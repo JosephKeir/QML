@@ -18831,3 +18831,477 @@ grown tree, collapses the new child (onto `τ` through `CSetup.ofEdge`; for `◇
 `D.addOpen τ .ident x`, then `optL`), cuts the formula out of the T rule's premise, and cuts the
 lighter formula at any heights.  So **cut is admissible in `GKN` for K, KD, KT and KDT** at any
 node of any tree with the invariants.  Step 2 is done.
+
+### 12.51 `GKN` step 3 (weak B): scope *(2026-11-17, paper)*
+
+§12.49 step 3, against what exists after step 2.  Nothing here is in Lean.
+
+**Where things stand.**
+* `GKN` has K, KD (`Opt` on or off) and KT, KDT (`Opt` on): cut admissible, ND ↔ cut-free `GKN`
+  syntactically (`GKN.provable_iff`, `GKN.cut`).
+* **Not done from §12.49 step 2's list: 4** (K4, KD4, `Opt` off, which `GK` has: cut, ND
+  equivalence, Craig).  The roadmap's revised order also puts 4 (M4a, "the `.keep` walk") before
+  weak B.  In `GKN`, 4 is one propagation rule (`□χ` at a node puts `□χ` at a child, read one
+  level further in by `WFF.shift`), so cut's `□` case still retargets a child onto a child.
+  About 1 000-2 000 lines; a proven path.
+* *ND's weak B* is K plus `B_dia` for **closed** formulas (`Proof.B_dia`); every relation primitive
+  (`back_*`, `ret_*`) is gated by strong B.  So weak B's ND is the **plain language**, and it is
+  complete (`BArrow.completenessB_presented`; weak B, T and D in either strength, 4 off).
+* `Opt` and B exclude each other (`ModalSys.optStage`), and `GKN`'s T needs `Opt` (`TOpt`), so
+  `GKN` with B is **`Opt` off: KB and KDB**.  KTB waits for B with `Opt` (M4b).
+
+**What B forces on the tree** (§12.37, §12.39).  `□χ` on the left at a child puts `χ` at the
+parent.  `χ` lives in the child's `□` view, so its addresses `v.box` (`v` an object of the child)
+must be read at the parent: the **home value** of `v`, along the edge and back along its
+converse.  Weak B identifies nothing: `u.box.box` read back at `u`'s node is a new object of that
+node, not `u.box`.  So the parent's context gains objects that no birth names: **up-walks**.  The
+cut case `□R` against B's propagation retargets `□R`'s fresh child onto the **parent**, so every
+address of the moved subtree that starts with the step into the child must become a home value.
+That is §12.34's `ret`, derived from the relabelling (§12.39 item 3).
+
+**Decision B0: how a home value is written.**
+* *(W) a step `.back k`* (§12.39's design): `v.back k` is `v` carried home from child `k`.
+  Contexts become a fixed point: the walks ending at a node, finite since each step consumes a `□`.
+  *Costs:*
+  * a new `Step` constructor touches every match on steps (as `Step.at` did, M2 step 1);
+  * a formula now mentions child indices, so **relabelling stops being weakening**.  `lmap`
+    renames indices inside formulas, so `GKN.relabel`, retargeting, `GKN.subst` and
+    `GKN.collapse` all become step renamings.
+  * ND's planned `.back` (under `⇑`, §12.40) has no index, so the two steps differ.
+  *Gain:* the principled reading, every relabelling a step renaming (`collapse`, `shift` and `ret`
+  instances).
+* *(R) named home values*: a rule at the parent names `v`'s home value from child `k` by a new
+  root `z`.  This is a birth, recorded in the tree with `(k, v)`, so the value is fixed rather than
+  arbitrary as an eigenvariable's is.  Contexts stay as they are (births then openings),
+  relabelling stays weakening (a record is tree data, renamed by `lmap` like an edge), and no
+  `Step` changes.  B's propagation substitutes `v.box ↦ z` (one `Subst`, `GK.subst` machinery).
+  *Costs:*
+  * at most one name per `(k, v)` is an invariant, or names of one home value need an equality;
+  * cut's B case must **create** the names the moved subtree needs at the target, a tree
+    substitution whose family at the moved child is not `θ.box` of its parent: a new kind of
+    `SubSetup` edge (a converse);
+  * the relation to ND's `⇑`/`.back` is a translation, not an identity.
+  *Gain:* nothing outside `GKN` changes; follows the proven path of births and `GKN.subst`.
+* Both need the same new piece in cut: a relabelling that sends an edge to its **converse**.  (W)
+  writes it as a step renaming; (R) as a substitution that names the home values.
+
+**Decision B1: how `GKN`-B meets ND.**
+* *(S) sequent first, semantic soundness.*  Plain weak-B ND is complete, so `GKN`-B → ND can go
+  through models.  Define an interpretation of a tree sequent: nodes to worlds, edges to arrows,
+  each converse to an arrow `Frame.symm` gives (chosen), and births to elements.  Prove each rule
+  sound and close with ND completeness.  ND → `GKN`-B goes rule by rule with `GKN.cut`, mirroring
+  `GKFromND`, since there is no `GK` for B; `B_dia` (closed) comes from B's propagation.
+  *Gives:* cut admissible in `GKN` for KB and KDB, and ND ↔ cut-free `GKN`, in the plain language.
+  `⇑` is not needed for this.  It is needed for Craig (§12.41: the plain language lacks Craig for
+  B), which stays roadmap item 6.
+* *(N) ND first (the leaning recorded in §12.49).*  `⇑` and `.back` enter the object language
+  (`WFF` constructor, contexts that remember the view they were entered from, §12.43), with B's
+  rule `□χ ⊢ ⇑χ'`, soundness, substitution closure, and completeness on the network.  Then
+  `GKN`-B, with its reading (`tr`/`Pc`) into ND syntactic as for K.  *Gives:* the same, plus the
+  language Craig needs, but the language change has the breadth of every `WFF` match (collapse,
+  shift, subst, mono, semantics, the canonical models).
+* *(S) then (N)* is possible: the operator later, driven by interpolation as §12.39 item 7 says.
+  `GKN`'s (R) names then translate to `⇑`-reads.
+
+**Paper checks before Lean** (both decisions affect them):
+1. B's propagation rule under (W) and (R): the substituted `χ'` well-typed at the parent; `□`
+   views of home values for later children (`z : □A` gives `z.box` below the parent).
+2. Cut's B principal case: `□R`'s child retargeted onto the parent, the moved subtree's formulas
+   rewritten, and the induction measure (the retargeting should keep heights and the cut on the
+   body at the parent is lighter, as in the propositional prototype `KBN`, where it was one case
+   of `cut_step`).
+3. (S) only: soundness of B's propagation with a chosen converse per edge.  The home value
+   evaluated along the edge and then back is what `v.box` means in `□χ`, read at the converse.
+4. The eigenvariable rules at a node with children **and** a parent that sees its home values:
+   tree-freshness still suffices (§12.39 item 5).
+
+**Sizes, rough.**  4 first: 1 000-2 000.  (S) with (R): representation and rules 1 000-2 000; relabel,
+subst and weakening for the new rule and records 800-1 500; cut's B cases 1 000-2 000; semantics
+and soundness of tree sequents 2 000-3 000; ND → `GKN` 800-1 200.  So 5 600-9 700.  (W) adds
+the `Step` breadth and the relabelling rewrite.  (N) before `GKN`-B adds the `⇑` language change,
+larger than either.
+
+**Recommendation.**  (i) 4 first, finishing §12.49 step 2 as listed (proven path, small).
+(ii) For B, (S): cut and the equivalence in the plain language, where weak B's completeness
+already is, with `⇑` kept for Craig (item 6).  (iii) Decide B0 by paper checks 1-2 on both
+(W) and (R), then build.
+
+**Decided (user, 2026-11-17).**  (i) **4 first** (K4, KD4 in `GKN`, `Opt` off).  (ii) For B,
+**(N) ND first**: `⇑` and `.back` in the object language with B's rule, soundness and completeness,
+then `GKN`-B with a syntactic reading.  (iii) **B0 by paper check of both (W) and (R)** against
+B's propagation rule and cut's B case before building.  Under (N), (W)'s cost "ND's `.back` has
+no index" weighs against (W) and for a translation of the two steps; the check should say how
+`GKN`'s home values read into ND's `⇑`/`.back` under each.
+
+### 12.52 B: risk sweep before 4 *(2026-11-17, paper + reading the code)*
+
+The user agreed (2026-11-17) to finish 4 before B, after a bounded paper sweep of the B questions
+that could change **shared** infrastructure (`Ctx`, `Env`, `Step`, `GKN`'s relabelling, `Opt`'s
+witnesses).  Craig's case 3 (§12.40) is left open: it bears on whether B gets Craig, not on shared
+design.  Read against §12.29, §12.34, §12.37, §12.43–§12.45.
+
+**1. `⇑`'s context: views must remember their parent, and back entries need an index.**
+* *What the code has.*  `Ctx` is flat (`ty`, `wit`, two coherence fields).  `Ctx.boxIn` forgets
+  the parent except through `wit`, which is keyed by the parent's own addresses.  `Frame.Env`
+  holds values for addresses and a `Part` for each witness, so witness data is **per witness**:
+  one context may hold witnesses about different arrows with no semantic change.
+* *`⇑` needs the parent context* (§12.43 item 6).  At a view, `⇑φ` is `φ` over the context the view
+  was entered from, plus back entries: `n.back` for each necessary object `n : □A` of the view,
+  and, under `Opt`, optional entries for its possible objects, read by `◇⁰` (§12.45).  So `Ctx`
+  gains **`home : Option Ctx`**: `boxIn` sets it, and every other operation copies it.  Lean accepts
+  the recursive field: a test structure with `home : Option C` and a structural recursion on it
+  compiled.  `Ctx.Le` becomes recursive on `home`.  Equalities between contexts are rare; one file
+  uses `Ctx.ext'`, for commutations that copy `home`.  §12.34's "`wit` derived from `home`" becomes
+  possible but is not needed.
+* ⚠ **New finding: plain `.back` names clash.**  The views of a formula form a walk, and a walk can
+  return to one world through two children.  In `□(⇑(□(⇑ψ)))` the inner `⇑`'s view holds back
+  entries from both children.  Both children have the address `u.box` for the parent's
+  `u : □□A`, so both give `u.box.back`, which under weak B are two different objects.  Roots
+  born in the two children clash the same way.  Letting the new entries shadow the old breaks
+  "home is home" (`φ ⊢ □⇑φ°` with `φ` mentioning an old entry).  So the entries need an index.
+* *The index: a hop counter.*  `Ctx` counts the `⇑`s taken on its walk: `boxIn` copies the count,
+  and the up view adds one.  The entries made at hop `h` are `n.back h`.
+  * The names are unique by construction and nothing is renamed.
+  * The up view of `Γ.boxIn` contains `Γ`, so home-is-home is weakening.
+  * B's transfer `□χ ⊢ ⇑χ′` is a homomorphism `ret_h` (`v.box ↦ v.back h`, `◇⁰_p ↦ ◇⁰_{p.back h}`),
+    beside `collapse` and `shift`.
+  * The freshness of back names is structural (`feedback_qml_locally_nameless_obligations`).
+  * `Ctx.Le` asks for equal counts.
+* *`Env`:* it must remember the parent environment and the arrow taken.  `Env` is indexed by
+  `Ctx`, so a recursive `Env` field would be inductive-recursive.  The way round: a **stack type
+  defined by recursion on `Γ.home` before `Env`**, using only `F.Dom` (the parent's values, its
+  witness data, the arrow, and its own stack).  `Env` then gets one field, `up : Stack Γ w`.
+  `boxPush` fills it; every other construction copies it.
+* *Frame:* weak B needs **a chosen converse per arrow** (§12.43.1), `conv : R w v → R v w`, in place
+  of `Frame.symm`'s `Nonempty`.  Every weak-B model has one, so nothing about the plain language
+  changes.  With T, `conv` of the identity arrow should be the identity (always possible), so that
+  T's collapse meets B (item 4).
+* *So the shared changes are:*
+  * `Ctx.home` and the hop count, and `Env.up`: these touch every `Ctx` and `Env` construction
+    mechanically, with no logic;
+  * `Step.back (h : ℕ)` and `WFF.up`: these touch every match on steps and on formulas;
+  * `Frame.conv`.
+
+  **None of them reads 4.**  4's views and `shift` copy `home` and the count and never make back
+  entries.  So they do not change how 4 is built; if 4 comes first, they only add mechanical churn
+  to 4's new files.
+
+**2. B with `Opt`: no obstruction found.**  The up view holds the parent's own witnesses (about the
+arrow into the parent from its own parent) together with the child's optional back entries (about
+the converse arrow).  Because `Env.wit` is per witness, this is sound as it stands.  `◇⁰_{p.back h}`
+is §12.44's `⇑⁰_p` (§12.45), so there is no new operator and no new witness kind.
+
+**3. Home values in `GKN`: (R) is favoured, and the ND reading needs `≡`.**
+* *The reading of a `GKN`-B tree into ND* (route (N), the user's choice).  A node's formula can
+  mention home values from **two** children.  For example, B's propagation from child `k′` gives
+  `∀x.R(x, a)` at `τ`, and `allL` with a home value `b` from child `k` gives `R(b, a)`.  ND has no
+  single place for that formula: inside child `k`'s pack, `⇑` returns to `τ` but cannot reach
+  child `k′`.  The way out is §12.40's: **name each home value at `τ`**:
+  `∃z.( … R(z, z′) … ∧ ◇∃m.(… ∧ ⇑(m.back h ≡ z)))`.  This needs `≡` at every type, i.e.
+  **`Opt` on**.
+* *What this means for (R) against (W).*
+  * Under (R) the names `z` are already `τ`'s births, recorded with `(k, v)`.  The reading binds
+    them with the other births (`closeB`) and adds `k`'s equation `⇑(v.back h ≡ z)` to child
+    `k`'s pack.
+  * Under (W) the reading must first replace every `v.back k` by such a name, i.e. translate (W)
+    into (R).
+  * (W)'s child index `k` is not ND's hop count `h`, so the two steps would differ.
+
+  **So (R)**, unless the paper check below fails.
+* *(R) checked at sketch level.*
+  * **B's propagation** `bL`: `⟨k :: τ, □χ⟩` on the left gives `⟨τ, ρ(χ)⟩`.  Here `ρ` is the
+    substitution `v.box ↦ z_v` (a recorded name at `τ`) and witness `p ↦ z_p` (a recorded home
+    witness at `τ`).  The names come from a structural rule, `home`: a birth at `τ` recorded with
+    `(k, v)`.  It grows the tree like `allR` (weakening by a birth) and has no principal formula.
+    Home witnesses need one new `Ctx` operation (inserting a witness key, a root) and `Env.wit`
+    data along `conv`.
+  * **Cut's B case**: `□R`'s fresh child of `τ` is retargeted onto `τ`'s parent.  This is a tree
+    substitution whose family at the moved child sends `u.box ↦ z_u`, with the names created at
+    the target by `home`.  It needs a **converse edge** in `SubSetup`, the one new piece of real
+    size (§12.51).  Heights are kept, and the cut on the body at the parent is lighter, as in
+    `KBN`.  Not checked case by case.
+* *Consequence for §12.51's scope:* `GKN`-B is built **with `Opt` on**, not off.  That also admits
+  KTB (T needs `Opt`) and fits the end state.
+
+**4. Up-steps against `collapse` and `shift`.**  `.back h` is a level step that goes **up**, while
+`Step.levels` and the positional homomorphisms (`collapse` at level `k`, `shift` at level `m`)
+count level steps as going down.
+* *KB, KDB:* there is no `collapse` or `shift`, so no issue.
+* *KTB:* the collapse of a view whose formulas use `⇑` (T's loop read back along `conv id = id`)
+  needs `collapse` over `WFF.up` and `.back h`.  This is local to B with T and is settled when KTB
+  is built; it does not touch 4 or K.
+* *B with 4* belongs to 5's systems and comes later.
+
+**5. Strong B's relations become definable.**  §12.45 item 2 (`Back c x ⟺ □⇑(c.box.back ≡ x)`, at
+every type with `Opt` on) is unchanged by the hop index: `h` is the count where the `□` is taken.
+Still open, and not shared: whether the canonical network can make `c.box.back h`'s value right.
+That is strong B's completeness check with `Opt`.
+
+**Verdict.**
+* **No finding changes the plan "4, then B".**  B's shared requirements are either infrastructure
+  4 never reads (`home`, the hop count, `Env.up`, `conv`) or new constructors (`Step.back`, `WFF.up`).
+* **Found:**
+  * back names need an index, the hop counter;
+  * `Env` remembers its parent through a stack type, not inductive recursion;
+  * `GKN`-B needs `Opt` on, because the reading names home values with `≡`;
+  * (R) is favoured for `GKN`;
+  * KTB's collapse over up-steps is the one level-arithmetic risk.
+* **Optional ordering choice.**  `Ctx.home`, the hop count and `Env.up` are a no-logic refactor
+  (§12.34's "`home` first").  Done before 4, 4's new code is written with them.  Done at B's
+  start, 4's files get the same mechanical edit.  The cost is about the same either way.
+
+**Note: why `⇑` and not something more direct** *(2026-11-17, answering the user)*.
+* *What is reused.*  `⇑` is a view former like `◇⁰_y`: `WFF.up` takes a formula over a computed
+  context, as `WFF.optx` does.  Entering it opens the **up view**, which is the remembered parent
+  context unchanged, plus back entries.  The back entries are the current view's `□` view
+  (`Γ_c.boxIn`) read along the converse arrow, with the last step renamed `.box ↦ .back h`.
+  B's rule `□χ ⊢ ⇑χ′` is `□` propagation into that view: a homomorphism like T's `collapse` (into
+  the parent along the identity arrow) and 4's `shift` (one view deeper).
+* *Not a homomorphism at the parent.*  `collapse` works because the identity arrow is determined
+  from the parent.  B's round trip `u.box.box` depends on which child it went through, so the
+  parent cannot name it as one of its own objects.  The move must start at the child, where the
+  arrow just taken is known.  Hence an arrow-indexed operator, like `◇⁰`.
+* *`home` stores the whole context.*  A flat `wit`-style record of the parent's declarations fails
+  "home is home" (`φ ⊢ □⇑φ°`).  The up view must accept every formula of the parent context,
+  including those that themselves use `⇑`, so it needs the parent's own `home`: the field is
+  recursive.
+* *Not `.box` reused for back entries.*  Using `.box` would make the up view "the child's box view
+  merged with home", and B's rule plain weakening.  But the names clash: a root `r` born in the
+  child gives `r.box`, the same as the grandparent's `r.box` already in the parent context, and
+  two children both give `u.box.box` (item 1).  So the step is separate and indexed.
+* *New syntax, then:* `WFF.up`, `Ctx.home` and the hop count, `Step.back h`.  `GKN` itself needs no
+  `⇑` (the tree remembers); the operator is for ND, for reading `GKN` into ND, and for
+  interpolants.
+
+### 12.53 4 to its finished state: scope and the first paper check *(2026-11-17, paper)*
+
+Agreed order (2026-11-17): B's risk sweep (§12.52), then 4 finished, then B.  "Finished" means
+compatible with K and T in the end state: `Opt` on where needed, with no shapes, no `Ind` and no
+relation primitive.
+
+**Where 4 stands.**
+* *`Opt` off:* K4 and KD4 with both lifts are complete; in `GK` they have cut, ND equivalence and
+  Craig.  They used no shapes, no `Ind` and no relation (`shaped := (T || BStrong) && !Opt`; the
+  rules are `four_box`, `four_dia` and `keep_lift`, all modal with an address renaming, `shift`).
+  `.keep` is an address step like `.box`.
+* *T + 4, `Opt` off:* complete, but built on T's old machinery: the relation `Here` (rule
+  `here_keep`, `□_x Here(◇_{x.keep}(shift bd), bd)`), realisation data (`World.real`), and the
+  shapes-based root-keep action (`GKeep`).  All of it goes.
+* *`Opt` with 4:* excluded (`ModalSys.optStage`).  So are T + 4 with the new T and `GKN` with 4.
+
+**The target.**
+* *(i)* K4 and KD4 with `Opt` off stay final; `Opt` is optional there (the end state's
+  semi-independent flag).
+* *(ii)* The language with `Opt` and 4.
+* *(iii)* T + 4 with `Opt` (KT4, KDT4): no `Here`, no realisation, no shapes.
+* *(iv)* Strong 4 (both lifts) with `Opt`.
+* *(v)* `GKN` with 4.
+* *(vi)* Interpolation, with the rest of `GKN`.
+
+**Paper check 1: `Opt` with 4 needs no new rule.**  This is §12.12 (1), redone for `◇⁰`.
+* *Views compose.*  `Ctx.boxIn` already has both branches: under 4 it declares `x.keep : ◇A` for
+  the parent's `x : ◇A`, and under `Opt` it makes `x` a witness.  One level further in, the
+  witnesses are the child's possible objects, `x.keep` among them.  `◇⁰_{x.keep}` at a grandchild
+  (arrow `b` out of the child, reached by `a`) reads `x.keep`'s content along `b`, which is `x`'s
+  content along `a ; b`.  `◇⁰_x` at the child and `x.keep` there are independent (keep restricts
+  along `a` and says nothing of `a` itself), so no rule links them.
+* *`shift` needs witness clauses, mirroring `collapse`'s.*  `Ctx.Shifts k` gains a `wit` field:
+  * at `k = 0`, a witness `y` goes to `y.keep` (`four_box`'s `Γ.boxIn ↦ Γ.boxIn.boxIn`: the
+    child's witness `y` becomes the grandchild's witness `y.keep`);
+  * at `k + 1`, `y` goes to `y.shift k`.
+
+  This is `Collapses.wit`/`colOpen` turned the other way.  `WFF.shift`'s `optx` case, today
+  `False.elim`, sends an arrow opening along the same map.
+* *Soundness of `four_box` with a witness:* `□φ` at `w` gives `φ` at the target of `a ; b` (4),
+  where `◇⁰_y` reads `y` along `a ; b`, which is `◇⁰_{y.keep}` at the grandchild.  `four_dia` is
+  the same with the witness carried.
+* *So:* the shift clauses, soundness (`SemShift`), and substitution closure (`ShiftSubst`,
+  `SubstShift`); no new rule.  The cost is mostly **lifting the gate**: `noOpt_of_Four` is used 64
+  times in 31 files, and the `opt_off` tactic 66 times.
+
+**Paper check 2: T + 4 with `Opt`: `here_keep` becomes notation, not a rule.**
+* *Why `here_keep` was a rule* (Finding 2, §3 4).  Under T + 4 a `◇_x`-child's own arrow is in the
+  extent of `x.keep` (`a ; id = a`), with `x`'s content there.  For necessary objects the matching
+  fact, `u.keep.here = u.box`, was settled **by notation**: `keepOnly` views expose only `u.keep`,
+  and `u.box` is `u.keep.here` (`VarSymb.inner`).  For possible objects that was impossible because
+  "there is no term for the content here", so it became a rule about `Here`.
+* *With `Opt` there is such a term:* `x.keep.at`, the identity content of `x.keep` (`Step.at`,
+  M2).  So the possible side can follow the necessary side's precedent.  Under `keepOnly` with
+  `Opt`:
+  * `Γ.boxIn` declares **no arrow witnesses**.  The child's handle on `x` is `x.keep` alone, as
+    `u.keep` is for `u` ("views expose only keep").  `x.keep`'s identity witness comes free from
+    `ref` (`witT`, M2).
+  * `Γ.diaIn x` is `Γ.boxIn.optInT (x.keep)`: the content of `◇_x` is `x.keep.at`, not `x.dia`.
+  * An arrow-witness formula `◇⁰_x ψ` in a box view would read `◇⁰ᵀ_{x.keep} ψ′`; with no arrow
+    witnesses declared, it simply is not formed.
+* *Validity of the reading.*  `◇_x φ` at `w`: some `a` in `x`'s extent, `φ` at `x`'s content along
+  `a`.  Read through `x.keep`: some `a` with `id_c ∈ ext(posKeep x a)`, `φ` at its content there.
+  These agree by the T + 4 frame laws already used Opt-off: `ext(posKeep x a) = {b | a ; b ∈
+  ext x}`, `a ; id = a` (`trans_refl`), and keep along an arrow then read at the identity.
+* *`here_keep` holds by construction.*  In `□_x`'s view the content **is** `x.keep.at`, identity
+  present; there is nothing left to state.  The "not derivable" of Finding 2 was about `Here` with
+  `Opt` off.
+* *`four_dia` becomes an instance of `four_box`:* `□_x φ` reads `□(◇⁰ᵀ_{x.keep}⊤ → …)`, and `shift`
+  at level 0 sends `x.keep` to `x.keep.keep` (`shift_level_zero`), which is `□□_{x.keep}(shift φ)`'s
+  reading.  The rule can stay; it need not.
+* *T's collapse agrees.*  At level 0 `x.keep ↦ x` (`collapse_keep_zero`), so
+  `x.keep.at ↦ x.at`, which is `collapses_diaIn_optInT`'s map.  `collapses_boxIn_self` has no
+  witness clause left under `keepOnly`.
+* *What has to be checked carefully* (the paper check of step 4b below): every rule of M1 and M2
+  that mentions arrow witnesses in a box view, read under `keepOnly` with `Opt`:
+  * the `◇⁰` factorisation (`dia_opt`/`opt_dia`): `◇_x φ ⟺ ◇◇⁰ᵀ_{x.keep} φ′`;
+  * `GK`'s folds: `◇_x θ ↦ ◇⁰ᵀ_{x.keep} θ′` at the child;
+  * `diaT`;
+  * substitution's witness index maps.
+
+  This is the `VarSymb.inner` pattern again: `keepOnly` is used 302 times in 71 files, mostly
+  this notation's branches.
+* *If the notation fails somewhere:* the fallback keeps arrow witnesses and adds one coherence rule
+  at box views, `◇⁰_x ψ ⊣⊢ ◇⁰ᵀ_{x.keep} ψ′`.  It is valid by the same laws.  The model would
+  otherwise have two candidate definitions of `x`'s extent at a child, by `◇⁰_x ⊤` and by
+  `◇⁰ᵀ_{x.keep} ⊤`, and this rule makes them agree.  It is the smaller patch but less principled
+  (two names for one thing).
+
+**Completeness, the large part.**
+* *KT4, KDT4 with `Opt`:* M2's KT tree (identity names `IdName`, `readAtT`), extended along 4's
+  growing tree.  The Opt-off T + 4 proof defined extents **by realisation**
+  (`ext_w(x) := {b | b realises keepIter d x}`, §3 4 (b)).  With `Opt` the same definition reads
+  **identity presence**: `◇⁰ᵀ_{keepIter d x} ⊤ ∈ T(b)`, and contents are read at identity names
+  (`readAtT`) in place of realisation data.  The step-2 law stays definitional
+  (`keepIter (d+1) x = keepIter d (x.keep)`).  `here_subst`'s job (any datum will do) is
+  `hereO_fun`'s (two identity names are `≡`).  This replaces `GKeep`'s root-keep action and its
+  shape laws.  Of the order of M2's tree plus the growing tree's extent and term lemmas.
+* *K4, KD4 with `Opt`:* the same with arrow witnesses (no T).  Extents as M1's children that
+  opened `x`, composed along the growing tree as in §12.12 (1).  **A decision:** by (i) the end
+  state does not require it.  It is the language (ii) without T, so most of it would be shared
+  with KT4.
+* *Strong 4 with `Opt`:* `keep_lift` is an existence rule with no relation.  Check its
+  `◇`-lift (`FourStrongW`) against witness data, and its leg form along `◇_x` under `keepOnly`
+  (which now goes through `x.keep`).
+
+**`GKN` with 4.**  One propagation rule: `□χ` on the left at `τ` puts `□(shift χ)` at a child
+(`four_box`; `□_x` likewise with `x.keep`).  Cut's principal `□` case against it needs `boxR`'s
+derivation moved one level deeper: a tree-level `shift`, the relabelling that sends an edge to a
+composite (§12.39 item 3).  It is the sibling of `GKN.collapse` (a setup like `CSetup`, with
+`Shifts` on the moved subtree), about the same size, following `GKShift`'s `shiftD`.  K4 and KD4
+with `Opt` off first; T + 4 after (iii).
+
+**Proposed order.**
+* *4a.* Paper check of the `keepOnly` notation with `Opt` (paper check 2's list).
+* *4b.* Lift the gate: `Four` out of `optStage`; `Shifts.wit` and `WFF.shift`'s `optx`; the
+  `keepOnly` branches with `Opt`; soundness; substitution closure.
+* *4c.* KT4 and KDT4 completeness with `Opt` (realisation route by identity presence).
+* *4d.* Strong 4 with `Opt`.
+* *4e.* `GKN` with 4: K4 and KD4 with `Opt` off (tree-level shift), then T + 4.
+* *(Decision)* K4 and KD4 completeness with `Opt` on: now, later, or not at all.
+
+**Sizes, rough.**  4b 1 500-3 000 (breadth of the gate); 4c 2 500-4 500; 4d 500-1 500;
+4e 2 000-3 500.
+
+### 12.54 Decision: uniform formula formers *(2026-11-17, user)*
+
+**The principle.**  The formula formers are the same in every system: `□`, `◇_x`, `◇⁰` (the
+witness view), `⇑`, the quantifiers, and `≡` (derived from `◇⁰`).  Each axiom contributes only
+the **address steps and witness kinds** for the arrows its frame law provides, and its rules:
+
+| arrow | steps, witness kind | system |
+|---|---|---|
+| the edge just taken | `.box`, `.dia`; arrow kind | every system |
+| the identity loop | `.here`, `.at`; identity kind (`◇⁰ᵀ`) | T |
+| composites | `.keep` | 4 |
+| the converse | `.back h`; back witnesses in `⇑`'s view | B |
+| side arrows | side steps | 5 |
+
+**Motivation.**
+* `◇⁰`'s arrow kind is K-valid (it reads the arrow every `□`/`◇` already uses).  It gives `≡` at
+  every type, i.e. equality of possible objects, which is missing in K, D and 4 too.  `Opt` came
+  in to fix T, but only its identity kind is T's.
+* `⇑` reads the world a view was entered from, which every frame has; only its back entries need
+  B.  Without B, `⇑` cannot mention the child's objects and pulls out
+  (`◇(⇑ψ ∧ χ) ≡ ψ ∧ ◇χ`), so it is eliminable.  One elimination theorem then gives every B-free
+  system its completeness in the language with `⇑`, from the `⇑`-free completeness.
+* Step sets already vary by system (§12.39 item 2: the level steps generate the arrows), so that
+  is the motivated place for the variation; the formers need not vary.
+* `[sib]` is `⇑□`, so it is not a former.  `⇓`: no case found (§12.44).  `Here`, `Back`, the links
+  and `Ind` are relations and go.
+
+**Consequences.**
+* The `Opt` flag dissolves in the end state.  Results with `Opt` off stand as results about the
+  `◇⁰`-free fragment, over the same frames.
+* **K4 and KD4 with `◇⁰` are part of 4's finished state** (this amends §12.53's open decision).
+  Most of the work is shared with KT4: the same language (§12.53 step 4b), with arrow witnesses in
+  place of identity ones.
+* `⇑` arrives with B's infrastructure (§12.52).  K, T and 4 receive it through the elimination
+  theorem, not by a new case in each canonical model.
+
+**§12.53, step 4a done (2026-11-17, paper): the `keepOnly` notation with `Opt` passes.**
+Every ND rule touching witnesses, T or 4 (`QML_v12m_Proof.lean`), read under T + 4 with `Opt`.
+
+*The notation.*  One function, as `VarSymb.inner` is for `u.box`:
+**`boxWit x := if keepOnly then (.ident, x.keep) else (.arrow, x)`**, the box view's witness for
+the parent's possible object `x`.
+* Under `keepOnly`, `Γ.boxIn` declares `u.keep` and `x.keep` and **no arrow witnesses**.
+* The content of `◇_x` is that witness's content: `x.keep.at` under `keepOnly`, `x.dia`
+  otherwise.
+
+So `Γ.diaIn x` is `Γ.boxIn.optInK (boxWit x)`.  With `Opt` on today `Γ.diaIn x` and
+`Γ.boxIn.optIn x` declare the same things, so this generalises what is already there.
+*Implementation choice for 4b:* define `diaIn` this way under `Opt`, or give `diaIn`'s content
+case a `keepOnly` branch.
+
+*The rules.*
+* `K_box`, `K_dia`, `dia_bot`: generic; unchanged.
+* `K_opt`, `opt_bot`, `opt_reopen`: generic over kinds.  Under `keepOnly` the arrow kind is simply
+  not formable in a box view, and the identity kind at `x.keep` is.
+* `dia_opt`, `opt_dia` (the bridge) and `WFF.diaOpt`: `◇_x φ ⊣⊢ ◇◇⁰_{boxWit x} φ`.  Under
+  `keepOnly`, `◇⁰ᵀ_{x.keep}`'s view **is** `◇_x`'s view, so `φ` needs no `mono`.  Valid by
+  `ext(posKeep x a) ∋ id ⟺ a ∈ ext x` with equal contents (`trans_refl`, keep along the
+  identity).
+* `T_box`: `collapses_boxIn_self` under `keepOnly`: `u.keep ↦ u` and `x.keep ↦ x`
+  (`collapse_keep_zero`); identity witnesses `x.keep ↦ x` (`collapse`'s identity clause,
+  `y.collapse k`); no arrow-witness clause left.  Sound because keep along the identity is the
+  identity.
+* `diaT` (GK), and `◇_x`'s T in ND (derived): `collapses_diaIn_optInT` maps `x.keep.at ↦ x.at`,
+  since `.at` is a projection and so `(x.keep.at).collapse 0 = x.at`.
+* `four_box`: `shift` at level 0 maps `u.keep ↦ u.keep.keep`, and the identity witness `x.keep`
+  to `x.keep.keep`.  No arrow witnesses, so `Shifts.wit` (paper check 1) is needed only for K4
+  and KD4.
+* `four_dia`: `shifts_diaIn_keep` maps `x.keep.at ↦ x.keep.keep.at`; consistent.  It stays a rule
+  (derivable, not needed).
+* `here_keep`: **retired with `Opt` on.**  `Here` is gated to `Opt` off, and the fact it stated
+  holds by construction in `◇_x`'s view.
+* `T_dia` (`TStrongW`), `T_nec` (NecT): existence rules at the current level (`c.at`, `c.here`);
+  `keepOnly` does not touch them.
+* `keep_lift` (strong 4): the leg along `◇_x` uses `diaIn x`, now with `x.keep.at`; `liftRead`'s
+  `c.keep` is unaffected.  The `◇`-lift's soundness is to be checked against witness data in 4d.
+* GK's folds: `◇_x θ ↦ ◇⁰_{boxWit x} θ`; under `keepOnly` no `mono` is needed.
+* `WFF.eqH` (`≡` at `◇`-types) compares two possible objects through their witnesses at each
+  arrow.  It uses `boxWit`: under `keepOnly` it reads `x.keep` at the identity of each successor,
+  which is `x` along that arrow, so the meaning is unchanged.  Its Leibniz lemmas take the
+  `keepOnly` branch.
+* Substitution's witness index maps: identity witnesses keyed `x.keep` map through `θ`'s index on
+  addresses (M2's identity kind); keep addresses already substitute under `keepOnly` with `Opt`
+  off.
+* *Semantics:* `Env.boxPush` under `keepOnly` gives the values of `u.keep` and `x.keep`
+  (`posKeep`) and no witness data.  An identity witness's data is read off the object (M2), and is
+  right by the keep-along-identity law.
+
+*Not affected:* T without 4 (KT keeps arrow witnesses, `keepOnly = false`), and 4 without T (K4
+and KD4: arrow witnesses plus `x.keep`, with `Shifts.wit`).
+
+*Later, not here:* `GKN` with T + 4.  `EdgeKind.Fits` asks for an *arrow* opening at a child;
+under `keepOnly` that is the identity opening of `x.keep` (`boxWit`), and `colOpen`/`Shifts`
+follow suit.
+
+**Verdict: T + 4 with `Opt` needs no rule beyond `four_box`/`four_dia` and T's.**  The cost is the
+`keepOnly` branches (as `VarSymb.inner`'s were) through `boxWit`.
+
+**Order, revised by §12.54** (K4 and KD4 with `◇⁰` now required; follow M1 then M2):
+* *4b.* Lift the gate: `Four` out of `optStage`; `Shifts.wit` and `WFF.shift`'s `optx` (K4);
+  `boxWit` and the `keepOnly` branches with `Opt` (T + 4); soundness; substitution closure.
+* *4c-i.* K4 and KD4 completeness with `◇⁰`: M1's tree along 4's growing tree, extents composed
+  (§12.12 (1)).
+* *4c-ii.* KT4 and KDT4 completeness with `◇⁰`: add M2's identity names; extents by identity
+  presence of `keepIter d x`.
+* *4d.* Strong 4 with `◇⁰`.
+* *4e.* `GKN` with 4.

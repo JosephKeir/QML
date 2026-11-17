@@ -626,3 +626,39 @@ Seq.mono_self; GKNCut imports GKNCollapse, section [ModalSys.TOpt] (was NoT), Ri
 LeftPrin.T, permLeft/permRight TL/diaT, ⭐boxTPrin, ⭐diaTPrin: ⭐GKN.cut for K/KD/KT/KDT.
 Docs §12.50 'Step 2b complete'.  Step 2 of §12.49 DONE.  Next: §12.49 step 3 (to scope with the
 user).
+2026-11-17: 2b COMMITTED + PUSHED fdf615d.  STEP 3 SCOPED (docs §12.51, uncommitted): weak B in
+GKN is Opt off (KB, KDB; KTB waits for B with Opt); weak-B ND = plain language (closed B_dia),
+complete.  Home values (child object read at parent) need up-walks: B0 = (W) step .back k vs
+(R) named home values (births recorded with (k, v)).  DECIDED (user): (i) 4 FIRST (K4/KD4 in GKN,
+Opt off, one propagation rule via WFF.shift); (ii) B by (N) ND FIRST (⇑ and .back in the object
+language, B's rule, soundness, completeness, then GKN-B with syntactic reading); (iii) B0 by paper
+check of both (W) and (R).  NEXT: 4 in GKN (scope/paper check, then build).
+2026-11-17: SEQUENCING agreed: B risk sweep (paper), then 4 finished (Opt+4, T+4 under new T,
+strong 4, GKN-4), then B.  B RISK SWEEP DONE (docs §12.52, uncommitted): no finding changes '4 then
+B'.  Found: ⇑ needs Ctx.home (recursive field OK in Lean) + a HOP COUNTER indexing back entries
+(n.back h; plain .back clashes when a walk revisits a world via two children); Env remembers its
+parent via a Stack type defined by recursion on Γ.home before Env (field Env.up); Frame.conv (chosen
+converse; conv id = id with T); GKN-B must be Opt ON (reading names home values at the parent with
+≡), so KTB is in; (R) named home values favoured over (W) .back k; KTB's collapse over up-steps the
+one level-arithmetic risk; strong B's Back/ret definable unchanged.  OPEN for user: do the no-logic
+home refactor (Ctx.home, hop count, Env.up) before 4 or at B's start.
+2026-11-17: 4 SCOPED (docs §12.53, uncommitted; §12.52 note 'why ⇑' added).  Paper check 1: Opt
+with 4 needs no new rule (views compose; Shifts gains wit: y ↦ y.keep at k=0, y.shift k at k+1,
+mirroring colOpen); cost = lifting the gate (noOpt_of_Four 64 uses/31 files).  Paper check 2:
+under T+4 with Opt, here_keep becomes NOTATION (keepOnly: boxIn has no arrow witnesses, diaIn x =
+boxIn.optInT (x.keep), content x.keep.at), as u.box = u.keep.here; four_dia an instance of
+four_box; fallback = coherence rule ◇⁰_x ψ ⊣⊢ ◇⁰ᵀ_{x.keep} ψ'.  Completeness KT4/KDT4: M2 tree +
+growing tree, extents by identity presence of keepIter d x.  Order 4a paper check of keepOnly
+notation, 4b lift gate, 4c KT4 completeness, 4d strong 4, 4e GKN-4.  DECISION open: K4/KD4
+completeness with Opt on.
+2026-11-17: DECIDED (user) uniform formula formers (docs §12.54): □, ◇_x, ◇⁰, ⇑, ∀/∃, ≡ in every
+system; axioms add only steps/witness kinds for their arrows (T .here/.at + identity kind, 4 .keep,
+B .back h + back witnesses, 5 side); Opt flag dissolves; K4/KD4 with ◇⁰ REQUIRED (amends §12.53);
+⇑ eliminable without B, so B-free systems get it by one elimination theorem.  NEXT: 4a (paper check
+of the keepOnly notation with Opt).
+2026-11-17: 4a DONE (paper, docs §12.53 'step 4a done'): keepOnly notation with Opt passes every
+rule.  boxWit x := if keepOnly then (ident, x.keep) else (arrow, x); diaIn x = boxIn.optInK (boxWit
+x) (content x.keep.at under keepOnly); no arrow witnesses in keepOnly box views; here_keep retired
+with Opt on; four_dia derivable; eqH/folds/bridge via boxWit.  NEXT: 4b (lift the gate in Lean:
+Four out of optStage, Shifts.wit + shift optx for K4, boxWit + keepOnly branches, soundness,
+subst), then 4c-i K4/KD4 completeness with ◇⁰, 4c-ii KT4/KDT4, 4d strong 4, 4e GKN-4.
