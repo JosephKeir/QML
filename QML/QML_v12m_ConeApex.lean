@@ -202,7 +202,7 @@ variable {hF}
 theorem shiftAgree_downBox {Γ : Ctx} {E : (c.cone hT hB hS hInd).Env Γ none}
     {V : N.Env Γ.boxIn c.ρ} (hK : Keyed hF E V) (s : N.frame.Acc c.ρ) :
     Env.ShiftAgree (Ctx.shifts_boxIn_boxIn hF Γ) (downBox E s) (V.boxPush s) := by
-  refine Env.ShiftAgree.of_raw ?_
+  refine Env.ShiftAgree.of_raw ?_ (fun hO => absurd hO (by rw [ModalSys.noOpt_of_Four hF]; decide))
   intro x T _ hx
   match x with
   | .step u .box =>
@@ -250,7 +250,7 @@ theorem shiftAgree_downDia {Γ : Ctx} {E : (c.cone hT hB hS hInd).Env Γ none}
     (h' : s ∈ (N.posEval (V.ref (.step x .keep) hxk)).1) :
     Env.ShiftAgree (Ctx.shifts_diaIn_keep hF Γ x) (downDia E hr s h)
       (V.diaPush (.step x .keep) hxk ⟨s, h'⟩) := by
-  refine Env.ShiftAgree.of_raw ?_
+  refine Env.ShiftAgree.of_raw ?_ (fun hO => absurd hO (by rw [ModalSys.noOpt_of_Four hF]; decide))
   intro v T hlp hv
   match v with
   | .step u .dia =>

@@ -859,7 +859,8 @@ theorem Env.shiftAgree_diaKeep (hF : ModalSys.Four = true)
     (hb' : b ∈ (M.posEval ((env.boxPush v).ref (.step y .keep) hyk)).1) :
     Env.ShiftAgree (Ctx.shifts_diaIn_keep hF Γ y)
       (env.diaPush y hy ⟨_, hb⟩) ((env.boxPush v).diaPush (.step y .keep) hyk ⟨b, hb'⟩) := by
-  refine Env.ShiftAgree.of_raw ?_
+  refine Env.ShiftAgree.of_raw ?_ fun hO y' X hw =>
+    (Env.shiftAgree_twoBox hF env v b).wit hO y' X hw
   intro x T hlp hx
   match x with
   | .step u .dia =>

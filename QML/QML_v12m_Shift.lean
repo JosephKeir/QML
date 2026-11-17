@@ -105,6 +105,22 @@ theorem shift_ext : ∀ (w : VarSymb) (p : List Step) (k : ℕ),
           by omega, VarSymb.shift_ext (.step w s) p (k + 1),
           VarSymb.shift_level_succ (Bool.eq_false_iff.mpr hs)]
 
+/-- ⭐**The witness a shift sends `y` to** (4 with `Opt`, docs §12.53): at the shifted level the
+    parent's `y` is seen as the kept `y.keep`; further out, it is shifted. -/
+def shiftW : ℕ → VarSymb → VarSymb
+  | 0, y => .step y .keep
+  | k + 1, y => y.shift k
+
+/-- A witness's content address shifts to its shifted witness's content address. -/
+theorem shift_dia_shiftW (y : VarSymb) : ∀ k, (VarSymb.step y .dia).shift k =
+    .step (y.shiftW k) .dia
+  | 0 => shift_level_zero rfl
+  | _ + 1 => shift_level_succ rfl
+
+theorem shiftW_rt (y : VarSymb) : ∀ k, (y.shiftW k).rt = y.rt
+  | 0 => rfl
+  | k + 1 => shift_rt k y
+
 end VarSymb
 
 variable [ModalSys]
@@ -131,10 +147,13 @@ namespace Ctx
 
 /-- `Γ₂` reaches everything `Γ₁` reaches, with a level inserted below the level `k`. -/
 structure Shifts (k : ℕ) (Γ₁ Γ₂ : Ctx) : Prop where
-  /-- Shifting is 4's, and carries it: with 4 on the box view of possible objects is off
-      (`ModalSys.optStage`), so no formula being shifted reads a witness (4 reads them in M4). -/
+  /-- Shifting is 4's, and carries it. -/
   hF : ModalSys.Four = true
   ty : ∀ v T, Γ₁.ref v = some T → Γ₂.ref (v.shift k) = some T
+  /-- ⭐**Witnesses** (4 with `Opt`, docs §12.53): at the shifted level the parent's witness `y`
+      is the kept `y.keep`, one level further out the shifted `y` (`VarSymb.shiftW`), as
+      `Collapses.wit` turned the other way. -/
+  wit : ∀ y X, Γ₁.wit y = some X → Γ₂.wit (y.shiftW k) = some X
 
 instance {k : ℕ} {Γ₁ Γ₂ : Ctx} :
     CoeFun (Shifts k Γ₁ Γ₂) (fun _ => ∀ v T, Γ₁.ref v = some T → Γ₂.ref (v.shift k) = some T) :=
@@ -142,9 +161,11 @@ instance {k : ℕ} {Γ₁ Γ₂ : Ctx} :
 
 /-- It suffices to check the visible non-projection addresses. -/
 theorem Shifts.of_raw {k : ℕ} {Γ₁ Γ₂ : Ctx} (hF : ModalSys.Four = true)
-    (h : ∀ v T, v.lastProj = false → Γ₁ v = some T → Γ₂.ref (v.shift k) = some T) :
+    (h : ∀ v T, v.lastProj = false → Γ₁ v = some T → Γ₂.ref (v.shift k) = some T)
+    (hwit : ∀ y X, Γ₁.wit y = some X → Γ₂.wit (y.shiftW k) = some X := by
+      intro _ _ h; cases h) :
     Shifts k Γ₁ Γ₂ := by
-  refine ⟨hF, ?_⟩
+  refine ⟨hF, ?_, hwit⟩
   intro v
   induction v with
   | root r => intro T hv; exact h _ _ rfl hv
@@ -190,7 +211,10 @@ theorem ref_inner {Γ : Ctx} {w : VarSymb} {A : VarType} (h : Γ.ref w = some (.
 /-- ⭐Under 4 the `□` view shifts one view further in. -/
 theorem shifts_boxIn_boxIn (hF : ModalSys.Four = true) (Γ : Ctx) :
     Shifts 0 Γ.boxIn Γ.boxIn.boxIn := by
-  refine Shifts.of_raw hF ?_
+  refine Shifts.of_raw hF ?_ fun y X hy => ?_
+  swap
+  · obtain ⟨hO, hr⟩ := boxIn_wit.mp hy
+    exact boxIn_wit.mpr ⟨hO, ref_keep_of' hF hr VarType.keepable_dia⟩
   intro v T _ hv
   match v with
   | .step u .box =>
@@ -212,7 +236,10 @@ theorem shifts_boxIn_boxIn (hF : ModalSys.Four = true) (Γ : Ctx) :
 theorem shifts_diaIn_keep (hF : ModalSys.Four = true) (Γ : Ctx)
     (x : VarSymb) :
     Shifts 0 (Γ.diaIn x) (Γ.boxIn.diaIn (.step x .keep)) := by
-  refine Shifts.of_raw hF ?_
+  refine Shifts.of_raw hF ?_ fun y X hy => ?_
+  swap
+  · obtain ⟨hO, hr⟩ := (boxIn_wit (Γ := Γ)).mp hy
+    exact (boxIn_wit (Γ := Γ.boxIn)).mpr ⟨hO, ref_keep_of' hF hr VarType.keepable_dia⟩
   intro v T _ hv
   match v with
   | .step u .dia =>
@@ -240,7 +267,10 @@ theorem shifts_diaIn_keep (hF : ModalSys.Four = true) (Γ : Ctx)
 
 theorem Shifts.boxIn {k : ℕ} {Γ₁ Γ₂ : Ctx} (h : Shifts k Γ₁ Γ₂) :
     Shifts (k + 1) Γ₁.boxIn Γ₂.boxIn := by
-  refine Shifts.of_raw h.hF ?_
+  refine Shifts.of_raw h.hF ?_ fun y X hy => ?_
+  swap
+  · obtain ⟨hO, hr⟩ := boxIn_wit.mp hy
+    exact boxIn_wit.mpr ⟨hO, h y _ hr⟩
   intro v T _ hv
   match v with
   | .step u .box =>
@@ -259,7 +289,10 @@ theorem Shifts.boxIn {k : ℕ} {Γ₁ Γ₂ : Ctx} (h : Shifts k Γ₁ Γ₂) :
 
 theorem Shifts.diaIn {k : ℕ} {Γ₁ Γ₂ : Ctx} (h : Shifts k Γ₁ Γ₂) (x : VarSymb) :
     Shifts (k + 1) (Γ₁.diaIn x) (Γ₂.diaIn (x.shift k)) := by
-  refine Shifts.of_raw h.hF ?_
+  refine Shifts.of_raw h.hF ?_ fun y X hy => ?_
+  swap
+  · obtain ⟨hO, hr⟩ := (boxIn_wit (Γ := Γ₁)).mp hy
+    exact (boxIn_wit (Γ := Γ₂)).mpr ⟨hO, h y _ hr⟩
   intro v T _ hv
   match v with
   | .step u .dia =>
@@ -292,7 +325,7 @@ theorem Shifts.diaIn {k : ℕ} {Γ₁ Γ₂ : Ctx} (h : Shifts k Γ₁ Γ₂) (x
 
 theorem Shifts.insert {k : ℕ} {Γ₁ Γ₂ : Ctx} (h : Shifts k Γ₁ Γ₂) {r : Root}
     (hr : Γ₁.RootFresh r) (T : VarType) : Shifts k (Γ₁.insert r T) (Γ₂.insert r T) := by
-  refine Shifts.of_raw h.hF ?_
+  refine Shifts.of_raw h.hF ?_ fun y X hy => h.wit y X hy
   intro v U hlp hv
   by_cases hvr : v = .root r
   · subst hvr
@@ -303,6 +336,40 @@ theorem Shifts.insert {k : ℕ} {Γ₁ Γ₂ : Ctx} (h : Shifts k Γ₁ Γ₂) {
     have hrt : v.rt ≠ r := fun he => by rw [hr v he] at hv'; cases hv'
     rw [ref_insert_ne T (by rwa [VarSymb.shift_rt])]
     exact h v U ((Ctx.ref_nonproj Γ₁ hlp).trans hv')
+
+/-- Identity witnesses map along: they are read off the context (`Ctx.witT`). -/
+theorem Shifts.witT {k : ℕ} {Γ₁ Γ₂ : Ctx} (h : Shifts k Γ₁ Γ₂) {y : VarSymb} {X : VarType}
+    (hy : Γ₁.witT y = some X) : Γ₂.witT (y.shift k) = some X := by
+  obtain ⟨hT, hO, hr⟩ := witT_spec hy
+  exact witT_of hT hO (h y _ hr)
+
+/-- ⭐A witness's view shifts into the view of the shifted witness (`VarSymb.shiftW`). -/
+theorem Shifts.optIn {k : ℕ} {Γ₁ Γ₂ : Ctx} (h : Shifts k Γ₁ Γ₂) {y : VarSymb} {X : VarType}
+    (hy : Γ₁.wit y = some X) : Shifts k (Γ₁.optIn y) (Γ₂.optIn (y.shiftW k)) := by
+  refine Shifts.of_raw h.hF ?_ fun z Z hz => (le_optIn Γ₂ _).wit _ _ (h.wit z Z hz)
+  intro v T hlp hv
+  by_cases hc : v = .step y .dia
+  · subst hc
+    rw [optIn_content hy] at hv
+    cases hv
+    rw [VarSymb.shift_dia_shiftW, Ctx.ref_nonproj _ rfl]
+    exact optIn_content (h.wit y _ hy)
+  · rw [optIn_ne hc] at hv
+    exact (le_optIn Γ₂ _).ref (h v T ((Ctx.ref_nonproj Γ₁ hlp).trans hv))
+
+/-- An identity view shifts into the identity view of the shifted witness. -/
+theorem Shifts.optInT {k : ℕ} {Γ₁ Γ₂ : Ctx} (h : Shifts k Γ₁ Γ₂) {y : VarSymb} {X : VarType}
+    (hy : Γ₁.witT y = some X) : Shifts k (Γ₁.optInT y) (Γ₂.optInT (y.shift k)) := by
+  refine Shifts.of_raw h.hF ?_ fun z Z hz => (le_optInT Γ₂ _).wit _ _ (h.wit z Z hz)
+  intro v T hlp hv
+  by_cases hc : v = .step y .at
+  · subst hc
+    rw [optInT_content hy] at hv
+    cases hv
+    rw [VarSymb.shift_proj (s := Step.at) rfl, Ctx.ref_nonproj _ rfl]
+    exact optInT_content (h.witT hy)
+  · rw [optInT_ne hc] at hv
+    exact (le_optInT Γ₂ _).ref (h v T ((Ctx.ref_nonproj Γ₁ hlp).trans hv))
 
 end Ctx
 
@@ -364,8 +431,12 @@ def WFF.shift {σ : Signature} : {k : ℕ} → {Γ₁ Γ₂ : Ctx} → {d : ℕ}
       .linkx hV hF (y.shift k) (hy.imp fun _ hY => h y _ hY) (Term.shift h t)
         (WFF.shift ((h.diaIn y).insert ((hs.diaIn y).rootFresh le_rfl) _)
           ((hs.diaIn y).insert _) Φ)
-  | _, _, _, _, h, _, .optx hO _ _ _ _ =>
-      False.elim (by have := ModalSys.noOpt_of_Four h.hF; rw [hO] at this; cases this)
+  | k, _, _, _, h, hs, .optx hO .arrow y hy φ =>
+      .optx hO .arrow (y.shiftW k) (hy.imp fun _ hX => h.wit y _ hX)
+        (WFF.shift (hy.elim fun _ hX => h.optIn hX) (hs.optIn y) φ)
+  | k, _, _, _, h, hs, .optx hO .ident y hy φ =>
+      .optx hO .ident (y.shift k) (hy.imp fun _ hX => h.witT hX)
+        (WFF.shift (hy.elim fun _ hX => h.optInT hX) (hs.optInT y) φ)
 
 
 /-- ⭐Shifting commutes with equality at every type, as `eqRec_collapse` does for collapsing: what a

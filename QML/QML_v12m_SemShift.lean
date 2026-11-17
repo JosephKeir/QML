@@ -24,10 +24,19 @@ variable {σ : Signature} {M : Model.{u, v} σ}
 
 /-! ## Agreement across a shift -/
 
-/-- Two environments at one world agree across a shift. -/
-def Env.ShiftAgree {k : ℕ} {Γ₁ Γ₂ : Ctx} (h : Ctx.Shifts k Γ₁ Γ₂) {w : M.frame.W}
-    (env₁ : M.Env Γ₁ w) (env₂ : M.Env Γ₂ w) : Prop :=
-  ∀ v T (hv : Γ₁.ref v = some T), env₁.ref v hv = env₂.ref (v.shift k) (h v T hv)
+/-- Two environments at one world agree across a shift: on objects, and (4 with `Opt`, docs
+    §12.53) on witnesses, the parent's `y` read as its shifted witness `y.shiftW k`.  Witnesses
+    are read only by `◇⁰`, which exists with `Opt` on, so their agreement is asked only then. -/
+structure Env.ShiftAgree {k : ℕ} {Γ₁ Γ₂ : Ctx} (h : Ctx.Shifts k Γ₁ Γ₂) {w : M.frame.W}
+    (env₁ : M.Env Γ₁ w) (env₂ : M.Env Γ₂ w) : Prop where
+  val : ∀ v T (hv : Γ₁.ref v = some T), env₁.ref v hv = env₂.ref (v.shift k) (h v T hv)
+  wit : ModalSys.Opt = true → ∀ y X (hy : Γ₁.wit y = some X),
+    env₁.wit y X hy = env₂.wit (y.shiftW k) X (h.wit y X hy)
+
+instance {k : ℕ} {Γ₁ Γ₂ : Ctx} {h : Ctx.Shifts k Γ₁ Γ₂} {w : M.frame.W} {env₁ : M.Env Γ₁ w}
+    {env₂ : M.Env Γ₂ w} : CoeFun (Env.ShiftAgree h env₁ env₂)
+      (fun _ => ∀ v T (hv : Γ₁.ref v = some T), env₁.ref v hv = env₂.ref (v.shift k) (h v T hv)) :=
+  ⟨Env.ShiftAgree.val⟩
 
 omit [ModalSys] in
 theorem _root_.V12M.Shp.map_comp.{y} {L L' L'' : Type y} (g : L → L') (g' : L' → L'') :
@@ -87,14 +96,32 @@ theorem posKeep_posKeep (hF : ModalSys.Four = true) {A : VarType}
     rw [Shp.map_comp]
     exact Shp.map_congr' (fun ℓ => keepAlong_keepAlong hF v s ℓ) _
 
+/-- ⭐**A kept possible object read along an arrow is the object read along the composite**
+    (4 with `Opt`): the witness `y.keep` one view in is `y` two views in. -/
+theorem posPart_keep (hF : ModalSys.Four = true) {X : VarType} {w : M.frame.W}
+    (x : M.frame.Dom (.VTypeDia X) w) (v : M.frame.Acc w) (s : M.frame.Acc v.1) :
+    posPart (M.necEval (M.ops.posKeep hF x) v) s =
+      posPart x ⟨s.1, ⟨M.frame.trans hF v.2.down s.2.down⟩⟩ := by
+  have e := congrArg Prod.fst (M.posKeep_full hF x v)
+  unfold posPart
+  change (⟨s ∈ (M.posFull (M.necEval (M.ops.posKeep hF x) v)).1.1,
+      fun hm => (M.posFull (M.necEval (M.ops.posKeep hF x) v)).1.2 ⟨s, hm⟩⟩ :
+        Part (M.frame.Dom X s.1)) = _
+  generalize (M.posFull (M.necEval (M.ops.posKeep hF x) v)).1 = P at e ⊢
+  subst e
+  rfl
+
 variable {k : ℕ} {Γ₁ Γ₂ : Ctx} {h : Ctx.Shifts k Γ₁ Γ₂} {w : M.frame.W}
   {env₁ : M.Env Γ₁ w} {env₂ : M.Env Γ₂ w}
 
 /-- It suffices to check the visible non-projection addresses. -/
 theorem Env.ShiftAgree.of_raw
     (hvis : ∀ v T (hlp : v.lastProj = false) (hv : Γ₁ v = some T),
-      env₁ v T hv = env₂.ref (v.shift k) (h v T ((Ctx.ref_nonproj Γ₁ hlp).trans hv))) :
+      env₁ v T hv = env₂.ref (v.shift k) (h v T ((Ctx.ref_nonproj Γ₁ hlp).trans hv)))
+    (hwit : ModalSys.Opt = true → ∀ y X (hy : Γ₁.wit y = some X),
+      env₁.wit y X hy = env₂.wit (y.shiftW k) X (h.wit y X hy)) :
     Env.ShiftAgree h env₁ env₂ := by
+  refine ⟨?_, hwit⟩
   intro v
   induction v with
   | root r => intro T hv; exact hvis _ _ rfl hv
@@ -128,7 +155,8 @@ theorem Env.ShiftAgree.of_raw
 
 theorem Env.ShiftAgree.boxPush (hag : Env.ShiftAgree h env₁ env₂) (w' : M.frame.Acc w) :
     Env.ShiftAgree h.boxIn (env₁.boxPush w') (env₂.boxPush w') := by
-  refine Env.ShiftAgree.of_raw ?_
+  refine Env.ShiftAgree.of_raw ?_ fun _ y X hy =>
+    posPart_congr (hag y _ (Ctx.boxIn_wit.mp hy).2) w'
   intro v T _ hv
   match v with
   | .step u .box =>
@@ -158,7 +186,8 @@ theorem Env.ShiftAgree.diaPush (hag : Env.ShiftAgree h env₁ env₂) {x : VarSy
     (hm : w₁.1 ∈ (M.posEval (env₂.ref (x.shift k) (h x _ hr))).1) :
     Env.ShiftAgree (h.diaIn x) (env₁.diaPush x hr w₁)
       (env₂.diaPush (x.shift k) (h x _ hr) ⟨w₁.1, hm⟩) := by
-  refine Env.ShiftAgree.of_raw ?_
+  refine Env.ShiftAgree.of_raw ?_ fun _ y X hy =>
+    posPart_congr (hag y _ (Ctx.boxIn_wit.mp hy).2) w₁.1
   intro v T _ hv
   match v with
   | .step u .dia =>
@@ -197,7 +226,7 @@ theorem Env.ShiftAgree.diaPush (hag : Env.ShiftAgree h env₁ env₂) {x : VarSy
 theorem Env.ShiftAgree.extend (hag : Env.ShiftAgree h env₁ env₂) {r : Root}
     (hr : Γ₁.RootFresh r) {T : VarType} (o : M.frame.Dom T w) :
     Env.ShiftAgree (h.insert hr T) (env₁.extend r o) (env₂.extend r o) := by
-  refine Env.ShiftAgree.of_raw ?_
+  refine Env.ShiftAgree.of_raw ?_ fun hO y X hy => hag.wit hO y X hy
   intro v U hlp hv
   by_cases hvr : v = .root r
   · subst hvr
@@ -220,7 +249,16 @@ theorem Env.shiftAgree_twoBox (hF : ModalSys.Four = true) {Γ : Ctx} (env : M.En
     Env.ShiftAgree (Ctx.shifts_boxIn_boxIn hF Γ)
       (env.boxPush ⟨s.1, ⟨M.frame.trans hF v.2.down s.2.down⟩⟩)
       ((env.boxPush v).boxPush s) := by
-  refine Env.ShiftAgree.of_raw ?_
+  refine Env.ShiftAgree.of_raw ?_ fun _ y X hy => ?_
+  swap
+  · obtain ⟨hO, hr⟩ := Ctx.boxIn_wit.mp hy
+    have hk : Γ.boxIn.ref (.step y .keep) = some (.VTypeDia X) :=
+      Ctx.ref_keep_of' hF hr VarType.keepable_dia
+    change posPart (env.ref y hr) ⟨s.1, ⟨M.frame.trans hF v.2.down s.2.down⟩⟩ =
+      posPart ((env.boxPush v).ref (.step y .keep) hk) s
+    rw [Env.ref, dif_neg (by decide : ¬ Step.keep.isStruct = true)]
+    change _ = posPart (M.necEval (M.ops.posKeep hF (env.ref y hr)) v) s
+    rw [posPart_keep]
   intro x T _ hx
   match x with
   | .step u .box =>
@@ -265,6 +303,34 @@ theorem Env.shiftAgree_twoBox (hF : ModalSys.Four = true) {Γ : Ctx} (env : M.En
   | .step _ .snd => cases hx
   | .step _ .dia => cases hx
   | .step _ .here => cases hx
+
+/-- Into a witness's view on both sides, its content agreeing by the witness agreement. -/
+theorem Env.ShiftAgree.optPush (hag : Env.ShiftAgree h env₁ env₂) (hO : ModalSys.Opt = true)
+    {y : VarSymb} {X : VarType}
+    (hy : Γ₁.wit y = some X) (hd₁ : (env₁.wit y X hy).Dom)
+    (hd₂ : (env₂.wit (y.shiftW k) X (h.wit y X hy)).Dom) :
+    Env.ShiftAgree (h.optIn hy) (env₁.optPush y hy hd₁)
+      (env₂.optPush (y.shiftW k) (h.wit y X hy) hd₂) := by
+  have he := hag.wit hO y X hy
+  refine Env.ShiftAgree.of_raw ?_ fun hO' z Z hz => hag.wit hO' z Z hz
+  intro v T hlp hv
+  by_cases hc : v = .step y .dia
+  · subst hc
+    have hXT : X = T := by rw [Ctx.optIn_content hy] at hv; exact Option.some.inj hv
+    subst hXT
+    rw [Env.ref_congr _ (VarSymb.shift_dia_shiftW y k) _
+        ((Ctx.ref_nonproj _ rfl).trans (Ctx.optIn_content (h.wit y X hy))), Env.ref,
+      dif_neg (by decide : ¬ Step.dia.isStruct = true)]
+    change (if hv' : VarSymb.step y .dia = .step y .dia then _ else _) =
+      (if hv' : VarSymb.step (y.shiftW k) .dia = .step (y.shiftW k) .dia then _ else _)
+    rw [dif_pos rfl, dif_pos rfl]
+    exact (Part.get_eq_of_mem (he ▸ Part.get_mem hd₁) hd₂).symm
+  · have hv₁ : Γ₁ v = some T := by rwa [Ctx.optIn_ne hc] at hv
+    change (if hv' : v = .step y .dia then _ else _) = _
+    rw [dif_neg hc]
+    have href : Γ₁.ref v = some T := (Ctx.ref_nonproj Γ₁ hlp).trans hv₁
+    rw [← Env.ref_of_nonproj env₁ hlp href hv₁, hag v T href]
+    exact Env.ref_agree (Env.agree_optPush env₂ _ hd₂) _ (h v T href)
 
 end Model
 
@@ -487,7 +553,23 @@ theorem sat_shift : ∀ {k : ℕ} {Γ₁ Γ₂ : Ctx} {h : Ctx.Shifts k Γ₁ Γ
     Env.ShiftAgree h env₁ env₂ → (φ : WFF σ Γ₁ d) →
     (M.sat env₂ (WFF.shift h hs φ) ↔ M.sat env₁ φ)
   | _, _, _, _, _, _, _, _, _, hag, .atom ρ => relSat_shift hag ρ Fin.elim0
-  | _, _, _, h, _, _, _, _, _, _, .optx hO _ _ _ _ =>
+  | k, _, _, h, _, _, env₁, env₂, hs, hag, .optx hO .arrow y hy φ => by
+      constructor
+      · rintro ⟨X, h₂, hd₂, hsat⟩
+        obtain ⟨X₀, hy₀⟩ := hy
+        have hXX : X₀ = X := Option.some.inj ((h.wit y _ hy₀).symm.trans h₂)
+        subst hXX
+        have he := hag.wit hO y X₀ hy₀
+        have hd₁ : (env₁.wit y X₀ hy₀).Dom := by rw [he]; exact hd₂
+        exact ⟨X₀, hy₀, hd₁, (sat_shift (hs.optIn y) (hag.optPush hO hy₀ hd₁ hd₂) φ).mp hsat⟩
+      · rintro ⟨X, hy₀, hd₁, hsat⟩
+        have he := hag.wit hO y X hy₀
+        have hd₂ : (env₂.wit (y.shiftW k) X (h.wit y X hy₀)).Dom := by rw [← he]; exact hd₁
+        exact ⟨X, h.wit y X hy₀, hd₂,
+          (sat_shift (hs.optIn y) (hag.optPush hO hy₀ hd₁ hd₂) φ).mpr hsat⟩
+  | _, _, _, h, _, _, _, _, _, _, .optx hO .ident _ _ _ =>
+      -- T + 4 with `Opt` (docs §12.53, 4b): needs the identity contents respected, as
+      -- `sat_collapse` does
       False.elim (by have := ModalSys.noOpt_of_Four h.hF; rw [hO] at this; cases this)
   | _, _, _, _, _, _, _, _, _, hag, .eq t s => by
       change interp _ (Term.shift _ t) = interp _ (Term.shift _ s) ↔ _

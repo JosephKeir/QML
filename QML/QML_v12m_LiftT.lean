@@ -624,6 +624,8 @@ theorem WFF.shift_readAt {Λ Λ' Ω Ω' : Ctx} [Λ.NoSlots] [Λ'.NoSlots] {P : V
   refine WFF.shift_subst (C.insert hr P) D _ _ _
     (Subst.single (.bnd 0) (.tm (Term.shift D u))) (Subst.ok_single hle' rfl)
     (Subst.coh_single hr' hle' rfl) _ _ _ _ ?_ B
+    -- T + 4 with `Opt` (docs §12.53, 4b): the single substitution's witnesses, kept
+    (fun hO => absurd hO (by rw [ModalSys.noOpt_of_Four C.hF]; decide))
   refine Subst.shiftCorr_of (Subst.ok_single hle rfl) ?_
   intro v U hlp hv
   by_cases hvr : v = .root (.bnd 0)

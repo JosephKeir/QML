@@ -80,7 +80,7 @@ theorem shiftAgree_of_cagree (hX : CluFlags) {k : ℕ} {Γ Γ' : Ctx} (h : Ctx.S
     (env : (cmodel hF hM₀ hX).Env Γ t) (hag : CAgree hM₀ hX (.sh h D) env)
     (env' : (cmodel hF hM₀ hX).Env Γ' t) (hag' : CAgree hM₀ hX D env') :
     Model.Env.ShiftAgree h env env' := by
-  intro v T hv
+  refine ⟨fun v T hv => ?_, fun hO => absurd hO (by rw [ModalSys.noOpt_of_Four h.hF]; decide)⟩
   rw [hag v T hv, hag' (v.shift k) T (h v T hv)]
   exact ctoDom_congr hX (cden_sigma hX _ (D.app_sigma (Term.shift_eta h v T hv))) _ _
 

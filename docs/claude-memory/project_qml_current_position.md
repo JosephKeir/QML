@@ -662,3 +662,24 @@ x) (content x.keep.at under keepOnly); no arrow witnesses in keepOnly box views;
 with Opt on; four_dia derivable; eqH/folds/bridge via boxWit.  NEXT: 4b (lift the gate in Lean:
 Four out of optStage, Shifts.wit + shift optx for K4, boxWit + keepOnly branches, soundness,
 subst), then 4c-i K4/KD4 completeness with ◇⁰, 4c-ii KT4/KDT4, 4d strong 4, 4e GKN-4.
+2026-11-17: 4b STARTED (uncommitted; docs committed ae18acf; strict build GREEN 44/0/0).  BUILT:
+Shift.lean: Ctx.Shifts gains wit field (y ↦ VarSymb.shiftW k y: k=0 y.keep, k+1 y.shift k),
+of_raw hwit (default cases), shift_dia_shiftW, shiftW_rt, Shifts.witT/optIn/optInT, WFF.shift optx
+arrow+ident cases.  SemShift: Env.ShiftAgree now a STRUCTURE (val via CoeFun; wit gated on
+Opt = true), posPart_keep (kept object along s = original along v;s, from posKeep_full),
+ShiftAgree.optPush (needs hO), sat_shift ARROW optx case; IDENT case still dismissed by
+noOpt_of_Four (T+4 later, needs OpenedT like sat_collapse).  Sites: SemSubst shiftAgree_diaKeep,
+ConeApex (2), GCluPush discharge wit via noOpt_of_Four (to become NoOpt at the flip).  NEXT:
+ShiftSubst witness correspondence ShiftCorrW (mirror CollapseSubst Corr/CorrW: transfer, box,
+box_box at level 0 via keepE, dia, dia_keep, under, optIn; SubE toWit/optBody shift lemmas),
+WFF.shift_subst optx case + thread hcw to callers; SubstShift likewise; then boxWit/keepOnly,
+ident cases, gate flip (noOpt_of_Four 64 uses/31 files).
+2026-11-17: 4b CONTINUED (uncommitted, strict build GREEN 44/0/0): ShiftSubst: SubE.toWit_optBody_shift,
+⭐toWit_optBody_keep (parent witness z one view in, shifted = z.keep two in), Subst.ShiftCorrW
+(transfer, shiftCorrW_box_box, shiftCorrW_dia_keep, ShiftCorrW.box/dia/under/optIn), shiftCorr_optIn;
+WFF.shift_subst takes (_hcw : Opt → ShiftCorrW := by wit_triv), real optx ARROW case.  SubstShift:
+Subst.PreShiftW (WitE.Sim of shifted witness vs witness) + preShiftW_box/dia/under/optIn,
+preShift_optIn; WFF.subst_shift takes (_hpw : Opt → PreShiftW := by wit_triv), optx ARROW case.
+LiftT shift_readAt passes witness arg via noOpt_of_Four (T+4 later: single-subst ShiftCorrW).
+IDENT optx cases of sat_shift/shift_subst/subst_shift still dismissed via noOpt_of_Four (T+4).
+NEXT 4b: boxWit + keepOnly branches (T+4), ident cases, gate flip.
