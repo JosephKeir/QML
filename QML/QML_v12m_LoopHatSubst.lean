@@ -58,7 +58,7 @@ theorem WFF.subst_hatGen {V Vp W V' Vp' W' : Ctx} (D : Ctx.Shifts 0 V Vp) (D' : 
     (hfix : ∀ v U, v.lastProj = false → Vp v = some U →
       SubE.Sim U (Θw v) ((Θp v).comp (Subst.single (.bnd 0) (.tm K'))
         (Subst.ok_single hle' rfl) (Subst.coh_single (hVp'.rootFresh (le_refl 0)) hle' rfl)))
-    (φ : WFF σ (V.insert (.bnd 0) T) 1) :
+    (φ : WFF σ (V.insert (.bnd 0) T) 1) (_hOff : ModalSys.Opt = false := by opt_off) :
     WFF.subst ιw Θw hΘw hcw hW hW'
         (WFF.subst (Subst.singleIdx (.bnd 0) (.tm K)) (Subst.single (.bnd 0) (.tm K))
           (Subst.ok_single hle rfl) (Subst.coh_single (hVp.rootFresh (le_refl 0)) hle rfl)
@@ -69,7 +69,6 @@ theorem WFF.subst_hatGen {V Vp W V' Vp' W' : Ctx} (D : Ctx.Shifts 0 V Vp) (D' : 
         (hVp'.insert T) hW'
         (WFF.shift (D'.insert (hV'.rootFresh (le_refl 0)) T) (hV'.insert T)
           (WFF.subst ι₀ Θ hΘ hcΘ (hV.insert T) (hV'.insert T) φ)) := by
-  have _hOff : ModalSys.Opt = false := ModalSys.noOpt_of_Four D.hF
   have hO := hΘw.restrict hle
   have hC := hcw.restrict hle
   have hΨ := Subst.ok_set (r := .bnd 0) (T := T) (e := .tm K') hO rfl
@@ -162,7 +161,7 @@ theorem Subst.box_under_eq {Γ Δ : Ctx} (θ : Subst σ Δ) (hΓ : Γ.SlotsFrom 
 theorem WFF.subst_loopHat_under (hF : ModalSys.Four = true) (hT : T.tup = true)
     {ι : VarSymb → VarSymb} {Γ Δ : Ctx} [Γ.NoSlots] [Δ.NoSlots] (θ : Subst σ Δ)
     (hθ : Subst.Ok Γ θ) (hc : Subst.Coh ι Γ θ) (hΓ : Γ.SlotsFrom 0) (hΔ : Δ.SlotsFrom 0)
-    (φ : WFF σ (Γ.boxIn.insert (.bnd 0) T) 1) :
+    (φ : WFF σ (Γ.boxIn.insert (.bnd 0) T) 1) (_hOff : ModalSys.Opt = false := by opt_off) :
     WFF.subst (VarSymb.shiftSlot ι 0 0) (θ.box.under 0 0 T hΔ.boxIn.root).box
         (Subst.ok_box (Subst.ok_under (Subst.ok_box hθ) T hΔ.boxIn.root))
         (Subst.coh_box (Subst.ok_under (Subst.ok_box hθ) T hΔ.boxIn.root)
@@ -236,7 +235,8 @@ theorem WFF.subst_loopHatX_under (hF : ModalSys.Four = true) (hT : T.tup = true)
     (hO : Subst.Ok ((Γ.diaIn x).insert (.bnd 0) T)
       ((θ.dia x (ι x)).under 0 0 T (hΔ.diaIn (ι x)).root))
     (hC : Subst.Coh (VarSymb.shiftSlot ι 0 0) ((Γ.diaIn x).insert (.bnd 0) T)
-      ((θ.dia x (ι x)).under 0 0 T (hΔ.diaIn (ι x)).root)) :
+      ((θ.dia x (ι x)).under 0 0 T (hΔ.diaIn (ι x)).root))
+    (_hOff : ModalSys.Opt = false := by opt_off) :
     WFF.subst (VarSymb.shiftSlot ι 0 0)
         (((θ.dia x (ι x)).under 0 0 T (hΔ.diaIn (ι x)).root).dia (.step x .keep)
           (.step (ι x) .keep)) hθy hcy

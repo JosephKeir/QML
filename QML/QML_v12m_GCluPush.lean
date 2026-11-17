@@ -20,14 +20,18 @@ translation, link by link (`Model.sat_subst`, `Model.sat_shift`).
 
 namespace V12M
 
-variable [ModalSys]
+-- The growing tree is built in the `◇⁰`-free language: `NoOpt` is a scope assumption, asked of
+-- every declaration (4 with `Opt` reads it in 4c, docs §12.53)
+set_option linter.unusedSectionVars false
+
+variable [ModalSys] [ModalSys.NoOpt]
 
 namespace GArrow
 
 open BArrow
 
 variable {σ : Signature} [Countable σ.FuncSyms] [Countable σ.RelSyms]
-  {hF : ModalSys.Four = true} {l₀ : List VarType} {M₀ : Set (WFF σ (ctxOf l₀) 0)} [ModalSys.NoOpt]
+  {hF : ModalSys.Four = true} {l₀ : List VarType} {M₀ : Set (WFF σ (ctxOf l₀) 0)}
 
 variable (hM₀ : Theory.IsMCS M₀)
 
@@ -80,7 +84,7 @@ theorem shiftAgree_of_cagree (hX : CluFlags) {k : ℕ} {Γ Γ' : Ctx} (h : Ctx.S
     (env : (cmodel hF hM₀ hX).Env Γ t) (hag : CAgree hM₀ hX (.sh h D) env)
     (env' : (cmodel hF hM₀ hX).Env Γ' t) (hag' : CAgree hM₀ hX D env') :
     Model.Env.ShiftAgree h env env' := by
-  refine ⟨fun v T hv => ?_, fun hO => absurd hO (by rw [ModalSys.noOpt_of_Four h.hF]; decide)⟩
+  refine ⟨fun v T hv => ?_, fun hO => absurd hO (by rw [ModalSys.NoOpt.noOpt]; decide)⟩
   rw [hag v T hv, hag' (v.shift k) T (h v T hv)]
   exact ctoDom_congr hX (cden_sigma hX _ (D.app_sigma (Term.shift_eta h v T hv))) _ _
 

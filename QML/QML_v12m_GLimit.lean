@@ -22,7 +22,11 @@ The limit of the chain `gnet hF M₀` (as B's `BLimit`):
 
 namespace V12M
 
-variable [ModalSys]
+-- The growing tree is built in the `◇⁰`-free language: `NoOpt` is a scope assumption, asked of
+-- every declaration (4 with `Opt` reads it in 4c, docs §12.53)
+set_option linter.unusedSectionVars false
+
+variable [ModalSys] [ModalSys.NoOpt]
 
 namespace GArrow
 
@@ -30,7 +34,6 @@ open BArrow
 
 variable {σ : Signature} [Countable σ.FuncSyms] [Countable σ.RelSyms]
   (hF : ModalSys.Four = true) {l₀ : List VarType} (M₀ : Set (WFF σ (ctxOf l₀) 0))
-  [ModalSys.NoOpt]
 
 /-! ## Worlds -/
 
@@ -209,11 +212,11 @@ theorem gfwd_at (hM₀ : Theory.IsMCS M₀) {s t : GW hF M₀} {c : ℕ} (hc : t
   rw [hkd]
   exact ((ctxOf_le_of_suffix hsuf').kView _) v T hv
 
-omit [Countable σ.FuncSyms] [Countable σ.RelSyms] [ModalSys.NoOpt] in
+omit [Countable σ.FuncSyms] [Countable σ.RelSyms] in
 theorem EntOk.restrict {Γ Γ' Δ : Ctx} {g : VarSymb → LEnt σ} (hle : Γ'.Le Γ)
     (hg : EntOk Γ Δ g) : EntOk Γ' Δ g := fun v T hl hv => hg v T hl (hle v T hv)
 
-omit [Countable σ.FuncSyms] [Countable σ.RelSyms] [ModalSys.NoOpt] in
+omit [Countable σ.FuncSyms] [Countable σ.RelSyms] in
 theorem EntOk.congr {Γ Δ : Ctx} {g g' : VarSymb → LEnt σ}
     (hag : ∀ v T, Γ v = some T → g v = g' v) (hg : EntOk Γ Δ g) : EntOk Γ Δ g' :=
   fun v T hl hv => by rw [← hag v T hv]; exact hg v T hl hv
@@ -237,7 +240,7 @@ theorem ggrow_stage (hM₀ : Theory.IsMCS M₀) (s : GW hF M₀) (i : ℕ) {m : 
     Grows ((gnet hF M₀ (gbirth hF M₀ s.2 + i)).st s.1) ((gnet hF M₀ m).st s.1) :=
   (ext_gnet hF hM₀ hm).grows s.1 (live_gbirth hF hM₀ s.2 (Nat.le_add_right _ i))
 
-omit [Countable σ.FuncSyms] [Countable σ.RelSyms] [ModalSys.NoOpt] in
+omit [Countable σ.FuncSyms] [Countable σ.RelSyms] in
 /-- What is necessary is `□_k`-necessary, for either kind. -/
 theorem kBox_of_box {Γ Γ₀ : Ctx} [Γ.Presented] {M : Set (WFF σ Γ 0)} (hM : Theory.IsMCS M)
     (hle : Γ₀.Le Γ) (kd : Option VarSymb) (hk : KDecl Γ₀ kd) (ψ : WFF σ Γ₀.boxIn 0)

@@ -798,6 +798,7 @@ omit [ModalSys.NoOpt] in
 theorem boxItems_kept (hk : ModalSys.keepOnly = true) (l : List VarType) :
     ∀ e ∈ boxItems l, ∃ w, e.1 = .step w .keep ∧ (ctxOf l).ref w = some e.2 ∧
       e.2.keepable = true := by
+  haveI : ModalSys.NoOpt := ⟨ModalSys.noOpt_of_keepOnly hk⟩
   intro e he
   simp only [boxItems, hk, if_true, List.mem_flatMap, List.mem_singleton] at he
   obtain ⟨⟨w, T⟩, hm, rfl⟩ := he

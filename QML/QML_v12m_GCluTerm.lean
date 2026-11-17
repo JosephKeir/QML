@@ -20,14 +20,18 @@ design check against `GTruth`").
 
 namespace V12M
 
-variable [ModalSys]
+-- The growing tree is built in the `◇⁰`-free language: `NoOpt` is a scope assumption, asked of
+-- every declaration (4 with `Opt` reads it in 4c, docs §12.53)
+set_option linter.unusedSectionVars false
+
+variable [ModalSys] [ModalSys.NoOpt]
 
 namespace GArrow
 
 open BArrow
 
 variable {σ : Signature} [Countable σ.FuncSyms] [Countable σ.RelSyms]
-  {hF : ModalSys.Four = true} {l₀ : List VarType} {M₀ : Set (WFF σ (ctxOf l₀) 0)} [ModalSys.NoOpt]
+  {hF : ModalSys.Four = true} {l₀ : List VarType} {M₀ : Set (WFF σ (ctxOf l₀) 0)}
 
 variable (hM₀ : Theory.IsMCS M₀)
 
@@ -486,7 +490,7 @@ theorem cagree_canon (hX : CluFlags) (s : GW hF M₀) (i : ℕ) :
 
 /-! ## Shapes -/
 
-omit [Countable σ.FuncSyms] [Countable σ.RelSyms] [ModalSys.NoOpt] in
+omit [Countable σ.FuncSyms] [Countable σ.RelSyms] in
 /-- An η-annotation renamed along its positions is the renamed address's. -/
 theorem Ann.mapIdx_eta_of (hko : ModalSys.keepOnly = true) (g : VarSymb → VarSymb) :
     ∀ (T : VarType) (y y' : VarSymb), (∀ π : List Step, g (y.ext π) = y'.ext π) →

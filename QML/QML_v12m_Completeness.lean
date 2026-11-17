@@ -190,8 +190,8 @@ theorem WFF.size_shift {σ : Signature} : ∀ {k : ℕ} {Γ₁ Γ₂ : Ctx} {d :
       congrArg (· + S.flat.eqRecSize + 1) (WFF.size_shift _ _ Φ)
   | _, _, _, _, _, _, .link _ _ _ Φ => congrArg (· + 1) (WFF.size_shift _ _ Φ)
   | _, _, _, _, _, _, .linkx _ _ _ _ _ Φ => congrArg (· + 1) (WFF.size_shift _ _ Φ)
-  | _, _, _, _, h, _, .optx hO _ _ _ _ =>
-      False.elim (by have := ModalSys.noOpt_of_Four h.hF; rw [hO] at this; cases this)
+  | _, _, _, _, _, _, .optx _ .arrow _ _ φ => congrArg (· + 1) (WFF.size_shift _ _ φ)
+  | _, _, _, _, _, _, .optx _ .ident _ _ φ => congrArg (· + 1) (WFF.size_shift _ _ φ)
 
 /-- Abstracting a witness is a substitution, so it leaves the logical structure alone. -/
 theorem WFF.size_diaAbs [ModalSys.NoOpt] {σ : Signature} {Γ : Ctx} [Γ.NoSlots] (c : ℕ) {A : VarType}

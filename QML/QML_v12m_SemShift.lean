@@ -567,10 +567,10 @@ theorem sat_shift : ∀ {k : ℕ} {Γ₁ Γ₂ : Ctx} {h : Ctx.Shifts k Γ₁ Γ
         have hd₂ : (env₂.wit (y.shiftW k) X (h.wit y X hy₀)).Dom := by rw [← he]; exact hd₁
         exact ⟨X, h.wit y X hy₀, hd₂,
           (sat_shift (hs.optIn y) (hag.optPush hO hy₀ hd₁ hd₂) φ).mpr hsat⟩
-  | _, _, _, h, _, _, _, _, _, _, .optx hO .ident _ _ _ =>
+  | _, _, _, h, _, _, _, _, _, _, .optx _ .ident _ hy _ =>
       -- T + 4 with `Opt` (docs §12.53, 4b): needs the identity contents respected, as
       -- `sat_collapse` does
-      False.elim (by have := ModalSys.noOpt_of_Four h.hF; rw [hO] at this; cases this)
+      hy.elim fun _ hX => (Ctx.witT_four_absurd hX h.hF).elim
   | _, _, _, _, _, _, _, _, _, hag, .eq t s => by
       change interp _ (Term.shift _ t) = interp _ (Term.shift _ s) ↔ _
       rw [interp_shift hag t, interp_shift hag s]

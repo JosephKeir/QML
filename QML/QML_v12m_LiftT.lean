@@ -149,8 +149,8 @@ theorem WFF.collapse_shift_self : ∀ {m : ℕ} {Γ₁ Γ₂ Γ₃ : Ctx} {d : �
             ((hc.diaIn _).insert ((hs₂.diaIn _).rootFresh le_rfl) _) hle'
             ((hs₁.diaIn y).insert _) ((hs₂.diaIn _).insert _) Φ)
       exact key y (VarSymb.collapse_shift_self y m).symm _ _
-  | _, _, _, _, _, hs, _, _, _, _, .optx hO _ _ _ _ =>
-      False.elim (by have := ModalSys.noOpt_of_Four hs.hF; rw [hO] at this; cases this)
+  | _, _, _, _, _, hs, hc, _, _, _, .optx hO _ _ _ _ =>
+      False.elim (by rw [ModalSys.noOpt_of_TFour hc.hT hs.hF] at hO; cases hO)
 
 theorem Rel.shift_shift_same {m : ℕ} {Γ₁ Γ₂ Γ₃ : Ctx}
     (h₁₂ : Ctx.Shifts m Γ₁ Γ₂) (h₂₃ : Ctx.Shifts m Γ₂ Γ₃) (h₂₃' : Ctx.Shifts (m + 1) Γ₂ Γ₃) :
@@ -258,8 +258,22 @@ theorem WFF.shift_shift_same : ∀ {m : ℕ} {Γ₁ Γ₂ Γ₃ : Ctx} {d : ℕ}
             ((h₂₃.diaIn _).insert ((hs₂.diaIn _).rootFresh le_rfl) _) h'
             ((hs₁.diaIn y).insert _) ((hs₂.diaIn _).insert _) Φ)
       exact key _ (VarSymb.shift_shift_same y m).symm _ _
-  | _, _, _, _, _, h₁₂, _, _, _, _, .optx hO _ _ _ _ =>
-      False.elim (by have := ModalSys.noOpt_of_Four h₁₂.hF; rw [hO] at this; cases this)
+  | m, _, Γ₂, Γ₃, _, h₁₂, h₂₃, h₂₃', hs₁, hs₂, .optx hO .arrow y hy φ => by
+      obtain ⟨X, hX⟩ := hy
+      have hX₂ : Γ₂.wit (y.shiftW m) = some X := h₁₂.wit y X hX
+      have key : ∀ (z : VarSymb) (_hz : z = (y.shiftW m).shiftW m)
+          (P : ∃ X, Γ₃.wit z = some X)
+          (h' : Ctx.Shifts (m + 1) (Γ₂.optIn (y.shiftW m)) (Γ₃.optIn z)),
+          WFF.shift h₂₃ hs₂ (WFF.shift h₁₂ hs₁ (.optx hO .arrow y ⟨X, hX⟩ φ)) =
+            .optx hO .arrow z P (WFF.shift h' (hs₂.optIn _)
+              (WFF.shift (h₁₂.optIn hX) (hs₁.optIn y) φ)) := by
+        intro z hz P h'
+        subst hz
+        exact congrArg (WFF.optx hO .arrow _ P) (WFF.shift_shift_same (h₁₂.optIn hX)
+          (h₂₃.optIn hX₂) h' (hs₁.optIn y) (hs₂.optIn _) _)
+      exact key _ (VarSymb.shiftW_shiftW_same y m).symm _ _
+  | _, _, _, _, _, h₁₂, _, _, _, _, .optx _ .ident _ hy _ =>
+      hy.elim fun _ hX => (Ctx.witT_four_absurd hX h₁₂.hF).elim
 
 end Forms
 
@@ -358,7 +372,7 @@ theorem Term.shift_keepOf_root (hF : ModalSys.Four = true) (hk : T.keepable = tr
   | VTypeProd A B => cases hk
 
 /-- ⭐**The hat, shifted, is the hat of the shift.** -/
-theorem WFF.shift_loopHat (hF : ModalSys.Four = true) (hk : T.keepable = true)
+theorem WFF.shift_loopHat [ModalSys.NoOpt] (hF : ModalSys.Four = true) (hk : T.keepable = true)
     (ht : T.tup = true) {Γ : Ctx} [Γ.NoSlots] (φ : WFF σ (Γ.boxIn.insert (.bnd 0) T) 1) :
     WFF.shift (Ctx.shifts_loop hF Γ T).boxIn ((Ctx.NoSlots.slots (Γ := Γ.boxIn)).insert T).boxIn
       (WFF.loopHat hF ht φ) =
@@ -415,7 +429,8 @@ def WFF.liftBody {Γ : Ctx} [Γ.NoSlots] (hF : ModalSys.Four = true) (ht : T.tup
   (WFF.box (WFF.loopHat hF ht φ.neg)).neg
 
 /-- `liftBody` read at a kept object is a possibility of the formula read there, shifted. -/
-theorem WFF.liftBody_read {Γ Γ' : Ctx} [Γ.NoSlots] [Γ'.NoSlots] (hF : ModalSys.Four = true)
+theorem WFF.liftBody_read [ModalSys.NoOpt] {Γ Γ' : Ctx} [Γ.NoSlots] [Γ'.NoSlots]
+    (hF : ModalSys.Four = true)
     (ht : T.tup = true) (h : Γ.Le Γ') (φ : WFF σ (Γ.boxIn.insert (.bnd 0) T) 1) {t₀ : Ann T}
     {t : Term σ Γ'.boxIn T t₀} (hk : Term.Kept t) :
     WFF.instantiate Ctx.NoSlots.slots t
@@ -464,7 +479,7 @@ def Proof.far_nec (hT : ModalSys.T = true) (hF : ModalSys.Four = true)
   exact Proof.conv e₂ (Proof.T_box hT (Proof.five_box hF hV (Proof.lookup List.mem_cons_self)))
 
 /-- ⭐`∃y. ◇φ̂(y)` holds kept at every successor of a world with `φ(c)`. -/
-def Proof.far_ex (hT : ModalSys.T = true) (hF : ModalSys.Four = true)
+def Proof.far_ex [ModalSys.NoOpt] (hT : ModalSys.T = true) (hF : ModalSys.Four = true)
     (hV : ModalSys.Five = true) (hk : T.keepable = true) (ht : T.tup = true) {Γ : Ctx} [Γ.NoSlots]
     (φ : WFF σ (Γ.boxIn.insert (.bnd 0) T) 1) (c : ℕ) (hc : Γ.boxIn.RootFresh (.free c)) :
     Proof σ Γ.boxIn [WFF.ex T φ]
@@ -504,7 +519,7 @@ def Proof.far_ex (hT : ModalSys.T = true) (hF : ModalSys.Four = true)
 
 /-- ⭐**`∃y. ◇φ(y.keep)`, from `◇∃c. φ(c)`** (T + 4 + 5): `ξ` comes home by `five_box` and
     `T_box`. -/
-def Proof.lift_ex_T (hT : ModalSys.T = true) (hF : ModalSys.Four = true)
+def Proof.lift_ex_T [ModalSys.NoOpt] (hT : ModalSys.T = true) (hF : ModalSys.Four = true)
     (hV : ModalSys.Five = true) (hk : T.keepable = true) (ht : T.tup = true) {Γ : Ctx} [Γ.NoSlots]
     {Δ : List (WFF σ Γ 0)} (φ : WFF σ (Γ.boxIn.insert (.bnd 0) T) 1) (c : ℕ)
     (hc : Γ.RootFresh (.free c)) (p : Proof σ Γ Δ ((OutLeg.nec : OutLeg Γ).dia (WFF.ex T φ))) :
@@ -514,7 +529,7 @@ def Proof.lift_ex_T (hT : ModalSys.T = true) (hF : ModalSys.Four = true)
     (Proof.far_ex hT hF hV hk ht φ c hc.boxIn) p))
 
 /-- The lift's body, opened at `c`, is what `keep_lift` hands its subproof. -/
-theorem WFF.liftRead_nec (hT : ModalSys.T = true) (hF : ModalSys.Four = true)
+theorem WFF.liftRead_nec [ModalSys.NoOpt] (hT : ModalSys.T = true) (hF : ModalSys.Four = true)
     (hl : T.liftable = true) (ht : T.tup = true) {Γ : Ctx} [Γ.NoSlots]
     (φ : WFF σ (Γ.boxIn.insert (.bnd 0) T) 1) {c : ℕ} (hc : Γ.RootFresh (.free c)) :
     WFF.liftRead hF hl (.nec : OutLeg Γ) hc φ = WFF.openFree c hc Ctx.NoSlots.slots
@@ -545,7 +560,7 @@ theorem WFF.liftRead_nec (hT : ModalSys.T = true) (hF : ModalSys.Four = true)
 
 /-- ⭐⭐**`keep_lift` along `□` is derivable under T, 4 and 5**, whatever `FourStrong` and
     `FourStrongW` say: the rule's own shape. -/
-def Proof.keep_lift_T (hT : ModalSys.T = true) (hF : ModalSys.Four = true)
+def Proof.keep_lift_T [ModalSys.NoOpt] (hT : ModalSys.T = true) (hF : ModalSys.Four = true)
     (hV : ModalSys.Five = true) (hl : T.liftable = true) (ht : T.tup = true) {Γ : Ctx} [Γ.NoSlots]
     {Δ : List (WFF σ Γ 0)} (φ : WFF σ (Γ.boxIn.insert (.bnd 0) T) 1) (c : ℕ)
     (hc : Γ.RootFresh (.free c)) {ψ : WFF σ Γ 0}
@@ -611,7 +626,8 @@ theorem WFF.subst_readAt [ModalSys.NoOpt] {Λ Ω Ω₂ : Ctx} [Λ.NoSlots] {P : 
     exact .refl _
 
 /-- ⭐Shifting a body read at a term is the shifted body read at the shifted term. -/
-theorem WFF.shift_readAt {Λ Λ' Ω Ω' : Ctx} [Λ.NoSlots] [Λ'.NoSlots] {P : VarType} {d : ℕ}
+theorem WFF.shift_readAt [ModalSys.NoOpt] {Λ Λ' Ω Ω' : Ctx} [Λ.NoSlots] [Λ'.NoSlots]
+    {P : VarType} {d : ℕ}
     (C : Ctx.Shifts 0 Λ Λ') (D : Ctx.Shifts 0 Ω Ω') (hle : Λ.Le Ω) (hle' : Λ'.Le Ω')
     (hs : Ω.SlotsFrom d) (hs' : Ω'.SlotsFrom d) {a : Ann P} (u : Term σ Ω P a)
     (B : WFF σ (Λ.insert (.bnd 0) P) 1) :
@@ -624,8 +640,6 @@ theorem WFF.shift_readAt {Λ Λ' Ω Ω' : Ctx} [Λ.NoSlots] [Λ'.NoSlots] {P : V
   refine WFF.shift_subst (C.insert hr P) D _ _ _
     (Subst.single (.bnd 0) (.tm (Term.shift D u))) (Subst.ok_single hle' rfl)
     (Subst.coh_single hr' hle' rfl) _ _ _ _ ?_ B
-    -- T + 4 with `Opt` (docs §12.53, 4b): the single substitution's witnesses, kept
-    (fun hO => absurd hO (by rw [ModalSys.noOpt_of_Four C.hF]; decide))
   refine Subst.shiftCorr_of (Subst.ok_single hle rfl) ?_
   intro v U hlp hv
   by_cases hvr : v = .root (.bnd 0)

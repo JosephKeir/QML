@@ -19,7 +19,11 @@ The operations on a growing tree besides `realF`, each preserving `Good`:
 
 namespace V12M
 
-variable [ModalSys]
+-- The growing tree is built in the `◇⁰`-free language: `NoOpt` is a scope assumption, asked of
+-- every declaration (4 with `Opt` reads it in 4c, docs §12.53)
+set_option linter.unusedSectionVars false
+
+variable [ModalSys] [ModalSys.NoOpt]
 
 namespace GArrow
 
@@ -321,7 +325,7 @@ theorem live_newChild {N : GNetSt σ} {s : Node} (hs : N.Live s) (kd : Option Va
           simp only [List.cons.injEq, hps, and_false, or_false]
 
 /-- ⭐A new child with a good edge keeps the invariants. -/
-theorem Good.newChild [ModalSys.NoOpt]
+theorem Good.newChild
     (hN : N.Good) {s : Node} (hs : N.Live s) {kd : Option VarSymb}
     {t : NodeSt σ} {f : VarSymb → LEnt σ} (ht : Theory.IsMCS t.M)
     (hf : FwdData (N.st s) t kd (N.st s).l f) : (N.newChild s kd t f).Good := by
@@ -437,7 +441,7 @@ theorem childSeed_ok (hF : ModalSys.Four = true) {L : List VarType}
   exact hS (Or.inr ⟨ψ, hψ, rfl⟩)
 
 /-- ⭐Creating a child preserves the invariants. -/
-theorem Good.mkChild [ModalSys.NoOpt]
+theorem Good.mkChild
     (hF : ModalSys.Four = true) (hN : N.Good) {s : Node} (hs : N.Live s)
     (o : Σ l : List VarType, WFF σ (ctxOf l) 0) : (N.mkChild hF s o).Good := by
   obtain ⟨l, φ⟩ := o
@@ -483,7 +487,7 @@ theorem Good.mkChild [ModalSys.NoOpt]
 /-! ## Lifts -/
 
 /-- The seed of a lifted root, over every proof of the edge's data. -/
-noncomputable def liftSeedE [ModalSys.NoOpt]
+noncomputable def liftSeedE
     (hF : ModalSys.Four = true) (tp tk : NodeSt σ) (k : Option VarSymb)
     (f : VarSymb → LEnt σ) {T : VarType} {a : Ann T} (t : Term σ (ctxOf tk.l) T a)
     (hl : T.liftable = true) : Set (WFF σ ((ctxOf tp.l).insert (.free tp.l.length) T) 0) :=
@@ -501,7 +505,7 @@ noncomputable def liftRealSet (hF : ModalSys.Four = true) (tp tk : NodeSt σ)
       φ = gliftArrow hF (VarType.keepable_of_liftable hl) (kOld_of_kDecl hk) hf t ψ}
 
 /-- The lifted parent. -/
-noncomputable def liftPar [ModalSys.NoOpt]
+noncomputable def liftPar
     (hF : ModalSys.Four = true) (tp tk : NodeSt σ) (k : Option VarSymb)
     (f : VarSymb → LEnt σ) {T : VarType} {a : Ann T} (t : Term σ (ctxOf tk.l) T a)
     (hl : T.liftable = true) : NodeSt σ :=
@@ -509,7 +513,7 @@ noncomputable def liftPar [ModalSys.NoOpt]
     liftSeedE hF tp tk k f t hl)⟩
 
 /-- The child grown by the lifted root's residual. -/
-noncomputable def liftChild [ModalSys.NoOpt]
+noncomputable def liftChild
     (hF : ModalSys.Four = true) (tp tk : NodeSt σ) (k : Option VarSymb)
     (f : VarSymb → LEnt σ) {T : VarType} {a : Ann T} (t : Term σ (ctxOf tk.l) T a)
     (hl : T.liftable = true) : NodeSt σ :=
@@ -517,7 +521,7 @@ noncomputable def liftChild [ModalSys.NoOpt]
     liftRealSet hF tp tk k f t hl (liftPar hF tp tk k f t hl).M)⟩
 
 /-- ⭐One lift of a term along an edge whose parent is fully committed. -/
-theorem lift_ok [ModalSys.NoOpt] (hF : ModalSys.Four = true) {tp tk : NodeSt σ} {k : Option VarSymb}
+theorem lift_ok (hF : ModalSys.Four = true) {tp tk : NodeSt σ} {k : Option VarSymb}
     {f : VarSymb → LEnt σ} {T : VarType} {a : Ann T} (t : Term σ (ctxOf tk.l) T a)
     (hl : T.liftable = true) (hp : Theory.IsMCS tp.M) (ht : Theory.IsMCS tk.M)
     (hd : FwdData tp tk k tp.l f) (hax : T.liftableR = false → ModalSys.T = false → AxOk tp.M) :
@@ -571,7 +575,7 @@ open Classical in
     D5 (a), D-H1).  At the root, with the hub, the same clause from the world asked about, at every
     term of a type lifted by flag (docs, "the hub", step 6): the rule needs no closed sentence
     there. -/
-noncomputable def lift [ModalSys.NoOpt]
+noncomputable def lift
     (hF : ModalSys.Four = true) (N : GNetSt σ) : Node → LTerm σ → GNetSt σ
   | [], ⟨l, T, a, t⟩ =>
       if N.hb ∧ N.fcl [] = N.src.l then
@@ -607,7 +611,7 @@ noncomputable def lift [ModalSys.NoOpt]
       else N
 
 /-- ⭐Lifting preserves the invariants. -/
-theorem Good.lift [ModalSys.NoOpt]
+theorem Good.lift
     (hF : ModalSys.Four = true) (hN : N.Good) {k : Node} (hk : N.Live k)
     (o : LTerm σ) : (N.lift hF k o).Good := by
   match k, o with

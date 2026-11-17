@@ -29,7 +29,11 @@ weakened into the edge's view (`at_gPath_gtupB`).
 
 namespace V12M
 
-variable [ModalSys]
+-- The growing tree is built in the `◇⁰`-free language: `NoOpt` is a scope assumption, asked of
+-- every declaration (4 with `Opt` reads it in 4c, docs §12.53)
+set_option linter.unusedSectionVars false
+
+variable [ModalSys] [ModalSys.NoOpt]
 
 namespace Ctx
 
@@ -359,7 +363,8 @@ theorem gabsCtx_le (k : Option VarSymb) (A : VarType) (l : List VarType) :
 
 /-- ⭐The abstraction of a formula of the new variable's view (`□`, or `◇_x` for an older `x`),
     under 4. -/
-def gabs (hF : ModalSys.Four = true) (k : Option VarSymb) (A : VarType) (l : List VarType)
+def gabs
+    (hF : ModalSys.Four = true) (k : Option VarSymb) (A : VarType) (l : List VarType)
     (hk : KOld k l.length) (ψ : WFF σ ((ctxOf (A :: l)).kView k) 0) : WFF σ (gabsCtx k A l) 1 :=
   WFF.subst (itemIdx (gabsF A l.length)) (itemS σ (gabsCtx k A l) (gabsF A l.length))
     (ok_itemS_kView (itemOk_gabsF hF A l hk)) (coh_itemS_kView (itemOk_gabsF hF A l hk))
@@ -369,7 +374,8 @@ def gabs (hF : ModalSys.Four = true) (k : Option VarSymb) (A : VarType) (l : Lis
 
 /-- ⭐A formula of the new variable's view is its abstraction instantiated at the tuple of the
     new variable's items. -/
-theorem instantiate_gtup_gabs (hF : ModalSys.Four = true) (k : Option VarSymb) (A : VarType)
+theorem instantiate_gtup_gabs
+    (hF : ModalSys.Four = true) (k : Option VarSymb) (A : VarType)
     (l : List VarType) (hk : KOld k l.length) (ψ : WFF σ ((ctxOf (A :: l)).kView k) 0) :
     WFF.instantiate Ctx.NoSlots.slots
       (Term.mono (Ctx.le_boxIn_kView _ k)
@@ -587,7 +593,8 @@ theorem itemOk_gextF (hF : ModalSys.Four = true) {k : Option VarSymb} {A : VarTy
 
 /-- ⭐The entry map extended by the new variable's fresh realisation is the old map applied to
     the abstraction, with the slot sent to the new variable — along either kind of edge. -/
-theorem subst_gext_gabs (hF : ModalSys.Four = true) {k : Option VarSymb} {A : VarType}
+theorem subst_gext_gabs
+    (hF : ModalSys.Four = true) {k : Option VarSymb} {A : VarType}
     {ls lt : List VarType} (hk : KOld k ls.length) {f : VarSymb → LEnt σ}
     (hf : EntOk ((ctxOf ls).kView k) (ctxOf lt) f)
     (ψ : WFF σ ((ctxOf (A :: ls)).kView k) 0) :

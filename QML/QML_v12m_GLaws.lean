@@ -30,14 +30,18 @@ and the laws:
 
 namespace V12M
 
-variable [ModalSys]
+-- The growing tree is built in the `◇⁰`-free language: `NoOpt` is a scope assumption, asked of
+-- every declaration (4 with `Opt` reads it in 4c, docs §12.53)
+set_option linter.unusedSectionVars false
+
+variable [ModalSys] [ModalSys.NoOpt]
 
 namespace GArrow
 
 open BArrow
 
 variable {σ : Signature} [Countable σ.FuncSyms] [Countable σ.RelSyms]
-  {hF : ModalSys.Four = true} {l₀ : List VarType} {M₀ : Set (WFF σ (ctxOf l₀) 0)} [ModalSys.NoOpt]
+  {hF : ModalSys.Four = true} {l₀ : List VarType} {M₀ : Set (WFF σ (ctxOf l₀) 0)}
 
 /-! ## Reading families at an arrow -/
 
@@ -386,7 +390,7 @@ theorem boxPush_cEnv (hT : ModalSys.T = true) (hM₀ : Theory.IsMCS M₀) {s : G
   | VTypeOne => cases hk
   | VTypeProd _ _ => cases hk
 
-omit [Countable σ.FuncSyms] [Countable σ.RelSyms] [ModalSys.NoOpt] in
+omit [Countable σ.FuncSyms] [Countable σ.RelSyms] in
 /-- A keepable address's kept item in the `□` view. -/
 theorem item_keep (hF : ModalSys.Four = true) {Γ : Ctx} {u : VarSymb} {U : VarType}
     (hu : Γ.ref u = some U) (hk : U.keepable = true) : Γ.kView none (.step u .keep) = some U :=
@@ -670,7 +674,7 @@ theorem restrictBox_wf {s : GW hF M₀} (a : (garrows hF M₀).Acc s) {B : VarTy
   rw [Shp.box_eta S] at hS
   exact Model.shWF_transpose true [] _ fun b => shWF_unT _ [] _ hS
 
-omit [Countable σ.FuncSyms] [Countable σ.RelSyms] [ModalSys.NoOpt] in
+omit [Countable σ.FuncSyms] [Countable σ.RelSyms] in
 /-- An item of a `□` view under T and 4 is a kept item. -/
 theorem box_item (hF : ModalSys.Four = true) (hT : ModalSys.T = true) {Γ : Ctx} {w : VarSymb}
     {W : VarType} (hw : Γ.boxIn w = some W) :

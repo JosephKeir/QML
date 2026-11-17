@@ -181,8 +181,10 @@ theorem WFF.occ_shift (r : σ.RelSyms) : ∀ {k : ℕ} {Γ Γ' : Ctx} {d : ℕ} 
       simp only [WFF.shift, WFF.Occ]; rw [WFF.occ_shift r _ _ Φ]
   | _, _, _, _, _, _, .linkx _ _ _ _ _ Φ => by
       simp only [WFF.shift, WFF.Occ]; rw [WFF.occ_shift r _ _ Φ]
-  | _, _, _, _, h, _, .optx hO _ _ _ _ =>
-      False.elim (by have := ModalSys.noOpt_of_Four h.hF; rw [hO] at this; cases this)
+  | _, _, _, _, _, _, .optx _ .arrow _ _ φ => by
+      simp only [WFF.shift, WFF.Occ]; rw [WFF.occ_shift r _ _ φ]
+  | _, _, _, _, _, _, .optx _ .ident _ _ φ => by
+      simp only [WFF.shift, WFF.Occ]; rw [WFF.occ_shift r _ _ φ]
 
 theorem Rel.sym_collapse {k : ℕ} {Γ Γ' : Ctx} (h : Ctx.Collapses k Γ Γ') :
     ∀ {n : ℕ} (ρ : Rel σ Γ n), (Rel.collapse h ρ).sym = ρ.sym

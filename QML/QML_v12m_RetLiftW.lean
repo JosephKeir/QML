@@ -19,7 +19,11 @@ at the far end from `here_keep`.
 
 namespace V12M
 
-variable [ModalSys] {σ : Signature}
+-- Strong B's lifts are built in the `◇⁰`-free language: `NoOpt` is a scope assumption, asked
+-- of every declaration
+set_option linter.unusedSectionVars false
+
+variable [ModalSys] [ModalSys.NoOpt] {σ : Signature}
 
 open BArrow
 
@@ -473,7 +477,7 @@ theorem WFF.mono_tiedW {V' : Ctx} [V'.NoSlots] (h : V.Le V') (hS : ModalSys.BStr
   · rw [WFF.mono_holeAt _ _ ((Ctx.NoSlots.slots (Γ := V')).insert _), Term.mono_eta]
 
 /-- ⭐The tied body at a packed object. -/
-theorem WFF.instantiate_tiedW [ModalSys.NoOpt]
+theorem WFF.instantiate_tiedW
     (hS : ModalSys.BStrong = true) (hF : ModalSys.Four = true)
     (Ψ : WFF σ (V.insert (.bnd 0) (wTy F X)) 1) {a₀ : Ann F} {b₀ : Ann (wTy F X)}
     {x₀ : Ann (.VTypeDia X)} (a : Term σ V.boxIn F a₀) (Z : Term σ V.boxIn (wTy F X) b₀)
@@ -983,7 +987,7 @@ section Concl
 variable {F X : VarType}
 
 /-- The tied body opened at a fresh root. -/
-theorem WFF.openFree_tiedW [ModalSys.NoOpt] {V : Ctx} [V.NoSlots] (hS : ModalSys.BStrong = true)
+theorem WFF.openFree_tiedW {V : Ctx} [V.NoSlots] (hS : ModalSys.BStrong = true)
     (hF : ModalSys.Four = true) (Ψ : WFF σ (V.insert (.bnd 0) (wTy F X)) 1) (u : ℕ)
     (hu : V.RootFresh (.free u)) :
     WFF.openFree u hu Ctx.NoSlots.slots (WFF.tiedW hS hF Ψ) =
@@ -1014,7 +1018,7 @@ variable {Γ : Ctx} [Γ.NoSlots] {c₁ c₂ : VarSymb}
 
 /-- ⭐**The first conclusion**: the necessary part comes back, and the possible part is realised
     here with the content. -/
-def Proof.liftW_back [ModalSys.NoOpt] (hS : ModalSys.BStrong = true) (hT : ModalSys.T = true)
+def Proof.liftW_back (hS : ModalSys.BStrong = true) (hT : ModalSys.T = true)
     (hF : ModalSys.Four = true) {Δ : List (WFF σ Γ 0)} (O : OutLeg Γ) {a₁ : Ann F} {a₂ : Ann X}
     (t₁ : Term σ Γ F a₁) (h₁ : Γ.ref c₁ = some (.VTypeBox F))
     (h₂ : Γ.ref c₂ = some (.VTypeDia X)) (t₂ : Term σ Γ X a₂)
@@ -1041,7 +1045,7 @@ def Proof.liftW_back [ModalSys.NoOpt] (hS : ModalSys.BStrong = true) (hT : Modal
   exact hb
 
 /-- ⭐**The second conclusion**: the kept object has `Ψ`, possibly. -/
-def Proof.liftW_dia [ModalSys.NoOpt] (hS : ModalSys.BStrong = true) (hT : ModalSys.T = true)
+def Proof.liftW_dia (hS : ModalSys.BStrong = true) (hT : ModalSys.T = true)
     (hF : ModalSys.Four = true) {Δ : List (WFF σ Γ 0)} (O : OutLeg Γ) {a₁ : Ann F} {a₂ : Ann X}
     (t₁ : Term σ Γ F a₁) (h₁ : Γ.ref c₁ = some (.VTypeBox F))
     (h₂ : Γ.ref c₂ = some (.VTypeDia X)) (t₂ : Term σ Γ X a₂)
@@ -1226,7 +1230,7 @@ section Main
 variable {Γ : Ctx} [Γ.NoSlots] {F X : VarType}
 
 /-- ⭐**The ties come for free**: the object has its companion, its kept form, tied. -/
-def Proof.retW_tied [ModalSys.NoOpt] (hS : ModalSys.BStrong = true) (hT : ModalSys.T = true)
+def Proof.retW_tied (hS : ModalSys.BStrong = true) (hT : ModalSys.T = true)
     (hF : ModalSys.Four = true) {Δ : List (WFF σ Γ 0)} (O : OutLeg Γ)
     {a : Ann (RShape.wit (.box F) X).flat} (y : Term σ Γ (RShape.wit (.box F) X).flat a)
     (Ψ : WFF σ (O.view.insert (.bnd 0) (wTy F X)) 1) (r : ℕ) (hr : O.view.RootFresh (.free r))
@@ -1274,7 +1278,7 @@ def WFF.liftedW (hS : ModalSys.BStrong = true) (hT : ModalSys.T = true)
 
 /-- ⭐⭐**Lifting a witnessed returning possibility** (T + 4, strong B), along either leg, as an
     `∃`-elimination at a fresh `c : □F × ◇X`. -/
-def Proof.retW_lift [ModalSys.NoOpt] (hS : ModalSys.BStrong = true) (hT : ModalSys.T = true)
+def Proof.retW_lift (hS : ModalSys.BStrong = true) (hT : ModalSys.T = true)
     (hF : ModalSys.Four = true) {Δ : List (WFF σ Γ 0)} {φ : WFF σ Γ 0} (O : OutLeg Γ)
     {a₁ : Ann F} {a₂ : Ann X} (t₁ : Term σ Γ F a₁) (t₂ : Term σ Γ X a₂)
     (Ψ : WFF σ (O.view.insert (.bnd 0) (wTy F X)) 1) (c : ℕ) (hc : Γ.RootFresh (.free c))
@@ -1368,7 +1372,7 @@ theorem WFF.mono_packedBodyW {V' : Ctx} [V'.NoSlots] (h : V.Le V') (hS : ModalSy
   · rw [WFF.mono_holeAt _ _ ((Ctx.NoSlots.slots (Γ := V')).insert _), Term.mono_mono]
 
 /-- ⭐The packed body at an object's own packing. -/
-theorem WFF.instantiate_packedBodyW [ModalSys.NoOpt]
+theorem WFF.instantiate_packedBodyW
     (hS : ModalSys.BStrong = true) (hF : ModalSys.Four = true)
     (Φ : WFF σ (V.insert (.bnd 0) (RShape.wit N X).ty) 1) (u x : VarSymb)
     (hu : V.ref u = some N.ty) (hx : V.ref x = some (.VTypeDia X)) :
@@ -1419,7 +1423,7 @@ section MainN
 variable {Γ : Ctx} [Γ.NoSlots] {X : VarType}
 
 /-- ⭐**Packing a witnessed returning possibility.** -/
-def Proof.retWN_packed [ModalSys.NoOpt] (hS : ModalSys.BStrong = true) (hT : ModalSys.T = true)
+def Proof.retWN_packed (hS : ModalSys.BStrong = true) (hT : ModalSys.T = true)
     (hF : ModalSys.Four = true) {Δ : List (WFF σ Γ 0)} (O : OutLeg Γ) (N : NShape)
     {a₁ : Ann N.flat} {a₂ : Ann X} (t₁ : Term σ Γ N.flat a₁) (t₂ : Term σ Γ X a₂)
     (Φ : WFF σ (O.view.insert (.bnd 0) (RShape.wit N X).ty) 1) (u : ℕ)
@@ -1471,7 +1475,7 @@ def Proof.retWN_packed [ModalSys.NoOpt] (hS : ModalSys.BStrong = true) (hT : Mod
 
 /-- ⭐⭐**Lifting at every witnessed shape** (T + 4, strong B), along either leg: `Proof.retW_lift`
     at the packed object.  With `Proof.retN_lift`, every returnable shape. -/
-def Proof.retWN_lift [ModalSys.NoOpt] (hS : ModalSys.BStrong = true) (hT : ModalSys.T = true)
+def Proof.retWN_lift (hS : ModalSys.BStrong = true) (hT : ModalSys.T = true)
     (hF : ModalSys.Four = true) {Δ : List (WFF σ Γ 0)} {φ : WFF σ Γ 0} (O : OutLeg Γ) (N : NShape)
     {a₁ : Ann N.flat} {a₂ : Ann X} (t₁ : Term σ Γ N.flat a₁) (t₂ : Term σ Γ X a₂)
     (Φ : WFF σ (O.view.insert (.bnd 0) (RShape.wit N X).ty) 1) (c : ℕ)

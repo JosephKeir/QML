@@ -32,14 +32,18 @@ the world.
 
 namespace V12M
 
-variable [ModalSys]
+-- The growing tree is built in the `◇⁰`-free language: `NoOpt` is a scope assumption, asked of
+-- every declaration (4 with `Opt` reads it in 4c, docs §12.53)
+set_option linter.unusedSectionVars false
+
+variable [ModalSys] [ModalSys.NoOpt]
 
 namespace GArrow
 
 open BArrow
 
 variable {σ : Signature} [Countable σ.FuncSyms] [Countable σ.RelSyms]
-  {hF : ModalSys.Four = true} {l₀ : List VarType} {M₀ : Set (WFF σ (ctxOf l₀) 0)} [ModalSys.NoOpt]
+  {hF : ModalSys.Four = true} {l₀ : List VarType} {M₀ : Set (WFF σ (ctxOf l₀) 0)}
 
 /-- The flags of the cluster model: 5 and both lifts on. -/
 structure CluFlags : Prop where
@@ -461,7 +465,7 @@ theorem cden_dia_c_pos' (hX : CluFlags) {A : VarType} {a : Ann A} {Γ : Ctx} (s 
 
 /-! ## At the root, and a world's denotation through the root -/
 
-omit [Countable σ.FuncSyms] [Countable σ.RelSyms] [ModalSys.NoOpt] in
+omit [Countable σ.FuncSyms] [Countable σ.RelSyms] in
 /-- The identity renaming of a `□`-view term is the term. -/
 theorem subst_preI_id {l : List VarType} {A : VarType} {a : Ann A}
     (b : Term σ (ctxOf l).boxIn A a)
@@ -481,7 +485,7 @@ theorem subst_preI_id {l : List VarType} {A : VarType} {a : Ann A}
         exact .refl _
   · rw [Term.subst_idS_mono (Ctx.Le.refl _) _ _ b, Term.mono_refl]
 
-omit [Countable σ.FuncSyms] [Countable σ.RelSyms] [ModalSys.NoOpt] in
+omit [Countable σ.FuncSyms] [Countable σ.RelSyms] in
 /-- The identity renaming of a `◇_x`-view term is the term. -/
 theorem subst_preIX_id {l : List VarType} {x : VarSymb} {A : VarType} {a : Ann A}
     (b : Term σ ((ctxOf l).diaIn x) A a)
@@ -778,7 +782,7 @@ theorem cdefinable_dia_root (hX : CluFlags) {A : VarType} (s : GW hF M₀)
   | diatm x hx b =>
       exact ⟨rstg s i, _, _, (cden_dia_eq hX s i _ x hx b).symm⟩
 
-omit [Countable σ.FuncSyms] [Countable σ.RelSyms] [ModalSys.NoOpt] in
+omit [Countable σ.FuncSyms] [Countable σ.RelSyms] in
 /-- A renaming of a `◇_x` view fixing `x` and every η-faithful item is weakening.  The witness's
     image is a variable `y` with `y = x`, so that the target view can be rewritten. -/
 theorem ren_dia_fix {l l' : List VarType} (hle : (ctxOf l).Le (ctxOf l')) (f : VarSymb → VarSymb)

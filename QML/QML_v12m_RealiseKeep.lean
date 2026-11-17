@@ -134,8 +134,8 @@ theorem WFF.collapse_shift_same : ∀ {m : ℕ} {Γ₁ Γ₂ Γ₃ : Ctx} {d : �
             ((hc.diaIn _).insert ((hs₂.diaIn _).rootFresh le_rfl) _) hle'
             ((hid.diaIn y).insert _ _) ((hs₁.diaIn y).insert _) ((hs₂.diaIn _).insert _) Φ)
       exact hy.elim fun _ hY => key y (hid y _ hY).symm _ _
-  | _, _, _, _, _, hs, _, _, _, _, _, .optx hO _ _ _ _ =>
-      False.elim (by have := ModalSys.noOpt_of_Four hs.hF; rw [hO] at this; cases this)
+  | _, _, _, _, _, hs, hc, _, _, _, _, .optx hO _ _ _ _ =>
+      False.elim (by rw [ModalSys.noOpt_of_TFour hc.hT hs.hF] at hO; cases hO)
 
 end CollapseShift
 
@@ -182,8 +182,8 @@ theorem WFF.mono_diaAbsA [ModalSys.NoOpt] {Γ Γ' : Ctx} [Γ.Presented] [Γ'.Pre
 /-- ⭐**Abstracting the kept witness's content, after the shift, is abstracting the witness's
     content, before it**: `x.dia ↦ x.keep.dia ↦ bnd 0` and `bnd 0 ↦ bnd 0`; the `□` entries go
     one keep further in on both sides. -/
-theorem Subst.shiftCorr_diaAbsA_keep (hF : ModalSys.Four = true) {Γ : Ctx} {x : VarSymb}
-    {A : VarType} (hxA : Γ.ref x = some (.VTypeDia A))
+theorem Subst.shiftCorr_diaAbsA_keep [ModalSys.NoOpt] (hF : ModalSys.Four = true) {Γ : Ctx}
+    {x : VarSymb} {A : VarType} (hxA : Γ.ref x = some (.VTypeDia A))
     (hnb : ∀ p : List Step, Γ.ref ((VarSymb.step x .dia).ext p) = none)
     (h₀ : Γ.boxIn (.root (.bnd 0)) = none) (hrf : Γ.boxIn.RootFresh (.bnd 0)) :
     Subst.ShiftCorr (Γ.diaIn x) ((Ctx.shifts_boxIn_boxIn hF Γ).insert hrf A)

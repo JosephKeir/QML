@@ -1960,8 +1960,7 @@ theorem WFF.subst_necHyp_renameTm {ι : VarSymb → VarSymb} {Γ Δ : Ctx} (hT :
   have hk : ModalSys.keepOnly = false := by
     cases hk : ModalSys.keepOnly
     · rfl
-    · have hF := (ModalSys.keepOnly_flags hk).2
-      have := ModalSys.noOpt_of_Four hF
+    · have := ModalSys.noOpt_of_keepOnly hk
       rw [hO] at this
       cases this
   have hat := Subst.at_renameTm_root θ u u' (.VTypeBox A) hu'.root
@@ -2885,7 +2884,7 @@ theorem WFF.subst_fiveRefl {σ : Signature} {T : VarType} {ι : VarSymb → VarS
     [Γ.NoSlots] [Δ.NoSlots]
     (θ : Subst σ Δ) (hθ : Subst.Ok Γ θ) (hc : Subst.Coh ι Γ θ) (hΓ : Γ.SlotsFrom 0)
     (hΔ : Δ.SlotsFrom 0) (hF : ModalSys.Four = true) (hT : T.tup = true) (O : OutLeg Γ)
-    (φ : WFF σ (O.view.insert (.bnd 0) T) 1) :
+    (φ : WFF σ (O.view.insert (.bnd 0) T) 1) (_hOff : ModalSys.Opt = false := by opt_off) :
     WFF.subst ι θ hθ hc hΓ hΔ (WFF.fiveRefl hF hT O φ) =
       WFF.fiveRefl hF hT (O.subst θ hθ hc) (OutLeg.bodySubst θ hθ hc hΓ hΔ O φ) := by
   cases O with
@@ -3490,7 +3489,7 @@ def Proof.subst {σ : Signature} : {Γ : Ctx} → {Δs : List (WFF σ Γ 0)} →
             θ.box (Subst.ok_box hθ) (Subst.coh_box hθ hc) θ.box.box
             (Subst.ok_box (Subst.ok_box hθ)) (Subst.coh_box (Subst.ok_box hθ) (Subst.coh_box hθ hc))
             hΓ.boxIn hΓ.boxIn.boxIn Ctx.NoSlots.slots Ctx.NoSlots.slots
-            (Subst.shiftCorr_box_box hF hθ) φ))
+            (Subst.shiftCorr_box_box hF hθ) φ fun _ => Subst.shiftCorrW_box_box hF hθ))
         (Proof.four_box hF (Proof.subst p θ hθ hc hΓ))
   | _, _, _, @Proof.four_dia _ _ Γ _ hF _ x hx φ p, Γ', _, ι, θ, hθ, hc, hΓ =>
       have hw : (θ.at x).idxAlong [] = ι x := hx.elim fun _ hX => hc x _ hX []
@@ -3514,7 +3513,8 @@ def Proof.subst {σ : Signature} : {Γ : Ctx} → {Δs : List (WFF σ Γ 0)} →
                 (Ctx.shifts_diaIn_keep hF Γ' (ι x)) (θ.dia x (ι x)) (Subst.ok_dia hθ hx hw)
                 (Subst.coh_dia hθ hc hx) _ _ _ (hΓ.diaIn x) Ctx.NoSlots.slots
                 Ctx.NoSlots.slots Ctx.NoSlots.slots
-                (Subst.shiftCorr_dia_keep hF hθ hx hw) φ)).symm).symm)
+                (Subst.shiftCorr_dia_keep hF hθ hx hw) φ
+                fun _ => Subst.shiftCorrW_dia_keep hF hθ x (ι x))).symm).symm)
         (Proof.four_dia hF hy (Proof.subst p θ hθ hc hΓ))
   | _, _, _, @Proof.five_box _ _ _ _ hF hV _ φ p, Γ', _, ι, θ, hθ, hc, hΓ =>
       Proof.five_box hF hV (Proof.conv

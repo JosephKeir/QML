@@ -638,7 +638,7 @@ theorem box_hr {Γ : Ctx} [Γ.NoSlots] {Δ : List (WFF σ Γ 0)} {φ : WFF σ Γ
 /-- ⭐**`□φ` principal on both sides**, in the view `V` the right premise lives in.  Under 4 the
     right premise also has `□(shift φ)`: cut it first, against the left conclusion re-derived
     inside the `□` view (the left premise shifted, then `□R` there); then cut `φ`. -/
-theorem boxCut {w s : ℕ} (ih : CutIH σ w s) {Γ V : Ctx} [Γ.Presented] [V.Presented]
+theorem boxCut [ModalSys.TOpt] {w s : ℕ} (ih : CutIH σ w s) {Γ V : Ctx} [Γ.Presented] [V.Presented]
     (I : Into σ Γ V) {φ : WFF σ Γ.boxIn 0} (hw : (WFF.box (Γ := Γ) φ).weight = w) {n' m' : ℕ}
     (hs : n' + 1 + m' < s) {Δ₁ : List (WFF σ Γ.boxIn 0)} {L₁ : List (WFF σ Γ 0)}
     (p : GK σ n' Γ.boxIn (Δ₁ ++ cp4 Δ₁) (φ :: kp4 L₁)) {Δ' Θ' Δr : List (WFF σ V 0)}
@@ -684,7 +684,7 @@ theorem boxCut {w s : ℕ} (ih : CutIH σ w s) {Γ V : Ctx} [Γ.Presented] [V.Pr
 /-- ⭐**A `◇_y θ`'s copy `◇_{y.keep}(shift θ)` cut out of a premise** in the view `V`, against the
     right conclusion re-derived inside the `□` view (its premise shifted into the `◇_{y.keep}`
     view, then `◇_xL` there).  Without 4 there is no copy. -/
-theorem copyCut {w s : ℕ} (ih : CutIH σ w s) {Γ V : Ctx} [Γ.Presented] [V.Presented]
+theorem copyCut [ModalSys.TOpt] {w s : ℕ} (ih : CutIH σ w s) {Γ V : Ctx} [Γ.Presented] [V.Presented]
     (I : Into σ Γ V) {y : VarSymb} {hy : ∃ Y, Γ.ref y = some (.VTypeDia Y)}
     {θ : WFF σ (Γ.diaIn y) 0} (hw : (WFF.dia y hy θ).weight = w) {n' m' : ℕ}
     (hs : n' + (m' + 1) < s) {Δ₂ : List (WFF σ Γ.boxIn 0)} {Θ₂ : List (WFF σ (Γ.diaIn y) 0)}
@@ -843,7 +843,8 @@ theorem dropFolds (hT : ModalSys.T = true) (hO : ModalSys.Opt = true) {Γ : Ctx}
   | [], _, _, _, p => ⟨_, by rw [kp4_nil] at p; exact p⟩
   | A :: L, Θ, _, h, p => by
       have hk : kp4 (A :: L) = WFF.optDia hO A ++ kp4 L := by
-        rw [kp4_of_opt hO, kp4_of_opt hO, List.flatMap_cons]
+        have hF := ModalSys.noFour_of_TOpt hT hO
+        rw [kp4_of_opt' hF hO, kp4_of_opt' hF hO, List.flatMap_cons]
       rw [hk, List.map_append, List.append_assoc] at p
       obtain ⟨k, e⟩ := dropFolds hT hO L
         (Θ := (WFF.optDia hO A).map
@@ -884,7 +885,7 @@ theorem diaTPrin {w s : ℕ} (ih : CutIH σ w s) {Γ : Ctx} [Γ.Presented] (hT :
   have hF : ModalSys.Four = false := by
     cases h4 : ModalSys.Four
     · rfl
-    · rw [ModalSys.noOpt_of_Four h4] at hO; cases hO
+    · rw [ModalSys.noOpt_of_TFour hT h4] at hO; cases hO
   cases lp with
   | dia _ _ Δ₂ Θ₂ L₂ hm h₂' h₃' h₄' r =>
       obtain ⟨k₁, e₁⟩ := ih (WFF.dia x hx φ) (Δ := Δ) (Θ := WFF.diaId hT hO x hx φ :: Θ)
@@ -894,7 +895,7 @@ theorem diaTPrin {w s : ℕ} (ih : CutIH σ w s) {Γ : Ctx} [Γ.Presented] (hT :
       have hXT : Γ.witT x = some X := Ctx.witT_of hT hO hX
       have D := Ctx.collapses_diaIn_optInT hT hO Γ hX
       have C₀ := Ctx.collapses_boxIn_self hT Γ
-      have q := collapseD hO _ D r
+      have q := collapseD hT hO _ D r
       rw [cp4_of_not hF, List.append_nil, List.map_cons, List.map_append,
         map_collapse_mono C₀ D (Ctx.le_boxIn_diaIn Γ x) (Ctx.le_optInK Γ .ident x),
         map_collapse_mono C₀ D (Ctx.le_boxIn_diaIn Γ x) (Ctx.le_optInK Γ .ident x)] at q
@@ -987,13 +988,13 @@ theorem boxPrin [ModalSys.TOpt] {w s : ℕ} (ih : CutIH σ w s) {Γ : Ctx} [Γ.P
       have hF : ModalSys.Four = false := by
         cases h4 : ModalSys.Four
         · rfl
-        · rw [ModalSys.noOpt_of_Four h4] at hO; cases hO
+        · rw [ModalSys.noOpt_of_TFour hT h4] at hO; cases hO
       have C₀ := Ctx.collapses_boxIn_self hT Γ
       have D₁ : GK σ (n' + 1) Γ Δ (WFF.box φ :: Θ) := .boxR List.mem_cons_self h₂ h₃ p
       obtain ⟨k₁, e₁⟩ := ih (WFF.box φ)
         (Δ := WFF.collapse C₀ Ctx.NoSlots.slots φ :: Δ) (Θ := Θ) (.inr ⟨hw, by omega⟩)
         (D₁.weaken (by lsub) (fun _ h => h)) (r.weaken (by lsub) (fun _ h => h))
-      have q := collapseD hO _ C₀ p
+      have q := collapseD hT hO _ C₀ p
       rw [cp4_of_not hF, List.append_nil, List.map_cons] at q
       have q' := q.weaken
         (Δ' := Δ₁.map (WFF.collapse C₀ Ctx.NoSlots.slots) ++ Δ)
@@ -1024,7 +1025,8 @@ theorem dia_hL {Γ : Ctx} {y : VarSymb} {hy : ∃ Y, Γ.ref y = some (.VTypeDia 
     · exact h₄' h
 
 /-- `◇_y θ` from a left `□R`'s copies, principal in a right `◇_yL`. -/
-theorem diaPrinBoxR {w s : ℕ} (ih : CutIH σ w s) {Γ : Ctx} [Γ.Presented] {y : VarSymb}
+theorem diaPrinBoxR [ModalSys.TOpt] {w s : ℕ} (ih : CutIH σ w s) {Γ : Ctx} [Γ.Presented]
+    {y : VarSymb}
     {hy : ∃ Y, Γ.ref y = some (.VTypeDia Y)} {θ : WFF σ (Γ.diaIn y) 0} {n' m : ℕ}
     {Δ Θ : List (WFF σ Γ 0)} (hw : (WFF.dia y hy θ).weight = w) (hs : n' + 1 + m = s)
     {Δ₁ : List (WFF σ Γ.boxIn 0)} {φ : WFF σ Γ.boxIn 0} {L₁ : List (WFF σ Γ 0)}
@@ -1048,7 +1050,8 @@ theorem diaPrinBoxR {w s : ℕ} (ih : CutIH σ w s) {Γ : Ctx} [Γ.Presented] {y
       exact ⟨_, .boxR h₁ hb (dia_hL h₃' h₄') (e.weaken (by lsub4) (by lsub4))⟩
 
 /-- `◇_y θ` from a left `serial`'s copies, principal in a right `◇_yL`. -/
-theorem diaPrinSerial {w s : ℕ} (ih : CutIH σ w s) {Γ : Ctx} [Γ.Presented] {y : VarSymb}
+theorem diaPrinSerial [ModalSys.TOpt] {w s : ℕ} (ih : CutIH σ w s) {Γ : Ctx} [Γ.Presented]
+    {y : VarSymb}
     {hy : ∃ Y, Γ.ref y = some (.VTypeDia Y)} {θ : WFF σ (Γ.diaIn y) 0} {n' m : ℕ}
     {Δ Θ : List (WFF σ Γ 0)} (hw : (WFF.dia y hy θ).weight = w) (hs : n' + 1 + m = s)
     (hD : ModalSys.D = true) {Δ₁ : List (WFF σ Γ.boxIn 0)} {L₁ : List (WFF σ Γ 0)}
@@ -1067,7 +1070,8 @@ theorem diaPrinSerial {w s : ℕ} (ih : CutIH σ w s) {Γ : Ctx} [Γ.Presented] 
 
 /-- `◇_y θ` from a left `◇_xL` (its copies, or `x = y` and `θ` among its conclusions), principal
     in a right `◇_yL`: the copy is cut first, then `θ`. -/
-theorem diaPrinDiaL {w s : ℕ} (ih : CutIH σ w s) {Γ : Ctx} [Γ.Presented] {y : VarSymb}
+theorem diaPrinDiaL [ModalSys.TOpt] {w s : ℕ} (ih : CutIH σ w s) {Γ : Ctx} [Γ.Presented]
+    {y : VarSymb}
     {hy : ∃ Y, Γ.ref y = some (.VTypeDia Y)} {θ : WFF σ (Γ.diaIn y) 0} {n' m : ℕ}
     {Δ Θ : List (WFF σ Γ 0)} (hw : (WFF.dia y hy θ).weight = w) (hs : n' + 1 + m = s)
     (x : VarSymb) (hx : ∃ X, Γ.ref x = some (.VTypeDia X)) {ψ : WFF σ (Γ.diaIn x) 0}
@@ -1146,7 +1150,8 @@ theorem leftBoxR [ModalSys.TOpt] {w s : ℕ} (ih : CutIH σ w s) {Γ : Ctx} [Γ.
       · exact diaPrinBoxR ih hw hs h₁' h₂ h₃ p lp
 
 /-- A left `serial`: a `◇` copy, or the cut vanishes. -/
-theorem leftSerial {w s : ℕ} (ih : CutIH σ w s) {Γ : Ctx} [Γ.Presented] (A : WFF σ Γ 0)
+theorem leftSerial [ModalSys.TOpt] {w s : ℕ} (ih : CutIH σ w s) {Γ : Ctx} [Γ.Presented]
+    (A : WFF σ Γ 0)
     {n' m : ℕ} {Δ Θ : List (WFF σ Γ 0)} (hw : A.weight = w) (hs : n' + 1 + m = s)
     (D₁ : GK σ (n' + 1) Γ Δ (A :: Θ)) (d₂ : GK σ m Γ (A :: Δ) Θ) (hD : ModalSys.D = true)
     {Δ₁ : List (WFF σ Γ.boxIn 0)} {L₁ : List (WFF σ Γ 0)}
@@ -1161,7 +1166,8 @@ theorem leftSerial {w s : ℕ} (ih : CutIH σ w s) {Γ : Ctx} [Γ.Presented] (A 
     · exact diaPrinSerial ih hw hs hD h₂ h₃ p lp
 
 /-- A left `◇_xL`: the cut formula among its conclusions or copies, or the cut vanishes. -/
-theorem leftDiaL {w s : ℕ} (ih : CutIH σ w s) {Γ : Ctx} [Γ.Presented] (A : WFF σ Γ 0)
+theorem leftDiaL [ModalSys.TOpt] {w s : ℕ} (ih : CutIH σ w s) {Γ : Ctx} [Γ.Presented]
+    (A : WFF σ Γ 0)
     {n' m : ℕ} {Δ Θ : List (WFF σ Γ 0)} (hw : A.weight = w) (hs : n' + 1 + m = s)
     (D₁ : GK σ (n' + 1) Γ Δ (A :: Θ)) (d₂ : GK σ m Γ (A :: Δ) Θ)
     (x : VarSymb) (hx : ∃ X, Γ.ref x = some (.VTypeDia X)) {ψ : WFF σ (Γ.diaIn x) 0}

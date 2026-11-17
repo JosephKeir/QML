@@ -41,7 +41,7 @@ theorem subst_cp4 (Δ₁ : List (WFF σ Γ.boxIn 0)) :
       (Ctx.shifts_boxIn_boxIn hF Γ') θ.box (Subst.ok_box hθ) (Subst.coh_box hθ hc) θ.box.box
       (Subst.ok_box (Subst.ok_box hθ)) (Subst.coh_box (Subst.ok_box hθ) (Subst.coh_box hθ hc))
       hΓ.boxIn hΓ.boxIn.boxIn Ctx.NoSlots.slots Ctx.NoSlots.slots
-      (Subst.shiftCorr_box_box hF hθ) χ).symm
+      (Subst.shiftCorr_box_box hF hθ) χ fun _ => Subst.shiftCorrW_box_box hF hθ).symm
   · rfl
 
 /-- Substitution commutes with a conclusion's kept copy. -/
@@ -70,10 +70,8 @@ theorem subst_keepDia (hF : ModalSys.Four = true) (φ : WFF σ Γ 0) :
     exact (WFF.shift_subst (Ctx.shifts_diaIn_keep hF Γ y) (Ctx.shifts_diaIn_keep hF Γ' (ι y))
       (θ.dia y (ι y)) (Subst.ok_dia hθ hy hw) (Subst.coh_dia hθ hc hy) _ _ _ (hΓ.diaIn y)
       Ctx.NoSlots.slots Ctx.NoSlots.slots Ctx.NoSlots.slots
-      (Subst.shiftCorr_dia_keep hF hθ hy hw) θ').symm
-  all_goals first
-    | rfl
-    | exact absurd ‹ModalSys.Opt = true› (by rw [ModalSys.noOpt_of_Four hF]; decide)
+      (Subst.shiftCorr_dia_keep hF hθ hy hw) θ' fun _ => Subst.shiftCorrW_dia_keep hF hθ y _).symm
+  all_goals first | rfl | (rename_i κ _ _ _; cases κ <;> rfl)
 
 omit [Γ.NoSlots] in
 /-- Substitution commutes with a conclusion's fold. -/

@@ -17,7 +17,10 @@ the `□` view with both witnesses opened (`Proof.optTwoFwd`, `Proof.optTwoBwd`)
 
 namespace V12M
 
-variable [ModalSys]
+-- `NoFourO` is a scope assumption (4 off with `Opt`, until 4c), asked of every declaration
+set_option linter.unusedSectionVars false
+
+variable [ModalSys] [ModalSys.NoFourO]
 
 deriving instance DecidableEq for SubE
 deriving instance DecidableEq for WitE

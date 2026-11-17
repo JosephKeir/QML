@@ -24,7 +24,11 @@ tie `Proof.back_of_tie` asks for is between two names of one term.
 
 namespace V12M
 
-variable [ModalSys]
+-- The growing tree is built in the `◇⁰`-free language: `NoOpt` is a scope assumption, asked of
+-- every declaration (4 with `Opt` reads it in 4c, docs §12.53)
+set_option linter.unusedSectionVars false
+
+variable [ModalSys] [ModalSys.NoOpt]
 
 /-- `□ψ` on a hole of type `□X`: necessarily, `ψ` of the object. -/
 def WFF.boxHole {σ : Signature} {X : VarType} (ψ : WFF σ (Ctx.empty.insert (.bnd 0) X) 1) :
@@ -42,7 +46,7 @@ theorem WFF.holeAt_boxHole {σ : Signature} {Γ : Ctx} {d : ℕ} (hs : Γ.SlotsF
     (Term.subst_eta_tm _ _ _ _ _ _ t (Subst.box_at_inner_boxtm _ hat)) ψ))
 
 /-- Realising a hole formula's reading is reading it at the realised term. -/
-theorem WFF.realiseAtA_holeAt {σ : Signature} {Γ : Ctx} [Γ.Presented] [ModalSys.NoOpt]
+theorem WFF.realiseAtA_holeAt {σ : Signature} {Γ : Ctx} [Γ.Presented]
     (hT : ModalSys.T = true)
     (hF : ModalSys.Four = true) (x : VarSymb) {A : VarType} (hxA : Γ.ref x = some (.VTypeDia A))
     {a₀ : Ann A}
@@ -60,7 +64,7 @@ namespace GArrow
 open BArrow
 
 variable {σ : Signature} [Countable σ.FuncSyms] [Countable σ.RelSyms]
-  {hF : ModalSys.Four = true} {l₀ : List VarType} {M₀ : Set (WFF σ (ctxOf l₀) 0)} [ModalSys.NoOpt]
+  {hF : ModalSys.Four = true} {l₀ : List VarType} {M₀ : Set (WFF σ (ctxOf l₀) 0)}
 
 /-! ## Hole formulas along a path -/
 
@@ -116,7 +120,7 @@ theorem dia_mem_of_path (hX : CluFlags) (s : GW hF M₀) (i : ℕ) (v : GW hF M�
 
 /-! ## Terms along a path -/
 
-omit [Countable σ.FuncSyms] [Countable σ.RelSyms] [ModalSys.NoOpt] in
+omit [Countable σ.FuncSyms] [Countable σ.RelSyms] in
 /-- A pair under `□` goes through a chain componentwise. -/
 theorem GTr.app_boxtm_pair {Γ Δ : Ctx} (C : GTr σ Γ Δ) {A B : VarType} {a a' : Ann A}
     {c c' : Ann B} {x : Term σ Γ.boxIn A a} {y : Term σ Γ.boxIn B c} {x' : Term σ Δ.boxIn A a'}
@@ -275,7 +279,7 @@ theorem tr_kept (hX : CluFlags) (P : List ℕ) (s t : GW hF M₀) (h : t.1 = nod
     (Ctx.shifts_boxIn_boxIn hF _) _ _ _ _ _ _ (shiftCorr_preI (hF := hF) _ (ok_eS_kView (k := none)
       (entOk_ofRen (itemOk_preI (pnm_ok hX hM₀ P s t h i))))) r).symm)
 
-omit [Countable σ.FuncSyms] [Countable σ.RelSyms] [ModalSys.NoOpt] in
+omit [Countable σ.FuncSyms] [Countable σ.RelSyms] in
 /-- Weakening a kept carrier keeps the weakening. -/
 theorem mono_kept {Γ Γ' : Ctx} (h : Γ.Le Γ') {C : VarType} {k₀ : Ann C}
     (k : Term σ Γ.boxIn C k₀) :
@@ -420,7 +424,7 @@ theorem tie_nec (hX : CluFlags) (hS : ModalSys.BStrong = true) (hT : ModalSys.T 
       ⟨Proof.K_box (Δ := []) (Proof.back_shift hS hT hF g')⟩
   · exact cden_home hM₀ hX s v hJI g
 
-omit [Countable σ.FuncSyms] [Countable σ.RelSyms] [ModalSys.NoOpt] in
+omit [Countable σ.FuncSyms] [Countable σ.RelSyms] in
 /-- A term of a `□` type is a `boxtm`. -/
 theorem exists_boxtm {Γ : Ctx} {A : VarType} (p : Σ c, Term σ Γ (.VTypeBox A) c) :
     ∃ (g₀ : Ann A) (g : Term σ Γ.boxIn A g₀), p = ⟨_, .boxtm g⟩ := by

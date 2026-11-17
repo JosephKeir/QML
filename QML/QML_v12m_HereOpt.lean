@@ -27,7 +27,10 @@ to `t`,
 
 namespace V12M
 
-variable [ModalSys]
+-- `NoFourO` is a scope assumption (4 off with `Opt`, until 4c), asked of every declaration
+set_option linter.unusedSectionVars false
+
+variable [ModalSys] [ModalSys.NoFourO]
 
 /-- ⭐**`Here` with `Opt` on**: `◇⁰ᵀ_x (collapse₀ bd ≡ t)` — the identity arrow is in `x`'s
     extent, and the content there is `≡` to `t` (§12.25). -/

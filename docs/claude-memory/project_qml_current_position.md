@@ -683,3 +683,14 @@ preShift_optIn; WFF.subst_shift takes (_hpw : Opt → PreShiftW := by wit_triv),
 LiftT shift_readAt passes witness arg via noOpt_of_Four (T+4 later: single-subst ShiftCorrW).
 IDENT optx cases of sat_shift/shift_subst/subst_shift still dismissed via noOpt_of_Four (T+4).
 NEXT 4b: boxWit + keepOnly branches (T+4), ident cases, gate flip.
+2026-11-17: committed c11b913 (4b part 1).  Then 4b FIRST HALF (K4/KD4 with ◇⁰) BUILT (uncommitted at
+time of writing, qbuild 44/0/0): gate now optStage : Opt → (T && Four || B || BStrong || Five) = false;
+noOpt_of_Four REMOVED (noOpt_of_TFour, noOpt_of_keepOnly, noFour_of_TOpt, Ctx.witT_four_absurd).
+Real optx cases: size/weight/occ/shift_mono/shift_shift_same (VarSymb.shiftW_shiftW_same); Proof.subst
+four_box/four_dia pass shiftCorrW_box_box / shiftCorrW_dia_keep; strong-4 soundness via
+Env.extend_witAgree.  Gates made explicit: class ModalSys.NoFourO (4 off with Opt; scope variable in
+LeibnizH*, ReadRen, ReadNamesFunc, HereOpt, TCanon*; instances for KT systems in TCanonKT);
+NoOpt scope variable in growing-tree files (G* not GK*, ConeApex, LiftB, RetLiftW, RetGPack) with
+linter.unusedSectionVars off (GKN precedent); TOpt gains noFour (GK flat calculus 4 only Opt-off),
+kp4_of_opt' (hF), collapseD takes hT.  Docs §12.53 '4b, first half built'.  NEXT: 4b second half
+(T+4: boxWit, keepOnly branches, ident cases, drop T && Four from the gate).

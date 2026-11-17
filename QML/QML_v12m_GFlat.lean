@@ -17,7 +17,11 @@ the pair for each view.
 
 namespace V12M
 
-variable [ModalSys]
+-- The growing tree is built in the `◇⁰`-free language: `NoOpt` is a scope assumption, asked of
+-- every declaration (4 with `Opt` reads it in 4c, docs §12.53)
+set_option linter.unusedSectionVars false
+
+variable [ModalSys] [ModalSys.NoOpt]
 
 namespace GArrow
 
@@ -48,7 +52,7 @@ noncomputable def gpair (hF : ModalSys.Four = true) (l : List VarType) (k : Opti
 
 /-- ⭐**Every well-formed presentation flattens into a world language**, as for B: a declared
     root by `Chain.insertRoot`, a view by the chain pushed under it and then the child edge. -/
-noncomputable def _root_.V12M.CtxExpr.gchain [ModalSys.NoOpt] (hF : ModalSys.Four = true) :
+noncomputable def _root_.V12M.CtxExpr.gchain (hF : ModalSys.Four = true) :
     (e : CtxExpr) → e.Fresh → e.Views → Σ l : List VarType, Chain σ e.denote (ctxOf l)
   | .empty, _, _ => ⟨[], .nil ⟨.empty, trivial, rfl⟩⟩
   | .insertFree e u T, h, hv =>

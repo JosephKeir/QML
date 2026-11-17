@@ -12,14 +12,18 @@ kept items and transfer necessity (`gloopOk`, `gloopFix`, `gltr_loop`).  As `fwd
 
 namespace V12M
 
-variable [ModalSys]
+-- The growing tree is built in the `◇⁰`-free language: `NoOpt` is a scope assumption, asked of
+-- every declaration (4 with `Opt` reads it in 4c, docs §12.53)
+set_option linter.unusedSectionVars false
+
+variable [ModalSys] [ModalSys.NoOpt]
 
 namespace GArrow
 
 open BArrow
 
 variable {σ : Signature} [Countable σ.FuncSyms] [Countable σ.RelSyms]
-  {hF : ModalSys.Four = true} {l₀ : List VarType} {M₀ : Set (WFF σ (ctxOf l₀) 0)} [ModalSys.NoOpt]
+  {hF : ModalSys.Four = true} {l₀ : List VarType} {M₀ : Set (WFF σ (ctxOf l₀) 0)}
 
 /-- The flag is fixed along the chain. -/
 theorem lp_gnet (hM₀ : Theory.IsMCS M₀) (n : ℕ) : (gnet hF M₀ n).lp = GNetSt.LoopOn M₀ :=
@@ -147,7 +151,7 @@ theorem gltr_loop (hM₀ : Theory.IsMCS M₀) (hl : GNetSt.LoopOn M₀) (i : ℕ
   have hle := (lstg_spec (hF := hF) hM₀ hl i).1
   have hψ' := (ggrow_stage hM₀ (groot hF M₀) i hle).sub _ hψ
   obtain ⟨hsuf, hag, ⟨⟨hsuf', hk, hf, htr⟩, -⟩⟩ := gloop_at (hF := hF) hM₀ hl i
-  have h₁ := htr (ModalSys.noOpt_of_Four hF) (WFF.mono (ctxOf_le_of_suffix hsuf).boxIn ψ) (by
+  have h₁ := htr (ModalSys.NoOpt.noOpt) (WFF.mono (ctxOf_le_of_suffix hsuf).boxIn ψ) (by
     convert hψ' using 1
     simp only [kBox, WFF.mono, WFF.mono_mono])
   rw [WFF.subst_mono _ _ _ _ Ctx.NoSlots.slots] at h₁

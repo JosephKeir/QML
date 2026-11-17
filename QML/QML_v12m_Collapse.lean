@@ -471,7 +471,7 @@ theorem collapses_diaIn_optInT (hT : ModalSys.T = true) (hO : ModalSys.Opt = tru
         (le_optInT Γ x).ref (boxIn_step_box (Γ := Γ) hv)]
       simp only [Option.bind_some, VarType.step, hT, if_true]
   | .step u .keep =>
-      exact absurd hO (by rw [ModalSys.noOpt_of_Four (boxIn_keep (Γ := Γ) hv).1]; decide)
+      exact absurd hO (by rw [ModalSys.noOpt_of_TFour hT (boxIn_keep (Γ := Γ) hv).1]; decide)
   | .root _ => cases hv
   | .step _ .fst => cases hv
   | .step _ .snd => cases hv

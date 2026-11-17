@@ -13,7 +13,11 @@ back to one root `r`, whose value is the `□` view tuple.
 
 namespace V12M
 
-variable [ModalSys]
+-- KB5's lifts are built in the `◇⁰`-free language: `NoOpt` is a scope assumption, asked of
+-- every declaration
+set_option linter.unusedSectionVars false
+
+variable [ModalSys] [ModalSys.NoOpt]
 
 open BArrow GArrow
 
@@ -392,9 +396,10 @@ def Proof.not_box_bot {Γ : Ctx} {Δ : List (WFF σ Γ 0)} {χ : WFF σ Γ.boxIn
 /-- The generic parameter. -/
 abbrev genR : VarSymb := .root (.free 0)
 
+omit [ModalSys.NoOpt] in
 theorem genR_ref (K : VarType) : (ctxOf [K]).ref genR = some K := ctxOf_ref_new K []
 
-omit [ModalSys] in
+omit [ModalSys] [ModalSys.NoOpt] in
 /-- With T off, a keepable generic parameter is the context's only address. -/
 theorem genR_only [ModalSys] (hT : ModalSys.T = false) (hK : K.keepable = true) :
     ∀ (u : VarSymb) (U : VarType), (ctxOf [K]).ref u = some U → u = genR ∧ U = K
@@ -743,7 +748,7 @@ variable {σ : Signature} {Γ : Ctx} [Γ.Presented] {x : VarSymb} {X T : VarType
 
 omit [Γ.Presented] in
 /-- Weakening a body read at a term weakens the term. -/
-theorem WFF.mono_readAt [ModalSys.NoOpt]
+theorem WFF.mono_readAt
     {Λ Ω Ω' : Ctx} [Λ.NoSlots] {P : VarType} {d : ℕ} (hle : Λ.Le Ω)
     (h : Ω.Le Ω') (hs : Ω.SlotsFrom d) (hs' : Ω'.SlotsFrom d) {a : Ann P} (u : Term σ Ω P a)
     (B : WFF σ (Λ.insert (.bnd 0) P) 1) :
@@ -758,7 +763,7 @@ theorem WFF.mono_readAt [ModalSys.NoOpt]
       (WFF.readAt_congr _ _ (Term.subst_ren h _ _ _ hid u) B))
 
 /-- A body along `◇_x` is its abstraction, read at the content and the slot. -/
-theorem WFF.body_readAt [ModalSys.NoOpt] (hx : Γ.ref x = some (.VTypeDia X))
+theorem WFF.body_readAt (hx : Γ.ref x = some (.VTypeDia X))
     (φ : WFF σ ((Γ.diaIn x).insert (.bnd 0) T) 1) :
     WFF.readAt (Λ := Γ.boxIn) ((Ctx.le_boxIn_diaIn Γ x).trans
         (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ.diaIn x)).root T))
@@ -770,7 +775,7 @@ theorem WFF.body_readAt [ModalSys.NoOpt] (hx : Γ.ref x = some (.VTypeDia X))
   (WFF.viewBody_readAt hx).symm.trans (WFF.viewBody_bodyAbsA x hx φ)
 
 /-- ⭐**`loopHatX` is `liftS` read at `x`'s content and the slot kept.** -/
-theorem WFF.loopHatX_eq [ModalSys.NoOpt] (hF : ModalSys.Four = true) (ht : T.tup = true)
+theorem WFF.loopHatX_eq (hF : ModalSys.Four = true) (ht : T.tup = true)
     (hx : Γ.ref x = some (.VTypeDia X)) (φ : WFF σ ((Γ.diaIn x).insert (.bnd 0) T) 1) :
     WFF.loopHatX hF ht x φ =
       WFF.readAt (Λ := Γ.boxIn.boxIn)
@@ -809,7 +814,7 @@ theorem WFF.loopHatX_eq [ModalSys.NoOpt] (hF : ModalSys.Four = true) (ht : T.tup
     exact Term.subst_eta_tm _ hO hC T (.root (.bnd 0)) _ _ (Subst.at_single_root _ _)
 
 /-- ⭐**`liftPos`, in `x`'s view, is `◇_{x.keep}` of the hat.** -/
-theorem WFF.mono_liftPos [ModalSys.NoOpt]
+theorem WFF.mono_liftPos
     (hF : ModalSys.Four = true) (hk : T.keepable = true) (ht : T.tup = true)
     (hx : Γ.ref x = some (.VTypeDia X)) (hx' : ∃ X', Γ.ref x = some (.VTypeDia X'))
     (φ : WFF σ ((Γ.diaIn x).insert (.bnd 0) T) 1) :
@@ -845,7 +850,7 @@ def Proof.neg_neg_elim {Ω : Ctx} (χ : WFF σ Ω 0) : Proof σ Ω [χ.neg.neg] 
 
 /-- ⭐**At a world of `x`'s extent, the body at `c` is `liftPos` at `c`**: `Proof.far_pos`, with the
     rule's `◇_x` row for `Proof.here_intro`. -/
-def Proof.far_posU [ModalSys.NoOpt]
+def Proof.far_posU
     (hF : ModalSys.Four = true) (hk : T.keepable = true) (ht : T.tup = true)
     (hx : Γ.ref x = some (.VTypeDia X)) (hx' : ∃ X', Γ.ref x = some (.VTypeDia X'))
     (φ : WFF σ ((Γ.diaIn x).insert (.bnd 0) T) 1) {c : ℕ}
@@ -887,7 +892,7 @@ def Proof.far_posU [ModalSys.NoOpt]
   exact Proof.leg_dia (.pos (.step x .keep) _) (Proof.neg_neg_elim _) hp
 
 /-- ⭐In `x`'s view, the body's `∃` gives `liftPos`'s, a formula of the `□` view. -/
-def Proof.pos_viewU [ModalSys.NoOpt]
+def Proof.pos_viewU
     (hF : ModalSys.Four = true) (hk : T.keepable = true) (ht : T.tup = true)
     (hx : Γ.ref x = some (.VTypeDia X)) (hx' : ∃ X', Γ.ref x = some (.VTypeDia X'))
     (φ : WFF σ ((Γ.diaIn x).insert (.bnd 0) T) 1) {c : ℕ}
@@ -916,7 +921,7 @@ def Proof.pos_viewU [ModalSys.NoOpt]
 
 /-- ⭐The plain possibility `liftPos` needs, from `◇_x`: the rule's `◇_x` row in `here_keep`'s
     place. -/
-def Proof.pos_necU [ModalSys.NoOpt] (hF : ModalSys.Four = true) (hV : ModalSys.Five = true)
+def Proof.pos_necU (hF : ModalSys.Four = true) (hV : ModalSys.Five = true)
     (hN : ModalSys.shaped = false) (hk : T.keepable = true) (ht : T.tup = true)
     (hx : Γ.ref x = some (.VTypeDia X)) (hx' : ∃ X', Γ.ref x = some (.VTypeDia X'))
     (φ : WFF σ ((Γ.diaIn x).insert (.bnd 0) T) 1) {c : ℕ} (hc : Γ.RootFresh (.free c))
@@ -941,7 +946,7 @@ variable {σ : Signature} {l : List VarType} {x : VarSymb} {X T : VarType}
 
 /-- ⭐⭐**`keep_lift` along `◇_x` is derivable with 4, 5 and weak B**: `liftPos` carries the body
     through the lift along `□`, and `four_dia` brings it back into `x`'s extent. -/
-def Proof.keep_lift_posB [ModalSys.NoOpt] (hB : ModalSys.B = true) (hF : ModalSys.Four = true)
+def Proof.keep_lift_posB (hB : ModalSys.B = true) (hF : ModalSys.Four = true)
     (hV : ModalSys.Five = true) (hN : ModalSys.shaped = false) (hT : ModalSys.T = false)
     (hl : T.liftable = true) (hx : (ctxOf l).ref x = some (.VTypeDia X))
     (hx' : ∃ X', (ctxOf l).ref x = some (.VTypeDia X')) {Δ : List (WFF σ (ctxOf l) 0)}
@@ -976,7 +981,7 @@ def Proof.keep_lift_posB [ModalSys.NoOpt] (hB : ModalSys.B = true) (hF : ModalSy
 
 /-- ⭐⭐**`keep_lift` along `◇_x`, given `liftAx` at `liftPos`** (4 and 5, T and strong B off):
     `liftPos` carries the body through the lift along `□`, and `four_dia` brings it back. -/
-def Proof.keep_lift_posF [ModalSys.NoOpt] (hF : ModalSys.Four = true)
+def Proof.keep_lift_posF (hF : ModalSys.Four = true)
     (hV : ModalSys.Five = true) (hN : ModalSys.shaped = false) (hT : ModalSys.T = false)
     (hl : T.liftable = true) (hx : (ctxOf l).ref x = some (.VTypeDia X))
     (hx' : ∃ X', (ctxOf l).ref x = some (.VTypeDia X')) {Δ : List (WFF σ (ctxOf l) 0)}

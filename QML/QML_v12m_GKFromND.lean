@@ -400,7 +400,7 @@ theorem ModalSys.GKBase.liftableR [ModalSys.GKBase] (T : VarType) : T.liftableR 
 macro "kflag" : tactic => `(tactic| first
   | exact absurd (ModalSys.GKBase.tOpt ‹ModalSys.T = true›) (by rw [‹ModalSys.Opt = false›]; decide)
   | exact absurd (ModalSys.GKBase.tOpt ‹ModalSys.T = true›)
-      (by rw [ModalSys.noOpt_of_Four ‹ModalSys.Four = true›]; decide)
+      (by rw [ModalSys.noOpt_of_TFour ‹ModalSys.T = true› ‹ModalSys.Four = true›]; decide)
   | exact absurd ‹ModalSys.TStrongW = true› (by simp [ModalSys.GKBase.noTStrongW])
   | exact absurd ‹ModalSys.TStrong = true› (by simp [ModalSys.GKBase.noTStrong])
   | exact absurd ‹ModalSys.DStrongW = true› (by simp [ModalSys.GKBase.noDStrongW])

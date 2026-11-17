@@ -21,7 +21,10 @@ namespace V12M
 
 set_option linter.unusedSectionVars false
 
-variable [ModalSys]
+-- `NoFourO` is a scope assumption (4 off with `Opt`, until 4c), asked of every declaration
+set_option linter.unusedSectionVars false
+
+variable [ModalSys] [ModalSys.NoFourO]
 
 namespace Subst
 
@@ -62,8 +65,7 @@ theorem optAbs (hO : ModalSys.Opt = true) (h : ModalSys.Opt = false) : False := 
 theorem keepOnly_false (hO : ModalSys.Opt = true) : ModalSys.keepOnly = false := by
   cases hk : ModalSys.keepOnly
   · rfl
-  · exact (optAbs hO
-      (ModalSys.noOpt_of_Four (ModalSys.keepOnly_flags hk).2)).elim
+  · exact (optAbs hO (ModalSys.noOpt_of_keepOnly hk)).elim
 
 theorem readRen_box (hO : ModalSys.Opt = true) {k : ℕ} {Γ : Ctx} {θ : Subst σ Δ}
     (hp : ReadRen νc νd k Γ θ) : ReadRen νc νd (k + 1) Γ.boxIn θ.box := by
@@ -76,8 +78,7 @@ theorem readRen_box (hO : ModalSys.Opt = true) {k : ℕ} {Γ : Ctx} {θ : Subst 
       change SubE.Sim T _ (.ren (u.readNames νd k).inner) at h
       rwa [VarSymb.inner_box (keepOnly_false hO)] at h
   | .step u .keep =>
-      obtain ⟨hF, -, -⟩ := Ctx.boxIn_keep hv
-      exact (optAbs hO (ModalSys.noOpt_of_Four hF)).elim
+      exact (ModalSys.NoFourO.absurd (Ctx.boxIn_keep hv).1).elim
   | .root _ => cases hv
   | .step _ .fst => cases hv
   | .step _ .snd => cases hv
@@ -115,8 +116,7 @@ theorem readRen_dia (hO : ModalSys.Opt = true) {k : ℕ} {Γ : Ctx} {θ : Subst 
       change SubE.Sim T _ (.ren (u.readNames νd k).inner) at h
       rwa [VarSymb.inner_box (keepOnly_false hO)] at h
   | .step u .keep =>
-      obtain ⟨hF, -, -⟩ := Ctx.boxIn_keep (Γ := Γ) hv
-      exact (optAbs hO (ModalSys.noOpt_of_Four hF)).elim
+      exact (ModalSys.NoFourO.absurd (Ctx.boxIn_keep (Γ := Γ) hv).1).elim
   | .root _ => cases hv
   | .step _ .fst => cases hv
   | .step _ .snd => cases hv

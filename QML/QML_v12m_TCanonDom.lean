@@ -25,7 +25,10 @@ namespace V12M
 
 set_option linter.unusedSectionVars false
 
-variable [ModalSys]
+-- `NoFourO` is a scope assumption (4 off with `Opt`, until 4c), asked of every declaration
+set_option linter.unusedSectionVars false
+
+variable [ModalSys] [ModalSys.NoFourO]
 
 namespace OCanon
 
@@ -556,8 +559,8 @@ noncomputable def rawEvalO :
   | _, _, .diaMap f, _, o => ⟨o.1, fun w' => rawEvalO f w'.1.1 (o.2 w')⟩
   | _, _, .strength _ _, _, o => ⟨o.2.1, fun w' => (o.1 w'.1, o.2.2 w')⟩
   | _, _, .extract hT, w, o => o (SuccO.selfArr hT w)
-  | _, _, .dup hF, _, _ => (ModalSys.opt_absurd hO (ModalSys.noOpt_of_Four hF)).elim
-  | _, _, .dkeep hF, _, _ => (ModalSys.opt_absurd hO (ModalSys.noOpt_of_Four hF)).elim
+  | _, _, .dup hF, _, _ => (ModalSys.NoFourO.absurd hF).elim
+  | _, _, .dkeep hF, _, _ => (ModalSys.NoFourO.absurd hF).elim
 
 /-- Evaluating a map commutes with transport along an equality of worlds. -/
 theorem rawEvalO_transport {A B : VarType} (g : GFunc σ A B) {w₁ w₂ : World σ N₀} (h : w₁ = w₂)
@@ -677,9 +680,9 @@ theorem rdenO_applyG :
         exact Prod.ext (rdenO_mono _ b _ _ _) rfl
   | _, _, .extract hT, _, _, .boxtm b, w, _, e =>
       (rdenO_boxtm_self e b (SuccO.selfArr hT w) (Nat.sub_self _)).symm
-  | _, _, .dup hF, _, _, _, _, _, _ => (ModalSys.opt_absurd hO (ModalSys.noOpt_of_Four hF)).elim
+  | _, _, .dup hF, _, _, _, _, _, _ => (ModalSys.NoFourO.absurd hF).elim
   | _, _, .dkeep hF, _, _, _, _, _, _ =>
-      (ModalSys.opt_absurd hO (ModalSys.noOpt_of_Four hF)).elim
+      (ModalSys.NoFourO.absurd hF).elim
 
 /-- ⭐Definable objects are closed under the function algebra. -/
 theorem definableO_rawEval {A B : VarType} (g : GFunc σ A B) {w : World σ N₀}

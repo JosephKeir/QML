@@ -180,7 +180,7 @@ theorem SubE.unbox_collapse_zero {σ : Signature} {Δ : Ctx} (hT : ModalSys.T = 
       have hF : ModalSys.Four = false := by
         cases h : ModalSys.Four
         · rfl
-        · exact absurd (ModalSys.noOpt_of_Four h) (by rw [hO]; decide)
+        · exact absurd (ModalSys.noOpt_of_TFour hT h) (by rw [hO]; decide)
       have hk : ModalSys.keepOnly = false := by simp [ModalSys.keepOnly, hF]
       change SubE.ren ((VarSymb.inner w).collapse 0) = SubE.ren (.step w .here)
       rw [VarSymb.inner, if_neg (by rw [hk]; decide),
@@ -227,7 +227,7 @@ theorem Subst.corr_dia_optInT {σ : Signature} {ι₂ : VarSymb → VarSymb} {Δ
         SubE.unbox_collapse_zero hT hO hz₂ (Subst.okRef_at hθ₂ hu)]
       exact .refl _
   | .step u .keep =>
-      exact absurd hO (by rw [ModalSys.noOpt_of_Four (Ctx.boxIn_keep (Γ := Δ₁) hv).1]; decide)
+      exact absurd hO (by rw [ModalSys.noOpt_of_TFour hT (Ctx.boxIn_keep (Γ := Δ₁) hv).1]; decide)
   | .root _ => cases hv
   | .step _ .fst => cases hv
   | .step _ .snd => cases hv

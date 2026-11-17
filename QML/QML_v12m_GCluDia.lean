@@ -16,20 +16,23 @@ model's R2): a formula of a child's `◇_x` view is the edge's translation, insi
 
 namespace V12M
 
-variable [ModalSys]
+-- The growing tree is built in the `◇⁰`-free language: `NoOpt` is a scope assumption, asked of
+-- every declaration (4 with `Opt` reads it in 4c, docs §12.53)
+set_option linter.unusedSectionVars false
+
+variable [ModalSys] [ModalSys.NoOpt]
 
 namespace GArrow
 
 open BArrow
 
 variable {σ : Signature} [Countable σ.FuncSyms] [Countable σ.RelSyms]
-  {hF : ModalSys.Four = true} {l₀ : List VarType} {M₀ : Set (WFF σ (ctxOf l₀) 0)} [ModalSys.NoOpt]
+  {hF : ModalSys.Four = true} {l₀ : List VarType} {M₀ : Set (WFF σ (ctxOf l₀) 0)}
 
 /-- The preimage item map of a `◇_x` view: `x.dia` to `(pre x).dia`, the rest as `preI`. -/
 def preIX (pre : VarSymb → VarSymb) (x : VarSymb) (v : VarSymb) : VarSymb :=
   if v = .step x .dia then .step (pre x) .dia else preI pre v
 
-omit [ModalSys.NoOpt] in
 /-- The preimage item map of a `◇_x` view is well typed. -/
 theorem itemOk_preIX {ls lt : List VarType} {pre : VarSymb → VarSymb}
     {x : VarSymb} {X : VarType}
@@ -103,7 +106,6 @@ theorem coh_edgeDia (hM₀ : Theory.IsMCS M₀) {s t : GW hF M₀} (h : GCh hF M
   idx_names hM₀ h i hz hn ▸ Subst.coh_dia (ok_eS_kView (gentOk_box hM₀ h i))
     (coh_eS_kView (gentOk_box hM₀ h i)) (Ctx.exists_keep_dia hF ⟨X, hz⟩)
 
-omit [ModalSys.NoOpt] in
 theorem levels_diaIn (l : List VarType) (z : VarSymb) :
     ∀ v T, v.lastProj = false → (ctxOf l).diaIn z v = some T → Step.levels v.path = 1 := by
   intro v T hl hv

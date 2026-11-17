@@ -93,12 +93,18 @@ def WFF.optDia {σ : Signature} {Γ : Ctx} (hO : ModalSys.Opt = true) :
 
 /-- ⭐**T needs `Opt`** (a requirement field, docs §12.35): with T on the identity views are
     there.  GK's cut needs it, since T's reductions collapse derivations, which with `Opt` off would
-    meet the `Here` atom. -/
+    meet the `Here` atom.  **4 without it**: GK's 4-copies are built for the `◇⁰`-free language
+    (with `◇⁰`, 4 is `GKN`'s, docs §12.53 4e). -/
 class ModalSys.TOpt [ModalSys] : Prop where
   tOpt : ModalSys.T = true → ModalSys.Opt = true
+  noFour : ModalSys.Opt = true → ModalSys.Four = false
 
-instance ModalSys.TOpt.of_noT [ModalSys] [ModalSys.NoT] : ModalSys.TOpt :=
-  ⟨fun h => (ModalSys.NoT.absurd h).elim⟩
+/-- In GK's systems, with 4 on, `Opt` is off. -/
+theorem ModalSys.TOpt.noOpt [ModalSys.TOpt] (hF : ModalSys.Four = true) :
+    ModalSys.Opt = false := by
+  cases hO : ModalSys.Opt
+  · rfl
+  · rw [ModalSys.TOpt.noFour hO] at hF; cases hF
 
 /-- ⭐**`◇_x φ` read at the identity arrow** (T with `Opt`, docs §12.35): `◇⁰ᵀ_x` of the body
     collapsed onto `x`'s identity view (`x.dia` to `x.at`).  The premise formula of `diaT`. -/
@@ -123,7 +129,8 @@ theorem WFF.collapse_fold {σ : Signature} {Γ : Ctx} [Γ.NoSlots] (hT : ModalSy
     Ctx.NoSlots.slots, WFF.mono_refl]
 
 /-- ⭐The conclusions `◇_y θ` of a list, one view further in: under 4 their kept copies, with
-    `Opt` their folds `◇⁰_y θ` (the two flags exclude each other), otherwise nothing. -/
+    `Opt` their folds `◇⁰_y θ` (GK takes the two flags apart, `ModalSys.TOpt`), otherwise
+    nothing. -/
 def kp4 {σ : Signature} {Γ : Ctx} [Γ.NoSlots] (L : List (WFF σ Γ 0)) : List (WFF σ Γ.boxIn 0) :=
   if hF : ModalSys.Four = true then L.flatMap (WFF.keepDia hF)
   else if hO : ModalSys.Opt = true then L.flatMap (WFF.optDia hO) else []
@@ -136,10 +143,14 @@ theorem kp4_of_not {σ : Signature} {Γ : Ctx} [Γ.NoSlots] (hF : ModalSys.Four 
     (hO : ModalSys.Opt = false) (L : List (WFF σ Γ 0)) : kp4 L = [] := by
   unfold kp4; rw [dif_neg (by simp [hF]), dif_neg (by simp [hO])]
 
-theorem kp4_of_opt {σ : Signature} {Γ : Ctx} [Γ.NoSlots] (hO : ModalSys.Opt = true)
-    (L : List (WFF σ Γ 0)) : kp4 L = L.flatMap (WFF.optDia hO) := by
+theorem kp4_of_opt' {σ : Signature} {Γ : Ctx} [Γ.NoSlots] (hF : ModalSys.Four = false)
+    (hO : ModalSys.Opt = true) (L : List (WFF σ Γ 0)) : kp4 L = L.flatMap (WFF.optDia hO) := by
   unfold kp4
-  rw [dif_neg (fun hF => by rw [ModalSys.noOpt_of_Four hF] at hO; cases hO), dif_pos hO]
+  rw [dif_neg (by simp [hF]), dif_pos hO]
+
+theorem kp4_of_opt {σ : Signature} {Γ : Ctx} [Γ.NoSlots] [ModalSys.TOpt]
+    (hO : ModalSys.Opt = true) (L : List (WFF σ Γ 0)) : kp4 L = L.flatMap (WFF.optDia hO) :=
+  kp4_of_opt' (ModalSys.TOpt.noFour hO) hO L
 
 theorem kp4_nil {σ : Signature} {Γ : Ctx} [Γ.NoSlots] : kp4 ([] : List (WFF σ Γ 0)) = [] := by
   unfold kp4; split

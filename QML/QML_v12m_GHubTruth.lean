@@ -18,19 +18,22 @@ world asked about, `gsrcWorld`, is put on top of the cluster model as the apex o
 
 namespace V12M
 
-variable [ModalSys]
+-- The growing tree is built in the `◇⁰`-free language: `NoOpt` is a scope assumption, asked of
+-- every declaration (4 with `Opt` reads it in 4c, docs §12.53)
+set_option linter.unusedSectionVars false
+
+variable [ModalSys] [ModalSys.NoOpt]
 
 namespace GArrow
 
 open BArrow Model
 
 variable {σ : Signature} [Countable σ.FuncSyms] [Countable σ.RelSyms]
-  {hF : ModalSys.Four = true} {l₀ : List VarType} {M₀ : Set (WFF σ (ctxOf l₀) 0)} [ModalSys.NoOpt]
+  {hF : ModalSys.Four = true} {l₀ : List VarType} {M₀ : Set (WFF σ (ctxOf l₀) 0)}
 
 /-! ## The flags -/
 
 omit [Countable σ.FuncSyms] [Countable σ.RelSyms] in
-omit [ModalSys.NoOpt] in
 theorem hubOn_T (hh : GNetSt.HubOn M₀) : ModalSys.T = false := by
   have h := hh.1
   cases hT : ModalSys.T
@@ -38,7 +41,6 @@ theorem hubOn_T (hh : GNetSt.HubOn M₀) : ModalSys.T = false := by
   · simp [ModalSys.hubFlags, ModalSys.axNeed, hT] at h
 
 omit [Countable σ.FuncSyms] [Countable σ.RelSyms] in
-omit [ModalSys.NoOpt] in
 theorem hubOn_B (hh : GNetSt.HubOn M₀) : ModalSys.B = false := by
   have h := hh.1
   cases hB : ModalSys.B
@@ -46,7 +48,6 @@ theorem hubOn_B (hh : GNetSt.HubOn M₀) : ModalSys.B = false := by
   · simp [ModalSys.hubFlags, hB] at h
 
 omit [Countable σ.FuncSyms] [Countable σ.RelSyms] in
-omit [ModalSys.NoOpt] in
 theorem hubOn_BS (hX : CluFlags) (hh : GNetSt.HubOn M₀) : ModalSys.BStrong = false :=
   Bool.eq_false_iff.mpr fun hS => Bool.false_ne_true ((hubOn_B hh).symm.trans (hX.bS hS))
 
@@ -253,7 +254,6 @@ end Apex
 
 omit [Countable σ.FuncSyms] [Countable σ.RelSyms] in
 include hX hh in
-omit [ModalSys.NoOpt] in
 theorem hubSh : ModalSys.shaped = false := shaped_false_of (hubOn_T hh) (hubOn_BS hX hh)
 
 theorem hubNb_mono {i j : ℕ} (hij : i ≤ j) {A : VarType} {a : Ann (.VTypeBox A)}

@@ -23,7 +23,10 @@ namespace V12M
 
 set_option linter.unusedSectionVars false
 
-variable [ModalSys]
+-- `NoFourO` is a scope assumption (4 off with `Opt`, until 4c), asked of every declaration
+set_option linter.unusedSectionVars false
+
+variable [ModalSys] [ModalSys.NoFourO]
 
 omit [ModalSys] in
 /-- Stages add only roots: a step address other than an identity content reads as in the
@@ -178,7 +181,7 @@ theorem boxPush_agree_canonO (w : World σ N₀) (i : ℕ × ℕ) (a : SuccO hO 
         (Term.eta_congr (VarSymb.inner_box hk) T _ (Ctx.ref_boxIn_of hk hu))).trans
           (rdenO_eta_le hO (ha.boxIn_le i) _ _ _ _ _ _))) _ _
   | .step _ .keep =>
-      exact (ModalSys.opt_absurd hO (ModalSys.noOpt_of_Four (Ctx.boxIn_keep hv).1)).elim
+      exact (ModalSys.NoFourO.absurd (Ctx.boxIn_keep hv).1).elim
   | .root _ => cases hv
   | .step _ .fst => cases hv
   | .step _ .snd => cases hv

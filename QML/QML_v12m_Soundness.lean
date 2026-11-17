@@ -187,7 +187,8 @@ theorem sat_liftRead {M : Model.{u, v} σ} (hF : ModalSys.Four = true) {T : VarT
         rw [Env.extend_root]
         exact hm
       rw [key]
-      exact (sat_mono (Env.extend_agree (Env.boxPush_agree hag i) (.bnd 0) o) φ).mpr ho
+      exact (sat_mono (Env.extend_agree (Env.boxPush_agree hag i) (.bnd 0) o) φ
+        fun _ => Env.extend_witAgree (Env.boxPush_witAgree hag i) _ o).mpr ho
   | pos y hy =>
       have href := Env.ref_agree hag y hy.choose_spec
       have hle := Ctx.le_insert hc.root T
@@ -202,7 +203,7 @@ theorem sat_liftRead {M : Model.{u, v} σ} (hF : ModalSys.Four = true) {T : VarT
           exact hm
       rw [key]
       exact (sat_mono (Env.extend_agree (Env.diaPush_agree hag hy.choose_spec i _) (.bnd 0) o)
-        φ).mpr ho
+        φ fun _ => Env.extend_witAgree (Env.diaPush_witAgree hag hy.choose_spec i _) _ o).mpr ho
 
 /-- ⭐**The join follows from the `◇`-lift** (docs §3 4, "4's strong forms", Finding 3): along
     an arrow, every member of a possible object's extent there lies, composed with the arrow, in

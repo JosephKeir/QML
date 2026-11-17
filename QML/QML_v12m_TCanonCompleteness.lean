@@ -24,7 +24,10 @@ namespace V12M
 
 set_option linter.unusedSectionVars false
 
-variable [ModalSys]
+-- `NoFourO` is a scope assumption (4 off with `Opt`, until 4c), asked of every declaration
+set_option linter.unusedSectionVars false
+
+variable [ModalSys] [ModalSys.NoFourO]
 
 
 /-- The witnesses of a presented context are finitely many: a view's are the reachable possible

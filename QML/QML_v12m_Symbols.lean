@@ -83,8 +83,9 @@ class ModalSys where
   /-- **The stage of the build** (branch `wip/in-atom`): the box view of possible objects is built
       for K and D first (M1), then T (M2); 4, B (weak and strong) and 5 each read it in their own
       milestone (docs §12.10), and this field loses a disjunct with each.  Meanwhile their syntax
-      may assume `Opt` off. -/
-  optStage : Opt = true → (Four || B || BStrong || Five) = false := by decide
+      may assume `Opt` off.  4 without T reads it (K4, KD4: docs §12.53, 4b); T and 4 together,
+      the `keepOnly` notation, not yet. -/
+  optStage : Opt = true → (T && Four || B || BStrong || Five) = false := by decide
   /-- ⭐Strong T, the **necessary-object form** (NecT, `docs/v12-modal-extensions.md` §12.36):
       every object is the value here (`u.here`) of a necessary object, `Proof.T_nec`.  Needs weak
       T and `Opt` (the rule states `u.here ≡ t`, and `≡` exists at every type only with `Opt` on),
@@ -96,12 +97,12 @@ def ModalSys.K : ModalSys :=
   ⟨false, false, false, false, false, false, false, false, false, false, false, false, false,
     by decide, false⟩
 
-/-- With 4 on, `Opt` is off (for now: `ModalSys.optStage`). -/
-theorem ModalSys.noOpt_of_Four [ModalSys] (h : ModalSys.Four = true) :
+/-- With T and 4 on, `Opt` is off (for now: `ModalSys.optStage`). -/
+theorem ModalSys.noOpt_of_TFour [ModalSys] (hT : ModalSys.T = true) (h : ModalSys.Four = true) :
     ModalSys.Opt = false := by
   cases hO : ModalSys.Opt
   · rfl
-  · have := ModalSys.optStage hO; simp [h] at this
+  · have := ModalSys.optStage hO; simp [hT, h] at this
 
 /-- With B on, `Opt` is off (for now: `ModalSys.optStage`). -/
 theorem ModalSys.noOpt_of_B [ModalSys] (h : ModalSys.B = true) :
@@ -156,7 +157,7 @@ class ModalSys.NoOpt [ModalSys] : Prop where
 macro "opt_off" : tactic => `(tactic| first
   | assumption
   | exact ModalSys.NoOpt.noOpt
-  | exact ModalSys.noOpt_of_Four ‹_›
+  | exact ModalSys.noOpt_of_TFour ‹_› ‹_›
   | exact ModalSys.noOpt_of_B ‹_›
   | exact ModalSys.noOpt_of_BStrong ‹_›
   | exact ModalSys.noOpt_of_Five ‹_›)
@@ -168,6 +169,17 @@ class ModalSys.NoT [ModalSys] : Prop where
 
 theorem ModalSys.NoT.absurd [ModalSys] [ModalSys.NoT] (h : ModalSys.T = true) : False := by
   rw [ModalSys.NoT.noT] at h
+  cases h
+
+/-- 4 off, `Opt` free: what the box view's own constructions (M1's and M2's trees, `OCanon*` and
+    `TCanon*`, and their Leibniz and reading renamings) are built for until 4c extends them along
+    4's growing tree (docs §12.53). -/
+class ModalSys.NoFourO [ModalSys] : Prop where
+  noFour : ModalSys.Four = false
+
+theorem ModalSys.NoFourO.absurd [ModalSys] [ModalSys.NoFourO] (h : ModalSys.Four = true) :
+    False := by
+  rw [ModalSys.NoFourO.noFour] at h
   cases h
 
 /-- The systems without B.  B's accessible worlds lead back to their origin, against the order
@@ -233,6 +245,18 @@ def ModalSys.keepOnly [ModalSys] : Bool := ModalSys.T && ModalSys.Four
 theorem ModalSys.keepOnly_flags [ModalSys] (hk : ModalSys.keepOnly = true) :
     ModalSys.T = true ∧ ModalSys.Four = true := by
   simpa [ModalSys.keepOnly] using hk
+
+/-- With T and `Opt` on, 4 is off (for now: `ModalSys.optStage`). -/
+theorem ModalSys.noFour_of_TOpt [ModalSys] (hT : ModalSys.T = true) (hO : ModalSys.Opt = true) :
+    ModalSys.Four = false := by
+  cases h4 : ModalSys.Four
+  · rfl
+  · rw [ModalSys.noOpt_of_TFour hT h4] at hO; cases hO
+
+/-- Under `keepOnly`, `Opt` is off (for now: `ModalSys.optStage`). -/
+theorem ModalSys.noOpt_of_keepOnly [ModalSys] (hk : ModalSys.keepOnly = true) :
+    ModalSys.Opt = false :=
+  ModalSys.noOpt_of_TFour (ModalSys.keepOnly_flags hk).1 (ModalSys.keepOnly_flags hk).2
 
 /-- Possible objects carry a **shape** (their semantic annotation, docs §10.27) under T or strong B,
     **with `Opt` off**:
@@ -1524,6 +1548,14 @@ theorem witT_spec {Γ : Ctx} {y : VarSymb} {X : VarType} (h : Γ.witT y = some X
     cases h
     exact hr
   · cases h
+
+/-- No identity witness under 4 (for now: T and 4 keep `Opt` off, `ModalSys.optStage`). -/
+theorem witT_four_absurd {Γ : Ctx} {y : VarSymb} {X : VarType} (h : Γ.witT y = some X)
+    (hF : ModalSys.Four = true) : False := by
+  have hs := witT_spec h
+  have := ModalSys.noOpt_of_TFour hs.1 hF
+  rw [hs.2.1] at this
+  cases this
 
 theorem witT_of {Γ : Ctx} {y : VarSymb} {X : VarType} (hT : ModalSys.T = true)
     (hO : ModalSys.Opt = true) (h : Γ.ref y = some (.VTypeDia X)) : Γ.witT y = some X := by

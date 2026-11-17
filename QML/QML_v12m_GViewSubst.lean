@@ -19,7 +19,11 @@ of `z`'s view, pulled back to `x`'s view (`pullS`), kept along the edge, is `u` 
 
 namespace V12M
 
-variable [ModalSys]
+-- The growing tree is built in the `◇⁰`-free language: `NoOpt` is a scope assumption, asked of
+-- every declaration (4 with `Opt` reads it in 4c, docs §12.53)
+set_option linter.unusedSectionVars false
+
+variable [ModalSys] [ModalSys.NoOpt]
 
 open BArrow
 
@@ -45,21 +49,23 @@ theorem at_atShift (Ψ : Subst σ Δ) : ∀ v : VarSymb, (atShift Ψ).at v = Ψ.
           Bool.eq_false_iff.mpr hs)]
         rfl
 
-theorem ok_atShift {Γ Γ' : Ctx} (C : Ctx.Shifts 0 Γ Γ') {Ψ : Subst σ Δ} (hΨ : Ok Γ' Ψ) :
+theorem ok_atShift {Γ Γ' : Ctx} (C : Ctx.Shifts 0 Γ Γ') {Ψ : Subst σ Δ}
+    (hΨ : Ok Γ' Ψ) :
     Ok Γ (atShift Ψ) :=
   ⟨fun v T hlp hv => okRef_at hΨ (C v T ((Ctx.ref_nonproj Γ hlp).trans hv)),
-    fun hO => absurd hO (by rw [ModalSys.noOpt_of_Four C.hF]; decide)⟩
+    fun hO => absurd hO (by rw [ModalSys.NoOpt.noOpt]; decide)⟩
 
-theorem coh_atShift {Γ Γ' : Ctx} (C : Ctx.Shifts 0 Γ Γ') {Ψ : Subst σ Δ} (hΨ : Ok Γ' Ψ)
+theorem coh_atShift {Γ Γ' : Ctx} (C : Ctx.Shifts 0 Γ Γ') {Ψ : Subst σ Δ}
+    (hΨ : Ok Γ' Ψ)
     {ι : VarSymb → VarSymb} (hc : Coh ι Γ' Ψ)
     (hlv : ∀ v T, v.lastProj = false → Γ v = some T → Step.levels v.path = 1) :
     Coh (fun y => ι (y.shift (Step.levels y.path - 1))) Γ (atShift Ψ) := by
   refine coh_of (ok_atShift C hΨ) (fun v T hlp hv p => ?_)
-    (fun hO => absurd hO (by rw [ModalSys.noOpt_of_Four C.hF]; decide))
-    (fun hO => absurd hO (by rw [ModalSys.noOpt_of_Four C.hF]; decide))
-    (fun hO => absurd hO (by rw [ModalSys.noOpt_of_Four C.hF]; decide))
-    (fun _ _ _ hy => absurd (Ctx.witT_spec hy).2.1 (by rw [ModalSys.noOpt_of_Four C.hF]; decide))
-    (fun _ _ _ hy => absurd (Ctx.witT_spec hy).2.1 (by rw [ModalSys.noOpt_of_Four C.hF]; decide))
+    (fun hO => absurd hO (by rw [ModalSys.NoOpt.noOpt]; decide))
+    (fun hO => absurd hO (by rw [ModalSys.NoOpt.noOpt]; decide))
+    (fun hO => absurd hO (by rw [ModalSys.NoOpt.noOpt]; decide))
+    (fun _ _ _ hy => absurd (Ctx.witT_spec hy).2.1 (by rw [ModalSys.NoOpt.noOpt]; decide))
+    (fun _ _ _ hy => absurd (Ctx.witT_spec hy).2.1 (by rw [ModalSys.NoOpt.noOpt]; decide))
   change (Ψ.at (v.shift 0)).idxAlong p = _
   rw [hc _ _ (C v T ((Ctx.ref_nonproj Γ hlp).trans hv)) p, VarSymb.ext_path, Step.levels_append,
     hlv v T hlp hv, show 1 + Step.levels p - 1 = 0 + Step.levels p by omega, VarSymb.shift_ext]

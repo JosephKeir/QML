@@ -17,7 +17,10 @@ namespace V12M
 
 set_option linter.unusedSectionVars false
 
-variable [ModalSys]
+-- `NoFourO` is a scope assumption (4 off with `Opt`, until 4c), asked of every declaration
+set_option linter.unusedSectionVars false
+
+variable [ModalSys] [ModalSys.NoFourO]
 
 namespace OCanon
 
@@ -101,10 +104,10 @@ noncomputable def frameO (w₀ : World σ N₀) : Frame.{0, 0} σ where
   W := World σ N₀
   R := RT hO
   refl := fun hT _ => Or.inr ⟨hT, rfl⟩
-  trans := fun hF => (ModalSys.opt_absurd hO (ModalSys.noOpt_of_Four hF)).elim
-  refl_trans := fun _ hF => (ModalSys.opt_absurd hO (ModalSys.noOpt_of_Four hF)).elim
-  trans_refl := fun _ hF => (ModalSys.opt_absurd hO (ModalSys.noOpt_of_Four hF)).elim
-  trans_assoc := fun hF => (ModalSys.opt_absurd hO (ModalSys.noOpt_of_Four hF)).elim
+  trans := fun hF => (ModalSys.NoFourO.absurd hF).elim
+  refl_trans := fun _ hF => (ModalSys.NoFourO.absurd hF).elim
+  trans_refl := fun _ hF => (ModalSys.NoFourO.absurd hF).elim
+  trans_assoc := fun hF => (ModalSys.NoFourO.absurd hF).elim
   actual := w₀
   serial := fun hD w => (exists_succT hO hD w).imp fun _ ha => ⟨Or.inl ha⟩
   symm := fun hB => (ModalSys.opt_absurd hO (ModalSys.noOpt_of_B hB)).elim
@@ -112,8 +115,8 @@ noncomputable def frameO (w₀ : World σ N₀) : Frame.{0, 0} σ where
   side := fun hV => (ModalSys.opt_absurd hO (ModalSys.noOpt_of_Five hV)).elim
   side_inj := fun hV => (ModalSys.opt_absurd hO (ModalSys.noOpt_of_Five hV)).elim
   side_side := fun hV => (ModalSys.opt_absurd hO (ModalSys.noOpt_of_Five hV)).elim
-  trans_side := fun hF => (ModalSys.opt_absurd hO (ModalSys.noOpt_of_Four hF)).elim
-  side_trans := fun hF => (ModalSys.opt_absurd hO (ModalSys.noOpt_of_Four hF)).elim
+  trans_side := fun hF => (ModalSys.NoFourO.absurd hF).elim
+  side_trans := fun hF => (ModalSys.NoFourO.absurd hF).elim
   side_refl := fun _ hV => (ModalSys.opt_absurd hO (ModalSys.noOpt_of_Five hV)).elim
   side_loop := fun _ hV => (ModalSys.opt_absurd hO (ModalSys.noOpt_of_Five hV)).elim
   D w := w.D
@@ -229,8 +232,8 @@ noncomputable def opsO : (frameO hO w₀).Ops where
       ((n.1, p.1) : RDomO hO (.VTypeProd (.VTypeBox _) (.VTypeDia _)) _),
     definableO_rawEval (.strength _ _) (definableO_pair n.2 p.2)⟩
   necExtract hT n := necEvalO hO w₀ n (SuccO.selfArr hT _)
-  necDup hF := (ModalSys.opt_absurd hO (ModalSys.noOpt_of_Four hF)).elim
-  posKeep hF := (ModalSys.opt_absurd hO (ModalSys.noOpt_of_Four hF)).elim
+  necDup hF := (ModalSys.NoFourO.absurd hF).elim
+  posKeep hF := (ModalSys.NoFourO.absurd hF).elim
   posSide hV := (ModalSys.opt_absurd hO (ModalSys.noOpt_of_Five hV)).elim
 
 /-- ⭐Evaluating a map on a frame object is evaluating it on the raw object. -/
@@ -253,8 +256,8 @@ theorem eval_toDomO : ∀ {A B : VarType} (g : GFunc σ A B) (w : World σ N₀)
   | _, _, .diaMap _, _, _, _ => rfl
   | _, _, .strength _ _, _, _, _ => rfl
   | _, _, .extract _, _, _, _ => rfl
-  | _, _, .dup hF, _, _, _ => (ModalSys.opt_absurd hO (ModalSys.noOpt_of_Four hF)).elim
-  | _, _, .dkeep hF, _, _, _ => (ModalSys.opt_absurd hO (ModalSys.noOpt_of_Four hF)).elim
+  | _, _, .dup hF, _, _, _ => (ModalSys.NoFourO.absurd hF).elim
+  | _, _, .dkeep hF, _, _, _ => (ModalSys.NoFourO.absurd hF).elim
 
 /-- ⭐Under strong D every world has a possible object of type `𝟙` with a nonempty extent. -/
 theorem posSerialO (hDS : ModalSys.DStrongW = true) (w : World σ N₀) :
@@ -266,7 +269,7 @@ theorem posSerialO (hDS : ModalSys.DStrongW = true) (w : World σ N₀) :
 /-- No root possibilities, and none kept: 4 is off. -/
 def rootKeepO (hF : ModalSys.Four = true) {w : (frameO hO w₀).W} (_ : PEmpty.{1})
     (_ : (frameO hO w₀).Acc w) : PEmpty.{1} :=
-  (ModalSys.opt_absurd hO (ModalSys.noOpt_of_Four hF)).elim
+  (ModalSys.NoFourO.absurd hF).elim
 
 /-- ⭐**The canonical model with `Opt` on, T included.**  Shapes, `Ret` and the 4/5 operations
     are off with the flags that need them; `Ind` is equality; strong T holds in both forms
@@ -280,8 +283,8 @@ noncomputable def modelT : Model.{0, 0} σ where
   rootKeep := fun hF {_} r a p => .root (rootKeepO hO w₀ hF r a) p
   rootKeepLaws := Arrows.RootKeepLaws.ofRoot (F := (frameO hO w₀).toArrows)
     (Root := fun _ => PEmpty) (rootKeepO hO w₀)
-    (fun hF => (ModalSys.opt_absurd hO (ModalSys.noOpt_of_Four hF)).elim)
-    (fun _ hF => (ModalSys.opt_absurd hO (ModalSys.noOpt_of_Four hF)).elim)
+    (fun hF => (ModalSys.NoFourO.absurd hF).elim)
+    (fun _ hF => (ModalSys.NoFourO.absurd hF).elim)
   posFull p := (posEvalO hO w₀ p,
     fun hS => (ModalSys.opt_absurd hO (ModalSys.noOpt_of_shaped hS)).elim)
   posFull_inj := fun h => posEvalO_injective hO w₀ (congrArg Prod.fst h)
@@ -295,9 +298,9 @@ noncomputable def modelT : Model.{0, 0} σ where
   posStrength_full _ _ := Prod.ext rfl
     (funext fun hS => (ModalSys.opt_absurd hO (ModalSys.noOpt_of_shaped hS)).elim)
   necExtract_eval _ _ := rfl
-  necDup_eval hF := (ModalSys.opt_absurd hO (ModalSys.noOpt_of_Four hF)).elim
-  keepLift hF := (ModalSys.opt_absurd hO (ModalSys.noOpt_of_Four hF)).elim
-  posKeep_full hF := (ModalSys.opt_absurd hO (ModalSys.noOpt_of_Four hF)).elim
+  necDup_eval hF := (ModalSys.NoFourO.absurd hF).elim
+  keepLift hF := (ModalSys.NoFourO.absurd hF).elim
+  posKeep_full hF := (ModalSys.NoFourO.absurd hF).elim
   posSide_ext hV := (ModalSys.opt_absurd hO (ModalSys.noOpt_of_Five hV)).elim
   posSerial hDS w := posSerialO hO w₀ hDS w
   Ind o o' := o = o'

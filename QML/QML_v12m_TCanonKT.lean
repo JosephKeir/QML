@@ -41,6 +41,12 @@ def ModalSys.KTSNOpt : ModalSys :=
     BStrong := false, BStrongW := false, FourStrong := false, FourStrongW := false,
     Five := false, FiveStrong := false, Opt := true, TStrong := true }
 
+instance : @ModalSys.NoFourO ModalSys.KTOpt := @ModalSys.NoFourO.mk ModalSys.KTOpt rfl
+instance : @ModalSys.NoFourO ModalSys.KDTOpt := @ModalSys.NoFourO.mk ModalSys.KDTOpt rfl
+instance : @ModalSys.NoFourO ModalSys.KTSOpt := @ModalSys.NoFourO.mk ModalSys.KTSOpt rfl
+instance : @ModalSys.NoFourO ModalSys.KTNOpt := @ModalSys.NoFourO.mk ModalSys.KTNOpt rfl
+instance : @ModalSys.NoFourO ModalSys.KTSNOpt := @ModalSys.NoFourO.mk ModalSys.KTSNOpt rfl
+
 section KT
 
 attribute [local instance] ModalSys.KTOpt

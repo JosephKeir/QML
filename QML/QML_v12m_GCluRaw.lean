@@ -17,14 +17,18 @@ denotation at a world is its annotation's, each index read at the root (`preIx`)
 
 namespace V12M
 
-variable [ModalSys]
+-- The growing tree is built in the `◇⁰`-free language: `NoOpt` is a scope assumption, asked of
+-- every declaration (4 with `Opt` reads it in 4c, docs §12.53)
+set_option linter.unusedSectionVars false
+
+variable [ModalSys] [ModalSys.NoOpt]
 
 namespace GArrow
 
 open BArrow
 
 variable {σ : Signature} [Countable σ.FuncSyms] [Countable σ.RelSyms]
-  {hF : ModalSys.Four = true} {l₀ : List VarType} {M₀ : Set (WFF σ (ctxOf l₀) 0)} [ModalSys.NoOpt]
+  {hF : ModalSys.Four = true} {l₀ : List VarType} {M₀ : Set (WFF σ (ctxOf l₀) 0)}
 
 omit [ModalSys] [Countable σ.FuncSyms] [Countable σ.RelSyms] in
 theorem Ann.mapIdx_mapIdx (f g : VarSymb → VarSymb) :
@@ -171,7 +175,6 @@ theorem VForm.step {x y : VarSymb} (h : VForm x y) (st : Step) : VForm x (.step 
 def VInv (x : VarSymb) (Δ : Ctx) : Prop :=
   ∀ (y : VarSymb) {T : VarType}, Δ.ref y = some T → VForm x y
 
-omit [ModalSys.NoOpt] in
 theorem vInv_of_items {x : VarSymb} {Δ : Ctx}
     (hitem : ∀ (v : VarSymb) (T : VarType), Δ v = some T → VForm x v) : VInv x Δ
   | .root r, T, h => hitem _ T (by rwa [Ctx.ref_nonproj _ rfl] at h)
@@ -185,7 +188,6 @@ theorem vInv_of_items {x : VarSymb} {Δ : Ctx}
         exact (vInv_of_items hitem v hU).step st
       · exact hitem _ T (by rwa [Ctx.ref_step_nonproj _ v hs] at h)
 
-omit [ModalSys.NoOpt] in
 theorem vInv_box_item {x : VarSymb} {Δ : Ctx} (hko : ModalSys.keepOnly = true) (hI : VInv x Δ)
     (v : VarSymb) (T : VarType) (h : Δ.boxIn v = some T) : VForm x v := by
   match v, h with
@@ -200,12 +202,10 @@ theorem vInv_box_item {x : VarSymb} {Δ : Ctx} (hko : ModalSys.keepOnly = true) 
   | .step _ .dia, h => cases h
   | .step _ .here, h => cases h
 
-omit [ModalSys.NoOpt] in
 theorem VInv.box {x : VarSymb} {Δ : Ctx} (hko : ModalSys.keepOnly = true) (hI : VInv x Δ) :
     VInv x Δ.boxIn :=
   vInv_of_items (vInv_box_item hko hI)
 
-omit [ModalSys.NoOpt] in
 theorem VInv.dia {x : VarSymb} {Δ : Ctx} (hko : ModalSys.keepOnly = true) (hI : VInv x Δ)
     {y : VarSymb} {Y : VarType} (hy : Δ.ref y = some (.VTypeDia Y)) : VInv x (Δ.diaIn y) := by
   refine vInv_of_items fun v T h => ?_
@@ -235,7 +235,7 @@ theorem vInv_base {s : GW hF M₀} {i : ℕ} {Γ : Ctx} (hko : ModalSys.keepOnly
     | .step _ .dia, hb => cases hb
     | .step _ .here, hb => cases hb
 
-omit [Countable σ.FuncSyms] [Countable σ.RelSyms] [ModalSys.NoOpt] in
+omit [Countable σ.FuncSyms] [Countable σ.RelSyms] in
 /-- A term's indices, mapped by two maps agreeing on `x`'s view. -/
 theorem mapIdx_of_vInv {x : VarSymb} {ι ι' : VarSymb → VarSymb}
     (hko : ModalSys.keepOnly = true) (hag : ∀ y, VForm x y → ι y = ι' y) :

@@ -16,7 +16,11 @@ representatives (`cInd`); without T it is equality.  Invariance is proved from t
 
 namespace V12M
 
-variable [ModalSys]
+-- The growing tree is built in the `◇⁰`-free language: `NoOpt` is a scope assumption, asked of
+-- every declaration (4 with `Opt` reads it in 4c, docs §12.53)
+set_option linter.unusedSectionVars false
+
+variable [ModalSys] [ModalSys.NoOpt]
 
 namespace GArrow
 
@@ -24,7 +28,7 @@ open BArrow
 
 variable {σ : Signature} [Countable σ.FuncSyms] [Countable σ.RelSyms]
   {hF : ModalSys.Four = true} {l₀ : List VarType} {M₀ : Set (WFF σ (ctxOf l₀) 0)}
-  (hM₀ : Theory.IsMCS M₀) (hX : CluFlags) [ModalSys.NoOpt]
+  (hM₀ : Theory.IsMCS M₀) (hX : CluFlags)
 
 /-! ## Representatives -/
 

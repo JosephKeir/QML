@@ -26,7 +26,11 @@ The operations, each preserving `Good`:
 
 namespace V12M
 
-variable [ModalSys]
+-- The growing tree is built in the `◇⁰`-free language: `NoOpt` is a scope assumption, asked of
+-- every declaration (4 with `Opt` reads it in 4c, docs §12.53)
+set_option linter.unusedSectionVars false
+
+variable [ModalSys] [ModalSys.NoOpt]
 
 namespace GArrow
 
@@ -287,7 +291,7 @@ theorem grealStep_ok (hF : ModalSys.Four = true) {ts tt : NodeSt σ} {k : Option
 open Classical in
 /-- ⭐Commit the parent's next variable along the edge into `k`, or the root's along its
     self-edge. -/
-noncomputable def realF [ModalSys.NoOpt]
+noncomputable def realF
     (hF : ModalSys.Four = true) (N : GNetSt σ) : Node → GNetSt σ
   | [] =>
       if N.lp ∧ (N.fcl []).length < (N.st []).l.length then
@@ -309,7 +313,7 @@ noncomputable def realF [ModalSys.NoOpt]
       else N
 
 /-- ⭐Realising forward preserves the invariants. -/
-theorem Good.realF [ModalSys.NoOpt]
+theorem Good.realF
     (hF : ModalSys.Four = true) (hN : N.Good) {k : Node} (hk : N.Live k) :
     (N.realF hF k).Good := by
   match k with

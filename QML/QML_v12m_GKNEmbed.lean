@@ -191,7 +191,7 @@ theorem foldK_list {Γ₀ : Ctx} {D : Tree} (hF : ModalSys.Four = false) {τ : L
       cases hχ
   | true =>
       refine foldR_list hO he hcL a L hb fun Θ'' hs hL => hk Θ'' hs fun χ hχ => ?_
-      rw [kp4_of_opt hO] at hχ
+      rw [kp4_of_opt' hF hO] at hχ
       exact hL χ hχ
 
 theorem mem_cons_of {α : Type*} {P : α → Prop} {a : α} {L : List α} (h0 : P a)

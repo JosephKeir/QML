@@ -21,12 +21,14 @@ possible object, with one witness (`eqRelH_optIn`, `eqRelH_dia`) or two opened t
 
 namespace V12M
 
-variable [ModalSys]
+-- `NoFourO` is a scope assumption (4 off with `Opt`, until 4c), asked of every declaration
+set_option linter.unusedSectionVars false
 
-theorem ModalSys.Four_false_of_opt (hO : ModalSys.Opt = true) : ModalSys.Four = false := by
-  cases h : ModalSys.Four
-  · rfl
-  · exact absurd (ModalSys.noOpt_of_Four h) (by simp [hO])
+variable [ModalSys] [ModalSys.NoFourO]
+
+theorem ModalSys.Four_false_of_opt (_hO : ModalSys.Opt = true) :
+    ModalSys.Four = false :=
+  ModalSys.NoFourO.noFour
 
 /-- A type with projections: a product (`fst`, `snd`) or, under T, a box (`here`). -/
 def VarType.hasProj : VarType → Bool

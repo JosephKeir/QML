@@ -11,27 +11,31 @@ what `dup` and `dkeep` ask of the cluster's function algebra (`cden_tr_loop`, `c
 
 namespace V12M
 
-variable [ModalSys]
+-- The growing tree is built in the `◇⁰`-free language: `NoOpt` is a scope assumption, asked of
+-- every declaration (4 with `Opt` reads it in 4c, docs §12.53)
+set_option linter.unusedSectionVars false
+
+variable [ModalSys] [ModalSys.NoOpt]
 
 namespace GArrow
 
 open BArrow
 
 variable {σ : Signature} [Countable σ.FuncSyms] [Countable σ.RelSyms]
-  {hF : ModalSys.Four = true} {l₀ : List VarType} {M₀ : Set (WFF σ (ctxOf l₀) 0)} [ModalSys.NoOpt]
+  {hF : ModalSys.Four = true} {l₀ : List VarType} {M₀ : Set (WFF σ (ctxOf l₀) 0)}
 
 theorem le_lstg (hM₀ : Theory.IsMCS M₀) (hl : GNetSt.LoopOn M₀) (i : ℕ) :
     i ≤ lstg hF M₀ i := by
   have := (lstg_spec (hF := hF) hM₀ hl i).1
   omega
 
-omit [Countable σ.FuncSyms] [Countable σ.RelSyms] [ModalSys.NoOpt] in
+omit [Countable σ.FuncSyms] [Countable σ.RelSyms] in
 /-- With the self-edge, kept items are the object's: T is off. -/
 theorem keepOnly_of_loop (hl : GNetSt.LoopOn M₀) : ModalSys.keepOnly = false := by
   have hT : ModalSys.T = false := hl.2.1.2.2.2
   simp [ModalSys.keepOnly, hT]
 
-omit [Countable σ.FuncSyms] [Countable σ.RelSyms] [ModalSys.NoOpt] in
+omit [Countable σ.FuncSyms] [Countable σ.RelSyms] in
 /-- A kept item's entry, under entries fixing kept items. -/
 theorem eS_keep_at {cl : List VarType} {Δ : Ctx} {f : VarSymb → LEnt σ} (hkf : KeepFix cl f)
     {u : VarSymb} {W : VarType} (h : (ctxOf cl).boxIn (.step u .keep) = some W) :
@@ -39,7 +43,7 @@ theorem eS_keep_at {cl : List VarType} {Δ : Ctx} {f : VarSymb → LEnt σ} (hkf
   rw [Subst.at_nonproj _ rfl, eS_item _ rfl, hkf u W h]
   rfl
 
-omit [Countable σ.FuncSyms] [Countable σ.RelSyms] [ModalSys.NoOpt] in
+omit [Countable σ.FuncSyms] [Countable σ.RelSyms] in
 /-- Entries fixing kept items undo the shift on a `◇_x` view, at the kept witness. -/
 theorem dia_shift_ren (hF : ModalSys.Four = true) (hb : ModalSys.keepOnly = false)
     {cl : List VarType} {Δ : Ctx} {f : VarSymb → LEnt σ} (hkf : KeepFix cl f) {x : VarSymb}

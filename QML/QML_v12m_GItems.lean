@@ -21,7 +21,11 @@ is B's `VarType.bc` and `BArrow.itemAt` made for 4; B's files are untouched.
 
 namespace V12M
 
-variable [ModalSys]
+-- The growing tree is built in the `◇⁰`-free language: `NoOpt` is a scope assumption, asked of
+-- every declaration (4 with `Opt` reads it in 4c, docs §12.53)
+set_option linter.unusedSectionVars false
+
+variable [ModalSys] [ModalSys.NoOpt]
 
 /-- The type of a fresh realisation under 4, for a given value `b` of `ModalSys.keepOnly` (taken as
     an argument so that terms of it can be built by matching, as `VarType.bcB`). -/

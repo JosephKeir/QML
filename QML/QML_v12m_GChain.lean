@@ -15,7 +15,11 @@ For the chain `gnet hF M₀` (as B's `BFair`):
 
 namespace V12M
 
-variable [ModalSys]
+-- The growing tree is built in the `◇⁰`-free language: `NoOpt` is a scope assumption, asked of
+-- every declaration (4 with `Opt` reads it in 4c, docs §12.53)
+set_option linter.unusedSectionVars false
+
+variable [ModalSys] [ModalSys.NoOpt]
 
 namespace GArrow
 
@@ -23,7 +27,7 @@ open BArrow
 
 variable {σ : Signature} [Countable σ.FuncSyms] [Countable σ.RelSyms]
   (hF : ModalSys.Four = true) {l₀ : List VarType} {M₀ : Set (WFF σ (ctxOf l₀) 0)}
-  (hM₀ : Theory.IsMCS M₀) [ModalSys.NoOpt]
+  (hM₀ : Theory.IsMCS M₀)
 
 include hM₀
 
@@ -290,7 +294,7 @@ theorem lift_total {n c : ℕ} {p : Node} (hk : (gnet hF M₀ n).Live (c :: p)) 
 
 /-! ## Names by origin (5) -/
 
-omit [Countable σ.FuncSyms] [Countable σ.RelSyms] hM₀ [ModalSys.NoOpt] in
+omit [Countable σ.FuncSyms] [Countable σ.RelSyms] hM₀ in
 /-- An edge's naming of an address survives growth. -/
 theorem GNetSt.KeepImage.ext {N N' : GNetSt σ} (h : GNetSt.Ext N N') {k : Node} (hk : N.Live k)
     {z : VarSymb} (hz : N.KeepImage k z) : N'.KeepImage k z := by

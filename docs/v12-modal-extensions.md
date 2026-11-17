@@ -19305,3 +19305,40 @@ follow suit.
   presence of `keepIter d x`.
 * *4d.* Strong 4 with `◇⁰`.
 * *4e.* `GKN` with 4.
+
+**§12.53, step 4b, first half built (2026-11-17): K4 and KD4 read `◇⁰`.**  4b is done in two
+halves: 4 without T first (arrow witnesses only), then T + 4 (`boxWit`, the `keepOnly`
+branches).  The gate moved accordingly:
+`optStage : Opt = true → (T && Four || B || BStrong || Five) = false`.
+
+*Built.*
+* `shift` carries arrow witnesses: `VarSymb.shiftW` (`0 ↦ y.keep`, `k+1 ↦ y.shift k`),
+  `Ctx.Shifts.wit`, `WFF.shift`'s `optx`; semantics `Env.ShiftAgree.wit` with `posPart_keep` (a
+  kept object read along `b` is the original along `a ; b`), `sat_shift`'s arrow case;
+  substitution both ways (`Subst.ShiftCorrW`, `Subst.PreShiftW`, `SubE.toWit_optBody_keep`).
+  So `four_box` and `four_dia` are sound and closed under substitution with `◇⁰` (`Proof.subst`'s
+  cases pass `shiftCorrW_box_box`, `shiftCorrW_dia_keep`).  No new rule, as paper check 1 said.
+* Strong 4's soundness with `◇⁰` needed only witness agreement through `extend`
+  (`Env.extend_witAgree`): the 4d check of `keep_lift` against witness data is done.
+* The size, weight, occurrence, `mono` and same-level-twice lemmas for `shift` have real `optx`
+  cases (`VarSymb.shiftW_shiftW_same`).
+* The identity kind under 4 is still excluded: `Ctx.witT_four_absurd` (T + 4 keeps `Opt` off
+  until the second half).
+
+*What the gate used to give, now stated.*  `noOpt_of_Four` is gone (`noOpt_of_TFour`,
+`noOpt_of_keepOnly`, `noFour_of_TOpt` replace it).  Each construction that assumed "4 ⇒ `Opt` off"
+now says which half of that it needs:
+* *4 off with `Opt`*: `ModalSys.NoFourO`, a scope assumption of M1's and M2's own constructions
+  (`LeibnizH*`, `ReadRen`, `ReadNamesFunc`, `HereOpt`, `TCanon*`; the concrete KT systems have
+  instances).  4c lifts it.
+* *`Opt` off with 4*: `ModalSys.NoOpt`, a scope assumption of the growing tree and everything built
+  on it (`G*` except `GK*`, `ConeApex`, `LiftB`, `RetLiftW`, `RetGPack`; per declaration in
+  `LiftT` and `GView`'s callers).  These are the `◇⁰`-free constructions; 4c-i builds K4's
+  `◇⁰` tree beside them.
+* *GK (the flat calculus)*: `ModalSys.TOpt` gains `noFour : Opt → Four = false`; GK's 4-copies
+  stay `◇⁰`-free, and `◇⁰` with 4 is `GKN`'s (4e).  `GK.collapseD` takes T explicitly.
+* Scope assumptions follow `GKN.lean`'s precedent: section variables with
+  `linter.unusedSectionVars` off and a comment saying so.
+
+*Second half (T + 4) next:* `boxWit` and the `keepOnly` branches, the identity-kind cases of
+`sat_shift`, `shift_subst`, `subst_shift`, `shift_shift_same`, then `T && Four` out of the gate.

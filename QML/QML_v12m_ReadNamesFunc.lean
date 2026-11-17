@@ -19,7 +19,10 @@ mirroring `collapse`'s versions:
 
 namespace V12M
 
-variable [ModalSys]
+-- `NoFourO` is a scope assumption (4 off with `Opt`, until 4c), asked of every declaration
+set_option linter.unusedSectionVars false
+
+variable [ModalSys] [ModalSys.NoFourO]
 
 /-! ## No reachable `at` step -/
 
@@ -473,7 +476,8 @@ theorem varTerm_readNames {ν : VarSymb → Option VarSymb} {k : ℕ} {Γ₁ Γ�
         Term.readNames h (varTerm p)
   | ⟨.var, _⟩ => rfl
 
-/-- ⭐**Applying a definable map commutes with reading at names** (with `Opt` on: 4 is off). -/
+/-- ⭐**Applying a definable map commutes with reading at names** (with `Opt` on; 4 off,
+    `ModalSys.NoFourO`). -/
 theorem applyG_readNames (hO : ModalSys.Opt = true) :
     ∀ {A B : VarType} (g : GFunc σ A B) {ν : VarSymb → Option VarSymb} {k : ℕ} {Γ₁ Γ₂ : Ctx}
       (h : Ctx.ReadsNames ν k Γ₁ Γ₂) {a : Ann A} (t : Term σ Γ₁ A a),
@@ -526,9 +530,9 @@ theorem applyG_readNames (hO : ModalSys.Opt = true) :
         (Ctx.collapses_boxIn_self hT Γ₁) (Ctx.collapses_boxIn_self hT Γ₂) h
         (Ctx.refRNC_boxIn_zero _ Γ₁) b
   | _, _, .dup hF, _, _, _, _, _, _, _ =>
-      absurd hO (by rw [ModalSys.noOpt_of_Four hF]; decide)
+      (ModalSys.NoFourO.absurd hF).elim
   | _, _, .dkeep hF, _, _, _, _, _, _, _ =>
-      absurd hO (by rw [ModalSys.noOpt_of_Four hF]; decide)
+      (ModalSys.NoFourO.absurd hF).elim
 
 end Apply
 

@@ -1148,9 +1148,9 @@ theorem WFF.shift_subst : {k : ℕ} → {ι ι' : VarSymb → VarSymb} → {Γ �
           (Subst.shiftCorr_optIn C hθ hc' hcr (hcw hO) hO hX hzi hz) φ
           (fun _ => Subst.ShiftCorrW.optIn (hcw hO) y hz))
       exact key _ hι _ _ _ _
-  | _, _, _, _, _, _, _, _, _, _, D, _, _, _, _, _, _, _, _, _, _, _, .optx hO .ident _ _ _, _ =>
+  | _, _, _, _, _, _, _, _, _, _, D, _, _, _, _, _, _, _, _, _, _, _, .optx _ .ident _ hy _, _ =>
       -- T + 4 with `Opt` (docs §12.53, 4b): the identity kind under `keepOnly`
-      False.elim (by have := ModalSys.noOpt_of_Four D.hF; rw [hO] at this; cases this)
+      hy.elim fun _ hX => (Ctx.witT_four_absurd hX D.hF).elim
   | _, _, _, _, _, _, _, _, _, C, D, θ, hθ, hc, θ', hθ', hc', _, _, _, _, hcr, .here hT s t hO, _ =>
       WFF.here_congr hT (Term.shift_subst C D θ hθ hc θ' hθ' hc' hcr s)
         (Term.shift_subst C D θ hθ hc θ' hθ' hc' hcr t)

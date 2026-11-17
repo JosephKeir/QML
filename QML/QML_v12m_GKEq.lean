@@ -21,7 +21,7 @@ namespace V12M
 variable [ModalSys] {σ : Signature}
 
 /-- ⭐**The flags GK's systems turn off**: every one but weak D, weak 4 and weak T, with T only
-    alongside `Opt` (`ModalSys.TOpt`; with `Opt` 4 is off, `ModalSys.optStage`).  So K, KD, K4 and
+    alongside `Opt` and 4 only without it (`ModalSys.TOpt`).  So K, KD, K4 and
     KD4, and K, KD, KT and KDT with `Opt` on (docs §12.33, §12.35). -/
 class ModalSys.GKBase [ModalSys] : Prop where
   tOpt : ModalSys.T = true → ModalSys.Opt = true
@@ -35,12 +35,14 @@ class ModalSys.GKBase [ModalSys] : Prop where
   noFive : ModalSys.Five = false
   noFiveStrong : ModalSys.FiveStrong = false
   noTStrong : ModalSys.TStrong = false
+  /-- 4 only with `Opt` off (`ModalSys.TOpt`). -/
+  noFour : ModalSys.Opt = true → ModalSys.Four = false
 
 /-- **The systems of GK with `Opt` off**: K, KD, K4 and KD4 in the `◇⁰`-free language. -/
 class ModalSys.GKSys [ModalSys] : Prop extends ModalSys.GKBase, ModalSys.NoOpt
 
 instance ModalSys.GKBase.toTOpt [ModalSys] [ModalSys.GKBase] : ModalSys.TOpt :=
-  ⟨ModalSys.GKBase.tOpt⟩
+  ⟨ModalSys.GKBase.tOpt, ModalSys.GKBase.noFour⟩
 
 /-- With `Opt` off, T is off. -/
 instance ModalSys.GKSys.toNoT [ModalSys] [ModalSys.GKSys] : ModalSys.NoT := by
@@ -70,25 +72,25 @@ def ModalSys.KD4 : ModalSys :=
 instance : @ModalSys.GKSys ModalSys.K :=
   @ModalSys.GKSys.mk ModalSys.K
     (@ModalSys.GKBase.mk ModalSys.K (fun h => absurd h (by decide)) rfl rfl rfl rfl rfl
-      rfl rfl rfl rfl rfl)
+      rfl rfl rfl rfl rfl (fun h => absurd h (by decide)))
     (@ModalSys.NoOpt.mk ModalSys.K rfl)
 
 instance : @ModalSys.GKSys ModalSys.KD :=
   @ModalSys.GKSys.mk ModalSys.KD
     (@ModalSys.GKBase.mk ModalSys.KD (fun h => absurd h (by decide)) rfl rfl rfl rfl rfl
-      rfl rfl rfl rfl rfl)
+      rfl rfl rfl rfl rfl (fun h => absurd h (by decide)))
     (@ModalSys.NoOpt.mk ModalSys.KD rfl)
 
 instance : @ModalSys.GKSys ModalSys.K4 :=
   @ModalSys.GKSys.mk ModalSys.K4
     (@ModalSys.GKBase.mk ModalSys.K4 (fun h => absurd h (by decide)) rfl rfl rfl rfl rfl
-      rfl rfl rfl rfl rfl)
+      rfl rfl rfl rfl rfl (fun h => absurd h (by decide)))
     (@ModalSys.NoOpt.mk ModalSys.K4 rfl)
 
 instance : @ModalSys.GKSys ModalSys.KD4 :=
   @ModalSys.GKSys.mk ModalSys.KD4
     (@ModalSys.GKBase.mk ModalSys.KD4 (fun h => absurd h (by decide)) rfl rfl rfl rfl rfl
-      rfl rfl rfl rfl rfl)
+      rfl rfl rfl rfl rfl (fun h => absurd h (by decide)))
     (@ModalSys.NoOpt.mk ModalSys.KD4 rfl)
 
 /-- KT with the box view of possible objects: weak T and `Opt` (docs §12.35). -/
@@ -99,6 +101,7 @@ def ModalSys.KTOpt : ModalSys :=
 
 instance : @ModalSys.GKBase ModalSys.KTOpt :=
   @ModalSys.GKBase.mk ModalSys.KTOpt (fun _ => rfl) rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl
+    (fun _ => rfl)
 
 /-! ## Substitutions agreeing off the base-type addresses -/
 

@@ -17,7 +17,10 @@ then gives `◇⁰ᵀ_x (x.at ≡ t) ⊢ ◇⁰ᵀ_x χ ↔ Φ(t)`.
 
 namespace V12M
 
-variable [ModalSys]
+-- `NoFourO` is a scope assumption (4 off with `Opt`, until 4c), asked of every declaration
+set_option linter.unusedSectionVars false
+
+variable [ModalSys] [ModalSys.NoFourO]
 
 /-- No step is an identity reading. -/
 def VarSymb.NoAt : VarSymb → Prop

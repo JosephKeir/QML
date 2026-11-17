@@ -12,7 +12,11 @@ tuple and its slot, and reading it at the tuple gives the body back (`holeAt_gtu
 
 namespace V12M
 
-variable [ModalSys] {σ : Signature}
+-- Strong B's packs are built in the `◇⁰`-free language: `NoOpt` is a scope assumption, asked
+-- of every declaration
+set_option linter.unusedSectionVars false
+
+variable [ModalSys] [ModalSys.NoOpt] {σ : Signature}
 
 open BArrow GArrow
 

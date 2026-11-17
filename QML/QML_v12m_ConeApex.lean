@@ -18,7 +18,11 @@ map applied to a term is the map applied to the value (⭐`Model.interp_applyG`)
 
 namespace V12M
 
-variable [ModalSys]
+-- The growing tree is built in the `◇⁰`-free language: `NoOpt` is a scope assumption, asked of
+-- every declaration (4 with `Opt` reads it in 4c, docs §12.53)
+set_option linter.unusedSectionVars false
+
+variable [ModalSys] [ModalSys.NoOpt]
 
 namespace Model
 
@@ -34,7 +38,7 @@ theorem interp_varTerm {Γ : Ctx} {w : M.frame.W} (env : M.Env Γ w) :
 
 /-- ⭐**The value of a map applied to a term is the map applied to the value** (unshaped: the
     `interp` form of `cden_applyG`). -/
-theorem interp_applyG [ModalSys.NoOpt] (hSh : ModalSys.shaped = false) :
+theorem interp_applyG (hSh : ModalSys.shaped = false) :
     ∀ {A B : VarType} (g : GFunc σ A B) {Γ : Ctx} {w : M.frame.W} (env : M.Env Γ w)
       {a : Ann A} (t : Term σ Γ A a),
       interp env (Canon.applyG g t).2 = GFunc.eval M.ops g w (interp env t)
@@ -202,7 +206,7 @@ variable {hF}
 theorem shiftAgree_downBox {Γ : Ctx} {E : (c.cone hT hB hS hInd).Env Γ none}
     {V : N.Env Γ.boxIn c.ρ} (hK : Keyed hF E V) (s : N.frame.Acc c.ρ) :
     Env.ShiftAgree (Ctx.shifts_boxIn_boxIn hF Γ) (downBox E s) (V.boxPush s) := by
-  refine Env.ShiftAgree.of_raw ?_ (fun hO => absurd hO (by rw [ModalSys.noOpt_of_Four hF]; decide))
+  refine Env.ShiftAgree.of_raw ?_ (fun hO => absurd hO (by rw [ModalSys.NoOpt.noOpt]; decide))
   intro x T _ hx
   match x with
   | .step u .box =>
@@ -250,7 +254,7 @@ theorem shiftAgree_downDia {Γ : Ctx} {E : (c.cone hT hB hS hInd).Env Γ none}
     (h' : s ∈ (N.posEval (V.ref (.step x .keep) hxk)).1) :
     Env.ShiftAgree (Ctx.shifts_diaIn_keep hF Γ x) (downDia E hr s h)
       (V.diaPush (.step x .keep) hxk ⟨s, h'⟩) := by
-  refine Env.ShiftAgree.of_raw ?_ (fun hO => absurd hO (by rw [ModalSys.noOpt_of_Four hF]; decide))
+  refine Env.ShiftAgree.of_raw ?_ (fun hO => absurd hO (by rw [ModalSys.NoOpt.noOpt]; decide))
   intro v T hlp hv
   match v with
   | .step u .dia =>
@@ -281,7 +285,6 @@ theorem sat_apex_box {Γ : Ctx} [Γ.NoSlots] {E : (c.cone hT hB hS hInd).Env Γ 
     {V : N.Env Γ.boxIn c.ρ} (hK : Keyed hF E V) (ψ : WFF σ Γ.boxIn 0) :
     (c.cone hT hB hS hInd).sat E (.box ψ) ↔
       N.sat V (.box (WFF.shift (Ctx.shifts_boxIn_boxIn hF Γ) Ctx.NoSlots.slots ψ)) := by
-  haveI : ModalSys.NoOpt := ⟨by opt_off⟩
   change (∀ a, (c.cone hT hB hS hInd).sat (E.boxPush a) ψ) ↔
     ∀ s, N.sat (V.boxPush s) (WFF.shift (Ctx.shifts_boxIn_boxIn hF Γ) Ctx.NoSlots.slots ψ)
   constructor
@@ -301,7 +304,6 @@ theorem sat_apex_dia {Γ : Ctx} [Γ.NoSlots] {E : (c.cone hT hB hS hInd).Env Γ 
     (c.cone hT hB hS hInd).sat E (.dia x hx ψ) ↔
       N.sat V (.dia (.step x .keep) (Ctx.exists_keep_dia hF hx)
         (WFF.shift (Ctx.shifts_diaIn_keep hF Γ x) Ctx.NoSlots.slots ψ)) := by
-  haveI : ModalSys.NoOpt := ⟨by opt_off⟩
   constructor
   · rintro ⟨X, hr, ⟨⟨_ | s, ⟨r⟩⟩, h⟩, H⟩
     · exact False.elim r

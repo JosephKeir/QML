@@ -22,7 +22,11 @@ object is a slot formula at `e`, so the seed needs no abstraction of its own.
 
 namespace V12M
 
-variable [ModalSys]
+-- The growing tree is built in the `◇⁰`-free language: `NoOpt` is a scope assumption, asked of
+-- every declaration (4 with `Opt` reads it in 4c, docs §12.53)
+set_option linter.unusedSectionVars false
+
+variable [ModalSys] [ModalSys.NoOpt]
 
 /-- The residual type of a lifted root, for a value `b` of `ModalSys.keepOnly`: what its items
     other than the kept one fill — `A` for `□A` (`m.box`), under T + 4 `gc A` (the items of
@@ -548,7 +552,7 @@ theorem instantiate_rtup_liftRes (hF : ModalSys.Four = true) (k : Option VarSymb
 
 /-- ⭐A slot formula `χ(e)` about the kept object, read in the target at `n`: the body of the
     edge's translation of `∃e. χ(e)`, instantiated at `n`. -/
-noncomputable def liftTgt [ModalSys.NoOpt] {k : Option VarSymb} {T : VarType} {ls lt : List VarType}
+noncomputable def liftTgt {k : Option VarSymb} {T : VarType} {ls lt : List VarType}
     {f : VarSymb → LEnt σ}
     (hf : EntOk ((ctxOf ls).kView k) (ctxOf lt) f) {a : Ann T}
     (t : Term σ (ctxOf lt) T a) (χ : WFF σ (((ctxOf ls).kView k).insert (.bnd 0) T) 1) :
@@ -562,7 +566,7 @@ noncomputable def liftTgt [ModalSys.NoOpt] {k : Option VarSymb} {T : VarType} {l
       ((Ctx.NoSlots.slots (Γ := ctxOf lt)).insert T) χ)
 
 /-- The target's reading of `χ(e)` at `n` gives the translation of `∃e. χ(e)`. -/
-theorem provable_ex_liftTgt [ModalSys.NoOpt]
+theorem provable_ex_liftTgt
     {k : Option VarSymb} {T : VarType} {ls lt : List VarType}
     {f : VarSymb → LEnt σ} (hf : EntOk ((ctxOf ls).kView k) (ctxOf lt) f) {a : Ann T}
     (t : Term σ (ctxOf lt) T a) (χ : WFF σ (((ctxOf ls).kView k).insert (.bnd 0) T) 1) :
@@ -607,7 +611,7 @@ theorem itemOk_liftMid (hF : ModalSys.Four = true) {k : Option VarSymb} {T : Var
     (Ctx.ref_insert_root _ _ _)
 
 /-- ⭐**The target's reading of the seed formula**: `χ(n) = ¬∃y. ψ(n, y)`. -/
-theorem liftTgt_liftChi [ModalSys.NoOpt]
+theorem liftTgt_liftChi
     (hF : ModalSys.Four = true) {k : Option VarSymb} {T : VarType}
     (hT : T.keepable = true) {ls lt : List VarType} (hko : KOld k ls.length)
     {f : VarSymb → LEnt σ} (hf : EntOk ((ctxOf ls).kView k) (ctxOf lt) f) {a : Ann T}
@@ -810,7 +814,7 @@ theorem mem_box_of_necThm {l : List VarType} {M : Set (WFF σ (ctxOf l) 0)}
     ⟨Proof.conv (congrArg WFF.box (WFF.mono_mono _ _ _)) q⟩⟩
 
 /-- ⭐**An edge hands them on**: the target holds every necessitated closed sentence. -/
-theorem FwdData.axOk [ModalSys.NoOpt] {tp tk : NodeSt σ} {k : Option VarSymb} {cl : List VarType}
+theorem FwdData.axOk {tp tk : NodeSt σ} {k : Option VarSymb} {cl : List VarType}
     {f : VarSymb → LEnt σ} (hd : FwdData tp tk k cl f) (hp : Theory.IsMCS tp.M) : AxOk tk.M := by
   obtain ⟨hsuf, hk, hf, htr⟩ := hd
   refine Or.inl fun ψ ⟨pf⟩ => ?_
@@ -881,7 +885,7 @@ theorem not_kDia_of_box_bot {Γ : Ctx} {M : Set (WFF σ Γ 0)} (hM : Theory.IsMC
 
 /-- ⭐The closed sentence `kKeepLift`'s third way reads: `liftAx` at the body along `□`, or at
     `liftPos` along `◇_x`. -/
-noncomputable def kLiftAx [ModalSys.NoOpt]
+noncomputable def kLiftAx
     (hF : ModalSys.Four = true) {T : VarType} (hl : T.liftable = true)
     {ls : List VarType} : (k : Option VarSymb) → KDecl (ctxOf ls) k →
     WFF σ (((ctxOf ls).kView k).insert (.bnd 0) T) 1 → WFF σ Ctx.empty 0
@@ -889,7 +893,7 @@ noncomputable def kLiftAx [ModalSys.NoOpt]
   | some x, hk, χ => WFF.liftAx hF (VarType.tup_of_keepable (VarType.keepable_of_liftable hl))
       (WFF.liftPos hF (VarType.keepable_of_liftable hl) (hk x rfl).choose_spec χ)
 
-theorem kLiftAx_nec [ModalSys.NoOpt] (hF : ModalSys.Four = true) (hV : ModalSys.Five = true)
+theorem kLiftAx_nec (hF : ModalSys.Four = true) (hV : ModalSys.Five = true)
     (hN : ModalSys.shaped = false) {T : VarType} (hl : T.liftable = true) {ls : List VarType}
     (k : Option VarSymb) (hk : KDecl (ctxOf ls) k)
     (χ : WFF σ (((ctxOf ls).kView k).insert (.bnd 0) T) 1) : NecThm (kLiftAx hF hl k hk χ) := by
@@ -899,7 +903,7 @@ theorem kLiftAx_nec [ModalSys.NoOpt] (hF : ModalSys.Four = true) (hV : ModalSys.
 
 /-- ⭐**Strong 4 along an edge's kind**: `Proof.keep_lift` at the leg `□` or `◇_x`, or where the
     flags may be off, its derivation, by T and 5, or by 5 from the closed sentence `kLiftAx`. -/
-noncomputable def Proof.kKeepLift [ModalSys.NoOpt] (hF : ModalSys.Four = true) {T : VarType}
+noncomputable def Proof.kKeepLift (hF : ModalSys.Four = true) {T : VarType}
     (hl : T.liftable = true) {ls : List VarType} {Δ : List (WFF σ (ctxOf ls) 0)} :
     (k : Option VarSymb) → (hk : KDecl (ctxOf ls) k) →
     (χ : WFF σ (((ctxOf ls).kView k).insert (.bnd 0) T) 1) →
@@ -1034,7 +1038,7 @@ theorem list_reduce_d {α : Type} {Δ : Ctx} (P : α → Prop) (top : α) (cj : 
 
 /-- ⭐The lifted root's **seed**: `◇_k χ(m.keep)` for every `χ(e)` whose reading at `n` the
     target holds. -/
-noncomputable def liftSeed [ModalSys.NoOpt]
+noncomputable def liftSeed
     (hF : ModalSys.Four = true) {T : VarType} (hl : T.liftable = true)
     {ls lt : List VarType} {k : Option VarSymb} (hk : KDecl (ctxOf ls) k)
     {f : VarSymb → LEnt σ} (hf : EntOk ((ctxOf ls).kView k) (ctxOf lt) f) {a : Ann T}
@@ -1059,7 +1063,7 @@ theorem kLiftRead_and (hF : ModalSys.Four = true) {T : VarType} (hl : T.liftable
 
 /-- ⭐**The lift's seed is consistent with the source** (`Proof.keep_lift`): given the edge's
     transfer, every `χ(e)` true of `n` in the target is `◇_k`-true of a fresh `m.keep`. -/
-theorem glift_consistent [ModalSys.NoOpt]
+theorem glift_consistent
     (hF : ModalSys.Four = true) {T : VarType} (hl : T.liftable = true)
     {ls lt : List VarType} {M : Set (WFF σ (ctxOf ls) 0)} (hM : Theory.IsMCS M)
     {N : Set (WFF σ (ctxOf lt) 0)} (hN : Theory.IsMCS N) {k : Option VarSymb}
@@ -1086,7 +1090,7 @@ theorem glift_consistent [ModalSys.NoOpt]
   have hdia : kDia k hk (WFF.ex T χ) ∈ M := by
     by_contra hnd
     have hb := not_kDia_mem hM k hk hnd
-    have ht := htr (ModalSys.noOpt_of_Four hF) _ (by rw [WFF.mono_refl]; exact hb)
+    have ht := htr (ModalSys.NoOpt.noOpt) _ (by rw [WFF.mono_refl]; exact hb)
     have hex := hN.closed ⟨[liftTgt hf t χ], fun x hx => by
       rw [List.mem_singleton.mp hx]; exact hχ, provable_ex_liftTgt hf t χ⟩
     exact hN.neg_mem_iff.mp ht hex
@@ -1144,7 +1148,7 @@ theorem kLiftRead_liftChi (hF : ModalSys.Four = true) {T : VarType} (hl : T.lift
 /-- ⭐**The lifted root's residual is realised** along the edge: in a source theory holding the
     seed, whatever is `□_k`-necessary of the lifted root is consistent with the target, `m.keep`
     read as `n` and the residual as a fresh variable. -/
-theorem gliftRealise_consistent [ModalSys.NoOpt] (hF : ModalSys.Four = true) {T : VarType}
+theorem gliftRealise_consistent (hF : ModalSys.Four = true) {T : VarType}
     (hl : T.liftable = true) {ls lt : List VarType} {N : Set (WFF σ (ctxOf lt) 0)}
     (hN : Theory.IsMCS N) {k : Option VarSymb} (hk : KDecl (ctxOf ls) k)
     {f : VarSymb → LEnt σ} (hf : EntOk ((ctxOf ls).kView k) (ctxOf lt) f) {a : Ann T}

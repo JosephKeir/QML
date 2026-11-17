@@ -121,6 +121,11 @@ theorem shiftW_rt (y : VarSymb) : ∀ k, (y.shiftW k).rt = y.rt
   | 0 => rfl
   | k + 1 => shift_rt k y
 
+/-- `shift_shift_same` for witnesses. -/
+theorem shiftW_shiftW_same (y : VarSymb) : ∀ m, (y.shiftW m).shiftW m = (y.shiftW m).shiftW (m + 1)
+  | 0 => (shift_level_zero (v := y) (s := .keep) rfl).symm
+  | m + 1 => shift_shift_same y m
+
 end VarSymb
 
 variable [ModalSys]

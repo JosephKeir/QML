@@ -279,7 +279,7 @@ theorem collapse_kp4 (hF : ModalSys.Four = false) {k : ℕ} {Γ₁ Γ₂ : Ctx} 
     (kp4 L).map (WFF.collapse C.boxIn Ctx.NoSlots.slots) =
       kp4 (L.map (WFF.collapse C Ctx.NoSlots.slots)) := by
   by_cases hO : ModalSys.Opt = true
-  · rw [kp4_of_opt hO, kp4_of_opt hO, List.map_flatMap, List.flatMap_map]
+  · rw [kp4_of_opt' hF hO, kp4_of_opt' hF hO, List.map_flatMap, List.flatMap_map]
     refine List.flatMap_congr fun A _ => ?_
     cases A with
     | dia y hy θ =>
@@ -324,16 +324,17 @@ theorem eigenRename {Γ : Ctx} [Γ.Presented] {u u' : ℕ} {T : VarType}
       Subst.coh_idRen hΓ hΓ hu hu' T φ)).symm.trans (key (WFF.all T (WFF.bindFree u hu hΓ T φ)))
     exact eq_of_heq (WFF.all.inj e).2
 
-/-- ⭐**Collapsing a derivation**, height kept: with `Opt` on (so T's identity views, and 4 off),
-    a derivation over `Γ₁` collapsed at any level `k` onto `Γ₂` (docs §12.35). -/
-theorem collapseD (hO : ModalSys.Opt = true) : ∀ (n : ℕ) {k : ℕ} {Γ₁ Γ₂ : Ctx} [Γ₁.Presented]
+/-- ⭐**Collapsing a derivation**, height kept: with T and `Opt` on (so T's identity views, and 4
+    off), a derivation over `Γ₁` collapsed at any level `k` onto `Γ₂` (docs §12.35). -/
+theorem collapseD (hT : ModalSys.T = true) (hO : ModalSys.Opt = true) :
+    ∀ (n : ℕ) {k : ℕ} {Γ₁ Γ₂ : Ctx} [Γ₁.Presented]
     [Γ₂.Presented] (C : Ctx.Collapses k Γ₁ Γ₂) {Δ Θ : List (WFF σ Γ₁ 0)}, GK σ n Γ₁ Δ Θ →
     GK σ n Γ₂ (Δ.map (WFF.collapse C Ctx.NoSlots.slots))
       (Θ.map (WFF.collapse C Ctx.NoSlots.slots)) := by
   have hF : ModalSys.Four = false := by
     cases h4 : ModalSys.Four
     · rfl
-    · rw [ModalSys.noOpt_of_Four h4] at hO; cases hO
+    · rw [ModalSys.noOpt_of_TFour hT h4] at hO; cases hO
   intro n
   induction n using Nat.strong_induction_on with
   | _ n ih =>

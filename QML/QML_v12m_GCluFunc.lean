@@ -16,14 +16,18 @@ As `GCanonFunc`'s for the growing tree, with every world's arrows the root's.
 
 namespace V12M
 
-variable [ModalSys]
+-- The growing tree is built in the `◇⁰`-free language: `NoOpt` is a scope assumption, asked of
+-- every declaration (4 with `Opt` reads it in 4c, docs §12.53)
+set_option linter.unusedSectionVars false
+
+variable [ModalSys] [ModalSys.NoOpt]
 
 namespace GArrow
 
 open BArrow
 
 variable {σ : Signature} [Countable σ.FuncSyms] [Countable σ.RelSyms]
-  {hF : ModalSys.Four = true} {l₀ : List VarType} {M₀ : Set (WFF σ (ctxOf l₀) 0)} [ModalSys.NoOpt]
+  {hF : ModalSys.Four = true} {l₀ : List VarType} {M₀ : Set (WFF σ (ctxOf l₀) 0)}
 
 variable (hM₀ : Theory.IsMCS M₀)
 
@@ -57,7 +61,7 @@ variable {hM₀}
 
 /-! ## A world's preimage commutes with 4's shift -/
 
-omit [Countable σ.FuncSyms] [Countable σ.RelSyms] [ModalSys.NoOpt] in
+omit [Countable σ.FuncSyms] [Countable σ.RelSyms] in
 /-- A renaming of `□`-view items commutes with 4's shift. -/
 theorem shiftCorr_preI {l L : List VarType}
     (f : VarSymb → VarSymb)
@@ -88,7 +92,7 @@ theorem shiftCorr_preI {l L : List VarType}
   | .step _ .dia, _, hv => cases hv
   | .step _ .here, _, hv => cases hv
 
-omit [Countable σ.FuncSyms] [Countable σ.RelSyms] [ModalSys.NoOpt] in
+omit [Countable σ.FuncSyms] [Countable σ.RelSyms] in
 /-- A renaming of `◇_x`-view items commutes with `four_dia`'s shift. -/
 theorem shiftCorr_preIX {l L : List VarType}
     (f : VarSymb → VarSymb) {x : VarSymb}

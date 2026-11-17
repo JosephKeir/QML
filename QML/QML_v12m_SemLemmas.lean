@@ -135,6 +135,12 @@ theorem Env.boxPush_witAgree {Γ Γ' : Ctx} {h : Γ.Le Γ'} {w : M.frame.W} {env
     Env.WitAgree h.boxIn (env.boxPush w') (env'.boxPush w') := fun y _ hy =>
   posPart_congr (Env.ref_agree hag y (Ctx.boxIn_wit.mp hy).2) w'
 
+/-- Extending by a root keeps the witnesses (a root is never one). -/
+theorem Env.extend_witAgree {Γ Γ' : Ctx} {h : Γ.Le Γ'} {w : M.frame.W} {env : M.Env Γ w}
+    {env' : M.Env Γ' w} (hw : Env.WitAgree h env env') (r : Root) {T : VarType}
+    (o : M.frame.Dom T w) : Env.WitAgree (h.insert r T) (env.extend r o) (env'.extend r o) :=
+  fun y X hy => hw y X hy
+
 theorem Env.diaPush_witAgree {Γ Γ' : Ctx} {h : Γ.Le Γ'} {w : M.frame.W} {env : M.Env Γ w}
     {env' : M.Env Γ' w} (hag : Env.Agree h env env') {x : VarSymb} {X : VarType}
     (hr : Γ.ref x = some (.VTypeDia X)) (w₁ : (M.posEval (env.ref x hr)).1)

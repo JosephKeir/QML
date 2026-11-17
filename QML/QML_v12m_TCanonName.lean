@@ -21,7 +21,10 @@ later stage than its presence could be decided at), so it is **named**: `Proof.o
 
 namespace V12M
 
-variable [ModalSys]
+-- `NoFourO` is a scope assumption (4 off with `Opt`, until 4c), asked of every declaration
+set_option linter.unusedSectionVars false
+
+variable [ModalSys] [ModalSys.NoFourO]
 
 namespace TCanon
 

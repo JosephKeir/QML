@@ -16,7 +16,11 @@ As B's `BCanonFunc`, with paths for arrows.
 
 namespace V12M
 
-variable [ModalSys]
+-- The growing tree is built in the `◇⁰`-free language: `NoOpt` is a scope assumption, asked of
+-- every declaration (4 with `Opt` reads it in 4c, docs §12.53)
+set_option linter.unusedSectionVars false
+
+variable [ModalSys] [ModalSys.NoOpt]
 
 /- T is off (`ModalSys.NoT`): the growing tree's first canonical model has no identity arrows
    (T + 4 is to follow, as for B). -/
@@ -31,7 +35,7 @@ namespace GArrow
 open BArrow
 
 variable {σ : Signature} [Countable σ.FuncSyms] [Countable σ.RelSyms]
-  {hF : ModalSys.Four = true} {l₀ : List VarType} {M₀ : Set (WFF σ (ctxOf l₀) 0)} [ModalSys.NoOpt]
+  {hF : ModalSys.Four = true} {l₀ : List VarType} {M₀ : Set (WFF σ (ctxOf l₀) 0)}
 
 /-! ## The frame -/
 
@@ -63,7 +67,7 @@ theorem gmem_noT [ModalSys.NoT] {s t : GW hF M₀} {P : List ℕ} {h : t.1 = nod
     fun hm => .inr ⟨ModalSys.NoT.noT, hm⟩⟩
 
 open Classical in
-omit [Countable σ.FuncSyms] [Countable σ.RelSyms] [ModalSys.NoOpt] in
+omit [Countable σ.FuncSyms] [Countable σ.RelSyms] in
 /-- Without T no witness is realised, so a possible term's content is read by `pTrX`. -/
 theorem dite_noReal [ModalSys.NoT] {α : Sort*} {w : BWorld σ} {x : VarSymb}
     (t : w.Realised x → α)
@@ -529,7 +533,7 @@ theorem pTrX_pair : ∀ (s t : GW hF M₀) (P : List ℕ) (h : t.1 = nodeOf s.1 
   | s, t, c :: c' :: P, h, _, _, _, hm, _, _, _, _, _, _ =>
       pTrX_pair (stepW s c (born_step h)) t (c' :: P) h _ _ _ hm _ _
 
-omit [Countable σ.FuncSyms] [Countable σ.RelSyms] [ModalSys.NoOpt] in
+omit [Countable σ.FuncSyms] [Countable σ.RelSyms] in
 /-- Keeping a `□` view's term into the kept witness's view is weakening its kept translation. -/
 theorem subst_dia_shift_mono {Γ Δ : Ctx} {ι : VarSymb → VarSymb} (θ : Subst σ Δ)
     (hθ : Subst.Ok Γ.boxIn θ) (hc : Subst.Coh ι Γ.boxIn θ) {x : VarSymb}

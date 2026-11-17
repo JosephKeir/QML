@@ -21,14 +21,18 @@ edge is made for the witness kept along the rest — the address the first edge'
 
 namespace V12M
 
-variable [ModalSys]
+-- The growing tree is built in the `◇⁰`-free language: `NoOpt` is a scope assumption, asked of
+-- every declaration (4 with `Opt` reads it in 4c, docs §12.53)
+set_option linter.unusedSectionVars false
+
+variable [ModalSys] [ModalSys.NoOpt]
 
 namespace GArrow
 
 open BArrow
 
 variable {σ : Signature} [Countable σ.FuncSyms] [Countable σ.RelSyms]
-  {hF : ModalSys.Four = true} {l₀ : List VarType} {M₀ : Set (WFF σ (ctxOf l₀) 0)} [ModalSys.NoOpt]
+  {hF : ModalSys.Four = true} {l₀ : List VarType} {M₀ : Set (WFF σ (ctxOf l₀) 0)}
 
 /-! ## Paths -/
 
@@ -61,7 +65,6 @@ theorem nodeOf_append (s : Node) : ∀ (P Q : List ℕ), nodeOf s (P ++ Q) = nod
   | c :: P, Q => nodeOf_append (c :: s) P Q
 
 omit [Countable σ.FuncSyms] [Countable σ.RelSyms] in
-omit [ModalSys.NoOpt] in
 theorem live_of_suffix {N : GNetSt σ} : ∀ {q k : Node}, N.Live (q ++ k) → N.Live k
   | [], _, h => h
   | _ :: q, _, h => live_of_suffix (q := q) h.1
@@ -74,10 +77,8 @@ theorem gborn_of_suffix {k k' : Node} (hk : GBorn hF M₀ k') (h : k <:+ k') : G
 /-- A path that is an arrow: nonempty, or empty under T (the identity arrow). -/
 abbrev PathOk (P : List ℕ) : Prop := P ≠ [] ∨ ModalSys.T = true
 
-omit [ModalSys.NoOpt] in
 theorem PathOk.T_of_nil (h : PathOk []) : ModalSys.T = true := h.resolve_left fun e => e rfl
 
-omit [ModalSys.NoOpt] in
 theorem pathOk_cons {c : ℕ} {P : List ℕ} : PathOk (c :: P) := Or.inl (List.cons_ne_nil _ _)
 
 /-- ⭐Accessibility: a descendant along a path — a strict one, or, under T, the world itself. -/
@@ -147,7 +148,7 @@ def InExt : (s t : GW hF M₀) → (P : List ℕ) → t.1 = nodeOf s.1 P → Var
   | s, t, c :: c' :: P, h, x =>
       InExt (stepW s c (born_step h)) t (c' :: P) h (wit (stepW s c (born_step h)) x)
 
-omit [Countable σ.FuncSyms] [Countable σ.RelSyms] [ModalSys.NoOpt] in
+omit [Countable σ.FuncSyms] [Countable σ.RelSyms] in
 /-- What an entry of possible type names as its witness is declared, at a possible type. -/
 theorem wit_decl {Δ : Ctx} {e : LEnt σ} {X : VarType} (he : (entOf Δ e).OkRef (.VTypeDia X)) :
     ∃ Z, Δ.ref (entIdx e []) = some (.VTypeDia Z) := by
@@ -273,7 +274,7 @@ noncomputable def pTrXK (hM₀ : Theory.IsMCS M₀) :
 
 /-! ## Later stages -/
 
-omit [Countable σ.FuncSyms] [Countable σ.RelSyms] [ModalSys.NoOpt] in
+omit [Countable σ.FuncSyms] [Countable σ.RelSyms] in
 /-- An edge's substitution, weakened, is the substitution into the larger context, at every
     address of the view. -/
 theorem eS_mono_at {l : List VarType} {k : Option VarSymb} {Δ Δ' : Ctx} (h : Δ.Le Δ')

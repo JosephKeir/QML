@@ -436,7 +436,8 @@ theorem box_keep [Γ.NoSlots] (hF : ModalSys.Four = true) {φ : WFF σ Γ.boxIn 
       hΓ₁.boxIn Ctx.NoSlots.slots (congrArg WFF.box (WFF.shift_subst (Ctx.shifts_boxIn_boxIn hF Γ₁)
         (Ctx.shifts_boxIn_boxIn hF Γ) θ.box (Subst.ok_box hθ) (Subst.coh_box hθ hc) θ.box.box
         (Subst.ok_box (Subst.ok_box hθ)) (Subst.coh_box (Subst.ok_box hθ) (Subst.coh_box hθ hc))
-        hΓ₁.boxIn hΓ₁.boxIn.boxIn _ _ (Subst.shiftCorr_box_box hF hθ) χ'))
+        hΓ₁.boxIn hΓ₁.boxIn.boxIn _ _ (Subst.shiftCorr_box_box hF hθ) χ'
+        fun _ => Subst.shiftCorrW_box_box hF hθ))
   case optx k _ hy _ =>
     cases k
     · simp only [WFF.subst] at he; cases he
@@ -474,7 +475,7 @@ theorem dia_keep [Γ.NoSlots] (hF : ModalSys.Four = true) {y : VarSymb}
     exact congrArg (WFF.dia _ _) (WFF.shift_subst (Ctx.shifts_diaIn_keep hF Γ₁ z)
       (Ctx.shifts_diaIn_keep hF Γ (ι z)) (θ.dia z (ι z)) (Subst.ok_dia hθ hz hw)
       (Subst.coh_dia hθ hc hz) _ _ _ (hΓ₁.diaIn z) _ _ _
-      (Subst.shiftCorr_dia_keep hF hθ hz hw) χ')
+      (Subst.shiftCorr_dia_keep hF hθ hz hw) χ' fun _ => Subst.shiftCorrW_dia_keep hF hθ z (ι z))
   case optx k _ hy _ =>
     cases k
     · simp only [WFF.subst] at he; cases he

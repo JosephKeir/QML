@@ -634,7 +634,7 @@ theorem Env.collapseAgree_diaIn_optInT (hT : ModalSys.T = true) (hO : ModalSys.O
       rw [Env.ref_of_nonproj (env.boxPush (M.frame.reflAcc hT w)) rfl hrb hvb] at h₁
       exact h₁.trans (Env.ref_agree (Env.agree_optPushT env hop _ hd) _ _)
   | .step u .keep =>
-      exact absurd hO (by rw [ModalSys.noOpt_of_Four (Ctx.boxIn_keep (Γ := Γ) hv).1]; decide)
+      exact absurd hO (by rw [ModalSys.noOpt_of_TFour hT (Ctx.boxIn_keep (Γ := Γ) hv).1]; decide)
   | .root _ => cases hv
   | .step _ .fst => cases hv
   | .step _ .snd => cases hv
