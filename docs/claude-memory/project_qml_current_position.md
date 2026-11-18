@@ -834,4 +834,13 @@ x.keep under keepOpt needs collapse 0 ∘ shift 0 = id on terms), then the rest 
   kind : KindOk k (◇_x kind only with keepOpt off), tactic `kok`; mkChild ◇_x only if keepOpt
   off; nowit_at tactic (never nomatch inside `first`: it logs instead of failing); GTransfer lost
   Opt=false; view tuples take keepOpt=false, GViewSubst view-tuple part NoOpt-scoped; kLiftAx
-  takes Five.  NEXT: step 2 (domains/denotations of the ◇⁰ growing-tree model).
+  takes Five.  COMMITTED ce9bec8 (step 1 + 4c scope).
+  2026-11-18 STEPS 2a+2b BUILT (uncommitted, strict 44/44 green after 2a): Leibniz along ≡ under 4
+  (EqHShift: shift_eqH, eqHSat_shift, eqH_dia_keep, shiftCollapseId_boxIn_zero; boxConjs gets
+  four_box-shifted boxes; SubE.EqH.keepE; LeibnizH diaCaseHT via the bridge; HereOpt, ReadName
+  (split from TCanonRead) off NoFourO); BIdName: identity names on every BWorld (IdName,
+  exists_idName, IdPres, readAt).  GCanonPath rescoped to NoArrowWit (pTrXK, kw usable).
+  2c DOMAINS BUILT (OGDom: OGRDom, ogden, ogContent, ogden_mono, ogden_congr, OGDefinable;
+  GAcc moved to GCanonPath; OGDom in qbuild TOP).  Strict 44/44 green.  Still uncommitted.
+  NEXT step 3: function algebra + model (mirror GCanonFunc/GCanonModel: dup, keep along paths,
+  extract at identity, D).

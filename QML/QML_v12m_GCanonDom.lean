@@ -36,12 +36,6 @@ open BArrow
 variable {σ : Signature} [Countable σ.FuncSyms] [Countable σ.RelSyms]
   {hF : ModalSys.Four = true} {l₀ : List VarType} {M₀ : Set (WFF σ (ctxOf l₀) 0)}
 
-/-! ## Arrows -/
-
-variable (hF M₀) in
-/-- The arrows out of a world: its strict descendants. -/
-abbrev GAcc (s : GW hF M₀) : Type := Σ t : GW hF M₀, PLift (GR s t)
-
 /-- A raw possible object: an extent, a raw object along each of its arrows, and, under T, its
     shape, which the canonical model stores rather than computes (as B's `RPos`; the tree's
     `Canon.RPos` likewise asks for T, the only shaped flag without B). -/

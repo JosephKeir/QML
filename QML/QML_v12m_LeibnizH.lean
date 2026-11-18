@@ -17,10 +17,11 @@ the `□` view with both witnesses opened (`Proof.optTwoFwd`, `Proof.optTwoBwd`)
 
 namespace V12M
 
--- `NoFourO` is a scope assumption (4 off with `Opt`, until 4c), asked of every declaration
+-- Leibniz along `≡` with 4 too: the `□` view's kept items get the shifted hypotheses
+-- (`WFF.boxConjs`, docs §12.56, step 2a)
 set_option linter.unusedSectionVars false
 
-variable [ModalSys] [ModalSys.NoFourO]
+variable [ModalSys]
 
 deriving instance DecidableEq for SubE
 deriving instance DecidableEq for WitE
@@ -347,12 +348,51 @@ def Proof.optCaseH {σ : Signature} (hO : ModalSys.Opt = true) {Γ : Ctx} {d : �
 theorem Term.collapse_witContent {σ : Signature} (hT : ModalSys.T = true)
     (hO : ModalSys.Opt = true) {Δ : Ctx} {x : VarSymb} (hx : ∃ X, Δ.ref x = some (.VTypeDia X))
     {Z : VarType} (hZ : Δ.boxIn.wit x = some Z) {A : VarType} {a : Ann A}
-    (b : Term σ (Δ.diaIn x) A a) :
+    (b : Term σ (Δ.diaIn x) A a) (hk : ModalSys.keepOpt = false := by keepopt_off) :
     Term.collapse ((Ctx.collapses_boxIn_self hT Δ).optIn_zero hO hZ)
-        (Term.mono (Ctx.le_diaIn_boxIn_optIn' hO hx) b) =
+        (Term.mono (Ctx.le_diaIn_boxIn_optIn' hO hx hk) b) =
       Term.collapse (Ctx.collapses_diaIn_optInT' ⟨hT, hO, rfl⟩ hx) b := by
   rw [Term.collapse_mono (Ctx.collapses_diaIn_optInT' ⟨hT, hO, rfl⟩ hx) _ _ (Ctx.Le.refl _),
     Term.mono_refl]
+
+/-- ⭐**Under T and 4 with `Opt`, `≡` at `◇` read at the world itself** (`T_box`) is the identity
+    witnesses' equality of the two possible objects themselves: collapsing at `0` sends the kept
+    `x.keep` to `x` (`collapse_keep_zero`), the identity kind staying. -/
+theorem WFF.collapse_eqH_diaT {σ : Signature} (hT : ModalSys.T = true)
+    (hO : ModalSys.Opt = true) (hk : ModalSys.keepOpt = true) {Δ : Ctx} [Δ.NoSlots]
+    {A : VarType} {x₁ x₂ : VarSymb} {a₁ a₂ : Ann A} (hx₁ : ∃ X, Δ.ref x₁ = some (.VTypeDia X))
+    (hx₂ : ∃ X, Δ.ref x₂ = some (.VTypeDia X)) (b₁ : Term σ (Δ.diaIn x₁) A a₁)
+    (b₂ : Term σ (Δ.diaIn x₂) A a₂) (hxw₁ : ∃ X, Δ.witT x₁ = some X)
+    (hxw₂ : ∃ X, Δ.witT x₂ = some X) (W : WFF σ Δ.boxIn 0)
+    (hW : (eqH hO (.VTypeDia A) (Term.diatm x₁ hx₁ b₁) (Term.diatm x₂ hx₂ b₂) : WFF σ Δ 0) =
+      .box W) :
+    WFF.collapse (Ctx.collapses_boxIn_self hT Δ) Ctx.NoSlots.slots W =
+      witEqK hO .ident A hxw₁ hxw₂
+        (Term.collapse (Ctx.collapses_diaIn_optInT' ⟨hT, hO, rfl⟩ hx₁) b₁)
+        (Term.collapse (Ctx.collapses_diaIn_optInT' ⟨hT, hO, rfl⟩ hx₂) b₂) := by
+  rw [eqH_diaT hO hk hx₁ hx₂ b₁ b₂] at hW
+  cases hW
+  obtain ⟨X, hX⟩ := Ctx.boxIn_witT_keep hk hx₁
+  obtain ⟨X', hX'⟩ := Ctx.boxIn_witT_keep hk hx₂
+  have C : Ctx.Collapses 0 ((Δ.boxIn.optInT (.step x₁ .keep)).optInT (.step x₂ .keep))
+      ((Δ.optInT x₁).optInT x₂) :=
+    ((Ctx.collapses_boxIn_self hT Δ).optInT hX).optInT ((Ctx.le_optInT _ _).witT hX')
+  have ht : Term.collapse C (Term.mono (Ctx.le_optInT _ _)
+        (Term.mono (Ctx.le_diaIn_optInT hk _ x₁) b₁)) =
+      Term.mono (Ctx.le_optInT _ x₂)
+        (Term.collapse (Ctx.collapses_diaIn_optInT' ⟨hT, hO, rfl⟩ hx₁) b₁) := by
+    rw [Term.mono_mono, Term.collapse_mono (Ctx.collapses_diaIn_optInT' ⟨hT, hO, rfl⟩ hx₁) C _
+      (Ctx.le_optInT _ x₂)]
+  have hs : Term.collapse C (Term.mono ((Ctx.le_optInT _ _).optInT _)
+        (Term.mono (Ctx.le_diaIn_optInT hk _ x₂) b₂)) =
+      Term.mono ((Ctx.le_optInT Δ x₁).optInT x₂)
+        (Term.collapse (Ctx.collapses_diaIn_optInT' ⟨hT, hO, rfl⟩ hx₂) b₂) := by
+    rw [Term.mono_mono, Term.collapse_mono (Ctx.collapses_diaIn_optInT' ⟨hT, hO, rfl⟩ hx₂) C _
+      ((Ctx.le_optInT Δ x₁).optInT x₂)]
+  change WFF.imp (WFF.or _ _) (WFF.optx hO .ident _ _ (WFF.optx hO .ident _ _
+    (WFF.collapse C _ (eqH hO A _ _)))) = _
+  rw [WFF.collapse_eqH hO C _ A, ht, hs]
+  rfl
 
 /-- ⭐**The `◇⁰ᵀ_y` case** (§12.32): one entry for `y` under both substitutions, by `K_opt` at the
     identity kind; two possible objects, related by `□ witEq`, which `T_box` reads at the world
@@ -485,19 +525,29 @@ def Proof.optCaseHT {σ : Signature} (hO : ModalSys.Opt = true) {Γ : Ctx} {d : 
           cases h with
           | same => exact absurd (h₁.trans h₂.symm) hsame
           | mem _ _ _ hm => exact hm
-        have eqW : WFF.collapse (Ctx.collapses_boxIn_self hT Δ) Ctx.NoSlots.slots
-            (witEq hO A₂ (Ctx.boxIn_wit_of hO hx₁) (Ctx.boxIn_wit_of hO hx₂)
-              (Term.mono (Ctx.le_diaIn_boxIn_optIn' hO hx₁) b₁)
-              (Term.mono (Ctx.le_diaIn_boxIn_optIn' hO hx₂) b₂)) =
-            witEqK hO .ident A₂ hxw₁ hxw₂
-              (Term.collapse (Ctx.collapses_diaIn_optInT' ⟨hT, hO, rfl⟩ hx₁) b₁)
-              (Term.collapse (Ctx.collapses_diaIn_optInT' ⟨hT, hO, rfl⟩ hx₂) b₂) := by
-          obtain ⟨Z₁, hZ₁⟩ := Ctx.boxIn_wit_of hO hx₁
-          obtain ⟨Z₂, hZ₂⟩ := Ctx.boxIn_wit_of hO hx₂
-          rw [WFF.collapse_witEq hO _ _ A₂ hZ₁ hZ₂, Term.collapse_witContent hT hO hx₁ hZ₁,
-            Term.collapse_witContent hT hO hx₂ hZ₂]
-        have hW := Proof.conv eqW (Proof.T_box hT (Δ := E) (Proof.conv
-          (eqH_dia hO hx₁ hx₂ b₁ b₂) (Proof.lookup hm)))
+        have hW : Proof σ Δ E (witEqK hO .ident A₂ hxw₁ hxw₂
+            (Term.collapse (Ctx.collapses_diaIn_optInT' ⟨hT, hO, rfl⟩ hx₁) b₁)
+            (Term.collapse (Ctx.collapses_diaIn_optInT' ⟨hT, hO, rfl⟩ hx₂) b₂)) := by
+          by_cases hk : ModalSys.keepOpt = true
+          · -- T and 4 with `Opt`: `≡` is `□` of the kept objects' equality at the identity
+            exact Proof.conv (WFF.collapse_eqH_diaT hT hO hk hx₁ hx₂ b₁ b₂ hxw₁ hxw₂ _
+                (eqH_diaT hO hk hx₁ hx₂ b₁ b₂))
+              (Proof.T_box hT (Δ := E) (Proof.conv (eqH_diaT hO hk hx₁ hx₂ b₁ b₂)
+                (Proof.lookup hm)))
+          · have hk : ModalSys.keepOpt = false := Bool.eq_false_iff.mpr hk
+            have eqW : WFF.collapse (Ctx.collapses_boxIn_self hT Δ) Ctx.NoSlots.slots
+                (witEq hO A₂ (Ctx.boxIn_wit_of hO hx₁ hk) (Ctx.boxIn_wit_of hO hx₂ hk)
+                  (Term.mono (Ctx.le_diaIn_boxIn_optIn' hO hx₁ hk) b₁)
+                  (Term.mono (Ctx.le_diaIn_boxIn_optIn' hO hx₂ hk) b₂)) =
+                witEqK hO .ident A₂ hxw₁ hxw₂
+                  (Term.collapse (Ctx.collapses_diaIn_optInT' ⟨hT, hO, rfl⟩ hx₁) b₁)
+                  (Term.collapse (Ctx.collapses_diaIn_optInT' ⟨hT, hO, rfl⟩ hx₂) b₂) := by
+              obtain ⟨Z₁, hZ₁⟩ := Ctx.boxIn_wit_of hO hx₁ hk
+              obtain ⟨Z₂, hZ₂⟩ := Ctx.boxIn_wit_of hO hx₂ hk
+              rw [WFF.collapse_witEq hO _ _ A₂ hZ₁ hZ₂, Term.collapse_witContent hT hO hx₁ hZ₁ _ hk,
+                Term.collapse_witContent hT hO hx₂ hZ₂ _ hk]
+            exact Proof.conv eqW (Proof.T_box hT (Δ := E) (Proof.conv
+              (eqH_dia hO hx₁ hx₂ b₁ b₂ hk) (Proof.lookup hm)))
         have e₁ := WFF.subst_optxT_eq θ₁ hθ₁ hc₁ hΓ Ctx.NoSlots.slots hO' y hy ψ hzi₁ hxw₁
           (hok₁ hz₁) (hcoh₁ hzi₁)
         have e₂ := WFF.subst_optxT_eq θ₂ hθ₂ hc₂ hΓ Ctx.NoSlots.slots hO' y hy ψ hzi₂ hxw₂
@@ -521,7 +571,8 @@ def Proof.optCaseHT {σ : Signature} (hO : ModalSys.Opt = true) {Γ : Ctx} {d : 
 
 /-- `□` of the hypotheses' boxed conjuncts and one more boxed formula, from the hypotheses and
     that formula's box. -/
-def Proof.boxedWith {σ : Signature} {Δ : Ctx} (E : List (WFF σ Δ 0)) (a : WFF σ Δ.boxIn 0)
+def Proof.boxedWith {σ : Signature} {Δ : Ctx} [Δ.NoSlots] (E : List (WFF σ Δ 0))
+    (a : WFF σ Δ.boxIn 0)
     (M : List (WFF σ Δ 0)) (ha : WFF.box a ∈ M) (hE : ∀ φ ∈ E, φ ∈ M) :
     Proofs σ Δ M ((a :: E.flatMap WFF.boxConjs).map fun χ => WFF.box (Γ := Δ) χ) :=
   Proofs.ofMap (fun χ => WFF.box (Γ := Δ) χ) _ fun c hc =>
@@ -532,7 +583,8 @@ def Proof.boxedWith {σ : Signature} {Δ : Ctx} (E : List (WFF σ Δ 0)) (a : WF
 
 /-- From `◇_{x₁} ψ₁` to `◇_{x₂} ψ₂` through the bridge, given the step between the witnesses'
     views in the `□` view. -/
-def Proof.diaBridge {σ : Signature} (hO : ModalSys.Opt = true) {Δ : Ctx}
+def Proof.diaBridge {σ : Signature} (hO : ModalSys.Opt = true) {Δ : Ctx} [Δ.NoSlots]
+    (hk : ModalSys.keepOpt = false)
     (E : List (WFF σ Δ 0)) {x₁ x₂ : VarSymb} (hx₁ : ∃ X, Δ.ref x₁ = some (.VTypeDia X))
     (hx₂ : ∃ X, Δ.ref x₂ = some (.VTypeDia X)) {ψ₁ : WFF σ (Δ.diaIn x₁) 0}
     {ψ₂ : WFF σ (Δ.diaIn x₂) 0}
@@ -559,7 +611,8 @@ def Proof.diaBridge {σ : Signature} (hO : ModalSys.Opt = true) {Δ : Ctx}
 
 /-- ⭐**The `◇_x` case**: one entry for `x` under both substitutions, by `K_dia`; two possible
     objects, through the bridge into the `□` view with both witnesses opened. -/
-def Proof.diaCaseH {σ : Signature} (hO : ModalSys.Opt = true) {Γ : Ctx} {d : ℕ}
+def Proof.diaCaseH {σ : Signature} (hO : ModalSys.Opt = true) (hk : ModalSys.keepOpt = false)
+    {Γ : Ctx} {d : ℕ}
     {ι₁ ι₂ : VarSymb → VarSymb} (hΓ : Γ.SlotsFrom d) (x : VarSymb)
     (hx : ∃ X, Γ.ref x = some (.VTypeDia X)) (ψ : WFF σ (Γ.diaIn x) d)
     (ih : SubstEqHAt hO ι₁ ι₂ (hΓ.diaIn x) ψ) :
@@ -673,7 +726,8 @@ def Proof.diaCaseH {σ : Signature} (hO : ModalSys.Opt = true) {Γ : Ctx} {d : �
         have hW : witEq hO A₂ (Ctx.boxIn_wit_of hO hx₁) (Ctx.boxIn_wit_of hO hx₂)
             (Term.mono (Ctx.le_diaIn_boxIn_optIn' hO hx₁) b₁)
             (Term.mono (Ctx.le_diaIn_boxIn_optIn' hO hx₂) b₂) ∈ E.flatMap WFF.boxConjs :=
-          List.mem_flatMap.mpr ⟨_, hm, by rw [eqH_dia hO]; exact List.mem_singleton_self _⟩
+          List.mem_flatMap.mpr ⟨_, hm, by
+            rw [eqH_dia hO]; exact WFF.mem_boxConjs_left (List.mem_singleton_self _)⟩
         have hz₁ : (θ₁.at x).idxAlong [] = x₁ := by rw [h₁]; rfl
         have hz₂ : (θ₂.at x).idxAlong [] = x₂ := by rw [h₂]; rfl
         have hzi₁ : ι₁ x = x₁ := hw₁.symm.trans hz₁
@@ -687,7 +741,7 @@ def Proof.diaCaseH {σ : Signature} (hO : ModalSys.Opt = true) {Γ : Ctx} {d : �
           ((θ₂.dia x x₂).mono (Ctx.le_diaIn_optIn₂' hO x₁ hx₂))
           (Subst.ok_mono (hok₁ hz₁) _) (Subst.ok_mono (hok₂ hz₂) _)
           (Subst.coh_mono (hcoh₁ hzi₁) _) (Subst.coh_mono (hcoh₂ hzi₂) _) _
-          (Subst.eqRelH_dia₂ hrel hrx hx₁ hx₂ h₁ h₂)
+          (Subst.eqRelH_dia₂ hk hrel hrx hx₁ hx₂ h₁ h₂)
         have m₁ := WFF.mono_subst (Ctx.le_diaIn_optIn₂ hO hx₁ x₂) (θ₁.dia x x₁) (hok₁ hz₁)
           (hcoh₁ hzi₁) (hΓ.diaIn x) Ctx.NoSlots.slots Ctx.NoSlots.slots ψ
         have m₂ := WFF.mono_subst (Ctx.le_diaIn_optIn₂' hO x₁ hx₂) (θ₂.dia x x₂) (hok₂ hz₂)
@@ -701,12 +755,12 @@ def Proof.diaCaseH {σ : Signature} (hO : ModalSys.Opt = true) {Γ : Ctx} {d : �
           dsimp only [optTwoHyps]
           rw [Term.mono_mono, Term.mono_mono]
         exact (Proof.castHyps (congrArg (· :: E) e₁.symm) (Proof.conv e₂.symm
-            (Proof.diaBridge hO E hx₁ hx₂ (Proof.optTwoFwd hO (κ := .arrow) _ _ _ _ _
+            (Proof.diaBridge hO hk E hx₁ hx₂ (Proof.optTwoFwd hO (κ := .arrow) _ _ _ _ _
               (Proof.lookup hW)
               (Proof.castHyps (by rw [← m₁, WFF.mono_mono, ← hyps])
                 (Proof.conv (by rw [← m₂, WFF.mono_mono]) ih'.1))))),
           Proof.castHyps (congrArg (· :: E) e₂.symm) (Proof.conv e₁.symm
-            (Proof.diaBridge hO E hx₂ hx₁ (Proof.optTwoBwd hO (κ := .arrow) _ _ _ _ _
+            (Proof.diaBridge hO hk E hx₂ hx₁ (Proof.optTwoBwd hO (κ := .arrow) _ _ _ _ _
               (Proof.lookup hW)
               (Proof.castHyps (by rw [← m₂, WFF.mono_mono, ← hyps])
                 (Proof.conv (by rw [← m₁, WFF.mono_mono]) ih'.2))))))
@@ -720,6 +774,94 @@ theorem ModalSys.Five_false_of_opt (hO : ModalSys.Opt = true) : ModalSys.Five = 
   have := ModalSys.optStage hO
   simp only [Bool.or_eq_false_iff] at this
   exact this.2
+
+/-- Related substitutions are related on a smaller context. -/
+theorem Subst.EqRelH.restrict {σ : Signature} {hO : ModalSys.Opt = true} {Δ : Ctx}
+    {E : List (WFF σ Δ 0)} {Γ Γ' : Ctx} (h : Γ.Le Γ') {θ θ' : Subst σ Δ}
+    (r : Subst.EqRelH hO E Γ' θ θ') : Subst.EqRelH hO E Γ θ θ' :=
+  ⟨fun v T hv => r.ty v T (h.ref hv), fun y X hy => r.wit y X (h.wit y X hy)⟩
+
+/-- Leibniz for a formula gives it for the formula weakened. -/
+def SubstEqHAt.mono {σ : Signature} {hO : ModalSys.Opt = true} {ι₁ ι₂ : VarSymb → VarSymb}
+    {Γ Γ' : Ctx} {d : ℕ} (h : Γ.Le Γ') {hΓ : Γ.SlotsFrom d} {hΓ' : Γ'.SlotsFrom d}
+    {ψ : WFF σ Γ d} (ih : SubstEqHAt hO ι₁ ι₂ hΓ ψ) :
+    SubstEqHAt hO ι₁ ι₂ hΓ' (WFF.mono h ψ) := by
+  intro Δ _ θ₁ θ₂ hθ₁ hθ₂ hc₁ hc₂ E hrel
+  rw [WFF.subst_mono h θ₁ hθ₁ hc₁ hΓ hΓ' Ctx.NoSlots.slots,
+    WFF.subst_mono h θ₂ hθ₂ hc₂ hΓ hΓ' Ctx.NoSlots.slots]
+  exact ih Δ θ₁ θ₂ _ _ _ _ E (hrel.restrict h)
+
+/-- The `⊥` case. -/
+def Proof.botCaseH {σ : Signature} (hO : ModalSys.Opt = true) {Γ : Ctx} {d : ℕ}
+    {ι₁ ι₂ : VarSymb → VarSymb} (hΓ : Γ.SlotsFrom d) :
+    SubstEqHAt (σ := σ) hO ι₁ ι₂ hΓ .bot := fun _ _ _ _ _ _ _ _ _ _ =>
+  (Proof.bot_elim _ (Proof.lookup List.mem_cons_self),
+    Proof.bot_elim _ (Proof.lookup List.mem_cons_self))
+
+/-- The `→` case. -/
+def Proof.impCaseH {σ : Signature} (hO : ModalSys.Opt = true) {Γ : Ctx} {d : ℕ}
+    {ι₁ ι₂ : VarSymb → VarSymb} (hΓ : Γ.SlotsFrom d) {φ ψ : WFF σ Γ d}
+    (ihφ : SubstEqHAt hO ι₁ ι₂ hΓ φ) (ihψ : SubstEqHAt hO ι₁ ι₂ hΓ ψ) :
+    SubstEqHAt hO ι₁ ι₂ hΓ (.imp φ ψ) := fun Δ _ θ₁ θ₂ hθ₁ hθ₂ hc₁ hc₂ E hrel =>
+  have ihφ := ihφ Δ θ₁ θ₂ hθ₁ hθ₂ hc₁ hc₂ E hrel
+  have ihψ := ihψ Δ θ₁ θ₂ hθ₁ hθ₂ hc₁ hc₂ E hrel
+  have sub3 : ∀ {a b c : WFF σ _ 0} {l : List (WFF σ _ 0)},
+      ∀ z ∈ a :: l, z ∈ a :: b :: c :: l :=
+    fun z hz => (List.mem_cons.mp hz).elim (fun h => by subst h; exact List.mem_cons_self)
+      (fun h => List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ h)))
+  (.imp_intro (Proof.cut (Proof.ofSubset sub3 ihψ.1)
+      (.imp_elim (Proof.lookup (List.mem_cons_of_mem _ List.mem_cons_self))
+        (Proof.ofSubset (List.sub_cons_cons _ _ _) ihφ.2))),
+    .imp_intro (Proof.cut (Proof.ofSubset sub3 ihψ.2)
+      (.imp_elim (Proof.lookup (List.mem_cons_of_mem _ List.mem_cons_self))
+        (Proof.ofSubset (List.sub_cons_cons _ _ _) ihφ.1))))
+
+/-- The `□` case: into the `□` view, the hypotheses' boxed conjuncts carried in (with 4 also
+    their shifted boxes, `WFF.boxConjs`). -/
+def Proof.boxCaseH {σ : Signature} (hO : ModalSys.Opt = true) {Γ : Ctx} {d : ℕ}
+    {ι₁ ι₂ : VarSymb → VarSymb} (hΓ : Γ.SlotsFrom d) {ψ : WFF σ Γ.boxIn d}
+    (ih : SubstEqHAt hO ι₁ ι₂ hΓ.boxIn ψ) : SubstEqHAt hO ι₁ ι₂ hΓ (.box ψ) :=
+  fun _ _ θ₁ θ₂ hθ₁ hθ₂ hc₁ hc₂ E hrel =>
+    have ih := ih _ θ₁.box θ₂.box (Subst.ok_box hθ₁) (Subst.ok_box hθ₂)
+      (Subst.coh_box hθ₁ hc₁) (Subst.coh_box hθ₂ hc₂) (E.flatMap WFF.boxConjs)
+      (Subst.eqRelH_box hrel)
+    (Proof.dischargeAll (Proof.K_box ih.1)
+        (Proof.boxedWith E _ _ List.mem_cons_self fun _ h => List.mem_cons_of_mem _ h),
+      Proof.dischargeAll (Proof.K_box ih.2)
+        (Proof.boxedWith E _ _ List.mem_cons_self fun _ h => List.mem_cons_of_mem _ h))
+
+/-- ⭐**The `◇_x` case under T and 4 with `Opt`**, through the bridge: `◇_x ψ` is
+    `¬□¬◇⁰ᵀ_{x.keep} ψ` (`WFF.diaOpt_ident`), whose parts the other cases take, `ψ` weakened into
+    `x.keep`'s identity view (`SubstEqHAt.mono`); the substitutions commute with the bridge
+    (`WFF.subst_diaOpt`), and the bridge's rules lead in and out. -/
+def Proof.diaCaseHT {σ : Signature} (hO : ModalSys.Opt = true) (hk : ModalSys.keepOpt = true)
+    {Γ : Ctx} {d : ℕ} {ι₁ ι₂ : VarSymb → VarSymb} (hΓ : Γ.SlotsFrom d) (x : VarSymb)
+    (hx : ∃ X, Γ.ref x = some (.VTypeDia X)) (ψ : WFF σ (Γ.diaIn x) d)
+    (ih : SubstEqHAt hO ι₁ ι₂ (hΓ.diaIn x) ψ) :
+    SubstEqHAt hO ι₁ ι₂ hΓ (.dia x hx ψ) := by
+  have hχ : SubstEqHAt hO ι₁ ι₂ hΓ (WFF.diaOpt hO x hx ψ) := by
+    rw [WFF.diaOpt_ident hO hk x hx ψ]
+    exact Proof.impCaseH hO hΓ (Proof.boxCaseH hO hΓ (Proof.impCaseH hO hΓ.boxIn
+      (Proof.optCaseHT hO hΓ.boxIn hO (.step x .keep) (Ctx.boxIn_witT_keep hk hx) _
+        (SubstEqHAt.mono (Ctx.le_diaIn_optInT hk Γ x) ih))
+      (Proof.botCaseH hO _))) (Proof.botCaseH hO hΓ)
+  intro Δ _ θ₁ θ₂ hθ₁ hθ₂ hc₁ hc₂ E hrel
+  have hw₁ : (θ₁.at x).idxAlong [] = ι₁ x := hx.elim fun _ hX => hc₁ x _ hX []
+  have hw₂ : (θ₂.at x).idxAlong [] = ι₂ x := hx.elim fun _ hX => hc₂ x _ hX []
+  have hwu₁ : ∃ Y, Δ.ref (ι₁ x) = some (.VTypeDia Y) :=
+    hx.elim fun _ hX => SubE.ref_witness (Subst.okRef_at hθ₁ hX) hw₁
+  have hwu₂ : ∃ Y, Δ.ref (ι₂ x) = some (.VTypeDia Y) :=
+    hx.elim fun _ hX => SubE.ref_witness (Subst.okRef_at hθ₂ hX) hw₂
+  have h := hχ Δ θ₁ θ₂ hθ₁ hθ₂ hc₁ hc₂ E hrel
+  rw [WFF.subst_diaOpt θ₁ hθ₁ hc₁ hO hx hw₁ hwu₁ hΓ Ctx.NoSlots.slots ψ,
+    WFF.subst_diaOpt θ₂ hθ₂ hc₂ hO hx hw₂ hwu₂ hΓ Ctx.NoSlots.slots ψ] at h
+  have sub : ∀ {a b : WFF σ Δ 0}, ∀ z ∈ a :: E, z ∈ a :: b :: E :=
+    fun z hz => (List.mem_cons.mp hz).elim (fun h => by subst h; exact List.mem_cons_self)
+      (fun h => List.mem_cons_of_mem _ (List.mem_cons_of_mem _ h))
+  exact (Proof.opt_dia hO _ _ (Proof.cut (Proof.ofSubset sub h.1)
+      (Proof.dia_opt hO _ _ (Proof.lookup List.mem_cons_self))),
+    Proof.opt_dia hO _ _ (Proof.cut (Proof.ofSubset sub h.2)
+      (Proof.dia_opt hO _ _ (Proof.lookup List.mem_cons_self))))
 
 /-- ⭐**Leibniz along `≡`, for substitutions**: two substitutions with provably `≡` entries send a
     formula to formulas that prove each other, both ways. -/
@@ -837,7 +979,11 @@ def Proof.substEqH {σ : Signature} (hO : ModalSys.Opt = true) : {Γ : Ctx} → 
         Proof.dischargeAll (Proof.K_box ih.2)
           (Proof.boxedWith E _ _ List.mem_cons_self fun _ h => List.mem_cons_of_mem _ h))
   | _, _, _, _, hΓ, .dia x hx ψ =>
-      Proof.diaCaseH hO hΓ x hx ψ (Proof.substEqH hO (hΓ.diaIn x) ψ)
+      if hk : ModalSys.keepOpt = true then
+        Proof.diaCaseHT hO hk hΓ x hx ψ (Proof.substEqH hO (hΓ.diaIn x) ψ)
+      else
+        Proof.diaCaseH hO (Bool.eq_false_iff.mpr hk) hΓ x hx ψ
+          (Proof.substEqH hO (hΓ.diaIn x) ψ)
   | _, _, _, _, hΓ, .optx hO' .arrow y hy ψ =>
       Proof.optCaseH hO hΓ hO' y hy ψ (Proof.substEqH hO (hΓ.optIn y) ψ)
   | _, _, _, _, hΓ, .optx hO' .ident y hy ψ =>

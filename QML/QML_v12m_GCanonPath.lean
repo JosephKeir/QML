@@ -21,11 +21,11 @@ edge is made for the witness kept along the rest — the address the first edge'
 
 namespace V12M
 
--- The growing tree is built in the `◇⁰`-free language: `NoOpt` is a scope assumption, asked of
--- every declaration (4 with `Opt` reads it in 4c, docs §12.53)
+-- Paths and their translations need no arrow witnesses: `NoArrowWit` is a scope assumption
+-- (docs §12.56; the `◇⁰` model on the growing tree reads them)
 set_option linter.unusedSectionVars false
 
-variable [ModalSys] [ModalSys.NoOpt]
+variable [ModalSys] [ModalSys.NoArrowWit]
 
 namespace GArrow
 
@@ -187,7 +187,8 @@ noncomputable def pTrX (hM₀ : Theory.IsMCS M₀) :
   | _, _, [], _, _, _, _, hm, _, _, _ => hm.elim
   | _, t, [c], h, i, _, _, hm, _, _, u =>
       ⟨_, Term.subst (eIdx (fmapL hF M₀ t.1)) (eS σ _ (fmapL hF M₀ t.1))
-        (ok_eS_kView (hm ▸ gentOk hM₀ ⟨c, h⟩ i)) (coh_eS_kView (hm ▸ gentOk hM₀ ⟨c, h⟩ i)) u⟩
+        (ok_eS_kView (hm ▸ gentOk hM₀ ⟨c, h⟩ i) (hm ▸ lkd_ok hM₀ t))
+        (coh_eS_kView (hm ▸ gentOk hM₀ ⟨c, h⟩ i) (hm ▸ lkd_ok hM₀ t)) u⟩
   | s, t, c :: c' :: P, h, i, x, hx, hm, _, _, u =>
       pTrX hM₀ (stepW s c (born_step h)) t (c' :: P) h (glstg s (stepW s c (born_step h)) i)
         (wit (stepW s c (born_step h)) x) (wit_ref hM₀ (born_step h) i hx) hm
@@ -278,11 +279,12 @@ omit [Countable σ.FuncSyms] [Countable σ.RelSyms] in
 /-- An edge's substitution, weakened, is the substitution into the larger context, at every
     address of the view. -/
 theorem eS_mono_at {l : List VarType} {k : Option VarSymb} {Δ Δ' : Ctx} (h : Δ.Le Δ')
-    {g : VarSymb → LEnt σ} (hg : EntOk ((ctxOf l).kView k) Δ g) :
+    {g : VarSymb → LEnt σ} (hg : EntOk ((ctxOf l).kView k) Δ g) (hkk : KindOk k := by kok) :
     ∀ (u : VarSymb) {T : VarType}, ((ctxOf l).kView k).ref u = some T →
       ((eS σ Δ g).mono h).at u = (eS σ Δ' g).at u
   | .root r, T, hu => by
-      obtain ⟨u, s, e, -⟩ := kView_item (show (ctxOf l).kView k (.root r) = some T from hu)
+      obtain ⟨u, s, e, -⟩ :=
+        kView_item (show (ctxOf l).kView k (.root r) = some T from hu) hkk
       cases e
   | .step u s, T, hu => by
       by_cases hs : s.isStruct = true
@@ -290,7 +292,7 @@ theorem eS_mono_at {l : List VarType} {k : Option VarSymb} {Δ Δ' : Ctx} (h : �
         rw [Ctx.ref_step_proj _ _ hs] at hu
         cases hU : ((ctxOf l).kView k).ref u with
         | none => rw [hU] at hu; cases hu
-        | some U => rw [eS_mono_at h hg u hU]
+        | some U => rw [eS_mono_at h hg hkk u hU]
       · have hlp : (VarSymb.step u s).lastProj = false := Bool.eq_false_iff.mpr hs
         rw [Subst.at_nonproj _ hlp, Subst.at_nonproj _ hlp]
         rw [Ctx.ref_nonproj _ hlp] at hu
@@ -306,11 +308,11 @@ theorem sim_box_eS_mono {l : List VarType} {Δ Δ' : Ctx} (h : Δ.Le Δ')
   match v with
   | .step u .box =>
       change SubE.Sim T (((eS σ Δ g).at u).unbox.mono h.boxIn) ((eS σ Δ' g).at u).unbox
-      rw [← eS_mono_at h hg u (Ctx.boxIn_step_box hv), Subst.at_mono, SubE.unbox_mono]
+      rw [← eS_mono_at h hg kindOk_none u (Ctx.boxIn_step_box hv), Subst.at_mono, SubE.unbox_mono]
       exact .refl _
   | .step u .keep =>
       change SubE.Sim T (((eS σ Δ g).at u).keepE.mono h.boxIn) ((eS σ Δ' g).at u).keepE
-      rw [← eS_mono_at h hg u (Ctx.boxIn_keep hv).2.1, Subst.at_mono, SubE.keepE_mono]
+      rw [← eS_mono_at h hg kindOk_none u (Ctx.boxIn_keep hv).2.1, Subst.at_mono, SubE.keepE_mono]
       exact .refl _
   | .root _ => cases hv
   | .step _ .fst => cases hv
@@ -328,16 +330,27 @@ theorem sim_dia_eS_mono {l : List VarType} {Δ Δ' : Ctx} (h : Δ.Le Δ')
   intro v T _ hv
   match v with
   | .step u .at =>
-      have := (Ctx.diaIn_at hv).1
-      rw [show ModalSys.keepOpt = false by keepopt_off] at this
-      cases this
+      -- T and 4 with `Opt`: the content `x.keep.at`, read off `x`'s entry (`SubE.keptAt`)
+      change SubE.Sim T (SubE.mono (h.diaIn ιx)
+          (if h' : ModalSys.keepOpt = true ∧ u = .step x .keep then
+            ((eS σ Δ g).at x).keptAt h'.1 ιx else SubE.hide))
+        (if h' : ModalSys.keepOpt = true ∧ u = .step x .keep then
+          ((eS σ Δ' g).at x).keptAt h'.1 ιx else SubE.hide)
+      by_cases hux : ModalSys.keepOpt = true ∧ u = .step x .keep
+      · obtain ⟨X, hX⟩ := hx
+        rw [dif_pos hux, dif_pos hux, ← eS_mono_at h hg kindOk_none x hX, Subst.at_mono,
+          SubE.keptAt_mono]
+        exact .refl _
+      · rw [dif_neg hux, dif_neg hux]
+        exact .refl _
   | .step u .dia =>
       change SubE.Sim T (SubE.mono (h.diaIn ιx)
           (if u = x then ((eS σ Δ g).at x).diaBody ιx else SubE.hide))
         (if u = x then ((eS σ Δ' g).at x).diaBody ιx else SubE.hide)
       by_cases hux : u = x
       · obtain ⟨X, hX⟩ := hx
-        rw [if_pos hux, if_pos hux, ← eS_mono_at h hg x hX, Subst.at_mono, SubE.diaBody_mono]
+        rw [if_pos hux, if_pos hux, ← eS_mono_at h hg kindOk_none x hX, Subst.at_mono,
+          SubE.diaBody_mono]
         exact .refl _
       · rw [if_neg hux, if_neg hux]
         exact .refl _
@@ -345,15 +358,15 @@ theorem sim_dia_eS_mono {l : List VarType} {Δ Δ' : Ctx} (h : Δ.Le Δ')
       change SubE.Sim T (SubE.mono (h.diaIn ιx)
           ((((eS σ Δ g).at u).unbox).mono (Ctx.le_boxIn_diaIn Δ ιx)))
         ((((eS σ Δ' g).at u).unbox).mono (Ctx.le_boxIn_diaIn Δ' ιx))
-      rw [← eS_mono_at h hg u (Ctx.boxIn_step_box (show _ = some T from hv)), Subst.at_mono,
-        SubE.unbox_mono, SubE.mono_mono, SubE.mono_mono]
+      rw [← eS_mono_at h hg kindOk_none u (Ctx.boxIn_step_box (show _ = some T from hv)),
+        Subst.at_mono, SubE.unbox_mono, SubE.mono_mono, SubE.mono_mono]
       exact .refl _
   | .step u .keep =>
       change SubE.Sim T (SubE.mono (h.diaIn ιx)
           ((((eS σ Δ g).at u).keepE).mono (Ctx.le_boxIn_diaIn Δ ιx)))
         ((((eS σ Δ' g).at u).keepE).mono (Ctx.le_boxIn_diaIn Δ' ιx))
-      rw [← eS_mono_at h hg u (Ctx.boxIn_keep (show _ = some T from hv)).2.1, Subst.at_mono,
-        SubE.keepE_mono, SubE.mono_mono, SubE.mono_mono]
+      rw [← eS_mono_at h hg kindOk_none u (Ctx.boxIn_keep (show _ = some T from hv)).2.1,
+        Subst.at_mono, SubE.keepE_mono, SubE.mono_mono, SubE.mono_mono]
       exact .refl _
   | .root _ => cases hv
   | .step _ .fst => cases hv
@@ -445,7 +458,7 @@ theorem pTrX_mono (hM₀ : Theory.IsMCS M₀) :
         ⟨_, Term.subst _ _ _ _ (Term.mono _ u)⟩
       rw [Term.mono_subst, Term.subst_mono]
       exact Term.subst_congr _ _ _ _ _ _
-        (sim_eS_mono _ (hm ▸ gentOk hM₀ ⟨c, h⟩ i)).ty u
+        (sim_eS_mono _ (hm ▸ gentOk hM₀ ⟨c, h⟩ i) (hm ▸ lkd_ok hM₀ t)).ty u
   | s, t, c :: c' :: P, h, i, i', hii, x, hx, hm, _, _, u => by
       have hw := born_step h
       have hg := glstg_monotone hM₀ (t := stepW s c hw) ⟨c, rfl⟩ hii
@@ -511,6 +524,10 @@ theorem pTrXK_mono (hM₀ : Theory.IsMCS M₀) :
         (Ctx.exists_keep_dia hF hx)
 
 /-! ## Arrows -/
+
+variable (hF M₀) in
+/-- The arrows out of a world: its descendants along paths (under T the empty path too). -/
+abbrev GAcc (s : GW hF M₀) : Type := Σ t : GW hF M₀, PLift (GR s t)
 
 open Classical in
 /-- The path of an arrow. -/

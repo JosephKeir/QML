@@ -19518,3 +19518,59 @@ canonical models above are unchanged.
   `keepOpt = false`; `GViewSubst`'s view-tuple part is scoped to `NoOpt` (sections `ViewTuple`,
   `ViewTupleBox`); 4d redoes them with `◇⁰`.  The derived lifts (`kKeepLift`'s 5 branches,
   `kLiftAx`) take Five, which leaves `Opt` off (`five_of_liftable`).
+
+**§12.56 step 2, first finding (2026-11-18): M2's Leibniz along `≡` must learn 4.**  The plan for
+step 2 holds: `pTrXK` already carries a `◇_x` body along any path to the end's view of the kept
+witness `kw` (it builds under `NoArrowWit`, as `GCanonPath` now does), so a possible term's content
+along a path is `pTrXK`'s output read at an identity name of `kw` — the `Opt`-off model's
+realisation (`grealT`) replaced by M2's `selfTerm`.  Identity names exist on every `BWorld` (its
+`exW` is the `∃`-witness property M2's `IdName` uses), so they can be stated once for the network
+worlds (and B's).  But the naming lemmas (`Proof.opt_nameT`, `WFF.optNameT` in `HereOpt`;
+`nameAt`, `readsNameIn`, `roundTrip` in `TCanonRead`) sit on M2's `NoFourO` scope, whose root is
+the Leibniz relation (`LeibnizHRel`): `eqRelH_box` dismisses the `□` view's `u.keep` items and
+`eqRelH_dia` the content `x.keep.at` because 4 is off.  The truth lemma's identity case needs
+Leibniz (swapping `y.at` for its name), so it must pass through kept items:
+* *`u.keep` with `u : □A`:* the kept entries are `□(shift t)`, `□(shift s)`; their `≡` hypotheses
+  are `□(shift c)` for `c` in `eqHSat t s`, which `four_box` gives from `□c` — so the `□` view's
+  hypotheses become `boxConjs` plus their shifted boxes (no new rule).
+* *`x.keep` with `x : ◇X`, and the content `x.keep.at` (`keptAt`):* the same from `four_dia`/the
+  `≡` at `◇` (`eqH_diaT` under `keepOpt`), to check on the definitions.
+So step 2 starts with **2a: Leibniz along `≡` under 4** (`LeibnizHRel`, `LeibnizH`, then
+`HereOpt`, `TCanonRead`'s world-free part, `ReadRen`, `ReadNamesFunc` off `NoFourO`); then 2b,
+identity names on `BWorld`; then 2c, the domains and denotations.
+
+**§12.56 steps 2a and 2b built (2026-11-18).**
+* *2a, Leibniz along `≡` under 4* (`NoFourO` gone from `LeibnizHRel`, `LeibnizH`, `HereOpt` and the
+  world-free reading of identity views):
+  * `QML_v12m_EqHShift`: `WFF.shift_eqH`, `eqHSat_shift` (shifting commutes with `≡`, T's readings
+    included, by `Term.shift_collapse`); `Ctx.shiftCollapseId_boxIn_zero` (under T and 4 the `□` view
+    shows only kept items, so shifting then collapsing at `0` is the identity); `eqH_dia_keep`
+    (`≡` between kept possible objects is `□` of the shifted witness equality).
+  * `WFF.boxConjs` gives, under 4, each conjunct's shifted box too (`Proof.boxConj` by `four_box`);
+    `SubE.EqH.keepE`: kept entries of `≡`-related entries are related; `eqRelH_box`,
+    `eqRelH_dia` take the kept items, and `eqRelH_dia`'s content `x.keep.at` (`keptAt`).
+  * `LeibnizH`: the identity case reads `≡` at `◇` at the world itself through the kept objects
+    (`WFF.collapse_eqH_diaT`: collapsing at `0` sends `x.keep` to `x`); ⭐the `◇_x` case under T and 4
+    goes through the bridge (`Proof.diaCaseHT`: `◇_x ψ` is `¬□¬◇⁰ᵀ_{x.keep} ψ`, assembled from the
+    `→`, `□`, `⊥` and identity cases, `SubstEqHAt.mono`), so no new two-object case was needed.
+    `WFF.subst_diaOpt` is stated at every slot depth.
+  * `HereOpt`'s `boxx_optBoxT` gains the kept-witness branch.  `TCanonRead` is split: the world-free
+    reading (`nameAt`, `roundTrip`, `optT_named`, `named_optT`, `readsNameIn`) is `QML_v12m_ReadName`,
+    off `NoFourO`.
+* *2b, identity names on every `BWorld`* (`QML_v12m_BIdName`): `IdName`, `exists_idName` (by
+  `opt_nameT` and `BWorld.exW`), `IdPres`, `IdPres.name`, `IdName.nameSent_mem`, and `IdName.readAt`
+  (a `◇` view's body read at the world itself: collapsed onto the identity view, read at the name).
+  For the growing tree's nodes and B's network alike.
+* *Next, 2c:* the raw objects and denotations of the `◇⁰` model on the growing tree — extents by
+  identity presence of `kw` (the kept witness along a path), contents `IdName.readAt` of `pTrXK`'s
+  output (the `Opt`-off model's `Realised`/`grealT` replaced).
+
+**§12.56 step 2c, the domains, built (2026-11-18): `QML_v12m_OGDom`.**  Raw objects without shapes
+(`OGRDom`); ⭐`ogden`, the denotation: a possible term's extent is the paths whose end has the kept
+witness `kw` identity-present (`OGMem`, `BWorld.IdPres`), its content `pTrXK`'s output read at the
+end's identity name (`ogContent`, `BWorld.IdName.readAt`); weakening (`ogden_mono`), stage
+independence (`ogden_congr`, by `pTrXK_mono` and `IdName.readAt_mono`), `OGDefinable`.  `GAcc`
+moved down to `GCanonPath` (it is only the frame's arrows).  `OGDom` is a `TOP` module until the
+model's completeness file replaces it.
+*Next, step 3:* the function algebra and the model (mirroring `GCanonFunc`, `GCanonModel`): `dup`
+along composite paths, keep along paths, `extract` at the identity, seriality (D).

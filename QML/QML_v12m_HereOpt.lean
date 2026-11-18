@@ -27,10 +27,10 @@ to `t`,
 
 namespace V12M
 
--- `NoFourO` is a scope assumption (4 off with `Opt`, until 4c), asked of every declaration
+-- Leibniz along `≡` holds with 4 too (docs §12.56, step 2a), so no scope beyond `ModalSys`
 set_option linter.unusedSectionVars false
 
-variable [ModalSys] [ModalSys.NoFourO]
+variable [ModalSys]
 
 /-- ⭐**`Here` with `Opt` on**: `◇⁰ᵀ_x (collapse₀ bd ≡ t)` — the identity arrow is in `x`'s
     extent, and the content there is `≡` to `t` (§12.25). -/
@@ -190,17 +190,34 @@ def boxx_optBoxT (x : VarSymb) (hx : ∃ X, Γ.ref x = some (.VTypeDia X))
     (χ : WFF σ (Γ.diaIn x) 0) (pb : Proof σ Γ Δ (WFF.boxx x hx χ)) :
     Proof σ Γ Δ (WFF.optBox hO .ident x (hx.imp fun _ h => Ctx.witT_of hT hO h)
       (WFF.collapse (Ctx.collapses_diaIn_optInT' ⟨hT, hO, rfl⟩ hx) Ctx.NoSlots.slots χ)) := by
-  have pbox : Proof σ Γ Δ (.box (WFF.optx hO .arrow x (Ctx.boxIn_wit_of hO hx)
-      (WFF.mono (Ctx.le_diaIn_boxIn_optIn' hO hx) χ.neg)).neg) :=
+  by_cases hk : ModalSys.keepOpt = true
+  · -- T and 4: through the kept `x.keep` at the identity, which collapses to `x`
+    have pbox : Proof σ Γ Δ (.box (WFF.optx hO .ident (.step x .keep)
+        (Ctx.boxIn_witT_keep hk hx) (WFF.mono (Ctx.le_diaIn_optInT hk Γ x) χ.neg)).neg) :=
+      .or_elim (.lem _) (Proof.lookup List.mem_cons_self)
+        (.bot_elim _ (.imp_elim (Proof.weak _ pb)
+          (.opt_dia hO x hx (Proof.conv (WFF.diaOpt_ident hO hk x hx χ.neg).symm
+            (Proof.lookup List.mem_cons_self)))))
+    refine Proof.conv ?_ (Proof.T_box hT pbox)
+    obtain ⟨X, hX⟩ := Ctx.boxIn_witT_keep hk hx
+    change WFF.imp (WFF.optx hO .ident x _ (WFF.collapse
+      ((Ctx.collapses_boxIn_self hT Γ).optInT hX) _
+      (WFF.mono (Ctx.le_diaIn_optInT hk Γ x) χ.neg))) .bot = _
+    rw [WFF.collapse_mono (Ctx.collapses_diaIn_optInT' ⟨hT, hO, rfl⟩ hx) _ _ (Ctx.Le.refl _)
+      Ctx.NoSlots.slots, WFF.mono_refl]
+    rfl
+  have hk : ModalSys.keepOpt = false := Bool.eq_false_iff.mpr hk
+  have pbox : Proof σ Γ Δ (.box (WFF.optx hO .arrow x (Ctx.boxIn_wit_of hO hx hk)
+      (WFF.mono (Ctx.le_diaIn_boxIn_optIn' hO hx hk) χ.neg)).neg) :=
     .or_elim (.lem _) (Proof.lookup List.mem_cons_self)
       (.bot_elim _ (.imp_elim (Proof.weak _ pb)
-        (.opt_dia hO x hx (Proof.conv (WFF.diaOpt_arrow hO x hx χ.neg).symm
+        (.opt_dia hO x hx (Proof.conv (WFF.diaOpt_arrow hO x hx χ.neg hk).symm
           (Proof.lookup List.mem_cons_self)))))
   refine Proof.conv ?_ (Proof.T_box hT pbox)
-  obtain ⟨Z, hZ⟩ := Ctx.boxIn_wit_of hO hx
+  obtain ⟨Z, hZ⟩ := Ctx.boxIn_wit_of hO hx hk
   change WFF.imp (WFF.optx hO .ident x _ (WFF.collapse
     ((Ctx.collapses_boxIn_self hT Γ).optIn_zero hO hZ) _
-    (WFF.mono (Ctx.le_diaIn_boxIn_optIn' hO hx) χ.neg))) .bot = _
+    (WFF.mono (Ctx.le_diaIn_boxIn_optIn' hO hx hk) χ.neg))) .bot = _
   rw [WFF.collapse_mono (Ctx.collapses_diaIn_optInT' ⟨hT, hO, rfl⟩ hx) _ _ (Ctx.Le.refl _)
     Ctx.NoSlots.slots, WFF.mono_refl]
   rfl

@@ -1,6 +1,7 @@
 import QML.QML_v12m_EqH
 import QML.QML_v12m_LeibnizProof
 import QML.QML_v12m_LeibnizSpine
+import QML.QML_v12m_EqHShift
 
 /-!
 # QML v12m — Leibniz along `≡`: substitutions with provably `≡` entries
@@ -21,14 +22,11 @@ possible object, with one witness (`eqRelH_optIn`, `eqRelH_dia`) or two opened t
 
 namespace V12M
 
--- `NoFourO` is a scope assumption (4 off with `Opt`, until 4c), asked of every declaration
+-- Under 4 the `□` view shows kept items, whose hypotheses are the shifted ones boxed once more
+-- (`four_box`; docs §12.56, step 2a)
 set_option linter.unusedSectionVars false
 
-variable [ModalSys] [ModalSys.NoFourO]
-
-theorem ModalSys.Four_false_of_opt (_hO : ModalSys.Opt = true) :
-    ModalSys.Four = false :=
-  ModalSys.NoFourO.noFour
+variable [ModalSys]
 
 /-- A type with projections: a product (`fst`, `snd`) or, under T, a box (`here`). -/
 def VarType.hasProj : VarType → Bool
@@ -42,24 +40,63 @@ theorem VarType.hasProj_of_step {U T : VarType} {s : Step}
 
 /-! ## Hypotheses under a box -/
 
-/-- The conjuncts under a box. -/
-def WFF.boxConjs {σ : Signature} {Γ : Ctx} : WFF σ Γ 0 → List (WFF σ Γ.boxIn 0)
-  | .box ψ => ψ.conjuncts
+/-- The conjuncts under a box, and under 4 also each one's box shifted one view further in: what
+    `four_box` gives, and what a kept item's hypotheses are (docs §12.56). -/
+def WFF.boxConjs {σ : Signature} {Γ : Ctx} [Γ.NoSlots] : WFF σ Γ 0 → List (WFF σ Γ.boxIn 0)
+  | .box ψ => ψ.conjuncts ++
+      (if hF : ModalSys.Four = true then
+        ψ.conjuncts.map fun c => .box (WFF.shift (Ctx.shifts_boxIn_boxIn hF Γ) Ctx.NoSlots.slots c)
+      else [])
   | _ => []
+
+theorem WFF.mem_boxConjs_left {σ : Signature} {Γ : Ctx} [Γ.NoSlots] {ψ c : WFF σ Γ.boxIn 0}
+    (h : c ∈ ψ.conjuncts) : c ∈ (WFF.box ψ).boxConjs :=
+  List.mem_append_left _ h
+
+theorem WFF.mem_boxConjs_keep {σ : Signature} {Γ : Ctx} [Γ.NoSlots] (hF : ModalSys.Four = true)
+    {ψ c : WFF σ Γ.boxIn 0} (h : c ∈ ψ.conjuncts) :
+    WFF.box (WFF.shift (Ctx.shifts_boxIn_boxIn hF Γ) Ctx.NoSlots.slots c) ∈ (WFF.box ψ).boxConjs :=
+  List.mem_append_right _ (by rw [dif_pos hF]; exact List.mem_map.mpr ⟨c, h, rfl⟩)
 
 namespace Proof
 
 variable {σ : Signature} {Γ : Ctx}
 
-def boxConj {c : WFF σ Γ.boxIn 0} : (a : WFF σ Γ 0) → c ∈ a.boxConjs → Proof σ Γ [a] (.box c)
-  | .box ψ, h => Proof.box_mono (Proof.conjunct ψ h)
+/-- The shifted boxes of proved boxes, by `four_box`. -/
+def boxShifted [Γ.NoSlots] (hF : ModalSys.Four = true) {a : WFF σ Γ 0} {c : WFF σ Γ.boxIn 0} :
+    (L : List (WFF σ Γ.boxIn 0)) → (∀ c₀ ∈ L, Proof σ Γ [a] (.box c₀)) →
+    c ∈ L.map (fun c => .box (WFF.shift (Ctx.shifts_boxIn_boxIn hF Γ) Ctx.NoSlots.slots c)) →
+    Proof σ Γ [a] (.box c)
+  | [], _, h => absurd h List.not_mem_nil
+  | c₀ :: L, p, h =>
+      if he : c = .box (WFF.shift (Ctx.shifts_boxIn_boxIn hF Γ) Ctx.NoSlots.slots c₀) then
+        Proof.conv (congrArg WFF.box he.symm)
+          (Proof.four_box hF (p c₀ List.mem_cons_self))
+      else boxShifted hF L (fun c₁ h₁ => p c₁ (List.mem_cons_of_mem _ h₁))
+        ((List.mem_cons.mp h).resolve_left he)
+
+def boxConj [Γ.NoSlots] {c : WFF σ Γ.boxIn 0} :
+    (a : WFF σ Γ 0) → c ∈ a.boxConjs → Proof σ Γ [a] (.box c)
+  | .box ψ, h =>
+      if hc : c ∈ ψ.conjuncts then Proof.box_mono (Proof.conjunct ψ hc)
+      else if hF : ModalSys.Four = true then
+        boxShifted hF ψ.conjuncts (fun c₀ h₀ => Proof.box_mono (Proof.conjunct ψ h₀))
+          (by
+            rcases List.mem_append.mp h with h | h
+            · exact absurd h hc
+            · rwa [dif_pos hF] at h)
+      else absurd h (by
+        intro h
+        rcases List.mem_append.mp h with h | h
+        · exact hc h
+        · rw [dif_neg hF] at h; cases h)
   | .atom _, h | .eq _ _, h | .top, h | .bot, h | .and _ _, h | .or _ _, h | .imp _ _, h
   | .all _ _, h | .ex _ _, h | .dia _ _ _, h | .here _ _ _ _, h | .back _ _ _ _, h
   | .retS _ _ _ _, h | .retxS _ _ _ _ _ _, h | .link _ _ _ _, h | .linkx _ _ _ _ _ _, h
   | .optx _ _ _ _ _, h => absurd h List.not_mem_nil
 
 /-- ⭐The hypotheses prove the box of each conjunct under a box among them. -/
-def boxedConj : (E : List (WFF σ Γ 0)) → {c : WFF σ Γ.boxIn 0} →
+def boxedConj [Γ.NoSlots] : (E : List (WFF σ Γ 0)) → {c : WFF σ Γ.boxIn 0} →
     c ∈ E.flatMap WFF.boxConjs → Proof σ Γ E (.box c)
   | [], _, h => absurd h List.not_mem_nil
   | a :: E, c, h =>
@@ -90,9 +127,28 @@ theorem witEq_mono {σ : Signature} {d : ℕ} (hO : ModalSys.Opt = true) {Δ Δ'
 /-- A possible entry's witness entry, under `Opt`. -/
 theorem SubE.toWit_diatm {σ : Signature} {Δ : Ctx} (hO : ModalSys.Opt = true) {x : VarSymb}
     (hx : ∃ X, Δ.ref x = some (.VTypeDia X)) {A : VarType} {a : Ann A}
-    (b : Term σ (Δ.diaIn x) A a) :
-    SubE.toWit (.tm (.diatm x hx b)) = WitE.tm x (Term.mono (Ctx.le_diaIn_boxIn_optIn' hO hx) b) :=
-  dif_pos ⟨hO, by keepopt_off⟩
+    (b : Term σ (Δ.diaIn x) A a) (hk : ModalSys.keepOpt = false := by keepopt_off) :
+    SubE.toWit (.tm (.diatm x hx b)) =
+      WitE.tm x (Term.mono (Ctx.le_diaIn_boxIn_optIn' hO hx hk) b) :=
+  dif_pos ⟨hO, hk⟩
+
+/-- Under T and 4 with `Opt` a possible entry has no witness entry: the `□` view has no arrow
+    witnesses. -/
+theorem SubE.toWit_diatm_keep {σ : Signature} {Δ : Ctx} (hk : ModalSys.keepOpt = true)
+    {x : VarSymb} (hx : ∃ X, Δ.ref x = some (.VTypeDia X)) {A : VarType} {a : Ann A}
+    (b : Term σ (Δ.diaIn x) A a) : SubE.toWit (.tm (.diatm x hx b)) = WitE.hide :=
+  dif_neg fun h => absurd (hk.symm.trans h.2) (by decide)
+
+/-- `≡` at `◇` types is a box, of a formula that is its own conjunct. -/
+theorem eqH_dia_box {σ : Signature} {Γ : Ctx} {d : ℕ} (hO : ModalSys.Opt = true) {A : VarType}
+    {x x' : VarSymb} {a b : Ann A} (hx : ∃ X, Γ.ref x = some (.VTypeDia X))
+    (hx' : ∃ X, Γ.ref x' = some (.VTypeDia X)) (t : Term σ (Γ.diaIn x) A a)
+    (s : Term σ (Γ.diaIn x') A b) :
+    ∃ W, (eqH hO (.VTypeDia A) (Term.diatm x hx t) (Term.diatm x' hx' s) : WFF σ Γ d) =
+      .box W ∧ W ∈ W.conjuncts := by
+  by_cases hk : ModalSys.keepOpt = true
+  · exact ⟨_, eqH_diaT hO hk hx hx' t s, List.mem_singleton_self _⟩
+  · exact ⟨_, eqH_dia hO hx hx' t s (Bool.eq_false_iff.mpr hk), List.mem_singleton_self _⟩
 
 /-! ## What `≡` gives -/
 
@@ -157,8 +213,9 @@ theorem mem_conjuncts_of_eqHSat {σ : Signature} (hO : ModalSys.Opt = true) : {�
   | _, .VTypeOne, _, _, _, _, _, hc => by
       rw [List.mem_singleton.mp hc]
       exact List.mem_singleton_self _
-  | _, .VTypeDia _, .dia _ _, .dia _ _, .diatm _ _ _, .diatm _ _ _, _, hc => by
-      rw [List.mem_singleton.mp hc, eqH_dia hO]
+  | _, .VTypeDia _, .dia _ _, .dia _ _, .diatm _ hx t, .diatm _ hx' s, _, hc => by
+      obtain ⟨W, hW, -⟩ := eqH_dia_box (d := 0) hO hx hx' t s
+      rw [List.mem_singleton.mp hc, hW]
       exact List.mem_singleton_self _
 
 /-! ## Provably `≡` entries -/
@@ -270,16 +327,19 @@ theorem SubE.eqH_of_sat : {Δ : Ctx} → {L : List (WFF σ Δ 0)} → (T : VarTy
   | _, _, .VTypeDia _, .dia _ _, .dia _ _, .diatm _ _ _, .diatm _ _ _, h =>
       .mem _ _ rfl (h _ (List.mem_singleton_self _))
 
-theorem SubE.EqH.unbox {A : VarType} {e e' : SubE σ Δ} (h : SubE.EqH hO E (.VTypeBox A) e e') :
+theorem SubE.EqH.unbox [Δ.NoSlots] {A : VarType} {e e' : SubE σ Δ}
+    (h : SubE.EqH hO E (.VTypeBox A) e e') :
     SubE.EqH hO (E.flatMap WFF.boxConjs) A e.unbox e'.unbox := by
   cases h with
   | same => exact .same _
   | box t s hm _ =>
       exact SubE.eqH_of_sat A t s fun c hc =>
-        List.mem_flatMap.mpr ⟨_, hm c hc, mem_conjuncts_of_eqHSat hO A t s hc⟩
+        List.mem_flatMap.mpr ⟨_, hm c hc,
+          WFF.mem_boxConjs_left (mem_conjuncts_of_eqHSat hO A t s hc)⟩
   | mem t s hT _ => exact nomatch hT
 
-theorem SubE.EqH.toWit {X : VarType} {e e' : SubE σ Δ} (h : SubE.EqH hO E (.VTypeDia X) e e') :
+theorem SubE.EqH.toWit [Δ.NoSlots] {X : VarType} {e e' : SubE σ Δ}
+    (h : SubE.EqH hO E (.VTypeDia X) e e') :
     WitE.EqH hO (E.flatMap WFF.boxConjs) X e.toWit e'.toWit := by
   cases h with
   | same => exact .same _
@@ -288,9 +348,70 @@ theorem SubE.EqH.toWit {X : VarType} {e e' : SubE σ Δ} (h : SubE.EqH hO E (.VT
       | diatm x hx t' =>
           cases s with
           | diatm x' hx' s' =>
-              rw [SubE.toWit_diatm hO, SubE.toWit_diatm hO]
-              exact .mem (Ctx.boxIn_wit_of hO hx) (Ctx.boxIn_wit_of hO hx') _ _
-                (List.mem_flatMap.mpr ⟨_, hm, by rw [eqH_dia hO]; exact List.mem_singleton_self _⟩)
+              by_cases hk : ModalSys.keepOpt = true
+              · rw [SubE.toWit_diatm_keep hk, SubE.toWit_diatm_keep hk]
+                exact .same _
+              · have hk : ModalSys.keepOpt = false := Bool.eq_false_iff.mpr hk
+                rw [SubE.toWit_diatm hO hx _ hk, SubE.toWit_diatm hO hx' _ hk]
+                exact .mem (Ctx.boxIn_wit_of hO hx hk) (Ctx.boxIn_wit_of hO hx' hk) _ _
+                  (List.mem_flatMap.mpr ⟨_, hm, by
+                    rw [eqH_dia hO hx hx' _ _ hk]
+                    exact WFF.mem_boxConjs_left (List.mem_singleton_self _)⟩)
+
+/-- ⭐**Kept entries of provably `≡` entries are provably `≡`** in the `□` view (4): their
+    hypotheses are the shifted ones, boxed once more (`WFF.boxConjs`, from `four_box`).  At `□`
+    by `eqHSat_shift`, with T's reading at the world itself the entries' own (`keepOnly`:
+    shifting then collapsing at `0` is the identity); at `◇` by `eqH_dia_keep`. -/
+theorem SubE.EqH.keepE [Δ.NoSlots] (hF : ModalSys.Four = true) {T : VarType}
+    (hT : T.keepable = true) {e e' : SubE σ Δ} (h : SubE.EqH hO E T e e') :
+    SubE.EqH hO (E.flatMap WFF.boxConjs) T e.keepE e'.keepE := by
+  cases h with
+  | same => exact .same _
+  | prod _ _ => cases hT
+  | box t s hm _ =>
+      have hk : ∀ {A : VarType} {a : Ann A} (u : Term σ Δ.boxIn A a),
+          SubE.keepE (.tm (.boxtm u)) =
+            .tm (.boxtm (Term.shift (Ctx.shifts_boxIn_boxIn hF Δ) u)) :=
+        fun _ => dif_pos hF
+      rw [hk, hk]
+      refine .box _ _ (fun c hc => ?_) fun hT' => ?_
+      · rw [← eqHSat_shift hO (Ctx.shifts_boxIn_boxIn hF Δ) Ctx.NoSlots.slots] at hc
+        obtain ⟨c₀, hc₀, rfl⟩ := List.mem_map.mp hc
+        exact List.mem_flatMap.mpr ⟨_, hm c₀ hc₀,
+          WFF.mem_boxConjs_keep hF (mem_conjuncts_of_eqHSat hO _ t s hc₀)⟩
+      · have hko : ModalSys.keepOnly = true := by simp [ModalSys.keepOnly, hT', hF]
+        have hid := Ctx.shiftCollapseId_boxIn_zero hko Δ
+        have e₁ := Term.collapse_shift_same (Ctx.shifts_boxIn_boxIn hF Δ)
+          (Ctx.collapses_boxIn_self hT' Δ.boxIn) (Ctx.Le.refl _) hid t
+        have e₂ := Term.collapse_shift_same (Ctx.shifts_boxIn_boxIn hF Δ)
+          (Ctx.collapses_boxIn_self hT' Δ.boxIn) (Ctx.Le.refl _) hid s
+        rw [Term.mono_refl] at e₁ e₂
+        rw [SubE.tm_sigma e₁, SubE.tm_sigma e₂]
+        exact SubE.eqH_of_sat _ t s fun c hc =>
+          List.mem_flatMap.mpr ⟨_, hm c hc,
+            WFF.mem_boxConjs_left (mem_conjuncts_of_eqHSat hO _ t s hc)⟩
+  | mem t s hP hm =>
+      cases T with
+      | Var => cases hT
+      | VTypeOne => cases hT
+      | VTypeProd _ _ => cases hT
+      | VTypeBox _ => cases hP
+      | VTypeDia A =>
+          cases t with
+          | diatm x hx b =>
+              cases s with
+              | diatm x' hx' b' =>
+                  have hk : ∀ {z : VarSymb} {hz : ∃ X, Δ.ref z = some (.VTypeDia X)}
+                      {a' : Ann A} (u : Term σ (Δ.diaIn z) A a'),
+                      SubE.keepE (.tm (.diatm z hz u)) =
+                        .tm (.diatm (.step z .keep) (Ctx.exists_keep_dia hF hz)
+                          (Term.shift (Ctx.shifts_diaIn_keep hF Δ z) u)) :=
+                    fun _ => dif_pos hF
+                  rw [hk, hk]
+                  obtain ⟨W, hW, hWc⟩ := eqH_dia_box (d := 0) hO hx hx' b b'
+                  refine .mem _ _ rfl (List.mem_flatMap.mpr ⟨_, hm, ?_⟩)
+                  rw [eqH_dia_keep hO hF hx hx' b b' W hW Ctx.NoSlots.slots, hW]
+                  exact WFF.mem_boxConjs_keep hF hWc
 
 end Rel
 
@@ -342,14 +463,15 @@ theorem eqRelH_of {Γ : Ctx} {θ θ' : Subst σ Δ}
             exact (ih U hU).proj_step hs hv
       · exact hvis _ _ (show (VarSymb.step v s).lastProj = false from Bool.eq_false_iff.mpr hs) hv
 
-theorem eqRelH_box {Γ : Ctx} {θ θ' : Subst σ Δ} (h : EqRelH hO E Γ θ θ') :
+theorem eqRelH_box [Δ.NoSlots] {Γ : Ctx} {θ θ' : Subst σ Δ} (h : EqRelH hO E Γ θ θ') :
     EqRelH hO (E.flatMap WFF.boxConjs) Γ.boxIn θ.box θ'.box := by
   refine eqRelH_of ?_ fun y X hy => ?_
   · intro v T _ hv
     match v with
     | .step u .box => exact (h.ty u _ (Ctx.boxIn_box hv).2).unbox
     | .step u .keep =>
-        exact absurd (Ctx.boxIn_keep hv).1 (by simp [ModalSys.Four_false_of_opt hO])
+        obtain ⟨hF, hu, hkp⟩ := Ctx.boxIn_keep hv
+        exact (h.ty u _ hu).keepE hF hkp
     | .root _ => cases hv
     | .step _ .fst => cases hv
     | .step _ .snd => cases hv
@@ -476,17 +598,22 @@ theorem eqRelH_optInT₂ {Γ : Ctx} {θ θ' : Subst σ Δ} (h : EqRelH hO E Γ �
     exact ((h.wit y' X' hy').mono _).sub fun φ hφ => List.mem_append_right _ hφ
 
 /-- Into a `◇_x` view where both substitutions send `x` to one entry. -/
-theorem eqRelH_dia {Γ : Ctx} {θ θ' : Subst σ Δ} (h : EqRelH hO E Γ θ θ') {x z : VarSymb}
-    (hsame : θ.at x = θ'.at x) :
+theorem eqRelH_dia [Δ.NoSlots] {Γ : Ctx} {θ θ' : Subst σ Δ} (h : EqRelH hO E Γ θ θ')
+    {x z : VarSymb} (hsame : θ.at x = θ'.at x) :
     EqRelH hO ((E.flatMap WFF.boxConjs).map (WFF.mono (Ctx.le_boxIn_diaIn Δ z))) (Γ.diaIn x)
       (θ.dia x z) (θ'.dia x z) := by
   refine eqRelH_of ?_ fun y X hy => (h.ty y _ (Ctx.boxIn_wit.mp hy).2.2).toWit.mono _
   intro v T _ hv
   match v with
   | .step u .at =>
-      have := (Ctx.diaIn_at hv).1
-      rw [show ModalSys.keepOpt = false by keepopt_off] at this
-      cases this
+      -- T and 4 with `Opt`: the content `x.keep.at`, read off `x`'s entry (`SubE.keptAt`)
+      change SubE.EqH _ _ _
+        (if h' : ModalSys.keepOpt = true ∧ u = .step x .keep then (θ.at x).keptAt h'.1 z
+          else SubE.hide)
+        (if h' : ModalSys.keepOpt = true ∧ u = .step x .keep then (θ'.at x).keptAt h'.1 z
+          else SubE.hide)
+      rw [hsame]
+      exact .same _
   | .step u .dia =>
       obtain ⟨-, rfl, hv⟩ := Ctx.diaIn_dia hv
       change SubE.EqH _ _ _ (if u = u then (θ.at u).diaBody z else SubE.hide)
@@ -495,7 +622,8 @@ theorem eqRelH_dia {Γ : Ctx} {θ θ' : Subst σ Δ} (h : EqRelH hO E Γ θ θ')
       exact .same _
   | .step u .box => exact (h.ty u _ (Ctx.boxIn_box (Γ := Γ) hv).2).unbox.mono _
   | .step u .keep =>
-      exact absurd (Ctx.boxIn_keep (Γ := Γ) hv).1 (by simp [ModalSys.Four_false_of_opt hO])
+      obtain ⟨hF, hu, hkp⟩ := Ctx.boxIn_keep (Γ := Γ) hv
+      exact ((h.ty u _ hu).keepE hF hkp).mono _
   | .root _ => cases hv
   | .step _ .fst => cases hv
   | .step _ .snd => cases hv
@@ -504,7 +632,8 @@ theorem eqRelH_dia {Γ : Ctx} {θ θ' : Subst σ Δ} (h : EqRelH hO E Γ θ θ')
 /-- ⭐Into a `◇_x` view where the two substitutions send `x` to possible objects over the
     witnesses `x₁` and `x₂`: both views weakened into the `□` view with `x₁` and `x₂` opened,
     the contents related by their `≡`, which the caller supplies as hypotheses. -/
-theorem eqRelH_dia₂ {Γ : Ctx} {θ θ' : Subst σ Δ} (h : EqRelH hO E Γ θ θ') {x x₁ x₂ : VarSymb}
+theorem eqRelH_dia₂ [Δ.NoSlots] (hk : ModalSys.keepOpt = false) {Γ : Ctx} {θ θ' : Subst σ Δ}
+    (h : EqRelH hO E Γ θ θ') {x x₁ x₂ : VarSymb}
     {X : VarType} (hrx : Γ.ref x = some (.VTypeDia X))
     (hx₁ : ∃ Y, Δ.ref x₁ = some (.VTypeDia Y)) (hx₂ : ∃ Y, Δ.ref x₂ = some (.VTypeDia Y))
     {a₁ a₂ : Ann X} {b₁ : Term σ (Δ.diaIn x₁) X a₁} {b₂ : Term σ (Δ.diaIn x₂) X a₂}
@@ -520,7 +649,7 @@ theorem eqRelH_dia₂ {Γ : Ctx} {θ θ' : Subst σ Δ} (h : EqRelH hO E Γ θ �
     match v with
     | .step u .at =>
         have := (Ctx.diaIn_at hv).1
-        rw [show ModalSys.keepOpt = false by keepopt_off] at this
+        rw [hk] at this
         cases this
     | .step u .dia =>
         obtain ⟨-, rfl, hv⟩ := Ctx.diaIn_dia hv
@@ -546,7 +675,15 @@ theorem eqRelH_dia₂ {Γ : Ctx} {θ θ' : Subst σ Δ} (h : EqRelH hO E Γ θ �
         exact (((h.ty u _ (Ctx.boxIn_box (Γ := Γ) hv).2).unbox).mono _).sub
           fun φ hφ => List.mem_append_right _ hφ
     | .step u .keep =>
-        exact absurd (Ctx.boxIn_keep (Γ := Γ) hv).1 (by simp [ModalSys.Four_false_of_opt hO])
+        obtain ⟨hF, hu, hkp⟩ := Ctx.boxIn_keep (Γ := Γ) hv
+        change SubE.EqH _ _ _
+          ((((θ.at u).keepE).mono (Ctx.le_boxIn_diaIn Δ x₁)).mono
+            (Ctx.le_diaIn_optIn₂ hO hx₁ x₂))
+          ((((θ'.at u).keepE).mono (Ctx.le_boxIn_diaIn Δ x₂)).mono
+            (Ctx.le_diaIn_optIn₂' hO x₁ hx₂))
+        rw [SubE.mono_mono, SubE.mono_mono]
+        exact ((((h.ty u _ hu).keepE hF hkp)).mono _).sub
+          fun φ hφ => List.mem_append_right _ hφ
     | .root _ => cases hv
     | .step _ .fst => cases hv
     | .step _ .snd => cases hv

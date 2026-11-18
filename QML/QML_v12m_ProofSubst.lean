@@ -707,13 +707,13 @@ theorem SubE.Sim.symm {Δ : Ctx} {U : VarType} {e e' : SubE σ Δ} (h : SubE.Sim
 
 /-- ⭐Substituting into the bridge: into the `□` and then the view of the witness `u` is into the
     `◇_u`, weakened (`Subst.simT_dia_box_optIn`). -/
-theorem WFF.subst_diaOpt_mono {ι : VarSymb → VarSymb} {Γ Δ : Ctx} (θ : Subst σ Δ)
+theorem WFF.subst_diaOpt_mono {ι : VarSymb → VarSymb} {Γ Δ : Ctx} {d d' : ℕ} (θ : Subst σ Δ)
     (hθ : Subst.Ok Γ θ) (hc : Subst.Coh ι Γ θ) (hO : ModalSys.Opt = true)
     (hk : ModalSys.keepOpt = false) {u : VarSymb}
     {X : VarType} (hu : Γ.ref u = some (.VTypeDia X)) (hw : (θ.at u).idxAlong [] = ι u)
-    {Y : VarType} (hY : Δ.ref (ι u) = some (.VTypeDia Y)) (hΓ : Γ.SlotsFrom 0)
-    (hΔd : (Δ.diaIn (ι u)).SlotsFrom 0) (hΔo : (Δ.boxIn.optIn (ι u)).SlotsFrom 0)
-    (φ : WFF σ (Γ.diaIn u) 0) :
+    {Y : VarType} (hY : Δ.ref (ι u) = some (.VTypeDia Y)) (hΓ : Γ.SlotsFrom d)
+    (hΔd : (Δ.diaIn (ι u)).SlotsFrom d') (hΔo : (Δ.boxIn.optIn (ι u)).SlotsFrom d')
+    (φ : WFF σ (Γ.diaIn u) d) :
     WFF.subst ι (θ.box.optIn u (ι u))
         (Subst.ok_optIn (Subst.ok_box hθ) hO (Ctx.boxIn_wit.mpr ⟨hO, hk, hu⟩)
           ((Subst.coh_box hθ hc).wit hO u X (Ctx.boxIn_wit.mpr ⟨hO, hk, hu⟩) []))
@@ -783,11 +783,11 @@ theorem Subst.simT_optInT_dia {Γ Δ : Ctx} {θ : Subst σ Δ}
     along the arrow by `WFF.subst_diaOpt_mono`; at the identity (T and 4 with `Opt`) the kept
     object `u.keep` goes to `(ι u).keep` (`Subst.coh_keep_dia`) and the view's substitution is
     `θ.dia`'s, weakened (`Subst.simT_optInT_dia`). -/
-theorem WFF.subst_diaOpt {ι : VarSymb → VarSymb} {Γ Δ : Ctx} (θ : Subst σ Δ)
+theorem WFF.subst_diaOpt {ι : VarSymb → VarSymb} {Γ Δ : Ctx} {d d' : ℕ} (θ : Subst σ Δ)
     (hθ : Subst.Ok Γ θ) (hc : Subst.Coh ι Γ θ) (hO : ModalSys.Opt = true) {u : VarSymb}
     (hu : ∃ X, Γ.ref u = some (.VTypeDia X)) (hw : (θ.at u).idxAlong [] = ι u)
-    (hwu : ∃ Y, Δ.ref (ι u) = some (.VTypeDia Y)) (hΓ : Γ.SlotsFrom 0) (hΔ : Δ.SlotsFrom 0)
-    (φ : WFF σ (Γ.diaIn u) 0) :
+    (hwu : ∃ Y, Δ.ref (ι u) = some (.VTypeDia Y)) (hΓ : Γ.SlotsFrom d) (hΔ : Δ.SlotsFrom d')
+    (φ : WFF σ (Γ.diaIn u) d) :
     WFF.subst ι θ hθ hc hΓ hΔ (WFF.diaOpt hO u hu φ) =
       WFF.diaOpt hO (ι u) hwu
         (WFF.subst ι (θ.dia u (ι u)) (Subst.ok_dia hθ hu hw) (Subst.coh_dia hθ hc hu)
