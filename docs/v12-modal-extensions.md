@@ -19732,3 +19732,83 @@ the `Opt`-off tree:
     (4 off: M2's tree; 4 on: the `◇⁰` tree).  Named: `ModalSys.KT4Opt`, `KDT4Opt`, `KDST4Opt`.
     K4 and KD4 with `◇⁰` are 4c-i; strong T and 4 with 4 are 4d.  `OptComplete` replaces `OGFlat`
     in `TOP`.
+
+### 12.57 4c-i: K4 and KD4 with `◇⁰` — the witness slots, against the code *(2026-11-18, paper)*
+
+§12.55 decided (D): node languages carry witness slots.  Read against the network code, (D)
+simplifies in two places and has one part with no precedent.
+
+**Simplification 1: no slot opening, no second pass.**  A child need not *open* a present slot
+(declare `slot.dia`, as M1's children open their present witnesses, with two passes and
+`Proof.unopens`).  Presence is a formula the node's theory decides (`◇⁰_slot ⊤`), and the content
+is read at a Henkin name: `Proof.opt_name` (EqH) gives `∃e. ◇⁰_y (y.dia ≡ e)` from `◇⁰_y ⊤`, and the
+node's `∃`-witness property names it — 4c-ii's identity names (`BIdName`) for arrow witnesses.  So
+no new round operation; nodes stay one MCS each.
+
+**Simplification 2: slots named at the kept images.**  The child already has, for each possible
+address `y` of the parent's `□` view, the root `wit t y = eIdx (fmapL) (y.keep)` (the image of
+`y.keep`).  The witness `y` (along the edge) is named there too, in the witness namespace: a node
+context is `ctxOf l` with a witness at every possible address it reaches (the `□` view's rule,
+`Ctx.boxIn_wit`, applied to the node's own language).  No new roots, so node *variables*, `NodeSt`'s
+list and B's network are unchanged; only the node *context* gains a `wit` field (`nodeCtx l`), with
+`ty` as now, so `reach_ppath`, `ctxOf_decl` and the item machinery keep their meaning.
+* The edge sends witness `y ↦ .ren (wit t y)`: the edge's index map becomes `eIdx g` off bare
+  addresses and the slot on bare (level-free) addresses, and `g` is extended at `y.dia` by
+  `(wit t y).dia` (`Coh.wit` along content paths).
+* Along longer paths 4's shift already carries witnesses (`Shifts.wit`, 4b), `y ↦ y.keep` into
+  `□□`, and the next edge sends that to its slot: extents compose as §12.12 (1).
+* The truth lemma follows 4c-ii: `◇_x χ` through the bridge (`diaOpt_arrow`: `¬□¬◇⁰_x χ`), the `□`
+  case along paths, and at a node the arrow-witness case `◇⁰_s ψ` (presence, and the name).  No `◇_x`
+  child is needed (M1's one kind of child), so the `◇_x` kind is made only with `Opt` off.
+
+**The part with no precedent: reading an arrow witness's content at a name.**  M2's reading
+(`ReadNames*`, `ReadName`, `SemReadNames`, about 2 100 lines) renames an `at` step, a projection.
+An arrow witness's content is `y.dia`, a **level** step, in `Γ.optIn y`; the level bookkeeping of
+`readNames` (`k` counts level steps after the renamed step) does not cover it as it stands.  It
+cannot be a substitution either: `Subst.Coh.openedTo` sends an opened witness to an opened one, and
+the node language declares no `slot.dia`.  Two ways:
+* *(N) Generalise the reading to `dia` contents at level 0* (the renamed step a parameter, `at` or
+  `dia`), with its kit (mono, shift, subst, applyG, sat) and the arrow versions of `optT_named`,
+  `named_optT` (by Leibniz, `LeibnizH`'s arrow case, M1).  Contained: a new operation's lemma kit,
+  as M2's was.  Rough size 1 500-2 500.
+* *(O) Opened contents in node languages* (M1's design): nodes declare `slot.dia`; then the `□`
+  view has items rooted at `slot.dia` (`(slot.dia·π).keep`), which the item machinery (`kView_item`,
+  `splitLevel`, `eIdx`: items are projection paths followed by one level step) does not admit —
+  a change through the whole network, plus the opening operation and the second pass.
+* **Recommendation: (N).**  It keeps the network as it is and repeats M2's construction.
+
+**Other checks.**
+* *Leibniz under 4 with arrow witnesses* (needed for the arrow names): `eqRelH_dia` and
+  `eqRelH_dia₂` exist with `keepOpt` off (M1's arrow case); 2a's kept items `u.keep` (`four_box`)
+  hold with T off.  To confirm on the definitions when building.
+* *Strong D* (`ogposSerial`'s analogue): `◇_x ⊤` through the arrow bridge is a `□`-failure, whose child
+  has the slot present.  Strong 4 stays 4d.
+
+**Sizes, rough.**  Node contexts with witnesses through the `G*` network (`nodeCtx`; 45 files use
+the node languages) 1 500-3 000; edge witness entries and index map 300-600; (N) 1 500-2 500; domains,
+function algebra, model, truth lemma and completeness mirroring `OG*` (about 3 000 lines there)
+2 500-4 000.  **6 000-10 000 in all** — above §12.55's 4 000-7 000, because the reading at names
+was not counted there.
+
+**Decided (user, 2026-11-18): (N)**, the reading at names generalised to `dia` contents, as it
+repeats M2's construction.
+
+**§12.57 (N), first part built (2026-11-18).**  Siblings of M2's reading at names, for an arrow
+witness's content `y.dia` (a level step):
+* `QML_v12m_ReadNamesD`: `VarSymb.readNamesD` (the `dia` step at level 0 of a named witness becomes
+  the name), `Ann.readNamesD`, `Ctx.ReadsNamesD` (named addresses are witnesses), its views and
+  binders (the arrow view `optIn` renames the content when named), `Term`/`WFF.readNamesD`.
+* `QML_v12m_ReadNamesSubstD`: `Subst.PreReadD` (a name sent where the arrow content is,
+  `WitE.optBody`), `named_mono`, ⭐`WFF.subst_readNamesD`.
+* `QML_v12m_ReadNameD`: `Ctx.NoTopDia`, `readNamesD_raw`, `ctxOf_noTopDia`; `TCanon.readsNameD`,
+  `readsNameInD`, ⭐`roundTripD`, `readSlotD`, `nameSentD` (`◇⁰_x (x.dia ≡ t)`), ⭐`opt_namedD`,
+  ⭐`named_optD` (by `leibnizH`, `K_opt`, `opt_fun`, `opt_out` at the arrow kind);
+  `Term.readNamesD_mono`.
+* `QML_v12m_SemReadNamesD`: `Env.ReadAgreeD`, ⭐`Model.interp_readNamesD`.
+* Mostly mechanical copies of the `at` versions; the content step's place in the recursion (the
+  level branch, not the projection branch) is the only real difference.  To unify at the
+  clean-up (one reading with the content step a parameter).
+*Next:* the function-algebra commutation (`ReadNamesFunc`'s sibling: `applyG` through `dup`/`dkeep`,
+`readNamesD` against 4's shift), then the network part (node contexts with witnesses, edge witness
+entries).
+

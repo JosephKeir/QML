@@ -874,4 +874,12 @@ x.keep under keepOpt needs collapse 0 ∘ shift 0 = id on terms), then the rest 
   (OpenT: SetSatisfiableO, satisfiable_optInT); model_existenceOG/strong_completenessOG/
   compactnessOG; M2's model_existenceT/model_existenceO (TCanonOpenT); OptComplete: ModalSys.OptSys
   + completenessOpt, model_existenceOpt, strong_completenessOpt, compactnessOpt (the Opt dispatch).
-  NEXT: 4c-i (K4/KD4 with ◇⁰: witness slots in node languages, option (D)); then 4d, 4e.
+  Committed d928ba0.  4c-i PAPER PASS DONE (docs §12.57): (D) refined — no slot opening (presence
+  by theory, contents at arrow names via opt_name), slots named at kept images (wit t y), node
+  contexts gain a wit field (nodeCtx), edge index map extended; NEW PART: reading arrow contents
+  (y.dia, a level step) at names — recommended (N) generalise ReadNames to dia contents, vs (O)
+  opened contents in node languages (whole-network change).  6000-10000 lines.  USER CHOSE (N).
+  (N) FIRST PART BUILT (uncommitted): ReadNamesD, ReadNamesSubstD, ReadNameD (roundTripD,
+  opt_namedD, named_optD), SemReadNamesD; ReadNameD/SemReadNamesD added to TOP.  Docs §12.57
+  '(N), first part built'.  NEXT: ReadNamesFunc's sibling (applyG via dup/dkeep, readNamesD vs
+  shift), then network part (nodeCtx with witnesses, edge witness entries, index map).
