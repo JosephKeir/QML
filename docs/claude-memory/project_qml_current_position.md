@@ -841,6 +841,14 @@ x.keep under keepOpt needs collapse 0 ∘ shift 0 = id on terms), then the rest 
   (split from TCanonRead) off NoFourO); BIdName: identity names on every BWorld (IdName,
   exists_idName, IdPres, readAt).  GCanonPath rescoped to NoArrowWit (pTrXK, kw usable).
   2c DOMAINS BUILT (OGDom: OGRDom, ogden, ogContent, ogden_mono, ogden_congr, OGDefinable;
-  GAcc moved to GCanonPath; OGDom in qbuild TOP).  Strict 44/44 green.  Still uncommitted.
-  NEXT step 3: function algebra + model (mirror GCanonFunc/GCanonModel: dup, keep along paths,
-  extract at identity, D).
+  GAcc moved to GCanonPath; OGDom in qbuild TOP).  Strict 44/44 green.  COMMITTED a87f50b.
+  2026-11-18 STEP 3 BUILT (uncommitted): ReadNamesFunc lifted to 4 (readNames_shift; RefFix/RefRNC
+  .diaIn get .at cases since ◇_x views declare x.keep.at; RefNoAt.diaIn takes keepOpt=false);
+  GCanonAlg (syntactic half of GCanonFunc, NoArrowWit); groot+gserial moved to GCanonPath; OGFunc
+  (ogden_dup, ogkeep/ogden_dkeep, ogden_readAt_boxIn, ogContent_applyG/pair/box, ograwEval,
+  ogden_applyG); OGModel (ogframe, ogops, ogmodel: RootPoss PEmpty, Ind = Eq, no Ret/shapes;
+  scope class ModalSys.OGWeak: TStrong/TStrongW/FourStrong/FourStrongW/DStrongW off — strong D
+  only until step 4 gives a ◇_x child in the extent; local og_absurd).  OGModel replaces OGDom in
+  TOP.  Docs §12.56 'step 3 built'.
+  NEXT step 4: truth lemma along paths (bridge for ◇_x, identity case ◇⁰ᵀ_y at a world as M2's
+  TCanonTruth), then drop OGWeak.noDS (posSerial from the ◇_x child).

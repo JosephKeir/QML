@@ -49,22 +49,7 @@ theorem gT_of_shaped (h : ModalSys.shaped = true) : ModalSys.T = true :=
 
 end Flags
 
-variable (hF M₀) in
-/-- The root of the tree. -/
-def groot : GW hF M₀ := ⟨[], 0, trivial⟩
-
 variable [ModalSys.GrowSys] (hM₀ : Theory.IsMCS M₀)
-
-omit [ModalSys.GrowSys] in
-/-- Under D every world has an arrow out: `□⊥` fails, since `D_box` refutes it. -/
-theorem gserial (hM₀ : Theory.IsMCS M₀) (hD : ModalSys.D = true) (s : GW hF M₀) :
-    ∃ t, Nonempty (GR s t) := by
-  have hnot : WFF.box (.bot : WFF σ (ctxOf (glat s 0)).boxIn 0) ∉ (gw hM₀ s).M 0 := fun h =>
-    ((gw hM₀ s).mcs 0).bot_not_mem (BWorld.mem_of_provable (Δ := [.box .bot])
-      (fun ψ hψ => by rw [List.mem_singleton.mp hψ]; exact h)
-      ⟨Proof.D_box hD (Proof.lookup List.mem_cons_self)⟩)
-  obtain ⟨t, ⟨c, hc⟩, -, -⟩ := glex hM₀ s 0 .bot hnot
-  exact ⟨t, ⟨⟨[c], pathOk_cons, hc⟩⟩⟩
 
 variable (hF) in
 /-- ⭐The canonical frame. -/

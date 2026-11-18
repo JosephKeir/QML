@@ -1,6 +1,7 @@
 import QML.QML_v12m_OCanonChild
 import QML.QML_v12m_CanonFunc
 import QML.QML_v12m_ReadNamesFunc
+import QML.QML_v12m_TCanonRead
 
 /-!
 # QML v12m — the canonical tree with `Opt` on: domains and denotations

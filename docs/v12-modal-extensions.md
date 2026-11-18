@@ -19574,3 +19574,38 @@ moved down to `GCanonPath` (it is only the frame's arrows).  `OGDom` is a `TOP` 
 model's completeness file replaces it.
 *Next, step 3:* the function algebra and the model (mirroring `GCanonFunc`, `GCanonModel`): `dup`
 along composite paths, keep along paths, `extract` at the identity, seriality (D).
+
+**§12.56 step 3 begun (2026-11-18): reading at names under 4.**  The function algebra's denotation
+lemma (`grden_applyG`'s counterpart) needs `Canon.applyG_readNames`, whose `dup`/`dkeep` cases were
+dismissed by `NoFourO`; so `ReadNamesFunc` is lifted as in 2a.  What changes under T and 4 with
+`Opt`: a `◇_x` view declares an identity content of its own, `x.keep.at`.  M2's invariant "views
+declare no `at` address" (`Ctx.RefNoAt.diaIn`) fails by construction; the invariants that matter
+still hold, since `readNames ν k` renames only an `at` step with exactly `k` level steps after it,
+and `x.keep.at` sits a level deeper than the names being read (`x.keep.at ↦ (x read at the level
+below).keep.at`): `Ctx.RefFix.diaIn`, `Ctx.RefRNC.diaIn` get real `at` cases, and
+`Term.readNames_eta` the content form.  `dup` and `dkeep` need reading at names to commute with 4's
+shift (`Term.readNames_shift`, the sibling of `Term.readNames_collapse`).
+
+**§12.56 step 3 built (2026-11-18): the function algebra and the model.**
+* *Reading at names under 4* (`ReadNamesFunc`, as above): `VarSymb.readNames_shift`,
+  `Term.readNames_shift`, `VarSymb.content_readNames_succ`; `applyG_readNames`'s `dup`/`dkeep`
+  cases.
+* *`GCanonAlg`*: the syntactic half of `GCanonFunc` (path translations against the operations a
+  map is built of: `eTrK`, `pTrK`, `collapse_pTrK`, `pTr_applyG`, `pTrXK_applyG`, `pTrXK_box`,
+  `pTrXK_pair`, …), split out under `NoArrowWit` so both models on the growing tree use it.
+  `groot` and `gserial` moved down to `GCanonPath`.
+* *`OGFunc`*: `ogden_boxtm_path`, `ogden_diatm_mem`/`_cont`, `ogden_dup` (along the composite),
+  `ogkeep` and `ogden_dkeep` (the extent pulled back, `ext (keep_a x) = {b | a ; b ∈ ext x}`);
+  `IdName.readAt_applyG`, ⭐`ogden_readAt_boxIn` (a necessary body read at the name denotes its
+  collapse: M2's `rdenO_selfTerm_boxIn`), `ogContent_applyG`, `ogContent_pair`, `ogContent_box`;
+  `ograwEval`, ⭐`ogden_applyG`, `ogdefinable_rawEval`.
+* *`OGModel`*: `ogframe` (paths, the root, `gserial`), carriers, `ogops`, `ogeval_toDom`, and
+  ⭐`ogmodel`: no shapes, no `Ret`, `RootPoss` empty, `Ind` is equality, `necDup_eval` and
+  `posKeep_full` by definition.
+* *Scope* `ModalSys.OGWeak`: strong T (both forms) and strong 4 (both lifts) off — 4d — and
+  **strong D off for now**: its law needs a `◇_x` child in the extent (the bridge, `glex` at
+  `¬◇⁰ᵀ_{x.keep} ⊤`, and the translation of `◇⁰ᵀ` being identity presence of `kw`), which is the
+  truth lemma's identity case; step 4 proves it and drops `noDS`.
+* `OGModel` replaces `OGDom` in `TOP`.  M2's `ModalSys.opt_absurd` sits on `NoFourO`'s files;
+  `OGModel` has a local `og_absurd` (to merge when M2's files leave `NoFourO`).
+*Next, step 4:* the truth lemma along paths, with the bridge for `◇_x` and the identity case.

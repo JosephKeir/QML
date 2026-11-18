@@ -1,4 +1,4 @@
-import QML.QML_v12m_TCanonRead
+import QML.QML_v12m_ReadName
 import QML.QML_v12m_CanonFunc
 
 /-!
@@ -19,10 +19,10 @@ mirroring `collapse`'s versions:
 
 namespace V12M
 
--- `NoFourO` is a scope assumption (4 off with `Opt`, until 4c), asked of every declaration
+-- With 4 too (docs §12.56, step 3): reading at names commutes with 4's shift
 set_option linter.unusedSectionVars false
 
-variable [ModalSys] [ModalSys.NoFourO]
+variable [ModalSys]
 
 /-! ## No reachable `at` step -/
 
@@ -66,7 +66,8 @@ theorem Ctx.RefNoAt.boxIn {Γ : Ctx} (h : Γ.RefNoAt) : Γ.boxIn.RefNoAt := by
         | keep => exact ⟨nofun, h u _ (Ctx.boxIn_keep hv).2.1⟩
         | _ => first | exact absurd rfl hs | cases hv
 
-theorem Ctx.RefNoAt.diaIn {Γ : Ctx} (h : Γ.RefNoAt) (x : VarSymb) : (Γ.diaIn x).RefNoAt := by
+theorem Ctx.RefNoAt.diaIn {Γ : Ctx} (h : Γ.RefNoAt) (x : VarSymb)
+    (hk : ModalSys.keepOpt = false := by keepopt_off) : (Γ.diaIn x).RefNoAt := by
   intro v
   induction v with
   | root _ => intro _ _; trivial
@@ -88,7 +89,7 @@ theorem Ctx.RefNoAt.diaIn {Γ : Ctx} (h : Γ.RefNoAt) (x : VarSymb) : (Γ.diaIn 
         | keep => exact ⟨nofun, h u _ (Ctx.boxIn_keep (Γ := Γ) hv).2.1⟩
         | «at» =>
             have := (Ctx.diaIn_at hv).1
-            rw [show ModalSys.keepOpt = false by keepopt_off] at this
+            rw [hk] at this
             cases this
         | _ => exact absurd rfl hs
 
@@ -152,7 +153,14 @@ theorem Ctx.RefFix.diaIn {ν : VarSymb → Option VarSymb} {k : ℕ} {Γ : Ctx} 
         | none => rw [hU] at hv; cases hv
         | some U => rw [VarSymb.readNames_struct hs, ih U hU]
       · rw [Ctx.ref_step_nonproj _ _ hs] at hv
-        have hl := Ctx.diaIn_level hv
+        by_cases hat : s = .at
+        · -- T and 4 with `Opt`: the kept content `x.keep.at`, a level below the names
+          subst hat
+          obtain ⟨-, rfl, hX⟩ := Ctx.diaIn_at hv
+          rw [VarSymb.readNames_proj (s := .at) rfl (fun e => by cases e.1),
+            VarSymb.readNames_level_succ (s := .keep) rfl, h x _ hX]
+        have hl : s.isProj = false := by
+          cases s <;> first | rfl | exact absurd rfl hat | exact absurd rfl hs
         rw [VarSymb.readNames_level_succ hl]
         cases s with
         | dia =>
@@ -216,6 +224,18 @@ theorem VarSymb.inner_readNames_succ {ν : VarSymb → Option VarSymb} {k : ℕ}
   · have hk' : ModalSys.keepOnly = false := Bool.eq_false_iff.mpr hk
     rw [VarSymb.inner_box hk', VarSymb.inner_box hk', VarSymb.readNames_level_succ (s := .box) rfl]
 
+/-- A possible object's content read at names one level in is the renamed object's content: the
+    `at` of `x.keep.at` sits a level below the names. -/
+theorem VarSymb.content_readNames_succ {ν : VarSymb → Option VarSymb} {k : ℕ} (w : VarSymb) :
+    w.content.readNames ν (k + 1) = (w.readNames ν k).content := by
+  by_cases hk : ModalSys.keepOpt = true
+  · rw [VarSymb.content_keepOpt hk, VarSymb.content_keepOpt hk,
+      VarSymb.readNames_proj (s := .at) rfl (fun e => by cases e.1),
+      VarSymb.readNames_level_succ (s := .keep) rfl]
+  · have hk : ModalSys.keepOpt = false := Bool.eq_false_iff.mpr hk
+    rw [VarSymb.content_dia hk, VarSymb.content_dia hk]
+    exact VarSymb.readNames_level_succ (s := .dia) rfl
+
 /-- Reading an η-expansion at names expands the renamed address. -/
 theorem Term.readNames_eta {σ : Signature} {ν : VarSymb → Option VarSymb} :
     ∀ {k : ℕ} {Γ₁ Γ₂ : Ctx} (h : Ctx.ReadsNames ν k Γ₁ Γ₂) (w : VarSymb) (T : VarType)
@@ -235,9 +255,7 @@ theorem Term.readNames_eta {σ : Signature} {ν : VarSymb → Option VarSymb} :
         (Term.eta_congr (VarSymb.inner_readNames_succ w) A _ _))
   | _, _, _, h, w, .VTypeDia A, hw =>
       sig_diatm ((Term.readNames_eta (h.diaIn w) w.content A (Ctx.ref_diaIn_content hw)).trans
-        (Term.eta_congr (by
-          rw [VarSymb.content_dia (by keepopt_off), VarSymb.content_dia (by keepopt_off)]
-          exact VarSymb.readNames_level_succ (s := .dia) rfl) A _ _))
+        (Term.eta_congr (VarSymb.content_readNames_succ w) A _ _))
 
 /-! ## Reading at names commutes with collapsing -/
 
@@ -372,7 +390,14 @@ theorem Ctx.RefRNC.diaIn {ν : VarSymb → Option VarSymb} {m : ℕ} {Γ : Ctx}
         | none => rw [hU] at hv; cases hv
         | some U => exact VarSymb.RNC_struct_succ hs (ih U hU)
       · rw [Ctx.ref_step_nonproj _ _ hs] at hv
-        have hl := Ctx.diaIn_level hv
+        by_cases hat : s = .at
+        · -- T and 4 with `Opt`: the kept content `x.keep.at`, a level below the names
+          subst hat
+          obtain ⟨-, rfl, hX⟩ := Ctx.diaIn_at hv
+          exact (VarSymb.RNC_proj (s := .at) rfl).mpr ⟨fun h0 => absurd h0 (by omega),
+            (VarSymb.RNC_level_succ (s := .keep) rfl).mpr (h x _ hX)⟩
+        have hl : s.isProj = false := by
+          cases s <;> first | rfl | exact absurd rfl hat | exact absurd rfl hs
         refine (VarSymb.RNC_level_succ hl).mpr ?_
         cases s with
         | dia =>
@@ -438,6 +463,84 @@ mutual
     termination_by structural _ _ t => t
 end
 
+
+/-! ## Reading at names commutes with 4's shift -/
+
+/-- ⭐**Reading at names at a level above a shift commutes with it**: the inserted `keep` lands
+    below the `at` steps read at level `j + m + 1`, which are read one level further, at
+    `j + m + 2`. -/
+theorem VarSymb.readNames_shift {ν : VarSymb → Option VarSymb} (j : ℕ) :
+    ∀ (v : VarSymb) (m : ℕ),
+      (v.readNames ν (j + m + 1)).shift m = (v.shift m).readNames ν (j + m + 2)
+  | .root _, _ => rfl
+  | .step v s, m => by
+      by_cases hs : s.isProj = true
+      · rw [VarSymb.readNames_proj hs (fun e => by omega), VarSymb.shift_proj hs,
+          VarSymb.shift_proj hs, VarSymb.readNames_proj hs (fun e => by omega),
+          VarSymb.readNames_shift j v m]
+      · have hs : s.isProj = false := Bool.eq_false_iff.mpr hs
+        rw [show j + m + 1 = (j + m) + 1 from rfl, VarSymb.readNames_level_succ hs]
+        cases m with
+        | zero =>
+            rw [VarSymb.shift_level_zero hs, VarSymb.shift_level_zero hs,
+              show j + 0 + 2 = (j + 1) + 1 from rfl, VarSymb.readNames_level_succ hs,
+              VarSymb.readNames_level_succ (s := .keep) rfl]
+            rfl
+        | succ m =>
+            rw [VarSymb.shift_level_succ hs, VarSymb.shift_level_succ hs,
+              show j + (m + 1) + 2 = (j + m + 2) + 1 from rfl, VarSymb.readNames_level_succ hs,
+              show j + (m + 1) = j + m + 1 from rfl, VarSymb.readNames_shift j v m]
+
+mutual
+  theorem Func.readNames_shift {σ : Signature} {ν : VarSymb → Option VarSymb} {j m : ℕ}
+      {Γa Γb Γc Γd : Ctx} (hA : Ctx.ReadsNames ν (j + m + 1) Γa Γb)
+      (D₁ : Ctx.Shifts m Γa Γc) (D₂ : Ctx.Shifts m Γb Γd)
+      (hB : Ctx.ReadsNames ν (j + m + 2) Γc Γd) :
+      {n : ℕ} → (f : Func σ Γa n) →
+      Func.shift D₂ (Func.readNames hA f) = Func.readNames hB (Func.shift D₁ f)
+    | _, .F _ => rfl
+    | _, .eval g t => by
+        change Func.eval (Func.shift D₂ (Func.readNames hA g))
+            (Term.shift D₂ (Term.readNames hA t)) =
+          Func.eval (Func.readNames hB (Func.shift D₁ g))
+            (Term.readNames hB (Term.shift D₁ t))
+        rw [Func.readNames_shift hA D₁ D₂ hB g,
+          eq_of_heq (Sigma.mk.inj (Term.readNames_shift hA D₁ D₂ hB t)).2]
+    termination_by structural _ f => f
+
+  /-- ⭐**Reading at names commutes with 4's shift** below the names' level. -/
+  theorem Term.readNames_shift {σ : Signature} {ν : VarSymb → Option VarSymb} {j m : ℕ}
+      {Γa Γb Γc Γd : Ctx} (hA : Ctx.ReadsNames ν (j + m + 1) Γa Γb)
+      (D₁ : Ctx.Shifts m Γa Γc) (D₂ : Ctx.Shifts m Γb Γd)
+      (hB : Ctx.ReadsNames ν (j + m + 2) Γc Γd) :
+      {T : VarType} → {a : Ann T} → (t : Term σ Γa T a) →
+      (⟨_, Term.shift D₂ (Term.readNames hA t)⟩ : Σ b, Term σ Γd T b) =
+        ⟨_, Term.readNames hB (Term.shift D₁ t)⟩
+    | _, _, .var v _ => sig_var (VarSymb.readNames_shift j v m) _ _
+    | _, _, .func f => by
+        change (⟨_, Term.func (Func.shift D₂ (Func.readNames hA f))⟩ :
+            Σ b, Term σ Γd .Var b) = ⟨_, Term.func (Func.readNames hB (Func.shift D₁ f))⟩
+        rw [Func.readNames_shift hA D₁ D₂ hB f]
+    | _, _, .unit => rfl
+    | _, _, .pair s t =>
+        sig_pair (Term.readNames_shift hA D₁ D₂ hB s) (Term.readNames_shift hA D₁ D₂ hB t)
+    | _, _, .boxtm t =>
+        sig_boxtm (Term.readNames_shift (m := m + 1) hA.boxIn D₁.boxIn D₂.boxIn hB.boxIn t)
+    | _, _, .diatm y hy t => by
+        have key : ∀ (z : VarSymb) (_hz : (y.readNames ν (j + m + 1)).shift m = z)
+            (P : ∃ X, Γd.ref z = some (.VTypeDia X))
+            (h' : Ctx.ReadsNames ν (j + (m + 1) + 2) (Γc.diaIn (y.shift m)) (Γd.diaIn z)),
+            (⟨_, Term.shift D₂ (Term.readNames hA (Term.diatm y hy t))⟩ :
+              Σ b, Term σ Γd _ b) =
+              ⟨_, Term.diatm z P (Term.readNames h' (Term.shift (D₁.diaIn y) t))⟩ := by
+          intro z hz P h'
+          subst hz
+          exact sig_diatm (Term.readNames_shift (m := m + 1) (hA.diaIn y) (D₁.diaIn y)
+            (D₂.diaIn _) h' t)
+        exact key _ (VarSymb.readNames_shift j y m) _ _
+    termination_by structural _ _ t => t
+end
+
 /-! ## Applying a definable map commutes with reading at names -/
 
 section Apply
@@ -473,8 +576,8 @@ theorem varTerm_readNames {ν : VarSymb → Option VarSymb} {k : ℕ} {Γ₁ Γ�
         Term.readNames h (varTerm p)
   | ⟨.var, _⟩ => rfl
 
-/-- ⭐**Applying a definable map commutes with reading at names** (with `Opt` on; 4 off,
-    `ModalSys.NoFourO`). -/
+/-- ⭐**Applying a definable map commutes with reading at names** (with `Opt` on): under 4,
+    `dup` and `dkeep` by `Term.readNames_shift`. -/
 theorem applyG_readNames (hO : ModalSys.Opt = true) :
     ∀ {A B : VarType} (g : GFunc σ A B) {ν : VarSymb → Option VarSymb} {k : ℕ} {Γ₁ Γ₂ : Ctx}
       (h : Ctx.ReadsNames ν k Γ₁ Γ₂) {a : Ann A} (t : Term σ Γ₁ A a),
@@ -526,10 +629,14 @@ theorem applyG_readNames (hO : ModalSys.Opt = true) :
       exact Term.readNames_collapse (j := k) (m := 0) h.boxIn
         (Ctx.collapses_boxIn_self hT Γ₁) (Ctx.collapses_boxIn_self hT Γ₂) h
         (Ctx.refRNC_boxIn_zero _ Γ₁) b
-  | _, _, .dup hF, _, _, _, _, _, _, _ =>
-      (ModalSys.NoFourO.absurd hF).elim
-  | _, _, .dkeep hF, _, _, _, _, _, _, _ =>
-      (ModalSys.NoFourO.absurd hF).elim
+  | _, _, .dup hF, _, k, Γ₁, Γ₂, h, _, .boxtm b => by
+      simp only [applyG, Term.readNames]
+      exact sig_boxtm (sig_boxtm (Term.readNames_shift (j := k) (m := 0) h.boxIn
+        (Ctx.shifts_boxIn_boxIn hF Γ₁) (Ctx.shifts_boxIn_boxIn hF Γ₂) h.boxIn.boxIn b))
+  | _, _, .dkeep hF, _, k, Γ₁, Γ₂, h, _, .diatm x _ c => by
+      simp only [applyG, Term.readNames]
+      exact sig_boxtm (sig_diatm (Term.readNames_shift (j := k) (m := 0) (h.diaIn x)
+        (Ctx.shifts_diaIn_keep hF Γ₁ x) (Ctx.shifts_diaIn_keep hF Γ₂ _) (h.boxIn.diaIn _) c))
 
 end Apply
 
