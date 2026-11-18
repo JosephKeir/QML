@@ -56,9 +56,6 @@ theorem GRPos.congr_cont {s : GW hF M₀} {A : VarType} {C : GAcc hF M₀ s → 
 
 variable (hM₀ : Theory.IsMCS M₀)
 
-/-- A world as a staged theory. -/
-noncomputable abbrev gw (s : GW hF M₀) : BWorld σ := gnodeWorld hF hM₀ s.1 s.2
-
 /-- ⭐**A path in a witness's canonical extent**: under T, its end realises the witness kept
     along it (`kw`); without T, its last edge is made for that witness (`InExt`).  Both recurse
     on the path as the translations do, so along `c :: c' :: P` this is the first edge's kept

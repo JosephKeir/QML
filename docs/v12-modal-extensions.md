@@ -19609,3 +19609,37 @@ shift (`Term.readNames_shift`, the sibling of `Term.readNames_collapse`).
 * `OGModel` replaces `OGDom` in `TOP`.  M2's `ModalSys.opt_absurd` sits on `NoFourO`'s files;
   `OGModel` has a local `og_absurd` (to merge when M2's files leave `NoFourO`).
 *Next, step 4:* the truth lemma along paths, with the bridge for `◇_x` and the identity case.
+
+**§12.56 step 4 built (2026-11-18): the truth lemma, and strong D.**
+* *Chains read at names* (`GTr`): a new link `GTr.rd` (reading at names, carrying `Opt = true`), with
+  its cases in every chain operation (`app`, `box`, `dia`, `idx`, `comp`, `applyG_app` by
+  `applyG_readNames`, `dia_box_mono` by `Term.readNames_mono`, `app_collapse` by
+  `Term.readNames_collapse` with `Ctx.refRNC_boxIn_zero`).  `GTr` is now scoped to `NoArrowWit` and
+  imports only `ReadNamesFunc`; `GTrShape` (shapes, `NoOpt`) dismisses the link (`NPL` is `False`
+  there).  The Opt-off model's realisation chain (`grealC`) is the precedent.
+* *Shared, under `NoArrowWit`:* `GTrPath` (`ptrC`, `ptrXKC`, moved out of `GCanonTerm`); `GPathW`
+  (`pTrW`, `size_pTrW`, `box_mem_path`, moved out of `GTruth`; `pTrW_neg`, moved from `GCluBack`, and new `pTrW_ident`: an
+  identity formula translates to one, body of the same size); `gw` moved to `GCanonPath`;
+  `applyG_keep_eta` moved to `GCanonAlg`.
+* *`OGTerm`* (the term truth lemma, `GCanonTerm`'s route): `ogrdC` (raise the stage, collapse onto
+  the identity view, read at the name), `ogContent_app`; `OGAgree`, `ogagree_of_raw`,
+  `ogagree_boxPush`, `ogagree_diaPush` (one case only: the arrow is in the extent; the view's
+  content `x.keep.at` is the content along the arrow, and its `□` part is `ogContent_box`);
+  ⭐`interp_ogtr`, `ogcanonEnv`, `interp_ogcanon`.
+* *`OGTruth`*: `ogcanon_boxPush_edge`, ⭐`ogsat_boxPush_path`, `og_boxCase`; the identity case
+  ⭐`og_identCase` (M2's `identCase`: the name sentence true, `og_sat_nameSent` from
+  `og_selfContent`; `optT_named`/`named_optT` by soundness, `og_sound`); ⭐**`◇_x χ` through the
+  bridge**: `◇_x χ ⊣⊢ ¬□¬◇⁰ᵀ_{x.keep} χ` (`dia_opt`, `opt_dia`, sound in the model), then the `□`
+  case for `¬◇⁰ᵀ_{x.keep} χ`, whose translations are identity formulas of `χ`'s size, decided by
+  `og_identCase`.  No `◇_x` child and no `◇_x` translation (`pTrXW`, `sat_diaPush_path*`) is
+  needed; the size bound holds since `og_identCase` asks the bound only of the body.
+  ⭐`ogtruth`.
+* *Strong D* (`ogposSerial`): the axiom's Henkin witness `◇_x u`; `◇_x ⊤` through the bridge is a
+  `□`-failure, whose child (`glex`) has the kept witness identity-present (the edge's translation of
+  `◇⁰ᵀ_{x.keep} ⊤` *is* `idPresent` of `wit t x`, definitionally).  `OGWeak.noDS` is gone: the
+  scope is strong T and strong 4 off (4d).
+* `OGTruth` replaces `OGModel` in `TOP`.  Copies to merge at the clean-up: `og_nameSent_mono`
+  (M2's `nameSent_mono`), `og_sig_readNames` (M2's `sig_readNames`), `og_absurd`; `ogw` and `gw`
+  are the same abbreviation.
+*Next, step 5:* completeness — world languages, then presented contexts (flattening, identity
+views opened at the top), into the cube dispatch.

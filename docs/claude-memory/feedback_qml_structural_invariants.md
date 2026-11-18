@@ -24,3 +24,8 @@ hypothesis route mid-milestone if the structural one is expensive, but record it
 (docs §12.30 "To consider") rather than forgetting it. Don't propose polishing passes unprompted
 between milestones. See [[feedback-qml-locally-nameless-obligations]],
 [[feedback-qml-presented-contexts]], [[feedback-qml-principled-over-minimal]].
+
+User (2026-11-18), confirming: get everything working first, then one clean-up pass at the end
+(unused bits, duplicates such as `og_absurd`, temporary scopes) once the target end state is
+reached. **Temporary flags and scope classes (e.g. `ModalSys.OGWeak`) are fine** — record them,
+don't ask permission or stop to justify them, and don't polish mid-programme.

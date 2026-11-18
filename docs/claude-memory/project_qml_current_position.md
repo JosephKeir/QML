@@ -842,7 +842,7 @@ x.keep under keepOpt needs collapse 0 ∘ shift 0 = id on terms), then the rest 
   exists_idName, IdPres, readAt).  GCanonPath rescoped to NoArrowWit (pTrXK, kw usable).
   2c DOMAINS BUILT (OGDom: OGRDom, ogden, ogContent, ogden_mono, ogden_congr, OGDefinable;
   GAcc moved to GCanonPath; OGDom in qbuild TOP).  Strict 44/44 green.  COMMITTED a87f50b.
-  2026-11-18 STEP 3 BUILT (uncommitted): ReadNamesFunc lifted to 4 (readNames_shift; RefFix/RefRNC
+  2026-11-18 STEP 3 BUILT (committed 3658ff4): ReadNamesFunc lifted to 4 (readNames_shift; RefFix/RefRNC
   .diaIn get .at cases since ◇_x views declare x.keep.at; RefNoAt.diaIn takes keepOpt=false);
   GCanonAlg (syntactic half of GCanonFunc, NoArrowWit); groot+gserial moved to GCanonPath; OGFunc
   (ogden_dup, ogkeep/ogden_dkeep, ogden_readAt_boxIn, ogContent_applyG/pair/box, ograwEval,
@@ -850,5 +850,10 @@ x.keep under keepOpt needs collapse 0 ∘ shift 0 = id on terms), then the rest 
   scope class ModalSys.OGWeak: TStrong/TStrongW/FourStrong/FourStrongW/DStrongW off — strong D
   only until step 4 gives a ◇_x child in the extent; local og_absurd).  OGModel replaces OGDom in
   TOP.  Docs §12.56 'step 3 built'.
-  NEXT step 4: truth lemma along paths (bridge for ◇_x, identity case ◇⁰ᵀ_y at a world as M2's
-  TCanonTruth), then drop OGWeak.noDS (posSerial from the ◇_x child).
+  2026-11-18 STEP 4 BUILT (uncommitted): GTr gains GTr.rd (read at names) and moves to
+  NoArrowWit; GTrPath (ptrC/ptrXKC), GPathW (pTrW, box_mem_path, pTrW_neg, pTrW_ident) shared;
+  OGTerm (ogrdC, OGAgree, interp_ogtr, ogcanonEnv); OGTruth (ogsat_boxPush_path, og_boxCase,
+  og_identCase as M2's identCase, ◇_x THROUGH THE BRIDGE — no ◇_x child, ogtruth); strong D
+  (ogposSerial via the bridge + glex), OGWeak.noDS dropped (scope now strong T/4 off only).
+  OGTruth in TOP.  Docs §12.56 'step 4 built'.
+  NEXT step 5: completeness (world languages, presented contexts, cube dispatch).

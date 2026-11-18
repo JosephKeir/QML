@@ -1,10 +1,11 @@
 import QML.QML_v12m_GTrShape
+import QML.QML_v12m_GTrPath
 
 /-!
 # QML v12m — the growing tree's canonical model: the truth lemma for terms
 
-* A path's translations are chains (`ptrC`, `ptrXC`, `ptrXKC`; `pTr_app`, `pTrX_app`,
-  `pTrXK_app`), and so is a realisation (`grealC`, `grealT_app`).
+* A path's translations are chains (`ptrC`, `ptrXKC` in `GTrPath`; `ptrXC`, `pTrX_app`), and so
+  is a realisation (`grealC`, `grealT_app`).
 * `GAgree C env`: every address reads as the denotation of its η-expansion translated by `C`.
   It passes into `□` along an arrow (`gagree_boxPush`) and into `◇_x` along an arrow of `x`'s
   extent, the chain growing by the arrow's path (`gagree_diaPush`), and, where the arrow's end
@@ -34,32 +35,6 @@ variable {σ : Signature} [Countable σ.FuncSyms] [Countable σ.RelSyms]
 /-! ## Paths as chains -/
 
 variable (hM₀ : Theory.IsMCS M₀)
-
-/-- A path's translation of a `□` view, as a chain. -/
-noncomputable def ptrC : (s t : GW hF M₀) → (P : List ℕ) → (h : t.1 = nodeOf s.1 P) → PathOk P →
-    (i : ℕ) → GTr σ ((ctxOf (glat s i)).kView none) (ctxOf (glat t (pstg s t P h i)))
-  | _, _, [], h, hP, i =>
-      .col (Ctx.collapses_boxIn_self hP.T_of_nil _) (.mono (glat_le_of_eq h i) (.nil _))
-  | _, t, [c], h, _, i =>
-      .sub (eS σ _ (fmapL hF M₀ t.1)) (ok_eS_kView (gentOk_box hM₀ ⟨c, h⟩ i))
-        (coh_eS_kView (gentOk_box hM₀ ⟨c, h⟩ i)) (.nil _)
-  | s, t, c :: c' :: P, h, _, i =>
-      .sh (Ctx.shifts_boxIn_boxIn hF _)
-        (.sub (eS σ (ctxOf (glat (stepW s c (born_step h)) (glstg s (stepW s c (born_step h)) i)))
-            (fmapL hF M₀ (c :: s.1))).box
-          (Subst.ok_box (ok_eS_kView (gentOk_box hM₀ (t := stepW s c (born_step h)) ⟨c, rfl⟩ i)))
-          (Subst.coh_box (ok_eS_kView (gentOk_box hM₀ (t := stepW s c (born_step h)) ⟨c, rfl⟩ i))
-            (coh_eS_kView (gentOk_box hM₀ (t := stepW s c (born_step h)) ⟨c, rfl⟩ i)))
-          (ptrC (stepW s c (born_step h)) t (c' :: P) h (pathOk_cons)
-            (glstg s (stepW s c (born_step h)) i)))
-
-theorem pTr_app : ∀ (s t : GW hF M₀) (P : List ℕ) (h : t.1 = nodeOf s.1 P) (hP : PathOk P)
-    (i : ℕ) {A : VarType} {a : Ann A} (b : Term σ ((ctxOf (glat s i)).kView none) A a),
-    pTr hM₀ s t P h hP i b = (ptrC hM₀ s t P h hP i).app b
-  | _, _, [], _, _, _, _, _, _ => rfl
-  | _, _, [_], _, _, _, _, _, _ => rfl
-  | s, t, c :: c' :: P, h, _, _, _, _, _ =>
-      pTr_app (stepW s c (born_step h)) t (c' :: P) h (pathOk_cons) _ _
 
 /-- A path's translation of a witness's view, as a chain. -/
 noncomputable def ptrXC : (s t : GW hF M₀) → (P : List ℕ) → (h : t.1 = nodeOf s.1 P) → (i : ℕ) →
@@ -92,44 +67,6 @@ theorem pTrX_app : ∀ (s t : GW hF M₀) (P : List ℕ) (h : t.1 = nodeOf s.1 P
   | _, _, [_], _, _, _, _, _, _, _, _ => rfl
   | s, t, c :: c' :: P, h, _, _, _, hm, _, _, _ =>
       pTrX_app (stepW s c (born_step h)) t (c' :: P) h _ _ _ hm _
-
-/-- A path's translation of a witness's view with the witness kept, as a chain. -/
-noncomputable def ptrXKC : (s t : GW hF M₀) → (P : List ℕ) → (h : t.1 = nodeOf s.1 P) →
-    (i : ℕ) → (x : VarSymb) → (∃ X, (ctxOf (glat s i)).ref x = some (.VTypeDia X)) →
-    GTr σ ((ctxOf (glat s i)).kView (some x))
-      ((ctxOf (glat t (pstg s t P h i))).kView (some (kw s t P h x)))
-  | _, _, [], h, i, _, _ => .mono ((glat_le_of_eq h i).kView _) (.nil _)
-  | _, t, [c], h, i, x, hx =>
-      .sh (Ctx.shifts_diaIn_keep hF _ x)
-        (.sub ((eS σ (ctxOf (glat t (glstg _ t i))) (fmapL hF M₀ t.1)).dia (.step x .keep)
-            (wit t x))
-          (Subst.ok_dia (ok_eS_kView (gentOk_box hM₀ ⟨c, h⟩ i)) (Ctx.exists_keep_dia hF hx)
-            ((coh_eS_kView (gentOk_box hM₀ ⟨c, h⟩ i))
-              (.step x .keep) _ (Ctx.exists_keep_dia hF hx).choose_spec []))
-          (Subst.coh_dia (ok_eS_kView (gentOk_box hM₀ ⟨c, h⟩ i))
-            (coh_eS_kView (gentOk_box hM₀ ⟨c, h⟩ i)) (Ctx.exists_keep_dia hF hx)) (.nil _))
-  | s, t, c :: c' :: P, h, i, x, hx =>
-      .sh (Ctx.shifts_diaIn_keep hF _ x)
-        (.sub ((eS σ (ctxOf (glat (stepW s c (born_step h)) (glstg s (stepW s c (born_step h)) i)))
-            (fmapL hF M₀ (c :: s.1))).dia (.step x .keep) (wit (stepW s c (born_step h)) x))
-          (Subst.ok_dia (ok_eS_kView (gentOk_box hM₀ (t := stepW s c (born_step h)) ⟨c, rfl⟩ i))
-            (Ctx.exists_keep_dia hF hx)
-            ((coh_eS_kView (gentOk_box hM₀ (t := stepW s c (born_step h)) ⟨c, rfl⟩ i))
-              (.step x .keep) _ (Ctx.exists_keep_dia hF hx).choose_spec []))
-          (Subst.coh_dia (ok_eS_kView (gentOk_box hM₀ (t := stepW s c (born_step h)) ⟨c, rfl⟩ i))
-            (coh_eS_kView (gentOk_box hM₀ (t := stepW s c (born_step h)) ⟨c, rfl⟩ i))
-            (Ctx.exists_keep_dia hF hx))
-          (ptrXKC (stepW s c (born_step h)) t (c' :: P) h (glstg s (stepW s c (born_step h)) i)
-            (wit (stepW s c (born_step h)) x) (wit_ref hM₀ (born_step h) i hx)))
-
-theorem pTrXK_app : ∀ (s t : GW hF M₀) (P : List ℕ) (h : t.1 = nodeOf s.1 P) (i : ℕ)
-    (x : VarSymb) (hx : ∃ X, (ctxOf (glat s i)).ref x = some (.VTypeDia X)) {A : VarType}
-    {a : Ann A} (u : Term σ ((ctxOf (glat s i)).kView (some x)) A a),
-    pTrXK hM₀ s t P h i x hx u = (ptrXKC hM₀ s t P h i x hx).app u
-  | _, _, [], _, _, _, _, _, _, _ => rfl
-  | _, _, [_], _, _, _, _, _, _, _ => rfl
-  | s, t, c :: c' :: P, h, _, _, _, _, _, _ =>
-      pTrXK_app (stepW s c (born_step h)) t (c' :: P) h _ _ _ _
 
 /-- ⭐**A realisation, as a chain**: abstract the witness's content, collapse the `□` view and
     substitute the datum's content (`Term.realiseAtA`), after weakening to a stage above the

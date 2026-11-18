@@ -13,9 +13,8 @@ The end-state canonical model for T and 4 with `Opt` (docs §12.56, step 3), as 
 * ⭐`ogmodel`: no shapes, no `Ret`, no root possibilities (`RootPoss` is empty), `Ind` is
   equality.  `necDup_eval` and `posKeep_full` hold by definition.
 
-Strong T, strong 4 and strong D are not yet covered (`ModalSys.OGWeak`, a scope assumption):
-strong T and strong 4 are 4d; strong D needs a `◇_x` child in the extent, which the truth lemma
-(step 4) proves.
+Strong T and strong 4 are not yet covered (`ModalSys.OGWeak`, a scope assumption; 4d).  Strong D
+holds through the bridge (`ogposSerial`).
 -/
 
 namespace V12M
@@ -23,13 +22,12 @@ namespace V12M
 set_option linter.unusedSectionVars false
 
 /-- **Scope of the `◇⁰` model on the growing tree** (docs §12.56): strong T and strong 4 off
-    (4d builds them), and strong D off until the truth lemma gives a `◇_x` child in the extent. -/
+    (4d builds them). -/
 class ModalSys.OGWeak [ModalSys] : Prop where
   noTS : ModalSys.TStrong = false
   noTSW : ModalSys.TStrongW = false
   noFS : ModalSys.FourStrong = false
   noFSW : ModalSys.FourStrongW = false
-  noDS : ModalSys.DStrongW = false
 
 theorem ModalSys.OGWeak.not_liftableR [ModalSys] [ModalSys.OGWeak] :
     ∀ {T : VarType}, T.liftableR = false
@@ -293,6 +291,42 @@ theorem ogeval_toDom : ∀ {A C : VarType} (g : GFunc σ A C) (s : GW hF M₀) (
   | _, _, .dup _, _, _, _ => rfl
   | _, _, .dkeep _, _, _, _ => rfl
 
+/-! ## Strong D -/
+
+/-- ⭐**Strong D's law**: the axiom's Henkin witness is a possible term `◇_x u`; through the bridge
+    `◇_x ⊤` is `¬□¬◇⁰ᵀ_{x.keep} ⊤`, whose `□`-failure child (`glex`) has the kept witness
+    identity-present, so it is in the extent. -/
+theorem ogposSerial (hDS : ModalSys.DStrongW = true) (s : GW hF M₀) :
+    ∃ p : (ogframe hF hT hO hM₀).Pos .VTypeOne s, Nonempty (ogposEval hT hO hM₀ p).1 := by
+  have hax : (WFF.somePoss : WFF σ ((ogw hM₀ s).ctx 0) 0) ∈ (ogw hM₀ s).M 0 :=
+    BWorld.mem_of_provable (Δ := []) (fun _ h => by simp at h) ⟨Proof.D_ex hDS⟩
+  obtain ⟨j, _, _, t, hmem⟩ := (ogw hM₀ s).exW_term hax
+  match t with
+  | .diatm x hx u =>
+      obtain ⟨X, hX⟩ := id hx
+      have hd : WFF.dia x ⟨X, hX⟩ .top ∈ (ogw hM₀ s).M j := by
+        have e : (WFF.instantiate Ctx.NoSlots.slots (Term.diatm x hx u)
+            (WFF.mono ((ctxOf_le_of_suffix ((ogw hM₀ s).suf (Nat.zero_le j))).insert (.bnd 0)
+              (.VTypeDia .VTypeOne))
+              (.dia (.root (.bnd 0)) ⟨.VTypeOne, Ctx.ref_insert_root _ (.bnd 0) _⟩ .top))) =
+            WFF.dia x ⟨X, hX⟩ .top := rfl
+        rw [← e]
+        exact hmem
+      have hk : ModalSys.keepOpt = true := by
+        simp [ModalSys.keepOpt, ModalSys.keepOnly, hT, hF, hO]
+      have hb := BWorld.mem_of_provable (w := ogw hM₀ s) (Δ := [_])
+        (fun ψ hψ => by rw [List.mem_singleton.mp hψ]; exact hd)
+        ⟨Proof.conv (WFF.diaOpt_ident hO hk x ⟨X, hX⟩ .top)
+          (Proof.dia_opt hO x ⟨X, hX⟩ (Proof.lookup List.mem_cons_self))⟩
+      obtain ⟨t', ⟨c, hc⟩, -, hneg⟩ := glex hM₀ s j _ (((ogw hM₀ s).mcs j).neg_mem_iff.mp hb)
+      have hR : GR s t' := ⟨[c], pathOk_cons, hc⟩
+      obtain ⟨Z, hZ⟩ := kw_decl hM₀ s t' [c] hc j ⟨X, hX⟩
+      refine ⟨⟨ogden hT hO hM₀ s j (Ctx.Le.refl _) (.diatm x hx u), ogdefinable_den _ _⟩,
+        ⟨⟨⟨t', ⟨hR⟩⟩, ?_⟩⟩⟩
+      exact (ogden_diatm_mem (hM₀ := hM₀) (Ctx.Le.refl _) x hx u t' hR [c] hc).mpr
+        ⟨_, Z, hZ, Classical.byContradiction fun h => ((ogw hM₀ t').mcs _).neg_mem_iff.mp hneg
+          (((ogw hM₀ t').mcs _).neg_mem_iff.mpr h)⟩
+
 /-! ## The model -/
 
 /-- No root possibilities: none is kept. -/
@@ -303,8 +337,8 @@ def ogRootKeep (_ : ModalSys.Four = true) {s : (ogframe hF hT hO hM₀).W} (r : 
 variable [ModalSys.OGWeak]
 
 variable (hF) in
-/-- ⭐**The `◇⁰` canonical model on the growing tree** (T and 4 with `Opt`; D free, its strong
-    form and strong T and 4 not yet, `ModalSys.OGWeak`).  No shapes, no `Ret`, no root
+/-- ⭐**The `◇⁰` canonical model on the growing tree** (T and 4 with `Opt`; D in either strength,
+    strong T and 4 not yet, `ModalSys.OGWeak`).  No shapes, no `Ret`, no root
     possibilities; `Ind` is equality; `necDup_eval` and `posKeep_full` hold by definition. -/
 noncomputable def ogmodel : Model.{0, 0} σ where
   frame := ogframe hF hT hO hM₀
@@ -334,7 +368,7 @@ noncomputable def ogmodel : Model.{0, 0} σ where
   posKeep_full _ _ _ := Prod.ext rfl
     (funext fun hS => (og_absurd hO (ModalSys.noOpt_of_shaped hS)).elim)
   posSide_ext hV := (og_absurd hO (ModalSys.noOpt_of_Five hV)).elim
-  posSerial hDS := absurd hDS (by rw [ModalSys.OGWeak.noDS]; decide)
+  posSerial hDS s := ogposSerial hT hO hM₀ hDS s
   Ind o o' := o = o'
   Ind_refl _ := rfl
   posSide_content hV := (og_absurd hO (ModalSys.noOpt_of_Five hV)).elim

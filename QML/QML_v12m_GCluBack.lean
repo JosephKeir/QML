@@ -88,13 +88,6 @@ theorem pTrW_holeAt : ∀ (s t : GW hF M₀) (P : List ℕ) (h : t.1 = nodeOf s.
       rw [WFF.shift_holeAt _ _ Ctx.NoSlots.slots, WFF.shift_hole, WFF.subst_holeAt]
       exact pTrW_holeAt (stepW s c (born_step h)) t (c' :: P) h _ _ _ ψ
 
-theorem pTrW_neg : ∀ (s t : GW hF M₀) (P : List ℕ) (h : t.1 = nodeOf s.1 P) (hP : PathOk P)
-    (i : ℕ) (φ : WFF σ ((ctxOf (glat s i)).kView none) 0),
-    pTrW hM₀ s t P h hP i φ.neg = (pTrW hM₀ s t P h hP i φ).neg
-  | _, _, [], _, _, _, _ => rfl
-  | _, _, [_], _, _, _, _ => rfl
-  | _, t, _ :: c' :: P, h, _, _, _ => pTrW_neg _ t (c' :: P) h _ _ _
-
 /-- ⭐**What a far world has of a formula's preimage is possible here.**  Otherwise its negation is
     necessary here, so at the root, whose path carries it to the far world (`box_pathO_iff`,
     `box_mem_path`). -/

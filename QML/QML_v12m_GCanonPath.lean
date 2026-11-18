@@ -600,6 +600,10 @@ theorem kw_append : ∀ (P : List ℕ) {s t u : GW hF M₀} (Q : List ℕ) (h₁
 
 /-! ## The root, and seriality -/
 
+variable (hM₀) in
+/-- A world as a staged theory. -/
+noncomputable abbrev gw (s : GW hF M₀) : BWorld σ := gnodeWorld hF hM₀ s.1 s.2
+
 variable (hF M₀) in
 /-- The root of the tree. -/
 def groot : GW hF M₀ := ⟨[], 0, trivial⟩
