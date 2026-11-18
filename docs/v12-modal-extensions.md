@@ -19808,7 +19808,28 @@ witness's content `y.dia` (a level step):
 * Mostly mechanical copies of the `at` versions; the content step's place in the recursion (the
   level branch, not the projection branch) is the only real difference.  To unify at the
   clean-up (one reading with the content step a parameter).
-*Next:* the function-algebra commutation (`ReadNamesFunc`'s sibling: `applyG` through `dup`/`dkeep`,
-`readNamesD` against 4's shift), then the network part (node contexts with witnesses, edge witness
-entries).
+* `QML_v12m_ReadNamesDFunc` (2026-11-18): `Ctx.RefFixD` (with views, `of_noTopDia`),
+  `Term.readNamesD_noDia`, `Term.readNamesD_eta`, ⭐`Term.readNamesD_shift`, ⭐`applyG_readNamesD`
+  (T off, so `extract` is excluded), `WFF.size_readNamesD`.  **(N) is complete.**
+
+**§12.57, the network part: the representation (2026-11-18, reading the code).**  The growing
+tree reuses B's node machinery over `ctxOf l` throughout: `NodeSt` (46 uses in `G*`), `Grows`
+(84), `FwdData` (38), `BWorld` (126), `henkT`.  So the node witnesses go into **B's** node
+languages, as §12.55 expected (B with `◇⁰` meets the same obstruction).
+* *The witnesses are stored, not computed.*  A node's language gains a witness map at its roots,
+  fixed when the node is made (the child's slots: the images `wit t y` of the parent's possible
+  addresses `y`, all roots).  Computing witnesses from the possible references would not survive
+  `Ctx.insert` (it keeps `Γ.wit`), so every Henkin root would break `ctxOf_cons`; a stored map does
+  survive it, so `ctxOf_cons` stays definitional.
+* *Shape:* a language becomes `l` plus `ws : ℕ → Option VarType` (root `free r` is a witness of
+  content `ws r`); the context is `ctxOf l` with that witness map (`ctxOfW`); with `ws` empty it
+  is `ctxOf l`.  `NodeSt`, `Grows`, `FwdData`, `BWorld` take it; B's network and the `Opt`-off
+  trees carry the empty map.
+* *Views are unchanged*: `Γ.boxIn` and `Γ.kView k` read only `Γ`'s references, so the edges'
+  sources do not change; only their targets (and the nodes' theories) do.
+* *Order:* (1) `ctxOfW` and its lemmas beside `ctxOf`'s; (2) `NodeSt`/`Grows`/`FwdData`/`BWorld`
+  over it, B's network carrying the empty map (the risky step: 34 `B*` files, 36 `G*` files; done
+  as a generalisation with `ctxOfW l none = ctxOf l` definitional); (3) the edge witness entries and
+  index map (§12.57); (4) the child's slots at birth; then the domains, model and truth lemma
+  mirroring `OG*`.
 

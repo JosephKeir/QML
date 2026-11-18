@@ -881,5 +881,7 @@ x.keep under keepOpt needs collapse 0 ∘ shift 0 = id on terms), then the rest 
   opened contents in node languages (whole-network change).  6000-10000 lines.  USER CHOSE (N).
   (N) FIRST PART BUILT (uncommitted): ReadNamesD, ReadNamesSubstD, ReadNameD (roundTripD,
   opt_namedD, named_optD), SemReadNamesD; ReadNameD/SemReadNamesD added to TOP.  Docs §12.57
-  '(N), first part built'.  NEXT: ReadNamesFunc's sibling (applyG via dup/dkeep, readNamesD vs
-  shift), then network part (nodeCtx with witnesses, edge witness entries, index map).
+  '(N), first part built'; committed bae642d.  ReadNamesDFunc BUILT: (N) COMPLETE.  NETWORK PART
+  PLANNED (docs §12.57 'the network part: the representation'): stored witness map ws at roots in
+  B's node languages (ctxOfW l ws; empty map = ctxOf), through NodeSt/Grows/FwdData/BWorld; views
+  unchanged.  NEXT: step (1) ctxOfW + lemmas, (2) the generalisation through B and G.
