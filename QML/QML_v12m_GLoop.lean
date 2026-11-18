@@ -16,11 +16,11 @@ transfer consistent.
 
 namespace V12M
 
--- The growing tree is built in the `◇⁰`-free language: `NoOpt` is a scope assumption, asked of
--- every declaration (4 with `Opt` reads it in 4c, docs §12.53)
+-- The network translates views into flat languages, which have no witnesses: `NoArrowWit` is a
+-- scope assumption (no arrow witnesses: `Opt` off, or T and 4 with it; docs §12.55, §12.56)
 set_option linter.unusedSectionVars false
 
-variable [ModalSys] [ModalSys.NoOpt]
+variable [ModalSys] [ModalSys.NoArrowWit]
 
 open BArrow GArrow
 

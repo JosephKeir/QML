@@ -19406,3 +19406,115 @@ injective, `VarSymb.shift_injective`), `shift_subst` (`Subst.shiftCorr_optInT`,
 
 *Next* (§12.53): 4c-i (K4/KD4 completeness with `◇⁰`), 4c-ii (KT4/KDT4: the staged canonical
 model's `KeepOff` scope lifted), 4d (strong 4), 4e (`GKN` with 4).
+
+### 12.55 4c: the growing tree with `◇⁰` — the edge obstruction *(2026-11-18, paper + reading the code)*
+
+**The obstruction (K4, KD4 only).**  4 lives on the growing tree (`GNet*`, `GCanon*`, `GTruth`), whose
+nodes have flat, root-only languages `ctxOf l` (`BArrow.NodeSt`, shared with B's network).  An edge
+`p → c` translates the parent's view `(ctxOf l_p).kView k` into `ctxOf l_c` by `WFF.subst` with the
+edge's entries (`eS`, `fmapL`).  With `Opt` and `keepOpt` off, that view has **arrow witnesses** (each
+possible root `x` of `p`, `Ctx.boxIn_wit`), and its formulas may contain `◇⁰_x ψ`.  `WFF.subst`
+sends a witness to a witness of the target (`WitE.ren`/`.tm`, `OkW` asks `Δ.wit z`), and a flat
+language has none.  So `◇⁰` cannot cross an edge as the tree stands; the staged tree (M1) never met
+this because its children's languages are views, which keep their witnesses.
+
+**T + 4 (KT4, KDT4) does not meet it.**  Under `keepOpt` the `□` view declares no arrow witnesses
+(`boxIn_wit` is three-part), and identity witnesses are derived from `ref` (`Ctx.witT`), which a flat
+language has: the edge sends `x.keep ↦ v` and `◇⁰ᵀ_{x.keep} ψ ↦ ◇⁰ᵀ_v ψ'`, which `WFF.subst`'s
+`.ident` case already does.  So 4c-ii needs no change to the edges or the node languages.
+
+**Three ways for K4 and KD4.**
+* *(D) Node languages carry witness slots.*  A node's list gains a second kind of entry, a witness
+  slot `◇X` at `.free n` (no declared variable there; `(.free n).dia` declared once opened).
+  Committing a possible root `x` of `p` along an edge gives the child `x.keep`'s variable (as now)
+  **and** a witness slot for `x`; the edge sends witness `x ↦ .ren slot`.  The child decides
+  `◇⁰_slot ⊤` itself, and a new round operation opens a present slot, conservatively
+  (`Proof.unopens`, M1's argument without the second pass).  Extents compose as §12.12 (1): `[c]` is in
+  `ext x` when `x`'s slot is present at `c`, and `c :: P` when `P` is in the extent of `x.keep`'s
+  image at `c`.
+  * Substitution stays a homomorphism; no core lemma changes.
+  * Precedents: M1's children opening their present witnesses (`OCanonChild`, `Proof.unopens`), and
+    §12.52's home witnesses (witness keys inserted into a flat context, planned for `GKN`-B).
+    Semantically sound as is: `Env.wit` is per witness (§12.52 item 1).
+  * Cost: `NodeSt`'s language changes from `List VarType` to a list of entries, through every `G*`
+    file (≈ 600 uses of `ctxOf`) and B's network, which shares `NodeSt` (B with `Opt` meets the same
+    obstruction on its flat network, so it is work B needs anyway).  Rough size 4 000-7 000.
+* *(A) Optional witness entries in substitution.*  `WitE` gains `val t` (present, content `t`) and
+  `none` (absent); `WFF.subst`'s `optx` case reads the entry (`◇⁰_y ψ ↦ ψ[y.dia ↦ t]`, or `⊥`).
+  * Node languages unchanged.
+  * But substitution stops being a homomorphism on `◇⁰`: every lemma by induction through
+    `WFF.subst` gains two cases (`Subst`, `SubstComp`, `SubstCongr`, `SubstCompose`, `ShiftSubst`,
+    `SubstShift`, `SubstTwice`, `ProofSubst`, `sat_subst`, …), and closure of proofs under it must be
+    checked rule by rule.  It is §12.12 (2)'s "optional terms", which §12.52 replaced by witnesses.
+    Rough size 3 000-6 000, most of it in the core.
+* *(E) A separate elimination.*  A new homomorphism `WFF.unopt L`, reading the top witnesses by a
+  presence pattern, applied before the edge substitution.  Core untouched, but a new operation with
+  its own lemma kit (mono, subst, shift along paths, sat), the size of `collapse`'s.
+
+**Recommendation: (D)**, and **4c-ii before 4c-i**: KT4 and KDT4 need none of this, so the large
+part of 4c (identity names, extents by identity presence, the end of `Here`, realisation and `GKeep`
+for T + 4) can go first on the tree as it is.
+
+**Decided (user, 2026-11-18): (D), witness slots in node languages; and 4c-ii before 4c-i.**  Order
+now: 4c-ii (KT4, KDT4 with `◇⁰` on the tree as it is), 4c-i (K4, KD4: witness slots, then the tree),
+4d, 4e.
+
+### 12.56 4c-ii: KT4 and KDT4 with `◇⁰` on the growing tree — scope *(2026-11-18, paper)*
+
+**Shape: a parallel model, as M1 and M2 were.**  The `◇⁰` canonical model on the growing tree is
+built beside `GCanon*`/`GTruth` (new files), over the same network.  It is the end-state model (no
+shapes, no `Here`, no realisation, `Ind := Eq`); the `Opt`-off T + 4 model (`GKeep`, `GLeaf*`,
+`GTemplate`, `GLaws`, `World.real`) retires with the `Opt` flag.  Weak T, D and weak 4 first; strong
+T and strong 4 are 4d.
+
+**Step 1: the network under "no arrow witnesses".**  The network (`GNet*`, `GLocal`, `GFwd`,
+`GChild`, `GLift`, `GFair`, `GLimit`, `GAbs`) asks `NoOpt` only to rule out arrow witnesses in the
+views it translates (`ok_eS_kView`'s `wit_triv`; `GTransfer`'s `Opt = false`).  The scope becomes a
+class saying a `□` view has none, `Opt → keepOpt` (under 4: `Opt → T`).  Under `Opt` children are
+`□`-failure children only (M1's "one kind of child"): `◇_x φ` is `◇ ◇⁰ᵀ_{x.keep} φ′` by the
+bridge, so the `◇_x` kind (`kView (some x)`, whose content would be `x.keep.at`) is made only with
+`Opt` off.
+
+**Step 2: domains and denotations.**  Arrows are paths, as `GCanonDom`/`GCanonPath`, the empty path
+the identity (T).
+* *Extents by identity presence, uniformly:* `P ∈ ext x` iff the path translation of
+  `◇⁰ᵀ_{x.keep} ⊤` (a `□`-view formula) lies in the theory at `P`'s end (`pTrW`).  At `P = []` the
+  translation is the collapse, `◇⁰ᵀ_x ⊤` (`collapse_keep_zero`); along `c :: P` it is the kept
+  formula translated along the rest, so `ext` composes by construction (`a ; id = a`).
+* *Contents at identity names:* along `P ∈ ext x`, the content is read at a Henkin name of the
+  translation of `∃e. ◇⁰ᵀ_{x.keep} (x.keep.at ≡ e)` (`Proof.opt_nameT`); a body is translated along
+  `P` and read at the name (M2's `selfTerm`).  Any name will do (`hereO_fun`).
+* Raw objects without shapes (`TCanonDom`'s `RDomO`, along paths); weakening and stage independence.
+
+**Step 3: the function algebra and the model.**  `dup` along composites (`grden_dup`), keep along
+paths (`posKeep`: `ext (keep_a x) = {b | a ; b ∈ ext x}` by the composing definition), `extract`
+at the identity (T), seriality (D, `glex`).  No `Ret`, no shapes.
+
+**Step 4: the truth lemma.**  As `GTruth` along paths, with the bridge for `◇_x`, and the identity
+case `◇⁰ᵀ_y ψ` at a world: presence and the name (M2's `TCanonTruth`).
+
+**Step 5: completeness.**  For world languages, then presented contexts: flattening (`GFlat`) and
+identity views opened at the top (M2's route 2, `CtxExpr.normT`, `complete_optInT`).  Into the cube
+dispatch where KT4/KDT4 with `Opt` sit.
+
+**Sizes, rough.**  Step 1 300-800; 2 800-1 500; 3 1 000-2 000; 4 800-1 500; 5 300-600.
+
+**§12.56 step 1 built (2026-11-18): the network under "no arrow witnesses".**  The network files
+(`GItems`, `GSyntax`, `GAbs`, `GLocal`, `GFwd`, `GLift`, `GChild`, `GLoop`, `GLoopStep`, `GNet`,
+`GView`, `GViewSubst`, `GNetOps`, `GFair`, `GChain`, `GLimit`) are scoped to
+`ModalSys.NoArrowWit` (`Opt → keepOpt`) instead of `NoOpt`; `NoOpt` gives it by instance, so the
+canonical models above are unchanged.
+* *Witness clauses* come from the scope: `Ctx.boxIn_noWit`, `Ctx.diaIn_noWit`, `kView_noWit`;
+  the tactics `wit_triv`, `wit_refl` gain clean-failing alternatives (`nowit_at h`: `cases`, `rw`,
+  `simp`, never `nomatch`, which logs instead of failing inside `first`).  `GTransfer` lost its
+  `Opt = false` argument.
+* *The `◇_x` kind only with `keepOpt` off* (`KindOk k`): under T and 4 with `Opt` a `◇_x` view's
+  content is `x.keep.at`, whose index comes from `x.keep`'s entry, so it cannot go to a variable of
+  its own.  `KDecl`, `KContent` and `KOld` became structures carrying `kind : KindOk k` (with a
+  coercion, so `hk x rfl` still reads the declaration); the tactic `kok` reads it off any of them.
+  `mkChild` makes a `◇_x` child only with `keepOpt` off (`◇_x φ` is then a `□`-failure via the
+  bridge); `Good.kindOk`, `lkd_ok` in the limit; `child_dia`, `glexX` take `keepOpt = false`.
+* *Strong 4's view tuples* (`viewTuple`, `LiftAdm`'s third disjunct, `GView`'s pull-backs) take
+  `keepOpt = false`; `GViewSubst`'s view-tuple part is scoped to `NoOpt` (sections `ViewTuple`,
+  `ViewTupleBox`); 4d redoes them with `◇⁰`.  The derived lifts (`kKeepLift`'s 5 branches,
+  `kLiftAx`) take Five, which leaves `Opt` off (`five_of_liftable`).

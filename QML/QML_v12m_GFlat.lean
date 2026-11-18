@@ -67,9 +67,10 @@ noncomputable def _root_.V12M.CtxExpr.gchain (hF : ModalSys.Four = true) :
       ⟨((e.gchain hF h hv.1).2.witness hv.2.choose_spec).choose ::
           (e.gchain hF h hv.1).1.map VarType.gc,
         ((e.gchain hF h hv.1).2.dia hv.2.choose_spec).snoc
-          (gpair hF _ (some _) _ fun _ e' => by
+          (gpair hF _ (some _) _ ⟨fun _ e' => by
             cases e'
-            exact ((e.gchain hF h hv.1).2.witness hv.2.choose_spec).choose_spec)
+            exact ((e.gchain hF h hv.1).2.witness hv.2.choose_spec).choose_spec,
+            fun _ _ => by keepopt_off⟩)
           inferInstance⟩
   | .optIn _ _ _, _, hv => absurd hv (CtxExpr.views_optIn_false ModalSys.NoOpt.noOpt)
 

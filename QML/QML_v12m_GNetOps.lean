@@ -19,11 +19,11 @@ The operations on a growing tree besides `realF`, each preserving `Good`:
 
 namespace V12M
 
--- The growing tree is built in the `◇⁰`-free language: `NoOpt` is a scope assumption, asked of
--- every declaration (4 with `Opt` reads it in 4c, docs §12.53)
+-- The network translates views into flat languages, which have no witnesses: `NoArrowWit` is a
+-- scope assumption (no arrow witnesses: `Opt` off, or T and 4 with it; docs §12.55, §12.56)
 set_option linter.unusedSectionVars false
 
-variable [ModalSys] [ModalSys.NoOpt]
+variable [ModalSys] [ModalSys.NoArrowWit]
 
 namespace GArrow
 
@@ -400,7 +400,9 @@ noncomputable def childSeed (hF : ModalSys.Four = true) (L : List VarType)
 
 open Classical in
 /-- ⭐A new child for a failing `□φ`, or a true `◇_x φ`, of the node `s`'s theory — given as a
-    formula over an earlier list of its variables. -/
+    formula over an earlier list of its variables.  A `◇_x` child only with `keepOpt` off
+    (`KindOk`); under T and 4 with `Opt`, `◇_x φ` is `◇ ◇⁰ᵀ_{x.keep} φ′` (the bridge), whose
+    `□`-failure child serves (docs §12.56). -/
 noncomputable def mkChild (hF : ModalSys.Four = true) (N : GNetSt σ) (s : Node) :
     (Σ l : List VarType, WFF σ (ctxOf l) 0) → GNetSt σ
   | ⟨l, φ⟩ =>
@@ -413,12 +415,13 @@ noncomputable def mkChild (hF : ModalSys.Four = true) (N : GNetSt σ) (s : Node)
                   (WFF.mono (ctxOf_le_of_suffix h).boxIn ψ).neg)⟩
                 (ofRen (gchildMap (N.st s).l none))
         | .dia x hx ψ =>
-            if WFF.mono (ctxOf_le_of_suffix h) (.dia x hx ψ) ∈ (N.st s).M then
+            if hk : WFF.mono (ctxOf_le_of_suffix h) (.dia x hx ψ) ∈ (N.st s).M ∧
+                ModalSys.keepOpt = false then
               match hX : (ctxOf (N.st s).l).ref x with
               | some (.VTypeDia X) =>
                   N.newChild s (some x) ⟨childL (N.st s).l (some x) X, complete
                     (childSeed hF (N.st s).l (N.st s).M (k := some x)
-                      (fun _ e => by cases e; exact hX)
+                      ⟨fun _ e => by cases e; exact hX, fun _ _ => hk.2⟩
                       (WFF.mono ((ctxOf_le_of_suffix h).diaIn x) ψ))⟩
                     (ofRen (gchildMap (N.st s).l (some x)))
               | _ => N
@@ -436,7 +439,7 @@ theorem childSeed_ok (hF : ModalSys.Four = true) {L : List VarType}
         (ofRen (gchildMap L k)) := by
   obtain ⟨hS, ht⟩ := complete_spec (gchild_consistent hF hM hk hφ)
   refine ⟨ht, List.suffix_refl _, kDecl_of_kContent hk, entOk_ofRen (itemOk_gchild hF L hk), ?_⟩
-  intro _ ψ hψ
+  intro ψ hψ
   rw [WFF.mono_refl] at hψ
   exact hS (Or.inr ⟨ψ, hψ, rfl⟩)
 
@@ -462,7 +465,8 @@ theorem Good.mkChild
         · split
           · rename_i X hX
             obtain ⟨ht, hf⟩ := childSeed_ok hF hM (k := some x) (φ :=
-              WFF.mono ((ctxOf_le_of_suffix h).diaIn x) ψ) (fun _ e => by cases e; exact hX) hmem
+              WFF.mono ((ctxOf_le_of_suffix h).diaIn x) ψ)
+              ⟨fun _ e => by cases e; exact hX, fun _ _ => hmem.2⟩ hmem.1
             exact hN.newChild hs ht hf
           · exact hN
         · exact hN
@@ -550,7 +554,7 @@ theorem lift_ok (hF : ModalSys.Four = true) {tp tk : NodeSt σ} {k : Option VarS
     ⟨⟨[T.lr], rfl⟩, fun φ hφ => hS₂ (Or.inl ⟨φ, hφ, rfl⟩)⟩, List.suffix_refl _,
     kDecl_mono (ctxOf_le_append [T] tp.l) hk,
     itemOk_gliftZ hF (VarType.keepable_of_liftable hl) (kOld_of_kDecl hk) hf t, ?_⟩
-  intro _ ψ hψ
+  intro ψ hψ
   rw [WFF.mono_refl] at hψ
   exact hS₂ (Or.inr ⟨hk, hf, ψ, hψ, rfl⟩)
 

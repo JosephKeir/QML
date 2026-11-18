@@ -15,11 +15,11 @@ For the chain `gnet hF M₀` (as B's `BFair`):
 
 namespace V12M
 
--- The growing tree is built in the `◇⁰`-free language: `NoOpt` is a scope assumption, asked of
--- every declaration (4 with `Opt` reads it in 4c, docs §12.53)
+-- The network translates views into flat languages, which have no witnesses: `NoArrowWit` is a
+-- scope assumption (no arrow witnesses: `Opt` off, or T and 4 with it; docs §12.55, §12.56)
 set_option linter.unusedSectionVars false
 
-variable [ModalSys] [ModalSys.NoOpt]
+variable [ModalSys] [ModalSys.NoArrowWit]
 
 namespace GArrow
 
@@ -190,7 +190,8 @@ theorem child_box {n : ℕ} {s : Node} (hs : (gnet hF M₀ n).Live s)
 theorem child_dia {n : ℕ} {s : Node} (hs : (gnet hF M₀ n).Live s) {x : VarSymb}
     {hx : ∃ X, (ctxOf ((gnet hF M₀ n).st s).l).ref x = some (.VTypeDia X)}
     {ψ : WFF σ ((ctxOf ((gnet hF M₀ n).st s).l).diaIn x) 0}
-    (hψ : WFF.dia x hx ψ ∈ ((gnet hF M₀ n).st s).M) :
+    (hψ : WFF.dia x hx ψ ∈ ((gnet hF M₀ n).st s).M)
+    (hko : ModalSys.keepOpt = false := by keepopt_off) :
     ∃ m, n ≤ m ∧ ∃ (hsuf : ((gnet hF M₀ n).st s).l <:+ ((gnet hF M₀ m).st s).l) (X : VarType)
       (hX : KContent (ctxOf ((gnet hF M₀ m).st s).l) (some x) X)
       (M' : Set (WFF σ (ctxOf (childL ((gnet hF M₀ m).st s).l (some x) X)) 0)),
@@ -215,8 +216,8 @@ theorem child_dia {n : ℕ} {s : Node} (hs : (gnet hF M₀ n).Live s) {x : VarSy
   obtain ⟨X, hX₀⟩ := hx
   have hX : (ctxOf ((gnet hF M₀ m).st s).l).ref x = some (.VTypeDia X) :=
     (ctxOf_le_of_suffix hsuf).ref hX₀
-  have hk : KContent (ctxOf ((gnet hF M₀ m).st s).l) (some x) X := fun _ e => by
-    cases e; exact hX
+  have hk : KContent (ctxOf ((gnet hF M₀ m).st s).l) (some x) X :=
+    ⟨fun _ e => by cases e; exact hX, fun _ _ => hko⟩
   obtain ⟨hS, -⟩ := complete_spec (gchild_consistent hF hM hk
     (φ := WFF.mono ((ctxOf_le_of_suffix hsuf).diaIn x) ψ) hin)
   have hst : gnet hF M₀ (m + 1) = (gnet hF M₀ m).newChild s (some x)
@@ -225,7 +226,8 @@ theorem child_dia {n : ℕ} {s : Node} (hs : (gnet hF M₀ n).Live s) {x : VarSy
           (WFF.mono ((ctxOf_le_of_suffix hsuf).diaIn x) ψ))⟩
       (ofRen (gchildMap ((gnet hF M₀ m).st s).l (some x))) := by
     rw [gnet_succ_of hF hs']
-    simp only [GNetSt.applyOp, if_pos hlm, GNetSt.mkChild, dif_pos hsuf, if_pos hin]
+    simp only [GNetSt.applyOp, if_pos hlm, GNetSt.mkChild, dif_pos hsuf,
+      dif_pos (show _ ∧ ModalSys.keepOpt = false from ⟨hin, hko⟩)]
     split
     · rename_i X' hX'
       have e : X' = X := by

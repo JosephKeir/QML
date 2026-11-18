@@ -316,6 +316,16 @@ instance ModalSys.KeepOff.ofNoT [ModalSys] [ModalSys.NoT] : ModalSys.KeepOff :=
 instance ModalSys.KeepOff.ofNoFourO [ModalSys] [ModalSys.NoFourO] : ModalSys.KeepOff :=
   ⟨ModalSys.keepOpt_false_of_noFour ModalSys.NoFourO.noFour⟩
 
+/-- **Scope: no arrow witnesses** — a `□` view declares none: `Opt` off, or T and 4 with it
+    (`keepOpt`: views expose only keep, and identity witnesses come from `ref`; docs §12.56).
+    The growing tree's network translates views into flat languages, which have no witnesses
+    (§12.55), so it asks this. -/
+class ModalSys.NoArrowWit [ModalSys] : Prop where
+  noArrowWit : ModalSys.Opt = true → ModalSys.keepOpt = true
+
+instance ModalSys.NoArrowWit.ofNoOpt [ModalSys] [ModalSys.NoOpt] : ModalSys.NoArrowWit :=
+  ⟨fun h => absurd h (by rw [ModalSys.NoOpt.noOpt]; decide)⟩
+
 /-- `keepOpt` is off: `Opt` off (`opt_off`), T off, 4 off, or `keepOnly` off in context.  The
     default for constructions without T and 4 together, or without `Opt`. -/
 macro "keepopt_off" : tactic => `(tactic| first
@@ -1371,6 +1381,33 @@ theorem boxIn_wit {Γ : Ctx} {y : VarSymb} {X : VarType} :
     have hk' : ModalSys.keepOnly = false := by
       simpa [ModalSys.keepOpt, hO] using hk
     rw [if_pos ⟨hO, hk'⟩, hu]
+
+/-- With no arrow witnesses (`ModalSys.NoArrowWit`), a `□` view has no witness. -/
+theorem boxIn_noWit [ModalSys.NoArrowWit] (Γ : Ctx) (y : VarSymb) : Γ.boxIn.wit y = none := by
+  cases h : Γ.boxIn.wit y with
+  | none => rfl
+  | some X =>
+      obtain ⟨hO, hk, -⟩ := boxIn_wit.mp h
+      rw [ModalSys.NoArrowWit.noArrowWit hO] at hk
+      cases hk
+
+omit [ModalSys] in
+/-- Declaring a root keeps the witnesses. -/
+theorem insert_wit (Γ : Ctx) (r : Root) (T : VarType) (y : VarSymb) :
+    (Γ.insert r T).wit y = Γ.wit y := rfl
+
+/-- With no arrow witnesses, a `◇` view has no witness. -/
+theorem diaIn_noWit [ModalSys.NoArrowWit] (Γ : Ctx) (x y : VarSymb) : (Γ.diaIn x).wit y = none :=
+  boxIn_noWit Γ y
+
+/-- `h : Γ.wit y = some X` is absurd: `Γ` has no witnesses, or is a view with no arrow
+    witnesses (`ModalSys.NoArrowWit`).  Fails cleanly otherwise (no `nomatch`). -/
+macro "nowit_at " h:ident : tactic => `(tactic| first
+  | (cases $h:ident; done)
+  | (rw [V12M.Ctx.boxIn_noWit] at $h:ident; cases $h:ident; done)
+  | (rw [V12M.Ctx.diaIn_noWit] at $h:ident; cases $h:ident; done)
+  | (simp only [V12M.Ctx.insert_wit, V12M.Ctx.diaIn_noWit,
+      V12M.Ctx.boxIn_noWit, reduceCtorEq] at $h:ident; done))
 
 /-- A witness of the `□` view, `keepOpt` off by default (`Ctx.boxIn_wit`). -/
 theorem boxIn_wit_mk {Γ : Ctx} {y : VarSymb} {X : VarType} (hO : ModalSys.Opt = true)

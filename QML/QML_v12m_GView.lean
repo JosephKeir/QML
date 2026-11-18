@@ -21,11 +21,11 @@ terms break …").  So strong 4's `◇`-lift lifts only the **generic** possible
 
 namespace V12M
 
--- The growing tree is built in the `◇⁰`-free language: `NoOpt` is a scope assumption, asked of
--- every declaration (4 with `Opt` reads it in 4c, docs §12.53)
+-- The network translates views into flat languages, which have no witnesses: `NoArrowWit` is a
+-- scope assumption (no arrow witnesses: `Opt` off, or T and 4 with it; docs §12.55, §12.56)
 set_option linter.unusedSectionVars false
 
-variable [ModalSys] [ModalSys.NoOpt]
+variable [ModalSys] [ModalSys.NoArrowWit]
 
 open BArrow
 
@@ -329,7 +329,8 @@ theorem getElem_findIdx_boxItems {l : List VarType} {v : VarSymb} {T : VarType}
 
 theorem ok_pullS (hF : ModalSys.Four = true) {σ : Signature} {Γ : Ctx} {l : List VarType}
     {z x : VarSymb} {Z : VarType} (hz : (ctxOf l).ref z = some (.VTypeDia Z))
-    (hx : Γ.ref x = some (.VTypeDia (.VTypeProd Z (itemsTy (boxItems l))))) :
+    (hx : Γ.ref x = some (.VTypeDia (.VTypeProd Z (itemsTy (boxItems l)))))
+    (hk : ModalSys.keepOpt = false := by keepopt_off) :
     Subst.Ok ((ctxOf l).diaIn z) (pullS (σ := σ) (Δ := Γ.diaIn x) l z x) := by
   have hxd : (Γ.diaIn x).ref (.step x .dia) = some (.VTypeProd Z (itemsTy (boxItems l))) :=
     Ctx.ref_diaIn_of hx
@@ -350,7 +351,7 @@ theorem ok_pullS (hF : ModalSys.Four = true) {σ : Signature} {Γ : Ctx} {l : Li
           exact absurd (congrArg (VarSymb.step · Step.dia) (Ctx.diaIn_dia hv).2.1) hvz
       | .step u .at, hv =>
           have := (Ctx.diaIn_at hv).1
-          rw [show ModalSys.keepOpt = false by keepopt_off] at this
+          rw [hk] at this
           cases this
       | .root _, hv => exact hv
       | .step _ .fst, hv => exact hv
@@ -379,9 +380,12 @@ theorem ext_ext : ∀ (v : VarSymb) (p q : List Step), (v.ext p).ext q = v.ext (
 
 theorem coh_pullS (hF : ModalSys.Four = true) {σ : Signature} {Γ : Ctx} {l : List VarType}
     {z x : VarSymb} {Z : VarType} (hz : (ctxOf l).ref z = some (.VTypeDia Z))
-    (hx : Γ.ref x = some (.VTypeDia (.VTypeProd Z (itemsTy (boxItems l))))) :
+    (hx : Γ.ref x = some (.VTypeDia (.VTypeProd Z (itemsTy (boxItems l)))))
+    (hk : ModalSys.keepOpt = false := by keepopt_off) :
     Subst.Coh (pullIdx l z x) ((ctxOf l).diaIn z) (pullS (σ := σ) (Δ := Γ.diaIn x) l z x) := by
-  refine Subst.coh_of (ok_pullS hF hz hx) fun v T _ hv p => ?_
+  refine Subst.coh_of (ok_pullS hF hz hx hk) (fun v T _ hv p => ?_)
+    (hopenT := (fun y X _ _ h _ => absurd (Ctx.diaIn_at h).1 (by rw [hk]; decide)))
+    (hopenToT := (fun y X _ _ h _ => absurd (Ctx.diaIn_at h).1 (by rw [hk]; decide)))
   by_cases hvz : v = .step z .dia
   · subst hvz
     rw [pullS_dia]
@@ -401,7 +405,7 @@ theorem coh_pullS (hF : ModalSys.Four = true) {σ : Signature} {Γ : Ctx} {l : L
           exact absurd (congrArg (VarSymb.step · Step.dia) (Ctx.diaIn_dia hv).2.1) hvz
       | .step u .at, hv =>
           have := (Ctx.diaIn_at hv).1
-          rw [show ModalSys.keepOpt = false by keepopt_off] at this
+          rw [hk] at this
           cases this
       | .root _, hv => exact hv
       | .step _ .fst, hv => exact hv
@@ -534,13 +538,14 @@ theorem pullD_item {σ : Signature} {Δ : Ctx} {l : List VarType} {z x r v : Var
 
 /-- The declared addresses of a `◇` view other than its content are the `□` view's. -/
 theorem diaIn_boxIn_of_ne' {Γ : Ctx} {z v : VarSymb} {T : VarType} (hv : Γ.diaIn z v = some T)
-    (hvz : v ≠ .step z .dia) : Γ.boxIn v = some T := by
+    (hvz : v ≠ .step z .dia) (hk : ModalSys.keepOpt = false := by keepopt_off) :
+    Γ.boxIn v = some T := by
   match v, hv with
   | .step u .dia, hv =>
       exact absurd (congrArg (VarSymb.step · Step.dia) (Ctx.diaIn_dia hv).2.1) hvz
   | .step u .at, hv =>
       have := (Ctx.diaIn_at hv).1
-      rw [show ModalSys.keepOpt = false by keepopt_off] at this
+      rw [hk] at this
       cases this
   | .root _, hv => exact hv
   | .step _ .fst, hv => exact hv
@@ -552,7 +557,8 @@ theorem diaIn_boxIn_of_ne' {Γ : Ctx} {z v : VarSymb} {T : VarType} (hv : Γ.dia
 theorem ok_pullD (hF : ModalSys.Four = true) {σ : Signature} {Γ : Ctx} {l : List VarType}
     {z x r : VarSymb} {Z : VarType} (hz : (ctxOf l).ref z = some (.VTypeDia Z))
     (hx : Γ.ref x = some (.VTypeDia Z))
-    (hr : Γ.ref r = some (.VTypeBox (itemsTy (boxItems l)))) :
+    (hr : Γ.ref r = some (.VTypeBox (itemsTy (boxItems l))))
+    (hk : ModalSys.keepOpt = false := by keepopt_off) :
     Subst.Ok ((ctxOf l).diaIn z) (pullD (σ := σ) (Δ := Γ.diaIn x) l z x r) := by
   refine ⟨fun v T _ hv => ?_, by wit_triv⟩
   by_cases hvz : v = .step z .dia
@@ -583,10 +589,13 @@ theorem ok_pullD (hF : ModalSys.Four = true) {σ : Signature} {Γ : Ctx} {l : Li
 theorem coh_pullD (hF : ModalSys.Four = true) {σ : Signature} {Γ : Ctx} {l : List VarType}
     {z x r : VarSymb} {Z : VarType} (hz : (ctxOf l).ref z = some (.VTypeDia Z))
     (hx : Γ.ref x = some (.VTypeDia Z))
-    (hr : Γ.ref r = some (.VTypeBox (itemsTy (boxItems l)))) :
+    (hr : Γ.ref r = some (.VTypeBox (itemsTy (boxItems l))))
+    (hk : ModalSys.keepOpt = false := by keepopt_off) :
     Subst.Coh (pullDIdx l z x r) ((ctxOf l).diaIn z)
       (pullD (σ := σ) (Δ := Γ.diaIn x) l z x r) := by
-  refine Subst.coh_of (ok_pullD hF hz hx hr) fun v T _ hv p => ?_
+  refine Subst.coh_of (ok_pullD hF hz hx hr hk) (fun v T _ hv p => ?_)
+    (hopenT := (fun y X _ _ h _ => absurd (Ctx.diaIn_at h).1 (by rw [hk]; decide)))
+    (hopenToT := (fun y X _ _ h _ => absurd (Ctx.diaIn_at h).1 (by rw [hk]; decide)))
   by_cases hvz : v = .step z .dia
   · subst hvz
     rw [pullD_dia]
@@ -631,9 +640,10 @@ namespace GArrow
 /-- ⭐**The view tuple** of a possible address `z` of a world language: under `◇_z`, its content
     beside the language's kept items — the generic possible object of `z`'s view. -/
 def viewTuple (hF : ModalSys.Four = true) {σ : Signature} (l : List VarType) (z : VarSymb)
-    (Z : VarType) (hz : (ctxOf l).ref z = some (.VTypeDia Z)) : LTerm σ :=
+    (Z : VarType) (hz : (ctxOf l).ref z = some (.VTypeDia Z))
+    (hk : ModalSys.keepOpt = false := by keepopt_off) : LTerm σ :=
   ⟨l, .VTypeDia (.VTypeProd Z (itemsTy (boxItems l))), _,
-    .diatm z ⟨Z, hz⟩ (.pair (Term.eta (.step z .dia) Z (Ctx.ref_diaIn_of hz))
+    .diatm z ⟨Z, hz⟩ (.pair (Term.eta (.step z .dia) Z (Ctx.ref_diaIn_of hz hk))
       (Term.mono (Ctx.le_boxIn_diaIn _ z) (itemsTm (boxItems l) (boxItems_ref hF l)).2))⟩
 
 /-- ⭐**The `□` view tuple** of a world language: the tuple of its `□` view's items, under `□` —
@@ -658,7 +668,7 @@ def etaBox {σ : Signature} (l : List VarType) (z : VarSymb) (A : VarType)
     addresses are lifted one by one and terms not at all (docs §3 5, names by origin (N1)). -/
 def LiftAdm (hF : ModalSys.Four = true) {σ : Signature} (e : LTerm σ) : Prop :=
   e = boxTuple hF e.1 ∨ (∃ z Z hz, e = etaTerm e.1 z Z hz) ∨
-    (ModalSys.FourStrong = false ∧ ∃ z Z hz, e = viewTuple hF e.1 z Z hz) ∨
+    (ModalSys.FourStrong = false ∧ ∃ z Z hz hk, e = viewTuple hF e.1 z Z hz hk) ∨
     (ModalSys.Five = true ∧ ∃ z A hz, e = etaBox e.1 z A hz)
 
 theorem liftAdm_boxTuple (hF : ModalSys.Four = true) {σ : Signature} (l : List VarType) :
@@ -672,9 +682,10 @@ theorem liftAdm_etaTerm (hF : ModalSys.Four = true) {σ : Signature} (l : List V
 
 theorem liftAdm_viewTuple (hF : ModalSys.Four = true) {σ : Signature}
     (hS : ModalSys.FourStrong = false) (l : List VarType) (z : VarSymb) (Z : VarType)
-    (hz : (ctxOf l).ref z = some (.VTypeDia Z)) :
-    LiftAdm hF (viewTuple (σ := σ) hF l z Z hz) :=
-  .inr (.inr (.inl ⟨hS, z, Z, hz, rfl⟩))
+    (hz : (ctxOf l).ref z = some (.VTypeDia Z))
+    (hk : ModalSys.keepOpt = false := by keepopt_off) :
+    LiftAdm hF (viewTuple (σ := σ) hF l z Z hz hk) :=
+  .inr (.inr (.inl ⟨hS, z, Z, hz, hk, rfl⟩))
 
 theorem liftAdm_etaBox (hF : ModalSys.Four = true) {σ : Signature}
     (hV : ModalSys.Five = true) (l : List VarType) (z : VarSymb) (A : VarType)

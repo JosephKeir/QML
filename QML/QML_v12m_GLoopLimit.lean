@@ -151,7 +151,7 @@ theorem gltr_loop (hM₀ : Theory.IsMCS M₀) (hl : GNetSt.LoopOn M₀) (i : ℕ
   have hle := (lstg_spec (hF := hF) hM₀ hl i).1
   have hψ' := (ggrow_stage hM₀ (groot hF M₀) i hle).sub _ hψ
   obtain ⟨hsuf, hag, ⟨⟨hsuf', hk, hf, htr⟩, -⟩⟩ := gloop_at (hF := hF) hM₀ hl i
-  have h₁ := htr (ModalSys.NoOpt.noOpt) (WFF.mono (ctxOf_le_of_suffix hsuf).boxIn ψ) (by
+  have h₁ := htr (WFF.mono (ctxOf_le_of_suffix hsuf).boxIn ψ) (by
     convert hψ' using 1
     simp only [kBox, WFF.mono, WFF.mono_mono])
   rw [WFF.subst_mono _ _ _ _ Ctx.NoSlots.slots] at h₁

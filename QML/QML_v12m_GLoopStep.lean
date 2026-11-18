@@ -14,11 +14,11 @@ fresh root of the type of their contents (`gloopF`).
 
 namespace V12M
 
--- The growing tree is built in the `◇⁰`-free language: `NoOpt` is a scope assumption, asked of
--- every declaration (4 with `Opt` reads it in 4c, docs §12.53)
+-- The network translates views into flat languages, which have no witnesses: `NoArrowWit` is a
+-- scope assumption (no arrow witnesses: `Opt` off, or T and 4 with it; docs §12.55, §12.56)
 set_option linter.unusedSectionVars false
 
-variable [ModalSys] [ModalSys.NoOpt]
+variable [ModalSys] [ModalSys.NoArrowWit]
 
 namespace GArrow
 
@@ -379,7 +379,7 @@ theorem instantiate_gpairAbs (hF : ModalSys.Four = true) (hT : ModalSys.T = fals
     ((Ctx.NoSlots.slots (Γ := (ctxOf l).kView none)).insert _) hs]
   refine (WFF.subst_comp _ _ (Subst.idS σ _) _ _ _ _ Subst.ok_idS Subst.coh_idS _ _ _ ?_ ψ).trans
     (WFF.subst_id _ _ _ ψ)
-  refine Subst.sim_of (hwit := fun _ _ _ _ => by wit_refl) ?_
+  refine Subst.sim_of (hwit := by kview_nowit) ?_
   intro v T hl hv
   obtain ⟨u, s, rfl, hup, U, hU⟩ := kView_item hv
   have hs' : s.isStruct = false := hl
@@ -524,7 +524,8 @@ theorem Subst.under_ne (θ : Subst σ Δ) (d d' : ℕ) (T : VarType) (h : Δ (.r
 /-- ⭐Filling a slot under a substitution sets the slot in it. -/
 theorem WFF.instantiate_subst_under {ι : VarSymb → VarSymb} (θ : Subst σ Δ)
     (hθ : Subst.Ok V θ) (hc : Subst.Coh ι V θ) {t₀ : Ann T} (t : Term σ Δ T t₀)
-    (B : WFF σ (V.insert (.bnd 0) T) 1) :
+    (B : WFF σ (V.insert (.bnd 0) T) 1)
+    (hw : ModalSys.Opt = true → ∀ y X, V.wit y = some X → False := by nowit_triv) :
     WFF.instantiate Ctx.NoSlots.slots t
       (WFF.subst (VarSymb.shiftSlot ι 0 0) (θ.under 0 0 T (Ctx.NoSlots.slots (Γ := Δ)).root)
         (Subst.ok_under hθ T _) (Subst.coh_under hθ hc Ctx.NoSlots.slots T _)
@@ -534,7 +535,7 @@ theorem WFF.instantiate_subst_under {ι : VarSymb → VarSymb} (θ : Subst σ Δ
           ((Ctx.NoSlots.slots (Γ := V)).rootFresh (le_refl 0)) rfl)
         ((Ctx.NoSlots.slots (Γ := V)).insert T) Ctx.NoSlots.slots B := by
   refine WFF.subst_comp _ _ _ _ _ _ _ _ _ _ _ _ ?_ B
-  refine Subst.sim_of (hwit := fun _ _ _ _ => by wit_refl) ?_
+  refine Subst.sim_of (hwit := fun hO y X h => (hw hO y X h).elim) ?_
   intro v U hl hv
   by_cases hvr : v = .root (.bnd 0)
   · subst hvr
@@ -602,7 +603,8 @@ theorem WFF.subst_ex_slotPair
 theorem WFF.instantiate_mono_pairSet {Δ' : Ctx} [Δ'.NoSlots] (h : Δ.Le Δ')
     {ι : VarSymb → VarSymb} (θ : Subst σ Δ) (hθ : Subst.Ok V θ) (hc : Subst.Coh ι V θ)
     {a₀ : Ann X} (a : Term σ Δ X a₀) (ρ : WFF σ (V.insert (.bnd 0) (.VTypeProd X Y)) 1)
-    {b₀ : Ann Y} (b : Term σ Δ' Y b₀) :
+    {b₀ : Ann Y} (b : Term σ Δ' Y b₀)
+    (hw : ModalSys.Opt = true → ∀ y X, V.wit y = some X → False := by nowit_triv) :
     WFF.instantiate Ctx.NoSlots.slots b (WFF.mono (h.insert (.bnd 0) Y)
       (WFF.subst (Subst.setIdx ι (.bnd 0) (.tm (slotTm a Y)))
         ((θ.mono (body_le Y)).set (.bnd 0) (.tm (slotTm a Y)))
@@ -616,7 +618,7 @@ theorem WFF.instantiate_mono_pairSet {Δ' : Ctx} [Δ'.NoSlots] (h : Δ.Le Δ')
         ((Ctx.NoSlots.slots (Γ := V)).insert _) Ctx.NoSlots.slots ρ := by
   have hfr := (Ctx.NoSlots.slots (Γ := Δ)).rootFresh (le_refl 0)
   refine (WFF.subst_mono _ _ _ _ _ _ _ _).trans (WFF.subst_comp _ _ _ _ _ _ _ _ _ _ _ _ ?_ ρ)
-  refine Subst.sim_of (hwit := fun _ _ _ _ => by wit_refl) ?_
+  refine Subst.sim_of (hwit := fun hO y X h => (hw hO y X h).elim) ?_
   intro v U hl hv
   by_cases hvr : v = .root (.bnd 0)
   · subst hvr
@@ -897,7 +899,7 @@ theorem gloop_one (hF : ModalSys.Four = true) (hV : ModalSys.Five = true)
   have hE : WFF.mono hle₀ (.box (.all _ (.imp (.box (WFF.loopHat hF hTt (gloopBody hT A cl ψ)))
       (gloopBody hT A cl ψ)))) ∈ M := hM.closed ⟨[], (fun _ hx => by cases hx),
     Provable.monoCtx (Δs := []) hle₀ ⟨Proof.five_refl hF hV hN .nec hTt _⟩⟩
-  have him := htr (ModalSys.NoOpt.noOpt) _ hE
+  have him := htr _ hE
   have eI := WFF.instantiate_subst_under (V := (ctxOf cl).boxIn) _ hO hC (objTup (σ := σ) hle)
     (.imp (.box (WFF.loopHat hF hTt (gloopBody hT A cl ψ))) (gloopBody hT A cl ψ))
   have h₂ := hM.closed ⟨[_], fun x hx => by rw [List.mem_singleton.mp hx]; exact him,
@@ -1035,7 +1037,7 @@ theorem gloopStep_ok (hF : ModalSys.Four = true) (hV : ModalSys.Five = true)
   have hg : Grows t (gloopStep t cl f) := ⟨⟨[_], rfl⟩, fun φ hφ => hS' (Or.inl ⟨φ, hφ, rfl⟩)⟩
   have hfd : FwdData t (gloopStep t cl f) none (nextTy t.l cl :: cl)
       (gloopF f cl.length t.l.length) :=
-    ⟨hsuf', kDecl_none _, entOk_gloopF hT hle hf, fun _ ψ hψ =>
+    ⟨hsuf', kDecl_none _, entOk_gloopF hT hle hf, fun ψ hψ =>
       hS' (Or.inr ⟨hT, hle, hf, ψ, hψ, rfl⟩)⟩
   exact ⟨hmcs, hg, hfd.grow_src hs hmcs hg, keepFix_gloopF hkf _⟩
 
@@ -1046,7 +1048,7 @@ theorem loopData_nil (hB : ModalSys.B = true) (hF : ModalSys.Four = true) {t : N
   have hf : EntOk ((ctxOf []).kView none) (ctxOf t.l) f := fun v T _ hv => by
     rw [show (ctxOf []).kView none v = none from boxIn_empty v] at hv
     cases hv
-  refine ⟨⟨List.nil_suffix, kDecl_none _, hf, fun _ ψ hψ => ?_⟩, fun v U hv => ?_⟩
+  refine ⟨⟨List.nil_suffix, kDecl_none _, hf, fun ψ hψ => ?_⟩, fun v U hv => ?_⟩
   · have hψ' : WFF.mono (ctxOf_le_of_suffix List.nil_suffix) (.box ψ) ∈ t.M := hψ
     rw [eq_closed_boxIn_empty ψ] at hψ' ⊢
     rw [WFF.closed, WFF.subst_mono_empty _ (Ctx.empty_le _)]

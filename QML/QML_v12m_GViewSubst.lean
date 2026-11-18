@@ -19,11 +19,11 @@ of `z`'s view, pulled back to `x`'s view (`pullS`), kept along the edge, is `u` 
 
 namespace V12M
 
--- The growing tree is built in the `◇⁰`-free language: `NoOpt` is a scope assumption, asked of
--- every declaration (4 with `Opt` reads it in 4c, docs §12.53)
+-- The network translates views into flat languages, which have no witnesses: `NoArrowWit` is a
+-- scope assumption (no arrow witnesses: `Opt` off, or T and 4 with it; docs §12.55, §12.56)
 set_option linter.unusedSectionVars false
 
-variable [ModalSys] [ModalSys.NoOpt]
+variable [ModalSys] [ModalSys.NoArrowWit]
 
 open BArrow
 
@@ -49,23 +49,35 @@ theorem at_atShift (Ψ : Subst σ Δ) : ∀ v : VarSymb, (atShift Ψ).at v = Ψ.
           Bool.eq_false_iff.mpr hs)]
         rfl
 
+/-- No witness in `Γ`: `Opt` off, or a view with no arrow witnesses. -/
+macro "nowit_triv" : tactic => `(tactic| first
+  | exact fun hO => absurd hO (by rw [show ModalSys.Opt = false by opt_off]; decide)
+  | (intro _ _ _ h; nowit_at h))
+
+/-- No identity content declared in `Γ`: a `□` view, or a `◇` view with `keepOpt` off. -/
+macro "noat_triv" : tactic => `(tactic| first
+  | (intro _ _ h; cases h; done)
+  | exact fun _ _ h => absurd (Ctx.diaIn_at h).1
+      (by rw [show ModalSys.keepOpt = false by keepopt_off]; decide))
+
 theorem ok_atShift {Γ Γ' : Ctx} (C : Ctx.Shifts 0 Γ Γ') {Ψ : Subst σ Δ}
-    (hΨ : Ok Γ' Ψ) :
+    (hΨ : Ok Γ' Ψ)
+    (hw : ModalSys.Opt = true → ∀ y X, Γ.wit y = some X → False := by nowit_triv) :
     Ok Γ (atShift Ψ) :=
   ⟨fun v T hlp hv => okRef_at hΨ (C v T ((Ctx.ref_nonproj Γ hlp).trans hv)),
-    fun hO => absurd hO (by rw [ModalSys.NoOpt.noOpt]; decide)⟩
+    fun hO y X h => (hw hO y X h).elim⟩
 
 theorem coh_atShift {Γ Γ' : Ctx} (C : Ctx.Shifts 0 Γ Γ') {Ψ : Subst σ Δ}
     (hΨ : Ok Γ' Ψ)
     {ι : VarSymb → VarSymb} (hc : Coh ι Γ' Ψ)
-    (hlv : ∀ v T, v.lastProj = false → Γ v = some T → Step.levels v.path = 1) :
+    (hlv : ∀ v T, v.lastProj = false → Γ v = some T → Step.levels v.path = 1)
+    (hw : ModalSys.Opt = true → ∀ y X, Γ.wit y = some X → False := by nowit_triv)
+    (hat : ∀ y X, Γ (.step y .at) = some X → False := by noat_triv) :
     Coh (fun y => ι (y.shift (Step.levels y.path - 1))) Γ (atShift Ψ) := by
-  refine coh_of (ok_atShift C hΨ) (fun v T hlp hv p => ?_)
-    (fun hO => absurd hO (by rw [ModalSys.NoOpt.noOpt]; decide))
-    (fun hO => absurd hO (by rw [ModalSys.NoOpt.noOpt]; decide))
-    (fun hO => absurd hO (by rw [ModalSys.NoOpt.noOpt]; decide))
-    (fun _ _ _ hy => absurd (Ctx.witT_spec hy).2.1 (by rw [ModalSys.NoOpt.noOpt]; decide))
-    (fun _ _ _ hy => absurd (Ctx.witT_spec hy).2.1 (by rw [ModalSys.NoOpt.noOpt]; decide))
+  refine coh_of (ok_atShift C hΨ hw) (fun v T hlp hv p => ?_)
+    (fun hO y X h => (hw hO y X h).elim) (fun hO y X _ h => (hw hO y X h).elim)
+    (fun hO y X _ h => (hw hO y X h).elim) (fun y X _ _ h => (hat y X h).elim)
+    (fun y X _ _ h => (hat y X h).elim)
   change (Ψ.at (v.shift 0)).idxAlong p = _
   rw [hc _ _ (C v T ((Ctx.ref_nonproj Γ hlp).trans hv)) p, VarSymb.ext_path, Step.levels_append,
     hlv v T hlp hv, show 1 + Step.levels p - 1 = 0 + Step.levels p by omega, VarSymb.shift_ext]
@@ -134,9 +146,15 @@ theorem projs_itemsTm {σ : Signature} {Γ : Ctx} :
   | _ :: _, _, 0, _ => rfl
   | _ :: L, hL, k + 1, hk => projs_itemsTm L _ k (by simpa using hk)
 
+variable {σ : Signature}
+
 /-! ## Keeping a pulled-back view along the edge -/
 
-variable {σ : Signature}
+section ViewTuple
+
+-- The view tuples pull back `◇` views whose content is `z.dia`: `Opt` off (strong 4 with `◇⁰`
+-- is 4d, docs §12.53).  The network above needs only `atShift` and `projs`.
+variable [ModalSys.NoOpt]
 
 /-- Every declared address of a world language's `◇` view has one level step. -/
 theorem levels_diaIn_ctxOf {l : List VarType} {x : VarSymb}
@@ -302,7 +320,7 @@ theorem subst_shift_pullS (hF : ModalSys.Four = true) {l l' : List VarType} {Δ 
         (Term.subst_idS_mono (hle.diaIn z) _ _ u))
   exact key _ hwz _ _ _
 
-/-! ## Keeping a pulled-back `□` view along a `□` view tuple's edge -/
+end ViewTuple
 
 /-- Every declared address of a world language's `□` view has one level step. -/
 theorem levels_boxIn_ctxOf {l : List VarType} :
@@ -321,6 +339,12 @@ theorem levels_boxIn_ctxOf {l : List VarType} :
   | .step _ .snd, hv => cases hv
   | .step _ .dia, hv => cases hv
   | .step _ .here, hv => cases hv
+
+/-! ## Keeping a pulled-back `□` view along a `□` view tuple's edge -/
+
+section ViewTupleBox
+
+variable [ModalSys.NoOpt]
 
 /-- The edge's entry at the shifted contents of a root lifted to the `□` view tuple: the tuple. -/
 theorem at_inner_boxTuple (hF : ModalSys.Four = true) {l : List VarType} {Δ : Ctx}
@@ -517,5 +541,7 @@ theorem subst_shift_pullD (hF : ModalSys.Four = true) {l l' : List VarType} {Δ 
         (Subst.coh_idS_le (hle.diaIn z)) hsim u).trans
         (Term.subst_idS_mono (hle.diaIn z) _ _ u))
   exact key _ hwz _ _ _
+
+end ViewTupleBox
 
 end V12M

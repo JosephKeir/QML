@@ -22,11 +22,11 @@ object is a slot formula at `e`, so the seed needs no abstraction of its own.
 
 namespace V12M
 
--- The growing tree is built in the `◇⁰`-free language: `NoOpt` is a scope assumption, asked of
--- every declaration (4 with `Opt` reads it in 4c, docs §12.53)
+-- The network translates views into flat languages, which have no witnesses: `NoArrowWit` is a
+-- scope assumption (no arrow witnesses: `Opt` off, or T and 4 with it; docs §12.55, §12.56)
 set_option linter.unusedSectionVars false
 
-variable [ModalSys] [ModalSys.NoOpt]
+variable [ModalSys] [ModalSys.NoArrowWit]
 
 /-- The residual type of a lifted root, for a value `b` of `ModalSys.keepOnly`: what its items
     other than the kept one fill — `A` for `□A` (`m.box`), under T + 4 `gc A` (the items of
@@ -231,7 +231,7 @@ theorem itemOk_gliftG (hF : ModalSys.Four = true) {k : Option VarSymb} {T : VarT
       rw [rootTy_new] at h
       exact h
   · rw [gliftG_old hrt]
-    rw [kView_old hrt] at hv
+    rw [kView_old hrt _ _ hk.kind] at hv
     exact hf _ _ hl hv
 
 /-! ## The residual tuple -/
@@ -508,7 +508,7 @@ theorem instantiate_rtup_liftRes (hF : ModalSys.Four = true) (k : Option VarSymb
   unfold WFF.instantiate WFF.substRoot liftRes
   refine (WFF.subst_comp _ _ (Subst.idS σ _) _ _ _ _ Subst.ok_idS Subst.coh_idS _ _ _ ?_ ψ).trans
     (WFF.subst_id _ _ _ ψ)
-  refine Subst.sim_of (hwit := fun _ _ _ _ => by wit_refl) ?_
+  refine Subst.sim_of (hwit := by kview_nowit) ?_
   intro v T' hl hv
   obtain ⟨u, s, rfl, hup, U, hU⟩ := kView_item hv
   have hs' : s.isStruct = false := hl
@@ -555,13 +555,13 @@ theorem instantiate_rtup_liftRes (hF : ModalSys.Four = true) (k : Option VarSymb
 noncomputable def liftTgt {k : Option VarSymb} {T : VarType} {ls lt : List VarType}
     {f : VarSymb → LEnt σ}
     (hf : EntOk ((ctxOf ls).kView k) (ctxOf lt) f) {a : Ann T}
-    (t : Term σ (ctxOf lt) T a) (χ : WFF σ (((ctxOf ls).kView k).insert (.bnd 0) T) 1) :
-    WFF σ (ctxOf lt) 0 :=
+    (t : Term σ (ctxOf lt) T a) (χ : WFF σ (((ctxOf ls).kView k).insert (.bnd 0) T) 1)
+    (hkk : KindOk k := by kok) : WFF σ (ctxOf lt) 0 :=
   WFF.instantiate Ctx.NoSlots.slots (t)
     (WFF.subst (VarSymb.shiftSlot (eIdx f) 0 0)
       ((eS σ (ctxOf lt) f).under 0 0 T (Ctx.NoSlots.slots (Γ := ctxOf lt)).root)
-      (Subst.ok_under (ok_eS_kView hf) T _)
-      (Subst.coh_under (ok_eS_kView hf) (coh_eS_kView hf) Ctx.NoSlots.slots T _)
+      (Subst.ok_under (ok_eS_kView hf hkk) T _)
+      (Subst.coh_under (ok_eS_kView hf hkk) (coh_eS_kView hf hkk) Ctx.NoSlots.slots T _)
       ((Ctx.NoSlots.slots (Γ := (ctxOf ls).kView k)).insert T)
       ((Ctx.NoSlots.slots (Γ := ctxOf lt)).insert T) χ)
 
@@ -569,9 +569,10 @@ noncomputable def liftTgt {k : Option VarSymb} {T : VarType} {ls lt : List VarTy
 theorem provable_ex_liftTgt
     {k : Option VarSymb} {T : VarType} {ls lt : List VarType}
     {f : VarSymb → LEnt σ} (hf : EntOk ((ctxOf ls).kView k) (ctxOf lt) f) {a : Ann T}
-    (t : Term σ (ctxOf lt) T a) (χ : WFF σ (((ctxOf ls).kView k).insert (.bnd 0) T) 1) :
-    Provable [liftTgt hf t χ]
-      (WFF.subst (eIdx f) (eS σ (ctxOf lt) f) (ok_eS_kView hf) (coh_eS_kView hf)
+    (t : Term σ (ctxOf lt) T a) (χ : WFF σ (((ctxOf ls).kView k).insert (.bnd 0) T) 1)
+    (hkk : KindOk k := by kok) :
+    Provable [liftTgt hf t χ hkk]
+      (WFF.subst (eIdx f) (eS σ (ctxOf lt) f) (ok_eS_kView hf hkk) (coh_eS_kView hf hkk)
         Ctx.NoSlots.slots Ctx.NoSlots.slots (WFF.ex T χ)) :=
   ⟨Proof.ex_intro T (t) (Proof.lookup List.mem_cons_self)⟩
 
@@ -651,7 +652,7 @@ theorem liftTgt_liftChi
         rw [at_ext_ren _ _ (ppath_lPath _ _ _) (at_under_root _ _)]
         exact .refl _
     · rw [gliftG_old hrt, gliftG_old hrt]
-      rw [kView_old hrt] at hv
+      rw [kView_old hrt _ _ hko.kind] at hv
       exact sim_comp_entOf (L := lt)
         ((Ctx.le_insert (Ctx.NoSlots.slots (Γ := ctxOf lt)).root T).trans
         (Ctx.le_insert ((Ctx.NoSlots.slots (Γ := ctxOf lt)).insert T).root T.lr))
@@ -685,7 +686,7 @@ theorem liftTgt_liftChi
       change SubE.Sim T' _ ((Subst.under _ _ _ T.lr _).at (.step u s))
       rw [Subst.at_nonproj _ hl, under_raw_ne _ _ (fun h => by cases h),
         under_raw_ne _ _ (fun h => by cases h)]
-      rw [kView_old hrt] at hv
+      rw [kView_old hrt _ _ hko.kind] at hv
       have h₁ := Ctx.le_insert (Ctx.NoSlots.slots (Γ := ctxOf lt)).root T
       have h₂ := Ctx.le_insert ((Ctx.NoSlots.slots (Γ := ctxOf lt)).insert T).root T.lr
       rw [eS_item _ hs', entOf_mono h₁ (hf _ T' hl hv),
@@ -753,7 +754,7 @@ theorem gliftArrow_openFree (hF : ModalSys.Four = true) {k : Option VarSymb} {T 
       rw [at_ext_ren _ _ (ppath_lPath _ _ _) (at_toFree_root _ _ _ _ _)]
       exact .refl _
   · rw [gliftG_old hrt, gliftG_old hrt]
-    rw [kView_old hrt] at hv
+    rw [kView_old hrt _ _ hko.kind] at hv
     exact sim_comp_entOf (L := lt) (Ctx.le_insert (Ctx.NoSlots.slots (Γ := ctxOf lt)).root T.lr)
       (ctxOf_le_append [T.lr] lt) _ _ _ hren (hf _ T' hl hv)
 
@@ -829,7 +830,7 @@ theorem FwdData.axOk {tp tk : NodeSt σ} {k : Option VarSymb} {cl : List VarType
             (Proof.imp_intro (BArrow.Proof.box_boxx (hk x rfl) _))) q')⟩
   have hm := hp.closed ⟨[], (fun _ hx => by cases hx),
     Provable.monoCtx (Δs := []) (ctxOf_le_of_suffix hsuf) hb⟩
-  have ht := htr ModalSys.NoOpt.noOpt _ hm
+  have ht := htr _ hm
   rwa [WFF.subst_mono_empty _ (Ctx.empty_le (ctxOf tk.l))] at ht
 
 /-- ⭐**Weak B gives them at any world** (`Proof.closed_T`). -/
@@ -886,17 +887,28 @@ theorem not_kDia_of_box_bot {Γ : Ctx} {M : Set (WFF σ Γ 0)} (hM : Theory.IsMC
 /-- ⭐The closed sentence `kKeepLift`'s third way reads: `liftAx` at the body along `□`, or at
     `liftPos` along `◇_x`. -/
 noncomputable def kLiftAx
-    (hF : ModalSys.Four = true) {T : VarType} (hl : T.liftable = true)
-    {ls : List VarType} : (k : Option VarSymb) → KDecl (ctxOf ls) k →
+    (hF : ModalSys.Four = true) (hV : ModalSys.Five = true) {T : VarType}
+    (hl : T.liftable = true) {ls : List VarType} : (k : Option VarSymb) → KDecl (ctxOf ls) k →
     WFF σ (((ctxOf ls).kView k).insert (.bnd 0) T) 1 → WFF σ Ctx.empty 0
-  | none, _, χ => WFF.liftAx hF (VarType.tup_of_keepable (VarType.keepable_of_liftable hl)) χ
-  | some x, hk, χ => WFF.liftAx hF (VarType.tup_of_keepable (VarType.keepable_of_liftable hl))
-      (WFF.liftPos hF (VarType.keepable_of_liftable hl) (hk x rfl).choose_spec χ)
+  | none, _, χ =>
+      haveI : ModalSys.NoOpt := ⟨ModalSys.noOpt_of_Five hV⟩
+      WFF.liftAx hF (VarType.tup_of_keepable (VarType.keepable_of_liftable hl)) χ
+  | some x, hk, χ =>
+      haveI : ModalSys.NoOpt := ⟨ModalSys.noOpt_of_Five hV⟩
+      WFF.liftAx hF (VarType.tup_of_keepable (VarType.keepable_of_liftable hl))
+        (WFF.liftPos hF (VarType.keepable_of_liftable hl) (hk x rfl).choose_spec χ)
+
+/-- A liftable type with no lift rule of its own is lifted by 5 (`ModalSys.liftsProved`). -/
+theorem five_of_liftable {T : VarType} (hl : T.liftable = true) (hR : T.liftableR = false) :
+    ModalSys.Five = true :=
+  (ModalSys.liftsProved_cases ((VarType.liftableR_or hl).resolve_left (by rw [hR]; decide))).1
 
 theorem kLiftAx_nec (hF : ModalSys.Four = true) (hV : ModalSys.Five = true)
     (hN : ModalSys.shaped = false) {T : VarType} (hl : T.liftable = true) {ls : List VarType}
     (k : Option VarSymb) (hk : KDecl (ctxOf ls) k)
-    (χ : WFF σ (((ctxOf ls).kView k).insert (.bnd 0) T) 1) : NecThm (kLiftAx hF hl k hk χ) := by
+    (χ : WFF σ (((ctxOf ls).kView k).insert (.bnd 0) T) 1) :
+    NecThm (kLiftAx hF hV hl k hk χ) := by
+  haveI : ModalSys.NoOpt := ⟨ModalSys.noOpt_of_Five hV⟩
   cases k with
   | none => exact ⟨Proof.liftAx_nec hF hV hN _ _⟩
   | some x => exact ⟨Proof.liftAx_nec hF hV hN _ _⟩
@@ -907,8 +919,8 @@ noncomputable def Proof.kKeepLift (hF : ModalSys.Four = true) {T : VarType}
     (hl : T.liftable = true) {ls : List VarType} {Δ : List (WFF σ (ctxOf ls) 0)} :
     (k : Option VarSymb) → (hk : KDecl (ctxOf ls) k) →
     (χ : WFF σ (((ctxOf ls).kView k).insert (.bnd 0) T) 1) →
-    (T.liftableR = false → ModalSys.T = false →
-      Proof σ (ctxOf ls) Δ ((kLiftAx hF hl k hk χ).closed _)) →
+    ((hR : T.liftableR = false) → ModalSys.T = false →
+      Proof σ (ctxOf ls) Δ ((kLiftAx hF (five_of_liftable hl hR) hl k hk χ).closed _)) →
     (c : ℕ) → (hc : (ctxOf ls).RootFresh (.free c)) → {ψ : WFF σ (ctxOf ls) 0} →
     Proof σ (ctxOf ls) Δ (kDia k hk (WFF.ex T χ)) →
     Proof σ ((ctxOf ls).insert (.free c) T)
@@ -918,6 +930,8 @@ noncomputable def Proof.kKeepLift (hF : ModalSys.Four = true) {T : VarType}
       if hR : T.liftableR = true then Proof.keep_lift hF hR .nec χ c hc p q
       else
         have h := ModalSys.liftsProved_cases ((VarType.liftableR_or hl).resolve_left hR)
+        -- derived lifts need 5, which leaves `Opt` off
+        haveI : ModalSys.NoOpt := ⟨ModalSys.noOpt_of_Five h.1⟩
         if hT : ModalSys.T = true then
           Proof.keep_lift_T hT hF h.1 hl
             (VarType.tup_of_keepable (VarType.keepable_of_liftable hl)) χ c hc p q
@@ -930,6 +944,7 @@ noncomputable def Proof.kKeepLift (hF : ModalSys.Four = true) {T : VarType}
       if hR : T.liftableR = true then Proof.keep_lift hF hR (.pos x (hk x rfl)) χ c hc p q
       else
         have h := ModalSys.liftsProved_cases ((VarType.liftableR_or hl).resolve_left hR)
+        haveI : ModalSys.NoOpt := ⟨ModalSys.noOpt_of_Five h.1⟩
         if hT : ModalSys.T = true then
           Proof.keep_lift_posT hT hF h.1 hl (hk x rfl).choose_spec (hk x rfl) χ c hc p q
         else
@@ -1044,7 +1059,7 @@ noncomputable def liftSeed
     {f : VarSymb → LEnt σ} (hf : EntOk ((ctxOf ls).kView k) (ctxOf lt) f) {a : Ann T}
     (t : Term σ (ctxOf lt) T a) (N : Set (WFF σ (ctxOf lt) 0)) :
     Set (WFF σ ((ctxOf ls).insert (.free ls.length) T) 0) :=
-  {φ | ∃ χ, liftTgt hf t χ ∈ N ∧ φ = kLiftRead hF hl k hk (ctxOf_fresh le_rfl) χ}
+  {φ | ∃ χ, liftTgt hf t χ hk.kind ∈ N ∧ φ = kLiftRead hF hl k hk (ctxOf_fresh le_rfl) χ}
 
 /-- The seed of a conjunction gives the seeds of its parts. -/
 theorem kLiftRead_and (hF : ModalSys.Four = true) {T : VarType} (hl : T.liftable = true)
@@ -1075,7 +1090,7 @@ theorem glift_consistent
       liftSeed hF hl hk hf t N) := by
   rintro ⟨L, hL, p⟩
   have hc := ctxOf_fresh (l := ls) le_rfl
-  obtain ⟨χ, hχ, hder⟩ := list_reduce_d (fun χ => liftTgt hf t χ ∈ N) .top WFF.and
+  obtain ⟨χ, hχ, hder⟩ := list_reduce_d (fun χ => liftTgt hf t χ hk.kind ∈ N) .top WFF.and
     hN.top_mem (fun h₁ h₂ => hN.and_mem_iff.mpr ⟨h₁, h₂⟩) (kLiftRead hF hl k hk hc)
     (fun a b => (kLiftRead_and hF hl k hk hc a b).1)
     (fun a b => (kLiftRead_and hF hl k hk hc a b).2)
@@ -1090,9 +1105,9 @@ theorem glift_consistent
   have hdia : kDia k hk (WFF.ex T χ) ∈ M := by
     by_contra hnd
     have hb := not_kDia_mem hM k hk hnd
-    have ht := htr (ModalSys.NoOpt.noOpt) _ (by rw [WFF.mono_refl]; exact hb)
-    have hex := hN.closed ⟨[liftTgt hf t χ], fun x hx => by
-      rw [List.mem_singleton.mp hx]; exact hχ, provable_ex_liftTgt hf t χ⟩
+    have ht := htr _ (by rw [WFF.mono_refl]; exact hb)
+    have hex := hN.closed ⟨[liftTgt hf t χ hk.kind], fun x hx => by
+      rw [List.mem_singleton.mp hx]; exact hχ, provable_ex_liftTgt hf t χ hk.kind⟩
     exact hN.neg_mem_iff.mp ht hex
   -- The rule turns the refutation of the seed into one of the source.
   by_cases hneed : T.liftableR = false ∧ ModalSys.T = false
@@ -1101,7 +1116,8 @@ theorem glift_consistent
     · have hfl := ModalSys.axNeed_flags (VarType.axNeed_of hl hneed.1 hneed.2)
       have hm := hall _ (kLiftAx_nec hF hfl.1 hfl.2.2 hl k hk χ)
       apply hM.1
-      refine ⟨(kLiftAx hF hl k hk χ).closed _ :: kDia k hk (WFF.ex T χ) :: Δ₀, fun x hx => ?_,
+      refine ⟨(kLiftAx hF hfl.1 hl k hk χ).closed _ :: kDia k hk (WFF.ex T χ) :: Δ₀,
+        fun x hx => ?_,
         ⟨Proof.kKeepLift hF hl k hk χ (fun _ _ => Proof.lookup List.mem_cons_self) ls.length hc
           (ψ := .bot) (Proof.lookup (List.mem_cons_of_mem _ List.mem_cons_self))
           (Proof.ofSubset (fun y hy => ?_) q)⟩⟩

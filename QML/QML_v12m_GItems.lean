@@ -21,11 +21,11 @@ is B's `VarType.bc` and `BArrow.itemAt` made for 4; B's files are untouched.
 
 namespace V12M
 
--- The growing tree is built in the `◇⁰`-free language: `NoOpt` is a scope assumption, asked of
--- every declaration (4 with `Opt` reads it in 4c, docs §12.53)
+-- The network translates views into flat languages, which have no witnesses: `NoArrowWit` is a
+-- scope assumption (no arrow witnesses: `Opt` off, or T and 4 with it; docs §12.55, §12.56)
 set_option linter.unusedSectionVars false
 
-variable [ModalSys] [ModalSys.NoOpt]
+variable [ModalSys] [ModalSys.NoArrowWit]
 
 /-- The type of a fresh realisation under 4, for a given value `b` of `ModalSys.keepOnly` (taken as
     an argument so that terms of it can be built by matching, as `VarType.bcB`). -/
@@ -288,7 +288,8 @@ def gImgX (l : List VarType) (img : ℕ → ℕ) (x : VarSymb) (cx : ℕ) (v : V
     content type. -/
 theorem itemOk_gImgX (hF : ModalSys.Four = true) {l : List VarType} {Δ : Ctx} {img : ℕ → ℕ}
     {x : VarSymb} {cx : ℕ} {X : VarType} (himg : GImgOk l Δ img)
-    (hx : (ctxOf l).ref x = some (.VTypeDia X)) (hcx : Δ.ref (.root (.free cx)) = some X) :
+    (hx : (ctxOf l).ref x = some (.VTypeDia X)) (hcx : Δ.ref (.root (.free cx)) = some X)
+    (hk : ModalSys.keepOpt = false := by keepopt_off) :
     ItemOk ((ctxOf l).diaIn x) Δ (gImgX l img x cx) := by
   intro v T hl hv
   by_cases hvx : v = .step x .dia
@@ -306,7 +307,7 @@ theorem itemOk_gImgX (hF : ModalSys.Four = true) {l : List VarType} {Δ : Ctx} {
       | .step u .dia, hvx => exact absurd (by rw [(Ctx.diaIn_dia hv).2.1]) hvx
       | .step u .at, _ =>
           have := (Ctx.diaIn_at hv).1
-          rw [show ModalSys.keepOpt = false by keepopt_off] at this
+          rw [hk] at this
           cases this
       | .step u .box, _ => exact hv
       | .step u .keep, _ => exact hv

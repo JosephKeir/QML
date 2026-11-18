@@ -19,11 +19,11 @@ view and transfers `□_x` (`kBox`).
 
 namespace V12M
 
--- The growing tree is built in the `◇⁰`-free language: `NoOpt` is a scope assumption, asked of
--- every declaration (4 with `Opt` reads it in 4c, docs §12.53)
+-- The network translates views into flat languages, which have no witnesses: `NoArrowWit` is a
+-- scope assumption (no arrow witnesses: `Opt` off, or T and 4 with it; docs §12.55, §12.56)
 set_option linter.unusedSectionVars false
 
-variable [ModalSys] [ModalSys.NoOpt]
+variable [ModalSys] [ModalSys.NoArrowWit]
 
 namespace GArrow
 
@@ -33,22 +33,31 @@ variable {σ : Signature}
 
 /-! ## The necessity of an edge -/
 
-/-- The witness of an edge's view, if any, is a declared possible address. -/
-def KDecl (Γ : Ctx) (k : Option VarSymb) : Prop :=
-  ∀ x, k = some x → ∃ X, Γ.ref x = some (.VTypeDia X)
+/-- The witness of an edge's view, if any, is a declared possible address, and the kind is one
+    the network makes (`KindOk`: a `◇_x` child only with `keepOpt` off). -/
+structure KDecl (Γ : Ctx) (k : Option VarSymb) : Prop where
+  decl : ∀ x, k = some x → ∃ X, Γ.ref x = some (.VTypeDia X)
+  kind : KindOk k
 
-theorem kDecl_none (Γ : Ctx) : KDecl Γ none := fun _ h => by cases h
+instance {Γ : Ctx} {k : Option VarSymb} :
+    CoeFun (KDecl Γ k) (fun _ => ∀ x, k = some x → ∃ X, Γ.ref x = some (.VTypeDia X)) :=
+  ⟨KDecl.decl⟩
+
+theorem kDecl_none (Γ : Ctx) : KDecl Γ none := ⟨fun _ h => (nomatch h), kindOk_none⟩
+
+/-- `kok` also reads the kind off a declared edge in context. -/
+macro_rules | `(tactic| kok) => `(tactic| exact KDecl.kind ‹_›)
 
 theorem kDecl_mono {Γ Γ' : Ctx} (h : Γ.Le Γ') {k : Option VarSymb} (hk : KDecl Γ k) :
-    KDecl Γ' k := fun x e => by
+    KDecl Γ' k := ⟨fun x e => by
   obtain ⟨X, hX⟩ := hk x e
-  exact ⟨X, h.ref hX⟩
+  exact ⟨X, h.ref hX⟩, hk.kind⟩
 
 theorem kOld_of_kDecl {l : List VarType} {k : Option VarSymb} (hk : KDecl (ctxOf l) k) :
-    KOld k l.length := fun x e => by
+    KOld k l.length := ⟨fun x e => by
   obtain ⟨X, hX⟩ := hk x e
   subst e
-  exact kOld_some hX x rfl
+  exact (kOld_some hX hk.kind).old x rfl, hk.kind⟩
 
 /-- ⭐The necessity of an edge's kind: `□`, or `□_x` for a child made for `◇_x`. -/
 def kBox {Γ : Ctx} {d : ℕ} : (k : Option VarSymb) → KDecl Γ k → WFF σ (Γ.kView k) d →
@@ -94,9 +103,9 @@ def GTransfer {Γ : Ctx} (M : Set (WFF σ Γ 0)) (ls : List VarType) (hle : (ctx
     (k : Option VarSymb) (hk : KDecl (ctxOf ls) k) {lt : List VarType}
     (N : Set (WFF σ (ctxOf lt) 0)) (f : VarSymb → LEnt σ)
     (hf : EntOk ((ctxOf ls).kView k) (ctxOf lt) f) : Prop :=
-  ∀ (hO : ModalSys.Opt = false) (ψ : WFF σ ((ctxOf ls).kView k) 0),
+  ∀ ψ : WFF σ ((ctxOf ls).kView k) 0,
     WFF.mono hle (kBox k hk ψ) ∈ M →
-    WFF.subst (eIdx f) (eS σ (ctxOf lt) f) (ok_eS_kView hf hO) (coh_eS_kView hf hO)
+    WFF.subst (eIdx f) (eS σ (ctxOf lt) f) (ok_eS_kView hf hk.kind) (coh_eS_kView hf hk.kind)
       Ctx.NoSlots.slots Ctx.NoSlots.slots ψ ∈ N
 
 /-! ## Realising the next variable -/
@@ -108,8 +117,8 @@ noncomputable abbrev gextArrow (hF : ModalSys.Four = true) {k : Option VarSymb} 
     WFF σ (ctxOf (A.gc :: lt)) 0 :=
   WFF.subst (eIdx (gextF f A ls.length lt.length))
     (eS σ (ctxOf (A.gc :: lt)) (gextF f A ls.length lt.length))
-    (ok_eS_kView (itemOk_gextF hF (kOld_of_kDecl hk) hf))
-    (coh_eS_kView (itemOk_gextF hF (kOld_of_kDecl hk) hf)) Ctx.NoSlots.slots
+    (ok_eS_kView (itemOk_gextF hF (kOld_of_kDecl hk) hf hk.kind) hk.kind)
+    (coh_eS_kView (itemOk_gextF hF (kOld_of_kDecl hk) hf hk.kind) hk.kind) Ctx.NoSlots.slots
     Ctx.NoSlots.slots ψ
 
 /-- One necessity of the source about its next variable is consistent with the target. -/
@@ -142,7 +151,7 @@ theorem grealise_one (hF : ModalSys.Four = true) {Γ : Ctx} [Γ.Presented]
     rw [← WFF.mono_mono (ctxOf_le_append [A] ls) hle, e]
     exact h
   -- The transfer puts the existential into the target, and its witness realises `ψ`.
-  have hN' := htr (ModalSys.NoOpt.noOpt) _ hex
+  have hN' := htr _ hex
   have hsub := subst_gext_gabs hF hko hf ψ
   rw [← WFF.instantiate_toFree (eS σ (ctxOf lt) f) (ok_eS_kView hf) (coh_eS_kView hf)
       Ctx.NoSlots.slots Ctx.NoSlots.slots lt.length (ctxOf_fresh le_rfl) A.gc Ctx.NoSlots.slots

@@ -172,6 +172,10 @@ theorem ctxOf_wit : ∀ (l : List VarType) (y : VarSymb), (ctxOf l).wit y = none
 macro_rules
   | `(tactic| opened_triv) => `(tactic| (intro _ _ h _; rw [BArrow.ctxOf_wit] at h; cases h))
 
+/-- A context of declarations has no witnesses (`nowit_at`). -/
+macro_rules
+  | `(tactic| nowit_at $h:ident) => `(tactic| (rw [BArrow.ctxOf_wit] at $h:ident; cases $h:ident))
+
 omit [ModalSys] in
 theorem ctxOf_fresh {l : List VarType} {n : ℕ} (h : l.length ≤ n) :
     (ctxOf l).RootFresh (.free n) := by

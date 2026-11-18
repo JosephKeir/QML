@@ -21,11 +21,11 @@ B's arrows are the instance sending `u.box` to `BArrow.itemImg img u`.
 
 namespace V12M
 
--- The growing tree is built in the `◇⁰`-free language: `NoOpt` is a scope assumption, asked of
--- every declaration (4 with `Opt` reads it in 4c, docs §12.53)
+-- The network translates views into flat languages, which have no witnesses: `NoArrowWit` is a
+-- scope assumption (no arrow witnesses: `Opt` off, or T and 4 with it; docs §12.55, §12.56)
 set_option linter.unusedSectionVars false
 
-variable [ModalSys] [ModalSys.NoOpt]
+variable [ModalSys] [ModalSys.NoArrowWit]
 
 namespace GArrow
 
@@ -77,9 +77,9 @@ def ItemOk (Γ Δ : Ctx) (f : VarSymb → VarSymb) : Prop :=
 
 theorem ok_itemS {σ : Signature} {Γ Δ : Ctx} {f : VarSymb → VarSymb} (hf : ItemOk Γ Δ f)
     (hit : ∀ v T, v.lastProj = false → Γ v = some T → ∃ u s, v = .step u s)
-    (_hO : ModalSys.Opt = false := by opt_off) :
+    (hw : ModalSys.Opt = true → ∀ y X, Γ.wit y = some X → False := by wit_triv) :
     Subst.Ok Γ (itemS σ Δ f) := by
-  refine ⟨fun v T hv hT => ?_, by wit_triv⟩
+  refine ⟨fun v T hv hT => ?_, fun hO y X h => (hw hO y X h).elim⟩
   obtain ⟨u, s, rfl⟩ := hit v T hv hT
   have hs : s.isStruct = false := hv
   change (if s.isStruct then SubE.hide else .ren (f (.step u s))).OkRef T
@@ -103,9 +103,13 @@ theorem itemIdx_item (f : VarSymb → VarSymb) {u : VarSymb} (hu : PPath u.path)
     by a level step. -/
 theorem coh_itemS {σ : Signature} {Γ Δ : Ctx} {f : VarSymb → VarSymb} (hf : ItemOk Γ Δ f)
     (hit : ∀ v T, v.lastProj = false → Γ v = some T → ∃ u s, v = .step u s ∧ PPath u.path)
-    (_hO : ModalSys.Opt = false := by opt_off) :
+    (hw : ModalSys.Opt = true → ∀ y X, Γ.wit y = some X → False := by wit_triv)
+    (hat : ∀ y X, Γ (.step y .at) = some X → False) :
     Subst.Coh (itemIdx f) Γ (itemS σ Δ f) := by
-  refine Subst.coh_of (ok_itemS hf fun v T hv hT => ?_) ?_
+  refine Subst.coh_of (ok_itemS hf (fun v T hv hT => ?_) hw) ?_
+    (fun hO y X h => (hw hO y X h).elim) (fun hO y X _ h => (hw hO y X h).elim)
+    (fun hO y X _ h => (hw hO y X h).elim) (fun y X _ _ h => (hat y X h).elim)
+    (fun y X _ _ h => (hat y X h).elim)
   · obtain ⟨u, s, rfl, _⟩ := hit v T hv hT
     exact ⟨u, s, rfl⟩
   intro v T hv hT p
@@ -136,7 +140,7 @@ theorem boxIn_item {l : List VarType} {v : VarSymb} {T : VarType}
 
 /-- An item of a `◇_x` view: one of the `□` view, or `x.dia`. -/
 theorem diaIn_item {l : List VarType} {x v : VarSymb} {T : VarType}
-    (h : ((ctxOf l).diaIn x) v = some T) :
+    (h : ((ctxOf l).diaIn x) v = some T) (hk : ModalSys.keepOpt = false := by keepopt_off) :
     ∃ u s, v = .step u s ∧ PPath u.path ∧ ∃ U, (ctxOf l).ref u = some U := by
   match v with
   | .step u .dia =>
@@ -146,7 +150,7 @@ theorem diaIn_item {l : List VarType} {x v : VarSymb} {T : VarType}
       | some U => exact ⟨u, .dia, rfl, (reach_ppath hx).1, U, hx⟩
   | .step u .at =>
       have := (Ctx.diaIn_at h).1
-      rw [show ModalSys.keepOpt = false by keepopt_off] at this
+      rw [hk] at this
       cases this
   | .step u .box => exact boxIn_item (l := l) h
   | .step u .keep => exact boxIn_item (l := l) h
@@ -156,19 +160,22 @@ theorem diaIn_item {l : List VarType} {x v : VarSymb} {T : VarType}
   | .step u .here => exact boxIn_item (l := l) h
 
 theorem coh_itemS_boxIn {σ : Signature} {l : List VarType} {Δ : Ctx} {f : VarSymb → VarSymb}
-    (hf : ItemOk (ctxOf l).boxIn Δ f) (_hO : ModalSys.Opt = false := by opt_off) :
+    (hf : ItemOk (ctxOf l).boxIn Δ f) :
     Subst.Coh (itemIdx f) (ctxOf l).boxIn (itemS σ Δ f) :=
-  coh_itemS hf fun _ _ _ hT => by
+  coh_itemS hf (fun _ _ _ hT => by
     obtain ⟨u, s, e, hu, _⟩ := boxIn_item hT
-    exact ⟨u, s, e, hu⟩
+    exact ⟨u, s, e, hu⟩) (hat := fun _ _ h => nomatch h)
 
 theorem coh_itemS_diaIn {σ : Signature} {l : List VarType} {x : VarSymb} {Δ : Ctx}
     {f : VarSymb → VarSymb} (hf : ItemOk ((ctxOf l).diaIn x) Δ f)
-    (_hO : ModalSys.Opt = false := by opt_off) :
+    (hk : ModalSys.keepOpt = false := by keepopt_off) :
     Subst.Coh (itemIdx f) ((ctxOf l).diaIn x) (itemS σ Δ f) :=
-  coh_itemS hf fun _ _ _ hT => by
-    obtain ⟨u, s, e, hu, _⟩ := diaIn_item hT
-    exact ⟨u, s, e, hu⟩
+  coh_itemS hf (fun _ _ _ hT => by
+    obtain ⟨u, s, e, hu, _⟩ := diaIn_item hT hk
+    exact ⟨u, s, e, hu⟩) (hat := fun _ _ h => by
+      have := (Ctx.diaIn_at h).1
+      rw [hk] at this
+      cases this)
 
 end GArrow
 

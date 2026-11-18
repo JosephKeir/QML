@@ -448,6 +448,33 @@ updates.
   trivial bisimulation), and `⇑` supplies the interpolant; so if Craig for B is a goal, `⇑` is
   needed in the language.
 
+**Status (2026-11-18).**  Since the list above: `GKN` steps 1–2 (K, KD, KT, KDT: ND equivalence,
+collapse, cut); the decision on uniform formula formers (`v12-modal-extensions.md` §12.54: the
+same formers in every system, each axiom adding only address steps and witness kinds; the `Opt`
+flag dissolves); B's risk sweep (§12.52).  **4 is being finished first** (§12.53, agreed
+2026-11-17): 4a (paper) and **4b done** (the language with `◇⁰` and 4, with and without T; the
+gate lifted, `optStage` is `Opt → (B || BStrong || Five) = false`; commit c2b7707).  Next
+(order revised 2026-11-18, §12.55): 4c-ii (KT4/KDT4 with `◇⁰` on the growing tree as it is,
+lifting the staged canonical model's `KeepOff` scope), 4c-i (K4/KD4: the tree's flat edges cannot
+carry arrow witnesses, so node languages get **witness slots**, decided (D)), 4d (strong 4), 4e
+(`GKN` with 4); then B, ND first.
+* **Check before B's ND work (user, 2026-11-18): does 5 need a formula former of its own?**
+  §12.54 assumes not, by reading 5's planned `[sib]`/`⟨sib⟩` as `⇑□`/`⇑◇` (§12.46's scope note,
+  marked "to confirm" and never checked).  The diagonal design is where it could fail, and only
+  without 4 (K5, KD5; §12.47 fact (a): with 4 the side step is `keep` and 5 adds `⇑` only).
+  Points to settle on paper, writing weak K5's rules (Euclid `□χ ⊢ ⇑□ side(χ)` with lowering, the
+  bridge, `five_dia`) and the gathers in the uniform-former language:
+  1. `⇑`'s view at the parent would hold the child's objects **with no value there** (no way back
+     without B), which become side-arrow witnesses only under the following `□`; B's back entries
+     do have values at the parent.  Is that a witness kind (so `⇑`'s view must be designed for it
+     from the start), or does 5 need its own former (a side view)?
+  2. `side(χ)` lowers `□A` items to `◇A` items: a kind relaxation (strength's precedent), a third
+     kind of contribution beside steps and witness kinds; record it in §12.54 if it stands.
+  3. Whether the `◇`-gather is statable (a quantifier over the parent's objects from inside the
+     view, `⇑∃…` then a side reading).
+  The outcome amends §12.54; point 1 constrains `⇑`'s design, so the check comes before `⇑` is
+  built for B.
+
 * **M1, K and D with `Opt` on: done (2026-11-12).**  Rules, soundness, Leibniz along `≡`, and
   completeness for the tree (`QML_v12m_OCanon*`, `OCanon.completeness`).
 * **M2, KT** ← next.  `Here` through `◇⁰` at the identity arrow; shapes and `Ind` off the tree;

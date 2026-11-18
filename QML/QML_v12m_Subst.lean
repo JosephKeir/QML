@@ -605,9 +605,12 @@ def «at» (θ : Subst σ Δ) : VarSymb → SubE σ Δ
   | .root r => θ (.root r)
   | .step v s => if s.isStruct then (θ.at v).proj s else θ (.step v s)
 
-/-- A witness clause with nothing to check: `Opt` off (`opt_off`), or no witnesses. -/
+/-- A witness clause with nothing to check: `Opt` off (`opt_off`), no arrow witnesses in a `□`
+    view (`ModalSys.NoArrowWit`), or no witnesses. -/
 macro "wit_triv" : tactic => `(tactic| first
   | exact fun hO => absurd hO (by rw [show ModalSys.Opt = false by opt_off]; decide)
+  | (intro _ _ _ h; nowit_at h)
+  | (intro _ _ _ _ h; nowit_at h)
   | exact fun _ _ _ h => nomatch h
   | exact fun _ _ _ _ h => nomatch h)
 
@@ -615,7 +618,8 @@ macro "wit_triv" : tactic => `(tactic| first
 macro "witT_triv" : tactic => `(tactic| first
   | exact fun _ _ _ h => absurd (Ctx.witT_spec h).2.1
       (by rw [show ModalSys.Opt = false by opt_off]; decide)
-  | exact fun _ _ _ h => ModalSys.NoT.absurd (Ctx.witT_spec h).1)
+  | exact fun _ _ _ h => ModalSys.NoT.absurd (Ctx.witT_spec h).1
+  | (intro _ _ _ _ h _; cases h; done))
 
 /-! ### The identity view (M2, docs §12.30) -/
 

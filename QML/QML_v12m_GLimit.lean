@@ -22,11 +22,11 @@ The limit of the chain `gnet hF M₀` (as B's `BLimit`):
 
 namespace V12M
 
--- The growing tree is built in the `◇⁰`-free language: `NoOpt` is a scope assumption, asked of
--- every declaration (4 with `Opt` reads it in 4c, docs §12.53)
+-- The network translates views into flat languages, which have no witnesses: `NoArrowWit` is a
+-- scope assumption (no arrow witnesses: `Opt` off, or T and 4 with it; docs §12.55, §12.56)
 set_option linter.unusedSectionVars false
 
-variable [ModalSys] [ModalSys.NoOpt]
+variable [ModalSys] [ModalSys.NoArrowWit]
 
 namespace GArrow
 
@@ -130,6 +130,10 @@ noncomputable def lkd (t : GW hF M₀) : Option VarSymb :=
 theorem kind_at (hM₀ : Theory.IsMCS M₀) (t : GW hF M₀) {m : ℕ} (hm : gbirth hF M₀ t.2 ≤ m) :
     (gnet hF M₀ m).kind t.1 = lkd t :=
   (ext_gnet hF hM₀ hm).kind t.1 (live_gbirth hF hM₀ t.2 le_rfl)
+
+/-- A node's edge has a kind the network makes. -/
+theorem lkd_ok (hM₀ : Theory.IsMCS M₀) (t : GW hF M₀) : KindOk (lkd t) :=
+  (good_gnet hF hM₀ _).kindOk t.1 (live_gbirth hF hM₀ t.2 le_rfl)
 
 /-! ## Stages along an edge -/
 
@@ -277,7 +281,7 @@ theorem gltr (hM₀ : Theory.IsMCS M₀) {s t : GW hF M₀} (h : GCh hF M₀ s t
     (WFF.mono (ctxOf_le_of_suffix hsuf).boxIn ψ) (by
       convert hψ' using 1
       simp only [WFF.mono, WFF.mono_mono])
-  have h₁ := htr ModalSys.NoOpt.noOpt _ hk'
+  have h₁ := htr _ hk'
   rw [WFF.mono_mono, WFF.subst_mono _ _ _ _ Ctx.NoSlots.slots] at h₁
   rwa [WFF.subst_congr _ _ _ (ok_eS_kView (gentOk_box hM₀ h i)) _
     (coh_eS_kView (gentOk_box hM₀ h i)) _ _
@@ -290,7 +294,8 @@ theorem gltrX (hM₀ : Theory.IsMCS M₀) {s t : GW hF M₀} (h : GCh hF M₀ s 
     (ψ : WFF σ ((ctxOf (glat s i)).kView (some x)) 0)
     (hψ : WFF.boxx x ⟨X, hx⟩ ψ ∈ ((gnet hF M₀ (gbirth hF M₀ s.2 + i)).st s.1).M) :
     WFF.subst (eIdx (fmapL hF M₀ t.1)) (eS σ _ (fmapL hF M₀ t.1))
-      (ok_eS_kView (hkd ▸ gentOk hM₀ h i)) (coh_eS_kView (hkd ▸ gentOk hM₀ h i))
+      (ok_eS_kView (hkd ▸ gentOk hM₀ h i) (hkd ▸ lkd_ok hM₀ t))
+      (coh_eS_kView (hkd ▸ gentOk hM₀ h i) (hkd ▸ lkd_ok hM₀ t))
       Ctx.NoSlots.slots Ctx.NoSlots.slots ψ ∈ ((gnet hF M₀ (grnd s t i)).st t.1).M := by
   obtain ⟨c, hc⟩ := id h
   have hle := (glstg_spec hM₀ h i).1
@@ -303,11 +308,11 @@ theorem gltrX (hM₀ : Theory.IsMCS M₀) {s t : GW hF M₀} (h : GCh hF M₀ s 
       ((gnet hF M₀ (grnd s t i)).st s.1).M := by
     convert hψ' using 1
     simp only [kBox, WFF.boxx, WFF.neg, WFF.mono, WFF.mono_mono]
-  have h₁ := htr ModalSys.NoOpt.noOpt _ hk'
+  have h₁ := htr _ hk'
   rw [WFF.subst_mono _ _ _ _ Ctx.NoSlots.slots] at h₁
-  rwa [WFF.subst_congr _ _ _ (ok_eS_kView (hkd ▸ gentOk hM₀ h i)) _
-    (coh_eS_kView (hkd ▸ gentOk hM₀ h i)) _ _
-    (sim_eS_congr fun v T _ hv => (hag v T hv).symm) ψ] at h₁
+  rwa [WFF.subst_congr _ _ _ (ok_eS_kView (hkd ▸ gentOk hM₀ h i) (hkd ▸ lkd_ok hM₀ t)) _
+    (coh_eS_kView (hkd ▸ gentOk hM₀ h i) (hkd ▸ lkd_ok hM₀ t)) _ _
+    (sim_eS_congr (fun v T _ hv => (hag v T hv).symm) (hkd ▸ lkd_ok hM₀ t)) ψ] at h₁
 
 /-! ## Existence -/
 
@@ -331,15 +336,16 @@ theorem glimit_child_eq {Γ : Ctx} {Δ Δ' : Ctx} [Δ.NoSlots] [Δ'.NoSlots]
     (hg : EntOk Γ Δ g) (hg' : EntOk ((ctxOf l).kView k) Δ' g')
     (hag : ∀ v T, ((ctxOf l).kView k) v = some T → g v = g' v)
     [Γ.NoSlots] (ψ : WFF σ ((ctxOf l).kView k) 0)
-    (hokΓ : Subst.Ok Γ (eS σ Δ g)) (hcohΓ : Subst.Coh (eIdx g) Γ (eS σ Δ g)) :
+    (hokΓ : Subst.Ok Γ (eS σ Δ g)) (hcohΓ : Subst.Coh (eIdx g) Γ (eS σ Δ g))
+    (hkk : KindOk k := by kok) :
     WFF.mono h (WFF.subst (eIdx g) (eS σ Δ g) hokΓ hcohΓ Ctx.NoSlots.slots Ctx.NoSlots.slots
       (WFF.mono hle ψ)) =
-    WFF.subst (eIdx g') (eS σ Δ' g') (ok_eS_kView hg') (coh_eS_kView hg') Ctx.NoSlots.slots
-      Ctx.NoSlots.slots ψ := by
+    WFF.subst (eIdx g') (eS σ Δ' g') (ok_eS_kView hg' hkk) (coh_eS_kView hg' hkk)
+      Ctx.NoSlots.slots Ctx.NoSlots.slots ψ := by
   rw [WFF.mono_subst, WFF.subst_mono _ _ _ _ Ctx.NoSlots.slots]
   refine WFF.subst_congr _ _ _ _ _ _ _ _ ?_ ψ
-  refine Subst.sim_of fun v T hl hv => ?_
-  obtain ⟨u, s, rfl, -, -⟩ := kView_item hv
+  refine Subst.sim_of (hwit := by kview_nowit) fun v T hl hv => ?_
+  obtain ⟨u, s, rfl, -, -⟩ := kView_item hv hkk
   change SubE.Sim T (SubE.mono h (eS σ Δ g (.step u s))) (eS σ Δ' g' (.step u s))
   rw [eS_item _ hl, eS_item _ hl, entOf_mono h (hg _ T hl (hle _ T hv)), hag _ T hv]
   exact .refl _
@@ -378,7 +384,8 @@ theorem glex (hM₀ : Theory.IsMCS M₀) (s : GW hF M₀) (i : ℕ)
 theorem glexX (hM₀ : Theory.IsMCS M₀) (s : GW hF M₀) (i : ℕ) (x : VarSymb) (X : VarType)
     (hx : (ctxOf (glat s i)).ref x = some (.VTypeDia X))
     (ψ : WFF σ ((ctxOf (glat s i)).kView (some x)) 0)
-    (hψ : WFF.dia x ⟨X, hx⟩ ψ ∈ ((gnet hF M₀ (gbirth hF M₀ s.2 + i)).st s.1).M) :
+    (hψ : WFF.dia x ⟨X, hx⟩ ψ ∈ ((gnet hF M₀ (gbirth hF M₀ s.2 + i)).st s.1).M)
+    (hko : ModalSys.keepOpt = false := by keepopt_off) :
     ∃ (t : GW hF M₀) (h : GCh hF M₀ s t) (hkd : lkd t = some x),
       (∃ y, fmapL hF M₀ t.1 (.step x .keep) = .inl y) ∧
       (∃ b, fmapL hF M₀ t.1 (.step x .dia) = .inl b) ∧
@@ -386,7 +393,7 @@ theorem glexX (hM₀ : Theory.IsMCS M₀) (s : GW hF M₀) (i : ℕ) (x : VarSym
         (ok_eS_kView (hkd ▸ gentOk hM₀ h i)) (coh_eS_kView (hkd ▸ gentOk hM₀ h i))
         Ctx.NoSlots.slots Ctx.NoSlots.slots ψ ∈ ((gnet hF M₀ (grnd s t i)).st t.1).M := by
   obtain ⟨m, _, hsuf, X', hk, M', hnot, hlive, hst, hkind, hfcl, hfmap, hmem⟩ :=
-    child_dia hF hM₀ (live_gbirth hF hM₀ s.2 (Nat.le_add_right _ i)) hψ
+    child_dia hF hM₀ (live_gbirth hF hM₀ s.2 (Nat.le_add_right _ i)) hψ hko
   let t : GW hF M₀ := ⟨(gnet hF M₀ m).nch s.1 :: s.1, m + 1, hlive⟩
   have hc : t.1 = (gnet hF M₀ m).nch s.1 :: s.1 := rfl
   have h : GCh hF M₀ s t := ⟨_, hc⟩

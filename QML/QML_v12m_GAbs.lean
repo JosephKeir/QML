@@ -29,11 +29,26 @@ weakened into the edge's view (`at_gPath_gtupB`).
 
 namespace V12M
 
--- The growing tree is built in the `◇⁰`-free language: `NoOpt` is a scope assumption, asked of
--- every declaration (4 with `Opt` reads it in 4c, docs §12.53)
+-- The network translates views into flat languages, which have no witnesses: `NoArrowWit` is a
+-- scope assumption (no arrow witnesses: `Opt` off, or T and 4 with it; docs §12.55, §12.56)
 set_option linter.unusedSectionVars false
 
-variable [ModalSys] [ModalSys.NoOpt]
+variable [ModalSys] [ModalSys.NoArrowWit]
+
+/-- ⭐**An edge kind the network can make**: a child made for `◇_x` only with `keepOpt` off.
+    Under T and 4 with `Opt` a `◇_x` view's content is `x.keep.at`, read off `x.keep`'s entry,
+    so it cannot be sent to a variable of its own: those children are `□` children (M1's one kind
+    of child, docs §12.56). -/
+def KindOk (k : Option VarSymb) : Prop := ∀ x, k = some x → ModalSys.keepOpt = false
+
+omit [ModalSys.NoArrowWit] in
+theorem kindOk_none : KindOk none := fun _ h => nomatch h
+
+/-- `KindOk k`: the `□` kind, `keepOpt` off, or a hypothesis. -/
+macro "kok" : tactic => `(tactic| first
+  | exact kindOk_none
+  | exact fun _ _ => by keepopt_off
+  | assumption)
 
 namespace Ctx
 
@@ -43,7 +58,8 @@ theorem boxIn_step_congr {Γ Γ' : Ctx} {u : VarSymb} (h : Γ.ref u = Γ'.ref u)
   cases s <;> simp only [Ctx.boxIn, h]
 
 theorem diaIn_step_congr {Γ Γ' : Ctx} {u : VarSymb} (h : Γ.ref u = Γ'.ref u) (x : VarSymb)
-    (s : Step) : Γ.diaIn x (.step u s) = Γ'.diaIn x (.step u s) := by
+    (s : Step) (hk : ModalSys.keepOpt = false := by keepopt_off) :
+    Γ.diaIn x (.step u s) = Γ'.diaIn x (.step u s) := by
   cases s with
   | dia =>
       by_cases hux : u = x
@@ -62,7 +78,6 @@ theorem diaIn_step_congr {Γ Γ' : Ctx} {u : VarSymb} (h : Γ.ref u = Γ'.ref u)
   | snd => exact boxIn_step_congr h .snd
   | here => exact boxIn_step_congr h .here
   | «at» =>
-      have hk : ModalSys.keepOpt = false := by keepopt_off
       change (if ModalSys.keepOpt = true ∧ u = .step x .keep then _ else none) =
         (if ModalSys.keepOpt = true ∧ u = .step x .keep then _ else none)
       rw [if_neg (fun e => by rw [hk] at e; cases e.1),
@@ -86,9 +101,10 @@ theorem Le.kView {Γ Γ' : Ctx} (h : Γ.Le Γ') : ∀ k : Option VarSymb, (Γ.kV
   | some x => h.diaIn x
 
 theorem kView_step_congr {Γ Γ' : Ctx} {u : VarSymb} (h : Γ.ref u = Γ'.ref u) :
-    ∀ (k : Option VarSymb) (s : Step), Γ.kView k (.step u s) = Γ'.kView k (.step u s)
-  | none, s => boxIn_step_congr h s
-  | some x, s => diaIn_step_congr h x s
+    ∀ (k : Option VarSymb) (s : Step) (_hk : KindOk k := by kok),
+      Γ.kView k (.step u s) = Γ'.kView k (.step u s)
+  | none, s, _ => boxIn_step_congr h s
+  | some x, s, hk => diaIn_step_congr h x s (hk x rfl)
 
 end Ctx
 
@@ -259,37 +275,71 @@ theorem at_gPath_gtupB (hF : ModalSys.Four = true) {Γ Δ : Ctx} (hle : Γ.boxIn
 
 /-- An item of a view is a reachable address followed by a level step. -/
 theorem kView_item {l : List VarType} {k : Option VarSymb} {v : VarSymb} {T : VarType}
-    (h : (ctxOf l).kView k v = some T) :
+    (h : (ctxOf l).kView k v = some T) (hk : KindOk k := by kok) :
     ∃ u s, v = .step u s ∧ PPath u.path ∧ ∃ U, (ctxOf l).ref u = some U := by
   cases k with
   | none => exact boxIn_item h
-  | some x => exact diaIn_item h
+  | some x => exact diaIn_item h (hk x rfl)
+
+/-- A witness of an edge's view is absurd. -/
+theorem kView_wit_absurd {Γ : Ctx} {k : Option VarSymb} {y : VarSymb} {X : VarType}
+    (h : (Γ.kView k).wit y = some X) : False := by
+  cases k <;> exact nomatch (Ctx.boxIn_noWit Γ y).symm.trans h
+
+/-- A witness clause of an edge's view, with nothing to check. -/
+macro "kview_nowit" : tactic => `(tactic| first
+  | exact fun _ _ _ h => (kView_wit_absurd h).elim
+  | exact fun _ _ _ h => (kView_wit_absurd (k := none) h).elim)
+
+/-- An edge's view declares no identity content. -/
+theorem kView_noAt (Γ : Ctx) {k : Option VarSymb} (hk : KindOk k) (y : VarSymb) (X : VarType) :
+    Γ.kView k (.step y .at) = some X → False := by
+  cases k with
+  | none => exact fun h => nomatch h
+  | some x =>
+      intro h
+      have := (Ctx.diaIn_at h).1
+      rw [hk x rfl] at this
+      cases this
+
+/-- An edge's view has no witnesses. -/
+theorem kView_noWit (Γ : Ctx) (k : Option VarSymb) (y : VarSymb) : (Γ.kView k).wit y = none := by
+  cases k <;> exact Ctx.boxIn_noWit Γ y
 
 theorem ok_itemS_kView {l : List VarType} {k : Option VarSymb} {Δ : Ctx}
-    {f : VarSymb → VarSymb} (hf : ItemOk ((ctxOf l).kView k) Δ f)
-    (_hO : ModalSys.Opt = false := by opt_off) :
+    {f : VarSymb → VarSymb} (hf : ItemOk ((ctxOf l).kView k) Δ f) (hk : KindOk k := by kok) :
     Subst.Ok ((ctxOf l).kView k) (itemS σ Δ f) :=
-  ok_itemS hf fun _ _ _ hT => by
-    obtain ⟨u, s, e, -, -⟩ := kView_item hT
-    exact ⟨u, s, e⟩
+  ok_itemS hf (fun _ _ _ hT => by
+    obtain ⟨u, s, e, -, -⟩ := kView_item hT hk
+    exact ⟨u, s, e⟩) fun _ y _ h => nomatch (kView_noWit _ k y).symm.trans h
 
 theorem coh_itemS_kView {l : List VarType} {k : Option VarSymb} {Δ : Ctx}
-    {f : VarSymb → VarSymb} (hf : ItemOk ((ctxOf l).kView k) Δ f)
-    (_hO : ModalSys.Opt = false := by opt_off) :
+    {f : VarSymb → VarSymb} (hf : ItemOk ((ctxOf l).kView k) Δ f) (hk : KindOk k := by kok) :
     Subst.Coh (itemIdx f) ((ctxOf l).kView k) (itemS σ Δ f) :=
-  coh_itemS hf fun _ _ _ hT => by
-    obtain ⟨u, s, e, hu, _⟩ := kView_item hT
-    exact ⟨u, s, e, hu⟩
+  coh_itemS hf (fun _ _ _ hT => by
+    obtain ⟨u, s, e, hu, _⟩ := kView_item hT hk
+    exact ⟨u, s, e, hu⟩) (fun _ y _ h => nomatch (kView_noWit _ k y).symm.trans h)
+    (kView_noAt _ hk)
 
 /-- The witness of an edge's view, if any, is not the variable `c`. -/
-def KOld (k : Option VarSymb) (c : ℕ) : Prop := ∀ x, k = some x → x.rt ≠ .free c
+structure KOld (k : Option VarSymb) (c : ℕ) : Prop where
+  old : ∀ x, k = some x → x.rt ≠ .free c
+  /-- The kind is one the network makes (`KindOk`). -/
+  kind : KindOk k
 
-omit [ModalSys] in
-theorem kOld_none (c : ℕ) : KOld none c := fun _ h => by cases h
+instance {k : Option VarSymb} {c : ℕ} :
+    CoeFun (KOld k c) (fun _ => ∀ x, k = some x → x.rt ≠ .free c) := ⟨KOld.old⟩
+
+/-- `kok` also reads the kind off an edge's age condition in context. -/
+macro_rules | `(tactic| kok) => `(tactic| exact KOld.kind ‹_›)
+
+omit [ModalSys.NoArrowWit] in
+theorem kOld_none (c : ℕ) : KOld none c := ⟨fun _ h => (nomatch h), kindOk_none⟩
 
 /-- A declared witness is older than the next variable. -/
 theorem kOld_some {l : List VarType} {x : VarSymb} {X : VarType}
-    (hx : (ctxOf l).ref x = some X) : KOld (some x) l.length := by
+    (hx : (ctxOf l).ref x = some X) (hk : KindOk (some x) := by kok) : KOld (some x) l.length := by
+  refine ⟨?_, hk⟩
   intro x' e
   cases e
   obtain ⟨r, hr, hlt, -⟩ := ref_rt hx
@@ -299,7 +349,8 @@ theorem kOld_some {l : List VarType} {x : VarSymb} {X : VarType}
 /-- An item of the new variable in an edge's view is an item of its `□` view. -/
 theorem kView_boxIn {L : List VarType} {k : Option VarSymb} {c : ℕ} (hk : KOld k c)
     {u : VarSymb} (hrt : u.rt = .free c) {s : Step} {T : VarType}
-    (h : (ctxOf L).kView k (.step u s) = some T) : (ctxOf L).boxIn (.step u s) = some T := by
+    (h : (ctxOf L).kView k (.step u s) = some T) (hkk : KindOk k := by kok) :
+    (ctxOf L).boxIn (.step u s) = some T := by
   cases k with
   | none => exact h
   | some x =>
@@ -314,14 +365,14 @@ theorem kView_boxIn {L : List VarType} {k : Option VarSymb} {c : ℕ} (hk : KOld
       | here => exact h
       | «at» =>
           have := (Ctx.diaIn_at h).1
-          rw [show ModalSys.keepOpt = false by keepopt_off] at this
+          rw [hkk x rfl] at this
           cases this
 
 /-- An item of an older variable is in the older view. -/
 theorem kView_old {A : VarType} {l : List VarType} {u : VarSymb} (h : u.rt ≠ .free l.length)
-    (k : Option VarSymb) (s : Step) :
+    (k : Option VarSymb) (s : Step) (hkk : KindOk k := by kok) :
     (ctxOf (A :: l)).kView k (.step u s) = (ctxOf l).kView k (.step u s) :=
-  Ctx.kView_step_congr (ctxOf_ref_old h) k s
+  Ctx.kView_step_congr (ctxOf_ref_old h) k s hkk
 
 /-! ## Abstraction -/
 
@@ -349,7 +400,7 @@ theorem gabsCtx_slots (k : Option VarSymb) (A : VarType) (l : List VarType) :
   (Ctx.NoSlots.slots (Γ := (ctxOf l).kView k)).insert A.gc
 
 theorem itemOk_gabsF (hF : ModalSys.Four = true) {k : Option VarSymb} (A : VarType)
-    (l : List VarType) (hk : KOld k l.length) :
+    (l : List VarType) (hk : KOld k l.length) (hkk : KindOk k := by kok) :
     ItemOk ((ctxOf (A :: l)).kView k) (gabsCtx k A l) (gabsF A l.length) := by
   intro v T hl hv
   obtain ⟨u, s, rfl, -, U, hU⟩ := kView_item hv
@@ -363,7 +414,7 @@ theorem itemOk_gabsF (hF : ModalSys.Four = true) {k : Option VarSymb} (A : VarTy
       change u.rt = _ at h
       rw [hr] at h
       cases h), Ctx.ref_nonproj _ hl]
-    rw [kView_old hrt] at hv
+    rw [kView_old hrt _ _ hkk] at hv
     exact hv
 
 /-- Weakening the abstracted context into the new variable's context. -/
@@ -397,7 +448,7 @@ theorem instantiate_gtup_gabs
   rw [WFF.subst_mono (gabsCtx_le k A l) _ _ _ (gabsCtx_slots k A l) hs]
   refine (WFF.subst_comp _ _ (Subst.idS σ _) _ _ _ _ Subst.ok_idS Subst.coh_idS _ _ _ ?_ ψ).trans
     (WFF.subst_id _ _ _ ψ)
-  refine Subst.sim_of (hwit := fun _ _ _ _ => by wit_refl) ?_
+  refine Subst.sim_of (hwit := by kview_nowit) ?_
   intro v T hl hv
   obtain ⟨u, s, rfl, hup, U, hU⟩ := kView_item hv
   have hs' : s.isStruct = false := hl
@@ -518,11 +569,10 @@ theorem EntOk.le {Γ Δ Δ' : Ctx} {g : VarSymb → LEnt σ} (hg : EntOk Γ Δ g
     EntOk Γ Δ' g := fun v T hl hv => okRef_entOf_mono hle (hg v T hl hv)
 
 theorem ok_eS_kView {l : List VarType} {k : Option VarSymb} {Δ : Ctx}
-    {g : VarSymb → LEnt σ} (hg : EntOk ((ctxOf l).kView k) Δ g)
-    (_hO : ModalSys.Opt = false := by opt_off) :
+    {g : VarSymb → LEnt σ} (hg : EntOk ((ctxOf l).kView k) Δ g) (hk : KindOk k := by kok) :
     Subst.Ok ((ctxOf l).kView k) (eS σ Δ g) := by
-  refine ⟨fun v T hl hT => ?_, by wit_triv⟩
-  obtain ⟨u, s, rfl, -, -⟩ := kView_item hT
+  refine ⟨fun v T hl hT => ?_, fun _ y _ h => nomatch (kView_noWit _ k y).symm.trans h⟩
+  obtain ⟨u, s, rfl, -, -⟩ := kView_item hT hk
   rw [eS_item g hl]
   exact hg _ T hl hT
 
@@ -539,19 +589,22 @@ theorem eIdx_item (g : VarSymb → LEnt σ) {u : VarSymb} (hu : PPath u.path) {s
   rw [← VarSymb.eq_root_ext u]
 
 theorem coh_eS_kView {l : List VarType} {k : Option VarSymb} {Δ : Ctx}
-    {g : VarSymb → LEnt σ} (hg : EntOk ((ctxOf l).kView k) Δ g)
-    (_hO : ModalSys.Opt = false := by opt_off) :
+    {g : VarSymb → LEnt σ} (hg : EntOk ((ctxOf l).kView k) Δ g) (hk : KindOk k := by kok) :
     Subst.Coh (eIdx g) ((ctxOf l).kView k) (eS σ Δ g) := by
-  refine Subst.coh_of (ok_eS_kView hg) ?_
+  have hw : ∀ y X, ((ctxOf l).kView k).wit y = some X → False :=
+    fun y _ h => nomatch (kView_noWit _ k y).symm.trans h
+  refine Subst.coh_of (ok_eS_kView hg hk) ?_ (fun _ y X h => (hw y X h).elim)
+    (fun _ y X _ h => (hw y X h).elim) (fun _ y X _ h => (hw y X h).elim)
+    (fun y X _ _ h => (kView_noAt _ hk y X h).elim) (fun y X _ _ h => (kView_noAt _ hk y X h).elim)
   intro v T hl hT p
-  obtain ⟨u, s, rfl, hu, -⟩ := kView_item hT
+  obtain ⟨u, s, rfl, hu, -⟩ := kView_item hT hk
   rw [eS_item g hl, idxAlong_entOf (hg _ T hl hT) p, eIdx_item g hu hl p]
 
 /-- A growing target keeps an edge's substitution, up to agreement on the view. -/
 theorem sim_eS_mono {l : List VarType} {k : Option VarSymb} {Δ Δ' : Ctx} (h : Δ.Le Δ')
-    {g : VarSymb → LEnt σ} (hg : EntOk ((ctxOf l).kView k) Δ g) :
+    {g : VarSymb → LEnt σ} (hg : EntOk ((ctxOf l).kView k) Δ g) (hkk : KindOk k := by kok) :
     Subst.Sim ((ctxOf l).kView k) ((eS σ Δ g).mono h) (eS σ Δ' g) :=
-  Subst.sim_of (hwit := fun _ _ _ _ => by wit_refl) fun v T hl hv => by
+  Subst.sim_of (hwit := by kview_nowit) fun v T hl hv => by
     obtain ⟨u, s, rfl, -, -⟩ := kView_item hv
     change SubE.Sim T (SubE.mono h (eS σ Δ g (.step u s))) _
     rw [eS_item g hl, eS_item g hl, entOf_mono h (hg _ T hl hv)]
@@ -560,9 +613,10 @@ theorem sim_eS_mono {l : List VarType} {k : Option VarSymb} {Δ Δ' : Ctx} (h : 
 /-- Entry maps agreeing on a view give agreeing substitutions. -/
 theorem sim_eS_congr {l : List VarType} {k : Option VarSymb} {Δ : Ctx}
     {g g' : VarSymb → LEnt σ}
-    (hag : ∀ v T, v.lastProj = false → (ctxOf l).kView k v = some T → g' v = g v) :
+    (hag : ∀ v T, v.lastProj = false → (ctxOf l).kView k v = some T → g' v = g v)
+    (hkk : KindOk k := by kok) :
     Subst.Sim ((ctxOf l).kView k) (eS σ Δ g) (eS σ Δ g') :=
-  Subst.sim_of (hwit := fun _ _ _ _ => by wit_refl) fun v T hl hv => by
+  Subst.sim_of (hwit := by kview_nowit) fun v T hl hv => by
     obtain ⟨u, s, rfl, -, -⟩ := kView_item hv
     rw [eS_item g hl, eS_item g' hl, hag _ T hl hv]
     exact .refl _
@@ -588,7 +642,7 @@ theorem gextF_old {f : VarSymb → LEnt σ} {A : VarType} {c z : ℕ} {u : VarSy
 /-- ⭐The extended entry map types the new view. -/
 theorem itemOk_gextF (hF : ModalSys.Four = true) {k : Option VarSymb} {A : VarType}
     {ls lt : List VarType} (hk : KOld k ls.length) {f : VarSymb → LEnt σ}
-    (hf : EntOk ((ctxOf ls).kView k) (ctxOf lt) f) :
+    (hf : EntOk ((ctxOf ls).kView k) (ctxOf lt) f) (hkk : KindOk k := by kok) :
     EntOk ((ctxOf (A :: ls)).kView k) (ctxOf (A.gc :: lt)) (gextF f A ls.length lt.length) := by
   intro v T hl hv
   obtain ⟨u, s, rfl, -, U, hU⟩ := kView_item hv
@@ -598,7 +652,7 @@ theorem itemOk_gextF (hF : ModalSys.Four = true) {k : Option VarSymb} {A : VarTy
       (z := .free lt.length) (by rw [rootTy_new]; exact ctxOf_ref_new A.gc lt)
     rwa [rootTy_new] at h
   · rw [gextF_old hrt]
-    rw [kView_old hrt] at hv
+    rw [kView_old hrt _ _ hkk] at hv
     exact okRef_entOf_mono (ctxOf_le_append [A.gc] lt) (hf _ T hl hv)
 
 /-- ⭐The entry map extended by the new variable's fresh realisation is the old map applied to
@@ -607,7 +661,7 @@ theorem subst_gext_gabs
     (hF : ModalSys.Four = true) {k : Option VarSymb} {A : VarType}
     {ls lt : List VarType} (hk : KOld k ls.length) {f : VarSymb → LEnt σ}
     (hf : EntOk ((ctxOf ls).kView k) (ctxOf lt) f)
-    (ψ : WFF σ ((ctxOf (A :: ls)).kView k) 0) :
+    (ψ : WFF σ ((ctxOf (A :: ls)).kView k) 0) (hkk : KindOk k := by kok) :
     WFF.subst (eIdx (gextF f A ls.length lt.length))
         (eS σ (ctxOf (A.gc :: lt)) (gextF f A ls.length lt.length))
         (ok_eS_kView (itemOk_gextF hF hk hf)) (coh_eS_kView (itemOk_gextF hF hk hf))
@@ -618,7 +672,7 @@ theorem subst_gext_gabs
         (Subst.coh_toFree (ok_eS_kView hf) (coh_eS_kView hf) Ctx.NoSlots.slots A.gc _)
         (gabsCtx_slots k A ls) Ctx.NoSlots.slots (gabs hF k A ls hk ψ) := by
   refine (WFF.subst_comp _ _ _ _ _ _ _ _ _ _ _ _ ?_ ψ).symm
-  refine Subst.sim_of (hwit := fun _ _ _ _ => by wit_refl) ?_
+  refine Subst.sim_of (hwit := by kview_nowit) ?_
   intro v T hl hv
   obtain ⟨u, s, rfl, -, U, hU⟩ := kView_item hv
   have hs' : s.isStruct = false := hl
@@ -643,7 +697,7 @@ theorem subst_gext_gabs
     simp only [Subst.toFree]
     rw [if_neg (fun h => by cases h)]
     change SubE.Sim T _ (SubE.mono _ (eS σ (ctxOf lt) f (.step u s)))
-    rw [kView_old hrt] at hv
+    rw [kView_old hrt _ _ hkk] at hv
     rw [eS_item _ hs', entOf_mono _ (hf _ T hl hv)]
     exact .refl _
 

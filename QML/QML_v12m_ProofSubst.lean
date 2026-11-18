@@ -234,7 +234,8 @@ macro "wit_refl" : tactic => `(tactic| first
   | exact .refl _
   | (simp only [Subst.under, Subst.dia, Subst.mono, Subst.box, Subst.set, Subst.single,
       Subst.optIn, Subst.rename, Subst.renameTm, Subst.pairSplit, WitE.mono_mono]
-     exact .refl _))
+     exact .refl _)
+  | (rename_i h; nowit_at h))
 
 /-! ## The formula operations commute with substitution -/
 

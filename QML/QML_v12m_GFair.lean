@@ -23,11 +23,11 @@ As B's `BNetMono`, `BNetChain` and `BFair`, for the growing tree.
 
 namespace V12M
 
--- The growing tree is built in the `◇⁰`-free language: `NoOpt` is a scope assumption, asked of
--- every declaration (4 with `Opt` reads it in 4c, docs §12.53)
+-- The network translates views into flat languages, which have no witnesses: `NoArrowWit` is a
+-- scope assumption (no arrow witnesses: `Opt` off, or T and 4 with it; docs §12.55, §12.56)
 set_option linter.unusedSectionVars false
 
-variable [ModalSys] [ModalSys.NoOpt]
+variable [ModalSys] [ModalSys.NoArrowWit]
 
 namespace GArrow
 
@@ -87,8 +87,9 @@ theorem Ext.setSt {N : GNetSt σ} {s : Node} {t : NodeSt σ} (hg : Grows (N.st s
 
 /-- The items of a committed view have older roots than the next variable. -/
 theorem kView_rt_lt {cl : List VarType} {k : Option VarSymb} {u : VarSymb} {s : Step}
-    {T : VarType} (h : (ctxOf cl).kView k (.step u s) = some T) : ¬ u.rt = .free cl.length := by
-  obtain ⟨u', s', e, -, U, hU⟩ := kView_item h
+    {T : VarType} (h : (ctxOf cl).kView k (.step u s) = some T) (hkk : KindOk k := by kok) :
+    ¬ u.rt = .free cl.length := by
+  obtain ⟨u', s', e, -, U, hU⟩ := kView_item h hkk
   cases e
   obtain ⟨r, hr, hlt, -⟩ := ref_rt hU
   rw [hr]
@@ -148,22 +149,22 @@ theorem Ext.realF
         obtain ⟨-, hV, hS, hT⟩ := hN.flags hl
         obtain ⟨_, hg, _⟩ := gloopStep_ok hF hV hS hT (hN.mcs [] trivial) (hN.loop hl) hlt
         refine (Ext.setSt hg).trans (Ext.setFwd fun v T hv => ?_)
-        obtain ⟨u, s, rfl, -, -⟩ := kView_item hv
-        exact gloopF_old (kView_rt_lt hv) s
+        obtain ⟨u, s, rfl, -, -⟩ := kView_item hv (hN.kindOk [] trivial)
+        exact gloopF_old (kView_rt_lt hv (hN.kindOk [] trivial)) s
       · obtain ⟨hb, hlt⟩ := h'
         obtain ⟨_, hg, _⟩ :=
           grealStep_ok hF (hN.srcMcs hb) (hN.mcs [] trivial) (hN.hub hb) hlt
         refine (Ext.setSt hg).trans (Ext.setFwd fun v T hv => ?_)
-        obtain ⟨u, s, rfl, -, -⟩ := kView_item hv
-        exact gextF_old (kView_rt_lt hv) s
+        obtain ⟨u, s, rfl, -, -⟩ := kView_item hv (hN.kindOk [] trivial)
+        exact gextF_old (kView_rt_lt hv (hN.kindOk [] trivial)) s
       · exact Ext.refl N
   | c :: p =>
       simp only [GNetSt.realF]
       split_ifs with hlt
       · obtain ⟨_, hg, _⟩ := grealStep_ok hF (hN.mcs p hk.1) (hN.mcs _ hk) (hN.fwd c p hk) hlt
         refine (Ext.setSt hg).trans (Ext.setFwd fun v T hv => ?_)
-        obtain ⟨u, s, rfl, -, -⟩ := kView_item hv
-        exact gextF_old (kView_rt_lt hv) s
+        obtain ⟨u, s, rfl, -, -⟩ := kView_item hv (hN.kindOk _ hk)
+        exact gextF_old (kView_rt_lt hv (hN.kindOk _ hk)) s
       · exact Ext.refl N
 
 theorem Ext.henk {N : GNetSt σ} (hN : N.Good) {s : Node} (hs : N.Live s) (o : Obl σ) :
@@ -443,9 +444,9 @@ theorem Ext.lift
             (.inr ⟨(N.st []).l, T, a, Term.mono (ctxOf_le_of_suffix h) t⟩)
             (.free (N.st []).l.length)) (fun v T' hv => by
             change (ctxOf (N.fcl [])).kView (N.kind []) v = some T' at hv
-            obtain ⟨u, s, rfl, -, -⟩ := kView_item hv
+            obtain ⟨u, s, rfl, -, -⟩ := kView_item hv (hN.kindOk [] trivial)
             rw [hcl] at hv
-            exact gliftG_old (kView_rt_lt hv))
+            exact gliftG_old (kView_rt_lt hv (hN.kindOk [] trivial)))
         change Ext _ (GNetSt.setFwd _ [] (T :: N.fcl []) _) at e₃
         rw [hcl] at e₃
         exact e₃
@@ -482,9 +483,9 @@ theorem Ext.lift
                 (.inr ⟨(N.st (c :: p)).l, T, a, Term.mono (ctxOf_le_of_suffix h) t⟩)
                 (.free (N.st (c :: p)).l.length)) (fun v T' hv => by
                 change (ctxOf (N.fcl (c :: p))).kView (N.kind (c :: p)) v = some T' at hv
-                obtain ⟨u, s, rfl, -, -⟩ := kView_item hv
+                obtain ⟨u, s, rfl, -, -⟩ := kView_item hv (hN.kindOk _ ‹_›)
                 rw [hcl] at hv
-                exact gliftG_old (kView_rt_lt hv))
+                exact gliftG_old (kView_rt_lt hv (hN.kindOk _ ‹_›)))
             change Ext _ (GNetSt.setFwd _ (c :: p) (T :: N.fcl (c :: p)) _) at e₃
             rw [hcl] at e₃
             exact e₃
@@ -602,7 +603,7 @@ theorem hubSt_fwd {l₀ : List VarType} {M₀ : Set (WFF σ (ctxOf l₀) 0)} (hM
   have hf : EntOk ((ctxOf []).kView none) (ctxOf (hubSt M₀).l) f := fun v T _ hv => by
     rw [show (ctxOf []).kView none v = none from boxIn_empty v] at hv
     cases hv
-  refine ⟨List.nil_suffix, kDecl_none _, hf, fun _ ψ hψ => ?_⟩
+  refine ⟨List.nil_suffix, kDecl_none _, hf, fun ψ hψ => ?_⟩
   have hψ' : WFF.mono (ctxOf_le_of_suffix List.nil_suffix) (.box ψ) ∈ M₀ := hψ
   rw [eq_closed_boxIn_empty ψ] at hψ' ⊢
   rw [WFF.closed, WFF.subst_mono_empty _ (Ctx.empty_le _)]

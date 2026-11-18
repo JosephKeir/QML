@@ -26,11 +26,11 @@ The operations, each preserving `Good`:
 
 namespace V12M
 
--- The growing tree is built in the `◇⁰`-free language: `NoOpt` is a scope assumption, asked of
--- every declaration (4 with `Opt` reads it in 4c, docs §12.53)
+-- The network translates views into flat languages, which have no witnesses: `NoArrowWit` is a
+-- scope assumption (no arrow witnesses: `Opt` off, or T and 4 with it; docs §12.55, §12.56)
 set_option linter.unusedSectionVars false
 
-variable [ModalSys] [ModalSys.NoOpt]
+variable [ModalSys] [ModalSys.NoArrowWit]
 
 namespace GArrow
 
@@ -94,6 +94,11 @@ structure Good : Prop where
   excl : N.hb → ¬ N.lp
 
 variable {N}
+
+/-- ⭐Every live node's edge has a kind the network makes. -/
+theorem Good.kindOk (hN : N.Good) : ∀ k, N.Live k → KindOk (N.kind k)
+  | [], _ => by rw [hN.kindRoot]; exact kindOk_none
+  | c :: p, hk => (hN.fwd c p hk).2.1.kind
 
 theorem live_of_nch {N N' : GNetSt σ} (h : N'.nch = N.nch) : ∀ k, N'.Live k ↔ N.Live k
   | [] => Iff.rfl
@@ -284,7 +289,7 @@ theorem grealStep_ok (hF : ModalSys.Four = true) {ts tt : NodeSt σ} {k : Option
   obtain ⟨hS, hmcs⟩ := complete_spec (hcons.mono hsub)
   refine ⟨hmcs, ⟨⟨[_], rfl⟩, fun φ hφ => hS (Or.inl ⟨φ, hφ, rfl⟩)⟩, hsuf',
     kDecl_mono (ctxOf_le_append [_] cl) hk, itemOk_gextF hF (kOld_of_kDecl hk) hf, ?_⟩
-  intro _ ψ hψ
+  intro ψ hψ
   rw [mono_kBox] at hψ
   exact hS (Or.inr ⟨hle, hk, hf, ψ, by rw [mono_kBox]; exact hψ, rfl⟩)
 

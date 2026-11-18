@@ -258,7 +258,7 @@ theorem gltr_hub (hM₀ : Theory.IsMCS M₀) (hh : GNetSt.HubOn M₀) (i : ℕ)
   have hle := (hstg_spec (hF := hF) hM₀ hh i).1
   have hψ' := (src_grows hM₀ hh hle).sub _ hψ
   obtain ⟨hsuf, hag, ⟨hsuf', hk, hf, htr⟩⟩ := hub_at (hF := hF) hM₀ hh i
-  have h₁ := htr ModalSys.NoOpt.noOpt (WFF.mono (ctxOf_le_of_suffix hsuf).boxIn ψ) (by
+  have h₁ := htr (WFF.mono (ctxOf_le_of_suffix hsuf).boxIn ψ) (by
     convert hψ' using 1
     simp only [kBox, WFF.mono, WFF.mono_mono])
   rw [WFF.subst_mono _ _ _ _ Ctx.NoSlots.slots] at h₁

@@ -812,3 +812,26 @@ x.keep under keepOpt needs collapse 0 ∘ shift 0 = id on terms), then the rest 
   collapse_shift_self/same and LiftT's Lift section take KeepOff; GK collapseD/dropFolds/diaTPrin
   take TOpt.  Strict build 44/44.  docs §12.53 "step 4b complete".  NEXT 4c-i (K4/KD4
   completeness with ◇⁰), then 4c-ii, 4d, 4e.
+  2026-11-18: committed c2b7707 (4b complete).  User: put "does 5 need its own formula former?"
+  check (⇑'s view holding the child's objects with no value at the parent, side lowering, the
+  ◇-gather; only K5/KD5 affected) into the roadmap BEFORE B's ND work — done (roadmap M5 status
+  2026-11-18).
+  2026-11-18 4c scoped (docs §12.55): the growing tree's edges are WFF.subst into flat ctxOf
+  languages, and subst sends witnesses only to witnesses, so ARROW witnesses (K4/KD4 with ◇⁰)
+  can't cross an edge.  T+4 (keepOpt) has no arrow witnesses in □ views; identity witnesses come
+  from ref (witT), which flat languages have, so KT4/KDT4 need no edge change.  DECIDED (user):
+  (D) witness slots in node languages (NodeSt list gains witness-slot entries; committing a
+  possible root gives x.keep's variable AND a slot; edge sends witness x ↦ .ren slot; child
+  decides presence, opens present slots by Proof.unopens; B's network shares NodeSt and needs
+  this for B with Opt) — rejected (A) optional WitE entries in subst, (E) separate elimination.
+  ORDER: 4c-ii FIRST (KT4/KDT4 on the tree as is), then 4c-i, 4d, 4e.
+  2026-11-18 4c-ii SCOPED (docs §12.56): parallel ◇⁰ model on the growing tree (new files, end
+  state: no shapes/Here/realisation); steps 1 network scope, 2 domains (extents by identity
+  presence: P ∈ ext x iff pTrW_P(◇⁰ᵀ_{x.keep}⊤) in end's theory; contents at Henkin names of
+  ∃e.◇⁰ᵀ_{x.keep}(x.keep.at ≡ e)), 3 function algebra/model, 4 truth lemma, 5 completeness.
+  STEP 1 BUILT (uncommitted; strict 44/44 green): network files scoped to new class
+  ModalSys.NoArrowWit (Opt → keepOpt) instead of NoOpt; KDecl/KContent/KOld are structures with
+  kind : KindOk k (◇_x kind only with keepOpt off), tactic `kok`; mkChild ◇_x only if keepOpt
+  off; nowit_at tactic (never nomatch inside `first`: it logs instead of failing); GTransfer lost
+  Opt=false; view tuples take keepOpt=false, GViewSubst view-tuple part NoOpt-scoped; kLiftAx
+  takes Five.  NEXT: step 2 (domains/denotations of the ◇⁰ growing-tree model).

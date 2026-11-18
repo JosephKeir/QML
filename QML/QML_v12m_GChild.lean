@@ -17,11 +17,11 @@ variable (`gchildMap`: `gImg`, or `gImgX` with `x.dia` to the content).
 
 namespace V12M
 
--- The growing tree is built in the `◇⁰`-free language: `NoOpt` is a scope assumption, asked of
--- every declaration (4 with `Opt` reads it in 4c, docs §12.53)
+-- The network translates views into flat languages, which have no witnesses: `NoArrowWit` is a
+-- scope assumption (no arrow witnesses: `Opt` off, or T and 4 with it; docs §12.55, §12.56)
 set_option linter.unusedSectionVars false
 
-variable [ModalSys] [ModalSys.NoOpt]
+variable [ModalSys] [ModalSys.NoArrowWit]
 
 namespace Ctx
 
@@ -79,14 +79,21 @@ theorem childL_ge {l : List VarType} {k : Option VarSymb} {X : VarType} {r : ℕ
       · cases hk
       · exact (ctxOf_fresh (l := X :: l.map VarType.gc) (by simp; omega)) _ rfl
 
-/-- The witness's content type, for a child of kind `k`. -/
-def KContent (Γ : Ctx) (k : Option VarSymb) (X : VarType) : Prop :=
-  ∀ x, k = some x → Γ.ref x = some (.VTypeDia X)
+/-- The witness's content type, for a child of kind `k`, and the kind one the network makes
+    (`KindOk`). -/
+structure KContent (Γ : Ctx) (k : Option VarSymb) (X : VarType) : Prop where
+  decl : ∀ x, k = some x → Γ.ref x = some (.VTypeDia X)
+  kind : KindOk k
 
-theorem kContent_none (Γ : Ctx) (X : VarType) : KContent Γ none X := fun _ h => by cases h
+instance {Γ : Ctx} {k : Option VarSymb} {X : VarType} :
+    CoeFun (KContent Γ k X) (fun _ => ∀ x, k = some x → Γ.ref x = some (.VTypeDia X)) :=
+  ⟨KContent.decl⟩
+
+theorem kContent_none (Γ : Ctx) (X : VarType) : KContent Γ none X :=
+  ⟨fun _ h => (nomatch h), kindOk_none⟩
 
 theorem kDecl_of_kContent {Γ : Ctx} {k : Option VarSymb} {X : VarType}
-    (hk : KContent Γ k X) : KDecl Γ k := fun x e => ⟨X, hk x e⟩
+    (hk : KContent Γ k X) : KDecl Γ k := ⟨fun x e => ⟨X, hk x e⟩, hk.kind⟩
 
 /-- The child's map: every variable freshly realised, `x.dia` to the content. -/
 def gchildMap (l : List VarType) : Option VarSymb → VarSymb → VarSymb
@@ -106,15 +113,16 @@ theorem itemOk_gchild (hF : ModalSys.Four = true) (l : List VarType) {k : Option
   | none => exact itemOk_gImg hF (gImgOk_child l none X)
   | some x =>
       exact itemOk_gImgX hF (gImgOk_child l (some x) X) (hk x rfl)
-        (by rw [Ctx.ref_nonproj _ rfl]; exact childL_cx l x X)
+        (by rw [Ctx.ref_nonproj _ rfl]; exact childL_cx l x X) (hk.kind x rfl)
 
 /-- ⭐The child's map, applied to a formula of the view. -/
 noncomputable abbrev gchildArrow (hF : ModalSys.Four = true) (l : List VarType)
     {k : Option VarSymb} {X : VarType} (hk : KContent (ctxOf l) k X)
     (χ : WFF σ ((ctxOf l).kView k) 0) : WFF σ (ctxOf (childL l k X)) 0 :=
   WFF.subst (eIdx (ofRen (gchildMap l k))) (eS σ (ctxOf (childL l k X)) (ofRen (gchildMap l k)))
-    (ok_eS_kView (entOk_ofRen (itemOk_gchild hF l hk)))
-    (coh_eS_kView (entOk_ofRen (itemOk_gchild hF l hk))) Ctx.NoSlots.slots Ctx.NoSlots.slots χ
+    (ok_eS_kView (entOk_ofRen (itemOk_gchild hF l hk)) hk.kind)
+    (coh_eS_kView (entOk_ofRen (itemOk_gchild hF l hk)) hk.kind) Ctx.NoSlots.slots
+    Ctx.NoSlots.slots χ
 
 /-! ## Pulling back -/
 
@@ -127,7 +135,9 @@ theorem ref_root_lt {l : List VarType} {r : ℕ} (h : r < l.length) :
 def gpullCx (σ : Signature) (l : List VarType) : (k : Option VarSymb) → (X : VarType) →
     KContent (ctxOf l) k X → ℕ → SubE σ ((ctxOf l).kView k)
   | some x, X, hk, r =>
-      if r = l.length then .tm (Term.eta (.step x .dia) X (Ctx.ref_diaIn_of (hk x rfl))) else .hide
+      if r = l.length then
+        .tm (Term.eta (.step x .dia) X (Ctx.ref_diaIn_of (hk x rfl) (hk.kind x rfl)))
+      else .hide
   | none, _, _, _ => .hide
 
 /-- Each child variable back to the tuple of the corresponding variable's items, the content
@@ -163,7 +173,7 @@ theorem gpull_lt (hF : ModalSys.Four = true) (l : List VarType) (k : Option VarS
 theorem gpull_cx (hF : ModalSys.Four = true) (l : List VarType) (x : VarSymb) (X : VarType)
     (hk : KContent (ctxOf l) (some x) X) :
     gpullS hF σ l (some x) X hk (.root (.free l.length)) =
-      .tm (Term.eta (.step x .dia) X (Ctx.ref_diaIn_of (hk x rfl))) := by
+      .tm (Term.eta (.step x .dia) X (Ctx.ref_diaIn_of (hk x rfl) (hk.kind x rfl))) := by
   change (if h : l.length < l.length then _ else gpullCx σ l (some x) X hk l.length) = _
   rw [dif_neg (lt_irrefl _)]
   slot_rfl
@@ -196,6 +206,8 @@ theorem coh_gpullS (hF : ModalSys.Four = true) (l : List VarType) (k : Option Va
     (X : VarType) (hk : KContent (ctxOf l) k X) :
     Subst.Coh (gpullIdx l k X) (ctxOf (childL l k X)) (gpullS hF σ l k X hk) := by
   refine Subst.coh_of (ok_gpullS hF l k X hk) ?_
+    (hopenT := fun _ _ _ _ h _ => absurd (ctxOf_decl h) (by rintro ⟨_, e⟩; cases e))
+    (hopenToT := fun _ _ _ _ h _ => absurd (ctxOf_decl h) (by rintro ⟨_, e⟩; cases e))
   intro v T _ hv p
   obtain ⟨r, rfl⟩ := ctxOf_decl hv
   have e : ((VarSymb.root (.free r)).ext p).rt = .free r := VarSymb.ext_rt _ _
@@ -225,7 +237,8 @@ theorem coh_gpullS (hF : ModalSys.Four = true) (l : List VarType) (k : Option Va
 /-- An item of an edge's view other than the witness's content is an item of the `□` view. -/
 theorem kView_boxIn' {l : List VarType} {k : Option VarSymb} {u : VarSymb} {s : Step}
     {T : VarType} (h : (ctxOf l).kView k (.step u s) = some T)
-    (hne : ¬ ∃ x, k = some x ∧ u = x ∧ s = .dia) : (ctxOf l).boxIn (.step u s) = some T := by
+    (hne : ¬ ∃ x, k = some x ∧ u = x ∧ s = .dia) (hkk : KindOk k := by kok) :
+    (ctxOf l).boxIn (.step u s) = some T := by
   cases k with
   | none => exact h
   | some x =>
@@ -238,7 +251,7 @@ theorem kView_boxIn' {l : List VarType} {k : Option VarSymb} {u : VarSymb} {s : 
       | here => exact h
       | «at» =>
           have := (Ctx.diaIn_at h).1
-          rw [show ModalSys.keepOpt = false by keepopt_off] at this
+          rw [hkk x rfl] at this
           cases this
 
 /-- ⭐The child's map followed by pulling back is the identity, up to η. -/
@@ -247,9 +260,9 @@ theorem sim_gchild_pull (hF : ModalSys.Four = true) (l : List VarType) {k : Opti
     Subst.Sim ((ctxOf l).kView k) (Subst.idS σ ((ctxOf l).kView k))
       ((eS σ (ctxOf (childL l k X)) (ofRen (gchildMap l k))).comp (gpullS hF σ l k X hk)
         (ok_gpullS hF l k X hk) (coh_gpullS hF l k X hk)) := by
-  refine Subst.sim_of (hwit := fun _ _ _ _ => by wit_refl) ?_
+  refine Subst.sim_of (hwit := by kview_nowit) ?_
   intro v T hl hv
-  obtain ⟨u, s, rfl, hup, U, hU⟩ := kView_item hv
+  obtain ⟨u, s, rfl, hup, U, hU⟩ := kView_item hv hk.kind
   have hs' : s.isStruct = false := hl
   change SubE.Sim T (.ren (.step u s))
     ((if s.isStruct then SubE.hide else .ren (gchildMap l k (.step u s))).comp _ _ _)
@@ -267,7 +280,7 @@ theorem sim_gchild_pull (hF : ModalSys.Four = true) (l : List VarType) {k : Opti
       rfl
     subst hT
     exact .ren_eta _ _
-  · have hb := kView_boxIn' hv hx
+  · have hb := kView_boxIn' hv hx hk.kind
     obtain ⟨r, hr, hlt, hR⟩ := ref_rt hU
     have hmap : gchildMap l k (.step u s) =
         (VarSymb.root (.free r)).ext (gPath (rootTy l r) u.path s) := by
