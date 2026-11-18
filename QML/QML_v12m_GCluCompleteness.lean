@@ -71,8 +71,9 @@ theorem model_existenceC (hF : ModalSys.Four = true) (hX : CluFlags)
     (e : CtxExpr) (he : e.Wf)
     {S : Set (WFF σ e.denote 0)} (hS : WFF.SetConsistent S) : WFF.SetSatisfiable S :=
   letI : e.denote.Presented := ⟨e, he.1, rfl⟩
-  ((e.gchain hF he.1 he.2).2.toFlat).setSatisfiable
-    (model_existenceC_ctxOf hF hX hNH (((e.gchain hF he.1 he.2).2.toFlat).setConsistent hS))
+  ((e.gchain hF he.1 he.2).2.toFlat (Chain.tgtNTA_off _)).setSatisfiable
+    (model_existenceC_ctxOf hF hX hNH
+      (((e.gchain hF he.1 he.2).2.toFlat (Chain.tgtNTA_off _)).setConsistent hS))
 
 /-- ⭐**Strong completeness for K45, KD45 and S5**: a formula true in every model, world and
     environment satisfying a set of premises is derivable from finitely many of them. -/

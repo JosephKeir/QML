@@ -82,8 +82,9 @@ theorem Flat.setSatisfiable {Γ Δ : Ctx} (F : Flat σ Γ Δ) {S : Set (WFF σ �
 theorem model_existenceB (hB : ModalSys.B = true) (e : CtxExpr) (he : e.Wf)
     {S : Set (WFF σ e.denote 0)} (hS : WFF.SetConsistent S) : WFF.SetSatisfiable S :=
   letI : e.denote.Presented := ⟨e, he.1, rfl⟩
-  ((e.chain he.1 he.2).2.toFlat).setSatisfiable
-    (model_existenceB_ctxOf hB (((e.chain he.1 he.2).2.toFlat).setConsistent hS))
+  ((e.chain he.1 he.2).2.toFlat (Chain.tgtNTA_off _)).setSatisfiable
+    (model_existenceB_ctxOf hB
+      (((e.chain he.1 he.2).2.toFlat (Chain.tgtNTA_off _)).setConsistent hS))
 
 /-! ## Strong completeness and compactness -/
 

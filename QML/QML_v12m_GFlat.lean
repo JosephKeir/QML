@@ -1,4 +1,5 @@
 import QML.QML_v12m_GCompleteness
+import QML.QML_v12m_GPair
 import QML.QML_v12m_BCompactness
 
 /-!
@@ -29,27 +30,6 @@ open BArrow
 
 variable {σ : Signature}
 
-/-! ## The child edge as a pair -/
-
-/-- ⭐**The child edge, as a pair**: the child's map, and its pull-back. -/
-noncomputable def gpair (hF : ModalSys.Four = true) (l : List VarType) (k : Option VarSymb)
-    (X : VarType) (hk : KContent (ctxOf l) k X) :
-    Pair σ ((ctxOf l).kView k) (ctxOf (childL l k X)) where
-  ι := eIdx (ofRen (gchildMap l k))
-  ι' := gpullIdx l k X
-  ι₃ := id
-  θ := eS σ (ctxOf (childL l k X)) (ofRen (gchildMap l k))
-  θ' := gpullS hF σ l k X hk
-  θ₃ := Subst.idS σ ((ctxOf l).kView k)
-  hθ := ok_eS_kView (entOk_ofRen (itemOk_gchild hF l hk))
-  hc := coh_eS_kView (entOk_ofRen (itemOk_gchild hF l hk))
-  hθ' := ok_gpullS hF l k X hk
-  hc' := coh_gpullS hF l k X hk
-  hθ₃ := Subst.ok_idS
-  hc₃ := Subst.coh_idS
-  sim := sim_gchild_pull hF l hk
-  simId := ⟨fun _ _ _ => .refl _, fun _ _ _ _ => by wit_refl⟩
-
 /-- ⭐**Every well-formed presentation flattens into a world language**, as for B: a declared
     root by `Chain.insertRoot`, a view by the chain pushed under it and then the child edge. -/
 noncomputable def _root_.V12M.CtxExpr.gchain (hF : ModalSys.Four = true) :
@@ -58,7 +38,7 @@ noncomputable def _root_.V12M.CtxExpr.gchain (hF : ModalSys.Four = true) :
   | .insertFree e u T, h, hv =>
       ⟨T :: (e.gchain hF h.1 hv).1,
         (e.gchain hF h.1 hv).2.insertRoot T u (e.gchain hF h.1 hv).1.length h.2
-          (ctxOf_fresh le_rfl)⟩
+          (ctxOf_fresh le_rfl) noTopAt_off (Chain.tgtNTA_off _)⟩
   | .boxIn e, h, hv =>
       ⟨(e.gchain hF h hv).1.map VarType.gc,
         ((e.gchain hF h hv).2.box).snoc
@@ -99,7 +79,8 @@ theorem completenessG_presented (hF : ModalSys.Four = true) (e : CtxExpr) (he : 
       e.denote.NoProjLast → (∀ ψ ∈ Δ, M.sat env ψ) → M.sat env φ) :
     Provable Δ φ :=
   letI : e.denote.Presented := ⟨e, he.1, rfl⟩
-  completenessG_flat hF (e.gchain hF he.1 he.2).2.toFlat (Ctx.Presented.noProjLast _) hval
+  completenessG_flat hF ((e.gchain hF he.1 he.2).2.toFlat (Chain.tgtNTA_off _))
+    (Ctx.Presented.noProjLast _) hval
 
 /-! ## Model existence, strong completeness, compactness -/
 
@@ -120,8 +101,9 @@ theorem model_existenceG_ctxOf (hF : ModalSys.Four = true) {l₀ : List VarType}
 theorem model_existenceG (hF : ModalSys.Four = true) (e : CtxExpr) (he : e.Wf)
     {S : Set (WFF σ e.denote 0)} (hS : WFF.SetConsistent S) : WFF.SetSatisfiable S :=
   letI : e.denote.Presented := ⟨e, he.1, rfl⟩
-  ((e.gchain hF he.1 he.2).2.toFlat).setSatisfiable
-    (model_existenceG_ctxOf hF (((e.gchain hF he.1 he.2).2.toFlat).setConsistent hS))
+  ((e.gchain hF he.1 he.2).2.toFlat (Chain.tgtNTA_off _)).setSatisfiable
+    (model_existenceG_ctxOf hF
+      (((e.gchain hF he.1 he.2).2.toFlat (Chain.tgtNTA_off _)).setConsistent hS))
 
 /-- ⭐**Strong completeness for 4**: a formula true in every model, world and environment
     satisfying a set of premises is derivable from finitely many of them. -/

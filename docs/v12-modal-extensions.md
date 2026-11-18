@@ -19643,3 +19643,80 @@ shift (`Term.readNames_shift`, the sibling of `Term.readNames_collapse`).
   are the same abbreviation.
 *Next, step 5:* completeness — world languages, then presented contexts (flattening, identity
 views opened at the top), into the cube dispatch.
+
+**§12.56 step 5a built (2026-11-18): completeness for world languages.**  `QML_v12m_OGCompleteness`:
+⭐`exists_canonOG` (T makes the root no hub: `hubFlags` needs T off), ⭐`completenessOG`,
+⭐`provable_iff_validOG` — a sequent over `ctxOf l₀` valid in every model is provable, T and 4 with
+`Opt`, D in either strength.
+
+**§12.56 step 5b scoped (2026-11-18, paper): presented contexts.**  What differs from M2 and from
+the `Opt`-off tree:
+* *Worlds are flat* (`ctxOf l`), so a presented context must be **flattened** (`GFlat`), and a
+  link of a flattening is truth-preserving for *every* environment of its target only where the
+  target declares no identity reading at its top (otherwise `sat_subst` asks `OpenedT`).
+* *Under T and 4 with `Opt` a `◇_x` view is the `□` view with `x.keep`'s identity view opened*:
+  `Ctx.le_diaIn_optInT` and `Ctx.le_optInT_diaIn` give `Γ.diaIn x = Γ.boxIn.optInT (x.keep)`.  So
+  `◇_x` views declare `x.keep.at` at their top, and every presentation is built from roots, `□`
+  views and identity openings only (arrow openings need witnesses, which `NoArrowWit` rules out).
+* *Identity openings at the top* go by M2's route 2 (`normT` moves them to the end;
+  `complete_optInT` reduces `C.optInT y` to `C` by `◇⁰ᵀ_y` wrappers) — world-free, to be lifted
+  off `NoFourO`.
+* ⭐*Identity openings under a later `□`*, e.g. `(C.optInT y).boxIn`: there `y.at` is visible only
+  through kept items `(y.at·π).keep`, and a `□` view declares no identity reading, so an
+  environment over it is unconstrained.  **New link `Pair.atRoot`**: `C.optInT y` and
+  `C.insert c X` (a fresh root) as a pair of renamings (`y.at ↦ c`, `c ↦ y.at`), used only pushed
+  under a `□` (`Pair.box`), where its flattening is sound.  With `Pair.optInT` (a pair pushed
+  under an identity view, from M2's `Subst.optInT`) the chain of `(C.optInT y).boxIn` is: `C`'s
+  chain pushed under `optInT` then `atRoot`, all pushed under `□`, then the tree's child edge
+  (`gpair`).  `Chain.toFlat` asks each link's target to declare no identity reading at its top,
+  true of every boxed link and of `ctxOf`.
+* *Pieces:* (1) `BFlat`/`GFlat` lifted from `NoOpt` to `NoArrowWit` (witness clauses by the
+  scope's tactics; `Flat.ofPair` with the target `NoTopAt`), 200-400 lines; (2) `Pair.optInT`,
+  100-250; (3) `Pair.atRoot`, 150-400; (4) normalisation (`◇_x` as `□` + opening; openings at the
+  top moved to the end; the rest `NoTopAt`), 150-350; (5) route 2 lifted, 100-200; (6) glue,
+  strong completeness, compactness, 150-300.  1 000-2 000 in all.
+* *Precedents:* `BFlat`/`GFlat` (pairs, chains), M2's route 2; `Pair.atRoot` is new (a renaming of
+  an identity content, sound only under a view).
+
+**§12.56 step 5b, pieces 1-3 built (2026-11-18).**
+* *Piece 1, `BFlat` lifted to `NoArrowWit`*: `Flat.ofPair`/`Pair.toFlat` take `hΔ : Opt → Δ.NoTopAt`
+  (what `sat_subst` asks of the target); `Chain.TgtNTA` (every context past the source declares
+  no identity reading at its top), `Chain.toFlat` takes it, `Chain.tgtNTA_off` under `NoOpt`;
+  `ok_extS`, `coh_extS`, `simId_extS`, `sim_extS`, `Pair.insertRoot`, `Chain.insertRoot` take
+  witness-freeness and `NoTopAt` (`coh_extS`'s identity clauses); `CtxExpr.noWit`,
+  `Ctx.Presented.noWit` (no presented context has a witness without arrow witnesses);
+  `noTopAt_off`.  `Pair.id` moved out of the `NoFour` section.  B, the `Opt`-off tree, the cluster
+  model and the cube dispatch build unchanged but for the new arguments.
+* *Piece 2, `QML_v12m_OGFlat`*: `sim_optInT_of`, `Pair.optInT`, `Chain.optInT` (a pair, a chain,
+  pushed under an identity view, by M2's `Subst.optInT`, `sim_optInT_comp`).
+* *Piece 3*: `VarSymb.rePre` (replace a prefix), `HasPre`, `hasLvl`; `atRoot_ref`,
+  `atRoot_ref'` (typing both ways, given `B` declares nothing with prefix `y.at`); ⭐`pairAtRoot`:
+  `(B.optInT y).boxIn` and `(B.insert c X).boxIn` by `itemS` renamings, coherent because the
+  prefix `y.at` has no level step (`rePre_ext`), cancelling by `rePre_back`.
+* *Finding:* the coherence needs `y.at` to have no `□`/`keep` step.  A `◇_x` view's opening is
+  `x.keep`, so `atRoot` cannot be applied on the presentation's side; it is applied **after
+  flattening**: the chain of the core is pushed under the openings (`Chain.optInT`), landing in
+  `(ctxOf l).optInTs L'` (images `L'`), whose addresses are level-free, and the images are renamed
+  there, outermost first.  `atRoot`'s `hpre` there follows from the images being distinct (the
+  normal form drops an opening already made; a pair's index map is injective on `◇`-addresses,
+  `Pair.idx_dia`).
+
+**§12.56 step 5b built (2026-11-18): completeness in every presented context.**
+* *Route 2 lifted*: `QML_v12m_OpenT` holds `TCanonOpenT`'s world-free part (`Ctx.optInTs`,
+  `OptTEff`, the commutations, `CtxExpr.optInTs`, `ValidO`, `complete_optInT`) under `[ModalSys]`
+  only; `TCanonOpenT` keeps `normT` and M2's completeness.  `GPair`: `gpair` out of `GFlat`, under
+  `NoArrowWit`.
+* *`OGFlat`, the rest*: `Chain.append`, `tgtNTA_append`/`_box`/`_snoc`/`_insertRoot`;
+  `optInT_of_decl` (an opening already made changes nothing), `chainOptInTs` (images without
+  repetition); `hasLvl_optInTs`, `hpre_optInTs` (in a flat world with distinct effective openings
+  every address is level-free and nothing is declared under a content not yet opened);
+  `renChain`; ⭐`ognf` (the normal form, level by level: the empty context; a root by
+  `Chain.insertRoot`, commuted past the openings; a `□` view by `boxChain`; a `◇_x` view as the
+  `□` view with `x.keep` opened, `ctx_eq_of_le`; an identity opening added to the list; an arrow
+  opening impossible, `CtxExpr.noWit`); `complete_core`, `complete_openings`,
+  ⭐`completenessOG_presented`, ⭐`provable_iff_validOG_presented` — T and 4 with `◇⁰`, D in
+  either strength, every well-formed presentation (`CtxExpr.Wf`), validity in every environment
+  respecting its identity contents (`ValidO`).
+* *Not yet:* strong completeness and compactness for presented contexts (route 2 is per sequent;
+  model existence for sets needs its own reduction), the cube dispatch (KT4/KDT4 with `Opt`),
+  strong T and strong 4 (4d).

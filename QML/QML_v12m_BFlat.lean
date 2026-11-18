@@ -57,8 +57,8 @@ def Flat.comp {Γ Δ E : Ctx} (F : Flat σ Γ Δ) (G : Flat σ Δ E) : Flat σ �
     rw [F.bot, G.bot]
 
 /-- ⭐A substitution with an inverse that cancels it is a translation. -/
-noncomputable def Flat.ofPair [ModalSys.NoOpt] {Γ Δ : Ctx} [Γ.Presented] [Δ.NoSlots]
-  (hnp : Γ.NoProjLast)
+noncomputable def Flat.ofPair [ModalSys.NoArrowWit] {Γ Δ : Ctx} [Γ.Presented] [Δ.NoSlots]
+  (hnp : Γ.NoProjLast) (hΔ : ModalSys.Opt = true → Δ.NoTopAt)
     {ι ι' : VarSymb → VarSymb} (θ : Subst σ Δ) (θ' : Subst σ Γ) (hθ : Subst.Ok Γ θ)
     (hc : Subst.Coh ι Γ θ) (hθ' : Subst.Ok Δ θ') (hc' : Subst.Coh ι' Δ θ')
     (cancel : ∀ φ : WFF σ Γ 0,
@@ -75,12 +75,40 @@ noncomputable def Flat.ofPair [ModalSys.NoOpt] {Γ Δ : Ctx} [Γ.Presented] [Δ.
     exact ⟨hq⟩
   env e := Model.substEnv θ hθ hnp e
   sat e φ := Model.sat_subst θ hθ hc Ctx.NoSlots.slots Ctx.NoSlots.slots hnp e φ
+    (fun _ hO z _ _ hv => (hΔ hO z _ hv).elim)
   bot := rfl
+
+/-- With `Opt` off no target's identity readings matter. -/
+theorem noTopAt_off [ModalSys.NoOpt] {Δ : Ctx} : ModalSys.Opt = true → Δ.NoTopAt :=
+  fun hO => absurd hO (by rw [ModalSys.NoOpt.noOpt]; decide)
+
+/-- ⭐**Without arrow witnesses a presented context has no witnesses.** -/
+theorem _root_.V12M.CtxExpr.noWit [ModalSys.NoArrowWit] :
+    ∀ (e : CtxExpr) (y : VarSymb) (X : VarType), e.denote.wit y = some X → False
+  | .empty, _, _, h => by cases h
+  | .insertFree e _ _, y, X, h => CtxExpr.noWit e y X h
+  | .boxIn e, y, X, h => by
+      change e.denote.boxIn.wit y = some X at h
+      rw [Ctx.boxIn_noWit] at h
+      cases h
+  | .diaIn e x, y, X, h => by
+      change (e.denote.diaIn x).wit y = some X at h
+      rw [Ctx.diaIn_noWit] at h
+      cases h
+  | .optIn e k z, y, X, h => by
+      change (e.denote.optInK k z).wit y = some X at h
+      rw [Ctx.optInK_wit] at h
+      exact CtxExpr.noWit e y X h
+
+theorem _root_.V12M.Ctx.Presented.noWit [ModalSys.NoArrowWit] (Γ : Ctx) [h : Γ.Presented] :
+    ModalSys.Opt = true → ∀ y X, Γ.wit y = some X → False :=
+  fun _ y X hy => CtxExpr.noWit h.expr y X (by rw [h.denote_eq]; exact hy)
 
 /-! ## Pairs of substitutions, and pushing them under a view -/
 
 /-- A substitution similar to the identity stays so under `□`. -/
-theorem sim_box_of [ModalSys.NoOpt] {Γ : Ctx} {θ : Subst σ Γ} (h : Subst.Sim Γ θ (Subst.idS σ Γ)) :
+theorem sim_box_of [ModalSys.NoArrowWit] {Γ : Ctx} {θ : Subst σ Γ}
+    (h : Subst.Sim Γ θ (Subst.idS σ Γ)) :
     Subst.Sim Γ.boxIn θ.box (Subst.idS σ Γ.boxIn) := by
   refine Subst.sim_of (hwit := fun _ _ _ _ => by wit_refl) ?_
   intro v T _ hv
@@ -140,13 +168,14 @@ theorem Pair.cancel [Γ.NoSlots] [Δ.NoSlots] (P : Pair σ Γ Δ) (φ : WFF σ �
   exact WFF.subst_id _ _ _ φ
 
 /-- A pair is a translation. -/
-noncomputable def Pair.toFlat [ModalSys.NoOpt]
-    [Γ.Presented] [Δ.NoSlots] (P : Pair σ Γ Δ) (hnp : Γ.NoProjLast) :
+noncomputable def Pair.toFlat [ModalSys.NoArrowWit]
+    [Γ.Presented] [Δ.NoSlots] (P : Pair σ Γ Δ) (hnp : Γ.NoProjLast)
+    (hΔ : ModalSys.Opt = true → Δ.NoTopAt) :
     Flat σ Γ Δ :=
-  Flat.ofPair hnp P.θ P.θ' P.hθ P.hc P.hθ' P.hc' P.cancel
+  Flat.ofPair hnp hΔ P.θ P.θ' P.hθ P.hc P.hθ' P.hc' P.cancel
 
 /-- ⭐A pair pushed under `□`. -/
-def Pair.box [ModalSys.NoOpt] (P : Pair σ Γ Δ) : Pair σ Γ.boxIn Δ.boxIn where
+def Pair.box [ModalSys.NoArrowWit] (P : Pair σ Γ Δ) : Pair σ Γ.boxIn Δ.boxIn where
   ι := P.ι
   ι' := P.ι'
   ι₃ := P.ι₃
@@ -189,11 +218,12 @@ def extS {Δ Δ' : Ctx} (θ : Subst σ Δ) (hle : Δ.Le Δ') (u v : ℕ) : Subst
 def extIdx (ι : VarSymb → VarSymb) (u v : ℕ) (a : VarSymb) : VarSymb :=
   if a.rt = .free u then a.reroot (.free v) else ι a
 
-theorem ok_extS [ModalSys.NoOpt] {Γ Δ Δ' : Ctx} {θ : Subst σ Δ} (hθ : Subst.Ok Γ θ) (hle : Δ.Le Δ')
-    {u v : ℕ} {T : VarType} (hfr : Γ.RootFresh (.free u))
-    (hv : Δ'.ref (.root (.free v)) = some T) :
+theorem ok_extS [ModalSys.NoArrowWit] {Γ Δ Δ' : Ctx} {θ : Subst σ Δ} (hθ : Subst.Ok Γ θ)
+    (hle : Δ.Le Δ') {u v : ℕ} {T : VarType} (hfr : Γ.RootFresh (.free u))
+    (hv : Δ'.ref (.root (.free v)) = some T)
+    (hwΓ : ModalSys.Opt = true → ∀ y X, Γ.wit y = some X → False) :
     Subst.Ok (Γ.insert (.free u) T) (extS θ hle u v) := by
-  refine ⟨fun w U hlp hw => ?_, by wit_triv⟩
+  refine ⟨fun w U hlp hw => ?_, fun hO y X hy => (hwΓ hO y X hy).elim⟩
   simp only [Ctx.insert] at hw
   by_cases hwu : w = .root (.free u)
   · subst hwu
@@ -209,12 +239,20 @@ theorem ok_extS [ModalSys.NoOpt] {Γ Δ Δ' : Ctx} {θ : Subst σ Δ} (hθ : Sub
     rw [if_neg hrt]
     exact SubE.okRef_mono hle (hθ w U hlp hw)
 
-theorem coh_extS [ModalSys.NoOpt]
+theorem coh_extS [ModalSys.NoArrowWit]
     {ι : VarSymb → VarSymb} {Γ Δ Δ' : Ctx} {θ : Subst σ Δ} (hθ : Subst.Ok Γ θ)
     (hc : Subst.Coh ι Γ θ) (hle : Δ.Le Δ') {u v : ℕ} {T : VarType}
-    (hfr : Γ.RootFresh (.free u)) (hv : Δ'.ref (.root (.free v)) = some T) :
+    (hfr : Γ.RootFresh (.free u)) (hv : Δ'.ref (.root (.free v)) = some T)
+    (hwΓ : ModalSys.Opt = true → ∀ y X, Γ.wit y = some X → False)
+    (hΓt : ModalSys.Opt = true → Γ.NoTopAt) :
     Subst.Coh (extIdx ι u v) (Γ.insert (.free u) T) (extS θ hle u v) := by
-  refine Subst.coh_of (ok_extS hθ hle hfr hv) ?_
+  refine Subst.coh_of (ok_extS hθ hle hfr hv hwΓ) ?_
+    (fun hO y X hy => (hwΓ hO y X hy).elim) (fun hO y X _ hy => (hwΓ hO y X hy).elim)
+    (fun hO y X _ hy => (hwΓ hO y X hy).elim)
+    (fun y X _ hy hv _ => (hΓt (Ctx.witT_spec hy).2.1 y X
+      (Ctx.insert_ne_some hv (fun he => by cases he))).elim)
+    (fun y X _ hy hv _ => (hΓt (Ctx.witT_spec hy).2.1 y X
+      (Ctx.insert_ne_some hv (fun he => by cases he))).elim)
   intro w U hlp hw p
   simp only [Ctx.insert] at hw
   by_cases hwu : w = .root (.free u)
@@ -237,12 +275,13 @@ theorem coh_extS [ModalSys.NoOpt]
 
 
 /-- The extension of a substitution similar to the identity is similar to the identity. -/
-theorem simId_extS [ModalSys.NoOpt]
+theorem simId_extS [ModalSys.NoArrowWit]
     {Γ : Ctx} {θ : Subst σ Γ} {u : ℕ} {T : VarType} (hfr : Γ.RootFresh (.free u))
+    (hwΓ : ModalSys.Opt = true → ∀ y X, Γ.wit y = some X → False)
     (h : Subst.Sim Γ θ (Subst.idS σ Γ)) :
     Subst.Sim (Γ.insert (.free u) T) (extS θ (Ctx.le_insert hfr.root T) u u)
       (Subst.idS σ (Γ.insert (.free u) T)) := by
-  refine Subst.sim_of (hwit := fun _ _ _ _ => by wit_refl) ?_
+  refine Subst.sim_of (hwit := fun hO y X hy => (hwΓ hO y X hy).elim) ?_
   intro w U hlp hw
   simp only [Ctx.insert] at hw
   by_cases hwu : w = .root (.free u)
@@ -272,20 +311,24 @@ theorem at_extS_of_ne {Δ Δ' : Ctx} {θ : Subst σ Δ} {hle : Δ.Le Δ'} {u v :
     (fun z hz => by simp only [extS]; rw [if_neg hz]) y hy, Subst.at_mono]
 
 /-- ⭐Going out and back along extended substitutions is the extended composite. -/
-theorem sim_extS [ModalSys.NoOpt]
+theorem sim_extS [ModalSys.NoArrowWit]
     {Γ Δ : Ctx} {ι' : VarSymb → VarSymb} {θ : Subst σ Δ} {θ' : Subst σ Γ}
     {θ₃ : Subst σ Γ} (hθ : Subst.Ok Γ θ) (hθ' : Subst.Ok Δ θ') (hc' : Subst.Coh ι' Δ θ')
     {u v : ℕ} {T : VarType} (hu : Γ.RootFresh (.free u)) (hv : Δ.RootFresh (.free v))
+    (hwΓ : ModalSys.Opt = true → ∀ y X, Γ.wit y = some X → False)
+    (hwΔ : ModalSys.Opt = true → ∀ y X, Δ.wit y = some X → False)
+    (hΔt : ModalSys.Opt = true → Δ.NoTopAt)
     (hsim : Subst.Sim Γ θ₃ (θ.comp θ' hθ' hc')) :
     Subst.Sim (Γ.insert (.free u) T) (extS θ₃ (Ctx.le_insert hu.root T) u u)
       ((extS θ (Ctx.le_insert hv.root T) u v).comp
         (extS θ' (Ctx.le_insert hu.root T) v u)
-        (ok_extS hθ' (Ctx.le_insert hu.root T) hv (ref_insert_root Γ (.free u) T))
-        (coh_extS hθ' hc' (Ctx.le_insert hu.root T) hv (ref_insert_root Γ (.free u) T))) := by
+        (ok_extS hθ' (Ctx.le_insert hu.root T) hv (ref_insert_root Γ (.free u) T) hwΔ)
+        (coh_extS hθ' hc' (Ctx.le_insert hu.root T) hv (ref_insert_root Γ (.free u) T)
+          hwΔ hΔt)) := by
   have heq : ∀ (y : VarSymb) (U : VarType), Δ.ref y = some U →
       (extS θ' (Ctx.le_insert hu.root T) v u).at y = (θ'.at y).mono (Ctx.le_insert hu.root T) :=
     fun y U hy => at_extS_of_ne (rt_ne_of_fresh hv hy)
-  refine Subst.sim_of (hwit := fun _ _ _ _ => by wit_refl) ?_
+  refine Subst.sim_of (hwit := fun hO y X hy => (hwΓ hO y X hy).elim) ?_
   intro w U hlp hw
   simp only [Ctx.insert] at hw
   have hlu := Ctx.le_insert hu.root T
@@ -319,8 +362,11 @@ theorem sim_extS [ModalSys.NoOpt]
     exact hs.mono hlu
 
 /-- ⭐A pair extended by a root declared on each side. -/
-def Pair.insertRoot [ModalSys.NoOpt] (P : Pair σ Γ Δ) {u v : ℕ} {T : VarType}
-    (hu : Γ.RootFresh (.free u)) (hv : Δ.RootFresh (.free v)) :
+def Pair.insertRoot [ModalSys.NoArrowWit] (P : Pair σ Γ Δ) {u v : ℕ} {T : VarType}
+    (hu : Γ.RootFresh (.free u)) (hv : Δ.RootFresh (.free v))
+    (hwΓ : ModalSys.Opt = true → ∀ y X, Γ.wit y = some X → False)
+    (hwΔ : ModalSys.Opt = true → ∀ y X, Δ.wit y = some X → False)
+    (hΓt : ModalSys.Opt = true → Γ.NoTopAt) (hΔt : ModalSys.Opt = true → Δ.NoTopAt) :
     Pair σ (Γ.insert (.free u) T) (Δ.insert (.free v) T) where
   ι := extIdx P.ι u v
   ι' := extIdx P.ι' v u
@@ -328,15 +374,37 @@ def Pair.insertRoot [ModalSys.NoOpt] (P : Pair σ Γ Δ) {u v : ℕ} {T : VarTyp
   θ := extS P.θ (Ctx.le_insert hv.root T) u v
   θ' := extS P.θ' (Ctx.le_insert hu.root T) v u
   θ₃ := extS P.θ₃ (Ctx.le_insert hu.root T) u u
-  hθ := ok_extS P.hθ _ hu (ref_insert_root Δ (.free v) T)
-  hc := coh_extS P.hθ P.hc _ hu (ref_insert_root Δ (.free v) T)
-  hθ' := ok_extS P.hθ' _ hv (ref_insert_root Γ (.free u) T)
-  hc' := coh_extS P.hθ' P.hc' _ hv (ref_insert_root Γ (.free u) T)
-  hθ₃ := ok_extS P.hθ₃ _ hu (ref_insert_root Γ (.free u) T)
-  hc₃ := coh_extS P.hθ₃ P.hc₃ _ hu (ref_insert_root Γ (.free u) T)
-  sim := sim_extS P.hθ P.hθ' P.hc' hu hv P.sim
-  simId := simId_extS hu P.simId
+  hθ := ok_extS P.hθ _ hu (ref_insert_root Δ (.free v) T) hwΓ
+  hc := coh_extS P.hθ P.hc _ hu (ref_insert_root Δ (.free v) T) hwΓ hΓt
+  hθ' := ok_extS P.hθ' _ hv (ref_insert_root Γ (.free u) T) hwΔ
+  hc' := coh_extS P.hθ' P.hc' _ hv (ref_insert_root Γ (.free u) T) hwΔ hΔt
+  hθ₃ := ok_extS P.hθ₃ _ hu (ref_insert_root Γ (.free u) T) hwΓ
+  hc₃ := coh_extS P.hθ₃ P.hc₃ _ hu (ref_insert_root Γ (.free u) T) hwΓ hΓt
+  sim := sim_extS P.hθ P.hθ' P.hc' hu hv hwΓ hwΔ hΔt P.sim
+  simId := simId_extS hu hwΓ P.simId
 
+
+/-- The identity pair. -/
+def Pair.id [ModalSys.NoArrowWit] (Γ : Ctx) : Pair σ Γ Γ where
+  ι := _root_.id
+  ι' := _root_.id
+  ι₃ := _root_.id
+  θ := Subst.idS σ Γ
+  θ' := Subst.idS σ Γ
+  θ₃ := Subst.idS σ Γ
+  hθ := Subst.ok_idS
+  hc := Subst.coh_idS
+  hθ' := Subst.ok_idS
+  hc' := Subst.coh_idS
+  hθ₃ := Subst.ok_idS
+  hc₃ := Subst.coh_idS
+  sim := by
+    refine ⟨fun v T hv => ?_, fun _ _ _ _ => by wit_refl⟩
+    rw [Subst.at_comp Subst.ok_idS _ Subst.ok_idS Subst.coh_idS hv, Subst.at_idS]
+    change SubE.Sim T (SubE.ren v) ((Subst.idS σ Γ).at v)
+    rw [Subst.at_idS]
+    exact .refl _
+  simId := ⟨fun _ _ _ => .refl _, fun _ _ _ _ => by wit_refl⟩
 
 section NoFourBox
 
@@ -395,29 +463,6 @@ def Pair.boxN : (n : ℕ) → {Γ' Δ' : Ctx} → Pair σ Γ' Δ' →
 
 
 omit [ModalSys.NoFour] in
-/-- The identity pair. -/
-def Pair.id [ModalSys.NoOpt] (Γ : Ctx) : Pair σ Γ Γ where
-  ι := _root_.id
-  ι' := _root_.id
-  ι₃ := _root_.id
-  θ := Subst.idS σ Γ
-  θ' := Subst.idS σ Γ
-  θ₃ := Subst.idS σ Γ
-  hθ := Subst.ok_idS
-  hc := Subst.coh_idS
-  hθ' := Subst.ok_idS
-  hc' := Subst.coh_idS
-  hθ₃ := Subst.ok_idS
-  hc₃ := Subst.coh_idS
-  sim := by
-    refine ⟨fun v T hv => ?_, fun _ _ _ _ => by wit_refl⟩
-    rw [Subst.at_comp Subst.ok_idS _ Subst.ok_idS Subst.coh_idS hv, Subst.at_idS]
-    change SubE.Sim T (SubE.ren v) ((Subst.idS σ Γ).at v)
-    rw [Subst.at_idS]
-    exact .refl _
-  simId := ⟨fun _ _ _ => .refl _, fun _ _ _ _ => by wit_refl⟩
-
-omit [ModalSys.NoFour] in
 instance presented_boxInN : ∀ (n : ℕ) {Γ : Ctx} [Γ.Presented], (Ctx.boxInN n Γ).Presented
   | 0, _, h => h
   | n + 1, Γ, _ => presented_boxInN n (Γ := Γ.boxIn)
@@ -425,9 +470,9 @@ instance presented_boxInN : ∀ (n : ℕ) {Γ : Ctx} [Γ.Presented], (Ctx.boxInN
 /-- ⭐Any number of `□` views over a world language is flattened into one. -/
 noncomputable def flatBoxN : (n : ℕ) → (l : List VarType) →
     Flat σ (Ctx.boxInN n (ctxOf l)) (ctxOf (bcN n l))
-  | 0, l => (Pair.id (ctxOf l)).toFlat (Ctx.Presented.noProjLast _)
+  | 0, l => (Pair.id (ctxOf l)).toFlat (Ctx.Presented.noProjLast _) noTopAt_off
   | n + 1, l =>
-      (((pairBox l).boxN n).toFlat (Ctx.Presented.noProjLast _)).comp
+      (((pairBox l).boxN n).toFlat (Ctx.Presented.noProjLast _) noTopAt_off).comp
         (flatBoxN n (l.map VarType.bc))
 
 end NoFourBox
@@ -579,18 +624,31 @@ def Chain.srcPresented : {Γ Δ : Ctx} → Chain σ Γ Δ → Γ.Presented
   | _, _, .nil hΓ => hΓ
   | _, _, .cons hΓ _ _ => hΓ
 
+/-- Every context a chain reaches past its source declares no identity reading at its top (where
+    `Opt` is on): what each link's translation asks of its target. -/
+def Chain.TgtNTA : {Γ Δ : Ctx} → Chain σ Γ Δ → Prop
+  | Γ, _, .nil _ => ModalSys.Opt = true → Γ.NoTopAt
+  | _, _, .cons (Δ := Δ') _ _ C => (ModalSys.Opt = true → Δ'.NoTopAt) ∧ C.TgtNTA
+
+omit [Countable σ.FuncSyms] [Countable σ.RelSyms] in
+/-- With `Opt` off, every chain. -/
+theorem Chain.tgtNTA_off [ModalSys.NoOpt] : ∀ {Γ Δ : Ctx} (C : Chain σ Γ Δ), C.TgtNTA
+  | _, _, .nil _ => noTopAt_off
+  | _, _, .cons _ _ C => ⟨noTopAt_off, Chain.tgtNTA_off C⟩
+
 /-- ⭐A chain is a translation: compose the links. -/
-noncomputable def Chain.toFlat [ModalSys.NoOpt] : {Γ Δ : Ctx} → (C : Chain σ Γ Δ) → Flat σ Γ Δ
-  | _, _, .nil hΓ =>
+noncomputable def Chain.toFlat [ModalSys.NoArrowWit] :
+    {Γ Δ : Ctx} → (C : Chain σ Γ Δ) → C.TgtNTA → Flat σ Γ Δ
+  | _, _, .nil hΓ, h =>
       letI := hΓ
-      (Pair.id _).toFlat (Ctx.Presented.noProjLast _)
-  | _, _, .cons hΓ P C =>
+      (Pair.id _).toFlat (Ctx.Presented.noProjLast _) h
+  | _, _, .cons hΓ P C, h =>
       letI := hΓ
       letI := C.srcPresented
-      (P.toFlat (Ctx.Presented.noProjLast _)).comp C.toFlat
+      (P.toFlat (Ctx.Presented.noProjLast _) h.1).comp (C.toFlat h.2)
 
 /-- ⭐A chain pushed under `□`: box every link. -/
-def Chain.box [ModalSys.NoOpt] : {Γ Δ : Ctx} → Chain σ Γ Δ → Chain σ Γ.boxIn Δ.boxIn
+def Chain.box [ModalSys.NoArrowWit] : {Γ Δ : Ctx} → Chain σ Γ Δ → Chain σ Γ.boxIn Δ.boxIn
   | _, _, .nil hΓ =>
       letI := hΓ
       .nil inferInstance
@@ -601,20 +659,23 @@ def Chain.box [ModalSys.NoOpt] : {Γ Δ : Ctx} → Chain σ Γ Δ → Chain σ �
 
 /-- ⭐A chain extended by a declared root: extend every link.  The endpoints' names are given; each
     intermediate context uses its own presentation's fresh name, so adjacent links agree. -/
-def Chain.insertRoot [ModalSys.NoOpt] (T : VarType) : {Γ Δ : Ctx} → Chain σ Γ Δ → (u v : ℕ) →
-    Γ.RootFresh (.free u) → Δ.RootFresh (.free v) →
-    Chain σ (Γ.insert (.free u) T) (Δ.insert (.free v) T)
-  | _, _, .nil hΓ, _, _, hu, hv =>
+def Chain.insertRoot [ModalSys.NoArrowWit] (T : VarType) :
+    {Γ Δ : Ctx} → (C : Chain σ Γ Δ) → (u v : ℕ) →
+    Γ.RootFresh (.free u) → Δ.RootFresh (.free v) → (ModalSys.Opt = true → Γ.NoTopAt) →
+    C.TgtNTA → Chain σ (Γ.insert (.free u) T) (Δ.insert (.free v) T)
+  | _, _, .nil hΓ, _, _, hu, hv, hΓt, _ =>
       letI := hΓ
-      .cons (hΓ.insertFree _ hu _) ((Pair.id _).insertRoot hu hv)
+      .cons (hΓ.insertFree _ hu _)
+        ((Pair.id _).insertRoot hu hv (Ctx.Presented.noWit _) (Ctx.Presented.noWit _) hΓt hΓt)
         (.nil (hΓ.insertFree _ hv _))
-  | _, _, .cons hΓ P C, _, v, hu, hv =>
+  | _, _, .cons hΓ P C, _, v, hu, hv, hΓt, hC =>
       letI := hΓ
       letI := C.srcPresented
       .cons (hΓ.insertFree _ hu _)
-        (P.insertRoot hu (Ctx.Presented.fresh_bound (Ctx.Presented.bound _) le_rfl))
+        (P.insertRoot hu (Ctx.Presented.fresh_bound (Ctx.Presented.bound _) le_rfl)
+          (Ctx.Presented.noWit _) (Ctx.Presented.noWit _) hΓt hC.1)
         (C.insertRoot T (Ctx.Presented.bound _) v
-          (Ctx.Presented.fresh_bound (Ctx.Presented.bound _) le_rfl) hv)
+          (Ctx.Presented.fresh_bound (Ctx.Presented.bound _) le_rfl) hv hC.1 hC.2)
 
 
 /-- Append a pair at the far end of a chain. -/
@@ -653,14 +714,14 @@ variable [ModalSys.NoFour]
 
 /-- ⭐A `□` view over a world language is flattened by the arrow into a new child. -/
 noncomputable def flatBox (l : List VarType) : Flat σ (ctxOf l).boxIn (ctxOf (l.map VarType.bc)) :=
-  Flat.ofPair (Ctx.noProjLast_boxIn _) _ (pullS σ l) (ok_arrowS (childImg l))
+  Flat.ofPair (Ctx.noProjLast_boxIn _) noTopAt_off _ (pullS σ l) (ok_arrowS (childImg l))
     (coh_arrowS (childImg l)) (ok_pullS l) (coh_pullS l) (subst_pull_arrow l)
 
 /-- ⭐A `◇_x` view over a world language is flattened by the witness arrow. -/
 noncomputable def flatDia (l : List VarType) {x : VarSymb} {X : VarType}
     (hx : (ctxOf l).ref x = some (.VTypeDia X)) :
     Flat σ ((ctxOf l).diaIn x) (ctxOf (X :: l.map VarType.bc)) :=
-  Flat.ofPair (Ctx.noProjLast_diaIn _ x) _ (pullXS σ l x) (ok_arrowXS (childXImg l X) hx
+  Flat.ofPair (Ctx.noProjLast_diaIn _ x) noTopAt_off _ (pullXS σ l x) (ok_arrowXS (childXImg l X) hx
     (childX_cx l X)) (coh_arrowXS (childXImg l X) hx (childX_cx l X)) (ok_pullXS l hx)
     (coh_pullXS l hx) (subst_pullX_arrowX l hx)
 
@@ -753,7 +814,7 @@ noncomputable def _root_.V12M.CtxExpr.chain : (e : CtxExpr) → e.Fresh → e.Vi
   | .insertFree e u T, h, hv =>
       ⟨T :: (e.chain h.1 hv).1,
         (e.chain h.1 hv).2.insertRoot T u (e.chain h.1 hv).1.length h.2
-          (ctxOf_fresh le_rfl)⟩
+          (ctxOf_fresh le_rfl) noTopAt_off (Chain.tgtNTA_off _)⟩
   | .boxIn e, h, hv =>
       ⟨(e.chain h hv).1.map VarType.bc, ((e.chain h hv).2.box).snoc (pairBox _) inferInstance⟩
   | .diaIn e _, h, hv =>
@@ -771,7 +832,8 @@ theorem completenessB_presented (hB : ModalSys.B = true) (e : CtxExpr) (he : e.W
       e.denote.NoProjLast → (∀ ψ ∈ Δ, M.sat env ψ) → M.sat env φ) :
     Provable Δ φ :=
   letI : e.denote.Presented := ⟨e, he.1, rfl⟩
-  completenessB_flat hB (e.chain he.1 he.2).2.toFlat (Ctx.Presented.noProjLast _) hval
+  completenessB_flat hB ((e.chain he.1 he.2).2.toFlat (Chain.tgtNTA_off _))
+    (Ctx.Presented.noProjLast _) hval
 
 end BArrow
 

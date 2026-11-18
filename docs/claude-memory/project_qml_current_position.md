@@ -856,4 +856,19 @@ x.keep under keepOpt needs collapse 0 ∘ shift 0 = id on terms), then the rest 
   og_identCase as M2's identCase, ◇_x THROUGH THE BRIDGE — no ◇_x child, ogtruth); strong D
   (ogposSerial via the bridge + glex), OGWeak.noDS dropped (scope now strong T/4 off only).
   OGTruth in TOP.  Docs §12.56 'step 4 built'.
-  NEXT step 5: completeness (world languages, presented contexts, cube dispatch).
+  STEP 4 committed 14042c3.  STEP 5a BUILT (uncommitted): OGCompleteness (completenessOG,
+  provable_iff_validOG for ctxOf l₀).  STEP 5b SCOPED on paper (docs §12.56 'step 5b scoped'):
+  ◇_x view = □ view + identity opening of x.keep under keepOpt; openings at the top by route 2;
+  openings under a later □ by a NEW link Pair.atRoot (y.at ↦ fresh root, only under □) with
+  Pair.optInT; BFlat/GFlat lifted to NoArrowWit.  1000-2000 lines.  USER APPROVED (build 5b as scoped).
+  5b piece 1 BUILT (uncommitted): BFlat lifted to NoArrowWit (Flat.ofPair/Pair.toFlat take
+  hΔ : Opt → Δ.NoTopAt; Chain.toFlat takes C.TgtNTA, Chain.tgtNTA_off under NoOpt; extS lemmas and
+  Pair/Chain.insertRoot take witness-freeness + NoTopAt; CtxExpr.noWit, Ctx.Presented.noWit;
+  noTopAt_off); callers in BFlat/BCompactness/GFlat/GCluCompleteness updated, all build.
+  Pieces 2-3 BUILT (QML_v12m_OGFlat: Pair.optInT, Chain.optInT, VarSymb.rePre/HasPre/hasLvl,
+  atRoot_ref(') and pairAtRoot).  FINDING: atRoot needs y.at level-free, so it is applied AFTER
+  flattening (on images in (ctxOf l).optInTs L'), not on the source (◇_x opens x.keep).
+  STEP 5b BUILT (uncommitted): OpenT (route 2 world-free), GPair, OGFlat (chainOptInTs,
+  renChain, ognf, completenessOG_presented, provable_iff_validOG_presented: every well-formed
+  presented context, ValidO).  Not yet: strong completeness/compactness for presented contexts,
+  cube dispatch for KT4/KDT4 with Opt, 4d (strong T/4).  Docs §12.56 'step 5b built'.
