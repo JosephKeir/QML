@@ -140,13 +140,14 @@ theorem diaIn_item {l : List VarType} {x v : VarSymb} {T : VarType}
     ∃ u s, v = .step u s ∧ PPath u.path ∧ ∃ U, (ctxOf l).ref u = some U := by
   match v with
   | .step u .dia =>
-      change (if u = x then (match (ctxOf l).ref x with | some (.VTypeDia X) => some X | _ => none)
-        else none) = some T at h
-      split_ifs at h with hux
-      subst hux
+      obtain ⟨-, rfl, h⟩ := Ctx.diaIn_dia h
       cases hx : (ctxOf l).ref u with
       | none => rw [hx] at h; cases h
       | some U => exact ⟨u, .dia, rfl, (reach_ppath hx).1, U, hx⟩
+  | .step u .at =>
+      have := (Ctx.diaIn_at h).1
+      rw [show ModalSys.keepOpt = false by keepopt_off] at this
+      cases this
   | .step u .box => exact boxIn_item (l := l) h
   | .step u .keep => exact boxIn_item (l := l) h
   | .root r => exact boxIn_item (l := l) h

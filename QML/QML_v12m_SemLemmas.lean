@@ -103,6 +103,11 @@ theorem Env.diaPush_agree {Γ Γ' : Ctx} {h : Γ.Le Γ'} {w : M.frame.W} {env : 
       have hXT := Ctx.diaIn_step_dia hr hv
       subst hXT
       exact posEval_snd_congr (Env.ref_agree hag x hr) w₁ hm
+  | .step u .at =>
+      simp only [Env.diaPush]
+      have hXT := Ctx.diaIn_step_at hr hv
+      subst hXT
+      exact posEval_snd_congr (Env.ref_agree hag x hr) w₁ hm
   | .step u .box => exact Env.boxPush_agree hag w₁.1 (.step u .box) T hv
   | .step u .keep => exact Env.boxPush_agree hag w₁.1 (.step u .keep) T hv
   | .root _ => cases hv
@@ -133,7 +138,7 @@ theorem posPart_congr {X : VarType} {w : M.frame.W} {p q : M.frame.Dom (.VTypeDi
 theorem Env.boxPush_witAgree {Γ Γ' : Ctx} {h : Γ.Le Γ'} {w : M.frame.W} {env : M.Env Γ w}
     {env' : M.Env Γ' w} (hag : Env.Agree h env env') (w' : M.frame.Acc w) :
     Env.WitAgree h.boxIn (env.boxPush w') (env'.boxPush w') := fun y _ hy =>
-  posPart_congr (Env.ref_agree hag y (Ctx.boxIn_wit.mp hy).2) w'
+  posPart_congr (Env.ref_agree hag y (Ctx.boxIn_wit.mp hy).2.2) w'
 
 /-- Extending by a root keeps the witnesses (a root is never one). -/
 theorem Env.extend_witAgree {Γ Γ' : Ctx} {h : Γ.Le Γ'} {w : M.frame.W} {env : M.Env Γ w}

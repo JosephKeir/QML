@@ -706,7 +706,7 @@ theorem copyCut [ModalSys.TOpt] {w s : ℕ} (ih : CutIH σ w s) {Γ V : Ctx} [Γ
     -- `Opt`: the copy is the fold `◇⁰_y θ`.  The right conclusion in the `□` view, with the
     -- fold on the left: open `y` there, where the right premise lives too.
     obtain ⟨Y, hY⟩ := id hy
-    have hwy : Γ.boxIn.wit y = some Y := Ctx.boxIn_wit.mpr ⟨hO, hY⟩
+    have hwy : Γ.boxIn.wit y = some Y := Ctx.boxIn_wit.mpr ⟨hO, (by keepopt_off), hY⟩
     have Lle : (Γ.diaIn y).Le (Γ.boxIn.optIn y) := Ctx.le_diaIn_boxIn_optIn hO hY
     have hop := Ctx.opened_optInK (κ := .arrow) (y := y) ⟨Y, hwy⟩
     have r' := r.monoCtx Lle
@@ -834,7 +834,8 @@ theorem dropColls (hT : ModalSys.T = true) {Γ : Ctx} [Γ.NoSlots] {Θ : List (W
       exact ⟨_, .TL hT (h χ List.mem_cons_self) e⟩
 
 /-- Collapsed folds of conclusions can be dropped: `diaT` adds them (`WFF.collapse_fold`). -/
-theorem dropFolds (hT : ModalSys.T = true) (hO : ModalSys.Opt = true) {Γ : Ctx} [Γ.NoSlots]
+theorem dropFolds [ModalSys.TOpt] (hT : ModalSys.T = true) (hO : ModalSys.Opt = true) {Γ : Ctx}
+    [Γ.NoSlots]
     {Δ : List (WFF σ Γ 0)} :
     ∀ (L : List (WFF σ Γ 0)) {Θ : List (WFF σ Γ 0)} {n : ℕ}, L ⊆ Θ →
       GK σ n Γ Δ
@@ -842,12 +843,12 @@ theorem dropFolds (hT : ModalSys.T = true) (hO : ModalSys.Opt = true) {Γ : Ctx}
       ∃ k, GK σ k Γ Δ Θ
   | [], _, _, _, p => ⟨_, by rw [kp4_nil] at p; exact p⟩
   | A :: L, Θ, _, h, p => by
-      have hk : kp4 (A :: L) = WFF.optDia hO A ++ kp4 L := by
-        have hF := ModalSys.noFour_of_TOpt hT hO
+      have hk : kp4 (A :: L) = WFF.optDia hO (by keepopt_off) A ++ kp4 L := by
+        have hF := ModalSys.TOpt.noFour hO
         rw [kp4_of_opt' hF hO, kp4_of_opt' hF hO, List.flatMap_cons]
       rw [hk, List.map_append, List.append_assoc] at p
       obtain ⟨k, e⟩ := dropFolds hT hO L
-        (Θ := (WFF.optDia hO A).map
+        (Θ := (WFF.optDia hO (by keepopt_off) A).map
           (WFF.collapse (Ctx.collapses_boxIn_self hT Γ) Ctx.NoSlots.slots) ++ Θ)
         (fun a ha => List.mem_append_right _ (h (List.mem_cons_of_mem _ ha)))
         (p.weaken (fun _ h => h) (by lsub))
@@ -875,17 +876,15 @@ theorem dropDiaIds (hT : ModalSys.T = true) (hO : ModalSys.Opt = true) {Γ : Ctx
 /-- ⭐**`diaT` against `◇_xL`**: cut `◇_x φ` out of `diaT`'s premise, then cut `diaId φ` against
     the `◇_xL` premise collapsed onto `x`'s identity view (`GK.collapseD`), re-derived in `Γ` by
     `TL`, `diaT`, `optL` and `reopenR`. -/
-theorem diaTPrin {w s : ℕ} (ih : CutIH σ w s) {Γ : Ctx} [Γ.Presented] (hT : ModalSys.T = true)
+theorem diaTPrin [ModalSys.TOpt] {w s : ℕ} (ih : CutIH σ w s) {Γ : Ctx} [Γ.Presented]
+    (hT : ModalSys.T = true)
     (hO : ModalSys.Opt = true) (x : VarSymb) (hx : ∃ X, Γ.ref x = some (.VTypeDia X))
     {φ : WFF σ (Γ.diaIn x) 0} {n' m : ℕ} {Δ Θ : List (WFF σ Γ 0)}
     (hw : (WFF.dia x hx φ).weight = w) (hs : n' + 1 + m = s)
     (p : GK σ n' Γ Δ (WFF.diaId hT hO x hx φ :: WFF.dia x hx φ :: Θ))
     (d₂ : GK σ m Γ (WFF.dia x hx φ :: Δ) Θ) (lp : LeftPrin σ (WFF.dia x hx φ) m Δ Θ) :
     ∃ k, GK σ k Γ Δ Θ := by
-  have hF : ModalSys.Four = false := by
-    cases h4 : ModalSys.Four
-    · rfl
-    · rw [ModalSys.noOpt_of_TFour hT h4] at hO; cases hO
+  have hF : ModalSys.Four = false := ModalSys.TOpt.noFour hO
   cases lp with
   | dia _ _ Δ₂ Θ₂ L₂ hm h₂' h₃' h₄' r =>
       obtain ⟨k₁, e₁⟩ := ih (WFF.dia x hx φ) (Δ := Δ) (Θ := WFF.diaId hT hO x hx φ :: Θ)
@@ -988,7 +987,7 @@ theorem boxPrin [ModalSys.TOpt] {w s : ℕ} (ih : CutIH σ w s) {Γ : Ctx} [Γ.P
       have hF : ModalSys.Four = false := by
         cases h4 : ModalSys.Four
         · rfl
-        · rw [ModalSys.noOpt_of_TFour hT h4] at hO; cases hO
+        · rw [ModalSys.KeepOff.noOpt_of_TFour hT h4] at hO; cases hO
       have C₀ := Ctx.collapses_boxIn_self hT Γ
       have D₁ : GK σ (n' + 1) Γ Δ (WFF.box φ :: Θ) := .boxR List.mem_cons_self h₂ h₃ p
       obtain ⟨k₁, e₁⟩ := ih (WFF.box φ)

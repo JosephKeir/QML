@@ -54,8 +54,12 @@ def Ctx.NoTopAt (Γ : Ctx) : Prop := ∀ u T, Γ (.step u .at) = some T → Fals
 theorem Ctx.noTopAt_boxIn (Γ : Ctx) : Γ.boxIn.NoTopAt :=
   fun _ T hv => by cases (show (none : Option VarType) = some T from hv)
 
-theorem Ctx.noTopAt_diaIn (Γ : Ctx) (x : VarSymb) : (Γ.diaIn x).NoTopAt :=
-  fun _ T hv => by cases (show (none : Option VarType) = some T from hv)
+theorem Ctx.noTopAt_diaIn (Γ : Ctx) (x : VarSymb)
+    (hk : ModalSys.keepOpt = false := by keepopt_off) : (Γ.diaIn x).NoTopAt :=
+  fun _ T hv => by
+    have := (Ctx.diaIn_at hv).1
+    rw [hk] at this
+    cases this
 
 omit [ModalSys] in
 theorem Ctx.NoTopAt.optIn' {Γ : Ctx} (h : Γ.NoTopAt) (y : VarSymb) : (Γ.optIn y).NoTopAt :=

@@ -19342,3 +19342,67 @@ now says which half of that it needs:
 
 *Second half (T + 4) next:* `boxWit` and the `keepOnly` branches, the identity-kind cases of
 `sat_shift`, `shift_subst`, `subst_shift`, `shift_shift_same`, then `T && Four` out of the gate.
+
+**§12.53, step 4b, second half: the `keepOpt` notation is in, every v12m module builds
+(2026-11-18).**  The gate still has `T && Four`; what remains before it goes is listed at the end.
+
+*Built (the language and its metatheory for T + 4 with `Opt`).*
+* `ModalSys.keepOpt := keepOnly && Opt`; `VarSymb.content x` is `x.keep.at` under it, `x.dia`
+  otherwise; `Ann.eta`/`Term.eta` at `◇` use the content.  `Ctx.diaIn` declares `x.keep.at`
+  (not `x.dia`) under `keepOpt`; `Ctx.boxIn` has no arrow witnesses then (`boxIn_wit` is
+  three-part).  Destructors `Ctx.diaIn_dia`, `Ctx.diaIn_at`.
+* Substitution: `Subst.dia` sends `x.keep.at` to `SubE.keptAt` (the kept entry's identity
+  content: coherent and opened by construction); its mono, collapse, shift, comp, η lemmas.
+* `≡` at `◇` dispatches: `eqH_dia` (arrow) and `eqH_diaT` (the kept objects at the identity);
+  `≡` is identity semantically in both (`sat_eqH`) and reflexive in both (`eqH_refl`).
+* The bridge's formula `WFF.diaOpt` dispatches likewise (`diaOpt_arrow`, `diaOpt_ident`); it is
+  closed under substitution (`WFF.subst_diaOpt`, `Subst.simT_optInT_dia`) and sound in both
+  forms (`sat_diaOpt`: keep along the identity, `Env.witT_boxPush_keep`,
+  `Env.agree_optPushT_diaPush`).  No new rule.
+* Semantics: `Env.witT_diaPush_keep`, `entryVal_keptAt` (the kept body collapsed at the identity
+  denotes the content), `Env.openedT_diaPush` real.
+
+*Scope assumptions (`ModalSys.KeepOff`, keepOpt off).*  A class with instances from `NoOpt`,
+`NoT`, `NoFourO`, `FourOff` and `TOpt`; `keepopt_off` finds it.  Asked (as a section variable,
+GKN's precedent) by the constructions whose invariants exclude the kept identity readings until
+their own step extends them: the staged canonical model (`CanonExist`, `CanonLeaf`,
+`CanonTerm`: `Ctx.NoTopAt`; 4c-ii), the lift along `◇_x` (`LiftT`'s `LiftPos`), `GKeep`'s η
+annotations where `NoOpt` is omitted, `GK.toND`, and `GKN` (`foldR` takes `keepOpt = false`;
+`GKNSubst`, `GKNCollapse`, `GKNCut`, `GKNToND`; 4e).  Elsewhere the `◇`-name's η-expansion is
+bridged to its `.dia` form by `Term.sig_eta_dia`, `Ann.eta_dia`, or a content variant of the
+lemma used (`viewReadTm_eta_content`, `rden_realTerm_eta_content`, `grden_grealT_eta_content`,
+`cden_grealT_eta_content`).
+
+*Left before the gate goes.*  The identity-kind cases of `shift` (4's step) still use the gate:
+`Ctx.witT_four_absurd` in `sat_shift` (SemShift), `shift_subst` (ShiftSubst), `subst_shift`
+(SubstShift) and `LiftT`; and about ten sites cite `noOpt_of_TFour`/`noOpt_of_keepOnly`
+directly (GK files, `RealiseKeep`, `SubstTwice`, `ProofSubst`, `ReadRen`, `GKeep`), which
+become scope assumptions or real cases.  Then `T && Four` out of `optStage`.
+
+**§12.53, step 4b complete (2026-11-18): the gate is lifted — `optStage` is
+`Opt → (B || BStrong || Five) = false`.**  T and 4 together read `◇⁰` (the `keepOnly`
+notation); every v12m top module builds, strict.
+
+*The identity-kind shift cases, real.*  `sat_shift` (`Env.ShiftAgree.witT`: the identity contents
+agree across a shift; `Env.ShiftAgree.optPushT`, needing only that shifting addresses is
+injective, `VarSymb.shift_injective`), `shift_subst` (`Subst.shiftCorr_optInT`,
+`ShiftCorrW.optInT`), `subst_shift` (`Subst.preShift_optInT`, `preShiftW_optInT`) and
+`shift_shift_same`, each as the arrow kind with `atBody` for `optBody`.  No hypothesis added.
+
+*What the gate used to give, now stated.*  `noOpt_of_TFour`, `noFour_of_TOpt`,
+`noOpt_of_keepOnly` and `Ctx.witT_four_absurd` are gone.  In their place:
+* `ModalSys.KeepOff.noOpt_of_TFour` / `noOpt_of_keepOnly` (T + 4 with `keepOpt` off leave `Opt`
+  off), used where the construction is scoped to `KeepOff` (GK via `TOpt`, `GKeep`, `LiftT`'s
+  `□`-lift section, the staged canonical model).
+* Live cases that turned out general: `necHyp`'s substitution and `SubE.unbox_collapse_zero` hold
+  under `keepOnly` too (`VarSymb.inner_collapse_zero`).
+* The `Here`-atom constructions of T + 4 say `Opt = false` explicitly: the rule `here_keep` and
+  `WFF.hereKeep` (callers pass it from `NoOpt` or `KeepOff`), the law `Ret.keep` and
+  `OutLeg.tag_keep` (shapes; callers have strong B).
+* `WFF.collapse_shift_self` / `collapse_shift_same` take `KeepOff`: their arrow-kind case is false
+  once `Opt` meets T and 4 (shift then collapse at level 0 turns an arrow opening into an
+  identity one); their callers are the T-lift constructions, `Opt` off.
+* GK's `collapseD`, `dropFolds`, `diaTPrin` take `TOpt`.
+
+*Next* (§12.53): 4c-i (K4/KD4 completeness with `◇⁰`), 4c-ii (KT4/KDT4: the staged canonical
+model's `KeepOff` scope lifted), 4d (strong 4), 4e (`GKN` with 4).

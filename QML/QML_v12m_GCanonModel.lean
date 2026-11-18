@@ -275,7 +275,7 @@ theorem grealised_wit (hT : ModalSys.T = true) {s t : GW hF M₀} (h : GCh hF M�
   have hmem : WFF.hereKeep hT hF x ⟨X, hx⟩ (Term.eta (.step x .dia) X (Ctx.ref_diaIn_of hx)) ∈
       (gw hM₀ s).M i :=
     BWorld.mem_of_provable (Δ := []) (fun _ h => by simp at h)
-      ⟨Proof.here_keep hT hF x ⟨X, hx⟩ _⟩
+      ⟨Proof.here_keep hT hF x ⟨X, hx⟩ _ ModalSys.NoOpt.noOpt⟩
   have h₁ := gltrX hM₀ h hkd i hx _ hmem
   obtain ⟨Z, hk⟩ := wit_ref_ch hM₀ h i ⟨X, hx⟩
   exact (gw hM₀ t).datum_of_here hT hk _ _ h₁
@@ -384,12 +384,40 @@ theorem grden_grealT_eta {s : GW hF M₀} {x : VarSymb} (hr : (gw hM₀ s).Reali
   exact grden_congr _ _ _ _ _ _
 
 omit [ModalSys.GrowSys] in
+/-- `grden_grealT_eta` at `x`'s content (`VarSymb.content`, `x.dia` here: `Opt` is off). -/
+theorem grden_grealT_eta_content {s : GW hF M₀} {x : VarSymb} (hr : (gw hM₀ s).Realised x)
+    {k : ℕ} (hx : ∃ X, (ctxOf (glat s k)).ref x = some (.VTypeDia X))
+    (hdia : ((ctxOf (glat s k)).diaIn x).ref x.content = some hr.data.A) :
+    grden hM₀ s _ (Ctx.Le.refl _)
+        (grealT hr (Ctx.Le.refl _) hx (Term.eta x.content hr.data.A hdia)).2 =
+      grden hM₀ s hr.data.i₀ (Ctx.Le.refl _) hr.data.t₀ := by
+  have key : ∀ (c : VarSymb) (_ : c = .step x .dia)
+      (h : ((ctxOf (glat s k)).diaIn x).ref c = some hr.data.A),
+      grden hM₀ s _ (Ctx.Le.refl _) (grealT hr (Ctx.Le.refl _) hx (Term.eta c hr.data.A h)).2 =
+        grden hM₀ s hr.data.i₀ (Ctx.Le.refl _) hr.data.t₀ := by
+    intro c hc h
+    subst hc
+    exact grden_grealT_eta hr hx h
+  exact key _ (VarSymb.content_dia (by keepopt_off)) _
+
+omit [ModalSys.GrowSys] in
 /-- ⭐The content, along the world's own arrow, of the possible object a realised witness names:
     what its datum's content denotes (B's `rden_eta_real`). -/
 theorem grden_eta_real {s : GW hF M₀} {x : VarSymb} (hr : (gw hM₀ s).Realised x) {k : ℕ}
     (hdecl : (ctxOf (glat s k)).ref x = some (.VTypeDia hr.data.A)) (hm) :
     (grden hM₀ s k (Ctx.Le.refl _) (Term.eta x (.VTypeDia hr.data.A) hdecl)).c
         ⟨⟨s, ⟨grefl hr.T s⟩⟩, hm⟩ = grden hM₀ s hr.data.i₀ (Ctx.Le.refl _) hr.data.t₀ := by
+  -- `x`'s content is `x.dia` (`Opt` is off)
+  suffices key : ∀ (e : VarSymb) (_ : e = x.content)
+      (h : ((ctxOf (glat s k)).diaIn x).ref e = some hr.data.A)
+      (hm' : (⟨s, ⟨grefl hr.T s⟩⟩ : GAcc hF M₀ s) ∈
+        (grden hM₀ s k (Ctx.Le.refl _) (Term.diatm x ⟨_, hdecl⟩ (Term.eta e hr.data.A h))).E),
+      (grden hM₀ s k (Ctx.Le.refl _) (Term.diatm x ⟨_, hdecl⟩ (Term.eta e hr.data.A h))).c
+        ⟨⟨s, ⟨grefl hr.T s⟩⟩, hm'⟩ = grden hM₀ s hr.data.i₀ (Ctx.Le.refl _) hr.data.t₀
+    from key x.content rfl (Ctx.ref_diaIn_content hdecl) hm
+  intro e he _ hm
+  rw [VarSymb.content_dia (by keepopt_off)] at he
+  subst he
   refine (grden_diatm_real (Ctx.Le.refl _) x ⟨hr.data.A, hdecl⟩
     (Term.eta (.step x .dia) hr.data.A (Ctx.ref_diaIn_of hdecl)) s (grefl hr.T s) [] rfl hm
     hr).trans ?_
@@ -416,7 +444,7 @@ theorem gposRet_exists_canon {A : VarType} {s : GW hF M₀} (hT : ModalSys.T = t
   obtain ⟨i, a', t, ht⟩ := gdefinable_fromDom hM₀ A s o
   obtain ⟨i', hi, y, hy, hmem⟩ := (gw hM₀ s).retW hT hS i t
   have hr : (gw hM₀ s).Realised y :=
-    (gw hM₀ s).datum_of_here hT hy (Term.eta (.step y .dia) A (Ctx.ref_diaIn_of hy)) _ hmem
+    (gw hM₀ s).datum_of_here hT hy (Term.eta y.content A (Ctx.ref_diaIn_content hy)) _ hmem
   obtain rfl : hr.data.A = A := by
     have := (hr.data.hdeclOf i' ⟨A, hy⟩).symm.trans hy
     simpa using this
@@ -425,14 +453,14 @@ theorem gposRet_exists_canon {A : VarType} {s : GW hF M₀} (hT : ModalSys.T = t
     (grden_diatm_mem (Ctx.Le.refl _) y _ _ s (grefl hT s) [] rfl).mpr (Or.inl hr)
   refine ⟨⟨grden hM₀ s hr.data.i₀ (Ctx.Le.refl _) (Term.eta y (.VTypeDia hr.data.A) hr.data.hd₀),
       gdefinable_rden _ _⟩, hm, _, ⟨i', _, Term.mono (gle hM₀ s hi) t⟩, ?_, ?_,
-      grel_here hT ⟨_, hy⟩ (Term.eta (.step y .dia) hr.data.A (Ctx.ref_diaIn_of hy)) _ hr hmem⟩
+      grel_here hT ⟨_, hy⟩ (Term.eta y.content hr.data.A (Ctx.ref_diaIn_content hy)) _ hr hmem⟩
   · have hc : gtoDom hM₀ _ s (grden hM₀ s hr.data.i₀ (Ctx.Le.refl _) hr.data.t₀)
         (gdefinable_rden _ _) =
         (gposEval hM₀ ⟨grden hM₀ s hr.data.i₀ (Ctx.Le.refl _)
           (Term.eta y (.VTypeDia hr.data.A) hr.data.hd₀), gdefinable_rden _ _⟩).2
           ⟨(gframe hF hM₀).reflAcc hT s, hm⟩ :=
       gtoDom_congr (grden_eta_real hr hr.data.hd₀ _).symm _ _
-    rw [grden_grealT_eta hr ⟨_, hy⟩ (Ctx.ref_diaIn_of hy), ← hc, gfromDom_toDom]
+    rw [grden_grealT_eta_content hr ⟨_, hy⟩ (Ctx.ref_diaIn_content hy), ← hc, gfromDom_toDom]
   · exact (grden_lift hi t).trans ht
 
 end GArrow

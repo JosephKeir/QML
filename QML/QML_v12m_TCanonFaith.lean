@@ -191,6 +191,7 @@ theorem faithO_dia {A : VarType}
       w.L.sys.Sentence σ) ∈ w.T) :
     rdenO hO w i (Ctx.Le.refl _) (Term.diatm x hx t) =
       rdenO hO w i (Ctx.Le.refl _) (Term.diatm x' hx' s) := by
+  rw [eqH_dia hO hx hx' t s] at hm
   obtain ⟨X, hX⟩ := Ctx.boxIn_wit_of hO hx
   obtain ⟨X', hX'⟩ := Ctx.boxIn_wit_of hO hx'
   -- along a proper arrow: the child's copy of the witnesses' equality
@@ -210,8 +211,8 @@ theorem faithO_dia {A : VarType}
     World.mem_of_provable (w := w) (Δ := [_])
       (fun ψ hψ => by rw [List.mem_singleton.mp hψ]; exact hm)
       ⟨Proof.T_box hT (Proof.lookup List.mem_cons_self)⟩
-  have hrx := (Ctx.boxIn_wit.mp hX).2
-  have hrx' := (Ctx.boxIn_wit.mp hX').2
+  have hrx := (Ctx.boxIn_wit.mp hX).2.2
+  have hrx' := (Ctx.boxIn_wit.mp hX').2.2
   have hself : SelfIn hO w x ↔ SelfIn hO w x' := by
     constructor
     · rintro ⟨hT, ⟨j, Y, hyj, hp⟩, hna⟩

@@ -58,6 +58,24 @@ theorem collapse_at [ModalSys] {k : ℕ} {v : VarSymb} :
 
 theorem collapse_keep_zero [ModalSys] {v : VarSymb} : (step v .keep).collapse 0 = v := rfl
 
+/-- With `Opt`, a possible object's content collapses to its identity content (docs §12.53). -/
+theorem collapse_content_zero_opt [ModalSys] (hO : ModalSys.Opt = true) (x : VarSymb) :
+    x.content.collapse 0 = step x .at := by
+  unfold content
+  split_ifs
+  · rw [collapse_proj rfl]
+    rfl
+  · exact collapse_dia_zero_opt hO
+
+/-- A content one level further in collapses to the content (docs §12.53). -/
+theorem collapse_content_succ [ModalSys] {k : ℕ} (x : VarSymb) :
+    x.content.collapse (k + 1) = (x.collapse k).content := by
+  unfold content
+  split_ifs
+  · rw [collapse_proj rfl]
+    simp only [collapse, Step.isProj, Bool.false_eq_true, if_false]
+  · simp only [collapse, Step.isProj, Bool.false_eq_true, if_false]
+
 theorem collapse_level_succ [ModalSys] {k : ℕ} {v : VarSymb} {s : Step} (hs : s.isProj = false) :
     (step v s).collapse (k + 1) = step (v.collapse k) s := by
   simp only [collapse, hs, Bool.false_eq_true, if_false]
@@ -282,7 +300,7 @@ theorem Collapses.of_raw {k : ℕ} {Γ₁ Γ₂ : Ctx} (hT : ModalSys.T = true)
 theorem collapses_boxIn_self (hT : ModalSys.T = true) (Γ : Ctx) : Collapses 0 Γ.boxIn Γ := by
   refine Collapses.of_raw hT ?_ fun y X hy => ?_
   swap
-  · obtain ⟨hO, hr⟩ := boxIn_wit.mp hy
+  · obtain ⟨hO, -, hr⟩ := boxIn_wit.mp hy
     exact ⟨fun _ => witT_of hT hO hr, fun _ h => absurd h (by omega)⟩
   intro v T _ hv
   match v with
@@ -303,10 +321,10 @@ theorem Collapses.boxIn {k : ℕ} {Γ₁ Γ₂ : Ctx} (h : Collapses k Γ₁ Γ�
     Collapses (k + 1) Γ₁.boxIn Γ₂.boxIn := by
   refine Collapses.of_raw h.hT ?_ fun y X hy => ?_
   swap
-  · obtain ⟨hO, hr⟩ := boxIn_wit.mp hy
-    exact ⟨fun h0 => absurd h0 (by omega), fun k' hk => by
+  · obtain ⟨hO, hk, hr⟩ := boxIn_wit.mp hy
+    exact ⟨fun h0 => absurd h0 (by omega), fun k' hk' => by
       obtain rfl : k = k' := by omega
-      exact boxIn_wit.mpr ⟨hO, h y _ hr⟩⟩
+      exact boxIn_wit.mpr ⟨hO, hk, h y _ hr⟩⟩
   intro v T _ hv
   match v with
   | .step u .box =>
@@ -327,27 +345,21 @@ theorem Collapses.diaIn {k : ℕ} {Γ₁ Γ₂ : Ctx} (h : Collapses k Γ₁ Γ�
     Collapses (k + 1) (Γ₁.diaIn x) (Γ₂.diaIn (x.collapse k)) := by
   refine Collapses.of_raw h.hT ?_ fun y X hy => ?_
   swap
-  · obtain ⟨hO, hr⟩ := (boxIn_wit (Γ := Γ₁)).mp hy
-    exact ⟨fun h0 => absurd h0 (by omega), fun k' hk => by
+  · obtain ⟨hO, hk, hr⟩ := (boxIn_wit (Γ := Γ₁)).mp hy
+    exact ⟨fun h0 => absurd h0 (by omega), fun k' hk' => by
       obtain rfl : k = k' := by omega
-      exact (boxIn_wit (Γ := Γ₂)).mpr ⟨hO, h y _ hr⟩⟩
+      exact (boxIn_wit (Γ := Γ₂)).mpr ⟨hO, hk, h y _ hr⟩⟩
   intro v T _ hv
   match v with
   | .step u .dia =>
-      change (if u = x then (match Γ₁.ref x with | some (.VTypeDia X) => some X | _ => none)
-        else none) = some T at hv
-      split_ifs at hv with hux
-      subst hux
-      cases hx : Γ₁.ref u with
-      | none => rw [hx] at hv; cases hv
-      | some U =>
-          rw [hx] at hv
-          rw [VarSymb.collapse_level_succ rfl, Ctx.ref_nonproj _ rfl]
-          change (if u.collapse k = u.collapse k then
-            (match Γ₂.ref (u.collapse k) with | some (.VTypeDia X) => some X | _ => none)
-            else none) = some T
-          rw [if_pos rfl, h u _ hx]
-          exact hv
+      obtain ⟨hk, rfl, hx⟩ := diaIn_dia hv
+      have hc := ref_diaIn_content (h u _ hx)
+      rwa [VarSymb.content_dia hk, ← VarSymb.collapse_level_succ (k := k) rfl] at hc
+  | .step u .at =>
+      obtain ⟨hk, rfl, hx⟩ := diaIn_at hv
+      have hc := ref_diaIn_content (h x _ hx)
+      rw [VarSymb.content_keepOpt hk] at hc
+      rwa [VarSymb.collapse_proj rfl, VarSymb.collapse_level_succ rfl]
   | .step u .box =>
       obtain ⟨hk, hu⟩ := boxIn_box (Γ := Γ₁) hv
       rw [VarSymb.collapse_level_succ rfl, Ctx.ref_nonproj _ rfl]
@@ -453,30 +465,33 @@ theorem collapses_diaIn_optInT (hT : ModalSys.T = true) (hO : ModalSys.Opt = tru
     Collapses 0 (Γ.diaIn x) (Γ.optInT x) := by
   refine Collapses.of_raw hT ?_ fun y Y hy => ?_
   swap
-  · obtain ⟨hO', hr⟩ := (boxIn_wit (Γ := Γ)).mp hy
+  · obtain ⟨hO', -, hr⟩ := (boxIn_wit (Γ := Γ)).mp hy
     exact ⟨fun _ => (le_optInT Γ x).witT (witT_of hT hO' hr), fun _ h => absurd h (by omega)⟩
   intro v T _ hv
   match v with
   | .step u .dia =>
-      change (if u = x then (match Γ.ref x with | some (.VTypeDia X) => some X | _ => none)
-        else none) = some T at hv
-      split_ifs at hv with hux
-      subst hux
-      rw [hx] at hv
-      cases hv
+      obtain ⟨-, rfl, hu⟩ := diaIn_dia hv
+      rw [hx] at hu
+      cases hu
       rw [VarSymb.collapse_dia_zero_opt hO, Ctx.ref_nonproj _ rfl]
+      exact optInT_content (witT_of hT hO hx)
+  | .step u .at =>
+      obtain ⟨-, rfl, hu⟩ := diaIn_at hv
+      rw [hx] at hu
+      cases hu
+      rw [VarSymb.collapse_at, VarSymb.collapse_keep_zero, Ctx.ref_nonproj _ rfl]
       exact optInT_content (witT_of hT hO hx)
   | .step u .box =>
       rw [VarSymb.collapse_level_zero rfl (by decide) (by decide), Ctx.ref_step_proj _ _ rfl,
         (le_optInT Γ x).ref (boxIn_step_box (Γ := Γ) hv)]
       simp only [Option.bind_some, VarType.step, hT, if_true]
   | .step u .keep =>
-      exact absurd hO (by rw [ModalSys.noOpt_of_TFour hT (boxIn_keep (Γ := Γ) hv).1]; decide)
+      rw [VarSymb.collapse_keep_zero]
+      exact (le_optInT Γ x).ref (boxIn_keep (Γ := Γ) hv).2.1
   | .root _ => cases hv
   | .step _ .fst => cases hv
   | .step _ .snd => cases hv
   | .step _ .here => cases hv
-  | .step _ .at => cases hv
 
 /-- `collapses_diaIn_optInT` at a named identity witness. -/
 theorem collapses_diaIn_optInT' {Γ : Ctx} {x z : VarSymb}

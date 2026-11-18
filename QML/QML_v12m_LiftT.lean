@@ -68,7 +68,7 @@ theorem Rel.collapse_shift_self {m : ℕ} {Γ₁ Γ₂ Γ₃ : Ctx}
       rfl
 
 /-- ⭐**Collapsing just outside a shift undoes it**: `Term.collapse_shift_self` for formulas. -/
-theorem WFF.collapse_shift_self : ∀ {m : ℕ} {Γ₁ Γ₂ Γ₃ : Ctx} {d : ℕ}
+theorem WFF.collapse_shift_self [ModalSys.KeepOff] : ∀ {m : ℕ} {Γ₁ Γ₂ Γ₃ : Ctx} {d : ℕ}
     (hs : Ctx.Shifts m Γ₁ Γ₂) (hc : Ctx.Collapses (m + 1) Γ₂ Γ₃) (hle : Γ₁.Le Γ₃)
     (hs₁ : Γ₁.SlotsFrom d) (hs₂ : Γ₂.SlotsFrom d) (φ : WFF σ Γ₁ d),
     WFF.collapse hc hs₂ (WFF.shift hs hs₁ φ) = WFF.mono hle φ
@@ -150,7 +150,8 @@ theorem WFF.collapse_shift_self : ∀ {m : ℕ} {Γ₁ Γ₂ Γ₃ : Ctx} {d : �
             ((hs₁.diaIn y).insert _) ((hs₂.diaIn _).insert _) Φ)
       exact key y (VarSymb.collapse_shift_self y m).symm _ _
   | _, _, _, _, _, hs, hc, _, _, _, .optx hO _ _ _ _ =>
-      False.elim (by rw [ModalSys.noOpt_of_TFour hc.hT hs.hF] at hO; cases hO)
+      -- `keepOpt` off: T and 4 leave `Opt` off
+      False.elim (by rw [ModalSys.KeepOff.noOpt_of_TFour hc.hT hs.hF] at hO; cases hO)
 
 theorem Rel.shift_shift_same {m : ℕ} {Γ₁ Γ₂ Γ₃ : Ctx}
     (h₁₂ : Ctx.Shifts m Γ₁ Γ₂) (h₂₃ : Ctx.Shifts m Γ₂ Γ₃) (h₂₃' : Ctx.Shifts (m + 1) Γ₂ Γ₃) :
@@ -272,8 +273,21 @@ theorem WFF.shift_shift_same : ∀ {m : ℕ} {Γ₁ Γ₂ Γ₃ : Ctx} {d : ℕ}
         exact congrArg (WFF.optx hO .arrow _ P) (WFF.shift_shift_same (h₁₂.optIn hX)
           (h₂₃.optIn hX₂) h' (hs₁.optIn y) (hs₂.optIn _) _)
       exact key _ (VarSymb.shiftW_shiftW_same y m).symm _ _
-  | _, _, _, _, _, h₁₂, _, _, _, _, .optx _ .ident _ hy _ =>
-      hy.elim fun _ hX => (Ctx.witT_four_absurd hX h₁₂.hF).elim
+  | m, _, Γ₂, Γ₃, _, h₁₂, h₂₃, h₂₃', hs₁, hs₂, .optx hO .ident y hy φ => by
+      -- T + 4 with `Opt` (docs §12.53, 4b): the identity view, shifted twice
+      obtain ⟨X, hX⟩ := hy
+      have hX₂ : Γ₂.witT (y.shift m) = some X := h₁₂.witT hX
+      have key : ∀ (z : VarSymb) (_hz : z = (y.shift m).shift m)
+          (P : ∃ X, Γ₃.witT z = some X)
+          (h' : Ctx.Shifts (m + 1) (Γ₂.optInT (y.shift m)) (Γ₃.optInT z)),
+          WFF.shift h₂₃ hs₂ (WFF.shift h₁₂ hs₁ (.optx hO .ident y ⟨X, hX⟩ φ)) =
+            .optx hO .ident z P (WFF.shift h' (hs₂.optInT _)
+              (WFF.shift (h₁₂.optInT hX) (hs₁.optInT y) φ)) := by
+        intro z hz P h'
+        subst hz
+        exact congrArg (WFF.optx hO .ident _ P) (WFF.shift_shift_same (h₁₂.optInT hX)
+          (h₂₃.optInT hX₂) h' (hs₁.optInT y) (hs₂.optInT _) _)
+      exact key _ (VarSymb.shift_shift_same y m).symm _ _
 
 end Forms
 
@@ -282,6 +296,12 @@ end Forms
 section Lift
 
 variable {σ : Signature} {T : VarType}
+
+-- The lift along `□` reads kept tuples where `Opt` is off (T and 4 with `Opt` read the identity
+-- views instead, docs §12.53): `keepOpt` off, a scope assumption (unused-variables linter off).
+set_option linter.unusedSectionVars false
+
+variable [ModalSys.KeepOff]
 
 /-- The collapse of a kept address is the address. -/
 theorem Term.collapse_keepOf (hT : ModalSys.T = true) (hF : ModalSys.Four = true)
@@ -354,6 +374,7 @@ theorem WFF.collapse_read (hT : ModalSys.T = true) (hF : ModalSys.Four = true)
     (Subst.coh_single hr' (Ctx.le_insert hc.root T) rfl)
     ((Ctx.NoSlots.slots (Γ := Ξ.boxIn)).insert T) ((Ctx.NoSlots.slots (Γ := Ξ)).insert T)
     Ctx.NoSlots.slots Ctx.NoSlots.slots (corr_keepOf hT hF hk ht hc) Ψ
+    (fun hO => absurd hO (by rw [ModalSys.KeepOff.noOpt_of_TFour hT hF]; decide))
   unfold WFF.instantiate WFF.substRoot
   exact (congrArg _ (WFF.subst_mono _ _ _ _ _ _ _ _)).trans
     (key.trans (WFF.subst_mono _ _ _ _ _ _ _ _).symm)
@@ -696,6 +717,12 @@ section LiftPos
 
 variable {σ : Signature}
 
+-- The lift along `◇_x` reads `x`'s content at `.dia`: `keepOpt` is off (its callers have `Opt`
+-- off), a scope assumption, a section variable with the unused-variables linter off.
+set_option linter.unusedSectionVars false
+
+variable [ModalSys.KeepOff]
+
 /-- A substitution fixing a context fixes its `◇_y` view. -/
 theorem dia_at_ren {Λ Δ : Ctx} {θ : Subst σ Δ}
     (hid : ∀ v U, Λ.ref v = some U → θ.at v = .ren v) {y : VarSymb} :
@@ -706,15 +733,9 @@ theorem dia_at_ren {Λ Δ : Ctx} {θ : Subst σ Δ}
   · subst hvd
     change (if y = y then (θ.at y).diaBody y else .hide) = _
     rw [if_pos rfl]
-    have hy : Λ.ref y ≠ none := by
-      intro h
-      change (if y = y then (match Λ.ref y with
-        | some (.VTypeDia X) => some X
-        | _ => none) else none) = some U at hv
-      rw [if_pos rfl, h] at hv
-      cases hv
-    obtain ⟨W, hW⟩ := Option.ne_none_iff_exists'.mp hy
-    rw [hid y W hW]
+    obtain ⟨-, -, hW⟩ := Ctx.diaIn_dia
+      (show Λ.diaIn y (.step y .dia) = some U from (Ctx.ref_nonproj _ rfl).symm.trans hv)
+    rw [hid y _ hW]
     rfl
   · have hb : Λ.boxIn v = some U := by
       cases v with
@@ -722,16 +743,17 @@ theorem dia_at_ren {Λ Δ : Ctx} {θ : Subst σ Δ}
       | step u s =>
           cases s with
           | dia =>
-              change (if u = y then _ else none) = some U at hv
-              have : u ≠ y := fun e => hvd (by rw [e])
-              rw [if_neg this] at hv
-              cases hv
+              exact absurd (by rw [(Ctx.diaIn_dia
+                (show Λ.diaIn y (.step u .dia) = some U from hv)).2.1]) hvd
           | box => exact hv
           | keep => exact hv
           | fst => exact hv
           | snd => exact hv
           | here => exact hv
-          | «at» => exact hv
+          | «at» =>
+              have := (Ctx.diaIn_at (show Λ.diaIn y (.step u .at) = some U from hv)).1
+              rw [ModalSys.KeepOff.keepOff] at this
+              cases this
     have e := Subst.dia_eq_box_mono (Δ₁ := Λ) θ y y v U ((Ctx.ref_nonproj _ hlp).trans hb)
     rw [Subst.at_nonproj _ hlp] at e
     rw [e, Subst.ren_box hid v U ((Ctx.ref_nonproj _ hlp).trans hb)]
@@ -1087,7 +1109,7 @@ abbrev WFF.hereK (hT : ModalSys.T = true) (hF : ModalSys.Four = true)
     (hx : Γ.ref x = some (.VTypeDia X)) : WFF σ (Γ.diaIn x) 0 :=
   WFF.here hT (Term.mono (Ctx.le_boxIn_diaIn Γ x)
     (Term.diatm (.step x .keep) (Ctx.exists_keep_dia hF ⟨X, hx⟩) (Term.bdK hF hx)))
-    (Term.eta (.step x .dia) X (Ctx.ref_diaIn_of hx))
+    (Term.eta (.step x .dia) X (Ctx.ref_diaIn_of hx)) (ModalSys.KeepOff.noOpt_of_TFour hT hF)
 
 /-- ⭐In `x`'s view, the body's `∃` gives `liftPos`'s, a formula of the `□` view. -/
 def Proof.pos_view [ModalSys.NoOpt]
@@ -1141,7 +1163,8 @@ def Proof.pos_nec [ModalSys.NoOpt]
       (ψ := WFF.ex T φ) x hx'
       (Proof.castHyps (by simp) (Proof.pos_view hT hF hk hx φ (hc.diaIn x))))
   have h₂ : Proof σ Γ Δ (WFF.hereKeep hT hF x hx' (Term.eta (.step x .dia) X
-      (Ctx.ref_diaIn_of hx))) := Proof.here_keep hT hF x hx' _
+      (Ctx.ref_diaIn_of hx)) (ModalSys.KeepOff.noOpt_of_TFour hT hF)) :=
+    Proof.here_keep hT hF x hx' _ (ModalSys.KeepOff.noOpt_of_TFour hT hF)
   have h₃ := Proof.imp_intro (Proof.imp_intro h₁)
   exact Proof.imp_elim (Proof.imp_elim (Proof.ofSubset (fun _ hz => by cases hz) h₃) h₂) p
 

@@ -550,11 +550,12 @@ def Proof.diaBridge {σ : Signature} (hO : ModalSys.Opt = true) {Δ : Ctx}
         (WFF.mono (Ctx.le_diaIn_boxIn_optIn' hO hx₁) ψ₁)).neg :=
     .imp_intro (.imp_elim (Proof.lookup (List.mem_cons_of_mem _ List.mem_cons_self))
       (Proof.ofSubset (List.sub_cons_cons _ _ _) step))
-  .opt_dia hO x₂ hx₂ (.imp_intro (.imp_elim
-    (Proof.weak _ (.dia_opt hO x₁ hx₁ (Proof.lookup List.mem_cons_self)))
+  .opt_dia hO x₂ hx₂ (Proof.conv (WFF.diaOpt_arrow hO x₂ hx₂ ψ₂).symm (.imp_intro (.imp_elim
+    (Proof.weak _ (Proof.conv (WFF.diaOpt_arrow hO x₁ hx₁ ψ₁)
+      (.dia_opt hO x₁ hx₁ (Proof.lookup List.mem_cons_self))))
     (Proof.dischargeAll (Proof.K_box neg)
       (Proof.boxedWith E _ _ List.mem_cons_self
-        fun _ h => List.mem_cons_of_mem _ (List.mem_cons_of_mem _ h)))))
+        fun _ h => List.mem_cons_of_mem _ (List.mem_cons_of_mem _ h))))))
 
 /-- ⭐**The `◇_x` case**: one entry for `x` under both substitutions, by `K_dia`; two possible
     objects, through the bridge into the `□` view with both witnesses opened. -/
@@ -672,7 +673,7 @@ def Proof.diaCaseH {σ : Signature} (hO : ModalSys.Opt = true) {Γ : Ctx} {d : �
         have hW : witEq hO A₂ (Ctx.boxIn_wit_of hO hx₁) (Ctx.boxIn_wit_of hO hx₂)
             (Term.mono (Ctx.le_diaIn_boxIn_optIn' hO hx₁) b₁)
             (Term.mono (Ctx.le_diaIn_boxIn_optIn' hO hx₂) b₂) ∈ E.flatMap WFF.boxConjs :=
-          List.mem_flatMap.mpr ⟨_, hm, List.mem_singleton_self _⟩
+          List.mem_flatMap.mpr ⟨_, hm, by rw [eqH_dia hO]; exact List.mem_singleton_self _⟩
         have hz₁ : (θ₁.at x).idxAlong [] = x₁ := by rw [h₁]; rfl
         have hz₂ : (θ₂.at x).idxAlong [] = x₂ := by rw [h₂]; rfl
         have hzi₁ : ι₁ x = x₁ := hw₁.symm.trans hz₁

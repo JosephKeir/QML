@@ -300,6 +300,10 @@ section
 
 variable [Countable σ.FuncSyms] [Countable σ.RelSyms]
 
+-- The `◇` successors' stage contexts have no top-level identity readings (`Ctx.NoTopAt`), so
+-- `keepOpt` is off (T and 4 together with `Opt` are 4c-ii's): a scope assumption.
+variable [ModalSys.KeepOff]
+
 /-- The `◇_x`-successor verifying `χ`. -/
 noncomputable def diaWorld (w : World σ N₀) (x : VarSymb) {i : ℕ × ℕ}
     (hx : ∃ X, (w.L.ctx i).ref x = some (.VTypeDia X)) (χ : WFF σ ((w.L.ctx i).diaIn x) 0)
@@ -319,7 +323,7 @@ theorem diaWorld_acc (w : World σ N₀) (x : VarSymb) {i : ℕ × ℕ}
     Or.inl (Or.inl ⟨i', ψ, le_diag_max w i', hmem, rfl⟩)
   exact World.mem_mono_congr (diaWorld w x hx χ hχ) h _ (WorldLang.subset_finalT _ hk)
 
-omit [Countable σ.FuncSyms] [Countable σ.RelSyms] in
+omit [Countable σ.FuncSyms] [Countable σ.RelSyms] [ModalSys.KeepOff] in
 /-- ⭐**A `Here` atom about a possible object makes its witness realised.**  `here_beta` at the unit
     reduces the atom to realisedness, `here_name` names the witness's content, and the witnessed
     theory declares the name: a `RealDatum`. -/
@@ -339,10 +343,11 @@ theorem realised_keep_of_boxx (h4 : TFour) {w v : World σ N₀} {x : VarSymb} {
     (hbx : BoxxContents x w v) : v.Realised (.step x .keep) := by
   obtain ⟨X, hr⟩ := hx
   have hdia : ((w.L.ctx i).diaIn x).ref (.step x .dia) = some X := Ctx.ref_diaIn_of hr
-  have hmem : (⟨i, WFF.hereKeep h4.1 h4.2 x ⟨X, hr⟩ (Term.eta (.step x .dia) X hdia)⟩ :
+  have hmem : (⟨i, WFF.hereKeep h4.1 h4.2 x ⟨X, hr⟩ (Term.eta (.step x .dia) X hdia)
+      (ModalSys.KeepOff.noOpt_of_TFour h4.1 h4.2)⟩ :
       w.L.sys.Sentence σ) ∈ w.T :=
     World.mem_of_provable (Δ := []) (fun _ h => by simp at h)
-      ⟨Proof.here_keep h4.1 h4.2 x ⟨X, hr⟩ _⟩
+      ⟨Proof.here_keep h4.1 h4.2 x ⟨X, hr⟩ _ (ModalSys.KeepOff.noOpt_of_TFour h4.1 h4.2)⟩
   have h₁ := hbx i ⟨X, hr⟩ _ (childStage i) (hv.leChild i) hmem
   have hk : (v.L.ctx (childStage i)).ref (.step x .keep) = some (.VTypeDia X) :=
     (hv.leChild i).ref ((Ctx.le_boxIn_diaIn _ x).ref

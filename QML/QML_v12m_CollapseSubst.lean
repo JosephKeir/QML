@@ -363,10 +363,11 @@ theorem toWit_optBody_collapse (hO : ModalSys.Opt = true) {z : VarSymb} {Z : Var
   | .tm (.diatm x hx b), _, _, hw => by
       have hxz : x = z := hw
       subst hxz
+      have hk := (Ctx.boxIn_wit.mp hz).2.1
       obtain ⟨Y, hY⟩ := id hx
       have hY' : Δ'.ref (x.collapse k) = some (.VTypeDia Y) := D x _ hY
       rw [show (SubE.tm (Term.diatm x hx b) : SubE σ Δ).toWit =
-          WitE.tm x (Term.mono (Ctx.le_diaIn_boxIn_optIn hO hY) b) from dif_pos hO,
+          WitE.tm x (Term.mono (Ctx.le_diaIn_boxIn_optIn hO hY) b) from dif_pos ⟨hO, hk⟩,
         show (WitE.tm x (Term.mono (Ctx.le_diaIn_boxIn_optIn hO hY) b) :
             WitE σ Δ.boxIn).optBody x =
           SubE.tm (Term.mono (Ctx.Le.refl _) (Term.mono (Ctx.le_diaIn_boxIn_optIn hO hY) b))
@@ -377,7 +378,7 @@ theorem toWit_optBody_collapse (hO : ModalSys.Opt = true) {z : VarSymb} {Z : Var
       rw [show (SubE.tm (Term.diatm (x.collapse k) ⟨Y, hY'⟩ (Term.collapse (D.diaIn x) b)) :
             SubE σ Δ').toWit = WitE.tm (x.collapse k)
             (Term.mono (Ctx.le_diaIn_boxIn_optIn hO hY') (Term.collapse (D.diaIn x) b))
-          from dif_pos hO,
+          from dif_pos ⟨hO, hk⟩,
         show (WitE.tm (x.collapse k)
             (Term.mono (Ctx.le_diaIn_boxIn_optIn hO hY') (Term.collapse (D.diaIn x) b)) :
             WitE σ Δ'.boxIn).optBody (x.collapse k) =
@@ -426,6 +427,30 @@ theorem atBody_collapse {z : VarSymb} {Z : VarType} (hz : Δ.witT z = some Z) :
   | .tm (.pair _ _), _, he, _ => nomatch he
   | .tm (.boxtm _), _, he, _ => nomatch he
   | .hide, _, he, _ => False.elim he
+
+/-- ⭐**The kept identity content commutes with collapsing** (T and 4 with `Opt`, docs §12.53):
+    `keepE`, then `atBody` at the kept witness, both collapse one level further in. -/
+theorem keptAt_collapse (hk : ModalSys.keepOpt = true) {ιx : VarSymb} {e : SubE σ Δ}
+    {X : VarType} (he : e.OkRef (.VTypeDia X)) (hw : e.idxAlong [] = ιx) :
+    (e.keptAt hk ιx).collapse (D.diaIn ιx) = (e.collapse D).keptAt hk (ιx.collapse k) := by
+  obtain ⟨hk', hO⟩ := ModalSys.keepOpt_flags hk
+  obtain ⟨hT, hF⟩ := ModalSys.keepOnly_flags hk'
+  obtain ⟨Y, hY⟩ := SubE.ref_witness he hw
+  have hz : Δ.boxIn.witT (.step ιx .keep) = some Y :=
+    Ctx.witT_of hT hO (Ctx.ref_keep_of' hF hY VarType.keepable_dia)
+  have hek := SubE.okRef_keepE' hF VarType.keepable_dia he
+  have hwk : e.keepE.idxAlong [] = .step ιx .keep := by
+    rw [SubE.idxAlong_keepE' hF [] VarType.keepable_dia he, SubE.idxAlong_keep_dia he, hw]
+  unfold SubE.keptAt
+  rw [collapse_mono (D.boxIn.optInT hz) (D.diaIn ιx) _ (Ctx.le_optInT_diaIn hk Δ' _),
+    atBody_collapse D.boxIn hz hek hwk, keepE_collapse' D VarType.keepable_dia he]
+  have e : (VarSymb.step ιx .keep).collapse (k + 1) = .step (ιx.collapse k) .keep :=
+    VarSymb.collapse_level_succ rfl
+  generalize_proofs L₁ L₂
+  revert L₁ L₂
+  rw [e]
+  intro _ _
+  rfl
 
 theorem Sim.okRef_left {T : VarType} {e e' : SubE σ Δ} (h : Sim T e e') (he : e'.OkRef T) :
     e.OkRef T := by
@@ -517,18 +542,27 @@ theorem corr_dia (hθ : Ok Γ θ) (hcr : Corr Γ D θ θ') {x ιx : VarSymb}
   intro v T _ hv
   match v with
   | .step u .dia =>
-      change (if u = x then (match Γ.ref x with | some (.VTypeDia X) => some X | _ => none)
-        else none) = some T at hv
-      split_ifs at hv with hux
-      subst hux
-      rw [hX] at hv
-      cases hv
+      obtain ⟨hk, rfl, hX'⟩ := Ctx.diaIn_dia hv
+      rw [hX] at hX'
+      cases hX'
       change SubE.Sim X
         (if u.collapse k = u.collapse k then (θ'.at (u.collapse k)).diaBody (ιx.collapse k)
           else SubE.hide)
         ((if u = u then (θ.at u).diaBody ιx else SubE.hide).collapse (D.diaIn ιx))
       rw [if_pos rfl, if_pos rfl, SubE.diaBody_collapse D (okRef_at hθ hX) hw]
-      exact (hcr u _ hX).diaBody hw'
+      exact (hcr u _ hX).diaBody hk hw'
+  | .step u .at =>
+      obtain ⟨hk, rfl, hX'⟩ := Ctx.diaIn_at hv
+      rw [hX] at hX'
+      cases hX'
+      change SubE.Sim X
+        (if h : ModalSys.keepOpt = true ∧ VarSymb.step (x.collapse k) .keep =
+            .step (x.collapse k) .keep then
+          (θ'.at (x.collapse k)).keptAt h.1 (ιx.collapse k) else SubE.hide)
+        ((if h : ModalSys.keepOpt = true ∧ VarSymb.step x .keep = .step x .keep then
+          (θ.at x).keptAt h.1 ιx else SubE.hide).collapse (D.diaIn ιx))
+      rw [dif_pos ⟨hk, rfl⟩, dif_pos ⟨hk, rfl⟩, SubE.keptAt_collapse D hk (okRef_at hθ hX) hw]
+      exact (hcr x _ hX).keptAt hk hw'
   | .step u .box =>
       have hu := Ctx.boxIn_step_box (Γ := Γ) hv
       change SubE.Sim T ((θ'.at (u.collapse k)).unbox.mono (Ctx.le_boxIn_diaIn Δ' (ιx.collapse k)))
@@ -627,24 +661,24 @@ theorem CorrW.transfer {k : ℕ} {Γ Γ₁ Δ₀ Δ₀' Δ₁ Δ₁' : Ctx} {D�
 theorem CorrW.box (hθ : Ok Γ θ) (hcr : Corr Γ D θ θ') :
     CorrW Γ.boxIn D.boxIn θ.box θ'.box := by
   intro y X hy z hzi
-  obtain ⟨hO, hr⟩ := Ctx.boxIn_wit.mp hy
+  obtain ⟨hO, hk, hr⟩ := Ctx.boxIn_wit.mp hy
   have hsim := hcr y _ hr
   have he := okRef_at hθ hr
   have he' : (θ'.at (y.collapse k)).OkRef (.VTypeDia X) :=
     hsim.okRef_left (SubE.okRef_collapse D he)
-  have hzi' : (θ.at y).idxAlong [] = z := (SubE.idxAlong_toWit hO [] he).symm.trans hzi
+  have hzi' : (θ.at y).idxAlong [] = z := (SubE.idxAlong_toWit hO hk [] he).symm.trans hzi
   have hi : (θ'.at (y.collapse k)).idxAlong [] = z.collapse k := by
     rw [hsim.idx, SubE.idxAlong_collapse, hzi']
     rfl
   have hi' : (θ'.at (y.collapse k)).toWit.idxAlong [] = z.collapse k :=
-    (SubE.idxAlong_toWit hO [] he').trans hi
+    (SubE.idxAlong_toWit hO hk [] he').trans hi
   refine ⟨hi', ?_⟩
-  obtain ⟨Z, hZ⟩ := WitE.wit_of (SubE.okW_toWit hO he) hzi
+  obtain ⟨Z, hZ⟩ := WitE.wit_of (SubE.okW_toWit hO hk he) hzi
   refine ⟨Z, hZ, ?_⟩
   change SubE.Sim X ((θ'.at (y.collapse k)).toWit.optBody (z.collapse k))
     (((θ.at y).toWit.optBody z).collapse (D.boxIn.optIn_succ hZ))
   rw [SubE.toWit_optBody_collapse D hO hZ he hzi']
-  exact (hsim.toWit hO).optBody hi'
+  exact (hsim.toWit hO hk).optBody hi'
 
 /-- The `◇_x` view's witnesses are the `□` view's. -/
 theorem CorrW.dia (hθ : Ok Γ θ) (hcr : Corr Γ D θ θ') (x ιx : VarSymb) :

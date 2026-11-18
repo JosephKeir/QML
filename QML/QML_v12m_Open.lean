@@ -38,7 +38,7 @@ abbrev RenW (Γ : Ctx) (θ : Subst σ Δ) : Prop :=
 
 theorem renW_box {Γ : Ctx} {θ : Subst σ Δ} (hid : ∀ v T, Γ.ref v = some T → θ.at v = .ren v) :
     RenW Γ.boxIn θ.box := fun _ y _ hy => by
-  obtain ⟨_, hu⟩ := Ctx.boxIn_wit.mp hy
+  obtain ⟨_, -, hu⟩ := Ctx.boxIn_wit.mp hy
   change (θ.at y).toWit = _
   rw [hid y _ hu]
   rfl

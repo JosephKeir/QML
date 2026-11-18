@@ -24,11 +24,16 @@ variable [ModalSys]
 
 theorem Ctx.diaIn_step_dia {Γ : Ctx} {x u : VarSymb} {X T : VarType}
     (hx : Γ.ref x = some (.VTypeDia X)) (h : (Γ.diaIn x) (.step u .dia) = some T) : X = T := by
-  change (if u = x then (match Γ.ref x with | some (.VTypeDia X) => some X | _ => none)
-    else none) = some T at h
-  split_ifs at h
-  rw [hx] at h
-  exact Option.some.inj h
+  have h' := (Ctx.diaIn_dia h).2.2
+  rw [hx] at h'
+  exact VarType.VTypeDia.inj (Option.some.inj h')
+
+/-- The content `x.keep.at` (`keepOpt`) has `x`'s content type. -/
+theorem Ctx.diaIn_step_at {Γ : Ctx} {x u : VarSymb} {X T : VarType}
+    (hx : Γ.ref x = some (.VTypeDia X)) (h : (Γ.diaIn x) (.step u .at) = some T) : X = T := by
+  have h' := (Ctx.diaIn_at h).2.2
+  rw [hx] at h'
+  exact VarType.VTypeDia.inj (Option.some.inj h')
 
 /-- An environment's respect for its opened witnesses, where there is nothing to check: no
     witness, or none whose content is declared (a `□` view).  Later files add rules
@@ -151,13 +156,14 @@ def Env.boxPushVal {Γ : Ctx} {w : M.frame.W} (env : M.Env Γ w) (w' : M.frame.A
 def Env.boxPush {Γ : Ctx} {w : M.frame.W} (env : M.Env Γ w) (w' : M.frame.Acc w) :
     M.Env Γ.boxIn w'.1 where
   val := env.boxPushVal w'
-  wit y _ h := posPart (env.ref y (Ctx.boxIn_wit.mp h).2) w'
+  wit y _ h := posPart (env.ref y (Ctx.boxIn_wit.mp h).2.2) w'
 
 /-- Into a `◇_x`, at a world of the extent of the possible object `x`: the objects. -/
 def Env.diaPushVal {Γ : Ctx} {w : M.frame.W} (env : M.Env Γ w) (x : VarSymb) {X : VarType}
     (hx : Γ.ref x = some (.VTypeDia X)) (w' : (M.posEval (env.ref x hx)).1) :
     ∀ v T, Γ.diaIn x v = some T → M.frame.Dom T w'.1.1
   | .step _ .dia, _, h => Ctx.diaIn_step_dia hx h ▸ (M.posEval (env.ref x hx)).2 w'
+  | .step _ .at, _, h => Ctx.diaIn_step_at hx h ▸ (M.posEval (env.ref x hx)).2 w'
   | .step u .box, T, h => env.boxPush w'.1 (.step u .box) T h
   | .step u .keep, T, h => env.boxPush w'.1 (.step u .keep) T h
   | .root _, _, h => False.elim (by cases h)
@@ -173,11 +179,7 @@ def Env.diaPush {Γ : Ctx} {w : M.frame.W} (env : M.Env Γ w) (x : VarSymb) {X :
   val := env.diaPushVal x hx w'
   wit := (env.boxPush w'.1).wit
   opened z Z _ hv := by
-    have hzx : z = x := by
-      change (if z = x then (match Γ.ref x with | some (.VTypeDia X) => some X | _ => none)
-        else none) = some Z at hv
-      split_ifs at hv with h
-      exact h
+    have hzx : z = x := (Ctx.diaIn_dia hv).2.1
     subst hzx
     have hXZ := Ctx.diaIn_step_dia hx hv
     subst hXZ

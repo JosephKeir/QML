@@ -37,6 +37,9 @@ namespace V12M
 class ModalSys.FourOff [ModalSys] : Prop extends ModalSys.WCoh where
   noFour : ModalSys.Four = false
 
+instance ModalSys.KeepOff.ofFourOff [ModalSys] [ModalSys.FourOff] : ModalSys.KeepOff :=
+  ⟨ModalSys.keepOpt_false_of_noFour ModalSys.FourOff.noFour⟩
+
 /-- `FourOff` with 5 off as well: B's network, whose arrows come in pairs and have no side
     arrows.  K5's network has 5 on (`docs/v12-modal-extensions.md`, "K5 and KD5, step 4"); the
     canonical data `BData` asks only `FourOff`. -/
@@ -527,17 +530,18 @@ theorem diaIn_item [ModalSys.FourOff] {l : List VarType} {x v : VarSymb} {T : Va
       (v = .step x .dia ∧ (ctxOf l).ref x = some (.VTypeDia T)) := by
   match v with
   | .step u .dia =>
-      change (if u = x then (match (ctxOf l).ref x with | some (.VTypeDia X) => some X | _ => none)
-        else none) = some T at h
-      split_ifs at h with hux
-      · subst hux
-        refine Or.inr ⟨rfl, ?_⟩
-        cases hx : (ctxOf l).ref u with
-        | none => rw [hx] at h; cases h
-        | some U =>
-            rw [hx] at h
-            cases U <;> cases h
-            rfl
+      obtain ⟨-, rfl, h⟩ := Ctx.diaIn_dia h
+      refine Or.inr ⟨rfl, ?_⟩
+      cases hx : (ctxOf l).ref u with
+      | none => rw [hx] at h; cases h
+      | some U =>
+          rw [hx] at h
+          cases U <;> cases h
+          rfl
+  | .step u .at =>
+      have := (Ctx.diaIn_at h).1
+      rw [show ModalSys.keepOpt = false by keepopt_off] at this
+      cases this
   | .step u .box => exact Or.inl (boxIn_item (l := l) h)
   | .step u .keep => exact Or.inl (boxIn_item (l := l) h)
   | .root r => exact Or.inl (boxIn_item (l := l) h)

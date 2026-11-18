@@ -257,7 +257,6 @@ section PullXDCX
 variable (l : List VarType) (A Xe : VarType) {x : VarSymb} {X : VarType}
   (hX : (ctxOf l).ref x = some (.VTypeDia X))
 
-omit [ModalSys.NoFour] in
 include hX in
 /-- The content root goes to `x.dia`. -/
 theorem okRef_diaXDC :
@@ -437,7 +436,7 @@ theorem liftBodyXDR_unitBodyWDC_thetaD (hS : ModalSys.BStrong = true) (l : List 
     (Ψ : WFF σ (bodyCtxWD l (bclD A Xe) (.root (.free 1)) X) 1) (cs : List (List Step))
     (h : (bcT l).CompOk cs) :
     liftBodyXDR l A Xe hX (WFF.unitBodyWDC hS (bornComps A) (bornComps_ok A) (tupT l).2
-        (Term.eta (x.step .dia) X (Ctx.ref_diaIn_of hX)) cs h (thetaD A Xe Ψ)) =
+        (Term.eta x.content X (Ctx.ref_diaIn_content hX)) cs h (thetaD A Xe Ψ)) =
       WFF.retxS hS (.root (.free 1)) ⟨Xe, rclXD_e l A X Xe⟩ (.wit (.boxC (bcT l) cs h) X)
         (Term.pair (tupCompsImg l (· + 2) (rclXDImg l A X Xe) cs h).2
           (Term.eta (.root (.free (l.length + 2))) X (rclXD_cx l A X Xe)))
@@ -488,7 +487,8 @@ theorem liftBodyXDR_unitBodyWDC_thetaD (hS : ModalSys.BStrong = true) (l : List 
     exact .refl _
   · rw [Term.subst_mono]
     refine Term.subst_eta_renAt _ _ _ _ _ _ _ _ ?_
-    rw [Subst.at_nonproj _ rfl, Subst.set_ne _ _ (fun h => by cases h)]
+    rw [VarSymb.content_dia (by keepopt_off), Subst.at_nonproj _ rfl,
+      Subst.set_ne _ _ (fun h => by cases h)]
     slot_rfl
   · rw [WFF.subst_holeAt]
     refine (WFF.holeAt_congr _ (sig_pair (sig_pair
@@ -534,9 +534,10 @@ theorem liftBodyXDR_unitBodyWDC_thetaD (hS : ModalSys.BStrong = true) (l : List 
         ((Subst.set _ _ _ (.root (.bnd 0))).proj .snd)) = _
       rw [Subst.set_root]
       change SubE.mono _ (SubE.diaBody (.root (.free 1)) (SubE.tm (Term.diatm (.root (.free 1)) _
-        (Term.eta ((VarSymb.root (.free 1)).step .dia) Xe _)))) = _
+        (Term.eta (VarSymb.root (.free 1)).content Xe _)))) = _
       rw [SubE.diaBody_diatm]
-      rfl
+      exact SubE.tm_sigma (sig_mono _
+        (Term.eta_congr (VarSymb.content_dia (by keepopt_off)) Xe _ _))
     · unfold thetaD
       refine (WFF.subst_holeAt _ _ _ _ _ _ _).trans ?_
       refine (WFF.holeAt_congr _ (sig_pair (sig_pair ?_ (Term.holeAt_pair_fst_snd _ _ _))
@@ -640,19 +641,19 @@ theorem retChildXDC_fwd {o : ℕ} (ho : (ctxOf tp.l).ref (.root (.free o)) = som
     Xe hX Ψ _ (VarType.compOk_compsAllB _ rfl _))).mp ?_
   have hle := ctxOf_le_of_suffix (List.suffix_refl tp.l)
   have e : WFF.unitBodyWDC hS (bornComps A) (bornComps_ok A) (Term.mono hle.boxIn (tupT tp.l).2)
-      (Term.eta (x.step .dia) X (Ctx.ref_diaIn_of hX)) _
+      (Term.eta x.content X (Ctx.ref_diaIn_content hX)) _
       (VarType.compOk_compsAllB _ rfl (bcT tp.l)) (thetaD A Xe Ψ) =
       WFF.unitBodyWDC hS (bornComps A) (bornComps_ok A) (tupT tp.l).2
-        (Term.eta (x.step .dia) X (Ctx.ref_diaIn_of hX)) _
+        (Term.eta x.content X (Ctx.ref_diaIn_content hX)) _
         (VarType.compOk_compsAllB _ rfl (bcT tp.l)) (thetaD A Xe Ψ) := by
     rw [Term.mono_refl]
   have hU : WFF.neg (WFF.retxS hS x ⟨X, hX⟩ (.wit (bornShape A) Xe) (unarrDT (σ := σ) hy hz).2
       (WFF.neg (WFF.unitBodyWDC hS (bornComps A) (bornComps_ok A) (tupT tp.l).2
-        (Term.eta (x.step .dia) X (Ctx.ref_diaIn_of hX)) _
+        (Term.eta x.content X (Ctx.ref_diaIn_content hX)) _
         (VarType.compOk_compsAllB _ rfl (bcT tp.l)) (thetaD A Xe Ψ)))) ∈ tp.M := by
     refine hM.neg_mem_iff.mpr fun hr => hM.1 ⟨[WFF.retxS hS x ⟨X, hX⟩ (.wit (bornShape A) Xe)
       (unarrDT (σ := σ) hy hz).2 (WFF.neg (WFF.unitBodyWDC hS (bornComps A) (bornComps_ok A)
-        (tupT tp.l).2 (Term.eta (x.step .dia) X (Ctx.ref_diaIn_of hX)) _
+        (tupT tp.l).2 (Term.eta x.content X (Ctx.ref_diaIn_content hX)) _
         (VarType.compOk_compsAllB _ rfl (bcT tp.l)) (thetaD A Xe Ψ))),
       liftBodyWD (List.suffix_refl tp.l) himg hX (bclD_e A Xe) hz Ψ], fun x hx => ?_, ⟨?_⟩⟩
     · rcases List.mem_cons.mp hx with rfl | hx
@@ -660,7 +661,7 @@ theorem retChildXDC_fwd {o : ℕ} (ho : (ctxOf tp.l).ref (.root (.free o)) = som
       · rw [List.mem_singleton.mp hx]; exact hΨ
     refine Proof.retxS_absurd hS ⟨X, hX⟩ _ _ _ (ctxOf_fresh (l := tp.l) le_rfl)
       (Proof.conv (by rw [e]) (Proof.ret_unitWDC hS ⟨X, hX⟩ (bornComps A) (bornComps_ok A) _ _
-        (Term.mono hle.boxIn (tupT tp.l).2) (Term.eta (x.step .dia) X (Ctx.ref_diaIn_of hX)) _
+        (Term.mono hle.boxIn (tupT tp.l).2) (Term.eta x.content X (Ctx.ref_diaIn_content hX)) _
         (VarType.compOk_compsAllB _ rfl (bcT tp.l)) _ (Proof.lookup List.mem_cons_self) ?_))
     exact Proof.conv ((holeRead_thetaD hy hz himg (Term.pair
         (Term.boxtm (Term.mono hle.boxIn (tupT tp.l).2)) (Term.eta x (.VTypeDia X) (hle.ref hX)))

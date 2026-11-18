@@ -85,8 +85,8 @@ theorem preRead_box {k : ℕ} {Γ : Ctx} {Ψ Ψ' : Subst σ Δ} (hp : PreRead ν
     | .step _ .dia => cases hv
     | .step _ .here => cases hv
     | .step _ .at => cases hv
-  · obtain ⟨-, hr⟩ := Ctx.boxIn_wit.mp hy
-    exact (hp.ty y _ hr).toWit hO
+  · obtain ⟨-, hk, hr⟩ := Ctx.boxIn_wit.mp hy
+    exact (hp.ty y _ hr).toWit hO hk
 
 theorem preRead_dia {k : ℕ} {Γ : Ctx} {Ψ Ψ' : Subst σ Δ} (hp : PreRead ν k Γ Ψ Ψ')
     {x ιx : VarSymb} (hw : (Ψ.at (x.readNames ν k)).idxAlong [] = ιx) :
@@ -95,21 +95,25 @@ theorem preRead_dia {k : ℕ} {Γ : Ctx} {Ψ Ψ' : Subst σ Δ} (hp : PreRead ν
   · intro v T _ hv
     match v with
     | .step u .dia =>
-        change (if u = x then (match Γ.ref x with | some (.VTypeDia X) => some X | _ => none)
-          else none) = some T at hv
-        split_ifs at hv with hux
-        subst hux
-        cases hx : Γ.ref u with
-        | none => rw [hx] at hv; cases hv
-        | some U =>
-            rw [hx] at hv
-            cases U <;> try cases hv
-            rw [VarSymb.readNames_level_succ rfl, at_nonproj _ rfl]
-            change SubE.Sim _ (if u.readNames ν k = u.readNames ν k then
-              (Ψ.at (u.readNames ν k)).diaBody ιx else SubE.hide)
-              (if u = u then (Ψ'.at u).diaBody ιx else SubE.hide)
-            rw [if_pos rfl, if_pos rfl]
-            exact (hp.ty u _ hx).diaBody hw
+        obtain ⟨hk, rfl, hx⟩ := Ctx.diaIn_dia hv
+        rw [VarSymb.readNames_level_succ rfl, at_nonproj _ rfl]
+        change SubE.Sim _ (if u.readNames ν k = u.readNames ν k then
+          (Ψ.at (u.readNames ν k)).diaBody ιx else SubE.hide)
+          (if u = u then (Ψ'.at u).diaBody ιx else SubE.hide)
+        rw [if_pos rfl, if_pos rfl]
+        exact (hp.ty u _ hx).diaBody hk hw
+    | .step u .at =>
+        obtain ⟨hk, rfl, hx⟩ := Ctx.diaIn_at hv
+        rw [VarSymb.readNames_proj rfl (fun h' => by cases h'.1), VarSymb.readNames_level_succ rfl,
+          at_nonproj _ rfl]
+        change SubE.Sim _
+          (if h : ModalSys.keepOpt = true ∧ VarSymb.step (x.readNames ν k) .keep =
+              .step (x.readNames ν k) .keep then
+            (Ψ.at (x.readNames ν k)).keptAt h.1 ιx else SubE.hide)
+          (if h : ModalSys.keepOpt = true ∧ VarSymb.step x .keep = .step x .keep then
+            (Ψ'.at x).keptAt h.1 ιx else SubE.hide)
+        rw [dif_pos ⟨hk, rfl⟩, dif_pos ⟨hk, rfl⟩]
+        exact (hp.ty x _ hx).keptAt hk hw
     | .step u .box =>
         have hu := Ctx.boxIn_step_box (Γ := Γ) hv
         rw [VarSymb.readNames_level_succ rfl, at_nonproj _ rfl]
@@ -122,9 +126,8 @@ theorem preRead_dia {k : ℕ} {Γ : Ctx} {Ψ Ψ' : Subst σ Δ} (hp : PreRead ν
     | .step _ .fst => cases hv
     | .step _ .snd => cases hv
     | .step _ .here => cases hv
-    | .step _ .at => cases hv
-  · obtain ⟨-, hr⟩ := (Ctx.boxIn_wit (Γ := Γ)).mp hy
-    exact ((hp.ty y _ hr).toWit hO).mono (Ctx.le_boxIn_diaIn Δ ιx)
+  · obtain ⟨-, hk, hr⟩ := (Ctx.boxIn_wit (Γ := Γ)).mp hy
+    exact ((hp.ty y _ hr).toWit hO hk).mono (Ctx.le_boxIn_diaIn Δ ιx)
 
 theorem preRead_under {k : ℕ} {Γ : Ctx} {Ψ Ψ' : Subst σ Δ} (hp : PreRead ν k Γ Ψ Ψ') {d d' : ℕ}
     (hΓ : Γ.SlotsFrom d) (hn : ∀ y n, ν y = some n → n.rt ≠ .bnd d)

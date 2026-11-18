@@ -330,7 +330,7 @@ theorem WFF.hereRead_keepRead (hT : ModalSys.T = true) (hF : ModalSys.Four = tru
     `◇(Here (x.keep) t ∧ Θ(s)) ⊢ ◇_x Θ(s)`.  By contradiction: `□_x ¬Θ(s)` is kept by `four_dia`,
     and `Here (x.keep) t` reads the kept formula at the world itself (`here_elim`).  `Θ` is closed
     over `s`, so the shift only moves `s`, and collapsing undoes it. -/
-def Proof.dia_here_keep (hT : ModalSys.T = true) (hF : ModalSys.Four = true)
+def Proof.dia_here_keep [ModalSys.NoOpt] (hT : ModalSys.T = true) (hF : ModalSys.Four = true)
     {Δ : List (WFF σ Γ 0)} {x : VarSymb} {X : VarType} (hx : Γ.ref x = some (.VTypeDia X))
     {t₀ : Ann X} (t : Term σ Γ.boxIn X t₀) (s : Term σ Γ.boxIn H s₀)
     (Θ : WFF σ (Ctx.empty.insert (.bnd 0) H) 1)
@@ -345,11 +345,11 @@ def Proof.dia_here_keep (hT : ModalSys.T = true) (hF : ModalSys.Four = true)
     rw [List.mem_singleton.mp hy]
     exact List.mem_cons_self) (Proof.boxx_neg_of_not_dia x ⟨X, hx⟩ (WFF.holeAt Ctx.NoSlots.slots
       (Term.mono (Ctx.le_boxIn_diaIn Γ x) s) Θ)))
-  have hr : WFF.viewReadTm (Term.eta (σ := σ) (.step (.step x .keep) .dia) X
-      (Ctx.ref_diaIn_of hk)) (keepRead hF X s Θ.neg) = _ :=
+  have hr : WFF.viewReadTm (Term.eta (σ := σ) (VarSymb.step x .keep).content X
+      (Ctx.ref_diaIn_content hk)) (keepRead hF X s Θ.neg) = _ :=
     WFF.viewRead_keepRead hF x _ s Θ.neg
   have q : Proof σ Γ.boxIn [WFF.boxx (.step x .keep) ⟨X, hk⟩ (WFF.viewReadTm (Term.eta (σ := σ)
-      (.step (.step x .keep) .dia) X (Ctx.ref_diaIn_of hk)) (keepRead hF X s Θ.neg))]
+      (VarSymb.step x .keep).content X (Ctx.ref_diaIn_content hk)) (keepRead hF X s Θ.neg))]
       (WFF.and (WFF.here hT (Term.eta (.step x .keep) (.VTypeDia X) hk) t)
         (WFF.holeAt Ctx.NoSlots.slots s Θ)).neg := by
     refine Proof.imp_intro (Proof.imp_elim (Proof.conv (WFF.hereRead_keepRead hT hF t s Θ.neg)

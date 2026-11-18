@@ -328,18 +328,19 @@ theorem Ctx.Walks.diaIn [ModalSys.NoFour] {Γ₀ Δ : Ctx} (h : Γ₀.Walks Δ) 
     Γ₀.Walks (Δ.diaIn x) := by
   refine Ctx.Walks.of_decl fun y T hy => ?_
   match y, hy with
+  | .step u .at, hy =>
+      have := (Ctx.diaIn_at hy).1
+      rw [show ModalSys.keepOpt = false by keepopt_off] at this
+      cases this
   | .step u .dia, hy =>
-      change (if u = x then (match Δ.ref x with | some (.VTypeDia X) => some X | _ => none)
-        else none) = some T at hy
-      split_ifs at hy with hux
-      subst hux
+      obtain ⟨-, rfl, hy⟩ := Ctx.diaIn_dia hy
       cases hx : Δ.ref u with
       | none => rw [hx] at hy; cases hy
       | some X =>
           rw [hx] at hy
           cases X with
           | VTypeDia X' =>
-              obtain rfl : X' = T := Option.some.inj hy
+              obtain rfl : X' = T := by cases hy; rfl
               obtain ⟨R, hR, hw⟩ := h u _ hx
               refine ⟨R, hR, ?_⟩
               change R.walk (u.path ++ [.dia]) = some X'

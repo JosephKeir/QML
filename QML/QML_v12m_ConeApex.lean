@@ -257,12 +257,12 @@ theorem shiftAgree_downDia {Γ : Ctx} {E : (c.cone hT hB hS hInd).Env Γ none}
   refine Env.ShiftAgree.of_raw ?_ (fun hO => absurd hO (by rw [ModalSys.NoOpt.noOpt]; decide))
   intro v T hlp hv
   match v with
+  | .step u .at =>
+      have := (Ctx.diaIn_at hv).1
+      rw [show ModalSys.keepOpt = false by keepopt_off] at this
+      cases this
   | .step u .dia =>
-      have hu : u = x := by
-        change (if u = x then _ else none) = some T at hv
-        split_ifs at hv with h
-        exact h
-      subst hu
+      obtain ⟨-, rfl, -⟩ := Ctx.diaIn_dia hv
       have hXT := Ctx.diaIn_step_dia hr hv
       subst hXT
       rw [Env.ref_congr _ (VarSymb.shift_level_zero (s := .dia) rfl) _ (Ctx.ref_diaIn_of hxk),

@@ -123,6 +123,12 @@ theorem assemble_eval {Δ : Ctx} {w : M.frame.W} (env : M.Env Δ w) {x : VarSymb
       refine Prod.ext ?_ (assemble_eval env hr w' L)
       simp only [Supp.assemble, GFunc.eval, eval_ofEq, cast_eq]
       rfl
+  | ⟨.step u .at, T, h⟩ :: L => by
+      have hXT := Ctx.diaIn_step_at hr h
+      subst hXT
+      refine Prod.ext ?_ (assemble_eval env hr w' L)
+      simp only [Supp.assemble, GFunc.eval, eval_ofEq, cast_eq]
+      rfl
   | ⟨.root _, _, h⟩ :: _ => by cases h
   | ⟨.step _ .fst, _, h⟩ :: _ => by cases h
   | ⟨.step _ .snd, _, h⟩ :: _ => by cases h

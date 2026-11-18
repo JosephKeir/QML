@@ -40,7 +40,7 @@ theorem wit_finite (w : World σ N₀) (m : ℕ) (P : VarSymb → Prop) :
   (Ctx.Fin.reach (Ctx.Presented.fin (w.L.ctx (m, m)))).subset fun y hy => by
     obtain ⟨⟨X, hX⟩, -⟩ := hy
     change ((w.L.ctx (m, m)).ref y).isSome
-    rw [(Ctx.boxIn_wit.mp hX).2]
+    rw [(Ctx.boxIn_wit.mp hX).2.2]
     rfl
 
 /-- The witnesses of the `□` view of stage `(m, m)` with `P`, as a list. -/

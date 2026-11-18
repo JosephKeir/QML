@@ -97,15 +97,16 @@ theorem Ctx.Exact.boxIn {Δ : Ctx} {j : ℕ} (h : Δ.Exact j) : Δ.boxIn.Exact (
   | .step _ .dia, hv => cases hv
   | .step _ .here, hv => cases hv
 
-theorem Ctx.Exact.diaIn {Δ : Ctx} {j : ℕ} (h : Δ.Exact j) (x : VarSymb) :
-    (Δ.diaIn x).Exact (j + 1) := by
+theorem Ctx.Exact.diaIn {Δ : Ctx} {j : ℕ} (h : Δ.Exact j) (x : VarSymb)
+    (hk : ModalSys.keepOpt = false := by keepopt_off) : (Δ.diaIn x).Exact (j + 1) := by
   refine Ctx.Exact.of_decl fun v T hv => ?_
   match v, hv with
+  | .step u .at, hv =>
+      have := (Ctx.diaIn_at hv).1
+      rw [hk] at this
+      cases this
   | .step u .dia, hv =>
-      change (if u = x then (match Δ.ref x with | some (.VTypeDia X) => some X | _ => none)
-        else none) = some T at hv
-      split_ifs at hv with hux
-      subst hux
+      obtain ⟨-, rfl, hv⟩ := Ctx.diaIn_dia hv
       cases hx : Δ.ref u with
       | none => rw [hx] at hv; cases hv
       | some X =>
@@ -396,6 +397,7 @@ theorem annShp_eta_transpose : ∀ (A : VarType) (s : B.W) (k : ℕ) (y : VarSym
       have hd := h.extend [.dia]
       simp only [Step.levels, Step.isProj, Bool.false_eq_true, if_false, Nat.add_zero] at hd
       obtain ⟨u, b, hc, hu⟩ := h
+      simp only [Ann.eta_dia_of ModalSys.KeepOff.keepOff]
       change Shp.dia (B.leafOf s (k + 1) y) (B.annShp s (k + 1 + 1) (Ann.eta (.step y .dia) A)) = _
       rw [leafOf_lvl s hc nofun, annShp_eta_transpose A s (k + 1) (.step y .dia) hd]
       simp only [succAddrK_level _ ⟨u, b, hc, hu⟩ (rfl : Step.isProj .dia = false)]
@@ -421,6 +423,7 @@ theorem rootSh_eq : ∀ (A : VarType) (s : B.W) (v : VarSymb) (π : List Step),
       rfl
   | .VTypeDia A, s, v, π => by
       have hs := VarSymb.splitAt_ext v (rfl : Step.isProj .dia = false) π
+      simp only [Ann.eta_dia_of ModalSys.KeepOff.keepOff]
       change Shp.dia (.root v (.dia :: π)) (B.rootSh s v (.dia :: (π ++ [.dia])) A) = _
       rw [rootSh_eq A s v (π ++ [Step.dia])]
       change _ = Shp.dia (B.leafOf s (Step.levels π + 1) (v.ext (.dia :: π))) _
@@ -456,6 +459,7 @@ theorem canonSh_eq : ∀ (A : VarType) (s : B.W) (v : VarSymb), PPath v.path →
       rw [annShp_eta_transpose A s 0 v.inner hi]
       simp only [succAddrK_zero_eq, fun a => canonSh_eq A a.1 _ (ppath_succAddr a hv)]
   | .VTypeDia A, s, v, _ => by
+      simp only [Ann.eta_dia_of ModalSys.KeepOff.keepOff]
       change Shp.dia (.root v []) (B.rootSh s v [.dia] A) = _
       rw [rootSh_eq A s v []]
       rfl
@@ -625,6 +629,7 @@ theorem annShp_eta_collapse (hT : ModalSys.T = true) : ∀ (X : VarType) (s : B.
   | .VTypeDia A, s, j, l, z, a, t₀, b, hok, hz, ht₀, hlv => by
       have hd := VarSymb.splitAt_extend hz [.dia]
       simp only [Step.levels, Step.isProj, Bool.false_eq_true, if_false, Nat.add_zero] at hd
+      simp only [Ann.eta_dia_of ModalSys.KeepOff.keepOff]
       change Shp.dia (Arrows.Leaf.collapse hT j (B.leafOf s (l + j + 1) z))
           ((B.annShp s (l + j + 1 + 1) (Ann.eta (.step z .dia) A)).map _) =
         Shp.dia (B.leafOf s (l + j) (z.collapse l))
@@ -708,16 +713,16 @@ theorem Canonical.diaPush {Δ : Ctx} (hok : Δ.DeclOK) {j : ℕ}
     B.Canonical (ρ.diaPush j x hx) (j + 1) := by
   refine Canonical.of_decl (hok.diaIn_of (.inr noFour') x) (hex.diaIn x) fun v T hv => ?_
   match v, hv with
+  | .step u .at, hv =>
+      have := (Ctx.diaIn_at hv).1
+      rw [ModalSys.KeepOff.keepOff] at this
+      cases this
   | .step u .dia, hv =>
-      have hux : u = x := by
-        change (if u = x then _ else none) = some T at hv
-        split_ifs at hv with h'
-        exact h'
-      subst hux
+      obtain ⟨-, rfl, -⟩ := Ctx.diaIn_dia hv
       have hXT := Ctx.diaIn_step_dia hx hv
       subst hXT
       simp only [Model.ShEnv.diaPush]
-      rw [hρ u _ hx]
+      rw [hρ u _ hx, Ann.eta_dia_of ModalSys.KeepOff.keepOff]
       rfl
   | .step u .box, hv =>
       have hb : Δ.boxIn.ref (.step u .box) = some T :=

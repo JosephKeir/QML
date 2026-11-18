@@ -285,7 +285,7 @@ theorem collapse_kp4 (hF : ModalSys.Four = false) {k : ℕ} {Γ₁ Γ₂ : Ctx} 
     | dia y hy θ =>
         obtain ⟨X, hX⟩ := id hy
         exact congrArg (fun χ => [WFF.optx hO .arrow (y.collapse k) _ χ])
-          (WFF.collapse_mono (C.diaIn y) (C.boxIn.optIn_succ (Ctx.boxIn_wit.mpr ⟨hO, hX⟩)) _ _
+          (WFF.collapse_mono (C.diaIn y) (C.boxIn.optIn_succ (Ctx.boxIn_wit_mk hO hX)) _ _
             _ _ θ)
     | optx hO' κ y hy φ => cases κ <;> cases k <;> rfl
     | _ => rfl
@@ -326,15 +326,12 @@ theorem eigenRename {Γ : Ctx} [Γ.Presented] {u u' : ℕ} {T : VarType}
 
 /-- ⭐**Collapsing a derivation**, height kept: with T and `Opt` on (so T's identity views, and 4
     off), a derivation over `Γ₁` collapsed at any level `k` onto `Γ₂` (docs §12.35). -/
-theorem collapseD (hT : ModalSys.T = true) (hO : ModalSys.Opt = true) :
+theorem collapseD [ModalSys.TOpt] (_hT : ModalSys.T = true) (hO : ModalSys.Opt = true) :
     ∀ (n : ℕ) {k : ℕ} {Γ₁ Γ₂ : Ctx} [Γ₁.Presented]
     [Γ₂.Presented] (C : Ctx.Collapses k Γ₁ Γ₂) {Δ Θ : List (WFF σ Γ₁ 0)}, GK σ n Γ₁ Δ Θ →
     GK σ n Γ₂ (Δ.map (WFF.collapse C Ctx.NoSlots.slots))
       (Θ.map (WFF.collapse C Ctx.NoSlots.slots)) := by
-  have hF : ModalSys.Four = false := by
-    cases h4 : ModalSys.Four
-    · rfl
-    · rw [ModalSys.noOpt_of_TFour hT h4] at hO; cases hO
+  have hF : ModalSys.Four = false := ModalSys.TOpt.noFour hO
   intro n
   induction n using Nat.strong_induction_on with
   | _ n ih =>

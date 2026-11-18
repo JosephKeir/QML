@@ -217,10 +217,11 @@ theorem diaPush_canon (s : B.W) (i : ℕ) {x : VarSymb} {X : VarType}
     have hpq := canonEnv_ref s i x hr
     rw [Model.posEval_snd_congr hpq a (hpq ▸ a.2)]
     refine toDom_congr ?_ _ _
-    change (B.rden s i _ (Term.diatm x _ (Term.eta (.step x .dia) T _))).2 _ = _
+    change (B.rden s i _ (Term.diatm x _ (Term.eta x.content T _))).2 _ = _
     rw [rden_diatm_net _ _ _ _ ⟨_, hk⟩]
     have hren := isRen_arrowXS (σ := σ) (B.imgOk (B.lbR hk) i) hr hcx
-    have hix : arrowXIdx (B.img s a.1.1) x (B.cx s a.1.1 x) (.step x .dia) =
+    -- `x`'s content is `x.dia` (4 is off)
+    have hix : arrowXIdx (B.img s a.1.1) x (B.cx s a.1.1 x) x.content =
         .root (.free (B.cx s a.1.1 x)) := by
       have := coh_arrowXS (σ := σ) (B.imgOk (B.lbR hk) i) hr hcx (.step x .dia) T
         (Ctx.ref_diaIn_of hr) []
@@ -228,13 +229,14 @@ theorem diaPush_canon (s : B.W) (i : ℕ) {x : VarSymb} {X : VarType}
       change (if x = x then SubE.ren (.root (.free (B.cx s a.1.1 x))) else .hide).idxAlong [] = _
         at this
       rw [if_pos rfl] at this
+      rw [VarSymb.content_dia (by keepopt_off)]
       exact this.symm
     have hw' : ((B.w a.1.1).ctx (B.stg s a.1.1 i)).ref
-        (arrowXIdx (B.img s a.1.1) x (B.cx s a.1.1 x) (.step x .dia)) = some T := by
+        (arrowXIdx (B.img s a.1.1) x (B.cx s a.1.1 x) x.content) = some T := by
       rw [hix]
       exact hcx
     exact rden_sigma _ ((Term.subst_eta_ren _ _ _
-      (fun v U hv => hren v U ((Ctx.Le.refl _).ref hv)) T _ (Ctx.ref_diaIn_of hr) hw').trans
+      (fun v U hv => hren v U ((Ctx.Le.refl _).ref hv)) T _ (Ctx.ref_diaIn_content hr) hw').trans
       (Term.eta_congr hix T _ _))
 
 

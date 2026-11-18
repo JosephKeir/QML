@@ -878,7 +878,8 @@ def ShapeMap.liftVal {σ : Signature} : (S : RShape) → {T : NShape} → ShapeM
     worlds whose content is `h` of `d`'s contents and `e`'s — `diatm e h(d.box, e.dia)`, any term
     with `e` as its witness. -/
 def ShapeMap.possObj {σ : Signature} {C X Z : VarType} {b : Ann Z}
-    (h : Term σ (Ctx.empty.insert (.bnd 0) (.VTypeProd C X)) Z b) :
+    (h : Term σ (Ctx.empty.insert (.bnd 0) (.VTypeProd C X)) Z b)
+    (hk : ModalSys.keepOpt = false := by keepopt_off) :
     Σ a, Term σ (Ctx.empty.insert (.bnd 0) (RShape.wit (.box C) X).ty)
       (RShape.wit (.box C) Z).ty a :=
   ⟨_, Term.pair
@@ -891,7 +892,7 @@ def ShapeMap.possObj {σ : Signature} {C X Z : VarType} {b : Ann Z}
             ((Ctx.le_boxIn_diaIn _ _).ref
               (Ctx.ref_inner (Ctx.ref_fst_of (Ctx.ref_insert_root _ _ _)))))
           (Term.eta (VarSymb.step (.step (.root (.bnd 0)) .snd) .dia) X
-            (Ctx.ref_diaIn_of (Ctx.ref_snd_of (Ctx.ref_insert_root _ _ _)))))
+            (Ctx.ref_diaIn_of (Ctx.ref_snd_of (Ctx.ref_insert_root _ _ _)) hk)))
         h))⟩
 
 /-- β on the possible part, on the value: the necessary part's value kept, the content's mapped
@@ -1224,7 +1225,8 @@ def WFF.backRetBody {σ : Signature} {V : Ctx} (hs : V.SlotsFrom 0) {A : VarType
 /-- The **counit of a possible part**'s body, for `◇[⟨d, e⟩ ↦ y]` with `e ⇝ y.2`:
     `□_e ψ(⟨d.box, e.dia⟩)` — what holds along all of `e`'s arrows, at its content there. -/
 def WFF.counitBodyD {σ : Signature} {Γ : Ctx} [Γ.NoSlots] {C X : VarType}
-    (ψ : WFF σ (Ctx.empty.insert (.bnd 0) (.VTypeProd C X)) 1) :
+    (ψ : WFF σ (Ctx.empty.insert (.bnd 0) (.VTypeProd C X)) 1)
+    (hk : ModalSys.keepOpt = false := by keepopt_off) :
     WFF σ (Γ.boxIn.insert (.bnd 0) (RShape.wit (.box C) X).ty) 1 :=
   WFF.boxx (.step (.root (.bnd 0)) .snd) ⟨X, Ctx.ref_snd_of (Ctx.ref_insert_root _ _ _)⟩
     (WFF.holeAt (((Ctx.NoSlots.slots (Γ := Γ.boxIn)).insert _).diaIn _)
@@ -1233,7 +1235,7 @@ def WFF.counitBodyD {σ : Signature} {Γ : Ctx} [Γ.NoSlots] {C X : VarType}
           ((Ctx.le_boxIn_diaIn _ _).ref
             (Ctx.ref_inner (Ctx.ref_fst_of (Ctx.ref_insert_root _ _ _)))))
         (Term.eta (VarSymb.step (.step (.root (.bnd 0)) .snd) .dia) X
-          (Ctx.ref_diaIn_of (Ctx.ref_snd_of (Ctx.ref_insert_root _ _ _)))))
+          (Ctx.ref_diaIn_of (Ctx.ref_snd_of (Ctx.ref_insert_root _ _ _)) hk)))
       ψ)
 
 /-- The first component of a necessary pair, as a necessary object: `□(fst v.box)`. -/

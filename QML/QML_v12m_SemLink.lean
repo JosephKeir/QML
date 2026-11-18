@@ -32,8 +32,8 @@ theorem Env.ref_extend_root {Γ : Ctx} {w : M.frame.W} (env : M.Env Γ w) (r : R
     the content there. -/
 theorem sat_sideDia {Γ : Ctx} {d : ℕ} (hs : Γ.SlotsFrom d) {A : VarType}
     (χ : WFF σ (Ctx.empty.insert (.bnd 0) A) 1) {v : M.frame.W} (env : M.Env Γ.boxIn v)
-    (o : M.frame.Pos A v) :
-    M.sat (env.extend (.bnd d) (show M.frame.Dom (.VTypeDia A) v from o)) (WFF.sideDia hs χ) ↔
+    (o : M.frame.Pos A v) (hk : ModalSys.keepOpt = false := by keepopt_off) :
+    M.sat (env.extend (.bnd d) (show M.frame.Dom (.VTypeDia A) v from o)) (WFF.sideDia hs χ hk) ↔
       ∃ c : (M.posEval o).1, M.holeSat χ ((M.posEval o).2 c) := by
   constructor
   · rintro ⟨X, h, c, H⟩

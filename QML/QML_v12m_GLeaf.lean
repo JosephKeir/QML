@@ -206,10 +206,12 @@ theorem Pushed.levels {s : GW hF M₀} {i : ℕ} {Δ : Ctx} {ρ : GEnv hF M₀ �
   | @dia Δ ρ j x X hx hP ih =>
       refine levels_of_decl fun v T _ hv => ?_
       match v, hv with
+      | .step u .at, hv =>
+          have := (Ctx.diaIn_at hv).1
+          rw [show ModalSys.keepOpt = false by keepopt_off] at this
+          cases this
       | .step u .dia, hv =>
-          change (if u = x then _ else none) = some T at hv
-          split_ifs at hv with h
-          subst h
+          obtain ⟨-, rfl, -⟩ := Ctx.diaIn_dia hv
           change Step.levels (u.path ++ [.dia]) = j + 1
           rw [Step.levels_append, ih u hx]
           rfl
@@ -337,12 +339,12 @@ theorem Pushed.rootSh (hT : ModalSys.T = true)
   | @dia Δ ρ j x X hx hP ih =>
       refine ref_rootSh_of_decl hT (hP.dia hx).levels pre hpre fun v T hv q hvq => ?_
       match v, hv with
+      | .step u .at, hv =>
+          have := (Ctx.diaIn_at hv).1
+          rw [show ModalSys.keepOpt = false by keepopt_off] at this
+          cases this
       | .step u .dia, hv =>
-          have hux : u = x := by
-            change (if u = x then _ else none) = some T at hv
-            split_ifs at hv with h
-            exact h
-          subst hux
+          obtain ⟨-, rfl, -⟩ := Ctx.diaIn_dia hv
           have hXT := Ctx.diaIn_step_dia hx hv
           subst hXT
           change (ρ.ref j _ hx).body = _

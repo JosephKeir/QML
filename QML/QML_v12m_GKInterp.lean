@@ -1025,7 +1025,7 @@ theorem craig [ModalSys.GKBase] [Γ.Presented] {φ ψ : WFF σ Γ 0} (p : Provab
     and every relation symbol of `χ` in both.  With the witness views the interpolant of a view
     leaves as `◇⁰_y χ'` (`itp_optL`).  Over a presented context every ND-provable entailment of
     `ModalSys.GKBase` is GK-derivable (`GK.Der.ofProof`), which gives `GK.craig`. -/
-theorem craig_of_der {φ ψ : WFF σ Γ 0} (h : Der σ Γ [φ] ψ) :
+theorem craig_of_der [ModalSys.KeepOff] {φ ψ : WFF σ Γ 0} (h : Der σ Γ [φ] ψ) :
     ∃ χ : WFF σ Γ 0, Provable [φ] χ ∧ Provable [χ] ψ ∧ ∀ r, χ.Occ r → φ.Occ r ∧ ψ.Occ r := by
   obtain ⟨n, d⟩ := h
   obtain ⟨χ, ⟨_, a⟩, ⟨_, b⟩, hl⟩ := interp d [φ] [] [] [ψ] (by simp) (by simp)

@@ -345,12 +345,12 @@ theorem cagree_diaPush (hX : CluFlags) {Γ : Ctx} {w : GW hF M₀} {k : ℕ}
       (env.diaPush x hr a) := by
   refine cagree_of_raw hX _ _ fun v T hlp hv => ?_
   match v, hv with
+  | .step u .at, hv =>
+      have := (Ctx.diaIn_at hv).1
+      rw [show ModalSys.keepOpt = false by keepopt_off] at this
+      cases this
   | .step u .dia, hv =>
-      have hu : u = x := by
-        change (if u = x then _ else none) = some T at hv
-        split_ifs at hv with h
-        exact h
-      subst hu
+      obtain ⟨-, rfl, -⟩ := Ctx.diaIn_dia hv
       have hXT := Ctx.diaIn_step_dia hr hv
       subst hXT
       simp only [Model.Env.diaPush, Model.Env.diaPushVal]
@@ -362,11 +362,12 @@ theorem cagree_diaPush (hX : CluFlags) {Γ : Ctx} {w : GW hF M₀} {k : ℕ}
       change ctoDom hM₀ hX X a.1.1 ((cden hM₀ hX w k (Ctx.Le.refl _)
         (C.app (Term.eta u _ hr)).2).c ⟨a.1, hm₁⟩) _ = _
       refine ctoDom_congr hX ?_ _ _
-      have e := cden_sigma (hM₀ := hM₀) hX (Ctx.Le.refl _)
-        (GTr.app_diatm C u ⟨X, hr⟩ (Term.eta (.step u .dia) X (Ctx.ref_diaIn_of hr)))
+      have e := (cden_sigma (hM₀ := hM₀) hX (Ctx.Le.refl _)
+        (congrArg (fun p => C.app p.2) (Term.sig_eta_dia (σ := σ) hr))).trans
+        (cden_sigma (hM₀ := hM₀) hX (Ctx.Le.refl _)
+          (GTr.app_diatm C u ⟨X, hr⟩ (Term.eta (.step u .dia) X (Ctx.ref_diaIn_of hr))))
       refine (CRPos.c_congr e a.1 hm₁ (e ▸ (hm₁ : a.1 ∈ (cden hM₀ hX w k (Ctx.Le.refl _)
-        (C.app (Term.diatm u ⟨X, hr⟩
-          (Term.eta (.step u .dia) X (Ctx.ref_diaIn_of hr)))).2).E))).trans ?_
+        (C.app (Term.eta u (.VTypeDia X) hr)).2).E))).trans ?_
       refine (cden_dia_c_neg hX w k _ _ _ _ a.1 _ hrl).trans ?_
       change cden hM₀ hX a.1.1 _ (Ctx.Le.refl _) (pTrX hM₀ (groot hF M₀) a.1.1 _ _ (rstg w k) _ _
         hm (preTD hX hM₀ w k _ (Term.mono (Ctx.Le.refl _) ((C.dia u ⟨X, hr⟩).app
@@ -435,12 +436,12 @@ theorem cagree_diaPushR (hX : CluFlags) {Γ : Ctx} {w : GW hF M₀} {k : ℕ}
         (rorig_ref hX hM₀ w k (C.idx_decl ⟨X, hr⟩))))) (env.diaPush x hr a) := by
   refine cagree_of_raw hX _ _ fun v T hlp hv => ?_
   match v, hv with
+  | .step u .at, hv =>
+      have := (Ctx.diaIn_at hv).1
+      rw [show ModalSys.keepOpt = false by keepopt_off] at this
+      cases this
   | .step u .dia, hv =>
-      have hu : u = x := by
-        change (if u = x then _ else none) = some T at hv
-        split_ifs at hv with h
-        exact h
-      subst hu
+      obtain ⟨-, rfl, -⟩ := Ctx.diaIn_dia hv
       have hXT := Ctx.diaIn_step_dia hr hv
       subst hXT
       simp only [Model.Env.diaPush, Model.Env.diaPushVal]
@@ -452,11 +453,12 @@ theorem cagree_diaPushR (hX : CluFlags) {Γ : Ctx} {w : GW hF M₀} {k : ℕ}
       change ctoDom hM₀ hX X a.1.1 ((cden hM₀ hX w k (Ctx.Le.refl _)
         (C.app (Term.eta u _ hr)).2).c ⟨a.1, hm₁⟩) _ = _
       refine ctoDom_congr hX ?_ _ _
-      have e := cden_sigma (hM₀ := hM₀) hX (Ctx.Le.refl _)
-        (GTr.app_diatm C u ⟨X, hr⟩ (Term.eta (.step u .dia) X (Ctx.ref_diaIn_of hr)))
+      have e := (cden_sigma (hM₀ := hM₀) hX (Ctx.Le.refl _)
+        (congrArg (fun p => C.app p.2) (Term.sig_eta_dia (σ := σ) hr))).trans
+        (cden_sigma (hM₀ := hM₀) hX (Ctx.Le.refl _)
+          (GTr.app_diatm C u ⟨X, hr⟩ (Term.eta (.step u .dia) X (Ctx.ref_diaIn_of hr))))
       refine (CRPos.c_congr e a.1 hm₁ (e ▸ (hm₁ : a.1 ∈ (cden hM₀ hX w k (Ctx.Le.refl _)
-        (C.app (Term.diatm u ⟨X, hr⟩
-          (Term.eta (.step u .dia) X (Ctx.ref_diaIn_of hr)))).2).E))).trans ?_
+        (C.app (Term.eta u (.VTypeDia X) hr)).2).E))).trans ?_
       refine (cden_dia_c_pos' hX w k _ _ _ _ a.1 _ hrl).trans ?_
       rw [GTr.app_comp, GTr.app_comp, preXKC_app, ← grealT_app]
       change cden hM₀ hX a.1.1 _ (Ctx.Le.refl _) (grealT hrl (Ctx.Le.refl _) _
@@ -506,6 +508,7 @@ theorem Ann.mapIdx_eta_of (hko : ModalSys.keepOnly = true) (g : VarSymb → VarS
       rw [VarSymb.inner_keepOnly hko, VarSymb.inner_keepOnly hko,
         Ann.mapIdx_eta_of hko g A _ _ fun π => h (.keep :: .here :: π)]
   | .VTypeDia A, y, y', h => by
+      simp only [Ann.eta_dia_of (show ModalSys.keepOpt = false by keepopt_off)]
       change Ann.dia _ _ = Ann.dia _ _
       rw [Ann.mapIdx_eta_of hko g A (.step y .dia) (.step y' .dia) fun π => h (.dia :: π),
         show g y = y' from h []]
@@ -516,6 +519,7 @@ theorem mapIdx_eta_preIx (hko : ModalSys.keepOnly = true) (s : GW hF M₀) {y : 
     (Ann.eta y T).mapIdx (preIx s) = Ann.eta (rorig s y) T := by
   cases T with
   | VTypeDia A =>
+      simp only [Ann.eta_dia_of (show ModalSys.keepOpt = false by keepopt_off)]
       change Ann.dia _ _ = Ann.dia _ _
       rw [preIx_ppath s hy,
         Ann.mapIdx_eta_of hko _ A (.step y .dia) (.step (rorig s y) .dia)
@@ -690,8 +694,10 @@ mutual
               (cInvW_canon (hM₀ := hM₀) hX hSh w k) (C.app (.diatm x hx Y)).2).trans
               (crawShape_cden hX hM₀ hT w k _ _).symm)
         rw [Model.dia_beta env hx hr Y]
-        have e2 := cden_sigma (hM₀ := hM₀) hX (Ctx.Le.refl _)
-          (GTr.app_diatm C x hx (Term.eta (.step x .dia) X' (Ctx.ref_diaIn_of hr)))
+        have e2 := (cden_sigma (hM₀ := hM₀) hX (Ctx.Le.refl _)
+          (congrArg (fun p => C.app p.2) (Term.sig_eta_dia (σ := σ) hr))).trans
+          (cden_sigma (hM₀ := hM₀) hX (Ctx.Le.refl _)
+            (GTr.app_diatm C x hx (Term.eta (.step x .dia) X' (Ctx.ref_diaIn_of hr))))
         have hpq : env.ref x hr = ctoDom hM₀ hX _ w (cden hM₀ hX w k (Ctx.Le.refl _)
             (.diatm (C.idx x) (C.idx_decl hx) ((C.dia x hx).app
               (Term.eta (.step x .dia) X' (Ctx.ref_diaIn_of hr))).2)) (cdefinable_den hX _ _) :=

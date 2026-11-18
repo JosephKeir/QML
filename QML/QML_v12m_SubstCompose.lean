@@ -15,8 +15,9 @@ theorem SubE.toWit_mono {σ : Signature} {Δ Δ' : Ctx} (h : Δ.Le Δ') :
   | .ren _ => rfl
   | .hide => rfl
   | .tm (.diatm z hz b) => by
-      change (if hO : ModalSys.Opt = true then _ else WitE.hide) =
-        WitE.mono h.boxIn (if hO : ModalSys.Opt = true then _ else WitE.hide)
+      change (if hO : ModalSys.Opt = true ∧ ModalSys.keepOpt = false then _ else WitE.hide) =
+        WitE.mono h.boxIn (if hO : ModalSys.Opt = true ∧ ModalSys.keepOpt = false then _
+          else WitE.hide)
       split_ifs with hO
       · change WitE.tm z _ = WitE.tm z _
         rw [Term.mono_mono, Term.mono_mono]
@@ -114,6 +115,17 @@ theorem sim_dia_mono {Γ : Ctx} (θ : Subst σ Δ) (h : Δ.Le Δ') (x ιx : VarS
       · rw [if_pos hux, if_pos hux, at_mono, SubE.diaBody_mono]
         exact .refl _
       · rw [if_neg hux, if_neg hux]
+        exact .refl _
+  | .step u .at =>
+      change SubE.Sim T (SubE.mono (h.diaIn ιx)
+          (if h' : ModalSys.keepOpt = true ∧ u = .step x .keep then (θ.at x).keptAt h'.1 ιx
+            else SubE.hide))
+        (if h' : ModalSys.keepOpt = true ∧ u = .step x .keep then ((θ.mono h).at x).keptAt h'.1 ιx
+          else SubE.hide)
+      by_cases hux : ModalSys.keepOpt = true ∧ u = .step x .keep
+      · rw [dif_pos hux, dif_pos hux, at_mono, SubE.keptAt_mono]
+        exact .refl _
+      · rw [dif_neg hux, dif_neg hux]
         exact .refl _
   | .step u .box =>
       change SubE.Sim T (SubE.mono (h.diaIn ιx) (((θ.at u).unbox).mono (Ctx.le_boxIn_diaIn Δ ιx)))

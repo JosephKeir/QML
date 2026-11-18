@@ -64,18 +64,18 @@ theorem Leveled.boxIn {Γ : Ctx} {L : Root → ℕ} (h : Γ.Leveled L) :
   | .step _ .dia, hv => cases hv
   | .step _ .here, hv => cases hv
 
-theorem Leveled.diaIn {Γ : Ctx} {L : Root → ℕ} (h : Γ.Leveled L) (x : VarSymb) :
+theorem Leveled.diaIn {Γ : Ctx} {L : Root → ℕ} (h : Γ.Leveled L) (x : VarSymb)
+    (hk : ModalSys.keepOpt = false := by keepopt_off) :
     (Γ.diaIn x).Leveled (fun r => L r + 1) := by
   intro v T hlp hv
   match v, hv with
+  | .step u .at, hv =>
+      have := (Ctx.diaIn_at hv).1
+      rw [hk] at this
+      cases this
   | .step u .dia, hv =>
-      change (if u = x then (match Γ.ref x with | some (.VTypeDia X) => some X | _ => none)
-        else none) = some T at hv
-      split_ifs at hv with hux
-      subst hux
-      cases hx : Γ.ref u with
-      | none => rw [hx] at hv; cases hv
-      | some U => exact h.levels_step rfl hx
+      obtain ⟨-, rfl, hv⟩ := Ctx.diaIn_dia hv
+      exact h.levels_step rfl hv
   | .step u .box, hv => exact h.boxIn _ T hlp hv
   | .step u .keep, hv => exact h.boxIn _ T hlp hv
   | .root _, hv => cases hv

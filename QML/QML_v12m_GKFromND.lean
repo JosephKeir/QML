@@ -332,17 +332,18 @@ theorem opt_reopen (hO : ModalSys.Opt = true) (κ : WitKind) (y : VarSymb)
 theorem opt_dia [ModalSys.GKBase] [Γ.Presented] (hO : ModalSys.Opt = true) (u : VarSymb)
     (hu : ∃ X, Γ.ref u = some (.VTypeDia X)) {φ : WFF σ (Γ.diaIn u) 0}
     (h : Der σ Γ Δ (WFF.diaOpt hO u hu φ)) : Der σ Γ Δ (.dia u hu φ) := by
+  rw [WFF.diaOpt_arrow hO u hu φ] at h
   refine cut h ?_
-  have hm : WFF.optx hO .arrow u (hu.imp fun _ h => Ctx.boxIn_wit.mpr ⟨hO, h⟩)
+  have hm : WFF.optx hO .arrow u (hu.imp fun _ h => Ctx.boxIn_wit_mk hO h)
       (WFF.mono (hu.elim fun _ h => Ctx.le_diaIn_boxIn_optIn hO h) φ) ∈
         kp4 [WFF.dia u hu φ] := by
     rw [kp4_of_opt hO]
     exact List.mem_flatMap.mpr ⟨_, List.mem_cons_self, List.mem_cons_self⟩
-  obtain ⟨k, e⟩ := GK.ident (WFF.optx hO .arrow u (hu.imp fun _ h => Ctx.boxIn_wit.mpr ⟨hO, h⟩)
+  obtain ⟨k, e⟩ := GK.ident (WFF.optx hO .arrow u (hu.imp fun _ h => Ctx.boxIn_wit_mk hO h)
       (WFF.mono (hu.elim fun _ h => Ctx.le_diaIn_boxIn_optIn hO h) φ))
-    (Δ := WFF.optx hO .arrow u (hu.imp fun _ h => Ctx.boxIn_wit.mpr ⟨hO, h⟩)
+    (Δ := WFF.optx hO .arrow u (hu.imp fun _ h => Ctx.boxIn_wit_mk hO h)
       (WFF.mono (hu.elim fun _ h => Ctx.le_diaIn_boxIn_optIn hO h) φ) :: ([] ++ cp4 []))
-    (Θ := WFF.bot :: (WFF.optx hO .arrow u (hu.imp fun _ h => Ctx.boxIn_wit.mpr ⟨hO, h⟩)
+    (Θ := WFF.bot :: (WFF.optx hO .arrow u (hu.imp fun _ h => Ctx.boxIn_wit_mk hO h)
       (WFF.mono (hu.elim fun _ h => Ctx.le_diaIn_boxIn_optIn hO h) φ)).neg ::
         kp4 [WFF.dia u hu φ])
     List.mem_cons_self (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hm))
@@ -358,12 +359,11 @@ theorem opt_dia [ModalSys.GKBase] [Γ.Presented] (hO : ModalSys.Opt = true) (u :
 theorem dia_opt [ModalSys.GKBase] [Γ.Presented] (hO : ModalSys.Opt = true) (u : VarSymb)
     (hu : ∃ X, Γ.ref u = some (.VTypeDia X)) {φ : WFF σ (Γ.diaIn u) 0}
     (h : Der σ Γ Δ (.dia u hu φ)) : Der σ Γ Δ (WFF.diaOpt hO u hu φ) := by
+  rw [WFF.diaOpt_arrow hO u hu φ]
   have hyo : ∃ X, (Γ.diaIn u).witK .arrow u = some X ∧ (Γ.diaIn u) (.step u .dia) = some X :=
-    hu.imp fun X hX => ⟨Ctx.boxIn_wit.mpr ⟨hO, hX⟩, by
-      change (if u = u then (match Γ.ref u with | some (.VTypeDia X) => some X | _ => none)
-        else none) = some X
-      rw [if_pos rfl, hX]⟩
-  set χ := WFF.optx hO .arrow u (hu.imp fun _ h => Ctx.boxIn_wit.mpr ⟨hO, h⟩)
+    hu.imp fun X hX => ⟨Ctx.boxIn_wit_mk hO hX,
+      (Ctx.ref_nonproj _ rfl).symm.trans (Ctx.ref_diaIn_of hX)⟩
+  set χ := WFF.optx hO .arrow u (hu.imp fun _ h => Ctx.boxIn_wit_mk hO h)
     (WFF.mono (hu.elim fun _ h => Ctx.le_diaIn_boxIn_optIn hO h) φ)
   have he : WFF.mono (Ctx.le_boxIn_diaIn Γ u) χ = WFF.optx hO .arrow u
       (hyo.imp fun _ h => h.1) (WFF.mono (Ctx.le_optInK (Γ.diaIn u) .arrow u) φ) :=
@@ -400,7 +400,8 @@ theorem ModalSys.GKBase.liftableR [ModalSys.GKBase] (T : VarType) : T.liftableR 
 macro "kflag" : tactic => `(tactic| first
   | exact absurd (ModalSys.GKBase.tOpt ‹ModalSys.T = true›) (by rw [‹ModalSys.Opt = false›]; decide)
   | exact absurd (ModalSys.GKBase.tOpt ‹ModalSys.T = true›)
-      (by rw [ModalSys.noOpt_of_TFour ‹ModalSys.T = true› ‹ModalSys.Four = true›]; decide)
+      (by rw [ModalSys.KeepOff.noOpt_of_TFour ‹ModalSys.T = true› ‹ModalSys.Four = true›]
+          decide)
   | exact absurd ‹ModalSys.TStrongW = true› (by simp [ModalSys.GKBase.noTStrongW])
   | exact absurd ‹ModalSys.TStrong = true› (by simp [ModalSys.GKBase.noTStrong])
   | exact absurd ‹ModalSys.DStrongW = true› (by simp [ModalSys.GKBase.noDStrongW])
@@ -698,13 +699,7 @@ theorem ofProof [ModalSys.GKBase] {Γ : Ctx} {Δ : List (WFF σ Γ 0)} {φ : WFF
     have hw : (θ.at u).idxAlong [] = ι u := hu.elim fun _ hX => hc u _ hX []
     have hwu : ∃ X, Γ'.ref (ι u) = some (.VTypeDia X) :=
       hu.elim fun _ hX => SubE.ref_witness (Subst.okRef_at hθ hX) hw
-    exact Der.conv
-      (by
-        obtain ⟨X, hX⟩ := hu
-        obtain ⟨Y, hY⟩ := hwu
-        exact congrArg (fun χ => (WFF.box (WFF.optx hO .arrow (ι u) _ χ).neg).neg)
-          (WFF.subst_diaOpt_mono θ hθ hc hO hX hw hY hΓ Ctx.NoSlots.slots Ctx.NoSlots.slots
-            φ).symm)
+    exact Der.conv (WFF.subst_diaOpt θ hθ hc hO hu hw hwu hΓ Ctx.NoSlots.slots φ).symm
       (Der.dia_opt hO (ι u) hwu (ih θ hθ hc hΓ))
   case opt_dia Γ Δ hO u hu φ p ih =>
     intro Γ' _ ι θ hθ hc hΓ
@@ -712,12 +707,7 @@ theorem ofProof [ModalSys.GKBase] {Γ : Ctx} {Δ : List (WFF σ Γ 0)} {φ : WFF
     have hwu : ∃ X, Γ'.ref (ι u) = some (.VTypeDia X) :=
       hu.elim fun _ hX => SubE.ref_witness (Subst.okRef_at hθ hX) hw
     exact Der.opt_dia hO (ι u) hwu (Der.conv
-      (by
-        obtain ⟨X, hX⟩ := hu
-        obtain ⟨Y, hY⟩ := hwu
-        exact congrArg (fun χ => (WFF.box (WFF.optx hO .arrow (ι u) _ χ).neg).neg)
-          (WFF.subst_diaOpt_mono θ hθ hc hO hX hw hY hΓ Ctx.NoSlots.slots Ctx.NoSlots.slots φ))
-      (ih θ hθ hc hΓ))
+      (WFF.subst_diaOpt θ hθ hc hO hu hw hwu hΓ Ctx.NoSlots.slots φ) (ih θ hθ hc hΓ))
   all_goals kflag
 
 /-- ⭐**Cut-free derivability of every ND-provable sequent**, over a presented context, in K, KD,

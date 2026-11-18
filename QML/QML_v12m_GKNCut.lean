@@ -31,6 +31,11 @@ set_option linter.unusedSectionVars false
 
 variable [ModalSys]
 
+-- `GKN` with T and 4 together with `Opt` is 4e's (docs §12.53): a scope assumption.
+set_option linter.unusedSectionVars false
+
+variable [ModalSys.KeepOff]
+
 namespace GKN
 
 variable {σ : Signature} {Γ₀ : Ctx}
@@ -477,13 +482,13 @@ theorem permLeft {w s : ℕ} (ih : CutIH σ Γ₀ w s) {D : Tree} (hok : D.OK Γ
       · obtain ⟨k, d⟩ := upL ih hok hW hw (by omega) q (List.Subset.refl _)
           (sub_cons ⟨τ', χ⟩ Θ) p₁ (by wk)
         exact .inl ⟨k + 1, .reopenR hO τ' κ y hy h d⟩
-  | @foldR n' _ _ _ hO τ' k e x hx θ he hle h p₁ =>
+  | @foldR n' _ _ _ hO hkf τ' k e x hx θ he hle h p₁ =>
       rcases List.mem_cons.mp h with he' | h
       · cases he'
         exact .inr (.fold hO k e x hx he hle (Nat.lt_succ_self _) p₁)
       · obtain ⟨k', d⟩ := upL ih hok hW hw (by omega) q (List.Subset.refl _)
           (sub_cons ⟨k :: τ', WFF.mono hle (WFF.fold hO x hx θ)⟩ Θ) p₁ (by wk)
-        exact .inl ⟨k' + 1, .foldR hO τ' k e x hx he hle h d⟩
+        exact .inl ⟨k' + 1, .foldR hO hkf τ' k e x hx he hle h d⟩
   | @boxR n' _ _ _ τ' k φ hv hle h p₁ =>
       rcases List.mem_cons.mp h with he | h
       · cases he
@@ -644,10 +649,10 @@ theorem permRight {w s : ℕ} (ih : CutIH σ Γ₀ w s) {D : Tree} (hok : D.OK �
       obtain ⟨k', d⟩ := upR ih hok hW hw (by omega) p (List.Subset.refl _) (sub_cons _ _) q₁
         (List.Subset.refl _)
       exact .inl ⟨k' + 1, .reopenR hO τ' κ y hy h d⟩
-  | @foldR m' _ _ _ hO τ' k e x hx θ he hle h q₁ =>
+  | @foldR m' _ _ _ hO hkf τ' k e x hx θ he hle h q₁ =>
       obtain ⟨k', d⟩ := upR ih hok hW hw (by omega) p (List.Subset.refl _) (sub_cons _ _) q₁
         (List.Subset.refl _)
-      exact .inl ⟨k' + 1, .foldR hO τ' k e x hx he hle h d⟩
+      exact .inl ⟨k' + 1, .foldR hO hkf τ' k e x hx he hle h d⟩
   | @optL m' _ _ _ hO τ' κ y hy ψ hle h q₁ =>
       rcases List.mem_cons.mp h with he | h
       · cases he
@@ -1011,7 +1016,7 @@ theorem cut_step {w s : ℕ} (ih : CutIH σ Γ₀ w s) {D : Tree} (hok : D.OK Γ
       have hwc : (D.ctxAt Γ₀ (k :: τ)).wit x = some X := by
         rw [Tree.ctxAt_wit]
         unfold Tree.view
-        split <;> exact Ctx.boxIn_wit.mpr ⟨hO, hX⟩
+        split <;> exact Ctx.boxIn_wit.mpr ⟨hO, (by keepopt_off), hX⟩
       have hkO := Tree.ctxAt_addOpen (D := D) (Γ₀ := Γ₀) (k :: τ) .arrow x
       have hokO := hok.addOpen (κ := .arrow) hO hwc
       have hmO := TMap.ofAddOpen hok hO (κ := .arrow) hwc

@@ -134,12 +134,14 @@ theorem diaR_list {Γ₀ : Ctx} {D : Tree} {τ : Lab} {k : ℕ} {x : VarSymb}
           · exact hL θ' hθ')
       exact ⟨m + 1, .diaR τ k (.dia x) x hx he (.of_compat rfl) hcL (hb θ List.mem_cons_self) d⟩
 
-theorem optDia_cases (hO : ModalSys.Opt = true) {Γ : Ctx} [Γ.NoSlots] (ψ : WFF σ Γ 0) :
-    WFF.optDia hO ψ = [] ∨ ∃ y hy θ, ψ = .dia y hy θ := by
+theorem optDia_cases (hO : ModalSys.Opt = true) {Γ : Ctx} [Γ.NoSlots] (ψ : WFF σ Γ 0)
+    (hk : ModalSys.keepOpt = false := by keepopt_off) :
+    WFF.optDia hO hk ψ = [] ∨ ∃ y hy θ, ψ = .dia y hy θ := by
   cases ψ <;> first | exact .inr ⟨_, _, _, rfl⟩ | exact .inl rfl
 
 /-- ⭐`foldR` over a list: the `◇` conclusions at `τ` put their folds at the child `k :: τ`. -/
-theorem foldR_list {Γ₀ : Ctx} {D : Tree} (hO : ModalSys.Opt = true) {τ : Lab} {k : ℕ}
+theorem foldR_list [ModalSys.KeepOff] {Γ₀ : Ctx} {D : Tree} (hO : ModalSys.Opt = true) {τ : Lab}
+    {k : ℕ}
     {e : EdgeKind} (he : D.edge (k :: τ) = some e)
     (hcL : (D.ctxAt Γ₀ τ).boxIn.Le (D.ctxAt Γ₀ (k :: τ))) {A : Ctx} [A.NoSlots]
     (a : A.Le (D.ctxAt Γ₀ τ)) {Δ : Seq σ Γ₀ D} :
@@ -172,7 +174,8 @@ theorem foldR_list {Γ₀ : Ctx} {D : Tree} (hO : ModalSys.Opt = true) {τ : Lab
               have := hs List.mem_cons_self
               rwa [eF] at this
             · exact hL χ hχ)
-        exact ⟨m + 1, .foldR hO τ k e y hy' he hcL (hb _ List.mem_cons_self) d⟩
+        exact ⟨m + 1, .foldR hO ModalSys.KeepOff.keepOff τ k e y hy' he hcL
+          (hb _ List.mem_cons_self) d⟩
 
 /-- The `◇` conclusions' copies (`kp4`, 4 off): their folds with `Opt`, nothing without. -/
 theorem foldK_list {Γ₀ : Ctx} {D : Tree} (hF : ModalSys.Four = false) {τ : Lab} {k : ℕ}
@@ -190,6 +193,7 @@ theorem foldK_list {Γ₀ : Ctx} {D : Tree} (hF : ModalSys.Four = false) {τ : L
       rw [kp4_of_not hF hO] at hχ
       cases hχ
   | true =>
+      haveI : ModalSys.KeepOff := ⟨ModalSys.keepOpt_false_of_noFour hF⟩
       refine foldR_list hO he hcL a L hb fun Θ'' hs hL => hk Θ'' hs fun χ hχ => ?_
       rw [kp4_of_opt' hF hO] at hχ
       exact hL χ hχ

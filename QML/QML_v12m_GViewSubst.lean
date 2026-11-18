@@ -149,10 +149,12 @@ theorem levels_diaIn_ctxOf {l : List VarType} {x : VarSymb}
     rw [Step.levels_append, levels_ppath hu]
     simp [Step.levels, hs]
   match v, hv with
+  | .step u .at, hv =>
+      have := (Ctx.diaIn_at hv).1
+      rw [show ModalSys.keepOpt = false by keepopt_off] at this
+      cases this
   | .step u .dia, hv =>
-      change (if u = x then _ else none) = some T at hv
-      split_ifs at hv with h
-      subst h
+      obtain ⟨-, rfl, -⟩ := Ctx.diaIn_dia hv
       exact one u .dia (reach_ppath hx).1 rfl
   | .step u .keep, hv => exact one u .keep (reach_ppath (Ctx.boxIn_keep hv).2.1).1 rfl
   | .step u .box, hv => exact one u .box (reach_ppath (Ctx.boxIn_box hv).2).1 rfl
@@ -176,10 +178,12 @@ theorem SubE.sim_ren_eta' {Δ : Ctx} {v w : VarSymb} {T U : VarType} (h : Δ.ref
 theorem diaIn_boxIn_of_ne {Γ : Ctx} {z v : VarSymb} {T : VarType} (hv : Γ.diaIn z v = some T)
     (hvz : v ≠ .step z .dia) : Γ.boxIn v = some T := by
   match v, hv with
+  | .step u .at, hv =>
+      have := (Ctx.diaIn_at hv).1
+      rw [show ModalSys.keepOpt = false by keepopt_off] at this
+      cases this
   | .step u .dia, hv =>
-      change (if u = z then _ else none) = some T at hv
-      split_ifs at hv with h
-      · exact absurd (congrArg (VarSymb.step · Step.dia) h) hvz
+      exact absurd (congrArg (VarSymb.step · Step.dia) (Ctx.diaIn_dia hv).2.1) hvz
   | .root _, hv => exact hv
   | .step _ .fst, hv => exact hv
   | .step _ .snd, hv => exact hv
@@ -263,10 +267,10 @@ theorem subst_shift_pullS (hF : ModalSys.Four = true) {l l' : List VarType} {Δ 
           Subst.at_ext_ppath _ _ _ (fun s hs => by rw [List.mem_singleton.mp hs]; rfl),
           at_keep_dia_viewTuple hF hle hz E hent]
         have hZ : Z = T := by
-          change (if z = z then (match (ctxOf l).ref z with
-            | some (.VTypeDia X) => some X | _ => none) else none) = some T at hv
-          rw [if_pos rfl, hz] at hv
-          exact Option.some.inj hv
+          obtain ⟨-, -, hv'⟩ := Ctx.diaIn_dia hv
+          rw [hz] at hv'
+          cases hv'
+          rfl
         exact SubE.sim_ren_eta' _ rfl hZ
       · have hb := diaIn_boxIn_of_ne hv hvz
         have hm := mem_boxItems hb
@@ -485,14 +489,14 @@ theorem subst_shift_pullD (hF : ModalSys.Four = true) {l l' : List VarType} {Δ 
           (E.at (.step x .keep)).diaBody z else .hide)
         rw [if_pos rfl, hentx]
         change SubE.Sim T (.ren _) ((SubE.tm (Term.diatm z _
-          (Term.mono (hle.diaIn z) (Term.eta (.step z .dia) Z (Ctx.ref_diaIn_of hz))))).diaBody z)
+          (Term.mono (hle.diaIn z) (Term.eta z.content Z (Ctx.ref_diaIn_content hz))))).diaBody z)
         rw [SubE.diaBody_diatm, Term.mono_eta]
         have hZ : Z = T := by
-          change (if z = z then (match (ctxOf l).ref z with
-            | some (.VTypeDia X) => some X | _ => none) else none) = some T at hv
-          rw [if_pos rfl, hz] at hv
-          exact Option.some.inj hv
-        exact SubE.sim_ren_eta' _ rfl hZ
+          obtain ⟨-, -, hv'⟩ := Ctx.diaIn_dia hv
+          rw [hz] at hv'
+          cases hv'
+          rfl
+        exact SubE.sim_ren_eta' _ (VarSymb.content_dia (by keepopt_off)) hZ
       · have hb := diaIn_boxIn_of_ne hv hvz
         have hm := mem_boxItems hb
         have hany : (boxItems l).any (·.1 == v) = true :=

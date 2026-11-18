@@ -19,25 +19,38 @@ variable [ModalSys]
 
 /-- A `◇`-address is a witness of the `□` view, with `Opt` on. -/
 theorem Ctx.boxIn_wit_of {Γ : Ctx} (hO : ModalSys.Opt = true) {x : VarSymb}
-    (hx : ∃ X, Γ.ref x = some (.VTypeDia X)) : ∃ X, Γ.boxIn.wit x = some X :=
-  hx.imp fun _ h => Ctx.boxIn_wit.mpr ⟨hO, h⟩
+    (hx : ∃ X, Γ.ref x = some (.VTypeDia X)) (hk : ModalSys.keepOpt = false := by keepopt_off) :
+    ∃ X, Γ.boxIn.wit x = some X :=
+  hx.imp fun _ h => Ctx.boxIn_wit.mpr ⟨hO, hk, h⟩
+
+/-- Under T and 4 with `Opt`, a `◇`-address's kept object is an identity witness of the `□` view
+    (`VarSymb.boxWit`). -/
+theorem Ctx.boxIn_witT_keep {Γ : Ctx} (hk : ModalSys.keepOpt = true) {x : VarSymb}
+    (hx : ∃ X, Γ.ref x = some (.VTypeDia X)) : ∃ X, Γ.boxIn.witT (.step x .keep) = some X := by
+  obtain ⟨hk', hO⟩ := ModalSys.keepOpt_flags hk
+  obtain ⟨hT, hF⟩ := ModalSys.keepOnly_flags hk'
+  exact hx.imp fun _ h =>
+    Ctx.witT_of hT hO ((Ctx.ref_nonproj _ rfl).trans (Ctx.boxIn_keep_of' hF h rfl))
 
 /-- The `◇_x` view sits inside the `□` view with `x` and then `x'` opened. -/
 theorem Ctx.le_diaIn_optIn₂ {Γ : Ctx} (hO : ModalSys.Opt = true) {x : VarSymb}
-    (hx : ∃ X, Γ.ref x = some (.VTypeDia X)) (x' : VarSymb) :
+    (hx : ∃ X, Γ.ref x = some (.VTypeDia X)) (x' : VarSymb)
+    (hk : ModalSys.keepOpt = false := by keepopt_off) :
     (Γ.diaIn x).Le ((Γ.boxIn.optIn x).optIn x') :=
-  (hx.elim fun _ h => Ctx.le_diaIn_boxIn_optIn hO h).trans (Ctx.le_optIn _ x')
+  (hx.elim fun _ h => Ctx.le_diaIn_boxIn_optIn hO h hk).trans (Ctx.le_optIn _ x')
 
 /-- The `◇_{x'}` view sits inside the `□` view with `x` and then `x'` opened. -/
 theorem Ctx.le_diaIn_optIn₂' {Γ : Ctx} (hO : ModalSys.Opt = true) (x : VarSymb) {x' : VarSymb}
-    (hx' : ∃ X, Γ.ref x' = some (.VTypeDia X)) :
+    (hx' : ∃ X, Γ.ref x' = some (.VTypeDia X)) (hk : ModalSys.keepOpt = false := by keepopt_off) :
     (Γ.diaIn x').Le ((Γ.boxIn.optIn x).optIn x') :=
-  (hx'.elim fun _ h => Ctx.le_diaIn_boxIn_optIn hO h).trans ((Ctx.le_optIn Γ.boxIn x).optIn x')
+  (hx'.elim fun _ h => Ctx.le_diaIn_boxIn_optIn hO h hk).trans
+    ((Ctx.le_optIn Γ.boxIn x).optIn x')
 
 /-- The `◇_x` view inside the `□` view with `x` opened, for an `∃`-declared witness. -/
 theorem Ctx.le_diaIn_boxIn_optIn' {Γ : Ctx} (hO : ModalSys.Opt = true) {x : VarSymb}
-    (hx : ∃ X, Γ.ref x = some (.VTypeDia X)) : (Γ.diaIn x).Le (Γ.boxIn.optIn x) :=
-  hx.elim fun _ h => Ctx.le_diaIn_boxIn_optIn hO h
+    (hx : ∃ X, Γ.ref x = some (.VTypeDia X)) (hk : ModalSys.keepOpt = false := by keepopt_off) :
+    (Γ.diaIn x).Le (Γ.boxIn.optIn x) :=
+  hx.elim fun _ h => Ctx.le_diaIn_boxIn_optIn hO h hk
 
 /-- In the identity view of a possible object its content there is a visible address. -/
 theorem Ctx.ref_optInT_content {Γ : Ctx} {y : VarSymb} {X : VarType} (hy : Γ.witT y = some X) :
@@ -47,7 +60,8 @@ theorem Ctx.ref_optInT_content {Γ : Ctx} {y : VarSymb} {X : VarType} (hy : Γ.w
 /-- ⭐**Heterogeneous equality** `t ≡ s`: `=` at `Var`, `⊤` at `𝟙`, componentwise at `×`, `□ ≡`
     at `□A`, and at `◇A` the two witnesses present together with `≡` contents, along every
     arrow.  At one annotation it agrees with `eqRec` in what it says, but it is a different
-    formula at `◇` types. -/
+    formula at `◇` types.  The witnesses are the `□` view's (`VarSymb.boxWit`): `x` along the arrow,
+    or under T and 4 with `Opt` the kept `x.keep` at the identity (docs §12.53). -/
 def eqH {σ : Signature} {d : ℕ} (hO : ModalSys.Opt = true) : {Γ : Ctx} → (T : VarType) →
     {a b : Ann T} → Term σ Γ T a → Term σ Γ T b → WFF σ Γ d
   | _, .Var, .var, .var, t, s => .eq t s
@@ -56,12 +70,25 @@ def eqH {σ : Signature} {d : ℕ} (hO : ModalSys.Opt = true) : {Γ : Ctx} → (
       .and (eqH hO A t₁ s₁) (eqH hO B t₂ s₂)
   | _, .VTypeBox A, .box _, .box _, .boxtm t, .boxtm s => .box (eqH hO A t s)
   | _, .VTypeDia A, .dia x _, .dia x' _, .diatm _ hx t, .diatm _ hx' s =>
-      .box (.imp (.or (.optx hO .arrow x (Ctx.boxIn_wit_of hO hx) .top)
-          (.optx hO .arrow x' (Ctx.boxIn_wit_of hO hx') .top))
-        (.optx hO .arrow x (Ctx.boxIn_wit_of hO hx) (.optx hO .arrow x' (Ctx.boxIn_wit_of hO hx')
-          (eqH hO A (Term.mono (Ctx.le_optIn _ x') (Term.mono (Ctx.le_diaIn_boxIn_optIn' hO hx) t))
-            (Term.mono ((Ctx.le_optIn _ x).optIn x')
-              (Term.mono (Ctx.le_diaIn_boxIn_optIn' hO hx') s))))))
+      if hk : ModalSys.keepOpt = true then
+        .box (.imp (.or (.optx hO .ident (.step x .keep) (Ctx.boxIn_witT_keep hk hx) .top)
+            (.optx hO .ident (.step x' .keep) (Ctx.boxIn_witT_keep hk hx') .top))
+          (.optx hO .ident (.step x .keep) (Ctx.boxIn_witT_keep hk hx)
+            (.optx hO .ident (.step x' .keep)
+              ((Ctx.boxIn_witT_keep hk hx').imp fun _ h => (Ctx.le_optInT _ _).witT h)
+            (eqH hO A (Term.mono (Ctx.le_optInT _ _) (Term.mono (Ctx.le_diaIn_optInT hk _ x) t))
+              (Term.mono ((Ctx.le_optInT _ _).optInT _)
+                (Term.mono (Ctx.le_diaIn_optInT hk _ x') s))))))
+      else
+        have hk : ModalSys.keepOpt = false := Bool.eq_false_iff.mpr hk
+        .box (.imp (.or (.optx hO .arrow x (Ctx.boxIn_wit_of hO hx hk) .top)
+            (.optx hO .arrow x' (Ctx.boxIn_wit_of hO hx' hk) .top))
+          (.optx hO .arrow x (Ctx.boxIn_wit_of hO hx hk)
+            (.optx hO .arrow x' (Ctx.boxIn_wit_of hO hx' hk)
+            (eqH hO A (Term.mono (Ctx.le_optIn _ x')
+                (Term.mono (Ctx.le_diaIn_boxIn_optIn' hO hx hk) t))
+              (Term.mono ((Ctx.le_optIn _ x).optIn x')
+                (Term.mono (Ctx.le_diaIn_boxIn_optIn' hO hx' hk) s))))))
 
 /-- ⭐**Two witnesses are equal**: present together, with `≡` contents.  The `□`-view part of `≡`
     at `◇` types (`eqH_dia`), and what relates two witnesses' entries in Leibniz. -/
@@ -72,16 +99,36 @@ abbrev witEq {σ : Signature} {d : ℕ} (hO : ModalSys.Opt = true) {Γ : Ctx} (X
     (.optx hO .arrow z hz (.optx hO .arrow z' hz' (eqH hO X (Term.mono (Ctx.le_optIn _ z') c)
       (Term.mono ((Ctx.le_optIn Γ z).optIn z') c'))))
 
-/-- At `◇` types, `≡` is `□` of the witnesses' equality. -/
+/-- At `◇` types, `≡` is `□` of the witnesses' equality (`keepOpt` off: along the arrow). -/
 theorem eqH_dia {σ : Signature} {Γ : Ctx} {d : ℕ} (hO : ModalSys.Opt = true) {A : VarType}
+    {x x' : VarSymb} {a b : Ann A} (hx : ∃ X, Γ.ref x = some (.VTypeDia X))
+    (hx' : ∃ X, Γ.ref x' = some (.VTypeDia X)) (t : Term σ (Γ.diaIn x) A a)
+    (s : Term σ (Γ.diaIn x') A b) (hk : ModalSys.keepOpt = false := by keepopt_off) :
+    (eqH hO (.VTypeDia A) (Term.diatm x hx t) (Term.diatm x' hx' s) : WFF σ Γ d) =
+      .box (witEq hO A (Ctx.boxIn_wit_of hO hx hk) (Ctx.boxIn_wit_of hO hx' hk)
+        (Term.mono (Ctx.le_diaIn_boxIn_optIn' hO hx hk) t)
+        (Term.mono (Ctx.le_diaIn_boxIn_optIn' hO hx' hk) s)) := by
+  change (if h : ModalSys.keepOpt = true then _ else _) = _
+  rw [dif_neg (by rw [hk]; decide)]
+
+/-- ⭐Under T and 4 with `Opt`, `≡` at `◇` types is `□` of the kept objects' equality at the
+    identity (docs §12.53): `witEqK` at the identity kind, the witnesses `x.keep`, `x'.keep`. -/
+theorem eqH_diaT {σ : Signature} {Γ : Ctx} {d : ℕ} (hO : ModalSys.Opt = true)
+    (hk : ModalSys.keepOpt = true) {A : VarType}
     {x x' : VarSymb} {a b : Ann A} (hx : ∃ X, Γ.ref x = some (.VTypeDia X))
     (hx' : ∃ X, Γ.ref x' = some (.VTypeDia X)) (t : Term σ (Γ.diaIn x) A a)
     (s : Term σ (Γ.diaIn x') A b) :
     (eqH hO (.VTypeDia A) (Term.diatm x hx t) (Term.diatm x' hx' s) : WFF σ Γ d) =
-      .box (witEq hO A (Ctx.boxIn_wit_of hO hx) (Ctx.boxIn_wit_of hO hx')
-        (Term.mono (Ctx.le_diaIn_boxIn_optIn' hO hx) t)
-        (Term.mono (Ctx.le_diaIn_boxIn_optIn' hO hx') s)) :=
-  rfl
+      .box (WFF.imp (.or (.optx hO .ident (.step x .keep) (Ctx.boxIn_witT_keep hk hx) .top)
+          (.optx hO .ident (.step x' .keep) (Ctx.boxIn_witT_keep hk hx') .top))
+        (.optx hO .ident (.step x .keep) (Ctx.boxIn_witT_keep hk hx)
+          (.optx hO .ident (.step x' .keep)
+            ((Ctx.boxIn_witT_keep hk hx').imp fun _ h => (Ctx.le_optInT _ _).witT h)
+          (eqH hO A (Term.mono (Ctx.le_optInT _ _) (Term.mono (Ctx.le_diaIn_optInT hk _ x) t))
+            (Term.mono ((Ctx.le_optInT _ _).optInT _)
+              (Term.mono (Ctx.le_diaIn_optInT hk _ x') s)))))) := by
+  change (if h : ModalSys.keepOpt = true then _ else _) = _
+  rw [dif_pos hk]
 
 /-- At base type `≡` is the primitive equality. -/
 theorem eqH_Var {σ : Signature} {Γ : Ctx} {d : ℕ} (hO : ModalSys.Opt = true)
@@ -104,17 +151,36 @@ theorem eqH_mono {σ : Signature} {d : ℕ} (hO : ModalSys.Opt = true) : {Γ Γ'
       rw [eqH_mono hO h.boxIn A]
       rfl
   | Γ, _, h, .VTypeDia A, .dia x _, .dia x' _, .diatm _ hx t, .diatm _ hx' s => by
-      have e := eqH_mono (d := d) hO ((h.boxIn.optIn x).optIn x') A
-        (Term.mono (Ctx.le_optIn _ x') (Term.mono (Ctx.le_diaIn_boxIn_optIn' hO hx) t))
-        (Term.mono ((Ctx.le_optIn _ x).optIn x') (Term.mono (Ctx.le_diaIn_boxIn_optIn' hO hx') s))
-      change WFF.box (WFF.imp (WFF.or _ _) (WFF.optx _ .arrow _ _ (WFF.optx _ .arrow _ _
-        (WFF.mono ((h.boxIn.optIn x).optIn x') (eqH hO A _ _))))) = _
-      rw [e]
-      change _ = WFF.box (WFF.imp (WFF.or _ _) (WFF.optx _ .arrow _ _ (WFF.optx _ .arrow _ _
-        (eqH hO A (Term.mono _ (Term.mono _ (Term.mono (h.diaIn x) t)))
-          (Term.mono _ (Term.mono _ (Term.mono (h.diaIn x') s)))))))
-      simp only [Term.mono_mono]
-      rfl
+      have hxl : ∃ X, _ := hx.imp fun _ hX => h.ref hX
+      have hxl' : ∃ X, _ := hx'.imp fun _ hX => h.ref hX
+      by_cases hk : ModalSys.keepOpt = true
+      · rw [eqH_diaT hO hk hx hx' t s]
+        change _ = (eqH hO (.VTypeDia A) (Term.diatm x hxl (Term.mono (h.diaIn x) t))
+          (Term.diatm x' hxl' (Term.mono (h.diaIn x') s)) : WFF σ _ d)
+        rw [eqH_diaT hO hk hxl hxl']
+        have e := eqH_mono (d := d) hO ((h.boxIn.optInT (.step x .keep)).optInT (.step x' .keep)) A
+          (Term.mono (Ctx.le_optInT _ _) (Term.mono (Ctx.le_diaIn_optInT hk _ x) t))
+          (Term.mono ((Ctx.le_optInT _ _).optInT _) (Term.mono (Ctx.le_diaIn_optInT hk _ x') s))
+        change WFF.box (WFF.imp (WFF.or _ _) (WFF.optx _ .ident _ _ (WFF.optx _ .ident _ _
+          (WFF.mono ((h.boxIn.optInT (.step x .keep)).optInT (.step x' .keep))
+            (eqH hO A _ _))))) = _
+        rw [e]
+        simp only [Term.mono_mono]
+        rfl
+      · have hk : ModalSys.keepOpt = false := Bool.eq_false_iff.mpr hk
+        rw [eqH_dia hO hx hx' t s hk]
+        change _ = (eqH hO (.VTypeDia A) (Term.diatm x hxl (Term.mono (h.diaIn x) t))
+          (Term.diatm x' hxl' (Term.mono (h.diaIn x') s)) : WFF σ _ d)
+        rw [eqH_dia hO hxl hxl' _ _ hk]
+        have e := eqH_mono (d := d) hO ((h.boxIn.optIn x).optIn x') A
+          (Term.mono (Ctx.le_optIn _ x') (Term.mono (Ctx.le_diaIn_boxIn_optIn' hO hx hk) t))
+          (Term.mono ((Ctx.le_optIn _ x).optIn x')
+            (Term.mono (Ctx.le_diaIn_boxIn_optIn' hO hx' hk) s))
+        change WFF.box (WFF.imp (WFF.or _ _) (WFF.optx _ .arrow _ _ (WFF.optx _ .arrow _ _
+          (WFF.mono ((h.boxIn.optIn x).optIn x') (eqH hO A _ _))))) = _
+        rw [e]
+        simp only [witEq, Term.mono_mono]
+        rfl
 
 /-! ## Collapse -/
 
@@ -139,30 +205,64 @@ theorem WFF.collapse_eqH {σ : Signature} {d : ℕ} (hO : ModalSys.Opt = true) :
       rw [WFF.collapse_eqH hO h.boxIn hs.boxIn A]
       rfl
   | k, Γ₁, Γ₂, h, hs, .VTypeDia A, .dia x _, .dia x' _, .diatm _ hx t, .diatm _ hx' s => by
-      obtain ⟨X, hX⟩ := Ctx.boxIn_wit_of hO hx
-      obtain ⟨X', hX'⟩ := Ctx.boxIn_wit_of hO hx'
-      have C : Ctx.Collapses (k + 1) ((Γ₁.boxIn.optIn x).optIn x')
-          ((Γ₂.boxIn.optIn (x.collapse k)).optIn (x'.collapse k)) :=
-        (h.boxIn.optIn_succ hX).optIn_succ ((Ctx.le_optIn _ x).wit _ _ hX')
       have hxc : ∃ Y, Γ₂.ref (x.collapse k) = some (.VTypeDia Y) := hx.imp fun _ hY => h x _ hY
       have hxc' : ∃ Y, Γ₂.ref (x'.collapse k) = some (.VTypeDia Y) :=
         hx'.imp fun _ hY => h x' _ hY
-      have ht : Term.collapse C (Term.mono (Ctx.le_optIn _ x')
-            (Term.mono (Ctx.le_diaIn_boxIn_optIn' hO hx) t)) =
-          Term.mono (Ctx.le_optIn _ (x'.collapse k))
-            (Term.mono (Ctx.le_diaIn_boxIn_optIn' hO hxc) (Term.collapse (h.diaIn x) t)) := by
-        rw [Term.mono_mono, Term.mono_mono, Term.collapse_mono (h.diaIn x) C _
-          ((Ctx.le_diaIn_boxIn_optIn' hO hxc).trans (Ctx.le_optIn _ _))]
-      have hs' : Term.collapse C (Term.mono ((Ctx.le_optIn _ x).optIn x')
-            (Term.mono (Ctx.le_diaIn_boxIn_optIn' hO hx') s)) =
-          Term.mono ((Ctx.le_optIn _ (x.collapse k)).optIn (x'.collapse k))
-            (Term.mono (Ctx.le_diaIn_boxIn_optIn' hO hxc') (Term.collapse (h.diaIn x') s)) := by
-        rw [Term.mono_mono, Term.mono_mono, Term.collapse_mono (h.diaIn x') C _
-          ((Ctx.le_diaIn_boxIn_optIn' hO hxc').trans ((Ctx.le_optIn _ _).optIn _))]
-      change WFF.box (WFF.imp (WFF.or _ _) (WFF.optx hO .arrow _ _ (WFF.optx hO .arrow _ _
-        (WFF.collapse C _ (eqH hO A _ _))))) = _
-      rw [WFF.collapse_eqH hO C _ A, ht, hs']
-      rfl
+      change _ = (eqH hO (.VTypeDia A) (Term.diatm (x.collapse k) hxc (Term.collapse (h.diaIn x) t))
+        (Term.diatm (x'.collapse k) hxc' (Term.collapse (h.diaIn x') s)) : WFF σ Γ₂ d)
+      by_cases hk : ModalSys.keepOpt = true
+      · -- the kept objects at the identity: `x.keep` collapses one level in to
+        -- `(x.collapse k).keep`
+        rw [eqH_diaT hO hk hx hx' t s, eqH_diaT hO hk hxc hxc']
+        obtain ⟨X, hX⟩ := Ctx.boxIn_witT_keep hk hx
+        obtain ⟨X', hX'⟩ := Ctx.boxIn_witT_keep hk hx'
+        have C : Ctx.Collapses (k + 1)
+            ((Γ₁.boxIn.optInT (.step x .keep)).optInT (.step x' .keep))
+            ((Γ₂.boxIn.optInT (.step (x.collapse k) .keep)).optInT
+              (.step (x'.collapse k) .keep)) :=
+          (h.boxIn.optInT hX).optInT ((Ctx.le_optInT _ _).witT hX')
+        have ht : Term.collapse C (Term.mono (Ctx.le_optInT _ _)
+              (Term.mono (Ctx.le_diaIn_optInT hk _ x) t)) =
+            Term.mono (Ctx.le_optInT _ _)
+              (Term.mono (Ctx.le_diaIn_optInT hk _ (x.collapse k))
+                (Term.collapse (h.diaIn x) t)) := by
+          rw [Term.mono_mono, Term.mono_mono, Term.collapse_mono (h.diaIn x) C _
+            ((Ctx.le_diaIn_optInT hk _ _).trans (Ctx.le_optInT _ _))]
+        have hs' : Term.collapse C (Term.mono ((Ctx.le_optInT _ _).optInT _)
+              (Term.mono (Ctx.le_diaIn_optInT hk _ x') s)) =
+            Term.mono ((Ctx.le_optInT _ _).optInT _)
+              (Term.mono (Ctx.le_diaIn_optInT hk _ (x'.collapse k))
+                (Term.collapse (h.diaIn x') s)) := by
+          rw [Term.mono_mono, Term.mono_mono, Term.collapse_mono (h.diaIn x') C _
+            ((Ctx.le_diaIn_optInT hk _ _).trans ((Ctx.le_optInT _ _).optInT _))]
+        change WFF.box (WFF.imp (WFF.or _ _) (WFF.optx hO .ident _ _ (WFF.optx hO .ident _ _
+          (WFF.collapse C _ (eqH hO A _ _))))) = _
+        rw [WFF.collapse_eqH hO C _ A, ht, hs']
+        rfl
+      · have hk : ModalSys.keepOpt = false := Bool.eq_false_iff.mpr hk
+        rw [eqH_dia hO hx hx' t s hk, eqH_dia hO hxc hxc' _ _ hk]
+        obtain ⟨X, hX⟩ := Ctx.boxIn_wit_of hO hx hk
+        obtain ⟨X', hX'⟩ := Ctx.boxIn_wit_of hO hx' hk
+        have C : Ctx.Collapses (k + 1) ((Γ₁.boxIn.optIn x).optIn x')
+            ((Γ₂.boxIn.optIn (x.collapse k)).optIn (x'.collapse k)) :=
+          (h.boxIn.optIn_succ hX).optIn_succ ((Ctx.le_optIn _ x).wit _ _ hX')
+        have ht : Term.collapse C (Term.mono (Ctx.le_optIn _ x')
+              (Term.mono (Ctx.le_diaIn_boxIn_optIn' hO hx hk) t)) =
+            Term.mono (Ctx.le_optIn _ (x'.collapse k))
+              (Term.mono (Ctx.le_diaIn_boxIn_optIn' hO hxc hk) (Term.collapse (h.diaIn x) t)) := by
+          rw [Term.mono_mono, Term.mono_mono, Term.collapse_mono (h.diaIn x) C _
+            ((Ctx.le_diaIn_boxIn_optIn' hO hxc hk).trans (Ctx.le_optIn _ _))]
+        have hs' : Term.collapse C (Term.mono ((Ctx.le_optIn _ x).optIn x')
+              (Term.mono (Ctx.le_diaIn_boxIn_optIn' hO hx' hk) s)) =
+            Term.mono ((Ctx.le_optIn _ (x.collapse k)).optIn (x'.collapse k))
+              (Term.mono (Ctx.le_diaIn_boxIn_optIn' hO hxc' hk)
+                (Term.collapse (h.diaIn x') s)) := by
+          rw [Term.mono_mono, Term.mono_mono, Term.collapse_mono (h.diaIn x') C _
+            ((Ctx.le_diaIn_boxIn_optIn' hO hxc' hk).trans ((Ctx.le_optIn _ _).optIn _))]
+        change WFF.box (WFF.imp (WFF.or _ _) (WFF.optx hO .arrow _ _ (WFF.optx hO .arrow _ _
+          (WFF.collapse C _ (eqH hO A _ _))))) = _
+        rw [WFF.collapse_eqH hO C _ A, ht, hs']
+        rfl
 
 /-- ⭐**Two witnesses of one kind are equal**: present together, with `≡` contents.  `witEq` is
     the arrow kind; at the identity kind it is what `T_box` makes of `□ witEq`
@@ -263,18 +363,20 @@ theorem eqHSat_mono {σ : Signature} (hO : ModalSys.Opt = true) : {Γ Γ' : Ctx}
 theorem Subst.simT_optIn₂_dia {σ : Signature} {Γ Δ : Ctx} {θ : Subst σ Δ} (hθ : Subst.Ok Γ θ)
     (hO : ModalSys.Opt = true) (ι : VarSymb → VarSymb) {z z' : VarSymb} {Z Y : VarType}
     (hZ : Γ.ref z = some (.VTypeDia Z)) (hY : Δ.ref (ι z) = some (.VTypeDia Y))
-    (L : (Δ.diaIn (ι z)).Le ((Δ.boxIn.optIn (ι z)).optIn (ι z'))) :
+    (L : (Δ.diaIn (ι z)).Le ((Δ.boxIn.optIn (ι z)).optIn (ι z')))
+    (hk : ModalSys.keepOpt = false := by keepopt_off) :
     Subst.SimT (Γ.diaIn z) ((θ.box.optIn z (ι z)).optIn z' (ι z')) ((θ.dia z (ι z)).mono L) := by
   refine Subst.simT_of ?_
   intro v T _ hv
   match v with
+  | .step u .at =>
+      have := (Ctx.diaIn_at hv).1
+      rw [hk] at this
+      cases this
   | .step u .dia =>
-      change (if u = z then (match Γ.ref z with | some (.VTypeDia X) => some X | _ => none)
-        else none) = some T at hv
-      split_ifs at hv with huz
-      subst huz
-      rw [hZ] at hv
-      cases hv
+      obtain ⟨-, rfl, hu⟩ := Ctx.diaIn_dia hv
+      rw [hZ] at hu
+      cases hu
       change SubE.Sim Z (((θ.box.optIn u (ι u)).optIn z' (ι z')) (.step u .dia))
         (SubE.mono L (if u = u then (θ.at u).diaBody (ι u) else SubE.hide))
       rw [if_pos rfl]
@@ -284,13 +386,13 @@ theorem Subst.simT_optIn₂_dia {σ : Signature} {Γ Δ : Ctx} {θ : Subst σ Δ
         change SubE.Sim Z (((θ.box.wit u).mono (Ctx.le_optIn Δ.boxIn (ι u))).optBody (ι u)) _
         rw [← WitE.optBody_mono]
         change SubE.Sim Z (SubE.mono _ (((θ.at u).toWit).optBody (ι u))) _
-        rw [SubE.toWit_optBody hO (ι u) (Subst.okRef_at hθ hZ) (Ctx.le_diaIn_boxIn_optIn hO hY),
-          SubE.mono_mono]
+        rw [SubE.toWit_optBody hO hk (ι u) (Subst.okRef_at hθ hZ)
+          (Ctx.le_diaIn_boxIn_optIn hO hY hk), SubE.mono_mono]
         exact .refl _
       · rw [Subst.optIn_ne _ _ (fun h => hzz (by cases h; rfl)), Subst.optIn_content]
         change SubE.Sim Z (SubE.mono _ (((θ.at u).toWit).optBody (ι u))) _
-        rw [SubE.toWit_optBody hO (ι u) (Subst.okRef_at hθ hZ) (Ctx.le_diaIn_boxIn_optIn hO hY),
-          SubE.mono_mono]
+        rw [SubE.toWit_optBody hO hk (ι u) (Subst.okRef_at hθ hZ)
+          (Ctx.le_diaIn_boxIn_optIn hO hY hk), SubE.mono_mono]
         exact .refl _
   | .step u .box =>
       change SubE.Sim T (((θ.box.optIn z (ι z)).optIn z' (ι z')) (.step u .box))
@@ -316,26 +418,28 @@ theorem Subst.simT_optIn₂_dia' {σ : Signature} {Γ Δ : Ctx} {θ : Subst σ �
     (hO : ModalSys.Opt = true) (ι : VarSymb → VarSymb) (z : VarSymb) {z' : VarSymb}
     {Z' Y' : VarType} (hZ' : Γ.ref z' = some (.VTypeDia Z'))
     (hY' : Δ.ref (ι z') = some (.VTypeDia Y'))
-    (L : (Δ.diaIn (ι z')).Le ((Δ.boxIn.optIn (ι z)).optIn (ι z'))) :
+    (L : (Δ.diaIn (ι z')).Le ((Δ.boxIn.optIn (ι z)).optIn (ι z')))
+    (hk : ModalSys.keepOpt = false := by keepopt_off) :
     Subst.SimT (Γ.diaIn z') ((θ.box.optIn z (ι z)).optIn z' (ι z')) ((θ.dia z' (ι z')).mono L) := by
   refine Subst.simT_of ?_
   intro v T _ hv
   match v with
+  | .step u .at =>
+      have := (Ctx.diaIn_at hv).1
+      rw [hk] at this
+      cases this
   | .step u .dia =>
-      change (if u = z' then (match Γ.ref z' with | some (.VTypeDia X) => some X | _ => none)
-        else none) = some T at hv
-      split_ifs at hv with huz
-      subst huz
-      rw [hZ'] at hv
-      cases hv
+      obtain ⟨-, rfl, hu⟩ := Ctx.diaIn_dia hv
+      rw [hZ'] at hu
+      cases hu
       change SubE.Sim Z' (((θ.box.optIn z (ι z)).optIn u (ι u)) (.step u .dia))
         (SubE.mono L (if u = u then (θ.at u).diaBody (ι u) else SubE.hide))
       rw [if_pos rfl, Subst.optIn_content]
       change SubE.Sim Z' (((θ.box.wit u).mono (Ctx.le_optIn Δ.boxIn (ι z))).optBody (ι u)) _
       rw [← WitE.optBody_mono]
       change SubE.Sim Z' (SubE.mono _ (((θ.at u).toWit).optBody (ι u))) _
-      rw [SubE.toWit_optBody hO (ι u) (Subst.okRef_at hθ hZ') (Ctx.le_diaIn_boxIn_optIn hO hY'),
-        SubE.mono_mono]
+      rw [SubE.toWit_optBody hO hk (ι u) (Subst.okRef_at hθ hZ')
+        (Ctx.le_diaIn_boxIn_optIn hO hY' hk), SubE.mono_mono]
       exact .refl _
   | .step u .box =>
       change SubE.Sim T (((θ.box.optIn z (ι z)).optIn z' (ι z')) (.step u .box))
@@ -348,6 +452,118 @@ theorem Subst.simT_optIn₂_dia' {σ : Signature} {Γ Δ : Ctx} {θ : Subst σ �
       change SubE.Sim T (((θ.box.optIn z (ι z)).optIn z' (ι z')) (.step u .keep))
         (SubE.mono L (((θ.at u).keepE).mono (Ctx.le_boxIn_diaIn Δ (ι z'))))
       rw [Subst.optIn_ne _ _ (fun h => by cases h), Subst.optIn_ne _ _ (fun h => by cases h)]
+      change SubE.Sim T (SubE.mono _ (SubE.mono _ ((θ.at u).keepE))) _
+      simp only [SubE.mono_mono]
+      exact .refl _
+  | .root _ => cases hv
+  | .step _ .fst => cases hv
+  | .step _ .snd => cases hv
+  | .step _ .here => cases hv
+
+/-- `WFF.subst` at `◇⁰ᵀ_y` where the image of `y` is known to be `z`. -/
+theorem WFF.subst_optxT_eq {σ : Signature} {ι : VarSymb → VarSymb} {Γ Δ : Ctx} {d d' : ℕ}
+    (θ : Subst σ Δ) (hθ : Subst.Ok Γ θ) (hc : Subst.Coh ι Γ θ) (hΓ : Γ.SlotsFrom d)
+    (hΔ : Δ.SlotsFrom d') (hO : ModalSys.Opt = true) (y : VarSymb)
+    (hy : ∃ X, Γ.witT y = some X) (φ : WFF σ (Γ.optInT y) d) {z : VarSymb} (hz : ι y = z)
+    (hz' : ∃ X, Δ.witT z = some X) (hθz : Subst.Ok (Γ.optInT y) (θ.optInT y z))
+    (hcz : Subst.Coh ι (Γ.optInT y) (θ.optInT y z)) :
+    WFF.subst ι θ hθ hc hΓ hΔ (.optx hO .ident y hy φ) =
+      .optx hO .ident z hz'
+        (WFF.subst ι (θ.optInT y z) hθz hcz (hΓ.optInT y) (hΔ.optInT z) φ) := by
+  subst hz
+  rfl
+
+/-- ⭐Under T and 4 with `Opt` (docs §12.53): on the `◇_z` view, the `□` view of `θ` with the
+    kept objects `z.keep` and `z'.keep` opened at the identity is `θ.dia`, weakened: the content
+    `z.keep.at`'s entry is the kept entry's identity content either way (`SubE.keptAt`). -/
+theorem Subst.simT_optInT₂_dia {σ : Signature} {Γ Δ : Ctx} {θ : Subst σ Δ}
+    (hk : ModalSys.keepOpt = true) {z z' w w' : VarSymb} (hww : z = z' → w = w')
+    (L : (Δ.diaIn w).Le ((Δ.boxIn.optInT (.step w .keep)).optInT (.step w' .keep))) :
+    Subst.SimT (Γ.diaIn z)
+      ((θ.box.optInT (.step z .keep) (.step w .keep)).optInT (.step z' .keep) (.step w' .keep))
+      ((θ.dia z w).mono L) := by
+  refine Subst.simT_of ?_
+  intro v T _ hv
+  match v with
+  | .step u .dia =>
+      have := (Ctx.diaIn_dia hv).1
+      rw [hk] at this
+      cases this
+  | .step u .at =>
+      obtain ⟨-, rfl, -⟩ := Ctx.diaIn_at hv
+      change SubE.Sim T (((θ.box.optInT (.step z .keep) (.step w .keep)).optInT (.step z' .keep)
+          (.step w' .keep)) (.step (.step z .keep) .at))
+        (SubE.mono L (if h : ModalSys.keepOpt = true ∧ VarSymb.step z .keep = .step z .keep then
+          (θ.at z).keptAt h.1 w else SubE.hide))
+      rw [dif_pos ⟨hk, rfl⟩]
+      unfold SubE.keptAt
+      by_cases hzz : z = z'
+      · subst hzz
+        rw [Subst.optInT_content, Subst.at_nonproj _ rfl, Subst.optInT_ne _ _ (fun h => by cases h)]
+        change SubE.Sim T ((SubE.mono _ ((θ.at z).keepE)).atBody _) _
+        rw [← SubE.atBody_mono, SubE.mono_mono]
+        obtain rfl := hww rfl
+        exact .refl _
+      · rw [Subst.optInT_ne _ _ (fun h => hzz (by cases h; rfl)), Subst.optInT_content]
+        change SubE.Sim T (SubE.mono _ (((θ.at z).keepE).atBody _)) _
+        rw [SubE.mono_mono]
+        exact .refl _
+  | .step u .box =>
+      change SubE.Sim T (((θ.box.optInT _ _).optInT _ _) (.step u .box))
+        (SubE.mono L (((θ.at u).unbox).mono (Ctx.le_boxIn_diaIn Δ w)))
+      rw [Subst.optInT_ne _ _ (fun h => by cases h), Subst.optInT_ne _ _ (fun h => by cases h)]
+      change SubE.Sim T (SubE.mono _ (SubE.mono _ ((θ.at u).unbox))) _
+      simp only [SubE.mono_mono]
+      exact .refl _
+  | .step u .keep =>
+      change SubE.Sim T (((θ.box.optInT _ _).optInT _ _) (.step u .keep))
+        (SubE.mono L (((θ.at u).keepE).mono (Ctx.le_boxIn_diaIn Δ w)))
+      rw [Subst.optInT_ne _ _ (fun h => by cases h), Subst.optInT_ne _ _ (fun h => by cases h)]
+      change SubE.Sim T (SubE.mono _ (SubE.mono _ ((θ.at u).keepE))) _
+      simp only [SubE.mono_mono]
+      exact .refl _
+  | .root _ => cases hv
+  | .step _ .fst => cases hv
+  | .step _ .snd => cases hv
+  | .step _ .here => cases hv
+
+/-- On the `◇_{z'}` view, the same, with `z'.keep` the kept object opened last. -/
+theorem Subst.simT_optInT₂_dia' {σ : Signature} {Γ Δ : Ctx} {θ : Subst σ Δ}
+    (hk : ModalSys.keepOpt = true) (z : VarSymb) {z' w w' : VarSymb}
+    (L : (Δ.diaIn w').Le ((Δ.boxIn.optInT (.step w .keep)).optInT (.step w' .keep))) :
+    Subst.SimT (Γ.diaIn z')
+      ((θ.box.optInT (.step z .keep) (.step w .keep)).optInT (.step z' .keep) (.step w' .keep))
+      ((θ.dia z' w').mono L) := by
+  refine Subst.simT_of ?_
+  intro v T _ hv
+  match v with
+  | .step u .dia =>
+      have := (Ctx.diaIn_dia hv).1
+      rw [hk] at this
+      cases this
+  | .step u .at =>
+      obtain ⟨-, rfl, -⟩ := Ctx.diaIn_at hv
+      change SubE.Sim T (((θ.box.optInT (.step z .keep) (.step w .keep)).optInT (.step z' .keep)
+          (.step w' .keep)) (.step (.step z' .keep) .at))
+        (SubE.mono L (if h : ModalSys.keepOpt = true ∧ VarSymb.step z' .keep = .step z' .keep then
+          (θ.at z').keptAt h.1 w' else SubE.hide))
+      rw [dif_pos ⟨hk, rfl⟩, Subst.optInT_content, Subst.at_nonproj _ rfl,
+        Subst.optInT_ne _ _ (fun h => by cases h)]
+      unfold SubE.keptAt
+      change SubE.Sim T ((SubE.mono _ ((θ.at z').keepE)).atBody _) _
+      rw [← SubE.atBody_mono, SubE.mono_mono]
+      exact .refl _
+  | .step u .box =>
+      change SubE.Sim T (((θ.box.optInT _ _).optInT _ _) (.step u .box))
+        (SubE.mono L (((θ.at u).unbox).mono (Ctx.le_boxIn_diaIn Δ w')))
+      rw [Subst.optInT_ne _ _ (fun h => by cases h), Subst.optInT_ne _ _ (fun h => by cases h)]
+      change SubE.Sim T (SubE.mono _ (SubE.mono _ ((θ.at u).unbox))) _
+      simp only [SubE.mono_mono]
+      exact .refl _
+  | .step u .keep =>
+      change SubE.Sim T (((θ.box.optInT _ _).optInT _ _) (.step u .keep))
+        (SubE.mono L (((θ.at u).keepE).mono (Ctx.le_boxIn_diaIn Δ w')))
+      rw [Subst.optInT_ne _ _ (fun h => by cases h), Subst.optInT_ne _ _ (fun h => by cases h)]
       change SubE.Sim T (SubE.mono _ (SubE.mono _ ((θ.at u).keepE))) _
       simp only [SubE.mono_mono]
       exact .refl _
@@ -382,47 +598,139 @@ theorem WFF.subst_eqH {σ : Signature} {ι : VarSymb → VarSymb} (hO : ModalSys
       rfl
   | Γ, Δ, d, d', θ, hθ, hc, hΓ, hΔ, .VTypeDia A, .dia x _, .dia x' _, .diatm _ hx t,
       .diatm _ hx' s => by
-      obtain ⟨X, hr⟩ := id hx
-      obtain ⟨X', hr'⟩ := id hx'
-      have hw : (θ.at x).idxAlong [] = ι x := hc x _ hr []
-      have hw' : (θ.at x').idxAlong [] = ι x' := hc x' _ hr' []
-      obtain ⟨Y, hY⟩ := SubE.ref_witness (Subst.okRef_at hθ hr) hw
-      obtain ⟨Y', hY'⟩ := SubE.ref_witness (Subst.okRef_at hθ hr') hw'
-      have hb : Γ.boxIn.wit x = some X := Ctx.boxIn_wit.mpr ⟨hO, hr⟩
-      have hb' : (Γ.boxIn.optIn x).wit x' = some X' := Ctx.boxIn_wit.mpr ⟨hO, hr'⟩
-      have hθ₁ := Subst.ok_optIn (Subst.ok_box hθ) hO hb ((Subst.coh_box hθ hc).wit hO x X hb [])
-      have hc₁ := Subst.coh_optIn (Subst.ok_box hθ) (Subst.coh_box hθ hc) hO hb
-      have hθ₂ := Subst.ok_optIn hθ₁ hO hb' (hc₁.wit hO x' X' hb' [])
-      have hc₂ := Subst.coh_optIn hθ₁ hc₁ hO hb'
-      have ih := WFF.subst_eqH (d := d) (d' := d') hO ((θ.box.optIn x (ι x)).optIn x' (ι x'))
-        hθ₂ hc₂ ((hΓ.boxIn.optIn x).optIn x') ((hΔ.boxIn.optIn (ι x)).optIn (ι x')) A
-        (Term.mono (Ctx.le_optIn _ x') (Term.mono (Ctx.le_diaIn_boxIn_optIn' hO hx) t))
-        (Term.mono ((Ctx.le_optIn _ x).optIn x') (Term.mono (Ctx.le_diaIn_boxIn_optIn' hO hx') s))
-      have L := Ctx.le_diaIn_optIn₂ hO ⟨Y, hY⟩ (ι x')
-      have L' := Ctx.le_diaIn_optIn₂' hO (ι x) ⟨Y', hY'⟩
-      rw [Term.subst_mono, Term.subst_mono, Term.subst_mono, Term.subst_mono,
-        Term.subst_congr_eq _ _ _ (Subst.ok_mono (Subst.ok_dia hθ hx hw) L) _
-          (Subst.coh_mono (Subst.coh_dia hθ hc hx) L) (Subst.simT_optIn₂_dia hθ hO ι hr hY L) t,
-        Term.subst_congr_eq _ _ _ (Subst.ok_mono (Subst.ok_dia hθ hx' hw') L') _
-          (Subst.coh_mono (Subst.coh_dia hθ hc hx') L')
-          (Subst.simT_optIn₂_dia' hθ hO ι x hr' hY' L') s,
-        ← Term.mono_subst L _ (Subst.ok_dia hθ hx hw) (Subst.coh_dia hθ hc hx),
-        ← Term.mono_subst L' _ (Subst.ok_dia hθ hx' hw') (Subst.coh_dia hθ hc hx')] at ih
-      rw [show Term.mono L (Term.subst ι (θ.dia x (ι x)) (Subst.ok_dia hθ hx hw)
-            (Subst.coh_dia hθ hc hx) t) = Term.mono (Ctx.le_optIn _ (ι x'))
-            (Term.mono (Ctx.le_diaIn_boxIn_optIn' hO ⟨Y, hY⟩) (Term.subst ι (θ.dia x (ι x))
-              (Subst.ok_dia hθ hx hw) (Subst.coh_dia hθ hc hx) t)) from
-          (Term.mono_mono _ _ _).symm,
-        show Term.mono L' (Term.subst ι (θ.dia x' (ι x')) (Subst.ok_dia hθ hx' hw')
-            (Subst.coh_dia hθ hc hx') s) = Term.mono ((Ctx.le_optIn _ (ι x)).optIn (ι x'))
-            (Term.mono (Ctx.le_diaIn_boxIn_optIn' hO ⟨Y', hY'⟩) (Term.subst ι (θ.dia x' (ι x'))
-              (Subst.ok_dia hθ hx' hw') (Subst.coh_dia hθ hc hx') s)) from
-          (Term.mono_mono _ _ _).symm] at ih
-      exact congrArg (fun χ => WFF.box (WFF.imp
-        (WFF.or (WFF.optx hO .arrow (ι x) (Ctx.boxIn_wit_of hO ⟨Y, hY⟩) .top)
-          (WFF.optx hO .arrow (ι x') (Ctx.boxIn_wit_of hO ⟨Y', hY'⟩) .top))
-        (WFF.optx hO .arrow (ι x) (Ctx.boxIn_wit_of hO ⟨Y, hY⟩)
-          (WFF.optx hO .arrow (ι x') (Ctx.boxIn_wit_of hO ⟨Y', hY'⟩) χ)))) ih
+      have hxι : ∃ Y, Δ.ref (ι x) = some (.VTypeDia Y) := hx.elim fun _ hr =>
+        SubE.ref_witness (Subst.okRef_at hθ hr) (hc x _ hr [])
+      have hxι' : ∃ Y, Δ.ref (ι x') = some (.VTypeDia Y) := hx'.elim fun _ hr =>
+        SubE.ref_witness (Subst.okRef_at hθ hr) (hc x' _ hr [])
+      by_cases hk : ModalSys.keepOpt = true
+      · -- under T and 4 with `Opt`: the kept objects at the identity (`eqH_diaT`)
+        obtain ⟨hk', -⟩ := ModalSys.keepOpt_flags hk
+        obtain ⟨hT, hF⟩ := ModalSys.keepOnly_flags hk'
+        obtain ⟨X, hr⟩ := id hx
+        obtain ⟨X', hr'⟩ := id hx'
+        have hw : (θ.at x).idxAlong [] = ι x := hc x _ hr []
+        have hw' : (θ.at x').idxAlong [] = ι x' := hc x' _ hr' []
+        have hι : ι (.step x .keep) = .step (ι x) .keep := Subst.coh_keep_dia hθ hc hr
+        have hι' : ι (.step x' .keep) = .step (ι x') .keep := Subst.coh_keep_dia hθ hc hr'
+        rw [eqH_diaT hO hk hx hx' t s]
+        change _ = (eqH hO (.VTypeDia A) (Term.diatm (ι x) hxι (Term.subst ι (θ.dia x (ι x))
+          (Subst.ok_dia hθ hx hw) (Subst.coh_dia hθ hc hx) t))
+          (Term.diatm (ι x') hxι' (Term.subst ι (θ.dia x' (ι x'))
+            (Subst.ok_dia hθ hx' hw') (Subst.coh_dia hθ hc hx') s)) : WFF σ Δ d')
+        rw [eqH_diaT hO hk hxι hxι']
+        have hb : Γ.boxIn.witT (.step x .keep) = some X :=
+          Ctx.witT_of hT hO ((Ctx.ref_nonproj _ rfl).trans (Ctx.boxIn_keep_of' hF hr rfl))
+        have hb₀ : Γ.boxIn.witT (.step x' .keep) = some X' :=
+          Ctx.witT_of hT hO ((Ctx.ref_nonproj _ rfl).trans (Ctx.boxIn_keep_of' hF hr' rfl))
+        have hb' : (Γ.boxIn.optInT (.step x .keep)).witT (.step x' .keep) = some X' :=
+          (Ctx.le_optInT _ _).witT hb₀
+        have hwk : (θ.box.at (.step x .keep)).idxAlong [] = .step (ι x) .keep :=
+          Subst.idx_box_keep_dia hF hθ hc hr
+        have hθ₁ := Subst.ok_optInT (Subst.ok_box hθ) hb hwk
+        have hc₁ : Subst.Coh ι (Γ.boxIn.optInT (.step x .keep))
+            (θ.box.optInT (.step x .keep) (.step (ι x) .keep)) :=
+          hι ▸ Subst.coh_optInT (Subst.ok_box hθ) (Subst.coh_box hθ hc) hb
+        have hwk' : ((θ.box.optInT (.step x .keep) (.step (ι x) .keep)).at
+            (.step x' .keep)).idxAlong [] = .step (ι x') .keep :=
+          (hc₁ _ _ ((Ctx.le_optInT _ _).ref ((Ctx.ref_nonproj _ rfl).trans
+            (Ctx.boxIn_keep_of' hF hr' rfl))) []).trans hι'
+        have hθ₂ := Subst.ok_optInT hθ₁ hb' hwk'
+        have hc₂ : Subst.Coh ι ((Γ.boxIn.optInT (.step x .keep)).optInT (.step x' .keep))
+            ((θ.box.optInT (.step x .keep) (.step (ι x) .keep)).optInT (.step x' .keep)
+              (.step (ι x') .keep)) :=
+          hι' ▸ Subst.coh_optInT hθ₁ hc₁ hb'
+        have ih := WFF.subst_eqH (d := d) (d' := d') hO _ hθ₂ hc₂
+          ((hΓ.boxIn.optInT _).optInT _) ((hΔ.boxIn.optInT _).optInT _) A
+          (Term.mono (Ctx.le_optInT _ _) (Term.mono (Ctx.le_diaIn_optInT hk _ x) t))
+          (Term.mono ((Ctx.le_optInT _ _).optInT _) (Term.mono (Ctx.le_diaIn_optInT hk _ x') s))
+        have L : (Δ.diaIn (ι x)).Le ((Δ.boxIn.optInT (.step (ι x) .keep)).optInT
+            (.step (ι x') .keep)) := (Ctx.le_diaIn_optInT hk Δ (ι x)).trans (Ctx.le_optInT _ _)
+        have L' : (Δ.diaIn (ι x')).Le ((Δ.boxIn.optInT (.step (ι x) .keep)).optInT
+            (.step (ι x') .keep)) :=
+          (Ctx.le_diaIn_optInT hk Δ (ι x')).trans ((Ctx.le_optInT _ _).optInT _)
+        rw [Term.subst_mono, Term.subst_mono, Term.subst_mono, Term.subst_mono,
+          Term.subst_congr_eq _ _ _ (Subst.ok_mono (Subst.ok_dia hθ hx hw) L) _
+            (Subst.coh_mono (Subst.coh_dia hθ hc hx) L)
+            (Subst.simT_optInT₂_dia hk (fun he => by subst he; rfl) L) t,
+          Term.subst_congr_eq _ _ _ (Subst.ok_mono (Subst.ok_dia hθ hx' hw') L') _
+            (Subst.coh_mono (Subst.coh_dia hθ hc hx') L')
+            (Subst.simT_optInT₂_dia' hk x L') s,
+          ← Term.mono_subst L _ (Subst.ok_dia hθ hx hw) (Subst.coh_dia hθ hc hx),
+          ← Term.mono_subst L' _ (Subst.ok_dia hθ hx' hw') (Subst.coh_dia hθ hc hx')] at ih
+        rw [show Term.mono L (Term.subst ι (θ.dia x (ι x)) (Subst.ok_dia hθ hx hw)
+              (Subst.coh_dia hθ hc hx) t) = Term.mono (Ctx.le_optInT _ _)
+              (Term.mono (Ctx.le_diaIn_optInT hk _ (ι x)) (Term.subst ι (θ.dia x (ι x))
+                (Subst.ok_dia hθ hx hw) (Subst.coh_dia hθ hc hx) t)) from
+            (Term.mono_mono _ _ _).symm,
+          show Term.mono L' (Term.subst ι (θ.dia x' (ι x')) (Subst.ok_dia hθ hx' hw')
+              (Subst.coh_dia hθ hc hx') s) = Term.mono ((Ctx.le_optInT _ _).optInT _)
+              (Term.mono (Ctx.le_diaIn_optInT hk _ (ι x')) (Term.subst ι (θ.dia x' (ι x'))
+                (Subst.ok_dia hθ hx' hw') (Subst.coh_dia hθ hc hx') s)) from
+            (Term.mono_mono _ _ _).symm] at ih
+        change WFF.box (WFF.imp (WFF.or
+            (WFF.subst ι θ.box (Subst.ok_box hθ) (Subst.coh_box hθ hc) hΓ.boxIn hΔ.boxIn
+              (.optx hO .ident (.step x .keep) _ .top))
+            (WFF.subst ι θ.box (Subst.ok_box hθ) (Subst.coh_box hθ hc) hΓ.boxIn hΔ.boxIn
+              (.optx hO .ident (.step x' .keep) _ .top)))
+          (WFF.subst ι θ.box (Subst.ok_box hθ) (Subst.coh_box hθ hc) hΓ.boxIn hΔ.boxIn
+            (.optx hO .ident (.step x .keep) _ (.optx hO .ident (.step x' .keep) _
+              (eqH hO A _ _))))) = _
+        rw [WFF.subst_optxT_eq θ.box _ _ _ _ hO _ _ _ hι _ hθ₁ hc₁,
+          WFF.subst_optxT_eq θ.box _ _ _ _ hO _ _ _ hι' _
+            (Subst.ok_optInT (Subst.ok_box hθ) hb₀ (Subst.idx_box_keep_dia hF hθ hc hr'))
+            (hι' ▸ Subst.coh_optInT (Subst.ok_box hθ) (Subst.coh_box hθ hc) hb₀),
+          WFF.subst_optxT_eq θ.box _ _ _ _ hO _ _ _ hι _ hθ₁ hc₁,
+          WFF.subst_optxT_eq _ _ _ _ _ hO _ _ _ hι' _ hθ₂ hc₂, ih]
+        rfl
+      · have hk : ModalSys.keepOpt = false := Bool.eq_false_iff.mpr hk
+        rw [eqH_dia hO hx hx' t s hk]
+        change _ = (eqH hO (.VTypeDia A) (Term.diatm (ι x) hxι (Term.subst ι (θ.dia x (ι x))
+          (Subst.ok_dia hθ hx (hx.elim fun _ hr => hc x _ hr [])) (Subst.coh_dia hθ hc hx) t))
+          (Term.diatm (ι x') hxι' (Term.subst ι (θ.dia x' (ι x'))
+            (Subst.ok_dia hθ hx' (hx'.elim fun _ hr => hc x' _ hr [])) (Subst.coh_dia hθ hc hx') s))
+          : WFF σ Δ d')
+        rw [eqH_dia hO hxι hxι' _ _ hk]
+        obtain ⟨X, hr⟩ := id hx
+        obtain ⟨X', hr'⟩ := id hx'
+        have hw : (θ.at x).idxAlong [] = ι x := hc x _ hr []
+        have hw' : (θ.at x').idxAlong [] = ι x' := hc x' _ hr' []
+        obtain ⟨Y, hY⟩ := SubE.ref_witness (Subst.okRef_at hθ hr) hw
+        obtain ⟨Y', hY'⟩ := SubE.ref_witness (Subst.okRef_at hθ hr') hw'
+        have hb : Γ.boxIn.wit x = some X := Ctx.boxIn_wit.mpr ⟨hO, hk, hr⟩
+        have hb' : (Γ.boxIn.optIn x).wit x' = some X' := Ctx.boxIn_wit.mpr ⟨hO, hk, hr'⟩
+        have hθ₁ := Subst.ok_optIn (Subst.ok_box hθ) hO hb ((Subst.coh_box hθ hc).wit hO x X hb [])
+        have hc₁ := Subst.coh_optIn (Subst.ok_box hθ) (Subst.coh_box hθ hc) hO hb
+        have hθ₂ := Subst.ok_optIn hθ₁ hO hb' (hc₁.wit hO x' X' hb' [])
+        have hc₂ := Subst.coh_optIn hθ₁ hc₁ hO hb'
+        have ih := WFF.subst_eqH (d := d) (d' := d') hO ((θ.box.optIn x (ι x)).optIn x' (ι x'))
+          hθ₂ hc₂ ((hΓ.boxIn.optIn x).optIn x') ((hΔ.boxIn.optIn (ι x)).optIn (ι x')) A
+          (Term.mono (Ctx.le_optIn _ x') (Term.mono (Ctx.le_diaIn_boxIn_optIn' hO hx) t))
+          (Term.mono ((Ctx.le_optIn _ x).optIn x') (Term.mono (Ctx.le_diaIn_boxIn_optIn' hO hx') s))
+        have L := Ctx.le_diaIn_optIn₂ hO ⟨Y, hY⟩ (ι x')
+        have L' := Ctx.le_diaIn_optIn₂' hO (ι x) ⟨Y', hY'⟩
+        rw [Term.subst_mono, Term.subst_mono, Term.subst_mono, Term.subst_mono,
+          Term.subst_congr_eq _ _ _ (Subst.ok_mono (Subst.ok_dia hθ hx hw) L) _
+            (Subst.coh_mono (Subst.coh_dia hθ hc hx) L) (Subst.simT_optIn₂_dia hθ hO ι hr hY L) t,
+          Term.subst_congr_eq _ _ _ (Subst.ok_mono (Subst.ok_dia hθ hx' hw') L') _
+            (Subst.coh_mono (Subst.coh_dia hθ hc hx') L')
+            (Subst.simT_optIn₂_dia' hθ hO ι x hr' hY' L') s,
+          ← Term.mono_subst L _ (Subst.ok_dia hθ hx hw) (Subst.coh_dia hθ hc hx),
+          ← Term.mono_subst L' _ (Subst.ok_dia hθ hx' hw') (Subst.coh_dia hθ hc hx')] at ih
+        rw [show Term.mono L (Term.subst ι (θ.dia x (ι x)) (Subst.ok_dia hθ hx hw)
+              (Subst.coh_dia hθ hc hx) t) = Term.mono (Ctx.le_optIn _ (ι x'))
+              (Term.mono (Ctx.le_diaIn_boxIn_optIn' hO ⟨Y, hY⟩) (Term.subst ι (θ.dia x (ι x))
+                (Subst.ok_dia hθ hx hw) (Subst.coh_dia hθ hc hx) t)) from
+            (Term.mono_mono _ _ _).symm,
+          show Term.mono L' (Term.subst ι (θ.dia x' (ι x')) (Subst.ok_dia hθ hx' hw')
+              (Subst.coh_dia hθ hc hx') s) = Term.mono ((Ctx.le_optIn _ (ι x)).optIn (ι x'))
+              (Term.mono (Ctx.le_diaIn_boxIn_optIn' hO ⟨Y', hY'⟩) (Term.subst ι (θ.dia x' (ι x'))
+                (Subst.ok_dia hθ hx' hw') (Subst.coh_dia hθ hc hx') s)) from
+            (Term.mono_mono _ _ _).symm] at ih
+        exact congrArg (fun χ => WFF.box (WFF.imp
+          (WFF.or (WFF.optx hO .arrow (ι x) (Ctx.boxIn_wit_of hO ⟨Y, hY⟩) .top)
+            (WFF.optx hO .arrow (ι x') (Ctx.boxIn_wit_of hO ⟨Y', hY'⟩) .top))
+          (WFF.optx hO .arrow (ι x) (Ctx.boxIn_wit_of hO ⟨Y, hY⟩)
+            (WFF.optx hO .arrow (ι x') (Ctx.boxIn_wit_of hO ⟨Y', hY'⟩) χ)))) ih
 
 /-- `≡` of terms equal with their annotations. -/
 theorem eqH_congr {σ : Signature} {Γ : Ctx} {d : ℕ} (hO : ModalSys.Opt = true) {T : VarType}

@@ -50,7 +50,7 @@ theorem Rel.collapse_shift_same {m : ℕ} {Γ₁ Γ₂ Γ₃ : Ctx}
 
 /-- ⭐**Where shifting then collapsing at one level fixes the addresses, it undoes itself** — the
     formula form of `Term.collapse_shift_same`. -/
-theorem WFF.collapse_shift_same : ∀ {m : ℕ} {Γ₁ Γ₂ Γ₃ : Ctx} {d : ℕ}
+theorem WFF.collapse_shift_same [ModalSys.KeepOff] : ∀ {m : ℕ} {Γ₁ Γ₂ Γ₃ : Ctx} {d : ℕ}
     (hs : Ctx.Shifts m Γ₁ Γ₂) (hc : Ctx.Collapses m Γ₂ Γ₃) (hle : Γ₁.Le Γ₃)
     (_hid : Γ₁.ShiftCollapseId m) (hs₁ : Γ₁.SlotsFrom d) (hs₂ : Γ₂.SlotsFrom d)
     (φ : WFF σ Γ₁ d),
@@ -135,7 +135,8 @@ theorem WFF.collapse_shift_same : ∀ {m : ℕ} {Γ₁ Γ₂ Γ₃ : Ctx} {d : �
             ((hid.diaIn y).insert _ _) ((hs₁.diaIn y).insert _) ((hs₂.diaIn _).insert _) Φ)
       exact hy.elim fun _ hY => key y (hid y _ hY).symm _ _
   | _, _, _, _, _, hs, hc, _, _, _, _, .optx hO _ _ _ _ =>
-      False.elim (by rw [ModalSys.noOpt_of_TFour hc.hT hs.hF] at hO; cases hO)
+      -- `keepOpt` off: T and 4 leave `Opt` off
+      False.elim (by rw [ModalSys.KeepOff.noOpt_of_TFour hc.hT hs.hF] at hO; cases hO)
 
 end CollapseShift
 
@@ -172,6 +173,7 @@ theorem WFF.mono_diaAbsA [ModalSys.NoOpt] {Γ Γ' : Ctx} [Γ.Presented] [Γ'.Pre
         exact .refl _
       · simp only [if_neg hu]
         exact .refl _
+  | .step _ .at => exact .refl _
   | .step _ .box => exact .refl _
   | .step _ .keep => exact .refl _
   | .root _ => exact .refl _
@@ -192,13 +194,12 @@ theorem Subst.shiftCorr_diaAbsA_keep [ModalSys.NoOpt] (hF : ModalSys.Four = true
   refine Subst.shiftCorr_of (Subst.ok_diaAbsA hxA hnb h₀) ?_
   intro v T hlp hv
   match v with
+  | .step u .at =>
+      have := (Ctx.diaIn_at hv).1
+      rw [show ModalSys.keepOpt = false by keepopt_off] at this
+      cases this
   | .step u .dia =>
-      have hux : u = x := by
-        change (if u = x then (match Γ.ref x with | some (.VTypeDia X) => some X | _ => none)
-          else none) = some T at hv
-        split_ifs at hv with h
-        exact h
-      subst hux
+      obtain ⟨-, rfl, -⟩ := Ctx.diaIn_dia hv
       rw [VarSymb.shift_level_zero (rfl : Step.isProj .dia = false),
         Subst.at_nonproj _ (rfl : (VarSymb.step (VarSymb.step u .keep) .dia).lastProj = false)]
       change SubE.Sim T (if VarSymb.step u .keep = VarSymb.step u .keep then

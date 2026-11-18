@@ -284,7 +284,7 @@ theorem datum_of_here [Fact (StageSys.IsMCS T)] (hex : RootWitnessed S T)
     Nonempty (RealDatum σ S T x) := by
   have hex' := mem_of_provable' (T := T) (Δ := [_]) (fun ψ hψ => by
       rw [List.mem_singleton.mp hψ]; exact h)
-    ⟨Proof.here_name hT x ⟨X, hx⟩ (Term.eta (.step x .dia) X (Ctx.ref_diaIn_of hx))
+    ⟨Proof.here_name hT x ⟨X, hx⟩ (Term.eta x.content X (Ctx.ref_diaIn_content hx))
       (Proof.here_beta hT x ⟨X, hx⟩ t bd (Term.unit) (Proof.lookup List.mem_cons_self))⟩
   obtain ⟨i', hi, c, hc, hmem⟩ := hex hex'
   have e : WFF.mono ((S.le hi).insert (.bnd 0) X)
@@ -316,7 +316,8 @@ theorem mem_here_datum [ModalSys.NoOpt]
           (Term.mono (S.le hdk) d.t₀) (Term.mono ((S.le hik).diaIn x) bd))⟩ :
       S.Sentence σ) ∈ T := by
   have hdecl : (S.ctx k).ref x = some (.VTypeDia d.A) := d.hdeclOf k ⟨X, (S.le hik).ref hx⟩
-  have hat := d.hhereAt hmcs.out k hdk hdecl
+  have hat := (congrArg (fun φ => (⟨k, φ⟩ : S.Sentence σ) ∈ T)
+    (WFF.here_congr d.hT (Term.sig_eta_dia hdecl) rfl)).mp (d.hhereAt hmcs.out k hdk hdecl)
   have hmem := mem_of_provable' (T := T) (Δ := [_]) (fun ψ hψ => by
       rw [List.mem_singleton.mp hψ]; exact hat)
     ⟨Proof.here_beta d.hT x ⟨_, hdecl⟩ (Term.mono (S.le hdk) d.t₀)

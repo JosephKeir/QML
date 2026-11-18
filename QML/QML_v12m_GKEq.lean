@@ -116,7 +116,7 @@ theorem sim_box_of_agree {Γ₀ : Ctx} {θ₁ θ₂ : Subst σ Δ}
     Sim Γ₀.boxIn θ₁.box θ₂.box :=
   sim_of (hwit := fun _ y _ hy => by
       change WitE.Sim _ (θ₁.at y).toWit (θ₂.at y).toWit
-      rw [hA y _ (Ctx.boxIn_wit.mp hy).2 (fun h => by cases h)]
+      rw [hA y _ (Ctx.boxIn_wit.mp hy).2.2 (fun h => by cases h)]
       exact .refl _) fun v T _ hv => by
     match v with
     | .step u .box =>
@@ -142,21 +142,25 @@ theorem sim_dia_of_agree {Γ₀ : Ctx} {θ₁ θ₂ : Subst σ Δ}
   sim_of (hwit := fun _ y _ hy => by
       change WitE.Sim _ ((θ₁.at y).toWit.mono (Ctx.le_boxIn_diaIn Δ ιx))
         ((θ₂.at y).toWit.mono (Ctx.le_boxIn_diaIn Δ ιx))
-      rw [hA y _ (Ctx.boxIn_wit.mp (show Γ₀.boxIn.wit y = _ from hy)).2 (fun h => by cases h)]
+      rw [hA y _ (Ctx.boxIn_wit.mp (show Γ₀.boxIn.wit y = _ from hy)).2.2 (fun h => by cases h)]
       exact .refl _) fun v T _ hv => by
     match v with
     | .step u .dia =>
-        change (if u = x then (match Γ₀.ref x with | some (.VTypeDia X) => some X | _ => none)
-          else none) = some T at hv
-        split_ifs at hv with hux
-        · subst hux
-          cases hx : Γ₀.ref u with
-          | none => rw [hx] at hv; cases hv
-          | some U =>
-              change SubE.Sim T (if u = u then (θ₁.at u).diaBody ιx else SubE.hide)
-                (if u = u then (θ₂.at u).diaBody ιx else SubE.hide)
-              rw [if_pos rfl, if_pos rfl, hA u U hx (by rintro rfl; rw [hx] at hv; cases hv)]
-              exact .refl _
+        obtain ⟨-, rfl, hx⟩ := Ctx.diaIn_dia hv
+        change SubE.Sim T (if u = u then (θ₁.at u).diaBody ιx else SubE.hide)
+          (if u = u then (θ₂.at u).diaBody ιx else SubE.hide)
+        rw [if_pos rfl, if_pos rfl, hA u _ hx (fun h => by cases h)]
+        exact .refl _
+    | .step u .at =>
+        -- under T and 4 with `Opt`: the kept identity content of `x`'s entry
+        obtain ⟨hk, rfl, hx⟩ := Ctx.diaIn_at hv
+        change SubE.Sim T
+          (if h : ModalSys.keepOpt = true ∧ VarSymb.step x .keep = .step x .keep then
+            (θ₁.at x).keptAt h.1 ιx else SubE.hide)
+          (if h : ModalSys.keepOpt = true ∧ VarSymb.step x .keep = .step x .keep then
+            (θ₂.at x).keptAt h.1 ιx else SubE.hide)
+        rw [dif_pos ⟨hk, rfl⟩, dif_pos ⟨hk, rfl⟩, hA x _ hx (fun h => by cases h)]
+        exact .refl _
     | .step u .box =>
         obtain ⟨_, hu⟩ := Ctx.boxIn_box (Γ := Γ₀) hv
         change SubE.Sim T ((θ₁.at u).unbox.mono _) ((θ₂.at u).unbox.mono _)

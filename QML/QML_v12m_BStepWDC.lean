@@ -397,7 +397,7 @@ theorem liftBodyWD_unitBodyWDC {lv cls clt : List VarType} (hs : cls <:+ lv) {im
     (co : List (List Step)) (hco : (bcT cls).CompOk co) (cs : List (List Step))
     (hcs : (bcT clt).CompOk cs) (Φ : WFF σ (bodyCtxWD clt cls x E) 1) :
     liftBodyWD hs himgt hx he hcxv (WFF.unitBodyWDC (Γ := ctxOf clt) hS co hco (tupT clt).2
-        (Term.eta (e.step .dia) E (Ctx.ref_diaIn_of he)) cs hcs (packC2X cls co hx _ Φ)) =
+        (Term.eta e.content E (Ctx.ref_diaIn_content he)) cs hcs (packC2X cls co hx _ Φ)) =
       WFF.retxS hS x ⟨X, (ctxOf_le_of_suffix hs).ref hx⟩ (.wit (.boxC (bcT clt) cs hcs) E)
         (Term.pair (tupCompsImg clt imgt himgt cs hcs).2 (Term.eta (.root (.free cxv)) E hcxv))
         (WFF.mono (((ctxOf_le_of_suffix hs).diaIn x).insert (.bnd 0) _) Φ) := by
@@ -435,7 +435,8 @@ theorem liftBodyWD_unitBodyWDC {lv cls clt : List VarType} (hs : cls <:+ lv) {im
     exact .refl _
   · rw [Term.subst_mono]
     refine Term.subst_eta_renAt _ _ _ _ _ _ _ _ ?_
-    rw [Subst.at_nonproj _ rfl, Subst.set_ne _ _ (fun h => by cases h)]
+    rw [VarSymb.content_dia (by keepopt_off), Subst.at_nonproj _ rfl,
+      Subst.set_ne _ _ (fun h => by cases h)]
     slot_rfl
   · rw [WFF.subst_holeAt]
     refine (WFF.holeAt_packC2X _ hx _ _ _ (P' := Term.mono
@@ -461,9 +462,10 @@ theorem liftBodyWD_unitBodyWDC {lv cls clt : List VarType} (hs : cls <:+ lv) {im
           change SubE.mono _ (SubE.diaBody x ((Subst.set _ _ _ (.root (.bnd 0))).proj .snd)) = _
           rw [Subst.set_root]
           change SubE.mono _ (SubE.diaBody x (SubE.tm (Term.diatm x _
-            (Term.eta (x.step .dia) X _)))) = _
+            (Term.eta x.content X _)))) = _
           rw [SubE.diaBody_diatm]
-          rfl
+          exact SubE.tm_sigma (sig_mono _
+            (Term.eta_congr (VarSymb.content_dia (by keepopt_off)) X _ _))
         · exact congrArg (Sigma.mk _) (Term.mono_eta _ _ _ _)
       · exact Term.subst_eta_renAt _ _ _ _ _ _ _ _ (Subst.under_at_slot _ (0 + 1) 0 _ _)
 
@@ -495,7 +497,7 @@ theorem retStepWDB_rev (hS : ModalSys.BStrong = true) {ts tt : NodeSt σ} {A : V
   have hneg := hv.neg_mem_iff.mpr hn
   have hΨ : liftBodyWD hs' himgt hx' he hcxv (WFF.neg (WFF.unitBodyWDC (Γ := ctxOf clt) hS
       ((bcT (A :: cl)).compsAllB ModalSys.T) (VarType.compOk_compsAllB _ rfl _) (tupT clt).2
-      (Term.eta (e.step .dia) E (Ctx.ref_diaIn_of he))
+      (Term.eta e.content E (Ctx.ref_diaIn_content he))
       ((bcT clt).compsAllB ModalSys.T) (VarType.compOk_compsAllB _ rfl _)
       (packC2X (A :: cl) ((bcT (A :: cl)).compsAllB ModalSys.T) hx' _ Φ))) ∈ ts.M := by
     change WFF.neg (liftBodyWD hs' himgt hx' he hcxv _) ∈ ts.M
@@ -505,7 +507,7 @@ theorem retStepWDB_rev (hS : ModalSys.BStrong = true) {ts tt : NodeSt σ} {A : V
   have p₁ : Proof σ (ctxOf (A.bc :: tt.l))
       [retAtomWDB hS himg ht hcxw he (WFF.neg (WFF.unitBodyWDC (Γ := ctxOf clt) hS
         ((bcT (A :: cl)).compsAllB ModalSys.T) (VarType.compOk_compsAllB _ rfl _) (tupT clt).2
-        (Term.eta (e.step .dia) E (Ctx.ref_diaIn_of he))
+        (Term.eta e.content E (Ctx.ref_diaIn_content he))
         ((bcT clt).compsAllB ModalSys.T) (VarType.compOk_compsAllB _ rfl _)
         (packC2X (A :: cl) ((bcT (A :: cl)).compsAllB ModalSys.T) hx' _ Φ)))]
       (WFF.retxS hS e he'' (.wit (tupShape ModalSys.T rfl (A :: cl)) X)
@@ -513,7 +515,7 @@ theorem retStepWDB_rev (hS : ModalSys.BStrong = true) {ts tt : NodeSt σ} {A : V
             (VarType.compOk_compsAllB _ rfl _)).2 (Term.eta (.root (.free cxw)) X hcxw'))
         (WFF.neg (WFF.unitBodyWDC hS ((bcT (A :: cl)).compsAllB ModalSys.T)
           (VarType.compOk_compsAllB _ rfl _) (Term.mono hle.boxIn (tupT clt).2)
-          (Term.eta (e.step .dia) E (Ctx.ref_diaIn_of (hle.ref he)))
+          (Term.eta e.content E (Ctx.ref_diaIn_content (hle.ref he)))
           ((bcT clt).compsAllB ModalSys.T) (VarType.compOk_compsAllB _ rfl _)
           (packC2X (A :: cl) ((bcT (A :: cl)).compsAllB ModalSys.T) hx' _ Φ)))) := by
     refine Proof.conv ?_ (Proof.lookup List.mem_cons_self)
@@ -526,7 +528,7 @@ theorem retStepWDB_rev (hS : ModalSys.BStrong = true) {ts tt : NodeSt σ} {A : V
           (extImg img cl.length tt.l.length) (imgOk_ext himg) _
           (VarType.compOk_compsAllB _ rfl _)).2 (Term.eta (.root (.free cxw)) X hcxw'))
         (Term.pair (Term.boxtm (Term.mono hle.boxIn (tupT clt).2))
-          (Term.diatm e he'' (Term.eta (e.step .dia) E (Ctx.ref_diaIn_of (hle.ref he))))))
+          (Term.diatm e he'' (Term.eta e.content E (Ctx.ref_diaIn_content (hle.ref he))))))
         (packC2X (A :: cl) ((bcT (A :: cl)).compsAllB ModalSys.T) hx' _ Φ)) :=
     Proof.conv ((holeRead_packC2X (imgOk_ext himg) _ _ hx' _ _ Φ).trans
       (holeRead_tupImgT_pack2WD ht' (imgOk_ext himg) he hx' hcxw' Φ)).symm
@@ -534,7 +536,7 @@ theorem retStepWDB_rev (hS : ModalSys.BStrong = true) {ts tt : NodeSt σ} {A : V
   have p₃ : Proof σ (ctxOf (A.bc :: tt.l))
       [retAtomWDB hS himg ht hcxw he (WFF.neg (WFF.unitBodyWDC (Γ := ctxOf clt) hS
         ((bcT (A :: cl)).compsAllB ModalSys.T) (VarType.compOk_compsAllB _ rfl _) (tupT clt).2
-        (Term.eta (e.step .dia) E (Ctx.ref_diaIn_of he))
+        (Term.eta e.content E (Ctx.ref_diaIn_content he))
         ((bcT clt).compsAllB ModalSys.T) (VarType.compOk_compsAllB _ rfl _)
         (packC2X (A :: cl) ((bcT (A :: cl)).compsAllB ModalSys.T) hx' _ Φ))),
         liftBodyWD ht' (imgOk_ext himg) he hx' hcxw' Φ] .bot :=

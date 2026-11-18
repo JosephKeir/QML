@@ -337,19 +337,21 @@ theorem ok_pullS (hF : ModalSys.Four = true) {σ : Signature} {Γ : Ctx} {l : Li
   by_cases hvz : v = .step z .dia
   · subst hvz
     have hZ : T = Z := by
-      change (if z = z then (match (ctxOf l).ref z with | some (.VTypeDia X) => some X | _ => none)
-        else none) = some T at hv
-      rw [if_pos rfl, hz] at hv
-      exact (Option.some.inj hv).symm
+      obtain ⟨-, -, hv⟩ := Ctx.diaIn_dia hv
+      rw [hz] at hv
+      cases hv
+      rfl
     subst hZ
     rw [pullS_dia]
     exact Ctx.ref_fst_of hxd
   · have hb : (ctxOf l).boxIn v = some T := by
       match v, hv with
       | .step u .dia, hv =>
-          change (if u = z then _ else none) = some T at hv
-          split_ifs at hv with h
-          · exact absurd (congrArg (VarSymb.step · Step.dia) h) hvz
+          exact absurd (congrArg (VarSymb.step · Step.dia) (Ctx.diaIn_dia hv).2.1) hvz
+      | .step u .at, hv =>
+          have := (Ctx.diaIn_at hv).1
+          rw [show ModalSys.keepOpt = false by keepopt_off] at this
+          cases this
       | .root _, hv => exact hv
       | .step _ .fst, hv => exact hv
       | .step _ .snd, hv => exact hv
@@ -396,9 +398,11 @@ theorem coh_pullS (hF : ModalSys.Four = true) {σ : Signature} {Γ : Ctx} {l : L
   · have hb : (ctxOf l).boxIn v = some T := by
       match v, hv with
       | .step u .dia, hv =>
-          change (if u = z then _ else none) = some T at hv
-          split_ifs at hv with h
-          · exact absurd (congrArg (VarSymb.step · Step.dia) h) hvz
+          exact absurd (congrArg (VarSymb.step · Step.dia) (Ctx.diaIn_dia hv).2.1) hvz
+      | .step u .at, hv =>
+          have := (Ctx.diaIn_at hv).1
+          rw [show ModalSys.keepOpt = false by keepopt_off] at this
+          cases this
       | .root _, hv => exact hv
       | .step _ .fst, hv => exact hv
       | .step _ .snd, hv => exact hv
@@ -533,9 +537,11 @@ theorem diaIn_boxIn_of_ne' {Γ : Ctx} {z v : VarSymb} {T : VarType} (hv : Γ.dia
     (hvz : v ≠ .step z .dia) : Γ.boxIn v = some T := by
   match v, hv with
   | .step u .dia, hv =>
-      change (if u = z then _ else none) = some T at hv
-      split_ifs at hv with h
-      · exact absurd (congrArg (VarSymb.step · Step.dia) h) hvz
+      exact absurd (congrArg (VarSymb.step · Step.dia) (Ctx.diaIn_dia hv).2.1) hvz
+  | .step u .at, hv =>
+      have := (Ctx.diaIn_at hv).1
+      rw [show ModalSys.keepOpt = false by keepopt_off] at this
+      cases this
   | .root _, hv => exact hv
   | .step _ .fst, hv => exact hv
   | .step _ .snd, hv => exact hv
@@ -552,10 +558,10 @@ theorem ok_pullD (hF : ModalSys.Four = true) {σ : Signature} {Γ : Ctx} {l : Li
   by_cases hvz : v = .step z .dia
   · subst hvz
     have hZ : T = Z := by
-      change (if z = z then (match (ctxOf l).ref z with | some (.VTypeDia X) => some X | _ => none)
-        else none) = some T at hv
-      rw [if_pos rfl, hz] at hv
-      exact (Option.some.inj hv).symm
+      obtain ⟨-, -, hv⟩ := Ctx.diaIn_dia hv
+      rw [hz] at hv
+      cases hv
+      rfl
     subst hZ
     rw [pullD_dia]
     exact Ctx.ref_diaIn_of hx

@@ -66,9 +66,8 @@ theorem WFF.subst_realHyp_single (hT : ModalSys.T = true) (hO : ModalSys.Opt = t
     intro Ω b b' s s' e
     cases e
     rfl
-  have hcol : (VarSymb.step (.root (.free c)) .dia).collapse 0 =
-      .step (.root (.free c)) .at := by
-    simp [VarSymb.collapse, Step.diaZero, Step.isProj, hO]
+  have hcol : (VarSymb.root (.free c)).content.collapse 0 =
+      .step (.root (.free c)) .at := VarSymb.collapse_content_zero_opt hO _
   have hat₁ : ((Subst.single (.free c₀) e).optInT (.root (.free c₀))
       (.root (.free c))).at (.step (.root (.free c₀)) .at) =
       .tm (Term.eta (.step (.root (.free c)) .at) A (Ctx.ref_optInT_content hwΔ)) := by
@@ -152,20 +151,19 @@ theorem sig_readNames' {ν : VarSymb → Option VarSymb} {k : ℕ} {Γ₁ Γ₂ 
 theorem selfTerm_eta {w : World σ N₀} {c : ℕ} (hs : SelfIn hO w (.root (.free c)))
     {i : ℕ × ℕ} {A : VarType} (hc : (w.L.ctx i).ref (.root (.free c)) = some (.VTypeDia A))
     (hA : A = hs.name.A) :
-    (⟨_, (selfTerm hs (Ctx.Le.refl _) (Term.eta (.step (.root (.free c)) .dia) A
-        (Ctx.ref_diaIn_of hc))).2⟩ : Σ b, Term σ (w.L.ctx (i ⊔ hs.name.i₀)) A b) =
+    (⟨_, (selfTerm hs (Ctx.Le.refl _) (Term.eta (VarSymb.root (.free c)).content A
+        (Ctx.ref_diaIn_content hc))).2⟩ : Σ b, Term σ (w.L.ctx (i ⊔ hs.name.i₀)) A b) =
       ⟨_, Term.eta (.root (.free hs.name.c)) A (hA ▸ hs.declName le_sup_right)⟩ := by
   subst hA
-  have hcol : (VarSymb.step (.root (.free c)) .dia).collapse 0 =
-      .step (.root (.free c)) .at := by
-    simp [VarSymb.collapse, Step.diaZero, Step.isProj, hO]
+  have hcol : (VarSymb.root (.free c)).content.collapse 0 =
+      .step (.root (.free c)) .at := VarSymb.collapse_content_zero_opt hO _
   change (⟨_, Term.readNames _ (Term.collapse _ (Term.mono _ (Term.eta _ _ _)))⟩ :
     Σ b, Term σ (w.L.ctx (i ⊔ hs.name.i₀)) _ b) = _
   rw [Term.mono_eta]
   have hxT := Ctx.witT_of hs.1 hO (hs.decl (le_sup_right : hs.name.i₀ ≤ i ⊔ hs.name.i₀))
   have e₁ := (Term.collapse_eta (σ := σ)
     (Ctx.collapses_diaIn_optInT hs.1 hO _ (hs.decl (le_sup_right : hs.name.i₀ ≤ i ⊔ hs.name.i₀)))
-    _ _ ((Ctx.Le.refl _).ref (Ctx.ref_diaIn_of ((w.L.ctx_le le_sup_left).ref hc)))).trans
+    _ _ ((Ctx.Le.refl _).ref (Ctx.ref_diaIn_content ((w.L.ctx_le le_sup_left).ref hc)))).trans
     (Term.eta_congr hcol hs.name.A _ (Ctx.ref_optInT_content hxT))
   refine (sig_readNames' _ e₁).trans ((Term.readNames_eta _ _ _ _).trans
     (Term.eta_congr ?_ _ _ _))
@@ -191,8 +189,8 @@ theorem posRet_rden (hT : ModalSys.T = true) (hTS : ModalSys.TStrongW = true) (w
   -- the content at the self arrow, read at the name, is the term's object
   have key : ∀ hs' : SelfIn hO w (.root (.free c)),
       rdenO hO w (i' ⊔ hs'.name.i₀) (Ctx.Le.refl _)
-          (selfTerm hs' (Ctx.Le.refl _) (Term.eta (.step (.root (.free c)) .dia) A
-            (Ctx.ref_diaIn_of hc))).2 =
+          (selfTerm hs' (Ctx.Le.refl _) (Term.eta (VarSymb.root (.free c)).content A
+            (Ctx.ref_diaIn_content hc))).2 =
         rdenO hO w i (Ctx.Le.refl _) t := by
     intro hs'
     set K := i' ⊔ hs'.name.i₀

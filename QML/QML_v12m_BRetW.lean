@@ -96,7 +96,7 @@ theorem RetInvW.birth (hS : ModalSys.BStrong = true) (hB : ModalSys.B = true)
   have hle := ctxOf_le_of_suffix hs
   have hx' : ∃ X', (ctxOf tv.l).ref x = some (.VTypeDia X') := ⟨X, hle.ref hx⟩
   have hread : WFF.holeRead (Term.pair (Term.boxtm (Term.mono hle.boxIn (tupT cls).2))
-      (Term.diatm x hx' (Term.eta (x.step .dia) X (Ctx.ref_diaIn_of (hle.ref hx)))))
+      (Term.diatm x hx' (Term.eta x.content X (Ctx.ref_diaIn_content (hle.ref hx)))))
       (WFF.holeAt ((Ctx.NoSlots.slots (Γ := Ctx.empty)).insert _)
         (Term.pair Term.unit (Term.eta (.root (.bnd 0)) _ (Ctx.ref_insert_root _ (.bnd 0) _)))
         (pack2 [] (RShape.wit (.box (bcT cls)) X).ty Φ)) = liftBodyW hs himgt hx Φ := by
@@ -106,7 +106,7 @@ theorem RetInvW.birth (hS : ModalSys.BStrong = true) (hB : ModalSys.B = true)
     ⟨Proof.ret_unitW_base hS hB hx' _ _ _
       (Proof.conv hread.symm (Proof.lookup List.mem_cons_self))⟩⟩
   have hbox' : WFF.mono hle (WFF.boxx x ⟨X, hx⟩ (WFF.unitBaseW (Γ := ctxOf cls) hS (tupT cls).2
-      (Term.eta (x.step .dia) X (Ctx.ref_diaIn_of hx))
+      (Term.eta x.content X (Ctx.ref_diaIn_content hx))
       (WFF.holeAt ((Ctx.NoSlots.slots (Γ := Ctx.empty)).insert _)
         (Term.pair Term.unit (Term.eta (.root (.bnd 0)) _ (Ctx.ref_insert_root _ (.bnd 0) _)))
         (pack2 [] (RShape.wit (.box (bcT cls)) X).ty Φ)))) ∈ tv.M := by
@@ -122,7 +122,8 @@ theorem RetInvW.birth (hS : ModalSys.BStrong = true) (hB : ModalSys.B = true)
       (Subst.simT_of fun v T _ hv => ?_) _).trans (subst_arrow_tupT cls himgs)
     obtain ⟨u, rfl, _⟩ := boxIn_item hv
     exact .refl _
-  · exact Term.subst_eta_renAt _ _ _ _ _ _ _ _ (by rw [Subst.at_nonproj _ rfl]; exact if_pos rfl)
+  · exact Term.subst_eta_renAt _ _ _ _ _ _ _ _ (by
+      rw [VarSymb.content_dia (by keepopt_off), Subst.at_nonproj _ rfl]; exact if_pos rfl)
   · rw [WFF.subst_holeAt]
     refine (WFF.holeAt_congr _ (Term.subst_eta_renAt _ _ _ _ _ _ _
       (Ctx.ref_insert_root _ (.bnd 0) _) (Subst.under_at_slot _ _ _ _ _)) _).trans ?_
@@ -1375,17 +1376,18 @@ theorem liftBodyW_unitBodyD {lv cls clt : List VarType} (hs : cls <:+ lv) {imgt 
       · exact congrArg (Sigma.mk _) (by rw [Term.mono_mono, Term.mono_mono])
     · refine (Term.subst_eta_tm _ _ _ _ _ _
         (Term.mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := (ctxOf lv).diaIn x)).root _)
-          (Term.eta (x.step .dia) X (Ctx.ref_diaIn_of (hle.ref hx)))) ?_).trans ?_
+          (Term.eta x.content X (Ctx.ref_diaIn_content (hle.ref hx)))) ?_).trans ?_
       · rw [Subst.at_under_ne _ _ _ (fun h => by cases h), Subst.at_nonproj _ rfl]
         dsimp only [Subst.dia]
         rw [if_pos rfl, Subst.at_proj _ _ rfl]
         change SubE.mono _ (SubE.diaBody x ((Subst.set _ _ _ (.root (.bnd 0))).proj .snd)) = _
         rw [Subst.set_root]
         change SubE.mono _ (SubE.diaBody x (SubE.tm (Term.diatm x _
-          (Term.eta (x.step .dia) X _)))) = _
+          (Term.eta x.content X _)))) = _
         rw [SubE.diaBody_diatm]
         rfl
-      · exact congrArg (Sigma.mk _) (Term.mono_eta _ _ _ _)
+      · exact (congrArg (Sigma.mk _) (Term.mono_eta _ _ _ _)).trans
+          (Term.eta_congr (VarSymb.content_dia (by keepopt_off)) X _ _)
     · exact Term.subst_eta_renAt _ _ _ _ _ _ _ _ (Subst.under_at_slot _ (0 + 1) 0 _ _)
 
 /-- ⭐**Cross-arrow preservation along a witness arrow**: committing the parent's next root along
@@ -1464,7 +1466,7 @@ theorem liftBodyX_unitBodyW {lv cls clt : List VarType} (hs : cls <:+ lv) {imgt 
     (hcx : (ctxOf lv).ref (.root (.free cx)) = some X) (hS : ModalSys.BStrong = true)
     (Φ : WFF σ (bodyCtxW clt cls X) 1) :
     liftBodyX hs himgt hx hcx (WFF.unitBodyW (Γ := ctxOf clt) hS (tupT clt).2
-        (Term.eta (x.step .dia) X (Ctx.ref_diaIn_of hx))
+        (Term.eta x.content X (Ctx.ref_diaIn_content hx))
         (pack2 cls (RShape.wit (.box (bcT clt)) X).ty Φ)) =
       WFF.retS hS (.wit (.box (bcT clt)) X)
         (Term.pair (tupImgT clt imgt himgt).2 (Term.eta (.root (.free cx)) X hcx))
@@ -1480,7 +1482,8 @@ theorem liftBodyX_unitBodyW {lv cls clt : List VarType} (hs : cls <:+ lv) {imgt 
     exact .refl _
   · rw [Term.subst_mono]
     refine Term.subst_eta_renAt _ _ _ _ _ _ _ _ ?_
-    rw [Subst.at_nonproj _ rfl, Subst.set_ne _ _ (fun h => by cases h)]
+    rw [VarSymb.content_dia (by keepopt_off), Subst.at_nonproj _ rfl,
+      Subst.set_ne _ _ (fun h => by cases h)]
     slot_rfl
   · rw [WFF.subst_holeAt]
     refine (WFF.holeAt_congr _ ?_ _).trans (holeAt_tupT_pack2 (ctxOf_le_of_suffix hs).boxIn Φ)
@@ -1521,7 +1524,7 @@ theorem retStepX_rev (hS : ModalSys.BStrong = true) {tk tp : NodeSt σ} {cls clt
   by_contra hn
   have hneg := hk.neg_mem_iff.mpr hn
   have hΨ : liftBodyX hs' himgt hx hcx (WFF.neg (WFF.unitBodyW (Γ := ctxOf clt) hS (tupT clt).2
-      (Term.eta (x.step .dia) X (Ctx.ref_diaIn_of hx))
+      (Term.eta x.content X (Ctx.ref_diaIn_content hx))
       (pack2 (nextTy tk.l cls :: cls) (RShape.wit (.box (bcT clt)) X).ty Φ))) ∈
       tk.M := by
     change WFF.neg (liftBodyX hs' himgt hx hcx _) ∈ tk.M
@@ -1530,13 +1533,13 @@ theorem retStepX_rev (hS : ModalSys.BStrong = true) {tk tp : NodeSt σ} {cls clt
   have hret := hsub (Or.inr ⟨_, hΨ, rfl⟩)
   have p₁ : Proof σ (ctxOf ((nextTy tk.l cls).bc :: tp.l))
       [retAtomX hS himgs ht hx (WFF.neg (WFF.unitBodyW (Γ := ctxOf clt) hS (tupT clt).2
-        (Term.eta (x.step .dia) X (Ctx.ref_diaIn_of hx))
+        (Term.eta x.content X (Ctx.ref_diaIn_content hx))
         (pack2 (nextTy tk.l cls :: cls) (RShape.wit (.box (bcT clt)) X).ty Φ)))]
       (WFF.retx hS x hx''
         (tupImgT (nextTy tk.l cls :: cls) (extImg imgs cls.length tp.l.length)
           (imgOk_ext himgs)).2
         (WFF.neg (WFF.unitBodyW hS (Term.mono hle.boxIn (tupT clt).2)
-          (Term.eta (x.step .dia) X (Ctx.ref_diaIn_of (hle.ref hx)))
+          (Term.eta x.content X (Ctx.ref_diaIn_content (hle.ref hx)))
           (pack2 (nextTy tk.l cls :: cls) (RShape.wit (.box (bcT clt)) X).ty Φ)))) := by
     refine Proof.conv ?_ (Proof.lookup List.mem_cons_self)
     unfold retAtomX
@@ -1548,13 +1551,13 @@ theorem retStepX_rev (hS : ModalSys.BStrong = true) {tk tp : NodeSt σ} {cls clt
       (WFF.holeRead (Term.pair (tupImgT (nextTy tk.l cls :: cls)
           (extImg imgs cls.length tp.l.length) (imgOk_ext himgs)).2
         (Term.pair (Term.boxtm (Term.mono hle.boxIn (tupT clt).2))
-          (Term.diatm x hx'' (Term.eta (x.step .dia) X (Ctx.ref_diaIn_of (hle.ref hx))))))
+          (Term.diatm x hx'' (Term.eta x.content X (Ctx.ref_diaIn_content (hle.ref hx))))))
         (pack2 (nextTy tk.l cls :: cls) (RShape.wit (.box (bcT clt)) X).ty Φ)) :=
     Proof.conv (holeRead_tupImgT_pack2 (imgOk_ext himgs) _ Φ).symm
       (Proof.lookup List.mem_cons_self)
   have p₃ : Proof σ (ctxOf ((nextTy tk.l cls).bc :: tp.l))
       [retAtomX hS himgs ht hx (WFF.neg (WFF.unitBodyW (Γ := ctxOf clt) hS (tupT clt).2
-        (Term.eta (x.step .dia) X (Ctx.ref_diaIn_of hx))
+        (Term.eta x.content X (Ctx.ref_diaIn_content hx))
         (pack2 (nextTy tk.l cls :: cls) (RShape.wit (.box (bcT clt)) X).ty Φ))),
         liftBodyW ht' (imgOk_ext himgs) hx Φ] .bot :=
     Proof.retx_absurd hS hx'' _ _ (ctxOf_fresh (l := (nextTy tk.l cls).bc :: tp.l) le_rfl)

@@ -148,9 +148,10 @@ theorem WFF.mono_hereRead {Γ Γ' : Ctx} [Γ.NoSlots] [Γ'.NoSlots] (hT : ModalS
 
 theorem WFF.mono_viewRead {Γ Γ' : Ctx} [Γ.NoSlots] [Γ'.NoSlots] (h : Γ.Le Γ') {c : ℕ}
     (hc : Γ.RootFresh (.free c)) (hc' : Γ'.RootFresh (.free c)) (A : VarType)
-    (ψ : WFF σ (Γ.boxIn.insert (.bnd 0) A) 1) :
-    WFF.mono ((h.insert (.free c) (.VTypeDia A)).diaIn (.root (.free c))) (WFF.viewRead c hc A ψ) =
-      WFF.viewRead c hc' A (WFF.mono (h.boxIn.insert (.bnd 0) A) ψ) := by
+    (ψ : WFF σ (Γ.boxIn.insert (.bnd 0) A) 1) (hk : ModalSys.keepOpt = false := by keepopt_off) :
+    WFF.mono ((h.insert (.free c) (.VTypeDia A)).diaIn (.root (.free c)))
+        (WFF.viewRead c hc A ψ hk) =
+      WFF.viewRead c hc' A (WFF.mono (h.boxIn.insert (.bnd 0) A) ψ) hk := by
   unfold WFF.viewRead WFF.renameRoot
   rw [WFF.mono_subst, WFF.subst_mono]
   refine WFF.subst_congr _ _ _ _ _ _ _ _ ?_ ψ

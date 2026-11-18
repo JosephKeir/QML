@@ -79,20 +79,22 @@ theorem preShift_dia {k : ℕ} {Γ : Ctx} {Ψ Ψ' : Subst σ Δ} (hp : PreShift 
   intro v T _ hv
   match v with
   | .step u .dia =>
-      change (if u = x then (match Γ.ref x with | some (.VTypeDia X) => some X | _ => none)
-        else none) = some T at hv
-      split_ifs at hv with hux
-      subst hux
-      cases hx : Γ.ref u with
-      | none => rw [hx] at hv; cases hv
-      | some U =>
-          rw [hx] at hv
-          cases U <;> try cases hv
-          rw [VarSymb.shift_level_succ rfl, at_nonproj _ rfl]
-          change SubE.Sim _ (if u.shift k = u.shift k then (Ψ.at (u.shift k)).diaBody ιx
-            else SubE.hide) (if u = u then (Ψ'.at u).diaBody ιx else SubE.hide)
-          rw [if_pos rfl, if_pos rfl]
-          exact (hp u _ hx).diaBody hw
+      obtain ⟨hk, rfl, hx⟩ := Ctx.diaIn_dia hv
+      rw [VarSymb.shift_level_succ rfl, at_nonproj _ rfl]
+      change SubE.Sim _ (if u.shift k = u.shift k then (Ψ.at (u.shift k)).diaBody ιx
+        else SubE.hide) (if u = u then (Ψ'.at u).diaBody ιx else SubE.hide)
+      rw [if_pos rfl, if_pos rfl]
+      exact (hp u _ hx).diaBody hk hw
+  | .step u .at =>
+      obtain ⟨hk, rfl, hx⟩ := Ctx.diaIn_at hv
+      rw [VarSymb.shift_proj rfl, VarSymb.shift_level_succ rfl, at_nonproj _ rfl]
+      change SubE.Sim _
+        (if h : ModalSys.keepOpt = true ∧ VarSymb.step (x.shift k) .keep = .step (x.shift k) .keep
+          then (Ψ.at (x.shift k)).keptAt h.1 ιx else SubE.hide)
+        (if h : ModalSys.keepOpt = true ∧ VarSymb.step x .keep = .step x .keep then
+          (Ψ'.at x).keptAt h.1 ιx else SubE.hide)
+      rw [dif_pos ⟨hk, rfl⟩, dif_pos ⟨hk, rfl⟩]
+      exact (hp x _ hx).keptAt hk hw
   | .step u .box =>
       have hu := Ctx.boxIn_step_box (Γ := Γ) hv
       rw [VarSymb.shift_level_succ rfl, at_nonproj _ rfl]
@@ -207,8 +209,8 @@ def PreShiftW (k : ℕ) (Γ : Ctx) (Ψ Ψ' : Subst σ Δ) : Prop :=
 
 theorem preShiftW_box {k : ℕ} {Γ : Ctx} {Ψ Ψ' : Subst σ Δ} (hp : PreShift k Γ Ψ Ψ') :
     PreShiftW (k + 1) Γ.boxIn Ψ.box Ψ'.box := fun y X hy => by
-  obtain ⟨hO, hr⟩ := Ctx.boxIn_wit.mp hy
-  exact (hp y _ hr).toWit hO
+  obtain ⟨hO, hk, hr⟩ := Ctx.boxIn_wit.mp hy
+  exact (hp y _ hr).toWit hO hk
 
 theorem preShiftW_dia {k : ℕ} {Γ : Ctx} {Ψ Ψ' : Subst σ Δ} (hp : PreShift k Γ Ψ Ψ')
     (x : VarSymb) {xk ιx : VarSymb} :
@@ -243,6 +245,35 @@ theorem preShift_optIn {k : ℕ} {Γ Γ' : Ctx} {Ψ Ψ' : Subst σ Δ} {ι : Var
   · rw [Ctx.optIn_ne hcv] at hv
     have href : Γ.ref v = some T := (Ctx.ref_nonproj Γ hlp).trans hv
     rw [at_optIn_of hc hO hy' hz _ _ (C v T href), optIn_ne Ψ' z hcv]
+    have h₁ := hp v T href
+    rw [at_nonproj Ψ' hlp] at h₁
+    exact h₁.mono _
+
+theorem preShiftW_optInT {k : ℕ} {Γ : Ctx} {Ψ Ψ' : Subst σ Δ} (hpw : PreShiftW k Γ Ψ Ψ')
+    (y z : VarSymb) :
+    PreShiftW k (Γ.optInT y) (Ψ.optInT (y.shift k) z) (Ψ'.optInT y z) := fun y' X hy =>
+  (hpw y' X hy).mono (Ctx.le_optInT Δ z)
+
+/-- ⭐**An identity view pre-shifts into the shifted object's identity view** (T + 4 with `Opt`,
+    docs §12.53): the content `y.at` by the entries' identity contents (`SubE.Sim.atBody`). -/
+theorem preShift_optInT {k : ℕ} {Γ Γ' : Ctx} {Ψ Ψ' : Subst σ Δ} {ι : VarSymb → VarSymb}
+    (C : Ctx.Shifts k Γ Γ') (hc : Coh ι Γ' Ψ) (hp : PreShift k Γ Ψ Ψ') {y : VarSymb}
+    {X : VarType} (hy : Γ.witT y = some X) {z : VarSymb}
+    (hz : (Ψ.at (y.shift k)).idxAlong [] = z) :
+    PreShift k (Γ.optInT y) (Ψ.optInT (y.shift k) z) (Ψ'.optInT y z) := by
+  obtain ⟨hT, hO, hr⟩ := Ctx.witT_spec hy
+  have hy' : Γ'.witT (y.shift k) = some X := C.witT hy
+  refine preShift_of ?_
+  intro v T hlp hv
+  by_cases hcv : v = .step y .at
+  · subst hcv
+    rw [Ctx.optInT_content hy] at hv
+    cases hv
+    rw [VarSymb.shift_proj (s := Step.at) rfl, at_nonproj _ rfl, optInT_content, optInT_content]
+    exact (hp y _ hr).atBody hT hO hz
+  · rw [Ctx.optInT_ne hcv] at hv
+    have href : Γ.ref v = some T := (Ctx.ref_nonproj Γ hlp).trans hv
+    rw [at_optInT_of hc hy' hz _ _ (C v T href), optInT_ne Ψ' z hcv]
     have h₁ := hp v T href
     rw [at_nonproj Ψ' hlp] at h₁
     exact h₁.mono _
@@ -358,9 +389,34 @@ theorem WFF.subst_shift : {k : ℕ} → {ι ι' : VarSymb → VarSymb} → {Γ �
           (Subst.preShift_optIn C hc hp (hpw hO) hO hX hwz) φ
           fun hO' => Subst.preShiftW_optIn (hpw hO') y _)
       exact key _ _ hι hw _ _ _ _ _ _ _ _
-  | _, _, _, _, _, _, _, _, C, _, _, _, _, _, _, _, _, _, _, .optx _ .ident _ hy _, _ =>
-      -- T + 4 with `Opt` (docs §12.53, 4b): the identity kind under `keepOnly`
-      hy.elim fun _ hX => (Ctx.witT_four_absurd hX C.hF).elim
+  | k, ι, ι', Γ, Γ', Δ, _, d', C, hΓ, hΓ', Ψ, hΨ, hc, Ψ', hΨ', hc', hΔ, hp,
+      .optx hO .ident y hy φ, hpw => by
+      -- T + 4 with `Opt` (docs §12.53, 4b): the identity view pre-shifts
+      obtain ⟨X, hX⟩ := hy
+      obtain ⟨-, -, hr⟩ := Ctx.witT_spec hX
+      have hw : (Ψ.at (y.shift k)).idxAlong [] = ι (y.shift k) := hc _ _ (C y _ hr) []
+      have hw' : (Ψ'.at y).idxAlong [] = ι' y := hc' y _ hr []
+      have hι : ι (y.shift k) = ι' y := hw.symm.trans ((hp y _ hr).idx.trans hw')
+      have key : ∀ (z z' : VarSymb) (_hz : z = z') (hwz : (Ψ.at (y.shift k)).idxAlong [] = z)
+          (P : ∃ Z, Δ.witT z = some Z)
+          (p : Subst.Ok (Γ'.optInT (y.shift k)) (Ψ.optInT (y.shift k) z))
+          (q : Subst.Coh ι (Γ'.optInT (y.shift k)) (Ψ.optInT (y.shift k) z))
+          (hΔz : (Δ.optInT z).SlotsFrom d') (P' : ∃ Z, Δ.witT z' = some Z)
+          (p' : Subst.Ok (Γ.optInT y) (Ψ'.optInT y z'))
+          (q' : Subst.Coh ι' (Γ.optInT y) (Ψ'.optInT y z'))
+          (hΔz' : (Δ.optInT z').SlotsFrom d'),
+          (WFF.optx hO .ident z P (WFF.subst ι (Ψ.optInT (y.shift k) z) p q
+              (hΓ'.optInT (y.shift k)) hΔz (WFF.shift (C.optInT hX) (hΓ.optInT y) φ)) :
+                WFF σ Δ d') =
+            WFF.optx hO .ident z' P' (WFF.subst ι' (Ψ'.optInT y z') p' q' (hΓ.optInT y) hΔz' φ)
+          := by
+        intro z z' hz hwz P p q hΔz P' p' q' hΔz'
+        subst hz
+        exact congrArg (WFF.optx hO .ident z _) (WFF.subst_shift (C.optInT hX) (hΓ.optInT y)
+          (hΓ'.optInT (y.shift k)) _ p q _ p' q' hΔz
+          (Subst.preShift_optInT C hc hp hX hwz) φ
+          fun hO' => Subst.preShiftW_optInT (hpw hO') y _)
+      exact key _ _ hι hw _ _ _ _ _ _ _ _
   | _, _, _, _, _, _, _, _, C, _, _, Ψ, hΨ, hc, Ψ', hΨ', hc', _, hp, .here hT s t hO, _ =>
       WFF.here_congr hT (Term.subst_shift C Ψ hΨ hc Ψ' hΨ' hc' hp s)
         (Term.subst_shift C Ψ hΨ hc Ψ' hΨ' hc' hp t)

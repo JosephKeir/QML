@@ -862,9 +862,10 @@ theorem liftBodyDR_unitBodyDC_thetaD (hS : ModalSys.BStrong = true) (l : List Va
         ((Subst.set _ _ _ (.root (.bnd 0))).proj .snd)) = _
       rw [Subst.set_root]
       change SubE.mono _ (SubE.diaBody (.root (.free 1)) (SubE.tm (Term.diatm (.root (.free 1)) _
-        (Term.eta ((VarSymb.root (.free 1)).step .dia) X _)))) = _
+        (Term.eta (VarSymb.root (.free 1)).content X _)))) = _
       rw [SubE.diaBody_diatm]
-      rfl
+      exact SubE.tm_sigma (sig_mono _
+        (Term.eta_congr (VarSymb.content_dia (by keepopt_off)) X _ _))
     · unfold thetaD
       refine (WFF.subst_holeAt _ _ _ _ _ _ _).trans ?_
       refine (WFF.holeAt_congr _ (sig_pair (sig_pair ?_ (Term.holeAt_pair_fst_snd _ _ _))

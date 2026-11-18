@@ -30,6 +30,12 @@ set_option linter.unusedSectionVars false
 
 variable [ModalSys]
 
+-- `GKN` with T and 4 together with `Opt` is 4e's (docs §12.53): its `◇` views have no identity
+-- readings here, a scope assumption (section variable, unused-variables linter off).
+set_option linter.unusedSectionVars false
+
+variable [ModalSys.KeepOff]
+
 /-- Every root by `er`, everything else by `θ`. -/
 def Subst.rootsRen {σ : Signature} {Δ : Ctx} (θ : Subst σ Δ) (er : Root → SubE σ Δ) :
     Subst σ Δ where
@@ -690,14 +696,14 @@ theorem _root_.V12M.Subst.dia_eq_mono_of {Γ Δ Δ' : Ctx} {θ : Subst σ Δ} {�
   intro v U _ hv
   match v with
   | .step w .dia =>
-      change (if w = x then (match Γ.ref x with | some (.VTypeDia X) => some X | _ => none)
-        else none) = some U at hv
-      change (if w = x then (θ'.at x).diaBody ιx else SubE.hide) =
-        SubE.mono _ (if w = x then (θ.at x).diaBody ιx else SubE.hide)
-      split_ifs at hv ⊢ with hwx
-      · cases hx : Γ.ref x with
-        | none => rw [hx] at hv; cases hv
-        | some X => rw [hat x X hx, SubE.diaBody_mono]
+      obtain ⟨-, rfl, hx⟩ := Ctx.diaIn_dia hv
+      change (if w = w then (θ'.at w).diaBody ιx else SubE.hide) =
+        SubE.mono _ (if w = w then (θ.at w).diaBody ιx else SubE.hide)
+      rw [if_pos rfl, if_pos rfl, hat w _ hx, SubE.diaBody_mono]
+  | .step w .at =>
+      have := (Ctx.diaIn_at hv).1
+      rw [ModalSys.KeepOff.keepOff] at this
+      cases this
   | .step w .box =>
       change ((θ'.at w).unbox).mono _ = (((θ.at w).unbox).mono _).mono _
       rw [hat w _ (Ctx.boxIn_step_box (Γ := Γ) hv), SubE.unbox_mono, SubE.mono_mono,
@@ -792,7 +798,7 @@ theorem _root_.V12M.GKN.Tree.wit_child_opt {Γ₀ : Ctx} {D : Tree} {k : ℕ} {�
     ModalSys.Opt = true ∧ (D.ctxAt Γ₀ ρ).ref y = some (.VTypeDia X) := by
   rw [Tree.ctxAt_wit] at hy
   unfold Tree.view at hy
-  split at hy <;> exact Ctx.boxIn_wit.mp hy
+  split at hy <;> exact ⟨(Ctx.boxIn_wit.mp hy).1, (Ctx.boxIn_wit.mp hy).2.2⟩
 
 /-- ⭐**At a child the `◇_x` view fits, the child's family is the parent's `◇_x` view**: along a
     `◇_x`-edge (`fam_dia`), or where `x` is opened (its content by `Subst.toWit_optBody`). -/
@@ -810,14 +816,10 @@ theorem SubSetup.fam_fit (hs : SubSetup Γ₀ S S' ι E N) {k : ℕ} {ρ : Lab} 
   have hc := (hs.okCoh ρ).2
   match v with
   | .step w .dia =>
-      change (if w = x then
-        (match (S.ctxAt Γ₀ ρ).ref x with | some (.VTypeDia X) => some X | _ => none)
-        else none) = some U at hv
-      split_ifs at hv with hwx
-      subst hwx
+      obtain ⟨-, rfl, hv⟩ := Ctx.diaIn_dia hv
       obtain ⟨X, hX⟩ := hx
       rw [hX] at hv
-      obtain rfl : X = U := Option.some.inj hv
+      obtain rfl : X = U := by cases hv; rfl
       rcases hf with hf | ⟨x', hx', ho⟩
       · cases e with
         | box => exact hf.elim
@@ -842,9 +844,7 @@ theorem SubSetup.fam_fit (hs : SubSetup Γ₀ S S' ι E N) {k : ℕ} {ρ : Lab} 
               split at hd'
               · rename_i z hz
                 have hzw : z ≠ w := fun e' => hv' (e' ▸ hz)
-                change (if w = z then _ else none) = some X at hd'
-                rw [if_neg (Ne.symm hzw)] at hd'
-                cases hd'
+                exact absurd (Ctx.diaIn_dia hd').2.1 (Ne.symm hzw)
               · cases hd'
           · cases κ with
             | ident => cases he'
@@ -855,7 +855,7 @@ theorem SubSetup.fam_fit (hs : SubSetup Γ₀ S S' ι E N) {k : ℕ} {ρ : Lab} 
         obtain ⟨Y, hY⟩ := SubE.ref_witness (Subst.okRef_at hθ hX) hw'
         rw [hs.fam_eq, openS_content _ _ _ _ _ hmem, hs.base_wit_cons, hs.viewS_wit,
           ← WitE.optBody_mono, SubE.mono_mono, Subst.box_wit, Subst.dia_content,
-          SubE.toWit_optBody hO (ι w) (Subst.okRef_at hθ hX)
+          SubE.toWit_optBody hO ModalSys.KeepOff.keepOff (ι w) (Subst.okRef_at hθ hX)
             (Ctx.le_diaIn_boxIn_optIn hO hY), SubE.mono_mono]
   | .step w .box =>
       have hb : (S.ctxAt Γ₀ ρ).boxIn (.step w .box) = some U := hv
@@ -875,7 +875,10 @@ theorem SubSetup.fam_fit (hs : SubSetup Γ₀ S S' ι E N) {k : ℕ} {ρ : Lab} 
   | .step _ .fst => cases hv
   | .step _ .snd => cases hv
   | .step _ .here => cases hv
-  | .step _ .at => cases hv
+  | .step _ .at =>
+      have := (Ctx.diaIn_at hv).1
+      rw [ModalSys.KeepOff.keepOff] at this
+      cases this
 
 /-- The target fits the image of a fitting child. -/
 theorem SubSetup.fits (hs : SubSetup Γ₀ S S' ι E N) {k : ℕ} {ρ : Lab} {x : VarSymb}
@@ -981,7 +984,7 @@ theorem SubSetup.fam_agree {S₁ S₁' S₂ S₂' : Tree} {ι₁ ι₂ : VarSymb
             rw [Ctx.inserts_wit] at hy
             unfold Tree.view at hy
             split at hy <;> exact hy
-          obtain ⟨_, hr⟩ := Ctx.boxIn_wit.mp hy'
+          obtain ⟨_, -, hr⟩ := Ctx.boxIn_wit.mp hy'
           have e₁ := hs₁.fam_wit k ρ y
           have e₂ := hs₂.fam_wit k ρ y
           rw [hs₁.wit_fam] at e₁
@@ -1803,7 +1806,7 @@ theorem subst [Γ₀.Presented] {n : ℕ} {D : Tree} {Δ Θ : Seq σ Γ₀ D} (p
           fun _ => Subst.corrW_dia_optInT hT hO hθ hc hX hw hY)
       exact (congrArg (fun φ' => GKN σ Γ₀ n S' (Δ.map hs.lf) (⟨τ, φ'⟩ :: Θ.map hs.lf)) e).mpr
         ih'
-  | @foldR n D Δ Θ hO τ k e x hx θ he hle h _ ih =>
+  | @foldR n D Δ Θ hO hkf τ k e x hx θ he hle h _ ih =>
       intro S' ι E N hs hN
       have ih' := ih hs (hN.cons_r _)
       have he' : S'.edge (k :: τ) = some (e.ren ι) := by rw [hs.edge k τ, he]; rfl
@@ -1821,7 +1824,8 @@ theorem subst [Γ₀.Presented] {n : ℕ} {D : Tree} {Δ Θ : Seq σ Γ₀ D} (p
           hsτ'.boxIn (WFF.fold hO x hx θ) = WFF.fold hO (ι x) hx' (WFF.subst ι
             ((hs.Fam τ).dia x (ι x)) (Subst.ok_dia hθ hx hw) (Subst.coh_dia hθ hc hx)
             (hsτ.diaIn x) (hsτ'.diaIn _) θ) :=
-        (List.cons.inj (subst_optDia (hs.Fam τ) hθ hc hsτ hO (WFF.dia x hx θ))).1
+        (List.cons.inj
+          (subst_optDia (hs.Fam τ) hθ hc hsτ hO (by keepopt_off) (WFF.dia x hx θ))).1
       have e₁ : hs.lf ⟨k :: τ, WFF.mono hle (WFF.fold hO x hx θ)⟩ = ⟨k :: τ, WFF.mono hle'
           (WFF.fold hO (ι x) hx' (WFF.subst ι ((hs.Fam τ).dia x (ι x)) (Subst.ok_dia hθ hx hw)
             (Subst.coh_dia hθ hc hx) (hsτ.diaIn x) (hsτ'.diaIn _) θ))⟩ := by
@@ -1831,7 +1835,7 @@ theorem subst [Γ₀.Presented] {n : ℕ} {D : Tree} {Δ Θ : Seq σ Γ₀ D} (p
           (Subst.sim_mono_of hle' (fun w U hl hw => hs.fam_box k τ w U hl hw)
             fun y _ _ => hs.fam_wit k τ y) _)
       rw [List.map_cons, e₁] at ih'
-      exact .foldR hO τ k (e.ren ι) (ι x) hx' he' hle' (List.mem_map_of_mem (f := hs.lf) h) ih'
+      exact .foldR hO hkf τ k (e.ren ι) (ι x) hx' he' hle' (List.mem_map_of_mem (f := hs.lf) h) ih'
   | @boxR n D Δ Θ τ k φ hv hle h _ ih =>
       intro S' ι E N hs hN
       have hnone := hv.edge _ (List.suffix_refl _)
@@ -1874,7 +1878,7 @@ theorem subst [Γ₀.Presented] {n : ℕ} {D : Tree} {Δ Θ : Seq σ Γ₀ D} (p
             rw [hs₂.fam_box k τ w U hl ((hk τ).boxIn w U hw),
               Subst.box_eq_mono_of (hk' τ) hat w U hl hw, SubE.mono_mono])
             fun y X hy => by
-              rw [hs₂.fam_wit, Subst.box_wit, Subst.box_wit, hat y _ (Ctx.boxIn_wit.mp hy).2,
+              rw [hs₂.fam_wit, Subst.box_wit, Subst.box_wit, hat y _ (Ctx.boxIn_wit.mp hy).2.2,
                 SubE.toWit_mono]
               simp only [WitE.mono_mono]) φ)
       rw [List.map_cons, hm Δ hv.left, hm Θ hv.right, e₁] at ih'
@@ -1957,7 +1961,7 @@ theorem subst [Γ₀.Presented] {n : ℕ} {D : Tree} {Δ Θ : Seq σ Γ₀ D} (p
               Subst.dia_eq_mono_of (hk' τ) hat x (ι x) w U hl hw, SubE.mono_mono])
             fun y X hy => by
               rw [hs₂.fam_wit, Subst.dia_wit, Subst.box_wit, Subst.box_wit,
-                hat y _ (Ctx.boxIn_wit.mp hy).2, SubE.toWit_mono]
+                hat y _ (Ctx.boxIn_wit.mp hy).2.2, SubE.toWit_mono]
               simp only [WitE.mono_mono]) ψ)
       rw [List.map_cons, hm Δ hv.left, hm Θ hv.right, e₁] at ih'
       exact .diaL τ k (ι x) hx' hv' hle' (List.mem_map_of_mem (f := hs.lf) h) ih'
@@ -2139,17 +2143,12 @@ theorem SubSetup.fam_ren_aux (hs : SubSetup Γ₀ S S' ι E N) (D₀ : Tree)
               rw [Tree.view_dia ((hedge k ρ).trans he)] at hv
               cases s with
               | dia =>
-                  change (if w = x then (match (D₀.ctxAt Γ₀ ρ).ref x with
-                    | some (.VTypeDia X) => some X | _ => none) else none) = some U at hv
-                  split_ifs at hv with hwx
-                  cases hX : (D₀.ctxAt Γ₀ ρ).ref x with
-                  | none => rw [hX] at hv; cases hv
-                  | some X =>
-                      change SubE.mono _ (if w = x then ((hs.Fam ρ).at x).diaBody (ι x)
-                        else SubE.hide) = _
-                      rw [if_pos hwx, hat x X hX]
-                      change SubE.ren (.step (ι x) .dia) = _
-                      rw [hιx, hwx]
+                  obtain ⟨-, hwx, hX⟩ := Ctx.diaIn_dia hv
+                  change SubE.mono _ (if w = x then ((hs.Fam ρ).at x).diaBody (ι x)
+                    else SubE.hide) = _
+                  rw [if_pos hwx, hat x _ hX]
+                  change SubE.ren (.step (ι x) .dia) = _
+                  rw [hιx, hwx]
               | box =>
                   obtain ⟨hk, hw⟩ := Ctx.boxIn_box (Γ := D₀.ctxAt Γ₀ ρ) hv
                   change SubE.mono _ ((((hs.Fam ρ).at w).unbox).mono _) = _
@@ -2163,7 +2162,10 @@ theorem SubSetup.fam_ren_aux (hs : SubSetup Γ₀ S S' ι E N) (D₀ : Tree)
               | fst => cases hv
               | snd => cases hv
               | here => cases hv
-              | «at» => cases hv
+              | «at» =>
+                  have := (Ctx.diaIn_at hv).1
+                  rw [ModalSys.KeepOff.keepOff] at this
+                  cases this
             · push_neg at hd
               rw [hs.viewS_box hd]
               rw [Tree.view_of_not_dia (D := D₀) fun x h => hd x ((hedge k ρ).symm.trans h)] at hv

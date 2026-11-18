@@ -461,14 +461,15 @@ theorem tag_label (hSh : ModalSys.shaped = true) {w : M.frame.W} (env : M.Env Γ
       rfl
 
 /-- A kept body's tag holds the kept object's shape, shifted at its level. -/
-theorem tag_keep (hT : ModalSys.T = true) (hF : ModalSys.Four = true) {w : M.frame.W}
+theorem tag_keep (hT : ModalSys.T = true) (hF : ModalSys.Four = true)
+    (hO : ModalSys.Opt = false) {w : M.frame.W}
     (env : M.Env Γ w) (O : OutLeg Γ) {A : VarType} {a₀ : Ann A} (b : Term σ Γ.boxIn A a₀)
     (sh : Shp (M.frame.Leaf M.RootPoss w) (.VTypeDia (.VTypeBox A)))
     (h : O.tag env (Term.mono O.le_view.boxIn (Term.shift (Ctx.shifts_boxIn_boxIn hF Γ) b)) =
       some sh) :
-    sh.body.inner = (Model.domSh (ModalSys.shaped_of_T hT)
+    sh.body.inner = (Model.domSh (ModalSys.shaped_of_T hT hO)
       (Model.interp env (Term.boxtm b))).inner.map (Arrows.Leaf.shift hF 0) := by
-  have hSh := ModalSys.shaped_of_T hT
+  have hSh := ModalSys.shaped_of_T hT hO
   cases O with
   | nec => cases h
   | pos y hy =>
@@ -647,7 +648,8 @@ theorem sat_back_keep (hS : ModalSys.BStrong = true) (hT : ModalSys.T = true)
   refine (OutLeg.sat_back hS env O _ _).mpr ?_
   rw [hfun, interp_collapse (Env.collapseAgree_self hT env),
     ← box_beta env b (M.frame.reflAcc hT w)]
-  exact (hM.ret hS).keep hT hF _ hne' hcd (OutLeg.tag_keep hT hF env O b)
+  exact (hM.ret hS).keep hT hF (ModalSys.noOpt_of_BStrong hS) _ hne' hcd
+    (OutLeg.tag_keep hT hF (ModalSys.noOpt_of_BStrong hS) env O b)
 
 include hnp hfin hM in
 /-- ⭐The own arrow along `◇_y` (T): with the identity in `y`'s extent, both the value and the
@@ -2709,8 +2711,9 @@ theorem ShapeMap.possComesBack₀ {C X Z : VarType} {b : Ann Z}
     (h : Term σ (Ctx.empty.insert (.bnd 0) (.VTypeProd C X)) Z b) {v w : M.frame.W}
     (e : M.frame.Dom (RShape.wit (.box C) X).ty v) (r : M.frame.R v w)
     (o : M.frame.Dom (RShape.wit (.box C) X).flat w)
-    (hcb : M.ComesBack (.wit (.box C) X) e r o) :
-    M.ComesBack (.wit (.box C) Z) (M.holeVal (ShapeMap.possObj h).2 e) r
+    (hcb : M.ComesBack (.wit (.box C) X) e r o)
+    (hk : ModalSys.keepOpt = false := by keepopt_off) :
+    M.ComesBack (.wit (.box C) Z) (M.holeVal (ShapeMap.possObj h hk).2 e) r
       (M.holeVal (ShapeMap.possVal h).2 o) := by
   obtain ⟨h₁, hm, h₂⟩ := hcb
   have hu := Ctx.ref_insert_root Ctx.empty (.bnd 0) (RShape.wit (.box C) X).ty
@@ -2732,9 +2735,9 @@ theorem ShapeMap.possComesBack₀ {C X Z : VarType} {b : Ann Z}
           (Term.eta (VarSymb.step (.root (.bnd 0)) .fst).inner C
             ((Ctx.le_boxIn_diaIn _ _).ref (Ctx.ref_inner (Ctx.ref_fst_of hu))))
           (Term.eta (VarSymb.step (.step (.root (.bnd 0)) .snd) .dia) X
-            (Ctx.ref_diaIn_of hsnd)))
+            (Ctx.ref_diaIn_of hsnd hk)))
         h
-    have hD : M.posEval ((M.holeVal (ShapeMap.possObj h).2 e).2 : M.frame.Pos Z v) =
+    have hD : M.posEval ((M.holeVal (ShapeMap.possObj h hk).2 e).2 : M.frame.Pos Z v) =
         ⟨(M.posEval (env₁.ref _ hsnd)).1, fun w' => interp (env₁.diaPush _ hsnd w') tin⟩ :=
       dia_beta env₁ ⟨X, hsnd⟩ hsnd tin
     let bb : (M.posEval (env₁.ref (.step (.root (.bnd 0)) .snd) hsnd)).1 := ⟨⟨w, ⟨r⟩⟩, he2 ▸ hm⟩
@@ -2750,7 +2753,7 @@ theorem ShapeMap.possComesBack₀ {C X Z : VarType} {b : Ann Z}
     have hv : (M.holeVal (ShapeMap.possVal h).2 o).2 =
         interp ((Env.empty w).extend (.bnd 0) o) h := rfl
     rw [hv]
-    generalize hQ : M.posEval ((M.holeVal (ShapeMap.possObj h).2 e).2 : M.frame.Pos Z v) = Q
+    generalize hQ : M.posEval ((M.holeVal (ShapeMap.possObj h hk).2 e).2 : M.frame.Pos Z v) = Q
     obtain rfl := hQ.symm.trans hD
     refine ⟨bb.2, ?_⟩
     change M.Ind (interp (env₁.diaPush _ hsnd bb) tin) _
@@ -2759,7 +2762,7 @@ theorem ShapeMap.possComesBack₀ {C X Z : VarType} {b : Ann Z}
     rw [interp_eta, interp_eta,
       ← Env.ref_agree (Env.diaPush_boxIn env₁ hsnd bb) _ (Ctx.ref_inner (Ctx.ref_fst_of hu)),
       Env.ref_inner _ _ (Ctx.ref_fst_of hu), Env.ref_fst _ hu, he1,
-      Env.ref_dia env₁ hsnd bb (Ctx.ref_diaIn_of hsnd), hcont]
+      Env.ref_dia env₁ hsnd bb (Ctx.ref_diaIn_of hsnd hk), hcont]
     exact hM.map h (hM.pair h₁ h₂)
 
 omit [Γ.NoSlots] in
@@ -2768,14 +2771,15 @@ include hM in
     necessary part and its companions are kept, and the content is mapped by `h` of things `Ind`
     to the value's contents (`compsBack_main`) and content. -/
 theorem ShapeMap.possComesBack {C X Z : VarType} {b : Ann Z}
-    (h : Term σ (Ctx.empty.insert (.bnd 0) (.VTypeProd C X)) Z b) :
+    (h : Term σ (Ctx.empty.insert (.bnd 0) (.VTypeProd C X)) Z b)
+    (hk : ModalSys.keepOpt = false := by keepopt_off) :
     ∀ (cs : List (List Step)) (hcs : C.CompOk cs) {v w : M.frame.W}
       (e : M.frame.Dom (RShape.wit (.boxC C cs hcs) X).ty v) (r : M.frame.R v w)
       (o : M.frame.Dom (RShape.wit (.boxC C cs hcs) X).flat w),
       M.ComesBack (.wit (.boxC C cs hcs) X) e r o →
-      M.ComesBack (.wit (.boxC C cs hcs) Z) (M.holeVal (ShapeMap.possObj h).2 e) r
+      M.ComesBack (.wit (.boxC C cs hcs) Z) (M.holeVal (ShapeMap.possObj h hk).2 e) r
         (M.holeVal (ShapeMap.possValC h cs hcs).2 o)
-  | [], _, _, _, e, r, o, hcb => ShapeMap.possComesBack₀ hM h e r o hcb
+  | [], _, _, _, e, r, o, hcb => ShapeMap.possComesBack₀ hM h e r o hcb hk
   | p :: ps, hcs, v, w, e, r, o, hcb => by
       obtain ⟨h₁, hm, h₂⟩ := hcb
       have hu := Ctx.ref_insert_root Ctx.empty (.bnd 0) (RShape.wit (.box C) X).ty
@@ -2801,9 +2805,9 @@ theorem ShapeMap.possComesBack {C X Z : VarType} {b : Ann Z}
               (Term.eta (VarSymb.step (.root (.bnd 0)) .fst).inner C
                 ((Ctx.le_boxIn_diaIn _ _).ref (Ctx.ref_inner (Ctx.ref_fst_of hu))))
               (Term.eta (VarSymb.step (.step (.root (.bnd 0)) .snd) .dia) X
-                (Ctx.ref_diaIn_of hsnd)))
+                (Ctx.ref_diaIn_of hsnd hk)))
             h
-        have hD : M.posEval ((M.holeVal (ShapeMap.possObj h).2 e).2 : M.frame.Pos Z v) =
+        have hD : M.posEval ((M.holeVal (ShapeMap.possObj h hk).2 e).2 : M.frame.Pos Z v) =
             ⟨(M.posEval (env₁.ref _ hsnd)).1, fun w' => interp (env₁.diaPush _ hsnd w') tin⟩ :=
           dia_beta env₁ ⟨X, hsnd⟩ hsnd tin
         let bb : (M.posEval (env₁.ref (.step (.root (.bnd 0)) .snd) hsnd)).1 :=
@@ -2817,7 +2821,7 @@ theorem ShapeMap.possComesBack {C X Z : VarType} {b : Ann Z}
             subst hP
             rfl
           exact key _ he2 _
-        generalize hQ : M.posEval ((M.holeVal (ShapeMap.possObj h).2 e).2 : M.frame.Pos Z v) = Q
+        generalize hQ : M.posEval ((M.holeVal (ShapeMap.possObj h hk).2 e).2 : M.frame.Pos Z v) = Q
         obtain rfl := hQ.symm.trans hD
         refine ⟨bb.2, ?_⟩
         change M.Ind (interp (env₁.diaPush _ hsnd bb) tin)
@@ -2828,7 +2832,7 @@ theorem ShapeMap.possComesBack {C X Z : VarType} {b : Ann Z}
         rw [interp_eta, interp_eta, interp_eta, interp_eta,
           ← Env.ref_agree (Env.diaPush_boxIn env₁ hsnd bb) _ (Ctx.ref_inner (Ctx.ref_fst_of hu)),
           Env.ref_inner _ _ (Ctx.ref_fst_of hu), Env.ref_fst _ hu, he1,
-          Env.ref_dia env₁ hsnd bb (Ctx.ref_diaIn_of hsnd), hcont, Env.ref_snd _ hu', he₂]
+          Env.ref_dia env₁ hsnd bb (Ctx.ref_diaIn_of hsnd hk), hcont, Env.ref_snd _ hu', he₂]
         refine hM.map h (hM.pair ?_ h₂)
         exact compsBack_main e.1 r (p :: ps) env₂ (Ctx.ref_fst_of hu')
           (by rw [Env.ref_fst _ hu', he₂]; exact h₁) _
@@ -2853,7 +2857,7 @@ theorem sat_ret_mapD (hS : ModalSys.BStrong = true) (O : OutLeg Γ) {C X Z : Var
   refine (OutLeg.sat_retS hS env O (.wit (.boxC C cs hcs) Z) _ Φ).mpr ⟨i, _, hΦ, r, ?_⟩
   rw [interp_holeRead hnp env y, interp_mono (Env.extend_agree (h := Ctx.empty_le O.view)
     (env := Env.empty _) (env' := O.push env i) (fun _ _ h => nomatch h) (.bnd 0) e)]
-  exact ShapeMap.possComesBack hM h cs hcs e r _ hr
+  exact ShapeMap.possComesBack hM h (by keepopt_off) cs hcs e r _ hr
 
 include hnp hC in
 /-- ⭐`ret_map` is sound: the image of the object out there has the body, and comes back as the

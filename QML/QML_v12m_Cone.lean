@@ -609,6 +609,10 @@ theorem EnvRel.diaPush {Γ : Ctx} {t : N.frame.W} {e : (c.cone hT hB hS hInd).En
       rfl
   | .step u .box => exact hag.boxPush ⟨s, ⟨r⟩⟩ (.step u .box) T hv
   | .step u .keep => exact hag.boxPush ⟨s, ⟨r⟩⟩ (.step u .keep) T hv
+  | .step u .at =>
+      have := (Ctx.diaIn_at hv).1
+      rw [show ModalSys.keepOpt = false by keepopt_off] at this
+      cases this
   | .root _ => cases hv
   | .step _ .fst => cases hv
   | .step _ .snd => cases hv

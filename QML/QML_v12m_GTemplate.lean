@@ -297,7 +297,7 @@ theorem annSh_eta_wf (hT : ModalSys.T = true) (hM₀ : Theory.IsMCS M₀) {s : G
               cases hj
             · rw [List.getElem?_eq_none (by simp; omega)] at hj
               cases hj)
-      rwa [VarSymb.ext_append_single] at this
+      rwa [VarSymb.ext_append_single, ← VarSymb.content_dia (by keepopt_off)] at this
 
 /-- ⭐**The canonical shapes are well-formed.** -/
 theorem cEnv_wf (s : GW hF M₀) (v : VarSymb) (T : VarType) :
@@ -340,6 +340,7 @@ theorem annSh_rootSh {s : GW hF M₀} {y : VarSymb} (hy : PPath y.path) :
           annSh_rootSh hy A]
         rfl
   | .VTypeDia A, π => by
+      simp only [Ann.eta_dia_of (show ModalSys.keepOpt = false by keepopt_off)]
       change Shp.dia (gLab s (y.ext (.dia :: π))) (annSh s (Ann.eta (.step (y.ext (.dia :: π))
         .dia) A)) = _
       rw [← VarSymb.ext_append_single, List.cons_append, annSh_rootSh hy A,
@@ -353,6 +354,7 @@ theorem cEnv_dia_generic (hT : ModalSys.T = true) (hM₀ : Theory.IsMCS M₀) {s
   obtain ⟨i, hi⟩ := id hd
   have hy := (reach_ppath hi).1
   rw [cEnv_decl hT hM₀ hd]
+  simp only [Ann.eta_dia_of (show ModalSys.keepOpt = false by keepopt_off)]
   change Shp.dia (gLab s y) (annSh s (Ann.eta (.step y .dia) X)) = _
   rw [gLab_ppath _ hy, show VarSymb.step y .dia = y.ext (.dia :: []) from rfl, annSh_rootSh hy]
   rfl

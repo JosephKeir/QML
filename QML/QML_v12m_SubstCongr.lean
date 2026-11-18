@@ -23,7 +23,19 @@ def Ann.eta : VarSymb → (T : VarType) → Ann T
   | _, .VTypeOne => .one
   | w, .VTypeProd A B => .prod (Ann.eta (.step w .fst) A) (Ann.eta (.step w .snd) B)
   | w, .VTypeBox A => .box (Ann.eta w.inner A)
-  | w, .VTypeDia A => .dia w (Ann.eta (.step w .dia) A)
+  | w, .VTypeDia A => .dia w (Ann.eta w.content A)
+
+/-- With `keepOpt` off a possible name's η-annotation has content `w.dia`. -/
+theorem Ann.eta_dia (w : VarSymb) (A : VarType)
+    (hk : ModalSys.keepOpt = false := by keepopt_off) :
+    Ann.eta w (.VTypeDia A) = .dia w (Ann.eta (.step w .dia) A) := by
+  change Ann.dia w (Ann.eta w.content A) = _
+  rw [VarSymb.content_dia hk]
+
+/-- `Ann.eta_dia` with the hypothesis first, to rewrite with. -/
+theorem Ann.eta_dia_of (hk : ModalSys.keepOpt = false) (w : VarSymb) (A : VarType) :
+    Ann.eta w (.VTypeDia A) = .dia w (Ann.eta (.step w .dia) A) :=
+  Ann.eta_dia w A hk
 
 namespace Ctx
 
@@ -58,7 +70,7 @@ def Term.eta {σ : Signature} : {Γ : Ctx} → (w : VarSymb) → (T : VarType) �
       .pair (Term.eta (.step w .fst) A (Ctx.ref_fst_of h))
         (Term.eta (.step w .snd) B (Ctx.ref_snd_of h))
   | _, w, .VTypeBox A, h => .boxtm (Term.eta w.inner A (Ctx.ref_inner h))
-  | _, w, .VTypeDia A, h => .diatm w ⟨A, h⟩ (Term.eta (.step w .dia) A (Ctx.ref_diaIn_of h))
+  | _, w, .VTypeDia A, h => .diatm w ⟨A, h⟩ (Term.eta w.content A (Ctx.ref_diaIn_content h))
 
 theorem Term.mono_eta {σ : Signature} : ∀ {Γ Γ' : Ctx} (hle : Γ.Le Γ') (w : VarSymb)
     (T : VarType) (h : Γ.ref w = some T),
@@ -139,6 +151,19 @@ theorem Term.eta_congr {Γ : Ctx} {w w' : VarSymb} (e : w = w') (T : VarType)
   subst e
   rfl
 
+/-- With `keepOpt` off a possible name's η-expansion has content `x.dia` (`VarSymb.content`). -/
+theorem Term.sig_eta_dia {Γ : Ctx} {x : VarSymb} {X : VarType} (hx : Γ.ref x = some (.VTypeDia X))
+    (hk : ModalSys.keepOpt = false := by keepopt_off) :
+    (⟨_, Term.eta (σ := σ) x (.VTypeDia X) hx⟩ : Σ b, Term σ Γ (.VTypeDia X) b) =
+      ⟨_, Term.diatm x ⟨X, hx⟩ (Term.eta (x.step .dia) X (Ctx.ref_diaIn_of hx hk))⟩ := by
+  have key : ∀ (e : VarSymb) (_ : e = .step x .dia) (h : (Γ.diaIn x).ref e = some X),
+      (⟨_, Term.diatm (σ := σ) x ⟨X, hx⟩ (Term.eta e X h)⟩ : Σ b, Term σ Γ (.VTypeDia X) b) =
+        ⟨_, Term.diatm x ⟨X, hx⟩ (Term.eta (x.step .dia) X (Ctx.ref_diaIn_of hx hk))⟩ := by
+    intro e he _
+    subst he
+    rfl
+  exact key _ (VarSymb.content_dia hk) _
+
 end Sig
 
 /-- Collapsing an η-expansion expands the collapsed address. -/
@@ -158,8 +183,8 @@ theorem Term.collapse_eta {σ : Signature} : ∀ {k : ℕ} {Γ₁ Γ₂ : Ctx} (
       sig_boxtm ((Term.collapse_eta h.boxIn w.inner A (Ctx.ref_inner hw)).trans
         (Term.eta_congr (VarSymb.inner_collapse_succ w _) A _ _))
   | _, _, _, h, w, .VTypeDia A, hw =>
-      sig_diatm ((Term.collapse_eta (h.diaIn w) (.step w .dia) A (Ctx.ref_diaIn_of hw)).trans
-        (Term.eta_congr (VarSymb.collapse_level_succ (s := .dia) rfl) A _ _))
+      sig_diatm ((Term.collapse_eta (h.diaIn w) w.content A (Ctx.ref_diaIn_content hw)).trans
+        (Term.eta_congr (VarSymb.collapse_content_succ w) A _ _))
 
 /-- Under T, the `here` component of an η-expanded necessary address. -/
 theorem SubE.proj_here_eta {σ : Signature} {Δ : Ctx} (hT : ModalSys.T = true) {w : VarSymb}
@@ -188,8 +213,8 @@ theorem Term.shift_eta {σ : Signature} : ∀ {k : ℕ} {Γ₁ Γ₂ : Ctx} (h :
       sig_boxtm ((Term.shift_eta h.boxIn w.inner A (Ctx.ref_inner hw)).trans
         (Term.eta_congr (VarSymb.inner_shift_succ w _) A _ _))
   | _, _, _, h, w, .VTypeDia A, hw =>
-      sig_diatm ((Term.shift_eta (h.diaIn w) (.step w .dia) A (Ctx.ref_diaIn_of hw)).trans
-        (Term.eta_congr (VarSymb.shift_level_succ (s := .dia) rfl) A _ _))
+      sig_diatm ((Term.shift_eta (h.diaIn w) w.content A (Ctx.ref_diaIn_content hw)).trans
+        (Term.eta_congr (VarSymb.shift_content_succ w _) A _ _))
 
 /-- Under 4, the kept component of an η-expanded necessary address. -/
 theorem SubE.keepE_eta {σ : Signature} {Δ : Ctx} (hF : ModalSys.Four = true) {w : VarSymb}
@@ -209,10 +234,10 @@ theorem SubE.keepE_eta_dia {σ : Signature} {Δ : Ctx} (hF : ModalSys.Four = tru
       SubE.tm (Term.eta (.step w .keep) (.VTypeDia A)
         (Ctx.ref_keep_of' hF hw VarType.keepable_dia)) := by
   change (SubE.tm (Term.diatm (σ := σ) w ⟨A, hw⟩
-    (Term.eta (.step w .dia) A (Ctx.ref_diaIn_of hw)))).keepE = _
+    (Term.eta w.content A (Ctx.ref_diaIn_content hw)))).keepE = _
   rw [SubE.keepE_dia _ _ _ hF]
   exact SubE.tm_eq_of_sig (sig_diatm ((Term.shift_eta _ _ A _).trans
-    (Term.eta_congr (VarSymb.shift_level_zero (s := .dia) rfl) A _ _)))
+    (Term.eta_congr (VarSymb.shift_content_zero w) A _ _)))
 
 /-! ## Entries agreeing up to η -/
 
@@ -313,23 +338,28 @@ theorem Sim.toVar {e e' : SubE σ Δ} (h : Sim .Var e e') (he : e.OkRef .Var)
     (he' : e'.OkRef .Var) : e.toVar he = e'.toVar he' := by
   cases h <;> rfl
 
-theorem Sim.diaBody {X : VarType} {ιx : VarSymb} {e e' : SubE σ Δ} (h : Sim (.VTypeDia X) e e')
-    (hw : e.idxAlong [] = ιx) : Sim X (e.diaBody ιx) (e'.diaBody ιx) := by
+theorem Sim.diaBody (hk : ModalSys.keepOpt = false) {X : VarType} {ιx : VarSymb}
+    {e e' : SubE σ Δ} (h : Sim (.VTypeDia X) e e') (hw : e.idxAlong [] = ιx) :
+    Sim X (e.diaBody ιx) (e'.diaBody ιx) := by
+  have key : ∀ (w : VarSymb) (h : Δ.ref w = some (.VTypeDia X)),
+      (SubE.tm (Term.eta (σ := σ) w (.VTypeDia X) h)).diaBody w =
+        SubE.tm (Term.eta (.step w .dia) X (Ctx.ref_diaIn_of h hk)) := by
+    intro w h
+    rw [show (SubE.tm (Term.eta (σ := σ) w (.VTypeDia X) h)).diaBody w =
+      SubE.tm (Term.mono (Ctx.Le.refl _) (Term.eta w.content X (Ctx.ref_diaIn_content h)))
+      from dif_pos rfl, Term.mono_eta]
+    exact SubE.tm_eq_of_sig (Term.eta_congr (VarSymb.content_dia hk) X _ _)
   cases h with
   | refl => exact .refl _
   | eta_ren w h =>
       have hw' : w = ιx := hw
       subst hw'
-      rw [show (SubE.tm (Term.eta (σ := σ) w (.VTypeDia X) h)).diaBody w =
-        SubE.tm (Term.mono (Ctx.Le.refl _) (Term.eta (.step w .dia) X (Ctx.ref_diaIn_of h)))
-        from dif_pos rfl, Term.mono_eta]
+      rw [key w h]
       exact .eta_ren _ _
   | ren_eta w h =>
       have hw' : w = ιx := hw
       subst hw'
-      rw [show (SubE.tm (Term.eta (σ := σ) w (.VTypeDia X) h)).diaBody w =
-        SubE.tm (Term.mono (Ctx.Le.refl _) (Term.eta (.step w .dia) X (Ctx.ref_diaIn_of h)))
-        from dif_pos rfl, Term.mono_eta]
+      rw [key w h]
       exact .ren_eta _ _
 
 theorem Sim.atBody (hT : ModalSys.T = true) (hO : ModalSys.Opt = true) {X : VarType}
@@ -342,10 +372,10 @@ theorem Sim.atBody (hT : ModalSys.T = true) (hO : ModalSys.Opt = true) {X : VarT
     intro w h
     change (if hc : ModalSys.T = true ∧ ModalSys.Opt = true ∧ w = w then
       SubE.tm (Term.collapse (Ctx.collapses_diaIn_optInT' hc ⟨X, h⟩)
-        (Term.eta (.step w .dia) X (Ctx.ref_diaIn_of h))) else .hide) = _
+        (Term.eta w.content X (Ctx.ref_diaIn_content h))) else .hide) = _
     rw [dif_pos ⟨hT, hO, rfl⟩]
     exact SubE.tm_eq_of_sig ((Term.collapse_eta _ _ X _).trans
-      (Term.eta_congr (VarSymb.collapse_dia_zero_opt hO) X _ _))
+      (Term.eta_congr (VarSymb.collapse_content_zero_opt hO w) X _ _))
   cases h with
   | refl => exact .refl _
   | eta_ren w h =>
@@ -358,6 +388,27 @@ theorem Sim.atBody (hT : ModalSys.T = true) (hO : ModalSys.Opt = true) {X : VarT
       subst hw'
       rw [key w h]
       exact .ren_eta _ _
+
+/-- ⭐Entries agreeing up to η have kept identity contents agreeing up to η (docs §12.53). -/
+theorem Sim.keptAt (hk : ModalSys.keepOpt = true) {X : VarType} {ιx : VarSymb}
+    {e e' : SubE σ Δ} (h : Sim (.VTypeDia X) e e') (hw : e.idxAlong [] = ιx) :
+    Sim X (e.keptAt hk ιx) (e'.keptAt hk ιx) := by
+  obtain ⟨hk', hO⟩ := ModalSys.keepOpt_flags hk
+  obtain ⟨hT, hF⟩ := ModalSys.keepOnly_flags hk'
+  cases h with
+  | refl => exact .refl _
+  | eta_ren w h =>
+      have hw' : w = ιx := hw
+      subst hw'
+      unfold SubE.keptAt
+      rw [SubE.keepE_eta_dia hF h]
+      exact ((Sim.eta_ren (Δ := Δ.boxIn) _ _).atBody (z := .step w .keep) hT hO rfl).mono _
+  | ren_eta w h =>
+      have hw' : w = ιx := hw
+      subst hw'
+      unfold SubE.keptAt
+      rw [SubE.keepE_eta_dia hF h]
+      exact ((Sim.ren_eta (Δ := Δ.boxIn) _ _).atBody (z := .step w .keep) hT hO rfl).mono _
 
 end SubE
 
@@ -412,21 +463,30 @@ theorem Sim.optBody {X : VarType} {z : VarSymb} {e e' : WitE σ Δ} (h : Sim X e
 end WitE
 
 /-- The witness entries of entries agreeing up to η agree up to η. -/
-theorem SubE.Sim.toWit {σ : Signature} {Δ : Ctx} (hO : ModalSys.Opt = true) {X : VarType}
+theorem SubE.Sim.toWit {σ : Signature} {Δ : Ctx} (hO : ModalSys.Opt = true)
+    (hk : ModalSys.keepOpt = false) {X : VarType}
     {e e' : SubE σ Δ} (h : SubE.Sim (.VTypeDia X) e e') : WitE.Sim X e.toWit e'.toWit := by
+  have key : ∀ (w : VarSymb) (h : Δ.ref w = some (.VTypeDia X)),
+      (SubE.tm (Term.eta (σ := σ) w (.VTypeDia X) h)).toWit =
+        WitE.tm w (Term.eta (.step w .dia) X
+          ((Ctx.le_diaIn_boxIn_optIn hO h hk).ref (Ctx.ref_diaIn_of h hk))) := by
+    intro w h
+    change (if hO' : ModalSys.Opt = true ∧ ModalSys.keepOpt = false then
+      WitE.tm w (Term.mono (Ctx.le_diaIn_boxIn_optIn hO'.1 h hO'.2)
+        (Term.eta (σ := σ) w.content X (Ctx.ref_diaIn_content h))) else .hide) = _
+    rw [dif_pos ⟨hO, hk⟩, Term.mono_eta]
+    have tm_sig : ∀ {a a' : Ann X} {t : Term σ (Δ.boxIn.optIn w) X a}
+        {t' : Term σ (Δ.boxIn.optIn w) X a'}, (⟨a, t⟩ : Σ c, Term σ _ X c) = ⟨a', t'⟩ →
+        (WitE.tm w t : WitE σ Δ.boxIn) = WitE.tm w t' := by
+      intro _ _ _ _ he; cases he; rfl
+    exact tm_sig (Term.eta_congr (VarSymb.content_dia hk) X _ _)
   cases h with
   | refl => exact .refl _
   | eta_ren w h =>
-      change WitE.Sim X (if hO' : ModalSys.Opt = true then
-        WitE.tm w (Term.mono (Ctx.le_diaIn_boxIn_optIn hO' h)
-          (Term.eta (σ := σ) (.step w .dia) X (Ctx.ref_diaIn_of h))) else .hide) (.ren w)
-      rw [dif_pos hO, Term.mono_eta]
+      rw [key w h]
       exact .eta_ren _ _
   | ren_eta w h =>
-      change WitE.Sim X (.ren w) (if hO' : ModalSys.Opt = true then
-        WitE.tm w (Term.mono (Ctx.le_diaIn_boxIn_optIn hO' h)
-          (Term.eta (σ := σ) (.step w .dia) X (Ctx.ref_diaIn_of h))) else .hide)
-      rw [dif_pos hO, Term.mono_eta]
+      rw [key w h]
       exact .ren_eta _ _
 
 /-! ## Agreement at every reachable address -/
@@ -497,7 +557,8 @@ theorem simT_box {Γ : Ctx} {θ θ' : Subst σ Δ} (hs : SimT Γ θ θ') :
   | .step _ .here => cases hv
 
 theorem sim_box {Γ : Ctx} {θ θ' : Subst σ Δ} (hs : Sim Γ θ θ') : Sim Γ.boxIn θ.box θ'.box :=
-  ⟨simT_box hs.ty, fun hO y _ hy => (hs y _ (Ctx.boxIn_wit.mp hy).2).toWit hO⟩
+  ⟨simT_box hs.ty, fun hO y _ hy =>
+    (hs y _ (Ctx.boxIn_wit.mp hy).2.2).toWit hO (Ctx.boxIn_wit.mp hy).2.1⟩
 
 theorem simT_dia {Γ : Ctx} {θ θ' : Subst σ Δ} (hs : SimT Γ θ θ') {x ιx : VarSymb}
     (hw : (θ.at x).idxAlong [] = ιx) : SimT (Γ.diaIn x) (θ.dia x ιx) (θ'.dia x ιx) := by
@@ -505,19 +566,22 @@ theorem simT_dia {Γ : Ctx} {θ θ' : Subst σ Δ} (hs : SimT Γ θ θ') {x ιx 
   intro v T _ hv
   match v with
   | .step u .dia =>
-      change (if u = x then (match Γ.ref x with | some (.VTypeDia X) => some X | _ => none)
-        else none) = some T at hv
-      split_ifs at hv with hux
-      · subst hux
-        cases hx : Γ.ref u with
-        | none => rw [hx] at hv; cases hv
-        | some U =>
-            rw [hx] at hv
-            cases U <;> try cases hv
-            change SubE.Sim _ (if u = u then (θ.at u).diaBody ιx else SubE.hide)
-              (if u = u then (θ'.at u).diaBody ιx else SubE.hide)
-            rw [if_pos rfl, if_pos rfl]
-            exact (hs u _ hx).diaBody hw
+      obtain ⟨hk, rfl, hx⟩ := Ctx.diaIn_dia hv
+      change SubE.Sim _ (if u = u then (θ.at u).diaBody ιx else SubE.hide)
+        (if u = u then (θ'.at u).diaBody ιx else SubE.hide)
+      rw [if_pos rfl, if_pos rfl]
+      exact (hs u _ hx).diaBody hk hw
+  | .step u .at =>
+      obtain ⟨hk, rfl, hx⟩ := Ctx.diaIn_at hv
+      obtain ⟨hk', hO⟩ := ModalSys.keepOpt_flags hk
+      obtain ⟨hT, hF⟩ := ModalSys.keepOnly_flags hk'
+      change SubE.Sim _
+        (if h : ModalSys.keepOpt = true ∧ VarSymb.step x .keep = .step x .keep then
+          (θ.at x).keptAt h.1 ιx else SubE.hide)
+        (if h : ModalSys.keepOpt = true ∧ VarSymb.step x .keep = .step x .keep then
+          (θ'.at x).keptAt h.1 ιx else SubE.hide)
+      rw [dif_pos ⟨hk, rfl⟩, dif_pos ⟨hk, rfl⟩]
+      exact (hs x _ hx).keptAt hk hw
   | .step u .box => exact (hs u _ (Ctx.boxIn_step_box (Γ := Γ) hv)).unbox.mono _
   | .step u .keep =>
       obtain ⟨hF, hu, hk⟩ := Ctx.boxIn_keep (Γ := Γ) hv
@@ -530,7 +594,8 @@ theorem simT_dia {Γ : Ctx} {θ θ' : Subst σ Δ} (hs : SimT Γ θ θ') {x ιx 
 theorem sim_dia {Γ : Ctx} {θ θ' : Subst σ Δ} (hs : Sim Γ θ θ') {x ιx : VarSymb}
     (hw : (θ.at x).idxAlong [] = ιx) : Sim (Γ.diaIn x) (θ.dia x ιx) (θ'.dia x ιx) :=
   ⟨simT_dia hs.ty hw, fun hO y _ hy =>
-    ((hs y _ (Ctx.boxIn_wit.mp hy).2).toWit hO).mono (Ctx.le_boxIn_diaIn Δ ιx)⟩
+    ((hs y _ (Ctx.boxIn_wit.mp hy).2.2).toWit hO (Ctx.boxIn_wit.mp hy).2.1).mono
+      (Ctx.le_boxIn_diaIn Δ ιx)⟩
 
 theorem sim_under {Γ : Ctx} {θ θ' : Subst σ Δ} (hs : Sim Γ θ θ') {d d' : ℕ} (T : VarType)
     (h : Δ (.root (.bnd d')) = none) :

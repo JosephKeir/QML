@@ -198,17 +198,26 @@ theorem Env.CollapseAgree.diaPush (hag : Env.CollapseAgree h env₁ env₂) {x :
   intro v T _ hv
   match v with
   | .step u .dia =>
-      have hux : u = x := by
-        change (if u = x then _ else none) = some T at hv
-        split_ifs at hv with h'
-        exact h'
-      subst hux
+      obtain ⟨-, rfl, -⟩ := Ctx.diaIn_dia hv
       have hXT := Ctx.diaIn_step_dia hr hv
       subst hXT
       rw [Env.ref_congr _ (VarSymb.collapse_level_succ (s := .dia) rfl) _
-        (Ctx.ref_diaIn_of (h u _ hr)), Env.ref, dif_neg (by decide : ¬ Step.dia.isStruct = true)]
+        (Ctx.ref_diaIn_of (h u _ hr) (Ctx.diaIn_dia hv).1), Env.ref,
+        dif_neg (by decide : ¬ Step.dia.isStruct = true)]
       simp only [Env.diaPush]
       exact posEval_snd_congr (hag u _ hr) w₁ hm
+  | .step u .at =>
+      obtain ⟨hk, rfl, -⟩ := Ctx.diaIn_at hv
+      have hXT := Ctx.diaIn_step_at hr hv
+      subst hXT
+      have hc := Ctx.ref_diaIn_content (h x _ hr)
+      rw [VarSymb.content_keepOpt hk] at hc
+      rw [Env.ref_congr _ (show (VarSymb.step (.step x .keep) .at).collapse (k + 1) =
+          .step (.step (x.collapse k) .keep) .at by
+            rw [VarSymb.collapse_proj rfl, VarSymb.collapse_level_succ rfl]) _ hc, Env.ref,
+        dif_neg (by decide : ¬ Step.at.isStruct = true)]
+      simp only [Env.diaPush]
+      exact posEval_snd_congr (hag x _ hr) w₁ hm
   | .step u .box =>
       obtain ⟨hk, hu⟩ := Ctx.boxIn_box (Γ := Γ₁) hv
       rw [Env.ref_congr _ (VarSymb.collapse_level_succ (s := .box) rfl) _
@@ -298,9 +307,48 @@ theorem Env.OpenedT.extend {Γ : Ctx} {w : M.frame.W} {env : M.Env Γ w} (hop : 
 theorem Env.openedT_boxPush {Γ : Ctx} {w : M.frame.W} (env : M.Env Γ w) (w' : M.frame.Acc w) :
     (env.boxPush w').OpenedT := fun _ _ _ hv => by cases hv
 
+/-- ⭐**A kept possible object read along an arrow is the object read along the composite**
+    (4 with `Opt`): the witness `y.keep` one view in is `y` two views in. -/
+theorem posPart_keep (hF : ModalSys.Four = true) {X : VarType} {w : M.frame.W}
+    (x : M.frame.Dom (.VTypeDia X) w) (v : M.frame.Acc w) (s : M.frame.Acc v.1) :
+    posPart (M.necEval (M.ops.posKeep hF x) v) s =
+      posPart x ⟨s.1, ⟨M.frame.trans hF v.2.down s.2.down⟩⟩ := by
+  have e := congrArg Prod.fst (M.posKeep_full hF x v)
+  unfold posPart
+  change (⟨s ∈ (M.posFull (M.necEval (M.ops.posKeep hF x) v)).1.1,
+      fun hm => (M.posFull (M.necEval (M.ops.posKeep hF x) v)).1.2 ⟨s, hm⟩⟩ :
+        Part (M.frame.Dom X s.1)) = _
+  generalize (M.posFull (M.necEval (M.ops.posKeep hF x) v)).1 = P at e ⊢
+  subst e
+  rfl
+
+/-- ⭐**Keep along the identity** (T and 4 with `Opt`, docs §12.53): in `◇_x`'s view, at a world
+    `w'` of `x`'s extent, the kept object's identity content is `x`'s content along `w'`. -/
+theorem Env.witT_diaPush_keep {Γ : Ctx} {w : M.frame.W} (env : M.Env Γ w) {x : VarSymb}
+    {X : VarType} (hx : Γ.ref x = some (.VTypeDia X)) (w' : (M.posEval (env.ref x hx)).1)
+    (hk : ModalSys.keepOpt = true) (hz : (Γ.diaIn x).witT (.step x .keep) = some X) :
+    (env.diaPush x hx w').witT (.step x .keep) hz = posPart (env.ref x hx) w'.1 := by
+  obtain ⟨hk', -⟩ := ModalSys.keepOpt_flags hk
+  obtain ⟨hT, hF⟩ := ModalSys.keepOnly_flags hk'
+  unfold Env.witT
+  have href : ∀ h, (env.diaPush x hx w').ref (.step x .keep) h =
+      M.necEval (M.ops.posKeep hF (env.ref x hx)) w'.1 := fun _ => rfl
+  rw [href, posPart_keep hF]
+  obtain ⟨⟨v, ⟨a⟩⟩, -⟩ := w'
+  change posPart _ ⟨v, ⟨M.frame.trans hF a (M.frame.refl hT v)⟩⟩ = posPart _ ⟨v, ⟨a⟩⟩
+  rw [M.frame.trans_refl hT hF]
+
+/-- `◇_x`'s view respects its identity contents: the only one is `x.keep.at` (under T and 4 with
+    `Opt`), the kept object's identity content, which is `x`'s content (`Env.witT_diaPush_keep`). -/
 theorem Env.openedT_diaPush {Γ : Ctx} {w : M.frame.W} (env : M.Env Γ w) (x : VarSymb)
     {X : VarType} (hx : Γ.ref x = some (.VTypeDia X)) (w' : (M.posEval (env.ref x hx)).1) :
-    (env.diaPush x hx w').OpenedT := fun _ _ _ hv => by cases hv
+    (env.diaPush x hx w').OpenedT := by
+  intro z Z hz hv
+  obtain ⟨hk, rfl, hxZ⟩ := Ctx.diaIn_at hv
+  rw [hx] at hxZ
+  cases hxZ
+  rw [Env.witT_diaPush_keep env hx w' hk hz]
+  exact ⟨w'.2, rfl⟩
 
 theorem Env.OpenedT.optPush {Γ : Ctx} {w : M.frame.W} {env : M.Env Γ w} (hop : env.OpenedT)
     {y : VarSymb} {X : VarType} (hy : Γ.wit y = some X) (hd : (env.wit y X hy).Dom) :
@@ -365,7 +413,7 @@ theorem Env.CollapseOpt.boxPush {d : ℕ} (hag : Env.CollapseAgree h env₁ env�
   succ y X hy k' hk := by
     obtain rfl : k = k' := Nat.succ.inj hk
     change posPart (env₁.ref y _) w' = posPart (env₂.ref (y.collapse k) _) w'
-    rw [hag y _ (Ctx.boxIn_wit.mp hy).2]
+    rw [hag y _ (Ctx.boxIn_wit.mp hy).2.2]
   opened := env₂.openedT_boxPush w'
   slots := ho.slots.boxIn
 
@@ -379,7 +427,7 @@ theorem Env.CollapseOpt.diaPush {d : ℕ} (hag : Env.CollapseAgree h env₁ env�
   succ y X hy k' hk := by
     obtain rfl : k = k' := Nat.succ.inj hk
     change posPart (env₁.ref y _) w₁.1 = posPart (env₂.ref (y.collapse k) _) w₁.1
-    rw [hag y _ (Ctx.boxIn_wit.mp hy).2]
+    rw [hag y _ (Ctx.boxIn_wit.mp hy).2.2]
   opened := env₂.openedT_diaPush _ _ _
   slots := ho.slots.diaIn _
 
@@ -614,11 +662,7 @@ theorem Env.collapseAgree_diaIn_optInT (hT : ModalSys.T = true) (hO : ModalSys.O
   intro v T _ hv
   match v with
   | .step u .dia =>
-      have hux : u = x := by
-        change (if u = x then _ else none) = some T at hv
-        split_ifs at hv with h'
-        exact h'
-      subst hux
+      obtain ⟨-, rfl, -⟩ := Ctx.diaIn_dia hv
       have hXT := Ctx.diaIn_step_dia hr hv
       subst hXT
       rw [Env.ref_congr _ (VarSymb.collapse_dia_zero_opt hO) _
@@ -634,12 +678,26 @@ theorem Env.collapseAgree_diaIn_optInT (hT : ModalSys.T = true) (hO : ModalSys.O
       rw [Env.ref_of_nonproj (env.boxPush (M.frame.reflAcc hT w)) rfl hrb hvb] at h₁
       exact h₁.trans (Env.ref_agree (Env.agree_optPushT env hop _ hd) _ _)
   | .step u .keep =>
-      exact absurd hO (by rw [ModalSys.noOpt_of_TFour hT (Ctx.boxIn_keep (Γ := Γ) hv).1]; decide)
+      have hvb : Γ.boxIn (.step u .keep) = some T := hv
+      have hrb : Γ.boxIn.ref (.step u .keep) = some T := (Ctx.ref_nonproj _ rfl).trans hvb
+      have h₁ := Env.collapseAgree_self hT env (.step u .keep) T hrb
+      rw [Env.ref_of_nonproj (env.boxPush (M.frame.reflAcc hT w)) rfl hrb hvb] at h₁
+      exact h₁.trans (Env.ref_agree (Env.agree_optPushT env hop _ hd) _ _)
+  | .step u .at =>
+      obtain ⟨-, rfl, -⟩ := Ctx.diaIn_at hv
+      have hXT := Ctx.diaIn_step_at hr hv
+      subst hXT
+      rw [Env.ref_congr _ (show (VarSymb.step (.step x .keep) .at).collapse 0 = .step x .at by
+            rw [VarSymb.collapse_proj rfl]; rfl) _
+          ((Ctx.ref_nonproj _ rfl).trans (Ctx.optInT_content (Ctx.witT_of hT hO hr))), Env.ref,
+        dif_neg (by decide : ¬ Step.at.isStruct = true)]
+      change _ = (if hv' : VarSymb.step x .at = .step x .at then _ else _)
+      rw [dif_pos rfl]
+      rfl
   | .root _ => cases hv
   | .step _ .fst => cases hv
   | .step _ .snd => cases hv
   | .step _ .here => cases hv
-  | .step _ .at => cases hv
 
 end Model
 
@@ -727,18 +785,26 @@ theorem ShEnv.CollapseAgree.diaPush {ρ₁ : ShEnv F Root Γ₁ w}
   intro v T _ hv
   match v with
   | .step u .dia =>
-      have hux : u = x := by
-        change (if u = x then _ else none) = some T at hv
-        split_ifs at hv with h'
-        exact h'
-      subst hux
+      obtain ⟨-, rfl, -⟩ := Ctx.diaIn_dia hv
       have hXT := Ctx.diaIn_step_dia hr hv
       subst hXT
       rw [ShEnv.ref_congr _ _ (VarSymb.collapse_level_succ (s := .dia) rfl) _
-        (Ctx.ref_diaIn_of (h u _ hr)),
+        (Ctx.ref_diaIn_of (h u _ hr) (Ctx.diaIn_dia hv).1),
         ShEnv.ref_nonproj _ _ (by decide : ¬ Step.dia.isStruct = true)]
       simp only [ShEnv.diaPush]
       rw [hag u _ hr]
+  | .step u .at =>
+      obtain ⟨hk, rfl, -⟩ := Ctx.diaIn_at hv
+      have hXT := Ctx.diaIn_step_at hr hv
+      subst hXT
+      have hc := Ctx.ref_diaIn_content (h x _ hr)
+      rw [VarSymb.content_keepOpt hk] at hc
+      rw [ShEnv.ref_congr _ _ (show (VarSymb.step (.step x .keep) .at).collapse (k + 1) =
+          .step (.step (x.collapse k) .keep) .at by
+            rw [VarSymb.collapse_proj rfl, VarSymb.collapse_level_succ rfl]) _ hc,
+        ShEnv.ref_nonproj _ _ (by decide : ¬ Step.at.isStruct = true)]
+      simp only [ShEnv.diaPush]
+      rw [hag x _ hr]
   | .step u .box =>
       obtain ⟨hk, hu⟩ := Ctx.boxIn_box (Γ := Γ₁) hv
       rw [ShEnv.ref_congr _ _ (VarSymb.collapse_level_succ (s := .box) rfl) _

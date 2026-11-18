@@ -30,21 +30,23 @@ variable {σ : Signature}
 
 /-- The `□`-view formula `ψ` read inside the bound witness `x := bnd 0 : ◇A`, with the witness
     content `x.dia` in its hole. -/
-def WFF.diaHoleRead {Γ : Ctx} [Γ.NoSlots] (A : VarType) (ψ : WFF σ (Γ.boxIn.insert (.bnd 0) A) 1) :
+def WFF.diaHoleRead {Γ : Ctx} [Γ.NoSlots] (A : VarType) (ψ : WFF σ (Γ.boxIn.insert (.bnd 0) A) 1)
+    (hk : ModalSys.keepOpt = false := by keepopt_off) :
     WFF σ ((Γ.insert (.bnd 0) (.VTypeDia A)).diaIn (.root (.bnd 0))) 1 :=
   WFF.renameRoot (.bnd 0) ((Ctx.NoSlots.slots (Γ := Γ.boxIn)).rootFresh (le_refl 0))
     ((Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ)).root (.VTypeDia A)).boxIn.trans
       (Ctx.le_boxIn_diaIn _ (.root (.bnd 0))))
     (.step (.root (.bnd 0)) .dia)
-    (Ctx.ref_diaIn_of (Ctx.ref_insert_root Γ (.bnd 0) (.VTypeDia A)))
+    (Ctx.ref_diaIn_of (Ctx.ref_insert_root Γ (.bnd 0) (.VTypeDia A)) hk)
     ((Ctx.NoSlots.slots (Γ := Γ.boxIn)).insert A)
     (((Ctx.NoSlots.slots (Γ := Γ)).insert (.VTypeDia A)).diaIn (.root (.bnd 0))) ψ
 
 /-- `∃x:◇A. ◇_x ψ(x.dia)`. -/
-def WFF.exDia {Γ : Ctx} [Γ.NoSlots] (A : VarType) (ψ : WFF σ (Γ.boxIn.insert (.bnd 0) A) 1) :
-    WFF σ Γ 0 :=
+def WFF.exDia {Γ : Ctx} [Γ.NoSlots] (A : VarType) (ψ : WFF σ (Γ.boxIn.insert (.bnd 0) A) 1)
+    (hk : ModalSys.keepOpt = false := by keepopt_off) : WFF σ Γ 0 :=
   .ex (.VTypeDia A)
-    (.dia (.root (.bnd 0)) ⟨A, Ctx.ref_insert_root Γ (.bnd 0) (.VTypeDia A)⟩ (WFF.diaHoleRead A ψ))
+    (.dia (.root (.bnd 0)) ⟨A, Ctx.ref_insert_root Γ (.bnd 0) (.VTypeDia A)⟩
+      (WFF.diaHoleRead A ψ hk))
 
 /-- `□ψ(u.box)`: the hole takes the contents of the necessary object `u`. -/
 def WFF.boxHole {Γ : Ctx} [Γ.NoSlots] {A : VarType} {u : VarSymb}

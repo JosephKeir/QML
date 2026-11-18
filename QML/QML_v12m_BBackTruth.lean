@@ -186,14 +186,13 @@ theorem Ctx.Under.diaIn [ModalSys.NoFour] {Δ : Ctx} (h : Δ.Under Q) (x : VarSy
     (Δ.diaIn x).Under Q := by
   refine Ctx.Under.of_decl hQ fun y T hy => ?_
   match y, hy with
+  | .step u .at, hy =>
+      have := (Ctx.diaIn_at hy).1
+      rw [show ModalSys.keepOpt = false by keepopt_off] at this
+      cases this
   | .step u .dia, hy =>
-      change (if u = x then (match Δ.ref x with | some (.VTypeDia X) => some X | _ => none)
-        else none) = some T at hy
-      split_ifs at hy with hux
-      subst hux
-      cases hx : Δ.ref u with
-      | none => rw [hx] at hy; cases hy
-      | some X => exact hQ u .dia (h u X hx)
+      obtain ⟨-, rfl, hy⟩ := Ctx.diaIn_dia hy
+      exact hQ u .dia (h u _ hy)
   | .step u .box, hy => exact h.boxIn hQ _ _ ((Ctx.ref_nonproj _ rfl).trans hy)
   | .step u .keep, hy => exact h.boxIn hQ _ _ ((Ctx.ref_nonproj _ rfl).trans hy)
   | .root _, hy => cases hy

@@ -941,7 +941,7 @@ theorem posEval_eta_home {k s : B.W} {j : ℕ} {e : VarSymb} {Z : VarType}
         B.model.frame.Pos Z k)).2 ⟨_, h⟩) o := by
   have hD : B.model.posEval (Model.interp (B.canonEnv k j) (Term.eta e (.VTypeDia Z) he) :
       B.model.frame.Pos Z k) = ⟨_, fun w' => Model.interp ((B.canonEnv k j).diaPush e he w')
-        (Term.eta (σ := σ) (.step e .dia) Z (Ctx.ref_diaIn_of he))⟩ :=
+        (Term.eta (σ := σ) e.content Z (Ctx.ref_diaIn_content he))⟩ :=
     Model.dia_beta _ ⟨Z, he⟩ he _
   generalize B.model.posEval (Model.interp (B.canonEnv k j) (Term.eta e (.VTypeDia Z) he) :
       B.model.frame.Pos Z k) = Q at hD ⊢
@@ -960,6 +960,7 @@ theorem posEval_eta_home {k s : B.W} {j : ℕ} {e : VarSymb} {Z : VarType}
   refine (congrArg (fun x => B.Ind x o) ?_).mpr hI
   refine congrArg (fun p : Σ b, Term σ ((B.w s).ctx (B.stg k s j)) Z b =>
     Model.interp (B.canonEnv s (B.stg k s j)) p.2) (Term.subst_eta_renAt _ _ _ Z _ _ _ _ ?_)
+  rw [VarSymb.content_dia (by keepopt_off)]
   change (if Step.isProj .dia then _ else _) = _
   rw [if_neg (by decide)]
   change (if e = e then _ else _) = _

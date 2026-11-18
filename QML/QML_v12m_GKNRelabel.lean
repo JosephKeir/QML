@@ -402,10 +402,10 @@ theorem GKN.relabel {n : ℕ} {Γ₀ : Ctx} (hs0 : Γ₀.SlotsFrom 0) {D : Tree}
       refine (congrArg (· ∈ Θ') (congrArg (Sigma.mk _) ?_)).mp this
       change WFF.optx hO κ y _ (WFF.mono ((hm.le τ).optInK κ y) (WFF.mono _ _)) = _
       rw [WFF.mono_mono, WFF.mono_mono]
-  | foldR hO τ k e x hx he hle h _ ih =>
+  | foldR hO hkf τ k e x hx he hle h _ ih =>
       intro g D' hm Δ' Θ' hΔ hΘ
       obtain ⟨e', he', -⟩ := hm.edge _ e he
-      refine .foldR hO (lmap g τ) (g τ k) e' x _ he' (Tree.boxIn_le_child hm.ok _ _)
+      refine .foldR hO hkf (lmap g τ) (g τ k) e' x _ he' (Tree.boxIn_le_child hm.ok _ _)
         (hΘ (mem_relabel h)) (ih g D' hm _ _ hΔ (cons_sub ?_ hΘ))
       dsimp only
       rw [WFF.fold_mono hO (hm.le τ) x hx]

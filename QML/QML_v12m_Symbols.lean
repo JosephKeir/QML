@@ -83,9 +83,9 @@ class ModalSys where
   /-- **The stage of the build** (branch `wip/in-atom`): the box view of possible objects is built
       for K and D first (M1), then T (M2); 4, B (weak and strong) and 5 each read it in their own
       milestone (docs §12.10), and this field loses a disjunct with each.  Meanwhile their syntax
-      may assume `Opt` off.  4 without T reads it (K4, KD4: docs §12.53, 4b); T and 4 together,
-      the `keepOnly` notation, not yet. -/
-  optStage : Opt = true → (T && Four || B || BStrong || Five) = false := by decide
+      may assume `Opt` off.  4 reads it, with and without T (docs §12.53, 4b: under T and 4 the
+      `keepOnly` notation, `ModalSys.keepOpt`). -/
+  optStage : Opt = true → (B || BStrong || Five) = false := by decide
   /-- ⭐Strong T, the **necessary-object form** (NecT, `docs/v12-modal-extensions.md` §12.36):
       every object is the value here (`u.here`) of a necessary object, `Proof.T_nec`.  Needs weak
       T and `Opt` (the rule states `u.here ≡ t`, and `≡` exists at every type only with `Opt` on),
@@ -96,13 +96,6 @@ class ModalSys where
 def ModalSys.K : ModalSys :=
   ⟨false, false, false, false, false, false, false, false, false, false, false, false, false,
     by decide, false⟩
-
-/-- With T and 4 on, `Opt` is off (for now: `ModalSys.optStage`). -/
-theorem ModalSys.noOpt_of_TFour [ModalSys] (hT : ModalSys.T = true) (h : ModalSys.Four = true) :
-    ModalSys.Opt = false := by
-  cases hO : ModalSys.Opt
-  · rfl
-  · have := ModalSys.optStage hO; simp [hT, h] at this
 
 /-- With B on, `Opt` is off (for now: `ModalSys.optStage`). -/
 theorem ModalSys.noOpt_of_B [ModalSys] (h : ModalSys.B = true) :
@@ -157,7 +150,6 @@ class ModalSys.NoOpt [ModalSys] : Prop where
 macro "opt_off" : tactic => `(tactic| first
   | assumption
   | exact ModalSys.NoOpt.noOpt
-  | exact ModalSys.noOpt_of_TFour ‹_› ‹_›
   | exact ModalSys.noOpt_of_B ‹_›
   | exact ModalSys.noOpt_of_BStrong ‹_›
   | exact ModalSys.noOpt_of_Five ‹_›)
@@ -246,17 +238,31 @@ theorem ModalSys.keepOnly_flags [ModalSys] (hk : ModalSys.keepOnly = true) :
     ModalSys.T = true ∧ ModalSys.Four = true := by
   simpa [ModalSys.keepOnly] using hk
 
-/-- With T and `Opt` on, 4 is off (for now: `ModalSys.optStage`). -/
-theorem ModalSys.noFour_of_TOpt [ModalSys] (hT : ModalSys.T = true) (hO : ModalSys.Opt = true) :
-    ModalSys.Four = false := by
-  cases h4 : ModalSys.Four
-  · rfl
-  · rw [ModalSys.noOpt_of_TFour hT h4] at hO; cases hO
+/-- ⭐**The `keepOnly` notation reads possible objects** (T and 4 with `Opt`, docs §12.53, 4a):
+    a `□` view has no arrow witnesses, and `◇_x`'s content is `x.keep.at`
+    (`VarSymb.content`), as `u.box` is `u.keep.here` (`VarSymb.inner`). -/
+def ModalSys.keepOpt [ModalSys] : Bool := ModalSys.keepOnly && ModalSys.Opt
 
-/-- Under `keepOnly`, `Opt` is off (for now: `ModalSys.optStage`). -/
-theorem ModalSys.noOpt_of_keepOnly [ModalSys] (hk : ModalSys.keepOnly = true) :
-    ModalSys.Opt = false :=
-  ModalSys.noOpt_of_TFour (ModalSys.keepOnly_flags hk).1 (ModalSys.keepOnly_flags hk).2
+theorem ModalSys.keepOpt_flags [ModalSys] (hk : ModalSys.keepOpt = true) :
+    ModalSys.keepOnly = true ∧ ModalSys.Opt = true := by
+  simpa [ModalSys.keepOpt] using hk
+
+theorem ModalSys.keepOpt_false_of_noOpt [ModalSys] (hO : ModalSys.Opt = false) :
+    ModalSys.keepOpt = false := by
+  simp [ModalSys.keepOpt, hO]
+
+theorem ModalSys.keepOpt_false_of_keepOnly [ModalSys] (hk : ModalSys.keepOnly = false) :
+    ModalSys.keepOpt = false := by
+  simp [ModalSys.keepOpt, hk]
+
+theorem ModalSys.keepOpt_false_of_noT [ModalSys] (hT : ModalSys.T = false) :
+    ModalSys.keepOpt = false := by
+  simp [ModalSys.keepOpt, ModalSys.keepOnly, hT]
+
+theorem ModalSys.keepOpt_false_of_noFour [ModalSys] (hF : ModalSys.Four = false) :
+    ModalSys.keepOpt = false := by
+  simp [ModalSys.keepOpt, ModalSys.keepOnly, hF]
+
 
 /-- Possible objects carry a **shape** (their semantic annotation, docs §10.27) under T or strong B,
     **with `Opt` off**:
@@ -282,6 +288,46 @@ theorem ModalSys.noOpt_of_shaped [ModalSys] (hS : ModalSys.shaped = true) :
 theorem ModalSys.shaped_false_of_opt [ModalSys] (hO : ModalSys.Opt = true) :
     ModalSys.shaped = false := by
   simp [ModalSys.shaped, hO]
+
+/-- **Scope: `keepOpt` off** — not T and 4 together with `Opt` (docs §12.53).  Asked of the
+    constructions whose invariants exclude the identity readings of kept objects in `◇` views
+    (the staged canonical model's `Ctx.NoTopAt`) until 4c-ii extends them.  Every system with
+    `Opt`, T or 4 off has it. -/
+class ModalSys.KeepOff [ModalSys] : Prop where
+  keepOff : ModalSys.keepOpt = false
+
+/-- With `keepOpt` off, T and 4 together leave `Opt` off. -/
+theorem ModalSys.KeepOff.noOpt_of_TFour [ModalSys] [ModalSys.KeepOff] (hT : ModalSys.T = true)
+    (hF : ModalSys.Four = true) : ModalSys.Opt = false := by
+  have h := ModalSys.KeepOff.keepOff (self := ‹_›)
+  simpa [ModalSys.keepOpt, ModalSys.keepOnly, hT, hF] using h
+
+/-- With `keepOpt` off, `keepOnly` leaves `Opt` off. -/
+theorem ModalSys.KeepOff.noOpt_of_keepOnly [ModalSys] [ModalSys.KeepOff]
+    (hk : ModalSys.keepOnly = true) : ModalSys.Opt = false :=
+  ModalSys.KeepOff.noOpt_of_TFour (ModalSys.keepOnly_flags hk).1 (ModalSys.keepOnly_flags hk).2
+
+instance ModalSys.KeepOff.ofNoOpt [ModalSys] [ModalSys.NoOpt] : ModalSys.KeepOff :=
+  ⟨ModalSys.keepOpt_false_of_noOpt ModalSys.NoOpt.noOpt⟩
+
+instance ModalSys.KeepOff.ofNoT [ModalSys] [ModalSys.NoT] : ModalSys.KeepOff :=
+  ⟨ModalSys.keepOpt_false_of_noT ModalSys.NoT.noT⟩
+
+instance ModalSys.KeepOff.ofNoFourO [ModalSys] [ModalSys.NoFourO] : ModalSys.KeepOff :=
+  ⟨ModalSys.keepOpt_false_of_noFour ModalSys.NoFourO.noFour⟩
+
+/-- `keepOpt` is off: `Opt` off (`opt_off`), T off, 4 off, or `keepOnly` off in context.  The
+    default for constructions without T and 4 together, or without `Opt`. -/
+macro "keepopt_off" : tactic => `(tactic| first
+  | assumption
+  | exact ModalSys.keepOpt_false_of_keepOnly ‹_›
+  | exact ModalSys.keepOpt_false_of_noT ‹_›
+  | exact ModalSys.keepOpt_false_of_noFour ‹_›
+  | exact ModalSys.keepOpt_false_of_noT ModalSys.NoT.noT
+  | exact ModalSys.keepOpt_false_of_noFour ModalSys.NoFourO.noFour
+  | exact ModalSys.KeepOff.keepOff
+  | exact ModalSys.keepOpt_false_of_noOpt (by opt_off)
+  | exact ModalSys.keepOpt_false_of_noOpt (ModalSys.noOpt_of_shaped ‹_›))
 
 theorem ModalSys.NoB.T_of_shaped [ModalSys] [ModalSys.NoB] (h : ModalSys.shaped = true) :
     ModalSys.T = true := by
@@ -988,6 +1034,19 @@ theorem VarSymb.inner_box {u : VarSymb} (hk : ModalSys.keepOnly = false) :
     u.inner = .step u .box :=
   if_neg (by simp [hk])
 
+/-- ⭐**The content of `x : ◇X` in `◇_x`'s view**: `x.dia`, or under T and 4 with `Opt` the
+    identity content of the kept object, `x.keep.at` (`ModalSys.keepOpt`, docs §12.53). -/
+def VarSymb.content (x : VarSymb) : VarSymb :=
+  if ModalSys.keepOpt then .step (.step x .keep) .at else .step x .dia
+
+theorem VarSymb.content_keepOpt {x : VarSymb} (hk : ModalSys.keepOpt = true) :
+    x.content = .step (.step x .keep) .at :=
+  if_pos hk
+
+theorem VarSymb.content_dia {x : VarSymb} (hk : ModalSys.keepOpt = false) :
+    x.content = .step x .dia :=
+  if_neg (by simp [hk])
+
 namespace Ctx
 
 /-- The type reachable at an address: projections from the parent, level steps must be visible. -/
@@ -998,7 +1057,9 @@ def ref (Γ : Ctx) : VarSymb → Option VarType
 /-- Inside `□`: `v.box : A` exactly when `v : □A` is reachable, and under 4 also `v.keep : □A`
     and, for `v : ◇A`, `v.keep : ◇A`.  Under T and 4 only `v.keep`: `v.box` would be
     `v.keep.here`.  With `Opt` on, every reachable possible object `y : ◇X` is a **witness** of the
-    view (docs §12.16): along the arrow just taken it may be present, with a content of type `X`. -/
+    view (docs §12.16): along the arrow just taken it may be present, with a content of type `X`.
+    Under T and 4 none is: the view's handle on `y` is `y.keep`, whose identity content is `y`'s
+    along the arrow (`ModalSys.keepOpt`, docs §12.53). -/
 def boxIn (Γ : Ctx) : Ctx where
   ty v :=
     match v with
@@ -1017,20 +1078,27 @@ def boxIn (Γ : Ctx) : Ctx where
         else none
     | _ => none
   wit y :=
-    if ModalSys.Opt then
+    if ModalSys.Opt = true ∧ ModalSys.keepOnly = false then
       match Γ.ref y with
       | some (.VTypeDia X) => some X
       | _ => none
     else none
   wit_dia _ _ _ := .inl rfl
 
-/-- Inside `◇_x`: the `□` view, and `x.dia : X` where `x : ◇X`.  The witnesses are the `□`
-    view's; `x`'s own content there is `x.dia`. -/
+/-- Inside `◇_x`: the `□` view, and `x`'s content `x.content : X` where `x : ◇X`: `x.dia`, or
+    under T and 4 with `Opt` `x.keep.at` (`VarSymb.content`).  The witnesses are the `□` view's;
+    `x`'s own content there is `x.dia`. -/
 def diaIn (Γ : Ctx) (x : VarSymb) : Ctx where
   ty v :=
     match v with
     | .step u .dia =>
-        if u = x then
+        if ModalSys.keepOpt = false ∧ u = x then
+          match Γ.ref x with
+          | some (.VTypeDia X) => some X
+          | _ => none
+        else none
+    | .step u .at =>
+        if ModalSys.keepOpt = true ∧ u = .step x .keep then
           match Γ.ref x with
           | some (.VTypeDia X) => some X
           | _ => none
@@ -1041,18 +1109,35 @@ def diaIn (Γ : Ctx) (x : VarSymb) : Ctx where
     by_cases hyx : y = x
     · subst hyx
       right
-      change (if ModalSys.Opt = true then (match Γ.ref y with
+      change (if ModalSys.Opt = true ∧ ModalSys.keepOnly = false then (match Γ.ref y with
         | some (.VTypeDia X) => some X
         | _ => none) else none) = some X at h
-      change (if y = y then (match Γ.ref y with
+      split_ifs at h with hOk
+      have hk : ModalSys.keepOpt = false := ModalSys.keepOpt_false_of_keepOnly hOk.2
+      change (if ModalSys.keepOpt = false ∧ y = y then (match Γ.ref y with
         | some (.VTypeDia X) => some X
         | _ => none) else none) = some X
-      rw [if_pos rfl]
-      split_ifs at h
+      rw [if_pos ⟨hk, rfl⟩]
       exact h
     · left
-      change (if y = x then _ else none) = none
-      rw [if_neg hyx]
+      change (if ModalSys.keepOpt = false ∧ y = x then _ else none) = none
+      rw [if_neg (fun h => hyx h.2)]
+  at_coh z T h := by
+    change (if ModalSys.keepOpt = true ∧ z = .step x .keep then
+      (match Γ.ref x with | some (.VTypeDia X) => some X | _ => none) else none) = some T at h
+    split_ifs at h with hk
+    obtain ⟨hk, rfl⟩ := hk
+    cases hx : Γ.ref x with
+    | none => rw [hx] at h; cases h
+    | some U =>
+        rw [hx] at h
+        cases U with
+        | VTypeDia X =>
+            cases h
+            have hF := (ModalSys.keepOnly_flags (ModalSys.keepOpt_flags hk).1).2
+            change (Ctx.boxIn Γ).ty (.step x .keep) = some (.VTypeDia _)
+            simp only [Ctx.boxIn, hF, if_true, hx]
+        | _ => cases h
 
 theorem boxIn_keep {Γ : Ctx} {u : VarSymb} {T : VarType}
     (h : Γ.boxIn (.step u .keep) = some T) :
@@ -1110,10 +1195,17 @@ theorem boxIn_level {Γ : Ctx} {u : VarSymb} {s : Step} {T : VarType}
     (h : Γ.boxIn (.step u s) = some T) : s.isProj = false := by
   cases s <;> first | rfl | cases h
 
-/-- An address the `◇_x` view declares ends in a level step. -/
+/-- An address the `◇_x` view declares ends in a level step, unless it is the content
+    `x.keep.at` (`ModalSys.keepOpt`). -/
 theorem diaIn_level {Γ : Ctx} {x u : VarSymb} {s : Step} {T : VarType}
-    (h : Γ.diaIn x (.step u s) = some T) : s.isProj = false := by
-  cases s <;> first | rfl | exact boxIn_level (Γ := Γ) (u := u) h
+    (h : Γ.diaIn x (.step u s) = some T) (hk : ModalSys.keepOpt = false := by keepopt_off) :
+    s.isProj = false := by
+  by_cases hs : s = .at
+  · subst hs
+    change (if ModalSys.keepOpt = true ∧ u = .step x .keep then _ else none) = some T at h
+    rw [if_neg (fun h' => by rw [hk] at h'; cases h'.1)] at h
+    cases h
+  · cases s <;> first | rfl | exact absurd rfl hs | exact boxIn_level (Γ := Γ) (u := u) h
 
 theorem boxIn_box {Γ : Ctx} {u : VarSymb} {T : VarType}
     (h : Γ.boxIn (.step u .box) = some T) :
@@ -1159,13 +1251,78 @@ theorem ref_step_nonproj (Γ : Ctx) (v : VarSymb) {s : Step} (hs : ¬ s.isStruct
   change (if s.isStruct then (Γ.ref v).bind (·.step s) else Γ (.step v s)) = _
   rw [if_neg hs]
 
-/-- The content of a reachable possible address is reachable in its view. -/
-theorem ref_diaIn_of {Γ : Ctx} {w : VarSymb} {A : VarType} (h : Γ.ref w = some (.VTypeDia A)) :
+/-- ⭐**The content of a reachable possible address is reachable in its view**, at
+    `w.content`. -/
+theorem ref_diaIn_content {Γ : Ctx} {w : VarSymb} {A : VarType}
+    (h : Γ.ref w = some (.VTypeDia A)) : (Γ.diaIn w).ref w.content = some A := by
+  unfold VarSymb.content
+  split_ifs with hk
+  · rw [ref_step_nonproj _ _ (by decide)]
+    change (if ModalSys.keepOpt = true ∧ VarSymb.step w .keep = .step w .keep then
+      (match Γ.ref w with | some (.VTypeDia X) => some X | _ => none) else none) = some A
+    rw [if_pos ⟨hk, rfl⟩, h]
+  · rw [ref_nonproj _ (rfl : (VarSymb.step w .dia).lastProj = false)]
+    change (if ModalSys.keepOpt = false ∧ w = w then
+      (match Γ.ref w with | some (.VTypeDia X) => some X | _ => none) else none) = some A
+    rw [if_pos ⟨Bool.eq_false_iff.mpr hk, rfl⟩, h]
+
+/-- The content of a reachable possible address is reachable in its view, at `w.dia`
+    (`keepOpt` off). -/
+theorem ref_diaIn_of {Γ : Ctx} {w : VarSymb} {A : VarType} (h : Γ.ref w = some (.VTypeDia A))
+    (hk : ModalSys.keepOpt = false := by keepopt_off) :
     (Γ.diaIn w).ref (.step w .dia) = some A := by
-  rw [ref_nonproj _ (rfl : (VarSymb.step w .dia).lastProj = false)]
-  change (if w = w then (match Γ.ref w with | some (.VTypeDia X) => some X | _ => none)
-    else none) = some A
-  rw [if_pos rfl, h]
+  have := ref_diaIn_content h
+  rwa [VarSymb.content_dia hk] at this
+
+/-- What `◇_x` declares at a `dia` address: `x`'s content, `keepOpt` off. -/
+theorem diaIn_dia {Γ : Ctx} {x u : VarSymb} {T : VarType} (h : Γ.diaIn x (.step u .dia) = some T) :
+    ModalSys.keepOpt = false ∧ u = x ∧ Γ.ref x = some (.VTypeDia T) := by
+  change (if ModalSys.keepOpt = false ∧ u = x then
+    (match Γ.ref x with | some (.VTypeDia X) => some X | _ => none) else none) = some T at h
+  split_ifs at h with hc
+  refine ⟨hc.1, hc.2, ?_⟩
+  cases hx : Γ.ref x with
+  | none => rw [hx] at h; cases h
+  | some U =>
+      rw [hx] at h
+      cases U <;> first | (cases h; done) | (cases h; rfl)
+
+/-- What `◇_x` declares at an `at` address: `x`'s content at `x.keep.at`, `keepOpt` on. -/
+theorem diaIn_at {Γ : Ctx} {x u : VarSymb} {T : VarType} (h : Γ.diaIn x (.step u .at) = some T) :
+    ModalSys.keepOpt = true ∧ u = .step x .keep ∧ Γ.ref x = some (.VTypeDia T) := by
+  change (if ModalSys.keepOpt = true ∧ u = .step x .keep then
+    (match Γ.ref x with | some (.VTypeDia X) => some X | _ => none) else none) = some T at h
+  split_ifs at h with hc
+  refine ⟨hc.1, hc.2, ?_⟩
+  cases hx : Γ.ref x with
+  | none => rw [hx] at h; cases h
+  | some U =>
+      rw [hx] at h
+      cases U <;> first | (cases h; done) | (cases h; rfl)
+
+/-- `◇_x` declares at a `dia` or `at` address only when `x` is reachable. -/
+theorem diaIn_dia_none {Γ : Ctx} {x u : VarSymb} (hx : Γ.ref x = none) :
+    Γ.diaIn x (.step u .dia) = none := by
+  change (if ModalSys.keepOpt = false ∧ u = x then
+    (match Γ.ref x with | some (.VTypeDia X) => some X | _ => none) else none) = none
+  rw [hx]; split_ifs <;> rfl
+
+theorem diaIn_at_none {Γ : Ctx} {x u : VarSymb} (hx : Γ.ref x = none) :
+    Γ.diaIn x (.step u .at) = none := by
+  change (if ModalSys.keepOpt = true ∧ u = .step x .keep then
+    (match Γ.ref x with | some (.VTypeDia X) => some X | _ => none) else none) = none
+  rw [hx]; split_ifs <;> rfl
+
+/-- At a `dia` or `at` address, `◇_x` declares something only for `x` itself. -/
+theorem diaIn_dia_ne {Γ : Ctx} {x u : VarSymb} (hu : u ≠ x) :
+    Γ.diaIn x (.step u .dia) = none := by
+  change (if ModalSys.keepOpt = false ∧ u = x then _ else none) = none
+  rw [if_neg (fun h => hu h.2)]
+
+theorem diaIn_at_ne {Γ : Ctx} {x u : VarSymb} (hu : u ≠ .step x .keep) :
+    Γ.diaIn x (.step u .at) = none := by
+  change (if ModalSys.keepOpt = true ∧ u = .step x .keep then _ else none) = none
+  rw [if_neg (fun h => hu h.2)]
 
 theorem ref_none_of_rootFresh {Γ : Ctx} {r : Root} (h : ∀ v, v.rt = r → Γ v = none) :
     ∀ v, v.rt = r → Γ.ref v = none := by
@@ -1193,29 +1350,39 @@ theorem Le.ref {Γ Γ' : Ctx} (h : Γ.Le Γ') :
         | some U => rw [hU] at hv; rw [ih hU]; exact hv
       · exact h _ _ hv
 
-/-- The witnesses of a `□` view: the reachable possible objects, with `Opt` on. -/
+/-- The witnesses of a `□` view: the reachable possible objects, with `Opt` on and `keepOpt`
+    off (under T and 4 the view's handle on `y` is `y.keep`). -/
 theorem boxIn_wit {Γ : Ctx} {y : VarSymb} {X : VarType} :
-    Γ.boxIn.wit y = some X ↔ ModalSys.Opt = true ∧ Γ.ref y = some (.VTypeDia X) := by
-  change (if ModalSys.Opt = true then (match Γ.ref y with
+    Γ.boxIn.wit y = some X ↔
+      ModalSys.Opt = true ∧ ModalSys.keepOpt = false ∧ Γ.ref y = some (.VTypeDia X) := by
+  change (if ModalSys.Opt = true ∧ ModalSys.keepOnly = false then (match Γ.ref y with
     | some (.VTypeDia X) => some X
     | _ => none) else none) = some X ↔ _
   constructor
   · intro h
     split_ifs at h with hO
-    refine ⟨hO, ?_⟩
+    refine ⟨hO.1, ModalSys.keepOpt_false_of_keepOnly hO.2, ?_⟩
     cases hu : Γ.ref y with
     | none => rw [hu] at h; cases h
     | some U =>
         rw [hu] at h
         cases U <;> first | (cases h; done) | (cases h; rfl)
-  · rintro ⟨hO, hu⟩
-    rw [if_pos hO, hu]
+  · rintro ⟨hO, hk, hu⟩
+    have hk' : ModalSys.keepOnly = false := by
+      simpa [ModalSys.keepOpt, hO] using hk
+    rw [if_pos ⟨hO, hk'⟩, hu]
+
+/-- A witness of the `□` view, `keepOpt` off by default (`Ctx.boxIn_wit`). -/
+theorem boxIn_wit_mk {Γ : Ctx} {y : VarSymb} {X : VarType} (hO : ModalSys.Opt = true)
+    (h : Γ.ref y = some (.VTypeDia X)) (hk : ModalSys.keepOpt = false := by keepopt_off) :
+    Γ.boxIn.wit y = some X :=
+  boxIn_wit.mpr ⟨hO, hk, h⟩
 
 theorem Le.boxIn {Γ Γ' : Ctx} (h : Γ.Le Γ') : Γ.boxIn.Le Γ'.boxIn := by
   refine ⟨fun v T hv => ?_, fun y X hy => ?_⟩
   swap
-  · obtain ⟨hO, hu⟩ := boxIn_wit.mp hy
-    exact boxIn_wit.mpr ⟨hO, h.ref hu⟩
+  · obtain ⟨hO, hk, hu⟩ := boxIn_wit.mp hy
+    exact boxIn_wit.mpr ⟨hO, hk, h.ref hu⟩
   match v with
   | .step u .box =>
       obtain ⟨hk, hu⟩ := boxIn_box hv
@@ -1233,14 +1400,15 @@ theorem Le.diaIn {Γ Γ' : Ctx} (h : Γ.Le Γ') (x : VarSymb) : (Γ.diaIn x).Le 
   refine ⟨fun v T hv => ?_, h.boxIn.wit⟩
   match v with
   | .step u .dia =>
-      change (if u = x then (match Γ.ref x with | some (.VTypeDia X) => some X | _ => none)
-        else none) = some T at hv
-      change (if u = x then (match Γ'.ref x with | some (.VTypeDia X) => some X | _ => none)
-        else none) = some T
-      split_ifs at hv ⊢ with hux
-      · cases hx : Γ.ref x with
-        | none => rw [hx] at hv; cases hv
-        | some U => rw [hx] at hv; rw [h.ref hx]; exact hv
+      obtain ⟨hk, rfl, hx⟩ := diaIn_dia hv
+      change (if ModalSys.keepOpt = false ∧ u = u then
+        (match Γ'.ref u with | some (.VTypeDia X) => some X | _ => none) else none) = some T
+      rw [if_pos ⟨hk, rfl⟩, h.ref hx]
+  | .step u .at =>
+      obtain ⟨hk, rfl, hx⟩ := diaIn_at hv
+      change (if ModalSys.keepOpt = true ∧ VarSymb.step x .keep = .step x .keep then
+        (match Γ'.ref x with | some (.VTypeDia X) => some X | _ => none) else none) = some T
+      rw [if_pos ⟨hk, rfl⟩, h.ref hx]
   | .step u .box => exact h.boxIn (.step u .box) T hv
   | .step u .keep => exact h.boxIn (.step u .keep) T hv
   | .root _ => cases hv
@@ -1265,7 +1433,7 @@ theorem SlotsFrom.boxIn {Γ : Ctx} {d : ℕ} (h : Γ.SlotsFrom d) : Γ.boxIn.Slo
   · rcases hw : Γ.boxIn.wit y with _ | X
     · rfl
     · have hfresh : ∀ w, w.rt = .bnd n → Γ w = none := fun w hw => h w n hw hn
-      have h₁ := (boxIn_wit.mp hw).2
+      have h₁ := (boxIn_wit.mp hw).2.2
       rw [ref_none_of_rootFresh hfresh y hy] at h₁
       cases h₁
   have hfresh : ∀ w, w.rt = .bnd n → Γ w = none := fun w hw => h w n hw hn
@@ -1285,26 +1453,28 @@ theorem SlotsFrom.diaIn {Γ : Ctx} {d : ℕ} (h : Γ.SlotsFrom d) (x : VarSymb) 
   have hfresh : ∀ w, w.rt = .bnd n → Γ w = none := fun w hw => h w n hw hn
   match v with
   | .step u .dia =>
-      change (if u = x then (match Γ.ref x with | some (.VTypeDia X) => some X | _ => none)
-        else none) = none
-      split_ifs with hux
-      · rw [← hux]
-        simp only [ref_none_of_rootFresh hfresh u hv]
-      · rfl
+      by_cases hux : u = x
+      · subst hux
+        exact diaIn_dia_none (ref_none_of_rootFresh hfresh u hv)
+      · exact diaIn_dia_ne hux
+  | .step u .at =>
+      by_cases hux : u = .step x .keep
+      · subst hux
+        exact diaIn_at_none (ref_none_of_rootFresh hfresh x hv)
+      · exact diaIn_at_ne hux
   | .step u .box => exact h.boxIn (.step u .box) n hv hn
   | .step u .keep => exact h.boxIn (.step u .keep) n hv hn
   | .root _ => rfl
   | .step _ .fst => rfl
   | .step _ .snd => rfl
   | .step _ .here => rfl
-  | .step _ .at => rfl
 
 theorem RootFresh.boxIn {Γ : Ctx} {r : Root} (h : Γ.RootFresh r) : Γ.boxIn.RootFresh r := by
   refine ⟨fun v hv => ?_, fun y hy => ?_⟩
   swap
   · rcases hw : Γ.boxIn.wit y with _ | X
     · rfl
-    · have h₁ := (boxIn_wit.mp hw).2
+    · have h₁ := (boxIn_wit.mp hw).2.2
       rw [ref_none_of_rootFresh h y hy] at h₁
       cases h₁
   match v with
@@ -1322,19 +1492,21 @@ theorem RootFresh.diaIn {Γ : Ctx} {r : Root} (h : Γ.RootFresh r) (x : VarSymb)
   refine ⟨fun v hv => ?_, (h.boxIn).wit⟩
   match v with
   | .step u .dia =>
-      change (if u = x then (match Γ.ref x with | some (.VTypeDia X) => some X | _ => none)
-        else none) = none
-      split_ifs with hux
-      · rw [← hux]
-        simp only [ref_none_of_rootFresh h u hv]
-      · rfl
+      by_cases hux : u = x
+      · subst hux
+        exact diaIn_dia_none (ref_none_of_rootFresh h u hv)
+      · exact diaIn_dia_ne hux
+  | .step u .at =>
+      by_cases hux : u = .step x .keep
+      · subst hux
+        exact diaIn_at_none (ref_none_of_rootFresh h x hv)
+      · exact diaIn_at_ne hux
   | .step u .box => exact h.boxIn (.step u .box) hv
   | .step u .keep => exact h.boxIn (.step u .keep) hv
   | .root _ => rfl
   | .step _ .fst => rfl
   | .step _ .snd => rfl
   | .step _ .here => rfl
-  | .step _ .at => rfl
 
 instance {Γ : Ctx} [h : Γ.NoSlots] : Γ.boxIn.NoSlots := ⟨h.slots.boxIn⟩
 
@@ -1449,21 +1621,25 @@ instance {Γ : Ctx} [h : Γ.NoSlots] {y : VarSymb} : (Γ.optIn y).NoSlots := ⟨
 /-- ⭐The `◇_z` view sits inside the view of the witness `z` in the `□` view (with `Opt` on): a
     `diatm z b`'s body is a body there too, so substitution carries it over unchanged. -/
 theorem le_diaIn_boxIn_optIn {Γ : Ctx} {z : VarSymb} {X : VarType} (hO : ModalSys.Opt = true)
-    (hz : Γ.ref z = some (.VTypeDia X)) : (Γ.diaIn z).Le (Γ.boxIn.optIn z) := by
+    (hz : Γ.ref z = some (.VTypeDia X)) (hk : ModalSys.keepOpt = false := by keepopt_off) :
+    (Γ.diaIn z).Le (Γ.boxIn.optIn z) := by
   refine ⟨fun v T hv => ?_, fun _ _ hy => hy⟩
   by_cases hc : v = .step z .dia
   · subst hc
-    have h₁ : (Γ.diaIn z) (.step z .dia) = some X := ref_diaIn_of hz |>.symm.trans
+    have h₁ : (Γ.diaIn z) (.step z .dia) = some X := ref_diaIn_of hz hk |>.symm.trans
       (ref_nonproj _ rfl) |>.symm
     rw [h₁] at hv
     cases hv
-    exact optIn_content (boxIn_wit.mpr ⟨hO, hz⟩)
+    exact optIn_content (boxIn_wit.mpr ⟨hO, hk, hz⟩)
   · rw [optIn_ne hc]
     match v, hc with
     | .step u .dia, hc =>
-        change (if u = z then _ else none) = some T at hv
-        rw [if_neg (fun he => hc (by rw [he]))] at hv
-        cases hv
+        obtain ⟨-, rfl, -⟩ := diaIn_dia hv
+        exact absurd rfl hc
+    | .step u .at, _ =>
+        obtain ⟨hk', -, -⟩ := diaIn_at hv
+        rw [hk] at hk'
+        cases hk'
     | .step u .box, _ => exact hv
     | .step u .keep, _ => exact hv
     | .root _, _ => exact hv
@@ -1548,14 +1724,6 @@ theorem witT_spec {Γ : Ctx} {y : VarSymb} {X : VarType} (h : Γ.witT y = some X
     cases h
     exact hr
   · cases h
-
-/-- No identity witness under 4 (for now: T and 4 keep `Opt` off, `ModalSys.optStage`). -/
-theorem witT_four_absurd {Γ : Ctx} {y : VarSymb} {X : VarType} (h : Γ.witT y = some X)
-    (hF : ModalSys.Four = true) : False := by
-  have hs := witT_spec h
-  have := ModalSys.noOpt_of_TFour hs.1 hF
-  rw [hs.2.1] at this
-  cases this
 
 theorem witT_of {Γ : Ctx} {y : VarSymb} {X : VarType} (hT : ModalSys.T = true)
     (hO : ModalSys.Opt = true) (h : Γ.ref y = some (.VTypeDia X)) : Γ.witT y = some X := by
@@ -1665,6 +1833,51 @@ theorem optInT_content_none {Γ : Ctx} {y : VarSymb} (hw : Γ.witT y = none) :
 /-- ⭐A context sits inside the identity view of any address. -/
 theorem le_optInT (Γ : Ctx) (y : VarSymb) : Γ.Le (Γ.optInT y) :=
   ⟨fun v _ hv => optInT_ty_le Γ y v hv, fun _ _ hy => hy⟩
+
+/-- ⭐Under T and 4 with `Opt`, `◇_x`'s view is the identity view of `x.keep` in the `□` view
+    (docs §12.53, 4a: `diaIn x = boxIn.optInK (boxWit x)`); one direction, as a weakening. -/
+theorem le_optInT_diaIn (hk : ModalSys.keepOpt = true) (Γ : Ctx) (x : VarSymb) :
+    (Γ.boxIn.optInT (.step x .keep)).Le (Γ.diaIn x) := by
+  refine ⟨fun v T hv => ?_, fun _ _ hy => hy⟩
+  by_cases hc : v = .step (.step x .keep) .at
+  · subst hc
+    cases hw : Γ.boxIn.witT (.step x .keep) with
+    | none =>
+        rw [optInT_content_none hw] at hv
+        cases hv
+    | some X =>
+        rw [optInT_content hw] at hv
+        cases hv
+        obtain ⟨hT, hO, hr⟩ := witT_spec hw
+        have hx := (boxIn_keep ((ref_nonproj _ rfl).symm.trans hr)).2.1
+        have h₁ := ref_diaIn_content hx
+        rwa [VarSymb.content_keepOpt hk, ref_nonproj _ (show
+          (VarSymb.step (.step x .keep) .at).lastProj = false from by
+            simp [VarSymb.lastProj, Step.isStruct])] at h₁
+  · rw [optInT_ne hc] at hv
+    exact (le_boxIn_diaIn Γ x) v T hv
+
+/-- The other direction: under T and 4 with `Opt`, `◇_x`'s view is `x.keep`'s identity view. -/
+theorem le_diaIn_optInT (hk : ModalSys.keepOpt = true) (Γ : Ctx) (x : VarSymb) :
+    (Γ.diaIn x).Le (Γ.boxIn.optInT (.step x .keep)) := by
+  refine ⟨fun v T hv => ?_, fun _ _ hy => hy⟩
+  obtain ⟨hk', hO⟩ := ModalSys.keepOpt_flags hk
+  obtain ⟨hT, hF⟩ := ModalSys.keepOnly_flags hk'
+  match v with
+  | .step u .dia =>
+      have := (diaIn_dia hv).1
+      rw [hk] at this
+      cases this
+  | .step u .at =>
+      obtain ⟨-, rfl, hx⟩ := diaIn_at hv
+      refine optInT_content (witT_of hT hO ?_)
+      exact (ref_nonproj _ rfl).trans (boxIn_keep_of' hF hx rfl)
+  | .step u .box => exact le_optInT Γ.boxIn _ _ _ hv
+  | .step u .keep => exact le_optInT Γ.boxIn _ _ _ hv
+  | .root _ => cases hv
+  | .step _ .fst => cases hv
+  | .step _ .snd => cases hv
+  | .step _ .here => cases hv
 
 theorem Le.optInT {Γ Γ' : Ctx} (h : Γ.Le Γ') (y : VarSymb) : (Γ.optInT y).Le (Γ'.optInT y) := by
   refine ⟨fun v T hv => ?_, h.wit⟩
@@ -1781,6 +1994,46 @@ theorem optInK_content {Γ : Ctx} : ∀ {k : WitKind} {y : VarSymb} {X : VarType
     Γ.witK k y = some X → Γ.optInK k y (.step y k.step) = some X
   | .arrow, _, _, h => optIn_content h
   | .ident, _, _, h => optInT_content h
+
+end Ctx
+
+/-- ⭐**The `□` view's witness for a possible object** (docs §12.53, 4a): `x` itself along the
+    arrow, or under T and 4 with `Opt` (`ModalSys.keepOpt`) the kept `x.keep` at the identity,
+    as `VarSymb.inner` is the contents of a necessary object.  Its kind: -/
+def ModalSys.boxWitK [ModalSys] : WitKind := if ModalSys.keepOpt then .ident else .arrow
+
+/-- and its address. -/
+def VarSymb.boxWit [ModalSys] (x : VarSymb) : VarSymb :=
+  if ModalSys.keepOpt then .step x .keep else x
+
+namespace Ctx
+
+/-- A reachable possible object's `□`-view witness is a witness of its kind, with `Opt` on. -/
+theorem boxIn_witK_boxWit {Γ : Ctx} (hO : ModalSys.Opt = true) {x : VarSymb} {X : VarType}
+    (hx : Γ.ref x = some (.VTypeDia X)) :
+    Γ.boxIn.witK ModalSys.boxWitK x.boxWit = some X := by
+  unfold ModalSys.boxWitK VarSymb.boxWit
+  split_ifs with hk
+  · obtain ⟨hk', -⟩ := ModalSys.keepOpt_flags hk
+    obtain ⟨hT, hF⟩ := ModalSys.keepOnly_flags hk'
+    exact witT_of hT hO ((ref_nonproj _ rfl).trans (boxIn_keep_of' hF hx rfl))
+  · exact boxIn_wit.mpr ⟨hO, Bool.eq_false_iff.mpr hk, hx⟩
+
+theorem boxIn_witK_boxWit' {Γ : Ctx} (hO : ModalSys.Opt = true) {x : VarSymb}
+    (hx : ∃ X, Γ.ref x = some (.VTypeDia X)) :
+    ∃ X, Γ.boxIn.witK ModalSys.boxWitK x.boxWit = some X :=
+  hx.imp fun _ h => boxIn_witK_boxWit hO h
+
+/-- ⭐**`◇_x`'s view sits inside its `□`-view witness's view** (with `Opt` on): `x.dia` is the
+    arrow witness's content, or (`keepOpt`) `x.keep.at` the kept one's identity content. -/
+theorem le_diaIn_optInK_boxWit {Γ : Ctx} (hO : ModalSys.Opt = true) {x : VarSymb}
+    (hx : ∃ X, Γ.ref x = some (.VTypeDia X)) :
+    (Γ.diaIn x).Le (Γ.boxIn.optInK ModalSys.boxWitK x.boxWit) := by
+  unfold ModalSys.boxWitK VarSymb.boxWit
+  split_ifs with hk
+  · exact le_diaIn_optInT hk Γ x
+  · obtain ⟨X, hX⟩ := hx
+    exact le_diaIn_boxIn_optIn hO hX (Bool.eq_false_iff.mpr hk)
 
 end Ctx
 

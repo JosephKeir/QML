@@ -46,19 +46,27 @@ theorem diaIn_step_congr {Γ Γ' : Ctx} {u : VarSymb} (h : Γ.ref u = Γ'.ref u)
     (s : Step) : Γ.diaIn x (.step u s) = Γ'.diaIn x (.step u s) := by
   cases s with
   | dia =>
-      change (if u = x then (match Γ.ref x with | some (.VTypeDia X) => some X | _ => none)
-        else none) = (if u = x then (match Γ'.ref x with | some (.VTypeDia X) => some X | _ => none)
-        else none)
       by_cases hux : u = x
       · subst hux
-        rw [if_pos rfl, if_pos rfl, h]
-      · rw [if_neg hux, if_neg hux]
+        change (if ModalSys.keepOpt = false ∧ u = u then
+            (match Γ.ref u with | some (.VTypeDia X) => some X | _ => none) else none) =
+          (if ModalSys.keepOpt = false ∧ u = u then
+            (match Γ'.ref u with | some (.VTypeDia X) => some X | _ => none) else none)
+        rw [h]
+      · change (if ModalSys.keepOpt = false ∧ u = x then _ else none) =
+          (if ModalSys.keepOpt = false ∧ u = x then _ else none)
+        rw [if_neg (fun e => hux e.2), if_neg (fun e => hux e.2)]
   | box => exact boxIn_step_congr h .box
   | keep => exact boxIn_step_congr h .keep
   | fst => exact boxIn_step_congr h .fst
   | snd => exact boxIn_step_congr h .snd
   | here => exact boxIn_step_congr h .here
-  | «at» => exact boxIn_step_congr h .at
+  | «at» =>
+      have hk : ModalSys.keepOpt = false := by keepopt_off
+      change (if ModalSys.keepOpt = true ∧ u = .step x .keep then _ else none) =
+        (if ModalSys.keepOpt = true ∧ u = .step x .keep then _ else none)
+      rw [if_neg (fun e => by rw [hk] at e; cases e.1),
+        if_neg (fun e => by rw [hk] at e; cases e.1)]
 
 /-- ⭐The view an edge translates: the `□` view, or for a child made for `◇_x` the `◇_x` view
     (B's edge kinds). -/
@@ -297,15 +305,17 @@ theorem kView_boxIn {L : List VarType} {k : Option VarSymb} {c : ℕ} (hk : KOld
   | some x =>
       cases s with
       | dia =>
-          change (if u = x then _ else none) = some T at h
-          rw [if_neg (fun e => hk x rfl (by rw [← e]; exact hrt))] at h
-          cases h
+          have := (Ctx.diaIn_dia h).2.1
+          exact absurd (by rw [← this]; exact hrt) (hk x rfl)
       | box => exact h
       | keep => exact h
       | fst => exact h
       | snd => exact h
       | here => exact h
-      | «at» => exact h
+      | «at» =>
+          have := (Ctx.diaIn_at h).1
+          rw [show ModalSys.keepOpt = false by keepopt_off] at this
+          cases this
 
 /-- An item of an older variable is in the older view. -/
 theorem kView_old {A : VarType} {l : List VarType} {u : VarSymb} (h : u.rt ≠ .free l.length)

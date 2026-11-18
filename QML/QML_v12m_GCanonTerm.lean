@@ -353,12 +353,12 @@ theorem gagree_diaPush {Γ : Ctx} {w : GW hF M₀} {k : ℕ} (C : GTr σ Γ (ctx
       (pathOf_eq a.1.2.down) k (C.idx x) (C.idx_decl ⟨X, hr⟩) hm)) (env.diaPush x hr a) := by
   refine gagree_of_raw _ _ fun v T hlp hv => ?_
   match v, hv with
+  | .step u .at, hv =>
+      have := (Ctx.diaIn_at hv).1
+      rw [show ModalSys.keepOpt = false by keepopt_off] at this
+      cases this
   | .step u .dia, hv =>
-      have hu : u = x := by
-        change (if u = x then _ else none) = some T at hv
-        split_ifs at hv with h
-        exact h
-      subst hu
+      obtain ⟨-, rfl, -⟩ := Ctx.diaIn_dia hv
       have hXT := Ctx.diaIn_step_dia hr hv
       subst hXT
       simp only [Model.Env.diaPush, Model.Env.diaPushVal]
@@ -369,11 +369,12 @@ theorem gagree_diaPush {Γ : Ctx} {w : GW hF M₀} {k : ℕ} (C : GTr σ Γ (ctx
       change gtoDom hM₀ X a.1.1 ((grden hM₀ w k (Ctx.Le.refl _) (C.app (Term.eta u _ hr)).2).c
         ⟨a.1, hm₁⟩) _ = _
       refine gtoDom_congr ?_ _ _
-      have e := grden_sigma (hM₀ := hM₀) (Ctx.Le.refl _)
-        (GTr.app_diatm C u ⟨X, hr⟩ (Term.eta (.step u .dia) X (Ctx.ref_diaIn_of hr)))
+      have e := (grden_sigma (hM₀ := hM₀) (Ctx.Le.refl _)
+        (congrArg (fun p => C.app p.2) (Term.sig_eta_dia (σ := σ) hr))).trans
+        (grden_sigma (hM₀ := hM₀) (Ctx.Le.refl _)
+          (GTr.app_diatm C u ⟨X, hr⟩ (Term.eta (.step u .dia) X (Ctx.ref_diaIn_of hr))))
       refine (GRPos.c_congr e a.1 hm₁ (e ▸ (hm₁ : a.1 ∈ (grden hM₀ w k (Ctx.Le.refl _)
-        (C.app (Term.diatm u ⟨X, hr⟩
-          (Term.eta (.step u .dia) X (Ctx.ref_diaIn_of hr)))).2).E))).trans ?_
+        (C.app (Term.eta u (.VTypeDia X) hr)).2).E))).trans ?_
       refine (dif_neg hrl).trans ?_
       change grden hM₀ a.1.1 _ (Ctx.Le.refl _) (pTrX hM₀ w a.1.1 _ _ k _ _ hm
         (Term.mono (Ctx.Le.refl _) ((C.dia u ⟨X, hr⟩).app
@@ -428,12 +429,12 @@ theorem gagree_diaPushR {Γ : Ctx} {w : GW hF M₀} {k : ℕ} (C : GTr σ Γ (ct
       (env.diaPush x hr a) := by
   refine gagree_of_raw _ _ fun v T hlp hv => ?_
   match v, hv with
+  | .step u .at, hv =>
+      have := (Ctx.diaIn_at hv).1
+      rw [show ModalSys.keepOpt = false by keepopt_off] at this
+      cases this
   | .step u .dia, hv =>
-      have hu : u = x := by
-        change (if u = x then _ else none) = some T at hv
-        split_ifs at hv with h
-        exact h
-      subst hu
+      obtain ⟨-, rfl, -⟩ := Ctx.diaIn_dia hv
       have hXT := Ctx.diaIn_step_dia hr hv
       subst hXT
       simp only [Model.Env.diaPush, Model.Env.diaPushVal]
@@ -444,11 +445,12 @@ theorem gagree_diaPushR {Γ : Ctx} {w : GW hF M₀} {k : ℕ} (C : GTr σ Γ (ct
       change gtoDom hM₀ X a.1.1 ((grden hM₀ w k (Ctx.Le.refl _) (C.app (Term.eta u _ hr)).2).c
         ⟨a.1, hm₁⟩) _ = _
       refine gtoDom_congr ?_ _ _
-      have e := grden_sigma (hM₀ := hM₀) (Ctx.Le.refl _)
-        (GTr.app_diatm C u ⟨X, hr⟩ (Term.eta (.step u .dia) X (Ctx.ref_diaIn_of hr)))
+      have e := (grden_sigma (hM₀ := hM₀) (Ctx.Le.refl _)
+        (congrArg (fun p => C.app p.2) (Term.sig_eta_dia (σ := σ) hr))).trans
+        (grden_sigma (hM₀ := hM₀) (Ctx.Le.refl _)
+          (GTr.app_diatm C u ⟨X, hr⟩ (Term.eta (.step u .dia) X (Ctx.ref_diaIn_of hr))))
       refine (GRPos.c_congr e a.1 hm₁ (e ▸ (hm₁ : a.1 ∈ (grden hM₀ w k (Ctx.Le.refl _)
-        (C.app (Term.diatm u ⟨X, hr⟩
-          (Term.eta (.step u .dia) X (Ctx.ref_diaIn_of hr)))).2).E))).trans ?_
+        (C.app (Term.eta u (.VTypeDia X) hr)).2).E))).trans ?_
       refine (dif_pos hrl).trans ?_
       rw [GTr.app_comp, GTr.app_comp, ← pTrXK_app, ← grealT_app]
       change grden hM₀ a.1.1 _ (Ctx.Le.refl _) (grealT hrl (Ctx.Le.refl _) _
@@ -570,10 +572,10 @@ mutual
           exact (grawShape_grden (gT_of_shaped hSh) w k (Ctx.Le.refl _) _).symm
         rw [Model.dia_beta env hx hr Y]
         have e2 := grden_sigma (hM₀ := hM₀) (Ctx.Le.refl _)
-          (GTr.app_diatm C x hx (Term.eta (.step x .dia) X' (Ctx.ref_diaIn_of hr)))
+          (GTr.app_diatm C x hx (Term.eta x.content X' (Ctx.ref_diaIn_content hr)))
         have hpq : env.ref x hr = gtoDom hM₀ _ w (grden hM₀ w k (Ctx.Le.refl _)
             (.diatm (C.idx x) (C.idx_decl hx) ((C.dia x hx).app
-              (Term.eta (.step x .dia) X' (Ctx.ref_diaIn_of hr))).2)) (gdefinable_rden _ _) :=
+              (Term.eta x.content X' (Ctx.ref_diaIn_content hr))).2)) (gdefinable_rden _ _) :=
           (hag x _ hr).trans (gtoDom_congr e2 _ _)
         rw [gtoDom_congr (grden_sigma (Ctx.Le.refl _) (GTr.app_diatm C x hx Y)) _
           (gdefinable_rden _ _)]

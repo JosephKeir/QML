@@ -391,7 +391,7 @@ theorem cret_keep (hX : CluFlags) (hS : ModalSys.BStrong = true) (hT : ModalSys.
                 cases hlab
             | some sh =>
                 rw [hℓ] at hlab
-                have i₁' := OutLeg.tag_keep hT hF env O b' κ hκ
+                have i₁' := OutLeg.tag_keep hT hF (ModalSys.noOpt_of_BStrong hS) env O b' κ hκ
                 rw [en] at i₁'
                 exact congrArg some (Shp.eq_of_label_inner (Option.some.inj hlab)
                   (i₁'.trans (hsh sh hℓ).symm))
@@ -408,7 +408,7 @@ theorem cmodel_retCongr (hX : CluFlags) (hS : ModalSys.BStrong = true) :
     intro _ _ _ _ _ _ _ _ _ _ hl hc hc' h h'
     exact cret_pair hM₀ hX hS hl hc hc' h h'
   keep := by
-    intro hT hF' _ _ _ _ n hne hcd hsh
+    intro hT hF' _ _ _ _ _ n hne hcd hsh
     exact cret_keep hM₀ hX hS hT hF' n hne hcd hsh
 
 end GArrow

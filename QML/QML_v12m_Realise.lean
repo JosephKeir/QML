@@ -63,15 +63,16 @@ theorem ok_realise [ModalSys.NoOpt] (hT : ModalSys.T = true) {x : VarSymb} {A : 
     cases hO
   match v with
   | .step u .dia =>
-      change (if u = x then (match Γ.ref x with | some (.VTypeDia X) => some X | _ => none)
-        else none) = some T at hv
-      split_ifs at hv with hux
-      subst hux
-      rw [hx] at hv
-      cases hv
+      obtain ⟨-, rfl, hu⟩ := Ctx.diaIn_dia hv
+      rw [hx] at hu
+      cases hu
       change (if u = u then (SubE.tm t₀ : SubE σ Γ) else .hide).OkRef A
       rw [if_pos rfl]
       rfl
+  | .step u .at =>
+      have := (Ctx.diaIn_at hv).1
+      rw [ModalSys.keepOpt_false_of_noOpt ModalSys.NoOpt.noOpt] at this
+      cases this
   | .step u .box =>
       have hu := Ctx.boxIn_step_box hv
       change ((SubE.ren (.step u .here) : SubE σ Γ)).OkRef T
@@ -341,21 +342,14 @@ theorem Ctx.Realises.diaIn [ModalSys] {k : ℕ} {x d : VarSymb} {Γ₁ Γ₂ : C
   intro v T _ hv
   match v with
   | .step u .dia =>
-      change (if u = y then (match Γ₁.ref y with | some (.VTypeDia X) => some X | _ => none)
-        else none) = some T at hv
-      split_ifs at hv with huy
-      subst huy
-      cases hx : Γ₁.ref u with
-      | none => rw [hx] at hv; cases hv
-      | some U =>
-          rw [hx] at hv
-          rw [VarSymb.realiseAddr_dia_ne hy, Ctx.ref_nonproj _ rfl]
-          change (if VarSymb.realiseAddr x d k u = VarSymb.realiseAddr x d k u then
-            (match Γ₂.ref (VarSymb.realiseAddr x d k u) with
-              | some (.VTypeDia X) => some X | _ => none)
-            else none) = some T
-          rw [if_pos rfl, h u _ hx]
-          exact hv
+      obtain ⟨hk, rfl, hx⟩ := Ctx.diaIn_dia hv
+      rw [VarSymb.realiseAddr_dia_ne hy]
+      exact Ctx.ref_diaIn_of (h u _ hx) hk
+  | .step u .at =>
+      obtain ⟨hk, rfl, hx⟩ := Ctx.diaIn_at hv
+      have hc := Ctx.ref_diaIn_content (h y _ hx)
+      rw [VarSymb.content_keepOpt hk] at hc
+      rwa [VarSymb.realiseAddr_proj rfl, VarSymb.realiseAddr_level rfl (by decide)]
   | .step u .box =>
       obtain ⟨hk, hu⟩ := Ctx.boxIn_box (Γ := Γ₁) hv
       rw [VarSymb.realiseAddr_level rfl (by decide), Ctx.ref_nonproj _ rfl]

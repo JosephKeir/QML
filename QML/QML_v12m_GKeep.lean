@@ -29,6 +29,12 @@ open BArrow
 variable {σ : Signature} [Countable σ.FuncSyms] [Countable σ.RelSyms]
   {hF : ModalSys.Four = true} {l₀ : List VarType} {M₀ : Set (WFF σ (ctxOf l₀) 0)} [ModalSys.NoOpt]
 
+-- η-annotations read possible names' contents at `.dia` (`Ann.eta_dia`): where `NoOpt` is omitted,
+-- `keepOpt` off remains, a scope assumption (section variable, unused-variables linter off).
+set_option linter.unusedSectionVars false
+
+variable [ModalSys.KeepOff]
+
 /-- An address declared at some stage of a world, at a type. -/
 def DeclAt (s : GW hF M₀) (v : VarSymb) (T : VarType) : Prop :=
   ∃ i, (ctxOf (glat s i)).ref v = some T
@@ -444,8 +450,8 @@ theorem Ann.eta_shift : ∀ (T : VarType) (v : VarSymb) (k : ℕ),
       rw [Ann.eta_shift A, VarSymb.inner_shift_succ]
       rfl
   | .VTypeDia A, v, k => by
-      change Ann.dia (v.shift k) ((Ann.eta (.step v .dia) A).shift (k + 1)) = _
-      rw [Ann.eta_shift A, VarSymb.shift_level_succ (by decide)]
+      change Ann.dia (v.shift k) ((Ann.eta v.content A).shift (k + 1)) = _
+      rw [Ann.eta_shift A, VarSymb.shift_content_succ]
       rfl
 
 omit [ModalSys.NoOpt] in
@@ -505,10 +511,11 @@ theorem Ann.idxAt_eta : ∀ (q : List Step) (w : VarSymb) (T X : VarType),
         change (Ann.box ((Ann.eta w.inner A).shift 0)).idxAt q = _
         rw [Ann.eta_shift, VarSymb.inner_shift_zero]
         exact Ann.idxAt_eta q (.step w .keep) (.VTypeBox A) X hq
-      · exact Ann.idxAt_eta q _ _ X hq
+      · rw [Ann.eta_dia_of ModalSys.KeepOff.keepOff]
+        exact Ann.idxAt_eta q _ _ X hq
       · -- `keep` of a possible object
-        change (Ann.dia (.step w .keep) ((Ann.eta (.step w .dia) A).shift 0)).idxAt q = _
-        rw [Ann.eta_shift, VarSymb.shift_level_zero (by decide)]
+        change (Ann.dia (.step w .keep) ((Ann.eta w.content A).shift 0)).idxAt q = _
+        rw [Ann.eta_shift, VarSymb.shift_content_zero]
         exact Ann.idxAt_eta q (.step w .keep) (.VTypeDia A) X hq
 
 /-! ## Leading keeps -/
@@ -798,7 +805,7 @@ omit [ModalSys.NoOpt] in
 theorem boxItems_kept (hk : ModalSys.keepOnly = true) (l : List VarType) :
     ∀ e ∈ boxItems l, ∃ w, e.1 = .step w .keep ∧ (ctxOf l).ref w = some e.2 ∧
       e.2.keepable = true := by
-  haveI : ModalSys.NoOpt := ⟨ModalSys.noOpt_of_keepOnly hk⟩
+  haveI : ModalSys.NoOpt := ⟨ModalSys.KeepOff.noOpt_of_keepOnly hk⟩
   intro e he
   simp only [boxItems, hk, if_true, List.mem_flatMap, List.mem_singleton] at he
   obtain ⟨⟨w, T⟩, hm, rfl⟩ := he

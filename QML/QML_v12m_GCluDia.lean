@@ -111,13 +111,7 @@ theorem levels_diaIn (l : List VarType) (z : VarSymb) :
   intro v T hl hv
   by_cases hvz : v = .step z .dia
   · subst hvz
-    have hz : ∃ Z, (ctxOf l).ref z = some (.VTypeDia Z) := by
-      change (if z = z then (match (ctxOf l).ref z with
-        | some (.VTypeDia X) => some X | _ => none) else none) = some T at hv
-      rw [if_pos rfl] at hv
-      split at hv
-      · exact ⟨_, by assumption⟩
-      · cases hv
+    have hz : ∃ Z, (ctxOf l).ref z = some (.VTypeDia Z) := ⟨T, (Ctx.diaIn_dia hv).2.2⟩
     obtain ⟨Z, hZ⟩ := hz
     change Step.levels (z.path ++ [.dia]) = 1
     rw [Step.levels_append, levels_ppath (reach_ppath hZ).1]
@@ -165,7 +159,7 @@ theorem sim_preX_edge (hM₀ : Theory.IsMCS M₀)
       rw [e]
       unfold Term.eta
       rw [SubE.diaBody_diatm]
-      exact .eta_ren _ _
+      exact (SubE.sim_ren_eta' _ (VarSymb.content_dia (by keepopt_off)) rfl).symm
   · rw [show preIX pre x v = preI pre v from if_neg hvx]
     have hb := diaIn_boxIn_of_ne' hv hvx
     have hpv := itemOk_preI (fun z T hz hkp => (hpre z T hz hkp).1) v T hl hb

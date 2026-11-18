@@ -66,6 +66,21 @@ theorem Env.ref_dia {Γ : Ctx} {w : M.frame.W} (env : M.Env Γ w) {x : VarSymb} 
   rw [Env.ref, dif_neg (by decide : ¬ Step.dia.isStruct = true)]
   rfl
 
+/-- The content of `◇_x`'s view, at whichever address (`VarSymb.content`), is `x`'s content. -/
+theorem Env.ref_content {Γ : Ctx} {w : M.frame.W} (env : M.Env Γ w) {x : VarSymb} {X : VarType}
+    (hx : Γ.ref x = some (.VTypeDia X)) (w' : (M.posEval (env.ref x hx)).1)
+    (h : (Γ.diaIn x).ref x.content = some X) :
+    (env.diaPush x hx w').ref x.content h = (M.posEval (env.ref x hx)).2 w' := by
+  revert h
+  unfold VarSymb.content
+  split_ifs
+  · intro h
+    rw [Env.ref, dif_neg (by decide : ¬ Step.at.isStruct = true)]
+    rfl
+  · intro h
+    rw [Env.ref, dif_neg (by decide : ¬ Step.dia.isStruct = true)]
+    rfl
+
 end Model
 
 namespace Model
@@ -101,6 +116,22 @@ theorem ShEnv.ref_inner {Γ : Ctx} {w : F.W} (ρ : ShEnv F Root Γ w) (j : ℕ)
       ShEnv.ref_nonproj _ _ (by decide : ¬ Step.box.isStruct = true)]
     rfl
 
+/-- The content of `◇_x`'s view, at whichever address (`VarSymb.content`), has the shape of
+    `x`'s body. -/
+theorem ShEnv.ref_content {Γ : Ctx} {w : F.W} (ρ : ShEnv F Root Γ w) (j : ℕ) {x : VarSymb}
+    {X : VarType} (hx : Γ.ref x = some (.VTypeDia X))
+    (h : (Γ.diaIn x).ref x.content = some X) :
+    (ρ.diaPush j x hx).ref (j + 1) x.content h = (ρ.ref j x hx).body := by
+  revert h
+  unfold VarSymb.content
+  split_ifs
+  · intro h
+    rw [ShEnv.ref_nonproj _ _ (by decide : ¬ Step.at.isStruct = true)]
+    rfl
+  · intro h
+    rw [ShEnv.ref_nonproj _ _ (by decide : ¬ Step.dia.isStruct = true)]
+    rfl
+
 /-- ⭐**η for shapes**: an address's η-expansion has the address's shape. -/
 theorem termShp_eta :
     ∀ {Γ : Ctx} {w : F.W} (ρ : ShEnv F Root Γ w) (j : ℕ) {T : VarType}
@@ -119,9 +150,9 @@ theorem termShp_eta :
       rw [termShp_eta (ρ.boxPush j) (j + 1) x.inner, ShEnv.ref_inner ρ j h]
       exact (Shp.box_eta _).symm
   | _, _, ρ, j, .VTypeDia A, x, h => by
-      change termShp ρ j (Term.diatm x ⟨A, h⟩ (Term.eta (.step x .dia) A (Ctx.ref_diaIn_of h))) = _
-      rw [termShp_diatm ρ j h, termShp_eta (ρ.diaPush j x h) (j + 1) (.step x .dia),
-        ShEnv.ref_nonproj _ _ (by decide : ¬ Step.dia.isStruct = true)]
+      change termShp ρ j (Term.diatm x ⟨A, h⟩ (Term.eta x.content A (Ctx.ref_diaIn_content h))) = _
+      rw [termShp_diatm ρ j h, termShp_eta (ρ.diaPush j x h) (j + 1) x.content,
+        ShEnv.ref_content ρ j h]
       exact (Shp.dia_eta _).symm
 
 end Model
@@ -152,10 +183,11 @@ def holeShEnv {A : VarType} {w : F.W} (a : Shape F Root w A) :
 theorem termShp_holeRead [Arrows.RootKeepLaws F Root] {Δ : Ctx} [Δ.NoSlots] (hnp : Δ.NoProjLast)
     {w : F.W} (ρ : ShEnv F Root Δ w) (j : ℕ) {lw : List Bool} (hj : lw.length = j)
     (hwf : ModalSys.Four = true → ρ.WF lw) {A : VarType} {a₀ : Ann A} (bd : Term σ Δ A a₀)
-    {B : VarType} {b : Ann B} (s : Term σ (Ctx.empty.insert (.bnd 0) A) B b) :
+    {B : VarType} {b : Ann B} (s : Term σ (Ctx.empty.insert (.bnd 0) A) B b)
+    (hk : ModalSys.keepOpt = false := by keepopt_off) :
     termShp ρ j (Term.holeRead bd s) = termShp (holeShEnv (termShp ρ j bd)) j s := by
   unfold Term.holeRead
-  rw [termShp_subst _ _ _ (hnp.insert (.bnd 0) A) ρ j hj hwf]
+  rw [termShp_subst hk _ _ _ (hnp.insert (.bnd 0) A) ρ j hj hwf]
   refine termShp_mono (fun v T hv => ?_) j s
   obtain ⟨rfl, rfl⟩ := hole_decl hv
   exact (entryShp_congr ρ j (e' := .tm bd) (Subst.single_self _ _) _ rfl).symm
@@ -190,17 +222,17 @@ theorem interp_eta {Γ : Ctx} {w : M.frame.W} (env : M.Env Γ w) :
       rw [box_beta env (Term.eta x.inner A (Ctx.ref_inner h)) w',
         interp_eta (env.boxPush w') x.inner (Ctx.ref_inner h), Env.ref_inner env w' h]
   | .VTypeDia A, x, h => by
-      change interp env (Term.diatm x ⟨A, h⟩ (Term.eta (.step x .dia) A (Ctx.ref_diaIn_of h))) = _
+      change interp env (Term.diatm x ⟨A, h⟩ (Term.eta x.content A (Ctx.ref_diaIn_content h))) = _
       refine M.pos_inj ?_ fun hSh => ?_
       swap
       · change domSh hSh (interp env (Term.eta x (.VTypeDia A) h)) = domSh hSh (env.ref x h)
         rw [domSh_interp, ← ref_envShape]
         exact termShp_eta _ 0 x h
-      rw [dia_beta env ⟨A, h⟩ h (Term.eta (.step x .dia) A (Ctx.ref_diaIn_of h))]
+      rw [dia_beta env ⟨A, h⟩ h (Term.eta x.content A (Ctx.ref_diaIn_content h))]
       refine Sigma.ext rfl (heq_of_eq (funext fun w' => ?_))
       dsimp only
-      rw [interp_eta (env.diaPush x h w') (.step x .dia) (Ctx.ref_diaIn_of h),
-        Env.ref_dia env h w' (Ctx.ref_diaIn_of h)]
+      rw [interp_eta (env.diaPush x h w') x.content (Ctx.ref_diaIn_content h),
+        Env.ref_content env h w' (Ctx.ref_diaIn_content h)]
 
 /-! ## Indistinguishability -/
 
@@ -258,12 +290,13 @@ structure RetCongr : Prop where
   /-- ⭐A **kept carrier comes back as its own value** (T + 4, `back_keep`).  At a `◇`-free content
       this follows from `Ret_conv`, the way home being unique; at a `◇` content `Ret` is primitive,
       so it is a requirement on models. -/
-  keep : ∀ (hT : ModalSys.T = true) (hF : ModalSys.Four = true) {A : VarType} {w : M.frame.W}
+  keep : ∀ (hT : ModalSys.T = true) (hF : ModalSys.Four = true) (hO : ModalSys.Opt = false)
+    {A : VarType} {w : M.frame.W}
     {ℓ : M.CarrierTag A w} {S : Set (M.frame.Acc w)} (n : M.frame.Nec A w),
     Nonempty S →
     M.IsCarrierData ℓ S (fun a c => M.necEval n ⟨c.1, ⟨M.frame.trans hF a.1.2.down c.2.down⟩⟩) →
     (∀ sh, ℓ = some sh → sh.body.inner =
-      (domSh (M := M) (ModalSys.shaped_of_T hT) (A := .VTypeBox A) n).inner.map
+      (domSh (M := M) (ModalSys.shaped_of_T hT hO) (A := .VTypeBox A) n).inner.map
         (Arrows.Leaf.shift hF 0)) →
     M.Ret ℓ S (fun a c => M.necEval n ⟨c.1, ⟨M.frame.trans hF a.1.2.down c.2.down⟩⟩)
       (M.necEval n (M.frame.reflAcc hT w))

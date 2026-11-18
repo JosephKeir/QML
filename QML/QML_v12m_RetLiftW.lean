@@ -876,7 +876,7 @@ def Proof.wCounit_boxx (hS : ModalSys.BStrong = true) (hT : ModalSys.T = true)
     (WFF.mono_holeAt L _ Ctx.NoSlots.slots _ _).trans ((WFF.holeAt_congr _
       (sig_pair (congrArg (Sigma.mk _) (hm h₁ h₂)) (congrArg (Sigma.mk _) (hm h₁ hkx))) _).trans
       (WFF.holeAt_backDK hS hF _ h₁' h₂' _))
-  have hH := Proof.here_keep (Δ := Δ) hT hF x₂ ⟨X, hx⟩ c'
+  have hH := Proof.here_keep (Δ := Δ) hT hF x₂ ⟨X, hx⟩ c' ModalSys.NoOpt.noOpt
   let H₃ : WFF σ (Γ.diaIn x₂) 0 := WFF.here hT (Term.mono L (Term.diatm (.step x₂ .keep)
     (Ctx.exists_keep_dia hF ⟨X, hx⟩)
     (Term.shift (Ctx.shifts_diaIn_keep hF Γ x₂) c'))) c'
@@ -884,8 +884,10 @@ def Proof.wCounit_boxx (hS : ModalSys.BStrong = true) (hT : ModalSys.T = true)
     have s₁ : (⟨_, Term.diatm (.step x₂ .keep) (Ctx.exists_keep_dia hF ⟨X, hx⟩)
         (Term.shift (Ctx.shifts_diaIn_keep hF Γ x₂) c')⟩ :
         Σ b, Term σ Γ.boxIn (.VTypeDia X) b) = ⟨_, Term.eta (.step x₂ .keep) (.VTypeDia X) hkx⟩ :=
-      sig_diatm ((Term.shift_eta _ _ X _).trans (Term.eta_congr
-        (VarSymb.shift_level_zero (s := .dia) rfl) X _ _))
+      sig_diatm ((Term.shift_eta _ _ X _).trans ((Term.eta_congr
+        (VarSymb.shift_level_zero (s := .dia) rfl) X _
+          (Ctx.ref_diaIn_of hkx (by keepopt_off))).trans
+          (Term.eta_congr (VarSymb.content_dia (by keepopt_off)).symm X _ _)))
     refine WFF.here_congr hT ((congrArg (fun p =>
       (⟨_, Term.mono L p.2⟩ : Σ b, Term σ (Γ.diaIn x₂) (.VTypeDia X) b)) s₁).trans ?_) rfl
     exact congrArg (Sigma.mk _) (Term.mono_eta L _ _ hkx)

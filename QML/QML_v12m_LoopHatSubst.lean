@@ -312,6 +312,9 @@ theorem WFF.subst_loopHatX_under (hF : ModalSys.Four = true) (hT : T.tup = true)
             ((θ.box.at u).keepE.mono _).mono _
           rw [Subst.under_dia_box θ hΓ x (ι x) _ (Ctx.boxIn_keep (Γ := Γ.boxIn) hv).2.1,
             SubE.keepE_mono, SubE.mono_mono', SubE.mono_mono']
+      | .step _ .at =>
+          exact absurd (Ctx.diaIn_at hv).1
+            (by rw [ModalSys.keepOpt_false_of_noOpt _hOff]; decide)
       | .root _ => cases hv
       | .step _ .fst => cases hv
       | .step _ .snd => cases hv

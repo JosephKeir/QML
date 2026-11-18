@@ -179,7 +179,7 @@ theorem collapseOpt_diaIn_optInT_self {M : Model σ} (hT : ModalSys.T = true)
     Model.Env.CollapseOpt (Ctx.collapses_diaIn_optInT hT hO Γ hr) 0 (env.diaPush x hr ⟨_, hm⟩)
       (env.optPushT x (Ctx.witT_of hT hO hr) hd) where
   zero y _ hy _ := Model.posPart_congr
-    (Model.Env.ref_agree (Model.Env.agree_optPushT env hop _ hd) y (Ctx.boxIn_wit.mp hy).2) _
+    (Model.Env.ref_agree (Model.Env.agree_optPushT env hop _ hd) y (Ctx.boxIn_wit.mp hy).2.2) _
   succ _ _ _ k' hk := absurd hk.symm (Nat.succ_ne_zero k')
   opened := hop.optPushT _ hd
   slots := Ctx.NoSlots.slots
@@ -383,7 +383,7 @@ theorem truth_ltO : ∀ (n : ℕ) (w : World σ N₀), DecidesO hO w → StagesN
               exact a.2
             by_contra hnot
             -- `□¬◇⁰_x χ`, by the bridge
-            have hwit : (w.L.ctx i).boxIn.wit x = some X := Ctx.boxIn_wit.mpr ⟨hO, h⟩
+            have hwit : (w.L.ctx i).boxIn.wit x = some X := Ctx.boxIn_wit_mk hO h
             have hnd : (⟨i, WFF.diaOpt hO x hx χ⟩ : w.L.sys.Sentence σ) ∉ w.T := fun hd =>
               hnot (World.mem_of_provable (Δ := [_])
                 (fun ψ hψ => by rw [List.mem_singleton.mp hψ]; exact hd)
@@ -392,7 +392,7 @@ theorem truth_ltO : ∀ (n : ℕ) (w : World σ N₀), DecidesO hO w → StagesN
                 (WFF.mono (Ctx.le_diaIn_boxIn_optIn hO h) χ)).neg⟩ :
                 w.L.sys.Sentence σ) ∈ w.T := by
               by_contra hb
-              exact hnd (w.mcs.neg_mem_iff.mpr hb)
+              exact hnd (by rw [WFF.diaOpt_arrow hO x hx χ]; exact w.mcs.neg_mem_iff.mpr hb)
             by_cases hd : a.1.1.depth - w.depth = 0
             · -- the self member: `¬ diaId χ`, against `identCase` at the collapsed body
               obtain ⟨⟨w₁, h₁⟩, ha⟩ := a
@@ -406,7 +406,7 @@ theorem truth_ltO : ∀ (n : ℕ) (w : World σ N₀), DecidesO hO w → StagesN
                 ⟨Proof.T_box hT (Proof.lookup List.mem_cons_self)⟩
               have hfold := WFF.collapse_fold hT hO x hx χ
               change (⟨i, (WFF.collapse (Ctx.collapses_boxIn_self hT _) Ctx.NoSlots.slots
-                (WFF.optx hO .arrow x (hx.imp fun _ h => Ctx.boxIn_wit.mpr ⟨hO, h⟩)
+                (WFF.optx hO .arrow x (hx.imp fun _ h => Ctx.boxIn_wit_mk hO h)
                   (WFF.mono (hx.elim fun _ h => Ctx.le_diaIn_boxIn_optIn hO h) χ))).neg⟩ :
                 w₁.L.sys.Sentence σ) ∈ w₁.T at hcol
               rw [hfold] at hcol

@@ -412,7 +412,7 @@ theorem sim_edge_nmX (hX : CluFlags) (hM₀ : Theory.IsMCS M₀) {s t : GW hF M�
       rw [e]
       unfold Term.eta
       rw [SubE.diaBody_diatm]
-      exact .eta_ren _ _
+      exact (SubE.sim_ren_eta' _ (VarSymb.content_dia (by keepopt_off)) rfl).symm
   · rw [show preIX (nm t) x v = preI (nm t) v from if_neg hvx]
     have hb := diaIn_boxIn_of_ne' hv hvx
     rw [Subst.dia_eq_box_mono (edgeS s t i) (.step x .keep) (nm t x) _ T

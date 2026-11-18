@@ -95,19 +95,20 @@ theorem simF_dia {Γ : Ctx} {θ θ' : Subst σ Δ} (hs : SimF Γ θ θ') {x ιx 
   intro v T _ hv hT
   match v with
   | .step u .dia =>
-      change (if u = x then (match Γ.ref x with | some (.VTypeDia X) => some X | _ => none)
-        else none) = some T at hv
-      split_ifs at hv with hux
-      · subst hux
-        cases hx : Γ.ref u with
-        | none => rw [hx] at hv; cases hv
-        | some U =>
-            rw [hx] at hv
-            cases U <;> try cases hv
-            change SubE.Sim _ (if u = u then (θ.at u).diaBody ιx else SubE.hide)
-              (if u = u then (θ'.at u).diaBody ιx else SubE.hide)
-            rw [if_pos rfl, if_pos rfl]
-            exact (hs u _ hx rfl).diaBody hw
+      obtain ⟨hk, rfl, hx⟩ := Ctx.diaIn_dia hv
+      change SubE.Sim _ (if u = u then (θ.at u).diaBody ιx else SubE.hide)
+        (if u = u then (θ'.at u).diaBody ιx else SubE.hide)
+      rw [if_pos rfl, if_pos rfl]
+      exact (hs u _ hx rfl).diaBody hk hw
+  | .step u .at =>
+      obtain ⟨hk, rfl, hx⟩ := Ctx.diaIn_at hv
+      change SubE.Sim _
+        (if h : ModalSys.keepOpt = true ∧ VarSymb.step x .keep = .step x .keep then
+          (θ.at x).keptAt h.1 ιx else SubE.hide)
+        (if h : ModalSys.keepOpt = true ∧ VarSymb.step x .keep = .step x .keep then
+          (θ'.at x).keptAt h.1 ιx else SubE.hide)
+      rw [dif_pos ⟨hk, rfl⟩, dif_pos ⟨hk, rfl⟩]
+      exact (hs x _ hx rfl).keptAt hk hw
   | .step u .box => exact (hs u _ (Ctx.boxIn_step_box (Γ := Γ) hv) hT).unbox.mono _
   | .step u .keep =>
       obtain ⟨hF, hu, hk⟩ := Ctx.boxIn_keep (Γ := Γ) hv

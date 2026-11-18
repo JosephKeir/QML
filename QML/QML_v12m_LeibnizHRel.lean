@@ -92,7 +92,7 @@ theorem SubE.toWit_diatm {σ : Signature} {Δ : Ctx} (hO : ModalSys.Opt = true) 
     (hx : ∃ X, Δ.ref x = some (.VTypeDia X)) {A : VarType} {a : Ann A}
     (b : Term σ (Δ.diaIn x) A a) :
     SubE.toWit (.tm (.diatm x hx b)) = WitE.tm x (Term.mono (Ctx.le_diaIn_boxIn_optIn' hO hx) b) :=
-  dif_pos hO
+  dif_pos ⟨hO, by keepopt_off⟩
 
 /-! ## What `≡` gives -/
 
@@ -158,7 +158,7 @@ theorem mem_conjuncts_of_eqHSat {σ : Signature} (hO : ModalSys.Opt = true) : {�
       rw [List.mem_singleton.mp hc]
       exact List.mem_singleton_self _
   | _, .VTypeDia _, .dia _ _, .dia _ _, .diatm _ _ _, .diatm _ _ _, _, hc => by
-      rw [List.mem_singleton.mp hc]
+      rw [List.mem_singleton.mp hc, eqH_dia hO]
       exact List.mem_singleton_self _
 
 /-! ## Provably `≡` entries -/
@@ -290,7 +290,7 @@ theorem SubE.EqH.toWit {X : VarType} {e e' : SubE σ Δ} (h : SubE.EqH hO E (.VT
           | diatm x' hx' s' =>
               rw [SubE.toWit_diatm hO, SubE.toWit_diatm hO]
               exact .mem (Ctx.boxIn_wit_of hO hx) (Ctx.boxIn_wit_of hO hx') _ _
-                (List.mem_flatMap.mpr ⟨_, hm, List.mem_singleton_self _⟩)
+                (List.mem_flatMap.mpr ⟨_, hm, by rw [eqH_dia hO]; exact List.mem_singleton_self _⟩)
 
 end Rel
 
@@ -355,7 +355,7 @@ theorem eqRelH_box {Γ : Ctx} {θ θ' : Subst σ Δ} (h : EqRelH hO E Γ θ θ')
     | .step _ .snd => cases hv
     | .step _ .dia => cases hv
     | .step _ .here => cases hv
-  · exact (h.ty y _ (Ctx.boxIn_wit.mp hy).2).toWit
+  · exact (h.ty y _ (Ctx.boxIn_wit.mp hy).2.2).toWit
 
 theorem eqRelH_toFree {Γ : Ctx} {θ θ' : Subst σ Δ} (h : EqRelH hO E Γ θ θ') {d u : ℕ}
     (T : VarType) (hh : Δ (.root (.free u)) = none) :
@@ -480,14 +480,15 @@ theorem eqRelH_dia {Γ : Ctx} {θ θ' : Subst σ Δ} (h : EqRelH hO E Γ θ θ')
     (hsame : θ.at x = θ'.at x) :
     EqRelH hO ((E.flatMap WFF.boxConjs).map (WFF.mono (Ctx.le_boxIn_diaIn Δ z))) (Γ.diaIn x)
       (θ.dia x z) (θ'.dia x z) := by
-  refine eqRelH_of ?_ fun y X hy => (h.ty y _ (Ctx.boxIn_wit.mp hy).2).toWit.mono _
+  refine eqRelH_of ?_ fun y X hy => (h.ty y _ (Ctx.boxIn_wit.mp hy).2.2).toWit.mono _
   intro v T _ hv
   match v with
+  | .step u .at =>
+      have := (Ctx.diaIn_at hv).1
+      rw [show ModalSys.keepOpt = false by keepopt_off] at this
+      cases this
   | .step u .dia =>
-      change (if u = x then (match Γ.ref x with | some (.VTypeDia X) => some X | _ => none)
-        else none) = some T at hv
-      split_ifs at hv with hux
-      subst hux
+      obtain ⟨-, rfl, hv⟩ := Ctx.diaIn_dia hv
       change SubE.EqH _ _ _ (if u = u then (θ.at u).diaBody z else SubE.hide)
         (if u = u then (θ'.at u).diaBody z else SubE.hide)
       rw [if_pos rfl, if_pos rfl, hsame]
@@ -517,11 +518,12 @@ theorem eqRelH_dia₂ {Γ : Ctx} {θ θ' : Subst σ Δ} (h : EqRelH hO E Γ θ �
   refine eqRelH_of ?_ fun y Y hy => ?_
   · intro v T _ hv
     match v with
+    | .step u .at =>
+        have := (Ctx.diaIn_at hv).1
+        rw [show ModalSys.keepOpt = false by keepopt_off] at this
+        cases this
     | .step u .dia =>
-        change (if u = x then (match Γ.ref x with | some (.VTypeDia X) => some X | _ => none)
-          else none) = some T at hv
-        split_ifs at hv with hux
-        subst hux
+        obtain ⟨-, rfl, hv⟩ := Ctx.diaIn_dia hv
         rw [hrx] at hv
         cases hv
         change SubE.EqH _ _ _ (SubE.mono _ (if u = u then (θ.at u).diaBody x₁ else SubE.hide))
@@ -553,7 +555,7 @@ theorem eqRelH_dia₂ {Γ : Ctx} {θ θ' : Subst σ Δ} (h : EqRelH hO E Γ θ �
       ((((θ.at y).toWit).mono (Ctx.le_boxIn_diaIn Δ x₁)).mono (Ctx.le_diaIn_optIn₂ hO hx₁ x₂))
       ((((θ'.at y).toWit).mono (Ctx.le_boxIn_diaIn Δ x₂)).mono (Ctx.le_diaIn_optIn₂' hO x₁ hx₂))
     rw [WitE.mono_mono, WitE.mono_mono]
-    exact (((h.ty y _ (Ctx.boxIn_wit.mp hy).2).toWit).mono _).sub
+    exact (((h.ty y _ (Ctx.boxIn_wit.mp hy).2.2).toWit).mono _).sub
       fun φ hφ => List.mem_append_right _ hφ
 
 end Subst

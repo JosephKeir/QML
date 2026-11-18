@@ -38,29 +38,59 @@ def eqH_refl {σ : Signature} (hO : ModalSys.Opt = true) : {Γ : Ctx} → [Γ.No
       Proof.ofSubset (fun _ h => absurd h List.not_mem_nil)
         (Proof.K_box (Δ := []) (eqH_refl hO A t))
   | Γ, _, Δ, .VTypeDia A, .dia x _, .diatm _ hx t =>
-      have hw := Ctx.boxIn_wit_of hO hx
-      -- In the view of `x` (opened): `≡` of the content, re-opened.
-      have hre : ∃ X, (Γ.boxIn.optIn x).wit x = some X ∧
-          (Γ.boxIn.optIn x) (.step x .dia) = some X :=
-        hw.imp fun _ h => ⟨h, Ctx.optIn_content h⟩
-      have inner : Proof σ (Γ.boxIn.optIn x) [.top]
-          (.optx hO .arrow x hw (eqH hO A
-            (Term.mono (Ctx.le_optIn _ x) (Term.mono (Ctx.le_diaIn_boxIn_optIn' hO hx) t))
-            (Term.mono ((Ctx.le_optIn _ x).optIn x)
-              (Term.mono (Ctx.le_diaIn_boxIn_optIn' hO hx) t)))) :=
-        Proof.weak _ (Proof.conv (by rw [eqH_mono])
-          (Proof.opt_reopen hO .arrow x hre (eqH_refl hO A
-            (Term.mono (Ctx.le_diaIn_boxIn_optIn' hO hx) t))))
-      have k := Proof.K_opt hO .arrow x hw (Δ₁ := []) (Δ₂ := []) inner
-      have hor : Proof σ Γ.boxIn [.or (.optx hO .arrow x hw .top) (.optx hO .arrow x hw .top)] _ :=
-        .or_elim (.ax _) (Proof.ofSubset (fun _ h => by
-            rw [List.mem_singleton.mp h]
-            exact List.mem_cons_self) k)
-          (Proof.ofSubset (fun _ h => by
-            rw [List.mem_singleton.mp h]
-            exact List.mem_cons_self) k)
-      Proof.ofSubset (fun _ h => absurd h List.not_mem_nil)
-        (Proof.K_box (Δ := []) (.imp_intro hor))
+      if hk : ModalSys.keepOpt = true then
+        -- under T and 4 with `Opt`: the kept object at the identity, re-opened (`eqH_diaT`)
+        have hw := Ctx.boxIn_witT_keep hk hx
+        have hre : ∃ X, (Γ.boxIn.optInT (.step x .keep)).witT (.step x .keep) = some X ∧
+            (Γ.boxIn.optInT (.step x .keep)) (.step (.step x .keep) .at) = some X :=
+          hw.imp fun _ h => ⟨(Ctx.le_optInT _ _).witT h, Ctx.optInT_content h⟩
+        have inner : Proof σ (Γ.boxIn.optInT (.step x .keep)) [.top]
+            (.optx hO .ident (.step x .keep) (hre.imp fun _ h => h.1) (eqH hO A
+              (Term.mono (Ctx.le_optInT _ _) (Term.mono (Ctx.le_diaIn_optInT hk _ x) t))
+              (Term.mono ((Ctx.le_optInT _ _).optInT _)
+                (Term.mono (Ctx.le_diaIn_optInT hk _ x) t)))) :=
+          Proof.weak _ (Proof.conv (by rw [eqH_mono])
+            (Proof.opt_reopen hO .ident (.step x .keep) hre (eqH_refl hO A
+              (Term.mono (Ctx.le_diaIn_optInT hk _ x) t))))
+        have k := Proof.K_opt hO .ident (.step x .keep) hw (Δ₁ := []) (Δ₂ := []) inner
+        have hor : Proof σ Γ.boxIn [.or (.optx hO .ident (.step x .keep) hw .top)
+            (.optx hO .ident (.step x .keep) hw .top)] _ :=
+          .or_elim (.ax _) (Proof.ofSubset (fun _ h => by
+              rw [List.mem_singleton.mp h]
+              exact List.mem_cons_self) k)
+            (Proof.ofSubset (fun _ h => by
+              rw [List.mem_singleton.mp h]
+              exact List.mem_cons_self) k)
+        Proof.conv (eqH_diaT hO hk hx hx t t).symm
+          (Proof.ofSubset (fun _ h => absurd h List.not_mem_nil)
+            (Proof.K_box (Δ := []) (.imp_intro hor)))
+      else
+        have hk' : ModalSys.keepOpt = false := Bool.eq_false_iff.mpr hk
+        Proof.conv (eqH_dia hO hx hx t t hk').symm <|
+          have hw := Ctx.boxIn_wit_of hO hx hk'
+          -- In the view of `x` (opened): `≡` of the content, re-opened.
+          have hre : ∃ X, (Γ.boxIn.optIn x).wit x = some X ∧
+              (Γ.boxIn.optIn x) (.step x .dia) = some X :=
+            hw.imp fun _ h => ⟨h, Ctx.optIn_content h⟩
+          have inner : Proof σ (Γ.boxIn.optIn x) [.top]
+              (.optx hO .arrow x hw (eqH hO A
+                (Term.mono (Ctx.le_optIn _ x) (Term.mono (Ctx.le_diaIn_boxIn_optIn' hO hx hk') t))
+                (Term.mono ((Ctx.le_optIn _ x).optIn x)
+                  (Term.mono (Ctx.le_diaIn_boxIn_optIn' hO hx hk') t)))) :=
+            Proof.weak _ (Proof.conv (by rw [eqH_mono])
+              (Proof.opt_reopen hO .arrow x hre (eqH_refl hO A
+                (Term.mono (Ctx.le_diaIn_boxIn_optIn' hO hx hk') t))))
+          have k := Proof.K_opt hO .arrow x hw (Δ₁ := []) (Δ₂ := []) inner
+          have hor : Proof σ Γ.boxIn
+              [.or (.optx hO .arrow x hw .top) (.optx hO .arrow x hw .top)] _ :=
+            .or_elim (.ax _) (Proof.ofSubset (fun _ h => by
+                rw [List.mem_singleton.mp h]
+                exact List.mem_cons_self) k)
+              (Proof.ofSubset (fun _ h => by
+                rw [List.mem_singleton.mp h]
+                exact List.mem_cons_self) k)
+          Proof.ofSubset (fun _ h => absurd h List.not_mem_nil)
+            (Proof.K_box (Δ := []) (.imp_intro hor))
 
 /-- ⭐**The content of a present witness has a name**: `◇⁰_y ⊤ ⊢ ∃e. ◇⁰_y (y.dia ≡ e)`.  Derived
     (docs §12.18): inside the view, `y.dia ≡ y.dia`; re-opened (`opt_reopen`), `∃`-introduced at

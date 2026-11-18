@@ -484,7 +484,7 @@ theorem termShp_arrow_cEnv {Γ : Ctx} {s s' : B.W} (h : B.R s s') {i : ℕ}
         (Term.subst (arrowIdx (B.img s s')) (arrowS σ _ (B.img s s'))
           ((B.arOk h i).restrict e.boxIn) ((B.arCoh h i).restrict e.boxIn) b) =
       Model.termShp (B.canonEnvF Γ.boxIn s' (arrowIdx (B.img s s'))) 0 b := by
-  rw [Model.termShp_subst _ _ _ (Ctx.noProjLast_boxIn Γ) _ 0 (lw := []) rfl
+  rw [Model.termShp_subst (by keepopt_off) _ _ _ (Ctx.noProjLast_boxIn Γ) _ 0 (lw := []) rfl
     (fun hF => (noFour hF).elim)]
   congr 1
   funext v T hv
@@ -858,6 +858,22 @@ theorem rden_realTerm_eta {s t : B.W} {x : VarSymb} (hr : (B.w s).Realised x) {�
       (Term.mono ((B.w s).le (le_max_right _ _)) hr.data.t₀)),
     rden_mono]
   exact rden_congr _ _ _ _ _ _
+
+/-- `rden_realTerm_eta` at `x`'s content (`VarSymb.content`, `x.dia` here: 4 is off). -/
+theorem rden_realTerm_eta_content {s t : B.W} {x : VarSymb} (hr : (B.w s).Realised x) {Γ : Ctx}
+    {i : ℕ} (e : Γ.Le ((B.w s).ctx i)) (hx : ∃ X, Γ.ref x = some (.VTypeDia X))
+    (hdia : (Γ.diaIn x).ref x.content = some hr.data.A)
+    (hl : ((B.w s).ctx (max i hr.data.i₀)).Le ((B.w t).ctx (max i hr.data.i₀)))
+    (hl' : ((B.w s).ctx hr.data.i₀).Le ((B.w t).ctx hr.data.i₀)) :
+    B.rden t _ hl (B.realTerm hr e hx (Term.eta x.content hr.data.A hdia)).2 =
+      B.rden t hr.data.i₀ hl' hr.data.t₀ := by
+  have key : ∀ (c : VarSymb) (_ : c = .step x .dia) (h : (Γ.diaIn x).ref c = some hr.data.A),
+      B.rden t _ hl (B.realTerm hr e hx (Term.eta c hr.data.A h)).2 =
+        B.rden t hr.data.i₀ hl' hr.data.t₀ := by
+    intro c hc h
+    subst hc
+    exact rden_realTerm_eta hr e hx h hl hl'
+  exact key _ (VarSymb.content_dia (by keepopt_off)) _
 
 /-! ## Definable objects -/
 

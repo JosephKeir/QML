@@ -1444,6 +1444,7 @@ def ShEnv.boxPush {Γ : Ctx} {w : F.W} (ρ : ShEnv F Root Γ w) (j : ℕ) : ShEn
 def ShEnv.diaPush {Γ : Ctx} {w : F.W} (ρ : ShEnv F Root Γ w) (j : ℕ) (x : VarSymb)
     {X : VarType} (hx : Γ.ref x = some (.VTypeDia X)) : ShEnv F Root (Γ.diaIn x) w
   | .step _ .dia, _, h => Ctx.diaIn_step_dia hx h ▸ (ρ.ref j x hx).body
+  | .step _ .at, _, h => Ctx.diaIn_step_at hx h ▸ (ρ.ref j x hx).body
   | .step u .box, T, h => ρ.boxPush j (.step u .box) T h
   | .step u .keep, T, h => ρ.boxPush j (.step u .keep) T h
   | .root _, _, h => False.elim (by cases h)
@@ -1598,6 +1599,12 @@ theorem assemble_shp {Δ : Ctx} {w : F.W} (ρ : ShEnv F Root Δ w) (j : ℕ) {x 
       rfl
   | ⟨.step u .dia, T, h⟩ :: L => by
       have hXT := Ctx.diaIn_step_dia hr h
+      subst hXT
+      simp only [Supp.assemble, Supp.boxPart, GFunc.shp, ShEnv.bundle, Shp.snd]
+      rw [assemble_shp ρ j hr L, shp_ofEq, cast_eq]
+      rfl
+  | ⟨.step u .at, T, h⟩ :: L => by
+      have hXT := Ctx.diaIn_step_at hr h
       subst hXT
       simp only [Supp.assemble, Supp.boxPart, GFunc.shp, ShEnv.bundle, Shp.snd]
       rw [assemble_shp ρ j hr L, shp_ofEq, cast_eq]
@@ -1949,6 +1956,12 @@ theorem ShEnv.diaPush_transpose {Γ : Ctx} {w : F.W} (τ : ShEnv F Root Γ w)
       simp only [ShEnv.diaPush]
       rw [ShEnv.ref_transpose τ ρ j hτ]
       rfl
+  | .step _ .at, _, h => by
+      have e := Ctx.diaIn_step_at hx h
+      subst e
+      simp only [ShEnv.diaPush]
+      rw [ShEnv.ref_transpose τ ρ j hτ]
+      rfl
   | .step u .box, T, h => ShEnv.boxPush_transpose τ ρ j hτ (.step u .box) T h
   | .step u .keep, T, h => ShEnv.boxPush_transpose τ ρ j hτ (.step u .keep) T h
   | .root _, _, h => by cases h
@@ -2033,6 +2046,11 @@ theorem ShEnv.diaPush_agree {Γ Γ' : Ctx} {h : Γ.Le Γ'} {w : F.W} {ρ : ShEnv
     ShEnv.Agree (h.diaIn x) (ρ.diaPush j x hx) (ρ'.diaPush j x (h.ref hx))
   | .step _ .dia, _, hv => by
       have e := Ctx.diaIn_step_dia hx hv
+      subst e
+      simp only [ShEnv.diaPush]
+      rw [ShEnv.ref_agree hag j x hx]
+  | .step _ .at, _, hv => by
+      have e := Ctx.diaIn_step_at hx hv
       subst e
       simp only [ShEnv.diaPush]
       rw [ShEnv.ref_agree hag j x hx]
@@ -2313,6 +2331,12 @@ theorem ShEnv.wf_diaPush {Γ : Ctx} {w : F.W} {lw : List Bool} {ρ : ShEnv F Roo
   match v, h with
   | .step _ .dia, h =>
       have e := Ctx.diaIn_step_dia hx h
+      subst e
+      have := ShEnv.wf_ref hρ x hx
+      rw [Shp.dia_eta (ρ.ref lw.length x hx)] at this
+      exact this.2
+  | .step _ .at, h =>
+      have e := Ctx.diaIn_step_at hx h
       subst e
       have := ShEnv.wf_ref hρ x hx
       rw [Shp.dia_eta (ρ.ref lw.length x hx)] at this
@@ -2613,6 +2637,11 @@ theorem ShEnv.diaPush_mapCollapse (hT : ModalSys.T = true) (j : ℕ) (ρ : ShEnv
       subst e
       simp only [ShEnv.diaPush, ShEnv.mapLeaves]
       rw [ShEnv.ref_mapCollapse hT j ρ d hl hq hρ, Shp.map_body]
+  | .step _ .at =>
+      have e := Ctx.diaIn_step_at hx h
+      subst e
+      simp only [ShEnv.diaPush, ShEnv.mapLeaves]
+      rw [ShEnv.ref_mapCollapse hT j ρ d hl hq hρ, Shp.map_body]
   | .step u .box =>
       exact congrFun (congrFun (congrFun (ShEnv.boxPush_mapCollapse hT j ρ d hl hq hρ)
         (.step u .box)) T) h
@@ -2634,6 +2663,11 @@ theorem ShEnv.diaPush_mapIns {j : ℕ} {g : F.Leaf Root w → F.Leaf Root w} (hg
   match v with
   | .step _ .dia =>
       have e := Ctx.diaIn_step_dia hx h
+      subst e
+      simp only [ShEnv.diaPush, ShEnv.mapLeaves]
+      rw [ShEnv.ref_mapIns hg ρ d, Shp.map_body]
+  | .step _ .at =>
+      have e := Ctx.diaIn_step_at hx h
       subst e
       simp only [ShEnv.diaPush, ShEnv.mapLeaves]
       rw [ShEnv.ref_mapIns hg ρ d, Shp.map_body]
@@ -2843,6 +2877,11 @@ theorem ShEnv.diaPush_mapDkB (hF : ModalSys.Four = true) (j : ℕ) (ρ : ShEnv F
   match v with
   | .step _ .dia =>
       have e := Ctx.diaIn_step_dia hx h
+      subst e
+      simp only [ShEnv.diaPush, ShEnv.mapLeaves]
+      rw [ShEnv.ref_mapDkB hF j ρ d hl hq hρ, Shp.map_body]
+  | .step _ .at =>
+      have e := Ctx.diaIn_step_at hx h
       subst e
       simp only [ShEnv.diaPush, ShEnv.mapLeaves]
       rw [ShEnv.ref_mapDkB hF j ρ d hl hq hρ, Shp.map_body]

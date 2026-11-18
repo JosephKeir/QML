@@ -196,7 +196,7 @@ theorem boxPush_witAgree_canonO (w : World σ N₀) (i : ℕ × ℕ) (a : SuccO 
     Model.Env.WitAgree (ha.boxIn_le i) ((canonEnvO hO w₀ w i).boxPush a)
       (canonEnvO hO w₀ a.1 (childStage i)) := by
   intro y X hy
-  have hr : (w.L.ctx i).ref y = some (.VTypeDia X) := (Ctx.boxIn_wit.mp hy).2
+  have hr : (w.L.ctx i).ref y = some (.VTypeDia X) := (Ctx.boxIn_wit.mp hy).2.2
   have hM : (w.L.ctx i).boxIn.Le (bview w (max i.1 i.2)) := (le_diag_max w i).boxIn
   have hd : a.1.depth - w.depth ≠ 0 := ha.depth_ne
   change (⟨a ∈ ((modelT hO w₀).posEval ((canonEnvO hO w₀ w i).ref y hr)).1,
@@ -206,8 +206,10 @@ theorem boxPush_witAgree_canonO (w : World σ N₀) (i : ℕ × ℕ) (a : SuccO 
   refine Part.ext' ⟨fun hm => ha.opened_at (extentO_child hm hd).2 (hM.wit y X hy),
     fun hdc => Or.inl ⟨ha, max i.1 i.2, X, hM.wit y X hy, hdc⟩⟩ fun hm _ =>
       toDomO_congr hO w₀ ((rdenO_diatm_acc _ _ _ ⟨a, hm⟩ hd).trans
-        (rdenO_eta_le hO (extentO_le ha (extentO_child hm hd).2 (Ctx.Le.refl _) ⟨X, hr⟩)
-          _ _ _ _ _ _)) _ _
+        ((rdenO_eta_le hO (extentO_le ha (extentO_child hm hd).2 (Ctx.Le.refl _) ⟨X, hr⟩)
+          _ _ _ _ _ ((extentO_le ha (extentO_child hm hd).2 (Ctx.Le.refl _) ⟨X, hr⟩).ref
+            (Ctx.ref_diaIn_content hr))).trans
+          (rdenO_sig (Term.eta_congr (VarSymb.content_dia (by keepopt_off)) X _ _)))) _ _
 
 /-- Pushing the canonical environment into `◇_x` at a child that opened `x` agrees with the
     child's. -/
@@ -222,12 +224,7 @@ theorem diaPush_agree_canonO (w : World σ N₀) (i : ℕ × ℕ) {x : VarSymb} 
   intro v T hv
   match v with
   | .step u .dia =>
-      have hux : u = x := by
-        change (if u = x then (match (w.L.ctx i).ref x with
-          | some (.VTypeDia X) => some X | _ => none) else none) = some T at hv
-        split_ifs at hv with hux
-        exact hux
-      subst hux
+      obtain ⟨-, rfl, -⟩ := Ctx.diaIn_dia hv
       have hTX : X = T := Ctx.diaIn_step_dia hr hv
       subst hTX
       have hpq := canonEnvO_ref hO w₀ w i u hr
@@ -239,7 +236,9 @@ theorem diaPush_agree_canonO (w : World σ N₀) (i : ℕ × ℕ) {x : VarSymb} 
       change ((modelT hO w₀).posEval ((canonEnvO hO w₀ w i).ref u hr)).2 a = _
       rw [Model.posEval_snd_congr hpq a hm]
       exact toDomO_congr hO w₀ ((rdenO_diatm_acc _ _ _ ⟨a.1, hm⟩ hd).trans
-        (rdenO_eta_le hO (extentO_le hc.1 hc.2 (Ctx.Le.refl _) ⟨X, hr⟩) _ _ _ _ _ _)) _ _
+        ((rdenO_eta_le hO (extentO_le hc.1 hc.2 (Ctx.Le.refl _) ⟨X, hr⟩) _ _ _ _ _
+          ((extentO_le hc.1 hc.2 (Ctx.Le.refl _) ⟨X, hr⟩).ref (Ctx.ref_diaIn_content hr))).trans
+          (rdenO_sig (Term.eta_congr (VarSymb.content_dia (by keepopt_off)) X _ _)))) _ _
   | .step u .box =>
       exact boxPush_agree_canonO hO w₀ w i a.1 hc.1 (.step u .box) T hv
   | .step u .keep =>
@@ -248,7 +247,10 @@ theorem diaPush_agree_canonO (w : World σ N₀) (i : ℕ × ℕ) {x : VarSymb} 
   | .step _ .fst => cases hv
   | .step _ .snd => cases hv
   | .step _ .here => cases hv
-  | .step _ .at => cases hv
+  | .step _ .at =>
+      have := (Ctx.diaIn_at hv).1
+      rw [show ModalSys.keepOpt = false by keepopt_off] at this
+      cases this
 
 /-! ## The self arrow -/
 
@@ -286,13 +288,13 @@ theorem canon_selfContent {w : World σ N₀} {x : VarSymb} (hs : SelfIn hO w x)
   refine toDomO_congr hO w₀ ((rdenO_diatm_self (Ctx.Le.refl _) _ _
     ⟨SuccO.selfArr hs.1 w, hm'⟩ hd).trans ?_) _ _
   change rdenO hO w _ (Ctx.Le.refl _) (selfTermAt _ le_sup_right (Term.mono _
-    (Term.eta (.step x .dia) hs.name.A _))).2 = _
+    (Term.eta x.content hs.name.A _))).2 = _
   rw [Term.mono_eta]
   refine (rdenO_sigma hO _ (q := ⟨_, Term.eta (.root (.free hs.name.c)) hs.name.A
     (hs.declName le_sup_right)⟩) ?_).trans
     (rdenO_eta_le hO (w.L.ctx_le (sup_le le_rfl hj)) _ _ _ _ _ _)
   exact (sig_readNames _ (Term.collapse_eta _ _ _ _)).trans ((Term.readNames_eta _ _ _ _).trans
-    (Term.eta_congr (by rw [VarSymb.collapse_dia_zero_opt hO,
+    (Term.eta_congr (by rw [VarSymb.collapse_content_zero_opt hO,
       VarSymb.readNames_at_named (TCanon.nameAt_self x _)]) _ _ _))
 
 /-- ⭐**A possible term's body at the self arrow**, given the truth lemma at the content type:

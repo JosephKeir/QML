@@ -194,7 +194,8 @@ def boxx_optBoxT (x : VarSymb) (hx : ∃ X, Γ.ref x = some (.VTypeDia X))
       (WFF.mono (Ctx.le_diaIn_boxIn_optIn' hO hx) χ.neg)).neg) :=
     .or_elim (.lem _) (Proof.lookup List.mem_cons_self)
       (.bot_elim _ (.imp_elim (Proof.weak _ pb)
-        (.opt_dia hO x hx (Proof.lookup List.mem_cons_self))))
+        (.opt_dia hO x hx (Proof.conv (WFF.diaOpt_arrow hO x hx χ.neg).symm
+          (Proof.lookup List.mem_cons_self)))))
   refine Proof.conv ?_ (Proof.T_box hT pbox)
   obtain ⟨Z, hZ⟩ := Ctx.boxIn_wit_of hO hx
   change WFF.imp (WFF.optx hO .ident x _ (WFF.collapse

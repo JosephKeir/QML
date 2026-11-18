@@ -250,15 +250,8 @@ theorem KLe.of_decl {Δ' Δ : Ctx}
 /-- The `◇` view declares only its witness's content. -/
 theorem Ctx.diaIn_dia_inv {Δ : Ctx} {x u : VarSymb} {T : VarType}
     (h : (Δ.diaIn x) (.step u .dia) = some T) : u = x ∧ Δ.ref x = some (.VTypeDia T) := by
-  change (if u = x then (match Δ.ref x with | some (.VTypeDia X) => some X | _ => none)
-    else none) = some T at h
-  split_ifs at h with hux
-  refine ⟨hux, ?_⟩
-  split at h
-  · rename_i X hX
-    cases h
-    exact hX
-  · cases h
+  obtain ⟨-, hux, hx⟩ := Ctx.diaIn_dia h
+  exact ⟨hux, hx⟩
 
 /-- Entering `□` keeps the keep-first part, when every address has a level step. -/
 theorem KLe.boxIn {Δ' Δ : Ctx} (h : KLe Δ' Δ)
@@ -290,6 +283,10 @@ theorem KLe.boxIn_diaIn (Δ : Ctx) {x : VarSymb} (hx : ¬ KF x) : KLe Δ.boxIn (
         exact absurd (KF.of_dia hy) hx
     | .step u .keep, hd => exact (Ctx.ref_nonproj _ rfl).trans hd
     | .step u .box, hd => exact (Ctx.ref_nonproj _ rfl).trans hd
+    | .step _ .at, hd =>
+        have := (Ctx.diaIn_at hd).1
+        rw [show ModalSys.keepOpt = false by keepopt_off] at this
+        cases this
     | .root _, hd => cases hd
     | .step _ .fst, hd => cases hd
     | .step _ .snd, hd => cases hd
@@ -310,6 +307,10 @@ theorem KLe.diaIn {Δ' Δ : Ctx} (h : KLe Δ' Δ)
     | .step u .box, hd =>
         exact (Ctx.le_boxIn_diaIn Δ' x).ref
           (KLe.boxIn h hlv _ T hy ((Ctx.ref_nonproj _ rfl).trans hd))
+    | .step _ .at, hd =>
+        have := (Ctx.diaIn_at hd).1
+        rw [show ModalSys.keepOpt = false by keepopt_off] at this
+        cases this
     | .root _, hd => cases hd
     | .step _ .fst, hd => cases hd
     | .step _ .snd, hd => cases hd
@@ -402,6 +403,10 @@ theorem Pushed.nobox (hko : ModalSys.keepOnly = true) {s : GW hF M₀} {i : ℕ}
       | .step u .box, hv =>
           rw [(Ctx.boxIn_box (Γ := Δ) hv).1] at hko
           cases hko
+      | .step _ .at, hv =>
+          have := (Ctx.diaIn_at hv).1
+          rw [show ModalSys.keepOpt = false by keepopt_off] at this
+          cases this
       | .root _, hv => cases hv
       | .step _ .fst, hv => cases hv
       | .step _ .snd, hv => cases hv
@@ -447,6 +452,10 @@ theorem Pushed.noat {s : GW hF M₀} {i : ℕ} {Δ : Ctx} {ρ : GEnv hF M₀ Δ 
           exact hl nofun (ih u hx)
       | .step u .keep, hv => exact hl nofun (ih u (Ctx.boxIn_keep (Γ := Δ) hv).2.1)
       | .step u .box, hv => exact hl nofun (ih u (Ctx.boxIn_box (Γ := Δ) hv).2)
+      | .step _ .at, hv =>
+          have := (Ctx.diaIn_at hv).1
+          rw [show ModalSys.keepOpt = false by keepopt_off] at this
+          cases this
       | .root _, hv => cases hv
       | .step _ .fst, hv => cases hv
       | .step _ .snd, hv => cases hv
@@ -660,6 +669,10 @@ theorem Pushed.kf_prefix {s : GW hF M₀} {i : ℕ} {Δ : Ctx} {ρ : GEnv hF M�
           rcases ext_cons_eq_step (pre := u) he.symm with ⟨-, -, h⟩ | ⟨q', -, hv'⟩
           · cases h
           · exact ih u' (Ctx.boxIn_step_box (Γ := Δ) hv) u q' hu hv'
+      | .step _ .at, hv =>
+          have := (Ctx.diaIn_at hv).1
+          rw [show ModalSys.keepOpt = false by keepopt_off] at this
+          cases this
       | .root _, hv => cases hv
       | .step _ .fst, hv => cases hv
       | .step _ .snd, hv => cases hv
@@ -704,7 +717,7 @@ theorem edge_shp (hT : ModalSys.T = true) (hM₀ : Theory.IsMCS M₀) {s t : GW 
     _ = Model.termShp (pullP hM₀ [c] s t hc pathOk_cons i
           (famEnv cEnv (ctxOf (glat t (pstg s t [c] hc i))) t)) 0 X := by
         rw [comp_pull hT hM₀ [c] s t hc pathOk_cons i]
-    _ = _ := (Model.termShp_subst _ _ _ (Ctx.noProjLast_boxIn _) _ 0 (lw := []) rfl
+    _ = _ := (Model.termShp_subst (by keepopt_off) _ _ _ (Ctx.noProjLast_boxIn _) _ 0 (lw := []) rfl
           (fun _ => famEnv_wf (fun t v T => cEnv_wf t v T) _ t) X).symm
 
 

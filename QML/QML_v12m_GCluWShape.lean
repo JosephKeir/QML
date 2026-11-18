@@ -164,7 +164,7 @@ theorem CInvW.dia {w : GW hF M₀} {Δ : Ctx}
     · rw [e]
       exact hf.dia
     · change (τ.ref j x hx).body = _
-      rw [he, e]
+      rw [he, e, Ann.eta_dia_of (show ModalSys.keepOpt = false by keepopt_off)]
       rfl
   · match v, h, hvx with
     | .step u .keep, h, _ =>
@@ -173,10 +173,11 @@ theorem CInvW.dia {w : GW hF M₀} {Δ : Ctx}
     | .step u .box, h, _ =>
         have h' : Δ.boxIn (.step u .box) = some T := h
         exact cInvW_box_item hV hS hW hM₀ hT hI _ T h'
-    | .step u .dia, h, hvx =>
-        change (if u = x then _ else none) = some T at h
-        split_ifs at h with hux
-        exact absurd (by rw [hux]) hvx
+    | .step u .dia, h, hvx => exact absurd (by rw [(Ctx.diaIn_dia h).2.1]) hvx
+    | .step u .at, h, _ =>
+        have := (Ctx.diaIn_at h).1
+        rw [show ModalSys.keepOpt = false by keepopt_off] at this
+        cases this
     | .root _, h, _ => cases h
     | .step _ .fst, h, _ => cases h
     | .step _ .snd, h, _ => cases h

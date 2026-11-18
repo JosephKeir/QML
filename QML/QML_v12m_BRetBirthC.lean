@@ -276,7 +276,7 @@ theorem RetInvWB.birth (hS : ModalSys.BStrong = true) (hB : ModalSys.B = true)
   have hle := ctxOf_le_of_suffix hs
   have hx' : ∃ X', (ctxOf tv.l).ref x = some (.VTypeDia X') := ⟨X, hle.ref hx⟩
   have hread : WFF.holeRead (Term.pair (Term.boxtm (Term.mono hle.boxIn (tupT cls).2))
-      (Term.diatm x hx' (Term.eta (x.step .dia) X (Ctx.ref_diaIn_of (hle.ref hx)))))
+      (Term.diatm x hx' (Term.eta x.content X (Ctx.ref_diaIn_content (hle.ref hx)))))
       (WFF.holeAt ((Ctx.NoSlots.slots (Γ := Ctx.empty)).insert _)
         (Term.pair Term.unit (Term.eta (.root (.bnd 0)) _ (Ctx.ref_insert_root _ (.bnd 0) _)))
         (pack2 [] (RShape.wit (.box (bcT cls)) X).ty Φ)) = liftBodyW hs himgt hx Φ := by
@@ -287,7 +287,7 @@ theorem RetInvWB.birth (hS : ModalSys.BStrong = true) (hB : ModalSys.B = true)
       (VarType.compOk_compsAllB _ rfl _) _
       (Proof.conv hread.symm (Proof.lookup List.mem_cons_self))⟩⟩
   have hbox' : WFF.mono hle (WFF.boxx x ⟨X, hx⟩ (WFF.unitBaseWC (Γ := ctxOf cls) hS (tupT cls).2
-      (Term.eta (x.step .dia) X (Ctx.ref_diaIn_of hx)) ((bcT cls).compsAllB ModalSys.T)
+      (Term.eta x.content X (Ctx.ref_diaIn_content hx)) ((bcT cls).compsAllB ModalSys.T)
       (VarType.compOk_compsAllB _ rfl _)
       (WFF.holeAt ((Ctx.NoSlots.slots (Γ := Ctx.empty)).insert _)
         (Term.pair Term.unit (Term.eta (.root (.bnd 0)) _ (Ctx.ref_insert_root _ (.bnd 0) _)))
@@ -304,7 +304,8 @@ theorem RetInvWB.birth (hS : ModalSys.BStrong = true) (hB : ModalSys.B = true)
       (Subst.simT_of fun v T _ hv => ?_) _).trans (subst_arrow_compsVal cls himgs _ _)
     obtain ⟨u, rfl, _⟩ := boxIn_item hv
     exact .refl _
-  · exact Term.subst_eta_renAt _ _ _ _ _ _ _ _ (by rw [Subst.at_nonproj _ rfl]; exact if_pos rfl)
+  · exact Term.subst_eta_renAt _ _ _ _ _ _ _ _ (by
+      rw [VarSymb.content_dia (by keepopt_off), Subst.at_nonproj _ rfl]; exact if_pos rfl)
   · rw [WFF.subst_holeAt]
     refine (WFF.holeAt_congr _ (Term.subst_eta_renAt _ _ _ _ _ _ _
       (Ctx.ref_insert_root _ (.bnd 0) _) (Subst.under_at_slot _ _ _ _ _)) _).trans ?_

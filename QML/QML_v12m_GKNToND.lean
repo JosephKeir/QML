@@ -16,6 +16,9 @@ set_option linter.unusedSectionVars false
 
 variable [ModalSys]
 
+-- `GKN` with T and 4 together with `Opt` is 4e's (docs §12.53): a scope assumption.
+variable [ModalSys.KeepOff]
+
 namespace GKN
 
 open NDP
@@ -628,7 +631,8 @@ theorem box_fold_neg {Γ : Ctx} (hO : ModalSys.Opt = true) (x : VarSymb)
     (hx : ∃ X, Γ.ref x = some (.VTypeDia X)) {θ : WFF σ (Γ.diaIn x) 0} {H : List (WFF σ Γ 0)}
     (h : (WFF.dia x hx θ).neg ∈ H) : Provable H (WFF.box (Γ := Γ) (WFF.fold hO x hx θ).neg) :=
   dne (lam (contra (List.mem_cons_of_mem _ h)
-    ⟨Proof.opt_dia hO x hx (Proof.lookup List.mem_cons_self)⟩))
+    ⟨Proof.opt_dia hO x hx (Proof.conv (WFF.diaOpt_arrow hO x hx θ).symm
+      (Proof.lookup List.mem_cons_self))⟩))
 
 theorem dpk_of_neg {Γ : Ctx} {A : WFF σ Γ.boxIn 0} {X : WFF σ Γ.boxIn 0}
     (hX : Provable [A.neg] X) : Provable [(WFF.box (Γ := Γ) A).neg] (dpk X) := by
@@ -1092,7 +1096,7 @@ theorem toND [Γ₀.Presented] {n : ℕ} {D : Tree} {Δ Θ : Seq σ Γ₀ D} (p 
           (lam (contra (List.mem_cons_of_mem _ List.mem_cons_self)
             ⟨Proof.opt_reopen hO κ y hy (Proof.lookup List.mem_cons_self)⟩))
       · exact of_tr (List.mem_append_right _ hχ)
-  | @foldR n D Δ Θ hO τ k e x hx θ he hle h _ ih =>
+  | @foldR n D Δ Θ hO hkf τ k e x hx θ he hle h _ ih =>
       intro hok hW d hi
       obtain ⟨hr, hτ⟩ : D.Reach τ ∧ τ.length + (n + 1) < d := hi.right _ h
       have hrc := Tree.reach_cons hr (by rw [he]; exact Option.some_ne_none _)

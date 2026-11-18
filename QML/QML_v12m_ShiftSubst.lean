@@ -288,17 +288,6 @@ theorem keepE_keepE {Δ : Ctx} (hF : ModalSys.Four = true) : ∀ {e : SubE σ Δ
             (Ctx.shifts_boxIn_boxIn hF Δ) (Ctx.shifts_boxIn_boxIn hF Δ.boxIn)
             (Ctx.shifts_boxIn_boxIn hF Δ).boxIn t))
 
-/-- The index a kept possible entry reaches: its witness, kept. -/
-theorem idxAlong_keep_dia {Δ : Ctx} : ∀ {e : SubE σ Δ} {X : VarType}, e.OkRef (.VTypeDia X) →
-    e.idxAlong [.keep] = .step (e.idxAlong []) .keep
-  | .ren _, _, _ => rfl
-  | .hide, _, he => False.elim he
-  | .tm (T := U) s, X, he => by
-      have hU : U = .VTypeDia X := he
-      subst hU
-      cases s
-      rfl
-
 /-- The body of a kept possible entry, at the kept witness, is the body shifted. -/
 theorem keepE_diaBody {Δ : Ctx} (hF : ModalSys.Four = true)
     {z : VarSymb} :
@@ -511,10 +500,11 @@ theorem toWit_optBody_shift (hO : ModalSys.Opt = true) {z : VarSymb} {Z : VarTyp
   | .tm (.diatm x hx b), _, _, hw => by
       have hxz : x = z := hw
       subst hxz
+      have hk := (Ctx.boxIn_wit.mp hz).2.1
       obtain ⟨Y, hY⟩ := id hx
       have hY' : Δ'.ref (x.shift k) = some (.VTypeDia Y) := D x _ hY
       rw [show (SubE.tm (Term.diatm x hx b) : SubE σ Δ).toWit =
-          WitE.tm x (Term.mono (Ctx.le_diaIn_boxIn_optIn hO hY) b) from dif_pos hO,
+          WitE.tm x (Term.mono (Ctx.le_diaIn_boxIn_optIn hO hY) b) from dif_pos ⟨hO, hk⟩,
         show (WitE.tm x (Term.mono (Ctx.le_diaIn_boxIn_optIn hO hY) b) :
             WitE σ Δ.boxIn).optBody x =
           SubE.tm (Term.mono (Ctx.Le.refl _) (Term.mono (Ctx.le_diaIn_boxIn_optIn hO hY) b))
@@ -525,7 +515,7 @@ theorem toWit_optBody_shift (hO : ModalSys.Opt = true) {z : VarSymb} {Z : VarTyp
       rw [show (SubE.tm (Term.diatm (x.shift k) ⟨Y, hY'⟩ (Term.shift (D.diaIn x) b)) :
             SubE σ Δ').toWit = WitE.tm (x.shift k)
             (Term.mono (Ctx.le_diaIn_boxIn_optIn hO hY') (Term.shift (D.diaIn x) b))
-          from dif_pos hO,
+          from dif_pos ⟨hO, hk⟩,
         show (WitE.tm (x.shift k)
             (Term.mono (Ctx.le_diaIn_boxIn_optIn hO hY') (Term.shift (D.diaIn x) b)) :
             WitE σ Δ'.boxIn).optBody (x.shift k) =
@@ -557,12 +547,13 @@ theorem toWit_optBody_keep {Δ : Ctx} (hF : ModalSys.Four = true) (hO : ModalSys
   | .tm (.diatm x hx b), _, _, hw => by
       have hxz : x = z := hw
       subst hxz
+      have hk := (Ctx.boxIn_wit.mp hz).2.1
       obtain ⟨Y, hY⟩ := id hx
       have hYk : Δ.boxIn.ref (.step x .keep) = some (.VTypeDia Y) :=
         Ctx.ref_keep_of' hF hY VarType.keepable_dia
       rw [keepE_dia x hx b hF,
         show (SubE.tm (Term.diatm x hx b) : SubE σ Δ).toWit =
-          WitE.tm x (Term.mono (Ctx.le_diaIn_boxIn_optIn hO hY) b) from dif_pos hO,
+          WitE.tm x (Term.mono (Ctx.le_diaIn_boxIn_optIn hO hY) b) from dif_pos ⟨hO, hk⟩,
         show (WitE.tm x (Term.mono (Ctx.le_diaIn_boxIn_optIn hO hY) b) :
             WitE σ Δ.boxIn).optBody x =
           SubE.tm (Term.mono (Ctx.Le.refl _) (Term.mono (Ctx.le_diaIn_boxIn_optIn hO hY) b))
@@ -570,7 +561,7 @@ theorem toWit_optBody_keep {Δ : Ctx} (hF : ModalSys.Four = true) (hO : ModalSys
         show (SubE.tm (Term.diatm (.step x .keep) (Ctx.exists_keep_dia hF hx)
             (Term.shift (Ctx.shifts_diaIn_keep hF Δ x) b)) : SubE σ Δ.boxIn).toWit =
           WitE.tm (.step x .keep) (Term.mono (Ctx.le_diaIn_boxIn_optIn hO hYk)
-            (Term.shift (Ctx.shifts_diaIn_keep hF Δ x) b)) from dif_pos hO,
+            (Term.shift (Ctx.shifts_diaIn_keep hF Δ x) b)) from dif_pos ⟨hO, hk⟩,
         show (WitE.tm (.step x .keep) (Term.mono (Ctx.le_diaIn_boxIn_optIn hO hYk)
             (Term.shift (Ctx.shifts_diaIn_keep hF Δ x) b)) : WitE σ Δ.boxIn.boxIn).optBody
             (.step x .keep) =
@@ -584,6 +575,93 @@ theorem toWit_optBody_keep {Δ : Ctx} (hF : ModalSys.Four = true) (hO : ModalSys
   | .tm (.pair _ _), _, he, _ => nomatch he
   | .tm (.boxtm _), _, he, _ => nomatch he
   | .hide, _, he, _ => False.elim he
+
+/-- A possible object's identity content, shifted further in, is the shifted entry's (T and 4
+    with `Opt`, docs §12.53; as `atBody_collapse`). -/
+theorem atBody_shift {z : VarSymb} {Z : VarType} (hz : Δ.witT z = some Z) :
+    ∀ {e : SubE σ Δ} {X : VarType}, e.OkRef (.VTypeDia X) → e.idxAlong [] = z →
+      (e.atBody z).shift (D.optInT hz) = (e.shift D).atBody (z.shift k)
+  | .ren w, _, _, hw => by
+      have hw' : w = z := hw
+      subst hw'
+      change SubE.ren ((VarSymb.step w .at).shift k) = SubE.ren (.step (w.shift k) .at)
+      rw [VarSymb.shift_proj rfl]
+  | .tm (.diatm x hx b), _, _, hw => by
+      have hxz : x = z := hw
+      subst hxz
+      obtain ⟨hT, hO, -⟩ := Ctx.witT_spec hz
+      obtain ⟨Y, hY⟩ := id hx
+      have hY' : Δ'.ref (x.shift k) = some (.VTypeDia Y) := D x _ hY
+      rw [show (SubE.tm (Term.diatm x hx b) : SubE σ Δ).atBody x =
+          SubE.tm (Term.collapse (Ctx.collapses_diaIn_optInT' ⟨hT, hO, rfl⟩ hx) b)
+          from dif_pos ⟨hT, hO, rfl⟩]
+      change SubE.tm (Term.shift _ _) =
+        (SubE.tm (Term.diatm (x.shift k) ⟨Y, hY'⟩ (Term.shift (D.diaIn x) b))).atBody
+          (x.shift k)
+      rw [show (SubE.tm (Term.diatm (x.shift k) ⟨Y, hY'⟩ (Term.shift (D.diaIn x) b)) :
+            SubE σ Δ').atBody (x.shift k) =
+          SubE.tm (Term.collapse (Ctx.collapses_diaIn_optInT' ⟨hT, hO, rfl⟩ ⟨Y, hY'⟩)
+            (Term.shift (D.diaIn x) b)) from dif_pos ⟨hT, hO, rfl⟩]
+      exact SubE.tm_eq_of_sig (Term.shift_collapse (k := k) (m := 0) (D.diaIn x) _ _
+        (D.optInT hz) b).symm
+  | .tm (.var _ _), _, he, _ => nomatch he
+  | .tm (.func _), _, he, _ => nomatch he
+  | .tm .unit, _, he, _ => nomatch he
+  | .tm (.pair _ _), _, he, _ => nomatch he
+  | .tm (.boxtm _), _, he, _ => nomatch he
+  | .hide, _, he, _ => False.elim he
+
+/-- ⭐**The kept identity content commutes with shifting** (docs §12.53). -/
+theorem keptAt_shift (hk : ModalSys.keepOpt = true) {ιx : VarSymb} {e : SubE σ Δ}
+    {X : VarType} (he : e.OkRef (.VTypeDia X)) (hw : e.idxAlong [] = ιx) :
+    (e.keptAt hk ιx).shift (D.diaIn ιx) = (e.shift D).keptAt hk (ιx.shift k) := by
+  obtain ⟨hk', hO⟩ := ModalSys.keepOpt_flags hk
+  obtain ⟨hT, hF⟩ := ModalSys.keepOnly_flags hk'
+  obtain ⟨Y, hY⟩ := SubE.ref_witness he hw
+  have hz : Δ.boxIn.witT (.step ιx .keep) = some Y :=
+    Ctx.witT_of hT hO (Ctx.ref_keep_of' hF hY VarType.keepable_dia)
+  have hek := SubE.okRef_keepE' hF VarType.keepable_dia he
+  have hwk : e.keepE.idxAlong [] = .step ιx .keep := by
+    rw [SubE.idxAlong_keepE' hF [] VarType.keepable_dia he, SubE.idxAlong_keep_dia he, hw]
+  unfold SubE.keptAt
+  rw [shift_mono (D.boxIn.optInT hz) (D.diaIn ιx) _ (Ctx.le_optInT_diaIn hk Δ' _),
+    atBody_shift D.boxIn hz hek hwk, keepE_shift' D VarType.keepable_dia he]
+  have e : (VarSymb.step ιx .keep).shift (k + 1) = .step (ιx.shift k) .keep :=
+    VarSymb.shift_level_succ rfl
+  generalize_proofs L₁ L₂
+  revert L₁ L₂
+  rw [e]
+  intro _ _
+  rfl
+
+omit D in
+/-- ⭐**Keeping a content gives the kept object's content** (T and 4 with `Opt`): at the shifted
+    level the kept identity content of `e` is that of `e.keepE` (docs §12.53). -/
+theorem keptAt_keep {Δ : Ctx} (hk : ModalSys.keepOpt = true) {ιx : VarSymb} {e : SubE σ Δ}
+    {X : VarType} (he : e.OkRef (.VTypeDia X)) (hw : e.idxAlong [] = ιx) :
+    (e.keptAt hk ιx).shift (Ctx.shifts_diaIn_keep
+      (ModalSys.keepOnly_flags (ModalSys.keepOpt_flags hk).1).2 Δ ιx) =
+      e.keepE.keptAt hk (.step ιx .keep) := by
+  obtain ⟨hk', hO⟩ := ModalSys.keepOpt_flags hk
+  obtain ⟨hT, hF⟩ := ModalSys.keepOnly_flags hk'
+  obtain ⟨Y, hY⟩ := SubE.ref_witness he hw
+  have hz : Δ.boxIn.witT (.step ιx .keep) = some Y :=
+    Ctx.witT_of hT hO (Ctx.ref_keep_of' hF hY VarType.keepable_dia)
+  have hek := SubE.okRef_keepE' hF VarType.keepable_dia he
+  have hwk : e.keepE.idxAlong [] = .step ιx .keep := by
+    rw [SubE.idxAlong_keepE' hF [] VarType.keepable_dia he, SubE.idxAlong_keep_dia he, hw]
+  unfold SubE.keptAt
+  rw [shift_mono ((Ctx.shifts_boxIn_boxIn hF Δ).optInT hz) _ _
+      (Ctx.le_optInT_diaIn hk Δ.boxIn _),
+    atBody_shift (Ctx.shifts_boxIn_boxIn hF Δ) hz hek hwk,
+    ← keepE_keepE' hF VarType.keepable_dia he]
+  have e : (VarSymb.step ιx .keep).shift 0 = .step (.step ιx .keep) .keep :=
+    VarSymb.shift_level_zero rfl
+  generalize_proofs L₁ L₂
+  revert L₁ L₂
+  rw [e]
+  intro _ _
+  rfl
 
 end SubE
 
@@ -677,15 +755,15 @@ theorem ShiftCorrW.transfer {k : ℕ} {Γ Γ₁ Δ₀ Δ₀' Δ₁ Δ₁' : Ctx}
 theorem shiftCorrW_box_box {Γ Δ : Ctx} (hF : ModalSys.Four = true) {θ : Subst σ Δ}
     (hθ : Ok Γ θ) : ShiftCorrW Γ.boxIn (Ctx.shifts_boxIn_boxIn hF Δ) θ.box θ.box.box := by
   intro y X hy z hzi
-  obtain ⟨hO, hr⟩ := Ctx.boxIn_wit.mp hy
+  obtain ⟨hO, hk, hr⟩ := Ctx.boxIn_wit.mp hy
   have he := okRef_at hθ hr
-  have hzi' : (θ.at y).idxAlong [] = z := (SubE.idxAlong_toWit hO [] he).symm.trans hzi
+  have hzi' : (θ.at y).idxAlong [] = z := (SubE.idxAlong_toWit hO hk [] he).symm.trans hzi
   have hek := SubE.okRef_keepE' hF VarType.keepable_dia he
   have hi : (θ.at y).keepE.toWit.idxAlong [] = .step z .keep := by
-    rw [SubE.idxAlong_toWit hO [] hek, SubE.idxAlong_keepE' hF [] VarType.keepable_dia he,
+    rw [SubE.idxAlong_toWit hO hk [] hek, SubE.idxAlong_keepE' hF [] VarType.keepable_dia he,
       SubE.idxAlong_keep_dia he, hzi']
   refine ⟨hi, ?_⟩
-  obtain ⟨Z, hZ⟩ := WitE.wit_of (SubE.okW_toWit hO he) hzi
+  obtain ⟨Z, hZ⟩ := WitE.wit_of (SubE.okW_toWit hO hk he) hzi
   refine ⟨Z, hZ, ?_⟩
   change SubE.Sim X ((θ.at y).keepE.toWit.optBody (.step z .keep))
     (((θ.at y).toWit.optBody z).shift ((Ctx.shifts_boxIn_boxIn hF Δ).optIn hZ))
@@ -756,17 +834,26 @@ theorem shiftCorr_dia (hθ : Ok Γ θ) (hcr : ShiftCorr Γ D θ θ') {x ιx : Va
   intro v T _ hv
   match v with
   | .step u .dia =>
-      change (if u = x then (match Γ.ref x with | some (.VTypeDia X) => some X | _ => none)
-        else none) = some T at hv
-      split_ifs at hv with hux
-      subst hux
-      rw [hX] at hv
-      cases hv
+      obtain ⟨hk, rfl, hX'⟩ := Ctx.diaIn_dia hv
+      rw [hX] at hX'
+      cases hX'
       change SubE.Sim X
         (if u.shift k = u.shift k then (θ'.at (u.shift k)).diaBody (ιx.shift k) else SubE.hide)
         ((if u = u then (θ.at u).diaBody ιx else SubE.hide).shift (D.diaIn ιx))
       rw [if_pos rfl, if_pos rfl, SubE.diaBody_shift D (okRef_at hθ hX) hw]
-      exact (hcr u _ hX).diaBody hw'
+      exact (hcr u _ hX).diaBody hk hw'
+  | .step u .at =>
+      obtain ⟨hk, rfl, hX'⟩ := Ctx.diaIn_at hv
+      rw [hX] at hX'
+      cases hX'
+      change SubE.Sim X
+        (if h : ModalSys.keepOpt = true ∧ VarSymb.step (x.shift k) .keep =
+            .step (x.shift k) .keep then
+          (θ'.at (x.shift k)).keptAt h.1 (ιx.shift k) else SubE.hide)
+        ((if h : ModalSys.keepOpt = true ∧ VarSymb.step x .keep = .step x .keep then
+          (θ.at x).keptAt h.1 ιx else SubE.hide).shift (D.diaIn ιx))
+      rw [dif_pos ⟨hk, rfl⟩, dif_pos ⟨hk, rfl⟩, SubE.keptAt_shift D hk (okRef_at hθ hX) hw]
+      exact (hcr x _ hX).keptAt hk hw'
   | .step u .box =>
       have hu := Ctx.boxIn_step_box (Γ := Γ) hv
       change SubE.Sim T ((θ'.at (u.shift k)).unbox.mono (Ctx.le_boxIn_diaIn Δ' (ιx.shift k)))
@@ -815,24 +902,24 @@ theorem shiftCorr_under (hθ : Ok Γ θ) (hcr : ShiftCorr Γ D θ θ') {d d' : �
 theorem ShiftCorrW.box (hθ : Ok Γ θ) (hcr : ShiftCorr Γ D θ θ') :
     ShiftCorrW Γ.boxIn D.boxIn θ.box θ'.box := by
   intro y X hy z hzi
-  obtain ⟨hO, hr⟩ := Ctx.boxIn_wit.mp hy
+  obtain ⟨hO, hk, hr⟩ := Ctx.boxIn_wit.mp hy
   have hsim := hcr y _ hr
   have he := okRef_at hθ hr
   have he' : (θ'.at (y.shift k)).OkRef (.VTypeDia X) :=
     hsim.okRef_left (SubE.okRef_shift D he)
-  have hzi' : (θ.at y).idxAlong [] = z := (SubE.idxAlong_toWit hO [] he).symm.trans hzi
+  have hzi' : (θ.at y).idxAlong [] = z := (SubE.idxAlong_toWit hO hk [] he).symm.trans hzi
   have hi : (θ'.at (y.shift k)).idxAlong [] = z.shift k := by
     rw [hsim.idx, SubE.idxAlong_shift, hzi']
     rfl
   have hi' : (θ'.at (y.shift k)).toWit.idxAlong [] = z.shift k :=
-    (SubE.idxAlong_toWit hO [] he').trans hi
+    (SubE.idxAlong_toWit hO hk [] he').trans hi
   refine ⟨hi', ?_⟩
-  obtain ⟨Z, hZ⟩ := WitE.wit_of (SubE.okW_toWit hO he) hzi
+  obtain ⟨Z, hZ⟩ := WitE.wit_of (SubE.okW_toWit hO hk he) hzi
   refine ⟨Z, hZ, ?_⟩
   change SubE.Sim X ((θ'.at (y.shift k)).toWit.optBody (z.shift k))
     (((θ.at y).toWit.optBody z).shift (D.boxIn.optIn hZ))
   rw [SubE.toWit_optBody_shift D hO hZ he hzi']
-  exact (hsim.toWit hO).optBody hi'
+  exact (hsim.toWit hO hk).optBody hi'
 
 /-- The `◇_x` view's witnesses are the `□` view's. -/
 theorem ShiftCorrW.dia (hθ : Ok Γ θ) (hcr : ShiftCorr Γ D θ θ') (x ιx : VarSymb) :
@@ -878,6 +965,45 @@ theorem ShiftCorrW.optIn (hcw : ShiftCorrW Γ D θ θ') (y : VarSymb) {z : VarSy
   ShiftCorrW.transfer (Ctx.le_optIn Δ z) (Ctx.le_optIn Δ' _) hcw (fun _ => rfl) (fun _ => rfl)
     (fun _ _ _ => rfl)
 
+/-- ⭐**Into an identity view on both sides** (T + 4 with `Opt`, docs §12.53): the content `y.at`
+    corresponds by the identity content of the corresponding entries (`SubE.atBody_shift`,
+    `SubE.Sim.atBody`), everything else as before. -/
+theorem shiftCorr_optInT {Γ' : Ctx} {ι' : VarSymb → VarSymb} (C : Ctx.Shifts k Γ Γ')
+    (hθ : Ok Γ θ) (hc' : Coh ι' Γ' θ') (hcr : ShiftCorr Γ D θ θ') {y : VarSymb} {X : VarType}
+    (hy : Γ.witT y = some X) {z : VarSymb} (hzi : (θ.at y).idxAlong [] = z) {Z : VarType}
+    (hz : Δ.witT z = some Z) :
+    ShiftCorr (Γ.optInT y) (D.optInT hz) (θ.optInT y z)
+      (θ'.optInT (y.shift k) (z.shift k)) := by
+  obtain ⟨hT, hO, hr⟩ := Ctx.witT_spec hy
+  have hy' : Γ'.witT (y.shift k) = some X := C.witT hy
+  have hi : (θ'.at (y.shift k)).idxAlong [] = z.shift k := by
+    have h₂ := (hcr y _ hr).idx
+    rw [SubE.idxAlong_shift, hzi] at h₂
+    exact h₂
+  refine shiftCorr_of (ok_optInT hθ hy hzi) ?_
+  intro v T hlp hv
+  by_cases hc : v = .step y .at
+  · subst hc
+    rw [Ctx.optInT_content hy] at hv
+    cases hv
+    rw [VarSymb.shift_proj (s := Step.at) rfl, at_nonproj _ rfl,
+      optInT_content, optInT_content,
+      SubE.atBody_shift D hz (okRef_at hθ hr) hzi]
+    exact (hcr y _ hr).atBody hT hO hi
+  · rw [Ctx.optInT_ne hc] at hv
+    have href : Γ.ref v = some T := (Ctx.ref_nonproj Γ hlp).trans hv
+    rw [at_optInT_of hc' hy' hi _ _ (C v T href), optInT_ne θ z hc,
+      SubE.shift_mono D (D.optInT hz) (Ctx.le_optInT Δ z) (Ctx.le_optInT Δ' _)]
+    have h₁ := hcr v T href
+    rw [at_nonproj θ hlp] at h₁
+    exact h₁.mono _
+
+theorem ShiftCorrW.optInT (hcw : ShiftCorrW Γ D θ θ') (y : VarSymb) {z : VarSymb}
+    {Z : VarType} (hz : Δ.witT z = some Z) :
+    ShiftCorrW (Γ.optInT y) (D.optInT hz) (θ.optInT y z) (θ'.optInT (y.shift k) (z.shift k)) :=
+  ShiftCorrW.transfer (Ctx.le_optInT Δ z) (Ctx.le_optInT Δ' _) hcw (fun _ => rfl) (fun _ => rfl)
+    (fun _ _ _ => rfl)
+
 /-- Coherence at a kept witness: the kept possible address goes to the kept image. -/
 theorem coh_keep_dia {ι : VarSymb → VarSymb} {Γ₀ Δ₀ : Ctx} {θ₀ : Subst σ Δ₀} (hθ : Ok Γ₀ θ₀)
     (hc : Coh ι Γ₀ θ₀) {x : VarSymb} {X : VarType} (hX : Γ₀.ref x = some (.VTypeDia X)) :
@@ -908,13 +1034,24 @@ theorem shiftCorr_dia_keep {Γ₀ Δ₀ : Ctx} (hF : ModalSys.Four = true)
   obtain ⟨X, hX⟩ := hx
   intro v T _ hv
   match v with
+  | .step u .at =>
+      obtain ⟨hk, rfl, hX'⟩ := Ctx.diaIn_at hv
+      rw [hX] at hX'
+      cases hX'
+      change SubE.Sim X
+        (if h : ModalSys.keepOpt = true ∧ VarSymb.step (.step x .keep) .keep =
+            .step (.step x .keep) .keep then
+          (θ₀.box.at (.step x .keep)).keptAt h.1 (.step ιx .keep) else SubE.hide)
+        ((if h : ModalSys.keepOpt = true ∧ VarSymb.step x .keep = .step x .keep then
+          (θ₀.at x).keptAt h.1 ιx else SubE.hide).shift _)
+      rw [dif_pos ⟨hk, rfl⟩, dif_pos ⟨hk, rfl⟩]
+      change SubE.Sim X ((θ₀.at x).keepE.keptAt hk (.step ιx .keep)) _
+      rw [SubE.keptAt_keep hk (okRef_at hθ hX) hw]
+      exact .refl _
   | .step u .dia =>
-      change (if u = x then (match Γ₀.ref x with | some (.VTypeDia X) => some X | _ => none)
-        else none) = some T at hv
-      split_ifs at hv with hux
-      subst hux
-      rw [hX] at hv
-      cases hv
+      obtain ⟨-, rfl, hX'⟩ := Ctx.diaIn_dia hv
+      rw [hX] at hX'
+      cases hX'
       change SubE.Sim X
         (if VarSymb.step u .keep = VarSymb.step u .keep then
           (θ₀.box.at (.step u .keep)).diaBody (.step ιx .keep) else SubE.hide)
@@ -1148,9 +1285,35 @@ theorem WFF.shift_subst : {k : ℕ} → {ι ι' : VarSymb → VarSymb} → {Γ �
           (Subst.shiftCorr_optIn C hθ hc' hcr (hcw hO) hO hX hzi hz) φ
           (fun _ => Subst.ShiftCorrW.optIn (hcw hO) y hz))
       exact key _ hι _ _ _ _
-  | _, _, _, _, _, _, _, _, _, _, D, _, _, _, _, _, _, _, _, _, _, _, .optx _ .ident _ hy _, _ =>
-      -- T + 4 with `Opt` (docs §12.53, 4b): the identity kind under `keepOnly`
-      hy.elim fun _ hX => (Ctx.witT_four_absurd hX D.hF).elim
+  | k, ι, ι', Γ, Γ', Δ, Δ', _, d', C, D, θ, hθ, hc, θ', hθ', hc', hΓ, hΓ', hΔ, hΔ', hcr,
+      .optx hO .ident y hy φ, hcw => by
+      -- T + 4 with `Opt` (docs §12.53, 4b): the identity view shifts to the shifted one
+      obtain ⟨X, hX⟩ := hy
+      obtain ⟨hT, -, hr⟩ := Ctx.witT_spec hX
+      have hzi : (θ.at y).idxAlong [] = ι y := hc y _ hr []
+      obtain ⟨Z, hZ⟩ := SubE.ref_witness (Subst.okRef_at hθ hr) hzi
+      have hz : Δ.witT (ι y) = some Z := Ctx.witT_of hT hO hZ
+      have hι : ι' (y.shift k) = (ι y).shift k := by
+        have h₁ := hc' (y.shift k) _ (C y _ hr) []
+        have h₂ := (hcr y _ hr).idx
+        rw [SubE.idxAlong_shift, hzi] at h₂
+        exact h₁.symm.trans h₂
+      have key : ∀ (z : VarSymb) (_hz : z = (ι y).shift k) (P : ∃ Z, Δ'.witT z = some Z)
+          (p : Subst.Ok (Γ'.optInT (y.shift k)) (θ'.optInT (y.shift k) z))
+          (q : Subst.Coh ι' (Γ'.optInT (y.shift k)) (θ'.optInT (y.shift k) z))
+          (hΔz : (Δ'.optInT z).SlotsFrom d'),
+          WFF.shift D hΔ (WFF.subst ι θ hθ hc hΓ hΔ (.optx hO .ident y ⟨X, hX⟩ φ)) =
+            .optx hO .ident z P (WFF.subst ι' (θ'.optInT (y.shift k) z) p q
+              (hΓ'.optInT (y.shift k)) hΔz (WFF.shift (C.optInT hX) (hΓ.optInT y) φ)) := by
+        intro z hz' P p q hΔz
+        subst hz'
+        exact congrArg (WFF.optx hO .ident ((ι y).shift k) _) (WFF.shift_subst
+          (C.optInT hX) (D.optInT hz) (θ.optInT y (ι y)) (Subst.ok_optInT hθ hX hzi)
+          (Subst.coh_optInT hθ hc hX) (θ'.optInT (y.shift k) ((ι y).shift k)) p q
+          (hΓ.optInT y) (hΓ'.optInT (y.shift k)) (hΔ.optInT (ι y)) hΔz
+          (Subst.shiftCorr_optInT C hθ hc' hcr hX hzi hz) φ
+          (fun hO' => (hcw hO').optInT y hz))
+      exact key _ hι _ _ _ _
   | _, _, _, _, _, _, _, _, _, C, D, θ, hθ, hc, θ', hθ', hc', _, _, _, _, hcr, .here hT s t hO, _ =>
       WFF.here_congr hT (Term.shift_subst C D θ hθ hc θ' hθ' hc' hcr s)
         (Term.shift_subst C D θ hθ hc θ' hθ' hc' hcr t)

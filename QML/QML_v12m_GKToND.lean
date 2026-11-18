@@ -134,7 +134,9 @@ theorem boxes_ok [Γ.NoSlots] {H : List (WFF σ Γ 0)} {Δ₁ : List (WFF σ Γ.
         case dia y hy θ =>
           rw [List.mem_singleton.mp hCA]
           exact byContra (contra (List.mem_cons_of_mem _ (hΘ _ (h₃ hA)))
-            ⟨.opt_dia hO y hy (Proof.lookup List.mem_cons_self)⟩)
+            ⟨.opt_dia hO y hy (Proof.conv (WFF.diaOpt_arrow hO y hy θ
+              (ModalSys.keepOpt_false_of_noFour (Bool.eq_false_iff.mpr ‹_›))).symm
+              (Proof.lookup List.mem_cons_self))⟩)
         all_goals exact absurd hCA List.not_mem_nil
       · exact absurd hC List.not_mem_nil
 
@@ -145,7 +147,8 @@ open NDP
 namespace GK
 
 /-- ⭐**GK into natural deduction**: `Δ ⇒ Θ` gives `Δ, ¬Θ ⊢ ⊥`. -/
-theorem toND {n : ℕ} {Γ : Ctx} {Δ Θ : List (WFF σ Γ 0)} (d : GK σ n Γ Δ Θ) :
+theorem toND [ModalSys.KeepOff] {n : ℕ} {Γ : Ctx} {Δ Θ : List (WFF σ Γ 0)}
+    (d : GK σ n Γ Δ Θ) :
     Provable (Δ ++ Θ.map WFF.neg) .bot := by
   induction d with
   | ax P hP h₁ h₂ =>
@@ -302,16 +305,17 @@ theorem toND {n : ℕ} {Γ : Ctx} {Δ Θ : List (WFF σ Γ 0)} (d : GK σ n Γ �
       refine extra (E := [(WFF.diaId hT hO x hx φ).neg]) (sub (by lsub) ih) fun e he => ?_
       rw [List.mem_singleton.mp he]
       have hb : Provable (Δ ++ Θ.map WFF.neg) (WFF.box (WFF.optx hO .arrow x
-          (hx.imp fun _ h => Ctx.boxIn_wit.mpr ⟨hO, h⟩)
+          (hx.imp fun _ h => Ctx.boxIn_wit_mk hO h)
           (WFF.mono (hx.elim fun _ h => Ctx.le_diaIn_boxIn_optIn hO h) φ)).neg) :=
         byContra (contra (List.mem_cons_of_mem _ hn)
-          ((lk List.mem_cons_self).map (Proof.opt_dia hO x hx)))
+          ((lk List.mem_cons_self).map fun p =>
+            Proof.opt_dia hO x hx (Proof.conv (WFF.diaOpt_arrow hO x hx φ).symm p)))
       exact (congrArg (fun χ => Provable (Δ ++ Θ.map WFF.neg) (WFF.neg χ))
         (WFF.collapse_fold hT hO x hx φ)).mp (hb.map (Proof.T_box hT))
 
 /-- ⭐**GK is sound for natural deduction, in every system**: a cut-free derivation of `Δ ⇒ φ`
     gives an ND proof, the witness-view rules and the folds included (`Opt` on or off). -/
-theorem provable_of_der {Γ : Ctx} {Δ : List (WFF σ Γ 0)} {φ : WFF σ Γ 0}
+theorem provable_of_der [ModalSys.KeepOff] {Γ : Ctx} {Δ : List (WFF σ Γ 0)} {φ : WFF σ Γ 0}
     (h : Der σ Γ Δ φ) : Provable Δ φ :=
   let ⟨_, d⟩ := h
   byContra (sub (by lsub) (toND d))

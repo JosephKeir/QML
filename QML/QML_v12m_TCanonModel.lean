@@ -41,10 +41,11 @@ theorem exists_diaO (w : World σ N₀) {i : ℕ × ℕ} {x : VarSymb}
       (⟨childStage i, WFF.mono (extentO_le ha ho (Ctx.Le.refl _) hx) χ⟩ :
         w'.L.sys.Sentence σ) ∈ w'.T := by
   obtain ⟨X, hX⟩ := hx
-  have hwit : (w.L.ctx i).boxIn.wit x = some X := Ctx.boxIn_wit.mpr ⟨hO, hX⟩
+  have hwit : (w.L.ctx i).boxIn.wit x = some X := Ctx.boxIn_wit.mpr ⟨hO, (by keepopt_off), hX⟩
   have hdo : (⟨i, WFF.diaOpt hO x ⟨X, hX⟩ χ⟩ : w.L.sys.Sentence σ) ∈ w.T :=
     World.mem_of_provable (Δ := [_]) (fun ψ hψ => by rw [List.mem_singleton.mp hψ]; exact hχ)
       ⟨Proof.dia_opt hO x ⟨X, hX⟩ (Proof.lookup List.mem_cons_self)⟩
+  rw [WFF.diaOpt_arrow hO x ⟨X, hX⟩ χ] at hdo
   obtain ⟨w', ha, hn, hnot⟩ := exists_box_failT hO w _ (w.mcs.neg_mem_iff.mp hdo)
   set M := max i.1 i.2
   have hM : (w.L.ctx i).boxIn.Le (bview w M) := (le_diag_max w i).boxIn

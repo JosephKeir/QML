@@ -60,7 +60,6 @@ omit [ModalSys.NoFour] in
 theorem pullCtxX_fresh (x : VarSymb) : ((ctxOf l).diaIn x).RootFresh (.free l.length) :=
   (ctxOf_fresh le_rfl).diaIn x
 
-omit [ModalSys.NoFour] in
 include hX in
 /-- The content root goes to `x.dia`. -/
 theorem okRef_dia :
@@ -286,21 +285,21 @@ theorem retChildX_fwd :
     (rclXImg tp.l A X) hX (rclX_cx tp.l A X) hS Ψ)).mp ?_
   have hle := ctxOf_le_of_suffix (List.suffix_refl tp.l)
   have e : WFF.unitBodyW (Γ := ctxOf tp.l) hS (Term.mono hle.boxIn (tupT tp.l).2)
-      (Term.eta (x.step .dia) X (Ctx.ref_diaIn_of hX))
+      (Term.eta x.content X (Ctx.ref_diaIn_content hX))
       (pack2 [.VTypeBox A] (RShape.wit (.box (bcT tp.l)) X).ty Ψ) =
       WFF.unitBodyW (Γ := ctxOf tp.l) hS (tupT tp.l).2
-        (Term.eta (x.step .dia) X (Ctx.ref_diaIn_of hX))
+        (Term.eta x.content X (Ctx.ref_diaIn_content hX))
         (pack2 [.VTypeBox A] (RShape.wit (.box (bcT tp.l)) X).ty Ψ) := by
     rw [Term.mono_refl]
   have hU : WFF.neg (WFF.retx hS x ⟨X, hX⟩
       (tupImgT [.VTypeBox A] (fun _ => y) (retBackImg tp.l A hy)).2
       (WFF.neg (WFF.unitBodyW (Γ := ctxOf tp.l) hS (tupT tp.l).2
-        (Term.eta (x.step .dia) X (Ctx.ref_diaIn_of hX))
+        (Term.eta x.content X (Ctx.ref_diaIn_content hX))
         (pack2 [.VTypeBox A] (RShape.wit (.box (bcT tp.l)) X).ty Ψ)))) ∈ tp.M := by
     refine hM.neg_mem_iff.mpr fun hr => hM.1 ⟨[WFF.retx hS x ⟨X, hX⟩
       (tupImgT [.VTypeBox A] (fun _ => y) (retBackImg tp.l A hy)).2
         (WFF.neg (WFF.unitBodyW (Γ := ctxOf tp.l) hS (tupT tp.l).2
-          (Term.eta (x.step .dia) X (Ctx.ref_diaIn_of hX))
+          (Term.eta x.content X (Ctx.ref_diaIn_content hX))
           (pack2 [.VTypeBox A] (RShape.wit (.box (bcT tp.l)) X).ty Ψ))),
       liftBodyW (List.suffix_refl tp.l) (retBackImg tp.l A hy) hX Ψ], fun x hx => ?_, ⟨?_⟩⟩
     · rcases List.mem_cons.mp hx with rfl | hx
@@ -308,7 +307,7 @@ theorem retChildX_fwd :
       · rw [List.mem_singleton.mp hx]; exact hΨ
     refine Proof.retx_absurd hS ⟨X, hX⟩ _ _ (ctxOf_fresh (l := tp.l) le_rfl)
       (Proof.conv (by rw [e]) (Proof.ret_unitW hS ⟨X, hX⟩ _ _ (Term.mono hle.boxIn (tupT tp.l).2)
-        (Term.eta (x.step .dia) X (Ctx.ref_diaIn_of hX)) _ (Proof.lookup List.mem_cons_self) ?_))
+        (Term.eta x.content X (Ctx.ref_diaIn_content hX)) _ (Proof.lookup List.mem_cons_self) ?_))
     exact Proof.conv (holeRead_tupImgT_pack2 (retBackImg tp.l A hy)
       (Term.pair (Term.boxtm (Term.mono hle.boxIn (tupT tp.l).2))
         (Term.eta x (.VTypeDia X) (hle.ref hX))) Ψ).symm

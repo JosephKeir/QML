@@ -240,7 +240,7 @@ theorem posRet_exists_canon {A : VarType} {w : World σ N₀} (hT : ModalSys.T =
   obtain ⟨i, a', t, ht⟩ := definable_fromDom w₀ A w a
   obtain ⟨i', hi, y, hy, hmem⟩ := w.retW hT hS ModalSys.NoOpt.noOpt i t
   have hr : w.Realised y :=
-    realised_of_here hT hy (Term.eta (.step y .dia) A (Ctx.ref_diaIn_of hy)) _ hmem
+    realised_of_here hT hy (Term.eta y.content A (Ctx.ref_diaIn_content hy)) _ hmem
   obtain rfl : hr.data.A = A := by
     have := (hr.data.hdeclOf i' ⟨A, hy⟩).symm.trans hy
     simpa using this

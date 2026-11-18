@@ -102,17 +102,27 @@ theorem Env.ReadAgree.diaPush (hag : Env.ReadAgree h env₁ env₂) {x : VarSymb
   intro v T _ hv
   match v with
   | .step u .dia =>
-      have hux : u = x := by
-        change (if u = x then _ else none) = some T at hv
-        split_ifs at hv with h'
-        exact h'
-      subst hux
+      obtain ⟨-, rfl, -⟩ := Ctx.diaIn_dia hv
       have hXT := Ctx.diaIn_step_dia hr hv
       subst hXT
       rw [Env.ref_congr _ (VarSymb.readNames_level_succ (s := .dia) rfl) _
-        (Ctx.ref_diaIn_of (h u _ hr)), Env.ref, dif_neg (by decide : ¬ Step.dia.isStruct = true)]
+        (Ctx.ref_diaIn_of (h u _ hr) (Ctx.diaIn_dia hv).1), Env.ref,
+        dif_neg (by decide : ¬ Step.dia.isStruct = true)]
       simp only [Env.diaPush]
       exact posEval_snd_congr (hag u _ hr) w₁ hm
+  | .step u .at =>
+      obtain ⟨hk, rfl, -⟩ := Ctx.diaIn_at hv
+      have hXT := Ctx.diaIn_step_at hr hv
+      subst hXT
+      have hc := Ctx.ref_diaIn_content (h x _ hr)
+      rw [VarSymb.content_keepOpt hk] at hc
+      rw [Env.ref_congr _ (show (VarSymb.step (.step x .keep) .at).readNames ν (k + 1) =
+          .step (.step (x.readNames ν k) .keep) .at by
+            rw [VarSymb.readNames_proj rfl (fun h' => by cases h'.1),
+              VarSymb.readNames_level_succ rfl]) _ hc, Env.ref,
+        dif_neg (by decide : ¬ Step.at.isStruct = true)]
+      simp only [Env.diaPush]
+      exact posEval_snd_congr (hag x _ hr) w₁ hm
   | .step u .box =>
       obtain ⟨hk, hu⟩ := Ctx.boxIn_box (Γ := Γ₁) hv
       rw [Env.ref_congr _ (VarSymb.readNames_level_succ (s := .box) rfl) _
@@ -134,7 +144,6 @@ theorem Env.ReadAgree.diaPush (hag : Env.ReadAgree h env₁ env₂) {x : VarSymb
   | .step _ .fst => cases hv
   | .step _ .snd => cases hv
   | .step _ .here => cases hv
-  | .step _ .at => cases hv
 
 mutual
   theorem interpFunc_readNames (hO : ModalSys.Opt = true) {ν : VarSymb → Option VarSymb}

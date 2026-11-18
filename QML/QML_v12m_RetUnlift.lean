@@ -124,11 +124,14 @@ def Proof.retW_unlift_at [ModalSys.NoOpt] (hS : ModalSys.BStrong = true) (hT : M
     sig_boxtm ((Term.shift_eta _ _ F _).trans (Term.eta_congr (VarSymb.inner_shift_zero c₁) F _ _))
   have e₂ : Term.keptDia (σ := σ) hF ⟨X, h₂⟩ (Term.eta (.step c₂ .dia) X (Ctx.ref_diaIn_of h₂)) =
       ⟨_, Term.eta (.step c₂ .keep) (.VTypeDia X) (Ctx.ref_keep_of' hF h₂ VarType.keepable_dia)⟩ :=
-    sig_diatm ((Term.shift_eta _ _ X _).trans
-      (Term.eta_congr (VarSymb.shift_level_zero (s := .dia) rfl) X _ _))
+    sig_diatm ((Term.shift_eta _ _ X _).trans ((Term.eta_congr
+      (VarSymb.shift_level_zero (s := .dia) rfl) X _
+        (Ctx.ref_diaIn_of (Ctx.ref_keep_of' hF h₂ VarType.keepable_dia) (by keepopt_off))).trans
+      (Term.eta_congr (VarSymb.content_dia (by keepopt_off)).symm X _ _)))
   refine Proof.retW_unlift hS hT hF O (Term.eta c₁.inner F (Ctx.ref_inner h₁)) t₁ c₂ ⟨X, h₂⟩
     (Term.eta (.step c₂ .dia) X (Ctx.ref_diaIn_of h₂)) t₂ Ψ
-    (Proof.conv (WFF.holeAt_backG hS Ctx.NoSlots.slots _ _ _) hb) hh
+    (Proof.conv (WFF.holeAt_backG hS Ctx.NoSlots.slots _ _ _) hb)
+    (Proof.conv (WFF.here_congr hT (Term.sig_eta_dia h₂) rfl) hh)
     (Proof.conv (congrArg O.dia (WFF.instantiate_congr_sig _ ?_ Ψ)) hd)
   exact sig_pair (sig_mono _ e₁.symm) (sig_mono _ e₂.symm)
 

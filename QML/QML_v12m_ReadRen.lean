@@ -62,10 +62,10 @@ theorem optAbs (hO : ModalSys.Opt = true) (h : ModalSys.Opt = false) : False := 
   rw [hO] at h
   cases h
 
-theorem keepOnly_false (hO : ModalSys.Opt = true) : ModalSys.keepOnly = false := by
+theorem keepOnly_false (_hO : ModalSys.Opt = true) : ModalSys.keepOnly = false := by
   cases hk : ModalSys.keepOnly
   · rfl
-  · exact (optAbs hO (ModalSys.noOpt_of_keepOnly hk)).elim
+  · exact absurd (ModalSys.keepOnly_flags hk).2 (by rw [ModalSys.NoFourO.noFour]; decide)
 
 theorem readRen_box (hO : ModalSys.Opt = true) {k : ℕ} {Γ : Ctx} {θ : Subst σ Δ}
     (hp : ReadRen νc νd k Γ θ) : ReadRen νc νd (k + 1) Γ.boxIn θ.box := by
@@ -93,10 +93,7 @@ theorem readRen_dia (hO : ModalSys.Opt = true) {k : ℕ} {Γ : Ctx} {θ : Subst 
   refine readRen_of fun v T _ hv => ?_
   match v with
   | .step u .dia =>
-      change (if u = x then (match Γ.ref x with | some (.VTypeDia X) => some X | _ => none)
-        else none) = some T at hv
-      split_ifs at hv with hux
-      subst hux
+      obtain ⟨-, rfl, hv⟩ := Ctx.diaIn_dia hv
       cases hx : Γ.ref u with
       | none => rw [hx] at hv; cases hv
       | some U =>
@@ -108,7 +105,7 @@ theorem readRen_dia (hO : ModalSys.Opt = true) {k : ℕ} {Γ : Ctx} {θ : Subst 
             (θ.at (u.readNames νc k)).diaBody (u.readNames νd k) else SubE.hide)
             ((SubE.ren (u.readNames νd k)).diaBody (u.readNames νd k))
           rw [if_pos rfl]
-          exact (hp u _ hx).diaBody hw
+          exact (hp u _ hx).diaBody (by keepopt_off) hw
   | .step u .box =>
       have hu := Ctx.boxIn_step_box (Γ := Γ) hv
       rw [VarSymb.readNames_level_succ rfl, VarSymb.readNames_level_succ rfl, at_nonproj _ rfl]
@@ -121,7 +118,10 @@ theorem readRen_dia (hO : ModalSys.Opt = true) {k : ℕ} {Γ : Ctx} {θ : Subst 
   | .step _ .fst => cases hv
   | .step _ .snd => cases hv
   | .step _ .here => cases hv
-  | .step _ .at => cases hv
+  | .step _ .at =>
+      have := (Ctx.diaIn_at hv).1
+      rw [show ModalSys.keepOpt = false by keepopt_off] at this
+      cases this
 
 end Subst
 
@@ -227,10 +227,11 @@ theorem WFF.readNames_eqH (hO : ModalSys.Opt = true) {ν : VarSymb → Option Va
             (Term.mono (Ctx.le_diaIn_boxIn_optIn' hO hxc') (Term.readNames (h.diaIn x') s)) := by
         rw [Term.mono_mono, Term.mono_mono, Term.readNames_mono (h.diaIn x') H _
           ((Ctx.le_diaIn_boxIn_optIn' hO hxc').trans ((Ctx.le_optIn _ _).optIn _))]
+      rw [eqH_dia hO hx hx' t s]
       change WFF.box (WFF.imp (WFF.or _ _) (WFF.optx hO .arrow _ _ (WFF.optx hO .arrow _ _
         (WFF.readNames hν H _ (eqH hO A _ _))))) = _
       rw [WFF.readNames_eqH hO hν H _ A, ht, hs']
-      rfl
+      exact (eqH_dia hO _ _ _ _).symm
 
 
 /-! ## At level 0: the fresh root sent to the name -/

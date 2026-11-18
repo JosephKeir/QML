@@ -230,16 +230,16 @@ theorem kView_boxIn' {l : List VarType} {k : Option VarSymb} {u : VarSymb} {s : 
   | none => exact h
   | some x =>
       cases s with
-      | dia =>
-          change (if u = x then _ else none) = some T at h
-          split_ifs at h with hux
-          · exact absurd ⟨x, rfl, hux, rfl⟩ hne
+      | dia => exact absurd ⟨x, rfl, (Ctx.diaIn_dia h).2.1, rfl⟩ hne
       | box => exact h
       | keep => exact h
       | fst => exact h
       | snd => exact h
       | here => exact h
-      | «at» => exact h
+      | «at» =>
+          have := (Ctx.diaIn_at h).1
+          rw [show ModalSys.keepOpt = false by keepopt_off] at this
+          cases this
 
 /-- ⭐The child's map followed by pulling back is the identity, up to η. -/
 theorem sim_gchild_pull (hF : ModalSys.Four = true) (l : List VarType) {k : Option VarSymb}
@@ -261,10 +261,10 @@ theorem sim_gchild_pull (hF : ModalSys.Four = true) (l : List VarType) {k : Opti
     change SubE.Sim T _ (gpullS hF σ l (some u) X hk (.root (.free l.length)))
     rw [gpull_cx hF l u X hk]
     have hT : T = X := by
-      change (if u = u then (match (ctxOf l).ref u with | some (.VTypeDia X) => some X | _ => none)
-        else none) = some T at hv
-      rw [if_pos rfl, hk u rfl] at hv
-      exact (Option.some.inj hv).symm
+      obtain ⟨-, -, hv⟩ := Ctx.diaIn_dia hv
+      rw [hk u rfl] at hv
+      cases hv
+      rfl
     subst hT
     exact .ren_eta _ _
   · have hb := kView_boxIn' hv hx

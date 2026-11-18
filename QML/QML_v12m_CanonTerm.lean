@@ -96,6 +96,12 @@ theorem World.noProjLast (w : World σ N₀) (i : ℕ × ℕ) : (w.L.ctx i).NoPr
 
 variable [Countable σ.FuncSyms] [Countable σ.RelSyms] [ModalSys.StagedSys]
 
+-- The staged worlds are built with `keepOpt` off (`Canon.diaWorld`): a scope assumption, a
+-- section variable with the unused-variables linter off, as `GKN.lean`.
+set_option linter.unusedSectionVars false
+
+variable [ModalSys.KeepOff]
+
 /-- ⭐The canonical environment: every visible address denotes its η-expansion (a witness, of
     which there are none while the staged tree is built with `Opt` off, by its content). -/
 noncomputable def canonEnv (w : World σ N₀) (i : ℕ × ℕ) : (model w₀).Env (w.L.ctx i) w :=
@@ -231,15 +237,15 @@ theorem boxPush_agree_canon (w : World σ N₀) (i : ℕ × ℕ) (w' : Succ w)
             Ctx.ref_keep_of' hF hu hk
           change rden w i (Ctx.Le.refl _) (.boxtm (.diatm (.step u .keep)
             (Ctx.exists_keep_dia hF ⟨A, hu⟩) (Term.shift (Ctx.shifts_diaIn_keep hF _ u)
-              (Term.eta (.step u .dia) A (Ctx.ref_diaIn_of hu))))) w' = _
+              (Term.eta u.content A (Ctx.ref_diaIn_content hu))))) w' = _
           rw [rden_boxtm_acc _ _ w' hd]
           have hs : (⟨_, Term.diatm (.step u .keep) (Ctx.exists_keep_dia hF ⟨A, hu⟩)
                 (Term.shift (Ctx.shifts_diaIn_keep hF _ u)
-                  (Term.eta (.step u .dia) A (Ctx.ref_diaIn_of hu)))⟩ :
+                  (Term.eta u.content A (Ctx.ref_diaIn_content hu)))⟩ :
                 Σ b, Term σ (w.L.ctx i).boxIn (.VTypeDia A) b) =
               ⟨_, Term.eta (.step u .keep) (.VTypeDia A) hk'⟩ :=
             sig_diatm ((Term.shift_eta _ _ _ _).trans
-              (Term.eta_congr (VarSymb.shift_level_zero (s := .dia) rfl) _ _ _))
+              (Term.eta_congr (VarSymb.shift_content_zero u) _ _ _))
           exact (rden_sigma _ hs).trans (rden_eta_le ((w'.acc hd).boxIn_le i) _ _ _ _ hk' _)
       | _ => cases hk
   | .root _ => cases hv
@@ -259,13 +265,12 @@ theorem diaPush_agree_canon (h4 : ¬TFour) (w : World σ N₀) (i : ℕ × ℕ) 
   have hw : w'.1 ∈ extent w x := canonEnv_extent w₀ w i hr ▸ w'.2
   intro v T hv
   match v with
+  | .step u .at =>
+      have := (Ctx.diaIn_at hv).1
+      rw [ModalSys.KeepOff.keepOff] at this
+      cases this
   | .step u .dia =>
-      have hux : u = x := by
-        change (if u = x then (match (w.L.ctx i).ref x with
-          | some (.VTypeDia X) => some X | _ => none) else none) = some T at hv
-        split_ifs at hv with hux
-        exact hux
-      subst hux
+      obtain ⟨-, rfl, -⟩ := Ctx.diaIn_dia hv
       have hTX : X = T := Ctx.diaIn_step_dia hr hv
       subst hTX
       have hpq := canonEnv_ref w₀ w i u hr
@@ -276,9 +281,11 @@ theorem diaPush_agree_canon (h4 : ¬TFour) (w : World σ N₀) (i : ℕ × ℕ) 
       rw [Model.posEval_snd_congr hpq w' hm]
       refine toDom_congr w₀ ?_ _ _
       exact (rden_diatm_acc' h4 (Ctx.Le.refl _) ⟨X, hr⟩
-          (Term.eta (.step u .dia) X (Ctx.ref_diaIn_of hr)) w'.1 hm hd
+          (Term.eta u.content X (Ctx.ref_diaIn_content hr)) w'.1 hm hd
           (extent_le h4 hw hd i)).trans
-        (rden_eta_le (extent_le h4 hw hd i) _ _ _ _ _ _)
+        ((rden_eta_le (extent_le h4 hw hd i) _ _ _ _ _
+          ((extent_le h4 hw hd i).ref (Ctx.ref_diaIn_content hr))).trans
+          (rden_sigma _ (Term.eta_congr (VarSymb.content_dia ModalSys.KeepOff.keepOff) X _ _)))
   | .step u .box =>
       exact boxPush_agree_canon w₀ w i w'.1 hd (.step u .box) T hv
   | .step u .keep =>

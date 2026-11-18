@@ -77,6 +77,7 @@ def Supp.boxPart {Δ : Ctx} {x : VarSymb} : Supp (Δ.diaIn x) → Supp Δ.boxIn
   | ⟨.step u .box, T, h⟩ :: L => ⟨.step u .box, T, h⟩ :: Supp.boxPart L
   | ⟨.step u .keep, T, h⟩ :: L => ⟨.step u .keep, T, h⟩ :: Supp.boxPart L
   | ⟨.step _ .dia, _, _⟩ :: L => Supp.boxPart L
+  | ⟨.step _ .at, _, _⟩ :: L => Supp.boxPart L
   | ⟨.root _, _, h⟩ :: _ => False.elim (by cases h)
   | ⟨.step _ .fst, _, h⟩ :: _ => False.elim (by cases h)
   | ⟨.step _ .snd, _, h⟩ :: _ => False.elim (by cases h)
@@ -150,6 +151,8 @@ def Supp.assemble {σ : Signature} {Δ : Ctx} {x : VarSymb} {X : VarType}
       .pair (.comp .fst .fst) (.comp (Supp.assemble hx L) (.pair (.comp .snd .fst) .snd))
   | ⟨.step _ .dia, _, h⟩ :: L =>
       .pair (.comp (GFunc.ofEq (Ctx.diaIn_step_dia hx h)) .snd) (Supp.assemble hx L)
+  | ⟨.step _ .at, _, h⟩ :: L =>
+      .pair (.comp (GFunc.ofEq (Ctx.diaIn_step_at hx h)) .snd) (Supp.assemble hx L)
   | ⟨.root _, _, h⟩ :: _ => False.elim (by cases h)
   | ⟨.step _ .fst, _, h⟩ :: _ => False.elim (by cases h)
   | ⟨.step _ .snd, _, h⟩ :: _ => False.elim (by cases h)

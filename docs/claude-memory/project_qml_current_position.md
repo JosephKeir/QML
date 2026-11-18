@@ -694,3 +694,121 @@ NoOpt scope variable in growing-tree files (G* not GK*, ConeApex, LiftB, RetLift
 linter.unusedSectionVars off (GKN precedent); TOpt gains noFour (GK flat calculus 4 only Opt-off),
 kp4_of_opt' (hF), collapseD takes hT.  Docs §12.53 '4b, first half built'.  NEXT: 4b second half
 (T+4: boxWit, keepOnly branches, ident cases, drop T && Four from the gate).
+2026-11-17: committed 1674f36 (4b first half).  USER CHOSE the notation route for T+4 with Opt (not the
+coherence-rule fallback), knowing it is multi-session.  IN PROGRESS (uncommitted, BUILD BROKEN mid-cascade):
+Symbols: ModalSys.keepOpt := keepOnly && Opt; VarSymb.content x := if keepOpt then x.keep.at else x.dia;
+tactic keepopt_off (assumption, keepOnly/T/Four false, NoT, NoFourO, TOpt.noFour, opt_off);
+Ctx.boxIn.wit only when Opt ∧ ¬keepOnly; Ctx.diaIn declares x.dia (keepOpt off) or x.keep.at (on)
+(at_coh proved); boxIn_wit now 3-part (Opt, keepOpt = false, ref) — mechanical rewrite done
+(scratchpad bwit.py); new ref_diaIn_content, diaIn_dia, diaIn_at, diaIn_dia_none/at_none/dia_ne/at_ne;
+ref_diaIn_of, diaIn_level, le_diaIn_boxIn_optIn take autoParam hk : keepOpt = false.  FIXED so far:
+ViewFresh, Collapse (collapse_content_succ; collapses_diaIn_optInT keep case real), Shift, CtxFin
+(atOK_diaIn), Env (diaIn_step_at, diaPushVal .at), ReadNames, Interp (Supp .at cases).  NEXT: Subst
+(diaBody .ren ↦ ιx.content; Subst.dia .at case; toWit/okW_toWit/toWit_optBody need keepOpt = false;
+coh_dia at x.keep.at needs ((a.shift 0).idxAt p).collapse (levels p) = a.idxAt p: move
+Ann.idxAt_shift from ShiftSubst to Shift, prove VarSymb (v.shift m).collapse m = v; openedT for
+x.keep under keepOpt needs collapse 0 ∘ shift 0 = id on terms), then the rest of the cascade
+(qbuild -n 1).  Long lines from the regex rewrite to wrap at the end.
+  T+4 cascade progress (still uncommitted, build broken further down): DESIGN of the content entry
+  under keepOpt: Subst.dia's x.keep.at entry is SubE.keptAt hk ιx e := (e.keepE.atBody ιx.keep).mono
+  (Ctx.le_optInT_diaIn) — identity content of the kept entry, so Coh's index and openedT hold BY
+  CONSTRUCTION (no collapse∘shift=id invariant needed).  Term.eta/Ann.eta on ◇ use w.content.
+  New lemmas: VarSymb.collapse_content_succ/zero_opt, shift_content_succ/zero; SubE.idxAlong_keep_dia
+  moved to Subst; okRef/idxAlong_keptAt, keptAt_mono, keptAt_collapse, atBody_shift, keptAt_shift,
+  keptAt_keep (level 0: shift of e's kept content = e.keepE's kept content), Sim.keptAt; toWit's
+  condition is Opt ∧ keepOpt = false (okW_toWit/idxAlong_toWit/toWit_optBody/Sim.toWit take hk);
+  Sim.diaBody, okRef_diaBody take hk.  Script dupat.py duplicates .dia match arms using diaIn_step_dia
+  as .at arms (used for SemShape).  BUILDING NOW: Symbols, Collapse, Shift, CtxFin, Env, ReadNames,
+  Interp, InterpLemmas, Subst, SubstCongr, SubstComp(ose), CollapseSubst, ShiftSubst, Realise,
+  SemShape, ViewFresh.  NEXT: rest of the cascade (qbuild -n 1).
+  More built (still uncommitted, build broken at EqHDef): SubstTwice (keptAt_collapse_zero = keep along
+  the identity; keptAt_comp via dia_eq_optInT_mono + atBody_comp + keepE_comp'; corr_dia_optInT's keep
+  and at cases real), SubstId, SubstShift, SubstFaithful, ReadNamesSubst, SubstEta (η at ◇ under
+  keepOpt via Term.collapse_shift_same + new Ctx.shiftCollapseId_keepOpt, Ctx.le_diaIn_optInT: the
+  keep-shape precedent of the □ case), DiaAbs/Abs (strong-T abstraction: viewRead, viewReadAt(A),
+  diaIn_cases(A), Abstracts.diaIn take autoParam keepOpt = false; IsRen.dia and subst_eta_ren
+  generic via content), BackSyntax (possObj, counitBodyD autoParam hk).  NEXT: EqHDef — ≡ at ◇
+  types must open boxWit x (ident x.keep under keepOpt, arrow x otherwise): define boxWit + witK/
+  optInK lemmas, generalise eqH's ◇ case and its lemmas over the kind; then EqH, Leibniz, Proof
+  rules (dia_opt/opt_dia bridge via boxWit, GK folds), soundness, ProofSubst; gate flip last.
+  EqHDef IN PROGRESS: Symbols has ModalSys.boxWitK / VarSymb.boxWit (ident x.keep under keepOpt, else
+  arrow x) + Ctx.boxIn_witK_boxWit(') + le_diaIn_optInK_boxWit.  DECIDED IMPLEMENTATION: eqH's ◇ case is
+  `if hk : keepOpt then <identity form: optx .ident x.keep / x'.keep, terms via Ctx.le_diaIn_optInT>
+  else <old arrow form with hk>` (dite inside the case, so downstream Opt-only proofs keep the arrow
+  form via an eqH_dia lemma taking autoParam hk : keepOpt = false); Ctx.boxIn_wit_of,
+  le_diaIn_optIn₂('), le_diaIn_boxIn_optIn' take autoParam hk; new Ctx.boxIn_witT_keep.  eqH def
+  compiles; NEXT: fix eqH_dia (state arrow form under hk, add identity-form lemma under keepOpt),
+  eqH_mono / collapse_eqH / subst_eqH / eqHSat_mono etc. with by_cases on keepOpt (identity branch
+  mirrors witEqK .ident; collapse of ident witnesses: Collapses.optInT), then EqH, SemEqH, Proof, …
+  EqHDef: eqH_dia (arrow form, autoParam hk) + NEW eqH_diaT (identity form under keepOpt), eqH_mono and
+  WFF.collapse_eqH DONE in both branches (identity branch: C := (h.boxIn.optInT hX).optInT …, target
+  addresses (x.collapse k).keep are defeq to (x.keep).collapse (k+1), final rfl works).  NEXT in
+  EqHDef: simT_optIn₂_dia(') (arrow-only: add hk, .at cases absurd), WFF.subst_eqH ◇ case (identity
+  branch via θ.box at x.keep / optInT), eqHSat etc.
+  EqHDef DONE (0 sorry): eqH ◇ case dite on keepOpt; eqH_dia (arrow, hk) / eqH_diaT (identity);
+  eqH_mono, collapse_eqH, subst_eqH both branches; new Subst.simT_optInT₂_dia (hww : z = z' → w = w')
+  and simT_optInT₂_dia'; simT_optIn₂_dia(') take autoParam hk; WFF.subst_optxT_eq MOVED from
+  ProofSubst to EqHDef (σ explicit).  Index fact used: Subst.coh_keep_dia : ι (x.keep) = (ι x).keep.
+  NEXT: continue cascade (qbuild -n 1).
+  Proof.lean: WFF.diaOpt now a def with dite on keepOpt (identity form: ◇⁰ᵀ_{u.keep} with
+  Ctx.le_diaIn_optInT), lemmas WFF.diaOpt_arrow (autoParam hk) / WFF.diaOpt_ident; LinkSyntax
+  WFF.sideDia takes autoParam hk; SemLemmas Env.diaPush_agree .at case; Leibniz ren_dia .at case.
+  BUILDING through Proof, Leibniz, SemLemmas.  NOW AT SemCollapse: THE SEMANTIC T+4 STEP —
+  Env.openedT_diaPush must prove, under keepOpt, val(x.keep.at) = witT(x.keep) at the identity:
+  witT (x.keep) = posPart (necEval (posKeep hF (env.ref x)) w'.1) refl = (posPart_keep, SemShift)
+  posPart (env.ref x) (trans a refl) = (Frame.trans_refl hT hF) posPart (env.ref x) a, present by
+  w'.2, content (posEval _).2 w' = diaPushVal .at.  Then CollapseAgree.diaPush .at case, the
+  other SemCollapse sites (lines ~618, 642, 728), LoopHatSubst:293 (.at arm), and onwards.
+  SemCollapse DONE: posPart_keep MOVED from SemShift to SemCollapse; NEW Env.witT_diaPush_keep (keep
+  along the identity: diaPush's x.keep identity content = x's content along w', via posPart_keep +
+  Frame.trans_refl after destructuring the arrow); Env.openedT_diaPush real; CollapseAgree.diaPush,
+  ShEnv.CollapseAgree.diaPush, collapseAgree_diaIn_optInT (keep case via collapseAgree_self, at case)
+  real.  NEXT: cascade continues (LoopHatSubst:293 .at arm, …).
+  Also DONE: SemShift (ShiftAgree.diaPush, ShEnv.ShiftAgree.diaPush .at cases), SemReadNames
+  (ReadAgree.diaPush .at), LoopHatSubst (.at arm absurd via _hOff).  NOW AT SemSubst (sat_subst's
+  environments: the substitution-induced env in ◇_x's view must give x.keep.at the value of the
+  content entry keptAt = identity content of the kept entry — semantic lemma needed: interp of
+  keptAt e at the diaPush env = x's content along the arrow, via interp_collapse/interp_shift
+  agreements + posPart_keep/trans_refl, as in witT_diaPush_keep) and ProofSubst (dia_opt/opt_dia
+  with the dispatched WFF.diaOpt: rewrite with diaOpt_arrow/diaOpt_ident per branch; the identity
+  branch substitutes ◇⁰ᵀ_{u.keep} via WFF.subst_optxT_eq + coh_keep_dia).  Then Soundness
+  (dia_opt/opt_dia soundness in the identity branch), the rest of the cascade, then flip the gate
+  (drop T && Four from optStage), strict build, docs §12.53, commit when asked.
+  SemSubst progress: shapes route (entryShp_dia_body, substShEnv_dia, termShp_subst) takes
+  hk : keepOpt = false (termShp_subst's FIRST explicit arg; callers pass (by keepopt_off));
+  keepopt_off macro MOVED below the shaped lemmas (macro names resolve at definition) and gained
+  noOpt_of_shaped; GK adds `macro_rules | keepopt_off => … TOpt.noFour`; Env.shiftAgree_diaKeep and
+  ShEnv.shiftAgree_diaKeep .at cases real (posKeep_full); witVal_toWit, entryVal_dia_content,
+  Env.diaPush_agree_optPush take hk.  REMAINING in SemSubst: substEnv_dia .at case needs NEW
+  entryVal_keptAt (keepOpt): entryVal (env.diaPush ιx hr₁ w') (e.keptAt hk ιx) = content of
+  entryVal env e at w'.  Plan: .ren → rfl-ish; .tm (diatm y u): unfold keptAt (keepE_dia, atBody
+  dif_pos) to mono L (collapse C (shift S u)); interp_mono with Agree L between
+  env₀ := (env.boxPush w'.1).optPushT y.keep (Dom by posPart_keep+trans_refl) and env.diaPush;
+  interp_collapse via Env.collapseAgree_diaIn_optInT (Γ := Δ.boxIn, x := y.keep) to
+  env₁ := (env.boxPush w'.1).diaPush y.keep ⟨reflAcc, _⟩; interp_shift via
+  Env.shiftAgree_diaKeep hF env hr w'.1 (reflAcc) to env.diaPush y at the composite arrow;
+  trans_refl; dia_beta.  Also SemSubst:1348 (another hk site).
+  SemSubst DONE (0 sorry): NEW Env.agree_optPushT_diaPush and ⭐entryVal_keptAt (kept body collapsed
+  at the identity denotes the content: interp_mono AG, interp_collapse CA, interp_shift
+  shiftAgree_diaKeep, trans_refl via a `key` generalisation, dia_beta/sec_apply); substEnv_dia .at
+  case real; interp_subst's shape step passes (by keepopt_off) (hSh in context).  NEXT: ProofSubst
+  (dia_opt/opt_dia substitution with dispatched WFF.diaOpt), Soundness, rest of cascade, gate flip.
+
+  2026-11-18: T+4 CASCADE DONE — every v12m top module builds (44/44, 0 sorry, 0 long line),
+  UNCOMMITTED.  keepOpt notation through syntax/subst/≡/bridge/semantics/soundness (sat_eqH and
+  eqH_refl identity cases, sat_diaOpt, WFF.subst_diaOpt); scope class ModalSys.KeepOff
+  (instances from NoOpt/NoT/NoFourO/FourOff/TOpt; keepopt_off uses it) on staged Canon*,
+  LiftT LiftPos, GKeep, GK.toND, GKN* (4e); GK's extra keepopt_off macro_rules REMOVED
+  (instance KeepOff.ofTOpt instead).  Bridging lemmas Term.sig_eta_dia, Ann.eta_dia(_of).
+  docs §12.53 "step 4b, second half" written.  NEXT: identity-kind shift cases (the four
+  Ctx.witT_four_absurd sites: SemShift sat_shift, ShiftSubst, SubstShift, LiftT) + ~10 direct
+  noOpt_of_TFour/noOpt_of_keepOnly uses, then drop T && Four from optStage.
+  2026-11-18 (later): STEP 4b COMPLETE, UNCOMMITTED — GATE LIFTED: optStage is
+  Opt → (B || BStrong || Five) = false.  Identity-kind shift cases real (sat_shift via
+  Env.ShiftAgree.witT/optPushT + VarSymb.shift_injective; Subst.shiftCorr_optInT;
+  Subst.preShift_optInT; shift_shift_same).  Gate lemmas removed (noOpt_of_TFour,
+  noFour_of_TOpt, noOpt_of_keepOnly, witT_four_absurd); KeepOff.noOpt_of_TFour/_keepOnly instead.
+  here_keep / WFF.hereKeep / Ret.keep / OutLeg.tag_keep take Opt = false explicitly;
+  collapse_shift_self/same and LiftT's Lift section take KeepOff; GK collapseD/dropFolds/diaTPrin
+  take TOpt.  Strict build 44/44.  docs §12.53 "step 4b complete".  NEXT 4c-i (K4/KD4
+  completeness with ◇⁰), then 4c-ii, 4d, 4e.

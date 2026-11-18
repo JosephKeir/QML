@@ -42,7 +42,6 @@ theorem WFF.holeAt_holeAt_fst {Γ : Ctx} {d : ℕ} (hs : Γ.SlotsFrom d) {U V : 
       .tm (Term.pair s t) from Subst.single_self _ _]
     rfl)
 
-omit [ModalSys.NoFour] in
 /-- Weakening the counit's body of a possible part leaves it alone. -/
 theorem WFF.mono_counitBodyD {Γ Γ' : Ctx} [Γ.NoSlots] [Γ'.NoSlots] (h : Γ.Le Γ') {C X : VarType}
     (ψ : WFF σ (Ctx.empty.insert (.bnd 0) (.VTypeProd C X)) 1) :
@@ -104,8 +103,9 @@ theorem liftBodyW_counitBodyD {lv cls clt : List VarType} (hs : cls <:+ lv) {img
     rw [if_pos rfl, Subst.at_proj _ _ rfl]
     change SubE.diaBody x ((Subst.set _ _ _ (.root (.bnd 0))).proj .snd) = _
     rw [Subst.set_root]
-    change SubE.diaBody x (SubE.tm (Term.diatm x _ (Term.eta (x.step .dia) X _))) = _
+    change SubE.diaBody x (SubE.tm (Term.diatm x _ (Term.eta x.content X _))) = _
     rw [SubE.diaBody_diatm]
+    exact SubE.tm_sigma (Term.eta_congr (VarSymb.content_dia (by keepopt_off)) X _ _)
 
 /-- ⭐**The witnessed invariant gives necessity transfer**: a necessity about the committed roots,
     packed into the necessary part of a body that ignores the witness, is `□_x`-necessary

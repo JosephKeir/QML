@@ -855,9 +855,10 @@ theorem liftBodyW_unitBodyDC {lv cls clt : List VarType} (hs : cls <:+ lv) {imgt
           change SubE.mono _ (SubE.diaBody x ((Subst.set _ _ _ (.root (.bnd 0))).proj .snd)) = _
           rw [Subst.set_root]
           change SubE.mono _ (SubE.diaBody x (SubE.tm (Term.diatm x _
-            (Term.eta (x.step .dia) X _)))) = _
+            (Term.eta x.content X _)))) = _
           rw [SubE.diaBody_diatm]
-          rfl
+          exact SubE.tm_sigma (sig_mono _
+            (Term.eta_congr (VarSymb.content_dia (by keepopt_off)) X _ _))
         · exact congrArg (Sigma.mk _) (Term.mono_eta _ _ _ _)
       · exact Term.subst_eta_renAt _ _ _ _ _ _ _ _ (Subst.under_at_slot _ (0 + 1) 0 _ _)
 

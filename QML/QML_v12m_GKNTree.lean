@@ -928,9 +928,9 @@ theorem view_le_of {D D' : Tree} {σ σ' : Lab} {Γ Γ' Ξ : Ctx} (h : Γ.Le Γ'
         have hb : Γ'.boxIn.wit x = some X := by
           unfold view at hX'
           split at hX' <;> exact hX'
-        obtain ⟨hO, hr⟩ := Ctx.boxIn_wit.mp hb
+        obtain ⟨hO, hk, hr⟩ := Ctx.boxIn_wit.mp hb
         rw [view_dia hD]
-        exact (h.diaIn x).trans ((Ctx.le_diaIn_boxIn_optIn hO hr).trans
+        exact (h.diaIn x).trans ((Ctx.le_diaIn_boxIn_optIn hO hr hk).trans
           (Ctx.optInK_le_of (κ := .arrow) ((boxIn_le_view _ _).trans hΞ) ho))
 
 /-- ⭐**A relabelling that keeps edges (fitting) and births, and whose images open what the

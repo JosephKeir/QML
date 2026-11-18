@@ -218,31 +218,25 @@ theorem Ctx.DiaFreeBelow.absAddr_eq {x : VarSymb} {Γ : Ctx} (h : Ctx.DiaFreeBel
     be stated with one level. -/
 theorem Ctx.Abstracts.diaIn {x : VarSymb} {k : ℕ} {Γ₁ Γ₂ : Ctx} (h : Ctx.Abstracts x k Γ₁ Γ₂)
     (hdf : Ctx.DiaFreeBelow x Γ₁) {y : VarSymb} {X : VarType}
-    (hy : Γ₁.ref y = some (.VTypeDia X)) (hne : y ≠ x) :
+    (hy : Γ₁.ref y = some (.VTypeDia X)) (hne : y ≠ x)
+    (hk : ModalSys.keepOpt = false := by keepopt_off) :
     Ctx.Abstracts x k (Γ₁.diaIn y) (Γ₂.diaIn y) := by
   refine Ctx.Abstracts.of_raw ?_
   intro j hj v T _ hv
   match v with
   | .step u .dia =>
-      change (if u = y then
-        (match Γ₁.ref y with | some (.VTypeDia Z) => some Z | _ => none) else none) = some T
-        at hv
-      split_ifs at hv with huy
-      subst huy
-      cases hz : Γ₁.ref u with
-      | none => rw [hz] at hv; cases hv
-      | some U =>
-          rw [hz] at hv
-          obtain ⟨j', hj', he⟩ := VarSymb.absAddr_level (x := x) (u := u) (s := .dia) rfl
-            (by intro he; injection he with hu' _; exact hne hu') j
-          rw [he, hdf.absAddr_eq hy j', Ctx.ref_nonproj _ rfl]
-          change (if u = u then
-            (match Γ₂.ref u with | some (.VTypeDia Z) => some Z | _ => none) else none) = some T
-          have hgt : Γ₂.ref u = some U := by
-            have hju := h j hj u _ hz
-            rwa [hdf.absAddr_eq hy j] at hju
-          rw [if_pos rfl, hgt]
-          exact hv
+      obtain ⟨-, rfl, hz⟩ := Ctx.diaIn_dia hv
+      obtain ⟨j', hj', he⟩ := VarSymb.absAddr_level (x := x) (u := u) (s := .dia) rfl
+        (by intro he; injection he with hu' _; exact hne hu') j
+      rw [he, hdf.absAddr_eq hy j']
+      have hgt : Γ₂.ref u = some (.VTypeDia T) := by
+        have hju := h j hj u _ hz
+        rwa [hdf.absAddr_eq hy j] at hju
+      exact Ctx.ref_diaIn_of hgt hk
+  | .step u .at =>
+      have := (Ctx.diaIn_at hv).1
+      rw [hk] at this
+      cases this
   | .step u .box =>
       obtain ⟨hkb, hu⟩ := Ctx.boxIn_box hv
       obtain ⟨j', hj', he⟩ := VarSymb.absAddr_level (x := x) (u := u) (s := .box) rfl
@@ -404,25 +398,21 @@ variable {Γ : Ctx} {x : VarSymb} {A : VarType}
 theorem diaIn_casesA (hxA : Γ.ref x = some (.VTypeDia A))
     (hnb : ∀ p : List Step, Γ.ref ((VarSymb.step x .dia).ext p) = none) :
     ∀ {v : VarSymb} {T : VarType}, (Γ.diaIn x) v = some T →
+      (hk : ModalSys.keepOpt = false := by keepopt_off) →
       (v = .step x .dia ∧ T = A) ∨
         (VarSymb.belowDia x v = none ∧ Γ.boxIn v = some T ∧
           (∀ Δ : Ctx, diaAbsA σ Δ x v = .ren v) ∧ ∀ r : Root, v ≠ .root r) := by
-  intro v T hv
+  intro v T hv hk
   match v with
   | .step u .dia =>
-      have hu : u = x := by
-        change (if u = x then
-          (match Γ.ref x with | some (.VTypeDia X) => some X | _ => none)
-          else none) = some T at hv
-        split_ifs at hv with hcon
-        exact hcon
-      subst hu
+      obtain ⟨-, rfl, hu⟩ := Ctx.diaIn_dia hv
       refine Or.inl ⟨rfl, ?_⟩
-      change (if u = u then
-        (match Γ.ref u with | some (.VTypeDia X) => some X | _ => none)
-        else none) = some T at hv
-      rw [if_pos rfl, hxA] at hv
-      exact (Option.some.inj hv).symm
+      rw [hxA] at hu
+      exact (VarType.VTypeDia.inj (Option.some.inj hu)).symm
+  | .step u .at =>
+      have := (Ctx.diaIn_at hv).1
+      rw [hk] at this
+      cases this
   | .step u .box =>
       refine Or.inr ⟨?_, hv, fun _ => rfl, fun _ h => by cases h⟩
       cases hb : VarSymb.belowDia x (.step u .box) with
@@ -521,10 +511,11 @@ end Subst
     case is `WFF.viewReadAt`. -/
 def WFF.viewReadAtA {σ : Signature} {Γ : Ctx} [Γ.NoSlots] (x : VarSymb) {A : VarType}
     (hxA : Γ.ref x = some (.VTypeDia A))
-    (ψ : WFF σ (Γ.boxIn.insert (.bnd 0) A) 1) : WFF σ (Γ.diaIn x) 0 :=
+    (ψ : WFF σ (Γ.boxIn.insert (.bnd 0) A) 1) (hk : ModalSys.keepOpt = false := by keepopt_off) :
+    WFF σ (Γ.diaIn x) 0 :=
   WFF.renameRoot (.bnd 0) ((Ctx.NoSlots.slots (Γ := Γ.boxIn)).rootFresh (le_refl 0))
     (Ctx.le_boxIn_diaIn Γ x) (.step x .dia)
-    (Ctx.ref_diaIn_of hxA) ((Ctx.NoSlots.slots (Γ := Γ.boxIn)).insert A) Ctx.NoSlots.slots ψ
+    (Ctx.ref_diaIn_of hxA hk) ((Ctx.NoSlots.slots (Γ := Γ.boxIn)).insert A) Ctx.NoSlots.slots ψ
 
 /-- ⭐The hole formula a formula of the `◇_x` view is read from, at an arbitrary declared address.
     The only hypothesis is that `x` is declared at `◇A`: what the root version needed as freshness
@@ -695,6 +686,7 @@ theorem Term.mono_diaAbsA {σ : Signature} {Γ Γ' : Ctx} [Γ.Presented] [Γ'.Pr
         exact .refl _
       · simp only [if_neg hu]
         exact .refl _
+  | .step _ .at => exact .refl _
   | .step _ .box => exact .refl _
   | .step _ .keep => exact .refl _
   | .root _ => exact .refl _

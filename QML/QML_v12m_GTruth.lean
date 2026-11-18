@@ -578,7 +578,7 @@ theorem gchild_here (hT : ModalSys.T = true) {s t : GW hF M₀} {c : ℕ}
   have hmem : WFF.hereKeep hT hF x ⟨X, hx⟩ (Term.eta (.step x .dia) X (Ctx.ref_diaIn_of hx)) ∈
       (gw hM₀ s).M i :=
     BWorld.mem_of_provable (Δ := []) (fun _ h => by simp at h)
-      ⟨Proof.here_keep hT hF x ⟨X, hx⟩ _⟩
+      ⟨Proof.here_keep hT hF x ⟨X, hx⟩ _ ModalSys.NoOpt.noOpt⟩
   have h₁ := gltrX hM₀ ⟨c, hc⟩ hk i hx _ hmem
   have hθ := ok_eS_kView (l := glat s i) (k := some x) (hk ▸ gentOk hM₀ ⟨c, hc⟩ i)
   have hcθ := coh_eS_kView (l := glat s i) (k := some x) (hk ▸ gentOk hM₀ ⟨c, hc⟩ i)
@@ -617,7 +617,8 @@ theorem gchild_here (hT : ModalSys.T = true) {s t : GW hF M₀} {c : ℕ}
         Σ b, Term σ (ctxOf (glat t (glstg s t i))) (.VTypeDia X) b) =
       ⟨_, Term.eta (wit t x) (.VTypeDia X) hwd⟩ := by
     rw [Term.subst_mono]
-    exact sig_diatm ((sig_subst _ hok hcoh hs₀).trans hs₁)
+    exact sig_diatm ((sig_subst _ hok hcoh hs₀).trans (hs₁.trans
+      (Term.eta_congr (VarSymb.content_dia (by keepopt_off)).symm X _ _)))
   convert h₁ using 1
   exact (WFF.here_congr hT hsubj hobj).symm
 

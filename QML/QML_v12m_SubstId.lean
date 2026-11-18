@@ -130,13 +130,14 @@ theorem sim_dia_idS (x : VarSymb) :
   | .step u .dia =>
       change SubE.Sim T (if u = x then ((idS σ Δ).at x).diaBody x else .hide)
         (.ren (.step u .dia))
-      have hux : u = x := by
-        change (if u = x then (match Δ.ref x with | some (.VTypeDia X) => some X | _ => none)
-          else none) = some T at hv
-        split_ifs at hv with h
-        exact h
-      subst hux
+      obtain ⟨-, rfl, -⟩ := Ctx.diaIn_dia hv
       rw [if_pos rfl, at_idS]
+      exact .refl _
+  | .step u .at =>
+      obtain ⟨hk, rfl, -⟩ := Ctx.diaIn_at hv
+      change SubE.Sim T (if h : ModalSys.keepOpt = true ∧ VarSymb.step x .keep = .step x .keep
+        then ((idS σ Δ).at x).keptAt h.1 x else .hide) (.ren (.step (.step x .keep) .at))
+      rw [dif_pos ⟨hk, rfl⟩, at_idS]
       exact .refl _
   | .step u .box =>
       obtain ⟨hk, _⟩ := Ctx.boxIn_box (Γ := Δ) hv

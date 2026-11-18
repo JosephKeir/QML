@@ -459,18 +459,19 @@ theorem sim_dia_of [ModalSys.NoOpt] {Γ : Ctx} {θ : Subst σ Γ} {x : VarSymb} 
   refine Subst.sim_of (hwit := fun _ _ _ _ => by wit_refl) ?_
   intro v T _ hv
   match v with
+  | .step u .at =>
+      have := (Ctx.diaIn_at hv).1
+      rw [show ModalSys.keepOpt = false by keepopt_off] at this
+      cases this
   | .step u .dia =>
-      change (if u = x then (match Γ.ref x with | some (.VTypeDia X) => some X | _ => none)
-        else none) = some T at hv
-      split_ifs at hv with hux
-      · subst hux
-        rw [hx] at hv
-        cases hv
-        have hs := (h u _ hx).diaBody hw
-        rw [Subst.at_idS] at hs
-        change SubE.Sim X (if u = u then (θ.at u).diaBody u else SubE.hide) (.ren (.step u .dia))
-        rw [if_pos rfl]
-        exact hs
+      obtain ⟨-, rfl, hv⟩ := Ctx.diaIn_dia hv
+      rw [hx] at hv
+      cases hv
+      have hs := (h u _ hx).diaBody (by keepopt_off) hw
+      rw [Subst.at_idS] at hs
+      change SubE.Sim X (if u = u then (θ.at u).diaBody u else SubE.hide) (.ren (.step u .dia))
+      rw [if_pos rfl]
+      exact hs
   | .step u .box =>
       obtain ⟨_, hu⟩ := Ctx.boxIn_box (Γ := Γ) hv
       have hs := ((h.ty u _ hu).unbox).mono (Ctx.le_boxIn_diaIn Γ x)

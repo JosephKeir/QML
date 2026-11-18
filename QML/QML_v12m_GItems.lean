@@ -293,9 +293,8 @@ theorem itemOk_gImgX (hF : ModalSys.Four = true) {l : List VarType} {Δ : Ctx} {
   intro v T hl hv
   by_cases hvx : v = .step x .dia
   · subst hvx
-    change (if x = x then (match (ctxOf l).ref x with | some (.VTypeDia X) => some X | _ => none)
-      else none) = some T at hv
-    rw [if_pos rfl, hx] at hv
+    obtain ⟨-, -, hv⟩ := Ctx.diaIn_dia hv
+    rw [hx] at hv
     cases hv
     unfold gImgX
     rw [if_pos rfl]
@@ -304,10 +303,11 @@ theorem itemOk_gImgX (hF : ModalSys.Four = true) {l : List VarType} {Δ : Ctx} {
     rw [if_neg hvx]
     have hb : (ctxOf l).boxIn v = some T := by
       match v, hvx with
-      | .step u .dia, hvx =>
-          change (if u = x then _ else none) = some T at hv
-          rw [if_neg (fun e => hvx (by rw [e]))] at hv
-          cases hv
+      | .step u .dia, hvx => exact absurd (by rw [(Ctx.diaIn_dia hv).2.1]) hvx
+      | .step u .at, _ =>
+          have := (Ctx.diaIn_at hv).1
+          rw [show ModalSys.keepOpt = false by keepopt_off] at this
+          cases this
       | .step u .box, _ => exact hv
       | .step u .keep, _ => exact hv
       | .root _, _ => exact hv

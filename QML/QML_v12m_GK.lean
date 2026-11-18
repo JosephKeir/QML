@@ -85,10 +85,11 @@ def WFF.keepDia {σ : Signature} {Γ : Ctx} [Γ.NoSlots] (hF : ModalSys.Four = t
 
 /-- ⭐**The fold** (`Opt`, docs §12.33): a conclusion `◇_y θ` seen from inside the view, where `y`
     is a witness: `◇⁰_y θ`.  The bridge `◇_y = ◇ ◇⁰_y` as a copy. -/
-def WFF.optDia {σ : Signature} {Γ : Ctx} (hO : ModalSys.Opt = true) :
+def WFF.optDia {σ : Signature} {Γ : Ctx} (hO : ModalSys.Opt = true)
+    (hk : ModalSys.keepOpt = false := by keepopt_off) :
     WFF σ Γ 0 → List (WFF σ Γ.boxIn 0)
-  | .dia y hy θ => [WFF.optx hO .arrow y (hy.imp fun _ h => Ctx.boxIn_wit.mpr ⟨hO, h⟩)
-      (WFF.mono (hy.elim fun _ h => Ctx.le_diaIn_boxIn_optIn hO h) θ)]
+  | .dia y hy θ => [WFF.optx hO .arrow y (hy.imp fun _ h => Ctx.boxIn_wit_mk hO h hk)
+      (WFF.mono (hy.elim fun _ h => Ctx.le_diaIn_boxIn_optIn hO h hk) θ)]
   | _ => []
 
 /-- ⭐**T needs `Opt`** (a requirement field, docs §12.35): with T on the identity views are
@@ -98,6 +99,13 @@ def WFF.optDia {σ : Signature} {Γ : Ctx} (hO : ModalSys.Opt = true) :
 class ModalSys.TOpt [ModalSys] : Prop where
   tOpt : ModalSys.T = true → ModalSys.Opt = true
   noFour : ModalSys.Opt = true → ModalSys.Four = false
+
+/-- In GK's systems `keepOpt` is off: 4 comes without `Opt` (`keepopt_off` finds it). -/
+instance ModalSys.KeepOff.ofTOpt [ModalSys.TOpt] : ModalSys.KeepOff := by
+  constructor
+  cases hO : ModalSys.Opt
+  · exact ModalSys.keepOpt_false_of_noOpt hO
+  · exact ModalSys.keepOpt_false_of_noFour (ModalSys.TOpt.noFour hO)
 
 /-- In GK's systems, with 4 on, `Opt` is off. -/
 theorem ModalSys.TOpt.noOpt [ModalSys.TOpt] (hF : ModalSys.Four = true) :
@@ -118,10 +126,10 @@ def WFF.diaId {σ : Signature} {Γ : Ctx} [Γ.NoSlots] (hT : ModalSys.T = true)
     identity arrow, is `◇⁰ᵀ_x` of the body collapsed onto the identity view. -/
 theorem WFF.collapse_fold {σ : Signature} {Γ : Ctx} [Γ.NoSlots] (hT : ModalSys.T = true)
     (hO : ModalSys.Opt = true) (x : VarSymb) (hx : ∃ X, Γ.ref x = some (.VTypeDia X))
-    (φ : WFF σ (Γ.diaIn x) 0) :
+    (φ : WFF σ (Γ.diaIn x) 0) (hk : ModalSys.keepOpt = false := by keepopt_off) :
     WFF.collapse (Ctx.collapses_boxIn_self hT Γ) Ctx.NoSlots.slots
-        (WFF.optx hO .arrow x (hx.imp fun _ h => Ctx.boxIn_wit.mpr ⟨hO, h⟩)
-          (WFF.mono (hx.elim fun _ h => Ctx.le_diaIn_boxIn_optIn hO h) φ)) =
+        (WFF.optx hO .arrow x (hx.imp fun _ h => Ctx.boxIn_wit_mk hO h hk)
+          (WFF.mono (hx.elim fun _ h => Ctx.le_diaIn_boxIn_optIn hO h hk) φ)) =
       WFF.diaId hT hO x hx φ := by
   obtain ⟨X, hX⟩ := hx
   refine congrArg (WFF.optx hO .ident x _) ?_
@@ -133,7 +141,9 @@ theorem WFF.collapse_fold {σ : Signature} {Γ : Ctx} [Γ.NoSlots] (hT : ModalSy
     nothing. -/
 def kp4 {σ : Signature} {Γ : Ctx} [Γ.NoSlots] (L : List (WFF σ Γ 0)) : List (WFF σ Γ.boxIn 0) :=
   if hF : ModalSys.Four = true then L.flatMap (WFF.keepDia hF)
-  else if hO : ModalSys.Opt = true then L.flatMap (WFF.optDia hO) else []
+  else if hO : ModalSys.Opt = true then
+    L.flatMap (WFF.optDia hO (ModalSys.keepOpt_false_of_noFour (Bool.eq_false_iff.mpr hF)))
+  else []
 
 theorem cp4_of_not {σ : Signature} {Γ : Ctx} [Γ.NoSlots] (hF : ModalSys.Four = false)
     (Δ₁ : List (WFF σ Γ.boxIn 0)) : cp4 Δ₁ = [] := by

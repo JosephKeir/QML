@@ -47,10 +47,11 @@ abbrev WFF.diaBox {σ : Signature} {Γ : Ctx} (φ : WFF σ Γ.boxIn.boxIn 0) : W
     term of the `□` view (`x.keep` lives there), moved into `x`'s. -/
 abbrev WFF.hereKeep {σ : Signature} {Γ : Ctx} (hT : ModalSys.T = true)
     (hF : ModalSys.Four = true) (x : VarSymb) (hx : ∃ X, Γ.ref x = some (.VTypeDia X))
-    {A : VarType} {a : Ann A} (bd : Term σ (Γ.diaIn x) A a) : WFF σ Γ 0 :=
+    {A : VarType} {a : Ann A} (bd : Term σ (Γ.diaIn x) A a)
+    (hO : ModalSys.Opt = false := by opt_off) : WFF σ Γ 0 :=
   WFF.boxx x hx (WFF.here hT (Term.mono (Ctx.le_boxIn_diaIn Γ x)
     (Term.diatm (.step x .keep) (Ctx.exists_keep_dia hF hx)
-      (Term.shift (Ctx.shifts_diaIn_keep hF Γ x) bd))) bd)
+      (Term.shift (Ctx.shifts_diaIn_keep hF Γ x) bd))) bd hO)
 
 /-- `◇_{x.keep}(shift bd)`: the possible object `◇_x bd` kept, in the `□` view (`WFF.hereKeep`). -/
 def Term.keptDia {σ : Signature} {Γ : Ctx} (hF : ModalSys.Four = true) {x : VarSymb}
@@ -82,11 +83,37 @@ def WFF.liftRead {σ : Signature} {Γ : Ctx} [Γ.NoSlots] (hF : ModalSys.Four = 
       (WFF.mono ((O.le_view_mono (Ctx.le_insert hc.root T)).insert (.bnd 0) T) φ))
 
 /-- ⭐`◇ ◇⁰_u φ`: into an accessible world in the extent of `u`, then into the view of its witness
-    there — the witnessed modality factored (`Proof.dia_opt`, `Proof.opt_dia`; docs §12.18). -/
-abbrev WFF.diaOpt {σ : Signature} {Γ : Ctx} {d : ℕ} (hO : ModalSys.Opt = true) (u : VarSymb)
+    there — the witnessed modality factored (`Proof.dia_opt`, `Proof.opt_dia`; docs §12.18).  The
+    witness is the `□` view's (`VarSymb.boxWit`): `u` along the arrow, or under T and 4 with `Opt`
+    the kept `u.keep` at the identity, whose view is `◇_u`'s (docs §12.53). -/
+def WFF.diaOpt {σ : Signature} {Γ : Ctx} {d : ℕ} (hO : ModalSys.Opt = true) (u : VarSymb)
     (hu : ∃ X, Γ.ref u = some (.VTypeDia X)) (φ : WFF σ (Γ.diaIn u) d) : WFF σ Γ d :=
-  (WFF.box (WFF.optx hO .arrow u (hu.imp fun _ h => Ctx.boxIn_wit.mpr ⟨hO, h⟩)
-    (WFF.mono (hu.elim fun _ h => Ctx.le_diaIn_boxIn_optIn hO h) φ)).neg).neg
+  if hk : ModalSys.keepOpt = true then
+    (WFF.box (WFF.optx hO .ident (.step u .keep) (Ctx.boxIn_witT_keep hk hu)
+      (WFF.mono (Ctx.le_diaIn_optInT hk Γ u) φ)).neg).neg
+  else
+    (WFF.box (WFF.optx hO .arrow u
+      (hu.imp fun _ h => Ctx.boxIn_wit.mpr ⟨hO, Bool.eq_false_iff.mpr hk, h⟩)
+      (WFF.mono (hu.elim fun _ h => Ctx.le_diaIn_boxIn_optIn hO h (Bool.eq_false_iff.mpr hk))
+        φ)).neg).neg
+
+/-- `WFF.diaOpt` along the arrow (`keepOpt` off). -/
+theorem WFF.diaOpt_arrow {σ : Signature} {Γ : Ctx} {d : ℕ} (hO : ModalSys.Opt = true)
+    (u : VarSymb) (hu : ∃ X, Γ.ref u = some (.VTypeDia X)) (φ : WFF σ (Γ.diaIn u) d)
+    (hk : ModalSys.keepOpt = false := by keepopt_off) :
+    WFF.diaOpt hO u hu φ =
+      (WFF.box (WFF.optx hO .arrow u (hu.imp fun _ h => Ctx.boxIn_wit.mpr ⟨hO, hk, h⟩)
+        (WFF.mono (hu.elim fun _ h => Ctx.le_diaIn_boxIn_optIn hO h hk) φ)).neg).neg :=
+  dif_neg (by rw [hk]; decide)
+
+/-- `WFF.diaOpt` at the identity (T and 4 with `Opt`). -/
+theorem WFF.diaOpt_ident {σ : Signature} {Γ : Ctx} {d : ℕ} (hO : ModalSys.Opt = true)
+    (hk : ModalSys.keepOpt = true) (u : VarSymb) (hu : ∃ X, Γ.ref u = some (.VTypeDia X))
+    (φ : WFF σ (Γ.diaIn u) d) :
+    WFF.diaOpt hO u hu φ =
+      (WFF.box (WFF.optx hO .ident (.step u .keep) (Ctx.boxIn_witT_keep hk hu)
+        (WFF.mono (Ctx.le_diaIn_optInT hk Γ u) φ)).neg).neg :=
+  dif_pos hk
 
 /-- ⭐**"The possible object at `x` is realised here by `t`"**, in the form the system has it
     (strong T's hypothesis, `Proof.T_dia`): with `Opt` off the primitive `Here` atom, and with
@@ -423,8 +450,8 @@ inductive Proof (σ : Signature) : (Γ : Ctx) → List (WFF σ Γ 0) → WFF σ 
       closed under substitution.  Not derivable (docs §3 4, "T + 4 on paper" (a)). -/
   | here_keep {Γ : Ctx} [Γ.NoSlots] {Δ : List (WFF σ Γ 0)} (hT : ModalSys.T = true)
       (hF : ModalSys.Four = true) (x : VarSymb) (hx : ∃ X, Γ.ref x = some (.VTypeDia X))
-      {A : VarType} {a : Ann A} (bd : Term σ (Γ.diaIn x) A a) :
-      Proof σ Γ Δ (WFF.hereKeep hT hF x hx bd)
+      {A : VarType} {a : Ann A} (bd : Term σ (Γ.diaIn x) A a) (hO : ModalSys.Opt = false) :
+      Proof σ Γ Δ (WFF.hereKeep hT hF x hx bd hO)
   -- Strong 4
   /-- ⭐**Strong 4: keep is surjective along each arrow** (docs §3 4, "4's strong forms"): an
       object of a liftable type at the far end of any arrow of the leg is the restriction of one

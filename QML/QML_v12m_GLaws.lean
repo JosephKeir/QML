@@ -281,6 +281,7 @@ theorem annSh_eta (hko : ModalSys.keepOnly = true) {t : GW hF M₀} :
       rw [VarSymb.inner_keepOnly hko, annSh_eta hko A]
       rfl
   | .VTypeDia A, w => by
+      simp only [Ann.eta_dia_of (show ModalSys.keepOpt = false by keepopt_off)]
       change Shp.dia (gLab t w) (annSh t (Ann.eta (.step w .dia) A)) = _
       rw [annSh_eta hko A]
       rfl
@@ -347,6 +348,7 @@ theorem boxPush_cEnv (hT : ModalSys.T = true) (hM₀ : Theory.IsMCS M₀) {s : G
   rw [cEnv_decl hT hM₀ hd]
   cases U with
   | VTypeDia A =>
+      rw [Ann.eta_dia_of (show ModalSys.keepOpt = false by keepopt_off)]
       change Shp.dia (Arrows.Leaf.dk hF 0 (gLab s u))
         ((annSh s (Ann.eta (.step u .dia) A)).map (Arrows.Leaf.dkB hF 0)) = _
       rw [annSh_eta hko, annSh_eta hko, shOf_map]
@@ -595,6 +597,7 @@ theorem entry_shOf (hT : ModalSys.T = true) (hM₀ : Theory.IsMCS M₀) {t : GW 
         change Shp.dia ((famEnv cEnv (ctxOf l') t).ref 0 z hz).label
           (Shp.prod ((famEnv cEnv (ctxOf l') t).ref 0 z hz).body _) = _
         rw [cEnv_ref hT hM₀ hl', cEnv_decl hT hM₀ hd]
+        simp only [Ann.eta_dia_of (show ModalSys.keepOpt = false by keepopt_off)]
         change Shp.dia (gLab t z) (Shp.prod (annSh t (Ann.eta (.step z .dia) Z)) _) =
           Shp.dia _ (Shp.prod _ _)
         rw [annSh_eta hko]

@@ -327,6 +327,10 @@ theorem sim_dia_eS_mono {l : List VarType} {Δ Δ' : Ctx} (h : Δ.Le Δ')
   refine Subst.sim_of (hwit := fun _ _ _ _ => by wit_refl) ?_
   intro v T _ hv
   match v with
+  | .step u .at =>
+      have := (Ctx.diaIn_at hv).1
+      rw [show ModalSys.keepOpt = false by keepopt_off] at this
+      cases this
   | .step u .dia =>
       change SubE.Sim T (SubE.mono (h.diaIn ιx)
           (if u = x then ((eS σ Δ g).at x).diaBody ιx else SubE.hide))

@@ -37,11 +37,11 @@ theorem CtxExpr.wit_finite : ∀ e : CtxExpr, {y | ∃ X, e.denote.wit y = some 
   | .insertFree e _ _ => CtxExpr.wit_finite e
   | .boxIn e => (Ctx.Fin.reach (CtxExpr.fin e)).subset fun y ⟨_, hX⟩ => by
       change (e.denote.ref y).isSome
-      rw [(Ctx.boxIn_wit.mp hX).2]
+      rw [(Ctx.boxIn_wit.mp hX).2.2]
       rfl
   | .diaIn e _ => (Ctx.Fin.reach (CtxExpr.fin e)).subset fun y ⟨_, hX⟩ => by
       change (e.denote.ref y).isSome
-      rw [(Ctx.boxIn_wit.mp hX).2]
+      rw [(Ctx.boxIn_wit.mp hX).2.2]
       rfl
   | .optIn e k y => by
       change {z | ∃ X, (e.denote.optInK k y).wit z = some X}.Finite

@@ -111,8 +111,9 @@ theorem termShp_gtr [Arrows.RootKeepLaws F Root] {t : F.W} : ∀ {Γ Δ : Ctx} (
   | _, _, .nil _, _, _, _, _, _, _ => rfl
   | _, _, .sub θ hθ hc C, hC, ρ, hρ, _, _, X => by
       change Model.termShp ρ 0 (C.app (Term.subst _ θ hθ hc X)).2 = _
-      rw [termShp_gtr C hC.2 ρ hρ, Model.termShp_subst θ hθ hc hC.1 _ 0 (lw := []) rfl
-        (fun _ => pullC_wf C hC.2 hρ) X]
+      rw [termShp_gtr C hC.2 ρ hρ,
+        Model.termShp_subst (by keepopt_off) θ hθ hc hC.1 _ 0 (lw := []) rfl
+          (fun _ => pullC_wf C hC.2 hρ) X]
       rfl
   | _, _, .sh h C, hC, ρ, hρ, _, _, X => by
       change Model.termShp ρ 0 (C.app (Term.shift h X)).2 = _

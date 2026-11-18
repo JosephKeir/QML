@@ -63,16 +63,16 @@ theorem ren_dia {Γ : Ctx} {θ : Subst σ Δ} (hid : ∀ v T, Γ.ref v = some T 
   at_ren_of fun v T _ hv => by
     match v with
     | .step u .dia =>
-        change (if u = x then (match Γ.ref x with | some (.VTypeDia X) => some X | _ => none)
-          else none) = some T at hv
-        split_ifs at hv with hux
-        · subst hux
-          cases hx : Γ.ref u with
-          | none => rw [hx] at hv; cases hv
-          | some U =>
-              change (if u = u then (θ.at u).diaBody u else SubE.hide) = _
-              rw [if_pos rfl, hid u U hx]
-              rfl
+        obtain ⟨-, rfl, hx⟩ := Ctx.diaIn_dia hv
+        change (if u = u then (θ.at u).diaBody u else SubE.hide) = _
+        rw [if_pos rfl, hid u _ hx]
+        rfl
+    | .step u .at =>
+        obtain ⟨hk, rfl, hx⟩ := Ctx.diaIn_at hv
+        change (if h : ModalSys.keepOpt = true ∧ VarSymb.step x .keep = .step x .keep then
+          (θ.at x).keptAt h.1 x else SubE.hide) = _
+        rw [dif_pos ⟨hk, rfl⟩, hid x _ hx]
+        rfl
     | .step u .box =>
         obtain ⟨hk, hu⟩ := Ctx.boxIn_box (Γ := Γ) hv
         change ((θ.at u).unbox).mono _ = _

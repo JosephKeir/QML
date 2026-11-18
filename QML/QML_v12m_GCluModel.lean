@@ -572,6 +572,23 @@ theorem cden_grealT_eta (hX : CluFlags) {s : GW hF M₀} {x : VarSymb}
     cden_mono]
   exact cden_congr hX _ _ _ _ _ _
 
+/-- `cden_grealT_eta` at `x`'s content (`VarSymb.content`, `x.dia` here: `Opt` is off). -/
+theorem cden_grealT_eta_content (hX : CluFlags) {s : GW hF M₀} {x : VarSymb}
+    (hr : (gw hM₀ s).Realised x) {k : ℕ}
+    (hx : ∃ X, (ctxOf (glat s k)).ref x = some (.VTypeDia X))
+    (hdia : ((ctxOf (glat s k)).diaIn x).ref x.content = some hr.data.A) :
+    cden hM₀ hX s _ (Ctx.Le.refl _)
+        (grealT hr (Ctx.Le.refl _) hx (Term.eta x.content hr.data.A hdia)).2 =
+      cden hM₀ hX s hr.data.i₀ (Ctx.Le.refl _) hr.data.t₀ := by
+  have key : ∀ (c : VarSymb) (_ : c = .step x .dia)
+      (h : ((ctxOf (glat s k)).diaIn x).ref c = some hr.data.A),
+      cden hM₀ hX s _ (Ctx.Le.refl _) (grealT hr (Ctx.Le.refl _) hx (Term.eta c hr.data.A h)).2 =
+        cden hM₀ hX s hr.data.i₀ (Ctx.Le.refl _) hr.data.t₀ := by
+    intro c hc h
+    subst hc
+    exact cden_grealT_eta hX hr hx h
+  exact key _ (VarSymb.content_dia (by keepopt_off)) _
+
 variable (hM₀)
 
 /-- ⭐**Strong T: every object of a domain is, up to `cInd`, the content along the world's own
@@ -585,25 +602,27 @@ theorem cposRet_exists (hX : CluFlags) {A : VarType} {s : GW hF M₀} (hT : Moda
   obtain ⟨i, a', t, ht⟩ := cdefinable_fromDom hM₀ hX A s o
   obtain ⟨i', hi, y, hy, hmem⟩ := (gw hM₀ s).retW hT hS i t
   have hr : (gw hM₀ s).Realised y :=
-    (gw hM₀ s).datum_of_here hT hy (Term.eta (.step y .dia) A (Ctx.ref_diaIn_of hy)) _ hmem
+    (gw hM₀ s).datum_of_here hT hy (Term.eta y.content A (Ctx.ref_diaIn_content hy)) _ hmem
   obtain rfl : hr.data.A = A := by
     have := (hr.data.hdeclOf i' ⟨A, hy⟩).symm.trans hy
     simpa using this
   have hR : CR s := (carrows hF M₀).refl hT s
   have hm := (cden_own_mem hX hM₀ hT s hr.data.i₀ hr.data.hd₀
-    (Term.eta (.step y .dia) hr.data.A (Ctx.ref_diaIn_of hr.data.hd₀)) hR).mpr hr
+    (Term.eta y.content hr.data.A (Ctx.ref_diaIn_content hr.data.hd₀)) hR).mpr hr
   refine ⟨⟨cden hM₀ hX s hr.data.i₀ (Ctx.Le.refl _)
       (Term.eta y (.VTypeDia hr.data.A) hr.data.hd₀), cdefinable_den hX _ _⟩, hm, _,
       ⟨i', _, Term.mono (gle hM₀ s hi) t⟩, ?_, ?_,
-      grel_here hT ⟨_, hy⟩ (Term.eta (.step y .dia) hr.data.A (Ctx.ref_diaIn_of hy)) _ hr hmem⟩
+      grel_here hT ⟨_, hy⟩ (Term.eta y.content hr.data.A (Ctx.ref_diaIn_content hy)) _ hr hmem⟩
   · have hc : ctoDom hM₀ hX _ s (cden hM₀ hX s hr.data.i₀ (Ctx.Le.refl _) hr.data.t₀)
         (cdefinable_den hX _ _) =
         (cposEval hM₀ hX ⟨cden hM₀ hX s hr.data.i₀ (Ctx.Le.refl _)
           (Term.eta y (.VTypeDia hr.data.A) hr.data.hd₀), cdefinable_den hX _ _⟩).2
           ⟨(cframe hF hM₀ hX).reflAcc hT s, hm⟩ :=
       ctoDom_congr hX (((cden_own_content hX hM₀ s hr.data.i₀ hr.data.hd₀ _ hR hm hr).trans
-        (cden_grealT_eta hX hr ⟨_, hr.data.hd₀⟩ (Ctx.ref_diaIn_of hr.data.hd₀))).symm) _ _
-    rw [cden_grealT_eta hX hr ⟨_, hy⟩ (Ctx.ref_diaIn_of hy), ← hc, cfromDom_toDom]
+        (cden_grealT_eta_content hX hr ⟨_, hr.data.hd₀⟩
+          (Ctx.ref_diaIn_content hr.data.hd₀))).symm) _ _
+    rw [cden_grealT_eta_content hX hr ⟨_, hy⟩ (Ctx.ref_diaIn_content hy), ← hc,
+      cfromDom_toDom]
   · exact (cden_lift hX hi t).trans ht
 
 /-! ## Comes back -/

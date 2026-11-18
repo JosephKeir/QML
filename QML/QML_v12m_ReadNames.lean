@@ -170,8 +170,8 @@ theorem ReadsNames.boxIn {k : ℕ} {Γ₁ Γ₂ : Ctx} (h : ReadsNames ν k Γ�
     | .step _ .dia => cases hv
     | .step _ .here => cases hv
     | .step _ .at => cases hv
-  · obtain ⟨hO, hr⟩ := boxIn_wit.mp hy
-    exact boxIn_wit.mpr ⟨hO, h y _ hr⟩
+  · obtain ⟨hO, hk, hr⟩ := boxIn_wit.mp hy
+    exact boxIn_wit.mpr ⟨hO, hk, h y _ hr⟩
 
 theorem ReadsNames.diaIn {k : ℕ} {Γ₁ Γ₂ : Ctx} (h : ReadsNames ν k Γ₁ Γ₂) (x : VarSymb) :
     ReadsNames ν (k + 1) (Γ₁.diaIn x) (Γ₂.diaIn (x.readNames ν k)) := by
@@ -179,20 +179,15 @@ theorem ReadsNames.diaIn {k : ℕ} {Γ₁ Γ₂ : Ctx} (h : ReadsNames ν k Γ�
   · intro v T _ hv
     match v with
     | .step u .dia =>
-        change (if u = x then (match Γ₁.ref x with | some (.VTypeDia X) => some X | _ => none)
-          else none) = some T at hv
-        split_ifs at hv with hux
-        subst hux
-        cases hx : Γ₁.ref u with
-        | none => rw [hx] at hv; cases hv
-        | some U =>
-            rw [hx] at hv
-            rw [VarSymb.readNames_level_succ rfl, Ctx.ref_nonproj _ rfl]
-            change (if u.readNames ν k = u.readNames ν k then
-              (match Γ₂.ref (u.readNames ν k) with | some (.VTypeDia X) => some X | _ => none)
-              else none) = some T
-            rw [if_pos rfl, h u _ hx]
-            exact hv
+        obtain ⟨hk, rfl, hx⟩ := diaIn_dia hv
+        rw [VarSymb.readNames_level_succ rfl]
+        exact ref_diaIn_of (h u _ hx) hk
+    | .step u .at =>
+        obtain ⟨hk, rfl, hx⟩ := diaIn_at hv
+        have hc := ref_diaIn_content (h x _ hx)
+        rw [VarSymb.content_keepOpt hk] at hc
+        rwa [VarSymb.readNames_proj rfl (fun h' => by cases h'.1),
+          VarSymb.readNames_level_succ rfl]
     | .step u .box =>
         obtain ⟨hk, hu⟩ := boxIn_box (Γ := Γ₁) hv
         rw [VarSymb.readNames_level_succ rfl, Ctx.ref_nonproj _ rfl]
@@ -205,9 +200,8 @@ theorem ReadsNames.diaIn {k : ℕ} {Γ₁ Γ₂ : Ctx} (h : ReadsNames ν k Γ�
     | .step _ .fst => cases hv
     | .step _ .snd => cases hv
     | .step _ .here => cases hv
-    | .step _ .at => cases hv
-  · obtain ⟨hO, hr⟩ := (boxIn_wit (Γ := Γ₁)).mp hy
-    exact (boxIn_wit (Γ := Γ₂)).mpr ⟨hO, h y _ hr⟩
+  · obtain ⟨hO, hk, hr⟩ := (boxIn_wit (Γ := Γ₁)).mp hy
+    exact (boxIn_wit (Γ := Γ₂)).mpr ⟨hO, hk, h y _ hr⟩
 
 omit [ModalSys] in
 /-- The renaming leaves an address's root alone unless a name supplies it. -/

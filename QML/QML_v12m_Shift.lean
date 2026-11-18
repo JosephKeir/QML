@@ -146,6 +146,22 @@ theorem VarSymb.inner_shift_zero (u : VarSymb) :
   · rw [VarSymb.shift_proj (s := .here) rfl, VarSymb.shift_level_zero (s := .keep) rfl]
   · rw [VarSymb.shift_level_zero (s := .box) rfl]
 
+/-- Shifting a level further out keeps a possible object's content its content (docs §12.53). -/
+theorem VarSymb.shift_content_succ (x : VarSymb) (k : ℕ) :
+    x.content.shift (k + 1) = (x.shift k).content := by
+  unfold VarSymb.content
+  split_ifs
+  · rw [VarSymb.shift_proj (s := .at) rfl, VarSymb.shift_level_succ (s := .keep) rfl]
+  · rw [VarSymb.shift_level_succ (s := .dia) rfl]
+
+/-- Shifting a possible object's content gives the content of the kept object. -/
+theorem VarSymb.shift_content_zero (x : VarSymb) :
+    x.content.shift 0 = (VarSymb.step x .keep).content := by
+  unfold VarSymb.content
+  split_ifs
+  · rw [VarSymb.shift_proj (s := .at) rfl, VarSymb.shift_level_zero (s := .keep) rfl]
+  · rw [VarSymb.shift_level_zero (s := .dia) rfl]
+
 /-! ## Shifting contexts -/
 
 namespace Ctx
@@ -218,8 +234,8 @@ theorem shifts_boxIn_boxIn (hF : ModalSys.Four = true) (Γ : Ctx) :
     Shifts 0 Γ.boxIn Γ.boxIn.boxIn := by
   refine Shifts.of_raw hF ?_ fun y X hy => ?_
   swap
-  · obtain ⟨hO, hr⟩ := boxIn_wit.mp hy
-    exact boxIn_wit.mpr ⟨hO, ref_keep_of' hF hr VarType.keepable_dia⟩
+  · obtain ⟨hO, hk, hr⟩ := boxIn_wit.mp hy
+    exact boxIn_wit.mpr ⟨hO, hk, ref_keep_of' hF hr VarType.keepable_dia⟩
   intro v T _ hv
   match v with
   | .step u .box =>
@@ -243,22 +259,19 @@ theorem shifts_diaIn_keep (hF : ModalSys.Four = true) (Γ : Ctx)
     Shifts 0 (Γ.diaIn x) (Γ.boxIn.diaIn (.step x .keep)) := by
   refine Shifts.of_raw hF ?_ fun y X hy => ?_
   swap
-  · obtain ⟨hO, hr⟩ := (boxIn_wit (Γ := Γ)).mp hy
-    exact (boxIn_wit (Γ := Γ.boxIn)).mpr ⟨hO, ref_keep_of' hF hr VarType.keepable_dia⟩
+  · obtain ⟨hO, hk, hr⟩ := (boxIn_wit (Γ := Γ)).mp hy
+    exact (boxIn_wit (Γ := Γ.boxIn)).mpr ⟨hO, hk, ref_keep_of' hF hr VarType.keepable_dia⟩
   intro v T _ hv
   match v with
   | .step u .dia =>
-      change (if u = x then (match Γ.ref x with | some (.VTypeDia X) => some X | _ => none)
-        else none) = some T at hv
-      split_ifs at hv with hux
-      subst hux
-      cases hx : Γ.ref u with
-      | none => rw [hx] at hv; cases hv
-      | some U =>
-          rw [hx] at hv
-          cases U <;> try cases hv
-          rw [VarSymb.shift_level_zero rfl]
-          exact ref_diaIn_of (ref_keep_of' hF hx VarType.keepable_dia)
+      obtain ⟨hk, rfl, hx⟩ := diaIn_dia hv
+      rw [VarSymb.shift_level_zero rfl]
+      exact ref_diaIn_of (ref_keep_of' hF hx VarType.keepable_dia) hk
+  | .step u .at =>
+      obtain ⟨hk, rfl, hx⟩ := diaIn_at hv
+      have hc := ref_diaIn_content (ref_keep_of' hF hx VarType.keepable_dia)
+      rw [VarSymb.content_keepOpt hk] at hc
+      rwa [VarSymb.shift_proj rfl, VarSymb.shift_level_zero rfl]
   | .step u .box =>
       exact (Ctx.le_boxIn_diaIn _ _).ref (shifts_boxIn_boxIn hF Γ (.step u .box) T
         ((Ctx.ref_nonproj _ rfl).trans hv))
@@ -274,8 +287,8 @@ theorem Shifts.boxIn {k : ℕ} {Γ₁ Γ₂ : Ctx} (h : Shifts k Γ₁ Γ₂) :
     Shifts (k + 1) Γ₁.boxIn Γ₂.boxIn := by
   refine Shifts.of_raw h.hF ?_ fun y X hy => ?_
   swap
-  · obtain ⟨hO, hr⟩ := boxIn_wit.mp hy
-    exact boxIn_wit.mpr ⟨hO, h y _ hr⟩
+  · obtain ⟨hO, hk, hr⟩ := boxIn_wit.mp hy
+    exact boxIn_wit.mpr ⟨hO, hk, h y _ hr⟩
   intro v T _ hv
   match v with
   | .step u .box =>
@@ -296,25 +309,19 @@ theorem Shifts.diaIn {k : ℕ} {Γ₁ Γ₂ : Ctx} (h : Shifts k Γ₁ Γ₂) (x
     Shifts (k + 1) (Γ₁.diaIn x) (Γ₂.diaIn (x.shift k)) := by
   refine Shifts.of_raw h.hF ?_ fun y X hy => ?_
   swap
-  · obtain ⟨hO, hr⟩ := (boxIn_wit (Γ := Γ₁)).mp hy
-    exact (boxIn_wit (Γ := Γ₂)).mpr ⟨hO, h y _ hr⟩
+  · obtain ⟨hO, hk, hr⟩ := (boxIn_wit (Γ := Γ₁)).mp hy
+    exact (boxIn_wit (Γ := Γ₂)).mpr ⟨hO, hk, h y _ hr⟩
   intro v T _ hv
   match v with
   | .step u .dia =>
-      change (if u = x then (match Γ₁.ref x with | some (.VTypeDia X) => some X | _ => none)
-        else none) = some T at hv
-      split_ifs at hv with hux
-      subst hux
-      cases hx : Γ₁.ref u with
-      | none => rw [hx] at hv; cases hv
-      | some U =>
-          rw [hx] at hv
-          rw [VarSymb.shift_level_succ rfl, Ctx.ref_nonproj _ rfl]
-          change (if u.shift k = u.shift k then
-            (match Γ₂.ref (u.shift k) with | some (.VTypeDia X) => some X | _ => none)
-            else none) = some T
-          rw [if_pos rfl, h u _ hx]
-          exact hv
+      obtain ⟨hk, rfl, hx⟩ := diaIn_dia hv
+      rw [VarSymb.shift_level_succ rfl]
+      exact ref_diaIn_of (h u _ hx) hk
+  | .step u .at =>
+      obtain ⟨hk, rfl, hx⟩ := diaIn_at hv
+      have hc := ref_diaIn_content (h x _ hx)
+      rw [VarSymb.content_keepOpt hk] at hc
+      rwa [VarSymb.shift_proj rfl, VarSymb.shift_level_succ rfl]
   | .step u .box =>
       obtain ⟨hk, hu⟩ := boxIn_box (Γ := Γ₁) hv
       rw [VarSymb.shift_level_succ rfl, Ctx.ref_nonproj _ rfl]

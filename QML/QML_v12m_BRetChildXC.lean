@@ -106,7 +106,6 @@ section Pull
 variable (l : List VarType) (A : VarType) {x : VarSymb} {X : VarType}
   (hX : (ctxOf l).ref x = some (.VTypeDia X))
 
-omit [ModalSys.NoFour] in
 include hX in
 theorem okRef_diaC :
     (SubE.ren (.step x .dia) : SubE σ (pullCtxC ((ctxOf l).diaIn x) l A)).OkRef X :=
@@ -365,7 +364,7 @@ theorem liftBodyXR_unitBodyWC_thetaG (hS : ModalSys.BStrong = true) (l : List Va
     (Ψ : WFF σ (bodyCtxW l [.VTypeBox A] X) 1) (cs : List (List Step))
     (h : (bcT l).CompOk cs) :
     liftBodyXR l A hX (WFF.unitBodyWC hS (bornComps A) (bornComps_ok A) (tupT l).2
-        (Term.eta (x.step .dia) X (Ctx.ref_diaIn_of hX)) cs h (thetaG A Ψ)) =
+        (Term.eta x.content X (Ctx.ref_diaIn_content hX)) cs h (thetaG A Ψ)) =
       WFF.retS hS (.wit (.boxC (bcT l) cs h) X)
         (Term.pair (tupCompsImg l Nat.succ (rclXImg l A X) cs h).2
           (Term.eta (.root (.free (l.length + 1))) X (rclX_cx l A X)))
@@ -382,7 +381,8 @@ theorem liftBodyXR_unitBodyWC_thetaG (hS : ModalSys.BStrong = true) (l : List Va
     exact .refl _
   · rw [Term.subst_mono]
     refine Term.subst_eta_renAt _ _ _ _ _ _ _ _ ?_
-    rw [Subst.at_nonproj _ rfl, Subst.set_ne _ _ (fun h => by cases h)]
+    rw [VarSymb.content_dia (by keepopt_off), Subst.at_nonproj _ rfl,
+      Subst.set_ne _ _ (fun h => by cases h)]
     slot_rfl
   · rw [WFF.subst_holeAt]
     refine (WFF.holeAt_congr _ (sig_pair
@@ -482,19 +482,19 @@ theorem retChildXC_fwd :
     _ (VarType.compOk_compsAllB _ rfl _))).mp ?_
   have hle := ctxOf_le_of_suffix (List.suffix_refl tp.l)
   have e : WFF.unitBodyWC hS (bornComps A) (bornComps_ok A) (Term.mono hle.boxIn (tupT tp.l).2)
-      (Term.eta (x.step .dia) X (Ctx.ref_diaIn_of hX)) _
+      (Term.eta x.content X (Ctx.ref_diaIn_content hX)) _
       (VarType.compOk_compsAllB _ rfl (bcT tp.l)) (thetaG A Ψ) =
       WFF.unitBodyWC hS (bornComps A) (bornComps_ok A) (tupT tp.l).2
-        (Term.eta (x.step .dia) X (Ctx.ref_diaIn_of hX)) _
+        (Term.eta x.content X (Ctx.ref_diaIn_content hX)) _
         (VarType.compOk_compsAllB _ rfl (bcT tp.l)) (thetaG A Ψ) := by
     rw [Term.mono_refl]
   have hU : WFF.neg (WFF.retxS hS x ⟨X, hX⟩ (.nec (bornShape A)) (unarrT (σ := σ) hy).2
       (WFF.neg (WFF.unitBodyWC hS (bornComps A) (bornComps_ok A) (tupT tp.l).2
-        (Term.eta (x.step .dia) X (Ctx.ref_diaIn_of hX)) _
+        (Term.eta x.content X (Ctx.ref_diaIn_content hX)) _
         (VarType.compOk_compsAllB _ rfl (bcT tp.l)) (thetaG A Ψ)))) ∈ tp.M := by
     refine hM.neg_mem_iff.mpr fun hr => hM.1 ⟨[WFF.retxS hS x ⟨X, hX⟩ (.nec (bornShape A))
       (unarrT (σ := σ) hy).2 (WFF.neg (WFF.unitBodyWC hS (bornComps A) (bornComps_ok A)
-        (tupT tp.l).2 (Term.eta (x.step .dia) X (Ctx.ref_diaIn_of hX)) _
+        (tupT tp.l).2 (Term.eta x.content X (Ctx.ref_diaIn_content hX)) _
         (VarType.compOk_compsAllB _ rfl (bcT tp.l)) (thetaG A Ψ))),
       liftBodyW (List.suffix_refl tp.l) (retBackImg tp.l A hy) hX Ψ], fun x hx => ?_, ⟨?_⟩⟩
     · rcases List.mem_cons.mp hx with rfl | hx
@@ -503,7 +503,7 @@ theorem retChildXC_fwd :
     refine Proof.retxS_absurd hS ⟨X, hX⟩ _ _ _ (ctxOf_fresh (l := tp.l) le_rfl)
       (Proof.conv (by rw [e])
       (Proof.ret_unitWC hS ⟨X, hX⟩ (bornComps A) (bornComps_ok A) _ _
-        (Term.mono hle.boxIn (tupT tp.l).2) (Term.eta (x.step .dia) X (Ctx.ref_diaIn_of hX))
+        (Term.mono hle.boxIn (tupT tp.l).2) (Term.eta x.content X (Ctx.ref_diaIn_content hX))
         _ (VarType.compOk_compsAllB _ rfl (bcT tp.l)) _ (Proof.lookup List.mem_cons_self) ?_))
     exact Proof.conv ((holeRead_thetaG hy (Term.pair (Term.boxtm (Term.mono hle.boxIn
         (tupT tp.l).2)) (Term.eta x (.VTypeDia X) (hle.ref hX))) Ψ).trans

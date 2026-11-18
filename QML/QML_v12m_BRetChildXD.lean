@@ -227,7 +227,6 @@ section PullX
 variable (hT : ModalSys.T = false) (l : List VarType) (A Xe : VarType) {x : VarSymb} {X : VarType}
   (hX : (ctxOf l).ref x = some (.VTypeDia X))
 
-omit [ModalSys.NoFour] in
 include hX in
 /-- The content root goes to `x.dia`. -/
 theorem okRef_diaXD :
@@ -475,22 +474,22 @@ theorem retChildXD_fwd :
       (rclXD_cx tp.l A X Xe) hS Ψ)).mp ?_
   have hle := ctxOf_le_of_suffix (List.suffix_refl tp.l)
   have e : WFF.unitBodyWD (Γ := ctxOf tp.l) hS (Term.mono hle.boxIn (tupT tp.l).2)
-      (Term.eta (x.step .dia) X (Ctx.ref_diaIn_of hX))
+      (Term.eta x.content X (Ctx.ref_diaIn_content hX))
       (pack2X (RShape.wit (.box (bcT tp.l)) X).ty (bclD_e A Xe) Ψ) =
       WFF.unitBodyWD (Γ := ctxOf tp.l) hS (tupT tp.l).2
-        (Term.eta (x.step .dia) X (Ctx.ref_diaIn_of hX))
+        (Term.eta x.content X (Ctx.ref_diaIn_content hX))
         (pack2X (RShape.wit (.box (bcT tp.l)) X).ty (bclD_e A Xe) Ψ) := by
     rw [Term.mono_refl]
   have hU : WFF.neg (WFF.retxS hS x ⟨X, hX⟩ (.wit (.box (bcT (bclD A Xe))) Xe)
       (Term.pair (tupImgT (bclD A Xe) (backImgD y o) himg).2 (Term.eta (.root (.free z)) Xe hz))
       (WFF.neg (WFF.unitBodyWD (Γ := ctxOf tp.l) hS (tupT tp.l).2
-        (Term.eta (x.step .dia) X (Ctx.ref_diaIn_of hX))
+        (Term.eta x.content X (Ctx.ref_diaIn_content hX))
         (pack2X (RShape.wit (.box (bcT tp.l)) X).ty (bclD_e A Xe) Ψ)))) ∈ tp.M := by
     refine hM.neg_mem_iff.mpr fun hr => hM.1 ⟨[WFF.retxS hS x ⟨X, hX⟩
       (.wit (.box (bcT (bclD A Xe))) Xe)
       (Term.pair (tupImgT (bclD A Xe) (backImgD y o) himg).2 (Term.eta (.root (.free z)) Xe hz))
       (WFF.neg (WFF.unitBodyWD (Γ := ctxOf tp.l) hS (tupT tp.l).2
-        (Term.eta (x.step .dia) X (Ctx.ref_diaIn_of hX))
+        (Term.eta x.content X (Ctx.ref_diaIn_content hX))
         (pack2X (RShape.wit (.box (bcT tp.l)) X).ty (bclD_e A Xe) Ψ))),
       liftBodyWD (List.suffix_refl tp.l) himg hX (bclD_e A Xe) hz Ψ], fun x hx => ?_, ⟨?_⟩⟩
     · rcases List.mem_cons.mp hx with rfl | hx
@@ -498,7 +497,7 @@ theorem retChildXD_fwd :
       · rw [List.mem_singleton.mp hx]; exact hΨ
     refine Proof.retxS_absurd hS ⟨X, hX⟩ _ _ _ (ctxOf_fresh (l := tp.l) le_rfl)
       (Proof.conv (by rw [e]) (Proof.ret_unitWD hS ⟨X, hX⟩ _ _
-        (Term.mono hle.boxIn (tupT tp.l).2) (Term.eta (x.step .dia) X (Ctx.ref_diaIn_of hX)) _
+        (Term.mono hle.boxIn (tupT tp.l).2) (Term.eta x.content X (Ctx.ref_diaIn_content hX)) _
         (Proof.lookup List.mem_cons_self) ?_))
     exact Proof.conv (holeRead_tupImgT_pack2WD (List.suffix_refl tp.l) himg hX (bclD_e A Xe) hz
       Ψ).symm (Proof.lookup (List.mem_cons_of_mem _ List.mem_cons_self))

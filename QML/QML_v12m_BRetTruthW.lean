@@ -140,6 +140,7 @@ theorem holeAt_possObj {Γ : Ctx} {C X Z : VarType} {b : Ann Z}
       .tm (Term.pair (Term.boxtm sb) (Term.eta x (.VTypeDia X) hxr)) from by slot_rfl]
     change SubE.diaBody x (SubE.tm (Term.diatm x _ _)) = _
     rw [SubE.diaBody_diatm]
+    exact SubE.tm_sigma (Term.eta_congr (VarSymb.content_dia (by keepopt_off)) X _ _)
 
 /-! ## Packing a term along a witness -/
 

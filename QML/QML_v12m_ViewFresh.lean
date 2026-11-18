@@ -159,22 +159,13 @@ theorem levelDepth_diaIn {d : Root → ℕ} {Γ : Ctx} (h : LevelDepth d Γ) (x 
   match v with
   | .root _ => cases hv
   | .step u .dia =>
-      have hu : u = x := by
-        change (if u = x then
-          (match Γ.ref x with | some (.VTypeDia X) => some X | _ => none) else none) = some T at hv
-        split_ifs at hv with hcon
-        exact hcon
-      subst hu
-      obtain ⟨U, hU⟩ : ∃ U, Γ.ref u = some U := by
-        rcases Option.eq_none_or_eq_some (Γ.ref u) with hr | ⟨U, hr⟩
-        · exfalso
-          change (if u = u then
-            (match Γ.ref u with | some (.VTypeDia X) => some X | _ => none)
-            else none) = some T at hv
-          rw [if_pos rfl, hr] at hv
-          cases hv
-        · exact ⟨U, hr⟩
-      rw [Step.levels_step_of_level (s := Step.dia) rfl, h u U hU]
+      obtain ⟨-, rfl, hU⟩ := Ctx.diaIn_dia hv
+      rw [Step.levels_step_of_level (s := Step.dia) rfl, h u _ hU]
+      rfl
+  | .step u .at =>
+      obtain ⟨-, rfl, hU⟩ := Ctx.diaIn_at hv
+      rw [Step.levels_step_of_proj (s := Step.at) rfl,
+        Step.levels_step_of_level (s := Step.keep) rfl, h x _ hU]
       rfl
   | .step u .box =>
       obtain ⟨_, hu⟩ := Ctx.boxIn_box (Γ := Γ) hv
@@ -281,7 +272,7 @@ theorem witDepth_insert {d : Root → ℕ} {Γ : Ctx} (h : WitDepth d Γ) {r : R
 theorem witDepth_boxIn {d : Root → ℕ} {Γ : Ctx} (h : LevelDepth d Γ) :
     WitDepth (fun r => d r + 1) Γ.boxIn := by
   intro y X hy
-  obtain ⟨_, hu⟩ := Ctx.boxIn_wit.mp hy
+  obtain ⟨_, -, hu⟩ := Ctx.boxIn_wit.mp hy
   rw [Step.levels_step_of_level rfl, h y _ hu]
 
 theorem witDepth_diaIn {d : Root → ℕ} {Γ : Ctx} (h : LevelDepth d Γ) (x : VarSymb) :

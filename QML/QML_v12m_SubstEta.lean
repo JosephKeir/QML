@@ -60,14 +60,12 @@ theorem Ctx.ShiftCollapseId.diaIn {m : ℕ} {Γ : Ctx} (h : Γ.ShiftCollapseId m
   intro v T _ hv
   match v with
   | .step u .dia =>
-      change (if u = x then (match Γ.ref x with | some (.VTypeDia X) => some X | _ => none)
-        else none) = some T at hv
-      split_ifs at hv with hux
-      subst hux
-      cases hx : Γ.ref u with
-      | none => rw [hx] at hv; cases hv
-      | some U =>
-          rw [VarSymb.shift_level_succ rfl, VarSymb.collapse_level_succ rfl, h u _ hx]
+      obtain ⟨-, rfl, hx⟩ := Ctx.diaIn_dia hv
+      rw [VarSymb.shift_level_succ rfl, VarSymb.collapse_level_succ rfl, h u _ hx]
+  | .step u .at =>
+      obtain ⟨-, rfl, hx⟩ := Ctx.diaIn_at hv
+      rw [VarSymb.shift_proj rfl, VarSymb.collapse_proj rfl, VarSymb.shift_level_succ rfl,
+        VarSymb.collapse_level_succ rfl, h x _ hx]
   | .step u .box =>
       rw [VarSymb.shift_level_succ rfl, VarSymb.collapse_level_succ rfl,
         h u _ (Ctx.boxIn_step_box (Γ := Γ) hv)]
@@ -92,6 +90,31 @@ theorem Ctx.shiftCollapseId_keepOnly (hk : ModalSys.keepOnly = true) (Γ : Ctx) 
   | .step _ .fst => cases hv
   | .step _ .snd => cases hv
   | .step _ .dia => cases hv
+  | .step _ .here => cases hv
+
+/-- Under T and 4 with `Opt`, `◇_x`'s view is keep-shaped too: its content is `x.keep.at`. -/
+theorem Ctx.shiftCollapseId_keepOpt (hk : ModalSys.keepOpt = true) (Γ : Ctx) (x : VarSymb) :
+    (Γ.diaIn x).ShiftCollapseId 0 := by
+  refine Ctx.ShiftCollapseId.of_raw ?_
+  intro v T _ hv
+  match v with
+  | .step u .dia =>
+      have := (Ctx.diaIn_dia hv).1
+      rw [hk] at this
+      cases this
+  | .step u .at =>
+      obtain ⟨-, rfl, -⟩ := Ctx.diaIn_at hv
+      rw [VarSymb.shift_proj rfl, VarSymb.collapse_proj rfl, VarSymb.shift_level_zero rfl,
+        VarSymb.collapse_keep_zero]
+  | .step u .box =>
+      exact Ctx.shiftCollapseId_keepOnly (ModalSys.keepOpt_flags hk).1 Γ _ _
+        ((Ctx.ref_nonproj _ rfl).trans hv)
+  | .step u .keep =>
+      exact Ctx.shiftCollapseId_keepOnly (ModalSys.keepOpt_flags hk).1 Γ _ _
+        ((Ctx.ref_nonproj _ rfl).trans hv)
+  | .root _ => cases hv
+  | .step _ .fst => cases hv
+  | .step _ .snd => cases hv
   | .step _ .here => cases hv
 
 mutual
@@ -218,17 +241,53 @@ theorem Term.subst_eta_tm {σ : Signature} {ι : VarSymb → VarSymb} {Γ Δ : C
             rw [hs] at h
             exact h.symm
           subst hwit
-          have hbody : (θ.dia v (ι v)).at (.step v .dia) =
-              .tm (Term.mono (Ctx.Le.refl _) b) := by
-            change (if v = v then (θ.at v).diaBody (ι v) else .hide) = _
-            rw [if_pos rfl, hs]
-            change (if _h : ι v = ι v then SubE.tm (Term.mono _ b) else .hide) = _
-            rw [dif_pos rfl]
-          have hinner := (Term.subst_eta_tm (θ.dia v (ι v)) (Subst.ok_dia hθ ⟨A, hv⟩
-              (by rw [hs]; rfl)) (Subst.coh_dia hθ hc ⟨A, hv⟩) A (.step v .dia)
-            (Ctx.ref_diaIn_of hv) _ hbody).trans
-            (congrArg (Sigma.mk _) (Term.mono_refl _ b))
-          exact sig_diatm (hx := hy) (hx' := hy) hinner
+          refine sig_diatm (hx := hy) (hx' := hy) ?_
+          by_cases hk : ModalSys.keepOpt = true
+          · -- the content is the kept body collapsed at the identity, which is the body: under
+            -- T and 4 shifting then collapsing at one level undoes itself
+            obtain ⟨hk', hO⟩ := ModalSys.keepOpt_flags hk
+            obtain ⟨hT, hF⟩ := ModalSys.keepOnly_flags hk'
+            have hC := Ctx.collapses_diaIn_optInT' (Γ := Δ.boxIn) (x := .step (ι v) .keep)
+              ⟨hT, hO, rfl⟩ (Ctx.exists_keep_dia hF hy)
+            have hS := Ctx.shifts_diaIn_keep hF Δ (ι v)
+            have hbody : (θ.dia v (ι v)).at v.content = .tm (Term.mono
+                (Ctx.le_optInT_diaIn hk Δ (ι v)) (Term.collapse hC (Term.shift hS b))) := by
+              rw [VarSymb.content_keepOpt hk, Subst.at_nonproj _ rfl]
+              change (if h : ModalSys.keepOpt = true ∧ VarSymb.step v .keep = .step v .keep then
+                (θ.at v).keptAt h.1 (ι v) else .hide) = _
+              rw [dif_pos ⟨hk, rfl⟩, hs]
+              unfold SubE.keptAt
+              rw [SubE.keepE_dia _ _ _ hF]
+              change (if h : ModalSys.T = true ∧ ModalSys.Opt = true ∧
+                  VarSymb.step (ι v) .keep = .step (ι v) .keep then
+                SubE.tm (Term.collapse (Ctx.collapses_diaIn_optInT' h (Ctx.exists_keep_dia hF hy))
+                  (Term.shift hS b)) else .hide).mono _ = _
+              rw [dif_pos ⟨hT, hO, rfl⟩]
+              rfl
+            refine (Term.subst_eta_tm (θ.dia v (ι v)) (Subst.ok_dia hθ ⟨A, hv⟩
+              (by rw [hs]; rfl)) (Subst.coh_dia hθ hc ⟨A, hv⟩) A v.content
+              (Ctx.ref_diaIn_content hv) _ hbody).trans ?_
+            have e := Term.collapse_shift_same hS hC (Ctx.le_diaIn_optInT hk Δ (ι v))
+              (Ctx.shiftCollapseId_keepOpt hk Δ (ι v)) b
+            have hmono : ∀ {a a' : Ann A} {t : Term σ (Δ.boxIn.optInT (.step (ι v) .keep)) A a}
+                {t'}, (⟨a, t⟩ : Σ c, Term σ _ A c) = ⟨a', t'⟩ →
+                (⟨a, Term.mono (Ctx.le_optInT_diaIn hk Δ (ι v)) t⟩ :
+                  Σ c, Term σ (Δ.diaIn (ι v)) A c) =
+                  ⟨a', Term.mono (Ctx.le_optInT_diaIn hk Δ (ι v)) t'⟩ := by
+              intro _ _ _ _ he; cases he; rfl
+            refine (hmono e).trans ?_
+            rw [Term.mono_mono, Term.mono_refl]
+          · have hk : ModalSys.keepOpt = false := Bool.eq_false_iff.mpr hk
+            have hbody : (θ.dia v (ι v)).at v.content = .tm (Term.mono (Ctx.Le.refl _) b) := by
+              rw [VarSymb.content_dia hk, Subst.at_nonproj _ rfl]
+              change (if v = v then (θ.at v).diaBody (ι v) else .hide) = _
+              rw [if_pos rfl, hs]
+              change (if _h : ι v = ι v then SubE.tm (Term.mono _ b) else .hide) = _
+              rw [dif_pos rfl]
+            exact (Term.subst_eta_tm (θ.dia v (ι v)) (Subst.ok_dia hθ ⟨A, hv⟩
+                (by rw [hs]; rfl)) (Subst.coh_dia hθ hc ⟨A, hv⟩) A v.content
+              (Ctx.ref_diaIn_content hv) _ hbody).trans
+              (congrArg (Sigma.mk _) (Term.mono_refl _ b))
 
 
 
@@ -282,14 +341,22 @@ theorem Term.subst_eta_renAt {σ : Signature} {ι : VarSymb → VarSymb} {Γ Δ 
         rw [hs] at h
         exact h.symm
       subst hwit
-      have hbody : (θ.dia v (ι v)).at (.step v .dia) = .ren (.step (ι v) .dia) := by
-        change (if v = v then (θ.at v).diaBody (ι v) else .hide) = _
-        rw [if_pos rfl, hs]
-        rfl
+      have hbody : (θ.dia v (ι v)).at v.content = .ren (ι v).content := by
+        by_cases hk : ModalSys.keepOpt = true
+        · rw [VarSymb.content_keepOpt hk, VarSymb.content_keepOpt hk, Subst.at_nonproj _ rfl]
+          change (if h : ModalSys.keepOpt = true ∧ VarSymb.step v .keep = .step v .keep then
+            (θ.at v).keptAt h.1 (ι v) else .hide) = _
+          rw [dif_pos ⟨hk, rfl⟩, hs]
+          rfl
+        · have hk : ModalSys.keepOpt = false := Bool.eq_false_iff.mpr hk
+          rw [VarSymb.content_dia hk, VarSymb.content_dia hk, Subst.at_nonproj _ rfl]
+          change (if v = v then (θ.at v).diaBody (ι v) else .hide) = _
+          rw [if_pos rfl, hs]
+          rfl
       exact sig_diatm (hx := ⟨A, hw⟩) (hx' := ⟨A, hw⟩)
         (Term.subst_eta_renAt (θ.dia v (ι v)) (Subst.ok_dia hθ ⟨A, hv⟩ (by rw [hs]; rfl))
-          (Subst.coh_dia hθ hc ⟨A, hv⟩) A (.step v .dia) (.step (ι v) .dia)
-          (Ctx.ref_diaIn_of hv) (Ctx.ref_diaIn_of hw) hbody)
+          (Subst.coh_dia hθ hc ⟨A, hv⟩) A v.content (ι v).content
+          (Ctx.ref_diaIn_content hv) (Ctx.ref_diaIn_content hw) hbody)
 
 
 /-! ## Reading a pair content componentwise

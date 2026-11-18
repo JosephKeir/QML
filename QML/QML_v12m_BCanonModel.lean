@@ -671,8 +671,17 @@ variable {B} in
 theorem rden_eta_real {s : B.W} {x : VarSymb} (hr : (B.w s).Realised x) {k : ℕ}
     (hdecl : ((B.w s).ctx k).ref x = some (.VTypeDia hr.data.A)) (hm) :
     (B.rden s k (Ctx.Le.refl _) (Term.eta x (.VTypeDia hr.data.A) hdecl)).2
-        ⟨⟨s, ⟨Or.inr ⟨hr.T, rfl⟩⟩⟩, hm⟩ = B.rden s hr.data.i₀ (Ctx.Le.refl _) hr.data.t₀ :=
-  (rden_diatm_self (Ctx.Le.refl _) ⟨hr.data.A, hdecl⟩
+        ⟨⟨s, ⟨Or.inr ⟨hr.T, rfl⟩⟩⟩, hm⟩ = B.rden s hr.data.i₀ (Ctx.Le.refl _) hr.data.t₀ := by
+  -- `x`'s content is `x.dia` (4 is off)
+  suffices key : ∀ (e : VarSymb) (_ : e = x.content)
+      (h : (((B.w s).ctx k).diaIn x).ref e = some hr.data.A),
+      (B.rden s k (Ctx.Le.refl _) (Term.diatm x ⟨_, hdecl⟩ (Term.eta e hr.data.A h))).2
+        ⟨⟨s, ⟨Or.inr ⟨hr.T, rfl⟩⟩⟩, hm⟩ = B.rden s hr.data.i₀ (Ctx.Le.refl _) hr.data.t₀
+    from key _ rfl _
+  intro e he _
+  rw [VarSymb.content_dia (by keepopt_off)] at he
+  subst he
+  exact (rden_diatm_self (Ctx.Le.refl _) ⟨hr.data.A, hdecl⟩
     (Term.eta (.step x .dia) hr.data.A (Ctx.ref_diaIn_of hdecl)) ⟨_, hm⟩
     (fun ⟨_, hk⟩ => B.irrefl hr.T s (B.lbR hk))).trans
     (rden_realTerm_eta hr (Ctx.Le.refl _) ⟨hr.data.A, hdecl⟩ (Ctx.ref_diaIn_of hdecl) _ _)
@@ -690,20 +699,20 @@ theorem posRet_exists_canon {A : VarType} {s : B.W} (hT : ModalSys.T = true)
   obtain ⟨i, a', t, ht⟩ := B.definable_fromDom A s o
   obtain ⟨i', hi, y, hy, hmem⟩ := (B.w s).retW hT hS i t
   have hr : (B.w s).Realised y :=
-    (B.w s).datum_of_here hT hy (Term.eta (.step y .dia) A (Ctx.ref_diaIn_of hy)) _ hmem
+    (B.w s).datum_of_here hT hy (Term.eta y.content A (Ctx.ref_diaIn_content hy)) _ hmem
   obtain rfl : hr.data.A = A := by
     have := (hr.data.hdeclOf i' ⟨A, hy⟩).symm.trans hy
     simpa using this
   have hm : B.frame.reflAcc hT s ∈ B.extent s y := Or.inr ⟨B.irrefl hT s, hr⟩
   refine ⟨⟨B.rden s hr.data.i₀ (Ctx.Le.refl _) (Term.eta y (.VTypeDia hr.data.A) hr.data.hd₀),
       definable_rden _ _⟩, hm, _, ⟨i', _, Term.mono ((B.w s).le hi) t⟩, ?_, ?_,
-      rel_here hT ⟨_, hy⟩ (Term.eta (.step y .dia) hr.data.A (Ctx.ref_diaIn_of hy)) _ hr hmem⟩
+      rel_here hT ⟨_, hy⟩ (Term.eta y.content hr.data.A (Ctx.ref_diaIn_content hy)) _ hr hmem⟩
   · have hc : B.toDom _ s (B.rden s hr.data.i₀ (Ctx.Le.refl _) hr.data.t₀) (definable_rden _ _) =
         (B.posEval ⟨B.rden s hr.data.i₀ (Ctx.Le.refl _)
           (Term.eta y (.VTypeDia hr.data.A) hr.data.hd₀), definable_rden _ _⟩).2
           ⟨B.frame.reflAcc hT s, hm⟩ :=
       toDom_congr (rden_eta_real hr hr.data.hd₀ _).symm _ _
-    rw [rden_realTerm_eta hr (Ctx.Le.refl _) ⟨_, hy⟩ (Ctx.ref_diaIn_of hy) _ _, ← hc,
+    rw [rden_realTerm_eta_content hr (Ctx.Le.refl _) ⟨_, hy⟩ (Ctx.ref_diaIn_content hy) _ _, ← hc,
       fromDom_toDom]
   · exact (rden_lift hi t).trans ht
 

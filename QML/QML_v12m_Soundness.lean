@@ -35,6 +35,58 @@ theorem hyps_cons {M : Model.{u, v} σ} {Γ : Ctx} {w : M.frame.W} {env : M.Env 
   · exact h
   · exact hΔ χ h'
 
+/-- ⭐**The bridge's formula means `◇_u φ`**, in both its forms (`WFF.diaOpt`): along some arrow
+    `u` is present and `φ` holds in its view.  Along the arrow by `Env.diaPush_agree_optPush`; at
+    the identity (T and 4 with `Opt`, docs §12.53) the kept object's identity content along `a` is
+    `u`'s content along `a` (`Env.witT_boxPush_keep`), and the identity view of `u.keep` agrees
+    with `◇_u`'s (`Env.agree_optPushT_diaPush`). -/
+theorem sat_diaOpt {M : Model.{u, v} σ} (hO : ModalSys.Opt = true) {Γ : Ctx} {w : M.frame.W}
+    (env : M.Env Γ w) (u : VarSymb) (hu : ∃ X, Γ.ref u = some (.VTypeDia X))
+    (φ : WFF σ (Γ.diaIn u) 0) :
+    M.sat env (WFF.diaOpt hO u hu φ) ↔ M.sat env (.dia u hu φ) := by
+  obtain ⟨X, hr⟩ := id hu
+  by_cases hk : ModalSys.keepOpt = true
+  · obtain ⟨hk₁, -⟩ := ModalSys.keepOpt_flags hk
+    obtain ⟨hT, hF⟩ := ModalSys.keepOnly_flags hk₁
+    have hb : Γ.boxIn.witT (.step u .keep) = some X :=
+      Ctx.witT_of hT hO ((Ctx.ref_nonproj _ rfl).trans (Ctx.boxIn_keep_of' hF hr rfl))
+    have hW : ∀ a : M.frame.Acc w, (env.boxPush a).witT (.step u .keep) hb =
+        posPart (env.ref u hr) a := fun a => Env.witT_boxPush_keep env hr a hk hb
+    have key : ∀ (a : M.frame.Acc w) (hm : a ∈ (M.posEval (env.ref u hr)).1)
+        (hd : ((env.boxPush a).witT (.step u .keep) hb).Dom),
+        M.sat ((env.boxPush a).optPushT (.step u .keep) hb hd)
+          (WFF.mono (Ctx.le_diaIn_optInT hk Γ u) φ) ↔ M.sat (env.diaPush u hr ⟨a, hm⟩) φ :=
+      fun a hm hd => sat_mono ((Env.agree_optPushT_diaPush env hk hr ⟨a, hm⟩ hb hd
+        (hW a)).flip _) φ (fun _ _ _ hy => absurd (Ctx.boxIn_wit.mp hy).2.1 (by rw [hk]; decide))
+    rw [WFF.diaOpt_ident hO hk u hu φ]
+    constructor
+    · intro h
+      by_contra hne
+      refine h fun a ha => hne ?_
+      obtain ⟨X', h', hd, hs⟩ := ha
+      obtain rfl : X = X' := Option.some.inj (hb.symm.trans h')
+      have hm : a ∈ (M.posEval (env.ref u hr)).1 := by rw [hW a] at hd; exact hd
+      exact ⟨X, hr, ⟨a, hm⟩, (key a hm hd).mp hs⟩
+    · rintro ⟨X', hr', w', hφ⟩ hb'
+      obtain rfl : X = X' := by
+        have := hr.symm.trans hr'
+        cases this
+        rfl
+      exact hb' w'.1 ⟨X, hb, by rw [hW w'.1]; exact w'.2, (key w'.1 w'.2 _).mpr hφ⟩
+  · have hk' : ModalSys.keepOpt = false := Bool.eq_false_iff.mpr hk
+    rw [WFF.diaOpt_arrow hO u hu φ hk']
+    constructor
+    · intro h
+      by_contra hne
+      refine h fun w' hw => hne ?_
+      obtain ⟨X, hX, hd, hφ⟩ := hw
+      have hr := (Ctx.boxIn_wit.mp hX).2.2
+      exact ⟨X, hr, ⟨w', hd⟩, (sat_mono (Env.diaPush_agree_optPush env hO hr ⟨w', hd⟩ hk') φ
+        fun _ _ _ _ => rfl).mp hφ⟩
+    · rintro ⟨X, hr, w', hφ⟩ hb
+      exact hb w'.1 ⟨X, Ctx.boxIn_wit.mpr ⟨hO, hk', hr⟩, w'.2,
+        (sat_mono (Env.diaPush_agree_optPush env hO hr w' hk') φ fun _ _ _ _ => rfl).mpr hφ⟩
+
 /-- Pair elimination's formulas hold in one environment exactly when their premises hold in
     another (the components read by projection). -/
 theorem sat_bindPair {M : Model.{u, v} σ} {Γ : Ctx} {d : ℕ} {w : M.frame.W} (hnp : Γ.NoProjLast)
@@ -133,7 +185,7 @@ theorem sat_hereKeep {M : Model.{u, v} σ} (hT : ModalSys.T = true) (hF : ModalS
     {Γ : Ctx} {w : M.frame.W} (env : M.Env Γ w) {x : VarSymb} {X : VarType}
     (hx : ∃ X, Γ.ref x = some (.VTypeDia X)) (hr : Γ.ref x = some (.VTypeDia X))
     (b : (M.posEval (env.ref x hr)).1) {A : VarType} {a : Ann A}
-    (bd : Term σ (Γ.diaIn x) A a) :
+    (bd : Term σ (Γ.diaIn x) A a) (hO : ModalSys.Opt = false) :
     sat (env.diaPush x hr b) (WFF.here (d := 0) hT (Term.mono (Ctx.le_boxIn_diaIn Γ x)
       (Term.diatm (.step x .keep) (Ctx.exists_keep_dia hF hx)
         (Term.shift (Ctx.shifts_diaIn_keep hF Γ x) bd))) bd) := by
@@ -179,7 +231,8 @@ theorem sat_liftRead {M : Model.{u, v} σ} (hF : ModalSys.Four = true) {T : VarT
   | nec =>
       refine (OutLeg.sat_dia _ .nec _).mpr ⟨i, ?_⟩
       change M.sat ((env.extend (.free c) m).boxPush i) (WFF.instantiate _ _ _)
-      rw [sat_instantiate _ (Ctx.noProjLast_boxIn _), interp_eta]
+      rw [sat_instantiate _ (Ctx.noProjLast_boxIn _) _ _ _ fun _ _ => Env.openedT_boxPush _ _,
+        interp_eta]
       have key : ∀ h, ((env.extend (.free c) m).boxPush i).ref
           (.step (.root (.free c)) .keep) h = o := fun _ => by
         change M.necEval (GFunc.eval M.ops (GFunc.keep _ _) w
@@ -193,7 +246,8 @@ theorem sat_liftRead {M : Model.{u, v} σ} (hF : ModalSys.Four = true) {T : VarT
       have href := Env.ref_agree hag y hy.choose_spec
       have hle := Ctx.le_insert hc.root T
       refine ⟨_, hle.ref hy.choose_spec, ⟨i.1, by rw [← href]; exact i.2⟩, ?_⟩
-      rw [sat_instantiate _ (Ctx.noProjLast_diaIn _ _), interp_eta]
+      rw [sat_instantiate _ (Ctx.noProjLast_diaIn _ _) _ _ _ fun _ _ => Env.openedT_diaPush _ _ _ _,
+        interp_eta]
       have key : ∀ h, ((env.extend (.free c) m).diaPush y (hle.ref hy.choose_spec)
           ⟨i.1, by rw [← href]; exact i.2⟩).ref (.step (.root (.free c)) .keep) h = o :=
         fun _ => by
@@ -397,19 +451,11 @@ theorem soundness {Γ : Ctx} {Δ : List (WFF σ Γ 0)} {φ : WFF σ Γ 0} (p : P
       exact ⟨X, hX, hd, (sat_mono (Env.agree_optPush env hX hd) ψ fun _ _ _ _ => rfl).mpr
         (ih M hM env hfin hnp hop hΔ)⟩
   | @dia_opt Γ Δ hO u hu φ p ih =>
-      intro M hM w env hfin hnp hop hΔ hb
-      obtain ⟨X, hr, w', hφ⟩ := ih M hM env hfin hnp hop hΔ
-      exact hb w'.1 ⟨X, Ctx.boxIn_wit.mpr ⟨hO, hr⟩, w'.2,
-        (sat_mono (Env.diaPush_agree_optPush env hO hr w') φ fun _ _ _ _ => rfl).mpr hφ⟩
+      intro M hM w env hfin hnp hop hΔ
+      exact (sat_diaOpt hO env u hu φ).mpr (ih M hM env hfin hnp hop hΔ)
   | @opt_dia Γ Δ hO u hu φ p ih =>
       intro M hM w env hfin hnp hop hΔ
-      have h := ih M hM env hfin hnp hop hΔ
-      by_contra hne
-      refine h fun w' hw => hne ?_
-      obtain ⟨X, hX, hd, hφ⟩ := hw
-      have hr := (Ctx.boxIn_wit.mp hX).2
-      exact ⟨X, hr, ⟨w', hd⟩, (sat_mono (Env.diaPush_agree_optPush env hO hr ⟨w', hd⟩) φ
-        fun _ _ _ _ => rfl).mp hφ⟩
+      exact (sat_diaOpt hO env u hu φ).mp (ih M hM env hfin hnp hop hΔ)
   | @D_box Γ Δ hD p ih =>
       intro M hM w env hfin hnp hop hΔ
       obtain ⟨v, ⟨hv⟩⟩ := M.frame.serial hD w
@@ -508,7 +554,7 @@ theorem soundness {Γ : Ctx} {Δ : List (WFF σ Γ 0)} {φ : WFF σ Γ 0} (p : P
       have hnpb := Ctx.noProjLast_boxIn Γ
       refine ⟨Y, hr, b, (sat_bindFree _ hnpd u hu _ D.ty _ φ).mpr
         (ih M hM _ ((hfin.diaIn y).insert hu D.ty) (hnpd.insert _ D.ty)
-          (fun _ _ _ hv => by cases Ctx.insert_ne_some hv (fun he => by cases he))
+          ((Env.openedT_diaPush env y hr b).extend hu.root _)
           (hyps_cons ((sat_bindFree _ hnpd u hu _ D.ty _ ψ).mp hψ) (fun χ hχ => ?_)))⟩
       rcases List.mem_append.mp hχ with h₂ | h₁
       · have hb := hΔ _
@@ -533,10 +579,10 @@ theorem soundness {Γ : Ctx} {Δ : List (WFF σ Γ 0)} {φ : WFF σ Γ 0} (p : P
   | @link_oneE Γ _ Δ hV hN O Φ p ih =>
       intro M hM w env hfin hnp hop hΔ
       exact (Model.sat_linkOne hV hN env O Φ).mp (ih M hM env hfin hnp hop hΔ)
-  | @here_keep Γ _ Δ hT hF x hx A a bd =>
+  | @here_keep Γ _ Δ hT hF x hx A a bd hO =>
       intro M hM w env hfin hnp hop hΔ hd
       obtain ⟨X, hr, b, hb⟩ := hd
-      exact hb (sat_hereKeep hT hF env hx hr b bd)
+      exact hb (sat_hereKeep hT hF env hx hr b bd hO)
   | @keep_lift Γ _ Δ hF T hl O φ c hc ψ p q ihp ihq =>
       -- The premise's arrow and object; the law lifts the object; the subproof sees it kept.
       intro M hM w env hfin hnp hop hΔ

@@ -502,7 +502,7 @@ theorem dia_truth_tFour (h4 : TFour) (n : ℕ)
     have hkeep : (⟨i, WFF.hereKeep hT hF x ⟨_, h⟩
         (Term.eta (.step x .dia) _ (Ctx.ref_diaIn_of h))⟩ : w.L.sys.Sentence σ) ∈ w.T :=
       World.mem_of_provable (Δ := []) (fun _ h => by simp at h)
-        ⟨Proof.here_keep hT hF x ⟨_, h⟩ _⟩
+        ⟨Proof.here_keep hT hF x ⟨_, h⟩ _ (ModalSys.KeepOff.noOpt_of_TFour hT hF)⟩
     have hH₁ := hbxc i ⟨_, h⟩ _ _ hle hkeep
     have hs : (⟨_, Term.mono hle (Term.mono (Ctx.le_boxIn_diaIn _ x)
           (Term.diatm (.step x .keep) (Ctx.exists_keep_dia hF ⟨_, h⟩)
@@ -517,7 +517,9 @@ theorem dia_truth_tFour (h4 : TFour) (n : ℕ)
             Σ b, Term σ (w.L.ctx i).boxIn (.VTypeDia hrk.data.A) b) =
           ⟨_, Term.eta (.step x .keep) (.VTypeDia hrk.data.A) hk₀⟩ :=
         sig_diatm ((Term.shift_eta _ _ _ _).trans
-          (Term.eta_congr (VarSymb.shift_level_zero (s := .dia) rfl) _ _ _))
+          ((Term.eta_congr (VarSymb.shift_level_zero (s := .dia) rfl) _ _
+              (Ctx.ref_diaIn_of hk₀ ModalSys.KeepOff.keepOff)).trans
+            (Term.eta_congr (VarSymb.content_dia ModalSys.KeepOff.keepOff).symm _ _ _)))
       refine (sig_mono _ h₁).trans ?_
       rw [Term.mono_eta]
     have hH₁' : (⟨childStage i ⊔ hrk.data.i₀, WFF.here hT

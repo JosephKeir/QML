@@ -606,7 +606,6 @@ theorem openFree_kPsiFV {V : Ctx} [V.NoSlots] {u : ℕ} (hu : V.RootFresh (.free
   exact WFF.holeAt_congr _ (sig_pair (subst_toFree_mono_sig hu y)
     (Term.subst_eta_renAt _ _ _ _ _ _ _ _ (by rw [Subst.at_proj _ _ rfl, h0]; rfl))) θ
 
-omit [ModalSys.NoFour] in
 /-- Opening the possible-part unit's conjunct at `u`: a returning possibility along `u`'s possible
     part whose body is `θ` read at `u`'s value — its necessary part's contents with companions and
     the part's content — and the inner slot. -/
@@ -803,8 +802,8 @@ def Proof.kThetaRW_refute {Γ : Ctx} [Γ.Presented] {c : Ann C} (sb : Term σ Γ
   have P3 := Proof.ret_unitWDC hS hx [] (Or.inl rfl) _ _
     (Term.eta (VarSymb.step (.root (.free (Ctx.Presented.bound Γ.boxIn))) .fst).inner A
       (Ctx.ref_inner (Ctx.ref_fst_of (Ctx.ref_insert_root _ _ _))))
-    (Term.eta (.step (.step (.root (.free (Ctx.Presented.bound Γ.boxIn))) .snd) .dia) X
-      (Ctx.ref_diaIn_of (Ctx.ref_snd_of (Ctx.ref_insert_root _ _ _))))
+    (Term.eta (VarSymb.step (.root (.free (Ctx.Presented.bound Γ.boxIn))) .snd).content X
+      (Ctx.ref_diaIn_content (Ctx.ref_snd_of (Ctx.ref_insert_root _ _ _))))
     co ho (thetaFst .VTypeOne θΨ) P2
     (Proof.conv (holeRead_thetaFst .VTypeOne _ _ _ θΨ).symm H1)
   refine Proof.retxS_refute hS hx (.wit (.box C) .VTypeOne) _ _ ?_ P3
@@ -820,8 +819,8 @@ def Proof.kThetaRW_refute {Γ : Ctx} [Γ.Presented] {c : Ann C} (sb : Term σ Γ
     (WFF.unitBodyWDC hS [] (Or.inl rfl)
       (Term.eta (VarSymb.step (.root (.free (Ctx.Presented.bound Γ.boxIn))) .fst).inner A
         (Ctx.ref_inner (Ctx.ref_fst_of (Ctx.ref_insert_root _ _ _))))
-      (Term.eta (.step (.step (.root (.free (Ctx.Presented.bound Γ.boxIn))) .snd) .dia) X
-        (Ctx.ref_diaIn_of (Ctx.ref_snd_of (Ctx.ref_insert_root _ _ _))))
+      (Term.eta (VarSymb.step (.root (.free (Ctx.Presented.bound Γ.boxIn))) .snd).content X
+        (Ctx.ref_diaIn_content (Ctx.ref_snd_of (Ctx.ref_insert_root _ _ _))))
       co ho (thetaFst .VTypeOne θΨ))
   refine Proof.ex_elim _ _ hu₂ (φ := WFF.openFree _ hu₂ Ctx.NoSlots.slots Ξ) (ψ := .bot)
     (Proof.conv (congrArg (WFF.ex _) (WFF.bindFree_openFree _ _ _ _).symm)
@@ -844,7 +843,8 @@ def Proof.kThetaRW_refute {Γ : Ctx} [Γ.Presented] {c : Ann C} (sb : Term σ Γ
     (Proof.all_elim _ (Term.eta (.step (.root (.free (Ctx.Presented.bound V))) .snd)
       (.VTypeDia .VTypeOne) (Ctx.ref_snd_of (Ctx.ref_insert_root _ _ _))) K1)
   refine Proof.imp_elim K3 (Proof.conv ?_ K2)
-  refine WFF.retxS_congr hS _ _ _ (sig_pair ?_ rfl) rfl
+  refine WFF.retxS_congr hS _ _ _ (sig_pair ?_
+    (sig_mono _ (Term.eta_congr (VarSymb.content_dia (by keepopt_off)) X _ _))) rfl
   exact (sig_mono _ (compsVal_eta _ co ho)).trans
     ((mono_compsSlot _ _ _ co ho).trans (mono_compsSlot _ _ _ co ho).symm)
 

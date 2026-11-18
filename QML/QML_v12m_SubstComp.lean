@@ -123,6 +123,11 @@ theorem keepE_mono {Δ Δ' : Ctx} (h : Δ.Le Δ') :
             rfl
       | _ => rfl
 
+theorem keptAt_mono {Δ Δ' : Ctx} (h : Δ.Le Δ') (hk : ModalSys.keepOpt = true) (ιx : VarSymb)
+    (e : SubE σ Δ) : (e.mono h).keptAt hk ιx = (e.keptAt hk ιx).mono (h.diaIn ιx) := by
+  unfold SubE.keptAt
+  rw [keepE_mono, ← SubE.atBody_mono, SubE.mono_mono, SubE.mono_mono]
+
 theorem diaBody_mono {Δ Δ' : Ctx} (h : Δ.Le Δ') (ιx : VarSymb) :
     ∀ (e : SubE σ Δ), (e.mono h).diaBody ιx = (e.diaBody ιx).mono (h.diaIn ιx)
   | .hide => rfl

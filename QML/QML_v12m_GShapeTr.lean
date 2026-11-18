@@ -129,11 +129,12 @@ theorem pTr_pullP (hM₀ : Theory.IsMCS M₀) : ∀ (P : List ℕ) (s t : GW hF 
         Model.termShp_collapse (Model.ShEnv.collapseAgree_self hT ρm 0)]
       rfl
   | [_], _, _, _, _, _, ρ, hρ, _, _, X =>
-      Model.termShp_subst _ _ _ (Ctx.noProjLast_boxIn _) ρ 0 (lw := []) rfl (fun _ => hρ) X
+      Model.termShp_subst (by keepopt_off) _ _ _ (Ctx.noProjLast_boxIn _) ρ 0 (lw := []) rfl
+        (fun _ => hρ) X
   | c :: c' :: P, s, t, h, _, i, ρ, hρ, _, _, X => by
       change Model.termShp ρ 0 (pTr hM₀ _ t (c' :: P) h pathOk_cons _ _).2 = _
       rw [pTr_pullP hM₀ (c' :: P) _ t h pathOk_cons _ ρ hρ,
-        Model.termShp_subst _ _ _ (Ctx.noProjLast_boxIn _) _ 0 (lw := []) rfl
+        Model.termShp_subst (by keepopt_off) _ _ _ (Ctx.noProjLast_boxIn _) _ 0 (lw := []) rfl
           (fun _ => pullP_wf hM₀ (c' :: P) _ t h pathOk_cons _ hρ),
         Model.termShp_shift (shiftPull_agree _ (Ctx.noProjLast_boxIn _) _)]
       rfl

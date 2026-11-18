@@ -80,16 +80,17 @@ theorem Ctx.RefNoAt.diaIn {Γ : Ctx} (h : Γ.RefNoAt) (x : VarSymb) : (Γ.diaIn 
       · rw [Ctx.ref_step_nonproj _ _ hs] at hv
         cases s with
         | dia =>
-            change (if u = x then (match Γ.ref x with
-              | some (.VTypeDia X) => some X | _ => none) else none) = some T at hv
-            split_ifs at hv with hux
-            subst hux
+            obtain ⟨-, rfl, hv⟩ := Ctx.diaIn_dia hv
             cases hx : Γ.ref u with
             | none => rw [hx] at hv; cases hv
             | some U => exact ⟨nofun, h u U hx⟩
         | box => exact ⟨nofun, h u _ (Ctx.boxIn_box (Γ := Γ) hv).2⟩
         | keep => exact ⟨nofun, h u _ (Ctx.boxIn_keep (Γ := Γ) hv).2.1⟩
-        | _ => first | exact absurd rfl hs | cases hv
+        | «at» =>
+            have := (Ctx.diaIn_at hv).1
+            rw [show ModalSys.keepOpt = false by keepopt_off] at this
+            cases this
+        | _ => exact absurd rfl hs
 
 /-! ## Reading at names fixes a term with no `at` step -/
 
@@ -155,10 +156,7 @@ theorem Ctx.RefFix.diaIn {ν : VarSymb → Option VarSymb} {k : ℕ} {Γ : Ctx} 
         rw [VarSymb.readNames_level_succ hl]
         cases s with
         | dia =>
-            change (if u = x then (match Γ.ref x with
-              | some (.VTypeDia X) => some X | _ => none) else none) = some T at hv
-            split_ifs at hv with hux
-            subst hux
+            obtain ⟨-, rfl, hv⟩ := Ctx.diaIn_dia hv
             cases hx : Γ.ref u with
             | none => rw [hx] at hv; cases hv
             | some U => rw [h u U hx]
@@ -236,8 +234,10 @@ theorem Term.readNames_eta {σ : Signature} {ν : VarSymb → Option VarSymb} :
       sig_boxtm ((Term.readNames_eta h.boxIn w.inner A (Ctx.ref_inner hw)).trans
         (Term.eta_congr (VarSymb.inner_readNames_succ w) A _ _))
   | _, _, _, h, w, .VTypeDia A, hw =>
-      sig_diatm ((Term.readNames_eta (h.diaIn w) (.step w .dia) A (Ctx.ref_diaIn_of hw)).trans
-        (Term.eta_congr (VarSymb.readNames_level_succ (s := .dia) rfl) A _ _))
+      sig_diatm ((Term.readNames_eta (h.diaIn w) w.content A (Ctx.ref_diaIn_content hw)).trans
+        (Term.eta_congr (by
+          rw [VarSymb.content_dia (by keepopt_off), VarSymb.content_dia (by keepopt_off)]
+          exact VarSymb.readNames_level_succ (s := .dia) rfl) A _ _))
 
 /-! ## Reading at names commutes with collapsing -/
 
@@ -376,10 +376,7 @@ theorem Ctx.RefRNC.diaIn {ν : VarSymb → Option VarSymb} {m : ℕ} {Γ : Ctx}
         refine (VarSymb.RNC_level_succ hl).mpr ?_
         cases s with
         | dia =>
-            change (if u = x then (match Γ.ref x with
-              | some (.VTypeDia X) => some X | _ => none) else none) = some T at hv
-            split_ifs at hv with hux
-            subst hux
+            obtain ⟨-, rfl, hv⟩ := Ctx.diaIn_dia hv
             cases hx : Γ.ref u with
             | none => rw [hx] at hv; cases hv
             | some U => exact h u U hx

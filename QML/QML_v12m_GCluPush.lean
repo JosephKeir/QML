@@ -474,7 +474,7 @@ theorem ccanon_cont_real (hX : CluFlags) (t : GW hF M₀) {y : VarSymb}
     Model.interp_mono (ccanonEnv_le hX t hK) hrl.data.t₀,
     interp_ccanon hX hrl.data.t₀ (Model.Env.Agree.refl' _) (Ctx.Presented.noProjLast _)]
   exact ctoDom_congr hX ((cden_own_content hX hM₀ t K hdecl _ hR hm₁ hrl).trans
-    (cden_grealT_eta hX hrl ⟨_, hdecl⟩ (Ctx.ref_diaIn_of hdecl))) _ _
+    (cden_grealT_eta_content hX hrl ⟨_, hdecl⟩ (Ctx.ref_diaIn_content hdecl))) _ _
 
 /-- ⭐**Under T, what holds in a witness's view along an arrow whose end realises the kept witness
     is not `□_x`-impossible** (`gdia_real_not_boxx`, from the witness's origin at the root). -/

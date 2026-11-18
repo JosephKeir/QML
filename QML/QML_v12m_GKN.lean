@@ -58,15 +58,17 @@ structure Vacant {Γ₀ : Ctx} (D : Tree) (c : Lab) (Δ Θ : Seq σ Γ₀ D) : P
 /-- ⭐**The fold of `◇_x θ`** (`GK`'s `WFF.optDia`): `◇⁰_x θ` in the `□` view, the bridge
     `◇_x θ = ◇ ◇⁰_x θ` as a copy. -/
 def _root_.V12M.WFF.fold (hO : ModalSys.Opt = true) {Γ : Ctx} (x : VarSymb)
-    (hx : ∃ X, Γ.ref x = some (.VTypeDia X)) (θ : WFF σ (Γ.diaIn x) 0) : WFF σ Γ.boxIn 0 :=
-  WFF.optx hO .arrow x (hx.imp fun _ h => Ctx.boxIn_wit.mpr ⟨hO, h⟩)
-    (WFF.mono (hx.elim fun _ h => Ctx.le_diaIn_boxIn_optIn hO h) θ)
+    (hx : ∃ X, Γ.ref x = some (.VTypeDia X)) (θ : WFF σ (Γ.diaIn x) 0)
+    (hk : ModalSys.keepOpt = false := by keepopt_off) : WFF σ Γ.boxIn 0 :=
+  WFF.optx hO .arrow x (hx.imp fun _ h => Ctx.boxIn_wit_mk hO h hk)
+    (WFF.mono (hx.elim fun _ h => Ctx.le_diaIn_boxIn_optIn hO h hk) θ)
 
 /-- The fold commutes with weakening. -/
 theorem _root_.V12M.WFF.fold_mono (hO : ModalSys.Opt = true) {Γ Γ' : Ctx} (h : Γ.Le Γ')
     (x : VarSymb) (hx : ∃ X, Γ.ref x = some (.VTypeDia X))
-    (hx' : ∃ X, Γ'.ref x = some (.VTypeDia X)) (θ : WFF σ (Γ.diaIn x) 0) :
-    WFF.fold hO x hx' (WFF.mono (h.diaIn x) θ) = WFF.mono h.boxIn (WFF.fold hO x hx θ) := by
+    (hx' : ∃ X, Γ'.ref x = some (.VTypeDia X)) (θ : WFF σ (Γ.diaIn x) 0)
+    (hk : ModalSys.keepOpt = false := by keepopt_off) :
+    WFF.fold hO x hx' (WFF.mono (h.diaIn x) θ) hk = WFF.mono h.boxIn (WFF.fold hO x hx θ hk) := by
   unfold WFF.fold
   change _ = WFF.optx hO .arrow x _ (WFF.mono (h.boxIn.optInK .arrow x) _)
   rw [WFF.mono_mono, WFF.mono_mono]
@@ -213,12 +215,13 @@ inductive GKN (σ : Signature) (Γ₀ : Ctx) : ℕ → (D : Tree) → Seq σ Γ�
       GKN σ Γ₀ n D Δ (⟨τ, χ⟩ :: Θ) → GKN σ Γ₀ (n + 1) D Δ Θ
   /-- `foldR`: `◇_x θ` on the right at `τ` puts its fold `◇⁰_x θ` on the right at a child of
       `τ` (`¬◇_x θ` is `□¬◇⁰_x θ`). -/
-  | foldR {n : ℕ} {D : Tree} {Δ Θ : Seq σ Γ₀ D} (hO : ModalSys.Opt = true) (τ : Lab) (k : ℕ)
+  | foldR {n : ℕ} {D : Tree} {Δ Θ : Seq σ Γ₀ D} (hO : ModalSys.Opt = true)
+      (hkf : ModalSys.keepOpt = false) (τ : Lab) (k : ℕ)
       (e : EdgeKind) (x : VarSymb) (hx : ∃ X, (D.ctxAt Γ₀ τ).ref x = some (.VTypeDia X))
       {θ : WFF σ ((D.ctxAt Γ₀ τ).diaIn x) 0} (he : D.edge (k :: τ) = some e)
       (hle : (D.ctxAt Γ₀ τ).boxIn.Le (D.ctxAt Γ₀ (k :: τ))) :
       ⟨τ, .dia x hx θ⟩ ∈ Θ →
-      GKN σ Γ₀ n D Δ (⟨k :: τ, WFF.mono hle (WFF.fold hO x hx θ)⟩ :: Θ) →
+      GKN σ Γ₀ n D Δ (⟨k :: τ, WFF.mono hle (WFF.fold hO x hx θ hkf)⟩ :: Θ) →
       GKN σ Γ₀ (n + 1) D Δ Θ
   -- Weak T (docs §12.35, §12.50)
   /-- `TL`: `□φ` on the left at `τ` adds its collapse onto `τ` there. -/
@@ -333,9 +336,9 @@ theorem GKN.mono_height {n : ℕ} {Γ₀ : Ctx} {D : Tree} {Δ Θ : Seq σ Γ₀
   | reopenR hO τ κ y hy h _ ih =>
       intro m hm; obtain ⟨m, rfl⟩ : ∃ k, m = k + 1 := ⟨m - 1, by omega⟩
       exact .reopenR hO τ κ y hy h (ih (by omega))
-  | foldR hO τ k e x hx he hle h _ ih =>
+  | foldR hO hkf τ k e x hx he hle h _ ih =>
       intro m hm; obtain ⟨m, rfl⟩ : ∃ k, m = k + 1 := ⟨m - 1, by omega⟩
-      exact .foldR hO τ k e x hx he hle h (ih (by omega))
+      exact .foldR hO hkf τ k e x hx he hle h (ih (by omega))
   | TL hT τ hs h _ ih =>
       intro m hm; obtain ⟨m, rfl⟩ : ∃ k, m = k + 1 := ⟨m - 1, by omega⟩
       exact .TL hT τ hs h (ih (by omega))

@@ -130,22 +130,29 @@ theorem Fin.boxIn {Γ : Ctx} (h : Γ.Fin) : Γ.boxIn.Fin := by
   | .step _ .here, hT => cases hT
 
 theorem Fin.diaIn {Γ : Ctx} (h : Γ.Fin) (x : VarSymb) : (Γ.diaIn x).Fin := by
-  refine (Set.Finite.insert (VarSymb.step x .dia) h.boxIn).subset ?_
+  refine (Set.Finite.insert (VarSymb.step (.step x .keep) .at)
+    (Set.Finite.insert (VarSymb.step x .dia) h.boxIn)).subset ?_
   intro v hv
+  by_cases hva : v = .step (.step x .keep) .at
+  · exact Or.inl hva
   by_cases hvx : v = .step x .dia
-  · exact Or.inl hvx
-  · right
-    match v, hvx, hv with
-    | .step u .dia, hvx, hv =>
-        change (if u = x then _ else none).isSome at hv
-        rw [if_neg (fun h => hvx (by rw [h]))] at hv
-        cases hv
-    | .step _ .box, _, hv => exact hv
-    | .step _ .keep, _, hv => exact hv
-    | .root _, _, hv => exact hv
-    | .step _ .fst, _, hv => exact hv
-    | .step _ .snd, _, hv => exact hv
-    | .step _ .here, _, hv => exact hv
+  · exact Or.inr (Or.inl hvx)
+  · right; right
+    match v, hvx, hva, hv with
+    | .step u .dia, hvx, _, hv =>
+        have hv' : ((Γ.diaIn x) (.step u .dia)).isSome := hv
+        rw [Ctx.diaIn_dia_ne (x := x) (fun h => hvx (by rw [h]))] at hv'
+        cases hv'
+    | .step u .at, _, hva, hv =>
+        have hv' : ((Γ.diaIn x) (.step u .at)).isSome := hv
+        rw [Ctx.diaIn_at_ne (x := x) (fun h => hva (by rw [h]))] at hv'
+        cases hv'
+    | .step _ .box, _, _, hv => exact hv
+    | .step _ .keep, _, _, hv => exact hv
+    | .root _, _, _, hv => exact hv
+    | .step _ .fst, _, _, hv => exact hv
+    | .step _ .snd, _, _, hv => exact hv
+    | .step _ .here, _, _, hv => exact hv
 
 omit [ModalSys] in
 theorem Fin.empty : Ctx.empty.Fin := by
@@ -224,9 +231,21 @@ theorem Tame.boxIn {Γ : Ctx} (h : Γ.Tame) : Γ.boxIn.Tame :=
   ⟨h.1.boxIn, h.2.1.elim fun _ ⟨hd, _⟩ => ⟨_, Ctx.levelDepth_boxIn hd, Ctx.witDepth_boxIn hd⟩,
     h.2.2.imp id fun _ _ => rfl⟩
 
+/-- `◇_x` declares an identity content only under `keepOpt`, so `Opt` on. -/
+theorem atOK_diaIn (Γ : Ctx) (x : VarSymb) : (Γ.diaIn x).AtOK := by
+  cases hO : ModalSys.Opt
+  · refine Or.inr fun u => ?_
+    cases hv : Γ.diaIn x (.step u .at) with
+    | none => rfl
+    | some T =>
+        have := (diaIn_at hv).1
+        rw [ModalSys.keepOpt_false_of_noOpt hO] at this
+        cases this
+  · exact Or.inl hO
+
 theorem Tame.diaIn {Γ : Ctx} (h : Γ.Tame) (x : VarSymb) : (Γ.diaIn x).Tame :=
   ⟨h.1.diaIn x, h.2.1.elim fun _ ⟨hd, _⟩ =>
-    ⟨_, Ctx.levelDepth_diaIn hd x, Ctx.witDepth_diaIn hd x⟩, h.2.2.imp id fun _ _ => rfl⟩
+    ⟨_, Ctx.levelDepth_diaIn hd x, Ctx.witDepth_diaIn hd x⟩, atOK_diaIn Γ x⟩
 
 /-- ⭐The view of a witness is tame: its content is at the witness's depth. -/
 theorem Tame.optIn {Γ : Ctx} (h : Γ.Tame) (y : VarSymb) : (Γ.optIn y).Tame :=
@@ -264,7 +283,14 @@ theorem CtxExpr.at_none (hO : ModalSys.Opt = false) :
       · rfl
       · exact CtxExpr.at_none hO e u
   | .boxIn _, _ => rfl
-  | .diaIn _ _, _ => rfl
+  | .diaIn e x, u => by
+      change e.denote.diaIn x (.step u .at) = none
+      cases hv : e.denote.diaIn x (.step u .at) with
+      | none => rfl
+      | some T =>
+          have := (Ctx.diaIn_at hv).1
+          rw [ModalSys.keepOpt_false_of_noOpt hO] at this
+          cases this
   | .optIn e .arrow _, u => (Ctx.optIn_ne (fun he => by cases he)).trans (CtxExpr.at_none hO e u)
   | .optIn e .ident y, u => by
       change (e.denote.optInT y) (.step u .at) = none

@@ -96,6 +96,7 @@ theorem annC_eta (hko : ModalSys.keepOnly = true) {g : GW hF M₀} :
       rw [VarSymb.inner_keepOnly hko, annC_eta hko A]
       rfl
   | .VTypeDia A, w => by
+      rw [Ann.eta_dia_of (show ModalSys.keepOpt = false by keepopt_off)]
       change Shp.dia (cLab w g) (annC g (Ann.eta (.step w .dia) A)) = _
       rw [annC_eta hko A]
       rfl
@@ -181,6 +182,8 @@ theorem keep_annC {j : ℕ} {y : VarSymb} {U : VarType} {g : GW hF M₀}
   obtain ⟨v, U₀, π, hd, hv, rfl, hw, hn⟩ := hf
   cases U with
   | VTypeDia A =>
+      have hk0 : ModalSys.keepOpt = false := by keepopt_off
+      rw [Ann.eta_dia_of hk0, Ann.eta_dia_of hk0]
       change Shp.dia (Arrows.Leaf.dk hF' j (cLab (v.ext π) _))
         ((annC _ (Ann.eta (.step (v.ext π) .dia) A)).map (Arrows.Leaf.dkB hF' j)) =
         Shp.dia (cLab (.step (v.ext π) .keep) _)
@@ -344,7 +347,7 @@ theorem CPushed.ref {i : ℕ} {Δ : Ctx}
         obtain ⟨hf, he⟩ := ih x hx
         refine ⟨hf.dia, ?_⟩
         change (τ.ref j x hx).body = _
-        rw [he]
+        rw [he, Ann.eta_dia_of (show ModalSys.keepOpt = false by keepopt_off)]
         rfl
       · match v, h, hvx with
         | .step u .keep, h, _ =>
@@ -353,10 +356,11 @@ theorem CPushed.ref {i : ℕ} {Δ : Ctx}
         | .step u .box, h, _ =>
             have h' : Δ.boxIn (.step u .box) = some T := h
             exact cInv_box_item hV hS hW hM₀ hT ih _ T h'
-        | .step u .dia, h, hvx =>
-            change (if u = x then _ else none) = some T at h
-            split_ifs at h with hux
-            exact absurd (by rw [hux]) hvx
+        | .step u .dia, h, hvx => exact absurd (by rw [(Ctx.diaIn_dia h).2.1]) hvx
+        | .step u .at, h, _ =>
+            have := (Ctx.diaIn_at h).1
+            rw [show ModalSys.keepOpt = false by keepopt_off] at this
+            cases this
         | .root _, h, _ => cases h
         | .step _ .fst, h, _ => cases h
         | .step _ .snd, h, _ => cases h
@@ -711,7 +715,7 @@ theorem annC_eta_wf {v : VarSymb} {U : VarType} (hd : DeclAt (groot hF M₀) v U
               cases hj
             · rw [List.getElem?_eq_none (by simp; omega)] at hj
               cases hj)
-      rwa [VarSymb.ext_append_single] at this
+      rwa [VarSymb.ext_append_single, ← VarSymb.content_dia (by keepopt_off)] at this
 
 include hF hV hS hW hM₀ hT in
 /-- ⭐**The root's environment is well-formed.** -/

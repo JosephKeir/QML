@@ -31,6 +31,9 @@ set_option linter.unusedSectionVars false
 
 variable [ModalSys]
 
+-- `GKN` with T and 4 together with `Opt` is 4e's (docs §12.53): a scope assumption.
+variable [ModalSys.KeepOff]
+
 /-! ## Collapses, weakened -/
 
 namespace Ctx
@@ -523,7 +526,7 @@ theorem _root_.V12M.WFF.collapse_fold_succ {σ : Signature} (hO : ModalSys.Opt =
   obtain ⟨X, hX⟩ := id hx
   unfold WFF.fold
   exact congrArg (WFF.optx hO .arrow (x.collapse d) _)
-    (WFF.collapse_mono (C.diaIn x) (C.boxIn.optIn_succ (Ctx.boxIn_wit.mpr ⟨hO, hX⟩)) _ _ _ _ θ)
+    (WFF.collapse_mono (C.diaIn x) (C.boxIn.optIn_succ (Ctx.boxIn_wit_mk hO hX)) _ _ _ _ θ)
 
 /-- ⭐A collapse of a weakening at a node is a weakening of a collapse, labels and levels
     agreeing. -/
@@ -1123,7 +1126,7 @@ theorem collapse {σ : Signature} {Γ₀ : Ctx} [Γ₀.Presented] (h0 : Γ₀.Sl
             exact LF.mono_mono_eq θ (cmap_cons hc') _ _ _ _
           obtain ⟨m, d⟩ := ih hS hW cs Δ' _ hΔ (cons_sub e₁ hΘ)
           exact ⟨m + 1, .diaR _ (g ν i) e' x _ he' hf' hle' hm d⟩
-  | @foldR n D Δ Θ hO' ν i e x hx θ he hle h _ ih =>
+  | @foldR n D Δ Θ hO' hkf ν i e x hx θ he hle h _ ih =>
       intro hS hW τ k g S' cs Δ' Θ' hΔ hΘ
       have hm := hΘ (cs.mem_lf h0 hS hW h)
       by_cases hc' : i :: ν = k :: τ
@@ -1169,7 +1172,7 @@ theorem collapse {σ : Signature} {Γ₀ : Ctx} [Γ₀.Presented] (h0 : Γ₀.Sl
               ← WFF.collapse_fold_succ hO' C hs x hx hx' θ]
             exact LF.col_eq (cmap_cons (ne_c_of_under hu i)) (cdepth_cons hu i) _ _ _ _ _ _ _
           obtain ⟨m, d⟩ := ih hS hW cs Δ' _ hΔ (cons_sub e₁ hΘ)
-          exact ⟨m + 1, .foldR hO' _ (g ν i) _ _ _ he' hle' hm d⟩
+          exact ⟨m + 1, .foldR hO' hkf _ (g ν i) _ _ _ he' hle' hm d⟩
         · have L := (cs.ctx hS hW ν).1 hu
           have hoff := off_cons hu hc'
           have hx' : ∃ X, (S'.ctxAt Γ₀ (cmap τ k g ν)).ref x = some (.VTypeDia X) :=
@@ -1183,7 +1186,7 @@ theorem collapse {σ : Signature} {Γ₀ : Ctx} [Γ₀.Presented] (h0 : Γ₀.Sl
             rw [cs.lf_mk, cs.F_off h0 hS hW hoff, WFF.fold_mono hO' L x hx hx']
             exact LF.mono_mono_eq _ (cmap_cons hc') _ _ _ _
           obtain ⟨m, d⟩ := ih hS hW cs Δ' _ hΔ (cons_sub e₁ hΘ)
-          exact ⟨m + 1, .foldR hO' _ (g ν i) e' x hx' he' hle' hm d⟩
+          exact ⟨m + 1, .foldR hO' hkf _ (g ν i) e' x hx' he' hle' hm d⟩
   | @optL n D Δ Θ hO' ν κ y hy ψ hle h _ ih =>
       intro hS hW τ k g S' cs Δ' Θ' hΔ hΘ
       obtain ⟨X, hX⟩ := id hy

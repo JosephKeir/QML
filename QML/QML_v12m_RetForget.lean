@@ -337,7 +337,11 @@ def Proof.kThetaD_refute {Γ : Ctx} [Γ.Presented] (hS : ModalSys.BStrong = true
     (Proof.conv (openFree_unitBodyD_kThetaD hu hS sb θΨ)
       (Proof.and_elim_r (φ := WFF.openFree _ hu Ctx.NoSlots.slots (kPsiD sb θΨ))
         (Proof.lookup List.mem_cons_self)))
-    (Proof.conv (openFree_kPsiD hu sb θΨ) (Proof.and_elim_l (Proof.lookup List.mem_cons_self))))
+    (Proof.conv (by
+        refine (openFree_kPsiD hu sb θΨ).trans ?_
+        rw [WFF.holeRead_eq_holeAt, WFF.holeRead_eq_holeAt]
+        exact WFF.holeAt_congr _ (sig_pair rfl (sig_pair rfl (Term.sig_eta_dia _))) θΨ)
+      (Proof.and_elim_l (Proof.lookup List.mem_cons_self))))
 
 /-- ⭐**Leg forgetting at the witnessed shape** (docs §11.20):
     `◇_x[⟨d, e⟩ ↦ t] Φ ⊢ ◇[⟨d, e⟩ ↦ t] Φ` for `Φ` over the `□` view.  Were the conclusion false,
@@ -412,14 +416,13 @@ def kThetaWF (hS : ModalSys.BStrong = true) {A C X : VarType} (Xe : VarType)
         (Term.eta (.root (.bnd 1)) (.VTypeBox C) (Ctx.ref_insert_root _ (.bnd 1) _)))
       θΨ))
 
-omit [ModalSys.NoFour] in
 /-- The hole formula read, at any depth, at a witnessed value and a witnessed object `⟨□s, v⟩`. -/
 theorem holeAt_kThetaWF {Δ : Ctx} {d : ℕ} (hs : Δ.SlotsFrom d) (hS : ModalSys.BStrong = true)
     {A C X Xe : VarType} {c : Ann C} (y : Term σ Δ C c) {b : Ann Xe} (z : Term σ Δ Xe b)
     {a : Ann A} (s : Term σ Δ.boxIn A a) {v : VarSymb} (hv : Δ.ref v = some (.VTypeDia X))
     (θΨ : WFF σ (Ctx.empty.insert (.bnd 0) (.VTypeProd (.VTypeProd A X) (.VTypeBox C))) 1) :
     WFF.holeAt hs (Term.pair (Term.pair y z) (Term.pair (Term.boxtm s)
-        (Term.diatm v ⟨X, hv⟩ (Term.eta (v.step .dia) X (Ctx.ref_diaIn_of hv)))))
+        (Term.eta v (.VTypeDia X) hv)))
         (kThetaWF hS Xe θΨ) =
       WFF.neg (WFF.retxS hS v ⟨X, hv⟩ (.box C) y (WFF.holeAt ((hs.diaIn v).insert _)
         (Term.pair
@@ -432,25 +435,25 @@ theorem holeAt_kThetaWF {Δ : Ctx} {d : ℕ} (hs : Δ.SlotsFrom d) (hS : ModalSy
   unfold WFF.holeAt kThetaWF
   have h0 : (Subst.single (σ := σ) (Δ := Δ) (.bnd 0) (.tm (Term.pair (Term.pair y z)
       (Term.pair (Term.boxtm s)
-        (Term.diatm v ⟨X, hv⟩ (Term.eta (v.step .dia) X (Ctx.ref_diaIn_of hv))))))).at
+        (Term.eta v (.VTypeDia X) hv))))).at
       (.root (.bnd 0)) = .tm (Term.pair (Term.pair y z) (Term.pair (Term.boxtm s)
-        (Term.diatm v ⟨X, hv⟩ (Term.eta (v.step .dia) X (Ctx.ref_diaIn_of hv))))) := by
+        (Term.eta v (.VTypeDia X) hv))) := by
     change Subst.single _ _ (.root (.bnd 0)) = _
     exact Subst.single_self _ _
   have hθ : Subst.Ok (Ctx.empty.insert (.bnd 0)
       (.VTypeProd (.VTypeProd C Xe) (RShape.wit (.box A) X).ty))
       (Subst.single (σ := σ) (Δ := Δ) (.bnd 0) (.tm (Term.pair (Term.pair y z)
         (Term.pair (Term.boxtm s)
-          (Term.diatm v ⟨X, hv⟩ (Term.eta (v.step .dia) X (Ctx.ref_diaIn_of hv))))))) :=
+          (Term.eta v (.VTypeDia X) hv))))) :=
     Subst.ok_single (Ctx.empty_le Δ) rfl
   have hc := Subst.coh_single (σ := σ) (r := .bnd 0)
     (T := .VTypeProd (.VTypeProd C Xe) (RShape.wit (.box A) X).ty) (Ctx.RootFresh.empty _)
     (Ctx.empty_le Δ)
     (e := .tm (Term.pair (Term.pair y z) (Term.pair (Term.boxtm s)
-        (Term.diatm v ⟨X, hv⟩ (Term.eta (v.step .dia) X (Ctx.ref_diaIn_of hv)))))) rfl
+        (Term.eta v (.VTypeDia X) hv)))) rfl
   have hw : ((Subst.single (σ := σ) (Δ := Δ) (.bnd 0) (.tm (Term.pair (Term.pair y z)
       (Term.pair (Term.boxtm s)
-        (Term.diatm v ⟨X, hv⟩ (Term.eta (v.step .dia) X (Ctx.ref_diaIn_of hv))))))).at
+        (Term.eta v (.VTypeDia X) hv))))).at
       (.step (.step (.root (.bnd 0)) .snd) .snd)).idxAlong [] = v := by
     rw [Subst.at_proj _ _ rfl, Subst.at_proj _ _ rfl, h0]
     rfl
@@ -478,13 +481,13 @@ theorem holeAt_kThetaWF {Δ : Ctx} {d : ℕ} (hs : Δ.SlotsFrom d) (hS : ModalSy
         dsimp only [Subst.dia]
         rw [if_pos rfl, Subst.at_proj _ _ rfl, Subst.at_proj _ _ rfl, h0]
         change SubE.mono _ (SubE.diaBody v (SubE.tm (Term.diatm v _
-          (Term.eta (v.step .dia) X _)))) = _
+          (Term.eta v.content X _)))) = _
         rw [SubE.diaBody_diatm]
-        rfl
+        exact SubE.tm_sigma (sig_mono _
+          (Term.eta_congr (VarSymb.content_dia (by keepopt_off)) X _ _))
       · exact congrArg (Sigma.mk _) (Term.mono_eta _ _ _ _)
     · exact Term.subst_eta_renAt _ _ _ _ _ _ _ _ (Subst.under_at_slot _ (0 + 1) d _ _)
 
-omit [ModalSys.NoFour] in
 /-- At home, the hole formula read at the witnessed value, the home object and `x` is the negated
     conclusion along `x`. -/
 theorem holeRead_kThetaWF {Γ : Ctx} [Γ.NoSlots] (hS : ModalSys.BStrong = true) {x : VarSymb}
@@ -495,15 +498,23 @@ theorem holeRead_kThetaWF {Γ : Ctx} [Γ.NoSlots] (hS : ModalSys.BStrong = true)
         (Term.diatm x ⟨X, hX⟩ (Term.eta (x.step .dia) X (Ctx.ref_diaIn_of hX)))))
         (kThetaWF hS Xe θΨ) =
       WFF.neg (WFF.retx hS x ⟨X, hX⟩ y (kPsiX hX sb θΨ)) := by
-  rw [WFF.holeRead_eq_holeAt, holeAt_kThetaWF _ hS y z sb hX]
-  rfl
+  -- `x`'s content is `x.dia` (4 is off), so the term is `x`'s η-expansion
+  have key : ∀ (e : VarSymb) (_ : e = x.content) (h : (Γ.diaIn x).ref e = some X),
+      WFF.holeRead (Term.pair (Term.pair y z)
+          (Term.pair (Term.boxtm sb) (Term.diatm x ⟨X, hX⟩ (Term.eta e X h))))
+        (kThetaWF hS Xe θΨ) =
+          WFF.neg (WFF.retx hS x ⟨X, hX⟩ y (kPsiX hX sb θΨ)) := by
+    intro e he _
+    subst he
+    rw [WFF.holeRead_eq_holeAt]
+    exact holeAt_kThetaWF _ hS y z sb hX θΨ
+  exact key _ (VarSymb.content_dia (by keepopt_off)).symm _
 
 section OpenXF
 
 variable {Γ : Ctx} [Γ.NoSlots] {x : VarSymb} {X A C Xe : VarType}
   (hX : Γ.ref x = some (.VTypeDia X)) {u : ℕ} (hu : (Γ.diaIn x).RootFresh (.free u))
 
-omit [ModalSys.NoFour] in
 /-- Opening `kPsiXF` at `u` reads `θΨ` at the home object, `x`'s content and `u`'s necessary
     part. -/
 theorem openFree_kPsiXF {a : Ann A} (sb : Term σ Γ.boxIn A a)
@@ -530,7 +541,6 @@ theorem openFree_kPsiXF {a : Ann A} (sb : Term σ Γ.boxIn A a)
     rfl
   · exact Term.subst_eta_renAt _ _ _ _ _ _ _ _ (by rw [Subst.at_proj _ _ rfl, h0]; rfl)
 
-omit [ModalSys.NoFour] in
 /-- Opening the doubly witnessed unit carrying `kThetaWF`: a returning possibility along `u`'s
     possible part, with `x` returned, whose body is, lifted, the negated unit along the possible
     part at `u`'s necessary part. -/
@@ -955,7 +965,11 @@ def Proof.kThetaDC_refute {Γ : Ctx} [Γ.Presented] (hS : ModalSys.BStrong = tru
     (Proof.conv (openFree_unitBodyDC_kThetaDC hu hS co ho sb θΨ)
       (Proof.and_elim_r (φ := WFF.openFree _ hu Ctx.NoSlots.slots (kPsiD sb θΨ))
         (Proof.lookup List.mem_cons_self)))
-    (Proof.conv (openFree_kPsiD hu sb θΨ) (Proof.and_elim_l (Proof.lookup List.mem_cons_self))))
+    (Proof.conv (by
+        refine (openFree_kPsiD hu sb θΨ).trans ?_
+        rw [WFF.holeRead_eq_holeAt, WFF.holeRead_eq_holeAt]
+        exact WFF.holeAt_congr _ (sig_pair rfl (sig_pair rfl (Term.sig_eta_dia _))) θΨ)
+      (Proof.and_elim_l (Proof.lookup List.mem_cons_self))))
 
 /-- ⭐**Leg forgetting at the witnessed shape, with companions**:
     `◇_x^{co}[⟨d, e⟩ ↦ t] Φ ⊢ ◇^{co}[⟨d, e⟩ ↦ t] Φ` for `Φ` over the `□` view, as
@@ -1018,14 +1032,13 @@ def kThetaWFC (hS : ModalSys.BStrong = true) {A C X : VarType} (co : List (List 
         (Term.eta (.root (.bnd 1)) (.VTypeBox C) (Ctx.ref_insert_root _ (.bnd 1) _)))
       θΨ))
 
-omit [ModalSys.NoFour] in
 theorem holeAt_kThetaWFC {Δ : Ctx} {d : ℕ} (hs : Δ.SlotsFrom d) (hS : ModalSys.BStrong = true)
     {A C X Xe : VarType} (co : List (List Step)) (ho : C.CompOk co) {c : Ann (C.compsFlat co)}
     (y : Term σ Δ (C.compsFlat co) c) {b : Ann Xe} (z : Term σ Δ Xe b)
     {a : Ann A} (s : Term σ Δ.boxIn A a) {v : VarSymb} (hv : Δ.ref v = some (.VTypeDia X))
     (θΨ : WFF σ (Ctx.empty.insert (.bnd 0) (.VTypeProd (.VTypeProd A X) (.VTypeBox C))) 1) :
     WFF.holeAt hs (Term.pair (Term.pair y z) (Term.pair (Term.boxtm s)
-        (Term.diatm v ⟨X, hv⟩ (Term.eta (v.step .dia) X (Ctx.ref_diaIn_of hv)))))
+        (Term.eta v (.VTypeDia X) hv)))
         (kThetaWFC hS co ho Xe θΨ) =
       WFF.neg (WFF.retxS hS v ⟨X, hv⟩ (.nec (.boxC C co ho)) y
         (WFF.holeAt ((hs.diaIn v).insert _)
@@ -1039,25 +1052,25 @@ theorem holeAt_kThetaWFC {Δ : Ctx} {d : ℕ} (hs : Δ.SlotsFrom d) (hS : ModalS
   unfold WFF.holeAt kThetaWFC
   have h0 : (Subst.single (σ := σ) (Δ := Δ) (.bnd 0) (.tm (Term.pair (Term.pair y z)
       (Term.pair (Term.boxtm s)
-        (Term.diatm v ⟨X, hv⟩ (Term.eta (v.step .dia) X (Ctx.ref_diaIn_of hv))))))).at
+        (Term.eta v (.VTypeDia X) hv))))).at
       (.root (.bnd 0)) = .tm (Term.pair (Term.pair y z) (Term.pair (Term.boxtm s)
-        (Term.diatm v ⟨X, hv⟩ (Term.eta (v.step .dia) X (Ctx.ref_diaIn_of hv))))) := by
+        (Term.eta v (.VTypeDia X) hv))) := by
     change Subst.single _ _ (.root (.bnd 0)) = _
     exact Subst.single_self _ _
   have hθ : Subst.Ok (Ctx.empty.insert (.bnd 0)
       (.VTypeProd (.VTypeProd (C.compsFlat co) Xe) (RShape.wit (.box A) X).ty))
       (Subst.single (σ := σ) (Δ := Δ) (.bnd 0) (.tm (Term.pair (Term.pair y z)
         (Term.pair (Term.boxtm s)
-          (Term.diatm v ⟨X, hv⟩ (Term.eta (v.step .dia) X (Ctx.ref_diaIn_of hv))))))) :=
+          (Term.eta v (.VTypeDia X) hv))))) :=
     Subst.ok_single (Ctx.empty_le Δ) rfl
   have hc := Subst.coh_single (σ := σ) (r := .bnd 0)
     (T := .VTypeProd (.VTypeProd (C.compsFlat co) Xe) (RShape.wit (.box A) X).ty)
     (Ctx.RootFresh.empty _) (Ctx.empty_le Δ)
     (e := .tm (Term.pair (Term.pair y z) (Term.pair (Term.boxtm s)
-        (Term.diatm v ⟨X, hv⟩ (Term.eta (v.step .dia) X (Ctx.ref_diaIn_of hv)))))) rfl
+        (Term.eta v (.VTypeDia X) hv)))) rfl
   have hw : ((Subst.single (σ := σ) (Δ := Δ) (.bnd 0) (.tm (Term.pair (Term.pair y z)
       (Term.pair (Term.boxtm s)
-        (Term.diatm v ⟨X, hv⟩ (Term.eta (v.step .dia) X (Ctx.ref_diaIn_of hv))))))).at
+        (Term.eta v (.VTypeDia X) hv))))).at
       (.step (.step (.root (.bnd 0)) .snd) .snd)).idxAlong [] = v := by
     rw [Subst.at_proj _ _ rfl, Subst.at_proj _ _ rfl, h0]
     rfl
@@ -1086,13 +1099,13 @@ theorem holeAt_kThetaWFC {Δ : Ctx} {d : ℕ} (hs : Δ.SlotsFrom d) (hS : ModalS
         dsimp only [Subst.dia]
         rw [if_pos rfl, Subst.at_proj _ _ rfl, Subst.at_proj _ _ rfl, h0]
         change SubE.mono _ (SubE.diaBody v (SubE.tm (Term.diatm v _
-          (Term.eta (v.step .dia) X _)))) = _
+          (Term.eta v.content X _)))) = _
         rw [SubE.diaBody_diatm]
-        rfl
+        exact SubE.tm_sigma (sig_mono _
+          (Term.eta_congr (VarSymb.content_dia (by keepopt_off)) X _ _))
       · exact congrArg (Sigma.mk _) (Term.mono_eta _ _ _ _)
     · exact Term.subst_eta_renAt _ _ _ _ _ _ _ _ (Subst.under_at_slot _ (0 + 1) d _ _)
 
-omit [ModalSys.NoFour] in
 theorem holeRead_kThetaWFC {Γ : Ctx} [Γ.NoSlots] (hS : ModalSys.BStrong = true) {x : VarSymb}
     {X A C Xe : VarType} (hX : Γ.ref x = some (.VTypeDia X)) (co : List (List Step))
     (ho : C.CompOk co) {c : Ann (C.compsFlat co)} (y : Term σ Γ (C.compsFlat co) c)
@@ -1102,15 +1115,23 @@ theorem holeRead_kThetaWFC {Γ : Ctx} [Γ.NoSlots] (hS : ModalSys.BStrong = true
         (Term.diatm x ⟨X, hX⟩ (Term.eta (x.step .dia) X (Ctx.ref_diaIn_of hX)))))
         (kThetaWFC hS co ho Xe θΨ) =
       WFF.neg (WFF.retxS hS x ⟨X, hX⟩ (.nec (.boxC C co ho)) y (kPsiX hX sb θΨ)) := by
-  rw [WFF.holeRead_eq_holeAt, holeAt_kThetaWFC _ hS co ho y z sb hX]
-  rfl
+  -- `x`'s content is `x.dia` (4 is off), so the term is `x`'s η-expansion
+  have key : ∀ (e : VarSymb) (_ : e = x.content) (h : (Γ.diaIn x).ref e = some X),
+      WFF.holeRead (Term.pair (Term.pair y z)
+          (Term.pair (Term.boxtm sb) (Term.diatm x ⟨X, hX⟩ (Term.eta e X h))))
+        (kThetaWFC hS co ho Xe θΨ) =
+          WFF.neg (WFF.retxS hS x ⟨X, hX⟩ (.nec (.boxC C co ho)) y (kPsiX hX sb θΨ)) := by
+    intro e he _
+    subst he
+    rw [WFF.holeRead_eq_holeAt]
+    exact holeAt_kThetaWFC _ hS co ho y z sb hX θΨ
+  exact key _ (VarSymb.content_dia (by keepopt_off)).symm _
 
 section OpenXFC
 
 variable {Γ : Ctx} [Γ.NoSlots] {x : VarSymb} {X A C Xe : VarType}
   (hX : Γ.ref x = some (.VTypeDia X)) {u : ℕ} (hu : (Γ.diaIn x).RootFresh (.free u))
 
-omit [ModalSys.NoFour] in
 /-- Opening the doubly witnessed companion unit carrying `kThetaWFC`: a returning possibility
     along `u`'s possible part, with `x` returned, whose body is, lifted, the negated companion
     unit along the possible part at `u`'s necessary part. -/

@@ -33,11 +33,11 @@ def Proof.here_elimAtA {Γ : Ctx} [Γ.Presented] {Δ : List (WFF σ Γ 0)} [Moda
     (pb : Proof σ Γ Δ (WFF.boxx x ⟨A, hxA⟩ χ)) :
     Proof σ Γ Δ (WFF.realiseAtA hT x hxA t χ) :=
   Proof.here_elim hT x ⟨A, hxA⟩ t
-    (Term.eta (.step x .dia) A (Ctx.ref_diaIn_of hxA))
+    (Term.eta x.content A (Ctx.ref_diaIn_content hxA))
     (WFF.diaAbsA x hxA χ) ph
     (Proof.conv (congrArg (WFF.boxx x ⟨A, hxA⟩)
       ((WFF.viewReadAtA_diaAbsA x hxA χ).symm.trans
-        (WFF.viewReadTm_eta hxA (WFF.diaAbsA x hxA χ)).symm)) pb)
+        (WFF.viewReadTm_eta_content hxA (WFF.diaAbsA x hxA χ)).symm)) pb)
 
 /-- ⭐**Introduction, pinned at an arbitrary address**: `Here x t, χ(t) ⊢ ◇_x χ`. -/
 def Proof.here_introAtA {Γ : Ctx} [Γ.Presented] {Δ : List (WFF σ Γ 0)} [ModalSys.NoOpt]
@@ -49,10 +49,10 @@ def Proof.here_introAtA {Γ : Ctx} [Γ.Presented] {Δ : List (WFF σ Γ 0)} [Mod
     (pr : Proof σ Γ Δ (WFF.realiseAtA hT x hxA t χ)) :
     Proof σ Γ Δ (WFF.dia x ⟨A, hxA⟩ χ) :=
   Proof.conv (congrArg (WFF.dia x ⟨A, hxA⟩)
-      ((WFF.viewReadTm_eta hxA (WFF.diaAbsA x hxA χ)).trans
+      ((WFF.viewReadTm_eta_content hxA (WFF.diaAbsA x hxA χ)).trans
         (WFF.viewReadAtA_diaAbsA x hxA χ)))
     (Proof.here_intro hT x ⟨A, hxA⟩ t
-      (Term.eta (.step x .dia) A (Ctx.ref_diaIn_of hxA))
+      (Term.eta x.content A (Ctx.ref_diaIn_content hxA))
       (WFF.diaAbsA x hxA χ) ph pr)
 
 end V12M

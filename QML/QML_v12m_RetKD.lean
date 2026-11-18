@@ -106,7 +106,6 @@ theorem openFree_kPsiD {A C X : VarType} {a : Ann A} (sb : Term σ Γ.boxIn A a)
     (Term.subst_eta_renAt _ _ _ _ (.root (.bnd 0)) (.root (.free u)) _ _
       (by exact Subst.toFree_root _ _ _ _ _))) θΨ
 
-omit [ModalSys.NoFour] in
 /-- Opening the unit's conjunct along the possible part at `u`: a returning possibility along
     `u`'s possible part, whose body is the negated witnessed unit (`unitBodyW`) at `u`'s
     necessary object and content. -/
@@ -207,7 +206,11 @@ def Proof.retD_K {Γ : Ctx} [Γ.Presented] {Δ : List (WFF σ Γ 0)} (hS : Modal
   exact Proof.retx_absurd hS _ _ _ hu' (Proof.ret_unitW hS _ _ _ _ _ θΨ
     (Proof.conv (openFree_unitBodyD_kThetaD hu hS sb θΨ)
       (Proof.and_elim_r (Proof.lookup (List.mem_cons_of_mem _ List.mem_cons_self))))
-    (Proof.conv (openFree_kPsiD hu sb θΨ) (Proof.lookup List.mem_cons_self)))
+    (Proof.conv (by
+        refine (openFree_kPsiD hu sb θΨ).trans ?_
+        rw [WFF.holeRead_eq_holeAt, WFF.holeRead_eq_holeAt]
+        exact WFF.holeAt_congr _ (sig_pair rfl (sig_pair rfl (Term.sig_eta_dia _))) θΨ)
+      (Proof.lookup List.mem_cons_self)))
 
 /-- At a node every body at the witnessed shape is a hole formula at the roots' items and the
     slot (`pack2`). -/
@@ -288,7 +291,6 @@ section OpenC
 
 variable {Γ : Ctx} [Γ.NoSlots] {u : ℕ} (hu : Γ.boxIn.RootFresh (.free u))
 
-omit [ModalSys.NoFour] in
 /-- Opening the companion unit's conjunct along the possible part at `u`. -/
 theorem openFree_unitBodyDC_kThetaDC (hS : ModalSys.BStrong = true) {A C X : VarType}
     (co : List (List Step)) (ho : C.CompOk co) {a : Ann A} (sb : Term σ Γ.boxIn A a)
@@ -388,7 +390,11 @@ def Proof.retD_KC {Γ : Ctx} [Γ.Presented] {Δ : List (WFF σ Γ 0)} (hS : Moda
   exact Proof.retx_absurd hS _ _ _ hu' (Proof.ret_unitWC hS _ [] (Or.inl rfl) _ _ _ _ co ho θΨ
     (Proof.conv (openFree_unitBodyDC_kThetaDC hu hS co ho sb θΨ)
       (Proof.and_elim_r (Proof.lookup (List.mem_cons_of_mem _ List.mem_cons_self))))
-    (Proof.conv (openFree_kPsiD hu sb θΨ) (Proof.lookup List.mem_cons_self)))
+    (Proof.conv (by
+        refine (openFree_kPsiD hu sb θΨ).trans ?_
+        rw [WFF.holeRead_eq_holeAt, WFF.holeRead_eq_holeAt]
+        exact WFF.holeAt_congr _ (sig_pair rfl (sig_pair rfl (Term.sig_eta_dia _))) θΨ)
+      (Proof.lookup List.mem_cons_self)))
 
 /-- The K-law with a possible part at a node, at an object with companions, for any body. -/
 def Proof.retD_KC_node (hS : ModalSys.BStrong = true) {l : List VarType}

@@ -617,10 +617,12 @@ theorem WFF.instantiate_retxSlot (hS : ModalSys.BStrong = true) (y : VarSymb)
         rw [e, (((Ctx.NoSlots.slots (Γ := Γ)).diaIn y).rootFresh (Nat.zero_le 1)).root] at hv'
         cases hv')]
     match v, hv' with
+    | .step u .at, hv' =>
+        have := (Ctx.diaIn_at hv').1
+        rw [show ModalSys.keepOpt = false by keepopt_off] at this
+        cases this
     | .step u .dia, hv' =>
-        change (if u = y then _ else none) = _ at hv'
-        split_ifs at hv' with huy
-        subst huy
+        obtain ⟨-, rfl, -⟩ := Ctx.diaIn_dia hv'
         change SubE.Sim U _ (SubE.mono _ (if u = u then _ else _))
         rw [if_pos rfl, Subst.single_at_ne hy0]
         exact .refl _

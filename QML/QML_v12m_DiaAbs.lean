@@ -47,13 +47,14 @@ def WFF.hereRead {σ : Signature} {Γ : Ctx} [Γ.NoSlots] (hT : ModalSys.T = tru
 
 /-- The `□`-view formula `ψ` read inside `◇_c`, with the witness content in its hole. -/
 def WFF.viewRead {σ : Signature} {Γ : Ctx} [Γ.NoSlots] (c : ℕ) (hc : Γ.RootFresh (.free c))
-    (A : VarType) (ψ : WFF σ (Γ.boxIn.insert (.bnd 0) A) 1) :
+    (A : VarType) (ψ : WFF σ (Γ.boxIn.insert (.bnd 0) A) 1)
+    (hk : ModalSys.keepOpt = false := by keepopt_off) :
     WFF σ ((Γ.insert (.free c) (.VTypeDia A)).diaIn (.root (.free c))) 0 :=
   WFF.renameRoot (.bnd 0) ((Ctx.NoSlots.slots (Γ := Γ.boxIn)).rootFresh (le_refl 0))
     ((Ctx.le_insert hc.root (.VTypeDia A)).boxIn.trans
       (Ctx.le_boxIn_diaIn _ (.root (.free c))))
     (.step (.root (.free c)) .dia)
-    (Ctx.ref_diaIn_of (Ctx.ref_insert_root Γ (.free c) (.VTypeDia A)))
+    (Ctx.ref_diaIn_of (Ctx.ref_insert_root Γ (.free c) (.VTypeDia A)) hk)
     ((Ctx.NoSlots.slots (Γ := Γ.boxIn)).insert A) Ctx.NoSlots.slots ψ
 
 /-- ⭐The `□`-view hole formula `ψ` read inside `◇_x`, with the **view term** `b` in its hole.
@@ -213,25 +214,21 @@ variable {Γ : Ctx} {c : ℕ} {A : VarType}
 theorem diaIn_cases (hcA : Γ.ref (.root (.free c)) = some (.VTypeDia A))
     (hfr : ∀ v : VarSymb, v.rt = .free c → v ≠ .root (.free c) → Γ v = none) :
     ∀ {v : VarSymb} {T : VarType}, (Γ.diaIn (.root (.free c))) v = some T →
+      (hk : ModalSys.keepOpt = false := by keepopt_off) →
       (v = .step (.root (.free c)) .dia ∧ T = A) ∨
         ((∀ p, diaAbsIdx c (v.ext p) = v.ext p) ∧ Γ.boxIn v = some T ∧
           (∀ Δ : Ctx, diaAbs σ Δ c v = .ren v) ∧ ∀ r : Root, v ≠ .root r) := by
-  intro v T hv
+  intro v T hv hk
   match v with
   | .step u .dia =>
-      have hu : u = .root (.free c) := by
-        change (if u = .root (.free c) then
-          (match Γ.ref (.root (.free c)) with
-            | some (.VTypeDia X) => some X | _ => none) else none) = some T at hv
-        split_ifs at hv with h
-        exact h
-      subst hu
+      obtain ⟨-, rfl, hu⟩ := Ctx.diaIn_dia hv
       refine Or.inl ⟨rfl, ?_⟩
-      change (if (VarSymb.root (.free c)) = .root (.free c) then
-        (match Γ.ref (.root (.free c)) with
-          | some (.VTypeDia X) => some X | _ => none) else none) = some T at hv
-      rw [if_pos rfl, hcA] at hv
-      exact (Option.some.inj hv).symm
+      rw [hcA] at hu
+      exact (VarType.VTypeDia.inj (Option.some.inj hu)).symm
+  | .step u .at =>
+      have := (Ctx.diaIn_at hv).1
+      rw [hk] at this
+      cases this
   | .step u .box =>
       have hv' : Γ.boxIn (.step u .box) = some T := hv
       obtain ⟨_, hu⟩ := Ctx.boxIn_box hv'
@@ -414,6 +411,7 @@ theorem Term.mono_diaAbs {σ : Signature} {Γ Γ' : Ctx} [Γ.NoSlots] [Γ'.NoSlo
   | .step _ .fst => exact .refl _
   | .step _ .snd => exact .refl _
   | .step _ .here => exact .refl _
+  | .step _ .at => exact .refl _
 
 /-- Reading a hole term here commutes with weakening. -/
 theorem Term.mono_hereRead {σ : Signature} {Γ Γ' : Ctx} [Γ.NoSlots] [Γ'.NoSlots]
@@ -606,16 +604,18 @@ theorem Subst.IsRen.dia {σ : Signature} {ι : VarSymb → VarSymb} {Γ Δ : Ctx
   intro u U hlp hu
   match u, hu with
   | .step z .dia, hu =>
-      have hzx : z = x := by
-        change (if z = x then (match Γ.ref x with
-          | some (.VTypeDia Y) => some Y | _ => none) else none) = some U at hu
-        split_ifs at hu with h
-        exact h
-      subst hzx
+      obtain ⟨-, rfl, -⟩ := Ctx.diaIn_dia hu
       change (if z = z then (θ.at z).diaBody (ι z) else .hide) = _
       rw [if_pos rfl, hren z _ hx]
       change SubE.ren (.step (ι z) .dia) = _
       rw [hren.step hc hx Step.dia]
+  | .step z .at, hu =>
+      obtain ⟨hk, rfl, -⟩ := Ctx.diaIn_at hu
+      change (if h : ModalSys.keepOpt = true ∧ VarSymb.step x .keep = .step x .keep then
+        (θ.at x).keptAt h.1 (ι x) else .hide) = _
+      rw [dif_pos ⟨hk, rfl⟩, hren x _ hx]
+      change SubE.ren (.step (.step (ι x) .keep) .at) = _
+      exact congrArg SubE.ren (hren.ext hc hx [Step.keep, Step.at]).symm
   | .step z .box, hu =>
       obtain ⟨hk, hz⟩ := Ctx.boxIn_box (Γ := Γ) hu
       change ((θ.at z).unbox).mono _ = _
@@ -659,11 +659,15 @@ theorem Term.subst_eta_ren {σ : Signature} {ι : VarSymb → VarSymb} {Γ Δ : 
         (hren.box hθ hc) A v.inner (Ctx.ref_inner hv) (by rw [hin]; exact Ctx.ref_inner hw)
       exact (sig_boxtm hb).trans (sig_boxtm (Term.eta_congr hin A _ _))
   | .VTypeDia A, v, hv, hw => by
-      have hd : ι (.step v .dia) = .step (ι v) .dia := hren.step hc hv .dia
+      have hd : ι v.content = (ι v).content := by
+        unfold VarSymb.content
+        split_ifs
+        · exact hren.ext hc hv [Step.keep, Step.at]
+        · exact hren.step hc hv .dia
       have hwit : (θ.at v).idxAlong [] = ι v := by rw [hren v _ hv]; rfl
       have hb := Term.subst_eta_ren (θ.dia v (ι v)) (Subst.ok_dia hθ ⟨A, hv⟩ hwit)
         (Subst.coh_dia hθ hc ⟨A, hv⟩) (hren.dia hθ hc hv) A
-        (.step v .dia) (Ctx.ref_diaIn_of hv) (by rw [hd]; exact Ctx.ref_diaIn_of hw)
+        v.content (Ctx.ref_diaIn_content hv) (by rw [hd]; exact Ctx.ref_diaIn_content hw)
       exact (sig_diatm (hx := ⟨A, hw⟩) hb).trans
         (sig_diatm (hx := ⟨A, hw⟩) (hx' := ⟨A, hw⟩) (Term.eta_congr hd A _ _))
 
@@ -671,10 +675,12 @@ theorem Term.subst_eta_ren {σ : Signature} {ι : VarSymb → VarSymb} {Γ Δ : 
     `WFF.viewRead` is the case of a context that has just declared it. -/
 def WFF.viewReadAt {σ : Signature} {Γ : Ctx} [Γ.NoSlots] (c : ℕ) {A : VarType}
     (hcA : Γ.ref (.root (.free c)) = some (.VTypeDia A))
-    (ψ : WFF σ (Γ.boxIn.insert (.bnd 0) A) 1) : WFF σ (Γ.diaIn (.root (.free c))) 0 :=
+    (ψ : WFF σ (Γ.boxIn.insert (.bnd 0) A) 1) (hk : ModalSys.keepOpt = false := by keepopt_off) :
+    WFF σ (Γ.diaIn (.root (.free c))) 0 :=
   WFF.renameRoot (.bnd 0) ((Ctx.NoSlots.slots (Γ := Γ.boxIn)).rootFresh (le_refl 0))
     (Ctx.le_boxIn_diaIn Γ (.root (.free c))) (.step (.root (.free c)) .dia)
-    (Ctx.ref_diaIn_of hcA) ((Ctx.NoSlots.slots (Γ := Γ.boxIn)).insert A) Ctx.NoSlots.slots ψ
+    (Ctx.ref_diaIn_of hcA hk) ((Ctx.NoSlots.slots (Γ := Γ.boxIn)).insert A) Ctx.NoSlots.slots
+    ψ
 
 /-- Abstracting and then reading back is the identity substitution. -/
 theorem Subst.sim_diaAbs_viewRead {σ : Signature} {Γ : Ctx} {c : ℕ} {A : VarType}

@@ -1320,6 +1320,15 @@ theorem rden_eta_realised [ModalSys.NoOpt] {w : World σ N₀} {x : VarSymb} (hr
     (rden w k (Ctx.Le.refl _) (Term.eta x (.VTypeDia hr.data.A) hdecl)).2
         ⟨⟨w, ⟨R.refl hr.T w⟩⟩, self_mem_extent hr⟩ =
       rden w hr.data.i₀ (Ctx.Le.refl _) hr.data.t₀ := by
+  -- `x`'s content is `x.dia` (`Opt` is off)
+  suffices key : ∀ (e : VarSymb) (_ : e = x.content)
+      (h : ((w.L.ctx k).diaIn x).ref e = some hr.data.A),
+      (rden w k (Ctx.Le.refl _) (Term.diatm x ⟨_, hdecl⟩ (Term.eta e hr.data.A h))).2
+        ⟨⟨w, ⟨R.refl hr.T w⟩⟩, self_mem_extent hr⟩ =
+      rden w hr.data.i₀ (Ctx.Le.refl _) hr.data.t₀ from key _ rfl _
+  intro e he _
+  rw [VarSymb.content_dia (by keepopt_off)] at he
+  subst he
   by_cases h4 : TFour
   · exact (rden_diatm_tFour h4 (Ctx.Le.refl _) ⟨hr.data.A, hdecl⟩
       (Term.eta (.step x .dia) hr.data.A (Ctx.ref_diaIn_of hdecl))

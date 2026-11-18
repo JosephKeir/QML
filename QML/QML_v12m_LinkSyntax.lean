@@ -29,11 +29,12 @@ def WFF.linkHole {Γ : Ctx} {d : ℕ} (hs : Γ.SlotsFrom d) {D : DShape} {a : An
 
 /-- ⭐`◇_d χ(d.dia)` for the slot `d : ◇A` of a link at depth `d`. -/
 def WFF.sideDia {Γ : Ctx} {d : ℕ} (hs : Γ.SlotsFrom d) {A : VarType}
-    (χ : WFF σ (Ctx.empty.insert (.bnd 0) A) 1) :
+    (χ : WFF σ (Ctx.empty.insert (.bnd 0) A) 1) (hk : ModalSys.keepOpt = false := by keepopt_off) :
     WFF σ (Γ.boxIn.insert (.bnd d) (.VTypeDia A)) (d + 1) :=
   .dia (.root (.bnd d)) ⟨A, Ctx.ref_insert_root _ _ _⟩
     (WFF.holeAt ((hs.boxIn.insert _).diaIn _)
-      (Term.eta (.step (.root (.bnd d)) .dia) A (Ctx.ref_diaIn_of (Ctx.ref_insert_root _ _ _)))
+      (Term.eta (.step (.root (.bnd d)) .dia) A
+        (Ctx.ref_diaIn_of (Ctx.ref_insert_root _ _ _) hk))
       χ)
 
 /-- ⭐`□[d ↦ t] χ(⟨n.box, d⟩)` at depth `d` of `Γ`: the link, with the values of a necessary

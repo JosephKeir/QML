@@ -39,9 +39,9 @@ theorem applyG_keep_eta {Γ : Ctx} : ∀ {T : VarType} (hk : T.keepable = true) 
       sig_boxtm (sig_boxtm ((Term.shift_eta (Ctx.shifts_boxIn_boxIn hF Γ) r.inner B
         (Ctx.ref_inner h)).trans (Term.eta_congr (VarSymb.inner_shift_zero r) B _ _)))
   | .VTypeDia B, _, r, h =>
-      sig_boxtm (sig_diatm ((Term.shift_eta (Ctx.shifts_diaIn_keep hF Γ r) (.step r .dia) B
-        (Ctx.ref_diaIn_of h)).trans
-          (Term.eta_congr (VarSymb.shift_level_zero (s := .dia) rfl) B _ _)))
+      sig_boxtm (sig_diatm ((Term.shift_eta (Ctx.shifts_diaIn_keep hF Γ r) r.content B
+        (Ctx.ref_diaIn_content h)).trans
+          (Term.eta_congr (VarSymb.shift_content_zero r) B _ _)))
   | .Var, hk, _, _ => (Bool.false_ne_true hk).elim
   | .VTypeOne, hk, _, _ => (Bool.false_ne_true hk).elim
   | .VTypeProd _ _, hk, _, _ => (Bool.false_ne_true hk).elim

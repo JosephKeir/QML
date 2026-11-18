@@ -707,28 +707,119 @@ theorem SubE.Sim.symm {Δ : Ctx} {U : VarType} {e e' : SubE σ Δ} (h : SubE.Sim
 /-- ⭐Substituting into the bridge: into the `□` and then the view of the witness `u` is into the
     `◇_u`, weakened (`Subst.simT_dia_box_optIn`). -/
 theorem WFF.subst_diaOpt_mono {ι : VarSymb → VarSymb} {Γ Δ : Ctx} (θ : Subst σ Δ)
-    (hθ : Subst.Ok Γ θ) (hc : Subst.Coh ι Γ θ) (hO : ModalSys.Opt = true) {u : VarSymb}
+    (hθ : Subst.Ok Γ θ) (hc : Subst.Coh ι Γ θ) (hO : ModalSys.Opt = true)
+    (hk : ModalSys.keepOpt = false) {u : VarSymb}
     {X : VarType} (hu : Γ.ref u = some (.VTypeDia X)) (hw : (θ.at u).idxAlong [] = ι u)
     {Y : VarType} (hY : Δ.ref (ι u) = some (.VTypeDia Y)) (hΓ : Γ.SlotsFrom 0)
     (hΔd : (Δ.diaIn (ι u)).SlotsFrom 0) (hΔo : (Δ.boxIn.optIn (ι u)).SlotsFrom 0)
     (φ : WFF σ (Γ.diaIn u) 0) :
     WFF.subst ι (θ.box.optIn u (ι u))
-        (Subst.ok_optIn (Subst.ok_box hθ) hO (Ctx.boxIn_wit.mpr ⟨hO, hu⟩)
-          ((Subst.coh_box hθ hc).wit hO u X (Ctx.boxIn_wit.mpr ⟨hO, hu⟩) []))
-        (Subst.coh_optIn (Subst.ok_box hθ) (Subst.coh_box hθ hc) hO (Ctx.boxIn_wit.mpr ⟨hO, hu⟩))
-        (hΓ.boxIn.optIn u) hΔo (WFF.mono (Ctx.le_diaIn_boxIn_optIn hO hu) φ) =
-      WFF.mono (Ctx.le_diaIn_boxIn_optIn hO hY)
+        (Subst.ok_optIn (Subst.ok_box hθ) hO (Ctx.boxIn_wit.mpr ⟨hO, hk, hu⟩)
+          ((Subst.coh_box hθ hc).wit hO u X (Ctx.boxIn_wit.mpr ⟨hO, hk, hu⟩) []))
+        (Subst.coh_optIn (Subst.ok_box hθ) (Subst.coh_box hθ hc) hO
+          (Ctx.boxIn_wit.mpr ⟨hO, hk, hu⟩))
+        (hΓ.boxIn.optIn u) hΔo (WFF.mono (Ctx.le_diaIn_boxIn_optIn hO hu hk) φ) =
+      WFF.mono (Ctx.le_diaIn_boxIn_optIn hO hY hk)
         (WFF.subst ι (θ.dia u (ι u)) (Subst.ok_dia hθ ⟨X, hu⟩ hw) (Subst.coh_dia hθ hc ⟨X, hu⟩)
           (hΓ.diaIn u) hΔd φ) :=
   WFF.subst_mono_eq _ _ (θ.dia u (ι u)) _ _ (θ.box.optIn u (ι u)) _ _ (hΓ.diaIn u)
     (hΓ.boxIn.optIn u) hΔd hΔo
-    ⟨fun v T hv => (Subst.simT_dia_box_optIn hθ hO hu (Ctx.le_diaIn_boxIn_optIn hO hY) v T
+    ⟨fun v T hv => (Subst.simT_dia_box_optIn hθ hO hk hu (Ctx.le_diaIn_boxIn_optIn hO hY hk) v T
       hv).symm, fun _ _ _ _ => by
         change WitE.Sim _ ((θ.box.wit _).mono (Ctx.le_optIn Δ.boxIn (ι u)))
           ((((θ.at _).toWit).mono (Ctx.le_boxIn_diaIn Δ (ι u))).mono
-            (Ctx.le_diaIn_boxIn_optIn hO hY))
+            (Ctx.le_diaIn_boxIn_optIn hO hY hk))
         rw [WitE.mono_mono]
         exact .refl _⟩ φ
+
+/-- Under T and 4 with `Opt` (docs §12.53): on the `◇_z` view, the `□` view of `θ` with the kept
+    object `z.keep` opened at the identity as `w.keep` is `θ.dia z w`, weakened — the bridge's
+    substitution (`WFF.subst_diaOpt`). -/
+theorem Subst.simT_optInT_dia {Γ Δ : Ctx} {θ : Subst σ Δ}
+    (hk : ModalSys.keepOpt = true) (z : VarSymb) {w : VarSymb}
+    (L : (Δ.diaIn w).Le (Δ.boxIn.optInT (.step w .keep))) :
+    Subst.SimT (Γ.diaIn z) (θ.box.optInT (.step z .keep) (.step w .keep))
+      ((θ.dia z w).mono L) := by
+  refine Subst.simT_of ?_
+  intro v T _ hv
+  match v with
+  | .step u .dia =>
+      have := (Ctx.diaIn_dia hv).1
+      rw [hk] at this
+      cases this
+  | .step u .at =>
+      obtain ⟨-, rfl, -⟩ := Ctx.diaIn_at hv
+      change SubE.Sim T ((θ.box.optInT (.step z .keep) (.step w .keep))
+          (.step (.step z .keep) .at))
+        (SubE.mono L (if h : ModalSys.keepOpt = true ∧ VarSymb.step z .keep = .step z .keep then
+          (θ.at z).keptAt h.1 w else SubE.hide))
+      rw [dif_pos ⟨hk, rfl⟩, Subst.optInT_content, Subst.at_nonproj _ rfl]
+      unfold SubE.keptAt
+      change SubE.Sim T (SubE.atBody _ ((θ.at z).keepE))
+        (SubE.mono L (SubE.mono _ (SubE.atBody _ (θ.at z).keepE)))
+      rw [SubE.mono_mono, SubE.mono_refl]
+      exact .refl _
+  | .step u .box =>
+      change SubE.Sim T ((θ.box.optInT _ _) (.step u .box))
+        (SubE.mono L (((θ.at u).unbox).mono (Ctx.le_boxIn_diaIn Δ w)))
+      rw [Subst.optInT_ne _ _ (fun h => by cases h)]
+      change SubE.Sim T (SubE.mono _ ((θ.at u).unbox)) _
+      simp only [SubE.mono_mono]
+      exact .refl _
+  | .step u .keep =>
+      change SubE.Sim T ((θ.box.optInT _ _) (.step u .keep))
+        (SubE.mono L (((θ.at u).keepE).mono (Ctx.le_boxIn_diaIn Δ w)))
+      rw [Subst.optInT_ne _ _ (fun h => by cases h)]
+      change SubE.Sim T (SubE.mono _ ((θ.at u).keepE)) _
+      simp only [SubE.mono_mono]
+      exact .refl _
+  | .root _ => cases hv
+  | .step _ .fst => cases hv
+  | .step _ .snd => cases hv
+  | .step _ .here => cases hv
+
+/-- ⭐**The bridge's formula is closed under substitution**, in both its forms (`WFF.diaOpt`):
+    along the arrow by `WFF.subst_diaOpt_mono`; at the identity (T and 4 with `Opt`) the kept
+    object `u.keep` goes to `(ι u).keep` (`Subst.coh_keep_dia`) and the view's substitution is
+    `θ.dia`'s, weakened (`Subst.simT_optInT_dia`). -/
+theorem WFF.subst_diaOpt {ι : VarSymb → VarSymb} {Γ Δ : Ctx} (θ : Subst σ Δ)
+    (hθ : Subst.Ok Γ θ) (hc : Subst.Coh ι Γ θ) (hO : ModalSys.Opt = true) {u : VarSymb}
+    (hu : ∃ X, Γ.ref u = some (.VTypeDia X)) (hw : (θ.at u).idxAlong [] = ι u)
+    (hwu : ∃ Y, Δ.ref (ι u) = some (.VTypeDia Y)) (hΓ : Γ.SlotsFrom 0) (hΔ : Δ.SlotsFrom 0)
+    (φ : WFF σ (Γ.diaIn u) 0) :
+    WFF.subst ι θ hθ hc hΓ hΔ (WFF.diaOpt hO u hu φ) =
+      WFF.diaOpt hO (ι u) hwu
+        (WFF.subst ι (θ.dia u (ι u)) (Subst.ok_dia hθ hu hw) (Subst.coh_dia hθ hc hu)
+          (hΓ.diaIn u) (hΔ.diaIn (ι u)) φ) := by
+  obtain ⟨X, hX⟩ := id hu
+  obtain ⟨Y, hY⟩ := id hwu
+  by_cases hk : ModalSys.keepOpt = true
+  · obtain ⟨hk', -⟩ := ModalSys.keepOpt_flags hk
+    obtain ⟨hT, hF⟩ := ModalSys.keepOnly_flags hk'
+    rw [WFF.diaOpt_ident hO hk u hu φ, WFF.diaOpt_ident hO hk (ι u) hwu _]
+    have hb : Γ.boxIn.witT (.step u .keep) = some X :=
+      Ctx.witT_of hT hO ((Ctx.ref_nonproj _ rfl).trans (Ctx.boxIn_keep_of' hF hX rfl))
+    have hι : ι (.step u .keep) = .step (ι u) .keep := Subst.coh_keep_dia hθ hc hX
+    have hwk : (θ.box.at (.step u .keep)).idxAlong [] = .step (ι u) .keep :=
+      Subst.idx_box_keep_dia hF hθ hc hX
+    have hθ₁ := Subst.ok_optInT (Subst.ok_box hθ) hb hwk
+    have hc₁ : Subst.Coh ι (Γ.boxIn.optInT (.step u .keep))
+        (θ.box.optInT (.step u .keep) (.step (ι u) .keep)) :=
+      hι ▸ Subst.coh_optInT (Subst.ok_box hθ) (Subst.coh_box hθ hc) hb
+    have L := Ctx.le_diaIn_optInT hk Δ (ι u)
+    change (WFF.box (WFF.subst ι θ.box (Subst.ok_box hθ) (Subst.coh_box hθ hc) hΓ.boxIn hΔ.boxIn
+      (WFF.optx hO .ident (.step u .keep) (Ctx.boxIn_witT_keep hk hu)
+        (WFF.mono (Ctx.le_diaIn_optInT hk Γ u) φ))).neg).neg = _
+    rw [WFF.subst_optxT_eq θ.box (Subst.ok_box hθ) (Subst.coh_box hθ hc) hΓ.boxIn hΔ.boxIn hO
+      (.step u .keep) (Ctx.boxIn_witT_keep hk hu) _ hι (Ctx.boxIn_witT_keep hk hwu) hθ₁ hc₁]
+    refine congrArg (fun χ => (WFF.box (WFF.optx hO .ident _ _ χ).neg).neg) ?_
+    exact WFF.subst_mono_eq _ _ (θ.dia u (ι u)) _ _ _ _ _ _ _ _ _
+      ⟨Subst.simT_optInT_dia hk u L, fun _ y _ hy =>
+        absurd (Ctx.boxIn_wit.mp hy).2.1 (by rw [hk]; decide)⟩ φ
+  · have hk' : ModalSys.keepOpt = false := Bool.eq_false_iff.mpr hk
+    rw [WFF.diaOpt_arrow hO u hu φ hk', WFF.diaOpt_arrow hO (ι u) hwu _ hk']
+    exact congrArg (fun χ => (WFF.box (WFF.optx hO .arrow (ι u) _ χ).neg).neg)
+      (WFF.subst_diaOpt_mono θ hθ hc hO hk' hX hw hY hΓ (hΔ.diaIn _) (hΔ.boxIn.optIn _) φ)
 
 /-- Substituting into pair elimination's formula: the components go to the projections. -/
 theorem WFF.subst_bindPair {ι : VarSymb → VarSymb} {Γ Δ : Ctx} (u₁ u₂ z : ℕ) (hu : u₁ ≠ u₂)
@@ -1083,7 +1174,8 @@ with `χ(t) = WFF.realiseAt`.
 /-- ⭐The general reading at the witness content is the pinned one: the two substitutions send the
     slot to `x.dia` as a term and as a renaming, which is exactly `SubE.Sim.eta_ren`. -/
 theorem WFF.viewReadTm_eta {Γ : Ctx} [Γ.NoSlots] {x : VarSymb} {A : VarType}
-    (hx : Γ.ref x = some (.VTypeDia A)) (ψ : WFF σ (Γ.boxIn.insert (.bnd 0) A) 1) :
+    (hx : Γ.ref x = some (.VTypeDia A)) (ψ : WFF σ (Γ.boxIn.insert (.bnd 0) A) 1)
+    (hk : ModalSys.keepOpt = false := by keepopt_off) :
     WFF.viewReadTm (Term.eta (.step x .dia) A (Ctx.ref_diaIn_of hx)) ψ =
       WFF.renameRoot (.bnd 0) ((Ctx.NoSlots.slots (Γ := Γ.boxIn)).rootFresh (le_refl 0))
         (Ctx.le_boxIn_diaIn Γ x) (.step x .dia) (Ctx.ref_diaIn_of hx)
@@ -1101,6 +1193,26 @@ theorem WFF.viewReadTm_eta {Γ : Ctx} [Γ.NoSlots] {x : VarSymb} {A : VarType}
   · rw [Subst.single_ne _ hvr, Subst.single_ne _ hvr]
     exact .refl _
 
+/-- `WFF.viewReadTm_eta` at `x`'s content (`VarSymb.content`, the subject of `WFF.hereAt`'s
+    η-term), which is `x.dia` when T and 4 with `Opt` are not both on. -/
+theorem WFF.viewReadTm_eta_content {Γ : Ctx} [Γ.NoSlots] {x : VarSymb} {A : VarType}
+    (hx : Γ.ref x = some (.VTypeDia A)) (ψ : WFF σ (Γ.boxIn.insert (.bnd 0) A) 1)
+    (hk : ModalSys.keepOpt = false := by keepopt_off) :
+    WFF.viewReadTm (Term.eta x.content A (Ctx.ref_diaIn_content hx)) ψ =
+      WFF.renameRoot (.bnd 0) ((Ctx.NoSlots.slots (Γ := Γ.boxIn)).rootFresh (le_refl 0))
+        (Ctx.le_boxIn_diaIn Γ x) (.step x .dia) (Ctx.ref_diaIn_of hx hk)
+        ((Ctx.NoSlots.slots (Γ := Γ.boxIn)).insert A) (Ctx.NoSlots.slots (Γ := Γ.diaIn x)) ψ := by
+  have key : ∀ (c : VarSymb) (_ : c = .step x .dia) (h : (Γ.diaIn x).ref c = some A),
+      WFF.viewReadTm (Term.eta c A h) ψ =
+        WFF.renameRoot (.bnd 0) ((Ctx.NoSlots.slots (Γ := Γ.boxIn)).rootFresh (le_refl 0))
+          (Ctx.le_boxIn_diaIn Γ x) (.step x .dia) (Ctx.ref_diaIn_of hx hk)
+          ((Ctx.NoSlots.slots (Γ := Γ.boxIn)).insert A) (Ctx.NoSlots.slots (Γ := Γ.diaIn x))
+          ψ := by
+    intro c hc _
+    subst hc
+    exact WFF.viewReadTm_eta hx ψ hk
+  exact key _ (VarSymb.content_dia hk) _
+
 /-- ⭐**Elimination, pinned at an address**: `Here x t, □_x χ ⊢ χ(t)`, the rule strong T's canonical
     model states as `RealDatum.spec`.  Every view formula is its abstraction read back
     (`WFF.viewReadAt_diaAbs`), so the hole formula is `WFF.diaAbs`. -/
@@ -1114,11 +1226,11 @@ def Proof.here_elimAt {Γ : Ctx} [Γ.NoSlots] {Δ : List (WFF σ Γ 0)} [ModalSy
     (pb : Proof σ Γ Δ (WFF.boxx (.root (.free c)) ⟨A, hcA⟩ χ)) :
     Proof σ Γ Δ (WFF.realiseAt hT c hcA hfr t χ) :=
   Proof.here_elim hT (.root (.free c)) ⟨A, hcA⟩ t
-    (Term.eta (.step (.root (.free c)) .dia) A (Ctx.ref_diaIn_of hcA))
+    (Term.eta (VarSymb.root (.free c)).content A (Ctx.ref_diaIn_content hcA))
     (WFF.diaAbs c hcA hfr χ) ph
     (Proof.conv (congrArg (WFF.boxx (.root (.free c)) ⟨A, hcA⟩)
       (((WFF.viewReadAt_diaAbs c hcA hfr χ).symm.trans
-        (WFF.viewReadTm_eta hcA (WFF.diaAbs c hcA hfr χ)).symm))) pb)
+        (WFF.viewReadTm_eta_content hcA (WFF.diaAbs c hcA hfr χ)).symm))) pb)
 
 /-- ⭐**Introduction, pinned at an address**: `Here x t, χ(t) ⊢ ◇_x χ`. -/
 def Proof.here_introAt {Γ : Ctx} [Γ.NoSlots] {Δ : List (WFF σ Γ 0)} [ModalSys.NoOpt] (hT :
@@ -1131,10 +1243,10 @@ def Proof.here_introAt {Γ : Ctx} [Γ.NoSlots] {Δ : List (WFF σ Γ 0)} [ModalS
     (pr : Proof σ Γ Δ (WFF.realiseAt hT c hcA hfr t χ)) :
     Proof σ Γ Δ (WFF.dia (.root (.free c)) ⟨A, hcA⟩ χ) :=
   Proof.conv (congrArg (WFF.dia (.root (.free c)) ⟨A, hcA⟩)
-      ((WFF.viewReadTm_eta hcA (WFF.diaAbs c hcA hfr χ)).trans
+      ((WFF.viewReadTm_eta_content hcA (WFF.diaAbs c hcA hfr χ)).trans
         (WFF.viewReadAt_diaAbs c hcA hfr χ)))
     (Proof.here_intro hT (.root (.free c)) ⟨A, hcA⟩ t
-      (Term.eta (.step (.root (.free c)) .dia) A (Ctx.ref_diaIn_of hcA))
+      (Term.eta (VarSymb.root (.free c)).content A (Ctx.ref_diaIn_content hcA))
       (WFF.diaAbs c hcA hfr χ) ph pr)
 
 /-! ## `Here` at a pair content, componentwise -/
@@ -1580,11 +1692,12 @@ theorem WFF.subst_linkHole (hV : ModalSys.Five = true) (hN : ModalSys.Four = fal
 /-- ⭐**`◇_d χ(d.dia)` is fixed by substitution**: the slot `d` goes to the slot. -/
 theorem WFF.subst_sideDia {ι : VarSymb → VarSymb} {Γ Δ : Ctx} {d d' : ℕ} (θ : Subst σ Δ)
     (hθ : Subst.Ok Γ θ) (hc : Subst.Coh ι Γ θ) (hΓ : Γ.SlotsFrom d) (hΔ : Δ.SlotsFrom d')
-    {A : VarType} (χ : WFF σ (Ctx.empty.insert (.bnd 0) A) 1) :
+    {A : VarType} (χ : WFF σ (Ctx.empty.insert (.bnd 0) A) 1)
+    (hk : ModalSys.keepOpt = false := by keepopt_off) :
     WFF.subst (VarSymb.shiftSlot ι d d') (θ.box.under d d' (.VTypeDia A) hΔ.boxIn.root)
       (Subst.ok_under (Subst.ok_box hθ) _ hΔ.boxIn.root)
       (Subst.coh_under (Subst.ok_box hθ) (Subst.coh_box hθ hc) hΓ.boxIn _ hΔ.boxIn.root)
-      (hΓ.boxIn.insert _) (hΔ.boxIn.insert _) (WFF.sideDia hΓ χ) = WFF.sideDia hΔ χ := by
+      (hΓ.boxIn.insert _) (hΔ.boxIn.insert _) (WFF.sideDia hΓ χ hk) = WFF.sideDia hΔ χ hk := by
   have hι := VarSymb.shiftSlot_root ι d d'
   have hat := Subst.under_at_slot θ.box d d' (.VTypeDia A) hΔ.boxIn.root
   -- the witness goes to the slot; the body is the hole filled with the slot's content
@@ -1599,13 +1712,13 @@ theorem WFF.subst_sideDia {ι : VarSymb → VarSymb} {Γ Δ : Ctx} {d d' : ℕ} 
       WFF.subst (VarSymb.shiftSlot ι d d') (θ.box.under d d' (.VTypeDia A) hΔ.boxIn.root)
         (Subst.ok_under (Subst.ok_box hθ) _ hΔ.boxIn.root)
         (Subst.coh_under (Subst.ok_box hθ) (Subst.coh_box hθ hc) hΓ.boxIn _ hΔ.boxIn.root)
-        (hΓ.boxIn.insert _) (hΔ.boxIn.insert _) (WFF.sideDia hΓ χ) =
+        (hΓ.boxIn.insert _) (hΔ.boxIn.insert _) (WFF.sideDia hΓ χ hk) =
       .dia z P (WFF.subst (VarSymb.shiftSlot ι d d')
         ((θ.box.under d d' (.VTypeDia A) hΔ.boxIn.root).dia (.root (.bnd d)) z) hθz hcz
         ((hΓ.boxIn.insert _).diaIn _) hsz
         (WFF.holeAt ((hΓ.boxIn.insert _).diaIn _)
           (Term.eta (.step (.root (.bnd d)) .dia) A
-            (Ctx.ref_diaIn_of (Ctx.ref_insert_root _ _ _))) χ)) := by
+            (Ctx.ref_diaIn_of (Ctx.ref_insert_root _ _ _) hk)) χ)) := by
     rintro z rfl P hθz hcz hsz
     rfl
   have hw : ((θ.box.under d d' (.VTypeDia A) hΔ.boxIn.root).at (.root (.bnd d))).idxAlong [] =
@@ -1816,16 +1929,18 @@ theorem Subst.dia_at_inner_ren {Γ Δ : Ctx} (θ : Subst σ Δ) (x y : VarSymb) 
 
 /-- Substituting the counit's body of a possible part leaves it alone: both its holes are the
     slot's own addresses. -/
-theorem WFF.subst_counitBodyD {ι : VarSymb → VarSymb} {Γ Δ : Ctx} [Γ.NoSlots] [Δ.NoSlots]
+theorem WFF.subst_counitBodyD {ι : VarSymb → VarSymb} {Γ Δ : Ctx} [Γ.NoSlots]
+    [Δ.NoSlots]
     (θ : Subst σ Δ) (hθ : Subst.Ok Γ θ) (hc : Subst.Coh ι Γ θ) (hΓ : Γ.SlotsFrom 0)
     (hΔ : Δ.SlotsFrom 0) {C X : VarType}
-    (ψ : WFF σ (Ctx.empty.insert (.bnd 0) (.VTypeProd C X)) 1) :
+    (ψ : WFF σ (Ctx.empty.insert (.bnd 0) (.VTypeProd C X)) 1)
+    (hk : ModalSys.keepOpt = false := by keepopt_off) :
     WFF.subst (VarSymb.shiftSlot ι 0 0)
         (θ.box.under 0 0 (RShape.wit (.box C) X).ty hΔ.boxIn.root)
         (Subst.ok_under (Subst.ok_box hθ) _ hΔ.boxIn.root)
         (Subst.coh_under (Subst.ok_box hθ) (Subst.coh_box hθ hc) hΓ.boxIn _ hΔ.boxIn.root)
-        (hΓ.boxIn.insert _) (hΔ.boxIn.insert _) (WFF.counitBodyD (Γ := Γ) ψ) =
-      WFF.counitBodyD (Γ := Δ) ψ := by
+        (hΓ.boxIn.insert _) (hΔ.boxIn.insert _) (WFF.counitBodyD (Γ := Γ) ψ hk) =
+      WFF.counitBodyD (Γ := Δ) ψ hk := by
   have hu := Ctx.ref_insert_root Γ.boxIn (.bnd 0) (RShape.wit (.box C) X).ty
   have hsnd := Ctx.ref_snd_of hu
   have hθ' := Subst.ok_under (d := 0) (Subst.ok_box hθ) (RShape.wit (.box C) X).ty
@@ -1857,18 +1972,6 @@ theorem sig_mono {Γ Γ' : Ctx} (h : Γ.Le Γ') {T : VarType} {a a' : Ann T} {t 
   cases e
   rfl
 
-/-- `WFF.subst` at `◇⁰ᵀ_y` where the image of `y` is known to be `z`. -/
-theorem WFF.subst_optxT_eq {ι : VarSymb → VarSymb} {Γ Δ : Ctx} {d d' : ℕ}
-    (θ : Subst σ Δ) (hθ : Subst.Ok Γ θ) (hc : Subst.Coh ι Γ θ) (hΓ : Γ.SlotsFrom d)
-    (hΔ : Δ.SlotsFrom d') (hO : ModalSys.Opt = true) (y : VarSymb)
-    (hy : ∃ X, Γ.witT y = some X) (φ : WFF σ (Γ.optInT y) d) {z : VarSymb} (hz : ι y = z)
-    (hz' : ∃ X, Δ.witT z = some X) (hθz : Subst.Ok (Γ.optInT y) (θ.optInT y z))
-    (hcz : Subst.Coh ι (Γ.optInT y) (θ.optInT y z)) :
-    WFF.subst ι θ hθ hc hΓ hΔ (.optx hO .ident y hy φ) =
-      .optx hO .ident z hz'
-        (WFF.subst ι (θ.optInT y z) hθz hcz (hΓ.optInT y) (hΔ.optInT z) φ) := by
-  subst hz
-  rfl
 
 /-- ⭐**Strong T's hypothesis is closed under substitution**, in both its forms (`WFF.realHyp`):
     the eigenvariable's entry is the η-expansion of the new one.  With `Opt` on, its identity
@@ -1919,9 +2022,8 @@ theorem WFF.subst_realHyp_renameTm {ι : VarSymb → VarSymb} {Γ Δ : Ctx} (hT 
     intro Ω b b' s s' e
     cases e
     rfl
-  have hcol : (VarSymb.step (.root (.free u')) .dia).collapse 0 =
-      .step (.root (.free u')) .at := by
-    simp [VarSymb.collapse, Step.diaZero, Step.isProj, hO]
+  have hcol : (VarSymb.root (.free u')).content.collapse 0 =
+      .step (.root (.free u')) .at := VarSymb.collapse_content_zero_opt hO _
   have hat₁ : ((θ.renameTm u u' (.VTypeDia A) hu'.root).optInT (.root (.free u))
       (.root (.free u'))).at (.step (.root (.free u)) .at) =
       .tm (Term.eta (.step (.root (.free u')) .at) A (Ctx.ref_optInT_content hwΔ)) := by
@@ -1957,18 +2059,11 @@ theorem WFF.subst_necHyp_renameTm {ι : VarSymb → VarSymb} {Γ Δ : Ctx} (hT :
           (Term.weaken hu.root (.VTypeBox A) t)) =
       WFF.necHyp hT hO (.root (.free u')) (Ctx.ref_insert_root Δ (.free u') (.VTypeBox A))
         (Term.weaken hu'.root (.VTypeBox A) (Term.subst ι θ hθ hc t)) := by
-  have hk : ModalSys.keepOnly = false := by
-    cases hk : ModalSys.keepOnly
-    · rfl
-    · have := ModalSys.noOpt_of_keepOnly hk
-      rw [hO] at this
-      cases this
   have hat := Subst.at_renameTm_root θ u u' (.VTypeBox A) hu'.root
   set Δ' := Δ.insert (.free u') (.VTypeBox A)
   have hr' : Δ'.ref (.root (.free u')) = some (.VTypeBox A) := Ctx.ref_insert_root Δ _ _
-  have hcol : (VarSymb.root (.free u')).inner.collapse 0 = .step (.root (.free u')) .here := by
-    rw [VarSymb.inner_box hk]
-    simp [VarSymb.collapse, Step.isProj]
+  have hcol : (VarSymb.root (.free u')).inner.collapse 0 = .step (.root (.free u')) .here :=
+    VarSymb.inner_collapse_zero _
   have hat₁ : (θ.renameTm u u' (.VTypeBox A) hu'.root).at (.step (.root (.free u)) .here) =
       .tm (Term.collapse (Ctx.collapses_boxIn_self hT Δ')
         (Term.eta (VarSymb.root (.free u')).inner A (Ctx.ref_inner hr'))) := by
@@ -2148,7 +2243,7 @@ theorem WFF.subst_hereKeep {ι : VarSymb → VarSymb} {Γ Δ : Ctx} [Γ.NoSlots]
     (hc : Subst.Coh ι Γ θ) (hΓ : Γ.SlotsFrom 0) {x : VarSymb}
     (hx : ∃ X, Γ.ref x = some (.VTypeDia X)) (hw : (θ.at x).idxAlong [] = ι x)
     (hy : ∃ X, Δ.ref (ι x) = some (.VTypeDia X)) {A : VarType} {a : Ann A}
-    (bd : Term σ (Γ.diaIn x) A a) :
+    (bd : Term σ (Γ.diaIn x) A a) (hO : ModalSys.Opt = false) :
     WFF.subst ι θ hθ hc hΓ Ctx.NoSlots.slots (WFF.hereKeep hT hF x hx bd) =
       WFF.hereKeep hT hF (ι x) hy
         (Term.subst ι (θ.dia x (ι x)) (Subst.ok_dia hθ hx hw) (Subst.coh_dia hθ hc hx) bd) := by
@@ -3447,24 +3542,14 @@ def Proof.subst {σ : Signature} : {Γ : Ctx} → {Δs : List (WFF σ Γ 0)} →
       have hw : (θ.at u).idxAlong [] = ι u := hu.elim fun _ hX => hc u _ hX []
       have hwu : ∃ X, Γ'.ref (ι u) = some (.VTypeDia X) :=
         hu.elim fun _ hX => SubE.ref_witness (Subst.okRef_at hθ hX) hw
-      Proof.conv
-        (by
-          obtain ⟨X, hX⟩ := hu
-          obtain ⟨Y, hY⟩ := hwu
-          exact congrArg (fun χ => (WFF.box (WFF.optx hO .arrow (ι u) _ χ).neg).neg)
-            (WFF.subst_diaOpt_mono θ hθ hc hO hX hw hY hΓ Ctx.NoSlots.slots Ctx.NoSlots.slots
-              φ).symm)
+      Proof.conv (WFF.subst_diaOpt θ hθ hc hO hu hw hwu hΓ Ctx.NoSlots.slots φ).symm
         (Proof.dia_opt hO (ι u) hwu (Proof.subst p θ hθ hc hΓ))
   | _, _, _, @Proof.opt_dia _ _ _ _ hO u hu φ p, Γ', _, ι, θ, hθ, hc, hΓ =>
       have hw : (θ.at u).idxAlong [] = ι u := hu.elim fun _ hX => hc u _ hX []
       have hwu : ∃ X, Γ'.ref (ι u) = some (.VTypeDia X) :=
         hu.elim fun _ hX => SubE.ref_witness (Subst.okRef_at hθ hX) hw
       Proof.opt_dia hO (ι u) hwu (Proof.conv
-        (by
-          obtain ⟨X, hX⟩ := hu
-          obtain ⟨Y, hY⟩ := hwu
-          exact congrArg (fun χ => (WFF.box (WFF.optx hO .arrow (ι u) _ χ).neg).neg)
-            (WFF.subst_diaOpt_mono θ hθ hc hO hX hw hY hΓ Ctx.NoSlots.slots Ctx.NoSlots.slots φ))
+        (WFF.subst_diaOpt θ hθ hc hO hu hw hwu hΓ Ctx.NoSlots.slots φ)
         (Proof.subst p θ hθ hc hΓ))
   | _, _, _, .D_ex hDS, _, _, _, _, _, _, _ => .D_ex hDS
   | _, _, _, .B_dia hB ψ p, _, _, _, θ, hθ, hc, hΓ =>
@@ -3777,12 +3862,12 @@ def Proof.subst {σ : Signature} : {Γ : Ctx} → {Δs : List (WFF σ Γ 0)} →
                 (WFF.linkHole_congr hV hN _ (Term.subst_eta_renAt _ _ _ D.ty _ _ _ _
                   (Subst.under_at_slot _ _ _ _ _)) χ)))))
             (Proof.subst p θ hθ hc hΓ)))
-  | _, _, _, @Proof.here_keep _ _ Γ _ Δ hT hF x hx A a bd, Γ', _, ι, θ, hθ, hc, hΓ =>
+  | _, _, _, @Proof.here_keep _ _ Γ _ Δ hT hF x hx A a bd hO, Γ', _, ι, θ, hθ, hc, hΓ =>
       have hw : (θ.at x).idxAlong [] = ι x := hx.elim fun _ hX => hc x _ hX []
       have hy : ∃ X, Γ'.ref (ι x) = some (.VTypeDia X) :=
         hx.elim fun _ hX => SubE.ref_witness (Subst.okRef_at hθ hX) hw
-      Proof.conv (WFF.subst_hereKeep hT hF θ hθ hc hΓ hx hw hy bd).symm
-        (Proof.here_keep hT hF (ι x) hy _)
+      Proof.conv (WFF.subst_hereKeep hT hF θ hθ hc hΓ hx hw hy bd hO).symm
+        (Proof.here_keep hT hF (ι x) hy _ hO)
   | _, _, _, @Proof.keep_lift _ _ Γ _ Δ hF T hl O φ c cfr ψ p q, Γ', _, ι, θ, hθ, hc, hΓ =>
       have hΓ' : Γ'.SlotsFrom 0 := Ctx.NoSlots.slots
       have hu' : Γ'.RootFresh (.free (Ctx.Presented.bound Γ')) :=
@@ -4505,13 +4590,14 @@ which is `WFF.viewReadTm`.  The term-level version of this computes by `rfl` (§
     `diatm y bd` reads `ψ` inside `◇_y` with `bd` in its hole (`WFF.instantiate_diaSlot`), so an
     interchangeability instance at this formula is a transfer of `◇`-facts between two names. -/
 def WFF.diaSlot {σ : Signature} {Γ : Ctx} [Γ.NoSlots] {A : VarType}
-    (ψ : WFF σ (Γ.boxIn.insert (.bnd 0) A) 1) : WFF σ (Γ.insert (.bnd 0) (.VTypeDia A)) 1 :=
+    (ψ : WFF σ (Γ.boxIn.insert (.bnd 0) A) 1) (hk : ModalSys.keepOpt = false := by keepopt_off) :
+    WFF σ (Γ.insert (.bnd 0) (.VTypeDia A)) 1 :=
   WFF.dia (.root (.bnd 0)) ⟨A, Ctx.ref_insert_root Γ (.bnd 0) (.VTypeDia A)⟩
     (WFF.renameRoot (.bnd 0) ((Ctx.NoSlots.slots (Γ := Γ.boxIn)).rootFresh (le_refl 0))
       ((Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ)).root (.VTypeDia A)).boxIn.trans
         (Ctx.le_boxIn_diaIn _ (.root (.bnd 0))))
       (.step (.root (.bnd 0)) .dia)
-      (Ctx.ref_diaIn_of (Ctx.ref_insert_root Γ (.bnd 0) (.VTypeDia A)))
+      (Ctx.ref_diaIn_of (Ctx.ref_insert_root Γ (.bnd 0) (.VTypeDia A)) hk)
       ((Ctx.NoSlots.slots (Γ := Γ.boxIn)).insert A)
       (((Ctx.NoSlots.slots (Γ := Γ)).insert (.VTypeDia A)).diaIn (.root (.bnd 0))) ψ)
 
