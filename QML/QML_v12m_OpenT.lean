@@ -148,4 +148,64 @@ theorem complete_optInT {C : Ctx} {y : VarSymb} {X : VarType} (hy : C.witT y = s
   exact (Provable.of_all hall hp).map
     (Proof.opt_out hO .ident y ⟨X, (Ctx.le_optInT C y).witT hy⟩)
 
+/-! ## Route 2 for sets -/
+
+/-- A set is **satisfiable respecting identity contents**: in some model, at some world, in some
+    environment respecting its identity contents (what soundness asks). -/
+def WFF.SetSatisfiableO {Γ : Ctx} (S : Set (WFF σ Γ 0)) : Prop :=
+  ∃ (M : Model.{0, 0} σ) (_ : M.IndInvariant) (w : M.frame.W) (env : M.Env Γ w),
+    env.OpenedT ∧ ∀ ψ ∈ S, M.sat env ψ
+
+omit [ModalSys] in
+theorem list_preimageO {α β : Type} {f : α → β} {P : Set α} :
+    ∀ L : List β, (∀ y ∈ L, ∃ x ∈ P, y = f x) →
+      ∃ M : List α, (∀ x ∈ M, x ∈ P) ∧ M.map f = L
+  | [], _ => ⟨[], by simp, rfl⟩
+  | y :: L, h => by
+      obtain ⟨x, hx, rfl⟩ := h y List.mem_cons_self
+      obtain ⟨M, hM, hML⟩ := list_preimageO L fun z hz => h z (List.mem_cons_of_mem _ hz)
+      refine ⟨x :: M, fun z hz => ?_, by simp [hML]⟩
+      rcases List.mem_cons.mp hz with rfl | hz
+      · exact hx
+      · exact hM z hz
+
+open Classical in
+/-- ⭐**Route 2's reduction for sets**: a consistent set over `C.optInT y` is satisfiable when
+    every consistent set over `C` is.  Over `C`, `◇⁰ᵀ_y ⊤` and `◇⁰ᵀ_y` of its formulas are
+    consistent (back in the view they reopen, `opt_reopen`); a model of them, pushed into the
+    identity view (`optPushT`), is one of the set. -/
+theorem satisfiable_optInT {C : Ctx} {y : VarSymb} {X : VarType} (hy : C.witT y = some X)
+    [(C.optInT y).Presented]
+    (ih : ∀ S : Set (WFF σ C 0), WFF.SetConsistent S → WFF.SetSatisfiableO S)
+    {S : Set (WFF σ (C.optInT y) 0)} (hS : WFF.SetConsistent S) : WFF.SetSatisfiableO S := by
+  obtain ⟨-, hO, -⟩ := Ctx.witT_spec hy
+  have hyK : ∃ X, C.witK .ident y = some X := ⟨X, hy⟩
+  let W : WFF σ (C.optInT y) 0 → WFF σ C 0 := fun ψ => .optx hO .ident y hyK ψ
+  have hdecl : ∃ X', (C.optInT y).witK .ident y = some X' ∧
+      (C.optInT y) (.step y .at) = some X' :=
+    ⟨X, (Ctx.le_optInT C y).witT hy, Ctx.optInT_content hy⟩
+  have hS' : WFF.SetConsistent (W '' (insert .top S)) := by
+    intro Δ' hΔ' p
+    obtain ⟨M, hM, rfl⟩ := list_preimageO (f := W) (P := insert .top S) Δ' fun δ hδ => by
+      obtain ⟨ψ, hψ, rfl⟩ := hΔ' δ hδ
+      exact ⟨ψ, hψ, rfl⟩
+    have hp := Provable.monoCtx (Ctx.le_optInT C y) p
+    have h₁ : Provable M .bot := Provable.of_all (fun x hx => by
+      obtain ⟨a, ha, rfl⟩ := List.mem_map.mp hx
+      obtain ⟨ψ, hψ, rfl⟩ := List.mem_map.mp ha
+      exact ⟨Proof.opt_reopen hO .ident y hdecl (Proof.lookup hψ)⟩) hp
+    refine hS (M.filter (· ≠ .top)) (fun x hx => ?_) (Provable.of_all (fun x hx => ?_) h₁)
+    · obtain ⟨hxM, hne⟩ := List.mem_filter.mp hx
+      exact (Set.mem_insert_iff.mp (hM x hxM)).resolve_left (by simpa using hne)
+    · by_cases ht : x = .top
+      · subst ht
+        exact ⟨.top_intro⟩
+      · exact ⟨Proof.lookup (List.mem_filter.mpr ⟨hx, by simpa using ht⟩)⟩
+  obtain ⟨Mo, hMo, w, env, hop, hsat⟩ := ih _ hS'
+  obtain ⟨X', h', hd, -⟩ := hsat (W .top) ⟨.top, Set.mem_insert _ _, rfl⟩
+  refine ⟨Mo, hMo, w, env.optPushT y h' hd, hop.optPushT h' hd, fun ψ hψ => ?_⟩
+  obtain ⟨X'', h'', hd'', hs⟩ := hsat (W ψ) ⟨ψ, Set.mem_insert_of_mem _ hψ, rfl⟩
+  obtain rfl : X'' = X' := Option.some.inj (h''.symm.trans h')
+  exact hs
+
 end V12M

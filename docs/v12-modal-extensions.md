@@ -19717,6 +19717,18 @@ the `Opt`-off tree:
   ⭐`completenessOG_presented`, ⭐`provable_iff_validOG_presented` — T and 4 with `◇⁰`, D in
   either strength, every well-formed presentation (`CtxExpr.Wf`), validity in every environment
   respecting its identity contents (`ValidO`).
-* *Not yet:* strong completeness and compactness for presented contexts (route 2 is per sequent;
-  model existence for sets needs its own reduction), the cube dispatch (KT4/KDT4 with `Opt`),
-  strong T and strong 4 (4d).
+* *Then (same day): the set-level results and the `Opt` dispatch.*
+  * `OpenT`: `WFF.SetSatisfiableO` (satisfiable in an environment respecting its identity
+    contents) and ⭐`satisfiable_optInT`, route 2 for sets (`◇⁰ᵀ_y ⊤` and `◇⁰ᵀ_y` of the set are
+    consistent over `C`; a model of them pushed into the view, `optPushT`, models the set).
+  * The tree: `model_existenceOG_ctxOf`, `model_existence_openings`, ⭐`model_existenceOG`,
+    ⭐`strong_completenessOG`, ⭐`compactnessOG`.
+  * M2 (the `Opt` side had no set-level results): ⭐`OCanon.model_existenceT` (`completenessT`'s
+    construction started from the set), `satisfiable_optInTs`, ⭐`model_existenceO` (every
+    presented context, by `normT`), in `TCanonOpenT`.
+  * `QML_v12m_OptComplete`: ⭐`ModalSys.OptSys` (`Opt` on; 4 only with T; with 4, strong T and
+    strong 4 off), the `Opt` side of the cube dispatch: ⭐`completenessOpt`,
+    `provable_iff_validOpt`, `model_existenceOpt`, `strong_completenessOpt`, `compactnessOpt`
+    (4 off: M2's tree; 4 on: the `◇⁰` tree).  Named: `ModalSys.KT4Opt`, `KDT4Opt`, `KDST4Opt`.
+    K4 and KD4 with `◇⁰` are 4c-i; strong T and 4 with 4 are 4d.  `OptComplete` replaces `OGFlat`
+    in `TOP`.

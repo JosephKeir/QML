@@ -1,0 +1,146 @@
+import QML.QML_v12m_OGFlat
+import QML.QML_v12m_TCanonOpenT
+
+/-!
+# QML v12m — completeness with `◇⁰`, across the systems built so far
+
+The `Opt` side of the cube dispatch (`QML_v12m_CubeComplete` is the `◇⁰`-free side).  With `Opt`
+on, B and 5 are off (`ModalSys.optStage`); `ModalSys.OptSys` says which of the rest have a
+canonical model so far:
+
+* 4 off: K, KD, KT and KDT, strong T in either form or both — M2's tree (`OCanon`, route 2,
+  `completenessO`);
+* 4 on with T: KT4 and KDT4, D in either strength, strong T and strong 4 off (4d) — the `◇⁰`
+  model on the growing tree (`GArrow.ogmodel`, `GArrow.completenessOG_presented`).
+
+K4 and KD4 with `◇⁰` (4 without T) are 4c-i.
+
+⭐`completenessOpt`, ⭐`provable_iff_validOpt`: in a well-formed presented context, a sequent that
+holds in every model, in every environment respecting its identity contents (`ValidO`), is
+provable, and conversely; ⭐`model_existenceOpt`, ⭐`strong_completenessOpt`, ⭐`compactnessOpt`
+(M2's side by `model_existenceT`, `model_existenceO`; the tree's by `model_existenceOG`; both
+through route 2 for sets, `satisfiable_optInT`).
+-/
+
+namespace V12M
+
+/-! ## The systems with 4, named -/
+
+/-- KT4 (S4) with the box view of possible objects. -/
+def ModalSys.KT4Opt : ModalSys :=
+  { T := true, Four := true, TStrongW := false, D := false, DStrongW := false, B := false,
+    BStrong := false, BStrongW := false, FourStrong := false, FourStrongW := false,
+    Five := false, FiveStrong := false, Opt := true }
+
+/-- KDT4 with the box view of possible objects. -/
+def ModalSys.KDT4Opt : ModalSys :=
+  { T := true, Four := true, TStrongW := false, D := true, DStrongW := false, B := false,
+    BStrong := false, BStrongW := false, FourStrong := false, FourStrongW := false,
+    Five := false, FiveStrong := false, Opt := true }
+
+/-- KDT4 with strong D and the box view of possible objects. -/
+def ModalSys.KDST4Opt : ModalSys :=
+  { T := true, Four := true, TStrongW := false, D := true, DStrongW := true, B := false,
+    BStrong := false, BStrongW := false, FourStrong := false, FourStrongW := false,
+    Five := false, FiveStrong := false, Opt := true }
+
+variable [ModalSys]
+
+/-- ⭐**The systems with `◇⁰` and a canonical model.**  Not a statement of what is coherent, but
+    of what is built. -/
+class ModalSys.OptSys [ModalSys] : Prop where
+  opt : ModalSys.Opt = true
+  /-- 4 comes with T (K4 and KD4 with `◇⁰` are 4c-i). -/
+  four_T : ModalSys.Four = true → ModalSys.T = true
+  /-- With 4, strong T and strong 4 are off (4d). -/
+  four_weak : ModalSys.Four = true → ModalSys.TStrong = false ∧ ModalSys.TStrongW = false ∧
+    ModalSys.FourStrong = false ∧ ModalSys.FourStrongW = false
+
+omit [ModalSys] in
+theorem ModalSys.KT4Opt_optSys : @ModalSys.OptSys ModalSys.KT4Opt :=
+  @ModalSys.OptSys.mk ModalSys.KT4Opt rfl (fun _ => rfl) (fun _ => ⟨rfl, rfl, rfl, rfl⟩)
+
+omit [ModalSys] in
+theorem ModalSys.KDT4Opt_optSys : @ModalSys.OptSys ModalSys.KDT4Opt :=
+  @ModalSys.OptSys.mk ModalSys.KDT4Opt rfl (fun _ => rfl) (fun _ => ⟨rfl, rfl, rfl, rfl⟩)
+
+omit [ModalSys] in
+theorem ModalSys.KDST4Opt_optSys : @ModalSys.OptSys ModalSys.KDST4Opt :=
+  @ModalSys.OptSys.mk ModalSys.KDST4Opt rfl (fun _ => rfl) (fun _ => ⟨rfl, rfl, rfl, rfl⟩)
+
+variable {σ : Signature} [Countable σ.FuncSyms] [Countable σ.RelSyms] [ModalSys.OptSys]
+
+/-- ⭐**Completeness with `◇⁰`** in every well-formed presented context, for every system of
+    `ModalSys.OptSys`. -/
+theorem completenessOpt (e : CtxExpr) (he : e.Wf) {Δ : List (WFF σ e.denote 0)}
+    {φ : WFF σ e.denote 0} (hval : ValidO Δ φ) : Provable Δ φ := by
+  have hO := ModalSys.OptSys.opt
+  by_cases hF : ModalSys.Four = true
+  · have hT := ModalSys.OptSys.four_T hF
+    obtain ⟨h₁, h₂, h₃, h₄⟩ := ModalSys.OptSys.four_weak hF
+    haveI : ModalSys.NoArrowWit :=
+      ⟨fun _ => by simp [ModalSys.keepOpt, ModalSys.keepOnly, hT, hF, hO]⟩
+    haveI : ModalSys.OGWeak := ⟨h₁, h₂, h₃, h₄⟩
+    exact GArrow.completenessOG_presented hF hT hO e he hval
+  · haveI : ModalSys.NoFourO := ⟨Bool.eq_false_iff.mpr hF⟩
+    letI : e.denote.Presented := ⟨e, he.1, rfl⟩
+    exact completenessO hO hval
+
+/-- ⭐**Soundness and completeness with `◇⁰`** in every well-formed presented context. -/
+theorem provable_iff_validOpt (e : CtxExpr) (he : e.Wf) {Δ : List (WFF σ e.denote 0)}
+    {φ : WFF σ e.denote 0} : Provable Δ φ ↔ ValidO Δ φ :=
+  letI : e.denote.Presented := ⟨e, he.1, rfl⟩
+  ⟨fun ⟨p⟩ M hM _ env hnp hop => Model.soundness p M hM env (Ctx.Presented.tame _) hnp hop,
+    completenessOpt e he⟩
+
+/-- ⭐**Model existence with `◇⁰`**: in a well-formed presented context a consistent set is
+    satisfiable, in an environment respecting its identity contents. -/
+theorem model_existenceOpt (e : CtxExpr) (he : e.Wf) {S : Set (WFF σ e.denote 0)}
+    (hS : WFF.SetConsistent S) : WFF.SetSatisfiableO S := by
+  have hO := ModalSys.OptSys.opt
+  by_cases hF : ModalSys.Four = true
+  · have hT := ModalSys.OptSys.four_T hF
+    obtain ⟨h₁, h₂, h₃, h₄⟩ := ModalSys.OptSys.four_weak hF
+    haveI : ModalSys.NoArrowWit :=
+      ⟨fun _ => by simp [ModalSys.keepOpt, ModalSys.keepOnly, hT, hF, hO]⟩
+    haveI : ModalSys.OGWeak := ⟨h₁, h₂, h₃, h₄⟩
+    exact GArrow.model_existenceOG hF hT hO e he hS
+  · haveI : ModalSys.NoFourO := ⟨Bool.eq_false_iff.mpr hF⟩
+    letI : e.denote.Presented := ⟨e, he.1, rfl⟩
+    exact model_existenceO hO hS
+
+/-- ⭐**Strong completeness with `◇⁰`**: a formula true in every model, world and environment
+    respecting its identity contents that satisfy a set of premises is derivable from finitely
+    many of them. -/
+theorem strong_completenessOpt (e : CtxExpr) (he : e.Wf) {S : Set (WFF σ e.denote 0)}
+    {φ : WFF σ e.denote 0}
+    (hval : ∀ (M : Model.{0, 0} σ), M.IndInvariant → ∀ {w : M.frame.W} (env : M.Env e.denote w),
+      env.OpenedT → (∀ ψ ∈ S, M.sat env ψ) → M.sat env φ) :
+    ∃ Δ : List (WFF σ e.denote 0), (∀ ψ ∈ Δ, ψ ∈ S) ∧ Provable Δ φ := by
+  by_contra hno
+  have hcons : WFF.SetConsistent (insert φ.neg S) := by
+    intro Δ hΔ p
+    refine hno ⟨Δ.filter (· ≠ φ.neg), fun ψ hψ => ?_, Provable.byContra (Provable.mono ?_ p)⟩
+    · obtain ⟨hψΔ, hne⟩ := List.mem_filter.mp hψ
+      exact (Set.mem_insert_iff.mp (hΔ ψ hψΔ)).resolve_left (by simpa using hne)
+    · intro θ hθ
+      by_cases h : θ = φ.neg
+      · exact h ▸ List.mem_cons_self
+      · exact List.mem_cons_of_mem _ (List.mem_filter.mpr ⟨hθ, by simpa using h⟩)
+  obtain ⟨M, hM, w, env, hop, hsat⟩ := model_existenceOpt e he hcons
+  exact hsat φ.neg (Set.mem_insert _ _)
+    (hval M hM env hop fun ψ hψ => hsat ψ (Set.mem_insert_of_mem _ hψ))
+
+/-- ⭐**Compactness with `◇⁰`**: a set of formulas is satisfiable (respecting identity contents)
+    when every finite subset is — in models of any universe. -/
+theorem compactnessOpt (e : CtxExpr) (he : e.Wf) {S : Set (WFF σ e.denote 0)}
+    (hfin : ∀ Δ : List (WFF σ e.denote 0), (∀ ψ ∈ Δ, ψ ∈ S) →
+      ∃ (M : Model.{u, v} σ) (_ : M.IndInvariant) (w : M.frame.W) (env : M.Env e.denote w),
+        env.OpenedT ∧ ∀ ψ ∈ Δ, M.sat env ψ) :
+    WFF.SetSatisfiableO S := by
+  letI : e.denote.Presented := ⟨e, he.1, rfl⟩
+  refine model_existenceOpt e he fun Δ hΔ ⟨p⟩ => ?_
+  obtain ⟨M, hM, w, env, hop, hsat⟩ := hfin Δ hΔ
+  exact Model.soundness p M hM env (Ctx.Presented.tame _) (Ctx.Presented.noProjLast _) hop hsat
+
+end V12M

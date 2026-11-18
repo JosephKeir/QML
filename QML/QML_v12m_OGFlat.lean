@@ -2,6 +2,7 @@ import QML.QML_v12m_OGCompleteness
 import QML.QML_v12m_BFlat
 import QML.QML_v12m_OpenT
 import QML.QML_v12m_GPair
+import QML.QML_v12m_BCompactness
 
 /-!
 # QML v12m — the `◇⁰` model on the growing tree: flattening presented contexts
@@ -729,6 +730,91 @@ theorem provable_iff_validOG_presented (hF : ModalSys.Four = true) (hT : ModalSy
   letI : e.denote.Presented := ⟨e, he.1, rfl⟩
   ⟨fun ⟨p⟩ M hM _ env hnp hop => Model.soundness p M hM env (Ctx.Presented.tame _) hnp hop,
     completenessOG_presented hF hT hO e he⟩
+
+/-! ## Model existence, strong completeness, compactness -/
+
+/-- Model existence at a world language: the canonical model over a maximal consistent
+    extension satisfies the set at its root. -/
+theorem model_existenceOG_ctxOf (hF : ModalSys.Four = true) (hT : ModalSys.T = true)
+    (hO : ModalSys.Opt = true) {l₀ : List VarType} {S : Set (WFF σ (ctxOf l₀) 0)}
+    (hS : WFF.SetConsistent S) : WFF.SetSatisfiableO S := by
+  obtain ⟨hSM, hM₀⟩ := complete_spec (setConsistent_iff.mp hS)
+  obtain ⟨hle, htruth, hmem₀⟩ := exists_canonOG hF hT hO hM₀
+  have hag : Model.Env.Agree hle
+      (fun v T hv => ogcanonEnv hT hO hM₀ (groot hF _) 0 v T (hle v T hv))
+      (ogcanonEnv hT hO hM₀ (groot hF _) 0) := fun _ _ _ => rfl
+  exact ⟨ogmodel hF hT hO hM₀, og_indInv hF hT hO hM₀, groot hF _,
+    fun v T hv => ogcanonEnv hT hO hM₀ (groot hF _) 0 v T (hle v T hv),
+    fun z _ _ hv => (ctxOf_noTopAt _ z _ hv).elim,
+    fun ψ hψ => (Model.sat_mono hag ψ (fun _ => og_witAgree _ _ _)).mp
+      ((htruth _).mpr (hmem₀ ψ (hSM hψ)))⟩
+
+/-- Model existence over the openings of a core: its chain, then route 2 for sets. -/
+theorem model_existence_openings (hF : ModalSys.Four = true) (hT : ModalSys.T = true)
+    (hO : ModalSys.Opt = true) {Γ : Ctx} [Γ.Presented] (hna : Γ.NoTopAt) {l : List VarType}
+    (C : Chain σ Γ (ctxOf l)) (hC : C.TgtNTA) : ∀ (L : List VarSymb), Γ.OptTEff L →
+      ∀ S : Set (WFF σ (Γ.optInTs L) 0), WFF.SetConsistent S → WFF.SetSatisfiableO S
+  | [], _, S, hS => by
+      let F := C.toFlat hC
+      obtain ⟨M, hM, w, env, -, hsat⟩ :=
+        model_existenceOG_ctxOf hF hT hO (F.setConsistent (S := S) hS)
+      exact ⟨M, hM, w, F.env env, fun z _ _ hv => (hna z _ hv).elim,
+        fun ψ hψ => (F.sat env ψ).mp (hsat _ ⟨ψ, hψ, rfl⟩)⟩
+  | y :: L, h, S, hS => by
+      letI := presentedOptInTs' Γ L
+      exact satisfiable_optInT h.2.choose_spec
+        (model_existence_openings hF hT hO hna C hC L h.1) hS
+
+/-- ⭐**Model existence for T and 4 with `◇⁰`** in every well-formed presented context: a
+    consistent set is satisfiable, in an environment respecting its identity contents. -/
+theorem model_existenceOG (hF : ModalSys.Four = true) (hT : ModalSys.T = true)
+    (hO : ModalSys.Opt = true) (e : CtxExpr) (he : e.Wf) {S : Set (WFF σ e.denote 0)}
+    (hS : WFF.SetConsistent S) : WFF.SetSatisfiableO S := by
+  have hk : ModalSys.keepOpt = true := by simp [ModalSys.keepOpt, ModalSys.keepOnly, hT, hF, hO]
+  let N := ognf (σ := σ) hF hk e he.1 he.2
+  letI : N.core.denote.Presented := ⟨N.core, N.fresh, rfl⟩
+  have key : ∀ (Γ : Ctx) (_ : Γ = N.core.denote.optInTs N.L) (S : Set (WFF σ Γ 0)),
+      WFF.SetConsistent S → WFF.SetSatisfiableO S := by
+    intro Γ hΓ
+    subst hΓ
+    exact model_existence_openings hF hT hO N.nta N.ch N.tgt N.L N.eff
+  exact key _ N.eq S hS
+
+/-- ⭐**Strong completeness for T and 4 with `◇⁰`**: a formula true in every model, world and
+    environment respecting its identity contents that satisfy a set of premises is derivable
+    from finitely many of them. -/
+theorem strong_completenessOG (hF : ModalSys.Four = true) (hT : ModalSys.T = true)
+    (hO : ModalSys.Opt = true) (e : CtxExpr) (he : e.Wf) {S : Set (WFF σ e.denote 0)}
+    {φ : WFF σ e.denote 0}
+    (hval : ∀ (M : Model.{0, 0} σ), M.IndInvariant → ∀ {w : M.frame.W} (env : M.Env e.denote w),
+      env.OpenedT → (∀ ψ ∈ S, M.sat env ψ) → M.sat env φ) :
+    ∃ Δ : List (WFF σ e.denote 0), (∀ ψ ∈ Δ, ψ ∈ S) ∧ Provable Δ φ := by
+  by_contra hno
+  have hcons : WFF.SetConsistent (insert φ.neg S) := by
+    intro Δ hΔ p
+    refine hno ⟨Δ.filter (· ≠ φ.neg), fun ψ hψ => ?_, Provable.byContra (Provable.mono ?_ p)⟩
+    · obtain ⟨hψΔ, hne⟩ := List.mem_filter.mp hψ
+      exact (Set.mem_insert_iff.mp (hΔ ψ hψΔ)).resolve_left (by simpa using hne)
+    · intro θ hθ
+      by_cases h : θ = φ.neg
+      · exact h ▸ List.mem_cons_self
+      · exact List.mem_cons_of_mem _ (List.mem_filter.mpr ⟨hθ, by simpa using h⟩)
+  obtain ⟨M, hM, w, env, hop, hsat⟩ := model_existenceOG hF hT hO e he hcons
+  exact hsat φ.neg (Set.mem_insert _ _)
+    (hval M hM env hop fun ψ hψ => hsat ψ (Set.mem_insert_of_mem _ hψ))
+
+/-- ⭐**Compactness for T and 4 with `◇⁰`**: a set of formulas is satisfiable (respecting identity
+    contents) when every finite subset is — in models of any universe. -/
+theorem compactnessOG (hF : ModalSys.Four = true) (hT : ModalSys.T = true)
+    (hO : ModalSys.Opt = true) (e : CtxExpr) (he : e.Wf) {S : Set (WFF σ e.denote 0)}
+    (hfin : ∀ Δ : List (WFF σ e.denote 0), (∀ ψ ∈ Δ, ψ ∈ S) →
+      ∃ (M : Model.{u, v} σ) (_ : M.IndInvariant) (w : M.frame.W) (env : M.Env e.denote w),
+        env.OpenedT ∧ ∀ ψ ∈ Δ, M.sat env ψ) :
+    WFF.SetSatisfiableO S := by
+  letI : e.denote.Presented := ⟨e, he.1, rfl⟩
+  refine model_existenceOG hF hT hO e he fun Δ hΔ ⟨p⟩ => ?_
+  obtain ⟨M, hM, w, env, hop, hsat⟩ := hfin Δ hΔ
+  exact Model.soundness p M hM env (Ctx.Presented.tame _) (Ctx.Presented.noProjLast _) hop hsat
 
 end GArrow
 

@@ -870,5 +870,8 @@ x.keep under keepOpt needs collapse 0 ∘ shift 0 = id on terms), then the rest 
   flattening (on images in (ctxOf l).optInTs L'), not on the source (◇_x opens x.keep).
   STEP 5b BUILT (uncommitted): OpenT (route 2 world-free), GPair, OGFlat (chainOptInTs,
   renChain, ognf, completenessOG_presented, provable_iff_validOG_presented: every well-formed
-  presented context, ValidO).  Not yet: strong completeness/compactness for presented contexts,
-  cube dispatch for KT4/KDT4 with Opt, 4d (strong T/4).  Docs §12.56 'step 5b built'.
+  presented context, ValidO).  Committed b00d0ac.  THEN (uncommitted): set-level route 2
+  (OpenT: SetSatisfiableO, satisfiable_optInT); model_existenceOG/strong_completenessOG/
+  compactnessOG; M2's model_existenceT/model_existenceO (TCanonOpenT); OptComplete: ModalSys.OptSys
+  + completenessOpt, model_existenceOpt, strong_completenessOpt, compactnessOpt (the Opt dispatch).
+  NEXT: 4c-i (K4/KD4 with ◇⁰: witness slots in node languages, option (D)); then 4d, 4e.
