@@ -678,6 +678,7 @@ noncomputable def ognf (hF : ModalSys.Four = true) (hk : ModalSys.keepOpt = true
           change e.denote.optInT y = (N.core.denote.optInTs N.L).optInT y
           rw [N.eq],
         ⟨N.eff, hv.2.choose, by rw [← N.eq]; exact hv.2.choose_spec⟩, N.nta, N.l, N.ch, N.tgt⟩
+  | .witAt _ _ _, _, hv => absurd hv.2.2 (by rw [hk]; decide)
 
 /-! ## Completeness in every presented context -/
 

@@ -260,6 +260,9 @@ theorem CtxExpr.declOK_witOK (hTF : ModalSys.T = true ∨ ModalSys.Four = false)
       (CtxExpr.declOK_witOK hTF e).2⟩
   | .optIn e .ident y => ⟨(CtxExpr.declOK_witOK hTF e).1.optInT y,
       (CtxExpr.declOK_witOK hTF e).2⟩
+  | .witAt e u X => ⟨(CtxExpr.declOK_witOK hTF e).1, fun y Y hy =>
+      (Ctx.addWit_wit hy).elim (fun h => (CtxExpr.declOK_witOK hTF e).2 y Y h)
+        fun h => by rw [h.1]; exact fun _ hs => by cases hs⟩
 
 theorem CtxExpr.declOK_of (hTF : ModalSys.T = true ∨ ModalSys.Four = false) (e : CtxExpr) :
     e.denote.DeclOK :=

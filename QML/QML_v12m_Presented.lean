@@ -31,6 +31,12 @@ inductive CtxExpr where
   | diaIn (e : CtxExpr) (x : VarSymb)
   /-- The view of the witness `y` of kind `k` (`◇⁰_y`, or `◇⁰ᵀ_y` at the identity arrow). -/
   | optIn (e : CtxExpr) (k : WitKind) (y : VarSymb)
+  /-- ⭐**A witness declared at a fresh root** `u`, of content type `X`: a possible object one
+      level out read along the arrow just taken, as the `□` view makes one of each possible
+      address (docs §12.57, (P1)).  Like a `□` view's witness, `u` itself is not visible, only its
+      content `u.dia` under `◇⁰_u`.  What a node of the growing tree has for its parent's possible
+      objects; at the origin an optional variable. -/
+  | witAt (e : CtxExpr) (u : ℕ) (X : VarType)
 
 /-- Every free variable from here on is unused. -/
 def CtxExpr.freeBound : CtxExpr → ℕ
@@ -39,6 +45,7 @@ def CtxExpr.freeBound : CtxExpr → ℕ
   | .boxIn e => e.freeBound
   | .diaIn e _ => e.freeBound
   | .optIn e _ _ => e.freeBound
+  | .witAt e u _ => max e.freeBound (u + 1)
 
 /-- Declare the free variables of a finite list; the head is declared last. -/
 def Ctx.ofDecls : List (ℕ × VarType) → Ctx
@@ -51,6 +58,66 @@ def CtxExpr.ofDecls : List (ℕ × VarType) → CtxExpr
 
 variable [ModalSys]
 
+/-- ⭐**Declare a witness at the root `free u`**, with arrow witnesses in force (`Opt` on,
+    `keepOpt` off) and no content declared there; otherwise nothing changes. -/
+def Ctx.addWit (Γ : Ctx) (u : ℕ) (X : VarType) : Ctx where
+  ty := Γ.ty
+  wit z := if ModalSys.Opt = true ∧ ModalSys.keepOpt = false ∧ z = .root (.free u) ∧
+      Γ.ty (.step z .dia) = none then some X else Γ.wit z
+  wit_dia z Z hz := by
+    split_ifs at hz with h
+    · exact .inl h.2.2.2
+    · exact Γ.wit_dia z Z hz
+  at_coh := Γ.at_coh
+
+theorem Ctx.addWit_wit {Γ : Ctx} {u : ℕ} {z : VarSymb} {X Z : VarType}
+    (h : (Γ.addWit u X).wit z = some Z) :
+    Γ.wit z = some Z ∨ (z = .root (.free u) ∧ Z = X) := by
+  change (if _ then _ else _) = _ at h
+  split_ifs at h with hc
+  · exact .inr ⟨hc.2.2.1, (Option.some.inj h).symm⟩
+  · exact .inl h
+
+theorem Ctx.addWit_wit_of {Γ : Ctx} {u : ℕ} {X : VarType} (hO : ModalSys.Opt = true)
+    (hk : ModalSys.keepOpt = false) (hu : Γ.RootFresh (.free u)) :
+    (Γ.addWit u X).wit (.root (.free u)) = some X :=
+  if_pos ⟨hO, hk, rfl, hu.ty _ rfl⟩
+
+theorem Ctx.addWit_wit_ne {Γ : Ctx} {u : ℕ} {z : VarSymb} (X : VarType)
+    (hz : z.rt ≠ .free u) : (Γ.addWit u X).wit z = Γ.wit z :=
+  if_neg fun h => hz (by rw [h.2.2.1]; rfl)
+
+theorem Ctx.addWit_ref (Γ : Ctx) (u : ℕ) (X : VarType) :
+    ∀ v : VarSymb, (Γ.addWit u X).ref v = Γ.ref v
+  | .root _ => rfl
+  | .step v s => by
+      simp only [Ctx.ref, Ctx.addWit_ref Γ u X v]
+      rfl
+
+/-- Without arrow witnesses in force the declaration does nothing. -/
+theorem Ctx.addWit_off {Γ : Ctx} (u : ℕ) (X : VarType)
+    (h : ¬ (ModalSys.Opt = true ∧ ModalSys.keepOpt = false)) : (Γ.addWit u X).wit = Γ.wit :=
+  funext fun _ => if_neg fun hc => h ⟨hc.1, hc.2.1⟩
+
+theorem Ctx.le_addWit {Γ : Ctx} {u : ℕ} (hu : Γ.RootFresh (.free u)) (X : VarType) :
+    Γ.Le (Γ.addWit u X) := by
+  refine ⟨fun _ _ hv => hv, fun y Y hy => ?_⟩
+  by_cases hrt : y.rt = .free u
+  · rw [hu.wit y hrt] at hy; cases hy
+  · rw [Ctx.addWit_wit_ne X hrt]; exact hy
+
+theorem Ctx.RootFresh.addWit {Γ : Ctx} {r : Root} (h : Γ.RootFresh r) {u : ℕ}
+    (hne : r ≠ .free u) (X : VarType) : (Γ.addWit u X).RootFresh r := by
+  refine ⟨h.ty, fun z hz => ?_⟩
+  rw [Ctx.addWit_wit_ne X (by rw [hz]; exact hne)]
+  exact h.wit z hz
+
+theorem Ctx.SlotsFrom.addWit {Γ : Ctx} {d : ℕ} (h : Γ.SlotsFrom d) (u : ℕ)
+    (X : VarType) : (Γ.addWit u X).SlotsFrom d := by
+  refine ⟨h.ty, fun z n hz hn => ?_⟩
+  rw [Ctx.addWit_wit_ne X (by rw [hz]; exact fun he => by cases he)]
+  exact h.wit z n hz hn
+
 namespace CtxExpr
 
 def denote : CtxExpr → Ctx
@@ -59,6 +126,7 @@ def denote : CtxExpr → Ctx
   | .boxIn e => e.denote.boxIn
   | .diaIn e x => e.denote.diaIn x
   | .optIn e k y => e.denote.optInK k y
+  | .witAt e u X => e.denote.addWit u X
 
 theorem fresh_of_bound : ∀ (e : CtxExpr) (n : ℕ), e.freeBound ≤ n → e.denote.RootFresh (.free n)
   | .empty, _, _ => Ctx.RootFresh.empty _
@@ -70,6 +138,11 @@ theorem fresh_of_bound : ∀ (e : CtxExpr) (n : ℕ), e.freeBound ≤ n → e.de
   | .boxIn e, n, hn => (fresh_of_bound e n hn).boxIn
   | .diaIn e x, n, hn => (fresh_of_bound e n hn).diaIn x
   | .optIn e k y, n, hn => (fresh_of_bound e n hn).optInK k y
+  | .witAt e u X, n, hn =>
+      (fresh_of_bound e n (Nat.max_le.mp hn).1).addWit
+        (fun he => by
+          cases he
+          exact absurd (Nat.max_le.mp hn).2 (Nat.not_succ_le_self _)) X
 
 theorem slots : ∀ (e : CtxExpr), e.denote.SlotsFrom 0
   | .empty => ⟨fun _ _ _ _ => rfl, fun _ _ _ _ => rfl⟩
@@ -77,6 +150,7 @@ theorem slots : ∀ (e : CtxExpr), e.denote.SlotsFrom 0
   | .boxIn e => (slots e).boxIn
   | .diaIn e x => (slots e).diaIn x
   | .optIn e k y => (slots e).optInK k y
+  | .witAt e u X => (slots e).addWit u X
 
 /-- ⭐**The one non-shadowing condition**: a presentation **declares no name already in scope** —
     each free variable is fresh for its own prefix.  This is the *only* obligation on the user, the
@@ -97,6 +171,7 @@ def Fresh : CtxExpr → Prop
   | .boxIn e => e.Fresh
   | .diaIn e _ => e.Fresh
   | .optIn e _ _ => e.Fresh
+  | .witAt e u _ => e.Fresh ∧ e.denote.RootFresh (.free u)
 
 /-- Views are taken at declared witnesses: a `◇_x` view needs `x` declared at a `◇`-type.  Not a
     freshness condition — it is the side condition of the `◇`-rule itself — and needed only where a
@@ -107,6 +182,7 @@ def Views : CtxExpr → Prop
   | .boxIn e => e.Views
   | .diaIn e x => e.Views ∧ ∃ X, e.denote.ref x = some (.VTypeDia X)
   | .optIn e k y => e.Views ∧ ∃ X, e.denote.witK k y = some X
+  | .witAt e _ _ => e.Views ∧ ModalSys.Opt = true ∧ ModalSys.keepOpt = false
 
 /-- Without the box view of possible objects a presentation has no witnesses, so it takes no
     `◇⁰` view (`CtxExpr.Views`). -/
@@ -124,6 +200,10 @@ theorem wit_none (hO : ModalSys.Opt = false) (y : VarSymb) : ∀ e : CtxExpr, e.
   | .optIn e k y' => by
       change (e.denote.optInK k y').wit y = none
       rw [Ctx.optInK_wit]; exact wit_none hO y e
+  | .witAt e _ _ => by
+      change (if _ then _ else _) = none
+      rw [if_neg (fun h => by rw [hO] at h; cases h.1)]
+      exact wit_none hO y e
 
 theorem views_optIn_false (hO : ModalSys.Opt = false) {e : CtxExpr} {k : WitKind}
     {y : VarSymb} : ¬ (CtxExpr.optIn e k y).Views := fun h => by

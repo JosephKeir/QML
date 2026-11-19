@@ -72,6 +72,7 @@ theorem CtxExpr.noProjLast : ∀ e : CtxExpr, e.denote.NoProjLast
   | .diaIn _ x => Ctx.noProjLast_diaIn _ x
   | .optIn e .arrow y => (CtxExpr.noProjLast e).optIn y
   | .optIn e .ident y => (CtxExpr.noProjLast e).optInT y
+  | .witAt e _ _ => CtxExpr.noProjLast e
 
 /-- ⭐**Every world context names no address at two view depths, with nothing extra to assume.**  A
     `WorldLang`'s bases are presented by construction (`WorldLang.basePres`) and the own-variable

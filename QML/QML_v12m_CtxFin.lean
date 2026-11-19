@@ -187,6 +187,7 @@ theorem CtxExpr.fin : ∀ e : CtxExpr, e.denote.Fin
   | .diaIn e x => (CtxExpr.fin e).diaIn x
   | .optIn e .arrow y => (CtxExpr.fin e).optIn y
   | .optIn e .ident y => (CtxExpr.fin e).optInT y
+  | .witAt e _ _ => CtxExpr.fin e
 
 /-- ⭐Every presented context is finite. -/
 theorem Ctx.Presented.fin (Γ : Ctx) [h : Γ.Presented] : Γ.Fin :=
@@ -301,6 +302,7 @@ theorem CtxExpr.at_none (hO : ModalSys.Opt = false) :
             rw [(Ctx.witT_spec h').2.1] at hO; cases hO
         rw [Ctx.optInT_content_none hw]; exact CtxExpr.at_none hO e u
       · rw [Ctx.optInT_ne hc]; exact CtxExpr.at_none hO e u
+  | .witAt e _ _, u => CtxExpr.at_none hO e u
 
 /-- Every presentation has `Ctx.AtOK`. -/
 theorem CtxExpr.atOK (e : CtxExpr) : e.denote.AtOK := by

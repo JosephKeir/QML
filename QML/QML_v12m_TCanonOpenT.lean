@@ -65,6 +65,21 @@ theorem CtxExpr.normT : ∀ e : CtxExpr, e.Fresh → ∃ (e' : CtxExpr) (L : Lis
         heff.mono (Ctx.le_optIn _ z), ?_⟩
       change e.denote.optIn z = (e'.denote.optIn z).optInTs L
       rw [heq, Ctx.optIn_optInTs_comm z heff]
+  | .witAt e u X, ⟨hf, hu⟩ => by
+      obtain ⟨e', L, hf', hna, heff, heq⟩ := CtxExpr.normT e hf
+      have hu' : e'.denote.RootFresh (.free u) := by
+        refine ⟨fun v hv => ?_, fun y hy => ?_⟩
+        · cases hd : e'.denote v with
+          | none => rfl
+          | some U =>
+              have h₁ := Ctx.optInTs_ty_le e'.denote L hd
+              rw [← heq, hu v hv] at h₁
+              cases h₁
+        · have h₁ := hu.wit y hy
+          rwa [heq, Ctx.optInTs_wit] at h₁
+      refine ⟨.witAt e' u X, L, ⟨hf', hu'⟩, hna, heff.mono (Ctx.le_addWit hu' X), ?_⟩
+      change e.denote.addWit u X = (e'.denote.addWit u X).optInTs L
+      rw [heq, Ctx.addWit_optInTs_comm]
   | .optIn e .ident y, hf => by
       obtain ⟨e', L, hf', hna, heff, heq⟩ := CtxExpr.normT e hf
       change ∃ (e'' : CtxExpr) (L' : List VarSymb), e''.Fresh ∧ e''.denote.NoTopAt ∧

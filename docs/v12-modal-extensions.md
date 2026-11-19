@@ -19833,3 +19833,58 @@ languages, as §12.55 expected (B with `◇⁰` meets the same obstruction).
   index map (§12.57); (4) the child's slots at birth; then the domains, model and truth lemma
   mirroring `OG*`.
 
+**Decided (user, 2026-11-18): generalise B's node layer** (one layer over the witness-carrying
+languages, B with the empty map).
+
+**§12.57, a finding before the code: node languages must be presented.**  The world machinery
+gets `Ctx.Presented` for `ctxOf l` by instance (`presented_ctxOf`), and uses it implicitly: fresh
+eigenvariables (`Presented.bound`, the `insert (free (bound Γ))` instance), `Proof.subst`,
+`Provable.monoCtx`, `leibnizH`, `opt_namedD`, soundness's `Tame`.  A language with witnesses at its
+roots is no presented context: presentations make witnesses only in `□` views.  Two ways:
+* *(P1) A presentation step for a witness*: a `CtxExpr` constructor declaring a witness of content
+  type `X` at a possible address `y` of the context (`e.denote.ref y = ◇X`, no witness there yet,
+  no `y.dia` declared), denoting the context with that witness added.  The node language is then
+  `ctxOf l` followed by its slots, presented.  About 25 `CtxExpr` matches in 10 files take a case
+  (`denote`, `Fresh`, `Views`, `Fin`, `freeBound`, `normT`, `chain`, `gchain`, `ognf`, `noWit`...).
+  Under `keepOpt` (and with `Opt` off) `Views` excludes it, so the `◇⁰` tree's results stand.
+  Presented contexts gain one kind of declaration: "the possible object `y` read along the arrow
+  just taken", the `□` view's witness rule applied in place.
+* *(P2) Node languages as views* (M1's staged tree): the network's languages become views of their
+  parents' — option (O) of §12.57, rejected for its reach.
+* **Recommendation: (P1).**  A contained core change; it keeps node languages flat and presented.
+
+**Decided (user, 2026-11-18): (P1).**  The user's reason: nothing should single out the origin
+world among contexts — whatever arises inside the tree should be possible at the origin.  And a
+declared witness adds no expressive power: present, its content is as good as an ordinary
+variable; absent, every `◇⁰_x ψ` is false and `x` could be left out.  A sequent over a context
+with a witness holds in both cases at once, so the witness is an *optional variable*: one sequent
+with it says what two without it say together (a case split, route 2's move) — convenience, not
+expressive power.  Semantically too the origin is not special: a witness inside the tree (the
+parent's `y` along the edge in) is data independent of the node's own variables, tied to the
+parent, and at the origin it is simply free.
+
+
+**§12.57 (P1), revised before the code: the witness is declared at a fresh root (2026-11-18).**
+The first cut declared the witness at an existing possible address `y : ◇X` of the context.  That
+breaks the presentations' depth discipline: after `◇⁰_y`, both `y` (level 0) and its content
+`y.dia` (level 1) are visible, so `Ctx.Presented.not_below` fails ("nothing below a declared
+address's level step is declared", which the `◇` abstraction `Subst.coh_diaAbsA` consumes), and
+`CtxExpr.levelDepth` has no depth for `y`'s root.  The two readings of `y.dia` also collide:
+`◇_y`'s value at the next world and the arrow content along the arrow in.
+* *The fix follows the `□` view.*  There a witness `y` is a parent-level address that is **not
+  itself visible**; only its content `y.dia` is, at the view's depth.  So `CtxExpr.witAt e u X`
+  declares a witness at a **fresh root** `free u` (no declaration there, `Fresh` asks
+  `RootFresh (free u)` as `insertFree` does, `freeBound` counts `u`), of content type `X`; the root's
+  depth is one (`Ctx.levelDepth_addWit`, `witDepth_addWit`): one level out, as a `□` view's
+  witnesses are.  `RootFresh.wit` already reserved exactly this ("a root declared in a view must
+  not share its name with a possible object one level out").
+* *For the network:* a child's slot for the parent's possible address `y` is two roots, as in the
+  `□` view: the image of `y.box` (an ordinary root of type `◇X`) and the witness root (the image of
+  `y`, only its content visible).  The witness map `ws` therefore ranges over roots *not* in `l`.
+* *Semantics unchanged:* a witness root is an optional variable of type `X` (present or absent),
+  the user's reading; the depth assignment is bookkeeping.
+* *Where it is live:* `Opt` on and `keepOpt` off (K, KD, KT, KDT with `◇⁰`; K4, KD4).  The M1/M2
+  completeness proofs take presented contexts through generic properties (`DeclOK`, `WitOK`,
+  `wit_finite`, `Fin`) and route 2's `CtxExpr.normT` (a declaration commutes with the identity
+  openings, `Ctx.addWit_optInTs_comm`), so they cover the new contexts with no new argument; B, the
+  `Opt`-off trees and the `◇⁰` tree (`keepOpt`) exclude it through `Views`.

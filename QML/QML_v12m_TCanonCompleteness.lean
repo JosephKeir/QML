@@ -46,6 +46,8 @@ theorem CtxExpr.wit_finite : ∀ e : CtxExpr, {y | ∃ X, e.denote.wit y = some 
   | .optIn e k y => by
       change {z | ∃ X, (e.denote.optInK k y).wit z = some X}.Finite
       rw [Ctx.optInK_wit]; exact CtxExpr.wit_finite e
+  | .witAt e u _ => ((CtxExpr.wit_finite e).insert (.root (.free u))).subset fun _ ⟨_, hZ⟩ =>
+      (Ctx.addWit_wit hZ).elim (fun h => .inr ⟨_, h⟩) fun h => .inl h.1
 
 theorem Ctx.Presented.wit_finite (Γ : Ctx) [h : Γ.Presented] :
     {y | ∃ X, Γ.wit y = some X}.Finite :=

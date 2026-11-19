@@ -99,6 +99,12 @@ theorem _root_.V12M.CtxExpr.noWit [ModalSys.NoArrowWit] :
       change (e.denote.optInK k z).wit y = some X at h
       rw [Ctx.optInK_wit] at h
       exact CtxExpr.noWit e y X h
+  | .witAt e u Z, y, X, h => by
+      change (e.denote.addWit u Z).wit y = some X at h
+      rw [show (e.denote.addWit u Z).wit = e.denote.wit from Ctx.addWit_off u Z fun hc => by
+        have := ModalSys.NoArrowWit.noArrowWit hc.1
+        rw [hc.2] at this; cases this] at h
+      exact CtxExpr.noWit e y X h
 
 theorem _root_.V12M.Ctx.Presented.noWit [ModalSys.NoArrowWit] (Γ : Ctx) [h : Γ.Presented] :
     ModalSys.Opt = true → ∀ y X, Γ.wit y = some X → False :=
@@ -822,6 +828,7 @@ noncomputable def _root_.V12M.CtxExpr.chain : (e : CtxExpr) → e.Fresh → e.Vi
         ((e.chain h hv.1).2.dia hv.2.choose_spec).snoc
           (pairDia _ ((e.chain h hv.1).2.witness hv.2.choose_spec).choose_spec) inferInstance⟩
   | .optIn _ _ _, _, hv => absurd hv (CtxExpr.views_optIn_false ModalSys.NoOpt.noOpt)
+  | .witAt _ _ _, _, hv => absurd hv.2.1 (by rw [ModalSys.NoOpt.noOpt]; decide)
 
 /-- ⭐**Completeness for B in every presented context** whose views are at declared
     witnesses. -/

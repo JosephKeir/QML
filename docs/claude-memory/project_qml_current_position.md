@@ -884,4 +884,12 @@ x.keep under keepOpt needs collapse 0 ∘ shift 0 = id on terms), then the rest 
   '(N), first part built'; committed bae642d.  ReadNamesDFunc BUILT: (N) COMPLETE.  NETWORK PART
   PLANNED (docs §12.57 'the network part: the representation'): stored witness map ws at roots in
   B's node languages (ctxOfW l ws; empty map = ctxOf), through NodeSt/Grows/FwdData/BWorld; views
-  unchanged.  NEXT: step (1) ctxOfW + lemmas, (2) the generalisation through B and G.
+  unchanged.  USER CHOSE generalising B's layer.  FINDING: node languages must be Presented
+  (presented_ctxOf used implicitly by proofs/Henkin); USER CHOSE (P1): a new CtxExpr step declaring
+  a witness at a possible address (Views only in the arrow regime).  (P1) REVISED + BUILT
+  (2026-11-19, uncommitted, strict build 47 green): CtxExpr.witAt e u X declares the witness at
+  a FRESH ROOT free u (not at an existing ◇X address: that broke not_below/levelDepth, y and
+  y.dia both visible); root depth 1, as a □ view's witnesses (Ctx.addWit, levelDepth_addWit,
+  witDepth_addWit, addWit_optInTs_comm for normT); live only with Opt on, keepOpt off; M1/M2
+  cover it via generic props; docs §12.57 '(P1), revised'.  So a child's slot for the parent's y
+  is TWO roots (y.box's image : ◇X, and the witness root).  NEXT: ctxOfW, then B's layer.

@@ -78,6 +78,32 @@ theorem Ctx.optIn_optInTs_comm {Γ : Ctx} (z : VarSymb) :
       change ((Γ.optInTs L).optInT y).optIn z = ((Γ.optIn z).optInTs L).optInT y
       rw [Ctx.optIn_optInT_comm hX z, Ctx.optIn_optInTs_comm z he]
 
+/-- ⭐**A witness declaration commutes with an identity opening**: the opening writes only at
+    `y.at`, the declaration only the witness at its root. -/
+theorem Ctx.addWit_optInT_comm (Γ : Ctx) (u : ℕ) (X : VarType) (y : VarSymb) :
+    (Γ.optInT y).addWit u X = (Γ.addWit u X).optInT y := by
+  have hw : (Γ.addWit u X).witT y = Γ.witT y := by
+    unfold Ctx.witT; rw [Ctx.addWit_ref]
+  refine Ctx.ext' (funext fun v => ?_) (funext fun z => ?_)
+  · change Γ.optInTTy y v = (Γ.addWit u X).optInTTy y v
+    unfold Ctx.optInTTy
+    rw [hw]
+    rfl
+  · have hd : Γ.optInTTy y (.step z .dia) = Γ.ty (.step z .dia) := by
+      unfold Ctx.optInTTy
+      exact if_neg (show VarSymb.step z .dia ≠ .step y .at from fun h => by cases h)
+    change (if _ ∧ _ ∧ z = _ ∧ Γ.optInTTy y (.step z .dia) = none then _ else _) =
+      (if _ ∧ _ ∧ z = _ ∧ Γ.ty (.step z .dia) = none then _ else _)
+    simp only [hd]
+    try rfl
+
+theorem Ctx.addWit_optInTs_comm (Γ : Ctx) (u : ℕ) (X : VarType) :
+    ∀ L : List VarSymb, (Γ.optInTs L).addWit u X = (Γ.addWit u X).optInTs L
+  | [] => rfl
+  | y :: L => by
+      change ((Γ.optInTs L).optInT y).addWit u X = ((Γ.addWit u X).optInTs L).optInT y
+      rw [Ctx.addWit_optInT_comm, Ctx.addWit_optInTs_comm Γ u X L]
+
 /-! ## Presentations of the opened contexts -/
 
 /-- A presentation with identity views opened at the end. -/

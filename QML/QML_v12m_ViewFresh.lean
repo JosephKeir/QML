@@ -352,6 +352,28 @@ theorem levelDepth_optInT {d : Root → ℕ} {Γ : Ctx} (h : LevelDepth d Γ) (y
 theorem witDepth_optInT {d : Root → ℕ} {Γ : Ctx} (h : WitDepth d Γ) (y : VarSymb) :
     WitDepth d (Γ.optInT y) := h
 
+/-- A witness declared at a fresh root sits one level out, as a `□` view's witnesses do: its root
+    has depth one, its content's. -/
+theorem levelDepth_addWit {d : Root → ℕ} {Γ : Ctx} (h : LevelDepth d Γ) {u : ℕ}
+    (hu : Γ.RootFresh (.free u)) (X : VarType) :
+    LevelDepth (Function.update d (.free u) 1) (Γ.addWit u X) := by
+  intro v S hv
+  rw [Ctx.addWit_ref] at hv
+  have hrt : v.rt ≠ .free u := fun he => by
+    rw [Ctx.ref_none_of_rootFresh hu.ty v he] at hv; cases hv
+  rw [Function.update_of_ne hrt]
+  exact h v S hv
+
+theorem witDepth_addWit {d : Root → ℕ} {Γ : Ctx} (h : WitDepth d Γ) {u : ℕ}
+    (hu : Γ.RootFresh (.free u)) (X : VarType) :
+    WitDepth (Function.update d (.free u) 1) (Γ.addWit u X) := by
+  intro y Y hy
+  rcases Ctx.addWit_wit hy with hy' | ⟨rfl, -⟩
+  · have hrt : y.rt ≠ .free u := fun he => by rw [hu.wit y he] at hy'; cases hy'
+    rw [Function.update_of_ne hrt]
+    exact h y Y hy'
+  · exact (Function.update_self (Root.free u) 1 d).symm
+
 end Ctx
 
 /-- ⭐**A presentation has a depth assignment**, by induction on how it is built: the empty context
@@ -377,6 +399,10 @@ theorem CtxExpr.levelDepth : ∀ (e : CtxExpr), e.Fresh →
   | .optIn e .ident y, hf => by
       obtain ⟨d, hd, hw⟩ := CtxExpr.levelDepth e hf
       exact ⟨d, Ctx.levelDepth_optInT hd y, Ctx.witDepth_optInT hw y⟩
+  | .witAt e u X, hf => by
+      obtain ⟨d, hd, hw⟩ := CtxExpr.levelDepth e hf.1
+      exact ⟨Function.update d (.free u) 1, Ctx.levelDepth_addWit hd hf.2 X,
+        Ctx.witDepth_addWit hw hf.2 X⟩
 
 /-- ⭐**So a presented context never names an address at two view depths.**  This is what the
     abstraction of a `◇` view at an arbitrary address needs, and it comes from the presentation
