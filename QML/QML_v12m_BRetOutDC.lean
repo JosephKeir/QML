@@ -94,11 +94,12 @@ def RetOutDC (B : BData σ) (hS : ModalSys.BStrong = true) : Prop :=
       ∃ (k : B.W) (hR : B.R s k) (j : ℕ) (hj : B.stg s k i ≤ j) (b : Ann A)
         (g : Term σ ((B.w k).ctx j).boxIn A b) (e : VarSymb)
         (he : ((B.w k).ctx j).ref e = some (.VTypeDia Z)) (hk : B.kd k s = some (e, Z)),
-        readArrow ((B.imgOk hR i).mono ((B.w k).le hj))
+        readArrowC (BWorld.flat _ _) ((B.imgOk hR i).mono ((B.w k).le hj))
           (Term.pair (Term.boxtm g) (Term.eta e (.VTypeDia Z) he)) Φ ∈ (B.w k).M j ∧
         B.Ind (B.toDom (A.compsFlat cs) s (B.rden s (B.stg k s j) (Ctx.Le.refl _)
             (Term.subst (arrowIdx (B.img k s)) (arrowS σ _ (B.img k s))
-              (ok_arrowS (B.imgOk (B.symmB hR) j)) (coh_arrowS (B.imgOk (B.symmB hR) j))
+              (ok_arrowSC (BWorld.flat _ _) (B.imgOk (B.symmB hR) j)) (coh_arrowSC (BWorld.flat _
+                  _) (B.imgOk (B.symmB hR) j))
               (compsVal g cs h).2)) (definable_rden _ _))
           (B.toDom (A.compsFlat cs) s (B.rden s i (Ctx.Le.refl _) t₁) (definable_rden _ _)) ∧
         B.Ind (B.toDom Z s (B.rden s (B.stg k s j) (Ctx.Le.refl _)
@@ -119,8 +120,8 @@ theorem sat_retDC_of_mem (hS : ModalSys.BStrong = true) (hRO : B.RetOutDC hS) {s
     B.model.sat (B.canonEnv s i)
       (WFF.retS hS (.wit (.boxC A cs h) Z) (Term.pair t₁ t₂) Φ : WFF σ _ 0) := by
   obtain ⟨k, hR, j, hj, b, g, e, he, hk, hmem, hInd₁, hInd₂⟩ := hRO t₁ t₂ Φ hm
-  have hsat := (IH k j _ (by unfold readArrow; rw [WFF.size_subst]; omega)).mpr hmem
-  rw [sat_readArrow, ← boxPush_canon_at s i ⟨k, ⟨Or.inl hR⟩⟩ hR hj] at hsat
+  have hsat := (IH k j _ (by unfold readArrowC; rw [WFF.size_subst]; omega)).mpr hmem
+  rw [sat_readArrowC, ← boxPush_canon_at s i ⟨k, ⟨Or.inl hR⟩⟩ hR hj] at hsat
   refine ⟨⟨k, ⟨Or.inl hR⟩⟩, _, hsat, Or.inl (B.symmB hR), ?_, ?_⟩
   · change B.model.compsBack A cs (Model.interp (B.canonEnv k j) (Term.boxtm g)) _ _
     refine compsBack_of_ind A _ _ cs h _ ?_
@@ -179,13 +180,13 @@ def RetOutXDC (B : BData σ) (hS : ModalSys.BStrong = true) : Prop :=
       ∃ (k : B.W) (hk : B.kd s k = some (y, Y)) (j : ℕ) (hj : B.stg s k i ≤ j) (b : Ann A)
         (g : Term σ ((B.w k).ctx j).boxIn A b) (e : VarSymb)
         (he : ((B.w k).ctx j).ref e = some (.VTypeDia Z)) (hke : B.kd k s = some (e, Z)),
-        readArrowX ((B.imgOk (B.kdR hk) i).mono ((B.w k).le hj)) hy
+        readArrowXC (BWorld.flat _ _) ((B.imgOk (B.kdR hk) i).mono ((B.w k).le hj)) hy
             (((B.w k).le hj).ref (B.hcx hk i))
             (Term.pair (Term.boxtm g) (Term.eta e (.VTypeDia Z) he)) Φ ∈ (B.w k).M j ∧
         B.Ind (B.toDom (A.compsFlat cs) s (B.rden s (B.stg k s j) (Ctx.Le.refl _)
             (Term.subst (arrowIdx (B.img k s)) (arrowS σ _ (B.img k s))
-              (ok_arrowS (B.imgOk (B.symmB (B.kdR hk)) j))
-              (coh_arrowS (B.imgOk (B.symmB (B.kdR hk)) j)) (compsVal g cs h).2))
+              (ok_arrowSC (BWorld.flat _ _) (B.imgOk (B.symmB (B.kdR hk)) j))
+              (coh_arrowSC (BWorld.flat _ _) (B.imgOk (B.symmB (B.kdR hk)) j)) (compsVal g cs h).2))
             (definable_rden _ _))
           (B.toDom (A.compsFlat cs) s (B.rden s i (Ctx.Le.refl _) t₁) (definable_rden _ _)) ∧
         B.Ind (B.toDom Z s (B.rden s (B.stg k s j) (Ctx.Le.refl _)
@@ -209,12 +210,12 @@ theorem sat_retxDC_of_mem (hS : ModalSys.BStrong = true) (hRX : B.RetOutXDC hS) 
         (Term.pair t₁ t₂) Φ : WFF σ _ 0) := by
   obtain ⟨k, hk, j, hj, b, g, e, he, hke, hmem, hInd₁, hInd₂⟩ := hRX hY t₁ t₂ Φ hm
   have hR := B.kdR hk
-  have hsat := (IH k j _ (by unfold readArrowX; rw [WFF.size_subst]; omega)).mpr hmem
+  have hsat := (IH k j _ (by unfold readArrowXC; rw [WFF.size_subst]; omega)).mpr hmem
   have ha : (⟨k, ⟨Or.inl hR⟩⟩ : B.Acc s) ∈
       (B.model.posEval ((B.canonEnv s i).ref y hY)).1 := by
     rw [canonEnv_extent s i hY]
     exact Or.inl ⟨Y, B.kd_lb hk⟩
-  rw [sat_readArrowX, ← diaPush_canon_at s i hY ⟨⟨k, ⟨Or.inl hR⟩⟩, ha⟩ (B.kd_lb hk) hj]
+  rw [sat_readArrowXC, ← diaPush_canon_at s i hY ⟨⟨k, ⟨Or.inl hR⟩⟩, ha⟩ (B.kd_lb hk) hj]
     at hsat
   refine ⟨Y, hY, ⟨⟨k, ⟨Or.inl hR⟩⟩, ha⟩, _, hsat, Or.inl (B.symmB hR), ?_, ?_⟩
   · change B.model.compsBack A cs (Model.interp (B.canonEnv k j) (Term.boxtm g)) _ _
@@ -478,7 +479,7 @@ theorem bdataS_retOutDC (hW : ModalSys.BStrongW = false) : (bdataS C E).RetOutDC
       Model.interp ((bdataS C E).canonEnv s i₂) (Term.holeAt (unarrT hy₂).2 Sel.val.2) := by
     have e := congrArg (fun x : Σ c, Term σ (ctxOf (lat s K)) (A.compsFlat cs) c =>
       Model.interp ((bdataS C E).canonEnv s K) x.2)
-      ((Term.holeAt_congr_sig (mono_unarrT (((bdataS C E).w s).suf hiK) hy₂).symm
+      ((Term.holeAt_congr_sig (mono_unarrT (nodeWorld_suf C.toFairChain s.1 s.2 hiK) hy₂).symm
         Sel.val.2).trans (Term.mono_holeAt_sig _ _ _).symm)
     exact e.trans (Model.interp_mono (BData.canonEnv_le (B := bdataS C E) s hiK) _)
   rw [← BData.interp_canon _ (Model.Env.Agree.refl' _),
@@ -698,7 +699,7 @@ theorem bdataS_retOutXDC : (bdataS C E).RetOutXDC hS := by
       Model.interp ((bdataS C E).canonEnv s i₂) (Term.holeAt (unarrT hy₂).2 Sel.val.2) := by
     have e := congrArg (fun x : Σ c, Term σ (ctxOf (lat s K)) (A.compsFlat cs) c =>
       Model.interp ((bdataS C E).canonEnv s K) x.2)
-      ((Term.holeAt_congr_sig (mono_unarrT (((bdataS C E).w s).suf hiK) hy₂).symm
+      ((Term.holeAt_congr_sig (mono_unarrT (nodeWorld_suf C.toFairChain s.1 s.2 hiK) hy₂).symm
         Sel.val.2).trans (Term.mono_holeAt_sig _ _ _).symm)
     exact e.trans (Model.interp_mono (BData.canonEnv_le (B := bdataS C E) s hiK) _)
   rw [← BData.interp_canon _ (Model.Env.Agree.refl' _),

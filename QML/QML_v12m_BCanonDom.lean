@@ -81,15 +81,18 @@ structure BData [ModalSys.FourOff] (σ : Signature) where
   irrefl : ModalSys.T = true → ∀ s, ¬ R s s
   img : W → W → ℕ → ℕ
   stg : W → W → ℕ → ℕ
-  imgOk : ∀ {s t}, R s t → ∀ i, ImgOk ((w s).l i) ((w t).ctx (stg s t i)) (img s t)
+  imgOk : ∀ {s t}, R s t → ∀ i, ImgOkC ((w s).ctx i) ((w t).ctx (stg s t i)) (img s t)
   /-- A later stage is sent along an arrow to a later stage. -/
   stg_mono : ∀ {s t}, R s t → ∀ {i i' : ℕ}, i ≤ i' → stg s t i ≤ stg s t i'
   tr : ∀ {s t} (h : R s t) (i : ℕ) (ψ : WFF σ ((w s).ctx i).boxIn 0), .box ψ ∈ (w s).M i →
-    WFF.subst (arrowIdx (img s t)) (arrowS σ _ (img s t)) (ok_arrowS (imgOk h i))
-      (coh_arrowS (imgOk h i)) Ctx.NoSlots.slots Ctx.NoSlots.slots ψ ∈ (w t).M (stg s t i)
+    WFF.subst (arrowIdx (img s t)) (arrowS σ _ (img s t)) (ok_arrowSC (BWorld.flat _ _) (imgOk h i))
+      (coh_arrowSC (BWorld.flat _ _) (imgOk h i)) Ctx.NoSlots.slots Ctx.NoSlots.slots ψ ∈ (w t).M
+          (stg
+          s t i)
   ex : ∀ (s : W) (i : ℕ) (ψ : WFF σ ((w s).ctx i).boxIn 0), .box ψ ∉ (w s).M i →
     ∃ (t : W) (h : R s t), (WFF.subst (arrowIdx (img s t)) (arrowS σ _ (img s t))
-      (ok_arrowS (imgOk h i)) (coh_arrowS (imgOk h i)) Ctx.NoSlots.slots Ctx.NoSlots.slots
+      (ok_arrowSC (BWorld.flat _ _) (imgOk h i)) (coh_arrowSC (BWorld.flat _ _) (imgOk h i))
+          Ctx.NoSlots.slots Ctx.NoSlots.slots
         ψ).neg ∈ (w t).M (stg s t i)
   /-- ⭐The arrows' **labels** (docs §11.23): `lb s t x = some X` when the arrow `s → t` lies in
       the extent of `x : ◇X`, its content there the root `cx s t x` of `t`.  Each arrow is
@@ -105,8 +108,9 @@ structure BData [ModalSys.FourOff] (σ : Signature) where
     (hx : ((w s).ctx i).ref x = some (.VTypeDia X)) (ψ : WFF σ (((w s).ctx i).diaIn x) 0),
     WFF.boxx x ⟨X, hx⟩ ψ ∈ (w s).M i →
     WFF.subst (arrowXIdx (img s t) x (cx s t x)) (arrowXS σ _ (img s t) x (cx s t x))
-      (ok_arrowXS (imgOk (lbR hk) i) hx (lb_hcx hk i))
-      (coh_arrowXS (imgOk (lbR hk) i) hx (lb_hcx hk i)) Ctx.NoSlots.slots Ctx.NoSlots.slots ψ ∈
+      (ok_arrowXSC (BWorld.flat _ _) (imgOk (lbR hk) i) hx (lb_hcx hk i))
+      (coh_arrowXSC (BWorld.flat _ _) (imgOk (lbR hk) i) hx (lb_hcx hk i)) Ctx.NoSlots.slots
+          Ctx.NoSlots.slots ψ ∈
         (w t).M (stg s t i)
   /-- The arrow's **kind**: the witness it was made for (`exX`), one of its labels. -/
   kd : W → W → Option (VarSymb × VarType)
@@ -116,8 +120,9 @@ structure BData [ModalSys.FourOff] (σ : Signature) where
     WFF.dia x ⟨X, hx⟩ ψ ∈ (w s).M i →
     ∃ (t : W) (hk : kd s t = some (x, X)),
       WFF.subst (arrowXIdx (img s t) x (cx s t x)) (arrowXS σ _ (img s t) x (cx s t x))
-        (ok_arrowXS (imgOk (lbR (kd_lb hk)) i) hx (lb_hcx (kd_lb hk) i))
-        (coh_arrowXS (imgOk (lbR (kd_lb hk)) i) hx (lb_hcx (kd_lb hk) i)) Ctx.NoSlots.slots
+        (ok_arrowXSC (BWorld.flat _ _) (imgOk (lbR (kd_lb hk)) i) hx (lb_hcx (kd_lb hk) i))
+        (coh_arrowXSC (BWorld.flat _ _) (imgOk (lbR (kd_lb hk)) i) hx (lb_hcx (kd_lb hk) i))
+            Ctx.NoSlots.slots
           Ctx.NoSlots.slots ψ ∈ (w t).M (stg s t i)
   /-- ⭐Wherever there is an arrow out there is one **not labelled** `y`, for each `y` (docs §11.23,
       P2): a plain leg's arrows are never one witness's extent, which strong B's `back` case reads
@@ -141,10 +146,12 @@ structure BData [ModalSys.FourOff] (σ : Signature) where
     ∀ {k : W} (h : R s k),
       Canon.DTerm.Rel (S := (w s).sys) (T := (w s).T)
         ⟨stg k s (stg s k i), _, Term.subst (arrowIdx (img k s)) (arrowS σ _ (img k s))
-          (ok_arrowS (imgOk (symm hV h) (stg s k i))) (coh_arrowS (imgOk (symm hV h) (stg s k i)))
+          (ok_arrowSC (BWorld.flat _ _) (imgOk (symm hV h) (stg s k i))) (coh_arrowSC (BWorld.flat
+              _ _) (imgOk (symm hV h) (stg s k i)))
           (Term.subst (arrowIdx (img s k)) (arrowS σ _ (img s k)).box
-            (Subst.ok_box (ok_arrowS (imgOk h i)))
-            (Subst.coh_box (ok_arrowS (imgOk h i)) (coh_arrowS (imgOk h i))) bd)⟩
+            (Subst.ok_box (ok_arrowSC (BWorld.flat _ _) (imgOk h i)))
+            (Subst.coh_box (ok_arrowSC (BWorld.flat _ _) (imgOk h i)) (coh_arrowSC ((w s).flat i)
+                (imgOk h i))) bd)⟩
         ⟨i, a, t⟩
   /-- ⭐Strong B, row 2: the same along the arrows of the carrier's witness `y`. -/
   backRelX : ∀ (hS : ModalSys.BStrong = true) (hV : ModalSys.Five = false) {s : W} {i : ℕ}
@@ -155,12 +162,12 @@ structure BData [ModalSys.FourOff] (σ : Signature) where
     ∀ {k : W} (hk : lb s k y = some Y),
       Canon.DTerm.Rel (S := (w s).sys) (T := (w s).T)
         ⟨stg k s (stg s k i), _, Term.subst (arrowIdx (img k s)) (arrowS σ _ (img k s))
-          (ok_arrowS (imgOk (symm hV (lbR hk)) (stg s k i)))
-          (coh_arrowS (imgOk (symm hV (lbR hk)) (stg s k i)))
+          (ok_arrowSC (BWorld.flat _ _) (imgOk (symm hV (lbR hk)) (stg s k i)))
+          (coh_arrowSC (BWorld.flat _ _) (imgOk (symm hV (lbR hk)) (stg s k i)))
           (Term.subst (arrowXIdx (img s k) y (cx s k y)) (arrowXS σ _ (img s k) y (cx s k y)).box
-            (Subst.ok_box (ok_arrowXS (imgOk (lbR hk) i) hy (lb_hcx hk i)))
-            (Subst.coh_box (ok_arrowXS (imgOk (lbR hk) i) hy (lb_hcx hk i))
-              (coh_arrowXS (imgOk (lbR hk) i) hy (lb_hcx hk i))) bd)⟩
+            (Subst.ok_box (ok_arrowXSC (BWorld.flat _ _) (imgOk (lbR hk) i) hy (lb_hcx hk i)))
+            (Subst.coh_box (ok_arrowXSC (BWorld.flat _ _) (imgOk (lbR hk) i) hy (lb_hcx hk i))
+              (coh_arrowXSC (BWorld.flat _ _) (imgOk (lbR hk) i) hy (lb_hcx hk i))) bd)⟩
         ⟨i, a, t⟩
 
 namespace BData
@@ -184,8 +191,9 @@ theorem trX {s t : B.W} {x : VarSymb} {X : VarType} (hk : B.kd s t = some (x, X)
     (hx : ((B.w s).ctx i).ref x = some (.VTypeDia X)) (ψ : WFF σ (((B.w s).ctx i).diaIn x) 0)
     (h : WFF.boxx x ⟨X, hx⟩ ψ ∈ (B.w s).M i) :
     WFF.subst (arrowXIdx (B.img s t) x (B.cx s t x)) (arrowXS σ _ (B.img s t) x (B.cx s t x))
-      (ok_arrowXS (B.imgOk (B.kdR hk) i) hx (B.hcx hk i))
-      (coh_arrowXS (B.imgOk (B.kdR hk) i) hx (B.hcx hk i)) Ctx.NoSlots.slots Ctx.NoSlots.slots ψ ∈
+      (ok_arrowXSC (BWorld.flat _ _) (B.imgOk (B.kdR hk) i) hx (B.hcx hk i))
+      (coh_arrowXSC (BWorld.flat _ _) (B.imgOk (B.kdR hk) i) hx (B.hcx hk i)) Ctx.NoSlots.slots
+          Ctx.NoSlots.slots ψ ∈
         (B.w t).M (B.stg s t i) :=
   B.lb_trX (B.kd_lb hk) i hx ψ h
 
@@ -263,12 +271,12 @@ noncomputable def realTerm {s : B.W} {x : VarSymb} (hr : (B.w s).Realised x) {Γ
 /-- The arrow's renaming is well typed at a stage. -/
 theorem arOk {s t : B.W} (h : B.R s t) (i : ℕ) :
     Subst.Ok ((B.w s).ctx i).boxIn (arrowS σ ((B.w t).ctx (B.stg s t i)) (B.img s t)) :=
-  ok_arrowS (B.imgOk h i)
+  ok_arrowSC (BWorld.flat _ _) (B.imgOk h i)
 
 theorem arCoh {s t : B.W} (h : B.R s t) (i : ℕ) :
     Subst.Coh (arrowIdx (B.img s t)) ((B.w s).ctx i).boxIn
       (arrowS σ ((B.w t).ctx (B.stg s t i)) (B.img s t)) :=
-  coh_arrowS (B.imgOk h i)
+  coh_arrowSC (BWorld.flat _ _) (B.imgOk h i)
 
 /-- A witness arrow's renaming is well typed at a stage where the witness is visible. -/
 theorem arXOk {s t : B.W} {x : VarSymb} (hm : ∃ X, B.lb s t x = some X) (i : ℕ)
@@ -279,7 +287,7 @@ theorem arXOk {s t : B.W} {x : VarSymb} (hm : ∃ X, B.lb s t x = some X) (i : �
   obtain ⟨X', hX'⟩ := hx
   have e := B.lb_hxX hk i X' hX'
   subst e
-  exact ok_arrowXS (B.imgOk (B.lbR hk) i) hX' (B.lb_hcx hk i)
+  exact ok_arrowXSC (BWorld.flat _ _) (B.imgOk (B.lbR hk) i) hX' (B.lb_hcx hk i)
 
 theorem arXCoh {s t : B.W} {x : VarSymb} (hm : ∃ X, B.lb s t x = some X) (i : ℕ)
     (hx : ∃ X, ((B.w s).ctx i).ref x = some (.VTypeDia X)) :
@@ -289,7 +297,7 @@ theorem arXCoh {s t : B.W} {x : VarSymb} (hm : ∃ X, B.lb s t x = some X) (i : 
   obtain ⟨X', hX'⟩ := hx
   have e := B.lb_hxX hk i X' hX'
   subst e
-  exact coh_arrowXS (B.imgOk (B.lbR hk) i) hX' (B.lb_hcx hk i)
+  exact coh_arrowXSC (BWorld.flat _ _) (B.imgOk (B.lbR hk) i) hX' (B.lb_hcx hk i)
 
 /-! ## Canonical shapes
 
@@ -499,7 +507,7 @@ theorem termShp_arrow_cEnv {Γ : Ctx} {s s' : B.W} (h : B.R s s') {i : ℕ}
     | .step _ .here, hv => cases hv
   change (B.cEnv _ s').ref 0 (itemImg (B.img s s') u) _ =
     B.canonSh s' (arrowIdx (B.img s s') (.step u .box)) T
-  rw [cEnv_ref, arrowIdx_item (reach_ppath (e.ref hu)).1]
+  rw [cEnv_ref, arrowIdx_item (reach_ppathC (BWorld.flat _ _) (e.ref hu)).1]
 
 /-- ⭐A raw possible object: an extent, a raw object along each of its arrows, and, under T, its
     shape, which the canonical model stores rather than computes — as in the tree (`Canon.RPos`).
@@ -692,11 +700,13 @@ theorem rden_congr : ∀ {A : VarType} {a : Ann A} {Γ : Ctx} (t : Term σ Γ A 
       simp only [rden, dif_pos hR]
       set K := max (B.stg s a.1 i) (B.stg s a.1 j)
       have hθ : Subst.Ok _ (arrowS σ ((B.w a.1).ctx K) (B.img s a.1)) :=
-        (ok_arrowS ((B.imgOk hR i).mono ((B.w a.1).le (le_max_left _ _)))).restrict
+        (ok_arrowSC (BWorld.flat _ _) ((B.imgOk hR i).mono ((B.w a.1).le (le_max_left _
+            _)))).restrict
           e.boxIn
       have hc : Subst.Coh (arrowIdx (B.img s a.1)) _
           (arrowS σ ((B.w a.1).ctx K) (B.img s a.1)) :=
-        (coh_arrowS ((B.imgOk hR i).mono ((B.w a.1).le (le_max_left _ _)))).restrict
+        (coh_arrowSC (BWorld.flat _ _) ((B.imgOk hR i).mono ((B.w a.1).le (le_max_left _
+            _)))).restrict
           e.boxIn
       have h₁ := (rden_congr _ a.1 (B.stg s a.1 i) K (Ctx.Le.refl _)
         ((B.w a.1).le (le_max_left _ _))).trans
@@ -747,7 +757,8 @@ theorem rden_congr : ∀ {A : VarType} {a : Ann A} {Γ : Ctx} (t : Term σ Γ A 
           obtain ⟨X', hX'⟩ := hxi
           have ee := B.lb_hxX hk i X' hX'
           subst ee
-          exact (ok_arrowXS ((B.imgOk (B.lbR hk) i).mono ((B.w a.1.1).le (le_max_left _ _))) hX'
+          exact (ok_arrowXSC (BWorld.flat _ _) ((B.imgOk (B.lbR hk) i).mono ((B.w a.1.1).le
+              (le_max_left _ _))) hX'
             (((B.w a.1.1).le (le_max_left _ _)).ref (B.lb_hcx hk i))).restrict (e.diaIn x)
         have hc : Subst.Coh (arrowXIdx (B.img s a.1.1) x (B.cx s a.1.1 x)) (Γ.diaIn x)
             (arrowXS σ ((B.w a.1.1).ctx K) (B.img s a.1.1) x (B.cx s a.1.1 x)) := by
@@ -755,7 +766,8 @@ theorem rden_congr : ∀ {A : VarType} {a : Ann A} {Γ : Ctx} (t : Term σ Γ A 
           obtain ⟨X', hX'⟩ := hxi
           have ee := B.lb_hxX hk i X' hX'
           subst ee
-          exact (coh_arrowXS ((B.imgOk (B.lbR hk) i).mono ((B.w a.1.1).le (le_max_left _ _)))
+          exact (coh_arrowXSC (BWorld.flat _ _) ((B.imgOk (B.lbR hk) i).mono ((B.w a.1.1).le
+              (le_max_left _ _)))
             hX' (((B.w a.1.1).le (le_max_left _ _)).ref (B.lb_hcx hk i))).restrict (e.diaIn x)
         have h₁ := (rden_congr _ a.1.1 (B.stg s a.1.1 i) K (Ctx.Le.refl _)
           ((B.w a.1.1).le (le_max_left _ _))).trans

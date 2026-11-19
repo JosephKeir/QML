@@ -64,9 +64,11 @@ theorem le_gbirth (hM₀ : Theory.IsMCS M₀) {k : Node} (hk : GBorn hF M₀ k) 
 /-- ⭐A node as a world: its stages are the rounds from its birth on. -/
 noncomputable def gnodeWorld (hM₀ : Theory.IsMCS M₀) (k : Node) (hk : GBorn hF M₀ k) :
     BWorld σ where
-  l i := ((gnet hF M₀ (gbirth hF M₀ hk + i)).st k).l
-  suf {i j} h := gnet_lang_suffix hF hM₀ (by omega)
-    (live_gbirth hF hM₀ hk (Nat.le_add_right _ i))
+  ctx i := ctxOf ((gnet hF M₀ (gbirth hF M₀ hk + i)).st k).l
+  le {i j} h := ctxOf_le_of_suffix (gnet_lang_suffix hF hM₀ (by omega)
+    (live_gbirth hF hM₀ hk (Nat.le_add_right _ i)))
+  pres i := presented_ctxOf _
+  flat i := ctxOfW_flat _
   M i := ((gnet hF M₀ (gbirth hF M₀ hk + i)).st k).M
   mcs i := (good_gnet hF hM₀ _).mcs k (live_gbirth hF hM₀ hk (Nat.le_add_right _ i))
   sub {i j} h φ hφ := ((ext_gnet hF hM₀

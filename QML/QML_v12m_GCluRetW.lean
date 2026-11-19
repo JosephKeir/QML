@@ -141,16 +141,20 @@ theorem BArrow.BWorld.retW_term
           (Term.mono (O.mono (w.le hij)).le_view (Term.keptDia hF hx bd).2))
         (WFF.packedBodyW (N := .boxC A cs h) hS hF
           (WFF.mono ((O.le_view_mono (w.le hij)).insert (.bnd 0) _) Φ))) ∈ w.M j := by
-  have hc : (w.ctx i).RootFresh (.free (w.l i).length) := ctxOf_fresh le_rfl
-  have hc₁ : (w.ctx i).RootFresh (.free ((w.l i).length + 1)) := ctxOf_fresh (by omega)
-  have hc₂ : (w.ctx i).RootFresh (.free ((w.l i).length + 2)) := ctxOf_fresh (by omega)
-  have hex : WFF.ex (wTy (A.compsFlat cs) Z) (WFF.bindFree (w.l i).length hc
+  have hc : (w.ctx i).RootFresh (.free (Ctx.Presented.bound (w.ctx i))) :=
+      Ctx.Presented.fresh_bound _ le_rfl
+  have hc₁ : (w.ctx i).RootFresh (.free ((Ctx.Presented.bound (w.ctx i)) + 1)) :=
+      Ctx.Presented.fresh_bound _ (by omega)
+  have hc₂ : (w.ctx i).RootFresh (.free ((Ctx.Presented.bound (w.ctx i)) + 2)) :=
+      Ctx.Presented.fresh_bound _ (by omega)
+  have hex : WFF.ex (wTy (A.compsFlat cs) Z) (WFF.bindFree (Ctx.Presented.bound (w.ctx i)) hc
       Ctx.NoSlots.slots _ (WFF.liftedW hS hT hF O t₁ t₂
-        (WFF.packedBodyW (N := .boxC A cs h) hS hF Φ) (w.l i).length hc)) ∈ w.M i :=
+        (WFF.packedBodyW (N := .boxC A cs h) hS hF Φ) (Ctx.Presented.bound (w.ctx i)) hc)) ∈ w.M i
+            :=
     BWorld.mem_of_provable (Δ := [_]) (fun φ hφ => by rw [List.mem_singleton.mp hφ]; exact hm)
       ⟨Proof.retWN_lift hS hT hF O (.boxC A cs h) t₁ t₂ Φ _ hc hc₁ hc₂
         (Proof.lookup List.mem_cons_self)
-        (Proof.ex_intro _ (Term.eta (.root (.free (w.l i).length)) _
+        (Proof.ex_intro _ (Term.eta (.root (.free (Ctx.Presented.bound (w.ctx i)))) _
           (Ctx.ref_insert_root _ _ _)) (Proof.conv ?_ (Proof.lookup List.mem_cons_self)))⟩
   · obtain ⟨j, hij, x₀, x, hm'⟩ := w.exW_term hex
     cases x with

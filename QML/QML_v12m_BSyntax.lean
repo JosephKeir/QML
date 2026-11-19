@@ -1,4 +1,5 @@
 import QML.QML_v12m_ProofSubst
+import QML.QML_v12m_FlatCtx
 
 /-!
 # QML v12m — B's arrow model: syntax
@@ -175,6 +176,11 @@ theorem ctxOf_wit : ∀ (l : List VarType) (y : VarSymb), (ctxOf l).wit y = none
 /-- An environment over a context of declarations has no witness to respect. -/
 macro_rules
   | `(tactic| opened_triv) => `(tactic| (intro _ _ h _; rw [BArrow.ctxOf_wit] at h; cases h))
+
+/-- Nor has one over a presented context with `Opt` off. -/
+macro_rules
+  | `(tactic| opened_triv) =>
+    `(tactic| (intro _ _ h _; rw [Ctx.Presented.wit_none ModalSys.NoOpt.noOpt] at h; cases h))
 
 /-- A context of declarations has no witnesses (`nowit_at`). -/
 macro_rules
@@ -359,6 +365,55 @@ theorem ctxOfW_le_append : ∀ (l' l : List VarType), (ctxOfW W l).Le (ctxOfW W 
         exact Ctx.le_addWit (ctxOfW_fresh le_rfl) A
 
 end CtxOfW
+
+/-! ## Node contexts as flat contexts -/
+
+theorem ctxOfW_flat {W : ℕ → Bool} (l : List VarType) : (ctxOfW W l).Flat :=
+  ⟨fun _ _ h => by obtain ⟨r, hr, -⟩ := ctxOfW_decl h; exact ⟨r, hr⟩,
+    fun _ _ h => by obtain ⟨-, -, r, hr, -⟩ := ctxOfW_wit_spec h; exact ⟨r, hr⟩⟩
+
+theorem ctxOfW_upTo_length {W : ℕ → Bool} (l : List VarType) :
+    (ctxOfW W l).upTo l.length = ctxOfW W l := by
+  refine Ctx.upTo_eq_self ?_ ?_
+  · intro v hv
+    cases hc : ctxOfW W l v with
+    | none => rfl
+    | some T =>
+        obtain ⟨r, rfl, -, hlt⟩ := ctxOfW_decl hc
+        exact absurd hlt hv
+  · intro y hy
+    cases hc : (ctxOfW W l).wit y with
+    | none => rfl
+    | some X =>
+        obtain ⟨-, -, r, rfl, -, hr⟩ := ctxOfW_wit_spec hc
+        refine absurd ?_ hy
+        change r < l.length
+        by_contra hge
+        rw [List.getElem?_eq_none (by simpa using Nat.le_of_not_lt hge)] at hr
+        cases hr
+
+/-- ⭐**A suffix's context is the initial part of its length.** -/
+theorem ctxOfW_upTo_suffix {W : ℕ → Bool} {cl l : List VarType} (h : cl <:+ l) :
+    (ctxOfW W l).upTo cl.length = ctxOfW W cl := by
+  obtain ⟨e, rfl⟩ := h
+  induction e with
+  | nil => exact ctxOfW_upTo_length cl
+  | cons A e ih =>
+      have hm : cl.length ≤ (e ++ cl).length := by simp
+      change (ctxOfW W (A :: (e ++ cl))).upTo cl.length = _
+      cases hw : W (e ++ cl).length
+      · rw [ctxOfW_cons_var hw, Ctx.upTo_insert_ge hm, ih]
+      · rw [ctxOfW_cons_wit hw, Ctx.upTo_addWit_ge hm, ih]
+
+theorem ctxOf_upTo_suffix {cl l : List VarType} (h : cl <:+ l) :
+    (ctxOf l).upTo cl.length = ctxOf cl :=
+  ctxOfW_upTo_suffix h
+
+theorem lt_of_ctxOf_isSome {l : List VarType} {r : ℕ}
+    (h : (ctxOf l (.root (.free r))).isSome) : r < l.length := by
+  by_contra hge
+  rw [ctxOf_root, List.getElem?_eq_none (by simpa using Nat.le_of_not_lt hge)] at h
+  cases h
 
 /-! ## Reachable addresses are projection paths -/
 
@@ -559,6 +614,27 @@ def arrowIdx (img : ℕ → ℕ) (a : VarSymb) : VarSymb :=
 def ImgOk (l : List VarType) (Δ : Ctx) (img : ℕ → ℕ) : Prop :=
   ∀ r, r < l.length → Δ.ref (.root (.free (img r))) = some (rootTy l r).bc
 
+/-- `ImgOk` over a context's declared roots. -/
+def ImgOkC (Γ Δ : Ctx) (img : ℕ → ℕ) : Prop :=
+  ∀ r A, Γ (.root (.free r)) = some A → Δ.ref (.root (.free (img r))) = some A.bc
+
+theorem ImgOkC.mono {Γ Δ Δ' : Ctx} (h : Δ.Le Δ') {img : ℕ → ℕ} (himg : ImgOkC Γ Δ img) :
+    ImgOkC Γ Δ' img := fun r A hr => h.ref (himg r A hr)
+
+theorem imgOk_iff (l : List VarType) (Δ : Ctx) (img : ℕ → ℕ) :
+    ImgOk l Δ img ↔ ImgOkC (ctxOf l) Δ img := by
+  constructor
+  · intro h r A hr
+    have hlt : r < l.length := by
+      by_contra hge
+      rw [ctxOf_root, List.getElem?_eq_none (by simpa using Nat.le_of_not_lt hge)] at hr
+      cases hr
+    rw [ctxOf_root_lt hlt] at hr
+    cases hr
+    exact h r hlt
+  · intro h r hr
+    exact h r _ (ctxOf_root_lt hr)
+
 theorem boxIn_item [ModalSys.FourOff] {l : List VarType} {v : VarSymb} {T : VarType}
     (h : (ctxOf l).boxIn v = some T) :
     ∃ u, v = .step u .box ∧ (ctxOf l).ref u = some (.VTypeBox T) := by
@@ -723,6 +799,204 @@ theorem coh_arrowXS [ModalSys.FourOff] {σ : Signature} {l : List VarType} {Δ :
   intro v T _ hv p
   rcases diaIn_item hv with ⟨u, rfl, hu⟩ | ⟨rfl, _⟩
   · have hup := (reach_ppath hu).1
+    have hnot : ¬ (((VarSymb.step u .box).ext p).rt = x.rt ∧
+        (x.path ++ [Step.dia]) <+: ((VarSymb.step u .box).ext p).path) := by
+      rintro ⟨_, k, hk⟩
+      rw [VarSymb.ext_path] at hk
+      change x.path ++ [Step.dia] ++ k = u.path ++ [Step.box] ++ p at hk
+      simp only [List.append_assoc, List.singleton_append] at hk
+      -- The first level step of `u.box.p` is the `box` after `u`; of `x.dia.k`, the `dia`.
+      exact absurd (ppath_level hxp hup rfl rfl hk).2.1 (by simp)
+    change (itemImg img u).ext p = arrowXIdx img x cx _
+    rw [arrowXIdx, if_neg hnot, arrowIdx, itemPath_item hup p, VarSymb.ext_rt,
+      VarSymb.ext_append (VarSymb.root _) (encPath u.path ++ itemTail) p]
+    rfl
+  · change (if x = x then SubE.ren (.root (.free cx)) else .hide).idxAlong p = _
+    rw [if_pos rfl]
+    have hpre : ((VarSymb.step x .dia).ext p).rt = x.rt ∧
+        (x.path ++ [Step.dia]) <+: ((VarSymb.step x .dia).ext p).path :=
+      ⟨VarSymb.ext_rt _ _, ⟨p, by rw [VarSymb.ext_path]; rfl⟩⟩
+    change (VarSymb.root (.free cx)).ext p = arrowXIdx img x cx _
+    rw [arrowXIdx, if_pos hpre, VarSymb.ext_path]
+    change _ = (VarSymb.root (.free cx)).ext ((x.path ++ [Step.dia] ++ p).drop (x.path.length + 1))
+    have hl : x.path.length + 1 = (x.path ++ [Step.dia]).length := by simp
+    rw [hl, List.drop_left]
+
+/-! ## Arrows from flat contexts (docs §12.57, S2) -/
+
+/-- In a context of own variables a reachable address is a declared root followed by projections
+    (under T possibly `here`). -/
+theorem reach_ppathC {Γ : Ctx} (hf : Γ.Flat) :
+    ∀ {v : VarSymb} {T : VarType}, Γ.ref v = some T →
+      PPath v.path ∧ ∃ r, v.rt = .free r
+  | .root r, T, h => by
+      obtain ⟨r', hr'⟩ := hf.ty _ _ h
+      cases hr'
+      exact ⟨(fun _ hs => nomatch hs), _, rfl⟩
+  | .step v s, T, h => by
+      simp only [Ctx.ref] at h
+      split_ifs at h with hs
+      · cases hU : Γ.ref v with
+        | none => rw [hU] at h; cases h
+        | some U =>
+            obtain ⟨hp, hr⟩ := reach_ppathC hf hU
+            refine ⟨?_, hr⟩
+            change PPath (v.path ++ [s])
+            refine hp.append fun s' hs' => ?_
+            rw [List.mem_singleton.mp hs']
+            exact hs
+      · obtain ⟨r, hr⟩ := hf.ty _ _ h
+        cases hr
+
+/-- ⭐A reachable address's projections, encoded and read from a variable of its root's `bc` type,
+    reach the `bc` type of the address. -/
+theorem ref_enc_bcC {Γ : Ctx} (hf : Γ.Flat) {Δ : Ctx} {z : Root} {R : VarType} :
+    ∀ {u : VarSymb} {T : VarType}, Γ.ref u = some T → Γ.ref (.root u.rt) = some R →
+      Δ.ref (.root z) = some R.bc → Δ.ref ((VarSymb.root z).ext (encPath u.path)) = some T.bc
+  | .root r, T, h, hR, hz => by
+      change Γ.ref (.root r) = some R at hR
+      rw [hR] at h
+      cases h
+      exact hz
+  | .step u s, T, h, hR, hz => by
+      have hproj : s.isStruct = true := (reach_ppathC hf h).1 s (by simp [VarSymb.path])
+      simp only [Ctx.ref, if_pos hproj] at h
+      cases hU : Γ.ref u with
+      | none => rw [hU] at h; cases h
+      | some U =>
+          rw [hU] at h
+          have ih := ref_enc_bcC hf hU hR hz
+          change Δ.ref ((VarSymb.root z).ext (encPath (u.path ++ [s]))) = _
+          rw [show encPath (u.path ++ [s]) = encPath u.path ++ [encStep s] from
+            List.map_append, VarSymb.ext_step]
+          simp only [Ctx.ref, if_pos (encStep_proj hproj), ih, Option.bind_some]
+          exact bc_encStep hproj h
+
+/-- ⭐An item `u.box`, for `u : □T`, lands at type `T`. -/
+theorem ref_itemC {Γ : Ctx} (hf : Γ.Flat) {Δ : Ctx} {z : Root} {R : VarType} {u : VarSymb}
+    {T : VarType} (hu : Γ.ref u = some (.VTypeBox T))
+    (hR : Γ.ref (.root u.rt) = some R) (hz : Δ.ref (.root z) = some R.bc) :
+    Δ.ref (itemAt z u) = some T := by
+  have h := ref_enc_bcC hf hu hR hz
+  rw [itemAt, VarSymb.ext_append]
+  unfold itemTail
+  by_cases hT : ModalSys.T = true
+  · rw [if_pos hT]
+    change Δ.ref (.step ((VarSymb.root z).ext (encPath u.path)) .fst) = _
+    simp only [Ctx.ref, Step.isStruct, if_true, h, Option.bind_some, VarType.bc, hT, VarType.bcB]
+    rfl
+  · rw [if_neg hT]
+    simpa [VarType.bc, VarType.bcB, hT] using h
+
+theorem boxIn_itemC [ModalSys.FourOff] {Γ : Ctx} {v : VarSymb} {T : VarType}
+    (h : Γ.boxIn v = some T) :
+    ∃ u, v = .step u .box ∧ Γ.ref u = some (.VTypeBox T) := by
+  match v with
+  | .step u .box => exact ⟨u, rfl, (Ctx.boxIn_box h).2⟩
+  | .step u .keep =>
+      obtain ⟨hF, _⟩ := Ctx.boxIn_keep h
+      rw [ModalSys.FourOff.noFour] at hF
+      cases hF
+  | .root _ => cases h
+  | .step _ .fst => cases h
+  | .step _ .snd => cases h
+  | .step _ .dia => cases h
+  | .step _ .here => cases h
+
+/-- The root of a reachable address is declared. -/
+theorem ref_rtC {Γ : Ctx} (hf : Γ.Flat) {u : VarSymb} {T : VarType} (h : Γ.ref u = some T) :
+    ∃ r R, u.rt = .free r ∧ Γ (.root u.rt) = some R := by
+  obtain ⟨_, r, hr⟩ := reach_ppathC hf h
+  cases hR : Γ (.root u.rt) with
+  | some R => exact ⟨r, R, hr, rfl⟩
+  | none =>
+      exfalso
+      have hfr : ∀ v : VarSymb, v.rt = u.rt → Γ.ref v = none :=
+        Ctx.ref_none_of_rootFresh (fun v hv => by
+          cases hc : Γ v with
+          | none => rfl
+          | some U =>
+              obtain ⟨r', rfl⟩ := hf.ty _ _ hc
+              change VarSymb.rt (.root (.free r')) = u.rt at hv
+              rw [← hv] at hR
+              change Γ (.root (.free r')) = none at hR
+              rw [hc] at hR
+              cases hR)
+      rw [hfr u rfl] at h
+      cases h
+
+theorem ok_arrowSC [ModalSys.FourOff] {σ : Signature} {Γ : Ctx} (hf : Γ.Flat) {Δ : Ctx}
+    {img : ℕ → ℕ} (himg : ImgOkC Γ Δ img) : Subst.Ok Γ.boxIn (arrowS σ Δ img) := by
+  refine ⟨fun v T _ hv => ?_, by wit_triv⟩
+  obtain ⟨u, rfl, hu⟩ := boxIn_itemC hv
+  obtain ⟨r, R, hr, hR⟩ := ref_rtC hf hu
+  change Δ.ref (itemImg img u) = some T
+  have hz : Δ.ref (.root (imgRoot img u.rt)) = some R.bc := by
+    rw [hr]
+    exact himg r R (by rw [← hr]; exact hR)
+  exact ref_itemC hf hu hR hz
+
+theorem coh_arrowSC [ModalSys.FourOff] {σ : Signature} {Γ : Ctx} (hf : Γ.Flat) {Δ : Ctx}
+    {img : ℕ → ℕ}
+    (himg : ImgOkC Γ Δ img) : Subst.Coh (arrowIdx img) Γ.boxIn (arrowS σ Δ img) := by
+  refine Subst.coh_of (ok_arrowSC hf himg) ?_
+  intro v T _ hv p
+  obtain ⟨u, rfl, hu⟩ := boxIn_itemC hv
+  change (itemImg img u).ext p = (VarSymb.root (imgRoot img _)).ext _
+  rw [itemPath_item (reach_ppathC hf hu).1 p, VarSymb.ext_rt,
+    VarSymb.ext_append (VarSymb.root _) (encPath u.path ++ itemTail) p]
+  rfl
+
+theorem diaIn_itemC [ModalSys.FourOff] {Γ : Ctx} {x v : VarSymb} {T : VarType}
+    (h : (Γ.diaIn x) v = some T) :
+    (∃ u, v = .step u .box ∧ Γ.ref u = some (.VTypeBox T)) ∨
+      (v = .step x .dia ∧ Γ.ref x = some (.VTypeDia T)) := by
+  match v with
+  | .step u .dia =>
+      obtain ⟨-, rfl, h⟩ := Ctx.diaIn_dia h
+      refine Or.inr ⟨rfl, ?_⟩
+      cases hx : Γ.ref u with
+      | none => rw [hx] at h; cases h
+      | some U =>
+          rw [hx] at h
+          cases U <;> cases h
+          rfl
+  | .step u .at =>
+      have := (Ctx.diaIn_at h).1
+      rw [show ModalSys.keepOpt = false by keepopt_off] at this
+      cases this
+  | .step u .box => exact Or.inl (boxIn_itemC h)
+  | .step u .keep => exact Or.inl (boxIn_itemC h)
+  | .root r => exact Or.inl (boxIn_itemC h)
+  | .step u .fst => exact Or.inl (boxIn_itemC h)
+  | .step u .snd => exact Or.inl (boxIn_itemC h)
+  | .step u .here => exact Or.inl (boxIn_itemC h)
+
+theorem ok_arrowXSC [ModalSys.FourOff] {σ : Signature} {Γ : Ctx} (hf : Γ.Flat) {Δ : Ctx}
+    {img : ℕ → ℕ}
+    (himg : ImgOkC Γ Δ img) {x : VarSymb} {X : VarType} (hx : Γ.ref x = some (.VTypeDia X))
+    {cx : ℕ} (hcx : Δ.ref (.root (.free cx)) = some X) :
+    Subst.Ok (Γ.diaIn x) (arrowXS σ Δ img x cx) := by
+  refine ⟨fun v T _ hv => ?_, by wit_triv⟩
+  rcases diaIn_itemC hv with ⟨u, rfl, hu⟩ | ⟨rfl, hxT⟩
+  · exact ok_arrowSC (σ := σ) hf himg (.step u .box) T rfl
+      (by rw [Ctx.boxIn_box_of ModalSys.FourOff.keepOnly hu])
+  · rw [hx] at hxT
+    cases hxT
+    change (if x = x then SubE.ren (.root (.free cx)) else .hide).OkRef X
+    rw [if_pos rfl]
+    exact hcx
+
+theorem coh_arrowXSC [ModalSys.FourOff] {σ : Signature} {Γ : Ctx} (hf : Γ.Flat) {Δ : Ctx}
+    {img : ℕ → ℕ} (himg : ImgOkC Γ Δ img) {x : VarSymb} {X : VarType}
+    (hx : Γ.ref x = some (.VTypeDia X)) {cx : ℕ}
+    (hcx : Δ.ref (.root (.free cx)) = some X) :
+    Subst.Coh (arrowXIdx img x cx) (Γ.diaIn x) (arrowXS σ Δ img x cx) := by
+  have hxp := (reach_ppathC hf hx).1
+  refine Subst.coh_of (ok_arrowXSC hf himg hx hcx) ?_
+  intro v T _ hv p
+  rcases diaIn_itemC hv with ⟨u, rfl, hu⟩ | ⟨rfl, _⟩
+  · have hup := (reach_ppathC hf hu).1
     have hnot : ¬ (((VarSymb.step u .box).ext p).rt = x.rt ∧
         (x.path ++ [Step.dia]) <+: ((VarSymb.step u .box).ext p).path) := by
       rintro ⟨_, k, hk⟩

@@ -1,0 +1,299 @@
+import QML.QML_v12m_Presented
+import QML.QML_v12m_CtxComm
+
+/-!
+# QML v12m — flat contexts and their initial parts
+
+The network's node languages move from lists of types (`ctxOf l`) to the contexts themselves
+(docs §12.57, "the node layer moves to contexts"): a node stores a **flat** context — declarations
+and witnesses at free roots only — and the parts of it that a list's suffixes were are its
+**initial parts** `Γ.upTo k`, the roots below `k`.
+
+* `Root.Below`, `Ctx.upTo`, `Ctx.Flat`; `upTo` is below the context, monotone, idempotent.
+* ⭐The step lemmas: `upTo (k + 1)` is `upTo k` with root `k` declared (`upTo_succ_decl`), a
+  witness (`upTo_succ_wit`), or nothing (`upTo_succ_none`).
+* The bridges to the list languages (`ctxOfW_upTo_suffix`: a suffix's context is the initial part
+  of its length; `ImgOkC`) are in `QML_v12m_BSyntax`.
+* `Ctx.FlatOK` (flat, no root both declared and a witness, witnesses only in the arrow regime);
+  ⭐`FlatOK.presentedUpTo`, ⭐`FlatOK.presented`: every such context bounded by `n` is presented.
+-/
+
+namespace V12M
+
+set_option linter.unusedSectionVars false
+
+/-- A free root numbered below `k`. -/
+def Root.Below (k : ℕ) : Root → Prop
+  | .free r => r < k
+  | .bnd _ => False
+
+instance (k : ℕ) (r : Root) : Decidable (r.Below k) := by
+  cases r <;> unfold Root.Below <;> infer_instance
+
+theorem Root.Below.mono {k k' : ℕ} (h : k ≤ k') : ∀ {r : Root}, r.Below k → r.Below k'
+  | .free _, hr => Nat.lt_of_lt_of_le hr h
+
+/-- What an address refers to depends only on the declarations at its root. -/
+theorem VarSymb.refAll_congr_rt {f g : VarSymb → Option VarType} :
+    ∀ (y : VarSymb), (∀ v, v.rt = y.rt → f v = g v) → y.refAll f = y.refAll g
+  | .root _, h => h _ rfl
+  | .step v s, h => by
+      simp only [VarSymb.refAll]
+      rw [VarSymb.refAll_congr_rt v h, h _ rfl]
+
+variable [ModalSys]
+
+/-- ⭐**The initial part of a context**: its declarations and witnesses at the free roots below `k`.
+    The context counterpart of a list's suffix of length `k`. -/
+def Ctx.upTo (Γ : Ctx) (k : ℕ) : Ctx where
+  ty v := if v.rt.Below k then Γ v else none
+  wit y := if y.rt.Below k then Γ.wit y else none
+  wit_dia y X h := by
+    split_ifs at h with hb
+    rw [if_pos (show (VarSymb.step y .dia).rt.Below k from hb)]
+    exact Γ.wit_dia y X h
+  at_coh y T h := by
+    split_ifs at h with hb
+    rw [VarSymb.refAll_congr_rt y (g := Γ.ty) fun v hv => by rw [if_pos (by rw [hv]; exact hb)]]
+    exact Γ.at_coh y T h
+
+/-- A **flat** context: declarations and witnesses at free roots only. -/
+structure Ctx.Flat (Γ : Ctx) : Prop where
+  ty : ∀ v T, Γ v = some T → ∃ r, v = .root (.free r)
+  wit : ∀ y X, Γ.wit y = some X → ∃ r, y = .root (.free r)
+
+namespace Ctx
+
+variable {Γ Γ' : Ctx} {k k' : ℕ}
+
+theorem upTo_apply (Γ : Ctx) (k : ℕ) (v : VarSymb) :
+    Γ.upTo k v = if v.rt.Below k then Γ v else none := rfl
+
+theorem upTo_wit (Γ : Ctx) (k : ℕ) (y : VarSymb) :
+    (Γ.upTo k).wit y = if y.rt.Below k then Γ.wit y else none := rfl
+
+theorem upTo_ref (Γ : Ctx) (k : ℕ) :
+    ∀ v : VarSymb, (Γ.upTo k).ref v = if v.rt.Below k then Γ.ref v else none
+  | .root _ => rfl
+  | .step v s => by
+      by_cases hs : s.isStruct = true
+      · rw [ref_step_proj _ v hs, ref_step_proj _ v hs, upTo_ref Γ k v]
+        change _ = if v.rt.Below k then _ else none
+        split_ifs <;> rfl
+      · rw [ref_step_nonproj _ v hs, ref_step_nonproj _ v hs]
+        rfl
+
+theorem upTo_le (Γ : Ctx) (k : ℕ) : (Γ.upTo k).Le Γ := by
+  refine ⟨fun v T hv => ?_, fun y X hy => ?_⟩
+  · rw [upTo_apply] at hv
+    split_ifs at hv
+    exact hv
+  · rw [upTo_wit] at hy
+    split_ifs at hy
+    exact hy
+
+theorem upTo_mono (Γ : Ctx) (h : k ≤ k') : (Γ.upTo k).Le (Γ.upTo k') := by
+  refine ⟨fun v T hv => ?_, fun y X hy => ?_⟩
+  · rw [upTo_apply] at hv ⊢
+    split_ifs at hv with hb
+    rw [if_pos (hb.mono h)]
+    exact hv
+  · rw [upTo_wit] at hy ⊢
+    split_ifs at hy with hb
+    rw [if_pos (hb.mono h)]
+    exact hy
+
+theorem Le.upTo (h : Γ.Le Γ') (k : ℕ) : (Γ.upTo k).Le (Γ'.upTo k) := by
+  refine ⟨fun v T hv => ?_, fun y X hy => ?_⟩
+  · rw [upTo_apply] at hv ⊢
+    split_ifs at hv with hb
+    rw [if_pos hb]
+    exact h.ty v T hv
+  · rw [upTo_wit] at hy ⊢
+    split_ifs at hy with hb
+    rw [if_pos hb]
+    exact h.wit y X hy
+
+theorem upTo_upTo (Γ : Ctx) (k k' : ℕ) : (Γ.upTo k).upTo k' = Γ.upTo (min k k') := by
+  refine Ctx.ext' (funext fun v => ?_) (funext fun y => ?_)
+  · change (if v.rt.Below k' then (if v.rt.Below k then Γ v else none) else none) =
+      if v.rt.Below (min k k') then Γ v else none
+    cases hr : v.rt with
+    | bnd _ => simp [Root.Below]
+    | free r => simp only [Root.Below, lt_min_iff]; split_ifs <;> tauto
+  · change (if y.rt.Below k' then (if y.rt.Below k then Γ.wit y else none) else none) =
+      if y.rt.Below (min k k') then Γ.wit y else none
+    cases hr : y.rt with
+    | bnd _ => simp [Root.Below]
+    | free r => simp only [Root.Below, lt_min_iff]; split_ifs <;> tauto
+
+/-- Nothing is at or above `k`: the initial part is the whole context. -/
+theorem upTo_eq_self (h : ∀ v, ¬ v.rt.Below k → Γ v = none)
+    (hw : ∀ y, ¬ y.rt.Below k → Γ.wit y = none) : Γ.upTo k = Γ := by
+  refine Ctx.ext' (funext fun v => ?_) (funext fun y => ?_)
+  · change (if v.rt.Below k then Γ v else none) = Γ v
+    split_ifs with hb
+    · rfl
+    · exact (h v hb).symm
+  · change (if y.rt.Below k then Γ.wit y else none) = Γ.wit y
+    split_ifs with hb
+    · rfl
+    · exact (hw y hb).symm
+
+theorem RootFresh.upTo_ge (h : k ≤ k') (Γ : Ctx) : (Γ.upTo k).RootFresh (.free k') := by
+  refine ⟨fun v hv => ?_, fun y hy => ?_⟩
+  · rw [upTo_apply, if_neg (by rw [hv]; exact Nat.not_lt.mpr h)]
+  · rw [upTo_wit, if_neg (by rw [hy]; exact Nat.not_lt.mpr h)]
+
+/-! ## The step lemmas -/
+
+/-- Declaring at a root at or above `k` leaves the initial part below `k`. -/
+theorem upTo_insert_ge {m : ℕ} (hm : k ≤ m) (Γ : Ctx) (A : VarType) :
+    (Γ.insert (.free m) A).upTo k = Γ.upTo k := by
+  refine Ctx.ext' (funext fun v => ?_) rfl
+  change (if v.rt.Below k then Γ.insert (.free m) A v else none) =
+    if v.rt.Below k then Γ v else none
+  split_ifs with hb
+  · rw [insert_apply, if_neg (fun he => by rw [he] at hb; exact absurd hb (Nat.not_lt.mpr hm)),
+      if_neg (fun hab => by
+        simp only [VarSymb.atBelow, Bool.and_eq_true, decide_eq_true_eq] at hab
+        rw [hab.1.2] at hb
+        exact absurd hb (Nat.not_lt.mpr hm))]
+  · rfl
+
+theorem upTo_addWit_ge {m : ℕ} (hm : k ≤ m) (Γ : Ctx) (X : VarType) :
+    (Γ.addWit m X).upTo k = Γ.upTo k := by
+  refine Ctx.ext' rfl (funext fun y => ?_)
+  change (if y.rt.Below k then (Γ.addWit m X).wit y else none) =
+    if y.rt.Below k then Γ.wit y else none
+  split_ifs with hb
+  · exact Ctx.addWit_wit_ne X fun he => by
+      rw [he] at hb; exact absurd hb (Nat.not_lt.mpr hm)
+  · rfl
+
+theorem upTo_succ_decl (hf : Γ.Flat) {A : VarType} (h : Γ (.root (.free k)) = some A)
+    (hw : Γ.wit (.root (.free k)) = none) :
+    Γ.upTo (k + 1) = (Γ.upTo k).insert (.free k) A := by
+  refine Ctx.ext' (funext fun v => ?_) (funext fun y => ?_)
+  · change (if v.rt.Below (k + 1) then Γ v else none) = (Γ.upTo k).insert (.free k) A v
+    rw [insert_apply, upTo_apply]
+    by_cases hv : v = .root (.free k)
+    · subst hv
+      rw [if_pos rfl]
+      exact (if_pos (show (Root.free k).Below (k + 1) from Nat.lt_succ_self k)).trans h
+    · rw [if_neg hv]
+      cases hΓ : Γ v with
+      | some T =>
+          obtain ⟨r, rfl⟩ := hf.ty v T hΓ
+          have hrk : r ≠ k := fun he => hv (by rw [he])
+          have hab : (VarSymb.root (.free r)).atBelow (.free k) = false := rfl
+          rw [hab, if_neg Bool.false_ne_true]
+          change (if r < k + 1 then some T else none) = if r < k then some T else none
+          by_cases hlt : r < k
+          · rw [if_pos (Nat.lt_succ_of_lt hlt), if_pos hlt]
+          · rw [if_neg (by omega), if_neg hlt]
+      | none =>
+          split_ifs <;> rfl
+  · change (if y.rt.Below (k + 1) then Γ.wit y else none) =
+      if y.rt.Below k then Γ.wit y else none
+    cases hΓ : Γ.wit y with
+    | some X =>
+        obtain ⟨r, rfl⟩ := hf.wit y X hΓ
+        change (if r < k + 1 then some X else none) = if r < k then some X else none
+        by_cases hrk : r = k
+        · subst hrk; rw [hw] at hΓ; cases hΓ
+        · by_cases hlt : r < k
+          · rw [if_pos (Nat.lt_succ_of_lt hlt), if_pos hlt]
+          · rw [if_neg (by omega), if_neg hlt]
+    | none => split_ifs <;> rfl
+
+theorem upTo_succ_ty_none (hf : ∀ v T, Γ v = some T → ∃ r, v = .root (.free r))
+    (h : Γ (.root (.free k)) = none) (v : VarSymb) : Γ.upTo (k + 1) v = Γ.upTo k v := by
+  change (if v.rt.Below (k + 1) then Γ v else none) = if v.rt.Below k then Γ v else none
+  cases hΓ : Γ v with
+  | some T =>
+      obtain ⟨r, rfl⟩ := hf v T hΓ
+      change (if r < k + 1 then some T else none) = if r < k then some T else none
+      by_cases hrk : r = k
+      · subst hrk; rw [h] at hΓ; cases hΓ
+      · by_cases hlt : r < k
+        · rw [if_pos (Nat.lt_succ_of_lt hlt), if_pos hlt]
+        · rw [if_neg (by omega), if_neg hlt]
+  | none => split_ifs <;> rfl
+
+theorem upTo_succ_none (hf : Γ.Flat) (h : Γ (.root (.free k)) = none)
+    (hw : Γ.wit (.root (.free k)) = none) : Γ.upTo (k + 1) = Γ.upTo k := by
+  refine Ctx.ext' (funext fun v => upTo_succ_ty_none hf.ty h v) (funext fun y => ?_)
+  · change (if y.rt.Below (k + 1) then Γ.wit y else none) =
+      if y.rt.Below k then Γ.wit y else none
+    cases hΓ : Γ.wit y with
+    | some X =>
+        obtain ⟨r, rfl⟩ := hf.wit y X hΓ
+        change (if r < k + 1 then some X else none) = if r < k then some X else none
+        by_cases hrk : r = k
+        · subst hrk; rw [hw] at hΓ; cases hΓ
+        · by_cases hlt : r < k
+          · rw [if_pos (Nat.lt_succ_of_lt hlt), if_pos hlt]
+          · rw [if_neg (by omega), if_neg hlt]
+    | none => split_ifs <;> rfl
+
+theorem upTo_succ_wit (hf : Γ.Flat) (hO : ModalSys.Opt = true) (hk : ModalSys.keepOpt = false)
+    {X : VarType} (h : Γ.wit (.root (.free k)) = some X) (hd : Γ (.root (.free k)) = none) :
+    Γ.upTo (k + 1) = (Γ.upTo k).addWit k X := by
+  refine Ctx.ext' (funext fun v => upTo_succ_ty_none hf.ty hd v) (funext fun y => ?_)
+  · by_cases hy : y = .root (.free k)
+    · subst hy
+      rw [Ctx.addWit_wit_of hO hk (Ctx.RootFresh.upTo_ge le_rfl Γ)]
+      exact (if_pos (show (Root.free k).Below (k + 1) from Nat.lt_succ_self k)).trans h
+    · have hne : ((Γ.upTo k).addWit k X).wit y = (Γ.upTo k).wit y :=
+        if_neg fun hc => hy hc.2.2.1
+      rw [hne, upTo_wit, upTo_wit]
+      cases hΓ : Γ.wit y with
+      | none => split_ifs <;> rfl
+      | some Y =>
+          obtain ⟨r, rfl⟩ := hf.wit y Y hΓ
+          have hrk : r ≠ k := fun he => hy (by rw [he])
+          change (if r < k + 1 then some Y else none) = if r < k then some Y else none
+          by_cases hlt : r < k
+          · rw [if_pos (Nat.lt_succ_of_lt hlt), if_pos hlt]
+          · rw [if_neg (by omega), if_neg hlt]
+
+theorem upTo_zero (Γ : Ctx) : Γ.upTo 0 = Ctx.empty :=
+  Ctx.ext' (funext fun v => by
+      change (if v.rt.Below 0 then Γ v else none) = none
+      rw [if_neg]; cases v.rt <;> simp [Root.Below])
+    (funext fun y => by
+      change (if y.rt.Below 0 then Γ.wit y else none) = none
+      rw [if_neg]; cases y.rt <;> simp [Root.Below])
+
+/-- A flat context **fit for presentation**: no root both declared and a witness, and witnesses
+    only where arrow witnesses are in force. -/
+structure FlatOK (Γ : Ctx) : Prop extends Γ.Flat where
+  excl : ∀ r, Γ.wit (.root (.free r)) ≠ none → Γ (.root (.free r)) = none
+  regime : ∀ y X, Γ.wit y = some X → ModalSys.Opt = true ∧ ModalSys.keepOpt = false
+
+/-- ⭐**Every initial part of a flat context is presented**, root by root: a declared root by
+    `insertFree`, a witness root by `witAt`, an empty one by nothing (the step lemmas). -/
+noncomputable def FlatOK.presentedUpTo (hf : Γ.FlatOK) : ∀ k, (Γ.upTo k).Presented
+  | 0 => (upTo_zero Γ).symm ▸ inferInstance
+  | k + 1 =>
+      if hw : Γ.wit (.root (.free k)) = none then
+        if hd : Γ (.root (.free k)) = none then
+          (upTo_succ_none hf.toFlat hd hw).symm ▸ FlatOK.presentedUpTo hf k
+        else
+          (upTo_succ_decl hf.toFlat (Option.ne_none_iff_exists'.mp hd).choose_spec hw).symm ▸
+            (FlatOK.presentedUpTo hf k).insertFree k (RootFresh.upTo_ge le_rfl Γ) _
+      else
+        have hX := (Option.ne_none_iff_exists'.mp hw).choose_spec
+        have hreg := hf.regime _ _ hX
+        (upTo_succ_wit hf.toFlat hreg.1 hreg.2 hX (hf.excl k hw)).symm ▸
+          (FlatOK.presentedUpTo hf k).witAt k (RootFresh.upTo_ge le_rfl Γ) _
+
+/-- ⭐**A flat context with nothing at or above `n` is presented.** -/
+noncomputable def FlatOK.presented (hf : Γ.FlatOK) {n : ℕ} (hn : Γ.upTo n = Γ) : Γ.Presented :=
+  hn ▸ hf.presentedUpTo n
+
+end Ctx
+
+
+end V12M

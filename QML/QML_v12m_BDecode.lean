@@ -139,8 +139,8 @@ def LabelTy (s : B.W) (y : VarSymb) : Prop :=
 variable (B) in
 /-- ⭐**Injective images**: each network arrow sends distinct roots to distinct roots. -/
 def ImgInj : Prop :=
-  ∀ {s t : B.W}, B.R s t → ∀ (i r r' : ℕ), r < ((B.w s).l i).length →
-    r' < ((B.w s).l i).length → B.img s t r = B.img s t r' → r = r'
+  ∀ {s t : B.W}, B.R s t → ∀ (i r r' : ℕ), ((B.w s).ctx i (.root (.free r))).isSome →
+    ((B.w s).ctx i (.root (.free r'))).isSome → B.img s t r = B.img s t r' → r = r'
 
 omit [ModalSys.NoFour] in
 /-- A root of a world's language is a declared free root. -/
@@ -154,6 +154,14 @@ theorem root_of_ctxOf {l : List VarType} {r : Root} {R : VarType}
   by_contra hlt
   rw [List.getElem?_eq_none (by simpa using Nat.le_of_not_lt hlt)] at h'
   cases h'
+
+omit [ModalSys.NoFour] in
+/-- A root of a flat context is a free root. -/
+theorem root_of_flat {Γ : Ctx} (hf : Γ.Flat) {r : Root} {R : VarType}
+    (h : Γ.ref (.root r) = some R) : ∃ n, r = .free n := by
+  obtain ⟨n, hn⟩ := hf.ty _ R h
+  cases hn
+  exact ⟨n, rfl⟩
 
 omit [ModalSys.NoFour] in
 /-- Without T an arrow reads a label cut at a `box` by dropping the `box`. -/
@@ -173,16 +181,13 @@ theorem labelTy_arrow (hT : ModalSys.T = false) {s t : B.W} (hR : B.R s t) {pre 
   obtain ⟨i, R, hRef, hw⟩ := h
   rw [VarSymb.ext_rt] at hRef
   change ((B.w s).ctx i).ref (.root pre.rt) = some R at hRef
-  obtain ⟨n, hn, hlt⟩ := root_of_ctxOf hRef
-  have hRn : R = rootTy ((B.w s).l i) n := by
-    rw [hn] at hRef
-    exact Option.some.inj (hRef.symm.trans (ctxOf_root_lt hlt))
+  obtain ⟨n, hn⟩ := root_of_flat ((B.w s).flat i) hRef
   rw [VarSymb.ext_path] at hw
   change R.walk (pre.path ++ [.box] ++ rest) ≠ none at hw
   rw [List.append_assoc, List.singleton_append] at hw
   refine ⟨B.stg s t i, R.bc, ?_, ?_⟩
-  · rw [arrowIdx_cut_noT hT _ hpre, VarSymb.ext_rt, hn, hRn]
-    exact B.imgOk hR i n hlt
+  · rw [arrowIdx_cut_noT hT _ hpre, VarSymb.ext_rt, hn]
+    exact B.imgOk hR i n R (by rw [hn] at hRef; exact hRef)
   · rw [arrowIdx_cut_noT hT _ hpre, VarSymb.ext_path]
     change R.bc.walk (pre.path ++ rest) ≠ none
     rw [walk_bc hT R hpre rest hw]
@@ -245,10 +250,14 @@ theorem leafOf_inj_noT (hT : ModalSys.T = false) (hInj : B.ImgInj) :
           ((B.w s).le (le_max_left i i')).ref hRef
         have hK' : ((B.w s).ctx (max i i')).ref (.root pre'.rt) = some R' :=
           ((B.w s).le (le_max_right i i')).ref hRef'
-        obtain ⟨n, hn, hlt⟩ := root_of_ctxOf hK
-        obtain ⟨n', hn', hlt'⟩ := root_of_ctxOf hK'
+        obtain ⟨n, hn⟩ := root_of_flat ((B.w s).flat _) hK
+        obtain ⟨n', hn'⟩ := root_of_flat ((B.w s).flat _) hK'
+        have hs : ((B.w s).ctx (max i i') (.root (.free n))).isSome := by
+          rw [← hn]; exact Option.isSome_iff_exists.mpr ⟨R, hK⟩
+        have hs' : ((B.w s).ctx (max i i') (.root (.free n'))).isSome := by
+          rw [← hn']; exact Option.isSome_iff_exists.mpr ⟨R', hK'⟩
         rw [hn, hn'] at hrt
-        have hnn : n = n' := hInj hR (max i i') n n' hlt hlt' (Root.free.inj hrt)
+        have hnn : n = n' := hInj hR (max i i') n n' hs hs' (Root.free.inj hrt)
         have hrt' : pre.rt = pre'.rt := by rw [hn, hn', hnn]
         rw [← hrt'] at hK'
         obtain rfl : R = R' := Option.some.inj (hK.symm.trans hK')
@@ -306,6 +315,11 @@ theorem Ctx.Walks.mono {Γ₀ Γ₁ Δ : Ctx} (h : Γ₀.Walks Δ) (hle : Γ₀.
 theorem walks_ctxOf (l : List VarType) : (BArrow.ctxOf l).Walks (BArrow.ctxOf l) := by
   refine Ctx.Walks.of_decl fun y T hy => ?_
   obtain ⟨n, rfl⟩ := BArrow.ctxOf_decl hy
+  exact ⟨T, hy, rfl⟩
+
+theorem walks_flat {Γ : Ctx} (hf : Γ.Flat) : Γ.Walks Γ := by
+  refine Ctx.Walks.of_decl fun y T hy => ?_
+  obtain ⟨n, rfl⟩ := hf.ty _ _ hy
   exact ⟨T, hy, rfl⟩
 
 theorem Ctx.Walks.boxIn [ModalSys.NoFour] {Γ₀ Δ : Ctx} (h : Γ₀.Walks Δ) : Γ₀.Walks Δ.boxIn := by
@@ -426,8 +440,8 @@ theorem ann_eq_of_rden_ctx_noT (hT : ModalSys.T = false) (hSh : ModalSys.shaped 
     (hInj : B.ImgInj) {s : B.W} {i : ℕ} (harr : ∃ t, B.R s t) {A : VarType} {a a' : Ann A}
     (t : Term σ ((B.w s).ctx i) A a) (t' : Term σ ((B.w s).ctx i) A a')
     (h : B.rden s i (Ctx.Le.refl _) t = B.rden s i (Ctx.Le.refl _) t') : a = a' :=
-  ann_eq_of_rden_noT hT hSh hInj (Ctx.Presented.declOK_of (.inr noFour') _) (exact_ctxOf _)
-    _ (walks_ctxOf _) harr t t' h
+  ann_eq_of_rden_noT hT hSh hInj (Ctx.Presented.declOK_of (.inr noFour') _)
+    ((B.w s).flat i).exact _ (walks_flat ((B.w s).flat i)) harr t t' h
 
 end BData
 

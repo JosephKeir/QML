@@ -954,7 +954,7 @@ theorem posEval_eta_home {k s : B.W} {j : ℕ} {e : VarSymb} {Z : VarType}
   dsimp only
   rw [diaPush_canon_at k j he ⟨_, hmem⟩ (B.kd_lb hk) le_rfl,
     ← Model.interp_subst (ι := arrowXIdx (B.img k s) e (B.cx k s e)) _ _
-      (coh_arrowXS ((B.imgOk (B.kdR hk) j).mono ((B.w s).le le_rfl)) he
+      (coh_arrowXSC (BWorld.flat _ _) ((B.imgOk (B.kdR hk) j).mono ((B.w s).le le_rfl)) he
         (((B.w s).le le_rfl).ref (B.hcx hk j)))]
   rw [← interp_canon_eta] at hI
   refine (congrArg (fun x => B.Ind x o) ?_).mpr hI

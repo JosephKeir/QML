@@ -297,7 +297,7 @@ theorem hubDefP_serial (hD : ModalSys.DStrongW = true) :
       obtain ⟨X, hX'⟩ := id hx
       have hm : WFF.dia x ⟨X, hX'⟩ .top ∈ (gsrcWorld hF M₀ hM₀ hh).M j := by
         have e : (WFF.instantiate Ctx.NoSlots.slots (Term.diatm x hx u)
-            (WFF.mono ((ctxOf_le_of_suffix ((gsrcWorld hF M₀ hM₀ hh).suf (Nat.zero_le j))).insert
+            (WFF.mono (((gsrcWorld hF M₀ hM₀ hh).le (Nat.zero_le j)).insert
               (.bnd 0) (.VTypeDia .VTypeOne))
               (.dia (.root (.bnd 0)) ⟨.VTypeOne, Ctx.ref_insert_root _ (.bnd 0) _⟩ .top))) =
             WFF.dia x ⟨X, hX'⟩ .top := rfl

@@ -30,7 +30,7 @@ namespace BWorld
 variable (w : BWorld σ)
 
 /-- A world's stages, as a stage system. -/
-def sys : StageSys ℕ := ⟨w.ctx, fun h => w.le h, fun i => presented_ctxOf (w.l i)⟩
+def sys : StageSys ℕ := ⟨w.ctx, fun h => w.le h, w.pres⟩
 
 /-- A world's theory, as sentences: `⟨i, φ⟩` with `φ ∈ M i`. -/
 def T : Set (w.sys.Sentence σ) := {s | s.2 ∈ w.M s.1}
@@ -167,7 +167,8 @@ theorem BWorld.retW [ModalSys.NoOpt] (w : BWorld σ) (hT : ModalSys.T = true)
       WFF.hereAt hT y hy (Term.mono (w.le hi) t) ∈ w.M i' := by
   have hmem : WFF.retEx hT t ∈ w.M i :=
     BWorld.mem_of_provable (Δ := []) (fun _ h => by simp at h)
-      ⟨Proof.retEx hT hS t (w.l i).length (ctxOf_fresh le_rfl)⟩
+      ⟨Proof.retEx hT hS t (Ctx.Presented.bound (w.ctx i))
+        (Ctx.Presented.fresh_bound _ le_rfl)⟩
   obtain ⟨j, hij, c, hc, hm⟩ := w.exW hmem
   refine ⟨j, hij, .root (.free c), hc, ?_⟩
   convert hm using 1

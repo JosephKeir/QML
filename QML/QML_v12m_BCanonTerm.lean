@@ -137,21 +137,21 @@ theorem ren_of_coh {ι : VarSymb → VarSymb} {Γ Δ : Ctx} {θ : Subst σ Δ} (
   exact congrArg SubE.ren this
 
 /-- An arrow is a renaming. -/
-theorem isRen_arrowS {l : List VarType} {Δ : Ctx} {img : ℕ → ℕ} (himg : ImgOk l Δ img) :
-    Subst.IsRen (arrowIdx img) (ctxOf l).boxIn (arrowS σ Δ img) :=
-  Subst.isRen_of (coh_arrowS himg) fun v U hlp hv => by
-    obtain ⟨u, rfl, _⟩ := boxIn_item hv
-    exact ren_of_coh (coh_arrowS himg) hlp hv rfl
+theorem isRen_arrowS {Γ : Ctx} (hf : Γ.Flat) {Δ : Ctx} {img : ℕ → ℕ} (himg : ImgOkC Γ Δ img) :
+    Subst.IsRen (arrowIdx img) Γ.boxIn (arrowS σ Δ img) :=
+  Subst.isRen_of (coh_arrowSC hf himg) fun v U hlp hv => by
+    obtain ⟨u, rfl, _⟩ := boxIn_itemC hv
+    exact ren_of_coh (coh_arrowSC hf himg) hlp hv rfl
 
 /-- A witness arrow is a renaming. -/
-theorem isRen_arrowXS {l : List VarType} {Δ : Ctx} {img : ℕ → ℕ} (himg : ImgOk l Δ img)
-    {x : VarSymb} {X : VarType} (hx : (ctxOf l).ref x = some (.VTypeDia X)) {cx : ℕ}
-    (hcx : Δ.ref (.root (.free cx)) = some X) :
-    Subst.IsRen (arrowXIdx img x cx) ((ctxOf l).diaIn x) (arrowXS σ Δ img x cx) :=
-  Subst.isRen_of (coh_arrowXS himg hx hcx) fun v U hlp hv => by
-    rcases diaIn_item hv with ⟨u, rfl, _⟩ | ⟨rfl, _⟩
-    · exact ren_of_coh (coh_arrowXS himg hx hcx) hlp hv rfl
-    · exact ren_of_coh (coh_arrowXS himg hx hcx) hlp hv (if_pos rfl)
+theorem isRen_arrowXS {Γ : Ctx} (hf : Γ.Flat) {Δ : Ctx} {img : ℕ → ℕ}
+    (himg : ImgOkC Γ Δ img) {x : VarSymb} {X : VarType} (hx : Γ.ref x = some (.VTypeDia X))
+    {cx : ℕ} (hcx : Δ.ref (.root (.free cx)) = some X) :
+    Subst.IsRen (arrowXIdx img x cx) (Γ.diaIn x) (arrowXS σ Δ img x cx) :=
+  Subst.isRen_of (coh_arrowXSC hf himg hx hcx) fun v U hlp hv => by
+    rcases diaIn_itemC hv with ⟨u, rfl, _⟩ | ⟨rfl, _⟩
+    · exact ren_of_coh (coh_arrowXSC hf himg hx hcx) hlp hv rfl
+    · exact ren_of_coh (coh_arrowXSC hf himg hx hcx) hlp hv (if_pos rfl)
 
 /-- ⭐Pushing the canonical environment into `□` along an arrow is the target's canonical
     environment read through the arrow. -/
@@ -161,7 +161,7 @@ theorem boxPush_canon (s : B.W) (i : ℕ) (a : B.Acc s) (hR : B.R s a.1) :
       (B.canonEnv a.1 (B.stg s a.1 i)) := by
   refine Model.Env.ext' (fun v T hv => ?_) fun _ _ h =>
     absurd (Ctx.boxIn_wit.mp h).1 (by rw [ModalSys.NoOpt.noOpt]; decide)
-  obtain ⟨u, rfl, hu⟩ := boxIn_item hv
+  obtain ⟨u, rfl, hu⟩ := boxIn_itemC hv
   have hk := ModalSys.FourOff.keepOnly
   have hw : ((B.w a.1).ctx (B.stg s a.1 i)).ref (itemAt (imgRoot (B.img s a.1) u.rt) u) =
       some T := B.arOk hR i (.step u .box) T rfl hv
@@ -171,15 +171,15 @@ theorem boxPush_canon (s : B.W) (i : ℕ) (a : B.Acc s) (hR : B.R s a.1) :
   refine toDom_congr ?_ _ _
   change B.rden s i _ (.boxtm (Term.eta u.inner T _)) a = _
   rw [rden_boxtm_net _ _ _ hR]
-  have hren := isRen_arrowS (σ := σ) (B.imgOk hR i)
+  have hren := isRen_arrowS (σ := σ) (BWorld.flat _ _) (B.imgOk hR i)
   have hw' : ((B.w a.1).ctx (B.stg s a.1 i)).ref (arrowIdx (B.img s a.1) (.step u .box)) =
       some T := by
-    rw [arrowIdx_item (reach_ppath hu).1]
+    rw [arrowIdx_item (reach_ppathC (BWorld.flat _ _) hu).1]
     exact hw
   exact rden_sigma _ (((Term.subst_sigma (Term.eta_congr (VarSymb.inner_box hk) T _
     (Ctx.ref_boxIn_of hk hu))).trans (Term.subst_eta_ren _ _ _
       (fun v U hv => hren v U ((Ctx.Le.refl _).ref hv)) T _ (Ctx.ref_boxIn_of hk hu) hw')).trans
-    (Term.eta_congr (arrowIdx_item (reach_ppath hu).1) T _ _))
+    (Term.eta_congr (arrowIdx_item (reach_ppathC (BWorld.flat _ _) hu).1) T _ _))
 
 /-- ⭐Pushing the canonical environment into `◇_x` along a witness arrow is the target's canonical
     environment read through the witness arrow. -/
@@ -198,7 +198,7 @@ theorem diaPush_canon (s : B.W) (i : ℕ) {x : VarSymb} {X : VarType}
   have hcx := B.lb_hcx hk i
   refine Model.Env.ext' (fun v T hv => ?_) fun _ _ h =>
     absurd (Ctx.boxIn_wit.mp h).1 (by rw [ModalSys.NoOpt.noOpt]; decide)
-  rcases diaIn_item hv with ⟨u, rfl, hu⟩ | ⟨rfl, hxT⟩
+  rcases diaIn_itemC hv with ⟨u, rfl, hu⟩ | ⟨rfl, hxT⟩
   · have hv' : ((B.w s).ctx i).boxIn (.step u .box) = some T := hv
     exact congrArg (fun e : B.model.Env _ _ => e.val (.step u .box) T hv')
       (boxPush_canon s i a.1 (B.lbR hk))
@@ -219,11 +219,11 @@ theorem diaPush_canon (s : B.W) (i : ℕ) {x : VarSymb} {X : VarType}
     refine toDom_congr ?_ _ _
     change (B.rden s i _ (Term.diatm x _ (Term.eta x.content T _))).2 _ = _
     rw [rden_diatm_net _ _ _ _ ⟨_, hk⟩]
-    have hren := isRen_arrowXS (σ := σ) (B.imgOk (B.lbR hk) i) hr hcx
+    have hren := isRen_arrowXS (σ := σ) (BWorld.flat _ _) (B.imgOk (B.lbR hk) i) hr hcx
     -- `x`'s content is `x.dia` (4 is off)
     have hix : arrowXIdx (B.img s a.1.1) x (B.cx s a.1.1 x) x.content =
         .root (.free (B.cx s a.1.1 x)) := by
-      have := coh_arrowXS (σ := σ) (B.imgOk (B.lbR hk) i) hr hcx (.step x .dia) T
+      have := coh_arrowXSC (σ := σ) (BWorld.flat _ _) (B.imgOk (B.lbR hk) i) hr hcx (.step x .dia) T
         (Ctx.ref_diaIn_of hr) []
       rw [Subst.at_nonproj _ rfl] at this
       change (if x = x then SubE.ren (.root (.free (B.cx s a.1.1 x))) else .hide).idxAlong [] = _

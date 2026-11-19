@@ -147,6 +147,11 @@ theorem exact_ctxOf (l : List VarType) : (ctxOf l).Exact 0 :=
     obtain ⟨r, rfl⟩ := ctxOf_decl hy
     rfl
 
+theorem _root_.V12M.Ctx.Flat.exact {Γ : Ctx} (hf : Γ.Flat) : Γ.Exact 0 :=
+  Ctx.Exact.of_decl fun _ _ hy => by
+    obtain ⟨r, rfl⟩ := hf.ty _ _ hy
+    rfl
+
 /-! ## Addresses past their first `□` -/
 
 /-- Collapsing inside a path does not look at what comes before it. -/
@@ -889,7 +894,7 @@ theorem ann_eq_of_rden (hT : ModalSys.T = true) {Γ : Ctx} (hok : Γ.DeclOK) (he
 theorem ann_eq_of_rden_ctx (hT : ModalSys.T = true) {s : B.W} {i : ℕ} {A : VarType}
     {a a' : Ann A} (t : Term σ ((B.w s).ctx i) A a) (t' : Term σ ((B.w s).ctx i) A a')
     (h : B.rden s i (Ctx.Le.refl _) t = B.rden s i (Ctx.Le.refl _) t') : a = a' :=
-  ann_eq_of_rden hT (Ctx.Presented.declOK hT _) (exact_ctxOf _) _ t t' h
+  ann_eq_of_rden hT (Ctx.Presented.declOK hT _) ((B.w s).flat i).exact _ t t' h
 
 end BData
 

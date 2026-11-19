@@ -547,16 +547,18 @@ def RetInW (B : BData σ) (hS : ModalSys.BStrong = true) : Prop :=
       (RShape.wit N Z).ty) 1) {j : ℕ} (hj : B.stg s k i ≤ j)
     (hx : ((B.w k).ctx j).ref x = some (.VTypeDia X)) (n : NItems σ ((B.w k).ctx j).boxIn N)
     {c : Ann Z} (u : Term σ (((B.w k).ctx j).diaIn x) Z c),
-    readArrow ((B.imgOk h i).mono ((B.w k).le hj)) (Term.pair n.obj.2 (Term.diatm x ⟨X, hx⟩ u))
+    readArrowC (BWorld.flat _ _) ((B.imgOk h i).mono ((B.w k).le hj)) (Term.pair n.obj.2
+        (Term.diatm x ⟨X, hx⟩ u))
       Φ ∈ (B.w k).M j →
       ∃ hiK : i ≤ B.stg k s j,
         WFF.retS hS (.wit N Z)
           (Term.pair (n.subst (arrowIdx (B.img k s)) (arrowS σ _ (B.img k s))
-              (ok_arrowS (B.imgOk (B.symmB h) j)) (coh_arrowS (B.imgOk (B.symmB h) j))).2
+              (ok_arrowSC (BWorld.flat _ _) (B.imgOk (B.symmB h) j)) (coh_arrowSC (BWorld.flat _ _)
+                  (B.imgOk (B.symmB h) j))).2
             (Term.subst (arrowXIdx (B.img k s) x (B.cx k s x))
               (arrowXS σ _ (B.img k s) x (B.cx k s x))
-              (ok_arrowXS (B.imgOk (B.symmB h) j) hx (B.lb_hcx hk j))
-              (coh_arrowXS (B.imgOk (B.symmB h) j) hx (B.lb_hcx hk j)) u))
+              (ok_arrowXSC (BWorld.flat _ _) (B.imgOk (B.symmB h) j) hx (B.lb_hcx hk j))
+              (coh_arrowXSC (BWorld.flat _ _) (B.imgOk (B.symmB h) j) hx (B.lb_hcx hk j)) u))
           (WFF.mono (((B.w s).le hiK).boxIn.insert (.bnd 0) _) Φ) ∈ (B.w s).M (B.stg k s j)
 
 /-- ⭐**Doubly witnessed returning possibilities from the far end**: as `RetInW`, along an arrow
@@ -568,19 +570,20 @@ def RetInWX (B : BData σ) (hS : ModalSys.BStrong = true) : Prop :=
     (Φ : WFF σ ((((B.w s).ctx i).diaIn y).insert (.bnd 0) (RShape.wit N Z).ty) 1) {j : ℕ}
     (hj : B.stg s k i ≤ j) (hx : ((B.w k).ctx j).ref x = some (.VTypeDia X))
     (n : NItems σ ((B.w k).ctx j).boxIn N) {c : Ann Z} (u : Term σ (((B.w k).ctx j).diaIn x) Z c),
-    readArrowX ((B.imgOk (B.lbR hky) i).mono ((B.w k).le hj)) hy
+    readArrowXC (BWorld.flat _ _) ((B.imgOk (B.lbR hky) i).mono ((B.w k).le hj)) hy
         (((B.w k).le hj).ref (B.lb_hcx hky i)) (Term.pair n.obj.2 (Term.diatm x ⟨X, hx⟩ u)) Φ ∈
       (B.w k).M j →
       ∃ hiK : i ≤ B.stg k s j,
         (OutLeg.pos y ⟨Y, ((B.w s).le hiK).ref hy⟩ : OutLeg ((B.w s).ctx (B.stg k s j))).retS hS
           (.wit N Z)
           (Term.pair (n.subst (arrowIdx (B.img k s)) (arrowS σ _ (B.img k s))
-              (ok_arrowS (B.imgOk (B.symmB (B.lbR hky)) j))
-              (coh_arrowS (B.imgOk (B.symmB (B.lbR hky)) j))).2
+              (ok_arrowSC (BWorld.flat _ _) (B.imgOk (B.symmB (B.lbR hky)) j))
+              (coh_arrowSC (BWorld.flat _ _) (B.imgOk (B.symmB (B.lbR hky)) j))).2
             (Term.subst (arrowXIdx (B.img k s) x (B.cx k s x))
               (arrowXS σ _ (B.img k s) x (B.cx k s x))
-              (ok_arrowXS (B.imgOk (B.symmB (B.lbR hky)) j) hx (B.lb_hcx hkx j))
-              (coh_arrowXS (B.imgOk (B.symmB (B.lbR hky)) j) hx (B.lb_hcx hkx j)) u))
+              (ok_arrowXSC (BWorld.flat _ _) (B.imgOk (B.symmB (B.lbR hky)) j) hx (B.lb_hcx hkx j))
+              (coh_arrowXSC (BWorld.flat _ _) (B.imgOk (B.symmB (B.lbR hky)) j) hx (B.lb_hcx hkx
+                  j)) u))
           (WFF.mono ((((B.w s).le hiK).diaIn y).insert (.bnd 0) _) Φ) ∈ (B.w s).M (B.stg k s j)
 
 end BData
@@ -595,6 +598,8 @@ variable {l₀ : List VarType} {M₀ : Set (WFF σ (ctxOf l₀) 0)} {hS : ModalS
 theorem bdataS_retInW : (bdataS C E).RetInW hS := by
   classical
   intro s k h x X hk i N Z Φ j hj hx n c u hm
+  change readArrow ((limgOk C.toFairChain h i).mono (((bdataS C E).w k).le hj))
+    (Term.pair n.obj.2 (Term.diatm x ⟨X, hx⟩ u)) Φ ∈ ((bdataS C E).w k).M j at hm
   replace hk := lbOfKd_eq.mp hk
   obtain ⟨cls, imgs, clt, imgt, hJs, hJag, his, hiag, hret⟩ := lretAtB C h.symm j i hj
   have hsp := (lstg_spec C.toFairChain h i).1
@@ -633,6 +638,10 @@ theorem bdataS_retInW : (bdataS C E).RetInW hS := by
 theorem bdataS_retInWX : (bdataS C E).RetInWX hS := by
   classical
   intro s k y Y hky x X hkx i hy N Z Φ j hj hx n c u hm
+  change readArrowX ((limgOk C.toFairChain ((bdataS C E).lbR hky) i).mono
+      (((bdataS C E).w k).le hj)) hy
+    ((((bdataS C E).w k).le hj).ref ((bdataS C E).lb_hcx hky i))
+    (Term.pair n.obj.2 (Term.diatm x ⟨X, hx⟩ u)) Φ ∈ ((bdataS C E).w k).M j at hm
   replace hky := lbOfKd_eq.mp hky
   replace hkx := lbOfKd_eq.mp hkx
   have h : LR C.toFairChain s k := lkdR hky
@@ -868,12 +877,12 @@ theorem mem_ret_of_sat_wit (hS : ModalSys.BStrong = true) (hInj : B.ImgInj)
       Model.interp (B.canonEnv k J) p.2) (NItems.obj_mono ((B.w k).le hj₀) n)
     exact Prod.ext e2 rfl
   have hsatb : B.model.sat (B.canonEnv k J)
-      (readArrow ((B.imgOk hR i).mono ((B.w k).le hj))
+      (readArrowC (BWorld.flat _ _) ((B.imgOk hR i).mono ((B.w k).le hj))
         (Term.pair n'.obj.2 (Term.diatm x ⟨X, hX'⟩ u')) Φ) := by
-    rw [sat_readArrow, he, ← boxPush_canon_at s i ⟨k, ⟨Or.inl hR⟩⟩ hR hj]
+    rw [sat_readArrowC, he, ← boxPush_canon_at s i ⟨k, ⟨Or.inl hR⟩⟩ hR hj]
     exact hΦ
   have hmb := (IH k _ _ (by
-    rw [hsz]; unfold readArrow; rw [WFF.size_subst]; omega)).mp hsatb
+    rw [hsz]; unfold readArrowC; rw [WFF.size_subst]; omega)).mp hsatb
   subst he
   obtain ⟨hcbN, hcbD⟩ := hcb
   have hD : B.model.posEval ((Model.interp (B.canonEnv k J)
@@ -896,8 +905,8 @@ theorem mem_ret_of_sat_wit (hS : ModalSys.BStrong = true) (hInj : B.ImgInj)
       rw [WFF.size_eqRec, hsz]; exact Nat.lt_succ_of_le (Nat.le_add_left _ _))).mp hs) hret ?_
   have hcont' : B.Ind (Model.interp (B.canonEnv s (B.stg k s J))
       (Term.subst (arrowXIdx (B.img k s) x (B.cx k s x)) (arrowXS σ _ (B.img k s) x (B.cx k s x))
-        (ok_arrowXS (B.imgOk (B.symmB hR) J) hX' (B.lb_hcx hk J))
-        (coh_arrowXS (B.imgOk (B.symmB hR) J) hX' (B.lb_hcx hk J)) u'))
+        (ok_arrowXSC (BWorld.flat _ _) (B.imgOk (B.symmB hR) J) hX' (B.lb_hcx hk J))
+        (coh_arrowXSC (BWorld.flat _ _) (B.imgOk (B.symmB hR) J) hX' (B.lb_hcx hk J)) u'))
       (Model.interp (B.canonEnv s i) t).2 := by
     rw [Model.interp_subst _ _ _ (Ctx.noProjLast_diaIn _ x)]
     dsimp only at hcont
@@ -1143,12 +1152,13 @@ theorem mem_retx_of_sat_wit (hS : ModalSys.BStrong = true) (hInj : B.ImgInj)
       Model.interp (B.canonEnv k J) p.2) (NItems.obj_mono ((B.w k).le hj₀) n)
     exact Prod.ext e2 rfl
   have hsatb : B.model.sat (B.canonEnv k J)
-      (readArrowX ((B.imgOk hR i).mono ((B.w k).le hj)) hY ((B.w k).le hj |>.ref (B.lb_hcx hky i))
+      (readArrowXC (BWorld.flat _ _) ((B.imgOk hR i).mono ((B.w k).le hj)) hY ((B.w k).le hj |>.ref
+          (B.lb_hcx hky i))
         (Term.pair n'.obj.2 (Term.diatm x ⟨X, hX'⟩ u')) Φ) := by
-    rw [sat_readArrowX, he, ← diaPush_canon_at s i hY ⟨⟨k, ⟨rk⟩⟩, ha⟩ hky hj]
+    rw [sat_readArrowXC, he, ← diaPush_canon_at s i hY ⟨⟨k, ⟨rk⟩⟩, ha⟩ hky hj]
     exact hΦ
   have hmb := (IH k _ _ (by
-    rw [hsz]; unfold readArrowX; rw [WFF.size_subst]; omega)).mp hsatb
+    rw [hsz]; unfold readArrowXC; rw [WFF.size_subst]; omega)).mp hsatb
   subst he
   obtain ⟨hcbN, hcbD⟩ := hcb
   have hD : B.model.posEval ((Model.interp (B.canonEnv k J)
@@ -1171,8 +1181,8 @@ theorem mem_retx_of_sat_wit (hS : ModalSys.BStrong = true) (hInj : B.ImgInj)
       rw [WFF.size_eqRec, hsz]; exact Nat.lt_succ_of_le (Nat.le_add_left _ _))).mp hs) hret ?_
   have hcont' : B.Ind (Model.interp (B.canonEnv s (B.stg k s J))
       (Term.subst (arrowXIdx (B.img k s) x (B.cx k s x)) (arrowXS σ _ (B.img k s) x (B.cx k s x))
-        (ok_arrowXS (B.imgOk (B.symmB hR) J) hX' (B.lb_hcx hkx J))
-        (coh_arrowXS (B.imgOk (B.symmB hR) J) hX' (B.lb_hcx hkx J)) u'))
+        (ok_arrowXSC (BWorld.flat _ _) (B.imgOk (B.symmB hR) J) hX' (B.lb_hcx hkx J))
+        (coh_arrowXSC (BWorld.flat _ _) (B.imgOk (B.symmB hR) J) hX' (B.lb_hcx hkx J)) u'))
       (Model.interp (B.canonEnv s i) t).2 := by
     rw [Model.interp_subst _ _ _ (Ctx.noProjLast_diaIn _ x)]
     dsimp only at hcont

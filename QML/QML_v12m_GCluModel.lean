@@ -432,7 +432,7 @@ theorem cposSerial (hX : CluFlags) (hDS : ModalSys.DStrongW = true) (s : GW hF M
       obtain ⟨X, hX'⟩ := id hx
       obtain ⟨t', ⟨c, hc⟩, hk, -, -, -⟩ := glexX hM₀ (groot hF M₀) j x X hX' .top (by
         have e : (WFF.instantiate Ctx.NoSlots.slots (Term.diatm x hx u)
-            (WFF.mono ((ctxOf_le_of_suffix ((gw hM₀ (groot hF M₀)).suf (Nat.zero_le j))).insert
+            (WFF.mono (((gw hM₀ (groot hF M₀)).le (Nat.zero_le j)).insert
               (.bnd 0) (.VTypeDia .VTypeOne))
               (.dia (.root (.bnd 0)) ⟨.VTypeOne, Ctx.ref_insert_root _ (.bnd 0) _⟩ .top))) =
             WFF.dia x ⟨X, hX'⟩ .top := rfl

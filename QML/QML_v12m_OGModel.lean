@@ -306,7 +306,7 @@ theorem ogposSerial (hDS : ModalSys.DStrongW = true) (s : GW hF M₀) :
       obtain ⟨X, hX⟩ := id hx
       have hd : WFF.dia x ⟨X, hX⟩ .top ∈ (ogw hM₀ s).M j := by
         have e : (WFF.instantiate Ctx.NoSlots.slots (Term.diatm x hx u)
-            (WFF.mono ((ctxOf_le_of_suffix ((ogw hM₀ s).suf (Nat.zero_le j))).insert (.bnd 0)
+            (WFF.mono (((ogw hM₀ s).le (Nat.zero_le j)).insert (.bnd 0)
               (.VTypeDia .VTypeOne))
               (.dia (.root (.bnd 0)) ⟨.VTypeOne, Ctx.ref_insert_root _ (.bnd 0) _⟩ .top))) =
             WFF.dia x ⟨X, hX⟩ .top := rfl

@@ -132,8 +132,10 @@ theorem henkSrc_negAll (hM₀ : Theory.IsMCS M₀) (hh : GNetSt.HubOn M₀) {n :
 variable (hF M₀) in
 /-- ⭐The world asked about as a world: its stages are the rounds. -/
 noncomputable def gsrcWorld (hM₀ : Theory.IsMCS M₀) (hh : GNetSt.HubOn M₀) : BWorld σ where
-  l i := (gnet hF M₀ i).src.l
-  suf h := (src_grows hM₀ hh h).suf
+  ctx i := ctxOf (gnet hF M₀ i).src.l
+  le h := ctxOf_le_of_suffix (src_grows hM₀ hh h).suf
+  pres i := presented_ctxOf _
+  flat i := ctxOfW_flat _
   M i := (gnet hF M₀ i).src.M
   mcs i := src_mcs hM₀ hh i
   sub h φ hφ := (src_grows hM₀ hh h).sub φ hφ

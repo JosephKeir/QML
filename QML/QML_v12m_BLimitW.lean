@@ -122,12 +122,12 @@ theorem BWorld.dia_of_retx (w : BWorld σ) (hS : ModalSys.BStrong = true) {i : �
     (h : WFF.retxS hS κ ⟨X, hκ⟩ S t
       (WFF.mono (hle.insert (.bnd 0) S.ty) (WFF.slotUp Ctx.NoSlots.slots S.ty φ)) ∈ w.M i) :
     WFF.dia κ ⟨X, hκ⟩ (WFF.mono hle φ) ∈ w.M i := by
-  have hu := (ctxOf_fresh (l := w.l i) le_rfl).diaIn κ
+  have hu := (Ctx.Presented.fresh_bound (Γ := w.ctx i) _ le_rfl).diaIn κ
   have inner : Proof σ ((w.ctx i).diaIn κ)
       [WFF.ex S.ty (WFF.mono (hle.insert (.bnd 0) _) (WFF.slotUp Ctx.NoSlots.slots _ φ))]
       (WFF.mono hle φ) := by
-    refine Proof.ex_elim (w.l i).length _ hu
-      (φ := WFF.openFree (w.l i).length hu Ctx.NoSlots.slots _)
+    refine Proof.ex_elim (Ctx.Presented.bound (w.ctx i)) _ hu
+      (φ := WFF.openFree (Ctx.Presented.bound (w.ctx i)) hu Ctx.NoSlots.slots _)
       (Proof.conv (congrArg (WFF.ex _) (WFF.bindFree_openFree _ _ _ _).symm)
         (Proof.lookup List.mem_cons_self)) (Proof.conv ?_ (Proof.lookup List.mem_cons_self))
     rw [WFF.openFree_mono_slotUp]
@@ -152,7 +152,8 @@ theorem BWorld.ret_of_not_box (w : BWorld σ) (hS : ModalSys.BStrong = true)
         (Proof.ex_intro _ (Term.boxtm Term.unit)
           (Proof.conv (WFF.instantiate_slotUp _ ψ.neg).symm (Proof.lookup List.mem_cons_self)))))
   exact w.mem_of_provable (Δ := [_]) (fun y hy => by rw [List.mem_singleton.mp hy]; exact hb)
-    ⟨Proof.ret_new hS hB .nec (A := .VTypeOne) _ (w.l i).length (ctxOf_fresh le_rfl)
+    ⟨Proof.ret_new hS hB .nec (A := .VTypeOne) _ (Ctx.Presented.bound (w.ctx i))
+        (Ctx.Presented.fresh_bound _ le_rfl)
       (Proof.lookup List.mem_cons_self) (Proof.lookup List.mem_cons_self)⟩
 
 /-! ## Possibilities return along their witnesses -/
@@ -169,7 +170,8 @@ theorem BWorld.retx_of_dia (w : BWorld σ) (hS : ModalSys.BStrong = true)
       (Term.pair Term.unit Term.unit)
       (WFF.bodyRepl (RShape.realL ((w.ctx i).diaIn x) (.box .VTypeOne) .VTypeOne).2
         (WFF.slotUp Ctx.NoSlots.slots _ ψ)) ∈ w.M i := by
-  have hu : (w.ctx i).RootFresh (.free (w.l i).length) := ctxOf_fresh le_rfl
+  have hu : (w.ctx i).RootFresh (.free (Ctx.Presented.bound (w.ctx i))) :=
+      Ctx.Presented.fresh_bound _ le_rfl
   refine w.mem_of_provable (Δ := [_]) (fun φ hφ => by rw [List.mem_singleton.mp hφ]; exact h)
     ⟨Proof.ret_realise hS hW (.pos x ⟨X, hx⟩) (.box .VTypeOne) Term.unit Term.unit _ ?_⟩
   refine Proof.ret_new hS hB (.pos x ⟨X, hx⟩) (A := .VTypeOne)
@@ -208,7 +210,7 @@ theorem lretOutXDC (s : LW C.toFairChain) (i : ℕ) {x : VarSymb} {X : VarType}
           (((nodeWorld C.toFairChain k.1 k.2).le hj).ref (lhcx C.toFairChain hk i))
           (Term.pair (Term.boxtm g) (Term.eta e (.VTypeDia Z) he)) Φ ∈
         (nodeWorld C.toFairChain k.1 k.2).M j ∧
-      ∀ r < ((nodeWorld C.toFairChain s.1 s.2).l i).length,
+      ∀ r < (lat (C := C.toFairChain) s i).length,
         limg C.toFairChain s k r ≠ lcx C.toFairChain s k := by
   classical
   -- name the missing companions, and reorder to the born order
@@ -348,7 +350,7 @@ theorem lretOutXDC (s : LW C.toFairChain) (i : ℕ) {x : VarSymb} {X : VarType}
     Term.eta (VarSymb.root (.free 0)).inner A (Ctx.ref_inner hcK), .root (.free 1),
     (ctxOf_le_of_suffix hcl).ref (bclD_e A Z), ?_,
     fun r hr => hfr r
-      (lt_of_lt_of_le hr ((nodeWorld C.toFairChain s.1 s.2).suf hiJ).length_le)⟩
+      (lt_of_lt_of_le hr (nodeWorld_suf C.toFairChain s.1 s.2 hiJ).length_le)⟩
   have e := readArrowX_mono_congr (C.lang_suffix (by omega)
     (live_birth C.toFairChain s.2 (Nat.le_add_right _ i))) (Ctx.Le.refl _)
     ((limgOk C.toFairChain hsk i).mono ((nodeWorld C.toFairChain k.1 k.2).le hj))

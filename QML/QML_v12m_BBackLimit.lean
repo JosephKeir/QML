@@ -30,7 +30,8 @@ variable (C : FairChain M₀)
 /-- ⭐The limit of a fair chain has fresh witness arrows. -/
 theorem bdata_cxFresh (hc : Children C.net) (hW : ModalSys.BStrong = false) :
     (bdata C hc hW).CxFresh :=
-  fun hy h => lexX_fresh C hc _ _ _ _ hy h
+  fun hy h => (lexX_fresh C hc _ _ _ _ hy h).imp fun _ hk =>
+    ⟨hk.1, fun r hr => hk.2 r (lt_of_ctxOf_isSome hr)⟩
 
 end Fair
 
@@ -41,11 +42,13 @@ variable {hS : ModalSys.BStrong = true} (C : StrongChain hS M₀)
 
 /-- Strong B's canonical data has fresh witness arrows. -/
 theorem bdataS_cxFresh : (bdataS C E).CxFresh :=
-  fun hy h => E.cxFresh _ _ _ _ hy h
+  fun hy h => (E.cxFresh _ _ _ _ hy h).imp fun _ hk =>
+    ⟨hk.1, fun r hr => hk.2 r (lt_of_ctxOf_isSome hr)⟩
 
 /-- Strong B's canonical data has injective images. -/
 theorem bdataS_imgInj : (bdataS C E).ImgInj :=
-  fun h i _ _ hr hr' e => limg_inj C.toFairChain h i hr hr' e
+  fun h i _ _ hr hr' e =>
+    limg_inj C.toFairChain h i (lt_of_ctxOf_isSome hr) (lt_of_ctxOf_isSome hr') e
 
 end Strong
 

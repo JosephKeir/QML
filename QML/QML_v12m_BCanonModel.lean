@@ -264,7 +264,7 @@ theorem posSerial_canon (hDS : ModalSys.DStrongW = true) (s : B.W) :
       obtain ⟨X, hX⟩ := hx
       obtain ⟨t', hk, _⟩ := B.exX s j x X hX .top (by
         have e : (WFF.instantiate Ctx.NoSlots.slots (Term.diatm x ⟨X, hX⟩ u)
-            (WFF.mono ((ctxOf_le_of_suffix ((B.w s).suf (Nat.zero_le j))).insert (.bnd 0)
+            (WFF.mono (((B.w s).le (Nat.zero_le j)).insert (.bnd 0)
               (.VTypeDia .VTypeOne))
               (.dia (.root (.bnd 0)) ⟨.VTypeOne, Ctx.ref_insert_root _ (.bnd 0) _⟩ .top))) =
             WFF.dia x ⟨X, hX⟩ .top := rfl
@@ -651,7 +651,8 @@ theorem backRet_exists_canon (hS : ModalSys.BStrong = true) {A : VarType} {s : B
     exact ((B.w k).mcs _).neg_mem_iff.mp (B.tr hk i _ hbox) ((B.w k).mcs _).top_mem
   have hex : WFF.backEx hS t ∈ (B.w s).M i :=
     BWorld.mem_of_provable (Δ := [_]) (fun ψ hψ => by rw [List.mem_singleton.mp hψ]; exact hdia)
-      ⟨Proof.backEx hS t _ (ctxOf_fresh le_rfl) (Proof.lookup List.mem_cons_self)⟩
+      ⟨Proof.backEx hS t _ (Ctx.Presented.fresh_bound _ le_rfl)
+        (Proof.lookup List.mem_cons_self)⟩
   obtain ⟨j, hij, cb, c, hm⟩ := (B.w s).exW_term hex
   have hm' : WFF.back hS .nec c (Term.mono ((B.w s).le hij) t) ∈ (B.w s).M j := by
     convert hm using 1
@@ -748,7 +749,8 @@ theorem posBack_exists_canon (hS : ModalSys.BStrong = true)
     exact ((B.w v).mcs _).neg_mem_iff.mp (B.tr (B.symmB hR) i _ hbox) ((B.w v).mcs _).top_mem
   have hex : WFF.backEx hS t ∈ (B.w w).M i :=
     BWorld.mem_of_provable (Δ := [_]) (fun ψ hψ => by rw [List.mem_singleton.mp hψ]; exact hdia)
-      ⟨Proof.backEx hS t _ (ctxOf_fresh le_rfl) (Proof.lookup List.mem_cons_self)⟩
+      ⟨Proof.backEx hS t _ (Ctx.Presented.fresh_bound _ le_rfl)
+        (Proof.lookup List.mem_cons_self)⟩
   obtain ⟨j, hij, c, hc, hm⟩ := (B.w w).exW hex
   have hm' : WFF.back hS .nec (Term.eta (.root (.free c)) (.VTypeBox (.VTypeBox A)) hc)
       (Term.mono ((B.w w).le hij) t) ∈ (B.w w).M j := by
@@ -770,8 +772,9 @@ theorem posBack_exists_canon (hS : ModalSys.BStrong = true)
   -- the carrier's image at `v`, and the possible object's body
   set u₀ : Term σ ((B.w v).ctx (B.stg w v j)).boxIn A _ :=
     Term.subst (arrowIdx (B.img w v)) (arrowS σ _ (B.img w v)).box
-      (Subst.ok_box (ok_arrowS (B.imgOk (B.symmB hR) j)))
-      (Subst.coh_box (ok_arrowS (B.imgOk (B.symmB hR) j)) (coh_arrowS (B.imgOk (B.symmB hR) j)))
+      (Subst.ok_box (ok_arrowSC (BWorld.flat _ _) (B.imgOk (B.symmB hR) j)))
+      (Subst.coh_box (ok_arrowSC (BWorld.flat _ _) (B.imgOk (B.symmB hR) j)) (coh_arrowSC
+          (BWorld.flat _ _) (B.imgOk (B.symmB hR) j)))
       (Term.eta ((VarSymb.root (.free c)).inner).inner A (Ctx.ref_inner (Ctx.ref_inner hc)))
     with hu₀
   have hL : ((B.w v).ctx (B.stg w v j)).boxIn.Le (((B.w v).ctx K).diaIn ω) :=
@@ -783,11 +786,12 @@ theorem posBack_exists_canon (hS : ModalSys.BStrong = true)
         Σ b, Term σ ((B.w w).ctx (B.stg v w K)) A b) =
       ⟨_, Term.mono ((B.w w).le hstg) (Term.subst (arrowIdx (B.img v w))
         (arrowS σ ((B.w w).ctx (B.stg v w (B.stg w v j))) (B.img v w))
-        (ok_arrowS (B.imgOk hR (B.stg w v j))) (coh_arrowS (B.imgOk hR (B.stg w v j))) u₀)⟩ := by
+        (ok_arrowSC (BWorld.flat _ _) (B.imgOk hR (B.stg w v j))) (coh_arrowSC (BWorld.flat _ _)
+            (B.imgOk hR (B.stg w v j))) u₀)⟩ := by
     rw [Term.subst_mono, Term.mono_subst]
     refine Term.subst_congr _ _ _ _ _ _ ?_ u₀
     rw [arrowS_mono]
-    exact (sim_arrowXS_arrowS (fun _ _ => rfl)).ty
+    exact (sim_arrowXS_arrowSC (BWorld.flat _ _) (fun _ _ _ => rfl)).ty
   refine ⟨⟨B.rden v K (Ctx.Le.refl _) (Term.diatm ω ⟨Ω, hωK⟩ (Term.mono hL u₀)),
       definable_rden _ _⟩, hmem,
     ⟨B.stg v w K, _, Term.subst (arrowXIdx (B.img v w) ω (B.cx v w ω))

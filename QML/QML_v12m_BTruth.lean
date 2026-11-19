@@ -270,11 +270,13 @@ theorem truth_lt :
           have key : ∀ (a : B.Acc s) (hR : B.R s a.1),
               B.model.sat ((B.canonEnv s i).boxPush a) χ ↔
                 WFF.subst (arrowIdx (B.img s a.1)) (arrowS σ _ (B.img s a.1))
-                  (ok_arrowS (B.imgOk hR i)) (coh_arrowS (B.imgOk hR i))
+                  (ok_arrowSC (BWorld.flat _ _) (B.imgOk hR i)) (coh_arrowSC (BWorld.flat _ _)
+                      (B.imgOk hR i))
                   Ctx.NoSlots.slots Ctx.NoSlots.slots χ ∈ (B.w a.1).M (B.stg s a.1 i) := by
             intro a hR
             rw [boxPush_canon s i a hR]
-            exact (Model.sat_subst _ _ (coh_arrowS (B.imgOk hR i)) Ctx.NoSlots.slots
+            exact (Model.sat_subst _ _ (coh_arrowSC (BWorld.flat _ _) (B.imgOk hR i))
+                Ctx.NoSlots.slots
               Ctx.NoSlots.slots _ _ χ).symm.trans
               (truth_lt n a.1 _ _ (by rw [WFF.size_subst]; exact hχs))
           constructor
@@ -307,12 +309,13 @@ theorem truth_lt :
               B.model.sat ((B.canonEnv s i).diaPush x h a) χ ↔
                 WFF.subst (arrowXIdx (B.img s a.1.1) x (B.cx s a.1.1 x))
                   (arrowXS σ _ (B.img s a.1.1) x (B.cx s a.1.1 x))
-                  (ok_arrowXS (B.imgOk (B.lbR hk) i) h (B.lb_hcx hk i))
-                  (coh_arrowXS (B.imgOk (B.lbR hk) i) h (B.lb_hcx hk i))
+                  (ok_arrowXSC (BWorld.flat _ _) (B.imgOk (B.lbR hk) i) h (B.lb_hcx hk i))
+                  (coh_arrowXSC (BWorld.flat _ _) (B.imgOk (B.lbR hk) i) h (B.lb_hcx hk i))
                   Ctx.NoSlots.slots Ctx.NoSlots.slots χ ∈ (B.w a.1.1).M (B.stg s a.1.1 i) := by
             intro X h a hk
             rw [diaPush_canon s i h a ⟨_, hk⟩]
-            exact (Model.sat_subst _ _ (coh_arrowXS (B.imgOk (B.lbR hk) i) h (B.lb_hcx hk i))
+            exact (Model.sat_subst _ _ (coh_arrowXSC (BWorld.flat _ _) (B.imgOk (B.lbR hk) i) h
+                (B.lb_hcx hk i))
               Ctx.NoSlots.slots Ctx.NoSlots.slots _ _ χ).symm.trans
               (truth_lt n a.1.1 _ _ (by rw [WFF.size_subst]; exact hχs))
           constructor

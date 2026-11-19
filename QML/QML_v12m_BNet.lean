@@ -102,6 +102,17 @@ theorem sim_arrowXS_arrowS [ModalSys.FourOff] {l : List VarType} {Δ : Ctx}
     rw [hr, imgRoot, imgRoot, h r hlt]
     exact .refl _
 
+theorem sim_arrowXS_arrowSC [ModalSys.FourOff] {Γ : Ctx} (hf : Γ.Flat) {Δ : Ctx}
+    {img img' : ℕ → ℕ} {x : VarSymb} {cx : ℕ}
+    (h : ∀ r R, Γ (.root (.free r)) = some R → img r = img' r) :
+    Subst.Sim Γ.boxIn (arrowXS σ Δ img x cx) (arrowS σ Δ img') :=
+  Subst.sim_of (hwit := fun _ _ _ _ => by wit_refl) fun v T _ hv => by
+    obtain ⟨u, rfl, hu⟩ := boxIn_itemC hv
+    obtain ⟨r, R, hr, hR⟩ := ref_rtC hf hu
+    change SubE.Sim T (.ren (itemAt (imgRoot img u.rt) u)) (.ren (itemAt (imgRoot img' u.rt) u))
+    rw [hr, imgRoot, imgRoot, h r R (by rw [← hr]; exact hR)]
+    exact .refl _
+
 /-! ## Transfers survive growth -/
 
 theorem ImgOk.mono {l : List VarType} {Δ Δ' : Ctx} (h : Δ.Le Δ') {img : ℕ → ℕ}

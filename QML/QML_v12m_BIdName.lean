@@ -26,6 +26,11 @@ variable [ModalSys]
 
 namespace BArrow
 
+/-- A flat context declares nothing below its roots. -/
+theorem _root_.V12M.Ctx.Flat.noTopAt {Γ : Ctx} (hf : Γ.Flat) : Γ.NoTopAt := fun u T h => by
+  obtain ⟨r, hr⟩ := hf.ty _ T h
+  cases hr
+
 /-- A context of declarations declares no identity reading. -/
 theorem ctxOf_noTopAt (l : List VarType) : (ctxOf l).NoTopAt := fun _ _ h => by
   obtain ⟨r, e⟩ := ctxOf_decl h
@@ -106,7 +111,8 @@ theorem IdName.declName {w : BWorld σ} {x : VarSymb} (d : IdName hT hO w x) {j 
 noncomputable def IdName.readAt {w : BWorld σ} {x : VarSymb} (d : IdName hT hO w x) {j : ℕ}
     (hj : d.i₀ ≤ j) {A : VarType} {a : Ann A} (t : Term σ ((w.ctx j).diaIn x) A a) :
     Σ b : Ann A, Term σ (w.ctx j) A b :=
-  ⟨_, Term.readNames (TCanon.readsNameIn hT hO (ctxOf_noTopAt _) (d.decl hj) (d.declName hj))
+  ⟨_, Term.readNames (TCanon.readsNameIn hT hO (Ctx.Flat.noTopAt (BWorld.flat _ _)) (d.decl hj)
+      (d.declName hj))
     (Term.collapse (Ctx.collapses_diaIn_optInT' ⟨hT, hO, rfl⟩ ⟨_, d.decl hj⟩) t)⟩
 
 /-- `IdName.readAt` commutes with raising the stage. -/
@@ -119,8 +125,9 @@ theorem IdName.readAt_mono {w : BWorld σ} {x : VarSymb} (d : IdName hT hO w x) 
   rw [Term.collapse_mono (Ctx.collapses_diaIn_optInT' ⟨hT, hO, rfl⟩ ⟨_, d.decl hj⟩)
       (Ctx.collapses_diaIn_optInT' ⟨hT, hO, rfl⟩ ⟨_, d.decl hk⟩) ((w.le hjk).diaIn x)
       ((w.le hjk).optInT x) t,
-    Term.readNames_mono (TCanon.readsNameIn hT hO (ctxOf_noTopAt _) (d.decl hj) (d.declName hj))
-      (TCanon.readsNameIn hT hO (ctxOf_noTopAt _) (d.decl hk) (d.declName hk))
+    Term.readNames_mono (TCanon.readsNameIn hT hO (Ctx.Flat.noTopAt (BWorld.flat _ _)) (d.decl hj)
+        (d.declName hj))
+      (TCanon.readsNameIn hT hO (Ctx.Flat.noTopAt (BWorld.flat _ _)) (d.decl hk) (d.declName hk))
       ((w.le hjk).optInT x) (w.le hjk)]
   rfl
 

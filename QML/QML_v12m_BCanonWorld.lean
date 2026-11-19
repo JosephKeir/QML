@@ -4,9 +4,9 @@ import QML.QML_v12m_CanonFunc
 /-!
 # QML v12m — B's canonical model: worlds
 
-A **world** of the canonical model for B is what a node of the chain becomes in the limit: at each
-stage `i` a list of variable types `l i` (growing by prefixing), a maximal consistent theory
-`M i` over them (growing), and Henkin witnesses for existentials and failing universals.
+A **world** of the canonical model is what a node of a network becomes in the limit: at each
+stage `i` a flat presented context `ctx i` (growing), a maximal consistent theory `M i` over it
+(growing), and Henkin witnesses for existentials and failing universals.
 
 As in the staged canonical model (`QML_v12m_CanonDom`): the base domain is the base-typed terms at
 any stage up to provable equality (`BWorld.D`), and the signature acts on classes
@@ -21,41 +21,41 @@ namespace BArrow
 
 variable {σ : Signature}
 
-/-- ⭐A world of the canonical model for B. -/
+/-- ⭐A world of the canonical model: at each stage a **flat presented context** (growing), a
+    maximal consistent theory over it (growing), and Henkin witnesses (docs §12.57: worlds store
+    contexts; B's and G's networks build them from their nodes). -/
 structure BWorld (σ : Signature) where
-  l : ℕ → List VarType
-  suf : ∀ {i j : ℕ}, i ≤ j → l i <:+ l j
-  M : ∀ i, Set (WFF σ (ctxOf (l i)) 0)
+  ctx : ℕ → Ctx
+  le : ∀ {i j : ℕ}, i ≤ j → (ctx i).Le (ctx j)
+  pres : ∀ i, (ctx i).Presented
+  flat : ∀ i, (ctx i).Flat
+  M : ∀ i, Set (WFF σ (ctx i) 0)
   mcs : ∀ i, Theory.IsMCS (M i)
-  sub : ∀ {i j : ℕ} (h : i ≤ j) (φ : WFF σ (ctxOf (l i)) 0), φ ∈ M i →
-    WFF.mono (ctxOf_le_of_suffix (suf h)) φ ∈ M j
+  sub : ∀ {i j : ℕ} (h : i ≤ j) (φ : WFF σ (ctx i) 0), φ ∈ M i → WFF.mono (le h) φ ∈ M j
   /-- Henkin witnessing at a **declared root** (the network declares a fresh variable), which
       naming a `Here` atom's content needs (`Canon.RootWitnessed`); `BWorld.exW_term` is the
       term form. -/
-  exW : ∀ {i : ℕ} {A : VarType} {ψ : WFF σ ((ctxOf (l i)).insert (.bnd 0) A) 1},
+  exW : ∀ {i : ℕ} {A : VarType} {ψ : WFF σ ((ctx i).insert (.bnd 0) A) 1},
     .ex A ψ ∈ M i → ∃ (j : ℕ) (hij : i ≤ j) (c : ℕ)
-      (hc : (ctxOf (l j)).ref (.root (.free c)) = some A),
-      WFF.instantiate Ctx.NoSlots.slots (Term.eta (.root (.free c)) A hc)
-        (WFF.mono ((ctxOf_le_of_suffix (suf hij)).insert _ A) ψ) ∈ M j
-  allW : ∀ {i : ℕ} {A : VarType} {ψ : WFF σ ((ctxOf (l i)).insert (.bnd 0) A) 1},
-    (WFF.all A ψ).neg ∈ M i → ∃ (j : ℕ) (hij : i ≤ j) (a : Ann A) (t : Term σ (ctxOf (l j)) A a),
-      (WFF.instantiate Ctx.NoSlots.slots t
-        (WFF.mono ((ctxOf_le_of_suffix (suf hij)).insert _ A) ψ)).neg ∈ M j
+      (hc : (ctx j).ref (.root (.free c)) = some A),
+      WFF.instantiate (pres j).slots0 (Term.eta (.root (.free c)) A hc)
+        (WFF.mono ((le hij).insert _ A) ψ) ∈ M j
+  allW : ∀ {i : ℕ} {A : VarType} {ψ : WFF σ ((ctx i).insert (.bnd 0) A) 1},
+    (WFF.all A ψ).neg ∈ M i → ∃ (j : ℕ) (hij : i ≤ j) (a : Ann A) (t : Term σ (ctx j) A a),
+      (WFF.instantiate (pres j).slots0 t (WFF.mono ((le hij).insert _ A) ψ)).neg ∈ M j
+
+/-- A world's stage contexts are presented. -/
+instance BWorld.instPresented {w : BWorld σ} {i : ℕ} : (w.ctx i).Presented := w.pres i
 
 namespace BWorld
 
 variable (w : BWorld σ)
 
-/-- The context at a stage. -/
-abbrev ctx (i : ℕ) : Ctx := ctxOf (w.l i)
-
-theorem le {i j : ℕ} (h : i ≤ j) : (w.ctx i).Le (w.ctx j) := ctxOf_le_of_suffix (w.suf h)
-
 /-- Henkin witnessing with a term: a declared root's η-expansion. -/
-theorem exW_term {i : ℕ} {A : VarType} {ψ : WFF σ ((ctxOf (w.l i)).insert (.bnd 0) A) 1}
-    (h : .ex A ψ ∈ w.M i) : ∃ (j : ℕ) (hij : i ≤ j) (a : Ann A) (t : Term σ (ctxOf (w.l j)) A a),
+theorem exW_term {i : ℕ} {A : VarType} {ψ : WFF σ ((w.ctx i).insert (.bnd 0) A) 1}
+    (h : .ex A ψ ∈ w.M i) : ∃ (j : ℕ) (hij : i ≤ j) (a : Ann A) (t : Term σ (w.ctx j) A a),
       WFF.instantiate Ctx.NoSlots.slots t
-        (WFF.mono ((ctxOf_le_of_suffix (w.suf hij)).insert _ A) ψ) ∈ w.M j := by
+        (WFF.mono ((w.le hij).insert _ A) ψ) ∈ w.M j := by
   obtain ⟨j, hij, c, hc, hm⟩ := w.exW h
   exact ⟨j, hij, _, _, hm⟩
 

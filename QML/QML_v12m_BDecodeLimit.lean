@@ -21,7 +21,7 @@ variable {σ : Signature} [ModalSys.NoFour] {l₀ : List VarType} {M₀ : Set (W
 /-- ⭐The limit of a fair chain has injective images. -/
 theorem bdata_imgInj (C : FairChain M₀) (hc : Children C.net)
     (hW : ModalSys.BStrong = false) : (bdata C hc hW).ImgInj :=
-  fun h i _ _ hr hr' e => limg_inj C h i hr hr' e
+  fun h i _ _ hr hr' e => limg_inj C h i (lt_of_ctxOf_isSome hr) (lt_of_ctxOf_isSome hr') e
 
 /-- ⭐⭐**Tags determine annotations in the canonical model, without T**: two terms of a world's
     language with one denotation have one annotation, at a world with an arrow out. -/

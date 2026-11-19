@@ -900,4 +900,7 @@ x.keep under keepOpt needs collapse 0 ∘ shift 0 = id on terms), then the rest 
   layer: inventory'): 9 classes, mostly mechanical; G's edges already address-based; obligations
   need the map (countability).  PROPOSED staging: G's tree + OG move to context-storing nodes now,
   B's network at the clean-up; confirm G's other imports from B first.  Clean-up phase recorded in
-  the roadmap.  NEXT: user's go-ahead on the staging.
+  the roadmap.  USER: migrate in place now (full model layer).  S1 (FlatCtx: upTo, Flat, steps,
+  FlatOK.presented) and S3 (BWorld stores contexts: ctx/le/pres/flat; BData.imgOk = ImgOkC; flat
+  arrow lemmas *C; readArrowC) BUILT, 48 green, uncommitted (docs §12.57 'S1-S3 built').
+  Correction: G's cluster builds no BData.  NEXT S4: G's nodes store contexts.

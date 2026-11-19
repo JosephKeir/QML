@@ -60,7 +60,7 @@ theorem holeRead_tupT_packT (l : List VarType) {A : VarType} {b : Ann A}
     ((Term.subst_idS_mono (Ctx.Le.refl _) _ _ u).trans (congrArg (Sigma.mk _) (Term.mono_refl _ u)))
   refine Subst.simT_of ?_
   intro v T _ hv
-  obtain ⟨w, rfl, hw⟩ := boxIn_item hv
+  obtain ⟨w, rfl, hw⟩ := boxIn_itemC hv
   obtain ⟨r, hr, hlt, _⟩ := ref_rt hw
   change SubE.Sim T (.ren (.step w .box))
     ((Subst.single (.bnd 0) (.tm (tupT l).2)).at
@@ -89,7 +89,7 @@ theorem holeRead_tupImgT_packT {l : List VarType} {Δ : Ctx} [Δ.NoSlots] {img :
   refine Term.subst_comp_sig _ _ (arrowS σ Δ img) _ _ _ _ (ok_arrowS himg) (coh_arrowS himg) ?_ u
   refine Subst.simT_of ?_
   intro v T _ hv
-  obtain ⟨w, rfl, hw⟩ := boxIn_item hv
+  obtain ⟨w, rfl, hw⟩ := boxIn_itemC hv
   obtain ⟨r, hr, hlt, hR⟩ := ref_rt hw
   change SubE.Sim T (.ren (itemAt (imgRoot img w.rt) w))
     ((Subst.single (.bnd 0) (.tm (tupImgT l img himg).2)).at
@@ -120,7 +120,7 @@ theorem holeAt_tupT_packT_mono {l : List VarType} {Δ : Ctx} (hle : (ctxOf l).bo
     (Subst.coh_idS_le hle) ?_ u).trans (Term.subst_idS_mono hle _ _ u)
   refine Subst.simT_of ?_
   intro v T _ hv
-  obtain ⟨w, rfl, hw⟩ := boxIn_item hv
+  obtain ⟨w, rfl, hw⟩ := boxIn_itemC hv
   obtain ⟨r, hr, hlt, _⟩ := ref_rt hw
   change SubE.Sim T (.ren (.step w .box))
     ((Subst.single (.bnd 0) (.tm (Term.mono hle (tupT l).2))).at
@@ -655,6 +655,20 @@ def readArrow {l : List VarType} {Δ : Ctx} [Δ.NoSlots] {img : ℕ → ℕ} (hi
       ((Ctx.NoSlots.slots (Γ := (ctxOf l).boxIn)).rootFresh (le_refl 0)) rfl)
     ((Ctx.NoSlots.slots (Γ := (ctxOf l).boxIn)).insert _) Ctx.NoSlots.slots Φ
 
+
+/-- ⭐A body over the `□` view of `l` with a slot, read along an arrow (`img`) into `Δ`, its slot
+    filled by `g`. -/
+def readArrowC {Γ : Ctx} [Γ.Presented] (hf : Γ.Flat) {Δ : Ctx} [Δ.NoSlots] {img : ℕ → ℕ} (himg :
+    ImgOkC Γ Δ img)
+    {B : VarType} {c : Ann B} (g : Term σ Δ B c) (Φ : WFF σ (Γ.boxIn.insert (.bnd 0) B) 1) :
+    WFF σ Δ 0 :=
+  WFF.subst (Subst.setIdx (arrowIdx img) (.bnd 0) (.tm g))
+    ((arrowS σ Δ img).set (.bnd 0) (.tm g))
+    (Subst.ok_set (ok_arrowSC hf himg) rfl)
+    (Subst.coh_set (ok_arrowSC hf himg) (coh_arrowSC hf himg)
+      ((Ctx.NoSlots.slots (Γ := Γ.boxIn)).rootFresh (le_refl 0)) rfl)
+    ((Ctx.NoSlots.slots (Γ := Γ.boxIn)).insert _) Ctx.NoSlots.slots Φ
+
 /-- A body read along an arrow depends on the slot term only as a dependent pair. -/
 theorem readArrow_sig {l : List VarType} {Δ : Ctx} [Δ.NoSlots] {img : ℕ → ℕ}
     (himg : ImgOk l Δ img) {B : VarType} {c c' : Ann B} {g : Term σ Δ B c} {g' : Term σ Δ B c'}
@@ -752,7 +766,7 @@ theorem readArrow_mono_congr {l l' : List VarType} (hl : l <:+ l') {Δ Δ' : Ctx
     exact .refl _
   · have hv' : (ctxOf l).boxIn v = some T := by
       exact Ctx.insert_ne_some hv hvr
-    obtain ⟨w, rfl, hw⟩ := boxIn_item hv'
+    obtain ⟨w, rfl, hw⟩ := boxIn_itemC hv'
     obtain ⟨r, hr, hlt, _⟩ := ref_rt hw
     rw [Subst.mono_apply, Subst.set_ne _ _ hvr, Subst.set_ne _ _ hvr]
     change SubE.Sim T (.ren (itemAt (imgRoot img w.rt) w)) (.ren (itemAt (imgRoot img' w.rt) w))
@@ -771,6 +785,21 @@ theorem sat_readArrow {M : Model σ} {l : List VarType} {Δ : Ctx} [Δ.NoSlots] 
   rw [Model.sat_subst _ _ _ _ _ ((Ctx.noProjLast_boxIn _).insert (.bnd 0) B),
     Model.substEnv_set_tm]
 
+
+/-- ⭐A body read along an arrow, its slot filled, is true where the body is true in the
+    environment the arrow induces, extended by the slot term's value. -/
+theorem sat_readArrowC {M : Model σ} {Γ : Ctx} [Γ.Presented] (hf : Γ.Flat) {Δ : Ctx} [Δ.NoSlots]
+    {img : ℕ → ℕ}
+    (himg : ImgOkC Γ Δ img) {w : M.frame.W} (env : M.Env Δ w) {B : VarType} {c : Ann B}
+    (g : Term σ Δ B c) (Φ : WFF σ (Γ.boxIn.insert (.bnd 0) B) 1) :
+    M.sat env (readArrowC hf himg g Φ) ↔
+      M.sat ((Model.substEnv (arrowS σ Δ img) (ok_arrowSC hf himg) (Ctx.noProjLast_boxIn _)
+          env).extend
+        (.bnd 0) (Model.interp env g)) Φ := by
+  unfold readArrowC
+  rw [Model.sat_subst _ _ _ _ _ ((Ctx.noProjLast_boxIn _).insert (.bnd 0) B),
+    Model.substEnv_set_tm]
+
 namespace BData
 
 variable {B : BData σ}
@@ -780,12 +809,13 @@ variable {B : BData σ}
 theorem boxPush_canon_at (s : B.W) (i : ℕ) (a : B.Acc s) (hR : B.R s a.1) {j : ℕ}
     (hj : B.stg s a.1 i ≤ j) :
     (B.canonEnv s i).boxPush a = Model.substEnv (arrowS σ ((B.w a.1).ctx j) (B.img s a.1))
-      (ok_arrowS ((B.imgOk hR i).mono ((B.w a.1).le hj))) (Ctx.noProjLast_boxIn _)
+      (ok_arrowSC (BWorld.flat _ _) ((B.imgOk hR i).mono ((B.w a.1).le hj))) (Ctx.noProjLast_boxIn
+          _)
       (B.canonEnv a.1 j) := by
   rw [boxPush_canon s i a hR]
   refine Model.Env.ext' (fun v T hv => ?_) fun _ _ h =>
     absurd (Ctx.boxIn_wit.mp h).1 (by rw [ModalSys.NoOpt.noOpt]; decide)
-  obtain ⟨u, rfl, hu⟩ := boxIn_item hv
+  obtain ⟨u, rfl, hu⟩ := boxIn_itemC hv
   exact Model.Env.ref_agree (canonEnv_le a.1 hj) _ _
 
 /-- ⭐**Moving a returning possibility's value along canonical `Ind`**: the decoder and the
@@ -856,13 +886,13 @@ theorem diaPush_canon_at (s : B.W) (i : ℕ) {y : VarSymb} {Y : VarType}
     {j : ℕ} (hj : B.stg s a.1.1 i ≤ j) :
     (B.canonEnv s i).diaPush y hr a = Model.substEnv (arrowXS σ ((B.w a.1.1).ctx j)
       (B.img s a.1.1) y (B.cx s a.1.1 y))
-      (ok_arrowXS ((B.imgOk (B.lbR hk) i).mono ((B.w a.1.1).le hj)) hr
+      (ok_arrowXSC (BWorld.flat _ _) ((B.imgOk (B.lbR hk) i).mono ((B.w a.1.1).le hj)) hr
         (((B.w a.1.1).le hj).ref (B.lb_hcx hk i)))
       (Ctx.noProjLast_diaIn _ y) (B.canonEnv a.1.1 j) := by
   rw [diaPush_canon s i hr a ⟨Y, hk⟩]
   refine Model.Env.ext' (fun v T hv => ?_) fun _ _ h =>
     absurd (Ctx.boxIn_wit.mp h).1 (by rw [ModalSys.NoOpt.noOpt]; decide)
-  rcases diaIn_item hv with ⟨w, rfl, hw⟩ | ⟨rfl, _⟩
+  rcases diaIn_itemC hv with ⟨w, rfl, hw⟩ | ⟨rfl, _⟩
   · exact Model.Env.ref_agree (canonEnv_le a.1.1 hj) _ _
   · simp only [Model.substEnv, arrowXS]
     exact Model.Env.ref_agree (canonEnv_le a.1.1 hj) _ _
@@ -948,6 +978,21 @@ noncomputable def readArrowX {l : List VarType} {Δ : Ctx} [Δ.NoSlots] {img : �
       ((Ctx.NoSlots.slots (Γ := (ctxOf l).diaIn x)).rootFresh (le_refl 0)) rfl)
     ((Ctx.NoSlots.slots (Γ := (ctxOf l).diaIn x)).insert _) Ctx.NoSlots.slots Φ
 
+
+/-- ⭐A body over a witness's view with a slot, read along a witness arrow into `Δ` (`x`'s content
+    to `cx`), its slot filled by `g`. -/
+noncomputable def readArrowXC {Γ : Ctx} [Γ.Presented] (hf : Γ.Flat) {Δ : Ctx} [Δ.NoSlots] {img : ℕ
+    → ℕ}
+    (himg : ImgOkC Γ Δ img) {x : VarSymb} {X : VarType} (hx : Γ.ref x = some (.VTypeDia X))
+    {cx : ℕ} (hcx : Δ.ref (.root (.free cx)) = some X) {B : VarType} {c : Ann B}
+    (g : Term σ Δ B c) (Φ : WFF σ ((Γ.diaIn x).insert (.bnd 0) B) 1) : WFF σ Δ 0 :=
+  WFF.subst (Subst.setIdx (arrowXIdx img x cx) (.bnd 0) (.tm g))
+    ((arrowXS σ Δ img x cx).set (.bnd 0) (.tm g))
+    (Subst.ok_set (ok_arrowXSC hf himg hx hcx) rfl)
+    (Subst.coh_set (ok_arrowXSC hf himg hx hcx) (coh_arrowXSC hf himg hx hcx)
+      ((Ctx.NoSlots.slots (Γ := Γ.diaIn x)).rootFresh (le_refl 0)) rfl)
+    ((Ctx.NoSlots.slots (Γ := Γ.diaIn x)).insert _) Ctx.NoSlots.slots Φ
+
 theorem sat_readArrowX {M : Model σ} {l : List VarType} {Δ : Ctx} [Δ.NoSlots] {img : ℕ → ℕ}
     (himg : ImgOk l Δ img) {x : VarSymb} {X : VarType} (hx : (ctxOf l).ref x = some (.VTypeDia X))
     {cx : ℕ} (hcx : Δ.ref (.root (.free cx)) = some X) {w : M.frame.W} (env : M.Env Δ w)
@@ -957,6 +1002,20 @@ theorem sat_readArrowX {M : Model σ} {l : List VarType} {Δ : Ctx} [Δ.NoSlots]
       M.sat ((Model.substEnv (arrowXS σ Δ img x cx) (ok_arrowXS himg hx hcx)
         (Ctx.noProjLast_diaIn _ x) env).extend (.bnd 0) (Model.interp env g)) Φ := by
   unfold readArrowX
+  rw [Model.sat_subst _ _ _ _ _ ((Ctx.noProjLast_diaIn _ x).insert (.bnd 0) B),
+    Model.substEnv_set_tm]
+
+
+theorem sat_readArrowXC {M : Model σ} {Γ : Ctx} [Γ.Presented] (hf : Γ.Flat) {Δ : Ctx} [Δ.NoSlots]
+    {img : ℕ → ℕ}
+    (himg : ImgOkC Γ Δ img) {x : VarSymb} {X : VarType} (hx : Γ.ref x = some (.VTypeDia X))
+    {cx : ℕ} (hcx : Δ.ref (.root (.free cx)) = some X) {w : M.frame.W} (env : M.Env Δ w)
+    {B : VarType} {c : Ann B} (g : Term σ Δ B c)
+    (Φ : WFF σ ((Γ.diaIn x).insert (.bnd 0) B) 1) :
+    M.sat env (readArrowXC hf himg hx hcx g Φ) ↔
+      M.sat ((Model.substEnv (arrowXS σ Δ img x cx) (ok_arrowXSC hf himg hx hcx)
+        (Ctx.noProjLast_diaIn _ x) env).extend (.bnd 0) (Model.interp env g)) Φ := by
+  unfold readArrowXC
   rw [Model.sat_subst _ _ _ _ _ ((Ctx.noProjLast_diaIn _ x).insert (.bnd 0) B),
     Model.substEnv_set_tm]
 
@@ -983,7 +1042,7 @@ theorem readArrowX_mono_congr {l l' : List VarType} (hl : l <:+ l') {Δ Δ' : Ct
       exact Ctx.insert_ne_some hv hvr
     change SubE.Sim T (SubE.mono hΔ (Subst.set _ _ _ v)) (Subst.set _ _ _ v)
     rw [Subst.set_ne _ _ hvr, Subst.set_ne _ _ hvr]
-    rcases diaIn_item hv' with ⟨w, rfl, hw⟩ | ⟨rfl, _⟩
+    rcases diaIn_itemC hv' with ⟨w, rfl, hw⟩ | ⟨rfl, _⟩
     · obtain ⟨r, hr, hlt, _⟩ := ref_rt hw
       change SubE.Sim T (.ren (itemAt (imgRoot img w.rt) w)) (.ren (itemAt (imgRoot img' w.rt) w))
       rw [hr, imgRoot, imgRoot, hag r hlt]
@@ -1087,10 +1146,11 @@ def RetIn : Prop :=
   ∀ {s k : B.W} (h : B.R s k) {i : ℕ} {N : NShape}
     (Φ : WFF σ (((B.w s).ctx i).boxIn.insert (.bnd 0) N.ty) 1) {j : ℕ}
     (hj : B.stg s k i ≤ j) (n : NItems σ ((B.w k).ctx j).boxIn N),
-    readArrow ((B.imgOk h i).mono ((B.w k).le hj)) n.obj.2 Φ ∈ (B.w k).M j →
+    readArrowC (BWorld.flat _ _) ((B.imgOk h i).mono ((B.w k).le hj)) n.obj.2 Φ ∈ (B.w k).M j →
       ∃ hiK : i ≤ B.stg k s j,
         WFF.retS hS (.nec N) (n.subst (arrowIdx (B.img k s)) (arrowS σ _ (B.img k s))
-          (ok_arrowS (B.imgOk (B.symmB h) j)) (coh_arrowS (B.imgOk (B.symmB h) j))).2
+          (ok_arrowSC (BWorld.flat _ _) (B.imgOk (B.symmB h) j)) (coh_arrowSC (BWorld.flat _ _)
+              (B.imgOk (B.symmB h) j))).2
           (WFF.mono (((B.w s).le hiK).boxIn.insert (.bnd 0) _) Φ) ∈ (B.w s).M (B.stg k s j)
 
 end BData
@@ -1122,7 +1182,8 @@ theorem ind_of_nComesBack {s k : B.W} (hR : B.R s k) (r : B.RT k s) {j : ℕ} {N
     (h : B.model.NComesBack N (Model.interp (B.canonEnv k j) n.obj.2) r o) :
     B.Ind (Model.interp (B.canonEnv s (B.stg k s j))
       (n.subst (arrowIdx (B.img k s)) (arrowS σ _ (B.img k s))
-        (ok_arrowS (B.imgOk (B.symmB hR) j)) (coh_arrowS (B.imgOk (B.symmB hR) j))).2) o := by
+        (ok_arrowSC (BWorld.flat _ _) (B.imgOk (B.symmB hR) j)) (coh_arrowSC (BWorld.flat _ _)
+            (B.imgOk (B.symmB hR) j))).2) o := by
   induction N with
   | boxC A cs hcs =>
       obtain ⟨_, u⟩ := n
@@ -1258,12 +1319,12 @@ theorem mem_ret_of_sat_nec (hS : ModalSys.BStrong = true) (hInj : B.ImgInj) (hRI
     rw [← interp_lift hg hj₀]
     exact congrArg (fun x => Model.interp (B.canonEnv k (max j₀ (B.stg s k i))) x.2) hn'
   have hsatb : B.model.sat (B.canonEnv k (max j₀ (B.stg s k i)))
-      (readArrow ((B.imgOk hR i).mono ((B.w k).le hj))
+      (readArrowC (BWorld.flat _ _) ((B.imgOk hR i).mono ((B.w k).le hj))
         (n.mono ((B.w k).le hj₀)).obj.2 Φ) := by
-    rw [sat_readArrow, he, ← boxPush_canon_at s i ⟨k, ⟨Or.inl hR⟩⟩ hR hj]
+    rw [sat_readArrowC, he, ← boxPush_canon_at s i ⟨k, ⟨Or.inl hR⟩⟩ hR hj]
     exact hΦ
   have hmb := (IH k _ _ (by
-    rw [hsz]; unfold readArrow; rw [WFF.size_subst]; omega)).mp hsatb
+    rw [hsz]; unfold readArrowC; rw [WFF.size_subst]; omega)).mp hsatb
   obtain ⟨hiK, hret⟩ := hRI hR Φ hj _ hmb
   refine mem_ret_of_ind hS hInj (S := .nec N) ⟨k, hR⟩ hiK _ t Φ
     (fun L _ u u' hs => (IH s L _ (by
@@ -1285,14 +1346,14 @@ def RetInX (B : BData σ) (hS : ModalSys.BStrong = true) : Prop :=
     (hy : ((B.w s).ctx i).ref y = some (.VTypeDia Y)) {N : NShape}
     (Φ : WFF σ ((((B.w s).ctx i).diaIn y).insert (.bnd 0) N.ty) 1) {j : ℕ}
     (hj : B.stg s k i ≤ j) (n : NItems σ ((B.w k).ctx j).boxIn N),
-    readArrowX ((B.imgOk (B.lbR hk) i).mono ((B.w k).le hj)) hy
+    readArrowXC (BWorld.flat _ _) ((B.imgOk (B.lbR hk) i).mono ((B.w k).le hj)) hy
       (((B.w k).le hj).ref (B.lb_hcx hk i))
       n.obj.2 Φ ∈ (B.w k).M j →
       ∃ hiK : i ≤ B.stg k s j,
         (OutLeg.pos y ⟨Y, ((B.w s).le hiK).ref hy⟩ : OutLeg ((B.w s).ctx (B.stg k s j))).retS hS
           (.nec N) (n.subst (arrowIdx (B.img k s)) (arrowS σ _ (B.img k s))
-            (ok_arrowS (B.imgOk (B.symmB (B.lbR hk)) j))
-            (coh_arrowS (B.imgOk (B.symmB (B.lbR hk)) j))).2
+            (ok_arrowSC (BWorld.flat _ _) (B.imgOk (B.symmB (B.lbR hk)) j))
+            (coh_arrowSC (BWorld.flat _ _) (B.imgOk (B.symmB (B.lbR hk)) j))).2
           (WFF.mono ((((B.w s).le hiK).diaIn y).insert (.bnd 0) _) Φ) ∈ (B.w s).M (B.stg k s j)
 
 /-- ⭐⭐**`ret` along a witness at the own arrow, truth ⇒ membership** (T; necessary shapes).  The
@@ -1478,13 +1539,13 @@ theorem mem_retx_of_sat (hS : ModalSys.BStrong = true) (hInj : B.ImgInj)
     rw [← interp_lift hg hj₀]
     exact congrArg (fun x => Model.interp (B.canonEnv a₁.1.1 (max j₀ (B.stg s a₁.1.1 i))) x.2) hn'
   have hsatb : B.model.sat (B.canonEnv a₁.1.1 (max j₀ (B.stg s a₁.1.1 i)))
-      (readArrowX ((B.imgOk hR i).mono ((B.w a₁.1.1).le hj)) hY
+      (readArrowXC (BWorld.flat _ _) ((B.imgOk hR i).mono ((B.w a₁.1.1).le hj)) hY
         (((B.w a₁.1.1).le hj).ref (B.lb_hcx hk i))
         (n.mono ((B.w a₁.1.1).le hj₀)).obj.2 Φ) := by
-    rw [sat_readArrowX, he, ← diaPush_canon_at s i hY a₁ hk hj]
+    rw [sat_readArrowXC, he, ← diaPush_canon_at s i hY a₁ hk hj]
     exact hΦ
   have hmb := (IH a₁.1.1 _ _ (by
-    rw [hsz]; unfold readArrowX; rw [WFF.size_subst]; omega)).mp hsatb
+    rw [hsz]; unfold readArrowXC; rw [WFF.size_subst]; omega)).mp hsatb
   obtain ⟨hiK, hret⟩ := hRX hk hY Φ hj _ hmb
   refine mem_retx_of_ind hS hInj (S := .nec N) ⟨a₁.1.1, hR⟩ hiK hy _ t Φ
     (fun L _ u u' hs => (IH s L _ (by
@@ -1509,6 +1570,8 @@ variable {l₀ : List VarType} {M₀ : Set (WFF σ (ctxOf l₀) 0)} {hS : ModalS
 theorem bdataS_retIn : (bdataS C E).RetIn hS := by
   classical
   intro s k h i N Φ j hj n hm
+  change readArrow ((limgOk C.toFairChain h i).mono (((bdataS C E).w k).le hj)) n.obj.2 Φ ∈
+    ((bdataS C E).w k).M j at hm
   obtain ⟨cls, imgs, clt, imgt, hJs, hJag, his, hiag, hret⟩ := lretAtB C h.symm j i hj
   have hsp := (lstg_spec C.toFairChain h i).1
   have hkp := (lstg_spec C.toFairChain h.symm j).1
@@ -1540,6 +1603,10 @@ theorem bdataS_retIn : (bdataS C E).RetIn hS := by
 theorem bdataS_retInX : (bdataS C E).RetInX hS := by
   classical
   intro s k y Y hk i hy N Φ j hj n hm
+  change readArrowX ((limgOk C.toFairChain ((bdataS C E).lbR hk) i).mono
+      (((bdataS C E).w k).le hj)) hy
+    ((((bdataS C E).w k).le hj).ref ((bdataS C E).lb_hcx hk i)) n.obj.2 Φ ∈
+    ((bdataS C E).w k).M j at hm
   replace hk := lbOfKd_eq.mp hk
   have h : LR C.toFairChain s k := lkdR hk
   obtain ⟨cls, imgs, clt, imgt, hJs, hJag, his, hiag, hret⟩ := lretAtB C h.symm j i hj

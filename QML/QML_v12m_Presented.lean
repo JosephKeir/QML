@@ -278,6 +278,15 @@ instance {Γ : Ctx} [h : Γ.Presented] {k : WitKind} {y : VarSymb} : (Γ.optInK 
 instance (priority := low) {Γ : Ctx} [h : Γ.Presented] : Γ.NoSlots :=
   ⟨h.denote_eq ▸ h.expr.slots⟩
 
+/-- Without arrow witnesses' views a presented context has no witnesses. -/
+theorem Ctx.Presented.wit_none (hO : ModalSys.Opt = false) (Γ : Ctx) [h : Γ.Presented]
+    (y : VarSymb) : Γ.wit y = none :=
+  h.denote_eq ▸ CtxExpr.wit_none hO y h.expr
+
+/-- A presentation declares no slots (the instance's proof, by name). -/
+theorem Ctx.Presented.slots0 {Γ : Ctx} (h : Γ.Presented) : Γ.SlotsFrom 0 :=
+  h.denote_eq ▸ h.expr.slots
+
 /-! ## Contexts from finite declaration lists -/
 
 theorem CtxExpr.denote_ofDecls : ∀ ds, (CtxExpr.ofDecls ds).denote = Ctx.ofDecls ds

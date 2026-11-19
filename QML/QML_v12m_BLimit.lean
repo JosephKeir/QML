@@ -52,8 +52,11 @@ theorem le_birth {k : Node} (hk : Born C k) {n : ℕ} (hn : ¬ (C.net n).Live k)
 
 /-- ⭐A node as a world: its stages are the rounds from its birth on. -/
 noncomputable def nodeWorld (k : Node) (hk : Born C k) : BWorld σ where
-  l i := ((C.net (birth C hk + i)).st k).l
-  suf {i j} h := C.lang_suffix (by omega) (live_birth C hk (Nat.le_add_right _ i))
+  ctx i := ctxOf ((C.net (birth C hk + i)).st k).l
+  le {i j} h := ctxOf_le_of_suffix (C.lang_suffix (by omega)
+    (live_birth C hk (Nat.le_add_right _ i)))
+  pres i := presented_ctxOf _
+  flat i := ctxOfW_flat _
   M i := ((C.net (birth C hk + i)).st k).M
   mcs i := (C.good _).mcs k (live_birth C hk (Nat.le_add_right _ i))
   sub {i j} h φ hφ := ((C.ext (by omega : birth C hk + i ≤ birth C hk + j)).grows k
@@ -68,6 +71,11 @@ noncomputable def nodeWorld (k : Node) (hk : Born C k) : BWorld σ where
       C.henk_negAll (live_birth C hk (Nat.le_add_right _ i)) hmem
     obtain ⟨j, rfl⟩ : ∃ j, m = birth C hk + j := ⟨m - birth C hk, by omega⟩
     exact ⟨j, by omega, a, t, hm⟩
+
+/-- A node world's stage languages grow by suffixes. -/
+theorem nodeWorld_suf (k : Node) (hk : Born C k) {i j : ℕ} (h : i ≤ j) :
+    ((C.net (birth C hk + i)).st k).l <:+ ((C.net (birth C hk + j)).st k).l :=
+  C.lang_suffix (by omega) (live_birth C hk (Nat.le_add_right _ i))
 
 /-- The worlds of the limit. -/
 abbrev LW : Type := {k : Node // Born C k}
@@ -651,7 +659,7 @@ noncomputable def bdata (hc : Children C.net) (hW : ModalSys.BStrong = false) : 
   irrefl _ := LR.irrefl
   img := limg C
   stg := lstg C
-  imgOk h i := limgOk C h i
+  imgOk h i := (imgOk_iff _ _ _).mp (limgOk C h i)
   stg_mono h _ _ hii := lstg_monotone C h hii
   tr h i ψ hψ := ltr C h i ψ hψ
   ex s i ψ hψ := lex C hc s i ψ hψ

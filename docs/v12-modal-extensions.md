@@ -19954,3 +19954,72 @@ flat languages, now marks).
   (a temporary duplicate of the layer's few definitions and their lemma files).  To confirm first:
   what else G's tree imports from B's node files.  Size, rough: 2 500–3 500 lines touched in
   G + OG, a few hundred with real proof changes; the map and its two theorems a few hundred more.
+
+**§12.57, the node layer moves to contexts: decided and planned (user, 2026-11-19).**  The check
+of G's imports: G's tree cannot move alone — it shares B's spine (`NodeSt`, `Grows`, `BWorld`, the
+network operations `henk`/`setFwd`/`setSt`/`Live`/`Obl`/`applyOp`, `BCanonWorld`, `BStaged`,
+`BCanonModel`), threaded through B's own files.  And the sub-language lemmas (an edge's committed
+part `cl`, `ImgOk`, `Transfer`, `realSet`) cannot stay lists: an edge commits the parent's roots
+one index at a time (`nextTy ts.l cl :: cl`), and with witness roots fixed at birth the committed
+part of a witness node is a flat context **with gaps** (a `□` edge has nothing to realise at a
+witness root: the `□` view does not see it).  **Decided (user): migrate in place now, B and G
+together, bottom-up, green at each stage.**
+* *S1 — the flat-context API* (`QML_v12m_FlatCtx`, beside the list one): `Ctx.Flat` (declarations
+  and witnesses at free roots only), `Ctx.upTo Γ k` (the part at roots below `k`: a list's suffix of
+  length `k`), the step lemmas (`upTo (k+1)` is `upTo k` with root `k` declared, a witness, or
+  nothing), bridges to `ctxOf`/`ctxOfW` (`(ctxOf l).upTo cl.length = ctxOf cl` for a suffix),
+  `ImgOkC` (`ImgOk` over a context's declared roots), the root-type map for births, and the entries
+  map with "every flat finite context is presented".
+* *S2 — sub-language lemmas* from lists to flat contexts, bottom-up through the spine (`BSyntax`'s
+  `ImgOk`/`arrowS`/`extArrow`, `BLocal`'s `Transfer`, the realisation lemmas, G's `GTransfer`,
+  `KDecl`, `EntOk` sources), each list version kept as a corollary so callers stay green.
+* *S3 — worlds store contexts*: `BWorld.l` (95 direct uses; 934 already through `w.ctx`).
+* *S4 — nodes store contexts*: `NodeSt := ⟨Γ, n, M⟩` (`n` the next root, `Γ` flat below `n`),
+  edges commit an index (or a committed context) instead of a suffix; B's network and G's tree
+  swept together — the one atomic step.
+* *S5 — obligations* over flat contexts (countable through the entries map), where witness
+  formulas need them.
+* *S6 — remove* the list corollaries nothing uses.
+Then the 4c-i network proper (§12.57's order, steps 3 on), on context-storing nodes.
+
+**§12.57, the migration plan revised after a closer look (2026-11-19).**  G's tree has its own
+network operations (`henk`, `realF`, `setFwd`, `applyOp`, `init`, `setSt`, `Live`) and its own edge
+machinery (`GTransfer`, `EntOk`, `KDecl`); B's edge machinery (`Transfer`, `ImgOk`, `arrowS`,
+`BDia`, `BChild`, `BNetStep`'s realisation) is **B-only**.  From B's spine G takes only `NodeSt`
+and `Grows` (with the grow lemmas, ~130 lines in 8 files), `Obl`, `nextTy`/`suffix_next`,
+Lindenbaum (`complete`), and the limit world and model (`BWorld` 124 lines in 22 files,
+`BCanonWorld`, `BStaged`, `BCanonModel`).  G's own list uses: `ctxOf (glat s i)` 1 120 lines
+(passive), committed parts `ctxOf cl`/`ctxOf ls`/`ctxOf (A :: cl)` ~110 lines in 7 files,
+`nextTy` 23.  So:
+* *S1* done (`QML_v12m_FlatCtx`; bridges and `ImgOkC` in `BSyntax`).
+* *S2* narrowed to G: G's committed parts and realisation steps over initial parts `Γ.upTo k`.
+  (`BSyntax`'s flat arrow lemmas `reach_ppathC` … `coh_arrowXSC` are built but serve B's
+  migration at the clean-up.)
+* *S3*: `BWorld` over contexts (shared; B builds its worlds with `ctxOf`).
+* *S4*: G's nodes store contexts — a G node type and its growth beside B's (`NodeSt`/`Grows` stay
+  for B until the clean-up: a small temporary duplicate); `glat` gives way to the stage context.
+* *S5*: obligations for witness formulas; *S6* the clean-up of corollaries.  B's network moves at
+  the clean-up phase.
+
+**§12.57, S1–S3 built (2026-11-19, uncommitted, strict build 48 green).**
+* *S1:* `QML_v12m_FlatCtx` (before `BSyntax`): `Root.Below`, `Ctx.upTo`, `Ctx.Flat`, the step
+  lemmas, `Ctx.FlatOK` with ⭐`FlatOK.presentedUpTo`/`presented`; in `BSyntax` the bridges
+  (`ctxOfW_flat`, `ctxOfW_upTo_suffix`, `ImgOkC`, `ImgOkC.mono`, `imgOk_iff`,
+  `lt_of_ctxOf_isSome`) and the flat arrow lemmas (`reach_ppathC`, `ref_rtC`, `ok_arrowSC`,
+  `coh_arrowSC`, `ok_arrowXSC`, `coh_arrowXSC`, `boxIn_itemC`, `diaIn_itemC`, …);
+  `sim_arrowXS_arrowSC` (`BNet`); `Ctx.Presented.wit_none`, `Presented.slots0`,
+  `Presented.witAt`.
+* *S3:* ⭐**`BWorld` stores contexts**: fields `ctx`, `le`, `pres`, `flat` replace `l`, `suf`
+  (instance `BWorld.instPresented`); B's `nodeWorld` and G's `gnodeWorld`/`gsrcWorld` build them
+  with `ctxOf`, so a concrete world's contexts are still `ctxOf` of its lists definitionally.
+  `BData.imgOk` is `ImgOkC`, its fields over the flat arrow lemmas; B's limit supplies it through
+  `imgOk_iff`.  Abstract consumers moved to flat forms (`isRen_arrowS`, `ViewLabel`,
+  `under_diaIn`, `arrowXIdx_inj` and `ImgInj`/`CxFresh` over declared roots; `flat_addr`,
+  `root_of_flat`, `walks_flat`, `Ctx.Flat.exact`, `Ctx.Flat.noTopAt`; `readArrowC`/`readArrowXC`
+  with their `sat_` lemmas beside the list ones); fresh roots of an abstract world from its
+  presentation (`Ctx.Presented.bound`).  The concrete provers convert at the boundary
+  (`lt_of_ctxOf_isSome`, a `change` to the list `readArrow` in `bdataS_retIn*`, `nodeWorld_suf`).
+* *Correction to the scope note above:* G's cluster does **not** build a `BData` (it has its own
+  `cframe`); its `BData.*` references are namespace-only lemmas.  So B's model layer moved only
+  as far as `BWorld` forced (`imgOk` and its consumers), and the cluster follows G's nodes only.
+* *Next, S4:* G's nodes store contexts.

@@ -244,6 +244,34 @@ theorem ctxOf_addr {l : List VarType} :
         obtain ⟨r, hr⟩ := ctxOf_decl h
         cases hr
 
+/-- An address of a flat context is a declared root and projections. -/
+theorem flat_addr {Γ : Ctx} (hf : Γ.Flat) :
+    ∀ {u : VarSymb} {T : VarType}, Γ.ref u = some T →
+      PPath u.path ∧ ∃ n R, u.rt = .free n ∧
+        Γ.ref (.root (.free n)) = some R
+  | .root r, T, h => by
+      obtain ⟨n, rfl⟩ := BData.root_of_flat hf h
+      exact ⟨fun _ hs => by simp [VarSymb.path] at hs, n, T, rfl, h⟩
+  | .step v s, T, h => by
+      by_cases hs : s.isStruct = true
+      · change (if s.isStruct then (Γ.ref v).bind (·.step s) else
+          Γ (.step v s)) = some T at h
+        rw [if_pos hs] at h
+        cases hU : Γ.ref v with
+        | none => rw [hU] at h; cases h
+        | some U =>
+            obtain ⟨hp, n, R, hrt, hR⟩ := flat_addr hf hU
+            refine ⟨fun t ht => ?_, n, R, hrt, hR⟩
+            simp only [VarSymb.path, List.mem_append, List.mem_singleton] at ht
+            rcases ht with ht | rfl
+            · exact hp t ht
+            · exact hs
+      · change (if s.isStruct then (Γ.ref v).bind (·.step s) else
+          Γ (.step v s)) = some T at h
+        rw [if_neg hs] at h
+        obtain ⟨r, hr⟩ := hf.ty _ _ h
+        cases hr
+
 omit [ModalSys] in
 /-- The first level step after a run of projections is where it is. -/
 theorem ppath_split {p p' : List Step} {s s' : Step} {t t' : List Step} (hp : PPath p)
@@ -276,22 +304,22 @@ theorem ppath_split {p p' : List Step} {s s' : Step} {t t' : List Step} (hp : PP
 
 /-- The labels a term in `y`'s `◇` view can carry: through `y`'s content, or through a necessary
     variable's `□` view. -/
-def ViewLabel (l : List VarType) (y : VarSymb) (ℓ : VarSymb) : Prop :=
+def ViewLabel (Γ : Ctx) (y : VarSymb) (ℓ : VarSymb) : Prop :=
   (∃ q, ℓ = (VarSymb.step y .dia).ext q) ∨
     ∃ (u : VarSymb) (q : List Step) (T : VarType),
-      (ctxOf l).ref u = some (.VTypeBox T) ∧ ℓ = (VarSymb.step u .box).ext q
+      Γ.ref u = some (.VTypeBox T) ∧ ℓ = (VarSymb.step u .box).ext q
 
-theorem ViewLabel.step {l : List VarType} {y : VarSymb} {ℓ : VarSymb} (st : Step)
-    (h : ViewLabel l y ℓ) : ViewLabel l y (.step ℓ st) := by
+theorem ViewLabel.step {Γ : Ctx} {y : VarSymb} {ℓ : VarSymb} (st : Step)
+    (h : ViewLabel Γ y ℓ) : ViewLabel Γ y (.step ℓ st) := by
   rcases h with ⟨q, rfl⟩ | ⟨u, q, T, hu, rfl⟩
   · exact Or.inl ⟨q ++ [st], by rw [VarSymb.ext_append]; rfl⟩
   · exact Or.inr ⟨u, q ++ [st], T, hu, by rw [VarSymb.ext_append]; rfl⟩
 
 /-- `y`'s `◇` view has only such labels. -/
-theorem under_diaIn [ModalSys.NoFour] (l : List VarType) (y : VarSymb) :
-    ((ctxOf l).diaIn y).Under (ViewLabel l y) := by
+theorem under_diaIn [ModalSys.NoFour] (Γ : Ctx) (y : VarSymb) :
+    (Γ.diaIn y).Under (ViewLabel Γ y) := by
   refine Ctx.Under.of_decl (fun _ st h => h.step st) fun v T hv => ?_
-  rcases diaIn_item hv with ⟨u, rfl, hu⟩ | ⟨rfl, _⟩
+  rcases diaIn_itemC hv with ⟨u, rfl, hu⟩ | ⟨rfl, _⟩
   · exact Or.inr ⟨u, [], T, hu, rfl⟩
   · exact Or.inl ⟨[], rfl⟩
 
@@ -299,15 +327,16 @@ theorem under_diaIn [ModalSys.NoFour] (l : List VarType) (y : VarSymb) :
     injective images and a content variable outside them: a label through `y`'s content goes to
     the content variable, one through a `□` view to its root's image, cut at its `box`
     (`arrowIdx_boxExt`; `cut_unique` without T, `cut_unique_T` with it). -/
-theorem arrowXIdx_inj {l : List VarType} {img : ℕ → ℕ} {cx : ℕ}
-    {y : VarSymb} {Y : VarType} (hy : (ctxOf l).ref y = some (.VTypeDia Y))
-    (hInj : ∀ r r', r < l.length → r' < l.length → img r = img r' → r = r')
-    (hcx : ∀ r < l.length, img r ≠ cx) {ℓ ℓ' : VarSymb} (hℓ : ViewLabel l y ℓ)
-    (hℓ' : ViewLabel l y ℓ')
-    (hw : ∀ R, (ctxOf l).ref (.root ℓ.rt) = some R → R.walk ℓ.path ≠ none)
-    (hw' : ∀ R, (ctxOf l).ref (.root ℓ'.rt) = some R → R.walk ℓ'.path ≠ none)
+theorem arrowXIdx_inj {Γ : Ctx} (hf : Γ.Flat) {img : ℕ → ℕ} {cx : ℕ}
+    {y : VarSymb} {Y : VarType} (hy : Γ.ref y = some (.VTypeDia Y))
+    (hInj : ∀ r r', (Γ (.root (.free r))).isSome → (Γ (.root (.free r'))).isSome →
+      img r = img r' → r = r')
+    (hcx : ∀ r, (Γ (.root (.free r))).isSome → img r ≠ cx) {ℓ ℓ' : VarSymb}
+    (hℓ : ViewLabel Γ y ℓ) (hℓ' : ViewLabel Γ y ℓ')
+    (hw : ∀ R, Γ.ref (.root ℓ.rt) = some R → R.walk ℓ.path ≠ none)
+    (hw' : ∀ R, Γ.ref (.root ℓ'.rt) = some R → R.walk ℓ'.path ≠ none)
     (e : arrowXIdx img y cx ℓ = arrowXIdx img y cx ℓ') : ℓ = ℓ' := by
-  obtain ⟨hpy, -⟩ := ctxOf_addr hy
+  obtain ⟨hpy, -⟩ := flat_addr hf hy
   -- the two kinds of label, read along the arrow
   have hY : ∀ q, arrowXIdx img y cx ((VarSymb.step y .dia).ext q) =
       (VarSymb.root (.free cx)).ext q := by
@@ -317,11 +346,11 @@ theorem arrowXIdx_inj {l : List VarType} {img : ℕ → ℕ} {cx : ℕ}
       rw [VarSymb.ext_path]; exact List.prefix_append _ _⟩, VarSymb.ext_path]
     congr 1
     simp [VarSymb.path]
-  have hBx : ∀ u q T, (ctxOf l).ref u = some (.VTypeBox T) →
+  have hBx : ∀ u q T, Γ.ref u = some (.VTypeBox T) →
       arrowXIdx img y cx ((VarSymb.step u .box).ext q) =
         (VarSymb.root (imgRoot img u.rt)).ext (encPath u.path ++ itemTail ++ q) := by
     intro u q T hu
-    obtain ⟨hpu, -⟩ := ctxOf_addr hu
+    obtain ⟨hpu, -⟩ := flat_addr hf hu
     unfold arrowXIdx
     rw [if_neg, arrowIdx_boxExt img hpu, itemImg, itemAt]
     · simp only [VarSymb.ext_append]
@@ -343,28 +372,30 @@ theorem arrowXIdx_inj {l : List VarType} {img : ℕ → ℕ} {cx : ℕ}
   · rw [hY, hY] at e
     rw [(hext e).2]
   · rw [hY, hBx u' q' T' hu'] at e
-    obtain ⟨hpu', n', R', hrt', hn', -⟩ := ctxOf_addr hu'
+    obtain ⟨hpu', n', R', hrt', hR'⟩ := flat_addr hf hu'
     rw [hrt'] at e
-    exact absurd (Root.free.inj (hext e).1).symm (hcx n' hn')
+    exact absurd (Root.free.inj (hext e).1).symm
+      (hcx n' (Option.isSome_iff_exists.mpr ⟨R', hR'⟩))
   · rw [hBx u q T hu, hY] at e
-    obtain ⟨hpu, n, R, hrt, hn, -⟩ := ctxOf_addr hu
+    obtain ⟨hpu, n, R, hrt, hR⟩ := flat_addr hf hu
     rw [hrt] at e
-    exact absurd (Root.free.inj (hext e).1) (hcx n hn)
+    exact absurd (Root.free.inj (hext e).1) (hcx n (Option.isSome_iff_exists.mpr ⟨R, hR⟩))
   · rw [hBx u q T hu, hBx u' q' T' hu'] at e
-    obtain ⟨hpu, n, R, hrt, hn, hR⟩ := ctxOf_addr hu
-    obtain ⟨hpu', n', R', hrt', hn', hR'⟩ := ctxOf_addr hu'
+    obtain ⟨hpu, n, R, hrt, hR⟩ := flat_addr hf hu
+    obtain ⟨hpu', n', R', hrt', hR'⟩ := flat_addr hf hu'
     rw [hrt, hrt'] at e
     obtain ⟨e₁, e₂⟩ := hext e
-    obtain rfl := hInj n n' hn hn' (Root.free.inj e₁)
+    obtain rfl := hInj n n' (Option.isSome_iff_exists.mpr ⟨R, hR⟩)
+      (Option.isSome_iff_exists.mpr ⟨R', hR'⟩) (Root.free.inj e₁)
     obtain rfl : R = R' := Option.some.inj (hR.symm.trans hR')
-    have hr₁ : (ctxOf l).ref (.root ((VarSymb.step u .box).ext q).rt) = some R := by
+    have hr₁ : Γ.ref (.root ((VarSymb.step u .box).ext q).rt) = some R := by
       rw [VarSymb.ext_rt]
-      change (ctxOf l).ref (.root u.rt) = _
+      change Γ.ref (.root u.rt) = _
       rw [hrt]
       exact hR
-    have hr₂ : (ctxOf l).ref (.root ((VarSymb.step u' .box).ext q').rt) = some R := by
+    have hr₂ : Γ.ref (.root ((VarSymb.step u' .box).ext q').rt) = some R := by
       rw [VarSymb.ext_rt]
-      change (ctxOf l).ref (.root u'.rt) = _
+      change Γ.ref (.root u'.rt) = _
       rw [hrt']
       exact hR'
     have hw₁ := hw R hr₁
@@ -474,7 +505,8 @@ theorem mem_back_of_sat_diaFree (hS : ModalSys.BStrong = true) (hB : ModalSys.B 
   have hind : ∀ {x y : B.model.frame.Dom A s}, B.Ind x y → x = y := fun hxy =>
     ind_eq_of_diaFree hA (fun K u u' hm => (IH K _ (by rw [WFF.size_eqRec]; omega)).mpr hm) hxy
   by_contra hnot
-  have hc : ((B.w s).ctx i).RootFresh (.free ((B.w s).l i).length) := ctxOf_fresh le_rfl
+  have hc : ((B.w s).ctx i).RootFresh (.free (Ctx.Presented.bound ((B.w s).ctx i))) :=
+    Ctx.Presented.fresh_bound _ le_rfl
   have hall : WFF.backRetAll hS O hA bd t _ hc ∉ (B.w s).M i := fun hm =>
     hnot (BWorld.mem_of_provable (Δ := [_, _]) (fun ψ hψ => by
       rcases List.mem_cons.mp hψ with rfl | hψ
@@ -494,7 +526,7 @@ theorem mem_back_of_sat_diaFree (hS : ModalSys.BStrong = true) (hB : ModalSys.B 
   obtain ⟨i₁, e, hΦ, r, hr⟩ := OutLeg.ret_of_sat_agree
     (Model.Env.agree_extend (B.canonEnv s i) hc.root og) hS O _ _ hR
   have hslot : ((B.canonEnv s i).extend (.free _) og).ref (.root (.free _))
-      (Ctx.ref_insert_root _ (.free ((B.w s).l i).length) A) = og :=
+      (Ctx.ref_insert_root _ (.free (Ctx.Presented.bound ((B.w s).ctx i))) A) = og :=
     Model.Env.extend_root _ (.free _) og (Ctx.ref_insert_root _ _ A)
   -- the body: the object out there is the carrier's
   unfold WFF.backRetBody at hΦ
@@ -650,7 +682,8 @@ variable (B) in
 def CxFresh : Prop :=
   ∀ {s : B.W} {i : ℕ} {y : VarSymb} {Y : VarType} (hy : ((B.w s).ctx i).ref y = some (.VTypeDia Y)),
     WFF.dia y ⟨Y, hy⟩ (.top : WFF σ _ 0) ∈ (B.w s).M i →
-      ∃ k, B.kd s k = some (y, Y) ∧ ∀ r < ((B.w s).l i).length, B.img s k r ≠ B.cx s k y
+      ∃ k, B.kd s k = some (y, Y) ∧
+        ∀ r, ((B.w s).ctx i (.root (.free r))).isSome → B.img s k r ≠ B.cx s k y
 
 omit [ModalSys] in
 /-- Two equal dependent pairs over sets agree at a common member. -/
@@ -760,13 +793,13 @@ theorem mem_back_of_sat_pos (hS : ModalSys.BStrong = true) (hB : ModalSys.B = tr
               have hann := ann_eq_of_toDom hS hInj ⟨s, B.symmB hkR⟩ _ _ (toDom_congr hck _ _)
               have hQ : ∀ (j : ℕ) (hj : j ≤ max i i') {b : Ann (.VTypeBox A)}
                   (u : Term σ (((B.w s).ctx j).diaIn y) (.VTypeBox A) b),
-                  b.All fun ℓ => ViewLabel ((B.w s).l (max i i')) y ℓ ∧ B.LabelTy s ℓ := by
+                  b.All fun ℓ => ViewLabel ((B.w s).ctx (max i i')) y ℓ ∧ B.LabelTy s ℓ := by
                 intro j hj b u
                 exact (Term.annAll (fun _ st h => h.step st) (under_diaIn _ y)
                   (Term.mono (((B.w s).le hj).diaIn y) u)).and
-                  (annTy_all (Term.annTy ((walks_ctxOf _).diaIn y)
+                  (annTy_all (Term.annTy ((walks_flat ((B.w s).flat _)).diaIn y)
                     (Term.mono (((B.w s).le hj).diaIn y) u)))
-              have hb := Ann.mapIdx_inj (fun ℓ ℓ' hℓ hℓ' e => arrowXIdx_inj hyK
+              have hb := Ann.mapIdx_inj (fun ℓ ℓ' hℓ hℓ' e => arrowXIdx_inj ((B.w s).flat _) hyK
                 (fun r r' hr hr' e => hInj hkR _ r r' hr hr' e) hfresh hℓ.1 hℓ'.1
                 (fun _ hR => labelTy_walk hℓ.2 hR) (fun _ hR => labelTy_walk hℓ'.2 hR) e)
                 _ _ (hQ i' hK' (Term.boxtm bd')) (hQ i hK (Term.boxtm bd)) hann

@@ -991,7 +991,7 @@ noncomputable def bdataS (E : LimitEx C.toFairChain) : BData σ where
   irrefl _ := LR.irrefl
   img := limg C.toFairChain
   stg := lstg C.toFairChain
-  imgOk h i := limgOk C.toFairChain h i
+  imgOk h i := (imgOk_iff _ _ _).mp (limgOk C.toFairChain h i)
   stg_mono h _ _ hii := lstg_monotone C.toFairChain h hii
   tr h i ψ hψ := ltr C.toFairChain h i ψ hψ
   ex s i ψ hψ := E.ex s i ψ hψ
