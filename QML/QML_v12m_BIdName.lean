@@ -26,7 +26,6 @@ variable [ModalSys]
 
 namespace BArrow
 
-omit [ModalSys] in
 /-- A context of declarations declares no identity reading. -/
 theorem ctxOf_noTopAt (l : List VarType) : (ctxOf l).NoTopAt := fun _ _ h => by
   obtain ⟨r, e⟩ := ctxOf_decl h

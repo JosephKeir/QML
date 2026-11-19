@@ -84,7 +84,6 @@ theorem allL_isFam_of_wf {s : GW hF M₀} :
       | .root _ _, h₁ => exact absurd ((Arrows.Leaf.wf_root _ _).mp h₁).2 (by simp)
       | .fam _, _ => trivial
 
-omit [ModalSys] in
 theorem ctxOf_step : ∀ (l : List VarType) (v : VarSymb) (st : Step), ctxOf l (.step v st) = none
   | [], _, _ => rfl
   | A :: l, v, st => by

@@ -49,7 +49,6 @@ theorem mem_of_mono_mem {Γ Γ' : Ctx} (h : Γ.Le Γ') {M : Set (WFF σ Γ 0)} (
 
 /-! ## Suffixes -/
 
-omit [ModalSys] in
 theorem ctxOf_le_of_suffix {l l' : List VarType} (h : l <:+ l') : (ctxOf l).Le (ctxOf l') := by
   obtain ⟨e, rfl⟩ := h
   exact ctxOf_le_append e l

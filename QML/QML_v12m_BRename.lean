@@ -46,8 +46,9 @@ theorem rootOnly_ofDecls (ds : List (ℕ × VarType)) : RootOnly (Ctx.ofDecls ds
       · exact ⟨u, hv⟩
       · exact ih h
 
-omit [ModalSys] in
-theorem rootOnly_ctxOf (l : List VarType) : RootOnly (ctxOf l) := rootOnly_ofDecls _
+theorem rootOnly_ctxOf (l : List VarType) : RootOnly (ctxOf l) := fun h => by
+  obtain ⟨r, hr, -⟩ := ctxOfW_decl h
+  exact ⟨r, hr⟩
 
 variable [ModalSys.NoFour]
 
@@ -236,7 +237,7 @@ theorem renOf_lt : ∀ (ds : List (ℕ × VarType)) {r : ℕ} {R : VarType},
         have := renOf_lt ds h
         omega
 
-omit [ModalSys] [ModalSys.NoFour] in
+omit [ModalSys.NoFour] in
 /-- ⭐A declared name's position carries its type. -/
 theorem ctxOf_renOf : ∀ (ds : List (ℕ × VarType)) {r : ℕ} {R : VarType},
     Ctx.ofDecls ds (.root (.free r)) = some R →
@@ -271,12 +272,12 @@ theorem invOf_renOf : ∀ (ds : List (ℕ × VarType)) {r : ℕ} {R : VarType},
         rw [if_neg (by omega : ¬ renOf ds r = ds.length)]
         exact invOf_renOf ds h
 
-omit [ModalSys] [ModalSys.NoFour] in
+omit [ModalSys.NoFour] in
 /-- ⭐With distinct names, a position's name carries its type, so the renaming is onto. -/
 theorem ofDecls_invOf : ∀ (ds : List (ℕ × VarType)), (ds.map Prod.fst).Nodup →
     ∀ {r : ℕ} {R : VarType}, ctxOf (ds.map Prod.snd) (.root (.free r)) = some R →
       Ctx.ofDecls ds (.root (.free (invOf ds r))) = some R
-  | [], _, _, _, h => by simp [ctxOf, decls, Ctx.ofDecls, Ctx.empty] at h
+  | [], _, _, _, h => by simp [ctxOf, ctxOfW, Ctx.empty] at h
   | (u, U) :: ds, hnd, r, R, h => by
       simp only [List.map_cons, ctxOf_cons, Ctx.insert, List.length_map, VarSymb.root.injEq,
         Root.free.injEq] at h

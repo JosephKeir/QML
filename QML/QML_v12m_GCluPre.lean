@@ -287,14 +287,14 @@ theorem box_pre_iff (hM₀ : Theory.IsMCS M₀)
 
 /-! ## Preimages exist -/
 
-omit [ModalSys] [Countable σ.FuncSyms] [Countable σ.RelSyms] in
+omit [Countable σ.FuncSyms] [Countable σ.RelSyms] in
 /-- A root-only language declares finitely many addresses. -/
 theorem ctxOf_fin : ∀ l : List VarType, (ctxOf l).Fin
   | [] => by
-      change {v | (Ctx.ofDecls (decls []) v).isSome}.Finite
+      change {v | (Ctx.empty v).isSome}.Finite
       convert Set.finite_empty
       ext v
-      simp [Ctx.ofDecls, decls, Ctx.empty]
+      simp [Ctx.empty]
   | A :: l => by
       rw [ctxOf_cons]
       exact (ctxOf_fin l).insert _ A

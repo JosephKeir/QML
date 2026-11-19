@@ -120,17 +120,23 @@ def decls : List VarType → List (ℕ × VarType)
   | [] => []
   | A :: l => (l.length, A) :: decls l
 
-/-- ⭐The context of a world whose own variables have the types `l`, newest first. -/
-abbrev ctxOf (l : List VarType) : Ctx := Ctx.ofDecls (decls l)
+/-- ⭐**The context of a node** whose roots have the types `l`, newest first: the `n`-th declared
+    is `free n`, except that a root `W` marks is a **witness** whose content has its entry's type
+    (`CtxExpr.witAt`, docs §12.57 (P1)): a possible object of the parent read along the arrow in,
+    only its content visible.  Marks are fixed at a node's birth, so later roots are unmarked. -/
+def ctxOfW (W : ℕ → Bool) : List VarType → Ctx
+  | [] => Ctx.empty
+  | A :: l => bif W l.length then (ctxOfW W l).addWit l.length A
+      else (ctxOfW W l).insert (.free l.length) A
 
-omit [ModalSys] in
+/-- ⭐The context of a world whose own variables have the types `l`, newest first: no marks. -/
+abbrev ctxOf (l : List VarType) : Ctx := ctxOfW (fun _ => false) l
+
 theorem ctxOf_cons (A : VarType) (l : List VarType) :
     ctxOf (A :: l) = (ctxOf l).insert (.free l.length) A := rfl
 
-omit [ModalSys] in
 theorem ctxOf_nil : ctxOf [] = Ctx.empty := rfl
 
-omit [ModalSys] in
 /-- Only roots are declared, and only free ones. -/
 theorem ctxOf_decl : ∀ {l : List VarType} {v : VarSymb} {T : VarType}, ctxOf l v = some T →
     ∃ r, v = .root (.free r)
@@ -142,7 +148,6 @@ theorem ctxOf_decl : ∀ {l : List VarType} {v : VarSymb} {T : VarType}, ctxOf l
       · exact ⟨_, hv⟩
       · exact ctxOf_decl h
 
-omit [ModalSys] in
 theorem ctxOf_root : ∀ (l : List VarType) (r : ℕ), ctxOf l (.root (.free r)) = l.reverse[r]?
   | [], _ => rfl
   | A :: l, r => by
@@ -160,7 +165,6 @@ theorem ctxOf_root : ∀ (l : List VarType) (r : ℕ), ctxOf l (.root (.free r))
           simp only [List.length_reverse, List.getElem?_singleton]
           rw [if_neg (by omega)]
 
-omit [ModalSys] in
 /-- A context of declarations has no witnesses. -/
 theorem ctxOf_wit : ∀ (l : List VarType) (y : VarSymb), (ctxOf l).wit y = none
   | [], _ => rfl
@@ -176,7 +180,6 @@ macro_rules
 macro_rules
   | `(tactic| nowit_at $h:ident) => `(tactic| (rw [BArrow.ctxOf_wit] at $h:ident; cases $h:ident))
 
-omit [ModalSys] in
 theorem ctxOf_fresh {l : List VarType} {n : ℕ} (h : l.length ≤ n) :
     (ctxOf l).RootFresh (.free n) := by
   refine ⟨fun v hv => ?_, fun y _ => ctxOf_wit l y⟩
@@ -194,7 +197,6 @@ instance presented_ctxOf : ∀ l : List VarType, (ctxOf l).Presented
   | [] => inferInstanceAs Ctx.empty.Presented
   | A :: l => (presented_ctxOf l).insertFree l.length (ctxOf_fresh le_rfl) A
 
-omit [ModalSys] in
 /-- Declaring more variables, newer ones in front. -/
 theorem ctxOf_le_append : ∀ (l' l : List VarType), (ctxOf l).Le (ctxOf (l' ++ l))
   | [], l => Ctx.Le.refl _
@@ -207,12 +209,156 @@ theorem ctxOf_le_append : ∀ (l' l : List VarType), (ctxOf l).Le (ctxOf (l' ++ 
 /-- The type of the `r`-th variable. -/
 def rootTy (l : List VarType) (r : ℕ) : VarType := l.reverse.getD r .VTypeOne
 
-omit [ModalSys] in
 theorem ctxOf_root_lt {l : List VarType} {r : ℕ} (h : r < l.length) :
     ctxOf l (.root (.free r)) = some (rootTy l r) := by
   rw [ctxOf_root, rootTy, List.getD_eq_getElem?_getD,
     List.getElem?_eq_getElem (by simpa using h)]
   rfl
+
+/-! ## Node contexts with witness roots -/
+
+section CtxOfW
+
+variable {W : ℕ → Bool}
+
+theorem ctxOfW_nil : ctxOfW W [] = Ctx.empty := rfl
+
+theorem ctxOfW_cons_var {A : VarType} {l : List VarType} (h : W l.length = false) :
+    ctxOfW W (A :: l) = (ctxOfW W l).insert (.free l.length) A := by
+  rw [ctxOfW, h]; rfl
+
+theorem ctxOfW_cons_wit {A : VarType} {l : List VarType} (h : W l.length = true) :
+    ctxOfW W (A :: l) = (ctxOfW W l).addWit l.length A := by
+  rw [ctxOfW, h]; rfl
+
+/-- Only roots are declared, only free ones, and only unmarked ones within the list. -/
+theorem ctxOfW_decl : ∀ {l : List VarType} {v : VarSymb} {T : VarType}, ctxOfW W l v = some T →
+    ∃ r, v = .root (.free r) ∧ W r = false ∧ r < l.length
+  | [], _, _, h => nomatch h
+  | A :: l, v, T, h => by
+      cases hw : W l.length
+      · rw [ctxOfW_cons_var hw] at h
+        simp only [Ctx.insert] at h
+        split_ifs at h with hv
+        · exact ⟨_, hv, hw, by simp⟩
+        · obtain ⟨r, hr, hW, hlt⟩ := ctxOfW_decl h
+          exact ⟨r, hr, hW, by simp; omega⟩
+      · rw [ctxOfW_cons_wit hw] at h
+        obtain ⟨r, hr, hW, hlt⟩ := ctxOfW_decl (l := l) h
+        exact ⟨r, hr, hW, by simp; omega⟩
+
+theorem ctxOfW_root : ∀ (l : List VarType) (r : ℕ),
+    ctxOfW W l (.root (.free r)) = bif W r then none else l.reverse[r]?
+  | [], r => by cases W r <;> rfl
+  | A :: l, r => by
+      cases hw : W l.length
+      · rw [ctxOfW_cons_var hw]
+        simp only [Ctx.insert, VarSymb.root.injEq, Root.free.injEq, List.reverse_cons,
+          VarSymb.atBelow_root, Bool.false_eq_true, ↓reduceIte]
+        split_ifs with hr
+        · subst hr
+          simp [hw]
+        · rw [ctxOfW_root l r]
+          cases W r
+          · by_cases hlt : r < l.length
+            · simp only [cond_false]
+              rw [List.getElem?_append_left (by simpa using hlt)]
+            · simp only [cond_false]
+              rw [List.getElem?_eq_none (by simpa using Nat.le_of_not_lt hlt),
+                List.getElem?_append_right (by simpa using Nat.le_of_not_lt hlt)]
+              simp only [List.length_reverse, List.getElem?_singleton]
+              rw [if_neg (by omega)]
+          · rfl
+      · rw [ctxOfW_cons_wit hw]
+        change ctxOfW W l (.root (.free r)) = _
+        rw [ctxOfW_root l r]
+        by_cases hr : r = l.length
+        · subst hr
+          rw [hw]; rfl
+        · cases W r
+          · by_cases hlt : r < l.length
+            · simp only [cond_false, List.reverse_cons]
+              rw [List.getElem?_append_left (by simpa using hlt)]
+            · simp only [cond_false, List.reverse_cons]
+              rw [List.getElem?_eq_none (by simpa using Nat.le_of_not_lt hlt),
+                List.getElem?_append_right (by simpa using Nat.le_of_not_lt hlt)]
+              simp only [List.length_reverse, List.getElem?_singleton]
+              rw [if_neg (by omega)]
+          · rfl
+
+/-- The witnesses: the marked roots of the list, with arrow witnesses in force. -/
+theorem ctxOfW_wit_spec : ∀ {l : List VarType} {y : VarSymb} {X : VarType},
+    (ctxOfW W l).wit y = some X → ModalSys.Opt = true ∧ ModalSys.keepOpt = false ∧
+      ∃ r, y = .root (.free r) ∧ W r = true ∧ l.reverse[r]? = some X
+  | [], _, _, h => nomatch h
+  | A :: l, y, X, h => by
+      have old : ∀ r, r < l.length → l.reverse[r]? = (A :: l).reverse[r]? := fun r hlt => by
+        rw [List.reverse_cons, List.getElem?_append_left (by simpa using hlt)]
+      cases hw : W l.length
+      · rw [ctxOfW_cons_var hw] at h
+        obtain ⟨hO, hk, r, rfl, hW, hr⟩ := ctxOfW_wit_spec (l := l) h
+        have hlt : r < l.length := by
+          by_contra hge
+          rw [List.getElem?_eq_none (by simpa using Nat.le_of_not_lt hge)] at hr
+          cases hr
+        exact ⟨hO, hk, r, rfl, hW, by rw [← old r hlt]; exact hr⟩
+      · rw [ctxOfW_cons_wit hw] at h
+        rcases Ctx.addWit_wit h with h' | ⟨rfl, rfl⟩
+        · obtain ⟨hO, hk, r, rfl, hW, hr⟩ := ctxOfW_wit_spec (l := l) h'
+          have hlt : r < l.length := by
+            by_contra hge
+            rw [List.getElem?_eq_none (by simpa using Nat.le_of_not_lt hge)] at hr
+            cases hr
+          exact ⟨hO, hk, r, rfl, hW, by rw [← old r hlt]; exact hr⟩
+        · change (if _ then _ else _) = _ at h
+          split_ifs at h with hc
+          · exact ⟨hc.1, hc.2.1, l.length, rfl, hw, by simp⟩
+          · obtain ⟨hO, hk, r, hr, -, hl⟩ := ctxOfW_wit_spec (l := l) h
+            cases hr
+            rw [List.getElem?_eq_none (by simp)] at hl
+            cases hl
+
+theorem ctxOfW_fresh {l : List VarType} {n : ℕ} (h : l.length ≤ n) :
+    (ctxOfW W l).RootFresh (.free n) := by
+  refine ⟨fun v hv => ?_, fun y hy => ?_⟩
+  · cases hc : ctxOfW W l v with
+    | none => rfl
+    | some T =>
+        obtain ⟨r, rfl, -, hlt⟩ := ctxOfW_decl hc
+        cases hv
+        omega
+  · cases hc : (ctxOfW W l).wit y with
+    | none => rfl
+    | some X =>
+        obtain ⟨-, -, r, rfl, -, hr⟩ := ctxOfW_wit_spec hc
+        cases hy
+        rw [List.getElem?_eq_none (by simpa using h)] at hr
+        cases hr
+
+/-- ⭐**A node context is presented**: each root declared, or made a witness, with a name the
+    ones before it do not use. -/
+instance presented_ctxOfW : ∀ l : List VarType, (ctxOfW W l).Presented
+  | [] => inferInstanceAs Ctx.empty.Presented
+  | A :: l => by
+      cases hw : W l.length
+      · rw [ctxOfW_cons_var hw]
+        exact (presented_ctxOfW l).insertFree l.length (ctxOfW_fresh le_rfl) A
+      · rw [ctxOfW_cons_wit hw]
+        exact (presented_ctxOfW l).witAt l.length (ctxOfW_fresh le_rfl) A
+
+/-- Declaring more roots, newer ones in front. -/
+theorem ctxOfW_le_append : ∀ (l' l : List VarType), (ctxOfW W l).Le (ctxOfW W (l' ++ l))
+  | [], l => Ctx.Le.refl _
+  | A :: l', l => by
+      refine (ctxOfW_le_append l' l).trans ?_
+      change (ctxOfW W (l' ++ l)).Le (ctxOfW W (A :: (l' ++ l)))
+      cases hw : W (l' ++ l).length
+      · rw [ctxOfW_cons_var hw]
+        exact Ctx.le_insert (ctxOfW_fresh le_rfl).root A
+      · rw [ctxOfW_cons_wit hw]
+        exact Ctx.le_addWit (ctxOfW_fresh le_rfl) A
+
+end CtxOfW
 
 /-! ## Reachable addresses are projection paths -/
 

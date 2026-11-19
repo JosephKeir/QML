@@ -121,7 +121,6 @@ theorem ref_packRoots_root (A : VarType) {l : List VarType} {r : ℕ} (hr : r < 
     simp only [Ctx.ref]
     rfl)
 
-omit [ModalSys] in
 /-- The visible addresses of a slot formula's context: the slot and the roots. -/
 theorem vis_slotCtx {A : VarType} {l : List VarType} {v : VarSymb} {T : VarType}
     (hv : ((ctxOf l).insert (.bnd 0) A) v = some T) :
@@ -142,7 +141,6 @@ theorem vis_slotCtx {A : VarType} {l : List VarType} {v : VarSymb} {T : VarType}
     rw [ctxOf_root_lt hlt] at hv'
     exact (Option.some.inj hv').symm
 
-omit [ModalSys] in
 theorem ctxOf_insert_wit (l : List VarType) (r : Root) (A : VarType) (y : VarSymb) :
     ((ctxOf l).insert r A).wit y = none :=
   ctxOf_wit l y

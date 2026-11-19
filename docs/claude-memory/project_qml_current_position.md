@@ -892,4 +892,12 @@ x.keep under keepOpt needs collapse 0 ∘ shift 0 = id on terms), then the rest 
   y.dia both visible); root depth 1, as a □ view's witnesses (Ctx.addWit, levelDepth_addWit,
   witDepth_addWit, addWit_optInTs_comm for normT); live only with Opt on, keepOpt off; M1/M2
   cover it via generic props; docs §12.57 '(P1), revised'.  So a child's slot for the parent's y
-  is TWO roots (y.box's image : ◇X, and the witness root).  NEXT: ctxOfW, then B's layer.
+  is TWO roots (y.box's image : ◇X, and the witness root).  Committed e31ef05.  STEP 1 BUILT
+  (uncommitted, 47 green): ctxOfW W l, ctxOf := ctxOfW (fun _ => false) definitionally.  MARKS
+  QUESTION -> CONTEXT DESIGN (user, docs §12.57): per-node marks would be stuck, parity rejected as
+  a hack; DECIDED: contexts stay functions, ONE fixed map to entry lists (clean-up phase), and
+  NODES STORE THEIR CONTEXT (Ctx has wit) — the fix for 4c-i.  INVENTORY DONE (§12.57 'the node
+  layer: inventory'): 9 classes, mostly mechanical; G's edges already address-based; obligations
+  need the map (countability).  PROPOSED staging: G's tree + OG move to context-storing nodes now,
+  B's network at the clean-up; confirm G's other imports from B first.  Clean-up phase recorded in
+  the roadmap.  NEXT: user's go-ahead on the staging.

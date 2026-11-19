@@ -585,6 +585,20 @@ Generalisation on constants, uniform substitution, cut elimination (scope open b
 interpolation, `T_dia∀ ⇔` the positive-Φ rule.  Deferred until the cube is finished (user,
 2026-10-03): each result should then be stated once, for every system.
 
+## The clean-up phase (user, 2026-11-19)
+
+After the main work — soundness and completeness through the cube, cut elimination of some kind,
+interpolation — time is spent on a clean-up towards the end state:
+* **One map between contexts and lists** (docs §12.57, "the context design"): contexts stay
+  functions; one fixed map to entry lists, used wherever a list is needed, replacing the parallel
+  list forms (`CtxExpr` histories, flat `List VarType` languages, marks) that each remember
+  different things; "every well-formed finite context is presented"; every network's nodes store
+  contexts (B's network moves too).
+* **No shapes, no `Ind`**, and **no primitive relations** (`Back`, `Side`, `Ret`, links) in favour of
+  operators that also act on the context (the uniform formers of the `Opt` end state).
+* Unused bits, temporary flags and scope classes; unify the sibling constructions (`readNames` /
+  `readNamesD`, and the like).
+
 ## Small items, any time
 
 * Named `◇`-duals of `T_box` and `four_box`; `Actual s := ∃a. Here s a`.

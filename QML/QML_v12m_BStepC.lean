@@ -278,7 +278,7 @@ def legQ {l : List VarType} (O : OutLeg (ctxOf l)) :
   | [] => O
   | q :: Q => (legQ O Q).mono (ctxOf_le_append [((A.compAt q).getD .VTypeOne)] _)
 
-omit [ModalSys] [ModalSys.NoFour] in
+omit [ModalSys.NoFour] in
 theorem legQ_le {l : List VarType} : ∀ (Q : List (List Step)),
     (ctxOf l).Le (ctxOf (compsTys A Q ++ l))
   | [] => Ctx.Le.refl _

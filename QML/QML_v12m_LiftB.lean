@@ -399,7 +399,7 @@ abbrev genR : VarSymb := .root (.free 0)
 omit [ModalSys.NoOpt] in
 theorem genR_ref (K : VarType) : (ctxOf [K]).ref genR = some K := ctxOf_ref_new K []
 
-omit [ModalSys] [ModalSys.NoOpt] in
+omit [ModalSys.NoOpt] in
 /-- With T off, a keepable generic parameter is the context's only address. -/
 theorem genR_only [ModalSys] (hT : ModalSys.T = false) (hK : K.keepable = true) :
     ∀ (u : VarSymb) (U : VarType), (ctxOf [K]).ref u = some U → u = genR ∧ U = K

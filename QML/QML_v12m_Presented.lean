@@ -244,6 +244,13 @@ def insertFree {Γ : Ctx} (h : Γ.Presented) (u : ℕ) (hu : Γ.RootFresh (.free
   fresh := ⟨h.fresh, by rw [h.denote_eq]; exact hu⟩
   denote_eq := congrArg (fun Δ => Ctx.insert Δ (.free u) T) h.denote_eq
 
+/-- Declaring a witness at a fresh root presents the extension (`CtxExpr.witAt`). -/
+def witAt {Γ : Ctx} (h : Γ.Presented) (u : ℕ) (hu : Γ.RootFresh (.free u)) (X : VarType) :
+    (Γ.addWit u X).Presented where
+  expr := .witAt h.expr u X
+  fresh := ⟨h.fresh, by rw [h.denote_eq]; exact hu⟩
+  denote_eq := congrArg (fun Δ => Ctx.addWit Δ u X) h.denote_eq
+
 end Ctx.Presented
 
 instance : Ctx.empty.Presented := ⟨.empty, trivial, rfl⟩

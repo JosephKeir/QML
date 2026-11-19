@@ -19888,3 +19888,69 @@ address's level step is declared", which the `◇` abstraction `Subst.coh_diaAbs
   `wit_finite`, `Fin`) and route 2's `CtxExpr.normT` (a declaration commutes with the identity
   openings, `Ctx.addWit_optInTs_comm`), so they cover the new contexts with no new argument; B, the
   `Opt`-off trees and the `◇⁰` tree (`keepOpt`) exclude it through `Views`.
+
+**§12.57, step 1 built (2026-11-19, uncommitted): `ctxOfW`.**  `BArrow.ctxOfW W l` (a root `W`
+marks is a witness of its entry's type, `addWit`; otherwise a declaration), and `ctxOf l` is now
+`ctxOfW (fun _ => false) l` definitionally (`ctxOf_cons` stays `rfl`; 20 `omit [ModalSys]` dropped,
+since `addWit` reads the flags).  Lemmas: `ctxOfW_cons_var/_wit`, `_decl`, `_root`, `_wit_spec`,
+`_fresh`, `presented_ctxOfW` (via `Ctx.Presented.witAt`), `_le_append`.  Strict build green.
+
+**§12.57, the marks question, and the context design it led to (user, 2026-11-19).**  Step 2 as
+planned ("B carries the empty map, definitionally") fails for marks stored per node: a node's
+theory is typed by its context, B's and G's proofs rely on `ctxOf l` computing, and
+`ctxOfW (N.st k).W l` is stuck on the projection.  A network-wide parameter (every other position
+reserved for witnesses) would compute, but encodes an entry kind as a property of positions —
+rejected as a hack.  Stepping back (the user): contexts were once lists without repeated names;
+the function design simplified much, but list structure keeps being superimposed (presentations,
+flat languages, now marks).
+* *What a context does:* **lookup** (formulas, substitution, views, `Le`, semantics: a function is
+  right) and **provenance** (fresh names, no shadowing, finiteness, one depth per address, "the
+  contexts a user can write": a list is right).  Today the function is the definition and
+  provenance is recovered three ways: `CtxExpr` (a history), `Ctx.Presented`, flat `List VarType`.
+* *The clean design:* a context is a well-formed finite list of entries (an address, its type, a
+  witness flag — witnesses still show their content type); views are operations on it (`□` keeps
+  what is `□A`, through projections, under derived names `x.box`; `◇_x` adds `x.dia`; `◇⁰_y` adds
+  `y.dia`), no markers; lookup is derived; "presented" becomes "well-formed", structurally.
+* *Decided direction (user):* **keep the function design as the definition, fix one map** between
+  contexts and entry lists once and for all, and compose with it where a list is needed, instead of
+  several list forms each remembering different things.  Its first uses: every well-formed finite
+  (first, flat) context is presented; obligations over flat contexts are countable.
+* *The fix for 4c-i:* **nodes store their context**, not a list.  `Ctx` already has `wit`, so a
+  witness node needs nothing extra; nothing has to compute, so the marks question disappears.
+  Invariants on a node's `Γ`: flat (roots only, witnesses only at roots), grows only by fresh
+  declared roots (witnesses fixed at birth), presented (carried, or from the map's theorem).
+  `ctxOfW` becomes at most a builder.
+
+**§12.57, the node layer: inventory (2026-11-19).**  The shared layer: `NodeSt` (`BNet`), `Grows`
+(`BNetGrow`), `BWorld` (`BCanonWorld`), `FwdData` (`BNet` for B, `GFwd` for G), `henkT`
+(`GNetOps`).  Users: 53 `B*` files (B* in all ~41k lines), the growing tree's 51 `G*` files
+(~29.6k lines), 7 `OG*` (~3k).  Counts are grep lines (B / G):
+1. *Passive* — a theory typed by its node's context, moved along growth: `ctxOf` 3 339 / 2 186
+   (OG 149); 934 already through `w.ctx`.  Becomes `t.ctx`: mechanical.
+2. *Growth as suffix* — `<:+` 351 / 149, `ctxOf_le_of_suffix` 619 / 148, `ctxOf_le_append` 206 in
+   all.  Becomes `Le` plus "adds fresh roots only" (a `Grows` field); statements change, proofs
+   mostly mechanical.
+3. *The newest root* — `free l.length`, `ctxOf_fresh` 116 / 45, G's splits `v.rt = .free
+   cl.length`.  Becomes a fresh root `u` of the context with `RootFresh`; same proofs.
+4. *Reading root types* — `rootTy` 108 / 51, `ctxOf_root` 50 / 15, `ctxOf_decl` 30 / 11.  Becomes a
+   lookup plus the flatness invariant.  Light.
+5. *B's index edges* — `ImgOk` 389 / 7 (`r < l.length` at `rootTy l r`); `arrowS`/`arrowIdx`
+   already use only the index map.  `ImgOk` restated over declared roots: mechanical.  **G's edges
+   already map view addresses** (`EntOk` between contexts): nothing to do there.
+6. *Births* — `l.map VarType.bc/gc` 52 / 8: one root per parent root at its box-content type.  An
+   operation on flat contexts (map the root types); no list needed.
+7. *Obligations* — `Σ l, WFF σ (ctxOf l) 0`, about 40 sites (B's network; `GNetOps` 8, `GCluNames`,
+   `GLiftEnt`): enumerated for the Henkin schedule.  Pairs of a flat finite context and a formula;
+   **countable through the fixed map** — the one place the map is essential.
+8. *Flattening chains* — `Chain σ Γ (ctxOf l)` (`BFlat`, `GFlat`, `OGFlat`): targets built by cons
+   and map; become flat contexts built by `insert` and the type map.
+9. *B-only list-built contexts* — `bodyCtx`, `bodyCtxX`, `(ctxOf l).boxIn.insert …` (B's and 5's
+   returning possibility): stay with B until B moves.
+* *Verdict:* mostly classes 1–3, many lines but mechanical; 4–6 light; 7 needs the map, small; 9
+  B-only.  No class needs a new idea.
+* *Staging for 4c-i:* G's tree and `OG*` move to context-storing nodes now (new structures beside
+  B's: a flat-context node, its growth, a context-indexed limit world), since 4c-i needs witness
+  nodes there; B's network keeps lists until the clean-up, when it moves too and the list forms go
+  (a temporary duplicate of the layer's few definitions and their lemma files).  To confirm first:
+  what else G's tree imports from B's node files.  Size, rough: 2 500–3 500 lines touched in
+  G + OG, a few hundred with real proof changes; the map and its two theorems a few hundred more.

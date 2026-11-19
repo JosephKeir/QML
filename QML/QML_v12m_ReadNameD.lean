@@ -41,7 +41,6 @@ theorem VarSymb.readNamesD_raw {ν : VarSymb → Option VarSymb} {Γ : Ctx} (h :
           cases s <;> first | exact absurd (Or.inr rfl) hd | rfl | cases hs
         exact VarSymb.readNamesD_level_zero hp (fun he => hd (Or.inl he))
 
-omit [ModalSys] in
 theorem ctxOf_noTopDia (l : List VarType) : (BArrow.ctxOf l).NoTopDia := fun u s T _ h => by
   obtain ⟨r, e⟩ := BArrow.ctxOf_decl (v := .step u s) h
   cases e
