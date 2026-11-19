@@ -614,6 +614,162 @@ def arrowIdx (img : ℕ → ℕ) (a : VarSymb) : VarSymb :=
 def ImgOk (l : List VarType) (Δ : Ctx) (img : ℕ → ℕ) : Prop :=
   ∀ r, r < l.length → Δ.ref (.root (.free (img r))) = some (rootTy l r).bc
 
+/-! ## Node languages as lists of entries (docs §12.57, S4)
+
+A node's language is an ordered list of **entries**: a root declared at a type, or a witness root
+whose content has a type.  `ctxOfE` is the one map from such lists to contexts; a list of types is
+the case of declarations only (`ctxOfE_map_decl`). -/
+
+/-- A root of a node language: declared at a type, or a witness of a content type. -/
+inductive Entry where
+  | decl (A : VarType)
+  | wit (X : VarType)
+  deriving DecidableEq
+
+/-- An entry's type: the declared type, or the witness's content type. -/
+def Entry.ty : Entry → VarType
+  | .decl A => A
+  | .wit X => X
+
+def Entry.isWit : Entry → Bool
+  | .decl _ => false
+  | .wit _ => true
+
+/-- ⭐**The context of a list of entries**, newest first: the `n`-th is the root `free n`. -/
+def ctxOfE : List Entry → Ctx
+  | [] => Ctx.empty
+  | .decl A :: l => (ctxOfE l).insert (.free l.length) A
+  | .wit X :: l => (ctxOfE l).addWit l.length X
+
+/-- Which positions of a list hold witnesses. -/
+def Entry.marks (l : List Entry) (n : ℕ) : Bool := (l.reverse[n]?.map Entry.isWit).getD false
+
+theorem ctxOfE_nil : ctxOfE [] = Ctx.empty := rfl
+
+theorem ctxOfE_cons_decl (A : VarType) (l : List Entry) :
+    ctxOfE (.decl A :: l) = (ctxOfE l).insert (.free l.length) A := rfl
+
+theorem ctxOfE_cons_wit (X : VarType) (l : List Entry) :
+    ctxOfE (.wit X :: l) = (ctxOfE l).addWit l.length X := rfl
+
+theorem ctxOfW_congr {W W' : ℕ → Bool} :
+    ∀ {l : List VarType}, (∀ n < l.length, W n = W' n) → ctxOfW W l = ctxOfW W' l
+  | [], _ => rfl
+  | A :: l, h => by
+      have hl : W l.length = W' l.length := h _ (by simp)
+      have ih := ctxOfW_congr (l := l) fun n hn => h n (by simp; omega)
+      cases hw : W l.length
+      · rw [ctxOfW_cons_var hw, ctxOfW_cons_var (hl ▸ hw), ih]
+      · rw [ctxOfW_cons_wit hw, ctxOfW_cons_wit (hl ▸ hw), ih]
+
+omit [ModalSys] in
+theorem Entry.marks_cons_lt (e : Entry) (l : List Entry) {n : ℕ} (hn : n < l.length) :
+    Entry.marks (e :: l) n = Entry.marks l n := by
+  unfold Entry.marks
+  rw [List.reverse_cons, List.getElem?_append_left (by simpa using hn)]
+
+omit [ModalSys] in
+theorem Entry.marks_cons_length (e : Entry) (l : List Entry) :
+    Entry.marks (e :: l) l.length = e.isWit := by
+  unfold Entry.marks
+  rw [List.reverse_cons, List.getElem?_append_right (by simp)]
+  simp
+
+/-- ⭐**Entries are marks and types**: the bridge to `ctxOfW`, through which its lemmas transfer. -/
+theorem ctxOfE_eq : ∀ l : List Entry, ctxOfE l = ctxOfW (Entry.marks l) (l.map Entry.ty)
+  | [] => rfl
+  | e :: l => by
+      have hc : ctxOfW (Entry.marks (e :: l)) (l.map Entry.ty) =
+          ctxOfW (Entry.marks l) (l.map Entry.ty) :=
+        ctxOfW_congr fun n hn => Entry.marks_cons_lt e l (by simpa using hn)
+      have hlen : (l.map Entry.ty).length = l.length := List.length_map _
+      cases e with
+      | decl A =>
+          rw [List.map_cons, ctxOfW_cons_var (by rw [hlen, Entry.marks_cons_length]; rfl), hc,
+            hlen, ← ctxOfE_eq l]
+          rfl
+      | wit X =>
+          rw [List.map_cons, ctxOfW_cons_wit (by rw [hlen, Entry.marks_cons_length]; rfl), hc,
+            hlen, ← ctxOfE_eq l]
+          rfl
+
+/-- A list of types is a list of declarations. -/
+theorem ctxOfE_map_decl (l : List VarType) : ctxOfE (l.map .decl) = ctxOf l := by
+  rw [ctxOfE_eq, List.map_map, show Entry.ty ∘ Entry.decl = id from rfl, List.map_id]
+  refine ctxOfW_congr fun n _ => ?_
+  unfold Entry.marks
+  rw [← List.map_reverse, List.getElem?_map]
+  cases l.reverse[n]? <;> rfl
+
+theorem ctxOfE_decl {l : List Entry} {v : VarSymb} {T : VarType} (h : ctxOfE l v = some T) :
+    ∃ r, v = .root (.free r) ∧ r < l.length := by
+  rw [ctxOfE_eq] at h
+  obtain ⟨r, hr, -, hlt⟩ := ctxOfW_decl h
+  exact ⟨r, hr, by simpa using hlt⟩
+
+theorem ctxOfE_root (l : List Entry) (r : ℕ) :
+    ctxOfE l (.root (.free r)) = match l.reverse[r]? with
+      | some (.decl A) => some A
+      | _ => none := by
+  rw [ctxOfE_eq, ctxOfW_root, ← List.map_reverse, List.getElem?_map]
+  unfold Entry.marks
+  cases l.reverse[r]? with
+  | none => rfl
+  | some e => cases e <;> rfl
+
+theorem ctxOfE_wit_spec {l : List Entry} {y : VarSymb} {X : VarType}
+    (h : (ctxOfE l).wit y = some X) : ModalSys.Opt = true ∧ ModalSys.keepOpt = false ∧
+      ∃ r, y = .root (.free r) ∧ l.reverse[r]? = some (.wit X) := by
+  rw [ctxOfE_eq] at h
+  obtain ⟨hO, hk, r, rfl, hW, hr⟩ := ctxOfW_wit_spec h
+  refine ⟨hO, hk, r, rfl, ?_⟩
+  rw [← List.map_reverse, List.getElem?_map] at hr
+  unfold Entry.marks at hW
+  cases he : l.reverse[r]? with
+  | none => rw [he] at hr; cases hr
+  | some e =>
+      rw [he] at hr hW
+      cases e with
+      | decl A => cases hW
+      | wit X' => cases hr; rfl
+
+theorem ctxOfE_fresh {l : List Entry} {n : ℕ} (h : l.length ≤ n) :
+    (ctxOfE l).RootFresh (.free n) := by
+  rw [ctxOfE_eq]
+  exact ctxOfW_fresh (by simpa using h)
+
+/-- ⭐A list of entries presents its context: each root declared, or made a witness, fresh. -/
+instance presented_ctxOfE : ∀ l : List Entry, (ctxOfE l).Presented
+  | [] => inferInstanceAs Ctx.empty.Presented
+  | .decl A :: l => (presented_ctxOfE l).insertFree l.length (ctxOfE_fresh le_rfl) A
+  | .wit X :: l => (presented_ctxOfE l).witAt l.length (ctxOfE_fresh le_rfl) X
+
+theorem ctxOfE_le_append : ∀ (l' l : List Entry), (ctxOfE l).Le (ctxOfE (l' ++ l))
+  | [], l => Ctx.Le.refl _
+  | e :: l', l => by
+      refine (ctxOfE_le_append l' l).trans ?_
+      cases e with
+      | decl A => exact Ctx.le_insert (ctxOfE_fresh le_rfl).root A
+      | wit X => exact Ctx.le_addWit (ctxOfE_fresh le_rfl) X
+
+theorem ctxOfE_le_of_suffix {l l' : List Entry} (h : l <:+ l') : (ctxOfE l).Le (ctxOfE l') := by
+  obtain ⟨e, rfl⟩ := h
+  exact ctxOfE_le_append e l
+
+theorem ctxOfE_flat (l : List Entry) : (ctxOfE l).Flat := by
+  rw [ctxOfE_eq]; exact ctxOfW_flat _
+
+/-- ⭐**A suffix's context is the initial part of its length.** -/
+theorem ctxOfE_upTo_suffix {cl l : List Entry} (h : cl <:+ l) :
+    (ctxOfE l).upTo cl.length = ctxOfE cl := by
+  have hm : (cl.map Entry.ty) <:+ (l.map Entry.ty) := h.map _
+  rw [ctxOfE_eq, ctxOfE_eq, show cl.length = (cl.map Entry.ty).length by simp,
+    ctxOfW_upTo_suffix hm]
+  obtain ⟨e, rfl⟩ := h
+  refine ctxOfW_congr fun n hn => ?_
+  unfold Entry.marks
+  rw [List.reverse_append, List.getElem?_append_left (by simpa using hn)]
+
 /-- `ImgOk` over a context's declared roots. -/
 def ImgOkC (Γ Δ : Ctx) (img : ℕ → ℕ) : Prop :=
   ∀ r A, Γ (.root (.free r)) = some A → Δ.ref (.root (.free (img r))) = some A.bc

@@ -903,4 +903,8 @@ x.keep under keepOpt needs collapse 0 ∘ shift 0 = id on terms), then the rest 
   the roadmap.  USER: migrate in place now (full model layer).  S1 (FlatCtx: upTo, Flat, steps,
   FlatOK.presented) and S3 (BWorld stores contexts: ctx/le/pres/flat; BData.imgOk = ImgOkC; flat
   arrow lemmas *C; readArrowC) BUILT, 48 green, uncommitted (docs §12.57 'S1-S3 built').
-  Correction: G's cluster builds no BData.  NEXT S4: G's nodes store contexts.
+  Correction: G's cluster builds no BData.  Committed ea15006.  S4: USER CHOSE lists of ENTRIES
+  (Entry.decl/wit, ctxOfE the one map; ctxOfE_map_decl bridges B chains).  S4a BUILT (BSyntax,
+  uncommitted).  S4b PAUSED: G's positional lemmas assume every position declared; generalising
+  needs the 4c-i network design (births/commitments/pulls with witness entries) -> NEXT: that
+  paper design, then G along it (docs §12.57 'S4b paused').

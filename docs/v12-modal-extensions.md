@@ -20023,3 +20023,33 @@ Lindenbaum (`complete`), and the limit world and model (`BWorld` 124 lines in 22
   `cframe`); its `BData.*` references are namespace-only lemmas.  So B's model layer moved only
   as far as `BWorld` forced (`imgOk` and its consumers), and the cluster follows G's nodes only.
 * *Next, S4:* G's nodes store contexts.
+
+**§12.57, S4: G's node languages become lists of entries (user, 2026-11-19).**  G's network is
+positional throughout (births by `childL`, commitments in order, Henkin steps at the next root,
+`KOld`/`KeepInj`, the pull maps), so a node keeps an ordered list — **of entries**: `Entry.decl A`
+or `Entry.wit X` (a witness root of content type `X`), the entry kind part of the entry, not a mark
+on a position (user's choice over "context plus counter").  `ctxOfE : List Entry → Ctx` is the one
+map (`.decl A :: l` is the `insert` definitionally, so the Henkin steps still compute); a list of
+types is the case of declarations (`ctxOfE_map_decl : ctxOfE (l.map .decl) = ctxOf l`), which
+bridges B's flattening chains at the root.  A concrete `Entry` rather than an entry class: a
+class would make G's proofs stuck on abstract instances.
+* *S4a built:* `Entry`, `Entry.ty`, `Entry.isWit`, `Entry.marks`, `ctxOfE` with `_cons_decl`,
+  `_cons_wit` (rfl), ⭐`ctxOfE_eq` (marks and types, so `ctxOfW`'s lemmas transfer),
+  `ctxOfE_map_decl`, `_decl`, `_root`, `_wit_spec`, `_fresh`, `presented_ctxOfE`, `_le_append`,
+  `_le_of_suffix`, `_flat`, `_upTo_suffix` (`BSyntax`).
+* *S4b, the conversion (in import order, ~70 `G*`/`OG*` files):* node and sub-languages
+  `List VarType` → `List Entry`; `ctxOf` → `ctxOfE` and its lemmas to the `ctxOfE_` ones; a new
+  root `A :: l` → `.decl A :: l`; types read through `Entry.ty`; births map entries; "no
+  witnesses" from `NoArrowWit` (witness entries are inert there).  `GFlat`, `GPair`, `OGFlat`
+  keep B's chains and bridge with `ctxOfE_map_decl` once at the root.  Witness entries are then
+  used by 4c-i alone.
+* *S4b paused at the first file (2026-11-19): not mechanical.*  G's positional lemmas assume every
+  position of a language is a **declared** root (`childL_lt`: root `r` of a child has type
+  `(rootTy l r).gc` for every `r` below the length; `rootTy`, `ctxOf_root_lt`, the pull maps and
+  `KOld` likewise).  With witness entries each must say what happens at a witness position, and
+  that is the 4c-i network's design: where a child's witness slots for the parent's possible
+  objects go at birth, how an edge passes over the parent's witness roots (the `□` view does not
+  see them), how the pull maps send a child's witness root back to the parent's witness.  So the
+  order is: **the 4c-i network on paper first** (births, commitments, Henkin, pulls, index maps
+  with witness entries), then G generalised along it, the existing trees using lists of
+  declarations.
