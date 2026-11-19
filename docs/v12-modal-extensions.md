@@ -20053,3 +20053,69 @@ class would make G's proofs stuck on abstract instances.
   order is: **the 4c-i network on paper first** (births, commitments, Henkin, pulls, index maps
   with witness entries), then G generalised along it, the existing trees using lists of
   declarations.
+
+**§12.57, the 4c-i network on paper: witness entries (2026-11-19).**  The paper pass above named a
+child's witness slots *at the kept images* ("no new roots").  (P1)'s revision showed a witness may
+not sit at a declared possible address (two readings of `y.dia`, `not_below`), so the slots are
+**separate witness roots** — witness entries.  Everything else in that pass stands: no slot
+opening (presence is the theory's `◇⁰_w ⊤`), contents read at Henkin names ((N), built), the truth
+lemma as 4c-ii's with `◇_x` through the bridge, so with `Opt` on only `□`-children are made.
+Facts the design rests on: the `□` view's witnesses are the context's possible addresses
+(`Ctx.boxIn_wit`); a substitution has a witness component (`Subst.wit : VarSymb → WitE`, M1); a
+node's own witness roots are not visible in its `□` view (they are not declared), so its children
+never see them — `◇⁰_w` at a node is about the arrow into it, as it should be.
+* *What a child needs.* For each possible address `y = r·p` of a committed parent root `r` (`p` a
+  projection path to a `◇X` component of `r`'s type), a witness root of content type `X`: `y`
+  read along the edge.  The parent's own witness roots have nothing to realise.
+* *Births* (`childL`, `□`-children only with `Opt` on): the child's list is the parent's entries
+  mapped by `Entry.gc` — `decl A ↦ decl A.gc`, and `wit X ↦ decl 𝟙` (a root with no box
+  contents is `𝟙`, as `gc` already makes every leaf without `□`) — so root `r` of the child is
+  still the image of root `r` of the parent (the identity index map stays); then, newer, the
+  witness block: one `wit X` per possible address of the parent, in root-and-path order.
+* *Realisation steps* (a parent root committed later): the child grows by the root's `gc` image
+  and then its witness entries (one per `◇` component).  *Henkin steps* add declarations only.
+* *Edges* gain a **witness map** `fw : VarSymb → ℕ` (parent possible address ↦ child witness root)
+  with `WitOk` (the child's entry there is `wit X` for `y : ◇X`; injective; never an item's
+  image).  The edge substitution's witness component sends `y ↦ .ren (root (free (fw y)))`, so
+  `GTransfer` carries the `□` view's `◇⁰_y` formulas; the pull maps send a child witness root
+  back to `y` (the existence lemma's pull-back, `gchild_consistent`, then covers `◇⁰`).
+* *Under 4* the shift carries witnesses (`Shifts.wit`, 4b: `y ↦ y.keep`), and along `p → c → d`
+  the witness of `y` is `d`'s witness root for `c`'s kept address `y.keep`: extents compose as
+  §12.12 (1).
+* *Domains* as M1: a possible object's extent at a node is the set of edges out whose witness
+  root for it is present (`◇⁰_w ⊤` in the child's theory); contents by the names.
+* *The gate.* Witness entries are made only with arrow witnesses in force (`Opt` on, `keepOpt` off):
+  the existing trees (scope `NoArrowWit`) get none, through lemmas (`witsOf` empty there), so
+  their lists stay lists of declarations.  The positional lemmas take the shape: at a witness
+  position nothing is declared; a declaration's position is the parent's.
+* *The origin.* A presented context with `witAt` steps flattens to a list with witness entries
+  (the origin's witness roots are free optional variables, the user's reading); a 4c-i flattening
+  beside `OGFlat`.
+* *Order for the code:* (1) `Entry.gc`, the witness block (`witsOf`, `diaPaths`), the generalised
+  `childL` and realisation steps with their positional lemmas; (2) G's conversion to entry lists
+  (the existing trees with the gate off); (3) the edge witness map, `WitOk`, the substitution's
+  witness component, transfers and pulls; (4) extents and domains, the model, the truth lemma and
+  completeness mirroring `OG*`; (5) the flattening with `witAt`.
+* *Open checks, for the code:* `KOld`/`KeepInj` and the item maps (`EntOk`) must treat witness
+  roots as non-images (fresh); M1's pull-back of witnesses (`Proof.unopens`-free here, as nothing
+  is opened) to be confirmed on `gchild_consistent`; `Shifts.wit` along `G`'s `kView` under 4.
+* *Sizes, rough (revised):* (1) 400-800; (2) 2 000-4 000 (mechanical where the gate is off);
+  (3) 800-1 500; (4) 2 500-4 000; (5) 500-1 000.
+
+**§12.57, 4c-i step 1 built (2026-11-19).**  `QML_v12m_GEntry` (new top module, ~560 lines,
+sorry-free): `ModalSys.arrowWit` (`Opt` on, `keepOpt` off; false under `NoArrowWit`);
+`VarType.diaPaths` (a type's possible components, ⭐`mem_diaPaths`: exactly the projection paths
+to a `◇`, `here` included under T), `diaIdx` with `diaPaths_idx`, `diaIdx_inj`; `Entry.gcTy`,
+`Entry.gc` (`wit Y ↦ decl 𝟙`), `Entry.witsO` (gated), `witsOf` (`witsOf_reverse`: the block,
+oldest first, is the roots' components in root-and-path order); `ctxOfE_wit_root` (a list's
+witness roots are its witness entries), `ctxOfE_root_append_lt`, `ctxOfE_wit_append_lt`,
+`Ctx.Flat.addr`, ⭐`ctxOfE_ref_dia` (a possible address is a declared root plus a possible
+component).  `GArrow.childE` (births: `witsOf l ++ l.map Entry.gc`, or the content's declaration
+for a `◇_x`-child) with `childE_lt`, `childE_wit_lt`, `childE_cx`, `childE_ge`, ⭐`childE_wit`,
+`childE_off`; `blockOff`, `witsOf_idx`, the birth witness map `birthWit` with ⭐`birthWit_wit`,
+`birthWit_ge` (never an item's position), ⭐`birthWit_inj`; `GArrow.realE` (a realisation step:
+`e.wits ++ e.gc :: tl`) with `realE_old`, `realE_wit_old`, `realE_new`, `realE_ge`,
+⭐`realE_wit`, `realE_off`, `suffix_realE`, and `realWit` (`realWit_wit`, `realWit_gt`,
+`realWit_inj`).  `Ctx.ref_ext_ppath` (GItems) no longer carries `NoArrowWit` (an unused section
+instance).  Clean-up note: `Ctx.Flat.addr` duplicates BBackTruth's `flat_addr` (and BDecode's
+`root_of_flat`); merge at the clean-up.  Next: step 2, G's conversion to entry lists.

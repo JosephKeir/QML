@@ -906,5 +906,12 @@ x.keep under keepOpt needs collapse 0 ∘ shift 0 = id on terms), then the rest 
   Correction: G's cluster builds no BData.  Committed ea15006.  S4: USER CHOSE lists of ENTRIES
   (Entry.decl/wit, ctxOfE the one map; ctxOfE_map_decl bridges B chains).  S4a BUILT (BSyntax,
   uncommitted).  S4b PAUSED: G's positional lemmas assume every position declared; generalising
-  needs the 4c-i network design (births/commitments/pulls with witness entries) -> NEXT: that
-  paper design, then G along it (docs §12.57 'S4b paused').
+  needs the 4c-i network design.  Committed 7ced24d (S4a).  PAPER DESIGN DONE (docs §12.57 'the
+  4c-i network on paper: witness entries'): separate witness roots; births map entries by Entry.gc
+  (wit X -> decl 1, indices kept) then a witness block per parent possible address; edges gain a
+  witness map fw (Subst.wit sends y to it); domains as M1 (presence in children); gate: witness
+  entries only with Opt on and keepOpt off (existing trees none).  Code order (1)-(5) there.
+  USER: start.  STEP 1 BUILT (2026-11-19, uncommitted): QML_v12m_GEntry (top module in qbuild TOP):
+  arrowWit, diaPaths, Entry.gc/witsO, witsOf, childE, realE, birthWit/realWit with wit/inj/ge
+  lemmas; Ctx.ref_ext_ppath omits NoArrowWit (GItems).  Docs §12.57 'step 1 built'.  NEXT step 2:
+  G's conversion to entry lists (NodeSt.l : List Entry; gate off for existing trees).

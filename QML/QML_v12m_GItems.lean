@@ -44,6 +44,7 @@ abbrev VarType.gc (T : VarType) : VarType := VarType.gcB ModalSys.keepOnly T
 
 namespace Ctx
 
+omit [ModalSys.NoArrowWit] in
 /-- Along a projection path, the type reached is the walk from the start's type. -/
 theorem ref_ext_ppath (Γ : Ctx) :
     ∀ (q : List Step) (v : VarSymb), PPath q → Γ.ref (v.ext q) = (Γ.ref v).bind (·.walk q)
