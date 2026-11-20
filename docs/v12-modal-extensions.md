@@ -20287,3 +20287,25 @@ precedent: M1's children get all their witnesses at birth (views), births here g
   present value, or whose callers never substitute one.
 * **Next:** (a) and (b) as `Proof.subst` at `w ↦ absent`, `w ↦ val e` (step 3's fresh witness
   conservativity), then the rest of step 3 (edge witness map, gate on).
+
+**§12.57, (a) and (b) built (2026-11-20, uncommitted, strict 50 green): `QML_v12m_FreshWit`.**
+* ⭐`Subst.fillWit Δ u e` from `Δ.addWit u X` to `Δ`: every address to itself, the witness root
+  `free u` to the optional value `e`, every other witness to itself; index map `fillWitIdx`
+  (below `free u`, `e.idxAlong`; elsewhere the identity).  `ok_fillWit`, `coh_fillWit` (the
+  opened clauses are empty at the new root: no content declared there).
+* ⭐`WFF.subst_fillWit_mono`: a formula without `w` is unchanged (`subst_mono` then `subst_ren`).
+* ⭐`WFF.subst_fillWit_absent` (`◇⁰_w χ ↦ ⊥`), `WFF.subst_fillWit_val` (`◇⁰_w χ ↦ χ` along
+  `optVal`, the content to `t`).
+* ⭐`Proof.fillWit`: `L, H ⊢ φ` over `Δ + w` (`H`, `φ` without `w`) read at `e` gives
+  `L[e], H ⊢ φ` over `Δ`; ⭐(a) `Proof.freshWit_absent`: `¬◇⁰_w ⊤, H ⊢ φ` gives `H ⊢ φ`;
+  ⭐(b) `Proof.freshWit_val`: `◇⁰_w χ, H ⊢ φ` gives `χ[w.dia := t], H ⊢ φ`, and
+  `Proof.freshWit_val_of` discharges the reading when `H` proves it.  So `H ∪ {¬◇⁰_w ⊤}` and
+  `H ∪ {◇⁰_w χ}` (with `H ⊢ χ[w.dia := t]`) are consistent when `H` is.
+* Left for the realisation: the concrete `χ = (w.dia ≡ e)`.  Terms have variables only at base
+  type, so at a compound `X` the content is `w.dia`'s eta term (as in `Proof.exists_eqRec_eta`),
+  and its reading `e ≡ e` follows by `subst_eqRec_gen` and `Proof.eqRec_refl`; the shape depends
+  on how the realisation names `e`, so it is built with it.
+* **Next:** the parent-side case split `ψ ⊢ ψ[⊥/y] ∨ ∃e. ψ[e/y]`, with `ψ[⊥/y]`, `ψ[e/y]` the
+  `WFF.subst` readings at `y ↦ absent`, `y ↦ val e`; then the rest of step 3 (realisation adds the
+  root's witness entries via `realE`, the edge witness map `fw`, `WitOk`, the substitution's
+  witness component, `NoArrowWit` lifted, gate on).

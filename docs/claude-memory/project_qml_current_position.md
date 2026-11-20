@@ -932,5 +932,10 @@ x.keep under keepOpt needs collapse 0 ∘ shift 0 = id on terms), then the rest 
   hypothesis route via instance class Subst.NoOptVal (instances for every built substitution,
   incl. GKN's family SubSetup.noOptVal_fam) where lemmas fail at a value or callers only rename
   (size/weight/occ_subst, SharpSub.inst, GK.subst, CorrW/ShiftCorrW, PreRead lands).  Docs §12.57
-  '(V) under way', 'everything downstream green'.  NEXT: (a), (b) as Proof.subst at w ↦ absent,
-  w ↦ val e; then the rest of step 3 (edge witness map, gate on).
+  '(V) under way', 'everything downstream green'.  Committed 9bcb4e4.  (a), (b) BUILT
+  (2026-11-20, uncommitted, strict 50 green): QML_v12m_FreshWit (top module): Subst.fillWit
+  (free u ↦ optional value, index map fillWitIdx), subst_fillWit_mono (w-free formulas fixed),
+  subst_fillWit_absent/_val, Proof.fillWit, Proof.freshWit_absent (a), Proof.freshWit_val(_of)
+  (b).  Concrete χ = (w.dia ≡ e) left for the realisation (compound X needs w.dia's eta term).
+  Docs §12.57 '(a) and (b) built'.  NEXT: parent-side case split ψ ⊢ ψ[⊥/y] ∨ ∃e ψ[e/y] (readings
+  = WFF.subst at y ↦ absent/val); then the rest of step 3 (realE, fw, WitOk, gate on).
