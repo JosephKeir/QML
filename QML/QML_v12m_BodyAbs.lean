@@ -43,6 +43,9 @@ def bodyAbsA (σ : Signature) (Δ : Ctx) (x : VarSymb) : Subst σ Δ where
     | .step u .keep => .ren (.step u .keep)
     | _ => .hide
 
+instance (σ : Signature) (Δ : Ctx) (x : VarSymb) : (bodyAbsA σ Δ x).NoOptVal :=
+  ⟨fun _ => Or.inr rfl⟩
+
 variable {Γ : Ctx} [Γ.NoSlots] {x : VarSymb} {A T : VarType}
 
 omit [Γ.NoSlots] in

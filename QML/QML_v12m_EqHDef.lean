@@ -698,10 +698,15 @@ theorem WFF.subst_eqH {σ : Signature} {ι : VarSymb → VarSymb} (hO : ModalSys
         obtain ⟨Y', hY'⟩ := SubE.ref_witness (Subst.okRef_at hθ hr') hw'
         have hb : Γ.boxIn.wit x = some X := Ctx.boxIn_wit.mpr ⟨hO, hk, hr⟩
         have hb' : (Γ.boxIn.optIn x).wit x' = some X' := Ctx.boxIn_wit.mpr ⟨hO, hk, hr'⟩
-        have hθ₁ := Subst.ok_optIn (Subst.ok_box hθ) hO hb ((Subst.coh_box hθ hc).wit hO x X hb [])
-        have hc₁ := Subst.coh_optIn (Subst.ok_box hθ) (Subst.coh_box hθ hc) hO hb
-        have hθ₂ := Subst.ok_optIn hθ₁ hO hb' (hc₁.wit hO x' X' hb' [])
-        have hc₂ := Subst.coh_optIn hθ₁ hc₁ hO hb'
+        have hwx : (θ.box.wit x).isWit = true := SubE.isWit_toWit hO hk (Subst.okRef_at hθ hr)
+        have hwx' : (θ.box.wit x').isWit = true := SubE.isWit_toWit hO hk (Subst.okRef_at hθ hr')
+        have hwx'' : ((θ.box.optIn x (ι x)).wit x').isWit = true :=
+          (WitE.isWit_mono _ _).trans hwx'
+        have hθ₁ := Subst.ok_optIn (Subst.ok_box hθ) hO hb
+          ((Subst.coh_box hθ hc).wit hO x X hb [] (WitE.lands_nil hwx)) hwx
+        have hc₁ := Subst.coh_optIn (Subst.ok_box hθ) (Subst.coh_box hθ hc) hO hb hwx
+        have hθ₂ := Subst.ok_optIn hθ₁ hO hb' (hc₁.wit hO x' X' hb' [] (WitE.lands_nil hwx'')) hwx''
+        have hc₂ := Subst.coh_optIn hθ₁ hc₁ hO hb' hwx''
         have ih := WFF.subst_eqH (d := d) (d' := d') hO ((θ.box.optIn x (ι x)).optIn x' (ι x'))
           hθ₂ hc₂ ((hΓ.boxIn.optIn x).optIn x') ((hΔ.boxIn.optIn (ι x)).optIn (ι x')) A
           (Term.mono (Ctx.le_optIn _ x') (Term.mono (Ctx.le_diaIn_boxIn_optIn' hO hx) t))
@@ -726,6 +731,17 @@ theorem WFF.subst_eqH {σ : Signature} {ι : VarSymb → VarSymb} (hO : ModalSys
               (Term.mono (Ctx.le_diaIn_boxIn_optIn' hO ⟨Y', hY'⟩) (Term.subst ι (θ.dia x' (ι x'))
                 (Subst.ok_dia hθ hx' hw') (Subst.coh_dia hθ hc hx') s)) from
             (Term.mono_mono _ _ _).symm] at ih
+        change WFF.box (WFF.imp (WFF.or
+            (WFF.subst ι θ.box (Subst.ok_box hθ) (Subst.coh_box hθ hc) hΓ.boxIn hΔ.boxIn
+              (.optx hO .arrow x _ .top))
+            (WFF.subst ι θ.box (Subst.ok_box hθ) (Subst.coh_box hθ hc) hΓ.boxIn hΔ.boxIn
+              (.optx hO .arrow x' _ .top)))
+          (WFF.subst ι θ.box (Subst.ok_box hθ) (Subst.coh_box hθ hc) hΓ.boxIn hΔ.boxIn
+            (.optx hO .arrow x _ (.optx hO .arrow x' _ (eqH hO A _ _))))) = _
+        rw [WFF.subst_optx_wit _ _ _ _ _ _ hO x _ .top hwx,
+          WFF.subst_optx_wit _ _ _ _ _ _ hO x' _ .top hwx',
+          WFF.subst_optx_wit _ _ _ _ _ _ hO x _ _ hwx,
+          WFF.subst_optx_wit _ _ _ _ _ _ hO x' _ _ hwx'']
         exact congrArg (fun χ => WFF.box (WFF.imp
           (WFF.or (WFF.optx hO .arrow (ι x) (Ctx.boxIn_wit_of hO ⟨Y, hY⟩) .top)
             (WFF.optx hO .arrow (ι x') (Ctx.boxIn_wit_of hO ⟨Y', hY'⟩) .top))
@@ -748,11 +764,11 @@ theorem WFF.subst_optx_eq {σ : Signature} {ι : VarSymb → VarSymb} {Γ Δ : C
     (hΔ : Δ.SlotsFrom d') (hO : ModalSys.Opt = true) (y : VarSymb)
     (hy : ∃ X, Γ.wit y = some X) (φ : WFF σ (Γ.optIn y) d) {z : VarSymb} (hz : ι y = z)
     (hz' : ∃ X, Δ.wit z = some X) (hθz : Subst.Ok (Γ.optIn y) (θ.optIn y z))
-    (hcz : Subst.Coh ι (Γ.optIn y) (θ.optIn y z)) :
+    (hcz : Subst.Coh ι (Γ.optIn y) (θ.optIn y z)) (hwt : (θ.wit y).isWit = true) :
     WFF.subst ι θ hθ hc hΓ hΔ (.optx hO .arrow y hy φ) =
       .optx hO .arrow z hz' (WFF.subst ι (θ.optIn y z) hθz hcz (hΓ.optIn y) (hΔ.optIn z) φ) := by
   subst hz
-  rfl
+  exact WFF.subst_optx_wit _ _ _ _ _ _ hO y hy φ hwt
 
 /-- In the view of a witness its content is a visible address. -/
 theorem Ctx.ref_optIn_content {Γ : Ctx} {y : VarSymb} {X : VarType} (hy : Γ.wit y = some X) :

@@ -99,36 +99,41 @@ theorem WFF.size_mono {σ : Signature} : ∀ {Γ Γ' : Ctx} {d : ℕ} (h : Γ.Le
   | _, _, _, h, .optx _ .arrow y _ φ => congrArg (· + 1) (WFF.size_mono (h.optIn y) φ)
   | _, _, _, h, .optx _ .ident y _ φ => congrArg (· + 1) (WFF.size_mono (h.optInT y) φ)
 
+-- `hno` is named so that callers can supply the instance (`hno := ⟨…⟩`).
+set_option linter.unusedVariables false in
 theorem WFF.size_subst {σ : Signature} : ∀ {ι : VarSymb → VarSymb} {Γ Δ : Ctx} {d d' : ℕ}
-    (θ : Subst σ Δ) (hθ : Subst.Ok Γ θ) (hc : Subst.Coh ι Γ θ) (hΓ : Γ.SlotsFrom d)
-    (hΔ : Δ.SlotsFrom d') (φ : WFF σ Γ d), (WFF.subst ι θ hθ hc hΓ hΔ φ).size = φ.size
-  | _, _, _, _, _, _, _, _, _, _, .atom _ => rfl
-  | _, _, _, _, _, _, _, _, _, _, .eq _ _ => rfl
-  | _, _, _, _, _, _, _, _, _, _, .top => rfl
-  | _, _, _, _, _, _, _, _, _, _, .bot => rfl
-  | _, _, _, _, _, θ, hθ, hc, hΓ, hΔ, .and φ ψ =>
+    (θ : Subst σ Δ) [hno : θ.NoOptVal] (hθ : Subst.Ok Γ θ) (hc : Subst.Coh ι Γ θ)
+    (hΓ : Γ.SlotsFrom d) (hΔ : Δ.SlotsFrom d') (φ : WFF σ Γ d),
+    (WFF.subst ι θ hθ hc hΓ hΔ φ).size = φ.size
+  | _, _, _, _, _, _, _, _, _, _, _, .atom _ => rfl
+  | _, _, _, _, _, _, _, _, _, _, _, .eq _ _ => rfl
+  | _, _, _, _, _, _, _, _, _, _, _, .top => rfl
+  | _, _, _, _, _, _, _, _, _, _, _, .bot => rfl
+  | _, _, _, _, _, θ, _, hθ, hc, hΓ, hΔ, .and φ ψ =>
       congrArg₂ (· + · + 1) (WFF.size_subst θ hθ hc hΓ hΔ φ) (WFF.size_subst θ hθ hc hΓ hΔ ψ)
-  | _, _, _, _, _, θ, hθ, hc, hΓ, hΔ, .or φ ψ =>
+  | _, _, _, _, _, θ, _, hθ, hc, hΓ, hΔ, .or φ ψ =>
       congrArg₂ (· + · + 1) (WFF.size_subst θ hθ hc hΓ hΔ φ) (WFF.size_subst θ hθ hc hΓ hΔ ψ)
-  | _, _, _, _, _, θ, hθ, hc, hΓ, hΔ, .imp φ ψ =>
+  | _, _, _, _, _, θ, _, hθ, hc, hΓ, hΔ, .imp φ ψ =>
       congrArg₂ (· + · + 1) (WFF.size_subst θ hθ hc hΓ hΔ φ) (WFF.size_subst θ hθ hc hΓ hΔ ψ)
-  | _, _, _, _, _, _, _, _, _, _, .all _ φ => congrArg (· + 1) (WFF.size_subst _ _ _ _ _ φ)
-  | _, _, _, _, _, _, _, _, _, _, .ex _ φ => congrArg (· + 1) (WFF.size_subst _ _ _ _ _ φ)
-  | _, _, _, _, _, _, _, _, _, _, .box φ => congrArg (· + 1) (WFF.size_subst _ _ _ _ _ φ)
-  | _, _, _, _, _, _, _, _, _, _, .dia _ _ φ => congrArg (· + 1) (WFF.size_subst _ _ _ _ _ φ)
-  | _, _, _, _, _, _, _, _, _, _, .here _ _ _ _ => rfl
-  | _, _, _, _, _, _, _, _, _, _, .back _ _ _ _ => rfl
-  | _, _, _, _, _, _, _, _, _, _, .retS _ S _ Φ =>
+  | _, _, _, _, _, _, _, _, _, _, _, .all _ φ => congrArg (· + 1) (WFF.size_subst _ _ _ _ _ φ)
+  | _, _, _, _, _, _, _, _, _, _, _, .ex _ φ => congrArg (· + 1) (WFF.size_subst _ _ _ _ _ φ)
+  | _, _, _, _, _, _, _, _, _, _, _, .box φ => congrArg (· + 1) (WFF.size_subst _ _ _ _ _ φ)
+  | _, _, _, _, _, _, _, _, _, _, _, .dia _ _ φ => congrArg (· + 1) (WFF.size_subst _ _ _ _ _ φ)
+  | _, _, _, _, _, _, _, _, _, _, _, .here _ _ _ _ => rfl
+  | _, _, _, _, _, _, _, _, _, _, _, .back _ _ _ _ => rfl
+  | _, _, _, _, _, _, _, _, _, _, _, .retS _ S _ Φ =>
       congrArg (· + S.flat.eqRecSize + 1) (WFF.size_subst _ _ _ _ _ Φ)
-  | _, _, _, _, _, _, _, _, _, _, .retxS _ _ _ S _ Φ =>
+  | _, _, _, _, _, _, _, _, _, _, _, .retxS _ _ _ S _ Φ =>
       congrArg (· + S.flat.eqRecSize + 1) (WFF.size_subst _ _ _ _ _ Φ)
-  | _, _, _, _, _, _, _, _, _, _, .link _ _ _ Φ =>
+  | _, _, _, _, _, _, _, _, _, _, _, .link _ _ _ Φ =>
       congrArg (· + 1) (WFF.size_subst _ _ _ _ _ Φ)
-  | _, _, _, _, _, _, _, _, _, _, .linkx _ _ _ _ _ Φ =>
+  | _, _, _, _, _, _, _, _, _, _, _, .linkx _ _ _ _ _ Φ =>
       congrArg (· + 1) (WFF.size_subst _ _ _ _ _ Φ)
-  | _, _, _, _, _, _, _, _, _, _, .optx _ .arrow _ _ φ =>
-      congrArg (· + 1) (WFF.size_subst _ _ _ _ _ φ)
-  | _, _, _, _, _, _, _, _, _, _, .optx _ .ident _ _ φ =>
+  | _, _, _, _, _, θ, _, hθ, _, _, _, .optx hO .arrow y hy φ => by
+      rw [WFF.subst_optx_wit _ _ _ _ _ _ hO y hy φ
+        (hy.elim fun _ hX => Subst.NoOptVal.isWit hθ hO hX)]
+      exact congrArg (· + 1) (WFF.size_subst _ _ _ _ _ φ)
+  | _, _, _, _, _, _, _, _, _, _, _, .optx _ .ident _ _ φ =>
       congrArg (· + 1) (WFF.size_subst _ _ _ _ _ φ)
 
 theorem WFF.size_instantiate {σ : Signature} {Γ : Ctx} {d : ℕ} (hs : Γ.SlotsFrom d) {T : VarType}

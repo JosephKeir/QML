@@ -512,6 +512,22 @@ theorem eqRelH_optIn {Γ : Ctx} {θ θ' : Subst σ Δ} (h : EqRelH hO E Γ θ θ
     rw [Subst.at_nonproj θ hlp, Subst.at_nonproj θ' hlp] at h₁
     exact h₁.mono _
 
+/-- Into the body of `◇⁰_y` read at one present value. -/
+theorem eqRelH_optVal {Γ : Ctx} {θ θ' : Subst σ Δ} (h : EqRelH hO E Γ θ θ') {y : VarSymb}
+    (hsame : θ.wit y = θ'.wit y) :
+    EqRelH hO E (Γ.optIn y) (θ.optVal y) (θ'.optVal y) := by
+  refine eqRelH_of ?_ fun y' X hy' => h.wit y' X hy'
+  intro v T hlp hv
+  by_cases hc : v = .step y .dia
+  · subst hc
+    rw [Subst.optVal_content, Subst.optVal_content, hsame]
+    exact .same _
+  · rw [Subst.optVal_ne _ hc, Subst.optVal_ne _ hc]
+    rw [Ctx.optIn_ne hc] at hv
+    have h₁ := h.ty v T ((Ctx.ref_nonproj Γ hlp).trans hv)
+    rw [Subst.at_nonproj θ hlp, Subst.at_nonproj θ' hlp] at h₁
+    exact h₁
+
 /-- ⭐Into the view of a witness with two entries, both opened: the contents are related by
     their `≡`, which the caller supplies as hypotheses. -/
 theorem eqRelH_optIn₂ {Γ : Ctx} {θ θ' : Subst σ Δ} (h : EqRelH hO E Γ θ θ') {y z₁ z₂ : VarSymb}

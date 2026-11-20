@@ -607,6 +607,9 @@ def arrowS (σ : Signature) (Δ : Ctx) (img : ℕ → ℕ) : Subst σ Δ where
   | _ => .hide
 
 /-- Where an arrow sends annotation indices: the root renamed, the path as `itemPath` sends it. -/
+instance (σ : Signature) (Δ : Ctx) (img : ℕ → ℕ) : (arrowS σ Δ img).NoOptVal :=
+  ⟨fun _ => Or.inr rfl⟩
+
 def arrowIdx (img : ℕ → ℕ) (a : VarSymb) : VarSymb :=
   (VarSymb.root (imgRoot img a.rt)).ext (itemPath a.path)
 
@@ -900,6 +903,10 @@ def arrowXS (σ : Signature) (Δ : Ctx) (img : ℕ → ℕ) (x : VarSymb) (cx : 
   | _ => .hide
 
 open Classical in
+instance (σ : Signature) (Δ : Ctx) (img : ℕ → ℕ) (x : VarSymb) (cx : ℕ) :
+    (arrowXS σ Δ img x cx).NoOptVal :=
+  ⟨fun _ => Or.inr rfl⟩
+
 /-- Where a witness arrow sends annotation indices: below `x.dia` to below `cx`. -/
 noncomputable def arrowXIdx (img : ℕ → ℕ) (x : VarSymb) (cx : ℕ) (a : VarSymb) : VarSymb :=
   if a.rt = x.rt ∧ (x.path ++ [Step.dia]) <+: a.path then

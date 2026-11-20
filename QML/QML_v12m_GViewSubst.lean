@@ -37,6 +37,8 @@ variable {σ : Signature} {Δ : Ctx}
 def atShift (Ψ : Subst σ Δ) : Subst σ Δ where
   ty v := Ψ.at (v.shift 0)
 
+instance (Ψ : Subst σ Δ) : (atShift Ψ).NoOptVal := ⟨fun _ => Or.inr rfl⟩
+
 theorem at_atShift (Ψ : Subst σ Δ) : ∀ v : VarSymb, (atShift Ψ).at v = Ψ.at (v.shift 0)
   | .root _ => rfl
   | .step v s => by

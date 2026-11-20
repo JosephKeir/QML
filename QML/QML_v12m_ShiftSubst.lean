@@ -729,6 +729,7 @@ theorem shiftCorr_box_box {Γ Δ : Ctx} (hF : ModalSys.Four = true) {θ : Subst 
 def ShiftCorrW {k : ℕ} (Γ : Ctx) {Δ Δ' : Ctx} (D : Ctx.Shifts k Δ Δ') (θ : Subst σ Δ)
     (θ' : Subst σ Δ') : Prop :=
   ∀ y X, Γ.wit y = some X → ∀ z : VarSymb, (θ.wit y).idxAlong [] = z →
+    (θ.wit y).isWit = true ∧ (θ'.wit (y.shiftW k)).isWit = true ∧
     (θ'.wit (y.shiftW k)).idxAlong [] = z.shiftW k ∧
     ∃ (Z : VarType) (hz : Δ.wit z = some Z),
       SubE.Sim X ((θ'.wit (y.shiftW k)).optBody (z.shiftW k))
@@ -745,8 +746,9 @@ theorem ShiftCorrW.transfer {k : ℕ} {Γ Γ₁ Δ₀ Δ₀' Δ₁ Δ₁' : Ctx}
   intro y X hy z hzi
   rw [hΓ] at hy
   rw [hw y, WitE.idxAlong_mono] at hzi
-  obtain ⟨hi, Z, hz, hsim⟩ := hcw y X hy z hzi
-  refine ⟨by rw [hw' y X hy, WitE.idxAlong_mono]; exact hi, Z, l.wit _ _ hz, ?_⟩
+  obtain ⟨hwt, hwt', hi, Z, hz, hsim⟩ := hcw y X hy z hzi
+  refine ⟨by rw [hw y, WitE.isWit_mono]; exact hwt, by rw [hw' y X hy, WitE.isWit_mono]; exact hwt',
+    by rw [hw' y X hy, WitE.idxAlong_mono]; exact hi, Z, l.wit _ _ hz, ?_⟩
   rw [hw' y X hy, hw y, ← WitE.optBody_mono, ← WitE.optBody_mono,
     SubE.shift_mono (D₀.optIn hz) (D₁.optIn (l.wit _ _ hz)) (l.optIn _) (l'.optIn _)]
   exact hsim.mono _
@@ -762,8 +764,8 @@ theorem shiftCorrW_box_box {Γ Δ : Ctx} (hF : ModalSys.Four = true) {θ : Subst
   have hi : (θ.at y).keepE.toWit.idxAlong [] = .step z .keep := by
     rw [SubE.idxAlong_toWit hO hk [] hek, SubE.idxAlong_keepE' hF [] VarType.keepable_dia he,
       SubE.idxAlong_keep_dia he, hzi']
-  refine ⟨hi, ?_⟩
-  obtain ⟨Z, hZ⟩ := WitE.wit_of (SubE.okW_toWit hO hk he) hzi
+  refine ⟨SubE.isWit_toWit hO hk he, SubE.isWit_toWit hO hk hek, hi, ?_⟩
+  obtain ⟨Z, hZ⟩ := WitE.wit_of (SubE.okW_toWit hO hk he) (SubE.isWit_toWit hO hk he) hzi
   refine ⟨Z, hZ, ?_⟩
   change SubE.Sim X ((θ.at y).keepE.toWit.optBody (.step z .keep))
     (((θ.at y).toWit.optBody z).shift ((Ctx.shifts_boxIn_boxIn hF Δ).optIn hZ))
@@ -913,8 +915,8 @@ theorem ShiftCorrW.box (hθ : Ok Γ θ) (hcr : ShiftCorr Γ D θ θ') :
     rfl
   have hi' : (θ'.at (y.shift k)).toWit.idxAlong [] = z.shift k :=
     (SubE.idxAlong_toWit hO hk [] he').trans hi
-  refine ⟨hi', ?_⟩
-  obtain ⟨Z, hZ⟩ := WitE.wit_of (SubE.okW_toWit hO hk he) hzi
+  refine ⟨SubE.isWit_toWit hO hk he, SubE.isWit_toWit hO hk he', hi', ?_⟩
+  obtain ⟨Z, hZ⟩ := WitE.wit_of (SubE.okW_toWit hO hk he) (SubE.isWit_toWit hO hk he) hzi
   refine ⟨Z, hZ, ?_⟩
   change SubE.Sim X ((θ'.at (y.shift k)).toWit.optBody (z.shift k))
     (((θ.at y).toWit.optBody z).shift (D.boxIn.optIn hZ))
@@ -941,15 +943,15 @@ theorem shiftCorr_optIn {Γ' : Ctx} {ι' : VarSymb → VarSymb} (C : Ctx.Shifts 
     {z : VarSymb} (hzi : (θ.wit y).idxAlong [] = z) {Z : VarType} (hz : Δ.wit z = some Z) :
     ShiftCorr (Γ.optIn y) (D.optIn hz) (θ.optIn y z) (θ'.optIn (y.shiftW k) (z.shiftW k)) := by
   have hy' : Γ'.wit (y.shiftW k) = some X := C.wit y X hy
-  have hi : (θ'.wit (y.shiftW k)).idxAlong [] = z.shiftW k := (hcw y X hy z hzi).1
-  refine shiftCorr_of (ok_optIn hθ hO hy hzi) ?_
+  have hi : (θ'.wit (y.shiftW k)).idxAlong [] = z.shiftW k := (hcw y X hy z hzi).2.2.1
+  refine shiftCorr_of (ok_optIn hθ hO hy hzi (hcw y X hy z hzi).1) ?_
   intro v T hlp hv
   by_cases hc : v = .step y .dia
   · subst hc
     rw [Ctx.optIn_content hy] at hv
     cases hv
     rw [VarSymb.shift_dia_shiftW, at_nonproj _ rfl, optIn_content, optIn_content]
-    obtain ⟨-, Z', hz', hsim⟩ := hcw y _ hy z hzi
+    obtain ⟨-, -, -, Z', hz', hsim⟩ := hcw y _ hy z hzi
     exact hsim
   · rw [Ctx.optIn_ne hc] at hv
     have href : Γ.ref v = some T := (Ctx.ref_nonproj Γ hlp).trans hv
@@ -1264,11 +1266,13 @@ theorem WFF.shift_subst : {k : ℕ} → {ι ι' : VarSymb → VarSymb} → {Γ �
   | k, ι, ι', Γ, Γ', Δ, Δ', _, d', C, D, θ, hθ, hc, θ', hθ', hc', hΓ, hΓ', hΔ, hΔ', hcr,
       .optx hO .arrow y hy φ, hcw => by
       obtain ⟨X, hX⟩ := hy
-      have hzi : (θ.wit y).idxAlong [] = ι y := hc.wit hO y X hX []
-      obtain ⟨Z, hz⟩ := WitE.wit_of (hθ.wit hO y X hX) hzi
+      have hwt : (θ.wit y).isWit = true := ((hcw hO) y X hX _ rfl).1
+      have hzi : (θ.wit y).idxAlong [] = ι y := hc.wit hO y X hX [] (WitE.lands_nil hwt)
+      obtain ⟨Z, hz⟩ := WitE.wit_of (hθ.wit hO y X hX) hwt hzi
       have hy' : Γ'.wit (y.shiftW k) = some X := C.wit y X hX
       have hι : ι' (y.shiftW k) = (ι y).shiftW k :=
-        (hc'.wit hO _ X hy' []).symm.trans ((hcw hO) y X hX (ι y) hzi).1
+        (hc'.wit hO _ X hy' [] (WitE.lands_nil ((hcw hO) y X hX (ι y) hzi).2.1)).symm.trans
+          ((hcw hO) y X hX (ι y) hzi).2.2.1
       have key : ∀ (z : VarSymb) (_hz : z = (ι y).shiftW k) (P : ∃ Z, Δ'.wit z = some Z)
           (p : Subst.Ok (Γ'.optIn (y.shiftW k)) (θ'.optIn (y.shiftW k) z))
           (q : Subst.Coh ι' (Γ'.optIn (y.shiftW k)) (θ'.optIn (y.shiftW k) z))
@@ -1278,12 +1282,16 @@ theorem WFF.shift_subst : {k : ℕ} → {ι ι' : VarSymb → VarSymb} → {Γ �
               (hΓ'.optIn (y.shiftW k)) hΔz (WFF.shift (C.optIn hX) (hΓ.optIn y) φ)) := by
         intro z hz' P p q hΔz
         subst hz'
+        rw [WFF.subst_optx_wit _ _ _ _ _ _ hO y _ φ hwt]
         exact congrArg (WFF.optx hO .arrow ((ι y).shiftW k) _) (WFF.shift_subst
-          (C.optIn hX) (D.optIn hz) (θ.optIn y (ι y)) (Subst.ok_optIn hθ hO hX hzi)
-          (Subst.coh_optIn hθ hc hO hX) (θ'.optIn (y.shiftW k) ((ι y).shiftW k)) p q
+          (C.optIn hX) (D.optIn hz) (θ.optIn y (ι y)) (Subst.ok_optIn hθ hO hX hzi hwt)
+          (Subst.coh_optIn hθ hc hO hX hwt) (θ'.optIn (y.shiftW k) ((ι y).shiftW k)) p q
           (hΓ.optIn y) (hΓ'.optIn (y.shiftW k)) (hΔ.optIn (ι y)) hΔz
           (Subst.shiftCorr_optIn C hθ hc' hcr (hcw hO) hO hX hzi hz) φ
           (fun _ => Subst.ShiftCorrW.optIn (hcw hO) y hz))
+      rw [show WFF.shift C hΓ (.optx hO .arrow y ⟨X, hX⟩ φ) = .optx hO .arrow (y.shiftW k)
+          ⟨X, hy'⟩ (WFF.shift (C.optIn hX) (hΓ.optIn y) φ) from rfl,
+        WFF.subst_optx_wit _ _ _ _ _ _ hO _ _ _ ((hcw hO) y X hX (ι y) hzi).2.1]
       exact key _ hι _ _ _ _
   | k, ι, ι', Γ, Γ', Δ, Δ', _, d', C, D, θ, hθ, hc, θ', hθ', hc', hΓ, hΓ', hΔ, hΔ', hcr,
       .optx hO .ident y hy φ, hcw => by

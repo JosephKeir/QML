@@ -25,6 +25,8 @@ def idRen (Δ : Ctx) : Subst σ Δ where
   ty v := .ren v
   wit y := .ren y
 
+instance noOptVal_idRen (Δ : Ctx) : (idRen (σ := σ) Δ).NoOptVal := ⟨fun _ => Or.inl rfl⟩
+
 theorem at_idRen {Δ : Ctx} : ∀ v, (idRen (σ := σ) Δ).at v = .ren v
   | .root _ => rfl
   | .step v s => by
@@ -39,8 +41,8 @@ theorem ok_idRen {Δ : Ctx} : Ok Δ (idRen (σ := σ) Δ) := by
   exact hv
 
 theorem coh_idRen {Δ : Ctx} : Coh id Δ (idRen (σ := σ) Δ) := by
-  refine ⟨fun v _ _ p => ?_, fun _ _ _ _ _ => rfl, fun _ y _ z _ _ hz => ?_,
-    fun _ y X z hy hyd hz => ?_, fun y _ z _ _ hz => ?_, fun y X z hy hyd hz => ?_⟩
+  refine ⟨fun v _ _ p => ?_, fun _ _ _ _ _ _ => rfl, fun _ y _ z _ _ hz => ?_,
+    fun _ y X z hy hyd hz _ => ?_, fun y _ z _ _ hz => ?_, fun y X z hy hyd hz => ?_⟩
   · rw [at_idRen]
     rfl
   · have hz' : y = z := hz
@@ -75,9 +77,14 @@ theorem WitE.comp_idRen {σ : Signature} {Δ : Ctx} (hO : ModalSys.Opt = true) :
       e.comp (Subst.idRen Δ) Subst.ok_idRen Subst.coh_idRen = e
   | .hide, _, he => False.elim he
   | .ren _, _, _ => rfl
+  | .absent, _, _ => rfl
+  | .val t, _, _ =>
+      (WitE.val_eq_of_sig (Term.subst_ren (Ctx.Le.refl Δ) (Subst.idRen Δ) Subst.ok_idRen
+        Subst.coh_idRen (fun v _ _ => Subst.at_idRen v) t)).trans
+        (congrArg WitE.val (Term.mono_refl _ t))
   | .tm z b, _, he => by
       obtain ⟨Z, hZ⟩ := he.1
-      rw [WitE.comp_tm _ _ _ hO hZ b]
+      rw [WitE.comp_tm _ _ _ hO hZ b rfl]
       refine WitE.tm_eq_of_sig ?_
       refine (Term.subst_congr _ (Subst.idS σ (Δ.optIn z)) _ Subst.ok_idS _ Subst.coh_idS
         (Subst.simT_of fun v U _ _ => ?_) b).trans

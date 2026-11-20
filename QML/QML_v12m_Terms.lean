@@ -96,6 +96,45 @@ mutual
     termination_by structural _ _ t => t
 end
 
+mutual
+  theorem Func.mono_inj {σ : Signature} {Γ Γ' : Ctx} (h : Γ.Le Γ') :
+      {n : ℕ} → {f g : Func σ Γ n} → Func.mono h f = Func.mono h g → f = g
+    | _, .F _, .F _, e => by cases e; rfl
+    | _, .eval f t, .eval g s, e => by
+        change Func.eval (Func.mono h f) (Term.mono h t) =
+          Func.eval (Func.mono h g) (Term.mono h s) at e
+        rw [Func.eval.injEq] at e
+        rw [Func.mono_inj h e.1, Term.mono_inj h e.2]
+    | _, .F _, .eval _ _, e => by cases e
+    | _, .eval _ _, .F _, e => by cases e
+
+  /-- ⭐Weakening is injective. -/
+  theorem Term.mono_inj {σ : Signature} {Γ Γ' : Ctx} (h : Γ.Le Γ') :
+      {T : VarType} → {a : Ann T} → {t s : Term σ Γ T a} → Term.mono h t = Term.mono h s → t = s
+    | _, _, .var _ _, .var _ _, e => by cases e; rfl
+    | _, _, .func f, .func g, e => by
+        change Term.func (Func.mono h f) = Term.func (Func.mono h g) at e
+        rw [Term.func.injEq] at e
+        rw [Func.mono_inj h e]
+    | _, _, .var _ _, .func _, e => by cases e
+    | _, _, .func _, .var _ _, e => by cases e
+    | _, _, .unit, .unit, _ => rfl
+    | _, _, .pair t₁ t₂, .pair s₁ s₂, e => by
+        change Term.pair (Term.mono h t₁) (Term.mono h t₂) =
+          Term.pair (Term.mono h s₁) (Term.mono h s₂) at e
+        rw [Term.pair.injEq] at e
+        rw [Term.mono_inj h e.1, Term.mono_inj h e.2]
+    | _, _, .boxtm t, .boxtm s, e => by
+        change Term.boxtm (Term.mono h.boxIn t) = Term.boxtm (Term.mono h.boxIn s) at e
+        rw [Term.boxtm.injEq] at e
+        rw [Term.mono_inj h.boxIn e]
+    | _, _, .diatm x _ t, .diatm _ _ s, e => by
+        change Term.diatm x _ (Term.mono (h.diaIn x) t) =
+          Term.diatm x _ (Term.mono (h.diaIn x) s) at e
+        rw [Term.diatm.injEq] at e
+        rw [Term.mono_inj (h.diaIn x) e]
+end
+
 /-- Weakening by a fresh root. -/
 def Term.weaken {σ : Signature} {Γ : Ctx} {r : Root} (hr : Γ (.root r) = none) (T : VarType)
     {S : VarType} {a : Ann S} (t : Term σ Γ S a) : Term σ (Γ.insert r T) S a :=

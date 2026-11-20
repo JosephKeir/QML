@@ -647,6 +647,8 @@ def witVal {Δ : Ctx} {w : M.frame.W} (env : M.Env Δ w) :
   | .tm z (A := A) b, X, h =>
       (h.2 : A = X) ▸ (if hz : (Δ.wit z).isSome then
         witPart env z (Option.some_get hz).symm b else Part.none)
+  | .absent, _, _ => Part.none
+  | .val (A := A) t, X, h => (h : A = X) ▸ Part.some (interp env t)
   | .hide, _, h => False.elim h
 
 theorem witVal_tm {Δ : Ctx} {w : M.frame.W} (env : M.Env Δ w) {z : VarSymb} {Z : VarType}
@@ -1197,12 +1199,19 @@ theorem witVal_mono {Δ Δ' : Ctx} {h : Δ.Le Δ'} {w : M.frame.W} {env : M.Env 
           Part.get_eq_of_mem (he ▸ Part.get_mem (show (env.wit z Z hZ).Dom from h₂))
             (show (env'.wit z Z (h.wit z Z hZ)).Dom from h₁)
         exact interp_mono (Env.optPush_agree hag hZ h₂ h₁ hc) b
+  | .absent, _, _ => rfl
+  | .val t, _, he => by
+      obtain rfl := he
+      change Part.some (interp env' (Term.mono h t)) = Part.some (interp env t)
+      rw [interp_mono hag t]
   | .hide, _, he => False.elim he
 
 theorem WitE.okW_of_mono {Δ Δ' : Ctx} {h : Δ.Le Δ'} (hwit : ∀ z, Δ'.wit z = Δ.wit z) :
     ∀ {e : WitE σ Δ} {X : VarType}, (e.mono h).OkW X → e.OkW X
   | .ren z, _, he => (hwit z).symm.trans he
   | .tm z _, _, he => ⟨he.1.imp fun _ hZ => (hwit z).symm.trans hZ, he.2⟩
+  | .absent, _, he => he
+  | .val _, _, he => he
   | .hide, _, he => he
 
 /-- Witness values are unchanged by a weakening that keeps the witnesses. -/

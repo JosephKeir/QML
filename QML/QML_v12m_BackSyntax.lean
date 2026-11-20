@@ -30,6 +30,9 @@ def set (θ : Subst σ Δ) (r : Root) (e : SubE σ Δ) : Subst σ Δ where
   ty v := if v = .root r then e else θ v
   wit := θ.wit
 
+instance noOptVal_set (θ : Subst σ Δ) [hθ : θ.NoOptVal] (r : Root) (e : SubE σ Δ) :
+    (θ.set r e).NoOptVal := ⟨hθ.noOpt⟩
+
 def setIdx (ι : VarSymb → VarSymb) (r : Root) (e : SubE σ Δ) : VarSymb → VarSymb :=
   fun i => if i.rt = r then e.idxAlong i.path else ι i
 
@@ -92,12 +95,12 @@ theorem coh_set {ι : VarSymb → VarSymb} {Γ : Ctx} {θ : Subst σ Δ} (hθ : 
       rw [at_set_ne hrt] at hz
       exact hc.openedToT y X z hy' hyd' hz)
   rotate_left
-  · intro hO y X hy p
+  · intro hO y X hy p hp
     change Γ.wit y = some X at hy
     have hrt : y.rt ≠ r := fun he' => by rw [hr.wit y he'] at hy; cases hy
     change (θ.wit y).idxAlong p = if (y.ext p).rt = r then _ else ι (y.ext p)
     rw [VarSymb.ext_rt, if_neg hrt]
-    exact hc.wit hO y X hy p
+    exact hc.wit hO y X hy p hp
   · intro hO y X z hy hyd hz
     change Γ.wit y = some X at hy
     have hne : VarSymb.step y .dia ≠ .root r := fun he' => by cases he'

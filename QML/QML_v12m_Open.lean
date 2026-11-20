@@ -152,8 +152,9 @@ theorem WFF.subst_ren {σ : Signature} : {ι : VarSymb → VarSymb} → {Γ Δ :
       exact key (ι x) (Subst.idx_ren hc hid hx).symm _ _ _ _
   | ι, Γ, Δ, d, hle, θ, hθ, hc, hΓ, hΔ, hid, .optx hO .arrow y hy φ, hw => by
       obtain ⟨X, hX⟩ := hy
+      have hwt : (θ.wit y).isWit = true := by rw [hw hO y X hX]; rfl
       have hιy : ι y = y := by
-        have h₁ := hc.wit hO y X hX []
+        have h₁ := hc.wit hO y X hX [] (WitE.lands_nil hwt)
         rw [hw hO y X hX] at h₁
         exact h₁.symm
       have key : ∀ (z : VarSymb) (_hz : y = z) (P : ∃ Z, Δ.wit z = some Z)
@@ -166,6 +167,7 @@ theorem WFF.subst_ren {σ : Signature} : {ι : VarSymb → VarSymb} → {Γ Δ :
         exact congrArg (WFF.optx hO .arrow y _)
           (WFF.subst_ren (hle.optIn y) (θ.optIn y y) p q _ _ (Subst.ren_optIn hid hw hO hX) φ
             (Subst.renW_optIn hw y))
+      rw [WFF.subst_optx_wit _ _ _ _ _ _ hO y _ φ hwt]
       exact key (ι y) hιy.symm _ _ _ _
   | ι, Γ, Δ, d, hle, θ, hθ, hc, hΓ, hΔ, hid, .optx hO .ident y hy φ, hw => by
       obtain ⟨X, hX⟩ := hy

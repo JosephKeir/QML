@@ -117,7 +117,7 @@ theorem sat_retS_wit_of_memW (hS : ModalSys.BStrong = true) (hRt : B.Routes hS)
   have hsat := sat_retS_wit_of_memW_boxed hS hRt hRX (N := N.packed) rfl _ _
     (fun s' K φ hφ => IH s' K φ (by
       unfold WFF.bodyRepl at hφ
-      rw [WFF.size_subst] at hφ
+      rw [WFF.size_subst (hno := ⟨fun _ => Or.inl rfl⟩)] at hφ
       exact hφ)) hp
   have hb := Model.sat_ret_map (B.canonEnv s i) (noProjLast s i) indCongr hS .nec
     (S := .wit N.packed Z) (unpackG N) _ Φ hsat
@@ -142,7 +142,7 @@ theorem sat_retS_nec_of_memW (hS : ModalSys.BStrong = true) (hW : ModalSys.BStro
   exact Model.sat_ret_unrealise _ hS .nec N t Term.unit Φ
     (sat_retS_wit_of_memW hS hRt hRX _ _ (fun s' K φ hφ => IH s' K φ (by
       unfold WFF.bodyRepl at hφ
-      rw [WFF.size_subst] at hφ
+      rw [WFF.size_subst (hno := ⟨fun _ => Or.inl rfl⟩)] at hφ
       exact hφ)) hp)
 
 /-- ⭐**Rows 3–4: `ret` along a witness at a necessary shape, membership ⇒ truth**: as
@@ -164,7 +164,7 @@ theorem sat_retxS_nec_of_memW (hS : ModalSys.BStrong = true) (hW : ModalSys.BStr
   exact Model.sat_ret_unrealise _ hS (.pos y hy) N t Term.unit Φ
     (sat_retxS_wit_of_memC hS hRX hy _ _ (fun s' K φ hφ => IH s' K φ (by
       unfold WFF.bodyRepl at hφ
-      rw [WFF.size_subst] at hφ
+      rw [WFF.size_subst (hno := ⟨fun _ => Or.inl rfl⟩)] at hφ
       exact hφ)) hp)
 
 /-- ⭐**The strong B cases of the truth lemma under rows 3–4**: as `strongTruth_of`, the

@@ -417,26 +417,26 @@ macro "kflag" : tactic => `(tactic| first
 /-- ⭐**Natural deduction into GK**, along any substitution into a presented context. -/
 theorem ofProof [ModalSys.GKBase] {Γ : Ctx} {Δ : List (WFF σ Γ 0)} {φ : WFF σ Γ 0}
     (p : Proof σ Γ Δ φ) : ∀ {Γ' : Ctx} [Γ'.Presented] {ι : VarSymb → VarSymb} (θ : Subst σ Γ')
-      (hθ : Subst.Ok Γ θ) (hc : Subst.Coh ι Γ θ) (hΓ : Γ.SlotsFrom 0),
+      [θ.NoOptVal] (hθ : Subst.Ok Γ θ) (hc : Subst.Coh ι Γ θ) (hΓ : Γ.SlotsFrom 0),
       Der σ Γ' (Δ.map (WFF.subst ι θ hθ hc hΓ Ctx.NoSlots.slots))
         (WFF.subst ι θ hθ hc hΓ Ctx.NoSlots.slots φ) := by
   induction p
   case ax Γ φ =>
-    intro Γ' _ ι θ hθ hc hΓ
+    intro Γ' _ ι θ _ hθ hc hΓ
     exact Der.ax List.mem_cons_self
   case weak Γ Δ φ ψ p ih =>
-    intro Γ' _ ι θ hθ hc hΓ
+    intro Γ' _ ι θ _ hθ hc hΓ
     exact (ih θ hθ hc hΓ).weaken (by lsub)
   case contr Γ Δ φ ψ p ih =>
-    intro Γ' _ ι θ hθ hc hΓ
+    intro Γ' _ ι θ _ hθ hc hΓ
     exact (ih θ hθ hc hΓ).weaken (by lsub)
   case exch Γ Δ₁ Δ₂ φ ψ χ p ih =>
-    intro Γ' _ ι θ hθ hc hΓ
+    intro Γ' _ ι θ _ hθ hc hΓ
     refine (ih θ hθ hc hΓ).weaken (fun a ha => ?_)
     simp only [List.map_append, List.map_cons, List.mem_append, List.mem_cons] at ha ⊢
     tauto
   case weak_ctx Γ Δ φ u T hu p ih =>
-    intro Γ' _ ι θ hθ hc hΓ
+    intro Γ' _ ι θ _ hθ hc hΓ
     have hle := Ctx.le_insert hu.root T
     have hΓ₀ := hΓ.of_le hle
     have key : ∀ ψ : WFF σ Γ 0, WFF.subst ι θ hθ hc hΓ Ctx.NoSlots.slots
@@ -448,40 +448,40 @@ theorem ofProof [ModalSys.GKBase] {Γ : Ctx} {Δ : List (WFF σ Γ 0)} {φ : WFF
       key]
     exact ih θ (hθ.restrict hle) (hc.restrict hle) hΓ₀
   case and_intro Γ Δ φ ψ p q ihp ihq =>
-    intro Γ' _ ι θ hθ hc hΓ
+    intro Γ' _ ι θ _ hθ hc hΓ
     exact Der.and_intro (ihp θ hθ hc hΓ) (ihq θ hθ hc hΓ)
   case and_elim_l Γ Δ φ ψ p ih =>
-    intro Γ' _ ι θ hθ hc hΓ
+    intro Γ' _ ι θ _ hθ hc hΓ
     exact Der.and_elim_l (ih θ hθ hc hΓ)
   case and_elim_r Γ Δ φ ψ p ih =>
-    intro Γ' _ ι θ hθ hc hΓ
+    intro Γ' _ ι θ _ hθ hc hΓ
     exact Der.and_elim_r (ih θ hθ hc hΓ)
   case or_intro_l Γ Δ φ ψ p ih =>
-    intro Γ' _ ι θ hθ hc hΓ
+    intro Γ' _ ι θ _ hθ hc hΓ
     exact Der.or_intro_l _ (ih θ hθ hc hΓ)
   case or_intro_r Γ Δ φ ψ p ih =>
-    intro Γ' _ ι θ hθ hc hΓ
+    intro Γ' _ ι θ _ hθ hc hΓ
     exact Der.or_intro_r _ (ih θ hθ hc hΓ)
   case or_elim Γ Δ φ ψ χ p q r ihp ihq ihr =>
-    intro Γ' _ ι θ hθ hc hΓ
+    intro Γ' _ ι θ _ hθ hc hΓ
     exact Der.or_elim (ihp θ hθ hc hΓ) (ihq θ hθ hc hΓ) (ihr θ hθ hc hΓ)
   case imp_intro Γ Δ φ ψ p ih =>
-    intro Γ' _ ι θ hθ hc hΓ
+    intro Γ' _ ι θ _ hθ hc hΓ
     exact Der.imp_intro (ih θ hθ hc hΓ)
   case imp_elim Γ Δ φ ψ p q ihp ihq =>
-    intro Γ' _ ι θ hθ hc hΓ
+    intro Γ' _ ι θ _ hθ hc hΓ
     exact Der.imp_elim (ihp θ hθ hc hΓ) (ihq θ hθ hc hΓ)
   case top_intro =>
-    intro Γ' _ ι θ hθ hc hΓ
+    intro Γ' _ ι θ _ hθ hc hΓ
     exact Der.top_intro
   case bot_elim Γ Δ φ p ih =>
-    intro Γ' _ ι θ hθ hc hΓ
+    intro Γ' _ ι θ _ hθ hc hΓ
     exact Der.bot_elim _ (ih θ hθ hc hΓ)
   case lem =>
-    intro Γ' _ ι θ hθ hc hΓ
+    intro Γ' _ ι θ _ hθ hc hΓ
     exact Der.lem _
   case all_intro Γ _ Δ u T hu φ p ih =>
-    intro Γ' _ ι θ hθ hc hΓ
+    intro Γ' _ ι θ _ hθ hc hΓ
     have hΓ' : Γ'.SlotsFrom 0 := Ctx.NoSlots.slots
     have hu' : Γ'.RootFresh (.free (Ctx.Presented.bound Γ')) := Ctx.Presented.fresh_bound _ le_rfl
     have ih' := ih (Γ' := Γ'.insert (.free (Ctx.Presented.bound Γ')) T)
@@ -495,16 +495,16 @@ theorem ofProof [ModalSys.GKBase] {Γ : Ctx} {Δ : List (WFF σ Γ 0)} {φ : WFF
     rw [← WFF.subst_bindFree θ hθ hc hΓ hΓ' hu hu' T φ] at this
     exact this
   case all_elim Γ _ Δ T φ a t p ih =>
-    intro Γ' _ ι θ hθ hc hΓ
+    intro Γ' _ ι θ _ hθ hc hΓ
     rw [WFF.subst_instantiate θ hθ hc hΓ Ctx.NoSlots.slots t φ]
     exact Der.all_elim T _ (ih θ hθ hc hΓ)
   case ex_intro Γ _ Δ T φ a t p ih =>
-    intro Γ' _ ι θ hθ hc hΓ
+    intro Γ' _ ι θ _ hθ hc hΓ
     have ih' := ih θ hθ hc hΓ
     rw [WFF.subst_instantiate θ hθ hc hΓ Ctx.NoSlots.slots t φ] at ih'
     exact Der.ex_intro T _ ih'
   case ex_elim Γ _ Δ u T hu φ ψ p q ihp ihq =>
-    intro Γ' _ ι θ hθ hc hΓ
+    intro Γ' _ ι θ _ hθ hc hΓ
     have hΓ' : Γ'.SlotsFrom 0 := Ctx.NoSlots.slots
     have hu' : Γ'.RootFresh (.free (Ctx.Presented.bound Γ')) := Ctx.Presented.fresh_bound _ le_rfl
     have ihp' := ihp θ hθ hc hΓ
@@ -520,16 +520,16 @@ theorem ofProof [ModalSys.GKBase] {Γ : Ctx} {Δ : List (WFF σ Γ 0)} {φ : WFF
     rw [WFF.subst_bindFree θ hθ hc hΓ hΓ' hu hu' T φ] at ihp'
     exact Der.ex_elim _ T hu' ihp' ihq'
   case eq_intro Γ Δ t =>
-    intro Γ' _ ι θ hθ hc hΓ
+    intro Γ' _ ι θ _ hθ hc hΓ
     exact Der.eq_intro _
   case eq_elim Γ _ Δ φ t s p q ihp ihq =>
-    intro Γ' _ ι θ hθ hc hΓ
+    intro Γ' _ ι θ _ hθ hc hΓ
     have ihq' := ihq θ hθ hc hΓ
     rw [WFF.subst_instantiate θ hθ hc hΓ Ctx.NoSlots.slots t φ] at ihq'
     rw [WFF.subst_instantiate θ hθ hc hΓ Ctx.NoSlots.slots s φ]
     exact Der.eq_elim _ _ _ (ihp θ hθ hc hΓ) ihq'
   case pair_elim Γ₀ _ A B u₁ u₂ z hu hz₁ hu₁ hu₂ hzf Δ φ p ih =>
-    intro Γ' _ ι θ hθ hc hΓ
+    intro Γ' _ ι θ _ hθ hc hΓ
     have hΓ₀ : Γ₀.SlotsFrom 0 := Ctx.NoSlots.slots
     have hΓ' : Γ'.SlotsFrom 0 := Ctx.NoSlots.slots
     have key := fun χ => WFF.subst_bindPair u₁ u₂ z hu hz₁ hu₁ hu₂ hzf hΓ₀ hΓ' A B θ hθ hc χ
@@ -538,7 +538,7 @@ theorem ofProof [ModalSys.GKBase] {Γ : Ctx} {Δ : List (WFF σ Γ 0)} {φ : WFF
     exact ih (θ.pairSplit u₁ u₂ z) (Subst.ok_pairSplit hzf hθ)
       (Subst.coh_pairSplit hu hz₁ hu₁ hu₂ hzf hθ hc) ((hΓ₀.insertFree u₁ A).insertFree u₂ B)
   case K_box Γ Δ φ p ih =>
-    intro Γ' _ ι θ hθ hc hΓ
+    intro Γ' _ ι θ _ hθ hc hΓ
     have e : (Δ.map fun ψ => WFF.box (Γ := Γ) ψ).map (WFF.subst ι θ hθ hc hΓ Ctx.NoSlots.slots) =
         (Δ.map (WFF.subst ι θ.box (Subst.ok_box hθ) (Subst.coh_box hθ hc) hΓ.boxIn
           Ctx.NoSlots.slots)).map fun ψ => WFF.box (Γ := Γ') ψ := by
@@ -547,7 +547,7 @@ theorem ofProof [ModalSys.GKBase] {Γ : Ctx} {Δ : List (WFF σ Γ 0)} {φ : WFF
     rw [e]
     exact Der.K_box (ih θ.box (Subst.ok_box hθ) (Subst.coh_box hθ hc) hΓ.boxIn)
   case K_dia Γ x hx Δ₁ Δ₂ φ ψ p ih =>
-    intro Γ' _ ι θ hθ hc hΓ
+    intro Γ' _ ι θ _ hθ hc hΓ
     have hw : (θ.at x).idxAlong [] = ι x := hx.elim fun _ hX => hc x _ hX []
     have hwx : ∃ X, Γ'.ref (ι x) = some (.VTypeDia X) :=
       hx.elim fun _ hX => SubE.ref_witness (Subst.okRef_at hθ hX) hw
@@ -572,10 +572,10 @@ theorem ofProof [ModalSys.GKBase] {Γ : Ctx} {Δ : List (WFF σ Γ 0)} {φ : WFF
     rw [e]
     exact Der.K_dia (ι x) hwx ih'
   case D_box Γ Δ hD p ih =>
-    intro Γ' _ ι θ hθ hc hΓ
+    intro Γ' _ ι θ _ hθ hc hΓ
     exact Der.D_box hD (ih θ hθ hc hΓ)
   case four_box Γ _ hF Δ φ p ih =>
-    intro Γ' _ ι θ hθ hc hΓ
+    intro Γ' _ ι θ _ hθ hc hΓ
     have e := subst_cp4 θ hθ hc hΓ [φ]
     simp only [cp4, dif_pos hF, List.map_cons, List.map_nil, List.cons.injEq, and_true] at e
     have e' : WFF.subst ι θ hθ hc hΓ Ctx.NoSlots.slots
@@ -586,7 +586,7 @@ theorem ofProof [ModalSys.GKBase] {Γ : Ctx} {Δ : List (WFF σ Γ 0)} {φ : WFF
     rw [e']
     exact Der.four_box hF (ih θ hθ hc hΓ)
   case four_dia Γ _ hF Δ x hx φ p ih =>
-    intro Γ' _ ι θ hθ hc hΓ
+    intro Γ' _ ι θ _ hθ hc hΓ
     have hw : (θ.at x).idxAlong [] = ι x := hx.elim fun _ hX => hc x _ hX []
     have hwx : ∃ X, Γ'.ref (ι x) = some (.VTypeDia X) :=
       hx.elim fun _ hX => SubE.ref_witness (Subst.okRef_at hθ hX) hw
@@ -603,19 +603,19 @@ theorem ofProof [ModalSys.GKBase] {Γ : Ctx} {Δ : List (WFF σ Γ 0)} {φ : WFF
     rw [e']
     exact Der.four_dia hF (ι x) hwx (ih θ hθ hc hΓ)
   case T_box Γ _ hT Δ φ p ih =>
-    intro Γ' _ ι θ hθ hc hΓ
+    intro Γ' _ ι θ _ hθ hc hΓ
     rw [← WFF.collapse_subst (Ctx.collapses_boxIn_self hT _) (Ctx.collapses_boxIn_self hT Γ')
       θ.box (Subst.ok_box hθ) (Subst.coh_box hθ hc) θ hθ hc hΓ.boxIn hΓ Ctx.NoSlots.slots
       Ctx.NoSlots.slots (Subst.corr_box_self hT hθ) φ fun _ => Subst.corrW_box_self hT hθ]
     exact Der.T_box hT (ih θ hθ hc hΓ)
   case dia_bot Γ Δ x hx p ih =>
-    intro Γ' _ ι θ hθ hc hΓ
+    intro Γ' _ ι θ _ hθ hc hΓ
     have hw : (θ.at x).idxAlong [] = ι x := hx.elim fun _ hX => hc x _ hX []
     have hwx : ∃ X, Γ'.ref (ι x) = some (.VTypeDia X) :=
       hx.elim fun _ hX => SubE.ref_witness (Subst.okRef_at hθ hX) hw
     exact Der.dia_bot (ι x) hwx (ih θ hθ hc hΓ)
   case K_opt Γ hO κ y hy Δ₁ Δ₂ φ ψ p ih =>
-    intro Γ' _ ι θ hθ hc hΓ
+    intro Γ' _ ι θ _ hθ hc hΓ
     cases κ with
     | ident =>
         have hwy : ∃ X, Γ'.witT (ι y) = some X :=
@@ -640,25 +640,35 @@ theorem ofProof [ModalSys.GKBase] {Γ : Ctx} {Δ : List (WFF σ Γ 0)} {φ : WFF
                   WFF.subst_optInT_mono θ hθ hc hX hΓ Ctx.NoSlots.slots Ctx.NoSlots.slots χ)
               ih'))
     | arrow =>
+        obtain ⟨X, hX⟩ := id hy
+        have hwt : (θ.wit y).isWit = true := Subst.NoOptVal.isWit hθ hO hX
         have hwy : ∃ X, Γ'.wit (ι y) = some X :=
-          hy.elim fun X hX => WitE.wit_of (hθ.wit hO y X hX) (hc.wit hO y X hX [])
-        obtain ⟨X, hX⟩ := hy
-        have hθy := Subst.ok_optIn hθ hO hX (hc.wit hO y X hX [])
-        have hcy := Subst.coh_optIn hθ hc hO hX
+          WitE.wit_of (hθ.wit hO y X hX) hwt (hc.wit hO y X hX [] (WitE.lands_nil hwt))
+        have hθy := Subst.ok_optIn hθ hO hX (hc.wit hO y X hX [] (WitE.lands_nil hwt)) hwt
+        have hcy := Subst.coh_optIn hθ hc hO hX hwt
         have ih' := ih (θ.optIn y (ι y)) hθy hcy (hΓ.optIn y)
-        exact Der.castHyps (by simp only [List.map_cons, List.map_append, List.map_map]; rfl)
-          (Der.K_opt (Γ := Γ') hO .arrow (ι y) hwy
-            (Δ₁ := Δ₁.map (WFF.subst ι θ hθ hc hΓ Ctx.NoSlots.slots))
-            (Δ₂ := Δ₂.map (WFF.subst ι (θ.optIn y (ι y)) hθy hcy (hΓ.optIn y) Ctx.NoSlots.slots))
-            (Der.castHyps
-              (by
-                simp only [List.map_cons, List.map_append, List.map_map]
-                congr 2
-                exact List.map_congr_left fun χ _ =>
-                  WFF.subst_optIn_mono θ hθ hc hO hX hΓ Ctx.NoSlots.slots Ctx.NoSlots.slots χ)
-              ih'))
+        exact Der.conv (WFF.subst_optx_wit _ _ _ _ _ _ hO y hy φ hwt).symm
+          (Der.castHyps
+            (by
+              simp only [List.map_cons, List.map_append, List.map_map]
+              refine congrArg₂ List.cons (WFF.subst_optx_wit _ _ _ _ _ _ hO y hy ψ hwt).symm ?_
+              refine congrArg (fun L => L ++ List.map _ Δ₁) ?_
+              exact List.map_congr_left fun χ (_ : χ ∈ Δ₂) =>
+                (congrArg WFF.neg (WFF.subst_optx_wit _ _ _ _ _ _ hO y hy χ.neg hwt)).symm)
+            (Der.K_opt (Γ := Γ') hO .arrow (ι y) hwy
+              (Δ₁ := Δ₁.map (WFF.subst ι θ hθ hc hΓ Ctx.NoSlots.slots))
+              (Δ₂ := Δ₂.map (WFF.subst ι (θ.optIn y (ι y)) hθy hcy (hΓ.optIn y)
+                Ctx.NoSlots.slots))
+              (Der.castHyps
+                (by
+                  simp only [List.map_cons, List.map_append, List.map_map]
+                  congr 2
+                  exact List.map_congr_left fun χ _ =>
+                    WFF.subst_optIn_mono θ hθ hc hO hX hΓ Ctx.NoSlots.slots Ctx.NoSlots.slots
+                      hwt χ)
+                ih')))
   case opt_bot Γ Δ hO κ y hy p ih =>
-    intro Γ' _ ι θ hθ hc hΓ
+    intro Γ' _ ι θ _ hθ hc hΓ
     cases κ with
     | ident =>
         exact Der.opt_bot hO .ident (ι y)
@@ -668,11 +678,13 @@ theorem ofProof [ModalSys.GKBase] {Γ : Ctx} {Δ : List (WFF σ Γ 0)} {φ : WFF
             exact ⟨Y, Ctx.witT_of hT hO' hY⟩)
           (ih θ hθ hc hΓ)
     | arrow =>
+        obtain ⟨X, hX⟩ := id hy
+        have hwt : (θ.wit y).isWit = true := Subst.NoOptVal.isWit hθ hO hX
         exact Der.opt_bot hO .arrow (ι y)
-          (hy.elim fun X hX => WitE.wit_of (hθ.wit hO y X hX) (hc.wit hO y X hX []))
-          (ih θ hθ hc hΓ)
+          (WitE.wit_of (hθ.wit hO y X hX) hwt (hc.wit hO y X hX [] (WitE.lands_nil hwt)))
+          (Der.conv (WFF.subst_optx_wit _ _ _ _ _ _ hO y hy .bot hwt) (ih θ hθ hc hΓ))
   case opt_reopen Γ Δ hO κ y hy ψ p ih =>
-    intro Γ' _ ι θ hθ hc hΓ
+    intro Γ' _ ι θ _ hθ hc hΓ
     cases κ with
     | ident =>
         exact Der.conv
@@ -685,24 +697,26 @@ theorem ofProof [ModalSys.GKBase] {Γ : Ctx} {Δ : List (WFF σ Γ 0)} {φ : WFF
               hc.openedToT y X (ι y) h.1 h.2 (hc y _ (Ctx.witT_spec h.1).2.2 []))
             (ih θ hθ hc hΓ))
     | arrow =>
+        obtain ⟨X, hX, hXd⟩ := id hy
+        have hwt : (θ.wit y).isWit = true := Subst.NoOptVal.isWit hθ hO hX
         exact Der.conv
           (by
-            obtain ⟨X, hX, hXd⟩ := hy
+            rw [WFF.subst_optx_wit _ _ _ _ _ _ hO y _ _ hwt]
             exact congrArg (WFF.optx hO .arrow (ι y) _)
-              (WFF.subst_optIn_mono θ hθ hc hO hX hΓ Ctx.NoSlots.slots Ctx.NoSlots.slots
+              (WFF.subst_optIn_mono θ hθ hc hO hX hΓ Ctx.NoSlots.slots Ctx.NoSlots.slots hwt
                 ψ).symm)
           (Der.opt_reopen hO .arrow (ι y)
-            (hy.elim fun X h => hc.openedTo hO y X (ι y) h.1 h.2 (hc.wit hO y X h.1 []))
+            (hc.openedTo hO y X (ι y) hX hXd (hc.wit hO y X hX [] (WitE.lands_nil hwt)) hwt)
             (ih θ hθ hc hΓ))
   case dia_opt Γ Δ hO u hu φ p ih =>
-    intro Γ' _ ι θ hθ hc hΓ
+    intro Γ' _ ι θ _ hθ hc hΓ
     have hw : (θ.at u).idxAlong [] = ι u := hu.elim fun _ hX => hc u _ hX []
     have hwu : ∃ X, Γ'.ref (ι u) = some (.VTypeDia X) :=
       hu.elim fun _ hX => SubE.ref_witness (Subst.okRef_at hθ hX) hw
     exact Der.conv (WFF.subst_diaOpt θ hθ hc hO hu hw hwu hΓ Ctx.NoSlots.slots φ).symm
       (Der.dia_opt hO (ι u) hwu (ih θ hθ hc hΓ))
   case opt_dia Γ Δ hO u hu φ p ih =>
-    intro Γ' _ ι θ hθ hc hΓ
+    intro Γ' _ ι θ _ hθ hc hΓ
     have hw : (θ.at u).idxAlong [] = ι u := hu.elim fun _ hX => hc u _ hX []
     have hwu : ∃ X, Γ'.ref (ι u) = some (.VTypeDia X) :=
       hu.elim fun _ hX => SubE.ref_witness (Subst.okRef_at hθ hX) hw

@@ -550,6 +550,9 @@ noncomputable def eS (σ : Signature) (Δ : Ctx) (g : VarSymb → LEnt σ) : Sub
   | .step u s => if s.isStruct then .hide else entOf Δ (g (.step u s))
   | .root _ => .hide
 
+instance (σ : Signature) (Δ : Ctx) (g : VarSymb → LEnt σ) : (eS σ Δ g).NoOptVal :=
+  ⟨fun _ => Or.inr rfl⟩
+
 /-- Where an entry sends annotation indices below it. -/
 def entIdx : LEnt σ → List Step → VarSymb
   | .inl w, k => w.ext k

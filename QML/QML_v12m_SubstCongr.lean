@@ -441,6 +441,20 @@ theorem Sim.idx {X : VarType} {e e' : WitE σ Δ} (h : Sim X e e') :
     e.idxAlong [] = e'.idxAlong [] := by
   cases h <;> rfl
 
+theorem Sim.isWit {X : VarType} {e e' : WitE σ Δ} (h : Sim X e e') : e.isWit = e'.isWit := by
+  cases h <;> rfl
+
+theorem Sim.isVal {X : VarType} {e e' : WitE σ Δ} (h : Sim X e e') : e.isVal = e'.isVal := by
+  cases h <;> rfl
+
+/-- Optional values agree only when equal. -/
+theorem Sim.eq_of_isVal {X : VarType} {e e' : WitE σ Δ} (h : Sim X e e') (hv : e.isVal = true) :
+    e = e' := by
+  cases h with
+  | refl => rfl
+  | eta_ren => cases hv
+  | ren_eta => cases hv
+
 theorem Sim.optBody {X : VarType} {z : VarSymb} {e e' : WitE σ Δ} (h : Sim X e e')
     (hw : e.idxAlong [] = z) : SubE.Sim X (e.optBody z) (e'.optBody z) := by
   cases h with
@@ -631,6 +645,23 @@ theorem sim_optIn {Γ : Ctx} {θ θ' : Subst σ Δ} (hs : Sim Γ θ θ') (hO : M
     rw [Subst.at_nonproj θ hlp, Subst.at_nonproj θ' hlp] at h₁
     exact h₁.mono _
 
+theorem sim_optVal {Γ : Ctx} {θ θ' : Subst σ Δ} (hs : Sim Γ θ θ') (hO : ModalSys.Opt = true)
+    {y : VarSymb} {X : VarType} (hy : Γ.wit y = some X) (hv : (θ.wit y).isVal = true) :
+    Sim (Γ.optIn y) (θ.optVal y) (θ'.optVal y) := by
+  refine sim_of ?_ fun hO' y' X' hy' => hs.wit hO' y' X' hy'
+  intro v U hlp hv'
+  by_cases hc : v = .step y .dia
+  · subst hc
+    rw [Ctx.optIn_content hy] at hv'
+    cases hv'
+    rw [optVal_content, optVal_content, (hs.wit hO y X hy).eq_of_isVal hv]
+    exact .refl _
+  · rw [Ctx.optIn_ne hc] at hv'
+    rw [optVal_ne θ hc, optVal_ne θ' hc]
+    have h₁ := hs v U ((Ctx.ref_nonproj Γ hlp).trans hv')
+    rw [Subst.at_nonproj θ hlp, Subst.at_nonproj θ' hlp] at h₁
+    exact h₁
+
 theorem sim_optInT {Γ : Ctx} {θ θ' : Subst σ Δ} (hs : Sim Γ θ θ') {y z : VarSymb} {X : VarType}
     (hy : Γ.witT y = some X) (hw : (θ.at y).idxAlong [] = z) :
     Sim (Γ.optInT y) (θ.optInT y z) (θ'.optInT y z) := by
@@ -779,20 +810,36 @@ theorem WFF.subst_congr : {ι ι' : VarSymb → VarSymb} → {Γ Δ : Ctx} → {
       exact key (ι' x) (Subst.idx_eq hc hc' hs hx) _ _ _ _
   | ι, ι', Γ, Δ, _, d', θ, θ', hθ, hθ', hc, hc', hΓ, hΔ, hs, .optx hO .arrow y hy φ => by
       obtain ⟨X, hX⟩ := hy
-      have hw : (θ.wit y).idxAlong [] = ι y := hc.wit hO y X hX []
-      have hy' : ι' y = ι y :=
-        ((hc'.wit hO y X hX []).symm.trans (hs.wit hO y X hX).idx.symm).trans hw
-      have key : ∀ (z : VarSymb) (_hz : z = ι y) (P : ∃ Z, Δ.wit z = some Z)
-          (p : Subst.Ok (Γ.optIn y) (θ'.optIn y z))
-          (q : Subst.Coh ι' (Γ.optIn y) (θ'.optIn y z)) (hΔz : (Δ.optIn z).SlotsFrom d'),
-          WFF.subst ι θ hθ hc hΓ hΔ (.optx hO .arrow y ⟨X, hX⟩ φ) =
-            .optx hO .arrow z P (WFF.subst ι' (θ'.optIn y z) p q (hΓ.optIn y) hΔz φ) := by
-        intro z hz P p q hΔz
-        subst hz
-        exact congrArg (WFF.optx hO .arrow (ι y) _) (WFF.subst_congr (θ.optIn y (ι y))
-          (θ'.optIn y (ι y)) (Subst.ok_optIn hθ hO hX hw) p (Subst.coh_optIn hθ hc hO hX) q
-          (hΓ.optIn y) hΔz (Subst.sim_optIn hs hO hX hw) φ)
-      exact key (ι' y) hy' _ _ _ _
+      have hsw := hs.wit hO y X hX
+      by_cases hwt : (θ.wit y).isWit = true
+      · have hwt' : (θ'.wit y).isWit = true := hsw.isWit ▸ hwt
+        have hw : (θ.wit y).idxAlong [] = ι y := hc.wit hO y X hX [] (WitE.lands_nil hwt)
+        have hy' : ι' y = ι y :=
+          ((hc'.wit hO y X hX [] (WitE.lands_nil hwt')).symm.trans hsw.idx.symm).trans hw
+        have key : ∀ (z : VarSymb) (_hz : z = ι y) (P : ∃ Z, Δ.wit z = some Z)
+            (p : Subst.Ok (Γ.optIn y) (θ'.optIn y z))
+            (q : Subst.Coh ι' (Γ.optIn y) (θ'.optIn y z)) (hΔz : (Δ.optIn z).SlotsFrom d'),
+            WFF.subst ι θ hθ hc hΓ hΔ (.optx hO .arrow y ⟨X, hX⟩ φ) =
+              .optx hO .arrow z P (WFF.subst ι' (θ'.optIn y z) p q (hΓ.optIn y) hΔz φ) := by
+          intro z hz P p q hΔz
+          subst hz
+          rw [WFF.subst_optx_wit _ _ _ _ _ _ hO y _ φ hwt]
+          exact congrArg (WFF.optx hO .arrow (ι y) _) (WFF.subst_congr (θ.optIn y (ι y))
+            (θ'.optIn y (ι y)) (Subst.ok_optIn hθ hO hX hw hwt) p
+            (Subst.coh_optIn hθ hc hO hX hwt) q (hΓ.optIn y) hΔz (Subst.sim_optIn hs hO hX hw) φ)
+        rw [WFF.subst_optx_wit _ _ _ _ _ _ hO y _ φ hwt']
+        exact key (ι' y) hy' _ _ _ _
+      · have hwt₀ : (θ.wit y).isWit = false := Bool.eq_false_iff.mpr hwt
+        have hwt' : (θ'.wit y).isWit = false := hsw.isWit ▸ hwt₀
+        by_cases hv : (θ.wit y).isVal = true
+        · have hv' : (θ'.wit y).isVal = true := hsw.isVal ▸ hv
+          rw [WFF.subst_optx_val _ _ _ _ _ _ hO y _ φ hwt₀ hv,
+            WFF.subst_optx_val _ _ _ _ _ _ hO y _ φ hwt' hv']
+          exact WFF.subst_congr _ _ _ _ _ _ _ _ (Subst.sim_optVal hs hO hX hv) φ
+        · have hv₀ : (θ.wit y).isVal = false := Bool.eq_false_iff.mpr hv
+          have hv' : (θ'.wit y).isVal = false := hsw.isVal ▸ hv₀
+          rw [WFF.subst_optx_absent _ _ _ _ _ _ hO y _ φ hwt₀ hv₀,
+            WFF.subst_optx_absent _ _ _ _ _ _ hO y _ φ hwt' hv']
   | ι, ι', Γ, Δ, _, d', θ, θ', hθ, hθ', hc, hc', hΓ, hΔ, hs, .optx hO .ident y hy φ => by
       obtain ⟨X, hX⟩ := hy
       have hr := (Ctx.witT_spec hX).2.2

@@ -390,6 +390,9 @@ def diaAbsA (σ : Signature) (Δ : Ctx) (x : VarSymb) : Subst σ Δ where
   | .step u .keep => .ren (.step u .keep)
   | _ => .hide
 
+instance (σ : Signature) (Δ : Ctx) (x : VarSymb) : (diaAbsA σ Δ x).NoOptVal :=
+  ⟨fun _ => Or.inr rfl⟩
+
 variable {Γ : Ctx} {x : VarSymb} {A : VarType}
 
 /-- ⭐The view's entries at an arbitrary witness: the content, or a `□`-view entry not below it.

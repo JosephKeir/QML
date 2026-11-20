@@ -31,7 +31,7 @@ theorem Subst.CorrW.single {k : ℕ} {Λ Ω Ω' : Ctx} {r : Root} {T : VarType}
       intro y X hy z hzi
       have hz : y = z := hzi
       subst hz
-      refine ⟨rfl, X, hle.wit y X hy, ?_⟩
+      refine ⟨rfl, rfl, rfl, X, hle.wit y X hy, ?_⟩
       change SubE.Sim X (SubE.ren (.step (y.collapse k) .dia))
         (SubE.ren ((VarSymb.step y .dia).collapse (k + 1)))
       rw [VarSymb.collapse_level_succ rfl]

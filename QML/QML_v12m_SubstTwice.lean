@@ -138,8 +138,8 @@ theorem Subst.corrW_box_self {σ : Signature} {Γ Δ : Ctx} (hT : ModalSys.T = t
   obtain ⟨-, hk, hr⟩ := Ctx.boxIn_wit.mp hy
   have he := Subst.okRef_at hθ hr
   have hzi' : (θ.at y).idxAlong [] = z := (SubE.idxAlong_toWit hO hk [] he).symm.trans hzi
-  refine ⟨hzi', ?_⟩
-  obtain ⟨Z, hZ⟩ := WitE.wit_of (SubE.okW_toWit hO hk he) hzi
+  refine ⟨SubE.isWit_toWit hO hk he, hzi', ?_⟩
+  obtain ⟨Z, hZ⟩ := WitE.wit_of (SubE.okW_toWit hO hk he) (SubE.isWit_toWit hO hk he) hzi
   refine ⟨Z, hZ, ?_⟩
   change SubE.Sim X ((θ.at y).atBody z) (((θ.at y).toWit.optBody z).collapse _)
   rw [SubE.toWit_optBody_collapse_self hT hO hZ he hzi']
@@ -566,40 +566,169 @@ theorem WitE.tm_eq_of_sig {σ : Signature} {Δ : Ctx} {z : VarSymb} {A : VarType
   cases h
   rfl
 
+theorem SubE.mono_rfl {σ : Signature} {Δ : Ctx} (h : Δ.Le Δ) : ∀ e : SubE σ Δ, e.mono h = e
+  | .hide => rfl
+  | .ren _ => rfl
+  | .tm s => congrArg SubE.tm (Term.mono_refl h s)
+
+theorem WitE.mono_rfl {σ : Signature} {Δ : Ctx} (h : Δ.Le Δ) : ∀ e : WitE σ Δ, e.mono h = e
+  | .hide => rfl
+  | .ren _ => rfl
+  | .tm z b => congrArg (WitE.tm z) (Term.mono_refl _ b)
+  | .absent => rfl
+  | .val t => congrArg WitE.val (Term.mono_refl _ t)
+
+theorem WitE.val_eq_of_sig {σ : Signature} {Δ : Ctx} {A : VarType} {a a' : Ann A}
+    {t : Term σ Δ A a} {t' : Term σ Δ A a'}
+    (h : (⟨a, t⟩ : Σ c, Term σ Δ A c) = ⟨a', t'⟩) : WitE.val t = WitE.val t' := by
+  cases h
+  rfl
+
 namespace WitE
 
 variable {σ : Signature} {ι₂ : VarSymb → VarSymb} {Δ₁ Δ₂ : Ctx}
 
 /-- Push a witness entry over `Δ₁` through `θ₂`: a witness to its entry, a body substituted in the
-    witness's view, its new name the index map's (as `SubE.comp`). -/
+    witness's view (or, where `θ₂` reads the witness as an optional value, the body read at it),
+    its new name the index map's (as `SubE.comp`); an optional value to the value pushed. -/
 def comp (θ₂ : Subst σ Δ₂) (hθ₂ : Subst.Ok Δ₁ θ₂) (hc₂ : Subst.Coh ι₂ Δ₁ θ₂) :
     WitE σ Δ₁ → WitE σ Δ₂
   | .hide => .hide
   | .ren z => θ₂.wit z
   | .tm z b =>
       if h : ModalSys.Opt = true ∧ (Δ₁.wit z).isSome = true then
-        .tm (ι₂ z) (Term.subst ι₂ (θ₂.optIn z (ι₂ z))
-          (Subst.ok_optIn hθ₂ h.1 (Option.some_get h.2).symm
-            (hc₂.wit h.1 z _ (Option.some_get h.2).symm []))
-          (Subst.coh_optIn hθ₂ hc₂ h.1 (Option.some_get h.2).symm) b)
+        if hw : (θ₂.wit z).isWit = true then
+          .tm (ι₂ z) (Term.subst ι₂ (θ₂.optIn z (ι₂ z))
+            (Subst.ok_optIn hθ₂ h.1 (Option.some_get h.2).symm
+              (hc₂.wit h.1 z _ (Option.some_get h.2).symm [] (WitE.lands_nil hw)) hw)
+            (Subst.coh_optIn hθ₂ hc₂ h.1 (Option.some_get h.2).symm hw) b)
+        else if hv : (θ₂.wit z).isVal = true then
+          .val (Term.subst ι₂ (θ₂.optVal z)
+            (Subst.ok_optVal hθ₂ h.1 (Option.some_get h.2).symm hv)
+            (Subst.coh_optVal hθ₂ hc₂ h.1 (Option.some_get h.2).symm hv) b)
+        else .absent
       else .hide
+  | .absent => .absent
+  | .val t => .val (Term.subst ι₂ θ₂ hθ₂ hc₂ t)
 
 variable (θ₂ : Subst σ Δ₂) (hθ₂ : Subst.Ok Δ₁ θ₂) (hc₂ : Subst.Coh ι₂ Δ₁ θ₂)
 
 theorem comp_tm (hO : ModalSys.Opt = true) {z : VarSymb} {X : VarType} (hz : Δ₁.wit z = some X)
-    {A : VarType} {a : Ann A} (b : Term σ (Δ₁.optIn z) A a) :
+    {A : VarType} {a : Ann A} (b : Term σ (Δ₁.optIn z) A a) (hw : (θ₂.wit z).isWit = true) :
     (WitE.tm z b).comp θ₂ hθ₂ hc₂ = .tm (ι₂ z) (Term.subst ι₂ (θ₂.optIn z (ι₂ z))
-      (Subst.ok_optIn hθ₂ hO hz (hc₂.wit hO z X hz [])) (Subst.coh_optIn hθ₂ hc₂ hO hz) b) :=
-  dif_pos ⟨hO, by rw [hz]; rfl⟩
+      (Subst.ok_optIn hθ₂ hO hz (hc₂.wit hO z X hz [] (WitE.lands_nil hw)) hw)
+      (Subst.coh_optIn hθ₂ hc₂ hO hz hw) b) :=
+  (dif_pos ⟨hO, by rw [hz]; rfl⟩).trans (dif_pos hw)
+
+theorem comp_tm_val (hO : ModalSys.Opt = true) {z : VarSymb} {X : VarType}
+    (hz : Δ₁.wit z = some X) {A : VarType} {a : Ann A} (b : Term σ (Δ₁.optIn z) A a)
+    (hw : (θ₂.wit z).isWit = false) (hv : (θ₂.wit z).isVal = true) :
+    (WitE.tm z b).comp θ₂ hθ₂ hc₂ = .val (Term.subst ι₂ (θ₂.optVal z)
+      (Subst.ok_optVal hθ₂ hO hz hv) (Subst.coh_optVal hθ₂ hc₂ hO hz hv) b) :=
+  by
+    change dite _ _ _ = _
+    rw [dif_pos ⟨hO, by rw [hz]; rfl⟩,
+      dif_neg (show ¬ (θ₂.wit z).isWit = true by rw [hw]; decide), dif_pos hv]
+
+theorem comp_tm_absent (hO : ModalSys.Opt = true) {z : VarSymb} {X : VarType}
+    (hz : Δ₁.wit z = some X) {A : VarType} {a : Ann A} (b : Term σ (Δ₁.optIn z) A a)
+    (hw : (θ₂.wit z).isWit = false) (hv : (θ₂.wit z).isVal = false) :
+    (WitE.tm z b).comp θ₂ hθ₂ hc₂ = .absent :=
+  by
+    change dite _ _ _ = _
+    rw [dif_pos ⟨hO, by rw [hz]; rfl⟩,
+      dif_neg (show ¬ (θ₂.wit z).isWit = true by rw [hw]; decide),
+      dif_neg (show ¬ (θ₂.wit z).isVal = true by rw [hv]; decide)]
+
+/-- An entry landing on the witness `x₁`, pushed through `θ₂`, is of the kind of `θ₂`'s entry
+    there. -/
+theorem comp_kind (hO : ModalSys.Opt = true) {x₁ : VarSymb} {X₁ : VarType}
+    (hx₁ : Δ₁.wit x₁ = some X₁) :
+    ∀ {e : WitE σ Δ₁} {X : VarType}, e.OkW X → e.isWit = true → e.idxAlong [] = x₁ →
+      (e.comp θ₂ hθ₂ hc₂).isWit = (θ₂.wit x₁).isWit ∧
+        (e.comp θ₂ hθ₂ hc₂).isVal = (θ₂.wit x₁).isVal
+  | .ren w, _, _, _, hwx => by
+      have hwx' : w = x₁ := hwx
+      subst hwx'
+      exact ⟨rfl, rfl⟩
+  | .tm w b, _, _, _, hwx => by
+      have hwx' : w = x₁ := hwx
+      subst hwx'
+      have hok := hθ₂.wit hO w X₁ hx₁
+      revert hok
+      cases hθ : θ₂.wit w with
+      | hide => intro h; exact False.elim h
+      | ren z =>
+          intro _
+          have hw : (θ₂.wit w).isWit = true := by rw [hθ]; rfl
+          rw [comp_tm θ₂ hθ₂ hc₂ hO hx₁ b hw]
+          exact ⟨rfl, rfl⟩
+      | tm z c =>
+          intro _
+          have hw : (θ₂.wit w).isWit = true := by rw [hθ]; rfl
+          rw [comp_tm θ₂ hθ₂ hc₂ hO hx₁ b hw]
+          exact ⟨rfl, rfl⟩
+      | absent =>
+          intro _
+          rw [comp_tm_absent θ₂ hθ₂ hc₂ hO hx₁ b (by rw [hθ]; rfl) (by rw [hθ]; rfl)]
+          exact ⟨rfl, rfl⟩
+      | val t =>
+          intro _
+          rw [comp_tm_val θ₂ hθ₂ hc₂ hO hx₁ b (by rw [hθ]; rfl) (by rw [hθ]; rfl)]
+          exact ⟨rfl, rfl⟩
+  | .absent, _, _, h, _ => nomatch h
+  | .val _, _, _, h, _ => nomatch h
+  | .hide, _, he, _, _ => False.elim he
+
+/-- An entry landing on `x₁`, pushed where `θ₂` reads `x₁` as a present value, is a present
+    value. -/
+theorem isVal_comp (hO : ModalSys.Opt = true) {x₁ : VarSymb} {X₁ : VarType}
+    (hx₁ : Δ₁.wit x₁ = some X₁) (hv₂ : (θ₂.wit x₁).isVal = true) :
+    ∀ {e : WitE σ Δ₁} {X : VarType}, e.OkW X → e.isWit = true → e.idxAlong [] = x₁ →
+      (e.comp θ₂ hθ₂ hc₂).isVal = true
+  | .ren w, _, _, _, hwx => by
+      have hwx' : w = x₁ := hwx
+      subst hwx'
+      exact hv₂
+  | .tm w b, _, _, _, hwx => by
+      have hwx' : w = x₁ := hwx
+      subst hwx'
+      have hw₀ : (θ₂.wit w).isWit = false := by
+        obtain ⟨A, a, t, he⟩ := WitE.exists_val hv₂
+        rw [he]; rfl
+      rw [comp_tm_val θ₂ hθ₂ hc₂ hO hx₁ b hw₀ hv₂]
+      rfl
+  | .absent, _, _, h, _ => nomatch h
+  | .val _, _, _, h, _ => nomatch h
+  | .hide, _, he, _, _ => False.elim he
+
+/-- The pushed entry lands on a witness exactly when the entry does and `θ₂` keeps its witness;
+    it is a present value when the entry is one or `θ₂` reads its witness as one. -/
+theorem isWit_comp : ∀ {e : WitE σ Δ₁} {X : VarType}, e.OkW X →
+    (e.comp θ₂ hθ₂ hc₂).isWit = true → e.isWit = true
+  | .ren _, _, _, _ => rfl
+  | .tm _ _, _, _, _ => rfl
+  | .absent, _, _, h => nomatch h
+  | .val _, _, _, h => nomatch h
+  | .hide, _, he, _ => False.elim he
 
 theorem idxAlong_comp (hO : ModalSys.Opt = true) : ∀ {e : WitE σ Δ₁} {X : VarType}, e.OkW X →
-    (e.comp θ₂ hθ₂ hc₂).idxAlong [] = ι₂ (e.idxAlong [])
-  | .ren z, X, he => hc₂.wit hO z X he []
-  | .tm z b, _, he => by
+    (e.comp θ₂ hθ₂ hc₂).isWit = true → (e.comp θ₂ hθ₂ hc₂).idxAlong [] = ι₂ (e.idxAlong [])
+  | .ren z, X, he, hw => hc₂.wit hO z X he [] (WitE.lands_nil hw)
+  | .tm z b, _, he, hw => by
       obtain ⟨Z, hZ⟩ := he.1
-      rw [comp_tm θ₂ hθ₂ hc₂ hO hZ b]
-      rfl
-  | .hide, _, he => False.elim he
+      by_cases hw₂ : (θ₂.wit z).isWit = true
+      · rw [comp_tm θ₂ hθ₂ hc₂ hO hZ b hw₂]
+        rfl
+      · have hw₂' : (θ₂.wit z).isWit = false := Bool.eq_false_iff.mpr hw₂
+        by_cases hv₂ : (θ₂.wit z).isVal = true
+        · rw [comp_tm_val θ₂ hθ₂ hc₂ hO hZ b hw₂' hv₂] at hw
+          cases hw
+        · rw [comp_tm_absent θ₂ hθ₂ hc₂ hO hZ b hw₂' (Bool.eq_false_iff.mpr hv₂)] at hw
+          cases hw
+  | .absent, _, _, hw => nomatch hw
+  | .val _, _, _, hw => nomatch hw
+  | .hide, _, he, _ => False.elim he
 
 /-- Weakening before `θ₂'` is weakening after `θ₂`, when `θ₂'` is `θ₂` weakened (as
     `SubE.comp_mono`). -/
@@ -612,66 +741,103 @@ theorem comp_mono (hO : ModalSys.Opt = true) {Δ₁' Δ₂' : Ctx} (h : Δ₁.Le
       (e.mono h).comp θ₂' hθ₂' hc₂' = (e.comp θ₂ hθ₂ hc₂).mono h₂
   | .hide, _, _ => rfl
   | .ren z, X, he => hweq z X he
+  | .absent, _, _ => rfl
+  | .val t, _, _ => by
+      change WitE.val (Term.subst ι₂' θ₂' hθ₂' hc₂' (Term.mono h t)) =
+        WitE.val (Term.mono h₂ (Term.subst ι₂ θ₂ hθ₂ hc₂ t))
+      rw [Term.subst_mono, Term.mono_subst]
+      exact val_eq_of_sig (Term.subst_congr _ _ _ _ _ _
+        (fun w T hw => by rw [heq w T hw, Subst.at_mono]; exact .refl _) t)
   | .tm z b, _, he => by
       obtain ⟨Z, hZ⟩ := he.1
       have hZ' : Δ₁'.wit z = some Z := h.wit z Z hZ
-      have hι : ι₂' z = ι₂ z := by
-        have h' := hc₂'.wit hO z Z hZ' []
-        rw [hweq z Z hZ, WitE.idxAlong_mono, hc₂.wit hO z Z hZ []] at h'
-        exact h'.symm
+      have hm : ∀ c : Bool, (θ₂.wit z).isWit = c → (θ₂'.wit z).isWit = c := fun c hc => by
+        rw [hweq z Z hZ, WitE.isWit_mono]; exact hc
+      have hmv : ∀ c : Bool, (θ₂.wit z).isVal = c → (θ₂'.wit z).isVal = c := fun c hc => by
+        rw [hweq z Z hZ, WitE.isVal_mono]; exact hc
       change (WitE.tm z (Term.mono (h.optIn z) b)).comp θ₂' hθ₂' hc₂' = _
-      rw [comp_tm θ₂' hθ₂' hc₂' hO hZ', comp_tm θ₂ hθ₂ hc₂ hO hZ b]
-      have key : ∀ (z' : VarSymb) (_hz : z' = ι₂ z) (p : Subst.Ok (Δ₁'.optIn z) (θ₂'.optIn z z'))
-          (q : Subst.Coh ι₂' (Δ₁'.optIn z) (θ₂'.optIn z z')),
-          WitE.tm z' (Term.subst ι₂' (θ₂'.optIn z z') p q (Term.mono (h.optIn z) b)) =
-            (WitE.tm (ι₂ z) (Term.subst ι₂ (θ₂.optIn z (ι₂ z))
-              (Subst.ok_optIn hθ₂ hO hZ (hc₂.wit hO z Z hZ []))
-              (Subst.coh_optIn hθ₂ hc₂ hO hZ) b)).mono h₂ := by
-        intro z' hz p q
-        subst hz
-        change _ = WitE.tm (ι₂ z) (Term.mono (h₂.optIn (ι₂ z)) _)
-        refine WitE.tm_eq_of_sig ?_
-        rw [Term.subst_mono, Term.mono_subst]
-        refine Term.subst_congr _ _ _ _ _ _ (Subst.simT_of fun v T hlp hv => ?_) b
-        change SubE.Sim T (θ₂'.optIn z (ι₂ z) v) (SubE.mono (h₂.optIn (ι₂ z)) (θ₂.optIn z (ι₂ z) v))
-        by_cases hc : v = .step z .dia
-        · subst hc
-          rw [Subst.optIn_content, Subst.optIn_content, hweq z Z hZ, ← WitE.optBody_mono]
-          exact .refl _
-        · rw [Ctx.optIn_ne hc] at hv
-          rw [Subst.optIn_ne θ₂' _ hc, Subst.optIn_ne θ₂ _ hc, ← Subst.at_nonproj θ₂' hlp,
-            heq v T ((Ctx.ref_nonproj Δ₁ hlp).trans hv), Subst.at_nonproj θ₂ hlp]
-          simp only [SubE.mono_mono]
-          exact .refl _
-      exact key (ι₂' z) hι _ _
+      by_cases hw : (θ₂.wit z).isWit = true
+      · have hι : ι₂' z = ι₂ z := by
+          have h' := hc₂'.wit hO z Z hZ' [] (WitE.lands_nil (hm true hw))
+          rw [hweq z Z hZ, WitE.idxAlong_mono, hc₂.wit hO z Z hZ [] (WitE.lands_nil hw)] at h'
+          exact h'.symm
+        rw [comp_tm θ₂' hθ₂' hc₂' hO hZ' _ (hm true hw), comp_tm θ₂ hθ₂ hc₂ hO hZ b hw]
+        have key : ∀ (z' : VarSymb) (_hz : z' = ι₂ z)
+            (p : Subst.Ok (Δ₁'.optIn z) (θ₂'.optIn z z'))
+            (q : Subst.Coh ι₂' (Δ₁'.optIn z) (θ₂'.optIn z z')),
+            WitE.tm z' (Term.subst ι₂' (θ₂'.optIn z z') p q (Term.mono (h.optIn z) b)) =
+              (WitE.tm (ι₂ z) (Term.subst ι₂ (θ₂.optIn z (ι₂ z))
+                (Subst.ok_optIn hθ₂ hO hZ (hc₂.wit hO z Z hZ [] (WitE.lands_nil hw)) hw)
+                (Subst.coh_optIn hθ₂ hc₂ hO hZ hw) b)).mono h₂ := by
+          intro z' hz p q
+          subst hz
+          change _ = WitE.tm (ι₂ z) (Term.mono (h₂.optIn (ι₂ z)) _)
+          refine WitE.tm_eq_of_sig ?_
+          rw [Term.subst_mono, Term.mono_subst]
+          refine Term.subst_congr _ _ _ _ _ _ (Subst.simT_of fun v T hlp hv => ?_) b
+          change SubE.Sim T (θ₂'.optIn z (ι₂ z) v)
+            (SubE.mono (h₂.optIn (ι₂ z)) (θ₂.optIn z (ι₂ z) v))
+          by_cases hc : v = .step z .dia
+          · subst hc
+            rw [Subst.optIn_content, Subst.optIn_content, hweq z Z hZ, ← WitE.optBody_mono]
+            exact .refl _
+          · rw [Ctx.optIn_ne hc] at hv
+            rw [Subst.optIn_ne θ₂' _ hc, Subst.optIn_ne θ₂ _ hc, ← Subst.at_nonproj θ₂' hlp,
+              heq v T ((Ctx.ref_nonproj Δ₁ hlp).trans hv), Subst.at_nonproj θ₂ hlp]
+            simp only [SubE.mono_mono]
+            exact .refl _
+        exact key (ι₂' z) hι _ _
+      · have hw₀ : (θ₂.wit z).isWit = false := Bool.eq_false_iff.mpr hw
+        by_cases hv : (θ₂.wit z).isVal = true
+        · rw [comp_tm_val θ₂' hθ₂' hc₂' hO hZ' _ (hm false hw₀) (hmv true hv),
+            comp_tm_val θ₂ hθ₂ hc₂ hO hZ b hw₀ hv]
+          change _ = WitE.val (Term.mono h₂ _)
+          refine WitE.val_eq_of_sig ?_
+          rw [Term.subst_mono, Term.mono_subst]
+          refine Term.subst_congr _ _ _ _ _ _ (Subst.simT_of fun v T hlp hv' => ?_) b
+          change SubE.Sim T (θ₂'.optVal z v) (SubE.mono h₂ (θ₂.optVal z v))
+          by_cases hc : v = .step z .dia
+          · subst hc
+            rw [Subst.optVal_content, Subst.optVal_content, hweq z Z hZ, WitE.valBody_mono]
+            exact .refl _
+          · rw [Ctx.optIn_ne hc] at hv'
+            rw [Subst.optVal_ne θ₂' hc, Subst.optVal_ne θ₂ hc, ← Subst.at_nonproj θ₂' hlp,
+              heq v T ((Ctx.ref_nonproj Δ₁ hlp).trans hv'), Subst.at_nonproj θ₂ hlp]
+            exact .refl _
+        · have hv₀ : (θ₂.wit z).isVal = false := Bool.eq_false_iff.mpr hv
+          rw [comp_tm_absent θ₂' hθ₂' hc₂' hO hZ' _ (hm false hw₀) (hmv false hv₀),
+            comp_tm_absent θ₂ hθ₂ hc₂ hO hZ b hw₀ hv₀]
+          rfl
 
 /-- The content of a re-opened witness, pushed through `θ₂`'s witness view, is the content of the
     pushed witness (as `SubE.diaBody_comp`). -/
 theorem optBody_comp (hO : ModalSys.Opt = true) {x₁ : VarSymb} {X₁ : VarType}
-    (hx₁ : Δ₁.wit x₁ = some X₁) :
-    ∀ {e : WitE σ Δ₁} {X : VarType}, e.OkW X → e.idxAlong [] = x₁ →
+    (hx₁ : Δ₁.wit x₁ = some X₁) (hwt : (θ₂.wit x₁).isWit = true) :
+    ∀ {e : WitE σ Δ₁} {X : VarType}, e.OkW X → e.isWit = true → e.idxAlong [] = x₁ →
       (e.optBody x₁).comp (θ₂.optIn x₁ (ι₂ x₁))
-          (Subst.ok_optIn hθ₂ hO hx₁ (hc₂.wit hO x₁ X₁ hx₁ []))
-          (Subst.coh_optIn hθ₂ hc₂ hO hx₁) =
+          (Subst.ok_optIn hθ₂ hO hx₁ (hc₂.wit hO x₁ X₁ hx₁ [] (WitE.lands_nil hwt)) hwt)
+          (Subst.coh_optIn hθ₂ hc₂ hO hx₁ hwt) =
         (e.comp θ₂ hθ₂ hc₂).optBody (ι₂ x₁)
-  | .ren w, _, _, hwx => by
+  | .ren w, _, _, _, hwx => by
       have hwx' : w = x₁ := hwx
       subst hwx'
       change (θ₂.optIn w (ι₂ w)) (.step w .dia) = (θ₂.wit w).optBody (ι₂ w)
       exact Subst.optIn_content θ₂ w (ι₂ w)
-  | .tm w b, _, _, hwx => by
+  | .tm w b, _, _, _, hwx => by
       have hwx' : w = x₁ := hwx
       subst hwx'
       rw [show (WitE.tm w b : WitE σ Δ₁).optBody w = SubE.tm (Term.mono (Ctx.Le.refl _) b)
-          from dif_pos rfl, Term.mono_refl, comp_tm θ₂ hθ₂ hc₂ hO hx₁ b,
+          from dif_pos rfl, Term.mono_refl, comp_tm θ₂ hθ₂ hc₂ hO hx₁ b hwt,
         show (WitE.tm (ι₂ w) (Term.subst ι₂ (θ₂.optIn w (ι₂ w))
-            (Subst.ok_optIn hθ₂ hO hx₁ (hc₂.wit hO w X₁ hx₁ []))
-            (Subst.coh_optIn hθ₂ hc₂ hO hx₁) b) : WitE σ Δ₂).optBody (ι₂ w) =
+            (Subst.ok_optIn hθ₂ hO hx₁ (hc₂.wit hO w X₁ hx₁ [] (WitE.lands_nil hwt)) hwt)
+            (Subst.coh_optIn hθ₂ hc₂ hO hx₁ hwt) b) : WitE σ Δ₂).optBody (ι₂ w) =
           SubE.tm (Term.mono (Ctx.Le.refl _) (Term.subst ι₂ (θ₂.optIn w (ι₂ w))
-            (Subst.ok_optIn hθ₂ hO hx₁ (hc₂.wit hO w X₁ hx₁ []))
-            (Subst.coh_optIn hθ₂ hc₂ hO hx₁) b)) from dif_pos rfl, Term.mono_refl]
+            (Subst.ok_optIn hθ₂ hO hx₁ (hc₂.wit hO w X₁ hx₁ [] (WitE.lands_nil hwt)) hwt)
+            (Subst.coh_optIn hθ₂ hc₂ hO hx₁ hwt) b)) from dif_pos rfl, Term.mono_refl]
       rfl
-  | .hide, _, he, _ => False.elim he
+  | .absent, _, _, h, _ => nomatch h
+  | .val _, _, _, h, _ => nomatch h
+  | .hide, _, he, _, _ => False.elim he
 
 end WitE
 
@@ -699,7 +865,8 @@ theorem SubE.toWit_comp {σ : Signature} {ι₂ : VarSymb → VarSymb} {Δ₁ Δ
             from dif_pos ⟨hO, hk⟩,
         show SubE.toWit (SubE.tm (Term.diatm z ⟨Z, hZ⟩ b)) =
           WitE.tm z (Term.mono (Ctx.le_diaIn_boxIn_optIn hO hZ) b) from dif_pos ⟨hO, hk⟩,
-        WitE.comp_tm θ₂.box (Subst.ok_box hθ₂) (Subst.coh_box hθ₂ hc₂) hO hzb]
+        WitE.comp_tm θ₂.box (Subst.ok_box hθ₂) (Subst.coh_box hθ₂ hc₂) hO hzb _
+          (SubE.isWit_toWit hO hk (Subst.okRef_at hθ₂ hZ))]
       refine congrArg (WitE.tm (ι₂ z)) ?_
       rw [Term.mono_subst, Term.subst_mono]
       exact Term.subst_congr_eq _ _ _ _ _ _
@@ -847,7 +1014,7 @@ theorem under_eq_mono (θ₂ : Subst σ Δ₂) {d₁ d₂ : ℕ} (hΔ₁ : Δ₁
 
 /-- `θ₂`'s witness view agrees with `θ₂` on `Δ₁`: at an opened witness's content by `Coh.opened`. -/
 theorem optIn_eq_mono (θ₂ : Subst σ Δ₂) (hc₂ : Coh ι₂ Δ₁ θ₂) (hO : ModalSys.Opt = true)
-    {x₁ : VarSymb} {X₁ : VarType} (hx₁ : Δ₁.wit x₁ = some X₁) :
+    {x₁ : VarSymb} {X₁ : VarType} (hx₁ : Δ₁.wit x₁ = some X₁) (hwt : (θ₂.wit x₁).isWit = true) :
     ∀ v T, Δ₁.ref v = some T →
       (θ₂.optIn x₁ (ι₂ x₁)).at v = (θ₂.at v).mono (Ctx.le_optIn Δ₂ (ι₂ x₁)) :=
   at_eq_mono_of _ fun v T _ hv => by
@@ -859,18 +1026,20 @@ theorem optIn_eq_mono (θ₂ : Subst σ Δ₂) (hc₂ : Coh ι₂ Δ₁ θ₂) (
         · rw [h] at hv; cases hv
         · rw [h] at hv; exact (Option.some.inj hv).symm
       subst hT
-      exact (hc₂.opened hO x₁ T (ι₂ x₁) hx₁ hv (hc₂.wit hO x₁ T hx₁ [])).symm
+      exact (hc₂.opened hO x₁ T (ι₂ x₁) hx₁ hv (hc₂.wit hO x₁ T hx₁ [] (WitE.lands_nil hwt))).symm
     · exact optIn_ne θ₂ _ hc
 
 /-- The witness of a composite lands where the two index maps send it. -/
 theorem idx_comp_wit {θ₁ : Subst σ Δ₁} {θ₂ θ₃ : Subst σ Δ₂} (hθ₁ : Ok Γ θ₁)
     (hc₁ : Coh ι₁ Γ θ₁) (hθ₂ : Ok Δ₁ θ₂) (hc₂ : Coh ι₂ Δ₁ θ₂) (hc₃ : Coh ι₃ Γ θ₃)
     (hs : Sim Γ θ₃ (θ₁.comp θ₂ hθ₂ hc₂)) (hO : ModalSys.Opt = true) {y : VarSymb} {X : VarType}
-    (hy : Γ.wit y = some X) : ι₃ y = ι₂ (ι₁ y) :=
-  calc ι₃ y = (θ₃.wit y).idxAlong [] := (hc₃.wit hO y X hy []).symm
+    (hy : Γ.wit y = some X) (hwt : (θ₃.wit y).isWit = true) : ι₃ y = ι₂ (ι₁ y) :=
+  have hwc : ((θ₁.wit y).comp θ₂ hθ₂ hc₂).isWit = true := ((hs.wit hO y X hy).isWit).symm.trans hwt
+  have hw₁ := WitE.isWit_comp θ₂ hθ₂ hc₂ (hθ₁.wit hO y X hy) hwc
+  calc ι₃ y = (θ₃.wit y).idxAlong [] := (hc₃.wit hO y X hy [] (WitE.lands_nil hwt)).symm
     _ = ((θ₁.wit y).comp θ₂ hθ₂ hc₂).idxAlong [] := (hs.wit hO y X hy).idx
-    _ = ι₂ ((θ₁.wit y).idxAlong []) := WitE.idxAlong_comp θ₂ hθ₂ hc₂ hO (hθ₁.wit hO y X hy)
-    _ = ι₂ (ι₁ y) := by rw [hc₁.wit hO y X hy []]; rfl
+    _ = ι₂ ((θ₁.wit y).idxAlong []) := WitE.idxAlong_comp θ₂ hθ₂ hc₂ hO (hθ₁.wit hO y X hy) hwc
+    _ = ι₂ (ι₁ y) := by rw [hc₁.wit hO y X hy [] (WitE.lands_nil hw₁)]; rfl
 
 theorem idx_comp {θ₁ : Subst σ Δ₁} {θ₂ θ₃ : Subst σ Δ₂} (hθ₁ : Ok Γ θ₁) (hc₁ : Coh ι₁ Γ θ₁)
     (hθ₂ : Ok Δ₁ θ₂) (hc₂ : Coh ι₂ Δ₁ θ₂) (hc₃ : Coh ι₃ Γ θ₃)
@@ -1043,18 +1212,21 @@ theorem sim_optIn_comp {θ₁ : Subst σ Δ₁} {θ₂ θ₃ : Subst σ Δ₂} (
     (hc₁ : Coh ι₁ Γ θ₁) (hθ₂ : Ok Δ₁ θ₂) (hc₂ : Coh ι₂ Δ₁ θ₂)
     (hs : Sim Γ θ₃ (θ₁.comp θ₂ hθ₂ hc₂)) (hO : ModalSys.Opt = true) {y : VarSymb} {X : VarType}
     (hy : Γ.wit y = some X) {X₁ : VarType} (hx₁ : Δ₁.wit (ι₁ y) = some X₁)
+    (hwt₁ : (θ₁.wit y).isWit = true) (hwt₂ : (θ₂.wit (ι₁ y)).isWit = true)
     (hw₃ : (θ₃.wit y).idxAlong [] = ι₂ (ι₁ y)) :
     Sim (Γ.optIn y) (θ₃.optIn y (ι₂ (ι₁ y)))
       ((θ₁.optIn y (ι₁ y)).comp (θ₂.optIn (ι₁ y) (ι₂ (ι₁ y)))
-        (ok_optIn hθ₂ hO hx₁ (hc₂.wit hO _ X₁ hx₁ [])) (coh_optIn hθ₂ hc₂ hO hx₁)) := by
-  have hw₁ : (θ₁.wit y).idxAlong [] = ι₁ y := hc₁.wit hO y X hy []
+        (ok_optIn hθ₂ hO hx₁ (hc₂.wit hO _ X₁ hx₁ [] (WitE.lands_nil hwt₂)) hwt₂)
+        (coh_optIn hθ₂ hc₂ hO hx₁ hwt₂)) := by
+  have hw₁ : (θ₁.wit y).idxAlong [] = ι₁ y := hc₁.wit hO y X hy [] (WitE.lands_nil hwt₁)
   refine sim_of ?_ fun hO' y' X' hy' => ?_
   swap
   · change WitE.Sim X' ((θ₃.wit y').mono (Ctx.le_optIn Δ₂ (ι₂ (ι₁ y))))
       (((θ₁.wit y').mono (Ctx.le_optIn Δ₁ (ι₁ y))).comp (θ₂.optIn (ι₁ y) (ι₂ (ι₁ y)))
-        (ok_optIn hθ₂ hO hx₁ (hc₂.wit hO _ X₁ hx₁ [])) (coh_optIn hθ₂ hc₂ hO hx₁))
+        (ok_optIn hθ₂ hO hx₁ (hc₂.wit hO _ X₁ hx₁ [] (WitE.lands_nil hwt₂)) hwt₂)
+        (coh_optIn hθ₂ hc₂ hO hx₁ hwt₂))
     rw [WitE.comp_mono θ₂ hθ₂ hc₂ hO' (Ctx.le_optIn Δ₁ (ι₁ y)) (Ctx.le_optIn Δ₂ (ι₂ (ι₁ y)))
-      _ _ _ (optIn_eq_mono θ₂ hc₂ hO hx₁) (fun _ _ _ => rfl) (hθ₁.wit hO' y' X' hy')]
+      _ _ _ (optIn_eq_mono θ₂ hc₂ hO hx₁ hwt₂) (fun _ _ _ => rfl) (hθ₁.wit hO' y' X' hy')]
     exact (hs.wit hO' y' X' hy').mono _
   intro v U hlp hv
   by_cases hc : v = .step y .dia
@@ -1063,20 +1235,124 @@ theorem sim_optIn_comp {θ₁ : Subst σ Δ₁} {θ₂ θ₃ : Subst σ Δ₂} (
     cases hv
     change SubE.Sim X (θ₃.optIn y (ι₂ (ι₁ y)) (.step y .dia))
       ((θ₁.optIn y (ι₁ y) (.step y .dia)).comp (θ₂.optIn (ι₁ y) (ι₂ (ι₁ y)))
-        (ok_optIn hθ₂ hO hx₁ (hc₂.wit hO _ X₁ hx₁ [])) (coh_optIn hθ₂ hc₂ hO hx₁))
+        (ok_optIn hθ₂ hO hx₁ (hc₂.wit hO _ X₁ hx₁ [] (WitE.lands_nil hwt₂)) hwt₂)
+        (coh_optIn hθ₂ hc₂ hO hx₁ hwt₂))
     rw [optIn_content, optIn_content,
-      WitE.optBody_comp θ₂ hθ₂ hc₂ hO hx₁ (hθ₁.wit hO y X hy) hw₁]
+      WitE.optBody_comp θ₂ hθ₂ hc₂ hO hx₁ hwt₂ (hθ₁.wit hO y X hy) hwt₁ hw₁]
     exact (hs.wit hO y X hy).optBody hw₃
   · rw [Ctx.optIn_ne hc] at hv
     change SubE.Sim U (θ₃.optIn y (ι₂ (ι₁ y)) v)
       ((θ₁.optIn y (ι₁ y) v).comp (θ₂.optIn (ι₁ y) (ι₂ (ι₁ y)))
-        (ok_optIn hθ₂ hO hx₁ (hc₂.wit hO _ X₁ hx₁ [])) (coh_optIn hθ₂ hc₂ hO hx₁))
+        (ok_optIn hθ₂ hO hx₁ (hc₂.wit hO _ X₁ hx₁ [] (WitE.lands_nil hwt₂)) hwt₂)
+        (coh_optIn hθ₂ hc₂ hO hx₁ hwt₂))
     rw [optIn_ne θ₃ _ hc, optIn_ne θ₁ _ hc,
       SubE.comp_mono θ₂ hθ₂ hc₂ (Ctx.le_optIn Δ₁ (ι₁ y)) (Ctx.le_optIn Δ₂ (ι₂ (ι₁ y))) _ _ _
-        (optIn_eq_mono θ₂ hc₂ hO hx₁) (hθ₁ v U hlp hv)]
+        (optIn_eq_mono θ₂ hc₂ hO hx₁ hwt₂) (hθ₁ v U hlp hv)]
     have h₃ := hs v U ((Ctx.ref_nonproj Γ hlp).trans hv)
     rw [at_nonproj θ₃ hlp, at_nonproj _ hlp] at h₃
     exact h₃.mono _
+
+/-- Where `θ₂` reads `θ₁`'s witness image as a present value, the body read there agrees with the
+    composite's value. -/
+theorem optBody_comp_val (θ₂ : Subst σ Δ₂) (hθ₂ : Ok Δ₁ θ₂) (hc₂ : Coh ι₂ Δ₁ θ₂)
+    (hO : ModalSys.Opt = true) {x₁ : VarSymb} {X₁ : VarType} (hx₁ : Δ₁.wit x₁ = some X₁)
+    (hv₂ : (θ₂.wit x₁).isVal = true) :
+    ∀ {e : WitE σ Δ₁} {X : VarType}, e.OkW X → e.isWit = true → e.idxAlong [] = x₁ →
+      (e.optBody x₁).comp (θ₂.optVal x₁) (ok_optVal hθ₂ hO hx₁ hv₂)
+          (coh_optVal hθ₂ hc₂ hO hx₁ hv₂) =
+        (e.comp θ₂ hθ₂ hc₂).valBody
+  | .ren w, _, _, _, hwx => by
+      have hwx' : w = x₁ := hwx
+      subst hwx'
+      change (θ₂.optVal w) (.step w .dia) = (θ₂.wit w).valBody
+      exact optVal_content θ₂ w
+  | .tm w b, _, _, _, hwx => by
+      have hwx' : w = x₁ := hwx
+      subst hwx'
+      have hw₀ : (θ₂.wit w).isWit = false := by
+        obtain ⟨A, a, t, he⟩ := WitE.exists_val hv₂
+        rw [he]; rfl
+      rw [show (WitE.tm w b : WitE σ Δ₁).optBody w = SubE.tm (Term.mono (Ctx.Le.refl _) b)
+          from dif_pos rfl, Term.mono_refl, WitE.comp_tm_val θ₂ hθ₂ hc₂ hO hx₁ b hw₀ hv₂]
+      rfl
+  | .absent, _, _, h, _ => nomatch h
+  | .val _, _, _, h, _ => nomatch h
+  | .hide, _, he, _, _ => False.elim he
+
+/-- The composite's body read at a present value, `θ₁`'s value pushed. -/
+theorem sim_optVal_comp₁ {θ₁ : Subst σ Δ₁} {θ₂ θ₃ : Subst σ Δ₂}
+    (hθ₂ : Ok Δ₁ θ₂) (hc₂ : Coh ι₂ Δ₁ θ₂) (hs : Sim Γ θ₃ (θ₁.comp θ₂ hθ₂ hc₂))
+    (hO : ModalSys.Opt = true) {y : VarSymb} {X : VarType} (hy : Γ.wit y = some X)
+    (hv₁ : (θ₁.wit y).isVal = true) :
+    Sim (Γ.optIn y) (θ₃.optVal y) ((θ₁.optVal y).comp θ₂ hθ₂ hc₂) := by
+  refine sim_of ?_ fun hO' y' X' hy' => hs.wit hO' y' X' hy'
+  intro v U hlp hv
+  by_cases hc : v = .step y .dia
+  · subst hc
+    rw [Ctx.optIn_content hy] at hv
+    cases hv
+    change SubE.Sim X (θ₃.optVal y (.step y .dia))
+      ((θ₁.optVal y (.step y .dia)).comp θ₂ hθ₂ hc₂)
+    obtain ⟨A, a, t, he⟩ := WitE.exists_val hv₁
+    have hsw := hs.wit hO y X hy
+    change WitE.Sim X (θ₃.wit y) ((θ₁.wit y).comp θ₂ hθ₂ hc₂) at hsw
+    rw [he] at hsw
+    have h₃ := hsw.eq_of_isVal (hsw.isVal.trans rfl)
+    rw [optVal_content, optVal_content, h₃, he]
+    exact .refl _
+  · rw [Ctx.optIn_ne hc] at hv
+    change SubE.Sim U (θ₃.optVal y v) ((θ₁.optVal y v).comp θ₂ hθ₂ hc₂)
+    rw [optVal_ne θ₃ hc, optVal_ne θ₁ hc]
+    have h₃ := hs v U ((Ctx.ref_nonproj Γ hlp).trans hv)
+    rw [at_nonproj θ₃ hlp, at_nonproj _ hlp] at h₃
+    exact h₃
+
+/-- The composite's body read at a present value of `θ₂`'s, at `θ₁`'s witness image. -/
+theorem sim_optVal_comp₂ {θ₁ : Subst σ Δ₁} {θ₂ θ₃ : Subst σ Δ₂} (hθ₁ : Ok Γ θ₁)
+    (hc₁ : Coh ι₁ Γ θ₁) (hθ₂ : Ok Δ₁ θ₂) (hc₂ : Coh ι₂ Δ₁ θ₂)
+    (hs : Sim Γ θ₃ (θ₁.comp θ₂ hθ₂ hc₂)) (hO : ModalSys.Opt = true) {y : VarSymb} {X : VarType}
+    (hy : Γ.wit y = some X) {X₁ : VarType} (hx₁ : Δ₁.wit (ι₁ y) = some X₁)
+    (hwt₁ : (θ₁.wit y).isWit = true) (hv₂ : (θ₂.wit (ι₁ y)).isVal = true) :
+    Sim (Γ.optIn y) (θ₃.optVal y)
+      ((θ₁.optIn y (ι₁ y)).comp (θ₂.optVal (ι₁ y)) (ok_optVal hθ₂ hO hx₁ hv₂)
+        (coh_optVal hθ₂ hc₂ hO hx₁ hv₂)) := by
+  have hw₁ : (θ₁.wit y).idxAlong [] = ι₁ y := hc₁.wit hO y X hy [] (WitE.lands_nil hwt₁)
+  have heq : ∀ w T, Δ₁.ref w = some T →
+      (θ₂.optVal (ι₁ y)).at w = (θ₂.at w).mono (Ctx.Le.refl Δ₂) := fun w T hw => by
+    rw [at_optVal_of hc₂ hO hx₁ hv₂ w T hw, SubE.mono_rfl]
+  refine sim_of ?_ fun hO' y' X' hy' => ?_
+  swap
+  · change WitE.Sim X' (θ₃.wit y')
+      (((θ₁.wit y').mono (Ctx.le_optIn Δ₁ (ι₁ y))).comp (θ₂.optVal (ι₁ y))
+        (ok_optVal hθ₂ hO hx₁ hv₂) (coh_optVal hθ₂ hc₂ hO hx₁ hv₂))
+    rw [WitE.comp_mono θ₂ hθ₂ hc₂ hO' (Ctx.le_optIn Δ₁ (ι₁ y)) (Ctx.Le.refl Δ₂)
+      _ _ _ heq (fun z _ _ => (WitE.mono_rfl _ _).symm) (hθ₁.wit hO' y' X' hy'), WitE.mono_rfl]
+    exact hs.wit hO' y' X' hy'
+  intro v U hlp hv
+  by_cases hc : v = .step y .dia
+  · subst hc
+    rw [Ctx.optIn_content hy] at hv
+    cases hv
+    change SubE.Sim X (θ₃.optVal y (.step y .dia))
+      ((θ₁.optIn y (ι₁ y) (.step y .dia)).comp (θ₂.optVal (ι₁ y))
+        (ok_optVal hθ₂ hO hx₁ hv₂) (coh_optVal hθ₂ hc₂ hO hx₁ hv₂))
+    rw [optVal_content, optIn_content,
+      optBody_comp_val θ₂ hθ₂ hc₂ hO hx₁ hv₂ (hθ₁.wit hO y X hy) hwt₁ hw₁]
+    have hsw := hs.wit hO y X hy
+    change WitE.Sim X (θ₃.wit y) ((θ₁.wit y).comp θ₂ hθ₂ hc₂) at hsw
+    have hvc := WitE.isVal_comp θ₂ hθ₂ hc₂ hO hx₁ hv₂ (hθ₁.wit hO y X hy) hwt₁ hw₁
+    rw [hsw.eq_of_isVal (hsw.isVal.trans hvc)]
+    exact .refl _
+  · rw [Ctx.optIn_ne hc] at hv
+    change SubE.Sim U (θ₃.optVal y v)
+      ((θ₁.optIn y (ι₁ y) v).comp (θ₂.optVal (ι₁ y))
+        (ok_optVal hθ₂ hO hx₁ hv₂) (coh_optVal hθ₂ hc₂ hO hx₁ hv₂))
+    rw [optVal_ne θ₃ hc, optIn_ne θ₁ _ hc,
+      SubE.comp_mono θ₂ hθ₂ hc₂ (Ctx.le_optIn Δ₁ (ι₁ y)) (Ctx.Le.refl Δ₂) _ _ _ heq
+        (hθ₁ v U hlp hv), SubE.mono_rfl]
+    have h₃ := hs v U ((Ctx.ref_nonproj Γ hlp).trans hv)
+    rw [at_nonproj θ₃ hlp, at_nonproj _ hlp] at h₃
+    exact h₃
 
 theorem sim_optInT_comp {θ₁ : Subst σ Δ₁} {θ₂ θ₃ : Subst σ Δ₂} (hθ₁ : Ok Γ θ₁)
     (hc₁ : Coh ι₁ Γ θ₁) (hθ₂ : Ok Δ₁ θ₂) (hc₂ : Coh ι₂ Δ₁ θ₂)
@@ -1302,25 +1578,70 @@ theorem WFF.subst_comp {σ : Signature} : {ι₁ ι₂ ι₃ : VarSymb → VarSy
   | ι₁, ι₂, ι₃, Γ, Δ₁, Δ₂, _, _, d₂, θ₁, θ₂, θ₃, hθ₁, hc₁, hθ₂, hc₂, hθ₃, hc₃, hΓ, hΔ₁, hΔ₂,
       hs, .optx hO .arrow y hy φ => by
       obtain ⟨X, hX⟩ := hy
-      have hw₁ : (θ₁.wit y).idxAlong [] = ι₁ y := hc₁.wit hO y X hX []
-      obtain ⟨X₁, hx₁⟩ := WitE.wit_of (hθ₁.wit hO y X hX) hw₁
-      have hw₂ : (θ₂.wit (ι₁ y)).idxAlong [] = ι₂ (ι₁ y) := hc₂.wit hO _ X₁ hx₁ []
-      have hι : ι₃ y = ι₂ (ι₁ y) := Subst.idx_comp_wit hθ₁ hc₁ hθ₂ hc₂ hc₃ hs hO hX
-      have hw₃ : (θ₃.wit y).idxAlong [] = ι₂ (ι₁ y) := (hc₃.wit hO y X hX []).trans hι
-      have key : ∀ (z : VarSymb) (_hz : z = ι₂ (ι₁ y)) (P : ∃ Z, Δ₂.wit z = some Z)
-          (p : Subst.Ok (Γ.optIn y) (θ₃.optIn y z)) (q : Subst.Coh ι₃ (Γ.optIn y) (θ₃.optIn y z))
-          (hΔz : (Δ₂.optIn z).SlotsFrom d₂),
-          WFF.subst ι₂ θ₂ hθ₂ hc₂ hΔ₁ hΔ₂
-              (WFF.subst ι₁ θ₁ hθ₁ hc₁ hΓ hΔ₁ (.optx hO .arrow y ⟨X, hX⟩ φ)) =
-            .optx hO .arrow z P (WFF.subst ι₃ (θ₃.optIn y z) p q (hΓ.optIn y) hΔz φ) := by
-        intro z hz P p q hΔz
-        subst hz
-        exact congrArg (WFF.optx hO .arrow (ι₂ (ι₁ y)) _) (WFF.subst_comp (θ₁.optIn y (ι₁ y))
-          (θ₂.optIn (ι₁ y) (ι₂ (ι₁ y))) (θ₃.optIn y (ι₂ (ι₁ y))) (Subst.ok_optIn hθ₁ hO hX hw₁)
-          (Subst.coh_optIn hθ₁ hc₁ hO hX) (Subst.ok_optIn hθ₂ hO hx₁ hw₂)
-          (Subst.coh_optIn hθ₂ hc₂ hO hx₁) p q (hΓ.optIn y) (hΔ₁.optIn (ι₁ y)) hΔz
-          (Subst.sim_optIn_comp hθ₁ hc₁ hθ₂ hc₂ hs hO hX hx₁ hw₃) φ)
-      exact key (ι₃ y) hι _ _ _ _
+      have hsw := hs.wit hO y X hX
+      change WitE.Sim X (θ₃.wit y) ((θ₁.wit y).comp θ₂ hθ₂ hc₂) at hsw
+      by_cases hwt₁ : (θ₁.wit y).isWit = true
+      · have hw₁ : (θ₁.wit y).idxAlong [] = ι₁ y := hc₁.wit hO y X hX [] (WitE.lands_nil hwt₁)
+        obtain ⟨X₁, hx₁⟩ := WitE.wit_of (hθ₁.wit hO y X hX) hwt₁ hw₁
+        obtain ⟨hkw, hkv⟩ := WitE.comp_kind θ₂ hθ₂ hc₂ hO hx₁ (hθ₁.wit hO y X hX) hwt₁ hw₁
+        by_cases hwt₂ : (θ₂.wit (ι₁ y)).isWit = true
+        · have hwt₃ : (θ₃.wit y).isWit = true := hsw.isWit.trans (hkw.trans hwt₂)
+          have hw₂ : (θ₂.wit (ι₁ y)).idxAlong [] = ι₂ (ι₁ y) :=
+            hc₂.wit hO _ X₁ hx₁ [] (WitE.lands_nil hwt₂)
+          have hι : ι₃ y = ι₂ (ι₁ y) := Subst.idx_comp_wit hθ₁ hc₁ hθ₂ hc₂ hc₃ hs hO hX hwt₃
+          have hw₃ : (θ₃.wit y).idxAlong [] = ι₂ (ι₁ y) :=
+            (hc₃.wit hO y X hX [] (WitE.lands_nil hwt₃)).trans hι
+          have key : ∀ (z : VarSymb) (_hz : z = ι₂ (ι₁ y)) (P : ∃ Z, Δ₂.wit z = some Z)
+              (p : Subst.Ok (Γ.optIn y) (θ₃.optIn y z))
+              (q : Subst.Coh ι₃ (Γ.optIn y) (θ₃.optIn y z)) (hΔz : (Δ₂.optIn z).SlotsFrom d₂),
+              WFF.subst ι₂ θ₂ hθ₂ hc₂ hΔ₁ hΔ₂
+                  (WFF.subst ι₁ θ₁ hθ₁ hc₁ hΓ hΔ₁ (.optx hO .arrow y ⟨X, hX⟩ φ)) =
+                .optx hO .arrow z P (WFF.subst ι₃ (θ₃.optIn y z) p q (hΓ.optIn y) hΔz φ) := by
+            intro z hz P p q hΔz
+            subst hz
+            rw [WFF.subst_optx_wit _ _ _ _ _ _ hO y _ φ hwt₁,
+              WFF.subst_optx_wit _ _ _ _ _ _ hO _ _ _ hwt₂]
+            exact congrArg (WFF.optx hO .arrow (ι₂ (ι₁ y)) _) (WFF.subst_comp
+              (θ₁.optIn y (ι₁ y)) (θ₂.optIn (ι₁ y) (ι₂ (ι₁ y))) (θ₃.optIn y (ι₂ (ι₁ y)))
+              (Subst.ok_optIn hθ₁ hO hX hw₁ hwt₁) (Subst.coh_optIn hθ₁ hc₁ hO hX hwt₁)
+              (Subst.ok_optIn hθ₂ hO hx₁ hw₂ hwt₂) (Subst.coh_optIn hθ₂ hc₂ hO hx₁ hwt₂) p q
+              (hΓ.optIn y) (hΔ₁.optIn (ι₁ y)) hΔz
+              (Subst.sim_optIn_comp hθ₁ hc₁ hθ₂ hc₂ hs hO hX hx₁ hwt₁ hwt₂ hw₃) φ)
+          rw [WFF.subst_optx_wit _ _ _ _ _ _ hO y _ φ hwt₃]
+          exact key (ι₃ y) hι _ _ _ _
+        · have hwt₂₀ : (θ₂.wit (ι₁ y)).isWit = false := Bool.eq_false_iff.mpr hwt₂
+          have hwt₃ : (θ₃.wit y).isWit = false := hsw.isWit.trans (hkw.trans hwt₂₀)
+          rw [WFF.subst_optx_wit _ _ _ _ _ _ hO y _ φ hwt₁]
+          by_cases hv₂ : (θ₂.wit (ι₁ y)).isVal = true
+          · have hv₃ : (θ₃.wit y).isVal = true := hsw.isVal.trans (hkv.trans hv₂)
+            rw [WFF.subst_optx_val _ _ _ _ _ _ hO _ _ _ hwt₂₀ hv₂,
+              WFF.subst_optx_val _ _ _ _ _ _ hO y _ φ hwt₃ hv₃]
+            exact WFF.subst_comp (θ₁.optIn y (ι₁ y)) (θ₂.optVal (ι₁ y)) (θ₃.optVal y)
+              (Subst.ok_optIn hθ₁ hO hX hw₁ hwt₁) (Subst.coh_optIn hθ₁ hc₁ hO hX hwt₁)
+              (Subst.ok_optVal hθ₂ hO hx₁ hv₂) (Subst.coh_optVal hθ₂ hc₂ hO hx₁ hv₂) _ _
+              (hΓ.optIn y) (hΔ₁.optIn (ι₁ y)) hΔ₂
+              (Subst.sim_optVal_comp₂ hθ₁ hc₁ hθ₂ hc₂ hs hO hX hx₁ hwt₁ hv₂) φ
+          · have hv₂₀ : (θ₂.wit (ι₁ y)).isVal = false := Bool.eq_false_iff.mpr hv₂
+            have hv₃ : (θ₃.wit y).isVal = false := hsw.isVal.trans (hkv.trans hv₂₀)
+            rw [WFF.subst_optx_absent _ _ _ _ _ _ hO _ _ _ hwt₂₀ hv₂₀,
+              WFF.subst_optx_absent _ _ _ _ _ _ hO y _ φ hwt₃ hv₃]
+      · have hwt₁₀ : (θ₁.wit y).isWit = false := Bool.eq_false_iff.mpr hwt₁
+        by_cases hv₁ : (θ₁.wit y).isVal = true
+        · obtain ⟨A, a, t, he⟩ := WitE.exists_val hv₁
+          have hv₃ : (θ₃.wit y).isVal = true := hsw.isVal.trans (by rw [he]; rfl)
+          have hwt₃ : (θ₃.wit y).isWit = false := hsw.isWit.trans (by rw [he]; rfl)
+          rw [WFF.subst_optx_val _ _ _ _ _ _ hO y _ φ hwt₁₀ hv₁,
+            WFF.subst_optx_val _ _ _ _ _ _ hO y _ φ hwt₃ hv₃]
+          exact WFF.subst_comp (θ₁.optVal y) θ₂ (θ₃.optVal y)
+            (Subst.ok_optVal hθ₁ hO hX hv₁) (Subst.coh_optVal hθ₁ hc₁ hO hX hv₁) hθ₂ hc₂ _ _
+            (hΓ.optIn y) hΔ₁ hΔ₂ (Subst.sim_optVal_comp₁ hθ₂ hc₂ hs hO hX hv₁) φ
+        · have hv₁₀ : (θ₁.wit y).isVal = false := Bool.eq_false_iff.mpr hv₁
+          have he := WitE.absent_of (hθ₁.wit hO y X hX) hwt₁₀ hv₁₀
+          have hwt₃ : (θ₃.wit y).isWit = false := hsw.isWit.trans (by rw [he]; rfl)
+          have hv₃ : (θ₃.wit y).isVal = false := hsw.isVal.trans (by rw [he]; rfl)
+          rw [WFF.subst_optx_absent _ _ _ _ _ _ hO y _ φ hwt₁₀ hv₁₀,
+            WFF.subst_optx_absent _ _ _ _ _ _ hO y _ φ hwt₃ hv₃]
+          rfl
   | ι₁, ι₂, ι₃, Γ, Δ₁, Δ₂, _, _, d₂, θ₁, θ₂, θ₃, hθ₁, hc₁, hθ₂, hc₂, hθ₃, hc₃, hΓ, hΔ₁, hΔ₂,
       hs, .optx hO .ident y hy φ => by
       obtain ⟨X, hX⟩ := hy

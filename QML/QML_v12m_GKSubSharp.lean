@@ -130,13 +130,23 @@ theorem WFF.IsAtom.mono {Γ Γ' : Ctx} {d : ℕ} {h : Γ.Le Γ'} {P : WFF σ Γ 
     (WFF.mono h P).IsAtom := by
   cases P <;> first | exact trivial | exact hP.elim
 
+/-- Without optional values, `◇⁰_y` along the arrow survives a substitution. -/
+theorem WFF.subst_optx_noOptVal {ι : VarSymb → VarSymb} {Γ Δ : Ctx} {d d' : ℕ}
+    {θ : Subst σ Δ} [θ.NoOptVal] {hθ : Subst.Ok Γ θ} {hc : Subst.Coh ι Γ θ}
+    {hΓ : Γ.SlotsFrom d} {hΔ : Δ.SlotsFrom d'} {hO : ModalSys.Opt = true} {y : VarSymb}
+    {hy : ∃ X, Γ.wit y = some X} {φ : WFF σ (Γ.optIn y) d} :
+    ∃ hy' φ', WFF.subst ι θ hθ hc hΓ hΔ (.optx hO .arrow y hy φ) = .optx hO .arrow (ι y) hy' φ' :=
+  ⟨_, _, WFF.subst_optx_wit ι θ hθ hc hΓ hΔ hO y hy φ
+    (hy.elim fun _ hX => Subst.NoOptVal.isWit hθ hO hX)⟩
+
 /-! ## The sharp family -/
 
 /-- ⭐**Single instances of subformulas** of `E`, and the atoms `ref` and `repl` introduce. -/
 inductive SharpSub {Γ₀ : Ctx} (E : List (WFF σ Γ₀ 0)) : (Γ : Ctx) → WFF σ Γ 0 → Prop where
   | inst {Γ : Ctx} {φ : WFF σ Γ 0} {ψ : WFF σ Γ₀ 0} (hψ : ψ ∈ E) {Γ₁ : Ctx} {d₁ : ℕ}
       {χ : WFF σ Γ₁ d₁} (hχ : WFF.SubC ψ χ) {ι : VarSymb → VarSymb} (θ : Subst σ Γ)
-      (hθ : Subst.Ok Γ₁ θ) (hc : Subst.Coh ι Γ₁ θ) (hΓ₁ : Γ₁.SlotsFrom d₁) (hΓ : Γ.SlotsFrom 0) :
+      [θ.NoOptVal] (hθ : Subst.Ok Γ₁ θ) (hc : Subst.Coh ι Γ₁ θ) (hΓ₁ : Γ₁.SlotsFrom d₁)
+      (hΓ : Γ.SlotsFrom 0) :
       φ = WFF.subst ι θ hθ hc hΓ₁ hΓ χ → SharpSub E Γ φ
   | refl_eq {Γ : Ctx} {φ : WFF σ Γ 0} (t : Term σ Γ .Var .var) : φ = .eq t t → SharpSub E Γ φ
   | repl {Γ : Ctx} [Γ.NoSlots] {φ : WFF σ Γ 0} {Q : WFF σ (Γ.insert (.bnd 0) .Var) 1}
@@ -151,10 +161,12 @@ variable {Γ₀ : Ctx} {E : List (WFF σ Γ₀ 0)} {Γ : Ctx}
 /-- A non-atomic member is an instance of a subformula. -/
 theorem inst_of {φ : WFF σ Γ 0} (h : SharpSub E Γ φ) (hn : ¬ φ.IsAtom) :
     ∃ ψ ∈ E, ∃ (Γ₁ : Ctx) (d₁ : ℕ) (χ : WFF σ Γ₁ d₁), WFF.SubC ψ χ ∧
-      ∃ (ι : VarSymb → VarSymb) (θ : Subst σ Γ) (hθ : Subst.Ok Γ₁ θ) (hc : Subst.Coh ι Γ₁ θ)
-        (hΓ₁ : Γ₁.SlotsFrom d₁) (hΓ : Γ.SlotsFrom 0), φ = WFF.subst ι θ hθ hc hΓ₁ hΓ χ := by
+      ∃ (ι : VarSymb → VarSymb) (θ : Subst σ Γ) (_ : θ.NoOptVal) (hθ : Subst.Ok Γ₁ θ)
+        (hc : Subst.Coh ι Γ₁ θ) (hΓ₁ : Γ₁.SlotsFrom d₁) (hΓ : Γ.SlotsFrom 0),
+        φ = WFF.subst ι θ hθ hc hΓ₁ hΓ χ := by
   cases h with
-  | inst hψ hχ θ hθ hc hΓ₁ hΓ he => exact ⟨_, hψ, _, _, _, hχ, _, θ, hθ, hc, hΓ₁, hΓ, he⟩
+  | inst hψ hχ θ hθ hc hΓ₁ hΓ he =>
+    exact ⟨_, hψ, _, _, _, hχ, _, θ, inferInstance, hθ, hc, hΓ₁, hΓ, he⟩
   | refl_eq t he => exact absurd (he ▸ trivial) hn
   | repl hQ t s _ _ he => exact absurd (he ▸ hQ.instantiate) hn
 
@@ -166,7 +178,7 @@ theorem mem [Γ₀.NoSlots] {ψ : WFF σ Γ₀ 0} (hψ : ψ ∈ E) : SharpSub E 
       (WFF.mono_refl _ ψ)).symm
 
 theorem and_l {φ ψ : WFF σ Γ 0} (h : SharpSub E Γ (φ.and ψ)) : SharpSub E Γ φ := by
-  obtain ⟨ψ₀, hψ₀, Γ₁, d₁, χ, hχ, ι, θ, hθ, hc, hΓ₁, hΓ, he⟩ :=
+  obtain ⟨ψ₀, hψ₀, Γ₁, d₁, χ, hχ, ι, θ, hN, hθ, hc, hΓ₁, hΓ, he⟩ :=
     h.inst_of (by simp [WFF.IsAtom])
   cases χ
   case and χ₁ χ₂ =>
@@ -175,12 +187,14 @@ theorem and_l {φ ψ : WFF σ Γ 0} (h : SharpSub E Γ (φ.and ψ)) : SharpSub E
     exact .inst hψ₀ (WFF.SubC.sub (.and_l .refl) hχ) θ hθ hc hΓ₁ hΓ rfl
   case optx k _ hy _ =>
     cases k
-    · simp only [WFF.subst] at he; cases he
+    · obtain ⟨_, _, e⟩ := WFF.subst_optx_noOptVal (ι := ι) (hθ := hθ) (hc := hc) (hΓ := hΓ₁)
+        (hΔ := hΓ)
+      rw [e] at he; cases he
     · simp only [WFF.subst] at he; cases he
   all_goals (simp only [WFF.subst] at he; cases he)
 
 theorem and_r {φ ψ : WFF σ Γ 0} (h : SharpSub E Γ (φ.and ψ)) : SharpSub E Γ ψ := by
-  obtain ⟨ψ₀, hψ₀, Γ₁, d₁, χ, hχ, ι, θ, hθ, hc, hΓ₁, hΓ, he⟩ :=
+  obtain ⟨ψ₀, hψ₀, Γ₁, d₁, χ, hχ, ι, θ, hN, hθ, hc, hΓ₁, hΓ, he⟩ :=
     h.inst_of (by simp [WFF.IsAtom])
   cases χ
   case and χ₁ χ₂ =>
@@ -189,12 +203,14 @@ theorem and_r {φ ψ : WFF σ Γ 0} (h : SharpSub E Γ (φ.and ψ)) : SharpSub E
     exact .inst hψ₀ (WFF.SubC.sub (.and_r .refl) hχ) θ hθ hc hΓ₁ hΓ rfl
   case optx k _ hy _ =>
     cases k
-    · simp only [WFF.subst] at he; cases he
+    · obtain ⟨_, _, e⟩ := WFF.subst_optx_noOptVal (ι := ι) (hθ := hθ) (hc := hc) (hΓ := hΓ₁)
+        (hΔ := hΓ)
+      rw [e] at he; cases he
     · simp only [WFF.subst] at he; cases he
   all_goals (simp only [WFF.subst] at he; cases he)
 
 theorem or_l {φ ψ : WFF σ Γ 0} (h : SharpSub E Γ (φ.or ψ)) : SharpSub E Γ φ := by
-  obtain ⟨ψ₀, hψ₀, Γ₁, d₁, χ, hχ, ι, θ, hθ, hc, hΓ₁, hΓ, he⟩ :=
+  obtain ⟨ψ₀, hψ₀, Γ₁, d₁, χ, hχ, ι, θ, hN, hθ, hc, hΓ₁, hΓ, he⟩ :=
     h.inst_of (by simp [WFF.IsAtom])
   cases χ
   case or χ₁ χ₂ =>
@@ -203,12 +219,14 @@ theorem or_l {φ ψ : WFF σ Γ 0} (h : SharpSub E Γ (φ.or ψ)) : SharpSub E �
     exact .inst hψ₀ (WFF.SubC.sub (.or_l .refl) hχ) θ hθ hc hΓ₁ hΓ rfl
   case optx k _ hy _ =>
     cases k
-    · simp only [WFF.subst] at he; cases he
+    · obtain ⟨_, _, e⟩ := WFF.subst_optx_noOptVal (ι := ι) (hθ := hθ) (hc := hc) (hΓ := hΓ₁)
+        (hΔ := hΓ)
+      rw [e] at he; cases he
     · simp only [WFF.subst] at he; cases he
   all_goals (simp only [WFF.subst] at he; cases he)
 
 theorem or_r {φ ψ : WFF σ Γ 0} (h : SharpSub E Γ (φ.or ψ)) : SharpSub E Γ ψ := by
-  obtain ⟨ψ₀, hψ₀, Γ₁, d₁, χ, hχ, ι, θ, hθ, hc, hΓ₁, hΓ, he⟩ :=
+  obtain ⟨ψ₀, hψ₀, Γ₁, d₁, χ, hχ, ι, θ, hN, hθ, hc, hΓ₁, hΓ, he⟩ :=
     h.inst_of (by simp [WFF.IsAtom])
   cases χ
   case or χ₁ χ₂ =>
@@ -217,12 +235,14 @@ theorem or_r {φ ψ : WFF σ Γ 0} (h : SharpSub E Γ (φ.or ψ)) : SharpSub E �
     exact .inst hψ₀ (WFF.SubC.sub (.or_r .refl) hχ) θ hθ hc hΓ₁ hΓ rfl
   case optx k _ hy _ =>
     cases k
-    · simp only [WFF.subst] at he; cases he
+    · obtain ⟨_, _, e⟩ := WFF.subst_optx_noOptVal (ι := ι) (hθ := hθ) (hc := hc) (hΓ := hΓ₁)
+        (hΔ := hΓ)
+      rw [e] at he; cases he
     · simp only [WFF.subst] at he; cases he
   all_goals (simp only [WFF.subst] at he; cases he)
 
 theorem imp_l {φ ψ : WFF σ Γ 0} (h : SharpSub E Γ (φ.imp ψ)) : SharpSub E Γ φ := by
-  obtain ⟨ψ₀, hψ₀, Γ₁, d₁, χ, hχ, ι, θ, hθ, hc, hΓ₁, hΓ, he⟩ :=
+  obtain ⟨ψ₀, hψ₀, Γ₁, d₁, χ, hχ, ι, θ, hN, hθ, hc, hΓ₁, hΓ, he⟩ :=
     h.inst_of (by simp [WFF.IsAtom])
   cases χ
   case imp χ₁ χ₂ =>
@@ -231,12 +251,14 @@ theorem imp_l {φ ψ : WFF σ Γ 0} (h : SharpSub E Γ (φ.imp ψ)) : SharpSub E
     exact .inst hψ₀ (WFF.SubC.sub (.imp_l .refl) hχ) θ hθ hc hΓ₁ hΓ rfl
   case optx k _ hy _ =>
     cases k
-    · simp only [WFF.subst] at he; cases he
+    · obtain ⟨_, _, e⟩ := WFF.subst_optx_noOptVal (ι := ι) (hθ := hθ) (hc := hc) (hΓ := hΓ₁)
+        (hΔ := hΓ)
+      rw [e] at he; cases he
     · simp only [WFF.subst] at he; cases he
   all_goals (simp only [WFF.subst] at he; cases he)
 
 theorem imp_r {φ ψ : WFF σ Γ 0} (h : SharpSub E Γ (φ.imp ψ)) : SharpSub E Γ ψ := by
-  obtain ⟨ψ₀, hψ₀, Γ₁, d₁, χ, hχ, ι, θ, hθ, hc, hΓ₁, hΓ, he⟩ :=
+  obtain ⟨ψ₀, hψ₀, Γ₁, d₁, χ, hχ, ι, θ, hN, hθ, hc, hΓ₁, hΓ, he⟩ :=
     h.inst_of (by simp [WFF.IsAtom])
   cases χ
   case imp χ₁ χ₂ =>
@@ -245,7 +267,9 @@ theorem imp_r {φ ψ : WFF σ Γ 0} (h : SharpSub E Γ (φ.imp ψ)) : SharpSub E
     exact .inst hψ₀ (WFF.SubC.sub (.imp_r .refl) hχ) θ hθ hc hΓ₁ hΓ rfl
   case optx k _ hy _ =>
     cases k
-    · simp only [WFF.subst] at he; cases he
+    · obtain ⟨_, _, e⟩ := WFF.subst_optx_noOptVal (ι := ι) (hθ := hθ) (hc := hc) (hΓ := hΓ₁)
+        (hΔ := hΓ)
+      rw [e] at he; cases he
     · simp only [WFF.subst] at he; cases he
   all_goals (simp only [WFF.subst] at he; cases he)
 
@@ -253,7 +277,7 @@ theorem all_inst [ModalSys.NoOpt]
     [Γ.NoSlots] {T : VarType} {φ : WFF σ (Γ.insert (.bnd 0) T) 1} {a : Ann T}
     (t : Term σ Γ T a) (h : SharpSub E Γ (.all T φ)) :
     SharpSub E Γ (WFF.instantiate Ctx.NoSlots.slots t φ) := by
-  obtain ⟨ψ₀, hψ₀, Γ₁, d₁, χ, hχ, ι, θ, hθ, hc, hΓ₁, hΓ, he⟩ :=
+  obtain ⟨ψ₀, hψ₀, Γ₁, d₁, χ, hχ, ι, θ, hN, hθ, hc, hΓ₁, hΓ, he⟩ :=
     h.inst_of (by simp [WFF.IsAtom])
   cases χ
   case all T' χ' =>
@@ -264,7 +288,9 @@ theorem all_inst [ModalSys.NoOpt]
       (WFF.instantiate_subst_under θ hθ hc hΓ₁ hΓ t χ')
   case optx k _ hy _ =>
     cases k
-    · simp only [WFF.subst] at he; cases he
+    · obtain ⟨_, _, e⟩ := WFF.subst_optx_noOptVal (ι := ι) (hθ := hθ) (hc := hc) (hΓ := hΓ₁)
+        (hΔ := hΓ)
+      rw [e] at he; cases he
     · simp only [WFF.subst] at he; cases he
   all_goals (simp only [WFF.subst] at he; cases he)
 
@@ -272,7 +298,7 @@ theorem ex_inst [ModalSys.NoOpt]
     [Γ.NoSlots] {T : VarType} {φ : WFF σ (Γ.insert (.bnd 0) T) 1} {a : Ann T}
     (t : Term σ Γ T a) (h : SharpSub E Γ (.ex T φ)) :
     SharpSub E Γ (WFF.instantiate Ctx.NoSlots.slots t φ) := by
-  obtain ⟨ψ₀, hψ₀, Γ₁, d₁, χ, hχ, ι, θ, hθ, hc, hΓ₁, hΓ, he⟩ :=
+  obtain ⟨ψ₀, hψ₀, Γ₁, d₁, χ, hχ, ι, θ, hN, hθ, hc, hΓ₁, hΓ, he⟩ :=
     h.inst_of (by simp [WFF.IsAtom])
   cases χ
   case ex T' χ' =>
@@ -283,7 +309,9 @@ theorem ex_inst [ModalSys.NoOpt]
       (WFF.instantiate_subst_under θ hθ hc hΓ₁ hΓ t χ')
   case optx k _ hy _ =>
     cases k
-    · simp only [WFF.subst] at he; cases he
+    · obtain ⟨_, _, e⟩ := WFF.subst_optx_noOptVal (ι := ι) (hθ := hθ) (hc := hc) (hΓ := hΓ₁)
+        (hΔ := hΓ)
+      rw [e] at he; cases he
     · simp only [WFF.subst] at he; cases he
   all_goals (simp only [WFF.subst] at he; cases he)
 
@@ -291,7 +319,7 @@ theorem all_eigen [Γ.NoSlots] {u : ℕ} {T : VarType} (hu : Γ.RootFresh (.free
     {φ : WFF σ (Γ.insert (.free u) T) 0}
     (h : SharpSub E Γ (.all T (WFF.bindFree u hu Ctx.NoSlots.slots T φ))) :
     SharpSub E (Γ.insert (.free u) T) φ := by
-  obtain ⟨ψ₀, hψ₀, Γ₁, d₁, χ, hχ, ι, θ, hθ, hc, hΓ₁, hΓ, he⟩ :=
+  obtain ⟨ψ₀, hψ₀, Γ₁, d₁, χ, hχ, ι, θ, hN, hθ, hc, hΓ₁, hΓ, he⟩ :=
     h.inst_of (by simp [WFF.IsAtom])
   cases χ
   case all T' χ' =>
@@ -304,7 +332,9 @@ theorem all_eigen [Γ.NoSlots] {u : ℕ} {T : VarType} (hu : Γ.RootFresh (.free
     exact .inst hψ₀ (WFF.SubC.sub (.all .refl) hχ) _ _ _ _ _ e
   case optx k _ hy _ =>
     cases k
-    · simp only [WFF.subst] at he; cases he
+    · obtain ⟨_, _, e⟩ := WFF.subst_optx_noOptVal (ι := ι) (hθ := hθ) (hc := hc) (hΓ := hΓ₁)
+        (hΔ := hΓ)
+      rw [e] at he; cases he
     · simp only [WFF.subst] at he; cases he
   all_goals (simp only [WFF.subst] at he; cases he)
 
@@ -312,7 +342,7 @@ theorem ex_eigen [Γ.NoSlots] {u : ℕ} {T : VarType} (hu : Γ.RootFresh (.free 
     {φ : WFF σ (Γ.insert (.free u) T) 0}
     (h : SharpSub E Γ (.ex T (WFF.bindFree u hu Ctx.NoSlots.slots T φ))) :
     SharpSub E (Γ.insert (.free u) T) φ := by
-  obtain ⟨ψ₀, hψ₀, Γ₁, d₁, χ, hχ, ι, θ, hθ, hc, hΓ₁, hΓ, he⟩ :=
+  obtain ⟨ψ₀, hψ₀, Γ₁, d₁, χ, hχ, ι, θ, hN, hθ, hc, hΓ₁, hΓ, he⟩ :=
     h.inst_of (by simp [WFF.IsAtom])
   cases χ
   case ex T' χ' =>
@@ -325,7 +355,9 @@ theorem ex_eigen [Γ.NoSlots] {u : ℕ} {T : VarType} (hu : Γ.RootFresh (.free 
     exact .inst hψ₀ (WFF.SubC.sub (.ex .refl) hχ) _ _ _ _ _ e
   case optx k _ hy _ =>
     cases k
-    · simp only [WFF.subst] at he; cases he
+    · obtain ⟨_, _, e⟩ := WFF.subst_optx_noOptVal (ι := ι) (hθ := hθ) (hc := hc) (hΓ := hΓ₁)
+        (hΔ := hΓ)
+      rw [e] at he; cases he
     · simp only [WFF.subst] at he; cases he
   all_goals (simp only [WFF.subst] at he; cases he)
 
@@ -376,7 +408,7 @@ theorem mono {φ : WFF σ Γ 0} (h : SharpSub E Γ φ) :
 
 theorem box {φ : WFF σ Γ.boxIn 0} (h : SharpSub E Γ (WFF.box (Γ := Γ) φ)) :
     SharpSub E Γ.boxIn φ := by
-  obtain ⟨ψ₀, hψ₀, Γ₁, d₁, χ, hχ, ι, θ, hθ, hc, hΓ₁, hΓ, he⟩ :=
+  obtain ⟨ψ₀, hψ₀, Γ₁, d₁, χ, hχ, ι, θ, hN, hθ, hc, hΓ₁, hΓ, he⟩ :=
     h.inst_of (by simp [WFF.IsAtom])
   cases χ
   case box χ' =>
@@ -385,13 +417,15 @@ theorem box {φ : WFF σ Γ.boxIn 0} (h : SharpSub E Γ (WFF.box (Γ := Γ) φ))
     exact .inst hψ₀ (WFF.SubC.sub (.box .refl) hχ) _ _ _ hΓ₁.boxIn hΓ.boxIn rfl
   case optx k _ hy _ =>
     cases k
-    · simp only [WFF.subst] at he; cases he
+    · obtain ⟨_, _, e⟩ := WFF.subst_optx_noOptVal (ι := ι) (hθ := hθ) (hc := hc) (hΓ := hΓ₁)
+        (hΔ := hΓ)
+      rw [e] at he; cases he
     · simp only [WFF.subst] at he; cases he
   all_goals (simp only [WFF.subst] at he; cases he)
 
 theorem box_dia {φ : WFF σ Γ.boxIn 0} (x : VarSymb) (h : SharpSub E Γ (WFF.box (Γ := Γ) φ)) :
     SharpSub E (Γ.diaIn x) (WFF.mono (Ctx.le_boxIn_diaIn Γ x) φ) := by
-  obtain ⟨ψ₀, hψ₀, Γ₁, d₁, χ, hχ, ι, θ, hθ, hc, hΓ₁, hΓ, he⟩ :=
+  obtain ⟨ψ₀, hψ₀, Γ₁, d₁, χ, hχ, ι, θ, hN, hθ, hc, hΓ₁, hΓ, he⟩ :=
     h.inst_of (by simp [WFF.IsAtom])
   cases χ
   case box χ' =>
@@ -401,13 +435,15 @@ theorem box_dia {φ : WFF σ Γ.boxIn 0} (x : VarSymb) (h : SharpSub E Γ (WFF.b
       (WFF.mono_subst _ _ _ _ _ _ _ _)
   case optx k _ hy _ =>
     cases k
-    · simp only [WFF.subst] at he; cases he
+    · obtain ⟨_, _, e⟩ := WFF.subst_optx_noOptVal (ι := ι) (hθ := hθ) (hc := hc) (hΓ := hΓ₁)
+        (hΔ := hΓ)
+      rw [e] at he; cases he
     · simp only [WFF.subst] at he; cases he
   all_goals (simp only [WFF.subst] at he; cases he)
 
 theorem dia {x : VarSymb} {hx : ∃ X, Γ.ref x = some (.VTypeDia X)} {φ : WFF σ (Γ.diaIn x) 0}
     (h : SharpSub E Γ (.dia x hx φ)) : SharpSub E (Γ.diaIn x) φ := by
-  obtain ⟨ψ₀, hψ₀, Γ₁, d₁, χ, hχ, ι, θ, hθ, hc, hΓ₁, hΓ, he⟩ :=
+  obtain ⟨ψ₀, hψ₀, Γ₁, d₁, χ, hχ, ι, θ, hN, hθ, hc, hΓ₁, hΓ, he⟩ :=
     h.inst_of (by simp [WFF.IsAtom])
   cases χ
   case dia y hy χ' =>
@@ -418,7 +454,9 @@ theorem dia {x : VarSymb} {hx : ∃ X, Γ.ref x = some (.VTypeDia X)} {φ : WFF 
     exact .inst hψ₀ (WFF.SubC.sub (.dia .refl) hχ) _ _ _ _ _ (eq_of_heq he)
   case optx k _ hy _ =>
     cases k
-    · simp only [WFF.subst] at he; cases he
+    · obtain ⟨_, _, e⟩ := WFF.subst_optx_noOptVal (ι := ι) (hθ := hθ) (hc := hc) (hΓ := hΓ₁)
+        (hΔ := hΓ)
+      rw [e] at he; cases he
     · simp only [WFF.subst] at he; cases he
   all_goals (simp only [WFF.subst] at he; cases he)
 
@@ -426,7 +464,7 @@ theorem box_keep [Γ.NoSlots] (hF : ModalSys.Four = true) {φ : WFF σ Γ.boxIn 
     (h : SharpSub E Γ (WFF.box (Γ := Γ) φ)) :
     SharpSub E Γ.boxIn
       (WFF.box (WFF.shift (Ctx.shifts_boxIn_boxIn hF Γ) Ctx.NoSlots.slots φ)) := by
-  obtain ⟨ψ₀, hψ₀, Γ₁, d₁, χ, hχ, ι, θ, hθ, hc, hΓ₁, hΓ, he⟩ :=
+  obtain ⟨ψ₀, hψ₀, Γ₁, d₁, χ, hχ, ι, θ, hN, hθ, hc, hΓ₁, hΓ, he⟩ :=
     h.inst_of (by simp [WFF.IsAtom])
   cases χ
   case box χ' =>
@@ -440,7 +478,9 @@ theorem box_keep [Γ.NoSlots] (hF : ModalSys.Four = true) {φ : WFF σ Γ.boxIn 
         fun _ => Subst.shiftCorrW_box_box hF hθ))
   case optx k _ hy _ =>
     cases k
-    · simp only [WFF.subst] at he; cases he
+    · obtain ⟨_, _, e⟩ := WFF.subst_optx_noOptVal (ι := ι) (hθ := hθ) (hc := hc) (hΓ := hΓ₁)
+        (hΔ := hΓ)
+      rw [e] at he; cases he
     · simp only [WFF.subst] at he; cases he
   all_goals (simp only [WFF.subst] at he; cases he)
 
@@ -449,7 +489,7 @@ theorem dia_keep [Γ.NoSlots] (hF : ModalSys.Four = true) {y : VarSymb}
     (h : SharpSub E Γ (.dia y hy φ)) :
     SharpSub E Γ.boxIn (WFF.dia (.step y .keep) (Ctx.exists_keep_dia hF hy)
       (WFF.shift (Ctx.shifts_diaIn_keep hF Γ y) Ctx.NoSlots.slots φ)) := by
-  obtain ⟨ψ₀, hψ₀, Γ₁, d₁, χ, hχ, ι, θ, hθ, hc, hΓ₁, hΓ, he⟩ :=
+  obtain ⟨ψ₀, hψ₀, Γ₁, d₁, χ, hχ, ι, θ, hN, hθ, hc, hΓ₁, hΓ, he⟩ :=
     h.inst_of (by simp [WFF.IsAtom])
   cases χ
   case dia z hz χ' =>
@@ -478,7 +518,9 @@ theorem dia_keep [Γ.NoSlots] (hF : ModalSys.Four = true) {y : VarSymb}
       (Subst.shiftCorr_dia_keep hF hθ hz hw) χ' fun _ => Subst.shiftCorrW_dia_keep hF hθ z (ι z))
   case optx k _ hy _ =>
     cases k
-    · simp only [WFF.subst] at he; cases he
+    · obtain ⟨_, _, e⟩ := WFF.subst_optx_noOptVal (ι := ι) (hθ := hθ) (hc := hc) (hΓ := hΓ₁)
+        (hΔ := hΓ)
+      rw [e] at he; cases he
     · simp only [WFF.subst] at he; cases he
   all_goals (simp only [WFF.subst] at he; cases he)
 

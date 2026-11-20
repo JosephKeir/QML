@@ -93,7 +93,8 @@ theorem roundTripD {Γ : Ctx} [Γ.Presented] (hfree : Γ.NoTopDia) {x : VarSymb}
       (Subst.single (.free c) (.tm (Term.eta (σ := σ) (.step x .dia) A
         (Ctx.ref_optIn_content hx))))
       (Subst.idRen (Γ.optIn x)) := by
-    refine Subst.preReadD_of (fun v T hlp hv => ?_) (fun _ y X _ => .refl _)
+    refine Subst.preReadD_of (hlands := fun _ _ _ _ => rfl) (fun v T hlp hv => ?_)
+      (fun _ y X _ => .refl _)
       (fun _ y n X hyn hy => ?_)
     · by_cases hvx : v = .step x .dia
       · subst hvx

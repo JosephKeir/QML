@@ -137,7 +137,8 @@ theorem roundTrip {Γ : Ctx} [Γ.Presented] (hfree : Γ.NoTopAt) {x : VarSymb} {
       (Subst.single (.free c) (.tm (Term.eta (σ := σ) (.step x .at) A
         (Ctx.ref_optInT_content hxT))))
       (Subst.idRen (Γ.optInT x)) := by
-    refine Subst.preRead_of (fun v T hlp hv => ?_) (fun _ y X _ => .refl _)
+    refine Subst.preRead_of (hlands := fun _ _ _ _ => rfl) (fun v T hlp hv => ?_)
+      (fun _ y X _ => .refl _)
       (fun _ y n X hyn hy => ?_)
     · by_cases hvx : v = .step x .at
       · subst hvx

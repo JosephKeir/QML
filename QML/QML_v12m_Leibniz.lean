@@ -155,6 +155,10 @@ def toFree (θ : Subst σ Δ) (d u : ℕ) (T : VarType) (h : Δ (.root (.free u)
   ty v := if v = .root (.bnd d) then .ren (.root (.free u)) else (θ v).mono (Ctx.le_insert h T)
   wit y := (θ.wit y).mono (Ctx.le_insert h T)
 
+instance noOptVal_toFree (θ : Subst σ Δ) [hθ : θ.NoOptVal] (d u : ℕ) (T : VarType)
+    (h : Δ (.root (.free u)) = none) : (θ.toFree d u T h).NoOptVal :=
+  ⟨fun y => WitE.noOpt_mono _ (hθ.noOpt y)⟩
+
 theorem toFree_slot (θ : Subst σ Δ) (d u : ℕ) (T : VarType) (h : Δ (.root (.free u)) = none) :
     θ.toFree d u T h (.root (.bnd d)) = .ren (.root (.free u)) :=
   if_pos (e := (θ (.root (.bnd d))).mono (Ctx.le_insert h T)) rfl
@@ -214,7 +218,7 @@ theorem coh_toFree {ι : VarSymb → VarSymb} {Γ : Ctx} {θ : Subst σ Δ} (hθ
       obtain ⟨hy', hyd', hrt⟩ := hT' hy hyd
       exact openedToT_of_mono (Ctx.le_insert h T) hc hy' hyd' (at_toFree_ne θ T h hrt) hz)
   rotate_left
-  · intro hO y X hy p
+  · intro hO y X hy p hp
     have hrt : y.rt ≠ .bnd d := fun he => by
       change Γ.wit y = some X at hy
       rw [hΓ.wit y d he le_rfl] at hy; cases hy
@@ -222,7 +226,7 @@ theorem coh_toFree {ι : VarSymb → VarSymb} {Γ : Ctx} {θ : Subst σ Δ} (hθ
     change ((θ.wit y).mono (Ctx.le_insert h T)).idxAlong p =
       if (y.ext p).rt = .bnd d then _ else ι (y.ext p)
     rw [WitE.idxAlong_mono, VarSymb.ext_rt, if_neg hrt]
-    exact hc.wit hO y X hy p
+    exact hc.wit hO y X hy p (by rw [← WitE.lands_mono (Ctx.le_insert h T)]; exact hp)
   · intro hO y X z hy hyd hz
     change Γ.wit y = some X at hy
     have hne : VarSymb.step y .dia ≠ .root (.bnd d) := fun he => by cases he
@@ -234,13 +238,14 @@ theorem coh_toFree {ι : VarSymb → VarSymb} {Γ : Ctx} {θ : Subst σ Δ} (hθ
       show (θ.toFree d u T h).wit y = (θ.wit y).mono (Ctx.le_insert h T) from rfl,
       ← WitE.optBody_mono, ← hc.opened hO y X z hy hyd hz]
     simp only [SubE.mono_mono]
-  · intro hO y X z hy hyd hz
+  · intro hO y X z hy hyd hz hwt
     change Γ.wit y = some X at hy
     have hne : VarSymb.step y .dia ≠ .root (.bnd d) := fun he => by cases he
     replace hyd := Ctx.insert_ne_some hyd hne
     change ((θ.wit y).mono (Ctx.le_insert h T)).idxAlong [] = z at hz
     rw [WitE.idxAlong_mono] at hz
-    obtain ⟨Z, hZ, hZd⟩ := hc.openedTo hO y X z hy hyd hz
+    obtain ⟨Z, hZ, hZd⟩ := hc.openedTo hO y X z hy hyd hz (by
+      rw [← WitE.isWit_mono (Ctx.le_insert h T)]; exact hwt)
     exact ⟨Z, hZ, (Ctx.le_insert h T).ty _ _ hZd⟩
   intro v U hlp hv p
   by_cases hvr : v = .root (.bnd d)

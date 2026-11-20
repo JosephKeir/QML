@@ -34,51 +34,54 @@ variable [ModalSys] {σ : Signature}
 
 /-- ⭐Substitution keeps the weight: terms do not count. -/
 theorem WFF.weight_subst : ∀ {ι : VarSymb → VarSymb} {Γ Δ : Ctx} {d d' : ℕ} (θ : Subst σ Δ)
-    (hθ : Subst.Ok Γ θ) (hc : Subst.Coh ι Γ θ) (hΓ : Γ.SlotsFrom d) (hΔ : Δ.SlotsFrom d')
+    [θ.NoOptVal] (hθ : Subst.Ok Γ θ) (hc : Subst.Coh ι Γ θ) (hΓ : Γ.SlotsFrom d)
+    (hΔ : Δ.SlotsFrom d')
     (φ : WFF σ Γ d), (WFF.subst ι θ hθ hc hΓ hΔ φ).weight = φ.weight
-  | _, _, _, _, _, _, _, _, _, _, .atom _ => rfl
-  | _, _, _, _, _, _, _, _, _, _, .eq _ _ => rfl
-  | _, _, _, _, _, _, _, _, _, _, .top => rfl
-  | _, _, _, _, _, _, _, _, _, _, .bot => rfl
-  | _, _, _, _, _, θ, hθ, hc, hΓ, hΔ, .and φ ψ => by
+  | _, _, _, _, _, _, _, _, _, _, _, .atom _ => rfl
+  | _, _, _, _, _, _, _, _, _, _, _, .eq _ _ => rfl
+  | _, _, _, _, _, _, _, _, _, _, _, .top => rfl
+  | _, _, _, _, _, _, _, _, _, _, _, .bot => rfl
+  | _, _, _, _, _, θ, _, hθ, hc, hΓ, hΔ, .and φ ψ => by
       simp only [WFF.subst, WFF.weight]
       rw [WFF.weight_subst θ hθ hc hΓ hΔ φ, WFF.weight_subst θ hθ hc hΓ hΔ ψ]
-  | _, _, _, _, _, θ, hθ, hc, hΓ, hΔ, .or φ ψ => by
+  | _, _, _, _, _, θ, _, hθ, hc, hΓ, hΔ, .or φ ψ => by
       simp only [WFF.subst, WFF.weight]
       rw [WFF.weight_subst θ hθ hc hΓ hΔ φ, WFF.weight_subst θ hθ hc hΓ hΔ ψ]
-  | _, _, _, _, _, θ, hθ, hc, hΓ, hΔ, .imp φ ψ => by
+  | _, _, _, _, _, θ, _, hθ, hc, hΓ, hΔ, .imp φ ψ => by
       simp only [WFF.subst, WFF.weight]
       rw [WFF.weight_subst θ hθ hc hΓ hΔ φ, WFF.weight_subst θ hθ hc hΓ hΔ ψ]
-  | _, _, _, _, _, _, _, _, _, _, .all _ φ => by
+  | _, _, _, _, _, _, _, _, _, _, _, .all _ φ => by
       simp only [WFF.subst, WFF.weight]
       rw [WFF.weight_subst _ _ _ _ _ φ]
-  | _, _, _, _, _, _, _, _, _, _, .ex _ φ => by
+  | _, _, _, _, _, _, _, _, _, _, _, .ex _ φ => by
       simp only [WFF.subst, WFF.weight]
       rw [WFF.weight_subst _ _ _ _ _ φ]
-  | _, _, _, _, _, _, _, _, _, _, .box φ => by
+  | _, _, _, _, _, _, _, _, _, _, _, .box φ => by
       simp only [WFF.subst, WFF.weight]
       rw [WFF.weight_subst _ _ _ _ _ φ]
-  | _, _, _, _, _, _, _, _, _, _, .dia _ _ φ => by
+  | _, _, _, _, _, _, _, _, _, _, _, .dia _ _ φ => by
       simp only [WFF.subst, WFF.weight]
       rw [WFF.weight_subst _ _ _ _ _ φ]
-  | _, _, _, _, _, _, _, _, _, _, .here _ _ _ _ => rfl
-  | _, _, _, _, _, _, _, _, _, _, .back _ _ _ _ => rfl
-  | _, _, _, _, _, _, _, _, _, _, .retS _ _ _ Φ => by
+  | _, _, _, _, _, _, _, _, _, _, _, .here _ _ _ _ => rfl
+  | _, _, _, _, _, _, _, _, _, _, _, .back _ _ _ _ => rfl
+  | _, _, _, _, _, _, _, _, _, _, _, .retS _ _ _ Φ => by
       simp only [WFF.subst, WFF.weight]
       rw [WFF.weight_subst _ _ _ _ _ Φ]
-  | _, _, _, _, _, _, _, _, _, _, .retxS _ _ _ _ _ Φ => by
+  | _, _, _, _, _, _, _, _, _, _, _, .retxS _ _ _ _ _ Φ => by
       simp only [WFF.subst, WFF.weight]
       rw [WFF.weight_subst _ _ _ _ _ Φ]
-  | _, _, _, _, _, _, _, _, _, _, .link _ _ _ Φ => by
+  | _, _, _, _, _, _, _, _, _, _, _, .link _ _ _ Φ => by
       simp only [WFF.subst, WFF.weight]
       rw [WFF.weight_subst _ _ _ _ _ Φ]
-  | _, _, _, _, _, _, _, _, _, _, .linkx _ _ _ _ _ Φ => by
+  | _, _, _, _, _, _, _, _, _, _, _, .linkx _ _ _ _ _ Φ => by
       simp only [WFF.subst, WFF.weight]
       rw [WFF.weight_subst _ _ _ _ _ Φ]
-  | _, _, _, _, _, _, _, _, _, _, .optx _ .arrow _ _ φ => by
-      simp only [WFF.subst, WFF.weight]
+  | _, _, _, _, _, θ, _, hθ, _, _, _, .optx hO .arrow y hy φ => by
+      rw [WFF.subst_optx_wit _ _ _ _ _ _ hO y hy φ
+        (hy.elim fun _ hX => Subst.NoOptVal.isWit hθ hO hX)]
+      simp only [WFF.weight]
       rw [WFF.weight_subst _ _ _ _ _ φ]
-  | _, _, _, _, _, _, _, _, _, _, .optx _ .ident _ _ φ => by
+  | _, _, _, _, _, _, _, _, _, _, _, .optx _ .ident _ _ φ => by
       simp only [WFF.subst, WFF.weight]
       rw [WFF.weight_subst _ _ _ _ _ φ]
 

@@ -37,6 +37,9 @@ def mono (θ : Subst σ Δ) (h : Δ.Le Δ') : Subst σ Δ' where
   ty v := (θ v).mono h
   wit y := (θ.wit y).mono h
 
+instance noOptVal_mono (θ : Subst σ Δ) [hθ : θ.NoOptVal] (h : Δ.Le Δ') : (θ.mono h).NoOptVal :=
+  ⟨fun y => WitE.noOpt_mono _ (hθ.noOpt y)⟩
+
 theorem at_mono (θ : Subst σ Δ) (h : Δ.Le Δ') : ∀ v, (θ.mono h).at v = (θ.at v).mono h
   | .root _ => rfl
   | .step v s => by
@@ -57,21 +60,22 @@ theorem ok_mono {Γ : Ctx} {θ : Subst σ Δ} (hθ : Ok Γ θ) (h : Δ.Le Δ') :
 
 theorem coh_mono {ι : VarSymb → VarSymb} {Γ : Ctx} {θ : Subst σ Δ} (hc : Coh ι Γ θ)
     (h : Δ.Le Δ') : Coh ι Γ (θ.mono h) := by
-  refine ⟨fun v T hv p => ?_, fun hO y X hy p => ?_, fun hO y X z hy hyd hz => ?_,
-    fun hO y X z hy hyd hz => ?_,
+  refine ⟨fun v T hv p => ?_, fun hO y X hy p hp => ?_, fun hO y X z hy hyd hz => ?_,
+    fun hO y X z hy hyd hz hwt => ?_,
     fun y X z hy hyd hz => openedT_of_mono h hc hy hyd (at_mono θ h y) rfl hz,
     fun y X z hy hyd hz => ?_⟩
   · rw [at_mono, SubE.idxAlong_mono]
     exact hc v T hv p
   · rw [show (θ.mono h).wit y = (θ.wit y).mono h from rfl, WitE.idxAlong_mono]
-    exact hc.wit hO y X hy p
+    exact hc.wit hO y X hy p (by rw [← WitE.lands_mono h]; exact hp)
   · rw [show (θ.mono h).wit y = (θ.wit y).mono h from rfl] at hz ⊢
     rw [WitE.idxAlong_mono] at hz
     rw [show (θ.mono h) (.step y .dia) = (θ (.step y .dia)).mono h from rfl,
       ← WitE.optBody_mono, ← hc.opened hO y X z hy hyd hz]
     simp only [SubE.mono_mono]
   · rw [show (θ.mono h).wit y = (θ.wit y).mono h from rfl, WitE.idxAlong_mono] at hz
-    obtain ⟨Z, hZ, hZd⟩ := hc.openedTo hO y X z hy hyd hz
+    rw [show (θ.mono h).wit y = (θ.wit y).mono h from rfl, WitE.isWit_mono] at hwt
+    obtain ⟨Z, hZ, hZd⟩ := hc.openedTo hO y X z hy hyd hz hwt
     exact ⟨Z, h.wit _ _ hZ, h.ty _ _ hZd⟩
   · rw [at_mono, SubE.idxAlong_mono] at hz
     obtain ⟨Z, hZ, hZd⟩ := hc.openedToT y X z hy hyd hz
@@ -178,6 +182,19 @@ theorem sim_optIn_mono {Γ : Ctx} (θ : Subst σ Δ) (h : Δ.Le Δ') (y z : VarS
     exact .refl _
   · rw [optIn_ne θ z hc, optIn_ne (θ.mono h) z hc,
       show (θ.mono h) v = (θ v).mono h from rfl, SubE.mono_mono, SubE.mono_mono]
+    exact .refl _
+
+theorem sim_optVal_mono {Γ : Ctx} (θ : Subst σ Δ) (h : Δ.Le Δ') (y : VarSymb) :
+    Sim (Γ.optIn y) ((θ.optVal y).mono h) ((θ.mono h).optVal y) := by
+  refine sim_of ?_ fun _ y' X _ => .refl _
+  intro v U _ _
+  change SubE.Sim U (SubE.mono h (θ.optVal y v)) ((θ.mono h).optVal y v)
+  by_cases hc : v = .step y .dia
+  · subst hc
+    rw [optVal_content, optVal_content, show (θ.mono h).wit y = (θ.wit y).mono h from rfl,
+      WitE.valBody_mono]
+    exact .refl _
+  · rw [optVal_ne θ hc, optVal_ne (θ.mono h) hc]
     exact .refl _
 
 theorem sim_optInT_mono {Γ : Ctx} (θ : Subst σ Δ) (h : Δ.Le Δ') (y z : VarSymb) :
@@ -346,14 +363,32 @@ theorem WFF.mono_subst {σ : Signature} : {ι : VarSymb → VarSymb} → {Γ Δ 
         (Subst.sim_dia_mono θ h x (ι x)) φ)
   | ι, _, _, _, _, _, h, θ, hθ, hc, hΓ, hΔ, hΔ', .optx hO .arrow y hy φ => by
       obtain ⟨X, hX⟩ := hy
-      have hw : (θ.wit y).idxAlong [] = ι y := hc.wit hO y X hX []
-      change WFF.optx hO .arrow (ι y) _ (WFF.mono (h.optIn (ι y)) (WFF.subst ι (θ.optIn y (ι y))
-        (Subst.ok_optIn hθ hO hX hw) (Subst.coh_optIn hθ hc hO hX) (hΓ.optIn y) (hΔ.optIn (ι y))
-        φ)) = _
-      rw [WFF.mono_subst (h.optIn (ι y)) (θ.optIn y (ι y)) (Subst.ok_optIn hθ hO hX hw)
-        (Subst.coh_optIn hθ hc hO hX) (hΓ.optIn y) (hΔ.optIn (ι y)) (hΔ'.optIn (ι y)) φ]
-      exact congrArg (WFF.optx hO .arrow (ι y) _) (WFF.subst_congr _ _ _ _ _ _ _ _
-        (Subst.sim_optIn_mono θ h y (ι y)) φ)
+      have hm : ∀ b : Bool, (θ.wit y).isWit = b → ((θ.mono h).wit y).isWit = b :=
+        fun b hb => (WitE.isWit_mono h _).trans hb
+      have hmv : ∀ b : Bool, (θ.wit y).isVal = b → ((θ.mono h).wit y).isVal = b :=
+        fun b hb => (WitE.isVal_mono h _).trans hb
+      by_cases hwt : (θ.wit y).isWit = true
+      · have hw : (θ.wit y).idxAlong [] = ι y := hc.wit hO y X hX [] (WitE.lands_nil hwt)
+        rw [WFF.subst_optx_wit _ _ _ _ _ _ hO y _ _ hwt,
+          WFF.subst_optx_wit _ _ _ _ _ _ hO y _ _ (hm true hwt)]
+        change WFF.optx hO .arrow (ι y) _ (WFF.mono (h.optIn (ι y))
+          (WFF.subst ι (θ.optIn y (ι y)) (Subst.ok_optIn hθ hO hX hw hwt)
+            (Subst.coh_optIn hθ hc hO hX hwt) (hΓ.optIn y) (hΔ.optIn (ι y)) φ)) = _
+        rw [WFF.mono_subst (h.optIn (ι y)) (θ.optIn y (ι y)) (Subst.ok_optIn hθ hO hX hw hwt)
+          (Subst.coh_optIn hθ hc hO hX hwt) (hΓ.optIn y) (hΔ.optIn (ι y)) (hΔ'.optIn (ι y)) φ]
+        exact congrArg (WFF.optx hO .arrow (ι y) _) (WFF.subst_congr _ _ _ _ _ _ _ _
+          (Subst.sim_optIn_mono θ h y (ι y)) φ)
+      · have hwt₀ : (θ.wit y).isWit = false := Bool.eq_false_iff.mpr hwt
+        by_cases hv : (θ.wit y).isVal = true
+        · rw [WFF.subst_optx_val _ _ _ _ _ _ hO y _ _ hwt₀ hv,
+            WFF.subst_optx_val _ _ _ _ _ _ hO y _ _ (hm false hwt₀) (hmv true hv),
+            WFF.mono_subst h (θ.optVal y) (Subst.ok_optVal hθ hO hX hv)
+              (Subst.coh_optVal hθ hc hO hX hv) (hΓ.optIn y) hΔ hΔ' φ]
+          exact WFF.subst_congr _ _ _ _ _ _ _ _ (Subst.sim_optVal_mono θ h y) φ
+        · have hv₀ : (θ.wit y).isVal = false := Bool.eq_false_iff.mpr hv
+          rw [WFF.subst_optx_absent _ _ _ _ _ _ hO y _ _ hwt₀ hv₀,
+            WFF.subst_optx_absent _ _ _ _ _ _ hO y _ _ (hm false hwt₀) (hmv false hv₀)]
+          rfl
   | ι, _, _, _, _, _, h, θ, hθ, hc, hΓ, hΔ, hΔ', .optx hO .ident y hy φ => by
       obtain ⟨X, hX⟩ := hy
       have hw : (θ.at y).idxAlong [] = ι y := hc y _ (Ctx.witT_spec hX).2.2 []

@@ -325,7 +325,7 @@ theorem sat_retS_nec_of_memC (hS : ModalSys.BStrong = true) (hRO : B.RetOutC hS)
     ⟨retS_packG hS .nec t Φ (Proof.lookup List.mem_cons_self)⟩
   have hsat := sat_retC_of_mem hS hRO _ _ (fun s' K φ hφ => IH s' K φ (by
     unfold WFF.bodyRepl at hφ
-    rw [WFF.size_subst] at hφ
+    rw [WFF.size_subst (hno := ⟨fun _ => Or.inl rfl⟩)] at hφ
     omega)) hp
   have hb := Model.sat_ret_map (B.canonEnv s i) (noProjLast s i) indCongr hS .nec
     (S := .nec N.packed) (unpackG N) _ Φ hsat
@@ -406,7 +406,7 @@ theorem sat_retxS_nec_of_memC (hS : ModalSys.BStrong = true) (hRX : B.RetOutXC h
     ⟨retS_packG hS (.pos y ⟨Y, hY⟩) t Φ (Proof.lookup List.mem_cons_self)⟩
   have hsat := sat_retxC_of_mem hS hRX hY _ _ (fun s' K φ hφ => IH s' K φ (by
     unfold WFF.bodyRepl at hφ
-    rw [WFF.size_subst] at hφ
+    rw [WFF.size_subst (hno := ⟨fun _ => Or.inl rfl⟩)] at hφ
     omega)) hp
   have hb := Model.sat_ret_map (B.canonEnv s i) (noProjLast s i) indCongr hS (.pos y ⟨Y, hY⟩)
     (S := .nec N.packed) (unpackG N) _ Φ hsat

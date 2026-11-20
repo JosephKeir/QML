@@ -794,7 +794,7 @@ theorem mem_ret_of_sat_here_wit (hS : ModalSys.BStrong = true) (hInj : B.ImgInj)
   have hmb := (IH s J _ (by
     rw [WFF.size_hereRead, hsz, hΨ, hΦ']
     unfold WFF.bodyRepl
-    rw [WFF.size_subst, WFF.size_mono]
+    rw [WFF.size_subst (hno := ⟨fun _ => Or.inl rfl⟩), WFF.size_mono]
     omega)).mp hsat
   -- the own arrow's rule at the packed object, then the unpacking map
   set V := Term.collapse (Ctx.collapses_boxIn_self hT ((B.w s).ctx J))
@@ -1050,9 +1050,9 @@ theorem mem_retx_of_sat_here_wit (hS : ModalSys.BStrong = true) (hInj : B.ImgInj
   have hmb := (IH s J' _ (by
     rw [WFF.size_hereRead, hsz, hχ]
     unfold WFF.bodyAbsA
-    rw [WFF.size_subst, hΨ]
+    rw [WFF.size_subst (hno := ⟨fun _ => Or.inr rfl⟩), hΨ]
     unfold WFF.bodyRepl
-    rw [WFF.size_subst, hΦ', WFF.size_mono]
+    rw [WFF.size_subst (hno := ⟨fun _ => Or.inl rfl⟩), hΦ', WFF.size_mono]
     omega)).mp hsat
   -- the own arrow's rule along `y` at the packed object, then the unpacking map
   set V := Term.collapse (Ctx.collapses_boxIn_self hT ((B.w s).ctx J'))

@@ -29,6 +29,8 @@ structure PreReadD (ν : VarSymb → Option VarSymb) (k : ℕ) (Γ : Ctx) (Ψ Ψ
   named : k = 0 → ∀ y n X, ν y = some n → Γ.wit y = some X →
     SubE.Sim X ((Ψ.at n).mono (Ctx.le_optIn Δ ((Ψ'.wit y).idxAlong [])))
       ((Ψ'.wit y).optBody ((Ψ'.wit y).idxAlong []))
+  /-- The source's witness entries land on witnesses (the readings are used with renamings). -/
+  lands : ModalSys.Opt = true → ∀ y X, Γ.wit y = some X → (Ψ'.wit y).isWit = true
 
 /-- The named clause, weakened. -/
 theorem named_mono {Δ' : Ctx} (h : Δ.Le Δ') (e : WitE σ Δ) (a : SubE σ Δ) {X : VarType}
@@ -52,9 +54,10 @@ theorem preReadD_of {k : ℕ} {Γ : Ctx} {Ψ Ψ' : Subst σ Δ}
       WitE.Sim X (Ψ.wit (y.readNamesDW ν k)) (Ψ'.wit y))
     (hnamed : k = 0 → ∀ y n X, ν y = some n → Γ.wit y = some X →
       SubE.Sim X ((Ψ.at n).mono (Ctx.le_optIn Δ ((Ψ'.wit y).idxAlong [])))
-        ((Ψ'.wit y).optBody ((Ψ'.wit y).idxAlong []))) :
+        ((Ψ'.wit y).optBody ((Ψ'.wit y).idxAlong [])))
+    (hlands : ModalSys.Opt = true → ∀ y X, Γ.wit y = some X → (Ψ'.wit y).isWit = true) :
     PreReadD ν k Γ Ψ Ψ' := by
-  refine ⟨?_, hwit, hnamed⟩
+  refine ⟨?_, hwit, hnamed, hlands⟩
   intro v
   induction v with
   | root r => intro T hv; exact hvis _ _ rfl hv
@@ -75,9 +78,13 @@ theorem preReadD_of {k : ℕ} {Γ : Ctx} {Ψ Ψ' : Subst σ Δ}
         rw [at_nonproj Ψ' hlp]
         exact hvis _ _ hlp (by rwa [Ctx.ref_step_nonproj _ _ hs] at hv)
 
-theorem preReadD_box {k : ℕ} {Γ : Ctx} {Ψ Ψ' : Subst σ Δ} (hp : PreReadD ν k Γ Ψ Ψ') :
+theorem preReadD_box {k : ℕ} {Γ : Ctx} {Ψ Ψ' : Subst σ Δ} (hΨ' : Ok Γ Ψ')
+    (hp : PreReadD ν k Γ Ψ Ψ') :
     PreReadD ν (k + 1) Γ.boxIn Ψ.box Ψ'.box := by
-  refine preReadD_of ?_ (fun hO y X hy => ?_) (fun h0 => absurd h0 (by omega))
+  refine preReadD_of (hlands := fun hO y X hy => by
+      obtain ⟨-, hk, hr⟩ := Ctx.boxIn_wit.mp hy
+      exact SubE.isWit_toWit hO hk (okRef_at hΨ' hr)) ?_ (fun hO y X hy => ?_)
+    (fun h0 => absurd h0 (by omega))
   · intro v T _ hv
     match v with
     | .step u .box =>
@@ -97,10 +104,14 @@ theorem preReadD_box {k : ℕ} {Γ : Ctx} {Ψ Ψ' : Subst σ Δ} (hp : PreReadD 
   · obtain ⟨-, hk, hr⟩ := Ctx.boxIn_wit.mp hy
     exact (hp.ty y _ hr).toWit hO hk
 
-theorem preReadD_dia {k : ℕ} {Γ : Ctx} {Ψ Ψ' : Subst σ Δ} (hp : PreReadD ν k Γ Ψ Ψ')
+theorem preReadD_dia {k : ℕ} {Γ : Ctx} {Ψ Ψ' : Subst σ Δ} (hΨ' : Ok Γ Ψ')
+    (hp : PreReadD ν k Γ Ψ Ψ')
     {x ιx : VarSymb} (hw : (Ψ.at (x.readNamesD ν k)).idxAlong [] = ιx) :
     PreReadD ν (k + 1) (Γ.diaIn x) (Ψ.dia (x.readNamesD ν k) ιx) (Ψ'.dia x ιx) := by
-  refine preReadD_of ?_ (fun hO y X hy => ?_) (fun h0 => absurd h0 (by omega))
+  refine preReadD_of (hlands := fun hO y X hy => by
+      obtain ⟨-, hk, hr⟩ := Ctx.boxIn_wit.mp hy
+      exact (WitE.isWit_mono _ _).trans (SubE.isWit_toWit hO hk (okRef_at hΨ' hr)))
+    ?_ (fun hO y X hy => ?_) (fun h0 => absurd h0 (by omega))
   · intro v T _ hv
     match v with
     | .step u .dia =>
@@ -142,7 +153,8 @@ theorem preReadD_under {k : ℕ} {Γ : Ctx} {Ψ Ψ' : Subst σ Δ} (hp : PreRead
     (_hdom : ∀ y n, ν y = some n → y.rt ≠ .bnd d) (T : VarType)
     (h : Δ (.root (.bnd d')) = none) :
     PreReadD ν k (Γ.insert (.bnd d) T) (Ψ.under d d' T h) (Ψ'.under d d' T h) := by
-  refine preReadD_of ?_ (fun hO y X hy => (hp.wit hO y X hy).mono (Ctx.le_insert h T))
+  refine preReadD_of (hlands := fun hO y X hy => (WitE.isWit_mono _ _).trans (hp.lands hO y X hy))
+    ?_ (fun hO y X hy => (hp.wit hO y X hy).mono (Ctx.le_insert h T))
     (fun h0 y n X hyn hy => ?_)
   · intro v U hlp hv
     by_cases hvr : v = .root (.bnd d)
@@ -170,7 +182,9 @@ theorem preReadD_optIn {k : ℕ} {Γ Γ₂ : Ctx} {ι ι' : VarSymb → VarSymb}
     (hy : Γ.wit y = some X) {z : VarSymb} (hz : (Ψ'.wit y).idxAlong [] = z) :
     PreReadD ν k (Γ.optIn y) (Ψ.optIn (y.readNamesDW ν k) z) (Ψ'.optIn y z) := by
   have hz₂ : (Ψ.wit (y.readNamesDW ν k)).idxAlong [] = z := ((hp.wit hO y X hy).idx).trans hz
-  refine preReadD_of ?_ (fun hO' y' X' hy' => (hp.wit hO' y' X' hy').mono (Ctx.le_optIn Δ z))
+  refine preReadD_of
+    (hlands := fun hO' y' X' hy' => (WitE.isWit_mono _ _).trans (hp.lands hO' y' X' hy'))
+    ?_ (fun hO' y' X' hy' => (hp.wit hO' y' X' hy').mono (Ctx.le_optIn Δ z))
     (fun h0 y' n X' hyn hy' => ?_)
   · intro v T hlp hv
     by_cases hc0 : v = .step y .dia
@@ -221,7 +235,9 @@ theorem preReadD_optInT {k : ℕ} {Γ Γ₂ : Ctx} {ι ι' : VarSymb → VarSymb
   obtain ⟨hT, hO, hr⟩ := Ctx.witT_spec hy
   have hz₂ : (Ψ.at (y.readNamesD ν k)).idxAlong [] = z := ((hp.ty y _ hr).idx).trans hz
   have hyT₂ := h.witT hy
-  refine preReadD_of ?_ (fun hO' y' X' hy' => (hp.wit hO' y' X' hy').mono (Ctx.le_optInT Δ z))
+  refine preReadD_of
+    (hlands := fun hO' y' X' hy' => (WitE.isWit_mono _ _).trans (hp.lands hO' y' X' hy'))
+    ?_ (fun hO' y' X' hy' => (hp.wit hO' y' X' hy').mono (Ctx.le_optInT Δ z))
     (fun h0 y' n X' hyn hy' => ?_)
   · intro v T hlp hv
     by_cases hc0 : v = .step y .at
@@ -287,7 +303,7 @@ mutual
           (Term.subst_readNamesD h Ψ hΨ hc Ψ' hΨ' hc' hp t)
     | _, _, .boxtm t =>
         sig_boxtm (Term.subst_readNamesD h.boxIn Ψ.box (Subst.ok_box hΨ) (Subst.coh_box hΨ hc)
-          Ψ'.box (Subst.ok_box hΨ') (Subst.coh_box hΨ' hc') (Subst.preReadD_box hp) t)
+          Ψ'.box (Subst.ok_box hΨ') (Subst.coh_box hΨ' hc') (Subst.preReadD_box hΨ' hp) t)
     | _, _, .diatm x hx t => by
         have hw : (Ψ.at (x.readNamesD ν k)).idxAlong [] = ι (x.readNamesD ν k) :=
           hx.elim fun _ hX => hc _ _ (h x _ hX) []
@@ -308,7 +324,7 @@ mutual
           intro y y' hy hwy P p q P' p' q'
           subst hy
           exact sig_diatm (Term.subst_readNamesD (h.diaIn x) _ p q _ p' q'
-            (Subst.preReadD_dia hp hwy) t)
+            (Subst.preReadD_dia hΨ' hp hwy) t)
         exact key _ _ hι hw _ _ _ _ _ _
     termination_by structural _ _ t => t
 end
@@ -373,7 +389,7 @@ theorem WFF.subst_readNamesD (hν : ∀ y n, ν y = some n → ∀ e, n.rt ≠ .
   | _, _, _, _, _, _, _, _, h, hΓ, hΓ₂, Ψ, hΨ, hc, Ψ', hΨ', hc', hΔ, hp, .box φ =>
       congrArg WFF.box (WFF.subst_readNamesD hν hdom h.boxIn hΓ.boxIn hΓ₂.boxIn Ψ.box
         (Subst.ok_box hΨ) (Subst.coh_box hΨ hc) Ψ'.box (Subst.ok_box hΨ') (Subst.coh_box hΨ' hc')
-        hΔ.boxIn (Subst.preReadD_box hp) φ)
+        hΔ.boxIn (Subst.preReadD_box hΨ' hp) φ)
   | k, ι, ι', Γ, Γ₂, Δ, _, d', h, hΓ, hΓ₂, Ψ, hΨ, hc, Ψ', hΨ', hc', hΔ, hp, .dia x hx φ => by
       have hw : (Ψ.at (x.readNamesD ν k)).idxAlong [] = ι (x.readNamesD ν k) :=
         hx.elim fun _ hX => hc _ _ (h x _ hX) []
@@ -396,14 +412,16 @@ theorem WFF.subst_readNamesD (hν : ∀ y n, ν y = some n → ∀ e, n.rt ≠ .
         intro y y' hy hwy P p q hΔy P' p' q' hΔy'
         subst hy
         exact congrArg (WFF.dia y _) (WFF.subst_readNamesD hν hdom (h.diaIn x) (hΓ.diaIn x)
-          (hΓ₂.diaIn (x.readNamesD ν k)) _ p q _ p' q' hΔy (Subst.preReadD_dia hp hwy) φ)
+          (hΓ₂.diaIn (x.readNamesD ν k)) _ p q _ p' q' hΔy (Subst.preReadD_dia hΨ' hp hwy) φ)
       exact key _ _ hι hw _ _ _ _ _ _ _ _
   | k, ι, ι', Γ, Γ₂, Δ, _, d', h, hΓ, hΓ₂, Ψ, hΨ, hc, Ψ', hΨ', hc', hΔ, hp,
       .optx hO .arrow y hy φ => by
       obtain ⟨X, hX⟩ := id hy
+      have hwt' : (Ψ'.wit y).isWit = true := hp.lands hO y X hX
+      have hwt : (Ψ.wit (y.readNamesDW ν k)).isWit = true := (hp.wit hO y X hX).isWit.trans hwt'
       have hw : (Ψ.wit (y.readNamesDW ν k)).idxAlong [] = ι (y.readNamesDW ν k) :=
-        hc.wit hO _ X (h.wit y X hX) []
-      have hw' : (Ψ'.wit y).idxAlong [] = ι' y := hc'.wit hO y X hX []
+        hc.wit hO _ X (h.wit y X hX) [] (WitE.lands_nil hwt)
+      have hw' : (Ψ'.wit y).idxAlong [] = ι' y := hc'.wit hO y X hX [] (WitE.lands_nil hwt')
       have hι : ι (y.readNamesDW ν k) = ι' y :=
         hw.symm.trans (((hp.wit hO y X hX).idx).trans hw')
       have key : ∀ (z z' : VarSymb) (_hz : z = z') (hwz : (Ψ'.wit y).idxAlong [] = z')
@@ -424,6 +442,9 @@ theorem WFF.subst_readNamesD (hν : ∀ y n, ν y = some n → ∀ e, n.rt ≠ .
         exact congrArg (WFF.optx hO .arrow z _) (WFF.subst_readNamesD hν hdom (h.optIn hX)
           (hΓ.optIn y) (hΓ₂.optIn _) _ p q _ p' q' hΔz
           (Subst.preReadD_optIn h hc hc' hp hO hX hwz) φ)
+      change WFF.subst ι Ψ hΨ hc hΓ₂ hΔ (.optx hO .arrow (y.readNamesDW ν k) _
+        (WFF.readNamesD hν _ (hΓ.optIn y) φ)) = _
+      rw [WFF.subst_optx_wit _ _ _ _ _ _ hO _ _ _ hwt, WFF.subst_optx_wit _ _ _ _ _ _ hO _ _ _ hwt']
       exact key _ _ hι hw' _ _ _ _ _ _ _ _
   | k, ι, ι', Γ, Γ₂, Δ, _, d', h, hΓ, hΓ₂, Ψ, hΨ, hc, Ψ', hΨ', hc', hΔ, hp,
       .optx hO .ident y hy φ => by
@@ -468,7 +489,7 @@ theorem WFF.subst_readNamesD (hν : ∀ y n, ν y = some n → ∀ e, n.rt ≠ .
           (Subst.coh_under (Subst.ok_box hΨ) (Subst.coh_box hΨ hc) hΓ₂.boxIn _ hΔ.boxIn.root)
           (Ψ'.box.under d d' _ hΔ.boxIn.root) (Subst.ok_under (Subst.ok_box hΨ') _ hΔ.boxIn.root)
           (Subst.coh_under (Subst.ok_box hΨ') (Subst.coh_box hΨ' hc') hΓ.boxIn _ hΔ.boxIn.root)
-          (hΔ.boxIn.insert _) (Subst.preReadD_under (Subst.preReadD_box hp) hΓ.boxIn
+          (hΔ.boxIn.insert _) (Subst.preReadD_under (Subst.preReadD_box hΨ' hp) hΓ.boxIn
             (fun y n hy => hν y n hy d) (fun y n hy => hdom y n hy d) _ hΔ.boxIn.root) Φ)
   | k, ι, ι', Γ, Γ₂, Δ, d, d', h, hΓ, hΓ₂, Ψ, hΨ, hc, Ψ', hΨ', hc', hΔ, hp,
       .retxS hB y hy S t Φ => by
@@ -505,7 +526,7 @@ theorem WFF.subst_readNamesD (hν : ∀ y n, ν y = some n → ∀ e, n.rt ≠ .
           (WFF.subst_readNamesD hν hdom ((h.diaIn y).insert ((hΓ.diaIn y).rootFresh le_rfl)
             (fun y n hy => hν y n hy d) _)
             ((hΓ.diaIn y).insert _) ((hΓ₂.diaIn (y.readNamesD ν k)).insert _) _ p q _ p' q'
-            (hΔz.insert _) (Subst.preReadD_under (Subst.preReadD_dia hp hwz) (hΓ.diaIn y)
+            (hΔz.insert _) (Subst.preReadD_under (Subst.preReadD_dia hΨ' hp hwz) (hΓ.diaIn y)
               (fun y n hy => hν y n hy d) (fun y n hy => hdom y n hy d) _ hΔz.root) Φ)
       exact key _ _ hι hw _ (hΔ.diaIn _) _ _ _ (hΔ.diaIn _) _ _
   | _, _, _, _, _, _, d, d', h, hΓ, hΓ₂, Ψ, hΨ, hc, Ψ', hΨ', hc', hΔ, hp, .link hV hF t Φ =>
@@ -517,7 +538,7 @@ theorem WFF.subst_readNamesD (hν : ∀ y n, ν y = some n → ∀ e, n.rt ≠ .
           (Subst.coh_under (Subst.ok_box hΨ) (Subst.coh_box hΨ hc) hΓ₂.boxIn _ hΔ.boxIn.root)
           (Ψ'.box.under d d' _ hΔ.boxIn.root) (Subst.ok_under (Subst.ok_box hΨ') _ hΔ.boxIn.root)
           (Subst.coh_under (Subst.ok_box hΨ') (Subst.coh_box hΨ' hc') hΓ.boxIn _ hΔ.boxIn.root)
-          (hΔ.boxIn.insert _) (Subst.preReadD_under (Subst.preReadD_box hp) hΓ.boxIn
+          (hΔ.boxIn.insert _) (Subst.preReadD_under (Subst.preReadD_box hΨ' hp) hΓ.boxIn
             (fun y n hy => hν y n hy d) (fun y n hy => hdom y n hy d) _ hΔ.boxIn.root) Φ)
   | k, ι, ι', Γ, Γ₂, Δ, d, d', h, hΓ, hΓ₂, Ψ, hΨ, hc, Ψ', hΨ', hc', hΔ, hp,
       .linkx hV hF y hy (D := D) t Φ => by
@@ -554,7 +575,7 @@ theorem WFF.subst_readNamesD (hν : ∀ y n, ν y = some n → ∀ e, n.rt ≠ .
           (WFF.subst_readNamesD hν hdom ((h.diaIn y).insert ((hΓ.diaIn y).rootFresh le_rfl)
             (fun y n hy => hν y n hy d) _)
             ((hΓ.diaIn y).insert _) ((hΓ₂.diaIn (y.readNamesD ν k)).insert _) _ p q _ p' q'
-            (hΔz.insert _) (Subst.preReadD_under (Subst.preReadD_dia hp hwz) (hΓ.diaIn y)
+            (hΔz.insert _) (Subst.preReadD_under (Subst.preReadD_dia hΨ' hp hwz) (hΓ.diaIn y)
               (fun y n hy => hν y n hy d) (fun y n hy => hdom y n hy d) _ hΔz.root) Φ)
       exact key _ _ hι hw _ (hΔ.diaIn _) _ _ _ (hΔ.diaIn _) _ _
 

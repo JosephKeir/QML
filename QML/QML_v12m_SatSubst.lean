@@ -58,21 +58,23 @@ theorem part_get_eq {α : Type*} {p q : Part α} (h : p = q) (hp : p.Dom) :
 /-- The content of a witness entry, read in the view of its image, is the entry's value. -/
 theorem entryVal_optBody {Δ : Ctx} {w : M.frame.W} (env : M.Env Δ w) {z : VarSymb}
     {Z : VarType} (hz : Δ.wit z = some Z) (hd : (env.wit z Z hz).Dom) :
-    ∀ {e : WitE σ Δ} {X : VarType} (he : e.OkW X) (hw : e.idxAlong [] = z)
-      (hd' : (witVal env e he).Dom),
+    ∀ {e : WitE σ Δ} {X : VarType} (he : e.OkW X) (hwt : e.isWit = true)
+      (hw : e.idxAlong [] = z) (hd' : (witVal env e he).Dom),
       entryVal (env.optPush z hz hd) (e.optBody z)
-          (WitE.okRef_optBody he hw) = (witVal env e he).get hd'
-  | .ren w', X, he, hw, hd' => by
+          (WitE.okRef_optBody he hwt hw) = (witVal env e he).get hd'
+  | .absent, _, _, h, _, _ => nomatch h
+  | .val _, _, _, h, _, _ => nomatch h
+  | .ren w', X, he, _, hw, hd' => by
       have hw' : w' = z := hw
       subst hw'
       have hXZ : X = Z := Option.some.inj (he.symm.trans hz)
       subst hXZ
       change Env.ref (env.optPush w' hz hd) (.step w' .dia)
-        (WitE.okRef_optBody (X := X) (e := WitE.ren w') he rfl) = (env.wit w' X he).get hd'
+        (WitE.okRef_optBody (X := X) (e := WitE.ren w') he rfl rfl) = (env.wit w' X he).get hd'
       rw [Env.ref, dif_neg (by decide : ¬ Step.dia.isStruct = true)]
       change (if hv : VarSymb.step w' .dia = .step w' .dia then _ else _) = _
       rw [dif_pos rfl]
-  | .tm w' b, X, he, hw, hd' => by
+  | .tm w' b, X, he, _, hw, hd' => by
       have hw' : w' = z := hw
       subst hw'
       obtain ⟨⟨Z', hZ'⟩, rfl⟩ := he
@@ -81,25 +83,54 @@ theorem entryVal_optBody {Δ : Ctx} {w : M.frame.W} (env : M.Env Δ w) {z : VarS
         SubE.tm (Term.mono (Ctx.Le.refl _) b) from dif_pos rfl) _ rfl]
       change interp _ (Term.mono (Ctx.Le.refl _) b) = interp _ b
       rw [Term.mono_refl]
+  | .hide, _, he, _, _, _ => False.elim he
+
+/-- A present value's witness value is its content's value. -/
+theorem witVal_val {Δ : Ctx} {w : M.frame.W} (env : M.Env Δ w) :
+    ∀ {e : WitE σ Δ} {X : VarType} (he : e.OkW X) (hv : e.isVal = true),
+      witVal env e he = Part.some (entryVal env e.valBody (WitE.okRef_valBody he hv))
+  | .val t, _, he, _ => by
+      obtain rfl := he
+      rfl
+  | .ren _, _, _, h => nomatch h
+  | .tm _ _, _, _, h => nomatch h
+  | .absent, _, _, h => nomatch h
+  | .hide, _, he, _ => False.elim he
+
+/-- An absent value's witness value is absent. -/
+theorem witVal_absent {Δ : Ctx} {w : M.frame.W} (env : M.Env Δ w) {X : VarType}
+    (he : (WitE.absent : WitE σ Δ).OkW X) : witVal env .absent he = Part.none :=
+  rfl
+
+/-- An entry neither landing on a witness nor present has an absent value. -/
+theorem witVal_none {Δ : Ctx} {w : M.frame.W} (env : M.Env Δ w) :
+    ∀ {e : WitE σ Δ} {X : VarType} (he : e.OkW X), e.isWit = false → e.isVal = false →
+      witVal env e he = Part.none
+  | .absent, _, _, _, _ => rfl
+  | .ren _, _, _, h, _ => nomatch h
+  | .tm _ _, _, _, h, _ => nomatch h
+  | .val _, _, _, _, h => nomatch h
   | .hide, _, he, _, _ => False.elim he
 
 theorem witVal_dom {Δ : Ctx} {w : M.frame.W} (env : M.Env Δ w) {z : VarSymb} {Z : VarType}
     (hz : Δ.wit z = some Z) :
-    ∀ {e : WitE σ Δ} {X : VarType} (he : e.OkW X) (_hw : e.idxAlong [] = z),
-      (witVal env e he).Dom ↔ (env.wit z Z hz).Dom
-  | .ren w', X, he, hw => by
+    ∀ {e : WitE σ Δ} {X : VarType} (he : e.OkW X) (_hwt : e.isWit = true)
+      (_hw : e.idxAlong [] = z), (witVal env e he).Dom ↔ (env.wit z Z hz).Dom
+  | .absent, _, _, h, _ => nomatch h
+  | .val _, _, _, h, _ => nomatch h
+  | .ren w', X, he, _, hw => by
       have hw' : w' = z := hw
       subst hw'
       have hXZ : X = Z := Option.some.inj (he.symm.trans hz)
       subst hXZ
       exact Iff.rfl
-  | .tm w' b, X, he, hw => by
+  | .tm w' b, X, he, _, hw => by
       have hw' : w' = z := hw
       subst hw'
       obtain ⟨_, rfl⟩ := he
       rw [witVal_tm env hz b]
       exact Iff.rfl
-  | .hide, _, he, _ => False.elim he
+  | .hide, _, he, _, _ => False.elim he
 
 /-- ⭐**A substituted witness is its entry's value**, under coherence: an opened witness is read
     off its content (`Model.substEnv`), and its entry goes to an opened witness
@@ -109,14 +140,33 @@ theorem substEnv_wit {ι : VarSymb → VarSymb} {Γ Δ : Ctx} {w : M.frame.W} (�
     (hO : ModalSys.Opt = true) {y : VarSymb} {X : VarType} (hy : Γ.wit y = some X)
     (h : (θ.wit y).OkW X) : (substEnv θ hθ hnp env).wit y X hy = witVal env (θ.wit y) h := by
   by_cases ho : Γ (.step y .dia) = some X
-  · obtain ⟨Z, hZ, hZd⟩ := hc.openedTo hO y X _ hy ho rfl
-    obtain ⟨hdz, -⟩ := env.opened _ Z hZ hZd
-    have hdom := (witVal_dom env hZ h rfl).mpr hdz
-    rw [(substEnv θ hθ hnp env).wit_opened hy ho]
-    refine (Part.eq_some_iff.mpr ⟨hdom, ?_⟩).symm
-    rw [← entryVal_optBody env hZ hdz h rfl hdom,
-      ← entryVal_congr _ (hc.opened hO y X _ hy ho rfl) (SubE.okRef_mono _ (hθ _ X rfl ho)) _]
-    exact entryVal_mono (Env.agree_optPush env hZ hdz) _ _
+  · by_cases hwt : (θ.wit y).isWit = true
+    · obtain ⟨Z, hZ, hZd⟩ := hc.openedTo hO y X _ hy ho rfl hwt
+      obtain ⟨hdz, -⟩ := env.opened _ Z hZ hZd
+      have hdom := (witVal_dom env hZ h hwt rfl).mpr hdz
+      rw [(substEnv θ hθ hnp env).wit_opened hy ho]
+      refine (Part.eq_some_iff.mpr ⟨hdom, ?_⟩).symm
+      rw [← entryVal_optBody env hZ hdz h hwt rfl hdom,
+        ← entryVal_congr _ (hc.opened hO y X _ hy ho rfl) (SubE.okRef_mono _ (hθ _ X rfl ho)) _]
+      exact entryVal_mono (Env.agree_optPush env hZ hdz) _ _
+    · have hwt₀ : (θ.wit y).isWit = false := Bool.eq_false_iff.mpr hwt
+      have hv : (θ.wit y).isVal = true := by
+        cases hvv : (θ.wit y).isVal
+        · exfalso
+          have he := WitE.absent_of h hwt₀ hvv
+          have h₁ := hc.opened hO y X _ hy ho rfl
+          have h₂ := hθ _ X rfl ho
+          rw [he] at h₁
+          revert h₂
+          generalize θ (.step y .dia) = e at h₁
+          cases e with
+          | hide => exact id
+          | ren _ => cases h₁
+          | tm _ => cases h₁
+        · rfl
+      rw [(substEnv θ hθ hnp env).wit_opened hy ho, witVal_val env h hv]
+      congr 1
+      exact entryVal_congr env (Subst.valBody_of_opened hc hO hy ho hv) _ _
   · exact substEnv_wit_of_not θ hθ hnp env hy ho h
 
 /-- ⭐**Into the view of a witness**: the substituted environment of `θ.optIn` is the substituted
@@ -125,9 +175,9 @@ theorem substEnv_optIn {ι : VarSymb → VarSymb} {Γ Δ : Ctx} {w : M.frame.W} 
     (hθ : Subst.Ok Γ θ) (hc : Subst.Coh ι Γ θ)
     (hnp : Γ.NoProjLast) (env : M.Env Δ w) (hO : ModalSys.Opt = true)
     {y : VarSymb} {X : VarType} (hy : Γ.wit y = some X) {z : VarSymb} {Z : VarType}
-    (hw : (θ.wit y).idxAlong [] = z) (hz : Δ.wit z = some Z) (hd : (env.wit z Z hz).Dom)
-    (hd' : ((substEnv θ hθ hnp env).wit y X hy).Dom) :
-    substEnv (θ.optIn y z) (Subst.ok_optIn hθ hO hy hw) (hnp.optIn y)
+    (hw : (θ.wit y).idxAlong [] = z) (hwt : (θ.wit y).isWit = true) (hz : Δ.wit z = some Z)
+    (hd : (env.wit z Z hz).Dom) (hd' : ((substEnv θ hθ hnp env).wit y X hy).Dom) :
+    substEnv (θ.optIn y z) (Subst.ok_optIn hθ hO hy hw hwt) (hnp.optIn y)
         (env.optPush z hz hd) =
       (substEnv θ hθ hnp env).optPush y hy hd' := by
   refine Env.ext_val (fun v T hv => ?_) (fun y' X' hy' hn => ?_)
@@ -151,10 +201,10 @@ theorem substEnv_optIn {ι : VarSymb → VarSymb} {Γ Δ : Ctx} {w : M.frame.W} 
       else (θ (.step y .dia)).mono (Ctx.le_optIn Δ z)) _ =
       (if hv' : VarSymb.step y .dia = .step y .dia then _ else _)
     rw [dif_pos rfl]
-    rw [entryVal_congr _ (if_pos rfl) _ (WitE.okRef_optBody (hθ.wit hO y X hy) hw)]
+    rw [entryVal_congr _ (if_pos rfl) _ (WitE.okRef_optBody (hθ.wit hO y X hy) hwt hw)]
     have hsw := substEnv_wit θ hθ hc hnp env hO hy (hθ.wit hO y X hy)
     have hd'' : (witVal env (θ.wit y) (hθ.wit hO y X hy)).Dom := hsw ▸ hd'
-    rw [entryVal_optBody env hz hd (hθ.wit hO y X hy) hw hd'']
+    rw [entryVal_optBody env hz hd (hθ.wit hO y X hy) hwt hw hd'']
     change _ = ((substEnv θ hθ hnp env).wit y X hy).get hd'
     exact part_get_eq (p := witVal env (θ.wit y) (hθ.wit hO y X hy)) hsw.symm hd''
   · have hv' : Γ v = some T := by rwa [Ctx.optIn_ne hcv] at hv
@@ -163,6 +213,48 @@ theorem substEnv_optIn {ι : VarSymb → VarSymb} {Γ Δ : Ctx} {w : M.frame.W} 
     rw [dif_neg hcv]
     rw [entryVal_congr _ (if_neg hcv) _ (SubE.okRef_mono _ (hθ v T (hnp v T hv') hv'))]
     exact entryVal_mono (Env.agree_optPush env hz hd) _ _
+
+/-- ⭐**Into the body of `◇⁰_y` read at a present value**: the substituted environment of
+    `θ.optVal` is the substituted environment's view of the witness, which is present. -/
+theorem substEnv_optVal {ι : VarSymb → VarSymb} {Γ Δ : Ctx} {w : M.frame.W} (θ : Subst σ Δ)
+    (hθ : Subst.Ok Γ θ) (hc : Subst.Coh ι Γ θ)
+    (hnp : Γ.NoProjLast) (env : M.Env Δ w) (hO : ModalSys.Opt = true)
+    {y : VarSymb} {X : VarType} (hy : Γ.wit y = some X) (hv : (θ.wit y).isVal = true)
+    (hd' : ((substEnv θ hθ hnp env).wit y X hy).Dom) :
+    substEnv (θ.optVal y) (Subst.ok_optVal hθ hO hy hv) (hnp.optIn y) env =
+      (substEnv θ hθ hnp env).optPush y hy hd' := by
+  refine Env.ext_val (fun v T hv' => ?_) (fun y' X' hy' hn => ?_)
+  swap
+  · have hne : y' ≠ y := fun he => by
+      subst he
+      exact hn (Ctx.optIn_content (Option.some.inj (hy.symm.trans hy') ▸ hy))
+    have hdne : VarSymb.step y' .dia ≠ .step y .dia := fun he => hne (by cases he; rfl)
+    have hn' : Γ (.step y' .dia) ≠ some X' := by rwa [Ctx.optIn_ne hdne] at hn
+    rw [substEnv_wit_substWit _ _ _ _ hy' hn]
+    change _ = (substEnv θ hθ hnp env).wit y' X' hy'
+    rw [substEnv_wit_substWit θ hθ hnp env hy' hn']
+    rfl
+  by_cases hcv : v = .step y .dia
+  · subst hcv
+    have hXT : X = T := by
+      rw [Ctx.optIn_content hy] at hv'
+      exact Option.some.inj hv'
+    subst hXT
+    change entryVal env (if VarSymb.step y .dia = .step y .dia then (θ.wit y).valBody
+      else θ (.step y .dia)) _ = (if hv'' : VarSymb.step y .dia = .step y .dia then _ else _)
+    rw [dif_pos rfl]
+    rw [entryVal_congr _ (if_pos rfl) _ (WitE.okRef_valBody (hθ.wit hO y X hy) hv)]
+    have hsw := (substEnv_wit θ hθ hc hnp env hO hy (hθ.wit hO y X hy)).trans
+      (witVal_val env (hθ.wit hO y X hy) hv)
+    change _ = ((substEnv θ hθ hnp env).wit y X hy).get hd'
+    rw [part_get_eq hsw hd']
+    rfl
+  · have hv'' : Γ v = some T := by rwa [Ctx.optIn_ne hcv] at hv'
+    change entryVal env (if v = .step y .dia then (θ.wit y).valBody else θ v) _ =
+      (if h : v = .step y .dia then _ else _)
+    rw [dif_neg hcv]
+    rw [entryVal_congr _ (if_neg hcv) _ (hθ v T (hnp v T hv'') hv'')]
+    rfl
 
 theorem substEnv_under {Γ Δ : Ctx} {w : M.frame.W} (θ : Subst σ Δ) (hθ : Subst.Ok Γ θ)
     (hnp : Γ.NoProjLast) (env : M.Env Δ w) {d d' : ℕ} (T : VarType)
@@ -395,29 +487,56 @@ theorem sat_subst : ∀ {ι : VarSymb → VarSymb} {Γ Δ : Ctx} {d d' : ℕ} (�
         exact hsat
   | ι, Γ, Δ, _, _, θ, hθ, hc, hΓ, hΔ, hnp, _, env, .optx hO .arrow y hy φ, hop => by
       obtain ⟨X, hX⟩ := hy
-      have hw : (θ.wit y).idxAlong [] = ι y := hc.wit hO y X hX []
-      obtain ⟨Z, hZ⟩ := WitE.wit_of (hθ.wit hO y X hX) hw
+      by_cases hwt : (θ.wit y).isWit = false
+      · by_cases hv : (θ.wit y).isVal = true
+        · rw [WFF.subst_optx_val _ _ _ _ _ _ hO y _ φ hwt hv]
+          have hsw := (substEnv_wit θ hθ hc hnp env hO hX (hθ.wit hO y X hX)).trans
+            (witVal_val env (hθ.wit hO y X hX) hv)
+          have hd : ((substEnv θ hθ hnp env).wit y X hX).Dom := by rw [hsw]; trivial
+          rw [sat_subst (θ.optVal y) (Subst.ok_optVal hθ hO hX hv) (Subst.coh_optVal hθ hc hO hX hv)
+            (hΓ.optIn y) hΔ (hnp.optIn y) env φ hop, substEnv_optVal θ hθ hc hnp env hO hX hv hd]
+          constructor
+          · intro hs
+            exact ⟨X, hX, hd, hs⟩
+          · rintro ⟨X', hX', hd', hs⟩
+            obtain rfl : X = X' := Option.some.inj (hX.symm.trans hX')
+            exact hs
+        · have hv₀ : (θ.wit y).isVal = false := Bool.eq_false_iff.mpr hv
+          rw [WFF.subst_optx_absent _ _ _ _ _ _ hO y _ φ hwt hv₀]
+          have hsw := (substEnv_wit θ hθ hc hnp env hO hX (hθ.wit hO y X hX)).trans
+            (witVal_none env (hθ.wit hO y X hX) hwt hv₀)
+          constructor
+          · intro h
+            exact h.elim
+          · rintro ⟨X', hX', hd', _⟩
+            obtain rfl : X = X' := Option.some.inj (hX.symm.trans hX')
+            rw [hsw] at hd'
+            exact hd'.elim
+      have hwt : (θ.wit y).isWit = true := Bool.not_eq_false _ ▸ hwt
+      rw [WFF.subst_optx_wit _ _ _ _ _ _ hO y _ φ hwt]
+      have hw : (θ.wit y).idxAlong [] = ι y := hc.wit hO y X hX [] (WitE.lands_nil hwt)
+      obtain ⟨Z, hZ⟩ := WitE.wit_of (hθ.wit hO y X hX) hwt hw
       have hdom : ((substEnv θ hθ hnp env).wit y X hX).Dom ↔ (env.wit (ι y) Z hZ).Dom := by
         rw [substEnv_wit θ hθ hc hnp env hO hX (hθ.wit hO y X hX)]
-        exact witVal_dom env hZ (hθ.wit hO y X hX) hw
+        exact witVal_dom env hZ (hθ.wit hO y X hX) hwt hw
       constructor
       · rintro ⟨Z', hZ', hd, hsat⟩
         have hZZ : Z = Z' := Option.some.inj (hZ.symm.trans hZ')
         subst hZZ
         refine ⟨X, hX, hdom.mpr hd, ?_⟩
-        rw [← substEnv_optIn θ hθ hc hnp env hO hX hw hZ hd (hdom.mpr hd)]
-        exact (sat_subst (θ.optIn y (ι y)) (Subst.ok_optIn hθ hO hX hw)
-          (Subst.coh_optIn hθ hc hO hX) (hΓ.optIn y) (hΔ.optIn (ι y)) (hnp.optIn y)
+        rw [← substEnv_optIn θ hθ hc hnp env hO hX hw hwt hZ hd (hdom.mpr hd)]
+        exact (sat_subst (θ.optIn y (ι y)) (Subst.ok_optIn hθ hO hX hw hwt)
+          (Subst.coh_optIn hθ hc hO hX hwt) (hΓ.optIn y) (hΔ.optIn (ι y)) (hnp.optIn y)
           (env.optPush (ι y) hZ hd) φ fun hT hO' => (hop hT hO').optPush hZ hd).mp hsat
       · rintro ⟨X', hX', hd', hsat⟩
         have hXX : X = X' := Option.some.inj (hX.symm.trans hX')
         subst hXX
         refine ⟨Z, hZ, hdom.mp hd', ?_⟩
-        refine (sat_subst (θ.optIn y (ι y)) (Subst.ok_optIn hθ hO hX hw)
-          (Subst.coh_optIn hθ hc hO hX) (hΓ.optIn y) (hΔ.optIn (ι y)) (hnp.optIn y)
+        refine (sat_subst (θ.optIn y (ι y)) (Subst.ok_optIn hθ hO hX hw hwt)
+          (Subst.coh_optIn hθ hc hO hX hwt) (hΓ.optIn y) (hΔ.optIn (ι y)) (hnp.optIn y)
           (env.optPush (ι y) hZ (hdom.mp hd')) φ
           fun hT hO' => (hop hT hO').optPush hZ _).mpr ?_
-        rw [substEnv_optIn θ hθ hc hnp env hO hX hw hZ (hdom.mp hd') hd']
+        rw [substEnv_optIn θ hθ hc hnp env hO hX hw hwt hZ (hdom.mp hd') hd']
         exact hsat
   | ι, Γ, Δ, _, _, θ, hθ, hc, hΓ, hΔ, hnp, _, env, .optx hO .ident y hy φ, hop => by
       obtain ⟨X, hX⟩ := hy

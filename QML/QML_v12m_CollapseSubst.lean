@@ -615,11 +615,13 @@ theorem corr_under (hθ : Ok Γ θ) (hcr : Corr Γ D θ θ') {d d' : ℕ} (hΓ :
 def CorrW : {k : ℕ} → Ctx → {Δ Δ' : Ctx} → Ctx.Collapses k Δ Δ' → Subst σ Δ → Subst σ Δ' →
     Prop
   | 0, Γ, Δ, _, D, θ, θ' => ∀ y X, Γ.wit y = some X → ∀ (hO : ModalSys.Opt = true) (z : VarSymb),
-      (θ.wit y).idxAlong [] = z → (θ'.at y).idxAlong [] = z ∧
+      (θ.wit y).idxAlong [] = z → (θ.wit y).isWit = true ∧ (θ'.at y).idxAlong [] = z ∧
       ∃ (Z : VarType) (hz : Δ.wit z = some Z),
         SubE.Sim X ((θ'.at y).atBody z) (((θ.wit y).optBody z).collapse (D.optIn_zero hO hz))
   | k + 1, Γ, Δ, _, D, θ, θ' => ∀ y X, Γ.wit y = some X → ∀ z : VarSymb,
-      (θ.wit y).idxAlong [] = z → (θ'.wit (y.collapse k)).idxAlong [] = z.collapse k ∧
+      (θ.wit y).idxAlong [] = z → (θ.wit y).isWit = true ∧
+        (θ'.wit (y.collapse k)).isWit = true ∧
+        (θ'.wit (y.collapse k)).idxAlong [] = z.collapse k ∧
       ∃ (Z : VarType) (hz : Δ.wit z = some Z),
         SubE.Sim X ((θ'.wit (y.collapse k)).optBody (z.collapse k))
           (((θ.wit y).optBody z).collapse (D.optIn_succ hz))
@@ -639,8 +641,9 @@ theorem CorrW.transfer {k : ℕ} {Γ Γ₁ Δ₀ Δ₀' Δ₁ Δ₁' : Ctx} {D�
       intro y X hy hO z hzi
       rw [hΓ] at hy
       rw [hw y, WitE.idxAlong_mono] at hzi
-      obtain ⟨hi, Z, hz, hsim⟩ := hcw y X hy hO z hzi
-      refine ⟨by rw [h0 rfl y X hy, SubE.idxAlong_mono]; exact hi, Z, l.wit _ _ hz, ?_⟩
+      obtain ⟨hwt, hi, Z, hz, hsim⟩ := hcw y X hy hO z hzi
+      refine ⟨by rw [hw y, WitE.isWit_mono]; exact hwt,
+        by rw [h0 rfl y X hy, SubE.idxAlong_mono]; exact hi, Z, l.wit _ _ hz, ?_⟩
       rw [h0 rfl y X hy, hw y, ← SubE.atBody_mono, ← WitE.optBody_mono,
         SubE.collapse_mono (D₀.optIn_zero hO hz) (D₁.optIn_zero hO (l.wit _ _ hz)) (l.optIn _)
           (l'.optInT _)]
@@ -649,8 +652,10 @@ theorem CorrW.transfer {k : ℕ} {Γ Γ₁ Δ₀ Δ₀' Δ₁ Δ₁' : Ctx} {D�
       intro y X hy z hzi
       rw [hΓ] at hy
       rw [hw y, WitE.idxAlong_mono] at hzi
-      obtain ⟨hi, Z, hz, hsim⟩ := hcw y X hy z hzi
-      refine ⟨by rw [hs k rfl y X hy, WitE.idxAlong_mono]; exact hi, Z, l.wit _ _ hz, ?_⟩
+      obtain ⟨hwt, hwt', hi, Z, hz, hsim⟩ := hcw y X hy z hzi
+      refine ⟨by rw [hw y, WitE.isWit_mono]; exact hwt,
+        by rw [hs k rfl y X hy, WitE.isWit_mono]; exact hwt',
+        by rw [hs k rfl y X hy, WitE.idxAlong_mono]; exact hi, Z, l.wit _ _ hz, ?_⟩
       rw [hs k rfl y X hy, hw y, ← WitE.optBody_mono, ← WitE.optBody_mono,
         SubE.collapse_mono (D₀.optIn_succ hz) (D₁.optIn_succ (l.wit _ _ hz)) (l.optIn _)
           (l'.optIn _)]
@@ -672,8 +677,8 @@ theorem CorrW.box (hθ : Ok Γ θ) (hcr : Corr Γ D θ θ') :
     rfl
   have hi' : (θ'.at (y.collapse k)).toWit.idxAlong [] = z.collapse k :=
     (SubE.idxAlong_toWit hO hk [] he').trans hi
-  refine ⟨hi', ?_⟩
-  obtain ⟨Z, hZ⟩ := WitE.wit_of (SubE.okW_toWit hO hk he) hzi
+  refine ⟨SubE.isWit_toWit hO hk he, SubE.isWit_toWit hO hk he', hi', ?_⟩
+  obtain ⟨Z, hZ⟩ := WitE.wit_of (SubE.okW_toWit hO hk he) (SubE.isWit_toWit hO hk he) hzi
   refine ⟨Z, hZ, ?_⟩
   change SubE.Sim X ((θ'.at (y.collapse k)).toWit.optBody (z.collapse k))
     (((θ.at y).toWit.optBody z).collapse (D.boxIn.optIn_succ hZ))
@@ -706,15 +711,15 @@ theorem corr_optIn_zero {Γ' Δ Δ' : Ctx} {D : Ctx.Collapses 0 Δ Δ'} {θ : Su
     {z : VarSymb} (hzi : (θ.wit y).idxAlong [] = z) {Z : VarType} (hz : Δ.wit z = some Z) :
     Corr (Γ.optIn y) (D.optIn_zero hO hz) (θ.optIn y z) (θ'.optInT y z) := by
   have hyT : Γ'.witT y = some X := (C.wit y X hy).1 rfl
-  have hi : (θ'.at y).idxAlong [] = z := (hcw y X hy hO z hzi).1
-  refine corr_of (ok_optIn hθ hO hy hzi) ?_
+  have hi : (θ'.at y).idxAlong [] = z := (hcw y X hy hO z hzi).2.1
+  refine corr_of (ok_optIn hθ hO hy hzi (hcw y X hy hO z hzi).1) ?_
   intro v T hlp hv
   by_cases hc : v = .step y .dia
   · subst hc
     rw [Ctx.optIn_content hy] at hv
     cases hv
     rw [VarSymb.collapse_dia_zero_opt hO, at_nonproj _ rfl, optInT_content, optIn_content]
-    obtain ⟨-, Z', hz', hsim⟩ := hcw y _ hy hO z hzi
+    obtain ⟨-, -, Z', hz', hsim⟩ := hcw y _ hy hO z hzi
     exact hsim
   · rw [Ctx.optIn_ne hc] at hv
     have href : Γ.ref v = some T := (Ctx.ref_nonproj Γ hlp).trans hv
@@ -732,15 +737,15 @@ theorem corr_optIn_succ {Γ' Δ Δ' : Ctx} {D : Ctx.Collapses (k + 1) Δ Δ'} {�
     {z : VarSymb} (hzi : (θ.wit y).idxAlong [] = z) {Z : VarType} (hz : Δ.wit z = some Z) :
     Corr (Γ.optIn y) (D.optIn_succ hz) (θ.optIn y z) (θ'.optIn (y.collapse k) (z.collapse k)) := by
   have hy' : Γ'.wit (y.collapse k) = some X := (C.wit y X hy).2 k rfl
-  have hi : (θ'.wit (y.collapse k)).idxAlong [] = z.collapse k := (hcw y X hy z hzi).1
-  refine corr_of (ok_optIn hθ hO hy hzi) ?_
+  have hi : (θ'.wit (y.collapse k)).idxAlong [] = z.collapse k := (hcw y X hy z hzi).2.2.1
+  refine corr_of (ok_optIn hθ hO hy hzi (hcw y X hy z hzi).1) ?_
   intro v T hlp hv
   by_cases hc : v = .step y .dia
   · subst hc
     rw [Ctx.optIn_content hy] at hv
     cases hv
     rw [VarSymb.collapse_level_succ rfl, at_nonproj _ rfl, optIn_content, optIn_content]
-    obtain ⟨-, Z', hz', hsim⟩ := hcw y _ hy z hzi
+    obtain ⟨-, -, -, Z', hz', hsim⟩ := hcw y _ hy z hzi
     exact hsim
   · rw [Ctx.optIn_ne hc] at hv
     have href : Γ.ref v = some T := (Ctx.ref_nonproj Γ hlp).trans hv
@@ -787,7 +792,7 @@ theorem CorrW.optIn_zero {Γ' Δ Δ' : Ctx} {D : Ctx.Collapses 0 Δ Δ'} {θ : S
     (hz : Δ.wit z = some Z) :
     CorrW (Γ.optIn y) (D.optIn_zero hO hz) (θ.optIn y z) (θ'.optInT y z) :=
   CorrW.transfer (Ctx.le_optIn Δ z) (Ctx.le_optInT Δ' z) hcw (fun _ => rfl) (fun _ => rfl)
-    (fun _ y' X' hy' => at_optInT_of hc' ((C.wit y X hy).1 rfl) (hcw y X hy hO z hzi).1 _ _
+    (fun _ y' X' hy' => at_optInT_of hc' ((C.wit y X hy).1 rfl) (hcw y X hy hO z hzi).2.1 _ _
       (Ctx.witT_spec ((C.wit y' X' hy').1 rfl)).2.2)
     (fun _ hk => absurd hk.symm (Nat.succ_ne_zero _))
 
@@ -831,7 +836,7 @@ theorem CorrW.single_zero {Λ Ω Ω' : Ctx} {r : Root} {T : VarType} {D : Ctx.Co
     change Λ.wit y = some X at hy
     rw [hr.wit y he] at hy
     cases hy
-  refine ⟨by rw [at_single_of_rt_ne hrt]; rfl, X, hle.wit y X hy, ?_⟩
+  refine ⟨rfl, by rw [at_single_of_rt_ne hrt]; rfl, X, hle.wit y X hy, ?_⟩
   rw [at_single_of_rt_ne hrt]
   change SubE.Sim X (SubE.ren (.step y .at)) (SubE.ren ((VarSymb.step y .dia).collapse 0))
   rw [VarSymb.collapse_dia_zero_opt hO]
@@ -1022,11 +1027,12 @@ theorem WFF.collapse_subst : {k : ℕ} → {ι ι' : VarSymb → VarSymb} → {�
   | 0, ι, ι', Γ, Γ', Δ, Δ', _, d', C, D, θ, hθ, hc, θ', hθ', hc', hΓ, hΓ', hΔ, hΔ', hcr,
       .optx hO .arrow y hy φ, hcw => by
       obtain ⟨X, hX⟩ := hy
-      have hzi : (θ.wit y).idxAlong [] = ι y := hc.wit hO y X hX []
-      obtain ⟨Z, hz⟩ := WitE.wit_of (hθ.wit hO y X hX) hzi
+      have hwt : (θ.wit y).isWit = true := ((hcw hO) y X hX hO _ rfl).1
+      have hzi : (θ.wit y).idxAlong [] = ι y := hc.wit hO y X hX [] (WitE.lands_nil hwt)
+      obtain ⟨Z, hz⟩ := WitE.wit_of (hθ.wit hO y X hX) hwt hzi
       have hyT : Γ'.witT y = some X := (C.wit y X hX).1 rfl
       have hι : ι' y = ι y :=
-        (hc' y _ (Ctx.witT_spec hyT).2.2 []).symm.trans ((hcw hO) y X hX hO (ι y) hzi).1
+        (hc' y _ (Ctx.witT_spec hyT).2.2 []).symm.trans ((hcw hO) y X hX hO (ι y) hzi).2.1
       have key : ∀ (z : VarSymb) (_hz : z = ι y) (P : ∃ Z, Δ'.witT z = some Z)
           (p : Subst.Ok (Γ'.optInT y) (θ'.optInT y z))
           (q : Subst.Coh ι' (Γ'.optInT y) (θ'.optInT y z)) (hΔz : (Δ'.optInT z).SlotsFrom d'),
@@ -1035,9 +1041,10 @@ theorem WFF.collapse_subst : {k : ℕ} → {ι ι' : VarSymb → VarSymb} → {�
               (WFF.collapse (C.optIn_zero hO hX) (hΓ.optIn y) φ)) := by
         intro z hz' P p q hΔz
         subst hz'
+        rw [WFF.subst_optx_wit _ _ _ _ _ _ hO y _ φ hwt]
         exact congrArg (WFF.optx hO .ident (ι y) _) (WFF.collapse_subst (C.optIn_zero hO hX)
-          (D.optIn_zero hO hz) (θ.optIn y (ι y)) (Subst.ok_optIn hθ hO hX hzi)
-          (Subst.coh_optIn hθ hc hO hX) (θ'.optInT y (ι y)) p q (hΓ.optIn y) (hΓ'.optInT y)
+          (D.optIn_zero hO hz) (θ.optIn y (ι y)) (Subst.ok_optIn hθ hO hX hzi hwt)
+          (Subst.coh_optIn hθ hc hO hX hwt) (θ'.optInT y (ι y)) p q (hΓ.optIn y) (hΓ'.optInT y)
           (hΔ.optIn (ι y)) hΔz
           (Subst.corr_optIn_zero C hθ hc' hcr (hcw hO) hO hX hzi hz) φ
           (fun _ => Subst.CorrW.optIn_zero C hc' (hcw hO) hO hX hzi hz))
@@ -1045,11 +1052,13 @@ theorem WFF.collapse_subst : {k : ℕ} → {ι ι' : VarSymb → VarSymb} → {�
   | k + 1, ι, ι', Γ, Γ', Δ, Δ', _, d', C, D, θ, hθ, hc, θ', hθ', hc', hΓ, hΓ', hΔ, hΔ', hcr,
       .optx hO .arrow y hy φ, hcw => by
       obtain ⟨X, hX⟩ := hy
-      have hzi : (θ.wit y).idxAlong [] = ι y := hc.wit hO y X hX []
-      obtain ⟨Z, hz⟩ := WitE.wit_of (hθ.wit hO y X hX) hzi
+      have hwt : (θ.wit y).isWit = true := ((hcw hO) y X hX _ rfl).1
+      have hzi : (θ.wit y).idxAlong [] = ι y := hc.wit hO y X hX [] (WitE.lands_nil hwt)
+      obtain ⟨Z, hz⟩ := WitE.wit_of (hθ.wit hO y X hX) hwt hzi
       have hy' : Γ'.wit (y.collapse k) = some X := (C.wit y X hX).2 k rfl
       have hι : ι' (y.collapse k) = (ι y).collapse k :=
-        (hc'.wit hO _ X hy' []).symm.trans ((hcw hO) y X hX (ι y) hzi).1
+        (hc'.wit hO _ X hy' [] (WitE.lands_nil ((hcw hO) y X hX (ι y) hzi).2.1)).symm.trans
+          ((hcw hO) y X hX (ι y) hzi).2.2.1
       have key : ∀ (z : VarSymb) (_hz : z = (ι y).collapse k) (P : ∃ Z, Δ'.wit z = some Z)
           (p : Subst.Ok (Γ'.optIn (y.collapse k)) (θ'.optIn (y.collapse k) z))
           (q : Subst.Coh ι' (Γ'.optIn (y.collapse k)) (θ'.optIn (y.collapse k) z))
@@ -1060,12 +1069,16 @@ theorem WFF.collapse_subst : {k : ℕ} → {ι ι' : VarSymb → VarSymb} → {�
               (WFF.collapse (C.optIn_succ hX) (hΓ.optIn y) φ)) := by
         intro z hz' P p q hΔz
         subst hz'
+        rw [WFF.subst_optx_wit _ _ _ _ _ _ hO y _ φ hwt]
         exact congrArg (WFF.optx hO .arrow ((ι y).collapse k) _) (WFF.collapse_subst
-          (C.optIn_succ hX) (D.optIn_succ hz) (θ.optIn y (ι y)) (Subst.ok_optIn hθ hO hX hzi)
-          (Subst.coh_optIn hθ hc hO hX) (θ'.optIn (y.collapse k) ((ι y).collapse k)) p q
+          (C.optIn_succ hX) (D.optIn_succ hz) (θ.optIn y (ι y)) (Subst.ok_optIn hθ hO hX hzi hwt)
+          (Subst.coh_optIn hθ hc hO hX hwt) (θ'.optIn (y.collapse k) ((ι y).collapse k)) p q
           (hΓ.optIn y) (hΓ'.optIn (y.collapse k)) (hΔ.optIn (ι y)) hΔz
           (Subst.corr_optIn_succ C hθ hc' hcr (hcw hO) hO hX hzi hz) φ
           (fun _ => Subst.CorrW.optIn_succ (hcw hO) y hz))
+      rw [show WFF.collapse C hΓ (.optx hO .arrow y ⟨X, hX⟩ φ) = .optx hO .arrow (y.collapse k)
+          ⟨X, hy'⟩ (WFF.collapse (C.optIn_succ hX) (hΓ.optIn y) φ) from rfl,
+        WFF.subst_optx_wit _ _ _ _ _ _ hO _ _ _ ((hcw hO) y X hX (ι y) hzi).2.1]
       exact key _ hι _ _ _ _
   | k, ι, ι', Γ, Γ', Δ, Δ', _, d', C, D, θ, hθ, hc, θ', hθ', hc', hΓ, hΓ', hΔ, hΔ', hcr,
       .optx hO .ident y hy φ, hcw => by

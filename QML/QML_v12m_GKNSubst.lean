@@ -223,6 +223,8 @@ theorem _root_.V12M.WitE.mono_self {Δ : Ctx} (h : Δ.Le Δ) : ∀ e : WitE σ �
   | .hide => rfl
   | .ren _ => rfl
   | .tm z b => congrArg (WitE.tm z) (Term.mono_refl _ b)
+  | .absent => rfl
+  | .val t => congrArg WitE.val (Term.mono_refl _ t)
 
 theorem openS_wit {Δ : Ctx} (ι : VarSymb → VarSymb) :
     ∀ (L : List (WitKind × VarSymb)) (h : ∀ o ∈ L, Δ.Opened o.1 (ι o.2)) (θ : Subst σ Δ)
@@ -231,6 +233,44 @@ theorem openS_wit {Δ : Ctx} (ι : VarSymb → VarSymb) :
   | ⟨κ, x⟩ :: L, h, θ, y => by
       have ih := openS_wit ι L (fun o' h' => h o' (List.mem_cons_of_mem _ h')) θ y
       rw [openS, Subst.mono_wit, Subst.optInK_wit, WitE.mono_mono, WitE.mono_self, ih]
+
+/-! ### No optional values in the family
+
+Every substitution the family is built from sends witnesses to witnesses (`Subst.NoOptVal`):
+the tree substitution renames witnesses, it never fills one with an optional value. -/
+
+instance _root_.V12M.Subst.noOptVal_rootsRen {Δ : Ctx} (θ : Subst σ Δ) [hθ : θ.NoOptVal]
+    (er : Root → SubE σ Δ) : (θ.rootsRen er).NoOptVal := ⟨hθ.noOpt⟩
+
+instance noOptVal_openS {Δ : Ctx} (ι : VarSymb → VarSymb) (L : List (WitKind × VarSymb))
+    (h : ∀ o ∈ L, Δ.Opened o.1 (ι o.2)) (θ : Subst σ Δ) [hθ : θ.NoOptVal] :
+    (openS ι L h θ).NoOptVal :=
+  ⟨fun y => by rw [openS_wit]; exact hθ.noOpt y⟩
+
+instance SubSetup.noOptVal_viewS (hs : SubSetup Γ₀ S S' ι E N) (k : ℕ) (ρ : Lab)
+    (θ : Subst σ (S'.ctxAt Γ₀ ρ)) [θ.NoOptVal] : (hs.viewS k ρ θ).NoOptVal := by
+  unfold SubSetup.viewS
+  split
+  · split <;> infer_instance
+  · infer_instance
+
+instance SubSetup.noOptVal_fam (hs : SubSetup Γ₀ S S' ι E N) :
+    ∀ ρ, (hs.Fam ρ).NoOptVal
+  | [] => by unfold SubSetup.Fam; infer_instance
+  | k :: ρ => by
+      have := hs.noOptVal_fam ρ
+      unfold SubSetup.Fam
+      infer_instance
+
+instance SubSetup.noOptVal_base (hs : SubSetup Γ₀ S S' ι E N) (ρ : Lab) :
+    (hs.base ρ).NoOptVal := by
+  cases ρ <;> (unfold SubSetup.base; infer_instance)
+
+/-- Without optional values, a witness's entry has an address at the witness itself. -/
+theorem _root_.V12M.Subst.NoOptVal.lands_nil {Γ Δ : Ctx} {θ : Subst σ Δ} [θ.NoOptVal]
+    (hθ : Subst.Ok Γ θ) (hO : ModalSys.Opt = true) {y : VarSymb} {X : VarType}
+    (hy : Γ.wit y = some X) : (θ.wit y).Lands [] :=
+  WitE.lands_nil (Subst.NoOptVal.isWit hθ hO hy)
 
 /-- Away from the openings' contents the openings change nothing. -/
 theorem openS_ne {Δ : Ctx} (ι : VarSymb → VarSymb) :
@@ -272,16 +312,18 @@ theorem openS_content {Δ : Ctx} (ι : VarSymb → VarSymb) :
 
 /-- ⭐**Openings that take effect keep a substitution one**, for the opened context. -/
 theorem openS_okCoh {Δ Γ : Ctx} {ι : VarSymb → VarSymb} :
-    ∀ (L : List (WitKind × VarSymb)) (h : ∀ o ∈ L, Δ.Opened o.1 (ι o.2)) (θ : Subst σ Δ),
-      Subst.Ok Γ θ → Subst.Coh ι Γ θ → Γ.OptsEff L →
+    ∀ (L : List (WitKind × VarSymb)) (h : ∀ o ∈ L, Δ.Opened o.1 (ι o.2)) (θ : Subst σ Δ)
+      [θ.NoOptVal], Subst.Ok Γ θ → Subst.Coh ι Γ θ → Γ.OptsEff L →
       Subst.Ok (Γ.optInsK L) (openS ι L h θ) ∧ Subst.Coh ι (Γ.optInsK L) (openS ι L h θ)
-  | [], _, _, h₁, h₂, _ => ⟨h₁, h₂⟩
-  | ⟨κ, y⟩ :: L, h, θ, h₁, h₂, ⟨he, hO, X, hX⟩ => by
+  | [], _, _, _, h₁, h₂, _ => ⟨h₁, h₂⟩
+  | ⟨κ, y⟩ :: L, h, θ, _, h₁, h₂, ⟨he, hO, X, hX⟩ => by
       obtain ⟨ih₁, ih₂⟩ := openS_okCoh L (fun o' h' => h o' (List.mem_cons_of_mem _ h')) θ h₁ h₂ he
       cases κ with
       | arrow =>
-          exact ⟨Subst.ok_mono (Subst.ok_optIn ih₁ hO hX (ih₂.wit hO y X hX [])) _,
-            Subst.coh_mono (Subst.coh_optIn ih₁ ih₂ hO hX) _⟩
+          have hwt := Subst.NoOptVal.isWit ih₁ hO hX
+          exact ⟨Subst.ok_mono (Subst.ok_optIn ih₁ hO hX
+              (ih₂.wit hO y X hX [] (WitE.lands_nil hwt)) hwt) _,
+            Subst.coh_mono (Subst.coh_optIn ih₁ ih₂ hO hX hwt) _⟩
       | ident =>
           exact ⟨Subst.ok_mono (Subst.ok_optInT ih₁ hX (ih₂ y _ (Ctx.witT_spec hX).2.2 [])) _,
             Subst.coh_mono (Subst.coh_optInT ih₁ ih₂ hX) _⟩
@@ -289,11 +331,11 @@ theorem openS_okCoh {Δ Γ : Ctx} {ι : VarSymb → VarSymb} :
 /-- ⭐**At the addresses the context declared before its openings, the openings change
     nothing**: re-opening an opened witness is the identity (`Subst.Coh.opened`). -/
 theorem openS_agree {Δ Γ : Ctx} {ι : VarSymb → VarSymb} :
-    ∀ (L : List (WitKind × VarSymb)) (h : ∀ o ∈ L, Δ.Opened o.1 (ι o.2)) (θ : Subst σ Δ),
-      Subst.Ok Γ θ → Subst.Coh ι Γ θ → Γ.OptsEff L →
+    ∀ (L : List (WitKind × VarSymb)) (h : ∀ o ∈ L, Δ.Opened o.1 (ι o.2)) (θ : Subst σ Δ)
+      [θ.NoOptVal], Subst.Ok Γ θ → Subst.Coh ι Γ θ → Γ.OptsEff L →
       ∀ v U, Γ v = some U → openS ι L h θ v = θ v
-  | [], _, _, _, _, _, _, _, _ => rfl
-  | ⟨κ, y⟩ :: L, h, θ, h₁, h₂, ⟨he, hO, X, hX⟩, v, U, hv => by
+  | [], _, _, _, _, _, _, _, _, _ => rfl
+  | ⟨κ, y⟩ :: L, h, θ, _, h₁, h₂, ⟨he, hO, X, hX⟩, v, U, hv => by
       have hL : ∀ o ∈ L, Δ.Opened o.1 (ι o.2) := fun o' h' => h o' (List.mem_cons_of_mem _ h')
       obtain ⟨ih₁, ih₂⟩ := openS_okCoh L hL θ h₁ h₂ he
       have ih := openS_agree L hL θ h₁ h₂ he v U hv
@@ -313,7 +355,8 @@ theorem openS_agree {Δ Γ : Ctx} {ι : VarSymb → VarSymb} :
                 exact (Option.some.inj hv').symm
             subst hUX
             rw [Subst.optIn_content,
-              ← ih₂.opened hO y U (ι y) hX hv' (ih₂.wit hO y U hX []), SubE.mono_mono,
+              ← ih₂.opened hO y U (ι y) hX hv'
+                (ih₂.wit hO y U hX [] (Subst.NoOptVal.lands_nil ih₁ hO hX)), SubE.mono_mono,
               SubE.mono_self, ih]
           · rw [Subst.optIn_ne _ _ hc, SubE.mono_mono, SubE.mono_self, ih]
       | ident =>
@@ -359,8 +402,9 @@ theorem _root_.V12M.Ctx.OptsEff.append {Γ : Ctx} :
 /-- ⭐**Later openings keep what a stage declared**: at an address declared after the last `L₂`
     openings, the family is the stage's. -/
 theorem openS_stage {Δ Γ : Ctx} {ι : VarSymb → VarSymb} (L₁ L₂ : List (WitKind × VarSymb))
-    (h : ∀ o ∈ L₁ ++ L₂, Δ.Opened o.1 (ι o.2)) (θ : Subst σ Δ) (h₁ : Subst.Ok Γ θ)
-    (h₂ : Subst.Coh ι Γ θ) (he : Γ.OptsEff (L₁ ++ L₂)) {v : VarSymb} {U : VarType}
+    (h : ∀ o ∈ L₁ ++ L₂, Δ.Opened o.1 (ι o.2)) (θ : Subst σ Δ) [θ.NoOptVal]
+    (h₁ : Subst.Ok Γ θ) (h₂ : Subst.Coh ι Γ θ) (he : Γ.OptsEff (L₁ ++ L₂)) {v : VarSymb}
+    {U : VarType}
     (hv : (Γ.optInsK L₂) v = some U) :
     openS ι (L₁ ++ L₂) h θ v = openS ι L₂ (fun o ho => h o (List.mem_append_right _ ho)) θ v := by
   obtain ⟨he₂, he₁⟩ := Ctx.OptsEff.append he
@@ -372,7 +416,7 @@ theorem openS_stage {Δ Γ : Ctx} {ι : VarSymb → VarSymb} (L₁ L₂ : List (
     at the stage the opening was made. -/
 theorem openS_contentT {Δ Γ : Ctx} {ι : VarSymb → VarSymb} (L₁ L₂ : List (WitKind × VarSymb))
     (y : VarSymb) (h : ∀ o ∈ L₁ ++ (WitKind.ident, y) :: L₂, Δ.Opened o.1 (ι o.2))
-    (θ : Subst σ Δ) (h₁ : Subst.Ok Γ θ) (h₂ : Subst.Coh ι Γ θ)
+    (θ : Subst σ Δ) [θ.NoOptVal] (h₁ : Subst.Ok Γ θ) (h₂ : Subst.Coh ι Γ θ)
     (he : Γ.OptsEff (L₁ ++ (WitKind.ident, y) :: L₂)) :
     openS ι (L₁ ++ (WitKind.ident, y) :: L₂) h θ (.step y .at) =
       (((openS ι L₂ (fun o ho => h o (List.mem_append_right _ (List.mem_cons_of_mem _ ho))) θ).at
@@ -394,7 +438,7 @@ theorem openS_congr_list {Δ : Ctx} (ι : VarSymb → VarSymb) {L L' : List (Wit
 
 /-- ⭐An identity opening's content, read off the whole family's entry at the possible object. -/
 theorem openS_contentT' {Δ Γ : Ctx} {ι : VarSymb → VarSymb} {L : List (WitKind × VarSymb)}
-    (h : ∀ o ∈ L, Δ.Opened o.1 (ι o.2)) (θ : Subst σ Δ) (h₁ : Subst.Ok Γ θ)
+    (h : ∀ o ∈ L, Δ.Opened o.1 (ι o.2)) (θ : Subst σ Δ) [θ.NoOptVal] (h₁ : Subst.Ok Γ θ)
     (h₂ : Subst.Coh ι Γ θ) (he : Γ.OptsEff L) {y : VarSymb} (hm : (WitKind.ident, y) ∈ L) :
     ∃ b : ((Δ.optInT (ι y)).Le Δ), openS ι L h θ (.step y .at) =
       (((openS ι L h θ).at y).atBody (ι y)).mono b := by
@@ -542,7 +586,7 @@ theorem rootsRen_okCoh {Δ Γ : Ctx} {θ : Subst σ Δ} {er : Root → SubE σ �
           exact h₁ _ _ hlp hv
       | step w s => exact h₁ _ _ hlp hv
   refine ⟨hok, Subst.coh_of hok (fun v U hlp hv p => ?_)
-    (fun hO y X hy p => h₂.wit hO y X (by rwa [hwit] at hy) p)
+    (fun hO y X hy p hp => h₂.wit hO y X (by rwa [hwit] at hy) p hp)
     (fun hO y X z hy hyd hz => h₂.opened hO y X z (by rwa [hwit] at hy) (hstep _ _ _ hyd) hz)
     (fun hO y X z hy hyd hz => h₂.openedTo hO y X z (by rwa [hwit] at hy) (hstep _ _ _ hyd) hz)
     (fun y X z hy hyd hz => by
@@ -570,7 +614,7 @@ theorem SubSetup.okCoh_id (hs : SubSetup Γ₀ S S' ι E N) (hle : Γ₀.Le (S'.
       Subst.Coh ι Γ₀ (Subst.idRen (σ := σ) (S'.ctxAt Γ₀ [])) := by
   have h₁ := Subst.ok_idRen.restrict (σ := σ) hle
   have h₂ := Subst.coh_idRen.restrict (σ := σ) hle
-  refine ⟨h₁, Subst.coh_of h₁ (fun v U hlp hv p => ?_) (fun hO y X hy p => ?_)
+  refine ⟨h₁, Subst.coh_of h₁ (fun v U hlp hv p => ?_) (fun hO y X hy p hp => ?_)
     (fun hO y X z hy hyd hz => h₂.opened hO y X z hy hyd hz)
     (fun hO y X z hy hyd hz => h₂.openedTo hO y X z hy hyd hz)
     (fun y X z hy hyd hz => h₂.openedT y X z hy hyd hz)
@@ -895,7 +939,9 @@ theorem SubSetup.fits (hs : SubSetup Γ₀ S S' ι E N) {k : ℕ} {ρ : Lab} {x 
     obtain ⟨X, hX, hd⟩ := ho
     have hO := (Tree.wit_child_opt hX).1
     have hc := (hs.okCoh (k :: ρ)).2
-    obtain ⟨Z, hZ, hZd⟩ := hc.openedTo hO x X _ hX hd (hc.wit hO x X hX [])
+    have hwt := Subst.NoOptVal.isWit (hs.okCoh (k :: ρ)).1 hO hX
+    obtain ⟨Z, hZ, hZd⟩ := hc.openedTo hO x X _ hX hd (hc.wit hO x X hX [] (WitE.lands_nil hwt))
+      hwt
     exact .inr ⟨ι x, rfl, Z, hZ, hZd⟩
 
 /-! ## The family as the tree grows -/
@@ -1045,7 +1091,9 @@ theorem SubSetup.fam_agree {S₁ S₁' S₂ S₂' : Tree} {ι₁ ι₂ : VarSymb
                 have hO := Ctx.OptsEff.opt (hs₁.okS.eff ρ) ho
                 have hι : ι₂ w = ι₁ w := by
                   have c₁ := (hs₁.baseOkCoh ρ).2.wit hO w X hy []
+                    (Subst.NoOptVal.lands_nil (hs₁.baseOkCoh ρ).1 hO hy)
                   have c₂ := (hs₂.baseOkCoh ρ).2.wit hO w X ((hpre ρ hρ).wit w X hy) []
+                    (Subst.NoOptVal.lands_nil (hs₂.baseOkCoh ρ).1 hO ((hpre ρ hρ).wit w X hy))
                   rw [ew, WitE.idxAlong_mono, c₁] at c₂
                   exact c₂.symm
                 change hs₂.Fam ρ (.step w .dia) = (hs₁.Fam ρ (.step w .dia)).mono (hle ρ)
@@ -1357,7 +1405,8 @@ theorem SubSetup.rootE_addEdge {D : Tree} (hs : SubSetup Γ₀ D S' ι E N) {j :
 theorem SubSetup.wit_img (hs : SubSetup Γ₀ S S' ι E N) (hO : ModalSys.Opt = true) {τ : Lab}
     {y : VarSymb} {X : VarType} (hX : (S.ctxAt Γ₀ τ).wit y = some X) :
     ∃ X', (S'.ctxAt Γ₀ τ).wit (ι y) = some X' :=
-  WitE.wit_of ((hs.okCoh τ).1.wit hO y X hX) ((hs.okCoh τ).2.wit hO y X hX [])
+  WitE.wit_of ((hs.okCoh τ).1.wit hO y X hX) (Subst.NoOptVal.isWit (hs.okCoh τ).1 hO hX)
+    ((hs.okCoh τ).2.wit hO y X hX [] (Subst.NoOptVal.lands_nil (hs.okCoh τ).1 hO hX))
 
 /-- A source witness's image is a target witness, of either kind. -/
 theorem SubSetup.wit_imgK (hs : SubSetup Γ₀ S S' ι E N) (hO : ModalSys.Opt = true) {τ : Lab}
@@ -1726,16 +1775,19 @@ theorem subst [Γ₀.Presented] {n : ℕ} {D : Tree} {Δ Θ : Seq σ Γ₀ D} (p
       have hle' : ((S'.ctxAt Γ₀ τ).optIn (ι y)).Le ((S'.addOpen τ .arrow (ι y)).ctxAt Γ₀ τ) := by
         rw [Tree.ctxAt_addOpen_self]
         exact Ctx.Le.refl _
-      have hθy := Subst.ok_optIn hθ hO hX (hc.wit hO y X hX [])
-      have hcy := Subst.coh_optIn hθ hc hO hX
+      have hwt := Subst.NoOptVal.isWit hθ hO hX
+      have hθy := Subst.ok_optIn hθ hO hX (hc.wit hO y X hX [] (WitE.lands_nil hwt)) hwt
+      have hcy := Subst.coh_optIn hθ hc hO hX hwt
       have e₁ : hs₂.lf ⟨τ, WFF.mono hle ψ⟩ = ⟨τ, WFF.mono hle' (WFF.subst ι
           ((hs.Fam τ).optIn y (ι y)) hθy hcy (hsτ.optIn y) (hsτ'.optIn _) ψ)⟩ :=
         congrArg (Sigma.mk _) (WFF.subst_mono_eq hle hle' _ _ _ (hs₂.Fam τ) _ _ (hsτ.optIn y)
           (Tree.ctxAt_slots hs.h0 hs₂.okS _) (hsτ'.optIn _) (Tree.ctxAt_slots hs.h0 hs₂.ok _)
           (hs.sim_addOpen hO hX hle') ψ)
       rw [List.map_cons, hm Δ, hm Θ, e₁] at ih'
-      exact .optL hO τ .arrow (ι y) (hs.wit_img hO hX) hle' (List.mem_map_of_mem (f := hs.lf) h)
-        ih'
+      have e₀ := (hs.lf_mk τ _).trans (congrArg (Sigma.mk τ)
+        (WFF.subst_optx_wit ι (hs.Fam τ) hθ hc hsτ hsτ' hO y hy ψ hwt))
+      exact .optL hO τ .arrow (ι y) (hs.wit_img hO hX) hle'
+        ((congrArg (· ∈ List.map hs.lf Δ) e₀).mp (List.mem_map_of_mem (f := hs.lf) h)) ih'
   | @reopenR n D Δ Θ hO τ κ y hy χ h _ ih =>
       intro S' ι E N hs hN
       have ih' := ih hs (hN.cons_r _)
@@ -1762,12 +1814,17 @@ theorem subst [Γ₀.Presented] {n : ℕ} {D : Tree} {Δ Θ : Seq σ Γ₀ D} (p
           have hsτ := Tree.ctxAt_slots hs.h0 hs.okS τ
           have hsτ' := Tree.ctxAt_slots hs.h0 hs.ok τ
           obtain ⟨X, hX, hXd⟩ := id hy
-          refine .reopenR hO τ .arrow (ι y)
-            (hc.openedTo hO y X (ι y) hX hXd (hc.wit hO y X hX [])) ?_ ih'
+          have hwt := Subst.NoOptVal.isWit hθ hO hX
+          have hw := hc.wit hO y X hX [] (WitE.lands_nil hwt)
+          refine .reopenR hO τ .arrow (ι y) (hc.openedTo hO y X (ι y) hX hXd hw hwt) ?_ ih'
+          have e₀ := (hs.lf_mk τ _).trans (congrArg (Sigma.mk τ)
+            (WFF.subst_optx_wit ι (hs.Fam τ) hθ hc hsτ hsτ' hO y ⟨X, hX⟩
+              (WFF.mono (Ctx.le_optIn _ y) χ) hwt))
           have e := congrArg (fun φ => (⟨τ, WFF.optx hO .arrow (ι y)
-              (WitE.wit_of (hθ.wit hO y X hX) (hc.wit hO y X hX [])) φ⟩ : LF σ Γ₀ S'))
-            (WFF.subst_optIn_mono (hs.Fam τ) hθ hc hO hX hsτ hsτ' (hsτ'.optIn _) χ)
-          exact (congrArg (· ∈ List.map hs.lf Θ) e).mp (List.mem_map_of_mem (f := hs.lf) h)
+              (WitE.wit_of (hθ.wit hO y X hX) hwt hw) φ⟩ : LF σ Γ₀ S'))
+            (WFF.subst_optIn_mono (hs.Fam τ) hθ hc hO hX hsτ hsτ' (hsτ'.optIn _) hwt χ)
+          exact (congrArg (· ∈ List.map hs.lf Θ) (e₀.trans e)).mp
+            (List.mem_map_of_mem (f := hs.lf) h)
   | @TL n D Δ Θ hT τ hsτ φ h _ ih =>
       intro S' ι E N hs hN
       have ih' := ih hs (hN.cons_l _)

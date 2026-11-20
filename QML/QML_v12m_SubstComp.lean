@@ -161,7 +161,7 @@ theorem Subst.Ok.restrict {σ : Signature} {Γ Γ' Δ : Ctx} {θ : Subst σ Δ} 
 
 theorem Subst.Coh.restrict {σ : Signature} {ι : VarSymb → VarSymb} {Γ Γ' Δ : Ctx}
     {θ : Subst σ Δ} (hc : Subst.Coh ι Γ' θ) (h : Γ.Le Γ') : Subst.Coh ι Γ θ :=
-  ⟨fun v T hv p => hc v T (h.ref hv) p, fun hO y X hy p => hc.wit hO y X (h.wit y X hy) p,
+  ⟨fun v T hv p => hc v T (h.ref hv) p, fun hO y X hy p hp => hc.wit hO y X (h.wit y X hy) p hp,
     fun hO y X z hy hyd hz => hc.opened hO y X z (h.wit y X hy) (h _ _ hyd) hz,
     fun hO y X z hy hyd hz => hc.openedTo hO y X z (h.wit y X hy) (h _ _ hyd) hz,
     fun y X z hy hyd hz => hc.openedT y X z (h.witT hy) (h _ _ hyd) hz,
@@ -254,13 +254,29 @@ theorem WFF.subst_mono {σ : Signature} : {ι : VarSymb → VarSymb} → {Γ Γ'
         (WFF.subst_mono (h.diaIn x) (θ.dia x (ι x))
           (Subst.ok_dia hθ hx' (hx'.elim fun _ hX => hc x _ hX [])) (Subst.coh_dia hθ hc hx')
           (hΓ.diaIn x) (hΓ'.diaIn x) (hΔ.diaIn (ι x)) φ)
-  | ι, _, Γ', _, _, _, h, θ, hθ, hc, hΓ, hΓ', hΔ, .optx hO .arrow y hy φ =>
+  | ι, _, Γ', _, _, _, h, θ, hθ, hc, hΓ, hΓ', hΔ, .optx hO .arrow y hy φ => by
       have hy' : ∃ X, Γ'.wit y = some X := hy.imp fun _ hX => h.wit _ _ hX
-      congrArg (WFF.optx hO .arrow (ι y) _)
-        (WFF.subst_mono (h.optIn y) (θ.optIn y (ι y))
-          (hy'.elim fun X hX => Subst.ok_optIn hθ hO hX (hc.wit hO y X hX []))
-          (hy'.elim fun _ hX => Subst.coh_optIn hθ hc hO hX)
-          (hΓ.optIn y) (hΓ'.optIn y) (hΔ.optIn (ι y)) φ)
+      change WFF.subst ι θ hθ hc hΓ' hΔ (.optx hO .arrow y hy' (WFF.mono (h.optIn y) φ)) = _
+      by_cases hwt : (θ.wit y).isWit = true
+      · rw [WFF.subst_optx_wit _ _ _ _ _ _ hO y _ _ hwt,
+          WFF.subst_optx_wit _ _ _ _ _ _ hO y _ _ hwt]
+        exact congrArg (WFF.optx hO .arrow (ι y) _)
+          (WFF.subst_mono (h.optIn y) (θ.optIn y (ι y))
+            (hy'.elim fun X hX => Subst.ok_optIn hθ hO hX
+              (hc.wit hO y X hX [] (WitE.lands_nil hwt)) hwt)
+            (hy'.elim fun _ hX => Subst.coh_optIn hθ hc hO hX hwt)
+            (hΓ.optIn y) (hΓ'.optIn y) (hΔ.optIn (ι y)) φ)
+      · have hwt₀ : (θ.wit y).isWit = false := Bool.eq_false_iff.mpr hwt
+        by_cases hv : (θ.wit y).isVal = true
+        · rw [WFF.subst_optx_val _ _ _ _ _ _ hO y _ _ hwt₀ hv,
+            WFF.subst_optx_val _ _ _ _ _ _ hO y _ _ hwt₀ hv]
+          exact WFF.subst_mono (h.optIn y) (θ.optVal y)
+            (hy'.elim fun _ hX => Subst.ok_optVal hθ hO hX hv)
+            (hy'.elim fun _ hX => Subst.coh_optVal hθ hc hO hX hv)
+            (hΓ.optIn y) (hΓ'.optIn y) hΔ φ
+        · have hv₀ : (θ.wit y).isVal = false := Bool.eq_false_iff.mpr hv
+          rw [WFF.subst_optx_absent _ _ _ _ _ _ hO y _ _ hwt₀ hv₀,
+            WFF.subst_optx_absent _ _ _ _ _ _ hO y _ _ hwt₀ hv₀]
   | ι, _, Γ', _, _, _, h, θ, hθ, hc, hΓ, hΓ', hΔ, .optx hO .ident y hy φ =>
       have hy' : ∃ X, Γ'.witT y = some X := hy.imp fun _ hX => h.witT hX
       congrArg (WFF.optx hO .ident (ι y) _)

@@ -777,7 +777,7 @@ theorem sat_ret_of_memN (hX : CluFlags) (hS : ModalSys.BStrong = true) {s : GW h
     exact hmem) ⟨retS_packG hS O t Φ (Proof.lookup List.mem_cons_self)⟩
   have hsat := sat_ret_of_memC hM₀ hX hS O N.packOk _ _ (fun s' K φ hφ => IH s' K φ (by
     unfold WFF.bodyRepl at hφ
-    rw [WFF.size_subst] at hφ
+    rw [WFF.size_subst (hno := ⟨fun _ => Or.inl rfl⟩)] at hφ
     exact hφ)) hp
   have hb := Model.sat_ret_map (ccanonEnv hM₀ hX s i) (Ctx.Presented.noProjLast _)
     (cindCongr hM₀ hX) hS O (S := .nec N.packed) (unpackG N) _ Φ hsat

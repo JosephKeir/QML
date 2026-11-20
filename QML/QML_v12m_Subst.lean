@@ -73,6 +73,20 @@ def mono {Δ₁ Δ₂ : Ctx} (h : Δ₁.Le Δ₂) : SubE σ Δ₁ → SubE σ Δ
   | .ren w => .ren w
   | .tm s => .tm (Term.mono h s)
 
+/-- Weakening a term entry is injective: an entry whose weakening is a weakened term is that
+    term. -/
+theorem eq_tm_of_mono {Δ₁ Δ₂ : Ctx} (h : Δ₁.Le Δ₂) {e : SubE σ Δ₁} {T : VarType} {a : Ann T}
+    {t : Term σ Δ₁ T a} (he : e.mono h = .tm (Term.mono h t)) : e = .tm t := by
+  cases e with
+  | hide => cases he
+  | ren _ => cases he
+  | tm s =>
+      change SubE.tm (Term.mono h s) = SubE.tm (Term.mono h t) at he
+      injection he with hT ha hs
+      subst hT
+      cases ha
+      rw [Term.mono_inj h (eq_of_heq hs)]
+
 /-- The entry at the witness body, for the new witness `ιx` (modal β for a term entry). -/
 def diaBody (ιx : VarSymb) : SubE σ Δ → SubE σ (Δ.diaIn ιx)
   | .ren _ => .ren (.step ιx .dia)
@@ -378,11 +392,31 @@ end SubE
 /-! ## Entries for witnesses (branch `wip/in-atom`, docs §12.16) -/
 
 /-- ⭐**An entry for a witness**: another witness, or a witness read through a body — the image of
-    the possible object `y : ◇X` one level out under `y ↦ ◇_z b` (`b` its content, modal β). -/
+    the possible object `y : ◇X` one level out under `y ↦ ◇_z b` (`b` its content, modal β) — or
+    one of the **optional values** (a witness is an optional variable, docs §12.57 (V)): absent
+    (`◇⁰_y χ ↦ ⊥`) or present with the content `t` (`◇⁰_y χ ↦ χ[y.dia := t]`, modal β with no
+    witness left).  An optional value has no address of its own (`WitE.Lands`). -/
 inductive WitE (σ : Signature) (Δ : Ctx) : Type where
   | hide
   | ren (z : VarSymb)
   | tm (z : VarSymb) {A : VarType} {a : Ann A} (b : Term σ (Δ.optIn z) A a)
+  | absent
+  | val {A : VarType} {a : Ann A} (t : Term σ Δ A a)
+
+/-- ⭐**A witness's own paths**: the witness itself (`[]`) and its content (`.dia :: q`).  The
+    other paths below a possible address `y` are its items' (`y.keep`, …), which the item clause
+    governs; a flattened `□`-child sends the kept item and the arrow witness to different roots
+    (docs §12.57, the witness clause). -/
+def WitPath : List Step → Prop
+  | [] => True
+  | .dia :: _ => True
+  | _ :: _ => False
+
+omit [ModalSys] in
+theorem WitPath.nil : WitPath [] := trivial
+
+omit [ModalSys] in
+theorem WitPath.dia (q : List Step) : WitPath (.dia :: q) := trivial
 
 namespace WitE
 
@@ -392,80 +426,201 @@ def mono {Δ₁ Δ₂ : Ctx} (h : Δ₁.Le Δ₂) : WitE σ Δ₁ → WitE σ Δ
   | .hide => .hide
   | .ren z => .ren z
   | .tm z b => .tm z (Term.mono (h.optIn z) b)
+  | .absent => .absent
+  | .val t => .val (Term.mono h t)
 
-/-- The entry is a witness of `Δ` whose content (read through the body) has type `X`. -/
+/-- The entry is a witness of `Δ` whose content (read through the body) has type `X`, or an
+    optional value of type `X`. -/
 def OkW : WitE σ Δ → VarType → Prop
   | .ren z, X => Δ.wit z = some X
   | .tm z (A := A) _, X => (∃ Z, Δ.wit z = some Z) ∧ A = X
+  | .absent, _ => True
+  | .val (A := A) _, X => A = X
   | .hide, _ => False
 
-/-- Where an index below this entry lands: as for the possible object it stands for. -/
+/-- Where an index below this entry lands: as for the possible object it stands for (a present
+    value's content's indices below `dia`; elsewhere an optional value has no address). -/
 def idxAlong : WitE σ Δ → List Step → VarSymb
   | .ren z, p => z.ext p
   | .tm z (a := a) _, p => (Ann.dia z a).idxAt p
+  | .absent, _ => .root (.free 0)
+  | .val (a := a) _, p => (Ann.dia (.root (.free 0)) a).idxAt p
   | .hide, _ => .root (.free 0)
+
+/-- ⭐**The paths along which the entry has an address**: a witness's own paths (`WitPath`) for an
+    entry landing on a witness, the content's for a present value, none for an absent one. -/
+def Lands : WitE σ Δ → List Step → Prop
+  | .ren _, p => WitPath p
+  | .tm _ _, p => WitPath p
+  | .val _, .dia :: _ => True
+  | _, _ => False
+
+/-- The entry lands on a witness of the target (`ren`, `tm`): `◇⁰` survives the substitution. -/
+def isWit : WitE σ Δ → Bool
+  | .ren _ => true
+  | .tm _ _ => true
+  | _ => false
+
+/-- The entry is a present value. -/
+def isVal : WitE σ Δ → Bool
+  | .val _ => true
+  | _ => false
+
+/-- A present value's content, as an entry. -/
+def valBody : WitE σ Δ → SubE σ Δ
+  | .val t => .tm t
+  | _ => .hide
 
 /-- The entry at the content, for the new witness `z` (modal β for a body), as `SubE.diaBody`. -/
 def optBody (z : VarSymb) : WitE σ Δ → SubE σ (Δ.optIn z)
   | .ren _ => .ren (.step z .dia)
   | .tm w b => if h : w = z then .tm (Term.mono (by subst h; exact Ctx.Le.refl _) b) else .hide
+  | .val t => .tm (Term.mono (Ctx.le_optIn Δ z) t)
+  | .absent => .hide
   | .hide => .hide
+
+theorem isWit_mono {Δ₁ Δ₂ : Ctx} (h : Δ₁.Le Δ₂) : ∀ e : WitE σ Δ₁, (e.mono h).isWit = e.isWit
+  | .hide => rfl
+  | .ren _ => rfl
+  | .tm _ _ => rfl
+  | .absent => rfl
+  | .val _ => rfl
+
+theorem lands_nil : ∀ {e : WitE σ Δ}, e.isWit = true → e.Lands []
+  | .ren _, _ => trivial
+  | .tm _ _, _ => trivial
+  | .absent, h => nomatch h
+  | .val _, h => nomatch h
+  | .hide, h => nomatch h
+
+theorem lands_dia : ∀ {e : WitE σ Δ}, (e.isWit = true ∨ e.isVal = true) → ∀ q, e.Lands (.dia :: q)
+  | .ren _, _, _ => trivial
+  | .tm _ _, _, _ => trivial
+  | .val _, _, _ => trivial
+  | .absent, h, _ => h.elim (fun h => nomatch h) (fun h => nomatch h)
+  | .hide, h, _ => h.elim (fun h => nomatch h) (fun h => nomatch h)
+
+theorem lands_mono {Δ₁ Δ₂ : Ctx} (h : Δ₁.Le Δ₂) (e : WitE σ Δ₁) (p : List Step) :
+    (e.mono h).Lands p = e.Lands p := by
+  cases e <;> (try rfl)
+  rcases p with _ | ⟨s, q⟩
+  · rfl
+  · cases s <;> rfl
+
+theorem isVal_mono {Δ₁ Δ₂ : Ctx} (h : Δ₁.Le Δ₂) : ∀ e : WitE σ Δ₁, (e.mono h).isVal = e.isVal
+  | .hide => rfl
+  | .ren _ => rfl
+  | .tm _ _ => rfl
+  | .absent => rfl
+  | .val _ => rfl
+
+theorem valBody_mono {Δ₁ Δ₂ : Ctx} (h : Δ₁.Le Δ₂) :
+    ∀ e : WitE σ Δ₁, (e.mono h).valBody = e.valBody.mono h
+  | .hide => rfl
+  | .ren _ => rfl
+  | .tm _ _ => rfl
+  | .absent => rfl
+  | .val _ => rfl
+
+/-- A present value's content has its type. -/
+theorem okRef_valBody : ∀ {e : WitE σ Δ} {X : VarType}, e.OkW X → e.isVal = true →
+    e.valBody.OkRef X
+  | .val _, _, he, _ => he
+  | .ren _, _, _, h => nomatch h
+  | .tm _ _, _, _, h => nomatch h
+  | .absent, _, _, h => nomatch h
+  | .hide, _, he, _ => False.elim he
+
+/-- A present value's content's indices are the entry's below `dia`. -/
+theorem idxAlong_valBody : ∀ {e : WitE σ Δ} (p : List Step), e.isVal = true →
+    e.valBody.idxAlong p = e.idxAlong (.dia :: p)
+  | .val _, _, _ => rfl
+  | .ren _, _, h => nomatch h
+  | .tm _ _, _, h => nomatch h
+  | .absent, _, h => nomatch h
+  | .hide, _, h => nomatch h
+
+/-- An entry that fits, lands on no witness and is no present value is absent. -/
+theorem absent_of {e : WitE σ Δ} {X : VarType} (he : e.OkW X) (hw : e.isWit = false)
+    (hv : e.isVal = false) : e = .absent := by
+  cases e with
+  | absent => rfl
+  | hide => exact False.elim he
+  | ren _ => cases hw
+  | tm _ _ => cases hw
+  | val _ => cases hv
 
 theorem okW_mono {Δ₁ Δ₂ : Ctx} (h : Δ₁.Le Δ₂) :
     ∀ {e : WitE σ Δ₁} {X : VarType}, e.OkW X → (e.mono h).OkW X
   | .ren _, _, he => h.wit _ _ he
   | .tm _ _, _, he => ⟨he.1.elim fun Z hZ => ⟨Z, h.wit _ _ hZ⟩, he.2⟩
+  | .absent, _, _ => trivial
+  | .val _, _, he => he
   | .hide, _, he => False.elim he
 
 theorem idxAlong_mono {Δ₁ Δ₂ : Ctx} (h : Δ₁.Le Δ₂) :
     ∀ (e : WitE σ Δ₁) (p : List Step), (e.mono h).idxAlong p = e.idxAlong p
   | .ren _, _ => rfl
   | .tm _ _, _ => rfl
+  | .absent, _ => rfl
+  | .val _, _ => rfl
   | .hide, _ => rfl
 
 /-- The witness an entry lands on is a witness of `Δ`. -/
-theorem wit_of {z : VarSymb} : ∀ {e : WitE σ Δ} {X : VarType}, e.OkW X → e.idxAlong [] = z →
-    ∃ Z, Δ.wit z = some Z
-  | .ren w, X, he, hw => by
+theorem wit_of {z : VarSymb} : ∀ {e : WitE σ Δ} {X : VarType}, e.OkW X → e.isWit = true →
+    e.idxAlong [] = z → ∃ Z, Δ.wit z = some Z
+  | .ren w, X, he, _, hw => by
       have hw' : w = z := hw
       subst hw'
       exact ⟨X, he⟩
-  | .tm w _, _, he, hw => by
+  | .tm w _, _, he, _, hw => by
       have hw' : w = z := hw
       subst hw'
       exact he.1
-  | .hide, _, he, _ => False.elim he
+  | .absent, _, _, h, _ => nomatch h
+  | .val _, _, _, h, _ => nomatch h
+  | .hide, _, he, _, _ => False.elim he
 
 theorem okRef_optBody {z : VarSymb} : ∀ {e : WitE σ Δ} {X : VarType}, e.OkW X →
-    e.idxAlong [] = z → (e.optBody z).OkRef X
-  | .ren w, _, he, hw => by
+    e.isWit = true → e.idxAlong [] = z → (e.optBody z).OkRef X
+  | .absent, _, _, h, _ => nomatch h
+  | .val _, _, _, h, _ => nomatch h
+  | .ren w, _, he, _, hw => by
       have hw' : w = z := hw
       subst hw'
       exact (Ctx.ref_nonproj _ rfl).trans (Ctx.optIn_content he)
-  | .tm w b, _, he, hw => by
+  | .tm w b, _, he, _, hw => by
       have hw' : w = z := hw
       rw [show (WitE.tm w b : WitE σ Δ).optBody z =
         SubE.tm (Term.mono (by subst hw'; exact Ctx.Le.refl _) b) from dif_pos hw']
       exact he.2
-  | .hide, _, he, _ => False.elim he
+  | .hide, _, he, _, _ => False.elim he
 
 theorem idxAlong_optBody {z : VarSymb} : ∀ {e : WitE σ Δ} {X : VarType} (p : List Step),
-    e.OkW X → e.idxAlong [] = z → (e.optBody z).idxAlong p = e.idxAlong (.dia :: p)
-  | .ren w, _, p, _, hw => by
+    e.OkW X → e.isWit = true → e.idxAlong [] = z →
+      (e.optBody z).idxAlong p = e.idxAlong (.dia :: p)
+  | .absent, _, _, _, h, _ => nomatch h
+  | .val _, _, _, _, h, _ => nomatch h
+  | .ren w, _, p, _, _, hw => by
       have hw' : w = z := hw
       subst hw'
       rfl
-  | .tm w b, _, p, _, hw => by
+  | .tm w b, _, p, _, _, hw => by
       have hw' : w = z := hw
       rw [show (WitE.tm w b : WitE σ Δ).optBody z =
         SubE.tm (Term.mono (by subst hw'; exact Ctx.Le.refl _) b) from dif_pos hw']
       rfl
-  | .hide, _, _, he, _ => False.elim he
+  | .hide, _, _, he, _, _ => False.elim he
 
 theorem mono_mono {Δ₁ Δ₂ Δ₃ : Ctx} (h₁ : Δ₁.Le Δ₂) (h₂ : Δ₂.Le Δ₃) :
     ∀ e : WitE σ Δ₁, (e.mono h₁).mono h₂ = e.mono (h₁.trans h₂)
   | .hide => rfl
   | .ren _ => rfl
+  | .absent => rfl
+  | .val t => by
+      change WitE.val (Term.mono h₂ (Term.mono h₁ t)) = _
+      rw [Term.mono_mono]
+      rfl
   | .tm z b => by
       change WitE.tm z (Term.mono (h₂.optIn z) (Term.mono (h₁.optIn z) b)) = _
       rw [Term.mono_mono]
@@ -475,6 +630,11 @@ theorem optBody_mono {Δ' : Ctx} (h : Δ.Le Δ') (z : VarSymb) :
     ∀ e : WitE σ Δ, (e.optBody z).mono (h.optIn z) = (e.mono h).optBody z
   | .hide => rfl
   | .ren _ => rfl
+  | .absent => rfl
+  | .val t => by
+      change SubE.tm (Term.mono (h.optIn z) (Term.mono (Ctx.le_optIn Δ z) t)) =
+        SubE.tm (Term.mono (Ctx.le_optIn Δ' z) (Term.mono h t))
+      rw [Term.mono_mono, Term.mono_mono]
   | .tm w b => by
       by_cases hw : w = z
       · subst hw
@@ -514,6 +674,22 @@ theorem okW_toWit (hO : ModalSys.Opt = true) (hk : ModalSys.keepOpt = false) :
       rw [dif_pos ⟨hO, hk⟩]
       obtain ⟨Z, hZ⟩ := hz
       exact ⟨⟨Z, Ctx.boxIn_wit.mpr ⟨hO, hk, hZ⟩⟩, VarType.VTypeDia.inj he⟩
+  | .tm (.var _ _), _, he => nomatch he
+  | .tm (.func _), _, he => nomatch he
+  | .tm .unit, _, he => nomatch he
+  | .tm (.pair _ _), _, he => nomatch he
+  | .tm (.boxtm _), _, he => nomatch he
+  | .hide, _, he => False.elim he
+
+/-- A possible object's witness entry lands on a witness. -/
+theorem isWit_toWit (hO : ModalSys.Opt = true) (hk : ModalSys.keepOpt = false) :
+    ∀ {e : SubE σ Δ} {X : VarType}, e.OkRef (.VTypeDia X) → e.toWit.isWit = true
+  | .ren _, _, _ => rfl
+  | .tm (.diatm z hz b), X, _ => by
+      change (if hO : ModalSys.Opt = true ∧ ModalSys.keepOpt = false then _
+        else WitE.hide).isWit = true
+      rw [dif_pos ⟨hO, hk⟩]
+      rfl
   | .tm (.var _ _), _, he => nomatch he
   | .tm (.func _), _, he => nomatch he
   | .tm .unit, _, he => nomatch he
@@ -733,9 +909,9 @@ instance {Γ : Ctx} {θ : Subst σ Δ} :
 
 structure Coh (ι : VarSymb → VarSymb) (Γ : Ctx) (θ : Subst σ Δ) : Prop where
   ty : ∀ v T, Γ.ref v = some T → ∀ p, (θ.at v).idxAlong p = ι (v.ext p)
-  /-- A witness's image lands where the possible object it stands for does (its `dia` paths:
-      the content, inside `◇⁰`). -/
-  wit : ModalSys.Opt = true → ∀ y X, Γ.wit y = some X → ∀ p,
+  /-- A witness's image lands where the possible object it stands for does, along the paths
+      where the entry has an address (`WitE.Lands`: the witness's own paths, `WitPath`). -/
+  wit : ModalSys.Opt = true → ∀ y X, Γ.wit y = some X → ∀ p, (θ.wit y).Lands p →
     (θ.wit y).idxAlong p = ι (y.ext p)
   /-- ⭐An **opened** witness (its content `y.dia` in view: inside `◇_y`, or `◇⁰_y`) has its
       content's entry read through its own entry: re-opening the image changes nothing. -/
@@ -745,7 +921,8 @@ structure Coh (ι : VarSymb → VarSymb) (Γ : Ctx) (θ : Subst σ Δ) : Prop wh
       makes the environment a substitution induces respect its opened witnesses
       (`Model.substEnv`). -/
   openedTo : ModalSys.Opt = true → ∀ y X z, Γ.wit y = some X → Γ (.step y .dia) = some X →
-    (θ.wit y).idxAlong [] = z → ∃ Z, Δ.wit z = some Z ∧ Δ (.step z .dia) = some Z
+    (θ.wit y).idxAlong [] = z → (θ.wit y).isWit = true →
+      ∃ Z, Δ.wit z = some Z ∧ Δ (.step z .dia) = some Z
   /-- ⭐An opened **identity** content (`y.at` in view, inside `◇⁰ᵀ_y`) has its entry read through
       its possible object's entry (`SubE.atBody`), as `opened` for a witness's content (M2).  The
       default holds with `Opt` or T off (`witT_triv`). -/
@@ -828,13 +1005,14 @@ theorem okRef_at {Γ : Ctx} {θ : Subst σ Δ} (hθ : Ok Γ θ) :
 /-- Coherence follows from coherence on the visible non-projection addresses. -/
 theorem coh_of {ι : VarSymb → VarSymb} {Γ : Ctx} {θ : Subst σ Δ} (hθ : Ok Γ θ)
     (hvis : ∀ v T, v.lastProj = false → Γ v = some T → ∀ p, (θ v).idxAlong p = ι (v.ext p))
-    (hwit : ModalSys.Opt = true → ∀ y X, Γ.wit y = some X → ∀ p,
+    (hwit : ModalSys.Opt = true → ∀ y X, Γ.wit y = some X → ∀ p, (θ.wit y).Lands p →
       (θ.wit y).idxAlong p = ι (y.ext p) := by wit_triv)
     (hopen : ModalSys.Opt = true → ∀ y X z, Γ.wit y = some X → Γ (.step y .dia) = some X →
       (θ.wit y).idxAlong [] = z →
       (θ (.step y .dia)).mono (Ctx.le_optIn Δ z) = (θ.wit y).optBody z := by wit_triv)
     (hopenTo : ModalSys.Opt = true → ∀ y X z, Γ.wit y = some X → Γ (.step y .dia) = some X →
-      (θ.wit y).idxAlong [] = z → ∃ Z, Δ.wit z = some Z ∧ Δ (.step z .dia) = some Z := by
+      (θ.wit y).idxAlong [] = z → (θ.wit y).isWit = true →
+        ∃ Z, Δ.wit z = some Z ∧ Δ (.step z .dia) = some Z := by
       wit_triv)
     (hopenT : ∀ y X z, Γ.witT y = some X → Γ (.step y .at) = some X →
       (θ.at y).idxAlong [] = z →
@@ -905,7 +1083,7 @@ theorem coh_box {ι : VarSymb → VarSymb} {Γ : Ctx} {θ : Subst σ Δ} (hθ : 
   refine coh_of (ok_box hθ) ?_ ?_ (fun _ _ _ _ _ h => by cases h) (fun _ _ _ _ _ h => by cases h)
     (fun _ _ _ _ h => by cases h) (fun _ _ _ _ h => by cases h)
   swap
-  · intro _ y X hy p
+  · intro _ y X hy p _
     obtain ⟨hO, hk, hu⟩ := Ctx.boxIn_wit.mp hy
     exact (SubE.idxAlong_toWit hO hk p (okRef_at hθ hu)).trans (hc y _ hu p)
   intro v T _ hv p
@@ -963,10 +1141,11 @@ theorem coh_dia {ι : VarSymb → VarSymb} {Γ : Ctx} {θ : Subst σ Δ} (hθ : 
     exact hc x _ hX []
   refine coh_of (ok_dia hθ hx hw) ?_ ?_ ?_ ?_ ?_ ?_
   rotate_left
-  · intro hO y Y hy p
+  · intro hO y Y hy p hp
     rw [show (θ.dia x (ι x)).wit y = ((θ.box).wit y).mono (Ctx.le_boxIn_diaIn Δ (ι x)) from rfl,
       WitE.idxAlong_mono]
-    exact (coh_box hθ hc).wit hO y Y hy p
+    exact (coh_box hθ hc).wit hO y Y hy p (by
+      rw [← WitE.lands_mono (Ctx.le_boxIn_diaIn Δ (ι x))]; exact hp)
   · intro hO y Y z hy hyd hz
     obtain ⟨hk, rfl, hX⟩ := Ctx.diaIn_dia hyd
     obtain ⟨X, hX'⟩ := hx
@@ -985,7 +1164,7 @@ theorem coh_dia {ι : VarSymb → VarSymb} {Γ : Ctx} {θ : Subst σ Δ} (hθ : 
     rw [if_pos rfl, ← WitE.optBody_mono,
       SubE.toWit_optBody hO hk (ι y) (okRef_at hθ hX') (Ctx.le_diaIn_boxIn_optIn hO hX₂ hk)]
     simp only [SubE.mono_mono]
-  · intro hO y Y z hy hyd hz
+  · intro hO y Y z hy hyd hz _
     obtain ⟨hk, rfl, -⟩ := Ctx.diaIn_dia hyd
     obtain ⟨X, hX⟩ := hx
     have hz' : z = ι y := by
@@ -1124,7 +1303,7 @@ theorem coh_under {ι : VarSymb → VarSymb} {Γ : Ctx} {θ : Subst σ Δ} (hθ 
       obtain ⟨hy', hyd', hrt⟩ := hT' hy hyd
       exact openedToT_of_mono (Ctx.le_insert h T) hc hy' hyd' (at_under_ne θ T h hrt) hz)
   rotate_left
-  · intro hO y X hy p
+  · intro hO y X hy p hp
     have hrt : y.rt ≠ .bnd d := fun he => by
       change Γ.wit y = some X at hy
       rw [hΓ.wit y d he le_rfl] at hy; cases hy
@@ -1132,7 +1311,8 @@ theorem coh_under {ι : VarSymb → VarSymb} {Γ : Ctx} {θ : Subst σ Δ} (hθ 
     change ((θ.wit y).mono (Ctx.le_insert h T)).idxAlong p =
       if (y.ext p).rt = .bnd d then _ else ι (y.ext p)
     rw [WitE.idxAlong_mono, VarSymb.ext_rt, if_neg hrt]
-    exact hc.wit hO y X hy p
+    exact hc.wit hO y X hy p (by
+      rw [← WitE.lands_mono (Ctx.le_insert h T)]; exact hp)
   · intro hO y X z hy hyd hz
     change Γ.wit y = some X at hy
     have hne : VarSymb.step y .dia ≠ .root (.bnd d) := fun he => by cases he
@@ -1144,13 +1324,15 @@ theorem coh_under {ι : VarSymb → VarSymb} {Γ : Ctx} {θ : Subst σ Δ} (hθ 
       show (θ.under d d' T h).wit y = (θ.wit y).mono (Ctx.le_insert h T) from rfl,
       ← WitE.optBody_mono, ← hc.opened hO y X z hy hyd hz]
     simp only [SubE.mono_mono]
-  · intro hO y X z hy hyd hz
+  · intro hO y X z hy hyd hz hwt
     change Γ.wit y = some X at hy
     have hne : VarSymb.step y .dia ≠ .root (.bnd d) := fun he => by cases he
     replace hyd := Ctx.insert_ne_some hyd hne
     change ((θ.wit y).mono (Ctx.le_insert h T)).idxAlong [] = z at hz
+    change ((θ.wit y).mono (Ctx.le_insert h T)).isWit = true at hwt
     rw [WitE.idxAlong_mono] at hz
-    obtain ⟨Z, hZ, hZd⟩ := hc.openedTo hO y X z hy hyd hz
+    rw [WitE.isWit_mono] at hwt
+    obtain ⟨Z, hZ, hZd⟩ := hc.openedTo hO y X z hy hyd hz hwt
     exact ⟨Z, hZ, (Ctx.le_insert h T).ty _ _ hZd⟩
   intro v U hlp hv p
   by_cases hvr : v = .root (.bnd d)
@@ -1172,8 +1354,8 @@ theorem coh_under {ι : VarSymb → VarSymb} {Γ : Ctx} {θ : Subst σ Δ} (hθ 
     rw [VarSymb.ext_rt, if_neg hrt]
 
 theorem ok_optIn {Γ : Ctx} {θ : Subst σ Δ} (hθ : Ok Γ θ) (hO : ModalSys.Opt = true)
-    {y z : VarSymb} {X : VarType} (hy : Γ.wit y = some X) (hw : (θ.wit y).idxAlong [] = z) :
-    Ok (Γ.optIn y) (θ.optIn y z) := by
+    {y z : VarSymb} {X : VarType} (hy : Γ.wit y = some X) (hw : (θ.wit y).idxAlong [] = z)
+    (hwt : (θ.wit y).isWit = true) : Ok (Γ.optIn y) (θ.optIn y z) := by
   refine ⟨fun v T hlp hv => ?_, fun hO' y' X' hy' =>
     WitE.okW_mono (Ctx.le_optIn Δ z) (hθ.wit hO' y' X' hy')⟩
   by_cases hc : v = .step y .dia
@@ -1181,7 +1363,7 @@ theorem ok_optIn {Γ : Ctx} {θ : Subst σ Δ} (hθ : Ok Γ θ) (hO : ModalSys.O
     rw [Ctx.optIn_content hy] at hv
     cases hv
     rw [optIn_content]
-    exact WitE.okRef_optBody (hθ.wit hO y X hy) hw
+    exact WitE.okRef_optBody (hθ.wit hO y X hy) hwt hw
   · rw [Ctx.optIn_ne hc] at hv
     rw [optIn_ne θ z hc]
     exact SubE.okRef_mono _ (hθ v T hlp hv)
@@ -1212,9 +1394,10 @@ theorem at_optIn_of {ι : VarSymb → VarSymb} {Γ : Ctx} {θ : Subst σ Δ} (hc
 
 theorem coh_optIn {ι : VarSymb → VarSymb} {Γ : Ctx} {θ : Subst σ Δ} (hθ : Ok Γ θ)
     (hc : Coh ι Γ θ) (hO : ModalSys.Opt = true) {y : VarSymb} {X : VarType}
-    (hy : Γ.wit y = some X) : Coh ι (Γ.optIn y) (θ.optIn y (ι y)) := by
-  have hw : (θ.wit y).idxAlong [] = ι y := hc.wit hO y X hy []
-  refine coh_of (ok_optIn hθ hO hy hw) ?_ ?_ ?_ ?_
+    (hy : Γ.wit y = some X) (hwt : (θ.wit y).isWit = true) :
+    Coh ι (Γ.optIn y) (θ.optIn y (ι y)) := by
+  have hw : (θ.wit y).idxAlong [] = ι y := hc.wit hO y X hy [] (WitE.lands_nil hwt)
+  refine coh_of (ok_optIn hθ hO hy hw hwt) ?_ ?_ ?_ ?_
     (fun y' X' z' hy' hyd hz => by
       obtain ⟨hT, hO', -⟩ := Ctx.witT_spec hy'
       have hne : VarSymb.step y' .at ≠ .step y .dia := fun he => by cases he
@@ -1232,15 +1415,16 @@ theorem coh_optIn {ι : VarSymb → VarSymb} {Γ : Ctx} {θ : Subst σ Δ} (hθ 
   · intro v T hlp hv p
     by_cases hc' : v = .step y .dia
     · subst hc'
-      rw [optIn_content, WitE.idxAlong_optBody p (hθ.wit hO y X hy) hw]
-      exact hc.wit hO y X hy (.dia :: p)
+      rw [optIn_content, WitE.idxAlong_optBody p (hθ.wit hO y X hy) hwt hw]
+      exact hc.wit hO y X hy (.dia :: p) (WitE.lands_dia (Or.inl hwt) p)
     · rw [Ctx.optIn_ne hc'] at hv
       rw [optIn_ne θ _ hc', SubE.idxAlong_mono, ← at_nonproj θ hlp]
       exact hc v T ((Ctx.ref_nonproj Γ hlp).trans hv) p
-  · intro hO' y' X' hy' p
+  · intro hO' y' X' hy' p hp
     rw [show (θ.optIn y (ι y)).wit y' = (θ.wit y').mono (Ctx.le_optIn Δ _) from rfl,
       WitE.idxAlong_mono]
-    exact hc.wit hO' y' X' hy' p
+    exact hc.wit hO' y' X' hy' p (by
+      rw [← WitE.lands_mono (Ctx.le_optIn Δ (ι y))]; exact hp)
   · intro hO' y' X' z hy' hyd hz
     rw [show (θ.optIn y (ι y)).wit y' = (θ.wit y').mono (Ctx.le_optIn Δ _) from rfl] at hz ⊢
     rw [WitE.idxAlong_mono] at hz
@@ -1253,19 +1437,20 @@ theorem coh_optIn {ι : VarSymb → VarSymb} {Γ : Ctx} {θ : Subst σ Δ} (hθ 
       rw [Ctx.optIn_ne hne] at hyd
       rw [optIn_ne θ _ hne, ← WitE.optBody_mono, ← hc.opened hO' y' X' z hy' hyd hz]
       simp only [SubE.mono_mono]
-  · intro hO' y' X' z hy' hyd hz
-    rw [show (θ.optIn y (ι y)).wit y' = (θ.wit y').mono (Ctx.le_optIn Δ _) from rfl] at hz
+  · intro hO' y' X' z hy' hyd hz hwt'
+    rw [show (θ.optIn y (ι y)).wit y' = (θ.wit y').mono (Ctx.le_optIn Δ _) from rfl] at hz hwt'
     rw [WitE.idxAlong_mono] at hz
+    rw [WitE.isWit_mono] at hwt'
     have hZ : ∃ Z, Δ.wit z = some Z ∧ (Δ.optIn (ι y)) (.step z .dia) = some Z := by
       by_cases hc' : y' = y
       · subst hc'
         rw [hw] at hz
         subst hz
-        obtain ⟨Z, hZ⟩ := WitE.wit_of (hθ.wit hO y' X hy) hw
+        obtain ⟨Z, hZ⟩ := WitE.wit_of (hθ.wit hO y' X hy) hwt hw
         exact ⟨Z, hZ, Ctx.optIn_content hZ⟩
       · have hne : VarSymb.step y' .dia ≠ .step y .dia := fun he => hc' (by cases he; rfl)
         rw [Ctx.optIn_ne hne] at hyd
-        obtain ⟨Z, hZ, hZd⟩ := hc.openedTo hO' y' X' z hy' hyd hz
+        obtain ⟨Z, hZ, hZd⟩ := hc.openedTo hO' y' X' z hy' hyd hz hwt'
         refine ⟨Z, hZ, ?_⟩
         by_cases hzy : z = ι y
         · subst hzy
@@ -1273,6 +1458,149 @@ theorem coh_optIn {ι : VarSymb → VarSymb} {Γ : Ctx} {θ : Subst σ Δ} (hθ 
         · rw [Ctx.optIn_ne (fun he => hzy (by cases he; rfl))]
           exact hZd
     exact hZ
+
+/-- ⭐**Into the body of `◇⁰_y` where `y`'s entry is a present value** (docs §12.57 (V)): the
+    content goes to the value, everything else as it is — modal β with no witness left. -/
+def optVal (θ : Subst σ Δ) (y : VarSymb) : Subst σ Δ where
+  ty v := if v = .step y .dia then (θ.wit y).valBody else θ v
+  wit := θ.wit
+
+theorem optVal_content (θ : Subst σ Δ) (y : VarSymb) :
+    θ.optVal y (.step y .dia) = (θ.wit y).valBody := if_pos rfl
+
+theorem optVal_ne (θ : Subst σ Δ) {y v : VarSymb} (hv : v ≠ .step y .dia) :
+    θ.optVal y v = θ v := if_neg hv
+
+theorem ok_optVal {Γ : Ctx} {θ : Subst σ Δ} (hθ : Ok Γ θ) (hO : ModalSys.Opt = true)
+    {y : VarSymb} {X : VarType} (hy : Γ.wit y = some X) (hv : (θ.wit y).isVal = true) :
+    Ok (Γ.optIn y) (θ.optVal y) := by
+  refine ⟨fun v T hlp hv' => ?_, fun hO' y' X' hy' => hθ.wit hO' y' X' hy'⟩
+  by_cases hc : v = .step y .dia
+  · subst hc
+    rw [Ctx.optIn_content hy] at hv'
+    cases hv'
+    rw [optVal_content]
+    exact WitE.okRef_valBody (hθ.wit hO y X hy) hv
+  · rw [Ctx.optIn_ne hc] at hv'
+    rw [optVal_ne θ hc]
+    exact hθ v T hlp hv'
+
+theorem _root_.V12M.WitE.exists_val {e : WitE σ Δ} (h : e.isVal = true) :
+    ∃ (A : VarType) (a : Ann A) (t : Term σ Δ A a), e = .val t := by
+  cases e with
+  | val t => exact ⟨_, _, t, rfl⟩
+  | hide => cases h
+  | ren _ => cases h
+  | tm _ _ => cases h
+  | absent => cases h
+
+/-- A present value at an opened witness is its content's entry (`Coh.opened`). -/
+theorem valBody_of_opened {ι : VarSymb → VarSymb} {Γ : Ctx} {θ : Subst σ Δ} (hc : Coh ι Γ θ)
+    (hO : ModalSys.Opt = true) {y : VarSymb} {X : VarType} (hy : Γ.wit y = some X)
+    (hyd : Γ (.step y .dia) = some X) (hv : (θ.wit y).isVal = true) :
+    θ (.step y .dia) = (θ.wit y).valBody := by
+  have h := hc.opened hO y X _ hy hyd rfl
+  obtain ⟨A, a, t, he⟩ := WitE.exists_val hv
+  rw [he] at h ⊢
+  exact SubE.eq_tm_of_mono (Ctx.le_optIn Δ _) h
+
+/-- An opened witness (its content in view) is never read as absent: it lands on a witness or is
+    a present value. -/
+theorem isWit_or_isVal_of_opened {ι : VarSymb → VarSymb} {Γ : Ctx} {θ : Subst σ Δ}
+    (hθ : Ok Γ θ) (hc : Coh ι Γ θ) (hO : ModalSys.Opt = true) {y : VarSymb} {X : VarType}
+    (hy : Γ.wit y = some X) (hyd : Γ (.step y .dia) = some X) :
+    (θ.wit y).isWit = true ∨ (θ.wit y).isVal = true := by
+  cases hw : (θ.wit y).isWit
+  · cases hv : (θ.wit y).isVal
+    · exfalso
+      have he := WitE.absent_of (hθ.wit hO y X hy) hw hv
+      have h₁ := hc.opened hO y X _ hy hyd rfl
+      have h₂ := hθ _ X rfl hyd
+      rw [he] at h₁
+      revert h₂
+      generalize θ (.step y .dia) = e at h₁
+      cases e with
+      | hide => exact id
+      | ren _ => cases h₁
+      | tm _ => cases h₁
+    · exact Or.inr rfl
+  · exact Or.inl rfl
+
+/-- Inside the body of `◇⁰_y` read at a present value, every address the source reaches keeps its
+    entry: an opened content already is the value (`valBody_of_opened`). -/
+theorem at_optVal_of {ι : VarSymb → VarSymb} {Γ : Ctx} {θ : Subst σ Δ} (hc : Coh ι Γ θ)
+    (hO : ModalSys.Opt = true) {y : VarSymb} {X : VarType} (hy : Γ.wit y = some X)
+    (hv : (θ.wit y).isVal = true) :
+    ∀ (v : VarSymb) (T : VarType), Γ.ref v = some T → (θ.optVal y).at v = θ.at v
+  | .root _, _, _ => optVal_ne θ (fun he => by cases he)
+  | .step v s, T, hv' => by
+      simp only [Subst.at]
+      split_ifs with hs
+      · rw [Ctx.ref_step_proj _ v hs] at hv'
+        obtain ⟨U, hU, -⟩ := Option.bind_eq_some_iff.mp hv'
+        rw [at_optVal_of hc hO hy hv v _ hU]
+      · rw [Ctx.ref_step_nonproj _ v hs] at hv'
+        by_cases hc' : VarSymb.step v s = .step y .dia
+        · rw [hc'] at hv' ⊢
+          rw [optVal_content]
+          rcases Γ.wit_dia y X hy with h | h
+          · cases h.symm.trans hv'
+          · cases h.symm.trans hv'
+            exact (valBody_of_opened hc hO hy hv' hv).symm
+        · exact optVal_ne θ hc'
+
+theorem coh_optVal {ι : VarSymb → VarSymb} {Γ : Ctx} {θ : Subst σ Δ} (hθ : Ok Γ θ)
+    (hc : Coh ι Γ θ) (hO : ModalSys.Opt = true) {y : VarSymb} {X : VarType}
+    (hy : Γ.wit y = some X) (hv : (θ.wit y).isVal = true) :
+    Coh ι (Γ.optIn y) (θ.optVal y) := by
+  refine coh_of (ok_optVal hθ hO hy hv) ?_ (fun hO' y' X' hy' p hp => hc.wit hO' y' X' hy' p hp)
+    ?_ ?_
+    (fun y' X' z' hy' hyd hz => by
+      obtain ⟨hT, hO', -⟩ := Ctx.witT_spec hy'
+      have hne : VarSymb.step y' .at ≠ .step y .dia := fun he => by cases he
+      rw [Ctx.optIn_ne hne] at hyd
+      have hw' := Ctx.witT_of_at hT hO' hyd
+      rw [at_optVal_of hc hO hy hv _ _ (Ctx.witT_spec hw').2.2] at hz ⊢
+      rw [optVal_ne θ hne]
+      exact hc.openedT y' X' z' hw' hyd hz)
+    (fun y' X' z' hy' hyd hz => by
+      obtain ⟨hT, hO', -⟩ := Ctx.witT_spec hy'
+      have hne : VarSymb.step y' .at ≠ .step y .dia := fun he => by cases he
+      rw [Ctx.optIn_ne hne] at hyd
+      have hw' := Ctx.witT_of_at hT hO' hyd
+      rw [at_optVal_of hc hO hy hv _ _ (Ctx.witT_spec hw').2.2] at hz
+      exact hc.openedToT y' X' z' hw' hyd hz)
+  · intro v T hlp hv' p
+    by_cases hc' : v = .step y .dia
+    · subst hc'
+      rw [optVal_content, WitE.idxAlong_valBody p hv]
+      exact hc.wit hO y X hy (.dia :: p) (WitE.lands_dia (Or.inr hv) p)
+    · rw [Ctx.optIn_ne hc'] at hv'
+      rw [optVal_ne θ hc', ← at_nonproj θ hlp]
+      exact hc v T ((Ctx.ref_nonproj Γ hlp).trans hv') p
+  · intro hO' y' X' z hy' hyd hz
+    change (θ.optVal y (.step y' .dia)).mono (Ctx.le_optIn Δ z) = (θ.wit y').optBody z
+    by_cases hc' : y' = y
+    · subst hc'
+      rw [optVal_content]
+      obtain ⟨A, a, t, he⟩ := WitE.exists_val hv
+      rw [he]
+      rfl
+    · have hne : VarSymb.step y' .dia ≠ .step y .dia := fun he => hc' (by cases he; rfl)
+      rw [Ctx.optIn_ne hne] at hyd
+      rw [optVal_ne θ hne]
+      exact hc.opened hO' y' X' z hy' hyd hz
+  · intro hO' y' X' z hy' hyd hz hwt
+    change (θ.wit y').idxAlong [] = z at hz
+    change (θ.wit y').isWit = true at hwt
+    by_cases hc' : y' = y
+    · subst hc'
+      obtain ⟨A, a, t, he⟩ := WitE.exists_val hv
+      rw [he] at hwt
+      cases hwt
+    · have hne : VarSymb.step y' .dia ≠ .step y .dia := fun he => hc' (by cases he; rfl)
+      rw [Ctx.optIn_ne hne] at hyd
+      exact hc.openedTo hO' y' X' z hy' hyd hz hwt
 
 /-- ⭐Into the identity view of the witness `y`, its image `z`: the identity content goes to the
     entry read off `y`'s (`SubE.atBody`); everything else is weakened.  As `Subst.optIn`. -/
@@ -1367,10 +1695,11 @@ theorem coh_optInT {ι : VarSymb → VarSymb} {Γ : Ctx} {θ : Subst σ Δ} (hθ
     · rw [Ctx.optInT_ne hc'] at hv
       rw [optInT_ne θ _ hc', SubE.idxAlong_mono, ← at_nonproj θ hlp]
       exact hc v T ((Ctx.ref_nonproj Γ hlp).trans hv) p
-  · intro hO' y' X' hy' p
+  · intro hO' y' X' hy' p hp
     rw [show (θ.optInT y (ι y)).wit y' = (θ.wit y').mono (Ctx.le_optInT Δ _) from rfl,
       WitE.idxAlong_mono]
-    exact hc.wit hO' y' X' hy' p
+    exact hc.wit hO' y' X' hy' p (by
+      rw [← WitE.lands_mono (Ctx.le_optInT Δ (ι y))]; exact hp)
   · intro hO' y' X' z hy' hyd hz
     rw [show (θ.optInT y (ι y)).wit y' = (θ.wit y').mono (Ctx.le_optInT Δ _) from rfl] at hz ⊢
     rw [WitE.idxAlong_mono] at hz
@@ -1378,12 +1707,13 @@ theorem coh_optInT {ι : VarSymb → VarSymb} {Γ : Ctx} {θ : Subst σ Δ} (hθ
     rw [Ctx.optInT_ne hne] at hyd
     rw [optInT_ne θ _ hne, ← WitE.optBody_mono, ← hc.opened hO' y' X' z hy' hyd hz]
     simp only [SubE.mono_mono]
-  · intro hO' y' X' z hy' hyd hz
-    rw [show (θ.optInT y (ι y)).wit y' = (θ.wit y').mono (Ctx.le_optInT Δ _) from rfl] at hz
+  · intro hO' y' X' z hy' hyd hz hwt
+    rw [show (θ.optInT y (ι y)).wit y' = (θ.wit y').mono (Ctx.le_optInT Δ _) from rfl] at hz hwt
     rw [WitE.idxAlong_mono] at hz
+    rw [WitE.isWit_mono] at hwt
     have hne : VarSymb.step y' .dia ≠ .step y .at := fun he => by cases he
     rw [Ctx.optInT_ne hne] at hyd
-    obtain ⟨Z, hZ, hZd⟩ := hc.openedTo hO' y' X' z hy' hyd hz
+    obtain ⟨Z, hZ, hZd⟩ := hc.openedTo hO' y' X' z hy' hyd hz hwt
     exact ⟨Z, hZ, by rw [Ctx.optInT_ne (fun he => by cases he)]; exact hZd⟩
 
 end Subst
@@ -1483,11 +1813,19 @@ def WFF.subst {σ : Signature} : (ι : VarSymb → VarSymb) → {Γ Δ : Ctx} �
             (hΔ.diaIn (ι y)).root)
           ((hΓ.diaIn y).insert _) ((hΔ.diaIn (ι y)).insert _) Φ)
   | ι, _, _, _, _, θ, hθ, hc, hΓ, hΔ, .optx hO .arrow y hy φ =>
-      .optx hO .arrow (ι y)
-        (hy.elim fun X hX => WitE.wit_of (hθ.wit hO y X hX) (hc.wit hO y X hX []))
-        (WFF.subst ι (θ.optIn y (ι y))
-          (hy.elim fun X hX => Subst.ok_optIn hθ hO hX (hc.wit hO y X hX []))
-          (hy.elim fun _ hX => Subst.coh_optIn hθ hc hO hX) (hΓ.optIn y) (hΔ.optIn (ι y)) φ)
+      if hwt : (θ.wit y).isWit = true then
+        .optx hO .arrow (ι y)
+          (hy.elim fun X hX => WitE.wit_of (hθ.wit hO y X hX) hwt
+            (hc.wit hO y X hX [] (WitE.lands_nil hwt)))
+          (WFF.subst ι (θ.optIn y (ι y))
+            (hy.elim fun X hX => Subst.ok_optIn hθ hO hX
+              (hc.wit hO y X hX [] (WitE.lands_nil hwt)) hwt)
+            (hy.elim fun _ hX => Subst.coh_optIn hθ hc hO hX hwt) (hΓ.optIn y) (hΔ.optIn (ι y))
+            φ)
+      else if hv : (θ.wit y).isVal = true then
+        WFF.subst ι (θ.optVal y) (hy.elim fun _ hX => Subst.ok_optVal hθ hO hX hv)
+          (hy.elim fun _ hX => Subst.coh_optVal hθ hc hO hX hv) (hΓ.optIn y) hΔ φ
+      else .bot
   | ι, _, _, _, _, θ, hθ, hc, hΓ, hΔ, .optx hO .ident y hy φ =>
       .optx hO .ident (ι y)
         (hy.elim fun X hX => by
@@ -1508,6 +1846,68 @@ variable {σ : Signature} {Δ : Ctx}
 def single (r : Root) (e : SubE σ Δ) : Subst σ Δ where
   ty v := if v = .root r then e else .ren v
   wit y := .ren y
+
+/-- ⭐**No witness entry is an optional value**: every `◇⁰` survives the substitution, so it
+    keeps a formula's shape (`WFF.size_subst`).  Found by instance search for the substitutions
+    the machinery builds. -/
+class NoOptVal (θ : Subst σ Δ) : Prop where
+  noOpt : ∀ y, (θ.wit y).isWit = true ∨ θ.wit y = .hide
+
+theorem _root_.V12M.SubE.toWit_noOpt : ∀ e : SubE σ Δ, e.toWit.isWit = true ∨ e.toWit = .hide
+  | .ren _ => Or.inl rfl
+  | .hide => Or.inr rfl
+  | .tm (.diatm z hz b) => by
+      change (if hO : ModalSys.Opt = true ∧ ModalSys.keepOpt = false then _
+        else WitE.hide).isWit = true ∨ (if hO : ModalSys.Opt = true ∧ ModalSys.keepOpt = false
+          then _ else WitE.hide) = .hide
+      split_ifs
+      · exact Or.inl rfl
+      · exact Or.inr rfl
+  | .tm (.var _ _) => Or.inr rfl
+  | .tm (.func _) => Or.inr rfl
+  | .tm .unit => Or.inr rfl
+  | .tm (.pair _ _) => Or.inr rfl
+  | .tm (.boxtm _) => Or.inr rfl
+
+theorem _root_.V12M.WitE.noOpt_mono {Δ' : Ctx} (h : Δ.Le Δ') {e : WitE σ Δ}
+    (he : e.isWit = true ∨ e = .hide) : (e.mono h).isWit = true ∨ e.mono h = .hide := by
+  rcases he with he | he
+  · exact Or.inl ((WitE.isWit_mono h e).trans he)
+  · subst he
+    exact Or.inr rfl
+
+instance noOptVal_box (θ : Subst σ Δ) : θ.box.NoOptVal := ⟨fun _ => SubE.toWit_noOpt _⟩
+
+instance noOptVal_dia (θ : Subst σ Δ) (x ιx : VarSymb) : (θ.dia x ιx).NoOptVal :=
+  ⟨fun _ => WitE.noOpt_mono _ (SubE.toWit_noOpt _)⟩
+
+instance noOptVal_under (θ : Subst σ Δ) [hθ : θ.NoOptVal] (d d' : ℕ) (T : VarType)
+    (h : Δ (.root (.bnd d')) = none) : (θ.under d d' T h).NoOptVal :=
+  ⟨fun y => WitE.noOpt_mono _ (hθ.noOpt y)⟩
+
+instance noOptVal_optIn (θ : Subst σ Δ) [hθ : θ.NoOptVal] (y z : VarSymb) :
+    (θ.optIn y z).NoOptVal :=
+  ⟨fun y' => WitE.noOpt_mono _ (hθ.noOpt y')⟩
+
+instance noOptVal_optInT (θ : Subst σ Δ) [hθ : θ.NoOptVal] (y z : VarSymb) :
+    (θ.optInT y z).NoOptVal :=
+  ⟨fun y' => WitE.noOpt_mono _ (hθ.noOpt y')⟩
+
+instance noOptVal_optVal (θ : Subst σ Δ) [hθ : θ.NoOptVal] (y : VarSymb) :
+    (θ.optVal y).NoOptVal := ⟨hθ.noOpt⟩
+
+/-- Without optional values, an entry that fits lands on a witness. -/
+theorem NoOptVal.isWit {Γ : Ctx} {θ : Subst σ Δ} [hθ : θ.NoOptVal] (hθ' : Ok Γ θ)
+    (hO : ModalSys.Opt = true) {y : VarSymb} {X : VarType} (hy : Γ.wit y = some X) :
+    (θ.wit y).isWit = true := by
+  rcases hθ.noOpt y with h | h
+  · exact h
+  · have := hθ'.wit hO y X hy
+    rw [h] at this
+    exact this.elim
+
+instance noOptVal_single (r : Root) (e : SubE σ Δ) : (single r e).NoOptVal :=
+  ⟨fun _ => Or.inl rfl⟩
 
 theorem single_self (r : Root) (e : SubE σ Δ) : single r e (.root r) = e :=
   if_pos (e := SubE.ren (.root r)) rfl
@@ -1580,7 +1980,7 @@ theorem coh_single {Γ : Ctx} {r : Root} {T : VarType} {e : SubE σ Δ} (hr : Γ
       subst hz'
       exact ⟨X, hle.witT hy', hle.ty _ _ hyd'⟩)
   rotate_left
-  · intro _ y X hy p
+  · intro _ y X hy p _
     have hrt : y.rt ≠ r := fun he' => by
       change Γ.wit y = some X at hy
       rw [hr.wit y he'] at hy; cases hy
@@ -1592,7 +1992,7 @@ theorem coh_single {Γ : Ctx} {r : Root} {T : VarType} {e : SubE σ Δ} (hr : Γ
     have hne : VarSymb.step y .dia ≠ .root r := fun he => by cases he
     rw [show single r e (.step y .dia) = .ren (.step y .dia) from if_neg (t := e) hne]
     rfl
-  · intro _ y X z hy hyd hz
+  · intro _ y X z hy hyd hz _
     have hz' : y = z := hz
     subst hz'
     change Γ.wit y = some X at hy
@@ -1615,6 +2015,38 @@ theorem coh_single {Γ : Ctx} {r : Root} {T : VarType} {e : SubE σ Δ} (hr : Γ
     rw [VarSymb.ext_rt, if_neg hrt]
 
 end Subst
+
+/-! ### The three readings of `◇⁰_y` under a substitution -/
+
+theorem WFF.subst_optx_wit {σ : Signature} (ι : VarSymb → VarSymb) {Γ Δ : Ctx} {d d' : ℕ}
+    (θ : Subst σ Δ) (hθ : Subst.Ok Γ θ) (hc : Subst.Coh ι Γ θ) (hΓ : Γ.SlotsFrom d)
+    (hΔ : Δ.SlotsFrom d') (hO : ModalSys.Opt = true) (y : VarSymb) (hy : ∃ X, Γ.wit y = some X)
+    (φ : WFF σ (Γ.optIn y) d) (hwt : (θ.wit y).isWit = true) :
+    WFF.subst ι θ hθ hc hΓ hΔ (.optx hO .arrow y hy φ) =
+      .optx hO .arrow (ι y)
+        (hy.elim fun X hX => WitE.wit_of (hθ.wit hO y X hX) hwt
+          (hc.wit hO y X hX [] (WitE.lands_nil hwt)))
+        (WFF.subst ι (θ.optIn y (ι y))
+          (hy.elim fun X hX => Subst.ok_optIn hθ hO hX
+            (hc.wit hO y X hX [] (WitE.lands_nil hwt)) hwt)
+          (hy.elim fun _ hX => Subst.coh_optIn hθ hc hO hX hwt) (hΓ.optIn y) (hΔ.optIn (ι y)) φ) :=
+  by rw [WFF.subst, dif_pos hwt]
+
+theorem WFF.subst_optx_val {σ : Signature} (ι : VarSymb → VarSymb) {Γ Δ : Ctx} {d d' : ℕ}
+    (θ : Subst σ Δ) (hθ : Subst.Ok Γ θ) (hc : Subst.Coh ι Γ θ) (hΓ : Γ.SlotsFrom d)
+    (hΔ : Δ.SlotsFrom d') (hO : ModalSys.Opt = true) (y : VarSymb) (hy : ∃ X, Γ.wit y = some X)
+    (φ : WFF σ (Γ.optIn y) d) (hwt : (θ.wit y).isWit = false) (hv : (θ.wit y).isVal = true) :
+    WFF.subst ι θ hθ hc hΓ hΔ (.optx hO .arrow y hy φ) =
+      WFF.subst ι (θ.optVal y) (hy.elim fun _ hX => Subst.ok_optVal hθ hO hX hv)
+        (hy.elim fun _ hX => Subst.coh_optVal hθ hc hO hX hv) (hΓ.optIn y) hΔ φ := by
+  rw [WFF.subst, dif_neg (by rw [hwt]; decide), dif_pos hv]
+
+theorem WFF.subst_optx_absent {σ : Signature} (ι : VarSymb → VarSymb) {Γ Δ : Ctx} {d d' : ℕ}
+    (θ : Subst σ Δ) (hθ : Subst.Ok Γ θ) (hc : Subst.Coh ι Γ θ) (hΓ : Γ.SlotsFrom d)
+    (hΔ : Δ.SlotsFrom d') (hO : ModalSys.Opt = true) (y : VarSymb) (hy : ∃ X, Γ.wit y = some X)
+    (φ : WFF σ (Γ.optIn y) d) (hwt : (θ.wit y).isWit = false) (hv : (θ.wit y).isVal = false) :
+    WFF.subst ι θ hθ hc hΓ hΔ (.optx hO .arrow y hy φ) = .bot := by
+  rw [WFF.subst, dif_neg (by rw [hwt]; decide), dif_neg (by rw [hv]; decide)]
 
 /-- ⭐Substituting a term for a root. -/
 def WFF.substRoot {σ : Signature} {Γ : Ctx} {d d' : ℕ} (r : Root) {T : VarType}

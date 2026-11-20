@@ -452,7 +452,7 @@ theorem mem_ret_of_satW (hX : CluFlags) (hS : ModalSys.BStrong = true) {s : GW h
       have hn := mem_ret_of_satN hM₀ hX hS (O.mono (gle hM₀ s hiI)) N
         (Term.mono (gle hM₀ s hiI) t₁) _ (fun s' K' φ hφ => IH s' K' φ (by
           unfold WFF.bodyRepl at hφ
-          rw [WFF.size_subst, WFF.size_mono] at hφ
+          rw [WFF.size_subst (hno := ⟨fun _ => Or.inl rfl⟩), WFF.size_mono] at hφ
           exact hφ))
         (sat_nec_keep hM₀ hX hS hT s hiI O N t₁ Φ a₀ e hΦ r hcb hxI bd' hg')
       let o : CRDom hM₀ (.VTypeDia Z) s :=
@@ -523,7 +523,7 @@ theorem sat_ret_of_memWC (hX : CluFlags) (hS : ModalSys.BStrong = true) {s : GW 
         (Proof.lookup (List.mem_cons_of_mem _ List.mem_cons_self)))⟩
   have hsatN := sat_ret_of_memC hM₀ hX hS O₁ h _ _ (fun s' K φ hφ => IH s' K φ (by
     unfold WFF.bodyRepl at hφ
-    rw [WFF.size_subst, WFF.size_mono] at hφ
+    rw [WFF.size_subst (hno := ⟨fun _ => Or.inl rfl⟩), WFF.size_mono] at hφ
     exact hφ)) hn
   have hsatH := (chere_truth hX hT hx bd _ IHe).mpr hH
   have hw := Model.sat_ret_keep (ccanonEnv hM₀ hX s j) hS hT hF O₁ (.boxC A cs h) hx bd _ _ Φ₁
@@ -552,7 +552,7 @@ theorem sat_ret_of_memW (hX : CluFlags) (hS : ModalSys.BStrong = true) {s : GW h
     (OutLeg.retS_congr hS O (.wit N.packed Z) ht rfl)).mp hp
   have hsat := sat_ret_of_memWC hM₀ hX hS O N.packOk t₁ t₂ _ (fun s' K φ hφ => IH s' K φ (by
     unfold WFF.bodyRepl at hφ
-    rw [WFF.size_subst] at hφ
+    rw [WFF.size_subst (hno := ⟨fun _ => Or.inl rfl⟩)] at hφ
     exact hφ)) IHe hp'
   have hsat' := (congrArg ((cmodel hF hM₀ hX).sat _)
     (OutLeg.retS_congr hS O (.wit N.packed Z) ht rfl)).mpr hsat

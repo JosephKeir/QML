@@ -924,3 +924,13 @@ x.keep under keepOpt needs collapse 0 ∘ shift 0 = id on terms), then the rest 
   (placeholder pulls back to ()), keepItems over declared roots, LTerm/OblE on entries; all G/OG
   files converted (scratchpad conv.py).  NEXT step 3: edge witness map with the gate on (realE,
   fw, WitOk, Subst.wit; lift NoArrowWit from the network).  Docs §12.57 'step 2 complete'.
+  STEP 3 PAPER (§12.57): fresh witness conservativity (a) Σ+¬◇⁰_w⊤, (b) Σ+◇⁰_w(w.dia≡e) need
+  removing w; USER CHOSE (V): witness entries gain optional values WitE.absent / WitE.val t
+  (index-free; Lands paths), WFF.subst's ◇⁰ case three ways (subst_optx_wit/_val/_absent).
+  (V) BUILT (2026-11-20, uncommitted, strict 49 green, no messages): core (Subst, SubstComp,
+  SubstTwice comp, SatSubst, ProofSubst K_opt/opt_bot/opt_reopen) and everything downstream;
+  hypothesis route via instance class Subst.NoOptVal (instances for every built substitution,
+  incl. GKN's family SubSetup.noOptVal_fam) where lemmas fail at a value or callers only rename
+  (size/weight/occ_subst, SharpSub.inst, GK.subst, CorrW/ShiftCorrW, PreRead lands).  Docs §12.57
+  '(V) under way', 'everything downstream green'.  NEXT: (a), (b) as Proof.subst at w ↦ absent,
+  w ↦ val e; then the rest of step 3 (edge witness map, gate on).

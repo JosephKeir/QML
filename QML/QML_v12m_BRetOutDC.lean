@@ -157,7 +157,7 @@ theorem sat_retS_wit_of_memC (hS : ModalSys.BStrong = true) (hRO : B.RetOutDC hS
     (OutLeg.retS_congr hS .nec (.wit N.packed Z) ht rfl)).mp hp
   have hsat := sat_retDC_of_mem hS hRO t₁ t₂ _ (fun s' K φ hφ => IH s' K φ (by
     unfold WFF.bodyRepl at hφ
-    rw [WFF.size_subst] at hφ
+    rw [WFF.size_subst (hno := ⟨fun _ => Or.inl rfl⟩)] at hφ
     omega)) hp'
   have hsat' := (congrArg (B.model.sat _)
     (OutLeg.retS_congr hS .nec (.wit N.packed Z) ht rfl)).mpr hsat
@@ -253,7 +253,7 @@ theorem sat_retxS_wit_of_memC (hS : ModalSys.BStrong = true) (hRX : B.RetOutXDC 
     (OutLeg.retS_congr hS (.pos y ⟨Y, hY⟩) (.wit N.packed Z) ht rfl)).mp hp
   have hsat := sat_retxDC_of_mem hS hRX hY t₁ t₂ _ (fun s' K φ hφ => IH s' K φ (by
     unfold WFF.bodyRepl at hφ
-    rw [WFF.size_subst] at hφ
+    rw [WFF.size_subst (hno := ⟨fun _ => Or.inl rfl⟩)] at hφ
     omega)) hp'
   have hsat' := (congrArg (B.model.sat _)
     (OutLeg.retS_congr hS (.pos y ⟨Y, hY⟩) (.wit N.packed Z) ht rfl)).mpr hsat

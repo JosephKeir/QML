@@ -246,36 +246,60 @@ def Proof.optCaseH {σ : Signature} (hO : ModalSys.Opt = true) {Γ : Ctx} {d : �
     (ih : SubstEqHAt hO ι₁ ι₂ (hΓ.optIn y) ψ) :
     SubstEqHAt hO ι₁ ι₂ hΓ (.optx hO' .arrow y hy ψ) := by
   intro Δ _ θ₁ θ₂ hθ₁ hθ₂ hc₁ hc₂ E hrel
-  have hw₁ : (θ₁.wit y).idxAlong [] = ι₁ y := hy.elim fun X hX => hc₁.wit hO y X hX []
-  have hw₂ : (θ₂.wit y).idxAlong [] = ι₂ y := hy.elim fun X hX => hc₂.wit hO y X hX []
-  have hok₁ : ∀ {z : VarSymb}, (θ₁.wit y).idxAlong [] = z → Subst.Ok (Γ.optIn y) (θ₁.optIn y z) :=
-    fun hz => hy.elim fun _ hX => Subst.ok_optIn hθ₁ hO hX hz
-  have hok₂ : ∀ {z : VarSymb}, (θ₂.wit y).idxAlong [] = z → Subst.Ok (Γ.optIn y) (θ₂.optIn y z) :=
-    fun hz => hy.elim fun _ hX => Subst.ok_optIn hθ₂ hO hX hz
-  have hcoh₁ : ∀ {z : VarSymb}, ι₁ y = z → Subst.Coh ι₁ (Γ.optIn y) (θ₁.optIn y z) :=
-    fun hz => hy.elim fun _ hX => by
-      have := Subst.coh_optIn hθ₁ hc₁ hO hX
+  have hw₁ : (θ₁.wit y).isWit = true → (θ₁.wit y).idxAlong [] = ι₁ y := fun hwt =>
+    hy.elim fun X hX => hc₁.wit hO y X hX [] (WitE.lands_nil hwt)
+  have hw₂ : (θ₂.wit y).isWit = true → (θ₂.wit y).idxAlong [] = ι₂ y := fun hwt =>
+    hy.elim fun X hX => hc₂.wit hO y X hX [] (WitE.lands_nil hwt)
+  have hok₁ : ∀ {z : VarSymb}, (θ₁.wit y).isWit = true → (θ₁.wit y).idxAlong [] = z →
+      Subst.Ok (Γ.optIn y) (θ₁.optIn y z) :=
+    fun hwt hz => hy.elim fun _ hX => Subst.ok_optIn hθ₁ hO hX hz hwt
+  have hok₂ : ∀ {z : VarSymb}, (θ₂.wit y).isWit = true → (θ₂.wit y).idxAlong [] = z →
+      Subst.Ok (Γ.optIn y) (θ₂.optIn y z) :=
+    fun hwt hz => hy.elim fun _ hX => Subst.ok_optIn hθ₂ hO hX hz hwt
+  have hcoh₁ : ∀ {z : VarSymb}, (θ₁.wit y).isWit = true → ι₁ y = z →
+      Subst.Coh ι₁ (Γ.optIn y) (θ₁.optIn y z) :=
+    fun hwt hz => hy.elim fun _ hX => by
+      have := Subst.coh_optIn hθ₁ hc₁ hO hX hwt
       rwa [hz] at this
-  have hcoh₂ : ∀ {z : VarSymb}, ι₂ y = z → Subst.Coh ι₂ (Γ.optIn y) (θ₂.optIn y z) :=
-    fun hz => hy.elim fun _ hX => by
-      have := Subst.coh_optIn hθ₂ hc₂ hO hX
+  have hcoh₂ : ∀ {z : VarSymb}, (θ₂.wit y).isWit = true → ι₂ y = z →
+      Subst.Coh ι₂ (Γ.optIn y) (θ₂.optIn y z) :=
+    fun hwt hz => hy.elim fun _ hX => by
+      have := Subst.coh_optIn hθ₂ hc₂ hO hX hwt
       rwa [hz] at this
-  have hwit₁ : ∀ {z : VarSymb}, (θ₁.wit y).idxAlong [] = z → ∃ X, Δ.wit z = some X :=
-    fun hz => hy.elim fun X hX => WitE.wit_of (hθ₁.wit hO y X hX) hz
-  have hwit₂ : ∀ {z : VarSymb}, (θ₂.wit y).idxAlong [] = z → ∃ X, Δ.wit z = some X :=
-    fun hz => hy.elim fun X hX => WitE.wit_of (hθ₂.wit hO y X hX) hz
+  have hwit₁ : ∀ {z : VarSymb}, (θ₁.wit y).isWit = true → (θ₁.wit y).idxAlong [] = z →
+      ∃ X, Δ.wit z = some X :=
+    fun hwt hz => hy.elim fun X hX => WitE.wit_of (hθ₁.wit hO y X hX) hwt hz
+  have hwit₂ : ∀ {z : VarSymb}, (θ₂.wit y).isWit = true → (θ₂.wit y).idxAlong [] = z →
+      ∃ X, Δ.wit z = some X :=
+    fun hwt hz => hy.elim fun X hX => WitE.wit_of (hθ₂.wit hO y X hX) hwt hz
   refine if hsame : θ₁.wit y = θ₂.wit y then ?_ else ?_
-  · -- One witness entry: `K_opt` in its view.
-    have hw₂' : (θ₂.wit y).idxAlong [] = ι₁ y := hsame ▸ hw₁
-    have hz : ι₂ y = ι₁ y := hw₂.symm.trans hw₂'
-    have e₂ := WFF.subst_optx_eq θ₂ hθ₂ hc₂ hΓ Ctx.NoSlots.slots hO' y hy ψ hz (hwit₁ hw₁)
-      (hok₂ hw₂') (hcoh₂ hz)
-    have ih' := ih (Δ := Δ.optIn (ι₁ y)) (θ₁.optIn y (ι₁ y)) (θ₂.optIn y (ι₁ y)) (hok₁ hw₁)
-      (hok₂ hw₂') (hcoh₁ rfl) (hcoh₂ hz) _ (Subst.eqRelH_optIn hrel hsame)
-    exact (Proof.conv e₂.symm
-        (Proof.K_opt hO' .arrow (ι₁ y) (hwit₁ hw₁) (Δ₂ := []) (Δ₁ := E) ih'.1),
-      Proof.castHyps (congrArg (· :: E) e₂.symm)
-        (Proof.K_opt hO' .arrow (ι₁ y) (hwit₁ hw₁) (Δ₂ := []) (Δ₁ := E) ih'.2))
+  · by_cases hwt : (θ₁.wit y).isWit = true
+    · -- One witness entry: `K_opt` in its view.
+      have hwt₂ : (θ₂.wit y).isWit = true := hsame ▸ hwt
+      have hw₂' : (θ₂.wit y).idxAlong [] = ι₁ y := hsame ▸ hw₁ hwt
+      have hz : ι₂ y = ι₁ y := (hw₂ hwt₂).symm.trans hw₂'
+      have e₂ := WFF.subst_optx_eq θ₂ hθ₂ hc₂ hΓ Ctx.NoSlots.slots hO' y hy ψ hz
+        (hwit₁ hwt (hw₁ hwt)) (hok₂ hwt₂ hw₂') (hcoh₂ hwt₂ hz) hwt₂
+      have e₁ := WFF.subst_optx_wit ι₁ θ₁ hθ₁ hc₁ hΓ Ctx.NoSlots.slots hO' y hy ψ hwt
+      have ih' := ih (Δ := Δ.optIn (ι₁ y)) (θ₁.optIn y (ι₁ y)) (θ₂.optIn y (ι₁ y))
+        (hok₁ hwt (hw₁ hwt)) (hok₂ hwt₂ hw₂') (hcoh₁ hwt rfl) (hcoh₂ hwt₂ hz) _
+        (Subst.eqRelH_optIn hrel hsame)
+      exact (Proof.castHyps (congrArg (· :: E) e₁.symm) (Proof.conv e₂.symm
+          (Proof.K_opt hO' .arrow (ι₁ y) (hwit₁ hwt (hw₁ hwt)) (Δ₂ := []) (Δ₁ := E) ih'.1)),
+        Proof.castHyps (congrArg (· :: E) e₂.symm) (Proof.conv e₁.symm
+          (Proof.K_opt hO' .arrow (ι₁ y) (hwit₁ hwt (hw₁ hwt)) (Δ₂ := []) (Δ₁ := E) ih'.2)))
+    · have hwt₀ : (θ₁.wit y).isWit = false := Bool.eq_false_iff.mpr hwt
+      have hwt₂ : (θ₂.wit y).isWit = false := hsame ▸ hwt₀
+      by_cases hv : (θ₁.wit y).isVal = true
+      · have hv₂ : (θ₂.wit y).isVal = true := hsame ▸ hv
+        rw [WFF.subst_optx_val ι₁ θ₁ hθ₁ hc₁ hΓ Ctx.NoSlots.slots hO' y hy ψ hwt₀ hv,
+          WFF.subst_optx_val ι₂ θ₂ hθ₂ hc₂ hΓ Ctx.NoSlots.slots hO' y hy ψ hwt₂ hv₂]
+        exact ih (Δ := Δ) (θ₁.optVal y) (θ₂.optVal y) _ _ _ _ E (Subst.eqRelH_optVal hrel hsame)
+      · have hv₀ : (θ₁.wit y).isVal = false := Bool.eq_false_iff.mpr hv
+        have hv₂ : (θ₂.wit y).isVal = false := hsame ▸ hv₀
+        rw [WFF.subst_optx_absent ι₁ θ₁ hθ₁ hc₁ hΓ Ctx.NoSlots.slots hO' y hy ψ hwt₀ hv₀,
+          WFF.subst_optx_absent ι₂ θ₂ hθ₂ hc₂ hΓ Ctx.NoSlots.slots hO' y hy ψ hwt₂ hv₂]
+        exact (Proof.lookup List.mem_cons_self, Proof.lookup List.mem_cons_self)
   · -- Two witness entries, related by their equality: both opened.
     cases h₁ : θ₁.wit y with
     | hide => exact False.elim (hy.elim fun X hX => by
@@ -288,6 +312,18 @@ def Proof.optCaseH {σ : Signature} (hO : ModalSys.Opt = true) {Γ : Ctx} {d : �
         generalize θ₂.wit y = w₂ at h hsame
         cases h with
         | same => exact hsame rfl)
+    | absent => exact False.elim (hy.elim fun X hX => by
+        have h := hrel.wit y X hX
+        rw [h₁] at h hsame
+        generalize θ₂.wit y = w₂ at h hsame
+        cases h with
+        | same => exact hsame rfl)
+    | val _ => exact False.elim (hy.elim fun X hX => by
+        have h := hrel.wit y X hX
+        rw [h₁] at h hsame
+        generalize θ₂.wit y = w₂ at h hsame
+        cases h with
+        | same => exact hsame rfl)
     | @tm z₁ A₁ a₁ c₁ =>
       cases h₂ : θ₂.wit y with
       | hide => exact False.elim (hy.elim fun X hX => by
@@ -295,6 +331,14 @@ def Proof.optCaseH {σ : Signature} (hO : ModalSys.Opt = true) {Γ : Ctx} {d : �
           rw [h₂] at this
           exact this)
       | ren w => exact False.elim (hy.elim fun X hX => by
+          have h := hrel.wit y X hX
+          rw [h₁, h₂] at h
+          cases h)
+      | absent => exact False.elim (hy.elim fun X hX => by
+          have h := hrel.wit y X hX
+          rw [h₁, h₂] at h
+          cases h)
+      | val _ => exact False.elim (hy.elim fun X hX => by
           have h := hrel.wit y X hX
           rw [h₁, h₂] at h
           cases h)
@@ -312,30 +356,32 @@ def Proof.optCaseH {σ : Signature} (hO : ModalSys.Opt = true) {Γ : Ctx} {d : �
           rw [hX, o₁.2]
         have hz₁ : (θ₁.wit y).idxAlong [] = z₁ := by rw [h₁]; rfl
         have hz₂ : (θ₂.wit y).idxAlong [] = z₂ := by rw [h₂]; rfl
-        have hzw₁ := hwit₁ hz₁
-        have hzw₂ := hwit₂ hz₂
+        have ht₁ : (θ₁.wit y).isWit = true := by rw [h₁]; rfl
+        have ht₂ : (θ₂.wit y).isWit = true := by rw [h₂]; rfl
+        have hzw₁ := hwit₁ ht₁ hz₁
+        have hzw₂ := hwit₂ ht₂ hz₂
         have hW : witEq hO A₂ hzw₁ hzw₂ c₁ c₂ ∈ E := by
           have h := hrel.wit y A₂ hyA
           rw [h₁, h₂] at h
           cases h with
           | same => exact absurd (h₁.trans h₂.symm) hsame
           | mem _ _ _ _ hm => exact hm
-        have hzi₁ : ι₁ y = z₁ := hw₁.symm.trans hz₁
-        have hzi₂ : ι₂ y = z₂ := hw₂.symm.trans hz₂
+        have hzi₁ : ι₁ y = z₁ := (hw₁ ht₁).symm.trans hz₁
+        have hzi₂ : ι₂ y = z₂ := (hw₂ ht₂).symm.trans hz₂
         have e₁ := WFF.subst_optx_eq θ₁ hθ₁ hc₁ hΓ Ctx.NoSlots.slots hO' y hy ψ hzi₁ hzw₁
-          (hok₁ hz₁) (hcoh₁ hzi₁)
+          (hok₁ ht₁ hz₁) (hcoh₁ ht₁ hzi₁) ht₁
         have e₂ := WFF.subst_optx_eq θ₂ hθ₂ hc₂ hΓ Ctx.NoSlots.slots hO' y hy ψ hzi₂ hzw₂
-          (hok₂ hz₂) (hcoh₂ hzi₂)
+          (hok₂ ht₂ hz₂) (hcoh₂ ht₂ hzi₂) ht₂
         have ih' := ih (Δ := (Δ.optIn z₁).optIn z₂)
           ((θ₁.optIn y z₁).mono (Ctx.le_optIn _ z₂))
           ((θ₂.optIn y z₂).mono ((Ctx.le_optIn Δ z₁).optIn z₂))
-          (Subst.ok_mono (hok₁ hz₁) _) (Subst.ok_mono (hok₂ hz₂) _)
-          (Subst.coh_mono (hcoh₁ hzi₁) _) (Subst.coh_mono (hcoh₂ hzi₂) _) _
+          (Subst.ok_mono (hok₁ ht₁ hz₁) _) (Subst.ok_mono (hok₂ ht₂ hz₂) _)
+          (Subst.coh_mono (hcoh₁ ht₁ hzi₁) _) (Subst.coh_mono (hcoh₂ ht₂ hzi₂) _) _
           (Subst.eqRelH_optIn₂ hrel hyA h₁ h₂)
-        have m₁ := (WFF.mono_subst (Ctx.le_optIn _ z₂) (θ₁.optIn y z₁) (hok₁ hz₁) (hcoh₁ hzi₁)
-          (hΓ.optIn y) Ctx.NoSlots.slots Ctx.NoSlots.slots ψ).symm
-        have m₂ := (WFF.mono_subst ((Ctx.le_optIn Δ z₁).optIn z₂) (θ₂.optIn y z₂) (hok₂ hz₂)
-          (hcoh₂ hzi₂) (hΓ.optIn y) Ctx.NoSlots.slots Ctx.NoSlots.slots ψ).symm
+        have m₁ := (WFF.mono_subst (Ctx.le_optIn _ z₂) (θ₁.optIn y z₁) (hok₁ ht₁ hz₁)
+          (hcoh₁ ht₁ hzi₁) (hΓ.optIn y) Ctx.NoSlots.slots Ctx.NoSlots.slots ψ).symm
+        have m₂ := (WFF.mono_subst ((Ctx.le_optIn Δ z₁).optIn z₂) (θ₂.optIn y z₂) (hok₂ ht₂ hz₂)
+          (hcoh₂ ht₂ hzi₂) (hΓ.optIn y) Ctx.NoSlots.slots Ctx.NoSlots.slots ψ).symm
         exact (Proof.castHyps (congrArg (· :: E) e₁.symm) (Proof.conv e₂.symm
             (Proof.optTwoFwd hO (κ := .arrow) hzw₁ hzw₂ c₁ c₂ E (Proof.lookup hW)
               (Proof.castHyps (congrArg (· :: _) m₁) (Proof.conv m₂ ih'.1)))),

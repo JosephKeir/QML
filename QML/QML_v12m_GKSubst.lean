@@ -24,8 +24,9 @@ theorem WFF.IsAtom.subst {ι : VarSymb → VarSymb} {Γ Δ : Ctx} {d d' : ℕ} {
 section Copies
 
 variable {Γ Γ' : Ctx} [Γ.NoSlots] [Γ'.NoSlots] {ι : VarSymb → VarSymb} (θ : Subst σ Γ')
-  (hθ : Subst.Ok Γ θ) (hc : Subst.Coh ι Γ θ) (hΓ : Γ.SlotsFrom 0)
+  [θ.NoOptVal] (hθ : Subst.Ok Γ θ) (hc : Subst.Coh ι Γ θ) (hΓ : Γ.SlotsFrom 0)
 
+omit [θ.NoOptVal] in
 /-- Substitution commutes with the boxed hypotheses' copies. -/
 theorem subst_cp4 (Δ₁ : List (WFF σ Γ.boxIn 0)) :
     (cp4 Δ₁).map (WFF.subst ι θ.box (Subst.ok_box hθ) (Subst.coh_box hθ hc) hΓ.boxIn
@@ -71,7 +72,13 @@ theorem subst_keepDia (hF : ModalSys.Four = true) (φ : WFF σ Γ 0) :
       (θ.dia y (ι y)) (Subst.ok_dia hθ hy hw) (Subst.coh_dia hθ hc hy) _ _ _ (hΓ.diaIn y)
       Ctx.NoSlots.slots Ctx.NoSlots.slots Ctx.NoSlots.slots
       (Subst.shiftCorr_dia_keep hF hθ hy hw) θ' fun _ => Subst.shiftCorrW_dia_keep hF hθ y _).symm
-  all_goals first | rfl | (rename_i κ _ _ _; cases κ <;> rfl)
+  case optx hO' κ y' hy' φ' =>
+    cases κ
+    · rw [WFF.subst_optx_wit _ _ _ _ _ _ hO' y' hy' φ'
+        (hy'.elim fun _ hX => Subst.NoOptVal.isWit hθ hO' hX)]
+      rfl
+    · rfl
+  all_goals rfl
 
 omit [Γ.NoSlots] in
 /-- Substitution commutes with a conclusion's fold. -/
@@ -85,10 +92,18 @@ theorem subst_optDia (hO : ModalSys.Opt = true) (hk : ModalSys.keepOpt = false)
     obtain ⟨X, hX⟩ := id hy
     have hw : (θ.at y).idxAlong [] = ι y := hc y _ hX []
     obtain ⟨Y, hY⟩ := SubE.ref_witness (Subst.okRef_at hθ hX) hw
-    change [WFF.optx hO .arrow (ι y) _ _] = [WFF.optx hO .arrow (ι y) _ _]
+    have hwt : (θ.box.wit y).isWit = true := SubE.isWit_toWit hO hk (Subst.okRef_at hθ hX)
+    change [WFF.subst ι θ.box (Subst.ok_box hθ) (Subst.coh_box hθ hc) hΓ.boxIn Ctx.NoSlots.slots
+      (WFF.optx hO .arrow y _ _)] = [WFF.optx hO .arrow (ι y) _ _]
+    rw [WFF.subst_optx_wit _ _ _ _ _ _ hO y _ _ hwt]
     exact congrArg (fun χ => [WFF.optx hO .arrow (ι y) _ χ])
       (WFF.subst_diaOpt_mono θ hθ hc hO hk hX hw hY hΓ Ctx.NoSlots.slots Ctx.NoSlots.slots θ')
-  case optx k _ _ _ => cases k <;> rfl
+  case optx hO' κ y' hy' φ' =>
+    cases κ
+    · rw [WFF.subst_optx_wit _ _ _ _ _ _ hO' y' hy' φ'
+        (hy'.elim fun _ hX => Subst.NoOptVal.isWit hθ hO' hX)]
+      rfl
+    · rfl
   all_goals rfl
 
 theorem subst_kp4 (L : List (WFF σ Γ 0)) :
@@ -127,43 +142,43 @@ namespace GK
 /-- ⭐**Substitution**, height-preserving: a substitution from the context of a derivation into a
     presented context sends it to a derivation of the substituted sequent. -/
 theorem subst {n : ℕ} {Γ : Ctx} {Δ Θ : List (WFF σ Γ 0)} (p : GK σ n Γ Δ Θ) :
-    ∀ {Γ' : Ctx} [Γ'.Presented] {ι : VarSymb → VarSymb} (θ : Subst σ Γ')
+    ∀ {Γ' : Ctx} [Γ'.Presented] {ι : VarSymb → VarSymb} (θ : Subst σ Γ') [θ.NoOptVal]
       (hθ : Subst.Ok Γ θ) (hc : Subst.Coh ι Γ θ) (hΓ : Γ.SlotsFrom 0),
       GK σ n Γ' (Δ.map (WFF.subst ι θ hθ hc hΓ Ctx.NoSlots.slots))
         (Θ.map (WFF.subst ι θ hθ hc hΓ Ctx.NoSlots.slots)) := by
   induction p with
   | ax P hP h₁ h₂ =>
-      intro Γ' _ ι θ hθ hc hΓ
+      intro Γ' _ ι θ _ hθ hc hΓ
       exact .ax _ hP.subst (List.mem_map_of_mem h₁) (List.mem_map_of_mem h₂)
-  | botL h => intro Γ' _ ι θ hθ hc hΓ; exact .botL (List.mem_map_of_mem h)
-  | topR h => intro Γ' _ ι θ hθ hc hΓ; exact .topR (List.mem_map_of_mem h)
+  | botL h => intro Γ' _ ι θ _ hθ hc hΓ; exact .botL (List.mem_map_of_mem h)
+  | topR h => intro Γ' _ ι θ _ hθ hc hΓ; exact .topR (List.mem_map_of_mem h)
   | andL h _ ih =>
-      intro Γ' _ ι θ hθ hc hΓ; exact .andL (List.mem_map_of_mem h) (ih θ hθ hc hΓ)
+      intro Γ' _ ι θ _ hθ hc hΓ; exact .andL (List.mem_map_of_mem h) (ih θ hθ hc hΓ)
   | andR h _ _ ih₁ ih₂ =>
-      intro Γ' _ ι θ hθ hc hΓ
+      intro Γ' _ ι θ _ hθ hc hΓ
       exact .andR (List.mem_map_of_mem h) (ih₁ θ hθ hc hΓ) (ih₂ θ hθ hc hΓ)
   | orL h _ _ ih₁ ih₂ =>
-      intro Γ' _ ι θ hθ hc hΓ
+      intro Γ' _ ι θ _ hθ hc hΓ
       exact .orL (List.mem_map_of_mem h) (ih₁ θ hθ hc hΓ) (ih₂ θ hθ hc hΓ)
   | orR h _ ih =>
-      intro Γ' _ ι θ hθ hc hΓ; exact .orR (List.mem_map_of_mem h) (ih θ hθ hc hΓ)
+      intro Γ' _ ι θ _ hθ hc hΓ; exact .orR (List.mem_map_of_mem h) (ih θ hθ hc hΓ)
   | impL h _ _ ih₁ ih₂ =>
-      intro Γ' _ ι θ hθ hc hΓ
+      intro Γ' _ ι θ _ hθ hc hΓ
       exact .impL (List.mem_map_of_mem h) (ih₁ θ hθ hc hΓ) (ih₂ θ hθ hc hΓ)
   | impR h _ ih =>
-      intro Γ' _ ι θ hθ hc hΓ; exact .impR (List.mem_map_of_mem h) (ih θ hθ hc hΓ)
+      intro Γ' _ ι θ _ hθ hc hΓ; exact .impR (List.mem_map_of_mem h) (ih θ hθ hc hΓ)
   | allL T t h _ ih =>
-      intro Γ' _ ι θ hθ hc hΓ
+      intro Γ' _ ι θ _ hθ hc hΓ
       have ih' := ih θ hθ hc hΓ
       rw [List.map_cons, WFF.subst_instantiate θ hθ hc hΓ Ctx.NoSlots.slots t] at ih'
       exact .allL T (Term.subst ι θ hθ hc t) (List.mem_map_of_mem h) ih'
   | exR T t h _ ih =>
-      intro Γ' _ ι θ hθ hc hΓ
+      intro Γ' _ ι θ _ hθ hc hΓ
       have ih' := ih θ hθ hc hΓ
       rw [List.map_cons, WFF.subst_instantiate θ hθ hc hΓ Ctx.NoSlots.slots t] at ih'
       exact .exR T (Term.subst ι θ hθ hc t) (List.mem_map_of_mem h) ih'
   | @allR n Γ _ Δ Θ u T hu φ h _ ih =>
-      intro Γ' _ ι θ hθ hc hΓ
+      intro Γ' _ ι θ _ hθ hc hΓ
       have hΓ' : Γ'.SlotsFrom 0 := Ctx.NoSlots.slots
       have hu' : Γ'.RootFresh (.free (Ctx.Presented.bound Γ')) :=
         Ctx.Presented.fresh_bound _ le_rfl
@@ -178,7 +193,7 @@ theorem subst {n : ℕ} {Γ : Ctx} {Δ Θ : List (WFF σ Γ 0)} (p : GK σ n Γ 
       rw [← congrArg (WFF.all T) (WFF.subst_bindFree θ hθ hc hΓ hΓ' hu hu' T φ)]
       exact List.mem_map_of_mem h
   | @exL n Γ _ Δ Θ u T hu φ h _ ih =>
-      intro Γ' _ ι θ hθ hc hΓ
+      intro Γ' _ ι θ _ hθ hc hΓ
       have hΓ' : Γ'.SlotsFrom 0 := Ctx.NoSlots.slots
       have hu' : Γ'.RootFresh (.free (Ctx.Presented.bound Γ')) :=
         Ctx.Presented.fresh_bound _ le_rfl
@@ -193,9 +208,9 @@ theorem subst {n : ℕ} {Γ : Ctx} {Δ Θ : List (WFF σ Γ 0)} (p : GK σ n Γ 
       rw [← congrArg (WFF.ex T) (WFF.subst_bindFree θ hθ hc hΓ hΓ' hu hu' T φ)]
       exact List.mem_map_of_mem h
   | ref t _ ih =>
-      intro Γ' _ ι θ hθ hc hΓ; exact .ref (Term.subst ι θ hθ hc t) (ih θ hθ hc hΓ)
+      intro Γ' _ ι θ _ hθ hc hΓ; exact .ref (Term.subst ι θ hθ hc t) (ih θ hθ hc hΓ)
   | repl hP t s h₁ h₂ _ ih =>
-      intro Γ' _ ι θ hθ hc hΓ
+      intro Γ' _ ι θ _ hθ hc hΓ
       have ih' := ih θ hθ hc hΓ
       rw [List.map_cons, WFF.subst_instantiate θ hθ hc hΓ Ctx.NoSlots.slots s] at ih'
       refine .repl hP.subst (Term.subst ι θ hθ hc t) (Term.subst ι θ hθ hc s)
@@ -203,7 +218,7 @@ theorem subst {n : ℕ} {Γ : Ctx} {Δ Θ : List (WFF σ Γ 0)} (p : GK σ n Γ 
       rw [← WFF.subst_instantiate θ hθ hc hΓ Ctx.NoSlots.slots t]
       exact List.mem_map_of_mem h₂
   | boxR h₁ h₂ h₃ _ ih =>
-      intro Γ' _ ι θ hθ hc hΓ
+      intro Γ' _ ι θ _ hθ hc hΓ
       have ih' := ih θ.box (Subst.ok_box hθ) (Subst.coh_box hθ hc) hΓ.boxIn
       rw [List.map_append, List.map_cons, subst_cp4 θ hθ hc hΓ, subst_kp4 θ hθ hc hΓ] at ih'
       refine .boxR (List.mem_map_of_mem h₁) ?_ (List.map_subset _ h₃) ih'
@@ -211,7 +226,7 @@ theorem subst {n : ℕ} {Γ : Ctx} {Δ Θ : List (WFF σ Γ 0)} (p : GK σ n Γ 
       obtain ⟨χ₀, hχ₀, rfl⟩ := List.mem_map.mp hχ
       exact List.mem_map_of_mem (h₂ χ₀ hχ₀)
   | serial hD h₂ h₃ _ ih =>
-      intro Γ' _ ι θ hθ hc hΓ
+      intro Γ' _ ι θ _ hθ hc hΓ
       have ih' := ih θ.box (Subst.ok_box hθ) (Subst.coh_box hθ hc) hΓ.boxIn
       rw [List.map_append, subst_cp4 θ hθ hc hΓ, subst_kp4 θ hθ hc hΓ] at ih'
       refine .serial hD ?_ (List.map_subset _ h₃) ih'
@@ -219,7 +234,7 @@ theorem subst {n : ℕ} {Γ : Ctx} {Δ Θ : List (WFF σ Γ 0)} (p : GK σ n Γ 
       obtain ⟨χ₀, hχ₀, rfl⟩ := List.mem_map.mp hχ
       exact List.mem_map_of_mem (h₂ χ₀ hχ₀)
   | @diaL n Γ _ Δ Θ x hx ψ Δ₁ Θ₁ L h₁ h₂ h₃ h₄ _ ih =>
-      intro Γ' _ ι θ hθ hc hΓ
+      intro Γ' _ ι θ _ hθ hc hΓ
       have hw : (θ.at x).idxAlong [] = ι x := hx.elim fun _ hX => hc x _ hX []
       have hwx : ∃ X, Γ'.ref (ι x) = some (.VTypeDia X) :=
         hx.elim fun _ hX => SubE.ref_witness (Subst.okRef_at hθ hX) hw
@@ -241,24 +256,30 @@ theorem subst {n : ℕ} {Γ : Ctx} {Δ Θ : List (WFF σ Γ 0)} (p : GK σ n Γ 
         obtain ⟨χ₀, hχ₀, rfl⟩ := List.mem_map.mp hχ
         exact List.mem_map_of_mem (h₃ χ₀ hχ₀)
   | @optL n Γ Δ Θ hO κ y hy ψ h _ ih =>
-      intro Γ' _ ι θ hθ hc hΓ
+      intro Γ' _ ι θ _ hθ hc hΓ
       cases κ with
       | arrow =>
+          have hwt : (θ.wit y).isWit = true := hy.elim fun _ hX => Subst.NoOptVal.isWit hθ hO hX
           have hwy : ∃ X, Γ'.wit (ι y) = some X :=
-            hy.elim fun X hX => WitE.wit_of (hθ.wit hO y X hX) (hc.wit hO y X hX [])
-          have hθy := hy.elim fun X hX => Subst.ok_optIn hθ hO hX (hc.wit hO y X hX [])
-          have hcy := hy.elim fun _ hX => Subst.coh_optIn hθ hc hO hX
+            hy.elim fun X hX => WitE.wit_of (hθ.wit hO y X hX) hwt
+              (hc.wit hO y X hX [] (WitE.lands_nil hwt))
+          have hθy := hy.elim fun X hX =>
+            Subst.ok_optIn hθ hO hX (hc.wit hO y X hX [] (WitE.lands_nil hwt)) hwt
+          have hcy := hy.elim fun _ hX => Subst.coh_optIn hθ hc hO hX hwt
           have ih' := ih (θ.optIn y (ι y)) hθy hcy (hΓ.optIn y)
           have hf : (WFF.subst ι (θ.optIn y (ι y)) hθy hcy (hΓ.optIn y) Ctx.NoSlots.slots ∘
               WFF.mono (Ctx.le_optIn Γ y)) =
               WFF.mono (Ctx.le_optIn Γ' (ι y)) ∘ WFF.subst ι θ hθ hc hΓ Ctx.NoSlots.slots :=
             funext fun χ => by
               obtain ⟨X, hX⟩ := hy
-              exact WFF.subst_optIn_mono θ hθ hc hO hX hΓ Ctx.NoSlots.slots Ctx.NoSlots.slots χ
+              exact WFF.subst_optIn_mono θ hθ hc hO hX hΓ Ctx.NoSlots.slots Ctx.NoSlots.slots hwt
+                χ
           simp only [List.map_cons, List.map_map] at ih'
           erw [hf] at ih'
           simp only [← List.map_map] at ih'
-          exact .optL hO .arrow (ι y) hwy (List.mem_map_of_mem h) ih'
+          have hm := List.mem_map_of_mem (f := WFF.subst ι θ hθ hc hΓ Ctx.NoSlots.slots) h
+          rw [WFF.subst_optx_wit _ _ _ _ _ _ hO y hy ψ hwt] at hm
+          exact .optL hO .arrow (ι y) hwy hm ih'
       | ident =>
           have hwy : ∃ X, Γ'.witT (ι y) = some X :=
             hy.elim fun X hX => by
@@ -280,18 +301,22 @@ theorem subst {n : ℕ} {Γ : Ctx} {Δ Θ : List (WFF σ Γ 0)} (p : GK σ n Γ 
           simp only [← List.map_map] at ih'
           exact .optL hO .ident (ι y) hwy (List.mem_map_of_mem h) ih'
   | @reopenR n Γ Δ Θ hO κ y hy χ h _ ih =>
-      intro Γ' _ ι θ hθ hc hΓ
+      intro Γ' _ ι θ _ hθ hc hΓ
       have ih' := ih θ hθ hc hΓ
       rw [List.map_cons] at ih'
       cases κ with
       | arrow =>
-          refine .reopenR hO .arrow (ι y)
-            (hy.elim fun X h => hc.openedTo hO y X (ι y) h.1 h.2 (hc.wit hO y X h.1 [])) ?_ ih'
           obtain ⟨X, hX, -⟩ := id hy
+          have hwt : (θ.wit y).isWit = true := Subst.NoOptVal.isWit hθ hO hX
+          refine .reopenR hO .arrow (ι y)
+            (hy.elim fun X h => hc.openedTo hO y X (ι y) h.1 h.2
+              (hc.wit hO y X h.1 [] (WitE.lands_nil hwt)) hwt) ?_ ih'
           have e := congrArg (WFF.optx hO .arrow (ι y)
-              (WitE.wit_of (hθ.wit hO y X hX) (hc.wit hO y X hX [])))
-            (WFF.subst_optIn_mono θ hθ hc hO hX hΓ Ctx.NoSlots.slots Ctx.NoSlots.slots χ)
-          exact e ▸ List.mem_map_of_mem h
+              (WitE.wit_of (hθ.wit hO y X hX) hwt (hc.wit hO y X hX [] (WitE.lands_nil hwt))))
+            (WFF.subst_optIn_mono θ hθ hc hO hX hΓ Ctx.NoSlots.slots Ctx.NoSlots.slots hwt χ)
+          have hm := List.mem_map_of_mem (f := WFF.subst ι θ hθ hc hΓ Ctx.NoSlots.slots) h
+          rw [WFF.subst_optx_wit _ _ _ _ _ _ hO y _ _ hwt] at hm
+          exact e ▸ hm
       | ident =>
           refine .reopenR hO .ident (ι y)
             (hy.elim fun X h =>
@@ -305,7 +330,7 @@ theorem subst {n : ℕ} {Γ : Ctx} {Δ Θ : List (WFF σ Γ 0)} (p : GK σ n Γ 
             (WFF.subst_optInT_mono θ hθ hc hX hΓ Ctx.NoSlots.slots Ctx.NoSlots.slots χ)
           exact e ▸ List.mem_map_of_mem h
   | @TL n Γ _ Δ Θ hT φ h _ ih =>
-      intro Γ' _ ι θ hθ hc hΓ
+      intro Γ' _ ι θ _ hθ hc hΓ
       have ih' := ih θ hθ hc hΓ
       rw [List.map_cons, ← WFF.collapse_subst (Ctx.collapses_boxIn_self hT _)
         (Ctx.collapses_boxIn_self hT Γ') θ.box (Subst.ok_box hθ) (Subst.coh_box hθ hc) θ hθ hc
@@ -313,7 +338,7 @@ theorem subst {n : ℕ} {Γ : Ctx} {Δ Θ : List (WFF σ Γ 0)} (p : GK σ n Γ 
         fun _ => Subst.corrW_box_self hT hθ] at ih'
       exact .TL hT (List.mem_map_of_mem h) ih'
   | @diaT n Γ _ Δ Θ hT hO x hx φ h _ ih =>
-      intro Γ' _ ι θ hθ hc hΓ
+      intro Γ' _ ι θ _ hθ hc hΓ
       have hw : (θ.at x).idxAlong [] = ι x := hx.elim fun _ hX => hc x _ hX []
       have hwx : ∃ X, Γ'.ref (ι x) = some (.VTypeDia X) :=
         hx.elim fun _ hX => SubE.ref_witness (Subst.okRef_at hθ hX) hw

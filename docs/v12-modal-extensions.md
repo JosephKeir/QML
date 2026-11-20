@@ -20169,3 +20169,121 @@ corollaries (`kView_old`, `kOld_some`, `kOld_of_kDecl`) now without callers in G
 through `ty` only.  Next: step 3 — the edge witness map with the gate on (realisation adds the
 root's witness entries via `realE`; `fw`, `WitOk`, the substitution's witness component;
 `NoArrowWit` lifted from the network layer where witnesses must be handled).
+
+**§12.57, step 3, a finding: the witness clause was over-strong (user, 2026-11-20).**  Under K4
+with `◇⁰` the parent's `□` view has both the arrow witness `y` and the kept item `y.keep`.
+`Subst.Coh.wit` asked `(θ.wit y).idxAlong p = ι (y.ext p)` for **every** path `p`, so at
+`p = keep :: q` it tied the kept item's image to `(image of y).keep`.  A flattened `□`-child sends
+the two to different roots (the kept item to the child's declared possible component, the arrow
+witness to a witness root, with no `.keep` of its own), so no edge substitution could be
+coherent.  The paths below `y` other than its content are its items', which `Coh.ty` governs, and
+no consumer read the clause elsewhere (`[]`: the witness's image; `.dia :: q`: its content, in
+`coh_optIn`).  **Decided (user): the clause is restricted to the witness's own paths**,
+`WitPath p` (`[]` or `.dia :: q`; `WitPath.nil`, `WitPath.dia`).  Formulas, rules and semantics are
+unchanged; `WFF.subst` takes a weaker hypothesis, generic substitutions (`Subst.box`) still meet
+the old form, and soundness reads only `[]`.  Callers threaded through mechanically (about 25
+files).
+Built (2026-11-20, uncommitted): strict build 49 green.
+
+**§12.57, step 3, a second finding: realising a root with witness entries needs a new fact
+(2026-11-20, paper, open).**  When the parent commits a root `c` to an existing child, the child
+gains `c`'s image `z` and, for each possible component `c·p : ◇X`, a fresh witness root `w_p` (the
+arrow witness of `c·p` along the edge).  The existing argument (`grealise_one`) turns `□ψ(c)` into
+`□∃y. ψ̃(y)` by `∃`-introduction with `c`'s item tuple, transfers it, and takes a Henkin witness.
+It cannot absorb the witnesses: `◇⁰_{c·p}` is about the arrow into the child, which nothing in
+`c`'s kept items expresses (`c·p.keep`'s extent is the arrows *out of* the child), and a bound
+slot's possible components are no witnesses.  Consistency of `N ∪ {ψ̂(z, w)}` with `w` fresh needs
+**fresh witness conservativity**: a witness root no hypothesis mentions can be absent, or present
+with any given content.  As admissible operations on derivations over `Δ + w` (`w` a witness root):
+* *absent reading*: `◇⁰_w χ ↦ ⊥` (so `Σ ∪ {¬◇⁰_w ⊤}` is consistent when `w`-free `Σ` is);
+* *named reading*: `◇⁰_w χ ↦ χ[w.dia := t]` (so `Σ ∪ {◇⁰_w (w.dia ≡ t)}` is consistent).
+Then at the parent's view the case split `ψ → ψ[⊥/y] ∨ ∃e. ψ[e/y]` (by `Proof.opt_name` and
+(N)'s readings at names), abstracted, transferred and Henkin-witnessed, meets the child's
+readings of `¬ψ̂(z, w)`.  This is the user's (P1) reading made proof-theoretic ("one sequent with
+it says what two without it say together").  Rule cases touching a root witness: `K_opt`,
+`opt_bot`, `opt_reopen`; the bridges and `□`/`◇` views never see a context's own witnesses.  No
+precedent: M1's children get all their witnesses at birth (views), births here go by pull-back.
+
+**§12.57, step 3: fresh witness conservativity on paper (2026-11-20, paper).**
+* *What the realisation needs.*  Child side, `w` a witness root no hypothesis mentions:
+  (a) `Σ ∪ {¬◇⁰_w ⊤}` is consistent when `Σ` is; (b) `Σ ∪ {◇⁰_w (w.dia ≡ e)}` is consistent, `e`
+  fresh.  Parent side, `y = c·p` a witness of the `□` view: the case split
+  `ψ ⊢ ψ[⊥/y] ∨ ∃e. ψ[e/y]` (`ψ[⊥/y]`: every `◇⁰_y χ` read `⊥`; `ψ[e/y]`: read `χ[y.dia := e]`).
+  The case split is a *derivation*: LEM on `◇⁰_y ⊤`, `Proof.opt_name`, `TCanon.opt_namedD`/
+  `named_optD` for the atoms, and replacement through the connectives, quantifiers and other
+  `◇⁰` bodies (`K_opt` takes `Δ₁` unboxed); `y` occurs in no further view (a view's witnesses are
+  its context's possible addresses), so `□`/`◇_x` bodies are untouched.  Then the realisation:
+  `□ψ` gives `□(ψ[⊥] ∨ ∃e ψ[e])`, `y`-free, which is abstracted (`gabs`), transferred and
+  Henkin-witnessed as now; the child, from `N ∪ {ψ̂(z,w)} ⊢ ⊥`, gets by the same equivalences at
+  `w` and by (a), (b): `N ⊢ ¬ψ̃⊥(z)` and `N ⊢ ¬ψ̃_e(z)`, against the transferred disjunction.
+* *(a) and (b) are not derivations*: they remove `w` from the context.  No substitution does it
+  today — a witness entry is another witness (`.ren`) or a body at another witness (`.tm z b`),
+  both needing a target witness — and the substitution route through a possible object (`w` as
+  the witness of a declared `u : ◇X` in a `□` view, then instantiating `u`) needs an empty, or an
+  everywhere-present, possible object: comprehension, which the cube keeps out.  Two routes:
+  * *(R) Readings as proof transformations.*  `R⊥`, `R_t` on formulas over `Δ + w` (to `Δ`), and
+    on derivations by induction over the rules.  In the K4/KD4 scope about 35 rules are live
+    (structural, propositional, quantifiers, `=`, `pair_elim`, `K_box`, `K_dia`, `dia_bot`, the five
+    `◇⁰` rules, `D_box`, `D_ex`, `four_box`, `four_dia`); the T, B, 5 and strong-4 rules are vacuous.
+    Witness cases: `K_opt` at `w` (`R⊥`: the conclusion from the `⊥` hypothesis; `R_t`: the premise
+    substituted `w.dia := t`, `Proof.subst`), `opt_bot` (immediate), `opt_reopen` (only with `w`
+    opened, where `R_t` is the identity on the body); views never see `w` (transport by
+    `Le.kView_addWit`).  Kit: commutation with `weaken`, `bindFree`, `bindPair`, `instantiate`,
+    `shift` and the view transports; terms move by a `ty`-only transport.  New files only;
+    precedent `Proof.subst`'s shape.  2 000-3 500 lines.
+  * *(V) Optional values as substitution entries.*  A witness is an optional variable (the (P1)
+    reading), so its substitution entries gain the two optional values: `WitE.none` (`◇⁰_y χ ↦ ⊥`)
+    and `WitE.some t` (`◇⁰_y χ ↦ χ[y.dia := t]`, modal β with no target witness).  (a), (b) are
+    then `Proof.subst` at `w ↦ none`, `w ↦ some e` (about 200 lines).  The new entries never
+    reach a view (`θ.box`'s witnesses come from `SubE.toWit`), so the work is `WFF.subst`'s `optx`
+    case and every lemma that recurses through it (mono, composition, `SatSubst`, `ProofSubst`'s
+    `K_opt`/`opt_bot`/`opt_reopen`, the collapse/shift/read-names commutations, 13 files match on
+    `WitE`), plus the semantics of an absent/valued entry (`substEnv`).  Core change, every flag at
+    once.  1 500-3 000 lines of edits.
+* **Decided (user, 2026-11-20): (V).**  Witness entries gain the optional values.
+
+**§12.57, (V) under way (2026-11-20, uncommitted).**  Built so far, core first:
+* `WitE.absent`, `WitE.val t` — **index-free**: an optional value has no address of its own, so
+  the witness clause holds along `WitE.Lands` (the witness's own paths `WitPath` for `ren`/`tm`,
+  `.dia :: q` for a present value, none for an absent one); `WitE.lands_nil`, `lands_dia`,
+  `lands_mono`.  (A first cut carried an index; moving a composite under a binder changed it, so
+  `WitE.comp_mono` failed — the index-free form is the principled one.)  `isWit`, `isVal`,
+  `valBody`, `exists_val`, `absent_of`.  `Coh.openedTo` takes `isWit` (a present value at an
+  opened witness has no target witness); `isWit_or_isVal_of_opened` (an opened witness is never
+  absent); `valBody_of_opened` via ⭐`Term.mono_inj` (weakening is injective, `Terms`).
+* `Subst.optVal` (`ok_`, `coh_`, `at_optVal_of`); `WFF.subst`'s `◇⁰` case reads three ways,
+  ⭐`WFF.subst_optx_wit`/`_val`/`_absent` the equations.
+* Lemmas recursing through `◇⁰`, each with the three-way split: `subst_congr` (`sim_optVal`),
+  `subst_mono` (SubstComp), `mono_subst` (`sim_optVal_mono`), `subst_shift`
+  (`preShift_optVal`), ⭐`WFF.subst_comp` (`WitE.comp` on the new entries and on `tm` through a
+  value or absence; `comp_kind`, `isVal_comp`, `optBody_comp_val`, `sim_optVal_comp₁/₂`),
+  ⭐`sat_subst` (`witVal` of the values, `witVal_val`/`_none`, `substEnv_optVal`).
+* **Hypothesis route** where the substitutions are always witness-landing: `CorrW`/`ShiftCorrW`
+  (T's collapse and 4's shift of the `□` view: entries from `SubE.toWit`, `isWit_toWit`) gain
+  `isWit` conjuncts; `PreRead`/`PreReadD` (the name-reading round trips, used with `idRen`) gain
+  a `lands` field.  Recorded for the clean-up: these could be generalised if ever needed.
+* `Proof.subst`: `K_opt` at a present value (the premise substituted at the value, the boxed
+  hypotheses `¬◇⁰¬χ` read `¬¬χ` and discharged by excluded middle, `Proof.dneHyps`), at an
+  absent one (the first hypothesis is `⊥`); `opt_bot`; `opt_reopen` (an opened witness is never
+  absent; at a value, `subst_optVal_mono`).
+
+* **Everything downstream green (2026-11-20, uncommitted, strict 49 green, no messages).**  The
+  rest follows the hypothesis route, with ⭐`Subst.NoOptVal` (no witness entry is an optional
+  value) as an instance class found by instance search for every substitution the machinery builds
+  (`box`, `dia`, `under`, `optIn`, `optInT`, `optVal`, `single`, `set`, `toFree`, `idRen`, `idS`,
+  `mono`, `rename`, `renameTm`, `pairSplit`, and here `rootsRen`, `openS`, `viewS`, GKN's family).
+  `NoOptVal.isWit` gives `isWit` at a declared witness, so `◇⁰` survives (`subst_optx_wit`):
+  * GKSubSharp: `SharpSub.inst` records `[θ.NoOptVal]` (`inst_of` returns it); the inversions
+    rule out the `◇⁰` case by `WFF.subst_optx_noOptVal` (the image is a `◇⁰` again).
+  * GKNSubst: `SubSetup.noOptVal_fam`/`_base` (the tree family renames witnesses, never fills one);
+    `openS_okCoh`, `openS_agree`, `openS_stage`, `openS_contentT`(`'`) take `[θ.NoOptVal]`;
+    `Subst.NoOptVal.lands_nil`; `optL`/`reopenR` at an arrow rewrite by `subst_optx_wit` (the
+    `◇⁰` case no longer reduces definitionally).
+  * GKInterp: `WFF.occ_subst` takes `[θ.NoOptVal]` (an absent value reads `◇⁰_y χ` as `⊥`, losing
+    `χ`'s symbols; its callers substitute single roots).
+  * Already so: `WFF.size_subst`, `WFF.weight_subst`, `GK.subst` (`[θ.NoOptVal]`).
+  Clean-up record: the restricted lemmas (`size`/`weight`/`occ_subst`, `SharpSub`, `GK.subst`,
+  `CorrW`/`ShiftCorrW`, `PreRead`'s `lands`) are those whose statement fails at an absent or
+  present value, or whose callers never substitute one.
+* **Next:** (a) and (b) as `Proof.subst` at `w ↦ absent`, `w ↦ val e` (step 3's fresh witness
+  conservativity), then the rest of step 3 (edge witness map, gate on).

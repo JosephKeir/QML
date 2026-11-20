@@ -123,11 +123,11 @@ def opt_name {σ : Signature} (hO : ModalSys.Opt = true) {Γ : Ctx} [Γ.NoSlots]
       (e := .tm (Term.eta (σ := σ) (.step y .dia) X h₀)) rfl).restrict
         ((Ctx.le_optIn Γ y).insert (.bnd 0) X)
     have hθz := Subst.ok_optIn hθ hO (y := y) (z := y) (X := X) hy
-      (rfl : (WitE.ren y : WitE σ (Γ.optIn y)).idxAlong [] = y)
+      (rfl : (WitE.ren y : WitE σ (Γ.optIn y)).idxAlong [] = y) rfl
     have hcz : Subst.Coh (Subst.singleIdx (.bnd 0) (.tm (Term.eta (σ := σ) (.step y .dia) X h₀)))
         ((Γ.insert (.bnd 0) X).optIn y)
         ((Subst.single (.bnd 0) (.tm (Term.eta (σ := σ) (.step y .dia) X h₀))).optIn y y) := by
-      have := Subst.coh_optIn hθ hc hO (y := y) hy
+      have := Subst.coh_optIn hθ hc hO (y := y) hy rfl
       rwa [hz] at this
     have hat : ((Subst.single (.bnd 0) (.tm (Term.eta (σ := σ) (.step y .dia) X h₀))).optIn
         y y).at (.step y .dia) = .ren (.step y .dia) := by
@@ -141,7 +141,7 @@ def opt_name {σ : Signature} (hO : ModalSys.Opt = true) {Γ : Ctx} [Γ.NoSlots]
       rw [Subst.optIn_ne _ _ (fun h => by cases h), Subst.single_root]
       rfl
     rw [WFF.subst_optx_eq (Γ := Γ.insert (.bnd 0) X) (Δ := Γ.optIn y) _ _ _ _ _ hO y ⟨X, hy⟩ _
-        hz ⟨X, hy⟩ hθz hcz, WFF.subst_eqH,
+        hz ⟨X, hy⟩ hθz hcz rfl, WFF.subst_eqH,
       eqH_congr hO (Term.subst_eta_renAt _ _ _ X _ _ _
           (Ctx.ref_optIn_content (Γ := Γ.optIn y) hy) hat)
         (Term.subst_eta_tm _ _ _ X _ _ _ hat₂),

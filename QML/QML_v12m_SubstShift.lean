@@ -249,6 +249,31 @@ theorem preShift_optIn {k : ℕ} {Γ Γ' : Ctx} {Ψ Ψ' : Subst σ Δ} {ι : Var
     rw [at_nonproj Ψ' hlp] at h₁
     exact h₁.mono _
 
+/-- A witness's body read at a present value pre-shifts into the shifted witness's. -/
+theorem preShift_optVal {k : ℕ} {Γ Γ' : Ctx} {Ψ Ψ' : Subst σ Δ} {ι : VarSymb → VarSymb}
+    (C : Ctx.Shifts k Γ Γ') (hc : Coh ι Γ' Ψ) (hp : PreShift k Γ Ψ Ψ')
+    (hpw : PreShiftW k Γ Ψ Ψ') (hO : ModalSys.Opt = true) {y : VarSymb} {X : VarType}
+    (hy : Γ.wit y = some X) (hv : (Ψ'.wit y).isVal = true) :
+    PreShift k (Γ.optIn y) (Ψ.optVal (y.shiftW k)) (Ψ'.optVal y) := by
+  have hy' : Γ'.wit (y.shiftW k) = some X := C.wit y X hy
+  have hsw := hpw y X hy
+  have hv' : (Ψ.wit (y.shiftW k)).isVal = true := hsw.isVal.trans hv
+  refine preShift_of ?_
+  intro v T hlp hv₀
+  by_cases hcv : v = .step y .dia
+  · subst hcv
+    rw [Ctx.optIn_content hy] at hv₀
+    cases hv₀
+    rw [VarSymb.shift_dia_shiftW, at_nonproj _ rfl, optVal_content, optVal_content,
+      hsw.eq_of_isVal hv']
+    exact .refl _
+  · rw [Ctx.optIn_ne hcv] at hv₀
+    have href : Γ.ref v = some T := (Ctx.ref_nonproj Γ hlp).trans hv₀
+    rw [at_optVal_of hc hO hy' hv' _ _ (C v T href), optVal_ne Ψ' hcv]
+    have h₁ := hp v T href
+    rw [at_nonproj Ψ' hlp] at h₁
+    exact h₁
+
 theorem preShiftW_optInT {k : ℕ} {Γ : Ctx} {Ψ Ψ' : Subst σ Δ} (hpw : PreShiftW k Γ Ψ Ψ')
     (y z : VarSymb) :
     PreShiftW k (Γ.optInT y) (Ψ.optInT (y.shift k) z) (Ψ'.optInT y z) := fun y' X hy =>
@@ -368,9 +393,28 @@ theorem WFF.subst_shift : {k : ℕ} → {ι ι' : VarSymb → VarSymb} → {Γ �
       .optx hO .arrow y hy φ, hpw => by
       obtain ⟨X, hX⟩ := hy
       have hy' : Γ'.wit (y.shiftW k) = some X := C.wit y X hX
-      have hw : (Ψ.wit (y.shiftW k)).idxAlong [] = ι (y.shiftW k) := hc.wit hO _ X hy' []
-      have hw' : (Ψ'.wit y).idxAlong [] = ι' y := hc'.wit hO y X hX []
-      have hι : ι (y.shiftW k) = ι' y := hw.symm.trans (((hpw hO) y X hX).idx.trans hw')
+      have hsw := (hpw hO) y X hX
+      rw [show WFF.shift C hΓ (.optx hO .arrow y ⟨X, hX⟩ φ) = .optx hO .arrow (y.shiftW k)
+          ⟨X, hy'⟩ (WFF.shift (C.optIn hX) (hΓ.optIn y) φ) from rfl]
+      by_cases hwt : (Ψ'.wit y).isWit = false
+      · have hwt' : (Ψ.wit (y.shiftW k)).isWit = false := hsw.isWit.trans hwt
+        by_cases hv : (Ψ'.wit y).isVal = true
+        · have hv' : (Ψ.wit (y.shiftW k)).isVal = true := hsw.isVal.trans hv
+          rw [WFF.subst_optx_val _ _ _ _ _ _ hO _ _ _ hwt' hv',
+            WFF.subst_optx_val _ _ _ _ _ _ hO _ _ _ hwt hv]
+          exact WFF.subst_shift (C.optIn hX) (hΓ.optIn y) (hΓ'.optIn (y.shiftW k)) _ _ _ _ _ _
+            hΔ (Subst.preShift_optVal C hc hp (hpw hO) hO hX hv) φ fun hO' => hpw hO'
+        · have hv₀ : (Ψ'.wit y).isVal = false := Bool.eq_false_iff.mpr hv
+          rw [WFF.subst_optx_absent _ _ _ _ _ _ hO _ _ _ hwt' (hsw.isVal.trans hv₀),
+            WFF.subst_optx_absent _ _ _ _ _ _ hO _ _ _ hwt hv₀]
+      have hwt₁ : (Ψ'.wit y).isWit = true := Bool.not_eq_false _ ▸ hwt
+      have hwt₁' : (Ψ.wit (y.shiftW k)).isWit = true := hsw.isWit.trans hwt₁
+      rw [WFF.subst_optx_wit _ _ _ _ _ _ hO _ _ _ hwt₁',
+        WFF.subst_optx_wit _ _ _ _ _ _ hO _ _ _ hwt₁]
+      have hw : (Ψ.wit (y.shiftW k)).idxAlong [] = ι (y.shiftW k) :=
+        hc.wit hO _ X hy' [] (WitE.lands_nil hwt₁')
+      have hw' : (Ψ'.wit y).idxAlong [] = ι' y := hc'.wit hO y X hX [] (WitE.lands_nil hwt₁)
+      have hι : ι (y.shiftW k) = ι' y := hw.symm.trans (hsw.idx.trans hw')
       have key : ∀ (z z' : VarSymb) (_hz : z = z') (hwz : (Ψ.wit (y.shiftW k)).idxAlong [] = z)
           (P : ∃ Z, Δ.wit z = some Z)
           (p : Subst.Ok (Γ'.optIn (y.shiftW k)) (Ψ.optIn (y.shiftW k) z))

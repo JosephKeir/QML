@@ -168,6 +168,9 @@ def diaAbs (σ : Signature) (Δ : Ctx) (c : ℕ) : Subst σ Δ where
   | .step u .keep => .ren (.step u .keep)
   | _ => .hide
 
+instance (σ : Signature) (Δ : Ctx) (c : ℕ) : (diaAbs σ Δ c).NoOptVal :=
+  ⟨fun _ => Or.inr rfl⟩
+
 /-- The address map of `diaAbs`: the witness content becomes the slot. -/
 def diaAbsIdx (c : ℕ) : VarSymb → VarSymb
   | .root r => .root r

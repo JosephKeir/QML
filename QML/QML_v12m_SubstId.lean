@@ -42,6 +42,8 @@ def idS (σ : Signature) (Δ : Ctx) : Subst σ Δ where
   ty v := .ren v
   wit y := .ren y
 
+instance noOptVal_idS : (idS σ Δ).NoOptVal := ⟨fun _ => Or.inl rfl⟩
+
 theorem at_idS : ∀ v : VarSymb, (idS σ Δ).at v = .ren v
   | .root _ => rfl
   | .step v s => by
@@ -66,8 +68,8 @@ theorem idS_opened {Γ : Ctx} : ModalSys.Opt = true → ∀ y X z, Γ.wit y = so
 /-- The identity's witnesses go to themselves, so an opened one to an opened one. -/
 theorem idS_openedTo {Γ : Ctx} (hle : Γ.Le Δ) : ModalSys.Opt = true → ∀ y X z, Γ.wit y = some X →
     Γ (.step y .dia) = some X → ((idS σ Δ).wit y).idxAlong [] = z →
-    ∃ Z, Δ.wit z = some Z ∧ Δ (.step z .dia) = some Z := by
-  intro _ y X z hy hyd hz
+    ((idS σ Δ).wit y).isWit = true → ∃ Z, Δ.wit z = some Z ∧ Δ (.step z .dia) = some Z := by
+  intro _ y X z hy hyd hz _
   have hz' : y = z := hz
   subst hz'
   exact ⟨X, hle.wit y X hy, hle.ty _ _ hyd⟩
@@ -92,7 +94,7 @@ theorem idS_openedToT {Γ : Ctx} (hle : Γ.Le Δ) : ∀ y X z, Γ.witT y = some 
   exact ⟨X, hle.witT hy, hle.ty _ _ hyd⟩
 
 theorem coh_idS : Coh id Δ (idS σ Δ) :=
-  coh_of ok_idS (fun _ _ _ _ _ => rfl) (fun _ _ _ _ _ => rfl) idS_opened
+  coh_of ok_idS (fun _ _ _ _ _ => rfl) (fun _ _ _ _ _ _ => rfl) idS_opened
     (idS_openedTo (Ctx.Le.refl Δ)) idS_openedT (idS_openedToT (Ctx.Le.refl Δ))
 
 theorem sim_box_idS : Sim Δ.boxIn (idS σ Δ).box (idS σ Δ.boxIn) := by
@@ -161,7 +163,7 @@ theorem ok_idS_le {Γ : Ctx} (hle : Γ.Le Δ) : Ok Γ (idS σ Δ) :=
   ⟨fun v T hlp hv => (Ctx.ref_nonproj Δ hlp).trans (hle v T hv), fun _ y X hy => hle.wit y X hy⟩
 
 theorem coh_idS_le {Γ : Ctx} (hle : Γ.Le Δ) : Coh id Γ (idS σ Δ) :=
-  coh_of (ok_idS_le hle) (fun _ _ _ _ _ => rfl) (fun _ _ _ _ _ => rfl) idS_opened
+  coh_of (ok_idS_le hle) (fun _ _ _ _ _ => rfl) (fun _ _ _ _ _ _ => rfl) idS_opened
     (idS_openedTo hle) idS_openedT (idS_openedToT hle)
 
 theorem Sim.restrict {Γ Δ Δ' : Ctx} {θ θ' : Subst σ Δ'} (h : Sim Δ θ θ')

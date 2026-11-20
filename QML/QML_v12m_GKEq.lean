@@ -202,12 +202,12 @@ theorem coh_under_occ
       obtain ⟨hy', hyd', hrt'⟩ := hT' hy hyd
       exact openedToT_of_mono (Ctx.le_insert h T) hc hy' hyd' (at_under_ne θ T h hrt') hz)
   rotate_left
-  · intro hO y X hy p
+  · intro hO y X hy p hp
     change Γ.wit y = some X at hy
     change ((θ.wit y).mono (Ctx.le_insert h T)).idxAlong p =
       if (y.ext p).rt = .bnd d then _ else ι (y.ext p)
     rw [WitE.idxAlong_mono, VarSymb.ext_rt, if_neg (hwrt y X hy)]
-    exact hc.wit hO y X hy p
+    exact hc.wit hO y X hy p (by rw [← WitE.lands_mono (Ctx.le_insert h T)]; exact hp)
   · intro hO y X z hy hyd hz
     change Γ.wit y = some X at hy
     have hne : VarSymb.step y .dia ≠ .root (.bnd d) := fun he => by cases he
@@ -219,13 +219,14 @@ theorem coh_under_occ
       show (θ.under d d' T h).wit y = (θ.wit y).mono (Ctx.le_insert h T) from rfl,
       ← WitE.optBody_mono, ← hc.opened hO y X z hy hyd hz]
     simp only [SubE.mono_mono]
-  · intro hO y X z hy hyd hz
+  · intro hO y X z hy hyd hz hwt
     change Γ.wit y = some X at hy
     have hne : VarSymb.step y .dia ≠ .root (.bnd d) := fun he => by cases he
     replace hyd := Ctx.insert_ne_some hyd hne
     change ((θ.wit y).mono (Ctx.le_insert h T)).idxAlong [] = z at hz
     rw [WitE.idxAlong_mono] at hz
-    obtain ⟨Z, hZ, hZd⟩ := hc.openedTo hO y X z hy hyd hz
+    obtain ⟨Z, hZ, hZd⟩ := hc.openedTo hO y X z hy hyd hz (by
+      rw [← WitE.isWit_mono (Ctx.le_insert h T)]; exact hwt)
     exact ⟨Z, hZ, (Ctx.le_insert h T).ty _ _ hZd⟩
   intro v U hlp hv p
   by_cases hvr : v = .root (.bnd d)
@@ -539,7 +540,7 @@ variable [ModalSys.GKBase]
 /-- ⭐**Replacement, for two substitutions** agreeing everywhere but at the slot `bnd 0`, sent to
     `t` and to `s`: `t = s, s = t, φ[θ₁] ⇒ φ[θ₂]`. -/
 theorem replaceGen {Γ₀ : Ctx} {d : ℕ} (φ : WFF σ Γ₀ d) :
-    ∀ {Γ : Ctx} [Γ.Presented] {ι : VarSymb → VarSymb} (θ₁ θ₂ : Subst σ Γ)
+    ∀ {Γ : Ctx} [Γ.Presented] {ι : VarSymb → VarSymb} (θ₁ θ₂ : Subst σ Γ) [θ₁.NoOptVal]
       (hθ₁ : Subst.Ok Γ₀ θ₁) (hθ₂ : Subst.Ok Γ₀ θ₂) (hc₁ : Subst.Coh ι Γ₀ θ₁)
       (hc₂ : Subst.Coh ι Γ₀ θ₂) (hΓ₀ : Γ₀.SlotsFrom d), SlotOnly Γ₀ →
       ∀ {t s : Term σ Γ .Var .var}, θ₁ (.root (.bnd 0)) = .tm t → θ₂ (.root (.bnd 0)) = .tm s →
@@ -549,7 +550,7 @@ theorem replaceGen {Γ₀ : Ctx} {d : ℕ} (φ : WFF σ Γ₀ d) :
       WFF.subst ι θ₂ hθ₂ hc₂ hΓ₀ Ctx.NoSlots.slots φ ∈ Θ → ∃ n, GK σ n Γ Δ Θ := by
   induction φ with
   | atom ρ =>
-      intro Γ _ ι θ₁ θ₂ hθ₁ hθ₂ hc₁ hc₂ hΓ₀ hS t s h₁ h₂ hag hagw Δ Θ hts _ hφ₁ hφ₂
+      intro Γ _ ι θ₁ θ₂ _ hθ₁ hθ₂ hc₁ hc₂ hΓ₀ hS t s h₁ h₂ hag hagw Δ Θ hts _ hφ₁ hφ₂
       have e₁ := instantiate_hole θ₁ θ₁ hθ₁ hc₁ hθ₁ hc₁ hΓ₀ hS h₁ (fun _ _ => rfl)
         (fun _ => rfl) (.atom ρ)
       have e₂ := instantiate_hole θ₁ θ₂ hθ₁ hc₁ hθ₂ hc₂ hΓ₀ hS h₂ hag hagw (.atom ρ)
@@ -557,7 +558,7 @@ theorem replaceGen {Γ₀ : Ctx} {d : ℕ} (φ : WFF σ Γ₀ d) :
       exact ⟨_, .repl hP t s hts (by rw [e₁]; exact hφ₁)
         (.ax (n := 0) _ hP.instantiate List.mem_cons_self (by rw [e₂]; exact hφ₂))⟩
   | eq a b =>
-      intro Γ _ ι θ₁ θ₂ hθ₁ hθ₂ hc₁ hc₂ hΓ₀ hS t s h₁ h₂ hag hagw Δ Θ hts _ hφ₁ hφ₂
+      intro Γ _ ι θ₁ θ₂ _ hθ₁ hθ₂ hc₁ hc₂ hΓ₀ hS t s h₁ h₂ hag hagw Δ Θ hts _ hφ₁ hφ₂
       have e₁ := instantiate_hole θ₁ θ₁ hθ₁ hc₁ hθ₁ hc₁ hΓ₀ hS h₁ (fun _ _ => rfl)
         (fun _ => rfl) (.eq a b)
       have e₂ := instantiate_hole θ₁ θ₂ hθ₁ hc₁ hθ₂ hc₂ hΓ₀ hS h₂ hag hagw (.eq a b)
@@ -565,13 +566,13 @@ theorem replaceGen {Γ₀ : Ctx} {d : ℕ} (φ : WFF σ Γ₀ d) :
       exact ⟨_, .repl hP t s hts (by rw [e₁]; exact hφ₁)
         (.ax (n := 0) _ hP.instantiate List.mem_cons_self (by rw [e₂]; exact hφ₂))⟩
   | top =>
-      intro Γ _ ι θ₁ θ₂ hθ₁ hθ₂ hc₁ hc₂ hΓ₀ hS t s h₁ h₂ hag hagw Δ Θ hts _ hφ₁ hφ₂
+      intro Γ _ ι θ₁ θ₂ _ hθ₁ hθ₂ hc₁ hc₂ hΓ₀ hS t s h₁ h₂ hag hagw Δ Θ hts _ hφ₁ hφ₂
       exact ⟨0, .topR hφ₂⟩
   | bot =>
-      intro Γ _ ι θ₁ θ₂ hθ₁ hθ₂ hc₁ hc₂ hΓ₀ hS t s h₁ h₂ hag hagw Δ Θ hts _ hφ₁ hφ₂
+      intro Γ _ ι θ₁ θ₂ _ hθ₁ hθ₂ hc₁ hc₂ hΓ₀ hS t s h₁ h₂ hag hagw Δ Θ hts _ hφ₁ hφ₂
       exact ⟨0, .botL hφ₁⟩
   | and φ ψ ih₁ ih₂ =>
-      intro Γ _ ι θ₁ θ₂ hθ₁ hθ₂ hc₁ hc₂ hΓ₀ hS t s h₁ h₂ hag hagw Δ Θ hts hst hφ₁ hφ₂
+      intro Γ _ ι θ₁ θ₂ _ hθ₁ hθ₂ hc₁ hc₂ hΓ₀ hS t s h₁ h₂ hag hagw Δ Θ hts hst hφ₁ hφ₂
       obtain ⟨n₁, e₁⟩ := ih₁ θ₁ θ₂ hθ₁ hθ₂ hc₁ hc₂ hΓ₀ hS h₁ h₂ hag hagw
         (Δ := WFF.subst ι θ₁ hθ₁ hc₁ hΓ₀ Ctx.NoSlots.slots φ ::
           WFF.subst ι θ₁ hθ₁ hc₁ hΓ₀ Ctx.NoSlots.slots ψ :: Δ)
@@ -586,7 +587,7 @@ theorem replaceGen {Γ₀ : Ctx} {d : ℕ} (φ : WFF σ Γ₀ d) :
         (by simp [hst]) (List.mem_cons_of_mem _ List.mem_cons_self) List.mem_cons_self
       exact ⟨_, .andL hφ₁ (.andR hφ₂ (both e₁ e₂).1 (both e₁ e₂).2)⟩
   | or φ ψ ih₁ ih₂ =>
-      intro Γ _ ι θ₁ θ₂ hθ₁ hθ₂ hc₁ hc₂ hΓ₀ hS t s h₁ h₂ hag hagw Δ Θ hts hst hφ₁ hφ₂
+      intro Γ _ ι θ₁ θ₂ _ hθ₁ hθ₂ hc₁ hc₂ hΓ₀ hS t s h₁ h₂ hag hagw Δ Θ hts hst hφ₁ hφ₂
       obtain ⟨n₁, e₁⟩ := ih₁ θ₁ θ₂ hθ₁ hθ₂ hc₁ hc₂ hΓ₀ hS h₁ h₂ hag hagw
         (Δ := WFF.subst ι θ₁ hθ₁ hc₁ hΓ₀ Ctx.NoSlots.slots φ :: Δ)
         (Θ := WFF.subst ι θ₂ hθ₂ hc₂ hΓ₀ Ctx.NoSlots.slots φ ::
@@ -601,7 +602,8 @@ theorem replaceGen {Γ₀ : Ctx} {d : ℕ} (φ : WFF σ Γ₀ d) :
         (by simp [hst]) List.mem_cons_self (List.mem_cons_of_mem _ List.mem_cons_self)
       exact ⟨_, .orL hφ₁ (.orR hφ₂ (both e₁ e₂).1) (.orR hφ₂ (both e₁ e₂).2)⟩
   | imp φ ψ ih₁ ih₂ =>
-      intro Γ _ ι θ₁ θ₂ hθ₁ hθ₂ hc₁ hc₂ hΓ₀ hS t s h₁ h₂ hag hagw Δ Θ hts hst hφ₁ hφ₂
+      intro Γ _ ι θ₁ θ₂ _ hθ₁ hθ₂ hc₁ hc₂ hΓ₀ hS t s h₁ h₂ hag hagw Δ Θ hts hst hφ₁ hφ₂
+      haveI : θ₂.NoOptVal := ⟨fun y => hagw y ▸ Subst.NoOptVal.noOpt (θ := θ₁) y⟩
       obtain ⟨n₁, e₁⟩ := ih₁ θ₂ θ₁ hθ₂ hθ₁ hc₂ hc₁ hΓ₀ hS h₂ h₁ (fun v hv => (hag v hv).symm)
         (fun y => (hagw y).symm)
         (Δ := WFF.subst ι θ₂ hθ₂ hc₂ hΓ₀ Ctx.NoSlots.slots φ :: Δ)
@@ -616,7 +618,7 @@ theorem replaceGen {Γ₀ : Ctx} {d : ℕ} (φ : WFF σ Γ₀ d) :
         (by simp [hst]) List.mem_cons_self List.mem_cons_self
       exact ⟨_, .impR hφ₂ (.impL (List.mem_cons_of_mem _ hφ₁) (both e₁ e₂).1 (both e₁ e₂).2)⟩
   | @all Γ₀ d T ψ ih =>
-      intro Γ _ ι θ₁ θ₂ hθ₁ hθ₂ hc₁ hc₂ hΓ₀ hS t s h₁ h₂ hag hagw Δ Θ hts hst hφ₁ hφ₂
+      intro Γ _ ι θ₁ θ₂ _ hθ₁ hθ₂ hc₁ hc₂ hΓ₀ hS t s h₁ h₂ hag hagw Δ Θ hts hst hφ₁ hφ₂
       have hd : d ≠ 0 := fun h0 => by
         have h' := hΓ₀.root
         rw [h0, hS.1] at h'
@@ -657,7 +659,7 @@ theorem replaceGen {Γ₀ : Ctx} {d : ℕ} (φ : WFF σ Γ₀ d) :
       rw [WFF.bindFree_toFree θ₂ hθ₂ hc₂ hΓ₀ hΓ _ hu T ψ]
       exact hφ₂
   | @ex Γ₀ d T ψ ih =>
-      intro Γ _ ι θ₁ θ₂ hθ₁ hθ₂ hc₁ hc₂ hΓ₀ hS t s h₁ h₂ hag hagw Δ Θ hts hst hφ₁ hφ₂
+      intro Γ _ ι θ₁ θ₂ _ hθ₁ hθ₂ hc₁ hc₂ hΓ₀ hS t s h₁ h₂ hag hagw Δ Θ hts hst hφ₁ hφ₂
       have hd : d ≠ 0 := fun h0 => by
         have h' := hΓ₀.root
         rw [h0, hS.1] at h'
@@ -698,7 +700,7 @@ theorem replaceGen {Γ₀ : Ctx} {d : ℕ} (φ : WFF σ Γ₀ d) :
       rw [WFF.bindFree_toFree θ₁ hθ₁ hc₁ hΓ₀ hΓ _ hu T ψ]
       exact hφ₁
   | box φ _ =>
-      intro Γ _ ι θ₁ θ₂ hθ₁ hθ₂ hc₁ hc₂ hΓ₀ hS t s h₁ h₂ hag hagw Δ Θ hts hst hφ₁ hφ₂
+      intro Γ _ ι θ₁ θ₂ _ hθ₁ hθ₂ hc₁ hc₂ hΓ₀ hS t s h₁ h₂ hag hagw Δ Θ hts hst hφ₁ hφ₂
       have hA : ∀ u X, _ → X ≠ VarType.Var → θ₁.at u = θ₂.at u := fun u X hu hX =>
         Subst.at_agree hag u (hS.rt_ne u X hu hX)
       have e : WFF.subst ι θ₁ hθ₁ hc₁ hΓ₀ Ctx.NoSlots.slots (WFF.box φ) =
@@ -706,7 +708,7 @@ theorem replaceGen {Γ₀ : Ctx} {d : ℕ} (φ : WFF σ Γ₀ d) :
         congrArg WFF.box (WFF.subst_congr _ _ _ _ _ _ _ _ (Subst.sim_box_of_agree hA) φ)
       exact ident _ (e ▸ hφ₁) hφ₂
   | dia x hx φ _ =>
-      intro Γ _ ι θ₁ θ₂ hθ₁ hθ₂ hc₁ hc₂ hΓ₀ hS t s h₁ h₂ hag hagw Δ Θ hts hst hφ₁ hφ₂
+      intro Γ _ ι θ₁ θ₂ _ hθ₁ hθ₂ hc₁ hc₂ hΓ₀ hS t s h₁ h₂ hag hagw Δ Θ hts hst hφ₁ hφ₂
       have hA : ∀ u X, _ → X ≠ VarType.Var → θ₁.at u = θ₂.at u := fun u X hu hX =>
         Subst.at_agree hag u (hS.rt_ne u X hu hX)
       have hw : (θ₁.at x).idxAlong [] = ι x := hx.elim fun _ hX => hc₁ x _ hX []
@@ -725,7 +727,7 @@ theorem replaceGen {Γ₀ : Ctx} {d : ℕ} (φ : WFF σ Γ₀ d) :
   | linkx hV _ _ _ _ _ _ => exact absurd hV (by rw [ModalSys.GKBase.noFive]; decide)
   | optx hO κ y hy ψ ih =>
       -- the slot stays in view: open the witness on the left, re-open on the right
-      intro Γ _ ι θ₁ θ₂ hθ₁ hθ₂ hc₁ hc₂ hΓ₀ hS t s h₁ h₂ hag hagw Δ Θ hts hst hφ₁ hφ₂
+      intro Γ _ ι θ₁ θ₂ _ hθ₁ hθ₂ hc₁ hc₂ hΓ₀ hS t s h₁ h₂ hag hagw Δ Θ hts hst hφ₁ hφ₂
       cases κ with
       | ident =>
           obtain ⟨X, hX⟩ := hy
@@ -765,13 +767,18 @@ theorem replaceGen {Γ₀ : Ctx} {d : ℕ} (φ : WFF σ Γ₀ d) :
             (Ctx.opened_optInK hy') (List.mem_map_of_mem hφ₂) e)⟩
       | arrow =>
           obtain ⟨X, hX⟩ := hy
-          have hw₁ : (θ₁.wit y).idxAlong [] = ι y := hc₁.wit hO y X hX []
-          have hw₂ : (θ₂.wit y).idxAlong [] = ι y := hc₂.wit hO y X hX []
-          have hy' : ∃ Y, Γ.witK .arrow (ι y) = some Y := WitE.wit_of (hθ₁.wit hO y X hX) hw₁
+          have hwt : (θ₁.wit y).isWit = true := Subst.NoOptVal.isWit hθ₁ hO hX
+          have hwt₂ : (θ₂.wit y).isWit = true := hagw y ▸ hwt
+          have hw₁ : (θ₁.wit y).idxAlong [] = ι y := hc₁.wit hO y X hX [] (WitE.lands_nil hwt)
+          have hw₂ : (θ₂.wit y).idxAlong [] = ι y := hc₂.wit hO y X hX [] (WitE.lands_nil hwt₂)
+          have hy' : ∃ Y, Γ.witK .arrow (ι y) = some Y :=
+            WitE.wit_of (hθ₁.wit hO y X hX) hwt hw₁
+          rw [WFF.subst_optx_wit _ _ _ _ _ _ hO y _ ψ hwt] at hφ₁
+          rw [WFF.subst_optx_wit _ _ _ _ _ _ hO y _ ψ hwt₂] at hφ₂
           have hle := Ctx.le_optIn Γ (ι y)
           obtain ⟨n, e⟩ := ih (Γ := Γ.optIn (ι y)) (θ₁.optIn y (ι y)) (θ₂.optIn y (ι y))
-            (Subst.ok_optIn hθ₁ hO hX hw₁) (Subst.ok_optIn hθ₂ hO hX hw₂)
-            (Subst.coh_optIn hθ₁ hc₁ hO hX) (Subst.coh_optIn hθ₂ hc₂ hO hX) (hΓ₀.optIn y)
+            (Subst.ok_optIn hθ₁ hO hX hw₁ hwt) (Subst.ok_optIn hθ₂ hO hX hw₂ hwt₂)
+            (Subst.coh_optIn hθ₁ hc₁ hO hX hwt) (Subst.coh_optIn hθ₂ hc₂ hO hX hwt₂) (hΓ₀.optIn y)
             (hS.optIn hX) (t := Term.mono hle t) (s := Term.mono hle s)
             (by rw [Subst.optIn_ne θ₁ _ (fun he => by cases he), h₁]; rfl)
             (by rw [Subst.optIn_ne θ₂ _ (fun he => by cases he), h₂]; rfl)
@@ -783,11 +790,11 @@ theorem replaceGen {Γ₀ : Ctx} {d : ℕ} (φ : WFF σ Γ₀ d) :
             (fun y' => by
               change (θ₁.wit y').mono hle = (θ₂.wit y').mono hle
               rw [hagw y'])
-            (Δ := WFF.subst ι (θ₁.optIn y (ι y)) (Subst.ok_optIn hθ₁ hO hX hw₁)
-              (Subst.coh_optIn hθ₁ hc₁ hO hX) (hΓ₀.optIn y) Ctx.NoSlots.slots ψ ::
+            (Δ := WFF.subst ι (θ₁.optIn y (ι y)) (Subst.ok_optIn hθ₁ hO hX hw₁ hwt)
+              (Subst.coh_optIn hθ₁ hc₁ hO hX hwt) (hΓ₀.optIn y) Ctx.NoSlots.slots ψ ::
                 Δ.map (WFF.mono hle))
-            (Θ := WFF.subst ι (θ₂.optIn y (ι y)) (Subst.ok_optIn hθ₂ hO hX hw₂)
-              (Subst.coh_optIn hθ₂ hc₂ hO hX) (hΓ₀.optIn y) Ctx.NoSlots.slots ψ ::
+            (Θ := WFF.subst ι (θ₂.optIn y (ι y)) (Subst.ok_optIn hθ₂ hO hX hw₂ hwt₂)
+              (Subst.coh_optIn hθ₂ hc₂ hO hX hwt₂) (hΓ₀.optIn y) Ctx.NoSlots.slots ψ ::
                 Θ.map (WFF.mono hle))
             (List.mem_cons_of_mem _ (List.mem_map_of_mem hts))
             (List.mem_cons_of_mem _ (List.mem_map_of_mem hst)) List.mem_cons_self

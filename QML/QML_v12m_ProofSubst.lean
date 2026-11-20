@@ -33,6 +33,8 @@ theorem WitE.mono_refl {σ : Signature} {Δ : Ctx} (h : Δ.Le Δ) : ∀ e : WitE
   | .hide => rfl
   | .ren _ => rfl
   | .tm z b => congrArg (WitE.tm z) (Term.mono_refl _ b)
+  | .absent => rfl
+  | .val t => congrArg WitE.val (Term.mono_refl _ t)
 
 /-- A weakened witness entry pushed through a substitution fixing everything it can see is the
     entry weakened. -/
@@ -100,6 +102,10 @@ def rename (θ : Subst σ Δ) (u u' : ℕ) (T : VarType) (h : Δ (.root (.free u
     Subst σ (Δ.insert (.free u') T) :=
   (θ.mono (Ctx.le_insert h T)).set (.free u) (.ren (.root (.free u')))
 
+instance noOptVal_rename (θ : Subst σ Δ) [θ.NoOptVal] (u u' : ℕ) (T : VarType)
+    (h : Δ (.root (.free u')) = none) : (θ.rename u u' T h).NoOptVal :=
+  inferInstanceAs ((θ.mono _).set _ _).NoOptVal
+
 theorem rename_root (θ : Subst σ Δ) (u u' : ℕ) (T : VarType) (h : Δ (.root (.free u')) = none) :
     θ.rename u u' T h (.root (.free u)) = .ren (.root (.free u')) :=
   if_pos rfl
@@ -140,6 +146,10 @@ def renameTm (θ : Subst σ Δ) (u u' : ℕ) (T : VarType) (h : Δ (.root (.free
     Subst σ (Δ.insert (.free u') T) :=
   (θ.mono (Ctx.le_insert h T)).set (.free u)
     (.tm (Term.eta (.root (.free u')) T (Ctx.ref_insert_root Δ (.free u') T)))
+
+instance noOptVal_renameTm (θ : Subst σ Δ) [θ.NoOptVal] (u u' : ℕ) (T : VarType)
+    (h : Δ (.root (.free u')) = none) : (θ.renameTm u u' T h).NoOptVal :=
+  inferInstanceAs ((θ.mono _).set _ _).NoOptVal
 
 /-- The index map `renameTm` coheres with. -/
 def renameTmIdx (σ : Signature) (ι : VarSymb → VarSymb) {Δ : Ctx} (u u' : ℕ) (T : VarType)
@@ -189,6 +199,10 @@ theorem at_renameTm_root (θ : Subst σ Δ) (u u' : ℕ) (T : VarType)
 def pairSplit (θ : Subst σ Δ) (u₁ u₂ z : ℕ) : Subst σ Δ :=
   (θ.set (.free u₁) ((θ (.root (.free z))).proj .fst)).set (.free u₂)
     ((θ (.root (.free z))).proj .snd)
+
+instance noOptVal_pairSplit (θ : Subst σ Δ) [θ.NoOptVal] (u₁ u₂ z : ℕ) :
+    (θ.pairSplit u₁ u₂ z).NoOptVal :=
+  inferInstanceAs ((θ.set _ _).set _ _).NoOptVal
 
 def pairSplitIdx (ι : VarSymb → VarSymb) (θ : Subst σ Δ) (u₁ u₂ z : ℕ) : VarSymb → VarSymb :=
   setIdx (setIdx ι (.free u₁) ((θ (.root (.free z))).proj .fst)) (.free u₂)
@@ -675,14 +689,62 @@ theorem WFF.subst_diaIn_mono {ι : VarSymb → VarSymb} {Γ Δ : Ctx} (θ : Subs
 theorem WFF.subst_optIn_mono {ι : VarSymb → VarSymb} {Γ Δ : Ctx} (θ : Subst σ Δ)
     (hθ : Subst.Ok Γ θ) (hc : Subst.Coh ι Γ θ) (hO : ModalSys.Opt = true) {y : VarSymb}
     {X : VarType} (hy : Γ.wit y = some X) (hΓ : Γ.SlotsFrom 0) (hΔ : Δ.SlotsFrom 0)
-    (hΔo : (Δ.optIn (ι y)).SlotsFrom 0) (χ : WFF σ Γ 0) :
-    WFF.subst ι (θ.optIn y (ι y)) (Subst.ok_optIn hθ hO hy (hc.wit hO y X hy []))
-        (Subst.coh_optIn hθ hc hO hy) (hΓ.optIn y) hΔo (WFF.mono (Ctx.le_optIn Γ y) χ) =
+    (hΔo : (Δ.optIn (ι y)).SlotsFrom 0) (hwt : (θ.wit y).isWit = true) (χ : WFF σ Γ 0) :
+    WFF.subst ι (θ.optIn y (ι y))
+        (Subst.ok_optIn hθ hO hy (hc.wit hO y X hy [] (WitE.lands_nil hwt)) hwt)
+        (Subst.coh_optIn hθ hc hO hy hwt) (hΓ.optIn y) hΔo (WFF.mono (Ctx.le_optIn Γ y) χ) =
       WFF.mono (Ctx.le_optIn Δ (ι y)) (WFF.subst ι θ hθ hc hΓ hΔ χ) :=
   WFF.subst_mono_eq _ _ θ hθ hc (θ.optIn y (ι y)) _ _ hΓ (hΓ.optIn y) hΔ hΔo
     ⟨fun v T hv => (by
-      rw [Subst.optIn_eq_mono θ hc hO hy v T hv, Subst.at_mono]
+      rw [Subst.optIn_eq_mono θ hc hO hy hwt v T hv, Subst.at_mono]
       exact .refl _), fun _ _ _ _ => .refl _⟩ χ
+
+/-- Substituting into the body of `◇⁰_y` read at a present value, weakened, is substituting. -/
+theorem WFF.subst_optVal_mono {ι : VarSymb → VarSymb} {Γ Δ : Ctx} (θ : Subst σ Δ)
+    (hθ : Subst.Ok Γ θ) (hc : Subst.Coh ι Γ θ) (hO : ModalSys.Opt = true) {y : VarSymb}
+    {X : VarType} (hy : Γ.wit y = some X) (hv : (θ.wit y).isVal = true) (hΓ : Γ.SlotsFrom 0)
+    (hΔ : Δ.SlotsFrom 0) (χ : WFF σ Γ 0) :
+    WFF.subst ι (θ.optVal y) (Subst.ok_optVal hθ hO hy hv) (Subst.coh_optVal hθ hc hO hy hv)
+        (hΓ.optIn y) hΔ (WFF.mono (Ctx.le_optIn Γ y) χ) =
+      WFF.subst ι θ hθ hc hΓ hΔ χ :=
+  (WFF.subst_mono_eq _ (Ctx.Le.refl Δ) θ hθ hc (θ.optVal y) _ _ hΓ (hΓ.optIn y) hΔ hΔ
+    ⟨fun v T hv' => (by
+      rw [Subst.at_optVal_of hc hO hy hv v T hv', Subst.at_mono, SubE.mono_refl]
+      exact .refl _), fun _ y' X' _ => by
+        change WitE.Sim X' (θ.wit y') ((θ.wit y').mono (Ctx.Le.refl Δ))
+        rw [WitE.mono_refl]
+        exact .refl _⟩ χ).trans (WFF.mono_refl _ _)
+
+/-- `χ` from `¬¬χ`, by excluded middle. -/
+def Proof.ofNotNot {Γ : Ctx} {Δ : List (WFF σ Γ 0)} {χ : WFF σ Γ 0} (h : χ.neg.neg ∈ Δ) :
+    Proof σ Γ Δ χ :=
+  .or_elim (.lem χ) (Proof.lookup List.mem_cons_self)
+    (.bot_elim χ (.imp_elim (Proof.lookup (List.mem_cons_of_mem _ h))
+      (Proof.lookup List.mem_cons_self)))
+
+/-- Discharge hypotheses each provable from the rest. -/
+def Proof.cutAll {Γ : Ctx} {H : List (WFF σ Γ 0)} {φ : WFF σ Γ 0} :
+    (L : List (WFF σ Γ 0)) → (∀ χ ∈ L, Proof σ Γ H χ) → Proof σ Γ (L ++ H) φ → Proof σ Γ H φ
+  | [], _, p => p
+  | χ :: L, h, p =>
+      Proof.cutAll L (fun χ' hχ' => h χ' (List.mem_cons_of_mem _ hχ'))
+        (Proof.cut p (Proof.ofSubset (fun _ hx => List.mem_append_right _ hx)
+          (h χ List.mem_cons_self)))
+
+/-- Hypotheses may be weakened to their double negations. -/
+def Proof.dneHyps {Γ : Ctx} {ψ₀ φ : WFF σ Γ 0} (L R : List (WFF σ Γ 0))
+    (p : Proof σ Γ (ψ₀ :: (L ++ R)) φ) :
+    Proof σ Γ (ψ₀ :: (L.map (fun χ => χ.neg.neg) ++ R)) φ :=
+  Proof.cutAll L
+    (fun χ hχ => Proof.ofNotNot (List.mem_cons_of_mem _ (List.mem_append_left _
+      (List.mem_map_of_mem hχ))))
+    (Proof.ofSubset (fun x hx => by
+      rcases List.mem_cons.mp hx with rfl | hx
+      · exact List.mem_append_right _ List.mem_cons_self
+      · rcases List.mem_append.mp hx with hx | hx
+        · exact List.mem_append_left _ hx
+        · exact List.mem_append_right _ (List.mem_cons_of_mem _ (List.mem_append_right _ hx)))
+      p)
 
 /-- Substituting into the identity view of `y`, weakened, is weakening the substituted formula. -/
 theorem WFF.subst_optInT_mono {ι : VarSymb → VarSymb} {Γ Δ : Ctx} (θ : Subst σ Δ)
@@ -716,9 +778,11 @@ theorem WFF.subst_diaOpt_mono {ι : VarSymb → VarSymb} {Γ Δ : Ctx} {d d' : �
     (φ : WFF σ (Γ.diaIn u) d) :
     WFF.subst ι (θ.box.optIn u (ι u))
         (Subst.ok_optIn (Subst.ok_box hθ) hO (Ctx.boxIn_wit.mpr ⟨hO, hk, hu⟩)
-          ((Subst.coh_box hθ hc).wit hO u X (Ctx.boxIn_wit.mpr ⟨hO, hk, hu⟩) []))
+          ((Subst.coh_box hθ hc).wit hO u X (Ctx.boxIn_wit.mpr ⟨hO, hk, hu⟩) []
+            (WitE.lands_nil (SubE.isWit_toWit hO hk (Subst.okRef_at hθ hu))))
+          (SubE.isWit_toWit hO hk (Subst.okRef_at hθ hu)))
         (Subst.coh_optIn (Subst.ok_box hθ) (Subst.coh_box hθ hc) hO
-          (Ctx.boxIn_wit.mpr ⟨hO, hk, hu⟩))
+          (Ctx.boxIn_wit.mpr ⟨hO, hk, hu⟩) (SubE.isWit_toWit hO hk (Subst.okRef_at hθ hu)))
         (hΓ.boxIn.optIn u) hΔo (WFF.mono (Ctx.le_diaIn_boxIn_optIn hO hu hk) φ) =
       WFF.mono (Ctx.le_diaIn_boxIn_optIn hO hY hk)
         (WFF.subst ι (θ.dia u (ι u)) (Subst.ok_dia hθ ⟨X, hu⟩ hw) (Subst.coh_dia hθ hc ⟨X, hu⟩)
@@ -819,6 +883,10 @@ theorem WFF.subst_diaOpt {ι : VarSymb → VarSymb} {Γ Δ : Ctx} {d d' : ℕ} (
         absurd (Ctx.boxIn_wit.mp hy).2.1 (by rw [hk]; decide)⟩ φ
   · have hk' : ModalSys.keepOpt = false := Bool.eq_false_iff.mpr hk
     rw [WFF.diaOpt_arrow hO u hu φ hk', WFF.diaOpt_arrow hO (ι u) hwu _ hk']
+    have hwt : (θ.box.wit u).isWit = true := SubE.isWit_toWit hO hk' (Subst.okRef_at hθ hX)
+    change (WFF.box (WFF.subst ι θ.box (Subst.ok_box hθ) (Subst.coh_box hθ hc) hΓ.boxIn hΔ.boxIn
+      (WFF.optx hO .arrow u _ (WFF.mono _ φ))).neg).neg = _
+    rw [WFF.subst_optx_wit _ _ _ _ _ _ hO u _ _ hwt]
     exact congrArg (fun χ => (WFF.box (WFF.optx hO .arrow (ι u) _ χ).neg).neg)
       (WFF.subst_diaOpt_mono θ hθ hc hO hk' hX hw hY hΓ (hΔ.diaIn _) (hΔ.boxIn.optIn _) φ)
 
@@ -3463,26 +3531,66 @@ def Proof.subst {σ : Signature} : {Γ : Ctx} → {Δs : List (WFF σ Γ 0)} →
       .dia_bot (ι x) hwx (Proof.subst p θ hθ hc hΓ)
   | _, _, _, .D_box hD p, _, _, _, θ, hθ, hc, hΓ => .D_box hD (Proof.subst p θ hθ hc hΓ)
   | _, _, _, @Proof.K_opt _ _ _ hO .arrow y hy Δ₁ Δ₂ φ ψ p, Γ', _, ι, θ, hθ, hc, hΓ =>
-      have hwy : ∃ X, Γ'.wit (ι y) = some X :=
-        hy.elim fun X hX => WitE.wit_of (hθ.wit hO y X hX) (hc.wit hO y X hX [])
-      have hθy := hy.elim fun X hX => Subst.ok_optIn hθ hO hX (hc.wit hO y X hX [])
-      have hcy := hy.elim fun _ hX => Subst.coh_optIn hθ hc hO hX
-      have ih := Proof.subst p (θ.optIn y (ι y)) hθy hcy (hΓ.optIn y)
-      Proof.castHyps
-        (by
-          simp only [List.map_cons, List.map_append, List.map_map]
-          rfl)
-        (Proof.K_opt (Γ := Γ') hO .arrow (ι y) hwy
-          (Δ₁ := Δ₁.map (WFF.subst ι θ hθ hc hΓ Ctx.NoSlots.slots))
-          (Δ₂ := Δ₂.map (WFF.subst ι (θ.optIn y (ι y)) hθy hcy (hΓ.optIn y) Ctx.NoSlots.slots))
+      if hwt : (θ.wit y).isWit = true then
+        have hwy : ∃ X, Γ'.wit (ι y) = some X :=
+          hy.elim fun X hX => WitE.wit_of (hθ.wit hO y X hX) hwt
+            (hc.wit hO y X hX [] (WitE.lands_nil hwt))
+        have hθy := hy.elim fun X hX =>
+          Subst.ok_optIn hθ hO hX (hc.wit hO y X hX [] (WitE.lands_nil hwt)) hwt
+        have hcy := hy.elim fun _ hX => Subst.coh_optIn hθ hc hO hX hwt
+        have ih := Proof.subst p (θ.optIn y (ι y)) hθy hcy (hΓ.optIn y)
+        Proof.conv (WFF.subst_optx_wit _ _ _ _ _ _ hO y hy φ hwt).symm
           (Proof.castHyps
             (by
-              obtain ⟨X, hX⟩ := hy
               simp only [List.map_cons, List.map_append, List.map_map]
-              congr 2
-              exact List.map_congr_left fun χ _ =>
-                WFF.subst_optIn_mono θ hθ hc hO hX hΓ Ctx.NoSlots.slots Ctx.NoSlots.slots χ)
-            ih))
+              refine congrArg₂ List.cons (WFF.subst_optx_wit _ _ _ _ _ _ hO y hy ψ hwt).symm ?_
+              refine congrArg (fun L => L ++ List.map _ Δ₁) ?_
+              exact List.map_congr_left fun χ (_ : χ ∈ Δ₂) =>
+                (congrArg WFF.neg (WFF.subst_optx_wit _ _ _ _ _ _ hO y hy χ.neg hwt)).symm)
+            (Proof.K_opt (Γ := Γ') hO .arrow (ι y) hwy
+              (Δ₁ := Δ₁.map (WFF.subst ι θ hθ hc hΓ Ctx.NoSlots.slots))
+              (Δ₂ := Δ₂.map (WFF.subst ι (θ.optIn y (ι y)) hθy hcy (hΓ.optIn y)
+                Ctx.NoSlots.slots))
+              (Proof.castHyps
+                (by
+                  obtain ⟨X, hX⟩ := hy
+                  simp only [List.map_cons, List.map_append, List.map_map]
+                  congr 2
+                  exact List.map_congr_left fun χ _ =>
+                    WFF.subst_optIn_mono θ hθ hc hO hX hΓ Ctx.NoSlots.slots Ctx.NoSlots.slots
+                      hwt χ)
+                ih)))
+      else if hv : (θ.wit y).isVal = true then
+        have hwt₀ : (θ.wit y).isWit = false := Bool.eq_false_iff.mpr hwt
+        have hθy := hy.elim fun _ hX => Subst.ok_optVal hθ hO hX hv
+        have hcy := hy.elim fun _ hX => Subst.coh_optVal hθ hc hO hX hv
+        have ih := Proof.subst p (θ.optVal y) hθy hcy (hΓ.optIn y)
+        Proof.conv (WFF.subst_optx_val _ _ _ _ _ _ hO y hy φ hwt₀ hv).symm
+          (Proof.castHyps
+            (by
+              simp only [List.map_cons, List.map_append, List.map_map]
+              refine congrArg₂ List.cons
+                (WFF.subst_optx_val _ _ _ _ _ _ hO y hy ψ hwt₀ hv).symm ?_
+              refine congrArg (fun L => L ++ List.map _ Δ₁) ?_
+              exact List.map_congr_left fun χ (_ : χ ∈ Δ₂) =>
+                (congrArg WFF.neg (WFF.subst_optx_val _ _ _ _ _ _ hO y hy χ.neg hwt₀ hv)).symm)
+            (Proof.dneHyps
+              (Δ₂.map (WFF.subst ι (θ.optVal y) hθy hcy (hΓ.optIn y) Ctx.NoSlots.slots))
+              (Δ₁.map (WFF.subst ι θ hθ hc hΓ Ctx.NoSlots.slots))
+              (Proof.castHyps
+                (by
+                  obtain ⟨X, hX⟩ := hy
+                  simp only [List.map_cons, List.map_append, List.map_map]
+                  congr 2
+                  exact List.map_congr_left fun χ _ =>
+                    WFF.subst_optVal_mono θ hθ hc hO hX hv hΓ Ctx.NoSlots.slots χ)
+                ih)))
+      else
+        have hwt₀ : (θ.wit y).isWit = false := Bool.eq_false_iff.mpr hwt
+        have hv₀ : (θ.wit y).isVal = false := Bool.eq_false_iff.mpr hv
+        Proof.conv (WFF.subst_optx_absent _ _ _ _ _ _ hO y hy φ hwt₀ hv₀).symm
+          (Proof.lookup (List.mem_map.mpr ⟨_, List.mem_cons_self,
+            WFF.subst_optx_absent _ _ _ _ _ _ hO y hy ψ hwt₀ hv₀⟩))
   | _, _, _, @Proof.K_opt _ _ _ hO .ident y hy Δ₁ Δ₂ φ ψ p, Γ', _, ι, θ, hθ, hc, hΓ =>
       have hwy : ∃ X, Γ'.witT (ι y) = some X :=
         hy.elim fun X hX => by
@@ -3510,9 +3618,19 @@ def Proof.subst {σ : Signature} : {Γ : Ctx} → {Δs : List (WFF σ Γ 0)} →
                 WFF.subst_optInT_mono θ hθ hc hX hΓ Ctx.NoSlots.slots Ctx.NoSlots.slots χ)
             ih))
   | _, _, _, .opt_bot hO .arrow y hy p, _, _, ι, θ, hθ, hc, hΓ =>
-      .opt_bot hO .arrow (ι y)
-        (hy.elim fun X hX => WitE.wit_of (hθ.wit hO y X hX) (hc.wit hO y X hX []))
-        (Proof.subst p θ hθ hc hΓ)
+      if hwt : (θ.wit y).isWit = true then
+        .opt_bot hO .arrow (ι y)
+          (hy.elim fun X hX => WitE.wit_of (hθ.wit hO y X hX) hwt
+            (hc.wit hO y X hX [] (WitE.lands_nil hwt)))
+          (Proof.conv (WFF.subst_optx_wit _ _ _ _ _ _ hO y hy .bot hwt)
+            (Proof.subst p θ hθ hc hΓ))
+      else if hv : (θ.wit y).isVal = true then
+        Proof.conv (WFF.subst_optx_val _ _ _ _ _ _ hO y hy .bot (Bool.eq_false_iff.mpr hwt) hv)
+          (Proof.subst p θ hθ hc hΓ)
+      else
+        Proof.conv (WFF.subst_optx_absent _ _ _ _ _ _ hO y hy .bot (Bool.eq_false_iff.mpr hwt)
+            (Bool.eq_false_iff.mpr hv))
+          (Proof.subst p θ hθ hc hΓ)
   | _, _, _, .opt_bot hO .ident y hy p, _, _, ι, θ, hθ, hc, hΓ =>
       .opt_bot hO .ident (ι y)
         (hy.elim fun X hX => by
@@ -3521,14 +3639,27 @@ def Proof.subst {σ : Signature} : {Γ : Ctx} → {Δs : List (WFF σ Γ 0)} →
           exact ⟨Y, Ctx.witT_of hT hO' hY⟩)
         (Proof.subst p θ hθ hc hΓ)
   | _, _, _, @Proof.opt_reopen _ _ _ _ hO .arrow y hy ψ p, Γ', _, ι, θ, hθ, hc, hΓ =>
-      Proof.conv
-        (by
-          obtain ⟨X, hX, hXd⟩ := hy
-          exact congrArg (WFF.optx hO .arrow (ι y) _)
-            (WFF.subst_optIn_mono θ hθ hc hO hX hΓ Ctx.NoSlots.slots Ctx.NoSlots.slots ψ).symm)
-        (Proof.opt_reopen hO .arrow (ι y)
-          (hy.elim fun X h => hc.openedTo hO y X (ι y) h.1 h.2 (hc.wit hO y X h.1 []))
-          (Proof.subst p θ hθ hc hΓ))
+      if hwt : (θ.wit y).isWit = true then
+        Proof.conv
+          (by
+            obtain ⟨X, hX, hXd⟩ := hy
+            rw [WFF.subst_optx_wit _ _ _ _ _ _ hO y _ _ hwt]
+            exact congrArg (WFF.optx hO .arrow (ι y) _)
+              (WFF.subst_optIn_mono θ hθ hc hO hX hΓ Ctx.NoSlots.slots Ctx.NoSlots.slots hwt
+                ψ).symm)
+          (Proof.opt_reopen hO .arrow (ι y)
+            (hy.elim fun X h => hc.openedTo hO y X (ι y) h.1 h.2
+              (hc.wit hO y X h.1 [] (WitE.lands_nil hwt)) hwt)
+            (Proof.subst p θ hθ hc hΓ))
+      else
+        have hv : (θ.wit y).isVal = true := hy.elim fun X h =>
+          (Subst.isWit_or_isVal_of_opened hθ hc hO h.1 h.2).resolve_left hwt
+        Proof.conv
+          (by
+            obtain ⟨X, hX, hXd⟩ := hy
+            rw [WFF.subst_optx_val _ _ _ _ _ _ hO y _ _ (Bool.eq_false_iff.mpr hwt) hv]
+            exact (WFF.subst_optVal_mono θ hθ hc hO hX hv hΓ Ctx.NoSlots.slots ψ).symm)
+          (Proof.subst p θ hθ hc hΓ)
   | _, _, _, @Proof.opt_reopen _ _ _ _ hO .ident y hy ψ p, Γ', _, ι, θ, hθ, hc, hΓ =>
       Proof.conv
         (by
