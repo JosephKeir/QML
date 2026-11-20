@@ -20475,3 +20475,56 @@ make the witness block (`childE`, `birthWit`) and realisation steps the root's w
   lemmas (B) uses from GChild, GLocal and GLift.
 * Next: (C) the realisation (`Split_W`, `gabs` at `r·p ↦ absent` with idempotence, commutation,
   the child-side readings, `grealise_consistent` with witnesses).
+
+**§12.57, step 3 (C): the code plan (2026-11-20).**  `r : A` the parent's new root, `W` its
+witnesses in the view `V = (Γs + r).boxIn` (one per `p ∈ A.diaPaths`), the child's new context
+`Γt + z` followed by one `addWit` per witness (`realE`).
+* *(C1) Readings and substitutions commute.*  `Subst.updWit θ y e` (θ with `y`'s witness entry
+  `e`; index map as `setWitIdx`, so `setWit` is the identity's case), `ok`/`coh`.  Two
+  composition facts, by `subst_comp` and `Sim`: reading then substituting is substituting with the
+  entry pushed (`subst θ (subst (setWit y e) ψ) = subst (θ.updWit y (e.comp θ)) ψ`); substituting
+  then reading a fresh witness root is substituting with the entry replaced
+  (`subst (fillWit u a) (subst θ ψ) = subst (θ.updWit y a) ψ` when `θ.wit y = .ren (root u)`
+  and nothing else of `θ` involves `u`).
+* *(C2) `Split_W ψ`*, by recursion on `W` over a context that grows by fresh frees:
+  `Split_[] ψ = ψ`, `Split_(y :: W) ψ = Split_W (ψ[⊥/y]) ∨ ∃ bindFree c (Split_W (ψ[c/y]))`.
+  `Proof [ψ] (Split_W ψ)` by `witSplit` (witness facts dropped) and induction; invariance of
+  `Split_W ψ` under reading any `y ∈ W` (idempotence, and readings at different witnesses commute).
+* *(C3) `gabsW`*: `gabs` with `r·p ↦ .absent`; `instantiate (gtup r) (gabsW χ) = χ` for `χ`
+  invariant under those readings (so for `Split_W ψ`).
+* *(C4) The child side*, by induction on `W`, outermost witness first: if `N, subst θ ψ ⊢ ⊥` over
+  the child context with `W`'s witness roots, `θ` sending each `y ∈ W` to its root, then
+  `N, subst θ₀ (Split_W ψ) ⊢ ⊥` over the context without them.  Each step: `Proof.fillWit` at
+  `.absent` and (after weakening a fresh `e` under the witness roots, `Proof.mono`) at `.val e`,
+  the commutation of (C1), the induction hypothesis, `ex_elim`, `or_elim`.
+* *(C5)* `grealise_consistentW`: `list_reduce`; `□ψ ⊢ □ Split_W ψ`; `∃`-introduction at the
+  tuple (C3); the transfer along `eSW`; Henkin at `z`; against (C4).
+
+**§12.57, step 3 (C1)-(C3) built (2026-11-20, uncommitted).**
+* *(C1) `QML_v12m_WitRead`.*  ⭐`Subst.updWit θ y e` (index map `updIdx`: along the paths where
+  `e` has an address, `e`'s indices, by choice), `ok_updWit`, `coh_updWit` under ⭐`Ctx.LandsFree`
+  (`landsFree_of_contentFree` for an absence or a value).  ⭐`WFF.subst_setWit_comp`: reading at
+  an absence or a value (landing in any larger context), then substituting, is substituting with
+  the entry pushed (`WitE.okW_comp_nw`).  ⭐`WFF.fillWit_subst`: substituting with `y` sent to a
+  fresh witness root, then reading the root, is substituting with `y` sent to the reading
+  (`SubE.comp_fillWit_mono`, `Term.subst_fillWit_mono`; the other witness entries no `.tm`).
+* *(C2) `QML_v12m_WitSplitW`.*  `Ctx.ContentFree.insert`, `Ctx.WitsOK`; ⭐`WFF.split` (recursion on
+  the witness list, the name `e` the context's next fresh free variable) and ⭐`Proof.split`.
+* *(C3), generic part (same file).*  Plain idempotence is not enough with several witnesses: the
+  abstraction sends all of `r`'s witnesses to `.absent` at once.  So ⭐`Subst.SimOff Γ S θ θ'`
+  (agreement up to η off the witnesses in `S`) and ⭐`WFF.Indep S χ` (substitutions agreeing off
+  `S` give the same instance), with `indep_empty`, `anti`, `or`, `ex_bindFree` (`SimOff.rename`),
+  `atAbsent`, `atVal` (`SimOff.restrict`, `.updWit`, lemma (a)), ⭐`WFF.Indep.split`: the split is
+  independent of its witnesses' entries.  (A typed alternative, readings landing in a context with
+  the witness dropped, was rejected: it needs `insert` and the drop to commute as contexts, i.e.
+  casts along `Ctx` equalities.)
+* *(C3), G part: `QML_v12m_GAbsWit`.*  ⭐`rWits` (a new root's witnesses, gated by `arrowWit`),
+  `rWits_ok`, `mem_rWits`; `itemSW` (`gabs`'s item substitution, `r·p ↦ .absent`, older witnesses
+  kept, index map `itemIdx` unchanged), `ok_`/`coh_itemSW`; ⭐`gabsW`; `absR` (the identity with
+  `r·p ↦ .absent`); ⭐`instantiate_gtup_gabsW` (instantiating back gives the reading at absence);
+  ⭐`instantiate_gtup_gabsW_split` (for `split` over `rWits`, the formula itself).
+* *Next, (C4)*, generic: `Ctx.addWits` (one `addWit` per realised witness, outermost first), the
+  translation built by `updWit` over `mono` (`Subst.buildR`), and the child-side lemma by
+  induction (outermost witness read first; for a value, `Proof.mono` puts the fresh name under
+  the witness roots, then `Proof.fillWit`, lemmas (b) and (a), the induction hypothesis,
+  `ex_elim`, `or_elim`).  Then (C5).

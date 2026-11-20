@@ -956,4 +956,9 @@ x.keep under keepOpt needs collapse 0 ∘ shift 0 = id on terms), then the rest 
   (uncommitted): QML_v12m_GChildWit (top module): birthWit_surj, gchildArrowW, gpullSW/pullWit,
   gpullIdxW, subst_gpull_childW, gchild_consistentW (any flags).  (E) begun: GSyntax, GItems, GAbs
   without NoArrowWit as section instance (kept as binder on the witness-free view substitutions
-  and gabs).  Docs §12.57 'step 3 (B) built'.  NEXT: (C) the realisation.
+  and gabs).  Docs §12.57 'step 3 (B) built'.  Committed 6719e06.  (C) PLAN in §12.57 '(C): the
+  code plan'.  (C1)-(C3) BUILT (uncommitted, strict 56 green): QML_v12m_WitRead (updWit/updIdx,
+  LandsFree, subst_setWit_comp (a), fillWit_subst (b)); QML_v12m_WitSplitW (WFF.split,
+  Proof.split; SimOff, WFF.Indep, Indep.split — generalised idempotence, user's 'absent +
+  idempotence' choice); QML_v12m_GAbsWit (rWits, itemSW, gabsW, absR,
+  instantiate_gtup_gabsW_split).  NEXT: (C4) child side (addWits, buildR, induction), (C5).
