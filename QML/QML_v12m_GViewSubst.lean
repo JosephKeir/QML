@@ -157,9 +157,9 @@ section ViewTuple
 variable [ModalSys.NoOpt]
 
 /-- Every declared address of a world language's `◇` view has one level step. -/
-theorem levels_diaIn_ctxOf {l : List VarType} {x : VarSymb}
-    {X : VarType} (hx : (ctxOf l).ref x = some (.VTypeDia X)) :
-    ∀ v T, v.lastProj = false → (ctxOf l).diaIn x v = some T → Step.levels v.path = 1 := by
+theorem levels_diaIn_ctxOf {Γ : Ctx} [hf : Γ.Flat] {x : VarSymb}
+    {X : VarType} (hx : Γ.ref x = some (.VTypeDia X)) :
+    ∀ v T, v.lastProj = false → Γ.diaIn x v = some T → Step.levels v.path = 1 := by
   intro v T _ hv
   have one : ∀ (u : VarSymb) (s : Step), PPath u.path → s.isProj = false →
       Step.levels (VarSymb.step u s).path = 1 := fun u s hu hs => by
@@ -173,9 +173,9 @@ theorem levels_diaIn_ctxOf {l : List VarType} {x : VarSymb}
       cases this
   | .step u .dia, hv =>
       obtain ⟨-, rfl, -⟩ := Ctx.diaIn_dia hv
-      exact one u .dia (reach_ppath hx).1 rfl
-  | .step u .keep, hv => exact one u .keep (reach_ppath (Ctx.boxIn_keep hv).2.1).1 rfl
-  | .step u .box, hv => exact one u .box (reach_ppath (Ctx.boxIn_box hv).2).1 rfl
+      exact one u .dia (reach_ppathC hf hx).1 rfl
+  | .step u .keep, hv => exact one u .keep (reach_ppathC hf (Ctx.boxIn_keep hv).2.1).1 rfl
+  | .step u .box, hv => exact one u .box (reach_ppathC hf (Ctx.boxIn_box hv).2).1 rfl
   | .root _, hv => cases hv
   | .step _ .fst, hv => cases hv
   | .step _ .snd, hv => cases hv
@@ -210,9 +210,9 @@ theorem diaIn_boxIn_of_ne {Γ : Ctx} {z v : VarSymb} {T : VarType} (hv : Γ.diaI
   | .step _ .here, hv => exact hv
 
 /-- The edge's entry at the content of a root lifted to a view tuple: the tuple's body. -/
-theorem at_keep_dia_viewTuple (hF : ModalSys.Four = true) {l : List VarType} {Δ : Ctx}
-    (hle : (ctxOf l).Le Δ) {z x : VarSymb} {Z : VarType}
-    (hz : (ctxOf l).ref z = some (.VTypeDia Z)) (E : Subst σ Δ)
+theorem at_keep_dia_viewTuple (hF : ModalSys.Four = true) {l : List Entry} {Δ : Ctx}
+    (hle : (ctxOfE l).Le Δ) {z x : VarSymb} {Z : VarType}
+    (hz : (ctxOfE l).ref z = some (.VTypeDia Z)) (E : Subst σ Δ)
     (hent : E.at (.step x .keep) =
       .tm (Term.mono hle (GArrow.viewTuple (σ := σ) hF l z Z hz).2.2.2)) :
     (E.dia (.step x .keep) z).at (.step (.step x .keep) .dia) =
@@ -235,34 +235,34 @@ theorem at_keep_dia_viewTuple (hF : ModalSys.Four = true) {l : List VarType} {Δ
     for the lifted root's kept item is the view tuple; read at the shifted pull-back, the edge sends
     `z.dia` and each item of the `□` view to its η-expansion, so the composite is the identity up to
     η. -/
-theorem subst_shift_pullS (hF : ModalSys.Four = true) {l l' : List VarType} {Δ : Ctx}
-    (hle : (ctxOf l).Le Δ) {z x : VarSymb} {Z : VarType}
-    (hz : (ctxOf l).ref z = some (.VTypeDia Z))
-    (hx : (ctxOf l').ref x = some (.VTypeDia (.VTypeProd Z (itemsTy (boxItems l)))))
-    {ι : VarSymb → VarSymb} (E : Subst σ Δ) (hE : Subst.Ok (ctxOf l').boxIn E)
-    (hcE : Subst.Coh ι (ctxOf l').boxIn E)
+theorem subst_shift_pullS (hF : ModalSys.Four = true) {l l' : List Entry} {Δ : Ctx}
+    (hle : (ctxOfE l).Le Δ) {z x : VarSymb} {Z : VarType}
+    (hz : (ctxOfE l).ref z = some (.VTypeDia Z))
+    (hx : (ctxOfE l').ref x = some (.VTypeDia (.VTypeProd Z (itemsTy (boxItems l)))))
+    {ι : VarSymb → VarSymb} (E : Subst σ Δ) (hE : Subst.Ok (ctxOfE l').boxIn E)
+    (hcE : Subst.Coh ι (ctxOfE l').boxIn E)
     (hent : E.at (.step x .keep) =
       .tm (Term.mono hle (GArrow.viewTuple (σ := σ) hF l z Z hz).2.2.2))
-    {A : VarType} {a : Ann A} (u : Term σ ((ctxOf l).diaIn z) A a) :
+    {A : VarType} {a : Ann A} (u : Term σ ((ctxOfE l).diaIn z) A a) :
     (⟨_, Term.subst ι E hE hcE (Term.diatm (.step x .keep) (Ctx.exists_keep_dia hF ⟨_, hx⟩)
-        (Term.shift (Ctx.shifts_diaIn_keep hF (ctxOf l') x)
+        (Term.shift (Ctx.shifts_diaIn_keep hF (ctxOfE l') x)
           (Term.subst (pullIdx l z x) (pullS l z x) (ok_pullS hF hz hx) (coh_pullS hF hz hx)
             u)))⟩ : Σ b, Term σ Δ (.VTypeDia A) b) =
       ⟨_, Term.mono hle (Term.diatm z ⟨Z, hz⟩ u)⟩ := by
-  have hxk : (ctxOf l').boxIn.ref (.step x .keep) =
+  have hxk : (ctxOfE l').boxIn.ref (.step x .keep) =
       some (.VTypeDia (.VTypeProd Z (itemsTy (boxItems l)))) :=
     Ctx.ref_keep_of' hF hx VarType.keepable_dia
   have hwz : ι (.step x .keep) = z := by
     have := hcE _ _ hxk []
     rw [hent] at this
     exact this.symm
-  have C := Ctx.shifts_diaIn_keep hF (ctxOf l') x
+  have C := Ctx.shifts_diaIn_keep hF (ctxOfE l') x
   have hlv := levels_diaIn_ctxOf hx
   have key : ∀ (y : VarSymb) (_hy : y = z) (P : ∃ Y, Δ.ref y = some (.VTypeDia Y))
-      (p : Subst.Ok ((ctxOf l').boxIn.diaIn (.step x .keep)) (E.dia (.step x .keep) y))
-      (q : Subst.Coh ι ((ctxOf l').boxIn.diaIn (.step x .keep)) (E.dia (.step x .keep) y)),
+      (p : Subst.Ok ((ctxOfE l').boxIn.diaIn (.step x .keep)) (E.dia (.step x .keep) y))
+      (q : Subst.Coh ι ((ctxOfE l').boxIn.diaIn (.step x .keep)) (E.dia (.step x .keep) y)),
       (⟨_, Term.diatm y P (Term.subst ι (E.dia (.step x .keep) y) p q
-          (Term.shift (Ctx.shifts_diaIn_keep hF (ctxOf l') x)
+          (Term.shift (Ctx.shifts_diaIn_keep hF (ctxOfE l') x)
             (Term.subst (pullIdx l z x) (pullS l z x) (ok_pullS hF hz hx)
               (coh_pullS hF hz hx) u)))⟩ : Σ b, Term σ Δ (.VTypeDia A) b) =
         ⟨_, Term.mono hle (Term.diatm z ⟨Z, hz⟩ u)⟩ := by
@@ -271,7 +271,7 @@ theorem subst_shift_pullS (hF : ModalSys.Four = true) {l l' : List VarType} {Δ 
     refine sig_diatm ?_
     have okA := Subst.ok_atShift C p
     have cohA := Subst.coh_atShift C p q hlv
-    have hsim : Subst.Sim ((ctxOf l).diaIn z) (Subst.idS σ (Δ.diaIn z))
+    have hsim : Subst.Sim ((ctxOfE l).diaIn z) (Subst.idS σ (Δ.diaIn z))
         ((pullS l z x).comp (Subst.atShift (E.dia (.step x .keep) z)) okA cohA) := by
       refine Subst.sim_of (hwit := fun _ _ _ _ => by wit_refl) fun v T _ hv => ?_
       change SubE.Sim T (.ren v) ((pullS l z x v).comp _ okA cohA)
@@ -323,8 +323,8 @@ theorem subst_shift_pullS (hF : ModalSys.Four = true) {l l' : List VarType} {Δ 
 end ViewTuple
 
 /-- Every declared address of a world language's `□` view has one level step. -/
-theorem levels_boxIn_ctxOf {l : List VarType} :
-    ∀ v T, v.lastProj = false → (ctxOf l).boxIn v = some T → Step.levels v.path = 1 := by
+theorem levels_boxIn_ctxOf {Γ : Ctx} [hf : Γ.Flat] :
+    ∀ v T, v.lastProj = false → Γ.boxIn v = some T → Step.levels v.path = 1 := by
   intro v T _ hv
   have one : ∀ (u : VarSymb) (s : Step), PPath u.path → s.isProj = false →
       Step.levels (VarSymb.step u s).path = 1 := fun u s hu hs => by
@@ -332,8 +332,8 @@ theorem levels_boxIn_ctxOf {l : List VarType} :
     rw [Step.levels_append, levels_ppath hu]
     simp [Step.levels, hs]
   match v, hv with
-  | .step u .keep, hv => exact one u .keep (reach_ppath (Ctx.boxIn_keep hv).2.1).1 rfl
-  | .step u .box, hv => exact one u .box (reach_ppath (Ctx.boxIn_box hv).2).1 rfl
+  | .step u .keep, hv => exact one u .keep (reach_ppathC hf (Ctx.boxIn_keep hv).2.1).1 rfl
+  | .step u .box, hv => exact one u .box (reach_ppathC hf (Ctx.boxIn_box hv).2).1 rfl
   | .root _, hv => cases hv
   | .step _ .fst, hv => cases hv
   | .step _ .snd, hv => cases hv
@@ -347,8 +347,8 @@ section ViewTupleBox
 variable [ModalSys.NoOpt]
 
 /-- The edge's entry at the shifted contents of a root lifted to the `□` view tuple: the tuple. -/
-theorem at_inner_boxTuple (hF : ModalSys.Four = true) {l : List VarType} {Δ : Ctx}
-    (hle : (ctxOf l).Le Δ) {r : VarSymb} (E : Subst σ Δ)
+theorem at_inner_boxTuple (hF : ModalSys.Four = true) {l : List Entry} {Δ : Ctx}
+    (hle : (ctxOfE l).Le Δ) {r : VarSymb} (E : Subst σ Δ)
     (hent : E.at (.step r .keep) = .tm (Term.mono hle (GArrow.boxTuple (σ := σ) hF l).2.2.2)) :
     E.box.at (r.inner.shift 0) =
       .tm (itemsTm (σ := σ) (boxItems l) fun e he => hle.boxIn.ref (boxItems_ref hF l e he)).2 := by
@@ -375,22 +375,22 @@ theorem at_inner_boxTuple (hF : ModalSys.Four = true) {l : List VarType} {Δ : C
       exact SubE.tm_of_sig (mono_itemsTm _ _ _ _)
 
 /-- ⭐**Keeping a pulled-back `□`-view term along a `□` view tuple's edge gives it back.** -/
-theorem subst_shift_pullBox (hF : ModalSys.Four = true) {l l' : List VarType} {Δ : Ctx}
-    (hle : (ctxOf l).Le Δ) {r : VarSymb}
-    (hr : (ctxOf l').ref r = some (.VTypeBox (itemsTy (boxItems l))))
-    {ι : VarSymb → VarSymb} (E : Subst σ Δ) (hE : Subst.Ok (ctxOf l').boxIn E)
-    (hcE : Subst.Coh ι (ctxOf l').boxIn E)
+theorem subst_shift_pullBox (hF : ModalSys.Four = true) {l l' : List Entry} {Δ : Ctx}
+    (hle : (ctxOfE l).Le Δ) {r : VarSymb}
+    (hr : (ctxOfE l').ref r = some (.VTypeBox (itemsTy (boxItems l))))
+    {ι : VarSymb → VarSymb} (E : Subst σ Δ) (hE : Subst.Ok (ctxOfE l').boxIn E)
+    (hcE : Subst.Coh ι (ctxOfE l').boxIn E)
     (hent : E.at (.step r .keep) = .tm (Term.mono hle (GArrow.boxTuple (σ := σ) hF l).2.2.2))
-    {A : VarType} {a : Ann A} (b : Term σ (ctxOf l).boxIn A a) :
+    {A : VarType} {a : Ann A} (b : Term σ (ctxOfE l).boxIn A a) :
     (⟨_, Term.subst ι E.box (Subst.ok_box hE) (Subst.coh_box hE hcE)
-        (Term.shift (Ctx.shifts_boxIn_boxIn hF (ctxOf l'))
+        (Term.shift (Ctx.shifts_boxIn_boxIn hF (ctxOfE l'))
           (Term.subst (pullBoxIdx l r) (pullBoxS l r) (ok_pullBoxS hF hr) (coh_pullBoxS hF hr)
             b))⟩ : Σ c, Term σ Δ.boxIn A c) =
       ⟨_, Term.mono hle.boxIn b⟩ := by
-  have C := Ctx.shifts_boxIn_boxIn hF (ctxOf l')
+  have C := Ctx.shifts_boxIn_boxIn hF (ctxOfE l')
   have okA := Subst.ok_atShift C (Subst.ok_box hE)
   have cohA := Subst.coh_atShift C (Subst.ok_box hE) (Subst.coh_box hE hcE) levels_boxIn_ctxOf
-  have hsim : Subst.Sim (ctxOf l).boxIn (Subst.idS σ Δ.boxIn)
+  have hsim : Subst.Sim (ctxOfE l).boxIn (Subst.idS σ Δ.boxIn)
       ((pullBoxS l r).comp (Subst.atShift E.box) okA cohA) := by
     refine Subst.sim_of (hwit := fun _ _ _ _ => by wit_refl) fun v T _ hb => ?_
     change SubE.Sim T (.ren v) ((pullBoxS l r v).comp _ okA cohA)
@@ -415,8 +415,8 @@ theorem subst_shift_pullBox (hF : ModalSys.Four = true) {l l' : List VarType} {�
 
 /-- Inside the kept view of a lifted possible root, the edge's entry at the shifted contents of
     the root lifted to the `□` view tuple: the tuple. -/
-theorem at_inner_boxTuple_dia (hF : ModalSys.Four = true) {l : List VarType} {Δ : Ctx}
-    (hle : (ctxOf l).Le Δ) {r : VarSymb} (E : Subst σ Δ) (x z : VarSymb)
+theorem at_inner_boxTuple_dia (hF : ModalSys.Four = true) {l : List Entry} {Δ : Ctx}
+    (hle : (ctxOfE l).Le Δ) {r : VarSymb} (E : Subst σ Δ) (x z : VarSymb)
     (hent : E.at (.step r .keep) = .tm (Term.mono hle (GArrow.boxTuple (σ := σ) hF l).2.2.2)) :
     (E.dia (.step x .keep) z).at (r.inner.shift 0) =
       .tm (itemsTm (σ := σ) (boxItems l) fun e he =>
@@ -462,34 +462,34 @@ theorem at_inner_boxTuple_dia (hF : ModalSys.Four = true) {l : List VarType} {Δ
     lifted to `η(z)` and `r` to the `□` view tuple, the kept view's substitution sends `x.dia`
     (shifted, `x.keep.dia`) to `η(z.dia)` and each component of `r`'s contents to the item's
     η-expansion, so the composite with the pull-back is the identity up to η. -/
-theorem subst_shift_pullD (hF : ModalSys.Four = true) {l l' : List VarType} {Δ : Ctx}
-    (hle : (ctxOf l).Le Δ) {z x r : VarSymb} {Z : VarType}
-    (hz : (ctxOf l).ref z = some (.VTypeDia Z)) (hx : (ctxOf l').ref x = some (.VTypeDia Z))
-    (hr : (ctxOf l').ref r = some (.VTypeBox (itemsTy (boxItems l))))
-    {ι : VarSymb → VarSymb} (E : Subst σ Δ) (hE : Subst.Ok (ctxOf l').boxIn E)
-    (hcE : Subst.Coh ι (ctxOf l').boxIn E)
+theorem subst_shift_pullD (hF : ModalSys.Four = true) {l l' : List Entry} {Δ : Ctx}
+    (hle : (ctxOfE l).Le Δ) {z x r : VarSymb} {Z : VarType}
+    (hz : (ctxOfE l).ref z = some (.VTypeDia Z)) (hx : (ctxOfE l').ref x = some (.VTypeDia Z))
+    (hr : (ctxOfE l').ref r = some (.VTypeBox (itemsTy (boxItems l))))
+    {ι : VarSymb → VarSymb} (E : Subst σ Δ) (hE : Subst.Ok (ctxOfE l').boxIn E)
+    (hcE : Subst.Coh ι (ctxOfE l').boxIn E)
     (hentx : E.at (.step x .keep) = .tm (Term.mono hle (GArrow.etaTerm (σ := σ) l z Z hz).2.2.2))
     (hentr : E.at (.step r .keep) =
       .tm (Term.mono hle (GArrow.boxTuple (σ := σ) hF l).2.2.2))
-    {A : VarType} {a : Ann A} (u : Term σ ((ctxOf l).diaIn z) A a) :
+    {A : VarType} {a : Ann A} (u : Term σ ((ctxOfE l).diaIn z) A a) :
     (⟨_, Term.subst ι E hE hcE (Term.diatm (.step x .keep) (Ctx.exists_keep_dia hF ⟨_, hx⟩)
-        (Term.shift (Ctx.shifts_diaIn_keep hF (ctxOf l') x)
+        (Term.shift (Ctx.shifts_diaIn_keep hF (ctxOfE l') x)
           (Term.subst (pullDIdx l z x r) (pullD l z x r) (ok_pullD hF hz hx hr)
             (coh_pullD hF hz hx hr) u)))⟩ : Σ b, Term σ Δ (.VTypeDia A) b) =
       ⟨_, Term.mono hle (Term.diatm z ⟨Z, hz⟩ u)⟩ := by
-  have hxk : (ctxOf l').boxIn.ref (.step x .keep) = some (.VTypeDia Z) :=
+  have hxk : (ctxOfE l').boxIn.ref (.step x .keep) = some (.VTypeDia Z) :=
     Ctx.ref_keep_of' hF hx VarType.keepable_dia
   have hwz : ι (.step x .keep) = z := by
     have := hcE _ _ hxk []
     rw [hentx] at this
     exact this.symm
-  have C := Ctx.shifts_diaIn_keep hF (ctxOf l') x
+  have C := Ctx.shifts_diaIn_keep hF (ctxOfE l') x
   have hlv := levels_diaIn_ctxOf hx
   have key : ∀ (y : VarSymb) (_hy : y = z) (P : ∃ Y, Δ.ref y = some (.VTypeDia Y))
-      (p : Subst.Ok ((ctxOf l').boxIn.diaIn (.step x .keep)) (E.dia (.step x .keep) y))
-      (q : Subst.Coh ι ((ctxOf l').boxIn.diaIn (.step x .keep)) (E.dia (.step x .keep) y)),
+      (p : Subst.Ok ((ctxOfE l').boxIn.diaIn (.step x .keep)) (E.dia (.step x .keep) y))
+      (q : Subst.Coh ι ((ctxOfE l').boxIn.diaIn (.step x .keep)) (E.dia (.step x .keep) y)),
       (⟨_, Term.diatm y P (Term.subst ι (E.dia (.step x .keep) y) p q
-          (Term.shift (Ctx.shifts_diaIn_keep hF (ctxOf l') x)
+          (Term.shift (Ctx.shifts_diaIn_keep hF (ctxOfE l') x)
             (Term.subst (pullDIdx l z x r) (pullD l z x r) (ok_pullD hF hz hx hr)
               (coh_pullD hF hz hx hr) u)))⟩ : Σ b, Term σ Δ (.VTypeDia A) b) =
         ⟨_, Term.mono hle (Term.diatm z ⟨Z, hz⟩ u)⟩ := by
@@ -498,7 +498,7 @@ theorem subst_shift_pullD (hF : ModalSys.Four = true) {l l' : List VarType} {Δ 
     refine sig_diatm ?_
     have okA := Subst.ok_atShift C p
     have cohA := Subst.coh_atShift C p q hlv
-    have hsim : Subst.Sim ((ctxOf l).diaIn z) (Subst.idS σ (Δ.diaIn z))
+    have hsim : Subst.Sim ((ctxOfE l).diaIn z) (Subst.idS σ (Δ.diaIn z))
         ((pullD l z x r).comp (Subst.atShift (E.dia (.step x .keep) z)) okA cohA) := by
       refine Subst.sim_of (hwit := fun _ _ _ _ => by wit_refl) fun v T _ hv => ?_
       change SubE.Sim T (.ren v) ((pullD l z x r v).comp _ okA cohA)

@@ -36,6 +36,10 @@ theorem ctxOf_noTopAt (l : List VarType) : (ctxOf l).NoTopAt := fun _ _ h => by
   obtain ⟨r, e⟩ := ctxOf_decl h
   cases e
 
+/-- A list of entries declares no identity reading. -/
+theorem ctxOfE_noTopAt (l : List Entry) : (ctxOfE l).NoTopAt :=
+  _root_.V12M.Ctx.Flat.noTopAt inferInstance
+
 namespace BWorld
 
 variable {σ : Signature} (hT : ModalSys.T = true) (hO : ModalSys.Opt = true)

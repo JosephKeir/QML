@@ -27,7 +27,7 @@ namespace GArrow
 open BArrow
 
 variable {σ : Signature} [Countable σ.FuncSyms] [Countable σ.RelSyms]
-  {hF : ModalSys.Four = true} {l₀ : List VarType} {M₀ : Set (WFF σ (ctxOf l₀) 0)}
+  {hF : ModalSys.Four = true} {l₀ : List Entry} {M₀ : Set (WFF σ (ctxOfE l₀) 0)}
 
 /-! ## Paths from the root -/
 
@@ -270,13 +270,14 @@ theorem cNext_cases (hT : ModalSys.T = true) (b : GW hF M₀) {v : VarSymb} {U :
   have hko : ModalSys.keepOnly = true := by simp [ModalSys.keepOnly, hT, hF]
   have hz := declAt_rnm hV hM₀ b hv hk
   obtain ⟨j, hj⟩ := hz
-  have hpz : PPath (rnm b v).path := (reach_ppath hj).1
+  have hpz : PPath (rnm b v).path := (reach_ppathC inferInstance hj).1
   by_cases h0 : Step.levels r = 0
   · have hr := ppath_of_levels0 (Step.at_not_mem_of_walkTy hw) h0
     have hd : DeclAt b ((rnm b v).ext r) V := declAt_ext ⟨j, hj⟩ hr hw
     have hd' := declAt_rorig hV hS hW hM₀ b hd hkV
     obtain ⟨i, hi⟩ := id hd'
-    refine ⟨_, _, [], hd', (reach_ppath hi).1, rfl, by rw [h0]; rfl, fun j' => ?_, ?_⟩
+    refine ⟨_, _, [], hd', (reach_ppathC inferInstance hi).1, rfl, by rw [h0]; rfl, fun j' => ?_,
+        ?_⟩
     · rw [lvlStep_ppath _ hr]
       rfl
     · unfold cNext
@@ -310,7 +311,7 @@ theorem cNext_cases (hT : ModalSys.T = true) (b : GW hF M₀) {v : VarSymb} {U :
       | keep => exact Step.typeStep_level_keepable rfl hW'
     have hd' := declAt_rorig hV hS hW hM₀ b hd₀ hkU₀
     obtain ⟨i, hi⟩ := id hd'
-    refine ⟨_, _, st :: r', hd', (reach_ppath hi).1, hw₀, ?_, fun j' => ?_, ?_⟩
+    refine ⟨_, _, st :: r', hd', (reach_ppathC inferInstance hi).1, hw₀, ?_, fun j' => ?_, ?_⟩
     · rw [Step.levels_append, levels_pp hπ₀, Nat.zero_add]
     · rw [lvlStep_append, levels_pp hπ₀, if_neg (by omega), Nat.sub_zero]
     · unfold cNext
@@ -431,7 +432,7 @@ theorem liftable_of_keepable {T : VarType} (h : T.keepable = true) : T.liftable 
 include hV hS hW hM₀ in
 /-- ⭐**The name of an address's origin is the address**, at η-faithful types. -/
 theorem nm_orig {s t : GW hF M₀} (h : GCh hF M₀ s t) {j : ℕ} {z : VarSymb} {T : VarType}
-    (hz : (ctxOf (glat t j)).ref z = some T) (hk : T.keepable = true) (he : T.etaInj = true) :
+    (hz : (ctxOfE (glat t j)).ref z = some T) (hk : T.keepable = true) (he : T.etaInj = true) :
     nm t (orig s t z) = z := by
   obtain ⟨i, v, U, hv, hkU, hn⟩ :=
     glorigin hV hM₀ h j hz (liftable_of_keepable hS hW hk)
@@ -453,7 +454,7 @@ theorem nm_orig {s t : GW hF M₀} (h : GCh hF M₀ s t) {j : ℕ} {z : VarSymb}
 include hV hS hW hM₀ in
 /-- The path name of an address's path origin is the address, at η-faithful types. -/
 theorem pnm_porig : ∀ (P : List ℕ) (s t : GW hF M₀) (hP : t.1 = nodeOf s.1 P) (j : ℕ)
-    (z : VarSymb) (T : VarType), (ctxOf (glat t j)).ref z = some T → T.keepable = true →
+    (z : VarSymb) (T : VarType), (ctxOfE (glat t j)).ref z = some T → T.keepable = true →
     T.etaInj = true → pnm P s t hP (porig P s t hP z) = z
   | [], _, _, _, _, _, _, _, _, _ => rfl
   | c :: P, s, t, hP, j, z, T, hz, hk, he => by
@@ -564,7 +565,7 @@ theorem cNext_nil (b : GW hF M₀) {v : VarSymb} {U : VarType} (hd : DeclAt (gro
     (hk : U.keepable = true) (he : U.etaInj = true) : cNext b v [] = v := by
   obtain ⟨j, hj⟩ := id (declAt_rnm hV hM₀ b hd hk)
   unfold cNext
-  rw [show (rnm b v).ext [] = rnm b v from rfl, preIx_ppath _ (reach_ppath hj).1,
+  rw [show (rnm b v).ext [] = rnm b v from rfl, preIx_ppath _ (reach_ppathC inferInstance hj).1,
     rorig_rnm hV hM₀ b hd hk he]
 
 include hV hM₀ in
@@ -575,7 +576,7 @@ theorem cNext_lvl (b : GW hF M₀) {v : VarSymb} {U : VarType} (hd : DeclAt (gro
   obtain ⟨j, hj⟩ := id (declAt_rnm hV hM₀ b hd hk)
   unfold cNext
   rw [show (rnm b v).ext (st :: t) = (VarSymb.step (rnm b v) st).ext t from rfl,
-    preIx_lvl _ (reach_ppath hj).1 hst, rorig_rnm hV hM₀ b hd hk he]
+    preIx_lvl _ (reach_ppathC inferInstance hj).1 hst, rorig_rnm hV hM₀ b hd hk he]
 
 include hF hV hS hW hM₀ in
 /-- A keep-first position of a declared address is the family of what it reads. -/
@@ -670,7 +671,7 @@ theorem cLab_edit (hT : ModalSys.T = true)
           obtain ⟨v', U', π', hd', hv', hw', hlπ, -, e⟩ :=
             cNext_cases hV hS hW hM₀ hT b.1 hd₀ hkU₁ hr hkU
           obtain ⟨jz, hjz⟩ := id (declAt_rnm hV hM₀ b.1 hd₀ hkU₁)
-          have hzp := (reach_ppath hjz).1
+          have hzp := (reach_ppathC inferInstance hjz).1
           rw [cNext_append' b.1 _ hzp r s₁ (Step.at_not_mem_of_walkTy hr) happ₁,
             cNext_append' b.1 _ hzp r s₂ (Step.at_not_mem_of_walkTy hr) happ₂, e,
             ← VarSymb.ext_append, ← VarSymb.ext_append]
@@ -842,7 +843,7 @@ theorem cLab_collapse (hT : ModalSys.T = true) {A X : VarType} {ρ₁ : List Ste
       congr 1
       funext b
       obtain ⟨jz, hjz⟩ := id (declAt_rnm hV hM₀ b.1 hd₀ hkU₁)
-      have hzp := (reach_ppath hjz).1
+      have hzp := (reach_ppathC inferInstance hjz).1
       obtain ⟨v', U', π', hd', hv', hw', hlπ, -, e⟩ :=
         cNext_cases hV hS hW hM₀ hT b.1 hd₀ hkU₁ hr rfl
       beta_reduce

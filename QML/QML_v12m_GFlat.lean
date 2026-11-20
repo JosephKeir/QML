@@ -5,7 +5,7 @@ import QML.QML_v12m_BCompactness
 /-!
 # QML v12m — the growing tree: every presented context, strong completeness, compactness
 
-`completenessG` speaks of a world language `ctxOf l`.  A presented context may show view items;
+`completenessG` speaks of a world language `ctxOfE l`.  A presented context may show view items;
 it is flattened into a world language as for B (`BFlat`), with the growing tree's child edge as
 the pair for each view.
 
@@ -33,19 +33,19 @@ variable {σ : Signature}
 /-- ⭐**Every well-formed presentation flattens into a world language**, as for B: a declared
     root by `Chain.insertRoot`, a view by the chain pushed under it and then the child edge. -/
 noncomputable def _root_.V12M.CtxExpr.gchain (hF : ModalSys.Four = true) :
-    (e : CtxExpr) → e.Fresh → e.Views → Σ l : List VarType, Chain σ e.denote (ctxOf l)
+    (e : CtxExpr) → e.Fresh → e.Views → Σ l : List Entry, Chain σ e.denote (ctxOfE l)
   | .empty, _, _ => ⟨[], .nil ⟨.empty, trivial, rfl⟩⟩
   | .insertFree e u T, h, hv =>
-      ⟨T :: (e.gchain hF h.1 hv).1,
+      ⟨.decl T :: (e.gchain hF h.1 hv).1,
         (e.gchain hF h.1 hv).2.insertRoot T u (e.gchain hF h.1 hv).1.length h.2
-          (ctxOf_fresh le_rfl) noTopAt_off (Chain.tgtNTA_off _)⟩
+          (ctxOfE_fresh le_rfl) noTopAt_off (Chain.tgtNTA_off _)⟩
   | .boxIn e, h, hv =>
-      ⟨(e.gchain hF h hv).1.map VarType.gc,
+      ⟨childE (e.gchain hF h hv).1 none .VTypeOne,
         ((e.gchain hF h hv).2.box).snoc
           (gpair hF _ none .VTypeOne (kContent_none _ _)) inferInstance⟩
   | .diaIn e _, h, hv =>
-      ⟨((e.gchain hF h hv.1).2.witness hv.2.choose_spec).choose ::
-          (e.gchain hF h hv.1).1.map VarType.gc,
+      ⟨childE (e.gchain hF h hv.1).1 (some _)
+          ((e.gchain hF h hv.1).2.witness hv.2.choose_spec).choose,
         ((e.gchain hF h hv.1).2.dia hv.2.choose_spec).snoc
           (gpair hF _ (some _) _ ⟨fun _ e' => by
             cases e'
@@ -60,8 +60,8 @@ noncomputable def _root_.V12M.CtxExpr.gchain (hF : ModalSys.Four = true) :
 variable [Countable σ.FuncSyms] [Countable σ.RelSyms] [ModalSys.GrowSys]
 
 /-- Completeness for 4 in any context flattened into a world language. -/
-theorem completenessG_flat (hF : ModalSys.Four = true) {Γ : Ctx} {l : List VarType}
-    (F : Flat σ Γ (ctxOf l)) (hnp : Γ.NoProjLast) {Δ : List (WFF σ Γ 0)} {φ : WFF σ Γ 0}
+theorem completenessG_flat (hF : ModalSys.Four = true) {Γ : Ctx} {l : List Entry}
+    (F : Flat σ Γ (ctxOfE l)) (hnp : Γ.NoProjLast) {Δ : List (WFF σ Γ 0)} {φ : WFF σ Γ 0}
     (hval : ∀ (M : Model.{0, 0} σ), M.IndInvariant → ∀ {w : M.frame.W}
       (env : M.Env Γ w), Γ.NoProjLast →
       (∀ ψ ∈ Δ, M.sat env ψ) → M.sat env φ) :
@@ -87,8 +87,8 @@ theorem completenessG_presented (hF : ModalSys.Four = true) (e : CtxExpr) (he : 
 
 /-- Model existence at a world language: the canonical model over a maximal consistent
     extension satisfies the set at its root. -/
-theorem model_existenceG_ctxOf (hF : ModalSys.Four = true) {l₀ : List VarType}
-    {S : Set (WFF σ (ctxOf l₀) 0)} (hS : WFF.SetConsistent S) : WFF.SetSatisfiable S := by
+theorem model_existenceG_ctxOf (hF : ModalSys.Four = true) {l₀ : List Entry}
+    {S : Set (WFF σ (ctxOfE l₀) 0)} (hS : WFF.SetConsistent S) : WFF.SetSatisfiable S := by
   obtain ⟨hSM, hM₀⟩ := complete_spec (setConsistent_iff.mp hS)
   obtain ⟨hle, htruth, hmem₀⟩ := exists_canonG hF hM₀
   have hag : Model.Env.Agree hle (fun v T hv => gcanonEnv hM₀ (groot hF _) 0 v T (hle v T hv))

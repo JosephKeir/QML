@@ -29,48 +29,48 @@ section Closed
 variable {σ : Signature}
 
 /-- Shifting a closed formula leaves it alone. -/
-theorem WFF.shift_closed (hF : ModalSys.Four = true) {l : List VarType}
+theorem WFF.shift_closed (hF : ModalSys.Four = true) {Γ : Ctx} [hf : Γ.Flat]
     (ψ : WFF σ Ctx.empty 0) :
-    WFF.shift (Ctx.shifts_boxIn_boxIn hF (ctxOf l)) Ctx.NoSlots.slots
-      (ψ.closed (ctxOf l).boxIn) = ψ.closed (ctxOf l).boxIn.boxIn := by
-  have C := Ctx.shifts_boxIn_boxIn hF (ctxOf l)
+    WFF.shift (Ctx.shifts_boxIn_boxIn hF Γ) Ctx.NoSlots.slots
+      (ψ.closed Γ.boxIn) = ψ.closed Γ.boxIn.boxIn := by
+  have C := Ctx.shifts_boxIn_boxIn hF Γ
   have e := WFF.subst_shift C Ctx.NoSlots.slots Ctx.NoSlots.slots (Subst.idS σ _) Subst.ok_idS
     Subst.coh_idS (Subst.atShift (Subst.idS σ _)) (Subst.ok_atShift C Subst.ok_idS)
     (Subst.coh_atShift C Subst.ok_idS Subst.coh_idS levels_boxIn_ctxOf) Ctx.NoSlots.slots
-    (Subst.preShift_atShift _ _) (ψ.closed (ctxOf l).boxIn)
+    (Subst.preShift_atShift _ _) (ψ.closed Γ.boxIn)
   rw [WFF.subst_id] at e
   exact e.trans (WFF.subst_mono_empty _ _ _ _ _ _ _ _)
 
 /-- ⭐**Closed T** (B + 4): with `□⊥` refuted, `□ψ ⊢ ψ` for a closed `ψ`: `¬ψ ⊢ □◇¬ψ` and
     `□ψ ⊢ □□ψ` give `□⊥`. -/
-def Proof.closed_T {l : List VarType} {Δ : List (WFF σ (ctxOf l) 0)} (hB : ModalSys.B = true)
+def Proof.closed_T {Γ : Ctx} [hf : Γ.Flat] {Δ : List (WFF σ Γ 0)} (hB : ModalSys.B = true)
     (hF : ModalSys.Four = true) (ψ : WFF σ Ctx.empty 0)
-    (hne : Proof σ (ctxOf l) Δ (WFF.box (Γ := ctxOf l) .bot).neg)
-    (h : Proof σ (ctxOf l) Δ (.box (ψ.closed _))) : Proof σ (ctxOf l) Δ (ψ.closed (ctxOf l)) := by
+    (hne : Proof σ Γ Δ (WFF.box (Γ := Γ) .bot).neg)
+    (h : Proof σ Γ Δ (.box (ψ.closed _))) : Proof σ Γ Δ (ψ.closed Γ) := by
   refine Proof.byContra (Proof.imp_elim
     (Proof.ofSubset (fun _ hx => List.mem_cons_of_mem _ hx) hne) ?_)
-  have hb : Proof σ (ctxOf l) ((ψ.closed (ctxOf l)).neg :: Δ)
-      (.box (WFF.box (Γ := (ctxOf l).boxIn) ((ψ.neg).closed _).neg).neg) :=
+  have hb : Proof σ Γ ((ψ.closed Γ).neg :: Δ)
+      (.box (WFF.box (Γ := Γ.boxIn) ((ψ.neg).closed _).neg).neg) :=
     Proof.imp_elim (Proof.ofSubset (fun _ hx => by cases hx)
       (Proof.imp_intro (Proof.B_box hB ψ.neg))) (Proof.lookup List.mem_cons_self)
-  have h₄ : Proof σ (ctxOf l) ((ψ.closed (ctxOf l)).neg :: Δ)
-      (.box (.box (ψ.closed (ctxOf l).boxIn.boxIn))) := by
+  have h₄ : Proof σ Γ ((ψ.closed Γ).neg :: Δ)
+      (.box (.box (ψ.closed Γ.boxIn.boxIn))) := by
     rw [← WFF.shift_closed hF ψ]
     exact Proof.four_box hF (Proof.ofSubset (fun _ hx => List.mem_cons_of_mem _ hx) h)
-  have hn : Proof σ (ctxOf l).boxIn.boxIn [ψ.closed (ctxOf l).boxIn.boxIn]
-      ((ψ.neg).closed (ctxOf l).boxIn.boxIn).neg :=
+  have hn : Proof σ Γ.boxIn.boxIn [ψ.closed Γ.boxIn.boxIn]
+      ((ψ.neg).closed Γ.boxIn.boxIn).neg :=
     Proof.imp_intro (Proof.imp_elim (Proof.lookup List.mem_cons_self)
       (Proof.lookup (List.mem_cons_of_mem _ List.mem_cons_self)))
-  have hk : Proof σ (ctxOf l).boxIn
-      [(WFF.box (Γ := (ctxOf l).boxIn) ((ψ.neg).closed _).neg).neg,
-        .box (ψ.closed (ctxOf l).boxIn.boxIn)] .bot :=
+  have hk : Proof σ Γ.boxIn
+      [(WFF.box (Γ := Γ.boxIn) ((ψ.neg).closed _).neg).neg,
+        .box (ψ.closed Γ.boxIn.boxIn)] .bot :=
     Proof.imp_elim (Proof.lookup List.mem_cons_self)
       (Proof.ofSubset (fun _ hx => by
         simp only [List.map_cons, List.map_nil, List.mem_singleton] at hx
         subst hx
         exact List.mem_cons_of_mem _ List.mem_cons_self) (Proof.K_box hn))
-  have hkb : Proof σ (ctxOf l) [.box (WFF.box (Γ := (ctxOf l).boxIn) ((ψ.neg).closed _).neg).neg,
-      .box (.box (ψ.closed (ctxOf l).boxIn.boxIn))] (.box .bot) := Proof.K_box hk
+  have hkb : Proof σ Γ [.box (WFF.box (Γ := Γ.boxIn) ((ψ.neg).closed _).neg).neg,
+      .box (.box (ψ.closed Γ.boxIn.boxIn))] (.box .bot) := Proof.K_box hk
   exact Proof.imp_elim (Proof.imp_elim (Proof.ofSubset (fun _ hx => by cases hx)
     (Proof.imp_intro (Proof.imp_intro hkb))) h₄) hb
 

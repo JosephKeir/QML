@@ -219,8 +219,8 @@ def gloopF (f : VarSymb → LEnt σ) (c z : ℕ) (v : VarSymb) : LEnt σ :=
   | _ => f v
 
 /-- The context of the abstracted formula. -/
-abbrev gpairCtx (A : VarType) (l : List VarType) : Ctx :=
-  ((ctxOf l).kView none).insert (.bnd 0) (VarType.pc A)
+abbrev gpairCtx (A : VarType) (l : List Entry) : Ctx :=
+  ((ctxOfE l).kView none).insert (.bnd 0) (VarType.pc A)
 
 omit [ModalSys] in
 theorem gpairF_old {c : ℕ} {u : VarSymb} (h : ¬ u.rt = .free c) :
@@ -258,11 +258,12 @@ theorem gloopF_keep {f : VarSymb → LEnt σ} {c z : ℕ} {u : VarSymb} (h : u.r
     gloopF f c z (.step u .keep) = .inl u := if_pos h
 
 /-- The type a new variable's address reaches, from its root. -/
-theorem walk_of_new {A : VarType} {l : List VarType} {u : VarSymb} {U : VarType}
-    (hup : PPath u.path) (hU : (ctxOf (A :: l)).ref u = some U) (hrt : u.rt = .free l.length) :
+theorem walk_of_new {A : VarType} {l : List Entry} {u : VarSymb} {U : VarType}
+    (hup : PPath u.path) (hU : (ctxOfE (.decl A :: l)).ref u = some U) (hrt : u.rt = .free
+        l.length) :
     A.walk u.path = some U := by
-  have e := Ctx.ref_ext_ppath (ctxOf (A :: l)) u.path (.root u.rt) hup
-  rw [← VarSymb.eq_root_ext u, hU, hrt, ctxOf_ref_new] at e
+  have e := Ctx.ref_ext_ppath (ctxOfE (.decl A :: l)) u.path (.root u.rt) hup
+  rw [← VarSymb.eq_root_ext u, hU, hrt, ctxOfE_ref_new] at e
   exact e.symm
 
 omit [ModalSys] in
@@ -272,14 +273,14 @@ theorem ext_of_new {c : ℕ} {u : VarSymb} (hrt : u.rt = .free c) :
   rw [← hrt]
   exact (VarSymb.eq_root_ext u).symm
 
-theorem itemOk_gpairF (hT : ModalSys.T = false) (A : VarType) (l : List VarType) :
-    ItemOk ((ctxOf (A :: l)).kView none) (gpairCtx A l) (gpairF l.length) := by
+theorem itemOk_gpairF (hT : ModalSys.T = false) (A : VarType) (l : List Entry) :
+    ItemOk ((ctxOfE (.decl A :: l)).kView none) (gpairCtx A l) (gpairF l.length) := by
   intro v T hl hv
   obtain ⟨u, s, rfl, hup, U, hU⟩ := kView_item hv
   by_cases hrt : u.rt = .free l.length
   · have hwalk := walk_of_new hup hU hrt
-    have hr := Ctx.ref_insert_root ((ctxOf l).kView none) (.bnd 0) (VarType.pc A)
-    have hv' : (ctxOf (A :: l)).boxIn (.step u s) = some T := hv
+    have hr := Ctx.ref_insert_root ((ctxOfE l).kView none) (.bnd 0) (VarType.pc A)
+    have hv' : (ctxOfE (.decl A :: l)).boxIn (.step u s) = some T := hv
     cases s with
     | box =>
         obtain ⟨-, hu⟩ := Ctx.boxIn_box hv'
@@ -298,55 +299,55 @@ theorem itemOk_gpairF (hT : ModalSys.T = false) (A : VarType) (l : List VarType)
     | snd => cases hl
     | here => cases hl
     | «at» => cases hv'
-  · obtain ⟨r, hr⟩ := (reach_ppath hU).2
+  · obtain ⟨r, hr⟩ := (reach_ppathC inferInstance hU).2
     rw [gpairF_old hrt, Ctx.ref_insert_ne _ (fun h => by
       change u.rt = _ at h
       rw [hr] at h
       cases h), Ctx.ref_nonproj _ hl]
-    rw [kView_old hrt] at hv
+    rw [kView_oldE hrt] at hv
     exact hv
 
 /-- The extended entries type the new view. -/
-theorem entOk_gloopF (hT : ModalSys.T = false) {A : VarType} {cl l : List VarType}
-    (hle : (ctxOf (A :: cl)).Le (ctxOf l)) {f : VarSymb → LEnt σ}
-    (hf : EntOk ((ctxOf cl).kView none) (ctxOf l) f) :
-    EntOk ((ctxOf (A :: cl)).kView none) (ctxOf (VarType.lc A :: l))
+theorem entOk_gloopF (hT : ModalSys.T = false) {A : VarType} {cl l : List Entry}
+    (hle : (ctxOfE (.decl A :: cl)).Le (ctxOfE l)) {f : VarSymb → LEnt σ}
+    (hf : EntOk ((ctxOfE cl).kView none) (ctxOfE l) f) :
+    EntOk ((ctxOfE (.decl A :: cl)).kView none) (ctxOfE (.decl (VarType.lc A) :: l))
       (gloopF f cl.length l.length) := by
   intro v T hl hv
   obtain ⟨u, s, rfl, hup, U, hU⟩ := kView_item hv
   by_cases hrt : u.rt = .free cl.length
   · have hwalk := walk_of_new hup hU hrt
-    have hv' : (ctxOf (A :: cl)).boxIn (.step u s) = some T := hv
+    have hv' : (ctxOfE (.decl A :: cl)).boxIn (.step u s) = some T := hv
     cases s with
     | box =>
         obtain ⟨-, hu⟩ := Ctx.boxIn_box hv'
         rw [hU] at hu
         cases hu
         rw [gloopF_box hrt]
-        change (ctxOf (VarType.lc A :: l)).ref _ = _
-        rw [Ctx.ref_ext_ppath _ _ _ hup, ctxOf_ref_new]
+        change (ctxOfE (.decl (VarType.lc A) :: l)).ref _ = _
+        rw [Ctx.ref_ext_ppath _ _ _ hup, ctxOfE_ref_new]
         exact walk_lc hT A _ hup hwalk
     | keep =>
         obtain ⟨-, hu, hk⟩ := Ctx.boxIn_keep hv'
         rw [hU] at hu
         cases hu
         rw [gloopF_keep hrt]
-        exact (ctxOf_le_append [VarType.lc A] l).ref (hle.ref hU)
+        exact (ctxOfE_le_append [.decl (VarType.lc A)] l).ref (hle.ref hU)
     | dia => cases hv'
     | fst => cases hl
     | snd => cases hl
     | here => cases hl
     | «at» => cases hv'
   · rw [gloopF_old hrt]
-    rw [kView_old hrt] at hv
-    exact okRef_entOf_mono (ctxOf_le_append [VarType.lc A] l) (hf _ T hl hv)
+    rw [kView_oldE hrt] at hv
+    exact okRef_entOf_mono (ctxOfE_le_append [.decl (VarType.lc A)] l) (hf _ T hl hv)
 
 /-- ⭐The abstraction of a formula of the new variable's `□` view: `c`'s items in one slot. -/
-def gpairAbs (hT : ModalSys.T = false) (A : VarType) (l : List VarType)
-    (ψ : WFF σ ((ctxOf (A :: l)).kView none) 0) : WFF σ (gpairCtx A l) 1 :=
+def gpairAbs (hT : ModalSys.T = false) (A : VarType) (l : List Entry)
+    (ψ : WFF σ ((ctxOfE (.decl A :: l)).kView none) 0) : WFF σ (gpairCtx A l) 1 :=
   WFF.subst (itemIdx (gpairF l.length)) (itemS σ (gpairCtx A l) (gpairF l.length))
     (ok_itemS_kView (itemOk_gpairF hT A l)) (coh_itemS_kView (itemOk_gpairF hT A l))
-    Ctx.NoSlots.slots ((Ctx.NoSlots.slots (Γ := (ctxOf l).kView none)).insert _) ψ
+    Ctx.NoSlots.slots ((Ctx.NoSlots.slots (Γ := (ctxOfE l).kView none)).insert _) ψ
 
 theorem SubE.Sim.ren_eta_of {Δ : Ctx} {U : VarType} {w w' : VarSymb} (e : w' = w)
     (h : Δ.ref w' = some U) : SubE.Sim U (.ren w) (.tm (Term.eta (σ := σ) w' U h)) := by
@@ -359,24 +360,25 @@ theorem SubE.Sim.eta_ren_of {Δ : Ctx} {U : VarType} {w w' : VarSymb} (e : w' = 
   exact .eta_ren _ _
 
 /-- The new variable's kept part, in its `□` view. -/
-abbrev keptTup (hF : ModalSys.Four = true) (A : VarType) (l : List VarType) :
-    Term σ (ctxOf (A :: l)).boxIn (VarType.kc A)
+abbrev keptTup (hF : ModalSys.Four = true) (A : VarType) (l : List Entry) :
+    Term σ (ctxOfE (.decl A :: l)).boxIn (VarType.kc A)
       (kcAnn (fun p => .step p .keep) (.root (.free l.length)) A) :=
   kcTup (fun p => .step p .keep) (fun _ _ h hk => Ctx.ref_keep_of' hF h hk) A
-    (.root (.free l.length)) (ctxOf_ref_new A l)
+    (.root (.free l.length)) (ctxOfE_ref_new A l)
 
 /-- ⭐A formula of the new variable's view is its abstraction read at the variable's own items. -/
 theorem instantiate_gpairAbs (hF : ModalSys.Four = true) (hT : ModalSys.T = false)
-    (hb : ModalSys.keepOnly = false) (A : VarType) (l : List VarType)
-    (ψ : WFF σ ((ctxOf (A :: l)).kView none) 0) :
+    (hb : ModalSys.keepOnly = false) (A : VarType) (l : List Entry)
+    (ψ : WFF σ ((ctxOfE (.decl A :: l)).kView none) 0) :
     WFF.instantiate Ctx.NoSlots.slots
-      (Term.pair (keptTup (σ := σ) hF A l) (lcTm hb A _ (ctxOf_ref_new A l)))
-      (WFF.mono ((ctxOf_le_append [A] l).boxIn.insert (.bnd 0) _) (gpairAbs hT A l ψ)) = ψ := by
-  have hs : (((ctxOf (A :: l)).kView none).insert (.bnd 0) (VarType.pc A)).SlotsFrom 1 :=
-    (Ctx.NoSlots.slots (Γ := (ctxOf (A :: l)).kView none)).insert _
+      (Term.pair (keptTup (σ := σ) hF A l) (lcTm hb A _ (ctxOfE_ref_new A l)))
+      (WFF.mono ((ctxOfE_le_append [.decl A] l).boxIn.insert (.bnd 0) _) (gpairAbs hT A l ψ)) = ψ
+          := by
+  have hs : (((ctxOfE (.decl A :: l)).kView none).insert (.bnd 0) (VarType.pc A)).SlotsFrom 1 :=
+    (Ctx.NoSlots.slots (Γ := (ctxOfE (.decl A :: l)).kView none)).insert _
   unfold WFF.instantiate WFF.substRoot gpairAbs
-  rw [WFF.subst_mono ((ctxOf_le_append [A] l).boxIn.insert (.bnd 0) _) _ _ _
-    ((Ctx.NoSlots.slots (Γ := (ctxOf l).kView none)).insert _) hs]
+  rw [WFF.subst_mono ((ctxOfE_le_append [.decl A] l).boxIn.insert (.bnd 0) _) _ _ _
+    ((Ctx.NoSlots.slots (Γ := (ctxOfE l).kView none)).insert _) hs]
   refine (WFF.subst_comp _ _ (Subst.idS σ _) _ _ _ _ Subst.ok_idS Subst.coh_idS _ _ _ ?_ ψ).trans
     (WFF.subst_id _ _ _ ψ)
   refine Subst.sim_of (hwit := by kview_nowit) ?_
@@ -388,7 +390,7 @@ theorem instantiate_gpairAbs (hF : ModalSys.Four = true) (hT : ModalSys.T = fals
   rw [if_neg (by simp [hs'])]
   by_cases hrt : u.rt = .free l.length
   · have hwalk := walk_of_new hup hU hrt
-    have hv' : (ctxOf (A :: l)).boxIn (.step u s) = some T := hv
+    have hv' : (ctxOfE (.decl A :: l)).boxIn (.step u s) = some T := hv
     cases s with
     | box =>
         obtain ⟨-, hu⟩ := Ctx.boxIn_box hv'
@@ -397,8 +399,9 @@ theorem instantiate_gpairAbs (hF : ModalSys.Four = true) (hT : ModalSys.T = fals
         rw [gpairF_box hrt]
         change SubE.Sim _ _ ((Subst.single (.bnd 0) _).at _)
         rw [Subst.at_ext_ppath _ _ _ hup, Subst.at_proj _ _ rfl, Subst.at_single_root]
-        change SubE.Sim _ _ ((SubE.tm (lcTm hb A _ (ctxOf_ref_new A l))).projs _)
-        have hr : (ctxOf (A :: l)).boxIn.ref (.step ((VarSymb.root (.free l.length)).ext u.path)
+        change SubE.Sim _ _ ((SubE.tm (lcTm hb A _ (ctxOfE_ref_new A l))).projs _)
+        have hr : (ctxOfE (.decl A :: l)).boxIn.ref (.step ((VarSymb.root (.free l.length)).ext
+            u.path)
             .box) = some T := by
           rw [ext_of_new hrt, Ctx.ref_nonproj _ hl]
           exact hv'
@@ -412,7 +415,8 @@ theorem instantiate_gpairAbs (hF : ModalSys.Four = true) (hT : ModalSys.T = fals
         change SubE.Sim _ _ ((Subst.single (.bnd 0) _).at _)
         rw [Subst.at_ext_ppath _ _ _ hup, Subst.at_proj _ _ rfl, Subst.at_single_root]
         change SubE.Sim _ _ ((SubE.tm (keptTup hF A l)).projs _)
-        have hr : (ctxOf (A :: l)).boxIn.ref (.step ((VarSymb.root (.free l.length)).ext u.path)
+        have hr : (ctxOfE (.decl A :: l)).boxIn.ref (.step ((VarSymb.root (.free l.length)).ext
+            u.path)
             .keep) = some T := by
           rw [ext_of_new hrt, Ctx.ref_nonproj _ hl]
           exact hv'
@@ -427,7 +431,7 @@ theorem instantiate_gpairAbs (hF : ModalSys.Four = true) (hT : ModalSys.T = fals
     change SubE.Sim T _ ((Subst.single (.bnd 0) _).at (.step u s))
     rw [Subst.single_at_ne (by
       change u.rt ≠ _
-      obtain ⟨r, hr⟩ := (reach_ppath hU).2
+      obtain ⟨r, hr⟩ := (reach_ppathC inferInstance hU).2
       rw [hr]
       exact fun h => by cases h)]
     exact .refl _
@@ -714,46 +718,47 @@ theorem WFF.subst_loopHat {Γ Γ₁ : Ctx} [Γ.NoSlots] [Γ₁.NoSlots] (hF : Mo
           rwa [Subst.at_nonproj _ hs₂] at h
 
 /-- The entries fix the kept items: `u.keep ↦ u`. -/
-def KeepFix (cl : List VarType) (f : VarSymb → LEnt σ) : Prop :=
-  ∀ v U, (ctxOf cl).boxIn (.step v .keep) = some U → f (.step v .keep) = .inl v
+def KeepFix (cl : List Entry) (f : VarSymb → LEnt σ) : Prop :=
+  ∀ v U, (ctxOfE cl).boxIn (.step v .keep) = some U → f (.step v .keep) = .inl v
 
 /-- A variable's keepable components, as objects. -/
-abbrev objTup {A : VarType} {cl : List VarType} {Ω : Ctx} (hle : (ctxOf (A :: cl)).Le Ω) :
+abbrev objTup {A : VarType} {cl : List Entry} {Ω : Ctx} (hle : (ctxOfE (.decl A :: cl)).Le Ω) :
     Term σ Ω (VarType.kc A) (kcAnn id (.root (.free cl.length)) A) :=
-  kcTup id (fun _ _ h _ => hle.ref h) A (.root (.free cl.length)) (ctxOf_ref_new A cl)
+  kcTup id (fun _ _ h _ => hle.ref h) A (.root (.free cl.length)) (ctxOfE_ref_new A cl)
 
 /-- The term the extended entries read `gpairAbs`'s slot at. -/
-abbrev gloopTm {A : VarType} {cl l : List VarType} (hle : (ctxOf (A :: cl)).Le (ctxOf l)) :
-    Term σ (ctxOf (VarType.lc A :: l)) (VarType.pc A)
+abbrev gloopTm {A : VarType} {cl l : List Entry} (hle : (ctxOfE (.decl A :: cl)).Le (ctxOfE l)) :
+    Term σ (ctxOfE (.decl (VarType.lc A) :: l)) (VarType.pc A)
       (.prod (kcAnn id (.root (.free cl.length)) A) (Ann.eta (.root (.free l.length)) _)) :=
-  .pair (Term.mono (ctxOf_le_append [VarType.lc A] l) (objTup hle))
-    (Term.eta (.root (.free l.length)) (VarType.lc A) (ctxOf_ref_new _ l))
+  .pair (Term.mono (ctxOfE_le_append [.decl (VarType.lc A)] l) (objTup hle))
+    (Term.eta (.root (.free l.length)) (VarType.lc A) (ctxOfE_ref_new _ l))
 
 /-- The extended entries applied to a formula. -/
 noncomputable abbrev gloopArrow
-    (hT : ModalSys.T = false) {A : VarType} {cl l : List VarType}
-    (hle : (ctxOf (A :: cl)).Le (ctxOf l)) {f : VarSymb → LEnt σ}
-    (hf : EntOk ((ctxOf cl).kView none) (ctxOf l) f)
-    (ψ : WFF σ ((ctxOf (A :: cl)).kView none) 0) : WFF σ (ctxOf (VarType.lc A :: l)) 0 :=
+    (hT : ModalSys.T = false) {A : VarType} {cl l : List Entry}
+    (hle : (ctxOfE (.decl A :: cl)).Le (ctxOfE l)) {f : VarSymb → LEnt σ}
+    (hf : EntOk ((ctxOfE cl).kView none) (ctxOfE l) f)
+    (ψ : WFF σ ((ctxOfE (.decl A :: cl)).kView none) 0) : WFF σ (ctxOfE (.decl (VarType.lc A) ::
+        l)) 0 :=
   WFF.subst (eIdx (gloopF f cl.length l.length))
-    (eS σ (ctxOf (VarType.lc A :: l)) (gloopF f cl.length l.length))
+    (eS σ (ctxOfE (.decl (VarType.lc A) :: l)) (gloopF f cl.length l.length))
     (ok_eS_kView (entOk_gloopF hT hle hf)) (coh_eS_kView (entOk_gloopF hT hle hf))
     Ctx.NoSlots.slots Ctx.NoSlots.slots ψ
 
 /-- ⭐The extended entries are the old ones on the abstraction, with the slot read at the
     variable's kept part and the fresh root. -/
-theorem gloopArrow_eq (hT : ModalSys.T = false) {A : VarType} {cl l : List VarType}
-    (hle : (ctxOf (A :: cl)).Le (ctxOf l)) {f : VarSymb → LEnt σ}
-    (hf : EntOk ((ctxOf cl).kView none) (ctxOf l) f)
-    (ψ : WFF σ ((ctxOf (A :: cl)).kView none) 0) :
+theorem gloopArrow_eq (hT : ModalSys.T = false) {A : VarType} {cl l : List Entry}
+    (hle : (ctxOfE (.decl A :: cl)).Le (ctxOfE l)) {f : VarSymb → LEnt σ}
+    (hf : EntOk ((ctxOfE cl).kView none) (ctxOfE l) f)
+    (ψ : WFF σ ((ctxOfE (.decl A :: cl)).kView none) 0) :
     gloopArrow hT hle hf ψ =
       WFF.subst (Subst.setIdx (eIdx f) (.bnd 0) (.tm (gloopTm hle)))
-        (((eS σ (ctxOf l) f).mono (ctxOf_le_append [VarType.lc A] l)).set (.bnd 0)
+        (((eS σ (ctxOfE l) f).mono (ctxOfE_le_append [.decl (VarType.lc A)] l)).set (.bnd 0)
           (.tm (gloopTm hle)))
         (Subst.ok_set (Subst.ok_mono (ok_eS_kView hf) _) rfl)
         (Subst.coh_set (Subst.ok_mono (ok_eS_kView hf) _) (Subst.coh_mono (coh_eS_kView hf) _)
-          ((Ctx.NoSlots.slots (Γ := (ctxOf cl).kView none)).rootFresh (le_refl 0)) rfl)
-        ((Ctx.NoSlots.slots (Γ := (ctxOf cl).kView none)).insert _) Ctx.NoSlots.slots
+          ((Ctx.NoSlots.slots (Γ := (ctxOfE cl).kView none)).rootFresh (le_refl 0)) rfl)
+        ((Ctx.NoSlots.slots (Γ := (ctxOfE cl).kView none)).insert _) Ctx.NoSlots.slots
         (gpairAbs hT A cl ψ) := by
   refine (WFF.subst_comp _ _ _ _ _ _ _ _ _ _ _ _ ?_ ψ).symm
   refine Subst.sim_of (hwit := fun _ _ _ _ => by wit_refl) ?_
@@ -766,7 +771,7 @@ theorem gloopArrow_eq (hT : ModalSys.T = false) {A : VarType} {cl l : List VarTy
   rw [if_neg (by simp [hs'])]
   by_cases hrt : u.rt = .free cl.length
   · have hwalk := walk_of_new hup hU hrt
-    have hv' : (ctxOf (A :: cl)).boxIn (.step u s) = some T := hv
+    have hv' : (ctxOfE (.decl A :: cl)).boxIn (.step u s) = some T := hv
     cases s with
     | box =>
         obtain ⟨-, hu⟩ := Ctx.boxIn_box hv'
@@ -776,10 +781,10 @@ theorem gloopArrow_eq (hT : ModalSys.T = false) {A : VarType} {cl l : List VarTy
         change SubE.Sim _ (.ren _) (Subst.at _ _)
         rw [Subst.at_ext_ppath _ _ _ hup, Subst.at_proj _ _ rfl]
         change SubE.Sim _ _ (SubE.projs (SubE.proj
-          (((eS σ (ctxOf l) f).mono _).set (.bnd 0) (.tm (gloopTm hle)) (.root (.bnd 0))) .snd) _)
+          (((eS σ (ctxOfE l) f).mono _).set (.bnd 0) (.tm (gloopTm hle)) (.root (.bnd 0))) .snd) _)
         rw [Subst.set_root]
         have h := SubE.Sim.projs (SubE.Sim.eta_ren (σ := σ) (.root (.free l.length))
-          (ctxOf_ref_new (VarType.lc A) l)) u.path hup (walk_lc hT A _ hup hwalk)
+          (ctxOfE_ref_new (VarType.lc A) l)) u.path hup (walk_lc hT A _ hup hwalk)
         rw [SubE.projs_ren] at h
         exact SubE.Sim.symm' h
     | keep =>
@@ -790,16 +795,17 @@ theorem gloopArrow_eq (hT : ModalSys.T = false) {A : VarType} {cl l : List VarTy
         change SubE.Sim _ (.ren _) (Subst.at _ _)
         rw [Subst.at_ext_ppath _ _ _ hup, Subst.at_proj _ _ rfl]
         change SubE.Sim _ _ (SubE.projs (SubE.proj
-          (((eS σ (ctxOf l) f).mono _).set (.bnd 0) (.tm (gloopTm hle)) (.root (.bnd 0))) .fst) _)
+          (((eS σ (ctxOfE l) f).mono _).set (.bnd 0) (.tm (gloopTm hle)) (.root (.bnd 0))) .fst) _)
         rw [Subst.set_root]
         change SubE.Sim _ _ ((SubE.tm (Term.mono _ (objTup hle))).projs _)
         rw [mono_kcTup _ id _ (fun _ _ h _ =>
-          (ctxOf_le_append [VarType.lc A] l).ref (hle.ref h))]
-        have hr : (ctxOf (VarType.lc A :: l)).ref
+          (ctxOfE_le_append [.decl (VarType.lc A)] l).ref (hle.ref h))]
+        have hr : (ctxOfE (.decl (VarType.lc A) :: l)).ref
             (id ((VarSymb.root (.free cl.length)).ext u.path)) = some T := by
-          change (ctxOf (VarType.lc A :: l)).ref ((VarSymb.root (.free cl.length)).ext u.path) = _
+          change (ctxOfE (.decl (VarType.lc A) :: l)).ref ((VarSymb.root (.free cl.length)).ext
+              u.path) = _
           rw [ext_of_new hrt]
-          exact (ctxOf_le_append [VarType.lc A] l).ref (hle.ref hU)
+          exact (ctxOfE_le_append [.decl (VarType.lc A)] l).ref (hle.ref hU)
         rw [projs_kcTup hT _ _ _ _ _ _ hup hwalk hk hr]
         exact SubE.Sim.ren_eta_of (ext_of_new hrt) hr
     | dia => cases hv'
@@ -808,39 +814,40 @@ theorem gloopArrow_eq (hT : ModalSys.T = false) {A : VarType} {cl l : List VarTy
     | here => cases hl
     | «at» => cases hv'
   · rw [gloopF_old hrt, gpairF_old hrt]
-    rw [kView_old hrt] at hv
+    rw [kView_oldE hrt] at hv
     change SubE.Sim T _ (Subst.at _ (.step u s))
     rw [Subst.at_nonproj _ hl, Subst.set_ne _ _ (fun e => by cases e)]
-    change SubE.Sim T _ (SubE.mono _ (eS σ (ctxOf l) f (.step u s)))
+    change SubE.Sim T _ (SubE.mono _ (eS σ (ctxOfE l) f (.step u s)))
     rw [eS_item _ hs', entOf_mono _ (hf _ T hl hv)]
     exact .refl _
 
 /-- What `Proof.five_refl` reflects for `ψ`: its `□` contents existentially closed. -/
-def gloopBody (hT : ModalSys.T = false) (A : VarType) (cl : List VarType)
-    (ψ : WFF σ ((ctxOf (A :: cl)).kView none) 0) :
-    WFF σ ((ctxOf cl).boxIn.insert (.bnd 0) (VarType.kc A)) 1 :=
+def gloopBody (hT : ModalSys.T = false) (A : VarType) (cl : List Entry)
+    (ψ : WFF σ ((ctxOfE (.decl A :: cl)).kView none) 0) :
+    WFF σ ((ctxOfE cl).boxIn.insert (.bnd 0) (VarType.kc A)) 1 :=
   .ex (VarType.lc A) (WFF.slotPair (gpairAbs hT A cl ψ))
 
 /-- `ψ` gives the body at the variable's kept part. -/
 def gloop_kept (hF : ModalSys.Four = true) (hT : ModalSys.T = false)
-    (hb : ModalSys.keepOnly = false) (A : VarType) (cl : List VarType)
-    (ψ : WFF σ ((ctxOf (A :: cl)).kView none) 0) :
-    Proof σ (ctxOf (A :: cl)).boxIn [ψ] (WFF.instantiate Ctx.NoSlots.slots (keptTup hF A cl)
-      (WFF.mono ((ctxOf_le_append [A] cl).boxIn.insert (.bnd 0) _) (gloopBody hT A cl ψ))) := by
-  refine Proof.conv (WFF.instantiate_ex_slotPair (ctxOf_le_append [A] cl).boxIn _ _).symm
-    (Proof.ex_intro _ (lcTm hb A _ (ctxOf_ref_new A cl)) ?_)
+    (hb : ModalSys.keepOnly = false) (A : VarType) (cl : List Entry)
+    (ψ : WFF σ ((ctxOfE (.decl A :: cl)).kView none) 0) :
+    Proof σ (ctxOfE (.decl A :: cl)).boxIn [ψ] (WFF.instantiate Ctx.NoSlots.slots (keptTup hF A cl)
+      (WFF.mono ((ctxOfE_le_append [.decl A] cl).boxIn.insert (.bnd 0) _) (gloopBody hT A cl ψ)))
+          := by
+  refine Proof.conv (WFF.instantiate_ex_slotPair (ctxOfE_le_append [.decl A] cl).boxIn _ _).symm
+    (Proof.ex_intro _ (lcTm hb A _ (ctxOfE_ref_new A cl)) ?_)
   have e := WFF.instantiate_bodyRepl_pair (Ctx.Le.refl _) (keptTup (σ := σ) hF A cl)
-    (WFF.mono ((ctxOf_le_append [A] cl).boxIn.insert (.bnd 0) _) (gpairAbs hT A cl ψ))
-    (lcTm hb A _ (ctxOf_ref_new A cl))
+    (WFF.mono ((ctxOfE_le_append [.decl A] cl).boxIn.insert (.bnd 0) _) (gpairAbs hT A cl ψ))
+    (lcTm hb A _ (ctxOfE_ref_new A cl))
   rw [WFF.mono_refl, WFF.mono_refl, Term.mono_refl, instantiate_gpairAbs hF hT hb A cl ψ] at e
   rw [e]
   exact Proof.lookup List.mem_cons_self
 
 /-- `θ`, sending kept items to themselves, undoes the shift on a `□` view. -/
 theorem box_shift_ren (hF : ModalSys.Four = true) (hb : ModalSys.keepOnly = false)
-    {cl : List VarType} {Δ : Ctx} {θ : Subst σ Δ}
-    (he : ∀ u W, (ctxOf cl).boxIn (.step u .keep) = some W → θ.at (.step u .keep) = .ren u)
-    {v : VarSymb} {U : VarType} (hl : v.lastProj = false) (hv : (ctxOf cl).boxIn v = some U) :
+    {cl : List Entry} {Δ : Ctx} {θ : Subst σ Δ}
+    (he : ∀ u W, (ctxOfE cl).boxIn (.step u .keep) = some W → θ.at (.step u .keep) = .ren u)
+    {v : VarSymb} {U : VarType} (hl : v.lastProj = false) (hv : (ctxOfE cl).boxIn v = some U) :
     SubE.Sim U (θ.box.at (v.shift 0)) (.ren v) := by
   obtain ⟨u, s, rfl, -, W, hW⟩ := kView_item (k := none) hv
   cases s with
@@ -864,9 +871,9 @@ theorem box_shift_ren (hF : ModalSys.Four = true) (hb : ModalSys.keepOnly = fals
 
 /-- Entries fixing kept items, with a slot set, undo the shift. -/
 theorem keepFix_shift (hF : ModalSys.Four = true) (hb : ModalSys.keepOnly = false)
-    {cl : List VarType} {Δ : Ctx} {f : VarSymb → LEnt σ} (hkf : KeepFix cl f)
+    {cl : List Entry} {Δ : Ctx} {f : VarSymb → LEnt σ} (hkf : KeepFix cl f)
     {e : SubE σ Δ} {v : VarSymb} {U : VarType} (hl : v.lastProj = false)
-    (hv : (ctxOf cl).boxIn v = some U) :
+    (hv : (ctxOfE cl).boxIn v = some U) :
     SubE.Sim U (((eS σ Δ f).set (.bnd 0) e).box.at (v.shift 0)) (.ren v) :=
   box_shift_ren hF hb (fun u W h => by
     rw [Subst.at_nonproj _ rfl, Subst.set_ne _ _ (fun e => by cases e), eS_item _ rfl,
@@ -877,30 +884,33 @@ theorem keepFix_shift (hF : ModalSys.Four = true) (hb : ModalSys.keepOnly = fals
     hat is refuted (`Proof.five_refl`), so the transfer reflects `□ψ` at the variable's kept part,
     and the Henkin witness of its contents is the fresh root. -/
 theorem gloop_one (hF : ModalSys.Four = true) (hV : ModalSys.Five = true)
-    (hS : ModalSys.BStrong = false) (hT : ModalSys.T = false) {A : VarType} {cl l : List VarType}
-    {M : Set (WFF σ (ctxOf l) 0)} (hM : Theory.IsMCS M) (hle : (ctxOf (A :: cl)).Le (ctxOf l))
-    {f : VarSymb → LEnt σ} (hf : EntOk ((ctxOf cl).kView none) (ctxOf l) f)
+    (hS : ModalSys.BStrong = false) (hT : ModalSys.T = false) {A : VarType} {cl l : List Entry}
+    {M : Set (WFF σ (ctxOfE l) 0)} (hM : Theory.IsMCS M) (hle : (ctxOfE (.decl A :: cl)).Le (ctxOfE
+        l))
+    {f : VarSymb → LEnt σ} (hf : EntOk ((ctxOfE cl).kView none) (ctxOfE l) f)
     (hkf : KeepFix cl f)
-    (htr : GTransfer M cl ((ctxOf_le_append [A] cl).trans hle) none (kDecl_none _) M f hf)
-    {ψ : WFF σ ((ctxOf (A :: cl)).kView none) 0} (hψ : WFF.mono hle (.box ψ) ∈ M) :
-    Theory.Consistent (WFF.mono (ctxOf_le_append [VarType.lc A] l) '' M ∪
+    (htr : GTransfer M (ctxOfE cl) ((ctxOfE_le_append [.decl A] cl).trans hle) none (kDecl_none _)
+        M f
+      hf)
+    {ψ : WFF σ ((ctxOfE (.decl A :: cl)).kView none) 0} (hψ : WFF.mono hle (.box ψ) ∈ M) :
+    Theory.Consistent (WFF.mono (ctxOfE_le_append [.decl (VarType.lc A)] l) '' M ∪
       {gloopArrow hT hle hf ψ}) := by
   have hb : ModalSys.keepOnly = false := by simp [ModalSys.keepOnly, hT]
   have hN : ModalSys.shaped = false := by simp [ModalSys.shaped, hT, hS]
-  have hle₀ : (ctxOf cl).Le (ctxOf l) := (ctxOf_le_append [A] cl).trans hle
+  have hle₀ : (ctxOfE cl).Le (ctxOfE l) := (ctxOfE_le_append [.decl A] cl).trans hle
   have hTt := VarType.tup_kc A
-  have hfrV := (Ctx.NoSlots.slots (Γ := (ctxOf cl).boxIn)).rootFresh (le_refl 0)
-  have hO : Subst.Ok (ctxOf cl).boxIn (eS σ (ctxOf l) f) := ok_eS_kView hf
-  have hC : Subst.Coh (eIdx f) (ctxOf cl).boxIn (eS σ (ctxOf l) f) := coh_eS_kView hf
-  have hg' : ∀ p U, (ctxOf (A :: cl)).ref p = some U → U.keepable = true →
-      (ctxOf l).boxIn.ref (.step p .keep) = some U :=
+  have hfrV := (Ctx.NoSlots.slots (Γ := (ctxOfE cl).boxIn)).rootFresh (le_refl 0)
+  have hO : Subst.Ok (ctxOfE cl).boxIn (eS σ (ctxOfE l) f) := ok_eS_kView hf
+  have hC : Subst.Coh (eIdx f) (ctxOfE cl).boxIn (eS σ (ctxOfE l) f) := coh_eS_kView hf
+  have hg' : ∀ p U, (ctxOfE (.decl A :: cl)).ref p = some U → U.keepable = true →
+      (ctxOfE l).boxIn.ref (.step p .keep) = some U :=
     fun _ _ h hk => Ctx.ref_keep_of' hF (hle.ref h) hk
   -- The step, through the transfer, at the variable's objects.
   have hE : WFF.mono hle₀ (.box (.all _ (.imp (.box (WFF.loopHat hF hTt (gloopBody hT A cl ψ)))
       (gloopBody hT A cl ψ)))) ∈ M := hM.closed ⟨[], (fun _ hx => by cases hx),
     Provable.monoCtx (Δs := []) hle₀ ⟨Proof.five_refl hF hV hN .nec hTt _⟩⟩
   have him := htr _ hE
-  have eI := WFF.instantiate_subst_under (V := (ctxOf cl).boxIn) _ hO hC (objTup (σ := σ) hle)
+  have eI := WFF.instantiate_subst_under (V := (ctxOfE cl).boxIn) _ hO hC (objTup (σ := σ) hle)
     (.imp (.box (WFF.loopHat hF hTt (gloopBody hT A cl ψ))) (gloopBody hT A cl ψ))
   have h₂ := hM.closed ⟨[_], fun x hx => by rw [List.mem_singleton.mp hx]; exact him,
     ⟨Proof.conv eI (Proof.all_elim _ (objTup hle) (Proof.lookup List.mem_cons_self))⟩⟩
@@ -909,19 +919,20 @@ theorem gloop_one (hF : ModalSys.Four = true) (hV : ModalSys.Five = true)
   have hc₁ := Subst.coh_set (r := .bnd 0) (T := VarType.kc A) (e := .tm (objTup (σ := σ) hle))
     hO hC hfrV rfl
   have hk := read_kcTup hF _ hθ₁ hc₁ (fun _ _ h _ => hle.ref h) hg' A
-    (.root (.free cl.length)) (ctxOf_ref_new A cl) (.root (.bnd 0))
-    (Ctx.ref_insert_root (ctxOf cl).boxIn (.bnd 0) _) (Subst.set_root _ _ _)
+    (.root (.free cl.length)) (ctxOfE_ref_new A cl) (.root (.bnd 0))
+    (Ctx.ref_insert_root (ctxOfE cl).boxIn (.bnd 0) _) (Subst.set_root _ _ _)
   have ehat := WFF.subst_loopHat hF hTt _ hθ₁ hc₁ hle₀.boxIn _ hk
     (fun _ _ hl hv => keepFix_shift hF hb hkf hl hv) (gloopBody hT A cl ψ)
   have hbox : .box (WFF.instantiate Ctx.NoSlots.slots
-      (kcTup (σ := σ) (fun p => .step p .keep) hg' A (.root (.free cl.length)) (ctxOf_ref_new A cl))
+      (kcTup (σ := σ) (fun p => .step p .keep) hg' A (.root (.free cl.length)) (ctxOfE_ref_new A
+          cl))
       (WFF.mono (hle₀.boxIn.insert (.bnd 0) _) (gloopBody hT A cl ψ))) ∈ M := by
     have hm := hM.closed ⟨[WFF.mono hle (.box ψ)], fun x hx => by
         rw [List.mem_singleton.mp hx]; exact hψ,
       Provable.monoCtx (Δs := [.box ψ]) hle ⟨Proof.K_box (gloop_kept hF hT hb A cl ψ)⟩⟩
     have e := WFF.mono_instantiate hle.boxIn Ctx.NoSlots.slots Ctx.NoSlots.slots
       (keptTup (σ := σ) hF A cl)
-      (WFF.mono ((ctxOf_le_append [A] cl).boxIn.insert (.bnd 0) _) (gloopBody hT A cl ψ))
+      (WFF.mono ((ctxOfE_le_append [.decl A] cl).boxIn.insert (.bnd 0) _) (gloopBody hT A cl ψ))
     rw [WFF.mono_mono, mono_kcTup _ _ _ hg'] at e
     exact (congrArg WFF.box e) ▸ hm
   have hex : WFF.subst _ _ _ _ _ _ (gloopBody hT A cl ψ) ∈ M :=
@@ -934,13 +945,13 @@ theorem gloop_one (hF : ModalSys.Four = true) (hV : ModalSys.Five = true)
         (Proof.lookup List.mem_cons_self))
         (Proof.lookup (List.mem_cons_of_mem _ List.mem_cons_self))⟩⟩
   -- The Henkin witness of the contents is the fresh root.
-  have hu := ctxOf_fresh (l := l) le_rfl
-  have hex' := (WFF.subst_ex_slotPair (V := (ctxOf cl).boxIn) _ hO hC (gpairAbs hT A cl ψ)
+  have hu := ctxOfE_fresh (l := l) le_rfl
+  have hex' := (WFF.subst_ex_slotPair (V := (ctxOfE cl).boxIn) _ hO hC (gpairAbs hT A cl ψ)
     (objTup hle)) ▸ hex
   have hcons := henkin_consistent hM.1 (Theory.Derives.of_mem hex') hu
   have e₂ := (WFF.instantiate_eta_openFree l.length hu Ctx.NoSlots.slots Ctx.NoSlots.slots
-    _).symm.trans ((WFF.instantiate_mono_pairSet (V := (ctxOf cl).boxIn)
-      (ctxOf_le_append [VarType.lc A] l) (eS σ (ctxOf l) f) hO hC (objTup hle)
+    _).symm.trans ((WFF.instantiate_mono_pairSet (V := (ctxOfE cl).boxIn)
+      (ctxOfE_le_append [.decl (VarType.lc A)] l) (eS σ (ctxOfE l) f) hO hC (objTup hle)
       (gpairAbs hT A cl ψ) _).trans (gloopArrow_eq hT hle hf ψ).symm)
   rw [← e₂]
   exact hcons
@@ -949,42 +960,71 @@ theorem gloop_one (hF : ModalSys.Four = true) (hV : ModalSys.Five = true)
     variables up to the next one is consistent with the root, the next one's `□` contents going to
     a fresh variable. -/
 theorem gloop_consistent (hF : ModalSys.Four = true) (hV : ModalSys.Five = true)
-    (hS : ModalSys.BStrong = false) (hT : ModalSys.T = false) {A : VarType} {cl l : List VarType}
-    {M : Set (WFF σ (ctxOf l) 0)} (hM : Theory.IsMCS M) (hle : (ctxOf (A :: cl)).Le (ctxOf l))
-    {f : VarSymb → LEnt σ} (hf : EntOk ((ctxOf cl).kView none) (ctxOf l) f)
+    (hS : ModalSys.BStrong = false) (hT : ModalSys.T = false) {A : VarType} {cl l : List Entry}
+    {M : Set (WFF σ (ctxOfE l) 0)} (hM : Theory.IsMCS M) (hle : (ctxOfE (.decl A :: cl)).Le (ctxOfE
+        l))
+    {f : VarSymb → LEnt σ} (hf : EntOk ((ctxOfE cl).kView none) (ctxOfE l) f)
     (hkf : KeepFix cl f)
-    (htr : GTransfer M cl ((ctxOf_le_append [A] cl).trans hle) none (kDecl_none _) M f hf) :
-    Theory.Consistent (WFF.mono (ctxOf_le_append [VarType.lc A] l) '' M ∪
+    (htr : GTransfer M (ctxOfE cl) ((ctxOfE_le_append [.decl A] cl).trans hle) none (kDecl_none _)
+        M f
+      hf) :
+    Theory.Consistent (WFF.mono (ctxOfE_le_append [.decl (VarType.lc A)] l) '' M ∪
       {φ | ∃ ψ, WFF.mono hle (.box ψ) ∈ M ∧ φ = gloopArrow hT hle hf ψ}) := by
   rintro ⟨L, hL, p⟩
   obtain ⟨ψ, hψ, hder⟩ := list_reduce (fun ψ => WFF.mono hle (.box ψ) ∈ M)
     (box_top_mem hM hle) (fun h₁ h₂ => box_and_mem hM hle h₁ h₂)
     (gloopArrow hT hle hf) (fun _ _ => rfl)
-    (WFF.mono (ctxOf_le_append [VarType.lc A] l) '' M) L (fun δ hδ => (hL δ hδ).imp id id)
+    (WFF.mono (ctxOfE_le_append [.decl (VarType.lc A)] l) '' M) L (fun δ hδ => (hL δ hδ).imp id id)
   exact gloop_one hF hV hS hT hM hle hf hkf htr hψ (derives_of_derives hder p)
 
 /-! ## The step at the root -/
 
 /-- ⭐The root's self-edge: a transfer of the theory into itself, fixing kept items. -/
-def LoopData (t : NodeSt σ) (cl : List VarType) (f : VarSymb → LEnt σ) : Prop :=
+def LoopData (t : GNodeSt σ) (cl : List Entry) (f : VarSymb → LEnt σ) : Prop :=
   FwdData t t none cl f ∧ KeepFix cl f
 
 /-- What committing the next variable `A` puts into the root. -/
 noncomputable def gloopSet
-    (t : NodeSt σ) (cl : List VarType) (f : VarSymb → LEnt σ)
-    (A : VarType) : Set (WFF σ (ctxOf (VarType.lc A :: t.l)) 0) :=
-  {φ | ∃ (hT : ModalSys.T = false) (hle : (ctxOf (A :: cl)).Le (ctxOf t.l))
-    (hf : EntOk ((ctxOf cl).kView none) (ctxOf t.l) f)
-    (ψ : WFF σ ((ctxOf (A :: cl)).kView none) 0),
+    (t : GNodeSt σ) (cl : List Entry) (f : VarSymb → LEnt σ)
+    (A : VarType) : Set (WFF σ (ctxOfE (.decl (VarType.lc A) :: t.l)) 0) :=
+  {φ | ∃ (hT : ModalSys.T = false) (hle : (ctxOfE (.decl A :: cl)).Le (ctxOfE t.l))
+    (hf : EntOk ((ctxOfE cl).kView none) (ctxOfE t.l) f)
+    (ψ : WFF σ ((ctxOfE (.decl A :: cl)).kView none) 0),
     WFF.mono hle (.box ψ) ∈ t.M ∧ φ = gloopArrow hT hle hf ψ}
 
-/-- The root grown by committing its next variable. -/
+/-- The root grown by committing its next entry: a declaration's loop copy; a witness root is
+    committed by nothing (`FwdData.wit`). -/
 noncomputable def gloopStep
-    (t : NodeSt σ) (cl : List VarType) (f : VarSymb → LEnt σ) :
-    NodeSt σ :=
-  ⟨VarType.lc (nextTy t.l cl) :: t.l,
-    complete (WFF.mono (ctxOf_le_append [VarType.lc (nextTy t.l cl)] t.l) '' t.M ∪
-      gloopSet t cl f (nextTy t.l cl))⟩
+    (t : GNodeSt σ) (cl : List Entry) (f : VarSymb → LEnt σ) : GNodeSt σ :=
+  match nextE t.l cl with
+  | .decl A => ⟨.decl (VarType.lc A) :: t.l,
+      complete (WFF.mono (ctxOfE_le_append [.decl (VarType.lc A)] t.l) '' t.M ∪
+        gloopSet t cl f A)⟩
+  | .wit _ => t
+
+/-- The self-edge's map after committing the next entry. -/
+def gloopMap (t : GNodeSt σ) (cl : List Entry) (f : VarSymb → LEnt σ) : VarSymb → LEnt σ :=
+  match nextE t.l cl with
+  | .decl _ => gloopF f cl.length t.l.length
+  | .wit _ => f
+
+theorem gloopStep_wit {t : GNodeSt σ} {cl : List Entry} {f : VarSymb → LEnt σ} {X : VarType}
+    (he : nextE t.l cl = .wit X) : gloopStep t cl f = t := by
+  unfold gloopStep; rw [he]
+
+theorem gloopMap_wit {t : GNodeSt σ} {cl : List Entry} {f : VarSymb → LEnt σ} {X : VarType}
+    (he : nextE t.l cl = .wit X) : gloopMap t cl f = f := by
+  unfold gloopMap; rw [he]
+
+theorem gloopStep_decl {t : GNodeSt σ} {cl : List Entry} {f : VarSymb → LEnt σ} {A : VarType}
+    (he : nextE t.l cl = .decl A) : gloopStep t cl f = ⟨.decl (VarType.lc A) :: t.l,
+      complete (WFF.mono (ctxOfE_le_append [.decl (VarType.lc A)] t.l) '' t.M ∪
+        gloopSet t cl f A)⟩ := by
+  unfold gloopStep; rw [he]
+
+theorem gloopMap_decl {t : GNodeSt σ} {cl : List Entry} {f : VarSymb → LEnt σ} {A : VarType}
+    (he : nextE t.l cl = .decl A) : gloopMap t cl f = gloopF f cl.length t.l.length := by
+  unfold gloopMap; rw [he]
 
 /-- The extended entries add no term. -/
 theorem gloopF_inr {f : VarSymb → LEnt σ} {c z : ℕ} {v : VarSymb} {e : LTerm σ}
@@ -1007,49 +1047,64 @@ theorem gloopF_inr {f : VarSymb → LEnt σ} {c z : ℕ} {v : VarSymb} {e : LTer
         | «at» => exact h
       · rwa [gloopF_old hrt] at h
 
-theorem keepFix_gloopF {A : VarType} {cl : List VarType} {f : VarSymb → LEnt σ}
-    (hkf : KeepFix cl f) (z : ℕ) : KeepFix (A :: cl) (gloopF f cl.length z) := by
+theorem keepFix_gloopF {A : VarType} {cl : List Entry} {f : VarSymb → LEnt σ}
+    (hkf : KeepFix cl f) (z : ℕ) : KeepFix (.decl A :: cl) (gloopF f cl.length z) := by
   intro v U hv
   by_cases hrt : v.rt = .free cl.length
   · exact gloopF_keep hrt
   · rw [gloopF_old hrt]
-    exact hkf v U ((kView_old hrt none .keep).symm.trans hv)
+    exact hkf v U ((kView_insert_old hrt none .keep).symm.trans hv)
+
+/-- A witness root has no kept items. -/
+theorem keepFix_wit {X : VarType} {cl : List Entry} {f : VarSymb → LEnt σ}
+    (hkf : KeepFix cl f) : KeepFix (.wit X :: cl) f := fun v U hv =>
+  hkf v U ((Ctx.kView_addWit_ty (ctxOfE cl) cl.length X none kindOk_none _).symm.trans hv)
 
 /-- ⭐One step along the root's self-edge. -/
 theorem gloopStep_ok (hF : ModalSys.Four = true) (hV : ModalSys.Five = true)
-    (hS : ModalSys.BStrong = false) (hT : ModalSys.T = false) {t : NodeSt σ} {cl : List VarType}
+    (hS : ModalSys.BStrong = false) (hT : ModalSys.T = false) {t : GNodeSt σ} {cl : List Entry}
     {f : VarSymb → LEnt σ}
     (hs : Theory.IsMCS t.M) (hd : LoopData t cl f) (hlt : cl.length < t.l.length) :
-    Theory.IsMCS (gloopStep t cl f).M ∧ Grows t (gloopStep t cl f) ∧
-      LoopData (gloopStep t cl f) (nextTy t.l cl :: cl) (gloopF f cl.length t.l.length) := by
-  obtain ⟨⟨hsuf, _, hf, htr⟩, hkf⟩ := hd
-  have hsuf' := suffix_next hsuf hlt
-  have hle := ctxOf_le_of_suffix hsuf'
-  have hcons := gloop_consistent hF hV hS hT hs hle hf hkf htr
-  have hsub : WFF.mono (ctxOf_le_append [VarType.lc (nextTy t.l cl)] t.l) '' t.M ∪
-      gloopSet t cl f (nextTy t.l cl) ⊆
-        WFF.mono (ctxOf_le_append [VarType.lc (nextTy t.l cl)] t.l) '' t.M ∪
-          {φ | ∃ ψ, WFF.mono hle (.box ψ) ∈ t.M ∧ φ = gloopArrow hT hle hf ψ} := by
-    rintro φ (h | ⟨_, _, _, ψ, h₁, h₂⟩)
-    · exact Or.inl h
-    · exact Or.inr ⟨ψ, h₁, h₂⟩
-  obtain ⟨hS', hmcs⟩ := complete_spec (hcons.mono hsub)
-  have hg : Grows t (gloopStep t cl f) := ⟨⟨[_], rfl⟩, fun φ hφ => hS' (Or.inl ⟨φ, hφ, rfl⟩)⟩
-  have hfd : FwdData t (gloopStep t cl f) none (nextTy t.l cl :: cl)
-      (gloopF f cl.length t.l.length) :=
-    ⟨hsuf', kDecl_none _, entOk_gloopF hT hle hf, fun ψ hψ =>
-      hS' (Or.inr ⟨hT, hle, hf, ψ, hψ, rfl⟩)⟩
-  exact ⟨hmcs, hg, hfd.grow_src hs hmcs hg, keepFix_gloopF hkf _⟩
+    Theory.IsMCS (gloopStep t cl f).M ∧ GGrows t (gloopStep t cl f) ∧
+      LoopData (gloopStep t cl f) (nextE t.l cl :: cl) (gloopMap t cl f) := by
+  have hsuf' := suffix_nextE hd.1.1 hlt
+  cases he : nextE t.l cl with
+  | wit X =>
+      rw [gloopStep_wit he, gloopMap_wit he]
+      rw [he] at hsuf'
+      exact ⟨hs, GGrows.refl t, hd.1.wit hsuf', keepFix_wit hd.2⟩
+  | decl A =>
+      rw [gloopStep_decl he, gloopMap_decl he]
+      rw [he] at hsuf'
+      obtain ⟨⟨hsuf, _, hf, htr⟩, hkf⟩ := hd
+      have hle := ctxOfE_le_of_suffix hsuf'
+      have hcons := gloop_consistent hF hV hS hT hs hle hf hkf htr
+      have hsub : WFF.mono (ctxOfE_le_append [.decl (VarType.lc A)] t.l) '' t.M ∪
+          gloopSet t cl f A ⊆
+            WFF.mono (ctxOfE_le_append [.decl (VarType.lc A)] t.l) '' t.M ∪
+              {φ | ∃ ψ, WFF.mono hle (.box ψ) ∈ t.M ∧ φ = gloopArrow hT hle hf ψ} := by
+        rintro φ (h | ⟨_, _, _, ψ, h₁, h₂⟩)
+        · exact Or.inl h
+        · exact Or.inr ⟨ψ, h₁, h₂⟩
+      obtain ⟨hS', hmcs⟩ := complete_spec (hcons.mono hsub)
+      let t' : GNodeSt σ := ⟨.decl (VarType.lc A) :: t.l,
+        complete (WFF.mono (ctxOfE_le_append [.decl (VarType.lc A)] t.l) '' t.M ∪
+          gloopSet t cl f A)⟩
+      have hg : GGrows t t' := ⟨⟨[_], rfl⟩, fun φ hφ => hS' (Or.inl ⟨φ, hφ, rfl⟩)⟩
+      have hfd : FwdData t t' none (.decl A :: cl) (gloopF f cl.length t.l.length) :=
+        ⟨hsuf', kDecl_none _, entOk_gloopF hT hle hf, fun ψ hψ =>
+          hS' (Or.inr ⟨hT, hle, hf, ψ, hψ, rfl⟩)⟩
+      exact ⟨hmcs, hg, hfd.grow_src hs hmcs hg, keepFix_gloopF hkf _⟩
 
 /-- ⭐**The base**: with nothing committed the self-edge is closed T (`Proof.closed_T`). -/
-theorem loopData_nil (hB : ModalSys.B = true) (hF : ModalSys.Four = true) {t : NodeSt σ}
-    (hs : Theory.IsMCS t.M) (hne : (WFF.box (Γ := ctxOf t.l) .bot).neg ∈ t.M)
+theorem loopData_nil (hB : ModalSys.B = true) (hF : ModalSys.Four = true) {t : GNodeSt σ}
+    (hs : Theory.IsMCS t.M) (hne : (WFF.box (Γ := ctxOfE t.l) .bot).neg ∈ t.M)
     (f : VarSymb → LEnt σ) : LoopData t [] f := by
-  have hf : EntOk ((ctxOf []).kView none) (ctxOf t.l) f := fun v T _ hv => by
-    rw [show (ctxOf []).kView none v = none from boxIn_empty v] at hv
+  have hf : EntOk ((ctxOfE []).kView none) (ctxOfE t.l) f := fun v T _ hv => by
+    rw [show (ctxOfE []).kView none v = none from boxIn_empty v] at hv
     cases hv
   refine ⟨⟨List.nil_suffix, kDecl_none _, hf, fun ψ hψ => ?_⟩, fun v U hv => ?_⟩
-  · have hψ' : WFF.mono (ctxOf_le_of_suffix List.nil_suffix) (.box ψ) ∈ t.M := hψ
+  · have hψ' : WFF.mono (ctxOfE_le_of_suffix List.nil_suffix) (.box ψ) ∈ t.M := hψ
     rw [eq_closed_boxIn_empty ψ] at hψ' ⊢
     rw [WFF.closed, WFF.subst_mono_empty _ (Ctx.empty_le _)]
     change WFF.box (WFF.mono _ (WFF.mono _ _)) ∈ t.M at hψ'
@@ -1061,7 +1116,7 @@ theorem loopData_nil (hB : ModalSys.B = true) (hF : ModalSys.Four = true) {t : N
           exact hψ',
       ⟨Proof.closed_T hB hF _ (Proof.lookup List.mem_cons_self)
         (Proof.lookup (List.mem_cons_of_mem _ List.mem_cons_self))⟩⟩
-  · rw [show (ctxOf []).boxIn (.step v .keep) = none from boxIn_empty _] at hv
+  · rw [show (ctxOfE []).boxIn (.step v .keep) = none from boxIn_empty _] at hv
     cases hv
 
 end GArrow

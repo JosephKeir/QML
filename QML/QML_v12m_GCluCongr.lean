@@ -95,7 +95,7 @@ end Model
 namespace GArrow
 
 variable {σ : Signature} [Countable σ.FuncSyms] [Countable σ.RelSyms]
-  {hF : ModalSys.Four = true} {l₀ : List VarType} {M₀ : Set (WFF σ (ctxOf l₀) 0)}
+  {hF : ModalSys.Four = true} {l₀ : List Entry} {M₀ : Set (WFF σ (ctxOfE l₀) 0)}
 
 variable (hM₀ : Theory.IsMCS M₀)
 
@@ -104,8 +104,8 @@ variable (hM₀ : Theory.IsMCS M₀)
 /-- ⭐**One label is one witness** (`cLab_inj`, `postIx_preIx`; the step inside
     `ann_eq_of_termShpW`). -/
 theorem witness_of_label (hX : CluFlags) (hSh : ModalSys.shaped = true) (s : GW hF M₀) (i : ℕ)
-    {x x' : VarSymb} {X X' : VarType} (hr : (ctxOf (glat s i)).ref x = some (.VTypeDia X))
-    (hr' : (ctxOf (glat s i)).ref x' = some (.VTypeDia X'))
+    {x x' : VarSymb} {X X' : VarType} (hr : (ctxOfE (glat s i)).ref x = some (.VTypeDia X))
+    (hr' : (ctxOfE (glat s i)).ref x' = some (.VTypeDia X'))
     (hl : ((Model.envShape hSh (ccanonEnv hM₀ hX s i)).ref 0 x hr).label =
       ((Model.envShape hSh (ccanonEnv hM₀ hX s i)).ref 0 x' hr').label) : x = x' := by
   have hT := hX.T_of_shaped hSh
@@ -124,7 +124,7 @@ theorem witness_of_label (hX : CluFlags) (hSh : ModalSys.shaped = true) (s : GW 
 /-- ⭐**Two tags with one label have one leg**: a necessary leg has no tag, and a possible one has
     its witness's label. -/
 theorem leg_of_label (hX : CluFlags) (hSh : ModalSys.shaped = true) (s : GW hF M₀) (i : ℕ)
-    {O O' : OutLeg (ctxOf (glat s i))} {A B : VarType} {a₀ : Ann A} {b₀ : Ann B}
+    {O O' : OutLeg (ctxOfE (glat s i))} {A B : VarType} {a₀ : Ann A} {b₀ : Ann B}
     (bd : Term σ O.view.boxIn A a₀) (bd' : Term σ O'.view.boxIn B b₀)
     (h : (O.tag (ccanonEnv hM₀ hX s i) bd).map Shp.label =
       (O'.tag (ccanonEnv hM₀ hX s i) bd').map Shp.label) : O = O' := by
@@ -159,7 +159,7 @@ theorem cTag_eq (hX : CluFlags) (L : BLeg) {A : VarType} {s : GW hF M₀}
 
 /-- A term's value at a later stage is its value. -/
 theorem interp_gle (hX : CluFlags) (s : GW hF M₀) {i I : ℕ} (h : i ≤ I) {A : VarType} {a : Ann A}
-    (t : Term σ (ctxOf (glat s i)) A a) :
+    (t : Term σ (ctxOfE (glat s i)) A a) :
     Model.interp (ccanonEnv hM₀ hX s I) (Term.mono (gle hM₀ s h) t) =
       Model.interp (ccanonEnv hM₀ hX s i) t :=
   Model.interp_mono (ccanonEnv_le hX s h) t
@@ -171,8 +171,8 @@ theorem catom (hX : CluFlags) (hS : ModalSys.BStrong = true) {A : VarType} {s : 
     {val : (a : S) → (b : (cframe hF hM₀ hX).Acc a.1.1) → (cframe hF hM₀ hX).Dom A b.1}
     {o : (cframe hF hM₀ hX).Dom A s} (hc : (cmodel hF hM₀ hX).IsCarrierData ℓ S val)
     (h : (cmodel hF hM₀ hX).Ret ℓ S val o) :
-    ∃ (i : ℕ) (L : BLeg) (c : Ann (L.carrier A)) (ct : Term σ (ctxOf (glat s i)) (L.carrier A) c)
-      (a : Ann A) (t : Term σ (ctxOf (glat s i)) A a),
+    ∃ (i : ℕ) (L : BLeg) (c : Ann (L.carrier A)) (ct : Term σ (ctxOfE (glat s i)) (L.carrier A) c)
+      (a : Ann A) (t : Term σ (ctxOfE (glat s i)) A a),
       WFF.back hS L ct t ∈ (gw hM₀ s).M i ∧
       (cmodel hF hM₀ hX).carrierData L (Model.interp (ccanonEnv hM₀ hX s i) ct) = ⟨S, val⟩ ∧
       (cmodel hF hM₀ hX).carrierTag L (Model.interp (ccanonEnv hM₀ hX s i) ct) = ℓ ∧

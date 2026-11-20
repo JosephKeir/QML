@@ -29,7 +29,7 @@ namespace GArrow
 open BArrow
 
 variable {σ : Signature} [Countable σ.FuncSyms] [Countable σ.RelSyms]
-  {hF : ModalSys.Four = true} {l₀ : List VarType} {M₀ : Set (WFF σ (ctxOf l₀) 0)}
+  {hF : ModalSys.Four = true} {l₀ : List Entry} {M₀ : Set (WFF σ (ctxOfE l₀) 0)}
 
 variable (hT : ModalSys.T = true) (hO : ModalSys.Opt = true) (hM₀ : Theory.IsMCS M₀)
 
@@ -54,15 +54,15 @@ variable {hT hO hM₀} in
     at the end's identity name of the kept witness, at a stage past the name. -/
 noncomputable def ogContent {s t : GW hF M₀} {P : List ℕ} {h : t.1 = nodeOf s.1 P} {x : VarSymb}
     (hm : OGMem hT hO hM₀ s t P h x) {i : ℕ}
-    (hx : ∃ X, (ctxOf (glat s i)).ref x = some (.VTypeDia X)) {A : VarType} {a : Ann A}
-    (b : Term σ ((ctxOf (glat s i)).kView (some x)) A a) :
-    Σ c : Ann A, Term σ (ctxOf (glat t (max (pstg s t P h i) hm.name.i₀))) A c :=
+    (hx : ∃ X, (ctxOfE (glat s i)).ref x = some (.VTypeDia X)) {A : VarType} {a : Ann A}
+    (b : Term σ ((ctxOfE (glat s i)).kView (some x)) A a) :
+    Σ c : Ann A, Term σ (ctxOfE (glat t (max (pstg s t P h i) hm.name.i₀))) A c :=
   hm.name.readAt (le_max_right _ _)
     (Term.mono (((ogw hM₀ t).le (le_max_left _ _)).diaIn _) (pTrXK hM₀ s t P h i x hx b).2)
 
 /-- ⭐The denotation of a term at a world, computed at a stage containing its context. -/
 noncomputable def ogden : {A : VarType} → {a : Ann A} → {Γ : Ctx} → (s : GW hF M₀) → (i : ℕ) →
-    Γ.Le (ctxOf (glat s i)) → Term σ Γ A a → OGRDom hM₀ A s
+    Γ.Le (ctxOfE (glat s i)) → Term σ Γ A a → OGRDom hM₀ A s
   | _, _, _, s, i, e, .var v hv => (ogw hM₀ s).cls i (.var v (e.ref hv))
   | _, _, _, s, i, e, .func f => (ogw hM₀ s).cls i (Term.mono e (.func f))
   | _, _, _, _, _, _, .unit => PUnit.unit
@@ -80,7 +80,7 @@ noncomputable def ogden : {A : VarType} → {a : Ann A} → {Γ : Ctx} → (s : 
 variable {hT hO hM₀}
 
 theorem ogden_sigma {A : VarType} {Γ : Ctx} {s : GW hF M₀} {i : ℕ}
-    (e : Γ.Le (ctxOf (glat s i))) {p q : Σ b : Ann A, Term σ Γ A b} (h : p = q) :
+    (e : Γ.Le (ctxOfE (glat s i))) {p q : Σ b : Ann A, Term σ Γ A b} (h : p = q) :
     ogden hT hO hM₀ s i e p.2 = ogden hT hO hM₀ s i e q.2 := by
   subst h
   rfl
@@ -94,15 +94,15 @@ theorem og_pos_ext {s : GW hF M₀} {A : VarType} {E : Set (GAcc hF M₀ s)}
 
 theorem ogContent_sigma {s t : GW hF M₀} {P : List ℕ} {h : t.1 = nodeOf s.1 P} {x : VarSymb}
     (hm : OGMem hT hO hM₀ s t P h x) {i : ℕ}
-    (hx : ∃ X, (ctxOf (glat s i)).ref x = some (.VTypeDia X)) {A : VarType}
-    {p q : Σ a : Ann A, Term σ ((ctxOf (glat s i)).kView (some x)) A a} (e : p = q) :
+    (hx : ∃ X, (ctxOfE (glat s i)).ref x = some (.VTypeDia X)) {A : VarType}
+    {p q : Σ a : Ann A, Term σ ((ctxOfE (glat s i)).kView (some x)) A a} (e : p = q) :
     ogContent hm hx p.2 = ogContent hm hx q.2 := by
   subst e
   rfl
 
 /-- The denotation commutes with weakening. -/
 theorem ogden_mono : ∀ {A : VarType} {a : Ann A} {Γ Γ' : Ctx} (h : Γ.Le Γ')
-    (t : Term σ Γ A a) (s : GW hF M₀) (i : ℕ) (e : Γ'.Le (ctxOf (glat s i))),
+    (t : Term σ Γ A a) (s : GW hF M₀) (i : ℕ) (e : Γ'.Le (ctxOfE (glat s i))),
     ogden hT hO hM₀ s i e (Term.mono h t) = ogden hT hO hM₀ s i (h.trans e) t
   | _, _, _, _, _, .var _ _, _, _, _ => rfl
   | _, _, _, _, h, .func f, s, i, e => by
@@ -126,8 +126,8 @@ theorem ogden_mono : ∀ {A : VarType} {a : Ann A} {Γ Γ' : Ctx} (h : Γ.Le Γ'
 /-- Raising the stage of a kept view, read at the name, is weakening. -/
 theorem ogContent_mono {s t : GW hF M₀} {P : List ℕ} {h : t.1 = nodeOf s.1 P} {x : VarSymb}
     (hm : OGMem hT hO hM₀ s t P h x) {i i' : ℕ} (hii : i ≤ i')
-    (hx : ∃ X, (ctxOf (glat s i)).ref x = some (.VTypeDia X)) {A : VarType} {a : Ann A}
-    (b : Term σ ((ctxOf (glat s i)).kView (some x)) A a) :
+    (hx : ∃ X, (ctxOfE (glat s i)).ref x = some (.VTypeDia X)) {A : VarType} {a : Ann A}
+    (b : Term σ ((ctxOfE (glat s i)).kView (some x)) A a) :
     (⟨_, Term.mono (gle hM₀ t (max_le_max (pstg_monotone hM₀ s t P h hii) (le_refl _)))
         (ogContent hm hx b).2⟩ : Σ c, Term σ _ A c) =
       ogContent hm (hx.imp fun _ e => (gle hM₀ s hii).ref e)
@@ -153,7 +153,7 @@ theorem ogContent_mono {s t : GW hF M₀} {P : List ℕ} {h : t.1 = nodeOf s.1 P
 
 /-- ⭐**The denotation does not depend on the stage it is computed at.** -/
 theorem ogden_congr : ∀ {A : VarType} {a : Ann A} {Γ : Ctx} (t : Term σ Γ A a) (s : GW hF M₀)
-    (i j : ℕ) (e : Γ.Le (ctxOf (glat s i))) (e' : Γ.Le (ctxOf (glat s j))),
+    (i j : ℕ) (e : Γ.Le (ctxOfE (glat s i))) (e' : Γ.Le (ctxOfE (glat s j))),
     ogden hT hO hM₀ s i e t = ogden hT hO hM₀ s j e' t
   | _, _, _, .var _ _, s, i, j, _, _ =>
       Quotient.sound (BWorld.TEq_of_lift_eq (w := ogw hM₀ s) (le_max_left i j)
@@ -170,7 +170,7 @@ theorem ogden_congr : ∀ {A : VarType} {a : Ann A} {Γ : Ctx} (t : Term σ Γ A
       have hP := pathOf_eq a.2.down
       have hne := pathOf_ok a.2.down
       set K := max i j
-      have side : ∀ (k : ℕ) (hk : k ≤ K) (ek : Γ.Le (ctxOf (glat s k))),
+      have side : ∀ (k : ℕ) (hk : k ≤ K) (ek : Γ.Le (ctxOfE (glat s k))),
           ogden hT hO hM₀ a.1 (pstg s a.1 P hP k) (Ctx.Le.refl _)
               (pTr hM₀ s a.1 P hP hne k (Term.mono ek.boxIn t)).2 =
             ogden hT hO hM₀ a.1 (pstg s a.1 P hP K) (Ctx.Le.refl _)
@@ -188,7 +188,7 @@ theorem ogden_congr : ∀ {A : VarType} {a : Ann A} {Γ : Ctx} (t : Term σ Γ A
         set P := pathOf a.1.2.down
         have hP := pathOf_eq a.1.2.down
         set K := max i j
-        have side : ∀ (k : ℕ) (hk : k ≤ K) (ek : Γ.Le (ctxOf (glat s k))),
+        have side : ∀ (k : ℕ) (hk : k ≤ K) (ek : Γ.Le (ctxOfE (glat s k))),
             ogden hT hO hM₀ a.1.1 _ (Ctx.Le.refl _)
                 (ogContent a.2 (hx.imp fun _ h => ek.ref h) (Term.mono (ek.diaIn x) t)).2 =
               ogden hT hO hM₀ a.1.1 _ (Ctx.Le.refl _)
@@ -208,11 +208,11 @@ theorem ogden_congr : ∀ {A : VarType} {a : Ann A} {Γ : Ctx} (t : Term σ Γ A
 variable (hT hO hM₀) in
 /-- ⭐The raw objects denoted by terms. -/
 def OGDefinable (A : VarType) (s : GW hF M₀) (o : OGRDom hM₀ A s) : Prop :=
-  ∃ (i : ℕ) (a : Ann A) (t : Term σ (ctxOf (glat s i)) A a),
+  ∃ (i : ℕ) (a : Ann A) (t : Term σ (ctxOfE (glat s i)) A a),
     ogden hT hO hM₀ s i (Ctx.Le.refl _) t = o
 
 theorem ogdefinable_den {A : VarType} {a : Ann A} {Γ : Ctx} {s : GW hF M₀} {i : ℕ}
-    (e : Γ.Le (ctxOf (glat s i))) (t : Term σ Γ A a) :
+    (e : Γ.Le (ctxOfE (glat s i))) (t : Term σ Γ A a) :
     OGDefinable hT hO hM₀ A s (ogden hT hO hM₀ s i e t) :=
   ⟨i, a, Term.mono e t, by rw [ogden_mono]⟩
 

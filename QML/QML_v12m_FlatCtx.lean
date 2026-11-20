@@ -58,9 +58,41 @@ def Ctx.upTo (Γ : Ctx) (k : ℕ) : Ctx where
     exact Γ.at_coh y T h
 
 /-- A **flat** context: declarations and witnesses at free roots only. -/
-structure Ctx.Flat (Γ : Ctx) : Prop where
+class Ctx.Flat (Γ : Ctx) : Prop where
   ty : ∀ v T, Γ v = some T → ∃ r, v = .root (.free r)
   wit : ∀ y X, Γ.wit y = some X → ∃ r, y = .root (.free r)
+
+/-- A flat context has no slots. -/
+instance (priority := low) Ctx.Flat.noSlots {Γ : Ctx} [hf : Γ.Flat] : Γ.NoSlots := by
+  refine ⟨⟨fun v n hv _ => ?_, fun y n hy _ => ?_⟩⟩
+  · cases hc : Γ v with
+    | none => rfl
+    | some T =>
+        obtain ⟨r, rfl⟩ := hf.ty _ _ hc
+        cases hv
+  · cases hc : Γ.wit y with
+    | none => rfl
+    | some X =>
+        obtain ⟨r, rfl⟩ := hf.wit _ _ hc
+        cases hy
+
+/-- Declaring a free root keeps a context flat. -/
+instance Ctx.Flat.insertFree {Γ : Ctx} [hf : Γ.Flat] (n : ℕ) (A : VarType) :
+    (Γ.insert (.free n) A).Flat := by
+  refine ⟨fun v T h => ?_, hf.wit⟩
+  change (if v = .root (.free n) then some A else if v.atBelow (.free n) then none else Γ v) =
+    some T at h
+  split_ifs at h with h₁
+  · exact ⟨n, h₁⟩
+  · exact hf.ty _ _ h
+
+/-- Making a free root a witness keeps a context flat. -/
+instance Ctx.Flat.addWit {Γ : Ctx} [hf : Γ.Flat] (n : ℕ) (X : VarType) :
+    (Γ.addWit n X).Flat := by
+  refine ⟨hf.ty, fun y Y h => ?_⟩
+  rcases Ctx.addWit_wit h with h | ⟨rfl, -⟩
+  · exact hf.wit _ _ h
+  · exact ⟨n, rfl⟩
 
 namespace Ctx
 

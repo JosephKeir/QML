@@ -23,13 +23,13 @@ namespace GArrow
 open BArrow
 
 variable {σ : Signature} [Countable σ.FuncSyms] [Countable σ.RelSyms]
-  {hF : ModalSys.Four = true} {l₀ : List VarType} {M₀ : Set (WFF σ (ctxOf l₀) 0)}
+  {hF : ModalSys.Four = true} {l₀ : List Entry} {M₀ : Set (WFF σ (ctxOfE l₀) 0)}
 
 variable (hM₀ : Theory.IsMCS M₀)
 
 /-- ⭐A `□` view's formula translated along a path. -/
 noncomputable def pTrW : (s t : GW hF M₀) → (P : List ℕ) → (h : t.1 = nodeOf s.1 P) → PathOk P →
-    (i : ℕ) → WFF σ ((ctxOf (glat s i)).kView none) 0 → WFF σ (ctxOf (glat t (pstg s t P h i))) 0
+    (i : ℕ) → WFF σ ((ctxOfE (glat s i)).kView none) 0 → WFF σ (ctxOfE (glat t (pstg s t P h i))) 0
   | _, _, [], h, hP, i, φ =>
       WFF.mono (glat_le_of_eq h i)
         (WFF.collapse (Ctx.collapses_boxIn_self hP.T_of_nil _) Ctx.NoSlots.slots φ)
@@ -41,7 +41,7 @@ noncomputable def pTrW : (s t : GW hF M₀) → (P : List ℕ) → (h : t.1 = no
       pTrW (stepW s c (born_step h)) t (c' :: P) h (pathOk_cons)
         (glstg s (stepW s c (born_step h)) i)
         (WFF.subst (eIdx (fmapL hF M₀ (c :: s.1)))
-          (eS σ (ctxOf (glat (stepW s c (born_step h)) (glstg s (stepW s c (born_step h)) i)))
+          (eS σ (ctxOfE (glat (stepW s c (born_step h)) (glstg s (stepW s c (born_step h)) i)))
             (fmapL hF M₀ (c :: s.1))).box
           (Subst.ok_box (ok_eS_kView (gentOk_box hM₀ (t := stepW s c (born_step h)) ⟨c, rfl⟩ i)))
           (Subst.coh_box (ok_eS_kView (gentOk_box hM₀ (t := stepW s c (born_step h)) ⟨c, rfl⟩ i))
@@ -50,7 +50,7 @@ noncomputable def pTrW : (s t : GW hF M₀) → (P : List ℕ) → (h : t.1 = no
           (WFF.shift (Ctx.shifts_boxIn_boxIn hF _) Ctx.NoSlots.slots φ))
 
 theorem size_pTrW : ∀ (s t : GW hF M₀) (P : List ℕ) (h : t.1 = nodeOf s.1 P) (hP : PathOk P)
-    (i : ℕ) (φ : WFF σ ((ctxOf (glat s i)).kView none) 0),
+    (i : ℕ) (φ : WFF σ ((ctxOfE (glat s i)).kView none) 0),
     (pTrW hM₀ s t P h hP i φ).size = φ.size
   | _, _, [], _, _, _, φ => (WFF.size_mono _ _).trans (WFF.size_collapse _ _ φ)
   | _, _, [_], _, _, _, _ => WFF.size_subst _ _ _ _ _ _
@@ -61,7 +61,7 @@ theorem size_pTrW : ∀ (s t : GW hF M₀) (P : List ℕ) (h : t.1 = nodeOf s.1 
 /-- ⭐**What is necessary is translated into every descendant**: `four_box`, then the first
     edge's transfer, then the rest of the path. -/
 theorem box_mem_path : ∀ (s t : GW hF M₀) (P : List ℕ) (h : t.1 = nodeOf s.1 P) (hP : PathOk P)
-    (i : ℕ) (φ : WFF σ ((ctxOf (glat s i)).kView none) 0), .box φ ∈ (gw hM₀ s).M i →
+    (i : ℕ) (φ : WFF σ ((ctxOfE (glat s i)).kView none) 0), .box φ ∈ (gw hM₀ s).M i →
     pTrW hM₀ s t P h hP i φ ∈ (gw hM₀ t).M (pstg s t P h i)
   | s, t, [], h, hP, i, φ, hφ => by
       have hT := hP.T_of_nil
@@ -85,7 +85,7 @@ theorem box_mem_path : ∀ (s t : GW hF M₀) (P : List ℕ) (h : t.1 = nodeOf s
         (gltr hM₀ (t := stepW s c (born_step h)) ⟨c, rfl⟩ i _ h4)
 
 theorem pTrW_neg : ∀ (s t : GW hF M₀) (P : List ℕ) (h : t.1 = nodeOf s.1 P) (hP : PathOk P)
-    (i : ℕ) (χ : WFF σ ((ctxOf (glat s i)).kView none) 0),
+    (i : ℕ) (χ : WFF σ ((ctxOfE (glat s i)).kView none) 0),
     pTrW hM₀ s t P h hP i χ.neg = (pTrW hM₀ s t P h hP i χ).neg
   | _, _, [], _, _, _, _ => rfl
   | _, _, [_], _, _, _, _ => rfl
@@ -95,10 +95,10 @@ theorem pTrW_neg : ∀ (s t : GW hF M₀) (P : List ℕ) (h : t.1 = nodeOf s.1 P
 /-- ⭐**The translation of an identity view's formula is one**, its body of the same size. -/
 theorem pTrW_ident : ∀ (s t : GW hF M₀) (P : List ℕ) (h : t.1 = nodeOf s.1 P) (hP : PathOk P)
     (i : ℕ) (hO : ModalSys.Opt = true) (y : VarSymb)
-    (hy : ∃ X, ((ctxOf (glat s i)).kView none).witK .ident y = some X)
-    (ψ : WFF σ (((ctxOf (glat s i)).kView none).optInT y) 0),
-    ∃ (y' : VarSymb) (hy' : ∃ X, (ctxOf (glat t (pstg s t P h i))).witK .ident y' = some X)
-      (ψ' : WFF σ ((ctxOf (glat t (pstg s t P h i))).optInT y') 0),
+    (hy : ∃ X, ((ctxOfE (glat s i)).kView none).witK .ident y = some X)
+    (ψ : WFF σ (((ctxOfE (glat s i)).kView none).optInT y) 0),
+    ∃ (y' : VarSymb) (hy' : ∃ X, (ctxOfE (glat t (pstg s t P h i))).witK .ident y' = some X)
+      (ψ' : WFF σ ((ctxOfE (glat t (pstg s t P h i))).optInT y') 0),
       pTrW hM₀ s t P h hP i (.optx hO .ident y hy ψ) = .optx hO .ident y' hy' ψ' ∧
         ψ'.size = ψ.size
   | _, _, [], _, _, _, _, _, _, _ =>

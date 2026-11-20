@@ -24,7 +24,7 @@ namespace GArrow
 open BArrow
 
 variable {σ : Signature} [Countable σ.FuncSyms] [Countable σ.RelSyms]
-  {hF : ModalSys.Four = true} {l₀ : List VarType} {M₀ : Set (WFF σ (ctxOf l₀) 0)}
+  {hF : ModalSys.Four = true} {l₀ : List Entry} {M₀ : Set (WFF σ (ctxOfE l₀) 0)}
 
 variable (hF M₀) in
 /-- Shape environments over the growing tree. -/
@@ -89,8 +89,8 @@ theorem colPull_wf (hT : ModalSys.T = true) {Γ : Ctx} {t : GW hF M₀} {ρ : GE
     along an edge, and along `c :: P` the first edge's `□`-lifted entries after a shift. -/
 noncomputable def pullP (hM₀ : Theory.IsMCS M₀) :
     (P : List ℕ) → (s t : GW hF M₀) → (h : t.1 = nodeOf s.1 P) → PathOk P → (i : ℕ) →
-      GEnv hF M₀ (ctxOf (glat t (pstg s t P h i))) t →
-        GEnv hF M₀ ((ctxOf (glat s i)).kView none) t
+      GEnv hF M₀ (ctxOfE (glat t (pstg s t P h i))) t →
+        GEnv hF M₀ ((ctxOfE (glat s i)).kView none) t
   | [], _, _, h, hP, i, ρ => colPull hP.T_of_nil (fun v T hv => ρ v T (glat_le_of_eq h i v T hv))
   | [c], _, t, h, _, i, ρ =>
       Model.substShEnv (eS σ _ (fmapL hF M₀ t.1)) (ok_eS_kView (gentOk_box hM₀ ⟨c, h⟩ i))
@@ -98,7 +98,7 @@ noncomputable def pullP (hM₀ : Theory.IsMCS M₀) :
   | c :: c' :: P, s, t, h, _, i, ρ =>
       shiftPull (Ctx.shifts_boxIn_boxIn hF _) (Ctx.noProjLast_boxIn _)
         (Model.substShEnv
-          (eS σ (ctxOf (glat (stepW s c (born_step h)) (glstg s (stepW s c (born_step h)) i)))
+          (eS σ (ctxOfE (glat (stepW s c (born_step h)) (glstg s (stepW s c (born_step h)) i)))
             (fmapL hF M₀ (c :: s.1))).box
           (Subst.ok_box (ok_eS_kView (gentOk_box hM₀ (t := stepW s c (born_step h)) ⟨c, rfl⟩ i)))
           (Ctx.noProjLast_boxIn _)
@@ -106,7 +106,7 @@ noncomputable def pullP (hM₀ : Theory.IsMCS M₀) :
 
 theorem pullP_wf (hM₀ : Theory.IsMCS M₀) : ∀ (P : List ℕ) (s t : GW hF M₀)
     (h : t.1 = nodeOf s.1 P) (hP : PathOk P) (i : ℕ)
-    {ρ : GEnv hF M₀ (ctxOf (glat t (pstg s t P h i))) t}, ρ.WF [] →
+    {ρ : GEnv hF M₀ (ctxOfE (glat t (pstg s t P h i))) t}, ρ.WF [] →
       (pullP hM₀ P s t h hP i ρ).WF []
   | [], _, _, _, hP, _, _, hρ => colPull_wf hP.T_of_nil (fun v T _ => hρ v T _)
   | [_], _, _, _, _, _, _, hρ => substShEnv_wf _ _ _ hρ
@@ -116,13 +116,13 @@ theorem pullP_wf (hM₀ : Theory.IsMCS M₀) : ∀ (P : List ℕ) (s t : GW hF M
 /-- ⭐**A translated term's shape is the term's shape in the pulled environment.** -/
 theorem pTr_pullP (hM₀ : Theory.IsMCS M₀) : ∀ (P : List ℕ) (s t : GW hF M₀)
     (h : t.1 = nodeOf s.1 P) (hP : PathOk P) (i : ℕ)
-    (ρ : GEnv hF M₀ (ctxOf (glat t (pstg s t P h i))) t), ρ.WF [] →
-      ∀ {A : VarType} {a : Ann A} (X : Term σ ((ctxOf (glat s i)).kView none) A a),
+    (ρ : GEnv hF M₀ (ctxOfE (glat t (pstg s t P h i))) t), ρ.WF [] →
+      ∀ {A : VarType} {a : Ann A} (X : Term σ ((ctxOfE (glat s i)).kView none) A a),
         Model.termShp ρ 0 (pTr hM₀ s t P h hP i X).2 =
           Model.termShp (pullP hM₀ P s t h hP i ρ) 0 X
   | [], s, t, h, hP, i, ρ, _, _, _, X => by
       have hT := hP.T_of_nil
-      let ρm : GEnv hF M₀ (ctxOf (glat s i)) t := fun v T hv => ρ v T (glat_le_of_eq h i v T hv)
+      let ρm : GEnv hF M₀ (ctxOfE (glat s i)) t := fun v T hv => ρ v T (glat_le_of_eq h i v T hv)
       have hag : Model.ShEnv.Agree (glat_le_of_eq h i) ρm ρ := fun _ _ _ => rfl
       change Model.termShp ρ 0 (Term.mono _ (Term.collapse _ X)) = _
       rw [Model.termShp_mono hag 0,

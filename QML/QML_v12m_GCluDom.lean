@@ -43,7 +43,7 @@ namespace GArrow
 open BArrow
 
 variable {σ : Signature} [Countable σ.FuncSyms] [Countable σ.RelSyms]
-  {hF : ModalSys.Four = true} {l₀ : List VarType} {M₀ : Set (WFF σ (ctxOf l₀) 0)}
+  {hF : ModalSys.Four = true} {l₀ : List Entry} {M₀ : Set (WFF σ (ctxOfE l₀) 0)}
 
 /-- The flags of the cluster model: 5 and both lifts on. -/
 structure CluFlags : Prop where
@@ -111,33 +111,34 @@ variable {hM₀}
 
 /-- A world's `□`-view term, read at the root. -/
 noncomputable def preTB (hX : CluFlags) (hM₀ : Theory.IsMCS M₀) (s : GW hF M₀) (i : ℕ)
-    {A : VarType} {a : Ann A} (b : Term σ (ctxOf (glat s i)).boxIn A a) :
-    Σ c : Ann A, Term σ ((ctxOf (glat (groot hF M₀) (rstg s i))).kView none) A c :=
+    {A : VarType} {a : Ann A} (b : Term σ (ctxOfE (glat s i)).boxIn A a) :
+    Σ c : Ann A, Term σ ((ctxOfE (glat (groot hF M₀) (rstg s i))).kView none) A c :=
   ⟨_, Term.subst (eIdx (ofRen (preI (rorig s))))
-    (eS σ (ctxOf (glat (groot hF M₀) (rstg s i))).boxIn (ofRen (preI (rorig s))))
+    (eS σ (ctxOfE (glat (groot hF M₀) (rstg s i))).boxIn (ofRen (preI (rorig s))))
     (ok_eS_kView (k := none) (entOk_ofRen (itemOk_preI (rpre hX hM₀ s i))))
     (coh_eS_kView (k := none) (entOk_ofRen (itemOk_preI (rpre hX hM₀ s i)))) b⟩
 
 theorem itemOk_rpreX (hX : CluFlags) (hM₀ : Theory.IsMCS M₀) (s : GW hF M₀) (i : ℕ)
-    {x : VarSymb} (hx : ∃ X, (ctxOf (glat s i)).ref x = some (.VTypeDia X)) :
-    ItemOk ((ctxOf (glat s i)).diaIn x) ((ctxOf (glat (groot hF M₀) (rstg s i))).diaIn (rorig s x))
+    {x : VarSymb} (hx : ∃ X, (ctxOfE (glat s i)).ref x = some (.VTypeDia X)) :
+    ItemOk ((ctxOfE (glat s i)).diaIn x) ((ctxOfE (glat (groot hF M₀) (rstg s i))).diaIn (rorig s
+        x))
       (preIX (rorig s) x) := by
   obtain ⟨X, hX'⟩ := hx
   exact itemOk_preIX hX' (rpre hX hM₀ s i)
 
 /-- A world's `◇_x`-view term, read at the root in the view of `x`'s origin. -/
 noncomputable def preTD (hX : CluFlags) (hM₀ : Theory.IsMCS M₀) (s : GW hF M₀) (i : ℕ)
-    {x : VarSymb} (hx : ∃ X, (ctxOf (glat s i)).ref x = some (.VTypeDia X))
-    {A : VarType} {a : Ann A} (b : Term σ ((ctxOf (glat s i)).diaIn x) A a) :
-    Σ c : Ann A, Term σ ((ctxOf (glat (groot hF M₀) (rstg s i))).kView (some (rorig s x))) A c :=
+    {x : VarSymb} (hx : ∃ X, (ctxOfE (glat s i)).ref x = some (.VTypeDia X))
+    {A : VarType} {a : Ann A} (b : Term σ ((ctxOfE (glat s i)).diaIn x) A a) :
+    Σ c : Ann A, Term σ ((ctxOfE (glat (groot hF M₀) (rstg s i))).kView (some (rorig s x))) A c :=
   ⟨_, Term.subst (eIdx (ofRen (preIX (rorig s) x)))
-    (eS σ ((ctxOf (glat (groot hF M₀) (rstg s i))).diaIn (rorig s x)) (ofRen (preIX (rorig s) x)))
+    (eS σ ((ctxOfE (glat (groot hF M₀) (rstg s i))).diaIn (rorig s x)) (ofRen (preIX (rorig s) x)))
     (ok_eS_kView (k := some x) (entOk_ofRen (itemOk_rpreX hX hM₀ s i hx)))
     (coh_eS_kView (k := some x) (entOk_ofRen (itemOk_rpreX hX hM₀ s i hx))) b⟩
 
 theorem rorig_ref (hX : CluFlags) (hM₀ : Theory.IsMCS M₀) (s : GW hF M₀) (i : ℕ)
-    {x : VarSymb} (hx : ∃ X, (ctxOf (glat s i)).ref x = some (.VTypeDia X)) :
-    ∃ X, (ctxOf (glat (groot hF M₀) (rstg s i))).ref (rorig s x) = some (.VTypeDia X) :=
+    {x : VarSymb} (hx : ∃ X, (ctxOfE (glat s i)).ref x = some (.VTypeDia X)) :
+    ∃ X, (ctxOfE (glat (groot hF M₀) (rstg s i))).ref (rorig s x) = some (.VTypeDia X) :=
   hx.imp fun _ h => rpre hX hM₀ s i x _ h rfl
 
 /-! ## Denotations -/
@@ -148,7 +149,7 @@ variable (hM₀) in
     a modal type it is the root's denotation of the term's preimage, inlined, so the recursion is
     on the type alone. -/
 noncomputable def cden (hX : CluFlags) : {A : VarType} → {a : Ann A} → {Γ : Ctx} →
-    (s : GW hF M₀) → (i : ℕ) → Γ.Le (ctxOf (glat s i)) → Term σ Γ A a → CRDom hM₀ A s
+    (s : GW hF M₀) → (i : ℕ) → Γ.Le (ctxOfE (glat s i)) → Term σ Γ A a → CRDom hM₀ A s
   | _, _, _, s, i, e, .var v hv => (gw hM₀ s).cls i (.var v (e.ref hv))
   | _, _, _, s, i, e, .func f => (gw hM₀ s).cls i (Term.mono e (.func f))
   | _, _, _, _, _, _, .unit => PUnit.unit
@@ -189,14 +190,14 @@ noncomputable def cden (hX : CluFlags) : {A : VarType} → {a : Ann A} → {Γ :
   termination_by structural A => A
 
 theorem cden_sigma (hX : CluFlags) {A : VarType} {Γ : Ctx} {s : GW hF M₀} {i : ℕ}
-    (e : Γ.Le (ctxOf (glat s i))) {p q : Σ b : Ann A, Term σ Γ A b} (h : p = q) :
+    (e : Γ.Le (ctxOfE (glat s i))) {p q : Σ b : Ann A, Term σ Γ A b} (h : p = q) :
     cden hM₀ hX s i e p.2 = cden hM₀ hX s i e q.2 := by
   subst h
   rfl
 
 /-- The denotation commutes with weakening. -/
 theorem cden_mono (hX : CluFlags) : ∀ {A : VarType} {a : Ann A} {Γ Γ' : Ctx} (h : Γ.Le Γ')
-    (t : Term σ Γ A a) (s : GW hF M₀) (i : ℕ) (e : Γ'.Le (ctxOf (glat s i))),
+    (t : Term σ Γ A a) (s : GW hF M₀) (i : ℕ) (e : Γ'.Le (ctxOfE (glat s i))),
     cden hM₀ hX s i e (Term.mono h t) = cden hM₀ hX s i (h.trans e) t
   | _, _, _, _, _, .var _ _, _, _, _ => rfl
   | _, _, _, _, h, .func f, s, i, e => by
@@ -225,14 +226,14 @@ theorem cden_mono (hX : CluFlags) : ∀ {A : VarType} {a : Ann A} {Γ Γ' : Ctx}
 /-- The root stage `R` reads a world's stage-`i` preimages, when it is no earlier. -/
 theorem rpre_le (hX : CluFlags) (hM₀ : Theory.IsMCS M₀) (s : GW hF M₀) {i R : ℕ}
     (hR : rstg s i ≤ R) :
-    ∀ z T, (ctxOf (glat s i)).ref z = some T → T.keepable = true →
-      (ctxOf (glat (groot hF M₀) R)).ref (rorig s z) = some T :=
+    ∀ z T, (ctxOfE (glat s i)).ref z = some T → T.keepable = true →
+      (ctxOfE (glat (groot hF M₀) R)).ref (rorig s z) = some T :=
   fun z T hz hkp => (gle hM₀ (groot hF M₀) hR).ref (rpre hX hM₀ s i z T hz hkp)
 
 theorem itemOk_rpreX_le (hX : CluFlags) (hM₀ : Theory.IsMCS M₀) (s : GW hF M₀) {i R : ℕ}
     (hR : rstg s i ≤ R) {x : VarSymb}
-    (hx : ∃ X, (ctxOf (glat s i)).ref x = some (.VTypeDia X)) :
-    ItemOk ((ctxOf (glat s i)).diaIn x) ((ctxOf (glat (groot hF M₀) R)).diaIn (rorig s x))
+    (hx : ∃ X, (ctxOfE (glat s i)).ref x = some (.VTypeDia X)) :
+    ItemOk ((ctxOfE (glat s i)).diaIn x) ((ctxOfE (glat (groot hF M₀) R)).diaIn (rorig s x))
       (preIX (rorig s) x) := by
   obtain ⟨X, hX'⟩ := hx
   exact itemOk_preIX hX' (rpre_le hX hM₀ s hR)
@@ -240,14 +241,14 @@ theorem itemOk_rpreX_le (hX : CluFlags) (hM₀ : Theory.IsMCS M₀) (s : GW hF M
 /-- A world's `◇_x`-view preimage at a stage, lifted to a later root stage, is the renaming
     there. -/
 theorem preTD_lift (hX : CluFlags) (hM₀ : Theory.IsMCS M₀) (s : GW hF M₀) {i k R : ℕ} {Γ : Ctx}
-    (e : Γ.Le (ctxOf (glat s i))) (ek : Γ.Le (ctxOf (glat s k))) (hi : rstg s i ≤ R)
+    (e : Γ.Le (ctxOfE (glat s i))) (ek : Γ.Le (ctxOfE (glat s k))) (hi : rstg s i ≤ R)
     (hk : rstg s k ≤ R) {x : VarSymb} (hx : ∃ X, Γ.ref x = some (.VTypeDia X)) {A : VarType}
     {a : Ann A} (b : Term σ (Γ.diaIn x) A a) :
     (⟨_, Term.mono ((gle hM₀ (groot hF M₀) hk).kView (some (rorig s x)))
         (preTD hX hM₀ s k (hx.imp fun _ h => ek.ref h) (Term.mono (ek.diaIn x) b)).2⟩ :
-        Σ c, Term σ ((ctxOf (glat (groot hF M₀) R)).kView (some (rorig s x))) A c) =
+        Σ c, Term σ ((ctxOfE (glat (groot hF M₀) R)).kView (some (rorig s x))) A c) =
       ⟨_, Term.subst (eIdx (ofRen (preIX (rorig s) x)))
-        (eS σ ((ctxOf (glat (groot hF M₀) R)).diaIn (rorig s x)) (ofRen (preIX (rorig s) x)))
+        (eS σ ((ctxOfE (glat (groot hF M₀) R)).diaIn (rorig s x)) (ofRen (preIX (rorig s) x)))
         ((ok_eS_kView (k := some x) (entOk_ofRen (itemOk_rpreX_le hX hM₀ s hi
           (hx.imp fun _ h => e.ref h)))).restrict (e.diaIn x))
         ((coh_eS_kView (k := some x) (entOk_ofRen (itemOk_rpreX_le hX hM₀ s hi
@@ -260,7 +261,7 @@ theorem preTD_lift (hX : CluFlags) (hM₀ : Theory.IsMCS M₀) (s : GW hF M₀) 
       (itemOk_rpreX_le hX hM₀ s hk (hx.imp fun _ h => ek.ref h))))
     _ (coh_eS_kView (k := some x) (entOk_ofRen
       (itemOk_rpreX_le hX hM₀ s hk (hx.imp fun _ h => ek.ref h))))
-    (sim_eS_mono (l := glat s k) (k := some x) _
+    (sim_eS_mono (Γ := ctxOfE (glat s k)) (k := some x) _
       (entOk_ofRen (itemOk_rpreX hX hM₀ s k (hx.imp fun _ h => ek.ref h)))).ty _).trans ?_
   rw [Term.subst_mono]
 
@@ -268,7 +269,7 @@ theorem preTD_lift (hX : CluFlags) (hM₀ : Theory.IsMCS M₀) (s : GW hF M₀) 
     stages need not be ordered; both preimages are read at the later one, where the renaming is
     the same (`porig` is stage-free). -/
 theorem cden_congr (hX : CluFlags) : ∀ {A : VarType} {a : Ann A} {Γ : Ctx} (t : Term σ Γ A a)
-    (s : GW hF M₀) (i j : ℕ) (e : Γ.Le (ctxOf (glat s i))) (e' : Γ.Le (ctxOf (glat s j))),
+    (s : GW hF M₀) (i j : ℕ) (e : Γ.Le (ctxOfE (glat s i))) (e' : Γ.Le (ctxOfE (glat s j))),
     cden hM₀ hX s i e t = cden hM₀ hX s j e' t
   | _, _, _, .var _ _, s, i, j, _, _ =>
       Quotient.sound (BWorld.TEq_of_lift_eq (w := gw hM₀ s) (le_max_left i j)
@@ -282,11 +283,11 @@ theorem cden_congr (hX : CluFlags) : ∀ {A : VarType} {a : Ann A} {Γ : Ctx} (t
   | _, _, Γ, .boxtm b, s, i, j, e, e' => funext fun a => by
       simp only [cden]
       have tail : ∀ (k : ℕ) (hk : rstg s k ≤ max (rstg s i) (rstg s j))
-          (ek : Γ.Le (ctxOf (glat s k))),
+          (ek : Γ.Le (ctxOfE (glat s k))),
           (⟨_, Term.mono ((gle hM₀ (groot hF M₀) hk).kView none)
               (preTB hX hM₀ s k (Term.mono ek.boxIn b)).2⟩ : Σ c, Term σ _ _ c) =
             ⟨_, Term.subst (eIdx (ofRen (preI (rorig s))))
-              (eS σ (ctxOf (glat (groot hF M₀) (max (rstg s i) (rstg s j)))).boxIn
+              (eS σ (ctxOfE (glat (groot hF M₀) (max (rstg s i) (rstg s j)))).boxIn
                 (ofRen (preI (rorig s))))
               ((ok_eS_kView (k := none) (entOk_ofRen (itemOk_preI
                 (rpre_le hX hM₀ s (le_max_left _ _))))).restrict e.boxIn)
@@ -300,21 +301,21 @@ theorem cden_congr (hX : CluFlags) : ∀ {A : VarType} {a : Ann A} {Γ : Ctx} (t
           (ok_eS_kView (k := none) (entOk_ofRen (itemOk_preI (rpre_le hX hM₀ s hk))))
           _ (coh_eS_kView (k := none)
             (entOk_ofRen (itemOk_preI (rpre_le hX hM₀ s hk))))
-          (sim_eS_mono (l := glat s k) (k := none) _
+          (sim_eS_mono (Γ := ctxOfE (glat s k)) (k := none) _
             (entOk_ofRen (itemOk_preI (rpre hX hM₀ s k)))).ty _).trans ?_
         rw [Term.subst_mono]
       by_cases hne : PathOk (cpath a.2.down)
       · simp only [dif_pos hne]
         have hP := cpath_eq a.2.down
         have side : ∀ (k : ℕ) (hk : rstg s k ≤ max (rstg s i) (rstg s j))
-            (ek : Γ.Le (ctxOf (glat s k))),
+            (ek : Γ.Le (ctxOfE (glat s k))),
             cden hM₀ hX a.1 (pstg (groot hF M₀) a.1 _ hP (rstg s k)) (Ctx.Le.refl _)
                 (pTr hM₀ (groot hF M₀) a.1 _ hP hne (rstg s k)
                   (preTB hX hM₀ s k (Term.mono ek.boxIn b)).2).2 =
               cden hM₀ hX a.1 (pstg (groot hF M₀) a.1 _ hP (max (rstg s i) (rstg s j)))
                 (Ctx.Le.refl _) (pTr hM₀ (groot hF M₀) a.1 _ hP hne (max (rstg s i) (rstg s j))
                   (Term.subst (eIdx (ofRen (preI (rorig s))))
-                    (eS σ (ctxOf (glat (groot hF M₀) (max (rstg s i) (rstg s j)))).boxIn
+                    (eS σ (ctxOfE (glat (groot hF M₀) (max (rstg s i) (rstg s j)))).boxIn
                       (ofRen (preI (rorig s))))
                     ((ok_eS_kView (k := none) (entOk_ofRen (itemOk_preI
                       (rpre_le hX hM₀ s (le_max_left _ _))))).restrict e.boxIn)
@@ -331,13 +332,13 @@ theorem cden_congr (hX : CluFlags) : ∀ {A : VarType} {a : Ann A} {Γ : Ctx} (t
         have hl := a.2.down.loop hne
         have ha := a.2.down.loop_eq hne
         have side : ∀ (k : ℕ) (hk : rstg s k ≤ max (rstg s i) (rstg s j))
-            (ek : Γ.Le (ctxOf (glat s k))),
+            (ek : Γ.Le (ctxOfE (glat s k))),
             cden hM₀ hX a.1 (lstg hF M₀ (rstg s k)) (glat_le_of_eq ha _)
                 (loopTm hM₀ hl (rstg s k) (preTB hX hM₀ s k (Term.mono ek.boxIn b)).2).2 =
               cden hM₀ hX a.1 (lstg hF M₀ (max (rstg s i) (rstg s j))) (glat_le_of_eq ha _)
                 (loopTm hM₀ hl (max (rstg s i) (rstg s j))
                   (Term.subst (eIdx (ofRen (preI (rorig s))))
-                    (eS σ (ctxOf (glat (groot hF M₀) (max (rstg s i) (rstg s j)))).boxIn
+                    (eS σ (ctxOfE (glat (groot hF M₀) (max (rstg s i) (rstg s j)))).boxIn
                       (ofRen (preI (rorig s))))
                     ((ok_eS_kView (k := none) (entOk_ofRen (itemOk_preI
                       (rpre_le hX hM₀ s (le_max_left _ _))))).restrict e.boxIn)
@@ -361,10 +362,10 @@ theorem cden_congr (hX : CluFlags) : ∀ {A : VarType} {a : Ann A} {Γ : Ctx} (t
         set P := cpath a.1.2.down
         have hP := cpath_eq a.1.2.down
         set R := max (rstg s i) (rstg s j)
-        have hxR : ∃ X, (ctxOf (glat (groot hF M₀) R)).ref (rorig s x) = some (.VTypeDia X) :=
+        have hxR : ∃ X, (ctxOfE (glat (groot hF M₀) R)).ref (rorig s x) = some (.VTypeDia X) :=
           (rorig_ref hX hM₀ s i (hx.imp fun _ h => e.ref h)).imp fun _ h =>
             (gle hM₀ (groot hF M₀) (le_max_left _ _)).ref h
-        have side : ∀ (k : ℕ) (hk : rstg s k ≤ R) (ek : Γ.Le (ctxOf (glat s k))),
+        have side : ∀ (k : ℕ) (hk : rstg s k ≤ R) (ek : Γ.Le (ctxOfE (glat s k))),
             cden hM₀ hX a.1.1 (max (pstg (groot hF M₀) a.1.1 P hP (rstg s k)) hr.data.i₀)
                 (Ctx.Le.refl _)
                 (grealT hr (Ctx.Le.refl _) (kw_decl hM₀ (groot hF M₀) a.1.1 _ hP (rstg s k)
@@ -378,7 +379,7 @@ theorem cden_congr (hX : CluFlags) : ∀ {A : VarType} {a : Ann A} {Γ : Ctx} (t
                 (grealT hr (Ctx.Le.refl _) (kw_decl hM₀ (groot hF M₀) a.1.1 _ hP R hxR)
                   (pTrXK hM₀ (groot hF M₀) a.1.1 P hP R (rorig s x) hxR
                     (Term.subst (eIdx (ofRen (preIX (rorig s) x)))
-                      (eS σ ((ctxOf (glat (groot hF M₀) R)).diaIn (rorig s x))
+                      (eS σ ((ctxOfE (glat (groot hF M₀) R)).diaIn (rorig s x))
                         (ofRen (preIX (rorig s) x)))
                       ((ok_eS_kView (k := some x) (entOk_ofRen (itemOk_rpreX_le hX hM₀ s
                         (le_max_left _ _) (hx.imp fun _ h => e.ref h)))).restrict (e.diaIn x))
@@ -401,10 +402,10 @@ theorem cden_congr (hX : CluFlags) : ∀ {A : VarType} {a : Ann A} {Γ : Ctx} (t
         set P := cpath a.1.2.down
         have hP := cpath_eq a.1.2.down
         set R := max (rstg s i) (rstg s j)
-        have hxR : ∃ X, (ctxOf (glat (groot hF M₀) R)).ref (rorig s x) = some (.VTypeDia X) :=
+        have hxR : ∃ X, (ctxOfE (glat (groot hF M₀) R)).ref (rorig s x) = some (.VTypeDia X) :=
           (rorig_ref hX hM₀ s i (hx.imp fun _ h => e.ref h)).imp fun _ h =>
             (gle hM₀ (groot hF M₀) (le_max_left _ _)).ref h
-        have side : ∀ (k : ℕ) (hk : rstg s k ≤ R) (ek : Γ.Le (ctxOf (glat s k))),
+        have side : ∀ (k : ℕ) (hk : rstg s k ≤ R) (ek : Γ.Le (ctxOfE (glat s k))),
             cden hM₀ hX a.1.1 (pstg (groot hF M₀) a.1.1 P hP (rstg s k)) (Ctx.Le.refl _)
                 (pTrX hM₀ (groot hF M₀) a.1.1 P hP (rstg s k) (rorig s x)
                   (rorig_ref hX hM₀ s k (hx.imp fun _ h => ek.ref h)) hmE
@@ -413,7 +414,7 @@ theorem cden_congr (hX : CluFlags) : ∀ {A : VarType} {a : Ann A} {Γ : Ctx} (t
               cden hM₀ hX a.1.1 (pstg (groot hF M₀) a.1.1 P hP R) (Ctx.Le.refl _)
                 (pTrX hM₀ (groot hF M₀) a.1.1 P hP R (rorig s x) hxR hmE
                   (Term.subst (eIdx (ofRen (preIX (rorig s) x)))
-                    (eS σ ((ctxOf (glat (groot hF M₀) R)).diaIn (rorig s x))
+                    (eS σ ((ctxOfE (glat (groot hF M₀) R)).diaIn (rorig s x))
                       (ofRen (preIX (rorig s) x)))
                     ((ok_eS_kView (k := some x) (entOk_ofRen (itemOk_rpreX_le hX hM₀ s
                       (le_max_left _ _) (hx.imp fun _ h => e.ref h)))).restrict (e.diaIn x))
@@ -434,7 +435,7 @@ theorem cden_congr (hX : CluFlags) : ∀ {A : VarType} {a : Ann A} {Γ : Ctx} (t
 open Classical in
 /-- A possible term's content along an arrow it does not realise. -/
 theorem cden_dia_c_neg (hX : CluFlags) {A : VarType} {a : Ann A} {Γ : Ctx} (s : GW hF M₀) (i : ℕ)
-    (e : Γ.Le (ctxOf (glat s i))) (x : VarSymb) (hx : ∃ X, Γ.ref x = some (.VTypeDia X))
+    (e : Γ.Le (ctxOfE (glat s i))) (x : VarSymb) (hx : ∃ X, Γ.ref x = some (.VTypeDia X))
     (t : Term σ (Γ.diaIn x) A a) (b : CAcc hF M₀) (hb : b ∈ (cden hM₀ hX s i e (.diatm x hx t)).E)
     (hr : ¬ (gw hM₀ b.1).Realised
       (kw (groot hF M₀) b.1 (cpath b.2.down) (cpath_eq b.2.down) (rorig s x))) :
@@ -450,7 +451,7 @@ theorem cden_dia_c_neg (hX : CluFlags) {A : VarType} {a : Ann A} {Γ : Ctx} (s :
 open Classical in
 /-- A possible term's content along an arrow it realises. -/
 theorem cden_dia_c_pos' (hX : CluFlags) {A : VarType} {a : Ann A} {Γ : Ctx} (s : GW hF M₀)
-    (i : ℕ) (e : Γ.Le (ctxOf (glat s i))) (x : VarSymb) (hx : ∃ X, Γ.ref x = some (.VTypeDia X))
+    (i : ℕ) (e : Γ.Le (ctxOfE (glat s i))) (x : VarSymb) (hx : ∃ X, Γ.ref x = some (.VTypeDia X))
     (t : Term σ (Γ.diaIn x) A a) (b : CAcc hF M₀) (hb : b ∈ (cden hM₀ hX s i e (.diatm x hx t)).E)
     (hr : (gw hM₀ b.1).Realised
       (kw (groot hF M₀) b.1 (cpath b.2.down) (cpath_eq b.2.down) (rorig s x))) :
@@ -467,13 +468,13 @@ theorem cden_dia_c_pos' (hX : CluFlags) {A : VarType} {a : Ann A} {Γ : Ctx} (s 
 
 omit [Countable σ.FuncSyms] [Countable σ.RelSyms] in
 /-- The identity renaming of a `□`-view term is the term. -/
-theorem subst_preI_id {l : List VarType} {A : VarType} {a : Ann A}
-    (b : Term σ (ctxOf l).boxIn A a)
-    (hθ : Subst.Ok (ctxOf l).boxIn (eS σ (ctxOf l).boxIn (ofRen (preI id))))
-    (hc : Subst.Coh (eIdx (ofRen (σ := σ) (preI id))) (ctxOf l).boxIn
-      (eS σ (ctxOf l).boxIn (ofRen (preI id)))) :
-    (⟨_, Term.subst (eIdx (ofRen (σ := σ) (preI id))) (eS σ (ctxOf l).boxIn (ofRen (preI id)))
-        hθ hc b⟩ : Σ c, Term σ (ctxOf l).boxIn A c) = ⟨a, b⟩ := by
+theorem subst_preI_id {l : List Entry} {A : VarType} {a : Ann A}
+    (b : Term σ (ctxOfE l).boxIn A a)
+    (hθ : Subst.Ok (ctxOfE l).boxIn (eS σ (ctxOfE l).boxIn (ofRen (preI id))))
+    (hc : Subst.Coh (eIdx (ofRen (σ := σ) (preI id))) (ctxOfE l).boxIn
+      (eS σ (ctxOfE l).boxIn (ofRen (preI id)))) :
+    (⟨_, Term.subst (eIdx (ofRen (σ := σ) (preI id))) (eS σ (ctxOfE l).boxIn (ofRen (preI id)))
+        hθ hc b⟩ : Σ c, Term σ (ctxOfE l).boxIn A c) = ⟨a, b⟩ := by
   refine (Term.subst_congr _ (Subst.idS σ _) hθ (Subst.ok_idS_le (Ctx.Le.refl _)) hc
     (Subst.coh_idS_le (Ctx.Le.refl _)) (Subst.simT_of fun v T hl hv => ?_) b).trans ?_
   · match v, hl with
@@ -487,14 +488,14 @@ theorem subst_preI_id {l : List VarType} {A : VarType} {a : Ann A}
 
 omit [Countable σ.FuncSyms] [Countable σ.RelSyms] in
 /-- The identity renaming of a `◇_x`-view term is the term. -/
-theorem subst_preIX_id {l : List VarType} {x : VarSymb} {A : VarType} {a : Ann A}
-    (b : Term σ ((ctxOf l).diaIn x) A a)
-    (hθ : Subst.Ok ((ctxOf l).diaIn x) (eS σ ((ctxOf l).diaIn x) (ofRen (preIX id x))))
-    (hc : Subst.Coh (eIdx (ofRen (σ := σ) (preIX id x))) ((ctxOf l).diaIn x)
-      (eS σ ((ctxOf l).diaIn x) (ofRen (preIX id x)))) :
+theorem subst_preIX_id {l : List Entry} {x : VarSymb} {A : VarType} {a : Ann A}
+    (b : Term σ ((ctxOfE l).diaIn x) A a)
+    (hθ : Subst.Ok ((ctxOfE l).diaIn x) (eS σ ((ctxOfE l).diaIn x) (ofRen (preIX id x))))
+    (hc : Subst.Coh (eIdx (ofRen (σ := σ) (preIX id x))) ((ctxOfE l).diaIn x)
+      (eS σ ((ctxOfE l).diaIn x) (ofRen (preIX id x)))) :
     (⟨_, Term.subst (eIdx (ofRen (σ := σ) (preIX id x)))
-        (eS σ ((ctxOf l).diaIn x) (ofRen (preIX id x))) hθ hc b⟩ :
-        Σ c, Term σ ((ctxOf l).diaIn x) A c) = ⟨a, b⟩ := by
+        (eS σ ((ctxOfE l).diaIn x) (ofRen (preIX id x))) hθ hc b⟩ :
+        Σ c, Term σ ((ctxOfE l).diaIn x) A c) = ⟨a, b⟩ := by
   refine (Term.subst_congr _ (Subst.idS σ _) hθ (Subst.ok_idS_le (Ctx.Le.refl _)) hc
     (Subst.coh_idS_le (Ctx.Le.refl _)) (Subst.simT_of fun v T hl hv => ?_) b).trans ?_
   · match v, hl with
@@ -513,7 +514,7 @@ theorem subst_preIX_id {l : List VarType} {x : VarSymb} {A : VarType} {a : Ann A
 /-- At the root, a necessary term denotes as on the growing tree: along each arrow, the term
     translated along its path. -/
 theorem cden_root_box (hX : CluFlags) {A : VarType} {a : Ann A} {Γ : Ctx} (i : ℕ)
-    (e : Γ.Le (ctxOf (glat (groot hF M₀) i))) (b : Term σ Γ.boxIn A a) (a' : CAcc hF M₀)
+    (e : Γ.Le (ctxOfE (glat (groot hF M₀) i))) (b : Term σ Γ.boxIn A a) (a' : CAcc hF M₀)
     (hp : PathOk (cpath a'.2.down)) :
     cden hM₀ hX (groot hF M₀) i e (.boxtm b) a' =
       cden hM₀ hX a'.1 (pstg (groot hF M₀) a'.1 (cpath a'.2.down) (cpath_eq a'.2.down) i)
@@ -524,7 +525,7 @@ theorem cden_root_box (hX : CluFlags) {A : VarType} {a : Ann A} {Γ : Ctx} (i : 
 
 /-- …and along the self-arrow, translated along the self-edge. -/
 theorem cden_root_loop (hX : CluFlags) {A : VarType} {a : Ann A} {Γ : Ctx} (i : ℕ)
-    (e : Γ.Le (ctxOf (glat (groot hF M₀) i))) (b : Term σ Γ.boxIn A a) (a' : CAcc hF M₀)
+    (e : Γ.Le (ctxOfE (glat (groot hF M₀) i))) (b : Term σ Γ.boxIn A a) (a' : CAcc hF M₀)
     (hn : ¬ PathOk (cpath a'.2.down)) :
     cden hM₀ hX (groot hF M₀) i e (.boxtm b) a' =
       cden hM₀ hX a'.1 (lstg hF M₀ i) (glat_le_of_eq (a'.2.down.loop_eq hn) _)
@@ -534,7 +535,7 @@ theorem cden_root_loop (hX : CluFlags) {A : VarType} {a : Ann A} {Γ : Ctx} (i :
 open Classical in
 /-- At the root, a possible term denotes as on the growing tree. -/
 theorem cden_root_dia (hX : CluFlags) {A : VarType} {a : Ann A} {Γ : Ctx} (i : ℕ)
-    (e : Γ.Le (ctxOf (glat (groot hF M₀) i))) (x : VarSymb)
+    (e : Γ.Le (ctxOfE (glat (groot hF M₀) i))) (x : VarSymb)
     (hx : ∃ X, Γ.ref x = some (.VTypeDia X)) (b : Term σ (Γ.diaIn x) A a) :
     cden hM₀ hX (groot hF M₀) i e (.diatm x hx b) =
       ⟨{a' | GMem hM₀ (groot hF M₀) a'.1 (cpath a'.2.down) (cpath_eq a'.2.down) x}, fun a' =>
@@ -577,7 +578,7 @@ theorem cden_root_dia (hX : CluFlags) {A : VarType} {a : Ann A} {Γ : Ctx} (i : 
 
 /-- ⭐**A world's necessary term denotes the root's denotation of its preimage.** -/
 theorem cden_box_eq (hX : CluFlags) {A : VarType} {a : Ann A} {Γ : Ctx} (s : GW hF M₀)
-    (i : ℕ) (e : Γ.Le (ctxOf (glat s i))) (b : Term σ Γ.boxIn A a) :
+    (i : ℕ) (e : Γ.Le (ctxOfE (glat s i))) (b : Term σ Γ.boxIn A a) :
     cden hM₀ hX s i e (.boxtm b) =
       cden hM₀ hX (groot hF M₀) (rstg s i) (Ctx.Le.refl _)
         (.boxtm (preTB hX hM₀ s i (Term.mono e.boxIn b)).2) := by
@@ -590,7 +591,7 @@ theorem cden_box_eq (hX : CluFlags) {A : VarType} {a : Ann A} {Γ : Ctx} (s : GW
 
 /-- ⭐**A world's possible term denotes the root's denotation of its preimage.** -/
 theorem cden_dia_eq (hX : CluFlags) {A : VarType} {a : Ann A} {Γ : Ctx} (s : GW hF M₀)
-    (i : ℕ) (e : Γ.Le (ctxOf (glat s i))) (x : VarSymb) (hx : ∃ X, Γ.ref x = some (.VTypeDia X))
+    (i : ℕ) (e : Γ.Le (ctxOfE (glat s i))) (x : VarSymb) (hx : ∃ X, Γ.ref x = some (.VTypeDia X))
     (b : Term σ (Γ.diaIn x) A a) :
     cden hM₀ hX s i e (.diatm x hx b) =
       cden hM₀ hX (groot hF M₀) (rstg s i) (Ctx.Le.refl _)
@@ -604,16 +605,16 @@ theorem cden_dia_eq (hX : CluFlags) {A : VarType} {a : Ann A} {Γ : Ctx} (s : GW
 variable (hM₀) in
 /-- ⭐The raw objects denoted by terms. -/
 def CDefinable (hX : CluFlags) (A : VarType) (s : GW hF M₀) (o : CRDom hM₀ A s) : Prop :=
-  ∃ (i : ℕ) (a : Ann A) (t : Term σ (ctxOf (glat s i)) A a),
+  ∃ (i : ℕ) (a : Ann A) (t : Term σ (ctxOfE (glat s i)) A a),
     cden hM₀ hX s i (Ctx.Le.refl _) t = o
 
 theorem cdefinable_den (hX : CluFlags) {A : VarType} {a : Ann A} {Γ : Ctx} {s : GW hF M₀}
-    {i : ℕ} (e : Γ.Le (ctxOf (glat s i))) (t : Term σ Γ A a) :
+    {i : ℕ} (e : Γ.Le (ctxOfE (glat s i))) (t : Term σ Γ A a) :
     CDefinable hM₀ hX A s (cden hM₀ hX s i e t) :=
   ⟨i, a, Term.mono e t, by rw [cden_mono]⟩
 
 theorem cden_var_cls (hX : CluFlags) {s : GW hF M₀} {i : ℕ} :
-    ∀ (t : Term σ (ctxOf (glat s i)) .Var .var),
+    ∀ (t : Term σ (ctxOfE (glat s i)) .Var .var),
       cden hM₀ hX s i (Ctx.Le.refl _) t = (gw hM₀ s).cls i t
   | .var _ _ => rfl
   | .func f => by
@@ -695,12 +696,12 @@ theorem cdefinable_box_root (hX : CluFlags) {A : VarType} (s : GW hF M₀)
     renamed by the round trip (`Term.subst_comp_sig`, `sim_eS_ren_comp`), a weakening
     (`round_trip`). -/
 theorem cden_named_box (hX : CluFlags) (hM₀ : Theory.IsMCS M₀) (s : GW hF M₀) (i J : ℕ)
-    (hJ : ∀ z T, (ctxOf (glat (groot hF M₀) i)).ref z = some T → T.keepable = true →
-      (ctxOf (glat s J)).ref (pnm (rpath s) (groot hF M₀) s (rpath_eq s) z) = some T)
-    {A : VarType} {a : Ann A} (b : Term σ (ctxOf (glat (groot hF M₀) i)).boxIn A a) :
+    (hJ : ∀ z T, (ctxOfE (glat (groot hF M₀) i)).ref z = some T → T.keepable = true →
+      (ctxOfE (glat s J)).ref (pnm (rpath s) (groot hF M₀) s (rpath_eq s) z) = some T)
+    {A : VarType} {a : Ann A} (b : Term σ (ctxOfE (glat (groot hF M₀) i)).boxIn A a) :
     cden hM₀ hX s J (Ctx.Le.refl _)
         (.boxtm (Term.subst (eIdx (ofRen (preI (pnm (rpath s) (groot hF M₀) s (rpath_eq s)))))
-          (eS σ (ctxOf (glat s J)).boxIn
+          (eS σ (ctxOfE (glat s J)).boxIn
             (ofRen (preI (pnm (rpath s) (groot hF M₀) s (rpath_eq s)))))
           (ok_eS_kView (k := none) (entOk_ofRen (itemOk_preI hJ)))
           (coh_eS_kView (k := none) (entOk_ofRen (itemOk_preI hJ))) b)) =
@@ -708,12 +709,12 @@ theorem cden_named_box (hX : CluFlags) (hM₀ : Theory.IsMCS M₀) (s : GW hF M�
   rw [cden_box_eq]
   set r := rstg s J
   set K := max i r
-  have hrtr : ∀ z T, (ctxOf (glat (groot hF M₀) i)).ref z = some T → T.keepable = true →
-      (ctxOf (glat (groot hF M₀) r)).ref
+  have hrtr : ∀ z T, (ctxOfE (glat (groot hF M₀) i)).ref z = some T → T.keepable = true →
+      (ctxOfE (glat (groot hF M₀) r)).ref
         ((rorig s ∘ pnm (rpath s) (groot hF M₀) s (rpath_eq s)) z) = some T :=
     fun z T hz hkp => rpre hX hM₀ s J _ T (hJ z T hz hkp) hkp
-  have hrtK : ∀ z T, (ctxOf (glat (groot hF M₀) i)).ref z = some T → T.keepable = true →
-      (ctxOf (glat (groot hF M₀) K)).ref
+  have hrtK : ∀ z T, (ctxOfE (glat (groot hF M₀) i)).ref z = some T → T.keepable = true →
+      (ctxOfE (glat (groot hF M₀) K)).ref
         ((rorig s ∘ pnm (rpath s) (groot hF M₀) s (rpath_eq s)) z) = some T :=
     fun z T hz hkp => (gle hM₀ _ (le_max_right i r)).ref (hrtr z T hz hkp)
   refine (cden_congr hX _ _ _ K _ (gle hM₀ _ (le_max_right i r))).trans ?_
@@ -723,13 +724,13 @@ theorem cden_named_box (hX : CluFlags) (hM₀ : Theory.IsMCS M₀) (s : GW hF M�
   refine cden_sigma hX _ (sig_boxtm ?_)
   have e0 : (⟨_, (preTB hX hM₀ s J (Term.mono (Ctx.Le.refl _).boxIn
         (Term.subst (eIdx (ofRen (preI (pnm (rpath s) (groot hF M₀) s (rpath_eq s)))))
-          (eS σ (ctxOf (glat s J)).boxIn
+          (eS σ (ctxOfE (glat s J)).boxIn
             (ofRen (preI (pnm (rpath s) (groot hF M₀) s (rpath_eq s)))))
           (ok_eS_kView (k := none) (entOk_ofRen (itemOk_preI hJ)))
           (coh_eS_kView (k := none) (entOk_ofRen (itemOk_preI hJ))) b))).2⟩ :
-        Σ c, Term σ (ctxOf (glat (groot hF M₀) r)).boxIn A c) =
+        Σ c, Term σ (ctxOfE (glat (groot hF M₀) r)).boxIn A c) =
       ⟨_, Term.subst (eIdx (ofRen (preI (rorig s ∘ pnm (rpath s) (groot hF M₀) s (rpath_eq s)))))
-        (eS σ (ctxOf (glat (groot hF M₀) r)).boxIn
+        (eS σ (ctxOfE (glat (groot hF M₀) r)).boxIn
           (ofRen (preI (rorig s ∘ pnm (rpath s) (groot hF M₀) s (rpath_eq s)))))
         (ok_eS_kView (k := none) (entOk_ofRen (itemOk_preI hrtr)))
         (coh_eS_kView (k := none) (entOk_ofRen (itemOk_preI hrtr))) b⟩ := by
@@ -738,9 +739,9 @@ theorem cden_named_box (hX : CluFlags) (hM₀ : Theory.IsMCS M₀) (s : GW hF M�
       fun u st _ hst _ => ?_).ty b
     obtain ⟨u', e⟩ := preI_step (pnm (rpath s) (groot hF M₀) s (rpath_eq s)) u st
     exact ⟨u', st, e, hst, by rw [← e, preI_comp]⟩
-  have e1 := congrArg (fun p : Σ c, Term σ (ctxOf (glat (groot hF M₀) r)).boxIn A c =>
+  have e1 := congrArg (fun p : Σ c, Term σ (ctxOfE (glat (groot hF M₀) r)).boxIn A c =>
     (⟨p.1, Term.mono (gle hM₀ _ (le_max_right i r)).boxIn p.2⟩ :
-      Σ c, Term σ (ctxOf (glat (groot hF M₀) K)).boxIn A c)) e0
+      Σ c, Term σ (ctxOfE (glat (groot hF M₀) K)).boxIn A c)) e0
   refine e1.trans ?_
   dsimp only
   rw [Term.mono_subst]
@@ -748,7 +749,7 @@ theorem cden_named_box (hX : CluFlags) (hM₀ : Theory.IsMCS M₀) (s : GW hF M�
   refine (Term.subst_congr
     (ι' := eIdx (ofRen (preI (rorig s ∘ pnm (rpath s) (groot hF M₀) s (rpath_eq s))))) _ _ _
     (ok_eS_kView (k := none) (entOk_ofRen hKo)) _ (coh_eS_kView (k := none) (entOk_ofRen hKo))
-    (sim_eS_mono (l := glat (groot hF M₀) i) (k := none) _
+    (sim_eS_mono (Γ := ctxOfE (glat (groot hF M₀) i)) (k := none) _
       (entOk_ofRen (itemOk_preI hrtr))).ty b).trans ?_
   exact round_trip hX.five hM₀ (rpath s) (groot hF M₀) s (rpath_eq s) i hrtK
     (le_max_left i r) b
@@ -785,19 +786,19 @@ theorem cdefinable_dia_root (hX : CluFlags) {A : VarType} (s : GW hF M₀)
 omit [Countable σ.FuncSyms] [Countable σ.RelSyms] in
 /-- A renaming of a `◇_x` view fixing `x` and every η-faithful item is weakening.  The witness's
     image is a variable `y` with `y = x`, so that the target view can be rewritten. -/
-theorem ren_dia_fix {l l' : List VarType} (hle : (ctxOf l).Le (ctxOf l')) (f : VarSymb → VarSymb)
+theorem ren_dia_fix {l l' : List Entry} (hle : (ctxOfE l).Le (ctxOfE l')) (f : VarSymb → VarSymb)
     {x : VarSymb}
-    (hfix : ∀ u st T, st.isProj = false → (ctxOf l).boxIn (.step u st) = some T →
+    (hfix : ∀ u st T, st.isProj = false → (ctxOfE l).boxIn (.step u st) = some T →
       T.etaInj = true → preI f (.step u st) = .step u st) :
     ∀ (y : VarSymb) (_hy : f x = y) (_hyx : y = x)
-      (hθ : Subst.Ok ((ctxOf l).diaIn x) (eS σ ((ctxOf l').diaIn y) (ofRen (preIX f x))))
-      (hc : Subst.Coh (eIdx (ofRen (σ := σ) (preIX f x))) ((ctxOf l).diaIn x)
-        (eS σ ((ctxOf l').diaIn y) (ofRen (preIX f x))))
-      {A : VarType} {a : Ann A} (b : Term σ ((ctxOf l).diaIn x) A a),
+      (hθ : Subst.Ok ((ctxOfE l).diaIn x) (eS σ ((ctxOfE l').diaIn y) (ofRen (preIX f x))))
+      (hc : Subst.Coh (eIdx (ofRen (σ := σ) (preIX f x))) ((ctxOfE l).diaIn x)
+        (eS σ ((ctxOfE l').diaIn y) (ofRen (preIX f x))))
+      {A : VarType} {a : Ann A} (b : Term σ ((ctxOfE l).diaIn x) A a),
       HEq (⟨_, Term.subst (eIdx (ofRen (σ := σ) (preIX f x)))
-          (eS σ ((ctxOf l').diaIn y) (ofRen (preIX f x))) hθ hc b⟩ :
-          Σ c, Term σ ((ctxOf l').diaIn y) A c)
-        (⟨a, Term.mono (hle.diaIn x) b⟩ : Σ c, Term σ ((ctxOf l').diaIn x) A c) := by
+          (eS σ ((ctxOfE l').diaIn y) (ofRen (preIX f x))) hθ hc b⟩ :
+          Σ c, Term σ ((ctxOfE l').diaIn y) A c)
+        (⟨a, Term.mono (hle.diaIn x) b⟩ : Σ c, Term σ ((ctxOfE l').diaIn x) A c) := by
   intro y hy hyx hθ hc A a b
   subst hyx
   refine heq_of_eq ((Term.subst_congrF _ (Subst.idS σ _) hθ (Subst.ok_idS_le (hle.diaIn y)) hc
@@ -824,15 +825,15 @@ theorem ren_dia_fix {l l' : List VarType} (hle : (ctxOf l).Le (ctxOf l')) (f : V
     at a common stage; the witnesses are equal only propositionally, so one is a variable. -/
 theorem cden_root_dia_wit (hX : CluFlags) {A : VarType} {a a' : Ann A} {r i K : ℕ}
     (hrK : r ≤ K) (hiK : i ≤ K) {y : VarSymb}
-    (hy : ∃ Y, (ctxOf (glat (groot hF M₀) i)).ref y = some (.VTypeDia Y))
-    (b : Term σ ((ctxOf (glat (groot hF M₀) i)).diaIn y) A a) :
+    (hy : ∃ Y, (ctxOfE (glat (groot hF M₀) i)).ref y = some (.VTypeDia Y))
+    (b : Term σ ((ctxOfE (glat (groot hF M₀) i)).diaIn y) A a) :
     ∀ (y' : VarSymb) (_hyy : y' = y)
-      (hy' : ∃ Y, (ctxOf (glat (groot hF M₀) r)).ref y' = some (.VTypeDia Y))
-      (u : Term σ ((ctxOf (glat (groot hF M₀) r)).diaIn y') A a'),
+      (hy' : ∃ Y, (ctxOfE (glat (groot hF M₀) r)).ref y' = some (.VTypeDia Y))
+      (u : Term σ ((ctxOfE (glat (groot hF M₀) r)).diaIn y') A a'),
       HEq (⟨_, Term.mono ((gle hM₀ (groot hF M₀) hrK).diaIn y') u⟩ :
-          Σ c, Term σ ((ctxOf (glat (groot hF M₀) K)).diaIn y') A c)
+          Σ c, Term σ ((ctxOfE (glat (groot hF M₀) K)).diaIn y') A c)
         (⟨_, Term.mono ((gle hM₀ (groot hF M₀) hiK).diaIn y) b⟩ :
-          Σ c, Term σ ((ctxOf (glat (groot hF M₀) K)).diaIn y) A c) →
+          Σ c, Term σ ((ctxOfE (glat (groot hF M₀) K)).diaIn y) A c) →
       cden hM₀ hX (groot hF M₀) r (Ctx.Le.refl _) (.diatm y' hy' u) =
         cden hM₀ hX (groot hF M₀) i (Ctx.Le.refl _) (.diatm y hy b) := by
   intro y' hyy hy' u H
@@ -846,7 +847,7 @@ theorem cden_root_dia_wit (hX : CluFlags) {A : VarType} {a a' : Ann A} {r i K : 
 
 /-- The round trip fixes every η-faithful item of a root's `□` view. -/
 theorem rt_fix (hX : CluFlags) (hM₀ : Theory.IsMCS M₀) (s : GW hF M₀) (i : ℕ) :
-    ∀ u st T, st.isProj = false → (ctxOf (glat (groot hF M₀) i)).boxIn (.step u st) = some T →
+    ∀ u st T, st.isProj = false → (ctxOfE (glat (groot hF M₀) i)).boxIn (.step u st) = some T →
       T.etaInj = true →
       preI (rorig s ∘ pnm (rpath s) (groot hF M₀) s (rpath_eq s)) (.step u st) = .step u st
   | u, .box, T, _, hb, hT => by
@@ -869,14 +870,14 @@ theorem rt_fix (hX : CluFlags) (hM₀ : Theory.IsMCS M₀) (s : GW hF M₀) (i :
     trip, which is the witness (`porig_pnm`), with the body renamed by the round trip, a
     weakening (`ren_dia_fix`, `cden_root_dia_wit`). -/
 theorem cden_named_dia (hX : CluFlags) (hM₀ : Theory.IsMCS M₀) (s : GW hF M₀) (i J : ℕ)
-    {y : VarSymb} {Y : VarType} (hY : (ctxOf (glat (groot hF M₀) i)).ref y = some (.VTypeDia Y))
-    (hJ : ∀ z T, (ctxOf (glat (groot hF M₀) i)).ref z = some T → T.keepable = true →
-      (ctxOf (glat s J)).ref (pnm (rpath s) (groot hF M₀) s (rpath_eq s) z) = some T)
-    {A : VarType} {a : Ann A} (b : Term σ ((ctxOf (glat (groot hF M₀) i)).diaIn y) A a) :
+    {y : VarSymb} {Y : VarType} (hY : (ctxOfE (glat (groot hF M₀) i)).ref y = some (.VTypeDia Y))
+    (hJ : ∀ z T, (ctxOfE (glat (groot hF M₀) i)).ref z = some T → T.keepable = true →
+      (ctxOfE (glat s J)).ref (pnm (rpath s) (groot hF M₀) s (rpath_eq s) z) = some T)
+    {A : VarType} {a : Ann A} (b : Term σ ((ctxOfE (glat (groot hF M₀) i)).diaIn y) A a) :
     cden hM₀ hX s J (Ctx.Le.refl _)
         (.diatm (pnm (rpath s) (groot hF M₀) s (rpath_eq s) y) ⟨Y, hJ y _ hY rfl⟩
           (Term.subst (eIdx (ofRen (preIX (pnm (rpath s) (groot hF M₀) s (rpath_eq s)) y)))
-            (eS σ ((ctxOf (glat s J)).diaIn (pnm (rpath s) (groot hF M₀) s (rpath_eq s) y))
+            (eS σ ((ctxOfE (glat s J)).diaIn (pnm (rpath s) (groot hF M₀) s (rpath_eq s) y))
               (ofRen (preIX (pnm (rpath s) (groot hF M₀) s (rpath_eq s)) y)))
             (ok_eS_kView (k := some y) (entOk_ofRen (itemOk_preIX hY hJ)))
             (coh_eS_kView (k := some y) (entOk_ofRen (itemOk_preIX hY hJ))) b)) =
@@ -884,12 +885,12 @@ theorem cden_named_dia (hX : CluFlags) (hM₀ : Theory.IsMCS M₀) (s : GW hF M�
   rw [cden_dia_eq]
   set r := rstg s J
   set K := max i r
-  have hrtr : ∀ z T, (ctxOf (glat (groot hF M₀) i)).ref z = some T → T.keepable = true →
-      (ctxOf (glat (groot hF M₀) r)).ref
+  have hrtr : ∀ z T, (ctxOfE (glat (groot hF M₀) i)).ref z = some T → T.keepable = true →
+      (ctxOfE (glat (groot hF M₀) r)).ref
         ((rorig s ∘ pnm (rpath s) (groot hF M₀) s (rpath_eq s)) z) = some T :=
     fun z T hz hkp => rpre hX hM₀ s J _ T (hJ z T hz hkp) hkp
-  have hrtK : ∀ z T, (ctxOf (glat (groot hF M₀) i)).ref z = some T → T.keepable = true →
-      (ctxOf (glat (groot hF M₀) K)).ref
+  have hrtK : ∀ z T, (ctxOfE (glat (groot hF M₀) i)).ref z = some T → T.keepable = true →
+      (ctxOfE (glat (groot hF M₀) K)).ref
         ((rorig s ∘ pnm (rpath s) (groot hF M₀) s (rpath_eq s)) z) = some T :=
     fun z T hz hkp => (gle hM₀ _ (le_max_right i r)).ref (hrtr z T hz hkp)
   have hyy := porig_pnm hX.five hM₀ (rpath s) (groot hF M₀) s (rpath_eq s) i y _ hY
@@ -902,15 +903,15 @@ theorem cden_named_dia (hX : CluFlags) (hM₀ : Theory.IsMCS M₀) (s : GW hF M�
       (entOk_ofRen hKo)) b)
   have e0 : (⟨_, (preTD hX hM₀ s J ⟨Y, hJ y _ hY rfl⟩ (Term.mono (Ctx.Le.refl _)
         (Term.subst (eIdx (ofRen (preIX (pnm (rpath s) (groot hF M₀) s (rpath_eq s)) y)))
-          (eS σ ((ctxOf (glat s J)).diaIn (pnm (rpath s) (groot hF M₀) s (rpath_eq s) y))
+          (eS σ ((ctxOfE (glat s J)).diaIn (pnm (rpath s) (groot hF M₀) s (rpath_eq s) y))
             (ofRen (preIX (pnm (rpath s) (groot hF M₀) s (rpath_eq s)) y)))
           (ok_eS_kView (k := some y) (entOk_ofRen (itemOk_preIX hY hJ)))
           (coh_eS_kView (k := some y) (entOk_ofRen (itemOk_preIX hY hJ))) b))).2⟩ :
-        Σ c, Term σ ((ctxOf (glat (groot hF M₀) r)).diaIn
+        Σ c, Term σ ((ctxOfE (glat (groot hF M₀) r)).diaIn
           ((rorig s ∘ pnm (rpath s) (groot hF M₀) s (rpath_eq s)) y)) A c) =
       ⟨_, Term.subst
         (eIdx (ofRen (preIX (rorig s ∘ pnm (rpath s) (groot hF M₀) s (rpath_eq s)) y)))
-        (eS σ ((ctxOf (glat (groot hF M₀) r)).diaIn
+        (eS σ ((ctxOfE (glat (groot hF M₀) r)).diaIn
             ((rorig s ∘ pnm (rpath s) (groot hF M₀) s (rpath_eq s)) y))
           (ofRen (preIX (rorig s ∘ pnm (rpath s) (groot hF M₀) s (rpath_eq s)) y)))
         (ok_eS_kView (k := some y) (entOk_ofRen (itemOk_preIX hY hrtr)))
@@ -932,10 +933,10 @@ theorem cden_named_dia (hX : CluFlags) (hM₀ : Theory.IsMCS M₀) (s : GW hF M�
         unfold preIX
         rw [if_neg hvx, e']
       exact ⟨u', st, e, hst, by rw [← e, hc]⟩
-  have e1 := congrArg (fun p : Σ c, Term σ ((ctxOf (glat (groot hF M₀) r)).diaIn
+  have e1 := congrArg (fun p : Σ c, Term σ ((ctxOfE (glat (groot hF M₀) r)).diaIn
       ((rorig s ∘ pnm (rpath s) (groot hF M₀) s (rpath_eq s)) y)) A c =>
     (⟨p.1, Term.mono ((gle hM₀ _ (le_max_right i r)).diaIn _) p.2⟩ :
-      Σ c, Term σ ((ctxOf (glat (groot hF M₀) K)).diaIn
+      Σ c, Term σ ((ctxOfE (glat (groot hF M₀) K)).diaIn
         ((rorig s ∘ pnm (rpath s) (groot hF M₀) s (rpath_eq s)) y)) A c)) e0
   refine e1.trans ?_
   dsimp only
@@ -944,7 +945,7 @@ theorem cden_named_dia (hX : CluFlags) (hM₀ : Theory.IsMCS M₀) (s : GW hF M�
     (ι' := eIdx (ofRen (preIX (rorig s ∘ pnm (rpath s) (groot hF M₀) s (rpath_eq s)) y)))
     _ _ _ (ok_eS_kView (k := some y) (entOk_ofRen hKo)) _
     (coh_eS_kView (k := some y) (entOk_ofRen hKo))
-    (sim_eS_mono (l := glat (groot hF M₀) i) (k := some y) _
+    (sim_eS_mono (Γ := ctxOfE (glat (groot hF M₀) i)) (k := some y) _
       (entOk_ofRen (itemOk_preIX hY hrtr))).ty b
 
 /-- ⭐**What the root defines at a `◇` type, every world defines** (R4): the root term named at

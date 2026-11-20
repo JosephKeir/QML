@@ -26,15 +26,15 @@ variable {σ : Signature}
 /-! ## The child edge as a pair -/
 
 /-- ⭐**The child edge, as a pair**: the child's map, and its pull-back. -/
-noncomputable def gpair (hF : ModalSys.Four = true) (l : List VarType) (k : Option VarSymb)
-    (X : VarType) (hk : KContent (ctxOf l) k X) :
-    Pair σ ((ctxOf l).kView k) (ctxOf (childL l k X)) where
+noncomputable def gpair (hF : ModalSys.Four = true) (l : List Entry) (k : Option VarSymb)
+    (X : VarType) (hk : KContent (ctxOfE l) k X) :
+    Pair σ ((ctxOfE l).kView k) (ctxOfE (childE l k X)) where
   ι := eIdx (ofRen (gchildMap l k))
   ι' := gpullIdx l k X
   ι₃ := id
-  θ := eS σ (ctxOf (childL l k X)) (ofRen (gchildMap l k))
+  θ := eS σ (ctxOfE (childE l k X)) (ofRen (gchildMap l k))
   θ' := gpullS hF σ l k X hk
-  θ₃ := Subst.idS σ ((ctxOf l).kView k)
+  θ₃ := Subst.idS σ ((ctxOfE l).kView k)
   hθ := ok_eS_kView (entOk_ofRen (itemOk_gchild hF l hk)) hk.kind
   hc := coh_eS_kView (entOk_ofRen (itemOk_gchild hF l hk)) hk.kind
   hθ' := ok_gpullS hF l k X hk

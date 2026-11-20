@@ -31,24 +31,24 @@ namespace GArrow
 open BArrow
 
 variable {σ : Signature} [Countable σ.FuncSyms] [Countable σ.RelSyms]
-  {hF : ModalSys.Four = true} {l₀ : List VarType} {M₀ : Set (WFF σ (ctxOf l₀) 0)}
+  {hF : ModalSys.Four = true} {l₀ : List Entry} {M₀ : Set (WFF σ (ctxOfE l₀) 0)}
 
 variable {hT : ModalSys.T = true} {hO : ModalSys.Opt = true} {hM₀ : Theory.IsMCS M₀}
 
-omit [ModalSys.NoArrowWit] [Countable σ.FuncSyms] [Countable σ.RelSyms] in
+omit [Countable σ.FuncSyms] [Countable σ.RelSyms] in
 /-- A world's language has no witnesses: witness agreement into it is vacuous. -/
-theorem og_witAgree {l : List VarType} {Γ' : Ctx} (h : (ctxOf l).Le Γ') {M : Model σ}
-    {w : M.frame.W} (env : M.Env (ctxOf l) w) (env' : M.Env Γ' w) :
+theorem og_witAgree {l : List Entry} {Γ' : Ctx} (h : (ctxOfE l).Le Γ') {M : Model σ}
+    {w : M.frame.W} (env : M.Env (ctxOfE l) w) (env' : M.Env Γ' w) :
     Model.Env.WitAgree h env env' :=
-  fun y X hy => absurd hy (by rw [ctxOf_wit]; exact nofun)
+  fun y X hy => absurd hy (by rw [ctxOfE_noWit]; exact nofun)
 
-omit [ModalSys.NoArrowWit] [Countable σ.FuncSyms] [Countable σ.RelSyms] in
+omit [Countable σ.FuncSyms] [Countable σ.RelSyms] in
 /-- … and into a binder of it. -/
-theorem og_witAgree_ins {l : List VarType} {Γ' : Ctx} {r : Root} {A : VarType}
-    (h : ((ctxOf l).insert r A).Le Γ') {M : Model σ} {w : M.frame.W}
-    (env : M.Env ((ctxOf l).insert r A) w) (env' : M.Env Γ' w) :
+theorem og_witAgree_ins {l : List Entry} {Γ' : Ctx} {r : Root} {A : VarType}
+    (h : ((ctxOfE l).insert r A).Le Γ') {M : Model σ} {w : M.frame.W}
+    (env : M.Env ((ctxOfE l).insert r A) w) (env' : M.Env Γ' w) :
     Model.Env.WitAgree h env env' :=
-  fun y X hy => absurd (show (ctxOf l).wit y = some X from hy) (by rw [ctxOf_wit]; exact nofun)
+  fun y X hy => absurd (show (ctxOfE l).wit y = some X from hy) (by rw [ctxOfE_noWit]; exact nofun)
 
 omit [ModalSys.NoArrowWit] [Countable σ.FuncSyms] [Countable σ.RelSyms] in
 /-- `optNameT`'s sentence weakened (M2's `nameSent_mono`). -/
@@ -81,11 +81,11 @@ theorem og_indInv : (ogmodel hF hT hO hM₀).IndInvariant :=
 /-- A world's language declares no identity reading, so its canonical environment respects its
     identity contents, vacuously. -/
 theorem ogcanonEnv_openedT (s : GW hF M₀) (i : ℕ) : (ogcanonEnv hT hO hM₀ s i).OpenedT :=
-  fun z _ _ hv => (ctxOf_noTopAt _ z _ hv).elim
+  fun z _ _ hv => (ctxOfE_noTopAt _ z _ hv).elim
 
 /-- ⭐**Soundness at a canonical environment.** -/
-theorem og_sound {s : GW hF M₀} {j : ℕ} {Δ : List (WFF σ (ctxOf (glat s j)) 0)}
-    {φ : WFF σ (ctxOf (glat s j)) 0} (p : Proof σ _ Δ φ)
+theorem og_sound {s : GW hF M₀} {j : ℕ} {Δ : List (WFF σ (ctxOfE (glat s j)) 0)}
+    {φ : WFF σ (ctxOfE (glat s j)) 0} (p : Proof σ _ Δ φ)
     (hΔ : ∀ ψ ∈ Δ, (ogmodel hF hT hO hM₀).sat (ogcanonEnv hT hO hM₀ s j) ψ) :
     (ogmodel hF hT hO hM₀).sat (ogcanonEnv hT hO hM₀ s j) φ :=
   Model.soundness p (ogmodel hF hT hO hM₀) (og_indInv hF hT hO hM₀) (ogcanonEnv hT hO hM₀ s j)
@@ -101,7 +101,7 @@ theorem ogcanonEnv_le (s : GW hF M₀) {i j : ℕ} (hij : i ≤ j) :
 
 /-- A denotable object is the value of a term at a later stage. -/
 theorem oginterp_lift {A : VarType} {s : GW hF M₀} {i i' : ℕ} {a : Ann A}
-    {t' : Term σ (ctxOf (glat s i')) A a} {o : (ogframe hF hT hO hM₀).Dom A s}
+    {t' : Term σ (ctxOfE (glat s i')) A a} {o : (ogframe hF hT hO hM₀).Dom A s}
     (ht' : ogden hT hO hM₀ s i' (Ctx.Le.refl _) t' = ogfromDom hT hO hM₀ A s o) (hK : i' ≤ i) :
     Model.interp (ogcanonEnv hT hO hM₀ s i) ((gw hM₀ s).liftT hK t') = o :=
   (interp_ogcanon _ (Model.Env.Agree.refl' _)).trans
@@ -113,7 +113,7 @@ theorem oginterp_lift {A : VarType} {s : GW hF M₀} {i i' : ℕ} {a : Ann A}
 /-- An environment agreeing with a substitution's chain is the substituted canonical
     environment. -/
 theorem eq_substEnv_of_ogagree {Γ : Ctx} [Γ.NoSlots] (hnp : Γ.NoProjLast) {t : GW hF M₀}
-    {j : ℕ} {ι : VarSymb → VarSymb} (θ : Subst σ (ctxOf (glat t j))) (hθ : Subst.Ok Γ θ)
+    {j : ℕ} {ι : VarSymb → VarSymb} (θ : Subst σ (ctxOfE (glat t j))) (hθ : Subst.Ok Γ θ)
     (hc : Subst.Coh ι Γ θ) (env : (ogmodel hF hT hO hM₀).Env Γ t)
     (hag : OGAgree hT hO hM₀ (.sub θ hθ hc (.nil _)) env) (hw : ∀ y X, Γ.wit y = some X → False) :
     env = Model.substEnv θ hθ hnp (ogcanonEnv hT hO hM₀ t j) := by
@@ -127,7 +127,7 @@ theorem eq_substEnv_of_ogagree {Γ : Ctx} [Γ.NoSlots] (hnp : Γ.NoProjLast) {t 
   rfl
 
 /-- Agreement into `□` along an arrow, for any path to its end. -/
-theorem ogagree_boxPush_path {Γ : Ctx} {w : GW hF M₀} {k : ℕ} (C : GTr σ Γ (ctxOf (glat w k)))
+theorem ogagree_boxPush_path {Γ : Ctx} {w : GW hF M₀} {k : ℕ} (C : GTr σ Γ (ctxOfE (glat w k)))
     (env : (ogmodel hF hT hO hM₀).Env Γ w) (hag : OGAgree hT hO hM₀ C env) (t : GW hF M₀)
     (hR : GR w t) (P : List ℕ) (h : t.1 = nodeOf w.1 P) (hP : PathOk P) :
     OGAgree hT hO hM₀ (C.box.comp (ptrC hM₀ w t P h hP k)) (env.boxPush ⟨t, ⟨hR⟩⟩) := by
@@ -145,14 +145,14 @@ theorem ogcanon_boxPush_edge (s t : GW hF M₀) (c : ℕ) (h : t.1 = nodeOf s.1 
     (ogagree_canon (hT := hT) (hO := hO) (hM₀ := hM₀) s i) t hR [c] h pathOk_cons
   exact eq_substEnv_of_ogagree _ _ _ (coh_eS_kView (gentOk_box hM₀ ⟨c, h⟩ i)) _ hag
     (fun y _ h => by
-      change (ctxOf (glat s i)).boxIn.wit y = _ at h
+      change (ctxOfE (glat s i)).boxIn.wit y = _ at h
       rw [Ctx.boxIn_noWit] at h
       cases h)
 
 /-- ⭐**Along a path, the `□` view satisfies a formula exactly when the end satisfies its
     translation.** -/
 theorem ogsat_boxPush_path : ∀ (s t : GW hF M₀) (P : List ℕ) (h : t.1 = nodeOf s.1 P)
-    (hP : PathOk P) (i : ℕ) (hR : GR s t) (φ : WFF σ ((ctxOf (glat s i)).kView none) 0),
+    (hP : PathOk P) (i : ℕ) (hR : GR s t) (φ : WFF σ ((ctxOfE (glat s i)).kView none) 0),
     (ogmodel hF hT hO hM₀).sat ((ogcanonEnv hT hO hM₀ s i).boxPush ⟨t, ⟨hR⟩⟩) φ ↔
       (ogmodel hF hT hO hM₀).sat (ogcanonEnv hT hO hM₀ t (pstg s t P h i))
         (pTrW hM₀ s t P h hP i φ)
@@ -184,7 +184,7 @@ theorem ogsat_boxPush_path : ∀ (s t : GW hF M₀) (P : List ℕ) (h : t.1 = no
       exact ogsat_boxPush_path (stepW s c hb) t (c' :: P) h (pathOk_cons) _ q _
 
 /-- ⭐**The `□` case**, given the truth lemma at the formula's translations along every path. -/
-theorem og_boxCase (s : GW hF M₀) (i : ℕ) (χ : WFF σ ((ctxOf (glat s i)).kView none) 0)
+theorem og_boxCase (s : GW hF M₀) (i : ℕ) (χ : WFF σ ((ctxOfE (glat s i)).kView none) 0)
     (H : ∀ (t : GW hF M₀) (P : List ℕ) (h : t.1 = nodeOf s.1 P) (hP : PathOk P),
       (ogmodel hF hT hO hM₀).sat (ogcanonEnv hT hO hM₀ t (pstg s t P h i))
         (pTrW hM₀ s t P h hP i χ) ↔ pTrW hM₀ s t P h hP i χ ∈ (gw hM₀ t).M (pstg s t P h i)) :
@@ -219,7 +219,7 @@ theorem og_readAt_eta {w : BWorld σ} {x : VarSymb} (d : BWorld.IdName hT hO w x
 
 /-- Along the empty path, an identity-present witness's content is its name. -/
 theorem og_content_self {t : GW hF M₀} {y : VarSymb} (hp : BWorld.IdPres hT hO (gw hM₀ t) y)
-    {j : ℕ} (hj : hp.name.i₀ ≤ j) (hx : ∃ X, (ctxOf (glat t j)).ref y = some (.VTypeDia X)) :
+    {j : ℕ} (hj : hp.name.i₀ ≤ j) (hx : ∃ X, (ctxOfE (glat t j)).ref y = some (.VTypeDia X)) :
     ogden hT hO hM₀ t (max j hp.name.i₀) (Ctx.Le.refl _)
         (ogContent (s := t) (P := []) (h := rfl) hp hx
           (Term.eta y.content hp.name.A (Ctx.ref_diaIn_content (hp.name.decl hj)))).2 =
@@ -272,7 +272,7 @@ theorem og_selfContent {t : GW hF M₀} {y : VarSymb} (hp : BWorld.IdPres hT hO 
 /-- The world's own arrow is in a canonical possible address's extent exactly when the address
     is identity-present. -/
 theorem og_refl_mem {t : GW hF M₀} {j : ℕ} {y : VarSymb} {X : VarType}
-    (hr : (ctxOf (glat t j)).ref y = some (.VTypeDia X)) :
+    (hr : (ctxOfE (glat t j)).ref y = some (.VTypeDia X)) :
     (⟨t, ⟨grefl hT t⟩⟩ : GAcc hF M₀ t) ∈
         ((ogmodel hF hT hO hM₀).posEval ((ogcanonEnv hT hO hM₀ t j).ref y hr)).1 ↔
       BWorld.IdPres hT hO (gw hM₀ t) y := by
@@ -303,10 +303,10 @@ theorem og_sat_nameSent {t : GW hF M₀} {y : VarSymb} (hp : BWorld.IdPres hT hO
 /-- ⭐**The identity case of the truth lemma**, given the truth lemma at the world below a size
     bound. -/
 theorem og_identCase (n : ℕ) (t : GW hF M₀)
-    (IH : ∀ (j : ℕ) (φ : WFF σ (ctxOf (glat t j)) 0), φ.size < n →
+    (IH : ∀ (j : ℕ) (φ : WFF σ (ctxOfE (glat t j)) 0), φ.size < n →
       ((ogmodel hF hT hO hM₀).sat (ogcanonEnv hT hO hM₀ t j) φ ↔ φ ∈ (gw hM₀ t).M j))
-    (i : ℕ) {y : VarSymb} (hy : ∃ X, (ctxOf (glat t i)).witK .ident y = some X)
-    (χ : WFF σ ((ctxOf (glat t i)).optInT y) 0) (hχ : χ.size < n) :
+    (i : ℕ) {y : VarSymb} (hy : ∃ X, (ctxOfE (glat t i)).witK .ident y = some X)
+    (χ : WFF σ ((ctxOfE (glat t i)).optInT y) 0) (hχ : χ.size < n) :
     (ogmodel hF hT hO hM₀).sat (ogcanonEnv hT hO hM₀ t i) (.optx hO .ident y hy χ) ↔
       .optx hO .ident y hy χ ∈ (gw hM₀ t).M i := by
   obtain ⟨X, hyT⟩ := hy
@@ -336,8 +336,8 @@ theorem og_identCase (n : ℕ) (t : GW hF M₀)
     cases h₁
     rfl
   subst hXA
-  have hc' := ctxOf_fresh (l := glat t (i ⊔ hs.name.i₀)) le_rfl
-  have hfree := ctxOf_noTopAt (glat t (i ⊔ hs.name.i₀))
+  have hc' := ctxOfE_fresh (l := glat t (i ⊔ hs.name.i₀)) le_rfl
+  have hfree := ctxOfE_noTopAt (glat t (i ⊔ hs.name.i₀))
   set tm := Term.eta (σ := σ) (.root (.free hs.name.c)) hs.name.A
     (hs.name.declName le_sup_right)
   set χK := WFF.mono (hle.optInT y) χ
@@ -356,7 +356,7 @@ theorem og_identCase (n : ℕ) (t : GW hF M₀)
     simp only [hΦt, TCanon.readSlot, WFF.bindFree, WFF.renameRoot, WFF.size_instantiate,
       WFF.size_subst, WFF.size_readNames, χK, WFF.size_mono]
     exact hχ
-  have hpre : ∀ φ : WFF σ (ctxOf (glat t (i ⊔ hs.name.i₀))) 0,
+  have hpre : ∀ φ : WFF σ (ctxOfE (glat t (i ⊔ hs.name.i₀))) 0,
       (ogmodel hF hT hO hM₀).sat (ogcanonEnv hT hO hM₀ t (i ⊔ hs.name.i₀)) φ →
       ∀ ψ ∈ [TCanon.nameSent hT hO (hs.name.decl le_sup_right) tm, φ],
         (ogmodel hF hT hO hM₀).sat (ogcanonEnv hT hO hM₀ t (i ⊔ hs.name.i₀)) ψ := by
@@ -365,7 +365,7 @@ theorem og_identCase (n : ℕ) (t : GW hF M₀)
     · exact hns
     · rw [List.mem_singleton.mp hψ]
       exact hφ
-  have hmpre : ∀ φ : WFF σ (ctxOf (glat t (i ⊔ hs.name.i₀))) 0,
+  have hmpre : ∀ φ : WFF σ (ctxOfE (glat t (i ⊔ hs.name.i₀))) 0,
       φ ∈ (gw hM₀ t).M (i ⊔ hs.name.i₀) →
       ∀ ψ ∈ [TCanon.nameSent hT hO (hs.name.decl le_sup_right) tm, φ],
         ψ ∈ (gw hM₀ t).M (i ⊔ hs.name.i₀) := by
@@ -402,7 +402,7 @@ theorem og_identCase (n : ℕ) (t : GW hF M₀)
 
 /-- The truth lemma for atoms. -/
 theorem relSat_ogcanon : ∀ {Γ : Ctx} {n : ℕ} (ρ : Rel σ Γ n) {s : GW hF M₀} {i : ℕ}
-    {e : Γ.Le (ctxOf (glat s i))} {env : (ogmodel hF hT hO hM₀).Env Γ s},
+    {e : Γ.Le (ctxOfE (glat s i))} {env : (ogmodel hF hT hO hM₀).Env Γ s},
     Model.Env.Agree e env (ogcanonEnv hT hO hM₀ s i) →
     ∀ (args : Fin n → (gw hM₀ s).D) (ts : Fin n → Term σ Γ .Var .var),
       (∀ k, args k = (gw hM₀ s).cls i (Term.mono e (ts k))) →
@@ -424,7 +424,7 @@ theorem relSat_ogcanon : ∀ {Γ : Ctx} {n : ℕ} (ρ : Rel σ Γ n) {s : GW hF 
       rfl
 
 theorem ogtruth_lt :
-    ∀ (n : ℕ) (s : GW hF M₀) (i : ℕ) (φ : WFF σ (ctxOf (glat s i)) 0), φ.size < n →
+    ∀ (n : ℕ) (s : GW hF M₀) (i : ℕ) (φ : WFF σ (ctxOfE (glat s i)) 0), φ.size < n →
     ((ogmodel hF hT hO hM₀).sat (ogcanonEnv hT hO hM₀ s i) φ ↔ φ ∈ (gw hM₀ s).M i)
   | 0, _, _, _, h => absurd h (Nat.not_lt_zero _)
   | n + 1, s, i, φ, hφ => by
@@ -458,8 +458,8 @@ theorem ogtruth_lt :
           case ident =>
             exact og_identCase n s (fun j ψ hψ => ogtruth_lt n s j ψ hψ) i hy χ hχs
           obtain ⟨X, h⟩ := hy
-          exact absurd (show (ctxOf (glat s i)).wit y = some X from h)
-            (by rw [ctxOf_wit]; exact nofun)
+          exact absurd (show (ctxOfE (glat s i)).wit y = some X from h)
+            (by rw [ctxOfE_noWit]; exact nofun)
       | and φ ψ =>
           have h₁ : φ.size < n := by simp only [WFF.size] at hφ; omega
           have h₂ : ψ.size < n := by simp only [WFF.size] at hφ; omega
@@ -558,7 +558,7 @@ theorem ogtruth_lt :
             simp [ModalSys.keepOpt, ModalSys.keepOnly, hT, hF, hO]
           have hbr := WFF.diaOpt_ident hO hk x hx χ
           set Φ := WFF.optx hO .ident (.step x .keep) (Ctx.boxIn_witT_keep hk hx)
-            (WFF.mono (Ctx.le_diaIn_optInT hk (ctxOf (glat s i)) x) χ) with hΦ
+            (WFF.mono (Ctx.le_diaIn_optInT hk (ctxOfE (glat s i)) x) χ) with hΦ
           have hsat : (ogmodel hF hT hO hM₀).sat (ogcanonEnv hT hO hM₀ s i) (.dia x hx χ) ↔
               (ogmodel hF hT hO hM₀).sat (ogcanonEnv hT hO hM₀ s i) (WFF.box Φ.neg).neg := by
             rw [← hbr]
@@ -578,7 +578,7 @@ theorem ogtruth_lt :
             rw [pTrW_neg]
             obtain ⟨y', hy', ψ', e, hsz⟩ := pTrW_ident hM₀ s t P h hP i hO _
               (Ctx.boxIn_witT_keep hk hx)
-              (WFF.mono (Ctx.le_diaIn_optInT hk (ctxOf (glat s i)) x) χ)
+              (WFF.mono (Ctx.le_diaIn_optInT hk (ctxOfE (glat s i)) x) χ)
             rw [e]
             exact not_congr (og_identCase n t (fun j ψ hψ => ogtruth_lt n t j ψ hψ) _ hy' ψ'
               (by rw [hsz, WFF.size_mono]; exact hχs)) |>.trans
@@ -587,7 +587,7 @@ theorem ogtruth_lt :
           exact Iff.rfl
 
 /-- ⭐**The truth lemma** for the `◇⁰` canonical model on the growing tree. -/
-theorem ogtruth (s : GW hF M₀) (i : ℕ) (φ : WFF σ (ctxOf (glat s i)) 0) :
+theorem ogtruth (s : GW hF M₀) (i : ℕ) (φ : WFF σ (ctxOfE (glat s i)) 0) :
     (ogmodel hF hT hO hM₀).sat (ogcanonEnv hT hO hM₀ s i) φ ↔ φ ∈ (gw hM₀ s).M i :=
   ogtruth_lt (φ.size + 1) s i φ (Nat.lt_succ_self _)
 

@@ -30,7 +30,7 @@ namespace GArrow
 open BArrow
 
 variable {σ : Signature} [Countable σ.FuncSyms] [Countable σ.RelSyms]
-  {hF : ModalSys.Four = true} {l₀ : List VarType} {M₀ : Set (WFF σ (ctxOf l₀) 0)}
+  {hF : ModalSys.Four = true} {l₀ : List Entry} {M₀ : Set (WFF σ (ctxOfE l₀) 0)}
 
 /-- Reading at the root commutes with a level step, and with any step below one. -/
 theorem preIx_step (s : GW hF M₀) (z : VarSymb) {st : Step}
@@ -240,7 +240,7 @@ theorem postIx_preIx (w : GW hF M₀) {j : ℕ} {y : VarSymb} {X : VarType}
     have hp := ppath_ext hv hπ
     have hdp := declAt_ext hd hπ hw
     obtain ⟨i, hi⟩ := declAt_rorig hV hS hW hM₀ w hdp rfl
-    rw [preIx_ppath w hp, postIx_ppath w (reach_ppath hi).1]
+    rw [preIx_ppath w hp, postIx_ppath w (reach_ppathC inferInstance hi).1]
     exact rnm_rorig hV hS hW hM₀ w hdp rfl rfl
   · obtain ⟨q, st, r, rfl, hq, hst⟩ := split_first π (Step.at_not_mem_of_walkTy hw) (by omega)
     have hp := ppath_ext hv hq
@@ -256,7 +256,7 @@ theorem postIx_preIx (w : GW hF M₀) {j : ℕ} {y : VarSymb} {X : VarType}
         obtain ⟨i, hi⟩ := declAt_rorig hV hS hW hM₀ w hdp hk
         rw [VarSymb.ext_append,
           show (v.ext q).ext (st :: r) = (VarSymb.step (v.ext q) st).ext r from rfl,
-          preIx_lvl w hp hst r, postIx_lvl w (reach_ppath hi).1 hst r,
+          preIx_lvl w hp hst r, postIx_lvl w (reach_ppathC inferInstance hi).1 hst r,
           rnm_rorig hV hS hW hM₀ w hdp hk (etaInj_of_walkTy _ hw)]
 
 include hV hS hW hM₀ hT in

@@ -28,7 +28,7 @@ namespace GArrow
 open BArrow
 
 variable {σ : Signature} [Countable σ.FuncSyms] [Countable σ.RelSyms]
-  {hF : ModalSys.Four = true} {l₀ : List VarType} {M₀ : Set (WFF σ (ctxOf l₀) 0)}
+  {hF : ModalSys.Four = true} {l₀ : List Entry} {M₀ : Set (WFF σ (ctxOfE l₀) 0)}
 
 /-! ## Shapes indexed by positions -/
 
@@ -254,7 +254,7 @@ variable (hF M₀) in
 /-- The root's environment at a stage, pushed into views. -/
 inductive CPushed (i : ℕ) :
     (Δ : Ctx) → Model.ShEnv (carrows hF M₀) (fun _ => VarSymb) Δ (groot hF M₀) → ℕ → Prop
-  | base : CPushed i (ctxOf (glat (groot hF M₀) i)) (cE hF M₀ _) 0
+  | base : CPushed i (ctxOfE (glat (groot hF M₀) i)) (cE hF M₀ _) 0
   | box {Δ : Ctx} {τ : Model.ShEnv (carrows hF M₀) (fun _ => VarSymb) Δ (groot hF M₀)} {j : ℕ} :
       CPushed i Δ τ j → CPushed i Δ.boxIn (τ.boxPush j) (j + 1)
   | dia {Δ : Ctx} {τ : Model.ShEnv (carrows hF M₀) (fun _ => VarSymb) Δ (groot hF M₀)} {j : ℕ}
@@ -333,7 +333,7 @@ theorem CPushed.ref {i : ℕ} {Δ : Ctx}
   induction hP with
   | base =>
       refine cInv_of_items hV hS hW hM₀ hT fun v T h => ?_
-      obtain ⟨r, rfl⟩ := ctxOf_decl h
+      obtain ⟨r, rfl, -⟩ := ctxOfE_decl h
       exact ⟨⟨.root (.free r), T, [], ⟨i, by rw [Ctx.ref_nonproj _ rfl]; exact h⟩, ppath_nil,
         rfl, rfl, rfl⟩, rfl⟩
   | @box Δ τ j _ ih =>
@@ -406,14 +406,14 @@ theorem postIx_cNext (b : GW hF M₀) {v : VarSymb} {U : VarType}
     postIx b (cNext b v r) = (rnm b v).ext r := by
   have hko : ModalSys.keepOnly = true := by simp [ModalSys.keepOnly, hT, hF]
   obtain ⟨j, hj⟩ := id (declAt_rnm hV hM₀ b hd hk)
-  have hpz := (reach_ppath hj).1
+  have hpz := (reach_ppathC inferInstance hj).1
   by_cases h0 : Step.levels r = 0
   · have hr := ppath_of_levels0 (Step.at_not_mem_of_walkTy hw) h0
     have hdz : DeclAt b ((rnm b v).ext r) (.VTypeDia A) := declAt_ext ⟨j, hj⟩ hr hw
     have hdo := declAt_rorig hV hS hW hM₀ b hdz rfl
     obtain ⟨i, hi⟩ := id hdo
     unfold cNext
-    rw [preIx_ppath _ (ppath_ext hpz hr), postIx_ppath _ (reach_ppath hi).1]
+    rw [preIx_ppath _ (ppath_ext hpz hr), postIx_ppath _ (reach_ppathC inferInstance hi).1]
     exact rnm_rorig hV hS hW hM₀ b hdz rfl rfl
   · obtain ⟨π₀, st, r', rfl, hπ₀, hst⟩ := split_first r (Step.at_not_mem_of_walkTy hw) (by omega)
     rw [Step.walkTy_append, walkTy_ppath U hπ₀] at hw
@@ -443,7 +443,7 @@ theorem postIx_cNext (b : GW hF M₀) {v : VarSymb} {U : VarType}
     rw [VarSymb.ext_append,
       show ((rnm b v).ext π₀).ext (st :: r') =
         (VarSymb.step ((rnm b v).ext π₀) st).ext r' from rfl,
-      preIx_lvl _ (ppath_ext hpz hπ₀) hst, postIx_lvl _ (reach_ppath hi).1 hst,
+      preIx_lvl _ (ppath_ext hpz hπ₀) hst, postIx_lvl _ (reach_ppathC inferInstance hi).1 hst,
       rnm_rorig hV hS hW hM₀ b hdz hkU₁ heU₁]
 
 omit hM₀ in
@@ -584,13 +584,14 @@ theorem cLab_inj (j : ℕ) : ∀ {y y' : VarSymb} {A A' : VarType},
               rw [postIx_cNext hV hS hW hM₀ hT t ⟨_, hi₁⟩ hkU₁ hr,
                 postIx_cNext hV hS hW hM₀ hT t ⟨_, hi₂⟩ hkU₁' hr'] at e₂
               have hki : ∀ {u : VarSymb} {T : VarType},
-                  (ctxOf (glat (groot hF M₀) (max i₁ i₂))).ref u = some T → T.keepable = true →
+                  (ctxOfE (glat (groot hF M₀) (max i₁ i₂))).ref u = some T → T.keepable = true →
                   fmapL hF M₀ t.1 (.step u .keep) =
                     .inl (gchildMap L none (.step u .keep)) := fun hu hkT =>
                 hg _ _ (Ctx.boxIn_keep_of' hF hu hkT)
               rw [rnm_child hV hc (hki hi₁' hkU₁), rnm_child hV hc (hki hi₂' hkU₁')] at e₂
               refine late_inj hT hF hsuf hg hi₁' hkU₁ hi₂' hkU₁' ?_
-              rw [eIdx_item _ (reach_ppath hi₁').1 rfl, eIdx_item _ (reach_ppath hi₂').1 rfl,
+              rw [eIdx_item _ (reach_ppathC inferInstance hi₁').1 rfl, eIdx_item _ (reach_ppathC
+                  inferInstance hi₂').1 rfl,
                 hki hi₁' hkU₁, hki hi₂' hkU₁']
               exact e₂
 
@@ -719,10 +720,10 @@ theorem annC_eta_wf {v : VarSymb} {U : VarType} (hd : DeclAt (groot hF M₀) v U
 
 include hF hV hS hW hM₀ hT in
 /-- ⭐**The root's environment is well-formed.** -/
-theorem cE_wf (i : ℕ) : (cE hF M₀ (ctxOf (glat (groot hF M₀) i))).WF [] := by
+theorem cE_wf (i : ℕ) : (cE hF M₀ (ctxOfE (glat (groot hF M₀) i))).WF [] := by
   intro v T h
-  obtain ⟨r, rfl⟩ := ctxOf_decl h
-  have hr : (ctxOf (glat (groot hF M₀) i)).ref (.root (.free r)) = some T := by
+  obtain ⟨r, rfl, -⟩ := ctxOfE_decl h
+  have hr : (ctxOfE (glat (groot hF M₀) i)).ref (.root (.free r)) = some T := by
     rw [Ctx.ref_nonproj _ rfl]
     exact h
   exact annC_eta_wf hV hS hW hM₀ hT ⟨i, hr⟩ ppath_nil _ T [] [] rfl rfl
@@ -731,7 +732,7 @@ theorem cE_wf (i : ℕ) : (cE hF M₀ (ctxOf (glat (groot hF M₀) i))).WF [] :=
 include hF hV hS hW hM₀ hT in
 /-- ⭐**An applied map moves the annotation's shape as it moves shapes**, at the root. -/
 theorem annC_applyG {R : ℕ} {B C : VarType} (g : GFunc σ B C) {b : Ann B}
-    (t : Term σ (ctxOf (glat (groot hF M₀) R)) B b) :
+    (t : Term σ (ctxOfE (glat (groot hF M₀) R)) B b) :
     annC (groot hF M₀) (Canon.applyG g t).1 = GFunc.shp g 0 (annC (groot hF M₀) b) := by
   rw [← termShp_annC hV hS hW hM₀ hT (CPushed.base (i := R)) t,
     ← termShp_annC hV hS hW hM₀ hT (CPushed.base (i := R)) (Canon.applyG g t).2]

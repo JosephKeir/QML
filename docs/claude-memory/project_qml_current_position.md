@@ -915,3 +915,12 @@ x.keep under keepOpt needs collapse 0 ∘ shift 0 = id on terms), then the rest 
   arrowWit, diaPaths, Entry.gc/witsO, witsOf, childE, realE, birthWit/realWit with wit/inj/ge
   lemmas; Ctx.ref_ext_ppath omits NoArrowWit (GItems).  Docs §12.57 'step 1 built'.  NEXT step 2:
   G's conversion to entry lists (NodeSt.l : List Entry; gate off for existing trees).
+  Committed 4c0bc50 (design + step 1).  STEP 2 STAGE (a) BUILT (uncommitted, 49 green): Ctx.Flat a
+  class; G's pointwise lemmas (GSyntax, GItems, GAbs, GLocal) over flat contexts + fresh root
+  (Γ.insert (.free n) A); Ctx.rootTy.  NEXT stage (b): GNodeSt on entry lists, keepItems/boxItems,
+  childE/realE in the network, then ctxOf (glat ..) -> ctxOfE.  Docs §12.57 'step 2, stage (a)'.
+  STEP 2 COMPLETE (2026-11-20, uncommitted, strict 49 green): GNodeSt on entry lists (GFwd), witness
+  entries committed by nothing (FwdData.wit, GTransfer.addWit, Ctx.Le.kView_addWit), births childE
+  (placeholder pulls back to ()), keepItems over declared roots, LTerm/OblE on entries; all G/OG
+  files converted (scratchpad conv.py).  NEXT step 3: edge witness map with the gate on (realE,
+  fw, WitOk, Subst.wit; lift NoArrowWit from the network).  Docs §12.57 'step 2 complete'.

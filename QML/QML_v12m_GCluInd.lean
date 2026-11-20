@@ -27,7 +27,7 @@ namespace GArrow
 open BArrow
 
 variable {σ : Signature} [Countable σ.FuncSyms] [Countable σ.RelSyms]
-  {hF : ModalSys.Four = true} {l₀ : List VarType} {M₀ : Set (WFF σ (ctxOf l₀) 0)}
+  {hF : ModalSys.Four = true} {l₀ : List Entry} {M₀ : Set (WFF σ (ctxOfE l₀) 0)}
   (hM₀ : Theory.IsMCS M₀) (hX : CluFlags)
 
 /-! ## Representatives -/
@@ -74,7 +74,7 @@ theorem le_crepSup {v : VarSymb} {T : VarType} (h : Γ v = some T) :
   exact Finset.le_sup (hfin.mem_toFinset.mpr (by change (Γ v).isSome = true; rw [h]; rfl))
 
 /-- ⭐The substitution sending each declared address to its representative, at `crepSup`. -/
-noncomputable def crepSubst : Subst σ (ctxOf (glat s (crepSup hM₀ hX env hfin))) where
+noncomputable def crepSubst : Subst σ (ctxOfE (glat s (crepSup hM₀ hX env hfin))) where
   ty v := match h : Γ v with
     | some T =>
         .tm (Term.mono (gle hM₀ s (le_crepSup hM₀ hX env hfin h)) (crep hM₀ hX (env v T h)).t)
@@ -155,9 +155,9 @@ theorem cindInvariant_inv :
     hat₀.resolve_left (by rw [ModalSys.NoOpt.noOpt]; decide)
   have hθ := crepSubst_ok hM₀ hX env hfin
   have hc := crepSubst_coh hM₀ hX env hfin hd hat
-  have h0 : (ctxOf (glat s (crepSup hM₀ hX env hfin))) (.root (.bnd 0)) = none :=
-    (Ctx.NoSlots.slots (Γ := ctxOf (glat s (crepSup hM₀ hX env hfin)))).root
-  let φ' : WFF σ ((ctxOf (glat s (crepSup hM₀ hX env hfin))).insert (.bnd 0) A) 1 :=
+  have h0 : (ctxOfE (glat s (crepSup hM₀ hX env hfin))) (.root (.bnd 0)) = none :=
+    (Ctx.NoSlots.slots (Γ := ctxOfE (glat s (crepSup hM₀ hX env hfin)))).root
+  let φ' : WFF σ ((ctxOfE (glat s (crepSup hM₀ hX env hfin))).insert (.bnd 0) A) 1 :=
     WFF.subst (VarSymb.shiftSlot (crepIdx hM₀ hX env hfin) 0 0)
       ((crepSubst hM₀ hX env hfin).under 0 0 A h0) (Subst.ok_under hθ A h0)
       (Subst.coh_under hθ hc Ctx.NoSlots.slots A h0)

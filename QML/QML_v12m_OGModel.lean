@@ -44,7 +44,7 @@ namespace GArrow
 open BArrow
 
 variable {σ : Signature} [Countable σ.FuncSyms] [Countable σ.RelSyms]
-  {hF : ModalSys.Four = true} {l₀ : List VarType} {M₀ : Set (WFF σ (ctxOf l₀) 0)}
+  {hF : ModalSys.Four = true} {l₀ : List Entry} {M₀ : Set (WFF σ (ctxOfE l₀) 0)}
 
 variable (hT : ModalSys.T = true) (hO : ModalSys.Opt = true) (hM₀ : Theory.IsMCS M₀)
 
@@ -60,7 +60,7 @@ theorem og_absurd (hO : ModalSys.Opt = true) (h : ModalSys.Opt = false) : False 
 variable {hT hO hM₀}
 
 theorem ogden_var_cls {s : GW hF M₀} {i : ℕ} :
-    ∀ (t : Term σ (ctxOf (glat s i)) .Var .var),
+    ∀ (t : Term σ (ctxOfE (glat s i)) .Var .var),
       ogden hT hO hM₀ s i (Ctx.Le.refl _) t = (ogw hM₀ s).cls i t
   | .var _ _ => rfl
   | .func f => by

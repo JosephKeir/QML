@@ -23,7 +23,7 @@ namespace GArrow
 open BArrow
 
 variable {σ : Signature} [Countable σ.FuncSyms] [Countable σ.RelSyms]
-  {hF : ModalSys.Four = true} {l₀ : List VarType} {M₀ : Set (WFF σ (ctxOf l₀) 0)}
+  {hF : ModalSys.Four = true} {l₀ : List Entry} {M₀ : Set (WFF σ (ctxOfE l₀) 0)}
 
 /-- The flag is fixed along the chain. -/
 theorem lp_gnet (hM₀ : Theory.IsMCS M₀) (n : ℕ) : (gnet hF M₀ n).lp = GNetSt.LoopOn M₀ :=
@@ -34,9 +34,9 @@ omit [Countable σ.FuncSyms] [Countable σ.RelSyms] in
 theorem GNetSt.realF_fcl_root (hF : ModalSys.Four = true) (N : GNetSt σ) :
     (N.realF hF []).fcl [] =
       if N.lp ∧ (N.fcl []).length < (N.st []).l.length then
-        nextTy (N.st []).l (N.fcl []) :: N.fcl []
+        nextE (N.st []).l (N.fcl []) :: N.fcl []
       else if N.hb ∧ (N.fcl []).length < N.src.l.length then
-        nextTy N.src.l (N.fcl []) :: N.fcl []
+        nextE N.src.l (N.fcl []) :: N.fcl []
       else N.fcl [] := by
   simp only [GNetSt.realF]
   split_ifs
@@ -92,7 +92,7 @@ theorem gstg_exists_loop (hM₀ : Theory.IsMCS M₀) (hl : GNetSt.LoopOn M₀) (
       exact hm
 
 /-- The stage of the root where its stage `i` is committed along the self-edge. -/
-noncomputable abbrev lstg (hF : ModalSys.Four = true) (M₀ : Set (WFF σ (ctxOf l₀) 0)) (i : ℕ) :
+noncomputable abbrev lstg (hF : ModalSys.Four = true) (M₀ : Set (WFF σ (ctxOfE l₀) 0)) (i : ℕ) :
     ℕ := glstg (groot hF M₀) (groot hF M₀) i
 
 open Classical in
@@ -107,7 +107,7 @@ theorem lstg_spec (hM₀ : Theory.IsMCS M₀) (hl : GNetSt.LoopOn M₀) (i : ℕ
 theorem gloop_at (hM₀ : Theory.IsMCS M₀) (hl : GNetSt.LoopOn M₀) (i : ℕ) :
     glat (groot hF M₀) i <:+
         (gnet hF M₀ (grnd (groot hF M₀) (groot hF M₀) i)).fcl [] ∧
-      (∀ v T, (ctxOf (glat (groot hF M₀) i)).kView none v = some T →
+      (∀ v T, (ctxOfE (glat (groot hF M₀) i)).kView none v = some T →
         (gnet hF M₀ (grnd (groot hF M₀) (groot hF M₀) i)).fmap [] v = fmapL hF M₀ [] v) ∧
       LoopData ((gnet hF M₀ (grnd (groot hF M₀) (groot hF M₀) i)).st [])
         ((gnet hF M₀ (grnd (groot hF M₀) (groot hF M₀) i)).fcl [])
@@ -123,26 +123,26 @@ theorem gloop_at (hM₀ : Theory.IsMCS M₀) (hl : GNetSt.LoopOn M₀) (i : ℕ)
   refine ⟨hsuf', fun v T hv => ?_, hld⟩
   refine (fmapL_eq hM₀ (k := []) trivial (T := T) ?_).symm
   rw [hG.kindRoot]
-  exact ((ctxOf_le_of_suffix hsuf').kView _) v T hv
+  exact ((ctxOfE_le_of_suffix hsuf').kView _) v T hv
 
 /-- ⭐The limit's entries type a stage's `□` view, at the later stage. -/
 theorem gloopOk (hM₀ : Theory.IsMCS M₀) (hl : GNetSt.LoopOn M₀) (i : ℕ) :
-    EntOk ((ctxOf (glat (groot hF M₀) i)).kView none) (ctxOf (glat (groot hF M₀) (lstg hF M₀ i)))
+    EntOk ((ctxOfE (glat (groot hF M₀) i)).kView none) (ctxOfE (glat (groot hF M₀) (lstg hF M₀ i)))
       (fmapL hF M₀ []) := by
   obtain ⟨hsuf, hag, ⟨⟨_, _, hf, _⟩, _⟩⟩ := gloop_at (hF := hF) hM₀ hl i
-  exact (hf.restrict ((ctxOf_le_of_suffix hsuf).kView _)).congr hag
+  exact (hf.restrict ((ctxOfE_le_of_suffix hsuf).kView _)).congr hag
 
 /-- ⭐The limit's entries fix a stage's kept items. -/
 theorem gloopFix (hM₀ : Theory.IsMCS M₀) (hl : GNetSt.LoopOn M₀) (i : ℕ) :
     KeepFix (glat (groot hF M₀) i) (fmapL hF M₀ []) := by
   obtain ⟨hsuf, hag, ⟨-, hfix⟩⟩ := gloop_at (hF := hF) hM₀ hl i
   intro v U hv
-  rw [← hag _ U (show (ctxOf (glat (groot hF M₀) i)).kView none (.step v .keep) = some U from hv)]
-  exact hfix v U (((ctxOf_le_of_suffix hsuf).boxIn) _ _ hv)
+  rw [← hag _ U (show (ctxOfE (glat (groot hF M₀) i)).kView none (.step v .keep) = some U from hv)]
+  exact hfix v U (((ctxOfE_le_of_suffix hsuf).boxIn) _ _ hv)
 
 /-- ⭐**Necessity transfer along the self-edge.** -/
 theorem gltr_loop (hM₀ : Theory.IsMCS M₀) (hl : GNetSt.LoopOn M₀) (i : ℕ)
-    (ψ : WFF σ ((ctxOf (glat (groot hF M₀) i)).kView none) 0)
+    (ψ : WFF σ ((ctxOfE (glat (groot hF M₀) i)).kView none) 0)
     (hψ : .box ψ ∈ ((gnet hF M₀ (gbirth hF M₀ (groot hF M₀).2 + i)).st []).M) :
     WFF.subst (eIdx (fmapL hF M₀ [])) (eS σ _ (fmapL hF M₀ []))
       (ok_eS_kView (gloopOk hM₀ hl i)) (coh_eS_kView (gloopOk hM₀ hl i))
@@ -151,11 +151,11 @@ theorem gltr_loop (hM₀ : Theory.IsMCS M₀) (hl : GNetSt.LoopOn M₀) (i : ℕ
   have hle := (lstg_spec (hF := hF) hM₀ hl i).1
   have hψ' := (ggrow_stage hM₀ (groot hF M₀) i hle).sub _ hψ
   obtain ⟨hsuf, hag, ⟨⟨hsuf', hk, hf, htr⟩, -⟩⟩ := gloop_at (hF := hF) hM₀ hl i
-  have h₁ := htr (WFF.mono (ctxOf_le_of_suffix hsuf).boxIn ψ) (by
+  have h₁ := htr (WFF.mono (ctxOfE_le_of_suffix hsuf).boxIn ψ) (by
     convert hψ' using 1
     simp only [kBox, WFF.mono, WFF.mono_mono])
   rw [WFF.subst_mono _ _ _ _ Ctx.NoSlots.slots] at h₁
-  change WFF.subst _ (eS σ (ctxOf (glat (groot hF M₀) (lstg hF M₀ i))) _) _ _ _ _ ψ ∈ _ at h₁
+  change WFF.subst _ (eS σ (ctxOfE (glat (groot hF M₀) (lstg hF M₀ i))) _) _ _ _ _ ψ ∈ _ at h₁
   rwa [WFF.subst_congr _ _ _ (ok_eS_kView (gloopOk hM₀ hl i)) _
     (coh_eS_kView (gloopOk hM₀ hl i)) _ _
     (sim_eS_congr fun v T _ hv => (hag v T hv).symm) ψ] at h₁
@@ -172,15 +172,15 @@ theorem lstg_monotone (hM₀ : Theory.IsMCS M₀) (hl : GNetSt.LoopOn M₀) {i i
 
 /-- ⭐**A root's `□`-view term translated along the self-edge.** -/
 noncomputable def loopTm (hM₀ : Theory.IsMCS M₀) (hl : GNetSt.LoopOn M₀) (i : ℕ) {A : VarType}
-    {a : Ann A} (b : Term σ ((ctxOf (glat (groot hF M₀) i)).kView none) A a) :
-    Σ c : Ann A, Term σ (ctxOf (glat (groot hF M₀) (lstg hF M₀ i))) A c :=
+    {a : Ann A} (b : Term σ ((ctxOfE (glat (groot hF M₀) i)).kView none) A a) :
+    Σ c : Ann A, Term σ (ctxOfE (glat (groot hF M₀) (lstg hF M₀ i))) A c :=
   ⟨_, Term.subst (eIdx (fmapL hF M₀ [])) (eS σ _ (fmapL hF M₀ []))
     (ok_eS_kView (gloopOk hM₀ hl i)) (coh_eS_kView (gloopOk hM₀ hl i)) b⟩
 
 theorem loopTm_sigma (hM₀ : Theory.IsMCS M₀) (hl : GNetSt.LoopOn M₀) (i : ℕ) {A : VarType}
-    {a a' : Ann A} {u : Term σ ((ctxOf (glat (groot hF M₀) i)).kView none) A a}
-    {u' : Term σ ((ctxOf (glat (groot hF M₀) i)).kView none) A a'}
-    (e : (⟨a, u⟩ : Σ b : Ann A, Term σ ((ctxOf (glat (groot hF M₀) i)).kView none) A b) =
+    {a a' : Ann A} {u : Term σ ((ctxOfE (glat (groot hF M₀) i)).kView none) A a}
+    {u' : Term σ ((ctxOfE (glat (groot hF M₀) i)).kView none) A a'}
+    (e : (⟨a, u⟩ : Σ b : Ann A, Term σ ((ctxOfE (glat (groot hF M₀) i)).kView none) A b) =
       ⟨a', u'⟩) :
     loopTm hM₀ hl i u = loopTm hM₀ hl i u' := by
   cases e
@@ -188,9 +188,9 @@ theorem loopTm_sigma (hM₀ : Theory.IsMCS M₀) (hl : GNetSt.LoopOn M₀) (i : 
 
 /-- Translating a later stage is weakening the translation. -/
 theorem loopTm_mono (hM₀ : Theory.IsMCS M₀) (hl : GNetSt.LoopOn M₀) {i i' : ℕ} (hii : i ≤ i')
-    {A : VarType} {a : Ann A} (b : Term σ ((ctxOf (glat (groot hF M₀) i)).kView none) A a) :
+    {A : VarType} {a : Ann A} (b : Term σ ((ctxOfE (glat (groot hF M₀) i)).kView none) A a) :
     (⟨_, Term.mono (gle hM₀ (groot hF M₀) (lstg_monotone hM₀ hl hii)) (loopTm hM₀ hl i b).2⟩ :
-      Σ c, Term σ (ctxOf (glat (groot hF M₀) (lstg hF M₀ i'))) A c) =
+      Σ c, Term σ (ctxOfE (glat (groot hF M₀) (lstg hF M₀ i'))) A c) =
       loopTm hM₀ hl i' (Term.mono ((gle hM₀ (groot hF M₀) hii).kView none) b) := by
   change (⟨_, Term.mono _ (Term.subst _ _ _ _ b)⟩ : Σ c, Term σ _ _ c) =
     ⟨_, Term.subst _ _ _ _ (Term.mono _ b)⟩

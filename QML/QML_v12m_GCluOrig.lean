@@ -34,7 +34,7 @@ namespace GArrow
 open BArrow
 
 variable {σ : Signature} [Countable σ.FuncSyms] [Countable σ.RelSyms]
-  {hF : ModalSys.Four = true} {l₀ : List VarType} {M₀ : Set (WFF σ (ctxOf l₀) 0)}
+  {hF : ModalSys.Four = true} {l₀ : List Entry} {M₀ : Set (WFF σ (ctxOfE l₀) 0)}
 
 /-! ## Origins along an edge -/
 
@@ -43,13 +43,13 @@ open Classical in
     naming it, if there is one (names by origin, `glorigin`; unique at η-faithful types,
     `names_unique`).  One map for every stage of the child. -/
 noncomputable def orig (s t : GW hF M₀) (z : VarSymb) : VarSymb :=
-  if h : ∃ (i : ℕ) (v : VarSymb) (U : VarType), (ctxOf (glat s i)).ref v = some U ∧
+  if h : ∃ (i : ℕ) (v : VarSymb) (U : VarType), (ctxOfE (glat s i)).ref v = some U ∧
       U.keepable = true ∧ Names t v z then h.choose_spec.choose else z
 
 theorem orig_spec {s t : GW hF M₀} {z : VarSymb}
-    (h : ∃ (i : ℕ) (v : VarSymb) (U : VarType), (ctxOf (glat s i)).ref v = some U ∧
+    (h : ∃ (i : ℕ) (v : VarSymb) (U : VarType), (ctxOfE (glat s i)).ref v = some U ∧
       U.keepable = true ∧ Names t v z) :
-    ∃ (i : ℕ) (U : VarType), (ctxOf (glat s i)).ref (orig s t z) = some U ∧
+    ∃ (i : ℕ) (U : VarType), (ctxOfE (glat s i)).ref (orig s t z) = some U ∧
       U.keepable = true ∧ Names t (orig s t z) z := by
   unfold orig
   rw [dif_pos h]
@@ -62,8 +62,8 @@ theorem exists_stage (hV : ModalSys.Five = true)
     (hM₀ : Theory.IsMCS M₀) {s t : GW hF M₀} (h : GCh hF M₀ s t) (j : ℕ) :
     ∃ i : ℕ, j ≤ glstg s t i ∧ PreOk s t i (glat t j) (orig s t) := by
   classical
-  have hor : ∀ z T, (ctxOf (glat t j)).ref z = some T → T.keepable = true →
-      ∃ i : ℕ, (ctxOf (glat s i)).ref (orig s t z) = some T ∧ Names t (orig s t z) z := by
+  have hor : ∀ z T, (ctxOfE (glat t j)).ref z = some T → T.keepable = true →
+      ∃ i : ℕ, (ctxOfE (glat s i)).ref (orig s t z) = some T ∧ Names t (orig s t z) z := by
     intro z T hz hkp
     have hl : T.liftable = true := by
       cases T <;> simp_all [VarType.liftable, VarType.keepable]
@@ -72,7 +72,7 @@ theorem exists_stage (hV : ModalSys.Five = true)
     obtain rfl := names_type hM₀ h hv' hkU' hn' hz
     exact ⟨i', hv', hn'⟩
   let P : VarSymb → Prop := fun z =>
-    ∃ T, (ctxOf (glat t j)).ref z = some T ∧ T.keepable = true
+    ∃ T, (ctxOfE (glat t j)).ref z = some T ∧ T.keepable = true
   let iz : VarSymb → ℕ := fun z =>
     if hz : P z then (hor z _ hz.choose_spec.1 hz.choose_spec.2).choose else 0
   obtain ⟨N, hN⟩ := ((Ctx.Fin.reach (ctxOf_fin (glat t j))).image iz).bddAbove
@@ -88,7 +88,7 @@ theorem exists_stage (hV : ModalSys.Five = true)
     simp only [iz, dif_pos hP] at hiz
     refine ⟨?_, hc.2⟩
     rw [← hTT]
-    exact (ctxOf_le_of_suffix (glat_suffix hM₀ s hiz)).ref hc.1
+    exact (ctxOfE_le_of_suffix (glat_suffix hM₀ s hiz)).ref hc.1
 
 open Classical in
 /-- The chosen parent stage for a child stage: one where the origins are a preimage. -/
@@ -121,8 +121,8 @@ noncomputable def porig : (P : List ℕ) → (s t : GW hF M₀) → t.1 = nodeOf
 
 /-- The path origins keep the type of every reachable keepable address of a stage. -/
 def PPreOk (P : List ℕ) (s t : GW hF M₀) (hP : t.1 = nodeOf s.1 P) (j : ℕ) : Prop :=
-  ∀ z T, (ctxOf (glat t j)).ref z = some T → T.keepable = true →
-    (ctxOf (glat s (pstgO P s t hP j))).ref (porig P s t hP z) = some T
+  ∀ z T, (ctxOfE (glat t j)).ref z = some T → T.keepable = true →
+    (ctxOfE (glat s (pstgO P s t hP j))).ref (porig P s t hP z) = some T
 
 theorem pPreOk (hV : ModalSys.Five = true)
     (hS : ModalSys.fourL = true) (hW : ModalSys.fourLW = true)
@@ -140,10 +140,10 @@ theorem pPreOk (hV : ModalSys.Five = true)
 /-- The path preimage of a formula of a descendant's `□` view, in the ancestor's `□` view. -/
 noncomputable def preWP {P : List ℕ} {s t : GW hF M₀}
     {hP : t.1 = nodeOf s.1 P} {j : ℕ} (hpo : PPreOk P s t hP j)
-    (ψ : WFF σ (ctxOf (glat t j)).boxIn 0) :
-    WFF σ (ctxOf (glat s (pstgO P s t hP j))).boxIn 0 :=
+    (ψ : WFF σ (ctxOfE (glat t j)).boxIn 0) :
+    WFF σ (ctxOfE (glat s (pstgO P s t hP j))).boxIn 0 :=
   WFF.subst (eIdx (ofRen (preI (porig P s t hP))))
-    (eS σ (ctxOf (glat s (pstgO P s t hP j))).boxIn (ofRen (preI (porig P s t hP))))
+    (eS σ (ctxOfE (glat s (pstgO P s t hP j))).boxIn (ofRen (preI (porig P s t hP))))
     (ok_eS_kView (k := none) (entOk_ofRen (itemOk_preI hpo)))
     (coh_eS_kView (k := none) (entOk_ofRen (itemOk_preI hpo)))
     Ctx.NoSlots.slots Ctx.NoSlots.slots ψ
@@ -152,11 +152,11 @@ noncomputable def preWP {P : List ℕ} {s t : GW hF M₀}
     `◇_{porig x}` view. -/
 noncomputable def preWPX {P : List ℕ} {s t : GW hF M₀}
     {hP : t.1 = nodeOf s.1 P} {j : ℕ} (hpo : PPreOk P s t hP j) {x : VarSymb} {X : VarType}
-    (hx : (ctxOf (glat t j)).ref x = some (.VTypeDia X))
-    (ψ : WFF σ ((ctxOf (glat t j)).diaIn x) 0) :
-    WFF σ ((ctxOf (glat s (pstgO P s t hP j))).diaIn (porig P s t hP x)) 0 :=
+    (hx : (ctxOfE (glat t j)).ref x = some (.VTypeDia X))
+    (ψ : WFF σ ((ctxOfE (glat t j)).diaIn x) 0) :
+    WFF σ ((ctxOfE (glat s (pstgO P s t hP j))).diaIn (porig P s t hP x)) 0 :=
   WFF.subst (eIdx (ofRen (preIX (porig P s t hP) x)))
-    (eS σ ((ctxOf (glat s (pstgO P s t hP j))).diaIn (porig P s t hP x))
+    (eS σ ((ctxOfE (glat s (pstgO P s t hP j))).diaIn (porig P s t hP x))
       (ofRen (preIX (porig P s t hP) x)))
     (ok_eS_kView (k := some x) (entOk_ofRen (itemOk_preIX hx hpo)))
     (coh_eS_kView (k := some x) (entOk_ofRen (itemOk_preIX hx hpo)))
@@ -170,8 +170,8 @@ theorem preI_comp (f g : VarSymb → VarSymb) (v : VarSymb) :
   · cases st <;> rfl
 
 /-- The `◇_x` item maps compose, on the items of the view. -/
-theorem preIX_comp (f g : VarSymb → VarSymb) {l : List VarType} {x v : VarSymb}
-    {T : VarType} (hl : v.lastProj = false) (hv : (ctxOf l).diaIn x v = some T) :
+theorem preIX_comp (f g : VarSymb → VarSymb) {l : List Entry} {x v : VarSymb}
+    {T : VarType} (hl : v.lastProj = false) (hv : (ctxOfE l).diaIn x v = some T) :
     preIX f (g x) (preIX g x v) = preIX (f ∘ g) x v := by
   by_cases hvx : v = .step x .dia
   · subst hvx
@@ -219,7 +219,7 @@ theorem preWP_cons (hV : ModalSys.Five = true)
     (hS : ModalSys.fourL = true) (hW : ModalSys.fourLW = true)
     (hM₀ : Theory.IsMCS M₀) {c : ℕ} {P : List ℕ}
     {s t : GW hF M₀} (hP : t.1 = nodeOf s.1 (c :: P)) (j : ℕ)
-    (ψ : WFF σ (ctxOf (glat t j)).boxIn 0) :
+    (ψ : WFF σ (ctxOfE (glat t j)).boxIn 0) :
     preWP (pPreOk hV hS hW hM₀ (c :: P) s t hP j) ψ =
       preW (estg_spec hV hS hW hM₀ (s := s) (t := stepW s c (born_step hP)) ⟨c, rfl⟩
           (pstgO P (stepW s c (born_step hP)) t hP j)).2
@@ -235,8 +235,8 @@ theorem preWPX_cons (hV : ModalSys.Five = true)
     (hS : ModalSys.fourL = true) (hW : ModalSys.fourLW = true)
     (hM₀ : Theory.IsMCS M₀) {c : ℕ} {P : List ℕ}
     {s t : GW hF M₀} (hP : t.1 = nodeOf s.1 (c :: P)) (j : ℕ) {x : VarSymb} {X : VarType}
-    (hx : (ctxOf (glat t j)).ref x = some (.VTypeDia X))
-    (ψ : WFF σ ((ctxOf (glat t j)).diaIn x) 0) :
+    (hx : (ctxOfE (glat t j)).ref x = some (.VTypeDia X))
+    (ψ : WFF σ ((ctxOfE (glat t j)).diaIn x) 0) :
     preWPX (pPreOk hV hS hW hM₀ (c :: P) s t hP j) hx ψ =
       preWX (estg_spec hV hS hW hM₀ (s := s) (t := stepW s c (born_step hP)) ⟨c, rfl⟩
           (pstgO P (stepW s c (born_step hP)) t hP j)).2
@@ -265,11 +265,11 @@ theorem preWPX_cons (hV : ModalSys.Five = true)
 
 omit [Countable σ.FuncSyms] [Countable σ.RelSyms] in
 /-- Along the empty path the preimage is the identity. -/
-theorem preWP_nil {l : List VarType} (ψ : WFF σ (ctxOf l).boxIn 0)
-    (hθ : Subst.Ok (ctxOf l).boxIn (eS σ (ctxOf l).boxIn (ofRen (preI id))))
-    (hc : Subst.Coh (eIdx (ofRen (σ := σ) (preI id))) (ctxOf l).boxIn
-      (eS σ (ctxOf l).boxIn (ofRen (preI id)))) :
-    WFF.subst (eIdx (ofRen (σ := σ) (preI id))) (eS σ (ctxOf l).boxIn (ofRen (preI id))) hθ hc
+theorem preWP_nil {l : List Entry} (ψ : WFF σ (ctxOfE l).boxIn 0)
+    (hθ : Subst.Ok (ctxOfE l).boxIn (eS σ (ctxOfE l).boxIn (ofRen (preI id))))
+    (hc : Subst.Coh (eIdx (ofRen (σ := σ) (preI id))) (ctxOfE l).boxIn
+      (eS σ (ctxOfE l).boxIn (ofRen (preI id)))) :
+    WFF.subst (eIdx (ofRen (σ := σ) (preI id))) (eS σ (ctxOfE l).boxIn (ofRen (preI id))) hθ hc
       Ctx.NoSlots.slots Ctx.NoSlots.slots ψ = ψ := by
   rw [WFF.subst_congr _ (Subst.idS σ _) hθ (Subst.ok_idS_le (Ctx.Le.refl _)) hc
       (Subst.coh_idS_le (Ctx.Le.refl _)) _ _ ?_ ψ, subst_idS_le (Ctx.Le.refl _) ψ,
@@ -286,11 +286,11 @@ theorem preWP_nil {l : List VarType} (ψ : WFF σ (ctxOf l).boxIn 0)
 
 omit [Countable σ.FuncSyms] [Countable σ.RelSyms] in
 /-- Along the empty path the `◇_x` preimage is the identity. -/
-theorem preWPX_nil {l : List VarType} {x : VarSymb} (ψ : WFF σ ((ctxOf l).diaIn x) 0)
-    (hθ : Subst.Ok ((ctxOf l).diaIn x) (eS σ ((ctxOf l).diaIn x) (ofRen (preIX id x))))
-    (hc : Subst.Coh (eIdx (ofRen (σ := σ) (preIX id x))) ((ctxOf l).diaIn x)
-      (eS σ ((ctxOf l).diaIn x) (ofRen (preIX id x)))) :
-    WFF.subst (eIdx (ofRen (σ := σ) (preIX id x))) (eS σ ((ctxOf l).diaIn x)
+theorem preWPX_nil {l : List Entry} {x : VarSymb} (ψ : WFF σ ((ctxOfE l).diaIn x) 0)
+    (hθ : Subst.Ok ((ctxOfE l).diaIn x) (eS σ ((ctxOfE l).diaIn x) (ofRen (preIX id x))))
+    (hc : Subst.Coh (eIdx (ofRen (σ := σ) (preIX id x))) ((ctxOfE l).diaIn x)
+      (eS σ ((ctxOfE l).diaIn x) (ofRen (preIX id x)))) :
+    WFF.subst (eIdx (ofRen (σ := σ) (preIX id x))) (eS σ ((ctxOfE l).diaIn x)
       (ofRen (preIX id x))) hθ hc Ctx.NoSlots.slots Ctx.NoSlots.slots ψ = ψ := by
   rw [WFF.subst_congr _ (Subst.idS σ _) hθ (Subst.ok_idS_le (Ctx.Le.refl _)) hc
       (Subst.coh_idS_le (Ctx.Le.refl _)) _ _ ?_ ψ, subst_idS_le (Ctx.Le.refl _) ψ,
@@ -317,7 +317,7 @@ theorem box_pathO_iff (hV : ModalSys.Five = true)
     (hS : ModalSys.fourL = true) (hW : ModalSys.fourLW = true)
     (hM₀ : Theory.IsMCS M₀) :
     ∀ (P : List ℕ) (s t : GW hF M₀) (hP : t.1 = nodeOf s.1 P) (j : ℕ)
-      (ψ : WFF σ (ctxOf (glat t j)).boxIn 0),
+      (ψ : WFF σ (ctxOfE (glat t j)).boxIn 0),
       WFF.box (preWP (pPreOk hV hS hW hM₀ P s t hP j) ψ) ∈ gMs s (pstgO P s t hP j) ↔
         WFF.box ψ ∈ gMs t j
   | [], s, t, hP, j, ψ => by
@@ -326,7 +326,7 @@ theorem box_pathO_iff (hV : ModalSys.Five = true)
   | c :: P, s, t, hP, j, ψ => by
       have hch : GCh hF M₀ s (stepW s c (born_step hP)) := ⟨c, rfl⟩
       have hes := estg_spec hV hS hW hM₀ hch (pstgO P (stepW s c (born_step hP)) t hP j)
-      have hle := ctxOf_le_of_suffix (glat_suffix hM₀ (stepW s c (born_step hP)) hes.1)
+      have hle := ctxOfE_le_of_suffix (glat_suffix hM₀ (stepW s c (born_step hP)) hes.1)
       rw [preWP_cons hV hS hW hM₀ hP j ψ]
       refine (box_pre_iff hM₀ hV hch _ hle hes.2 _).trans ?_
       rw [← box_pathO_iff hV hS hW hM₀ P (stepW s c (born_step hP)) t hP j ψ]
@@ -340,8 +340,8 @@ theorem dia_pathO_iff (hV : ModalSys.Five = true)
     (hS : ModalSys.fourL = true) (hW : ModalSys.fourLW = true)
     (hM₀ : Theory.IsMCS M₀) :
     ∀ (P : List ℕ) (s t : GW hF M₀) (hP : t.1 = nodeOf s.1 P) (j : ℕ) {x : VarSymb}
-      {X : VarType} (hx : (ctxOf (glat t j)).ref x = some (.VTypeDia X))
-      (ψ : WFF σ ((ctxOf (glat t j)).diaIn x) 0),
+      {X : VarType} (hx : (ctxOfE (glat t j)).ref x = some (.VTypeDia X))
+      (ψ : WFF σ ((ctxOfE (glat t j)).diaIn x) 0),
       WFF.dia (porig P s t hP x) ⟨X, pPreOk hV hS hW hM₀ P s t hP j x _ hx rfl⟩
           (preWPX (pPreOk hV hS hW hM₀ P s t hP j) hx ψ) ∈ gMs s (pstgO P s t hP j) ↔
         WFF.dia x ⟨X, hx⟩ ψ ∈ gMs t j
@@ -351,7 +351,7 @@ theorem dia_pathO_iff (hV : ModalSys.Five = true)
   | c :: P, s, t, hP, j, x, X, hx, ψ => by
       have hch : GCh hF M₀ s (stepW s c (born_step hP)) := ⟨c, rfl⟩
       have hes := estg_spec hV hS hW hM₀ hch (pstgO P (stepW s c (born_step hP)) t hP j)
-      have hle := ctxOf_le_of_suffix (glat_suffix hM₀ (stepW s c (born_step hP)) hes.1)
+      have hle := ctxOfE_le_of_suffix (glat_suffix hM₀ (stepW s c (born_step hP)) hes.1)
       have hx' := pPreOk hV hS hW hM₀ P (stepW s c (born_step hP)) t hP j x _ hx rfl
       rw [preWPX_cons hV hS hW hM₀ hP j hx ψ]
       refine (dia_pre_iff hM₀ hV hch _ hle hes.2 hx' _).trans ?_
@@ -380,14 +380,14 @@ theorem fmapL_names (hV : ModalSys.Five = true) (k : Node) (v : VarSymb) (hk : k
     clear e6
     have e8 : t = Term.eta (σ := σ) z T hz := eq_of_heq e7
     subst e8
-    refine ⟨z, .inr ⟨L, _, (ctxOf_le_of_suffix hsuf).ref hz, ?_⟩⟩
+    refine ⟨z, .inr ⟨L, _, (ctxOfE_le_of_suffix hsuf).ref hz, ?_⟩⟩
     rw [he, Term.mono_eta]
 
 /-- A named address's type is the namer's, at the child's stage that commits the namer's. -/
 theorem names_ref' (hM₀ : Theory.IsMCS M₀) {s t : GW hF M₀} (h : GCh hF M₀ s t) {i : ℕ}
-    {v z : VarSymb} {U : VarType} (hv : (ctxOf (glat s i)).ref v = some U)
+    {v z : VarSymb} {U : VarType} (hv : (ctxOfE (glat s i)).ref v = some U)
     (hkp : U.keepable = true) (hn : Names t v z) :
-    (ctxOf (glat t (glstg s t i))).ref z = some U := by
+    (ctxOfE (glat t (glstg s t i))).ref z = some U := by
   rcases hn with he | ⟨L, T', hz', he⟩
   · have hok := gentOk_box hM₀ h i (.step v .keep) U rfl (Ctx.boxIn_keep_of' hF hv hkp)
     rw [he] at hok
@@ -398,7 +398,7 @@ theorem names_ref' (hM₀ : Theory.IsMCS M₀) {s t : GW hF M₀} (h : GCh hF M�
 /-- ⭐**The origin of a named address is its namer**, at η-faithful types (`names_unique`). -/
 theorem orig_names (hV : ModalSys.Five = true)
     (hM₀ : Theory.IsMCS M₀) {s t : GW hF M₀} (h : GCh hF M₀ s t) {i : ℕ} {v z : VarSymb}
-    {U : VarType} (hv : (ctxOf (glat s i)).ref v = some U) (hkp : U.keepable = true)
+    {U : VarType} (hv : (ctxOfE (glat s i)).ref v = some U) (hkp : U.keepable = true)
     (hU : U.etaInj = true) (hn : Names t v z) : orig s t z = v := by
   obtain ⟨i', U', hv', hkU', hn'⟩ := orig_spec ⟨i, v, U, hv, hkp, hn⟩
   obtain rfl := names_type hM₀ h hv' hkU' hn' (names_ref' hM₀ h hv hkp hn)
@@ -441,8 +441,8 @@ noncomputable def pnm : (P : List ℕ) → (s t : GW hF M₀) → t.1 = nodeOf s
 /-- ⭐**An ancestor's keepable address is named at the descendant, at its type.** -/
 theorem pnm_ref (hV : ModalSys.Five = true) (hM₀ : Theory.IsMCS M₀) :
     ∀ (P : List ℕ) (s t : GW hF M₀) (hP : t.1 = nodeOf s.1 P) (i : ℕ) (v : VarSymb)
-      (U : VarType), (ctxOf (glat s i)).ref v = some U → U.keepable = true →
-      (ctxOf (glat t (pstgN P s t hP i))).ref (pnm P s t hP v) = some U
+      (U : VarType), (ctxOfE (glat s i)).ref v = some U → U.keepable = true →
+      (ctxOfE (glat t (pstgN P s t hP i))).ref (pnm P s t hP v) = some U
   | [], s, t, hP, i, v, U, hv, _ => by
       obtain rfl : t = s := gw_eq hP
       exact hv
@@ -453,7 +453,7 @@ theorem pnm_ref (hV : ModalSys.Five = true) (hM₀ : Theory.IsMCS M₀) :
 /-- ⭐**The origin of an address's name is the address**, at η-faithful types. -/
 theorem orig_nm (hV : ModalSys.Five = true)
     (hM₀ : Theory.IsMCS M₀) {s t : GW hF M₀} (h : GCh hF M₀ s t) {i : ℕ} {v : VarSymb}
-    {U : VarType} (hv : (ctxOf (glat s i)).ref v = some U) (hkp : U.keepable = true)
+    {U : VarType} (hv : (ctxOfE (glat s i)).ref v = some U) (hkp : U.keepable = true)
     (hU : U.etaInj = true) : orig s t (nm t v) = v :=
   orig_names hV hM₀ h hv hkp hU (nm_spec hV t v h.ne_nil)
 
@@ -462,7 +462,7 @@ theorem orig_nm (hV : ModalSys.Five = true)
 theorem porig_pnm (hV : ModalSys.Five = true)
     (hM₀ : Theory.IsMCS M₀) :
     ∀ (P : List ℕ) (s t : GW hF M₀) (hP : t.1 = nodeOf s.1 P) (i : ℕ) (v : VarSymb)
-      (U : VarType), (ctxOf (glat s i)).ref v = some U → U.keepable = true →
+      (U : VarType), (ctxOfE (glat s i)).ref v = some U → U.keepable = true →
       U.etaInj = true → porig P s t hP (pnm P s t hP v) = v
   | [], _, _, _, _, _, _, _, _, _ => rfl
   | c :: P, s, t, hP, i, v, U, hv, hkp, hU => by
@@ -476,9 +476,9 @@ theorem porig_pnm (hV : ModalSys.Five = true)
 theorem porig_pnm_ref (hV : ModalSys.Five = true)
     (hS : ModalSys.fourL = true) (hW : ModalSys.fourLW = true)
     (hM₀ : Theory.IsMCS M₀) (P : List ℕ) (s t : GW hF M₀) (hP : t.1 = nodeOf s.1 P) (i : ℕ)
-    {v : VarSymb} {U : VarType} (hv : (ctxOf (glat s i)).ref v = some U)
+    {v : VarSymb} {U : VarType} (hv : (ctxOfE (glat s i)).ref v = some U)
     (hkp : U.keepable = true) :
-    (ctxOf (glat s (pstgO P s t hP (pstgN P s t hP i)))).ref (porig P s t hP (pnm P s t hP v)) =
+    (ctxOfE (glat s (pstgO P s t hP (pstgN P s t hP i)))).ref (porig P s t hP (pnm P s t hP v)) =
       some U :=
   pPreOk hV hS hW hM₀ P s t hP _ _ U (pnm_ref hV hM₀ P s t hP i v U hv hkp) hkp
 
@@ -487,9 +487,9 @@ theorem rt_ok (hV : ModalSys.Five = true)
     (hS : ModalSys.fourL = true) (hW : ModalSys.fourLW = true)
     (hM₀ : Theory.IsMCS M₀) (P : List ℕ) (s t : GW hF M₀) (hP : t.1 = nodeOf s.1 P) (i : ℕ)
     {K : ℕ} (hK : pstgO P s t hP (pstgN P s t hP i) ≤ K) :
-    ∀ z T, (ctxOf (glat s i)).ref z = some T → T.keepable = true →
-      (ctxOf (glat s K)).ref ((porig P s t hP ∘ pnm P s t hP) z) = some T :=
-  fun _ _ hz hkp => (ctxOf_le_of_suffix (glat_suffix hM₀ s hK)).ref
+    ∀ z T, (ctxOfE (glat s i)).ref z = some T → T.keepable = true →
+      (ctxOfE (glat s K)).ref ((porig P s t hP ∘ pnm P s t hP) z) = some T :=
+  fun _ _ hz hkp => (ctxOfE_le_of_suffix (glat_suffix hM₀ s hK)).ref
     (porig_pnm_ref hV hS hW hM₀ P s t hP i hz hkp)
 
 /-- ⭐**R4: the round trip does not change a term.**  Renaming a `□`-view term of an ancestor by
@@ -498,16 +498,16 @@ theorem rt_ok (hV : ModalSys.Five = true)
 theorem round_trip (hV : ModalSys.Five = true)
     (hM₀ : Theory.IsMCS M₀) (P : List ℕ) (s t : GW hF M₀)
     (hP : t.1 = nodeOf s.1 P) (i : ℕ) {K : ℕ}
-    (hrt : ∀ z T, (ctxOf (glat s i)).ref z = some T → T.keepable = true →
-      (ctxOf (glat s K)).ref ((porig P s t hP ∘ pnm P s t hP) z) = some T)
-    (hiK : i ≤ K) {A : VarType} {a : Ann A} (b : Term σ (ctxOf (glat s i)).boxIn A a) :
+    (hrt : ∀ z T, (ctxOfE (glat s i)).ref z = some T → T.keepable = true →
+      (ctxOfE (glat s K)).ref ((porig P s t hP ∘ pnm P s t hP) z) = some T)
+    (hiK : i ≤ K) {A : VarType} {a : Ann A} (b : Term σ (ctxOfE (glat s i)).boxIn A a) :
     (⟨_, Term.subst (eIdx (ofRen (preI (porig P s t hP ∘ pnm P s t hP))))
-        (eS σ (ctxOf (glat s K)).boxIn (ofRen (preI (porig P s t hP ∘ pnm P s t hP))))
+        (eS σ (ctxOfE (glat s K)).boxIn (ofRen (preI (porig P s t hP ∘ pnm P s t hP))))
         (ok_eS_kView (k := none) (entOk_ofRen (itemOk_preI hrt)))
         (coh_eS_kView (k := none) (entOk_ofRen (itemOk_preI hrt))) b⟩ :
-        Σ c, Term σ (ctxOf (glat s K)).boxIn A c) =
-      ⟨a, Term.mono (ctxOf_le_of_suffix (glat_suffix hM₀ s hiK)).boxIn b⟩ := by
-  have hle := (ctxOf_le_of_suffix (glat_suffix hM₀ s hiK)).boxIn
+        Σ c, Term σ (ctxOfE (glat s K)).boxIn A c) =
+      ⟨a, Term.mono (ctxOfE_le_of_suffix (glat_suffix hM₀ s hiK)).boxIn b⟩ := by
+  have hle := (ctxOfE_le_of_suffix (glat_suffix hM₀ s hiK)).boxIn
   refine (Term.subst_congrF _ (Subst.idS σ _) _ (Subst.ok_idS_le hle) _
     (Subst.coh_idS_le hle) (Subst.simF_of fun v T hl hv hTe => ?_) b).trans
     (Term.subst_idS_mono hle _ _ b)

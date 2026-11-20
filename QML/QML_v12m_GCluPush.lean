@@ -31,7 +31,7 @@ namespace GArrow
 open BArrow
 
 variable {σ : Signature} [Countable σ.FuncSyms] [Countable σ.RelSyms]
-  {hF : ModalSys.Four = true} {l₀ : List VarType} {M₀ : Set (WFF σ (ctxOf l₀) 0)}
+  {hF : ModalSys.Four = true} {l₀ : List Entry} {M₀ : Set (WFF σ (ctxOfE l₀) 0)}
 
 variable (hM₀ : Theory.IsMCS M₀)
 
@@ -39,14 +39,14 @@ variable (hM₀ : Theory.IsMCS M₀)
 
 /-- An environment agreeing with a chain, by construction. -/
 noncomputable def cenvOf (hX : CluFlags) {Γ : Ctx} {t : GW hF M₀} {k : ℕ}
-    (D : GTr σ Γ (ctxOf (glat t k))) (hΓ : Γ.NoProjLast) : (cmodel hF hM₀ hX).Env Γ t :=
+    (D : GTr σ Γ (ctxOfE (glat t k))) (hΓ : Γ.NoProjLast) : (cmodel hF hM₀ hX).Env Γ t :=
   Frame.Env.ofVal fun v T hv => ctoDom hM₀ hX T t (cden hM₀ hX t k (Ctx.Le.refl _)
     (D.app (Term.eta v T ((Ctx.ref_nonproj Γ (hΓ v T hv)).trans hv))).2) (cdefinable_den hX _ _)
 
 variable {hM₀}
 
 theorem cagree_envOf (hX : CluFlags) {Γ : Ctx} {t : GW hF M₀} {k : ℕ}
-    (D : GTr σ Γ (ctxOf (glat t k))) (hΓ : Γ.NoProjLast) :
+    (D : GTr σ Γ (ctxOfE (glat t k))) (hΓ : Γ.NoProjLast) :
     CAgree hM₀ hX D (cenvOf hM₀ hX D hΓ) :=
   cagree_of_raw hX _ _ fun _ _ _ _ => rfl
 
@@ -65,7 +65,7 @@ theorem _root_.V12M.Ctx.noWit_diaIn {Γ : Ctx} {x : VarSymb} :
     context without witnesses: the views, with `Opt` off). -/
 theorem eq_substEnv_of_cagree (hX : CluFlags) {Γ Δ : Ctx} (hnp : Γ.NoProjLast)
     {t : GW hF M₀} {j : ℕ} {ι : VarSymb → VarSymb} (θ : Subst σ Δ) (hθ : Subst.Ok Γ θ)
-    (hc : Subst.Coh ι Γ θ) (D : GTr σ Δ (ctxOf (glat t j))) (hD : D.NPL) (hΔ : Δ.NoProjLast)
+    (hc : Subst.Coh ι Γ θ) (D : GTr σ Δ (ctxOfE (glat t j))) (hD : D.NPL) (hΔ : Δ.NoProjLast)
     (env : (cmodel hF hM₀ hX).Env Γ t) (hag : CAgree hM₀ hX (.sub θ hθ hc D) env)
     (env' : (cmodel hF hM₀ hX).Env Δ t) (hag' : CAgree hM₀ hX D env')
     (hw : ∀ y X, Γ.wit y = some X → False) :
@@ -80,7 +80,7 @@ theorem eq_substEnv_of_cagree (hX : CluFlags) {Γ Δ : Ctx} (hnp : Γ.NoProjLast
 
 /-- An environment agreeing with a shift link agrees across the shift. -/
 theorem shiftAgree_of_cagree (hX : CluFlags) {k : ℕ} {Γ Γ' : Ctx} (h : Ctx.Shifts k Γ Γ')
-    {t : GW hF M₀} {j : ℕ} (D : GTr σ Γ' (ctxOf (glat t j)))
+    {t : GW hF M₀} {j : ℕ} (D : GTr σ Γ' (ctxOfE (glat t j)))
     (env : (cmodel hF hM₀ hX).Env Γ t) (hag : CAgree hM₀ hX (.sh h D) env)
     (env' : (cmodel hF hM₀ hX).Env Γ' t) (hag' : CAgree hM₀ hX D env') :
     Model.Env.ShiftAgree h env env' := by
@@ -93,9 +93,9 @@ theorem shiftAgree_of_cagree (hX : CluFlags) {k : ℕ} {Γ Γ' : Ctx} (h : Ctx.S
 /-- ⭐**Along a path, an environment agreeing with the path's chain satisfies a formula exactly
     when the end's canonical environment satisfies its translation.** -/
 theorem sat_ptrC (hX : CluFlags) : ∀ (s t : GW hF M₀) (P : List ℕ) (h : t.1 = nodeOf s.1 P)
-    (hP : PathOk P) (i : ℕ) (env : (cmodel hF hM₀ hX).Env ((ctxOf (glat s i)).kView none) t),
+    (hP : PathOk P) (i : ℕ) (env : (cmodel hF hM₀ hX).Env ((ctxOfE (glat s i)).kView none) t),
     CAgree hM₀ hX (ptrC hM₀ s t P h hP i) env →
-    ∀ φ : WFF σ ((ctxOf (glat s i)).kView none) 0,
+    ∀ φ : WFF σ ((ctxOfE (glat s i)).kView none) 0,
       ((cmodel hF hM₀ hX).sat env φ ↔
         (cmodel hF hM₀ hX).sat (ccanonEnv hM₀ hX t (pstg s t P h i)) (pTrW hM₀ s t P h hP i φ))
   | s, t, [], h, hP, i, env, hag, φ => by
@@ -140,11 +140,11 @@ theorem sat_ptrC (hX : CluFlags) : ∀ (s t : GW hF M₀) (P : List ℕ) (h : t.
 /-- ⭐**Along a path in a witness's extent, an environment agreeing with the path's chain
     satisfies a formula of the witness's view exactly when the end satisfies its translation.** -/
 theorem sat_ptrXC (hX : CluFlags) : ∀ (s t : GW hF M₀) (P : List ℕ) (h : t.1 = nodeOf s.1 P)
-    (i : ℕ) (x : VarSymb) (hx : ∃ X, (ctxOf (glat s i)).ref x = some (.VTypeDia X))
+    (i : ℕ) (x : VarSymb) (hx : ∃ X, (ctxOfE (glat s i)).ref x = some (.VTypeDia X))
     (hm : InExt s t P h x)
-    (env : (cmodel hF hM₀ hX).Env ((ctxOf (glat s i)).kView (some x)) t),
+    (env : (cmodel hF hM₀ hX).Env ((ctxOfE (glat s i)).kView (some x)) t),
     CAgree hM₀ hX (ptrXC hM₀ s t P h i x hx hm) env →
-    ∀ φ : WFF σ ((ctxOf (glat s i)).kView (some x)) 0,
+    ∀ φ : WFF σ ((ctxOfE (glat s i)).kView (some x)) 0,
       ((cmodel hF hM₀ hX).sat env φ ↔
         (cmodel hF hM₀ hX).sat (ccanonEnv hM₀ hX t (pstg s t P h i))
           (pTrXW hM₀ s t P h i x hx hm φ))
@@ -183,14 +183,14 @@ theorem sat_ptrXC (hX : CluFlags) : ∀ (s t : GW hF M₀) (P : List ℕ) (h : t
     by a further chain `D` satisfies a formula of the witness's view exactly when an environment
     agreeing with `D` satisfies its kept translation.** -/
 theorem sat_ptrXKC (hX : CluFlags) : ∀ (s t : GW hF M₀) (P : List ℕ) (h : t.1 = nodeOf s.1 P)
-    (i : ℕ) (x : VarSymb) (hx : ∃ X, (ctxOf (glat s i)).ref x = some (.VTypeDia X)) {j : ℕ}
-    (D : GTr σ ((ctxOf (glat t (pstg s t P h i))).kView (some (kw s t P h x)))
-      (ctxOf (glat t j))) (_hD : D.NPL)
-    (env : (cmodel hF hM₀ hX).Env ((ctxOf (glat s i)).kView (some x)) t)
-    (env₂ : (cmodel hF hM₀ hX).Env ((ctxOf (glat t (pstg s t P h i))).kView
+    (i : ℕ) (x : VarSymb) (hx : ∃ X, (ctxOfE (glat s i)).ref x = some (.VTypeDia X)) {j : ℕ}
+    (D : GTr σ ((ctxOfE (glat t (pstg s t P h i))).kView (some (kw s t P h x)))
+      (ctxOfE (glat t j))) (_hD : D.NPL)
+    (env : (cmodel hF hM₀ hX).Env ((ctxOfE (glat s i)).kView (some x)) t)
+    (env₂ : (cmodel hF hM₀ hX).Env ((ctxOfE (glat t (pstg s t P h i))).kView
       (some (kw s t P h x))) t),
     CAgree hM₀ hX ((ptrXKC hM₀ s t P h i x hx).comp D) env → CAgree hM₀ hX D env₂ →
-    ∀ φ : WFF σ ((ctxOf (glat s i)).kView (some x)) 0,
+    ∀ φ : WFF σ ((ctxOfE (glat s i)).kView (some x)) 0,
       ((cmodel hF hM₀ hX).sat env φ ↔ (cmodel hF hM₀ hX).sat env₂ (pTrXKW hM₀ s t P h i x hx φ))
   | s, t, [], h, i, x, hx, _, D, _, env, env₂, hag, hag₂, φ => by
       refine (Model.sat_mono (fun v T hv => ?_) φ).symm
@@ -204,7 +204,8 @@ theorem sat_ptrXKC (hX : CluFlags) : ∀ (s t : GW hF M₀) (P : List ℕ) (h : 
   | s, t, [c], h, i, x, hx, _, D, hD, env, env₂, hag, hag₂, φ => by
       have hθ := ok_eS_kView (gentOk_box hM₀ ⟨c, h⟩ i)
       have hc := coh_eS_kView (gentOk_box hM₀ ⟨c, h⟩ i)
-      set D₁ := GTr.sub ((eS σ (ctxOf (glat t (glstg s t i))) (fmapL hF M₀ t.1)).dia (.step x .keep)
+      set D₁ := GTr.sub ((eS σ (ctxOfE (glat t (glstg s t i))) (fmapL hF M₀ t.1)).dia (.step x
+          .keep)
           (wit t x))
         (Subst.ok_dia hθ (Ctx.exists_keep_dia hF hx)
           (hc (.step x .keep) _ (Ctx.exists_keep_dia hF hx).choose_spec []))
@@ -222,7 +223,7 @@ theorem sat_ptrXKC (hX : CluFlags) : ∀ (s t : GW hF M₀) (P : List ℕ) (h : 
       have hc := coh_eS_kView (gentOk_box hM₀ (t := stepW s c hb) ⟨c, rfl⟩ i)
       have hD' := GTr.npl_comp _ _ (npl_ptrXKC hM₀ (stepW s c hb) t (c' :: P) h
         (glstg s (stepW s c hb) i) (wit (stepW s c hb) x) (wit_ref hM₀ hb i hx)) hD
-      set D₁ := GTr.sub ((eS σ (ctxOf (glat (stepW s c hb) (glstg s (stepW s c hb) i)))
+      set D₁ := GTr.sub ((eS σ (ctxOfE (glat (stepW s c hb) (glstg s (stepW s c hb) i)))
           (fmapL hF M₀ (c :: s.1))).dia (.step x .keep) (wit (stepW s c hb) x))
         (Subst.ok_dia hθ (Ctx.exists_keep_dia hF hx)
           (hc (.step x .keep) _ (Ctx.exists_keep_dia hF hx).choose_spec []))
@@ -248,7 +249,7 @@ theorem sat_ptrXKC (hX : CluFlags) : ∀ (s t : GW hF M₀) (P : List ℕ) (h : 
     with the world's preimage, then the root's path (`cagree_boxPush`). -/
 theorem sat_boxPush_c (hX : CluFlags) (s : GW hF M₀) (i : ℕ) (a : CAcc hF M₀) (P : List ℕ)
     (h : a.1.1 = nodeOf (groot hF M₀).1 P) (hP : PathOk P) (e : cpath a.2.down = P)
-    (χ : WFF σ ((ctxOf (glat s i)).kView none) 0) :
+    (χ : WFF σ ((ctxOfE (glat s i)).kView none) 0) :
     (cmodel hF hM₀ hX).sat ((ccanonEnv hM₀ hX s i).boxPush a) χ ↔
       (cmodel hF hM₀ hX).sat (ccanonEnv hM₀ hX a.1 (pstg (groot hF M₀) a.1 P h (rstg s i)))
         (pTrW hM₀ (groot hF M₀) a.1 P h hP (rstg s i) (preWP (rpre hX hM₀ s i) χ)) := by
@@ -266,15 +267,15 @@ theorem sat_boxPush_c (hX : CluFlags) (s : GW hF M₀) (i : ℕ) (a : CAcc hF M�
 
 /-- A root's `□`-view formula translated along the self-edge. -/
 noncomputable abbrev loopW (hM₀ : Theory.IsMCS M₀) (hl : GNetSt.LoopOn M₀) (i : ℕ)
-    (φ : WFF σ ((ctxOf (glat (groot hF M₀) i)).kView none) 0) :
-    WFF σ (ctxOf (glat (groot hF M₀) (lstg hF M₀ i))) 0 :=
+    (φ : WFF σ ((ctxOfE (glat (groot hF M₀) i)).kView none) 0) :
+    WFF σ (ctxOfE (glat (groot hF M₀) (lstg hF M₀ i))) 0 :=
   WFF.subst (eIdx (fmapL hF M₀ [])) (eS σ _ (fmapL hF M₀ []))
     (ok_eS_kView (gloopOk hM₀ hl i)) (coh_eS_kView (gloopOk hM₀ hl i))
     Ctx.NoSlots.slots Ctx.NoSlots.slots φ
 
 /-- ⭐**Pushing from a world along the self-arrow**: the world's preimage, then the self-edge. -/
 theorem sat_boxPush_loop (hX : CluFlags) (s : GW hF M₀) (i : ℕ) (hR : CR (groot hF M₀))
-    (hn : ¬ PathOk (cpath hR)) (χ : WFF σ ((ctxOf (glat s i)).kView none) 0) :
+    (hn : ¬ PathOk (cpath hR)) (χ : WFF σ ((ctxOfE (glat s i)).kView none) 0) :
     (cmodel hF hM₀ hX).sat ((ccanonEnv hM₀ hX s i).boxPush ⟨groot hF M₀, ⟨hR⟩⟩) χ ↔
       (cmodel hF hM₀ hX).sat (ccanonEnv hM₀ hX (groot hF M₀) (lstg hF M₀ (rstg s i)))
         (loopW hM₀ (hR.loop hn) (rstg s i) (preWP (rpre hX hM₀ s i) χ)) := by
@@ -302,7 +303,7 @@ theorem sat_boxPush_loop (hX : CluFlags) (s : GW hF M₀) (i : ℕ) (hR : CR (gr
 /-- An arrow is in a canonical possible object's extent exactly when it is in the extent of the
     witness's origin at the root. -/
 theorem ccanon_mem_iff (hX : CluFlags) (s : GW hF M₀) (i : ℕ) {x : VarSymb} {X : VarType}
-    (hr : (ctxOf (glat s i)).ref x = some (.VTypeDia X)) (b : CAcc hF M₀) :
+    (hr : (ctxOfE (glat s i)).ref x = some (.VTypeDia X)) (b : CAcc hF M₀) :
     b ∈ ((cmodel hF hM₀ hX).posEval ((ccanonEnv hM₀ hX s i).ref x hr)).1 ↔
       GMem hM₀ (groot hF M₀) b.1 (cpath b.2.down) (cpath_eq b.2.down) (rorig s x) := by
   rw [cagree_canon hX s i x _ hr]
@@ -311,7 +312,7 @@ theorem ccanon_mem_iff (hX : CluFlags) (s : GW hF M₀) (i : ℕ) {x : VarSymb} 
 /-- ⭐Under T, a world's own arrow is in a canonical possible object's extent exactly when the
     world realises the witness. -/
 theorem ccanon_own_mem (hX : CluFlags) (hT : ModalSys.T = true) (t : GW hF M₀) (K : ℕ)
-    {z : VarSymb} {Z : VarType} (hz : (ctxOf (glat t K)).ref z = some (.VTypeDia Z))
+    {z : VarSymb} {Z : VarType} (hz : (ctxOfE (glat t K)).ref z = some (.VTypeDia Z))
     (hR : CR t) :
     (⟨t, ⟨hR⟩⟩ : CAcc hF M₀) ∈ ((cmodel hF hM₀ hX).posEval ((ccanonEnv hM₀ hX t K).ref z hz)).1 ↔
       (gw hM₀ t).Realised z := by
@@ -321,7 +322,7 @@ theorem ccanon_own_mem (hX : CluFlags) (hT : ModalSys.T = true) (t : GW hF M₀)
 /-- ⭐The realisation's chain agrees with the canonical environment pushed along the world's own
     arrow (`cagree_diaPushR`, `cden_real_pre`). -/
 theorem cagree_own (hX : CluFlags) (t : GW hF M₀) (K : ℕ) {z : VarSymb} {Z : VarType}
-    (hz : (ctxOf (glat t K)).ref z = some (.VTypeDia Z)) (hr : (gw hM₀ t).Realised z)
+    (hz : (ctxOfE (glat t K)).ref z = some (.VTypeDia Z)) (hr : (gw hM₀ t).Realised z)
     (hR : CR t)
     (hm : (⟨t, ⟨hR⟩⟩ : CAcc hF M₀) ∈
       ((cmodel hF hM₀ hX).posEval ((ccanonEnv hM₀ hX t K).ref z hz)).1) :
@@ -339,12 +340,12 @@ theorem cagree_own (hX : CluFlags) (t : GW hF M₀) (K : ℕ) {z : VarSymb} {Z :
 /-- ⭐**A world's `◇_x` view along an arrow of `x`'s extent satisfies a formula exactly when the
     arrow's end satisfies its preimage translated along the root's path for `x`'s origin.** -/
 theorem sat_diaPush_c (hX : CluFlags) (s : GW hF M₀) (i : ℕ) {x : VarSymb} {X : VarType}
-    (hr : (ctxOf (glat s i)).ref x = some (.VTypeDia X))
+    (hr : (ctxOfE (glat s i)).ref x = some (.VTypeDia X))
     (a : ((cmodel hF hM₀ hX).posEval ((ccanonEnv hM₀ hX s i).ref x hr)).1) (P : List ℕ)
     (h : a.1.1.1 = nodeOf (groot hF M₀).1 P) (e : cpath a.1.2.down = P)
     (hrl : ¬ (gw hM₀ a.1.1).Realised (kw (groot hF M₀) a.1.1 P h (rorig s x)))
     (hm : InExt (groot hF M₀) a.1.1 P h (rorig s x))
-    (χ : WFF σ ((ctxOf (glat s i)).diaIn x) 0) :
+    (χ : WFF σ ((ctxOfE (glat s i)).diaIn x) 0) :
     (cmodel hF hM₀ hX).sat ((ccanonEnv hM₀ hX s i).diaPush x hr a) χ ↔
       (cmodel hF hM₀ hX).sat (ccanonEnv hM₀ hX a.1.1 (pstg (groot hF M₀) a.1.1 P h (rstg s i)))
         (pTrXW hM₀ (groot hF M₀) a.1.1 P h (rstg s i) (rorig s x) (rorig_ref hX hM₀ s i ⟨X, hr⟩)
@@ -367,16 +368,16 @@ theorem sat_diaPush_c (hX : CluFlags) (s : GW hF M₀) (i : ℕ) {x : VarSymb} {
     exactly when the end's own arrow in the kept witness's view satisfies its preimage's kept
     translation.** -/
 theorem sat_diaPush_cK (hX : CluFlags) (s : GW hF M₀) (i : ℕ) {x : VarSymb} {X : VarType}
-    (hr : (ctxOf (glat s i)).ref x = some (.VTypeDia X))
+    (hr : (ctxOfE (glat s i)).ref x = some (.VTypeDia X))
     (a : ((cmodel hF hM₀ hX).posEval ((ccanonEnv hM₀ hX s i).ref x hr)).1) (P : List ℕ)
     (h : a.1.1.1 = nodeOf (groot hF M₀).1 P) (e : cpath a.1.2.down = P)
     (hrl : (gw hM₀ a.1.1).Realised (kw (groot hF M₀) a.1.1 P h (rorig s x))) {Z : VarType}
-    (hz : (ctxOf (glat a.1.1 (pstg (groot hF M₀) a.1.1 P h (rstg s i)))).ref
+    (hz : (ctxOfE (glat a.1.1 (pstg (groot hF M₀) a.1.1 P h (rstg s i)))).ref
       (kw (groot hF M₀) a.1.1 P h (rorig s x)) = some (.VTypeDia Z))
     (hR : CR a.1.1)
     (hmz : (⟨a.1.1, ⟨hR⟩⟩ : CAcc hF M₀) ∈ ((cmodel hF hM₀ hX).posEval
       ((ccanonEnv hM₀ hX a.1.1 (pstg (groot hF M₀) a.1.1 P h (rstg s i))).ref _ hz)).1)
-    (χ : WFF σ ((ctxOf (glat s i)).diaIn x) 0) :
+    (χ : WFF σ ((ctxOfE (glat s i)).diaIn x) 0) :
     (cmodel hF hM₀ hX).sat ((ccanonEnv hM₀ hX s i).diaPush x hr a) χ ↔
       (cmodel hF hM₀ hX).sat
         ((ccanonEnv hM₀ hX a.1.1 (pstg (groot hF M₀) a.1.1 P h (rstg s i))).diaPush _ hz ⟨_, hmz⟩)
@@ -401,7 +402,7 @@ theorem sat_diaPush_cK (hX : CluFlags) (s : GW hF M₀) (i : ℕ) {x : VarSymb} 
 
 /-- The truth lemma for atoms. -/
 theorem relSat_ccanon (hX : CluFlags) : ∀ {Γ : Ctx} {n : ℕ} (ρ : Rel σ Γ n) {s : GW hF M₀}
-    {i : ℕ} {e : Γ.Le (ctxOf (glat s i))} {env : (cmodel hF hM₀ hX).Env Γ s},
+    {i : ℕ} {e : Γ.Le (ctxOfE (glat s i))} {env : (cmodel hF hM₀ hX).Env Γ s},
     Model.Env.Agree e env (ccanonEnv hM₀ hX s i) → Γ.NoProjLast →
     ∀ (args : Fin n → (gw hM₀ s).D) (ts : Fin n → Term σ Γ .Var .var),
       (∀ k, args k = (gw hM₀ s).cls i (Term.mono e (ts k))) →
@@ -432,7 +433,7 @@ theorem ccanonEnv_le (hX : CluFlags) (s : GW hF M₀) {i j : ℕ} (hij : i ≤ j
 
 /-- A denotable object is the value of a term at a later stage. -/
 theorem cinterp_lift (hX : CluFlags) {A : VarType} {s : GW hF M₀} {i i' : ℕ} {a : Ann A}
-    {t' : Term σ (ctxOf (glat s i')) A a} {o : (cframe hF hM₀ hX).Dom A s}
+    {t' : Term σ (ctxOfE (glat s i')) A a} {o : (cframe hF hM₀ hX).Dom A s}
     (ht' : cden hM₀ hX s i' (Ctx.Le.refl _) t' = cfromDom hM₀ hX A s o) (hK : i' ≤ i) :
     Model.interp (ccanonEnv hM₀ hX s i) ((gw hM₀ s).liftT hK t') = o :=
   (interp_ccanon hX _ (Model.Env.Agree.refl' _) (Ctx.Presented.noProjLast _)).trans
@@ -442,27 +443,27 @@ theorem cinterp_lift (hX : CluFlags) {A : VarType} {s : GW hF M₀} {i i' : ℕ}
 /-! ## The realised possibilities -/
 
 theorem size_preWP (hX : CluFlags) (s : GW hF M₀) (i : ℕ)
-    (χ : WFF σ ((ctxOf (glat s i)).kView none) 0) :
+    (χ : WFF σ ((ctxOfE (glat s i)).kView none) 0) :
     (preWP (rpre hX hM₀ s i) χ).size = χ.size :=
   WFF.size_subst _ _ _ _ _ _
 
 theorem size_preWPX (hX : CluFlags) (s : GW hF M₀) (i : ℕ) {x : VarSymb} {X : VarType}
-    (hr : (ctxOf (glat s i)).ref x = some (.VTypeDia X))
-    (χ : WFF σ ((ctxOf (glat s i)).diaIn x) 0) :
+    (hr : (ctxOfE (glat s i)).ref x = some (.VTypeDia X))
+    (χ : WFF σ ((ctxOfE (glat s i)).diaIn x) 0) :
     (preWPX (rpre hX hM₀ s i) hr χ).size = χ.size :=
   WFF.size_subst _ _ _ _ _ _
 
 variable (hF hM₀) in
 /-- The truth lemma below a size, at every world and stage: what the `◇` case receives. -/
 abbrev CTruthBelow (hX : CluFlags) (n : ℕ) : Prop :=
-  ∀ (t : GW hF M₀) (j : ℕ) (φ : WFF σ (ctxOf (glat t j)) 0), φ.size < n →
+  ∀ (t : GW hF M₀) (j : ℕ) (φ : WFF σ (ctxOfE (glat t j)) 0), φ.size < n →
     ((cmodel hF hM₀ hX).sat (ccanonEnv hM₀ hX t j) φ ↔ φ ∈ (gw hM₀ t).M j)
 
 /-- Under T, a realised witness's possible object has, along the world's own arrow, the datum's
     content, read at any stage above it. -/
 theorem ccanon_cont_real (hX : CluFlags) (t : GW hF M₀) {y : VarSymb}
     (hrl : (gw hM₀ t).Realised y) {K : ℕ} (hK : hrl.data.i₀ ≤ K)
-    (hdecl : (ctxOf (glat t K)).ref y = some (.VTypeDia hrl.data.A))
+    (hdecl : (ctxOfE (glat t K)).ref y = some (.VTypeDia hrl.data.A))
     (hR : CR t)
     (hm : (⟨t, ⟨hR⟩⟩ : CAcc hF M₀) ∈
       ((cmodel hF hM₀ hX).posEval ((ccanonEnv hM₀ hX t K).ref y hdecl)).1) :
@@ -480,11 +481,11 @@ theorem ccanon_cont_real (hX : CluFlags) (t : GW hF M₀) {y : VarSymb}
     is not `□_x`-impossible** (`gdia_real_not_boxx`, from the witness's origin at the root). -/
 theorem cdia_real_not_boxx (hX : CluFlags) (hT : ModalSys.T = true) {n : ℕ}
     (IH : CTruthBelow hF hM₀ hX n) (s : GW hF M₀) (i : ℕ) {x : VarSymb} {X : VarType}
-    (hr : (ctxOf (glat s i)).ref x = some (.VTypeDia X))
+    (hr : (ctxOfE (glat s i)).ref x = some (.VTypeDia X))
     (a : ((cmodel hF hM₀ hX).posEval ((ccanonEnv hM₀ hX s i).ref x hr)).1)
     (hrl : (gw hM₀ a.1.1).Realised (kw (groot hF M₀) a.1.1 (cpath a.1.2.down)
       (cpath_eq a.1.2.down) (rorig s x)))
-    (χ : WFF σ ((ctxOf (glat s i)).diaIn x) 0) (hχs : χ.size < n)
+    (χ : WFF σ ((ctxOfE (glat s i)).diaIn x) 0) (hχs : χ.size < n)
     (hsat : (cmodel hF hM₀ hX).sat ((ccanonEnv hM₀ hX s i).diaPush x hr a) χ)
     (hbx : WFF.boxx (rorig s x) (rorig_ref hX hM₀ s i ⟨X, hr⟩)
       (preWPX (rpre hX hM₀ s i) hr χ).neg ∈ (gw hM₀ (groot hF M₀)).M (rstg s i)) : False := by
@@ -538,40 +539,40 @@ theorem cdia_real_not_boxx (hX : CluFlags) (hT : ModalSys.T = true) {n : ℕ}
 /-- ⭐**Under T, a possible formula of the root's theory is in the theory of the child made for its
     witness, realised there** (no induction hypothesis). -/
 theorem cdia_mem_child (hX : CluFlags) (hT : ModalSys.T = true) (s : GW hF M₀) (i : ℕ)
-    {x : VarSymb} {X : VarType} (h : (ctxOf (glat s i)).ref x = some (.VTypeDia X))
-    (χ : WFF σ ((ctxOf (glat s i)).diaIn x) 0)
+    {x : VarSymb} {X : VarType} (h : (ctxOfE (glat s i)).ref x = some (.VTypeDia X))
+    (χ : WFF σ ((ctxOfE (glat s i)).diaIn x) 0)
     (hmem : WFF.dia (rorig s x) (rorig_ref hX hM₀ s i ⟨X, h⟩) (preWPX (rpre hX hM₀ s i) h χ) ∈
       (gw hM₀ (groot hF M₀)).M (rstg s i)) :
     ∃ (t : GW hF M₀) (c : ℕ) (hc : t.1 = nodeOf (groot hF M₀).1 [c])
       (hrl : (gw hM₀ t).Realised (kw (groot hF M₀) t [c] hc (rorig s x)))
-      (_ : (ctxOf (glat t (glstg (groot hF M₀) t (rstg s i)))).ref (wit t (rorig s x)) =
+      (_ : (ctxOfE (glat t (glstg (groot hF M₀) t (rstg s i)))).ref (wit t (rorig s x)) =
         some (.VTypeDia X))
-      (hdecl : (ctxOf (glat t (max (glstg (groot hF M₀) t (rstg s i)) hrl.data.i₀))).ref
+      (hdecl : (ctxOfE (glat t (max (glstg (groot hF M₀) t (rstg s i)) hrl.data.i₀))).ref
         (wit t (rorig s x)) = some (.VTypeDia hrl.data.A)),
       WFF.realiseAtA hT (wit t (rorig s x)) hdecl
         (Term.mono (gle hM₀ t (le_max_right _ _)) hrl.data.t₀)
         (WFF.mono ((gle hM₀ t (le_max_left _ _)).diaIn _)
           (pTrXKW hM₀ (groot hF M₀) t [c] hc (rstg s i) (rorig s x) (rorig_ref hX hM₀ s i ⟨X, h⟩)
             (preWPX (rpre hX hM₀ s i) h χ))) ∈ (gw hM₀ t).M _ := by
-  have hrx : (ctxOf (glat (groot hF M₀) (rstg s i))).ref (rorig s x) = some (.VTypeDia X) :=
+  have hrx : (ctxOfE (glat (groot hF M₀) (rstg s i))).ref (rorig s x) = some (.VTypeDia X) :=
     rpre hX hM₀ s i x _ h rfl
   obtain ⟨t, ⟨c, hc⟩, hk, ⟨y, hfy⟩, ⟨b, hfd⟩, hm⟩ := glexX hM₀ (groot hF M₀) (rstg s i)
     (rorig s x) X hrx _ hmem
-  have hwy : wit t (rorig s x) = y := wit_of_inl (reach_ppath hrx).1 hfy
+  have hwy : wit t (rorig s x) = y := wit_of_inl (reach_ppathC inferInstance hrx).1 hfy
   have hfk : fmapL hF M₀ t.1 (.step (rorig s x) .keep) = .inl (wit t (rorig s x)) := by
     rw [hwy]
     exact hfy
   have hrl : (gw hM₀ t).Realised (wit t (rorig s x)) :=
     grealised_wit hM₀ hT ⟨c, hc⟩ hk (rstg s i) hrx
-  have hwd : (ctxOf (glat t (glstg (groot hF M₀) t (rstg s i)))).ref (wit t (rorig s x)) =
+  have hwd : (ctxOfE (glat t (glstg (groot hF M₀) t (rstg s i)))).ref (wit t (rorig s x)) =
       some (.VTypeDia X) := by
     have := (ok_eS_kView (gentOk_box hM₀ ⟨c, hc⟩ (rstg s i))).ty (.step (rorig s x) .keep)
       (.VTypeDia X) rfl ((Ctx.ref_nonproj _ rfl).symm.trans (Ctx.ref_keep_of' hF hrx
         VarType.keepable_dia))
     rw [eS_item _ rfl, hfk] at this
     exact this
-  have hbd : (ctxOf (glat t (glstg (groot hF M₀) t (rstg s i)))).ref b = some X := by
-    have := (ok_eS_kView (l := glat (groot hF M₀) (rstg s i)) (k := some (rorig s x))
+  have hbd : (ctxOfE (glat t (glstg (groot hF M₀) t (rstg s i)))).ref b = some X := by
+    have := (ok_eS_kView (Γ := ctxOfE (glat (groot hF M₀) (rstg s i))) (k := some (rorig s x))
       (hk ▸ gentOk hM₀ ⟨c, hc⟩ (rstg s i))).ty (.step (rorig s x) .dia) X rfl
       ((Ctx.ref_nonproj _ rfl).symm.trans (Ctx.ref_diaIn_of hrx))
     rw [eS_item _ rfl, hfd] at this
@@ -619,8 +620,8 @@ theorem cdia_mem_child (hX : CluFlags) (hT : ModalSys.T = true) (s : GW hF M₀)
     witness** (`gdia_sat_child`), read at any world whose witness it is the origin of. -/
 theorem cdia_sat_child (hX : CluFlags) (hT : ModalSys.T = true) {n : ℕ}
     (IH : CTruthBelow hF hM₀ hX n) (s : GW hF M₀) (i : ℕ) {x : VarSymb} {X : VarType}
-    (h : (ctxOf (glat s i)).ref x = some (.VTypeDia X))
-    (χ : WFF σ ((ctxOf (glat s i)).diaIn x) 0) (hχs : χ.size < n)
+    (h : (ctxOfE (glat s i)).ref x = some (.VTypeDia X))
+    (χ : WFF σ ((ctxOfE (glat s i)).diaIn x) 0) (hχs : χ.size < n)
     (hmem : WFF.dia (rorig s x) (rorig_ref hX hM₀ s i ⟨X, h⟩) (preWPX (rpre hX hM₀ s i) h χ) ∈
       (gw hM₀ (groot hF M₀)).M (rstg s i)) :
     ∃ a : ((cmodel hF hM₀ hX).posEval ((ccanonEnv hM₀ hX s i).ref x h)).1,
@@ -661,15 +662,15 @@ theorem cdia_sat_child (hX : CluFlags) (hT : ModalSys.T = true) {n : ℕ}
 variable (hM₀) in
 /-- The truth lemma at the equations of one type: what the `here` case receives. -/
 abbrev CEqTruth (hX : CluFlags) (s : GW hF M₀) (A : VarType) : Prop :=
-  ∀ (K : ℕ) {b : Ann A} (u u' : Term σ (ctxOf (glat s K)) A b),
-    (cmodel hF hM₀ hX).sat (ccanonEnv hM₀ hX s K) (eqRec A u u' : WFF σ (ctxOf (glat s K)) 0) ↔
+  ∀ (K : ℕ) {b : Ann A} (u u' : Term σ (ctxOfE (glat s K)) A b),
+    (cmodel hF hM₀ hX).sat (ccanonEnv hM₀ hX s K) (eqRec A u u' : WFF σ (ctxOfE (glat s K)) 0) ↔
       eqRec A u u' ∈ (gw hM₀ s).M K
 
 /-- ⭐**Equal denotations carry `Here` facts** (`ghere_transfer`). -/
 theorem chere_transfer (hX : CluFlags) (hT : ModalSys.T = true) {s : GW hF M₀} {A : VarType}
     (IH : CEqTruth hM₀ hX s A) {K : ℕ} {c : Ann (.VTypeDia A)}
-    (S : Term σ (ctxOf (glat s K)) (.VTypeDia A) c) {b b' : Ann A}
-    (r : Term σ (ctxOf (glat s K)) A b) (r' : Term σ (ctxOf (glat s K)) A b')
+    (S : Term σ (ctxOfE (glat s K)) (.VTypeDia A) c) {b b' : Ann A}
+    (r : Term σ (ctxOfE (glat s K)) A b) (r' : Term σ (ctxOfE (glat s K)) A b')
     (he : cden hM₀ hX s K (Ctx.Le.refl _) r = cden hM₀ hX s K (Ctx.Le.refl _) r')
     (hmem : WFF.here hT S r ∈ (gw hM₀ s).M K) :
     WFF.here hT S r' ∈ (gw hM₀ s).M K := by
@@ -691,10 +692,10 @@ theorem chere_transfer (hX : CluFlags) (hT : ModalSys.T = true) {s : GW hF M₀}
     realised by the datum's content (`ginterp_dia_self`). -/
 theorem cinterp_dia_self (hX : CluFlags) (hT : ModalSys.T = true) {s : GW hF M₀} {i : ℕ}
     {x : VarSymb} (hr : (gw hM₀ s).Realised x) {X : VarType}
-    (h : (ctxOf (glat s i)).ref x = some (.VTypeDia X))
+    (h : (ctxOfE (glat s i)).ref x = some (.VTypeDia X))
     (hm : (cmodel hF hM₀ hX).frame.reflAcc hT s ∈
       ((cmodel hF hM₀ hX).posEval ((ccanonEnv hM₀ hX s i).ref x h)).1)
-    {A : VarType} {β : Ann A} (bd : Term σ ((ctxOf (glat s i)).diaIn x) A β) :
+    {A : VarType} {β : Ann A} (bd : Term σ ((ctxOfE (glat s i)).diaIn x) A β) :
     Model.interp ((ccanonEnv hM₀ hX s i).diaPush x h ⟨_, hm⟩) bd =
       ctoDom hM₀ hX A s (cden hM₀ hX s (max i hr.data.i₀) (Ctx.Le.refl _)
         (grealT hr (Ctx.Le.refl _) ⟨X, h⟩ bd).2) (cdefinable_den hX _ _) := by
@@ -705,7 +706,7 @@ theorem cinterp_dia_self (hX : CluFlags) (hT : ModalSys.T = true) {s : GW hF M�
   subst hXA
   have hj : i ≤ max i hr.data.i₀ := le_max_left _ _
   have hK : hr.data.i₀ ≤ max i hr.data.i₀ := le_max_right _ _
-  have hdecl : (ctxOf (glat s (max i hr.data.i₀))).ref x = some (.VTypeDia hr.data.A) :=
+  have hdecl : (ctxOfE (glat s (max i hr.data.i₀))).ref x = some (.VTypeDia hr.data.A) :=
     (gle hM₀ s hj).ref h
   have hR : CR s := (carrows hF M₀).refl hT s
   have hm' := (ccanon_own_mem hX hT s _ hdecl hR).mpr hr
@@ -722,9 +723,9 @@ theorem cinterp_dia_self (hX : CluFlags) (hT : ModalSys.T = true) {s : GW hF M�
 
 /-- ⭐⭐**The truth lemma's `here` case** (`ghere_truth`). -/
 theorem chere_truth (hX : CluFlags) (hT : ModalSys.T = true) {s : GW hF M₀} {i : ℕ}
-    {x : VarSymb} (hx : ∃ X, (ctxOf (glat s i)).ref x = some (.VTypeDia X)) {A : VarType}
-    {β : Ann A} (bd : Term σ ((ctxOf (glat s i)).diaIn x) A β) {a : Ann A}
-    (t : Term σ (ctxOf (glat s i)) A a) (IH : CEqTruth hM₀ hX s A) :
+    {x : VarSymb} (hx : ∃ X, (ctxOfE (glat s i)).ref x = some (.VTypeDia X)) {A : VarType}
+    {β : Ann A} (bd : Term σ ((ctxOfE (glat s i)).diaIn x) A β) {a : Ann A}
+    (t : Term σ (ctxOfE (glat s i)) A a) (IH : CEqTruth hM₀ hX s A) :
     (cmodel hF hM₀ hX).sat (ccanonEnv hM₀ hX s i)
         (WFF.here hT (Term.diatm x hx bd) t : WFF σ _ 0) ↔
       WFF.here hT (Term.diatm x hx bd) t ∈ (gw hM₀ s).M i := by
@@ -759,7 +760,7 @@ theorem chere_truth (hX : CluFlags) (hT : ModalSys.T = true) {s : GW hF M₀} {i
         (gw hM₀ s).M (max (max i hr.data.i₀) (max u.i u'.i)) := by
       have key := hrel _ huK hu'K (WFF.here hT
         (Term.mono (Ctx.le_insert (Ctx.NoSlots.slots
-          (Γ := ctxOf (glat s (max (max i hr.data.i₀) (max u.i u'.i))))).root A)
+          (Γ := ctxOfE (glat s (max (max i hr.data.i₀) (max u.i u'.i))))).root A)
           (Term.mono (gle hM₀ s hiK) (Term.diatm x hx bd)))
         (Term.eta (.root (.bnd 0)) A (Ctx.ref_insert_root _ (.bnd 0) A)))
       rw [WFF.instantiate_here_slot, WFF.instantiate_here_slot] at key

@@ -114,29 +114,31 @@ theorem VarType.mem_projPaths : ∀ (q : List Step) (U : VarType) {T : VarType},
           · exact absurd (hq _ List.mem_cons_self) (by decide)
 
 /-- The reachable keepable addresses of a world language, with their types. -/
-def keepItems (l : List VarType) : List (VarSymb × VarType) :=
+def keepItems (l : List Entry) : List (VarSymb × VarType) :=
   (List.range l.length).flatMap fun r =>
-    ((rootTy l r).projPaths.filter fun q => q.2.keepable).map
-      fun q => ((VarSymb.root (.free r)).ext q.1, q.2)
+    match ctxOfE l (.root (.free r)) with
+    | some R => (R.projPaths.filter fun q => q.2.keepable).map
+        fun q => ((VarSymb.root (.free r)).ext q.1, q.2)
+    | none => []
 
-theorem ref_root_lt {l : List VarType} {r : ℕ} (h : r < l.length) :
-    (ctxOf l).ref (.root (.free r)) = some (rootTy l r) :=
-  (Ctx.ref_nonproj _ rfl).trans (ctxOf_root_lt h)
-
-theorem keepItems_spec (l : List VarType) :
-    ∀ e ∈ keepItems l, (ctxOf l).ref e.1 = some e.2 ∧ e.2.keepable = true := by
+theorem keepItems_spec (l : List Entry) :
+    ∀ e ∈ keepItems l, (ctxOfE l).ref e.1 = some e.2 ∧ e.2.keepable = true := by
   intro e he
   simp only [keepItems, List.mem_flatMap, List.mem_range] at he
-  obtain ⟨r, hr, he⟩ := he
-  rw [List.mem_map] at he
-  obtain ⟨q, hq, rfl⟩ := he
-  rw [List.mem_filter] at hq
-  obtain ⟨hq, hk⟩ := hq
-  obtain ⟨q, T⟩ := q
-  obtain ⟨hp, hw⟩ := VarType.projPaths_spec _ hq
-  refine ⟨?_, by simpa using hk⟩
-  rw [Ctx.ref_ext_ppath _ _ _ hp, ref_root_lt hr]
-  exact hw
+  obtain ⟨r, -, he⟩ := he
+  cases hR : ctxOfE l (.root (.free r)) with
+  | none => rw [hR] at he; cases he
+  | some R =>
+      rw [hR] at he
+      rw [List.mem_map] at he
+      obtain ⟨q, hq, rfl⟩ := he
+      rw [List.mem_filter] at hq
+      obtain ⟨hq, hk⟩ := hq
+      obtain ⟨q, T⟩ := q
+      obtain ⟨hp, hw⟩ := VarType.projPaths_spec _ hq
+      refine ⟨?_, by simpa using hk⟩
+      rw [Ctx.ref_ext_ppath _ _ _ hp, Ctx.ref_nonproj _ rfl, hR]
+      exact hw
 
 omit [ModalSys] in
 theorem ext_append_step (v : VarSymb) (s : Step) :
@@ -154,39 +156,38 @@ theorem eq_root_ext : ∀ y : VarSymb, y = (VarSymb.root y.rt).ext y.path
       rw [ext_append_step, ← eq_root_ext v]
 
 /-- ⭐**Every reachable keepable address of a world language is listed.** -/
-theorem mem_keepItems {l : List VarType} {w : VarSymb} {T : VarType}
-    (h : (ctxOf l).ref w = some T) (hk : T.keepable = true) : (w, T) ∈ keepItems l := by
-  obtain ⟨hp, r, hr⟩ := reach_ppath h
+theorem mem_keepItems {l : List Entry} {w : VarSymb} {T : VarType}
+    (h : (ctxOfE l).ref w = some T) (hk : T.keepable = true) : (w, T) ∈ keepItems l := by
+  obtain ⟨hp, r, hr⟩ := reach_ppathC inferInstance h
   have hw : w = (VarSymb.root (.free r)).ext w.path := by
     have := eq_root_ext w
     rwa [hr] at this
   rw [hw, Ctx.ref_ext_ppath _ _ _ hp] at h
-  cases hU : (ctxOf l).ref (.root (.free r)) with
+  cases hU : (ctxOfE l).ref (.root (.free r)) with
   | none => rw [hU] at h; cases h
   | some U =>
       rw [hU] at h
-      have hlt : r < l.length := by
-        by_contra hn
-        rw [Ctx.ref_nonproj _ rfl, ctxOf_root, List.getElem?_eq_none (by simpa using hn)] at hU
-        cases hU
-      rw [ref_root_lt hlt] at hU
-      cases Option.some.inj hU
-      simp only [keepItems, List.mem_flatMap, List.mem_range, List.mem_map, List.mem_filter]
-      exact ⟨r, hlt, (w.path, T), ⟨VarType.mem_projPaths _ _ hp h, by simpa using hk⟩,
-        by rw [← hw]⟩
+      rw [Ctx.ref_nonproj _ rfl] at hU
+      obtain ⟨r', e, hlt⟩ := ctxOfE_decl hU
+      cases e
+      simp only [keepItems, List.mem_flatMap, List.mem_range]
+      refine ⟨r, hlt, ?_⟩
+      rw [hU]
+      simp only [List.mem_map, List.mem_filter]
+      exact ⟨(w.path, T), ⟨VarType.mem_projPaths _ _ hp h, by simpa using hk⟩, by rw [← hw]⟩
 
 /-- The declared items of a world language's `□` view, with their types: each reachable keepable
     address kept, and, unless only kept items are visible, each reachable necessary address's
     contents. -/
-def boxItems (l : List VarType) : List (VarSymb × VarType) :=
+def boxItems (l : List Entry) : List (VarSymb × VarType) :=
   (keepItems l).flatMap fun e => (VarSymb.step e.1 .keep, e.2) ::
     (if ModalSys.keepOnly then [] else
       match e.2 with
       | .VTypeBox A => [(VarSymb.step e.1 .box, A)]
       | _ => [])
 
-theorem boxItems_spec (hF : ModalSys.Four = true) (l : List VarType) :
-    ∀ e ∈ boxItems l, (ctxOf l).boxIn e.1 = some e.2 := by
+theorem boxItems_spec (hF : ModalSys.Four = true) (l : List Entry) :
+    ∀ e ∈ boxItems l, (ctxOfE l).boxIn e.1 = some e.2 := by
   intro e he
   simp only [boxItems, List.mem_flatMap, List.mem_cons] at he
   obtain ⟨⟨w, T⟩, hm, he⟩ := he
@@ -204,8 +205,8 @@ theorem boxItems_spec (hF : ModalSys.Four = true) (l : List VarType) :
         | _ => simp at he
 
 /-- ⭐**Every declared item of a world language's `□` view is listed.** -/
-theorem mem_boxItems {l : List VarType} {v : VarSymb} {T : VarType}
-    (h : (ctxOf l).boxIn v = some T) : (v, T) ∈ boxItems l := by
+theorem mem_boxItems {l : List Entry} {v : VarSymb} {T : VarType}
+    (h : (ctxOfE l).boxIn v = some T) : (v, T) ∈ boxItems l := by
   match v, h with
   | .step u .keep, h =>
       obtain ⟨-, hu, hk⟩ := Ctx.boxIn_keep h
@@ -238,7 +239,7 @@ def itemsTm {σ : Signature} {Γ : Ctx} :
       ⟨_, .pair (Term.eta e.1 e.2 (h e List.mem_cons_self))
         (itemsTm L (fun e' he' => h e' (List.mem_cons_of_mem _ he'))).2⟩
 
-theorem boxItems_lastProj (l : List VarType) : ∀ e ∈ boxItems l, e.1.lastProj = false := by
+theorem boxItems_lastProj (l : List Entry) : ∀ e ∈ boxItems l, e.1.lastProj = false := by
   intro e he
   simp only [boxItems, List.mem_flatMap, List.mem_cons] at he
   obtain ⟨⟨w, T⟩, -, he⟩ := he
@@ -251,8 +252,8 @@ theorem boxItems_lastProj (l : List VarType) : ∀ e ∈ boxItems l, e.1.lastPro
         rfl
       · simp at he
 
-theorem boxItems_ref (hF : ModalSys.Four = true) (l : List VarType) :
-    ∀ e ∈ boxItems l, (ctxOf l).boxIn.ref e.1 = some e.2 := fun e he =>
+theorem boxItems_ref (hF : ModalSys.Four = true) (l : List Entry) :
+    ∀ e ∈ boxItems l, (ctxOfE l).boxIn.ref e.1 = some e.2 := fun e he =>
   (Ctx.ref_nonproj _ (boxItems_lastProj l e he)).trans (boxItems_spec hF l e he)
 
 /-! ## Pulling a view back to a view tuple's root -/
@@ -290,7 +291,7 @@ theorem Step.splitLvl_append : ∀ {pre : List Step} (_ : PPath pre) {s : Step} 
 
 /-- ⭐**The pull-back of `z`'s view** to the view of a root `x` whose content is `z`'s view tuple:
     `z.dia ↦ x.dia.fst`, the `k`-th item of the `□` view `↦` the `k`-th item of `x.dia.snd`. -/
-def pullS {σ : Signature} {Δ : Ctx} (l : List VarType) (z x : VarSymb) : Subst σ Δ where
+def pullS {σ : Signature} {Δ : Ctx} (l : List Entry) (z x : VarSymb) : Subst σ Δ where
   ty v := if v = .step z .dia then .ren (x.ext [.dia, .fst])
   else if (boxItems l).any (·.1 == v) then
     .ren (x.ext (.dia :: .snd :: itemPath ((boxItems l).findIdx (·.1 == v))))
@@ -298,7 +299,7 @@ def pullS {σ : Signature} {Δ : Ctx} (l : List VarType) (z x : VarSymb) : Subst
 
 /-- Where the pull-back sends annotation indices: by the address the index's first level step
     leaves from. -/
-def pullIdx (l : List VarType) (z x : VarSymb) (y : VarSymb) : VarSymb :=
+def pullIdx (l : List Entry) (z x : VarSymb) (y : VarSymb) : VarSymb :=
   match Step.splitLvl y.path with
   | some (pre, s, q) =>
       if s = .dia then
@@ -307,31 +308,31 @@ def pullIdx (l : List VarType) (z x : VarSymb) (y : VarSymb) : VarSymb :=
         (itemPath ((boxItems l).findIdx (·.1 == ((VarSymb.root y.rt).ext pre).step s)) ++ q))
   | none => y
 
-theorem pullS_dia {σ : Signature} {Δ : Ctx} (l : List VarType) (z x : VarSymb) :
+theorem pullS_dia {σ : Signature} {Δ : Ctx} (l : List Entry) (z x : VarSymb) :
     pullS (σ := σ) (Δ := Δ) l z x (.step z .dia) = .ren (x.ext [.dia, .fst]) :=
   if_pos rfl
 
-theorem pullS_item {σ : Signature} {Δ : Ctx} {l : List VarType} {z x v : VarSymb}
+theorem pullS_item {σ : Signature} {Δ : Ctx} {l : List Entry} {z x v : VarSymb}
     (hvz : v ≠ .step z .dia) (hany : (boxItems l).any (·.1 == v) = true) :
     pullS (σ := σ) (Δ := Δ) l z x v =
       .ren (x.ext (.dia :: .snd :: itemPath ((boxItems l).findIdx (·.1 == v)))) :=
   (if_neg hvz).trans (if_pos hany)
 
-theorem findIdx_lt_boxItems {l : List VarType} {v : VarSymb} {T : VarType}
+theorem findIdx_lt_boxItems {l : List Entry} {v : VarSymb} {T : VarType}
     (h : (v, T) ∈ boxItems l) : (boxItems l).findIdx (·.1 == v) < (boxItems l).length :=
   List.findIdx_lt_length_of_exists ⟨_, h, by simp⟩
 
-theorem getElem_findIdx_boxItems {l : List VarType} {v : VarSymb} {T : VarType}
+theorem getElem_findIdx_boxItems {l : List Entry} {v : VarSymb} {T : VarType}
     (h : (v, T) ∈ boxItems l) :
     ((boxItems l)[(boxItems l).findIdx (·.1 == v)]'(findIdx_lt_boxItems h)).1 = v := by
   have := List.findIdx_getElem (w := findIdx_lt_boxItems h)
   simpa using this
 
-theorem ok_pullS (hF : ModalSys.Four = true) {σ : Signature} {Γ : Ctx} {l : List VarType}
-    {z x : VarSymb} {Z : VarType} (hz : (ctxOf l).ref z = some (.VTypeDia Z))
+theorem ok_pullS (hF : ModalSys.Four = true) {σ : Signature} {Γ : Ctx} {l : List Entry}
+    {z x : VarSymb} {Z : VarType} (hz : (ctxOfE l).ref z = some (.VTypeDia Z))
     (hx : Γ.ref x = some (.VTypeDia (.VTypeProd Z (itemsTy (boxItems l)))))
     (hk : ModalSys.keepOpt = false := by keepopt_off) :
-    Subst.Ok ((ctxOf l).diaIn z) (pullS (σ := σ) (Δ := Γ.diaIn x) l z x) := by
+    Subst.Ok ((ctxOfE l).diaIn z) (pullS (σ := σ) (Δ := Γ.diaIn x) l z x) := by
   have hxd : (Γ.diaIn x).ref (.step x .dia) = some (.VTypeProd Z (itemsTy (boxItems l))) :=
     Ctx.ref_diaIn_of hx
   refine ⟨fun v T _ hv => ?_, by wit_triv⟩
@@ -345,7 +346,7 @@ theorem ok_pullS (hF : ModalSys.Four = true) {σ : Signature} {Γ : Ctx} {l : Li
     subst hZ
     rw [pullS_dia]
     exact Ctx.ref_fst_of hxd
-  · have hb : (ctxOf l).boxIn v = some T := by
+  · have hb : (ctxOfE l).boxIn v = some T := by
       match v, hv with
       | .step u .dia, hv =>
           exact absurd (congrArg (VarSymb.step · Step.dia) (Ctx.diaIn_dia hv).2.1) hvz
@@ -378,11 +379,11 @@ theorem ext_ext : ∀ (v : VarSymb) (p q : List Step), (v.ext p).ext q = v.ext (
   | _, [], _ => rfl
   | v, s :: p, q => ext_ext (.step v s) p q
 
-theorem coh_pullS (hF : ModalSys.Four = true) {σ : Signature} {Γ : Ctx} {l : List VarType}
-    {z x : VarSymb} {Z : VarType} (hz : (ctxOf l).ref z = some (.VTypeDia Z))
+theorem coh_pullS (hF : ModalSys.Four = true) {σ : Signature} {Γ : Ctx} {l : List Entry}
+    {z x : VarSymb} {Z : VarType} (hz : (ctxOfE l).ref z = some (.VTypeDia Z))
     (hx : Γ.ref x = some (.VTypeDia (.VTypeProd Z (itemsTy (boxItems l)))))
     (hk : ModalSys.keepOpt = false := by keepopt_off) :
-    Subst.Coh (pullIdx l z x) ((ctxOf l).diaIn z) (pullS (σ := σ) (Δ := Γ.diaIn x) l z x) := by
+    Subst.Coh (pullIdx l z x) ((ctxOfE l).diaIn z) (pullS (σ := σ) (Δ := Γ.diaIn x) l z x) := by
   refine Subst.coh_of (ok_pullS hF hz hx hk) (fun v T _ hv p => ?_)
     (hopenT := (fun y X _ _ h _ => absurd (Ctx.diaIn_at h).1 (by rw [hk]; decide)))
     (hopenToT := (fun y X _ _ h _ => absurd (Ctx.diaIn_at h).1 (by rw [hk]; decide)))
@@ -390,7 +391,7 @@ theorem coh_pullS (hF : ModalSys.Four = true) {σ : Signature} {Γ : Ctx} {l : L
   · subst hvz
     rw [pullS_dia]
     change (x.ext [.dia, .fst]).ext p = pullIdx l z x ((VarSymb.step z .dia).ext p)
-    have hzp := (reach_ppath hz).1
+    have hzp := (reach_ppathC inferInstance hz).1
     unfold pullIdx
     rw [VarSymb.ext_path, VarSymb.ext_rt,
       show (VarSymb.step z .dia).path ++ p = z.path ++ .dia :: p by
@@ -399,7 +400,7 @@ theorem coh_pullS (hF : ModalSys.Four = true) {σ : Signature} {Γ : Ctx} {l : L
       Step.splitLvl_append hzp rfl p]
     simp only [VarSymb.rt, ← eq_root_ext, if_true]
     rfl
-  · have hb : (ctxOf l).boxIn v = some T := by
+  · have hb : (ctxOfE l).boxIn v = some T := by
       match v, hv with
       | .step u .dia, hv =>
           exact absurd (congrArg (VarSymb.step · Step.dia) (Ctx.diaIn_dia hv).2.1) hvz
@@ -422,9 +423,10 @@ theorem coh_pullS (hF : ModalSys.Four = true) {σ : Signature} {Γ : Ctx} {l : L
         PPath u.path := by
       match v, hb with
       | .step u .keep, hb =>
-          exact ⟨u, .keep, rfl, rfl, by decide, (reach_ppath (Ctx.boxIn_keep hb).2.1).1⟩
+          exact ⟨u, .keep, rfl, rfl, by decide, (reach_ppathC inferInstance (Ctx.boxIn_keep
+              hb).2.1).1⟩
       | .step u .box, hb =>
-          exact ⟨u, .box, rfl, rfl, by decide, (reach_ppath (Ctx.boxIn_box hb).2).1⟩
+          exact ⟨u, .box, rfl, rfl, by decide, (reach_ppathC inferInstance (Ctx.boxIn_box hb).2).1⟩
       | .root _, hb => cases hb
       | .step _ .fst, hb => cases hb
       | .step _ .snd, hb => cases hb
@@ -443,28 +445,28 @@ theorem coh_pullS (hF : ModalSys.Four = true) {σ : Signature} {Γ : Ctx} {l : L
 
 /-- ⭐**The pull-back of the `□` view** to the `□` view of a root `r` whose value is the `□` view
     tuple: the `k`-th item `↦` the `k`-th component of `r`'s contents. -/
-def pullBoxS {σ : Signature} {Δ : Ctx} (l : List VarType) (r : VarSymb) : Subst σ Δ where
+def pullBoxS {σ : Signature} {Δ : Ctx} (l : List Entry) (r : VarSymb) : Subst σ Δ where
   ty v := if (boxItems l).any (·.1 == v) then
     .ren (r.inner.ext (itemPath ((boxItems l).findIdx (·.1 == v))))
   else .hide
 
 /-- Where the `□` pull-back sends annotation indices. -/
-def pullBoxIdx (l : List VarType) (r : VarSymb) (y : VarSymb) : VarSymb :=
+def pullBoxIdx (l : List Entry) (r : VarSymb) (y : VarSymb) : VarSymb :=
   match Step.splitLvl y.path with
   | some (pre, s, q) =>
       r.inner.ext
         (itemPath ((boxItems l).findIdx (·.1 == ((VarSymb.root y.rt).ext pre).step s)) ++ q)
   | none => y
 
-theorem pullBoxS_item {σ : Signature} {Δ : Ctx} {l : List VarType} {r v : VarSymb}
+theorem pullBoxS_item {σ : Signature} {Δ : Ctx} {l : List Entry} {r v : VarSymb}
     (hany : (boxItems l).any (·.1 == v) = true) :
     pullBoxS (σ := σ) (Δ := Δ) l r v =
       .ren (r.inner.ext (itemPath ((boxItems l).findIdx (·.1 == v)))) :=
   if_pos hany
 
-theorem ok_pullBoxS (hF : ModalSys.Four = true) {σ : Signature} {Γ : Ctx} {l : List VarType}
+theorem ok_pullBoxS (hF : ModalSys.Four = true) {σ : Signature} {Γ : Ctx} {l : List Entry}
     {r : VarSymb} (hr : Γ.ref r = some (.VTypeBox (itemsTy (boxItems l)))) :
-    Subst.Ok (ctxOf l).boxIn (pullBoxS (σ := σ) (Δ := Γ.boxIn) l r) := by
+    Subst.Ok (ctxOfE l).boxIn (pullBoxS (σ := σ) (Δ := Γ.boxIn) l r) := by
   refine ⟨fun v T _ hb => ?_, by wit_triv⟩
   have hm := mem_boxItems hb
   have hany : (boxItems l).any (·.1 == v) = true := List.any_eq_true.mpr ⟨_, hm, by simp⟩
@@ -479,9 +481,9 @@ theorem ok_pullBoxS (hF : ModalSys.Four = true) {σ : Signature} {Γ : Ctx} {l :
   change (itemsTy (boxItems l)).walk (itemPath _) = some T
   rw [itemsTy_walk _ _ hlt, hT]
 
-theorem coh_pullBoxS (hF : ModalSys.Four = true) {σ : Signature} {Γ : Ctx} {l : List VarType}
+theorem coh_pullBoxS (hF : ModalSys.Four = true) {σ : Signature} {Γ : Ctx} {l : List Entry}
     {r : VarSymb} (hr : Γ.ref r = some (.VTypeBox (itemsTy (boxItems l)))) :
-    Subst.Coh (pullBoxIdx l r) (ctxOf l).boxIn (pullBoxS (σ := σ) (Δ := Γ.boxIn) l r) := by
+    Subst.Coh (pullBoxIdx l r) (ctxOfE l).boxIn (pullBoxS (σ := σ) (Δ := Γ.boxIn) l r) := by
   refine Subst.coh_of (ok_pullBoxS hF hr) fun v T _ hb p => ?_
   have hm := mem_boxItems hb
   have hany : (boxItems l).any (·.1 == v) = true := List.any_eq_true.mpr ⟨_, hm, by simp⟩
@@ -490,8 +492,10 @@ theorem coh_pullBoxS (hF : ModalSys.Four = true) {σ : Signature} {Γ : Ctx} {l 
   rw [ext_ext]
   obtain ⟨u, s, rfl, hs, hu⟩ : ∃ u s, v = .step u s ∧ s.isProj = false ∧ PPath u.path := by
     match v, hb with
-    | .step u .keep, hb => exact ⟨u, .keep, rfl, rfl, (reach_ppath (Ctx.boxIn_keep hb).2.1).1⟩
-    | .step u .box, hb => exact ⟨u, .box, rfl, rfl, (reach_ppath (Ctx.boxIn_box hb).2).1⟩
+    | .step u .keep, hb => exact ⟨u, .keep, rfl, rfl, (reach_ppathC inferInstance (Ctx.boxIn_keep
+        hb).2.1).1⟩
+    | .step u .box, hb => exact ⟨u, .box, rfl, rfl, (reach_ppathC inferInstance (Ctx.boxIn_box
+        hb).2).1⟩
     | .root _, hb => cases hb
     | .step _ .fst, hb => cases hb
     | .step _ .snd, hb => cases hb
@@ -510,14 +514,14 @@ theorem coh_pullBoxS (hF : ModalSys.Four = true) {σ : Signature} {Γ : Ctx} {l 
 /-- ⭐**The pull-back of `z`'s view** to the view of a root `x` lifted to `η(z)`, the items of the
     `□` view read from a root `r` lifted to the `□` view tuple: `z.dia ↦ x.dia`, the `k`-th item
     `↦` the `k`-th component of `r`'s contents. -/
-def pullD {σ : Signature} {Δ : Ctx} (l : List VarType) (z x r : VarSymb) : Subst σ Δ where
+def pullD {σ : Signature} {Δ : Ctx} (l : List Entry) (z x r : VarSymb) : Subst σ Δ where
   ty v := if v = .step z .dia then .ren (.step x .dia)
   else if (boxItems l).any (·.1 == v) then
     .ren (r.inner.ext (itemPath ((boxItems l).findIdx (·.1 == v))))
   else .hide
 
 /-- Where the pull-back sends annotation indices. -/
-def pullDIdx (l : List VarType) (z x r : VarSymb) (y : VarSymb) : VarSymb :=
+def pullDIdx (l : List Entry) (z x r : VarSymb) (y : VarSymb) : VarSymb :=
   match Step.splitLvl y.path with
   | some (pre, s, q) =>
       if s = .dia then
@@ -526,11 +530,11 @@ def pullDIdx (l : List VarType) (z x r : VarSymb) (y : VarSymb) : VarSymb :=
         (itemPath ((boxItems l).findIdx (·.1 == ((VarSymb.root y.rt).ext pre).step s)) ++ q)
   | none => y
 
-theorem pullD_dia {σ : Signature} {Δ : Ctx} (l : List VarType) (z x r : VarSymb) :
+theorem pullD_dia {σ : Signature} {Δ : Ctx} (l : List Entry) (z x r : VarSymb) :
     pullD (σ := σ) (Δ := Δ) l z x r (.step z .dia) = .ren (.step x .dia) :=
   if_pos rfl
 
-theorem pullD_item {σ : Signature} {Δ : Ctx} {l : List VarType} {z x r v : VarSymb}
+theorem pullD_item {σ : Signature} {Δ : Ctx} {l : List Entry} {z x r v : VarSymb}
     (hvz : v ≠ .step z .dia) (hany : (boxItems l).any (·.1 == v) = true) :
     pullD (σ := σ) (Δ := Δ) l z x r v =
       .ren (r.inner.ext (itemPath ((boxItems l).findIdx (·.1 == v)))) :=
@@ -554,12 +558,12 @@ theorem diaIn_boxIn_of_ne' {Γ : Ctx} {z v : VarSymb} {T : VarType} (hv : Γ.dia
   | .step _ .keep, hv => exact hv
   | .step _ .here, hv => exact hv
 
-theorem ok_pullD (hF : ModalSys.Four = true) {σ : Signature} {Γ : Ctx} {l : List VarType}
-    {z x r : VarSymb} {Z : VarType} (hz : (ctxOf l).ref z = some (.VTypeDia Z))
+theorem ok_pullD (hF : ModalSys.Four = true) {σ : Signature} {Γ : Ctx} {l : List Entry}
+    {z x r : VarSymb} {Z : VarType} (hz : (ctxOfE l).ref z = some (.VTypeDia Z))
     (hx : Γ.ref x = some (.VTypeDia Z))
     (hr : Γ.ref r = some (.VTypeBox (itemsTy (boxItems l))))
     (hk : ModalSys.keepOpt = false := by keepopt_off) :
-    Subst.Ok ((ctxOf l).diaIn z) (pullD (σ := σ) (Δ := Γ.diaIn x) l z x r) := by
+    Subst.Ok ((ctxOfE l).diaIn z) (pullD (σ := σ) (Δ := Γ.diaIn x) l z x r) := by
   refine ⟨fun v T _ hv => ?_, by wit_triv⟩
   by_cases hvz : v = .step z .dia
   · subst hvz
@@ -586,12 +590,12 @@ theorem ok_pullD (hF : ModalSys.Four = true) {σ : Signature} {Γ : Ctx} {l : Li
     change (itemsTy (boxItems l)).walk (itemPath _) = some T
     rw [itemsTy_walk _ _ hlt, hT]
 
-theorem coh_pullD (hF : ModalSys.Four = true) {σ : Signature} {Γ : Ctx} {l : List VarType}
-    {z x r : VarSymb} {Z : VarType} (hz : (ctxOf l).ref z = some (.VTypeDia Z))
+theorem coh_pullD (hF : ModalSys.Four = true) {σ : Signature} {Γ : Ctx} {l : List Entry}
+    {z x r : VarSymb} {Z : VarType} (hz : (ctxOfE l).ref z = some (.VTypeDia Z))
     (hx : Γ.ref x = some (.VTypeDia Z))
     (hr : Γ.ref r = some (.VTypeBox (itemsTy (boxItems l))))
     (hk : ModalSys.keepOpt = false := by keepopt_off) :
-    Subst.Coh (pullDIdx l z x r) ((ctxOf l).diaIn z)
+    Subst.Coh (pullDIdx l z x r) ((ctxOfE l).diaIn z)
       (pullD (σ := σ) (Δ := Γ.diaIn x) l z x r) := by
   refine Subst.coh_of (ok_pullD hF hz hx hr hk) (fun v T _ hv p => ?_)
     (hopenT := (fun y X _ _ h _ => absurd (Ctx.diaIn_at h).1 (by rw [hk]; decide)))
@@ -600,7 +604,7 @@ theorem coh_pullD (hF : ModalSys.Four = true) {σ : Signature} {Γ : Ctx} {l : L
   · subst hvz
     rw [pullD_dia]
     change (VarSymb.step x .dia).ext p = pullDIdx l z x r ((VarSymb.step z .dia).ext p)
-    have hzp := (reach_ppath hz).1
+    have hzp := (reach_ppathC inferInstance hz).1
     unfold pullDIdx
     rw [VarSymb.ext_path, VarSymb.ext_rt,
       show (VarSymb.step z .dia).path ++ p = z.path ++ .dia :: p by
@@ -619,9 +623,10 @@ theorem coh_pullD (hF : ModalSys.Four = true) {σ : Signature} {Γ : Ctx} {l : L
         PPath u.path := by
       match v, hb with
       | .step u .keep, hb =>
-          exact ⟨u, .keep, rfl, rfl, by decide, (reach_ppath (Ctx.boxIn_keep hb).2.1).1⟩
+          exact ⟨u, .keep, rfl, rfl, by decide, (reach_ppathC inferInstance (Ctx.boxIn_keep
+              hb).2.1).1⟩
       | .step u .box, hb =>
-          exact ⟨u, .box, rfl, rfl, by decide, (reach_ppath (Ctx.boxIn_box hb).2).1⟩
+          exact ⟨u, .box, rfl, rfl, by decide, (reach_ppathC inferInstance (Ctx.boxIn_box hb).2).1⟩
       | .root _, hb => cases hb
       | .step _ .fst, hb => cases hb
       | .step _ .snd, hb => cases hb
@@ -639,8 +644,8 @@ namespace GArrow
 
 /-- ⭐**The view tuple** of a possible address `z` of a world language: under `◇_z`, its content
     beside the language's kept items — the generic possible object of `z`'s view. -/
-def viewTuple (hF : ModalSys.Four = true) {σ : Signature} (l : List VarType) (z : VarSymb)
-    (Z : VarType) (hz : (ctxOf l).ref z = some (.VTypeDia Z))
+def viewTuple (hF : ModalSys.Four = true) {σ : Signature} (l : List Entry) (z : VarSymb)
+    (Z : VarType) (hz : (ctxOfE l).ref z = some (.VTypeDia Z))
     (hk : ModalSys.keepOpt = false := by keepopt_off) : LTerm σ :=
   ⟨l, .VTypeDia (.VTypeProd Z (itemsTy (boxItems l))), _,
     .diatm z ⟨Z, hz⟩ (.pair (Term.eta (.step z .dia) Z (Ctx.ref_diaIn_of hz hk))
@@ -648,17 +653,17 @@ def viewTuple (hF : ModalSys.Four = true) {σ : Signature} (l : List VarType) (z
 
 /-- ⭐**The `□` view tuple** of a world language: the tuple of its `□` view's items, under `□` —
     the generic necessary object of the `□` view. -/
-def boxTuple (hF : ModalSys.Four = true) {σ : Signature} (l : List VarType) : LTerm σ :=
+def boxTuple (hF : ModalSys.Four = true) {σ : Signature} (l : List Entry) : LTerm σ :=
   ⟨l, .VTypeBox (itemsTy (boxItems l)), _, .boxtm (itemsTm (boxItems l) (boxItems_ref hF l)).2⟩
 
 /-- The η-expansion of a possible address of a world language, as a lifted term. -/
-def etaTerm {σ : Signature} (l : List VarType) (z : VarSymb) (Z : VarType)
-    (hz : (ctxOf l).ref z = some (.VTypeDia Z)) : LTerm σ :=
+def etaTerm {σ : Signature} (l : List Entry) (z : VarSymb) (Z : VarType)
+    (hz : (ctxOfE l).ref z = some (.VTypeDia Z)) : LTerm σ :=
   ⟨l, .VTypeDia Z, _, Term.eta z (.VTypeDia Z) hz⟩
 
 /-- The η-expansion of a necessary address of a world language, as a lifted term. -/
-def etaBox {σ : Signature} (l : List VarType) (z : VarSymb) (A : VarType)
-    (hz : (ctxOf l).ref z = some (.VTypeBox A)) : LTerm σ :=
+def etaBox {σ : Signature} (l : List Entry) (z : VarSymb) (A : VarType)
+    (hz : (ctxOfE l).ref z = some (.VTypeBox A)) : LTerm σ :=
   ⟨l, .VTypeBox A, _, Term.eta z (.VTypeBox A) hz⟩
 
 /-- ⭐**The terms strong 4 lifts: generators** (`docs/v12-modal-extensions.md` §3 4, D-H3) — the
@@ -671,25 +676,25 @@ def LiftAdm (hF : ModalSys.Four = true) {σ : Signature} (e : LTerm σ) : Prop :
     (ModalSys.FourStrong = false ∧ ∃ z Z hz hk, e = viewTuple hF e.1 z Z hz hk) ∨
     (ModalSys.Five = true ∧ ∃ z A hz, e = etaBox e.1 z A hz)
 
-theorem liftAdm_boxTuple (hF : ModalSys.Four = true) {σ : Signature} (l : List VarType) :
+theorem liftAdm_boxTuple (hF : ModalSys.Four = true) {σ : Signature} (l : List Entry) :
     LiftAdm hF (boxTuple (σ := σ) hF l) :=
   .inl rfl
 
-theorem liftAdm_etaTerm (hF : ModalSys.Four = true) {σ : Signature} (l : List VarType)
-    (z : VarSymb) (Z : VarType) (hz : (ctxOf l).ref z = some (.VTypeDia Z)) :
+theorem liftAdm_etaTerm (hF : ModalSys.Four = true) {σ : Signature} (l : List Entry)
+    (z : VarSymb) (Z : VarType) (hz : (ctxOfE l).ref z = some (.VTypeDia Z)) :
     LiftAdm hF (etaTerm (σ := σ) l z Z hz) :=
   .inr (.inl ⟨z, Z, hz, rfl⟩)
 
 theorem liftAdm_viewTuple (hF : ModalSys.Four = true) {σ : Signature}
-    (hS : ModalSys.FourStrong = false) (l : List VarType) (z : VarSymb) (Z : VarType)
-    (hz : (ctxOf l).ref z = some (.VTypeDia Z))
+    (hS : ModalSys.FourStrong = false) (l : List Entry) (z : VarSymb) (Z : VarType)
+    (hz : (ctxOfE l).ref z = some (.VTypeDia Z))
     (hk : ModalSys.keepOpt = false := by keepopt_off) :
     LiftAdm hF (viewTuple (σ := σ) hF l z Z hz hk) :=
   .inr (.inr (.inl ⟨hS, z, Z, hz, hk, rfl⟩))
 
 theorem liftAdm_etaBox (hF : ModalSys.Four = true) {σ : Signature}
-    (hV : ModalSys.Five = true) (l : List VarType) (z : VarSymb) (A : VarType)
-    (hz : (ctxOf l).ref z = some (.VTypeBox A)) :
+    (hV : ModalSys.Five = true) (l : List Entry) (z : VarSymb) (A : VarType)
+    (hz : (ctxOfE l).ref z = some (.VTypeBox A)) :
     LiftAdm hF (etaBox (σ := σ) l z A hz) :=
   .inr (.inr (.inr ⟨hV, z, A, hz, rfl⟩))
 

@@ -33,7 +33,7 @@ namespace GArrow
 open BArrow
 
 variable {σ : Signature} [Countable σ.FuncSyms] [Countable σ.RelSyms]
-  {hF : ModalSys.Four = true} {l₀ : List VarType} {M₀ : Set (WFF σ (ctxOf l₀) 0)}
+  {hF : ModalSys.Four = true} {l₀ : List Entry} {M₀ : Set (WFF σ (ctxOfE l₀) 0)}
 
 /-- The names along an edge depend only on the child's node. -/
 theorem nm_congr {t t' : GW hF M₀} (e : t.1 = t'.1) : nm t = nm t' := by
@@ -52,19 +52,19 @@ theorem pstgN_eq : ∀ (P : List ℕ) (s t : GW hF M₀) (h : t.1 = nodeOf s.1 P
 
 /-- The names of an edge keep the type of every reachable keepable address. -/
 theorem nm_ok (hX : CluFlags) (hM₀ : Theory.IsMCS M₀) {s t : GW hF M₀} (h : GCh hF M₀ s t)
-    (i : ℕ) : ∀ z T, (ctxOf (glat s i)).ref z = some T → T.keepable = true →
-      (ctxOf (glat t (glstg s t i))).ref (nm t z) = some T :=
+    (i : ℕ) : ∀ z T, (ctxOfE (glat s i)).ref z = some T → T.keepable = true →
+      (ctxOfE (glat t (glstg s t i))).ref (nm t z) = some T :=
   fun z _ hz hkp => names_ref' hM₀ h hz hkp (nm_spec hX.five t z h.ne_nil)
 
 /-- ⭐**Along an edge, the edge read through 4's shift is renaming by the names**, up to η: an
     item `u.box` or `u.keep` reads the entry of `u.keep`, which names `nm t u`. -/
 theorem sim_edge_nm (hX : CluFlags) (hM₀ : Theory.IsMCS M₀) {s t : GW hF M₀}
     (h : GCh hF M₀ s t) (i : ℕ) :
-    Subst.Sim (ctxOf (glat s i)).boxIn (Subst.atShift (edgeBox s t i))
-      (eS σ (ctxOf (glat t (glstg s t i))).boxIn (ofRen (preI (nm t)))) := by
+    Subst.Sim (ctxOfE (glat s i)).boxIn (Subst.atShift (edgeBox s t i))
+      (eS σ (ctxOfE (glat t (glstg s t i))).boxIn (ofRen (preI (nm t)))) := by
   refine Subst.sim_of (hwit := fun _ _ _ _ => by wit_refl) fun v T hl hv => ?_
   obtain ⟨u, st, rfl, -, -⟩ := boxIn_item hv
-  rw [show eS σ (ctxOf (glat t (glstg s t i))).boxIn (ofRen (preI (nm t))) (.step u st) =
+  rw [show eS σ (ctxOfE (glat t (glstg s t i))).boxIn (ofRen (preI (nm t))) (.step u st) =
     .ren (preI (nm t) (.step u st)) from eS_item _ hl]
   change SubE.Sim T ((edgeBox s t i).at (VarSymb.shift 0 (.step u st))) _
   have hn := nm_spec hX.five t u h.ne_nil
@@ -106,12 +106,12 @@ theorem sim_edge_nm (hX : CluFlags) (hM₀ : Theory.IsMCS M₀) {s t : GW hF M�
 
 /-- ⭐**Along an edge, translating a shifted `□`-view term is renaming it by the names.** -/
 theorem tr_edge (hX : CluFlags) (hM₀ : Theory.IsMCS M₀) {s t : GW hF M₀} (h : GCh hF M₀ s t)
-    (i : ℕ) {A : VarType} {a : Ann A} (b : Term σ (ctxOf (glat s i)).boxIn A a) :
+    (i : ℕ) {A : VarType} {a : Ann A} (b : Term σ (ctxOfE (glat s i)).boxIn A a) :
     (⟨_, Term.subst (eIdx (fmapL hF M₀ t.1)) (edgeBox s t i) (ok_edgeBox hM₀ h i)
         (coh_edgeBox hM₀ h i) (Term.shift (Ctx.shifts_boxIn_boxIn hF _) b)⟩ :
-        Σ c, Term σ (ctxOf (glat t (glstg s t i))).boxIn A c) =
+        Σ c, Term σ (ctxOfE (glat t (glstg s t i))).boxIn A c) =
       ⟨_, Term.subst (eIdx (ofRen (preI (nm t))))
-        (eS σ (ctxOf (glat t (glstg s t i))).boxIn (ofRen (preI (nm t))))
+        (eS σ (ctxOfE (glat t (glstg s t i))).boxIn (ofRen (preI (nm t))))
         (ok_eS_kView (k := none) (entOk_ofRen (itemOk_preI (nm_ok hX hM₀ h i))))
         (coh_eS_kView (k := none) (entOk_ofRen (itemOk_preI (nm_ok hX hM₀ h i))))
         b⟩ :=
@@ -141,8 +141,8 @@ theorem sig_shift_cong {k : ℕ} {Γ Γ' : Ctx} (C : Ctx.Shifts k Γ Γ') {T : V
 /-- The path names keep the type of every reachable keepable address, at the path's stage. -/
 theorem pnm_ok (hX : CluFlags) (hM₀ : Theory.IsMCS M₀) (P : List ℕ) (s t : GW hF M₀)
     (h : t.1 = nodeOf s.1 P) (i : ℕ) :
-    ∀ z T, (ctxOf (glat s i)).ref z = some T → T.keepable = true →
-      (ctxOf (glat t (pstg s t P h i))).ref (pnm P s t h z) = some T :=
+    ∀ z T, (ctxOfE (glat s i)).ref z = some T → T.keepable = true →
+      (ctxOfE (glat t (pstg s t P h i))).ref (pnm P s t h z) = some T :=
   fun z T hz hkp => pstgN_eq P s t h i ▸ pnm_ref hX.five hM₀ P s t h i z T hz hkp
 
 /-- ⭐**Along a path, translating a kept `□`-view term is renaming it by the path names.**  By
@@ -151,10 +151,10 @@ theorem pnm_ok (hX : CluFlags) (hM₀ : Theory.IsMCS M₀) (P : List ℕ) (s t :
     rest is again a kept term. -/
 theorem tr_path (hX : CluFlags) (hM₀ : Theory.IsMCS M₀) :
     ∀ (P : List ℕ) (s t : GW hF M₀) (h : t.1 = nodeOf s.1 P) (hP : PathOk P) (i : ℕ)
-      {A : VarType} {a : Ann A} (b : Term σ (ctxOf (glat s i)).boxIn A a),
+      {A : VarType} {a : Ann A} (b : Term σ (ctxOfE (glat s i)).boxIn A a),
       pTr hM₀ s t P h hP i (Term.boxtm (Term.shift (Ctx.shifts_boxIn_boxIn hF _) b)) =
         ⟨_, Term.boxtm (Term.subst (eIdx (ofRen (preI (pnm P s t h))))
-          (eS σ (ctxOf (glat t (pstg s t P h i))).boxIn (ofRen (preI (pnm P s t h))))
+          (eS σ (ctxOfE (glat t (pstg s t P h i))).boxIn (ofRen (preI (pnm P s t h))))
           (ok_eS_kView (k := none) (entOk_ofRen (itemOk_preI
             (pnm_ok hX hM₀ P s t h i))))
           (coh_eS_kView (k := none) (entOk_ofRen (itemOk_preI
@@ -163,11 +163,11 @@ theorem tr_path (hX : CluFlags) (hM₀ : Theory.IsMCS M₀) :
       have hT := hP.T_of_nil
       obtain rfl : t = s := gw_eq h
       have e₁ := sig_boxtm ((Term.collapse_shift_self (m := 0)
-        (Ctx.shifts_boxIn_boxIn hF (ctxOf (glat t i)))
-        (Ctx.collapses_boxIn_self hT (ctxOf (glat t i))).boxIn (Ctx.Le.refl _) b).trans
+        (Ctx.shifts_boxIn_boxIn hF (ctxOfE (glat t i)))
+        (Ctx.collapses_boxIn_self hT (ctxOfE (glat t i))).boxIn (Ctx.Le.refl _) b).trans
         (congrArg (Sigma.mk _) (Term.mono_refl _ b)))
       change (⟨_, Term.mono (glat_le_of_eq h i) (Term.collapse
-        (Ctx.collapses_boxIn_self hT (ctxOf (glat t i)))
+        (Ctx.collapses_boxIn_self hT (ctxOfE (glat t i)))
         (Term.boxtm (Term.shift (Ctx.shifts_boxIn_boxIn hF _) b)))⟩ : Σ c, Term σ _ _ c) = _
       rw [Term.mono_refl]
       exact e₁.trans (sig_boxtm (subst_preI_id _ _ _).symm)
@@ -185,11 +185,11 @@ theorem tr_path (hX : CluFlags) (hM₀ : Theory.IsMCS M₀) :
             (edgeBox s (stepW s c (born_step h)) i) (ok_edgeBox hM₀ hch i)
             (coh_edgeBox hM₀ hch i) (Term.shift (Ctx.shifts_boxIn_boxIn hF _)
               (Term.boxtm (Term.shift (Ctx.shifts_boxIn_boxIn hF _) b)))⟩ :
-            Σ e, Term σ ((ctxOf (glat (stepW s c (born_step h))
+            Σ e, Term σ ((ctxOfE (glat (stepW s c (born_step h))
               (glstg s (stepW s c (born_step h)) i))).kView none) (.VTypeBox A) e) =
           ⟨_, Term.boxtm (Term.shift (Ctx.shifts_boxIn_boxIn hF _)
             (Term.subst (eIdx (ofRen (preI (nm (stepW s c (born_step h))))))
-              (eS σ (ctxOf (glat (stepW s c (born_step h))
+              (eS σ (ctxOfE (glat (stepW s c (born_step h))
                 (glstg s (stepW s c (born_step h)) i))).boxIn
                 (ofRen (preI (nm (stepW s c (born_step h))))))
               (ok_eS_kView (k := none) (entOk_ofRen (itemOk_preI
@@ -198,7 +198,7 @@ theorem tr_path (hX : CluFlags) (hM₀ : Theory.IsMCS M₀) :
                 (nm_ok hX hM₀ hch i)))) b))⟩ := by
         refine sig_boxtm ?_
         refine (sig_subst_cong _ _ _ (Term.shift_shift_same _
-          (Ctx.shifts_boxIn_boxIn hF (ctxOf (glat s i)).boxIn) _ b).symm).trans ?_
+          (Ctx.shifts_boxIn_boxIn hF (ctxOfE (glat s i)).boxIn) _ b).symm).trans ?_
         refine (Term.shift_subst (Ctx.shifts_boxIn_boxIn hF _) (Ctx.shifts_boxIn_boxIn hF _)
           (edgeBox s (stepW s c (born_step h)) i) (ok_edgeBox hM₀ hch i) (coh_edgeBox hM₀ hch i)
           _ _ _ (Subst.shiftCorr_box_box hF (ok_eS_kView (gentOk_box hM₀ hch i)))
@@ -216,7 +216,7 @@ theorem tr_path (hX : CluFlags) (hM₀ : Theory.IsMCS M₀) :
     (`tr_path`), and a named root term denotes what it does (`cden_named_box`). -/
 theorem cden_tr (hX : CluFlags) (hM₀ : Theory.IsMCS M₀) (t : GW hF M₀) (P : List ℕ)
     (h : t.1 = nodeOf (groot hF M₀).1 P) (hP : PathOk P) (i : ℕ) {A : VarType} {a : Ann A}
-    (b : Term σ (ctxOf (glat (groot hF M₀) i)).boxIn A a) :
+    (b : Term σ (ctxOfE (glat (groot hF M₀) i)).boxIn A a) :
     cden hM₀ hX t (pstg (groot hF M₀) t P h i) (Ctx.Le.refl _)
         (pTr hM₀ (groot hF M₀) t P h hP i
           (Term.boxtm (Term.shift (Ctx.shifts_boxIn_boxIn hF _) b))).2 =
@@ -237,9 +237,9 @@ theorem sig_collapse_cong {k : ℕ} {Γ Γ' : Ctx} (C : Ctx.Collapses k Γ Γ') 
 
 theorem pTrK_sigma (hM₀ : Theory.IsMCS M₀) (s t : GW hF M₀) (P : List ℕ)
     (h : t.1 = nodeOf s.1 P) (i : ℕ) {A : VarType} {a a' : Ann A}
-    {u : Term σ ((ctxOf (glat s i)).kView none) A a}
-    {u' : Term σ ((ctxOf (glat s i)).kView none) A a'}
-    (e : (⟨a, u⟩ : Σ b : Ann A, Term σ ((ctxOf (glat s i)).kView none) A b) = ⟨a', u'⟩) :
+    {u : Term σ ((ctxOfE (glat s i)).kView none) A a}
+    {u' : Term σ ((ctxOfE (glat s i)).kView none) A a'}
+    (e : (⟨a, u⟩ : Σ b : Ann A, Term σ ((ctxOfE (glat s i)).kView none) A b) = ⟨a', u'⟩) :
     pTrK hM₀ s t P h i u = pTrK hM₀ s t P h i u' := by
   cases e
   rfl
@@ -247,10 +247,10 @@ theorem pTrK_sigma (hM₀ : Theory.IsMCS M₀) (s t : GW hF M₀) (P : List ℕ)
 /-- ⭐**A kept translation along a path is renaming by the path names.** -/
 theorem tr_pathK (hX : CluFlags) (hM₀ : Theory.IsMCS M₀) :
     ∀ (P : List ℕ) (s t : GW hF M₀) (h : t.1 = nodeOf s.1 P) (i : ℕ) {A : VarType} {a : Ann A}
-      (b : Term σ (ctxOf (glat s i)).boxIn A a),
+      (b : Term σ (ctxOfE (glat s i)).boxIn A a),
       pTrK hM₀ s t P h i b =
         ⟨_, Term.subst (eIdx (ofRen (preI (pnm P s t h))))
-          (eS σ (ctxOf (glat t (pstg s t P h i))).boxIn (ofRen (preI (pnm P s t h))))
+          (eS σ (ctxOfE (glat t (pstg s t P h i))).boxIn (ofRen (preI (pnm P s t h))))
           (ok_eS_kView (k := none) (entOk_ofRen (itemOk_preI
             (pnm_ok hX hM₀ P s t h i))))
           (coh_eS_kView (k := none) (entOk_ofRen (itemOk_preI
@@ -295,10 +295,10 @@ theorem le_pstg_pstgO (hV : ModalSys.Five = true) (hS : ModalSys.fourL = true)
 /-- ⭐**A world's `□`-view term, read at the root and kept back along the world's path, is the
     term**: the renaming is `rnm ∘ rorig`, which fixes every η-faithful item (`rnm_rorig`). -/
 theorem pTrK_pre (hX : CluFlags) (hM₀ : Theory.IsMCS M₀) (s : GW hF M₀) (i : ℕ) {A : VarType}
-    {a : Ann A} (b : Term σ (ctxOf (glat s i)).boxIn A a) :
+    {a : Ann A} (b : Term σ (ctxOfE (glat s i)).boxIn A a) :
     (⟨_, (pTrK hM₀ (groot hF M₀) s (rpath s) (rpath_eq s) (rstg s i)
         (preTB hX hM₀ s i b).2).2⟩ :
-        Σ c, Term σ (ctxOf (glat s (pstg (groot hF M₀) s (rpath s) (rpath_eq s)
+        Σ c, Term σ (ctxOfE (glat s (pstg (groot hF M₀) s (rpath s) (rpath_eq s)
           (rstg s i)))).boxIn A c) =
       ⟨a, Term.mono (gle hM₀ s (le_pstg_pstgO hX.five hX.fourS hX.fourSW hM₀ (rpath s)
         (groot hF M₀) s (rpath_eq s) i)).boxIn b⟩ := by
@@ -306,14 +306,14 @@ theorem pTrK_pre (hX : CluFlags) (hM₀ : Theory.IsMCS M₀) (s : GW hF M₀) (i
   have hiK : i ≤ K := le_pstg_pstgO hX.five hX.fourS hX.fourSW hM₀ (rpath s)
     (groot hF M₀) s (rpath_eq s) i
   have hle := (gle hM₀ s hiK).boxIn
-  have hrt : ∀ z T, (ctxOf (glat s i)).ref z = some T → T.keepable = true →
-      (ctxOf (glat s K)).ref ((rnm s ∘ rorig s) z) = some T := fun z T hz hkp =>
+  have hrt : ∀ z T, (ctxOfE (glat s i)).ref z = some T → T.keepable = true →
+      (ctxOfE (glat s K)).ref ((rnm s ∘ rorig s) z) = some T := fun z T hz hkp =>
     pnm_ok hX hM₀ (rpath s) (groot hF M₀) s (rpath_eq s) (rstg s i) _ T
       (rpre hX hM₀ s i z T hz hkp) hkp
   have e0 : (⟨_, (pTrK hM₀ (groot hF M₀) s (rpath s) (rpath_eq s) (rstg s i)
-        (preTB hX hM₀ s i b).2).2⟩ : Σ c, Term σ (ctxOf (glat s K)).boxIn A c) =
+        (preTB hX hM₀ s i b).2).2⟩ : Σ c, Term σ (ctxOfE (glat s K)).boxIn A c) =
       ⟨_, Term.subst (eIdx (ofRen (preI (rnm s ∘ rorig s))))
-        (eS σ (ctxOf (glat s K)).boxIn (ofRen (preI (rnm s ∘ rorig s))))
+        (eS σ (ctxOfE (glat s K)).boxIn (ofRen (preI (rnm s ∘ rorig s))))
         (ok_eS_kView (k := none) (entOk_ofRen (itemOk_preI hrt)))
         (coh_eS_kView (k := none) (entOk_ofRen (itemOk_preI hrt))) b⟩ := by
     rw [tr_pathK hX hM₀]
@@ -348,7 +348,7 @@ theorem pTrK_pre (hX : CluFlags) (hM₀ : Theory.IsMCS M₀) (s : GW hF M₀) (i
     the preimage is the term (`pTrK_pre`). -/
 theorem cden_collapse (hX : CluFlags) (hM₀ : Theory.IsMCS M₀) (hT : ModalSys.T = true)
     (s : GW hF M₀) (i : ℕ) {P : List ℕ} (h : s.1 = nodeOf (groot hF M₀).1 P) (hP : PathOk P)
-    {A : VarType} {a : Ann A} (b : Term σ (ctxOf (glat s i)).boxIn A a) :
+    {A : VarType} {a : Ann A} (b : Term σ (ctxOfE (glat s i)).boxIn A a) :
     cden hM₀ hX s (pstg (groot hF M₀) s P h (rstg s i)) (Ctx.Le.refl _)
         (pTr hM₀ (groot hF M₀) s P h hP (rstg s i) (preTB hX hM₀ s i b).2).2 =
       cden hM₀ hX s i (Ctx.Le.refl _)
@@ -362,7 +362,7 @@ theorem cden_collapse (hX : CluFlags) (hM₀ : Theory.IsMCS M₀) (hT : ModalSys
     (preTB hX hM₀ s i b).2).symm
   refine (cden_sigma hX _ e₁).trans ?_
   refine (cden_sigma hX _ (sig_collapse_cong (Ctx.collapses_boxIn_self hT _) e₀)).trans ?_
-  rw [Term.collapse_mono (Ctx.collapses_boxIn_self hT (ctxOf (glat s i)))
+  rw [Term.collapse_mono (Ctx.collapses_boxIn_self hT (ctxOfE (glat s i)))
     (Ctx.collapses_boxIn_self hT _) _ (gle hM₀ s hiK), cden_mono]
   exact cden_congr hX _ _ _ _ _ _
 
@@ -386,9 +386,9 @@ theorem sig_subst_diatm {ι : VarSymb → VarSymb} {Γ Δ : Ctx} (θ : Subst σ 
     by the names**, at the name of `x`: the mirror of `sim_preX_edge`. -/
 theorem sim_edge_nmX (hX : CluFlags) (hM₀ : Theory.IsMCS M₀) {s t : GW hF M₀}
     (h : GCh hF M₀ s t) (i : ℕ) {x : VarSymb} {X : VarType}
-    (hx : (ctxOf (glat s i)).ref x = some (.VTypeDia X)) :
-    Subst.Sim ((ctxOf (glat s i)).diaIn x) (Subst.atShift (edgeDia s t i x (nm t x)))
-      (eS σ ((ctxOf (glat t (glstg s t i))).diaIn (nm t x)) (ofRen (preIX (nm t) x))) := by
+    (hx : (ctxOfE (glat s i)).ref x = some (.VTypeDia X)) :
+    Subst.Sim ((ctxOfE (glat s i)).diaIn x) (Subst.atShift (edgeDia s t i x (nm t x)))
+      (eS σ ((ctxOfE (glat t (glstg s t i))).diaIn (nm t x)) (ofRen (preIX (nm t) x))) := by
   have hn := nm_spec hX.five t x h.ne_nil
   refine Subst.sim_of (hwit := fun _ _ _ _ => by wit_refl) fun v T hl hv => ?_
   obtain ⟨u, st, rfl, -, -⟩ := kView_item (k := some x) hv
@@ -426,15 +426,15 @@ theorem sim_edge_nmX (hX : CluFlags) (hM₀ : Theory.IsMCS M₀) {s t : GW hF M�
 /-- The body of a kept possible term, translated along an edge, is renamed by the names. -/
 theorem tr_edgeX_body (hX : CluFlags) (hM₀ : Theory.IsMCS M₀) {s t : GW hF M₀}
     (h : GCh hF M₀ s t) (i : ℕ) {x : VarSymb} {X : VarType}
-    (hx : (ctxOf (glat s i)).ref x = some (.VTypeDia X)) {A : VarType} {a : Ann A}
-    (c : Term σ ((ctxOf (glat s i)).diaIn x) A a) :
+    (hx : (ctxOfE (glat s i)).ref x = some (.VTypeDia X)) {A : VarType} {a : Ann A}
+    (c : Term σ ((ctxOfE (glat s i)).diaIn x) A a) :
     (⟨_, Term.subst (eIdx (fmapL hF M₀ t.1)) (edgeDia s t i x (nm t x))
         (ok_edgeDia hM₀ h i hx (nm_spec hX.five t x h.ne_nil))
         (coh_edgeDia hM₀ h i hx (nm_spec hX.five t x h.ne_nil))
         (Term.shift (Ctx.shifts_diaIn_keep hF _ x) c)⟩ :
-        Σ e, Term σ ((ctxOf (glat t (glstg s t i))).diaIn (nm t x)) A e) =
+        Σ e, Term σ ((ctxOfE (glat t (glstg s t i))).diaIn (nm t x)) A e) =
       ⟨_, Term.subst (eIdx (ofRen (preIX (nm t) x)))
-        (eS σ ((ctxOf (glat t (glstg s t i))).diaIn (nm t x)) (ofRen (preIX (nm t) x)))
+        (eS σ ((ctxOfE (glat t (glstg s t i))).diaIn (nm t x)) (ofRen (preIX (nm t) x)))
         (ok_eS_kView (k := some x) (entOk_ofRen (itemOk_preIX hx (nm_ok hX hM₀ h i))))
         (coh_eS_kView (k := some x)
           (entOk_ofRen (itemOk_preIX hx (nm_ok hX hM₀ h i)))) c⟩ :=
@@ -451,16 +451,16 @@ theorem tr_edgeX_body (hX : CluFlags) (hM₀ : Theory.IsMCS M₀) {s t : GW hF M
 /-- ⭐**Along an edge, translating a kept possible term is renaming it by the names**, at the
     name of its witness. -/
 theorem tr_edgeX (hX : CluFlags) (hM₀ : Theory.IsMCS M₀) {s t : GW hF M₀} (h : GCh hF M₀ s t)
-    (i : ℕ) {x : VarSymb} {X : VarType} (hx : (ctxOf (glat s i)).ref x = some (.VTypeDia X))
-    {A : VarType} {a : Ann A} (c : Term σ ((ctxOf (glat s i)).diaIn x) A a) :
+    (i : ℕ) {x : VarSymb} {X : VarType} (hx : (ctxOfE (glat s i)).ref x = some (.VTypeDia X))
+    {A : VarType} {a : Ann A} (c : Term σ ((ctxOfE (glat s i)).diaIn x) A a) :
     (⟨_, Term.subst (eIdx (fmapL hF M₀ t.1)) (edgeS s t i)
         (ok_eS_kView (gentOk_box hM₀ h i)) (coh_eS_kView (gentOk_box hM₀ h i))
         (.diatm (.step x .keep) (Ctx.exists_keep_dia hF ⟨X, hx⟩)
           (Term.shift (Ctx.shifts_diaIn_keep hF _ x) c))⟩ :
-        Σ e, Term σ (ctxOf (glat t (glstg s t i))) (.VTypeDia A) e) =
+        Σ e, Term σ (ctxOfE (glat t (glstg s t i))) (.VTypeDia A) e) =
       ⟨_, .diatm (nm t x) ⟨X, nm_ok hX hM₀ h i x _ hx rfl⟩
         (Term.subst (eIdx (ofRen (preIX (nm t) x)))
-          (eS σ ((ctxOf (glat t (glstg s t i))).diaIn (nm t x)) (ofRen (preIX (nm t) x)))
+          (eS σ ((ctxOfE (glat t (glstg s t i))).diaIn (nm t x)) (ofRen (preIX (nm t) x)))
           (ok_eS_kView (k := some x)
             (entOk_ofRen (itemOk_preIX hx (nm_ok hX hM₀ h i))))
           (coh_eS_kView (k := some x)
@@ -497,13 +497,13 @@ theorem sig_diatm_ren_congr {Γ Δ : Ctx} {x : VarSymb} {A : VarType} {a : Ann A
     (`Subst.coh_keep_dia`, `Subst.idx_box_keep_dia`), as `four_dia`'s substitution case. -/
 theorem tr_pathX (hX : CluFlags) (hM₀ : Theory.IsMCS M₀) :
     ∀ (P : List ℕ) (s t : GW hF M₀) (h : t.1 = nodeOf s.1 P) (hP : PathOk P) (i : ℕ)
-      {x : VarSymb} {X : VarType} (hx : (ctxOf (glat s i)).ref x = some (.VTypeDia X))
-      {A : VarType} {a : Ann A} (c : Term σ ((ctxOf (glat s i)).diaIn x) A a),
+      {x : VarSymb} {X : VarType} (hx : (ctxOfE (glat s i)).ref x = some (.VTypeDia X))
+      {A : VarType} {a : Ann A} (c : Term σ ((ctxOfE (glat s i)).diaIn x) A a),
       pTr hM₀ s t P h hP i (.diatm (.step x .keep) (Ctx.exists_keep_dia hF ⟨X, hx⟩)
           (Term.shift (Ctx.shifts_diaIn_keep hF _ x) c)) =
         ⟨_, .diatm (pnm P s t h x) ⟨X, pnm_ok hX hM₀ P s t h i x _ hx rfl⟩
           (Term.subst (eIdx (ofRen (preIX (pnm P s t h) x)))
-            (eS σ ((ctxOf (glat t (pstg s t P h i))).diaIn (pnm P s t h x))
+            (eS σ ((ctxOfE (glat t (pstg s t P h i))).diaIn (pnm P s t h x))
               (ofRen (preIX (pnm P s t h) x)))
             (ok_eS_kView (k := some x) (entOk_ofRen (itemOk_preIX hx
               (pnm_ok hX hM₀ P s t h i))))
@@ -513,11 +513,11 @@ theorem tr_pathX (hX : CluFlags) (hM₀ : Theory.IsMCS M₀) :
       have hT := hP.T_of_nil
       obtain rfl : t = s := gw_eq h
       have hsh := sig_diatm (hx := ⟨X, hx⟩) (hx' := ⟨X, hx⟩)
-        ((Term.collapse_shift_self (m := 0) (Ctx.shifts_diaIn_keep hF (ctxOf (glat t i)) x)
-          ((Ctx.collapses_boxIn_self hT (ctxOf (glat t i))).diaIn (.step x .keep))
+        ((Term.collapse_shift_self (m := 0) (Ctx.shifts_diaIn_keep hF (ctxOfE (glat t i)) x)
+          ((Ctx.collapses_boxIn_self hT (ctxOfE (glat t i))).diaIn (.step x .keep))
           (Ctx.Le.refl _) b).trans (congrArg (Sigma.mk _) (Term.mono_refl _ b)))
       change (⟨_, Term.mono (glat_le_of_eq h i) (Term.collapse
-        (Ctx.collapses_boxIn_self hT (ctxOf (glat t i))) (Term.diatm _ _ _))⟩ :
+        (Ctx.collapses_boxIn_self hT (ctxOfE (glat t i))) (Term.diatm _ _ _))⟩ :
         Σ c, Term σ _ _ c) = _
       rw [Term.mono_refl]
       exact hsh.trans (sig_diatm (subst_preIX_id _ _ _).symm)
@@ -530,14 +530,14 @@ theorem tr_pathX (hX : CluFlags) (hM₀ : Theory.IsMCS M₀) :
       have hch : GCh hF M₀ s (stepW s c (born_step h)) := ⟨c, rfl⟩
       have hθ := ok_eS_kView (gentOk_box hM₀ hch i)
       have hc := coh_eS_kView (gentOk_box hM₀ hch i)
-      have hxk : ((ctxOf (glat s i)).kView none).ref (.step x .keep) = some (.VTypeDia X) :=
+      have hxk : ((ctxOfE (glat s i)).kView none).ref (.step x .keep) = some (.VTypeDia X) :=
         Ctx.boxIn_keep_of' hF hx rfl
       have hidx := idx_names hM₀ hch i hx (nm_spec hX.five _ x hch.ne_nil)
       have hy : eIdx (fmapL hF M₀ (c :: s.1)) (.step (.step x .keep) .keep) =
           .step (nm (stepW s c (born_step h)) x) .keep := by
         exact (Subst.coh_keep_dia hθ hc hxk).trans
           (congrArg (fun w => VarSymb.step w .keep) hidx)
-      have hwk : ((eS σ (ctxOf (glat (stepW s c (born_step h))
+      have hwk : ((eS σ (ctxOfE (glat (stepW s c (born_step h))
           (glstg s (stepW s c (born_step h)) i))) (fmapL hF M₀ (c :: s.1))).box.at
             (.step (.step x .keep) .keep)).idxAlong [] =
           .step (nm (stepW s c (born_step h)) x) .keep := by
@@ -546,8 +546,8 @@ theorem tr_pathX (hX : CluFlags) (hM₀ : Theory.IsMCS M₀) :
       have hxk' := Ctx.exists_keep_dia hF ⟨X, hxk⟩
       have p := Subst.ok_dia (Subst.ok_box hθ) hxk' hwk
       have q : Subst.Coh (eIdx (fmapL hF M₀ (c :: s.1)))
-          (((ctxOf (glat s i)).kView none).boxIn.diaIn (.step (.step x .keep) .keep))
-          ((eS σ (ctxOf (glat (stepW s c (born_step h))
+          (((ctxOfE (glat s i)).kView none).boxIn.diaIn (.step (.step x .keep) .keep))
+          ((eS σ (ctxOfE (glat (stepW s c (born_step h))
             (glstg s (stepW s c (born_step h)) i))) (fmapL hF M₀ (c :: s.1))).box.dia
             (.step (.step x .keep) .keep) (.step (nm (stepW s c (born_step h)) x) .keep)) :=
         hy ▸ Subst.coh_dia (Subst.ok_box hθ) (Subst.coh_box hθ hc) hxk'
@@ -557,13 +557,13 @@ theorem tr_pathX (hX : CluFlags) (hM₀ : Theory.IsMCS M₀) :
             (coh_edgeBox hM₀ hch i) (Term.shift (Ctx.shifts_boxIn_boxIn hF _)
               (.diatm (.step x .keep) (Ctx.exists_keep_dia hF ⟨X, hx⟩)
                 (Term.shift (Ctx.shifts_diaIn_keep hF _ x) b)))⟩ :
-            Σ e, Term σ ((ctxOf (glat (stepW s c (born_step h))
+            Σ e, Term σ ((ctxOfE (glat (stepW s c (born_step h))
               (glstg s (stepW s c (born_step h)) i))).kView none) (.VTypeDia A) e) =
           ⟨_, .diatm (.step (nm (stepW s c (born_step h)) x) .keep)
             (Ctx.exists_keep_dia hF ⟨X, hnx⟩)
             (Term.shift (Ctx.shifts_diaIn_keep hF _ (nm (stepW s c (born_step h)) x))
               (Term.subst (eIdx (ofRen (preIX (nm (stepW s c (born_step h))) x)))
-                (eS σ ((ctxOf (glat (stepW s c (born_step h))
+                (eS σ ((ctxOfE (glat (stepW s c (born_step h))
                   (glstg s (stepW s c (born_step h)) i))).diaIn
                     (nm (stepW s c (born_step h)) x))
                   (ofRen (preIX (nm (stepW s c (born_step h))) x)))
@@ -575,7 +575,7 @@ theorem tr_pathX (hX : CluFlags) (hM₀ : Theory.IsMCS M₀) :
         refine sig_diatm ?_
         refine (sig_subst_cong _ p q (Term.shift_shift_same
           (Ctx.shifts_diaIn_keep hF _ x)
-          (Ctx.shifts_diaIn_keep hF ((ctxOf (glat s i)).kView none) (.step x .keep)) _
+          (Ctx.shifts_diaIn_keep hF ((ctxOfE (glat s i)).kView none) (.step x .keep)) _
           b).symm).trans ?_
         refine (Term.shift_subst (Ctx.shifts_diaIn_keep hF _ (.step x .keep))
           (Ctx.shifts_diaIn_keep hF _ (nm (stepW s c (born_step h)) x))
@@ -607,8 +607,8 @@ theorem tr_pathX (hX : CluFlags) (hM₀ : Theory.IsMCS M₀) :
     arrow, at the arrow's end, denotes what the root term does (`tr_pathX`, `cden_named_dia`). -/
 theorem cden_trX (hX : CluFlags) (hM₀ : Theory.IsMCS M₀) (t : GW hF M₀) (P : List ℕ)
     (h : t.1 = nodeOf (groot hF M₀).1 P) (hP : PathOk P) (i : ℕ) {x : VarSymb} {X : VarType}
-    (hx : (ctxOf (glat (groot hF M₀) i)).ref x = some (.VTypeDia X)) {A : VarType} {a : Ann A}
-    (c : Term σ ((ctxOf (glat (groot hF M₀) i)).diaIn x) A a) :
+    (hx : (ctxOfE (glat (groot hF M₀) i)).ref x = some (.VTypeDia X)) {A : VarType} {a : Ann A}
+    (c : Term σ ((ctxOfE (glat (groot hF M₀) i)).diaIn x) A a) :
     cden hM₀ hX t (pstg (groot hF M₀) t P h i) (Ctx.Le.refl _)
         (pTr hM₀ (groot hF M₀) t P h hP i (.diatm (.step x .keep)
           (Ctx.exists_keep_dia hF ⟨X, hx⟩) (Term.shift (Ctx.shifts_diaIn_keep hF _ x) c))).2 =
@@ -669,21 +669,21 @@ theorem sig_diatm_view_congr {Γ Δ : Ctx} {x : VarSymb} {A : VarType} {a : Ann 
 /-- Along an edge, the kept translation of a possible term's content, under its witness's image,
     is renaming by the names at the witness's name. -/
 theorem tr_edgeXK (hX : CluFlags) (hM₀ : Theory.IsMCS M₀) {s t : GW hF M₀} (h : GCh hF M₀ s t)
-    (i : ℕ) {x : VarSymb} {X : VarType} (hx : (ctxOf (glat s i)).ref x = some (.VTypeDia X))
-    {A : VarType} {a : Ann A} (c : Term σ ((ctxOf (glat s i)).diaIn x) A a)
-    (hw : ∃ Z, (ctxOf (glat t (glstg s t i))).ref (wit t x) = some (.VTypeDia Z)) :
+    (i : ℕ) {x : VarSymb} {X : VarType} (hx : (ctxOfE (glat s i)).ref x = some (.VTypeDia X))
+    {A : VarType} {a : Ann A} (c : Term σ ((ctxOfE (glat s i)).diaIn x) A a)
+    (hw : ∃ Z, (ctxOfE (glat t (glstg s t i))).ref (wit t x) = some (.VTypeDia Z)) :
     (⟨_, .diatm (wit t x) hw (Term.subst (eIdx (fmapL hF M₀ t.1))
-        ((eS σ (ctxOf (glat t (glstg s t i))) (fmapL hF M₀ t.1)).dia (.step x .keep) (wit t x))
+        ((eS σ (ctxOfE (glat t (glstg s t i))) (fmapL hF M₀ t.1)).dia (.step x .keep) (wit t x))
         (Subst.ok_dia (ok_eS_kView (gentOk_box hM₀ h i)) (Ctx.exists_keep_dia hF ⟨X, hx⟩)
           ((coh_eS_kView (gentOk_box hM₀ h i))
             (.step x .keep) _ (Ctx.exists_keep_dia hF ⟨X, hx⟩).choose_spec []))
         (Subst.coh_dia (ok_eS_kView (gentOk_box hM₀ h i))
           (coh_eS_kView (gentOk_box hM₀ h i)) (Ctx.exists_keep_dia hF ⟨X, hx⟩))
         (Term.shift (Ctx.shifts_diaIn_keep hF _ x) c))⟩ :
-        Σ e, Term σ (ctxOf (glat t (glstg s t i))) (.VTypeDia A) e) =
+        Σ e, Term σ (ctxOfE (glat t (glstg s t i))) (.VTypeDia A) e) =
       ⟨_, .diatm (nm t x) ⟨X, nm_ok hX hM₀ h i x _ hx rfl⟩
         (Term.subst (eIdx (ofRen (preIX (nm t) x)))
-          (eS σ ((ctxOf (glat t (glstg s t i))).diaIn (nm t x)) (ofRen (preIX (nm t) x)))
+          (eS σ ((ctxOfE (glat t (glstg s t i))).diaIn (nm t x)) (ofRen (preIX (nm t) x)))
           (ok_eS_kView (k := some x) (entOk_ofRen (itemOk_preIX hx (nm_ok hX hM₀ h i))))
           (coh_eS_kView (k := some x) (entOk_ofRen (itemOk_preIX hx (nm_ok hX hM₀ h i)))) c)⟩ :=
   (sig_subst_diatm _ (ok_eS_kView (gentOk_box hM₀ h i)) (coh_eS_kView (gentOk_box hM₀ h i))
@@ -693,14 +693,14 @@ theorem tr_edgeXK (hX : CluFlags) (hM₀ : Theory.IsMCS M₀) {s t : GW hF M₀}
     witness (stated under the `◇`, where the two names of the witness are one term). -/
 theorem tr_pathXK (hX : CluFlags) (hM₀ : Theory.IsMCS M₀) :
     ∀ (P : List ℕ) (s t : GW hF M₀) (h : t.1 = nodeOf s.1 P) (i : ℕ) {x : VarSymb} {X : VarType}
-      (hx : (ctxOf (glat s i)).ref x = some (.VTypeDia X)) {A : VarType} {a : Ann A}
-      (c : Term σ ((ctxOf (glat s i)).diaIn x) A a),
+      (hx : (ctxOfE (glat s i)).ref x = some (.VTypeDia X)) {A : VarType} {a : Ann A}
+      (c : Term σ ((ctxOfE (glat s i)).diaIn x) A a),
       (⟨_, .diatm (kw s t P h x) (kw_decl hM₀ s t P h i ⟨X, hx⟩)
           (pTrXK hM₀ s t P h i x ⟨X, hx⟩ c).2⟩ :
-          Σ e, Term σ (ctxOf (glat t (pstg s t P h i))) (.VTypeDia A) e) =
+          Σ e, Term σ (ctxOfE (glat t (pstg s t P h i))) (.VTypeDia A) e) =
         ⟨_, .diatm (pnm P s t h x) ⟨X, pnm_ok hX hM₀ P s t h i x _ hx rfl⟩
           (Term.subst (eIdx (ofRen (preIX (pnm P s t h) x)))
-            (eS σ ((ctxOf (glat t (pstg s t P h i))).diaIn (pnm P s t h x))
+            (eS σ ((ctxOfE (glat t (pstg s t P h i))).diaIn (pnm P s t h x))
               (ofRen (preIX (pnm P s t h) x)))
             (ok_eS_kView (k := some x) (entOk_ofRen (itemOk_preIX hx
               (pnm_ok hX hM₀ P s t h i))))
@@ -721,7 +721,7 @@ theorem tr_pathXK (hX : CluFlags) (hM₀ : Theory.IsMCS M₀) :
       have hw : wit (stepW s c (born_step h)) x = nm (stepW s c (born_step h)) x :=
         idx_names hM₀ hch i hx (nm_spec hX.five _ x hch.ne_nil)
       have hnx := nm_ok hX hM₀ hch i x _ hx rfl
-      have hwx : (ctxOf (glat (stepW s c (born_step h)) (glstg s (stepW s c (born_step h)) i))).ref
+      have hwx : (ctxOfE (glat (stepW s c (born_step h)) (glstg s (stepW s c (born_step h)) i))).ref
           (wit (stepW s c (born_step h)) x) = some (.VTypeDia X) := hw ▸ hnx
       refine (tr_pathXK hX hM₀ (c' :: P) (stepW s c (born_step h)) t h _ hwx
         (eTrKX hM₀ s c (born_step h) i x ⟨X, hx⟩ b).2).trans ?_
@@ -751,14 +751,14 @@ theorem tr_pathXK (hX : CluFlags) (hM₀ : Theory.IsMCS M₀) :
 /-- ⭐**A world's possible term, read at the root and kept back along the world's path, is the
     term** (the `◇` half of `pTrK_pre`). -/
 theorem pTrXK_pre (hX : CluFlags) (hM₀ : Theory.IsMCS M₀) (s : GW hF M₀) (i : ℕ) {x : VarSymb}
-    {X : VarType} (hx : (ctxOf (glat s i)).ref x = some (.VTypeDia X)) {A : VarType} {a : Ann A}
-    (c : Term σ ((ctxOf (glat s i)).diaIn x) A a) :
+    {X : VarType} (hx : (ctxOfE (glat s i)).ref x = some (.VTypeDia X)) {A : VarType} {a : Ann A}
+    (c : Term σ ((ctxOfE (glat s i)).diaIn x) A a) :
     (⟨_, .diatm (kw (groot hF M₀) s (rpath s) (rpath_eq s) (rorig s x))
         (kw_decl hM₀ (groot hF M₀) s (rpath s) (rpath_eq s) (rstg s i)
           (rorig_ref hX hM₀ s i ⟨X, hx⟩))
         (pTrXK hM₀ (groot hF M₀) s (rpath s) (rpath_eq s) (rstg s i) (rorig s x)
           (rorig_ref hX hM₀ s i ⟨X, hx⟩) (preTD hX hM₀ s i ⟨X, hx⟩ c).2).2⟩ :
-        Σ e, Term σ (ctxOf (glat s (pstg (groot hF M₀) s (rpath s) (rpath_eq s) (rstg s i))))
+        Σ e, Term σ (ctxOfE (glat s (pstg (groot hF M₀) s (rpath s) (rpath_eq s) (rstg s i))))
           (.VTypeDia A) e) =
       ⟨_, Term.mono (gle hM₀ s (le_pstg_pstgO hX.five hX.fourS hX.fourSW hM₀ (rpath s)
         (groot hF M₀) s (rpath_eq s) i)) (.diatm x ⟨X, hx⟩ c)⟩ := by
@@ -766,10 +766,10 @@ theorem pTrXK_pre (hX : CluFlags) (hM₀ : Theory.IsMCS M₀) (s : GW hF M₀) (
   have hiK : i ≤ K := le_pstg_pstgO hX.five hX.fourS hX.fourSW hM₀ (rpath s)
     (groot hF M₀) s (rpath_eq s) i
   have hle := (gle hM₀ s hiK).diaIn x
-  have hrx : (ctxOf (glat (groot hF M₀) (rstg s i))).ref (rorig s x) = some (.VTypeDia X) :=
+  have hrx : (ctxOfE (glat (groot hF M₀) (rstg s i))).ref (rorig s x) = some (.VTypeDia X) :=
     rpre hX hM₀ s i x _ hx rfl
-  have hrt : ∀ z T, (ctxOf (glat s i)).ref z = some T → T.keepable = true →
-      (ctxOf (glat s K)).ref ((rnm s ∘ rorig s) z) = some T := fun z T hz hkp =>
+  have hrt : ∀ z T, (ctxOfE (glat s i)).ref z = some T → T.keepable = true →
+      (ctxOfE (glat s K)).ref ((rnm s ∘ rorig s) z) = some T := fun z T hz hkp =>
     pnm_ok hX hM₀ (rpath s) (groot hF M₀) s (rpath_eq s) (rstg s i) _ T
       (rpre hX hM₀ s i z T hz hkp) hkp
   have hgx : (rnm s ∘ rorig s) x = x :=
@@ -779,15 +779,15 @@ theorem pTrXK_pre (hX : CluFlags) (hM₀ : Theory.IsMCS M₀) (s : GW hF M₀) (
     (preTD hX hM₀ s i ⟨X, hx⟩ c).2
   refine e₁.trans ?_
   have e₂ : (⟨_, Term.subst (eIdx (ofRen (preIX (rnm s) (rorig s x))))
-        (eS σ ((ctxOf (glat s K)).diaIn (rnm s (rorig s x))) (ofRen (preIX (rnm s) (rorig s x))))
+        (eS σ ((ctxOfE (glat s K)).diaIn (rnm s (rorig s x))) (ofRen (preIX (rnm s) (rorig s x))))
         (ok_eS_kView (k := some (rorig s x)) (entOk_ofRen (itemOk_preIX hrx
           (pnm_ok hX hM₀ (rpath s) (groot hF M₀) s (rpath_eq s) (rstg s i)))))
         (coh_eS_kView (k := some (rorig s x)) (entOk_ofRen (itemOk_preIX hrx
           (pnm_ok hX hM₀ (rpath s) (groot hF M₀) s (rpath_eq s) (rstg s i)))))
         (preTD hX hM₀ s i ⟨X, hx⟩ c).2⟩ :
-        Σ e, Term σ ((ctxOf (glat s K)).diaIn (rnm s (rorig s x))) A e) =
+        Σ e, Term σ ((ctxOfE (glat s K)).diaIn (rnm s (rorig s x))) A e) =
       ⟨_, Term.subst (eIdx (ofRen (preIX (rnm s ∘ rorig s) x)))
-        (eS σ ((ctxOf (glat s K)).diaIn ((rnm s ∘ rorig s) x))
+        (eS σ ((ctxOfE (glat s K)).diaIn ((rnm s ∘ rorig s) x))
           (ofRen (preIX (rnm s ∘ rorig s) x)))
         (ok_eS_kView (k := some x) (entOk_ofRen hit))
         (coh_eS_kView (k := some x) (entOk_ofRen hit)) c⟩ := by
@@ -805,7 +805,7 @@ theorem pTrXK_pre (hX : CluFlags) (hM₀ : Theory.IsMCS M₀) (s : GW hF M₀) (
         rw [if_neg hvx, e']
       exact ⟨u', st, e, hst, by rw [← e, hcomp]⟩
   refine (sig_diatm (hx' := ⟨X, hrt x _ hx rfl⟩) e₂).trans ?_
-  have hit' : ItemOk ((ctxOf (glat s i)).diaIn x) ((ctxOf (glat s K)).diaIn x)
+  have hit' : ItemOk ((ctxOfE (glat s i)).diaIn x) ((ctxOfE (glat s K)).diaIn x)
       (preIX (rnm s ∘ rorig s) x) := by
     have h' := hit
     rwa [hgx] at h'
@@ -852,7 +852,7 @@ theorem pTrXK_pre (hX : CluFlags) (hM₀ : Theory.IsMCS M₀) (s : GW hF M₀) (
 
 /-- The root's name, kept back along a world's path, is the world's address. -/
 theorem kw_rorig (hX : CluFlags) (hM₀ : Theory.IsMCS M₀) (s : GW hF M₀) (i : ℕ) {x : VarSymb}
-    {X : VarType} (hx : (ctxOf (glat s i)).ref x = some (.VTypeDia X)) {P : List ℕ}
+    {X : VarType} (hx : (ctxOfE (glat s i)).ref x = some (.VTypeDia X)) {P : List ℕ}
     (h : s.1 = nodeOf (groot hF M₀).1 P) : kw (groot hF M₀) s P h (rorig s x) = x := by
   obtain rfl : P = rpath s := nodeOf_inj (h.symm.trans (rpath_eq s))
   exact sig_diatm_wit (pTrXK_pre hX hM₀ s i hx (Term.eta (.step x .dia) X (Ctx.ref_diaIn_of hx)))
@@ -860,10 +860,10 @@ theorem kw_rorig (hX : CluFlags) (hM₀ : Theory.IsMCS M₀) (s : GW hF M₀) (i
 /-- Realising possible terms that are one term denotes alike. -/
 theorem cden_grealT_congr (hX : CluFlags) {M : Theory.IsMCS M₀} {t : GW hF M₀} {K : ℕ}
     {y y' : VarSymb} (hr : (gw M t).Realised y) (hr' : (gw M t).Realised y')
-    (hy : ∃ Y, (ctxOf (glat t K)).ref y = some (.VTypeDia Y))
-    (hy' : ∃ Y, (ctxOf (glat t K)).ref y' = some (.VTypeDia Y)) {A : VarType} {b b' : Ann A}
-    {u : Term σ ((ctxOf (glat t K)).diaIn y) A b} {u' : Term σ ((ctxOf (glat t K)).diaIn y') A b'}
-    (E : (⟨_, .diatm y hy u⟩ : Σ e, Term σ (ctxOf (glat t K)) (.VTypeDia A) e) =
+    (hy : ∃ Y, (ctxOfE (glat t K)).ref y = some (.VTypeDia Y))
+    (hy' : ∃ Y, (ctxOfE (glat t K)).ref y' = some (.VTypeDia Y)) {A : VarType} {b b' : Ann A}
+    {u : Term σ ((ctxOfE (glat t K)).diaIn y) A b} {u' : Term σ ((ctxOfE (glat t K)).diaIn y') A b'}
+    (E : (⟨_, .diatm y hy u⟩ : Σ e, Term σ (ctxOfE (glat t K)) (.VTypeDia A) e) =
       ⟨_, .diatm y' hy' u'⟩) :
     cden M hX t _ (Ctx.Le.refl _) (grealT hr (Ctx.Le.refl _) hy u).2 =
       cden M hX t _ (Ctx.Le.refl _) (grealT hr' (Ctx.Le.refl _) hy' u').2 := by
@@ -873,8 +873,8 @@ theorem cden_grealT_congr (hX : CluFlags) {M : Theory.IsMCS M₀} {t : GW hF M�
 /-- ⭐**A possible term's realised content, read through the root along the world's own path, is
     its realisation here.** -/
 theorem cden_real_pre (hX : CluFlags) (hM₀ : Theory.IsMCS M₀) (s : GW hF M₀) (i : ℕ) {x : VarSymb}
-    {X : VarType} (hx : (ctxOf (glat s i)).ref x = some (.VTypeDia X)) {A : VarType} {a : Ann A}
-    (c : Term σ ((ctxOf (glat s i)).diaIn x) A a) {P : List ℕ}
+    {X : VarType} (hx : (ctxOfE (glat s i)).ref x = some (.VTypeDia X)) {A : VarType} {a : Ann A}
+    (c : Term σ ((ctxOfE (glat s i)).diaIn x) A a) {P : List ℕ}
     (h : s.1 = nodeOf (groot hF M₀).1 P)
     (hr' : (gw hM₀ s).Realised (kw (groot hF M₀) s P h (rorig s x)))
     (hr : (gw hM₀ s).Realised x) :
@@ -896,8 +896,8 @@ theorem cden_real_pre (hX : CluFlags) (hM₀ : Theory.IsMCS M₀) (s : GW hF M�
 open Classical in
 /-- A possible term's content along an arrow it realises. -/
 theorem cden_dia_c_pos (hX : CluFlags) (hM₀ : Theory.IsMCS M₀) (s : GW hF M₀) (i : ℕ)
-    {x : VarSymb} {X : VarType} (hx : (ctxOf (glat s i)).ref x = some (.VTypeDia X)) {A : VarType}
-    {a : Ann A} (c : Term σ ((ctxOf (glat s i)).diaIn x) A a) (b : CAcc hF M₀)
+    {x : VarSymb} {X : VarType} (hx : (ctxOfE (glat s i)).ref x = some (.VTypeDia X)) {A : VarType}
+    {a : Ann A} (c : Term σ ((ctxOfE (glat s i)).diaIn x) A a) (b : CAcc hF M₀)
     (hb : b ∈ (cden hM₀ hX s i (Ctx.Le.refl _) (.diatm x ⟨X, hx⟩ c)).E)
     (hr : (gw hM₀ b.1).Realised
       (kw (groot hF M₀) b.1 (cpath b.2.down) (cpath_eq b.2.down) (rorig s x))) :
@@ -914,8 +914,8 @@ theorem cden_dia_c_pos (hX : CluFlags) (hM₀ : Theory.IsMCS M₀) (s : GW hF M�
     the witness.** -/
 theorem cden_own_mem (hX : CluFlags) (hM₀ : Theory.IsMCS M₀) (hT : ModalSys.T = true)
     (s : GW hF M₀) (i : ℕ) {x : VarSymb} {X : VarType}
-    (hx : (ctxOf (glat s i)).ref x = some (.VTypeDia X)) {A : VarType} {a : Ann A}
-    (c : Term σ ((ctxOf (glat s i)).diaIn x) A a) (hR : CR s) :
+    (hx : (ctxOfE (glat s i)).ref x = some (.VTypeDia X)) {A : VarType} {a : Ann A}
+    (c : Term σ ((ctxOfE (glat s i)).diaIn x) A a) (hR : CR s) :
     (⟨s, ⟨hR⟩⟩ : CAcc hF M₀) ∈ (cden hM₀ hX s i (Ctx.Le.refl _) (.diatm x ⟨X, hx⟩ c)).E ↔
       (gw hM₀ s).Realised x := by
   change GMem hM₀ (groot hF M₀) s (cpath hR) (cpath_eq hR) (rorig s x) ↔ _
@@ -923,8 +923,8 @@ theorem cden_own_mem (hX : CluFlags) (hM₀ : Theory.IsMCS M₀) (hT : ModalSys.
 
 /-- ⭐**A possible term's content at a world's own arrow is its realisation** (`pTrXK_pre`). -/
 theorem cden_own_content (hX : CluFlags) (hM₀ : Theory.IsMCS M₀) (s : GW hF M₀) (i : ℕ)
-    {x : VarSymb} {X : VarType} (hx : (ctxOf (glat s i)).ref x = some (.VTypeDia X)) {A : VarType}
-    {a : Ann A} (c : Term σ ((ctxOf (glat s i)).diaIn x) A a) (hR : CR s)
+    {x : VarSymb} {X : VarType} (hx : (ctxOfE (glat s i)).ref x = some (.VTypeDia X)) {A : VarType}
+    {a : Ann A} (c : Term σ ((ctxOfE (glat s i)).diaIn x) A a) (hR : CR s)
     (hm : (⟨s, ⟨hR⟩⟩ : CAcc hF M₀) ∈ (cden hM₀ hX s i (Ctx.Le.refl _) (.diatm x ⟨X, hx⟩ c)).E)
     (hr : (gw hM₀ s).Realised x) :
     (cden hM₀ hX s i (Ctx.Le.refl _) (.diatm x ⟨X, hx⟩ c)).c ⟨⟨s, ⟨hR⟩⟩, hm⟩ =

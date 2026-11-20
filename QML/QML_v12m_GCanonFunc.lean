@@ -36,7 +36,7 @@ namespace GArrow
 open BArrow
 
 variable {σ : Signature} [Countable σ.FuncSyms] [Countable σ.RelSyms]
-  {hF : ModalSys.Four = true} {l₀ : List VarType} {M₀ : Set (WFF σ (ctxOf l₀) 0)}
+  {hF : ModalSys.Four = true} {l₀ : List Entry} {M₀ : Set (WFF σ (ctxOfE l₀) 0)}
 
 /-! ## The frame -/
 
@@ -45,7 +45,7 @@ variable {hM₀ : Theory.IsMCS M₀}
 /-! ## Denotations along a given path -/
 
 theorem grden_boxtm_path {A : VarType} {a : Ann A} {Γ : Ctx} {s : GW hF M₀} {i : ℕ}
-    (e : Γ.Le (ctxOf (glat s i))) (b : Term σ Γ.boxIn A a) (t : GW hF M₀) (hR : GR s t)
+    (e : Γ.Le (ctxOfE (glat s i))) (b : Term σ Γ.boxIn A a) (t : GW hF M₀) (hR : GR s t)
     (P : List ℕ) (h : t.1 = nodeOf s.1 P) (hP : PathOk P) :
     grden hM₀ s i e (.boxtm b) ⟨t, ⟨hR⟩⟩ =
       grden hM₀ t (pstg s t P h i) (Ctx.Le.refl _)
@@ -54,7 +54,7 @@ theorem grden_boxtm_path {A : VarType} {a : Ann A} {Γ : Ctx} {s : GW hF M₀} {
   rfl
 
 theorem grden_diatm_mem {A : VarType} {a : Ann A} {Γ : Ctx} {s : GW hF M₀} {i : ℕ}
-    (e : Γ.Le (ctxOf (glat s i))) (x : VarSymb) (hx : ∃ X, Γ.ref x = some (.VTypeDia X))
+    (e : Γ.Le (ctxOfE (glat s i))) (x : VarSymb) (hx : ∃ X, Γ.ref x = some (.VTypeDia X))
     (b : Term σ (Γ.diaIn x) A a) (t : GW hF M₀) (hR : GR s t) (P : List ℕ)
     (h : t.1 = nodeOf s.1 P) :
     (⟨t, ⟨hR⟩⟩ : GAcc hF M₀ s) ∈ (grden hM₀ s i e (.diatm x hx b)).E ↔ GMem hM₀ s t P h x := by
@@ -77,7 +77,7 @@ theorem dite_noReal [ModalSys.NoT] {α : Sort*} {w : BWorld σ} {x : VarSymb}
   dif_neg _
 
 theorem grden_diatm_cont {A : VarType} {a : Ann A} {Γ : Ctx} {s : GW hF M₀} {i : ℕ}
-    (e : Γ.Le (ctxOf (glat s i))) (x : VarSymb) (hx : ∃ X, Γ.ref x = some (.VTypeDia X))
+    (e : Γ.Le (ctxOfE (glat s i))) (x : VarSymb) (hx : ∃ X, Γ.ref x = some (.VTypeDia X))
     (b : Term σ (Γ.diaIn x) A a) (t : GW hF M₀) (hR : GR s t) (P : List ℕ)
     (h : t.1 = nodeOf s.1 P)
     (hm : (⟨t, ⟨hR⟩⟩ : GAcc hF M₀ s) ∈ (grden hM₀ s i e (.diatm x hx b)).E)
@@ -91,7 +91,7 @@ theorem grden_diatm_cont {A : VarType} {a : Ann A} {Γ : Ctx} {s : GW hF M₀} {
 /-- Along a path whose end realises the kept witness, a possible term's content is its body
     translated with the witness kept, realised there. -/
 theorem grden_diatm_real {A : VarType} {a : Ann A} {Γ : Ctx} {s : GW hF M₀} {i : ℕ}
-    (e : Γ.Le (ctxOf (glat s i))) (x : VarSymb) (hx : ∃ X, Γ.ref x = some (.VTypeDia X))
+    (e : Γ.Le (ctxOfE (glat s i))) (x : VarSymb) (hx : ∃ X, Γ.ref x = some (.VTypeDia X))
     (b : Term σ (Γ.diaIn x) A a) (t : GW hF M₀) (hR : GR s t) (P : List ℕ)
     (h : t.1 = nodeOf s.1 P)
     (hm : (⟨t, ⟨hR⟩⟩ : GAcc hF M₀ s) ∈ (grden hM₀ s i e (.diatm x hx b)).E)
@@ -108,7 +108,7 @@ theorem grden_diatm_real {A : VarType} {a : Ann A} {Γ : Ctx} {s : GW hF M₀} {
 /-- Along two or more edges, a necessary term is its first edge's kept translation along the
     rest. -/
 theorem grden_boxtm_cons {A : VarType} {a : Ann A} {s : GW hF M₀} {i : ℕ}
-    (b : Term σ ((ctxOf (glat s i)).kView none) A a) (t : GW hF M₀) (hR : GR s t) (c c' : ℕ)
+    (b : Term σ ((ctxOfE (glat s i)).kView none) A a) (t : GW hF M₀) (hR : GR s t) (c c' : ℕ)
     (P : List ℕ) (h : t.1 = nodeOf s.1 (c :: c' :: P)) :
     grden hM₀ s i (Ctx.Le.refl _) (.boxtm b) ⟨t, ⟨hR⟩⟩ =
       grden hM₀ (stepW s c (born_step h)) (glstg s (stepW s c (born_step h)) i) (Ctx.Le.refl _)
@@ -125,10 +125,10 @@ theorem grden_boxtm_cons {A : VarType} {a : Ann A} {s : GW hF M₀} {i : ℕ}
     reads along the composite. -/
 theorem grden_dup : ∀ (P : List ℕ) (s v : GW hF M₀) (_ : v.1 = nodeOf s.1 P)
     (_ : PathOk P)
-    (i : ℕ) {A : VarType} {a : Ann A} (b : Term σ ((ctxOf (glat s i)).kView none) A a)
+    (i : ℕ) {A : VarType} {a : Ann A} (b : Term σ ((ctxOfE (glat s i)).kView none) A a)
     (hR : GR s v) (u : GAcc hF M₀ v),
     grden hM₀ s i (Ctx.Le.refl _)
-        (.boxtm (.boxtm (Term.shift (Ctx.shifts_boxIn_boxIn hF (ctxOf (glat s i))) b)))
+        (.boxtm (.boxtm (Term.shift (Ctx.shifts_boxIn_boxIn hF (ctxOfE (glat s i))) b)))
         ⟨v, ⟨hR⟩⟩ u =
       grden hM₀ s i (Ctx.Le.refl _) (.boxtm b) ⟨u.1, ⟨gtrans hR u.2.down⟩⟩
   | [], s, v, h, hP, i, _, _, b, hR, ⟨u, ⟨hu⟩⟩ => by
@@ -136,8 +136,8 @@ theorem grden_dup : ∀ (P : List ℕ) (s v : GW hF M₀) (_ : v.1 = nodeOf s.1 
       obtain rfl : v = s := gw_eq h
       rw [grden_boxtm_path (Ctx.Le.refl _) _ v hR [] h hP, Term.mono_refl]
       have hsh := sig_boxtm (Term.collapse_shift_self (m := 0)
-        (Ctx.shifts_boxIn_boxIn hF (ctxOf (glat v i)))
-        (Ctx.collapses_boxIn_self hT (ctxOf (glat v i))).boxIn (Ctx.Le.refl _) b)
+        (Ctx.shifts_boxIn_boxIn hF (ctxOfE (glat v i)))
+        (Ctx.collapses_boxIn_self hT (ctxOfE (glat v i))).boxIn (Ctx.Le.refl _) b)
       rw [Term.mono_refl] at hsh
       change grden hM₀ v i (Ctx.Le.refl _) (Term.mono (glat_le_of_eq h i)
         (Term.collapse (Ctx.collapses_boxIn_self hT _) (Term.boxtm _))) ⟨u, ⟨hu⟩⟩ = _
@@ -217,8 +217,8 @@ theorem gmem_T (hT : ModalSys.T = true) {s t : GW hF M₀} {P : List ℕ}
 /-- Keeping along an arrow of two or more edges is keeping the first edge's kept translation
     along the rest. -/
 theorem gkeep_cons {A : VarType} {a : Ann A} {s : GW hF M₀} {i : ℕ} (x : VarSymb)
-    (hx : ∃ X, (ctxOf (glat s i)).ref x = some (.VTypeDia X))
-    (b : Term σ ((ctxOf (glat s i)).diaIn x) A a) (v : GW hF M₀) (hR : GR s v) (c c₂ : ℕ)
+    (hx : ∃ X, (ctxOfE (glat s i)).ref x = some (.VTypeDia X))
+    (b : Term σ ((ctxOfE (glat s i)).diaIn x) A a) (v : GW hF M₀) (hR : GR s v) (c c₂ : ℕ)
     (P : List ℕ) (h : v.1 = nodeOf s.1 (c :: c₂ :: P)) :
     gkeep hM₀ (grden hM₀ s i (Ctx.Le.refl _) (.diatm x hx b)) ⟨v, ⟨hR⟩⟩ =
       gkeep hM₀ (grden hM₀ (stepW s c (born_step h)) (glstg s (stepW s c (born_step h)) i)
@@ -262,19 +262,19 @@ theorem gkeep_cons {A : VarType} {a : Ann A} {s : GW hF M₀} {i : ℕ} (x : Var
 theorem grden_dkeep : ∀ (P : List ℕ) (s v : GW hF M₀) (_ : v.1 = nodeOf s.1 P)
     (_ : PathOk P)
     (i : ℕ) {A : VarType} {a : Ann A} (x : VarSymb)
-    (hx : ∃ X, (ctxOf (glat s i)).ref x = some (.VTypeDia X))
-    (u : Term σ ((ctxOf (glat s i)).diaIn x) A a) (hR : GR s v),
+    (hx : ∃ X, (ctxOfE (glat s i)).ref x = some (.VTypeDia X))
+    (u : Term σ ((ctxOfE (glat s i)).diaIn x) A a) (hR : GR s v),
     grden hM₀ s i (Ctx.Le.refl _)
         (.boxtm (.diatm (.step x .keep) (Ctx.exists_keep_dia hF hx)
-          (Term.shift (Ctx.shifts_diaIn_keep hF (ctxOf (glat s i)) x) u))) ⟨v, ⟨hR⟩⟩ =
+          (Term.shift (Ctx.shifts_diaIn_keep hF (ctxOfE (glat s i)) x) u))) ⟨v, ⟨hR⟩⟩ =
       gkeep hM₀ (grden hM₀ s i (Ctx.Le.refl _) (.diatm x hx u)) ⟨v, ⟨hR⟩⟩
   | [], s, v, h, hP, i, _, _, x, hx, u, hR => by
       have hT := hP.T_of_nil
       obtain rfl : v = s := gw_eq h
       rw [gkeep_refl hT, grden_boxtm_path (Ctx.Le.refl _) _ v hR [] h hP, Term.mono_refl]
       have hsh := sig_diatm (hx := hx) (hx' := hx)
-        ((Term.collapse_shift_self (m := 0) (Ctx.shifts_diaIn_keep hF (ctxOf (glat v i)) x)
-          ((Ctx.collapses_boxIn_self hT (ctxOf (glat v i))).diaIn (.step x .keep))
+        ((Term.collapse_shift_self (m := 0) (Ctx.shifts_diaIn_keep hF (ctxOfE (glat v i)) x)
+          ((Ctx.collapses_boxIn_self hT (ctxOfE (glat v i))).diaIn (.step x .keep))
           (Ctx.Le.refl _) u).trans (congrArg (Sigma.mk _) (Term.mono_refl _ u)))
       change grden hM₀ v i (Ctx.Le.refl _) (Term.mono (glat_le_of_eq h i)
         (Term.collapse (Ctx.collapses_boxIn_self hT _) (Term.diatm _ _ _))) = _
@@ -337,7 +337,7 @@ theorem grden_dkeep : ∀ (P : List ℕ) (s v : GW hF M₀) (_ : v.1 = nodeOf s.
 
 /-- Applying a definable map commutes with realising (B's `applyG_realTerm`). -/
 theorem grealT_applyG {A C : VarType} (g : GFunc σ A C) {t : GW hF M₀} {y : VarSymb}
-    (hr : (gw hM₀ t).Realised y) {Γ : Ctx} {i : ℕ} (e : Γ.Le (ctxOf (glat t i)))
+    (hr : (gw hM₀ t).Realised y) {Γ : Ctx} {i : ℕ} (e : Γ.Le (ctxOfE (glat t i)))
     (hy : ∃ Y, Γ.ref y = some (.VTypeDia Y)) {a : Ann A} (b : Term σ (Γ.diaIn y) A a) :
     grealT hr e hy (Canon.applyG g b).2 = Canon.applyG g (grealT hr e hy b).2 := by
   simp only [grealT]
@@ -346,16 +346,16 @@ theorem grealT_applyG {A C : VarType} (g : GFunc σ A C) {t : GW hF M₀} {y : V
 /-- ⭐The realised content of a term of the `□` view is what the term denotes here: realisation
     collapses it (B's `rden_realTerm_mono_boxIn`). -/
 theorem grden_grealT_mono_boxIn {t : GW hF M₀} {y : VarSymb} (hr : (gw hM₀ t).Realised y)
-    {j : ℕ} (hy : ∃ Y, (ctxOf (glat t j)).ref y = some (.VTypeDia Y)) {A : VarType}
-    {a : Ann A} (b : Term σ (ctxOf (glat t j)).boxIn A a) :
+    {j : ℕ} (hy : ∃ Y, (ctxOfE (glat t j)).ref y = some (.VTypeDia Y)) {A : VarType}
+    {a : Ann A} (b : Term σ (ctxOfE (glat t j)).boxIn A a) :
     grden hM₀ t _ (Ctx.Le.refl _)
         (grealT hr (Ctx.Le.refl _) hy (Term.mono (Ctx.le_boxIn_diaIn _ y) b)).2 =
       grden hM₀ t j (Ctx.Le.refl _) (Term.collapse (Ctx.collapses_boxIn_self hr.T _) b) := by
-  have hle : (ctxOf (glat t j)).boxIn.Le (ctxOf (glat t (max j hr.data.i₀))).boxIn :=
+  have hle : (ctxOfE (glat t j)).boxIn.Le (ctxOfE (glat t (max j hr.data.i₀))).boxIn :=
     (gle hM₀ t (le_max_left _ _)).boxIn
   have hcomb : Term.mono (((Ctx.Le.refl _).trans (gle hM₀ t (le_max_left _ _))).diaIn y)
       (Term.mono (Ctx.le_boxIn_diaIn _ y) b) =
-      Term.mono (Ctx.le_boxIn_diaIn (ctxOf (glat t (max j hr.data.i₀))) y) (Term.mono hle b) := by
+      Term.mono (Ctx.le_boxIn_diaIn (ctxOfE (glat t (max j hr.data.i₀))) y) (Term.mono hle b) := by
     rw [Term.mono_mono, Term.mono_mono]
   simp only [grealT]
   rw [hcomb, grden_sigma _ (Term.realiseAtA_mono_boxIn hr.data.hT y _ _ (Term.mono hle b)),
@@ -393,12 +393,12 @@ noncomputable def grawEval :
   | _, _, .dup _, _, o => fun v u => o ⟨u.1, ⟨gtrans v.2.down u.2.down⟩⟩
   | _, _, .dkeep _, _, o => fun v => gkeep hM₀ o v
 
-theorem grden_varTerm {Γ : Ctx} (s : GW hF M₀) (i : ℕ) (e : Γ.Le (ctxOf (glat s i))) :
+theorem grden_varTerm {Γ : Ctx} (s : GW hF M₀) (i : ℕ) (e : Γ.Le (ctxOfE (glat s i))) :
     ∀ p : (Σ b : Ann .Var, Term σ Γ .Var b),
       grden hM₀ s i e (Canon.varTerm p) = grden hM₀ s i e p.2
   | ⟨.var, _⟩ => rfl
 
-theorem grden_var_mono {Γ : Ctx} {s : GW hF M₀} {i : ℕ} (e : Γ.Le (ctxOf (glat s i))) :
+theorem grden_var_mono {Γ : Ctx} {s : GW hF M₀} {i : ℕ} (e : Γ.Le (ctxOfE (glat s i))) :
     ∀ u : Term σ Γ .Var .var, grden hM₀ s i e u = (gw hM₀ s).cls i (Term.mono e u)
   | .var _ _ => rfl
   | .func _ => rfl
@@ -409,7 +409,7 @@ theorem grden_var_mono {Γ : Ctx} {s : GW hF M₀} {i : ℕ} (e : Γ.Le (ctxOf (
     `grden_dup` and `grden_dkeep`. -/
 theorem grden_applyG :
     ∀ {A C : VarType} (g : GFunc σ A C) {Γ : Ctx} {a : Ann A} (t : Term σ Γ A a)
-      (s : GW hF M₀) (i : ℕ) (e : Γ.Le (ctxOf (glat s i))),
+      (s : GW hF M₀) (i : ℕ) (e : Γ.Le (ctxOfE (glat s i))),
     grden hM₀ s i e (Canon.applyG g t).2 = grawEval hM₀ g s (grden hM₀ s i e t)
   | _, _, .id _, _, _, _, _, _, _ => rfl
   | _, _, .comp g f, _, _, t, s, i, e =>

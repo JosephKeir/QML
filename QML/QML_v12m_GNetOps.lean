@@ -37,34 +37,44 @@ variable {N : GNetSt σ}
 
 /-! ## Henkin witnesses -/
 
+theorem henk_growE {t : GNodeSt σ} {A : VarType} (ht : Theory.IsMCS t.M)
+    {χ : WFF σ ((ctxOfE t.l).insert (.bnd 0) A) 1} (hex : Theory.Derives t.M (.ex A χ)) :
+    Theory.IsMCS (complete (WFF.mono (ctxOfE_le_append [.decl A] t.l) '' t.M ∪
+        {WFF.openFree t.l.length (ctxOfE_fresh le_rfl) Ctx.NoSlots.slots χ})) ∧
+      GGrows t ⟨.decl A :: t.l, complete (WFF.mono (ctxOfE_le_append [.decl A] t.l) '' t.M ∪
+        {WFF.openFree t.l.length (ctxOfE_fresh le_rfl) Ctx.NoSlots.slots χ})⟩ := by
+  obtain ⟨hS, hmcs⟩ :=
+    complete_spec (henkin_consistent ht.1 hex (ctxOfE_fresh (l := t.l) le_rfl))
+  exact ⟨hmcs, ⟨[_], rfl⟩, fun φ hφ => hS (Or.inl ⟨φ, hφ, rfl⟩)⟩
+
 open Classical in
 /-- ⭐A Henkin witness for an existential, or a counter-instance for a failing universal, of the
     node `s`'s theory — given as a formula over an earlier list of its variables. -/
 noncomputable def henk (N : GNetSt σ) (s : Node) :
-    (Σ l : List VarType, WFF σ (ctxOf l) 0) → GNetSt σ
+    (Σ l : List Entry, WFF σ (ctxOfE l) 0) → GNetSt σ
   | ⟨l, φ⟩ =>
       if h : l <:+ (N.st s).l then
         match φ with
         | .ex A ψ =>
-            if WFF.mono (ctxOf_le_of_suffix h) (.ex A ψ) ∈ (N.st s).M then
-              N.setSt s ⟨A :: (N.st s).l, complete
-                (WFF.mono (ctxOf_le_append [A] (N.st s).l) '' (N.st s).M ∪
-                  {WFF.openFree (N.st s).l.length (ctxOf_fresh le_rfl) Ctx.NoSlots.slots
-                    (WFF.mono ((ctxOf_le_of_suffix h).insert _ A) ψ)})⟩
+            if WFF.mono (ctxOfE_le_of_suffix h) (.ex A ψ) ∈ (N.st s).M then
+              N.setSt s ⟨.decl A :: (N.st s).l, complete
+                (WFF.mono (ctxOfE_le_append [.decl A] (N.st s).l) '' (N.st s).M ∪
+                  {WFF.openFree (N.st s).l.length (ctxOfE_fresh le_rfl) Ctx.NoSlots.slots
+                    (WFF.mono ((ctxOfE_le_of_suffix h).insert _ A) ψ)})⟩
             else N
         | .imp (.all A ψ) .bot =>
-            if WFF.mono (ctxOf_le_of_suffix h) (.imp (.all A ψ) .bot) ∈ (N.st s).M then
-              N.setSt s ⟨A :: (N.st s).l, complete
-                (WFF.mono (ctxOf_le_append [A] (N.st s).l) '' (N.st s).M ∪
-                  {WFF.openFree (N.st s).l.length (ctxOf_fresh le_rfl) Ctx.NoSlots.slots
-                    (WFF.mono ((ctxOf_le_of_suffix h).insert _ A) ψ).neg})⟩
+            if WFF.mono (ctxOfE_le_of_suffix h) (.imp (.all A ψ) .bot) ∈ (N.st s).M then
+              N.setSt s ⟨.decl A :: (N.st s).l, complete
+                (WFF.mono (ctxOfE_le_append [.decl A] (N.st s).l) '' (N.st s).M ∪
+                  {WFF.openFree (N.st s).l.length (ctxOfE_fresh le_rfl) Ctx.NoSlots.slots
+                    (WFF.mono ((ctxOfE_le_of_suffix h).insert _ A) ψ).neg})⟩
             else N
         | _ => N
       else N
 
 /-- ⭐Henkin witnesses preserve the invariants. -/
 theorem Good.henk (hN : N.Good) {s : Node} (hs : N.Live s)
-    (o : Σ l : List VarType, WFF σ (ctxOf l) 0) : (N.henk s o).Good := by
+    (o : Σ l : List Entry, WFF σ (ctxOfE l) 0) : (N.henk s o).Good := by
   obtain ⟨l, φ⟩ := o
   simp only [GNetSt.henk]
   split_ifs with h
@@ -73,17 +83,17 @@ theorem Good.henk (hN : N.Good) {s : Node} (hs : N.Live s)
     | .ex A ψ =>
         simp only
         split_ifs with hmem
-        · obtain ⟨h₁, h₂⟩ := NetSt.henk_grow hM (Theory.Derives.of_mem hmem)
+        · obtain ⟨h₁, h₂⟩ := henk_growE hM (Theory.Derives.of_mem hmem)
           exact hN.setSt hs h₂ h₁
         · exact hN
     | .imp (.all A ψ) .bot =>
         simp only
         split_ifs with hmem
         · have hex : Theory.Derives (N.st s).M
-              (.ex A (WFF.mono ((ctxOf_le_of_suffix h).insert _ A) ψ).neg) :=
+              (.ex A (WFF.mono ((ctxOfE_le_of_suffix h).insert _ A) ψ).neg) :=
             ⟨[_], fun x hx => by rw [List.mem_singleton.mp hx]; exact hmem,
               ⟨Proof.exNeg_of_negAll _⟩⟩
-          obtain ⟨h₁, h₂⟩ := NetSt.henk_grow hM hex
+          obtain ⟨h₁, h₂⟩ := henk_growE hM hex
           exact hN.setSt hs h₂ h₁
         · exact hN
     | .atom _ => exact hN
@@ -140,32 +150,32 @@ theorem Good.henk (hN : N.Good) {s : Node} (hs : N.Live s)
 
 open Classical in
 /-- `henk`'s step on a node's state alone: the world asked about grows by it (`henkSrc`). -/
-noncomputable def henkT (t : NodeSt σ) : (Σ l : List VarType, WFF σ (ctxOf l) 0) → NodeSt σ
+noncomputable def henkT (t : GNodeSt σ) : (Σ l : List Entry, WFF σ (ctxOfE l) 0) → GNodeSt σ
   | ⟨l, φ⟩ =>
       if h : l <:+ t.l then
         match φ with
         | .ex A ψ =>
-            if WFF.mono (ctxOf_le_of_suffix h) (.ex A ψ) ∈ t.M then
-              ⟨A :: t.l, complete
-                (WFF.mono (ctxOf_le_append [A] t.l) '' t.M ∪
-                  {WFF.openFree t.l.length (ctxOf_fresh le_rfl) Ctx.NoSlots.slots
-                    (WFF.mono ((ctxOf_le_of_suffix h).insert _ A) ψ)})⟩
+            if WFF.mono (ctxOfE_le_of_suffix h) (.ex A ψ) ∈ t.M then
+              ⟨.decl A :: t.l, complete
+                (WFF.mono (ctxOfE_le_append [.decl A] t.l) '' t.M ∪
+                  {WFF.openFree t.l.length (ctxOfE_fresh le_rfl) Ctx.NoSlots.slots
+                    (WFF.mono ((ctxOfE_le_of_suffix h).insert _ A) ψ)})⟩
             else t
         | .imp (.all A ψ) .bot =>
-            if WFF.mono (ctxOf_le_of_suffix h) (.imp (.all A ψ) .bot) ∈ t.M then
-              ⟨A :: t.l, complete
-                (WFF.mono (ctxOf_le_append [A] t.l) '' t.M ∪
-                  {WFF.openFree t.l.length (ctxOf_fresh le_rfl) Ctx.NoSlots.slots
-                    (WFF.mono ((ctxOf_le_of_suffix h).insert _ A) ψ).neg})⟩
+            if WFF.mono (ctxOfE_le_of_suffix h) (.imp (.all A ψ) .bot) ∈ t.M then
+              ⟨.decl A :: t.l, complete
+                (WFF.mono (ctxOfE_le_append [.decl A] t.l) '' t.M ∪
+                  {WFF.openFree t.l.length (ctxOfE_fresh le_rfl) Ctx.NoSlots.slots
+                    (WFF.mono ((ctxOfE_le_of_suffix h).insert _ A) ψ).neg})⟩
             else t
         | _ => t
       else t
 
-theorem henkT_ok {t : NodeSt σ} (hM : Theory.IsMCS t.M)
-    (o : Σ l : List VarType, WFF σ (ctxOf l) 0) :
-    Theory.IsMCS (henkT t o).M ∧ Grows t (henkT t o) := by
+theorem henkT_ok {t : GNodeSt σ} (hM : Theory.IsMCS t.M)
+    (o : Σ l : List Entry, WFF σ (ctxOfE l) 0) :
+    Theory.IsMCS (henkT t o).M ∧ GGrows t (henkT t o) := by
   obtain ⟨l, φ⟩ := o
-  suffices H : ∀ u, u = henkT t ⟨l, φ⟩ → Theory.IsMCS u.M ∧ Grows t u from H _ rfl
+  suffices H : ∀ u, u = henkT t ⟨l, φ⟩ → Theory.IsMCS u.M ∧ GGrows t u from H _ rfl
   intro u hu
   simp only [henkT] at hu
   split_ifs at hu with h
@@ -176,79 +186,79 @@ theorem henkT_ok {t : NodeSt σ} (hM : Theory.IsMCS t.M)
         simp only at hu
         split_ifs at hu with hmem
         · subst hu
-          exact NetSt.henk_grow hM (Theory.Derives.of_mem hmem)
+          exact henk_growE hM (Theory.Derives.of_mem hmem)
         · subst hu
-          exact ⟨hM, Grows.refl _⟩
+          exact ⟨hM, GGrows.refl _⟩
     | .imp (.all A ψ) .bot =>
         intro hu
         simp only at hu
         split_ifs at hu with hmem
         · subst hu
-          exact NetSt.henk_grow hM ⟨[_], fun x hx => by
+          exact henk_growE hM ⟨[_], fun x hx => by
             rw [List.mem_singleton.mp hx]; exact hmem, ⟨Proof.exNeg_of_negAll _⟩⟩
         · subst hu
-          exact ⟨hM, Grows.refl _⟩
-    | .atom _ => intro hu; subst hu; exact ⟨hM, Grows.refl _⟩
-    | .eq _ _ => intro hu; subst hu; exact ⟨hM, Grows.refl _⟩
-    | .top => intro hu; subst hu; exact ⟨hM, Grows.refl _⟩
-    | .bot => intro hu; subst hu; exact ⟨hM, Grows.refl _⟩
-    | .and _ _ => intro hu; subst hu; exact ⟨hM, Grows.refl _⟩
-    | .or _ _ => intro hu; subst hu; exact ⟨hM, Grows.refl _⟩
-    | .imp (.atom _) _ => intro hu; subst hu; exact ⟨hM, Grows.refl _⟩
-    | .imp (.eq _ _) _ => intro hu; subst hu; exact ⟨hM, Grows.refl _⟩
-    | .imp .top _ => intro hu; subst hu; exact ⟨hM, Grows.refl _⟩
-    | .imp .bot _ => intro hu; subst hu; exact ⟨hM, Grows.refl _⟩
-    | .imp (.and _ _) _ => intro hu; subst hu; exact ⟨hM, Grows.refl _⟩
-    | .imp (.or _ _) _ => intro hu; subst hu; exact ⟨hM, Grows.refl _⟩
-    | .imp (.imp _ _) _ => intro hu; subst hu; exact ⟨hM, Grows.refl _⟩
-    | .imp (.ex _ _) _ => intro hu; subst hu; exact ⟨hM, Grows.refl _⟩
-    | .imp (.box _) _ => intro hu; subst hu; exact ⟨hM, Grows.refl _⟩
-    | .imp (.dia _ _ _) _ => intro hu; subst hu; exact ⟨hM, Grows.refl _⟩
-    | .imp (.here _ _ _ _) _ => intro hu; subst hu; exact ⟨hM, Grows.refl _⟩
-    | .imp (.back _ _ _ _) _ => intro hu; subst hu; exact ⟨hM, Grows.refl _⟩
-    | .imp (.retS _ _ _ _) _ => intro hu; subst hu; exact ⟨hM, Grows.refl _⟩
-    | .imp (.retxS _ _ _ _ _ _) _ => intro hu; subst hu; exact ⟨hM, Grows.refl _⟩
-    | .imp (.link _ _ _ _) _ => intro hu; subst hu; exact ⟨hM, Grows.refl _⟩
-    | .imp (.linkx _ _ _ _ _ _) _ => intro hu; subst hu; exact ⟨hM, Grows.refl _⟩
-    | .imp (.optx _ _ _ _ _) _ => intro hu; subst hu; exact ⟨hM, Grows.refl _⟩
-    | .imp (.all _ _) (.atom _) => intro hu; subst hu; exact ⟨hM, Grows.refl _⟩
-    | .imp (.all _ _) (.eq _ _) => intro hu; subst hu; exact ⟨hM, Grows.refl _⟩
-    | .imp (.all _ _) .top => intro hu; subst hu; exact ⟨hM, Grows.refl _⟩
-    | .imp (.all _ _) (.and _ _) => intro hu; subst hu; exact ⟨hM, Grows.refl _⟩
-    | .imp (.all _ _) (.or _ _) => intro hu; subst hu; exact ⟨hM, Grows.refl _⟩
-    | .imp (.all _ _) (.imp _ _) => intro hu; subst hu; exact ⟨hM, Grows.refl _⟩
-    | .imp (.all _ _) (.all _ _) => intro hu; subst hu; exact ⟨hM, Grows.refl _⟩
-    | .imp (.all _ _) (.ex _ _) => intro hu; subst hu; exact ⟨hM, Grows.refl _⟩
-    | .imp (.all _ _) (.box _) => intro hu; subst hu; exact ⟨hM, Grows.refl _⟩
-    | .imp (.all _ _) (.dia _ _ _) => intro hu; subst hu; exact ⟨hM, Grows.refl _⟩
-    | .imp (.all _ _) (.here _ _ _ _) => intro hu; subst hu; exact ⟨hM, Grows.refl _⟩
-    | .imp (.all _ _) (.back _ _ _ _) => intro hu; subst hu; exact ⟨hM, Grows.refl _⟩
-    | .imp (.all _ _) (.retS _ _ _ _) => intro hu; subst hu; exact ⟨hM, Grows.refl _⟩
-    | .imp (.all _ _) (.retxS _ _ _ _ _ _) => intro hu; subst hu; exact ⟨hM, Grows.refl _⟩
-    | .imp (.all _ _) (.link _ _ _ _) => intro hu; subst hu; exact ⟨hM, Grows.refl _⟩
-    | .imp (.all _ _) (.linkx _ _ _ _ _ _) => intro hu; subst hu; exact ⟨hM, Grows.refl _⟩
-    | .imp (.all _ _) (.optx _ _ _ _ _) => intro hu; subst hu; exact ⟨hM, Grows.refl _⟩
-    | .all _ _ => intro hu; subst hu; exact ⟨hM, Grows.refl _⟩
-    | .box _ => intro hu; subst hu; exact ⟨hM, Grows.refl _⟩
-    | .dia _ _ _ => intro hu; subst hu; exact ⟨hM, Grows.refl _⟩
-    | .here _ _ _ _ => intro hu; subst hu; exact ⟨hM, Grows.refl _⟩
-    | .back _ _ _ _ => intro hu; subst hu; exact ⟨hM, Grows.refl _⟩
-    | .retS _ _ _ _ => intro hu; subst hu; exact ⟨hM, Grows.refl _⟩
-    | .retxS _ _ _ _ _ _ => intro hu; subst hu; exact ⟨hM, Grows.refl _⟩
-    | .link _ _ _ _ => intro hu; subst hu; exact ⟨hM, Grows.refl _⟩
-    | .linkx _ _ _ _ _ _ => intro hu; subst hu; exact ⟨hM, Grows.refl _⟩
-    | .optx _ _ _ _ _ => intro hu; subst hu; exact ⟨hM, Grows.refl _⟩
+          exact ⟨hM, GGrows.refl _⟩
+    | .atom _ => intro hu; subst hu; exact ⟨hM, GGrows.refl _⟩
+    | .eq _ _ => intro hu; subst hu; exact ⟨hM, GGrows.refl _⟩
+    | .top => intro hu; subst hu; exact ⟨hM, GGrows.refl _⟩
+    | .bot => intro hu; subst hu; exact ⟨hM, GGrows.refl _⟩
+    | .and _ _ => intro hu; subst hu; exact ⟨hM, GGrows.refl _⟩
+    | .or _ _ => intro hu; subst hu; exact ⟨hM, GGrows.refl _⟩
+    | .imp (.atom _) _ => intro hu; subst hu; exact ⟨hM, GGrows.refl _⟩
+    | .imp (.eq _ _) _ => intro hu; subst hu; exact ⟨hM, GGrows.refl _⟩
+    | .imp .top _ => intro hu; subst hu; exact ⟨hM, GGrows.refl _⟩
+    | .imp .bot _ => intro hu; subst hu; exact ⟨hM, GGrows.refl _⟩
+    | .imp (.and _ _) _ => intro hu; subst hu; exact ⟨hM, GGrows.refl _⟩
+    | .imp (.or _ _) _ => intro hu; subst hu; exact ⟨hM, GGrows.refl _⟩
+    | .imp (.imp _ _) _ => intro hu; subst hu; exact ⟨hM, GGrows.refl _⟩
+    | .imp (.ex _ _) _ => intro hu; subst hu; exact ⟨hM, GGrows.refl _⟩
+    | .imp (.box _) _ => intro hu; subst hu; exact ⟨hM, GGrows.refl _⟩
+    | .imp (.dia _ _ _) _ => intro hu; subst hu; exact ⟨hM, GGrows.refl _⟩
+    | .imp (.here _ _ _ _) _ => intro hu; subst hu; exact ⟨hM, GGrows.refl _⟩
+    | .imp (.back _ _ _ _) _ => intro hu; subst hu; exact ⟨hM, GGrows.refl _⟩
+    | .imp (.retS _ _ _ _) _ => intro hu; subst hu; exact ⟨hM, GGrows.refl _⟩
+    | .imp (.retxS _ _ _ _ _ _) _ => intro hu; subst hu; exact ⟨hM, GGrows.refl _⟩
+    | .imp (.link _ _ _ _) _ => intro hu; subst hu; exact ⟨hM, GGrows.refl _⟩
+    | .imp (.linkx _ _ _ _ _ _) _ => intro hu; subst hu; exact ⟨hM, GGrows.refl _⟩
+    | .imp (.optx _ _ _ _ _) _ => intro hu; subst hu; exact ⟨hM, GGrows.refl _⟩
+    | .imp (.all _ _) (.atom _) => intro hu; subst hu; exact ⟨hM, GGrows.refl _⟩
+    | .imp (.all _ _) (.eq _ _) => intro hu; subst hu; exact ⟨hM, GGrows.refl _⟩
+    | .imp (.all _ _) .top => intro hu; subst hu; exact ⟨hM, GGrows.refl _⟩
+    | .imp (.all _ _) (.and _ _) => intro hu; subst hu; exact ⟨hM, GGrows.refl _⟩
+    | .imp (.all _ _) (.or _ _) => intro hu; subst hu; exact ⟨hM, GGrows.refl _⟩
+    | .imp (.all _ _) (.imp _ _) => intro hu; subst hu; exact ⟨hM, GGrows.refl _⟩
+    | .imp (.all _ _) (.all _ _) => intro hu; subst hu; exact ⟨hM, GGrows.refl _⟩
+    | .imp (.all _ _) (.ex _ _) => intro hu; subst hu; exact ⟨hM, GGrows.refl _⟩
+    | .imp (.all _ _) (.box _) => intro hu; subst hu; exact ⟨hM, GGrows.refl _⟩
+    | .imp (.all _ _) (.dia _ _ _) => intro hu; subst hu; exact ⟨hM, GGrows.refl _⟩
+    | .imp (.all _ _) (.here _ _ _ _) => intro hu; subst hu; exact ⟨hM, GGrows.refl _⟩
+    | .imp (.all _ _) (.back _ _ _ _) => intro hu; subst hu; exact ⟨hM, GGrows.refl _⟩
+    | .imp (.all _ _) (.retS _ _ _ _) => intro hu; subst hu; exact ⟨hM, GGrows.refl _⟩
+    | .imp (.all _ _) (.retxS _ _ _ _ _ _) => intro hu; subst hu; exact ⟨hM, GGrows.refl _⟩
+    | .imp (.all _ _) (.link _ _ _ _) => intro hu; subst hu; exact ⟨hM, GGrows.refl _⟩
+    | .imp (.all _ _) (.linkx _ _ _ _ _ _) => intro hu; subst hu; exact ⟨hM, GGrows.refl _⟩
+    | .imp (.all _ _) (.optx _ _ _ _ _) => intro hu; subst hu; exact ⟨hM, GGrows.refl _⟩
+    | .all _ _ => intro hu; subst hu; exact ⟨hM, GGrows.refl _⟩
+    | .box _ => intro hu; subst hu; exact ⟨hM, GGrows.refl _⟩
+    | .dia _ _ _ => intro hu; subst hu; exact ⟨hM, GGrows.refl _⟩
+    | .here _ _ _ _ => intro hu; subst hu; exact ⟨hM, GGrows.refl _⟩
+    | .back _ _ _ _ => intro hu; subst hu; exact ⟨hM, GGrows.refl _⟩
+    | .retS _ _ _ _ => intro hu; subst hu; exact ⟨hM, GGrows.refl _⟩
+    | .retxS _ _ _ _ _ _ => intro hu; subst hu; exact ⟨hM, GGrows.refl _⟩
+    | .link _ _ _ _ => intro hu; subst hu; exact ⟨hM, GGrows.refl _⟩
+    | .linkx _ _ _ _ _ _ => intro hu; subst hu; exact ⟨hM, GGrows.refl _⟩
+    | .optx _ _ _ _ _ => intro hu; subst hu; exact ⟨hM, GGrows.refl _⟩
   · subst hu
-    exact ⟨hM, Grows.refl _⟩
+    exact ⟨hM, GGrows.refl _⟩
 
 /-- The network with the world asked about in state `t`. -/
-def withSrc (N : GNetSt σ) (t : NodeSt σ) : GNetSt σ := { N with src := t }
+def withSrc (N : GNetSt σ) (t : GNodeSt σ) : GNetSt σ := { N with src := t }
 
-theorem live_withSrc (N : GNetSt σ) (t : NodeSt σ) (k : Node) : (N.withSrc t).Live k ↔ N.Live k :=
+theorem live_withSrc (N : GNetSt σ) (t : GNodeSt σ) (k : Node) : (N.withSrc t).Live k ↔ N.Live k :=
   live_of_nch (N := N) (N' := N.withSrc t) rfl k
 
 /-- Growing the world asked about conservatively preserves the invariants. -/
-theorem Good.withSrc (hN : N.Good) {t : NodeSt σ} (hg : N.hb → Grows N.src t)
+theorem Good.withSrc (hN : N.Good) {t : GNodeSt σ} (hg : N.hb → GGrows N.src t)
     (ht : N.hb → Theory.IsMCS t.M) : (N.withSrc t).Good := by
   have hl : ∀ k, (N.withSrc t).Live k ↔ N.Live k := live_of_nch rfl
   exact ⟨fun k hk => hN.mcs k ((hl k).mp hk), fun c p hk => hN.fwd c p ((hl _).mp hk),
@@ -258,10 +268,10 @@ theorem Good.withSrc (hN : N.Good) {t : NodeSt σ} (hg : N.hb → Grows N.src t)
 open Classical in
 /-- ⭐A Henkin step at the root is one at the world asked about too, when the root is a hub. -/
 noncomputable def henkSrc (N : GNetSt σ) (s : Node)
-    (o : Σ l : List VarType, WFF σ (ctxOf l) 0) : GNetSt σ :=
+    (o : Σ l : List Entry, WFF σ (ctxOfE l) 0) : GNetSt σ :=
   N.withSrc (if s = [] ∧ N.hb then henkT N.src o else N.src)
 
-theorem Good.henkSrc (hN : N.Good) (s : Node) (o : Σ l : List VarType, WFF σ (ctxOf l) 0) :
+theorem Good.henkSrc (hN : N.Good) (s : Node) (o : Σ l : List Entry, WFF σ (ctxOfE l) 0) :
     (N.henkSrc s o).Good := by
   unfold GNetSt.henkSrc GNetSt.withSrc
   split_ifs with h
@@ -277,7 +287,7 @@ theorem Good.henkSrc (hN : N.Good) (s : Node) (o : Σ l : List VarType, WFF σ (
 
 /-- ⭐The network with a new child of `s` of kind `kd` in state `t`, all of `s`'s variables
     committed by `f`. -/
-def newChild (N : GNetSt σ) (s : Node) (kd : Option VarSymb) (t : NodeSt σ)
+def newChild (N : GNetSt σ) (s : Node) (kd : Option VarSymb) (t : GNodeSt σ)
     (f : VarSymb → LEnt σ) : GNetSt σ where
   st := Function.update N.st (N.nch s :: s) t
   nch := Function.update (Function.update N.nch s (N.nch s + 1)) (N.nch s :: s) 0
@@ -296,7 +306,7 @@ theorem not_live_below_new {N : GNetSt σ} (s : Node) (d : ℕ) :
 
 /-- The live nodes after adding a child: the old ones and the new one. -/
 theorem live_newChild {N : GNetSt σ} {s : Node} (hs : N.Live s) (kd : Option VarSymb)
-    (t : NodeSt σ) (f : VarSymb → LEnt σ) :
+    (t : GNodeSt σ) (f : VarSymb → LEnt σ) :
     ∀ k, (N.newChild s kd t f).Live k ↔ N.Live k ∨ k = N.nch s :: s
   | [] => by simp [Live]
   | d :: p => by
@@ -327,7 +337,7 @@ theorem live_newChild {N : GNetSt σ} {s : Node} (hs : N.Live s) (kd : Option Va
 /-- ⭐A new child with a good edge keeps the invariants. -/
 theorem Good.newChild
     (hN : N.Good) {s : Node} (hs : N.Live s) {kd : Option VarSymb}
-    {t : NodeSt σ} {f : VarSymb → LEnt σ} (ht : Theory.IsMCS t.M)
+    {t : GNodeSt σ} {f : VarSymb → LEnt σ} (ht : Theory.IsMCS t.M)
     (hf : FwdData (N.st s) t kd (N.st s).l f) : (N.newChild s kd t f).Good := by
   have hks : (N.nch s :: s : Node) ≠ s := NetSt.ne_parent _ s
   have hold : ∀ k, N.Live k → k ≠ N.nch s :: s := fun k hk h => not_live_new s (h ▸ hk)
@@ -391,10 +401,10 @@ theorem kDia_neg_of_not_box {Γ : Ctx} {M : Set (WFF σ Γ 0)} (hM : Theory.IsMC
         (Proof.lookup List.mem_cons_self)))⟩⟩)
 
 /-- The seed of a child of kind `k` for `φ`. -/
-noncomputable def childSeed (hF : ModalSys.Four = true) (L : List VarType)
-    (M : Set (WFF σ (ctxOf L) 0))
-    {k : Option VarSymb} {X : VarType} (hk : KContent (ctxOf L) k X)
-    (φ : WFF σ ((ctxOf L).kView k) 0) : Set (WFF σ (ctxOf (childL L k X)) 0) :=
+noncomputable def childSeed (hF : ModalSys.Four = true) (L : List Entry)
+    (M : Set (WFF σ (ctxOfE L) 0))
+    {k : Option VarSymb} {X : VarType} (hk : KContent (ctxOfE L) k X)
+    (φ : WFF σ ((ctxOfE L).kView k) 0) : Set (WFF σ (ctxOfE (childE L k X)) 0) :=
   {gchildArrow hF L hk φ} ∪
     {χ | ∃ ψ, kBox k (kDecl_of_kContent hk) ψ ∈ M ∧ χ = gchildArrow hF L hk ψ}
 
@@ -404,25 +414,25 @@ open Classical in
     (`KindOk`); under T and 4 with `Opt`, `◇_x φ` is `◇ ◇⁰ᵀ_{x.keep} φ′` (the bridge), whose
     `□`-failure child serves (docs §12.56). -/
 noncomputable def mkChild (hF : ModalSys.Four = true) (N : GNetSt σ) (s : Node) :
-    (Σ l : List VarType, WFF σ (ctxOf l) 0) → GNetSt σ
+    (Σ l : List Entry, WFF σ (ctxOfE l) 0) → GNetSt σ
   | ⟨l, φ⟩ =>
       if h : l <:+ (N.st s).l then
         match φ with
         | .box ψ =>
-            if WFF.mono (ctxOf_le_of_suffix h) (.box ψ) ∈ (N.st s).M then N else
-              N.newChild s none ⟨childL (N.st s).l none .VTypeOne, complete
+            if WFF.mono (ctxOfE_le_of_suffix h) (.box ψ) ∈ (N.st s).M then N else
+              N.newChild s none ⟨childE (N.st s).l none .VTypeOne, complete
                 (childSeed hF (N.st s).l (N.st s).M (kContent_none _ .VTypeOne)
-                  (WFF.mono (ctxOf_le_of_suffix h).boxIn ψ).neg)⟩
+                  (WFF.mono (ctxOfE_le_of_suffix h).boxIn ψ).neg)⟩
                 (ofRen (gchildMap (N.st s).l none))
         | .dia x hx ψ =>
-            if hk : WFF.mono (ctxOf_le_of_suffix h) (.dia x hx ψ) ∈ (N.st s).M ∧
+            if hk : WFF.mono (ctxOfE_le_of_suffix h) (.dia x hx ψ) ∈ (N.st s).M ∧
                 ModalSys.keepOpt = false then
-              match hX : (ctxOf (N.st s).l).ref x with
+              match hX : (ctxOfE (N.st s).l).ref x with
               | some (.VTypeDia X) =>
-                  N.newChild s (some x) ⟨childL (N.st s).l (some x) X, complete
+                  N.newChild s (some x) ⟨childE (N.st s).l (some x) X, complete
                     (childSeed hF (N.st s).l (N.st s).M (k := some x)
                       ⟨fun _ e => by cases e; exact hX, fun _ _ => hk.2⟩
-                      (WFF.mono ((ctxOf_le_of_suffix h).diaIn x) ψ))⟩
+                      (WFF.mono ((ctxOfE_le_of_suffix h).diaIn x) ψ))⟩
                     (ofRen (gchildMap (N.st s).l (some x)))
               | _ => N
             else N
@@ -430,12 +440,12 @@ noncomputable def mkChild (hF : ModalSys.Four = true) (N : GNetSt σ) (s : Node)
       else N
 
 /-- A child's seed, completed, is a good edge. -/
-theorem childSeed_ok (hF : ModalSys.Four = true) {L : List VarType}
-    {M : Set (WFF σ (ctxOf L) 0)} (hM : Theory.IsMCS M) {k : Option VarSymb} {X : VarType}
-    (hk : KContent (ctxOf L) k X) {φ : WFF σ ((ctxOf L).kView k) 0}
+theorem childSeed_ok (hF : ModalSys.Four = true) {L : List Entry}
+    {M : Set (WFF σ (ctxOfE L) 0)} (hM : Theory.IsMCS M) {k : Option VarSymb} {X : VarType}
+    (hk : KContent (ctxOfE L) k X) {φ : WFF σ ((ctxOfE L).kView k) 0}
     (hφ : kDia k (kDecl_of_kContent hk) φ ∈ M) :
     Theory.IsMCS (complete (childSeed hF L M hk φ)) ∧
-      FwdData ⟨L, M⟩ ⟨childL L k X, complete (childSeed hF L M hk φ)⟩ k L
+      FwdData ⟨L, M⟩ ⟨childE L k X, complete (childSeed hF L M hk φ)⟩ k L
         (ofRen (gchildMap L k)) := by
   obtain ⟨hS, ht⟩ := complete_spec (gchild_consistent hF hM hk hφ)
   refine ⟨ht, List.suffix_refl _, kDecl_of_kContent hk, entOk_ofRen (itemOk_gchild hF L hk), ?_⟩
@@ -446,7 +456,7 @@ theorem childSeed_ok (hF : ModalSys.Four = true) {L : List VarType}
 /-- ⭐Creating a child preserves the invariants. -/
 theorem Good.mkChild
     (hF : ModalSys.Four = true) (hN : N.Good) {s : Node} (hs : N.Live s)
-    (o : Σ l : List VarType, WFF σ (ctxOf l) 0) : (N.mkChild hF s o).Good := by
+    (o : Σ l : List Entry, WFF σ (ctxOfE l) 0) : (N.mkChild hF s o).Good := by
   obtain ⟨l, φ⟩ := o
   simp only [GNetSt.mkChild]
   split_ifs with h
@@ -465,7 +475,7 @@ theorem Good.mkChild
         · split
           · rename_i X hX
             obtain ⟨ht, hf⟩ := childSeed_ok hF hM (k := some x) (φ :=
-              WFF.mono ((ctxOf_le_of_suffix h).diaIn x) ψ)
+              WFF.mono ((ctxOfE_le_of_suffix h).diaIn x) ψ)
               ⟨fun _ e => by cases e; exact hX, fun _ _ => hmem.2⟩ hmem.1
             exact hN.newChild hs ht hf
           · exact hN
@@ -492,68 +502,68 @@ theorem Good.mkChild
 
 /-- The seed of a lifted root, over every proof of the edge's data. -/
 noncomputable def liftSeedE
-    (hF : ModalSys.Four = true) (tp tk : NodeSt σ) (k : Option VarSymb)
-    (f : VarSymb → LEnt σ) {T : VarType} {a : Ann T} (t : Term σ (ctxOf tk.l) T a)
-    (hl : T.liftable = true) : Set (WFF σ ((ctxOf tp.l).insert (.free tp.l.length) T) 0) :=
-  {φ | ∃ (hk : KDecl (ctxOf tp.l) k) (hf : EntOk ((ctxOf tp.l).kView k) (ctxOf tk.l) f),
+    (hF : ModalSys.Four = true) (tp tk : GNodeSt σ) (k : Option VarSymb)
+    (f : VarSymb → LEnt σ) {T : VarType} {a : Ann T} (t : Term σ (ctxOfE tk.l) T a)
+    (hl : T.liftable = true) : Set (WFF σ ((ctxOfE tp.l).insert (.free tp.l.length) T) 0) :=
+  {φ | ∃ (hk : KDecl (ctxOfE tp.l) k) (hf : EntOk ((ctxOfE tp.l).kView k) (ctxOfE tk.l) f),
     φ ∈ liftSeed hF hl hk hf t tk.M}
 
 /-- What the lifted root's residual puts into the child. -/
-noncomputable def liftRealSet (hF : ModalSys.Four = true) (tp tk : NodeSt σ)
+noncomputable def liftRealSet (hF : ModalSys.Four = true) (tp tk : GNodeSt σ)
     (k : Option VarSymb) (f : VarSymb → LEnt σ) {T : VarType} {a : Ann T}
-    (t : Term σ (ctxOf tk.l) T a) (hl : T.liftable = true)
-    (Mp : Set (WFF σ (ctxOf (T :: tp.l)) 0)) : Set (WFF σ (ctxOf (T.lr :: tk.l)) 0) :=
-  {φ | ∃ (hk : KDecl (ctxOf tp.l) k) (hf : EntOk ((ctxOf tp.l).kView k) (ctxOf tk.l) f)
-    (ψ : WFF σ ((ctxOf (T :: tp.l)).kView k) 0),
-    kBox k (kDecl_mono (ctxOf_le_append [T] tp.l) hk) ψ ∈ Mp ∧
-      φ = gliftArrow hF (VarType.keepable_of_liftable hl) (kOld_of_kDecl hk) hf t ψ}
+    (t : Term σ (ctxOfE tk.l) T a) (hl : T.liftable = true)
+    (Mp : Set (WFF σ (ctxOfE (.decl T :: tp.l)) 0)) : Set (WFF σ (ctxOfE (.decl T.lr :: tk.l)) 0) :=
+  {φ | ∃ (hk : KDecl (ctxOfE tp.l) k) (hf : EntOk ((ctxOfE tp.l).kView k) (ctxOfE tk.l) f)
+    (ψ : WFF σ ((ctxOfE (.decl T :: tp.l)).kView k) 0),
+    kBox k (kDecl_mono (ctxOfE_le_append [.decl T] tp.l) hk) ψ ∈ Mp ∧
+      φ = gliftArrow hF (VarType.keepable_of_liftable hl) (kOld_of_kDeclE hk) hf t ψ}
 
 /-- The lifted parent. -/
 noncomputable def liftPar
-    (hF : ModalSys.Four = true) (tp tk : NodeSt σ) (k : Option VarSymb)
-    (f : VarSymb → LEnt σ) {T : VarType} {a : Ann T} (t : Term σ (ctxOf tk.l) T a)
-    (hl : T.liftable = true) : NodeSt σ :=
-  ⟨T :: tp.l, complete (WFF.weaken (ctxOf_fresh (l := tp.l) le_rfl).root T '' tp.M ∪
+    (hF : ModalSys.Four = true) (tp tk : GNodeSt σ) (k : Option VarSymb)
+    (f : VarSymb → LEnt σ) {T : VarType} {a : Ann T} (t : Term σ (ctxOfE tk.l) T a)
+    (hl : T.liftable = true) : GNodeSt σ :=
+  ⟨.decl T :: tp.l, complete (WFF.weaken (ctxOfE_fresh (l := tp.l) le_rfl).root T '' tp.M ∪
     liftSeedE hF tp tk k f t hl)⟩
 
 /-- The child grown by the lifted root's residual. -/
 noncomputable def liftChild
-    (hF : ModalSys.Four = true) (tp tk : NodeSt σ) (k : Option VarSymb)
-    (f : VarSymb → LEnt σ) {T : VarType} {a : Ann T} (t : Term σ (ctxOf tk.l) T a)
-    (hl : T.liftable = true) : NodeSt σ :=
-  ⟨T.lr :: tk.l, complete (WFF.mono (ctxOf_le_append [T.lr] tk.l) '' tk.M ∪
+    (hF : ModalSys.Four = true) (tp tk : GNodeSt σ) (k : Option VarSymb)
+    (f : VarSymb → LEnt σ) {T : VarType} {a : Ann T} (t : Term σ (ctxOfE tk.l) T a)
+    (hl : T.liftable = true) : GNodeSt σ :=
+  ⟨.decl T.lr :: tk.l, complete (WFF.mono (ctxOfE_le_append [.decl T.lr] tk.l) '' tk.M ∪
     liftRealSet hF tp tk k f t hl (liftPar hF tp tk k f t hl).M)⟩
 
 /-- ⭐One lift of a term along an edge whose parent is fully committed. -/
-theorem lift_ok (hF : ModalSys.Four = true) {tp tk : NodeSt σ} {k : Option VarSymb}
-    {f : VarSymb → LEnt σ} {T : VarType} {a : Ann T} (t : Term σ (ctxOf tk.l) T a)
+theorem lift_ok (hF : ModalSys.Four = true) {tp tk : GNodeSt σ} {k : Option VarSymb}
+    {f : VarSymb → LEnt σ} {T : VarType} {a : Ann T} (t : Term σ (ctxOfE tk.l) T a)
     (hl : T.liftable = true) (hp : Theory.IsMCS tp.M) (ht : Theory.IsMCS tk.M)
     (hd : FwdData tp tk k tp.l f) (hax : T.liftableR = false → ModalSys.T = false → AxOk tp.M) :
-    Theory.IsMCS (liftPar hF tp tk k f t hl).M ∧ Grows tp (liftPar hF tp tk k f t hl) ∧
-      Theory.IsMCS (liftChild hF tp tk k f t hl).M ∧ Grows tk (liftChild hF tp tk k f t hl) ∧
-      FwdData (liftPar hF tp tk k f t hl) (liftChild hF tp tk k f t hl) k (T :: tp.l)
+    Theory.IsMCS (liftPar hF tp tk k f t hl).M ∧ GGrows tp (liftPar hF tp tk k f t hl) ∧
+      Theory.IsMCS (liftChild hF tp tk k f t hl).M ∧ GGrows tk (liftChild hF tp tk k f t hl) ∧
+      FwdData (liftPar hF tp tk k f t hl) (liftChild hF tp tk k f t hl) k (.decl T :: tp.l)
         (gliftG f T tp.l.length (.inr ⟨tk.l, T, a, t⟩) (.free tk.l.length)) := by
   obtain ⟨_, hk, hf, htr⟩ := hd
   have hseed : liftSeedE hF tp tk k f t hl = liftSeed hF hl hk hf t tk.M := by
     ext φ
     exact ⟨fun ⟨_, _, h⟩ => h, fun h => ⟨hk, hf, h⟩⟩
   obtain ⟨hS₁, hmcs₁⟩ := complete_spec (show Theory.Consistent
-    (WFF.weaken (ctxOf_fresh (l := tp.l) le_rfl).root T '' tp.M ∪ liftSeedE hF tp tk k f t hl) by
+    (WFF.weaken (ctxOfE_fresh (l := tp.l) le_rfl).root T '' tp.M ∪ liftSeedE hF tp tk k f t hl) by
       rw [hseed]
       exact glift_consistent hF hl hp ht hk hf htr t hax)
   have hreal := gliftRealise_consistent hF hl ht hk hf t (M' := (liftPar hF tp tk k f t hl).M)
     hmcs₁ (fun φ h => hS₁ (Or.inr (hseed ▸ h)))
   obtain ⟨hS₂, hmcs₂⟩ := complete_spec (show Theory.Consistent
-    (WFF.mono (ctxOf_le_append [T.lr] tk.l) '' tk.M ∪
+    (WFF.mono (ctxOfE_le_append [.decl T.lr] tk.l) '' tk.M ∪
       liftRealSet hF tp tk k f t hl (liftPar hF tp tk k f t hl).M) from
     hreal.mono (by
       rintro φ (h | ⟨_, _, ψ, h₁, h₂⟩)
       · exact Or.inl h
       · exact Or.inr ⟨ψ, h₁, h₂⟩))
-  refine ⟨hmcs₁, ⟨⟨[T], rfl⟩, fun φ hφ => hS₁ (Or.inl ⟨φ, hφ, rfl⟩)⟩, hmcs₂,
-    ⟨⟨[T.lr], rfl⟩, fun φ hφ => hS₂ (Or.inl ⟨φ, hφ, rfl⟩)⟩, List.suffix_refl _,
-    kDecl_mono (ctxOf_le_append [T] tp.l) hk,
-    itemOk_gliftZ hF (VarType.keepable_of_liftable hl) (kOld_of_kDecl hk) hf t, ?_⟩
+  refine ⟨hmcs₁, ⟨⟨[.decl T], rfl⟩, fun φ hφ => hS₁ (Or.inl ⟨φ, hφ, rfl⟩)⟩, hmcs₂,
+    ⟨⟨[.decl T.lr], rfl⟩, fun φ hφ => hS₂ (Or.inl ⟨φ, hφ, rfl⟩)⟩, List.suffix_refl _,
+    kDecl_mono (ctxOfE_le_append [.decl T] tp.l) hk,
+    itemOk_gliftZ hF (VarType.keepable_of_liftable hl) (kOld_of_kDeclE hk) hf t, ?_⟩
   intro ψ hψ
   rw [WFF.mono_refl] at hψ
   exact hS₂ (Or.inr ⟨hk, hf, ψ, hψ, rfl⟩)
@@ -561,15 +571,15 @@ theorem lift_ok (hF : ModalSys.Four = true) {tp tk : NodeSt σ} {k : Option VarS
 /-- An address of the child `k` that its edge already names as a kept parent item, committed: a
     forward image, or the η-term of a lifted root (docs §3 5, names by origin). -/
 def KeepImage (N : GNetSt σ) (k : Node) (z : VarSymb) : Prop :=
-  ∃ v U, (ctxOf (N.fcl k)).kView (N.kind k) (.step v .keep) = some U ∧
+  ∃ v U, (ctxOfE (N.fcl k)).kView (N.kind k) (.step v .keep) = some U ∧
     (N.fmap k (.step v .keep) = .inl z ∨
-      ∃ (L : List VarType) (T : VarType) (hz : (ctxOf L).ref z = some T),
+      ∃ (L : List Entry) (T : VarType) (hz : (ctxOfE L).ref z = some T),
         N.fmap k (.step v .keep) = .inr ⟨L, T, _, Term.eta z T hz⟩)
 
 /-- ⭐**Names by origin** (N1, docs §3 5): under 5 a lift is the η-term of an address that the
     edge does not name yet, so every object of the child has exactly one origin. -/
 def OriginAdm (N : GNetSt σ) (k : Node) (e : LTerm σ) : Prop :=
-  ∃ (z : VarSymb) (T : VarType) (hz : (ctxOf e.1).ref z = some T),
+  ∃ (z : VarSymb) (T : VarType) (hz : (ctxOfE e.1).ref z = some T),
     e = ⟨e.1, T, _, Term.eta z T hz⟩ ∧ ¬ N.KeepImage k z
 
 open Classical in
@@ -586,11 +596,11 @@ noncomputable def lift
         if h : l <:+ (N.st []).l then
           if hl : T.liftableR = true then
             ((N.withSrc (liftPar hF N.src (N.st []) none (N.fmap [])
-                (Term.mono (ctxOf_le_of_suffix h) t) (VarType.liftable_of_R hl))).setSt []
-              (liftChild hF N.src (N.st []) none (N.fmap []) (Term.mono (ctxOf_le_of_suffix h) t)
-                (VarType.liftable_of_R hl))).setFwd [] (T :: N.src.l)
+                (Term.mono (ctxOfE_le_of_suffix h) t) (VarType.liftable_of_R hl))).setSt []
+              (liftChild hF N.src (N.st []) none (N.fmap []) (Term.mono (ctxOfE_le_of_suffix h) t)
+                (VarType.liftable_of_R hl))).setFwd [] (.decl T :: N.src.l)
               (gliftG (N.fmap []) T N.src.l.length
-                (.inr ⟨(N.st []).l, T, a, Term.mono (ctxOf_le_of_suffix h) t⟩)
+                (.inr ⟨(N.st []).l, T, a, Term.mono (ctxOfE_le_of_suffix h) t⟩)
                 (.free (N.st []).l.length))
           else N
         else N
@@ -602,12 +612,12 @@ noncomputable def lift
             if LiftAdm hF ⟨l, T, a, t⟩ ∧
                 (ModalSys.Five = true → N.OriginAdm (c :: p) ⟨l, T, a, t⟩) then
               ((N.setSt p (liftPar hF (N.st p) (N.st (c :: p)) (N.kind (c :: p)) (N.fmap (c :: p))
-                  (Term.mono (ctxOf_le_of_suffix h) t) hl)).setSt (c :: p)
+                  (Term.mono (ctxOfE_le_of_suffix h) t) hl)).setSt (c :: p)
                 (liftChild hF (N.st p) (N.st (c :: p)) (N.kind (c :: p)) (N.fmap (c :: p))
-                  (Term.mono (ctxOf_le_of_suffix h) t) hl)).setFwd
-                (c :: p) (T :: (N.st p).l)
+                  (Term.mono (ctxOfE_le_of_suffix h) t) hl)).setFwd
+                (c :: p) (.decl T :: (N.st p).l)
                 (gliftG (N.fmap (c :: p)) T (N.st p).l.length
-                  (.inr ⟨(N.st (c :: p)).l, T, a, Term.mono (ctxOf_le_of_suffix h) t⟩)
+                  (.inr ⟨(N.st (c :: p)).l, T, a, Term.mono (ctxOfE_le_of_suffix h) t⟩)
                   (.free (N.st (c :: p)).l.length))
             else N
           else N
@@ -626,7 +636,7 @@ theorem Good.lift
         have hd := hN.hub hb
         rw [hcl] at hd
         obtain ⟨hmp, hgp, hmk, hgk, hfd⟩ :=
-          lift_ok hF (Term.mono (ctxOf_le_of_suffix h) t) (VarType.liftable_of_R hl)
+          lift_ok hF (Term.mono (ctxOfE_le_of_suffix h) t) (VarType.liftable_of_R hl)
             (hN.srcMcs hb) (hN.mcs [] trivial) hd
             (fun h₁ _ => Bool.noConfusion (hl.symm.trans h₁))
         have hN₁ := hN.withSrc (fun _ => hgp) (fun _ => hmp)
@@ -643,11 +653,11 @@ theorem Good.lift
         unfold FwdOk at hd
         rw [hcl] at hd
         obtain ⟨hmp, hgp, hmk, hgk, hfd⟩ :=
-          lift_ok hF (Term.mono (ctxOf_le_of_suffix h) t) hl (hN.mcs p hk.1) (hN.mcs _ hk) hd
+          lift_ok hF (Term.mono (ctxOfE_le_of_suffix h) t) hl (hN.mcs p hk.1) (hN.mcs _ hk) hd
             (fun h₁ h₂ => hN.ax p hk.1 (VarType.axNeed_of hl h₁ h₂))
         have hN₁ := hN.setSt hk.1 hgp hmp
         have hk₁ : (N.setSt p (liftPar hF (N.st p) (N.st (c :: p)) (N.kind (c :: p))
-            (N.fmap (c :: p)) (Term.mono (ctxOf_le_of_suffix h) t) hl)).Live (c :: p) :=
+            (N.fmap (c :: p)) (Term.mono (ctxOfE_le_of_suffix h) t) hl)).Live (c :: p) :=
           (live_setSt _ _ _ _).mpr hk
         have hN₂ := hN₁.setSt hk₁ (by
           rw [setSt_ne _ _ (NetSt.ne_parent c p)]

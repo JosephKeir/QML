@@ -27,7 +27,7 @@ namespace GArrow
 open BArrow
 
 variable {σ : Signature} [Countable σ.FuncSyms] [Countable σ.RelSyms]
-  {hF : ModalSys.Four = true} {l₀ : List VarType} {M₀ : Set (WFF σ (ctxOf l₀) 0)}
+  {hF : ModalSys.Four = true} {l₀ : List Entry} {M₀ : Set (WFF σ (ctxOfE l₀) 0)}
 
 /-! ## Shape families -/
 
@@ -307,7 +307,8 @@ theorem cEnv_wf (s : GW hF M₀) (v : VarSymb) (T : VarType) :
   · rename_i h
     obtain ⟨hT, hM₀, hd⟩ := h
     obtain ⟨i, hi⟩ := id hd
-    exact annSh_eta_wf hT hM₀ hd (reach_ppath hi).1 T [] [] rfl rfl (fun _ h => by cases h)
+    exact annSh_eta_wf hT hM₀ hd (reach_ppathC inferInstance hi).1 T [] [] rfl rfl (fun _ h => by
+        cases h)
   · exact dsh_wf [] s T
 
 /-! ## Possible addresses read generically -/
@@ -352,7 +353,7 @@ theorem cEnv_dia_generic (hT : ModalSys.T = true) (hM₀ : Theory.IsMCS M₀) {s
     {y : VarSymb} {X : VarType} (hd : DeclAt s y (.VTypeDia X)) :
     cEnv s y (.VTypeDia X) = genDia s y X := by
   obtain ⟨i, hi⟩ := id hd
-  have hy := (reach_ppath hi).1
+  have hy := (reach_ppathC inferInstance hi).1
   rw [cEnv_decl hT hM₀ hd]
   simp only [Ann.eta_dia_of (show ModalSys.keepOpt = false by keepopt_off)]
   change Shp.dia (gLab s y) (annSh s (Ann.eta (.step y .dia) X)) = _

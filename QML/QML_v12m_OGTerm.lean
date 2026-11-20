@@ -29,7 +29,7 @@ namespace GArrow
 open BArrow
 
 variable {σ : Signature} [Countable σ.FuncSyms] [Countable σ.RelSyms]
-  {hF : ModalSys.Four = true} {l₀ : List VarType} {M₀ : Set (WFF σ (ctxOf l₀) 0)}
+  {hF : ModalSys.Four = true} {l₀ : List Entry} {M₀ : Set (WFF σ (ctxOfE l₀) 0)}
 
 variable (hT : ModalSys.T = true) (hO : ModalSys.Opt = true) (hM₀ : Theory.IsMCS M₀)
 
@@ -39,11 +39,11 @@ variable (hT : ModalSys.T = true) (hO : ModalSys.Opt = true) (hM₀ : Theory.IsM
     collapse onto the identity view, read at the name. -/
 noncomputable def ogrdC {s t : GW hF M₀} {P : List ℕ} {h : t.1 = nodeOf s.1 P} {x : VarSymb}
     (hm : OGMem hT hO hM₀ s t P h x) (i : ℕ) :
-    GTr σ ((ctxOf (glat t (pstg s t P h i))).kView (some (kw s t P h x)))
-      (ctxOf (glat t (max (pstg s t P h i) hm.name.i₀))) :=
+    GTr σ ((ctxOfE (glat t (pstg s t P h i))).kView (some (kw s t P h x)))
+      (ctxOfE (glat t (max (pstg s t P h i) hm.name.i₀))) :=
   .mono (((ogw hM₀ t).le (le_max_left _ _)).diaIn _)
     (.col (Ctx.collapses_diaIn_optInT' ⟨hT, hO, rfl⟩ ⟨_, hm.name.decl (le_max_right _ _)⟩)
-      (.rd hO (TCanon.readsNameIn hT hO (ctxOf_noTopAt _) (hm.name.decl (le_max_right _ _))
+      (.rd hO (TCanon.readsNameIn hT hO (ctxOfE_noTopAt _) (hm.name.decl (le_max_right _ _))
         (hm.name.declName (le_max_right _ _))) (.nil _)))
 
 variable {hT hO hM₀}
@@ -51,8 +51,8 @@ variable {hT hO hM₀}
 /-- A possible term's content: its kept translation, read at the name. -/
 theorem ogContent_eq {s t : GW hF M₀} {P : List ℕ} {h : t.1 = nodeOf s.1 P} {x : VarSymb}
     (hm : OGMem hT hO hM₀ s t P h x) {i : ℕ}
-    (hx : ∃ X, (ctxOf (glat s i)).ref x = some (.VTypeDia X)) {A : VarType} {a : Ann A}
-    (b : Term σ ((ctxOf (glat s i)).kView (some x)) A a) :
+    (hx : ∃ X, (ctxOfE (glat s i)).ref x = some (.VTypeDia X)) {A : VarType} {a : Ann A}
+    (b : Term σ ((ctxOfE (glat s i)).kView (some x)) A a) :
     ogContent hm hx b = (ogrdC hT hO hM₀ hm i).app (pTrXK hM₀ s t P h i x hx b).2 :=
   rfl
 
@@ -60,8 +60,8 @@ theorem ogContent_eq {s t : GW hF M₀} {P : List ℕ} {h : t.1 = nodeOf s.1 P} 
     name, as a chain. -/
 theorem ogContent_app {s t : GW hF M₀} {P : List ℕ} {h : t.1 = nodeOf s.1 P} {x : VarSymb}
     (hm : OGMem hT hO hM₀ s t P h x) {i : ℕ}
-    (hx : ∃ X, (ctxOf (glat s i)).ref x = some (.VTypeDia X)) {A : VarType} {a : Ann A}
-    (b : Term σ ((ctxOf (glat s i)).kView (some x)) A a) :
+    (hx : ∃ X, (ctxOfE (glat s i)).ref x = some (.VTypeDia X)) {A : VarType} {a : Ann A}
+    (b : Term σ ((ctxOfE (glat s i)).kView (some x)) A a) :
     ogContent hm hx b = ((ptrXKC hM₀ s t P h i x hx).comp (ogrdC hT hO hM₀ hm i)).app b := by
   rw [GTr.app_comp, ← pTrXK_app]
   rfl
@@ -80,14 +80,14 @@ variable [ModalSys.OGWeak]
 variable (hT hO hM₀) in
 /-- ⭐**Agreement through a chain**: every address reads as the denotation of its η-expansion
     translated by the chain. -/
-def OGAgree {Γ : Ctx} {w : GW hF M₀} {k : ℕ} (C : GTr σ Γ (ctxOf (glat w k)))
+def OGAgree {Γ : Ctx} {w : GW hF M₀} {k : ℕ} (C : GTr σ Γ (ctxOfE (glat w k)))
     (env : (ogmodel hF hT hO hM₀).Env Γ w) : Prop :=
   ∀ v T (hv : Γ.ref v = some T), env.ref v hv =
     ogtoDom hT hO hM₀ T w (ogden hT hO hM₀ w k (Ctx.Le.refl _) (C.app (Term.eta v T hv)).2)
       (ogdefinable_den _ _)
 
 /-- Agreement at the visible addresses gives agreement at every reachable one. -/
-theorem ogagree_of_raw {Γ : Ctx} {w : GW hF M₀} {k : ℕ} (C : GTr σ Γ (ctxOf (glat w k)))
+theorem ogagree_of_raw {Γ : Ctx} {w : GW hF M₀} {k : ℕ} (C : GTr σ Γ (ctxOfE (glat w k)))
     (env : (ogmodel hF hT hO hM₀).Env Γ w)
     (h : ∀ v T (hlp : v.lastProj = false) (hv : Γ v = some T), env v T hv =
       ogtoDom hT hO hM₀ T w (ogden hT hO hM₀ w k (Ctx.Le.refl _)
@@ -146,7 +146,7 @@ theorem ogagree_of_raw {Γ : Ctx} {w : GW hF M₀} {k : ℕ} (C : GTr σ Γ (ctx
           Bool.eq_false_iff.mpr hs) _
 
 /-- ⭐Agreement passes into `□` along an arrow, the chain growing by the arrow's path. -/
-theorem ogagree_boxPush {Γ : Ctx} {w : GW hF M₀} {k : ℕ} (C : GTr σ Γ (ctxOf (glat w k)))
+theorem ogagree_boxPush {Γ : Ctx} {w : GW hF M₀} {k : ℕ} (C : GTr σ Γ (ctxOfE (glat w k)))
     (env : (ogmodel hF hT hO hM₀).Env Γ w) (hag : OGAgree hT hO hM₀ C env) (a : GAcc hF M₀ w) :
     OGAgree hT hO hM₀ (C.box.comp (ptrC hM₀ w a.1 (pathOf a.2.down) (pathOf_eq a.2.down)
       (pathOf_ok a.2.down) k)) (env.boxPush a) := by
@@ -195,7 +195,7 @@ theorem ogagree_boxPush {Γ : Ctx} {w : GW hF M₀} {k : ℕ} (C : GTr σ Γ (ct
 
 /-- The `□` part of a witness's view reads, along an arrow of the witness's extent, as along the
     plain arrow: reading a `□` view's term at the name collapses it (`ogContent_box`). -/
-theorem ogagree_diaPush_box {Γ : Ctx} {w : GW hF M₀} {k : ℕ} (C : GTr σ Γ (ctxOf (glat w k)))
+theorem ogagree_diaPush_box {Γ : Ctx} {w : GW hF M₀} {k : ℕ} (C : GTr σ Γ (ctxOfE (glat w k)))
     (env : (ogmodel hF hT hO hM₀).Env Γ w) (hag : OGAgree hT hO hM₀ C env) {x : VarSymb}
     {X : VarType} (hr : Γ.ref x = some (.VTypeDia X)) (a : GAcc hF M₀ w)
     (hm : OGMem hT hO hM₀ w a.1 (pathOf a.2.down) (pathOf_eq a.2.down) (C.idx x))
@@ -217,7 +217,7 @@ theorem ogagree_diaPush_box {Γ : Ctx} {w : GW hF M₀} {k : ℕ} (C : GTr σ Γ
 
 /-- ⭐Agreement passes into `◇_x` along an arrow of `x`'s extent: the chain grows by the kept path
     and the reading at the name. -/
-theorem ogagree_diaPush {Γ : Ctx} {w : GW hF M₀} {k : ℕ} (C : GTr σ Γ (ctxOf (glat w k)))
+theorem ogagree_diaPush {Γ : Ctx} {w : GW hF M₀} {k : ℕ} (C : GTr σ Γ (ctxOfE (glat w k)))
     (env : (ogmodel hF hT hO hM₀).Env Γ w) (hag : OGAgree hT hO hM₀ C env) {x : VarSymb}
     {X : VarType} (hr : Γ.ref x = some (.VTypeDia X))
     (a : ((ogmodel hF hT hO hM₀).posEval (env.ref x hr)).1)
@@ -270,9 +270,9 @@ theorem ogagree_diaPush {Γ : Ctx} {w : GW hF M₀} {k : ℕ} (C : GTr σ Γ (ct
 
 mutual
   theorem interpFunc_ogtr : ∀ {Γ : Ctx} {n : ℕ} (g : Func σ Γ n) {w : GW hF M₀} {k : ℕ}
-      (C : GTr σ Γ (ctxOf (glat w k))) {env : (ogmodel hF hT hO hM₀).Env Γ w},
+      (C : GTr σ Γ (ctxOfE (glat w k))) {env : (ogmodel hF hT hO hM₀).Env Γ w},
       OGAgree hT hO hM₀ C env → ∀ (args : Fin n → (ogw hM₀ w).D)
-        (ts : Fin n → Term σ (ctxOf (glat w k)) .Var .var),
+        (ts : Fin n → Term σ (ctxOfE (glat w k)) .Var .var),
         (∀ j, args j = (ogw hM₀ w).cls k (ts j)) →
         Model.interpFunc env g args =
           (ogw hM₀ w).cls k (.func ((Spine.ofFn ts).fill (C.appF g)))
@@ -301,7 +301,7 @@ mutual
   /-- ⭐**The truth lemma for terms**: in an environment agreeing with a chain, a term's value is
       the denotation of its translation. -/
   theorem interp_ogtr : ∀ {Γ : Ctx} {A : VarType} {a : Ann A} (X : Term σ Γ A a) {w : GW hF M₀}
-      {k : ℕ} (C : GTr σ Γ (ctxOf (glat w k))) {env : (ogmodel hF hT hO hM₀).Env Γ w},
+      {k : ℕ} (C : GTr σ Γ (ctxOfE (glat w k))) {env : (ogmodel hF hT hO hM₀).Env Γ w},
       OGAgree hT hO hM₀ C env →
       Model.interp env X =
         ogtoDom hT hO hM₀ A w (ogden hT hO hM₀ w k (Ctx.Le.refl _) (C.app X).2)
@@ -367,7 +367,7 @@ end
 variable (hT hO hM₀) in
 /-- ⭐The canonical environment: every visible address denotes its η-expansion. -/
 noncomputable def ogcanonEnv (s : GW hF M₀) (i : ℕ) :
-    (ogmodel hF hT hO hM₀).Env (ctxOf (glat s i)) s where
+    (ogmodel hF hT hO hM₀).Env (ctxOfE (glat s i)) s where
   val v T hv := ogtoDom hT hO hM₀ T s (ogden hT hO hM₀ s i (Ctx.Le.refl _) (Term.eta v T
     ((Ctx.ref_nonproj _ (Ctx.Presented.noProjLast _ v T hv)).trans hv))) (ogdefinable_den _ _)
 
@@ -377,7 +377,7 @@ theorem ogagree_canon (s : GW hF M₀) (i : ℕ) :
 
 /-- ⭐**In an environment agreeing with the canonical one, a term's value is its denotation.** -/
 theorem interp_ogcanon {Γ : Ctx} {A : VarType} {a : Ann A} (t : Term σ Γ A a) {s : GW hF M₀}
-    {i : ℕ} {e : Γ.Le (ctxOf (glat s i))} {env : (ogmodel hF hT hO hM₀).Env Γ s}
+    {i : ℕ} {e : Γ.Le (ctxOfE (glat s i))} {env : (ogmodel hF hT hO hM₀).Env Γ s}
     (hag : Model.Env.Agree e env (ogcanonEnv hT hO hM₀ s i)) :
     Model.interp env t = ogtoDom hT hO hM₀ A s (ogden hT hO hM₀ s i e t) (ogdefinable_den e t) := by
   have hag' : OGAgree hT hO hM₀ (.mono e (.nil _)) env := fun v T hv => by

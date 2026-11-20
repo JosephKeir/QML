@@ -27,7 +27,7 @@ namespace GArrow
 open BArrow
 
 variable {σ : Signature} [Countable σ.FuncSyms] [Countable σ.RelSyms]
-  {hF : ModalSys.Four = true} {l₀ : List VarType} {M₀ : Set (WFF σ (ctxOf l₀) 0)} [ModalSys.NoOpt]
+  {hF : ModalSys.Four = true} {l₀ : List Entry} {M₀ : Set (WFF σ (ctxOfE l₀) 0)} [ModalSys.NoOpt]
 
 -- η-annotations read possible names' contents at `.dia` (`Ann.eta_dia`): where `NoOpt` is omitted,
 -- `keepOpt` off remains, a scope assumption (section variable, unused-variables linter off).
@@ -37,12 +37,12 @@ variable [ModalSys.KeepOff]
 
 /-- An address declared at some stage of a world, at a type. -/
 def DeclAt (s : GW hF M₀) (v : VarSymb) (T : VarType) : Prop :=
-  ∃ i, (ctxOf (glat s i)).ref v = some T
+  ∃ i, (ctxOfE (glat s i)).ref v = some T
 
 /-- A declared address keeps its declaration at later stages. -/
 theorem DeclAt.at_le (hM₀ : Theory.IsMCS M₀) {s : GW hF M₀} {v : VarSymb} {T : VarType} {i i' : ℕ}
-    (h : (ctxOf (glat s i)).ref v = some T) (hii : i ≤ i') : (ctxOf (glat s i')).ref v = some T :=
-  (ctxOf_le_of_suffix (gnet_lang_suffix hF hM₀ (by omega)
+    (h : (ctxOfE (glat s i)).ref v = some T) (hii : i ≤ i') : (ctxOfE (glat s i')).ref v = some T :=
+  (ctxOfE_le_of_suffix (gnet_lang_suffix hF hM₀ (by omega)
     (live_gbirth hF hM₀ s.2 (Nat.le_add_right _ i)))).ref h
 
 /-- An address is declared at one type. -/
@@ -802,8 +802,8 @@ theorem noProjHead_rep (m : ℕ) : NoProjHead (List.replicate m .keep) := by
 
 omit [ModalSys.NoOpt] in
 /-- Under T + 4 a view's items are its kept items. -/
-theorem boxItems_kept (hk : ModalSys.keepOnly = true) (l : List VarType) :
-    ∀ e ∈ boxItems l, ∃ w, e.1 = .step w .keep ∧ (ctxOf l).ref w = some e.2 ∧
+theorem boxItems_kept (hk : ModalSys.keepOnly = true) (l : List Entry) :
+    ∀ e ∈ boxItems l, ∃ w, e.1 = .step w .keep ∧ (ctxOfE l).ref w = some e.2 ∧
       e.2.keepable = true := by
   haveI : ModalSys.NoOpt := ⟨ModalSys.KeepOff.noOpt_of_keepOnly hk⟩
   intro e he
@@ -832,20 +832,20 @@ theorem keptTr_ok (hT : ModalSys.T = true) (hM₀ : Theory.IsMCS M₀) (t : GW h
   have hq' : Step.walkTy U q = some (.VTypeDia X) := (walkTy_keep hUk q).symm.trans hq
   have hok := gentOk_box hM₀ (t := stepW t c hb) ⟨c, rfl⟩ i (.step v .keep) U rfl
     (Ctx.boxIn_keep_of' hF hi hUk)
-  set Δ := ctxOf (glat (stepW t c hb) (glstg t (stepW t c hb) i)) with hΔ
+  set Δ := ctxOfE (glat (stepW t c hb) (glstg t (stepW t c hb) i)) with hΔ
   change (entOf Δ (fmapL hF M₀ (c :: t.1) (.step v .keep))).OkRef U at hok
   obtain ⟨m, q₀, rfl, hq0⟩ := keeps_decomp q
   have hq₀ : Step.walkTy U q₀ = some (.VTypeDia X) := (walkTy_keeps hUk m q₀).symm.trans hq'
   cases he : fmapL hF M₀ (c :: t.1) (.step v .keep) with
   | inl w =>
       rw [he] at hok
-      exact ⟨w, _, fun _ => rfl, (reach_ppath hok).1, ⟨U, X, ⟨_, hok⟩, hq⟩, rfl, id⟩
+      exact ⟨w, _, fun _ => rfl, (reach_ppathC inferInstance hok).1, ⟨U, X, ⟨_, hok⟩, hq⟩, rfl, id⟩
   | inr τ =>
       rw [he] at hok
       obtain ⟨e₀, hsuf, hadm, -, -, hτ⟩ :=
         fmapL_adm (h := he) (fun e => absurd e (List.cons_ne_nil _ _))
       obtain ⟨L, T₀, a₀, t₀⟩ := τ
-      have hle : (ctxOf L).Le Δ := by
+      have hle : (ctxOfE L).Le Δ := by
         by_contra hn
         rw [show entOf Δ (.inr ⟨L, T₀, a₀, t₀⟩) = .hide from dif_neg hn] at hok
         exact hok
@@ -855,7 +855,7 @@ theorem keptTr_ok (hT : ModalSys.T = true) (hM₀ : Theory.IsMCS M₀) (t : GW h
       have h₂ := eq_of_heq (Sigma.mk.inj hτ).2
       obtain ⟨rfl, h₃⟩ := Sigma.mk.inj h₂
       obtain ⟨rfl, -⟩ := Sigma.mk.inj (eq_of_heq h₃)
-      have hl' : (ctxOf l').Le Δ := (ctxOf_le_of_suffix hsuf).trans hle
+      have hl' : (ctxOfE l').Le Δ := (ctxOfE_le_of_suffix hsuf).trans hle
       simp only [entIdx]
       rcases hadm with hbt | ⟨z, Z, hz, he₀⟩ | ⟨-, z, Z, hz, _hk, he₀⟩ | ⟨-, z, A, hz, he₀⟩
       · -- the `□` view tuple
@@ -866,7 +866,7 @@ theorem keptTr_ok (hT : ModalSys.T = true) (hM₀ : Theory.IsMCS M₀) (t : GW h
           BTann id (boxItems l') by rw [itemsTm_ann]; rfl]
         obtain ⟨k, hkl, r, rfl, hr, hidx⟩ := bt_base hk (boxItems l') _ X hq0 hq₀
         obtain ⟨w, hw₁, hw₂, hw₃⟩ := boxItems_kept hk l' _ (List.getElem_mem hkl)
-        refine ⟨w, List.replicate m .keep ++ r, fun n => ?_, (reach_ppath hw₂).1,
+        refine ⟨w, List.replicate m .keep ++ r, fun n => ?_, (reach_ppathC inferInstance hw₂).1,
           ⟨_, X, ⟨_, hl'.ref hw₂⟩, ?_⟩, ?_, fun hnp => ?_⟩
         · rw [keeps_assoc, bt_keeps, hidx]
           change ((shiftN (n + m + 1) (boxItems l')[k].1).ext r).collapse _ = _
@@ -886,7 +886,7 @@ theorem keptTr_ok (hT : ModalSys.T = true) (hM₀ : Theory.IsMCS M₀) (t : GW h
         unfold etaTerm at he₀
         obtain ⟨rfl, h₄⟩ := Sigma.mk.inj (eq_of_heq (Sigma.mk.inj he₀).2)
         obtain ⟨rfl, -⟩ := Sigma.mk.inj (eq_of_heq h₄)
-        refine ⟨z, _, fun n => Ann.idxAt_eta _ z _ X ?_, (reach_ppath hz).1,
+        refine ⟨z, _, fun n => Ann.idxAt_eta _ z _ X ?_, (reach_ppathC inferInstance hz).1,
           ⟨_, X, ⟨_, hl'.ref hz⟩, hq⟩, rfl, id⟩
         rw [walkTy_keep rfl, walkTy_keeps rfl]
         exact hq'
@@ -902,7 +902,7 @@ theorem keptTr_ok (hT : ModalSys.T = true) (hM₀ : Theory.IsMCS M₀) (t : GW h
         rcases vt_base (boxItems l') Z q₀ X hq0 hq₀ with
           ⟨rfl, hidx⟩ | ⟨p, rfl, hp, hidx⟩ | ⟨k, hkl, r, rfl, hr, hidx⟩
         · -- the witness
-          refine ⟨z, List.replicate m .keep, fun n => ?_, (reach_ppath hz).1,
+          refine ⟨z, List.replicate m .keep, fun n => ?_, (reach_ppathC inferInstance hz).1,
             ⟨_, Z, ⟨_, hl'.ref hz⟩, ?_⟩, by rw [List.append_nil],
             fun _ => noProjHead_rep m⟩
           · rw [keeps_assoc, vt_keeps, hidx]
@@ -913,7 +913,8 @@ theorem keptTr_ok (hT : ModalSys.T = true) (hM₀ : Theory.IsMCS M₀) (t : GW h
               walkTy_keeps hzk]
             rfl
         · -- the witness's content
-          refine ⟨z, List.replicate m .keep ++ .dia :: p, fun n => ?_, (reach_ppath hz).1,
+          refine ⟨z, List.replicate m .keep ++ .dia :: p, fun n => ?_, (reach_ppathC inferInstance
+              hz).1,
             ⟨_, X, ⟨_, hl'.ref hz⟩, ?_⟩, ?_,
             fun _ => noProjHead_keeps m (noProjHead_cons (by decide) _)⟩
           · rw [keeps_assoc, vt_keeps, hidx]
@@ -926,7 +927,8 @@ theorem keptTr_ok (hT : ModalSys.T = true) (hM₀ : Theory.IsMCS M₀) (t : GW h
             simp [Step.levels_cons, Step.isProj]
         · -- an item
           obtain ⟨w, hw₁, hw₂, hw₃⟩ := boxItems_kept hk l' _ (List.getElem_mem hkl)
-          refine ⟨w, List.replicate m .keep ++ .keep :: r, fun n => ?_, (reach_ppath hw₂).1,
+          refine ⟨w, List.replicate m .keep ++ .keep :: r, fun n => ?_, (reach_ppathC inferInstance
+              hw₂).1,
             ⟨_, X, ⟨_, hl'.ref hw₂⟩, ?_⟩, ?_, fun _ => noProjHead_keeps m (noProjHead_cons rfl _)⟩
           · rw [keeps_assoc, vt_keeps, hidx]
             change (shiftN (n + m + 1) (boxItems l')[k].1).ext r = _
@@ -946,7 +948,7 @@ theorem keptTr_ok (hT : ModalSys.T = true) (hM₀ : Theory.IsMCS M₀) (t : GW h
         unfold etaBox at he₀
         obtain ⟨rfl, h₄⟩ := Sigma.mk.inj (eq_of_heq (Sigma.mk.inj he₀).2)
         obtain ⟨rfl, -⟩ := Sigma.mk.inj (eq_of_heq h₄)
-        refine ⟨z, _, fun n => Ann.idxAt_eta _ z _ X ?_, (reach_ppath hz).1,
+        refine ⟨z, _, fun n => Ann.idxAt_eta _ z _ X ?_, (reach_ppathC inferInstance hz).1,
           ⟨_, X, ⟨_, hl'.ref hz⟩, hq⟩, rfl, id⟩
         rw [walkTy_keep hUk, walkTy_keeps hUk]
         exact hq'
@@ -1033,19 +1035,20 @@ theorem keptTr_form (hT : ModalSys.T = true) (hM₀ : Theory.IsMCS M₀) (t : GW
   have hq' : Step.walkTy U q = some (.VTypeDia X₀) := (walkTy_keep hUk q).symm.trans hq
   have hok := gentOk_box hM₀ (t := stepW t c hb) ⟨c, rfl⟩ i (.step v .keep) U rfl
     (Ctx.boxIn_keep_of' hF hi hUk)
-  set Δ := ctxOf (glat (stepW t c hb) (glstg t (stepW t c hb) i)) with hΔ
+  set Δ := ctxOfE (glat (stepW t c hb) (glstg t (stepW t c hb) i)) with hΔ
   change (entOf Δ (fmapL hF M₀ (c :: t.1) (.step v .keep))).OkRef U at hok
   cases he : fmapL hF M₀ (c :: t.1) (.step v .keep) with
   | inl w =>
       rw [he] at hok
-      exact ⟨w, 0, [], [], q, true, rfl, rfl, .inl ⟨ppath_nil, ppath_nil⟩, (reach_ppath hok).1,
+      exact ⟨w, 0, [], [], q, true, rfl, rfl, .inl ⟨ppath_nil, ppath_nil⟩, (reach_ppathC
+          inferInstance hok).1,
         (fun h => by cases h), fun n' R' _ Y hY => ⟨rfl, rfl, U, Y, ⟨_, hok⟩, hY⟩⟩
   | inr τ =>
       rw [he] at hok
       obtain ⟨e₀, hsuf, hadm, -, -, hτ⟩ :=
         fmapL_adm (h := he) (fun e => absurd e (List.cons_ne_nil _ _))
       obtain ⟨L, T₀, a₀, t₀⟩ := τ
-      have hle : (ctxOf L).Le Δ := by
+      have hle : (ctxOfE L).Le Δ := by
         by_contra hn
         rw [show entOf Δ (.inr ⟨L, T₀, a₀, t₀⟩) = .hide from dif_neg hn] at hok
         exact hok
@@ -1055,7 +1058,7 @@ theorem keptTr_form (hT : ModalSys.T = true) (hM₀ : Theory.IsMCS M₀) (t : GW
       have h₂ := eq_of_heq (Sigma.mk.inj hτ).2
       obtain ⟨rfl, h₃⟩ := Sigma.mk.inj h₂
       obtain ⟨rfl, -⟩ := Sigma.mk.inj (eq_of_heq h₃)
-      have hl' : (ctxOf l').Le Δ := (ctxOf_le_of_suffix hsuf).trans hle
+      have hl' : (ctxOfE l').Le Δ := (ctxOfE_le_of_suffix hsuf).trans hle
       simp only [entIdx]
       obtain ⟨m, q₀, rfl, hq0⟩ := keeps_decomp q
       have hq₀ : Step.walkTy _ q₀ = some (.VTypeDia X₀) := (walkTy_keeps hUk m q₀).symm.trans hq'
@@ -1069,7 +1072,8 @@ theorem keptTr_form (hT : ModalSys.T = true) (hM₀ : Theory.IsMCS M₀) (t : GW
         obtain ⟨k, hkl, r, rfl, -, -⟩ := bt_base hk (boxItems l') _ X₀ hq0 hq₀
         obtain ⟨w, hw₁, hw₂, hw₃⟩ := boxItems_kept hk l' _ (List.getElem_mem hkl)
         refine ⟨w, m, .here :: itemPath k, [], r, true, by simp, ?_,
-          .inl ⟨fun x hx => ?_, ppath_nil⟩, (reach_ppath hw₂).1, (fun h => by cases h),
+          .inl ⟨fun x hx => ?_, ppath_nil⟩, (reach_ppathC inferInstance hw₂).1, (fun h => by cases
+              h),
           fun n' R' _ Y hY => ?_⟩
         · rw [Step.levels_cons, if_pos (show Step.here.isProj = true from rfl),
             levels_pp (itemPath_ppath k)]
@@ -1102,7 +1106,7 @@ theorem keptTr_form (hT : ModalSys.T = true) (hM₀ : Theory.IsMCS M₀) (t : GW
         obtain ⟨rfl, h₄⟩ := Sigma.mk.inj (eq_of_heq (Sigma.mk.inj he₀).2)
         obtain ⟨rfl, -⟩ := Sigma.mk.inj (eq_of_heq h₄)
         refine ⟨z, 0, [], [], _, true, rfl, rfl, .inl ⟨ppath_nil, ppath_nil⟩,
-          (reach_ppath hz).1, (fun h => by cases h), fun n' R' _ Y hY =>
+          (reach_ppathC inferInstance hz).1, (fun h => by cases h), fun n' R' _ Y hY =>
             ⟨Ann.idxAt_eta _ z _ Y ((walkTy_keep rfl _).symm.trans hY), Ann.idxAt_eta _ z _ Y hY,
               _, Y, ⟨_, hl'.ref hz⟩, hY⟩⟩
       · -- a view tuple
@@ -1118,7 +1122,7 @@ theorem keptTr_form (hT : ModalSys.T = true) (hM₀ : Theory.IsMCS M₀) (t : GW
           ⟨rfl, -⟩ | ⟨p, rfl, -, -⟩ | ⟨k, hkl, r, rfl, -, -⟩
         · -- the witness: all keeps
           refine ⟨z, m, [], [], [], false, by simp, rfl, .inl ⟨ppath_nil, ppath_nil⟩,
-            (reach_ppath hz).1, fun _ => ⟨rfl, rfl, rfl⟩, fun n' R' hR' Y _ => ?_⟩
+            (reach_ppathC inferInstance hz).1, fun _ => ⟨rfl, rfl, rfl⟩, fun n' R' hR' Y _ => ?_⟩
           obtain rfl := hR' rfl
           simp only [List.append_nil]
           refine ⟨?_, ?_, _, Z, ⟨_, hl'.ref hz⟩, ?_⟩
@@ -1138,7 +1142,7 @@ theorem keptTr_form (hT : ModalSys.T = true) (hM₀ : Theory.IsMCS M₀) (t : GW
           refine ⟨z, m, [.dia, .fst], [.dia], p, true, by simp, rfl,
             .inr ⟨[.fst], .dia, [], rfl, fun x hx => by
               rw [List.mem_singleton.mp hx]; rfl, rfl, rfl, ppath_nil⟩,
-            (reach_ppath hz).1, (fun h => by cases h), fun n' R' _ Y hY => ?_⟩
+            (reach_ppathC inferInstance hz).1, (fun h => by cases h), fun n' R' _ Y hY => ?_⟩
           have hR : Step.walkTy Z R' = some (.VTypeDia Y) := by
             rw [walkTy_keep hUk, List.append_assoc, walkTy_keeps hUk] at hY
             exact hY
@@ -1160,7 +1164,7 @@ theorem keptTr_form (hT : ModalSys.T = true) (hM₀ : Theory.IsMCS M₀) (t : GW
           obtain ⟨w, hw₁, hw₂, hw₃⟩ := boxItems_kept hk l' _ (List.getElem_mem hkl)
           refine ⟨w, m, .dia :: .snd :: itemPath k, [.keep], r, true, by simp, ?_,
             .inr ⟨.snd :: itemPath k, .keep, [], rfl, fun x hx => ?_, rfl, rfl, ppath_nil⟩,
-            (reach_ppath hw₂).1, (fun h => by cases h), fun n' R' _ Y hY => ?_⟩
+            (reach_ppathC inferInstance hw₂).1, (fun h => by cases h), fun n' R' _ Y hY => ?_⟩
           · simp [Step.levels, Step.isProj, levels_pp (itemPath_ppath k)]
           · rcases List.mem_cons.mp hx with rfl | hx
             · rfl
@@ -1196,7 +1200,7 @@ theorem keptTr_form (hT : ModalSys.T = true) (hM₀ : Theory.IsMCS M₀) (t : GW
         obtain ⟨rfl, h₄⟩ := Sigma.mk.inj (eq_of_heq (Sigma.mk.inj he₀).2)
         obtain ⟨rfl, -⟩ := Sigma.mk.inj (eq_of_heq h₄)
         refine ⟨z, 0, [], [], _, true, rfl, rfl, .inl ⟨ppath_nil, ppath_nil⟩,
-          (reach_ppath hz).1, (fun h => by cases h), fun n' R' _ Y hY =>
+          (reach_ppathC inferInstance hz).1, (fun h => by cases h), fun n' R' _ Y hY =>
             ⟨Ann.idxAt_eta _ z _ Y ((walkTy_keep hUk _).symm.trans hY), Ann.idxAt_eta _ z _ Y hY,
               _, Y, ⟨_, hl'.ref hz⟩, hY⟩⟩
 
@@ -1461,7 +1465,7 @@ theorem gMem_dk (hT : ModalSys.T = true) (hM₀ : Theory.IsMCS M₀) :
       exact (he 0 b.1 (Q ++ pathOf b.2.down) _).symm
 
 theorem not_declAt_junk (t : GW hF M₀) (T : VarType) : ¬ DeclAt t junkR T := fun ⟨_, h⟩ => by
-  obtain ⟨r, hr⟩ := (reach_ppath h).2
+  obtain ⟨r, hr⟩ := (reach_ppathC inferInstance h).2
   cases hr
 
 theorem not_typedAt_junk (t : GW hF M₀) (p : List Step) : ¬ TypedAt t junkR p :=
@@ -1586,7 +1590,7 @@ theorem noProjHead_of_dia {A X : VarType} {p : List Step}
 theorem kOk_of_typedAt {s : GW hF M₀} {r : VarSymb} {p : List Step} (h : TypedAt s r p) :
     KOk s r p ∧ NoProjHead p := by
   obtain ⟨A, ⟨i, hd⟩, X, hp⟩ := h
-  exact ⟨⟨(reach_ppath hd).1, _, X, ⟨i, hd⟩, (walkTy_keep rfl p).trans hp⟩,
+  exact ⟨⟨(reach_ppathC inferInstance hd).1, _, X, ⟨i, hd⟩, (walkTy_keep rfl p).trans hp⟩,
     noProjHead_of_dia hp⟩
 
 open Classical in

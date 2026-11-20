@@ -38,14 +38,14 @@ variable {σ : Signature}
 
 /-- An entry **names** `z`: it is `z`, or `z`'s η-term. -/
 def NamesE (e : LEnt σ) (z : VarSymb) : Prop :=
-  e = .inl z ∨ ∃ (L : List VarType) (T : VarType) (hz : (ctxOf L).ref z = some T),
+  e = .inl z ∨ ∃ (L : List Entry) (T : VarType) (hz : (ctxOfE L).ref z = some T),
     e = .inr ⟨L, T, _, Term.eta z T hz⟩
 
 /-- An edge names a child address, at an η-faithful type, by at most one committed kept parent
     item. -/
-def KeepInj (cl : List VarType) (k : Option VarSymb) (f : VarSymb → LEnt σ) : Prop :=
-  ∀ v v' U U' z, (ctxOf cl).kView k (.step v .keep) = some U →
-    (ctxOf cl).kView k (.step v' .keep) = some U' → U.etaInj = true → U'.etaInj = true →
+def KeepInj (cl : List Entry) (k : Option VarSymb) (f : VarSymb → LEnt σ) : Prop :=
+  ∀ v v' U U' z, (ctxOfE cl).kView k (.step v .keep) = some U →
+    (ctxOfE cl).kView k (.step v' .keep) = some U' → U.etaInj = true → U'.etaInj = true →
     NamesE (f (.step v .keep)) z → NamesE (f (.step v' .keep)) z → v = v'
 
 /-- ⭐**Names are unique** along every edge of a network. -/
@@ -177,7 +177,7 @@ theorem names_ref {Δ : Ctx} {e : LEnt σ} {U : VarType} (he : (entOf Δ e).OkRe
     (hn : NamesE e z) : Δ.ref z = some U := by
   rcases hn with rfl | ⟨L, T, hz, rfl⟩
   · exact he
-  · have hL : (ctxOf L).Le Δ := by
+  · have hL : (ctxOfE L).Le Δ := by
       by_contra hn
       rw [show entOf Δ (.inr ⟨L, T, _, Term.eta z T hz⟩) = .hide from dif_neg hn] at he
       exact he
@@ -204,30 +204,30 @@ theorem root_ext_inj {r r' : Root} {g g' : List Step}
   exact ⟨h₁, by simpa [VarSymb.path] using h₂⟩
 
 /-- A kept item's address: a declared root and a projection path walking to its keepable type. -/
-theorem keep_item_root {l : List VarType} {u : VarSymb} {U : VarType}
-    (h : (ctxOf l).boxIn (.step u .keep) = some U) :
+theorem keep_item_root {l : List Entry} {u : VarSymb} {U : VarType}
+    (h : (ctxOfE l).boxIn (.step u .keep) = some U) :
     ∃ r, u = (VarSymb.root (.free r)).ext u.path ∧ PPath u.path ∧
-      (rootTy l r).walk u.path = some U ∧ U.keepable = true := by
+      ((ctxOfE l).rootTy r).walk u.path = some U ∧ U.keepable = true := by
   obtain ⟨-, hu, hk⟩ := Ctx.boxIn_keep h
-  obtain ⟨hpp, -⟩ := reach_ppath hu
-  obtain ⟨r, hr, -, hroot⟩ := ref_rt hu
+  obtain ⟨hpp, -⟩ := reach_ppathC inferInstance hu
+  obtain ⟨r, hr, -, hroot⟩ := ref_rtE hu
   have he : u = (VarSymb.root (.free r)).ext u.path := by
     rw [← hr]
     exact VarSymb.eq_root_ext u
   refine ⟨r, he, hpp, ?_, hk⟩
-  have := Ctx.ref_ext_ppath (ctxOf l) u.path (.root u.rt) hpp
+  have := Ctx.ref_ext_ppath (ctxOfE l) u.path (.root u.rt) hpp
   rw [← VarSymb.eq_root_ext u, hu, hroot] at this
   simpa using this.symm
 
 /-- ⭐**A child's naming map is injective on kept items**: `gImg` keeps the root and moves the path
     by `gPath`. -/
-theorem keepInj_gchild (hF : ModalSys.Four = true) (l : List VarType) (kd : Option VarSymb) :
+theorem keepInj_gchild (hF : ModalSys.Four = true) (l : List Entry) (kd : Option VarSymb) :
     KeepInj l kd (ofRen (σ := σ) (gchildMap l kd)) := by
   intro v v' U U' z hv hv' _ _ hn hn'
   have hb := kView_boxIn' hv (by rintro ⟨_, _, _, h⟩; cases h)
   have hb' := kView_boxIn' hv' (by rintro ⟨_, _, _, h⟩; cases h)
   rw [ofRen, namesE_inl] at hn hn'
-  have hg : ∀ u : VarSymb, gchildMap l kd (.step u .keep) = gImg l id (.step u .keep) := by
+  have hg : ∀ u : VarSymb, gchildMap l kd (.step u .keep) = gImg (ctxOfE l) id (.step u .keep) := by
     intro u
     cases kd with
     | none => rfl
@@ -249,10 +249,10 @@ namespace GNetSt
 
 variable {N : GNetSt σ}
 
-theorem NamesInj.setSt (hI : N.NamesInj) (s : Node) (t : NodeSt σ) : (N.setSt s t).NamesInj :=
+theorem NamesInj.setSt (hI : N.NamesInj) (s : Node) (t : GNodeSt σ) : (N.setSt s t).NamesInj :=
   fun c p hk => hI c p ((live_setSt N s t _).mp hk)
 
-theorem NamesInj.setFwd (hI : N.NamesInj) {k : Node} {cl : List VarType}
+theorem NamesInj.setFwd (hI : N.NamesInj) {k : Node} {cl : List Entry}
     {f : VarSymb → LEnt σ} (hk : KeepInj cl (N.kind k) f) : (N.setFwd k cl f).NamesInj := by
   intro c p hl
   rw [live_setFwd] at hl
@@ -264,7 +264,7 @@ theorem NamesInj.setFwd (hI : N.NamesInj) {k : Node} {cl : List VarType}
     exact hI c p hl
 
 /-- The root's self-edge is not a child's. -/
-theorem NamesInj.setLoop (hI : N.NamesInj) {cl : List VarType} {f : VarSymb → LEnt σ} :
+theorem NamesInj.setLoop (hI : N.NamesInj) {cl : List Entry} {f : VarSymb → LEnt σ} :
     (N.setFwd [] cl f).NamesInj := by
   intro c p hl
   rw [live_setFwd] at hl
@@ -272,7 +272,7 @@ theorem NamesInj.setLoop (hI : N.NamesInj) {cl : List VarType} {f : VarSymb → 
   exact hI c p hl
 
 theorem NamesInj.henk (hI : N.NamesInj) (s : Node)
-    (o : Σ l : List VarType, WFF σ (ctxOf l) 0) : (N.henk s o).NamesInj := by
+    (o : Σ l : List Entry, WFF σ (ctxOfE l) 0) : (N.henk s o).NamesInj := by
   obtain ⟨l, φ⟩ := o
   simp only [GNetSt.henk]
   split_ifs
@@ -287,11 +287,11 @@ theorem NamesInj.henk (hI : N.NamesInj) (s : Node)
   · exact hI
 
 theorem NamesInj.henkSrc (hI : N.NamesInj) (s : Node)
-    (o : Σ l : List VarType, WFF σ (ctxOf l) 0) : (N.henkSrc s o).NamesInj :=
+    (o : Σ l : List Entry, WFF σ (ctxOfE l) 0) : (N.henkSrc s o).NamesInj :=
   fun c p hk => hI c p ((live_of_nch (N := N) (N' := N.henkSrc s o) rfl (c :: p)).mp hk)
 
 theorem NamesInj.newChild (hI : N.NamesInj) {s : Node} (hs : N.Live s) (kd : Option VarSymb)
-    (t : NodeSt σ) {f : VarSymb → LEnt σ} (hk : KeepInj (N.st s).l kd f) :
+    (t : GNodeSt σ) {f : VarSymb → LEnt σ} (hk : KeepInj (N.st s).l kd f) :
     (N.newChild s kd t f).NamesInj := by
   have hks : (N.nch s :: s : Node) ≠ s := NetSt.ne_parent _ s
   intro c p hl
@@ -308,7 +308,7 @@ theorem NamesInj.newChild (hI : N.NamesInj) {s : Node} (hs : N.Live s) (kd : Opt
     exact hk
 
 theorem NamesInj.mkChild (hF : ModalSys.Four = true) (hI : N.NamesInj) {s : Node} (hs : N.Live s)
-    (o : Σ l : List VarType, WFF σ (ctxOf l) 0) : (N.mkChild hF s o).NamesInj := by
+    (o : Σ l : List Entry, WFF σ (ctxOfE l) 0) : (N.mkChild hF s o).NamesInj := by
   obtain ⟨l, φ⟩ := o
   simp only [GNetSt.mkChild]
   split_ifs
@@ -328,16 +328,16 @@ end GNetSt
 
 /-- ⭐**Realising forward keeps names unique**: the new variable's kept items go to distinct
     addresses under the child's fresh variable, which no older entry names. -/
-theorem keepInj_gextF (hF : ModalSys.Four = true) {cl : List VarType} {k : Option VarSymb}
-    {f : VarSymb → LEnt σ} {tl : List VarType} (hkd : KOld k cl.length)
-    (hf : EntOk ((ctxOf cl).kView k) (ctxOf tl) f) (hold : KeepInj cl k f) (A : VarType) :
-    KeepInj (A :: cl) k (gextF f A cl.length tl.length) := by
+theorem keepInj_gextF (hF : ModalSys.Four = true) {cl : List Entry} {k : Option VarSymb}
+    {f : VarSymb → LEnt σ} {tl : List Entry} (hkd : KOld k cl.length)
+    (hf : EntOk ((ctxOfE cl).kView k) (ctxOfE tl) f) (hold : KeepInj cl k f) (A : VarType) :
+    KeepInj (.decl A :: cl) k (gextF f A cl.length tl.length) := by
   intro v v' U U' z hv hv' hU hU' hn hn'
   have fresh : ∀ {w : VarSymb} {W : VarType} {g : List Step},
-      (ctxOf cl).kView k (.step w .keep) = some W → w.rt ≠ .free cl.length →
+      (ctxOfE cl).kView k (.step w .keep) = some W → w.rt ≠ .free cl.length →
       NamesE (f (.step w .keep)) ((VarSymb.root (.free tl.length)).ext g) → False := by
     intro w W g hw _ hnw
-    obtain ⟨r, hr, hlt, -⟩ := ref_rt (names_ref (hf _ _ rfl hw) hnw)
+    obtain ⟨r, hr, hlt, -⟩ := ref_rtE (names_ref (hf _ _ rfl hw) hnw)
     rw [VarSymb.ext_rt] at hr
     cases hr
     omega
@@ -355,22 +355,38 @@ theorem keepInj_gextF (hF : ModalSys.Four = true) {cl : List VarType} {k : Optio
       rw [VarSymb.ext_rt, h₂] at this
       exact (Root.free.inj this).symm
     subst hrr hrr'
-    rw [rootTy_new] at hw hw'
+    rw [rootTyE_new] at hw hw'
     obtain ⟨-, eg⟩ := root_ext_inj (hn.trans hn'.symm)
     rw [hr, hr', gPath_keep_inj' hF A _ _ hp hp' hw hw' hk hk' eg]
   · rw [gextF_new h₁, namesE_inl] at hn
     rw [gextF_old h₂] at hn'
-    rw [kView_old h₂] at hv'
+    rw [kView_oldE h₂] at hv'
     exact (fresh hv' h₂ (hn ▸ hn')).elim
   · rw [gextF_old h₁] at hn
     rw [gextF_new h₂, namesE_inl] at hn'
-    rw [kView_old h₁] at hv
+    rw [kView_oldE h₁] at hv
     exact (fresh hv h₁ (hn' ▸ hn)).elim
   · rw [gextF_old h₁] at hn
     rw [gextF_old h₂] at hn'
-    rw [kView_old h₁] at hv
-    rw [kView_old h₂] at hv'
+    rw [kView_oldE h₁] at hv
+    rw [kView_oldE h₂] at hv'
     exact hold v v' U U' z hv hv' hU hU' hn hn'
+
+/-- A committed witness root adds no kept item. -/
+theorem keepInj_wit {cl : List Entry} {k : Option VarSymb} {f : VarSymb → LEnt σ} {X : VarType}
+    (hkk : KindOk k) (hold : KeepInj cl k f) : KeepInj (.wit X :: cl) k f :=
+  fun v v' U U' z hv hv' => hold v v' U U' z
+    ((Ctx.kView_addWit_ty (ctxOfE cl) cl.length X k hkk _).symm.trans hv)
+    ((Ctx.kView_addWit_ty (ctxOfE cl) cl.length X k hkk _).symm.trans hv')
+
+/-- ⭐Committing the next entry keeps names unique. -/
+theorem keepInj_grealMap (hF : ModalSys.Four = true) {ts tt : GNodeSt σ} {cl : List Entry}
+    {k : Option VarSymb} {f : VarSymb → LEnt σ} (hkd : KDecl (ctxOfE cl) k)
+    (hf : EntOk ((ctxOfE cl).kView k) (ctxOfE tt.l) f) (hold : KeepInj cl k f) :
+    KeepInj (nextE ts.l cl :: cl) k (GNetSt.grealMap ts tt cl f) := by
+  cases he : nextE ts.l cl with
+  | decl A => rw [GNetSt.grealMap_decl he]; exact keepInj_gextF hF (kOld_of_kDeclE hkd) hf hold A
+  | wit X => rw [GNetSt.grealMap_wit he]; exact keepInj_wit hkd.kind hold
 
 namespace GNetSt
 
@@ -389,8 +405,7 @@ theorem NamesInj.realF (hF : ModalSys.Four = true) (hN : N.Good)
       simp only [GNetSt.realF]
       split_ifs
       · obtain ⟨_, hkd, hf, _⟩ := hN.fwd c p hk
-        exact (hI.setSt _ _).setFwd
-          (keepInj_gextF hF (kOld_of_kDecl hkd) hf (hI c p hk) _)
+        exact (hI.setSt _ _).setFwd (keepInj_grealMap hF hkd hf (hI c p hk))
       · exact hI
 
 theorem NamesInj.iterate_realF (hF : ModalSys.Four = true) (k : Node) :
@@ -415,9 +430,9 @@ theorem NamesInj.catchUp (hF : ModalSys.Four = true) (hN : N.Good)
 end GNetSt
 
 /-- A lift's new kept items: the root itself and, under T, those of its `here` value. -/
-theorem lift_item_cases {cl : List VarType} {k : Option VarSymb} {T : VarType}
+theorem lift_item_cases {cl : List Entry} {k : Option VarSymb} {T : VarType}
     (hkd : KOld k cl.length) (hl : T.liftable = true) {v : VarSymb} {U : VarType}
-    (h₁ : v.rt = .free cl.length) (hv : (ctxOf (T :: cl)).kView k (.step v .keep) = some U) :
+    (h₁ : v.rt = .free cl.length) (hv : (ctxOfE (.decl T :: cl)).kView k (.step v .keep) = some U) :
     (v = .root (.free cl.length) ∧ U = T) ∨ ∃ A q, T = .VTypeBox A ∧ v.path = .here :: q ∧
       PPath q ∧ A.walk q = some U ∧ U.keepable = true := by
   obtain ⟨r, hr, hp, hw, hk⟩ := keep_item_root (kView_boxIn hkd h₁ hv)
@@ -426,7 +441,7 @@ theorem lift_item_cases {cl : List VarType} {k : Option VarSymb} {T : VarType}
     rw [VarSymb.ext_rt, h₁] at this
     exact (Root.free.inj this).symm
   subst hrr
-  rw [rootTy_new] at hw
+  rw [rootTyE_new] at hw
   cases hpath : v.path with
   | nil =>
       rw [hpath] at hr hw
@@ -464,13 +479,13 @@ theorem gliftG_res_here {f : VarSymb → LEnt σ} {T : VarType} {c : ℕ} {κ : 
 /-- ⭐**A guarded lift keeps names unique**: the new root's kept item names only the lifted address,
     which no committed item named; the residual's go to distinct addresses under the child's fresh
     variable, which nothing older names. -/
-theorem keepInj_gliftG (hF : ModalSys.Four = true) {cl tl : List VarType} {k : Option VarSymb}
+theorem keepInj_gliftG (hF : ModalSys.Four = true) {cl tl : List Entry} {k : Option VarSymb}
     {f : VarSymb → LEnt σ} (hold : KeepInj cl k f) (hkd : KOld k cl.length)
-    (hf : EntOk ((ctxOf cl).kView k) (ctxOf tl) f) {T : VarType} (hl : T.liftable = true)
-    {z : VarSymb} (hz : (ctxOf tl).ref z = some T)
-    (hfresh : ¬ ∃ v U, (ctxOf cl).kView k (.step v .keep) = some U ∧
+    (hf : EntOk ((ctxOfE cl).kView k) (ctxOfE tl) f) {T : VarType} (hl : T.liftable = true)
+    {z : VarSymb} (hz : (ctxOfE tl).ref z = some T)
+    (hfresh : ¬ ∃ v U, (ctxOfE cl).kView k (.step v .keep) = some U ∧
       NamesE (f (.step v .keep)) z) :
-    KeepInj (T :: cl) k (gliftG f T cl.length (.inr ⟨tl, T, _, Term.eta (σ := σ) z T hz⟩)
+    KeepInj (.decl T :: cl) k (gliftG f T cl.length (.inr ⟨tl, T, _, Term.eta (σ := σ) z T hz⟩)
       (.free tl.length)) := by
   have hκ : ∀ w, NamesE (σ := σ) (.inr ⟨tl, T, _, Term.eta z T hz⟩) w → T.etaInj = true →
       w = z := by
@@ -482,15 +497,15 @@ theorem keepInj_gliftG (hF : ModalSys.Four = true) {cl tl : List VarType} {k : O
       exact (eta_inj T hTe hz hw (eq_of_heq h4)).symm
   have hzf : ∀ g, z ≠ (VarSymb.root (.free tl.length)).ext g := by
     intro g e
-    obtain ⟨r, hr, hlt, -⟩ := ref_rt hz
+    obtain ⟨r, hr, hlt, -⟩ := ref_rtE hz
     rw [e, VarSymb.ext_rt] at hr
     cases hr
     omega
   have fresh : ∀ {w : VarSymb} {W : VarType} {g : List Step},
-      (ctxOf cl).kView k (.step w .keep) = some W →
+      (ctxOfE cl).kView k (.step w .keep) = some W →
       NamesE (f (.step w .keep)) ((VarSymb.root (.free tl.length)).ext g) → False := by
     intro w W g hw hnw
-    obtain ⟨r, hr, hlt, -⟩ := ref_rt (names_ref (hf _ _ rfl hw) hnw)
+    obtain ⟨r, hr, hlt, -⟩ := ref_rtE (names_ref (hf _ _ rfl hw) hnw)
     rw [VarSymb.ext_rt] at hr
     cases hr
     omega
@@ -514,7 +529,7 @@ theorem keepInj_gliftG (hF : ModalSys.Four = true) {cl tl : List VarType} {k : O
       have e := gPath_keep_inj' hF A q q' hpq hpq' hw₁ hw₂ hk₁ hk₂ eg
       rw [VarSymb.eq_root_ext v, VarSymb.eq_root_ext v', h₁, h₂, hq, hq', e]
   · rw [gliftG_old h₂] at hn'
-    rw [kView_old h₂] at hv'
+    rw [kView_oldE h₂] at hv'
     rcases lift_item_cases hkd hl h₁ hv with ⟨rfl, rfl⟩ | ⟨A, q, hA, hq, -, -, -⟩
     · rw [gliftG_keep] at hn
       obtain rfl := hκ w hn hU
@@ -523,7 +538,7 @@ theorem keepInj_gliftG (hF : ModalSys.Four = true) {cl tl : List VarType} {k : O
       subst hn
       exact (fresh hv' hn').elim
   · rw [gliftG_old h₁] at hn
-    rw [kView_old h₁] at hv
+    rw [kView_oldE h₁] at hv
     rcases lift_item_cases hkd hl h₂ hv' with ⟨rfl, rfl⟩ | ⟨A, q, hA, hq, -, -, -⟩
     · rw [gliftG_keep] at hn'
       obtain rfl := hκ w hn' hU'
@@ -533,8 +548,8 @@ theorem keepInj_gliftG (hF : ModalSys.Four = true) {cl tl : List VarType} {k : O
       exact (fresh hv hn).elim
   · rw [gliftG_old h₁] at hn
     rw [gliftG_old h₂] at hn'
-    rw [kView_old h₁] at hv
-    rw [kView_old h₂] at hv'
+    rw [kView_oldE h₁] at hv
+    rw [kView_oldE h₂] at hv'
     exact hold v v' U U' w hv hv' hU hU' hn hn'
 
 namespace GNetSt
@@ -560,7 +575,7 @@ theorem NamesInj.lift
         obtain ⟨-, h2⟩ := Sigma.mk.inj he
         obtain ⟨rfl, h3⟩ := Sigma.mk.inj (eq_of_heq h2)
         obtain ⟨rfl, h4⟩ := Sigma.mk.inj (eq_of_heq h3)
-        have hz' : (ctxOf l).ref z = some T := hz
+        have hz' : (ctxOfE l).ref z = some T := hz
         have ht : t = Term.eta z T hz' := eq_of_heq h4
         clear h4 h3 h2 he hz
         subst ht
@@ -569,12 +584,12 @@ theorem NamesInj.lift
         have hold := hI c p hk
         rw [hcl] at hold
         refine ((hI.setSt _ _).setSt _ _).setFwd ?_
-        change KeepInj (T :: (N.st p).l) (N.kind (c :: p)) (gliftG (N.fmap (c :: p)) T
+        change KeepInj (.decl T :: (N.st p).l) (N.kind (c :: p)) (gliftG (N.fmap (c :: p)) T
           (N.st p).l.length (.inr ⟨(N.st (c :: p)).l, T, _,
-            Term.mono (ctxOf_le_of_suffix h) (Term.eta z T hz')⟩)
+            Term.mono (ctxOfE_le_of_suffix h) (Term.eta z T hz')⟩)
           (.free (N.st (c :: p)).l.length))
         rw [Term.mono_eta]
-        refine keepInj_gliftG hF hold (kOld_of_kDecl hkd) hf hl _ ?_
+        refine keepInj_gliftG hF hold (kOld_of_kDeclE hkd) hf hl _ ?_
         rintro ⟨v, U, hv', hn⟩
         exact hnk ⟨v, U, hcl ▸ hv', hn⟩
       all_goals exact hI
@@ -608,7 +623,7 @@ theorem NamesInj.applyOp
       exact (hI.catchUp hF hN hk).lift hV hF hN' hk' n
     · exact hI
 
-theorem namesInj_init {l₀ : List VarType} (M₀ : Set (WFF σ (ctxOf l₀) 0)) :
+theorem namesInj_init {l₀ : List Entry} (M₀ : Set (WFF σ (ctxOfE l₀) 0)) :
     (init M₀).NamesInj := fun _ _ hk => nomatch init_live hk
 
 end GNetSt
@@ -616,21 +631,21 @@ end GNetSt
 /-- ⭐**Names are unique along every edge of every network of the chain** (under 5). -/
 theorem namesInj_gnet
     [Countable σ.FuncSyms] [Countable σ.RelSyms] (hV : ModalSys.Five = true)
-    (hF : ModalSys.Four = true) {l₀ : List VarType}
-    {M₀ : Set (WFF σ (ctxOf l₀) 0)} (hM₀ : Theory.IsMCS M₀) : ∀ n, (gnet hF M₀ n).NamesInj
+    (hF : ModalSys.Four = true) {l₀ : List Entry}
+    {M₀ : Set (WFF σ (ctxOfE l₀) 0)} (hM₀ : Theory.IsMCS M₀) : ∀ n, (gnet hF M₀ n).NamesInj
   | 0 => GNetSt.namesInj_init M₀
   | n + 1 =>
       (namesInj_gnet hV hF hM₀ n).applyOp hV hF (good_gnet hF hM₀ n) (gsched n)
 
 variable [Countable σ.FuncSyms] [Countable σ.RelSyms]
-  {hF : ModalSys.Four = true} {l₀ : List VarType} {M₀ : Set (WFF σ (ctxOf l₀) 0)}
+  {hF : ModalSys.Four = true} {l₀ : List Entry} {M₀ : Set (WFF σ (ctxOfE l₀) 0)}
 
 /-- ⭐**Names are unique in the limit** (`docs/v12-modal-extensions.md` §3 5, (N1)): two kept
     items of a parent that name one address of the child, at an η-faithful type, are one item. -/
 theorem names_unique (hV : ModalSys.Five = true)
     (hM₀ : Theory.IsMCS M₀) {s t : GW hF M₀} (h : GCh hF M₀ s t) {i i' : ℕ} {v v' z : VarSymb}
-    {U U' : VarType} (hv : (ctxOf (glat s i)).ref v = some U) (hkp : U.keepable = true)
-    (hv' : (ctxOf (glat s i')).ref v' = some U') (hkp' : U'.keepable = true)
+    {U U' : VarType} (hv : (ctxOfE (glat s i)).ref v = some U) (hkp : U.keepable = true)
+    (hv' : (ctxOfE (glat s i')).ref v' = some U') (hkp' : U'.keepable = true)
     (hU : U.etaInj = true) (hU' : U'.etaInj = true)
     (hn : NamesE (fmapL hF M₀ t.1 (.step v .keep)) z)
     (hn' : NamesE (fmapL hF M₀ t.1 (.step v' .keep)) z) : v = v' := by
@@ -638,11 +653,11 @@ theorem names_unique (hV : ModalSys.Five = true)
   set i₀ := max i i'
   have hsuf : ∀ {j : ℕ}, j ≤ i₀ → glat s j <:+ glat s i₀ := fun hj =>
     gnet_lang_suffix hF hM₀ (by omega) (live_gbirth hF hM₀ s.2 (Nat.le_add_right _ _))
-  have hv₀ := (ctxOf_le_of_suffix (hsuf (le_max_left i i'))).ref hv
-  have hv₀' := (ctxOf_le_of_suffix (hsuf (le_max_right i i'))).ref hv'
-  have hkv : (ctxOf (glat s i₀)).kView (lkd t) (.step v .keep) = some U :=
+  have hv₀ := (ctxOfE_le_of_suffix (hsuf (le_max_left i i'))).ref hv
+  have hv₀' := (ctxOfE_le_of_suffix (hsuf (le_max_right i i'))).ref hv'
+  have hkv : (ctxOfE (glat s i₀)).kView (lkd t) (.step v .keep) = some U :=
     (Ctx.le_boxIn_kView _ _) _ _ (Ctx.boxIn_keep_of' hF hv₀ hkp)
-  have hkv' : (ctxOf (glat s i₀)).kView (lkd t) (.step v' .keep) = some U' :=
+  have hkv' : (ctxOfE (glat s i₀)).kView (lkd t) (.step v' .keep) = some U' :=
     (Ctx.le_boxIn_kView _ _) _ _ (Ctx.boxIn_keep_of' hF hv₀' hkp')
   obtain ⟨hfcl, hag, -⟩ := gfwd_at hM₀ hc i₀
   have hlive : (gnet hF M₀ (grnd s t i₀)).Live (c :: s.1) :=
@@ -653,8 +668,8 @@ theorem names_unique (hV : ModalSys.Five = true)
   rw [hkind, ← hc] at hinj
   rw [← hag _ _ hkv] at hn
   rw [← hag _ _ hkv'] at hn'
-  exact hinj v v' U U' z (((ctxOf_le_of_suffix hfcl).kView _) _ _ hkv)
-    (((ctxOf_le_of_suffix hfcl).kView _) _ _ hkv') hU hU' hn hn'
+  exact hinj v v' U U' z (((ctxOfE_le_of_suffix hfcl).kView _) _ _ hkv)
+    (((ctxOfE_le_of_suffix hfcl).kView _) _ _ hkv') hU hU' hn hn'
 
 end GArrow
 

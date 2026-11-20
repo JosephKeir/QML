@@ -28,7 +28,7 @@ namespace GArrow
 open BArrow
 
 variable {σ : Signature} [Countable σ.FuncSyms] [Countable σ.RelSyms]
-  {hF : ModalSys.Four = true} {l₀ : List VarType} {M₀ : Set (WFF σ (ctxOf l₀) 0)}
+  {hF : ModalSys.Four = true} {l₀ : List Entry} {M₀ : Set (WFF σ (ctxOfE l₀) 0)}
 
 section Flags
 
@@ -255,7 +255,7 @@ omit [ModalSys.GrowSys] in
     the parent, and its translation into the child (`gltrX`) is a `Here` atom about `wit t x`. -/
 theorem grealised_wit (hT : ModalSys.T = true) {s t : GW hF M₀} (h : GCh hF M₀ s t)
     {x : VarSymb} (hkd : lkd t = some x) (i : ℕ) {X : VarType}
-    (hx : (ctxOf (glat s i)).ref x = some (.VTypeDia X)) :
+    (hx : (ctxOfE (glat s i)).ref x = some (.VTypeDia X)) :
     (gw hM₀ t).Realised (wit t x) := by
   have hmem : WFF.hereKeep hT hF x ⟨X, hx⟩ (Term.eta (.step x .dia) X (Ctx.ref_diaIn_of hx)) ∈
       (gw hM₀ s).M i :=
@@ -312,8 +312,8 @@ omit [ModalSys.GrowSys] in
 /-- ⭐A realised witness's possible object has its realisation as content here (B's
     `mem_here_real`). -/
 theorem gmem_here_real {s : GW hF M₀} {x : VarSymb} (hr : (gw hM₀ s).Realised x) {i : ℕ}
-    {X : VarType} (hx : (ctxOf (glat s i)).ref x = some (.VTypeDia X)) {A : VarType} {β : Ann A}
-    (bd : Term σ ((ctxOf (glat s i)).diaIn x) A β) :
+    {X : VarType} (hx : (ctxOfE (glat s i)).ref x = some (.VTypeDia X)) {A : VarType} {β : Ann A}
+    (bd : Term σ ((ctxOfE (glat s i)).diaIn x) A β) :
     WFF.here hr.T (Term.mono (gle hM₀ s (le_max_left i hr.data.i₀)) (Term.diatm x ⟨X, hx⟩ bd))
         (grealT hr (Ctx.Le.refl _) ⟨X, hx⟩ bd).2 ∈ (gw hM₀ s).M (max i hr.data.i₀) :=
   Canon.mem_here_datum hr.data (le_max_left _ _) (le_max_right _ _) hx bd
@@ -321,9 +321,9 @@ theorem gmem_here_real {s : GW hF M₀} {x : VarSymb} (hr : (gw hM₀ s).Realise
 omit [ModalSys.GrowSys] in
 /-- ⭐**A `Here` atom relates the witness's realisation to its term** (B's `rel_here`). -/
 theorem grel_here {s : GW hF M₀} {A : VarType} (hT : ModalSys.T = true) {i : ℕ} {x : VarSymb}
-    (hx : ∃ X, (ctxOf (glat s i)).ref x = some (.VTypeDia X)) {β : Ann A}
-    (bd : Term σ ((ctxOf (glat s i)).diaIn x) A β) {a : Ann A}
-    (t : Term σ (ctxOf (glat s i)) A a) (hr : (gw hM₀ s).Realised x)
+    (hx : ∃ X, (ctxOfE (glat s i)).ref x = some (.VTypeDia X)) {β : Ann A}
+    (bd : Term σ ((ctxOfE (glat s i)).diaIn x) A β) {a : Ann A}
+    (t : Term σ (ctxOfE (glat s i)) A a) (hr : (gw hM₀ s).Realised x)
     (hmem : WFF.here hT (Term.diatm x hx bd) t ∈ (gw hM₀ s).M i) :
     (⟨max i hr.data.i₀, _, (grealT hr (Ctx.Le.refl _) hx bd).2⟩ :
       Canon.DTerm (gw hM₀ s).sys (gw hM₀ s).T A).Rel ⟨i, a, t⟩ := by
@@ -339,7 +339,7 @@ theorem grel_here {s : GW hF M₀} {A : VarType} (hT : ModalSys.T = true) {i : �
 omit [ModalSys.GrowSys] in
 /-- A term and its lift to a later stage denote alike. -/
 theorem grden_lift {s : GW hF M₀} {i K : ℕ} (h : i ≤ K) {A : VarType} {a : Ann A}
-    (t : Term σ (ctxOf (glat s i)) A a) :
+    (t : Term σ (ctxOfE (glat s i)) A a) :
     grden hM₀ s K (Ctx.Le.refl _) (Term.mono (gle hM₀ s h) t) =
       grden hM₀ s i (Ctx.Le.refl _) t := by
   rw [grden_mono]
@@ -349,16 +349,16 @@ omit [ModalSys.GrowSys] in
 /-- ⭐The realised content of the witness's own content address is the datum's content (B's
     `rden_realTerm_eta`). -/
 theorem grden_grealT_eta {s : GW hF M₀} {x : VarSymb} (hr : (gw hM₀ s).Realised x) {k : ℕ}
-    (hx : ∃ X, (ctxOf (glat s k)).ref x = some (.VTypeDia X))
-    (hdia : ((ctxOf (glat s k)).diaIn x).ref (.step x .dia) = some hr.data.A) :
+    (hx : ∃ X, (ctxOfE (glat s k)).ref x = some (.VTypeDia X))
+    (hdia : ((ctxOfE (glat s k)).diaIn x).ref (.step x .dia) = some hr.data.A) :
     grden hM₀ s _ (Ctx.Le.refl _)
         (grealT hr (Ctx.Le.refl _) hx (Term.eta (.step x .dia) hr.data.A hdia)).2 =
       grden hM₀ s hr.data.i₀ (Ctx.Le.refl _) hr.data.t₀ := by
-  have hdecl : (ctxOf (glat s (max k hr.data.i₀))).ref x = some (.VTypeDia hr.data.A) :=
+  have hdecl : (ctxOfE (glat s (max k hr.data.i₀))).ref x = some (.VTypeDia hr.data.A) :=
     hr.data.hdeclOf _ (hx.imp fun _ h => (gle hM₀ s (le_max_left _ _)).ref h)
   have hmono : (⟨_, Term.mono (((Ctx.Le.refl _).trans (gle hM₀ s (le_max_left _ _))).diaIn x)
       (Term.eta (.step x .dia) hr.data.A hdia)⟩ : Σ z : Ann hr.data.A,
-        Term σ ((ctxOf (glat s (max k hr.data.i₀))).diaIn x) hr.data.A z) =
+        Term σ ((ctxOfE (glat s (max k hr.data.i₀))).diaIn x) hr.data.A z) =
       ⟨_, Term.eta (.step x .dia) hr.data.A (Ctx.ref_diaIn_of hdecl)⟩ := by
     rw [Term.mono_eta]
   simp only [grealT]
@@ -371,13 +371,13 @@ theorem grden_grealT_eta {s : GW hF M₀} {x : VarSymb} (hr : (gw hM₀ s).Reali
 omit [ModalSys.GrowSys] in
 /-- `grden_grealT_eta` at `x`'s content (`VarSymb.content`, `x.dia` here: `Opt` is off). -/
 theorem grden_grealT_eta_content {s : GW hF M₀} {x : VarSymb} (hr : (gw hM₀ s).Realised x)
-    {k : ℕ} (hx : ∃ X, (ctxOf (glat s k)).ref x = some (.VTypeDia X))
-    (hdia : ((ctxOf (glat s k)).diaIn x).ref x.content = some hr.data.A) :
+    {k : ℕ} (hx : ∃ X, (ctxOfE (glat s k)).ref x = some (.VTypeDia X))
+    (hdia : ((ctxOfE (glat s k)).diaIn x).ref x.content = some hr.data.A) :
     grden hM₀ s _ (Ctx.Le.refl _)
         (grealT hr (Ctx.Le.refl _) hx (Term.eta x.content hr.data.A hdia)).2 =
       grden hM₀ s hr.data.i₀ (Ctx.Le.refl _) hr.data.t₀ := by
   have key : ∀ (c : VarSymb) (_ : c = .step x .dia)
-      (h : ((ctxOf (glat s k)).diaIn x).ref c = some hr.data.A),
+      (h : ((ctxOfE (glat s k)).diaIn x).ref c = some hr.data.A),
       grden hM₀ s _ (Ctx.Le.refl _) (grealT hr (Ctx.Le.refl _) hx (Term.eta c hr.data.A h)).2 =
         grden hM₀ s hr.data.i₀ (Ctx.Le.refl _) hr.data.t₀ := by
     intro c hc h
@@ -389,12 +389,12 @@ omit [ModalSys.GrowSys] in
 /-- ⭐The content, along the world's own arrow, of the possible object a realised witness names:
     what its datum's content denotes (B's `rden_eta_real`). -/
 theorem grden_eta_real {s : GW hF M₀} {x : VarSymb} (hr : (gw hM₀ s).Realised x) {k : ℕ}
-    (hdecl : (ctxOf (glat s k)).ref x = some (.VTypeDia hr.data.A)) (hm) :
+    (hdecl : (ctxOfE (glat s k)).ref x = some (.VTypeDia hr.data.A)) (hm) :
     (grden hM₀ s k (Ctx.Le.refl _) (Term.eta x (.VTypeDia hr.data.A) hdecl)).c
         ⟨⟨s, ⟨grefl hr.T s⟩⟩, hm⟩ = grden hM₀ s hr.data.i₀ (Ctx.Le.refl _) hr.data.t₀ := by
   -- `x`'s content is `x.dia` (`Opt` is off)
   suffices key : ∀ (e : VarSymb) (_ : e = x.content)
-      (h : ((ctxOf (glat s k)).diaIn x).ref e = some hr.data.A)
+      (h : ((ctxOfE (glat s k)).diaIn x).ref e = some hr.data.A)
       (hm' : (⟨s, ⟨grefl hr.T s⟩⟩ : GAcc hF M₀ s) ∈
         (grden hM₀ s k (Ctx.Le.refl _) (Term.diatm x ⟨_, hdecl⟩ (Term.eta e hr.data.A h))).E),
       (grden hM₀ s k (Ctx.Le.refl _) (Term.diatm x ⟨_, hdecl⟩ (Term.eta e hr.data.A h))).c

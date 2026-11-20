@@ -62,12 +62,13 @@ theorem ppath_lPath (T : VarType) (q : List Step) (s : Step) : PPath (lPath T q 
   · exact fun _ h => by cases h
 
 /-- ⭐A residual item of a liftable root lands at its type. -/
-theorem ref_lItem (hF : ModalSys.Four = true) {L : List VarType} {Δ : Ctx} {ρ : Root} {r : ℕ}
-    {u : VarSymb} {s : Step} {T : VarType} (hT : (rootTy L r).keepable = true)
-    (h : (ctxOf L).boxIn (.step u s) = some T) (hr : u.rt = .free r)
-    (hnk : ¬ (u = .root (.free r) ∧ s = .keep)) (hz : Δ.ref (.root ρ) = some (rootTy L r).lr) :
-    Δ.ref ((VarSymb.root ρ).ext (lPath (rootTy L r) u.path s)) = some T := by
-  obtain ⟨U, hU, hs⟩ : ∃ U, (ctxOf L).ref u = some U ∧
+theorem ref_lItem (hF : ModalSys.Four = true) {L : List Entry} {Δ : Ctx} {ρ : Root} {r : ℕ}
+    {u : VarSymb} {s : Step} {T : VarType} (hT : ((ctxOfE L).rootTy r).keepable = true)
+    (h : (ctxOfE L).boxIn (.step u s) = some T) (hr : u.rt = .free r)
+    (hnk : ¬ (u = .root (.free r) ∧ s = .keep)) (hz : Δ.ref (.root ρ) = some ((ctxOfE L).rootTy
+        r).lr) :
+    Δ.ref ((VarSymb.root ρ).ext (lPath ((ctxOfE L).rootTy r) u.path s)) = some T := by
+  obtain ⟨U, hU, hs⟩ : ∃ U, (ctxOfE L).ref u = some U ∧
       ((s = .box ∧ ModalSys.keepOnly = false ∧ U = .VTypeBox T) ∨
         (s = .keep ∧ U = T ∧ T.keepable = true)) := by
     cases s with
@@ -78,15 +79,15 @@ theorem ref_lItem (hF : ModalSys.Four = true) {L : List VarType} {Δ : Ctx} {ρ 
         obtain ⟨-, hu, hT⟩ := Ctx.boxIn_keep h
         exact ⟨_, hu, Or.inr ⟨rfl, rfl, hT⟩⟩
     | _ => cases h
-  have hp := (reach_ppath hU).1
-  obtain ⟨r', hr', -, hR⟩ := ref_rt hU
+  have hp := (reach_ppathC inferInstance hU).1
+  obtain ⟨r', hr', -, hR⟩ := ref_rtE hU
   rw [hr] at hr'
   cases hr'
-  have hwalk : (rootTy L r).walk u.path = some U := by
-    have e := Ctx.ref_ext_ppath (ctxOf L) u.path (.root u.rt) hp
+  have hwalk : ((ctxOfE L).rootTy r).walk u.path = some U := by
+    have e := Ctx.ref_ext_ppath (ctxOfE L) u.path (.root u.rt) hp
     rw [← VarSymb.eq_root_ext u, hU, hR] at e
     exact e.symm
-  generalize rootTy L r = R at hT hwalk hz ⊢
+  generalize (ctxOfE L).rootTy r = R at hT hwalk hz ⊢
   match hq : u.path, hp, hwalk with
   | [], _, hwalk =>
       cases hwalk
@@ -127,28 +128,28 @@ theorem okRef_entOf_inl {Δ : Ctx} {w : VarSymb} {T : VarType} (h : Δ.ref w = s
     (entOf (σ := σ) Δ (.inl w)).OkRef T := h
 
 open Classical in
-theorem entOf_tm {Δ : Ctx} {l : List VarType} {T : VarType} {a : Ann T}
-    (h : (ctxOf l).Le Δ) (t : Term σ (ctxOf l) T a) :
+theorem entOf_tm {Δ : Ctx} {l : List Entry} {T : VarType} {a : Ann T}
+    (h : (ctxOfE l).Le Δ) (t : Term σ (ctxOfE l) T a) :
     entOf Δ (.inr ⟨l, T, a, t⟩) = .tm (Term.mono h t) := dif_pos h
 
-theorem okRef_entOf_tm {Δ : Ctx} {l : List VarType} {T : VarType} {a : Ann T}
-    (h : (ctxOf l).Le Δ) (t : Term σ (ctxOf l) T a) :
+theorem okRef_entOf_tm {Δ : Ctx} {l : List Entry} {T : VarType} {a : Ann T}
+    (h : (ctxOfE l).Le Δ) (t : Term σ (ctxOfE l) T a) :
     (entOf Δ (.inr ⟨l, T, a, t⟩)).OkRef T := by
   rw [entOf_tm h t]
   rfl
 
 /-- The address of a reachable item's image has a free root. -/
-theorem rt_free_of_ref {l : List VarType} {w : VarSymb} {T : VarType}
-    (h : (ctxOf l).ref w = some T) : ∃ r, w.rt = .free r :=
-  (reach_ppath h).2
+theorem rt_free_of_ref {l : List Entry} {w : VarSymb} {T : VarType}
+    (h : (ctxOfE l).ref w = some T) : ∃ r, w.rt = .free r :=
+  (reach_ppathC inferInstance h).2
 
 open Classical in
 /-- ⭐An entry over `L`, sent on by a substitution renaming every free-rooted address as itself,
     is the entry again. -/
-theorem sim_comp_entOf {L : List VarType} {Δ Δ' : Ctx} (h₁ : (ctxOf L).Le Δ)
-    (h₂ : (ctxOf L).Le Δ') {ι : VarSymb → VarSymb} (θ : Subst σ Δ') (hθ : Subst.Ok Δ θ)
+theorem sim_comp_entOf {L : List Entry} {Δ Δ' : Ctx} (h₁ : (ctxOfE L).Le Δ)
+    (h₂ : (ctxOfE L).Le Δ') {ι : VarSymb → VarSymb} (θ : Subst σ Δ') (hθ : Subst.Ok Δ θ)
     (hc : Subst.Coh ι Δ θ) (hid : ∀ w : VarSymb, (∃ r, w.rt = .free r) → θ.at w = .ren w)
-    {e : LEnt σ} {T : VarType} (he : (entOf (ctxOf L) e).OkRef T) :
+    {e : LEnt σ} {T : VarType} (he : (entOf (ctxOfE L) e).OkRef T) :
     SubE.Sim T (entOf Δ' e) ((entOf Δ e).comp θ hθ hc) := by
   match e, he with
   | .inl w, he =>
@@ -156,9 +157,9 @@ theorem sim_comp_entOf {L : List VarType} {Δ Δ' : Ctx} (h₁ : (ctxOf L).Le Δ
       rw [hid w (rt_free_of_ref he)]
       exact .refl _
   | .inr ⟨l, U, a, t⟩, he =>
-      have hl : (ctxOf l).Le (ctxOf L) := by
+      have hl : (ctxOfE l).Le (ctxOfE L) := by
         by_contra hn
-        change (if h : (ctxOf l).Le (ctxOf L) then SubE.tm (Term.mono h t) else .hide).OkRef T
+        change (if h : (ctxOfE l).Le (ctxOfE L) then SubE.tm (Term.mono h t) else .hide).OkRef T
           at he
         rw [dif_neg hn] at he
         exact he
@@ -210,10 +211,10 @@ theorem gliftG_old {f : VarSymb → LEnt σ} {T : VarType} {c : ℕ} {κ : LEnt 
 
 /-- ⭐The entry map of a lift types the new view. -/
 theorem itemOk_gliftG (hF : ModalSys.Four = true) {k : Option VarSymb} {T : VarType}
-    {ls : List VarType} {Δ : Ctx} (hT : T.keepable = true) (hk : KOld k ls.length)
-    {f : VarSymb → LEnt σ} (hf : EntOk ((ctxOf ls).kView k) Δ f) {κ : LEnt σ}
+    {ls : List Entry} {Δ : Ctx} (hT : T.keepable = true) (hk : KOld k ls.length)
+    {f : VarSymb → LEnt σ} (hf : EntOk ((ctxOfE ls).kView k) Δ f) {κ : LEnt σ}
     (hκ : (entOf Δ κ).OkRef T) {ρ : Root} (hρ : Δ.ref (.root ρ) = some T.lr) :
-    EntOk ((ctxOf (T :: ls)).kView k) Δ (gliftG f T ls.length κ ρ) := by
+    EntOk ((ctxOfE (.decl T :: ls)).kView k) Δ (gliftG f T ls.length κ ρ) := by
   intro v T' hl hv
   obtain ⟨u, s, rfl, -, U, hU⟩ := kView_item hv
   by_cases hrt : u.rt = .free ls.length
@@ -222,16 +223,16 @@ theorem itemOk_gliftG (hF : ModalSys.Four = true) {k : Option VarSymb} {T : VarT
     · obtain ⟨rfl, rfl⟩ := hnk
       rw [gliftG_keep]
       obtain ⟨-, hu', -⟩ := Ctx.boxIn_keep hb
-      rw [ctxOf_ref_new] at hu'
+      rw [ctxOfE_ref_new] at hu'
       cases hu'
       exact hκ
     · rw [gliftG_res hrt hnk]
-      have h := ref_lItem hF (by rw [rootTy_new]; exact hT) hb hrt hnk
-        (Δ := Δ) (ρ := ρ) (by rw [rootTy_new]; exact hρ)
-      rw [rootTy_new] at h
+      have h := ref_lItem hF (by rw [rootTyE_new]; exact hT) hb hrt hnk
+        (Δ := Δ) (ρ := ρ) (by rw [rootTyE_new]; exact hρ)
+      rw [rootTyE_new] at h
       exact h
   · rw [gliftG_old hrt]
-    rw [kView_old hrt _ _ hk.kind] at hv
+    rw [kView_oldE hrt _ _ hk.kind] at hv
     exact hf _ _ hl hv
 
 /-! ## The residual tuple -/
@@ -376,24 +377,24 @@ theorem itemOk_id {Γ Δ : Ctx} (hle : Γ.Le Δ) : ItemOk Γ Δ id := fun v _ hl
 /-! ## The abstractions of a lift -/
 
 /-- The lifted root's kept item. -/
-abbrev mKeep (ls : List VarType) : VarSymb := .step (.root (.free ls.length)) .keep
+abbrev mKeep (ls : List Entry) : VarSymb := .step (.root (.free ls.length)) .keep
 
 /-- The context of `χ(e, y)`: the old view, the kept object `e`, the residual `y`. -/
-abbrev lCtx2 (k : Option VarSymb) (T : VarType) (ls : List VarType) : Ctx :=
-  (((ctxOf ls).kView k).insert (.bnd 0) T).insert (.bnd 1) T.lr
+abbrev lCtx2 (k : Option VarSymb) (T : VarType) (ls : List Entry) : Ctx :=
+  (((ctxOfE ls).kView k).insert (.bnd 0) T).insert (.bnd 1) T.lr
 
-theorem lCtx2_slots (k : Option VarSymb) (T : VarType) (ls : List VarType) :
+theorem lCtx2_slots (k : Option VarSymb) (T : VarType) (ls : List Entry) :
     (lCtx2 k T ls).SlotsFrom 2 :=
-  ((Ctx.NoSlots.slots (Γ := (ctxOf ls).kView k)).insert T).insert T.lr
+  ((Ctx.NoSlots.slots (Γ := (ctxOfE ls).kView k)).insert T).insert T.lr
 
-theorem lCtx2_le (k : Option VarSymb) (T : VarType) (ls : List VarType) :
-    ((ctxOf ls).kView k).Le (lCtx2 k T ls) :=
-  (Ctx.le_insert (Ctx.NoSlots.slots (Γ := (ctxOf ls).kView k)).root T).trans
-    (Ctx.le_insert ((Ctx.NoSlots.slots (Γ := (ctxOf ls).kView k)).insert T).root T.lr)
+theorem lCtx2_le (k : Option VarSymb) (T : VarType) (ls : List Entry) :
+    ((ctxOfE ls).kView k).Le (lCtx2 k T ls) :=
+  (Ctx.le_insert (Ctx.NoSlots.slots (Γ := (ctxOfE ls).kView k)).root T).trans
+    (Ctx.le_insert ((Ctx.NoSlots.slots (Γ := (ctxOfE ls).kView k)).insert T).root T.lr)
 
 theorem itemOk_liftAbs (hF : ModalSys.Four = true) (k : Option VarSymb) (T : VarType)
-    (hT : T.keepable = true) (ls : List VarType) (hko : KOld k ls.length) :
-    EntOk ((ctxOf (T :: ls)).kView k) (lCtx2 k T ls)
+    (hT : T.keepable = true) (ls : List Entry) (hko : KOld k ls.length) :
+    EntOk ((ctxOfE (.decl T :: ls)).kView k) (lCtx2 k T ls)
       (gliftG (σ := σ) (ofRen id) T ls.length (.inl (.root (.bnd 0))) (.bnd 1)) :=
   itemOk_gliftG hF hT hko (entOk_ofRen (itemOk_id (lCtx2_le k T ls)))
     (okRef_entOf_inl (by
@@ -403,8 +404,8 @@ theorem itemOk_liftAbs (hF : ModalSys.Four = true) (k : Option VarSymb) (T : Var
 /-- A formula of the new view with the lifted root's kept item at the slot `e` and its residual
     at the slot `y`. -/
 noncomputable def liftAbs (hF : ModalSys.Four = true) (k : Option VarSymb) (T : VarType)
-    (hT : T.keepable = true) (ls : List VarType) (hko : KOld k ls.length)
-    (ψ : WFF σ ((ctxOf (T :: ls)).kView k) 0) : WFF σ (lCtx2 k T ls) 2 :=
+    (hT : T.keepable = true) (ls : List Entry) (hko : KOld k ls.length)
+    (ψ : WFF σ ((ctxOfE (.decl T :: ls)).kView k) 0) : WFF σ (lCtx2 k T ls) 2 :=
   WFF.subst (eIdx (gliftG (ofRen id) T ls.length (.inl (.root (.bnd 0))) (.bnd 1)))
     (eS σ (lCtx2 k T ls) (gliftG (ofRen id) T ls.length (.inl (.root (.bnd 0))) (.bnd 1)))
     (ok_eS_kView (itemOk_liftAbs hF k T hT ls hko))
@@ -412,53 +413,53 @@ noncomputable def liftAbs (hF : ModalSys.Four = true) (k : Option VarSymb) (T : 
 
 /-- ⭐The seed formula refuting a realisation of `ψ`: `χ(e) := ¬∃y. ψ(e, y)`. -/
 noncomputable def liftChi (hF : ModalSys.Four = true) (k : Option VarSymb) (T : VarType)
-    (hT : T.keepable = true) (ls : List VarType) (hko : KOld k ls.length)
-    (ψ : WFF σ ((ctxOf (T :: ls)).kView k) 0) :
-    WFF σ (((ctxOf ls).kView k).insert (.bnd 0) T) 1 :=
+    (hT : T.keepable = true) (ls : List Entry) (hko : KOld k ls.length)
+    (ψ : WFF σ ((ctxOfE (.decl T :: ls)).kView k) 0) :
+    WFF σ (((ctxOfE ls).kView k).insert (.bnd 0) T) 1 :=
   (WFF.ex T.lr (liftAbs hF k T hT ls hko ψ)).neg
 
 /-- The context of `ψ(m.keep, y)`: the new view and the residual `y`. -/
-abbrev lCtx1 (k : Option VarSymb) (T : VarType) (ls : List VarType) : Ctx :=
-  ((ctxOf (T :: ls)).kView k).insert (.bnd 0) T.lr
+abbrev lCtx1 (k : Option VarSymb) (T : VarType) (ls : List Entry) : Ctx :=
+  ((ctxOfE (.decl T :: ls)).kView k).insert (.bnd 0) T.lr
 
 theorem itemOk_liftRes (hF : ModalSys.Four = true) (k : Option VarSymb) (T : VarType)
-    (hT : T.keepable = true) (ls : List VarType) (hko : KOld k ls.length) :
-    EntOk ((ctxOf (T :: ls)).kView k) (lCtx1 k T ls)
+    (hT : T.keepable = true) (ls : List Entry) (hko : KOld k ls.length) :
+    EntOk ((ctxOfE (.decl T :: ls)).kView k) (lCtx1 k T ls)
       (gliftG (σ := σ) (ofRen id) T ls.length (.inl (mKeep ls)) (.bnd 0)) :=
   itemOk_gliftG hF hT hko
-    (entOk_ofRen (itemOk_id (((ctxOf_le_append [T] ls).kView k).trans
-      (Ctx.le_insert (Ctx.NoSlots.slots (Γ := (ctxOf (T :: ls)).kView k)).root T.lr))))
+    (entOk_ofRen (itemOk_id (((ctxOfE_le_append [.decl T] ls).kView k).trans
+      (Ctx.le_insert (Ctx.NoSlots.slots (Γ := (ctxOfE (.decl T :: ls)).kView k)).root T.lr))))
     (okRef_entOf_inl (by
       rw [Ctx.ref_insert_ne _ (fun h => by cases h)]
-      exact (Ctx.le_boxIn_kView _ k).ref (Ctx.ref_keep_of' hF (ctxOf_ref_new T ls) hT)))
+      exact (Ctx.le_boxIn_kView _ k).ref (Ctx.ref_keep_of' hF (ctxOfE_ref_new T ls) hT)))
     (Ctx.ref_insert_root _ _ _)
 
 /-- A formula of the new view with the lifted root's residual at the slot `y`. -/
 noncomputable def liftRes (hF : ModalSys.Four = true) (k : Option VarSymb) (T : VarType)
-    (hT : T.keepable = true) (ls : List VarType) (hko : KOld k ls.length)
-    (ψ : WFF σ ((ctxOf (T :: ls)).kView k) 0) : WFF σ (lCtx1 k T ls) 1 :=
+    (hT : T.keepable = true) (ls : List Entry) (hko : KOld k ls.length)
+    (ψ : WFF σ ((ctxOfE (.decl T :: ls)).kView k) 0) : WFF σ (lCtx1 k T ls) 1 :=
   WFF.subst (eIdx (gliftG (ofRen id) T ls.length (.inl (mKeep ls)) (.bnd 0)))
     (eS σ (lCtx1 k T ls) (gliftG (ofRen id) T ls.length (.inl (mKeep ls)) (.bnd 0)))
     (ok_eS_kView (itemOk_liftRes hF k T hT ls hko))
     (coh_eS_kView (itemOk_liftRes hF k T hT ls hko)) Ctx.NoSlots.slots
-    ((Ctx.NoSlots.slots (Γ := (ctxOf (T :: ls)).kView k)).insert T.lr) ψ
+    ((Ctx.NoSlots.slots (Γ := (ctxOfE (.decl T :: ls)).kView k)).insert T.lr) ψ
 
 /-- The kept item of the lifted root has its type. -/
-theorem kView_mKeep {k : Option VarSymb} {T : VarType} {ls : List VarType}
+theorem kView_mKeep {k : Option VarSymb} {T : VarType} {ls : List Entry}
     (hko : KOld k ls.length) {T' : VarType}
-    (hv : (ctxOf (T :: ls)).kView k (mKeep ls) = some T') : T' = T := by
+    (hv : (ctxOfE (.decl T :: ls)).kView k (mKeep ls) = some T') : T' = T := by
   obtain ⟨-, hu, -⟩ := Ctx.boxIn_keep (kView_boxIn hko rfl hv)
-  rw [ctxOf_ref_new] at hu
+  rw [ctxOfE_ref_new] at hu
   exact (Option.some.inj hu).symm
 
 /-- ⭐**Reading the seed formula at the lifted root**: `χ(m.keep) = ¬∃y. ψ(y)`. -/
 theorem instantiate_liftChi (hF : ModalSys.Four = true) (k : Option VarSymb) (T : VarType)
-    (hT : T.keepable = true) (ls : List VarType) (hko : KOld k ls.length)
-    (hs : ((ctxOf (T :: ls)).kView k).SlotsFrom 0)
-    (hle : (((ctxOf ls).kView k).insert (.bnd 0) T).Le
-      (((ctxOf (T :: ls)).kView k).insert (.bnd 0) T))
-    (h : ((ctxOf (T :: ls)).kView k).ref (mKeep ls) = some T)
-    (ψ : WFF σ ((ctxOf (T :: ls)).kView k) 0) :
+    (hT : T.keepable = true) (ls : List Entry) (hko : KOld k ls.length)
+    (hs : ((ctxOfE (.decl T :: ls)).kView k).SlotsFrom 0)
+    (hle : (((ctxOfE ls).kView k).insert (.bnd 0) T).Le
+      (((ctxOfE (.decl T :: ls)).kView k).insert (.bnd 0) T))
+    (h : ((ctxOfE (.decl T :: ls)).kView k).ref (mKeep ls) = some T)
+    (ψ : WFF σ ((ctxOfE (.decl T :: ls)).kView k) 0) :
     WFF.instantiate hs (Term.eta (mKeep ls) T h) (WFF.mono hle (liftChi hF k T hT ls hko ψ)) =
       (WFF.ex T.lr (liftRes hF k T hT ls hko ψ)).neg := by
   unfold liftChi WFF.instantiate WFF.substRoot
@@ -499,11 +500,11 @@ theorem instantiate_liftChi (hF : ModalSys.Four = true) (k : Option VarSymb) (T 
 
 /-- ⭐**The residual tuple realises the residual slot**: `ψ(y)` at `y := m`'s residual is `ψ`. -/
 theorem instantiate_rtup_liftRes (hF : ModalSys.Four = true) (k : Option VarSymb) (T : VarType)
-    (hT : T.keepable = true) (ls : List VarType) (hko : KOld k ls.length)
-    (ψ : WFF σ ((ctxOf (T :: ls)).kView k) 0) :
+    (hT : T.keepable = true) (ls : List Entry) (hko : KOld k ls.length)
+    (ψ : WFF σ ((ctxOfE (.decl T :: ls)).kView k) 0) :
     WFF.instantiate Ctx.NoSlots.slots
       (Term.mono (Ctx.le_boxIn_kView _ k)
-        (rtup hF (.root (.free ls.length)) T (ctxOf_ref_new T ls)))
+        (rtup hF (.root (.free ls.length)) T (ctxOfE_ref_new T ls)))
       (liftRes hF k T hT ls hko ψ) = ψ := by
   unfold WFF.instantiate WFF.substRoot liftRes
   refine (WFF.subst_comp _ _ (Subst.idS σ _) _ _ _ _ Subst.ok_idS Subst.coh_idS _ _ _ ?_ ψ).trans
@@ -526,16 +527,16 @@ theorem instantiate_rtup_liftRes (hF : ModalSys.Four = true) (k : Option VarSymb
       change SubE.Sim T' _ ((Subst.single (.bnd 0) _).at
         ((VarSymb.root (.bnd 0)).ext (lPath T u.path s)))
       have hwalk : T.walk u.path = some U := by
-        have e := Ctx.ref_ext_ppath (ctxOf (T :: ls)) u.path (.root u.rt) hup
-        rw [← VarSymb.eq_root_ext u, hU, hrt, ctxOf_ref_new] at e
+        have e := Ctx.ref_ext_ppath (ctxOfE (.decl T :: ls)) u.path (.root u.rt) hup
+        rw [← VarSymb.eq_root_ext u, hU, hrt, ctxOfE_ref_new] at e
         exact e.symm
-      have hit : (ctxOf (T :: ls)).boxIn.ref (.step u s) = some T' := by
+      have hit : (ctxOfE (.decl T :: ls)).boxIn.ref (.step u s) = some T' := by
         rw [Ctx.ref_nonproj _ hl]
         exact kView_boxIn hko hrt hv
       have hnk' : ¬ (u.path = [] ∧ s = .keep) := fun ⟨hp, hk⟩ =>
         hnk ⟨by rw [VarSymb.eq_root_ext u, hp, hrt]; rfl, hk⟩
       rw [at_lPath_rtupB hF (Ctx.le_boxIn_kView _ k) _ ModalSys.keepOnly rfl hs' T hT u.path
-        (.root (.free ls.length)) (.root (.bnd 0)) (ctxOf_ref_new T ls) hup hwalk
+        (.root (.free ls.length)) (.root (.bnd 0)) (ctxOfE_ref_new T ls) hup hwalk
         (Subst.at_single_root _ _) hnk' u (by rw [← hrt]; exact VarSymb.eq_root_ext u) hit,
         Term.mono_eta]
       exact .ren_eta _ _
@@ -543,7 +544,7 @@ theorem instantiate_rtup_liftRes (hF : ModalSys.Four = true) (k : Option VarSymb
     change SubE.Sim T' _ ((Subst.single (.bnd 0) _).at (.step u s))
     rw [Subst.single_at_ne (by
       change u.rt ≠ _
-      obtain ⟨r, hr⟩ := (reach_ppath hU).2
+      obtain ⟨r, hr⟩ := (reach_ppathC inferInstance hU).2
       rw [hr]
       exact fun h => by cases h)]
     exact .refl _
@@ -552,61 +553,61 @@ theorem instantiate_rtup_liftRes (hF : ModalSys.Four = true) (k : Option VarSymb
 
 /-- ⭐A slot formula `χ(e)` about the kept object, read in the target at `n`: the body of the
     edge's translation of `∃e. χ(e)`, instantiated at `n`. -/
-noncomputable def liftTgt {k : Option VarSymb} {T : VarType} {ls lt : List VarType}
+noncomputable def liftTgt {k : Option VarSymb} {T : VarType} {ls lt : List Entry}
     {f : VarSymb → LEnt σ}
-    (hf : EntOk ((ctxOf ls).kView k) (ctxOf lt) f) {a : Ann T}
-    (t : Term σ (ctxOf lt) T a) (χ : WFF σ (((ctxOf ls).kView k).insert (.bnd 0) T) 1)
-    (hkk : KindOk k := by kok) : WFF σ (ctxOf lt) 0 :=
+    (hf : EntOk ((ctxOfE ls).kView k) (ctxOfE lt) f) {a : Ann T}
+    (t : Term σ (ctxOfE lt) T a) (χ : WFF σ (((ctxOfE ls).kView k).insert (.bnd 0) T) 1)
+    (hkk : KindOk k := by kok) : WFF σ (ctxOfE lt) 0 :=
   WFF.instantiate Ctx.NoSlots.slots (t)
     (WFF.subst (VarSymb.shiftSlot (eIdx f) 0 0)
-      ((eS σ (ctxOf lt) f).under 0 0 T (Ctx.NoSlots.slots (Γ := ctxOf lt)).root)
+      ((eS σ (ctxOfE lt) f).under 0 0 T (Ctx.NoSlots.slots (Γ := ctxOfE lt)).root)
       (Subst.ok_under (ok_eS_kView hf hkk) T _)
       (Subst.coh_under (ok_eS_kView hf hkk) (coh_eS_kView hf hkk) Ctx.NoSlots.slots T _)
-      ((Ctx.NoSlots.slots (Γ := (ctxOf ls).kView k)).insert T)
-      ((Ctx.NoSlots.slots (Γ := ctxOf lt)).insert T) χ)
+      ((Ctx.NoSlots.slots (Γ := (ctxOfE ls).kView k)).insert T)
+      ((Ctx.NoSlots.slots (Γ := ctxOfE lt)).insert T) χ)
 
 /-- The target's reading of `χ(e)` at `n` gives the translation of `∃e. χ(e)`. -/
 theorem provable_ex_liftTgt
-    {k : Option VarSymb} {T : VarType} {ls lt : List VarType}
-    {f : VarSymb → LEnt σ} (hf : EntOk ((ctxOf ls).kView k) (ctxOf lt) f) {a : Ann T}
-    (t : Term σ (ctxOf lt) T a) (χ : WFF σ (((ctxOf ls).kView k).insert (.bnd 0) T) 1)
+    {k : Option VarSymb} {T : VarType} {ls lt : List Entry}
+    {f : VarSymb → LEnt σ} (hf : EntOk ((ctxOfE ls).kView k) (ctxOfE lt) f) {a : Ann T}
+    (t : Term σ (ctxOfE lt) T a) (χ : WFF σ (((ctxOfE ls).kView k).insert (.bnd 0) T) 1)
     (hkk : KindOk k := by kok) :
     Provable [liftTgt hf t χ hkk]
-      (WFF.subst (eIdx f) (eS σ (ctxOf lt) f) (ok_eS_kView hf hkk) (coh_eS_kView hf hkk)
+      (WFF.subst (eIdx f) (eS σ (ctxOfE lt) f) (ok_eS_kView hf hkk) (coh_eS_kView hf hkk)
         Ctx.NoSlots.slots Ctx.NoSlots.slots (WFF.ex T χ)) :=
   ⟨Proof.ex_intro T (t) (Proof.lookup List.mem_cons_self)⟩
 
 theorem itemOk_liftTr (hF : ModalSys.Four = true) {k : Option VarSymb} {T : VarType}
-    (hT : T.keepable = true) {ls lt : List VarType} (hko : KOld k ls.length)
-    {f : VarSymb → LEnt σ} (hf : EntOk ((ctxOf ls).kView k) (ctxOf lt) f) {a : Ann T}
-    (t : Term σ (ctxOf lt) T a) :
-    EntOk ((ctxOf (T :: ls)).kView k) ((ctxOf lt).insert (.bnd 0) T.lr)
+    (hT : T.keepable = true) {ls lt : List Entry} (hko : KOld k ls.length)
+    {f : VarSymb → LEnt σ} (hf : EntOk ((ctxOfE ls).kView k) (ctxOfE lt) f) {a : Ann T}
+    (t : Term σ (ctxOfE lt) T a) :
+    EntOk ((ctxOfE (.decl T :: ls)).kView k) ((ctxOfE lt).insert (.bnd 0) T.lr)
       (gliftG f T ls.length (.inr ⟨lt, T, a, t⟩) (.bnd 0)) :=
-  itemOk_gliftG hF hT hko (hf.le (Ctx.le_insert (Ctx.NoSlots.slots (Γ := ctxOf lt)).root T.lr))
-    (okRef_entOf_tm (Ctx.le_insert (Ctx.NoSlots.slots (Γ := ctxOf lt)).root T.lr) t)
+  itemOk_gliftG hF hT hko (hf.le (Ctx.le_insert (Ctx.NoSlots.slots (Γ := ctxOfE lt)).root T.lr))
+    (okRef_entOf_tm (Ctx.le_insert (Ctx.NoSlots.slots (Γ := ctxOfE lt)).root T.lr) t)
     (Ctx.ref_insert_root _ _ _)
 
 /-- `ψ` read in the target with the lifted root's kept item at `n` and its residual at the slot. -/
 noncomputable def liftTr (hF : ModalSys.Four = true) {k : Option VarSymb} {T : VarType}
-    (hT : T.keepable = true) {ls lt : List VarType} (hko : KOld k ls.length)
-    {f : VarSymb → LEnt σ} (hf : EntOk ((ctxOf ls).kView k) (ctxOf lt) f) {a : Ann T}
-    (t : Term σ (ctxOf lt) T a) (ψ : WFF σ ((ctxOf (T :: ls)).kView k) 0) :
-    WFF σ ((ctxOf lt).insert (.bnd 0) T.lr) 1 :=
+    (hT : T.keepable = true) {ls lt : List Entry} (hko : KOld k ls.length)
+    {f : VarSymb → LEnt σ} (hf : EntOk ((ctxOfE ls).kView k) (ctxOfE lt) f) {a : Ann T}
+    (t : Term σ (ctxOfE lt) T a) (ψ : WFF σ ((ctxOfE (.decl T :: ls)).kView k) 0) :
+    WFF σ ((ctxOfE lt).insert (.bnd 0) T.lr) 1 :=
   WFF.subst (eIdx (gliftG f T ls.length (.inr ⟨lt, T, a, t⟩) (.bnd 0)))
-    (eS σ ((ctxOf lt).insert (.bnd 0) T.lr) (gliftG f T ls.length (.inr ⟨lt, T, a, t⟩) (.bnd 0)))
+    (eS σ ((ctxOfE lt).insert (.bnd 0) T.lr) (gliftG f T ls.length (.inr ⟨lt, T, a, t⟩) (.bnd 0)))
     (ok_eS_kView (itemOk_liftTr hF hT hko hf t))
     (coh_eS_kView (itemOk_liftTr hF hT hko hf t)) Ctx.NoSlots.slots
-    ((Ctx.NoSlots.slots (Γ := ctxOf lt)).insert T.lr) ψ
+    ((Ctx.NoSlots.slots (Γ := ctxOfE lt)).insert T.lr) ψ
 
 /-- The intermediate item map: the old items translated, the lifted root's at the slots. -/
 theorem itemOk_liftMid (hF : ModalSys.Four = true) {k : Option VarSymb} {T : VarType}
-    (hT : T.keepable = true) {ls lt : List VarType} (hko : KOld k ls.length)
-    {f : VarSymb → LEnt σ} (hf : EntOk ((ctxOf ls).kView k) (ctxOf lt) f) :
-    EntOk ((ctxOf (T :: ls)).kView k) (((ctxOf lt).insert (.bnd 0) T).insert (.bnd 1) T.lr)
+    (hT : T.keepable = true) {ls lt : List Entry} (hko : KOld k ls.length)
+    {f : VarSymb → LEnt σ} (hf : EntOk ((ctxOfE ls).kView k) (ctxOfE lt) f) :
+    EntOk ((ctxOfE (.decl T :: ls)).kView k) (((ctxOfE lt).insert (.bnd 0) T).insert (.bnd 1) T.lr)
       (gliftG f T ls.length (.inl (.root (.bnd 0))) (.bnd 1)) :=
   itemOk_gliftG hF hT hko
-    (hf.le ((Ctx.le_insert (Ctx.NoSlots.slots (Γ := ctxOf lt)).root T).trans
-      (Ctx.le_insert ((Ctx.NoSlots.slots (Γ := ctxOf lt)).insert T).root T.lr)))
+    (hf.le ((Ctx.le_insert (Ctx.NoSlots.slots (Γ := ctxOfE lt)).root T).trans
+      (Ctx.le_insert ((Ctx.NoSlots.slots (Γ := ctxOfE lt)).insert T).root T.lr)))
     (okRef_entOf_inl (by
       rw [Ctx.ref_insert_ne _ (fun h => by cases h)]; exact Ctx.ref_insert_root _ _ _))
     (Ctx.ref_insert_root _ _ _)
@@ -614,14 +615,14 @@ theorem itemOk_liftMid (hF : ModalSys.Four = true) {k : Option VarSymb} {T : Var
 /-- ⭐**The target's reading of the seed formula**: `χ(n) = ¬∃y. ψ(n, y)`. -/
 theorem liftTgt_liftChi
     (hF : ModalSys.Four = true) {k : Option VarSymb} {T : VarType}
-    (hT : T.keepable = true) {ls lt : List VarType} (hko : KOld k ls.length)
-    {f : VarSymb → LEnt σ} (hf : EntOk ((ctxOf ls).kView k) (ctxOf lt) f) {a : Ann T}
-    (t : Term σ (ctxOf lt) T a) (ψ : WFF σ ((ctxOf (T :: ls)).kView k) 0) :
+    (hT : T.keepable = true) {ls lt : List Entry} (hko : KOld k ls.length)
+    {f : VarSymb → LEnt σ} (hf : EntOk ((ctxOfE ls).kView k) (ctxOfE lt) f) {a : Ann T}
+    (t : Term σ (ctxOfE lt) T a) (ψ : WFF σ ((ctxOfE (.decl T :: ls)).kView k) 0) :
     liftTgt hf t (liftChi hF k T hT ls hko ψ) =
       (WFF.ex T.lr (liftTr hF hT hko hf t ψ)).neg := by
   have hM := itemOk_liftMid hF hT hko hf
-  have hMs : (((ctxOf lt).insert (.bnd 0) T).insert (.bnd 1) T.lr).SlotsFrom 2 :=
-    ((Ctx.NoSlots.slots (Γ := ctxOf lt)).insert T).insert T.lr
+  have hMs : (((ctxOfE lt).insert (.bnd 0) T).insert (.bnd 1) T.lr).SlotsFrom 2 :=
+    ((Ctx.NoSlots.slots (Γ := ctxOfE lt)).insert T).insert T.lr
   unfold liftTgt liftChi WFF.instantiate WFF.substRoot
   simp only [WFF.subst]
   congr 2
@@ -644,7 +645,7 @@ theorem liftTgt_liftChi
         rw [gliftG_keep, gliftG_keep]
         change SubE.Sim T _ ((Subst.under _ _ _ T.lr _).at (.root (.bnd 0)))
         rw [at_under_root_ne _ _ (fun h => by cases h), single_raw_root]
-        rw [entOf_tm (Ctx.le_insert (Ctx.NoSlots.slots (Γ := ctxOf lt)).root T.lr) t]
+        rw [entOf_tm (Ctx.le_insert (Ctx.NoSlots.slots (Γ := ctxOfE lt)).root T.lr) t]
         exact .refl _
       · rw [gliftG_res hrt hnk, gliftG_res hrt hnk]
         change SubE.Sim T' _ ((Subst.under _ _ _ T.lr _).at
@@ -652,11 +653,11 @@ theorem liftTgt_liftChi
         rw [at_ext_ren _ _ (ppath_lPath _ _ _) (at_under_root _ _)]
         exact .refl _
     · rw [gliftG_old hrt, gliftG_old hrt]
-      rw [kView_old hrt _ _ hko.kind] at hv
+      rw [kView_oldE hrt _ _ hko.kind] at hv
       exact sim_comp_entOf (L := lt)
-        ((Ctx.le_insert (Ctx.NoSlots.slots (Γ := ctxOf lt)).root T).trans
-        (Ctx.le_insert ((Ctx.NoSlots.slots (Γ := ctxOf lt)).insert T).root T.lr))
-        (Ctx.le_insert (Ctx.NoSlots.slots (Γ := ctxOf lt)).root T.lr) _ _ _
+        ((Ctx.le_insert (Ctx.NoSlots.slots (Γ := ctxOfE lt)).root T).trans
+        (Ctx.le_insert ((Ctx.NoSlots.slots (Γ := ctxOfE lt)).insert T).root T.lr))
+        (Ctx.le_insert (Ctx.NoSlots.slots (Γ := ctxOfE lt)).root T.lr) _ _ _
         (fun w ⟨r, hr⟩ => at_ren_of _ _ fun w' hw' => by
           rw [under_raw_ne _ _ (fun h => by rw [h] at hw'; rw [hr] at hw'; cases hw'),
             single_raw_ne (fun h => by rw [h] at hw'; rw [hr] at hw'; cases hw')]
@@ -686,9 +687,9 @@ theorem liftTgt_liftChi
       change SubE.Sim T' _ ((Subst.under _ _ _ T.lr _).at (.step u s))
       rw [Subst.at_nonproj _ hl, under_raw_ne _ _ (fun h => by cases h),
         under_raw_ne _ _ (fun h => by cases h)]
-      rw [kView_old hrt _ _ hko.kind] at hv
-      have h₁ := Ctx.le_insert (Ctx.NoSlots.slots (Γ := ctxOf lt)).root T
-      have h₂ := Ctx.le_insert ((Ctx.NoSlots.slots (Γ := ctxOf lt)).insert T).root T.lr
+      rw [kView_oldE hrt _ _ hko.kind] at hv
+      have h₁ := Ctx.le_insert (Ctx.NoSlots.slots (Γ := ctxOfE lt)).root T
+      have h₂ := Ctx.le_insert ((Ctx.NoSlots.slots (Γ := ctxOfE lt)).insert T).root T.lr
       rw [eS_item _ hs', entOf_mono h₁ (hf _ T' hl hv),
         entOf_mono h₂ (okRef_entOf_mono h₁ (hf _ T' hl hv))]
       exact .refl _
@@ -696,33 +697,33 @@ theorem liftTgt_liftChi
 /-! ## The edge's own map for a lifted root -/
 
 theorem itemOk_gliftZ (hF : ModalSys.Four = true) {k : Option VarSymb} {T : VarType}
-    (hT : T.keepable = true) {ls lt : List VarType} (hko : KOld k ls.length)
-    {f : VarSymb → LEnt σ} (hf : EntOk ((ctxOf ls).kView k) (ctxOf lt) f) {a : Ann T}
-    (t : Term σ (ctxOf lt) T a) :
-    EntOk ((ctxOf (T :: ls)).kView k) (ctxOf (T.lr :: lt))
+    (hT : T.keepable = true) {ls lt : List Entry} (hko : KOld k ls.length)
+    {f : VarSymb → LEnt σ} (hf : EntOk ((ctxOfE ls).kView k) (ctxOfE lt) f) {a : Ann T}
+    (t : Term σ (ctxOfE lt) T a) :
+    EntOk ((ctxOfE (.decl T :: ls)).kView k) (ctxOfE (.decl T.lr :: lt))
       (gliftG f T ls.length (.inr ⟨lt, T, a, t⟩) (.free lt.length)) :=
-  itemOk_gliftG hF hT hko (hf.le (ctxOf_le_append [T.lr] lt))
-    (okRef_entOf_tm (ctxOf_le_append [T.lr] lt) t) (ctxOf_ref_new T.lr lt)
+  itemOk_gliftG hF hT hko (hf.le (ctxOfE_le_append [.decl T.lr] lt))
+    (okRef_entOf_tm (ctxOfE_le_append [.decl T.lr] lt) t) (ctxOfE_ref_new T.lr lt)
 
 /-- ⭐The edge's item map for a lifted root, applied to a formula: `m.keep ↦ n`, the residual
     to the fresh variable `lt.length : T.lr`. -/
 noncomputable abbrev gliftArrow (hF : ModalSys.Four = true) {k : Option VarSymb} {T : VarType}
-    (hT : T.keepable = true) {ls lt : List VarType} (hko : KOld k ls.length)
-    {f : VarSymb → LEnt σ} (hf : EntOk ((ctxOf ls).kView k) (ctxOf lt) f) {a : Ann T}
-    (t : Term σ (ctxOf lt) T a) (ψ : WFF σ ((ctxOf (T :: ls)).kView k) 0) :
-    WFF σ (ctxOf (T.lr :: lt)) 0 :=
+    (hT : T.keepable = true) {ls lt : List Entry} (hko : KOld k ls.length)
+    {f : VarSymb → LEnt σ} (hf : EntOk ((ctxOfE ls).kView k) (ctxOfE lt) f) {a : Ann T}
+    (t : Term σ (ctxOfE lt) T a) (ψ : WFF σ ((ctxOfE (.decl T :: ls)).kView k) 0) :
+    WFF σ (ctxOfE (.decl T.lr :: lt)) 0 :=
   WFF.subst (eIdx (gliftG f T ls.length (.inr ⟨lt, T, a, t⟩) (.free lt.length)))
-    (eS σ (ctxOf (T.lr :: lt)) (gliftG f T ls.length (.inr ⟨lt, T, a, t⟩) (.free lt.length)))
+    (eS σ (ctxOfE (.decl T.lr :: lt)) (gliftG f T ls.length (.inr ⟨lt, T, a, t⟩) (.free lt.length)))
     (ok_eS_kView (itemOk_gliftZ hF hT hko hf t))
     (coh_eS_kView (itemOk_gliftZ hF hT hko hf t)) Ctx.NoSlots.slots Ctx.NoSlots.slots ψ
 
 /-- ⭐The edge's translation for a lifted root is `liftTr` opened at the fresh variable. -/
 theorem gliftArrow_openFree (hF : ModalSys.Four = true) {k : Option VarSymb} {T : VarType}
-    (hT : T.keepable = true) {ls lt : List VarType} (hko : KOld k ls.length)
-    {f : VarSymb → LEnt σ} (hf : EntOk ((ctxOf ls).kView k) (ctxOf lt) f) {a : Ann T}
-    (t : Term σ (ctxOf lt) T a) (ψ : WFF σ ((ctxOf (T :: ls)).kView k) 0) :
+    (hT : T.keepable = true) {ls lt : List Entry} (hko : KOld k ls.length)
+    {f : VarSymb → LEnt σ} (hf : EntOk ((ctxOfE ls).kView k) (ctxOfE lt) f) {a : Ann T}
+    (t : Term σ (ctxOfE lt) T a) (ψ : WFF σ ((ctxOfE (.decl T :: ls)).kView k) 0) :
     gliftArrow hF hT hko hf t ψ =
-      WFF.openFree lt.length (ctxOf_fresh le_rfl) Ctx.NoSlots.slots
+      WFF.openFree lt.length (ctxOfE_fresh le_rfl) Ctx.NoSlots.slots
         (liftTr hF hT hko hf t ψ) := by
   unfold WFF.openFree liftTr
   refine (WFF.subst_comp _ _ _ _ _ _ _ _ _ _ _ _ ?_ ψ).symm
@@ -735,8 +736,8 @@ theorem gliftArrow_openFree (hF : ModalSys.Four = true) {k : Option VarSymb} {T 
     ((eS σ _ (gliftG f T ls.length (.inr ⟨lt, T, a, t⟩) (.bnd 0)) (.step u s)).comp _ _ _)
   rw [eS_item _ hs', eS_item _ hs']
   have hren : ∀ w : VarSymb, (∃ r, w.rt = .free r) →
-      ((Subst.idRen (σ := σ) (ctxOf lt)).toFree 0 lt.length T.lr
-        (ctxOf_fresh le_rfl).root).at w = .ren w := fun w ⟨r, hr⟩ =>
+      ((Subst.idRen (σ := σ) (ctxOfE lt)).toFree 0 lt.length T.lr
+        (ctxOfE_fresh le_rfl).root).at w = .ren w := fun w ⟨r, hr⟩ =>
     at_ren_of _ _ fun w' hw' => by
       rw [Subst.toFree_ne _ _ _ _ (fun h => by rw [h] at hw'; rw [hr] at hw'; cases hw')]
       rfl
@@ -746,17 +747,17 @@ theorem gliftArrow_openFree (hF : ModalSys.Four = true) {k : Option VarSymb} {T 
       have e := kView_mKeep hko hv
       subst T'
       rw [gliftG_keep, gliftG_keep]
-      exact sim_comp_entOf (L := lt) (Ctx.le_insert (Ctx.NoSlots.slots (Γ := ctxOf lt)).root T.lr)
-        (ctxOf_le_append [T.lr] lt) _ _ _ hren (okRef_entOf_tm (Ctx.Le.refl _) t)
+      exact sim_comp_entOf (L := lt) (Ctx.le_insert (Ctx.NoSlots.slots (Γ := ctxOfE lt)).root T.lr)
+        (ctxOfE_le_append [.decl T.lr] lt) _ _ _ hren (okRef_entOf_tm (Ctx.Le.refl _) t)
     · rw [gliftG_res hrt hnk, gliftG_res hrt hnk]
       change SubE.Sim T' _ ((Subst.toFree _ 0 lt.length T.lr _).at
         ((VarSymb.root (.bnd 0)).ext (lPath T u.path s)))
       rw [at_ext_ren _ _ (ppath_lPath _ _ _) (at_toFree_root _ _ _ _ _)]
       exact .refl _
   · rw [gliftG_old hrt, gliftG_old hrt]
-    rw [kView_old hrt _ _ hko.kind] at hv
-    exact sim_comp_entOf (L := lt) (Ctx.le_insert (Ctx.NoSlots.slots (Γ := ctxOf lt)).root T.lr)
-      (ctxOf_le_append [T.lr] lt) _ _ _ hren (hf _ T' hl hv)
+    rw [kView_oldE hrt _ _ hko.kind] at hv
+    exact sim_comp_entOf (L := lt) (Ctx.le_insert (Ctx.NoSlots.slots (Γ := ctxOfE lt)).root T.lr)
+      (ctxOfE_le_append [.decl T.lr] lt) _ _ _ hren (hf _ T' hl hv)
 
 /-! ## The possibility of an edge, and the rule along it -/
 
@@ -793,12 +794,12 @@ def NecThm (ψ : WFF σ Ctx.empty 0) : Prop :=
 /-- ⭐**A node holds the rule's closed sentences** (docs, "K45 and KD45 without both lifts: the
     hub"): every closed sentence whose necessity is a theorem, or, with nothing accessible, `□⊥`.
     The third way to a lift reads them (`Proof.keep_lift_F`). -/
-def AxOk {l : List VarType} (M : Set (WFF σ (ctxOf l) 0)) : Prop :=
-  (∀ ψ : WFF σ Ctx.empty 0, NecThm ψ → ψ.closed (ctxOf l) ∈ M) ∨
-    WFF.box (Γ := ctxOf l) .bot ∈ M
+def AxOk {l : List Entry} (M : Set (WFF σ (ctxOfE l) 0)) : Prop :=
+  (∀ ψ : WFF σ Ctx.empty 0, NecThm ψ → ψ.closed (ctxOfE l) ∈ M) ∨
+    WFF.box (Γ := ctxOfE l) .bot ∈ M
 
 /-- Growing keeps them. -/
-theorem AxOk.grow {t t' : NodeSt σ} (hg : Grows t t') (h : AxOk t.M) : AxOk t'.M := by
+theorem AxOk.grow {t t' : GNodeSt σ} (hg : GGrows t t') (h : AxOk t.M) : AxOk t'.M := by
   rcases h with h | h
   · refine Or.inl fun ψ hψ => ?_
     have := hg.sub _ (h ψ hψ)
@@ -806,22 +807,22 @@ theorem AxOk.grow {t t' : NodeSt σ} (hg : Grows t t') (h : AxOk t.M) : AxOk t'.
   · exact Or.inr (hg.sub _ h)
 
 /-- A necessitated closed sentence's necessity is in every maximal consistent theory. -/
-theorem mem_box_of_necThm {l : List VarType} {M : Set (WFF σ (ctxOf l) 0)}
+theorem mem_box_of_necThm {l : List Entry} {M : Set (WFF σ (ctxOfE l) 0)}
     (hM : Theory.IsMCS M) {ψ : WFF σ Ctx.empty 0} (h : NecThm ψ) :
-    WFF.box (ψ.closed (ctxOf l).boxIn) ∈ M := by
+    WFF.box (ψ.closed (ctxOfE l).boxIn) ∈ M := by
   obtain ⟨pf⟩ := h
-  obtain ⟨q⟩ := Provable.monoCtx (Δs := []) (Ctx.empty_le (ctxOf l)) ⟨pf⟩
+  obtain ⟨q⟩ := Provable.monoCtx (Δs := []) (Ctx.empty_le (ctxOfE l)) ⟨pf⟩
   exact hM.closed ⟨[], (fun _ hx => by cases hx),
     ⟨Proof.conv (congrArg WFF.box (WFF.mono_mono _ _ _)) q⟩⟩
 
 /-- ⭐**An edge hands them on**: the target holds every necessitated closed sentence. -/
-theorem FwdData.axOk {tp tk : NodeSt σ} {k : Option VarSymb} {cl : List VarType}
+theorem FwdData.axOk {tp tk : GNodeSt σ} {k : Option VarSymb} {cl : List Entry}
     {f : VarSymb → LEnt σ} (hd : FwdData tp tk k cl f) (hp : Theory.IsMCS tp.M) : AxOk tk.M := by
   obtain ⟨hsuf, hk, hf, htr⟩ := hd
   refine Or.inl fun ψ ⟨pf⟩ => ?_
-  have q' : Proof σ (ctxOf cl) [] (.box (ψ.closed (ctxOf cl).boxIn)) :=
-    Proof.conv (congrArg WFF.box (WFF.mono_mono _ _ _)) (Proof.mono (Ctx.empty_le (ctxOf cl)) pf)
-  have hb : Provable [] (kBox k hk (ψ.closed ((ctxOf cl).kView k))) := by
+  have q' : Proof σ (ctxOfE cl) [] (.box (ψ.closed (ctxOfE cl).boxIn)) :=
+    Proof.conv (congrArg WFF.box (WFF.mono_mono _ _ _)) (Proof.mono (Ctx.empty_le (ctxOfE cl)) pf)
+  have hb : Provable [] (kBox k hk (ψ.closed ((ctxOfE cl).kView k))) := by
     cases k with
     | none => exact ⟨q'⟩
     | some x =>
@@ -829,17 +830,17 @@ theorem FwdData.axOk {tp tk : NodeSt σ} {k : Option VarSymb} {cl : List VarType
           (Proof.imp_elim (Proof.ofSubset (fun _ hx => by cases hx)
             (Proof.imp_intro (BArrow.Proof.box_boxx (hk x rfl) _))) q')⟩
   have hm := hp.closed ⟨[], (fun _ hx => by cases hx),
-    Provable.monoCtx (Δs := []) (ctxOf_le_of_suffix hsuf) hb⟩
+    Provable.monoCtx (Δs := []) (ctxOfE_le_of_suffix hsuf) hb⟩
   have ht := htr _ hm
-  rwa [WFF.subst_mono_empty _ (Ctx.empty_le (ctxOf tk.l))] at ht
+  rwa [WFF.subst_mono_empty _ (Ctx.empty_le (ctxOfE tk.l))] at ht
 
 /-- ⭐**Weak B gives them at any world** (`Proof.closed_T`). -/
-theorem axOk_of_B (hB : ModalSys.B = true) (hF : ModalSys.Four = true) {l : List VarType}
-    {M : Set (WFF σ (ctxOf l) 0)} (hM : Theory.IsMCS M) : AxOk M := by
-  by_cases hb : WFF.box (Γ := ctxOf l) .bot ∈ M
+theorem axOk_of_B (hB : ModalSys.B = true) (hF : ModalSys.Four = true) {l : List Entry}
+    {M : Set (WFF σ (ctxOfE l) 0)} (hM : Theory.IsMCS M) : AxOk M := by
+  by_cases hb : WFF.box (Γ := ctxOfE l) .bot ∈ M
   · exact Or.inr hb
-  refine Or.inl fun ψ hψ => hM.closed ⟨[(WFF.box (Γ := ctxOf l) .bot).neg,
-    .box (ψ.closed (ctxOf l).boxIn)], fun x hx => ?_,
+  refine Or.inl fun ψ hψ => hM.closed ⟨[(WFF.box (Γ := ctxOfE l) .bot).neg,
+    .box (ψ.closed (ctxOfE l).boxIn)], fun x hx => ?_,
     ⟨Proof.closed_T hB hF ψ (Proof.lookup List.mem_cons_self)
       (Proof.lookup (List.mem_cons_of_mem _ List.mem_cons_self))⟩⟩
   rcases List.mem_cons.mp hx with rfl | hx
@@ -888,8 +889,8 @@ theorem not_kDia_of_box_bot {Γ : Ctx} {M : Set (WFF σ Γ 0)} (hM : Theory.IsMC
     `liftPos` along `◇_x`. -/
 noncomputable def kLiftAx
     (hF : ModalSys.Four = true) (hV : ModalSys.Five = true) {T : VarType}
-    (hl : T.liftable = true) {ls : List VarType} : (k : Option VarSymb) → KDecl (ctxOf ls) k →
-    WFF σ (((ctxOf ls).kView k).insert (.bnd 0) T) 1 → WFF σ Ctx.empty 0
+    (hl : T.liftable = true) {ls : List Entry} : (k : Option VarSymb) → KDecl (ctxOfE ls) k →
+    WFF σ (((ctxOfE ls).kView k).insert (.bnd 0) T) 1 → WFF σ Ctx.empty 0
   | none, _, χ =>
       haveI : ModalSys.NoOpt := ⟨ModalSys.noOpt_of_Five hV⟩
       WFF.liftAx hF (VarType.tup_of_keepable (VarType.keepable_of_liftable hl)) χ
@@ -904,9 +905,9 @@ theorem five_of_liftable {T : VarType} (hl : T.liftable = true) (hR : T.liftable
   (ModalSys.liftsProved_cases ((VarType.liftableR_or hl).resolve_left (by rw [hR]; decide))).1
 
 theorem kLiftAx_nec (hF : ModalSys.Four = true) (hV : ModalSys.Five = true)
-    (hN : ModalSys.shaped = false) {T : VarType} (hl : T.liftable = true) {ls : List VarType}
-    (k : Option VarSymb) (hk : KDecl (ctxOf ls) k)
-    (χ : WFF σ (((ctxOf ls).kView k).insert (.bnd 0) T) 1) :
+    (hN : ModalSys.shaped = false) {T : VarType} (hl : T.liftable = true) {ls : List Entry}
+    (k : Option VarSymb) (hk : KDecl (ctxOfE ls) k)
+    (χ : WFF σ (((ctxOfE ls).kView k).insert (.bnd 0) T) 1) :
     NecThm (kLiftAx hF hV hl k hk χ) := by
   haveI : ModalSys.NoOpt := ⟨ModalSys.noOpt_of_Five hV⟩
   cases k with
@@ -916,16 +917,16 @@ theorem kLiftAx_nec (hF : ModalSys.Four = true) (hV : ModalSys.Five = true)
 /-- ⭐**Strong 4 along an edge's kind**: `Proof.keep_lift` at the leg `□` or `◇_x`, or where the
     flags may be off, its derivation, by T and 5, or by 5 from the closed sentence `kLiftAx`. -/
 noncomputable def Proof.kKeepLift (hF : ModalSys.Four = true) {T : VarType}
-    (hl : T.liftable = true) {ls : List VarType} {Δ : List (WFF σ (ctxOf ls) 0)} :
-    (k : Option VarSymb) → (hk : KDecl (ctxOf ls) k) →
-    (χ : WFF σ (((ctxOf ls).kView k).insert (.bnd 0) T) 1) →
+    (hl : T.liftable = true) {ls : List Entry} {Δ : List (WFF σ (ctxOfE ls) 0)} :
+    (k : Option VarSymb) → (hk : KDecl (ctxOfE ls) k) →
+    (χ : WFF σ (((ctxOfE ls).kView k).insert (.bnd 0) T) 1) →
     ((hR : T.liftableR = false) → ModalSys.T = false →
-      Proof σ (ctxOf ls) Δ ((kLiftAx hF (five_of_liftable hl hR) hl k hk χ).closed _)) →
-    (c : ℕ) → (hc : (ctxOf ls).RootFresh (.free c)) → {ψ : WFF σ (ctxOf ls) 0} →
-    Proof σ (ctxOf ls) Δ (kDia k hk (WFF.ex T χ)) →
-    Proof σ ((ctxOf ls).insert (.free c) T)
+      Proof σ (ctxOfE ls) Δ ((kLiftAx hF (five_of_liftable hl hR) hl k hk χ).closed _)) →
+    (c : ℕ) → (hc : (ctxOfE ls).RootFresh (.free c)) → {ψ : WFF σ (ctxOfE ls) 0} →
+    Proof σ (ctxOfE ls) Δ (kDia k hk (WFF.ex T χ)) →
+    Proof σ ((ctxOfE ls).insert (.free c) T)
       (kLiftRead hF hl k hk hc χ :: Δ.map (WFF.weaken hc.root T)) (ψ.weaken hc.root T) →
-    Proof σ (ctxOf ls) Δ ψ
+    Proof σ (ctxOfE ls) Δ ψ
   | none, _, χ, hax, c, hc, _, p, q =>
       if hR : T.liftableR = true then Proof.keep_lift hF hR .nec χ c hc p q
       else
@@ -1055,11 +1056,11 @@ theorem list_reduce_d {α : Type} {Δ : Ctx} (P : α → Prop) (top : α) (cj : 
     target holds. -/
 noncomputable def liftSeed
     (hF : ModalSys.Four = true) {T : VarType} (hl : T.liftable = true)
-    {ls lt : List VarType} {k : Option VarSymb} (hk : KDecl (ctxOf ls) k)
-    {f : VarSymb → LEnt σ} (hf : EntOk ((ctxOf ls).kView k) (ctxOf lt) f) {a : Ann T}
-    (t : Term σ (ctxOf lt) T a) (N : Set (WFF σ (ctxOf lt) 0)) :
-    Set (WFF σ ((ctxOf ls).insert (.free ls.length) T) 0) :=
-  {φ | ∃ χ, liftTgt hf t χ hk.kind ∈ N ∧ φ = kLiftRead hF hl k hk (ctxOf_fresh le_rfl) χ}
+    {ls lt : List Entry} {k : Option VarSymb} (hk : KDecl (ctxOfE ls) k)
+    {f : VarSymb → LEnt σ} (hf : EntOk ((ctxOfE ls).kView k) (ctxOfE lt) f) {a : Ann T}
+    (t : Term σ (ctxOfE lt) T a) (N : Set (WFF σ (ctxOfE lt) 0)) :
+    Set (WFF σ ((ctxOfE ls).insert (.free ls.length) T) 0) :=
+  {φ | ∃ χ, liftTgt hf t χ hk.kind ∈ N ∧ φ = kLiftRead hF hl k hk (ctxOfE_fresh le_rfl) χ}
 
 /-- The seed of a conjunction gives the seeds of its parts. -/
 theorem kLiftRead_and (hF : ModalSys.Four = true) {T : VarType} (hl : T.liftable = true)
@@ -1080,16 +1081,16 @@ theorem kLiftRead_and (hF : ModalSys.Four = true) {T : VarType} (hl : T.liftable
     transfer, every `χ(e)` true of `n` in the target is `◇_k`-true of a fresh `m.keep`. -/
 theorem glift_consistent
     (hF : ModalSys.Four = true) {T : VarType} (hl : T.liftable = true)
-    {ls lt : List VarType} {M : Set (WFF σ (ctxOf ls) 0)} (hM : Theory.IsMCS M)
-    {N : Set (WFF σ (ctxOf lt) 0)} (hN : Theory.IsMCS N) {k : Option VarSymb}
-    (hk : KDecl (ctxOf ls) k) {f : VarSymb → LEnt σ}
-    (hf : EntOk ((ctxOf ls).kView k) (ctxOf lt) f)
-    (htr : GTransfer M ls (Ctx.Le.refl _) k hk N f hf) {a : Ann T}
-    (t : Term σ (ctxOf lt) T a) (hax : T.liftableR = false → ModalSys.T = false → AxOk M) :
-    Theory.Consistent (WFF.weaken (ctxOf_fresh (l := ls) le_rfl).root T '' M ∪
+    {ls lt : List Entry} {M : Set (WFF σ (ctxOfE ls) 0)} (hM : Theory.IsMCS M)
+    {N : Set (WFF σ (ctxOfE lt) 0)} (hN : Theory.IsMCS N) {k : Option VarSymb}
+    (hk : KDecl (ctxOfE ls) k) {f : VarSymb → LEnt σ}
+    (hf : EntOk ((ctxOfE ls).kView k) (ctxOfE lt) f)
+    (htr : GTransfer M (ctxOfE ls) (Ctx.Le.refl _) k hk N f hf) {a : Ann T}
+    (t : Term σ (ctxOfE lt) T a) (hax : T.liftableR = false → ModalSys.T = false → AxOk M) :
+    Theory.Consistent (WFF.weaken (ctxOfE_fresh (l := ls) le_rfl).root T '' M ∪
       liftSeed hF hl hk hf t N) := by
   rintro ⟨L, hL, p⟩
-  have hc := ctxOf_fresh (l := ls) le_rfl
+  have hc := ctxOfE_fresh (l := ls) le_rfl
   obtain ⟨χ, hχ, hder⟩ := list_reduce_d (fun χ => liftTgt hf t χ hk.kind ∈ N) .top WFF.and
     hN.top_mem (fun h₁ h₂ => hN.and_mem_iff.mpr ⟨h₁, h₂⟩) (kLiftRead hF hl k hk hc)
     (fun a b => (kLiftRead_and hF hl k hk hc a b).1)
@@ -1148,34 +1149,34 @@ theorem glift_consistent
 
 /-- The seed formula read at the lifted root. -/
 theorem kLiftRead_liftChi (hF : ModalSys.Four = true) {T : VarType} (hl : T.liftable = true)
-    {ls : List VarType} {k : Option VarSymb} (hk : KDecl (ctxOf ls) k)
-    (ψ : WFF σ ((ctxOf (T :: ls)).kView k) 0) :
-    kLiftRead hF hl k hk (ctxOf_fresh le_rfl)
-        (liftChi hF k T (VarType.keepable_of_liftable hl) ls (kOld_of_kDecl hk) ψ) =
-      kDia (Γ := ctxOf (T :: ls)) k (kDecl_mono (ctxOf_le_append [T] ls) hk)
+    {ls : List Entry} {k : Option VarSymb} (hk : KDecl (ctxOfE ls) k)
+    (ψ : WFF σ ((ctxOfE (.decl T :: ls)).kView k) 0) :
+    kLiftRead hF hl k hk (ctxOfE_fresh le_rfl)
+        (liftChi hF k T (VarType.keepable_of_liftable hl) ls (kOld_of_kDeclE hk) ψ) =
+      kDia (Γ := ctxOfE (.decl T :: ls)) k (kDecl_mono (ctxOfE_le_append [.decl T] ls) hk)
         (WFF.ex T.lr (liftRes hF k T (VarType.keepable_of_liftable hl) ls
-          (kOld_of_kDecl hk) ψ)).neg := by
-  have h := (Ctx.le_boxIn_kView _ k).ref (Ctx.ref_keep_of' hF (ctxOf_ref_new T ls)
+          (kOld_of_kDeclE hk) ψ)).neg := by
+  have h := (Ctx.le_boxIn_kView _ k).ref (Ctx.ref_keep_of' hF (ctxOfE_ref_new T ls)
     (VarType.keepable_of_liftable hl))
-  exact (kLiftRead_eq hF hl k hk (ctxOf_fresh le_rfl) _ Ctx.NoSlots.slots h
-    (((ctxOf_le_append [T] ls).kView k).insert (.bnd 0) T)).trans
+  exact (kLiftRead_eq hF hl k hk (ctxOfE_fresh le_rfl) _ Ctx.NoSlots.slots h
+    (((ctxOfE_le_append [.decl T] ls).kView k).insert (.bnd 0) T)).trans
     (congrArg _ (instantiate_liftChi hF k T _ ls _ _ _ h ψ))
 
 /-- ⭐**The lifted root's residual is realised** along the edge: in a source theory holding the
     seed, whatever is `□_k`-necessary of the lifted root is consistent with the target, `m.keep`
     read as `n` and the residual as a fresh variable. -/
 theorem gliftRealise_consistent (hF : ModalSys.Four = true) {T : VarType}
-    (hl : T.liftable = true) {ls lt : List VarType} {N : Set (WFF σ (ctxOf lt) 0)}
-    (hN : Theory.IsMCS N) {k : Option VarSymb} (hk : KDecl (ctxOf ls) k)
-    {f : VarSymb → LEnt σ} (hf : EntOk ((ctxOf ls).kView k) (ctxOf lt) f) {a : Ann T}
-    (t : Term σ (ctxOf lt) T a) {M' : Set (WFF σ (ctxOf (T :: ls)) 0)}
+    (hl : T.liftable = true) {ls lt : List Entry} {N : Set (WFF σ (ctxOfE lt) 0)}
+    (hN : Theory.IsMCS N) {k : Option VarSymb} (hk : KDecl (ctxOfE ls) k)
+    {f : VarSymb → LEnt σ} (hf : EntOk ((ctxOfE ls).kView k) (ctxOfE lt) f) {a : Ann T}
+    (t : Term σ (ctxOfE lt) T a) {M' : Set (WFF σ (ctxOfE (.decl T :: ls)) 0)}
     (hM' : Theory.IsMCS M') (hseed : liftSeed hF hl hk hf t N ⊆ M') :
-    Theory.Consistent (WFF.mono (ctxOf_le_append [T.lr] lt) '' N ∪
-      {φ | ∃ ψ, kBox k (kDecl_mono (ctxOf_le_append [T] ls) hk) ψ ∈ M' ∧
-        φ = gliftArrow hF (VarType.keepable_of_liftable hl) (kOld_of_kDecl hk) hf t ψ}) := by
+    Theory.Consistent (WFF.mono (ctxOfE_le_append [.decl T.lr] lt) '' N ∪
+      {φ | ∃ ψ, kBox k (kDecl_mono (ctxOfE_le_append [.decl T] ls) hk) ψ ∈ M' ∧
+        φ = gliftArrow hF (VarType.keepable_of_liftable hl) (kOld_of_kDeclE hk) hf t ψ}) := by
   have hT := VarType.keepable_of_liftable hl
-  have hko := kOld_of_kDecl hk
-  have hk' := kDecl_mono (ctxOf_le_append [T] ls) hk
+  have hko := kOld_of_kDeclE hk
+  have hk' := kDecl_mono (ctxOfE_le_append [.decl T] ls) hk
   rintro ⟨L, hL, p⟩
   obtain ⟨ψ, hψ, hder⟩ := list_reduce (fun ψ => kBox k hk' ψ ∈ M')
     (by simpa only [WFF.mono_refl] using kBox_top_mem hM' (Ctx.Le.refl _) hk')
@@ -1183,11 +1184,11 @@ theorem gliftRealise_consistent (hF : ModalSys.Four = true) {T : VarType}
       simpa only [WFF.mono_refl] using kBox_and_mem hM' (Ctx.Le.refl _) hk'
         (by rw [WFF.mono_refl]; exact h₁) (by rw [WFF.mono_refl]; exact h₂))
     (gliftArrow hF hT hko hf t) (fun _ _ => rfl)
-    (WFF.mono (ctxOf_le_append [T.lr] lt) '' N) L (fun δ hδ => (hL δ hδ).imp id id)
+    (WFF.mono (ctxOfE_le_append [.decl T.lr] lt) '' N) L (fun δ hδ => (hL δ hδ).imp id id)
   have hbot := derives_of_derives hder p
   by_cases hex : WFF.ex T.lr (liftTr hF hT hko hf t ψ) ∈ N
   · -- The residual has a Henkin witness: the fresh variable.
-    have hc := henkin_consistent hN.1 (Theory.Derives.of_mem hex) (ctxOf_fresh (l := lt) le_rfl)
+    have hc := henkin_consistent hN.1 (Theory.Derives.of_mem hex) (ctxOfE_fresh (l := lt) le_rfl)
     rw [gliftArrow_openFree] at hbot
     exact hc hbot
   · -- Otherwise the seed refutes `ψ` at the lifted root.
@@ -1199,7 +1200,7 @@ theorem gliftRealise_consistent (hF : ModalSys.Four = true) {T : VarType}
     have hprov : Provable [ψ, (WFF.ex T.lr (liftRes hF k T hT ls hko ψ)).neg] .bot :=
       ⟨Proof.imp_elim (Proof.lookup (List.mem_cons_of_mem _ List.mem_cons_self))
         (Proof.ex_intro T.lr (Term.mono (Ctx.le_boxIn_kView _ k)
-          (rtup hF (.root (.free ls.length)) T (ctxOf_ref_new T ls)))
+          (rtup hF (.root (.free ls.length)) T (ctxOfE_ref_new T ls)))
           (Proof.conv (instantiate_rtup_liftRes hF k T hT ls hko ψ).symm
             (Proof.lookup List.mem_cons_self)))⟩
     exact hM'.1 ⟨_, fun x hx => by

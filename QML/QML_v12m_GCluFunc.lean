@@ -27,7 +27,7 @@ namespace GArrow
 open BArrow
 
 variable {σ : Signature} [Countable σ.FuncSyms] [Countable σ.RelSyms]
-  {hF : ModalSys.Four = true} {l₀ : List VarType} {M₀ : Set (WFF σ (ctxOf l₀) 0)}
+  {hF : ModalSys.Four = true} {l₀ : List Entry} {M₀ : Set (WFF σ (ctxOfE l₀) 0)}
 
 variable (hM₀ : Theory.IsMCS M₀)
 
@@ -63,18 +63,18 @@ variable {hM₀}
 
 omit [Countable σ.FuncSyms] [Countable σ.RelSyms] in
 /-- A renaming of `□`-view items commutes with 4's shift. -/
-theorem shiftCorr_preI {l L : List VarType}
+theorem shiftCorr_preI {l L : List Entry}
     (f : VarSymb → VarSymb)
-    (hθ : Subst.Ok (ctxOf l).boxIn (eS σ (ctxOf L).boxIn (ofRen (preI f)))) :
-    Subst.ShiftCorr (ctxOf l).boxIn (Ctx.shifts_boxIn_boxIn hF (ctxOf L))
-      (eS σ (ctxOf L).boxIn (ofRen (preI f))) (eS σ (ctxOf L).boxIn (ofRen (preI f))).box := by
+    (hθ : Subst.Ok (ctxOfE l).boxIn (eS σ (ctxOfE L).boxIn (ofRen (preI f)))) :
+    Subst.ShiftCorr (ctxOfE l).boxIn (Ctx.shifts_boxIn_boxIn hF (ctxOfE L))
+      (eS σ (ctxOfE L).boxIn (ofRen (preI f))) (eS σ (ctxOfE L).boxIn (ofRen (preI f))).box := by
   refine Subst.shiftCorr_of hθ fun v T hl hv => ?_
   match v, hl, hv with
   | .step u .box, _, hv =>
       obtain ⟨hk, -⟩ := Ctx.boxIn_box hv
       rw [VarSymb.shift_level_zero rfl, Subst.at_nonproj _ rfl]
-      change SubE.Sim T (((eS σ (ctxOf L).boxIn (ofRen (preI f))).at (.step u .keep)).unbox)
-        ((eS σ (ctxOf L).boxIn (ofRen (preI f)) (.step u .box)).shift _)
+      change SubE.Sim T (((eS σ (ctxOfE L).boxIn (ofRen (preI f))).at (.step u .keep)).unbox)
+        ((eS σ (ctxOfE L).boxIn (ofRen (preI f)) (.step u .box)).shift _)
       rw [Subst.at_nonproj _ rfl, eS_item _ rfl, eS_item _ rfl]
       change SubE.Sim T (.ren (VarSymb.step (f u) .keep).inner)
         (.ren ((VarSymb.step (f u) .box).shift 0))
@@ -94,12 +94,12 @@ theorem shiftCorr_preI {l L : List VarType}
 
 omit [Countable σ.FuncSyms] [Countable σ.RelSyms] in
 /-- A renaming of `◇_x`-view items commutes with `four_dia`'s shift. -/
-theorem shiftCorr_preIX {l L : List VarType}
+theorem shiftCorr_preIX {l L : List Entry}
     (f : VarSymb → VarSymb) {x : VarSymb}
-    (hθ : Subst.Ok ((ctxOf l).diaIn x) (eS σ ((ctxOf L).diaIn (f x)) (ofRen (preIX f x)))) :
-    Subst.ShiftCorr ((ctxOf l).diaIn x) (Ctx.shifts_diaIn_keep hF (ctxOf L) (f x))
-      (eS σ ((ctxOf L).diaIn (f x)) (ofRen (preIX f x)))
-      ((eS σ (ctxOf L).boxIn (ofRen (preI f))).dia (.step x .keep) (.step (f x) .keep)) := by
+    (hθ : Subst.Ok ((ctxOfE l).diaIn x) (eS σ ((ctxOfE L).diaIn (f x)) (ofRen (preIX f x)))) :
+    Subst.ShiftCorr ((ctxOfE l).diaIn x) (Ctx.shifts_diaIn_keep hF (ctxOfE L) (f x))
+      (eS σ ((ctxOfE L).diaIn (f x)) (ofRen (preIX f x)))
+      ((eS σ (ctxOfE L).boxIn (ofRen (preI f))).dia (.step x .keep) (.step (f x) .keep)) := by
   refine Subst.shiftCorr_of hθ fun v T hl hv => ?_
   obtain ⟨u, st, rfl, -, -⟩ := kView_item (k := some x) hv
   rw [eS_item _ hl, VarSymb.shift_level_zero (Ctx.diaIn_level hv),
@@ -107,7 +107,7 @@ theorem shiftCorr_preIX {l L : List VarType}
   by_cases hvx : VarSymb.step u st = .step x .dia
   · obtain ⟨rfl, rfl⟩ := VarSymb.step.inj hvx
     change SubE.Sim T (if VarSymb.step u .keep = .step u .keep then
-        ((eS σ (ctxOf L).boxIn (ofRen (preI f))).at (.step u .keep)).diaBody
+        ((eS σ (ctxOfE L).boxIn (ofRen (preI f))).at (.step u .keep)).diaBody
           (.step (f u) .keep) else .hide)
       ((SubE.ren (preIX f u (.step u .dia))).shift _)
     rw [if_pos rfl, Subst.at_nonproj _ rfl, eS_item _ rfl,
@@ -122,8 +122,8 @@ theorem shiftCorr_preIX {l L : List VarType}
     | .box, hb, e =>
         obtain ⟨hk, -⟩ := Ctx.boxIn_box hb
         change SubE.Sim T
-          ((((eS σ (ctxOf L).boxIn (ofRen (preI f))).at (.step u .keep)).unbox).mono
-            (Ctx.le_boxIn_diaIn (ctxOf L).boxIn (.step (f x) .keep)))
+          ((((eS σ (ctxOfE L).boxIn (ofRen (preI f))).at (.step u .keep)).unbox).mono
+            (Ctx.le_boxIn_diaIn (ctxOfE L).boxIn (.step (f x) .keep)))
           ((SubE.ren (preIX f x (.step u .box))).shift _)
         rw [e, Subst.at_nonproj _ rfl, eS_item _ rfl]
         change SubE.Sim T (.ren (VarSymb.step (f u) .keep).inner)
@@ -132,8 +132,8 @@ theorem shiftCorr_preIX {l L : List VarType}
         exact .refl _
     | .keep, _, e =>
         change SubE.Sim T
-          ((((eS σ (ctxOf L).boxIn (ofRen (preI f))).at (.step u .keep)).keepE).mono
-            (Ctx.le_boxIn_diaIn (ctxOf L).boxIn (.step (f x) .keep)))
+          ((((eS σ (ctxOfE L).boxIn (ofRen (preI f))).at (.step u .keep)).keepE).mono
+            (Ctx.le_boxIn_diaIn (ctxOfE L).boxIn (.step (f x) .keep)))
           ((SubE.ren (preIX f x (.step u .keep))).shift _)
         rw [e, Subst.at_nonproj _ rfl, eS_item _ rfl]
         change SubE.Sim T (.ren (.step (.step (f u) .keep) .keep))
@@ -147,9 +147,9 @@ theorem shiftCorr_preIX {l L : List VarType}
 
 /-- The preimage of a kept `□`-view term is the kept preimage. -/
 theorem preTB_shift (hX : CluFlags) (hM₀ : Theory.IsMCS M₀) (s : GW hF M₀) (i : ℕ)
-    {A : VarType} {a : Ann A} (b : Term σ (ctxOf (glat s i)).boxIn A a) :
+    {A : VarType} {a : Ann A} (b : Term σ (ctxOfE (glat s i)).boxIn A a) :
     (⟨_, (preTB hX hM₀ s i (.boxtm (Term.shift (Ctx.shifts_boxIn_boxIn hF _) b))).2⟩ :
-        Σ c, Term σ ((ctxOf (glat (groot hF M₀) (rstg s i))).kView none) (.VTypeBox A) c) =
+        Σ c, Term σ ((ctxOfE (glat (groot hF M₀) (rstg s i))).kView none) (.VTypeBox A) c) =
       ⟨_, .boxtm (Term.shift (Ctx.shifts_boxIn_boxIn hF _) (preTB hX hM₀ s i b).2)⟩ :=
   sig_boxtm (Term.shift_subst (Ctx.shifts_boxIn_boxIn hF _) (Ctx.shifts_boxIn_boxIn hF _) _ _ _
     _ _ _ (shiftCorr_preI (hF := hF) _ (ok_eS_kView (k := none)
@@ -157,11 +157,11 @@ theorem preTB_shift (hX : CluFlags) (hM₀ : Theory.IsMCS M₀) (s : GW hF M₀)
 
 /-- The preimage of a kept possible term is the kept preimage, at the kept witness's origin. -/
 theorem preTB_keepDia (hX : CluFlags) (hM₀ : Theory.IsMCS M₀) (s : GW hF M₀) (i : ℕ)
-    {x : VarSymb} {X : VarType} (hx : (ctxOf (glat s i)).ref x = some (.VTypeDia X))
-    {A : VarType} {a : Ann A} (b : Term σ ((ctxOf (glat s i)).diaIn x) A a) :
+    {x : VarSymb} {X : VarType} (hx : (ctxOfE (glat s i)).ref x = some (.VTypeDia X))
+    {A : VarType} {a : Ann A} (b : Term σ ((ctxOfE (glat s i)).diaIn x) A a) :
     (⟨_, (preTB hX hM₀ s i (.diatm (.step x .keep) (Ctx.exists_keep_dia hF ⟨X, hx⟩)
         (Term.shift (Ctx.shifts_diaIn_keep hF _ x) b))).2⟩ :
-        Σ c, Term σ ((ctxOf (glat (groot hF M₀) (rstg s i))).kView none) (.VTypeDia A) c) =
+        Σ c, Term σ ((ctxOfE (glat (groot hF M₀) (rstg s i))).kView none) (.VTypeDia A) c) =
       ⟨_, .diatm (.step (rorig s x) .keep)
         (Ctx.exists_keep_dia hF (rorig_ref hX hM₀ s i ⟨X, hx⟩))
         (Term.shift (Ctx.shifts_diaIn_keep hF _ (rorig s x)) (preTD hX hM₀ s i ⟨X, hx⟩ b).2)⟩ := by
@@ -171,9 +171,9 @@ theorem preTB_keepDia (hX : CluFlags) (hM₀ : Theory.IsMCS M₀) (s : GW hF M�
     (entOk_ofRen (σ := σ) (itemOk_preI (rpre hX hM₀ s i)))
   have hy : eIdx (ofRen (σ := σ) (preI (rorig s))) (.step x .keep) = .step (rorig s x) .keep := by
     rw [show (VarSymb.step x .keep) = (VarSymb.step x .keep).ext [] from rfl,
-      eIdx_item _ (reach_ppath hx).1 rfl []]
+      eIdx_item _ (reach_ppathC inferInstance hx).1 rfl []]
     rfl
-  have hw : ((eS σ (ctxOf (glat (groot hF M₀) (rstg s i))).boxIn
+  have hw : ((eS σ (ctxOfE (glat (groot hF M₀) (rstg s i))).boxIn
       (ofRen (preI (rorig s)))).at (.step x .keep)).idxAlong [] = .step (rorig s x) .keep := by
     rw [Subst.at_nonproj _ rfl, eS_item _ rfl]
     rfl
@@ -188,33 +188,33 @@ theorem preTB_keepDia (hX : CluFlags) (hM₀ : Theory.IsMCS M₀) (s : GW hF M�
 /-! ## Denoting an applied map -/
 
 theorem preTB_sigma (hX : CluFlags) (hM₀ : Theory.IsMCS M₀) (s : GW hF M₀) (i : ℕ)
-    {A : VarType} {a a' : Ann A} {x : Term σ (ctxOf (glat s i)).boxIn A a}
-    {y : Term σ (ctxOf (glat s i)).boxIn A a'}
-    (h : (⟨a, x⟩ : Σ c, Term σ (ctxOf (glat s i)).boxIn A c) = ⟨a', y⟩) :
+    {A : VarType} {a a' : Ann A} {x : Term σ (ctxOfE (glat s i)).boxIn A a}
+    {y : Term σ (ctxOfE (glat s i)).boxIn A a'}
+    (h : (⟨a, x⟩ : Σ c, Term σ (ctxOfE (glat s i)).boxIn A c) = ⟨a', y⟩) :
     (⟨_, (preTB hX hM₀ s i x).2⟩ :
-        Σ c, Term σ ((ctxOf (glat (groot hF M₀) (rstg s i))).kView none) A c) =
+        Σ c, Term σ ((ctxOfE (glat (groot hF M₀) (rstg s i))).kView none) A c) =
       ⟨_, (preTB hX hM₀ s i y).2⟩ := by
   cases h
   rfl
 
 theorem cden_varTerm (hX : CluFlags) {Γ : Ctx} (s : GW hF M₀) (i : ℕ)
-    (e : Γ.Le (ctxOf (glat s i))) :
+    (e : Γ.Le (ctxOfE (glat s i))) :
     ∀ p : (Σ b : Ann .Var, Term σ Γ .Var b),
       cden hM₀ hX s i e (Canon.varTerm p) = cden hM₀ hX s i e p.2
   | ⟨.var, _⟩ => rfl
 
 theorem cden_var_mono (hX : CluFlags) {Γ : Ctx} {s : GW hF M₀} {i : ℕ}
-    (e : Γ.Le (ctxOf (glat s i))) :
+    (e : Γ.Le (ctxOfE (glat s i))) :
     ∀ u : Term σ Γ .Var .var, cden hM₀ hX s i e u = (gw hM₀ s).cls i (Term.mono e u)
   | .var _ _ => rfl
   | .func _ => rfl
 
 /-- A world's preimage commutes with applying a map, at a `□` view. -/
 theorem preTB_applyG (hX : CluFlags) (hM₀ : Theory.IsMCS M₀) {A C : VarType}
-    (g : GFunc σ A C) {Γ : Ctx} {s : GW hF M₀} {i : ℕ} (e : Γ.Le (ctxOf (glat s i)))
+    (g : GFunc σ A C) {Γ : Ctx} {s : GW hF M₀} {i : ℕ} (e : Γ.Le (ctxOfE (glat s i)))
     {a : Ann A} (b : Term σ Γ.boxIn A a) :
     (⟨_, (preTB hX hM₀ s i (Term.mono e.boxIn (Canon.applyG g b).2)).2⟩ :
-        Σ c, Term σ ((ctxOf (glat (groot hF M₀) (rstg s i))).kView none) C c) =
+        Σ c, Term σ ((ctxOfE (glat (groot hF M₀) (rstg s i))).kView none) C c) =
       Canon.applyG g (preTB hX hM₀ s i (Term.mono e.boxIn b)).2 := by
   refine Eq.symm ?_
   simp only [preTB]
@@ -222,11 +222,11 @@ theorem preTB_applyG (hX : CluFlags) (hM₀ : Theory.IsMCS M₀) {A C : VarType}
 
 /-- A world's preimage commutes with applying a map, at a `◇_x` view. -/
 theorem preTD_applyG (hX : CluFlags) (hM₀ : Theory.IsMCS M₀) {A C : VarType}
-    (g : GFunc σ A C) {Γ : Ctx} {s : GW hF M₀} {i : ℕ} (e : Γ.Le (ctxOf (glat s i)))
-    {x : VarSymb} (hx : ∃ X, (ctxOf (glat s i)).ref x = some (.VTypeDia X))
+    (g : GFunc σ A C) {Γ : Ctx} {s : GW hF M₀} {i : ℕ} (e : Γ.Le (ctxOfE (glat s i)))
+    {x : VarSymb} (hx : ∃ X, (ctxOfE (glat s i)).ref x = some (.VTypeDia X))
     {a : Ann A} (b : Term σ (Γ.diaIn x) A a) :
     (⟨_, (preTD hX hM₀ s i hx (Term.mono (e.diaIn x) (Canon.applyG g b).2)).2⟩ :
-        Σ c, Term σ ((ctxOf (glat (groot hF M₀) (rstg s i))).kView (some (rorig s x))) C c) =
+        Σ c, Term σ ((ctxOfE (glat (groot hF M₀) (rstg s i))).kView (some (rorig s x))) C c) =
       Canon.applyG g (preTD hX hM₀ s i hx (Term.mono (e.diaIn x) b)).2 := by
   refine Eq.symm ?_
   simp only [preTD]
@@ -235,11 +235,11 @@ theorem preTD_applyG (hX : CluFlags) (hM₀ : Theory.IsMCS M₀) {A C : VarType}
 /-- A world's preimage of a necessary term weakened into a `◇_x` view is its `□`-view preimage,
     weakened. -/
 theorem preTD_box (hX : CluFlags) (hM₀ : Theory.IsMCS M₀) {Γ : Ctx} {s : GW hF M₀} {i : ℕ}
-    (e : Γ.Le (ctxOf (glat s i))) {x : VarSymb}
-    (hx : ∃ X, (ctxOf (glat s i)).ref x = some (.VTypeDia X)) {A : VarType} {a : Ann A}
+    (e : Γ.Le (ctxOfE (glat s i))) {x : VarSymb}
+    (hx : ∃ X, (ctxOfE (glat s i)).ref x = some (.VTypeDia X)) {A : VarType} {a : Ann A}
     (b : Term σ Γ.boxIn A a) :
     (⟨_, (preTD hX hM₀ s i hx (Term.mono (e.diaIn x) (Term.mono (Ctx.le_boxIn_diaIn Γ x) b))).2⟩ :
-        Σ c, Term σ ((ctxOf (glat (groot hF M₀) (rstg s i))).kView (some (rorig s x))) A c) =
+        Σ c, Term σ ((ctxOfE (glat (groot hF M₀) (rstg s i))).kView (some (rorig s x))) A c) =
       ⟨_, Term.mono (Ctx.le_boxIn_diaIn _ (rorig s x))
         (preTB hX hM₀ s i (Term.mono e.boxIn b)).2⟩ := by
   simp only [preTD, preTB]
@@ -263,16 +263,16 @@ theorem preTD_box (hX : CluFlags) (hM₀ : Theory.IsMCS M₀) {Γ : Ctx} {s : GW
     collapses it (`grden_grealT_mono_boxIn`). -/
 theorem cden_grealT_mono_boxIn (hX : CluFlags) {t : GW hF M₀} {y : VarSymb}
     (hr : (gw hM₀ t).Realised y) {j : ℕ}
-    (hy : ∃ Y, (ctxOf (glat t j)).ref y = some (.VTypeDia Y)) {A : VarType} {a : Ann A}
-    (b : Term σ (ctxOf (glat t j)).boxIn A a) :
+    (hy : ∃ Y, (ctxOfE (glat t j)).ref y = some (.VTypeDia Y)) {A : VarType} {a : Ann A}
+    (b : Term σ (ctxOfE (glat t j)).boxIn A a) :
     cden hM₀ hX t _ (Ctx.Le.refl _)
         (grealT hr (Ctx.Le.refl _) hy (Term.mono (Ctx.le_boxIn_diaIn _ y) b)).2 =
       cden hM₀ hX t j (Ctx.Le.refl _) (Term.collapse (Ctx.collapses_boxIn_self hr.T _) b) := by
-  have hle : (ctxOf (glat t j)).boxIn.Le (ctxOf (glat t (max j hr.data.i₀))).boxIn :=
+  have hle : (ctxOfE (glat t j)).boxIn.Le (ctxOfE (glat t (max j hr.data.i₀))).boxIn :=
     (gle hM₀ t (le_max_left _ _)).boxIn
   have hcomb : Term.mono (((Ctx.Le.refl _).trans (gle hM₀ t (le_max_left _ _))).diaIn y)
       (Term.mono (Ctx.le_boxIn_diaIn _ y) b) =
-      Term.mono (Ctx.le_boxIn_diaIn (ctxOf (glat t (max j hr.data.i₀))) y) (Term.mono hle b) := by
+      Term.mono (Ctx.le_boxIn_diaIn (ctxOfE (glat t (max j hr.data.i₀))) y) (Term.mono hle b) := by
     rw [Term.mono_mono, Term.mono_mono]
   simp only [grealT]
   rw [hcomb, cden_sigma hX _ (Term.realiseAtA_mono_boxIn hr.data.hT y _ _ (Term.mono hle b)),
@@ -286,7 +286,7 @@ theorem cden_grealT_mono_boxIn (hX : CluFlags) {t : GW hF M₀} {y : VarSymb}
     path translation's round trip (`cden_tr`, `cden_trX`). -/
 theorem cden_applyG (hX : CluFlags) :
     ∀ {A C : VarType} (g : GFunc σ A C) {Γ : Ctx} {a : Ann A} (t : Term σ Γ A a)
-      (s : GW hF M₀) (i : ℕ) (e : Γ.Le (ctxOf (glat s i))),
+      (s : GW hF M₀) (i : ℕ) (e : Γ.Le (ctxOfE (glat s i))),
     cden hM₀ hX s i e (Canon.applyG g t).2 = crawEval hM₀ hX g s (cden hM₀ hX s i e t)
   | _, _, .id _, _, _, _, _, _, _ => rfl
   | _, _, .comp g f, _, _, t, s, i, e =>
@@ -395,7 +395,7 @@ theorem cden_applyG (hX : CluFlags) :
         (Ctx.collapses_boxIn_self hT _) e.boxIn e, cden_mono]
   | _, _, .dup _, Γ, _, .boxtm b, s, i, e => funext fun v => funext fun u => by
       have hm : (⟨_, Term.mono e.boxIn (Term.boxtm (Term.shift (Ctx.shifts_boxIn_boxIn hF Γ) b))⟩ :
-          Σ c, Term σ (ctxOf (glat s i)).boxIn _ c) =
+          Σ c, Term σ (ctxOfE (glat s i)).boxIn _ c) =
           ⟨_, Term.boxtm (Term.shift (Ctx.shifts_boxIn_boxIn hF _) (Term.mono e.boxIn b))⟩ := by
         change (⟨_, Term.boxtm (Term.mono e.boxIn.boxIn
           (Term.shift (Ctx.shifts_boxIn_boxIn hF Γ) b))⟩ : Σ c, Term σ _ _ c) = _
@@ -420,7 +420,7 @@ theorem cden_applyG (hX : CluFlags) :
       have hxs := e.ref hX'
       have hm : (⟨_, Term.mono e.boxIn (Term.diatm (.step x .keep)
           (Ctx.exists_keep_dia hF ⟨X, hX'⟩) (Term.shift (Ctx.shifts_diaIn_keep hF Γ x) c))⟩ :
-          Σ e', Term σ (ctxOf (glat s i)).boxIn _ e') =
+          Σ e', Term σ (ctxOfE (glat s i)).boxIn _ e') =
           ⟨_, Term.diatm (.step x .keep) (Ctx.exists_keep_dia hF ⟨X, hxs⟩)
             (Term.shift (Ctx.shifts_diaIn_keep hF _ x) (Term.mono (e.diaIn x) c))⟩ := by
         change (⟨_, Term.diatm (.step x .keep) _ (Term.mono (e.boxIn.diaIn (.step x .keep))

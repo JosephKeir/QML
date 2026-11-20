@@ -328,7 +328,7 @@ namespace GArrow
 open BArrow
 
 variable {σ : Signature} [Countable σ.FuncSyms] [Countable σ.RelSyms]
-  {hF : ModalSys.Four = true} {l₀ : List VarType} {M₀ : Set (WFF σ (ctxOf l₀) 0)}
+  {hF : ModalSys.Four = true} {l₀ : List Entry} {M₀ : Set (WFF σ (ctxOfE l₀) 0)}
 
 theorem Pushed.not_ppath {s : GW hF M₀} {i : ℕ} {Δ : Ctx} {ρ : GEnv hF M₀ Δ s} {j : ℕ}
     (hP : Pushed hF M₀ s i Δ ρ (j + 1)) : ∀ v T, Δ.ref v = some T → ¬ PPath v.path :=
@@ -365,7 +365,7 @@ theorem Pushed.nobox (hko : ModalSys.keepOnly = true) {s : GW hF M₀} {i : ℕ}
   induction hP with
   | base =>
       refine ref_induct (fun v T _ hv => ?_) hp
-      obtain ⟨r, rfl⟩ := ctxOf_decl hv
+      obtain ⟨r, rfl, -⟩ := ctxOfE_decl hv
       exact List.not_mem_nil
   | @box Δ ρ j hP ih =>
       refine ref_induct (fun v T _ hv => ?_) hp
@@ -432,7 +432,7 @@ theorem Pushed.noat {s : GW hF M₀} {i : ℕ} {Δ : Ctx} {ρ : GEnv hF M₀ Δ 
   induction hP with
   | base =>
       refine ref_induct (fun v T _ hv => ?_) hp
-      obtain ⟨r, rfl⟩ := ctxOf_decl hv
+      obtain ⟨r, rfl, -⟩ := ctxOfE_decl hv
       exact List.not_mem_nil
   | @box Δ ρ j hP ih =>
       refine ref_induct (fun v T _ hv => ?_) hp
@@ -466,8 +466,8 @@ theorem Pushed.noat {s : GW hF M₀} {i : ℕ} {Δ : Ctx} {ρ : GEnv hF M₀ Δ 
     keep-first address. -/
 theorem Pushed.kpart {s : GW hF M₀} {i : ℕ} {Δ : Ctx} {ρ : GEnv hF M₀ Δ s} {j : ℕ}
     (hP : Pushed hF M₀ s i Δ ρ (j + 1)) :
-    ∃ (Δ' : Ctx) (w : Wr (ctxOf (glat s i)) Δ') (hle : Δ'.Le Δ), w.len = j ∧
-      Model.ShEnv.Agree hle ((famEnv cEnv (ctxOf (glat s i)) s).pushAlong w) ρ ∧ KLe Δ' Δ := by
+    ∃ (Δ' : Ctx) (w : Wr (ctxOfE (glat s i)) Δ') (hle : Δ'.Le Δ), w.len = j ∧
+      Model.ShEnv.Agree hle ((famEnv cEnv (ctxOfE (glat s i)) s).pushAlong w) ρ ∧ KLe Δ' Δ := by
   generalize hn : j + 1 = n at hP
   induction hP generalizing j with
   | base => cases hn
@@ -601,7 +601,7 @@ theorem ext_cons_eq_step {pre v : VarSymb} {a st : Step} {q : List Step}
 /-- A level-free address of a pushed context is one of the base's. -/
 theorem Pushed.ref_ppath {s : GW hF M₀} {i : ℕ} {Δ : Ctx} {ρ : GEnv hF M₀ Δ s} {j : ℕ}
     (hP : Pushed hF M₀ s i Δ ρ j) {u : VarSymb} {T : VarType} (h : Δ.ref u = some T)
-    (hu : PPath u.path) : (ctxOf (glat s i)).ref u = some T := by
+    (hu : PPath u.path) : (ctxOfE (glat s i)).ref u = some T := by
   have hl := hP.levels u h
   rw [levels_ppath hu] at hl
   subst hl
@@ -613,13 +613,13 @@ theorem Pushed.kf_prefix {s : GW hF M₀} {i : ℕ} {Δ : Ctx} {ρ : GEnv hF M�
     (hP : Pushed hF M₀ s i Δ ρ j) :
     ∀ (y : VarSymb) {T : VarType}, Δ.ref y = some T → ∀ (u : VarSymb) (rest : List Step),
       PPath u.path → y = (VarSymb.step u .keep).ext rest →
-        ∃ U, (ctxOf (glat s i)).ref u = some U ∧ U.keepable = true := by
+        ∃ U, (ctxOfE (glat s i)).ref u = some U ∧ U.keepable = true := by
   have hp : ∀ (v : VarSymb) (st : Step), st.isStruct = true →
       (∀ (u : VarSymb) (rest : List Step), PPath u.path → v = (VarSymb.step u .keep).ext rest →
-        ∃ U, (ctxOf (glat s i)).ref u = some U ∧ U.keepable = true) →
+        ∃ U, (ctxOfE (glat s i)).ref u = some U ∧ U.keepable = true) →
       ∀ (u : VarSymb) (rest : List Step), PPath u.path →
         VarSymb.step v st = (VarSymb.step u .keep).ext rest →
-        ∃ U, (ctxOf (glat s i)).ref u = some U ∧ U.keepable = true := by
+        ∃ U, (ctxOfE (glat s i)).ref u = some U ∧ U.keepable = true := by
     intro v st hs hv u rest hu he
     rcases ext_cons_eq_step (pre := u) he.symm with ⟨-, -, rfl⟩ | ⟨q', -, hv'⟩
     · cases hs
@@ -627,7 +627,7 @@ theorem Pushed.kf_prefix {s : GW hF M₀} {i : ℕ} {Δ : Ctx} {ρ : GEnv hF M�
   induction hP with
   | base =>
       refine ref_induct (fun v T _ hv => ?_) hp
-      obtain ⟨r, rfl⟩ := ctxOf_decl hv
+      obtain ⟨r, rfl, -⟩ := ctxOfE_decl hv
       intro u rest hu he
       exact absurd ⟨u, rest, hu, he⟩ (not_KF_root _)
   | @box Δ ρ j hP ih =>
@@ -683,10 +683,10 @@ theorem Pushed.kf_prefix {s : GW hF M₀} {i : ℕ} {Δ : Ctx} {ρ : GEnv hF M�
 /-- ⭐**A late edge**: under T every stage has a child born after it (for `¬□⊥`), whose entries
     for the stage's kept items are all images. -/
 theorem glate (hT : ModalSys.T = true) (hM₀ : Theory.IsMCS M₀) (s : GW hF M₀) (i : ℕ) :
-    ∃ (t : GW hF M₀) (c : ℕ) (_ : t.1 = c :: s.1) (L : List VarType), glat s i <:+ L ∧
-      ∀ v T, (ctxOf (glat s i)).kView none v = some T →
+    ∃ (t : GW hF M₀) (c : ℕ) (_ : t.1 = c :: s.1) (L : List Entry), glat s i <:+ L ∧
+      ∀ v T, (ctxOfE (glat s i)).kView none v = some T →
         fmapL hF M₀ t.1 v = .inl (gchildMap L none v) := by
-  have hψ : WFF.box (.bot : WFF σ ((ctxOf (glat s i)).kView none) 0) ∉
+  have hψ : WFF.box (.bot : WFF σ ((ctxOfE (glat s i)).kView none) 0) ∉
       ((gnet hF M₀ (gbirth hF M₀ s.2 + i)).st s.1).M := fun h =>
     ((gw hM₀ s).mcs i).bot_not_mem (BWorld.mem_of_provable (Δ := [.box .bot])
       (fun ψ hψ => by rw [List.mem_singleton.mp hψ]; exact h)
@@ -701,21 +701,21 @@ theorem glate (hT : ModalSys.T = true) (hM₀ : Theory.IsMCS M₀) (s : GW hF M�
     child (`unT_termShp`, `comp_pull`, `termShp_subst`). -/
 theorem edge_shp (hT : ModalSys.T = true) (hM₀ : Theory.IsMCS M₀) {s t : GW hF M₀} {c : ℕ}
     (hc : t.1 = c :: s.1) (i : ℕ) {A : VarType} {a : Ann A}
-    (X : Term σ (ctxOf (glat s i)).boxIn A a) :
-    unT (edgeAcc hc) (Model.termShp ((famEnv cEnv (ctxOf (glat s i)) s).boxPush 0) 1 X) =
-      Model.termShp (famEnv cEnv (ctxOf (glat t (glstg s t i))) t) 0
+    (X : Term σ (ctxOfE (glat s i)).boxIn A a) :
+    unT (edgeAcc hc) (Model.termShp ((famEnv cEnv (ctxOfE (glat s i)) s).boxPush 0) 1 X) =
+      Model.termShp (famEnv cEnv (ctxOfE (glat t (glstg s t i))) t) 0
         (Term.subst (eIdx (fmapL hF M₀ t.1)) (eS σ _ (fmapL hF M₀ t.1))
           (ok_eS_kView (gentOk_box hM₀ ⟨c, hc⟩ i)) (coh_eS_kView (gentOk_box hM₀ ⟨c, hc⟩ i))
           X) := by
-  have hτ : ∀ v T h', (((famEnv cEnv (ctxOf (glat s i)) s).boxPush 0) v T h').AllL IsFam :=
+  have hτ : ∀ v T h', (((famEnv cEnv (ctxOfE (glat s i)) s).boxPush 0) v T h').AllL IsFam :=
     fun v T h' => allL_isFam_of_wf [] _ (Model.ShEnv.wf_boxPush' (k := 0)
       (famEnv_wf (fun t v T => cEnv_wf t v T) _ s) rfl v T h')
-  calc unT (edgeAcc hc) (Model.termShp ((famEnv cEnv (ctxOf (glat s i)) s).boxPush 0) 1 X)
+  calc unT (edgeAcc hc) (Model.termShp ((famEnv cEnv (ctxOfE (glat s i)) s).boxPush 0) 1 X)
       = Model.termShp (fun v T h => unT (edgeAcc hc)
-          (((famEnv cEnv (ctxOf (glat s i)) s).boxPush 0) v T h)) 0 X :=
+          (((famEnv cEnv (ctxOfE (glat s i)) s).boxPush 0) v T h)) 0 X :=
         unT_termShp _ hτ (edgeAcc hc) 0 X
     _ = Model.termShp (pullP hM₀ [c] s t hc pathOk_cons i
-          (famEnv cEnv (ctxOf (glat t (pstg s t [c] hc i))) t)) 0 X := by
+          (famEnv cEnv (ctxOfE (glat t (pstg s t [c] hc i))) t)) 0 X := by
         rw [comp_pull hT hM₀ [c] s t hc pathOk_cons i]
     _ = _ := (Model.termShp_subst (by keepopt_off) _ _ _ (Ctx.noProjLast_boxIn _) _ 0 (lw := []) rfl
           (fun _ => famEnv_wf (fun t v T => cEnv_wf t v T) _ t) X).symm
@@ -726,24 +726,25 @@ theorem edge_shp (hT : ModalSys.T = true) (hM₀ : Theory.IsMCS M₀) {s t : GW 
 omit [Countable σ.FuncSyms] [Countable σ.RelSyms] in
 /-- ⭐**Along an edge whose entries are images, the index map is injective on keep-first
     addresses** below the base's kept items. -/
-theorem late_inj (hT : ModalSys.T = true) (hF : ModalSys.Four = true) {l L : List VarType}
+theorem late_inj (hT : ModalSys.T = true) (hF : ModalSys.Four = true) {l L : List Entry}
     (hsuf : l <:+ L) {g : VarSymb → LEnt σ}
-    (hg : ∀ v T, (ctxOf l).kView none v = some T → g v = .inl (gchildMap L none v))
+    (hg : ∀ v T, (ctxOfE l).kView none v = some T → g v = .inl (gchildMap L none v))
     {u u' : VarSymb} {rest rest' : List Step} {U U' : VarType}
-    (hu : (ctxOf l).ref u = some U) (hk : U.keepable = true)
-    (hu' : (ctxOf l).ref u' = some U') (hk' : U'.keepable = true)
+    (hu : (ctxOfE l).ref u = some U) (hk : U.keepable = true)
+    (hu' : (ctxOfE l).ref u' = some U') (hk' : U'.keepable = true)
     (h : eIdx g ((VarSymb.step u .keep).ext rest) = eIdx g ((VarSymb.step u' .keep).ext rest')) :
     (VarSymb.step u .keep).ext rest = (VarSymb.step u' .keep).ext rest' := by
   have hko : ModalSys.keepOnly = true := by simp [ModalSys.keepOnly, hT, hF]
-  obtain ⟨hpu, -⟩ := reach_ppath hu
-  obtain ⟨hpu', -⟩ := reach_ppath hu'
-  obtain ⟨r, hr, hlt, hR⟩ := ref_rt hu
-  obtain ⟨r', hr', hlt', hR'⟩ := ref_rt hu'
+  obtain ⟨hpu, -⟩ := reach_ppathC inferInstance hu
+  obtain ⟨hpu', -⟩ := reach_ppathC inferInstance hu'
+  obtain ⟨r, hr, hlt, hR⟩ := ref_rtE hu
+  obtain ⟨r', hr', hlt', hR'⟩ := ref_rtE hu'
   rw [eIdx_item g hpu rfl rest, eIdx_item g hpu' rfl rest',
     hg (.step u .keep) U (Ctx.boxIn_keep_of' hF hu hk),
     hg (.step u' .keep) U' (Ctx.boxIn_keep_of' hF hu' hk')] at h
-  change (gImg L id (.step u .keep)).ext rest = (gImg L id (.step u' .keep)).ext rest' at h
-  rw [gImg_item L id hr, gImg_item L id hr', ext_ext, ext_ext] at h
+  change (gImg (ctxOfE L) id (.step u .keep)).ext rest =
+    (gImg (ctxOfE L) id (.step u' .keep)).ext rest' at h
+  rw [gImg_item (ctxOfE L) id hr, gImg_item (ctxOfE L) id hr', ext_ext, ext_ext] at h
   have hrt := congrArg VarSymb.rt h
   rw [VarSymb.ext_rt, VarSymb.ext_rt] at hrt
   obtain rfl : r = r' := by
@@ -751,16 +752,18 @@ theorem late_inj (hT : ModalSys.T = true) (hF : ModalSys.Four = true) {l L : Lis
     injection e
   have hpa := congrArg VarSymb.path h
   rw [VarSymb.ext_path, VarSymb.ext_path] at hpa
-  have hL : rootTy L r = rootTy l r := by
-    have e₁ := ctxOf_le_of_suffix hsuf (.root (.free r)) _ (ctxOf_root_lt hlt)
-    rw [ctxOf_root_lt (lt_of_lt_of_le hlt hsuf.length_le)] at e₁
-    exact Option.some.inj e₁
-  have hw : ∀ {v : VarSymb} {V : VarType}, (ctxOf l).ref v = some V → v.rt = .free r →
-      (rootTy L r).walk v.path = some V := fun {v V} hv hvr => by
-    have e := Ctx.ref_ext_ppath (ctxOf l) v.path (.root v.rt) (reach_ppath hv).1
-    rw [← eq_root_ext v, hv, hvr, Ctx.ref_nonproj _ rfl, ctxOf_root_lt hlt, ← hL] at e
+  have hd : ctxOfE l (.root (.free r)) = some ((ctxOfE l).rootTy r) := by
+    rw [hr, Ctx.ref_nonproj _ rfl] at hR
+    exact hR
+  have hL : (ctxOfE L).rootTy r = (ctxOfE l).rootTy r :=
+    Ctx.rootTy_of (ctxOfE_le_of_suffix hsuf _ _ hd)
+  have hw : ∀ {v : VarSymb} {V : VarType}, (ctxOfE l).ref v = some V → v.rt = .free r →
+      ((ctxOfE L).rootTy r).walk v.path = some V := fun {v V} hv hvr => by
+    have e := Ctx.ref_ext_ppath (ctxOfE l) v.path (.root v.rt) (reach_ppathC inferInstance hv).1
+    rw [← eq_root_ext v, hv, hvr, Ctx.ref_nonproj _ rfl, hd, ← hL] at e
     exact e.symm
-  obtain ⟨hq, hrest⟩ := gPath_keep_inj hT hko (rootTy L r) u.path u'.path rest rest' hpu hpu'
+  obtain ⟨hq, hrest⟩ := gPath_keep_inj hT hko ((ctxOfE L).rootTy r) u.path u'.path rest rest' hpu
+      hpu'
     (hw hu hr) (hw hu' hr') hk hk' (by simpa using hpa)
   have e₁ := eq_root_ext u
   have e₂ := eq_root_ext u'
@@ -837,17 +840,17 @@ theorem labInj_kf (hT : ModalSys.T = true) (hM₀ : Theory.IsMCS M₀) {j : ℕ}
   obtain ⟨Δ', w, hle, hlen, hag, hk⟩ := hP.kpart
   have hy := hk y _ hky h
   have hy' := hk y' _ hky' h'
-  have hl' : (((famEnv cEnv (ctxOf (glat s i)) s).pushAlong w).ref (j + 1) y hy).label =
-      (((famEnv cEnv (ctxOf (glat s i)) s).pushAlong w).ref (j + 1) y' hy').label := by
+  have hl' : (((famEnv cEnv (ctxOfE (glat s i)) s).pushAlong w).ref (j + 1) y hy).label =
+      (((famEnv cEnv (ctxOfE (glat s i)) s).pushAlong w).ref (j + 1) y' hy').label := by
     rw [Model.ShEnv.ref_agree hag (j + 1) y hy, Model.ShEnv.ref_agree hag (j + 1) y' hy']
     exact hl
-  have hu : Model.termShp ((famEnv cEnv (ctxOf (glat s i)) s).pushAlong w) (w.len + 1)
+  have hu : Model.termShp ((famEnv cEnv (ctxOfE (glat s i)) s).pushAlong w) (w.len + 1)
       (Term.diatm (σ := σ) y ⟨X, hy⟩ .unit) =
-        Model.termShp ((famEnv cEnv (ctxOf (glat s i)) s).pushAlong w) (w.len + 1)
+        Model.termShp ((famEnv cEnv (ctxOfE (glat s i)) s).pushAlong w) (w.len + 1)
           (Term.diatm (σ := σ) y' ⟨X', hy'⟩ .unit) := by
     rw [Model.termShp_diatm _ _ hy, Model.termShp_diatm _ _ hy', hlen, hl']
     rfl
-  have hw := Model.termShp_wrap_congr (famEnv cEnv (ctxOf (glat s i)) s) w _ _ hu
+  have hw := Model.termShp_wrap_congr (famEnv cEnv (ctxOfE (glat s i)) s) w _ _ hu
   obtain ⟨t, c, hc, L, hsuf, hg⟩ := glate hT hM₀ s i
   have he := congrArg (unT (edgeAcc hc)) hw
   rw [edge_shp hT hM₀ hc i, edge_shp hT hM₀ hc i] at he
@@ -894,9 +897,9 @@ theorem labInj (hT : ModalSys.T = true)
     canonical shape have the same annotation. -/
 theorem ann_eq_of_termShp (hT : ModalSys.T = true)
     (hM₀ : Theory.IsMCS M₀) {s : GW hF M₀} {i : ℕ} {A : VarType} {a a' : Ann A}
-    (t : Term σ (ctxOf (glat s i)) A a) (t' : Term σ (ctxOf (glat s i)) A a')
-    (h : Model.termShp (famEnv cEnv (ctxOf (glat s i)) s) 0 t =
-      Model.termShp (famEnv cEnv (ctxOf (glat s i)) s) 0 t') : a = a' :=
+    (t : Term σ (ctxOfE (glat s i)) A a) (t' : Term σ (ctxOfE (glat s i)) A a')
+    (h : Model.termShp (famEnv cEnv (ctxOfE (glat s i)) s) 0 t =
+      Model.termShp (famEnv cEnv (ctxOfE (glat s i)) s) 0 t') : a = a' :=
   ann_eq_of_termShp_pushed (n := t.mdepth) (fun k _ => labInj hT hM₀ k) Pushed.base t t'
     (Nat.zero_add _).le h
 
@@ -904,7 +907,7 @@ theorem ann_eq_of_termShp (hT : ModalSys.T = true)
     annotation. -/
 theorem ann_eq_of_grden (hT : ModalSys.T = true)
     (hM₀ : Theory.IsMCS M₀) {s : GW hF M₀} {i : ℕ} {A : VarType} {a a' : Ann A}
-    (t : Term σ (ctxOf (glat s i)) A a) (t' : Term σ (ctxOf (glat s i)) A a')
+    (t : Term σ (ctxOfE (glat s i)) A a) (t' : Term σ (ctxOfE (glat s i)) A a')
     (h : grden hM₀ s i (Ctx.Le.refl _) t = grden hM₀ s i (Ctx.Le.refl _) t') : a = a' :=
   ann_eq_of_termShp hT hM₀ t t' (by
     rw [← grawShape_grden (hM₀ := hM₀) hT s i (Ctx.Le.refl _) t,

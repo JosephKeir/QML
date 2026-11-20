@@ -27,19 +27,19 @@ namespace GArrow
 open BArrow
 
 variable {σ : Signature} [Countable σ.FuncSyms] [Countable σ.RelSyms]
-  {hF : ModalSys.Four = true} {l₀ : List VarType} {M₀ : Set (WFF σ (ctxOf l₀) 0)}
+  {hF : ModalSys.Four = true} {l₀ : List Entry} {M₀ : Set (WFF σ (ctxOfE l₀) 0)}
 
 /-- The preimage item map of a `◇_x` view: `x.dia` to `(pre x).dia`, the rest as `preI`. -/
 def preIX (pre : VarSymb → VarSymb) (x : VarSymb) (v : VarSymb) : VarSymb :=
   if v = .step x .dia then .step (pre x) .dia else preI pre v
 
 /-- The preimage item map of a `◇_x` view is well typed. -/
-theorem itemOk_preIX {ls lt : List VarType} {pre : VarSymb → VarSymb}
+theorem itemOk_preIX {ls lt : List Entry} {pre : VarSymb → VarSymb}
     {x : VarSymb} {X : VarType}
-    (hx : (ctxOf lt).ref x = some (.VTypeDia X))
-    (hpre : ∀ z T, (ctxOf lt).ref z = some T → T.keepable = true →
-      (ctxOf ls).ref (pre z) = some T) :
-    ItemOk ((ctxOf lt).diaIn x) ((ctxOf ls).diaIn (pre x)) (preIX pre x) := by
+    (hx : (ctxOfE lt).ref x = some (.VTypeDia X))
+    (hpre : ∀ z T, (ctxOfE lt).ref z = some T → T.keepable = true →
+      (ctxOfE ls).ref (pre z) = some T) :
+    ItemOk ((ctxOfE lt).diaIn x) ((ctxOfE ls).diaIn (pre x)) (preIX pre x) := by
   intro v T hl hv
   by_cases hvx : v = .step x .dia
   · subst hvx
@@ -56,11 +56,11 @@ theorem itemOk_preIX {ls lt : List VarType} {pre : VarSymb → VarSymb}
 
 /-- The preimage of a formula of a child's `◇_x` view, in the parent's `◇_{pre x}` view. -/
 noncomputable def preWX {s t : GW hF M₀} {i : ℕ}
-    {lt : List VarType} {pre : VarSymb → VarSymb} (hpre : PreOk s t i lt pre) {x : VarSymb}
-    {X : VarType} (hx : (ctxOf lt).ref x = some (.VTypeDia X))
-    (ψ : WFF σ ((ctxOf lt).diaIn x) 0) : WFF σ ((ctxOf (glat s i)).diaIn (pre x)) 0 :=
+    {lt : List Entry} {pre : VarSymb → VarSymb} (hpre : PreOk s t i lt pre) {x : VarSymb}
+    {X : VarType} (hx : (ctxOfE lt).ref x = some (.VTypeDia X))
+    (ψ : WFF σ ((ctxOfE lt).diaIn x) 0) : WFF σ ((ctxOfE (glat s i)).diaIn (pre x)) 0 :=
   WFF.subst (eIdx (ofRen (preIX pre x)))
-    (eS σ ((ctxOf (glat s i)).diaIn (pre x)) (ofRen (preIX pre x)))
+    (eS σ ((ctxOfE (glat s i)).diaIn (pre x)) (ofRen (preIX pre x)))
     (ok_eS_kView (k := some x)
       (entOk_ofRen (itemOk_preIX hx fun z T hz hkp => (hpre z T hz hkp).1)))
     (coh_eS_kView (k := some x)
@@ -69,15 +69,15 @@ noncomputable def preWX {s t : GW hF M₀} {i : ℕ}
 
 /-- The edge's substitution of the parent's `□` view into the child. -/
 noncomputable abbrev edgeS (s t : GW hF M₀) (i : ℕ) :
-    Subst σ (ctxOf (glat t (glstg s t i))) :=
-  eS σ (ctxOf (glat t (glstg s t i))) (fmapL hF M₀ t.1)
+    Subst σ (ctxOfE (glat t (glstg s t i))) :=
+  eS σ (ctxOfE (glat t (glstg s t i))) (fmapL hF M₀ t.1)
 
 /-- A named possible address's kept item has the address as its index. -/
 theorem idx_names (hM₀ : Theory.IsMCS M₀) {s t : GW hF M₀} (h : GCh hF M₀ s t) (i : ℕ)
-    {z x : VarSymb} {X : VarType} (hz : (ctxOf (glat s i)).ref z = some (.VTypeDia X))
+    {z x : VarSymb} {X : VarType} (hz : (ctxOfE (glat s i)).ref z = some (.VTypeDia X))
     (hn : Names t z x) : eIdx (fmapL hF M₀ t.1) (.step z .keep) = x := by
   rw [show (VarSymb.step z .keep) = (VarSymb.step z .keep).ext [] from rfl,
-    eIdx_item _ (reach_ppath hz).1 rfl []]
+    eIdx_item _ (reach_ppathC inferInstance hz).1 rfl []]
   rcases hn with he | ⟨L, T, hx, he⟩
   · rw [he]
     rfl
@@ -87,55 +87,55 @@ theorem idx_names (hM₀ : Theory.IsMCS M₀) {s t : GW hF M₀} (h : GCh hF M�
 
 /-- The edge's substitution inside `◇_{z.keep}`, at the witness `x` its kept item names. -/
 noncomputable abbrev edgeDia (s t : GW hF M₀) (i : ℕ) (z x : VarSymb) :
-    Subst σ ((ctxOf (glat t (glstg s t i))).diaIn x) :=
+    Subst σ ((ctxOfE (glat t (glstg s t i))).diaIn x) :=
   (edgeS s t i).dia (.step z .keep) x
 
 theorem ok_edgeDia (hM₀ : Theory.IsMCS M₀) {s t : GW hF M₀} (h : GCh hF M₀ s t) (i : ℕ)
-    {z x : VarSymb} {X : VarType} (hz : (ctxOf (glat s i)).ref z = some (.VTypeDia X))
+    {z x : VarSymb} {X : VarType} (hz : (ctxOfE (glat s i)).ref z = some (.VTypeDia X))
     (hn : Names t z x) :
-    Subst.Ok ((ctxOf (glat s i)).boxIn.diaIn (.step z .keep)) (edgeDia s t i z x) :=
+    Subst.Ok ((ctxOfE (glat s i)).boxIn.diaIn (.step z .keep)) (edgeDia s t i z x) :=
   Subst.ok_dia (ok_eS_kView (gentOk_box hM₀ h i)) (Ctx.exists_keep_dia hF ⟨X, hz⟩)
     (((coh_eS_kView (gentOk_box hM₀ h i)).ty _ _ (Ctx.exists_keep_dia hF ⟨X, hz⟩).choose_spec
       []).trans (idx_names hM₀ h i hz hn))
 
 theorem coh_edgeDia (hM₀ : Theory.IsMCS M₀) {s t : GW hF M₀} (h : GCh hF M₀ s t) (i : ℕ)
-    {z x : VarSymb} {X : VarType} (hz : (ctxOf (glat s i)).ref z = some (.VTypeDia X))
+    {z x : VarSymb} {X : VarType} (hz : (ctxOfE (glat s i)).ref z = some (.VTypeDia X))
     (hn : Names t z x) :
-    Subst.Coh (eIdx (fmapL hF M₀ t.1)) ((ctxOf (glat s i)).boxIn.diaIn (.step z .keep))
+    Subst.Coh (eIdx (fmapL hF M₀ t.1)) ((ctxOfE (glat s i)).boxIn.diaIn (.step z .keep))
       (edgeDia s t i z x) :=
   idx_names hM₀ h i hz hn ▸ Subst.coh_dia (ok_eS_kView (gentOk_box hM₀ h i))
     (coh_eS_kView (gentOk_box hM₀ h i)) (Ctx.exists_keep_dia hF ⟨X, hz⟩)
 
-theorem levels_diaIn (l : List VarType) (z : VarSymb) :
-    ∀ v T, v.lastProj = false → (ctxOf l).diaIn z v = some T → Step.levels v.path = 1 := by
+theorem levels_diaIn (l : List Entry) (z : VarSymb) :
+    ∀ v T, v.lastProj = false → (ctxOfE l).diaIn z v = some T → Step.levels v.path = 1 := by
   intro v T hl hv
   by_cases hvz : v = .step z .dia
   · subst hvz
-    have hz : ∃ Z, (ctxOf l).ref z = some (.VTypeDia Z) := ⟨T, (Ctx.diaIn_dia hv).2.2⟩
+    have hz : ∃ Z, (ctxOfE l).ref z = some (.VTypeDia Z) := ⟨T, (Ctx.diaIn_dia hv).2.2⟩
     obtain ⟨Z, hZ⟩ := hz
     change Step.levels (z.path ++ [.dia]) = 1
-    rw [Step.levels_append, levels_ppath (reach_ppath hZ).1]
+    rw [Step.levels_append, levels_ppath (reach_ppathC inferInstance hZ).1]
     rfl
   · exact levels_boxIn_item hl (diaIn_boxIn_of_ne' hv hvz)
 
 /-- ⭐**The preimage of a `◇_x` view, then the edge read through `four_dia`'s shift, is the
     identity**, up to η. -/
 theorem sim_preX_edge (hM₀ : Theory.IsMCS M₀)
-    {s t : GW hF M₀} (h : GCh hF M₀ s t) (i : ℕ) {lt : List VarType}
+    {s t : GW hF M₀} (h : GCh hF M₀ s t) (i : ℕ) {lt : List Entry}
     {pre : VarSymb → VarSymb} (hpre : PreOk s t i lt pre) {x : VarSymb} {X : VarType}
-    (hx : (ctxOf lt).ref x = some (.VTypeDia X)) :
-    Subst.Sim ((ctxOf lt).diaIn x)
-      ((eS σ ((ctxOf (glat s i)).diaIn (pre x)) (ofRen (preIX pre x))).comp
+    (hx : (ctxOfE lt).ref x = some (.VTypeDia X)) :
+    Subst.Sim ((ctxOfE lt).diaIn x)
+      ((eS σ ((ctxOfE (glat s i)).diaIn (pre x)) (ofRen (preIX pre x))).comp
         (Subst.atShift (edgeDia s t i (pre x) x))
         (Subst.ok_atShift (Ctx.shifts_diaIn_keep hF _ (pre x))
           (ok_edgeDia hM₀ h i (hpre x _ hx rfl).1 (hpre x _ hx rfl).2))
         (Subst.coh_atShift (Ctx.shifts_diaIn_keep hF _ (pre x))
           (ok_edgeDia hM₀ h i (hpre x _ hx rfl).1 (hpre x _ hx rfl).2)
           (coh_edgeDia hM₀ h i (hpre x _ hx rfl).1 (hpre x _ hx rfl).2) (levels_diaIn _ _)))
-      (Subst.idS σ ((ctxOf (glat t (glstg s t i))).diaIn x)) := by
+      (Subst.idS σ ((ctxOfE (glat t (glstg s t i))).diaIn x)) := by
   obtain ⟨hz, hn⟩ := hpre x _ hx rfl
   refine Subst.sim_of (hwit := fun _ _ _ _ => by wit_refl) fun v T hl hv => ?_
-  change SubE.Sim T ((eS σ ((ctxOf (glat s i)).diaIn (pre x)) (ofRen (preIX pre x)) v).comp
+  change SubE.Sim T ((eS σ ((ctxOfE (glat s i)).diaIn (pre x)) (ofRen (preIX pre x)) v).comp
     _ _ _) (.ren v)
   obtain ⟨u, st, rfl, -, -⟩ := kView_item (k := some x) hv
   rw [eS_item _ hl]
@@ -177,10 +177,10 @@ theorem sim_preX_edge (hM₀ : Theory.IsMCS M₀)
 /-- ⭐**A formula of a child's `◇_x` view is the edge's translation of its preimage, read through
     `four_dia`'s shift**: `five_dia`'s and `four_dia`'s form. -/
 theorem subst_shift_preX (hM₀ : Theory.IsMCS M₀)
-    {s t : GW hF M₀} (h : GCh hF M₀ s t) (i : ℕ) {lt : List VarType}
-    (hle : (ctxOf lt).Le (ctxOf (glat t (glstg s t i)))) {pre : VarSymb → VarSymb}
+    {s t : GW hF M₀} (h : GCh hF M₀ s t) (i : ℕ) {lt : List Entry}
+    (hle : (ctxOfE lt).Le (ctxOfE (glat t (glstg s t i)))) {pre : VarSymb → VarSymb}
     (hpre : PreOk s t i lt pre) {x : VarSymb} {X : VarType}
-    (hx : (ctxOf lt).ref x = some (.VTypeDia X)) (ψ : WFF σ ((ctxOf lt).diaIn x) 0) :
+    (hx : (ctxOfE lt).ref x = some (.VTypeDia X)) (ψ : WFF σ ((ctxOfE lt).diaIn x) 0) :
     WFF.subst (eIdx (fmapL hF M₀ t.1)) (edgeDia s t i (pre x) x)
         (ok_edgeDia hM₀ h i (hpre x _ hx rfl).1 (hpre x _ hx rfl).2)
         (coh_edgeDia hM₀ h i (hpre x _ hx rfl).1 (hpre x _ hx rfl).2)
@@ -207,10 +207,10 @@ theorem subst_shift_preX (hM₀ : Theory.IsMCS M₀)
 /-- The edge translates `◇_{(pre x).keep}` of a preimage, read through `four_dia`'s shift, into
     `◇_x` of the formula. -/
 theorem subst_dia_preX (hM₀ : Theory.IsMCS M₀)
-    {s t : GW hF M₀} (h : GCh hF M₀ s t) (i : ℕ) {lt : List VarType}
-    (hle : (ctxOf lt).Le (ctxOf (glat t (glstg s t i)))) {pre : VarSymb → VarSymb}
+    {s t : GW hF M₀} (h : GCh hF M₀ s t) (i : ℕ) {lt : List Entry}
+    (hle : (ctxOfE lt).Le (ctxOfE (glat t (glstg s t i)))) {pre : VarSymb → VarSymb}
     (hpre : PreOk s t i lt pre) {x : VarSymb} {X : VarType}
-    (hx : (ctxOf lt).ref x = some (.VTypeDia X)) (ψ : WFF σ ((ctxOf lt).diaIn x) 0) :
+    (hx : (ctxOfE lt).ref x = some (.VTypeDia X)) (ψ : WFF σ ((ctxOfE lt).diaIn x) 0) :
     WFF.subst (eIdx (fmapL hF M₀ t.1)) (edgeS s t i) (ok_eS_kView (gentOk_box hM₀ h i))
         (coh_eS_kView (gentOk_box hM₀ h i)) Ctx.NoSlots.slots Ctx.NoSlots.slots
         (WFF.dia (.step (pre x) .keep) (Ctx.exists_keep_dia hF ⟨X, (hpre x _ hx rfl).1⟩)
@@ -228,15 +228,15 @@ theorem subst_dia_preX (hM₀ : Theory.IsMCS M₀)
     other. -/
 theorem dia_pre_iff (hM₀ : Theory.IsMCS M₀)
     (hV : ModalSys.Five = true) {s t : GW hF M₀} (h : GCh hF M₀ s t) (i : ℕ)
-    {lt : List VarType} (hle : (ctxOf lt).Le (ctxOf (glat t (glstg s t i))))
+    {lt : List Entry} (hle : (ctxOfE lt).Le (ctxOfE (glat t (glstg s t i))))
     {pre : VarSymb → VarSymb} (hpre : PreOk s t i lt pre) {x : VarSymb} {X : VarType}
-    (hx : (ctxOf lt).ref x = some (.VTypeDia X)) (ψ : WFF σ ((ctxOf lt).diaIn x) 0) :
+    (hx : (ctxOfE lt).ref x = some (.VTypeDia X)) (ψ : WFF σ ((ctxOfE lt).diaIn x) 0) :
     WFF.dia (pre x) ⟨X, (hpre x _ hx rfl).1⟩ (preWX hpre hx ψ) ∈ gMs s i ↔
       WFF.mono hle (WFF.dia x ⟨X, hx⟩ ψ) ∈ ((gnet hF M₀ (grnd s t i)).st t.1).M := by
   have hsm := gMs_mcs hM₀ s i
   have htm : Theory.IsMCS ((gnet hF M₀ (grnd s t i)).st t.1).M :=
     (good_gnet hF hM₀ _).mcs t.1 (live_gbirth hF hM₀ t.2 (Nat.le_add_right _ _))
-  have hz : ∃ Z, (ctxOf (glat s i)).ref (pre x) = some (.VTypeDia Z) :=
+  have hz : ∃ Z, (ctxOfE (glat s i)).ref (pre x) = some (.VTypeDia Z) :=
     ⟨X, (hpre x _ hx rfl).1⟩
   constructor
   · intro hd
@@ -275,13 +275,13 @@ theorem dia_path_iff (hV : ModalSys.Five = true)
     (hS : ModalSys.fourL = true) (hW : ModalSys.fourLW = true)
     (hM₀ : Theory.IsMCS M₀) :
     ∀ (P : List ℕ) (s t : GW hF M₀), t.1 = nodeOf s.1 P → ∀ (j : ℕ) (x : VarSymb) (X : VarType)
-      (hx : (ctxOf (glat t j)).ref x = some (.VTypeDia X))
-      (ψ : WFF σ ((ctxOf (glat t j)).diaIn x) 0),
+      (hx : (ctxOfE (glat t j)).ref x = some (.VTypeDia X))
+      (ψ : WFF σ ((ctxOfE (glat t j)).diaIn x) 0),
       ∃ (i j' : ℕ) (hjj : j ≤ j') (x' : VarSymb)
-        (hx' : (ctxOf (glat s i)).ref x' = some (.VTypeDia X))
-        (ψ' : WFF σ ((ctxOf (glat s i)).diaIn x') 0),
+        (hx' : (ctxOfE (glat s i)).ref x' = some (.VTypeDia X))
+        (ψ' : WFF σ ((ctxOfE (glat s i)).diaIn x') 0),
         WFF.dia x' ⟨X, hx'⟩ ψ' ∈ gMs s i ↔
-          WFF.mono (ctxOf_le_of_suffix (glat_suffix hM₀ t hjj)) (WFF.dia x ⟨X, hx⟩ ψ) ∈ gMs t j'
+          WFF.mono (ctxOfE_le_of_suffix (glat_suffix hM₀ t hjj)) (WFF.dia x ⟨X, hx⟩ ψ) ∈ gMs t j'
   | [], s, t, hP, j, x, X, hx, ψ => by
       obtain rfl : t = s := gw_eq hP
       exact ⟨j, j, le_rfl, x, hx, ψ, by rw [WFF.mono_refl]⟩
@@ -291,7 +291,7 @@ theorem dia_path_iff (hV : ModalSys.Five = true)
         dia_path_iff hV hS hW hM₀ P (stepW s c hb) t hP j x X hx ψ
       have hch : GCh hF M₀ s (stepW s c hb) := ⟨c, rfl⟩
       obtain ⟨i, pre, hi', hpre⟩ := exists_pre hV hS hW hM₀ hch i'
-      have hle := ctxOf_le_of_suffix (glat_suffix hM₀ (stepW s c hb) hi')
+      have hle := ctxOfE_le_of_suffix (glat_suffix hM₀ (stepW s c hb) hi')
       refine ⟨i, j', hjj, pre x', (hpre x' _ hx' rfl).1, preWX hpre hx' ψ', ?_⟩
       rw [dia_pre_iff hM₀ hV hch i hle hpre hx' ψ', ← hiff]
       exact (gMs_mono_iff hM₀ (stepW s c hb) hi' _).symm

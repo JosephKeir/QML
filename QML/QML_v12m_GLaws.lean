@@ -41,7 +41,7 @@ namespace GArrow
 open BArrow
 
 variable {σ : Signature} [Countable σ.FuncSyms] [Countable σ.RelSyms]
-  {hF : ModalSys.Four = true} {l₀ : List VarType} {M₀ : Set (WFF σ (ctxOf l₀) 0)}
+  {hF : ModalSys.Four = true} {l₀ : List Entry} {M₀ : Set (WFF σ (ctxOfE l₀) 0)}
 
 /-! ## Reading families at an arrow -/
 
@@ -319,20 +319,20 @@ theorem proj_annSh (hT : ModalSys.T = true) {s : GW hF M₀} {v : VarSymb} (hv :
 /-- ⭐The canonical environment of a language below a stage reads every reachable address as the
     address's canonical shape. -/
 theorem cEnv_ref (hT : ModalSys.T = true) (hM₀ : Theory.IsMCS M₀) {s : GW hF M₀} {i : ℕ}
-    {l : List VarType} (hl : (ctxOf l).Le (ctxOf (glat s i))) :
-    ∀ (v : VarSymb) {T : VarType} (h : (ctxOf l).ref v = some T),
-      (famEnv cEnv (ctxOf l) s).ref 0 v h = cEnv s v T
+    {l : List Entry} (hl : (ctxOfE l).Le (ctxOfE (glat s i))) :
+    ∀ (v : VarSymb) {T : VarType} (h : (ctxOfE l).ref v = some T),
+      (famEnv cEnv (ctxOfE l) s).ref 0 v h = cEnv s v T
   | .root _, _, _ => rfl
   | .step v st, T, h => by
       by_cases hs : st.isStruct = true
-      · obtain ⟨U, hU⟩ : ∃ U, (ctxOf l).ref v = some U := by
+      · obtain ⟨U, hU⟩ : ∃ U, (ctxOfE l).ref v = some U := by
           rw [Ctx.ref_step_proj _ v hs] at h
-          cases hU : (ctxOf l).ref v with
+          cases hU : (ctxOfE l).ref v with
           | none => rw [hU] at h; cases h
           | some U => exact ⟨U, rfl⟩
         rw [Model.ShEnv.ref_proj _ 0 hs hU h, cEnv_ref hT hM₀ hl v hU,
           cEnv_decl hT hM₀ ⟨i, hl.ref hU⟩, cEnv_decl hT hM₀ ⟨i, hl.ref h⟩]
-        exact proj_annSh hT (reach_ppath (hl.ref hU)).1 hs _
+        exact proj_annSh hT (reach_ppathC inferInstance (hl.ref hU)).1 hs _
       · rw [Ctx.ref_step_nonproj _ v hs, ctxOf_step] at h
         cases h
 
@@ -344,7 +344,7 @@ theorem boxPush_cEnv (hT : ModalSys.T = true) (hM₀ : Theory.IsMCS M₀) {s : G
       annSh s (Ann.eta (.step u .keep) U) := by
   have hko : ModalSys.keepOnly = true := by simp [ModalSys.keepOnly, hT, hF]
   obtain ⟨i, hi⟩ := id hd
-  have hu := (reach_ppath hi).1
+  have hu := (reach_ppathC inferInstance hi).1
   rw [cEnv_decl hT hM₀ hd]
   cases U with
   | VTypeDia A =>
@@ -424,7 +424,7 @@ theorem keepSh_shOf (hT : ModalSys.T = true) (hM₀ : Theory.IsMCS M₀) {s t : 
       shOf t U fun π => gLab t (entIdx (fmapL hF M₀ t.1 (.step u .keep)) π) := by
   have hko : ModalSys.keepOnly = true := by simp [ModalSys.keepOnly, hT, hF]
   obtain ⟨i, hi⟩ := id hd
-  have hu := (reach_ppath hi).1
+  have hu := (reach_ppathC inferInstance hi).1
   obtain ⟨tn, hb⟩ := t
   change tn = c :: s.1 at hc
   subst hc
@@ -473,10 +473,10 @@ theorem keepSh_shOf (hT : ModalSys.T = true) (hM₀ : Theory.IsMCS M₀) {s t : 
 
 /-- ⭐**A view's items kept into `□`** have the address shapes of their kept addresses. -/
 theorem itemsTm_shp (hT : ModalSys.T = true) (hM₀ : Theory.IsMCS M₀) {t : GW hF M₀}
-    {l : List VarType} {j : ℕ} (hl : (ctxOf l).Le (ctxOf (glat t j))) :
-    ∀ (L : List (VarSymb × VarType)) (hL : ∀ e ∈ L, (ctxOf l).boxIn.ref e.1 = some e.2),
-      (∀ e ∈ L, ∃ w, e.1 = .step w .keep ∧ (ctxOf l).ref w = some e.2 ∧ e.2.keepable = true) →
-      Model.termShp (((famEnv cEnv (ctxOf l) t)).boxPush 0) 1 (itemsTm (σ := σ) L hL).2 =
+    {l : List Entry} {j : ℕ} (hl : (ctxOfE l).Le (ctxOfE (glat t j))) :
+    ∀ (L : List (VarSymb × VarType)) (hL : ∀ e ∈ L, (ctxOfE l).boxIn.ref e.1 = some e.2),
+      (∀ e ∈ L, ∃ w, e.1 = .step w .keep ∧ (ctxOfE l).ref w = some e.2 ∧ e.2.keepable = true) →
+      Model.termShp (((famEnv cEnv (ctxOfE l) t)).boxPush 0) 1 (itemsTm (σ := σ) L hL).2 =
         shOf t (itemsTy L) fun π => gLab t ((itemsAnnF L id).idxAt π)
   | [], _, _ => rfl
   | e :: L, hL, hK => by
@@ -493,7 +493,7 @@ theorem itemsTm_shp (hT : ModalSys.T = true) (hM₀ : Theory.IsMCS M₀) {t : GW
       dsimp only
       rw [Model.ShEnv.ref_nonproj _ _ (by decide)]
       change (GFunc.shp (σ := σ) (GFunc.keep hF _) 0
-        ((famEnv cEnv (ctxOf l) t).ref 0 w _)).inner = _
+        ((famEnv cEnv (ctxOfE l) t).ref 0 w _)).inner = _
       rw [cEnv_ref hT hM₀ hl, boxPush_cEnv hT hM₀ ⟨j, hl.ref hw₂⟩ hw₃, annSh_eta hko]
       refine shOf_congr hT _ _ _ fun π X hπ => ?_
       change gLab t ((VarSymb.step w .keep).ext π) = gLab t ((Ann.eta _ e₂).idxAt π)
@@ -503,12 +503,12 @@ theorem itemsTm_shp (hT : ModalSys.T = true) (hM₀ : Theory.IsMCS M₀) {t : GW
 /-- ⭐**An edge's entry for a declared address's kept item** is indexed by the entry's indices. -/
 theorem entry_shOf (hT : ModalSys.T = true) (hM₀ : Theory.IsMCS M₀) {t : GW hF M₀} {j : ℕ}
     {u : VarSymb} {U : VarType} (hk : U.keepable = true)
-    (hx : (entOf (ctxOf (glat t j)) (fmapL hF M₀ t.1 (.step u .keep))).OkRef U) :
-    Model.entryShp (famEnv cEnv (ctxOf (glat t j)) t) 0
-        (entOf (ctxOf (glat t j)) (fmapL hF M₀ t.1 (.step u .keep))) hx =
+    (hx : (entOf (ctxOfE (glat t j)) (fmapL hF M₀ t.1 (.step u .keep))).OkRef U) :
+    Model.entryShp (famEnv cEnv (ctxOfE (glat t j)) t) 0
+        (entOf (ctxOfE (glat t j)) (fmapL hF M₀ t.1 (.step u .keep))) hx =
       shOf t U fun π => gLab t (entIdx (fmapL hF M₀ t.1 (.step u .keep)) π) := by
   have hko : ModalSys.keepOnly = true := by simp [ModalSys.keepOnly, hT, hF]
-  set Δ := ctxOf (glat t j)
+  set Δ := ctxOfE (glat t j)
   suffices key : ∀ (x : LEnt σ), fmapL hF M₀ t.1 (.step u .keep) = x →
       ∀ (hx : (entOf Δ x).OkRef U), Model.entryShp (famEnv cEnv Δ t) 0 (entOf Δ x) hx =
         shOf t U fun π => gLab t (entIdx x π) from key _ rfl hx
@@ -522,7 +522,7 @@ theorem entry_shOf (hT : ModalSys.T = true) (hM₀ : Theory.IsMCS M₀) {t : GW 
       obtain ⟨e₀, hsuf, hadm, -, -, hτ⟩ := fmapL_adm (fun _ => not_hb_gnet hM₀ (by
         simp [ModalSys.hubFlags, ModalSys.axNeed, hT])) hfm
       obtain ⟨L, T₀, a₀, t₀⟩ := τ
-      have hle : (ctxOf L).Le Δ := by
+      have hle : (ctxOfE L).Le Δ := by
         by_contra hn
         rw [show entOf Δ (.inr ⟨L, T₀, a₀, t₀⟩) = .hide from dif_neg hn] at hx
         exact hx
@@ -532,16 +532,16 @@ theorem entry_shOf (hT : ModalSys.T = true) (hM₀ : Theory.IsMCS M₀) {t : GW 
       have hTU : T₀ = U := hx₂
       subst hTU
       change Model.termShp _ 0 (Term.mono hle t₀) = _
-      rw [Model.termShp_mono (Γ := ctxOf L) (Γ' := Δ) (h := hle) (ρ := famEnv cEnv (ctxOf L) t)
+      rw [Model.termShp_mono (Γ := ctxOfE L) (Γ' := Δ) (h := hle) (ρ := famEnv cEnv (ctxOfE L) t)
         (ρ' := famEnv cEnv Δ t) (fun _ _ _ => rfl) 0]
       obtain ⟨l', T', a', t'⟩ := e₀
       have h₂ := eq_of_heq (Sigma.mk.inj hτ).2
       obtain ⟨rfl, h₃⟩ := Sigma.mk.inj h₂
       obtain ⟨rfl, h₄⟩ := Sigma.mk.inj (eq_of_heq h₃)
-      have hsl : (ctxOf l').Le (ctxOf L) := ctxOf_le_of_suffix hsuf
-      rw [eq_of_heq h₄, Model.termShp_mono (h := hsl) (ρ := famEnv cEnv (ctxOf l') t)
-        (ρ' := famEnv cEnv (ctxOf L) t) (fun _ _ _ => rfl) 0]
-      have hl' : (ctxOf l').Le Δ := hsl.trans hle
+      have hsl : (ctxOfE l').Le (ctxOfE L) := ctxOfE_le_of_suffix hsuf
+      rw [eq_of_heq h₄, Model.termShp_mono (h := hsl) (ρ := famEnv cEnv (ctxOfE l') t)
+        (ρ' := famEnv cEnv (ctxOfE L) t) (fun _ _ _ => rfl) 0]
+      have hl' : (ctxOfE l').Le Δ := hsl.trans hle
       simp only [entIdx]
       rcases hadm with hbt | ⟨z, Z, hz, he₀⟩ | ⟨-, z, Z, hz, _hk, he₀⟩ | ⟨-, z, A, hz, he₀⟩
       · -- the `□` view tuple
@@ -578,8 +578,8 @@ theorem entry_shOf (hT : ModalSys.T = true) (hM₀ : Theory.IsMCS M₀) {t : GW 
         obtain ⟨rfl, h₆⟩ := Sigma.mk.inj (eq_of_heq h₅)
         rw [eq_of_heq h₆, Model.termShp_diatm _ 0 hz]
         have hd : DeclAt t z (.VTypeDia Z) := ⟨_, hl'.ref hz⟩
-        have hag : Model.ShEnv.Agree (Ctx.le_boxIn_diaIn (ctxOf l') z)
-            ((famEnv cEnv (ctxOf l') t).boxPush 0) ((famEnv cEnv (ctxOf l') t).diaPush 0 z hz) :=
+        have hag : Model.ShEnv.Agree (Ctx.le_boxIn_diaIn (ctxOfE l') z)
+            ((famEnv cEnv (ctxOfE l') t).boxPush 0) ((famEnv cEnv (ctxOfE l') t).diaPush 0 z hz) :=
           fun v T hv => by
             match v, hv with
             | .step u .keep, _ => rfl
@@ -594,8 +594,8 @@ theorem entry_shOf (hT : ModalSys.T = true) (hM₀ : Theory.IsMCS M₀) {t : GW 
         rw [Model.termShp_eta, Model.termShp_mono hag 1,
           itemsTm_shp hT hM₀ hl' _ _ (boxItems_kept hko l'),
           Model.ShEnv.ref_nonproj _ _ (by decide)]
-        change Shp.dia ((famEnv cEnv (ctxOf l') t).ref 0 z hz).label
-          (Shp.prod ((famEnv cEnv (ctxOf l') t).ref 0 z hz).body _) = _
+        change Shp.dia ((famEnv cEnv (ctxOfE l') t).ref 0 z hz).label
+          (Shp.prod ((famEnv cEnv (ctxOfE l') t).ref 0 z hz).body _) = _
         rw [cEnv_ref hT hM₀ hl', cEnv_decl hT hM₀ hd]
         simp only [Ann.eta_dia_of (show ModalSys.keepOpt = false by keepopt_off)]
         change Shp.dia (gLab t z) (Shp.prod (annSh t (Ann.eta (.step z .dia) Z)) _) =
@@ -620,12 +620,12 @@ theorem entry_shOf (hT : ModalSys.T = true) (hM₀ : Theory.IsMCS M₀) {t : GW 
 /-- ⭐**An edge's entry for a kept item reads as the item kept along the edge.** -/
 theorem edge_entry (hT : ModalSys.T = true) (hM₀ : Theory.IsMCS M₀) {s t : GW hF M₀} {c : ℕ}
     (hc : t.1 = c :: s.1) (i : ℕ) {u : VarSymb} {U : VarType}
-    (hu : (ctxOf (glat s i)).ref u = some U) (hk : U.keepable = true)
-    (hok : (eS σ (ctxOf (glat t (glstg s t i))) (fmapL hF M₀ t.1) (.step u .keep)).OkRef U) :
-    Model.entryShp (famEnv cEnv (ctxOf (glat t (glstg s t i))) t) 0
+    (hu : (ctxOfE (glat s i)).ref u = some U) (hk : U.keepable = true)
+    (hok : (eS σ (ctxOfE (glat t (glstg s t i))) (fmapL hF M₀ t.1) (.step u .keep)).OkRef U) :
+    Model.entryShp (famEnv cEnv (ctxOfE (glat t (glstg s t i))) t) 0
         (eS σ _ (fmapL hF M₀ t.1) (.step u .keep)) hok =
       keepSh (edgeAcc hc) U (cEnv s u U) := by
-  set Δ := ctxOf (glat t (glstg s t i))
+  set Δ := ctxOfE (glat t (glstg s t i))
   have hθ : eS σ Δ (fmapL hF M₀ t.1) (.step u .keep) =
       entOf Δ (fmapL hF M₀ t.1 (.step u .keep)) := eS_item _ rfl
   rw [Model.entryShp_congr _ 0 hθ hok (hθ ▸ hok), entry_shOf hT hM₀ hk,
@@ -700,11 +700,11 @@ theorem box_item (hF : ModalSys.Four = true) (hT : ModalSys.T = true) {Γ : Ctx}
 /-- The canonical environment pushed into `□`, at a kept item, is the item's shape kept. -/
 theorem boxPush_keep (hT : ModalSys.T = true) (hM₀ : Theory.IsMCS M₀) {s : GW hF M₀} {i : ℕ}
     {u : VarSymb} {W : VarType} (hk : W.keepable = true)
-    (hw : (ctxOf (glat s i)).boxIn (.step u .keep) = some W) :
-    (famEnv cEnv (ctxOf (glat s i)) s).boxPush 0 (.step u .keep) W hw =
+    (hw : (ctxOfE (glat s i)).boxIn (.step u .keep) = some W) :
+    (famEnv cEnv (ctxOfE (glat s i)) s).boxPush 0 (.step u .keep) W hw =
       (GFunc.shp (σ := σ) (GFunc.keep hF hk) 0 (cEnv s u W)).inner := by
   change (GFunc.shp (GFunc.keep (σ := σ) (Ctx.boxIn_keep hw).1 (Ctx.boxIn_keep hw).2.2) 0
-    ((famEnv cEnv (ctxOf (glat s i)) s).ref 0 u (Ctx.boxIn_keep hw).2.1)).inner = _
+    ((famEnv cEnv (ctxOfE (glat s i)) s).ref 0 u (Ctx.boxIn_keep hw).2.1)).inner = _
   rw [cEnv_ref hT hM₀ (Ctx.Le.refl _)]
 
 /-- ⭐**The laws of the canonical shapes**: along every path, the environment pulled back from
@@ -712,16 +712,16 @@ theorem boxPush_keep (hT : ModalSys.T = true) (hM₀ : Theory.IsMCS M₀) {s : G
     into `□`. -/
 theorem comp_pull (hT : ModalSys.T = true) (hM₀ : Theory.IsMCS M₀) :
     ∀ (P : List ℕ) (s t : GW hF M₀) (h : t.1 = nodeOf s.1 P) (hP : PathOk P) (i : ℕ),
-      pullP hM₀ P s t h hP i (famEnv cEnv (ctxOf (glat t (pstg s t P h i))) t) =
+      pullP hM₀ P s t h hP i (famEnv cEnv (ctxOfE (glat t (pstg s t P h i))) t) =
         fun w W hw => unT ⟨t, ⟨⟨P, hP, h⟩⟩⟩
-          ((famEnv cEnv (ctxOf (glat s i)) s).boxPush 0 w W hw)
+          ((famEnv cEnv (ctxOfE (glat s i)) s).boxPush 0 w W hw)
   | [], s, t, h, hP, i => by
       obtain rfl : t = s := gw_eq h
       funext w W hw
-      change ((Model.ShEnv.boxPush (famEnv cEnv (ctxOf (glat t i)) t) 0) w W hw).map
+      change ((Model.ShEnv.boxPush (famEnv cEnv (ctxOfE (glat t i)) t) 0) w W hw).map
         (Arrows.Leaf.collapse hP.T_of_nil 0) = _
       have hwf := Model.ShEnv.wf_boxPush' (k := 0)
-        (famEnv_wf (fun t v T => cEnv_wf t v T) (ctxOf (glat t i)) t) rfl w W hw
+        (famEnv_wf (fun t v T => cEnv_wf t v T) (ctxOfE (glat t i)) t) rfl w W hw
       rw [collapse_unT hP.T_of_nil _ (allL_isFam_of_wf [] _ hwf)]
   | [c], s, t, h, _, i => by
       funext w W hw
@@ -733,14 +733,14 @@ theorem comp_pull (hT : ModalSys.T = true) (hM₀ : Theory.IsMCS M₀) :
       obtain ⟨u, rfl, hu, hk⟩ := box_item hF hT hw
       rw [boxPush_keep hT hM₀ hk hw, unT_keep _ hk _ (cEnv_wf s u W)]
       set t₁ := stepW s c (born_step h)
-      set ρ₁ := famEnv cEnv (ctxOf (glat t₁ (glstg s t₁ i))) t₁
+      set ρ₁ := famEnv cEnv (ctxOfE (glat t₁ (glstg s t₁ i))) t₁
       have ih : pullP hM₀ (c' :: P) t₁ t h pathOk_cons (glstg s t₁ i)
-          (famEnv cEnv (ctxOf (glat t (pstg s t (c :: c' :: P) h i))) t) =
+          (famEnv cEnv (ctxOfE (glat t (pstg s t (c :: c' :: P) h i))) t) =
             fun w W hw => unT ⟨t, ⟨⟨c' :: P, pathOk_cons, h⟩⟩⟩ (ρ₁.boxPush 0 w W hw) :=
         comp_pull hT hM₀ (c' :: P) t₁ t h pathOk_cons (glstg s t₁ i)
       unfold pullP shiftPull
       rw [ih]
-      set θ := eS σ (ctxOf (glat t₁ (glstg s t₁ i))) (fmapL hF M₀ (c :: s.1))
+      set θ := eS σ (ctxOfE (glat t₁ (glstg s t₁ i))) (fmapL hF M₀ (c :: s.1))
       change Model.ShEnv.ref _ 0 (.step (.step u .keep) .keep) _ = _
       rw [Model.ShEnv.ref_nonproj _ _ (by decide)]
       unfold Model.substShEnv
@@ -776,10 +776,10 @@ theorem comp_pull (hT : ModalSys.T = true) (hM₀ : Theory.IsMCS M₀) :
     arrow.** -/
 theorem termShp_pTr (hT : ModalSys.T = true) (hM₀ : Theory.IsMCS M₀) (P : List ℕ)
     (s t : GW hF M₀) (h : t.1 = nodeOf s.1 P) (hP : PathOk P) (i : ℕ) {A : VarType} {a : Ann A}
-    (X : Term σ ((ctxOf (glat s i)).kView none) A a) :
-    Model.termShp (famEnv cEnv (ctxOf (glat t (pstg s t P h i))) t) 0 (pTr hM₀ s t P h hP i X).2 =
+    (X : Term σ ((ctxOfE (glat s i)).kView none) A a) :
+    Model.termShp (famEnv cEnv (ctxOfE (glat t (pstg s t P h i))) t) 0 (pTr hM₀ s t P h hP i X).2 =
       unT ⟨t, ⟨⟨P, hP, h⟩⟩⟩
-        (Model.termShp ((famEnv cEnv (ctxOf (glat s i)) s).boxPush 0) 1 X) := by
+        (Model.termShp ((famEnv cEnv (ctxOfE (glat s i)) s).boxPush 0) 1 X) := by
   rw [pTr_pullP hM₀ P s t h hP i _ (famEnv_wf (fun t v T => cEnv_wf t v T) _ t),
     comp_pull hT hM₀ P s t h hP i]
   exact (unT_termShp _ (fun v T h' => allL_isFam_of_wf [] _ (Model.ShEnv.wf_boxPush' (k := 0)
@@ -788,16 +788,16 @@ theorem termShp_pTr (hT : ModalSys.T = true) (hM₀ : Theory.IsMCS M₀) (P : Li
 /-- ⭐**The canonical environment pushed into `□`**: a body's shape inside `□` is the transposed
     family of its translations' shapes. -/
 theorem termShp_boxPush (hT : ModalSys.T = true) (hM₀ : Theory.IsMCS M₀) (s : GW hF M₀) (i : ℕ)
-    {A : VarType} {a : Ann A} (X : Term σ ((ctxOf (glat s i)).kView none) A a) :
-    Model.termShp ((famEnv cEnv (ctxOf (glat s i)) s).boxPush 0) 1 X =
+    {A : VarType} {a : Ann A} (X : Term σ ((ctxOfE (glat s i)).kView none) A a) :
+    Model.termShp ((famEnv cEnv (ctxOfE (glat s i)) s).boxPush 0) 1 X =
       Arrows.transposeShp (F := garrows hF M₀) (Root := fun _ => VarSymb) fun b =>
-        Model.termShp (famEnv cEnv (ctxOf (glat b.1 (pstg s b.1 (pathOf b.2.down)
+        Model.termShp (famEnv cEnv (ctxOfE (glat b.1 (pstg s b.1 (pathOf b.2.down)
             (pathOf_eq b.2.down) i))) b.1) 0
           (pTr hM₀ s b.1 (pathOf b.2.down) (pathOf_eq b.2.down) (pathOf_ok b.2.down) i X).2 := by
   have hwf : Model.ShWF (F := garrows hF M₀) (Root := fun _ => VarSymb) [true]
-      (Model.termShp ((famEnv cEnv (ctxOf (glat s i)) s).boxPush 0) 1 X) :=
+      (Model.termShp ((famEnv cEnv (ctxOfE (glat s i)) s).boxPush 0) 1 X) :=
     Model.shWF_termShp (lw := [true]) (Model.ShEnv.wf_boxPush' (k := 0)
-      (famEnv_wf (fun t v T => cEnv_wf t v T) (ctxOf (glat s i)) s) rfl) X
+      (famEnv_wf (fun t v T => cEnv_wf t v T) (ctxOfE (glat s i)) s) rfl) X
   conv_lhs => rw [← transpose_unT _ (allL_isFam_of_wf [] _ hwf)]
   refine congrArg _ (funext fun b => ?_)
   rw [termShp_pTr hT hM₀]
@@ -807,8 +807,8 @@ theorem termShp_boxPush (hT : ModalSys.T = true) (hM₀ : Theory.IsMCS M₀) (s 
     necessary address's family reindexed. -/
 theorem termShp_pTr_keep (hT : ModalSys.T = true) (hM₀ : Theory.IsMCS M₀) (P : List ℕ)
     (s t : GW hF M₀) (h : t.1 = nodeOf s.1 P) (hP : PathOk P) (i : ℕ) {u : VarSymb}
-    {U : VarType} (hu : (ctxOf (glat s i)).ref u = some U) (hk : U.keepable = true) :
-    Model.termShp (famEnv cEnv (ctxOf (glat t (pstg s t P h i))) t) 0
+    {U : VarType} (hu : (ctxOfE (glat s i)).ref u = some U) (hk : U.keepable = true) :
+    Model.termShp (famEnv cEnv (ctxOfE (glat t (pstg s t P h i))) t) 0
         (pTr hM₀ s t P h hP i (Term.eta (.step u .keep) U (Ctx.ref_keep_of' hF hu hk))).2 =
       keepSh ⟨t, ⟨⟨P, hP, h⟩⟩⟩ U (cEnv s u U) := by
   rw [termShp_pTr hT hM₀, Model.termShp_eta, Model.ShEnv.ref_nonproj _ _ (by decide)]
@@ -819,17 +819,17 @@ theorem termShp_pTr_keep (hT : ModalSys.T = true) (hM₀ : Theory.IsMCS M₀) (P
     restricted along the path's arrow. -/
 theorem termShp_pTr_keepDia (hT : ModalSys.T = true) (hM₀ : Theory.IsMCS M₀) (P : List ℕ)
     (s t : GW hF M₀) (h : t.1 = nodeOf s.1 P) (hP : PathOk P) (i : ℕ) {y : VarSymb}
-    (hy : ∃ X, (ctxOf (glat s i)).ref y = some (.VTypeDia X)) {A : VarType} {a : Ann A}
-    (b : Term σ ((ctxOf (glat s i)).diaIn y) A a) :
-    Model.termShp (famEnv cEnv (ctxOf (glat t (pstg s t P h i))) t) 0
+    (hy : ∃ X, (ctxOfE (glat s i)).ref y = some (.VTypeDia X)) {A : VarType} {a : Ann A}
+    (b : Term σ ((ctxOfE (glat s i)).diaIn y) A a) :
+    Model.termShp (famEnv cEnv (ctxOfE (glat t (pstg s t P h i))) t) 0
         (pTr hM₀ s t P h hP i (Term.diatm (.step y .keep) (Ctx.exists_keep_dia hF hy)
           (Term.shift (Ctx.shifts_diaIn_keep hF _ y) b))).2 =
-      (Model.termShp (famEnv cEnv (ctxOf (glat s i)) s) 0 (Term.diatm y hy b)).map
+      (Model.termShp (famEnv cEnv (ctxOfE (glat s i)) s) 0 (Term.diatm y hy b)).map
         (Arrows.Leaf.keepAlong (F := garrows hF M₀) (Root := fun _ => VarSymb) hF
           ⟨t, ⟨⟨P, hP, h⟩⟩⟩) := by
   rw [termShp_pTr hT hM₀, ← unT_dkeep (σ := σ) ⟨t, ⟨⟨P, hP, h⟩⟩⟩]
   congr 1
-  have hk := Model.entryShp_keepE_dia (lw := []) (famEnv cEnv (ctxOf (glat s i)) s)
+  have hk := Model.entryShp_keepE_dia (lw := []) (famEnv cEnv (ctxOfE (glat s i)) s)
     (famEnv_wf (fun t v T => cEnv_wf t v T) _ s) hF (e := .tm (Term.diatm y hy b)) rfl
   rw [Model.entryShp_congr _ _ (SubE.keepE_dia y hy b hF) _ rfl] at hk
   exact hk

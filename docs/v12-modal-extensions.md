@@ -20119,3 +20119,53 @@ for a `◇_x`-child) with `childE_lt`, `childE_wit_lt`, `childE_cx`, `childE_ge`
 `realWit_inj`).  `Ctx.ref_ext_ppath` (GItems) no longer carries `NoArrowWit` (an unused section
 instance).  Clean-up note: `Ctx.Flat.addr` duplicates BBackTruth's `flat_addr` (and BDecode's
 `root_of_flat`); merge at the clean-up.  Next: step 2, G's conversion to entry lists.
+
+**§12.57, 4c-i step 2, stage (a): G's pointwise lemmas over flat contexts (2026-11-19,
+uncommitted, strict build 49 green).**  `Ctx.Flat` is a class (instances: `ctxOfW_flat`,
+`ctxOfE_flat`, `Ctx.Flat.insertFree`, `BWorld.instFlat`; `Ctx.Flat.noSlots`), so lemmas take
+`[Γ.Flat]` and callers on `ctxOf l` are unchanged.  `Ctx.rootTy` (a context's root types;
+`rootTy_of`, `rootTy_ctxOf`).  Over a flat context: `boxIn_item`, `diaIn_item`,
+`coh_itemS_boxIn/diaIn` (GSyntax); `ref_gItem`, `gImg`, `GImgOk` (declared roots;
+`gImgOk_ctxOf` the list form), `gImgX`, `itemOk_gImg(X)` (GItems); `kView_item`,
+`ok/coh_itemS_kView`, `ok/coh_eS_kView`, `sim_eS_mono/congr`, `kOld_someC`, `kView_insert_old`,
+and the realisation of a fresh root `n` of `Γ` as `Γ.insert (.free n) A`: `gabsCtx`, `gabs`,
+`itemOk_gabsF`, `instantiate_gtup_gabs`, `itemOk_gextF`, `subst_gext_gabs` (GAbs);
+`kOld_of_kDeclC`, `GTransfer` (committed part a flat context), `gextArrow`, `grealise_one`,
+`grealise_consistent` (GLocal); list corollaries kept where callers rewrite with them
+(`kView_old`, `kOld_some`, `kOld_of_kDecl`).  Callers updated in GFwd, GChild, GNet, GLoopStep,
+GLift, GCluNames, GLeafInj, GTruth, GCluBack, GCluDom, GCluPush.  Next, stage (b): G's own node
+type on entry lists (`GNodeSt`, its growth), the enumerations (`keepItems`/`boxItems`), births
+(`childE`) and realisation steps (`realE`), then the passive `ctxOf (glat …)` → `ctxOfE`.
+
+**§12.57, 4c-i step 2, stage (b) under way (2026-11-20, uncommitted, build red).**  G's own node
+type `GNodeSt` (entries, theory over `ctxOfE l`) and `GGrows`, `nextE`/`suffix_nextE` (GFwd);
+B's `NodeSt`/`Grows` stay for B.  An edge commits the parent's next **entry**: a declaration by
+the fresh realisation as before, a witness root **by nothing** — the child is unchanged and the
+map too (⭐`FwdData.wit` via `GTransfer.addWit`: no view sees a context's own witnesses,
+`Ctx.kView_addWit_ty`/`_wit`, `Ctx.Le.kView_addWit`; the views are not definitionally equal, as
+`Ctx.ref` recurses on the context; making `ref` read only `ty` is a clean-up item).  Steps:
+`grealStep`/`grealMap` (GNet), `gloopStep`/`gloopMap` (GLoopStep), with `_decl`/`_wit` equations.
+Births are `childE` (`childE_root_lt`: a parent root at its `gc` type, a witness root's `𝟙`);
+the pull-back sends a placeholder to `()` (`gpull_wit`).  `keepItems` lists declared roots only.
+`LTerm`, `OblE` (countable: `Entry` derives `Countable`) over entry lists.  Entry-list forms of
+list lemmas: `ctxOfE_ref_new/old`, `ref_rtE`, `ctxOfE_root_of`, `rootTyE_new`, `kView_oldE`,
+`kOld_someE`, `kOld_of_kDeclE`, `ctxOfE_noWit` (+ a `nowit_at` rule), `Ctx.ref_root_rootTy`,
+`Ctx.rootTy_none`, `henk_growE`.  Converted and building: GSyntax … GLiftEnt (the network chain),
+LiftB's world-language sections.  The births and steps make witness entries only through
+`childE`/`realE` (gate off in the existing scope); a decl realisation does not yet add the
+root's witness entries (`realE`) — step 3, with the witness map.
+
+**§12.57, 4c-i step 2 complete (2026-11-20, uncommitted, strict build 49 green).**  G's tree,
+its limit, the cluster model, the hub, the loop and `OG*` all run on entry lists; every
+completeness theorem stands unchanged.  The rest of the conversion beyond the entry above was
+mechanical (`ctxOf` → `ctxOfE`, `.decl` constructors, `ctxOfE_decl`'s three parts) plus:
+`keepInj_wit`/`keepInj_grealMap` (GCluNames), `grealMap_old`/`gloopMap_old` (GFair),
+`grealMap_inr`/`gloopMap_inr` (GLiftEnt), `Ctx.root_of_rootTy` (a root of non-`𝟙` type is
+declared: lifted roots), `ctxOfE_noTopAt` (BIdName), an `opened_triv` rule for entry lists,
+`ctxOf_fin` and `ctxOf_step` by entries (names kept; rename at the clean-up), the flattenings
+(`CtxExpr.gchain`, OG's `boxChain`) ending in `childE`.  Clean-up notes: names with `ctxOf` in
+them that now speak of `ctxOfE` (`levels_boxIn_ctxOf`, `ctxOf_fin`, `ctxOf_step`, …); list
+corollaries (`kView_old`, `kOld_some`, `kOld_of_kDecl`) now without callers in G; `Ctx.ref`
+through `ty` only.  Next: step 3 — the edge witness map with the gate on (realisation adds the
+root's witness entries via `realE`; `fw`, `WitOk`, the substitution's witness component;
+`NoArrowWit` lifted from the network layer where witnesses must be handled).

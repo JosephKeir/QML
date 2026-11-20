@@ -22,13 +22,13 @@ namespace GArrow
 open BArrow
 
 variable {σ : Signature} [Countable σ.FuncSyms] [Countable σ.RelSyms]
-  {hF : ModalSys.Four = true} {l₀ : List VarType} {M₀ : Set (WFF σ (ctxOf l₀) 0)}
+  {hF : ModalSys.Four = true} {l₀ : List Entry} {M₀ : Set (WFF σ (ctxOfE l₀) 0)}
 
 variable (hM₀ : Theory.IsMCS M₀)
 
 /-- A path's translation of a `□` view, as a chain. -/
 noncomputable def ptrC : (s t : GW hF M₀) → (P : List ℕ) → (h : t.1 = nodeOf s.1 P) → PathOk P →
-    (i : ℕ) → GTr σ ((ctxOf (glat s i)).kView none) (ctxOf (glat t (pstg s t P h i)))
+    (i : ℕ) → GTr σ ((ctxOfE (glat s i)).kView none) (ctxOfE (glat t (pstg s t P h i)))
   | _, _, [], h, hP, i =>
       .col (Ctx.collapses_boxIn_self hP.T_of_nil _) (.mono (glat_le_of_eq h i) (.nil _))
   | _, t, [c], h, _, i =>
@@ -36,7 +36,7 @@ noncomputable def ptrC : (s t : GW hF M₀) → (P : List ℕ) → (h : t.1 = no
         (coh_eS_kView (gentOk_box hM₀ ⟨c, h⟩ i)) (.nil _)
   | s, t, c :: c' :: P, h, _, i =>
       .sh (Ctx.shifts_boxIn_boxIn hF _)
-        (.sub (eS σ (ctxOf (glat (stepW s c (born_step h)) (glstg s (stepW s c (born_step h)) i)))
+        (.sub (eS σ (ctxOfE (glat (stepW s c (born_step h)) (glstg s (stepW s c (born_step h)) i)))
             (fmapL hF M₀ (c :: s.1))).box
           (Subst.ok_box (ok_eS_kView (gentOk_box hM₀ (t := stepW s c (born_step h)) ⟨c, rfl⟩ i)))
           (Subst.coh_box (ok_eS_kView (gentOk_box hM₀ (t := stepW s c (born_step h)) ⟨c, rfl⟩ i))
@@ -45,7 +45,7 @@ noncomputable def ptrC : (s t : GW hF M₀) → (P : List ℕ) → (h : t.1 = no
             (glstg s (stepW s c (born_step h)) i)))
 
 theorem pTr_app : ∀ (s t : GW hF M₀) (P : List ℕ) (h : t.1 = nodeOf s.1 P) (hP : PathOk P)
-    (i : ℕ) {A : VarType} {a : Ann A} (b : Term σ ((ctxOf (glat s i)).kView none) A a),
+    (i : ℕ) {A : VarType} {a : Ann A} (b : Term σ ((ctxOfE (glat s i)).kView none) A a),
     pTr hM₀ s t P h hP i b = (ptrC hM₀ s t P h hP i).app b
   | _, _, [], _, _, _, _, _, _ => rfl
   | _, _, [_], _, _, _, _, _, _ => rfl
@@ -54,13 +54,13 @@ theorem pTr_app : ∀ (s t : GW hF M₀) (P : List ℕ) (h : t.1 = nodeOf s.1 P)
 
 /-- A path's translation of a witness's view with the witness kept, as a chain. -/
 noncomputable def ptrXKC : (s t : GW hF M₀) → (P : List ℕ) → (h : t.1 = nodeOf s.1 P) →
-    (i : ℕ) → (x : VarSymb) → (∃ X, (ctxOf (glat s i)).ref x = some (.VTypeDia X)) →
-    GTr σ ((ctxOf (glat s i)).kView (some x))
-      ((ctxOf (glat t (pstg s t P h i))).kView (some (kw s t P h x)))
+    (i : ℕ) → (x : VarSymb) → (∃ X, (ctxOfE (glat s i)).ref x = some (.VTypeDia X)) →
+    GTr σ ((ctxOfE (glat s i)).kView (some x))
+      ((ctxOfE (glat t (pstg s t P h i))).kView (some (kw s t P h x)))
   | _, _, [], h, i, _, _ => .mono ((glat_le_of_eq h i).kView _) (.nil _)
   | _, t, [c], h, i, x, hx =>
       .sh (Ctx.shifts_diaIn_keep hF _ x)
-        (.sub ((eS σ (ctxOf (glat t (glstg _ t i))) (fmapL hF M₀ t.1)).dia (.step x .keep)
+        (.sub ((eS σ (ctxOfE (glat t (glstg _ t i))) (fmapL hF M₀ t.1)).dia (.step x .keep)
             (wit t x))
           (Subst.ok_dia (ok_eS_kView (gentOk_box hM₀ ⟨c, h⟩ i)) (Ctx.exists_keep_dia hF hx)
             ((coh_eS_kView (gentOk_box hM₀ ⟨c, h⟩ i))
@@ -69,7 +69,7 @@ noncomputable def ptrXKC : (s t : GW hF M₀) → (P : List ℕ) → (h : t.1 = 
             (coh_eS_kView (gentOk_box hM₀ ⟨c, h⟩ i)) (Ctx.exists_keep_dia hF hx)) (.nil _))
   | s, t, c :: c' :: P, h, i, x, hx =>
       .sh (Ctx.shifts_diaIn_keep hF _ x)
-        (.sub ((eS σ (ctxOf (glat (stepW s c (born_step h)) (glstg s (stepW s c (born_step h)) i)))
+        (.sub ((eS σ (ctxOfE (glat (stepW s c (born_step h)) (glstg s (stepW s c (born_step h)) i)))
             (fmapL hF M₀ (c :: s.1))).dia (.step x .keep) (wit (stepW s c (born_step h)) x))
           (Subst.ok_dia (ok_eS_kView (gentOk_box hM₀ (t := stepW s c (born_step h)) ⟨c, rfl⟩ i))
             (Ctx.exists_keep_dia hF hx)
@@ -82,8 +82,8 @@ noncomputable def ptrXKC : (s t : GW hF M₀) → (P : List ℕ) → (h : t.1 = 
             (wit (stepW s c (born_step h)) x) (wit_ref hM₀ (born_step h) i hx)))
 
 theorem pTrXK_app : ∀ (s t : GW hF M₀) (P : List ℕ) (h : t.1 = nodeOf s.1 P) (i : ℕ)
-    (x : VarSymb) (hx : ∃ X, (ctxOf (glat s i)).ref x = some (.VTypeDia X)) {A : VarType}
-    {a : Ann A} (u : Term σ ((ctxOf (glat s i)).kView (some x)) A a),
+    (x : VarSymb) (hx : ∃ X, (ctxOfE (glat s i)).ref x = some (.VTypeDia X)) {A : VarType}
+    {a : Ann A} (u : Term σ ((ctxOfE (glat s i)).kView (some x)) A a),
     pTrXK hM₀ s t P h i x hx u = (ptrXKC hM₀ s t P h i x hx).app u
   | _, _, [], _, _, _, _, _, _, _ => rfl
   | _, _, [_], _, _, _, _, _, _, _ => rfl

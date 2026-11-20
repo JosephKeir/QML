@@ -303,6 +303,54 @@ theorem ctxOfE_ref_dia {l : List Entry} {y : VarSymb} {Y : VarType}
   rw [← VarSymb.eq_root_ext y, h, hrt, Ctx.ref_nonproj _ rfl, hA] at e
   exact e.symm
 
+/-- The newest root of a list's declaration. -/
+theorem ctxOfE_ref_new (A : VarType) (l : List Entry) :
+    (ctxOfE (.decl A :: l)).ref (.root (.free l.length)) = some A :=
+  Ctx.ref_insert_root _ _ A
+
+/-- An older root's addresses are reached as before. -/
+theorem ctxOfE_ref_old {A : VarType} {l : List Entry} {u : VarSymb}
+    (h : u.rt ≠ .free l.length) : (ctxOfE (.decl A :: l)).ref u = (ctxOfE l).ref u :=
+  Ctx.ref_insert_ne A h
+
+/-- Without arrow witnesses a list's context has no witness. -/
+theorem ctxOfE_noWit [ModalSys.NoArrowWit] (l : List Entry) (y : VarSymb) :
+    (ctxOfE l).wit y = none := by
+  cases h : (ctxOfE l).wit y with
+  | none => rfl
+  | some X =>
+      obtain ⟨hO, hk, -⟩ := ctxOfE_wit_spec h
+      rw [ModalSys.NoArrowWit.noArrowWit hO] at hk
+      cases hk
+
+macro_rules
+  | `(tactic| nowit_at $h:ident) =>
+      `(tactic| (rw [V12M.BArrow.ctxOfE_noWit] at $h:ident; cases $h:ident; done))
+
+macro_rules
+  | `(tactic| opened_triv) => `(tactic| (intro _ _ h _; rw [V12M.BArrow.ctxOfE_noWit] at h; cases
+      h))
+
+/-- The root of a reachable address is declared, at its root type. -/
+theorem ref_rtE {l : List Entry} {u : VarSymb} {T : VarType} (h : (ctxOfE l).ref u = some T) :
+    ∃ r, u.rt = .free r ∧ r < l.length ∧
+      (ctxOfE l).ref (.root u.rt) = some ((ctxOfE l).rootTy r) := by
+  obtain ⟨r, R, hr, hR⟩ := ref_rtC inferInstance h
+  rw [hr] at hR
+  obtain ⟨r', e, hlt⟩ := ctxOfE_decl hR
+  cases e
+  refine ⟨r, hr, hlt, ?_⟩
+  rw [hr, Ctx.ref_nonproj _ rfl, hR, Ctx.rootTy_of hR]
+
+theorem rootTyE_new (A : VarType) (l : List Entry) :
+    (ctxOfE (.decl A :: l)).rootTy l.length = A :=
+  Ctx.rootTy_insert _ _ _
+
+/-- A declared root's type. -/
+theorem ctxOfE_root_of {l : List Entry} {r : ℕ} {A : VarType} (h : l.reverse[r]? = some (.decl A)) :
+    ctxOfE l (.root (.free r)) = some A := by
+  rw [ctxOfE_root, h]
+
 end BArrow
 
 /-! ## A child at its birth -/

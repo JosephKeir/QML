@@ -34,7 +34,7 @@ namespace GArrow
 open BArrow
 
 variable {σ : Signature} [Countable σ.FuncSyms] [Countable σ.RelSyms]
-  {hF : ModalSys.Four = true} {l₀ : List VarType} {M₀ : Set (WFF σ (ctxOf l₀) 0)}
+  {hF : ModalSys.Four = true} {l₀ : List Entry} {M₀ : Set (WFF σ (ctxOfE l₀) 0)}
 
 /-- A raw possible object: an extent, a raw object along each of its arrows, and, under T, its
     shape, which the canonical model stores rather than computes (as B's `RPos`; the tree's
@@ -88,9 +88,9 @@ variable {hM₀} in
 /-- Under a realised witness, the content of the possible object `⟨y; b⟩`: the body realised by
     the datum's content, at a stage above both (`Term.realiseAtA`) — B's `realTerm`. -/
 noncomputable def grealT {t : GW hF M₀} {y : VarSymb} (hr : (gw hM₀ t).Realised y) {Γ : Ctx}
-    {i : ℕ} (e : Γ.Le (ctxOf (glat t i))) (hy : ∃ Y, Γ.ref y = some (.VTypeDia Y))
+    {i : ℕ} (e : Γ.Le (ctxOfE (glat t i))) (hy : ∃ Y, Γ.ref y = some (.VTypeDia Y))
     {A : VarType} {a : Ann A} (b : Term σ (Γ.diaIn y) A a) :
-    Σ c : Ann A, Term σ (ctxOf (glat t (max i hr.data.i₀))) A c :=
+    Σ c : Ann A, Term σ (ctxOfE (glat t (max i hr.data.i₀))) A c :=
   ⟨_, Term.realiseAtA hr.data.hT y
     (hr.data.hdeclOf _ (hy.imp fun _ h => (gle hM₀ t (le_max_left _ _)).ref (e.ref h)))
     (Term.mono (gle hM₀ t (le_max_right _ _)) hr.data.t₀)
@@ -99,12 +99,12 @@ noncomputable def grealT {t : GW hF M₀} {y : VarSymb} (hr : (gw hM₀ t).Reali
 variable {hM₀} in
 /-- Realising at a later stage is weakening. -/
 theorem grealT_mono {t : GW hF M₀} {y : VarSymb} (hr : (gw hM₀ t).Realised y) {i j : ℕ}
-    (hij : i ≤ j) (hy : ∃ Y, (ctxOf (glat t i)).ref y = some (.VTypeDia Y))
-    (hy' : ∃ Y, (ctxOf (glat t j)).ref y = some (.VTypeDia Y)) {A : VarType} {a a' : Ann A}
-    (b : Term σ ((ctxOf (glat t i)).diaIn y) A a) (b' : Term σ ((ctxOf (glat t j)).diaIn y) A a')
+    (hij : i ≤ j) (hy : ∃ Y, (ctxOfE (glat t i)).ref y = some (.VTypeDia Y))
+    (hy' : ∃ Y, (ctxOfE (glat t j)).ref y = some (.VTypeDia Y)) {A : VarType} {a a' : Ann A}
+    (b : Term σ ((ctxOfE (glat t i)).diaIn y) A a) (b' : Term σ ((ctxOfE (glat t j)).diaIn y) A a')
     (hb : (⟨_, Term.mono ((gle hM₀ t hij).diaIn y) b⟩ : Σ c, Term σ _ A c) = ⟨_, b'⟩) :
     (⟨_, Term.mono (gle hM₀ t (max_le_max hij (le_refl _))) (grealT hr (Ctx.Le.refl _) hy b).2⟩ :
-        Σ c : Ann A, Term σ (ctxOf (glat t (max j hr.data.i₀))) A c) =
+        Σ c : Ann A, Term σ (ctxOfE (glat t (max j hr.data.i₀))) A c) =
       grealT hr (Ctx.Le.refl _) hy' b' := by
   cases hb
   simp only [grealT]
@@ -115,7 +115,7 @@ theorem grealT_mono {t : GW hF M₀} {y : VarSymb} (hr : (gw hM₀ t).Realised y
 
 variable {hM₀} in
 theorem grealT_sigma {t : GW hF M₀} {y : VarSymb} (hr : (gw hM₀ t).Realised y) {Γ : Ctx} {i : ℕ}
-    (e : Γ.Le (ctxOf (glat t i))) (hy : ∃ Y, Γ.ref y = some (.VTypeDia Y)) {A : VarType}
+    (e : Γ.Le (ctxOfE (glat t i))) (hy : ∃ Y, Γ.ref y = some (.VTypeDia Y)) {A : VarType}
     {p q : Σ b : Ann A, Term σ (Γ.diaIn y) A b} (h : p = q) :
     grealT hr e hy p.2 = grealT hr e hy q.2 := by
   subst h
@@ -124,7 +124,7 @@ theorem grealT_sigma {t : GW hF M₀} {y : VarSymb} (hr : (gw hM₀ t).Realised 
 open Classical in
 /-- ⭐The denotation of a term at a world, computed at a stage containing its context. -/
 noncomputable def grden : {A : VarType} → {a : Ann A} → {Γ : Ctx} → (s : GW hF M₀) → (i : ℕ) →
-    Γ.Le (ctxOf (glat s i)) → Term σ Γ A a → GRDom hM₀ A s
+    Γ.Le (ctxOfE (glat s i)) → Term σ Γ A a → GRDom hM₀ A s
   | _, _, _, s, i, e, .var v hv => (gw hM₀ s).cls i (.var v (e.ref hv))
   | _, _, _, s, i, e, .func f => (gw hM₀ s).cls i (Term.mono e (.func f))
   | _, _, _, _, _, _, .unit => PUnit.unit
@@ -151,14 +151,14 @@ noncomputable def grden : {A : VarType} → {a : Ann A} → {Γ : Ctx} → (s : 
 
 variable {hM₀}
 
-theorem grden_sigma {A : VarType} {Γ : Ctx} {s : GW hF M₀} {i : ℕ} (e : Γ.Le (ctxOf (glat s i)))
+theorem grden_sigma {A : VarType} {Γ : Ctx} {s : GW hF M₀} {i : ℕ} (e : Γ.Le (ctxOfE (glat s i)))
     {p q : Σ b : Ann A, Term σ Γ A b} (h : p = q) : grden hM₀ s i e p.2 = grden hM₀ s i e q.2 := by
   subst h
   rfl
 
 /-- The denotation commutes with weakening. -/
 theorem grden_mono : ∀ {A : VarType} {a : Ann A} {Γ Γ' : Ctx} (h : Γ.Le Γ')
-    (t : Term σ Γ A a) (s : GW hF M₀) (i : ℕ) (e : Γ'.Le (ctxOf (glat s i))),
+    (t : Term σ Γ A a) (s : GW hF M₀) (i : ℕ) (e : Γ'.Le (ctxOfE (glat s i))),
     grden hM₀ s i e (Term.mono h t) = grden hM₀ s i (h.trans e) t
   | _, _, _, _, _, .var _ _, _, _, _ => rfl
   | _, _, _, _, h, .func f, s, i, e => by
@@ -188,7 +188,7 @@ theorem grden_mono : ∀ {A : VarType} {a : Ann A} {Γ Γ' : Ctx} (h : Γ.Le Γ'
 
 /-- ⭐The denotation does not depend on the stage it is computed at. -/
 theorem grden_congr : ∀ {A : VarType} {a : Ann A} {Γ : Ctx} (t : Term σ Γ A a) (s : GW hF M₀)
-    (i j : ℕ) (e : Γ.Le (ctxOf (glat s i))) (e' : Γ.Le (ctxOf (glat s j))),
+    (i j : ℕ) (e : Γ.Le (ctxOfE (glat s i))) (e' : Γ.Le (ctxOfE (glat s j))),
     grden hM₀ s i e t = grden hM₀ s j e' t
   | _, _, _, .var _ _, s, i, j, _, _ =>
       Quotient.sound (BWorld.TEq_of_lift_eq (w := gw hM₀ s) (le_max_left i j)
@@ -205,7 +205,7 @@ theorem grden_congr : ∀ {A : VarType} {a : Ann A} {Γ : Ctx} (t : Term σ Γ A
       have hP := pathOf_eq a.2.down
       have hne := pathOf_ok a.2.down
       set K := max i j
-      have side : ∀ (k : ℕ) (hk : k ≤ K) (ek : Γ.Le (ctxOf (glat s k))),
+      have side : ∀ (k : ℕ) (hk : k ≤ K) (ek : Γ.Le (ctxOfE (glat s k))),
           grden hM₀ a.1 (pstg s a.1 P hP k) (Ctx.Le.refl _)
               (pTr hM₀ s a.1 P hP hne k (Term.mono ek.boxIn t)).2 =
             grden hM₀ a.1 (pstg s a.1 P hP K) (Ctx.Le.refl _)
@@ -226,7 +226,7 @@ theorem grden_congr : ∀ {A : VarType} {a : Ann A} {Γ : Ctx} (t : Term σ Γ A
           set P := pathOf a.1.2.down
           have hP := pathOf_eq a.1.2.down
           set K := max i j
-          have side : ∀ (k : ℕ) (hk : k ≤ K) (ek : Γ.Le (ctxOf (glat s k))),
+          have side : ∀ (k : ℕ) (hk : k ≤ K) (ek : Γ.Le (ctxOfE (glat s k))),
               grden hM₀ a.1.1 (max (pstg s a.1.1 P hP k) hr.data.i₀) (Ctx.Le.refl _)
                   (grealT hr (Ctx.Le.refl _) (kw_decl hM₀ s a.1.1 P hP k
                       (hx.imp fun _ h => ek.ref h))
@@ -254,7 +254,7 @@ theorem grden_congr : ∀ {A : VarType} {a : Ann A} {Γ : Ctx} (t : Term σ Γ A
         have hP := pathOf_eq a.1.2.down
         set K := max i j
         have hm := (Or.resolve_left a.2 hr).2
-        have side : ∀ (k : ℕ) (hk : k ≤ K) (ek : Γ.Le (ctxOf (glat s k))),
+        have side : ∀ (k : ℕ) (hk : k ≤ K) (ek : Γ.Le (ctxOfE (glat s k))),
             grden hM₀ a.1.1 (pstg s a.1.1 P hP k) (Ctx.Le.refl _)
                 (pTrX hM₀ s a.1.1 P hP k x (hx.imp fun _ h => ek.ref h)
                   hm (Term.mono (ek.diaIn x) t)).2 =
@@ -276,7 +276,7 @@ theorem grden_congr : ∀ {A : VarType} {a : Ann A} {Γ : Ctx} (t : Term σ Γ A
 /-- ⭐**Under T, a denotation's shape is its term's canonical shape** — the tags arranged as the
     type arranges them; along each arrow by `termShp_boxPush` (B's `rawShape_rden`). -/
 theorem grawShape_grden (hT : ModalSys.T = true) : ∀ {A : VarType} {a : Ann A} {Γ : Ctx}
-    (s : GW hF M₀) (i : ℕ) (e : Γ.Le (ctxOf (glat s i))) (t : Term σ Γ A a),
+    (s : GW hF M₀) (i : ℕ) (e : Γ.Le (ctxOfE (glat s i))) (t : Term σ Γ A a),
     grawShape hT (grden hM₀ s i e t) = Model.termShp (famEnv cEnv Γ s) 0 t
   | _, _, _, _, _, _, .var _ _ => rfl
   | _, _, _, _, _, _, .func _ => rfl
@@ -290,9 +290,9 @@ theorem grawShape_grden (hT : ModalSys.T = true) : ∀ {A : VarType} {a : Ann A}
           fun a => grawShape hT (grden hM₀ s i e (.boxtm t) a)) =
         Shp.box (Model.termShp ((famEnv cEnv Γ s).boxPush 0) 1 t)
       rw [← Model.termShp_mono (h := e.boxIn) (ρ := (famEnv cEnv Γ s).boxPush 0)
-        (ρ' := (famEnv cEnv (ctxOf (glat s i)) s).boxPush 0)
+        (ρ' := (famEnv cEnv (ctxOfE (glat s i)) s).boxPush 0)
         (Model.ShEnv.boxPush_agree (h := e) (ρ := famEnv cEnv Γ s)
-          (ρ' := famEnv cEnv (ctxOf (glat s i)) s) (fun _ _ _ => rfl) 0) 1 t,
+          (ρ' := famEnv cEnv (ctxOfE (glat s i)) s) (fun _ _ _ => rfl) 0) 1 t,
         termShp_boxPush hT hM₀ s i]
       exact congrArg Shp.box (congrArg _ (funext fun a => grawShape_grden hT a.1 _ _ _))
   | _, _, _, _, _, _, .diatm _ _ _ => rfl
@@ -303,15 +303,15 @@ theorem grawShape_grden (hT : ModalSys.T = true) : ∀ {A : VarType} {a : Ann A}
 variable (hM₀) in
 /-- ⭐The raw objects denoted by terms. -/
 def GDefinable (A : VarType) (s : GW hF M₀) (o : GRDom hM₀ A s) : Prop :=
-  ∃ (i : ℕ) (a : Ann A) (t : Term σ (ctxOf (glat s i)) A a), grden hM₀ s i (Ctx.Le.refl _) t = o
+  ∃ (i : ℕ) (a : Ann A) (t : Term σ (ctxOfE (glat s i)) A a), grden hM₀ s i (Ctx.Le.refl _) t = o
 
 theorem gdefinable_rden {A : VarType} {a : Ann A} {Γ : Ctx} {s : GW hF M₀} {i : ℕ}
-    (e : Γ.Le (ctxOf (glat s i))) (t : Term σ Γ A a) :
+    (e : Γ.Le (ctxOfE (glat s i))) (t : Term σ Γ A a) :
     GDefinable hM₀ A s (grden hM₀ s i e t) :=
   ⟨i, a, Term.mono e t, by rw [grden_mono]⟩
 
 theorem grden_var_cls {s : GW hF M₀} {i : ℕ} :
-    ∀ (t : Term σ (ctxOf (glat s i)) .Var .var),
+    ∀ (t : Term σ (ctxOfE (glat s i)) .Var .var),
       grden hM₀ s i (Ctx.Le.refl _) t = (gw hM₀ s).cls i t
   | .var _ _ => rfl
   | .func f => by

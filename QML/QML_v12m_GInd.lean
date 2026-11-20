@@ -27,7 +27,7 @@ namespace GArrow
 open BArrow
 
 variable {σ : Signature} [Countable σ.FuncSyms] [Countable σ.RelSyms]
-  {hF : ModalSys.Four = true} {l₀ : List VarType} {M₀ : Set (WFF σ (ctxOf l₀) 0)}
+  {hF : ModalSys.Four = true} {l₀ : List Entry} {M₀ : Set (WFF σ (ctxOfE l₀) 0)}
   [ModalSys.GrowSys] (hM₀ : Theory.IsMCS M₀)
 
 /-! ## Representatives -/
@@ -74,7 +74,7 @@ theorem le_grepSup {v : VarSymb} {T : VarType} (h : Γ v = some T) :
   exact Finset.le_sup (hfin.mem_toFinset.mpr (by change (Γ v).isSome = true; rw [h]; rfl))
 
 /-- ⭐The substitution sending each declared address to its representative, at `grepSup`. -/
-noncomputable def grepSubst : Subst σ (ctxOf (glat s (grepSup hM₀ env hfin))) where
+noncomputable def grepSubst : Subst σ (ctxOfE (glat s (grepSup hM₀ env hfin))) where
   ty v := match h : Γ v with
     | some T => .tm (Term.mono (gle hM₀ s (le_grepSup hM₀ env hfin h)) (grep hM₀ (env v T h)).t)
     | none => .hide
@@ -151,9 +151,9 @@ theorem gindInvariant_inv : ∀ {Γ : Ctx} [Γ.NoSlots], Γ.Tame → Γ.NoProjLa
     hat₀.resolve_left (by rw [ModalSys.NoOpt.noOpt]; decide)
   have hθ := grepSubst_ok hM₀ env hfin
   have hc := grepSubst_coh hM₀ env hfin hd hat
-  have h0 : (ctxOf (glat s (grepSup hM₀ env hfin))) (.root (.bnd 0)) = none :=
-    (Ctx.NoSlots.slots (Γ := ctxOf (glat s (grepSup hM₀ env hfin)))).root
-  let φ' : WFF σ ((ctxOf (glat s (grepSup hM₀ env hfin))).insert (.bnd 0) A) 1 :=
+  have h0 : (ctxOfE (glat s (grepSup hM₀ env hfin))) (.root (.bnd 0)) = none :=
+    (Ctx.NoSlots.slots (Γ := ctxOfE (glat s (grepSup hM₀ env hfin)))).root
+  let φ' : WFF σ ((ctxOfE (glat s (grepSup hM₀ env hfin))).insert (.bnd 0) A) 1 :=
     WFF.subst (VarSymb.shiftSlot (grepIdx hM₀ env hfin) 0 0)
       ((grepSubst hM₀ env hfin).under 0 0 A h0) (Subst.ok_under hθ A h0)
       (Subst.coh_under hθ hc Ctx.NoSlots.slots A h0)

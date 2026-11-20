@@ -33,7 +33,7 @@ namespace GArrow
 open BArrow
 
 variable {σ : Signature} [Countable σ.FuncSyms] [Countable σ.RelSyms]
-  (hF : ModalSys.Four = true) {l₀ : List VarType} (M₀ : Set (WFF σ (ctxOf l₀) 0))
+  (hF : ModalSys.Four = true) {l₀ : List Entry} (M₀ : Set (WFF σ (ctxOfE l₀) 0))
 
 /-! ## Worlds -/
 
@@ -64,11 +64,11 @@ theorem le_gbirth (hM₀ : Theory.IsMCS M₀) {k : Node} (hk : GBorn hF M₀ k) 
 /-- ⭐A node as a world: its stages are the rounds from its birth on. -/
 noncomputable def gnodeWorld (hM₀ : Theory.IsMCS M₀) (k : Node) (hk : GBorn hF M₀ k) :
     BWorld σ where
-  ctx i := ctxOf ((gnet hF M₀ (gbirth hF M₀ hk + i)).st k).l
-  le {i j} h := ctxOf_le_of_suffix (gnet_lang_suffix hF hM₀ (by omega)
+  ctx i := ctxOfE ((gnet hF M₀ (gbirth hF M₀ hk + i)).st k).l
+  le {i j} h := ctxOfE_le_of_suffix (gnet_lang_suffix hF hM₀ (by omega)
     (live_gbirth hF hM₀ hk (Nat.le_add_right _ i)))
-  pres i := presented_ctxOf _
-  flat i := ctxOfW_flat _
+  pres i := presented_ctxOfE _
+  flat i := ctxOfE_flat _
   M i := ((gnet hF M₀ (gbirth hF M₀ hk + i)).st k).M
   mcs i := (good_gnet hF hM₀ _).mcs k (live_gbirth hF hM₀ hk (Nat.le_add_right _ i))
   sub {i j} h φ hφ := ((ext_gnet hF hM₀
@@ -96,7 +96,7 @@ def GCh (s t : GW hF M₀) : Prop := ∃ c, t.1 = c :: s.1
 variable {hF M₀}
 
 /-- A world's variables at a stage. -/
-noncomputable abbrev glat (s : GW hF M₀) (i : ℕ) : List VarType :=
+noncomputable abbrev glat (s : GW hF M₀) (i : ℕ) : List Entry :=
   ((gnet hF M₀ (gbirth hF M₀ s.2 + i)).st s.1).l
 
 variable (hF M₀)
@@ -107,7 +107,7 @@ open Classical in
 /-- An edge's committed entry for an item. -/
 noncomputable def fmapL (k : Node) (v : VarSymb) : LEnt σ :=
   if h : ∃ m, (gnet hF M₀ m).Live k ∧
-      ∃ T, (ctxOf ((gnet hF M₀ m).fcl k)).kView ((gnet hF M₀ m).kind k) v = some T then
+      ∃ T, (ctxOfE ((gnet hF M₀ m).fcl k)).kView ((gnet hF M₀ m).kind k) v = some T then
     (gnet hF M₀ (Nat.find h)).fmap k v
   else .inl v
 
@@ -116,10 +116,10 @@ variable {hF M₀}
 open Classical in
 theorem fmapL_eq (hM₀ : Theory.IsMCS M₀) {k : Node} {m : ℕ} {v : VarSymb} {T : VarType}
     (hm : (gnet hF M₀ m).Live k)
-    (hv : (ctxOf ((gnet hF M₀ m).fcl k)).kView ((gnet hF M₀ m).kind k) v = some T) :
+    (hv : (ctxOfE ((gnet hF M₀ m).fcl k)).kView ((gnet hF M₀ m).kind k) v = some T) :
     fmapL hF M₀ k v = (gnet hF M₀ m).fmap k v := by
   have h : ∃ m, (gnet hF M₀ m).Live k ∧
-      ∃ T, (ctxOf ((gnet hF M₀ m).fcl k)).kView ((gnet hF M₀ m).kind k) v = some T :=
+      ∃ T, (ctxOfE ((gnet hF M₀ m).fcl k)).kView ((gnet hF M₀ m).kind k) v = some T :=
     ⟨m, hm, T, hv⟩
   rw [fmapL, dif_pos h]
   obtain ⟨hs, T', hs'⟩ := Nat.find_spec h
@@ -196,7 +196,7 @@ noncomputable abbrev grnd (s t : GW hF M₀) (i : ℕ) : ℕ := gbirth hF M₀ t
 theorem gfwd_at (hM₀ : Theory.IsMCS M₀) {s t : GW hF M₀} {c : ℕ} (hc : t.1 = c :: s.1)
     (i : ℕ) :
     glat s i <:+ (gnet hF M₀ (grnd s t i)).fcl t.1 ∧
-    (∀ v T, (ctxOf (glat s i)).kView (lkd t) v = some T →
+    (∀ v T, (ctxOfE (glat s i)).kView (lkd t) v = some T →
       (gnet hF M₀ (grnd s t i)).fmap t.1 v = fmapL hF M₀ t.1 v) ∧
     FwdData ((gnet hF M₀ (grnd s t i)).st s.1) ((gnet hF M₀ (grnd s t i)).st t.1) (lkd t)
       ((gnet hF M₀ (grnd s t i)).fcl t.1) ((gnet hF M₀ (grnd s t i)).fmap t.1) := by
@@ -216,7 +216,7 @@ theorem gfwd_at (hM₀ : Theory.IsMCS M₀) {s t : GW hF M₀} {c : ℕ} (hc : t
   refine ⟨hsuf', fun v T hv => ?_, hfwd⟩
   refine (fmapL_eq hM₀ htm (T := T) ?_).symm
   rw [hkd]
-  exact ((ctxOf_le_of_suffix hsuf').kView _) v T hv
+  exact ((ctxOfE_le_of_suffix hsuf').kView _) v T hv
 
 omit [Countable σ.FuncSyms] [Countable σ.RelSyms] in
 theorem EntOk.restrict {Γ Γ' Δ : Ctx} {g : VarSymb → LEnt σ} (hle : Γ'.Le Γ)
@@ -229,21 +229,22 @@ theorem EntOk.congr {Γ Δ : Ctx} {g g' : VarSymb → LEnt σ}
 
 /-- ⭐An edge's committed entries type a stage's view of its kind. -/
 theorem gentOk (hM₀ : Theory.IsMCS M₀) {s t : GW hF M₀} (h : GCh hF M₀ s t) (i : ℕ) :
-    EntOk ((ctxOf (glat s i)).kView (lkd t)) (ctxOf (glat t (glstg s t i))) (fmapL hF M₀ t.1) := by
+    EntOk ((ctxOfE (glat s i)).kView (lkd t)) (ctxOfE (glat t (glstg s t i))) (fmapL hF M₀ t.1) :=
+        by
   obtain ⟨c, hc⟩ := h
   obtain ⟨hsuf, hag, hfwd⟩ := gfwd_at hM₀ hc i
   obtain ⟨_, _, hf, _⟩ := hfwd
-  exact (hf.restrict ((ctxOf_le_of_suffix hsuf).kView _)).congr hag
+  exact (hf.restrict ((ctxOfE_le_of_suffix hsuf).kView _)).congr hag
 
 /-- …and its `□` view. -/
 theorem gentOk_box (hM₀ : Theory.IsMCS M₀) {s t : GW hF M₀} (h : GCh hF M₀ s t) (i : ℕ) :
-    EntOk ((ctxOf (glat s i)).kView none) (ctxOf (glat t (glstg s t i))) (fmapL hF M₀ t.1) :=
+    EntOk ((ctxOfE (glat s i)).kView none) (ctxOfE (glat t (glstg s t i))) (fmapL hF M₀ t.1) :=
   (gentOk hM₀ h i).restrict (Ctx.le_boxIn_kView _ _)
 
 /-- A stage's theory grows into later rounds. -/
 theorem ggrow_stage (hM₀ : Theory.IsMCS M₀) (s : GW hF M₀) (i : ℕ) {m : ℕ}
     (hm : gbirth hF M₀ s.2 + i ≤ m) :
-    Grows ((gnet hF M₀ (gbirth hF M₀ s.2 + i)).st s.1) ((gnet hF M₀ m).st s.1) :=
+    GGrows ((gnet hF M₀ (gbirth hF M₀ s.2 + i)).st s.1) ((gnet hF M₀ m).st s.1) :=
   (ext_gnet hF hM₀ hm).grows s.1 (live_gbirth hF hM₀ s.2 (Nat.le_add_right _ i))
 
 omit [Countable σ.FuncSyms] [Countable σ.RelSyms] in
@@ -267,7 +268,7 @@ theorem kBox_of_box {Γ Γ₀ : Ctx} [Γ.Presented] {M : Set (WFF σ Γ 0)} (hM 
 
 /-- ⭐**Necessity transfer along an edge**, of either kind. -/
 theorem gltr (hM₀ : Theory.IsMCS M₀) {s t : GW hF M₀} (h : GCh hF M₀ s t) (i : ℕ)
-    (ψ : WFF σ ((ctxOf (glat s i)).kView none) 0)
+    (ψ : WFF σ ((ctxOfE (glat s i)).kView none) 0)
     (hψ : .box ψ ∈ ((gnet hF M₀ (gbirth hF M₀ s.2 + i)).st s.1).M) :
     WFF.subst (eIdx (fmapL hF M₀ t.1)) (eS σ _ (fmapL hF M₀ t.1))
       (ok_eS_kView (gentOk_box hM₀ h i)) (coh_eS_kView (gentOk_box hM₀ h i))
@@ -279,8 +280,8 @@ theorem gltr (hM₀ : Theory.IsMCS M₀) {s t : GW hF M₀} (h : GCh hF M₀ s t
   obtain ⟨hsuf', hk, hf, htr⟩ := hfwd
   have hsm := (good_gnet hF hM₀ (grnd s t i)).mcs s.1
     (live_gbirth hF hM₀ s.2 (hle.trans' (Nat.le_add_right _ i)))
-  have hk' := kBox_of_box hsm (ctxOf_le_of_suffix hsuf') (lkd t) hk
-    (WFF.mono (ctxOf_le_of_suffix hsuf).boxIn ψ) (by
+  have hk' := kBox_of_box hsm (ctxOfE_le_of_suffix hsuf') (lkd t) hk
+    (WFF.mono (ctxOfE_le_of_suffix hsuf).boxIn ψ) (by
       convert hψ' using 1
       simp only [WFF.mono, WFF.mono_mono])
   have h₁ := htr _ hk'
@@ -292,8 +293,8 @@ theorem gltr (hM₀ : Theory.IsMCS M₀) {s t : GW hF M₀} (h : GCh hF M₀ s t
 /-- ⭐**`□_x` transfer along an edge made for `◇_x`**, at a stage declaring `x`. -/
 theorem gltrX (hM₀ : Theory.IsMCS M₀) {s t : GW hF M₀} (h : GCh hF M₀ s t) {x : VarSymb}
     (hkd : lkd t = some x) (i : ℕ) {X : VarType}
-    (hx : (ctxOf (glat s i)).ref x = some (.VTypeDia X))
-    (ψ : WFF σ ((ctxOf (glat s i)).kView (some x)) 0)
+    (hx : (ctxOfE (glat s i)).ref x = some (.VTypeDia X))
+    (ψ : WFF σ ((ctxOfE (glat s i)).kView (some x)) 0)
     (hψ : WFF.boxx x ⟨X, hx⟩ ψ ∈ ((gnet hF M₀ (gbirth hF M₀ s.2 + i)).st s.1).M) :
     WFF.subst (eIdx (fmapL hF M₀ t.1)) (eS σ _ (fmapL hF M₀ t.1))
       (ok_eS_kView (hkd ▸ gentOk hM₀ h i) (hkd ▸ lkd_ok hM₀ t))
@@ -305,8 +306,8 @@ theorem gltrX (hM₀ : Theory.IsMCS M₀) {s t : GW hF M₀} (h : GCh hF M₀ s 
   obtain ⟨hsuf, hag, hfwd⟩ := gfwd_at hM₀ hc i
   rw [hkd] at hag hfwd
   obtain ⟨hsuf', hk, hf, htr⟩ := hfwd
-  have hk' : WFF.mono (ctxOf_le_of_suffix hsuf') (kBox (some x) hk
-      (WFF.mono ((ctxOf_le_of_suffix hsuf).kView _) ψ)) ∈
+  have hk' : WFF.mono (ctxOfE_le_of_suffix hsuf') (kBox (some x) hk
+      (WFF.mono ((ctxOfE_le_of_suffix hsuf).kView _) ψ)) ∈
       ((gnet hF M₀ (grnd s t i)).st s.1).M := by
     convert hψ' using 1
     simp only [kBox, WFF.boxx, WFF.neg, WFF.mono, WFF.mono_mono]
@@ -319,25 +320,25 @@ theorem gltrX (hM₀ : Theory.IsMCS M₀) {s t : GW hF M₀} (h : GCh hF M₀ s 
 /-! ## Existence -/
 
 /-- A child's entries are its creation map on a stage of its parent's view. -/
-theorem glimit_child_ag (hM₀ : Theory.IsMCS M₀) {s : GW hF M₀} {i m : ℕ} {L : List VarType}
+theorem glimit_child_ag (hM₀ : Theory.IsMCS M₀) {s : GW hF M₀} {i m : ℕ} {L : List Entry}
     (hsuf : glat s i <:+ L) {k : Option VarSymb} {t : GW hF M₀}
     (hlive : (gnet hF M₀ (m + 1)).Live t.1)
     (hkind : (gnet hF M₀ (m + 1)).kind t.1 = k) (hfcl : (gnet hF M₀ (m + 1)).fcl t.1 = L)
     (hfmap : (gnet hF M₀ (m + 1)).fmap t.1 = ofRen (gchildMap L k)) :
-    ∀ v T, (ctxOf (glat s i)).kView k v = some T → ofRen (gchildMap L k) v = fmapL hF M₀ t.1 v :=
+    ∀ v T, (ctxOfE (glat s i)).kView k v = some T → ofRen (gchildMap L k) v = fmapL hF M₀ t.1 v :=
   fun v T hv => by
     rw [fmapL_eq hM₀ hlive (T := T) (by
       rw [hfcl, hkind]
-      exact ((ctxOf_le_of_suffix hsuf).kView _) v T hv), hfmap]
+      exact ((ctxOfE_le_of_suffix hsuf).kView _) v T hv), hfmap]
 
 omit [Countable σ.FuncSyms] [Countable σ.RelSyms] in
 /-- A child's seed formula, grown, is the limit's translation. -/
 theorem glimit_child_eq {Γ : Ctx} {Δ Δ' : Ctx} [Δ.NoSlots] [Δ'.NoSlots]
     (h : Δ.Le Δ') {g g' : VarSymb → LEnt σ}
-    {l : List VarType} {k : Option VarSymb} (hle : ((ctxOf l).kView k).Le Γ)
-    (hg : EntOk Γ Δ g) (hg' : EntOk ((ctxOf l).kView k) Δ' g')
-    (hag : ∀ v T, ((ctxOf l).kView k) v = some T → g v = g' v)
-    [Γ.NoSlots] (ψ : WFF σ ((ctxOf l).kView k) 0)
+    {l : List Entry} {k : Option VarSymb} (hle : ((ctxOfE l).kView k).Le Γ)
+    (hg : EntOk Γ Δ g) (hg' : EntOk ((ctxOfE l).kView k) Δ' g')
+    (hag : ∀ v T, ((ctxOfE l).kView k) v = some T → g v = g' v)
+    [Γ.NoSlots] (ψ : WFF σ ((ctxOfE l).kView k) 0)
     (hokΓ : Subst.Ok Γ (eS σ Δ g)) (hcohΓ : Subst.Coh (eIdx g) Γ (eS σ Δ g))
     (hkk : KindOk k := by kok) :
     WFF.mono h (WFF.subst (eIdx g) (eS σ Δ g) hokΓ hcohΓ Ctx.NoSlots.slots Ctx.NoSlots.slots
@@ -354,7 +355,7 @@ theorem glimit_child_eq {Γ : Ctx} {Δ Δ' : Ctx} [Δ.NoSlots] [Δ'.NoSlots]
 
 /-- ⭐A failing necessity has a child where its translation fails. -/
 theorem glex (hM₀ : Theory.IsMCS M₀) (s : GW hF M₀) (i : ℕ)
-    (ψ : WFF σ ((ctxOf (glat s i)).kView none) 0)
+    (ψ : WFF σ ((ctxOfE (glat s i)).kView none) 0)
     (hψ : .box ψ ∉ ((gnet hF M₀ (gbirth hF M₀ s.2 + i)).st s.1).M) :
     ∃ (t : GW hF M₀) (h : GCh hF M₀ s t), lkd t = none ∧
       (WFF.subst (eIdx (fmapL hF M₀ t.1)) (eS σ _ (fmapL hF M₀ t.1))
@@ -369,23 +370,23 @@ theorem glex (hM₀ : Theory.IsMCS M₀) (s : GW hF M₀) (i : ℕ)
   have hlkd : lkd t = none := (kind_at hM₀ t hbt').symm.trans hkind
   refine ⟨t, h, hlkd, ?_⟩
   have hbt : m < gbirth hF M₀ t.2 := le_gbirth hF hM₀ t.2 hnot
-  have hg : Grows ((gnet hF M₀ (m + 1)).st t.1) ((gnet hF M₀ (grnd s t i)).st t.1) :=
+  have hg : GGrows ((gnet hF M₀ (m + 1)).st t.1) ((gnet hF M₀ (grnd s t i)).st t.1) :=
     (ext_gnet hF hM₀ ((Nat.succ_le_of_lt hbt).trans (Nat.le_add_right _ _))).grows t.1 hlive
   rw [hst] at hg
   have hm := hg.sub _ hmem
   have hag := glimit_child_ag hM₀ hsuf (t := t) hlive hkind hfcl hfmap
   have hE := entOk_ofRen (σ := σ)
     (itemOk_gchild hF ((gnet hF M₀ m).st s.1).l (kContent_none _ .VTypeOne))
-  have e := glimit_child_eq (l := glat s i) (k := none) (ctxOf_le_of_suffix hg.suf)
-    ((ctxOf_le_of_suffix hsuf).kView none) hE (gentOk_box hM₀ h i) hag ψ.neg
+  have e := glimit_child_eq (l := glat s i) (k := none) (ctxOfE_le_of_suffix hg.suf)
+    ((ctxOfE_le_of_suffix hsuf).kView none) hE (gentOk_box hM₀ h i) hag ψ.neg
     (ok_eS_kView hE) (coh_eS_kView hE)
   convert hm using 1
   exact e.symm
 
 /-- ⭐A possibility has a child made for it where its translation holds. -/
 theorem glexX (hM₀ : Theory.IsMCS M₀) (s : GW hF M₀) (i : ℕ) (x : VarSymb) (X : VarType)
-    (hx : (ctxOf (glat s i)).ref x = some (.VTypeDia X))
-    (ψ : WFF σ ((ctxOf (glat s i)).kView (some x)) 0)
+    (hx : (ctxOfE (glat s i)).ref x = some (.VTypeDia X))
+    (ψ : WFF σ ((ctxOfE (glat s i)).kView (some x)) 0)
     (hψ : WFF.dia x ⟨X, hx⟩ ψ ∈ ((gnet hF M₀ (gbirth hF M₀ s.2 + i)).st s.1).M)
     (hko : ModalSys.keepOpt = false := by keepopt_off) :
     ∃ (t : GW hF M₀) (h : GCh hF M₀ s t) (hkd : lkd t = some x),
@@ -402,21 +403,21 @@ theorem glexX (hM₀ : Theory.IsMCS M₀) (s : GW hF M₀) (i : ℕ) (x : VarSym
   have hbt' : gbirth hF M₀ t.2 ≤ m + 1 := gbirth_le hF t.2 hlive
   have hlkd : lkd t = some x := (kind_at hM₀ t hbt').symm.trans hkind
   have hag₀ := glimit_child_ag hM₀ hsuf (t := t) hlive hkind hfcl hfmap
-  have hxk : (ctxOf (glat s i)).kView (some x) (.step x .keep) = some (.VTypeDia X) :=
+  have hxk : (ctxOfE (glat s i)).kView (some x) (.step x .keep) = some (.VTypeDia X) :=
     (Ctx.le_boxIn_diaIn _ x) _ _ ((Ctx.ref_nonproj _ rfl).symm.trans
       (Ctx.ref_keep_of' hF hx VarType.keepable_dia))
-  have hxd : (ctxOf (glat s i)).kView (some x) (.step x .dia) = some X :=
+  have hxd : (ctxOfE (glat s i)).kView (some x) (.step x .dia) = some X :=
     (Ctx.ref_nonproj _ rfl).symm.trans (Ctx.ref_diaIn_of hx)
   refine ⟨t, h, hlkd, ⟨_, (hag₀ _ _ hxk).symm⟩, ⟨_, (hag₀ _ _ hxd).symm⟩, ?_⟩
   have hbt : m < gbirth hF M₀ t.2 := le_gbirth hF hM₀ t.2 hnot
-  have hg : Grows ((gnet hF M₀ (m + 1)).st t.1) ((gnet hF M₀ (grnd s t i)).st t.1) :=
+  have hg : GGrows ((gnet hF M₀ (m + 1)).st t.1) ((gnet hF M₀ (grnd s t i)).st t.1) :=
     (ext_gnet hF hM₀ ((Nat.succ_le_of_lt hbt).trans (Nat.le_add_right _ _))).grows t.1 hlive
   rw [hst] at hg
   have hm := hg.sub _ hmem
   have hag := glimit_child_ag hM₀ hsuf (t := t) hlive hkind hfcl hfmap
   have hE := entOk_ofRen (σ := σ) (itemOk_gchild hF ((gnet hF M₀ m).st s.1).l hk)
-  have e := glimit_child_eq (l := glat s i) (k := some x) (ctxOf_le_of_suffix hg.suf)
-    ((ctxOf_le_of_suffix hsuf).kView _) hE (hlkd ▸ gentOk hM₀ h i) hag ψ
+  have e := glimit_child_eq (l := glat s i) (k := some x) (ctxOfE_le_of_suffix hg.suf)
+    ((ctxOfE_le_of_suffix hsuf).kView _) hE (hlkd ▸ gentOk hM₀ h i) hag ψ
     (ok_eS_kView hE) (coh_eS_kView hE)
   convert hm using 1
   exact e.symm
@@ -427,12 +428,12 @@ theorem glexX (hM₀ : Theory.IsMCS M₀) (s : GW hF M₀) (i : ℕ) (x : VarSym
     (a necessary term or a view tuple, `LiftAdm`): some stage of the parent has a root `r` of the
     term's type whose kept item the edge sends to the term. -/
 theorem gllift (hM₀ : Theory.IsMCS M₀) {s t : GW hF M₀} (h : GCh hF M₀ s t) (j : ℕ)
-    {T : VarType} {a : Ann T} (u : Term σ (ctxOf (glat t j)) T a) (hl : T.liftable = true)
+    {T : VarType} {a : Ann T} (u : Term σ (ctxOfE (glat t j)) T a) (hl : T.liftable = true)
     (hv : LiftAdm hF ⟨glat t j, T, a, u⟩) (hV : ModalSys.Five = false) :
-    ∃ (i r : ℕ), r < (glat s i).length ∧ rootTy (glat s i) r = T ∧
-      ∃ (L : List VarType) (hL : glat t j <:+ L),
+    ∃ (i r : ℕ), r < (glat s i).length ∧ (ctxOfE (glat s i)).rootTy r = T ∧
+      ∃ (L : List Entry) (hL : glat t j <:+ L),
         fmapL hF M₀ t.1 (.step (.root (.free r)) .keep) =
-          .inr ⟨L, T, a, Term.mono (ctxOf_le_of_suffix hL) u⟩ ∧
+          .inr ⟨L, T, a, Term.mono (ctxOfE_le_of_suffix hL) u⟩ ∧
         L <:+ glat t (glstg s t i) := by
   obtain ⟨c, hc⟩ := h
   obtain ⟨k, hk⟩ := t
@@ -449,12 +450,22 @@ theorem gllift (hM₀ : Theory.IsMCS M₀) {s t : GW hF M₀} (h : GCh hF M₀ s
   · change r < ((gnet hF M₀ (gbirth hF M₀ s.2 + (m + 1 - gbirth hF M₀ s.2))).st s.1).l.length
     rw [hmi]
     exact lt_of_lt_of_le hr hsufp.length_le
-  · change rootTy ((gnet hF M₀ (gbirth hF M₀ s.2 + (m + 1 - gbirth hF M₀ s.2))).st s.1).l r = T
+  · change (ctxOfE ((gnet hF M₀ (gbirth hF M₀ s.2 + (m + 1 - gbirth hF M₀ s.2))).st s.1).l).rootTy
+        r = T
     rw [hmi]
     exact hroot
   · rw [fmapL_eq hM₀ hlive' (T := T), hfm]
-    have hR : (ctxOf ((gnet hF M₀ (m + 1)).fcl (c :: s.1))).ref (.root (.free r)) = some T := by
-      rw [Ctx.ref_nonproj _ rfl, ctxOf_root_lt hr, rootTy_suffix hsufp hr, hroot]
+    have hR : (ctxOfE ((gnet hF M₀ (m + 1)).fcl (c :: s.1))).ref (.root (.free r)) = some T := by
+      have hd : ctxOfE ((gnet hF M₀ (m + 1)).st s.1).l (.root (.free r)) = some T := by
+        cases h0 : ctxOfE ((gnet hF M₀ (m + 1)).st s.1).l (.root (.free r)) with
+        | none =>
+            rw [Ctx.rootTy_none h0] at hroot
+            subst hroot
+            exact absurd hl (by simp [VarType.liftable])
+        | some A => rw [Ctx.rootTy_of h0] at hroot; rw [hroot]
+      obtain ⟨e, he⟩ := hsufp
+      rw [← he, ctxOfE_root_append_lt e hr] at hd
+      rw [Ctx.ref_nonproj _ rfl, hd]
     exact (Ctx.le_boxIn_kView _ _) _ _
       (Ctx.boxIn_keep_of' hF hR (VarType.keepable_of_liftable hl))
   · have hP := (glstg_spec hM₀ (t := ⟨c :: s.1, hk⟩) ⟨c, rfl⟩ (m + 1 - gbirth hF M₀ s.2)).1
@@ -465,11 +476,11 @@ theorem gllift (hM₀ : Theory.IsMCS M₀) {s t : GW hF M₀} (h : GCh hF M₀ s
     item of its parent, at some stage, is the address or its η-term. -/
 theorem glorigin (hV : ModalSys.Five = true) (hM₀ : Theory.IsMCS M₀)
     {s t : GW hF M₀} (h : GCh hF M₀ s t) (j : ℕ) {z : VarSymb} {T : VarType}
-    (hz : (ctxOf (glat t j)).ref z = some T) (hl : T.liftable = true) :
-    ∃ (i : ℕ) (v : VarSymb) (U : VarType), (ctxOf (glat s i)).ref v = some U ∧
+    (hz : (ctxOfE (glat t j)).ref z = some T) (hl : T.liftable = true) :
+    ∃ (i : ℕ) (v : VarSymb) (U : VarType), (ctxOfE (glat s i)).ref v = some U ∧
       U.keepable = true ∧
       (fmapL hF M₀ t.1 (.step v .keep) = .inl z ∨
-        ∃ (L : List VarType) (T' : VarType) (hz' : (ctxOf L).ref z = some T'),
+        ∃ (L : List Entry) (T' : VarType) (hz' : (ctxOfE L).ref z = some T'),
           fmapL hF M₀ t.1 (.step v .keep) = .inr ⟨L, T', _, Term.eta z T' hz'⟩) := by
   obtain ⟨c, hc⟩ := h
   obtain ⟨k, hk⟩ := t
@@ -482,16 +493,16 @@ theorem glorigin (hV : ModalSys.Five = true) (hM₀ : Theory.IsMCS M₀)
     gbirth_le hF s.2 (gnet_live_mono hF hM₀ (by omega) hlive.1)
   have hmi : gbirth hF M₀ s.2 + (m + 1 - gbirth hF M₀ s.2) = m + 1 := by omega
   obtain ⟨hsufp, -⟩ := (good_gnet hF hM₀ (m + 1)).fwd c s.1 hlive'
-  have hb : (ctxOf ((gnet hF M₀ (m + 1)).fcl (c :: s.1))).boxIn (.step v .keep) = some U := by
+  have hb : (ctxOfE ((gnet hF M₀ (m + 1)).fcl (c :: s.1))).boxIn (.step v .keep) = some U := by
     cases hkd : (gnet hF M₀ (m + 1)).kind (c :: s.1) with
     | none => rw [hkd] at hv; exact hv
     | some x => rw [hkd] at hv; exact hv
   obtain ⟨-, hvU, hkp⟩ := Ctx.boxIn_keep hb
   refine ⟨m + 1 - gbirth hF M₀ s.2, v, U, ?_, hkp, ?_⟩
-  · change (ctxOf ((gnet hF M₀ (gbirth hF M₀ s.2 + (m + 1 - gbirth hF M₀ s.2))).st s.1).l).ref v =
+  · change (ctxOfE ((gnet hF M₀ (gbirth hF M₀ s.2 + (m + 1 - gbirth hF M₀ s.2))).st s.1).l).ref v =
       some U
     rw [hmi]
-    exact (ctxOf_le_of_suffix hsufp).ref hvU
+    exact (ctxOfE_le_of_suffix hsufp).ref hvU
   · rw [fmapL_eq hM₀ hlive' hv]
     exact he
 

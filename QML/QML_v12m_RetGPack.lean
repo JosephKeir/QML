@@ -76,7 +76,7 @@ theorem at_itemsAt {Γ Δ : Ctx} (hle : Γ.Le Δ) (θ : Subst σ Δ) {G : VarSym
 
 section Pack
 
-variable (l : List VarType) (U : VarType)
+variable (l : List Entry) (U : VarType)
 
 /-- The hole of a closed body: the view's tuple and the body's slot. -/
 abbrev gpackCtx : Ctx := Ctx.empty.insert (.bnd 0) (.VTypeProd (itemsTy (boxItems l)) U)
@@ -92,7 +92,7 @@ theorem gpackCtx_snd : (gpackCtx l U).ref (.step (.root (.bnd 0)) .snd) = some U
 def gpackF (v : VarSymb) : VarSymb := itemsAt (boxItems l) (.step (.root (.bnd 0)) .fst) v
 
 theorem itemOk_gpackF (hF : ModalSys.Four = true) :
-    ItemOk (ctxOf l).boxIn (gpackCtx l U) (gpackF l) := fun v T _ hv =>
+    ItemOk (ctxOfE l).boxIn (gpackCtx l U) (gpackF l) := fun v T _ hv =>
   ref_itemsAt (boxItems l) _ (gpackCtx_fst l U) (boxItems_spec hF l) v T (mem_boxItems hv)
 
 /-- ⭐The closing substitution: the items to the tuple, the slot to the second component. -/
@@ -105,32 +105,32 @@ def gpackIdx : VarSymb → VarSymb :=
     (.ren (.step (.root (.bnd 0)) .snd) : SubE σ (gpackCtx l U))
 
 theorem ok_gpackS (hF : ModalSys.Four = true) :
-    Subst.Ok ((ctxOf l).boxIn.insert (.bnd 0) U) (gpackS (σ := σ) l U) :=
+    Subst.Ok ((ctxOfE l).boxIn.insert (.bnd 0) U) (gpackS (σ := σ) l U) :=
   Subst.ok_set (ok_itemS_kView (k := none) (itemOk_gpackF l U hF)) (gpackCtx_snd l U)
 
 theorem coh_gpackS (hF : ModalSys.Four = true) :
-    Subst.Coh (gpackIdx (σ := σ) l U) ((ctxOf l).boxIn.insert (.bnd 0) U)
+    Subst.Coh (gpackIdx (σ := σ) l U) ((ctxOfE l).boxIn.insert (.bnd 0) U)
       (gpackS (σ := σ) l U) :=
   Subst.coh_set (ok_itemS_kView (k := none) (itemOk_gpackF l U hF))
     (coh_itemS_kView (k := none) (itemOk_gpackF l U hF))
-    ((Ctx.NoSlots.slots (Γ := (ctxOf l).boxIn)).rootFresh (le_refl 0)) (gpackCtx_snd l U)
+    ((Ctx.NoSlots.slots (Γ := (ctxOfE l).boxIn)).rootFresh (le_refl 0)) (gpackCtx_snd l U)
 
 /-- ⭐A body closed into a hole formula over the view's tuple and its slot. -/
-def gpack (hF : ModalSys.Four = true) (Φ : WFF σ ((ctxOf l).boxIn.insert (.bnd 0) U) 1) :
+def gpack (hF : ModalSys.Four = true) (Φ : WFF σ ((ctxOfE l).boxIn.insert (.bnd 0) U) 1) :
     WFF σ (gpackCtx l U) 1 :=
   WFF.subst (gpackIdx (σ := σ) l U) (gpackS l U) (ok_gpackS l U hF) (coh_gpackS l U hF)
-    ((Ctx.NoSlots.slots (Γ := (ctxOf l).boxIn)).insert U) (Ctx.slotsFrom_empty.insert _) Φ
+    ((Ctx.NoSlots.slots (Γ := (ctxOfE l).boxIn)).insert U) (Ctx.slotsFrom_empty.insert _) Φ
 
 end Pack
 
 /-- The `□` view's tuple. -/
-abbrev viewTup (hF : ModalSys.Four = true) (l : List VarType) :
-    Σ a, Term σ (ctxOf l).boxIn (itemsTy (boxItems l)) a :=
+abbrev viewTup (hF : ModalSys.Four = true) (l : List Entry) :
+    Σ a, Term σ (ctxOfE l).boxIn (itemsTy (boxItems l)) a :=
   itemsTm (boxItems l) (boxItems_ref hF l)
 
 /-- ⭐A closed body read at the view's tuple and its slot: the body, weakened. -/
-theorem holeAt_gtup_gpack (hF : ModalSys.Four = true) {l : List VarType} {U : VarType} {Δ : Ctx}
-    [Δ.NoSlots] (h : (ctxOf l).boxIn.Le Δ) (Φ : WFF σ ((ctxOf l).boxIn.insert (.bnd 0) U) 1) :
+theorem holeAt_gtup_gpack (hF : ModalSys.Four = true) {l : List Entry} {U : VarType} {Δ : Ctx}
+    [Δ.NoSlots] (h : (ctxOfE l).boxIn.Le Δ) (Φ : WFF σ ((ctxOfE l).boxIn.insert (.bnd 0) U) 1) :
     WFF.holeAt ((Ctx.NoSlots.slots (Γ := Δ)).insert U)
       (Term.pair (Term.mono (h.trans (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Δ)).root U))
           (viewTup (σ := σ) hF l).2)
@@ -153,7 +153,7 @@ theorem holeAt_gtup_gpack (hF : ModalSys.Four = true) {l : List VarType} {U : Va
     dsimp only [SubE.comp]
     rw [Subst.at_proj _ _ rfl, h0]
     exact .ren_eta _ _
-  · have hv' : (ctxOf l).boxIn v = some T := Ctx.insert_ne_some hv hvr
+  · have hv' : (ctxOfE l).boxIn v = some T := Ctx.insert_ne_some hv hvr
     obtain ⟨u, s, rfl, -, -⟩ := kView_item (k := none) hv'
     have hs : s.isStruct = false := hlp
     have hb : (Subst.single (σ := σ) (Δ := Δ.insert (.bnd 0) U) (.bnd 0)
@@ -162,7 +162,7 @@ theorem holeAt_gtup_gpack (hF : ModalSys.Four = true) {l : List VarType} {U : Va
           (.step (.root (.bnd 0)) .fst) = .tm (Term.mono hle (viewTup (σ := σ) hF l).2) := by
       rw [Subst.at_proj _ _ rfl, h0]
       rfl
-    have hit := (Ctx.ref_nonproj (ctxOf l).boxIn hlp).trans hv'
+    have hit := (Ctx.ref_nonproj (ctxOfE l).boxIn hlp).trans hv'
     dsimp only [Subst.comp, gpackS]
     rw [Subst.set_ne _ _ hvr]
     change SubE.Sim T _ (SubE.comp _ _ _ (if s.isStruct then SubE.hide else
@@ -174,8 +174,8 @@ theorem holeAt_gtup_gpack (hF : ModalSys.Four = true) {l : List VarType} {U : Va
     exact .ren_eta _ _
 
 /-- ⭐A closed body read at the tuple and any object: the body at that object. -/
-theorem holeAt_gtup_gpack_at (hF : ModalSys.Four = true) {l : List VarType} {U : VarType} {Δ : Ctx}
-    [Δ.NoSlots] (h : (ctxOf l).boxIn.Le Δ) (Φ : WFF σ ((ctxOf l).boxIn.insert (.bnd 0) U) 1)
+theorem holeAt_gtup_gpack_at (hF : ModalSys.Four = true) {l : List Entry} {U : VarType} {Δ : Ctx}
+    [Δ.NoSlots] (h : (ctxOfE l).boxIn.Le Δ) (Φ : WFF σ ((ctxOfE l).boxIn.insert (.bnd 0) U) 1)
     {u₀ : Ann U} (X : Term σ Δ U u₀) :
     WFF.holeAt Ctx.NoSlots.slots (Term.pair (Term.mono h (viewTup (σ := σ) hF l).2) X)
         (gpack l U hF Φ) =

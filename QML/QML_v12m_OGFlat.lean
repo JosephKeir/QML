@@ -496,8 +496,8 @@ theorem decl_of_hasPre {Γ : Ctx} {y : VarSymb} :
         exact ⟨_, T, hp, hw⟩
 
 /-- In a flat world with effective openings every reachable address is level-free. -/
-theorem hasLvl_optInTs (l : List VarType) : ∀ (L : List VarSymb), (ctxOf l).OptTEff L →
-    ∀ {w : VarSymb} {T : VarType}, ((ctxOf l).optInTs L).ref w = some T → w.hasLvl = false
+theorem hasLvl_optInTs (l : List Entry) : ∀ (L : List VarSymb), (ctxOfE l).OptTEff L →
+    ∀ {w : VarSymb} {T : VarType}, ((ctxOfE l).optInTs L).ref w = some T → w.hasLvl = false
   | [], _, w, T, h => by
       induction w generalizing T with
       | root _ => rfl
@@ -508,7 +508,7 @@ theorem hasLvl_optInTs (l : List VarType) : ∀ (L : List VarSymb), (ctxOf l).Op
             have := ih U hU
             cases s <;> simp_all [VarSymb.hasLvl, Step.isStruct]
           · rw [Ctx.ref_step_nonproj _ _ hs] at h
-            obtain ⟨r, hr⟩ := ctxOf_decl h
+            obtain ⟨r, hr, -⟩ := ctxOfE_decl h
             cases hr
   | z :: L, he, w, T, h => by
       induction w generalizing T with
@@ -520,7 +520,7 @@ theorem hasLvl_optInTs (l : List VarType) : ∀ (L : List VarSymb), (ctxOf l).Op
             have := ih U hU
             cases s <;> simp_all [VarSymb.hasLvl, Step.isStruct]
           · rw [Ctx.ref_step_nonproj _ _ hs] at h
-            change ((ctxOf l).optInTs L).optInT z (.step u s) = some T at h
+            change ((ctxOfE l).optInTs L).optInT z (.step u s) = some T at h
             by_cases hz : VarSymb.step u s = .step z .at
             · cases hz
               have hr := (Ctx.witT_spec he.2.choose_spec).2.2
@@ -530,20 +530,20 @@ theorem hasLvl_optInTs (l : List VarType) : ∀ (L : List VarSymb), (ctxOf l).Op
                 cases s <;> simp_all [VarSymb.lastProj, Step.isStruct])).trans h)
 
 /-- ⭐**With distinct openings nothing is declared under a content not yet opened.** -/
-theorem hpre_optInTs (l : List VarType) {y : VarSymb} : ∀ (L : List VarSymb),
-    (ctxOf l).OptTEff L → y ∉ L →
-    ∀ w, VarSymb.HasPre (.step y .at) w → ((ctxOf l).optInTs L) w = none
+theorem hpre_optInTs (l : List Entry) {y : VarSymb} : ∀ (L : List VarSymb),
+    (ctxOfE l).OptTEff L → y ∉ L →
+    ∀ w, VarSymb.HasPre (.step y .at) w → ((ctxOfE l).optInTs L) w = none
   | [], _, _, w, hp => by
-      change ctxOf l w = none
-      cases hw : ctxOf l w with
+      change ctxOfE l w = none
+      cases hw : ctxOfE l w with
       | none => rfl
       | some T =>
-          obtain ⟨r, rfl⟩ := ctxOf_decl hw
+          obtain ⟨r, rfl, -⟩ := ctxOfE_decl hw
           cases hp
   | z :: L, he, hy, w, hp => by
       have hyz : y ≠ z := fun h => hy (h ▸ List.mem_cons_self)
       have hyL : y ∉ L := fun h => hy (List.mem_cons_of_mem _ h)
-      change ((ctxOf l).optInTs L).optInT z w = none
+      change ((ctxOfE l).optInTs L).optInT z w = none
       by_cases hz : w = .step z .at
       · subst hz
         rcases hp with he' | hp
@@ -563,32 +563,32 @@ def presentedOptInTs' (Γ : Ctx) [Γ.Presented] : (L : List VarSymb) → (Γ.opt
       (inferInstance : ((Γ.optInTs L).optInT y).Presented)
 
 /-- The renamings of a flat world's openings, under `□`. -/
-structure RenOut (l : List VarType) (L : List VarSymb) where
-  l' : List VarType
-  ch : Chain σ ((ctxOf l).optInTs L).boxIn (ctxOf l').boxIn
+structure RenOut (l : List Entry) (L : List VarSymb) where
+  l' : List Entry
+  ch : Chain σ ((ctxOfE l).optInTs L).boxIn (ctxOfE l').boxIn
   tgt : ch.TgtNTA
 
 /-- ⭐**The openings of a flat world renamed to fresh roots, outermost first, under `□`.** -/
-noncomputable def renChain : (l : List VarType) → (L : List VarSymb) → L.Nodup →
-    (ctxOf l).OptTEff L → RenOut (σ := σ) l L
-  | l, [], _, _ => ⟨l, .nil (show (ctxOf l).boxIn.Presented from inferInstance),
+noncomputable def renChain : (l : List Entry) → (L : List VarSymb) → L.Nodup →
+    (ctxOfE l).OptTEff L → RenOut (σ := σ) l L
+  | l, [], _, _ => ⟨l, .nil (show (ctxOfE l).boxIn.Presented from inferInstance),
       fun _ => Ctx.noTopAt_boxIn _⟩
   | l, y :: L, hnd, h =>
       have hX := h.2.choose_spec
-      have hc : ((ctxOf l).optInTs L).RootFresh (.free l.length) :=
-        (ctxOf_fresh le_rfl).optInTs L
-      have heq : ((ctxOf l).optInTs L).insert (.free l.length) h.2.choose =
-          (ctxOf (h.2.choose :: l)).optInTs L :=
-        Ctx.insert_optInTs_comm (ctxOf_fresh le_rfl) _ h.1
+      have hc : ((ctxOfE l).optInTs L).RootFresh (.free l.length) :=
+        (ctxOfE_fresh le_rfl).optInTs L
+      have heq : ((ctxOfE l).optInTs L).insert (.free l.length) h.2.choose =
+          (ctxOfE (.decl h.2.choose :: l)).optInTs L :=
+        Ctx.insert_optInTs_comm (ctxOfE_fresh le_rfl) _ h.1
       have hk : (VarSymb.step y .at).hasLvl = false := by
         simpa [VarSymb.hasLvl] using hasLvl_optInTs l L h.1 (Ctx.witT_spec hX).2.2
       let P := pairAtRoot σ hX hc (hpre_optInTs l L h.1 (List.nodup_cons.mp hnd).1) hk
-      let R := renChain (h.2.choose :: l) L (List.nodup_cons.mp hnd).2
-        (h.1.mono (Ctx.le_insert ((ctxOf_fresh le_rfl).ty _ rfl) _))
-      letI := presentedOptInTs' (ctxOf l) L
-      let P' : Pair σ (((ctxOf l).optInTs L).optInT y).boxIn
-          ((ctxOf (h.2.choose :: l)).optInTs L).boxIn := (congrArg Ctx.boxIn heq) ▸ P
-      let ch : Chain σ (((ctxOf l).optInTs L).optInT y).boxIn (ctxOf R.l').boxIn :=
+      let R := renChain (.decl h.2.choose :: l) L (List.nodup_cons.mp hnd).2
+        (h.1.mono (Ctx.le_insert ((ctxOfE_fresh le_rfl).ty _ rfl) _))
+      letI := presentedOptInTs' (ctxOfE l) L
+      let P' : Pair σ (((ctxOfE l).optInTs L).optInT y).boxIn
+          ((ctxOfE (.decl h.2.choose :: l)).optInTs L).boxIn := (congrArg Ctx.boxIn heq) ▸ P
+      let ch : Chain σ (((ctxOfE l).optInTs L).optInT y).boxIn (ctxOfE R.l').boxIn :=
         .cons inferInstance P' R.ch
       ⟨R.l', ch, And.intro (fun _ => Ctx.noTopAt_boxIn _) R.tgt⟩
 
@@ -619,23 +619,23 @@ structure OGNF (e : CtxExpr) where
   eq : e.denote = core.denote.optInTs L
   eff : core.denote.OptTEff L
   nta : core.denote.NoTopAt
-  l : List VarType
-  ch : Chain σ core.denote (ctxOf l)
+  l : List Entry
+  ch : Chain σ core.denote (ctxOfE l)
   tgt : ch.TgtNTA
 
 /-- ⭐**A `□` view of a presentation, flattened**: the core's chain pushed under its openings, the
     images renamed to roots under `□`, then the tree's child edge. -/
 noncomputable def boxChain (hF : ModalSys.Four = true) {e : CtxExpr} (N : OGNF (σ := σ) e) :
-    Σ l : List VarType, {C : Chain σ e.denote.boxIn (ctxOf l) // C.TgtNTA} :=
+    Σ l : List Entry, {C : Chain σ e.denote.boxIn (ctxOfE l) // C.TgtNTA} :=
   letI : N.core.denote.Presented := ⟨N.core, N.fresh, rfl⟩
   let R := chainOptInTs N.ch inferInstance N.L N.eff
   let Q := renChain (σ := σ) N.l R.L' R.nodup R.eff
   let G := gpair (σ := σ) hF Q.l' none .VTypeOne (kContent_none _ _)
   let C := (R.ch.box.append Q.ch).snoc G inferInstance
   have hC : C.TgtNTA := tgtNTA_snoc _ G _ (tgtNTA_append _ _ (fun _ => Ctx.noTopAt_boxIn _)
-    (tgtNTA_box _) Q.tgt) (fun _ => ctxOf_noTopAt _)
-  ⟨childL Q.l' none .VTypeOne, (congrArg Ctx.boxIn N.eq).symm ▸
-    (⟨C, hC⟩ : {C : Chain σ (N.core.denote.optInTs N.L).boxIn (ctxOf (childL Q.l' none .VTypeOne))
+    (tgtNTA_box _) Q.tgt) (fun _ => ctxOfE_noTopAt _)
+  ⟨childE Q.l' none .VTypeOne, (congrArg Ctx.boxIn N.eq).symm ▸
+    (⟨C, hC⟩ : {C : Chain σ (N.core.denote.optInTs N.L).boxIn (ctxOfE (childE Q.l' none .VTypeOne))
       // C.TgtNTA})⟩
 
 /-- ⭐**Every well-formed presentation has a normal form** (T and 4 with `Opt`). -/
@@ -659,9 +659,9 @@ noncomputable def ognf (hF : ModalSys.Four = true) (hk : ModalSys.keepOpt = true
       ⟨.insertFree N.core u T, ⟨N.fresh, hu'⟩, N.L, by
           change e.denote.insert (.free u) T = (N.core.denote.insert (.free u) T).optInTs N.L
           rw [N.eq, Ctx.insert_optInTs_comm hu' T N.eff],
-        N.eff.mono (Ctx.le_insert (hu'.ty _ rfl) T), N.nta.insertG _ _, T :: N.l,
-        N.ch.insertRoot T u N.l.length hu' (ctxOf_fresh le_rfl) (fun _ => N.nta) N.tgt,
-        tgtNTA_insertRoot T N.ch u N.l.length hu' (ctxOf_fresh le_rfl) (fun _ => N.nta) N.tgt⟩
+        N.eff.mono (Ctx.le_insert (hu'.ty _ rfl) T), N.nta.insertG _ _, .decl T :: N.l,
+        N.ch.insertRoot T u N.l.length hu' (ctxOfE_fresh le_rfl) (fun _ => N.nta) N.tgt,
+        tgtNTA_insertRoot T N.ch u N.l.length hu' (ctxOfE_fresh le_rfl) (fun _ => N.nta) N.tgt⟩
   | .boxIn e, h, hv =>
       let B := boxChain hF (ognf hF hk e h hv)
       ⟨.boxIn e, h, [], rfl, trivial, Ctx.noTopAt_boxIn _, B.1, B.2.1, B.2.2⟩
@@ -686,8 +686,8 @@ variable [Countable σ.FuncSyms] [Countable σ.RelSyms] [ModalSys.OGWeak]
 
 /-- Completeness at a core: its chain is a translation into a world language. -/
 theorem complete_core (hF : ModalSys.Four = true) (hT : ModalSys.T = true)
-    (hO : ModalSys.Opt = true) {Γ : Ctx} [Γ.Presented] (hna : Γ.NoTopAt) {l : List VarType}
-    (C : Chain σ Γ (ctxOf l)) (hC : C.TgtNTA) {Δ : List (WFF σ Γ 0)} {φ : WFF σ Γ 0}
+    (hO : ModalSys.Opt = true) {Γ : Ctx} [Γ.Presented] (hna : Γ.NoTopAt) {l : List Entry}
+    (C : Chain σ Γ (ctxOfE l)) (hC : C.TgtNTA) {Δ : List (WFF σ Γ 0)} {φ : WFF σ Γ 0}
     (hval : ValidO Δ φ) : Provable Δ φ := by
   let F := C.toFlat hC
   refine F.prov (completenessOG hF hT hO ?_)
@@ -698,8 +698,8 @@ theorem complete_core (hF : ModalSys.Four = true) (hT : ModalSys.T = true)
 
 /-- Completeness over the openings of a core, by route 2's reduction, one opening at a time. -/
 theorem complete_openings (hF : ModalSys.Four = true) (hT : ModalSys.T = true)
-    (hO : ModalSys.Opt = true) {Γ : Ctx} [Γ.Presented] (hna : Γ.NoTopAt) {l : List VarType}
-    (C : Chain σ Γ (ctxOf l)) (hC : C.TgtNTA) : ∀ (L : List VarSymb), Γ.OptTEff L →
+    (hO : ModalSys.Opt = true) {Γ : Ctx} [Γ.Presented] (hna : Γ.NoTopAt) {l : List Entry}
+    (C : Chain σ Γ (ctxOfE l)) (hC : C.TgtNTA) : ∀ (L : List VarSymb), Γ.OptTEff L →
       ∀ {Δ : List (WFF σ (Γ.optInTs L) 0)} {φ : WFF σ (Γ.optInTs L) 0},
         ValidO Δ φ → Provable Δ φ
   | [], _, _, _, hval => complete_core hF hT hO hna C hC hval
@@ -737,7 +737,7 @@ theorem provable_iff_validOG_presented (hF : ModalSys.Four = true) (hT : ModalSy
 /-- Model existence at a world language: the canonical model over a maximal consistent
     extension satisfies the set at its root. -/
 theorem model_existenceOG_ctxOf (hF : ModalSys.Four = true) (hT : ModalSys.T = true)
-    (hO : ModalSys.Opt = true) {l₀ : List VarType} {S : Set (WFF σ (ctxOf l₀) 0)}
+    (hO : ModalSys.Opt = true) {l₀ : List Entry} {S : Set (WFF σ (ctxOfE l₀) 0)}
     (hS : WFF.SetConsistent S) : WFF.SetSatisfiableO S := by
   obtain ⟨hSM, hM₀⟩ := complete_spec (setConsistent_iff.mp hS)
   obtain ⟨hle, htruth, hmem₀⟩ := exists_canonOG hF hT hO hM₀
@@ -746,14 +746,14 @@ theorem model_existenceOG_ctxOf (hF : ModalSys.Four = true) (hT : ModalSys.T = t
       (ogcanonEnv hT hO hM₀ (groot hF _) 0) := fun _ _ _ => rfl
   exact ⟨ogmodel hF hT hO hM₀, og_indInv hF hT hO hM₀, groot hF _,
     fun v T hv => ogcanonEnv hT hO hM₀ (groot hF _) 0 v T (hle v T hv),
-    fun z _ _ hv => (ctxOf_noTopAt _ z _ hv).elim,
+    fun z _ _ hv => (ctxOfE_noTopAt _ z _ hv).elim,
     fun ψ hψ => (Model.sat_mono hag ψ (fun _ => og_witAgree _ _ _)).mp
       ((htruth _).mpr (hmem₀ ψ (hSM hψ)))⟩
 
 /-- Model existence over the openings of a core: its chain, then route 2 for sets. -/
 theorem model_existence_openings (hF : ModalSys.Four = true) (hT : ModalSys.T = true)
-    (hO : ModalSys.Opt = true) {Γ : Ctx} [Γ.Presented] (hna : Γ.NoTopAt) {l : List VarType}
-    (C : Chain σ Γ (ctxOf l)) (hC : C.TgtNTA) : ∀ (L : List VarSymb), Γ.OptTEff L →
+    (hO : ModalSys.Opt = true) {Γ : Ctx} [Γ.Presented] (hna : Γ.NoTopAt) {l : List Entry}
+    (C : Chain σ Γ (ctxOfE l)) (hC : C.TgtNTA) : ∀ (L : List VarSymb), Γ.OptTEff L →
       ∀ S : Set (WFF σ (Γ.optInTs L) 0), WFF.SetConsistent S → WFF.SetSatisfiableO S
   | [], _, S, hS => by
       let F := C.toFlat hC

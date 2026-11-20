@@ -26,7 +26,7 @@ namespace GArrow
 open BArrow
 
 variable {σ : Signature} [Countable σ.FuncSyms] [Countable σ.RelSyms]
-  (hF : ModalSys.Four = true) {l₀ : List VarType} {M₀ : Set (WFF σ (ctxOf l₀) 0)}
+  (hF : ModalSys.Four = true) {l₀ : List Entry} {M₀ : Set (WFF σ (ctxOfE l₀) 0)}
   (hM₀ : Theory.IsMCS M₀)
 
 include hM₀
@@ -76,42 +76,42 @@ theorem fwd_total {n c : ℕ} {p : Node} (hk : (gnet hF M₀ n).Live (c :: p)) {
 
 /-- ⭐Every existential of a node's theory eventually has a witness. -/
 theorem henk_ex {n : ℕ} {s : Node} (hs : (gnet hF M₀ n).Live s) {A : VarType}
-    {ψ : WFF σ ((ctxOf ((gnet hF M₀ n).st s).l).insert (.bnd 0) A) 1}
+    {ψ : WFF σ ((ctxOfE ((gnet hF M₀ n).st s).l).insert (.bnd 0) A) 1}
     (hmem : WFF.ex A ψ ∈ ((gnet hF M₀ n).st s).M) :
-    ∃ m, n ≤ m ∧ ∃ (hle : (ctxOf ((gnet hF M₀ n).st s).l).Le (ctxOf ((gnet hF M₀ m).st s).l))
-      (c : ℕ) (hc : (ctxOf ((gnet hF M₀ m).st s).l).ref (.root (.free c)) = some A),
+    ∃ m, n ≤ m ∧ ∃ (hle : (ctxOfE ((gnet hF M₀ n).st s).l).Le (ctxOfE ((gnet hF M₀ m).st s).l))
+      (c : ℕ) (hc : (ctxOfE ((gnet hF M₀ m).st s).l).ref (.root (.free c)) = some A),
       WFF.instantiate Ctx.NoSlots.slots (Term.eta (.root (.free c)) A hc)
         (WFF.mono (hle.insert _ A) ψ) ∈ ((gnet hF M₀ m).st s).M := by
   obtain ⟨m, hnm, hs'⟩ := gsched_after (σ := σ) (.inl (s, ⟨((gnet hF M₀ n).st s).l, .ex A ψ⟩)) n
   have hlm := gnet_live_mono hF hM₀ hnm hs
   have hsuf := gnet_lang_suffix hF hM₀ hnm hs
   have hg := (ext_gnet hF hM₀ hnm).grows s hs
-  have hin : WFF.mono (ctxOf_le_of_suffix hsuf) (WFF.ex A ψ) ∈ ((gnet hF M₀ m).st s).M :=
+  have hin : WFF.mono (ctxOfE_le_of_suffix hsuf) (WFF.ex A ψ) ∈ ((gnet hF M₀ m).st s).M :=
     hg.sub _ hmem
   have hM := (good_gnet hF hM₀ m).mcs s hlm
   obtain ⟨hS, -⟩ := complete_spec (henkin_consistent hM.1 (Theory.Derives.of_mem hin)
-    (ctxOf_fresh (l := ((gnet hF M₀ m).st s).l) le_rfl))
-  have hst : (gnet hF M₀ (m + 1)).st s = ⟨A :: ((gnet hF M₀ m).st s).l, complete
-      (WFF.mono (ctxOf_le_append [A] ((gnet hF M₀ m).st s).l) '' ((gnet hF M₀ m).st s).M ∪
-        {WFF.openFree ((gnet hF M₀ m).st s).l.length (ctxOf_fresh le_rfl) Ctx.NoSlots.slots
-          (WFF.mono ((ctxOf_le_of_suffix hsuf).insert _ A) ψ)})⟩ := by
+    (ctxOfE_fresh (l := ((gnet hF M₀ m).st s).l) le_rfl))
+  have hst : (gnet hF M₀ (m + 1)).st s = ⟨.decl A :: ((gnet hF M₀ m).st s).l, complete
+      (WFF.mono (ctxOfE_le_append [.decl A] ((gnet hF M₀ m).st s).l) '' ((gnet hF M₀ m).st s).M ∪
+        {WFF.openFree ((gnet hF M₀ m).st s).l.length (ctxOfE_fresh le_rfl) Ctx.NoSlots.slots
+          (WFF.mono ((ctxOfE_le_of_suffix hsuf).insert _ A) ψ)})⟩ := by
     rw [gnet_succ_of hF hs']
     simp only [GNetSt.applyOp, if_pos hlm, GNetSt.henk, dif_pos hsuf, if_pos hin]
     exact GNetSt.setSt_self _ _ _
   refine ⟨m + 1, by omega, ?_⟩
   rw [hst]
-  refine ⟨(ctxOf_le_of_suffix hsuf).trans (ctxOf_le_append [A] _), _,
+  refine ⟨(ctxOfE_le_of_suffix hsuf).trans (ctxOfE_le_append [.decl A] _), _,
     Ctx.ref_insert_root _ _ A, ?_⟩
   refine hS (Or.inr ?_)
-  rw [Set.mem_singleton_iff, ← WFF.instantiate_eta_openFree _ (ctxOf_fresh le_rfl)
+  rw [Set.mem_singleton_iff, ← WFF.instantiate_eta_openFree _ (ctxOfE_fresh le_rfl)
     Ctx.NoSlots.slots Ctx.NoSlots.slots, WFF.mono_mono]
 
 /-- ⭐Every failing universal of a node's theory eventually has a counter-instance. -/
 theorem henk_negAll {n : ℕ} {s : Node} (hs : (gnet hF M₀ n).Live s) {A : VarType}
-    {ψ : WFF σ ((ctxOf ((gnet hF M₀ n).st s).l).insert (.bnd 0) A) 1}
+    {ψ : WFF σ ((ctxOfE ((gnet hF M₀ n).st s).l).insert (.bnd 0) A) 1}
     (hmem : (WFF.all A ψ).neg ∈ ((gnet hF M₀ n).st s).M) :
-    ∃ m, n ≤ m ∧ ∃ (hle : (ctxOf ((gnet hF M₀ n).st s).l).Le (ctxOf ((gnet hF M₀ m).st s).l))
-      (a : Ann A) (t : Term σ (ctxOf ((gnet hF M₀ m).st s).l) A a),
+    ∃ m, n ≤ m ∧ ∃ (hle : (ctxOfE ((gnet hF M₀ n).st s).l).Le (ctxOfE ((gnet hF M₀ m).st s).l))
+      (a : Ann A) (t : Term σ (ctxOfE ((gnet hF M₀ m).st s).l) A a),
       (WFF.instantiate Ctx.NoSlots.slots t (WFF.mono (hle.insert _ A) ψ)).neg ∈
         ((gnet hF M₀ m).st s).M := by
   obtain ⟨m, hnm, hs'⟩ := gsched_after (σ := σ)
@@ -119,28 +119,28 @@ theorem henk_negAll {n : ℕ} {s : Node} (hs : (gnet hF M₀ n).Live s) {A : Var
   have hlm := gnet_live_mono hF hM₀ hnm hs
   have hsuf := gnet_lang_suffix hF hM₀ hnm hs
   have hg := (ext_gnet hF hM₀ hnm).grows s hs
-  have hin : WFF.mono (ctxOf_le_of_suffix hsuf) (.imp (.all A ψ) .bot) ∈
+  have hin : WFF.mono (ctxOfE_le_of_suffix hsuf) (.imp (.all A ψ) .bot) ∈
       ((gnet hF M₀ m).st s).M :=
     hg.sub _ hmem
   have hM := (good_gnet hF hM₀ m).mcs s hlm
   have hex : Theory.Derives ((gnet hF M₀ m).st s).M
-      (.ex A (WFF.mono ((ctxOf_le_of_suffix hsuf).insert _ A) ψ).neg) :=
+      (.ex A (WFF.mono ((ctxOfE_le_of_suffix hsuf).insert _ A) ψ).neg) :=
     ⟨[_], fun x hx => by rw [List.mem_singleton.mp hx]; exact hin, ⟨Proof.exNeg_of_negAll _⟩⟩
   obtain ⟨hS, -⟩ := complete_spec (henkin_consistent hM.1 hex
-    (ctxOf_fresh (l := ((gnet hF M₀ m).st s).l) le_rfl))
-  have hst : (gnet hF M₀ (m + 1)).st s = ⟨A :: ((gnet hF M₀ m).st s).l, complete
-      (WFF.mono (ctxOf_le_append [A] ((gnet hF M₀ m).st s).l) '' ((gnet hF M₀ m).st s).M ∪
-        {WFF.openFree ((gnet hF M₀ m).st s).l.length (ctxOf_fresh le_rfl) Ctx.NoSlots.slots
-          (WFF.mono ((ctxOf_le_of_suffix hsuf).insert _ A) ψ).neg})⟩ := by
+    (ctxOfE_fresh (l := ((gnet hF M₀ m).st s).l) le_rfl))
+  have hst : (gnet hF M₀ (m + 1)).st s = ⟨.decl A :: ((gnet hF M₀ m).st s).l, complete
+      (WFF.mono (ctxOfE_le_append [.decl A] ((gnet hF M₀ m).st s).l) '' ((gnet hF M₀ m).st s).M ∪
+        {WFF.openFree ((gnet hF M₀ m).st s).l.length (ctxOfE_fresh le_rfl) Ctx.NoSlots.slots
+          (WFF.mono ((ctxOfE_le_of_suffix hsuf).insert _ A) ψ).neg})⟩ := by
     rw [gnet_succ_of hF hs']
     simp only [GNetSt.applyOp, if_pos hlm, GNetSt.henk, dif_pos hsuf, if_pos hin]
     exact GNetSt.setSt_self _ _ _
   refine ⟨m + 1, by omega, ?_⟩
   rw [hst]
-  refine ⟨(ctxOf_le_of_suffix hsuf).trans (ctxOf_le_append [A] _), _,
+  refine ⟨(ctxOfE_le_of_suffix hsuf).trans (ctxOfE_le_append [.decl A] _), _,
     Term.eta (.root (.free ((gnet hF M₀ m).st s).l.length)) A (Ctx.ref_insert_root _ _ A), ?_⟩
   refine hS (Or.inr ?_)
-  rw [Set.mem_singleton_iff, ← WFF.instantiate_eta_openFree _ (ctxOf_fresh le_rfl)
+  rw [Set.mem_singleton_iff, ← WFF.instantiate_eta_openFree _ (ctxOfE_fresh le_rfl)
     Ctx.NoSlots.slots Ctx.NoSlots.slots]
   change _ = (WFF.instantiate _ _ (WFF.mono _ (WFF.mono _ ψ))).neg
   rw [WFF.mono_mono]
@@ -149,34 +149,34 @@ theorem henk_negAll {n : ℕ} {s : Node} (hs : (gnet hF M₀ n).Live s) {A : Var
 
 /-- ⭐Every failing `□φ` of a node's theory eventually has a child refuting `φ`. -/
 theorem child_box {n : ℕ} {s : Node} (hs : (gnet hF M₀ n).Live s)
-    {ψ : WFF σ (ctxOf ((gnet hF M₀ n).st s).l).boxIn 0}
+    {ψ : WFF σ (ctxOfE ((gnet hF M₀ n).st s).l).boxIn 0}
     (hψ : WFF.box ψ ∉ ((gnet hF M₀ n).st s).M) :
     ∃ m, n ≤ m ∧ ∃ (hsuf : ((gnet hF M₀ n).st s).l <:+ ((gnet hF M₀ m).st s).l)
-      (M' : Set (WFF σ (ctxOf (childL ((gnet hF M₀ m).st s).l none .VTypeOne)) 0)),
+      (M' : Set (WFF σ (ctxOfE (childE ((gnet hF M₀ m).st s).l none .VTypeOne)) 0)),
       ¬ (gnet hF M₀ m).Live ((gnet hF M₀ m).nch s :: s) ∧
       (gnet hF M₀ (m + 1)).Live ((gnet hF M₀ m).nch s :: s) ∧
       (gnet hF M₀ (m + 1)).st ((gnet hF M₀ m).nch s :: s) =
-        ⟨childL ((gnet hF M₀ m).st s).l none .VTypeOne, M'⟩ ∧
+        ⟨childE ((gnet hF M₀ m).st s).l none .VTypeOne, M'⟩ ∧
       (gnet hF M₀ (m + 1)).kind ((gnet hF M₀ m).nch s :: s) = none ∧
       (gnet hF M₀ (m + 1)).fcl ((gnet hF M₀ m).nch s :: s) = ((gnet hF M₀ m).st s).l ∧
       (gnet hF M₀ (m + 1)).fmap ((gnet hF M₀ m).nch s :: s) =
         ofRen (gchildMap ((gnet hF M₀ m).st s).l none) ∧
       gchildArrow hF ((gnet hF M₀ m).st s).l (kContent_none _ .VTypeOne)
-        (WFF.mono (ctxOf_le_of_suffix hsuf).boxIn ψ).neg ∈ M' := by
+        (WFF.mono (ctxOfE_le_of_suffix hsuf).boxIn ψ).neg ∈ M' := by
   obtain ⟨m, hnm, hs'⟩ := gsched_after (σ := σ)
     (.inr (.inl (s, ⟨((gnet hF M₀ n).st s).l, .box ψ⟩))) n
   have hlm := gnet_live_mono hF hM₀ hnm hs
   have hsuf := gnet_lang_suffix hF hM₀ hnm hs
   have hg := (ext_gnet hF hM₀ hnm).grows s hs
   have hM := (good_gnet hF hM₀ m).mcs s hlm
-  have hnin : WFF.mono (ctxOf_le_of_suffix hsuf) (.box ψ) ∉ ((gnet hF M₀ m).st s).M := fun h =>
+  have hnin : WFF.mono (ctxOfE_le_of_suffix hsuf) (.box ψ) ∉ ((gnet hF M₀ m).st s).M := fun h =>
     hψ (mem_of_mono_mem _ ((good_gnet hF hM₀ n).mcs s hs) hM hg.sub h)
   obtain ⟨hS, -⟩ := complete_spec (gchild_consistent hF hM (kContent_none _ .VTypeOne)
     (GNetSt.kDia_neg_of_not_box hM hnin))
   have hst : gnet hF M₀ (m + 1) = (gnet hF M₀ m).newChild s none
-      ⟨childL ((gnet hF M₀ m).st s).l none .VTypeOne, complete
+      ⟨childE ((gnet hF M₀ m).st s).l none .VTypeOne, complete
         (GNetSt.childSeed hF ((gnet hF M₀ m).st s).l ((gnet hF M₀ m).st s).M
-          (kContent_none _ .VTypeOne) (WFF.mono (ctxOf_le_of_suffix hsuf).boxIn ψ).neg)⟩
+          (kContent_none _ .VTypeOne) (WFF.mono (ctxOfE_le_of_suffix hsuf).boxIn ψ).neg)⟩
       (ofRen (gchildMap ((gnet hF M₀ m).st s).l none)) := by
     rw [gnet_succ_of hF hs']
     simp only [GNetSt.applyOp, if_pos hlm, GNetSt.mkChild, dif_pos hsuf, if_neg hnin]
@@ -188,42 +188,42 @@ theorem child_box {n : ℕ} {s : Node} (hs : (gnet hF M₀ n).Live s)
 /-- ⭐Every true `◇_x φ` of a node's theory eventually has a child in the extent of `x` where
     `φ` holds. -/
 theorem child_dia {n : ℕ} {s : Node} (hs : (gnet hF M₀ n).Live s) {x : VarSymb}
-    {hx : ∃ X, (ctxOf ((gnet hF M₀ n).st s).l).ref x = some (.VTypeDia X)}
-    {ψ : WFF σ ((ctxOf ((gnet hF M₀ n).st s).l).diaIn x) 0}
+    {hx : ∃ X, (ctxOfE ((gnet hF M₀ n).st s).l).ref x = some (.VTypeDia X)}
+    {ψ : WFF σ ((ctxOfE ((gnet hF M₀ n).st s).l).diaIn x) 0}
     (hψ : WFF.dia x hx ψ ∈ ((gnet hF M₀ n).st s).M)
     (hko : ModalSys.keepOpt = false := by keepopt_off) :
     ∃ m, n ≤ m ∧ ∃ (hsuf : ((gnet hF M₀ n).st s).l <:+ ((gnet hF M₀ m).st s).l) (X : VarType)
-      (hX : KContent (ctxOf ((gnet hF M₀ m).st s).l) (some x) X)
-      (M' : Set (WFF σ (ctxOf (childL ((gnet hF M₀ m).st s).l (some x) X)) 0)),
+      (hX : KContent (ctxOfE ((gnet hF M₀ m).st s).l) (some x) X)
+      (M' : Set (WFF σ (ctxOfE (childE ((gnet hF M₀ m).st s).l (some x) X)) 0)),
       ¬ (gnet hF M₀ m).Live ((gnet hF M₀ m).nch s :: s) ∧
       (gnet hF M₀ (m + 1)).Live ((gnet hF M₀ m).nch s :: s) ∧
       (gnet hF M₀ (m + 1)).st ((gnet hF M₀ m).nch s :: s) =
-        ⟨childL ((gnet hF M₀ m).st s).l (some x) X, M'⟩ ∧
+        ⟨childE ((gnet hF M₀ m).st s).l (some x) X, M'⟩ ∧
       (gnet hF M₀ (m + 1)).kind ((gnet hF M₀ m).nch s :: s) = some x ∧
       (gnet hF M₀ (m + 1)).fcl ((gnet hF M₀ m).nch s :: s) = ((gnet hF M₀ m).st s).l ∧
       (gnet hF M₀ (m + 1)).fmap ((gnet hF M₀ m).nch s :: s) =
         ofRen (gchildMap ((gnet hF M₀ m).st s).l (some x)) ∧
       gchildArrow hF ((gnet hF M₀ m).st s).l hX
-        (WFF.mono ((ctxOf_le_of_suffix hsuf).diaIn x) ψ) ∈ M' := by
+        (WFF.mono ((ctxOfE_le_of_suffix hsuf).diaIn x) ψ) ∈ M' := by
   obtain ⟨m, hnm, hs'⟩ := gsched_after (σ := σ)
     (.inr (.inl (s, ⟨((gnet hF M₀ n).st s).l, .dia x hx ψ⟩))) n
   have hlm := gnet_live_mono hF hM₀ hnm hs
   have hsuf := gnet_lang_suffix hF hM₀ hnm hs
   have hg := (ext_gnet hF hM₀ hnm).grows s hs
   have hM := (good_gnet hF hM₀ m).mcs s hlm
-  have hin : WFF.mono (ctxOf_le_of_suffix hsuf) (.dia x hx ψ) ∈ ((gnet hF M₀ m).st s).M :=
+  have hin : WFF.mono (ctxOfE_le_of_suffix hsuf) (.dia x hx ψ) ∈ ((gnet hF M₀ m).st s).M :=
     hg.sub _ hψ
   obtain ⟨X, hX₀⟩ := hx
-  have hX : (ctxOf ((gnet hF M₀ m).st s).l).ref x = some (.VTypeDia X) :=
-    (ctxOf_le_of_suffix hsuf).ref hX₀
-  have hk : KContent (ctxOf ((gnet hF M₀ m).st s).l) (some x) X :=
+  have hX : (ctxOfE ((gnet hF M₀ m).st s).l).ref x = some (.VTypeDia X) :=
+    (ctxOfE_le_of_suffix hsuf).ref hX₀
+  have hk : KContent (ctxOfE ((gnet hF M₀ m).st s).l) (some x) X :=
     ⟨fun _ e => by cases e; exact hX, fun _ _ => hko⟩
   obtain ⟨hS, -⟩ := complete_spec (gchild_consistent hF hM hk
-    (φ := WFF.mono ((ctxOf_le_of_suffix hsuf).diaIn x) ψ) hin)
+    (φ := WFF.mono ((ctxOfE_le_of_suffix hsuf).diaIn x) ψ) hin)
   have hst : gnet hF M₀ (m + 1) = (gnet hF M₀ m).newChild s (some x)
-      ⟨childL ((gnet hF M₀ m).st s).l (some x) X, complete
+      ⟨childE ((gnet hF M₀ m).st s).l (some x) X, complete
         (GNetSt.childSeed hF ((gnet hF M₀ m).st s).l ((gnet hF M₀ m).st s).M hk
-          (WFF.mono ((ctxOf_le_of_suffix hsuf).diaIn x) ψ))⟩
+          (WFF.mono ((ctxOfE_le_of_suffix hsuf).diaIn x) ψ))⟩
       (ofRen (gchildMap ((gnet hF M₀ m).st s).l (some x))) := by
     rw [gnet_succ_of hF hs']
     simp only [GNetSt.applyOp, if_pos hlm, GNetSt.mkChild, dif_pos hsuf,
@@ -248,15 +248,15 @@ theorem child_dia {n : ℕ} {s : Node} (hs : (gnet hF M₀ n).Live s) {x : VarSy
     term's type, committed along the edge with `r.keep ↦` the term (weakened to the child's
     variables then). -/
 theorem lift_total {n c : ℕ} {p : Node} (hk : (gnet hF M₀ n).Live (c :: p)) {T : VarType}
-    {a : Ann T} (t : Term σ (ctxOf ((gnet hF M₀ n).st (c :: p)).l) T a)
+    {a : Ann T} (t : Term σ (ctxOfE ((gnet hF M₀ n).st (c :: p)).l) T a)
     (hl : T.liftable = true) (hv : LiftAdm hF ⟨_, T, a, t⟩) (hV : ModalSys.Five = false) :
     ∃ m, n ≤ m ∧
       ∃ (_ : ((gnet hF M₀ n).st (c :: p)).l <:+ ((gnet hF M₀ (m + 1)).st (c :: p)).l)
       (r : ℕ), r < ((gnet hF M₀ (m + 1)).fcl (c :: p)).length ∧
-      rootTy ((gnet hF M₀ (m + 1)).st p).l r = T ∧
-      ∃ (L : List VarType) (hL : ((gnet hF M₀ n).st (c :: p)).l <:+ L),
+      (ctxOfE ((gnet hF M₀ (m + 1)).st p).l).rootTy r = T ∧
+      ∃ (L : List Entry) (hL : ((gnet hF M₀ n).st (c :: p)).l <:+ L),
         (gnet hF M₀ (m + 1)).fmap (c :: p) (.step (.root (.free r)) .keep) =
-          .inr ⟨L, T, a, Term.mono (ctxOf_le_of_suffix hL) t⟩ ∧
+          .inr ⟨L, T, a, Term.mono (ctxOfE_le_of_suffix hL) t⟩ ∧
         L <:+ ((gnet hF M₀ (m + 1)).st (c :: p)).l := by
   obtain ⟨m, hnm, hs⟩ := gsched_after (σ := σ)
     (.inr (.inr (.inr (c :: p, ⟨_, T, a, t⟩)))) n
@@ -283,9 +283,9 @@ theorem lift_total {n c : ℕ} {p : Node} (hk : (gnet hF M₀ n).Live (c :: p)) 
     simp only [GNetSt.setFwd, Function.update_self, List.length_cons]
     omega
   · rw [hst, GNetSt.lift_spec hF hcl h₁ hl hv']
-    change rootTy ((((GNetSt.setSt _ p _).setSt (c :: p) _)).st p).l _ = T
+    change (ctxOfE ((((GNetSt.setSt _ p _).setSt (c :: p) _)).st p).l).rootTy _ = T
     rw [GNetSt.setSt_ne _ _ (fun h => NetSt.ne_parent c p h.symm), GNetSt.setSt_self]
-    exact rootTy_new T _
+    exact rootTyE_new T _
   · rw [hst, GNetSt.lift_spec hF hcl h₁ hl hv']
     simp only [GNetSt.setFwd, Function.update_self]
     exact gliftG_keep _ _ _ _ _
@@ -303,7 +303,7 @@ theorem GNetSt.KeepImage.ext {N N' : GNetSt σ} (h : GNetSt.Ext N N') {k : Node}
   obtain ⟨v, U, hv, he⟩ := hz
   refine ⟨v, U, ?_, ?_⟩
   · rw [h.kind k hk]
-    exact ((ctxOf_le_of_suffix (h.fcl k hk)).kView _) _ _ hv
+    exact ((ctxOfE_le_of_suffix (h.fcl k hk)).kView _) _ _ hv
   · rw [h.fmap k hk _ _ hv]
     exact he
 
@@ -313,7 +313,7 @@ theorem GNetSt.KeepImage.ext {N N' : GNetSt σ} (h : GNetSt.Ext N N') {k : Node}
     of kept images: a necessary object's value at the child. -/
 theorem origin_total (hV : ModalSys.Five = true) {n c : ℕ} {p : Node}
     (hk : (gnet hF M₀ n).Live (c :: p)) {z : VarSymb} {T : VarType}
-    (hz : (ctxOf ((gnet hF M₀ n).st (c :: p)).l).ref z = some T) (hl : T.liftable = true) :
+    (hz : (ctxOfE ((gnet hF M₀ n).st (c :: p)).l).ref z = some T) (hl : T.liftable = true) :
     ∃ m, n ≤ m ∧ (gnet hF M₀ (m + 1)).KeepImage (c :: p) z := by
   obtain ⟨m, hnm, hs⟩ := gsched_after (σ := σ)
     (.inr (.inr (.inr (c :: p, ⟨_, T, _, Term.eta (σ := σ) z T hz⟩)))) n
@@ -342,11 +342,11 @@ theorem origin_total (hV : ModalSys.Five = true) {n c : ℕ} {p : Node}
           ⟨_, T, _, Term.eta z T hz⟩) :=
       ⟨hadm, fun _ => ⟨z, T, hz, rfl, hki⟩⟩
     rw [hst, GNetSt.lift_spec hF hcl h₁ hl hv']
-    have hR : (ctxOf (T :: (((gnet hF M₀ m).catchUp hF (c :: p)).st p).l)).ref
-        (.root (.free (((gnet hF M₀ m).catchUp hF (c :: p)).st p).l.length)) = some T := by
-      rw [Ctx.ref_nonproj _ rfl, ctxOf_root_lt (by simp), rootTy_new]
+    have hR : (ctxOfE (.decl T :: (((gnet hF M₀ m).catchUp hF (c :: p)).st p).l)).ref
+        (.root (.free (((gnet hF M₀ m).catchUp hF (c :: p)).st p).l.length)) = some T :=
+      ctxOfE_ref_new T _
     refine ⟨.root (.free (((gnet hF M₀ m).catchUp hF (c :: p)).st p).l.length), T, ?_,
-      Or.inr ⟨_, T, (ctxOf_le_of_suffix h₁).ref hz, ?_⟩⟩
+      Or.inr ⟨_, T, (ctxOfE_le_of_suffix h₁).ref hz, ?_⟩⟩
     · simp only [GNetSt.setFwd, Function.update_self]
       exact (Ctx.le_boxIn_kView _ _) _ _
         (Ctx.boxIn_keep_of' hF hR (VarType.keepable_of_liftable hl))

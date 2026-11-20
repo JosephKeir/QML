@@ -47,6 +47,9 @@ structure BWorld (σ : Signature) where
 /-- A world's stage contexts are presented. -/
 instance BWorld.instPresented {w : BWorld σ} {i : ℕ} : (w.ctx i).Presented := w.pres i
 
+/-- A world's stage contexts are flat. -/
+instance BWorld.instFlat {w : BWorld σ} {i : ℕ} : (w.ctx i).Flat := w.flat i
+
 namespace BWorld
 
 variable (w : BWorld σ)

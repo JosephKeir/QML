@@ -42,21 +42,21 @@ variable {σ : Signature}
 
 /-- ⭐A growing tree under construction. -/
 structure GNetSt (σ : Signature) where
-  st : Node → NodeSt σ
+  st : Node → GNodeSt σ
   /-- The number of children created so far. -/
   nch : Node → ℕ
   /-- The edge's kind: `none` for a child made for a failing `□φ`, `some x` for one made for
       `◇_x φ`. -/
   kind : Node → Option VarSymb
   /-- The parent's variables with images in the child, and the edge's item map. -/
-  fcl : Node → List VarType
+  fcl : Node → List Entry
   fmap : Node → VarSymb → LEnt σ
   /-- Whether the root has a self-edge. -/
   lp : Prop
   /-- ⭐The world asked about, when the root is a hub (docs, "K45 and KD45 without both lifts: the
       hub"): its theory grows apart from the tree, and its variables are committed into the root
       along the edge `src → []`, whose data are the root's slots. -/
-  src : NodeSt σ
+  src : GNodeSt σ
   /-- Whether the root is a hub. -/
   hb : Prop
 
@@ -109,25 +109,25 @@ theorem live_of_nch {N N' : GNetSt σ} (h : N'.nch = N.nch) : ∀ k, N'.Live k �
 /-! ## Growing one node -/
 
 /-- The network with node `s` in state `t`. -/
-def setSt (N : GNetSt σ) (s : Node) (t : NodeSt σ) : GNetSt σ :=
+def setSt (N : GNetSt σ) (s : Node) (t : GNodeSt σ) : GNetSt σ :=
   { N with st := Function.update N.st s t }
 
-theorem setSt_self (N : GNetSt σ) (s : Node) (t : NodeSt σ) : (N.setSt s t).st s = t := by
+theorem setSt_self (N : GNetSt σ) (s : Node) (t : GNodeSt σ) : (N.setSt s t).st s = t := by
   unfold setSt
   exact Function.update_self s t N.st
 
-theorem setSt_ne (N : GNetSt σ) {s k : Node} (t : NodeSt σ) (h : k ≠ s) :
+theorem setSt_ne (N : GNetSt σ) {s k : Node} (t : GNodeSt σ) (h : k ≠ s) :
     (N.setSt s t).st k = N.st k := by
   unfold setSt
   exact Function.update_of_ne h t N.st
 
-theorem live_setSt (N : GNetSt σ) (s : Node) (t : NodeSt σ) (k : Node) :
+theorem live_setSt (N : GNetSt σ) (s : Node) (t : GNodeSt σ) (k : Node) :
     (N.setSt s t).Live k ↔ N.Live k :=
   live_of_nch (N := N) (N' := N.setSt s t) rfl k
 
 /-- ⭐Growing one live node conservatively preserves the invariants. -/
-theorem Good.setSt (hN : N.Good) {s : Node} {t : NodeSt σ} (hs : N.Live s)
-    (hg : Grows (N.st s) t) (ht : Theory.IsMCS t.M) : (N.setSt s t).Good := by
+theorem Good.setSt (hN : N.Good) {s : Node} {t : GNodeSt σ} (hs : N.Live s)
+    (hg : GGrows (N.st s) t) (ht : Theory.IsMCS t.M) : (N.setSt s t).Good := by
   refine ⟨fun k hk => ?_, fun c p hk => ?_, hN.kindRoot, hN.flags, fun hl => ?_,
     fun k hk hn => ?_, hN.srcMcs, fun hb => ?_, hN.excl⟩
   · rw [live_setSt] at hk
@@ -177,16 +177,16 @@ theorem Good.setSt (hN : N.Good) {s : Node} {t : NodeSt σ} (hs : N.Live s)
       exact h
 
 /-- The network with the edge into `k` recommitted. -/
-def setFwd (N : GNetSt σ) (k : Node) (cl : List VarType) (f : VarSymb → LEnt σ) :
+def setFwd (N : GNetSt σ) (k : Node) (cl : List Entry) (f : VarSymb → LEnt σ) :
     GNetSt σ :=
   { N with fcl := Function.update N.fcl k cl, fmap := Function.update N.fmap k f }
 
-theorem live_setFwd (N : GNetSt σ) (k : Node) (cl : List VarType) (f : VarSymb → LEnt σ)
+theorem live_setFwd (N : GNetSt σ) (k : Node) (cl : List Entry) (f : VarSymb → LEnt σ)
     (k' : Node) : (N.setFwd k cl f).Live k' ↔ N.Live k' :=
   live_of_nch (N := N) (N' := N.setFwd k cl f) rfl k'
 
 /-- Recommitting one edge with good data preserves the invariants. -/
-theorem Good.setFwd (hN : N.Good) {c : ℕ} {p : Node} {cl : List VarType}
+theorem Good.setFwd (hN : N.Good) {c : ℕ} {p : Node} {cl : List Entry}
     {f : VarSymb → LEnt σ} (hd : FwdData (N.st p) (N.st (c :: p)) (N.kind (c :: p)) cl f) :
     (N.setFwd (c :: p) cl f).Good := by
   refine ⟨fun s hs => hN.mcs s ((live_setFwd _ _ _ _ s).mp hs), fun c' p' hk' => ?_, hN.kindRoot,
@@ -214,7 +214,7 @@ theorem Good.setFwd (hN : N.Good) {c : ℕ} {p : Node} {cl : List VarType}
     exact hN.hub hb
 
 /-- Recommitting the root's self-edge with good data preserves the invariants. -/
-theorem Good.setLoop (hN : N.Good) (hl : N.lp) {cl : List VarType} {f : VarSymb → LEnt σ}
+theorem Good.setLoop (hN : N.Good) (hl : N.lp) {cl : List Entry} {f : VarSymb → LEnt σ}
     (hd : LoopData (N.st []) cl f) : (N.setFwd [] cl f).Good := by
   refine ⟨fun s hs => hN.mcs s ((live_setFwd _ _ _ _ s).mp hs), fun c p hk => ?_, hN.kindRoot,
     hN.flags, fun _ => ?_, fun s hs hn => hN.ax s ((live_setFwd _ _ _ _ s).mp hs) hn,
@@ -231,7 +231,7 @@ theorem Good.setLoop (hN : N.Good) (hl : N.lp) {cl : List VarType} {f : VarSymb 
     exact hd
 
 /-- Recommitting the edge into the hub with good data preserves the invariants. -/
-theorem Good.setHub (hN : N.Good) (hb : N.hb) {cl : List VarType} {f : VarSymb → LEnt σ}
+theorem Good.setHub (hN : N.Good) (hb : N.hb) {cl : List Entry} {f : VarSymb → LEnt σ}
     (hd : FwdData N.src (N.st []) none cl f) : (N.setFwd [] cl f).Good := by
   refine ⟨fun s hs => hN.mcs s ((live_setFwd _ _ _ _ s).mp hs), fun c p hk => ?_, hN.kindRoot,
     hN.flags, fun hl => absurd hl (hN.excl hb),
@@ -252,46 +252,86 @@ theorem Good.setHub (hN : N.Good) (hb : N.hb) {cl : List VarType} {f : VarSymb �
 
 /-- What an edge puts into the child when the parent's next variable, of type `A`, is freshly
     realised. -/
-noncomputable def grealSet (hF : ModalSys.Four = true) (ts tt : NodeSt σ) (k : Option VarSymb)
-    (cl : List VarType) (f : VarSymb → LEnt σ) (A : VarType) :
-    Set (WFF σ (ctxOf (A.gc :: tt.l)) 0) :=
-  {φ | ∃ (hle : (ctxOf (A :: cl)).Le (ctxOf ts.l)) (hk : KDecl (ctxOf cl) k)
-    (hf : EntOk ((ctxOf cl).kView k) (ctxOf tt.l) f)
-    (ψ : WFF σ ((ctxOf (A :: cl)).kView k) 0),
-    WFF.mono hle (kBox k (kDecl_mono (ctxOf_le_append [A] cl) hk) ψ) ∈ ts.M ∧
-      φ = gextArrow hF hk hf ψ}
+noncomputable def grealSet (hF : ModalSys.Four = true) (ts tt : GNodeSt σ) (k : Option VarSymb)
+    (cl : List Entry) (f : VarSymb → LEnt σ) (A : VarType) :
+    Set (WFF σ (ctxOfE (.decl A.gc :: tt.l)) 0) :=
+  {φ | ∃ (hle : (ctxOfE (.decl A :: cl)).Le (ctxOfE ts.l)) (hk : KDecl (ctxOfE cl) k)
+    (hf : EntOk ((ctxOfE cl).kView k) (ctxOfE tt.l) f)
+    (ψ : WFF σ ((ctxOfE (.decl A :: cl)).kView k) 0),
+    WFF.mono hle (kBox k (kDecl_mono (ctxOfE_le_append [.decl A] cl) hk) ψ) ∈ ts.M ∧
+      φ = gextArrow hF (ctxOfE_fresh (l := cl) le_rfl) (ctxOfE_fresh (l := tt.l) le_rfl) hk hf ψ}
 
-/-- The child grown by the fresh realisation of the parent's next variable. -/
-noncomputable def grealStep (hF : ModalSys.Four = true) (ts tt : NodeSt σ) (k : Option VarSymb)
-    (cl : List VarType) (f : VarSymb → LEnt σ) : NodeSt σ :=
-  ⟨(nextTy ts.l cl).gc :: tt.l, complete (WFF.mono (ctxOf_le_append [(nextTy ts.l cl).gc] tt.l) ''
-    tt.M ∪ grealSet hF ts tt k cl f (nextTy ts.l cl))⟩
+/-- The child grown by committing the parent's next entry: a declaration by its fresh
+    realisation at the `gc` type; a witness root by nothing (`FwdData.wit`). -/
+noncomputable def grealStep (hF : ModalSys.Four = true) (ts tt : GNodeSt σ) (k : Option VarSymb)
+    (cl : List Entry) (f : VarSymb → LEnt σ) : GNodeSt σ :=
+  match nextE ts.l cl with
+  | .decl A => ⟨.decl A.gc :: tt.l,
+      complete (WFF.mono (ctxOfE_le_append [.decl A.gc] tt.l) '' tt.M ∪
+        grealSet hF ts tt k cl f A)⟩
+  | .wit _ => tt
+
+/-- The edge's map after committing the parent's next entry. -/
+def grealMap (ts tt : GNodeSt σ) (cl : List Entry) (f : VarSymb → LEnt σ) : VarSymb → LEnt σ :=
+  match nextE ts.l cl with
+  | .decl A => gextF f A cl.length tt.l.length
+  | .wit _ => f
+
+theorem grealStep_wit (hF : ModalSys.Four = true) {ts tt : GNodeSt σ} {k : Option VarSymb}
+    {cl : List Entry} {f : VarSymb → LEnt σ} {X : VarType} (he : nextE ts.l cl = .wit X) :
+    grealStep hF ts tt k cl f = tt := by
+  unfold grealStep; rw [he]
+
+theorem grealMap_wit {ts tt : GNodeSt σ} {cl : List Entry} {f : VarSymb → LEnt σ} {X : VarType}
+    (he : nextE ts.l cl = .wit X) : grealMap ts tt cl f = f := by
+  unfold grealMap; rw [he]
+
+theorem grealStep_decl (hF : ModalSys.Four = true) {ts tt : GNodeSt σ} {k : Option VarSymb}
+    {cl : List Entry} {f : VarSymb → LEnt σ} {A : VarType} (he : nextE ts.l cl = .decl A) :
+    grealStep hF ts tt k cl f = ⟨.decl A.gc :: tt.l,
+      complete (WFF.mono (ctxOfE_le_append [.decl A.gc] tt.l) '' tt.M ∪
+        grealSet hF ts tt k cl f A)⟩ := by
+  unfold grealStep; rw [he]
+
+theorem grealMap_decl {ts tt : GNodeSt σ} {cl : List Entry} {f : VarSymb → LEnt σ} {A : VarType}
+    (he : nextE ts.l cl = .decl A) : grealMap ts tt cl f = gextF f A cl.length tt.l.length := by
+  unfold grealMap; rw [he]
 
 /-- ⭐One realisation step along an edge. -/
-theorem grealStep_ok (hF : ModalSys.Four = true) {ts tt : NodeSt σ} {k : Option VarSymb}
-    {cl : List VarType} {f : VarSymb → LEnt σ} (hs : Theory.IsMCS ts.M)
+theorem grealStep_ok (hF : ModalSys.Four = true) {ts tt : GNodeSt σ} {k : Option VarSymb}
+    {cl : List Entry} {f : VarSymb → LEnt σ} (hs : Theory.IsMCS ts.M)
     (ht : Theory.IsMCS tt.M) (hd : FwdData ts tt k cl f) (hlt : cl.length < ts.l.length) :
-    Theory.IsMCS (grealStep hF ts tt k cl f).M ∧ Grows tt (grealStep hF ts tt k cl f) ∧
-      FwdData ts (grealStep hF ts tt k cl f) k (nextTy ts.l cl :: cl)
-        (gextF f (nextTy ts.l cl) cl.length tt.l.length) := by
-  obtain ⟨hsuf, hk, hf, htr⟩ := hd
-  have hsuf' := suffix_next hsuf hlt
-  have hle := ctxOf_le_of_suffix hsuf'
-  have hcons := grealise_consistent hF hs hle ht hk hf htr
-  have hsub : WFF.mono (ctxOf_le_append [(nextTy ts.l cl).gc] tt.l) '' tt.M ∪
-      grealSet hF ts tt k cl f (nextTy ts.l cl) ⊆
-        WFF.mono (ctxOf_le_append [(nextTy ts.l cl).gc] tt.l) '' tt.M ∪
-          {φ | ∃ ψ, WFF.mono hle (kBox k (kDecl_mono (ctxOf_le_append [_] cl) hk) ψ) ∈ ts.M ∧
-            φ = gextArrow hF hk hf ψ} := by
-    rintro φ (h | ⟨_, _, _, ψ, h₁, h₂⟩)
-    · exact Or.inl h
-    · exact Or.inr ⟨ψ, h₁, h₂⟩
-  obtain ⟨hS, hmcs⟩ := complete_spec (hcons.mono hsub)
-  refine ⟨hmcs, ⟨⟨[_], rfl⟩, fun φ hφ => hS (Or.inl ⟨φ, hφ, rfl⟩)⟩, hsuf',
-    kDecl_mono (ctxOf_le_append [_] cl) hk, itemOk_gextF hF (kOld_of_kDecl hk) hf, ?_⟩
-  intro ψ hψ
-  rw [mono_kBox] at hψ
-  exact hS (Or.inr ⟨hle, hk, hf, ψ, by rw [mono_kBox]; exact hψ, rfl⟩)
+    Theory.IsMCS (grealStep hF ts tt k cl f).M ∧ GGrows tt (grealStep hF ts tt k cl f) ∧
+      FwdData ts (grealStep hF ts tt k cl f) k (nextE ts.l cl :: cl) (grealMap ts tt cl f) := by
+  have hsuf' := suffix_nextE hd.1 hlt
+  cases he : nextE ts.l cl with
+  | wit X =>
+      rw [grealStep_wit hF he, grealMap_wit he]
+      rw [he] at hsuf'
+      exact ⟨ht, GGrows.refl tt, hd.wit hsuf'⟩
+  | decl A =>
+      rw [grealStep_decl hF he, grealMap_decl he]
+      rw [he] at hsuf'
+      obtain ⟨hsuf, hk, hf, htr⟩ := hd
+      have hle := ctxOfE_le_of_suffix hsuf'
+      have hcons := grealise_consistent hF hs (ctxOfE_fresh (l := cl) le_rfl)
+        (ctxOfE_fresh (l := tt.l) le_rfl) hle ht hk hf htr
+      have hsub : WFF.mono (ctxOfE_le_append [.decl A.gc] tt.l) '' tt.M ∪
+          grealSet hF ts tt k cl f A ⊆
+            WFF.mono (ctxOfE_le_append [.decl A.gc] tt.l) '' tt.M ∪
+              {φ | ∃ ψ, WFF.mono hle (kBox k (kDecl_mono (ctxOfE_le_append [.decl A] cl) hk) ψ) ∈
+                ts.M ∧ φ = gextArrow hF (ctxOfE_fresh (l := cl) le_rfl)
+                  (ctxOfE_fresh (l := tt.l) le_rfl) hk hf ψ} := by
+        rintro φ (h | ⟨_, _, _, ψ, h₁, h₂⟩)
+        · exact Or.inl h
+        · exact Or.inr ⟨ψ, h₁, h₂⟩
+      obtain ⟨hS, hmcs⟩ := complete_spec (hcons.mono hsub)
+      refine ⟨hmcs, ⟨⟨[_], rfl⟩, fun φ hφ => hS (Or.inl ⟨φ, hφ, rfl⟩)⟩, hsuf',
+        kDecl_mono (ctxOfE_le_append [.decl A] cl) hk,
+        itemOk_gextF hF (ctxOfE_fresh le_rfl) (kOld_of_kDeclE hk) hf, ?_⟩
+      intro ψ hψ
+      rw [mono_kBox] at hψ
+      exact hS (Or.inr ⟨hle, hk, hf, ψ, by rw [mono_kBox]; exact hψ, rfl⟩)
 
 open Classical in
 /-- ⭐Commit the parent's next variable along the edge into `k`, or the root's along its
@@ -301,20 +341,19 @@ noncomputable def realF
   | [] =>
       if N.lp ∧ (N.fcl []).length < (N.st []).l.length then
         (N.setSt [] (gloopStep (N.st []) (N.fcl []) (N.fmap []))).setFwd []
-          (nextTy (N.st []).l (N.fcl []) :: N.fcl [])
-          (gloopF (N.fmap []) (N.fcl []).length (N.st []).l.length)
+          (nextE (N.st []).l (N.fcl []) :: N.fcl [])
+          (gloopMap (N.st []) (N.fcl []) (N.fmap []))
       else if N.hb ∧ (N.fcl []).length < N.src.l.length then
         (N.setSt [] (grealStep hF N.src (N.st []) none (N.fcl []) (N.fmap []))).setFwd []
-          (nextTy N.src.l (N.fcl []) :: N.fcl [])
-          (gextF (N.fmap []) (nextTy N.src.l (N.fcl [])) (N.fcl []).length (N.st []).l.length)
+          (nextE N.src.l (N.fcl []) :: N.fcl [])
+          (grealMap N.src (N.st []) (N.fcl []) (N.fmap []))
       else N
   | c :: p =>
       if (N.fcl (c :: p)).length < (N.st p).l.length then
         (N.setSt (c :: p) (grealStep hF (N.st p) (N.st (c :: p)) (N.kind (c :: p))
           (N.fcl (c :: p)) (N.fmap (c :: p)))).setFwd (c :: p)
-          (nextTy (N.st p).l (N.fcl (c :: p)) :: N.fcl (c :: p))
-          (gextF (N.fmap (c :: p)) (nextTy (N.st p).l (N.fcl (c :: p))) (N.fcl (c :: p)).length
-            (N.st (c :: p)).l.length)
+          (nextE (N.st p).l (N.fcl (c :: p)) :: N.fcl (c :: p))
+          (grealMap (N.st p) (N.st (c :: p)) (N.fcl (c :: p)) (N.fmap (c :: p)))
       else N
 
 /-- ⭐Realising forward preserves the invariants. -/

@@ -34,7 +34,7 @@ namespace GArrow
 open BArrow
 
 variable {σ : Signature} [Countable σ.FuncSyms] [Countable σ.RelSyms]
-  {hF : ModalSys.Four = true} {l₀ : List VarType} {M₀ : Set (WFF σ (ctxOf l₀) 0)}
+  {hF : ModalSys.Four = true} {l₀ : List Entry} {M₀ : Set (WFF σ (ctxOfE l₀) 0)}
 
 theorem CluFlags.T_of_shaped (hX : CluFlags) (h : ModalSys.shaped = true) : ModalSys.T = true := by
   by_cases hB : ModalSys.BStrong = true
@@ -184,14 +184,14 @@ theorem csymm (hM₀ : Theory.IsMCS M₀) (hX : CluFlags) (hB : ModalSys.B = tru
   by_cases hT : ModalSys.T = true
   · exact (carrows hF M₀).refl hT w
   have hT' : ModalSys.T = false := Bool.eq_false_iff.mpr hT
-  by_cases hne : (WFF.box (Γ := ctxOf l₀) .bot).neg ∈ M₀
+  by_cases hne : (WFF.box (Γ := ctxOfE l₀) .bot).neg ∈ M₀
   · have hl : GNetSt.LoopOn M₀ := ⟨hB, ⟨hF, hX.five,
       Bool.eq_false_iff.mpr fun h => hT (hX.bT h), hT'⟩, hne⟩
     rcases hp : rpath w with _ | ⟨c, P⟩
     · exact ⟨[], .inr ⟨rfl, hl⟩, by have := rpath_eq w; rwa [hp] at this⟩
     · exact ⟨rpath w, .inl (by rw [hp]; exact pathOk_cons), rpath_eq w⟩
   · exfalso
-    have hbot : WFF.box (Γ := ctxOf l₀) .bot ∈ M₀ := by
+    have hbot : WFF.box (Γ := ctxOfE l₀) .bot ∈ M₀ := by
       by_contra hn
       exact hne (hM₀.neg_mem_iff.mpr hn)
     obtain ⟨P, hP, h⟩ := hv
@@ -201,7 +201,7 @@ theorem csymm (hM₀ : Theory.IsMCS M₀) (hX : CluFlags) (hB : ModalSys.B = tru
         · exact hT hP.T_of_nil
         · exact hne hP.2.2.2
     | cons c P =>
-        have hψ : WFF.box (Γ := (ctxOf (glat (groot hF M₀) 0))) .bot ∈
+        have hψ : WFF.box (Γ := (ctxOfE (glat (groot hF M₀) 0))) .bot ∈
             ((gnet hF M₀ (gbirth hF M₀ (groot hF M₀).2 + 0)).st []).M := by
           have hg := (ext_gnet hF hM₀
             (Nat.zero_le (gbirth hF M₀ (groot hF M₀).2 + 0))).grows [] trivial
@@ -544,7 +544,7 @@ variable {hM₀}
 
 /-- A term and its lift to a later stage denote alike. -/
 theorem cden_lift (hX : CluFlags) {s : GW hF M₀} {i K : ℕ} (h : i ≤ K) {A : VarType} {a : Ann A}
-    (t : Term σ (ctxOf (glat s i)) A a) :
+    (t : Term σ (ctxOfE (glat s i)) A a) :
     cden hM₀ hX s K (Ctx.Le.refl _) (Term.mono (gle hM₀ s h) t) =
       cden hM₀ hX s i (Ctx.Le.refl _) t := by
   rw [cden_mono]
@@ -553,16 +553,16 @@ theorem cden_lift (hX : CluFlags) {s : GW hF M₀} {i K : ℕ} (h : i ≤ K) {A 
 /-- ⭐The realised content of the witness's own content address is the datum's content. -/
 theorem cden_grealT_eta (hX : CluFlags) {s : GW hF M₀} {x : VarSymb}
     (hr : (gw hM₀ s).Realised x) {k : ℕ}
-    (hx : ∃ X, (ctxOf (glat s k)).ref x = some (.VTypeDia X))
-    (hdia : ((ctxOf (glat s k)).diaIn x).ref (.step x .dia) = some hr.data.A) :
+    (hx : ∃ X, (ctxOfE (glat s k)).ref x = some (.VTypeDia X))
+    (hdia : ((ctxOfE (glat s k)).diaIn x).ref (.step x .dia) = some hr.data.A) :
     cden hM₀ hX s _ (Ctx.Le.refl _)
         (grealT hr (Ctx.Le.refl _) hx (Term.eta (.step x .dia) hr.data.A hdia)).2 =
       cden hM₀ hX s hr.data.i₀ (Ctx.Le.refl _) hr.data.t₀ := by
-  have hdecl : (ctxOf (glat s (max k hr.data.i₀))).ref x = some (.VTypeDia hr.data.A) :=
+  have hdecl : (ctxOfE (glat s (max k hr.data.i₀))).ref x = some (.VTypeDia hr.data.A) :=
     hr.data.hdeclOf _ (hx.imp fun _ h => (gle hM₀ s (le_max_left _ _)).ref h)
   have hmono : (⟨_, Term.mono (((Ctx.Le.refl _).trans (gle hM₀ s (le_max_left _ _))).diaIn x)
       (Term.eta (.step x .dia) hr.data.A hdia)⟩ : Σ z : Ann hr.data.A,
-        Term σ ((ctxOf (glat s (max k hr.data.i₀))).diaIn x) hr.data.A z) =
+        Term σ ((ctxOfE (glat s (max k hr.data.i₀))).diaIn x) hr.data.A z) =
       ⟨_, Term.eta (.step x .dia) hr.data.A (Ctx.ref_diaIn_of hdecl)⟩ := by
     rw [Term.mono_eta]
   simp only [grealT]
@@ -575,13 +575,13 @@ theorem cden_grealT_eta (hX : CluFlags) {s : GW hF M₀} {x : VarSymb}
 /-- `cden_grealT_eta` at `x`'s content (`VarSymb.content`, `x.dia` here: `Opt` is off). -/
 theorem cden_grealT_eta_content (hX : CluFlags) {s : GW hF M₀} {x : VarSymb}
     (hr : (gw hM₀ s).Realised x) {k : ℕ}
-    (hx : ∃ X, (ctxOf (glat s k)).ref x = some (.VTypeDia X))
-    (hdia : ((ctxOf (glat s k)).diaIn x).ref x.content = some hr.data.A) :
+    (hx : ∃ X, (ctxOfE (glat s k)).ref x = some (.VTypeDia X))
+    (hdia : ((ctxOfE (glat s k)).diaIn x).ref x.content = some hr.data.A) :
     cden hM₀ hX s _ (Ctx.Le.refl _)
         (grealT hr (Ctx.Le.refl _) hx (Term.eta x.content hr.data.A hdia)).2 =
       cden hM₀ hX s hr.data.i₀ (Ctx.Le.refl _) hr.data.t₀ := by
   have key : ∀ (c : VarSymb) (_ : c = .step x .dia)
-      (h : ((ctxOf (glat s k)).diaIn x).ref c = some hr.data.A),
+      (h : ((ctxOfE (glat s k)).diaIn x).ref c = some hr.data.A),
       cden hM₀ hX s _ (Ctx.Le.refl _) (grealT hr (Ctx.Le.refl _) hx (Term.eta c hr.data.A h)).2 =
         cden hM₀ hX s hr.data.i₀ (Ctx.Le.refl _) hr.data.t₀ := by
     intro c hc h
@@ -666,8 +666,8 @@ def cRet (hX : CluFlags) {A : VarType} {s : GW hF M₀}
     (o : (cframe hF hM₀ hX).Dom A s) : Prop :=
   Nonempty S ∧ (∀ a : S, ∃ r : (cframe hF hM₀ hX).R a.1.1 s, cIndM hM₀ hX (val a ⟨s, ⟨r⟩⟩) o) ∧
     (A.diaFree = true ∨ ∃ (hS : ModalSys.BStrong = true) (i : ℕ) (L : BLeg) (c : Ann (L.carrier A))
-      (ct : Term σ (ctxOf (glat s i)) (L.carrier A) c) (a : Ann A)
-      (t : Term σ (ctxOf (glat s i)) A a),
+      (ct : Term σ (ctxOfE (glat s i)) (L.carrier A) c) (a : Ann A)
+      (t : Term σ (ctxOfE (glat s i)) A a),
       WFF.back hS L ct t ∈ (gw hM₀ s).M i ∧
       cData hM₀ hX L (ctoDom hM₀ hX _ s (cden hM₀ hX s i (Ctx.Le.refl _) ct)
         (cdefinable_den hX _ _)) = ⟨S, val⟩ ∧
@@ -678,7 +678,7 @@ def cRet (hX : CluFlags) {A : VarType} {s : GW hF M₀}
 variable {hM₀} in
 /-- ⭐A `□`-term's value along a world's own arrow is the term collapsed. -/
 theorem cden_boxtm_own (hX : CluFlags) (hT : ModalSys.T = true) (s : GW hF M₀) (i : ℕ)
-    {A : VarType} {a : Ann A} (b : Term σ (ctxOf (glat s i)).boxIn A a)
+    {A : VarType} {a : Ann A} (b : Term σ (ctxOfE (glat s i)).boxIn A a)
     (hR : CR s) :
     cden hM₀ hX s i (Ctx.Le.refl _) (.boxtm b) ⟨s, ⟨hR⟩⟩ =
       cden hM₀ hX s i (Ctx.Le.refl _) (Term.collapse (Ctx.collapses_boxIn_self hT _) b) := by
@@ -696,11 +696,11 @@ theorem cbackRet_exists (hX : CluFlags) (hS : ModalSys.BStrong = true) {A : VarT
         (fun a b => cnecEval hM₀ hX (cnecEval hM₀ hX c a.1) b) o := by
   have hT := hX.bT hS
   obtain ⟨i, a, t, ht⟩ := cdefinable_fromDom hM₀ hX A s o
-  have hdia : (OutLeg.nec : OutLeg (ctxOf (glat s i))).dia (.top : WFF σ _ 0) ∈ (gw hM₀ s).M i :=
+  have hdia : (OutLeg.nec : OutLeg (ctxOfE (glat s i))).dia (.top : WFF σ _ 0) ∈ (gw hM₀ s).M i :=
     BWorld.mem_of_provable (Δ := []) (fun _ h => absurd h List.not_mem_nil) ⟨Proof.dia_top hT⟩
   have hex : BData.WFF.backEx hS t ∈ (gw hM₀ s).M i :=
     BWorld.mem_of_provable (Δ := [_]) (fun ψ hψ => by rw [List.mem_singleton.mp hψ]; exact hdia)
-      ⟨BData.Proof.backEx hS t _ (ctxOf_fresh le_rfl) (Proof.lookup List.mem_cons_self)⟩
+      ⟨BData.Proof.backEx hS t _ (ctxOfE_fresh le_rfl) (Proof.lookup List.mem_cons_self)⟩
   obtain ⟨j, hij, cb, c, hm⟩ := (gw hM₀ s).exW_term hex
   have hm' : WFF.back hS .nec c (Term.mono (gle hM₀ s hij) t) ∈ (gw hM₀ s).M j := by
     convert hm using 1

@@ -368,7 +368,7 @@ end CtxOfW
 
 /-! ## Node contexts as flat contexts -/
 
-theorem ctxOfW_flat {W : ℕ → Bool} (l : List VarType) : (ctxOfW W l).Flat :=
+instance ctxOfW_flat {W : ℕ → Bool} (l : List VarType) : (ctxOfW W l).Flat :=
   ⟨fun _ _ h => by obtain ⟨r, hr, -⟩ := ctxOfW_decl h; exact ⟨r, hr⟩,
     fun _ _ h => by obtain ⟨-, -, r, hr, -⟩ := ctxOfW_wit_spec h; exact ⟨r, hr⟩⟩
 
@@ -756,7 +756,7 @@ theorem ctxOfE_le_of_suffix {l l' : List Entry} (h : l <:+ l') : (ctxOfE l).Le (
   obtain ⟨e, rfl⟩ := h
   exact ctxOfE_le_append e l
 
-theorem ctxOfE_flat (l : List Entry) : (ctxOfE l).Flat := by
+instance ctxOfE_flat (l : List Entry) : (ctxOfE l).Flat := by
   rw [ctxOfE_eq]; exact ctxOfW_flat _
 
 /-- ⭐**A suffix's context is the initial part of its length.** -/

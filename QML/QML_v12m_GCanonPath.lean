@@ -32,7 +32,7 @@ namespace GArrow
 open BArrow
 
 variable {σ : Signature} [Countable σ.FuncSyms] [Countable σ.RelSyms]
-  {hF : ModalSys.Four = true} {l₀ : List VarType} {M₀ : Set (WFF σ (ctxOf l₀) 0)}
+  {hF : ModalSys.Four = true} {l₀ : List Entry} {M₀ : Set (WFF σ (ctxOfE l₀) 0)}
 
 /-! ## Paths -/
 
@@ -89,7 +89,7 @@ theorem gw_eq {s t : GW hF M₀} (h : t.1 = s.1) : t = s := Subtype.ext h
 
 /-- The empty path's end is its start, at every stage. -/
 theorem glat_le_of_eq {s t : GW hF M₀} (h : t.1 = s.1) (i : ℕ) :
-    (ctxOf (glat s i)).Le (ctxOf (glat t i)) := by
+    (ctxOfE (glat s i)).Le (ctxOfE (glat t i)) := by
   rw [gw_eq h]
   exact Ctx.Le.refl _
 
@@ -115,11 +115,11 @@ noncomputable def pstg : (s t : GW hF M₀) → (P : List ℕ) → t.1 = nodeOf 
     `c :: P`, kept, translated by the first edge's `□`-lift, then along `P`. -/
 noncomputable def pTr (hM₀ : Theory.IsMCS M₀) :
     (s t : GW hF M₀) → (P : List ℕ) → (h : t.1 = nodeOf s.1 P) → PathOk P → (i : ℕ) →
-    {A : VarType} → {a : Ann A} → Term σ ((ctxOf (glat s i)).kView none) A a →
-      Σ b : Ann A, Term σ (ctxOf (glat t (pstg s t P h i))) A b
+    {A : VarType} → {a : Ann A} → Term σ ((ctxOfE (glat s i)).kView none) A a →
+      Σ b : Ann A, Term σ (ctxOfE (glat t (pstg s t P h i))) A b
   | s, _, [], h, hP, i, _, _, b =>
       ⟨_, Term.mono (glat_le_of_eq h i)
-        (Term.collapse (Ctx.collapses_boxIn_self hP.T_of_nil (ctxOf (glat s i))) b)⟩
+        (Term.collapse (Ctx.collapses_boxIn_self hP.T_of_nil (ctxOfE (glat s i))) b)⟩
   | _, t, [c], h, _, i, _, _, b =>
       ⟨_, Term.subst (eIdx (fmapL hF M₀ t.1)) (eS σ _ (fmapL hF M₀ t.1))
         (ok_eS_kView (gentOk_box hM₀ ⟨c, h⟩ i)) (coh_eS_kView (gentOk_box hM₀ ⟨c, h⟩ i)) b⟩
@@ -127,7 +127,7 @@ noncomputable def pTr (hM₀ : Theory.IsMCS M₀) :
       pTr hM₀ (stepW s c (born_step h)) t (c' :: P) h pathOk_cons
         (glstg s (stepW s c (born_step h)) i)
         (Term.subst (eIdx (fmapL hF M₀ (c :: s.1)))
-          (eS σ (ctxOf (glat (stepW s c (born_step h)) (glstg s (stepW s c (born_step h)) i)))
+          (eS σ (ctxOfE (glat (stepW s c (born_step h)) (glstg s (stepW s c (born_step h)) i)))
             (fmapL hF M₀ (c :: s.1))).box
           (Subst.ok_box (ok_eS_kView (gentOk_box hM₀ (t := stepW s c (born_step h)) ⟨c, rfl⟩ i)))
           (Subst.coh_box (ok_eS_kView (gentOk_box hM₀ (t := stepW s c (born_step h)) ⟨c, rfl⟩ i))
@@ -155,7 +155,7 @@ theorem wit_decl {Δ : Ctx} {e : LEnt σ} {X : VarType} (he : (entOf Δ e).OkRef
   match e, he with
   | .inl w, he => exact ⟨X, he⟩
   | .inr ⟨l, U, a, t⟩, he =>
-      have hl : (ctxOf l).Le Δ := by
+      have hl : (ctxOfE l).Le Δ := by
         by_contra hn
         rw [show entOf Δ (.inr ⟨l, U, a, t⟩) = .hide from dif_neg hn] at he
         exact he
@@ -166,14 +166,14 @@ theorem wit_decl {Δ : Ctx} {e : LEnt σ} {X : VarType} (he : (entOf Δ e).OkRef
 
 /-- The kept witness of a declared possible address is declared at the next world. -/
 theorem wit_ref (hM₀ : Theory.IsMCS M₀) {s : GW hF M₀} {c : ℕ} (hb : GBorn hF M₀ (c :: s.1))
-    (i : ℕ) {x : VarSymb} (hx : ∃ X, (ctxOf (glat s i)).ref x = some (.VTypeDia X)) :
-    ∃ Z, (ctxOf (glat (stepW s c hb) (glstg s (stepW s c hb) i))).ref (wit (stepW s c hb) x) =
+    (i : ℕ) {x : VarSymb} (hx : ∃ X, (ctxOfE (glat s i)).ref x = some (.VTypeDia X)) :
+    ∃ Z, (ctxOfE (glat (stepW s c hb) (glstg s (stepW s c hb) i))).ref (wit (stepW s c hb) x) =
       some (.VTypeDia Z) := by
   obtain ⟨X, hX⟩ := hx
   have hk := gentOk_box hM₀ (t := stepW s c hb) ⟨c, rfl⟩ i (.step x .keep) (.VTypeDia X) rfl
     (Ctx.boxIn_keep_of' hF hX rfl)
   rw [show wit (stepW s c hb) x = entIdx (fmapL hF M₀ (stepW s c hb).1 (.step x .keep)) [] from
-    eIdx_item _ (reach_ppath hX).1 rfl []]
+    eIdx_item _ (reach_ppathC inferInstance hX).1 rfl []]
   exact wit_decl hk
 
 /-- ⭐**A witness's view translated along a path in its extent**: along one edge made for it by
@@ -181,9 +181,9 @@ theorem wit_ref (hM₀ : Theory.IsMCS M₀) {s : GW hF M₀} {c : ℕ} (hb : GBo
     `◇`-lift at `x.keep`, then along `P` with the kept witness. -/
 noncomputable def pTrX (hM₀ : Theory.IsMCS M₀) :
     (s t : GW hF M₀) → (P : List ℕ) → (h : t.1 = nodeOf s.1 P) → (i : ℕ) → (x : VarSymb) →
-    (∃ X, (ctxOf (glat s i)).ref x = some (.VTypeDia X)) → InExt s t P h x →
-    {A : VarType} → {a : Ann A} → Term σ ((ctxOf (glat s i)).kView (some x)) A a →
-      Σ b : Ann A, Term σ (ctxOf (glat t (pstg s t P h i))) A b
+    (∃ X, (ctxOfE (glat s i)).ref x = some (.VTypeDia X)) → InExt s t P h x →
+    {A : VarType} → {a : Ann A} → Term σ ((ctxOfE (glat s i)).kView (some x)) A a →
+      Σ b : Ann A, Term σ (ctxOfE (glat t (pstg s t P h i))) A b
   | _, _, [], _, _, _, _, hm, _, _, _ => hm.elim
   | _, t, [c], h, i, _, _, hm, _, _, u =>
       ⟨_, Term.subst (eIdx (fmapL hF M₀ t.1)) (eS σ _ (fmapL hF M₀ t.1))
@@ -193,7 +193,7 @@ noncomputable def pTrX (hM₀ : Theory.IsMCS M₀) :
       pTrX hM₀ (stepW s c (born_step h)) t (c' :: P) h (glstg s (stepW s c (born_step h)) i)
         (wit (stepW s c (born_step h)) x) (wit_ref hM₀ (born_step h) i hx) hm
         (Term.subst (eIdx (fmapL hF M₀ (c :: s.1)))
-          ((eS σ (ctxOf (glat (stepW s c (born_step h)) (glstg s (stepW s c (born_step h)) i)))
+          ((eS σ (ctxOfE (glat (stepW s c (born_step h)) (glstg s (stepW s c (born_step h)) i)))
             (fmapL hF M₀ (c :: s.1))).dia (.step x .keep) (wit (stepW s c (born_step h)) x))
           (Subst.ok_dia (ok_eS_kView (gentOk_box hM₀ (t := stepW s c (born_step h)) ⟨c, rfl⟩ i))
             (Ctx.exists_keep_dia hF hx)
@@ -209,13 +209,13 @@ noncomputable def pTrX (hM₀ : Theory.IsMCS M₀) :
 
 /-- The kept witness of a declared possible address is declared at any child. -/
 theorem wit_ref_ch (hM₀ : Theory.IsMCS M₀) {s t : GW hF M₀} (hc : GCh hF M₀ s t) (i : ℕ)
-    {x : VarSymb} (hx : ∃ X, (ctxOf (glat s i)).ref x = some (.VTypeDia X)) :
-    ∃ Z, (ctxOf (glat t (glstg s t i))).ref (wit t x) = some (.VTypeDia Z) := by
+    {x : VarSymb} (hx : ∃ X, (ctxOfE (glat s i)).ref x = some (.VTypeDia X)) :
+    ∃ Z, (ctxOfE (glat t (glstg s t i))).ref (wit t x) = some (.VTypeDia Z) := by
   obtain ⟨X, hX⟩ := hx
   have hk := gentOk_box hM₀ hc i (.step x .keep) (.VTypeDia X) rfl
     (Ctx.boxIn_keep_of' hF hX rfl)
   rw [show wit t x = entIdx (fmapL hF M₀ t.1 (.step x .keep)) [] from
-    eIdx_item _ (reach_ppath hX).1 rfl []]
+    eIdx_item _ (reach_ppathC inferInstance hX).1 rfl []]
   exact wit_decl hk
 
 /-- ⭐**The witness kept along a path**: itself along the empty path; along an edge, the edge's
@@ -231,8 +231,8 @@ noncomputable def kw : (s t : GW hF M₀) → (P : List ℕ) → t.1 = nodeOf s.
 /-- The kept witness is declared at a possible type at the end. -/
 theorem kw_decl (hM₀ : Theory.IsMCS M₀) : ∀ (s t : GW hF M₀) (P : List ℕ)
     (h : t.1 = nodeOf s.1 P) (i : ℕ) {x : VarSymb},
-    (∃ X, (ctxOf (glat s i)).ref x = some (.VTypeDia X)) →
-    ∃ Z, (ctxOf (glat t (pstg s t P h i))).ref (kw s t P h x) = some (.VTypeDia Z)
+    (∃ X, (ctxOfE (glat s i)).ref x = some (.VTypeDia X)) →
+    ∃ Z, (ctxOfE (glat t (pstg s t P h i))).ref (kw s t P h x) = some (.VTypeDia Z)
   | _, _, [], h, i, _, hx => hx.imp fun _ e => (glat_le_of_eq h i).ref e
   | _, _, [c], h, i, _, hx => wit_ref_ch hM₀ ⟨c, h⟩ i hx
   | s, t, c :: c' :: P, h, i, _, hx =>
@@ -244,14 +244,14 @@ theorem kw_decl (hM₀ : Theory.IsMCS M₀) : ∀ (s t : GW hF M₀) (P : List �
     `pTrX`'s steps without reading the content off at the end. -/
 noncomputable def pTrXK (hM₀ : Theory.IsMCS M₀) :
     (s t : GW hF M₀) → (P : List ℕ) → (h : t.1 = nodeOf s.1 P) → (i : ℕ) → (x : VarSymb) →
-    (∃ X, (ctxOf (glat s i)).ref x = some (.VTypeDia X)) →
-    {A : VarType} → {a : Ann A} → Term σ ((ctxOf (glat s i)).kView (some x)) A a →
+    (∃ X, (ctxOfE (glat s i)).ref x = some (.VTypeDia X)) →
+    {A : VarType} → {a : Ann A} → Term σ ((ctxOfE (glat s i)).kView (some x)) A a →
       Σ b : Ann A,
-        Term σ ((ctxOf (glat t (pstg s t P h i))).kView (some (kw s t P h x))) A b
+        Term σ ((ctxOfE (glat t (pstg s t P h i))).kView (some (kw s t P h x))) A b
   | _, _, [], h, i, _, _, _, _, u => ⟨_, Term.mono ((glat_le_of_eq h i).kView _) u⟩
   | _, t, [c], h, i, x, hx, _, _, u =>
       ⟨_, Term.subst (eIdx (fmapL hF M₀ t.1))
-        ((eS σ (ctxOf (glat t (glstg _ t i))) (fmapL hF M₀ t.1)).dia (.step x .keep) (wit t x))
+        ((eS σ (ctxOfE (glat t (glstg _ t i))) (fmapL hF M₀ t.1)).dia (.step x .keep) (wit t x))
         (Subst.ok_dia (ok_eS_kView (gentOk_box hM₀ ⟨c, h⟩ i)) (Ctx.exists_keep_dia hF hx)
           ((coh_eS_kView (gentOk_box hM₀ ⟨c, h⟩ i))
             (.step x .keep) _ (Ctx.exists_keep_dia hF hx).choose_spec []))
@@ -262,7 +262,7 @@ noncomputable def pTrXK (hM₀ : Theory.IsMCS M₀) :
       pTrXK hM₀ (stepW s c (born_step h)) t (c' :: P) h (glstg s (stepW s c (born_step h)) i)
         (wit (stepW s c (born_step h)) x) (wit_ref hM₀ (born_step h) i hx)
         (Term.subst (eIdx (fmapL hF M₀ (c :: s.1)))
-          ((eS σ (ctxOf (glat (stepW s c (born_step h)) (glstg s (stepW s c (born_step h)) i)))
+          ((eS σ (ctxOfE (glat (stepW s c (born_step h)) (glstg s (stepW s c (born_step h)) i)))
             (fmapL hF M₀ (c :: s.1))).dia (.step x .keep) (wit (stepW s c (born_step h)) x))
           (Subst.ok_dia (ok_eS_kView (gentOk_box hM₀ (t := stepW s c (born_step h)) ⟨c, rfl⟩ i))
             (Ctx.exists_keep_dia hF hx)
@@ -278,19 +278,19 @@ noncomputable def pTrXK (hM₀ : Theory.IsMCS M₀) :
 omit [Countable σ.FuncSyms] [Countable σ.RelSyms] in
 /-- An edge's substitution, weakened, is the substitution into the larger context, at every
     address of the view. -/
-theorem eS_mono_at {l : List VarType} {k : Option VarSymb} {Δ Δ' : Ctx} (h : Δ.Le Δ')
-    {g : VarSymb → LEnt σ} (hg : EntOk ((ctxOf l).kView k) Δ g) (hkk : KindOk k := by kok) :
-    ∀ (u : VarSymb) {T : VarType}, ((ctxOf l).kView k).ref u = some T →
+theorem eS_mono_at {l : List Entry} {k : Option VarSymb} {Δ Δ' : Ctx} (h : Δ.Le Δ')
+    {g : VarSymb → LEnt σ} (hg : EntOk ((ctxOfE l).kView k) Δ g) (hkk : KindOk k := by kok) :
+    ∀ (u : VarSymb) {T : VarType}, ((ctxOfE l).kView k).ref u = some T →
       ((eS σ Δ g).mono h).at u = (eS σ Δ' g).at u
   | .root r, T, hu => by
       obtain ⟨u, s, e, -⟩ :=
-        kView_item (show (ctxOf l).kView k (.root r) = some T from hu) hkk
+        kView_item (show (ctxOfE l).kView k (.root r) = some T from hu) hkk
       cases e
   | .step u s, T, hu => by
       by_cases hs : s.isStruct = true
       · rw [Subst.at_proj _ _ hs, Subst.at_proj _ _ hs]
         rw [Ctx.ref_step_proj _ _ hs] at hu
-        cases hU : ((ctxOf l).kView k).ref u with
+        cases hU : ((ctxOfE l).kView k).ref u with
         | none => rw [hU] at hu; cases hu
         | some U => rw [eS_mono_at h hg hkk u hU]
       · have hlp : (VarSymb.step u s).lastProj = false := Bool.eq_false_iff.mpr hs
@@ -300,9 +300,9 @@ theorem eS_mono_at {l : List VarType} {k : Option VarSymb} {Δ Δ' : Ctx} (h : �
         rw [eS_item _ hlp, eS_item _ hlp, entOf_mono h (hg _ T hlp hu)]
 
 omit [Countable σ.FuncSyms] [Countable σ.RelSyms] in
-theorem sim_box_eS_mono {l : List VarType} {Δ Δ' : Ctx} (h : Δ.Le Δ')
-    {g : VarSymb → LEnt σ} (hg : EntOk ((ctxOf l).kView none) Δ g) :
-    Subst.Sim ((ctxOf l).kView none).boxIn ((eS σ Δ g).box.mono h.boxIn) ((eS σ Δ' g).box) := by
+theorem sim_box_eS_mono {l : List Entry} {Δ Δ' : Ctx} (h : Δ.Le Δ')
+    {g : VarSymb → LEnt σ} (hg : EntOk ((ctxOfE l).kView none) Δ g) :
+    Subst.Sim ((ctxOfE l).kView none).boxIn ((eS σ Δ g).box.mono h.boxIn) ((eS σ Δ' g).box) := by
   refine Subst.sim_of (hwit := fun _ _ _ _ => by wit_refl) ?_
   intro v T _ hv
   match v with
@@ -321,10 +321,10 @@ theorem sim_box_eS_mono {l : List VarType} {Δ Δ' : Ctx} (h : Δ.Le Δ')
   | .step _ .here => cases hv
 
 omit [Countable σ.FuncSyms] [Countable σ.RelSyms] in
-theorem sim_dia_eS_mono {l : List VarType} {Δ Δ' : Ctx} (h : Δ.Le Δ')
-    {g : VarSymb → LEnt σ} (hg : EntOk ((ctxOf l).kView none) Δ g) (x ιx : VarSymb)
-    (hx : ∃ X, ((ctxOf l).kView none).ref x = some (.VTypeDia X)) :
-    Subst.Sim (((ctxOf l).kView none).diaIn x) (((eS σ Δ g).dia x ιx).mono (h.diaIn ιx))
+theorem sim_dia_eS_mono {l : List Entry} {Δ Δ' : Ctx} (h : Δ.Le Δ')
+    {g : VarSymb → LEnt σ} (hg : EntOk ((ctxOfE l).kView none) Δ g) (x ιx : VarSymb)
+    (hx : ∃ X, ((ctxOfE l).kView none).ref x = some (.VTypeDia X)) :
+    Subst.Sim (((ctxOfE l).kView none).diaIn x) (((eS σ Δ g).dia x ιx).mono (h.diaIn ιx))
       ((eS σ Δ' g).dia x ιx) := by
   refine Subst.sim_of (hwit := fun _ _ _ _ => by wit_refl) ?_
   intro v T _ hv
@@ -375,7 +375,7 @@ theorem sim_dia_eS_mono {l : List VarType} {Δ Δ' : Ctx} (h : Δ.Le Δ')
 
 /-- A stage's context grows into a later stage's. -/
 theorem gle (hM₀ : Theory.IsMCS M₀) (s : GW hF M₀) {i i' : ℕ} (h : i ≤ i') :
-    (ctxOf (glat s i)).Le (ctxOf (glat s i')) :=
+    (ctxOfE (glat s i)).Le (ctxOfE (glat s i')) :=
   (gnodeWorld hF hM₀ s.1 s.2).le h
 
 /-- A later stage of the start reaches a later stage of the end. -/
@@ -390,9 +390,9 @@ theorem pstg_monotone (hM₀ : Theory.IsMCS M₀) :
 
 theorem pTr_sigma (hM₀ : Theory.IsMCS M₀) (s t : GW hF M₀) (P : List ℕ)
     (h : t.1 = nodeOf s.1 P) (hP : PathOk P) (i : ℕ) {A : VarType} {a a' : Ann A}
-    {u : Term σ ((ctxOf (glat s i)).kView none) A a}
-    {u' : Term σ ((ctxOf (glat s i)).kView none) A a'}
-    (e : (⟨a, u⟩ : Σ b : Ann A, Term σ ((ctxOf (glat s i)).kView none) A b) = ⟨a', u'⟩) :
+    {u : Term σ ((ctxOfE (glat s i)).kView none) A a}
+    {u' : Term σ ((ctxOfE (glat s i)).kView none) A a'}
+    (e : (⟨a, u⟩ : Σ b : Ann A, Term σ ((ctxOfE (glat s i)).kView none) A b) = ⟨a', u'⟩) :
     pTr hM₀ s t P h hP i u = pTr hM₀ s t P h hP i u' := by
   cases e
   rfl
@@ -401,16 +401,16 @@ theorem pTr_sigma (hM₀ : Theory.IsMCS M₀) (s t : GW hF M₀) (P : List ℕ)
 theorem pTr_mono (hM₀ : Theory.IsMCS M₀) :
     ∀ (s t : GW hF M₀) (P : List ℕ) (h : t.1 = nodeOf s.1 P) (hP : PathOk P) {i i' : ℕ}
       (hii : i ≤ i') {A : VarType} {a : Ann A}
-      (b : Term σ ((ctxOf (glat s i)).kView none) A a),
+      (b : Term σ ((ctxOfE (glat s i)).kView none) A a),
       (⟨_, Term.mono (gle hM₀ t (pstg_monotone hM₀ s t P h hii))
-          (pTr hM₀ s t P h hP i b).2⟩ : Σ c, Term σ (ctxOf (glat t (pstg s t P h i'))) A c) =
+          (pTr hM₀ s t P h hP i b).2⟩ : Σ c, Term σ (ctxOfE (glat t (pstg s t P h i'))) A c) =
         pTr hM₀ s t P h hP i' (Term.mono ((gle hM₀ s hii).kView none) b)
   | s, _, [], h, hP, i, i', hii, _, _, b => by
       have hT := hP.T_of_nil
       change (⟨_, Term.mono _ (Term.mono _ (Term.collapse _ b))⟩ : Σ c, Term σ _ _ c) =
         ⟨_, Term.mono _ (Term.collapse _ (Term.mono _ b))⟩
-      rw [Term.collapse_mono (Ctx.collapses_boxIn_self hT (ctxOf (glat s i)))
-        (Ctx.collapses_boxIn_self hT (ctxOf (glat s i'))) (gle hM₀ s hii).boxIn (gle hM₀ s hii),
+      rw [Term.collapse_mono (Ctx.collapses_boxIn_self hT (ctxOfE (glat s i)))
+        (Ctx.collapses_boxIn_self hT (ctxOfE (glat s i'))) (gle hM₀ s hii).boxIn (gle hM₀ s hii),
         Term.mono_mono, Term.mono_mono]
   | _, t, [c], h, _, i, i', hii, _, _, b => by
       change (⟨_, Term.mono _ (Term.subst _ _ _ _ b)⟩ : Σ c, Term σ _ _ c) =
@@ -434,10 +434,10 @@ theorem pTr_mono (hM₀ : Theory.IsMCS M₀) :
 
 theorem pTrX_sigma (hM₀ : Theory.IsMCS M₀) (s t : GW hF M₀) (P : List ℕ)
     (h : t.1 = nodeOf s.1 P) (i : ℕ) (x : VarSymb)
-    (hx : ∃ X, (ctxOf (glat s i)).ref x = some (.VTypeDia X)) (hm : InExt s t P h x)
-    {A : VarType} {a a' : Ann A} {u : Term σ ((ctxOf (glat s i)).kView (some x)) A a}
-    {u' : Term σ ((ctxOf (glat s i)).kView (some x)) A a'}
-    (e : (⟨a, u⟩ : Σ b : Ann A, Term σ ((ctxOf (glat s i)).kView (some x)) A b) = ⟨a', u'⟩) :
+    (hx : ∃ X, (ctxOfE (glat s i)).ref x = some (.VTypeDia X)) (hm : InExt s t P h x)
+    {A : VarType} {a a' : Ann A} {u : Term σ ((ctxOfE (glat s i)).kView (some x)) A a}
+    {u' : Term σ ((ctxOfE (glat s i)).kView (some x)) A a'}
+    (e : (⟨a, u⟩ : Σ b : Ann A, Term σ ((ctxOfE (glat s i)).kView (some x)) A b) = ⟨a', u'⟩) :
     pTrX hM₀ s t P h i x hx hm u = pTrX hM₀ s t P h i x hx hm u' := by
   cases e
   rfl
@@ -445,11 +445,11 @@ theorem pTrX_sigma (hM₀ : Theory.IsMCS M₀) (s t : GW hF M₀) (P : List ℕ)
 /-- ⭐**Translating a witness's view at a later stage is weakening the translation**. -/
 theorem pTrX_mono (hM₀ : Theory.IsMCS M₀) :
     ∀ (s t : GW hF M₀) (P : List ℕ) (h : t.1 = nodeOf s.1 P) {i i' : ℕ} (hii : i ≤ i')
-      (x : VarSymb) (hx : ∃ X, (ctxOf (glat s i)).ref x = some (.VTypeDia X))
+      (x : VarSymb) (hx : ∃ X, (ctxOfE (glat s i)).ref x = some (.VTypeDia X))
       (hm : InExt s t P h x) {A : VarType} {a : Ann A}
-      (u : Term σ ((ctxOf (glat s i)).kView (some x)) A a),
+      (u : Term σ ((ctxOfE (glat s i)).kView (some x)) A a),
       (⟨_, Term.mono (gle hM₀ t (pstg_monotone hM₀ s t P h hii))
-          (pTrX hM₀ s t P h i x hx hm u).2⟩ : Σ c, Term σ (ctxOf (glat t (pstg s t P h i'))) A c) =
+          (pTrX hM₀ s t P h i x hx hm u).2⟩ : Σ c, Term σ (ctxOfE (glat t (pstg s t P h i'))) A c) =
         pTrX hM₀ s t P h i' x (hx.imp fun _ e => (gle hM₀ s hii).ref e) hm
           (Term.mono ((gle hM₀ s hii).kView (some x)) u)
   | _, _, [], _, _, _, _, _, _, hm, _, _, _ => hm.elim
@@ -476,10 +476,10 @@ theorem pTrX_mono (hM₀ : Theory.IsMCS M₀) :
 
 theorem pTrXK_sigma (hM₀ : Theory.IsMCS M₀) (s t : GW hF M₀) (P : List ℕ)
     (h : t.1 = nodeOf s.1 P) (i : ℕ) (x : VarSymb)
-    (hx : ∃ X, (ctxOf (glat s i)).ref x = some (.VTypeDia X))
-    {A : VarType} {a a' : Ann A} {u : Term σ ((ctxOf (glat s i)).kView (some x)) A a}
-    {u' : Term σ ((ctxOf (glat s i)).kView (some x)) A a'}
-    (e : (⟨a, u⟩ : Σ b : Ann A, Term σ ((ctxOf (glat s i)).kView (some x)) A b) = ⟨a', u'⟩) :
+    (hx : ∃ X, (ctxOfE (glat s i)).ref x = some (.VTypeDia X))
+    {A : VarType} {a a' : Ann A} {u : Term σ ((ctxOfE (glat s i)).kView (some x)) A a}
+    {u' : Term σ ((ctxOfE (glat s i)).kView (some x)) A a'}
+    (e : (⟨a, u⟩ : Σ b : Ann A, Term σ ((ctxOfE (glat s i)).kView (some x)) A b) = ⟨a', u'⟩) :
     pTrXK hM₀ s t P h i x hx u = pTrXK hM₀ s t P h i x hx u' := by
   cases e
   rfl
@@ -487,11 +487,11 @@ theorem pTrXK_sigma (hM₀ : Theory.IsMCS M₀) (s t : GW hF M₀) (P : List ℕ
 /-- Keeping a witness's view along a path at a later stage is weakening the kept view. -/
 theorem pTrXK_mono (hM₀ : Theory.IsMCS M₀) :
     ∀ (s t : GW hF M₀) (P : List ℕ) (h : t.1 = nodeOf s.1 P) {i i' : ℕ} (hii : i ≤ i')
-      (x : VarSymb) (hx : ∃ X, (ctxOf (glat s i)).ref x = some (.VTypeDia X))
-      {A : VarType} {a : Ann A} (u : Term σ ((ctxOf (glat s i)).kView (some x)) A a),
+      (x : VarSymb) (hx : ∃ X, (ctxOfE (glat s i)).ref x = some (.VTypeDia X))
+      {A : VarType} {a : Ann A} (u : Term σ ((ctxOfE (glat s i)).kView (some x)) A a),
       (⟨_, Term.mono ((gle hM₀ t (pstg_monotone hM₀ s t P h hii)).kView _)
           (pTrXK hM₀ s t P h i x hx u).2⟩ :
-          Σ c, Term σ ((ctxOf (glat t (pstg s t P h i'))).kView (some (kw s t P h x))) A c) =
+          Σ c, Term σ ((ctxOfE (glat t (pstg s t P h i'))).kView (some (kw s t P h x))) A c) =
         pTrXK hM₀ s t P h i' x (hx.imp fun _ e => (gle hM₀ s hii).ref e)
           (Term.mono ((gle hM₀ s hii).kView (some x)) u)
   | _, _, [], _, _, _, _, _, _, _, _, u => by
@@ -611,7 +611,7 @@ def groot : GW hF M₀ := ⟨[], 0, trivial⟩
 /-- Under D every world has an arrow out: `□⊥` fails, since `D_box` refutes it. -/
 theorem gserial (hM₀ : Theory.IsMCS M₀) (hD : ModalSys.D = true) (s : GW hF M₀) :
     ∃ t, Nonempty (GR s t) := by
-  have hnot : WFF.box (.bot : WFF σ (ctxOf (glat s 0)).boxIn 0) ∉
+  have hnot : WFF.box (.bot : WFF σ (ctxOfE (glat s 0)).boxIn 0) ∉
       (gnodeWorld hF hM₀ s.1 s.2).M 0 := fun h =>
     ((gnodeWorld hF hM₀ s.1 s.2).mcs 0).bot_not_mem (BWorld.mem_of_provable (Δ := [.box .bot])
       (fun ψ hψ => by rw [List.mem_singleton.mp hψ]; exact h)

@@ -122,16 +122,16 @@ theorem coh_itemS {σ : Signature} {Γ Δ : Ctx} {f : VarSymb → VarSymb} (hf :
 /-! ## The items of a world's views -/
 
 /-- ⭐An item of the `□` view of a world is a reachable address followed by a level step. -/
-theorem boxIn_item {l : List VarType} {v : VarSymb} {T : VarType}
-    (h : (ctxOf l).boxIn v = some T) :
-    ∃ u s, v = .step u s ∧ PPath u.path ∧ ∃ U, (ctxOf l).ref u = some U := by
+theorem boxIn_item {Γ : Ctx} [hf : Γ.Flat] {v : VarSymb} {T : VarType}
+    (h : Γ.boxIn v = some T) :
+    ∃ u s, v = .step u s ∧ PPath u.path ∧ ∃ U, Γ.ref u = some U := by
   match v with
   | .step u .box =>
       have hu := (Ctx.boxIn_box h).2
-      exact ⟨u, .box, rfl, (reach_ppath hu).1, _, hu⟩
+      exact ⟨u, .box, rfl, (reach_ppathC hf hu).1, _, hu⟩
   | .step u .keep =>
       have hu := (Ctx.boxIn_keep h).2.1
-      exact ⟨u, .keep, rfl, (reach_ppath hu).1, _, hu⟩
+      exact ⟨u, .keep, rfl, (reach_ppathC hf hu).1, _, hu⟩
   | .root _ => cases h
   | .step _ .fst => cases h
   | .step _ .snd => cases h
@@ -139,37 +139,37 @@ theorem boxIn_item {l : List VarType} {v : VarSymb} {T : VarType}
   | .step _ .here => cases h
 
 /-- An item of a `◇_x` view: one of the `□` view, or `x.dia`. -/
-theorem diaIn_item {l : List VarType} {x v : VarSymb} {T : VarType}
-    (h : ((ctxOf l).diaIn x) v = some T) (hk : ModalSys.keepOpt = false := by keepopt_off) :
-    ∃ u s, v = .step u s ∧ PPath u.path ∧ ∃ U, (ctxOf l).ref u = some U := by
+theorem diaIn_item {Γ : Ctx} [hf : Γ.Flat] {x v : VarSymb} {T : VarType}
+    (h : (Γ.diaIn x) v = some T) (hk : ModalSys.keepOpt = false := by keepopt_off) :
+    ∃ u s, v = .step u s ∧ PPath u.path ∧ ∃ U, Γ.ref u = some U := by
   match v with
   | .step u .dia =>
       obtain ⟨-, rfl, h⟩ := Ctx.diaIn_dia h
-      cases hx : (ctxOf l).ref u with
+      cases hx : Γ.ref u with
       | none => rw [hx] at h; cases h
-      | some U => exact ⟨u, .dia, rfl, (reach_ppath hx).1, U, hx⟩
+      | some U => exact ⟨u, .dia, rfl, (reach_ppathC hf hx).1, U, hx⟩
   | .step u .at =>
       have := (Ctx.diaIn_at h).1
       rw [hk] at this
       cases this
-  | .step u .box => exact boxIn_item (l := l) h
-  | .step u .keep => exact boxIn_item (l := l) h
-  | .root r => exact boxIn_item (l := l) h
-  | .step u .fst => exact boxIn_item (l := l) h
-  | .step u .snd => exact boxIn_item (l := l) h
-  | .step u .here => exact boxIn_item (l := l) h
+  | .step u .box => exact boxIn_item (Γ := Γ) h
+  | .step u .keep => exact boxIn_item (Γ := Γ) h
+  | .root r => exact boxIn_item (Γ := Γ) h
+  | .step u .fst => exact boxIn_item (Γ := Γ) h
+  | .step u .snd => exact boxIn_item (Γ := Γ) h
+  | .step u .here => exact boxIn_item (Γ := Γ) h
 
-theorem coh_itemS_boxIn {σ : Signature} {l : List VarType} {Δ : Ctx} {f : VarSymb → VarSymb}
-    (hf : ItemOk (ctxOf l).boxIn Δ f) :
-    Subst.Coh (itemIdx f) (ctxOf l).boxIn (itemS σ Δ f) :=
+theorem coh_itemS_boxIn {σ : Signature} {Γ : Ctx} [Γ.Flat] {Δ : Ctx} {f : VarSymb → VarSymb}
+    (hf : ItemOk Γ.boxIn Δ f) :
+    Subst.Coh (itemIdx f) Γ.boxIn (itemS σ Δ f) :=
   coh_itemS hf (fun _ _ _ hT => by
     obtain ⟨u, s, e, hu, _⟩ := boxIn_item hT
     exact ⟨u, s, e, hu⟩) (hat := fun _ _ h => nomatch h)
 
-theorem coh_itemS_diaIn {σ : Signature} {l : List VarType} {x : VarSymb} {Δ : Ctx}
-    {f : VarSymb → VarSymb} (hf : ItemOk ((ctxOf l).diaIn x) Δ f)
+theorem coh_itemS_diaIn {σ : Signature} {Γ : Ctx} [Γ.Flat] {x : VarSymb} {Δ : Ctx}
+    {f : VarSymb → VarSymb} (hf : ItemOk (Γ.diaIn x) Δ f)
     (hk : ModalSys.keepOpt = false := by keepopt_off) :
-    Subst.Coh (itemIdx f) ((ctxOf l).diaIn x) (itemS σ Δ f) :=
+    Subst.Coh (itemIdx f) (Γ.diaIn x) (itemS σ Δ f) :=
   coh_itemS hf (fun _ _ _ hT => by
     obtain ⟨u, s, e, hu, _⟩ := diaIn_item hT hk
     exact ⟨u, s, e, hu⟩) (hat := fun _ _ h => by

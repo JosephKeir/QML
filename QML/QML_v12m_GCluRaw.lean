@@ -28,7 +28,7 @@ namespace GArrow
 open BArrow
 
 variable {σ : Signature} [Countable σ.FuncSyms] [Countable σ.RelSyms]
-  {hF : ModalSys.Four = true} {l₀ : List VarType} {M₀ : Set (WFF σ (ctxOf l₀) 0)}
+  {hF : ModalSys.Four = true} {l₀ : List Entry} {M₀ : Set (WFF σ (ctxOfE l₀) 0)}
 
 omit [ModalSys] [Countable σ.FuncSyms] [Countable σ.RelSyms] in
 theorem Ann.mapIdx_mapIdx (f g : VarSymb → VarSymb) :
@@ -143,12 +143,12 @@ theorem KInv.dia {s : GW hF M₀} {Δ : Ctx} {k : ℕ} (hko : ModalSys.keepOnly 
 
 /-- A world's `□` view is keep-first. -/
 theorem kInv_base {s : GW hF M₀} {i : ℕ} {Γ : Ctx} (hko : ModalSys.keepOnly = true)
-    (e : Γ.Le (ctxOf (glat s i))) : KInv s Γ.boxIn 0 := by
+    (e : Γ.Le (ctxOfE (glat s i))) : KInv s Γ.boxIn 0 := by
   refine kInv_of_items fun v T h => ?_
   match v, h with
   | .step u .keep, h =>
       obtain ⟨-, hu, hk⟩ := Ctx.boxIn_keep h
-      exact ⟨u, T, [], ⟨i, e.ref hu⟩, (reach_ppath (e.ref hu)).1, hk, rfl, rfl, rfl⟩
+      exact ⟨u, T, [], ⟨i, e.ref hu⟩, (reach_ppathC inferInstance (e.ref hu)).1, hk, rfl, rfl, rfl⟩
   | .step u .box, h =>
       have := (Ctx.boxIn_box h).1
       rw [hko] at this
@@ -216,15 +216,16 @@ theorem VInv.dia {x : VarSymb} {Δ : Ctx} (hko : ModalSys.keepOnly = true) (hI :
 
 /-- A `◇_x` view of a world's stage has its first level steps at `x`. -/
 theorem vInv_base {s : GW hF M₀} {i : ℕ} {Γ : Ctx} (hko : ModalSys.keepOnly = true)
-    (e : Γ.Le (ctxOf (glat s i))) {x : VarSymb} {X : VarType}
+    (e : Γ.Le (ctxOfE (glat s i))) {x : VarSymb} {X : VarType}
     (hx : Γ.ref x = some (.VTypeDia X)) : VInv x (Γ.diaIn x) := by
   refine vInv_of_items fun v T h => ?_
   by_cases hvx : v = .step x .dia
   · subst hvx
-    exact ⟨x, .dia, [], rfl, (reach_ppath (e.ref hx)).1, .inr ⟨rfl, rfl⟩⟩
+    exact ⟨x, .dia, [], rfl, (reach_ppathC inferInstance (e.ref hx)).1, .inr ⟨rfl, rfl⟩⟩
   · match v, diaIn_boxIn_of_ne' h hvx with
     | .step u .keep, hb =>
-        exact ⟨u, .keep, [], rfl, (reach_ppath (e.ref (Ctx.boxIn_keep hb).2.1)).1, .inl rfl⟩
+        exact ⟨u, .keep, [], rfl, (reach_ppathC inferInstance (e.ref (Ctx.boxIn_keep hb).2.1)).1,
+            .inl rfl⟩
     | .step u .box, hb =>
         have := (Ctx.boxIn_box hb).1
         rw [hko] at this
@@ -271,7 +272,7 @@ theorem eIdx_preIX_form (s : GW hF M₀) {x y : VarSymb} (h : VForm x y) :
 
 /-- ⭐**A `◇_x`-view preimage's annotation is the annotation read at the root.** -/
 theorem mapIdx_eIdx_preIX (hko : ModalSys.keepOnly = true) (s : GW hF M₀) {i : ℕ} {Γ : Ctx}
-    (e : Γ.Le (ctxOf (glat s i))) {x : VarSymb} {X : VarType}
+    (e : Γ.Le (ctxOfE (glat s i))) {x : VarSymb} {X : VarType}
     (hx : Γ.ref x = some (.VTypeDia X)) {A : VarType} {a : Ann A} (t : Term σ (Γ.diaIn x) A a) :
     a.mapIdx (eIdx (ofRen (σ := σ) (preIX (rorig s) x))) = a.mapIdx (preIx s) :=
   mapIdx_of_vInv hko (fun _ h => eIdx_preIX_form s h) (vInv_base hko e hx) t
@@ -331,7 +332,7 @@ include hX hT in
 /-- ⭐**A path translation's annotation.** -/
 theorem pTr_ann {P : List ℕ} {t s : GW hF M₀} (h : t.1 = nodeOf (groot hF M₀).1 P)
     (hP : PathOk P) (i : ℕ) {A : VarType} {a : Ann A}
-    (b : Term σ (ctxOf (glat s i)).boxIn A a) :
+    (b : Term σ (ctxOfE (glat s i)).boxIn A a) :
     (pTr hM₀ (groot hF M₀) t P h hP (rstg s i) (preTB hX hM₀ s i b).2).1 =
       a.mapIdx (gI (pnm P (groot hF M₀) t h ∘ rorig s)) := by
   have hko : ModalSys.keepOnly = true := by simp [ModalSys.keepOnly, hT, hF]
@@ -344,7 +345,7 @@ theorem pTr_ann {P : List ℕ} {t s : GW hF M₀} (h : t.1 = nodeOf (groot hF M�
   rw [e₂]
   exact ann_collapse_ren hko _ _ (fun z U hd hk => by
     obtain ⟨j, hj⟩ := declAt_rorig hX.five hX.fourS hX.fourSW hM₀ s hd hk
-    exact (reach_ppath hj).1) (kInv_base hko (Ctx.Le.refl _)) b
+    exact (reach_ppathC inferInstance hj).1) (kInv_base hko (Ctx.Le.refl _)) b
 
 omit hX hM₀ hT in
 theorem pnm_path_congr {P P' : List ℕ} {s t : GW hF M₀} (e : P = P')
@@ -384,7 +385,8 @@ theorem transpose_annC (s g : GW hF M₀) : ∀ {Δ : Ctx} {k : ℕ}, KInv s Δ 
       refine congrArg₂ Shp.dia ?_ (transpose_annC s g (hI.dia hko hr) u)
       change Arrows.Leaf.fam (fun b => cLab (chiI s b.1 x) b.1) = cLab (preIx s x) g
       rw [e, preIx_lvl _ hz rfl,
-        cLab_keep_of hX.five hX.fourS hX.fourSW hM₀ hT hdo (reach_ppath hj).1 hk hw g]
+        cLab_keep_of hX.five hX.fourS hX.fourSW hM₀ hT hdo (reach_ppathC inferInstance hj).1 hk hw
+            g]
       refine congrArg _ (funext fun b => ?_)
       change cLab (preIx b.1 (gI (rnm b.1 ∘ rorig s) ((VarSymb.step z .keep).ext r))) b.1 = _
       rw [gI_kept _ hz]
@@ -411,7 +413,7 @@ theorem annC_map_rean (s : GW hF M₀) : ∀ {T : VarType} (a : Ann T),
 include hX hM₀ hT in
 /-- ⭐⭐**A denotation's shape is its term's annotation's, each index read at the root.** -/
 theorem crawShape_cden : ∀ {A : VarType} {a : Ann A} {Γ : Ctx} (s : GW hF M₀) (i : ℕ)
-    (e : Γ.Le (ctxOf (glat s i))) (t : Term σ Γ A a),
+    (e : Γ.Le (ctxOfE (glat s i))) (t : Term σ Γ A a),
     crawShape hT (cden hM₀ hX s i e t) = annC s (a.mapIdx (preIx s))
   | _, _, _, _, _, _, .var _ _ => rfl
   | _, _, _, _, _, _, .func _ => rfl
@@ -441,13 +443,13 @@ theorem crawShape_cden : ∀ {A : VarType} {a : Ann A} {Γ : Ctx} (s : GW hF M�
         (Term.mono (e.diaIn x) c)).1)).map (CLeaf.rean s) = _
       rw [annC_map_rean]
       change annC s (.dia (rorig s x) (Ann.mapIdx _ _)) = annC s (.dia (preIx s x) _)
-      rw [preIx_ppath _ (reach_ppath (e.ref hr)).1, mapIdx_eIdx_preIX hko s e hr c]
+      rw [preIx_ppath _ (reach_ppathC inferInstance (e.ref hr)).1, mapIdx_eIdx_preIX hko s e hr c]
   termination_by structural A => A
 
 include hX hM₀ hT in
 /-- A `□`-term's value along an arrow has the annotation read along it. -/
 theorem crawShape_box_at {A : VarType} {a : Ann A} {Γ : Ctx} (s : GW hF M₀) (i : ℕ)
-    (e : Γ.Le (ctxOf (glat s i))) (b : Term σ Γ.boxIn A a) (a' : CAcc hF M₀) :
+    (e : Γ.Le (ctxOfE (glat s i))) (b : Term σ Γ.boxIn A a) (a' : CAcc hF M₀) :
     crawShape hT (cden hM₀ hX s i e (.boxtm b) a') = annC a'.1 (a.mapIdx (chiI s a'.1)) := by
   simp only [cden]
   rw [dif_pos (cpathOk hT _), crawShape_cden hX hM₀ hT]
@@ -460,7 +462,7 @@ theorem crawShape_box_at {A : VarType} {a : Ann A} {Γ : Ctx} (s : GW hF M₀) (
 include hX hM₀ hT in
 /-- ⭐**The family of a `□`-term's values' shapes is its annotation's shape**, at any anchor. -/
 theorem crawShape_box_transpose {A : VarType} {a : Ann A} {Γ : Ctx} (s g : GW hF M₀) (i : ℕ)
-    (e : Γ.Le (ctxOf (glat s i))) (b : Term σ Γ.boxIn A a) :
+    (e : Γ.Le (ctxOfE (glat s i))) (b : Term σ Γ.boxIn A a) :
     Arrows.transposeShp (F := carrows hF M₀) (Root := fun _ => VarSymb) (w := g)
         (fun a' => crawShape hT (cden hM₀ hX s i e (.boxtm b) a')) =
       annC g (a.mapIdx (preIx s)) := by

@@ -57,6 +57,47 @@ theorem ref_ext_ppath (Γ : Ctx) :
         ref_step_proj Γ v (h s (by simp))]
       cases Γ.ref v <;> rfl
 
+omit [ModalSys.NoArrowWit] in
+/-- The type of a root of a context (`𝟙` where nothing is declared). -/
+def rootTy (Γ : Ctx) (r : ℕ) : VarType := (Γ (.root (.free r))).getD .VTypeOne
+
+omit [ModalSys.NoArrowWit] in
+theorem rootTy_of {Γ : Ctx} {r : ℕ} {A : VarType} (h : Γ (.root (.free r)) = some A) :
+    Γ.rootTy r = A := by
+  rw [rootTy, h]; rfl
+
+omit [ModalSys.NoArrowWit] in
+/-- A list's root types are its context's. -/
+theorem rootTy_ctxOf (l : List VarType) (r : ℕ) :
+    (BArrow.ctxOf l).rootTy r = BArrow.rootTy l r := by
+  rw [rootTy, BArrow.ctxOf, BArrow.ctxOfW_root, BArrow.rootTy, List.getD_eq_getElem?_getD]
+  rfl
+
+omit [ModalSys.NoArrowWit] in
+/-- A declared root is reached at its root type. -/
+theorem ref_root_rootTy {Γ : Ctx} {r : ℕ} (h : (Γ (.root (.free r))).isSome) :
+    Γ.ref (.root (.free r)) = some (Γ.rootTy r) := by
+  obtain ⟨A, hA⟩ := Option.isSome_iff_exists.mp h
+  rw [ref_nonproj _ rfl, hA, rootTy_of hA]
+
+omit [ModalSys.NoArrowWit] in
+/-- An undeclared root's type is `𝟙`. -/
+theorem rootTy_none {Γ : Ctx} {r : ℕ} (h : Γ (.root (.free r)) = none) : Γ.rootTy r = .VTypeOne :=
+    by
+  rw [rootTy, h]; rfl
+
+omit [ModalSys.NoArrowWit] in
+/-- A root whose type is not `𝟙` is declared at it. -/
+theorem root_of_rootTy {Γ : Ctx} {r : ℕ} {T : VarType} (h : Γ.rootTy r = T)
+    (hT : T ≠ .VTypeOne) : Γ (.root (.free r)) = some T := by
+  cases h0 : Γ (.root (.free r)) with
+  | none => rw [rootTy_none h0] at h; exact absurd h.symm hT
+  | some A => rw [rootTy_of h0] at h; rw [h]
+
+omit [ModalSys.NoArrowWit] in
+theorem rootTy_insert (Γ : Ctx) (n : ℕ) (A : VarType) : (Γ.insert (.free n) A).rootTy n = A :=
+  rootTy_of (if_pos rfl)
+
 end Ctx
 
 namespace GArrow
@@ -155,11 +196,11 @@ theorem ref_gPath (hF : ModalSys.Four = true) {Δ : Ctx} {s : Step} {T : VarType
 
 /-- ⭐An item of a world's `□` view, of a root `r`, lands at its type in a variable `z` of
     `r`'s `gc` type. -/
-theorem ref_gItem (hF : ModalSys.Four = true) {l : List VarType} {Δ : Ctx} {z : Root} {r : ℕ}
-    {u : VarSymb} {s : Step} {T : VarType} (h : (ctxOf l).boxIn (.step u s) = some T)
-    (hr : u.rt = .free r) (hz : Δ.ref (.root z) = some (rootTy l r).gc) :
-    Δ.ref ((VarSymb.root z).ext (gPath (rootTy l r) u.path s)) = some T := by
-  obtain ⟨U, hU, hs⟩ : ∃ U, (ctxOf l).ref u = some U ∧
+theorem ref_gItem (hF : ModalSys.Four = true) {Γ : Ctx} [hf : Γ.Flat] {Δ : Ctx} {z : Root}
+    {r : ℕ} {u : VarSymb} {s : Step} {T : VarType} (h : Γ.boxIn (.step u s) = some T)
+    (hr : u.rt = .free r) (hz : Δ.ref (.root z) = some (Γ.rootTy r).gc) :
+    Δ.ref ((VarSymb.root z).ext (gPath (Γ.rootTy r) u.path s)) = some T := by
+  obtain ⟨U, hU, hs⟩ : ∃ U, Γ.ref u = some U ∧
       ((s = .box ∧ ModalSys.keepOnly = false ∧ U = .VTypeBox T) ∨
         (s = .keep ∧ U = T ∧ T.keepable = true)) := by
     cases s with
@@ -170,13 +211,14 @@ theorem ref_gItem (hF : ModalSys.Four = true) {l : List VarType} {Δ : Ctx} {z :
         obtain ⟨-, hu, hT⟩ := Ctx.boxIn_keep h
         exact ⟨_, hu, Or.inr ⟨rfl, rfl, hT⟩⟩
     | _ => cases h
-  have hp := (reach_ppath hU).1
-  obtain ⟨r', hr', -, hR⟩ := ref_rt hU
-  rw [hr] at hr'
+  have hp := (reach_ppathC hf hU).1
+  obtain ⟨r', R, hr', hR⟩ := ref_rtC hf hU
+  rw [hr] at hr' hR
   cases hr'
-  have hwalk : (rootTy l r).walk u.path = some U := by
-    have e := Ctx.ref_ext_ppath (ctxOf l) u.path (.root u.rt) hp
-    rw [← VarSymb.eq_root_ext u, hU, hR] at e
+  have hwalk : (Γ.rootTy r).walk u.path = some U := by
+    have e := Ctx.ref_ext_ppath Γ u.path (.root u.rt) hp
+    rw [← VarSymb.eq_root_ext u, hU, hr, Ctx.ref_nonproj _ rfl, hR] at e
+    rw [Ctx.rootTy_of hR]
     exact e.symm
   exact ref_gPath hF _ _ _ hp hwalk hz fun w' hw' => ref_gPath_nil hw' hs
 
@@ -253,45 +295,55 @@ theorem gPath_keep_inj (hT : ModalSys.T = true) (hko : ModalSys.keepOnly = true)
 
 /-- ⭐The item map of a family of fresh realisations, root `r` to the variable `img r`: the item
     `u.s` of `r` lands at `gPath` in `img r`. -/
-def gImg (l : List VarType) (img : ℕ → ℕ) (v : VarSymb) : VarSymb :=
+def gImg (Γ : Ctx) (img : ℕ → ℕ) (v : VarSymb) : VarSymb :=
   match v with
   | .step u s =>
       match u.rt with
-      | .free r => (VarSymb.root (.free (img r))).ext (gPath (rootTy l r) u.path s)
+      | .free r => (VarSymb.root (.free (img r))).ext (gPath (Γ.rootTy r) u.path s)
       | .bnd _ => v
   | .root _ => v
 
-/-- The images of the roots are declared at the `gc` types. -/
-def GImgOk (l : List VarType) (Δ : Ctx) (img : ℕ → ℕ) : Prop :=
-  ∀ r, r < l.length → Δ.ref (.root (.free (img r))) = some (rootTy l r).gc
+/-- The images of the declared roots are declared at the `gc` types. -/
+def GImgOk (Γ Δ : Ctx) (img : ℕ → ℕ) : Prop :=
+  ∀ r A, Γ (.root (.free r)) = some A → Δ.ref (.root (.free (img r))) = some A.gc
 
-theorem gImg_item (l : List VarType) (img : ℕ → ℕ) {u : VarSymb} {r : ℕ} (hr : u.rt = .free r)
+/-- For a list, the images of its roots. -/
+theorem gImgOk_ctxOf {l : List VarType} {Δ : Ctx} {img : ℕ → ℕ}
+    (h : ∀ r, r < l.length → Δ.ref (.root (.free (img r))) = some (rootTy l r).gc) :
+    GImgOk (ctxOf l) Δ img := fun r A hA => by
+  have hlt := lt_of_ctxOf_isSome (by rw [hA]; rfl)
+  rw [ctxOf_root_lt hlt] at hA
+  cases hA
+  exact h r hlt
+
+theorem gImg_item (Γ : Ctx) (img : ℕ → ℕ) {u : VarSymb} {r : ℕ} (hr : u.rt = .free r)
     (s : Step) :
-    gImg l img (.step u s) = (VarSymb.root (.free (img r))).ext (gPath (rootTy l r) u.path s) := by
+    gImg Γ img (.step u s) = (VarSymb.root (.free (img r))).ext (gPath (Γ.rootTy r) u.path s) := by
   dsimp only [gImg]
   rw [hr]
 
 /-- ⭐Fresh realisations type the items of the `□` view. -/
-theorem itemOk_gImg (hF : ModalSys.Four = true) {l : List VarType} {Δ : Ctx} {img : ℕ → ℕ}
-    (himg : GImgOk l Δ img) : ItemOk (ctxOf l).boxIn Δ (gImg l img) := by
+theorem itemOk_gImg (hF : ModalSys.Four = true) {Γ : Ctx} [hf : Γ.Flat] {Δ : Ctx} {img : ℕ → ℕ}
+    (himg : GImgOk Γ Δ img) : ItemOk Γ.boxIn Δ (gImg Γ img) := by
   intro v T _ hv
   obtain ⟨u, s, rfl, -, U, hU⟩ := boxIn_item hv
-  obtain ⟨r, hr, hlt, -⟩ := ref_rt hU
-  rw [gImg_item l img hr]
-  exact ref_gItem hF hv hr (himg r hlt)
+  obtain ⟨r, R, hr, hR⟩ := ref_rtC hf hU
+  rw [hr] at hR
+  rw [gImg_item Γ img hr]
+  exact ref_gItem hF hv hr (by rw [Ctx.rootTy_of hR]; exact himg r R hR)
 
 /-- The item map of a witness arrow: `x.dia` to the variable `cx` holding `x`'s content, the rest
     by fresh realisations. -/
-def gImgX (l : List VarType) (img : ℕ → ℕ) (x : VarSymb) (cx : ℕ) (v : VarSymb) : VarSymb :=
-  if v = .step x .dia then .root (.free cx) else gImg l img v
+def gImgX (Γ : Ctx) (img : ℕ → ℕ) (x : VarSymb) (cx : ℕ) (v : VarSymb) : VarSymb :=
+  if v = .step x .dia then .root (.free cx) else gImg Γ img v
 
 /-- ⭐A witness arrow's item map types the items of the `◇_x` view, given `cx` holds `x`'s
     content type. -/
-theorem itemOk_gImgX (hF : ModalSys.Four = true) {l : List VarType} {Δ : Ctx} {img : ℕ → ℕ}
-    {x : VarSymb} {cx : ℕ} {X : VarType} (himg : GImgOk l Δ img)
-    (hx : (ctxOf l).ref x = some (.VTypeDia X)) (hcx : Δ.ref (.root (.free cx)) = some X)
+theorem itemOk_gImgX (hF : ModalSys.Four = true) {Γ : Ctx} [Γ.Flat] {Δ : Ctx} {img : ℕ → ℕ}
+    {x : VarSymb} {cx : ℕ} {X : VarType} (himg : GImgOk Γ Δ img)
+    (hx : Γ.ref x = some (.VTypeDia X)) (hcx : Δ.ref (.root (.free cx)) = some X)
     (hk : ModalSys.keepOpt = false := by keepopt_off) :
-    ItemOk ((ctxOf l).diaIn x) Δ (gImgX l img x cx) := by
+    ItemOk (Γ.diaIn x) Δ (gImgX Γ img x cx) := by
   intro v T hl hv
   by_cases hvx : v = .step x .dia
   · subst hvx
@@ -303,7 +355,7 @@ theorem itemOk_gImgX (hF : ModalSys.Four = true) {l : List VarType} {Δ : Ctx} {
     exact hcx
   · unfold gImgX
     rw [if_neg hvx]
-    have hb : (ctxOf l).boxIn v = some T := by
+    have hb : Γ.boxIn v = some T := by
       match v, hvx with
       | .step u .dia, hvx => exact absurd (by rw [(Ctx.diaIn_dia hv).2.1]) hvx
       | .step u .at, _ =>

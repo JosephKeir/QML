@@ -35,6 +35,11 @@ open BArrow
 
 variable {σ : Signature}
 
+deriving instance Countable for BArrow.Entry
+
+/-- An obligation: a formula over a list of a node's entries. -/
+abbrev OblE (σ : Signature) := Σ l : List Entry, WFF σ (ctxOfE l) 0
+
 namespace GNetSt
 
 /-! ## Extension -/
@@ -42,18 +47,18 @@ namespace GNetSt
 /-- ⭐`N'` extends `N`. -/
 structure Ext (N N' : GNetSt σ) : Prop where
   live : ∀ k, N.Live k → N'.Live k
-  grows : ∀ k, N.Live k → Grows (N.st k) (N'.st k)
+  grows : ∀ k, N.Live k → GGrows (N.st k) (N'.st k)
   kind : ∀ k, N.Live k → N'.kind k = N.kind k
   fcl : ∀ k, N.Live k → N.fcl k <:+ N'.fcl k
-  fmap : ∀ k, N.Live k → ∀ v T, (ctxOf (N.fcl k)).kView (N.kind k) v = some T →
+  fmap : ∀ k, N.Live k → ∀ v T, (ctxOfE (N.fcl k)).kView (N.kind k) v = some T →
     N'.fmap k v = N.fmap k v
   lp : N'.lp = N.lp
-  src : N.hb → Grows N.src N'.src
+  src : N.hb → GGrows N.src N'.src
   hb : N'.hb = N.hb
 
 theorem Ext.refl (N : GNetSt σ) : Ext N N :=
-  ⟨fun _ h => h, fun _ _ => Grows.refl _, fun _ _ => rfl, fun _ _ => List.suffix_refl _,
-    fun _ _ _ _ _ => rfl, rfl, fun _ => Grows.refl _, rfl⟩
+  ⟨fun _ h => h, fun _ _ => GGrows.refl _, fun _ _ => rfl, fun _ _ => List.suffix_refl _,
+    fun _ _ _ _ _ => rfl, rfl, fun _ => GGrows.refl _, rfl⟩
 
 theorem Ext.trans {N N' N'' : GNetSt σ} (h₁ : Ext N N') (h₂ : Ext N' N'') : Ext N N'' where
   live k hk := h₂.live k (h₁.live k hk)
@@ -63,12 +68,12 @@ theorem Ext.trans {N N' N'' : GNetSt σ} (h₁ : Ext N N') (h₂ : Ext N' N'') :
   fmap k hk v T hv := by
     refine (h₂.fmap k (h₁.live k hk) v T ?_).trans (h₁.fmap k hk v T hv)
     rw [h₁.kind k hk]
-    exact ((ctxOf_le_of_suffix (h₁.fcl k hk)).kView _) v T hv
+    exact ((ctxOfE_le_of_suffix (h₁.fcl k hk)).kView _) v T hv
   lp := h₂.lp.trans h₁.lp
   src h := (h₁.src h).trans (h₂.src (by rw [h₁.hb]; exact h))
   hb := h₂.hb.trans h₁.hb
 
-theorem Ext.setSt {N : GNetSt σ} {s : Node} {t : NodeSt σ} (hg : Grows (N.st s) t) :
+theorem Ext.setSt {N : GNetSt σ} {s : Node} {t : GNodeSt σ} (hg : GGrows (N.st s) t) :
     Ext N (N.setSt s t) where
   live k hk := (live_setSt N s t k).mpr hk
   grows k _ := by
@@ -77,30 +82,48 @@ theorem Ext.setSt {N : GNetSt σ} {s : Node} {t : NodeSt σ} (hg : Grows (N.st s
       rw [setSt_self]
       exact hg
     · rw [setSt_ne _ _ hks]
-      exact Grows.refl _
+      exact GGrows.refl _
   kind _ _ := rfl
   fcl _ _ := List.suffix_refl _
   fmap _ _ _ _ _ := rfl
   lp := rfl
-  src _ := Grows.refl _
+  src _ := GGrows.refl _
   hb := rfl
 
 /-- The items of a committed view have older roots than the next variable. -/
-theorem kView_rt_lt {cl : List VarType} {k : Option VarSymb} {u : VarSymb} {s : Step}
-    {T : VarType} (h : (ctxOf cl).kView k (.step u s) = some T) (hkk : KindOk k := by kok) :
+theorem kView_rt_lt {cl : List Entry} {k : Option VarSymb} {u : VarSymb} {s : Step}
+    {T : VarType} (h : (ctxOfE cl).kView k (.step u s) = some T) (hkk : KindOk k := by kok) :
     ¬ u.rt = .free cl.length := by
   obtain ⟨u', s', e, -, U, hU⟩ := kView_item h hkk
   cases e
-  obtain ⟨r, hr, hlt, -⟩ := ref_rt hU
+  obtain ⟨r, hr, hlt, -⟩ := ref_rtE hU
   rw [hr]
   exact fun h => by cases h; omega
 
+/-- Committing the next entry keeps the map on the old view. -/
+theorem grealMap_old {ts tt : GNodeSt σ} {cl : List Entry} {f : VarSymb → LEnt σ}
+    {k : Option VarSymb} {v : VarSymb} {T : VarType} (hv : (ctxOfE cl).kView k v = some T)
+    (hkk : KindOk k) : grealMap ts tt cl f v = f v := by
+  obtain ⟨u, s, rfl, -, -⟩ := kView_item hv hkk
+  cases he : nextE ts.l cl with
+  | decl A => rw [grealMap_decl he]; exact gextF_old (kView_rt_lt hv hkk) s
+  | wit X => rw [grealMap_wit he]
+
+theorem gloopMap_old {t : GNodeSt σ} {cl : List Entry} {f : VarSymb → LEnt σ}
+    {k : Option VarSymb} {v : VarSymb} {T : VarType} (hv : (ctxOfE cl).kView k v = some T)
+    (hkk : KindOk k) :
+    gloopMap t cl f v = f v := by
+  obtain ⟨u, s, rfl, -, -⟩ := kView_item hv hkk
+  cases he : nextE t.l cl with
+  | decl A => rw [gloopMap_decl he]; exact gloopF_old (kView_rt_lt hv hkk) s
+  | wit X => rw [gloopMap_wit he]
+
 /-- Recommitting an edge to an extension of its map extends. -/
-theorem Ext.setFwd {N : GNetSt σ} {k : Node} {A : VarType} {f : VarSymb → LEnt σ}
-    (hf : ∀ v T, (ctxOf (N.fcl k)).kView (N.kind k) v = some T → f v = N.fmap k v) :
-    Ext N (N.setFwd k (A :: N.fcl k) f) where
+theorem Ext.setFwd {N : GNetSt σ} {k : Node} {e : Entry} {f : VarSymb → LEnt σ}
+    (hf : ∀ v T, (ctxOfE (N.fcl k)).kView (N.kind k) v = some T → f v = N.fmap k v) :
+    Ext N (N.setFwd k (e :: N.fcl k) f) where
   live k' hk := (live_setFwd _ _ _ _ k').mpr hk
-  grows _ _ := Grows.refl _
+  grows _ _ := GGrows.refl _
   kind _ _ := rfl
   fcl k' _ := by
     by_cases h : k' = k
@@ -119,17 +142,17 @@ theorem Ext.setFwd {N : GNetSt σ} {k : Node} {A : VarType} {f : VarSymb → LEn
     · change Function.update N.fmap k _ k' v = _
       rw [Function.update_of_ne h]
   lp := rfl
-  src _ := Grows.refl _
+  src _ := GGrows.refl _
   hb := rfl
 
 theorem Ext.newChild {N : GNetSt σ} {s : Node} (hs : N.Live s) (kd : Option VarSymb)
-    (t : NodeSt σ) (f : VarSymb → LEnt σ) : Ext N (N.newChild s kd t f) := by
+    (t : GNodeSt σ) (f : VarSymb → LEnt σ) : Ext N (N.newChild s kd t f) := by
   have hold : ∀ k, N.Live k → k ≠ N.nch s :: s := fun k hk h => not_live_new s (h ▸ hk)
   refine ⟨fun k hk => (live_newChild hs kd t f k).mpr (Or.inl hk), fun k hk => ?_,
-    fun k hk => ?_, fun k hk => ?_, fun k hk v _ _ => ?_, rfl, fun _ => Grows.refl _, rfl⟩
-  · change Grows (N.st k) (Function.update N.st _ t k)
+    fun k hk => ?_, fun k hk => ?_, fun k hk v _ _ => ?_, rfl, fun _ => GGrows.refl _, rfl⟩
+  · change GGrows (N.st k) (Function.update N.st _ t k)
     rw [Function.update_of_ne (hold k hk)]
-    exact Grows.refl _
+    exact GGrows.refl _
   · exact Function.update_of_ne (hold k hk) _ _
   · change N.fcl k <:+ Function.update N.fcl _ _ k
     rw [Function.update_of_ne (hold k hk)]
@@ -149,25 +172,22 @@ theorem Ext.realF
         obtain ⟨-, hV, hS, hT⟩ := hN.flags hl
         obtain ⟨_, hg, _⟩ := gloopStep_ok hF hV hS hT (hN.mcs [] trivial) (hN.loop hl) hlt
         refine (Ext.setSt hg).trans (Ext.setFwd fun v T hv => ?_)
-        obtain ⟨u, s, rfl, -, -⟩ := kView_item hv (hN.kindOk [] trivial)
-        exact gloopF_old (kView_rt_lt hv (hN.kindOk [] trivial)) s
+        exact gloopMap_old hv (hN.kindOk [] trivial)
       · obtain ⟨hb, hlt⟩ := h'
         obtain ⟨_, hg, _⟩ :=
           grealStep_ok hF (hN.srcMcs hb) (hN.mcs [] trivial) (hN.hub hb) hlt
         refine (Ext.setSt hg).trans (Ext.setFwd fun v T hv => ?_)
-        obtain ⟨u, s, rfl, -, -⟩ := kView_item hv (hN.kindOk [] trivial)
-        exact gextF_old (kView_rt_lt hv (hN.kindOk [] trivial)) s
+        exact grealMap_old hv (hN.kindOk [] trivial)
       · exact Ext.refl N
   | c :: p =>
       simp only [GNetSt.realF]
       split_ifs with hlt
       · obtain ⟨_, hg, _⟩ := grealStep_ok hF (hN.mcs p hk.1) (hN.mcs _ hk) (hN.fwd c p hk) hlt
         refine (Ext.setSt hg).trans (Ext.setFwd fun v T hv => ?_)
-        obtain ⟨u, s, rfl, -, -⟩ := kView_item hv (hN.kindOk _ hk)
-        exact gextF_old (kView_rt_lt hv (hN.kindOk _ hk)) s
+        exact grealMap_old hv (hN.kindOk _ hk)
       · exact Ext.refl N
 
-theorem Ext.henk {N : GNetSt σ} (hN : N.Good) {s : Node} (hs : N.Live s) (o : Obl σ) :
+theorem Ext.henk {N : GNetSt σ} (hN : N.Good) {s : Node} (hs : N.Live s) (o : OblE σ) :
     Ext N (N.henk s o) := by
   obtain ⟨l, φ⟩ := o
   simp only [GNetSt.henk]
@@ -177,16 +197,16 @@ theorem Ext.henk {N : GNetSt σ} (hN : N.Good) {s : Node} (hs : N.Live s) (o : O
     | .ex A ψ =>
         simp only
         split_ifs with hmem
-        · exact Ext.setSt (NetSt.henk_grow hM (Theory.Derives.of_mem hmem)).2
+        · exact Ext.setSt (henk_growE hM (Theory.Derives.of_mem hmem)).2
         · exact Ext.refl N
     | .imp (.all A ψ) .bot =>
         simp only
         split_ifs with hmem
         · have hex : Theory.Derives (N.st s).M
-              (.ex A (WFF.mono ((ctxOf_le_of_suffix h).insert _ A) ψ).neg) :=
+              (.ex A (WFF.mono ((ctxOfE_le_of_suffix h).insert _ A) ψ).neg) :=
             ⟨[_], fun x hx => by rw [List.mem_singleton.mp hx]; exact hmem,
               ⟨Proof.exNeg_of_negAll _⟩⟩
-          exact Ext.setSt (NetSt.henk_grow hM hex).2
+          exact Ext.setSt (henk_growE hM hex).2
         · exact Ext.refl N
     | .atom _ => exact Ext.refl N
     | .eq _ _ => exact Ext.refl N
@@ -240,19 +260,19 @@ theorem Ext.henk {N : GNetSt σ} (hN : N.Good) {s : Node} (hs : N.Live s) (o : O
     | .optx _ _ _ _ _ => exact Ext.refl N
   · exact Ext.refl N
 
-theorem Ext.henkSrc {N : GNetSt σ} (hN : N.Good) (s : Node) (o : Obl σ) :
+theorem Ext.henkSrc {N : GNetSt σ} (hN : N.Good) (s : Node) (o : OblE σ) :
     Ext N (N.henkSrc s o) := by
   unfold GNetSt.henkSrc GNetSt.withSrc
   split_ifs with h
   · have hl : ∀ k, ({ N with src := henkT N.src o } : GNetSt σ).Live k ↔ N.Live k :=
       live_of_nch rfl
-    exact ⟨fun k h => (hl k).mpr h, fun _ _ => Grows.refl _, fun _ _ => rfl,
+    exact ⟨fun k h => (hl k).mpr h, fun _ _ => GGrows.refl _, fun _ _ => rfl,
       fun _ _ => List.suffix_refl _, fun _ _ _ _ _ => rfl, rfl,
       fun hb => (henkT_ok (hN.srcMcs hb) o).2, rfl⟩
   · exact Ext.refl N
 
 theorem Ext.mkChild (hF : ModalSys.Four = true) {N : GNetSt σ} {s : Node} (hs : N.Live s)
-    (o : Obl σ) : Ext N (N.mkChild hF s o) := by
+    (o : OblE σ) : Ext N (N.mkChild hF s o) := by
   obtain ⟨l, φ⟩ := o
   simp only [GNetSt.mkChild]
   split_ifs with h
@@ -310,7 +330,7 @@ theorem realF_st_par
 theorem realF_fcl (hF : ModalSys.Four = true) (N : GNetSt σ) (c : ℕ) (p : Node) :
     (N.realF hF (c :: p)).fcl (c :: p) =
       if (N.fcl (c :: p)).length < (N.st p).l.length then
-        nextTy (N.st p).l (N.fcl (c :: p)) :: N.fcl (c :: p)
+        nextE (N.st p).l (N.fcl (c :: p)) :: N.fcl (c :: p)
       else N.fcl (c :: p) := by
   simp only [GNetSt.realF]
   split_ifs
@@ -396,24 +416,24 @@ theorem nch_lift
 
 /-- What a lift does, when it applies. -/
 theorem lift_spec (hF : ModalSys.Four = true) {N : GNetSt σ} {c : ℕ} {p : Node}
-    {l : List VarType} {T : VarType} {a : Ann T} {t : Term σ (ctxOf l) T a}
+    {l : List Entry} {T : VarType} {a : Ann T} {t : Term σ (ctxOfE l) T a}
     (hcl : N.fcl (c :: p) = (N.st p).l) (h : l <:+ (N.st (c :: p)).l) (hl : T.liftable = true)
     (hv : LiftAdm hF ⟨l, T, a, t⟩ ∧
       (ModalSys.Five = true → N.OriginAdm (c :: p) ⟨l, T, a, t⟩)) :
     N.lift hF (c :: p) ⟨l, T, a, t⟩ = ((N.setSt p (liftPar hF (N.st p) (N.st (c :: p))
-        (N.kind (c :: p)) (N.fmap (c :: p)) (Term.mono (ctxOf_le_of_suffix h) t) hl)).setSt
+        (N.kind (c :: p)) (N.fmap (c :: p)) (Term.mono (ctxOfE_le_of_suffix h) t) hl)).setSt
         (c :: p) (liftChild hF (N.st p) (N.st (c :: p)) (N.kind (c :: p)) (N.fmap (c :: p))
-          (Term.mono (ctxOf_le_of_suffix h) t) hl)).setFwd
-      (c :: p) (T :: (N.st p).l)
+          (Term.mono (ctxOfE_le_of_suffix h) t) hl)).setFwd
+      (c :: p) (.decl T :: (N.st p).l)
       (gliftG (N.fmap (c :: p)) T (N.st p).l.length
-        (.inr ⟨(N.st (c :: p)).l, T, a, Term.mono (ctxOf_le_of_suffix h) t⟩)
+        (.inr ⟨(N.st (c :: p)).l, T, a, Term.mono (ctxOfE_le_of_suffix h) t⟩)
         (.free (N.st (c :: p)).l.length)) := by
   simp only [GNetSt.lift, if_pos hcl, dif_pos h, dif_pos hl, if_pos hv]
 
-theorem Ext.withSrc {N : GNetSt σ} {t : NodeSt σ} (hg : N.hb → Grows N.src t) :
+theorem Ext.withSrc {N : GNetSt σ} {t : GNodeSt σ} (hg : N.hb → GGrows N.src t) :
     Ext N (N.withSrc t) :=
   have hl : ∀ k, (N.withSrc t).Live k ↔ N.Live k := live_of_nch rfl
-  ⟨fun k h => (hl k).mpr h, fun _ _ => Grows.refl _, fun _ _ => rfl,
+  ⟨fun k h => (hl k).mpr h, fun _ _ => GGrows.refl _, fun _ _ => rfl,
     fun _ _ => List.suffix_refl _, fun _ _ _ _ _ => rfl, rfl, hg, rfl⟩
 
 theorem Ext.lift
@@ -427,27 +447,27 @@ theorem Ext.lift
         have hd := hN.hub hb
         rw [hcl] at hd
         obtain ⟨-, hgp, -, hgk, -⟩ :=
-          lift_ok hF (Term.mono (ctxOf_le_of_suffix h) t) (VarType.liftable_of_R hl)
+          lift_ok hF (Term.mono (ctxOfE_le_of_suffix h) t) (VarType.liftable_of_R hl)
             (hN.srcMcs hb) (hN.mcs [] trivial) hd
             (fun h₁ _ => Bool.noConfusion (hl.symm.trans h₁))
         have e₁ := Ext.withSrc (N := N) (fun _ => hgp)
         have e₂ := Ext.setSt (N := N.withSrc (liftPar hF N.src (N.st []) none (N.fmap [])
-          (Term.mono (ctxOf_le_of_suffix h) t) (VarType.liftable_of_R hl))) (s := [])
-          (t := liftChild hF N.src (N.st []) none (N.fmap []) (Term.mono (ctxOf_le_of_suffix h) t)
+          (Term.mono (ctxOfE_le_of_suffix h) t) (VarType.liftable_of_R hl))) (s := [])
+          (t := liftChild hF N.src (N.st []) none (N.fmap []) (Term.mono (ctxOfE_le_of_suffix h) t)
             (VarType.liftable_of_R hl)) hgk
         refine e₁.trans (e₂.trans ?_)
         have e₃ := Ext.setFwd (N := (N.withSrc (liftPar hF N.src (N.st []) none (N.fmap [])
-          (Term.mono (ctxOf_le_of_suffix h) t) (VarType.liftable_of_R hl))).setSt []
-            (liftChild hF N.src (N.st []) none (N.fmap []) (Term.mono (ctxOf_le_of_suffix h) t)
-              (VarType.liftable_of_R hl))) (k := []) (A := T)
+          (Term.mono (ctxOfE_le_of_suffix h) t) (VarType.liftable_of_R hl))).setSt []
+            (liftChild hF N.src (N.st []) none (N.fmap []) (Term.mono (ctxOfE_le_of_suffix h) t)
+              (VarType.liftable_of_R hl))) (k := []) (e := .decl T)
           (f := gliftG (N.fmap []) T N.src.l.length
-            (.inr ⟨(N.st []).l, T, a, Term.mono (ctxOf_le_of_suffix h) t⟩)
+            (.inr ⟨(N.st []).l, T, a, Term.mono (ctxOfE_le_of_suffix h) t⟩)
             (.free (N.st []).l.length)) (fun v T' hv => by
-            change (ctxOf (N.fcl [])).kView (N.kind []) v = some T' at hv
+            change (ctxOfE (N.fcl [])).kView (N.kind []) v = some T' at hv
             obtain ⟨u, s, rfl, -, -⟩ := kView_item hv (hN.kindOk [] trivial)
             rw [hcl] at hv
             exact gliftG_old (kView_rt_lt hv (hN.kindOk [] trivial)))
-        change Ext _ (GNetSt.setFwd _ [] (T :: N.fcl []) _) at e₃
+        change Ext _ (GNetSt.setFwd _ [] (.decl T :: N.fcl []) _) at e₃
         rw [hcl] at e₃
         exact e₃
       all_goals exact Ext.refl N
@@ -464,29 +484,30 @@ theorem Ext.lift
             have hd := hN.fwd c p hk
             unfold FwdOk at hd
             rw [hcl] at hd
-            obtain ⟨-, hgp, -, hgk, -⟩ := lift_ok hF (Term.mono (ctxOf_le_of_suffix h) t) hl
+            obtain ⟨-, hgp, -, hgk, -⟩ := lift_ok hF (Term.mono (ctxOfE_le_of_suffix h) t) hl
               (hN.mcs p hk.1) (hN.mcs _ hk) hd
               (fun h₁ h₂ => hN.ax p hk.1 (VarType.axNeed_of hl h₁ h₂))
             have e₁ := Ext.setSt (N := N) hgp
             have e₂ := Ext.setSt (N := N.setSt p (liftPar hF (N.st p) (N.st (c :: p))
-              (N.kind (c :: p)) (N.fmap (c :: p)) (Term.mono (ctxOf_le_of_suffix h) t) hl))
+              (N.kind (c :: p)) (N.fmap (c :: p)) (Term.mono (ctxOfE_le_of_suffix h) t) hl))
               (s := c :: p)
               (t := liftChild hF (N.st p) (N.st (c :: p)) (N.kind (c :: p)) (N.fmap (c :: p))
-                (Term.mono (ctxOf_le_of_suffix h) t) hl)
+                (Term.mono (ctxOfE_le_of_suffix h) t) hl)
               (by rw [setSt_ne _ _ (NetSt.ne_parent c p)]; exact hgk)
             refine e₁.trans (e₂.trans ?_)
             have e₃ := Ext.setFwd (N := (N.setSt p (liftPar hF (N.st p) (N.st (c :: p))
-              (N.kind (c :: p)) (N.fmap (c :: p)) (Term.mono (ctxOf_le_of_suffix h) t) hl)).setSt
+              (N.kind (c :: p)) (N.fmap (c :: p)) (Term.mono (ctxOfE_le_of_suffix h) t) hl)).setSt
               (c :: p) (liftChild hF (N.st p) (N.st (c :: p)) (N.kind (c :: p))
-                (N.fmap (c :: p)) (Term.mono (ctxOf_le_of_suffix h) t) hl)) (k := c :: p) (A := T)
+                (N.fmap (c :: p)) (Term.mono (ctxOfE_le_of_suffix h) t) hl)) (k := c :: p) (e :=
+                    .decl T)
               (f := gliftG (N.fmap (c :: p)) T (N.st p).l.length
-                (.inr ⟨(N.st (c :: p)).l, T, a, Term.mono (ctxOf_le_of_suffix h) t⟩)
+                (.inr ⟨(N.st (c :: p)).l, T, a, Term.mono (ctxOfE_le_of_suffix h) t⟩)
                 (.free (N.st (c :: p)).l.length)) (fun v T' hv => by
-                change (ctxOf (N.fcl (c :: p))).kView (N.kind (c :: p)) v = some T' at hv
+                change (ctxOfE (N.fcl (c :: p))).kView (N.kind (c :: p)) v = some T' at hv
                 obtain ⟨u, s, rfl, -, -⟩ := kView_item hv (hN.kindOk _ ‹_›)
                 rw [hcl] at hv
                 exact gliftG_old (kView_rt_lt hv (hN.kindOk _ ‹_›)))
-            change Ext _ (GNetSt.setFwd _ (c :: p) (T :: N.fcl (c :: p)) _) at e₃
+            change Ext _ (GNetSt.setFwd _ (c :: p) (.decl T :: N.fcl (c :: p)) _) at e₃
             rw [hcl] at e₃
             exact e₃
           · simp only [GNetSt.lift, if_pos hcl, dif_pos h, dif_neg hl]
@@ -500,7 +521,7 @@ theorem Ext.lift
 
 /-- An operation: a Henkin witness or a child for an obligation at a node, realising forward
     along an edge, or lifting a term of a child along its edge. -/
-abbrev GOp (σ : Signature) := (Node × Obl σ) ⊕ (Node × Obl σ) ⊕ Node ⊕ (Node × LTerm σ)
+abbrev GOp (σ : Signature) := (Node × OblE σ) ⊕ (Node × OblE σ) ⊕ Node ⊕ (Node × LTerm σ)
 
 instance : Nonempty (GOp σ) := ⟨.inr (.inr (.inl []))⟩
 
@@ -558,39 +579,39 @@ theorem Ext.applyOp
     · exact Ext.refl N
 
 /-- When the root gets a self-edge: B and the flags, with T off, and `□⊥` refuted. -/
-def LoopOn {l₀ : List VarType} (M₀ : Set (WFF σ (ctxOf l₀) 0)) : Prop :=
-  ModalSys.B = true ∧ LoopFlags ∧ (WFF.box (Γ := ctxOf l₀) .bot).neg ∈ M₀
+def LoopOn {l₀ : List Entry} (M₀ : Set (WFF σ (ctxOfE l₀) 0)) : Prop :=
+  ModalSys.B = true ∧ LoopFlags ∧ (WFF.box (Γ := ctxOfE l₀) .bot).neg ∈ M₀
 
 /-- ⭐**When the tree's root is a hub** (docs, "K45 and KD45 without both lifts: the hub"): the
     flags, and `□⊥` refuted.  The root then holds only the closed sentences `M₀` necessitates, and
     `M₀`'s world is put on top of the cluster afterwards. -/
-def HubOn {l₀ : List VarType} (M₀ : Set (WFF σ (ctxOf l₀) 0)) : Prop :=
-  ModalSys.hubFlags = true ∧ (WFF.box (Γ := ctxOf l₀) .bot).neg ∈ M₀
+def HubOn {l₀ : List Entry} (M₀ : Set (WFF σ (ctxOfE l₀) 0)) : Prop :=
+  ModalSys.hubFlags = true ∧ (WFF.box (Γ := ctxOfE l₀) .bot).neg ∈ M₀
 
 /-- The hub's seed: the closed sentences whose necessity `M₀` holds. -/
-def hubSeed {l₀ : List VarType} (M₀ : Set (WFF σ (ctxOf l₀) 0)) : Set (WFF σ (ctxOf []) 0) :=
-  {φ | WFF.box (WFF.closed (ctxOf l₀).boxIn φ) ∈ M₀}
+def hubSeed {l₀ : List Entry} (M₀ : Set (WFF σ (ctxOfE l₀) 0)) : Set (WFF σ (ctxOfE []) 0) :=
+  {φ | WFF.box (WFF.closed (ctxOfE l₀).boxIn φ) ∈ M₀}
 
-theorem hubSeed_consistent {l₀ : List VarType} {M₀ : Set (WFF σ (ctxOf l₀) 0)}
-    (hM₀ : Theory.IsMCS M₀) (hne : (WFF.box (Γ := ctxOf l₀) .bot).neg ∈ M₀) :
+theorem hubSeed_consistent {l₀ : List Entry} {M₀ : Set (WFF σ (ctxOfE l₀) 0)}
+    (hM₀ : Theory.IsMCS M₀) (hne : (WFF.box (Γ := ctxOfE l₀) .bot).neg ∈ M₀) :
     Theory.Consistent (hubSeed M₀) := by
   rintro ⟨L, hL, ⟨p⟩⟩
-  have q := Proof.K_box (Proof.mono (Ctx.empty_le (ctxOf l₀).boxIn) p)
+  have q := Proof.K_box (Proof.mono (Ctx.empty_le (ctxOfE l₀).boxIn) p)
   refine hM₀.neg_mem_iff.mp hne (hM₀.closed ⟨_, fun x hx => ?_, ⟨q⟩⟩)
   obtain ⟨y, hy, rfl⟩ := List.mem_map.mp hx
   obtain ⟨z, hz, rfl⟩ := List.mem_map.mp hy
   exact hL z hz
 
 /-- The hub: a maximal extension of its seed, over no variables yet. -/
-noncomputable def hubSt {l₀ : List VarType} (M₀ : Set (WFF σ (ctxOf l₀) 0)) : NodeSt σ :=
+noncomputable def hubSt {l₀ : List Entry} (M₀ : Set (WFF σ (ctxOfE l₀) 0)) : GNodeSt σ :=
   ⟨[], complete (hubSeed M₀)⟩
 
-theorem hubSt_mcs {l₀ : List VarType} {M₀ : Set (WFF σ (ctxOf l₀) 0)} (hM₀ : Theory.IsMCS M₀)
+theorem hubSt_mcs {l₀ : List Entry} {M₀ : Set (WFF σ (ctxOfE l₀) 0)} (hM₀ : Theory.IsMCS M₀)
     (h : HubOn M₀) : Theory.IsMCS (hubSt M₀).M :=
   (complete_spec (hubSeed_consistent hM₀ h.2)).2
 
 /-- ⭐The hub holds every necessitated closed sentence. -/
-theorem hubSt_axOk {l₀ : List VarType} {M₀ : Set (WFF σ (ctxOf l₀) 0)} (hM₀ : Theory.IsMCS M₀)
+theorem hubSt_axOk {l₀ : List Entry} {M₀ : Set (WFF σ (ctxOfE l₀) 0)} (hM₀ : Theory.IsMCS M₀)
     (h : HubOn M₀) : AxOk (hubSt M₀).M := by
   refine Or.inl fun ψ hψ => (complete_spec (hubSeed_consistent hM₀ h.2)).1 ?_
   change WFF.box (WFF.mono _ (WFF.mono _ ψ)) ∈ M₀
@@ -598,13 +619,13 @@ theorem hubSt_axOk {l₀ : List VarType} {M₀ : Set (WFF σ (ctxOf l₀) 0)} (h
   exact mem_box_of_necThm hM₀ hψ
 
 /-- ⭐The hub's edge from the world asked about, with nothing committed yet. -/
-theorem hubSt_fwd {l₀ : List VarType} {M₀ : Set (WFF σ (ctxOf l₀) 0)} (hM₀ : Theory.IsMCS M₀)
+theorem hubSt_fwd {l₀ : List Entry} {M₀ : Set (WFF σ (ctxOfE l₀) 0)} (hM₀ : Theory.IsMCS M₀)
     (h : HubOn M₀) (f : VarSymb → LEnt σ) : FwdData ⟨l₀, M₀⟩ (hubSt M₀) none [] f := by
-  have hf : EntOk ((ctxOf []).kView none) (ctxOf (hubSt M₀).l) f := fun v T _ hv => by
-    rw [show (ctxOf []).kView none v = none from boxIn_empty v] at hv
+  have hf : EntOk ((ctxOfE []).kView none) (ctxOfE (hubSt M₀).l) f := fun v T _ hv => by
+    rw [show (ctxOfE []).kView none v = none from boxIn_empty v] at hv
     cases hv
   refine ⟨List.nil_suffix, kDecl_none _, hf, fun ψ hψ => ?_⟩
-  have hψ' : WFF.mono (ctxOf_le_of_suffix List.nil_suffix) (.box ψ) ∈ M₀ := hψ
+  have hψ' : WFF.mono (ctxOfE_le_of_suffix List.nil_suffix) (.box ψ) ∈ M₀ := hψ
   rw [eq_closed_boxIn_empty ψ] at hψ' ⊢
   rw [WFF.closed, WFF.subst_mono_empty _ (Ctx.empty_le _)]
   change WFF.box (WFF.mono _ (WFF.mono _ _)) ∈ M₀ at hψ'
@@ -616,7 +637,7 @@ theorem hubSt_fwd {l₀ : List VarType} {M₀ : Set (WFF σ (ctxOf l₀) 0)} (hM
 
 open Classical in
 /-- The network of one world with theory `M₀`, or, with `HubOn M₀`, of the hub. -/
-noncomputable def init {l₀ : List VarType} (M₀ : Set (WFF σ (ctxOf l₀) 0)) : GNetSt σ where
+noncomputable def init {l₀ : List Entry} (M₀ : Set (WFF σ (ctxOfE l₀) 0)) : GNetSt σ where
   st := fun _ => if HubOn M₀ then hubSt M₀ else ⟨l₀, M₀⟩
   nch := fun _ => 0
   kind := fun _ => none
@@ -626,31 +647,31 @@ noncomputable def init {l₀ : List VarType} (M₀ : Set (WFF σ (ctxOf l₀) 0)
   src := ⟨l₀, M₀⟩
   hb := HubOn M₀
 
-theorem init_live {l₀ : List VarType} {M₀ : Set (WFF σ (ctxOf l₀) 0)} :
+theorem init_live {l₀ : List Entry} {M₀ : Set (WFF σ (ctxOfE l₀) 0)} :
     ∀ {k : Node}, (init M₀).Live k → k = []
   | [], _ => rfl
   | _ :: _, h => absurd h.2 (Nat.not_lt_zero _)
 
-theorem init_st_hub {l₀ : List VarType} {M₀ : Set (WFF σ (ctxOf l₀) 0)} (h : HubOn M₀)
+theorem init_st_hub {l₀ : List Entry} {M₀ : Set (WFF σ (ctxOfE l₀) 0)} (h : HubOn M₀)
     (s : Node) : (init M₀).st s = hubSt M₀ :=
   if_pos h
 
-theorem init_st {l₀ : List VarType} {M₀ : Set (WFF σ (ctxOf l₀) 0)} (h : ¬ HubOn M₀)
+theorem init_st {l₀ : List Entry} {M₀ : Set (WFF σ (ctxOfE l₀) 0)} (h : ¬ HubOn M₀)
     (s : Node) : (init M₀).st s = ⟨l₀, M₀⟩ :=
   if_neg h
 
 /-- With B on the root is no hub. -/
-theorem not_hubOn_of_B {l₀ : List VarType} {M₀ : Set (WFF σ (ctxOf l₀) 0)}
+theorem not_hubOn_of_B {l₀ : List Entry} {M₀ : Set (WFF σ (ctxOfE l₀) 0)}
     (hB : ModalSys.B = true) : ¬ HubOn M₀ := fun h => by
   have := h.1
   simp [ModalSys.hubFlags, hB] at this
 
-theorem not_hubOn_of_flags {l₀ : List VarType} {M₀ : Set (WFF σ (ctxOf l₀) 0)}
+theorem not_hubOn_of_flags {l₀ : List Entry} {M₀ : Set (WFF σ (ctxOfE l₀) 0)}
     (h : ModalSys.hubFlags = false) : ¬ HubOn M₀ := fun hh =>
   Bool.false_ne_true (h.symm.trans hh.1)
 
-theorem Good.init (hF : ModalSys.Four = true) {l₀ : List VarType}
-    {M₀ : Set (WFF σ (ctxOf l₀) 0)} (h : Theory.IsMCS M₀) : (init M₀).Good := by
+theorem Good.init (hF : ModalSys.Four = true) {l₀ : List Entry}
+    {M₀ : Set (WFF σ (ctxOfE l₀) 0)} (h : Theory.IsMCS M₀) : (init M₀).Good := by
   refine ⟨fun s _ => ?_, fun _ _ hk => absurd (init_live hk) (by simp), rfl, fun hl => hl.2.1,
     fun hl => ?_, fun s _ hn => ?_, fun _ => h, fun hh => ?_,
     fun hh hl => not_hubOn_of_B hl.1 hh⟩
@@ -697,27 +718,27 @@ theorem gsched_after (o : GNetSt.GOp σ) (m : ℕ) : ∃ n, m ≤ n ∧ gsched n
   simp [gsched, Nat.unpair_pair, he]
 
 /-- ⭐The chain of growing trees from a root theory `M₀`. -/
-noncomputable def gnet (hF : ModalSys.Four = true) {l₀ : List VarType}
-    (M₀ : Set (WFF σ (ctxOf l₀) 0)) : ℕ → GNetSt σ
+noncomputable def gnet (hF : ModalSys.Four = true) {l₀ : List Entry}
+    (M₀ : Set (WFF σ (ctxOfE l₀) 0)) : ℕ → GNetSt σ
   | 0 => GNetSt.init M₀
   | n + 1 => (gnet hF M₀ n).applyOp hF (gsched n)
 
 /-- ⭐Every network of the chain is good. -/
-theorem good_gnet (hF : ModalSys.Four = true) {l₀ : List VarType}
-    {M₀ : Set (WFF σ (ctxOf l₀) 0)} (h : Theory.IsMCS M₀) : ∀ n, (gnet hF M₀ n).Good
+theorem good_gnet (hF : ModalSys.Four = true) {l₀ : List Entry}
+    {M₀ : Set (WFF σ (ctxOfE l₀) 0)} (h : Theory.IsMCS M₀) : ∀ n, (gnet hF M₀ n).Good
   | 0 => GNetSt.Good.init hF h
   | n + 1 => (good_gnet hF h n).applyOp hF (gsched n)
 
 /-- ⭐Along the chain, later networks extend earlier ones. -/
-theorem ext_gnet (hF : ModalSys.Four = true) {l₀ : List VarType}
-    {M₀ : Set (WFF σ (ctxOf l₀) 0)} (h : Theory.IsMCS M₀) {n m : ℕ} (hnm : n ≤ m) :
+theorem ext_gnet (hF : ModalSys.Four = true) {l₀ : List Entry}
+    {M₀ : Set (WFF σ (ctxOfE l₀) 0)} (h : Theory.IsMCS M₀) {n m : ℕ} (hnm : n ≤ m) :
     GNetSt.Ext (gnet hF M₀ n) (gnet hF M₀ m) := by
   induction hnm with
   | refl => exact GNetSt.Ext.refl _
   | step _ ih => exact ih.trans (GNetSt.Ext.applyOp hF (good_gnet hF h _) _)
 
-theorem gnet_succ_of (hF : ModalSys.Four = true) {l₀ : List VarType}
-    {M₀ : Set (WFF σ (ctxOf l₀) 0)} {n : ℕ} {o : GNetSt.GOp σ} (h : gsched n = o) :
+theorem gnet_succ_of (hF : ModalSys.Four = true) {l₀ : List Entry}
+    {M₀ : Set (WFF σ (ctxOfE l₀) 0)} {n : ℕ} {o : GNetSt.GOp σ} (h : gsched n = o) :
     gnet hF M₀ (n + 1) = (gnet hF M₀ n).applyOp hF o := by
   rw [← h]
   rfl

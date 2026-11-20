@@ -61,7 +61,7 @@ namespace GArrow
 open BArrow
 
 variable {σ : Signature} [Countable σ.FuncSyms] [Countable σ.RelSyms]
-  {hF : ModalSys.Four = true} {l₀ : List VarType} {M₀ : Set (WFF σ (ctxOf l₀) 0)}
+  {hF : ModalSys.Four = true} {l₀ : List Entry} {M₀ : Set (WFF σ (ctxOfE l₀) 0)}
 
 /-! ## Leaves -/
 
@@ -84,14 +84,12 @@ theorem allL_isFam_of_wf {s : GW hF M₀} :
       | .root _ _, h₁ => exact absurd ((Arrows.Leaf.wf_root _ _).mp h₁).2 (by simp)
       | .fam _, _ => trivial
 
-theorem ctxOf_step : ∀ (l : List VarType) (v : VarSymb) (st : Step), ctxOf l (.step v st) = none
-  | [], _, _ => rfl
-  | A :: l, v, st => by
-      rw [ctxOf_cons]
-      rw [Ctx.insert_apply, if_neg (by simp)]
-      split_ifs
-      · rfl
-      · exact ctxOf_step l v st
+theorem ctxOf_step (l : List Entry) (v : VarSymb) (st : Step) : ctxOfE l (.step v st) = none := by
+  cases h : ctxOfE l (.step v st) with
+  | none => rfl
+  | some T =>
+      obtain ⟨r, e, -⟩ := ctxOfE_decl h
+      cases e
 
 /-- The kept witness of an address whose kept item is an address is that address. -/
 theorem wit_of_inl {t : GW hF M₀} {x y : VarSymb} (hx : PPath x.path)

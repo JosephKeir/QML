@@ -27,7 +27,7 @@ namespace GArrow
 open BArrow
 
 variable {σ : Signature} [Countable σ.FuncSyms] [Countable σ.RelSyms]
-  {hF : ModalSys.Four = true} {l₀ : List VarType} {M₀ : Set (WFF σ (ctxOf l₀) 0)}
+  {hF : ModalSys.Four = true} {l₀ : List Entry} {M₀ : Set (WFF σ (ctxOfE l₀) 0)}
 
 variable {hM₀ : Theory.IsMCS M₀}
 
@@ -77,24 +77,23 @@ theorem gkeep_edge (hV : ModalSys.Five = false) {T : VarType} (hl : T.liftable =
           obtain ⟨i, r, hr, hroot, L, hL, hfm, hLsuf⟩ := gllift hM₀ ⟨c, hc⟩ j
             (GArrow.boxTuple (σ := σ) hF (glat t j)).2.2.2 (by simpa [VarType.liftable] using hl)
             (liftAdm_boxTuple hF _) hV
-          have hR : (ctxOf (glat s i)).ref (.root (.free r)) =
+          have hR : (ctxOfE (glat s i)).ref (.root (.free r)) =
               some (.VTypeBox (itemsTy (boxItems (glat t j)))) := by
-            rw [Ctx.ref_nonproj _ rfl, ctxOf_root_lt hr, hroot]
-            rfl
+            exact (Ctx.ref_nonproj _ rfl).trans (Ctx.root_of_rootTy hroot (fun h => by cases h))
           refine ⟨grden hM₀ s i (Ctx.Le.refl _) (.boxtm
             (Term.subst (pullBoxIdx (glat t j) (.root (.free r)))
               (pullBoxS (glat t j) (.root (.free r))) (ok_pullBoxS hF hR)
               (coh_pullBoxS hF hR) b)), gdefinable_rden _ _, ?_⟩
           rw [← grden_applyG]
           change grden hM₀ s i (Ctx.Le.refl _) (.boxtm (.boxtm
-            (Term.shift (Ctx.shifts_boxIn_boxIn hF (ctxOf (glat s i))) _))) _ = _
+            (Term.shift (Ctx.shifts_boxIn_boxIn hF (ctxOfE (glat s i))) _))) _ = _
           rw [grden_boxtm_path (Ctx.Le.refl _) _ t _ [c] hc (pathOk_cons), Term.mono_refl]
-          have hle : (ctxOf (glat t j)).Le (ctxOf (glat t (glstg s t i))) :=
-            (ctxOf_le_of_suffix hL).trans (ctxOf_le_of_suffix hLsuf)
-          have hat : (eS σ (ctxOf (glat t (glstg s t i))) (fmapL hF M₀ t.1)).at
+          have hle : (ctxOfE (glat t j)).Le (ctxOfE (glat t (glstg s t i))) :=
+            (ctxOfE_le_of_suffix hL).trans (ctxOfE_le_of_suffix hLsuf)
+          have hat : (eS σ (ctxOfE (glat t (glstg s t i))) (fmapL hF M₀ t.1)).at
               (.step (.root (.free r)) .keep) =
                 .tm (Term.mono hle (GArrow.boxTuple (σ := σ) hF (glat t j)).2.2.2) := by
-            rw [Subst.at_nonproj _ rfl, eS_item _ rfl, hfm, entOf_tm (ctxOf_le_of_suffix hLsuf),
+            rw [Subst.at_nonproj _ rfl, eS_item _ rfl, hfm, entOf_tm (ctxOfE_le_of_suffix hLsuf),
               Term.mono_mono]
           refine (grden_sigma (Ctx.Le.refl _)
             (sig_boxtm (subst_shift_pullBox hF hle hR _ (ok_eS_kView (gentOk_box hM₀ ⟨c, hc⟩ i))
@@ -115,44 +114,44 @@ theorem gkeep_edge (hV : ModalSys.Five = false) {T : VarType} (hl : T.liftable =
               (GArrow.boxTuple (σ := σ) hF (glat t j)).2.2.2
               (by simp [VarType.liftable, GArrow.boxTuple, ModalSys.fourL, hS])
               (liftAdm_boxTuple hF _) hV
-            have hX : (ctxOf (glat s (max i₁ i₂))).ref (.root (.free x)) = some (.VTypeDia Z) :=
+            have hX : (ctxOfE (glat s (max i₁ i₂))).ref (.root (.free x)) = some (.VTypeDia Z) :=
               ((gw hM₀ s).le (le_max_left i₁ i₂)).ref
-                (show (ctxOf (glat s i₁)).ref (.root (.free x)) = some (.VTypeDia Z) by
-                  rw [Ctx.ref_nonproj _ rfl, ctxOf_root_lt hx₁, hroot₁]
-                  rfl)
-            have hR : (ctxOf (glat s (max i₁ i₂))).ref (.root (.free r)) =
+                (show (ctxOfE (glat s i₁)).ref (.root (.free x)) = some (.VTypeDia Z) by
+                  exact (Ctx.ref_nonproj _ rfl).trans (Ctx.root_of_rootTy hroot₁ (fun h => by cases
+                      h)))
+            have hR : (ctxOfE (glat s (max i₁ i₂))).ref (.root (.free r)) =
                 some (.VTypeBox (itemsTy (boxItems (glat t j)))) :=
               ((gw hM₀ s).le (le_max_right i₁ i₂)).ref
-                (show (ctxOf (glat s i₂)).ref (.root (.free r)) =
+                (show (ctxOfE (glat s i₂)).ref (.root (.free r)) =
                     some (.VTypeBox (itemsTy (boxItems (glat t j)))) by
-                  rw [Ctx.ref_nonproj _ rfl, ctxOf_root_lt hr₂, hroot₂]
-                  rfl)
+                  exact (Ctx.ref_nonproj _ rfl).trans (Ctx.root_of_rootTy hroot₂ (fun h => by cases
+                      h)))
             refine ⟨grden hM₀ s (max i₁ i₂) (Ctx.Le.refl _) (.diatm (.root (.free x)) ⟨_, hX⟩
               (Term.subst (pullDIdx (glat t j) z (.root (.free x)) (.root (.free r)))
                 (pullD (glat t j) z (.root (.free x)) (.root (.free r))) (ok_pullD hF hzZ hX hR)
                 (coh_pullD hF hzZ hX hR) u')), gdefinable_rden _ _, ?_⟩
             rw [← grden_applyG]
             change grden hM₀ s _ (Ctx.Le.refl _) (.boxtm (.diatm _ _
-              (Term.shift (Ctx.shifts_diaIn_keep hF (ctxOf (glat s (max i₁ i₂))) _) _))) _ = _
+              (Term.shift (Ctx.shifts_diaIn_keep hF (ctxOfE (glat s (max i₁ i₂))) _) _))) _ = _
             rw [grden_boxtm_path (Ctx.Le.refl _) _ t _ [c] hc (pathOk_cons), Term.mono_refl]
-            have hst₁ : (ctxOf (glat t (glstg s t i₁))).Le
-                (ctxOf (glat t (glstg s t (max i₁ i₂)))) :=
+            have hst₁ : (ctxOfE (glat t (glstg s t i₁))).Le
+                (ctxOfE (glat t (glstg s t (max i₁ i₂)))) :=
               (gw hM₀ t).le (glstg_monotone hM₀ ⟨c, hc⟩ (le_max_left i₁ i₂))
-            have hst₂ : (ctxOf (glat t (glstg s t i₂))).Le
-                (ctxOf (glat t (glstg s t (max i₁ i₂)))) :=
+            have hst₂ : (ctxOfE (glat t (glstg s t i₂))).Le
+                (ctxOfE (glat t (glstg s t (max i₁ i₂)))) :=
               (gw hM₀ t).le (glstg_monotone hM₀ ⟨c, hc⟩ (le_max_right i₁ i₂))
-            have hle : (ctxOf (glat t j)).Le (ctxOf (glat t (glstg s t (max i₁ i₂)))) :=
-              (ctxOf_le_of_suffix hL₁).trans ((ctxOf_le_of_suffix hLsuf₁).trans hst₁)
-            have hatx : (eS σ (ctxOf (glat t (glstg s t (max i₁ i₂)))) (fmapL hF M₀ t.1)).at
+            have hle : (ctxOfE (glat t j)).Le (ctxOfE (glat t (glstg s t (max i₁ i₂)))) :=
+              (ctxOfE_le_of_suffix hL₁).trans ((ctxOfE_le_of_suffix hLsuf₁).trans hst₁)
+            have hatx : (eS σ (ctxOfE (glat t (glstg s t (max i₁ i₂)))) (fmapL hF M₀ t.1)).at
                 (.step (.root (.free x)) .keep) =
                   .tm (Term.mono hle (GArrow.etaTerm (σ := σ) (glat t j) z Z hzZ).2.2.2) := by
               rw [Subst.at_nonproj _ rfl, eS_item _ rfl, hfm₁,
-                entOf_tm ((ctxOf_le_of_suffix hLsuf₁).trans hst₁), Term.mono_mono]
-            have hatr : (eS σ (ctxOf (glat t (glstg s t (max i₁ i₂)))) (fmapL hF M₀ t.1)).at
+                entOf_tm ((ctxOfE_le_of_suffix hLsuf₁).trans hst₁), Term.mono_mono]
+            have hatr : (eS σ (ctxOfE (glat t (glstg s t (max i₁ i₂)))) (fmapL hF M₀ t.1)).at
                 (.step (.root (.free r)) .keep) =
                   .tm (Term.mono hle (GArrow.boxTuple (σ := σ) hF (glat t j)).2.2.2) := by
               rw [Subst.at_nonproj _ rfl, eS_item _ rfl, hfm₂,
-                entOf_tm ((ctxOf_le_of_suffix hLsuf₂).trans hst₂), Term.mono_mono]
+                entOf_tm ((ctxOfE_le_of_suffix hLsuf₂).trans hst₂), Term.mono_mono]
             refine (grden_sigma (Ctx.Le.refl _)
               (subst_shift_pullD hF hle hzZ hX hR _ _ _ hatx hatr u')).trans ?_
             rw [grden_mono]
@@ -161,24 +160,23 @@ theorem gkeep_edge (hV : ModalSys.Five = false) {T : VarType} (hl : T.liftable =
           obtain ⟨i, r, hr, hroot, L, hL, hfm, hLsuf⟩ := gllift hM₀ ⟨c, hc⟩ j
             (GArrow.viewTuple (σ := σ) hF (glat t j) z Z hzZ).2.2.2
             (by simpa [VarType.liftable] using hl) hvt hV
-          have hR : (ctxOf (glat s i)).ref (.root (.free r)) =
+          have hR : (ctxOfE (glat s i)).ref (.root (.free r)) =
               some (.VTypeDia (.VTypeProd Z (itemsTy (boxItems (glat t j))))) := by
-            rw [Ctx.ref_nonproj _ rfl, ctxOf_root_lt hr, hroot]
-            rfl
+            exact (Ctx.ref_nonproj _ rfl).trans (Ctx.root_of_rootTy hroot (fun h => by cases h))
           refine ⟨grden hM₀ s i (Ctx.Le.refl _) (.diatm (.root (.free r)) ⟨_, hR⟩
             (Term.subst (pullIdx (glat t j) z (.root (.free r)))
               (pullS (glat t j) z (.root (.free r))) (ok_pullS hF hzZ hR)
               (coh_pullS hF hzZ hR) u')), gdefinable_rden _ _, ?_⟩
           rw [← grden_applyG]
           change grden hM₀ s i (Ctx.Le.refl _) (.boxtm (.diatm _ _
-            (Term.shift (Ctx.shifts_diaIn_keep hF (ctxOf (glat s i)) _) _))) _ = _
+            (Term.shift (Ctx.shifts_diaIn_keep hF (ctxOfE (glat s i)) _) _))) _ = _
           rw [grden_boxtm_path (Ctx.Le.refl _) _ t _ [c] hc (pathOk_cons), Term.mono_refl]
-          have hle : (ctxOf (glat t j)).Le (ctxOf (glat t (glstg s t i))) :=
-            (ctxOf_le_of_suffix hL).trans (ctxOf_le_of_suffix hLsuf)
-          have hat : (eS σ (ctxOf (glat t (glstg s t i))) (fmapL hF M₀ t.1)).at
+          have hle : (ctxOfE (glat t j)).Le (ctxOfE (glat t (glstg s t i))) :=
+            (ctxOfE_le_of_suffix hL).trans (ctxOfE_le_of_suffix hLsuf)
+          have hat : (eS σ (ctxOfE (glat t (glstg s t i))) (fmapL hF M₀ t.1)).at
               (.step (.root (.free r)) .keep) =
                 .tm (Term.mono hle (GArrow.viewTuple (σ := σ) hF (glat t j) z Z hzZ).2.2.2) := by
-            rw [Subst.at_nonproj _ rfl, eS_item _ rfl, hfm, entOf_tm (ctxOf_le_of_suffix hLsuf),
+            rw [Subst.at_nonproj _ rfl, eS_item _ rfl, hfm, entOf_tm (ctxOfE_le_of_suffix hLsuf),
               Term.mono_mono]
           refine (grden_sigma (Ctx.Le.refl _) (subst_shift_pullS hF hle hzZ hR _ _ _ hat u')).trans
             ?_

@@ -30,10 +30,10 @@ variable {σ : Signature} [Countable σ.FuncSyms] [Countable σ.RelSyms]
 /-- ⭐⭐**The cluster model over a maximal consistent theory**: its root satisfies, at its first
     stage, exactly its theory, which contains `M₀`. -/
 theorem exists_canonC (hF : ModalSys.Four = true) (hX : CluFlags)
-    {l₀ : List VarType}
-    {M₀ : Set (WFF σ (ctxOf l₀) 0)} (hM₀ : Theory.IsMCS M₀) (hnh : ¬ GNetSt.HubOn M₀) :
-    ∃ hle : (ctxOf l₀).Le (ctxOf (glat (groot hF M₀) 0)),
-      (∀ φ : WFF σ (ctxOf (glat (groot hF M₀) 0)) 0,
+    {l₀ : List Entry}
+    {M₀ : Set (WFF σ (ctxOfE l₀) 0)} (hM₀ : Theory.IsMCS M₀) (hnh : ¬ GNetSt.HubOn M₀) :
+    ∃ hle : (ctxOfE l₀).Le (ctxOfE (glat (groot hF M₀) 0)),
+      (∀ φ : WFF σ (ctxOfE (glat (groot hF M₀) 0)) 0,
         (cmodel hF hM₀ hX).sat (ccanonEnv hM₀ hX (groot hF M₀) 0) φ ↔
           φ ∈ (gw hM₀ (groot hF M₀)).M 0) ∧
       ∀ ψ ∈ M₀, WFF.mono hle ψ ∈ (gw hM₀ (groot hF M₀)).M 0 := by
@@ -41,7 +41,7 @@ theorem exists_canonC (hF : ModalSys.Four = true) (hX : CluFlags)
     GNetSt.init_st hnh []
   have hg := (ext_gnet hF hM₀ (Nat.zero_le (gbirth hF M₀ (groot hF M₀).2 + 0))).grows [] trivial
   rw [hst] at hg
-  exact ⟨ctxOf_le_of_suffix hg.suf, ctruth hX (groot hF M₀) 0, fun ψ hψ => hg.sub ψ hψ⟩
+  exact ⟨ctxOfE_le_of_suffix hg.suf, ctruth hX (groot hF M₀) 0, fun ψ hψ => hg.sub ψ hψ⟩
 
 /-- Model existence at a world language: the cluster model over a maximal consistent extension
     satisfies the set at its root, or, with the hub, the cone over it at its apex
@@ -49,8 +49,8 @@ theorem exists_canonC (hF : ModalSys.Four = true) (hX : CluFlags)
     is incomplete as ruled (docs, "K45 and KD45 without both lifts: the hub", 6). -/
 theorem model_existenceC_ctxOf (hF : ModalSys.Four = true) (hX : CluFlags)
     (hNH : ModalSys.hubFlags = true → ModalSys.FiveStrong = true → ModalSys.FourStrong = true)
-    {l₀ : List VarType}
-    {S : Set (WFF σ (ctxOf l₀) 0)} (hS : WFF.SetConsistent S) : WFF.SetSatisfiable S := by
+    {l₀ : List Entry}
+    {S : Set (WFF σ (ctxOfE l₀) 0)} (hS : WFF.SetConsistent S) : WFF.SetSatisfiable S := by
   obtain ⟨hSM, hM₀⟩ := complete_spec (setConsistent_iff.mp hS)
   by_cases hh : GNetSt.HubOn (complete S)
   · exact ⟨hubCone hF hM₀ hX hh (hNH hh.1), Model.ConeData.cone_indInvariant _ _ _ _ _, none,

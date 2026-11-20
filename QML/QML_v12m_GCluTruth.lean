@@ -22,7 +22,7 @@ namespace GArrow
 open BArrow
 
 variable {σ : Signature} [Countable σ.FuncSyms] [Countable σ.RelSyms]
-  {hF : ModalSys.Four = true} {l₀ : List VarType} {M₀ : Set (WFF σ (ctxOf l₀) 0)}
+  {hF : ModalSys.Four = true} {l₀ : List Entry} {M₀ : Set (WFF σ (ctxOfE l₀) 0)}
 
 variable (hM₀ : Theory.IsMCS M₀)
 
@@ -33,7 +33,7 @@ variable {hM₀}
 /-- ⭐At a `◇`-free type `cInd` is equality (`BData.ind_eq_of_diaFree`). -/
 theorem cind_eq_of_diaFree (hX : CluFlags) {s : GW hF M₀} {A : VarType} (hA : A.diaFree = true)
     {o o' : (cframe hF hM₀ hX).Dom A s}
-    (IH : ∀ (K : ℕ) (u u' : Term σ (ctxOf (glat s K)) A (Ann.eta (.root (.bnd 0)) A)),
+    (IH : ∀ (K : ℕ) (u u' : Term σ (ctxOfE (glat s K)) A (Ann.eta (.root (.bnd 0)) A)),
       (eqRec A u u' : WFF σ _ 0) ∈ (gw hM₀ s).M K →
         (cmodel hF hM₀ hX).sat (ccanonEnv hM₀ hX s K) (eqRec A u u' : WFF σ _ 0))
     (h : cInd hM₀ hX o o') : o = o' := by
@@ -64,9 +64,9 @@ theorem cind_eq_of_diaFree (hX : CluFlags) {s : GW hF M₀} {A : VarType} (hA : 
     were the atom not in the theory, `back_ret` would give a value `g ≠ t` that the leg brings
     home; the atom's round trip brings it home as `t`; `Ind` is equality. -/
 theorem mem_back_of_sat_diaFreeC (hX : CluFlags) (hS : ModalSys.BStrong = true) {s : GW hF M₀}
-    {i : ℕ} (O : OutLeg (ctxOf (glat s i))) {A : VarType} (hA : A.diaFree = true) {a₀ : Ann A}
-    (bd : Term σ O.view.boxIn A a₀) {a : Ann A} (t : Term σ (ctxOf (glat s i)) A a)
-    (IH : ∀ (K : ℕ) (φ : WFF σ (ctxOf (glat s K)) 0),
+    {i : ℕ} (O : OutLeg (ctxOfE (glat s i))) {A : VarType} (hA : A.diaFree = true) {a₀ : Ann A}
+    (bd : Term σ O.view.boxIn A a₀) {a : Ann A} (t : Term σ (ctxOfE (glat s i)) A a)
+    (IH : ∀ (K : ℕ) (φ : WFF σ (ctxOfE (glat s K)) 0),
       φ.size < (O.back hS bd t : WFF σ _ 0).size →
         ((cmodel hF hM₀ hX).sat (ccanonEnv hM₀ hX s K) φ ↔ φ ∈ (gw hM₀ s).M K))
     (h : (cmodel hF hM₀ hX).sat (ccanonEnv hM₀ hX s i) (O.back hS bd t : WFF σ _ 0)) :
@@ -83,7 +83,7 @@ theorem mem_back_of_sat_diaFreeC (hX : CluFlags) (hS : ModalSys.BStrong = true) 
     cind_eq_of_diaFree hX hA (fun K u u' hm => (IH K _ (by rw [WFF.size_eqRec]; omega)).mpr hm)
       (hxy.1 hT)
   by_contra hnot
-  have hc : (ctxOf (glat s i)).RootFresh (.free (glat s i).length) := ctxOf_fresh le_rfl
+  have hc : (ctxOfE (glat s i)).RootFresh (.free (glat s i).length) := ctxOfE_fresh le_rfl
   have hall : WFF.backRetAll hS O hA bd t _ hc ∉ (gw hM₀ s).M i := fun hm =>
     hnot (BWorld.mem_of_provable (Δ := [_, _]) (fun ψ hψ => by
       rcases List.mem_cons.mp hψ with rfl | hψ
@@ -130,14 +130,14 @@ theorem mem_back_of_sat_diaFreeC (hX : CluFlags) (hS : ModalSys.BStrong = true) 
     hypothesis puts `eqRec` of carriers and of values in the theory, and `back_eqC`, `back_eq` move
     the atom to ours. -/
 theorem mem_back_of_sat_necC (hX : CluFlags) (hS : ModalSys.BStrong = true) {s : GW hF M₀}
-    {i : ℕ} {A : VarType} {a₀ : Ann A} (bd : Term σ (ctxOf (glat s i)).boxIn.boxIn A a₀)
-    {a : Ann A} (t : Term σ (ctxOf (glat s i)) A a)
-    (IH : ∀ (K : ℕ) (φ : WFF σ (ctxOf (glat s K)) 0),
-      φ.size < ((OutLeg.nec : OutLeg (ctxOf (glat s i))).back hS bd t : WFF σ _ 0).size →
+    {i : ℕ} {A : VarType} {a₀ : Ann A} (bd : Term σ (ctxOfE (glat s i)).boxIn.boxIn A a₀)
+    {a : Ann A} (t : Term σ (ctxOfE (glat s i)) A a)
+    (IH : ∀ (K : ℕ) (φ : WFF σ (ctxOfE (glat s K)) 0),
+      φ.size < ((OutLeg.nec : OutLeg (ctxOfE (glat s i))).back hS bd t : WFF σ _ 0).size →
         ((cmodel hF hM₀ hX).sat (ccanonEnv hM₀ hX s K) φ ↔ φ ∈ (gw hM₀ s).M K))
     (h : (cmodel hF hM₀ hX).sat (ccanonEnv hM₀ hX s i)
-      ((OutLeg.nec : OutLeg (ctxOf (glat s i))).back hS bd t : WFF σ _ 0)) :
-    ((OutLeg.nec : OutLeg (ctxOf (glat s i))).back hS bd t : WFF σ _ 0) ∈ (gw hM₀ s).M i := by
+      ((OutLeg.nec : OutLeg (ctxOfE (glat s i))).back hS bd t : WFF σ _ 0)) :
+    ((OutLeg.nec : OutLeg (ctxOfE (glat s i))).back hS bd t : WFF σ _ 0) ∈ (gw hM₀ s).M i := by
   have hT := hX.bT hS
   have hSh : ModalSys.shaped = true := ModalSys.shaped_of_T hT
   by_cases hA : A.diaFree = true
@@ -203,8 +203,8 @@ theorem mem_back_of_sat_necC (hX : CluFlags) (hS : ModalSys.BStrong = true) {s :
 
 /-- One shape at two stages means one annotation (`ann_eq_of_crawShape`). -/
 theorem ann_eq_of_crawShapeL (hX : CluFlags) (hT : ModalSys.T = true) {s : GW hF M₀} {A : VarType}
-    {i i' : ℕ} {a a' : Ann A} (t : Term σ (ctxOf (glat s i)) A a)
-    (t' : Term σ (ctxOf (glat s i')) A a')
+    {i i' : ℕ} {a a' : Ann A} (t : Term σ (ctxOfE (glat s i)) A a)
+    (t' : Term σ (ctxOfE (glat s i')) A a')
     (h : crawShape hT (cden hM₀ hX s i (Ctx.Le.refl _) t) =
       crawShape hT (cden hM₀ hX s i' (Ctx.Le.refl _) t')) : a = a' := by
   have hK : i ≤ max i i' := le_max_left _ _
@@ -222,15 +222,15 @@ theorem ann_eq_of_crawShapeL (hX : CluFlags) (hT : ModalSys.T = true) {s : GW hF
     `eqRec` of carriers and of values is true, so in the theory, and `back_eqC`, `back_eq` move
     the atom to ours. -/
 theorem mem_back_of_sat_posC (hX : CluFlags) (hS : ModalSys.BStrong = true) {s : GW hF M₀}
-    {i : ℕ} {y : VarSymb} (hy : ∃ Y, (ctxOf (glat s i)).ref y = some (.VTypeDia Y)) {A : VarType}
-    {a₀ : Ann A} (bd : Term σ ((ctxOf (glat s i)).diaIn y).boxIn A a₀) {a : Ann A}
-    (t : Term σ (ctxOf (glat s i)) A a)
-    (IH : ∀ (K : ℕ) (φ : WFF σ (ctxOf (glat s K)) 0),
-      φ.size < ((OutLeg.pos y hy : OutLeg (ctxOf (glat s i))).back hS bd t : WFF σ _ 0).size →
+    {i : ℕ} {y : VarSymb} (hy : ∃ Y, (ctxOfE (glat s i)).ref y = some (.VTypeDia Y)) {A : VarType}
+    {a₀ : Ann A} (bd : Term σ ((ctxOfE (glat s i)).diaIn y).boxIn A a₀) {a : Ann A}
+    (t : Term σ (ctxOfE (glat s i)) A a)
+    (IH : ∀ (K : ℕ) (φ : WFF σ (ctxOfE (glat s K)) 0),
+      φ.size < ((OutLeg.pos y hy : OutLeg (ctxOfE (glat s i))).back hS bd t : WFF σ _ 0).size →
         ((cmodel hF hM₀ hX).sat (ccanonEnv hM₀ hX s K) φ ↔ φ ∈ (gw hM₀ s).M K))
     (h : (cmodel hF hM₀ hX).sat (ccanonEnv hM₀ hX s i)
-      ((OutLeg.pos y hy : OutLeg (ctxOf (glat s i))).back hS bd t : WFF σ _ 0)) :
-    ((OutLeg.pos y hy : OutLeg (ctxOf (glat s i))).back hS bd t : WFF σ _ 0) ∈ (gw hM₀ s).M i := by
+      ((OutLeg.pos y hy : OutLeg (ctxOfE (glat s i))).back hS bd t : WFF σ _ 0)) :
+    ((OutLeg.pos y hy : OutLeg (ctxOfE (glat s i))).back hS bd t : WFF σ _ 0) ∈ (gw hM₀ s).M i := by
   have hT := hX.bT hS
   have hSh : ModalSys.shaped = true := ModalSys.shaped_of_T hT
   by_cases hA : A.diaFree = true
@@ -304,7 +304,7 @@ theorem mem_back_of_sat_posC (hX : CluFlags) (hS : ModalSys.BStrong = true) {s :
 
 /-- ⭐**The truth lemma below a size, at every world and stage.** -/
 theorem ctruth_lt (hX : CluFlags) :
-    ∀ (n : ℕ) (s : GW hF M₀) (i : ℕ) (φ : WFF σ (ctxOf (glat s i)) 0), φ.size < n →
+    ∀ (n : ℕ) (s : GW hF M₀) (i : ℕ) (φ : WFF σ (ctxOfE (glat s i)) 0), φ.size < n →
     ((cmodel hF hM₀ hX).sat (ccanonEnv hM₀ hX s i) φ ↔ φ ∈ (gw hM₀ s).M i)
   | 0, _, _, _, h => absurd h (Nat.not_lt_zero _)
   | n + 1, s, i, φ, hφ => by
@@ -341,11 +341,11 @@ theorem ctruth_lt (hX : CluFlags) :
                   cases u with
                   | boxtm bd =>
                       obtain ⟨Y, hr⟩ := id hy
-                      have hle : ((OutLeg.pos y hy : OutLeg (ctxOf (glat s i))).back hB bd t :
+                      have hle : ((OutLeg.pos y hy : OutLeg (ctxOfE (glat s i))).back hB bd t :
                           WFF σ _ 0).size ≤ n := Nat.le_of_lt_succ hφ
                       refine ⟨fun h => mem_back_of_sat_posC hX hB hy bd t (fun K ψ hψ =>
                         ctruth_lt hX n s K ψ (Nat.lt_of_lt_of_le hψ hle)) h, fun hm => ?_⟩
-                      have hdia : (OutLeg.pos y hy : OutLeg (ctxOf (glat s i))).dia
+                      have hdia : (OutLeg.pos y hy : OutLeg (ctxOfE (glat s i))).dia
                           (.top : WFF σ _ 0) ∈ (gw hM₀ s).M i :=
                         BWorld.mem_of_provable (Δ := [_]) (fun ψ hψ => by
                           rw [List.mem_singleton.mp hψ]
@@ -353,7 +353,7 @@ theorem ctruth_lt (hX : CluFlags) :
                           ⟨Proof.back_ne hB (.pos y hy) bd t (Proof.lookup List.mem_cons_self)⟩
                       have hsz := BData.size_back_ge hB (.pos y hy) bd t
                       have hs3 := BData.size_dia_top (σ := σ) (OutLeg.pos y hy :
-                        OutLeg (ctxOf (glat s i)))
+                        OutLeg (ctxOfE (glat s i)))
                       obtain ⟨b, -⟩ := (OutLeg.sat_dia _ (.pos y hy) _).mp
                         ((ctruth_lt hX n s i _ (by omega)).mpr hdia)
                       change (cmodel hF hM₀ hX).Backs .pos _ _
@@ -379,7 +379,7 @@ theorem ctruth_lt (hX : CluFlags) :
                       exact cRet_of_mem_nec hM₀ hX hB s i bd t hm
       | retS hB S t Φ =>
           have hle : Φ.size + S.flat.eqRecSize + 1 ≤ n := Nat.le_of_lt_succ hφ
-          have IH : ∀ (s' : GW hF M₀) (K : ℕ) (ψ : WFF σ (ctxOf (glat s' K)) 0),
+          have IH : ∀ (s' : GW hF M₀) (K : ℕ) (ψ : WFF σ (ctxOfE (glat s' K)) 0),
               ψ.size < Φ.size + S.flat.eqRecSize + 1 →
                 ((cmodel hF hM₀ hX).sat (ccanonEnv hM₀ hX s' K) ψ ↔ ψ ∈ (gw hM₀ s').M K) :=
             fun s' K ψ hψ => ctruth_lt hX n s' K ψ (Nat.lt_of_lt_of_le hψ hle)
@@ -398,7 +398,7 @@ theorem ctruth_lt (hX : CluFlags) :
                 sat_ret_of_memW hM₀ hX hB .nec N t Φ (fun s' K ψ hψ => IH s' K ψ (by omega)) IHe⟩
       | retxS hB y hy S t Φ =>
           have hle : Φ.size + S.flat.eqRecSize + 1 ≤ n := Nat.le_of_lt_succ hφ
-          have IH : ∀ (s' : GW hF M₀) (K : ℕ) (ψ : WFF σ (ctxOf (glat s' K)) 0),
+          have IH : ∀ (s' : GW hF M₀) (K : ℕ) (ψ : WFF σ (ctxOfE (glat s' K)) 0),
               ψ.size < Φ.size + S.flat.eqRecSize + 1 →
                 ((cmodel hF hM₀ hX).sat (ccanonEnv hM₀ hX s' K) ψ ↔ ψ ∈ (gw hM₀ s').M K) :=
             fun s' K ψ hψ => ctruth_lt hX n s' K ψ (Nat.lt_of_lt_of_le hψ hle)
@@ -538,7 +538,7 @@ theorem ctruth_lt (hX : CluFlags) :
                 (gltr_loop hM₀ (hR.loop hp) _ _ (hpath.mpr hmem))
       | dia x hx χ =>
           have hχs : χ.size < n := by simp only [WFF.size] at hφ; omega
-          change (∃ (X : VarType) (h : (ctxOf (glat s i)).ref x = some (.VTypeDia X))
+          change (∃ (X : VarType) (h : (ctxOfE (glat s i)).ref x = some (.VTypeDia X))
             (a : ((cmodel hF hM₀ hX).posEval ((ccanonEnv hM₀ hX s i).ref x h)).1),
               (cmodel hF hM₀ hX).sat ((ccanonEnv hM₀ hX s i).diaPush x h a) χ) ↔ _
           have IH : CTruthBelow hF hM₀ hX n := fun t j φ hφ => ctruth_lt hX n t j φ hφ
@@ -592,7 +592,7 @@ theorem ctruth_lt (hX : CluFlags) :
 
 /-- ⭐**The truth lemma** for the cluster model. -/
 theorem ctruth (hX : CluFlags) (s : GW hF M₀) (i : ℕ)
-    (φ : WFF σ (ctxOf (glat s i)) 0) :
+    (φ : WFF σ (ctxOfE (glat s i)) 0) :
     (cmodel hF hM₀ hX).sat (ccanonEnv hM₀ hX s i) φ ↔ φ ∈ (gw hM₀ s).M i :=
   ctruth_lt hX (φ.size + 1) s i φ (Nat.lt_succ_self _)
 

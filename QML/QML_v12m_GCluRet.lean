@@ -34,14 +34,14 @@ namespace GArrow
 open BArrow
 
 variable {σ : Signature} [Countable σ.FuncSyms] [Countable σ.RelSyms]
-  {hF : ModalSys.Four = true} {l₀ : List VarType} {M₀ : Set (WFF σ (ctxOf l₀) 0)}
+  {hF : ModalSys.Four = true} {l₀ : List Entry} {M₀ : Set (WFF σ (ctxOfE l₀) 0)}
 
 variable (hM₀ : Theory.IsMCS M₀)
 
 /-! ## Conjunctions along a path -/
 
 theorem pTrW_and : ∀ (s t : GW hF M₀) (P : List ℕ) (h : t.1 = nodeOf s.1 P) (hP : PathOk P)
-    (i : ℕ) (φ ψ : WFF σ ((ctxOf (glat s i)).kView none) 0),
+    (i : ℕ) (φ ψ : WFF σ ((ctxOfE (glat s i)).kView none) 0),
     pTrW hM₀ s t P h hP i (.and φ ψ) = .and (pTrW hM₀ s t P h hP i φ) (pTrW hM₀ s t P h hP i ψ)
   | _, _, [], _, _, _, _, _ => rfl
   | _, _, [_], _, _, _, _, _ => rfl
@@ -49,8 +49,8 @@ theorem pTrW_and : ∀ (s t : GW hF M₀) (P : List ℕ) (h : t.1 = nodeOf s.1 P
       pTrW_and (stepW s c (born_step h)) t (c' :: P) h _ _ _ _
 
 theorem pTrXKW_and : ∀ (s t : GW hF M₀) (P : List ℕ) (h : t.1 = nodeOf s.1 P) (i : ℕ)
-    (x : VarSymb) (hx : ∃ X, (ctxOf (glat s i)).ref x = some (.VTypeDia X))
-    (φ ψ : WFF σ ((ctxOf (glat s i)).kView (some x)) 0),
+    (x : VarSymb) (hx : ∃ X, (ctxOfE (glat s i)).ref x = some (.VTypeDia X))
+    (φ ψ : WFF σ ((ctxOfE (glat s i)).kView (some x)) 0),
     pTrXKW hM₀ s t P h i x hx (.and φ ψ) =
       .and (pTrXKW hM₀ s t P h i x hx φ) (pTrXKW hM₀ s t P h i x hx ψ)
   | _, _, [], _, _, _, _, _, _ => rfl
@@ -59,23 +59,23 @@ theorem pTrXKW_and : ∀ (s t : GW hF M₀) (P : List ℕ) (h : t.1 = nodeOf s.1
       pTrXKW_and (stepW s c (born_step h)) t (c' :: P) h _ _ _ _ _
 
 theorem grealW_and {t : GW hF M₀} {y : VarSymb} (hr : (gw hM₀ t).Realised y) {j : ℕ}
-    (hy : ∃ Y, (ctxOf (glat t j)).ref y = some (.VTypeDia Y))
-    (φ ψ : WFF σ ((ctxOf (glat t j)).diaIn y) 0) :
+    (hy : ∃ Y, (ctxOfE (glat t j)).ref y = some (.VTypeDia Y))
+    (φ ψ : WFF σ ((ctxOfE (glat t j)).diaIn y) 0) :
     grealW hM₀ hr hy (.and φ ψ) = .and (grealW hM₀ hr hy φ) (grealW hM₀ hr hy ψ) := rfl
 
 theorem size_grealW {t : GW hF M₀} {y : VarSymb} (hr : (gw hM₀ t).Realised y) {j : ℕ}
-    (hy : ∃ Y, (ctxOf (glat t j)).ref y = some (.VTypeDia Y))
-    (χ : WFF σ ((ctxOf (glat t j)).diaIn y) 0) : (grealW hM₀ hr hy χ).size = χ.size :=
+    (hy : ∃ Y, (ctxOfE (glat t j)).ref y = some (.VTypeDia Y))
+    (χ : WFF σ ((ctxOfE (glat t j)).diaIn y) 0) : (grealW hM₀ hr hy χ).size = χ.size :=
   (WFF.size_realiseAtA _ _ _ _ _).trans (WFF.size_mono _ _)
 
 /-- ⭐A realised witness's view, read at the world: realising a formula is reading it along the own
     arrow. -/
 theorem sat_grealW (hX : CluFlags) (hT : ModalSys.T = true) (t : GW hF M₀) {z : VarSymb}
-    {Z : VarType} {j : ℕ} (hz : (ctxOf (glat t j)).ref z = some (.VTypeDia Z))
+    {Z : VarType} {j : ℕ} (hz : (ctxOfE (glat t j)).ref z = some (.VTypeDia Z))
     (hR : CR t) (hrl : (gw hM₀ t).Realised z)
     (hmz : (⟨t, ⟨hR⟩⟩ : CAcc hF M₀) ∈
       ((cmodel hF hM₀ hX).posEval ((ccanonEnv hM₀ hX t j).ref z hz)).1)
-    (χ : WFF σ ((ctxOf (glat t j)).diaIn z) 0) :
+    (χ : WFF σ ((ctxOfE (glat t j)).diaIn z) 0) :
     (cmodel hF hM₀ hX).sat (ccanonEnv hM₀ hX t (max j hrl.data.i₀))
         (grealW hM₀ hrl ⟨Z, hz⟩ χ) ↔
       (cmodel hF hM₀ hX).sat ((ccanonEnv hM₀ hX t j).diaPush z hz ⟨_, hmz⟩) χ := by
@@ -99,16 +99,16 @@ theorem sat_grealW (hX : CluFlags) (hT : ModalSys.T = true) (t : GW hF M₀) {z 
     that commutes with conjunction and hole formulas and keeps sizes; what the translation means;
     and the way home: what the far world has of a formula's translation is possible along the
     leg. -/
-structure FarLeg (hX : CluFlags) (s : GW hF M₀) (I : ℕ) (O : OutLeg (ctxOf (glat s I)))
+structure FarLeg (hX : CluFlags) (s : GW hF M₀) (I : ℕ) (O : OutLeg (ctxOfE (glat s I)))
     (a : O.Arr (ccanonEnv hM₀ hX s I)) where
   /-- The far world's stage. -/
   L : ℕ
   /-- The chain of terms. -/
-  C : GTr σ O.view (ctxOf (glat (O.acc (ccanonEnv hM₀ hX s I) a).1 L))
+  C : GTr σ O.view (ctxOfE (glat (O.acc (ccanonEnv hM₀ hX s I) a).1 L))
   npl : C.NPL
   ag : CAgree hM₀ hX C (O.push (ccanonEnv hM₀ hX s I) a)
   /-- The translation of formulas. -/
-  trW : WFF σ O.view 0 → WFF σ (ctxOf (glat (O.acc (ccanonEnv hM₀ hX s I) a).1 L)) 0
+  trW : WFF σ O.view 0 → WFF σ (ctxOfE (glat (O.acc (ccanonEnv hM₀ hX s I) a).1 L)) 0
   size_trW : ∀ χ, (trW χ).size = χ.size
   trW_and : ∀ φ ψ, trW (.and φ ψ) = .and (trW φ) (trW ψ)
   trW_hole : ∀ {X : VarType} {x₀ : Ann X} (u : Term σ O.view X x₀)
@@ -141,7 +141,7 @@ noncomputable def farNec (hX : CluFlags) (hT : ModalSys.T = true) (s : GW hF M�
 
 /-- Under T every arrow of an extent is realised. -/
 theorem real_of_ext (hX : CluFlags) (hT : ModalSys.T = true) (s : GW hF M₀) (I : ℕ) {y : VarSymb}
-    {Y : VarType} (hr : (ctxOf (glat s I)).ref y = some (.VTypeDia Y))
+    {Y : VarType} (hr : (ctxOfE (glat s I)).ref y = some (.VTypeDia Y))
     (a : ((cmodel hF hM₀ hX).posEval ((ccanonEnv hM₀ hX s I).ref y hr)).1) :
     (gw hM₀ a.1.1).Realised (kw (groot hF M₀) a.1.1 (cpath a.1.2.down) (cpath_eq a.1.2.down)
       (rorig s y)) :=
@@ -151,7 +151,7 @@ theorem real_of_ext (hX : CluFlags) (hT : ModalSys.T = true) (s : GW hF M₀) (I
 /-- A witness's arrow: the world's preimage, the root's path keeping the witness, then its
     realisation at the end. -/
 noncomputable def farPos (hX : CluFlags) (hT : ModalSys.T = true) (s : GW hF M₀) (I : ℕ)
-    {y : VarSymb} (hy : ∃ Y, (ctxOf (glat s I)).ref y = some (.VTypeDia Y))
+    {y : VarSymb} (hy : ∃ Y, (ctxOfE (glat s I)).ref y = some (.VTypeDia Y))
     (a : ((cmodel hF hM₀ hX).posEval ((ccanonEnv hM₀ hX s I).ref y hy.choose_spec)).1) :
     FarLeg hM₀ hX s I (.pos y hy) a where
   L := max (pstg (groot hF M₀) a.1.1 (cpath a.1.2.down) (cpath_eq a.1.2.down) (rstg s I))
@@ -339,8 +339,8 @@ end Ties
 variable {hM₀} in
 /-- One value at two stages means one annotation (`ann_eq_of_cden`). -/
 theorem ann_eq_of_toDomC (hX : CluFlags) (hT : ModalSys.T = true) {s : GW hF M₀} {A : VarType}
-    {i i' : ℕ} {a a' : Ann A} (t : Term σ (ctxOf (glat s i)) A a)
-    (t' : Term σ (ctxOf (glat s i')) A a')
+    {i i' : ℕ} {a a' : Ann A} (t : Term σ (ctxOfE (glat s i)) A a)
+    (t' : Term σ (ctxOfE (glat s i')) A a')
     (h : ctoDom hM₀ hX A s (cden hM₀ hX s i (Ctx.Le.refl _) t) (cdefinable_den hX _ _) =
       ctoDom hM₀ hX A s (cden hM₀ hX s i' (Ctx.Le.refl _) t') (cdefinable_den hX _ _)) :
     a = a' := by
@@ -352,8 +352,8 @@ theorem ann_eq_of_toDomC (hX : CluFlags) (hT : ModalSys.T = true) {s : GW hF M�
 variable {hM₀} in
 /-- Denotations equal at a common stage make the equation true there. -/
 theorem sat_eqRec_liftC (hX : CluFlags) {s : GW hF M₀} {A : VarType} {i i' K : ℕ} (hK : i ≤ K)
-    (hK' : i' ≤ K) {a : Ann A} (t : Term σ (ctxOf (glat s i)) A a)
-    (t' : Term σ (ctxOf (glat s i')) A a)
+    (hK' : i' ≤ K) {a : Ann A} (t : Term σ (ctxOfE (glat s i)) A a)
+    (t' : Term σ (ctxOfE (glat s i')) A a)
     (h : ctoDom hM₀ hX A s (cden hM₀ hX s i (Ctx.Le.refl _) t) (cdefinable_den hX _ _) =
       ctoDom hM₀ hX A s (cden hM₀ hX s i' (Ctx.Le.refl _) t') (cdefinable_den hX _ _)) :
     (cmodel hF hM₀ hX).sat (ccanonEnv hM₀ hX s K)
@@ -389,10 +389,10 @@ variable {hM₀} in
     (`OutLeg.instantiate_retSlot`), and one denotation is one annotation, so `eqRec` is true and in
     the theory. -/
 theorem mem_ret_of_indC (hX : CluFlags) (hS : ModalSys.BStrong = true) (hT : ModalSys.T = true)
-    {s : GW hF M₀} {R : RShape} {i K : ℕ} (hiK : i ≤ K) (O : OutLeg (ctxOf (glat s i)))
-    {bv : Ann R.flat} (v : Term σ (ctxOf (glat s K)) R.flat bv) {a : Ann R.flat}
-    (t : Term σ (ctxOf (glat s i)) R.flat a) (Φ : WFF σ (O.view.insert (.bnd 0) R.ty) 1)
-    (IH : ∀ (L : ℕ) {c : Ann R.flat} (u u' : Term σ (ctxOf (glat s L)) R.flat c),
+    {s : GW hF M₀} {R : RShape} {i K : ℕ} (hiK : i ≤ K) (O : OutLeg (ctxOfE (glat s i)))
+    {bv : Ann R.flat} (v : Term σ (ctxOfE (glat s K)) R.flat bv) {a : Ann R.flat}
+    (t : Term σ (ctxOfE (glat s i)) R.flat a) (Φ : WFF σ (O.view.insert (.bnd 0) R.ty) 1)
+    (IH : ∀ (L : ℕ) {c : Ann R.flat} (u u' : Term σ (ctxOfE (glat s L)) R.flat c),
       (cmodel hF hM₀ hX).sat (ccanonEnv hM₀ hX s L) (eqRec R.flat u u' : WFF σ _ 0) →
         (eqRec R.flat u u' : WFF σ _ 0) ∈ (gw hM₀ s).M L)
     (hmem : (O.mono (gle hM₀ s hiK)).retS hS R v
@@ -417,7 +417,7 @@ theorem mem_ret_of_indC (hX : CluFlags) (hS : ModalSys.BStrong = true) (hT : Mod
   have h₁L : i₁ ≤ L := le_max_of_le_left (le_max_right _ _)
   have h₂L : i₂ ≤ L := le_max_right _ _
   have hiL : i ≤ L := hiK.trans hKL
-  have hLK : (ctxOf (glat s K)).Le (ctxOf (glat s L)) := gle hM₀ s hKL
+  have hLK : (ctxOfE (glat s K)).Le (ctxOfE (glat s L)) := gle hM₀ s hKL
   let OL := O.mono (gle hM₀ s hiL)
   let ΦL := WFF.mono ((OutLeg.le_view_mono (gle hM₀ s hiL) O).insert (.bnd 0) R.ty) Φ
   have hm₁ : OL.retS hS R (Term.mono hLK v) ΦL ∈ (gw hM₀ s).M L := by
@@ -455,19 +455,19 @@ theorem mem_ret_of_indC (hX : CluFlags) (hS : ModalSys.BStrong = true) (hT : Mod
 
 /-- The home term of a far world's term: its root preimage kept down the world's path. -/
 noncomputable abbrev homeT (hX : CluFlags) (s v : GW hF M₀) {K : ℕ} {A : VarType} {c₀ : Ann A}
-    (c : Term σ (ctxOf (glat v K)).boxIn A c₀) :
-    Σ b, Term σ (ctxOf (glat s (pstg (groot hF M₀) s (rpath s) (rpath_eq s) (rstg v K)))).boxIn
+    (c : Term σ (ctxOfE (glat v K)).boxIn A c₀) :
+    Σ b, Term σ (ctxOfE (glat s (pstg (groot hF M₀) s (rpath s) (rpath_eq s) (rstg v K)))).boxIn
       A b :=
   pTrK hM₀ (groot hF M₀) s (rpath s) (rpath_eq s) (rstg v K) (preTB hX hM₀ v K c).2
 
 /-- The preimage of a kept home term, at a root stage above both. -/
 theorem preTB_home (hX : CluFlags) (s v : GW hF M₀) {I K R : ℕ}
     (hJI : pstg (groot hF M₀) s (rpath s) (rpath_eq s) (rstg v K) ≤ I) (hRI : rstg s I ≤ R)
-    (hR₀ : rstg v K ≤ R) {A : VarType} {c₀ : Ann A} (c : Term σ (ctxOf (glat v K)).boxIn A c₀) :
+    (hR₀ : rstg v K ≤ R) {A : VarType} {c₀ : Ann A} (c : Term σ (ctxOfE (glat v K)).boxIn A c₀) :
     (⟨_, Term.mono (gle hM₀ (groot hF M₀) hRI).boxIn (preTB hX hM₀ s I (.boxtm (Term.shift
         (Ctx.shifts_boxIn_boxIn hF _)
         (Term.mono (gle hM₀ s hJI).boxIn (homeT hM₀ hX s v c).2)))).2⟩ :
-        Σ b, Term σ (ctxOf (glat (groot hF M₀) R)).boxIn (.VTypeBox A) b) =
+        Σ b, Term σ (ctxOfE (glat (groot hF M₀) R)).boxIn (.VTypeBox A) b) =
       ⟨_, .boxtm (Term.shift (Ctx.shifts_boxIn_boxIn hF _)
         (Term.mono (gle hM₀ (groot hF M₀) hR₀).boxIn (preTB hX hM₀ v K c).2))⟩ := by
   refine (sig_mono _ (preTB_shift hX hM₀ s I _)).trans ?_
@@ -477,26 +477,26 @@ theorem preTB_home (hX : CluFlags) (s v : GW hF M₀) {I K R : ℕ}
   exact sig_boxtm (sig_shift_cong _ (preTB_pTrK hM₀ hX s hRI hR₀ (gle hM₀ s hJI) _))
 
 /-- What a kept home term reads as at the far world: at some later stage, what it was made from. -/
-def FarKept {hX : CluFlags} {s : GW hF M₀} {I : ℕ} {O : OutLeg (ctxOf (glat s I))}
+def FarKept {hX : CluFlags} {s : GW hF M₀} {I : ℕ} {O : OutLeg (ctxOfE (glat s I))}
     {a : O.Arr (ccanonEnv hM₀ hX s I)} (F : FarLeg hM₀ hX s I O a) {A : VarType} {b₀ : Ann A}
-    (bk : Term σ (ctxOf (glat s I)).boxIn A b₀) {K : ℕ} {c₀ : Ann A}
-    (c : Term σ (ctxOf (glat (O.acc (ccanonEnv hM₀ hX s I) a).1 K)).boxIn A c₀) : Prop :=
+    (bk : Term σ (ctxOfE (glat s I)).boxIn A b₀) {K : ℕ} {c₀ : Ann A}
+    (c : Term σ (ctxOfE (glat (O.acc (ccanonEnv hM₀ hX s I) a).1 K)).boxIn A c₀) : Prop :=
   ∃ (L' : ℕ) (hL : F.L ≤ L') (hK : K ≤ L'),
     (⟨_, Term.mono (gle hM₀ (O.acc (ccanonEnv hM₀ hX s I) a).1 hL) (F.C.app (Term.mono O.le_view
       (.boxtm (Term.shift (Ctx.shifts_boxIn_boxIn hF _) bk)))).2⟩ :
-      Σ e, Term σ (ctxOf (glat (O.acc (ccanonEnv hM₀ hX s I) a).1 L')) (.VTypeBox A) e) =
+      Σ e, Term σ (ctxOfE (glat (O.acc (ccanonEnv hM₀ hX s I) a).1 L')) (.VTypeBox A) e) =
     ⟨_, .boxtm (Term.mono (gle hM₀ (O.acc (ccanonEnv hM₀ hX s I) a).1 hK).boxIn c)⟩
 
 /-- A kept home term along a path. -/
 theorem kept_path (hX : CluFlags) (s : GW hF M₀) (I : ℕ) (v : GW hF M₀) (P : List ℕ)
     (h : v.1 = nodeOf (groot hF M₀).1 P) (hP : PathOk P) {K : ℕ} {A : VarType} {c₀ : Ann A}
-    (c : Term σ (ctxOf (glat v K)).boxIn A c₀)
+    (c : Term σ (ctxOfE (glat v K)).boxIn A c₀)
     (hJI : pstg (groot hF M₀) s (rpath s) (rpath_eq s) (rstg v K) ≤ I) :
     ∃ (L' : ℕ) (hL : pstg (groot hF M₀) v P h (rstg s I) ≤ L') (hK : K ≤ L'),
       (⟨_, Term.mono (gle hM₀ v hL) (pTr hM₀ (groot hF M₀) v P h hP (rstg s I)
         (preTB hX hM₀ s I (.boxtm (Term.shift (Ctx.shifts_boxIn_boxIn hF _)
           (Term.mono (gle hM₀ s hJI).boxIn (homeT hM₀ hX s v c).2)))).2).2⟩ :
-        Σ e, Term σ (ctxOf (glat v L')) (.VTypeBox A) e) =
+        Σ e, Term σ (ctxOfE (glat v L')) (.VTypeBox A) e) =
       ⟨_, .boxtm (Term.mono (gle hM₀ v hK).boxIn c)⟩ := by
   obtain rfl : P = rpath v := nodeOf_inj (h.symm.trans (rpath_eq v))
   let R := max (rstg s I) (rstg v K)
@@ -515,7 +515,7 @@ theorem kept_path (hX : CluFlags) (s : GW hF M₀) (I : ℕ) (v : GW hF M₀) (P
 /-- A kept home term along the plain leg. -/
 theorem kept_nec (hX : CluFlags) (hT : ModalSys.T = true) (s : GW hF M₀) (I : ℕ)
     (a : CAcc hF M₀) {K : ℕ} {A : VarType}
-    {c₀ : Ann A} (c : Term σ (ctxOf (glat a.1 K)).boxIn A c₀)
+    {c₀ : Ann A} (c : Term σ (ctxOfE (glat a.1 K)).boxIn A c₀)
     (hJI : pstg (groot hF M₀) s (rpath s) (rpath_eq s) (rstg a.1 K) ≤ I) :
     FarKept hM₀ (farNec hM₀ hX hT s I a)
       (Term.mono (gle hM₀ s hJI).boxIn (homeT hM₀ hX s a.1 c).2) c := by
@@ -524,10 +524,10 @@ theorem kept_nec (hX : CluFlags) (hT : ModalSys.T = true) (s : GW hF M₀) (I : 
   refine ⟨L', hL, hK, ?_⟩
   refine Eq.trans ?_ e
   refine sig_mono _ ?_
-  have e₀ : (⟨_, Term.mono (OutLeg.nec : OutLeg (ctxOf (glat s I))).le_view
+  have e₀ : (⟨_, Term.mono (OutLeg.nec : OutLeg (ctxOfE (glat s I))).le_view
       (.boxtm (Term.shift (Ctx.shifts_boxIn_boxIn hF _)
         (Term.mono (gle hM₀ s hJI).boxIn (homeT hM₀ hX s a.1 c).2)))⟩ :
-      Σ e, Term σ (ctxOf (glat s I)).boxIn (.VTypeBox A) e) =
+      Σ e, Term σ (ctxOfE (glat s I)).boxIn (.VTypeBox A) e) =
       ⟨_, .boxtm (Term.shift (Ctx.shifts_boxIn_boxIn hF _)
         (Term.mono (gle hM₀ s hJI).boxIn (homeT hM₀ hX s a.1 c).2))⟩ :=
     congrArg (Sigma.mk _) (Term.mono_refl _ _)
@@ -536,10 +536,10 @@ theorem kept_nec (hX : CluFlags) (hT : ModalSys.T = true) (s : GW hF M₀) (I : 
 
 /-- A kept home term along a witness whose arrow is realised. -/
 theorem kept_real (hX : CluFlags) (hT : ModalSys.T = true) (s : GW hF M₀) (I : ℕ) {y : VarSymb}
-    (hy : ∃ Y, (ctxOf (glat s I)).ref y = some (.VTypeDia Y)) (v : GW hF M₀) (P : List ℕ)
+    (hy : ∃ Y, (ctxOfE (glat s I)).ref y = some (.VTypeDia Y)) (v : GW hF M₀) (P : List ℕ)
     (h : v.1 = nodeOf (groot hF M₀).1 P)
     (hrl : (gw hM₀ v).Realised (kw (groot hF M₀) v P h (rorig s y))) {K : ℕ} {A : VarType}
-    {c₀ : Ann A} (c : Term σ (ctxOf (glat v K)).boxIn A c₀)
+    {c₀ : Ann A} (c : Term σ (ctxOfE (glat v K)).boxIn A c₀)
     (hJI : pstg (groot hF M₀) s (rpath s) (rpath_eq s) (rstg v K) ≤ I) :
     ∃ (L' : ℕ) (hL : max (pstg (groot hF M₀) v P h (rstg s I)) hrl.data.i₀ ≤ L') (hK : K ≤ L'),
       (⟨_, Term.mono (gle hM₀ v hL) (grealT hrl (Ctx.Le.refl _)
@@ -548,7 +548,7 @@ theorem kept_real (hX : CluFlags) (hT : ModalSys.T = true) (s : GW hF M₀) (I :
           (preTD hX hM₀ s I hy (Term.mono (Ctx.le_boxIn_diaIn _ y)
             (.boxtm (Term.shift (Ctx.shifts_boxIn_boxIn hF _)
               (Term.mono (gle hM₀ s hJI).boxIn (homeT hM₀ hX s v c).2))))).2).2).2⟩ :
-        Σ e, Term σ (ctxOf (glat v L')) (.VTypeBox A) e) =
+        Σ e, Term σ (ctxOfE (glat v L')) (.VTypeBox A) e) =
       ⟨_, .boxtm (Term.mono (gle hM₀ v hK).boxIn c)⟩ := by
   obtain rfl : P = rpath v := nodeOf_inj (h.symm.trans (rpath_eq v))
   let R := max (rstg s I) (rstg v K)
@@ -559,7 +559,7 @@ theorem kept_real (hX : CluFlags) (hT : ModalSys.T = true) (s : GW hF M₀) (I :
     (le_pstg_pstgO hX.five hX.fourS hX.fourSW hM₀ (rpath v) (groot hF M₀) v (rpath_eq v) K).trans
       (pstg_monotone hM₀ (groot hF M₀) v (rpath v) h hR₀)
   have hx₀ := rorig_ref hX hM₀ s I hy
-  have hxR : ∃ X, (ctxOf (glat (groot hF M₀) R)).ref (rorig s y) = some (.VTypeDia X) :=
+  have hxR : ∃ X, (ctxOfE (glat (groot hF M₀) R)).ref (rorig s y) = some (.VTypeDia X) :=
     hx₀.imp fun _ e => (gle hM₀ (groot hF M₀) hRI).ref e
   have hy₀ := kw_decl hM₀ (groot hF M₀) v (rpath v) h (rstg s I) hx₀
   have hyR := kw_decl hM₀ (groot hF M₀) v (rpath v) h R hxR
@@ -567,9 +567,9 @@ theorem kept_real (hX : CluFlags) (hT : ModalSys.T = true) (s : GW hF M₀) (I :
       max (pstg (groot hF M₀) v (rpath v) h R) hrl.data.i₀ := le_max_left _ _
   refine ⟨_, max_le_max hLm (le_refl _), hKm.trans hLL, ?_⟩
   let bk := Term.mono (gle hM₀ s hJI).boxIn (homeT hM₀ hX s v c).2
-  let Xs := Term.boxtm (Term.shift (Ctx.shifts_boxIn_boxIn hF (ctxOf (glat s I))) bk)
+  let Xs := Term.boxtm (Term.shift (Ctx.shifts_boxIn_boxIn hF (ctxOfE (glat s I))) bk)
   let rr := Term.mono (gle hM₀ (groot hF M₀) hR₀).boxIn (preTB hX hM₀ v K c).2
-  let Xr := Term.boxtm (Term.shift (Ctx.shifts_boxIn_boxIn hF (ctxOf (glat (groot hF M₀) R))) rr)
+  let Xr := Term.boxtm (Term.shift (Ctx.shifts_boxIn_boxIn hF (ctxOfE (glat (groot hF M₀) R))) rr)
   have e₀ := preTD_box hX hM₀ (Ctx.Le.refl _) hy Xs
   rw [Term.mono_refl, Term.mono_refl] at e₀
   have hb : (⟨_, Term.mono (gle hM₀ (groot hF M₀) hRI).boxIn (preTB hX hM₀ s I Xs).2⟩ :
@@ -602,9 +602,9 @@ theorem kept_real (hX : CluFlags) (hT : ModalSys.T = true) (s : GW hF M₀) (I :
 
 /-- A kept home term along a witness. -/
 theorem kept_pos (hX : CluFlags) (hT : ModalSys.T = true) (s : GW hF M₀) (I : ℕ) {y : VarSymb}
-    (hy : ∃ Y, (ctxOf (glat s I)).ref y = some (.VTypeDia Y))
+    (hy : ∃ Y, (ctxOfE (glat s I)).ref y = some (.VTypeDia Y))
     (a : ((cmodel hF hM₀ hX).posEval ((ccanonEnv hM₀ hX s I).ref y hy.choose_spec)).1) {K : ℕ}
-    {A : VarType} {c₀ : Ann A} (c : Term σ (ctxOf (glat a.1.1 K)).boxIn A c₀)
+    {A : VarType} {c₀ : Ann A} (c : Term σ (ctxOfE (glat a.1.1 K)).boxIn A c₀)
     (hJI : pstg (groot hF M₀) s (rpath s) (rpath_eq s) (rstg a.1.1 K) ≤ I) :
     FarKept hM₀ (farPos hM₀ hX hT s I hy a)
       (Term.mono (gle hM₀ s hJI).boxIn (homeT hM₀ hX s a.1.1 c).2) c := by
@@ -669,16 +669,16 @@ theorem compsBase_sig {Δ : Ctx} {A : VarType} (cs : List (List Step))
     (`packTies_tm`); `FarLeg.dia_of` brings both home, and `Proof.retC_unlift` makes them a
     returning possibility, its value the kept term read here. -/
 theorem ret_core (hX : CluFlags) (hS : ModalSys.BStrong = true) (hT : ModalSys.T = true)
-    (s : GW hF M₀) (I : ℕ) (O : OutLeg (ctxOf (glat s I))) (a : O.Arr (ccanonEnv hM₀ hX s I))
+    (s : GW hF M₀) (I : ℕ) (O : OutLeg (ctxOfE (glat s I))) (a : O.Arr (ccanonEnv hM₀ hX s I))
     (F : FarLeg hM₀ hX s I O a) {A : VarType} {cs : List (List Step)} (h : A.CompOk cs) {K : ℕ}
-    {e₀ : Ann A} (E₀ : Term σ (ctxOf (glat (O.acc (ccanonEnv hM₀ hX s I) a).1 K)).boxIn A e₀)
-    {b₀ : Ann (A.compsFlat cs)} (bk : Term σ (ctxOf (glat s I)).boxIn (A.compsFlat cs) b₀)
+    {e₀ : Ann A} (E₀ : Term σ (ctxOfE (glat (O.acc (ccanonEnv hM₀ hX s I) a).1 K)).boxIn A e₀)
+    {b₀ : Ann (A.compsFlat cs)} (bk : Term σ (ctxOfE (glat s I)).boxIn (A.compsFlat cs) b₀)
     (hk : FarKept hM₀ F bk (compsVal E₀ cs h).2)
     (Φ : WFF σ (O.view.insert (.bnd 0) (.VTypeBox A)) 1)
     (hΦ : (cmodel hF hM₀ hX).sat ((O.push (ccanonEnv hM₀ hX s I) a).extend (.bnd 0)
       (ctoDom hM₀ hX _ _ (cden hM₀ hX _ K (Ctx.Le.refl _) (.boxtm E₀))
         (cdefinable_den hX _ _))) Φ)
-    (IH : ∀ ψ : WFF σ (ctxOf (glat (O.acc (ccanonEnv hM₀ hX s I) a).1 F.L)) 0,
+    (IH : ∀ ψ : WFF σ (ctxOfE (glat (O.acc (ccanonEnv hM₀ hX s I) a).1 F.L)) 0,
       ψ.size ≤ Φ.size → ((cmodel hF hM₀ hX).sat (ccanonEnv hM₀ hX _ F.L) ψ ↔
         ψ ∈ (gw hM₀ (O.acc (ccanonEnv hM₀ hX s I) a).1).M F.L)) :
     O.retS hS (.nec (.boxC A cs h)) (Term.collapse (Ctx.collapses_boxIn_self hT _) bk) Φ ∈
@@ -725,14 +725,14 @@ theorem ret_core (hX : CluFlags) (hS : ModalSys.BStrong = true) (hT : ModalSys.T
             (.boxtm (Term.mono (gle hM₀ v hK).boxIn c))⟩ := by
         rw [GTr.app_pair]
         exact sig_pair hB' hkept
-      obtain ⟨hth⟩ := packTies_tm (Γ := ctxOf (glat v K)) (Δ := []) hS hT hF cs h E₀
+      obtain ⟨hth⟩ := packTies_tm (Γ := ctxOfE (glat v K)) (Δ := []) hS hT hF cs h E₀
       have h1 := (gw hM₀ v).mem_of_provable (Δ := []) (fun _ hψ => by cases hψ) ⟨hth⟩
       have h2 := (BWorld.mem_lift hK).mp h1
       rw [WFF.mono_holeAt _ Ctx.NoSlots.slots Ctx.NoSlots.slots] at h2
       refine (BWorld.mem_lift hL).mpr ?_
       rw [WFF.mono_holeAt _ Ctx.NoSlots.slots Ctx.NoSlots.slots]
       exact (congrArg (· ∈ _) (WFF.holeAt_congr Ctx.NoSlots.slots hT' _)).mpr h2
-  have hc : (ctxOf (glat s I)).RootFresh (.free (glat s I).length) := ctxOf_fresh le_rfl
+  have hc : (ctxOfE (glat s I)).RootFresh (.free (glat s I).length) := ctxOfE_fresh le_rfl
   exact (gw hM₀ s).mem_of_provable (Δ := [_]) (fun ψ hψ => by
       rw [List.mem_singleton.mp hψ]
       exact hd)
@@ -764,17 +764,17 @@ theorem sat_diaPush_lift {M : Model σ} {Γ Γ' : Ctx} (h : Γ.Le Γ') {w : M.fr
 
 /-- `ret_core` at a later stage, for either leg. -/
 theorem ret_lift_core (hX : CluFlags) (hS : ModalSys.BStrong = true) (hT : ModalSys.T = true)
-    (s : GW hF M₀) {i I : ℕ} (hiI : i ≤ I) (O : OutLeg (ctxOf (glat s i)))
+    (s : GW hF M₀) {i I : ℕ} (hiI : i ≤ I) (O : OutLeg (ctxOfE (glat s i)))
     (a : O.Arr (ccanonEnv hM₀ hX s i)) {A : VarType} {cs : List (List Step)} (h : A.CompOk cs)
     {K : ℕ} {e₀ : Ann A}
-    (E₀ : Term σ (ctxOf (glat (O.acc (ccanonEnv hM₀ hX s i) a).1 K)).boxIn A e₀)
+    (E₀ : Term σ (ctxOfE (glat (O.acc (ccanonEnv hM₀ hX s i) a).1 K)).boxIn A e₀)
     (hJI : pstg (groot hF M₀) s (rpath s) (rpath_eq s)
       (rstg (O.acc (ccanonEnv hM₀ hX s i) a).1 K) ≤ I)
     (Φ : WFF σ (O.view.insert (.bnd 0) (.VTypeBox A)) 1)
     (hΦ : (cmodel hF hM₀ hX).sat ((O.push (ccanonEnv hM₀ hX s i) a).extend (.bnd 0)
       (ctoDom hM₀ hX _ _ (cden hM₀ hX _ K (Ctx.Le.refl _) (.boxtm E₀))
         (cdefinable_den hX _ _))) Φ)
-    (IH : ∀ (L : ℕ) (ψ : WFF σ (ctxOf (glat (O.acc (ccanonEnv hM₀ hX s i) a).1 L)) 0),
+    (IH : ∀ (L : ℕ) (ψ : WFF σ (ctxOfE (glat (O.acc (ccanonEnv hM₀ hX s i) a).1 L)) 0),
       ψ.size ≤ Φ.size → ((cmodel hF hM₀ hX).sat (ccanonEnv hM₀ hX _ L) ψ ↔
         ψ ∈ (gw hM₀ (O.acc (ccanonEnv hM₀ hX s i) a).1).M L)) :
     (O.mono (gle hM₀ s hiI)).retS hS (.nec (.boxC A cs h))
@@ -790,7 +790,7 @@ theorem ret_lift_core (hX : CluFlags) (hS : ModalSys.BStrong = true) (hT : Modal
           (ccanonEnv_le hX s hiI) a) (.bnd 0) _) Φ).mpr hΦ)
         (fun ψ hψ => IH _ ψ (by rwa [WFF.size_mono] at hψ))
   | pos y hy =>
-      have hy' : ∃ Y, (ctxOf (glat s I)).ref y = some (.VTypeDia Y) :=
+      have hy' : ∃ Y, (ctxOfE (glat s I)).ref y = some (.VTypeDia Y) :=
         hy.imp fun _ e => (gle hM₀ s hiI).ref e
       obtain ⟨hm, hΦ'⟩ := sat_diaPush_lift (gle hM₀ s hiI) (ccanonEnv_le hX s hiI)
         hy.choose_spec hy'.choose_spec a _ Φ hΦ
@@ -801,7 +801,7 @@ theorem ret_lift_core (hX : CluFlags) (hS : ModalSys.BStrong = true) (hT : Modal
 /-- What a kept home term of a packing reads as here: the packed object's readings home. -/
 theorem comps_home (hX : CluFlags) (hT : ModalSys.T = true) (s v : GW hF M₀)
     (r : (cframe hF hM₀ hX).R v s) {A : VarType} {cs : List (List Step)} (h : A.CompOk cs) {K I : ℕ}
-    {e₀ : Ann A} (E₀ : Term σ (ctxOf (glat v K)).boxIn A e₀)
+    {e₀ : Ann A} (E₀ : Term σ (ctxOfE (glat v K)).boxIn A e₀)
     (hJI : pstg (groot hF M₀) s (rpath s) (rpath_eq s) (rstg v K) ≤ I) :
     (cmodel hF hM₀ hX).compsRead A cs h
         (ctoDom hM₀ hX _ _ (cden hM₀ hX v K (Ctx.Le.refl _) (.boxtm E₀)) (cdefinable_den hX _ _))
@@ -824,9 +824,9 @@ theorem comps_home (hX : CluFlags) (hT : ModalSys.T = true) (s v : GW hF M₀)
     (`packG`) and `ret_lift_core` makes a returning possibility of the packing here; `ret_map`
     along `unpackG` gives the shape back, and the value moves to `t` (`mem_ret_of_indC`). -/
 theorem mem_ret_of_satN (hX : CluFlags) (hS : ModalSys.BStrong = true) {s : GW hF M₀} {i : ℕ}
-    (O : OutLeg (ctxOf (glat s i))) (N : NShape) {a : Ann N.flat}
-    (t : Term σ (ctxOf (glat s i)) N.flat a) (Φ : WFF σ (O.view.insert (.bnd 0) N.ty) 1)
-    (IH : ∀ (s' : GW hF M₀) (K : ℕ) (φ : WFF σ (ctxOf (glat s' K)) 0),
+    (O : OutLeg (ctxOfE (glat s i))) (N : NShape) {a : Ann N.flat}
+    (t : Term σ (ctxOfE (glat s i)) N.flat a) (Φ : WFF σ (O.view.insert (.bnd 0) N.ty) 1)
+    (IH : ∀ (s' : GW hF M₀) (K : ℕ) (φ : WFF σ (ctxOfE (glat s' K)) 0),
       φ.size < Φ.size + N.flat.eqRecSize + 1 →
         ((cmodel hF hM₀ hX).sat (ccanonEnv hM₀ hX s' K) φ ↔ φ ∈ (gw hM₀ s').M K))
     (hsat : (cmodel hF hM₀ hX).sat (ccanonEnv hM₀ hX s i) (O.retS hS (.nec N) t Φ : WFF σ _ 0)) :

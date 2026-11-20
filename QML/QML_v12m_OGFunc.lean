@@ -26,7 +26,7 @@ namespace GArrow
 open BArrow
 
 variable {σ : Signature} [Countable σ.FuncSyms] [Countable σ.RelSyms]
-  {hF : ModalSys.Four = true} {l₀ : List VarType} {M₀ : Set (WFF σ (ctxOf l₀) 0)}
+  {hF : ModalSys.Four = true} {l₀ : List Entry} {M₀ : Set (WFF σ (ctxOfE l₀) 0)}
 
 variable {hT : ModalSys.T = true} {hO : ModalSys.Opt = true} {hM₀ : Theory.IsMCS M₀}
 
@@ -55,7 +55,7 @@ theorem og_pos_ext_E {A : VarType} {s : GW hF M₀} {p q : OGRDom hM₀ (.VTypeD
 /-! ## Denotations along a given path -/
 
 theorem ogden_boxtm_path {A : VarType} {a : Ann A} {Γ : Ctx} {s : GW hF M₀} {i : ℕ}
-    (e : Γ.Le (ctxOf (glat s i))) (b : Term σ Γ.boxIn A a) (t : GW hF M₀) (hR : GR s t)
+    (e : Γ.Le (ctxOfE (glat s i))) (b : Term σ Γ.boxIn A a) (t : GW hF M₀) (hR : GR s t)
     (P : List ℕ) (h : t.1 = nodeOf s.1 P) (hP : PathOk P) :
     ogden hT hO hM₀ s i e (.boxtm b) ⟨t, ⟨hR⟩⟩ =
       ogden hT hO hM₀ t (pstg s t P h i) (Ctx.Le.refl _)
@@ -64,7 +64,7 @@ theorem ogden_boxtm_path {A : VarType} {a : Ann A} {Γ : Ctx} {s : GW hF M₀} {
   rfl
 
 theorem ogden_diatm_mem {A : VarType} {a : Ann A} {Γ : Ctx} {s : GW hF M₀} {i : ℕ}
-    (e : Γ.Le (ctxOf (glat s i))) (x : VarSymb) (hx : ∃ X, Γ.ref x = some (.VTypeDia X))
+    (e : Γ.Le (ctxOfE (glat s i))) (x : VarSymb) (hx : ∃ X, Γ.ref x = some (.VTypeDia X))
     (b : Term σ (Γ.diaIn x) A a) (t : GW hF M₀) (hR : GR s t) (P : List ℕ)
     (h : t.1 = nodeOf s.1 P) :
     (⟨t, ⟨hR⟩⟩ : GAcc hF M₀ s) ∈ (ogden hT hO hM₀ s i e (.diatm x hx b)).E ↔
@@ -75,7 +75,7 @@ theorem ogden_diatm_mem {A : VarType} {a : Ann A} {Γ : Ctx} {s : GW hF M₀} {i
 /-- Along a member of its extent, a possible term's content is its body kept along the path,
     read at the end's identity name. -/
 theorem ogden_diatm_cont {A : VarType} {a : Ann A} {Γ : Ctx} {s : GW hF M₀} {i : ℕ}
-    (e : Γ.Le (ctxOf (glat s i))) (x : VarSymb) (hx : ∃ X, Γ.ref x = some (.VTypeDia X))
+    (e : Γ.Le (ctxOfE (glat s i))) (x : VarSymb) (hx : ∃ X, Γ.ref x = some (.VTypeDia X))
     (b : Term σ (Γ.diaIn x) A a) (t : GW hF M₀) (hR : GR s t) (P : List ℕ)
     (h : t.1 = nodeOf s.1 P)
     (hm : (⟨t, ⟨hR⟩⟩ : GAcc hF M₀ s) ∈ (ogden hT hO hM₀ s i e (.diatm x hx b)).E) :
@@ -91,7 +91,7 @@ theorem ogden_diatm_cont {A : VarType} {a : Ann A} {Γ : Ctx} {s : GW hF M₀} {
 /-- Along two or more edges, a necessary term is its first edge's kept translation along the
     rest. -/
 theorem ogden_boxtm_cons {A : VarType} {a : Ann A} {s : GW hF M₀} {i : ℕ}
-    (b : Term σ ((ctxOf (glat s i)).kView none) A a) (t : GW hF M₀) (hR : GR s t) (c c' : ℕ)
+    (b : Term σ ((ctxOfE (glat s i)).kView none) A a) (t : GW hF M₀) (hR : GR s t) (c c' : ℕ)
     (P : List ℕ) (h : t.1 = nodeOf s.1 (c :: c' :: P)) :
     ogden hT hO hM₀ s i (Ctx.Le.refl _) (.boxtm b) ⟨t, ⟨hR⟩⟩ =
       ogden hT hO hM₀ (stepW s c (born_step h)) (glstg s (stepW s c (born_step h)) i)
@@ -108,10 +108,10 @@ theorem ogden_boxtm_cons {A : VarType} {a : Ann A} {s : GW hF M₀} {i : ℕ}
     reads along the composite. -/
 theorem ogden_dup : ∀ (P : List ℕ) (s v : GW hF M₀) (_ : v.1 = nodeOf s.1 P)
     (_ : PathOk P)
-    (i : ℕ) {A : VarType} {a : Ann A} (b : Term σ ((ctxOf (glat s i)).kView none) A a)
+    (i : ℕ) {A : VarType} {a : Ann A} (b : Term σ ((ctxOfE (glat s i)).kView none) A a)
     (hR : GR s v) (u : GAcc hF M₀ v),
     ogden hT hO hM₀ s i (Ctx.Le.refl _)
-        (.boxtm (.boxtm (Term.shift (Ctx.shifts_boxIn_boxIn hF (ctxOf (glat s i))) b)))
+        (.boxtm (.boxtm (Term.shift (Ctx.shifts_boxIn_boxIn hF (ctxOfE (glat s i))) b)))
         ⟨v, ⟨hR⟩⟩ u =
       ogden hT hO hM₀ s i (Ctx.Le.refl _) (.boxtm b) ⟨u.1, ⟨gtrans hR u.2.down⟩⟩
   | [], s, v, h, hP, i, _, _, b, hR, ⟨u, ⟨hu⟩⟩ => by
@@ -119,8 +119,8 @@ theorem ogden_dup : ∀ (P : List ℕ) (s v : GW hF M₀) (_ : v.1 = nodeOf s.1 
       obtain rfl : v = s := gw_eq h
       rw [ogden_boxtm_path (Ctx.Le.refl _) _ v hR [] h hP, Term.mono_refl]
       have hsh := sig_boxtm (Term.collapse_shift_self (m := 0)
-        (Ctx.shifts_boxIn_boxIn hF (ctxOf (glat v i)))
-        (Ctx.collapses_boxIn_self hT (ctxOf (glat v i))).boxIn (Ctx.Le.refl _) b)
+        (Ctx.shifts_boxIn_boxIn hF (ctxOfE (glat v i)))
+        (Ctx.collapses_boxIn_self hT (ctxOfE (glat v i))).boxIn (Ctx.Le.refl _) b)
       rw [Term.mono_refl] at hsh
       change ogden _ _ hM₀ v i (Ctx.Le.refl _) (Term.mono (glat_le_of_eq h i)
         (Term.collapse (Ctx.collapses_boxIn_self hT _) (Term.boxtm _))) ⟨u, ⟨hu⟩⟩ = _
@@ -180,8 +180,8 @@ theorem ogkeep_refl {A : VarType} {s : GW hF M₀} (o : OGRDom hM₀ (.VTypeDia 
 /-- Keeping along an arrow of two or more edges is keeping the first edge's kept translation
     along the rest. -/
 theorem ogkeep_cons {A : VarType} {a : Ann A} {s : GW hF M₀} {i : ℕ} (x : VarSymb)
-    (hx : ∃ X, (ctxOf (glat s i)).ref x = some (.VTypeDia X))
-    (b : Term σ ((ctxOf (glat s i)).diaIn x) A a) (v : GW hF M₀) (hR : GR s v) (c c₂ : ℕ)
+    (hx : ∃ X, (ctxOfE (glat s i)).ref x = some (.VTypeDia X))
+    (b : Term σ ((ctxOfE (glat s i)).diaIn x) A a) (v : GW hF M₀) (hR : GR s v) (c c₂ : ℕ)
     (P : List ℕ) (h : v.1 = nodeOf s.1 (c :: c₂ :: P)) :
     ogkeep hM₀ (ogden hT hO hM₀ s i (Ctx.Le.refl _) (.diatm x hx b)) ⟨v, ⟨hR⟩⟩ =
       ogkeep hM₀ (ogden hT hO hM₀ (stepW s c (born_step h))
@@ -212,19 +212,19 @@ theorem ogkeep_cons {A : VarType} {a : Ann A} {s : GW hF M₀} {i : ℕ} (x : Va
 theorem ogden_dkeep : ∀ (P : List ℕ) (s v : GW hF M₀) (_ : v.1 = nodeOf s.1 P)
     (_ : PathOk P)
     (i : ℕ) {A : VarType} {a : Ann A} (x : VarSymb)
-    (hx : ∃ X, (ctxOf (glat s i)).ref x = some (.VTypeDia X))
-    (u : Term σ ((ctxOf (glat s i)).diaIn x) A a) (hR : GR s v),
+    (hx : ∃ X, (ctxOfE (glat s i)).ref x = some (.VTypeDia X))
+    (u : Term σ ((ctxOfE (glat s i)).diaIn x) A a) (hR : GR s v),
     ogden hT hO hM₀ s i (Ctx.Le.refl _)
         (.boxtm (.diatm (.step x .keep) (Ctx.exists_keep_dia hF hx)
-          (Term.shift (Ctx.shifts_diaIn_keep hF (ctxOf (glat s i)) x) u))) ⟨v, ⟨hR⟩⟩ =
+          (Term.shift (Ctx.shifts_diaIn_keep hF (ctxOfE (glat s i)) x) u))) ⟨v, ⟨hR⟩⟩ =
       ogkeep hM₀ (ogden hT hO hM₀ s i (Ctx.Le.refl _) (.diatm x hx u)) ⟨v, ⟨hR⟩⟩
   | [], s, v, h, hP, i, _, _, x, hx, u, hR => by
       have hT := hP.T_of_nil
       obtain rfl : v = s := gw_eq h
       rw [ogkeep_refl, ogden_boxtm_path (Ctx.Le.refl _) _ v hR [] h hP, Term.mono_refl]
       have hsh := sig_diatm (hx := hx) (hx' := hx)
-        ((Term.collapse_shift_self (m := 0) (Ctx.shifts_diaIn_keep hF (ctxOf (glat v i)) x)
-          ((Ctx.collapses_boxIn_self hT (ctxOf (glat v i))).diaIn (.step x .keep))
+        ((Term.collapse_shift_self (m := 0) (Ctx.shifts_diaIn_keep hF (ctxOfE (glat v i)) x)
+          ((Ctx.collapses_boxIn_self hT (ctxOfE (glat v i))).diaIn (.step x .keep))
           (Ctx.Le.refl _) u).trans (congrArg (Sigma.mk _) (Term.mono_refl _ u)))
       change ogden _ _ hM₀ v i (Ctx.Le.refl _) (Term.mono (glat_le_of_eq h i)
         (Term.collapse (Ctx.collapses_boxIn_self hT _) (Term.diatm _ _ _))) = _
@@ -288,14 +288,14 @@ theorem IdName.readAt_applyG {w : BWorld σ} {x : VarSymb} (d : BWorld.IdName hT
     `rdenO_selfTerm_boxIn`). -/
 theorem ogden_readAt_boxIn {t : GW hF M₀} {y : VarSymb}
     (d : BWorld.IdName hT hO (ogw hM₀ t) y) {K : ℕ} (hK : d.i₀ ≤ K) {Γ : Ctx}
-    (e : Γ.Le (ctxOf (glat t K))) (hy : ∃ X, Γ.ref y = some (.VTypeDia X)) {A : VarType}
-    {a : Ann A} (b : Term σ Γ.boxIn A a) (L : (Γ.diaIn y).Le ((ctxOf (glat t K)).diaIn y)) :
+    (e : Γ.Le (ctxOfE (glat t K))) (hy : ∃ X, Γ.ref y = some (.VTypeDia X)) {A : VarType}
+    {a : Ann A} (b : Term σ Γ.boxIn A a) (L : (Γ.diaIn y).Le ((ctxOfE (glat t K)).diaIn y)) :
     ogden hT hO hM₀ t K (Ctx.Le.refl _)
         (d.readAt hK (Term.mono L (Term.mono (Ctx.le_boxIn_diaIn Γ y) b))).2 =
       ogden hT hO hM₀ t K e (Term.collapse (Ctx.collapses_boxIn_self hT Γ) b) := by
   have hna : Γ.RefFix (TCanon.nameAt y d.c) 0 :=
-    fun v T hv => Ctx.RefFix.of_noTopAt (ctxOf_noTopAt _) v T (e.ref hv)
-  have R₀ : Ctx.ReadsNames (TCanon.nameAt y d.c) 0 Γ (ctxOf (glat t K)) := by
+    fun v T hv => Ctx.RefFix.of_noTopAt (ctxOfE_noTopAt _) v T (e.ref hv)
+  have R₀ : Ctx.ReadsNames (TCanon.nameAt y d.c) 0 Γ (ctxOfE (glat t K)) := by
     refine Ctx.ReadsNames.of_raw (fun v T hlp hv => ?_) (fun z X hz => e.wit z X hz)
       (fun _ z n hzn => ?_)
     · have hr : Γ.ref v = some T := (Ctx.ref_nonproj Γ hlp).trans hv
@@ -318,8 +318,8 @@ theorem ogden_readAt_boxIn {t : GW hF M₀} {y : VarSymb}
     map. -/
 theorem ogContent_applyG {s t : GW hF M₀} {P : List ℕ} {h : t.1 = nodeOf s.1 P} {x : VarSymb}
     (hm : OGMem hT hO hM₀ s t P h x) {i : ℕ}
-    (hx : ∃ X, (ctxOf (glat s i)).ref x = some (.VTypeDia X)) {A C : VarType}
-    (g : GFunc σ A C) {a : Ann A} (u : Term σ ((ctxOf (glat s i)).kView (some x)) A a) :
+    (hx : ∃ X, (ctxOfE (glat s i)).ref x = some (.VTypeDia X)) {A C : VarType}
+    (g : GFunc σ A C) {a : Ann A} (u : Term σ ((ctxOfE (glat s i)).kView (some x)) A a) :
     ogContent hm hx (Canon.applyG g u).2 = Canon.applyG g (ogContent hm hx u).2 := by
   unfold ogContent
   rw [pTrXK_applyG, ← IdName.readAt_applyG, Canon.applyG_mono]
@@ -327,9 +327,9 @@ theorem ogContent_applyG {s t : GW hF M₀} {P : List ℕ} {h : t.1 = nodeOf s.1
 /-- Kept along a path and read at the name, a pair's content is the pair of contents. -/
 theorem ogContent_pair {s t : GW hF M₀} {P : List ℕ} {h : t.1 = nodeOf s.1 P} {x : VarSymb}
     (hm : OGMem hT hO hM₀ s t P h x) {i : ℕ}
-    (hx : ∃ X, (ctxOf (glat s i)).ref x = some (.VTypeDia X)) {A C : VarType} {a₁ : Ann A}
-    {a₂ : Ann C} (b : Term σ ((ctxOf (glat s i)).kView (some x)) A a₁)
-    (d : Term σ ((ctxOf (glat s i)).kView (some x)) C a₂) :
+    (hx : ∃ X, (ctxOfE (glat s i)).ref x = some (.VTypeDia X)) {A C : VarType} {a₁ : Ann A}
+    {a₂ : Ann C} (b : Term σ ((ctxOfE (glat s i)).kView (some x)) A a₁)
+    (d : Term σ ((ctxOfE (glat s i)).kView (some x)) C a₂) :
     ogContent hm hx (.pair b d) = ⟨_, .pair (ogContent hm hx b).2 (ogContent hm hx d).2⟩ := by
   unfold ogContent
   rw [pTrXK_pair]
@@ -339,8 +339,8 @@ theorem ogContent_pair {s t : GW hF M₀} {P : List ℕ} {h : t.1 = nodeOf s.1 P
     necessary term along the path. -/
 theorem ogContent_box {s t : GW hF M₀} {P : List ℕ} {h : t.1 = nodeOf s.1 P} (hP : PathOk P)
     {x : VarSymb} (hm : OGMem hT hO hM₀ s t P h x) {i : ℕ}
-    (hx : ∃ X, (ctxOf (glat s i)).ref x = some (.VTypeDia X)) {A : VarType} {a : Ann A}
-    (b : Term σ ((ctxOf (glat s i)).kView none) A a) :
+    (hx : ∃ X, (ctxOfE (glat s i)).ref x = some (.VTypeDia X)) {A : VarType} {a : Ann A}
+    (b : Term σ ((ctxOfE (glat s i)).kView none) A a) :
     ogden hT hO hM₀ t _ (Ctx.Le.refl _)
         (ogContent hm hx (Term.mono (Ctx.le_boxIn_diaIn _ x) b)).2 =
       ogden hT hO hM₀ t (pstg s t P h i) (Ctx.Le.refl _) (pTr hM₀ s t P h hP i b).2 := by
@@ -375,12 +375,12 @@ noncomputable def ograwEval :
   | _, _, .dup _, _, o => fun v u => o ⟨u.1, ⟨gtrans v.2.down u.2.down⟩⟩
   | _, _, .dkeep _, _, o => fun v => ogkeep hM₀ o v
 
-theorem ogden_varTerm {Γ : Ctx} (s : GW hF M₀) (i : ℕ) (e : Γ.Le (ctxOf (glat s i))) :
+theorem ogden_varTerm {Γ : Ctx} (s : GW hF M₀) (i : ℕ) (e : Γ.Le (ctxOfE (glat s i))) :
     ∀ p : (Σ b : Ann .Var, Term σ Γ .Var b),
       ogden hT hO hM₀ s i e (Canon.varTerm p) = ogden hT hO hM₀ s i e p.2
   | ⟨.var, _⟩ => rfl
 
-theorem ogden_var_mono {Γ : Ctx} {s : GW hF M₀} {i : ℕ} (e : Γ.Le (ctxOf (glat s i))) :
+theorem ogden_var_mono {Γ : Ctx} {s : GW hF M₀} {i : ℕ} (e : Γ.Le (ctxOfE (glat s i))) :
     ∀ u : Term σ Γ .Var .var, ogden hT hO hM₀ s i e u = (ogw hM₀ s).cls i (Term.mono e u)
   | .var _ _ => rfl
   | .func _ => rfl
@@ -391,7 +391,7 @@ theorem ogden_var_mono {Γ : Ctx} {s : GW hF M₀} {i : ℕ} (e : Γ.Le (ctxOf (
     are `ogden_dup` and `ogden_dkeep`. -/
 theorem ogden_applyG :
     ∀ {A C : VarType} (g : GFunc σ A C) {Γ : Ctx} {a : Ann A} (t : Term σ Γ A a)
-      (s : GW hF M₀) (i : ℕ) (e : Γ.Le (ctxOf (glat s i))),
+      (s : GW hF M₀) (i : ℕ) (e : Γ.Le (ctxOfE (glat s i))),
     ogden hT hO hM₀ s i e (Canon.applyG g t).2 = ograwEval hM₀ g s (ogden hT hO hM₀ s i e t)
   | _, _, .id _, _, _, _, _, _, _ => rfl
   | _, _, .comp g f, _, _, t, s, i, e =>

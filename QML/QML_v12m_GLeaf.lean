@@ -22,7 +22,7 @@ namespace GArrow
 open BArrow
 
 variable {σ : Signature} [Countable σ.FuncSyms] [Countable σ.RelSyms]
-  {hF : ModalSys.Four = true} {l₀ : List VarType} {M₀ : Set (WFF σ (ctxOf l₀) 0)} [ModalSys.NoOpt]
+  {hF : ModalSys.Four = true} {l₀ : List Entry} {M₀ : Set (WFF σ (ctxOfE l₀) 0)} [ModalSys.NoOpt]
 
 /-! ## Generic content shapes under keeping and collapsing -/
 
@@ -153,7 +153,7 @@ theorem rootSh_proj (hT : ModalSys.T = true) (s : GW hF M₀) (v : VarSymb) {p :
 variable (hF M₀) in
 /-- ⭐The canonical shape environment of a stage of a world's language, pushed into views. -/
 inductive Pushed (s : GW hF M₀) (i : ℕ) : (Δ : Ctx) → GEnv hF M₀ Δ s → ℕ → Prop
-  | base : Pushed s i (ctxOf (glat s i)) (famEnv cEnv (ctxOf (glat s i)) s) 0
+  | base : Pushed s i (ctxOfE (glat s i)) (famEnv cEnv (ctxOfE (glat s i)) s) 0
   | box {Δ : Ctx} {ρ : GEnv hF M₀ Δ s} {j : ℕ} :
       Pushed s i Δ ρ j → Pushed s i Δ.boxIn (ρ.boxPush j) (j + 1)
   | dia {Δ : Ctx} {ρ : GEnv hF M₀ Δ s} {j : ℕ} {x : VarSymb} {X : VarType}
@@ -185,7 +185,7 @@ theorem Pushed.levels {s : GW hF M₀} {i : ℕ} {Δ : Ctx} {ρ : GEnv hF M₀ �
   induction hP with
   | base =>
       refine levels_of_decl fun v T _ hv => ?_
-      obtain ⟨r, rfl⟩ := ctxOf_decl hv
+      obtain ⟨r, rfl, -⟩ := ctxOfE_decl hv
       rfl
   | @box Δ ρ j hP ih =>
       refine levels_of_decl fun v T _ hv => ?_
@@ -291,7 +291,7 @@ namespace GArrow
 open BArrow
 
 variable {σ : Signature} [Countable σ.FuncSyms] [Countable σ.RelSyms]
-  {hF : ModalSys.Four = true} {l₀ : List VarType} {M₀ : Set (WFF σ (ctxOf l₀) 0)} [ModalSys.NoOpt]
+  {hF : ModalSys.Four = true} {l₀ : List Entry} {M₀ : Set (WFF σ (ctxOfE l₀) 0)} [ModalSys.NoOpt]
 
 /-- ⭐**Inside a possible root's content the pushed canonical environment is generic**: every
     address `pre.dia.q` reads `rootSh s pre (dia :: q)` — the root's canonical shape is generic
@@ -306,7 +306,7 @@ theorem Pushed.rootSh (hT : ModalSys.T = true)
   induction hP with
   | base =>
       refine ref_rootSh_of_decl hT (Pushed.base (i := i)).levels pre hpre fun v T hv q hvq => ?_
-      obtain ⟨r, rfl⟩ := ctxOf_decl hv
+      obtain ⟨r, rfl, -⟩ := ctxOfE_decl hv
       rcases List.eq_nil_or_concat q with rfl | ⟨q', b, rfl⟩
       · cases hvq
       · rw [List.concat_eq_append, ← List.cons_append, ext_append_step] at hvq

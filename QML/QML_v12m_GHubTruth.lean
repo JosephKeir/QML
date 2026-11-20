@@ -29,7 +29,7 @@ namespace GArrow
 open BArrow Model
 
 variable {σ : Signature} [Countable σ.FuncSyms] [Countable σ.RelSyms]
-  {hF : ModalSys.Four = true} {l₀ : List VarType} {M₀ : Set (WFF σ (ctxOf l₀) 0)}
+  {hF : ModalSys.Four = true} {l₀ : List Entry} {M₀ : Set (WFF σ (ctxOfE l₀) 0)}
 
 /-! ## The flags -/
 
@@ -64,18 +64,18 @@ theorem hub_ind : ∀ {A : VarType} {w : (cmodel hF hM₀ hX).frame.W}
 variable (hF) in
 /-- ⭐**The `□` view of the world asked about at a stage, read at the hub along the edge.** -/
 noncomputable def hubV (i : ℕ) :
-    (cmodel hF hM₀ hX).Env ((ctxOf (gnet hF M₀ i).src.l).kView none) (groot hF M₀) :=
+    (cmodel hF hM₀ hX).Env ((ctxOfE (gnet hF M₀ i).src.l).kView none) (groot hF M₀) :=
   Model.substEnv (eS σ _ (fmapL hF M₀ [])) (ok_eS_kView (hubOk hM₀ hh i))
     (Ctx.noProjLast_boxIn _) (ccanonEnv hM₀ hX (groot hF M₀) (hstg hF M₀ i))
 
 /-- A `□`-view formula of the world asked about, sent along the edge into the hub. -/
-noncomputable abbrev hubW (i : ℕ) (φ : WFF σ ((ctxOf (gnet hF M₀ i).src.l).kView none) 0) :
-    WFF σ (ctxOf (glat (groot hF M₀) (hstg hF M₀ i))) 0 :=
+noncomputable abbrev hubW (i : ℕ) (φ : WFF σ ((ctxOfE (gnet hF M₀ i).src.l).kView none) 0) :
+    WFF σ (ctxOfE (glat (groot hF M₀) (hstg hF M₀ i))) 0 :=
   WFF.subst (eIdx (fmapL hF M₀ [])) (eS σ _ (fmapL hF M₀ [])) (ok_eS_kView (hubOk hM₀ hh i))
     (coh_eS_kView (hubOk hM₀ hh i)) Ctx.NoSlots.slots Ctx.NoSlots.slots φ
 
 /-- ⭐What the hub's reading satisfies is what the hub holds of the edge's image. -/
-theorem hubV_sat (i : ℕ) (φ : WFF σ ((ctxOf (gnet hF M₀ i).src.l).kView none) 0) :
+theorem hubV_sat (i : ℕ) (φ : WFF σ ((ctxOfE (gnet hF M₀ i).src.l).kView none) 0) :
     (cmodel hF hM₀ hX).sat (hubV hF hM₀ hX hh i) φ ↔
       hubW hM₀ hh i φ ∈ ((gnet hF M₀ (hrnd hF M₀ i)).st []).M :=
   (Model.sat_subst _ _ (coh_eS_kView (hubOk hM₀ hh i)) Ctx.NoSlots.slots Ctx.NoSlots.slots
@@ -83,18 +83,18 @@ theorem hubV_sat (i : ℕ) (φ : WFF σ ((ctxOf (gnet hF M₀ i).src.l).kView no
 
 /-- Reading the hub's view at a later stage is reading it at the earlier one. -/
 theorem hubV_mono {i j : ℕ} (hij : i ≤ j) {v : VarSymb} {T : VarType}
-    (hv : ((ctxOf (gnet hF M₀ i).src.l).kView none).ref v = some T) :
+    (hv : ((ctxOfE (gnet hF M₀ i).src.l).kView none).ref v = some T) :
     (hubV hF hM₀ hX hh j).ref v
-        (((ctxOf_le_of_suffix (src_grows hM₀ hh hij).suf).kView none).ref hv) =
+        (((ctxOfE_le_of_suffix (src_grows hM₀ hh hij).suf).kView none).ref hv) =
       (hubV hF hM₀ hX hh i).ref v hv := by
-  have key : ∀ k (hk : ((ctxOf (gnet hF M₀ k).src.l).kView none).ref v = some T),
+  have key : ∀ k (hk : ((ctxOfE (gnet hF M₀ k).src.l).kView none).ref v = some T),
       (hubV hF hM₀ hX hh k).ref v hk = interp (ccanonEnv hM₀ hX (groot hF M₀) (hstg hF M₀ k))
         (hubTm hM₀ hh k (Term.eta v T hk)).2 := by
     intro k hk
     rw [← interp_eta (hubV hF hM₀ hX hh k) v hk]
     exact (interp_subst _ _ (coh_eS_kView (hubOk hM₀ hh k)) (Ctx.noProjLast_boxIn _) _ _).symm
   rw [key, key,
-    ← Term.mono_eta ((ctxOf_le_of_suffix (src_grows hM₀ hh hij).suf).kView none) v T hv,
+    ← Term.mono_eta ((ctxOfE_le_of_suffix (src_grows hM₀ hh hij).suf).kView none) v T hv,
     ← hubTm_mono hM₀ hh hij]
   exact interp_mono (ccanonEnv_le hX (groot hF M₀) (hstg_monotone hM₀ hh hij)) _
 
@@ -138,24 +138,24 @@ noncomputable abbrev hubCone₀ : Model.{0, 0} σ :=
 
 /-- The world asked about's base objects at a stage: its terms' classes. -/
 noncomputable abbrev hubBase (i : ℕ) (v : VarSymb)
-    (h : (ctxOf (gnet hF M₀ i).src.l).ref v = some .Var) : (gsrcWorld hF M₀ hM₀ hh).D :=
+    (h : (ctxOfE (gnet hF M₀ i).src.l).ref v = some .Var) : (gsrcWorld hF M₀ hM₀ hh).D :=
   (gsrcWorld hF M₀ hM₀ hh).cls i (.var v h)
 
 theorem hubBase_mono {i j : ℕ} (hij : i ≤ j) (v : VarSymb)
-    (h : (ctxOf (gnet hF M₀ i).src.l).ref v = some .Var) :
-    hubBase hM₀ hh j v ((ctxOf_le_of_suffix (src_grows hM₀ hh hij).suf).ref h) =
+    (h : (ctxOfE (gnet hF M₀ i).src.l).ref v = some .Var) :
+    hubBase hM₀ hh j v ((ctxOfE_le_of_suffix (src_grows hM₀ hh hij).suf).ref h) =
       hubBase hM₀ hh i v h :=
   (gsrcWorld hF M₀ hM₀ hh).cls_lift hij (.var v h)
 
 variable (hF) in
 /-- ⭐The first cone's environment at a stage. -/
 noncomputable def hubE₀ (i : ℕ) :
-    (hubCone₀ hF hM₀ hX hh).Env (ctxOf (gnet hF M₀ i).src.l) none :=
+    (hubCone₀ hF hM₀ hX hh).Env (ctxOfE (gnet hF M₀ i).src.l) none :=
   ConeData.apexEnv _ _ _ _ _ hF (Ctx.Presented.noProjLast _) (hubBase hM₀ hh i)
     (hubV hF hM₀ hX hh i) (fun _ _ _ => trivial) (fun _ _ _ => trivial)
 
 theorem hubE₀_agree {i j : ℕ} (hij : i ≤ j) :
-    Env.Agree (ctxOf_le_of_suffix (src_grows hM₀ hh hij).suf) (hubE₀ hF hM₀ hX hh i)
+    Env.Agree (ctxOfE_le_of_suffix (src_grows hM₀ hh hij).suf) (hubE₀ hF hM₀ hX hh i)
       (hubE₀ hF hM₀ hX hh j) :=
   ConeData.apexEnv_agree (hInd := hub_ind hM₀ hX hh) _ (hubBase_mono hM₀ hh hij)
     fun _ _ h => hubV_mono hM₀ hX hh hij h
@@ -176,12 +176,12 @@ theorem apex_box_iff {c : (cmodel hF hM₀ hX).ConeData} {hT : ModalSys.T = fals
     {hB : ModalSys.B = false} {hS : ModalSys.BStrong = false}
     {hInd : ∀ {A : VarType} {w : (cmodel hF hM₀ hX).frame.W}
       (o o' : (cmodel hF hM₀ hX).frame.Dom A w), (cmodel hF hM₀ hX).Ind o o' → o = o'}
-    {i : ℕ} {E : (c.cone hT hB hS hInd).Env (ctxOf (gnet hF M₀ i).src.l) none}
-    {V : (cmodel hF hM₀ hX).Env ((ctxOf (gnet hF M₀ i).src.l).kView none) c.ρ}
+    {i : ℕ} {E : (c.cone hT hB hS hInd).Env (ctxOfE (gnet hF M₀ i).src.l) none}
+    {V : (cmodel hF hM₀ hX).Env ((ctxOfE (gnet hF M₀ i).src.l).kView none) c.ρ}
     (hK : ConeData.Keyed hF E V)
     (hV : ∀ φ, (cmodel hF hM₀ hX).sat V φ ↔
       hubW hM₀ hh i φ ∈ ((gnet hF M₀ (hrnd hF M₀ i)).st []).M)
-    (ψ : WFF σ ((ctxOf (gnet hF M₀ i).src.l).kView none) 0) :
+    (ψ : WFF σ ((ctxOfE (gnet hF M₀ i).src.l).kView none) 0) :
     (c.cone hT hB hS hInd).sat E (.box ψ) ↔ WFF.box ψ ∈ (gsrcWorld hF M₀ hM₀ hh).M i := by
   rw [ConeData.sat_apex_box hK ψ, hV]
   constructor
@@ -210,13 +210,13 @@ theorem apex_dia_iff {c : (cmodel hF hM₀ hX).ConeData} {hT : ModalSys.T = fals
     {hB : ModalSys.B = false} {hS : ModalSys.BStrong = false}
     {hInd : ∀ {A : VarType} {w : (cmodel hF hM₀ hX).frame.W}
       (o o' : (cmodel hF hM₀ hX).frame.Dom A w), (cmodel hF hM₀ hX).Ind o o' → o = o'}
-    {i : ℕ} {E : (c.cone hT hB hS hInd).Env (ctxOf (gnet hF M₀ i).src.l) none}
-    {V : (cmodel hF hM₀ hX).Env ((ctxOf (gnet hF M₀ i).src.l).kView none) c.ρ}
+    {i : ℕ} {E : (c.cone hT hB hS hInd).Env (ctxOfE (gnet hF M₀ i).src.l) none}
+    {V : (cmodel hF hM₀ hX).Env ((ctxOfE (gnet hF M₀ i).src.l).kView none) c.ρ}
     (hK : ConeData.Keyed hF E V)
     (hV : ∀ φ, (cmodel hF hM₀ hX).sat V φ ↔
       hubW hM₀ hh i φ ∈ ((gnet hF M₀ (hrnd hF M₀ i)).st []).M)
-    {x : VarSymb} (hx : ∃ X, (ctxOf (gnet hF M₀ i).src.l).ref x = some (.VTypeDia X))
-    (ψ : WFF σ ((ctxOf (gnet hF M₀ i).src.l).diaIn x) 0) :
+    {x : VarSymb} (hx : ∃ X, (ctxOfE (gnet hF M₀ i).src.l).ref x = some (.VTypeDia X))
+    (ψ : WFF σ ((ctxOfE (gnet hF M₀ i).src.l).diaIn x) 0) :
     (c.cone hT hB hS hInd).sat E (.dia x hx ψ) ↔
       WFF.dia x hx ψ ∈ (gsrcWorld hF M₀ hM₀ hh).M i := by
   rw [ConeData.sat_apex_dia hK hx ψ]
@@ -257,16 +257,16 @@ include hX hh in
 theorem hubSh : ModalSys.shaped = false := shaped_false_of (hubOn_T hh) (hubOn_BS hX hh)
 
 theorem hubNb_mono {i j : ℕ} (hij : i ≤ j) {A : VarType} {a : Ann (.VTypeBox A)}
-    (t : Term σ (ctxOf (gnet hF M₀ i).src.l) (.VTypeBox A) a) :
+    (t : Term σ (ctxOfE (gnet hF M₀ i).src.l) (.VTypeBox A) a) :
     ConeData.nb (interp (hubE₀ hF hM₀ hX hh j)
-      (Term.mono (ctxOf_le_of_suffix (src_grows hM₀ hh hij).suf) t)) =
+      (Term.mono (ctxOfE_le_of_suffix (src_grows hM₀ hh hij).suf) t)) =
       ConeData.nb (interp (hubE₀ hF hM₀ hX hh i) t) := by
   rw [interp_mono (hubE₀_agree hM₀ hX hh hij)]
 
 theorem hubPb_mono {i j : ℕ} (hij : i ≤ j) {A : VarType} {a : Ann (.VTypeDia A)}
-    (t : Term σ (ctxOf (gnet hF M₀ i).src.l) (.VTypeDia A) a) :
+    (t : Term σ (ctxOfE (gnet hF M₀ i).src.l) (.VTypeDia A) a) :
     ConeData.pb (interp (hubE₀ hF hM₀ hX hh j)
-      (Term.mono (ctxOf_le_of_suffix (src_grows hM₀ hh hij).suf) t)) =
+      (Term.mono (ctxOfE_le_of_suffix (src_grows hM₀ hh hij).suf) t)) =
       ConeData.pb (interp (hubE₀ hF hM₀ hX hh i) t) := by
   rw [interp_mono (hubE₀_agree hM₀ hX hh hij)]
 
@@ -274,13 +274,13 @@ variable (hF) in
 /-- A necessary object of the hub named at the apex: the first cone's value of a term of the
     world asked about. -/
 def HubDefN (A : VarType) (n : (cmodel hF hM₀ hX).frame.Nec A (groot hF M₀)) : Prop :=
-  ∃ (i : ℕ) (a : Ann (.VTypeBox A)) (t : Term σ (ctxOf (gnet hF M₀ i).src.l) (.VTypeBox A) a),
+  ∃ (i : ℕ) (a : Ann (.VTypeBox A)) (t : Term σ (ctxOfE (gnet hF M₀ i).src.l) (.VTypeBox A) a),
     ConeData.nb (interp (hubE₀ hF hM₀ hX hh i) t) = n
 
 variable (hF) in
 /-- A possible object of the hub named at the apex. -/
 def HubDefP (A : VarType) (p : (cmodel hF hM₀ hX).frame.Pos A (groot hF M₀)) : Prop :=
-  ∃ (i : ℕ) (a : Ann (.VTypeDia A)) (t : Term σ (ctxOf (gnet hF M₀ i).src.l) (.VTypeDia A) a),
+  ∃ (i : ℕ) (a : Ann (.VTypeDia A)) (t : Term σ (ctxOfE (gnet hF M₀ i).src.l) (.VTypeDia A) a),
     ConeData.pb (interp (hubE₀ hF hM₀ hX hh i) t) = p
 
 /-- Under strong D the world asked about names a possible object of `𝟙` with a nonempty extent:
@@ -315,7 +315,7 @@ theorem hubDefP_serial (hD : ModalSys.DStrongW = true) :
     (`hub_lift_limit`). -/
 theorem hub_lifted {T : VarType} (hl : T.liftableR = true)
     (o : (cmodel hF hM₀ hX).frame.Dom T (groot hF M₀)) :
-    ∃ (j : ℕ) (v : VarSymb) (hr : (ctxOf (gnet hF M₀ j).src.l).ref v = some T),
+    ∃ (j : ℕ) (v : VarSymb) (hr : (ctxOfE (gnet hF M₀ j).src.l).ref v = some T),
       (hubV hF hM₀ hX hh j).ref (.step v .keep)
         (Ctx.ref_keep_of' hF hr (VarType.keepable_of_liftableR hl)) = o := by
   obtain ⟨i', a, t', ht'⟩ := cdefinable_fromDom hM₀ hX T (groot hF M₀) o
@@ -328,14 +328,14 @@ theorem hub_lifted {T : VarType} (hl : T.liftableR = true)
   have hok := hubOk hM₀ hh j (.step (.root (.free r)) .keep) T rfl
     (Ctx.boxIn_keep_of' hF hr (VarType.keepable_of_liftableR hl))
   rw [he] at hok
-  have hLe : (ctxOf L).Le (ctxOf (glat (groot hF M₀) (hstg hF M₀ j))) := by
+  have hLe : (ctxOfE L).Le (ctxOfE (glat (groot hF M₀) (hstg hF M₀ j))) := by
     by_contra hn
-    rw [show entOf (ctxOf (glat (groot hF M₀) (hstg hF M₀ j))) (.inr ⟨L, T, a, _⟩) = .hide from
+    rw [show entOf (ctxOfE (glat (groot hF M₀) (hstg hF M₀ j))) (.inr ⟨L, T, a, _⟩) = .hide from
       dif_neg hn] at hok
     exact hok
-  have hθ : (eS σ (ctxOf (glat (groot hF M₀) (hstg hF M₀ j))) (fmapL hF M₀ [])).at
+  have hθ : (eS σ (ctxOfE (glat (groot hF M₀) (hstg hF M₀ j))) (fmapL hF M₀ [])).at
       (.step (.root (.free r)) .keep) =
-      .tm (Term.mono hLe (Term.mono (ctxOf_le_of_suffix hL) t')) := by
+      .tm (Term.mono hLe (Term.mono (ctxOfE_le_of_suffix hL) t')) := by
     rw [Subst.at_nonproj _ rfl, eS_item _ rfl, he, entOf_tm hLe]
   unfold hubV
   rw [substEnv_ref, entryVal_congr _ hθ _ rfl]
@@ -379,13 +379,13 @@ noncomputable def hubData (hFS : ModalSys.FiveStrong = true → ModalSys.FourStr
     obtain ⟨i, _, t, rfl⟩ := ha
     obtain ⟨j, _, u, rfl⟩ := hb
     refine ⟨max i j, _, (Canon.applyG (.boxPair A B)
-      (.pair (Term.mono (ctxOf_le_of_suffix (src_grows hM₀ hh (le_max_left i j)).suf) t)
-        (Term.mono (ctxOf_le_of_suffix (src_grows hM₀ hh (le_max_right i j)).suf) u))).2, ?_⟩
+      (.pair (Term.mono (ctxOfE_le_of_suffix (src_grows hM₀ hh (le_max_left i j)).suf) t)
+        (Term.mono (ctxOfE_le_of_suffix (src_grows hM₀ hh (le_max_right i j)).suf) u))).2, ?_⟩
     rw [interp_applyG (hubSh hX hh)]
     change (cmodel hF hM₀ hX).ops.necPair (ConeData.nb (interp (hubE₀ hF hM₀ hX hh _) _))
       (ConeData.nb (interp (hubE₀ hF hM₀ hX hh _) _)) = _
     rw [hubNb_mono _ _ _ (le_max_left i j), hubNb_mono _ _ _ (le_max_right i j)]
-  necUnit := ⟨0, _, (Canon.applyG (Γ := ctxOf (gnet hF M₀ 0).src.l) .boxUnit .unit).2, by
+  necUnit := ⟨0, _, (Canon.applyG (Γ := ctxOfE (gnet hF M₀ 0).src.l) .boxUnit .unit).2, by
     rw [interp_applyG (hubSh hX hh)]; rfl⟩
   posMap := by
     intro A B f p hp
@@ -396,8 +396,8 @@ noncomputable def hubData (hFS : ModalSys.FiveStrong = true → ModalSys.FourStr
     obtain ⟨i, _, t, rfl⟩ := hn
     obtain ⟨j, _, u, rfl⟩ := hp
     refine ⟨max i j, _, (Canon.applyG (.strength A B)
-      (.pair (Term.mono (ctxOf_le_of_suffix (src_grows hM₀ hh (le_max_left i j)).suf) t)
-        (Term.mono (ctxOf_le_of_suffix (src_grows hM₀ hh (le_max_right i j)).suf) u))).2, ?_⟩
+      (.pair (Term.mono (ctxOfE_le_of_suffix (src_grows hM₀ hh (le_max_left i j)).suf) t)
+        (Term.mono (ctxOfE_le_of_suffix (src_grows hM₀ hh (le_max_right i j)).suf) u))).2, ?_⟩
     rw [interp_applyG (hubSh hX hh)]
     change (cmodel hF hM₀ hX).ops.posStrength (ConeData.nb (interp (hubE₀ hF hM₀ hX hh _) _))
       (ConeData.pb (interp (hubE₀ hF hM₀ hX hh _) _)) = _
@@ -437,7 +437,7 @@ variable (hF) in
 /-- ⭐**The apex's environment at a stage**: base addresses their classes, keepable ones the hub's
     reading of their kept address. -/
 noncomputable def hubE (i : ℕ) :
-    (hubCone hF hM₀ hX hh hFS).Env (ctxOf (gnet hF M₀ i).src.l) none :=
+    (hubCone hF hM₀ hX hh hFS).Env (ctxOfE (gnet hF M₀ i).src.l) none :=
   ConeData.apexEnv _ _ _ _ _ hF (Ctx.Presented.noProjLast _) (hubBase hM₀ hh i)
     (hubV hF hM₀ hX hh i)
     (fun v _ h => ⟨i, _, Term.eta v _ h, by
@@ -448,7 +448,7 @@ noncomputable def hubE (i : ℕ) :
       exact (hubE₀_keyed hM₀ hX hh i).2 v _ h⟩)
 
 theorem hubE_agree {i j : ℕ} (hij : i ≤ j) :
-    Env.Agree (ctxOf_le_of_suffix (src_grows hM₀ hh hij).suf) (hubE hF hM₀ hX hh hFS i)
+    Env.Agree (ctxOfE_le_of_suffix (src_grows hM₀ hh hij).suf) (hubE hF hM₀ hX hh hFS i)
       (hubE hF hM₀ hX hh hFS j) :=
   ConeData.apexEnv_agree (hInd := hub_ind hM₀ hX hh) _ (hubBase_mono hM₀ hh hij)
     fun _ _ h => hubV_mono hM₀ hX hh hij h
@@ -459,7 +459,7 @@ theorem hubE_keyed (i : ℕ) :
 
 /-- A necessary term's object at the apex is the first cone's. -/
 theorem hub_nb (i : ℕ) {A : VarType} {a : Ann (.VTypeBox A)}
-    (t : Term σ (ctxOf (gnet hF M₀ i).src.l) (.VTypeBox A) a) :
+    (t : Term σ (ctxOfE (gnet hF M₀ i).src.l) (.VTypeBox A) a) :
     ConeData.nb (interp (hubE hF hM₀ hX hh hFS i) t) =
       ConeData.nb (interp (hubE₀ hF hM₀ hX hh i) t) := by
   cases t with
@@ -469,7 +469,7 @@ theorem hub_nb (i : ℕ) {A : VarType} {a : Ann (.VTypeBox A)}
 
 /-- A possible term's object at the apex is the first cone's. -/
 theorem hub_pb (i : ℕ) {A : VarType} {a : Ann (.VTypeDia A)}
-    (t : Term σ (ctxOf (gnet hF M₀ i).src.l) (.VTypeDia A) a) :
+    (t : Term σ (ctxOfE (gnet hF M₀ i).src.l) (.VTypeDia A) a) :
     ConeData.pb (interp (hubE hF hM₀ hX hh hFS i) t) =
       ConeData.pb (interp (hubE₀ hF hM₀ hX hh i) t) := by
   cases t with
@@ -480,9 +480,9 @@ theorem hub_pb (i : ℕ) {A : VarType} {a : Ann (.VTypeDia A)}
 /-! ## Base terms at the apex -/
 
 mutual
-  theorem hub_interpFunc (i : ℕ) : ∀ {n : ℕ} (g : Func σ (ctxOf (gnet hF M₀ i).src.l) n)
+  theorem hub_interpFunc (i : ℕ) : ∀ {n : ℕ} (g : Func σ (ctxOfE (gnet hF M₀ i).src.l) n)
       (args : Fin n → (gsrcWorld hF M₀ hM₀ hh).D)
-      (ts : Fin n → Term σ (ctxOf (gnet hF M₀ i).src.l) .Var .var),
+      (ts : Fin n → Term σ (ctxOfE (gnet hF M₀ i).src.l) .Var .var),
       (∀ k, args k = (gsrcWorld hF M₀ hM₀ hh).cls i (ts k)) →
       interpFunc (hubE hF hM₀ hX hh hFS i) g args =
         (gsrcWorld hF M₀ hM₀ hh).cls i (.func ((Spine.ofFn ts).fill g))
@@ -504,7 +504,7 @@ mutual
     all_goals omega
 
   /-- ⭐A base term's value at the apex is its class. -/
-  theorem hub_interp_var (i : ℕ) : ∀ t : Term σ (ctxOf (gnet hF M₀ i).src.l) .Var .var,
+  theorem hub_interp_var (i : ℕ) : ∀ t : Term σ (ctxOfE (gnet hF M₀ i).src.l) .Var .var,
       interp (hubE hF hM₀ hX hh hFS i) t = (gsrcWorld hF M₀ hM₀ hh).cls i t
     | .var v hv => ConeData.apexEnv_ref (hInd := hub_ind hM₀ hX hh) v hv
     | .func f => hub_interpFunc i f Fin.elim0 Fin.elim0 (fun k => k.elim0)
@@ -514,9 +514,9 @@ mutual
     all_goals omega
 end
 
-theorem hub_relSat (i : ℕ) : ∀ {n : ℕ} (ρ : Rel σ (ctxOf (gnet hF M₀ i).src.l) n)
+theorem hub_relSat (i : ℕ) : ∀ {n : ℕ} (ρ : Rel σ (ctxOfE (gnet hF M₀ i).src.l) n)
     (args : Fin n → (gsrcWorld hF M₀ hM₀ hh).D)
-    (ts : Fin n → Term σ (ctxOf (gnet hF M₀ i).src.l) .Var .var),
+    (ts : Fin n → Term σ (ctxOfE (gnet hF M₀ i).src.l) .Var .var),
     (∀ k, args k = (gsrcWorld hF M₀ hM₀ hh).cls i (ts k)) →
     (relSat (hubE hF hM₀ hX hh hFS i) ρ args ↔
       WFF.atom ((Spine.ofFn ts).fillR ρ) ∈ (gsrcWorld hF M₀ hM₀ hh).M i)
@@ -537,7 +537,7 @@ theorem hub_relSat (i : ℕ) : ∀ {n : ℕ} (ρ : Rel σ (ctxOf (gnet hF M₀ i
 
 /-- ⭐**Every object at the apex is the value of a term of the world asked about.** -/
 theorem hub_definable : ∀ (A : VarType) (o : (hubCone hF hM₀ hX hh hFS).frame.Dom A none),
-    ∃ (i : ℕ) (a : Ann A) (t : Term σ (ctxOf (gnet hF M₀ i).src.l) A a),
+    ∃ (i : ℕ) (a : Ann A) (t : Term σ (ctxOfE (gnet hF M₀ i).src.l) A a),
       interp (hubE hF hM₀ hX hh hFS i) t = o
   | .Var, o => by
       obtain ⟨⟨i, t⟩, rfl⟩ := Quotient.exists_rep (o : (gsrcWorld hF M₀ hM₀ hh).D)
@@ -549,8 +549,8 @@ theorem hub_definable : ∀ (A : VarType) (o : (hubCone hF hM₀ hX hh hFS).fram
       obtain ⟨j, _, u, hu⟩ := hub_definable B (o : (hubCone hF hM₀ hX hh hFS).frame.Dom A none ×
         (hubCone hF hM₀ hX hh hFS).frame.Dom B none).2
       refine ⟨max i j, _,
-        .pair (Term.mono (ctxOf_le_of_suffix (src_grows hM₀ hh (le_max_left i j)).suf) t)
-          (Term.mono (ctxOf_le_of_suffix (src_grows hM₀ hh (le_max_right i j)).suf) u), ?_⟩
+        .pair (Term.mono (ctxOfE_le_of_suffix (src_grows hM₀ hh (le_max_left i j)).suf) t)
+          (Term.mono (ctxOfE_le_of_suffix (src_grows hM₀ hh (le_max_right i j)).suf) u), ?_⟩
       change (interp _ (Term.mono _ t), interp _ (Term.mono _ u)) = o
       rw [interp_mono (hubE_agree hM₀ hX hh hFS (le_max_left i j)),
         interp_mono (hubE_agree hM₀ hX hh hFS (le_max_right i j)), ht, hu]
@@ -565,7 +565,7 @@ theorem hub_definable : ∀ (A : VarType) (o : (hubCone hF hM₀ hX hh hFS).fram
 /-! ## The truth lemma at the apex -/
 
 /-- ⭐**The truth lemma at the apex, below a size, at every stage.** -/
-theorem hubTruth_lt : ∀ (n i : ℕ) (φ : WFF σ (ctxOf (gnet hF M₀ i).src.l) 0), φ.size < n →
+theorem hubTruth_lt : ∀ (n i : ℕ) (φ : WFF σ (ctxOfE (gnet hF M₀ i).src.l) 0), φ.size < n →
     ((hubCone hF hM₀ hX hh hFS).sat (hubE hF hM₀ hX hh hFS i) φ ↔
       φ ∈ (gsrcWorld hF M₀ hM₀ hh).M i)
   | 0, _, _, h => absurd h (Nat.not_lt_zero _)
@@ -691,14 +691,14 @@ theorem hubTruth_lt : ∀ (n i : ℕ) (φ : WFF σ (ctxOf (gnet hF M₀ i).src.l
 
 /-- ⭐⭐**The truth lemma at the apex**: the world asked about satisfies, at each stage, exactly its
     theory there. -/
-theorem hubTruth (i : ℕ) (φ : WFF σ (ctxOf (gnet hF M₀ i).src.l) 0) :
+theorem hubTruth (i : ℕ) (φ : WFF σ (ctxOfE (gnet hF M₀ i).src.l) 0) :
     (hubCone hF hM₀ hX hh hFS).sat (hubE hF hM₀ hX hh hFS i) φ ↔
       φ ∈ (gsrcWorld hF M₀ hM₀ hh).M i :=
   hubTruth_lt hM₀ hX hh hFS (φ.size + 1) i φ (Nat.lt_succ_self _)
 
 /-- ⭐⭐**The cone over a maximal consistent theory with the hub on**: its apex satisfies, at its
     first stage, exactly that theory. -/
-theorem exists_canonHub (φ : WFF σ (ctxOf l₀) 0) :
+theorem exists_canonHub (φ : WFF σ (ctxOfE l₀) 0) :
     (hubCone hF hM₀ hX hh hFS).sat (hubE hF hM₀ hX hh hFS 0) φ ↔ φ ∈ M₀ :=
   hubTruth hM₀ hX hh hFS 0 φ
 

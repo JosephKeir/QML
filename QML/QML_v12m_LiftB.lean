@@ -367,14 +367,14 @@ theorem Ctx.boxIn_empty_le : Ctx.empty.boxIn.Le Ctx.empty := by
     holds here, for `ζ` closed apart from its slot. -/
 def Proof.root_refl (hB : ModalSys.B = true) (hF : ModalSys.Four = true)
     (hV : ModalSys.Five = true) (hN : ModalSys.shaped = false) (hK : K.tup = true)
-    (ζ : WFF σ (Ctx.empty.boxIn.insert (.bnd 0) K) 1) {l : List VarType}
-    {Δ : List (WFF σ (ctxOf l) 0)}
-    (hne : Proof σ (ctxOf l) Δ (WFF.box (Γ := ctxOf l) .bot).neg) :
-    Proof σ (ctxOf l) Δ (WFF.mono (Ctx.boxIn_empty_le.trans (Ctx.empty_le _))
+    (ζ : WFF σ (Ctx.empty.boxIn.insert (.bnd 0) K) 1) {l : List Entry}
+    {Δ : List (WFF σ (ctxOfE l) 0)}
+    (hne : Proof σ (ctxOfE l) Δ (WFF.box (Γ := ctxOfE l) .bot).neg) :
+    Proof σ (ctxOfE l) Δ (WFF.mono (Ctx.boxIn_empty_le.trans (Ctx.empty_le _))
       (.all K (.imp (.box (WFF.loopHat hF hK ζ)) ζ))) := by
   have r : Proof σ Ctx.empty [] (WFF.fiveRefl hF hK (.nec : OutLeg Ctx.empty) ζ) :=
     Proof.five_refl hF hV hN .nec hK ζ
-  have m := Proof.mono (Ctx.empty_le (ctxOf l)) r
+  have m := Proof.mono (Ctx.empty_le (ctxOfE l)) r
   refine Proof.conv ?_ (Proof.closed_T hB hF
     (WFF.mono Ctx.boxIn_empty_le (.all K (.imp (.box (WFF.loopHat hF hK ζ)) ζ))) hne
     (Proof.conv ?_ (Proof.ofSubset (fun _ hx => by cases hx) m)))
@@ -595,24 +595,24 @@ section Whole
 variable {σ : Signature} {T : VarType}
 
 /-- The type of the `□` view tuple. -/
-abbrev boxK (l : List VarType) : VarType := .VTypeBox (itemsTy (boxItems l))
+abbrev boxK (l : List Entry) : VarType := .VTypeBox (itemsTy (boxItems l))
 
 /-- The generic parameter at the `□` view tuple. -/
-abbrev tupS (σ : Signature) (hF : ModalSys.Four = true) (l : List VarType) : Subst σ (ctxOf l) :=
+abbrev tupS (σ : Signature) (hF : ModalSys.Four = true) (l : List Entry) : Subst σ (ctxOfE l) :=
   Subst.single (.free 0) (.tm (Term.boxtm (itemsTm (boxItems l) (boxItems_ref hF l)).2))
 
-theorem ok_tupS (hF : ModalSys.Four = true) (l : List VarType) :
+theorem ok_tupS (hF : ModalSys.Four = true) (l : List Entry) :
     Subst.Ok (ctxOf [boxK l]) (tupS σ hF l) :=
   Subst.ok_single (Γ := Ctx.empty) (Ctx.empty_le _) rfl
 
-theorem coh_tupS (hF : ModalSys.Four = true) (l : List VarType) :
+theorem coh_tupS (hF : ModalSys.Four = true) (l : List Entry) :
     Subst.Coh (Subst.singleIdx (.free 0) (.tm (Term.boxtm (itemsTm (σ := σ) (boxItems l)
       (boxItems_ref hF l)).2))) (ctxOf [boxK l]) (tupS σ hF l) :=
   Subst.coh_single (Γ := Ctx.empty) (Ctx.RootFresh.empty _) (Ctx.empty_le _) rfl
 
 /-- ⭐**The `□` view tuple undoes the pull-back.** -/
 theorem WFF.subst_pull_tuple (hF : ModalSys.Four = true) (hT : ModalSys.T = false)
-    {l : List VarType} (ξ : WFF σ (ctxOf l).boxIn 0) :
+    {l : List Entry} (ξ : WFF σ (ctxOfE l).boxIn 0) :
     WFF.subst _ (tupS σ hF l).box (Subst.ok_box (ok_tupS hF l))
         (Subst.coh_box (ok_tupS hF l) (coh_tupS hF l)) Ctx.NoSlots.slots Ctx.NoSlots.slots
         (WFF.subst (pullBoxIdx l genR) (pullBoxS l genR) (ok_pullBoxS hF (genR_ref (boxK l)))
@@ -640,26 +640,26 @@ theorem WFF.subst_pull_tuple (hF : ModalSys.Four = true) (hT : ModalSys.T = fals
   exact (Option.some.inj e).symm
 
 /-- The body pulled back to the generic parameter. -/
-def WFF.pullGen (hF : ModalSys.Four = true) {l : List VarType}
-    (φ : WFF σ ((ctxOf l).boxIn.insert (.bnd 0) T) 1) :
+def WFF.pullGen (hF : ModalSys.Four = true) {l : List Entry}
+    (φ : WFF σ ((ctxOfE l).boxIn.insert (.bnd 0) T) 1) :
     WFF σ ((ctxOf [boxK l]).boxIn.insert (.bnd 0) T) 1 :=
   have hO := ok_pullBoxS (σ := σ) hF (genR_ref (boxK l))
   have hC := coh_pullBoxS (σ := σ) hF (genR_ref (boxK l))
   have hs := Ctx.NoSlots.slots (Γ := (ctxOf [boxK l]).boxIn)
-  have hs₀ := Ctx.NoSlots.slots (Γ := (ctxOf l).boxIn)
+  have hs₀ := Ctx.NoSlots.slots (Γ := (ctxOfE l).boxIn)
   WFF.subst (VarSymb.shiftSlot (pullBoxIdx l genR) 0 0) ((pullBoxS l genR).under 0 0 T hs.root)
     (Subst.ok_under hO T hs.root) (Subst.coh_under hO hC hs₀ T hs.root) (hs₀.insert T)
     (hs.insert T) φ
 
 /-- ⭐**The closed sentence the lift of `φ` reads**: `genAx` at the pulled-back body. -/
-def WFF.liftAx (hF : ModalSys.Four = true) (ht : T.tup = true) {l : List VarType}
-    (φ : WFF σ ((ctxOf l).boxIn.insert (.bnd 0) T) 1) : WFF σ Ctx.empty 0 :=
+def WFF.liftAx (hF : ModalSys.Four = true) (ht : T.tup = true) {l : List Entry}
+    (φ : WFF σ ((ctxOfE l).boxIn.insert (.bnd 0) T) 1) : WFF σ Ctx.empty 0 :=
   WFF.genAx hF ht rfl (WFF.pullGen hF φ)
 
 /-- ⭐`□liftAx` is a theorem. -/
 def Proof.liftAx_nec (hF : ModalSys.Four = true) (hV : ModalSys.Five = true)
-    (hN : ModalSys.shaped = false) (ht : T.tup = true) {l : List VarType}
-    (φ : WFF σ ((ctxOf l).boxIn.insert (.bnd 0) T) 1) :
+    (hN : ModalSys.shaped = false) (ht : T.tup = true) {l : List Entry}
+    (φ : WFF σ ((ctxOfE l).boxIn.insert (.bnd 0) T) 1) :
     Proof σ Ctx.empty [] (.box ((WFF.liftAx hF ht φ).closed Ctx.empty.boxIn)) :=
   Proof.genAx_nec hF hV hN ht rfl _
 
@@ -667,11 +667,11 @@ def Proof.liftAx_nec (hF : ModalSys.Four = true) (hV : ModalSys.Five = true)
     lift at the generic parameter, which `tupS` brings back to the whole context. -/
 def Proof.lift_exF (hF : ModalSys.Four = true) (hV : ModalSys.Five = true)
     (hN : ModalSys.shaped = false) (hT : ModalSys.T = false)
-    (hk : T.keepable = true) (ht : T.tup = true) {l : List VarType}
-    {Δ : List (WFF σ (ctxOf l) 0)} (φ : WFF σ ((ctxOf l).boxIn.insert (.bnd 0) T) 1)
-    (p : Proof σ (ctxOf l) Δ ((OutLeg.nec : OutLeg (ctxOf l)).dia (WFF.ex T φ)))
-    (hax : Proof σ (ctxOf l) Δ ((WFF.liftAx hF ht φ).closed _)) :
-    Proof σ (ctxOf l) Δ (WFF.liftEx hF ht φ) := by
+    (hk : T.keepable = true) (ht : T.tup = true) {l : List Entry}
+    {Δ : List (WFF σ (ctxOfE l) 0)} (φ : WFF σ ((ctxOfE l).boxIn.insert (.bnd 0) T) 1)
+    (p : Proof σ (ctxOfE l) Δ ((OutLeg.nec : OutLeg (ctxOfE l)).dia (WFF.ex T φ)))
+    (hax : Proof σ (ctxOfE l) Δ ((WFF.liftAx hF ht φ).closed _)) :
+    Proof σ (ctxOfE l) Δ (WFF.liftEx hF ht φ) := by
   have g : Proof σ (ctxOf [boxK l])
       [(OutLeg.nec : OutLeg (ctxOf [boxK l])).dia (WFF.ex T (WFF.pullGen hF φ)),
         (WFF.genAx hF ht rfl (WFF.pullGen hF φ)).closed _]
@@ -688,7 +688,7 @@ def Proof.lift_exF (hF : ModalSys.Four = true) (hV : ModalSys.Five = true)
   have ec := (WFF.subst_liftEx hF ht (tupS σ hF l) (ok_tupS hF l) (coh_tupS hF l)
     Ctx.NoSlots.slots Ctx.NoSlots.slots (WFF.pullGen hF φ)).trans
     (congrArg (WFF.liftEx hF ht) (eq_of_heq (WFF.ex.inj e₁).2))
-  have s' : Proof σ (ctxOf l) [(OutLeg.nec : OutLeg (ctxOf l)).dia (WFF.ex T φ),
+  have s' : Proof σ (ctxOfE l) [(OutLeg.nec : OutLeg (ctxOfE l)).dia (WFF.ex T φ),
       (WFF.liftAx hF ht φ).closed _] (WFF.liftEx hF ht φ) :=
     Proof.conv ec (Proof.castHyps (congrArg₂ (fun z y => [(WFF.box (WFF.neg z)).neg, y]) e₁ e₂) s)
   exact Proof.imp_elim (Proof.imp_elim (Proof.ofSubset (fun _ hx => by cases hx)
@@ -698,10 +698,10 @@ def Proof.lift_exF (hF : ModalSys.Four = true) (hV : ModalSys.Five = true)
     closed T. -/
 def Proof.lift_exB (hB : ModalSys.B = true) (hF : ModalSys.Four = true)
     (hV : ModalSys.Five = true) (hN : ModalSys.shaped = false) (hT : ModalSys.T = false)
-    (hk : T.keepable = true) (ht : T.tup = true) {l : List VarType}
-    {Δ : List (WFF σ (ctxOf l) 0)} (φ : WFF σ ((ctxOf l).boxIn.insert (.bnd 0) T) 1)
-    (p : Proof σ (ctxOf l) Δ ((OutLeg.nec : OutLeg (ctxOf l)).dia (WFF.ex T φ))) :
-    Proof σ (ctxOf l) Δ (WFF.liftEx hF ht φ) :=
+    (hk : T.keepable = true) (ht : T.tup = true) {l : List Entry}
+    {Δ : List (WFF σ (ctxOfE l) 0)} (φ : WFF σ ((ctxOfE l).boxIn.insert (.bnd 0) T) 1)
+    (p : Proof σ (ctxOfE l) Δ ((OutLeg.nec : OutLeg (ctxOfE l)).dia (WFF.ex T φ))) :
+    Proof σ (ctxOfE l) Δ (WFF.liftEx hF ht φ) :=
   Proof.lift_exF hF hV hN hT hk ht φ p (Proof.conv (WFF.mono_mono _ _ _).symm
     (Proof.root_refl hB hF hV hN rfl (WFF.genBody hF ht (WFF.pullGen hF φ)) (Proof.not_box_bot p)))
 
@@ -709,16 +709,16 @@ def Proof.lift_exB (hB : ModalSys.B = true) (hF : ModalSys.Four = true)
     `FourStrong` and `FourStrongW` say. -/
 def Proof.keep_lift_F (hF : ModalSys.Four = true)
     (hV : ModalSys.Five = true) (hN : ModalSys.shaped = false) (hT : ModalSys.T = false)
-    (hl : T.liftable = true) (ht : T.tup = true) {l : List VarType}
-    {Δ : List (WFF σ (ctxOf l) 0)} (φ : WFF σ ((ctxOf l).boxIn.insert (.bnd 0) T) 1) (c : ℕ)
-    (hc : (ctxOf l).RootFresh (.free c)) {ψ : WFF σ (ctxOf l) 0}
-    (p : Proof σ (ctxOf l) Δ ((OutLeg.nec : OutLeg (ctxOf l)).dia (WFF.ex T φ)))
-    (hax : Proof σ (ctxOf l) Δ ((WFF.liftAx hF ht φ).closed _))
-    (q : Proof σ ((ctxOf l).insert (.free c) T)
-      (WFF.liftRead hF hl (.nec : OutLeg (ctxOf l)) hc φ :: Δ.map (WFF.weaken hc.root T))
+    (hl : T.liftable = true) (ht : T.tup = true) {l : List Entry}
+    {Δ : List (WFF σ (ctxOfE l) 0)} (φ : WFF σ ((ctxOfE l).boxIn.insert (.bnd 0) T) 1) (c : ℕ)
+    (hc : (ctxOfE l).RootFresh (.free c)) {ψ : WFF σ (ctxOfE l) 0}
+    (p : Proof σ (ctxOfE l) Δ ((OutLeg.nec : OutLeg (ctxOfE l)).dia (WFF.ex T φ)))
+    (hax : Proof σ (ctxOfE l) Δ ((WFF.liftAx hF ht φ).closed _))
+    (q : Proof σ ((ctxOfE l).insert (.free c) T)
+      (WFF.liftRead hF hl (.nec : OutLeg (ctxOfE l)) hc φ :: Δ.map (WFF.weaken hc.root T))
       (ψ.weaken hc.root T)) :
-    Proof σ (ctxOf l) Δ ψ := by
-  refine Proof.ex_elim c T hc (φ := WFF.liftRead hF hl (.nec : OutLeg (ctxOf l)) hc φ) ?_ q
+    Proof σ (ctxOfE l) Δ ψ := by
+  refine Proof.ex_elim c T hc (φ := WFF.liftRead hF hl (.nec : OutLeg (ctxOfE l)) hc φ) ?_ q
   rw [WFF.liftRead_keptBody hF hl ht φ hc, WFF.bindFree_openFree]
   exact Proof.lift_exF hF hV hN hT (VarType.keepable_of_liftable hl) ht φ p hax
 
@@ -726,15 +726,15 @@ def Proof.keep_lift_F (hF : ModalSys.Four = true)
     `FourStrongW` say, T and strong B off: the rule's own shape. -/
 def Proof.keep_lift_B (hB : ModalSys.B = true) (hF : ModalSys.Four = true)
     (hV : ModalSys.Five = true) (hN : ModalSys.shaped = false) (hT : ModalSys.T = false)
-    (hl : T.liftable = true) (ht : T.tup = true) {l : List VarType}
-    {Δ : List (WFF σ (ctxOf l) 0)} (φ : WFF σ ((ctxOf l).boxIn.insert (.bnd 0) T) 1) (c : ℕ)
-    (hc : (ctxOf l).RootFresh (.free c)) {ψ : WFF σ (ctxOf l) 0}
-    (p : Proof σ (ctxOf l) Δ ((OutLeg.nec : OutLeg (ctxOf l)).dia (WFF.ex T φ)))
-    (q : Proof σ ((ctxOf l).insert (.free c) T)
-      (WFF.liftRead hF hl (.nec : OutLeg (ctxOf l)) hc φ :: Δ.map (WFF.weaken hc.root T))
+    (hl : T.liftable = true) (ht : T.tup = true) {l : List Entry}
+    {Δ : List (WFF σ (ctxOfE l) 0)} (φ : WFF σ ((ctxOfE l).boxIn.insert (.bnd 0) T) 1) (c : ℕ)
+    (hc : (ctxOfE l).RootFresh (.free c)) {ψ : WFF σ (ctxOfE l) 0}
+    (p : Proof σ (ctxOfE l) Δ ((OutLeg.nec : OutLeg (ctxOfE l)).dia (WFF.ex T φ)))
+    (q : Proof σ ((ctxOfE l).insert (.free c) T)
+      (WFF.liftRead hF hl (.nec : OutLeg (ctxOfE l)) hc φ :: Δ.map (WFF.weaken hc.root T))
       (ψ.weaken hc.root T)) :
-    Proof σ (ctxOf l) Δ ψ := by
-  refine Proof.ex_elim c T hc (φ := WFF.liftRead hF hl (.nec : OutLeg (ctxOf l)) hc φ) ?_ q
+    Proof σ (ctxOfE l) Δ ψ := by
+  refine Proof.ex_elim c T hc (φ := WFF.liftRead hF hl (.nec : OutLeg (ctxOfE l)) hc φ) ?_ q
   rw [WFF.liftRead_keptBody hF hl ht φ hc, WFF.bindFree_openFree]
   exact Proof.lift_exB hB hF hV hN hT (VarType.keepable_of_liftable hl) ht φ p
 
@@ -942,33 +942,33 @@ end Pos
 
 section PosLift
 
-variable {σ : Signature} {l : List VarType} {x : VarSymb} {X T : VarType}
+variable {σ : Signature} {l : List Entry} {x : VarSymb} {X T : VarType}
 
 /-- ⭐⭐**`keep_lift` along `◇_x` is derivable with 4, 5 and weak B**: `liftPos` carries the body
     through the lift along `□`, and `four_dia` brings it back into `x`'s extent. -/
 def Proof.keep_lift_posB (hB : ModalSys.B = true) (hF : ModalSys.Four = true)
     (hV : ModalSys.Five = true) (hN : ModalSys.shaped = false) (hT : ModalSys.T = false)
-    (hl : T.liftable = true) (hx : (ctxOf l).ref x = some (.VTypeDia X))
-    (hx' : ∃ X', (ctxOf l).ref x = some (.VTypeDia X')) {Δ : List (WFF σ (ctxOf l) 0)}
-    (φ : WFF σ (((ctxOf l).diaIn x).insert (.bnd 0) T) 1) (c : ℕ)
-    (hc : (ctxOf l).RootFresh (.free c)) {ψ : WFF σ (ctxOf l) 0}
-    (p : Proof σ (ctxOf l) Δ (.dia x hx' (WFF.ex T φ)))
-    (q : Proof σ ((ctxOf l).insert (.free c) T)
+    (hl : T.liftable = true) (hx : (ctxOfE l).ref x = some (.VTypeDia X))
+    (hx' : ∃ X', (ctxOfE l).ref x = some (.VTypeDia X')) {Δ : List (WFF σ (ctxOfE l) 0)}
+    (φ : WFF σ (((ctxOfE l).diaIn x).insert (.bnd 0) T) 1) (c : ℕ)
+    (hc : (ctxOfE l).RootFresh (.free c)) {ψ : WFF σ (ctxOfE l) 0}
+    (p : Proof σ (ctxOfE l) Δ (.dia x hx' (WFF.ex T φ)))
+    (q : Proof σ ((ctxOfE l).insert (.free c) T)
       (WFF.liftRead hF hl (.pos x hx') hc φ :: Δ.map (WFF.weaken hc.root T))
       (ψ.weaken hc.root T)) :
-    Proof σ (ctxOf l) Δ ψ := by
+    Proof σ (ctxOfE l) Δ ψ := by
   have hk := VarType.keepable_of_liftable hl
   have ht := VarType.tup_of_keepable hk
   have h := Ctx.le_insert hc.root T
-  have hw' : ((ctxOf l).insert (.free c) T).boxIn.ref (.step (.root (.free c)) .keep) = some T :=
-    Ctx.ref_keep_of' hF (Ctx.ref_insert_root (ctxOf l) (.free c) T) hk
-  have hw := (Ctx.le_boxIn_diaIn ((ctxOf l).insert (.free c) T) x).ref hw'
-  have hx₁ : ∃ X', ((ctxOf l).insert (.free c) T).ref x = some (.VTypeDia X') :=
+  have hw' : ((ctxOfE l).insert (.free c) T).boxIn.ref (.step (.root (.free c)) .keep) = some T :=
+    Ctx.ref_keep_of' hF (Ctx.ref_insert_root (ctxOfE l) (.free c) T) hk
+  have hw := (Ctx.le_boxIn_diaIn ((ctxOfE l).insert (.free c) T) x).ref hw'
+  have hx₁ : ∃ X', ((ctxOfE l).insert (.free c) T).ref x = some (.VTypeDia X') :=
     hx'.imp fun _ hY => h.ref hY
   have e := WFF.read_liftPos hF hk hx φ h.boxIn (.step (.root (.free c)) .keep) hw'
   rw [← WFF.shift_read_body hF hk hx φ hc hw hw'] at e
-  have d : Proof σ ((ctxOf l).insert (.free c) T)
-      [WFF.liftRead hF hl (.nec : OutLeg (ctxOf l)) hc (WFF.liftPos hF hk hx φ)]
+  have d : Proof σ ((ctxOfE l).insert (.free c) T)
+      [WFF.liftRead hF hl (.nec : OutLeg (ctxOfE l)) hc (WFF.liftPos hF hk hx φ)]
       (WFF.liftRead hF hl (.pos x hx') hc φ) :=
     Proof.four_dia_home hF hx₁ _ (Proof.conv (congrArg (fun z => (WFF.box z.neg).neg) e)
       (Proof.lookup List.mem_cons_self))
@@ -983,30 +983,30 @@ def Proof.keep_lift_posB (hB : ModalSys.B = true) (hF : ModalSys.Four = true)
     `liftPos` carries the body through the lift along `□`, and `four_dia` brings it back. -/
 def Proof.keep_lift_posF (hF : ModalSys.Four = true)
     (hV : ModalSys.Five = true) (hN : ModalSys.shaped = false) (hT : ModalSys.T = false)
-    (hl : T.liftable = true) (hx : (ctxOf l).ref x = some (.VTypeDia X))
-    (hx' : ∃ X', (ctxOf l).ref x = some (.VTypeDia X')) {Δ : List (WFF σ (ctxOf l) 0)}
-    (φ : WFF σ (((ctxOf l).diaIn x).insert (.bnd 0) T) 1) (c : ℕ)
-    (hc : (ctxOf l).RootFresh (.free c)) {ψ : WFF σ (ctxOf l) 0}
-    (p : Proof σ (ctxOf l) Δ (.dia x hx' (WFF.ex T φ)))
-    (hax : Proof σ (ctxOf l) Δ ((WFF.liftAx hF
+    (hl : T.liftable = true) (hx : (ctxOfE l).ref x = some (.VTypeDia X))
+    (hx' : ∃ X', (ctxOfE l).ref x = some (.VTypeDia X')) {Δ : List (WFF σ (ctxOfE l) 0)}
+    (φ : WFF σ (((ctxOfE l).diaIn x).insert (.bnd 0) T) 1) (c : ℕ)
+    (hc : (ctxOfE l).RootFresh (.free c)) {ψ : WFF σ (ctxOfE l) 0}
+    (p : Proof σ (ctxOfE l) Δ (.dia x hx' (WFF.ex T φ)))
+    (hax : Proof σ (ctxOfE l) Δ ((WFF.liftAx hF
       (VarType.tup_of_keepable (VarType.keepable_of_liftable hl))
       (WFF.liftPos hF (VarType.keepable_of_liftable hl) hx φ)).closed _))
-    (q : Proof σ ((ctxOf l).insert (.free c) T)
+    (q : Proof σ ((ctxOfE l).insert (.free c) T)
       (WFF.liftRead hF hl (.pos x hx') hc φ :: Δ.map (WFF.weaken hc.root T))
       (ψ.weaken hc.root T)) :
-    Proof σ (ctxOf l) Δ ψ := by
+    Proof σ (ctxOfE l) Δ ψ := by
   have hk := VarType.keepable_of_liftable hl
   have ht := VarType.tup_of_keepable hk
   have h := Ctx.le_insert hc.root T
-  have hw' : ((ctxOf l).insert (.free c) T).boxIn.ref (.step (.root (.free c)) .keep) = some T :=
-    Ctx.ref_keep_of' hF (Ctx.ref_insert_root (ctxOf l) (.free c) T) hk
-  have hw := (Ctx.le_boxIn_diaIn ((ctxOf l).insert (.free c) T) x).ref hw'
-  have hx₁ : ∃ X', ((ctxOf l).insert (.free c) T).ref x = some (.VTypeDia X') :=
+  have hw' : ((ctxOfE l).insert (.free c) T).boxIn.ref (.step (.root (.free c)) .keep) = some T :=
+    Ctx.ref_keep_of' hF (Ctx.ref_insert_root (ctxOfE l) (.free c) T) hk
+  have hw := (Ctx.le_boxIn_diaIn ((ctxOfE l).insert (.free c) T) x).ref hw'
+  have hx₁ : ∃ X', ((ctxOfE l).insert (.free c) T).ref x = some (.VTypeDia X') :=
     hx'.imp fun _ hY => h.ref hY
   have e := WFF.read_liftPos hF hk hx φ h.boxIn (.step (.root (.free c)) .keep) hw'
   rw [← WFF.shift_read_body hF hk hx φ hc hw hw'] at e
-  have d : Proof σ ((ctxOf l).insert (.free c) T)
-      [WFF.liftRead hF hl (.nec : OutLeg (ctxOf l)) hc (WFF.liftPos hF hk hx φ)]
+  have d : Proof σ ((ctxOfE l).insert (.free c) T)
+      [WFF.liftRead hF hl (.nec : OutLeg (ctxOfE l)) hc (WFF.liftPos hF hk hx φ)]
       (WFF.liftRead hF hl (.pos x hx') hc φ) :=
     Proof.four_dia_home hF hx₁ _ (Proof.conv (congrArg (fun z => (WFF.box z.neg).neg) e)
       (Proof.lookup List.mem_cons_self))
