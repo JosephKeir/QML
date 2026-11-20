@@ -20309,3 +20309,61 @@ precedent: M1's children get all their witnesses at birth (views), births here g
   `WFF.subst` readings at `y ↦ absent`, `y ↦ val e`; then the rest of step 3 (realisation adds the
   root's witness entries via `realE`, the edge witness map `fw`, `WitOk`, the substitution's
   witness component, `NoArrowWit` lifted, gate on).
+
+**§12.57, the parent-side case split: scope (2026-11-20, paper).**
+* *Statement.*  Over a presented `Γ'` (the parent's `□` view), `y` a witness of `Γ'` (`Γ'.wit y =
+  some X`), not opened: `ψ ⊢ (¬◇⁰_y ⊤ ∧ ψ[⊥/y]) ∨ ∃e. (◇⁰_y (y.dia ≡ e) ∧ ψ[e/y])`, where
+  `ψ[⊥/y]`, `ψ[e/y]` are `WFF.subst` at the identity with `y ↦ absent`, `y ↦ val e` ((V)).
+* *Route (L), Leibniz.*  The replacement induction is `Proof.substEqH` (`Subst.EqRelH`).
+  `WitE.EqH` gains two constructors beside `mem` (two witnesses, `witEq ∈ E`):
+  `absent` (`¬◇⁰_z ⊤ ∈ E` relates `.tm z c` to `.absent`) and `val` (`◇⁰_z (c ≡ t) ∈ E` relates
+  `.tm z c` to `.val t`).  `substEqH`'s `◇⁰` case gains the two branches: absent (`K_opt` to
+  `◇⁰_z ⊤` against the hypothesis; `bot_elim` back); value (the induction hypothesis in `z`'s view
+  against `(θ₂.optVal y).mono`, with `c ≡ t`'s `eqHSat` as extra hypotheses; forward `K_opt` then
+  `opt_out`, backward `K_opt` with `Δ₁ = χ₂ :: E`) — the shape of the `tm`/`tm` branch
+  (`optTwoFwd`/`Bwd`) with one view.  The identity is written `θ_η` (`y ↦ .tm y (η y.dia)`),
+  `Sim` to `idRen` (`WitE.Sim.ren_eta`, `subst_congr`), so `ψ[θ_η] = ψ`, and `θ_η` meets the new
+  constructors.  The split: LEM on `◇⁰_y ⊤`; absent, `substEqH` with `E = [¬◇⁰_y ⊤]`; present,
+  `opt_name`, `ex_elim` at a fresh `c`, `substEqH` with `E = [◇⁰_y (y.dia ≡ c)]`, `ex_intro`.
+* *Cost: the index map at a non-root witness.*  `Coh.wit` asks `(θ.wit y).idxAlong (.dia :: q) =
+  ι (y.ext (.dia :: q))`, and a value's indices there are its content's, so `ι` must send `y.dia`'s
+  extensions to them (as `fillWitIdx` below `free u`).  `Coh.ty` then needs that no declared
+  address of `Γ'` extends into `y.dia`: true in a `□` view with `y` unopened (`boxIn` declares only
+  `u.box`, `u.keep` and below), a side condition the machinery proves for `□` views (structural,
+  not the user's).
+* *Size.*  700-1000 lines: LeibnizHRel (constructors, `sub`, `mono`) ~80; LeibnizH (two branches,
+  `eqRelH` into the view against a value) ~250; a new file (the substitution `y ↦ e` at a
+  non-root witness with its index map, `Ok`, `Coh`; `θ_η`; the derivation) ~400-600.
+* *Rejected:* a direct induction over `ψ` for this pair of substitutions — it repeats
+  `substEqH`'s structure (every former, binders, the views and the `□`/`◇` bridge cases).
+* **Decided (user, 2026-11-20): route (L).**
+
+**§12.57, the case split built (2026-11-20, uncommitted): `QML_v12m_WitSplit`, LeibnizH(Rel).**
+* `WitE.EqH.none` (`witNone hO hz = ¬◇⁰_z ⊤ ∈ E`: `.tm z c` against `.absent`) and
+  `WitE.EqH.val` (`witIs hO X hz c t = ◇⁰_z (c ≡ t) ∈ E`: `.tm z c` against `.val t`), with
+  `witNone_mono`, `witIs_mono`, `sub`, `mono`; `Subst.eqRelH_optInVal` (into `z`'s view against
+  `(θ'.optVal y).mono`, the content related by `eqHSat c t`).  `Proof.optCaseH` (the `◇⁰` case of
+  `substEqH`): the absent branch (`K_opt` to `◇⁰_z ⊤` against `witNone`; `bot_elim` back) and the
+  value branch (the induction hypothesis in `z`'s view; forward `opt_fun`, `K_opt`, `opt_out`;
+  backward `K_opt` with `χ₂ :: E` carried in).
+* ⭐`Subst.setWit Δ y e` (every address to itself, `y` to `e`), index map `setWitIdx` (below
+  `y.dia` the entry's indices, by choice; `setWitIdx_dia`, `setWitIdx_of`), `ok_setWit`,
+  `coh_setWit` under ⭐`Ctx.ContentFree Γ y` (no declared address and no other witness extends
+  into `y.dia`; it also rules out `y` opened) and `e.Lands [] → e.idxAlong [] = y`.
+* ⭐`WFF.subst_setWit_eta`: at `y ↦ WitE.etaAt` (`.tm y (η y.dia)`) the formula is weakened only
+  (`WitE.Sim.eta_ren`, `subst_congr`, `subst_ren`).  `η` rather than `id`: `Ann.idxAt_eta` holds
+  along typed paths only, `Coh.wit` asks every path, so the η side takes `setWitIdx` as well.
+* ⭐`Proof.witAbsentIff`: `ψ, ¬◇⁰_y ⊤ ⊢ ψ[⊥/y]` and back (`WFF.atAbsent`); ⭐`Proof.witValIff`:
+  over a fresh `c`, `ψ, ◇⁰_y (y.dia ≡ c) ⊢ ψ[c/y]` and back (`WFF.atVal`, `WFF.witIsFree`).
+* ⭐`WFF.openFree_optName`: `opt_name`'s body opened at `c` is `WFF.witIsFree` (`subst_optx_eq`,
+  `subst_eqH`, `Term.subst_eta_renAt`, `eqH_sig`).
+* ⭐`Proof.witSplit`: `ψ ⊢ (¬◇⁰_y ⊤ ∧ ψ[⊥/y]) ∨ ∃e. bindFree c (◇⁰_y (y.dia ≡ c) ∧ ψ[c/y])` — LEM
+  on `◇⁰_y ⊤`, `opt_name` (opened by `bindFree_openFree`), `ex_elim`/`ex_intro` at `c`
+  (`instantiate_eta_openFree`, `openFree_bindFree`).
+* About 450 lines in all (under the 700-1000 estimate: `optTwoFwd`'s shape and the existing
+  `Sim`/η lemmas carried most of it).  Open for the realisation: `ContentFree` for the parent's
+  `□` view at `y = c·p` (a lemma about `boxIn`), and the concrete `χ = (w.dia ≡ e)` on the child
+  side (`Proof.freshWit_val_of`).
+* **Next:** the rest of step 3 — the realisation adds the root's witness entries (`realE`), the
+  edge witness map `fw`, `WitOk`, the substitution's witness component, `NoArrowWit` lifted, gate
+  on; with the case split and fresh witness conservativity as its two new facts.

@@ -105,6 +105,37 @@ def boxedConj [Γ.NoSlots] : (E : List (WFF σ Γ 0)) → {c : WFF σ Γ.boxIn 0
 
 end Proof
 
+/-! ## A witness's optional value, as a hypothesis (docs §12.57, the case split) -/
+
+/-- The witness `z` is absent along the arrow in: `¬◇⁰_z ⊤`. -/
+abbrev witNone {σ : Signature} {d : ℕ} (hO : ModalSys.Opt = true) {Γ : Ctx} {z : VarSymb}
+    (hz : ∃ Z, Γ.wit z = some Z) : WFF σ Γ d :=
+  (WFF.optx hO .arrow z hz .top).neg
+
+/-- The witness `z` is present along the arrow in, its content `c` `≡` to `t`:
+    `◇⁰_z (c ≡ t)`. -/
+abbrev witIs {σ : Signature} {d : ℕ} (hO : ModalSys.Opt = true) {Γ : Ctx} (X : VarType)
+    {z : VarSymb} (hz : ∃ Z, Γ.wit z = some Z) {a b : Ann X} (c : Term σ (Γ.optIn z) X a)
+    (t : Term σ Γ X b) : WFF σ Γ d :=
+  .optx hO .arrow z hz (eqH hO X c (Term.mono (Ctx.le_optIn Γ z) t))
+
+theorem witNone_mono {σ : Signature} {d : ℕ} (hO : ModalSys.Opt = true) {Δ Δ' : Ctx}
+    (hle : Δ.Le Δ') {z : VarSymb} (hz : ∃ Z, Δ.wit z = some Z) :
+    WFF.mono hle (witNone hO hz : WFF σ Δ d) = witNone hO (hz.imp fun _ h => hle.wit _ _ h) :=
+  rfl
+
+theorem witIs_mono {σ : Signature} {d : ℕ} (hO : ModalSys.Opt = true) {Δ Δ' : Ctx}
+    (hle : Δ.Le Δ') (X : VarType) {z : VarSymb} (hz : ∃ Z, Δ.wit z = some Z) {a b : Ann X}
+    (c : Term σ (Δ.optIn z) X a) (t : Term σ Δ X b) :
+    WFF.mono hle (witIs hO X hz c t : WFF σ Δ d) =
+      witIs hO X (hz.imp fun _ h => hle.wit _ _ h) (Term.mono (hle.optIn z) c)
+        (Term.mono hle t) := by
+  change WFF.optx _ .arrow _ _ (WFF.mono (hle.optIn z) (eqH hO X _ _)) = _
+  rw [eqH_mono]
+  change _ = WFF.optx _ .arrow _ _ (eqH hO X (Term.mono (hle.optIn z) c)
+    (Term.mono _ (Term.mono hle t)))
+  simp only [Term.mono_mono]
+
 /-! ## Two witnesses' equality, weakened -/
 
 /-- Weakening commutes with `witEq`. -/
@@ -246,6 +277,13 @@ inductive WitE.EqH {σ : Signature} {Δ : Ctx} (hO : ModalSys.Opt = true) (E : L
       (hz' : ∃ Z, Δ.wit z' = some Z) {a b : Ann X} (c : Term σ (Δ.optIn z) X a)
       (c' : Term σ (Δ.optIn z') X b) :
       witEq hO X hz hz' c c' ∈ E → EqH hO E X (.tm z c) (.tm z' c')
+  /-- A witness against absence, given that it is absent (`witNone`). -/
+  | none {X : VarType} {z : VarSymb} (hz : ∃ Z, Δ.wit z = some Z) {a : Ann X}
+      (c : Term σ (Δ.optIn z) X a) : witNone hO hz ∈ E → EqH hO E X (.tm z c) .absent
+  /-- A witness against a present value, given that its content is `≡` to it (`witIs`). -/
+  | val {X : VarType} {z : VarSymb} (hz : ∃ Z, Δ.wit z = some Z) {a b : Ann X}
+      (c : Term σ (Δ.optIn z) X a) (t : Term σ Δ X b) :
+      witIs hO X hz c t ∈ E → EqH hO E X (.tm z c) (.val t)
 
 section Rel
 
@@ -264,6 +302,8 @@ theorem WitE.EqH.sub {E' : List (WFF σ Δ 0)} (hE : ∀ φ ∈ E, φ ∈ E') {X
   cases h with
   | same => exact .same _
   | mem hz hz' c c' hm => exact .mem hz hz' c c' (hE _ hm)
+  | none hz c hm => exact .none hz c (hE _ hm)
+  | val hz c t hm => exact .val hz c t (hE _ hm)
 
 theorem SubE.EqH.proj_step {U T : VarType} {s : Step} {e e' : SubE σ Δ}
     (h : SubE.EqH hO E U e e') (hs : s.isStruct = true) (hst : U.step s = some T) :
@@ -310,6 +350,12 @@ theorem WitE.EqH.mono {Δ' : Ctx} (hle : Δ.Le Δ') {X : VarType} {w w' : WitE �
   | mem hz hz' c c' hm =>
       exact .mem (hz.imp fun _ h => hle.wit _ _ h) (hz'.imp fun _ h => hle.wit _ _ h) _ _
         (List.mem_map.mpr ⟨_, hm, witEq_mono hO hle X hz hz' c c'⟩)
+  | none hz c hm =>
+      exact .none (hz.imp fun _ h => hle.wit _ _ h) _
+        (List.mem_map.mpr ⟨_, hm, witNone_mono hO hle hz⟩)
+  | val hz c t hm =>
+      exact .val (hz.imp fun _ h => hle.wit _ _ h) _ _
+        (List.mem_map.mpr ⟨_, hm, witIs_mono hO hle _ hz c t⟩)
 
 /-- ⭐Hypotheses containing what `t ≡ s` gives (`eqHSat`) relate `t` and `s`. -/
 theorem SubE.eqH_of_sat : {Δ : Ctx} → {L : List (WFF σ Δ 0)} → (T : VarType) → {a b : Ann T} →
@@ -562,6 +608,35 @@ theorem eqRelH_optIn₂ {Γ : Ctx} {θ θ' : Subst σ Δ} (h : EqRelH hO E Γ θ
   · change WitE.EqH _ _ _ (((θ.wit y').mono (Ctx.le_optIn Δ z₁)).mono (Ctx.le_optIn _ z₂))
       (((θ'.wit y').mono (Ctx.le_optIn Δ z₂)).mono ((Ctx.le_optIn Δ z₁).optIn z₂))
     rw [WitE.mono_mono, WitE.mono_mono]
+    exact ((h.wit y' X' hy').mono _).sub fun φ hφ => List.mem_append_right _ hφ
+
+/-- ⭐Into the view of a witness against a present value (docs §12.57, the case split): the
+    witness's content and the value are related by their `≡`, which the caller supplies as
+    hypotheses; the value side reads the body at the value (`optVal`), weakened into the view. -/
+theorem eqRelH_optInVal {Γ : Ctx} {θ θ' : Subst σ Δ} (h : EqRelH hO E Γ θ θ') {y z : VarSymb}
+    {X : VarType} (hy : Γ.wit y = some X) {a b : Ann X} {c : Term σ (Δ.optIn z) X a}
+    {t : Term σ Δ X b} (hw₁ : θ.wit y = .tm z c) (hw₂ : θ'.wit y = .val t) :
+    EqRelH hO (eqHSat hO X c (Term.mono (Ctx.le_optIn Δ z) t) ++
+        E.map (WFF.mono (Ctx.le_optIn Δ z)))
+      (Γ.optIn y) (θ.optIn y z) ((θ'.optVal y).mono (Ctx.le_optIn Δ z)) := by
+  refine eqRelH_of ?_ fun y' X' hy' => ?_
+  · intro v T hlp hv
+    by_cases hc : v = .step y .dia
+    · subst hc
+      rw [Ctx.optIn_content hy] at hv
+      cases hv
+      change SubE.EqH _ _ _ (θ.optIn y z (.step y .dia)) ((θ'.optVal y (.step y .dia)).mono _)
+      rw [Subst.optIn_content, Subst.optVal_content, hw₁, hw₂]
+      change SubE.EqH _ _ _ (dite (z = z) _ _) (SubE.tm (Term.mono _ t))
+      rw [dif_pos rfl, Term.mono_refl]
+      exact SubE.eqH_of_sat X _ _ fun c hc => List.mem_append_left _ hc
+    · change SubE.EqH _ _ _ (θ.optIn y z v) ((θ'.optVal y v).mono _)
+      rw [Subst.optIn_ne _ _ hc, Subst.optVal_ne _ hc]
+      rw [Ctx.optIn_ne hc] at hv
+      have h₁ := h.ty v T ((Ctx.ref_nonproj Γ hlp).trans hv)
+      rw [Subst.at_nonproj θ hlp, Subst.at_nonproj θ' hlp] at h₁
+      exact (h₁.mono _).sub fun φ hφ => List.mem_append_right _ hφ
+  · change WitE.EqH _ _ _ ((θ.wit y').mono (Ctx.le_optIn Δ z)) ((θ'.wit y').mono _)
     exact ((h.wit y' X' hy').mono _).sub fun φ hφ => List.mem_append_right _ hφ
 
 /-- Into the identity view of a possible object with one entry under both substitutions. -/

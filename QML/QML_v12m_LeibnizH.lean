@@ -334,14 +334,108 @@ def Proof.optCaseH {σ : Signature} (hO : ModalSys.Opt = true) {Γ : Ctx} {d : �
           have h := hrel.wit y X hX
           rw [h₁, h₂] at h
           cases h)
-      | absent => exact False.elim (hy.elim fun X hX => by
-          have h := hrel.wit y X hX
+      | absent =>
+        -- A witness against absence (docs §12.57, the case split): `◇⁰_{z₁} χ₁` against `⊥`.
+        have hyA : Γ.wit y = some A₁ := hy.elim fun X hX => by
+          have o₁ := hθ₁.wit hO y X hX
+          rw [h₁] at o₁
+          rw [hX, o₁.2]
+        have hz₁ : (θ₁.wit y).idxAlong [] = z₁ := by rw [h₁]; rfl
+        have ht₁ : (θ₁.wit y).isWit = true := by rw [h₁]; rfl
+        have hzw₁ := hwit₁ ht₁ hz₁
+        have hN : witNone hO hzw₁ ∈ E := by
+          have h := hrel.wit y A₁ hyA
           rw [h₁, h₂] at h
-          cases h)
-      | val _ => exact False.elim (hy.elim fun X hX => by
-          have h := hrel.wit y X hX
+          cases h with
+          | none _ _ hm => exact hm
+        have hzi₁ : ι₁ y = z₁ := (hw₁ ht₁).symm.trans hz₁
+        have e₁ := WFF.subst_optx_eq θ₁ hθ₁ hc₁ hΓ Ctx.NoSlots.slots hO' y hy ψ hzi₁ hzw₁
+          (hok₁ ht₁ hz₁) (hcoh₁ ht₁ hzi₁) ht₁
+        have e₂ := WFF.subst_optx_absent ι₂ θ₂ hθ₂ hc₂ hΓ Ctx.NoSlots.slots hO' y hy ψ
+          (by rw [h₂]; rfl) (by rw [h₂]; rfl)
+        have hpres : Proof σ Δ (.optx hO' .arrow z₁ hzw₁ (WFF.subst ι₁ (θ₁.optIn y z₁)
+            (hok₁ ht₁ hz₁) (hcoh₁ ht₁ hzi₁) (hΓ.optIn y) (Ctx.NoSlots.slots.optIn z₁) ψ) :: E)
+            (.optx hO' .arrow z₁ hzw₁ .top) :=
+          Proof.ofSubset (fun _ h => by
+              rw [List.mem_singleton.mp h]
+              exact List.mem_cons_self)
+            (Proof.K_opt hO' .arrow z₁ hzw₁ (Δ₂ := []) (Δ₁ := []) (φ := .top) .top_intro)
+        exact (Proof.castHyps (congrArg (· :: E) e₁.symm) (Proof.conv e₂.symm
+            (.imp_elim (Proof.lookup (List.mem_cons_of_mem _ hN)) hpres)),
+          Proof.castHyps (congrArg (· :: E) e₂.symm)
+            (.bot_elim _ (Proof.lookup List.mem_cons_self)))
+      | @val A₂ a₂ t =>
+        -- A witness against a present value (docs §12.57, the case split): `◇⁰_{z₁} χ₁` against
+        -- the body read at the value, through `z₁`'s view with the content `≡` to the value.
+        have hA : A₂ = A₁ := hy.elim fun X hX => by
+          have o₁ := hθ₁.wit hO y X hX
+          have o₂ := hθ₂.wit hO y X hX
+          rw [h₁] at o₁
+          rw [h₂] at o₂
+          exact o₂.trans o₁.2.symm
+        subst hA
+        have hyA : Γ.wit y = some A₂ := hy.elim fun X hX => by
+          have o₁ := hθ₁.wit hO y X hX
+          rw [h₁] at o₁
+          rw [hX, o₁.2]
+        have hz₁ : (θ₁.wit y).idxAlong [] = z₁ := by rw [h₁]; rfl
+        have ht₁ : (θ₁.wit y).isWit = true := by rw [h₁]; rfl
+        have hzw₁ := hwit₁ ht₁ hz₁
+        have hV : witIs hO A₂ hzw₁ c₁ t ∈ E := by
+          have h := hrel.wit y A₂ hyA
           rw [h₁, h₂] at h
-          cases h)
+          cases h with
+          | val _ _ _ hm => exact hm
+        have hzi₁ : ι₁ y = z₁ := (hw₁ ht₁).symm.trans hz₁
+        have hwt₂ : (θ₂.wit y).isWit = false := by rw [h₂]; rfl
+        have hv₂ : (θ₂.wit y).isVal = true := by rw [h₂]; rfl
+        have hok₂v : Subst.Ok (Γ.optIn y) (θ₂.optVal y) := Subst.ok_optVal hθ₂ hO hyA hv₂
+        have hcoh₂v : Subst.Coh ι₂ (Γ.optIn y) (θ₂.optVal y) :=
+          Subst.coh_optVal hθ₂ hc₂ hO hyA hv₂
+        have e₁ := WFF.subst_optx_eq θ₁ hθ₁ hc₁ hΓ Ctx.NoSlots.slots hO' y hy ψ hzi₁ hzw₁
+          (hok₁ ht₁ hz₁) (hcoh₁ ht₁ hzi₁) ht₁
+        have e₂ := WFF.subst_optx_val ι₂ θ₂ hθ₂ hc₂ hΓ Ctx.NoSlots.slots hO' y hy ψ hwt₂ hv₂
+        have ih' := ih (Δ := Δ.optIn z₁) (θ₁.optIn y z₁) ((θ₂.optVal y).mono (Ctx.le_optIn Δ z₁))
+          (hok₁ ht₁ hz₁) (Subst.ok_mono hok₂v _) (hcoh₁ ht₁ hzi₁) (Subst.coh_mono hcoh₂v _) _
+          (Subst.eqRelH_optInVal hrel hyA h₁ h₂)
+        have m₂ := (WFF.mono_subst (Ctx.le_optIn Δ z₁) (θ₂.optVal y) hok₂v hcoh₂v (hΓ.optIn y)
+          Ctx.NoSlots.slots Ctx.NoSlots.slots ψ).symm
+        let χ₁ := WFF.subst ι₁ (θ₁.optIn y z₁) (hok₁ ht₁ hz₁) (hcoh₁ ht₁ hzi₁) (hΓ.optIn y)
+          (Ctx.NoSlots.slots.optIn z₁) ψ
+        let χ₂ := WFF.subst ι₂ (θ₂.optVal y) hok₂v hcoh₂v (hΓ.optIn y) Ctx.NoSlots.slots ψ
+        let eqF : WFF σ (Δ.optIn z₁) 0 := eqH hO A₂ c₁ (Term.mono (Ctx.le_optIn Δ z₁) t)
+        -- Forward: in the view, from `χ₁ ∧ eqF`; then out of the view.
+        have inner₁ : Proof σ (Δ.optIn z₁) ((χ₁.and eqF) :: ([] ++ E.map (WFF.mono
+            (Ctx.le_optInK Δ .arrow z₁)))) (WFF.mono (Ctx.le_optIn Δ z₁) χ₂) :=
+          Proof.dischargeAll (Proof.conv m₂ ih'.1)
+            (.cons (.and_elim_l (Proof.lookup List.mem_cons_self))
+              (Proofs.append (Proofs.cutOne (Proof.eqHSatProofs hO A₂ _ _)
+                  (.and_elim_r (Proof.lookup List.mem_cons_self)))
+                (Proofs.ofMap _ E fun h hh =>
+                  Proof.lookup (List.mem_cons_of_mem _ (List.mem_map_of_mem hh)))))
+        have out₁ := Proof.opt_out hO' .arrow z₁ hzw₁
+          (Proof.K_opt hO' .arrow z₁ hzw₁ (Δ₂ := []) (Δ₁ := E) inner₁)
+        have conj : Proof σ Δ (.optx hO' .arrow z₁ hzw₁ χ₁ :: E)
+            (.optx hO' .arrow z₁ hzw₁ (χ₁.and eqF)) :=
+          Proof.dischargeAll (Proof.opt_fun hO' .arrow z₁ hzw₁ χ₁ eqF)
+            (.cons (Proof.lookup List.mem_cons_self)
+              (.cons (Proof.lookup (List.mem_cons_of_mem _ hV)) .nil))
+        have fwd : Proof σ Δ (.optx hO' .arrow z₁ hzw₁ χ₁ :: E) χ₂ :=
+          Proof.cut (Proof.ofSubset (List.sub_cons_cons _ _ _) out₁) conj
+        -- Backward: in the view, from `eqF` with `χ₂` carried in.
+        have inner₂ : Proof σ (Δ.optIn z₁) (eqF :: ([] ++ (χ₂ :: E).map (WFF.mono
+            (Ctx.le_optInK Δ .arrow z₁)))) χ₁ :=
+          Proof.dischargeAll (Proof.castHyps (congrArg (· :: _) m₂) ih'.2)
+            (.cons (Proof.lookup (List.mem_cons_of_mem _ List.mem_cons_self))
+              (Proofs.append (Proofs.cutOne (Proof.eqHSatProofs hO A₂ _ _)
+                  (Proof.lookup List.mem_cons_self))
+                (Proofs.ofMap _ E fun h hh => Proof.lookup (List.mem_cons_of_mem _
+                  (List.mem_cons_of_mem _ (List.mem_map_of_mem hh))))))
+        have bwd : Proof σ Δ (χ₂ :: E) (.optx hO' .arrow z₁ hzw₁ χ₁) :=
+          Proof.cut (Proof.K_opt hO' .arrow z₁ hzw₁ (Δ₂ := []) (Δ₁ := χ₂ :: E) inner₂)
+            (Proof.lookup (List.mem_cons_of_mem _ hV))
+        exact (Proof.castHyps (congrArg (· :: E) e₁.symm) (Proof.conv e₂.symm fwd),
+          Proof.castHyps (congrArg (· :: E) e₂.symm) (Proof.conv e₁.symm bwd))
       | @tm z₂ A₂ a₂ c₂ =>
         have hA : A₂ = A₁ := hy.elim fun X hX => by
           have o₁ := hθ₁.wit hO y X hX

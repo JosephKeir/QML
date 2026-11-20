@@ -937,5 +937,10 @@ x.keep under keepOpt needs collapse 0 ∘ shift 0 = id on terms), then the rest 
   (free u ↦ optional value, index map fillWitIdx), subst_fillWit_mono (w-free formulas fixed),
   subst_fillWit_absent/_val, Proof.fillWit, Proof.freshWit_absent (a), Proof.freshWit_val(_of)
   (b).  Concrete χ = (w.dia ≡ e) left for the realisation (compound X needs w.dia's eta term).
-  Docs §12.57 '(a) and (b) built'.  NEXT: parent-side case split ψ ⊢ ψ[⊥/y] ∨ ∃e ψ[e/y] (readings
-  = WFF.subst at y ↦ absent/val); then the rest of step 3 (realE, fw, WitOk, gate on).
+  Docs §12.57 '(a) and (b) built'.  Committed 2e6d88e.  CASE SPLIT: USER CHOSE route (L)
+  (Leibniz); BUILT (2026-11-20, uncommitted): WitE.EqH.none/val (witNone, witIs) + optCaseH
+  branches + Subst.eqRelH_optInVal (LeibnizH(Rel)); QML_v12m_WitSplit (top module): Subst.setWit /
+  setWitIdx under Ctx.ContentFree, subst_setWit_eta (η side, Sim), Proof.witAbsentIff,
+  Proof.witValIff, WFF.openFree_optName, Proof.witSplit.  Docs §12.57 'the case split built'.
+  Open for the realisation: ContentFree for the □ view at y = c·p; concrete χ = (w.dia ≡ e).
+  NEXT: the rest of step 3 (realE, fw, WitOk, witness component, NoArrowWit lifted, gate on).
