@@ -1,5 +1,6 @@
 import QML.QML_v12m_GLocal
 import QML.QML_v12m_GEntry
+import QML.QML_v12m_GEdgeWit
 import QML.QML_v12m_BNetStep
 
 /-!
@@ -94,6 +95,7 @@ theorem GTransfer.mono_src {Γ Γ' : Ctx} (h : Γ.Le Γ') {M : Set (WFF σ Γ 0)
   refine htr ψ (mem_of_mono_mem h hM hM' hsub ?_)
   rwa [WFF.mono_mono]
 
+omit [ModalSys.NoArrowWit] in
 /-- An entry map typing a view types a view no larger. -/
 theorem EntOk.of_le {Γ Γ' Δ : Ctx} {g : VarSymb → LEnt σ} (hg : EntOk Γ Δ g) (h : Γ'.Le Γ) :
     EntOk Γ' Δ g := fun v T hl hv => hg v T hl (h.ty v T hv)
@@ -118,6 +120,110 @@ theorem GTransfer.addWit {Γ : Ctx} {M : Set (WFF σ Γ 0)} {Γs : Ctx} [Γs.Fla
     exact hψ')
   rw [← e₁, WFF.subst_mono h₁ _ _ _ Ctx.NoSlots.slots]
   exact hm
+
+/-! ## The transfer of a `□`-edge with witnesses -/
+
+omit [ModalSys.NoArrowWit] in
+/-- ⭐**The necessity transfer of a `□`-edge with witnesses**: whatever the source
+    `□`-necessitates about its committed part `Γs`, the target says of the images, the view's
+    witnesses at their witness roots. -/
+def GTransferW {Γ : Ctx} (M : Set (WFF σ Γ 0)) (Γs : Ctx) [Γs.Flat] (hle : Γs.Le Γ) {Γt : Ctx}
+    [Γt.Flat] (N : Set (WFF σ Γt 0)) (f : VarSymb → LEnt σ) (fw : VarSymb → ℕ)
+    (hf : EntOk Γs.boxIn Γt f) (hw : WitOkE Γs Γt fw) : Prop :=
+  ∀ ψ : WFF σ Γs.boxIn 0, WFF.mono hle (WFF.box (Γ := Γs) ψ) ∈ M →
+    WFF.subst (eIdxW f fw) (eSW σ Γt f fw) (ok_eSW hf hw) (coh_eSW hf hw)
+      Ctx.NoSlots.slots Ctx.NoSlots.slots ψ ∈ N
+
+omit [ModalSys.NoArrowWit] in
+theorem witOkE_le {Γs Γt Γt' : Ctx} {fw : VarSymb → ℕ} (hw : WitOkE Γs Γt fw) (hle : Γt.Le Γt') :
+    WitOkE Γs Γt' fw := fun y X hy => hle.wit _ _ (hw y X hy)
+
+omit [ModalSys.NoArrowWit] in
+/-- A growing target keeps the edge substitution with witnesses, up to agreement. -/
+theorem sim_eSW_mono {Γ : Ctx} [Γ.Flat] {Δ Δ' : Ctx} (h : Δ.Le Δ') {g : VarSymb → LEnt σ}
+    {fw : VarSymb → ℕ} (hg : EntOk Γ.boxIn Δ g) :
+    Subst.Sim Γ.boxIn ((eSW σ Δ g fw).mono h) (eSW σ Δ' g fw) := by
+  refine Subst.sim_of (fun v T hl hv => ?_) fun _ _ _ _ => .refl _
+  obtain ⟨u, s, rfl, -, -⟩ := boxIn_item hv
+  change SubE.Sim T (SubE.mono h (eS σ Δ g (.step u s))) (eS σ Δ' g (.step u s))
+  rw [eS_item g hl, eS_item g hl, entOf_mono h (hg _ T hl hv)]
+  exact .refl _
+
+omit [ModalSys.NoArrowWit] in
+/-- A growing target keeps the transfer. -/
+theorem GTransferW.mono_tgt {Γ : Ctx} {M : Set (WFF σ Γ 0)} {Γs : Ctx} [Γs.Flat]
+    {hle : Γs.Le Γ} {Γt Γt' : Ctx} [Γt.Flat] [Γt'.Flat] (h : Γt.Le Γt') {N : Set (WFF σ Γt 0)}
+    {N' : Set (WFF σ Γt' 0)} (hN : ∀ φ ∈ N, WFF.mono h φ ∈ N')
+    {f : VarSymb → LEnt σ} {fw : VarSymb → ℕ} {hf : EntOk Γs.boxIn Γt f}
+    {hw : WitOkE Γs Γt fw} (htr : GTransferW M Γs hle N f fw hf hw) :
+    GTransferW M Γs hle N' f fw (hf.le h) (witOkE_le hw h) := by
+  intro ψ hψ
+  have h' := hN _ (htr ψ hψ)
+  rw [WFF.mono_subst] at h'
+  rwa [WFF.subst_congr _ _ _ (ok_eSW (hf.le h) (witOkE_le hw h)) _
+    (coh_eSW (hf.le h) (witOkE_le hw h)) _ _ (sim_eSW_mono h hf) ψ] at h'
+
+omit [ModalSys.NoArrowWit] in
+/-- A source growing conservatively keeps the transfer. -/
+theorem GTransferW.mono_src {Γ Γ' : Ctx} (h : Γ.Le Γ') {M : Set (WFF σ Γ 0)}
+    (hM : Theory.IsMCS M) {M' : Set (WFF σ Γ' 0)} (hM' : Theory.IsMCS M')
+    (hsub : ∀ φ ∈ M, WFF.mono h φ ∈ M') {Γs : Ctx} [Γs.Flat] {hle : Γs.Le Γ} {Γt : Ctx}
+    [Γt.Flat] {N : Set (WFF σ Γt 0)} {f : VarSymb → LEnt σ} {fw : VarSymb → ℕ}
+    {hf : EntOk Γs.boxIn Γt f} {hw : WitOkE Γs Γt fw} (htr : GTransferW M Γs hle N f fw hf hw) :
+    GTransferW M' Γs (hle.trans h) N f fw hf hw := by
+  intro ψ hψ
+  refine htr ψ (mem_of_mono_mem h hM hM' hsub ?_)
+  rwa [WFF.mono_mono]
+
+omit [ModalSys.NoArrowWit] in
+/-- A witness map fitting a view fits it with a witness root of the source added (no view sees
+    a context's own witness roots). -/
+theorem WitOkE.addWit {Γs Γt : Ctx} {fw : VarSymb → ℕ} (hw : WitOkE Γs Γt fw) (n : ℕ)
+    (X : VarType) : WitOkE (Γs.addWit n X) Γt fw := fun y Y hy =>
+  hw y Y ((Ctx.Le.kView_addWit Γs n X none kindOk_none).wit y Y hy)
+
+omit [ModalSys.NoArrowWit] in
+/-- ⭐**Committing a witness root keeps the transfer with witnesses.** -/
+theorem GTransferW.addWit {Γ : Ctx} {M : Set (WFF σ Γ 0)} {Γs : Ctx} [Γs.Flat] {n : ℕ}
+    {X : VarType} (hn : Γs.RootFresh (.free n)) {hle : (Γs.addWit n X).Le Γ} {Γt : Ctx}
+    [Γt.Flat] {N : Set (WFF σ Γt 0)} {f : VarSymb → LEnt σ} {fw : VarSymb → ℕ}
+    {hf : EntOk Γs.boxIn Γt f} {hw : WitOkE Γs Γt fw}
+    (htr : GTransferW M Γs ((Ctx.le_addWit hn X).trans hle) N f fw hf hw) :
+    GTransferW M (Γs.addWit n X) hle N f fw
+      (hf.of_le (Ctx.Le.kView_addWit Γs n X none kindOk_none)) (hw.addWit n X) := by
+  intro ψ' hψ'
+  have h₁ : (Γs.kView none).Le ((Γs.addWit n X).kView none) := (Ctx.le_addWit hn X).kView none
+  have h₂ := Ctx.Le.kView_addWit Γs n X none kindOk_none
+  have e₁ : WFF.mono h₁ (WFF.mono h₂ ψ') = ψ' := by
+    rw [WFF.mono_mono]
+    exact WFF.mono_refl _ _
+  have hm := htr (WFF.mono h₂ ψ') (by
+    have e₂ : WFF.mono (Ctx.le_addWit hn X) (WFF.box (Γ := Γs) (WFF.mono h₂ ψ')) =
+        WFF.box (Γ := Γs.addWit n X) ψ' := by
+      change WFF.box (WFF.mono h₁ (WFF.mono h₂ ψ')) = _
+      rw [e₁]
+    rw [← WFF.mono_mono (Ctx.le_addWit hn X) hle, e₂]
+    exact hψ')
+  rw [← e₁, WFF.subst_mono h₁ _ _ _ Ctx.NoSlots.slots]
+  exact hm
+
+/-- ⭐**The bridge**: without arrow witnesses, a `□`-edge's transfer along `eSW` is its transfer
+    along `eS` (the view has no witnesses, so the two substitutions agree). -/
+theorem gTransferW_iff {Γ : Ctx} {M : Set (WFF σ Γ 0)} {Γs : Ctx} [Γs.Flat] {hle : Γs.Le Γ}
+    {Γt : Ctx} [Γt.Flat] {N : Set (WFF σ Γt 0)} {f : VarSymb → LEnt σ} {fw : VarSymb → ℕ}
+    {hf : EntOk Γs.boxIn Γt f} (hw : WitOkE Γs Γt fw) :
+    GTransferW M Γs hle N f fw hf hw ↔ GTransfer M Γs hle none (kDecl_none _) N f hf := by
+  have e : ∀ ψ : WFF σ Γs.boxIn 0,
+      WFF.subst (eIdxW f fw) (eSW σ Γt f fw) (ok_eSW hf hw) (coh_eSW hf hw)
+        Ctx.NoSlots.slots Ctx.NoSlots.slots ψ =
+      WFF.subst (eIdx f) (eS σ Γt f) (ok_eS_kView (k := none) hf) (coh_eS_kView (k := none) hf)
+        Ctx.NoSlots.slots Ctx.NoSlots.slots ψ := fun ψ =>
+    WFF.subst_congr _ _ _ _ _ _ _ _ (Subst.sim_of (θ := eSW σ Γt f fw) (θ' := eS σ Γt f)
+      (fun v T _ _ => .refl _) (hwit := by kview_nowit)) ψ
+  exact ⟨fun h ψ hψ => (e ψ) ▸ h ψ hψ, fun h ψ hψ => (e ψ).symm ▸ h ψ hψ⟩
+
+theorem witOkE_noArrow (Γs Γt : Ctx) (fw : VarSymb → ℕ) : WitOkE Γs Γt fw :=
+  fun _ _ h => (kView_wit_absurd (k := none) h).elim
 
 /-! ## Edges -/
 

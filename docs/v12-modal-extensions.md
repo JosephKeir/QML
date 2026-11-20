@@ -20568,3 +20568,54 @@ witnesses in the view `V = (Γs + r).boxIn` (one per `p ∈ A.diaPaths`), the ch
   witness map and `WitOkE`, `GTransferW` in the network, births through `gchild_consistentW`
   and realisations through `grealise_consistentW` with `realE`'s witness roots (relating
   `ctxOfE (realE …)` to `Ctx.addWits`), and `NoArrowWit` off G's network files.
+
+**§12.57, step 3 (D)-(E): inventory and plan (2026-11-20, paper).**  The network (`GNetSt`,
+`Good`, `FwdOk = FwdData`) is shared by every G-system: K4/KD4 with and without `Opt`, strong 4
+(lifts), the cluster (5), the hub and the loop.  With `Opt` on, B and 5 are off (`optStage`), so
+cluster, hub and loop never meet arrow witnesses (their files keep `NoArrowWit`, derivable there
+from `Five`).  Findings:
+* *`mkChild` makes `◇_x`-children with `Opt` on* (it gates on `keepOpt` only).  The 4c-i design
+  makes `□`-children only, with `◇_x` through the bridge (`dia_opt`, as 4c-ii's truth lemma).
+* *Lifts* (strong 4, `VarType.liftable` by `fourL`/`fourLW`) are 4d's.
+* *`realE` against `Ctx.addWits`*: `ctxOfE (.wit X :: l) = (ctxOfE l).addWit l.length X` holds by
+  definition, but `ctxOfE (e.wits ++ e.gc :: tl) = (ctxOfE (e.gc :: tl)).addWits Rr` only
+  propositionally (by induction over `e.wits`).  So the realisation's seed and its translation are
+  transported along that equality: consistency and the `subst` facts transport by generalising the
+  equality and substituting it, with no casts left inside proofs.
+* *Reach*: GFwd, GNet, GNetOps, GChain, GFair, GLimit (the network and the limit's transfer
+  `gltr`); then step 4's model and truth files (GTr, GTrPath, GCanonAlg, GCanonPath, GCanonTerm,
+  GTruth, GPathW, GView).  The cluster, hub and loop files consume `FwdData` through a bridge.
+* **Plan.**
+  1. `FwdData` carries a witness map `fw` with `WitOkE`; the transfer is by kind: `GTransferW`
+     (along `eSW`) for `none`, `GTransfer` (along `eS`) for `some x`.  ⭐A bridge under
+     `NoArrowWit` (`eSW` and `eS` agree when the view has no witnesses) gives the old form back, so
+     cluster, hub and loop files change only where they take an edge apart.
+  2. `mkChild`: `◇_x`-children only with arrow witnesses off; `□`-children through
+     `gchild_consistentW` with `fw := birthWit`.
+  3. `realF`: a declaration committed along a `□`-edge grows the child by `realE` (the root's
+     witness roots), through `grealise_consistentW` with `Rr` read off `realE`'s positions
+     (`realWit`) and the `ctxOfE (realE …)` equality; `fw` extended by `r·p ↦ realWit`.  Along
+     `◇_x`-edges (arrow witnesses off) as now.  Witness entries of the parent are committed by
+     nothing, as now.
+  4. Henkin steps and target growth: `GTransferW.mono_tgt` (`eSW` weakened, `Sim`), as
+     `GTransfer.mono_tgt`.
+  5. Scope for 4c-i: strong 4 off with arrow witnesses (a scope class beside `NoArrowWit`, lifted
+     in 4d); loops and the hub need no scope (excluded with `Opt` on).
+  6. `NoArrowWit` off GFwd, GNet, GNetOps, GChain, GFair, GLimit; then step 4.
+* *Sizes, rough*: 1-4 about 1 000-1 800 lines (mostly the threading of `fw` through `Good`'s
+  preservation proofs); 5-6 small; the bridge about 100.
+* **Decided (user, 2026-11-20):** in place with the bridge; `□`-children only with arrow witnesses
+  (`◇_x` through the bridge); strong 4 scoped out with arrow witnesses (lifted in 4d).
+
+**§12.57, (D) step 1a built (2026-11-20, uncommitted): the transfer with witnesses in GFwd.**
+* An import cycle fixed the placement: GLift → LiftB → GLoopStep → GFwd, so GFwd is upstream of
+  GChild and cannot import GRealWit.  `GTransferW` and `witOkE_le` moved from GRealWit into GFwd
+  (GFwd now imports GEdgeWit; GRealWit imports GFwd).
+* In GFwd, for any flags: ⭐`sim_eSW_mono`, `GTransferW.mono_tgt`, `GTransferW.mono_src`,
+  `WitOkE.addWit`, ⭐`GTransferW.addWit` (a parent witness root committed by nothing); under
+  `NoArrowWit`: ⭐`gTransferW_iff` (the bridge: along `eSW` is along `eS`), `witOkE_noArrow`.
+  `EntOk.of_le` no longer carries `NoArrowWit`.
+* Next, step 1b (breaking): `FwdData` gains `fw` with the kind-dependent transfer (`GTransferK`:
+  `none` along `eSW` with `WitOkE`; `some x` along `eS` with `arrowWit = false`), `GNetSt` an edge
+  witness map `fwit`, and the network's preservation proofs thread it (GNet, GNetOps, GFair,
+  GChain, GLimit; GLoopStep, GLift, GCluNames, GHubLimit through the bridge).

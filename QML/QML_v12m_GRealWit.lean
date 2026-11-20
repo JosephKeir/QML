@@ -1,6 +1,7 @@
 import QML.QML_v12m_GAbsWit
 import QML.QML_v12m_WitRealise
 import QML.QML_v12m_GLocal
+import QML.QML_v12m_GFwd
 
 /-!
 # QML v12m — the growing tree: realising a root with its witnesses
@@ -186,16 +187,6 @@ theorem subst_gext_gabsW (hF : ModalSys.Four = true) {A : VarType} {Γs Γt : Ct
 
 /-! ## The realisation -/
 
-/-- ⭐**The necessity transfer of a `□`-edge with witnesses**: whatever the source
-    `□`-necessitates about its committed part `Γs`, the target says of the images, the view's
-    witnesses at their witness roots. -/
-def GTransferW {Γ : Ctx} (M : Set (WFF σ Γ 0)) (Γs : Ctx) [Γs.Flat] (hle : Γs.Le Γ) {Γt : Ctx}
-    [Γt.Flat] (N : Set (WFF σ Γt 0)) (f : VarSymb → LEnt σ) (fw : VarSymb → ℕ)
-    (hf : EntOk Γs.boxIn Γt f) (hw : WitOkE Γs Γt fw) : Prop :=
-  ∀ ψ : WFF σ Γs.boxIn 0, WFF.mono hle (WFF.box (Γ := Γs) ψ) ∈ M →
-    WFF.subst (eIdxW f fw) (eSW σ Γt f fw) (ok_eSW hf hw) (coh_eSW hf hw)
-      Ctx.NoSlots.slots Ctx.NoSlots.slots ψ ∈ N
-
 /-- A realisation of the new root's witnesses is one of the view's. -/
 theorem realOK {Γs : Ctx} [Γs.Flat] {ns : ℕ} {A : VarType} {Rr : WitReal}
     (hRw : WitReal.wits Rr = rWits ns A) : Rr.OK (Γs.insert (.free ns) A).boxIn := by
@@ -205,9 +196,6 @@ theorem realOK {Γs : Ctx} [Γs.Flat] {ns : ℕ} {A : VarType} {Rr : WitReal}
     exact List.mem_map.mpr ⟨t, ht, rfl⟩
   have hy := (rWits_ok A (Γ := Γs) _ hm).1
   exact ⟨hy, witFree_boxIn hy⟩
-
-theorem witOkE_le {Γs Γt Γt' : Ctx} {fw : VarSymb → ℕ} (hw : WitOkE Γs Γt fw) (hle : Γt.Le Γt') :
-    WitOkE Γs Γt' fw := fun y X hy => hle.wit _ _ (hw y X hy)
 
 /-- ⭐**The realisation's translation**: the parent's new root `ns`'s items to `nt`'s, its
     witnesses to their roots (`Rr`), the older witnesses by `fw`. -/

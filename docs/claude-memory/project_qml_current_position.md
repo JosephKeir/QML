@@ -967,3 +967,11 @@ x.keep under keepOpt needs collapse 0 ∘ shift 0 = id on terms), then the rest 
   gextArrowW, grealise_consistentW).  STEP 3 (C) COMPLETE.  Docs §12.57 '(C4) built', '(C5)
   built'.  NEXT: (D)-(E) threading (FwdData fw/WitOkE, GTransferW in the network, births via
   gchild_consistentW, realisations via grealise_consistentW + realE ~ addWits, NoArrowWit off).
+  Committed d35387b.  (D)-(E) INVENTORY + PLAN in §12.57: FwdData carries fw + WitOkE, transfer by
+  kind (eSW for □, eS for ◇_x), bridge under NoArrowWit for cluster/hub/loop; mkChild □-children
+  only with arrowWit; realF via grealise_consistentW + ctxOfE (realE ..) = addWits transport;
+  strong 4 scoped out with arrowWit.  USER DECIDED all three as recommended.  (D) STEP 1a BUILT
+  (uncommitted): GTransferW + witOkE_le moved GRealWit -> GFwd (import cycle GLift->LiftB->
+  GLoopStep->GFwd), GFwd imports GEdgeWit; sim_eSW_mono, GTransferW.mono_tgt/mono_src/addWit,
+  bridge gTransferW_iff [NoArrowWit].  NEXT: step 1b (breaking): FwdData + fw, GTransferK by kind,
+  GNetSt.fwit, thread through GNet/GNetOps/GFair/GChain/GLimit, bridge for loop/lift/cluster.
