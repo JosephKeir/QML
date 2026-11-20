@@ -20528,3 +20528,43 @@ witnesses in the view `V = (Γs + r).boxIn` (one per `p ∈ A.diaPaths`), the ch
   induction (outermost witness read first; for a value, `Proof.mono` puts the fresh name under
   the witness roots, then `Proof.fillWit`, lemmas (b) and (a), the induction hypothesis,
   `ex_elim`, `or_elim`).  Then (C5).
+
+**§12.57, step 3 (C4) built (2026-11-20, uncommitted): `QML_v12m_WitRealise`.**  Generic:
+* `WitReal` (realised witnesses `(y, Y, u)`, outermost first), `WitReal.wits`, `Ctx.addWits`,
+  `WitReal.Fresh` (roots fresh for the base and pairwise distinct; `.tail`, `.head`, `.insert`),
+  `Ctx.RootFresh.addWits`, `ne_addWits`, `Ctx.le_addWits`, `Ctx.Le.addWits`, `Ctx.addWitsPres`,
+  `Ctx.SlotsFrom.addWits`.
+* ⭐`Ctx.WitFree` (nothing else reaches any witness path of `y`, `y` included; gives
+  `ContentFree` and `LandsFree` for `.ren`), `WitReal.OK`.
+* ⭐`Subst.buildR θ₀ R` (θ₀ weakened, each realised witness to its root; index `buildIdx`),
+  `ok_`/`coh_buildR`, `NoTm` (no `.tm` witness entries; kept by `mono`, `updWit` at `.ren`,
+  `buildR`), `at_buildR`, `Sim.mono'`, `Sim.updWit'`, `Subst.Sim.symm`, `sim_buildR_congr`,
+  ⭐`sim_buildR_mono` (weakening the base and building commute).
+* ⭐`Proof.realWits`: a refutation over the context with the witness roots, from the translated
+  `ψ` and `Δ`-hypotheses, gives one over `Δ` from the translated case split.  Outermost root:
+  absent (`fillWit` at `.absent`, lemma (b), lemma (a) backwards, induction hypothesis); at a
+  name (a fresh `e` weakened in under the roots by `Proof.mono` and `sim_buildR_mono`,
+  `fillWit` at `.val e`, lemma (b), the reading at `Γ + c` through `rename` (`sim_rename_mono`,
+  `Term.subst_eta_renAt`), lemma (a) backwards, the induction hypothesis over `Γ + c` and
+  `Δ + e`, `subst_bindFree`, `ex_elim`); `or_elim`.
+* Next, (C5) in G: `eSW` with the new root's witnesses absent (the base of `buildR`),
+  `WitFree` for flat `□` views, the abstraction instantiated at the Henkin root
+  (`subst_gext_gabs` with witnesses), and `grealise_consistentW`.
+
+**§12.57, step 3 (C5) built (2026-11-20, uncommitted): `QML_v12m_GRealWit` — (C) complete.**
+* ⭐`witFree_boxIn` (`Ctx.WitFree` in a flat world's `□` view, from `boxIn_ref_split` and
+  `contentFree_boxIn`).
+* `eSWA` (the edge substitution with the new root's witnesses absent; index map `eIdxW`),
+  `ok_eSWA`, `coh_eSWA`, `noTm_eSWA`.
+* ⭐`subst_gext_gabsW`: `gabsW` translated along `eSW`, opened at the Henkin root, is the base
+  translation `eSWA` (`subst_gext_gabs` with witnesses).
+* ⭐`GTransferW` (the transfer of a `□`-edge along `eSW`), `realOK` (a realisation of `rWits` is
+  `WitReal.OK` in the view), ⭐`gextArrowW` (the realisation's translation: `buildR` over `eSWA`),
+  `WFF.split_congr`.
+* ⭐`grealise_oneW`, ⭐`grealise_consistentW`: as `grealise_one`/`grealise_consistent` for `k = none`,
+  with the split (`Proof.split`, `instantiate_gtup_gabsW_split`) before the abstraction and
+  `Proof.realWits` after the Henkin step.  Any flags; `Opt` on and `keepOpt` off as hypotheses.
+* (C) took about 1 300 lines (estimate 800-1 500).  Next: (D)-(E), the threading: `FwdData`'s
+  witness map and `WitOkE`, `GTransferW` in the network, births through `gchild_consistentW`
+  and realisations through `grealise_consistentW` with `realE`'s witness roots (relating
+  `ctxOfE (realE …)` to `Ctx.addWits`), and `NoArrowWit` off G's network files.

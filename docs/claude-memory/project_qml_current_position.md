@@ -961,4 +961,9 @@ x.keep under keepOpt needs collapse 0 ∘ shift 0 = id on terms), then the rest 
   LandsFree, subst_setWit_comp (a), fillWit_subst (b)); QML_v12m_WitSplitW (WFF.split,
   Proof.split; SimOff, WFF.Indep, Indep.split — generalised idempotence, user's 'absent +
   idempotence' choice); QML_v12m_GAbsWit (rWits, itemSW, gabsW, absR,
-  instantiate_gtup_gabsW_split).  NEXT: (C4) child side (addWits, buildR, induction), (C5).
+  instantiate_gtup_gabsW_split).  Committed 580ca63.  (C4)+(C5) BUILT (uncommitted):
+  QML_v12m_WitRealise (WitReal, addWits, Fresh, WitFree, buildR, sim_buildR_mono,
+  Proof.realWits), QML_v12m_GRealWit (witFree_boxIn, eSWA, subst_gext_gabsW, GTransferW,
+  gextArrowW, grealise_consistentW).  STEP 3 (C) COMPLETE.  Docs §12.57 '(C4) built', '(C5)
+  built'.  NEXT: (D)-(E) threading (FwdData fw/WitOkE, GTransferW in the network, births via
+  gchild_consistentW, realisations via grealise_consistentW + realE ~ addWits, NoArrowWit off).
