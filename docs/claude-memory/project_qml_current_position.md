@@ -943,4 +943,10 @@ x.keep under keepOpt needs collapse 0 ∘ shift 0 = id on terms), then the rest 
   setWitIdx under Ctx.ContentFree, subst_setWit_eta (η side, Sim), Proof.witAbsentIff,
   Proof.witValIff, WFF.openFree_optName, Proof.witSplit.  Docs §12.57 'the case split built'.
   Open for the realisation: ContentFree for the □ view at y = c·p; concrete χ = (w.dia ≡ e).
-  NEXT: the rest of step 3 (realE, fw, WitOk, witness component, NoArrowWit lifted, gate on).
+  Committed 61f66cb.  STEP 3 PAPER PASS DONE (docs §12.57 'step 3 on paper'): (A) eSW (witness
+  component y ↦ fw y) + eIdxW, WitOk, ContentFree for flat □ views; (B) births: fw := birthWit,
+  pull-back's witness component; (C) realisation: Split_W (witSplit iterated) on the parent,
+  gabs with r·p ↦ absent + idempotence, transfer, commutation (translate then read = read then
+  translate), child side by Proof.fillWit (fresh roots); (D)-(E) FwdData.fw, GTransfer on eSW,
+  NoArrowWit lifted.  USER DECIDED: all of r's witnesses at once; gabs absent + idempotence;
+  separate eIdxW.  2 300-4 400 lines.  NEXT: code (A).

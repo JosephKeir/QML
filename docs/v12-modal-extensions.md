@@ -20367,3 +20367,73 @@ precedent: M1's children get all their witnesses at birth (views), births here g
 * **Next:** the rest of step 3 — the realisation adds the root's witness entries (`realE`), the
   edge witness map `fw`, `WitOk`, the substitution's witness component, `NoArrowWit` lifted, gate
   on; with the case split and fresh witness conservativity as its two new facts.
+
+**§12.57, step 3 on paper: the edge witness map, births and realisation (2026-11-20, paper).**
+Scope: 4c-i is G's K4/KD4 tree with arrow witnesses in force (`ModalSys.arrowWit`: `Opt` on,
+`keepOpt` off), so only `□`-children are made (`k = none`) and there are no clusters, hubs or
+loops.  What the code has: the edge substitution `eS σ Δ g` has no witness component
+(`wit := .hide`, harmless only because the `□` view has no witnesses under `NoArrowWit`); its
+index map `eIdx g` fixes every address without a level step (`splitLevel = none`), which is
+exactly where the view's witnesses `y = r·p` (a root plus a projection path) live; births already
+make the witness block (`childE`, `birthWit`) and realisation steps the root's witness entries
+(`realE`, `realWit`), both gated.
+* **(A) The edge substitution's witness component.**  `eSW σ Δ g fw`: `ty` as `eS`; at a witness
+  `y` of the view, `wit y := .ren (root (free (fw y)))`.  `WitOk fw` (for the view's witnesses):
+  the child's entry at `fw y` is `wit X` for `y : ◇X`, `fw` injective, never an item's image (the
+  `birthWit_ge`/`realWit_gt` facts).  Index map `eIdxW g fw` (by choice, as `setWitIdx`): on
+  `y.ext p` with `WitPath p`, `(root (free (fw y))).ext p`; elsewhere `eIdx g`.  The two agree on
+  every extension of a declared address of the view (those have a `box`/`keep` level step where
+  `y.ext p` has `dia` or none), so `coh_eS_kView`'s `ty` part carries over; `Coh.wit` holds by
+  definition; witnesses of a flat parent's `□` view are never opened, so the opened clauses are
+  empty.  Injectivity of `y.ext p` over witnesses and witness paths: `y` has no level step and `p`
+  starts with `dia`, so the first `dia` fixes `|y.path|`.  `Ctx.ContentFree` for the view at
+  `y = r·p` follows by the same argument (a lemma about flat `□` views).
+* **(B) Births.**  `gchildArrow` uses `eSW` with `fw := birthWit`.  The pull-back `gpullS` gains
+  `wit (root (free (birthWit y))) := .ren y` (index map: `(root (fw y)).ext p ↦ y.ext p`), so
+  `sim_gchild_pull`'s witness clause is `(.ren (fw y)).comp pull = .ren y`, and `gchild_consistent`
+  stands with `◇⁰` in the seed.  No case split here: every view witness has its child root.
+* **(C) Realisation of a parent root `r : A` along an existing edge** (`grealise_consistent`; the
+  child grows by `realE`: `z` at `A.gc` and a witness root `w_p` for each `p ∈ A.diaPaths`;
+  `fw' := fw` extended by `r·p ↦ w_p`).  Goal: `N ∪ {ψ̂(z, w) : □ψ(r) ∈ M}` consistent.
+  1. *Parent side.*  Iterate `Proof.witSplit` over the new witnesses `W = [r·p]` in
+     `(Γs + r)`'s `□` view: `ψ ⊢ Split_W ψ`, a disjunction over the `2^|W|` absent/named readings
+     (each named content `∃`-bound), the witness facts dropped.  Each disjunct is a reading at
+     every `r·p`, so it mentions no `◇⁰_{r·p}`.
+  2. *Abstraction.*  `gabs` abstracts `r`'s items into a bound `y : A.gc`.  `A.gc`'s `◇`
+     components are the kept objects `r·p.keep` (items of the view), not witnesses, and
+     `Ctx.insert` adds no witnesses, so the abstracted context's witnesses are `Γs`'s: none for
+     `r·p`.  `gabs`'s substitution still needs an entry there (`Ok.wit`): `.absent`, with
+     ⭐**idempotence** (a formula read at `y` is
+     unchanged by reading it at `y` again: the composite's witness entry is the first reading's,
+     `WitE.comp` of `absent`/`val t`), so `instantiate_gtup_gabs` holds for `Split_W ψ`.
+  3. *Transfer.*  `□ψ(r)` gives `□ Split_W ψ` (`K_box`), then `□∃y. gabs(Split_W ψ)` about the
+     older variables; the old edge's transfer (with `eSW`: its witnesses are `Γs`'s) puts
+     `∃y. (gabs Split_W ψ)'` into `N`; Henkin: `N ∪ {(Split_W ψ)'(z)}` is consistent.
+  4. *Commutation.*  ⭐`(Split_W ψ)'(z) = Split'_w (ψ̂(z, w))`: translating then reading `w_p` on
+     the child is reading `r·p` on the parent then translating (`subst_comp`, `Sim` of the two
+     composites; the value terms translate along).
+  5. *Child side.*  The child's new witness roots are fresh roots: `ctxOfE (realE …)` is
+     `addWit` over the rest, `FreshWit`'s shape.  From `N, ψ̂(z, w) ⊢ ⊥`, `Proof.fillWit` read at
+     every combination (absent, or `val e` at a fresh `e`, then `∃`-elimination) gives
+     `N ⊢ ¬ Split'_w ψ̂(z, w)`, against 3.  So the seed is consistent.
+* **(D) Edges.**  `FwdData` gains `fw` and `WitOk`; `GTransfer` moves to `eSW`; a parent witness
+  root committed along an edge is still committed by nothing (`FwdData.wit`).
+* **(E) The gate.**  `NoArrowWit` leaves G's network files: `eS` becomes `eSW` throughout
+  (with no view witnesses they agree, `kview_nowit`), and `gabs`'s witness entries as in (C)2.
+* *Choices (recommended first).*
+  * Realise all of `r`'s witnesses at once, `Split_W` by induction on `W` (the `2^|W|`
+    disjunction is never built explicitly) — rather than one witness per realisation step, which
+    would need `GTransfer` over formulas whose witnesses are committed, a new syntactic predicate.
+  * `gabs` sends `r·p` to `.absent`, with idempotence — rather than a "mentions no `◇⁰_{r·p}`"
+    predicate on formulas (structural, no new syntax).
+  * `eIdxW` beside `eIdx`, agreeing on declared addresses — rather than changing `eIdx`'s
+    `none` branch, which every existing `coh_eS_*` proof reads.
+* *Order:* (A) `eSW`, `eIdxW`, `ok`/`coh`, `ContentFree` for flat `□` views; (B) births and the
+  pull-back; (C) `Split_W`, idempotence, commutation, the iterated child-side reading, then
+  `grealise_consistent` with witnesses; (D)-(E) threading and the gate.  Then step 4 (extents,
+  domains, model, truth lemma, mirroring `OG*`).
+* *Sizes, rough:* (A) 300-500; (B) 200-400; (C) 800-1 500; (D)-(E) 1 000-2 000 (mostly
+  mechanical) — 2 300-4 400 in all, above the earlier 800-1 500 for step 3: the realisation
+  argument (C) was not in that estimate.
+* **Decided (user, 2026-11-20):** all of `r`'s witnesses at once (`Split_W` by induction on
+  `W`); `gabs` sends `r·p` to `.absent`, with idempotence; a separate `eIdxW` beside `eIdx`.
