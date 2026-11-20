@@ -20437,3 +20437,21 @@ make the witness block (`childE`, `birthWit`) and realisation steps the root's w
   argument (C) was not in that estimate.
 * **Decided (user, 2026-11-20):** all of `r`'s witnesses at once (`Split_W` by induction on
   `W`); `gabs` sends `r·p` to `.absent`, with idempotence; a separate `eIdxW` beside `eIdx`.
+
+**§12.57, step 3 (A) built (2026-11-20, uncommitted): `QML_v12m_GEdgeWit`.**  For any flags:
+* ⭐`GArrow.eSW σ Δ g fw` (`eS`'s `ty`, `wit y := .ren (root (free (fw y)))`), ⭐`eIdxW g fw`
+  (computable: at a `dia` split the witness root's indices, at a level-free address the witness
+  root, otherwise `eIdx`'s branch), ⭐`WitOkE Γ Δ fw` (each `□`-view witness to a witness root of
+  its content type); `eSW_at`, `eIdxW_item` (as `eIdx` at a `box`/`keep` item), `eIdxW_wit`
+  (along a witness path), `boxIn_dia_none`, `boxIn_at_none`; ⭐`ok_eSW`, ⭐`coh_eSW` for a flat
+  world's `□` view (the opened clauses are empty: the view declares nothing at `dia` or `at`).
+* ⭐`contentFree_boxIn`: `Ctx.ContentFree` in a flat world's `□` view at any witness
+  (`boxIn_ref_split`: an address of the view splits at `box`/`keep`; another witness `w ≠ y`
+  would make `y` a projection of the `◇`-typed `w`, which has none), with `splitLevel_ppath_append`,
+  `splitLevel_append_some`.
+* Moved: `splitLevel_ppath_none`, `splitLevel_spec`, `ppath_of_splitLevel_none`,
+  `splitLevel_snoc` from GKeep up to GSyntax (beside `splitLevel_ppath`).  `NoArrowWit` omitted
+  (unused) from `boxIn_item` (GSyntax) and `eS_item`, `idxAlong_entOf`, `eIdx_item` (GAbs) — the
+  first of (E)'s omissions.
+* Next: (B) births (`gchildArrow` on `eSW` with `fw := birthWit`, the pull-back's witness
+  component).

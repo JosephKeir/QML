@@ -55,6 +55,71 @@ theorem splitLevel_ppath : ∀ {q : List Step}, PPath q → ∀ {s : Step}, s.is
       rw [splitLevel_ppath (fun s' hs' => h s' (by simp [hs'])) hs k]
       rfl
 
+omit [ModalSys] in
+/-- A path with no level step does not split. -/
+theorem splitLevel_ppath_none : ∀ {q : List Step}, PPath q → splitLevel q = none
+  | [], _ => rfl
+  | a :: q, h => by
+      change (if a.isStruct then _ else _) = _
+      rw [if_pos (h a (by simp)), splitLevel_ppath_none (fun s' hs' => h s' (by simp [hs']))]
+      rfl
+
+omit [ModalSys] in
+/-- What a split path is made of. -/
+theorem splitLevel_spec : ∀ (q : List Step) {pre r : List Step} {s : Step},
+    splitLevel q = some (pre, s, r) → q = pre ++ s :: r ∧ PPath pre ∧ s.isStruct = false
+  | [], _, _, _, h => by cases h
+  | a :: q, pre, r, s, h => by
+      change (if a.isStruct then _ else _) = _ at h
+      by_cases ha : a.isStruct = true
+      · rw [if_pos ha] at h
+        obtain ⟨⟨pre', s', r'⟩, hq, he⟩ := Option.map_eq_some_iff.mp h
+        simp only [Prod.mk.injEq] at he
+        obtain ⟨rfl, rfl, rfl⟩ := he
+        obtain ⟨e, hp, hs⟩ := splitLevel_spec q hq
+        refine ⟨by rw [e]; rfl, fun x hx => ?_, hs⟩
+        rcases List.mem_cons.mp hx with rfl | hx
+        · exact ha
+        · exact hp x hx
+      · rw [if_neg ha] at h
+        cases h
+        exact ⟨rfl, fun x hx => absurd hx List.not_mem_nil, Bool.eq_false_iff.mpr ha⟩
+
+omit [ModalSys] in
+/-- A path that does not split is structural. -/
+theorem ppath_of_splitLevel_none : ∀ {q : List Step}, splitLevel q = none → PPath q
+  | [], _ => fun _ h => by cases h
+  | a :: q, h => by
+      change (if a.isStruct then _ else _) = _ at h
+      by_cases ha : a.isStruct = true
+      · rw [if_pos ha] at h
+        intro t ht
+        rcases List.mem_cons.mp ht with rfl | ht
+        · exact ha
+        · exact ppath_of_splitLevel_none (Option.map_eq_none_iff.mp h) t ht
+      · rw [if_neg ha] at h
+        cases h
+
+omit [ModalSys] in
+/-- A split survives a step appended at the end. -/
+theorem splitLevel_snoc : ∀ (q : List Step) {pre r : List Step} {s : Step} (st : Step),
+    splitLevel q = some (pre, s, r) → splitLevel (q ++ [st]) = some (pre, s, r ++ [st])
+  | [], _, _, _, _, h => by cases h
+  | a :: q, pre, r, s, st, h => by
+      change (if a.isStruct then _ else _) = _ at h
+      change (if a.isStruct then _ else _) = _
+      by_cases ha : a.isStruct = true
+      · rw [if_pos ha] at h ⊢
+        obtain ⟨⟨pre', s', r'⟩, hq, he⟩ := Option.map_eq_some_iff.mp h
+        simp only [Prod.mk.injEq] at he
+        obtain ⟨rfl, rfl, rfl⟩ := he
+        change Option.map _ (splitLevel (q ++ [st])) = _
+        rw [splitLevel_snoc q st hq]
+        rfl
+      · rw [if_neg ha] at h ⊢
+        cases h
+        rfl
+
 /-! ## The renaming of an arrow -/
 
 /-- ⭐The renaming of an arrow given by an item map `f`: an item (an address ending in a level
@@ -121,6 +186,7 @@ theorem coh_itemS {σ : Signature} {Γ Δ : Ctx} {f : VarSymb → VarSymb} (hf :
 
 /-! ## The items of a world's views -/
 
+omit [ModalSys.NoArrowWit] in
 /-- ⭐An item of the `□` view of a world is a reachable address followed by a level step. -/
 theorem boxIn_item {Γ : Ctx} [hf : Γ.Flat] {v : VarSymb} {T : VarType}
     (h : Γ.boxIn v = some T) :

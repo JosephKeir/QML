@@ -949,4 +949,7 @@ x.keep under keepOpt needs collapse 0 ∘ shift 0 = id on terms), then the rest 
   gabs with r·p ↦ absent + idempotence, transfer, commutation (translate then read = read then
   translate), child side by Proof.fillWit (fresh roots); (D)-(E) FwdData.fw, GTransfer on eSW,
   NoArrowWit lifted.  USER DECIDED: all of r's witnesses at once; gabs absent + idempotence;
-  separate eIdxW.  2 300-4 400 lines.  NEXT: code (A).
+  separate eIdxW.  2 300-4 400 lines.  Committed cb78c3c (paper).  (A) BUILT (uncommitted):
+  QML_v12m_GEdgeWit (top module): eSW, eIdxW, WitOkE, ok_eSW, coh_eSW, contentFree_boxIn;
+  splitLevel lemmas moved GKeep -> GSyntax; NoArrowWit omitted from boxIn_item, eS_item,
+  idxAlong_entOf, eIdx_item.  Docs §12.57 'step 3 (A) built'.  NEXT: (B) births.

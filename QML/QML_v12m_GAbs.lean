@@ -575,11 +575,13 @@ def ofRen (f : VarSymb → VarSymb) : VarSymb → LEnt σ := fun v => .inl (f v)
 theorem entOk_ofRen {Γ Δ : Ctx} {f : VarSymb → VarSymb} (hf : ItemOk Γ Δ f) :
     EntOk Γ Δ (ofRen (σ := σ) f) := hf
 
+omit [ModalSys.NoArrowWit] in
 theorem eS_item {Δ : Ctx} (g : VarSymb → LEnt σ) {u : VarSymb} {s : Step}
     (hs : s.isStruct = false) : eS σ Δ g (.step u s) = entOf Δ (g (.step u s)) := by
   change (if s.isStruct then SubE.hide else _) = _
   rw [if_neg (by simp [hs])]
 
+omit [ModalSys.NoArrowWit] in
 open Classical in
 theorem idxAlong_entOf {Δ : Ctx} {e : LEnt σ} {T : VarType} (h : (entOf Δ e).OkRef T)
     (p : List Step) : (entOf Δ e).idxAlong p = entIdx e p := by
@@ -628,6 +630,7 @@ theorem ok_eS_kView {Γ : Ctx} [Γ.Flat] {k : Option VarSymb} {Δ : Ctx}
   rw [eS_item g hl]
   exact hg _ T hl hT
 
+omit [ModalSys.NoArrowWit] in
 /-- The index map of an entry map at an item `u.s`, followed by `p`, for `u` a projection path. -/
 theorem eIdx_item (g : VarSymb → LEnt σ) {u : VarSymb} (hu : PPath u.path) {s : Step}
     (hs : s.isStruct = false) (p : List Step) :
