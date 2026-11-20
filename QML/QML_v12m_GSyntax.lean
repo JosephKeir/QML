@@ -25,7 +25,7 @@ namespace V12M
 -- scope assumption (no arrow witnesses: `Opt` off, or T and 4 with it; docs §12.55, §12.56)
 set_option linter.unusedSectionVars false
 
-variable [ModalSys] [ModalSys.NoArrowWit]
+variable [ModalSys]
 
 namespace GArrow
 
@@ -186,7 +186,7 @@ theorem coh_itemS {σ : Signature} {Γ Δ : Ctx} {f : VarSymb → VarSymb} (hf :
 
 /-! ## The items of a world's views -/
 
-omit [ModalSys.NoArrowWit] in
+
 /-- ⭐An item of the `□` view of a world is a reachable address followed by a level step. -/
 theorem boxIn_item {Γ : Ctx} [hf : Γ.Flat] {v : VarSymb} {T : VarType}
     (h : Γ.boxIn v = some T) :
@@ -225,14 +225,16 @@ theorem diaIn_item {Γ : Ctx} [hf : Γ.Flat] {x v : VarSymb} {T : VarType}
   | .step u .snd => exact boxIn_item (Γ := Γ) h
   | .step u .here => exact boxIn_item (Γ := Γ) h
 
-theorem coh_itemS_boxIn {σ : Signature} {Γ : Ctx} [Γ.Flat] {Δ : Ctx} {f : VarSymb → VarSymb}
+theorem coh_itemS_boxIn [ModalSys.NoArrowWit] {σ : Signature}
+    {Γ : Ctx} [Γ.Flat] {Δ : Ctx} {f : VarSymb → VarSymb}
     (hf : ItemOk Γ.boxIn Δ f) :
     Subst.Coh (itemIdx f) Γ.boxIn (itemS σ Δ f) :=
   coh_itemS hf (fun _ _ _ hT => by
     obtain ⟨u, s, e, hu, _⟩ := boxIn_item hT
     exact ⟨u, s, e, hu⟩) (hat := fun _ _ h => nomatch h)
 
-theorem coh_itemS_diaIn {σ : Signature} {Γ : Ctx} [Γ.Flat] {x : VarSymb} {Δ : Ctx}
+theorem coh_itemS_diaIn [ModalSys.NoArrowWit] {σ : Signature}
+    {Γ : Ctx} [Γ.Flat] {x : VarSymb} {Δ : Ctx}
     {f : VarSymb → VarSymb} (hf : ItemOk (Γ.diaIn x) Δ f)
     (hk : ModalSys.keepOpt = false := by keepopt_off) :
     Subst.Coh (itemIdx f) (Γ.diaIn x) (itemS σ Δ f) :=

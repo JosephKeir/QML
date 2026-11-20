@@ -25,7 +25,7 @@ namespace V12M
 -- scope assumption (no arrow witnesses: `Opt` off, or T and 4 with it; docs §12.55, §12.56)
 set_option linter.unusedSectionVars false
 
-variable [ModalSys] [ModalSys.NoArrowWit]
+variable [ModalSys]
 
 /-- The type of a fresh realisation under 4, for a given value `b` of `ModalSys.keepOnly` (taken as
     an argument so that terms of it can be built by matching, as `VarType.bcB`). -/
@@ -44,7 +44,7 @@ abbrev VarType.gc (T : VarType) : VarType := VarType.gcB ModalSys.keepOnly T
 
 namespace Ctx
 
-omit [ModalSys.NoArrowWit] in
+
 /-- Along a projection path, the type reached is the walk from the start's type. -/
 theorem ref_ext_ppath (Γ : Ctx) :
     ∀ (q : List Step) (v : VarSymb), PPath q → Γ.ref (v.ext q) = (Γ.ref v).bind (·.walk q)
@@ -57,36 +57,36 @@ theorem ref_ext_ppath (Γ : Ctx) :
         ref_step_proj Γ v (h s (by simp))]
       cases Γ.ref v <;> rfl
 
-omit [ModalSys.NoArrowWit] in
+
 /-- The type of a root of a context (`𝟙` where nothing is declared). -/
 def rootTy (Γ : Ctx) (r : ℕ) : VarType := (Γ (.root (.free r))).getD .VTypeOne
 
-omit [ModalSys.NoArrowWit] in
+
 theorem rootTy_of {Γ : Ctx} {r : ℕ} {A : VarType} (h : Γ (.root (.free r)) = some A) :
     Γ.rootTy r = A := by
   rw [rootTy, h]; rfl
 
-omit [ModalSys.NoArrowWit] in
+
 /-- A list's root types are its context's. -/
 theorem rootTy_ctxOf (l : List VarType) (r : ℕ) :
     (BArrow.ctxOf l).rootTy r = BArrow.rootTy l r := by
   rw [rootTy, BArrow.ctxOf, BArrow.ctxOfW_root, BArrow.rootTy, List.getD_eq_getElem?_getD]
   rfl
 
-omit [ModalSys.NoArrowWit] in
+
 /-- A declared root is reached at its root type. -/
 theorem ref_root_rootTy {Γ : Ctx} {r : ℕ} (h : (Γ (.root (.free r))).isSome) :
     Γ.ref (.root (.free r)) = some (Γ.rootTy r) := by
   obtain ⟨A, hA⟩ := Option.isSome_iff_exists.mp h
   rw [ref_nonproj _ rfl, hA, rootTy_of hA]
 
-omit [ModalSys.NoArrowWit] in
+
 /-- An undeclared root's type is `𝟙`. -/
 theorem rootTy_none {Γ : Ctx} {r : ℕ} (h : Γ (.root (.free r)) = none) : Γ.rootTy r = .VTypeOne :=
     by
   rw [rootTy, h]; rfl
 
-omit [ModalSys.NoArrowWit] in
+
 /-- A root whose type is not `𝟙` is declared at it. -/
 theorem root_of_rootTy {Γ : Ctx} {r : ℕ} {T : VarType} (h : Γ.rootTy r = T)
     (hT : T ≠ .VTypeOne) : Γ (.root (.free r)) = some T := by
@@ -94,7 +94,7 @@ theorem root_of_rootTy {Γ : Ctx} {r : ℕ} {T : VarType} (h : Γ.rootTy r = T)
   | none => rw [rootTy_none h0] at h; exact absurd h.symm hT
   | some A => rw [rootTy_of h0] at h; rw [h]
 
-omit [ModalSys.NoArrowWit] in
+
 theorem rootTy_insert (Γ : Ctx) (n : ℕ) (A : VarType) : (Γ.insert (.free n) A).rootTy n = A :=
   rootTy_of (if_pos rfl)
 
@@ -316,11 +316,13 @@ theorem gImgOk_ctxOf {l : List VarType} {Δ : Ctx} {img : ℕ → ℕ}
   cases hA
   exact h r hlt
 
+
 theorem gImg_item (Γ : Ctx) (img : ℕ → ℕ) {u : VarSymb} {r : ℕ} (hr : u.rt = .free r)
     (s : Step) :
     gImg Γ img (.step u s) = (VarSymb.root (.free (img r))).ext (gPath (Γ.rootTy r) u.path s) := by
   dsimp only [gImg]
   rw [hr]
+
 
 /-- ⭐Fresh realisations type the items of the `□` view. -/
 theorem itemOk_gImg (hF : ModalSys.Four = true) {Γ : Ctx} [hf : Γ.Flat] {Δ : Ctx} {img : ℕ → ℕ}

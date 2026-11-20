@@ -952,4 +952,8 @@ x.keep under keepOpt needs collapse 0 ∘ shift 0 = id on terms), then the rest 
   separate eIdxW.  2 300-4 400 lines.  Committed cb78c3c (paper).  (A) BUILT (uncommitted):
   QML_v12m_GEdgeWit (top module): eSW, eIdxW, WitOkE, ok_eSW, coh_eSW, contentFree_boxIn;
   splitLevel lemmas moved GKeep -> GSyntax; NoArrowWit omitted from boxIn_item, eS_item,
-  idxAlong_entOf, eIdx_item.  Docs §12.57 'step 3 (A) built'.  NEXT: (B) births.
+  idxAlong_entOf, eIdx_item.  Docs §12.57 'step 3 (A) built'.  Committed 21c7c28.  (B) BUILT
+  (uncommitted): QML_v12m_GChildWit (top module): birthWit_surj, gchildArrowW, gpullSW/pullWit,
+  gpullIdxW, subst_gpull_childW, gchild_consistentW (any flags).  (E) begun: GSyntax, GItems, GAbs
+  without NoArrowWit as section instance (kept as binder on the witness-free view substitutions
+  and gabs).  Docs §12.57 'step 3 (B) built'.  NEXT: (C) the realisation.

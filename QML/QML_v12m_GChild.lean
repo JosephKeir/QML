@@ -40,6 +40,7 @@ variable {σ : Signature}
 
 /-! ## The child's roots -/
 
+omit [ModalSys.NoArrowWit] in
 /-- A parent's root is declared at the child at its `gc` type (a witness root's `𝟙`). -/
 theorem childE_root_lt (l : List Entry) (k : Option VarSymb) (X : VarType) {r : ℕ}
     (h : r < l.length) :
@@ -63,6 +64,7 @@ instance {Γ : Ctx} {k : Option VarSymb} {X : VarType} :
     CoeFun (KContent Γ k X) (fun _ => ∀ x, k = some x → Γ.ref x = some (.VTypeDia X)) :=
   ⟨KContent.decl⟩
 
+omit [ModalSys.NoArrowWit] in
 theorem kContent_none (Γ : Ctx) (X : VarType) : KContent Γ none X :=
   ⟨fun _ h => (nomatch h), kindOk_none⟩
 
@@ -74,6 +76,7 @@ def gchildMap (l : List Entry) : Option VarSymb → VarSymb → VarSymb
   | none => gImg (ctxOfE l) id
   | some x => gImgX (ctxOfE l) id x l.length
 
+omit [ModalSys.NoArrowWit] in
 theorem gImgOk_child (l : List Entry) (k : Option VarSymb) (X : VarType) :
     GImgOk (ctxOfE l) (ctxOfE (childE l k X)) id := fun r A hA => by
   change (ctxOfE (childE l k X)).ref (.root (.free r)) = _
@@ -81,6 +84,7 @@ theorem gImgOk_child (l : List Entry) (k : Option VarSymb) (X : VarType) :
   cases e
   rw [Ctx.ref_nonproj _ rfl, childE_root_lt l k X hlt, Ctx.rootTy_of hA]
 
+omit [ModalSys.NoArrowWit] in
 theorem itemOk_gchild (hF : ModalSys.Four = true) (l : List Entry) {k : Option VarSymb}
     {X : VarType} (hk : KContent (ctxOfE l) k X) :
     ItemOk ((ctxOfE l).kView k) (ctxOfE (childE l k X)) (gchildMap l k) := by
@@ -137,6 +141,7 @@ def gpullIdx (l : List Entry) (k : Option VarSymb) (X : VarType) (a : VarSymb) :
         | none => a
   | .bnd _ => a
 
+omit [ModalSys.NoArrowWit] in
 theorem gpull_lt (hF : ModalSys.Four = true) (l : List Entry) (k : Option VarSymb)
     (X : VarType) (hk : KContent (ctxOfE l) k X) {r : ℕ} (h : r < l.length)
     (hd : (ctxOfE l (.root (.free r))).isSome) :
@@ -145,6 +150,7 @@ theorem gpull_lt (hF : ModalSys.Four = true) (l : List Entry) (k : Option VarSym
   change (if r < l.length then (if h : _ then _ else _) else _) = _
   rw [if_pos h, dif_pos hd]
 
+omit [ModalSys.NoArrowWit] in
 theorem gpull_wit (hF : ModalSys.Four = true) (l : List Entry) (k : Option VarSymb)
     (X : VarType) (hk : KContent (ctxOfE l) k X) {r : ℕ} (h : r < l.length)
     (hd : ctxOfE l (.root (.free r)) = none) :

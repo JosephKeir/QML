@@ -43,6 +43,7 @@ instance {Γ : Ctx} {k : Option VarSymb} :
     CoeFun (KDecl Γ k) (fun _ => ∀ x, k = some x → ∃ X, Γ.ref x = some (.VTypeDia X)) :=
   ⟨KDecl.decl⟩
 
+omit [ModalSys.NoArrowWit] in
 theorem kDecl_none (Γ : Ctx) : KDecl Γ none := ⟨fun _ h => (nomatch h), kindOk_none⟩
 
 /-- `kok` also reads the kind off a declared edge in context. -/
@@ -86,6 +87,7 @@ def Proof.kBoxK {Γ : Ctx} : (k : Option VarSymb) → (hk : KDecl Γ k) →
   | none, _, Δ, _, p => Proof.K_box (Δ := Δ) p
   | some x, hk, _, _, p => Proof.boxxK (hk x rfl) p
 
+omit [ModalSys.NoArrowWit] in
 theorem kBox_and_mem {Γ : Ctx} [Γ.Presented] {M : Set (WFF σ Γ 0)} (hM : Theory.IsMCS M)
     {Γ₀ : Ctx} (hle : Γ₀.Le Γ) {k : Option VarSymb} (hk : KDecl Γ₀ k)
     {ψ₁ ψ₂ : WFF σ (Γ₀.kView k) 0}
@@ -95,6 +97,7 @@ theorem kBox_and_mem {Γ : Ctx} [Γ.Presented] {M : Set (WFF σ Γ 0)} (hM : The
   | none => exact box_and_mem hM hle h₁ h₂
   | some x => exact boxx_and_mem hM hle (hk x rfl) h₁ h₂
 
+omit [ModalSys.NoArrowWit] in
 theorem kBox_top_mem {Γ : Ctx} [Γ.Presented] {M : Set (WFF σ Γ 0)} (hM : Theory.IsMCS M)
     {Γ₀ : Ctx} (hle : Γ₀.Le Γ) {k : Option VarSymb} (hk : KDecl Γ₀ k) :
     WFF.mono hle (kBox k hk (.top : WFF σ (Γ₀.kView k) 0)) ∈ M := by

@@ -20455,3 +20455,23 @@ make the witness block (`childE`, `birthWit`) and realisation steps the root's w
   first of (E)'s omissions.
 * Next: (B) births (`gchildArrow` on `eSW` with `fw := birthWit`, the pull-back's witness
   component).
+
+**§12.57, step 3 (B) built (2026-11-20, uncommitted): `QML_v12m_GChildWit`.**  For any flags:
+* ⭐`birthWit_surj` (every witness-block entry is a possible address's), with
+  `VarType.diaPaths_nodup`, `diaIdx_of_getElem`, `List.getElem?_flatten_parts`;
+  `arrowWit_of_boxIn_wit`, `boxIn_wit_of_dia`, ⭐`witOkE_birth`, `childWit_cases` (a `□`-child's
+  witnesses are the block's).
+* ⭐`gchildArrowW` (the child's map on `eSW` with `fw := birthWit`); the pull-back ⭐`gpullSW`
+  (`gpullS`'s `ty`, `pullWit`: a witness root back to its possible address, by choice and
+  `birthWit_inj`), `gpullIdxW` (below a witness root the address's indices, else `gpullIdx`),
+  `ok_gpullSW`, `coh_gpullSW`, ⭐`sim_gchild_pullW`, ⭐`subst_gpull_childW`.
+* ⭐`gchild_consistentW`: the existence lemma for a `□`-child with `◇⁰` in the seed — as
+  `gchild_consistent`, through the pull-back with witnesses.
+* (E) begun: GSyntax, GItems and GAbs no longer have `NoArrowWit` as a section instance.  It
+  stays, as a binder, only where it is used: `coh_itemS_boxIn`/`_diaIn` (GSyntax),
+  `kView_wit_absurd`, `kView_noWit`, `ok`/`coh_itemS_kView`, `ok`/`coh_eS_kView`, `sim_eS_mono`,
+  `sim_eS_congr`, `gabs`, `instantiate_gtup_gabs`, `subst_gext_gabs` (GAbs) — the witness-free
+  view substitutions, which `eSW` and (C)'s `gabs` with witnesses replace.  `omit` added to the
+  lemmas (B) uses from GChild, GLocal and GLift.
+* Next: (C) the realisation (`Split_W`, `gabs` at `r·p ↦ absent` with idempotence, commutation,
+  the child-side readings, `grealise_consistent` with witnesses).

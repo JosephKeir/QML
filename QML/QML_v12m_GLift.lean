@@ -974,6 +974,7 @@ theorem kDia_mono {Γ : Ctx} (k : Option VarSymb) (hk : KDecl Γ k)
         (Proof.K_dia x (hk x rfl) (Δ₁ := []) (Δ₂ := []) (ψ := φ) (φ := φ')
           (Proof.ofSubset (fun y hy => by simpa using hy) p))⟩
 
+omit [ModalSys.NoArrowWit] in
 /-- `□_k ψ` and `◇_k χ` refute each other when `ψ` and `χ` do. -/
 theorem kBox_kDia_bot {Γ : Ctx} (k : Option VarSymb) (hk : KDecl Γ k)
     {ψ χ : WFF σ (Γ.kView k) 0} (p : Provable [ψ, χ] .bot) :
