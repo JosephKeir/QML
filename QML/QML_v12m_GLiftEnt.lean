@@ -47,8 +47,9 @@ theorem LiftEntOk.setSt (hL : N.LiftEntOk hF) (s : Node) (t : GNodeSt σ) :
     (N.setSt s t).LiftEntOk hF := hL
 
 theorem LiftEntOk.setFwd (hL : N.LiftEntOk hF) (k : Node) (cl : List Entry)
-    {f : VarSymb → LEnt σ} (hf : ∀ v e, f v = .inr e → (k = [] → ¬ N.hb) → AdmEnt hF e) :
-    (N.setFwd k cl f).LiftEntOk hF := by
+    {f : VarSymb → LEnt σ} {fw : VarSymb → ℕ}
+    (hf : ∀ v e, f v = .inr e → (k = [] → ¬ N.hb) → AdmEnt hF e) :
+    (N.setFwd k cl f fw).LiftEntOk hF := by
   intro k' v e he hk'
   change Function.update N.fmap k f k' v = .inr e at he
   by_cases hk : k' = k
@@ -62,7 +63,8 @@ theorem LiftEntOk.henkSrc (hL : N.LiftEntOk hF) (s : Node)
     (o : Σ l : List Entry, WFF σ (ctxOfE l) 0) : (N.henkSrc s o).LiftEntOk hF := hL
 
 theorem LiftEntOk.newChild (hL : N.LiftEntOk hF) (s : Node) (kd : Option VarSymb)
-    (t : GNodeSt σ) (g : VarSymb → VarSymb) : (N.newChild s kd t (ofRen g)).LiftEntOk hF := by
+    (t : GNodeSt σ) (g : VarSymb → VarSymb) (fw : VarSymb → ℕ) :
+    (N.newChild s kd t (ofRen g) fw).LiftEntOk hF := by
   intro k' v e he hk'
   change Function.update N.fmap (N.nch s :: s) (ofRen g) k' v = .inr e at he
   by_cases hk : k' = N.nch s :: s
@@ -173,10 +175,10 @@ theorem LiftEntOk.mkChild (hL : N.LiftEntOk hF) (s : Node)
   · split
     · split_ifs
       · exact hL
-      · exact hL.newChild _ _ _ _
+      · exact hL.newChild _ _ _ _ _
     · split_ifs
       · split
-        · exact hL.newChild _ _ _ _
+        · exact hL.newChild _ _ _ _ _
         · exact hL
       · exact hL
     · exact hL

@@ -177,12 +177,12 @@ theorem child_box {n : ℕ} {s : Node} (hs : (gnet hF M₀ n).Live s)
       ⟨childE ((gnet hF M₀ m).st s).l none .VTypeOne, complete
         (GNetSt.childSeed hF ((gnet hF M₀ m).st s).l ((gnet hF M₀ m).st s).M
           (kContent_none _ .VTypeOne) (WFF.mono (ctxOfE_le_of_suffix hsuf).boxIn ψ).neg)⟩
-      (ofRen (gchildMap ((gnet hF M₀ m).st s).l none)) := by
+      (ofRen (gchildMap ((gnet hF M₀ m).st s).l none)) (birthWit ((gnet hF M₀ m).st s).l) := by
     rw [gnet_succ_of hF hs']
     simp only [GNetSt.applyOp, if_pos hlm, GNetSt.mkChild, dif_pos hsuf, if_neg hnin]
   refine ⟨m, hnm, hsuf, _, GNetSt.not_live_new s, ?_, ?_, ?_, ?_, ?_, hS (Or.inl rfl)⟩
   · rw [hst]
-    exact (GNetSt.live_newChild hlm _ _ _ _).mpr (Or.inr rfl)
+    exact (GNetSt.live_newChild hlm _ _ _ _ _).mpr (Or.inr rfl)
   all_goals rw [hst]; exact Function.update_self _ _ _
 
 /-- ⭐Every true `◇_x φ` of a node's theory eventually has a child in the extent of `x` where
@@ -224,7 +224,7 @@ theorem child_dia {n : ℕ} {s : Node} (hs : (gnet hF M₀ n).Live s) {x : VarSy
       ⟨childE ((gnet hF M₀ m).st s).l (some x) X, complete
         (GNetSt.childSeed hF ((gnet hF M₀ m).st s).l ((gnet hF M₀ m).st s).M hk
           (WFF.mono ((ctxOfE_le_of_suffix hsuf).diaIn x) ψ))⟩
-      (ofRen (gchildMap ((gnet hF M₀ m).st s).l (some x))) := by
+      (ofRen (gchildMap ((gnet hF M₀ m).st s).l (some x))) (fun _ => 0) := by
     rw [gnet_succ_of hF hs']
     simp only [GNetSt.applyOp, if_pos hlm, GNetSt.mkChild, dif_pos hsuf,
       dif_pos (show _ ∧ ModalSys.keepOpt = false from ⟨hin, hko⟩)]
@@ -239,7 +239,7 @@ theorem child_dia {n : ℕ} {s : Node} (hs : (gnet hF M₀ n).Live s) {x : VarSy
       exact absurd hX (hne X)
   refine ⟨m, hnm, hsuf, X, hk, _, GNetSt.not_live_new s, ?_, ?_, ?_, ?_, ?_, hS (Or.inl rfl)⟩
   · rw [hst]
-    exact (GNetSt.live_newChild hlm _ _ _ _).mpr (Or.inr rfl)
+    exact (GNetSt.live_newChild hlm _ _ _ _ _).mpr (Or.inr rfl)
   all_goals rw [hst]; exact Function.update_self _ _ _
 
 /-! ## Lifts -/

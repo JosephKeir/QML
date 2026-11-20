@@ -51,6 +51,9 @@ structure GNetSt (σ : Signature) where
   /-- The parent's variables with images in the child, and the edge's item map. -/
   fcl : Node → List Entry
   fmap : Node → VarSymb → LEnt σ
+  /-- The edge's witness map: where the child holds the `□` view's witnesses (its witness
+      roots). -/
+  fwit : Node → VarSymb → ℕ
   /-- Whether the root has a self-edge. -/
   lp : Prop
   /-- ⭐The world asked about, when the root is a hub (docs, "K45 and KD45 without both lifts: the
@@ -74,7 +77,8 @@ def Live : Node → Prop
   | c :: p => Live p ∧ c < N.nch p
 
 /-- The edge into the child `k` of `p`. -/
-def FwdOk (k p : Node) : Prop := FwdData (N.st p) (N.st k) (N.kind k) (N.fcl k) (N.fmap k)
+def FwdOk (k p : Node) : Prop :=
+  FwdData (N.st p) (N.st k) (N.kind k) (N.fcl k) (N.fmap k) (N.fwit k)
 
 /-- ⭐The invariants of a growing tree. -/
 structure Good : Prop where
@@ -89,7 +93,7 @@ structure Good : Prop where
   ax : ∀ s, N.Live s → ModalSys.axNeed = true → AxOk (N.st s).M
   srcMcs : N.hb → Theory.IsMCS N.src.M
   /-- ⭐The edge from the world asked about into the hub. -/
-  hub : N.hb → FwdData N.src (N.st []) none (N.fcl []) (N.fmap [])
+  hub : N.hb → FwdData N.src (N.st []) none (N.fcl []) (N.fmap []) (N.fwit [])
   /-- The hub and the self-edge exclude each other. -/
   excl : N.hb → ¬ N.lp
 
@@ -140,7 +144,7 @@ theorem Good.setSt (hN : N.Good) {s : Node} {t : GNodeSt σ} (hs : N.Live s)
   · rw [live_setSt] at hk
     have hf := hN.fwd c p hk
     unfold FwdOk at hf ⊢
-    change FwdData ((N.setSt s t).st p) ((N.setSt s t).st (c :: p)) _ _ _
+    change FwdData ((N.setSt s t).st p) ((N.setSt s t).st (c :: p)) _ _ _ _
     by_cases hkp : (c :: p : Node) = s
     · subst hkp
       rw [setSt_ne _ _ (fun h => NetSt.ne_parent c p h.symm), setSt_self]
@@ -168,7 +172,7 @@ theorem Good.setSt (hN : N.Good) {s : Node} {t : GNodeSt σ} (hs : N.Live s)
     · rw [setSt_ne _ _ hks]
       exact hN.ax k hk hn
   · have h := hN.hub hb
-    change FwdData N.src ((N.setSt s t).st []) none (N.fcl []) (N.fmap [])
+    change FwdData N.src ((N.setSt s t).st []) none (N.fcl []) (N.fmap []) (N.fwit [])
     by_cases hs0 : s = []
     · subst hs0
       rw [setSt_self]
@@ -177,20 +181,23 @@ theorem Good.setSt (hN : N.Good) {s : Node} {t : GNodeSt σ} (hs : N.Live s)
       exact h
 
 /-- The network with the edge into `k` recommitted. -/
-def setFwd (N : GNetSt σ) (k : Node) (cl : List Entry) (f : VarSymb → LEnt σ) :
-    GNetSt σ :=
-  { N with fcl := Function.update N.fcl k cl, fmap := Function.update N.fmap k f }
+def setFwd (N : GNetSt σ) (k : Node) (cl : List Entry) (f : VarSymb → LEnt σ)
+    (fw : VarSymb → ℕ) : GNetSt σ :=
+  { N with fcl := Function.update N.fcl k cl, fmap := Function.update N.fmap k f,
+           fwit := Function.update N.fwit k fw }
 
 theorem live_setFwd (N : GNetSt σ) (k : Node) (cl : List Entry) (f : VarSymb → LEnt σ)
-    (k' : Node) : (N.setFwd k cl f).Live k' ↔ N.Live k' :=
-  live_of_nch (N := N) (N' := N.setFwd k cl f) rfl k'
+    (fw : VarSymb → ℕ) (k' : Node) : (N.setFwd k cl f fw).Live k' ↔ N.Live k' :=
+  live_of_nch (N := N) (N' := N.setFwd k cl f fw) rfl k'
 
 /-- Recommitting one edge with good data preserves the invariants. -/
 theorem Good.setFwd (hN : N.Good) {c : ℕ} {p : Node} {cl : List Entry}
-    {f : VarSymb → LEnt σ} (hd : FwdData (N.st p) (N.st (c :: p)) (N.kind (c :: p)) cl f) :
-    (N.setFwd (c :: p) cl f).Good := by
-  refine ⟨fun s hs => hN.mcs s ((live_setFwd _ _ _ _ s).mp hs), fun c' p' hk' => ?_, hN.kindRoot,
-    hN.flags, fun hl => ?_, fun s hs hn => hN.ax s ((live_setFwd _ _ _ _ s).mp hs) hn,
+    {f : VarSymb → LEnt σ} {fw : VarSymb → ℕ}
+    (hd : FwdData (N.st p) (N.st (c :: p)) (N.kind (c :: p)) cl f fw) :
+    (N.setFwd (c :: p) cl f fw).Good := by
+  refine ⟨fun s hs => hN.mcs s ((live_setFwd _ _ _ _ _ s).mp hs), fun c' p' hk' => ?_,
+    hN.kindRoot, hN.flags, fun hl => ?_,
+    fun s hs hn => hN.ax s ((live_setFwd _ _ _ _ _ s).mp hs) hn,
     hN.srcMcs, fun hb => ?_, hN.excl⟩
   · rw [live_setFwd] at hk'
     unfold FwdOk
@@ -208,23 +215,26 @@ theorem Good.setFwd (hN : N.Good) {c : ℕ} {p : Node} {cl : List Entry}
       Function.update_of_ne (List.cons_ne_nil c p).symm]
     exact hN.loop hl
   · change FwdData N.src (N.st []) none (Function.update N.fcl (c :: p) cl [])
-      (Function.update N.fmap (c :: p) f [])
+      (Function.update N.fmap (c :: p) f []) (Function.update N.fwit (c :: p) fw [])
     rw [Function.update_of_ne (List.cons_ne_nil c p).symm,
+      Function.update_of_ne (List.cons_ne_nil c p).symm,
       Function.update_of_ne (List.cons_ne_nil c p).symm]
     exact hN.hub hb
 
 /-- Recommitting the root's self-edge with good data preserves the invariants. -/
 theorem Good.setLoop (hN : N.Good) (hl : N.lp) {cl : List Entry} {f : VarSymb → LEnt σ}
-    (hd : LoopData (N.st []) cl f) : (N.setFwd [] cl f).Good := by
-  refine ⟨fun s hs => hN.mcs s ((live_setFwd _ _ _ _ s).mp hs), fun c p hk => ?_, hN.kindRoot,
-    hN.flags, fun _ => ?_, fun s hs hn => hN.ax s ((live_setFwd _ _ _ _ s).mp hs) hn,
+    (hd : LoopData (N.st []) cl f) (fw : VarSymb → ℕ) : (N.setFwd [] cl f fw).Good := by
+  refine ⟨fun s hs => hN.mcs s ((live_setFwd _ _ _ _ _ s).mp hs), fun c p hk => ?_, hN.kindRoot,
+    hN.flags, fun _ => ?_, fun s hs hn => hN.ax s ((live_setFwd _ _ _ _ _ s).mp hs) hn,
     hN.srcMcs, fun hb => absurd hl (hN.excl hb), hN.excl⟩
   · rw [live_setFwd] at hk
     have := hN.fwd c p hk
     unfold FwdOk at this ⊢
     change FwdData (N.st p) (N.st (c :: p)) (N.kind (c :: p))
       (Function.update N.fcl [] cl (c :: p)) (Function.update N.fmap [] f (c :: p))
-    rw [Function.update_of_ne (List.cons_ne_nil c p), Function.update_of_ne (List.cons_ne_nil c p)]
+      (Function.update N.fwit [] fw (c :: p))
+    rw [Function.update_of_ne (List.cons_ne_nil c p), Function.update_of_ne (List.cons_ne_nil c p),
+      Function.update_of_ne (List.cons_ne_nil c p)]
     exact this
   · change LoopData (N.st []) (Function.update N.fcl [] cl []) (Function.update N.fmap [] f [])
     rw [Function.update_self, Function.update_self]
@@ -232,20 +242,23 @@ theorem Good.setLoop (hN : N.Good) (hl : N.lp) {cl : List Entry} {f : VarSymb �
 
 /-- Recommitting the edge into the hub with good data preserves the invariants. -/
 theorem Good.setHub (hN : N.Good) (hb : N.hb) {cl : List Entry} {f : VarSymb → LEnt σ}
-    (hd : FwdData N.src (N.st []) none cl f) : (N.setFwd [] cl f).Good := by
-  refine ⟨fun s hs => hN.mcs s ((live_setFwd _ _ _ _ s).mp hs), fun c p hk => ?_, hN.kindRoot,
+    {fw : VarSymb → ℕ} (hd : FwdData N.src (N.st []) none cl f fw) :
+    (N.setFwd [] cl f fw).Good := by
+  refine ⟨fun s hs => hN.mcs s ((live_setFwd _ _ _ _ _ s).mp hs), fun c p hk => ?_, hN.kindRoot,
     hN.flags, fun hl => absurd hl (hN.excl hb),
-    fun s hs hn => hN.ax s ((live_setFwd _ _ _ _ s).mp hs) hn, hN.srcMcs, fun _ => ?_, hN.excl⟩
+    fun s hs hn => hN.ax s ((live_setFwd _ _ _ _ _ s).mp hs) hn, hN.srcMcs, fun _ => ?_, hN.excl⟩
   · rw [live_setFwd] at hk
     have := hN.fwd c p hk
     unfold FwdOk at this ⊢
     change FwdData (N.st p) (N.st (c :: p)) (N.kind (c :: p))
       (Function.update N.fcl [] cl (c :: p)) (Function.update N.fmap [] f (c :: p))
-    rw [Function.update_of_ne (List.cons_ne_nil c p), Function.update_of_ne (List.cons_ne_nil c p)]
+      (Function.update N.fwit [] fw (c :: p))
+    rw [Function.update_of_ne (List.cons_ne_nil c p), Function.update_of_ne (List.cons_ne_nil c p),
+      Function.update_of_ne (List.cons_ne_nil c p)]
     exact this
   · change FwdData N.src (N.st []) none (Function.update N.fcl [] cl [])
-      (Function.update N.fmap [] f [])
-    rw [Function.update_self, Function.update_self]
+      (Function.update N.fmap [] f []) (Function.update N.fwit [] fw [])
+    rw [Function.update_self, Function.update_self, Function.update_self]
     exact hd
 
 /-! ## Realising forward -/
@@ -299,10 +312,11 @@ theorem grealMap_decl {ts tt : GNodeSt σ} {cl : List Entry} {f : VarSymb → LE
 
 /-- ⭐One realisation step along an edge. -/
 theorem grealStep_ok (hF : ModalSys.Four = true) {ts tt : GNodeSt σ} {k : Option VarSymb}
-    {cl : List Entry} {f : VarSymb → LEnt σ} (hs : Theory.IsMCS ts.M)
-    (ht : Theory.IsMCS tt.M) (hd : FwdData ts tt k cl f) (hlt : cl.length < ts.l.length) :
+    {cl : List Entry} {f : VarSymb → LEnt σ} {fw : VarSymb → ℕ} (hs : Theory.IsMCS ts.M)
+    (ht : Theory.IsMCS tt.M) (hd : FwdData ts tt k cl f fw) (hlt : cl.length < ts.l.length) :
     Theory.IsMCS (grealStep hF ts tt k cl f).M ∧ GGrows tt (grealStep hF ts tt k cl f) ∧
-      FwdData ts (grealStep hF ts tt k cl f) k (nextE ts.l cl :: cl) (grealMap ts tt cl f) := by
+      FwdData ts (grealStep hF ts tt k cl f) k (nextE ts.l cl :: cl) (grealMap ts tt cl f)
+        fw := by
   have hsuf' := suffix_nextE hd.1 hlt
   cases he : nextE ts.l cl with
   | wit X =>
@@ -312,7 +326,7 @@ theorem grealStep_ok (hF : ModalSys.Four = true) {ts tt : GNodeSt σ} {k : Optio
   | decl A =>
       rw [grealStep_decl hF he, grealMap_decl he]
       rw [he] at hsuf'
-      obtain ⟨hsuf, hk, hf, htr⟩ := hd
+      obtain ⟨hsuf, hk, hf, htr⟩ := hd.toE
       have hle := ctxOfE_le_of_suffix hsuf'
       have hcons := grealise_consistent hF hs (ctxOfE_fresh (l := cl) le_rfl)
         (ctxOfE_fresh (l := tt.l) le_rfl) hle ht hk hf htr
@@ -326,8 +340,8 @@ theorem grealStep_ok (hF : ModalSys.Four = true) {ts tt : GNodeSt σ} {k : Optio
         · exact Or.inl h
         · exact Or.inr ⟨ψ, h₁, h₂⟩
       obtain ⟨hS, hmcs⟩ := complete_spec (hcons.mono hsub)
-      refine ⟨hmcs, ⟨⟨[_], rfl⟩, fun φ hφ => hS (Or.inl ⟨φ, hφ, rfl⟩)⟩, hsuf',
-        kDecl_mono (ctxOfE_le_append [.decl A] cl) hk,
+      refine ⟨hmcs, ⟨⟨[_], rfl⟩, fun φ hφ => hS (Or.inl ⟨φ, hφ, rfl⟩)⟩, FwdData.ofE ?_ fw⟩
+      refine ⟨hsuf', kDecl_mono (ctxOfE_le_append [.decl A] cl) hk,
         itemOk_gextF hF (ctxOfE_fresh le_rfl) (kOld_of_kDeclE hk) hf, ?_⟩
       intro ψ hψ
       rw [mono_kBox] at hψ
@@ -342,11 +356,11 @@ noncomputable def realF
       if N.lp ∧ (N.fcl []).length < (N.st []).l.length then
         (N.setSt [] (gloopStep (N.st []) (N.fcl []) (N.fmap []))).setFwd []
           (nextE (N.st []).l (N.fcl []) :: N.fcl [])
-          (gloopMap (N.st []) (N.fcl []) (N.fmap []))
+          (gloopMap (N.st []) (N.fcl []) (N.fmap [])) (N.fwit [])
       else if N.hb ∧ (N.fcl []).length < N.src.l.length then
         (N.setSt [] (grealStep hF N.src (N.st []) none (N.fcl []) (N.fmap []))).setFwd []
           (nextE N.src.l (N.fcl []) :: N.fcl [])
-          (grealMap N.src (N.st []) (N.fcl []) (N.fmap []))
+          (grealMap N.src (N.st []) (N.fcl []) (N.fmap [])) (N.fwit [])
       else N
   | c :: p =>
       if (N.fcl (c :: p)).length < (N.st p).l.length then
@@ -354,6 +368,7 @@ noncomputable def realF
           (N.fcl (c :: p)) (N.fmap (c :: p)))).setFwd (c :: p)
           (nextE (N.st p).l (N.fcl (c :: p)) :: N.fcl (c :: p))
           (grealMap (N.st p) (N.st (c :: p)) (N.fcl (c :: p)) (N.fmap (c :: p)))
+          (N.fwit (c :: p))
       else N
 
 /-- ⭐Realising forward preserves the invariants. -/
@@ -367,14 +382,14 @@ theorem Good.realF
       · obtain ⟨hl, hlt⟩ := h
         obtain ⟨-, hV, hS, hT⟩ := hN.flags hl
         obtain ⟨hmcs, hg, hfd⟩ := gloopStep_ok hF hV hS hT (hN.mcs [] trivial) (hN.loop hl) hlt
-        refine (hN.setSt (s := []) trivial hg hmcs).setLoop hl ?_
+        refine (hN.setSt (s := []) trivial hg hmcs).setLoop hl ?_ _
         rw [setSt_self]
         exact hfd
       · obtain ⟨hb, hlt⟩ := h'
         obtain ⟨hmcs, hg, hfd⟩ :=
           grealStep_ok hF (hN.srcMcs hb) (hN.mcs [] trivial) (hN.hub hb) hlt
         refine (hN.setSt (s := []) trivial hg hmcs).setHub hb ?_
-        change FwdData N.src ((N.setSt [] _).st []) none _ _
+        change FwdData N.src ((N.setSt [] _).st []) none _ _ _
         rw [setSt_self]
         exact hfd
       · exact hN
@@ -384,7 +399,7 @@ theorem Good.realF
       · obtain ⟨hmcs, hg, hfd⟩ := grealStep_ok hF (hN.mcs p hk.1) (hN.mcs _ hk) (hN.fwd c p hk) hlt
         have hN₁ := hN.setSt hk hg hmcs
         refine hN₁.setFwd ?_
-        change FwdData ((N.setSt _ _).st p) ((N.setSt _ _).st (c :: p)) _ _ _
+        change FwdData ((N.setSt _ _).st p) ((N.setSt _ _).st (c :: p)) _ _ _ _
         rw [setSt_ne _ _ (fun h => NetSt.ne_parent c p h.symm), setSt_self]
         exact hfd
       · exact hN

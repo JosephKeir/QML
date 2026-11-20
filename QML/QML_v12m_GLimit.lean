@@ -198,7 +198,7 @@ theorem gfwd_at (hM₀ : Theory.IsMCS M₀) {s t : GW hF M₀} {c : ℕ} (hc : t
     glat s i <:+ (gnet hF M₀ (grnd s t i)).fcl t.1 ∧
     (∀ v T, (ctxOfE (glat s i)).kView (lkd t) v = some T →
       (gnet hF M₀ (grnd s t i)).fmap t.1 v = fmapL hF M₀ t.1 v) ∧
-    FwdData ((gnet hF M₀ (grnd s t i)).st s.1) ((gnet hF M₀ (grnd s t i)).st t.1) (lkd t)
+    FwdDataE ((gnet hF M₀ (grnd s t i)).st s.1) ((gnet hF M₀ (grnd s t i)).st t.1) (lkd t)
       ((gnet hF M₀ (grnd s t i)).fcl t.1) ((gnet hF M₀ (grnd s t i)).fmap t.1) := by
   obtain ⟨hle, hlen⟩ := glstg_spec hM₀ ⟨c, hc⟩ i
   set m := grnd s t i
@@ -213,7 +213,7 @@ theorem gfwd_at (hM₀ : Theory.IsMCS M₀) {s t : GW hF M₀} {c : ℕ} (hc : t
   have hls : glat s i <:+ ((gnet hF M₀ m).st s.1).l :=
     gnet_lang_suffix hF hM₀ hle (live_gbirth hF hM₀ s.2 (Nat.le_add_right _ i))
   have hsuf' := List.suffix_of_suffix_length_le hls hsuf hlen
-  refine ⟨hsuf', fun v T hv => ?_, hfwd⟩
+  refine ⟨hsuf', fun v T hv => ?_, hfwd.toE⟩
   refine (fmapL_eq hM₀ htm (T := T) ?_).symm
   rw [hkd]
   exact ((ctxOfE_le_of_suffix hsuf').kView _) v T hv

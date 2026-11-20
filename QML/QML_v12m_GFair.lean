@@ -120,9 +120,10 @@ theorem gloopMap_old {t : GNodeSt σ} {cl : List Entry} {f : VarSymb → LEnt σ
 
 /-- Recommitting an edge to an extension of its map extends. -/
 theorem Ext.setFwd {N : GNetSt σ} {k : Node} {e : Entry} {f : VarSymb → LEnt σ}
+    {fw : VarSymb → ℕ}
     (hf : ∀ v T, (ctxOfE (N.fcl k)).kView (N.kind k) v = some T → f v = N.fmap k v) :
-    Ext N (N.setFwd k (e :: N.fcl k) f) where
-  live k' hk := (live_setFwd _ _ _ _ k').mpr hk
+    Ext N (N.setFwd k (e :: N.fcl k) f fw) where
+  live k' hk := (live_setFwd _ _ _ _ _ k').mpr hk
   grows _ _ := GGrows.refl _
   kind _ _ := rfl
   fcl k' _ := by
@@ -146,9 +147,10 @@ theorem Ext.setFwd {N : GNetSt σ} {k : Node} {e : Entry} {f : VarSymb → LEnt 
   hb := rfl
 
 theorem Ext.newChild {N : GNetSt σ} {s : Node} (hs : N.Live s) (kd : Option VarSymb)
-    (t : GNodeSt σ) (f : VarSymb → LEnt σ) : Ext N (N.newChild s kd t f) := by
+    (t : GNodeSt σ) (f : VarSymb → LEnt σ) (fw : VarSymb → ℕ) :
+    Ext N (N.newChild s kd t f fw) := by
   have hold : ∀ k, N.Live k → k ≠ N.nch s :: s := fun k hk h => not_live_new s (h ▸ hk)
-  refine ⟨fun k hk => (live_newChild hs kd t f k).mpr (Or.inl hk), fun k hk => ?_,
+  refine ⟨fun k hk => (live_newChild hs kd t f fw k).mpr (Or.inl hk), fun k hk => ?_,
     fun k hk => ?_, fun k hk => ?_, fun k hk v _ _ => ?_, rfl, fun _ => GGrows.refl _, rfl⟩
   · change GGrows (N.st k) (Function.update N.st _ t k)
     rw [Function.update_of_ne (hold k hk)]
@@ -281,12 +283,12 @@ theorem Ext.mkChild (hF : ModalSys.Four = true) {N : GNetSt σ} {s : Node} (hs :
         simp only
         split_ifs
         · exact Ext.refl N
-        · exact Ext.newChild hs _ _ _
+        · exact Ext.newChild hs _ _ _ _
     | .dia x hx ψ =>
         simp only
         split_ifs
         · split
-          · exact Ext.newChild hs _ _ _
+          · exact Ext.newChild hs _ _ _ _
           · exact Ext.refl N
         · exact Ext.refl N
     | .atom _ => exact Ext.refl N
@@ -427,7 +429,7 @@ theorem lift_spec (hF : ModalSys.Four = true) {N : GNetSt σ} {c : ℕ} {p : Nod
       (c :: p) (.decl T :: (N.st p).l)
       (gliftG (N.fmap (c :: p)) T (N.st p).l.length
         (.inr ⟨(N.st (c :: p)).l, T, a, Term.mono (ctxOfE_le_of_suffix h) t⟩)
-        (.free (N.st (c :: p)).l.length)) := by
+        (.free (N.st (c :: p)).l.length)) (N.fwit (c :: p)) := by
   simp only [GNetSt.lift, if_pos hcl, dif_pos h, dif_pos hl, if_pos hv]
 
 theorem Ext.withSrc {N : GNetSt σ} {t : GNodeSt σ} (hg : N.hb → GGrows N.src t) :
@@ -462,12 +464,12 @@ theorem Ext.lift
               (VarType.liftable_of_R hl))) (k := []) (e := .decl T)
           (f := gliftG (N.fmap []) T N.src.l.length
             (.inr ⟨(N.st []).l, T, a, Term.mono (ctxOfE_le_of_suffix h) t⟩)
-            (.free (N.st []).l.length)) (fun v T' hv => by
+            (.free (N.st []).l.length)) (fw := N.fwit []) (fun v T' hv => by
             change (ctxOfE (N.fcl [])).kView (N.kind []) v = some T' at hv
             obtain ⟨u, s, rfl, -, -⟩ := kView_item hv (hN.kindOk [] trivial)
             rw [hcl] at hv
             exact gliftG_old (kView_rt_lt hv (hN.kindOk [] trivial)))
-        change Ext _ (GNetSt.setFwd _ [] (.decl T :: N.fcl []) _) at e₃
+        change Ext _ (GNetSt.setFwd _ [] (.decl T :: N.fcl []) _ _) at e₃
         rw [hcl] at e₃
         exact e₃
       all_goals exact Ext.refl N
@@ -502,12 +504,12 @@ theorem Ext.lift
                     .decl T)
               (f := gliftG (N.fmap (c :: p)) T (N.st p).l.length
                 (.inr ⟨(N.st (c :: p)).l, T, a, Term.mono (ctxOfE_le_of_suffix h) t⟩)
-                (.free (N.st (c :: p)).l.length)) (fun v T' hv => by
+                (.free (N.st (c :: p)).l.length)) (fw := N.fwit (c :: p)) (fun v T' hv => by
                 change (ctxOfE (N.fcl (c :: p))).kView (N.kind (c :: p)) v = some T' at hv
                 obtain ⟨u, s, rfl, -, -⟩ := kView_item hv (hN.kindOk _ ‹_›)
                 rw [hcl] at hv
                 exact gliftG_old (kView_rt_lt hv (hN.kindOk _ ‹_›)))
-            change Ext _ (GNetSt.setFwd _ (c :: p) (.decl T :: N.fcl (c :: p)) _) at e₃
+            change Ext _ (GNetSt.setFwd _ (c :: p) (.decl T :: N.fcl (c :: p)) _ _) at e₃
             rw [hcl] at e₃
             exact e₃
           · simp only [GNetSt.lift, if_pos hcl, dif_pos h, dif_neg hl]
@@ -620,11 +622,12 @@ theorem hubSt_axOk {l₀ : List Entry} {M₀ : Set (WFF σ (ctxOfE l₀) 0)} (hM
 
 /-- ⭐The hub's edge from the world asked about, with nothing committed yet. -/
 theorem hubSt_fwd {l₀ : List Entry} {M₀ : Set (WFF σ (ctxOfE l₀) 0)} (hM₀ : Theory.IsMCS M₀)
-    (h : HubOn M₀) (f : VarSymb → LEnt σ) : FwdData ⟨l₀, M₀⟩ (hubSt M₀) none [] f := by
+    (h : HubOn M₀) (f : VarSymb → LEnt σ) (fw : VarSymb → ℕ) :
+    FwdData ⟨l₀, M₀⟩ (hubSt M₀) none [] f fw := by
   have hf : EntOk ((ctxOfE []).kView none) (ctxOfE (hubSt M₀).l) f := fun v T _ hv => by
     rw [show (ctxOfE []).kView none v = none from boxIn_empty v] at hv
     cases hv
-  refine ⟨List.nil_suffix, kDecl_none _, hf, fun ψ hψ => ?_⟩
+  refine FwdData.ofE ⟨List.nil_suffix, kDecl_none _, hf, fun ψ hψ => ?_⟩ fw
   have hψ' : WFF.mono (ctxOfE_le_of_suffix List.nil_suffix) (.box ψ) ∈ M₀ := hψ
   rw [eq_closed_boxIn_empty ψ] at hψ' ⊢
   rw [WFF.closed, WFF.subst_mono_empty _ (Ctx.empty_le _)]
@@ -643,6 +646,7 @@ noncomputable def init {l₀ : List Entry} (M₀ : Set (WFF σ (ctxOfE l₀) 0))
   kind := fun _ => none
   fcl := fun _ => []
   fmap := fun _ => ofRen id
+  fwit := fun _ _ => 0
   lp := LoopOn M₀
   src := ⟨l₀, M₀⟩
   hb := HubOn M₀
@@ -692,9 +696,9 @@ theorem Good.init (hF : ModalSys.Four = true) {l₀ : List Entry}
       by_contra hb
       exact hh ⟨by simp [ModalSys.hubFlags, hn, hB], h.neg_mem_iff.mpr hb⟩
     · exact axOk_of_B hB hF h
-  · change FwdData ⟨l₀, M₀⟩ ((GNetSt.init M₀).st []) none [] (ofRen id)
+  · change FwdData ⟨l₀, M₀⟩ ((GNetSt.init M₀).st []) none [] (ofRen id) (fun _ => 0)
     rw [init_st_hub hh]
-    exact hubSt_fwd h hh _
+    exact hubSt_fwd h hh _ _
 
 end GNetSt
 

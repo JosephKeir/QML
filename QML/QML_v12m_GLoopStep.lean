@@ -981,7 +981,7 @@ theorem gloop_consistent (hF : ModalSys.Four = true) (hV : ModalSys.Five = true)
 
 /-- ⭐The root's self-edge: a transfer of the theory into itself, fixing kept items. -/
 def LoopData (t : GNodeSt σ) (cl : List Entry) (f : VarSymb → LEnt σ) : Prop :=
-  FwdData t t none cl f ∧ KeepFix cl f
+  FwdDataE t t none cl f ∧ KeepFix cl f
 
 /-- What committing the next variable `A` puts into the root. -/
 noncomputable def gloopSet
@@ -1091,7 +1091,7 @@ theorem gloopStep_ok (hF : ModalSys.Four = true) (hV : ModalSys.Five = true)
         complete (WFF.mono (ctxOfE_le_append [.decl (VarType.lc A)] t.l) '' t.M ∪
           gloopSet t cl f A)⟩
       have hg : GGrows t t' := ⟨⟨[_], rfl⟩, fun φ hφ => hS' (Or.inl ⟨φ, hφ, rfl⟩)⟩
-      have hfd : FwdData t t' none (.decl A :: cl) (gloopF f cl.length t.l.length) :=
+      have hfd : FwdDataE t t' none (.decl A :: cl) (gloopF f cl.length t.l.length) :=
         ⟨hsuf', kDecl_none _, entOk_gloopF hT hle hf, fun ψ hψ =>
           hS' (Or.inr ⟨hT, hle, hf, ψ, hψ, rfl⟩)⟩
       exact ⟨hmcs, hg, hfd.grow_src hs hmcs hg, keepFix_gloopF hkf _⟩

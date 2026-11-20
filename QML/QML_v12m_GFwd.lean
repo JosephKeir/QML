@@ -227,36 +227,136 @@ theorem witOkE_noArrow (Γs Γt : Ctx) (fw : VarSymb → ℕ) : WitOkE Γs Γt f
 
 /-! ## Edges -/
 
-/-- ⭐An edge from `tp` to `tk` of kind `k`: `tp`'s entries `cl` are committed by the item map
-    `f`, with `□_k` transfer. -/
-def FwdData (tp tk : GNodeSt σ) (k : Option VarSymb) (cl : List Entry)
+omit [ModalSys.NoArrowWit] in
+theorem _root_.V12M.ModalSys.noArrowWit_of (h : ModalSys.arrowWit = false) :
+    ModalSys.NoArrowWit :=
+  ⟨fun hO => by
+    have h' := h
+    simp only [ModalSys.arrowWit, hO, Bool.true_and, Bool.not_eq_eq_eq_not, Bool.not_false] at h'
+    exact h'⟩
+
+/-- The `□_k` transfer of an edge without arrow witnesses, along `eS` (`GTransfer`), with the
+    absence of arrow witnesses as data. -/
+def GTransferO {Γ : Ctx} (M : Set (WFF σ Γ 0)) (Γs : Ctx) [Γs.Flat] (hle : Γs.Le Γ) {Γt : Ctx}
+    [Γt.Flat] (N : Set (WFF σ Γt 0)) (f : VarSymb → LEnt σ) (k : Option VarSymb)
+    (hk : KDecl Γs k) (hf : EntOk (Γs.kView k) Γt f) : Prop :=
+  GTransfer M Γs hle k hk N f hf
+
+omit [ModalSys.NoArrowWit] in
+/-- ⭐**An edge's transfer, by kind**: a `□`-edge along `eSW` (its witnesses at the witness roots
+    `fw`); a `◇_x`-edge, made only without arrow witnesses, along `eS`. -/
+def GTransferK {Γ : Ctx} (M : Set (WFF σ Γ 0)) (Γs : Ctx) [Γs.Flat] (hle : Γs.Le Γ) {Γt : Ctx}
+    [Γt.Flat] (N : Set (WFF σ Γt 0)) (f : VarSymb → LEnt σ) (fw : VarSymb → ℕ) :
+    (k : Option VarSymb) → KDecl Γs k → EntOk (Γs.kView k) Γt f → Prop
+  | none, _, hf => ∃ hw : WitOkE Γs Γt fw, GTransferW M Γs hle N f fw hf hw
+  | some x, hk, hf => ∃ ha : ModalSys.arrowWit = false,
+      @GTransferO _ (ModalSys.noArrowWit_of ha) σ Γ M Γs _ hle Γt _ N f (some x) hk hf
+
+/-- An edge without arrow witnesses (along `eS` at either kind). -/
+def FwdDataE (tp tk : GNodeSt σ) (k : Option VarSymb) (cl : List Entry)
     (f : VarSymb → LEnt σ) : Prop :=
   ∃ (hsuf : cl <:+ tp.l) (hk : KDecl (ctxOfE cl) k)
     (hf : EntOk ((ctxOfE cl).kView k) (ctxOfE tk.l) f),
     GTransfer tp.M (ctxOfE cl) (ctxOfE_le_of_suffix hsuf) k hk tk.M f hf
 
+omit [ModalSys.NoArrowWit] in
+/-- ⭐An edge from `tp` to `tk` of kind `k`: `tp`'s entries `cl` are committed by the item map
+    `f`, the `□` view's witnesses at the child's witness roots `fw`, with `□_k` transfer
+    (`GTransferK`). -/
+def FwdData (tp tk : GNodeSt σ) (k : Option VarSymb) (cl : List Entry)
+    (f : VarSymb → LEnt σ) (fw : VarSymb → ℕ) : Prop :=
+  ∃ (hsuf : cl <:+ tp.l) (hk : KDecl (ctxOfE cl) k)
+    (hf : EntOk ((ctxOfE cl).kView k) (ctxOfE tk.l) f),
+    GTransferK tp.M (ctxOfE cl) (ctxOfE_le_of_suffix hsuf) tk.M f fw k hk hf
+
+/-- ⭐**The bridge, for edges**: without arrow witnesses, an edge's data are the old ones, at any
+    witness map. -/
+theorem FwdData.ofE {tp tk : GNodeSt σ} {k : Option VarSymb} {cl : List Entry}
+    {f : VarSymb → LEnt σ} (h : FwdDataE tp tk k cl f) (fw : VarSymb → ℕ) :
+    FwdData tp tk k cl f fw := by
+  obtain ⟨hsuf, hk, hf, htr⟩ := h
+  refine ⟨hsuf, hk, hf, ?_⟩
+  cases k with
+  | none => exact ⟨witOkE_noArrow _ _ fw, (gTransferW_iff _).mpr htr⟩
+  | some x => exact ⟨ModalSys.arrowWit_false, htr⟩
+
+theorem FwdData.toE {tp tk : GNodeSt σ} {k : Option VarSymb} {cl : List Entry}
+    {f : VarSymb → LEnt σ} {fw : VarSymb → ℕ} (h : FwdData tp tk k cl f fw) :
+    FwdDataE tp tk k cl f := by
+  obtain ⟨hsuf, hk, hf, htr⟩ := h
+  refine ⟨hsuf, hk, hf, ?_⟩
+  cases k with
+  | none =>
+      obtain ⟨hw, htr⟩ := htr
+      exact (gTransferW_iff hw).mp htr
+  | some x =>
+      obtain ⟨_, htr⟩ := htr
+      exact htr
+
+omit [ModalSys.NoArrowWit] in
 theorem FwdData.grow_tgt {tp tk tk' : GNodeSt σ} {k : Option VarSymb} {cl : List Entry}
-    {f : VarSymb → LEnt σ} (h : FwdData tp tk k cl f) (hg : GGrows tk tk') :
-    FwdData tp tk' k cl f := by
+    {f : VarSymb → LEnt σ} {fw : VarSymb → ℕ} (h : FwdData tp tk k cl f fw) (hg : GGrows tk tk') :
+    FwdData tp tk' k cl f fw := by
   obtain ⟨hsuf, hk, hf, htr⟩ := h
-  exact ⟨hsuf, hk, hf.le (ctxOfE_le_of_suffix hg.suf), GTransfer.mono_tgt _ hg.sub htr⟩
+  refine ⟨hsuf, hk, hf.le (ctxOfE_le_of_suffix hg.suf), ?_⟩
+  cases k with
+  | none =>
+      obtain ⟨hw, htr⟩ := htr
+      exact ⟨_, GTransferW.mono_tgt _ hg.sub htr⟩
+  | some x =>
+      obtain ⟨ha, htr⟩ := htr
+      haveI := ModalSys.noArrowWit_of ha
+      exact ⟨ha, GTransfer.mono_tgt _ hg.sub htr⟩
 
+omit [ModalSys.NoArrowWit] in
 theorem FwdData.grow_src {tp tp' tk : GNodeSt σ} {k : Option VarSymb} {cl : List Entry}
-    {f : VarSymb → LEnt σ} (hp : Theory.IsMCS tp.M) (hp' : Theory.IsMCS tp'.M)
-    (h : FwdData tp tk k cl f) (hg : GGrows tp tp') : FwdData tp' tk k cl f := by
+    {f : VarSymb → LEnt σ} {fw : VarSymb → ℕ} (hp : Theory.IsMCS tp.M)
+    (hp' : Theory.IsMCS tp'.M) (h : FwdData tp tk k cl f fw) (hg : GGrows tp tp') :
+    FwdData tp' tk k cl f fw := by
   obtain ⟨hsuf, hk, hf, htr⟩ := h
-  exact ⟨hsuf.trans hg.suf, hk, hf,
-    GTransfer.mono_src (ctxOfE_le_of_suffix hg.suf) hp hp' hg.sub htr⟩
+  refine ⟨hsuf.trans hg.suf, hk, hf, ?_⟩
+  cases k with
+  | none =>
+      obtain ⟨hw, htr⟩ := htr
+      exact ⟨hw, GTransferW.mono_src (ctxOfE_le_of_suffix hg.suf) hp hp' hg.sub htr⟩
+  | some x =>
+      obtain ⟨ha, htr⟩ := htr
+      haveI := ModalSys.noArrowWit_of ha
+      exact ⟨ha, GTransfer.mono_src (ctxOfE_le_of_suffix hg.suf) hp hp' hg.sub htr⟩
 
+omit [ModalSys.NoArrowWit] in
 /-- ⭐**An edge commits a witness entry by nothing.** -/
 theorem FwdData.wit {tp tk : GNodeSt σ} {k : Option VarSymb} {cl : List Entry}
-    {f : VarSymb → LEnt σ} {X : VarType} (h : FwdData tp tk k cl f)
-    (hsuf : (.wit X :: cl) <:+ tp.l) : FwdData tp tk k (.wit X :: cl) f := by
+    {f : VarSymb → LEnt σ} {fw : VarSymb → ℕ} {X : VarType} (h : FwdData tp tk k cl f fw)
+    (hsuf : (.wit X :: cl) <:+ tp.l) : FwdData tp tk k (.wit X :: cl) f fw := by
   obtain ⟨_, hk, hf, htr⟩ := h
   have hn : (ctxOfE cl).RootFresh (.free cl.length) := ctxOfE_fresh le_rfl
-  exact ⟨hsuf, kDecl_mono (Ctx.le_addWit hn X) hk,
-    hf.of_le (Ctx.Le.kView_addWit _ _ X k hk.kind),
-    GTransfer.addWit (hle := ctxOfE_le_of_suffix hsuf) hn htr⟩
+  refine ⟨hsuf, kDecl_mono (Ctx.le_addWit hn X) hk,
+    hf.of_le (Ctx.Le.kView_addWit _ _ X k hk.kind), ?_⟩
+  cases k with
+  | none =>
+      obtain ⟨hw, htr⟩ := htr
+      exact ⟨hw.addWit _ X, GTransferW.addWit (hle := ctxOfE_le_of_suffix hsuf) hn htr⟩
+  | some x =>
+      obtain ⟨ha, htr⟩ := htr
+      haveI := ModalSys.noArrowWit_of ha
+      exact ⟨ha, GTransfer.addWit (hle := ctxOfE_le_of_suffix hsuf) hn htr⟩
+
+/-- Growing an edge without arrow witnesses, through the bridge. -/
+theorem FwdDataE.grow_tgt {tp tk tk' : GNodeSt σ} {k : Option VarSymb} {cl : List Entry}
+    {f : VarSymb → LEnt σ} (h : FwdDataE tp tk k cl f) (hg : GGrows tk tk') :
+    FwdDataE tp tk' k cl f :=
+  ((FwdData.ofE h fun _ => 0).grow_tgt hg).toE
+
+theorem FwdDataE.grow_src {tp tp' tk : GNodeSt σ} {k : Option VarSymb} {cl : List Entry}
+    {f : VarSymb → LEnt σ} (hp : Theory.IsMCS tp.M) (hp' : Theory.IsMCS tp'.M)
+    (h : FwdDataE tp tk k cl f) (hg : GGrows tp tp') : FwdDataE tp' tk k cl f :=
+  ((FwdData.ofE h fun _ => 0).grow_src hp hp' hg).toE
+
+theorem FwdDataE.wit {tp tk : GNodeSt σ} {k : Option VarSymb} {cl : List Entry}
+    {f : VarSymb → LEnt σ} {X : VarType} (h : FwdDataE tp tk k cl f)
+    (hsuf : (.wit X :: cl) <:+ tp.l) : FwdDataE tp tk k (.wit X :: cl) f :=
+  ((FwdData.ofE h fun _ => 0).wit hsuf).toE
 
 end GArrow
 

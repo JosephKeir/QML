@@ -253,7 +253,8 @@ theorem NamesInj.setSt (hI : N.NamesInj) (s : Node) (t : GNodeSt σ) : (N.setSt 
   fun c p hk => hI c p ((live_setSt N s t _).mp hk)
 
 theorem NamesInj.setFwd (hI : N.NamesInj) {k : Node} {cl : List Entry}
-    {f : VarSymb → LEnt σ} (hk : KeepInj cl (N.kind k) f) : (N.setFwd k cl f).NamesInj := by
+    {f : VarSymb → LEnt σ} {fw : VarSymb → ℕ} (hk : KeepInj cl (N.kind k) f) :
+    (N.setFwd k cl f fw).NamesInj := by
   intro c p hl
   rw [live_setFwd] at hl
   by_cases he : (c :: p : Node) = k
@@ -264,8 +265,8 @@ theorem NamesInj.setFwd (hI : N.NamesInj) {k : Node} {cl : List Entry}
     exact hI c p hl
 
 /-- The root's self-edge is not a child's. -/
-theorem NamesInj.setLoop (hI : N.NamesInj) {cl : List Entry} {f : VarSymb → LEnt σ} :
-    (N.setFwd [] cl f).NamesInj := by
+theorem NamesInj.setLoop (hI : N.NamesInj) {cl : List Entry} {f : VarSymb → LEnt σ}
+    {fw : VarSymb → ℕ} : (N.setFwd [] cl f fw).NamesInj := by
   intro c p hl
   rw [live_setFwd] at hl
   simp only [GNetSt.setFwd, Function.update_of_ne (List.cons_ne_nil c p)]
@@ -291,11 +292,11 @@ theorem NamesInj.henkSrc (hI : N.NamesInj) (s : Node)
   fun c p hk => hI c p ((live_of_nch (N := N) (N' := N.henkSrc s o) rfl (c :: p)).mp hk)
 
 theorem NamesInj.newChild (hI : N.NamesInj) {s : Node} (hs : N.Live s) (kd : Option VarSymb)
-    (t : GNodeSt σ) {f : VarSymb → LEnt σ} (hk : KeepInj (N.st s).l kd f) :
-    (N.newChild s kd t f).NamesInj := by
+    (t : GNodeSt σ) {f : VarSymb → LEnt σ} (fw : VarSymb → ℕ) (hk : KeepInj (N.st s).l kd f) :
+    (N.newChild s kd t f fw).NamesInj := by
   have hks : (N.nch s :: s : Node) ≠ s := NetSt.ne_parent _ s
   intro c p hl
-  rcases (live_newChild hs kd t f _).mp hl with hl | he
+  rcases (live_newChild hs kd t f fw _).mp hl with hl | he
   · have hne : (c :: p : Node) ≠ N.nch s :: s := fun h => not_live_new s (h ▸ hl)
     change KeepInj (Function.update N.fcl _ (N.st s).l (c :: p))
       (Function.update N.kind _ kd (c :: p)) (Function.update N.fmap _ f (c :: p))
@@ -315,10 +316,10 @@ theorem NamesInj.mkChild (hF : ModalSys.Four = true) (hI : N.NamesInj) {s : Node
   · split
     · split_ifs
       · exact hI
-      · exact hI.newChild hs _ _ (keepInj_gchild hF _ _)
+      · exact hI.newChild hs _ _ _ (keepInj_gchild hF _ _)
     · split_ifs
       · split
-        · exact hI.newChild hs _ _ (keepInj_gchild hF _ _)
+        · exact hI.newChild hs _ _ _ (keepInj_gchild hF _ _)
         · exact hI
       · exact hI
     · exact hI

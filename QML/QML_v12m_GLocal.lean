@@ -49,6 +49,7 @@ theorem kDecl_none (Γ : Ctx) : KDecl Γ none := ⟨fun _ h => (nomatch h), kind
 /-- `kok` also reads the kind off a declared edge in context. -/
 macro_rules | `(tactic| kok) => `(tactic| exact KDecl.kind ‹_›)
 
+omit [ModalSys.NoArrowWit] in
 theorem kDecl_mono {Γ Γ' : Ctx} (h : Γ.Le Γ') {k : Option VarSymb} (hk : KDecl Γ k) :
     KDecl Γ' k := ⟨fun x e => by
   obtain ⟨X, hX⟩ := hk x e

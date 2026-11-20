@@ -817,8 +817,9 @@ theorem mem_box_of_necThm {l : List Entry} {M : Set (WFF σ (ctxOfE l) 0)}
 
 /-- ⭐**An edge hands them on**: the target holds every necessitated closed sentence. -/
 theorem FwdData.axOk {tp tk : GNodeSt σ} {k : Option VarSymb} {cl : List Entry}
-    {f : VarSymb → LEnt σ} (hd : FwdData tp tk k cl f) (hp : Theory.IsMCS tp.M) : AxOk tk.M := by
-  obtain ⟨hsuf, hk, hf, htr⟩ := hd
+    {f : VarSymb → LEnt σ} {fw : VarSymb → ℕ} (hd : FwdData tp tk k cl f fw)
+    (hp : Theory.IsMCS tp.M) : AxOk tk.M := by
+  obtain ⟨hsuf, hk, hf, htr⟩ := hd.toE
   refine Or.inl fun ψ ⟨pf⟩ => ?_
   have q' : Proof σ (ctxOfE cl) [] (.box (ψ.closed (ctxOfE cl).boxIn)) :=
     Proof.conv (congrArg WFF.box (WFF.mono_mono _ _ _)) (Proof.mono (Ctx.empty_le (ctxOfE cl)) pf)

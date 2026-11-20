@@ -286,14 +286,15 @@ theorem Good.henkSrc (hN : N.Good) (s : Node) (o : Σ l : List Entry, WFF σ (ct
 /-! ## Children -/
 
 /-- ⭐The network with a new child of `s` of kind `kd` in state `t`, all of `s`'s variables
-    committed by `f`. -/
+    committed by `f`, the `□` view's witnesses at `fw`. -/
 def newChild (N : GNetSt σ) (s : Node) (kd : Option VarSymb) (t : GNodeSt σ)
-    (f : VarSymb → LEnt σ) : GNetSt σ where
+    (f : VarSymb → LEnt σ) (fw : VarSymb → ℕ) : GNetSt σ where
   st := Function.update N.st (N.nch s :: s) t
   nch := Function.update (Function.update N.nch s (N.nch s + 1)) (N.nch s :: s) 0
   kind := Function.update N.kind (N.nch s :: s) kd
   fcl := Function.update N.fcl (N.nch s :: s) (N.st s).l
   fmap := Function.update N.fmap (N.nch s :: s) f
+  fwit := Function.update N.fwit (N.nch s :: s) fw
   lp := N.lp
   src := N.src
   hb := N.hb
@@ -306,21 +307,21 @@ theorem not_live_below_new {N : GNetSt σ} (s : Node) (d : ℕ) :
 
 /-- The live nodes after adding a child: the old ones and the new one. -/
 theorem live_newChild {N : GNetSt σ} {s : Node} (hs : N.Live s) (kd : Option VarSymb)
-    (t : GNodeSt σ) (f : VarSymb → LEnt σ) :
-    ∀ k, (N.newChild s kd t f).Live k ↔ N.Live k ∨ k = N.nch s :: s
+    (t : GNodeSt σ) (f : VarSymb → LEnt σ) (fw : VarSymb → ℕ) :
+    ∀ k, (N.newChild s kd t f fw).Live k ↔ N.Live k ∨ k = N.nch s :: s
   | [] => by simp [Live]
   | d :: p => by
-      have ih := live_newChild hs kd t f p
-      change (N.newChild s kd t f).Live p ∧ d < (N.newChild s kd t f).nch p ↔ _
+      have ih := live_newChild hs kd t f fw p
+      change (N.newChild s kd t f fw).Live p ∧ d < (N.newChild s kd t f fw).nch p ↔ _
       by_cases hpk : p = N.nch s :: s
       · subst hpk
-        have e : (N.newChild s kd t f).nch (N.nch s :: s) = 0 := Function.update_self _ _ _
+        have e : (N.newChild s kd t f fw).nch (N.nch s :: s) = 0 := Function.update_self _ _ _
         rw [e]
         simp only [Nat.not_lt_zero, and_false, false_iff, not_or]
         exact ⟨not_live_below_new s d, fun h => by
           have := congrArg List.length h
           simp at this⟩
-      · have hnch : (N.newChild s kd t f).nch p = Function.update N.nch s (N.nch s + 1) p :=
+      · have hnch : (N.newChild s kd t f fw).nch p = Function.update N.nch s (N.nch s + 1) p :=
           Function.update_of_ne hpk _ _
         rw [hnch, ih]
         simp only [hpk, or_false]
@@ -337,56 +338,57 @@ theorem live_newChild {N : GNetSt σ} {s : Node} (hs : N.Live s) (kd : Option Va
 /-- ⭐A new child with a good edge keeps the invariants. -/
 theorem Good.newChild
     (hN : N.Good) {s : Node} (hs : N.Live s) {kd : Option VarSymb}
-    {t : GNodeSt σ} {f : VarSymb → LEnt σ} (ht : Theory.IsMCS t.M)
-    (hf : FwdData (N.st s) t kd (N.st s).l f) : (N.newChild s kd t f).Good := by
+    {t : GNodeSt σ} {f : VarSymb → LEnt σ} {fw : VarSymb → ℕ} (ht : Theory.IsMCS t.M)
+    (hf : FwdData (N.st s) t kd (N.st s).l f fw) : (N.newChild s kd t f fw).Good := by
   have hks : (N.nch s :: s : Node) ≠ s := NetSt.ne_parent _ s
   have hold : ∀ k, N.Live k → k ≠ N.nch s :: s := fun k hk h => not_live_new s (h ▸ hk)
   have hr : ([] : Node) ≠ N.nch s :: s := (List.cons_ne_nil _ _).symm
   refine ⟨fun k hk => ?_, fun c p hk => ?_, ?_, hN.flags, fun hl => ?_, fun k hk hn => ?_,
     hN.srcMcs, fun hb => ?_, hN.excl⟩
-  · rcases (live_newChild hs kd t f k).mp hk with hk | rfl
+  · rcases (live_newChild hs kd t f fw k).mp hk with hk | rfl
     · change Theory.IsMCS (Function.update N.st _ t k).M
       rw [Function.update_of_ne (hold k hk)]
       exact hN.mcs k hk
     · change Theory.IsMCS (Function.update N.st _ t _).M
       rw [Function.update_self]
       exact ht
-  · rcases (live_newChild hs kd t f _).mp hk with hk | he
+  · rcases (live_newChild hs kd t f fw _).mp hk with hk | he
     · have hne := hold _ hk
       have hpne := hold p hk.1
       have := hN.fwd c p hk
       unfold FwdOk at this ⊢
       change FwdData (Function.update N.st _ t p) (Function.update N.st _ t (c :: p))
         (Function.update N.kind _ kd (c :: p)) (Function.update N.fcl _ (N.st s).l (c :: p))
-        (Function.update N.fmap _ f (c :: p))
+        (Function.update N.fmap _ f (c :: p)) (Function.update N.fwit _ fw (c :: p))
       simp only [Function.update_of_ne hne, Function.update_of_ne hpne]
       exact this
     · obtain ⟨rfl, rfl⟩ := List.cons.inj he
       unfold FwdOk
       change FwdData (Function.update N.st _ t p) (Function.update N.st _ t (N.nch p :: p))
         (Function.update N.kind _ kd _) (Function.update N.fcl _ (N.st p).l _)
-        (Function.update N.fmap _ f _)
+        (Function.update N.fmap _ f _) (Function.update N.fwit _ fw _)
       simp only [Function.update_self, Function.update_of_ne hks.symm]
       exact hf
   · exact (Function.update_of_ne hr kd N.kind).trans hN.kindRoot
-  · have e₁ : (N.newChild s kd t f).st [] = N.st [] := Function.update_of_ne hr t N.st
-    have e₂ : (N.newChild s kd t f).fcl [] = N.fcl [] :=
+  · have e₁ : (N.newChild s kd t f fw).st [] = N.st [] := Function.update_of_ne hr t N.st
+    have e₂ : (N.newChild s kd t f fw).fcl [] = N.fcl [] :=
       Function.update_of_ne hr (N.st s).l N.fcl
-    have e₃ : (N.newChild s kd t f).fmap [] = N.fmap [] := Function.update_of_ne hr f N.fmap
+    have e₃ : (N.newChild s kd t f fw).fmap [] = N.fmap [] := Function.update_of_ne hr f N.fmap
     rw [e₁, e₂, e₃]
     exact hN.loop hl
-  · rcases (live_newChild hs kd t f k).mp hk with hk | rfl
+  · rcases (live_newChild hs kd t f fw k).mp hk with hk | rfl
     · change AxOk (Function.update N.st _ t k).M
       rw [Function.update_of_ne (hold k hk)]
       exact hN.ax k hk hn
     · change AxOk (Function.update N.st _ t _).M
       rw [Function.update_self]
       exact hf.axOk (hN.mcs s hs)
-  · have e₁ : (N.newChild s kd t f).st [] = N.st [] := Function.update_of_ne hr t N.st
-    have e₂ : (N.newChild s kd t f).fcl [] = N.fcl [] :=
+  · have e₁ : (N.newChild s kd t f fw).st [] = N.st [] := Function.update_of_ne hr t N.st
+    have e₂ : (N.newChild s kd t f fw).fcl [] = N.fcl [] :=
       Function.update_of_ne hr (N.st s).l N.fcl
-    have e₃ : (N.newChild s kd t f).fmap [] = N.fmap [] := Function.update_of_ne hr f N.fmap
-    rw [e₁, e₂, e₃]
+    have e₃ : (N.newChild s kd t f fw).fmap [] = N.fmap [] := Function.update_of_ne hr f N.fmap
+    have e₄ : (N.newChild s kd t f fw).fwit [] = N.fwit [] := Function.update_of_ne hr fw N.fwit
+    rw [e₁, e₂, e₃, e₄]
     exact hN.hub hb
 
 /-- A failing necessity gives the possibility of the negation. -/
@@ -423,7 +425,7 @@ noncomputable def mkChild (hF : ModalSys.Four = true) (N : GNetSt σ) (s : Node)
               N.newChild s none ⟨childE (N.st s).l none .VTypeOne, complete
                 (childSeed hF (N.st s).l (N.st s).M (kContent_none _ .VTypeOne)
                   (WFF.mono (ctxOfE_le_of_suffix h).boxIn ψ).neg)⟩
-                (ofRen (gchildMap (N.st s).l none))
+                (ofRen (gchildMap (N.st s).l none)) (birthWit (N.st s).l)
         | .dia x hx ψ =>
             if hk : WFF.mono (ctxOfE_le_of_suffix h) (.dia x hx ψ) ∈ (N.st s).M ∧
                 ModalSys.keepOpt = false then
@@ -433,7 +435,7 @@ noncomputable def mkChild (hF : ModalSys.Four = true) (N : GNetSt σ) (s : Node)
                     (childSeed hF (N.st s).l (N.st s).M (k := some x)
                       ⟨fun _ e => by cases e; exact hX, fun _ _ => hk.2⟩
                       (WFF.mono ((ctxOfE_le_of_suffix h).diaIn x) ψ))⟩
-                    (ofRen (gchildMap (N.st s).l (some x)))
+                    (ofRen (gchildMap (N.st s).l (some x))) (fun _ => 0)
               | _ => N
             else N
         | _ => N
@@ -443,12 +445,13 @@ noncomputable def mkChild (hF : ModalSys.Four = true) (N : GNetSt σ) (s : Node)
 theorem childSeed_ok (hF : ModalSys.Four = true) {L : List Entry}
     {M : Set (WFF σ (ctxOfE L) 0)} (hM : Theory.IsMCS M) {k : Option VarSymb} {X : VarType}
     (hk : KContent (ctxOfE L) k X) {φ : WFF σ ((ctxOfE L).kView k) 0}
-    (hφ : kDia k (kDecl_of_kContent hk) φ ∈ M) :
+    (hφ : kDia k (kDecl_of_kContent hk) φ ∈ M) (fw : VarSymb → ℕ) :
     Theory.IsMCS (complete (childSeed hF L M hk φ)) ∧
       FwdData ⟨L, M⟩ ⟨childE L k X, complete (childSeed hF L M hk φ)⟩ k L
-        (ofRen (gchildMap L k)) := by
+        (ofRen (gchildMap L k)) fw := by
   obtain ⟨hS, ht⟩ := complete_spec (gchild_consistent hF hM hk hφ)
-  refine ⟨ht, List.suffix_refl _, kDecl_of_kContent hk, entOk_ofRen (itemOk_gchild hF L hk), ?_⟩
+  refine ⟨ht, FwdData.ofE ?_ fw⟩
+  refine ⟨List.suffix_refl _, kDecl_of_kContent hk, entOk_ofRen (itemOk_gchild hF L hk), ?_⟩
   intro ψ hψ
   rw [WFF.mono_refl] at hψ
   exact hS (Or.inr ⟨ψ, hψ, rfl⟩)
@@ -467,7 +470,7 @@ theorem Good.mkChild
         split_ifs with hmem
         · exact hN
         · obtain ⟨ht, hf⟩ := childSeed_ok hF hM (kContent_none _ .VTypeOne)
-            (kDia_neg_of_not_box hM hmem)
+            (kDia_neg_of_not_box hM hmem) _
           exact hN.newChild hs ht hf
     | .dia x hx ψ =>
         simp only
@@ -476,7 +479,7 @@ theorem Good.mkChild
           · rename_i X hX
             obtain ⟨ht, hf⟩ := childSeed_ok hF hM (k := some x) (φ :=
               WFF.mono ((ctxOfE_le_of_suffix h).diaIn x) ψ)
-              ⟨fun _ e => by cases e; exact hX, fun _ _ => hmem.2⟩ hmem.1
+              ⟨fun _ e => by cases e; exact hX, fun _ _ => hmem.2⟩ hmem.1 _
             exact hN.newChild hs ht hf
           · exact hN
         · exact hN
@@ -538,12 +541,13 @@ noncomputable def liftChild
 theorem lift_ok (hF : ModalSys.Four = true) {tp tk : GNodeSt σ} {k : Option VarSymb}
     {f : VarSymb → LEnt σ} {T : VarType} {a : Ann T} (t : Term σ (ctxOfE tk.l) T a)
     (hl : T.liftable = true) (hp : Theory.IsMCS tp.M) (ht : Theory.IsMCS tk.M)
-    (hd : FwdData tp tk k tp.l f) (hax : T.liftableR = false → ModalSys.T = false → AxOk tp.M) :
+    {fw : VarSymb → ℕ} (hd : FwdData tp tk k tp.l f fw)
+    (hax : T.liftableR = false → ModalSys.T = false → AxOk tp.M) :
     Theory.IsMCS (liftPar hF tp tk k f t hl).M ∧ GGrows tp (liftPar hF tp tk k f t hl) ∧
       Theory.IsMCS (liftChild hF tp tk k f t hl).M ∧ GGrows tk (liftChild hF tp tk k f t hl) ∧
       FwdData (liftPar hF tp tk k f t hl) (liftChild hF tp tk k f t hl) k (.decl T :: tp.l)
-        (gliftG f T tp.l.length (.inr ⟨tk.l, T, a, t⟩) (.free tk.l.length)) := by
-  obtain ⟨_, hk, hf, htr⟩ := hd
+        (gliftG f T tp.l.length (.inr ⟨tk.l, T, a, t⟩) (.free tk.l.length)) fw := by
+  obtain ⟨_, hk, hf, htr⟩ := hd.toE
   have hseed : liftSeedE hF tp tk k f t hl = liftSeed hF hl hk hf t tk.M := by
     ext φ
     exact ⟨fun ⟨_, _, h⟩ => h, fun h => ⟨hk, hf, h⟩⟩
@@ -561,8 +565,8 @@ theorem lift_ok (hF : ModalSys.Four = true) {tp tk : GNodeSt σ} {k : Option Var
       · exact Or.inl h
       · exact Or.inr ⟨ψ, h₁, h₂⟩))
   refine ⟨hmcs₁, ⟨⟨[.decl T], rfl⟩, fun φ hφ => hS₁ (Or.inl ⟨φ, hφ, rfl⟩)⟩, hmcs₂,
-    ⟨⟨[.decl T.lr], rfl⟩, fun φ hφ => hS₂ (Or.inl ⟨φ, hφ, rfl⟩)⟩, List.suffix_refl _,
-    kDecl_mono (ctxOfE_le_append [.decl T] tp.l) hk,
+    ⟨⟨[.decl T.lr], rfl⟩, fun φ hφ => hS₂ (Or.inl ⟨φ, hφ, rfl⟩)⟩, FwdData.ofE ?_ fw⟩
+  refine ⟨List.suffix_refl _, kDecl_mono (ctxOfE_le_append [.decl T] tp.l) hk,
     itemOk_gliftZ hF (VarType.keepable_of_liftable hl) (kOld_of_kDeclE hk) hf t, ?_⟩
   intro ψ hψ
   rw [WFF.mono_refl] at hψ
@@ -601,7 +605,7 @@ noncomputable def lift
                 (VarType.liftable_of_R hl))).setFwd [] (.decl T :: N.src.l)
               (gliftG (N.fmap []) T N.src.l.length
                 (.inr ⟨(N.st []).l, T, a, Term.mono (ctxOfE_le_of_suffix h) t⟩)
-                (.free (N.st []).l.length))
+                (.free (N.st []).l.length)) (N.fwit [])
           else N
         else N
       else N
@@ -618,7 +622,7 @@ noncomputable def lift
                 (c :: p) (.decl T :: (N.st p).l)
                 (gliftG (N.fmap (c :: p)) T (N.st p).l.length
                   (.inr ⟨(N.st (c :: p)).l, T, a, Term.mono (ctxOfE_le_of_suffix h) t⟩)
-                  (.free (N.st (c :: p)).l.length))
+                  (.free (N.st (c :: p)).l.length)) (N.fwit (c :: p))
             else N
           else N
         else N
@@ -642,7 +646,7 @@ theorem Good.lift
         have hN₁ := hN.withSrc (fun _ => hgp) (fun _ => hmp)
         have hN₂ := hN₁.setSt (s := []) trivial hgk hmk
         refine hN₂.setHub hb ?_
-        change FwdData _ ((GNetSt.setSt _ [] _).st []) none _ _
+        change FwdData _ ((GNetSt.setSt _ [] _).st []) none _ _ _
         rw [setSt_self]
         exact hfd
       all_goals exact hN
@@ -664,7 +668,7 @@ theorem Good.lift
           exact hgk) hmk
         refine hN₂.setFwd ?_
         change FwdData ((((N.setSt p _).setSt (c :: p) _)).st p)
-          (((N.setSt p _).setSt (c :: p) _).st (c :: p)) _ _ _
+          (((N.setSt p _).setSt (c :: p) _).st (c :: p)) _ _ _ _
         rw [setSt_ne _ _ (fun h => NetSt.ne_parent c p h.symm), setSt_self, setSt_self]
         exact hfd
       · exact hN

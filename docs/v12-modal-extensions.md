@@ -20619,3 +20619,34 @@ from `Five`).  Findings:
   `none` along `eSW` with `WitOkE`; `some x` along `eS` with `arrowWit = false`), `GNetSt` an edge
   witness map `fwit`, and the network's preservation proofs thread it (GNet, GNetOps, GFair,
   GChain, GLimit; GLoopStep, GLift, GCluNames, GHubLimit through the bridge).
+
+**§12.57, (D) step 1b built (2026-11-20, uncommitted): the witness map threaded through the
+network.**  Strict build green (58 targets, 0 sorry).
+* GFwd: `GTransferO` (the old transfer as data under `arrowWit = false`), ⭐`GTransferK` (by kind:
+  `none` along `eSW` with `WitOkE`; `some x` along `eS`, with `arrowWit = false` as data),
+  `FwdDataE` (the old edge data), ⭐`FwdData tp tk k cl f fw` (along `GTransferK`); the bridge
+  `FwdData.ofE` (at any `fw`) and `FwdData.toE`, both under `NoArrowWit`; `FwdData.grow_tgt`,
+  `grow_src`, `wit` for any flags; `FwdDataE.grow_tgt`/`grow_src`/`wit` as round trips;
+  `ModalSys.noArrowWit_of`.  `kDecl_mono` (GLocal) no longer carries `NoArrowWit`.
+* GNet: ⭐`GNetSt.fwit` (each edge's witness map); `FwdOk` and `Good.hub` carry it; `setFwd`
+  takes `fw`; `grealStep_ok` at any `fw` (through the bridge for now), `realF` keeps `fwit`.
+* GNetOps: `newChild` takes `fw`; `mkChild` gives a `□`-child `birthWit` (the map the real
+  birth will use) and a `◇_x`-child the dummy `fun _ => 0`; `childSeed_ok`, `lift_ok` at any `fw`
+  (bridge); `lift` keeps `fwit`.
+* GFair/GChain: `Ext.setFwd`, `Ext.newChild`, `lift_spec`, `hubSt_fwd`, `init` (`fwit := 0`),
+  `child_box`/`child_dia` follow.  `LoopData` stays on `FwdDataE`.  The consumers (GLimit's
+  `gfwd_at`, GHubLimit's `hub_at`) state `FwdDataE` via `toE`; GLift's `FwdData.axOk`,
+  GCluNames, GLiftEnt follow.
+* Every producer still goes through the bridge, because the network files keep `NoArrowWit`.
+  Under it there is no arrow witness, so the real producers (`grealStep` along
+  `grealise_consistentW`, a `□`-birth along `gchild_consistentW`) can be exercised only once
+  `NoArrowWit` leaves them.
+* **Next, step 1c**: take `NoArrowWit` off GNet, GNetOps, GFair, GChain and GLimit.
+  * `Good` gains `N.lp → arrowWit = false` and `N.hb → arrowWit = false`, with `loop` stated
+    under `noArrowWit_of`.
+  * `grealStep` cases on `arrowWit`. When it is on, it uses `realE`, `grealise_consistentW` and
+    the `ctxOfE (realE ..) = addWits` transport, and `fw` grows by the new witness positions.
+  * `mkChild`'s `□`-child goes along `gchild_consistentW`, and a `◇_x`-child is made only with
+    `arrowWit` off.
+  * `lift` runs only with `arrowWit` off or strong 4 off (the scope).
+  * The consumers keep the bridge.

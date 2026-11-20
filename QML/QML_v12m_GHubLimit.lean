@@ -229,7 +229,7 @@ theorem hub_at (hM₀ : Theory.IsMCS M₀) (hh : GNetSt.HubOn M₀) (i : ℕ) :
     (gnet hF M₀ i).src.l <:+ (gnet hF M₀ (hrnd hF M₀ i)).fcl [] ∧
       (∀ v T, (ctxOfE (gnet hF M₀ i).src.l).kView none v = some T →
         (gnet hF M₀ (hrnd hF M₀ i)).fmap [] v = fmapL hF M₀ [] v) ∧
-      FwdData (gnet hF M₀ (hrnd hF M₀ i)).src ((gnet hF M₀ (hrnd hF M₀ i)).st []) none
+      FwdDataE (gnet hF M₀ (hrnd hF M₀ i)).src ((gnet hF M₀ (hrnd hF M₀ i)).st []) none
         ((gnet hF M₀ (hrnd hF M₀ i)).fcl []) ((gnet hF M₀ (hrnd hF M₀ i)).fmap []) := by
   obtain ⟨hle, hlen⟩ := hstg_spec (hF := hF) hM₀ hh i
   have hG := good_gnet hF hM₀ (hrnd hF M₀ i)
@@ -238,7 +238,7 @@ theorem hub_at (hM₀ : Theory.IsMCS M₀) (hh : GNetSt.HubOn M₀) (i : ℕ) :
     (src_grows hM₀ hh hle).suf
   obtain ⟨hsuf₀, -⟩ := id hfd
   have hsuf' := List.suffix_of_suffix_length_le hls hsuf₀ hlen
-  refine ⟨hsuf', fun v T hv => ?_, hfd⟩
+  refine ⟨hsuf', fun v T hv => ?_, hfd.toE⟩
   refine (fmapL_eq hM₀ (k := []) trivial (T := T) ?_).symm
   rw [hG.kindRoot]
   exact ((ctxOfE_le_of_suffix hsuf').kView _) v T hv

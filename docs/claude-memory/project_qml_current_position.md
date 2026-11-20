@@ -975,3 +975,9 @@ x.keep under keepOpt needs collapse 0 ∘ shift 0 = id on terms), then the rest 
   GLoopStep->GFwd), GFwd imports GEdgeWit; sim_eSW_mono, GTransferW.mono_tgt/mono_src/addWit,
   bridge gTransferW_iff [NoArrowWit].  NEXT: step 1b (breaking): FwdData + fw, GTransferK by kind,
   GNetSt.fwit, thread through GNet/GNetOps/GFair/GChain/GLimit, bridge for loop/lift/cluster.
+  (D) STEP 1b BUILT (uncommitted, strict green 58 targets): GTransferK by kind, FwdDataE (old),
+  FwdData + fw, bridge ofE/toE [NoArrowWit]; GNetSt.fwit, setFwd/newChild take fw, mkChild's
+  □-child gets birthWit; every producer through the bridge (network files keep NoArrowWit);
+  LoopData stays FwdDataE; consumers gfwd_at/hub_at state FwdDataE.  NEXT step 1c: NoArrowWit off
+  the network files (Good: lp/hb -> arrowWit = false; grealStep by arrowWit via
+  grealise_consistentW + realE transport, fw grows; □-birth via gchild_consistentW; lift scoped).
