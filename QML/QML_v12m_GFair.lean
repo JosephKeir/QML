@@ -53,10 +53,13 @@ structure Ext (N N' : GNetSt σ) : Prop where
   lp : N'.lp = N.lp
   src : N.hb → GGrows N.src N'.src
   hb : N'.hb = N.hb
+  /-- The edge's witness map is kept on its committed view's witnesses. -/
+  fwit : ∀ k, N.Live k → ∀ y X, (ctxOfE (N.fcl k)).boxIn.wit y = some X →
+    N'.fwit k y = N.fwit k y
 
 theorem Ext.refl (N : GNetSt σ) : Ext N N :=
   ⟨fun _ h => h, fun _ _ => GGrows.refl _, fun _ _ => rfl, fun _ _ => List.suffix_refl _,
-    fun _ _ _ _ _ => rfl, rfl, fun _ => GGrows.refl _, rfl⟩
+    fun _ _ _ _ _ => rfl, rfl, fun _ => GGrows.refl _, rfl, fun _ _ _ _ _ => rfl⟩
 
 theorem Ext.trans {N N' N'' : GNetSt σ} (h₁ : Ext N N') (h₂ : Ext N' N'') : Ext N N'' where
   live k hk := h₂.live k (h₁.live k hk)
@@ -70,6 +73,9 @@ theorem Ext.trans {N N' N'' : GNetSt σ} (h₁ : Ext N N') (h₂ : Ext N' N'') :
   lp := h₂.lp.trans h₁.lp
   src h := (h₁.src h).trans (h₂.src (by rw [h₁.hb]; exact h))
   hb := h₂.hb.trans h₁.hb
+  fwit k hk y X hy :=
+    (h₂.fwit k (h₁.live k hk) y X ((ctxOfE_le_of_suffix (h₁.fcl k hk)).boxIn.wit y X hy)).trans
+      (h₁.fwit k hk y X hy)
 
 theorem Ext.setSt {N : GNetSt σ} {s : Node} {t : GNodeSt σ} (hg : GGrows (N.st s) t) :
     Ext N (N.setSt s t) where
@@ -87,6 +93,7 @@ theorem Ext.setSt {N : GNetSt σ} {s : Node} {t : GNodeSt σ} (hg : GGrows (N.st
   lp := rfl
   src _ := GGrows.refl _
   hb := rfl
+  fwit _ _ _ _ _ := rfl
 
 /-- The items of a committed view have older roots than the next variable. -/
 theorem kView_rt_lt {cl : List Entry} {k : Option VarSymb} {u : VarSymb} {s : Step}
@@ -119,7 +126,9 @@ theorem gloopMap_old [ModalSys.NoArrowWit] {t : GNodeSt σ} {cl : List Entry} {f
 /-- Recommitting an edge to an extension of its map extends. -/
 theorem Ext.setFwd {N : GNetSt σ} {k : Node} {e : Entry} {f : VarSymb → LEnt σ}
     {fw : VarSymb → ℕ}
-    (hf : ∀ v T, (ctxOfE (N.fcl k)).kView (N.kind k) v = some T → f v = N.fmap k v) :
+    (hf : ∀ v T, (ctxOfE (N.fcl k)).kView (N.kind k) v = some T → f v = N.fmap k v)
+    (hfw : ∀ y X, (ctxOfE (N.fcl k)).boxIn.wit y = some X → fw y = N.fwit k y := by
+      intro _ _ _; rfl) :
     Ext N (N.setFwd k (e :: N.fcl k) f fw) where
   live k' hk := (live_setFwd _ _ _ _ _ k').mpr hk
   grows _ _ := GGrows.refl _
@@ -143,13 +152,22 @@ theorem Ext.setFwd {N : GNetSt σ} {k : Node} {e : Entry} {f : VarSymb → LEnt 
   lp := rfl
   src _ := GGrows.refl _
   hb := rfl
+  fwit k' _ y X hy := by
+    by_cases h : k' = k
+    · subst h
+      change Function.update N.fwit k' _ k' y = _
+      rw [Function.update_self]
+      exact hfw y X hy
+    · change Function.update N.fwit k _ k' y = _
+      rw [Function.update_of_ne h]
 
 theorem Ext.newChild {N : GNetSt σ} {s : Node} (hs : N.Live s) (kd : Option VarSymb)
     (t : GNodeSt σ) (f : VarSymb → LEnt σ) (fw : VarSymb → ℕ) :
     Ext N (N.newChild s kd t f fw) := by
   have hold : ∀ k, N.Live k → k ≠ N.nch s :: s := fun k hk h => not_live_new s (h ▸ hk)
   refine ⟨fun k hk => (live_newChild hs kd t f fw k).mpr (Or.inl hk), fun k hk => ?_,
-    fun k hk => ?_, fun k hk => ?_, fun k hk v _ _ => ?_, rfl, fun _ => GGrows.refl _, rfl⟩
+    fun k hk => ?_, fun k hk => ?_, fun k hk v _ _ => ?_, rfl, fun _ => GGrows.refl _, rfl,
+    fun k hk y _ _ => ?_⟩
   · change GGrows (N.st k) (Function.update N.st _ t k)
     rw [Function.update_of_ne (hold k hk)]
     exact GGrows.refl _
@@ -158,6 +176,20 @@ theorem Ext.newChild {N : GNetSt σ} {s : Node} (hs : N.Live s) (kd : Option Var
     rw [Function.update_of_ne (hold k hk)]
   · change Function.update N.fmap _ _ k v = _
     rw [Function.update_of_ne (hold k hk)]
+  · change Function.update N.fwit _ _ k y = _
+    rw [Function.update_of_ne (hold k hk)]
+
+/-- Committing the next entry keeps the witness map on the old view's witnesses. -/
+theorem grealWit_old {ts tt : GNodeSt σ} {cl : List Entry} {fw : VarSymb → ℕ} {y : VarSymb}
+    {X : VarType} (hy : (ctxOfE cl).boxIn.wit y = some X) : grealWit ts tt cl fw y = fw y := by
+  cases he : nextE ts.l cl with
+  | wit X => rw [grealWit_wit he]
+  | decl A =>
+      rw [grealWit_decl he]
+      obtain ⟨r, hr, hlt, -⟩ := ref_rtE (Ctx.boxIn_wit.mp hy).2.2
+      refine if_neg ?_
+      rw [hr]
+      exact fun h => by cases h; omega
 
 /-! ## Each operation extends -/
 
@@ -178,14 +210,16 @@ theorem Ext.realF
       · obtain ⟨hb, hlt⟩ := h'
         obtain ⟨_, hg, _⟩ :=
           grealStep_ok hF (hN.srcMcs hb) (hN.mcs [] trivial) (hN.hub hb) hlt
-        refine (Ext.setSt hg).trans (Ext.setFwd fun v T hv => ?_)
+        refine (Ext.setSt hg).trans (Ext.setFwd (fun v T hv => ?_)
+          (hfw := fun y X hy => grealWit_old hy))
         exact grealMap_old hv (hN.kindOk [] trivial)
       · exact Ext.refl N
   | c :: p =>
       simp only [GNetSt.realF]
       split_ifs with hlt
       · obtain ⟨_, hg, _⟩ := grealStep_ok hF (hN.mcs p hk.1) (hN.mcs _ hk) (hN.fwd c p hk) hlt
-        refine (Ext.setSt hg).trans (Ext.setFwd fun v T hv => ?_)
+        refine (Ext.setSt hg).trans (Ext.setFwd (fun v T hv => ?_)
+          (hfw := fun y X hy => grealWit_old hy))
         exact grealMap_old hv (hN.kindOk _ hk)
       · exact Ext.refl N
 
@@ -270,7 +304,7 @@ theorem Ext.henkSrc {N : GNetSt σ} (hN : N.Good) (s : Node) (o : OblE σ) :
       live_of_nch rfl
     exact ⟨fun k h => (hl k).mpr h, fun _ _ => GGrows.refl _, fun _ _ => rfl,
       fun _ _ => List.suffix_refl _, fun _ _ _ _ _ => rfl, rfl,
-      fun hb => (henkT_ok (hN.srcMcs hb) o).2, rfl⟩
+      fun hb => (henkT_ok (hN.srcMcs hb) o).2, rfl, fun _ _ _ _ _ => rfl⟩
   · exact Ext.refl N
 
 theorem Ext.mkChild (hF : ModalSys.Four = true) {N : GNetSt σ} {s : Node} (hs : N.Live s)
@@ -447,7 +481,7 @@ theorem Ext.withSrc {N : GNetSt σ} {t : GNodeSt σ} (hg : N.hb → GGrows N.src
     Ext N (N.withSrc t) :=
   have hl : ∀ k, (N.withSrc t).Live k ↔ N.Live k := live_of_nch rfl
   ⟨fun k h => (hl k).mpr h, fun _ _ => GGrows.refl _, fun _ _ => rfl,
-    fun _ _ => List.suffix_refl _, fun _ _ _ _ _ => rfl, rfl, hg, rfl⟩
+    fun _ _ => List.suffix_refl _, fun _ _ _ _ _ => rfl, rfl, hg, rfl, fun _ _ _ _ _ => rfl⟩
 
 theorem Ext.liftE [ModalSys.NoArrowWit]
     (hF : ModalSys.Four = true) {N : GNetSt σ} (hN : N.Good) {k : Node}

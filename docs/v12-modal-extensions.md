@@ -20651,7 +20651,7 @@ network.**  Strict build green (58 targets, 0 sorry).
   * `lift` runs only with `arrowWit` off or strong 4 off (the scope).
   * The consumers keep the bridge.
 
-**§12.57, (D) step 1c built (2026-11-21, uncommitted): `NoArrowWit` off the network.**
+**§12.57, (D) step 1c built (2026-11-21, committed ad68c0b): `NoArrowWit` off the network.**
 * New file `QML_v12m_GRealStepW` ties a realisation step's list to `grealise_consistentW`:
   * the realisation side: witness roots commute (`Ctx.addWit_comm`, `addWits_reverse`), a block
     of witness entries is a realisation (`ctxOfE_wits_append`), and ⭐`realR`, the step's
@@ -20691,3 +20691,149 @@ network.**  Strict build green (58 targets, 0 sorry).
     `gchildArrowW ∈ M'`.
   * `gfwd_at` gets a version along `eSW`.
   * The limit model, truth lemma and completeness follow the KT4 tree's `OG*` files.
+
+**§12.57, step 4: the model for K4/KD4 with `◇⁰` — inventory and plan (2026-11-21, paper).**
+It follows `OG*` (§12.56 steps 2c-5), with the arrow witness where `OG` has the identity witness.
+T is off, so paths are nonempty, there is no collapse at the identity and no `extract`.
+* *The limit (GLimit, GFair, GChain).*
+  * `Ext.fwit`: an edge's witness map is stable on its committed view's witnesses, since
+    `gextW` changes only the new root's.
+  * `fwitL`, the limit's witness map, as `fmapL`.
+  * `gfwd_atW`, and `gltrW`: necessity transferred along `eSW`.
+  * `child_boxW`, instance-free: `fwit = birthWit`, and `gchildArrowW ∈ M'`; then `glexW`.
+* *Paths.*
+  * `kw` and `pstg` are unchanged, since they read only `fmapL`.
+  * Terms and formulas of a `□` view are translated along a path with every edge along `eSW`,
+    kept by 4's shift between edges, as `pTr`/`pTrW`.
+  * ⭐The arrow witness at a path's end, `aw s t P x`, is the last edge's witness root for `kw`
+    at the next-to-last node.
+  * `◇_x b`'s body is translated as `pTrXK` along all but the last edge.  The last edge takes
+    the `◇_{kw}` view into the end's arrow view `optIn (aw …)`, by `le_diaIn_boxIn_optIn` and
+    then `eSW`'s `Subst.optIn`.
+* *Domains.*
+  * The extent of `◇_x b` is the paths whose end has `aw` present (`◇⁰_{aw} ⊤`).
+  * Its content is the translated body read at the end's arrow name.  ⭐`ArrName` on `BWorld`
+    is `IdName`'s sibling, by `opt_namedD` and `BWorld.exW`, read by `readNamesD`.
+  * Weakening and stage independence, as `ogden_mono` and `ogden_congr`.
+* *The function algebra and the model*, as `OGFunc`/`OGModel` without T: `dup` along
+  composites, `keep` along paths, seriality for D.  Scope: strong 4 off (4d).
+* *The truth lemma.*
+  * The chains gain a link that reads arrow names (`Term.readNamesD`).
+  * `□` goes along paths.  `boxPush`'s witness `y` is present along `P` exactly when `aw` is
+    present at the end, by the extent's definition (`posPart`).
+  * The arrow-witness case at a node, `◇⁰_w ψ` for a witness root `w`: presence and the name
+    (`opt_namedD`, `named_optD`, `size_readNamesD`).
+  * `◇_x χ` goes through the bridge (`diaOpt_arrow`, `¬□¬◇⁰_x χ`).  Its translations are arrow
+    formulas of `χ`'s size, so no `◇_x` child is needed.
+  * Strong D: `◇_x ⊤` is a `□`-failure, whose child has the witness root present.
+* *Completeness* for world languages; with `Opt` on, 5 is off, so there is no hub.  Presented
+  contexts are step 5, to be scoped after this: flattening with witness roots and arrow openings.
+* **The decision: the shared path layer.**  `pTr`, `pTrW`, `pTrXK`, `gltr`, GCanonAlg, GTr,
+  GTrPath and GPathW are scoped to `NoArrowWit` (along `eS`) and reach about 30 files: the
+  `Opt`-off model, the whole cluster development (GClu*) and `OG*`.
+  * *(I) In place:* move them to `eSW` with `fwitL` for every flag, bridged under `NoArrowWit`.
+    The consumers unfold the one-edge case to `eS` in places (OGTruth's strong D uses it
+    definitionally).  Rough 1 500-3 000 lines of churn before the new model starts.
+  * *(P) Parallel:* a path layer along `eSW` for `□`-edges only, nonempty paths and no shapes,
+    beside the existing one, to be merged at the clean-up.  GTr is generalised in place if its
+    scope turns out to be only incidental.  Precedent: `OG*` sat beside `GCanon*` on the shared
+    layer.  Rough 800-1 500 lines.
+  * **Recommendation: (P).**
+* *Sizes, rough*: limit 200-400; paths 800-1 500 with (P); domains, algebra and model
+  1 200-2 000; truth lemma and completeness 900-1 500.  3 100-5 400 in all, with step 5 not
+  counted.
+
+* **Decided (user, 2026-11-21): (P)**, a parallel path layer along `eSW`, merged at the clean-up.
+
+**§12.57, step 4, part 1 built (2026-11-21, uncommitted): the limit and the path layer with
+arrow witnesses.**
+* *The limit, for any flags.*
+  * GFair: `Ext.fwit` (an edge's witness map is kept on its committed view's witnesses) and
+    `grealWit_old`.
+  * GLimit no longer has `NoArrowWit` as a section instance; the old transfers along `eS` take
+    it as a binder.  `fwitL`/`fwitL_eq` (the limit's witness map, as `fmapL`); `gfwd_atK` (the
+    edge at a stage, `FwdData` with the witness map; `gfwd_at` is its `toE`); `sim_eSW_congr`;
+    `gwitOk`; ⭐`gltrW` (necessity along `eSW` at the limit's maps); `glimit_child_eqW`,
+    ⭐`glexW` (a failing `□` has a `□`-child, its translation along `eSW` failing there);
+    `lkd_none` (with arrow witnesses every edge is a `□`-edge).
+  * GChain: `child_boxW` (instance-free: the child's witness map is `birthWit`).
+* *Paths.*  GCanonPath's basics (`pstg`, `wit`, `wit_decl`, `wit_ref`, `kw`, `GAcc`, `garrows`,
+  `gw`, `groot`) are instance-free; `pTr`, `pTrX`, `pTrXK`, their `_sigma`/`_mono` lemmas,
+  `sim_box_eS_mono`, `sim_dia_eS_mono` and `gserial` take `NoArrowWit` as a binder.  GLift's
+  `entOf` lemmas omit it.
+* *New `QML_v12m_GPathA`* (the parallel layer): `ModalSys.T_false_of_arrowWit`,
+  `PathOk.ne_nil_of_arrowWit`, `okA`/`cohA` (the edge along `eSW`), `boxIn_wit_of`;
+  ⭐`pTrA`, ⭐`pTrWA` (terms and formulas of a `□` view along a path); `witA` (the kept witness
+  by `eIdxW`; `witA_eq`: it is `wit`), `witA_ref`; ⭐`awt` (the arrow witness at a path's end);
+  ⭐`pTrXA` (a `◇_x` body into the end's arrow view `optIn (awt …)`).
+* *Next:* the path layer's lemmas (`_sigma`, stage independence, `size_pTrWA`, necessity into
+  every descendant, `awt` a witness of the end), then `ArrName` on `BWorld` and the domains.
+
+**§12.57, step 4, part 2 built (2026-11-21, uncommitted): names, domains, the function algebra
+and the model with arrow witnesses.**
+* *Path layer, completed (`QML_v12m_GPathA`):* `eSW`'s `NoOptVal` instance; `pTrA_sigma`,
+  `sim_box_eSW_mono`, ⭐`pTrA_mono`; `size_pTrWA`, ⭐`box_mem_pathA` (necessity into every
+  descendant, by `gltrW`), `pTrWA_neg`, ⭐`pTrWA_arrow` (an arrow formula's translation is one,
+  its body of the same size — along a kept edge by `subst_optx_wit` and `NoOptVal.isWit`);
+  `pTrXA_sigma`, `term_subst_congr_le`, ⭐`pTrXA_mono` (the last edge by `sim_optIn_mono` then
+  `sim_optIn`, inner edges by `sim_dia_mono` then `sim_dia`).
+* *`QML_v12m_GCanonAlgA`* (GCanonAlg's syntactic half with arrow witnesses):
+  `term_subst_optIn_mono`, `eTrKA`, `eTrKA_dup`, `eTrKXA`, `eTrKA_dkeep`, `pTrA_applyG`,
+  `pTrXA_applyG`, `pTrA_pair`, `pTrXA_pair`, ⭐`pTrXA_box`.  GCanonAlg's `subst_dia_shift_mono`
+  and `applyG_keep_eta` omit `NoArrowWit` (unused).
+* *`QML_v12m_BArrName`* (`BIdName`'s sibling): `Ctx.Flat.noTopDia`,
+  `TCanon.instantiate_optName`, ⭐`BWorld.ArrName`, ⭐`exists_arrName` (by `Proof.opt_name` and
+  `exW`), `ArrPres`, `ArrPres.name`, `arrPresent_lift`, `ArrName.nameSent_mem`, `decl`,
+  `declName`, ⭐`ArrName.readAt` (by `Term.readNamesD`), `readAt_mono`.
+* *`QML_v12m_OADom`:* `oaO`, ⭐`OAMem` (arrow presence of `awt` at the end), `OARDom`,
+  `oaContent` (`pTrXA`, then the end's arrow name), ⭐`oaden`, `oaden_mono`, `oaContent_mono`,
+  ⭐`oaden_congr`, `OADefinable`.
+* *`QML_v12m_OAFunc`:* `oaden_boxtm_path`, `oaden_diatm_mem`/`_cont`, `oaden_boxtm_cons`,
+  ⭐`oaden_dup`, `oakeep`, `oakeep_cons`, ⭐`oaden_dkeep`, `ArrName.readAt_applyG` (by
+  `applyG_readNamesD`, T off), `awt_wit` (the arrow witness is a witness at the end),
+  ⭐`oaden_readAt_box` (a term not mentioning the content, read at the name, denotes itself —
+  replacing the identity collapse), `oaContent_applyG`, `oaContent_pair`, `oaContent_box`,
+  `oarawEval` (`extract` absurd), ⭐`oaden_applyG`, `oadefinable_rawEval`.  The empty path is
+  absurd throughout (`PathOk.ne_nil_of_arrowWit`).
+* *`QML_v12m_OAModel`:* scope class ⭐`ModalSys.OAWeak` (strong 4 off; strong T is vacuous with T
+  off, its laws take `T = true`); `oaframe` (`gserial` is now instance-free, by `glexW`),
+  carriers, `oaops`, `oaeval_toDom`; ⭐`oaposSerial` (strong D: `◇_x ⊤` through `diaOpt_arrow`
+  is a `□`-failure whose `glexW` child has the arrow witness present); ⭐`oamodel`.  `OAModel`
+  replaces `GPathA` in `TOP`.
+* *Next, the truth lemma:* a chain link reading arrow names (`GTr.rdD`, carrying T off, beside
+  `rd`; GTr's and GTrShape's cases), chain versions of `pTrA`/`pTrXA` (GTrPath's), then OATerm
+  (agreement through chains, as OGTerm) and OATruth.  The new argument: along an edge the
+  canonical environment pushed into `□` equals the substituted target environment **on
+  witnesses too** — `posPart` of a possible variable along the edge is present exactly when the
+  arrow witness is (the extent's definition), with content the name (`readAt` of the content's
+  translation); so the target's canonical environment gives each witness root that value.
+
+**§12.57, step 4 built (2026-11-21, committed): completeness for K4 and KD4 with `◇⁰` (world
+languages).**
+* *Chains:* `GTr.rdD` (reading at arrow names, carrying `Opt` on and T off) beside `rd`, with its
+  case in every chain operation and lemma (`applyG_app` by `applyG_readNamesD`, `dia_box_mono` by
+  `Term.readNamesD_mono`, `app_collapse` absurd); GTrShape dismisses it as it does `rd`.  GTr no
+  longer has `NoArrowWit` as a section instance (it was unused).  New `QML_v12m_GTrPathA`:
+  `ptrCA`, `ptrXAC`, `pTrA_app`, `pTrXA_app`.
+* *`QML_v12m_OATerm`* (as OGTerm): `oardC` (reading at the arrow name, a chain), `oaContent_eq`,
+  `oaContent_app`; `OAAgree`, `oaagree_of_raw` (`here` absurd), `oaagree_boxPush`,
+  `oaagree_diaPush_box`, `oaagree_diaPush` (the view's content is `x.dia`, `content_dia`);
+  ⭐`interp_oatr`; ⭐`oacanonWit` (a witness root present exactly when the arrow witness is, its
+  content the name's denotation), `oacanonEnv`, `interp_oacanon`.
+* *`QML_v12m_OATruth`:* `oa_sound`, `oacanonEnv_le`, ⭐`oacanonEnv_witAgree` (presence is
+  stage-free, the name's denotation stage-independent); `awt_wit_edge`, ⭐`oaContent_eta_edge` (a
+  possible address's η-expansion, translated along one edge into the arrow view and read at the
+  name, is the name), ⭐`oa_posPart_edge`, ⭐`oacanon_boxPush_edge` (the canonical environment
+  pushed into `□` is the target's read through the edge along `eSW` — **on witnesses too**:
+  `posPart` along the edge is the witness root's canonical value), `oaagree_boxPush_path`,
+  ⭐`oasat_boxPush_path`, `oa_boxCase` (by `glexW`, `box_mem_pathA`); `oa_nameSent_mono`,
+  ⭐`oa_sat_nameSent`, ⭐`oa_arrowCase` (presence and the name, `opt_namedD`/`named_optD` by
+  soundness, `size_readNamesD`); `relSat_oacanon`, ⭐`oatruth` (`◇_x χ` through `diaOpt_arrow`,
+  the `□` case for `¬◇⁰_x χ` with `pTrWA_arrow`; the identity kind absurd, T off).
+* *`QML_v12m_OACompleteness`:* ⭐`exists_canonOA` (5 off with `Opt`, so the root is no hub),
+  ⭐`completenessOA`, ⭐`provable_iff_validOA` — 4 with arrow witnesses (`Opt` on, `keepOpt` off,
+  so T off), D in either strength, strong 4 off (`OAWeak`), every context of entries (witness
+  roots allowed; the root's environment takes the canonical witnesses).
+* *Next, step 5:* presented contexts (flattening with witness roots and arrow openings, M1's
+  route for arrow openings), then the `Opt` dispatch (`OptComplete`: K4/KD4 with `◇⁰`); strong 4
+  with arrow witnesses is 4d.  To scope on paper first.

@@ -124,14 +124,17 @@ theorem ref_lItem (hF : ModalSys.Four = true) {L : List Entry} {Δ : Ctx} {ρ : 
 
 /-! ## Entries -/
 
+omit [ModalSys.NoArrowWit] in
 theorem okRef_entOf_inl {Δ : Ctx} {w : VarSymb} {T : VarType} (h : Δ.ref w = some T) :
     (entOf (σ := σ) Δ (.inl w)).OkRef T := h
 
+omit [ModalSys.NoArrowWit] in
 open Classical in
 theorem entOf_tm {Δ : Ctx} {l : List Entry} {T : VarType} {a : Ann T}
     (h : (ctxOfE l).Le Δ) (t : Term σ (ctxOfE l) T a) :
     entOf Δ (.inr ⟨l, T, a, t⟩) = .tm (Term.mono h t) := dif_pos h
 
+omit [ModalSys.NoArrowWit] in
 theorem okRef_entOf_tm {Δ : Ctx} {l : List Entry} {T : VarType} {a : Ann T}
     (h : (ctxOfE l).Le Δ) (t : Term σ (ctxOfE l) T a) :
     (entOf Δ (.inr ⟨l, T, a, t⟩)).OkRef T := by

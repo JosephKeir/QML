@@ -21,11 +21,11 @@ edge is made for the witness kept along the rest — the address the first edge'
 
 namespace V12M
 
--- Paths and their translations need no arrow witnesses: `NoArrowWit` is a scope assumption
--- (docs §12.56; the `◇⁰` model on the growing tree reads them)
+-- Paths are for any flags; their translations along `eS` take `NoArrowWit` (docs §12.56) as a
+-- binder (with arrow witnesses, `QML_v12m_GPathA` translates along `eSW`)
 set_option linter.unusedSectionVars false
 
-variable [ModalSys] [ModalSys.NoArrowWit]
+variable [ModalSys]
 
 namespace GArrow
 
@@ -113,7 +113,7 @@ noncomputable def pstg : (s t : GW hF M₀) → (P : List ℕ) → t.1 = nodeOf 
 
 /-- ⭐**A `□` view's term translated along a path**: along one edge by its entries; along
     `c :: P`, kept, translated by the first edge's `□`-lift, then along `P`. -/
-noncomputable def pTr (hM₀ : Theory.IsMCS M₀) :
+noncomputable def pTr [ModalSys.NoArrowWit] (hM₀ : Theory.IsMCS M₀) :
     (s t : GW hF M₀) → (P : List ℕ) → (h : t.1 = nodeOf s.1 P) → PathOk P → (i : ℕ) →
     {A : VarType} → {a : Ann A} → Term σ ((ctxOfE (glat s i)).kView none) A a →
       Σ b : Ann A, Term σ (ctxOfE (glat t (pstg s t P h i))) A b
@@ -179,7 +179,7 @@ theorem wit_ref (hM₀ : Theory.IsMCS M₀) {s : GW hF M₀} {c : ℕ} (hb : GBo
 /-- ⭐**A witness's view translated along a path in its extent**: along one edge made for it by
     the edge's entries; along `c :: P`, kept (`four_dia`'s shift), translated by the first edge's
     `◇`-lift at `x.keep`, then along `P` with the kept witness. -/
-noncomputable def pTrX (hM₀ : Theory.IsMCS M₀) :
+noncomputable def pTrX [ModalSys.NoArrowWit] (hM₀ : Theory.IsMCS M₀) :
     (s t : GW hF M₀) → (P : List ℕ) → (h : t.1 = nodeOf s.1 P) → (i : ℕ) → (x : VarSymb) →
     (∃ X, (ctxOfE (glat s i)).ref x = some (.VTypeDia X)) → InExt s t P h x →
     {A : VarType} → {a : Ann A} → Term σ ((ctxOfE (glat s i)).kView (some x)) A a →
@@ -242,7 +242,7 @@ theorem kw_decl (hM₀ : Theory.IsMCS M₀) : ∀ (s t : GW hF M₀) (P : List �
     unchanged; along an edge, kept (`four_dia`'s shift) and translated by the edge's `◇`-lift at
     `x.keep`; along `c :: P`, the first edge's, then along `P` with the kept witness.  These are
     `pTrX`'s steps without reading the content off at the end. -/
-noncomputable def pTrXK (hM₀ : Theory.IsMCS M₀) :
+noncomputable def pTrXK [ModalSys.NoArrowWit] (hM₀ : Theory.IsMCS M₀) :
     (s t : GW hF M₀) → (P : List ℕ) → (h : t.1 = nodeOf s.1 P) → (i : ℕ) → (x : VarSymb) →
     (∃ X, (ctxOfE (glat s i)).ref x = some (.VTypeDia X)) →
     {A : VarType} → {a : Ann A} → Term σ ((ctxOfE (glat s i)).kView (some x)) A a →
@@ -300,7 +300,7 @@ theorem eS_mono_at {l : List Entry} {k : Option VarSymb} {Δ Δ' : Ctx} (h : Δ.
         rw [eS_item _ hlp, eS_item _ hlp, entOf_mono h (hg _ T hlp hu)]
 
 omit [Countable σ.FuncSyms] [Countable σ.RelSyms] in
-theorem sim_box_eS_mono {l : List Entry} {Δ Δ' : Ctx} (h : Δ.Le Δ')
+theorem sim_box_eS_mono [ModalSys.NoArrowWit] {l : List Entry} {Δ Δ' : Ctx} (h : Δ.Le Δ')
     {g : VarSymb → LEnt σ} (hg : EntOk ((ctxOfE l).kView none) Δ g) :
     Subst.Sim ((ctxOfE l).kView none).boxIn ((eS σ Δ g).box.mono h.boxIn) ((eS σ Δ' g).box) := by
   refine Subst.sim_of (hwit := fun _ _ _ _ => by wit_refl) ?_
@@ -321,7 +321,7 @@ theorem sim_box_eS_mono {l : List Entry} {Δ Δ' : Ctx} (h : Δ.Le Δ')
   | .step _ .here => cases hv
 
 omit [Countable σ.FuncSyms] [Countable σ.RelSyms] in
-theorem sim_dia_eS_mono {l : List Entry} {Δ Δ' : Ctx} (h : Δ.Le Δ')
+theorem sim_dia_eS_mono [ModalSys.NoArrowWit] {l : List Entry} {Δ Δ' : Ctx} (h : Δ.Le Δ')
     {g : VarSymb → LEnt σ} (hg : EntOk ((ctxOfE l).kView none) Δ g) (x ιx : VarSymb)
     (hx : ∃ X, ((ctxOfE l).kView none).ref x = some (.VTypeDia X)) :
     Subst.Sim (((ctxOfE l).kView none).diaIn x) (((eS σ Δ g).dia x ιx).mono (h.diaIn ιx))
@@ -388,7 +388,7 @@ theorem pstg_monotone (hM₀ : Theory.IsMCS M₀) :
       pstg_monotone hM₀ (stepW s c (born_step h)) t (c' :: P) h
         (glstg_monotone hM₀ (t := stepW s c (born_step h)) ⟨c, rfl⟩ hii)
 
-theorem pTr_sigma (hM₀ : Theory.IsMCS M₀) (s t : GW hF M₀) (P : List ℕ)
+theorem pTr_sigma [ModalSys.NoArrowWit] (hM₀ : Theory.IsMCS M₀) (s t : GW hF M₀) (P : List ℕ)
     (h : t.1 = nodeOf s.1 P) (hP : PathOk P) (i : ℕ) {A : VarType} {a a' : Ann A}
     {u : Term σ ((ctxOfE (glat s i)).kView none) A a}
     {u' : Term σ ((ctxOfE (glat s i)).kView none) A a'}
@@ -398,7 +398,7 @@ theorem pTr_sigma (hM₀ : Theory.IsMCS M₀) (s t : GW hF M₀) (P : List ℕ)
   rfl
 
 /-- ⭐**Translating a later stage is weakening the translation**. -/
-theorem pTr_mono (hM₀ : Theory.IsMCS M₀) :
+theorem pTr_mono [ModalSys.NoArrowWit] (hM₀ : Theory.IsMCS M₀) :
     ∀ (s t : GW hF M₀) (P : List ℕ) (h : t.1 = nodeOf s.1 P) (hP : PathOk P) {i i' : ℕ}
       (hii : i ≤ i') {A : VarType} {a : Ann A}
       (b : Term σ ((ctxOfE (glat s i)).kView none) A a),
@@ -432,7 +432,7 @@ theorem pTr_mono (hM₀ : Theory.IsMCS M₀) :
       exact sim_box_eS_mono (gle hM₀ (stepW s c hw) hg)
         (gentOk_box hM₀ (t := stepW s c hw) ⟨c, rfl⟩ i)
 
-theorem pTrX_sigma (hM₀ : Theory.IsMCS M₀) (s t : GW hF M₀) (P : List ℕ)
+theorem pTrX_sigma [ModalSys.NoArrowWit] (hM₀ : Theory.IsMCS M₀) (s t : GW hF M₀) (P : List ℕ)
     (h : t.1 = nodeOf s.1 P) (i : ℕ) (x : VarSymb)
     (hx : ∃ X, (ctxOfE (glat s i)).ref x = some (.VTypeDia X)) (hm : InExt s t P h x)
     {A : VarType} {a a' : Ann A} {u : Term σ ((ctxOfE (glat s i)).kView (some x)) A a}
@@ -443,7 +443,7 @@ theorem pTrX_sigma (hM₀ : Theory.IsMCS M₀) (s t : GW hF M₀) (P : List ℕ)
   rfl
 
 /-- ⭐**Translating a witness's view at a later stage is weakening the translation**. -/
-theorem pTrX_mono (hM₀ : Theory.IsMCS M₀) :
+theorem pTrX_mono [ModalSys.NoArrowWit] (hM₀ : Theory.IsMCS M₀) :
     ∀ (s t : GW hF M₀) (P : List ℕ) (h : t.1 = nodeOf s.1 P) {i i' : ℕ} (hii : i ≤ i')
       (x : VarSymb) (hx : ∃ X, (ctxOfE (glat s i)).ref x = some (.VTypeDia X))
       (hm : InExt s t P h x) {A : VarType} {a : Ann A}
@@ -474,7 +474,7 @@ theorem pTrX_mono (hM₀ : Theory.IsMCS M₀) :
         (gentOk_box hM₀ (t := stepW s c hw) ⟨c, rfl⟩ i) _ _
         (Ctx.exists_keep_dia hF hx)
 
-theorem pTrXK_sigma (hM₀ : Theory.IsMCS M₀) (s t : GW hF M₀) (P : List ℕ)
+theorem pTrXK_sigma [ModalSys.NoArrowWit] (hM₀ : Theory.IsMCS M₀) (s t : GW hF M₀) (P : List ℕ)
     (h : t.1 = nodeOf s.1 P) (i : ℕ) (x : VarSymb)
     (hx : ∃ X, (ctxOfE (glat s i)).ref x = some (.VTypeDia X))
     {A : VarType} {a a' : Ann A} {u : Term σ ((ctxOfE (glat s i)).kView (some x)) A a}
@@ -485,7 +485,7 @@ theorem pTrXK_sigma (hM₀ : Theory.IsMCS M₀) (s t : GW hF M₀) (P : List ℕ
   rfl
 
 /-- Keeping a witness's view along a path at a later stage is weakening the kept view. -/
-theorem pTrXK_mono (hM₀ : Theory.IsMCS M₀) :
+theorem pTrXK_mono [ModalSys.NoArrowWit] (hM₀ : Theory.IsMCS M₀) :
     ∀ (s t : GW hF M₀) (P : List ℕ) (h : t.1 = nodeOf s.1 P) {i i' : ℕ} (hii : i ≤ i')
       (x : VarSymb) (hx : ∃ X, (ctxOfE (glat s i)).ref x = some (.VTypeDia X))
       {A : VarType} {a : Ann A} (u : Term σ ((ctxOfE (glat s i)).kView (some x)) A a),
@@ -616,7 +616,7 @@ theorem gserial (hM₀ : Theory.IsMCS M₀) (hD : ModalSys.D = true) (s : GW hF 
     ((gnodeWorld hF hM₀ s.1 s.2).mcs 0).bot_not_mem (BWorld.mem_of_provable (Δ := [.box .bot])
       (fun ψ hψ => by rw [List.mem_singleton.mp hψ]; exact h)
       ⟨Proof.D_box hD (Proof.lookup List.mem_cons_self)⟩)
-  obtain ⟨t, ⟨c, hc⟩, -, -⟩ := glex hM₀ s 0 .bot hnot
+  obtain ⟨t, ⟨c, hc⟩, -, -⟩ := glexW hM₀ s 0 .bot hnot
   exact ⟨t, ⟨⟨[c], pathOk_cons, hc⟩⟩⟩
 
 end GArrow

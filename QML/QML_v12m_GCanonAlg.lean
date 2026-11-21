@@ -227,7 +227,7 @@ theorem pTrX_pair : ∀ (s t : GW hF M₀) (P : List ℕ) (h : t.1 = nodeOf s.1 
   | s, t, c :: c' :: P, h, _, _, _, hm, _, _, _, _, _, _ =>
       pTrX_pair (stepW s c (born_step h)) t (c' :: P) h _ _ _ hm _ _
 
-omit [Countable σ.FuncSyms] [Countable σ.RelSyms] in
+omit [ModalSys.NoArrowWit] [Countable σ.FuncSyms] [Countable σ.RelSyms] in
 /-- Keeping a `□` view's term into the kept witness's view is weakening its kept translation. -/
 theorem subst_dia_shift_mono {Γ Δ : Ctx} {ι : VarSymb → VarSymb} (θ : Subst σ Δ)
     (hθ : Subst.Ok Γ.boxIn θ) (hc : Subst.Coh ι Γ.boxIn θ) {x : VarSymb}
@@ -330,7 +330,7 @@ theorem pTrXK_pair : ∀ (s t : GW hF M₀) (P : List ℕ) (h : t.1 = nodeOf s.1
 
 /-! ## Keeping an η-expansion -/
 
-omit [Countable σ.FuncSyms] [Countable σ.RelSyms] in
+omit [ModalSys.NoArrowWit] [Countable σ.FuncSyms] [Countable σ.RelSyms] in
 /-- Keeping an η-expanded address is the η-expansion of its kept item, inside `□`. -/
 theorem applyG_keep_eta {Γ : Ctx} : ∀ {T : VarType} (hk : T.keepable = true) (r : VarSymb)
     (h : Γ.ref r = some T),

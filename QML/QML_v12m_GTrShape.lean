@@ -41,6 +41,7 @@ def NPL : {Γ Δ : Ctx} → GTr σ Γ Δ → Prop
   | _, _, .mono _ C => C.NPL
   | Γ, _, .col _ C => Γ.NoProjLast ∧ C.NPL
   | _, _, .rd _ _ _ => False
+  | _, _, .rdD _ _ _ _ => False
 
 theorem npl_comp : ∀ {Γ Δ Δ' : Ctx} (C : GTr σ Γ Δ) (D : GTr σ Δ Δ'), C.NPL → D.NPL →
     (C.comp D).NPL
@@ -50,6 +51,7 @@ theorem npl_comp : ∀ {Γ Δ Δ' : Ctx} (C : GTr σ Γ Δ) (D : GTr σ Δ Δ'),
   | _, _, _, .mono _ C, D, hC, hD => npl_comp C D hC hD
   | _, _, _, .col _ C, D, hC, hD => ⟨hC.1, npl_comp C D hC.2 hD⟩
   | _, _, _, .rd _ _ _, _, hC, _ => hC.elim
+  | _, _, _, .rdD _ _ _ _, _, hC, _ => hC.elim
 
 /-- A chain's `□` view starts every step from a `□` view. -/
 theorem npl_box : ∀ {Γ Δ : Ctx} (C : GTr σ Γ Δ), C.box.NPL
@@ -59,6 +61,7 @@ theorem npl_box : ∀ {Γ Δ : Ctx} (C : GTr σ Γ Δ), C.box.NPL
   | _, _, .mono _ C => npl_box C
   | _, _, .col _ C => ⟨Ctx.noProjLast_boxIn _, npl_box C⟩
   | _, _, .rd hO _ _ => absurd hO (by rw [ModalSys.NoOpt.noOpt]; decide)
+  | _, _, .rdD hO _ _ _ => absurd hO (by rw [ModalSys.NoOpt.noOpt]; decide)
 
 /-- A chain's `◇_x` view starts every step from a `◇` view. -/
 theorem npl_dia : ∀ {Γ Δ : Ctx} (C : GTr σ Γ Δ) (x : VarSymb)
@@ -69,6 +72,7 @@ theorem npl_dia : ∀ {Γ Δ : Ctx} (C : GTr σ Γ Δ) (x : VarSymb)
   | _, _, .mono _ C, _, _ => npl_dia C _ _
   | _, _, .col _ C, _, _ => ⟨Ctx.noProjLast_diaIn _ _, npl_dia C _ _⟩
   | _, _, .rd hO _ _, _, _ => absurd hO (by rw [ModalSys.NoOpt.noOpt]; decide)
+  | _, _, .rdD hO _ _ _, _, _ => absurd hO (by rw [ModalSys.NoOpt.noOpt]; decide)
 
 end GTr
 
@@ -100,6 +104,7 @@ noncomputable def pullC {t : F.W} : {Γ Δ : Ctx} → (C : GTr σ Γ Δ) → C.N
   | _, _, .mono h C, hC, ρ => fun v T hv => pullC C hC ρ v T (h v T hv)
   | _, _, .col h C, hC, ρ => colPullG h hC.1 (pullC C hC.2 ρ)
   | _, _, .rd _ _ _, hC, _ => hC.elim
+  | _, _, .rdD _ _ _ _, hC, _ => hC.elim
 
 theorem pullC_wf [Arrows.RootKeepLaws F Root] {t : F.W} : ∀ {Γ Δ : Ctx} (C : GTr σ Γ Δ)
     (hC : C.NPL) {ρ : Model.ShEnv F Root Δ t}, ρ.WF [] → (pullC C hC ρ).WF []
@@ -109,6 +114,7 @@ theorem pullC_wf [Arrows.RootKeepLaws F Root] {t : F.W} : ∀ {Γ Δ : Ctx} (C :
   | _, _, .mono _ C, hC, _, hρ => fun v T _ => pullC_wf C hC hρ v T _
   | _, _, .col h C, hC, _, hρ => colPullG_wf h hC.1 (pullC_wf C hC.2 hρ)
   | _, _, .rd _ _ _, hC, _, _ => hC.elim
+  | _, _, .rdD _ _ _ _, hC, _, _ => hC.elim
 
 /-- ⭐**The shape of a chain's image is the term's shape in the pulled environment.** -/
 theorem termShp_gtr [Arrows.RootKeepLaws F Root] {t : F.W} : ∀ {Γ Δ : Ctx} (C : GTr σ Γ Δ)
@@ -136,6 +142,7 @@ theorem termShp_gtr [Arrows.RootKeepLaws F Root] {t : F.W} : ∀ {Γ Δ : Ctx} (
       rw [termShp_gtr C hC.2 ρ hρ, Model.termShp_collapse (colPullG_agree h hC.1 _)]
       rfl
   | _, _, .rd _ _ _, hC, _, _, _, _, _ => hC.elim
+  | _, _, .rdD _ _ _ _, hC, _, _, _, _, _ => hC.elim
 
 end GArrow
 

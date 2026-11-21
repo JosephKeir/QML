@@ -1,4 +1,5 @@
 import QML.QML_v12m_ReadNamesFunc
+import QML.QML_v12m_ReadNamesDFunc
 
 /-!
 # QML v12m — translations: substitutions, shifts and weakenings in sequence
@@ -18,11 +19,10 @@ realisation abstracts, collapses and substitutes; with `Opt` a body is read at a
 
 namespace V12M
 
--- `NoArrowWit` is a scope assumption (the growing tree's views carry no arrow witnesses, docs
--- §12.56), asked of every declaration
+-- For any flags (the links read at identity names, `rd`, and at arrow names, `rdD`)
 set_option linter.unusedSectionVars false
 
-variable [ModalSys] [ModalSys.NoArrowWit]
+variable [ModalSys]
 
 namespace GArrow
 
@@ -39,6 +39,10 @@ inductive GTr (σ : Signature) : Ctx → Ctx → Type
   /-- Reading at names (with `Opt`: an identity view's content read at its name). -/
   | rd {ν : VarSymb → Option VarSymb} {k : ℕ} {Γ Γ' Δ : Ctx} (hO : ModalSys.Opt = true)
       (h : Ctx.ReadsNames ν k Γ Γ') (C : GTr σ Γ' Δ) : GTr σ Γ Δ
+  /-- Reading at arrow names (with arrow witnesses: an arrow view's content read at its name; T
+      off). -/
+  | rdD {ν : VarSymb → Option VarSymb} {k : ℕ} {Γ Γ' Δ : Ctx} (hO : ModalSys.Opt = true)
+      (hnT : ModalSys.T = false) (h : Ctx.ReadsNamesD ν k Γ Γ') (C : GTr σ Γ' Δ) : GTr σ Γ Δ
 
 namespace GTr
 
@@ -51,6 +55,7 @@ def app : {Γ Δ : Ctx} → GTr σ Γ Δ → {T : VarType} → {a : Ann T} → T
   | _, _, .mono h C, _, _, t => C.app (Term.mono h t)
   | _, _, .col h C, _, _, t => C.app (Term.collapse h t)
   | _, _, .rd _ h C, _, _, t => C.app (Term.readNames h t)
+  | _, _, .rdD _ _ h C, _, _, t => C.app (Term.readNamesD h t)
 
 /-- A chain applied to a function term. -/
 def appF : {Γ Δ : Ctx} → GTr σ Γ Δ → {n : ℕ} → Func σ Γ n → Func σ Δ n
@@ -60,6 +65,7 @@ def appF : {Γ Δ : Ctx} → GTr σ Γ Δ → {n : ℕ} → Func σ Γ n → Fun
   | _, _, .mono h C, _, f => C.appF (Func.mono h f)
   | _, _, .col h C, _, f => C.appF (Func.collapse h f)
   | _, _, .rd _ h C, _, f => C.appF (Func.readNames h f)
+  | _, _, .rdD _ _ h C, _, f => C.appF (Func.readNamesD h f)
 
 /-- The chain inside `□`. -/
 def box : {Γ Δ : Ctx} → GTr σ Γ Δ → GTr σ Γ.boxIn Δ.boxIn
@@ -69,6 +75,7 @@ def box : {Γ Δ : Ctx} → GTr σ Γ Δ → GTr σ Γ.boxIn Δ.boxIn
   | _, _, .mono h C => .mono h.boxIn C.box
   | _, _, .col h C => .col h.boxIn C.box
   | _, _, .rd hO h C => .rd hO h.boxIn C.box
+  | _, _, .rdD hO hnT h C => .rdD hO hnT h.boxIn C.box
 
 /-- Where the chain sends a witness. -/
 def idx : {Γ Δ : Ctx} → GTr σ Γ Δ → VarSymb → VarSymb
@@ -78,6 +85,7 @@ def idx : {Γ Δ : Ctx} → GTr σ Γ Δ → VarSymb → VarSymb
   | _, _, .mono _ C, x => C.idx x
   | _, _, .col (k := k) _ C, x => C.idx (x.collapse k)
   | _, _, .rd (ν := ν) (k := k) _ _ C, x => C.idx (x.readNames ν k)
+  | _, _, .rdD (ν := ν) (k := k) _ _ _ C, x => C.idx (x.readNamesD ν k)
 
 theorem idx_decl : ∀ {Γ Δ : Ctx} (C : GTr σ Γ Δ) {x : VarSymb},
     (∃ X, Γ.ref x = some (.VTypeDia X)) → ∃ X, Δ.ref (C.idx x) = some (.VTypeDia X)
@@ -88,6 +96,7 @@ theorem idx_decl : ∀ {Γ Δ : Ctx} (C : GTr σ Γ Δ) {x : VarSymb},
   | _, _, .mono h C, _, hx => C.idx_decl (hx.imp fun _ hX => h.ref hX)
   | _, _, .col h C, x, hx => C.idx_decl (hx.imp fun _ hX => h x _ hX)
   | _, _, .rd _ h C, x, hx => C.idx_decl (hx.imp fun _ hX => h x _ hX)
+  | _, _, .rdD _ _ h C, x, hx => C.idx_decl (hx.imp fun _ hX => h x _ hX)
 
 /-- The chain inside `◇_x`. -/
 def dia : {Γ Δ : Ctx} → (C : GTr σ Γ Δ) → (x : VarSymb) →
@@ -104,6 +113,8 @@ def dia : {Γ Δ : Ctx} → (C : GTr σ Γ Δ) → (x : VarSymb) →
       .col (h.diaIn x) (C.dia (x.collapse k) (hx.imp fun _ hX => h x _ hX))
   | _, _, .rd (ν := ν) (k := k) hO h C, x, hx =>
       .rd hO (h.diaIn x) (C.dia (x.readNames ν k) (hx.imp fun _ hX => h x _ hX))
+  | _, _, .rdD (ν := ν) (k := k) hO hnT h C, x, hx =>
+      .rdD hO hnT (h.diaIn x) (C.dia (x.readNamesD ν k) (hx.imp fun _ hX => h x _ hX))
 
 /-- One chain after another. -/
 def comp : {Γ Δ Δ' : Ctx} → GTr σ Γ Δ → GTr σ Δ Δ' → GTr σ Γ Δ'
@@ -113,6 +124,7 @@ def comp : {Γ Δ Δ' : Ctx} → GTr σ Γ Δ → GTr σ Δ Δ' → GTr σ Γ Δ
   | _, _, _, .mono h C, D => .mono h (C.comp D)
   | _, _, _, .col h C, D => .col h (C.comp D)
   | _, _, _, .rd hO h C, D => .rd hO h (C.comp D)
+  | _, _, _, .rdD hO hnT h C, D => .rdD hO hnT h (C.comp D)
 
 theorem app_sigma {Γ Δ : Ctx} (C : GTr σ Γ Δ) {T : VarType} {p q : Σ b : Ann T, Term σ Γ T b}
     (h : p = q) : C.app p.2 = C.app q.2 := by
@@ -127,6 +139,7 @@ theorem app_comp : ∀ {Γ Δ Δ' : Ctx} (C : GTr σ Γ Δ) (D : GTr σ Δ Δ') 
   | _, _, _, .mono _ C, D, _, _, _ => app_comp C D _
   | _, _, _, .col _ C, D, _, _, _ => app_comp C D _
   | _, _, _, .rd _ _ C, D, _, _, _ => app_comp C D _
+  | _, _, _, .rdD _ _ _ C, D, _, _, _ => app_comp C D _
 
 theorem app_boxtm : ∀ {Γ Δ : Ctx} (C : GTr σ Γ Δ) {A : VarType} {a : Ann A}
     (X : Term σ Γ.boxIn A a), C.app (.boxtm X) = ⟨_, .boxtm (C.box.app X).2⟩
@@ -136,6 +149,7 @@ theorem app_boxtm : ∀ {Γ Δ : Ctx} (C : GTr σ Γ Δ) {A : VarType} {a : Ann 
   | _, _, .mono _ C, _, _, _ => app_boxtm C _
   | _, _, .col _ C, _, _, _ => app_boxtm C _
   | _, _, .rd _ _ C, _, _, _ => app_boxtm C _
+  | _, _, .rdD _ _ _ C, _, _, _ => app_boxtm C _
 
 theorem app_diatm : ∀ {Γ Δ : Ctx} (C : GTr σ Γ Δ) {A : VarType} {a : Ann A} (x : VarSymb)
     (hx : ∃ X, Γ.ref x = some (.VTypeDia X)) (X : Term σ (Γ.diaIn x) A a),
@@ -146,6 +160,7 @@ theorem app_diatm : ∀ {Γ Δ : Ctx} (C : GTr σ Γ Δ) {A : VarType} {a : Ann 
   | _, _, .mono _ C, _, _, x, _, _ => app_diatm C x _ _
   | _, _, .col (k := k) _ C, _, _, x, _, _ => app_diatm C (x.collapse k) _ _
   | _, _, .rd (ν := ν) (k := k) _ _ C, _, _, x, _, _ => app_diatm C (x.readNames ν k) _ _
+  | _, _, .rdD (ν := ν) (k := k) _ _ _ C, _, _, x, _, _ => app_diatm C (x.readNamesD ν k) _ _
 
 theorem app_pair : ∀ {Γ Δ : Ctx} (C : GTr σ Γ Δ) {A B : VarType} {a : Ann A} {b : Ann B}
     (s : Term σ Γ A a) (t : Term σ Γ B b),
@@ -156,6 +171,7 @@ theorem app_pair : ∀ {Γ Δ : Ctx} (C : GTr σ Γ Δ) {A B : VarType} {a : Ann
   | _, _, .mono _ C, _, _, _, _, _, _ => app_pair C _ _
   | _, _, .col _ C, _, _, _, _, _, _ => app_pair C _ _
   | _, _, .rd _ _ C, _, _, _, _, _, _ => app_pair C _ _
+  | _, _, .rdD _ _ _ C, _, _, _, _, _, _ => app_pair C _ _
 
 theorem app_func : ∀ {Γ Δ : Ctx} (C : GTr σ Γ Δ) (f : Func σ Γ 0),
     C.app (.func f) = ⟨.var, .func (C.appF f)⟩
@@ -165,6 +181,7 @@ theorem app_func : ∀ {Γ Δ : Ctx} (C : GTr σ Γ Δ) (f : Func σ Γ 0),
   | _, _, .mono _ C, _ => app_func C _
   | _, _, .col _ C, _ => app_func C _
   | _, _, .rd _ _ C, _ => app_func C _
+  | _, _, .rdD _ _ _ C, _ => app_func C _
 
 theorem appF_F : ∀ {Γ Δ : Ctx} (C : GTr σ Γ Δ) {n : ℕ} (f : {f : σ.FuncSyms // σ.funcArity f = n}),
     C.appF (.F f) = .F f
@@ -174,6 +191,7 @@ theorem appF_F : ∀ {Γ Δ : Ctx} (C : GTr σ Γ Δ) {n : ℕ} (f : {f : σ.Fun
   | _, _, .mono _ C, _, _ => appF_F C _
   | _, _, .col _ C, _, _ => appF_F C _
   | _, _, .rd _ _ C, _, _ => appF_F C _
+  | _, _, .rdD _ _ _ C, _, _ => appF_F C _
 
 theorem appF_eval : ∀ {Γ Δ : Ctx} (C : GTr σ Γ Δ) {n : ℕ} (g : Func σ Γ (n + 1))
     (t : Term σ Γ .Var .var), C.appF (.eval g t) = .eval (C.appF g) (Canon.varTerm (C.app t))
@@ -183,6 +201,7 @@ theorem appF_eval : ∀ {Γ Δ : Ctx} (C : GTr σ Γ Δ) {n : ℕ} (g : Func σ 
   | _, _, .mono _ C, _, _, _ => appF_eval C _ _
   | _, _, .col _ C, _, _, _ => appF_eval C _ _
   | _, _, .rd _ _ C, _, _, _ => appF_eval C _ _
+  | _, _, .rdD _ _ _ C, _, _, _ => appF_eval C _ _
 
 /-- ⭐A chain commutes with applying a definable map. -/
 theorem applyG_app {A B : VarType} (g : GFunc σ A B) : ∀ {Γ Δ : Ctx} (C : GTr σ Γ Δ)
@@ -197,6 +216,8 @@ theorem applyG_app {A B : VarType} (g : GFunc σ A B) : ∀ {Γ Δ : Ctx} (C : G
       (applyG_app g C _).trans (C.app_sigma (Canon.applyG_collapse g h t))
   | _, _, .rd hO h C, _, t =>
       (applyG_app g C _).trans (C.app_sigma (V12M.applyG_readNames hO g h t))
+  | _, _, .rdD hO hnT h C, _, t =>
+      (applyG_app g C _).trans (C.app_sigma (V12M.applyG_readNamesD hO hnT g h t))
 
 /-- ⭐A chain's `◇_x` view agrees with its `□` view on the `□` part. -/
 theorem dia_box_mono : ∀ {Γ Δ : Ctx} (C : GTr σ Γ Δ) (x : VarSymb)
@@ -228,6 +249,11 @@ theorem dia_box_mono : ∀ {Γ Δ : Ctx} (C : GTr σ Γ Δ) (x : VarSymb)
         (Term.readNames_mono h.boxIn (h.diaIn x) (Ctx.le_boxIn_diaIn _ x)
           (Ctx.le_boxIn_diaIn Γ' (x.readNames ν k)) Y))).trans
         (dia_box_mono C (x.readNames ν k) _ _)
+  | _, _, .rdD (ν := ν) (k := k) (Γ' := Γ') _ _ h C, x, _, _, _, Y =>
+      ((C.dia (x.readNamesD ν k) _).app_sigma (congrArg (Sigma.mk _)
+        (Term.readNamesD_mono h.boxIn (h.diaIn x) (Ctx.le_boxIn_diaIn _ x)
+          (Ctx.le_boxIn_diaIn Γ' (x.readNamesD ν k)) Y))).trans
+        (dia_box_mono C (x.readNamesD ν k) _ _)
 
 /-- ⭐**Under T a chain commutes with collapsing its `□` view**: a substitution by
     `Term.collapse_subst` (its `□` view corresponds, `Subst.corr_box_self`), a shift by
@@ -257,6 +283,7 @@ theorem app_collapse (hT : ModalSys.T = true) : ∀ {Γ Δ : Ctx} (C : GTr σ Γ
       (C.app_sigma (Term.readNames_collapse (j := k) (m := 0) h.boxIn
         (Ctx.collapses_boxIn_self hT _) (Ctx.collapses_boxIn_self hT _) h
         (Ctx.refRNC_boxIn_zero ν _) Y).symm).trans (app_collapse hT C _)
+  | _, _, .rdD _ hnT _ _, _, _, _ => absurd (hT.symm.trans hnT) (by decide)
 
 end GTr
 

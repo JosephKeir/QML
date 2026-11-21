@@ -988,5 +988,20 @@ x.keep under keepOpt needs collapse 0 ∘ shift 0 = id on terms), then the rest 
   for every flag combination (gchildArrowW_eq bridge); ◇_x-children, lifts (lift = liftE gated)
   and the loop step only with arrowWit off; Good.loop under ∀ [NoArrowWit]; loop/hub/ax are
   arrowWit-free by optStage (no new invariant).  Consumers (GLimit, GHubLimit, GLoopLimit,
-  GCluNames, GLiftEnt) keep NoArrowWit.  NEXT step 4: child_boxW (fwit = birthWit), gfwd_at along
-  eSW, model + truth + completeness for K4/KD4 with ◇⁰ mirroring OG*.
+  GCluNames, GLiftEnt) keep NoArrowWit.  1c COMMITTED ad68c0b.  STEP 4 PLANNED (docs §12.57
+  'step 4: ... inventory and plan', 2026-11-21): mirrors OG* with the arrow witness (aw = last
+  edge's witness root for kw; extent = aw present; content read at an arrow name, ArrName via
+  opt_namedD/readNamesD; ◇_x via diaOpt_arrow; strong 4 off).  USER DECIDED (P): a PARALLEL path
+  layer along eSW (□-edges, nonempty paths, no shapes), merged at the clean-up.  Order: limit
+  (Ext.fwit, fwitL, gfwd_atW, gltrW, child_boxW, glexW), paths, domains, algebra+model, truth,
+  completeness; presented contexts = step 5, scoped later.
+  STEP 4 PART 1 BUILT (2026-11-21, uncommitted): limit for any flags (Ext.fwit, fwitL, gfwd_atK,
+  gwitOk, gltrW, glexW, lkd_none, child_boxW); GLimit/GCanonPath basics instance-free (old eS
+  transfers take NoArrowWit as a binder); new QML_v12m_GPathA: pTrA, pTrWA, witA, awt, pTrXA.
+  PART 2 BUILT (uncommitted): GPathA lemmas (pTrA_mono, box_mem_pathA, pTrWA_arrow, pTrXA_mono),
+  GCanonAlgA, BArrName (ArrName, readAt by readNamesD), OADom (oaden), OAFunc (oaden_applyG,
+  oaden_readAt_box), OAModel (OAWeak = strong 4 off; oamodel; oaposSerial strong D).  STEP 4
+  COMPLETE (uncommitted, 2026-11-21): GTr.rdD, GTrPathA, OATerm (oacanonWit), OATruth
+  (oacanon_boxPush_edge with witnesses, oa_arrowCase, oatruth), OACompleteness (completenessOA,
+  provable_iff_validOA: K4/KD4 with ◇⁰, world languages incl. witness roots).  NEXT step 5:
+  presented contexts + Opt dispatch — scope on paper first.

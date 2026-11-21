@@ -184,6 +184,47 @@ theorem child_box [ModalSys.NoArrowWit] {n : ℕ} {s : Node} (hs : (gnet hF M₀
     exact (GNetSt.live_newChild hlm _ _ _ _ _).mpr (Or.inr rfl)
   all_goals rw [hst]; exact Function.update_self _ _ _
 
+/-- ⭐`child_box` for any flags: the child's witness map is `birthWit`, and its theory has the
+    failure translated along `eSW` (`gchildArrowW`). -/
+theorem child_boxW {n : ℕ} {s : Node} (hs : (gnet hF M₀ n).Live s)
+    {ψ : WFF σ (ctxOfE ((gnet hF M₀ n).st s).l).boxIn 0}
+    (hψ : WFF.box ψ ∉ ((gnet hF M₀ n).st s).M) :
+    ∃ m, n ≤ m ∧ ∃ (hsuf : ((gnet hF M₀ n).st s).l <:+ ((gnet hF M₀ m).st s).l)
+      (M' : Set (WFF σ (ctxOfE (childE ((gnet hF M₀ m).st s).l none .VTypeOne)) 0)),
+      ¬ (gnet hF M₀ m).Live ((gnet hF M₀ m).nch s :: s) ∧
+      (gnet hF M₀ (m + 1)).Live ((gnet hF M₀ m).nch s :: s) ∧
+      (gnet hF M₀ (m + 1)).st ((gnet hF M₀ m).nch s :: s) =
+        ⟨childE ((gnet hF M₀ m).st s).l none .VTypeOne, M'⟩ ∧
+      (gnet hF M₀ (m + 1)).kind ((gnet hF M₀ m).nch s :: s) = none ∧
+      (gnet hF M₀ (m + 1)).fcl ((gnet hF M₀ m).nch s :: s) = ((gnet hF M₀ m).st s).l ∧
+      (gnet hF M₀ (m + 1)).fmap ((gnet hF M₀ m).nch s :: s) =
+        ofRen (gchildMap ((gnet hF M₀ m).st s).l none) ∧
+      (gnet hF M₀ (m + 1)).fwit ((gnet hF M₀ m).nch s :: s) =
+        birthWit ((gnet hF M₀ m).st s).l ∧
+      gchildArrowW hF ((gnet hF M₀ m).st s).l .VTypeOne
+        (WFF.mono (ctxOfE_le_of_suffix hsuf).boxIn ψ).neg ∈ M' := by
+  obtain ⟨m, hnm, hs'⟩ := gsched_after (σ := σ)
+    (.inr (.inl (s, ⟨((gnet hF M₀ n).st s).l, .box ψ⟩))) n
+  have hlm := gnet_live_mono hF hM₀ hnm hs
+  have hsuf := gnet_lang_suffix hF hM₀ hnm hs
+  have hg := (ext_gnet hF hM₀ hnm).grows s hs
+  have hM := (good_gnet hF hM₀ m).mcs s hlm
+  have hnin : WFF.mono (ctxOfE_le_of_suffix hsuf) (.box ψ) ∉ ((gnet hF M₀ m).st s).M := fun h =>
+    hψ (mem_of_mono_mem _ ((good_gnet hF hM₀ n).mcs s hs) hM hg.sub h)
+  obtain ⟨hS, -⟩ := complete_spec (gchild_consistentW hF hM .VTypeOne
+    (GNetSt.kDia_neg_of_not_box hM hnin))
+  have hst : gnet hF M₀ (m + 1) = (gnet hF M₀ m).newChild s none
+      ⟨childE ((gnet hF M₀ m).st s).l none .VTypeOne, complete
+        (GNetSt.childSeedW hF ((gnet hF M₀ m).st s).l ((gnet hF M₀ m).st s).M
+          .VTypeOne (WFF.mono (ctxOfE_le_of_suffix hsuf).boxIn ψ).neg)⟩
+      (ofRen (gchildMap ((gnet hF M₀ m).st s).l none)) (birthWit ((gnet hF M₀ m).st s).l) := by
+    rw [gnet_succ_of hF hs']
+    simp only [GNetSt.applyOp, if_pos hlm, GNetSt.mkChild, dif_pos hsuf, if_neg hnin]
+  refine ⟨m, hnm, hsuf, _, GNetSt.not_live_new s, ?_, ?_, ?_, ?_, ?_, ?_, hS (Or.inl rfl)⟩
+  · rw [hst]
+    exact (GNetSt.live_newChild hlm _ _ _ _ _).mpr (Or.inr rfl)
+  all_goals rw [hst]; exact Function.update_self _ _ _
+
 /-- ⭐Every true `◇_x φ` of a node's theory eventually has a child in the extent of `x` where
     `φ` holds. -/
 theorem child_dia [ModalSys.NoArrowWit] {n : ℕ} {s : Node} (hs : (gnet hF M₀ n).Live s)

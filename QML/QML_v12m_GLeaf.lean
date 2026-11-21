@@ -26,6 +26,7 @@ variable {σ : Signature} [Countable σ.FuncSyms] [Countable σ.RelSyms]
 
 /-! ## Generic content shapes under keeping and collapsing -/
 
+omit [ModalSys.NoOpt] in
 theorem rootSh_dkB (s : GW hF M₀) (v : VarSymb) {p : List Step} {j : ℕ}
     (hp : Step.levels p = j + 1) :
     ∀ (A : VarType) (r : List Step),
@@ -52,6 +53,7 @@ theorem rootSh_dkB (s : GW hF M₀) (v : VarSymb) {p : List Step} {j : ℕ}
       rw [shiftAt_own p _ r hp rfl]
       simp
 
+omit [ModalSys.NoOpt] in
 theorem rootSh_shift (s : GW hF M₀) (v : VarSymb) {p : List Step} {j : ℕ}
     (hp : Step.levels p = j) :
     ∀ (A : VarType) (r : List Step),
@@ -78,6 +80,7 @@ theorem rootSh_shift (s : GW hF M₀) (v : VarSymb) {p : List Step} {j : ℕ}
       rw [shiftAt_own p _ r hp rfl]
       simp
 
+omit [ModalSys.NoOpt] in
 theorem rootSh_collapse (hT : ModalSys.T = true) (s : GW hF M₀) (v : VarSymb) {p : List Step}
     {j : ℕ} (hp : Step.levels p = j) :
     ∀ (A : VarType) (r : List Step),
@@ -114,6 +117,7 @@ theorem innerPath_keepOnly (hT : ModalSys.T = true) (hF' : ModalSys.Four = true)
     Step.innerPath = [.keep, .here] := by
   simp [Step.innerPath, ModalSys.keepOnly, hT, hF']
 
+omit [ModalSys.NoOpt] in
 /-- ⭐**A generic content shape kept** at its own level is the generic shape one keep further. -/
 theorem rootSh_keep_shp (hT : ModalSys.T = true) (s : GW hF M₀) (v : VarSymb) {p : List Step}
     {j : ℕ} (hp : Step.levels p = j + 1) :
@@ -135,6 +139,7 @@ theorem rootSh_keep_shp (hT : ModalSys.T = true) (s : GW hF M₀) (v : VarSymb) 
   | .VTypeOne, hk => (Bool.false_ne_true hk).elim
   | .VTypeProd _ _, hk => (Bool.false_ne_true hk).elim
 
+omit [ModalSys.NoOpt] in
 /-- A projection of a generic content shape is the generic shape one step further. -/
 theorem rootSh_proj (hT : ModalSys.T = true) (s : GW hF M₀) (v : VarSymb) {p : List Step}
     {j : ℕ} (hp : Step.levels p = j) {U T : VarType} {st : Step} (hs : st.isStruct = true)
@@ -246,6 +251,7 @@ theorem ext_dia_eq_step {pre v : VarSymb} {q : List Step} {st : Step}
     subst h₂
     exact ⟨q', List.concat_eq_append .., h₁.symm⟩
 
+omit [ModalSys.NoOpt] in
 /-- Reachable addresses inside a root's content read generically when the declared ones do. -/
 theorem ref_rootSh_of_decl (hT : ModalSys.T = true) {s : GW hF M₀} {Δ : Ctx}
     {ρ : GEnv hF M₀ Δ s} {j : ℕ} (hlv : ∀ (y : VarSymb) {T : VarType}, Δ.ref y = some T →
