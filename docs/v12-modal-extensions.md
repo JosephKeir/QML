@@ -21359,3 +21359,61 @@ KT4 and KDT4 with `◇⁰` now have every strong form.**  Step 1 committed a0188
   `BWorld.mem_pres`/`mem_imp_or_l` repeat M2's `World` versions.
 * *Next:* 4d-C (strong 4 without T, arrow witnesses): first the detailed redo of the first-pass
   paper check (§12.58, 4d-C), then the build.
+
+**§12.58, 4d-C checked in detail (2026-11-21, paper against the code): strong 4 with arrow
+witnesses.  Passes; no new rule.**  4d-B committed d768886.  Setting: K4/KD4 with `◇⁰`
+(`arrowWit`, keepOpt off).  An edge `p → c` carries the witness map `fw`, and the translation is
+`eSW` (§12.57).  A lift adds a root `m : T` at `p`, with its kept image `n` at `c`.
+* *The seed (the point the first pass left open).*  `Proof.keep_lift`'s premise is
+  `O.dia (∃T φ)` with `φ` over `O.view.insert (.bnd 0) T`, and `WFF.liftRead` hands its subproof
+  `◇ φ(m.keep)`.  The inserted slot gets no witness: `insert` keeps `wit`, and the slot is not
+  among the `□` view's possible objects.  So the seed never mentions `m`'s own witness.  It does
+  mention the parent `□` view's other witnesses, which the seed's reading at `n` sends through
+  `fw`, as `eSW` does.  `liftSeed` reads by `eSW` in place of `eS`; consistency is still
+  `keep_lift` (`glift_consistent`'s argument unchanged).
+* *The `□`-lift (`FourStrong`).*  `m : □A` has no arrow witness, so the child's growth is the
+  residual (`m.box` to a fresh variable), as now, with `fw` unchanged.
+* *The `◇`-lift (`FourStrongW`).*  In `(Γ_p + m).boxIn`, `m` is an arrow witness, so the edge must
+  send it somewhere.  The child grows by a fresh witness root `r` (`.wit A`), and `fw` is extended
+  by `m ↦ r` (`realF`'s growth, §12.57 (D) item 3).  Consistency of `T_c ∪ {tr ψ | □ψ ∈ P'}` over
+  the grown child (`P'` the parent's extension, `tr` = `eSW` with `m.keep ↦ n`, `m ↦ r`):
+  suppose it fails, at one `□Ψ ∈ P'` (`□` distributes over `∧`).
+  1. `T_c ⊢ ¬tr Ψ` with `r` fresh, so by `Proof.fillWit` (`QML_v12m_FreshWit`) `T_c ⊢ ¬tr Ψ[⊥/r]`
+     and `T_c ⊢ ¬tr Ψ[e/r]` for a fresh `e`.
+  2. So `T_c` refutes the reading at `n` of `split Ψ := Ψ[⊥/m] ∨ ∃e.Ψ[e/m]` (`WFF.split`,
+     `QML_v12m_WitSplitW`), once the translation is known to commute with the witness
+     substitutions.  `split Ψ` has no witness of `m`, so it is `χ(m.keep)` for a slot formula `χ`
+     (`m` occurs in the `□` view only as `m.keep` and as the witness).  So `◇ ¬χ(m.keep)` is in
+     the seed.
+  3. But `Proof.split` gives `Ψ ⊢ split Ψ` in the `□` view, so `□Ψ ⊢ □χ(m.keep)` by K.  So `P'`
+     is inconsistent.
+
+  `split`'s side condition `Ctx.ContentFree` holds in a `□` view with `m` unopened.  This is
+  `grealise_consistentW`'s argument with `m.keep` sent to an existing `n`, the gap closed by the
+  seed; no new rule or law.  The one lemma to write is the commutation in step 2 (`eSW` after
+  `setWit`/`split` against `fillWit` after `eSW`), the realisation's precedent.
+* *A finding for the model's law (the arrow-witness analogue of A2's).*  The pull-backs of `GView`
+  (`pullS`, `pullD`, `pullBoxS`) assume no witnesses.  With arrow witnesses:
+  - In a `□` view no witness is opened, so every witness can go to `WitE.absent`; Ok and Coh's
+    witness clauses hold.  The composite needs only `Subst.SimT` (`Term.subst_comp_sig` asks
+    `SimT`, not `Sim`), so the absent entries cost nothing in "kept along the edge gives it back".
+  - In `z`'s `◇` view, `z` is an **opened** witness (`z.dia` declared), and `Coh.opened` asks
+    `θ(z.dia) = (θ.wit z).optBody _` as an equation.  So `z`'s image must be a witness term on the
+    lifted root's witness whose body is `z.dia`'s image.  For the view tuple
+    (`x : ◇(Z × items)`): `z ↦ .tm x (η(x.dia.fst))` and `z.dia ↦ .tm (η(x.dia.fst))`, the term
+    form forced by the equation, exactly as in A2.  For both lifts (`x` lifted to `η z`):
+    `z ↦ .ren x`, `z.dia ↦ .ren x.dia`.  Every other witness goes to `.absent`.
+  - So 4d-C needs an arrow-witness layer of pull-backs (`GViewA`, as `GViewK` for `keepOpt`).  The
+    composite's argument at `z.dia` and at the items is `GViewSubst`'s, since witness entries
+    leave terms alone.
+* **Build plan.**
+  1. *Network:* `liftE` with arrow witnesses (`liftChild` grows by `r` for a `◇`-lift, `setFwd`
+     with `fw` extended); the seed read by `eSW`; `glift_consistentW` (steps 1-3 above);
+     `Good` preserved through the lift (as §12.57 (D)'s `realF`).
+  2. *Pull-backs:* `GViewA` (witness entries; the opened witness `z` by term entries).
+  3. *The law:* `oakeep_edge`, `oakeepLift_path`, `oa_keepLift` (OGLift's for `oaden` along
+     `pTrA`).
+  4. *Scope:* `OAWeak` deleted; `OptSys` loses `four_noFSA`, so it is `Opt` on alone.  With `◇⁰`,
+     every system with B and 5 off is then complete.
+
+  About 1 300-2 400 lines.

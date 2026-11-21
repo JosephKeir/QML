@@ -1058,4 +1058,9 @@ x.keep under keepOpt needs collapse 0 ∘ shift 0 = id on terms), then the rest 
   ◇ case by INDUCTION ON THE PATH: og_eqH_edge = four_box + edge transfer, ogfaith_dia_self = M2's
   argument over BWorld), QML_v12m_OGRet (og_posRet_rden, og_necRet_rden), ogmodel's strong-T
   laws, OGWeak DELETED, OptSys has only four_noFSA (4d-C); KT4AllOpt named.  ~750 lines.
-  NEXT 4d-C: redo its paper check in detail, then build.
+  COMMITTED d768886.  4d-C CHECKED IN DETAIL (docs §12.58 '4d-C checked'): passes, no new rule;
+  seed never mentions m's witness (insert hides it); ◇-lift: child grows by witness root r,
+  consistency by fillWit + WFF.split/Proof.split + seed (lemma to write: eSW commutes with the
+  witness substitutions); FINDING: pull-backs need an arrow-witness layer GViewA (z opened in its
+  ◇ view: Coh.opened forces z -> .tm x (η x.dia.fst); other witnesses -> absent; composite needs
+  only SimT).  Plan: network lift, GViewA, oa_keepLift, OptSys = Opt alone.  1.3k-2.4k lines.
