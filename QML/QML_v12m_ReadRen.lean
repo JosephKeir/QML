@@ -21,10 +21,7 @@ namespace V12M
 
 set_option linter.unusedSectionVars false
 
--- `NoFourO` is a scope assumption (4 off with `Opt`, until 4c), asked of every declaration
-set_option linter.unusedSectionVars false
-
-variable [ModalSys] [ModalSys.NoFourO]
+variable [ModalSys]
 
 namespace Subst
 
@@ -62,12 +59,7 @@ theorem optAbs (hO : ModalSys.Opt = true) (h : ModalSys.Opt = false) : False := 
   rw [hO] at h
   cases h
 
-theorem keepOnly_false (_hO : ModalSys.Opt = true) : ModalSys.keepOnly = false := by
-  cases hk : ModalSys.keepOnly
-  · rfl
-  · exact absurd (ModalSys.keepOnly_flags hk).2 (by rw [ModalSys.NoFourO.noFour]; decide)
-
-theorem readRen_box (hO : ModalSys.Opt = true) {k : ℕ} {Γ : Ctx} {θ : Subst σ Δ}
+theorem readRen_box (_hO : ModalSys.Opt = true) {k : ℕ} {Γ : Ctx} {θ : Subst σ Δ}
     (hp : ReadRen νc νd k Γ θ) : ReadRen νc νd (k + 1) Γ.boxIn θ.box := by
   refine readRen_of fun v T _ hv => ?_
   match v with
@@ -76,9 +68,11 @@ theorem readRen_box (hO : ModalSys.Opt = true) {k : ℕ} {Γ : Ctx} {θ : Subst 
       rw [VarSymb.readNames_level_succ rfl, VarSymb.readNames_level_succ rfl, at_nonproj _ rfl]
       have h := (hp u _ hu).unbox
       change SubE.Sim T _ (.ren (u.readNames νd k).inner) at h
-      rwa [VarSymb.inner_box (keepOnly_false hO)] at h
+      rwa [VarSymb.inner_box (Ctx.boxIn_box hv).1] at h
   | .step u .keep =>
-      exact (ModalSys.NoFourO.absurd (Ctx.boxIn_keep hv).1).elim
+      obtain ⟨hF, hu, hk⟩ := Ctx.boxIn_keep hv
+      rw [VarSymb.readNames_level_succ rfl, VarSymb.readNames_level_succ rfl, at_nonproj _ rfl]
+      exact (hp u _ hu).keepE' hF hk
   | .root _ => cases hv
   | .step _ .fst => cases hv
   | .step _ .snd => cases hv
@@ -86,14 +80,14 @@ theorem readRen_box (hO : ModalSys.Opt = true) {k : ℕ} {Γ : Ctx} {θ : Subst 
   | .step _ .here => cases hv
   | .step _ .at => cases hv
 
-theorem readRen_dia (hO : ModalSys.Opt = true) {k : ℕ} {Γ : Ctx} {θ : Subst σ Δ}
+theorem readRen_dia (_hO : ModalSys.Opt = true) {k : ℕ} {Γ : Ctx} {θ : Subst σ Δ}
     (hp : ReadRen νc νd k Γ θ) {x : VarSymb}
     (hw : (θ.at (x.readNames νc k)).idxAlong [] = x.readNames νd k) :
     ReadRen νc νd (k + 1) (Γ.diaIn x) (θ.dia (x.readNames νc k) (x.readNames νd k)) := by
   refine readRen_of fun v T _ hv => ?_
   match v with
   | .step u .dia =>
-      obtain ⟨-, rfl, hv⟩ := Ctx.diaIn_dia hv
+      obtain ⟨hk, rfl, hv⟩ := Ctx.diaIn_dia hv
       cases hx : Γ.ref u with
       | none => rw [hx] at hv; cases hv
       | some U =>
@@ -105,23 +99,30 @@ theorem readRen_dia (hO : ModalSys.Opt = true) {k : ℕ} {Γ : Ctx} {θ : Subst 
             (θ.at (u.readNames νc k)).diaBody (u.readNames νd k) else SubE.hide)
             ((SubE.ren (u.readNames νd k)).diaBody (u.readNames νd k))
           rw [if_pos rfl]
-          exact (hp u _ hx).diaBody (by keepopt_off) hw
+          exact (hp u _ hx).diaBody hk hw
   | .step u .box =>
       have hu := Ctx.boxIn_step_box (Γ := Γ) hv
       rw [VarSymb.readNames_level_succ rfl, VarSymb.readNames_level_succ rfl, at_nonproj _ rfl]
       have h := ((hp u _ hu).unbox).mono (Ctx.le_boxIn_diaIn Δ (x.readNames νd k))
       change SubE.Sim T _ (.ren (u.readNames νd k).inner) at h
-      rwa [VarSymb.inner_box (keepOnly_false hO)] at h
+      rwa [VarSymb.inner_box (Ctx.boxIn_box (Γ := Γ) hv).1] at h
   | .step u .keep =>
-      exact (ModalSys.NoFourO.absurd (Ctx.boxIn_keep (Γ := Γ) hv).1).elim
+      obtain ⟨hF, hu, hk⟩ := Ctx.boxIn_keep (Γ := Γ) hv
+      rw [VarSymb.readNames_level_succ rfl, VarSymb.readNames_level_succ rfl, at_nonproj _ rfl]
+      exact ((hp u _ hu).keepE' hF hk).mono (Ctx.le_boxIn_diaIn Δ (x.readNames νd k))
   | .root _ => cases hv
   | .step _ .fst => cases hv
   | .step _ .snd => cases hv
   | .step _ .here => cases hv
-  | .step _ .at =>
-      have := (Ctx.diaIn_at hv).1
-      rw [show ModalSys.keepOpt = false by keepopt_off] at this
-      cases this
+  | .step u .at =>
+      obtain ⟨hk, rfl, hxX⟩ := Ctx.diaIn_at hv
+      rw [VarSymb.readNames_at_succ, VarSymb.readNames_at_succ, VarSymb.readNames_level_succ rfl,
+        VarSymb.readNames_level_succ rfl, at_nonproj _ rfl]
+      change SubE.Sim T (if h : ModalSys.keepOpt = true ∧
+          VarSymb.step (x.readNames νc k) .keep = VarSymb.step (x.readNames νc k) .keep then
+        (θ.at (x.readNames νc k)).keptAt h.1 (x.readNames νd k) else .hide) _
+      rw [dif_pos ⟨hk, rfl⟩]
+      exact (hp x _ hxX).keptAt hk hw
 
 end Subst
 
@@ -206,8 +207,43 @@ theorem WFF.readNames_eqH (hO : ModalSys.Opt = true) {ν : VarSymb → Option Va
       rw [WFF.readNames_eqH hO hν h.boxIn hs.boxIn A]
       rfl
   | k, Γ₁, Γ₂, _, h, hs, .VTypeDia A, .dia x _, .dia x' _, .diatm _ hx t, .diatm _ hx' s => by
-      obtain ⟨X, hX⟩ := Ctx.boxIn_wit_of hO hx
-      obtain ⟨X', hX'⟩ := Ctx.boxIn_wit_of hO hx'
+    by_cases hk : ModalSys.keepOpt = true
+    · -- under T and 4 with `Opt`: the kept objects' identity views (`eqH_diaT`)
+      obtain ⟨X, hX⟩ := Ctx.boxIn_witT_keep hk hx
+      obtain ⟨X', hX'⟩ := Ctx.boxIn_witT_keep hk hx'
+      have hX'' : (Γ₁.boxIn.optInT (.step x .keep)).witT (.step x' .keep) = some X' :=
+        (Ctx.le_optInT _ _).witT hX'
+      have H : Ctx.ReadsNames ν (k + 1)
+          ((Γ₁.boxIn.optInT (.step x .keep)).optInT (.step x' .keep))
+          ((Γ₂.boxIn.optInT (.step (x.readNames ν k) .keep)).optInT
+            (.step (x'.readNames ν k) .keep)) :=
+        (h.boxIn.optInT hX).optInT hX''
+      have hxc : ∃ Y, Γ₂.ref (x.readNames ν k) = some (.VTypeDia Y) :=
+        hx.imp fun _ hY => h x _ hY
+      have hxc' : ∃ Y, Γ₂.ref (x'.readNames ν k) = some (.VTypeDia Y) :=
+        hx'.imp fun _ hY => h x' _ hY
+      have ht : Term.readNames H (Term.mono (Ctx.le_optInT _ _)
+            (Term.mono (Ctx.le_diaIn_optInT hk _ x) t)) =
+          Term.mono (Ctx.le_optInT _ _)
+            (Term.mono (Ctx.le_diaIn_optInT hk _ (x.readNames ν k))
+              (Term.readNames (h.diaIn x) t)) := by
+        rw [Term.mono_mono, Term.mono_mono, Term.readNames_mono (h.diaIn x) H _
+          ((Ctx.le_diaIn_optInT hk _ _).trans (Ctx.le_optInT _ _))]
+      have hs' : Term.readNames H (Term.mono ((Ctx.le_optInT _ _).optInT _)
+            (Term.mono (Ctx.le_diaIn_optInT hk _ x') s)) =
+          Term.mono ((Ctx.le_optInT _ _).optInT _)
+            (Term.mono (Ctx.le_diaIn_optInT hk _ (x'.readNames ν k))
+              (Term.readNames (h.diaIn x') s)) := by
+        rw [Term.mono_mono, Term.mono_mono, Term.readNames_mono (h.diaIn x') H _
+          ((Ctx.le_diaIn_optInT hk _ _).trans ((Ctx.le_optInT _ _).optInT _))]
+      rw [eqH_diaT hO hk hx hx' t s]
+      change WFF.box (WFF.imp (WFF.or _ _) (WFF.optx hO .ident _ _ (WFF.optx hO .ident _ _
+        (WFF.readNames hν H _ (eqH hO A _ _))))) = _
+      rw [WFF.readNames_eqH hO hν H _ A, ht, hs']
+      exact (eqH_diaT hO hk _ _ _ _).symm
+    have hk : ModalSys.keepOpt = false := Bool.eq_false_iff.mpr hk
+    · obtain ⟨X, hX⟩ := Ctx.boxIn_wit_of hO hx hk
+      obtain ⟨X', hX'⟩ := Ctx.boxIn_wit_of hO hx' hk
       have H : Ctx.ReadsNames ν (k + 1) ((Γ₁.boxIn.optIn x).optIn x')
           ((Γ₂.boxIn.optIn (x.readNames ν k)).optIn (x'.readNames ν k)) :=
         (h.boxIn.optIn hX).optIn ((Ctx.le_optIn _ x).wit _ _ hX')
@@ -216,22 +252,22 @@ theorem WFF.readNames_eqH (hO : ModalSys.Opt = true) {ν : VarSymb → Option Va
       have hxc' : ∃ Y, Γ₂.ref (x'.readNames ν k) = some (.VTypeDia Y) :=
         hx'.imp fun _ hY => h x' _ hY
       have ht : Term.readNames H (Term.mono (Ctx.le_optIn _ x')
-            (Term.mono (Ctx.le_diaIn_boxIn_optIn' hO hx) t)) =
+            (Term.mono (Ctx.le_diaIn_boxIn_optIn' hO hx hk) t)) =
           Term.mono (Ctx.le_optIn _ (x'.readNames ν k))
-            (Term.mono (Ctx.le_diaIn_boxIn_optIn' hO hxc) (Term.readNames (h.diaIn x) t)) := by
+            (Term.mono (Ctx.le_diaIn_boxIn_optIn' hO hxc hk) (Term.readNames (h.diaIn x) t)) := by
         rw [Term.mono_mono, Term.mono_mono, Term.readNames_mono (h.diaIn x) H _
-          ((Ctx.le_diaIn_boxIn_optIn' hO hxc).trans (Ctx.le_optIn _ _))]
+          ((Ctx.le_diaIn_boxIn_optIn' hO hxc hk).trans (Ctx.le_optIn _ _))]
       have hs' : Term.readNames H (Term.mono ((Ctx.le_optIn _ x).optIn x')
-            (Term.mono (Ctx.le_diaIn_boxIn_optIn' hO hx') s)) =
+            (Term.mono (Ctx.le_diaIn_boxIn_optIn' hO hx' hk) s)) =
           Term.mono ((Ctx.le_optIn _ (x.readNames ν k)).optIn (x'.readNames ν k))
-            (Term.mono (Ctx.le_diaIn_boxIn_optIn' hO hxc') (Term.readNames (h.diaIn x') s)) := by
+            (Term.mono (Ctx.le_diaIn_boxIn_optIn' hO hxc' hk) (Term.readNames (h.diaIn x') s)) := by
         rw [Term.mono_mono, Term.mono_mono, Term.readNames_mono (h.diaIn x') H _
-          ((Ctx.le_diaIn_boxIn_optIn' hO hxc').trans ((Ctx.le_optIn _ _).optIn _))]
-      rw [eqH_dia hO hx hx' t s]
+          ((Ctx.le_diaIn_boxIn_optIn' hO hxc' hk).trans ((Ctx.le_optIn _ _).optIn _))]
+      rw [eqH_dia hO hx hx' t s hk]
       change WFF.box (WFF.imp (WFF.or _ _) (WFF.optx hO .arrow _ _ (WFF.optx hO .arrow _ _
         (WFF.readNames hν H _ (eqH hO A _ _))))) = _
       rw [WFF.readNames_eqH hO hν H _ A, ht, hs']
-      exact (eqH_dia hO _ _ _ _).symm
+      exact (eqH_dia hO _ _ _ _ hk).symm
 
 
 /-! ## At level 0: the fresh root sent to the name -/

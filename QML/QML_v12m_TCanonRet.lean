@@ -258,7 +258,7 @@ theorem WFF.subst_necHyp_single (hT : ModalSys.T = true) (hO : ModalSys.Opt = tr
       (Subst.single (.free c₀) e) := Subst.coh_single hc₀ h rfl
   have hat : (Subst.single (.free c₀) e).at (.root (.free c₀)) = e := Subst.at_single_root _ _
   have hcol : (VarSymb.root (.free c)).inner.collapse 0 = .step (.root (.free c)) .here := by
-    rw [VarSymb.inner_box (Subst.keepOnly_false hO)]
+    rw [VarSymb.inner_box (by simp [ModalSys.keepOnly, ModalSys.NoFourO.noFour])]
     simp [VarSymb.collapse, Step.isProj]
   have hat₁ : (Subst.single (.free c₀) e).at (.step (.root (.free c₀)) .here) =
       .tm (Term.collapse (Ctx.collapses_boxIn_self hT Γ')
@@ -318,7 +318,7 @@ theorem necRet_rden (hT : ModalSys.T = true) (hTS : ModalSys.TStrong = true) (w 
   obtain ⟨i, a, t, rfl⟩ := ho
   obtain ⟨i', hi, c, hc, hmem⟩ := exists_necHyp hO hT hTS w i t
   have hcol : (VarSymb.root (.free c)).inner.collapse 0 = .step (.root (.free c)) .here := by
-    rw [VarSymb.inner_box (Subst.keepOnly_false hO)]
+    rw [VarSymb.inner_box (by simp [ModalSys.keepOnly, ModalSys.NoFourO.noFour])]
     simp [VarSymb.collapse, Step.isProj]
   refine ⟨_, definableO_rden (Ctx.Le.refl _) (Term.eta (.root (.free c)) (.VTypeBox A) hc), ?_⟩
   refine (rdenO_boxtm_self (Ctx.Le.refl _) _ (SuccO.selfArr hT w) (Nat.sub_self _)).trans ?_
