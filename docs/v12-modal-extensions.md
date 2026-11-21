@@ -20922,3 +20922,29 @@ declarations `witAt u X`; identity openings are impossible.  Read against the co
   item: move those generic lemmas out of OGFlat into a file of their own.
 * *Next, piece 6:* the normal form `oanf` and the assembly (as OGFlat's `ognf`, `complete_core`,
   `complete_openings`, `completenessOG_presented`), then piece 7, the `Opt` dispatch.
+* Pieces 1-5 committed b55f40a.
+
+**§12.57, step 5, piece 6 built (2026-11-21, uncommitted): completeness for K4 and KD4 with `◇⁰`
+in every presented context.**  `QML_v12m_OAFlat`:
+* *Chains under arrow openings:* `WitE.isWit_wit_of_comp`; `sim_optIn_of`; ⭐`Pair.WitFacts`,
+  `Pair.witFacts` (every fact pushing a pair under a witness's view needs — its entries there are
+  witnesses, landing at the image, out-and-back is the witness — derived from the pair's own `sim`
+  and `simId` by `Sim.isWit`, `Sim.idx`, `isWit_comp`, `idxAlong_comp`); ⭐`Pair.optIn`,
+  `Chain.optIn`.
+* *Several openings:* `Ctx.OptEffA` (each opening at a witness), `.mono`,
+  `Ctx.le_boxIn_optIn_diaIn` (the converse of `le_diaIn_boxIn_optIn`), `optIn_of_decl`,
+  `optIns_decl`, `chain_wit_diaIdx`, `OptChainA`, ⭐`chainOptIns` (as `chainOptInTs`).
+* *World languages:* `ctxOfE_wit_none`, `ctxOfE_wit_rootE`, ⭐`hpre_optIns`, `Ctx.optIns_root`,
+  `presentedOptIns'`, `RenOutA`, ⭐`renChainA` (by `pairAtRootA`, the opening matched as a root).
+* *The normal form:* `OANF`, ⭐`boxChainA` (with `gpairW`), `OANF.rootFresh`, ⭐`oanf` (roots,
+  witness declarations by `Chain.addWit` and `addWit_optIns_comm`, `□` views, `◇_x` views as the
+  `□` view opened at `x`, arrow openings to the list; identity openings absurd, T off).
+* *The assembly:* `complete_coreA`, `complete_openingsA` (route 2, `complete_optIn`),
+  ⭐`completenessOA_presented`, ⭐`provable_iff_validOA_presented`, `model_existenceOA_ctxOf`,
+  `model_existence_openingsA`, ⭐`model_existenceOA`, ⭐`strong_completenessOA`,
+  ⭐`compactnessOA` — 4 with arrow witnesses (so T off), D in either strength, strong 4 off,
+  every well-formed presentation (`CtxExpr.Wf`), validity in every environment respecting its
+  identity contents (`ValidO`).
+* `OAFlat` replaces `OACompleteness`, `FlatWit`, `GPairW` and `FlatOpenA` in `TOP`.
+* *Next, piece 7:* the `Opt` dispatch (`OptSys` extended to 4 with `keepOpt` off;
+  `ModalSys.K4Opt`, `KD4Opt`, `KDS4Opt`).

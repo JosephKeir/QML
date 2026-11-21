@@ -1010,4 +1010,6 @@ x.keep under keepOpt needs collapse 0 ∘ shift 0 = id on terms), then the rest 
   main check), 6 normal form oanf + assembly, 7 Opt dispatch (K4Opt/KD4Opt).  ~1.5k-3k lines.
   PIECES 1-5 BUILT (uncommitted): BFlat witness components; FlatWit (Pair/Chain.addWit); GPairW;
   OpenA (complete_optIn); FlatOpenA (pairAtRootA: MAIN CHECK PASSED).  OGFlat lifted to binders.
-  NEXT piece 6: oanf + assembly (completenessOA_presented etc.), then 7 Opt dispatch.
+  Pieces 1-5 COMMITTED b55f40a.  PIECE 6 BUILT (uncommitted): OAFlat (Pair.optIn via witFacts,
+  chainOptIns, renChainA, oanf; completenessOA_presented, model_existenceOA, strong
+  completeness, compactness — every presented context).  NEXT piece 7: Opt dispatch.
