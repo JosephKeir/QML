@@ -1030,3 +1030,7 @@ x.keep under keepOpt needs collapse 0 ∘ shift 0 = id on terms), then the rest 
   identity witness, so Coh's hopenT forces the pull-back's image of z.keep to be an identity
   witness: D-H3 (both lifts) fine as a renaming; view tuple alone needs a term entry (◇_{x.keep}
   x.keep.keep.at.fst).  NEXT: paper-check that candidate, then A2.
+  COMMITTED 8428fa1.  A2 PAPER CHECK PASSED (docs §12.58 'A2 on paper'): view tuple over
+  z.content; pull-back z.keep -> tm (◇_{x.keep} η(x.keep.keep.at.fst)), z.keep.at -> tm η(x.keep.at.fst),
+  items -> x.keep.at.snd.k; hopenT by collapse_eta; composite is η(z.keep); D-H3 a renaming
+  (z.keep -> x.keep).  NEXT: build A2 (5 steps, ~500-900 lines).

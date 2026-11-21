@@ -21078,3 +21078,42 @@ them.  Four cells, three of them ports of a construction that already works:
     `Sim` proof of "kept along the edge gives it back" must go through η for that entry.
   - To settle on paper before coding A2: the candidate's `hopenT` instance, and whether the view
     tuple should drop `z.keep` from its items.
+
+**§12.58, A2 on paper: the `◇`-lift under T + 4 with `◇⁰` (2026-11-21, paper).  Passes; no new
+rule.**  Notation: the child's `◇_z` view `Γ_c := (ctxOfE l).diaIn z` (keepOpt: its `□` view's
+kept items, among them `z.keep : ◇Z`, and the identity content `z.keep.at : Z`); the parent's
+`◇_x` view `Δ := Γ_p.diaIn x` (content `x.keep.at`).  `Subst.Coh`'s identity clauses bite only
+where `.at` is declared, so in `Γ_c` only at `z.keep`, and in `Δ` the only admissible image index
+is `x.keep`.
+* *The view tuple, uniform:* `◇_z ⟨η z.content, items⟩` (`VarSymb.content`, `Ctx.ref_diaIn_content`).
+  Under keepOpt the items keep `z.keep`'s slot, unused by the pull-back, so `itemsTy (boxItems l)`
+  stays as it is.
+* *The pull-back (`◇`-lift alone), `x : ◇(Z × items)`:*
+  - `z.keep ↦ .tm (◇_{x.keep} η(x.keep.keep.at.fst))`, a possible term with witness `x.keep`;
+  - `z.keep.at ↦ .tm (η (x.keep.at.fst))` (a term, since `hopenT` is an equation);
+  - every other item `↦ .ren (x.keep.at.snd.k)`.
+  - *`hopenT` at `z.keep`:* `atBody x.keep` of the possible term collapses its body
+    (`collapses_diaIn_optInT`: `x.keep.keep.at ↦ x.keep.at`) to `η(x.keep.at.fst)` over the identity
+    view, which is `θ(z.keep.at)` moved there (`Term.collapse_eta`, `Term.mono_eta`).
+  - *`hopenToT`:* `Δ.witT x.keep = Z × items` with `x.keep.at` declared.
+  - *`hvis`:* `pullIdx` defined by the entries (`Ann.idxAt_eta`; at `z.keep.at.q` both clauses
+    agree by `idxAlong_atBody`).
+* *The composite (kept along the edge, the edge sending `x.keep` to the view tuple) is η:*
+  - at `z.keep`: shift to `◇_{x.keep.keep} η(x.keep.keep.keep.at.fst)`; the edge's `keepE` of the
+    tuple is `◇_{z.keep} ⟨η z.keep.keep.at, items'⟩`, so the body becomes `η(z.keep.keep.at)`, and
+    the whole is `η(z.keep)`, `Sim` to `.ren z.keep` (`.ren_eta`);
+  - at `z.keep.at`: `η(x.keep.keep.at.fst) ↦ η(z.keep.at)`;
+  - at the items: as now.
+* *Both lifts (D-H3, `pullD`), `x : ◇Z` lifted to `η z`:* `z.keep ↦ .ren x.keep`,
+  `z.keep.at ↦ .ren x.keep.at` (`atBody` of a renaming is the image's `.at`), the other items through
+  the `□` tuple's root.  A renaming, as now.
+* *The model side* is `gkeep_edge`'s `◇` case for `ogden` (`ogden_boxtm_path` along `[c]`, the
+  path translation being the substitution the syntactic lemma speaks of).
+* **Build plan:**
+  1. `viewTuple` over `z.content`, with no `hk`.
+  2. `pullS`/`pullIdx` and `pullD`/`pullDIdx` with a `keepOpt` branch; `ok`/`coh`.
+  3. `subst_shift_pullS`, `subst_shift_pullD` for both branches (the `Sim` at `z.keep` by η).
+  4. `ViewTuple*` sections off `NoOpt`.
+  5. `ogkeep_edge`'s `◇` case; `OGWeak` loses `noFSW`, `OptSys` loses `four_noFSWT`.
+
+  About 500-900 lines.
