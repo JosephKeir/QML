@@ -39,8 +39,9 @@ theorem GNetSt.realF_fcl_root (hF : ModalSys.Four = true) (N : GNetSt σ) :
         nextE N.src.l (N.fcl []) :: N.fcl []
       else N.fcl [] := by
   simp only [GNetSt.realF]
-  split_ifs
+  split_ifs with h hw
   · simp only [GNetSt.setFwd, Function.update_self]
+  · exact absurd ModalSys.arrowWit_false hw
   · simp only [GNetSt.setFwd, Function.update_self]
   · rfl
 

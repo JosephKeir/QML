@@ -400,6 +400,7 @@ theorem NamesInj.realF (hF : ModalSys.Four = true) (hN : N.Good)
       simp only [GNetSt.realF]
       split_ifs
       · exact (hI.setSt _ _).setLoop
+      · exact hI
       · exact (hI.setSt _ _).setLoop
       · exact hI
   | c :: p =>
@@ -562,7 +563,8 @@ theorem NamesInj.lift
     (hI : N.NamesInj) {k : Node} (hk : N.Live k) (o : LTerm σ) : (N.lift hF k o).NamesInj := by
   match k, o with
   | [], ⟨l, T, a, t⟩ =>
-      simp only [GNetSt.lift]
+      rw [GNetSt.lift_eq]
+      simp only [GNetSt.liftE]
       split_ifs
       · intro c p hl
         rw [live_setFwd, live_setSt, live_withSrc] at hl
@@ -570,7 +572,8 @@ theorem NamesInj.lift
         exact hI c p hl
       all_goals exact hI
   | c :: p, ⟨l, T, a, t⟩ =>
-      simp only [GNetSt.lift]
+      rw [GNetSt.lift_eq]
+      simp only [GNetSt.liftE]
       split_ifs with hcl h hl hv
       · obtain ⟨z, T', hz, he, hnk⟩ := hv.2 hV
         obtain ⟨-, h2⟩ := Sigma.mk.inj he

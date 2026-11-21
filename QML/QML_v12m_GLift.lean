@@ -798,6 +798,7 @@ def AxOk {l : List Entry} (M : Set (WFF σ (ctxOfE l) 0)) : Prop :=
   (∀ ψ : WFF σ Ctx.empty 0, NecThm ψ → ψ.closed (ctxOfE l) ∈ M) ∨
     WFF.box (Γ := ctxOfE l) .bot ∈ M
 
+omit [ModalSys.NoArrowWit] in
 /-- Growing keeps them. -/
 theorem AxOk.grow {t t' : GNodeSt σ} (hg : GGrows t t') (h : AxOk t.M) : AxOk t'.M := by
   rcases h with h | h
@@ -806,6 +807,7 @@ theorem AxOk.grow {t t' : GNodeSt σ} (hg : GGrows t t') (h : AxOk t.M) : AxOk t
     rwa [WFF.mono_mono] at this
   · exact Or.inr (hg.sub _ h)
 
+omit [ModalSys.NoArrowWit] in
 /-- A necessitated closed sentence's necessity is in every maximal consistent theory. -/
 theorem mem_box_of_necThm {l : List Entry} {M : Set (WFF σ (ctxOfE l) 0)}
     (hM : Theory.IsMCS M) {ψ : WFF σ Ctx.empty 0} (h : NecThm ψ) :
@@ -835,9 +837,12 @@ theorem FwdData.axOk {tp tk : GNodeSt σ} {k : Option VarSymb} {cl : List Entry}
   have ht := htr _ hm
   rwa [WFF.subst_mono_empty _ (Ctx.empty_le (ctxOfE tk.l))] at ht
 
+omit [ModalSys.NoArrowWit] in
 /-- ⭐**Weak B gives them at any world** (`Proof.closed_T`). -/
 theorem axOk_of_B (hB : ModalSys.B = true) (hF : ModalSys.Four = true) {l : List Entry}
     {M : Set (WFF σ (ctxOfE l) 0)} (hM : Theory.IsMCS M) : AxOk M := by
+  haveI : ModalSys.NoArrowWit :=
+    ModalSys.noArrowWit_of (by simp [ModalSys.arrowWit, ModalSys.noOpt_of_B hB])
   by_cases hb : WFF.box (Γ := ctxOfE l) .bot ∈ M
   · exact Or.inr hb
   refine Or.inl fun ψ hψ => hM.closed ⟨[(WFF.box (Γ := ctxOfE l) .bot).neg,

@@ -99,6 +99,7 @@ theorem LiftEntOk.realF (hL : N.LiftEntOk hF) (k : Node) : (N.realF hF k).LiftEn
       simp only [GNetSt.realF]
       split_ifs
       · exact (hL.setSt _ _).setFwd _ _ fun v e he hk => hL _ _ e (gloopMap_inr he) hk
+      · exact hL
       · exact (hL.setSt _ _).setFwd _ _ fun v e he hk => hL _ _ e (grealMap_inr he) hk
       · exact hL
   | c :: p =>
@@ -127,7 +128,8 @@ theorem LiftEntOk.lift (hL : N.LiftEntOk hF) (k : Node) (o : LTerm σ) :
     (N.lift hF k o).LiftEntOk hF := by
   match k, o with
   | [], ⟨l, T, a, t⟩ =>
-      simp only [GNetSt.lift]
+      rw [GNetSt.lift_eq]
+      simp only [GNetSt.liftE]
       split_ifs with hcl
       · intro k' v e he hk
         by_cases hk' : k' = []
@@ -137,7 +139,8 @@ theorem LiftEntOk.lift (hL : N.LiftEntOk hF) (k : Node) (o : LTerm σ) :
           exact hL k' v e he fun h => absurd h hk'
       all_goals exact hL
   | c :: p, ⟨l, T, a, t⟩ =>
-      simp only [GNetSt.lift]
+      rw [GNetSt.lift_eq]
+      simp only [GNetSt.liftE]
       split_ifs with hcl h hl hv
       · refine ((hL.setSt _ _).setSt _ _).setFwd _ _ fun v e he hk => ?_
         match v, he with

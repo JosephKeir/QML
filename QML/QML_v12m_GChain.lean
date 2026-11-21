@@ -15,11 +15,9 @@ For the chain `gnet hF M₀` (as B's `BFair`):
 
 namespace V12M
 
--- The network translates views into flat languages, which have no witnesses: `NoArrowWit` is a
--- scope assumption (no arrow witnesses: `Opt` off, or T and 4 with it; docs §12.55, §12.56)
 set_option linter.unusedSectionVars false
 
-variable [ModalSys] [ModalSys.NoArrowWit]
+variable [ModalSys]
 
 namespace GArrow
 
@@ -148,7 +146,7 @@ theorem henk_negAll {n : ℕ} {s : Node} (hs : (gnet hF M₀ n).Live s) {A : Var
 /-! ## Children -/
 
 /-- ⭐Every failing `□φ` of a node's theory eventually has a child refuting `φ`. -/
-theorem child_box {n : ℕ} {s : Node} (hs : (gnet hF M₀ n).Live s)
+theorem child_box [ModalSys.NoArrowWit] {n : ℕ} {s : Node} (hs : (gnet hF M₀ n).Live s)
     {ψ : WFF σ (ctxOfE ((gnet hF M₀ n).st s).l).boxIn 0}
     (hψ : WFF.box ψ ∉ ((gnet hF M₀ n).st s).M) :
     ∃ m, n ≤ m ∧ ∃ (hsuf : ((gnet hF M₀ n).st s).l <:+ ((gnet hF M₀ m).st s).l)
@@ -171,23 +169,25 @@ theorem child_box {n : ℕ} {s : Node} (hs : (gnet hF M₀ n).Live s)
   have hM := (good_gnet hF hM₀ m).mcs s hlm
   have hnin : WFF.mono (ctxOfE_le_of_suffix hsuf) (.box ψ) ∉ ((gnet hF M₀ m).st s).M := fun h =>
     hψ (mem_of_mono_mem _ ((good_gnet hF hM₀ n).mcs s hs) hM hg.sub h)
-  obtain ⟨hS, -⟩ := complete_spec (gchild_consistent hF hM (kContent_none _ .VTypeOne)
+  obtain ⟨hS, -⟩ := complete_spec (gchild_consistentW hF hM .VTypeOne
     (GNetSt.kDia_neg_of_not_box hM hnin))
   have hst : gnet hF M₀ (m + 1) = (gnet hF M₀ m).newChild s none
       ⟨childE ((gnet hF M₀ m).st s).l none .VTypeOne, complete
-        (GNetSt.childSeed hF ((gnet hF M₀ m).st s).l ((gnet hF M₀ m).st s).M
-          (kContent_none _ .VTypeOne) (WFF.mono (ctxOfE_le_of_suffix hsuf).boxIn ψ).neg)⟩
+        (GNetSt.childSeedW hF ((gnet hF M₀ m).st s).l ((gnet hF M₀ m).st s).M
+          .VTypeOne (WFF.mono (ctxOfE_le_of_suffix hsuf).boxIn ψ).neg)⟩
       (ofRen (gchildMap ((gnet hF M₀ m).st s).l none)) (birthWit ((gnet hF M₀ m).st s).l) := by
     rw [gnet_succ_of hF hs']
     simp only [GNetSt.applyOp, if_pos hlm, GNetSt.mkChild, dif_pos hsuf, if_neg hnin]
-  refine ⟨m, hnm, hsuf, _, GNetSt.not_live_new s, ?_, ?_, ?_, ?_, ?_, hS (Or.inl rfl)⟩
+  refine ⟨m, hnm, hsuf, _, GNetSt.not_live_new s, ?_, ?_, ?_, ?_, ?_,
+    by rw [← GNetSt.gchildArrowW_eq]; exact hS (Or.inl rfl)⟩
   · rw [hst]
     exact (GNetSt.live_newChild hlm _ _ _ _ _).mpr (Or.inr rfl)
   all_goals rw [hst]; exact Function.update_self _ _ _
 
 /-- ⭐Every true `◇_x φ` of a node's theory eventually has a child in the extent of `x` where
     `φ` holds. -/
-theorem child_dia {n : ℕ} {s : Node} (hs : (gnet hF M₀ n).Live s) {x : VarSymb}
+theorem child_dia [ModalSys.NoArrowWit] {n : ℕ} {s : Node} (hs : (gnet hF M₀ n).Live s)
+    {x : VarSymb}
     {hx : ∃ X, (ctxOfE ((gnet hF M₀ n).st s).l).ref x = some (.VTypeDia X)}
     {ψ : WFF σ ((ctxOfE ((gnet hF M₀ n).st s).l).diaIn x) 0}
     (hψ : WFF.dia x hx ψ ∈ ((gnet hF M₀ n).st s).M)
@@ -227,7 +227,8 @@ theorem child_dia {n : ℕ} {s : Node} (hs : (gnet hF M₀ n).Live s) {x : VarSy
       (ofRen (gchildMap ((gnet hF M₀ m).st s).l (some x))) (fun _ => 0) := by
     rw [gnet_succ_of hF hs']
     simp only [GNetSt.applyOp, if_pos hlm, GNetSt.mkChild, dif_pos hsuf,
-      dif_pos (show _ ∧ ModalSys.keepOpt = false from ⟨hin, hko⟩)]
+      dif_pos (show _ ∧ ModalSys.keepOpt = false ∧ ModalSys.arrowWit = false from
+        ⟨hin, hko, ModalSys.arrowWit_false⟩)]
     split
     · rename_i X' hX'
       have e : X' = X := by
@@ -247,7 +248,8 @@ theorem child_dia {n : ℕ} {s : Node} (hs : (gnet hF M₀ n).Live s) {x : VarSy
 /-- ⭐**Every liftable term of a child is eventually lifted**: its parent gets a root `r` of the
     term's type, committed along the edge with `r.keep ↦` the term (weakened to the child's
     variables then). -/
-theorem lift_total {n c : ℕ} {p : Node} (hk : (gnet hF M₀ n).Live (c :: p)) {T : VarType}
+theorem lift_total [ModalSys.NoArrowWit] {n c : ℕ} {p : Node} (hk : (gnet hF M₀ n).Live (c :: p))
+    {T : VarType}
     {a : Ann T} (t : Term σ (ctxOfE ((gnet hF M₀ n).st (c :: p)).l) T a)
     (hl : T.liftable = true) (hv : LiftAdm hF ⟨_, T, a, t⟩) (hV : ModalSys.Five = false) :
     ∃ m, n ≤ m ∧
@@ -311,7 +313,7 @@ theorem GNetSt.KeepImage.ext {N N' : GNetSt σ} (h : GNetSt.Ext N N') {k : Node}
     address of a liftable type of a child is eventually named by its edge as a kept item of its
     parent — already, or by the lift of its η-term.  Under T these include the `here` projections
     of kept images: a necessary object's value at the child. -/
-theorem origin_total (hV : ModalSys.Five = true) {n c : ℕ} {p : Node}
+theorem origin_total [ModalSys.NoArrowWit] (hV : ModalSys.Five = true) {n c : ℕ} {p : Node}
     (hk : (gnet hF M₀ n).Live (c :: p)) {z : VarSymb} {T : VarType}
     (hz : (ctxOfE ((gnet hF M₀ n).st (c :: p)).l).ref z = some T) (hl : T.liftable = true) :
     ∃ m, n ≤ m ∧ (gnet hF M₀ (m + 1)).KeepImage (c :: p) z := by

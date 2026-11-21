@@ -359,7 +359,8 @@ theorem hub_lift_total (hM₀ : Theory.IsMCS M₀) (hh : GNetSt.HubOn M₀) {n :
   refine ⟨m, hnm, ?_⟩
   rw [hst]
   generalize (gnet hF M₀ m).catchUp hF [] = N at hb' hcl h₁
-  simp only [GNetSt.lift, if_pos (show N.hb ∧ N.fcl [] = N.src.l from ⟨hb', hcl⟩), dif_pos h₁,
+  rw [GNetSt.lift_eq]
+  simp only [GNetSt.liftE, if_pos (show N.hb ∧ N.fcl [] = N.src.l from ⟨hb', hcl⟩), dif_pos h₁,
     dif_pos hl]
   refine ⟨N.src.l.length, (N.st []).l, h₁, rfl, ?_, rootTyE_new T _, ?_⟩
   · change N.src.l.length < (.decl T :: N.src.l).length

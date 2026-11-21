@@ -1,5 +1,6 @@
 import QML.QML_v12m_GChild
 import QML.QML_v12m_GLoopStep
+import QML.QML_v12m_GRealStepW
 
 /-!
 # QML v12m — the growing tree: networks
@@ -26,11 +27,9 @@ The operations, each preserving `Good`:
 
 namespace V12M
 
--- The network translates views into flat languages, which have no witnesses: `NoArrowWit` is a
--- scope assumption (no arrow witnesses: `Opt` off, or T and 4 with it; docs §12.55, §12.56)
 set_option linter.unusedSectionVars false
 
-variable [ModalSys] [ModalSys.NoArrowWit]
+variable [ModalSys]
 
 namespace GArrow
 
@@ -88,7 +87,7 @@ structure Good : Prop where
   kindRoot : N.kind [] = none
   flags : N.lp → LoopFlags
   /-- The root's self-edge. -/
-  loop : N.lp → LoopData (N.st []) (N.fcl []) (N.fmap [])
+  loop : N.lp → ∀ [ModalSys.NoArrowWit], LoopData (N.st []) (N.fcl []) (N.fmap [])
   /-- ⭐Each node holds the rule's closed sentences, where the lifts are derived from them. -/
   ax : ∀ s, N.Live s → ModalSys.axNeed = true → AxOk (N.st s).M
   srcMcs : N.hb → Theory.IsMCS N.src.M
@@ -132,7 +131,7 @@ theorem live_setSt (N : GNetSt σ) (s : Node) (t : GNodeSt σ) (k : Node) :
 /-- ⭐Growing one live node conservatively preserves the invariants. -/
 theorem Good.setSt (hN : N.Good) {s : Node} {t : GNodeSt σ} (hs : N.Live s)
     (hg : GGrows (N.st s) t) (ht : Theory.IsMCS t.M) : (N.setSt s t).Good := by
-  refine ⟨fun k hk => ?_, fun c p hk => ?_, hN.kindRoot, hN.flags, fun hl => ?_,
+  refine ⟨fun k hk => ?_, fun c p hk => ?_, hN.kindRoot, hN.flags, fun hl _ => ?_,
     fun k hk hn => ?_, hN.srcMcs, fun hb => ?_, hN.excl⟩
   · rw [live_setSt] at hk
     by_cases hks : k = s
@@ -196,7 +195,7 @@ theorem Good.setFwd (hN : N.Good) {c : ℕ} {p : Node} {cl : List Entry}
     (hd : FwdData (N.st p) (N.st (c :: p)) (N.kind (c :: p)) cl f fw) :
     (N.setFwd (c :: p) cl f fw).Good := by
   refine ⟨fun s hs => hN.mcs s ((live_setFwd _ _ _ _ _ s).mp hs), fun c' p' hk' => ?_,
-    hN.kindRoot, hN.flags, fun hl => ?_,
+    hN.kindRoot, hN.flags, fun hl _ => ?_,
     fun s hs hn => hN.ax s ((live_setFwd _ _ _ _ _ s).mp hs) hn,
     hN.srcMcs, fun hb => ?_, hN.excl⟩
   · rw [live_setFwd] at hk'
@@ -222,10 +221,11 @@ theorem Good.setFwd (hN : N.Good) {c : ℕ} {p : Node} {cl : List Entry}
     exact hN.hub hb
 
 /-- Recommitting the root's self-edge with good data preserves the invariants. -/
-theorem Good.setLoop (hN : N.Good) (hl : N.lp) {cl : List Entry} {f : VarSymb → LEnt σ}
+theorem Good.setLoop [ModalSys.NoArrowWit] (hN : N.Good) (hl : N.lp) {cl : List Entry}
+    {f : VarSymb → LEnt σ}
     (hd : LoopData (N.st []) cl f) (fw : VarSymb → ℕ) : (N.setFwd [] cl f fw).Good := by
   refine ⟨fun s hs => hN.mcs s ((live_setFwd _ _ _ _ _ s).mp hs), fun c p hk => ?_, hN.kindRoot,
-    hN.flags, fun _ => ?_, fun s hs hn => hN.ax s ((live_setFwd _ _ _ _ _ s).mp hs) hn,
+    hN.flags, fun _ _ => ?_, fun s hs hn => hN.ax s ((live_setFwd _ _ _ _ _ s).mp hs) hn,
     hN.srcMcs, fun hb => absurd hl (hN.excl hb), hN.excl⟩
   · rw [live_setFwd] at hk
     have := hN.fwd c p hk
@@ -264,9 +264,9 @@ theorem Good.setHub (hN : N.Good) (hb : N.hb) {cl : List Entry} {f : VarSymb →
 /-! ## Realising forward -/
 
 /-- What an edge puts into the child when the parent's next variable, of type `A`, is freshly
-    realised. -/
-noncomputable def grealSet (hF : ModalSys.Four = true) (ts tt : GNodeSt σ) (k : Option VarSymb)
-    (cl : List Entry) (f : VarSymb → LEnt σ) (A : VarType) :
+    realised, without arrow witnesses. -/
+noncomputable def grealSet [ModalSys.NoArrowWit] (hF : ModalSys.Four = true) (ts tt : GNodeSt σ)
+    (k : Option VarSymb) (cl : List Entry) (f : VarSymb → LEnt σ) (A : VarType) :
     Set (WFF σ (ctxOfE (.decl A.gc :: tt.l)) 0) :=
   {φ | ∃ (hle : (ctxOfE (.decl A :: cl)).Le (ctxOfE ts.l)) (hk : KDecl (ctxOfE cl) k)
     (hf : EntOk ((ctxOfE cl).kView k) (ctxOfE tt.l) f)
@@ -275,13 +275,20 @@ noncomputable def grealSet (hF : ModalSys.Four = true) (ts tt : GNodeSt σ) (k :
       φ = gextArrow hF (ctxOfE_fresh (l := cl) le_rfl) (ctxOfE_fresh (l := tt.l) le_rfl) hk hf ψ}
 
 /-- The child grown by committing the parent's next entry: a declaration by its fresh
-    realisation at the `gc` type; a witness root by nothing (`FwdData.wit`). -/
+    realisation at the `gc` type, with arrow witnesses in force its witnesses at their witness
+    roots too (`realE`, `grealSetW`); a witness root by nothing (`FwdData.wit`). -/
 noncomputable def grealStep (hF : ModalSys.Four = true) (ts tt : GNodeSt σ) (k : Option VarSymb)
-    (cl : List Entry) (f : VarSymb → LEnt σ) : GNodeSt σ :=
+    (cl : List Entry) (f : VarSymb → LEnt σ) (fw : VarSymb → ℕ) : GNodeSt σ :=
   match nextE ts.l cl with
-  | .decl A => ⟨.decl A.gc :: tt.l,
-      complete (WFF.mono (ctxOfE_le_append [.decl A.gc] tt.l) '' tt.M ∪
-        grealSet hF ts tt k cl f A)⟩
+  | .decl A =>
+      if hw : ModalSys.arrowWit = true then
+        ⟨realE (.decl A) tt.l,
+          complete (WFF.mono (ctxOfE_le_of_suffix (suffix_realE (.decl A) tt.l)) '' tt.M ∪
+            grealSetW hF ts tt cl f fw A)⟩
+      else
+        haveI : ModalSys.NoArrowWit := ModalSys.noArrowWit_of (by simpa using hw)
+        ⟨.decl A.gc :: tt.l, complete (WFF.mono (ctxOfE_le_append [.decl A.gc] tt.l) '' tt.M ∪
+          grealSet hF ts tt k cl f A)⟩
   | .wit _ => tt
 
 /-- The edge's map after committing the parent's next entry. -/
@@ -290,62 +297,120 @@ def grealMap (ts tt : GNodeSt σ) (cl : List Entry) (f : VarSymb → LEnt σ) : 
   | .decl A => gextF f A cl.length tt.l.length
   | .wit _ => f
 
+/-- The edge's witness map after committing the parent's next entry. -/
+def grealWit (ts tt : GNodeSt σ) (cl : List Entry) (fw : VarSymb → ℕ) : VarSymb → ℕ :=
+  match nextE ts.l cl with
+  | .decl A => gextW fw A cl.length tt.l
+  | .wit _ => fw
+
 theorem grealStep_wit (hF : ModalSys.Four = true) {ts tt : GNodeSt σ} {k : Option VarSymb}
-    {cl : List Entry} {f : VarSymb → LEnt σ} {X : VarType} (he : nextE ts.l cl = .wit X) :
-    grealStep hF ts tt k cl f = tt := by
+    {cl : List Entry} {f : VarSymb → LEnt σ} {fw : VarSymb → ℕ} {X : VarType}
+    (he : nextE ts.l cl = .wit X) : grealStep hF ts tt k cl f fw = tt := by
   unfold grealStep; rw [he]
 
 theorem grealMap_wit {ts tt : GNodeSt σ} {cl : List Entry} {f : VarSymb → LEnt σ} {X : VarType}
     (he : nextE ts.l cl = .wit X) : grealMap ts tt cl f = f := by
   unfold grealMap; rw [he]
 
-theorem grealStep_decl (hF : ModalSys.Four = true) {ts tt : GNodeSt σ} {k : Option VarSymb}
-    {cl : List Entry} {f : VarSymb → LEnt σ} {A : VarType} (he : nextE ts.l cl = .decl A) :
-    grealStep hF ts tt k cl f = ⟨.decl A.gc :: tt.l,
+theorem grealWit_wit {ts tt : GNodeSt σ} {cl : List Entry} {fw : VarSymb → ℕ} {X : VarType}
+    (he : nextE ts.l cl = .wit X) : grealWit ts tt cl fw = fw := by
+  unfold grealWit; rw [he]
+
+theorem grealStep_decl [ModalSys.NoArrowWit] (hF : ModalSys.Four = true) {ts tt : GNodeSt σ}
+    {k : Option VarSymb} {cl : List Entry} {f : VarSymb → LEnt σ} {fw : VarSymb → ℕ}
+    {A : VarType} (he : nextE ts.l cl = .decl A) :
+    grealStep hF ts tt k cl f fw = ⟨.decl A.gc :: tt.l,
       complete (WFF.mono (ctxOfE_le_append [.decl A.gc] tt.l) '' tt.M ∪
         grealSet hF ts tt k cl f A)⟩ := by
   unfold grealStep; rw [he]
+  dsimp only
+  rw [dif_neg (by simp [ModalSys.arrowWit_false])]
+
+theorem grealStep_declW (hF : ModalSys.Four = true) (hw : ModalSys.arrowWit = true)
+    {ts tt : GNodeSt σ} {k : Option VarSymb} {cl : List Entry} {f : VarSymb → LEnt σ}
+    {fw : VarSymb → ℕ} {A : VarType} (he : nextE ts.l cl = .decl A) :
+    grealStep hF ts tt k cl f fw = ⟨realE (.decl A) tt.l,
+      complete (WFF.mono (ctxOfE_le_of_suffix (suffix_realE (.decl A) tt.l)) '' tt.M ∪
+        grealSetW hF ts tt cl f fw A)⟩ := by
+  unfold grealStep; rw [he]
+  dsimp only
+  rw [dif_pos hw]
 
 theorem grealMap_decl {ts tt : GNodeSt σ} {cl : List Entry} {f : VarSymb → LEnt σ} {A : VarType}
     (he : nextE ts.l cl = .decl A) : grealMap ts tt cl f = gextF f A cl.length tt.l.length := by
   unfold grealMap; rw [he]
 
+theorem grealWit_decl {ts tt : GNodeSt σ} {cl : List Entry} {fw : VarSymb → ℕ} {A : VarType}
+    (he : nextE ts.l cl = .decl A) : grealWit ts tt cl fw = gextW fw A cl.length tt.l := by
+  unfold grealWit; rw [he]
+
 /-- ⭐One realisation step along an edge. -/
 theorem grealStep_ok (hF : ModalSys.Four = true) {ts tt : GNodeSt σ} {k : Option VarSymb}
     {cl : List Entry} {f : VarSymb → LEnt σ} {fw : VarSymb → ℕ} (hs : Theory.IsMCS ts.M)
     (ht : Theory.IsMCS tt.M) (hd : FwdData ts tt k cl f fw) (hlt : cl.length < ts.l.length) :
-    Theory.IsMCS (grealStep hF ts tt k cl f).M ∧ GGrows tt (grealStep hF ts tt k cl f) ∧
-      FwdData ts (grealStep hF ts tt k cl f) k (nextE ts.l cl :: cl) (grealMap ts tt cl f)
-        fw := by
+    Theory.IsMCS (grealStep hF ts tt k cl f fw).M ∧ GGrows tt (grealStep hF ts tt k cl f fw) ∧
+      FwdData ts (grealStep hF ts tt k cl f fw) k (nextE ts.l cl :: cl) (grealMap ts tt cl f)
+        (grealWit ts tt cl fw) := by
   have hsuf' := suffix_nextE hd.1 hlt
   cases he : nextE ts.l cl with
   | wit X =>
-      rw [grealStep_wit hF he, grealMap_wit he]
+      rw [grealStep_wit hF he, grealMap_wit he, grealWit_wit he]
       rw [he] at hsuf'
       exact ⟨ht, GGrows.refl tt, hd.wit hsuf'⟩
   | decl A =>
-      rw [grealStep_decl hF he, grealMap_decl he]
       rw [he] at hsuf'
-      obtain ⟨hsuf, hk, hf, htr⟩ := hd.toE
       have hle := ctxOfE_le_of_suffix hsuf'
-      have hcons := grealise_consistent hF hs (ctxOfE_fresh (l := cl) le_rfl)
-        (ctxOfE_fresh (l := tt.l) le_rfl) hle ht hk hf htr
-      have hsub : WFF.mono (ctxOfE_le_append [.decl A.gc] tt.l) '' tt.M ∪
-          grealSet hF ts tt k cl f A ⊆
-            WFF.mono (ctxOfE_le_append [.decl A.gc] tt.l) '' tt.M ∪
-              {φ | ∃ ψ, WFF.mono hle (kBox k (kDecl_mono (ctxOfE_le_append [.decl A] cl) hk) ψ) ∈
-                ts.M ∧ φ = gextArrow hF (ctxOfE_fresh (l := cl) le_rfl)
-                  (ctxOfE_fresh (l := tt.l) le_rfl) hk hf ψ} := by
-        rintro φ (h | ⟨_, _, _, ψ, h₁, h₂⟩)
-        · exact Or.inl h
-        · exact Or.inr ⟨ψ, h₁, h₂⟩
-      obtain ⟨hS, hmcs⟩ := complete_spec (hcons.mono hsub)
-      refine ⟨hmcs, ⟨⟨[_], rfl⟩, fun φ hφ => hS (Or.inl ⟨φ, hφ, rfl⟩)⟩, FwdData.ofE ?_ fw⟩
-      refine ⟨hsuf', kDecl_mono (ctxOfE_le_append [.decl A] cl) hk,
-        itemOk_gextF hF (ctxOfE_fresh le_rfl) (kOld_of_kDeclE hk) hf, ?_⟩
-      intro ψ hψ
-      rw [mono_kBox] at hψ
-      exact hS (Or.inr ⟨hle, hk, hf, ψ, by rw [mono_kBox]; exact hψ, rfl⟩)
+      cases hwa : ModalSys.arrowWit with
+      | true =>
+          -- with arrow witnesses only `□`-edges are made
+          obtain ⟨hsuf, hk, hf, htr⟩ := hd
+          cases k with
+          | some x =>
+              obtain ⟨ha, -⟩ := htr
+              exact absurd (hwa.symm.trans ha) (by decide)
+          | none =>
+              obtain ⟨hw, htr⟩ := htr
+              rw [grealStep_declW hF hwa he, grealMap_decl he, grealWit_decl he]
+              have hcons := grealise_consistentR hF hwa hs ht hle hf hw htr
+              obtain ⟨hS, hmcs⟩ := complete_spec hcons
+              exact ⟨hmcs, ⟨suffix_realE _ _, fun φ hφ => hS (Or.inl ⟨φ, hφ, rfl⟩)⟩, hsuf',
+                kDecl_none _, entOk_gextR hF hf, witOkE_gextW hw,
+                fun ψ hψ => hS (Or.inr ⟨hle, hf, hw, ψ, hψ, rfl⟩)⟩
+      | false =>
+          haveI : ModalSys.NoArrowWit := ModalSys.noArrowWit_of hwa
+          rw [grealStep_decl hF he, grealMap_decl he]
+          obtain ⟨hsuf, hk, hf, htr⟩ := hd.toE
+          have hcons := grealise_consistent hF hs (ctxOfE_fresh (l := cl) le_rfl)
+            (ctxOfE_fresh (l := tt.l) le_rfl) hle ht hk hf htr
+          have hsub : WFF.mono (ctxOfE_le_append [.decl A.gc] tt.l) '' tt.M ∪
+              grealSet hF ts tt k cl f A ⊆
+                WFF.mono (ctxOfE_le_append [.decl A.gc] tt.l) '' tt.M ∪
+                  {φ | ∃ ψ, WFF.mono hle (kBox k (kDecl_mono (ctxOfE_le_append [.decl A] cl) hk)
+                    ψ) ∈ ts.M ∧ φ = gextArrow hF (ctxOfE_fresh (l := cl) le_rfl)
+                      (ctxOfE_fresh (l := tt.l) le_rfl) hk hf ψ} := by
+            rintro φ (h | ⟨_, _, _, ψ, h₁, h₂⟩)
+            · exact Or.inl h
+            · exact Or.inr ⟨ψ, h₁, h₂⟩
+          obtain ⟨hS, hmcs⟩ := complete_spec (hcons.mono hsub)
+          refine ⟨hmcs, ⟨⟨[_], rfl⟩, fun φ hφ => hS (Or.inl ⟨φ, hφ, rfl⟩)⟩, FwdData.ofE ?_ _⟩
+          refine ⟨hsuf', kDecl_mono (ctxOfE_le_append [.decl A] cl) hk,
+            itemOk_gextF hF (ctxOfE_fresh le_rfl) (kOld_of_kDeclE hk) hf, ?_⟩
+          intro ψ hψ
+          rw [mono_kBox] at hψ
+          exact hS (Or.inr ⟨hle, hk, hf, ψ, by rw [mono_kBox]; exact hψ, rfl⟩)
+
+/-- The closed sentences are asked only without arrow witnesses (they need 5, which leaves `Opt`
+    off). -/
+theorem _root_.V12M.ModalSys.arrowWit_of_axNeed (h : ModalSys.axNeed = true) :
+    ModalSys.arrowWit = false := by
+  have h5 : ModalSys.Five = true := by
+    simp only [ModalSys.axNeed, ModalSys.liftsProved, Bool.and_eq_true] at h
+    exact h.1.1.1
+  simp [ModalSys.arrowWit, ModalSys.noOpt_of_Five h5]
+
+/-- The root's self-edge runs without arrow witnesses (5 on leaves `Opt` off). -/
+theorem LoopFlags.arrowWit (h : LoopFlags) : ModalSys.arrowWit = false := by
+  simp [ModalSys.arrowWit, ModalSys.noOpt_of_Five h.2.1]
 
 open Classical in
 /-- ⭐Commit the parent's next variable along the edge into `k`, or the root's along its
@@ -354,21 +419,25 @@ noncomputable def realF
     (hF : ModalSys.Four = true) (N : GNetSt σ) : Node → GNetSt σ
   | [] =>
       if N.lp ∧ (N.fcl []).length < (N.st []).l.length then
-        (N.setSt [] (gloopStep (N.st []) (N.fcl []) (N.fmap []))).setFwd []
-          (nextE (N.st []).l (N.fcl []) :: N.fcl [])
-          (gloopMap (N.st []) (N.fcl []) (N.fmap [])) (N.fwit [])
+        if hw : ModalSys.arrowWit = false then
+          haveI : ModalSys.NoArrowWit := ModalSys.noArrowWit_of hw
+          (N.setSt [] (gloopStep (N.st []) (N.fcl []) (N.fmap []))).setFwd []
+            (nextE (N.st []).l (N.fcl []) :: N.fcl [])
+            (gloopMap (N.st []) (N.fcl []) (N.fmap [])) (N.fwit [])
+        else N
       else if N.hb ∧ (N.fcl []).length < N.src.l.length then
-        (N.setSt [] (grealStep hF N.src (N.st []) none (N.fcl []) (N.fmap []))).setFwd []
-          (nextE N.src.l (N.fcl []) :: N.fcl [])
-          (grealMap N.src (N.st []) (N.fcl []) (N.fmap [])) (N.fwit [])
+        (N.setSt [] (grealStep hF N.src (N.st []) none (N.fcl []) (N.fmap []) (N.fwit []))).setFwd
+          [] (nextE N.src.l (N.fcl []) :: N.fcl [])
+          (grealMap N.src (N.st []) (N.fcl []) (N.fmap []))
+          (grealWit N.src (N.st []) (N.fcl []) (N.fwit []))
       else N
   | c :: p =>
       if (N.fcl (c :: p)).length < (N.st p).l.length then
         (N.setSt (c :: p) (grealStep hF (N.st p) (N.st (c :: p)) (N.kind (c :: p))
-          (N.fcl (c :: p)) (N.fmap (c :: p)))).setFwd (c :: p)
+          (N.fcl (c :: p)) (N.fmap (c :: p)) (N.fwit (c :: p)))).setFwd (c :: p)
           (nextE (N.st p).l (N.fcl (c :: p)) :: N.fcl (c :: p))
           (grealMap (N.st p) (N.st (c :: p)) (N.fcl (c :: p)) (N.fmap (c :: p)))
-          (N.fwit (c :: p))
+          (grealWit (N.st p) (N.st (c :: p)) (N.fcl (c :: p)) (N.fwit (c :: p)))
       else N
 
 /-- ⭐Realising forward preserves the invariants. -/
@@ -378,13 +447,15 @@ theorem Good.realF
   match k with
   | [] =>
       simp only [GNetSt.realF]
-      split_ifs with h h'
+      split_ifs with h hw h'
       · obtain ⟨hl, hlt⟩ := h
+        haveI : ModalSys.NoArrowWit := ModalSys.noArrowWit_of hw
         obtain ⟨-, hV, hS, hT⟩ := hN.flags hl
         obtain ⟨hmcs, hg, hfd⟩ := gloopStep_ok hF hV hS hT (hN.mcs [] trivial) (hN.loop hl) hlt
         refine (hN.setSt (s := []) trivial hg hmcs).setLoop hl ?_ _
         rw [setSt_self]
         exact hfd
+      · exact hN
       · obtain ⟨hb, hlt⟩ := h'
         obtain ⟨hmcs, hg, hfd⟩ :=
           grealStep_ok hF (hN.srcMcs hb) (hN.mcs [] trivial) (hN.hub hb) hlt

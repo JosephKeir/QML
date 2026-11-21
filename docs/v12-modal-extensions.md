@@ -20620,7 +20620,7 @@ from `Five`).  Findings:
   witness map `fwit`, and the network's preservation proofs thread it (GNet, GNetOps, GFair,
   GChain, GLimit; GLoopStep, GLift, GCluNames, GHubLimit through the bridge).
 
-**§12.57, (D) step 1b built (2026-11-20, uncommitted): the witness map threaded through the
+**§12.57, (D) step 1b built (2026-11-20, committed 345215d): the witness map threaded through the
 network.**  Strict build green (58 targets, 0 sorry).
 * GFwd: `GTransferO` (the old transfer as data under `arrowWit = false`), ⭐`GTransferK` (by kind:
   `none` along `eSW` with `WitOkE`; `some x` along `eS`, with `arrowWit = false` as data),
@@ -20650,3 +20650,44 @@ network.**  Strict build green (58 targets, 0 sorry).
     `arrowWit` off.
   * `lift` runs only with `arrowWit` off or strong 4 off (the scope).
   * The consumers keep the bridge.
+
+**§12.57, (D) step 1c built (2026-11-21, uncommitted): `NoArrowWit` off the network.**
+* New file `QML_v12m_GRealStepW` ties a realisation step's list to `grealise_consistentW`:
+  * the realisation side: witness roots commute (`Ctx.addWit_comm`, `addWits_reverse`), a block
+    of witness entries is a realisation (`ctxOfE_wits_append`), and ⭐`realR`, the step's
+    realisation (`realR_wits`, `realR_fresh`, `mem_realR`);
+  * ⭐`ctxOfE_realE`: `ctxOfE (realE (.decl A) tl)` is `ctxOfE (.decl A.gc :: tl)` with the
+    roots of `realR`;
+  * the grown edge: ⭐`gextW` (the grown witness map), `entOk_gextR`, `witOkE_gextW`;
+    `Subst.ty_buildR`, `wit_buildR_of_mem`, `wit_buildR_of_not_mem`; ⭐`sim_buildR_eSW` (the
+    realisation's translation is `eSW` at the grown maps);
+  * transport: `consistent_cast`, `mono_cast`, ⭐`gextArrowW_cast`;
+  * the step: `gextR`, `grealSetW`, ⭐`grealise_consistentR` (the grown child's seed, at its own
+    list, is consistent).
+* GFwd has no section `NoArrowWit`; the old forms (`GTransfer.*`, `GTransferO`, `FwdDataE.*`,
+  the bridge) carry it as a binder.  `GTransferK`, `FwdData` and its lemmas are instance-free.
+* GNet, GNetOps, GFair and GChain no longer assume `NoArrowWit`:
+  * `grealStep` takes `fw` and splits on `arrowWit`.  With witnesses the child is
+    `realE (.decl A) tt.l`, seeded by `grealSetW`; without them it is the old step.
+    `grealWit` (`gextW` at a declaration) grows the edge's witness map, and `realF` stores it.
+    ⭐`grealStep_ok` holds for every flag combination (with witnesses only `□`-edges exist; a
+    `◇_x` edge's data say `arrowWit = false`).
+  * `□`-children are born along `eSW` with `birthWit` for every flag combination (`childSeedW`,
+    ⭐`childSeedW_ok` via `gchild_consistentW`), and `gchildArrowW_eq` is the bridge to the old
+    translation.  `◇_x`-children are made only with `arrowWit` off (`mkChild`'s gate).
+  * Lifts: the old `lift` is `liftE` under `NoArrowWit`, and `lift` is `liftE` with `arrowWit` off,
+    otherwise nothing (strong 4 scoped out with witnesses; `lift_eq`, `lift_off`,
+    `Good.liftE`/`Good.lift`, `Ext.liftE`/`Ext.lift`, `nch_liftE`/`nch_lift`).
+  * The loop step runs only with `arrowWit` off (`realF`'s gate), and `Good.loop` is stated under
+    `∀ [NoArrowWit]`.
+* No new invariant was needed: `optStage` (`Opt` leaves B, strong B and 5 off) shows that the
+  loop (`LoopFlags.arrowWit`), the hub (`HubOn.arrowWit`), the closed sentences
+  (`ModalSys.arrowWit_of_axNeed`) and weak B (`axOk_of_B`) all run without arrow witnesses.
+* The consumers keep `NoArrowWit` (through `NoOpt`): GLimit, GHubLimit, GLoopLimit, GCluNames
+  and GLiftEnt.  GChain's `child_box`, `child_dia`, `lift_total` and `origin_total` take it as a
+  binder; `child_box` reaches the old translation through `gchildArrowW_eq`.
+* **Next, step 4**: the model for K4/KD4 with `◇⁰`.
+  * GChain gets an instance-free `child_boxW`: the child's `fwit` is `birthWit`, and
+    `gchildArrowW ∈ M'`.
+  * `gfwd_at` gets a version along `eSW`.
+  * The limit model, truth lemma and completeness follow the KT4 tree's `OG*` files.

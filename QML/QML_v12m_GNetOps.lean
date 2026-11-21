@@ -19,11 +19,9 @@ The operations on a growing tree besides `realF`, each preserving `Good`:
 
 namespace V12M
 
--- The network translates views into flat languages, which have no witnesses: `NoArrowWit` is a
--- scope assumption (no arrow witnesses: `Opt` off, or T and 4 with it; docs §12.55, §12.56)
 set_option linter.unusedSectionVars false
 
-variable [ModalSys] [ModalSys.NoArrowWit]
+variable [ModalSys]
 
 namespace GArrow
 
@@ -343,7 +341,7 @@ theorem Good.newChild
   have hks : (N.nch s :: s : Node) ≠ s := NetSt.ne_parent _ s
   have hold : ∀ k, N.Live k → k ≠ N.nch s :: s := fun k hk h => not_live_new s (h ▸ hk)
   have hr : ([] : Node) ≠ N.nch s :: s := (List.cons_ne_nil _ _).symm
-  refine ⟨fun k hk => ?_, fun c p hk => ?_, ?_, hN.flags, fun hl => ?_, fun k hk hn => ?_,
+  refine ⟨fun k hk => ?_, fun c p hk => ?_, ?_, hN.flags, fun hl _ => ?_, fun k hk hn => ?_,
     hN.srcMcs, fun hb => ?_, hN.excl⟩
   · rcases (live_newChild hs kd t f fw k).mp hk with hk | rfl
     · change Theory.IsMCS (Function.update N.st _ t k).M
@@ -382,6 +380,7 @@ theorem Good.newChild
       exact hN.ax k hk hn
     · change AxOk (Function.update N.st _ t _).M
       rw [Function.update_self]
+      haveI : ModalSys.NoArrowWit := ModalSys.noArrowWit_of (ModalSys.arrowWit_of_axNeed hn)
       exact hf.axOk (hN.mcs s hs)
   · have e₁ : (N.newChild s kd t f fw).st [] = N.st [] := Function.update_of_ne hr t N.st
     have e₂ : (N.newChild s kd t f fw).fcl [] = N.fcl [] :=
@@ -403,18 +402,51 @@ theorem kDia_neg_of_not_box {Γ : Ctx} {M : Set (WFF σ Γ 0)} (hM : Theory.IsMC
         (Proof.lookup List.mem_cons_self)))⟩⟩)
 
 /-- The seed of a child of kind `k` for `φ`. -/
-noncomputable def childSeed (hF : ModalSys.Four = true) (L : List Entry)
+noncomputable def childSeed [ModalSys.NoArrowWit] (hF : ModalSys.Four = true) (L : List Entry)
     (M : Set (WFF σ (ctxOfE L) 0))
     {k : Option VarSymb} {X : VarType} (hk : KContent (ctxOfE L) k X)
     (φ : WFF σ ((ctxOfE L).kView k) 0) : Set (WFF σ (ctxOfE (childE L k X)) 0) :=
   {gchildArrow hF L hk φ} ∪
     {χ | ∃ ψ, kBox k (kDecl_of_kContent hk) ψ ∈ M ∧ χ = gchildArrow hF L hk ψ}
 
+/-- Without arrow witnesses a `□`-child's translation with witnesses is the old one (the view has
+    none). -/
+theorem gchildArrowW_eq [ModalSys.NoArrowWit] (hF : ModalSys.Four = true) (l : List Entry)
+    (X : VarType) (χ : WFF σ (ctxOfE l).boxIn 0) :
+    gchildArrowW hF l X χ = gchildArrow hF l (kContent_none _ X) χ :=
+  WFF.subst_congr (eSW σ (ctxOfE (childE l none X)) (ofRen (gchildMap l none)) (birthWit l))
+    (eS σ (ctxOfE (childE l none X)) (ofRen (gchildMap l none))) _ _ _ _ _ _
+    (Subst.sim_of (fun v T _ _ => .refl _) (hwit := by kview_nowit)) χ
+
+/-- The seed of a `□`-child for `φ`, the view's witnesses at the child's witness roots
+    (`birthWit`). -/
+noncomputable def childSeedW (hF : ModalSys.Four = true) (L : List Entry)
+    (M : Set (WFF σ (ctxOfE L) 0)) (X : VarType) (φ : WFF σ (ctxOfE L).boxIn 0) :
+    Set (WFF σ (ctxOfE (childE L none X)) 0) :=
+  {gchildArrowW hF L X φ} ∪
+    {χ | ∃ ψ, kBox none (kDecl_none _) ψ ∈ M ∧ χ = gchildArrowW hF L X ψ}
+
+/-- ⭐A `□`-child's seed, completed, is a good edge, its witnesses at the child's witness roots
+    (`gchild_consistentW`). -/
+theorem childSeedW_ok (hF : ModalSys.Four = true) {L : List Entry}
+    {M : Set (WFF σ (ctxOfE L) 0)} (hM : Theory.IsMCS M) (X : VarType)
+    {φ : WFF σ (ctxOfE L).boxIn 0} (hφ : kDia none (kDecl_none _) φ ∈ M) :
+    Theory.IsMCS (complete (childSeedW hF L M X φ)) ∧
+      FwdData ⟨L, M⟩ ⟨childE L none X, complete (childSeedW hF L M X φ)⟩ none L
+        (ofRen (gchildMap L none)) (birthWit L) := by
+  obtain ⟨hS, ht⟩ := complete_spec (gchild_consistentW hF hM X hφ)
+  refine ⟨ht, List.suffix_refl _, kDecl_none _,
+    entOk_ofRen (itemOk_gchild hF L (kContent_none _ X)), witOkE_birth L X, ?_⟩
+  intro ψ hψ
+  rw [WFF.mono_refl] at hψ
+  exact hS (Or.inr ⟨ψ, hψ, rfl⟩)
+
 open Classical in
 /-- ⭐A new child for a failing `□φ`, or a true `◇_x φ`, of the node `s`'s theory — given as a
-    formula over an earlier list of its variables.  A `◇_x` child only with `keepOpt` off
-    (`KindOk`); under T and 4 with `Opt`, `◇_x φ` is `◇ ◇⁰ᵀ_{x.keep} φ′` (the bridge), whose
-    `□`-failure child serves (docs §12.56). -/
+    formula over an earlier list of its variables.  A `□`-child carries the view's witnesses at
+    its witness roots (`childSeedW`).  A `◇_x` child only with `keepOpt` off (`KindOk`) and
+    without arrow witnesses; under T and 4 with `Opt`, `◇_x φ` is `◇ ◇⁰ᵀ_{x.keep} φ′` (the
+    bridge), whose `□`-failure child serves (docs §12.56). -/
 noncomputable def mkChild (hF : ModalSys.Four = true) (N : GNetSt σ) (s : Node) :
     (Σ l : List Entry, WFF σ (ctxOfE l) 0) → GNetSt σ
   | ⟨l, φ⟩ =>
@@ -423,17 +455,18 @@ noncomputable def mkChild (hF : ModalSys.Four = true) (N : GNetSt σ) (s : Node)
         | .box ψ =>
             if WFF.mono (ctxOfE_le_of_suffix h) (.box ψ) ∈ (N.st s).M then N else
               N.newChild s none ⟨childE (N.st s).l none .VTypeOne, complete
-                (childSeed hF (N.st s).l (N.st s).M (kContent_none _ .VTypeOne)
+                (childSeedW hF (N.st s).l (N.st s).M .VTypeOne
                   (WFF.mono (ctxOfE_le_of_suffix h).boxIn ψ).neg)⟩
                 (ofRen (gchildMap (N.st s).l none)) (birthWit (N.st s).l)
         | .dia x hx ψ =>
             if hk : WFF.mono (ctxOfE_le_of_suffix h) (.dia x hx ψ) ∈ (N.st s).M ∧
-                ModalSys.keepOpt = false then
+                ModalSys.keepOpt = false ∧ ModalSys.arrowWit = false then
+              haveI : ModalSys.NoArrowWit := ModalSys.noArrowWit_of hk.2.2
               match hX : (ctxOfE (N.st s).l).ref x with
               | some (.VTypeDia X) =>
                   N.newChild s (some x) ⟨childE (N.st s).l (some x) X, complete
                     (childSeed hF (N.st s).l (N.st s).M (k := some x)
-                      ⟨fun _ e => by cases e; exact hX, fun _ _ => hk.2⟩
+                      ⟨fun _ e => by cases e; exact hX, fun _ _ => hk.2.1⟩
                       (WFF.mono ((ctxOfE_le_of_suffix h).diaIn x) ψ))⟩
                     (ofRen (gchildMap (N.st s).l (some x))) (fun _ => 0)
               | _ => N
@@ -442,7 +475,7 @@ noncomputable def mkChild (hF : ModalSys.Four = true) (N : GNetSt σ) (s : Node)
       else N
 
 /-- A child's seed, completed, is a good edge. -/
-theorem childSeed_ok (hF : ModalSys.Four = true) {L : List Entry}
+theorem childSeed_ok [ModalSys.NoArrowWit] (hF : ModalSys.Four = true) {L : List Entry}
     {M : Set (WFF σ (ctxOfE L) 0)} (hM : Theory.IsMCS M) {k : Option VarSymb} {X : VarType}
     (hk : KContent (ctxOfE L) k X) {φ : WFF σ ((ctxOfE L).kView k) 0}
     (hφ : kDia k (kDecl_of_kContent hk) φ ∈ M) (fw : VarSymb → ℕ) :
@@ -469,17 +502,17 @@ theorem Good.mkChild
         simp only
         split_ifs with hmem
         · exact hN
-        · obtain ⟨ht, hf⟩ := childSeed_ok hF hM (kContent_none _ .VTypeOne)
-            (kDia_neg_of_not_box hM hmem) _
+        · obtain ⟨ht, hf⟩ := childSeedW_ok hF hM .VTypeOne (kDia_neg_of_not_box hM hmem)
           exact hN.newChild hs ht hf
     | .dia x hx ψ =>
         simp only
         split_ifs with hmem
-        · split
+        · haveI : ModalSys.NoArrowWit := ModalSys.noArrowWit_of hmem.2.2
+          split
           · rename_i X hX
             obtain ⟨ht, hf⟩ := childSeed_ok hF hM (k := some x) (φ :=
               WFF.mono ((ctxOfE_le_of_suffix h).diaIn x) ψ)
-              ⟨fun _ e => by cases e; exact hX, fun _ _ => hmem.2⟩ hmem.1 _
+              ⟨fun _ e => by cases e; exact hX, fun _ _ => hmem.2.1⟩ hmem.1 _
             exact hN.newChild hs ht hf
           · exact hN
         · exact hN
@@ -504,7 +537,7 @@ theorem Good.mkChild
 /-! ## Lifts -/
 
 /-- The seed of a lifted root, over every proof of the edge's data. -/
-noncomputable def liftSeedE
+noncomputable def liftSeedE [ModalSys.NoArrowWit]
     (hF : ModalSys.Four = true) (tp tk : GNodeSt σ) (k : Option VarSymb)
     (f : VarSymb → LEnt σ) {T : VarType} {a : Ann T} (t : Term σ (ctxOfE tk.l) T a)
     (hl : T.liftable = true) : Set (WFF σ ((ctxOfE tp.l).insert (.free tp.l.length) T) 0) :=
@@ -512,7 +545,8 @@ noncomputable def liftSeedE
     φ ∈ liftSeed hF hl hk hf t tk.M}
 
 /-- What the lifted root's residual puts into the child. -/
-noncomputable def liftRealSet (hF : ModalSys.Four = true) (tp tk : GNodeSt σ)
+noncomputable def liftRealSet [ModalSys.NoArrowWit] (hF : ModalSys.Four = true)
+    (tp tk : GNodeSt σ)
     (k : Option VarSymb) (f : VarSymb → LEnt σ) {T : VarType} {a : Ann T}
     (t : Term σ (ctxOfE tk.l) T a) (hl : T.liftable = true)
     (Mp : Set (WFF σ (ctxOfE (.decl T :: tp.l)) 0)) : Set (WFF σ (ctxOfE (.decl T.lr :: tk.l)) 0) :=
@@ -522,7 +556,7 @@ noncomputable def liftRealSet (hF : ModalSys.Four = true) (tp tk : GNodeSt σ)
       φ = gliftArrow hF (VarType.keepable_of_liftable hl) (kOld_of_kDeclE hk) hf t ψ}
 
 /-- The lifted parent. -/
-noncomputable def liftPar
+noncomputable def liftPar [ModalSys.NoArrowWit]
     (hF : ModalSys.Four = true) (tp tk : GNodeSt σ) (k : Option VarSymb)
     (f : VarSymb → LEnt σ) {T : VarType} {a : Ann T} (t : Term σ (ctxOfE tk.l) T a)
     (hl : T.liftable = true) : GNodeSt σ :=
@@ -530,7 +564,7 @@ noncomputable def liftPar
     liftSeedE hF tp tk k f t hl)⟩
 
 /-- The child grown by the lifted root's residual. -/
-noncomputable def liftChild
+noncomputable def liftChild [ModalSys.NoArrowWit]
     (hF : ModalSys.Four = true) (tp tk : GNodeSt σ) (k : Option VarSymb)
     (f : VarSymb → LEnt σ) {T : VarType} {a : Ann T} (t : Term σ (ctxOfE tk.l) T a)
     (hl : T.liftable = true) : GNodeSt σ :=
@@ -538,7 +572,8 @@ noncomputable def liftChild
     liftRealSet hF tp tk k f t hl (liftPar hF tp tk k f t hl).M)⟩
 
 /-- ⭐One lift of a term along an edge whose parent is fully committed. -/
-theorem lift_ok (hF : ModalSys.Four = true) {tp tk : GNodeSt σ} {k : Option VarSymb}
+theorem lift_ok [ModalSys.NoArrowWit] (hF : ModalSys.Four = true) {tp tk : GNodeSt σ}
+    {k : Option VarSymb}
     {f : VarSymb → LEnt σ} {T : VarType} {a : Ann T} (t : Term σ (ctxOfE tk.l) T a)
     (hl : T.liftable = true) (hp : Theory.IsMCS tp.M) (ht : Theory.IsMCS tk.M)
     {fw : VarSymb → ℕ} (hd : FwdData tp tk k tp.l f fw)
@@ -592,8 +627,8 @@ open Classical in
     a view tuple (`LiftAdm`): the edge then sends the new root's kept item to the term (docs §3 4,
     D5 (a), D-H1).  At the root, with the hub, the same clause from the world asked about, at every
     term of a type lifted by flag (docs, "the hub", step 6): the rule needs no closed sentence
-    there. -/
-noncomputable def lift
+    there.  Without arrow witnesses only (`lift`). -/
+noncomputable def liftE [ModalSys.NoArrowWit]
     (hF : ModalSys.Four = true) (N : GNetSt σ) : Node → LTerm σ → GNetSt σ
   | [], ⟨l, T, a, t⟩ =>
       if N.hb ∧ N.fcl [] = N.src.l then
@@ -628,13 +663,32 @@ noncomputable def lift
         else N
       else N
 
+/-- ⭐**Lift**, without arrow witnesses (`liftE`): strong 4 is scoped out with them (docs §12.57,
+    (D)-(E)), so there a lift does nothing. -/
+noncomputable def lift (hF : ModalSys.Four = true) (N : GNetSt σ) (k : Node) (o : LTerm σ) :
+    GNetSt σ :=
+  if hw : ModalSys.arrowWit = false then
+    haveI : ModalSys.NoArrowWit := ModalSys.noArrowWit_of hw
+    N.liftE hF k o
+  else N
+
+theorem lift_eq [ModalSys.NoArrowWit] (hF : ModalSys.Four = true) (N : GNetSt σ) (k : Node)
+    (o : LTerm σ) : N.lift hF k o = N.liftE hF k o := by
+  unfold lift
+  rw [dif_pos ModalSys.arrowWit_false]
+
+theorem lift_off (hF : ModalSys.Four = true) (N : GNetSt σ) (k : Node) (o : LTerm σ)
+    (hw : ModalSys.arrowWit = true) : N.lift hF k o = N := by
+  unfold lift
+  rw [dif_neg (by simp [hw])]
+
 /-- ⭐Lifting preserves the invariants. -/
-theorem Good.lift
+theorem Good.liftE [ModalSys.NoArrowWit]
     (hF : ModalSys.Four = true) (hN : N.Good) {k : Node} (hk : N.Live k)
-    (o : LTerm σ) : (N.lift hF k o).Good := by
+    (o : LTerm σ) : (N.liftE hF k o).Good := by
   match k, o with
   | [], ⟨l, T, a, t⟩ =>
-      simp only [GNetSt.lift]
+      simp only [GNetSt.liftE]
       split_ifs with hcl h hl
       · obtain ⟨hb, hcl⟩ := hcl
         have hd := hN.hub hb
@@ -651,7 +705,7 @@ theorem Good.lift
         exact hfd
       all_goals exact hN
   | c :: p, ⟨l, T, a, t⟩ =>
-      simp only [GNetSt.lift]
+      simp only [GNetSt.liftE]
       split_ifs with hcl h hl hv
       · have hd := hN.fwd c p hk
         unfold FwdOk at hd
@@ -675,6 +729,14 @@ theorem Good.lift
       · exact hN
       · exact hN
       · exact hN
+
+theorem Good.lift (hF : ModalSys.Four = true) (hN : N.Good) {k : Node} (hk : N.Live k)
+    (o : LTerm σ) : (N.lift hF k o).Good := by
+  unfold GNetSt.lift
+  split_ifs with hw
+  · haveI : ModalSys.NoArrowWit := ModalSys.noArrowWit_of hw
+    exact hN.liftE hF hk o
+  · exact hN
 
 end GNetSt
 

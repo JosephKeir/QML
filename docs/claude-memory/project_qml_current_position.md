@@ -981,3 +981,12 @@ x.keep under keepOpt needs collapse 0 ∘ shift 0 = id on terms), then the rest 
   LoopData stays FwdDataE; consumers gfwd_at/hub_at state FwdDataE.  NEXT step 1c: NoArrowWit off
   the network files (Good: lp/hb -> arrowWit = false; grealStep by arrowWit via
   grealise_consistentW + realE transport, fw grows; □-birth via gchild_consistentW; lift scoped).
+  1b COMMITTED 345215d.  (D) STEP 1c BUILT (2026-11-21, uncommitted): new QML_v12m_GRealStepW
+  (ctxOfE_realE, realR, gextW, sim_buildR_eSW, gextArrowW_cast, grealise_consistentR); GFwd's section
+  NoArrowWit gone (old forms carry binders); GNet/GNetOps/GFair/GChain instance-free: grealStep
+  takes fw and splits on arrowWit (realE + grealSetW), grealWit; □-children via childSeedW/birthWit
+  for every flag combination (gchildArrowW_eq bridge); ◇_x-children, lifts (lift = liftE gated)
+  and the loop step only with arrowWit off; Good.loop under ∀ [NoArrowWit]; loop/hub/ax are
+  arrowWit-free by optStage (no new invariant).  Consumers (GLimit, GHubLimit, GLoopLimit,
+  GCluNames, GLiftEnt) keep NoArrowWit.  NEXT step 4: child_boxW (fwit = birthWit), gfwd_at along
+  eSW, model + truth + completeness for K4/KD4 with ◇⁰ mirroring OG*.

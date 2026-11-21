@@ -23,11 +23,9 @@ As B's `BNetMono`, `BNetChain` and `BFair`, for the growing tree.
 
 namespace V12M
 
--- The network translates views into flat languages, which have no witnesses: `NoArrowWit` is a
--- scope assumption (no arrow witnesses: `Opt` off, or T and 4 with it; docs §12.55, §12.56)
 set_option linter.unusedSectionVars false
 
-variable [ModalSys] [ModalSys.NoArrowWit]
+variable [ModalSys]
 
 namespace GArrow
 
@@ -109,7 +107,7 @@ theorem grealMap_old {ts tt : GNodeSt σ} {cl : List Entry} {f : VarSymb → LEn
   | decl A => rw [grealMap_decl he]; exact gextF_old (kView_rt_lt hv hkk) s
   | wit X => rw [grealMap_wit he]
 
-theorem gloopMap_old {t : GNodeSt σ} {cl : List Entry} {f : VarSymb → LEnt σ}
+theorem gloopMap_old [ModalSys.NoArrowWit] {t : GNodeSt σ} {cl : List Entry} {f : VarSymb → LEnt σ}
     {k : Option VarSymb} {v : VarSymb} {T : VarType} (hv : (ctxOfE cl).kView k v = some T)
     (hkk : KindOk k) :
     gloopMap t cl f v = f v := by
@@ -169,12 +167,14 @@ theorem Ext.realF
   match k with
   | [] =>
       simp only [GNetSt.realF]
-      split_ifs with h h'
+      split_ifs with h hw h'
       · obtain ⟨hl, hlt⟩ := h
+        haveI : ModalSys.NoArrowWit := ModalSys.noArrowWit_of hw
         obtain ⟨-, hV, hS, hT⟩ := hN.flags hl
         obtain ⟨_, hg, _⟩ := gloopStep_ok hF hV hS hT (hN.mcs [] trivial) (hN.loop hl) hlt
         refine (Ext.setSt hg).trans (Ext.setFwd fun v T hv => ?_)
         exact gloopMap_old hv (hN.kindOk [] trivial)
+      · exact Ext.refl N
       · obtain ⟨hb, hlt⟩ := h'
         obtain ⟨_, hg, _⟩ :=
           grealStep_ok hF (hN.srcMcs hb) (hN.mcs [] trivial) (hN.hub hb) hlt
@@ -405,19 +405,29 @@ theorem catchUp_full
   rw [h₂, h₁]
   omega
 
+theorem nch_liftE [ModalSys.NoArrowWit]
+    (hF : ModalSys.Four = true) (N : GNetSt σ) (k : Node) (o : LTerm σ) :
+    (N.liftE hF k o).nch = N.nch := by
+  match k, o with
+  | [], ⟨l, T, a, t⟩ =>
+      simp only [GNetSt.liftE]
+      split_ifs <;> rfl
+  | c :: p, ⟨l, T, a, t⟩ =>
+      simp only [GNetSt.liftE]
+      split_ifs <;> rfl
+
 theorem nch_lift
     (hF : ModalSys.Four = true) (N : GNetSt σ) (k : Node) (o : LTerm σ) :
     (N.lift hF k o).nch = N.nch := by
-  match k, o with
-  | [], ⟨l, T, a, t⟩ =>
-      simp only [GNetSt.lift]
-      split_ifs <;> rfl
-  | c :: p, ⟨l, T, a, t⟩ =>
-      simp only [GNetSt.lift]
-      split_ifs <;> rfl
+  unfold GNetSt.lift
+  split_ifs with hw
+  · haveI : ModalSys.NoArrowWit := ModalSys.noArrowWit_of hw
+    exact nch_liftE hF N k o
+  · rfl
 
 /-- What a lift does, when it applies. -/
-theorem lift_spec (hF : ModalSys.Four = true) {N : GNetSt σ} {c : ℕ} {p : Node}
+theorem lift_spec [ModalSys.NoArrowWit] (hF : ModalSys.Four = true) {N : GNetSt σ} {c : ℕ}
+    {p : Node}
     {l : List Entry} {T : VarType} {a : Ann T} {t : Term σ (ctxOfE l) T a}
     (hcl : N.fcl (c :: p) = (N.st p).l) (h : l <:+ (N.st (c :: p)).l) (hl : T.liftable = true)
     (hv : LiftAdm hF ⟨l, T, a, t⟩ ∧
@@ -430,7 +440,8 @@ theorem lift_spec (hF : ModalSys.Four = true) {N : GNetSt σ} {c : ℕ} {p : Nod
       (gliftG (N.fmap (c :: p)) T (N.st p).l.length
         (.inr ⟨(N.st (c :: p)).l, T, a, Term.mono (ctxOfE_le_of_suffix h) t⟩)
         (.free (N.st (c :: p)).l.length)) (N.fwit (c :: p)) := by
-  simp only [GNetSt.lift, if_pos hcl, dif_pos h, dif_pos hl, if_pos hv]
+  rw [lift_eq]
+  simp only [GNetSt.liftE, if_pos hcl, dif_pos h, dif_pos hl, if_pos hv]
 
 theorem Ext.withSrc {N : GNetSt σ} {t : GNodeSt σ} (hg : N.hb → GGrows N.src t) :
     Ext N (N.withSrc t) :=
@@ -438,12 +449,12 @@ theorem Ext.withSrc {N : GNetSt σ} {t : GNodeSt σ} (hg : N.hb → GGrows N.src
   ⟨fun k h => (hl k).mpr h, fun _ _ => GGrows.refl _, fun _ _ => rfl,
     fun _ _ => List.suffix_refl _, fun _ _ _ _ _ => rfl, rfl, hg, rfl⟩
 
-theorem Ext.lift
+theorem Ext.liftE [ModalSys.NoArrowWit]
     (hF : ModalSys.Four = true) {N : GNetSt σ} (hN : N.Good) {k : Node}
-    (hk : N.Live k) (o : LTerm σ) : Ext N (N.lift hF k o) := by
+    (hk : N.Live k) (o : LTerm σ) : Ext N (N.liftE hF k o) := by
   match k, o with
   | [], ⟨l, T, a, t⟩ =>
-      simp only [GNetSt.lift]
+      simp only [GNetSt.liftE]
       split_ifs with hcl h hl
       · obtain ⟨hb, hcl⟩ := hcl
         have hd := hN.hub hb
@@ -480,9 +491,9 @@ theorem Ext.lift
           · by_cases hv : LiftAdm hF ⟨l, T, a, t⟩ ∧
                 (ModalSys.Five = true → N.OriginAdm (c :: p) ⟨l, T, a, t⟩)
             swap
-            · simp only [GNetSt.lift, if_pos hcl, dif_pos h, dif_pos hl, if_neg hv]
+            · simp only [GNetSt.liftE, if_pos hcl, dif_pos h, dif_pos hl, if_neg hv]
               exact Ext.refl N
-            rw [lift_spec hF hcl h hl hv]
+            rw [← lift_eq, lift_spec hF hcl h hl hv]
             have hd := hN.fwd c p hk
             unfold FwdOk at hd
             rw [hcl] at hd
@@ -512,12 +523,21 @@ theorem Ext.lift
             change Ext _ (GNetSt.setFwd _ (c :: p) (.decl T :: N.fcl (c :: p)) _ _) at e₃
             rw [hcl] at e₃
             exact e₃
-          · simp only [GNetSt.lift, if_pos hcl, dif_pos h, dif_neg hl]
+          · simp only [GNetSt.liftE, if_pos hcl, dif_pos h, dif_neg hl]
             exact Ext.refl N
-        · simp only [GNetSt.lift, if_pos hcl, dif_neg h]
+        · simp only [GNetSt.liftE, if_pos hcl, dif_neg h]
           exact Ext.refl N
-      · simp only [GNetSt.lift, if_neg hcl]
+      · simp only [GNetSt.liftE, if_neg hcl]
         exact Ext.refl N
+
+theorem Ext.lift
+    (hF : ModalSys.Four = true) {N : GNetSt σ} (hN : N.Good) {k : Node}
+    (hk : N.Live k) (o : LTerm σ) : Ext N (N.lift hF k o) := by
+  unfold GNetSt.lift
+  split_ifs with hw
+  · haveI : ModalSys.NoArrowWit := ModalSys.noArrowWit_of hw
+    exact Ext.liftE hF hN hk o
+  · exact Ext.refl N
 
 /-! ## The chain -/
 
@@ -620,10 +640,18 @@ theorem hubSt_axOk {l₀ : List Entry} {M₀ : Set (WFF σ (ctxOfE l₀) 0)} (hM
   rw [WFF.mono_mono]
   exact mem_box_of_necThm hM₀ hψ
 
+/-- The hub runs without arrow witnesses (its flags need 5). -/
+theorem HubOn.arrowWit {l₀ : List Entry} {M₀ : Set (WFF σ (ctxOfE l₀) 0)} (h : HubOn M₀) :
+    ModalSys.arrowWit = false := by
+  have h' := h.1
+  simp only [ModalSys.hubFlags, Bool.and_eq_true] at h'
+  exact ModalSys.arrowWit_of_axNeed h'.1
+
 /-- ⭐The hub's edge from the world asked about, with nothing committed yet. -/
 theorem hubSt_fwd {l₀ : List Entry} {M₀ : Set (WFF σ (ctxOfE l₀) 0)} (hM₀ : Theory.IsMCS M₀)
     (h : HubOn M₀) (f : VarSymb → LEnt σ) (fw : VarSymb → ℕ) :
     FwdData ⟨l₀, M₀⟩ (hubSt M₀) none [] f fw := by
+  haveI : ModalSys.NoArrowWit := ModalSys.noArrowWit_of h.arrowWit
   have hf : EntOk ((ctxOfE []).kView none) (ctxOfE (hubSt M₀).l) f := fun v T _ hv => by
     rw [show (ctxOfE []).kView none v = none from boxIn_empty v] at hv
     cases hv
@@ -677,7 +705,7 @@ theorem not_hubOn_of_flags {l₀ : List Entry} {M₀ : Set (WFF σ (ctxOfE l₀)
 theorem Good.init (hF : ModalSys.Four = true) {l₀ : List Entry}
     {M₀ : Set (WFF σ (ctxOfE l₀) 0)} (h : Theory.IsMCS M₀) : (init M₀).Good := by
   refine ⟨fun s _ => ?_, fun _ _ hk => absurd (init_live hk) (by simp), rfl, fun hl => hl.2.1,
-    fun hl => ?_, fun s _ hn => ?_, fun _ => h, fun hh => ?_,
+    fun hl _ => ?_, fun s _ hn => ?_, fun _ => h, fun hh => ?_,
     fun hh hl => not_hubOn_of_B hl.1 hh⟩
   · by_cases hh : HubOn M₀
     · rw [init_st_hub hh]
