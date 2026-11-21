@@ -1038,3 +1038,7 @@ x.keep under keepOpt needs collapse 0 ∘ shift 0 = id on terms), then the rest 
   pullSK with keepFst, coh_atShiftT, subst_shift_pullDK/SK), viewTupleK + LiftAdm = LiftAdm0 or
   viewTupleK (LiftAdm.old for keepOpt off), ogkeep_edge's ◇ case; OGWeak = strong T off only;
   OptSys lost four_noFSWT; KT4LiftsOpt named.  4d-A COMPLETE.  NEXT 4d-B.
+  COMMITTED 3692254.  4d-B PLANNED (docs §12.58 '4d-B planned'): faithfulness must be syntactic
+  (og_identCase uses soundness in ogmodel); M2's ReadRen (readNames_eqH, readRen_box/dia, selfEq,
+  selfCombine) is NoFourO, so step 1 = names under 4 (keep items, eqH_diaT branch); then
+  pTrW_eqH + identity openings vs pTrXK, ogfaith, Henkin (T_dia, T_nec), model.  1.2k-2k lines.

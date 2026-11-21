@@ -21142,3 +21142,38 @@ both lifts.  4d-A is complete.**  The paper design held; no new rule.
   form over `VarSymb.content`; `LiftAdm0`/`LiftAdm` with them.
 * *Next:* 4d-B (strong T with 4: M2's faithfulness and Henkin witnesses on the growing tree), then
   4d-C.
+
+**§12.58, 4d-B planned (2026-11-21, paper + a code probe): strong T with 4 and `◇⁰`.**  4d-A
+committed 3692254.  The scope's "port of M2" holds in outline, but M2's name layer is 4-off, so
+the port is larger than estimated.
+* *Why syntactic (confirmed):* the truth lemma's identity case (`og_identCase`) uses ND soundness
+  in `ogmodel` (`og_sound`), and `ogmodel` cannot exist before its strong-T laws.  Moving the laws
+  out of `Model` (as `IndInvariant`) does not help: soundness would then need them too.  So
+  faithfulness is syntactic, as M2's `faithO`.
+* *The probe:* `ReadRen` (`WFF.readNames_eqH`, `readRen_box`/`readRen_dia`, `selfEq`,
+  `selfCombine`) is scoped `NoFourO`.  `readNames_eqH`'s `◇` case reads `≡`'s 4-off form, and
+  `readRen_box`/`dia` dismiss `keep` items as absurd.  Under T + 4 with `◇⁰`, `≡` at `◇A` is
+  `eqH_diaT`: `□((◇⁰ᵀ_{x.keep}⊤ ∨ ◇⁰ᵀ_{x'.keep}⊤) → ◇⁰ᵀ_{x.keep}◇⁰ᵀ_{x'.keep}(t ≡ s))`.
+* **Plan.**
+  1. *Names under 4 (`ReadRen` for `keepOpt`):* `readRen_box`/`readRen_dia` with `keep` items
+     (`keepE`, `keptAt`; `Sim.keepE'`, `Sim.keptAt` exist); `WFF.readNames_eqH`'s `eqH_diaT` branch
+     (reading at names through identity openings: `ReadsNames.optInT`); then `selfEq` and
+     `selfCombine` (generic, they only call these).  Either in place, with `keepOpt` branches, or
+     a `K` copy as for 4d-A2 (decided at build time by how the `keepOpt` branches fall).
+  2. *Translation along paths:* `pTrW_eqH` (a path's translation commutes with `≡`:
+     `WFF.collapse_eqH`, `WFF.subst_eqH`, the shift); for `≡` at `◇A`, the translated identity
+     openings land on the kept witnesses `kw`, with bodies the kept translations (`pTrXK`) moved into
+     the identity views, the link to `ogContent`.
+  3. *`ogfaith`*: by induction on the type, at every world of the growing tree.
+     - `Var` by the classes; products componentwise.
+     - `□` by `box_mem_path` and `pTrW_eqH`.
+     - `◇` along each path: extents by presence passing along `≡` (`Proof.witEqK_pres`, moved
+       off `NoFourO`), contents by `selfEq` and `selfCombine` at the end's identity names, then
+       the type's case one level down.
+  4. *The Henkin witnesses:* `exists_realHyp` (`T_dia`) and its NecT form (`T_nec`) at a node,
+     then `posRet` (the root realised at the world's own arrow, the empty path; its content the
+     identity name's denotation, `og_content_self`'s shape) and `necRet` (`c.here`'s value along
+     `[]`).
+  5. *The model:* `OGWeak` gone; `OptSys` loses `four_noTS`.
+* *Size, revised:* 1 200-2 000 lines (step 1 about 300-500; steps 2-3 about 600-1 000; step 4
+  about 300-500).
