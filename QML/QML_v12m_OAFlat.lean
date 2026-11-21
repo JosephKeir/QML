@@ -189,19 +189,6 @@ theorem optIn_of_decl {Γ : Ctx} {y : VarSymb} {X : VarType} (hw : Γ.wit y = so
   · rw [if_pos hv, hw, hv, hd]
   · rw [if_neg hv]
 
-/-- An opening of the list is declared, at its type. -/
-theorem optIns_decl {Γ : Ctx} : ∀ {L : List VarSymb} {y : VarSymb}, y ∈ L → ∀ {X : VarType},
-    Γ.wit y = some X → Γ.optIns L (.step y .dia) = some X
-  | z :: L, y, hy, X, hX => by
-      by_cases hyz : y = z
-      · subst hyz
-        exact Ctx.optIn_content (by rw [Ctx.optIns_wit]; exact hX)
-      · rcases List.mem_cons.mp hy with rfl | hy
-        · exact absurd rfl hyz
-        · change (Γ.optIns L).optIn z (.step y .dia) = some X
-          rw [Ctx.optIn_ne (fun he => hyz (VarSymb.step.inj he).1)]
-          exact optIns_decl hy hX
-
 /-- A chain sends a witness to a witness. -/
 theorem chain_wit_diaIdx (hO : ModalSys.Opt = true) :
     ∀ {Γ Δ : Ctx} (C : Chain σ Γ Δ) {y : VarSymb} {X : VarType}, Γ.wit y = some X →
@@ -233,7 +220,7 @@ noncomputable def chainOptIns (hO : ModalSys.Opt = true) {Γ Δ : Ctx} (C : Chai
           have e : (Δ.optIns R.L').optIn (R.ch.diaIdx y) = Δ.optIns R.L' := by
             have hw' : Δ.wit (R.ch.diaIdx y) = some hw.choose := by
               rw [← Ctx.optIns_wit Δ R.L']; exact hw.choose_spec
-            exact optIn_of_decl hw.choose_spec (optIns_decl hm hw')
+            exact optIn_of_decl hw.choose_spec (Ctx.optIns_content hm hw')
           exact e ▸ R.ch.optIn hO hX⟩
       else
         ⟨R.ch.diaIdx y :: R.L', List.nodup_cons.mpr ⟨hm, R.nodup⟩,
@@ -286,13 +273,6 @@ theorem _root_.V12M.Ctx.optIns_root (Γ : Ctx) (r : Root) :
   | [] => rfl
   | _ :: L => (Ctx.optIn_ne (fun he => by cases he)).trans (Ctx.optIns_root Γ r L)
 
-/-- Openings of a presented context are presented. -/
-def presentedOptIns' (Γ : Ctx) [Γ.Presented] : (L : List VarSymb) → (Γ.optIns L).Presented
-  | [] => (inferInstance : Γ.Presented)
-  | y :: L =>
-      letI := presentedOptIns' Γ L
-      (inferInstance : ((Γ.optIns L).optIn y).Presented)
-
 /-- The renamings of a world language's openings, under `□`. -/
 structure RenOutA (l : List Entry) (L : List VarSymb) where
   l' : List Entry
@@ -325,7 +305,7 @@ noncomputable def renChainA : (l : List Entry) → (L : List VarSymb) → L.Nodu
         (List.nodup_cons.mp hnd).2
         (fun z hz => (h z (List.mem_cons_of_mem _ hz)).imp fun Z hZ =>
           (Ctx.le_insert ((ctxOfE_fresh le_rfl).ty _ rfl) _).wit z Z hZ)
-      letI := presentedOptIns' (ctxOfE l) L
+      letI := Ctx.presentedOptIns (Γ := (ctxOfE l)) L
       let P' : Pair σ (((ctxOfE l).optIns L).optIn (.root (.free u))).boxIn
           ((ctxOfE (.decl (h _ List.mem_cons_self).choose :: l)).optIns L).boxIn :=
         (congrArg Ctx.boxIn heq) ▸ P
@@ -469,8 +449,8 @@ theorem complete_openingsA (hF : ModalSys.Four = true) (hwa : ModalSys.arrowWit 
         ValidO Δ φ → Provable Δ φ
   | [], _, _, _, hval => complete_coreA hF hwa hna C hC hval
   | y :: L, h, _, _, hval => by
-      letI := presentedOptIns' Γ L
-      letI := presentedOptIns' Γ (y :: L)
+      letI := Ctx.presentedOptIns (Γ := Γ) L
+      letI := Ctx.presentedOptIns (Γ := Γ) (y :: L)
       have hy : (Γ.optIns L).wit y = some (h y List.mem_cons_self).choose := by
         rw [Ctx.optIns_wit]; exact (h y List.mem_cons_self).choose_spec
       exact complete_optIn (oaO hwa) hy
@@ -534,8 +514,8 @@ theorem model_existence_openingsA (hF : ModalSys.Four = true) (hwa : ModalSys.ar
       exact ⟨M, hM, w, F.env env, fun z _ _ hv => (hna z _ hv).elim,
         fun ψ hψ => (F.sat env ψ).mp (hsat _ ⟨ψ, hψ, rfl⟩)⟩
   | y :: L, h, S, hS => by
-      letI := presentedOptIns' Γ L
-      letI := presentedOptIns' Γ (y :: L)
+      letI := Ctx.presentedOptIns (Γ := Γ) L
+      letI := Ctx.presentedOptIns (Γ := Γ) (y :: L)
       have hy : (Γ.optIns L).wit y = some (h y List.mem_cons_self).choose := by
         rw [Ctx.optIns_wit]; exact (h y List.mem_cons_self).choose_spec
       exact satisfiable_optIn (oaO hwa) hy

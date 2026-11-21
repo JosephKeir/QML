@@ -1012,4 +1012,7 @@ x.keep under keepOpt needs collapse 0 ∘ shift 0 = id on terms), then the rest 
   OpenA (complete_optIn); FlatOpenA (pairAtRootA: MAIN CHECK PASSED).  OGFlat lifted to binders.
   Pieces 1-5 COMMITTED b55f40a.  PIECE 6 BUILT (uncommitted): OAFlat (Pair.optIn via witFacts,
   chainOptIns, renChainA, oanf; completenessOA_presented, model_existenceOA, strong
-  completeness, compactness — every presented context).  NEXT piece 7: Opt dispatch.
+  completeness, compactness — every presented context).  PIECE 6 COMMITTED c6cda46.
+  PIECE 7 BUILT (uncommitted, 2026-11-21): OptComplete dispatch (OptSys loses four_T; 4 without T
+  goes to completenessOA_presented/model_existenceOA; K4Opt, KD4Opt, KDS4Opt named); OpenA's
+  duplicate Ctx.optIns merged into OCanonView's.  4c-i COMPLETE.  Strict build 60 green.

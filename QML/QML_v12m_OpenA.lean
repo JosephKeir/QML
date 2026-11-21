@@ -1,4 +1,5 @@
 import QML.QML_v12m_OpenT
+import QML.QML_v12m_OCanonView
 
 /-!
 # QML v12m — arrow views opened at the top: route 2's reduction for the arrow kind
@@ -6,7 +7,7 @@ import QML.QML_v12m_OpenT
 `OpenT`'s identity openings, for the arrow kind (docs §12.57, step 5, piece 4): K4 and KD4 with
 `◇⁰` present contexts whose arrow witnesses may be opened.
 
-* `Ctx.optIns`: several arrow openings; they keep the witnesses (`Ctx.optIns_wit`) and commute
+* `Ctx.optIns` (`OCanonView`'s, kind-generic): several arrow openings commute
   with a fresh declaration (`Ctx.insert_optIns_comm`) and with a witness declared at another root
   (`Ctx.addWit_optIns_comm`).
 * ⭐`complete_optIn`: a valid sequent over `C.optIn y` is provable when every valid sequent over
@@ -22,33 +23,6 @@ set_option linter.unusedSectionVars false
 variable [ModalSys]
 
 /-! ## Several arrow openings -/
-
-/-- The arrow views of the list's witnesses opened, the head last. -/
-def Ctx.optIns (Γ : Ctx) : List VarSymb → Ctx
-  | [] => Γ
-  | y :: L => (Γ.optIns L).optIn y
-
-omit [ModalSys] in
-theorem Ctx.optIns_wit (Γ : Ctx) : ∀ L : List VarSymb, (Γ.optIns L).wit = Γ.wit
-  | [] => rfl
-  | _ :: L => Ctx.optIns_wit Γ L
-
-omit [ModalSys] in
-theorem Ctx.le_optIns (Γ : Ctx) : ∀ L : List VarSymb, Γ.Le (Γ.optIns L)
-  | [] => Ctx.Le.refl Γ
-  | y :: L => (Ctx.le_optIns Γ L).trans (Ctx.le_optIn _ y)
-
-omit [ModalSys] in
-theorem Ctx.Le.optIns {Γ Γ' : Ctx} (h : Γ.Le Γ') : ∀ L : List VarSymb,
-    (Γ.optIns L).Le (Γ'.optIns L)
-  | [] => h
-  | y :: L => (Ctx.Le.optIns h L).optIn y
-
-omit [ModalSys] in
-theorem Ctx.RootFresh.optIns {Γ : Ctx} {r : Root} (h : Γ.RootFresh r) :
-    ∀ L : List VarSymb, (Γ.optIns L).RootFresh r
-  | [] => h
-  | y :: L => (Ctx.RootFresh.optIns h L).optIn y
 
 theorem Ctx.insert_optIns_comm (Γ : Ctx) (r : Root) (T : VarType) :
     ∀ L : List VarSymb, (Γ.optIns L).insert r T = (Γ.insert r T).optIns L
@@ -110,11 +84,6 @@ theorem CtxExpr.Fresh.optIns {e : CtxExpr} (h : e.Fresh) : ∀ L : List VarSymb,
     (e.optIns L).Fresh
   | [] => h
   | _ :: L => CtxExpr.Fresh.optIns h L
-
-/-- The opened contexts of a presented context are presented. -/
-def Ctx.presentedOptIns (e : CtxExpr) (h : e.Fresh) (L : List VarSymb) :
-    (e.denote.optIns L).Presented :=
-  ⟨e.optIns L, h.optIns L, CtxExpr.denote_optIns e L⟩
 
 /-! ## The reduction -/
 

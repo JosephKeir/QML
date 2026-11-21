@@ -20924,7 +20924,7 @@ declarations `witAt u X`; identity openings are impossible.  Read against the co
   `complete_openings`, `completenessOG_presented`), then piece 7, the `Opt` dispatch.
 * Pieces 1-5 committed b55f40a.
 
-**§12.57, step 5, piece 6 built (2026-11-21, uncommitted): completeness for K4 and KD4 with `◇⁰`
+**§12.57, step 5, piece 6 built (2026-11-21, committed c6cda46): completeness for K4 and KD4 with `◇⁰`
 in every presented context.**  `QML_v12m_OAFlat`:
 * *Chains under arrow openings:* `WitE.isWit_wit_of_comp`; `sim_optIn_of`; ⭐`Pair.WitFacts`,
   `Pair.witFacts` (every fact pushing a pair under a witness's view needs — its entries there are
@@ -20948,3 +20948,20 @@ in every presented context.**  `QML_v12m_OAFlat`:
 * `OAFlat` replaces `OACompleteness`, `FlatWit`, `GPairW` and `FlatOpenA` in `TOP`.
 * *Next, piece 7:* the `Opt` dispatch (`OptSys` extended to 4 with `keepOpt` off;
   `ModalSys.K4Opt`, `KD4Opt`, `KDS4Opt`).
+
+**§12.57, step 5, piece 7 built (2026-11-21, uncommitted): the `Opt` dispatch.  4c-i is
+complete.**  `QML_v12m_OptComplete`:
+* `ModalSys.OptSys` loses `four_T`: 4 may come without T.  `four_weak` (strong T and strong 4 off
+  with 4) stays; without T it gives `OAWeak`.
+* `completenessOpt` and `model_existenceOpt` split 4 on T: with T the box view tree
+  (`completenessOG_presented`, `model_existenceOG`), without T the tree with arrow witnesses
+  (`arrowWit` by `keepOpt_false_of_noT`; `completenessOA_presented`, `model_existenceOA`).
+  `provable_iff_validOpt`, `strong_completenessOpt` and `compactnessOpt` follow unchanged.
+* Named: `ModalSys.K4Opt`, `KD4Opt`, `KDS4Opt` (strong D), with their `OptSys` instances.
+* So `OptSys` now covers, with `◇⁰`: K, KD, KT, KDT (strong T in either form), KT4, KDT4, K4 and
+  KD4 (D in either strength) — every system with B and 5 off, except strong T or strong 4 with 4
+  (4d).
+* *A duplicate merged:* piece 4's `Ctx.optIns` (`OpenA`) repeated M2's (`OCanonView`, the same
+  definition), so the two sides could not be imported together.  `OpenA` now imports
+  `OCanonView` and keeps only the commutation lemmas; `OAFlat` uses `Ctx.optIns_content` for its
+  `optIns_decl` and `OCanonView`'s instance `Ctx.presentedOptIns` for `presentedOptIns'`.
