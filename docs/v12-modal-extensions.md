@@ -21325,3 +21325,37 @@ transfer, though it is not proved for our full language.
     expected Craig failure for strong 4 in the base language, with hybrid formers as the known
     repair.
   - Nothing in 4d changes.
+
+**§12.58, 4d-B built (2026-11-21, uncommitted, strict build 60 green): strong T with 4 and `◇⁰`.
+KT4 and KDT4 with `◇⁰` now have every strong form.**  Step 1 committed a018812.  No new rule.
+* *Step 1, names under 4:* `ReadRen` generic (`readRen_box`/`readRen_dia` with `keep` items and
+  `x.keep.at`; `WFF.readNames_eqH`'s `keepOpt` branch), so `selfEq`, `selfCombine`,
+  `subst_readName` hold with 4.  M2's `Proof.witEqK_pres`/`pres'` moved into it.
+* *Steps 2-3, faithfulness* (new `QML_v12m_OGFaith`).  The path translation of `≡` turned out
+  not to need the bridge lemma planned in step 2: the `◇` case is an **induction on the path**.
+  - `WFF.shift_eqH_diaT`: `four_box`'s shift of `≡`'s `◇` body is the kept terms' body.
+  - ⭐`og_eqH_edge`: `≡` between possible terms passes to the first edge's kept translations
+    (`eTrKX`), by `four_box`, then the edge's transfer.
+  - ⭐`ogfaith_dia_self`, the empty path: M2's `hself`/`hcont` over `BWorld` (`T_box`,
+    `WFF.collapse_eqH_diaT`, `selfEq`, `selfCombine`, presence by `BWorld.mem_pres`).
+  - ⭐`ogfaith_dia_path`: along `[c]` by `og_eqH_edge` then the empty path at the child, along
+    longer paths definitionally the child's statement (`kw`, `pTrXK`, `pstg` recurse alike).
+  - `pTrW_eqH` (a path's translation commutes with `≡`) for the `□` case; ⭐`ogfaith`, by
+    induction on the type.
+  - `og_nameSent_mono` and `ogden_var_cls` moved down here from `OGTruth` and `OGModel`.
+* *Step 4, the witnesses* (new `QML_v12m_OGRet`): `og_exists_realHyp` (`T_dia`),
+  `og_exists_necHyp` (`T_nec`), ⭐`og_posRet_rden`, ⭐`og_necRet_rden`.  `og_readAt_eta`,
+  `og_sig_readNames`, `og_content_self` moved here from `OGTruth`.  `TCanonRet`'s generic lemmas
+  (`WFF.subst_realHyp_single`, `Proof.optT_eq`, `WFF.subst_necHyp_single`, the last for both
+  values of `keepOnly`) left its `NoFourO` scope.
+* *Step 5, the model:* `ogmodel`'s `posRet_exists` and `necRet_exists` from the raw laws.
+  `ModalSys.OGWeak` is deleted (it was empty), and its section variables in `OGModel`, `OGTerm`,
+  `OGTruth`, `OGCompleteness` and `OGFlat` with it.  `OptSys` loses `four_noTS`; only
+  `four_noFSA` (strong 4 without T, 4d-C) remains.  `ModalSys.KT4AllOpt` (S4 with every strong
+  form of T and 4) named.
+* *Size:* about 750 lines, well under the plan's 1 200-2 000, because the path induction made the
+  bridge lemma unnecessary.
+* *Clean-up items:* `og_nameSent_mono` is M2's `OCanon.nameSent_mono` again (merge);
+  `BWorld.mem_pres`/`mem_imp_or_l` repeat M2's `World` versions.
+* *Next:* 4d-C (strong 4 without T, arrow witnesses): first the detailed redo of the first-pass
+  paper check (§12.58, 4d-C), then the build.

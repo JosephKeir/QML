@@ -50,25 +50,6 @@ theorem og_witAgree_ins {l : List Entry} {Γ' : Ctx} {r : Root} {A : VarType}
     Model.Env.WitAgree h env env' :=
   fun y X hy => absurd (show (ctxOfE l).wit y = some X from hy) (by rw [ctxOfE_noWit]; exact nofun)
 
-omit [ModalSys.NoArrowWit] [Countable σ.FuncSyms] [Countable σ.RelSyms] in
-/-- `optNameT`'s sentence weakened (M2's `nameSent_mono`). -/
-theorem og_nameSent_mono {Γ Γ' : Ctx} (h : Γ.Le Γ') {x : VarSymb} {A : VarType}
-    (hx : Γ.ref x = some (.VTypeDia A)) {a : Ann A} (t : Term σ Γ A a) :
-    WFF.mono h (TCanon.nameSent hT hO hx t) = TCanon.nameSent hT hO (h.ref hx) (Term.mono h t) := by
-  change WFF.optx hO .ident x _ (WFF.mono (h.optInK .ident x) (eqH hO A _ _)) =
-    WFF.optx hO .ident x _ (eqH hO A (Term.eta (.step x .at) A _)
-      (Term.mono (Ctx.le_optInT Γ' x) (Term.mono h t)))
-  rw [eqH_mono, Term.mono_eta, Term.mono_mono, Term.mono_mono]
-
-omit [ModalSys.NoArrowWit] [Countable σ.FuncSyms] [Countable σ.RelSyms] in
-theorem og_sig_readNames {ν : VarSymb → Option VarSymb} {k : ℕ} {Γ₁ Γ₂ : Ctx}
-    (h : Ctx.ReadsNames ν k Γ₁ Γ₂) {T : VarType} {p q : Σ b : Ann T, Term σ Γ₁ T b}
-    (e : p = q) :
-    (⟨_, Term.readNames h p.2⟩ : Σ b, Term σ Γ₂ T b) = ⟨_, Term.readNames h q.2⟩ := by
-  subst e
-  rfl
-
-variable [ModalSys.OGWeak]
 
 /-! ## The canonical environments -/
 
@@ -207,35 +188,6 @@ theorem og_boxCase (s : GW hF M₀) (i : ℕ) (χ : WFF σ ((ctxOfE (glat s i)).
       (box_mem_path hM₀ s t _ (pathOf_eq hR) (pathOf_ok hR) i χ hmem)
 
 /-! ## The identity case -/
-
-/-- An identity name read at the content of its witness's η-expansion is the name. -/
-theorem og_readAt_eta {w : BWorld σ} {x : VarSymb} (d : BWorld.IdName hT hO w x) {j : ℕ}
-    (hj : d.i₀ ≤ j) :
-    d.readAt hj (Term.eta x.content d.A (Ctx.ref_diaIn_content (d.decl hj))) =
-      ⟨_, Term.eta (.root (.free d.c)) d.A (d.declName hj)⟩ :=
-  (og_sig_readNames _ (Term.collapse_eta _ _ _ _)).trans ((Term.readNames_eta _ _ _ _).trans
-    (Term.eta_congr (by rw [VarSymb.collapse_content_zero_opt hO,
-      VarSymb.readNames_at_named (TCanon.nameAt_self x _)]) _ _ _))
-
-/-- Along the empty path, an identity-present witness's content is its name. -/
-theorem og_content_self {t : GW hF M₀} {y : VarSymb} (hp : BWorld.IdPres hT hO (gw hM₀ t) y)
-    {j : ℕ} (hj : hp.name.i₀ ≤ j) (hx : ∃ X, (ctxOfE (glat t j)).ref y = some (.VTypeDia X)) :
-    ogden hT hO hM₀ t (max j hp.name.i₀) (Ctx.Le.refl _)
-        (ogContent (s := t) (P := []) (h := rfl) hp hx
-          (Term.eta y.content hp.name.A (Ctx.ref_diaIn_content (hp.name.decl hj)))).2 =
-      ogden hT hO hM₀ t j (Ctx.Le.refl _)
-        (Term.eta (.root (.free hp.name.c)) hp.name.A (hp.name.declName hj)) := by
-  have e : ogContent (s := t) (P := []) (h := rfl) hp hx
-      (Term.eta y.content hp.name.A (Ctx.ref_diaIn_content (hp.name.decl hj))) =
-      ⟨_, Term.eta (.root (.free hp.name.c)) hp.name.A (hp.name.declName (le_max_right _ _))⟩ := by
-    unfold ogContent
-    simp only [pTrXK, Term.mono_eta]
-    exact og_readAt_eta hp.name (le_max_right _ _)
-  rw [ogden_sigma _ e,
-    ← Term.mono_eta (gle hM₀ t (le_max_left j hp.name.i₀)) _ _ (hp.name.declName hj),
-    ogden_mono]
-  exact ogden_congr (Term.eta (.root (.free hp.name.c)) hp.name.A (hp.name.declName hj)) t
-    (max j hp.name.i₀) j _ _
 
 /-- ⭐**An identity-present witness has, at the world's own arrow, the value of its name**: its
     η-expansion's content kept along the empty path, collapsed and read at the name, is the

@@ -17,10 +17,7 @@ namespace V12M
 
 set_option linter.unusedSectionVars false
 
--- `NoFourO` is a scope assumption (4 off with `Opt`, until 4c), asked of every declaration
-set_option linter.unusedSectionVars false
-
-variable [ModalSys] [ModalSys.NoFourO]
+variable [ModalSys]
 
 variable {σ : Signature}
 
@@ -110,7 +107,8 @@ namespace OCanon
 
 open Canon
 
-variable {N₀ : ℕ} (hO : ModalSys.Opt = true)
+-- M2's tree: `NoFourO` is a scope assumption (4 off with `Opt`), asked of every declaration
+variable [ModalSys.NoFourO] {N₀ : ℕ} (hO : ModalSys.Opt = true)
 
 include hO in
 /-- ⭐**Strong T's witness in a world**: for every term, a Henkin root realised here by it, by the
@@ -258,8 +256,11 @@ theorem WFF.subst_necHyp_single (hT : ModalSys.T = true) (hO : ModalSys.Opt = tr
       (Subst.single (.free c₀) e) := Subst.coh_single hc₀ h rfl
   have hat : (Subst.single (.free c₀) e).at (.root (.free c₀)) = e := Subst.at_single_root _ _
   have hcol : (VarSymb.root (.free c)).inner.collapse 0 = .step (.root (.free c)) .here := by
-    rw [VarSymb.inner_box (by simp [ModalSys.keepOnly, ModalSys.NoFourO.noFour])]
-    simp [VarSymb.collapse, Step.isProj]
+    cases hk : ModalSys.keepOnly
+    · rw [VarSymb.inner_box hk]
+      simp [VarSymb.collapse, Step.isProj]
+    · rw [VarSymb.inner_keepOnly hk]
+      simp [VarSymb.collapse, Step.isProj]
   have hat₁ : (Subst.single (.free c₀) e).at (.step (.root (.free c₀)) .here) =
       .tm (Term.collapse (Ctx.collapses_boxIn_self hT Γ')
         (Term.eta (VarSymb.root (.free c)).inner A (Ctx.ref_inner hc))) := by
@@ -278,7 +279,8 @@ namespace OCanon
 
 open Canon
 
-variable {N₀ : ℕ} (hO : ModalSys.Opt = true)
+-- M2's tree: `NoFourO` is a scope assumption (4 off with `Opt`), asked of every declaration
+variable [ModalSys.NoFourO] {N₀ : ℕ} (hO : ModalSys.Opt = true)
 
 include hO in
 /-- ⭐**NecT's witness in a world**: for every term, a Henkin root `c : □A` with `c.here ≡ t`. -/

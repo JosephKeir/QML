@@ -1,4 +1,4 @@
-import QML.QML_v12m_OGLift
+import QML.QML_v12m_OGRet
 
 /-!
 # QML v12m — the `◇⁰` model on the growing tree: frame, carriers and the model
@@ -13,20 +13,14 @@ The end-state canonical model for T and 4 with `Opt` (docs §12.56, step 3), as 
 * ⭐`ogmodel`: no shapes, no `Ret`, no root possibilities (`RootPoss` is empty), `Ind` is
   equality.  `necDup_eval` and `posKeep_full` hold by definition.
 
-Strong T is not yet covered (`ModalSys.OGWeak`, a scope assumption; 4d-B); strong 4, both lifts,
-is `og_keepLift` (`QML_v12m_OGLift`).  Strong D
-holds through the bridge (`ogposSerial`).
+Every strong form is covered: strong 4, both lifts, by `og_keepLift` (`QML_v12m_OGLift`);
+strong T, both forms, by `og_posRet_rden` and `og_necRet_rden` (`QML_v12m_OGRet`, through
+faithfulness, `QML_v12m_OGFaith`); strong D through the bridge (`ogposSerial`).
 -/
 
 namespace V12M
 
 set_option linter.unusedSectionVars false
-
-/-- **Scope of the `◇⁰` model on the growing tree** (docs §12.56, §12.58): strong T off (4d-B);
-    strong 4, both lifts, is `og_keepLift`. -/
-class ModalSys.OGWeak [ModalSys] : Prop where
-  noTS : ModalSys.TStrong = false
-  noTSW : ModalSys.TStrongW = false
 
 variable [ModalSys] [ModalSys.NoArrowWit]
 
@@ -49,14 +43,6 @@ theorem og_absurd (hO : ModalSys.Opt = true) (h : ModalSys.Opt = false) : False 
 /-! ## Definable objects -/
 
 variable {hT hO hM₀}
-
-theorem ogden_var_cls {s : GW hF M₀} {i : ℕ} :
-    ∀ (t : Term σ (ctxOfE (glat s i)) .Var .var),
-      ogden hT hO hM₀ s i (Ctx.Le.refl _) t = (ogw hM₀ s).cls i t
-  | .var _ _ => rfl
-  | .func f => by
-      change (ogw hM₀ s).cls i (Term.mono (Ctx.Le.refl _) (.func f)) = _
-      rw [Term.mono_refl]
 
 theorem ogdefinable_var {s : GW hF M₀} (d : (ogw hM₀ s).D) : OGDefinable hT hO hM₀ .Var s d :=
   Quotient.inductionOn d fun p => ⟨p.1, .var, p.2, ogden_var_cls p.2⟩
@@ -325,12 +311,10 @@ def ogRootKeep (_ : ModalSys.Four = true) {s : (ogframe hF hT hO hM₀).W} (r : 
     (_ : (ogframe hF hT hO hM₀).Acc s) : PEmpty.{1} :=
   r.elim
 
-variable [ModalSys.OGWeak]
-
 variable (hF) in
-/-- ⭐**The `◇⁰` canonical model on the growing tree** (T and 4 with `Opt`; D in either strength,
-    strong T and 4 not yet, `ModalSys.OGWeak`).  No shapes, no `Ret`, no root
-    possibilities; `Ind` is equality; `necDup_eval` and `posKeep_full` hold by definition. -/
+/-- ⭐**The `◇⁰` canonical model on the growing tree** (T and 4 with `Opt`; D, T and 4 each in
+    either strength).  No shapes, no `Ret`, no root possibilities; `Ind` is equality;
+    `necDup_eval` and `posKeep_full` hold by definition. -/
 noncomputable def ogmodel : Model.{0, 0} σ where
   frame := ogframe hF hT hO hM₀
   relInterp r s args := (ogw hM₀ s).canonRel r args
@@ -370,8 +354,14 @@ noncomputable def ogmodel : Model.{0, 0} σ where
   Ind_refl _ := rfl
   posSide_content hV := (og_absurd hO (ModalSys.noOpt_of_Five hV)).elim
   necSide_exists hV := (og_absurd hO (ModalSys.noOpt_of_Five hV)).elim
-  posRet_exists _ hS := absurd hS (by rw [ModalSys.OGWeak.noTSW]; decide)
-  necRet_exists _ hS := absurd hS (by rw [ModalSys.OGWeak.noTS]; decide)
+  posRet_exists {A} {w} hT' hS a := by
+    obtain ⟨p, hp, hm, he⟩ := og_posRet_rden (hO := hO) (hM₀ := hM₀) hT' hS w
+      (ogfromDom hT hO hM₀ A w a) (ogdefinable_fromDom hT hO hM₀ A w a)
+    exact ⟨⟨p, hp⟩, hm, (ogtoDom_congr he _ _).trans (ogtoDom_fromDom hT hO hM₀ A w a)⟩
+  necRet_exists {A} {w} hT' hS _ a := by
+    obtain ⟨n, hn, he⟩ := og_necRet_rden (hO := hO) (hM₀ := hM₀) hT' hS w
+      (ogfromDom hT hO hM₀ A w a) (ogdefinable_fromDom hT hO hM₀ A w a)
+    exact ⟨⟨n, hn⟩, (ogtoDom_congr he _ _).trans (ogtoDom_fromDom hT hO hM₀ A w a)⟩
   Ret _ _ _ _ := False
   Ret_fwd := by intro _ _ _ _ _ _ _ h; exact h.elim
   Ret_conv hS := (og_absurd hO (ModalSys.noOpt_of_BStrong hS)).elim

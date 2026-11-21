@@ -687,7 +687,7 @@ noncomputable def ognf [ModalSys.NoArrowWit]
 
 /-! ## Completeness in every presented context -/
 
-variable [Countable σ.FuncSyms] [Countable σ.RelSyms] [ModalSys.OGWeak]
+variable [Countable σ.FuncSyms] [Countable σ.RelSyms]
 
 /-- Completeness at a core: its chain is a translation into a world language. -/
 theorem complete_core [ModalSys.NoArrowWit] (hF : ModalSys.Four = true) (hT : ModalSys.T = true)

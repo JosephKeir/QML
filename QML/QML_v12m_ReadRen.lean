@@ -432,4 +432,35 @@ def selfCombine (hO : ModalSys.Opt = true) {Γ : Ctx} [Γ.Presented] {x x' : Var
 
 end TCanon
 
+/-! ## Presence along `≡` (M2's, for every system with `Opt`) -/
+
+/-- ⭐**Presence passes along `≡`**: from the witnesses' equality and the first's presence, the
+    second's. -/
+def Proof.witEqK_pres {σ : Signature} (hO : ModalSys.Opt = true) {Γ : Ctx} (κ : WitKind)
+    {z z' : VarSymb} (hz : ∃ Z, Γ.witK κ z = some Z)
+    (hz' : ∃ Z, Γ.witK κ z' = some Z) (hz'' : ∃ Z, (Γ.optInK κ z).witK κ z' = some Z)
+    (φ : WFF σ ((Γ.optInK κ z).optInK κ z') 0) :
+    Proof σ Γ [.imp (.or (.optx hO κ z hz .top) (.optx hO κ z' hz' .top))
+        (.optx hO κ z hz (.optx hO κ z' hz'' φ)), .optx hO κ z hz .top]
+      (.optx hO κ z' hz' .top) :=
+  Proof.opt_out hO κ z hz (.imp_elim (Proof.ofSubset (fun _ h => by simp at h) (.imp_intro
+      (Proof.K_opt hO κ z hz (Δ₁ := []) (Δ₂ := [])
+        (Proof.K_opt hO κ z' hz'' (Δ₁ := []) (Δ₂ := []) (φ := .top) (ψ := φ) .top_intro))))
+    (.imp_elim (Proof.lookup List.mem_cons_self)
+      (.or_intro_l _ (Proof.lookup (List.mem_cons_of_mem _ List.mem_cons_self)))))
+
+/-- The same from the second's presence. -/
+def Proof.witEqK_pres' {σ : Signature} (hO : ModalSys.Opt = true) {Γ : Ctx} (κ : WitKind)
+    {z z' : VarSymb} (hz : ∃ Z, Γ.witK κ z = some Z)
+    (hz' : ∃ Z, Γ.witK κ z' = some Z) (hz'' : ∃ Z, (Γ.optInK κ z).witK κ z' = some Z)
+    (φ : WFF σ ((Γ.optInK κ z).optInK κ z') 0) :
+    Proof σ Γ [.imp (.or (.optx hO κ z hz .top) (.optx hO κ z' hz' .top))
+        (.optx hO κ z hz (.optx hO κ z' hz'' φ)), .optx hO κ z' hz' .top]
+      (.optx hO κ z hz .top) :=
+  .imp_elim (Proof.ofSubset (fun _ h => by simp at h) (.imp_intro
+      (Proof.K_opt hO κ z hz (Δ₁ := []) (Δ₂ := []) (φ := .top) (ψ := .optx hO κ z' hz'' φ)
+        .top_intro)))
+    (.imp_elim (Proof.lookup List.mem_cons_self)
+      (.or_intro_r _ (Proof.lookup (List.mem_cons_of_mem _ List.mem_cons_self))))
+
 end V12M

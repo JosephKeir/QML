@@ -75,7 +75,6 @@ theorem og_pos_ext_c {s : GW hF M₀} {A : VarType} {o o' : OGRDom hM₀ (.VType
 
 /-! ## Agreement through a chain -/
 
-variable [ModalSys.OGWeak]
 
 variable (hT hO hM₀) in
 /-- ⭐**Agreement through a chain**: every address reads as the denotation of its η-expansion

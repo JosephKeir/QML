@@ -3,8 +3,8 @@ import QML.QML_v12m_OGTruth
 /-!
 # QML v12m — completeness for T and 4 with `◇⁰` on the growing tree (world languages)
 
-With T, 4 and `Opt` on (`NoArrowWit`; D in either strength; strong T and strong 4 off,
-`ModalSys.OGWeak`, until 4d): ⭐`completenessOG`, a sequent in a context of declared variables
+With T, 4 and `Opt` on (`NoArrowWit`; D, T and 4 each in either strength, 4d):
+⭐`completenessOG`, a sequent in a context of declared variables
 (`ctxOfE l₀`, the root's starting language) valid in every model is provable.  Its negation extends
 to a maximal consistent theory `M₀`; the growing tree from `M₀` gives the `◇⁰` canonical model
 (`ogmodel`), a model proper (`og_indInv`), whose root satisfies at its first stage exactly the
@@ -21,7 +21,7 @@ namespace GArrow
 
 open BArrow
 
-variable {σ : Signature} [Countable σ.FuncSyms] [Countable σ.RelSyms] [ModalSys.OGWeak]
+variable {σ : Signature} [Countable σ.FuncSyms] [Countable σ.RelSyms]
 
 /-- ⭐⭐**The `◇⁰` canonical model over a maximal consistent theory**: its root satisfies, at its
     first stage, exactly its theory, which contains `M₀`. -/

@@ -1053,3 +1053,9 @@ x.keep under keepOpt needs collapse 0 ∘ shift 0 = id on terms), then the rest 
   FAIL in the base language (transfer to our richer language very likely, not proved).  Repair
   known: hybrid formers (Areces-Blackburn-Marx 2003), recorded not proposed.  Same risk for strong
   B/5 later.  Cut unaffected.
+  World names ruled out (user); docs committed cb00096.  4d-B step 1 committed a018812.
+  4d-B COMPLETE (uncommitted, strict 60 green): QML_v12m_OGFaith (ogfaith: syntactic faithfulness,
+  ◇ case by INDUCTION ON THE PATH: og_eqH_edge = four_box + edge transfer, ogfaith_dia_self = M2's
+  argument over BWorld), QML_v12m_OGRet (og_posRet_rden, og_necRet_rden), ogmodel's strong-T
+  laws, OGWeak DELETED, OptSys has only four_noFSA (4d-C); KT4AllOpt named.  ~750 lines.
+  NEXT 4d-C: redo its paper check in detail, then build.
