@@ -1016,3 +1016,11 @@ x.keep under keepOpt needs collapse 0 ∘ shift 0 = id on terms), then the rest 
   PIECE 7 BUILT (uncommitted, 2026-11-21): OptComplete dispatch (OptSys loses four_T; 4 without T
   goes to completenessOA_presented/model_existenceOA; K4Opt, KD4Opt, KDS4Opt named); OpenA's
   duplicate Ctx.optIns merged into OCanonView's.  4c-i COMPLETE.  Strict build 60 green.
+  COMMITTED 765cb10.  4d SCOPED ON PAPER (2026-11-21, docs §12.58): scopes OGWeak/OAWeak are read
+  only by the model laws (keepLift, posRet_exists, necRet_exists).  4d-0 strong T without T
+  (trivial); 4d-A strong 4 with T (network lift already live without arrow witnesses; port
+  gkeep_edge/graw_keepLift to ogden; R1 a keepOpt view tuple with z.keep.at; R2 confirm OG
+  never assumed address entries); 4d-B strong T with 4 (port M2's faithO + exists_realHyp,
+  syntactic since the laws precede the model); 4d-C strong 4 with arrow witnesses (lift grows the
+  child by a witness root; first-pass paper check positive via fillWit + WitSplit + the seed, no
+  new rule; redo in detail first).  ~2.3k-4.3k lines.  NEXT: the user's choice of order.

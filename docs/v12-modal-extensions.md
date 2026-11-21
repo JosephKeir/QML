@@ -20965,3 +20965,86 @@ complete.**  `QML_v12m_OptComplete`:
   definition), so the two sides could not be imported together.  `OpenA` now imports
   `OCanonView` and keeps only the commutation lemmas; `OAFlat` uses `Ctx.optIns_content` for its
   `optIns_decl` and `OCanonView`'s instance `Ctx.presentedOptIns` for `presentedOptIns'`.
+
+**§12.58, 4d scoped: the strong forms with 4 and `◇⁰` (2026-11-21, paper).**  What 4c left out:
+`ModalSys.OptSys.four_weak` (with 4: strong T in both forms and strong 4 in both lifts off).  The
+scopes are used **only in the model laws**: `OGWeak` dismisses `keepLift` (strong 4),
+`posRet_exists` (`TStrongW`) and `necRet_exists` (`TStrong`) in `ogmodel`; `OAWeak` dismisses
+`keepLift` in `oamodel` (strong T is absurd there, T off).  Nothing else in the `◇⁰` trees reads
+them.  Four cells, three of them ports of a construction that already works:
+
+* **4d-0, strong T without T (trivial).**  `TStrong` and `TStrongW` need weak T, which every rule
+  using them requires, so with T off they change nothing: `four_weak` can ask strong T off only with
+  T.  `oamodel` already meets both laws (`oa_absurdT`).  A few lines in `OptComplete`.
+* **4d-A, strong 4 with T (KT4, KDT4; no arrow witnesses).**
+  - *The network already lifts.*  `GArrow.lift` runs `liftE` whenever `arrowWit` is off, and
+    `GLift` (`liftPar`, `liftChild`, `glift_consistent`) is scoped to `NoArrowWit`, not `NoOpt`:
+    `Proof.keep_lift` takes any formula, so the seed and its consistency are unchanged with `◇⁰`.
+    Under `OGWeak` the lift was simply idle (`liftable` false).  `GLiftEnt` (`LiftEntOk`) is
+    `NoOpt`-scoped but read only by the cluster (5), so it is not needed.
+  - *The law* is `GCanonLift`'s `gkeep_edge` / `gkeepLift_path` / `graw_keepLift` (278 lines)
+    for `ogden`: a definable object at the child is the denotation of a term over the child's
+    language, pulled back through the lifted tuple (`pullS`, `pullD`) to a term at the parent whose
+    `keep` translates along the edge to it; by induction on the path, keeps composing
+    (`ogden_dkeep`).  OG has the pieces it needs (`ogden_sigma`, `ogden_boxtm_path`,
+    `ogden_dkeep`, `ogdefinable_rawEval`).
+  - ⚠️*The one new piece of syntax (R1):* the view tuple (`GArrow.viewTuple`) and the pull lemmas
+    for `◇` views (`GView`, `GViewSubst`: `ref_diaIn_of`, `subst_shift_pullS`, `pullD`) assume
+    `keepOpt` off, since they read `z.dia`.  Under T + 4 with `◇⁰` the `◇_z` view declares
+    `z.keep.at` in its place (`Ctx.diaIn`).  Needed: a `keepOpt` view tuple
+    (`◇_z (z.keep.at, items)`) and its pull lemmas, the `.at` item in place of `.dia`.  It is a
+    mirror (the `□` view's items under `keepOnly` already drop the `.box` contents).  It is used
+    for the `◇`-lift without the `□`-lift (`LiftAdm`'s third disjunct) and for the `◇` case of the
+    edge lemma.
+  - *To confirm in code (R2):* that OG's term and truth lemmas never assumed address entries on
+    edges.  A grep finds no `entOf` case analysis in the `OG*` files, and the shared path layer
+    (`GCanonPath`) already handles term entries.
+  - *Size:* about 600-1 200 lines.
+* **4d-B, strong T with 4 (KT4, KDT4, both forms).**  M2's route (`TCanonFaith`,
+  `TCanonRet`): a Henkin root `c` for `∃c:◇A. ◇⁰ᵀ_c (c.at ≡ t)` (`T_dia`; for NecT, `T_nec`), `c`
+  realised at the world itself with its identity name `d`, `d ≡ t` in the theory, and
+  ⭐**faithfulness** (`≡` in a world's theory is equality of denotations).
+  - *Faithfulness must be syntactic, as M2's `faithO` is.*  The truth lemma with `sat_eqH` would
+    give it, but `ogmodel` needs the laws before it exists, and the truth lemma is about
+    `ogmodel`.
+  - *The port:* `faithO` by induction on the type, with `□` along paths in place of children
+    (4c-ii's Leibniz under 4, step 2a), and `◇` by presence and contents along each path.  The
+    Henkin step is M2's (`exists_realHyp`, `posRet_rden`, `necRet_rden`) over OG's identity
+    names (`og_selfContent`, `og_sat_nameSent`).
+  - *Size:* about 700-1 100 lines (M2's two files are 730).
+  - No interaction with 4d-A: strong T adds no network operation, only `∃`-witnesses.
+* **4d-C, strong 4 without T (K4, KD4; arrow witnesses).**  The one cell with no precedent: the
+  network's `lift` does nothing with arrow witnesses (§12.57 (D)-(E), item 5).
+  - *The `□`-lift (`FourStrong`):* the lifted root `m : □A` has no arrow witness (witnesses are
+    for `◇` roots of the `□` view), so the lift needs nothing new beyond threading the edge's
+    witness map unchanged.
+  - *The `◇`-lift (`FourStrongW`):* `m : ◇A` is new at the parent.  In the parent's `□` view it
+    has an arrow witness (its content along the edge), which the edge must send to a witness entry
+    of the child, so the child grows by a fresh witness root `r`, as `realF` does (`realE`,
+    `fw` extended).  ⭐**Paper check (first pass): consistent, with no new rule.**  Suppose the
+    child's theory `T_c` with `r` fresh is inconsistent with the translations (`m.keep ↦ n`,
+    `wit m ↦ r`) of `□Ψ ∈ P'` (`P'` the parent's extension, finitely many conjoined).  Then:
+    1. By fresh witness conservativity (`Proof.fillWit`, `freshWit_absent`, `freshWit_val`),
+       `T_c ⊢ ¬Ψ(n, absent)` and `T_c ⊢ ¬Ψ(n, v)` for every `v`, i.e. `T_c ⊢ ¬χ_Ψ(n)` for
+       `χ_Ψ(e) := Ψ(e, absent) ∨ ∃v. Ψ(e, v)`, a formula of the child's language and `e`.
+    2. So `◇ ¬χ_Ψ(m.keep)` is in the lift's seed (its reading at `n` holds).
+    3. But `□Ψ(m.keep, wit m) ⊢ □χ_Ψ(m.keep)` by the case split on the witness under `□`
+       (`QML_v12m_WitSplit`: `Proof.witAbsentIff`, `Proof.witValIff`, built for 4c-i's parent-side
+       case split).  So `P'` is inconsistent, a contradiction.
+
+    Absence needs no separate branch: `r` is optional and the child's extension decides it.  The
+    argument is `grealise_consistentW`'s, with `m.keep` sent to an existing `n` rather than to a
+    fresh variable, the gap closed by the seed.  To redo in detail before the code: that `χ_Ψ`
+    lies in the seed's range (`Proof.keep_lift`'s `φ` over `O.view.insert (.bnd 0) T`, the
+    parent's other witnesses read through `fw`).
+  - *The rest:* `liftE` with witnesses (`liftChild` grows the child by `realE`'s witness root,
+    `setFwd` with `fw` extended), `Good`'s preservation through the lift (as 4c-i's step 3 (D)),
+    and the law (`gkeep_edge` for `oaden` along `pTrA`, the pulled term having no witness
+    component since terms do not mention witnesses).
+  - *Size:* about 1 000-2 000 lines.
+* **The end state of 4d:** `OptSys` loses `four_weak`, so with `◇⁰` every system with B and 5
+  off is complete, in every presented context (the flattening, `OGFlat`/`OAFlat`, does not read
+  the strong flags).  Total about 2 300-4 300 lines.
+* **Order proposed:** 4d-0, then 4d-A (the network is already there; R1 is the only new syntax),
+  then 4d-B (an M2 port, independent of A), then 4d-C (the one paper check, redone in detail
+  first).  B and C could be swapped: C is the larger risk, B the more certain.

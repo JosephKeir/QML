@@ -458,6 +458,16 @@ gate lifted, `optStage` is `Opt → (B || BStrong || Five) = false`; commit c2b7
 lifting the staged canonical model's `KeepOff` scope), 4c-i (K4/KD4: the tree's flat edges cannot
 carry arrow witnesses, so node languages get **witness slots**, decided (D)), 4d (strong 4), 4e
 (`GKN` with 4); then B, ND first.
+
+**Status (2026-11-21).**  **4c done:** 4c-ii (KT4/KDT4 with `◇⁰`, `completenessOG_presented`) and
+4c-i (K4/KD4 with `◇⁰`, arrow witnesses, `completenessOA_presented`), both in every presented
+context and dispatched in `QML_v12m_OptComplete` (`OptSys`, commit 765cb10).  With `◇⁰`, every
+system with B and 5 off is complete except strong T or strong 4 together with 4.  **Next, 4d**,
+scoped on paper (`v12-modal-extensions.md` §12.58): 4d-0 (strong T without T, trivial), 4d-A
+(strong 4 with T: the network already lifts; port `gkeep_edge` to `ogden`; a `keepOpt` view
+tuple), 4d-B (strong T with 4: port M2's faithfulness and Henkin witnesses), 4d-C (strong 4 with
+arrow witnesses: the lift grows the child by a witness root; first-pass paper check positive, no new
+rule).  About 2 300-4 300 lines in all.  Then 4e, then B.
 * **Check before B's ND work (user, 2026-11-18): does 5 need a formula former of its own?**
   §12.54 assumes not, by reading 5's planned `[sib]`/`⟨sib⟩` as `⇑□`/`⇑◇` (§12.46's scope note,
   marked "to confirm" and never checked).  The diagonal design is where it could fail, and only
