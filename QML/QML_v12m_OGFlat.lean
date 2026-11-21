@@ -28,7 +28,7 @@ namespace V12M
 
 set_option linter.unusedSectionVars false
 
-variable [ModalSys] [ModalSys.NoArrowWit]
+variable [ModalSys]
 
 namespace GArrow
 
@@ -106,7 +106,7 @@ def _root_.V12M.BArrow.Pair.optInT (P : Pair σ Γ Δ) {y : VarSymb} {X : VarTyp
   simId := sim_optInT_of hy (P.hw₃ (Ctx.witT_spec hy).2.2) hwΓ P.simId
 
 /-- ⭐A chain pushed under an identity view: the opened address travels along the links. -/
-noncomputable def _root_.V12M.BArrow.Chain.optInT :
+noncomputable def _root_.V12M.BArrow.Chain.optInT [ModalSys.NoArrowWit] :
     {Γ Δ : Ctx} → (C : Chain σ Γ Δ) → {y : VarSymb} →
     {X : VarType} → Γ.witT y = some X → Chain σ (Γ.optInT y) (Δ.optInT (C.diaIdx y))
   | _, _, .nil hΓ, _, _, _ =>
@@ -300,11 +300,12 @@ theorem boxView_ref {Γ Γ' : Ctx} {f : VarSymb → VarSymb}
   | .step _ .here => cases h
   | .step _ .at => cases h
 
-theorem boxView_noWit (Γ : Ctx) : ModalSys.Opt = true → ∀ y X, Γ.boxIn.wit y = some X → False :=
+theorem boxView_noWit [ModalSys.NoArrowWit]
+    (Γ : Ctx) : ModalSys.Opt = true → ∀ y X, Γ.boxIn.wit y = some X → False :=
   fun _ y X h => by rw [Ctx.boxIn_noWit] at h; cases h
 
 /-- The renaming of a level-free prefix in a `□` view is coherent with itself as index map. -/
-theorem coh_atItem {Γ Γ' : Ctx} {a b : VarSymb} (ha : a.hasLvl = false)
+theorem coh_atItem [ModalSys.NoArrowWit] {Γ Γ' : Ctx} {a b : VarSymb} (ha : a.hasLvl = false)
     (hf : ItemOk Γ.boxIn Γ'.boxIn (atItem (VarSymb.rePre a b))) :
     Subst.Coh (VarSymb.rePre a b) Γ.boxIn (itemS σ Γ'.boxIn (atItem (VarSymb.rePre a b))) := by
   refine Subst.coh_of (ok_itemS hf (fun v T _ hv => (boxView_item hv).imp fun u h =>
@@ -342,7 +343,8 @@ variable (σ) in
 /-- ⭐**An identity content renamed to a fresh root, under `□`**: `(B.optInT y).boxIn` and
     `(B.insert c X).boxIn` by the renamings `y.at ↦ c`, `c ↦ y.at` of their items.  A `□` view
     declares no identity reading, so nothing ties the renamed items to `y`. -/
-noncomputable def pairAtRoot (hy : B.witT y = some X) (hc : B.RootFresh (.free c))
+noncomputable def pairAtRoot [ModalSys.NoArrowWit]
+    (hy : B.witT y = some X) (hc : B.RootFresh (.free c))
     (hpre : ∀ w, VarSymb.HasPre (.step y .at) w → B w = none)
     (hk : (VarSymb.step y .at).hasLvl = false) :
     Pair σ (B.optInT y).boxIn (B.insert (.free c) X).boxIn where
@@ -460,7 +462,8 @@ structure OptChain (Γ Δ : Ctx) (L : List VarSymb) where
 open Classical in
 /-- ⭐**A chain pushed under several identity openings**, an image already opened dropped (the
     opening is idempotent, `optInT_of_decl`). -/
-noncomputable def chainOptInTs {Γ Δ : Ctx} (C : Chain σ Γ Δ) (hΔ : Δ.Presented) :
+noncomputable def chainOptInTs [ModalSys.NoArrowWit]
+    {Γ Δ : Ctx} (C : Chain σ Γ Δ) (hΔ : Δ.Presented) :
     (L : List VarSymb) → Γ.OptTEff L → OptChain (σ := σ) Γ Δ L
   | [], _ => ⟨[], List.nodup_nil, trivial, C⟩
   | y :: L, h =>
@@ -569,7 +572,7 @@ structure RenOut (l : List Entry) (L : List VarSymb) where
   tgt : ch.TgtNTA
 
 /-- ⭐**The openings of a flat world renamed to fresh roots, outermost first, under `□`.** -/
-noncomputable def renChain : (l : List Entry) → (L : List VarSymb) → L.Nodup →
+noncomputable def renChain [ModalSys.NoArrowWit] : (l : List Entry) → (L : List VarSymb) → L.Nodup →
     (ctxOfE l).OptTEff L → RenOut (σ := σ) l L
   | l, [], _, _ => ⟨l, .nil (show (ctxOfE l).boxIn.Presented from inferInstance),
       fun _ => Ctx.noTopAt_boxIn _⟩
@@ -625,7 +628,8 @@ structure OGNF (e : CtxExpr) where
 
 /-- ⭐**A `□` view of a presentation, flattened**: the core's chain pushed under its openings, the
     images renamed to roots under `□`, then the tree's child edge. -/
-noncomputable def boxChain (hF : ModalSys.Four = true) {e : CtxExpr} (N : OGNF (σ := σ) e) :
+noncomputable def boxChain [ModalSys.NoArrowWit]
+    (hF : ModalSys.Four = true) {e : CtxExpr} (N : OGNF (σ := σ) e) :
     Σ l : List Entry, {C : Chain σ e.denote.boxIn (ctxOfE l) // C.TgtNTA} :=
   letI : N.core.denote.Presented := ⟨N.core, N.fresh, rfl⟩
   let R := chainOptInTs N.ch inferInstance N.L N.eff
@@ -639,7 +643,8 @@ noncomputable def boxChain (hF : ModalSys.Four = true) {e : CtxExpr} (N : OGNF (
       // C.TgtNTA})⟩
 
 /-- ⭐**Every well-formed presentation has a normal form** (T and 4 with `Opt`). -/
-noncomputable def ognf (hF : ModalSys.Four = true) (hk : ModalSys.keepOpt = true) :
+noncomputable def ognf [ModalSys.NoArrowWit]
+    (hF : ModalSys.Four = true) (hk : ModalSys.keepOpt = true) :
     (e : CtxExpr) → e.Fresh → e.Views → OGNF (σ := σ) e
   | .empty, _, _ => ⟨.empty, trivial, [], rfl, trivial, (fun _ _ h => by cases h), [],
       .nil ⟨.empty, trivial, rfl⟩, (fun _ _ _ h => by cases h)⟩
@@ -685,7 +690,7 @@ noncomputable def ognf (hF : ModalSys.Four = true) (hk : ModalSys.keepOpt = true
 variable [Countable σ.FuncSyms] [Countable σ.RelSyms] [ModalSys.OGWeak]
 
 /-- Completeness at a core: its chain is a translation into a world language. -/
-theorem complete_core (hF : ModalSys.Four = true) (hT : ModalSys.T = true)
+theorem complete_core [ModalSys.NoArrowWit] (hF : ModalSys.Four = true) (hT : ModalSys.T = true)
     (hO : ModalSys.Opt = true) {Γ : Ctx} [Γ.Presented] (hna : Γ.NoTopAt) {l : List Entry}
     (C : Chain σ Γ (ctxOfE l)) (hC : C.TgtNTA) {Δ : List (WFF σ Γ 0)} {φ : WFF σ Γ 0}
     (hval : ValidO Δ φ) : Provable Δ φ := by
@@ -697,7 +702,7 @@ theorem complete_core (hF : ModalSys.Four = true) (hT : ModalSys.T = true)
     fun ψ hψ => (F.sat e ψ).mp (hΔ _ (List.mem_map_of_mem hψ))
 
 /-- Completeness over the openings of a core, by route 2's reduction, one opening at a time. -/
-theorem complete_openings (hF : ModalSys.Four = true) (hT : ModalSys.T = true)
+theorem complete_openings [ModalSys.NoArrowWit] (hF : ModalSys.Four = true) (hT : ModalSys.T = true)
     (hO : ModalSys.Opt = true) {Γ : Ctx} [Γ.Presented] (hna : Γ.NoTopAt) {l : List Entry}
     (C : Chain σ Γ (ctxOfE l)) (hC : C.TgtNTA) : ∀ (L : List VarSymb), Γ.OptTEff L →
       ∀ {Δ : List (WFF σ (Γ.optInTs L) 0)} {φ : WFF σ (Γ.optInTs L) 0},
@@ -710,7 +715,8 @@ theorem complete_openings (hF : ModalSys.Four = true) (hT : ModalSys.T = true)
 /-- ⭐**Completeness for T and 4 with `◇⁰` in every presented context** whose views are at
     declared witnesses (D in either strength; strong T and 4 off): a sequent that holds in every
     model, in every environment respecting its identity contents, is provable. -/
-theorem completenessOG_presented (hF : ModalSys.Four = true) (hT : ModalSys.T = true)
+theorem completenessOG_presented [ModalSys.NoArrowWit]
+    (hF : ModalSys.Four = true) (hT : ModalSys.T = true)
     (hO : ModalSys.Opt = true) (e : CtxExpr) (he : e.Wf) {Δ : List (WFF σ e.denote 0)}
     {φ : WFF σ e.denote 0} (hval : ValidO Δ φ) : Provable Δ φ := by
   have hk : ModalSys.keepOpt = true := by simp [ModalSys.keepOpt, ModalSys.keepOnly, hT, hF, hO]
@@ -725,7 +731,8 @@ theorem completenessOG_presented (hF : ModalSys.Four = true) (hT : ModalSys.T = 
 
 /-- ⭐**Soundness and completeness for T and 4 with `◇⁰` in every presented context** whose
     views are at declared witnesses. -/
-theorem provable_iff_validOG_presented (hF : ModalSys.Four = true) (hT : ModalSys.T = true)
+theorem provable_iff_validOG_presented [ModalSys.NoArrowWit]
+    (hF : ModalSys.Four = true) (hT : ModalSys.T = true)
     (hO : ModalSys.Opt = true) (e : CtxExpr) (he : e.Wf) {Δ : List (WFF σ e.denote 0)}
     {φ : WFF σ e.denote 0} : Provable Δ φ ↔ ValidO Δ φ :=
   letI : e.denote.Presented := ⟨e, he.1, rfl⟩
@@ -736,7 +743,8 @@ theorem provable_iff_validOG_presented (hF : ModalSys.Four = true) (hT : ModalSy
 
 /-- Model existence at a world language: the canonical model over a maximal consistent
     extension satisfies the set at its root. -/
-theorem model_existenceOG_ctxOf (hF : ModalSys.Four = true) (hT : ModalSys.T = true)
+theorem model_existenceOG_ctxOf [ModalSys.NoArrowWit]
+    (hF : ModalSys.Four = true) (hT : ModalSys.T = true)
     (hO : ModalSys.Opt = true) {l₀ : List Entry} {S : Set (WFF σ (ctxOfE l₀) 0)}
     (hS : WFF.SetConsistent S) : WFF.SetSatisfiableO S := by
   obtain ⟨hSM, hM₀⟩ := complete_spec (setConsistent_iff.mp hS)
@@ -751,7 +759,8 @@ theorem model_existenceOG_ctxOf (hF : ModalSys.Four = true) (hT : ModalSys.T = t
       ((htruth _).mpr (hmem₀ ψ (hSM hψ)))⟩
 
 /-- Model existence over the openings of a core: its chain, then route 2 for sets. -/
-theorem model_existence_openings (hF : ModalSys.Four = true) (hT : ModalSys.T = true)
+theorem model_existence_openings [ModalSys.NoArrowWit]
+    (hF : ModalSys.Four = true) (hT : ModalSys.T = true)
     (hO : ModalSys.Opt = true) {Γ : Ctx} [Γ.Presented] (hna : Γ.NoTopAt) {l : List Entry}
     (C : Chain σ Γ (ctxOfE l)) (hC : C.TgtNTA) : ∀ (L : List VarSymb), Γ.OptTEff L →
       ∀ S : Set (WFF σ (Γ.optInTs L) 0), WFF.SetConsistent S → WFF.SetSatisfiableO S
@@ -768,7 +777,7 @@ theorem model_existence_openings (hF : ModalSys.Four = true) (hT : ModalSys.T = 
 
 /-- ⭐**Model existence for T and 4 with `◇⁰`** in every well-formed presented context: a
     consistent set is satisfiable, in an environment respecting its identity contents. -/
-theorem model_existenceOG (hF : ModalSys.Four = true) (hT : ModalSys.T = true)
+theorem model_existenceOG [ModalSys.NoArrowWit] (hF : ModalSys.Four = true) (hT : ModalSys.T = true)
     (hO : ModalSys.Opt = true) (e : CtxExpr) (he : e.Wf) {S : Set (WFF σ e.denote 0)}
     (hS : WFF.SetConsistent S) : WFF.SetSatisfiableO S := by
   have hk : ModalSys.keepOpt = true := by simp [ModalSys.keepOpt, ModalSys.keepOnly, hT, hF, hO]
@@ -784,7 +793,8 @@ theorem model_existenceOG (hF : ModalSys.Four = true) (hT : ModalSys.T = true)
 /-- ⭐**Strong completeness for T and 4 with `◇⁰`**: a formula true in every model, world and
     environment respecting its identity contents that satisfy a set of premises is derivable
     from finitely many of them. -/
-theorem strong_completenessOG (hF : ModalSys.Four = true) (hT : ModalSys.T = true)
+theorem strong_completenessOG [ModalSys.NoArrowWit]
+    (hF : ModalSys.Four = true) (hT : ModalSys.T = true)
     (hO : ModalSys.Opt = true) (e : CtxExpr) (he : e.Wf) {S : Set (WFF σ e.denote 0)}
     {φ : WFF σ e.denote 0}
     (hval : ∀ (M : Model.{0, 0} σ), M.IndInvariant → ∀ {w : M.frame.W} (env : M.Env e.denote w),
@@ -806,7 +816,7 @@ theorem strong_completenessOG (hF : ModalSys.Four = true) (hT : ModalSys.T = tru
 
 /-- ⭐**Compactness for T and 4 with `◇⁰`**: a set of formulas is satisfiable (respecting identity
     contents) when every finite subset is — in models of any universe. -/
-theorem compactnessOG (hF : ModalSys.Four = true) (hT : ModalSys.T = true)
+theorem compactnessOG [ModalSys.NoArrowWit] (hF : ModalSys.Four = true) (hT : ModalSys.T = true)
     (hO : ModalSys.Opt = true) (e : CtxExpr) (he : e.Wf) {S : Set (WFF σ e.denote 0)}
     (hfin : ∀ Δ : List (WFF σ e.denote 0), (∀ ψ ∈ Δ, ψ ∈ S) →
       ∃ (M : Model.{u, v} σ) (_ : M.IndInvariant) (w : M.frame.W) (env : M.Env e.denote w),

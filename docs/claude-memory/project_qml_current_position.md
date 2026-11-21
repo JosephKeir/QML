@@ -1003,5 +1003,11 @@ x.keep under keepOpt needs collapse 0 ∘ shift 0 = id on terms), then the rest 
   oaden_readAt_box), OAModel (OAWeak = strong 4 off; oamodel; oaposSerial strong D).  STEP 4
   COMPLETE (uncommitted, 2026-11-21): GTr.rdD, GTrPathA, OATerm (oacanonWit), OATruth
   (oacanon_boxPush_edge with witnesses, oa_arrowCase, oatruth), OACompleteness (completenessOA,
-  provable_iff_validOA: K4/KD4 with ◇⁰, world languages incl. witness roots).  NEXT step 5:
-  presented contexts + Opt dispatch — scope on paper first.
+  provable_iff_validOA: K4/KD4 with ◇⁰, world languages incl. witness roots).  COMMITTED be12c7c.
+  STEP 5 PLANNED (docs §12.57 'step 5: presented contexts ... plan'): flatten as 4c-ii's 5b;
+  pieces 1 BFlat/GFlat witness components, 2 Pair/Chain.addWit (witAt), 3 gpairW, 4 route 2 arrow
+  (complete_optIn, a copy), 5 pairAtRootA (prefix w.dia passes hasLvl; needs a witness component;
+  main check), 6 normal form oanf + assembly, 7 Opt dispatch (K4Opt/KD4Opt).  ~1.5k-3k lines.
+  PIECES 1-5 BUILT (uncommitted): BFlat witness components; FlatWit (Pair/Chain.addWit); GPairW;
+  OpenA (complete_optIn); FlatOpenA (pairAtRootA: MAIN CHECK PASSED).  OGFlat lifted to binders.
+  NEXT piece 6: oanf + assembly (completenessOA_presented etc.), then 7 Opt dispatch.

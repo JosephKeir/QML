@@ -20837,3 +20837,88 @@ languages).**
 * *Next, step 5:* presented contexts (flattening with witness roots and arrow openings, M1's
   route for arrow openings), then the `Opt` dispatch (`OptComplete`: K4/KD4 with `◇⁰`); strong 4
   with arrow witnesses is 4d.  To scope on paper first.
+* Committed be12c7c.
+
+**§12.57, step 5: presented contexts for K4 and KD4 with `◇⁰` — plan (2026-11-21, paper).**
+As 4c-ii's step 5b (§12.56): a presented context is flattened into a world language by a chain
+of pairs (BFlat/GFlat), openings at the top are reduced by route 2, and the assembled normal form
+gives completeness in every presented context.  With arrow witnesses T is off, so the context
+formers are roots, `□` views, `◇_x` views, **arrow** openings `optIn .arrow y` and witness
+declarations `witAt u X`; identity openings are impossible.  Read against the code:
+* *Route 2 for the arrow kind is a copy.*  `complete_optInT` uses only the kind-generic rules
+  (`opt_reopen`, `K_opt`, `opt_out`); its arrow sibling `complete_optIn` takes the `◇⁰_y` wrappers
+  and `Env.optPush`.  Arrow environments respect their opened witnesses by construction (the
+  `opened` field), so validity needs no `OpenedT`-like side condition.  With `Ctx.optIns`,
+  `satisfiable_optIn` and the commutations with roots and witness roots (as OpenT's).
+* *The flattening's witness assumptions are few and local.*  BFlat's `Pair`/`Chain` machinery uses
+  `NoArrowWit` only for witness clauses: `sim_box_of` (the `□`-lift's witnesses, now by
+  `SubE.Sim.toWit`), `ok_extS`/`coh_extS`/`simId_extS`/`sim_extS` (a root declared after a pair:
+  the extension keeps the witness map), `Pair.insertRoot`, `Chain.insertRoot`, and
+  `CtxExpr.noWit` (to discharge them).  They get witness components, as `GTr` and the path layer
+  did; the existing consumers pass the old facts.
+* *Witness declarations are entries.*  `witAt u X` flattens to `Entry.wit X`
+  (`ctxOfE (.wit X :: l) = (ctxOfE l).addWit l.length X` definitionally): a pair extended by a
+  witness root (`Pair.addWit`: the substitution's witness map extended by `u ↦ root v`), and
+  `Chain.addWit`.
+* *A `□` view of a flat language is a child* (`gpairW`): along `eSW` with `birthWit`, back by
+  `gpullSW`; a `Pair` needs the cancellation on the source only, which is `subst_gpull_childW`
+  ((B), step 3).
+* *A `◇_x` view is the `□` view with `x` opened* (`le_diaIn_boxIn_optIn` and its converse: the
+  context equality, as `ctx_eq_of_le` for the identity view).
+* *An arrow opening under a later view* (e.g. `(C.optIn w).boxIn`): **the main check.**  The `□`
+  view of `C.optIn w` no longer has `w` as a witness (`w` is not an address), and its items with
+  prefix `w.dia` are those of a fresh root `c : X`.  So `(C.optIn w).boxIn` and
+  `(C.insert c X).boxIn` are a pair by renaming the prefix `w.dia ↔ c` — `pairAtRoot`'s
+  construction, whose coherence needs the prefix to have no `box`/`keep` step (`hasLvl`).  For a
+  witness root's content `w.dia` that holds (the `dia` step is not counted).  What changes is
+  `pairAtRoot`'s witness clause (`boxView_noWit`): here the view has witnesses, and the renaming
+  carries them (`w.dia·π ↦ c·π`, the others fixed) — a witness component for `itemS`.  As for
+  4c-ii, the renaming is applied after flattening, where every opening is of a witness root.
+* *Normal form* (`oanf`, as `ognf`): the empty context; a root (`Chain.insertRoot`); a witness
+  declaration (`Chain.addWit`); a `□` view (`boxChain` with `gpairW`); a `◇_x` view (the `□` view
+  with `x` opened); an arrow opening (to the list of openings, renamed away under later views by
+  `atRootA`, reduced at the top by route 2); an identity opening (impossible, T off).
+* **Pieces, in order** (with rough sizes):
+  1. BFlat/GFlat witness components (`sim_box_of`, `extS`, `Pair.insertRoot`, `Chain`), the old
+     facts as instances: 300-600.
+  2. `Pair.addWit`, `Chain.addWit`: 150-300.
+  3. `gpairW`: 100-200.
+  4. Route 2 for the arrow kind (`Ctx.optIns`, `complete_optIn`, `satisfiable_optIn`,
+     commutations): 200-400.
+  5. `pairAtRootA` (the witness component of the renaming; the main check, done first on the
+     definitions): 200-500.
+  6. The normal form and the assembly: `completenessOA_presented`, `provable_iff_validOA_
+     presented`, `model_existenceOA`, `strong_completenessOA`, `compactnessOA`: 400-800.
+  7. The `Opt` dispatch (`OptSys` with 4 and `keepOpt` off; `ModalSys.K4Opt`, `KD4Opt`,
+     `KDS4Opt`): 100-200.
+  About 1 500-3 000 lines.  Precedents: §12.56 step 5b for every piece except the witness
+  components, which follow the pattern of 4c-i step 3 (the edge substitution's witness map).
+* *Recommendation:* build in the order above, piece 5's construction checked on the definitions
+  before piece 6 depends on it.  Strong 4 with arrow witnesses stays 4d.
+
+**§12.57, step 5, pieces 1-5 built (2026-11-21, uncommitted).**
+* *Piece 1, the flattening with witnesses (BFlat):* `extS` carries the old witness map weakened;
+  `ok_extS`, `coh_extS` (witness clauses from `coh_mono`, by `wit_rt_ne_of_fresh`),
+  `simId_extS`, `sim_extS` (by `WitE.comp_mono`), `Pair.insertRoot` lost their "no witnesses"
+  hypotheses; `sim_box_of` (by `SubE.Sim.toWit`), `Pair.id`, `Flat.ofPair`, `Pair.toFlat`,
+  `Pair.box`, `Chain.toFlat`, `Chain.box`, `Chain.insertRoot` no longer take `NoArrowWit`.  Only
+  `CtxExpr.noWit` keeps it.  Every consumer built unchanged.
+* *Piece 2, `QML_v12m_FlatWit`:* `addWS` (a substitution extended by a witness root), `ok_addWS`,
+  `coh_addWS`, `simId_addWS`, `sim_addWS`; ⭐`Pair.addWit`; `addWit_wit_self` (with `Opt` on and
+  `keepOpt` off), ⭐`Chain.addWit`, `Chain.tgtNTA_addWit`.
+* *Piece 3, `QML_v12m_GPairW`:* ⭐`gpairW` (a flat language's `□` view and a `□`-child, along
+  `eSW`/`birthWit`, back by `gpullSW`).
+* *Piece 4, `QML_v12m_OpenA`:* `Ctx.optIns` (with `_wit`, `le_`, `Le.`, `RootFresh.`,
+  `insert_optIns_comm`), ⭐`Ctx.addWit_optIn_comm` / `addWit_optIns_comm` (at another root),
+  `CtxExpr.optIns`, `Ctx.presentedOptIns`, ⭐`complete_optIn`, ⭐`satisfiable_optIn`.
+* *Piece 5, `QML_v12m_FlatOpenA` — the main check passed:* `VarSymb.rePre_back'` (any step),
+  ⭐`rePre_ext_ne` (renaming the content prefix `(root u).dia` commutes with extension at every
+  address but the witness root), `rePre_ext_root`; `renSW` (an item renaming with its witness
+  renaming), `ok_renSW`, ⭐`coh_renSW`; `atRootA_ref`, `atRootA_ref'`, `optIn_rt_ne`;
+  ⭐`pairAtRootA`.  It needs one hypothesis beyond `pairAtRoot`'s: the witness root is no address
+  (`B (root u) = none`), true in a world language.
+* OGFlat no longer has `NoArrowWit` as a section instance (binders where used), so its generic
+  renaming lemmas (`rePre`, `atItem`, `boxView_ref`, `Chain.append`, …) serve both.  Clean-up
+  item: move those generic lemmas out of OGFlat into a file of their own.
+* *Next, piece 6:* the normal form `oanf` and the assembly (as OGFlat's `ognf`, `complete_core`,
+  `complete_openings`, `completenessOG_presented`), then piece 7, the `Opt` dispatch.
