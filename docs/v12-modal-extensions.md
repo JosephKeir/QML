@@ -21117,3 +21117,28 @@ is `x.keep`.
   5. `ogkeep_edge`'s `◇` case; `OGWeak` loses `noFSW`, `OptSys` loses `four_noFSWT`.
 
   About 500-900 lines.
+
+**§12.58, 4d-A2 built (2026-11-21, uncommitted, strict build 60 green): strong 4 with T and `◇⁰`,
+both lifts.  4d-A is complete.**  The paper design held; no new rule.
+* *New `QML_v12m_GViewK`* (the `keepOpt` pull-backs, a parallel layer beside `GView`'s):
+  - `Subst.coh_atShiftT`: `coh_atShift` with opened identity contents, read through
+    `(y.shift 0).at`; `hat_diaIn_keep` supplies them for a `◇` view.
+  - `levels_diaIn_ctxOf'`, `diaIn_boxIn_of_neK`.
+  - *Both lifts:* `pullDK`/`pullDIdxK` (`z.keep ↦ x.keep`, `z.keep.at ↦ x.keep.at`), `ok_pullDK`,
+    `coh_pullDK`, ⭐`subst_shift_pullDK` (the composite by `Sim.keepE'` and `Sim.keptAt`).
+  - *The `◇`-lift alone:* `keepFst` (`x.keep` mapped by `fst`, as `applyG (diaMap fst)`), `pullSK`/
+    `pullIdxK` (the index map reads `keepFst`'s annotation), ⭐`atBody_keepFst` (the `hopenT`
+    equation), `ok_pullSK`, `coh_pullSK`, `at_keep_at_viewTupleK`, ⭐`subst_shift_pullSK` (at `z.keep`
+    by `Canon.applyG_subst`, `Term.subst_eta_tm` and `sig_fst_mono_shift_mono`: the composite is
+    `η(z.keep)`).
+* *`GView`:* `viewTupleK` (the view tuple over `z.content`); `LiftAdm` is now `LiftAdm0` (the old
+  four kinds) or a `viewTupleK` under `keepOpt` with the `□`-lift off; `LiftAdm.old` recovers
+  `LiftAdm0` when `keepOpt` is off, which is what `GKeep` (twice) and `GLaws` now take apart.
+  `GViewSubst`: `at_inner_boxTuple_dia` moved out of the `NoOpt` section.
+* *`OGLift`:* `ogkeep_edge`'s `◇` case (`GCanonLift`'s, with the `keepOpt` pull-backs), `hW` gone
+  from `ogkeep_edge`, `ogkeepLift_path`, `og_keepLift`.  `OGWeak` is now strong T off only.
+* *`OptComplete`:* `four_noFSWT` gone; `ModalSys.KT4LiftsOpt` (S4 with both lifts) named.
+* Clean-up items: `viewTuple`/`viewTupleK` and `pullS`/`pullSK`, `pullD`/`pullDK` could merge into one
+  form over `VarSymb.content`; `LiftAdm0`/`LiftAdm` with them.
+* *Next:* 4d-B (strong T with 4: M2's faithfulness and Henkin witnesses on the growing tree), then
+  4d-C.

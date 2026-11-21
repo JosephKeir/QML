@@ -1034,3 +1034,7 @@ x.keep under keepOpt needs collapse 0 ∘ shift 0 = id on terms), then the rest 
   z.content; pull-back z.keep -> tm (◇_{x.keep} η(x.keep.keep.at.fst)), z.keep.at -> tm η(x.keep.at.fst),
   items -> x.keep.at.snd.k; hopenT by collapse_eta; composite is η(z.keep); D-H3 a renaming
   (z.keep -> x.keep).  NEXT: build A2 (5 steps, ~500-900 lines).
+  Docs committed 456d751.  4d-A2 BUILT (uncommitted, strict 60 green): QML_v12m_GViewK (pullDK,
+  pullSK with keepFst, coh_atShiftT, subst_shift_pullDK/SK), viewTupleK + LiftAdm = LiftAdm0 or
+  viewTupleK (LiftAdm.old for keepOpt off), ogkeep_edge's ◇ case; OGWeak = strong T off only;
+  OptSys lost four_noFSWT; KT4LiftsOpt named.  4d-A COMPLETE.  NEXT 4d-B.

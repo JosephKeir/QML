@@ -670,33 +670,60 @@ def etaBox {σ : Signature} (l : List Entry) (z : VarSymb) (A : VarType)
     `□` view tuple, and the η-expansion of a possible address; and, only when the `□`-lift is off
     (the parent then cannot name the child's necessary data), view tuples (D-H1).  Under 5 also
     the η-expansion of a necessary address: there every object is named once, by its origin, so
-    addresses are lifted one by one and terms not at all (docs §3 5, names by origin (N1)). -/
-def LiftAdm (hF : ModalSys.Four = true) {σ : Signature} (e : LTerm σ) : Prop :=
+    addresses are lifted one by one and terms not at all (docs §3 5, names by origin (N1)).
+    With `keepOpt` off; `LiftAdm` adds the view tuples under `keepOpt`. -/
+def LiftAdm0 (hF : ModalSys.Four = true) {σ : Signature} (e : LTerm σ) : Prop :=
   e = boxTuple hF e.1 ∨ (∃ z Z hz, e = etaTerm e.1 z Z hz) ∨
     (ModalSys.FourStrong = false ∧ ∃ z Z hz hk, e = viewTuple hF e.1 z Z hz hk) ∨
     (ModalSys.Five = true ∧ ∃ z A hz, e = etaBox e.1 z A hz)
 
+/-- ⭐**The view tuple under T and 4 with `Opt`** (docs §12.58, A2): its content is the identity
+    content of the kept object, `z.content = z.keep.at` (`viewTuple` is the `keepOpt`-off form,
+    with `z.dia`). -/
+def viewTupleK (hF : ModalSys.Four = true) {σ : Signature} (l : List Entry) (z : VarSymb)
+    (Z : VarType) (hz : (ctxOfE l).ref z = some (.VTypeDia Z)) : LTerm σ :=
+  ⟨l, .VTypeDia (.VTypeProd Z (itemsTy (boxItems l))), _,
+    .diatm z ⟨Z, hz⟩ (.pair (Term.eta z.content Z (Ctx.ref_diaIn_content hz))
+      (Term.mono (Ctx.le_boxIn_diaIn _ z) (itemsTm (boxItems l) (boxItems_ref hF l)).2))⟩
+
+/-- ⭐**The terms strong 4 lifts**: `LiftAdm0`'s, and under `keepOpt`, when the `□`-lift is off,
+    the view tuples `viewTupleK` (docs §12.58, A2). -/
+def LiftAdm (hF : ModalSys.Four = true) {σ : Signature} (e : LTerm σ) : Prop :=
+  LiftAdm0 hF e ∨ (ModalSys.FourStrong = false ∧ ModalSys.keepOpt = true ∧
+    ∃ z Z hz, e = viewTupleK hF e.1 z Z hz)
+
+/-- With `keepOpt` off, an admissible lift is one of `LiftAdm0`'s. -/
+theorem LiftAdm.old {hF : ModalSys.Four = true} {σ : Signature} {e : LTerm σ}
+    (hk : ModalSys.keepOpt = false) (h : LiftAdm hF e) : LiftAdm0 hF e :=
+  h.resolve_right fun ⟨_, hk', _⟩ => by rw [hk] at hk'; cases hk'
+
 theorem liftAdm_boxTuple (hF : ModalSys.Four = true) {σ : Signature} (l : List Entry) :
     LiftAdm hF (boxTuple (σ := σ) hF l) :=
-  .inl rfl
+  .inl (.inl rfl)
 
 theorem liftAdm_etaTerm (hF : ModalSys.Four = true) {σ : Signature} (l : List Entry)
     (z : VarSymb) (Z : VarType) (hz : (ctxOfE l).ref z = some (.VTypeDia Z)) :
     LiftAdm hF (etaTerm (σ := σ) l z Z hz) :=
-  .inr (.inl ⟨z, Z, hz, rfl⟩)
+  .inl (.inr (.inl ⟨z, Z, hz, rfl⟩))
 
 theorem liftAdm_viewTuple (hF : ModalSys.Four = true) {σ : Signature}
     (hS : ModalSys.FourStrong = false) (l : List Entry) (z : VarSymb) (Z : VarType)
     (hz : (ctxOfE l).ref z = some (.VTypeDia Z))
     (hk : ModalSys.keepOpt = false := by keepopt_off) :
     LiftAdm hF (viewTuple (σ := σ) hF l z Z hz hk) :=
-  .inr (.inr (.inl ⟨hS, z, Z, hz, hk, rfl⟩))
+  .inl (.inr (.inr (.inl ⟨hS, z, Z, hz, hk, rfl⟩)))
 
 theorem liftAdm_etaBox (hF : ModalSys.Four = true) {σ : Signature}
     (hV : ModalSys.Five = true) (l : List Entry) (z : VarSymb) (A : VarType)
     (hz : (ctxOfE l).ref z = some (.VTypeBox A)) :
     LiftAdm hF (etaBox (σ := σ) l z A hz) :=
-  .inr (.inr (.inr ⟨hV, z, A, hz, rfl⟩))
+  .inl (.inr (.inr (.inr ⟨hV, z, A, hz, rfl⟩)))
+
+theorem liftAdm_viewTupleK (hF : ModalSys.Four = true) {σ : Signature}
+    (hS : ModalSys.FourStrong = false) (hk : ModalSys.keepOpt = true) (l : List Entry)
+    (z : VarSymb) (Z : VarType) (hz : (ctxOfE l).ref z = some (.VTypeDia Z)) :
+    LiftAdm hF (viewTupleK (σ := σ) hF l z Z hz) :=
+  .inr ⟨hS, hk, z, Z, hz, rfl⟩
 
 end GArrow
 

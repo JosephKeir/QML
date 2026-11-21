@@ -13,8 +13,8 @@ The end-state canonical model for T and 4 with `Opt` (docs §12.56, step 3), as 
 * ⭐`ogmodel`: no shapes, no `Ret`, no root possibilities (`RootPoss` is empty), `Ind` is
   equality.  `necDup_eval` and `posKeep_full` hold by definition.
 
-Strong T and strong 4's `◇`-lift are not yet covered (`ModalSys.OGWeak`, a scope assumption;
-4d); the `□`-lift is `og_keepLift` (`QML_v12m_OGLift`).  Strong D
+Strong T is not yet covered (`ModalSys.OGWeak`, a scope assumption; 4d-B); strong 4, both lifts,
+is `og_keepLift` (`QML_v12m_OGLift`).  Strong D
 holds through the bridge (`ogposSerial`).
 -/
 
@@ -22,12 +22,11 @@ namespace V12M
 
 set_option linter.unusedSectionVars false
 
-/-- **Scope of the `◇⁰` model on the growing tree** (docs §12.56, §12.58): strong T off, and
-    strong 4's `◇`-lift off (4d-B and 4d-A2 build them; the `□`-lift is `og_keepLift`). -/
+/-- **Scope of the `◇⁰` model on the growing tree** (docs §12.56, §12.58): strong T off (4d-B);
+    strong 4, both lifts, is `og_keepLift`. -/
 class ModalSys.OGWeak [ModalSys] : Prop where
   noTS : ModalSys.TStrong = false
   noTSW : ModalSys.TStrongW = false
-  noFSW : ModalSys.FourStrongW = false
 
 variable [ModalSys] [ModalSys.NoArrowWit]
 
@@ -358,7 +357,7 @@ noncomputable def ogmodel : Model.{0, 0} σ where
   necDup_eval _ _ _ _ := rfl
   keepLift := by
     intro _ T hl w a o
-    obtain ⟨m, hm, e⟩ := og_keepLift ModalSys.OGWeak.noFSW (VarType.liftable_of_R hl) w a _
+    obtain ⟨m, hm, e⟩ := og_keepLift (VarType.liftable_of_R hl) w a _
       (ogdefinable_fromDom hT hO hM₀ T a.1 o)
     refine ⟨ogtoDom hT hO hM₀ T w m hm, ?_⟩
     rw [ogeval_toDom]

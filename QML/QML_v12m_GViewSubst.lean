@@ -412,14 +412,7 @@ theorem subst_shift_pullBox (hF : ModalSys.Four = true) {l l' : List Entry} {Δ 
       (Subst.coh_idS_le hle.boxIn) hsim b).trans
       (Term.subst_idS_mono hle.boxIn _ _ b))
 
-end ViewTupleBox
-
 /-! ## Keeping a pulled-back view along the edges of a lifted address and the `□` view tuple -/
-
-section ViewTupleD
-
--- `◇` views with content `z.dia`: `Opt` off for now (4d-A2, docs §12.58)
-variable [ModalSys.NoOpt]
 
 /-- Inside the kept view of a lifted possible root, the edge's entry at the shifted contents of
     the root lifted to the `□` view tuple: the tuple. -/
@@ -465,6 +458,13 @@ theorem at_inner_boxTuple_dia (hF : ModalSys.Four = true) {l : List Entry} {Δ :
       change SubE.tm (Term.mono (Ctx.le_boxIn_diaIn Δ z) (Term.mono hle.boxIn _)) = _
       rw [Term.mono_mono]
       exact SubE.tm_of_sig (mono_itemsTm _ _ _ _)
+
+end ViewTupleBox
+
+section ViewTupleD
+
+-- `◇` views with content `z.dia`: `Opt` off (under `keepOpt`, `QML_v12m_GViewK`)
+variable [ModalSys.NoOpt]
 
 /-- ⭐**Keeping a pulled-back view term along the lift edges gives it back** (D-H3): with `x`
     lifted to `η(z)` and `r` to the `□` view tuple, the kept view's substitution sends `x.dia`
