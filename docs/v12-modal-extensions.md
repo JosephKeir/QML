@@ -21177,3 +21177,151 @@ the port is larger than estimated.
   5. *The model:* `OGWeak` gone; `OptSys` loses `four_noTS`.
 * *Size, revised:* 1 200-2 000 lines (step 1 about 300-500; steps 2-3 about 600-1 000; step 4
   about 300-500).
+
+### 12.59 Cut and Craig against 4 with `◇⁰` and the strong forms *(2026-11-21, paper)*
+
+Asked before 4d-B's code (user): does the current design of 4 (4b's language, 4c/4d's rules)
+survive cut elimination and interpolation, or would a check change it?  What a check can change is
+the object language and the rules; 4c/4d's canonical-model constructions (witness entries, lifts
+with witnesses, faithfulness) are internal to completeness for a fixed ND system and are not
+constrained by cut.  Claims about the literature below are from memory, to verify.
+
+**1. Weak 4 with `◇⁰` (K4/KD4 with arrow witnesses; KT4/KDT4 under `keepOpt`): no design change.**
+* *Cut in `GKN` (4e).*  §12.53's sketch stands: one propagation rule (`□χ` at `τ` puts
+  `□(shift χ)` at a child; `□_x` likewise through `x.keep`), and cut's principal `□` case against it
+  moves `boxR`'s derivation one level deeper by a tree-level `shift`, the sibling of
+  `GKN.collapse`.  With `◇⁰`, two things join 4e's scope that the sketch did not list:
+  - the tree-level shift needs `Ctx.Shifts`' witness clauses (4b built them; a witness `y` goes to
+    `y.keep` at level 0), so an opening `optL` of `y` at a node is moved to an opening of `y.keep`;
+  - under `keepOpt` the bridge is `◇_x θ ⊣⊢ ¬□¬◇⁰ᵀ_{x.keep} θ` (ND's `dia_opt`/`opt_dia`), so
+    `GKN`'s `foldR` gets an identity-kind form: `◇_x θ` on the right puts `◇⁰ᵀ_{x.keep} θ` at any
+    child, and cut's principal case for it meets `diaL` as the arrow fold does today, with `TL`'s
+    collapse where the child is folded back.
+
+  T + 4 together (collapse and shift, both tree relabellings) were checked propositionally in
+  `KBNestedProto`; first-order, they act on different parts of the walk (collapse removes a level,
+  shift inserts a `keep`), so the composite cases are those two lemmas in sequence.
+* *Craig.*  The Maehara cases keep their shape.  The 4-propagation rule keeps its formula on its
+  side and `shift` keeps relation symbols (`WFF.occ_shift`, as in `GK`'s 4-copies).  An identity
+  opening leaves as `◇⁰ᵀ_y χ'`, as `itp_optL` does for arrow openings.  Interpolants restrict
+  relation symbols only, and variables and witnesses are shared.
+* *Why there is no semantic obstruction (the §12.41 test, run for 4).*  B's failure came from a
+  value that went to the parent and back, which no formula context can name.  Under 4 nothing goes
+  up: a value along a composite arrow `a;b` is named at its far end by a keep chain (`u.keep…`,
+  `y.keep…`), and an arrow witness of `x` along `a;b` is the grandchild's witness `x.keep`.  So
+  what a side proves about a node and its descendants is said through `□`s and keeps at the
+  higher node, binder first: §12.41's "uniform" case.  No separating example was found, and none
+  of §12.41's shapes transfers.
+* *A cheaper route, if wanted before 4e:* flat `GK` already has cut, the ND equivalence and Craig
+  for K4/KD4 without `◇⁰` and for KT/KDT with it.  Extending its 4-copies to `◇⁰` (`Shifts.wit`,
+  `GK.shiftD` over the opening rules) would give K4 and KT4 with `◇⁰` in the flat calculus.  But
+  `GKN` is the end state (B and 5 need it), so this would be throwaway work; recorded, not
+  proposed.
+
+**2. Strong T (both forms) and strong D: no design change.**  Their rules are existence rules
+whose new hypothesis has no relation symbol: `◇⁰ᵀ_c (c.at ≡ t)` (`T_dia`), `c.here ≡ t` (`T_nec`),
+`◇_x ⊤` (strong D).  `≡` is logical.
+* *Cut:* as sequent rules they have no principal formula in the conclusion (like D's `serial`), so
+  cut permutes up past them.  The term `t` ranges over terms, like `allL`'s instances.
+* *Craig:* Maehara puts the new hypothesis on either side, and the interpolant binds `c` by `∃` or
+  `∀` (the eigenvariable cases).  `t`'s function symbols are unrestricted.
+
+**3. Strong 4 (`keep_lift`, both lifts): cut needs a calculus change; Craig is at risk.**
+* *What it is semantically.*  The `□`-lift and `◇`-lift say every object of a `□`- or `◇`-type at
+  an arrow's target is the restriction of one at its source: Barcan-like
+  (`◇∃c.φ(c) → ∃c.◇φ(c.keep)` along the leg).  With weak 4's `keep` going the other way, strong 4
+  makes the `□`- and `◇`-typed domains **constant up to restriction**.  `Var` domains still vary
+  (no lift at `Var`).  The directions, explicitly: weak 4's `keep` is the converse Barcan
+  direction, `∃c.□φ(c.keep) → □∃c′.φ(c′)`, i.e. **expanding** domains; strong 4 adds the Barcan
+  direction (`keep` onto along every arrow), i.e. **shrinking** ones.  Together the successor's
+  domain is the parent's image under `keep`, which need not be injective, so objects may merge.
+* *Cut.*  As a left rule (`◇∃c.φ` on the left becomes `◇φ(c.keep)`, `c` fresh), its principal cut
+  against a right derivation of `◇∃c.φ` (`◇R` with `exR` at a term `u` of the child) does **not**
+  reduce by substitution: no term at the parent names `u`'s lift.  In `GKN` the natural repair is
+  a **structural lift**: a birth at the parent recorded as standing for a child's object
+  (`c.keep ↦ u`).  This is the canonical model's `gllift` at the calculus level, and B's `home`
+  births (§12.52) are the precedent.  Cut's case for it then becomes a relabelling, as `collapse`
+  and `shift` are.  Not checked case by case.  ND's `keep_lift` would read it, so ND and 4d are
+  unchanged.
+* *Craig: a real risk.*  Constant-domain logics are where first-order Craig fails in the
+  literature: quantified S5 with constant domains (Fine 1979), and constant-domain intuitionistic
+  logic (Mints, Olkhovikov and Urquhart 2013), whose Kripke semantics is S4's with constant domains.
+  KT4 with both lifts is close to that for `□`-typed objects, so a transfer of the CD
+  counterexample through `□Var` objects as individuals is the test to run.  The setting differs
+  (only relation symbols are restricted, objects are typed, `keep` is restriction), so this is
+  open.  But it is the one place in 4 where a counterexample is plausible.
+* *Consequence for the plan:* none for 4d (ND and completeness are fixed).  For 4e: weak 4 as
+  planned.  Strong 4 needs the structural lift, and its Craig is open with a concrete test.  By the
+  standing priority (cut and Craig desirable, not dealbreakers), a failure of Craig for strong 4
+  would be recorded rather than designed around, unless a principled former repairs it, as `⇑`
+  does for B.
+
+**Verdict.**
+* No design change is needed for 4 with `◇⁰`, weak or strong T, or strong D.
+* 4e's scope gains the identity-kind fold and the shift's witness clauses.
+* Strong 4 needs a structural lift in `GKN`; its Craig is the open risk, with a test named:
+  transfer Mints–Olkhovikov–Urquhart's counterexample through `□Var` objects.
+* 4d-B can go ahead.
+
+**§12.59, the strong 4 Craig test (2026-11-21, paper + literature).**  Outcome: the core of strong
+4 is exactly the case where the literature says Craig fails; the failure is very likely to
+transfer, though it is not proved for our full language.
+* *The literature (looked up; abstracts and snippets, not the full papers):*
+  - Fine (JSL 1979): Craig and Beth fail for first-order S5 with no domain assumption, and for every
+    logic between K and S5 once the constant-domain (Barcan) schema is added.
+  - Kurucz, Wolter and Zakharyaschev (arXiv 2303.04598): no first-order modal logic between K and
+    S5 under constant-domain semantics has Craig or projective Beth, even with one individual
+    variable.
+  - Mints, Olkhovikov and Urquhart (JSL 2013): constant-domain intuitionistic logic fails Craig.
+    Their example is `(∀x∃y(Py ∧ (Qy → Rx)) ∧ ¬∀xRx) → (∀x(Px → (Qx ∨ r)) → r)`, with no
+    interpolant in `P`, `Q`.  Its validity uses the CD axiom `∀x(A ∨ B(x)) → A ∨ ∀xB(x)`.
+  - Areces, Blackburn and Marx (APAL 2003), the repair: quantified *hybrid* logic (nominals, `@`,
+    `↓`) has Craig for every frame class definable in the bounded fragment, under varying,
+    constant, expanding or contracting domains.
+* *The transfer: the `□Var` fragment of KT4 with the `□`-lift is constant-domain QS4 without
+  equality.*  Read an individual as a necessary object `x : □Var`, an atom `P(x)` at the current
+  world as `P(x.here)` (T), and under each `□` the bound object kept (`x.keep`, so its value there
+  is `x.keep.here = x.box`).  Call this `τ`.
+  - *Our validity ⇒ CD-S4 validity.*  A constant-domain S4 model gives one of ours.  `Var` has the
+    same domain everywhere; `□Var` has the rigid concepts.  Both lifts hold (a rigid concept at
+    `v` is the keep of the same one at `w`), and the possible objects are taken full.
+  - *CD-S4 validity ⇒ our validity.*  In a pointed model of ours, take `D :=` the `□Var` objects at
+    the root, and at a world `u` reached by `a` set `P_u(d) := P((keep_a d).here)`.  Every `□Var`
+    object at `u` is the keep of one at the root (the `□`-lift, composed along paths), so `τθ` at
+    `u` is `θ` in this constant-domain S4 model.  Without equality, objects merged by `keep` are
+    invisible.
+  - So Fine's and KWZ's valid entailments with no interpolant translate to valid entailments of
+    KT4 with the `□`-lift, sharing exactly their relation symbols.
+* *What is not settled: our richer language.*  The interpolant may use `≡` at every type,
+  quantifiers over `□`- and `◇`-types, possible objects and `◇⁰`.  The failure transfers if those
+  are invariant under the (constant-domain) bisimulations the non-interpolability proofs use.
+  - `≡` at `□Var` tells concepts apart, but the counterexamples are equality-free, so concepts that
+    agree everywhere play no role.
+  - Possible objects (extents of arrows with contents) are the one second-order-looking resource.
+    But an interpolant must hold in **every** model, including those with the fewest possible
+    objects the laws force.  We have no comprehension (§ cube vs Barcan: `D_name` is kept out), so
+    I expect no help from them.
+  - Not proved; the bisimulation check against Fine's or KWZ's proof is the remaining step, and
+    needs the papers.
+* *Without T* (K4/KD4 with the `□`-lift) a concept has no value at its own world, so `τ` reads
+  atoms only under a `□`.  KWZ's result covers the K-based constant-domain logics, so the risk is
+  the same.
+* *Beyond 4 (a flag for B and 5, not acted on now):* Fine's S5 result needs no domain assumption.
+  Our S5 cells are not plain FOML (`Var` objects never cross worlds; only typed objects do), so it
+  does not transfer directly.  But the strong forms of B and 5, which make the typed domains
+  constant-like, face the same risk as strong 4.  To check when B and 5 come to `GKN`.
+* *The repair, if one were wanted:* Areces–Blackburn–Marx's hybrid formers (world nominals, `@`,
+  `↓`).  They would be new formula formers for every system, consistent with §12.54's uniform
+  formers but a large language change.  Our identity views and witness names name arrows'
+  objects, not worlds, so they are not this.  Recorded, not proposed.  **Ruled out (user,
+  2026-11-21):** no world names in the syntax; worlds belong to the semantics.  Craig failing in
+  the strong forms is acceptable: they add axioms and are expected to break something.
+* **Verdict.**
+  - Craig for strong 4 (both lifts or the `□`-lift) in the current language: **expected to fail**.
+    The `□Var` fragment is constant-domain QS4 (QK4 without T), where the literature proves
+    failure; the transfer to our full language is very likely, not proved.
+  - Cut is unaffected: the structural lift of the first paragraph above.
+  - By the standing priority (cut and Craig desirable, not dealbreakers), this is recorded as an
+    expected Craig failure for strong 4 in the base language, with hybrid formers as the known
+    repair.
+  - Nothing in 4d changes.

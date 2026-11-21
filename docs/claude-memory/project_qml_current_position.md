@@ -1042,3 +1042,14 @@ x.keep under keepOpt needs collapse 0 ∘ shift 0 = id on terms), then the rest 
   (og_identCase uses soundness in ogmodel); M2's ReadRen (readNames_eqH, readRen_box/dia, selfEq,
   selfCombine) is NoFourO, so step 1 = names under 4 (keep items, eqH_diaT branch); then
   pTrW_eqH + identity openings vs pTrXK, ogfaith, Henkin (T_dia, T_nec), model.  1.2k-2k lines.
+  Committed 81933b3.  CUT/CRAIG PAPER CHECK (docs §12.59): weak 4 with ◇⁰ fine (4e gains the
+  identity-kind fold under keepOpt + shift's witness clauses; Craig: nothing goes up under 4);
+  strong T/D fine (existence rules, no relation symbols); STRONG 4: cut needs a structural lift
+  (birth at the parent) in GKN, Craig AT RISK (constant domains up to restriction; test: transfer
+  the Mints-Olkhovikov-Urquhart CD counterexample via □Var objects).  4d-B can go ahead.
+  STRONG 4 CRAIG TEST DONE (docs §12.59): the □Var fragment of KT4 + □-lift IS constant-domain QS4
+  (τ: x:□Var, atoms at x.here, keep under □; faithful both ways); Fine 1979 / Kurucz-Wolter-
+  Zakharyaschev: no constant-domain FOML between K and S5 has Craig -> strong 4 Craig EXPECTED TO
+  FAIL in the base language (transfer to our richer language very likely, not proved).  Repair
+  known: hybrid formers (Areces-Blackburn-Marx 2003), recorded not proposed.  Same risk for strong
+  B/5 later.  Cut unaffected.
