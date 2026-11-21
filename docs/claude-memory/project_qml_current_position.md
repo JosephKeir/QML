@@ -1024,3 +1024,9 @@ x.keep under keepOpt needs collapse 0 ∘ shift 0 = id on terms), then the rest 
   syntactic since the laws precede the model); 4d-C strong 4 with arrow witnesses (lift grows the
   child by a witness root; first-pass paper check positive via fillWit + WitSplit + the seed, no
   new rule; redo in detail first).  ~2.3k-4.3k lines.  NEXT: the user's choice of order.
+  Docs committed 441f3e6.  4d-0 + 4d-A1 BUILT (uncommitted, strict 60 green): OptSys fields
+  four_noTS / four_noFSWT / four_noFSA; QML_v12m_OGLift (og_keepLift, the □-lift for KT4/KDT4
+  with ◇⁰); OGWeak lost noFS.  A2 FINDING (docs §12.58): under keepOpt z.keep is the ◇_z view's
+  identity witness, so Coh's hopenT forces the pull-back's image of z.keep to be an identity
+  witness: D-H3 (both lifts) fine as a renaming; view tuple alone needs a term entry (◇_{x.keep}
+  x.keep.keep.at.fst).  NEXT: paper-check that candidate, then A2.

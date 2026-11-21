@@ -21048,3 +21048,33 @@ them.  Four cells, three of them ports of a construction that already works:
 * **Order proposed:** 4d-0, then 4d-A (the network is already there; R1 is the only new syntax),
   then 4d-B (an M2 port, independent of A), then 4d-C (the one paper check, redone in detail
   first).  B and C could be swapped: C is the larger risk, B the more certain.
+
+**§12.58, 4d-0 and 4d-A1 built (2026-11-21, uncommitted, strict build 60 green).**
+* *4d-0:* `ModalSys.OptSys` splits its old `four_weak` into one field per open cell:
+  `four_noTS` (4 and T: strong T off, 4d-B), `four_noFSWT` (4 and T: the `◇`-lift off, 4d-A2),
+  `four_noFSA` (4 without T: strong 4 off, 4d-C).  Strong T without T is allowed.
+* *4d-A1, the `□`-lift with T:* new `QML_v12m_OGLift` (`og_noFive`, `ograwEval_keep_comp`,
+  `ograwEval_keep_refl`, ⭐`ogkeep_edge` (`□` case, `subst_shift_pullBox`), `ogkeepLift_path`,
+  ⭐`og_keepLift`); `ogmodel`'s `keepLift` from it.  `OGWeak` loses `noFS`; the `◇` case is
+  dismissed by `FourStrongW = false` (`OGWeak.noFSW`, temporary until A2).  In `GViewSubst`,
+  `SubE.tm_of_sig` and `SubE.sim_ren_eta'` move out of the `NoOpt` section (they were picking up
+  the instance), and the `□` view tuple's section (`at_inner_boxTuple`, `subst_shift_pullBox`)
+  no longer assumes `NoOpt`.  The D-H3 part (`pullD`) is in its own `NoOpt` section,
+  `ViewTupleD`, until A2.
+* *A finding for A2 (paper):* under T + 4 with `◇⁰`, `z.keep` is both an item of `z`'s `◇` view
+  and the view's **identity witness**, whose content `z.keep.at` the view declares.  `Subst.Coh`'s
+  identity clauses (`hopenT`, `hopenToT`) then ask that the pull-back send `z.keep` to an entry
+  whose index is an identity witness of the target with its `.at` declared, and `z.keep.at` to that
+  entry's identity body.  So R1 is not a renaming of `z.dia` to `z.keep.at`:
+  - *With both lifts (D-H3, `pullD`):* `x` is lifted to `η z`, so `z.keep ↦ x.keep` and
+    `z.keep.at ↦ x.keep.at` (a renaming; the other items through the `□` view tuple's root).
+    Coherent as it stands.
+  - *With the `◇`-lift alone (the view tuple):* `x : ◇(Z × items)`, and the target's only identity
+    witness is `x.keep`, of the wrong type for `z.keep`.  Candidate: `z.keep ↦` the possible term
+    `◇_{x.keep} x.keep.keep.at.fst` (index `x.keep`, identity body `x.keep.at.fst`, which is
+    where `z.keep.at` goes), the other items to `x.keep.at.snd`'s components.  Semantically right
+    (along `c;b`, `x`'s content is `z`'s content with the items, so `z` kept along `b` is `x` kept,
+    mapped by `fst`).  But it puts a term entry in a pull-back that so far is a renaming, so the
+    `Sim` proof of "kept along the edge gives it back" must go through η for that entry.
+  - To settle on paper before coding A2: the candidate's `hopenT` instance, and whether the view
+    tuple should drop `z.keep` from its items.

@@ -69,33 +69,44 @@ variable [ModalSys]
     of what is built. -/
 class ModalSys.OptSys [ModalSys] : Prop where
   opt : ModalSys.Opt = true
-  /-- With 4, strong T and strong 4 are off (4d). -/
-  four_weak : ModalSys.Four = true → ModalSys.TStrong = false ∧ ModalSys.TStrongW = false ∧
+  /-- With T and 4, strong T is off (4d-B).  Without T it is idle: every rule using it needs T. -/
+  four_noTS : ModalSys.Four = true → ModalSys.T = true →
+    ModalSys.TStrong = false ∧ ModalSys.TStrongW = false
+  /-- With T and 4, strong 4's `◇`-lift is off (4d-A2). -/
+  four_noFSWT : ModalSys.Four = true → ModalSys.T = true → ModalSys.FourStrongW = false
+  /-- With 4 and without T (arrow witnesses), strong 4 is off (4d-C). -/
+  four_noFSA : ModalSys.Four = true → ModalSys.T = false →
     ModalSys.FourStrong = false ∧ ModalSys.FourStrongW = false
 
 omit [ModalSys] in
 theorem ModalSys.KT4Opt_optSys : @ModalSys.OptSys ModalSys.KT4Opt :=
-  @ModalSys.OptSys.mk ModalSys.KT4Opt rfl (fun _ => ⟨rfl, rfl, rfl, rfl⟩)
+  @ModalSys.OptSys.mk ModalSys.KT4Opt rfl (fun _ _ => ⟨rfl, rfl⟩) (fun _ _ => rfl)
+    (fun _ _ => ⟨rfl, rfl⟩)
 
 omit [ModalSys] in
 theorem ModalSys.KDT4Opt_optSys : @ModalSys.OptSys ModalSys.KDT4Opt :=
-  @ModalSys.OptSys.mk ModalSys.KDT4Opt rfl (fun _ => ⟨rfl, rfl, rfl, rfl⟩)
+  @ModalSys.OptSys.mk ModalSys.KDT4Opt rfl (fun _ _ => ⟨rfl, rfl⟩) (fun _ _ => rfl)
+    (fun _ _ => ⟨rfl, rfl⟩)
 
 omit [ModalSys] in
 theorem ModalSys.KDST4Opt_optSys : @ModalSys.OptSys ModalSys.KDST4Opt :=
-  @ModalSys.OptSys.mk ModalSys.KDST4Opt rfl (fun _ => ⟨rfl, rfl, rfl, rfl⟩)
+  @ModalSys.OptSys.mk ModalSys.KDST4Opt rfl (fun _ _ => ⟨rfl, rfl⟩) (fun _ _ => rfl)
+    (fun _ _ => ⟨rfl, rfl⟩)
 
 omit [ModalSys] in
 theorem ModalSys.K4Opt_optSys : @ModalSys.OptSys ModalSys.K4Opt :=
-  @ModalSys.OptSys.mk ModalSys.K4Opt rfl (fun _ => ⟨rfl, rfl, rfl, rfl⟩)
+  @ModalSys.OptSys.mk ModalSys.K4Opt rfl (fun _ _ => ⟨rfl, rfl⟩) (fun _ _ => rfl)
+    (fun _ _ => ⟨rfl, rfl⟩)
 
 omit [ModalSys] in
 theorem ModalSys.KD4Opt_optSys : @ModalSys.OptSys ModalSys.KD4Opt :=
-  @ModalSys.OptSys.mk ModalSys.KD4Opt rfl (fun _ => ⟨rfl, rfl, rfl, rfl⟩)
+  @ModalSys.OptSys.mk ModalSys.KD4Opt rfl (fun _ _ => ⟨rfl, rfl⟩) (fun _ _ => rfl)
+    (fun _ _ => ⟨rfl, rfl⟩)
 
 omit [ModalSys] in
 theorem ModalSys.KDS4Opt_optSys : @ModalSys.OptSys ModalSys.KDS4Opt :=
-  @ModalSys.OptSys.mk ModalSys.KDS4Opt rfl (fun _ => ⟨rfl, rfl, rfl, rfl⟩)
+  @ModalSys.OptSys.mk ModalSys.KDS4Opt rfl (fun _ _ => ⟨rfl, rfl⟩) (fun _ _ => rfl)
+    (fun _ _ => ⟨rfl, rfl⟩)
 
 variable {σ : Signature} [Countable σ.FuncSyms] [Countable σ.RelSyms] [ModalSys.OptSys]
 
@@ -105,14 +116,16 @@ theorem completenessOpt (e : CtxExpr) (he : e.Wf) {Δ : List (WFF σ e.denote 0)
     {φ : WFF σ e.denote 0} (hval : ValidO Δ φ) : Provable Δ φ := by
   have hO := ModalSys.OptSys.opt
   by_cases hF : ModalSys.Four = true
-  · obtain ⟨h₁, h₂, h₃, h₄⟩ := ModalSys.OptSys.four_weak hF
-    by_cases hT : ModalSys.T = true
-    · haveI : ModalSys.NoArrowWit :=
+  · by_cases hT : ModalSys.T = true
+    · obtain ⟨h₁, h₂⟩ := ModalSys.OptSys.four_noTS hF hT
+      have h₄ := ModalSys.OptSys.four_noFSWT hF hT
+      haveI : ModalSys.NoArrowWit :=
         ⟨fun _ => by simp [ModalSys.keepOpt, ModalSys.keepOnly, hT, hF, hO]⟩
-      haveI : ModalSys.OGWeak := ⟨h₁, h₂, h₃, h₄⟩
+      haveI : ModalSys.OGWeak := ⟨h₁, h₂, h₄⟩
       exact GArrow.completenessOG_presented hF hT hO e he hval
     · have hwa : ModalSys.arrowWit = true := ModalSys.arrowWit_iff.mpr
         ⟨hO, ModalSys.keepOpt_false_of_noT (Bool.eq_false_iff.mpr hT)⟩
+      obtain ⟨h₃, h₄⟩ := ModalSys.OptSys.four_noFSA hF (Bool.eq_false_iff.mpr hT)
       haveI : ModalSys.OAWeak := ⟨h₃, h₄⟩
       exact GArrow.completenessOA_presented hF hwa e he hval
   · haveI : ModalSys.NoFourO := ⟨Bool.eq_false_iff.mpr hF⟩
@@ -132,14 +145,16 @@ theorem model_existenceOpt (e : CtxExpr) (he : e.Wf) {S : Set (WFF σ e.denote 0
     (hS : WFF.SetConsistent S) : WFF.SetSatisfiableO S := by
   have hO := ModalSys.OptSys.opt
   by_cases hF : ModalSys.Four = true
-  · obtain ⟨h₁, h₂, h₃, h₄⟩ := ModalSys.OptSys.four_weak hF
-    by_cases hT : ModalSys.T = true
-    · haveI : ModalSys.NoArrowWit :=
+  · by_cases hT : ModalSys.T = true
+    · obtain ⟨h₁, h₂⟩ := ModalSys.OptSys.four_noTS hF hT
+      have h₄ := ModalSys.OptSys.four_noFSWT hF hT
+      haveI : ModalSys.NoArrowWit :=
         ⟨fun _ => by simp [ModalSys.keepOpt, ModalSys.keepOnly, hT, hF, hO]⟩
-      haveI : ModalSys.OGWeak := ⟨h₁, h₂, h₃, h₄⟩
+      haveI : ModalSys.OGWeak := ⟨h₁, h₂, h₄⟩
       exact GArrow.model_existenceOG hF hT hO e he hS
     · have hwa : ModalSys.arrowWit = true := ModalSys.arrowWit_iff.mpr
         ⟨hO, ModalSys.keepOpt_false_of_noT (Bool.eq_false_iff.mpr hT)⟩
+      obtain ⟨h₃, h₄⟩ := ModalSys.OptSys.four_noFSA hF (Bool.eq_false_iff.mpr hT)
       haveI : ModalSys.OAWeak := ⟨h₃, h₄⟩
       exact GArrow.model_existenceOA hF hwa e he hS
   · haveI : ModalSys.NoFourO := ⟨Bool.eq_false_iff.mpr hF⟩

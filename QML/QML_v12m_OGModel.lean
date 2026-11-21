@@ -1,4 +1,4 @@
-import QML.QML_v12m_OGFunc
+import QML.QML_v12m_OGLift
 
 /-!
 # QML v12m — the `◇⁰` model on the growing tree: frame, carriers and the model
@@ -13,7 +13,8 @@ The end-state canonical model for T and 4 with `Opt` (docs §12.56, step 3), as 
 * ⭐`ogmodel`: no shapes, no `Ret`, no root possibilities (`RootPoss` is empty), `Ind` is
   equality.  `necDup_eval` and `posKeep_full` hold by definition.
 
-Strong T and strong 4 are not yet covered (`ModalSys.OGWeak`, a scope assumption; 4d).  Strong D
+Strong T and strong 4's `◇`-lift are not yet covered (`ModalSys.OGWeak`, a scope assumption;
+4d); the `□`-lift is `og_keepLift` (`QML_v12m_OGLift`).  Strong D
 holds through the bridge (`ogposSerial`).
 -/
 
@@ -21,21 +22,12 @@ namespace V12M
 
 set_option linter.unusedSectionVars false
 
-/-- **Scope of the `◇⁰` model on the growing tree** (docs §12.56): strong T and strong 4 off
-    (4d builds them). -/
+/-- **Scope of the `◇⁰` model on the growing tree** (docs §12.56, §12.58): strong T off, and
+    strong 4's `◇`-lift off (4d-B and 4d-A2 build them; the `□`-lift is `og_keepLift`). -/
 class ModalSys.OGWeak [ModalSys] : Prop where
   noTS : ModalSys.TStrong = false
   noTSW : ModalSys.TStrongW = false
-  noFS : ModalSys.FourStrong = false
   noFSW : ModalSys.FourStrongW = false
-
-theorem ModalSys.OGWeak.not_liftableR [ModalSys] [ModalSys.OGWeak] :
-    ∀ {T : VarType}, T.liftableR = false
-  | .Var => rfl
-  | .VTypeOne => rfl
-  | .VTypeProd _ _ => rfl
-  | .VTypeBox _ => ModalSys.OGWeak.noFS
-  | .VTypeDia _ => ModalSys.OGWeak.noFSW
 
 variable [ModalSys] [ModalSys.NoArrowWit]
 
@@ -364,7 +356,13 @@ noncomputable def ogmodel : Model.{0, 0} σ where
     (funext fun hS => (og_absurd hO (ModalSys.noOpt_of_shaped hS)).elim)
   necExtract_eval _ _ := rfl
   necDup_eval _ _ _ _ := rfl
-  keepLift _ _ hl := absurd hl (by rw [ModalSys.OGWeak.not_liftableR]; decide)
+  keepLift := by
+    intro _ T hl w a o
+    obtain ⟨m, hm, e⟩ := og_keepLift ModalSys.OGWeak.noFSW (VarType.liftable_of_R hl) w a _
+      (ogdefinable_fromDom hT hO hM₀ T a.1 o)
+    refine ⟨ogtoDom hT hO hM₀ T w m hm, ?_⟩
+    rw [ogeval_toDom]
+    exact (ogtoDom_congr e _ _).trans (ogtoDom_fromDom hT hO hM₀ T a.1 o)
   posKeep_full _ _ _ := Prod.ext rfl
     (funext fun hS => (og_absurd hO (ModalSys.noOpt_of_shaped hS)).elim)
   posSide_ext hV := (og_absurd hO (ModalSys.noOpt_of_Five hV)).elim

@@ -150,6 +150,17 @@ theorem projs_itemsTm {σ : Signature} {Γ : Ctx} :
 
 variable {σ : Signature}
 
+theorem SubE.tm_of_sig {Δ : Ctx} {T : VarType} {a b : Ann T} {s : Term σ Δ T a}
+    {t : Term σ Δ T b} (h : (⟨a, s⟩ : Σ c, Term σ Δ T c) = ⟨b, t⟩) :
+    (SubE.tm s : SubE σ Δ) = SubE.tm t := by
+  cases h
+  rfl
+
+theorem SubE.sim_ren_eta' {Δ : Ctx} {v w : VarSymb} {T U : VarType} (h : Δ.ref w = some U)
+    (hv : w = v) (hT : U = T) : SubE.Sim T (.ren v) (SubE.tm (σ := σ) (Term.eta w U h)) := by
+  subst hv hT
+  exact .ren_eta _ _
+
 /-! ## Keeping a pulled-back view along the edge -/
 
 section ViewTuple
@@ -182,17 +193,6 @@ theorem levels_diaIn_ctxOf {Γ : Ctx} [hf : Γ.Flat] {x : VarSymb}
   | .step _ .fst, hv => cases hv
   | .step _ .snd, hv => cases hv
   | .step _ .here, hv => cases hv
-
-theorem SubE.tm_of_sig {Δ : Ctx} {T : VarType} {a b : Ann T} {s : Term σ Δ T a}
-    {t : Term σ Δ T b} (h : (⟨a, s⟩ : Σ c, Term σ Δ T c) = ⟨b, t⟩) :
-    (SubE.tm s : SubE σ Δ) = SubE.tm t := by
-  cases h
-  rfl
-
-theorem SubE.sim_ren_eta' {Δ : Ctx} {v w : VarSymb} {T U : VarType} (h : Δ.ref w = some U)
-    (hv : w = v) (hT : U = T) : SubE.Sim T (.ren v) (SubE.tm (σ := σ) (Term.eta w U h)) := by
-  subst hv hT
-  exact .ren_eta _ _
 
 /-- The declared addresses of a `◇` view other than its content are the `□` view's. -/
 theorem diaIn_boxIn_of_ne {Γ : Ctx} {z v : VarSymb} {T : VarType} (hv : Γ.diaIn z v = some T)
@@ -346,7 +346,6 @@ theorem levels_boxIn_ctxOf {Γ : Ctx} [hf : Γ.Flat] :
 
 section ViewTupleBox
 
-variable [ModalSys.NoOpt]
 
 /-- The edge's entry at the shifted contents of a root lifted to the `□` view tuple: the tuple. -/
 theorem at_inner_boxTuple (hF : ModalSys.Four = true) {l : List Entry} {Δ : Ctx}
@@ -413,7 +412,14 @@ theorem subst_shift_pullBox (hF : ModalSys.Four = true) {l l' : List Entry} {Δ 
       (Subst.coh_idS_le hle.boxIn) hsim b).trans
       (Term.subst_idS_mono hle.boxIn _ _ b))
 
+end ViewTupleBox
+
 /-! ## Keeping a pulled-back view along the edges of a lifted address and the `□` view tuple -/
+
+section ViewTupleD
+
+-- `◇` views with content `z.dia`: `Opt` off for now (4d-A2, docs §12.58)
+variable [ModalSys.NoOpt]
 
 /-- Inside the kept view of a lifted possible root, the edge's entry at the shifted contents of
     the root lifted to the `□` view tuple: the tuple. -/
@@ -544,6 +550,6 @@ theorem subst_shift_pullD (hF : ModalSys.Four = true) {l l' : List Entry} {Δ : 
         (Term.subst_idS_mono (hle.diaIn z) _ _ u))
   exact key _ hwz _ _ _
 
-end ViewTupleBox
+end ViewTupleD
 
 end V12M
