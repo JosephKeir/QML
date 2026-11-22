@@ -1129,3 +1129,19 @@ x.keep under keepOpt needs collapse 0 ∘ shift 0 = id on terms), then the rest 
   GKN.provable_iff_root: ND <-> cut-free GKN for K/KD/KT/KDT/K4/KD4, ◇⁰ either way). TOP: GKNFromND
   replaces GKNToND + GKNDeepen. NEXT: GKN.collapse with T+4 (last NoFourO), then strong forms;
   clean-up retires the GK route.
+- 2026-11-22: ND->GKN COMMITTED 9ec89f6. §12.61 PAPER (nothing built): (1) last NoFourO (collapse)
+  is MOOT under KeepOff+TNeedsOpt (T excludes 4); KT4/KDT4 in GKN = keepOpt extension (identity
+  fold), separate step. (2) STRONG 4: planned structural lift sound, but CUT FAILS for single-lift
+  cells (counterexample FourStrong only: ◇∃d:◇X.□◇_{d.keep}⊤ ⇒ ∃m:□◇X.◇□◇_{m.keep.box}⊤; cut's
+  instance case needs a term lift). Both lifts: plausible (lift instance term's roots to root,
+  split products), unchecked: subst's lift case, openings, deepen. RECOMMENDED: paper check both-
+  lift instance case, then build (4-7k lines); single-lift = possible gap. Awaiting user.
+- 2026-11-22 (follow-up to §12.61, user's questions): single-lift semantics is fine; the natural
+  rule is a TERM lift in abstraction form (S'[t/z] from S'[m.keep^k/z]), sound, subst-closed,
+  fixes the counterexample; may cover one lift or both. Craig still expected to fail (CD transfer
+  uses only the □-lift). Unchecked: subst/deepen/openings interplay.
+- 2026-11-22: PLAN RECORDED (user), REVISIT WHEN B IS DONE: strong 4's Craig repair = preimage
+  entries in ⇑'s view (address step c.lift, c.lift.keep = c, chosen section per arrow as a model
+  law); ⇑ is in every system (§12.54), eliminable without B; with lift entries strong 4 would be
+  the second non-eliminable case. Roadmap item + §12.61 "Idea". Open: composites, compound terms
+  with one lift, Maehara's lift case.

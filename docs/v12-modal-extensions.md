@@ -21883,3 +21883,126 @@ paper, no new rule.  `QML_v12m_GKNFromND` (about 1 780 lines), sorry-free, stric
 * Next in 4e: `GKN.collapse` with T + 4 (step 3, the last `NoFourO`), then the strong forms; at the
   clean-up, retire the GK route (`GK.toGKN`, `GKN.ofProof`, `GKN.provable_iff`).
 
+### 12.61 4e: the last `NoFourO`, and strong 4 in `GKN` against the code *(2026-11-22, paper)*
+
+User (after committing 9ec89f6): "try that last nofour0 one.  I'm interested in whether the strong
+forms for 4 can go through."  Nothing built; two findings.
+
+**1. The last `NoFourO` (on `GKN.collapse`) is moot in `GKN`'s scope.**
+* Every `GKN` file sits under `KeepOff`, and cut under `TNeedsOpt` (T needs `Opt`).
+* With `KeepOff`, T and 4 together switch `Opt` off (`noOpt_of_TFour`).  So under `TNeedsOpt`, T
+  excludes 4 (`noFour_of_T`).
+* `collapse` is used only in cut's T cases, where `NoFourO` is discharged locally.
+* Lifting it is meaningful only for KT4/KDT4.  Those need either `Here` in `GKN` (`Opt` off) or
+  `keepOpt` (`Opt` on): the identity-kind fold of §12.60 item 2, with `KeepOff` dropped from
+  every `GKN` file.  That is a separate step (KT4 with `◇⁰` in `GKN`), not this guard.
+
+**2. Strong 4: §12.60 item 3's structural `lift` is sound and translates both ways, but cut
+fails in the single-lift cells.**
+* *What §12.60 checked:* cut permutes past `lift` (`cut(lift L′, R) = lift(cut(L′, R′))`).
+* *What it missed:* cut's quantifier principal cases.
+  - `instance_allR`/`instance_exL` substitute the eigenvariable `u` by the instance term `t`
+    throughout the premise (`GKN.subst` with `SubSetup.unbind`).
+  - If the premise lifts `u` (`u ↦ m.keepᵏ`, `m` at an ancestor), `GKN.subst`'s `lift` case must
+    produce `t` as `m′.keepᵏ`'s transport for some term `m′` at the ancestor: a **term lift**.
+  - Only births are lifted, so there is none in general.
+* *Counterexample for `FourStrong` alone* (K4 or KD4, `□`-lift on, `◇`-lift off, empty context).
+  Let `φ(y) := □◇_{y.box}⊤` for `y : □◇X`.
+  - The sequent: `◇∃d:◇X. φ(boxtm (d.keep)) ⇒ ∃m:□◇X. ◇φ(m.keep)`.  `d.keep : ◇X` is in the
+    `□` view under 4; `◇` types are keepable.
+  - *Valid:* `boxtm (d.keep)` is a necessary object at the accessible world, so by `keepLift` it
+    is `m.keep` for some `m` here.
+  - *With cut* on `◇∃y:□◇X. φ(y)`:
+    - left: `diaL`, `exL d`, then `exR` with `boxtm (d.keep)` inside the `◇`;
+    - right: `diaL`, `exL y`, `lift y ↦ m.keep`, `exR m`, then identity.
+  - *Cut-free underivable:*
+    - At the root there is no term of type `□◇X`: no roots, and `boxtm` needs a `◇` witness in
+      the `□` view.
+    - `lift` makes a birth only from a liftable birth below, and the only birth is `d : ◇X`, not
+      liftable.  So `∃m` is never instantiated.
+    - A derivation not using it would derive `◇∃d. φ(…) ⇒`, which is satisfiable.  `GKN` is
+      sound (via `toND`), so there is no such derivation.
+  - `FourStrongW` alone is expected to fail symmetrically: a `◇` term over a non-liftable `□`
+    eigenvariable's view.
+* *Both lifts on* (`FourStrong` and `FourStrongW`): this example passes.
+  - `lift d ↦ m′.keep`, then `exR` with `boxtm (m′.keep)`, whose keep is `boxtm (m′.keep.keep)`
+    syntactically.
+  - In general a term lift looks admissible:
+    - every root under a `□`/`◇`-typed term is `□`/`◇`-typed once product births are split
+      (`w ↦ pair w₁ w₂`, admissible both ways by `GKN.subst`, terms being η-long);
+    - so cut's instance case could first lift the instance term's roots to the tree's root,
+      substituting in both premises (heights kept), then instantiate `m`, then re-apply the
+      lifts.
+  - Not yet checked:
+    - `GKN.subst`'s `lift` case: two families composed, and term entries for lifted births
+      needing preimages, as an invariant of `SubSetup`;
+    - openings (`◇⁰` contents at the node);
+    - `deepen`/`retarget` moving a lift's path.
+* *Repairs for the single-lift cells* (none checked):
+  - a term-level lift, which needs replacement at `□`/`◇` types (`GKN` replaces only at `Var`
+    atoms);
+  - a preimage term former (an "unkeep", as `⇑` for objects);
+  - or accept: those cells stay ND-complete; their `GKN` needs cut as a rule.  Cut and Craig are
+    desirable, not dealbreakers (the user's priorities), and Craig is expected to fail for
+    strong 4 anyway (§12.59).
+
+**Follow-up (same day, user's questions): a term lift in abstraction form, not yet checked.**
+* *The semantics is fine; the rule was too narrow.*
+  - The `□`-lift quantifies over the whole `□` domain, and that domain contains the denotations of
+    `boxtm` terms built from possible objects.
+  - So the `□`-lift alone does say that a new possible object's restriction-trace is the keep of
+    a necessary object at the source: a consequence of the condition, not an artifact.
+  - Its natural rule lifts **terms**, not only eigenvariables.
+* *The rule, structural, needing no equality:*
+  - The conclusion is `S′[t/z]` and the premise `S′[m.keepᵏ/z]`, where `S′` is a tree sequent
+    with a hole `z : T` at `σ` (`T` liftable, any chosen occurrences abstracted) and `m` is fresh
+    at an ancestor `k` edges up.
+  - The birth lift is its instance `t = c`.
+* *Sound*, by `keepLift` applied to `t`'s denotation.
+* *Closed under substitution:* an instance substituted into `t` leaves a term, so cut's
+  quantifier case no longer needs a preimage.
+* *The counterexample becomes cut-free:* lift `boxtm (d.keep)`.
+* *ND reading:* `◇φ(t) ⊢ ◇∃c.φ(c)`, then `keep_lift`.
+* It would serve one lift or both alike, with no product splitting.  Its interplay with
+  `GKN.subst`, `deepen` and openings is unchecked.
+* *Craig is unaffected:* §12.59's transfer to constant-domain QK4/QS4 uses only the `□`-lift, and
+  its constant-domain models satisfy both lifts.
+
+**Idea (same day, user: a version of strong 4 that states the identification without `∃` or
+world names?).  Not checked.**
+* *What any fix must do.*  No rule can fix it: the failure is in the language (§12.59: the
+  constant-domain transfer; KWZ, even with one variable).  The language has to let a node refer to
+  a lifted object's preimage at an ancestor.
+* *The candidate, in §12.54's terms.*
+  - `⇑` is already a former in every system ("reads the world a view was entered from"); without
+    B it has no entries for the child's objects, which is why it pulls out and is eliminable.
+  - Strong 4's frame law (`keep` onto) would contribute **preimage entries to `⇑`'s view**: an
+    address step `c.lift` for a liftable `c`, with `c.lift.keep = c`.  That is an axiom adding
+    address steps, as §12.54 says axioms should, and a named witness in place of `∃`, as `◇_x`
+    is.
+  - `keep_lift` would follow from a pull-out law for `⇑` with lift entries, the analogue of B's
+    back entries.
+* *Semantics.*  Preimages are not unique (`keep` merges), so models would carry a chosen section
+  per arrow (a model primitive with the law `keep ∘ lift = id`).  This is conservative over the
+  current language, by choice; the canonical network already chooses preimages (`gliftG`).
+* *To settle:*
+  - coherence of the sections along composite arrows (4);
+  - preimages of compound terms (`boxtm (d.keep)` with only one lift on), where an address step
+    is not enough;
+  - whether Maehara's `lift` case then goes through (it is exactly the missing reference);
+  - the cost: B's `⇑` infrastructure (`Ctx.home`, the hop counter) is needed in 4.
+* *When:* naturally once `⇑` is built for B.  **Decided (user, 2026-11-22): recorded as the
+  plan for strong 4's interpolation; revisit when B is being done.**  It fits the end state
+  (§12.54): `⇑` is in every system's language, with B's rules only under B, and eliminable
+  wherever its view has no entries for the child's objects.  With lift entries, strong 4 would
+  be the second case, after B, where `⇑` is not eliminable.
+
+**Recommendation (superseded in part by the follow-up: the term lift may cover the single-lift
+cells too).**  Restrict strong 4 in `GKN` to both lifts on.  First a paper check of cut's
+instance case with lifted eigenvariables and of `GKN.subst`'s `lift` case; then build.  Record the
+single-lift cells as a possible gap (cut-free `GKN`).  *Size if it passes, rough:*
+* moving `SubSetup`'s definitions below `GKN` (`lift`'s premise is a tree substitution);
+* `lift` cases in every `GKN` induction (`subst`, `deepen`, `relabel`, cut, `toND` with ND's
+  `keep_lift` iterated along the path, ND→`GKN`);
+* 4 000-7 000 lines.
+

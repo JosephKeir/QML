@@ -477,6 +477,15 @@ B and 5 off is complete**, with every strong form of D, T and 4 (`OptSys` is `Op
   with `◇⁰`), GKN→ND for 4 with `◇⁰`, and ND→GKN direct (`GKN.provable_iff_root`: ND ↔ cut-free
   `GKN` in K, KD, KT, KDT, K4, KD4, `◇⁰` either way; §12.60 "built").  Next: `GKN.collapse` with
   T + 4, then the strong forms.
+* **Revisit when B is done (user, 2026-11-22): strong 4's preimage entries in `⇑`'s view**
+  (§12.61, "Idea").  `⇑` is a former in every system (§12.54) and is eliminable without B.
+  Strong 4 would contribute an address step `c.lift` (`c.lift.keep = c`) to its view, with a
+  chosen section per arrow as a model law.  That names the preimage with no `∃` and no world
+  names; the aim is a candidate repair of strong 4's interpolation.  In those systems `⇑` would
+  then not be eliminable and would need its own completeness.  To settle on paper then:
+  - coherence along composite arrows;
+  - preimages of compound terms with one lift on;
+  - Maehara's `lift` case.
 * **Check before B's ND work (user, 2026-11-18): does 5 need a formula former of its own?**
   §12.54 assumes not, by reading 5's planned `[sib]`/`⟨sib⟩` as `⇑□`/`⇑◇` (§12.46's scope note,
   marked "to confirm" and never checked).  The diagonal design is where it could fail, and only

@@ -16,3 +16,10 @@ metadata:
 **Weak K5 and KD5 (5 without 4, strong 5 off) are possible gaps** (user's decision, 2026-11-06).  Their syntax, rules, soundness and substitution are built; completeness is not.  A construction by local steps meets an obstruction met by no other cell: necessary objects private to cluster worlds (weak 5 has no operation carrying them across arrows), possible objects shared across the cluster (side images), and theories completed one world at a time.  Six alternatives failed on paper.  Routes left: a global (labelled) calculus, or a reduction to K45 needing a conservativity theorem.  Incompleteness not ruled out.  Details: `docs/v12-modal-extensions.md`, "Weak K5 and KD5: alternative constructions, scoped".  Review at the end with the user; don't start before.
 
 **How to apply:** keep it out of the next-steps list, but raise it at the final review.  The design is in `docs/v12-modal-extensions.md`, "Strong B on KB5 and KDB5", sections 2 to 8.  Related: [[project_qml_current_position]], [[project_qml_scope_cube]].
+
+- **Cut-free GKN for strong 4 with ONE lift** (2026-11-22, docs §12.61): the planned structural
+  `lift` (births only) leaves cut non-admissible when only FourStrong (or only FourStrongW) is on;
+  counterexample `◇∃d:◇X.□◇_{d.keep}⊤ ⇒ ∃m:□◇X.◇□◇_{m.keep.box}⊤`. ND is complete there; GKN would
+  need cut as a rule, a term-level lift or a preimage term former. FOLLOW-UP same day: a term
+  lift in ABSTRACTION form (conclusion S'[t/z], premise S'[m.keep^k/z]; no equality needed) is
+  sound, closed under substitution and makes the counterexample cut-free; unchecked otherwise.
