@@ -1123,3 +1123,9 @@ x.keep under keepOpt needs collapse 0 ∘ shift 0 = id on terms), then the rest 
   children); GKN.ident, GKN.replace (modal views slot-invisible, as GK); four_box/four_dia = path
   rules at depth 1; bridge via foldR/reopenR; scope GKBase minus noFour; ~1.4-1.6k lines, new file
   GKNFromND. Awaiting user go-ahead.
+- 2026-11-22: notes committed e8ca80c. ND->GKN BUILT (uncommitted, strict green, 60 targets):
+  QML_v12m_GKNFromND (~1.78k lines; GKNBase = GKBase minus noFour; ident, replace, cutE, boxx_list,
+  optBox_list, optK, oDiaR/oDiaL, fourBoxAt/fourDiaAt, kflagN; ofProofAt, ofProof_root,
+  GKN.provable_iff_root: ND <-> cut-free GKN for K/KD/KT/KDT/K4/KD4, ◇⁰ either way). TOP: GKNFromND
+  replaces GKNToND + GKNDeepen. NEXT: GKN.collapse with T+4 (last NoFourO), then strong forms;
+  clean-up retires the GK route.

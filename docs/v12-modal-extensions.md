@@ -21862,3 +21862,24 @@ translation goes **ND → GKN directly**, as decided.  Result of the check: **pa
   new file `QML_v12m_GKNFromND`.  Then `GK.toGKN` and the GK route can be retired at the clean-up
   (ND ↔ cut-free GKN directly).
 
+**§12.60, ND→GKN for 4 with `◇⁰` built (2026-11-22; user: "Yes, do that"; uncommitted).**  As on
+paper, no new rule.  `QML_v12m_GKNFromND` (about 1 780 lines), sorry-free, strict build green.
+
+* ⭐`ModalSys.GKNBase`: `GKBase` without `noFour`, extending `TNeedsOpt` (instance from
+  `GKBase`).  With `KeepOff`: K, KD, KT, KDT, K4, KD4, `◇⁰` either way.
+* ⭐`GKN.ident` (any node, by weight), ⭐`GKN.replace`/`replaceGen` and `eq_symm` (ND's
+  `eq_elim`), `cutE` (`GKN.cut` with existential heights).
+* Node-level rule helpers: `boxx_list` (`□_x` hypotheses into a `◇_x`-child), `optBox_list`
+  (`□⁰_y` hypotheses where `y` is opened), ⭐`optK` (`K⁰`: `optL`, `reopenR`, premise in the
+  opened tree; both witness kinds), `optBotL`, `reopenAt`, ⭐`oDiaR`/`oDiaL` (the bridge both
+  ways; `foldR₁` one way, `diaL` + `boxL₁` + `reopenR` the other), ⭐`fourBoxAt`/`fourDiaAt`
+  (weak 4 = `boxL`/`diaR` along the depth-1 path of two fresh edges).  `kflagN` closes the rules
+  outside the scope.
+* ⭐`GKN.ofProofAt` (the node-level statement as on paper), ⭐`GKN.ofProof_root` (root of `{}`,
+  identity substitution), ⭐`GKN.provable_iff_root`: **ND and cut-free `GKN` prove the same
+  sequents in K, KD, KT, KDT, K4 and KD4, `◇⁰` either way**, over a presented context (axioms:
+  `propext`, `Classical.choice`, `Quot.sound`).  Supersedes `GKN.provable_iff` (4 off, via GK).
+* `scripts/qbuild.py`: `GKNFromND` replaces `GKNToND` and `GKNDeepen` in `TOP` (it imports both).
+* Next in 4e: `GKN.collapse` with T + 4 (step 3, the last `NoFourO`), then the strong forms; at the
+  clean-up, retire the GK route (`GK.toGKN`, `GKN.ofProof`, `GKN.provable_iff`).
+

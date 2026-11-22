@@ -473,6 +473,10 @@ rule).  About 2 300-4 300 lines in all.  Then 4e, then B.
 (strong 4 with arrow witnesses, uncommitted; §12.58 "4d-C built").  With `◇⁰`, **every system with
 B and 5 off is complete**, with every strong form of D, T and 4 (`OptSys` is `Opt` alone).
 **Next: 4e** (`GKN` with 4, every strong form), scoped on paper (§12.60): rules along accessibility paths over a general interface reusable for B and 5, a height-preserving relabelling, strong 4 by a structural `lift`, strong T and D, ND→`GKN` direct (decided 2026-11-22).  Then B.
+  **Built so far (2026-11-22):** paths in GKN's modal rules, subst and cut along paths (cut for 4
+  with `◇⁰`), GKN→ND for 4 with `◇⁰`, and ND→GKN direct (`GKN.provable_iff_root`: ND ↔ cut-free
+  `GKN` in K, KD, KT, KDT, K4, KD4, `◇⁰` either way; §12.60 "built").  Next: `GKN.collapse` with
+  T + 4, then the strong forms.
 * **Check before B's ND work (user, 2026-11-18): does 5 need a formula former of its own?**
   §12.54 assumes not, by reading 5's planned `[sib]`/`⟨sib⟩` as `⇑□`/`⇑◇` (§12.46's scope note,
   marked "to confirm" and never checked).  The diagonal design is where it could fail, and only
