@@ -22174,3 +22174,327 @@ uncommitted).**  Strict build green (60 targets, 0 messages, 0 sorry).
   `bindFree`'s lemmas.
 * *4e's state:* weak 4 (with and without `◇⁰`), strong T and strong D are done.  Strong 4 is left
   out (§12.62).  KT4/KDT4 need `keepOpt` (§12.61).
+
+### 12.64 Does 5 need a formula former of its own? *(2026-11-22, paper; user: "Yes let's do that")*
+
+The check the roadmap puts before B's ND work (user, 2026-11-18): is 5's planned `[sib]`/`⟨sib⟩`
+just `⇑□`/`⇑◇` (§12.46's scope note, §12.54), or does 5 need a former of its own?  Read against
+§12.34, §12.46-12.47, §12.52 and §12.54, and the code's `Ctx`/witness design.  By §12.47 fact (a)
+the question is live only **without 4** (K5, KD5).  With 4 the siblings are the child's own
+successors, so 5 adds `⇑` and nothing else.
+
+**Verdict.**
+* **No former of its own: `[sib] = ⇑□` and `⟨sib⟩ = ⇑◇` stand.**
+* But `⇑`'s view needs a **third kind of entry** besides B's back values and back witnesses:
+  **side witnesses**.  These are witnesses of the up view's `□` view that are not objects at
+  the up world.  Soundness forces that form (item 1).
+* Only K5 and KD5 need them, which are completeness gaps.
+* So `⇑`'s view should be **designed to admit them** (an entry structure that says where each
+  entry is read), but they need not be built.
+
+**Setting.**  A child `c` is entered from its home `w` along `a`; under weak K5 Euclid gives, for
+every `b' : w → b`, an arrow `side a b' : c → b`.  `⇑` at `c` reads `w` (§12.52: the up view is the
+remembered home context, with hop-indexed entries).
+* Euclid's `□`-form is `□χ ⊢ ⇑□ side_h(χ)`: what holds at all of `c`'s successors holds at all
+  of `w`'s, read along the side arrows.
+* `χ` is over `c`'s `□` view.  At a sibling `b`, its items must be read along `side a b'`.
+  - `c`'s necessary objects `n : □A` (own births and inherited ones such as `m.box` for
+    `m : □□A` at `w`) give values `n(side a b')`.
+  - `c`'s possible objects `x : ◇X` give their content where `side a b'` is in the extent.
+  - These are **not** `w`'s own box-view items: `m(a)(side a b')` is not `m(b')`.  So the up view
+    must carry entries for them.
+
+**1. What kind of entry: forced by soundness.**
+* *Not objects of `w`.*  An entry `n.side h : □A` (or `x.side h : ◇X`) declared in the up view's
+  `ty` would be a term at `w`.
+  - `ex_intro` with it would prove `∃m:□A. □(m.box ≡ …)`, which is strong 5's gather.
+  - That is not valid under weak 5: the bundle `b' ↦ n(side a b')` need not be one of `w`'s
+    necessary objects.
+* *Not box-view values either.*  Declaring `n.side h : A` as a `ty` item of the up view's `□` view
+  makes `boxtm (n.side h)` a term at `w` of type `□A`.
+  - Its denotation must lie in `w`'s domain, so the gather would again be valid.
+* *Witness entries are safe.*  A key in the up view's `□` view that is a witness only (in `wit`,
+  not `ty`) is read by `◇⁰` and builds no term: `diatm`, `boxtm` and `ex_intro` need `ty` items.
+  This is what §12.34 called "lowering": the child's objects enter the side view as witnesses of
+  the side arrows, read by `◇⁰`.
+* *Is it a new witness kind?*  No: they read as arrow witnesses do.  What is new is their
+  **source**.  Today a `□` view's witnesses are exactly the parent's `◇`-items
+  (`Ctx.boxIn_wit`); these come from the child's items through the remembered home.
+  - So `⇑`'s up view must be able to declare witnesses **for its `□` view** with no object behind
+    them.
+  - That is the design constraint on `⇑` that point 1 of the roadmap asked about.
+* *Beside B's entries:*
+  - B's **back values** `n.back h : A` are values at `w` along the converse, genuine objects
+    there (values lie in domains);
+  - B's optional **back witnesses** (§12.45) are witnesses read **at** `w`;
+  - 5's **side witnesses** are witnesses read in `w`'s **`□` view**.
+
+  One mechanism covers all three: hop-indexed entries made from the child's items, each tagged
+  with where it is read (here, or under the next `□`) and with its arrow (the converse, or the
+  side arrows).
+
+**2. `side_h` is a lowering: a third kind of contribution.**
+* `ret_h` (B) and `collapse`/`shift` are address renamings.  `side_h` is not: a necessary item's
+  value `n.box` (a term) becomes the **content** of the witness `n.side h`, available only inside
+  `◇⁰_{n.side h}`.  So `side_h(χ)` wraps `χ` in the side witnesses' `◇⁰`.
+  - A possible item's `◇⁰_x ψ` is renamed, to `◇⁰_{x.side h} ψ′`.
+* The wrapping is harmless for necessary items because their side witnesses are **total**: `c`
+  sees every child of `w`.  So weak K5 needs the presence law `⇑□◇⁰_{n.side h}⊤`, one law per
+  necessary item.
+* The precedent for "a witness with a present content" is 4c-i's present-value witness entries
+  (`WitE.val`, `K_opt` at a present value, §12.57).  So the wrapping may be avoidable by reading a
+  total side witness's content directly.
+* **To record in §12.54:** an axiom contributes address steps, witness kinds **and lowerings**
+  (object items read as witnesses of its arrows).  Only weak 5 without 4 lowers.
+
+**3. The rest of weak K5, in the uniform language.**
+* *The bridge* (§12.34 (2): `□φ` at the parent is `[sib]φ` in the view) is `⇑`'s generic "home is
+  home", `φ ⊢ □⇑φ°`.  It is valid in every frame, so it is not a 5 rule.
+* *`[sib]` is an S5 box over the siblings*: derived.  `⇑□φ` at `c` gives `□φ` at `w`, and home is
+  home puts `⇑□φ` at every sibling.
+* *`◇`-form of Euclid* (`five_dia`'s analogue): `⇑◇ side_h(χ) ⊢ ◇χ`, the dual.
+* So weak K5 is Euclid with its lowering, plus the presence law.  No former.
+
+**4. The gathers are statable** (point 3 of the roadmap).
+* *`□`-gather* (`FiveStrong`, necessary objects):
+  `⇑∃m:□A. □◇⁰_{n.side h}(m.box ≡ (n.side h).dia)`.
+  - The two values are compared at one world, inside one witness's view: no identification of
+    two possibilities (`feedback_qml_joint_possibility_pairing`).
+* *`◇`-gather* (possible objects, the grid's empty cell): either as a rule that promotes a side
+  witness to an instance (`⇑Φ(x.side h) ⊢ ⇑∃p:◇X.Φ(p)`, in `keep_lift`'s `∃`-elimination shape),
+  or as an equation of extents and contents at one world
+  (`□(◇⁰_p⊤ ↔ ◇⁰_{x.side h}⊤) ∧ □◇⁰_p◇⁰_{x.side h}(p.dia ≡ (x.side h).dia)`).
+  - The rule form fits the strong forms' existence rules better (§12.63's `exist`).
+* So "a quantifier over the parent's objects from inside the view" is `⇑∃`.  `home` provides it.
+
+**5. Consequences.**
+* **§12.54 stands: no former for 5.**  It needs one amendment: the lowering as a third kind of
+  contribution, and side witnesses as a third kind of `⇑` entry.
+* **`⇑`'s view, as built for B, should leave room for side witnesses.**
+  - The up view's entries should be one hop-indexed structure whose entries record their reading
+    place (at the up world, or in its `□` view), not a fixed pair "back values, back witnesses".
+  - And the up view must be able to declare witnesses of its `□` view not induced by its own
+    `◇`-items (a field, or a computed `boxIn.wit` that also reads the entries).
+  - Building the side witnesses themselves waits for K5/KD5.
+* **§12.54's elimination theorem** (`⇑` eliminable without B) **fails for K5/KD5**: side
+  witnesses let `⇑` mention the child's objects.  Their completeness in the language with `⇑`
+  then needs its own argument; they are gaps already (possible gaps).  K45 and KD45 (with 4) are
+  unaffected.
+* **Risk left:** the lowering's interaction with substitution (wrapping under binders) and with
+  `GKN` is unchecked.  Nothing is needed for B.
+
+**§12.64, follow-up (user's questions: interpolation, and the parallel with strong 4's preimage
+entries).  Expectations, not checked.**
+* *One pattern across the axioms.*  Each frame law contributes `⇑` entries that name the child's
+  objects at the up world along its arrows:
+  - B gives back values (along the converse, values at the up world);
+  - weak 5 gives side witnesses (along the side arrows, in the up world's `□` view);
+  - strong 4 (§12.61's idea) gives preimage entries (along `keep`'s inverse).
+
+  The weak forms give entries that are values or witnesses, not quantifiable objects.  The
+  strong forms say the entry is (or is realised by) an object there: B's strong existence, 5's
+  gather as promotion, strong 4's lift.  This is "accessibility first, existence only in the
+  strong forms" (`feedback_qml_cube_vs_barcan`) at the level of `⇑`'s view.
+* *Interpolation, by §12.61's heuristic* (Maehara breaks where a rule makes an identification the
+  language cannot state):
+  - Side witnesses make weak K5's Euclid statable in the child's own scope.  The interpolant
+    `◇∃n.(… ∧ ⇑□◇⁰_{n.side h} …)` binds `n` at `c` and reaches the siblings through `⇑`, so the
+    weak 5 rules look Maehara-friendly, as `⇑` is for weak B.
+  - They also rebase the child's information into its home's terms, which is what §12.46 item 4's
+    "mixed readings at a sibling" lacked.  Whether the same rebasing helps KB5/S5 (where `□` at
+    `c` reaches the siblings directly) is open.
+  - *The strong forms differ by uniqueness.*  5's gather realises a determined bundle.  A
+    necessary object is fixed by its values up to `≡`, so promotion can name it with no choice.
+  - Strong 4's preimage is not unique (`keep` merges), hence §12.61's chosen sections and their
+    coherence along composite arrows.  So strong 5 may be the more interpolation-friendly of the
+    two existence forms.
+  - The constant-domain caution (§12.59) applies to both strong forms in the language **without**
+    the entries.
+* K5/KD5 remain completeness gaps, so their interpolation is doubly open.
+
+**§12.64, against the strong forms' grid (roadmap, "After the `Opt` refactor": weak forms are maps
+determined by existing objects, strong forms diagonal existence laws; 5 was the odd row, with
+its necessary transport missing and its gather "parallel", meeting `□A` at `w` and `□A` at `v` at
+a third world).  Expectation, not checked.**
+* *The missing map is supplied, but up the path, not down.*  The lowering `n : □A` at the child
+  `↦` side witness `n.side h` (content `A`) in the home's `□` view is a weak map, determined by
+  existing objects.  It goes from a higher modal type to a lower one, as T's `necExtract`
+  (`□A → A`, same world) and B's `back` (`□A` at the child `→ A` at home) do.
+  - The roadmap's guess was the other direction, `m.side : □A → □◇A` (the home's objects into the
+    child's view).  In the sketch that direction needs no map: the home's objects are read at the
+    siblings directly, as `⇑□` over the home's own `□` view.
+* *The gather becomes diagonal.*  It is the realisation of the lowered item by an object at the
+  path's source, `⇑∃m:□A. □◇⁰_{n.side h}(m.box ≡ (n.side h).dia)`: the shape of 4's lift (an
+  object at the end of the path realised by one at its source).  The third world is only where the
+  witness's content is read, inside `⇑□`; it is no longer part of the law's shape.
+* *The empty cell gets the same shape:* the `◇`-gather is the realisation of a possible item's side
+  witness by a possible object at the source.  So the 5 row reads like the others: a lowering map
+  (weak), and its realisation, one law per kind of object (strong).
+* With 4 none of this arises: the side step is `keep`, 4's own map.
+
+### 12.65 `⇑`'s infrastructure for B, planned for 5 and strong 4 *(2026-11-22, paper against the code)*
+
+User: "Do the paper plan of the up arrow infrastructure for B.  Plan ahead for the 5 and strong 4
+use cases … so that it will be easier to incorporate them".  Builds on §12.52 (the risk sweep:
+`Ctx.home`, the hop counter, `Env.up` as a stack, `Step.back h`, `WFF.up`, `Frame.conv`), §12.54
+(uniform formers), §12.61 (strong 4's preimage entries) and §12.64 (5's side witnesses).
+
+**What the code has today.**
+* `Ctx` = `ty`, `wit` and two coherence fields (`Symbols`, line 626).
+* `Ctx.boxIn` computes `ty` (`.box`, `.keep`) and `wit` (the parent's `◇`-items, `Opt` on).
+* `Ctx.Le` = `ty` and `wit` inclusion.
+* `Frame.Env` = `val`, `wit` (a `Part` per witness) and `opened`.
+* `Subst` = `ty` (`SubE`) and `wit` (`WitE`).
+* `Frame.symm` asserts only `Nonempty (R v w)` under B.
+* `Step` has seven constructors; 95 files match on it.
+* `WFF` recursions: about 535 clauses on `optx` across 80 files.  A new former costs a clause in
+  each.  The former `here` (gated to `Opt` off) shows the gated pattern: 168 clauses, mostly
+  one-line dismissals.
+
+**1. The one mechanism: an up view generated by per-axiom entry generators.**
+* `Γ.up`, the context `⇑` reads, is **the home context, plus the entries the generators make from
+  `Γ`'s items**, all indexed by the hop count `h = Γ.hop`.  Each axiom contributes generators; the
+  infrastructure knows only the interface.
+
+| generator | flag | made from | entry | read | value |
+|---|---|---|---|---|---|
+| back value | B | `n : □A` in `Γ` | `n.up back h : A` | at home (`ty`) | `n` along `conv a` |
+| back witness | B, `Opt` | `x : ◇X` in `Γ` | witness `x.up back h`, content `X` | at home (`wit`) | `x`'s content along `conv a` |
+| side witness | 5, no 4 | `n : □A`, `x : ◇X` in `Γ` | witness `e.up side h` | in home's `□` view (`bwit`) | `e` along `side a b′` |
+| preimage | strong 4 (both lifts) | liftable `c : T` in `Γ` | `c.up lift h : T` | at home (`ty`) | `lift a c` (chosen section) |
+
+* *One step constructor:* `Step.up (k : UpKind) (h : ℕ)`, with `UpKind := back | side | lift`.
+  - All three kinds exist from the start, so 5 and strong 4 add no `Step` constructor later.
+  - Matches on steps get one new case, not three.
+  - It is a level step that goes **up** (§12.52 item 4).  `isProj`/`isStruct` are false.
+    `Step.levels` and the positional maps (`collapse` at level `k`, `shift` at `m`) never meet it
+    until KTB/B with 4 (item 5).
+* *Generators as a list:* `Ctx.up Γ := (Γ.home's context, hop + 1) ++ Σ_g g.entries Γ`, the sum
+  over the generators the flags turn on.  Adding 5 or strong 4 is then one generator: its entries,
+  its environment data and its rules.  Nothing else in `Ctx.up` changes.
+* *Where each entry is read:*
+  - "at home" entries are ordinary `ty`/`wit` declarations of `Γ.up`;
+  - "in home's `□` view" (side witnesses) need `Γ.up` to declare witnesses for **its** `□` view
+    that its own `◇`-items do not induce (§12.64 item 1).
+
+**2. Decisions proposed.**
+* **(D1) Gate `WFF.up` to `ModalSys.upOn := B && Opt` at first.**  `here`'s gate is the
+  precedent.
+  - Every recursion outside B-with-`Opt` dismisses the case in one line (an `up_off` tactic, as
+    `opt_off`).  So the 535 clause sites are mostly one-liners, and the Opt-off B files (BArrow,
+    `BRet*`) are untouched.
+  - The end state (`⇑` in every system, §12.54) lifts the gate.  K, T and 4 then get `⇑` through
+    the elimination theorem, and `collapse`/`shift` need real `up` clauses (item 5).  That is
+    recorded as planned work, not clean-up.
+* **(D2) `Step.up k h` with `UpKind`** (item 1), not three constructors.
+* **(D3) The side-witness slot: reserve it, build it with K5.**
+  - Centralise the `□` view's witness computation now: one function `Ctx.boxWit` that `boxIn`
+    uses, today the parent's `◇`-items.
+  - 5's later field (`bwit`, witnesses for the next `□` view) then touches that function and its
+    lemma only, not every `boxIn` proof.
+  - Adding the field now would put an extra disjunct into every `boxIn_wit` use, for systems
+    (K5/KD5) that are completeness gaps.
+* **(D4) `Frame.conv` now, laws when their systems come.**
+  - `conv : B → R w v → R v w` replaces `symm`'s `Nonempty`, and `symm` becomes a lemma.  Every
+    weak-B model has a `conv` by choice.
+  - Laws: `conv (refl w) = refl w` with KTB.  `conv (a ; b) = conv b ; conv a` and `side`
+    compatibility with B + 4 / B + 5 (§12.47 item 3).  The involution only if the semantic Craig
+    route is wanted.
+  - Strong 4's `lift` section is added at its revisit, with its law `keep (lift a o) = o`.  Its
+    coherence along composites is §12.61's open point.
+* **(D5) The hop counter as in §12.52**: `boxIn` copies it, `Γ.up` adds one, and `Ctx.Le` asks
+  for equal counts.
+
+**3. The pieces, in build order.**
+* *Stage 0: fields, no logic.*
+  - `Ctx`: `home : Option Ctx` (a recursive field; §12.52 tested that Lean accepts it) and
+    `hop : ℕ`.  `boxIn` and `diaIn x` set `home := some Γ`.  Every other construction copies both
+    (`insert`, `optIn`/`optInT`/`optInK`, the function coercion: `none`, `0`).  About 25
+    constructions.
+  - `Ctx.Le` becomes recursive on `home` (equal hops, homes `Le`).  It has few anonymous
+    constructors (4 found), and lemmas mostly use `Le.refl`/`trans`/`boxIn`.
+  - `Ctx.ext'`-style equalities gain `home` and `hop` (rare: one file).
+  - `Frame.Env`: `up : Stack Γ w`, with `Stack` defined **before** `Env` by recursion on
+    `Γ.home`: `none ↦ PUnit`, `some H ↦ Σ w₀, R w₀ w × (H's raw val/wit data) × Stack H w₀`.
+    This avoids an inductive-recursive `Env`.  `boxPush` pushes; every other construction copies.
+    About 22 constructions.
+  - `Subst` gains its home: `home : Option (Σ H', Subst σ H')`.  `θ.box` and `θ.dia` set it to
+    `θ`, every other operation copies it, and `Ok`/`Coh` hold at the home too.  `Subst.up θ`
+    (for `⇑` formulas) is the home's substitution plus the entries' images (item 4).
+  - `Frame.conv` (D4).
+* *Stage 1: the syntax.*
+  - `Step.up k h`, and `VarSymb` functions (`rt`, `ext`, `reroot`, `collapse`, `shift`) on it:
+    `collapse`/`shift` copy it for now.
+  - `Ctx.up` with the generator list, only `back` implemented.
+  - `WFF.up (hU : upOn) : WFF σ Γ.up d → WFF σ Γ d`, defined when `Γ.home` is some (the up view
+    of a root context is empty, and the rules never apply there).
+  - The gated case in every recursion (`up_off`).  `size`/`weight`: `⇑φ` weighs `φ`'s weight plus
+    one.
+* *Stage 2: semantics and soundness.*
+  - `Env.upEnv`: the stack's top, plus the generators' values (back values by `necEval` along
+    `conv a`; back witnesses by the content `Part` along `conv a`).
+  - The clause `sat Γ e (⇑φ) := sat Γ.up e.upEnv φ` at the stack's world.
+  - The generic rules, sound in every frame:
+    - (U1) `⇑` is a K modality that is self-dual (one home): `up_K`, `up_neg`;
+    - (U2) home is home, `φ ⊢ □⇑φ°`, and likewise under `□_x`; under `◇⁰` `⇑` passes through
+      (`optIn` copies `home`);
+    - (U3) the return `◇⇑ψ° ⊢ ψ` is derivable from (U2) and self-duality.
+  - B's rule (B1), the transfer `□χ ⊢ ⇑ ret_h(χ)`.  `ret_h` is a homomorphism `Γ.boxIn → Γ.up`
+    (`v.box ↦ v.up back h`, `◇⁰_p ↦ ◇⁰_{p.up back h}`), beside `collapse` and `shift`.
+  - Weak B's `B_dia` becomes derived from (B1) and (U2).
+* *Stage 3: substitution.*  `Subst.up` and `ret_h` on terms: a substitution's image `t : □A` has
+  back value `ret_h(s)` for `t = boxtm s`, and the entry `(θ n).up back h` for a renaming.  Then
+  closure of the new rules under substitution and weakening, and Leibniz along `≡` for `⇑`.
+* *Stage 4: weak B complete with `⇑` and `Opt`* (new: B with `Opt` is not yet complete).
+  - The canonical network's back edges give `⇑`'s truth case: `⇑φ` at a node is `φ` at its
+    parent, with back values read along the back edge.
+  - This is M4b's first half.  Strong B (relations `Back`, `Ret` definable, §12.45) is the
+    second.
+* *Stage 5: strong B with `⇑`, then `GKN`-B* (§12.51-12.52, (R)).
+
+**4. How 5 and strong 4 plug in, if the plan holds.**
+* *Strong 4 (both lifts, §12.61):*
+  - the `lift` generator (`ty` entries at home);
+  - `Frame.lift` with `keep (lift a o) = o`, replacing `keepLift`'s `∃`;
+  - the rule "`Γ` is a successor of home, and there `c = (c.up lift h).keep`" (`χ(c) ⊢
+    ⇑◇χ[c ↦ (c.up lift h).keep]`), with `keep_lift` derivable from it.
+
+  No new field: entries at home are ordinary declarations.  With strong 4 on, `upOn` must include
+  `FourStrong`, so the gate becomes `B && Opt || (Four && FourStrong && FourStrongW && Opt)`, or
+  simply lifted.
+* *Weak 5 without 4 (§12.64):*
+  - the `side` generator;
+  - the `bwit` field read by `Ctx.boxWit` (D3), and `Env`'s data for it (each next-view witness's
+    `Part` along `side a b′`);
+  - Euclid `□χ ⊢ ⇑□ side_h(χ)` with its lowering, and the presence law;
+  - the gathers (§12.64 item 4).
+* *Both need `Subst.up`'s entry images:* a renaming's `(θ c).up k h`.  For a compound term, the
+  generator's term map is `ret_h` (back), or for `lift`, the lift of a term, which is not
+  available.  That is §12.62's point: strong 4's substitution is the hard case, and its revisit
+  starts there.
+
+**5. Risks recorded.**
+* `collapse`/`shift` on `⇑` (KTB; and every system once the gate lifts).  `collapse` at level 0
+  removes a `⇑` that reads the identity arrow (`conv (refl) = refl`).  `shift` turns `⇑` into `⇑⇑`
+  along a composite (needs `conv` against `;` once entries exist).  Not needed for KB/KDB.
+* The recursive `Ctx.home` and `Ctx.Le`: definitional unfolding in the many `boxIn` lemmas may slow
+  elaboration.  The measure is to keep `home` out of `Collapses`/`Shifts` (they speak of `ty`/`wit`
+  only).
+* *Size, rough:* stage 0 about 1 500-3 000 lines of edits (mechanical), stage 1 2 000-4 000
+  (mostly one-line cases), stages 2-3 3 000-5 000, stage 4 2 000-4 000.  That is 8 000-16 000 in
+  all, the largest milestone since `Opt`.
+
+**§12.65: decisions (user, 2026-11-22): (D1)-(D5) agreed.**  And on "do we need B without `◇⁰` at
+all?": **no new B work without `◇⁰`.**
+* *The end state has no `Opt`-off language* (§12.54; user: "in the end state we don't really want
+  the language without `◇⁰`").
+* *Every reason left for weak B without `◇⁰` has gone:*
+  - weak B needs `⇑` for Craig (§12.42), and `GKN`-B's reading needs `≡` at every type, so `Opt`
+    (§12.52 item 3);
+  - so the roadmap's open "weak B as interpolation decides" resolves to **`Opt` required for B**,
+    weak and strong.
+* *The existing `Opt`-off B results stay as they are* (BArrow's weak B, the `BRet*` strong B,
+  KB5/KDB5/S5): they remain the only completeness proofs for those cells.  They are retired at the
+  clean-up, once the `Opt`-on B work covers the same cells.  The gate `upOn := B && Opt` is then
+  the permanent B part of the gate, not a temporary scope.
+

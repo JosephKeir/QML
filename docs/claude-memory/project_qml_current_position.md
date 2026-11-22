@@ -1163,3 +1163,18 @@ x.keep under keepOpt needs collapse 0 ∘ shift 0 = id on terms), then the rest 
   (D_ex/T_dia/T_nec); ofProofAt takes D.Reach τ; GKNBase drops noTStrongW/noDStrongW/noTStrong;
   provable_iff_root now K/KD/KT/KDT/K4/KD4, ◇⁰ either way, + strong D, + strong T with T.
   4e DONE except strong 4 (out) and KT4/KDT4 (keepOpt). NEXT: user's choice (clean-up, B, ...).
+- 2026-11-22: cleanup list docs/v12-cleanup.md (commit 9fca21b). §12.64 5-FORMER CHECK (paper):
+  NO former for 5 ([sib]=⇑□, ⟨sib⟩=⇑◇). ⇑'s view needs room for a 3rd entry kind, SIDE WITNESSES
+  (witnesses of the up view's □ view, no object at the up world; objects or box values would make
+  the gather valid via ex_intro/boxtm), only for K5/KD5 (gaps); side_h is a LOWERING (3rd kind of
+  contribution, amend §12.54); gathers statable (⇑∃, contents compared at one world). Design ⇑'s
+  entries as one hop-indexed structure tagged by reading place. NEXT: B (⇑ infrastructure), user's go.
+- 2026-11-22: §12.65 ⇑ INFRASTRUCTURE PLAN (paper): Γ.up = home ctx + entries from per-axiom
+  GENERATORS (back value/back witness for B now; side witness for K5, lift preimage for strong 4
+  later); Step.up (k : UpKind) h; WFF.up gated upOn := B && Opt first (as `here`); Ctx.home +
+  hop, Ctx.Le recursive, Env.up : Stack (defined before Env), Subst.home, Frame.conv (laws with
+  their systems); central Ctx.boxWit so 5's bwit slot is local; stages 0-5, ~8-16k lines.
+  Decisions D1-D5 await the user.
+- 2026-11-22: §12.65 D1-D5 AGREED (user). NO new B work without ◇⁰: Opt required for B (weak and
+  strong); Opt-off B results stay until Opt-on B covers their cells (cleanup list). NEXT: stage 0
+  (fields, no logic), on the user's go.

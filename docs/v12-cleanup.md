@@ -83,6 +83,10 @@ with `⇑`/B, §12.61-12.62), K5/KD5 and the single-lift flags (`docs/claude-mem
 
 ## 5. Dead or restricted code
 
+* **The `Opt`-off B development** (BArrow's weak B, `BRet*`/`BBack*` strong B, the KB5/KDB5/S5
+  cluster files on the `Opt`-off side): retire it once the `Opt`-on B work (§12.65) covers the
+  same cells.  Until then it is the only completeness proof there (§12.65 decisions).
+
 * The T-off children (`retSeed*_consistent` in `BRetChild*`, `RetDataB.ofK`, `retInvB_false`, …)
   are unused outside their files, but the companion files import helpers from them.  Move the
   helpers, then delete (§11.21).
