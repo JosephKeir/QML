@@ -1118,3 +1118,8 @@ x.keep under keepOpt needs collapse 0 ∘ shift 0 = id on terms), then the rest 
   along paths (Inv.nodes; add_box_path via four_box, add_dia_path via four_dia; NoFourO lifted:
   GKN -> ND for 4 with ◇⁰). NoFourO left only on GKN.collapse. NEXT: ND -> GKN for 4 with ◇⁰
   (GKN.ofProof goes via GK with 4 off) - scope first.
+- 2026-11-22: step 4 COMMITTED 0bae6c3. ND->GKN PAPER CHECK DONE (§12.60): passes, no new rule;
+  node-level GKN.ofProofAt (GK.ofProof's induction, target = a node's context, IH at new
+  children); GKN.ident, GKN.replace (modal views slot-invisible, as GK); four_box/four_dia = path
+  rules at depth 1; bridge via foldR/reopenR; scope GKBase minus noFour; ~1.4-1.6k lines, new file
+  GKNFromND. Awaiting user go-ahead.

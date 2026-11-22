@@ -21810,3 +21810,55 @@ important").**  Strict build green (61 targets).
   cut's `TNeedsOpt` scope).
 * Next: ND→GKN for 4 with `◇⁰` (today `GKN.ofProof` goes through GK, 4 off).
 
+**§12.60, ND→GKN for 4 with `◇⁰` on paper (2026-11-22; user: "commit and do the paper check";
+step 4 committed 0bae6c3).**  Today `GKN.ofProof` is ND → GK (`GK.Der.ofProof`) → GKN
+(`GK.toGKN`), and `GK.toGKN` needs 4 off; GK has no 4 with `◇⁰` (`GKBase.noFour`).  So the
+translation goes **ND → GKN directly**, as decided.  Result of the check: **passes, no new rule.**
+
+* *Statement (node-level).*  ⭐`GKN.ofProofAt`: for an ND proof `Δ ⊢ φ` over `Γ`, every tree `D`
+  (`OK`, `WitOK`) over a presented `Γ₀`, every node `τ` and every substitution
+  `θ : Γ → D.ctxAt Γ₀ τ` (`Ok`, `Coh`, `NoOptVal`), every tree sequent with the substituted `Δ`
+  on the left at `τ` and the substituted `φ` on the right at `τ` is derivable (any height).  It
+  is `GK.ofProof`'s statement with the target context a node's.  Taking the root of `{}` and the
+  identity substitution gives `GKN.ofProof` for 4 with `◇⁰`.  Stated at every node so that the
+  modal rules need no grafting of a root derivation into a child: their premises are the
+  induction hypothesis at a new child.
+* *Plumbing kept from `GK.ofProof`:* `weak_ctx` (restriction), `pair_elim` (`θ.pairSplit`), the
+  propositional and equality rules as in `GKFromND`, with `GKN.cut` (already at any node) for the
+  eliminations.  Eigenvariables: a fresh tree name (`exists_treeFresh`) instead of
+  `Presented.bound`, the birth by `allR`/`exL`, the substitution `θ.rename` weakened into the
+  grown tree (as in `GKN.subst`'s `allR` case).
+* *Two derived rules of GKN, at any node:*
+  - ⭐`GKN.ident`: `φ ⇒ φ` at a node, by induction on the weight, as `GK.ident_aux`: `□` by
+    `boxR` and `boxL₁`, `◇_x` by `diaL` and `diaR₁`, `◇⁰` by `optL` and `reopenR`, quantifiers by
+    `allR`/`allL`, `exL`/`exR`.  Depth 0 only.
+  - ⭐`GKN.replace` (ND's `eq_elim`): as `GK.replaceGen`, two substitutions agreeing but at the
+    slot; in the `□`/`◇_x`/`◇⁰` views the slot is invisible (`sim_box_of_agree`,
+    `sim_dia_of_agree`, reused), so those subformulas are the same on both sides and are
+    `GKN.ident`.  `eq_symm` by `repl`.
+* *The modal ND rules, each by `GKN` rules at the node and the induction hypothesis at a child:*
+  - `K_box`: `boxR` (a vacant child `c`), `boxL₁` of each `□ψ` into `c`; IH at `c` with
+    `θ.box` weakened into `c`'s context.
+  - `K_dia`: `diaL` on `◇_x ψ` (child `c`, `ψ` there); `boxL₁` of the `□`-hypotheses; each
+    `□_x δ = ¬◇_x¬δ` by `impL` then `diaR₁` into `c` (`¬δ` on the right, `δ` on the left by
+    `impR`); the conclusion `◇_x φ` by `diaR₁`; IH at `c` with `θ.dia x (ι x)`.
+  - `K_opt`: `optL` at `τ` (opening `ι y`), `□⁰_y δ` by `impL` and `reopenR`, the conclusion by
+    `reopenR`; IH at `τ` in the opened tree with `θ.optInK` (as `GK.Der.K_opt`).
+  - ⭐`four_box`: cut against `□φ ⇒ □□(shift φ)`: `boxR` twice (`c`, then `c'` under it) and
+    `boxL` **along the depth-1 path** `τ → c'`, giving `shiftIter 1 φ = shift φ` at `c'`, then
+    `GKN.ident`.  ⭐`four_dia`: `□_x φ ⇒ □□_{x.keep}(shift φ)`: `boxR` (`c`), `impR`, `diaL` on
+    `◇_{x.keep}¬shift φ` at `c` (`c'`, a `◇_{x.keep}`-edge), `impL` on `¬◇_x¬φ` at `τ`, `diaR`
+    along the depth-1 path `τ → c'` (the edge fits `◇_{keepIter 1 x}`), giving `¬shift φ` at
+    `c'`, then `GKN.ident`.  So weak 4 is exactly the path rules at depth 1.
+  - The bridge: `opt_dia` (`◇◇⁰_u φ ⇒ ◇_u φ`): `impL`, `boxR` (`c`), `impR`, `foldR₁` into `c`,
+    `GKN.ident`; `dia_opt` (`◇_u φ ⇒ ◇◇⁰_u φ`): `diaL` (`c`, `u` opened in `c`'s `◇_u` view),
+    `impR`, `boxL₁` into `c`, `impL`, `reopenR` at `c`, `GKN.ident` (as `GK.Der.dia_opt`).
+  - `dia_bot`, `opt_bot` (`diaL`/`optL` then `botL`), `D_box` (`serial`), `T_box` (`TL`).
+* *Scope.*  `GKBase` without `noFour` (a new class, or `GKBase` with that field dropped and the GK
+  files given `TOpt` for it): strong T/D, B, 5 and strong 4 off, T only with `Opt`; so K, KD, KT,
+  KDT, K4, KD4, each with `◇⁰` either way.  The strong forms are 4e's later steps.
+* *Size, rough:* `GKN.ident` 250, `GKN.replace` 350, the node-level rule lemmas 450, the
+  translation 400 (mostly `GK.ofProof` with the node's context), 1 400-1 600 lines in all, in a
+  new file `QML_v12m_GKNFromND`.  Then `GK.toGKN` and the GK route can be retired at the clean-up
+  (ND ↔ cut-free GKN directly).
+
