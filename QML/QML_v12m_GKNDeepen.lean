@@ -685,17 +685,6 @@ end DSetup
 
 /-! ## Paths, moved -/
 
-/-- A path's ends: the top is a suffix of the bottom. -/
-theorem Tree.Below.suffix {D : Tree} : ∀ {τ ν : Lab} {n : ℕ}, D.Below τ ν n → τ <:+ ν
-  | _, _, _, .child _ => List.suffix_cons _ _
-  | _, _, _, .step hb _ => (Tree.Below.suffix hb).trans (List.suffix_cons _ _)
-
-/-- A path ends in an edge. -/
-theorem Tree.Below.edge {D : Tree} : ∀ {τ ν : Lab} {n : ℕ}, D.Below τ ν n →
-    ∃ e, D.edge ν = some e
-  | _, _, _, .child he => ⟨_, he⟩
-  | _, _, _, .step _ he => ⟨_, he⟩
-
 namespace DSetup
 
 variable {σ : Signature} {Γ₀ : Ctx} {τ : Lab} {k i k' : ℕ} {g : Lab → ℕ → ℕ} {S S' : Tree}
@@ -1457,6 +1446,185 @@ theorem deepen {σ : Signature} {Γ₀ : Ctx} (hT : ModalSys.T = false) (h0 : Γ
         exact ⟨m + 1, .reopenR hO' _ κ y hy' hm' d⟩
   | TL hT' => exact absurd (hT'.symm.trans hT) (by decide)
   | diaT hT' => exact absurd (hT'.symm.trans hT) (by decide)
+
+/-! ## 4's retarget: a fresh child moved down a path and merged onto its end -/
+
+theorem dmap_idIdx_off {τ : Lab} {k i k' : ℕ} :
+    ∀ ρ, ¬ (k :: τ) <:+ ρ → dmap τ k i k' idIdx ρ = ρ
+  | [], _ => rfl
+  | j :: ρ, h => by
+      have hne : j :: ρ ≠ k :: τ := fun e => h (e ▸ List.suffix_refl _)
+      rw [dmap_cons hne, dmap_idIdx_off ρ (fun h' => h (h'.trans (List.suffix_cons j ρ)))]
+      rfl
+
+theorem dmap_idIdx_c (τ : Lab) (k i k' : ℕ) : dmap τ k i k' idIdx (k :: τ) = k' :: i :: τ := by
+  rw [dmap_c, dmap_idIdx_off τ (Tree.not_suffix_cons k τ)]
+  rfl
+
+namespace DSetup
+
+variable {σ : Signature} {Γ₀ : Ctx}
+
+/-- ⭐**One deepening of a vacant child**: `c = k :: τ`, made by a rule, moved under `τ`'s child
+    `i :: τ` as its vacant child `k'`; everything else stays. -/
+theorem ofFresh {D : Tree} (hok : D.OK Γ₀) (hF : ModalSys.Four = true) {τ : Lab} {k i k' : ℕ}
+    {Δ Θ : Seq σ Γ₀ D} (hv : Vacant D (k :: τ) Δ Θ) (hv' : Vacant D (k' :: i :: τ) Δ Θ)
+    {e₀ : EdgeKind} (hi : D.edge (i :: τ) = some e₀) (e : EdgeKind) :
+    DSetup Γ₀ τ k i k' idIdx (D.addEdge (k :: τ) e) (D.addEdge (k' :: i :: τ) e.keepK) := by
+  have hc := hv.edge _ (List.suffix_refl _)
+  have hc' := hv'.edge _ (List.suffix_refl _)
+  have hik : i ≠ k := fun h => by
+    subst h
+    rw [hc] at hi
+    cases hi
+  refine ⟨hok.addEdge hc' _, hF, hik, ?_, ?_, ?_, ?_, ?_, ?_, ?_, fun b hb => ⟨b, hb, rfl⟩, ?_⟩
+  · rw [Tree.edge_addEdge, if_neg (fun h => hik (List.cons.inj h).1), hi]
+    exact Option.some_ne_none _
+  · intro c e₁ he₁ hu
+    rw [Tree.edge_addEdge, if_neg (fun (h : c = k :: τ) => hu (h ▸ List.suffix_refl _))] at he₁
+    rw [dmap_idIdx_off c hu]
+    refine ⟨e₁, ?_, .of_compat (EdgeKind.compat_refl' e₁)⟩
+    rw [Tree.edge_addEdge, if_neg (fun h => by rw [h, hc'] at he₁; cases he₁)]
+    exact he₁
+  · intro e₁ he₁
+    rw [Tree.edge_addEdge, if_pos rfl] at he₁
+    cases he₁
+    rw [dmap_idIdx_c, Tree.edge_addEdge, if_pos rfl]
+  · intro j ρ e₁ he₁ hu
+    rw [Tree.edge_addEdge, if_neg (ne_c_of_under hu j),
+      hv.edge _ (hu.trans (List.suffix_cons j ρ))] at he₁
+    cases he₁
+  · intro ρ b hb
+    rw [dmap_idIdx_off ρ (hv.births _ (Tree.mem_birthsAt.mp hb))]
+    exact hb
+  · intro ρ hu o ho
+    rw [dmap_idIdx_off ρ hu]
+    exact (hok.opened ρ o ho).mono (Tree.ctxAt_addEdge hc' _ ρ)
+  · intro ρ hu o ho
+    exact absurd hu (hv.not_opensAt ho)
+  · rw [Tree.edge_addEdge, if_pos rfl]
+    exact Option.some_ne_none _
+
+/-- Away from the moved child, a weakened side goes to the same side weakened. -/
+theorem lf_fresh_sub {D S S' : Tree} {τ : Lab} {k i k' : ℕ}
+    (ds : DSetup Γ₀ τ k i k' idIdx S S') (h0 : Γ₀.SlotsFrom 0) (hS : S.OK Γ₀)
+    {L : Seq σ Γ₀ D} (hL : ∀ p ∈ L, ¬ (k :: τ) <:+ p.1)
+    (hk : ∀ ρ, (D.ctxAt Γ₀ ρ).Le (S.ctxAt Γ₀ ρ)) (hk' : ∀ ρ, (D.ctxAt Γ₀ ρ).Le (S'.ctxAt Γ₀ ρ)) :
+    (Seq.mono hk L).map (ds.lf h0 hS) ⊆ Seq.mono hk' L := by
+  intro x hx
+  obtain ⟨q, hq, rfl⟩ := List.mem_map.mp hx
+  obtain ⟨p, hp, rfl⟩ := List.mem_map.mp hq
+  have hu := hL p hp
+  have e : ds.lf h0 hS ⟨p.1, WFF.mono (hk p.1) p.2⟩ = ⟨p.1, WFF.mono (hk' p.1) p.2⟩ := by
+    rw [ds.lf_mk, ds.F_off h0 hS hu, WFF.mono_mono]
+    exact LF.mono_eq p.2 (dmap_idIdx_off p.1 hu) _ _
+  rw [e]
+  exact List.mem_map_of_mem (f := fun p : LF σ Γ₀ D => (⟨p.1, WFF.mono (hk' p.1) p.2⟩ :
+    LF σ Γ₀ S')) hp
+
+end DSetup
+
+open DSetup in
+/-- ⭐**4's retarget for `boxR`'s child** (4e, docs §12.60): a derivation over the tree with the
+    vacant child `k :: τ` and `φ` there on the right gives one with `φ` shifted `d` times at a node
+    `d + 1` edges below `τ`: deepened `d` times down the path, then merged onto its end
+    (`GKN.retargetR`). -/
+theorem retargetBoxPath {σ : Signature} {Γ₀ : Ctx} (hT : ModalSys.T = false)
+    (hF : ModalSys.Four = true) (h0 : Γ₀.SlotsFrom 0) :
+    ∀ (d : ℕ) {n : ℕ} {D : Tree} {τ ν : Lab} {k : ℕ} {Δ Θ : Seq σ Γ₀ D} (hok : D.OK Γ₀)
+      (hv : Vacant D (k :: τ) Δ Θ), D.Below τ ν d → ∀ {φ : WFF σ (D.ctxAt Γ₀ τ).boxIn 0}
+      (h₁ : (D.ctxAt Γ₀ τ).boxIn.Le ((D.addEdge (k :: τ) .box).ctxAt Γ₀ (k :: τ)))
+      (hle : (Ctx.boxIter (d + 1) (D.ctxAt Γ₀ τ)).Le (D.ctxAt Γ₀ ν)),
+      GKN σ Γ₀ n (D.addEdge (k :: τ) .box)
+        (Seq.mono (Tree.ctxAt_addEdge (hv.edge _ (List.suffix_refl _)) .box) Δ)
+        (⟨k :: τ, WFF.mono h₁ φ⟩ ::
+          Seq.mono (Tree.ctxAt_addEdge (hv.edge _ (List.suffix_refl _)) .box) Θ) →
+      ∃ m, GKN σ Γ₀ m D Δ
+        (⟨ν, WFF.mono hle (WFF.shiftIter d (fun _ => hF) (Tree.ctxAt_slots h0 hok τ) φ)⟩ :: Θ)
+  | 0, n, D, τ, ν, k, Δ, Θ, hok, hv, hb, φ, h₁, hle, p => by
+      obtain ⟨k₀, rfl⟩ := hb.zero
+      obtain ⟨e', he'⟩ := hb.edge
+      exact ⟨n, GKN.retargetR h0 hok hv he' (e := .box) (.of_compat trivial) h₁ hle p⟩
+  | d + 1, n, D, τ, ν, k, Δ, Θ, hok, hv, hb, φ, h₁, hle, p => by
+      obtain ⟨i, e₀, hi, hb'⟩ := hb.head
+      obtain ⟨k', hv'⟩ := exists_vacant (i :: τ) D Δ Θ
+      have hc := hv.edge _ (List.suffix_refl _)
+      have hc' := hv'.edge _ (List.suffix_refl _)
+      have ds := DSetup.ofFresh hok hF hv hv' hi .box
+      have hS := hok.addEdge hc .box
+      have hk := Tree.ctxAt_addEdge (Γ₀ := Γ₀) hc EdgeKind.box
+      have hk' := Tree.ctxAt_addEdge (Γ₀ := Γ₀) hc' EdgeKind.box
+      have hs := Tree.ctxAt_slots h0 hok τ
+      have hsi := Tree.ctxAt_slots h0 hok (i :: τ)
+      have L : (D.ctxAt Γ₀ τ).boxIn.Le (D.ctxAt Γ₀ (i :: τ)) := Tree.boxIn_le_child hok i τ
+      have h₁' := Tree.boxIn_le_addEdge (Γ₀ := Γ₀) hc' hv'.birthsAt hv'.opensAt
+      have e₁ : ds.lf h0 hS ⟨k :: τ, WFF.mono h₁ φ⟩ = ⟨k' :: i :: τ, WFF.mono h₁'
+          (WFF.mono L.boxIn (WFF.shift (Ctx.shifts_boxIn_boxIn hF _) hs.boxIn φ))⟩ := by
+        rw [ds.lf_mk, ds.F_under h0 hS (List.suffix_refl _)]
+        refine (LF.sh_eq (dmap_idIdx_c τ k i k') (cdepth_c τ k) _ _ h₁
+          (Ctx.shifts_boxIn_boxIn hF _) hs.boxIn (L.boxIn.trans h₁') φ).trans ?_
+        rw [WFF.mono_mono]
+      obtain ⟨m₁, q⟩ := GKN.deepen hT h0 p hS ds (Seq.mono hk' Δ)
+        (⟨k' :: i :: τ, WFF.mono h₁'
+          (WFF.mono L.boxIn (WFF.shift (Ctx.shifts_boxIn_boxIn hF _) hs.boxIn φ))⟩ ::
+            Seq.mono hk' Θ)
+        (ds.lf_fresh_sub h0 hS hv.left hk hk')
+        (cons_sub e₁ (ds.lf_fresh_sub h0 hS hv.right hk hk'))
+      obtain ⟨m, r⟩ := retargetBoxPath hT hF h0 d hok hv' hb' h₁'
+        (Tree.boxIter_le_below hok hb') q
+      rw [WFF.shiftIter_mono d _ L hs.boxIn hsi, WFF.mono_mono] at r
+      exact ⟨m, r⟩
+
+open DSetup in
+/-- ⭐**4's retarget for `diaL`'s child**: the same with `θ` on the left of a `◇_x`-child, read
+    at the end through `x.keepᵈ`. -/
+theorem retargetDiaPath {σ : Signature} {Γ₀ : Ctx} (hT : ModalSys.T = false)
+    (hF : ModalSys.Four = true) (h0 : Γ₀.SlotsFrom 0) :
+    ∀ (d : ℕ) {n : ℕ} {D : Tree} {τ ν : Lab} {k : ℕ} {x : VarSymb} {Δ Θ : Seq σ Γ₀ D}
+      (hok : D.OK Γ₀) (hv : Vacant D (k :: τ) Δ Θ), D.Below τ ν d → ∀ {e' : EdgeKind},
+      D.edge ν = some e' → (EdgeKind.dia (VarSymb.keepIter d x)).Fits (D.ctxAt Γ₀ ν) e' →
+      ∀ {θ : WFF σ ((D.ctxAt Γ₀ τ).diaIn x) 0}
+      (h₁ : ((D.ctxAt Γ₀ τ).diaIn x).Le ((D.addEdge (k :: τ) (.dia x)).ctxAt Γ₀ (k :: τ)))
+      (hle : ((Ctx.boxIter d (D.ctxAt Γ₀ τ)).diaIn (VarSymb.keepIter d x)).Le (D.ctxAt Γ₀ ν)),
+      GKN σ Γ₀ n (D.addEdge (k :: τ) (.dia x))
+        (⟨k :: τ, WFF.mono h₁ θ⟩ ::
+          Seq.mono (Tree.ctxAt_addEdge (hv.edge _ (List.suffix_refl _)) (.dia x)) Δ)
+        (Seq.mono (Tree.ctxAt_addEdge (hv.edge _ (List.suffix_refl _)) (.dia x)) Θ) →
+      ∃ m, GKN σ Γ₀ m D
+        (⟨ν, WFF.mono hle (WFF.shiftDiaIter d (fun _ => hF) (Tree.ctxAt_slots h0 hok τ) θ)⟩ :: Δ)
+        Θ
+  | 0, n, D, τ, ν, k, x, Δ, Θ, hok, hv, hb, e', he', hf, θ, h₁, hle, p => by
+      obtain ⟨k₀, rfl⟩ := hb.zero
+      exact ⟨n, GKN.retargetL h0 hok hv he' (e := .dia x) hf h₁ hle p⟩
+  | d + 1, n, D, τ, ν, k, x, Δ, Θ, hok, hv, hb, e', he', hf, θ, h₁, hle, p => by
+      obtain ⟨i, e₀, hi, hb'⟩ := hb.head
+      obtain ⟨k', hv'⟩ := exists_vacant (i :: τ) D Δ Θ
+      have hc := hv.edge _ (List.suffix_refl _)
+      have hc' := hv'.edge _ (List.suffix_refl _)
+      have ds := DSetup.ofFresh hok hF hv hv' hi (.dia x)
+      have hS := hok.addEdge hc (.dia x)
+      have hk := Tree.ctxAt_addEdge (Γ₀ := Γ₀) hc (EdgeKind.dia x)
+      have hk' := Tree.ctxAt_addEdge (Γ₀ := Γ₀) hc' (EdgeKind.dia (.step x .keep))
+      have hs := Tree.ctxAt_slots h0 hok τ
+      have hsi := Tree.ctxAt_slots h0 hok (i :: τ)
+      have L : (D.ctxAt Γ₀ τ).boxIn.Le (D.ctxAt Γ₀ (i :: τ)) := Tree.boxIn_le_child hok i τ
+      have h₁' := Tree.diaIn_le_addEdge (Γ₀ := Γ₀) hc' hv'.birthsAt hv'.opensAt (.step x .keep)
+      have e₁ : ds.lf h0 hS ⟨k :: τ, WFF.mono h₁ θ⟩ = ⟨k' :: i :: τ, WFF.mono h₁'
+          (WFF.mono (L.diaIn _) (WFF.shift (Ctx.shifts_diaIn_keep hF _ x) (hs.diaIn x) θ))⟩ := by
+        rw [ds.lf_mk, ds.F_under h0 hS (List.suffix_refl _)]
+        refine (LF.sh_eq (dmap_idIdx_c τ k i k') (cdepth_c τ k) _ _ h₁
+          (Ctx.shifts_diaIn_keep hF _ x) (hs.diaIn x) ((L.diaIn _).trans h₁') θ).trans ?_
+        rw [WFF.mono_mono]
+      obtain ⟨m₁, q⟩ := GKN.deepen hT h0 p hS ds
+        (⟨k' :: i :: τ, WFF.mono h₁'
+          (WFF.mono (L.diaIn _) (WFF.shift (Ctx.shifts_diaIn_keep hF _ x) (hs.diaIn x) θ))⟩ ::
+            Seq.mono hk' Δ) (Seq.mono hk' Θ)
+        (cons_sub e₁ (ds.lf_fresh_sub h0 hS hv.left hk hk'))
+        (ds.lf_fresh_sub h0 hS hv.right hk hk')
+      obtain ⟨m, r⟩ := retargetDiaPath hT hF h0 d (x := .step x .keep) hok hv' hb' he' hf h₁'
+        (Tree.diaIter_le_below hok hb' he' hf) q
+      rw [WFF.shiftDiaIter_mono d _ L hs.boxIn hsi, WFF.mono_mono] at r
+      exact ⟨m, r⟩
 
 end GKN
 

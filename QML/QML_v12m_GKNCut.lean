@@ -1,4 +1,4 @@
-import QML.QML_v12m_GKNCollapse
+import QML.QML_v12m_GKNDeepen
 import QML.QML_v12m_GKCut
 
 /-!
@@ -21,8 +21,12 @@ weight of `A`, then on the sum of the heights (`GKN.CutIH`).
   `◇_x`, onto `x`'s identity view, opened by `optL`), then cut the lighter formula, at any
   heights.
 
-K, KD, KT and KDT, `Opt` on where T is (`ModalSys.TOpt`); the trees carry `Tree.OK` and
-`Tree.WitOK`, over a presented context.
+* 4 along paths (docs §12.60): the formula is cut out of the fresh child's premise first, the
+  child moved down the path onto its end (`GKN.retargetBoxPath`/`DiaPath`, heights not kept), then
+  the lighter shifted formula cut at any heights; a fold's end opens `x.keepᵈ` for `optL`.
+
+K, KD, KT, KDT, K4 and KD4, each with and without `◇⁰`, `Opt` on where T is
+(`ModalSys.TNeedsOpt`); the trees carry `Tree.OK` and `Tree.WitOK`, over a presented context.
 -/
 
 namespace V12M
@@ -36,9 +40,12 @@ set_option linter.unusedSectionVars false
 
 variable [ModalSys.KeepOff]
 
--- 4e (docs §12.60), temporary: the principal cases take the path rules one edge deep
--- (`depth_zero`); cut along paths is 4e's step 3, which lifts this scope.
-variable [ModalSys.NoFourO]
+/-- ⭐**T needs `Opt`** (cut's scope, docs §12.50): `TOpt` without its clause that `Opt` excludes 4,
+    so that 4 comes with `◇⁰` (4e, docs §12.60). -/
+class ModalSys.TNeedsOpt : Prop where
+  tOpt : ModalSys.T = true → ModalSys.Opt = true
+
+instance ModalSys.TNeedsOpt.ofTOpt [ModalSys.TOpt] : ModalSys.TNeedsOpt := ⟨ModalSys.TOpt.tOpt⟩
 
 namespace GKN
 
@@ -185,12 +192,14 @@ inductive RightPrin (σ : Signature) (Γ₀ : Ctx) (D : Tree) (τ : Lab) :
           Seq.mono (Tree.ctxAt_addEdge (hv.edge _ (List.suffix_refl _)) .box)
             (⟨τ, WFF.box (Γ := D.ctxAt Γ₀ τ) φ⟩ :: Θ)) →
       RightPrin σ Γ₀ D τ (WFF.box φ) n Δ Θ
-  | dia (k : ℕ) (e : EdgeKind) (x : VarSymb) (hx : ∃ X, (D.ctxAt Γ₀ τ).ref x = some (.VTypeDia X))
-      {θ : WFF σ ((D.ctxAt Γ₀ τ).diaIn x) 0} (he : D.edge (k :: τ) = some e)
-      (hf : (EdgeKind.dia x).Fits (D.ctxAt Γ₀ (k :: τ)) e)
-      (hle : ((D.ctxAt Γ₀ τ).diaIn x).Le (D.ctxAt Γ₀ (k :: τ))) {n n' : ℕ}
-      {Δ Θ : Seq σ Γ₀ D} : n' < n →
-      GKN σ Γ₀ n' D Δ (⟨k :: τ, WFF.mono hle θ⟩ :: ⟨τ, .dia x hx θ⟩ :: Θ) →
+  | dia (ν : Lab) (d : ℕ) (e : EdgeKind) (x : VarSymb) (hb : D.Below τ ν d)
+      (h4 : d ≠ 0 → ModalSys.Four = true) (hs : (D.ctxAt Γ₀ τ).SlotsFrom 0)
+      (hx : ∃ X, (D.ctxAt Γ₀ τ).ref x = some (.VTypeDia X))
+      {θ : WFF σ ((D.ctxAt Γ₀ τ).diaIn x) 0} (he : D.edge ν = some e)
+      (hf : (EdgeKind.dia (VarSymb.keepIter d x)).Fits (D.ctxAt Γ₀ ν) e)
+      (hle : ((Ctx.boxIter d (D.ctxAt Γ₀ τ)).diaIn (VarSymb.keepIter d x)).Le (D.ctxAt Γ₀ ν))
+      {n n' : ℕ} {Δ Θ : Seq σ Γ₀ D} : n' < n →
+      GKN σ Γ₀ n' D Δ (⟨ν, WFF.mono hle (WFF.shiftDiaIter d h4 hs θ)⟩ :: ⟨τ, .dia x hx θ⟩ :: Θ) →
       RightPrin σ Γ₀ D τ (.dia x hx θ) n Δ Θ
   | reopen (hO : ModalSys.Opt = true) (κ : WitKind) (y : VarSymb)
       (hy : (D.ctxAt Γ₀ τ).Opened κ y) {χ : WFF σ (D.ctxAt Γ₀ τ) 0} {n n' : ℕ}
@@ -199,12 +208,14 @@ inductive RightPrin (σ : Signature) (Γ₀ : Ctx) (D : Tree) (τ : Lab) :
         (WFF.mono (Ctx.le_optInK _ κ y) χ)⟩ :: Θ) →
       RightPrin σ Γ₀ D τ (.optx hO κ y (hy.imp fun _ h => h.1) (WFF.mono (Ctx.le_optInK _ κ y) χ))
         n Δ Θ
-  | fold (hO : ModalSys.Opt = true) (k : ℕ) (e : EdgeKind) (x : VarSymb)
-      (hx : ∃ X, (D.ctxAt Γ₀ τ).ref x = some (.VTypeDia X))
-      {θ : WFF σ ((D.ctxAt Γ₀ τ).diaIn x) 0} (he : D.edge (k :: τ) = some e)
-      (hle : (D.ctxAt Γ₀ τ).boxIn.Le (D.ctxAt Γ₀ (k :: τ))) {n n' : ℕ}
+  | fold (hO : ModalSys.Opt = true) (ν : Lab) (d : ℕ) (e : EdgeKind) (x : VarSymb)
+      (hb : D.Below τ ν d) (h4 : d ≠ 0 → ModalSys.Four = true)
+      (hs : (D.ctxAt Γ₀ τ).SlotsFrom 0) (hx : ∃ X, (D.ctxAt Γ₀ τ).ref x = some (.VTypeDia X))
+      {θ : WFF σ ((D.ctxAt Γ₀ τ).diaIn x) 0} (he : D.edge ν = some e)
+      (hle : (Ctx.boxIter (d + 1) (D.ctxAt Γ₀ τ)).Le (D.ctxAt Γ₀ ν)) {n n' : ℕ}
       {Δ Θ : Seq σ Γ₀ D} : n' < n →
-      GKN σ Γ₀ n' D Δ (⟨k :: τ, WFF.mono hle (WFF.fold hO x hx θ)⟩ :: ⟨τ, .dia x hx θ⟩ :: Θ) →
+      GKN σ Γ₀ n' D Δ (⟨ν, WFF.mono hle (WFF.shiftIter d h4 hs (WFF.fold hO x hx θ))⟩ ::
+        ⟨τ, .dia x hx θ⟩ :: Θ) →
       RightPrin σ Γ₀ D τ (.dia x hx θ) n Δ Θ
   | diaT (hT : ModalSys.T = true) (hO : ModalSys.Opt = true) (hs : (D.ctxAt Γ₀ τ).SlotsFrom 0)
       (x : VarSymb) (hx : ∃ X, (D.ctxAt Γ₀ τ).ref x = some (.VTypeDia X))
@@ -242,10 +253,13 @@ inductive LeftPrin (σ : Signature) (Γ₀ : Ctx) (D : Tree) (τ : Lab) :
           (⟨τ, .ex T (WFF.bindFree u (hu.at τ) hs T φ)⟩ :: Δ))
         (Seq.mono (Tree.ctxAt_addBirth hu τ T) Θ) →
       LeftPrin σ Γ₀ D τ (.ex T (WFF.bindFree u (hu.at τ) hs T φ)) m Δ Θ
-  | box (k : ℕ) (e : EdgeKind) {χ : WFF σ (D.ctxAt Γ₀ τ).boxIn 0}
-      (he : D.edge (k :: τ) = some e) (hle : (D.ctxAt Γ₀ τ).boxIn.Le (D.ctxAt Γ₀ (k :: τ)))
+  | box (ν : Lab) (d : ℕ) (e : EdgeKind) (hb : D.Below τ ν d)
+      (h4 : d ≠ 0 → ModalSys.Four = true) (hs : (D.ctxAt Γ₀ τ).SlotsFrom 0)
+      {χ : WFF σ (D.ctxAt Γ₀ τ).boxIn 0} (he : D.edge ν = some e)
+      (hle : (Ctx.boxIter (d + 1) (D.ctxAt Γ₀ τ)).Le (D.ctxAt Γ₀ ν))
       {m m' : ℕ} {Δ Θ : Seq σ Γ₀ D} : m' < m →
-      GKN σ Γ₀ m' D (⟨k :: τ, WFF.mono hle χ⟩ :: ⟨τ, WFF.box (Γ := D.ctxAt Γ₀ τ) χ⟩ :: Δ) Θ →
+      GKN σ Γ₀ m' D (⟨ν, WFF.mono hle (WFF.shiftIter d h4 hs χ)⟩ ::
+        ⟨τ, WFF.box (Γ := D.ctxAt Γ₀ τ) χ⟩ :: Δ) Θ →
       LeftPrin σ Γ₀ D τ (WFF.box χ) m Δ Θ
   | dia (k : ℕ) (x : VarSymb) (hx : ∃ X, (D.ctxAt Γ₀ τ).ref x = some (.VTypeDia X))
       {ψ : WFF σ ((D.ctxAt Γ₀ τ).diaIn x) 0} {m m' : ℕ} {Δ Θ : Seq σ Γ₀ D}
@@ -272,7 +286,61 @@ inductive LeftPrin (σ : Signature) (Γ₀ : Ctx) (D : Tree) (τ : Lab) :
         ⟨τ, WFF.box (Γ := D.ctxAt Γ₀ τ) φ⟩ :: Δ) Θ →
       LeftPrin σ Γ₀ D τ (WFF.box φ) m Δ Θ
 
-variable [ModalSys.TOpt] [Γ₀.Presented]
+variable [ModalSys.TNeedsOpt] [Γ₀.Presented]
+
+/-- With 4 on, T is off: T needs `Opt`, and T, 4 and `Opt` together are `keepOpt`. -/
+theorem noT_of_four (hF : ModalSys.Four = true) : ModalSys.T = false := by
+  cases hT : ModalSys.T
+  · rfl
+  · have := ModalSys.KeepOff.noOpt_of_TFour hT hF
+    rw [ModalSys.TNeedsOpt.tOpt hT] at this
+    cases this
+
+/-- With T on, 4 is off. -/
+theorem noFour_of_T (hT : ModalSys.T = true) : ModalSys.Four = false := by
+  cases hF : ModalSys.Four
+  · rfl
+  · rw [noT_of_four hF] at hT
+    cases hT
+
+/-- A fold weighs one more than its body. -/
+theorem weight_fold (hO : ModalSys.Opt = true) {Γ : Ctx} [Γ.NoSlots] (x : VarSymb)
+    (hx : ∃ X, Γ.ref x = some (.VTypeDia X)) (θ : WFF σ (Γ.diaIn x) 0)
+    (hk : ModalSys.keepOpt = false := by keepopt_off) :
+    (WFF.fold hO x hx θ hk).weight = θ.weight + 1 := by
+  haveI : (Γ.boxIn.optIn x).NoSlots := ⟨(Ctx.NoSlots.slots (Γ := Γ)).boxIn.optIn x⟩
+  unfold WFF.fold
+  simp only [WFF.weight]
+  rw [WFF.weight_mono]
+
+/-- Weakened twice, either way. -/
+theorem Seq.mono_mono_sub {D₁ D₂ D₂' D₃ : Tree} (h₁ : ∀ ρ, (D₁.ctxAt Γ₀ ρ).Le (D₂.ctxAt Γ₀ ρ))
+    (h₂ : ∀ ρ, (D₂.ctxAt Γ₀ ρ).Le (D₃.ctxAt Γ₀ ρ)) (h₃ : ∀ ρ, (D₁.ctxAt Γ₀ ρ).Le (D₂'.ctxAt Γ₀ ρ))
+    (h₄ : ∀ ρ, (D₂'.ctxAt Γ₀ ρ).Le (D₃.ctxAt Γ₀ ρ)) (L : Seq σ Γ₀ D₁) :
+    Seq.mono h₂ (Seq.mono h₁ L) ⊆ Seq.mono h₄ (Seq.mono h₃ L) := by
+  intro z hz
+  obtain ⟨q, hq, rfl⟩ := List.mem_map.mp hz
+  obtain ⟨p, hp, rfl⟩ := List.mem_map.mp hq
+  have e := LF.mono_mono_eq (D := D₃) p.2 rfl (h₁ p.1) (h₂ p.1) (h₃ p.1) (h₄ p.1)
+  refine (congrArg (· ∈ Seq.mono h₄ (Seq.mono h₃ L)) e).mpr ?_
+  exact List.mem_map_of_mem (f := fun p : LF σ Γ₀ D₂' => (⟨p.1, WFF.mono (h₄ p.1) p.2⟩ :
+    LF σ Γ₀ D₃)) (List.mem_map_of_mem (f := fun p : LF σ Γ₀ D₁ =>
+      (⟨p.1, WFF.mono (h₃ p.1) p.2⟩ : LF σ Γ₀ D₂')) hp)
+
+/-- A vacant child stays vacant when a node outside it opens a witness. -/
+theorem Vacant.addOpen {D : Tree} {c : Lab} {Δ Θ : Seq σ Γ₀ D} (hv : Vacant D c Δ Θ)
+    {ν : Lab} {κ : WitKind} {y : VarSymb} (hν : ¬ c <:+ ν)
+    (hk : ∀ ρ, (D.ctxAt Γ₀ ρ).Le ((D.addOpen ν κ y).ctxAt Γ₀ ρ)) :
+    Vacant (D.addOpen ν κ y) c (Seq.mono hk Δ) (Seq.mono hk Θ) := by
+  refine ⟨fun τ h => hv.edge τ h, fun b hb => hv.births b hb, fun o ho => ?_,
+    fun p hp => ?_, fun p hp => ?_⟩
+  · rcases List.mem_cons.mp ho with rfl | ho
+    · exact hν
+    · exact hv.opens o ho
+  · obtain ⟨q, hq, rfl⟩ := List.mem_map.mp hp
+    exact hv.left q hq
+  · obtain ⟨q, hq, rfl⟩ := List.mem_map.mp hp
+    exact hv.right q hq
 
 theorem wkn {n : ℕ} {D : Tree} (hok : D.OK Γ₀) {Δ Θ Δ' Θ' : Seq σ Γ₀ D}
     (p : GKN σ Γ₀ n D Δ Θ) (hΔ : Δ ⊆ Δ') (hΘ : Θ ⊆ Θ') : GKN σ Γ₀ n D Δ' Θ' :=
@@ -451,9 +519,7 @@ theorem permLeft {w s : ℕ} (ih : CutIH σ Γ₀ w s) {D : Tree} (hok : D.OK Γ
   | @diaR n' _ _ _ τ' ν dp e x hb h4 hs₀ hx θ he hf hle h p₁ =>
       rcases List.mem_cons.mp h with he' | h
       · cases he'
-        obtain rfl := depth_zero h4
-        obtain ⟨k, rfl⟩ := hb.zero
-        exact .inr (.dia k e x hx he hf hle (Nat.lt_succ_self _) p₁)
+        exact .inr (.dia ν dp e x hb h4 hs₀ hx he hf hle (Nat.lt_succ_self _) p₁)
       · obtain ⟨k', d⟩ := upL ih hok hW hw (by omega) q (List.Subset.refl _)
           (sub_cons ⟨ν, WFF.mono hle (WFF.shiftDiaIter dp h4 hs₀ θ)⟩ Θ) p₁ (by wk)
         exact .inl ⟨k' + 1, .diaR τ' ν dp e x hb h4 hs₀ hx he hf hle h d⟩
@@ -491,9 +557,7 @@ theorem permLeft {w s : ℕ} (ih : CutIH σ Γ₀ w s) {D : Tree} (hok : D.OK Γ
   | @foldR n' _ _ _ hO hkf τ' ν dp e x hb h4 hs₀ hx θ he hle h p₁ =>
       rcases List.mem_cons.mp h with he' | h
       · cases he'
-        obtain rfl := depth_zero h4
-        obtain ⟨k, rfl⟩ := hb.zero
-        exact .inr (.fold hO k e x hx he hle (Nat.lt_succ_self _) p₁)
+        exact .inr (.fold hO ν dp e x hb h4 hs₀ hx he hle (Nat.lt_succ_self _) p₁)
       · obtain ⟨k', d⟩ := upL ih hok hW hw (by omega) q (List.Subset.refl _)
           (sub_cons ⟨ν, WFF.mono hle (WFF.shiftIter dp h4 hs₀ (WFF.fold hO x hx θ))⟩ Θ) p₁
           (by wk)
@@ -634,9 +698,7 @@ theorem permRight {w s : ℕ} (ih : CutIH σ Γ₀ w s) {D : Tree} (hok : D.OK �
   | @boxL m' _ _ _ τ' ν dp e hb h4 hs₀ χ he hle h q₁ =>
       rcases List.mem_cons.mp h with he' | h
       · cases he'
-        obtain rfl := depth_zero h4
-        obtain ⟨k, rfl⟩ := hb.zero
-        exact .inr (.box k e he hle (Nat.lt_succ_self _) q₁)
+        exact .inr (.box ν dp e hb h4 hs₀ he hle (Nat.lt_succ_self _) q₁)
       · obtain ⟨k', d⟩ := upR ih hok hW hw (by omega) p
           (Δ' := ⟨ν, WFF.mono hle (WFF.shiftIter dp h4 hs₀ χ)⟩ :: Δ) (sub_cons _ _)
           (List.Subset.refl _) q₁ (by wk)
@@ -774,7 +836,7 @@ theorem boxTPrin {w s : ℕ} (ih : CutIH σ Γ₀ w s) {D : Tree} (hok : D.OK Γ
       ⟨τ, WFF.box (Γ := D.ctxAt Γ₀ τ) φ⟩ :: Δ) Θ) :
     ∃ k, GKN σ Γ₀ k D Δ Θ := by
   have hs0 : Γ₀.SlotsFrom 0 := Ctx.NoSlots.slots
-  have hO := ModalSys.TOpt.tOpt hT
+  have hO := ModalSys.TNeedsOpt.tOpt hT
   haveI : (D.ctxAt Γ₀ τ).NoSlots := ⟨hsτ⟩
   have hc := hv.edge _ (List.suffix_refl _)
   have hk := Tree.ctxAt_addEdge (Γ₀ := Γ₀) hc EdgeKind.box
@@ -803,6 +865,8 @@ theorem boxTPrin {w s : ℕ} (ih : CutIH σ Γ₀ w s) {D : Tree} (hok : D.OK Γ
       (Seq.mono hk L).map (cs₀.lf hs0 hok' hW') ⊆ L := fun hL => by
     have := cs₀.map_mono_off hs0 hok' hW' hk (fun _ => Ctx.Le.refl _) hL
     rwa [Seq.mono_self] at this
+  -- with T on, 4 is off: the collapse's path rules are one edge deep
+  haveI : ModalSys.NoFourO := ⟨noFour_of_T hT⟩
   obtain ⟨_, P⟩ := GKN.collapse hs0 P₀ hok' hW' cs₀ Δ
     (⟨τ, WFF.collapse (Ctx.collapses_boxIn_self hT _) hsτ.boxIn φ⟩ :: Θ) (hsub hv.left)
     (cons_sub e₁ (hsub fun p hp => hv.right p (List.mem_cons_of_mem _ hp)))
@@ -872,6 +936,8 @@ theorem diaTPrin {w s : ℕ} (ih : CutIH σ Γ₀ w s) {D : Tree} (hok : D.OK Γ
       ⟨τ, WFF.mono hleO (WFF.collapse h₀ (hsτ.diaIn x) φ)⟩ := by
     rw [cs₀.lf_mk, cs₀.F_under hs0 hok' hW' (List.suffix_refl _)]
     exact LF.col_eq (cmap_idIdx_c τ k) (cdepth_c τ k) _ _ hle h₀ (hsτ.diaIn x) hleO φ
+  -- with T on, 4 is off: the collapse's path rules are one edge deep
+  haveI : ModalSys.NoFourO := ⟨noFour_of_T hT⟩
   obtain ⟨_, Q⟩ := GKN.collapse hs0 Q₀ hok' hW' cs₀
     (⟨τ, WFF.mono hleO (WFF.collapse h₀ (hsτ.diaIn x) φ)⟩ ::
       Seq.mono hkO (⟨τ, WFF.optx hO .ident x (hx.imp fun _ h => Ctx.witT_of hT hO h)
@@ -893,7 +959,7 @@ theorem diaTPrin {w s : ℕ} (ih : CutIH σ Γ₀ w s) {D : Tree} (hok : D.OK Γ
   exact ih hok hW τ _
     (.inl (by rw [← hw]; simp only [WFF.weight, WFF.weight_collapse]; omega)) D₁ E
 
-set_option maxHeartbeats 4000000 in
+set_option maxHeartbeats 10000000 in
 -- Each connective's reduction is several cuts with rearranged sides (`wk`'s `tauto`): long, not
 -- stuck.
 /-- ⭐**One step of cut elimination.** -/
@@ -973,32 +1039,86 @@ theorem cut_step {w s : ℕ} (ih : CutIH σ Γ₀ w s) {D : Tree} (hok : D.OK Γ
         (.inl (by rw [← hw, WFF.weight_instantiate]; simp only [WFF.weight]; omega)) D₁ E
   | @box k φ _ n' _ _ hv hle hn p₁ =>
       cases P₂ with
-      | @box k' e _ he hle' _ m' _ _ hm q₁ =>
-      haveI : (D.ctxAt Γ₀ (k' :: τ)).NoSlots := ⟨Tree.ctxAt_slots hs0 hok _⟩
-      have R := GKN.retargetR hs0 hok hv he (e := .box) (.of_compat trivial) hle hle' p₁
-      obtain ⟨_, D₁⟩ := ih hok hW τ _ (.inr ⟨hw, by omega⟩)
-        (Θ := ⟨k' :: τ, WFF.mono hle' φ⟩ :: Θ)
-        (wkn hok R (List.Subset.refl _) (by wk)) (wkn hok q (List.Subset.refl _) (by wk))
-      obtain ⟨_, E⟩ := ih hok hW τ _ (.inr ⟨hw, by omega⟩)
-        (Δ := ⟨k' :: τ, WFF.mono hle' φ⟩ :: Δ)
-        (wkn hok p (by wk) (List.Subset.refl _)) (wkn hok q₁ (by wk) (List.Subset.refl _))
-      exact ih hok hW (k' :: τ) (WFF.mono hle' φ)
-        (.inl (by rw [WFF.weight_mono, ← hw]; simp only [WFF.weight]; omega)) D₁ E
       | @T hT hsτ _ _ m' _ _ hm q₁ =>
       exact boxTPrin ih hok hW hw hs hn hm p q hv hle p₁ hT hsτ q₁
-  | @dia k' e' x hx θ he hf hle _ n' _ _ hn p₁ =>
+      | @box ν d e hb h4 hsτ _ he hle' _ m' _ _ hm q₁ =>
+      cases d with
+      | zero =>
+        obtain ⟨k', rfl⟩ := hb.zero
+        haveI : (D.ctxAt Γ₀ (k' :: τ)).NoSlots := ⟨Tree.ctxAt_slots hs0 hok _⟩
+        have R := GKN.retargetR hs0 hok hv he (e := .box) (.of_compat trivial) hle hle' p₁
+        obtain ⟨_, D₁⟩ := ih hok hW τ _ (.inr ⟨hw, by omega⟩)
+          (Θ := ⟨k' :: τ, WFF.mono hle' φ⟩ :: Θ)
+          (wkn hok R (List.Subset.refl _) (by wk)) (wkn hok q (List.Subset.refl _) (by wk))
+        obtain ⟨_, E⟩ := ih hok hW τ _ (.inr ⟨hw, by omega⟩)
+          (Δ := ⟨k' :: τ, WFF.mono hle' φ⟩ :: Δ)
+          (wkn hok p (by wk) (List.Subset.refl _)) (wkn hok q₁ (by wk) (List.Subset.refl _))
+        exact ih hok hW (k' :: τ) (WFF.mono hle' φ)
+          (.inl (by rw [WFF.weight_mono, ← hw]; simp only [WFF.weight]; omega)) D₁ E
+      | succ d =>
+        -- 4 along a path (docs §12.60): `□φ` cut out of `boxR`'s premise first (same formula,
+        -- smaller height), the child moved down the path onto its end (`retargetBoxPath`,
+        -- heights not kept), then the lighter `φ` shifted cut at any heights
+        have hF := h4 (Nat.succ_ne_zero d)
+        have hc := hv.edge _ (List.suffix_refl _)
+        have hk := Tree.ctxAt_addEdge (Γ₀ := Γ₀) hc EdgeKind.box
+        have hok' := hok.addEdge hc EdgeKind.box
+        have q' := weakenEdge hs0 hok q hc .box
+        haveI : ((D.addEdge (k :: τ) .box).ctxAt Γ₀ τ).NoSlots := ⟨Tree.ctxAt_slots hs0 hok' τ⟩
+        obtain ⟨_, D₁⟩ := ih hok' (hW.addEdge hc .box (fun _ _ _ _ he => by cases he)) τ
+          (WFF.mono (hk τ) (WFF.box φ)) (.inr ⟨by rw [WFF.weight_mono]; exact hw, by omega⟩)
+          (Δ := Seq.mono hk Δ) (Θ := ⟨k :: τ, WFF.mono hle φ⟩ :: Seq.mono hk Θ)
+          (wkn hok' p₁ (List.Subset.refl _) (by wk)) (wkn hok' q' (List.Subset.refl _) (by wk))
+        haveI : (D.ctxAt Γ₀ ν).NoSlots := ⟨Tree.ctxAt_slots hs0 hok _⟩
+        obtain ⟨_, R⟩ := GKN.retargetBoxPath (noT_of_four hF) hF hs0 (d + 1) hok
+          (hv.sub (List.Subset.refl _) (sub_cons _ _)) hb hle hle' D₁
+        obtain ⟨_, E⟩ := ih hok hW τ _ (.inr ⟨hw, by omega⟩)
+          (Δ := ⟨ν, WFF.mono hle' (WFF.shiftIter (d + 1) h4 hsτ φ)⟩ :: Δ)
+          (wkn hok p (by wk) (List.Subset.refl _)) (wkn hok q₁ (by wk) (List.Subset.refl _))
+        exact ih hok hW ν _
+          (.inl (by rw [WFF.weight_mono, WFF.weight_shiftIter, ← hw]; simp only [WFF.weight]
+                    omega)) R E
+  | @dia ν d e' x hb h4 hsτ hx θ he hf hle _ n' _ _ hn p₁ =>
       cases P₂ with
       | @dia k _ _ _ _ m' _ _ hv hle' hm q₁ =>
-      haveI : (D.ctxAt Γ₀ (k' :: τ)).NoSlots := ⟨Tree.ctxAt_slots hs0 hok _⟩
-      have R := GKN.retargetL hs0 hok hv he (e := .dia x) hf hle' hle q₁
-      obtain ⟨_, D₁⟩ := ih hok hW τ _ (.inr ⟨hw, by omega⟩)
-        (Θ := ⟨k' :: τ, WFF.mono hle θ⟩ :: Θ)
-        (wkn hok p₁ (List.Subset.refl _) (by wk)) (wkn hok q (List.Subset.refl _) (by wk))
-      obtain ⟨_, E⟩ := ih hok hW τ _ (.inr ⟨hw, by omega⟩)
-        (Δ := ⟨k' :: τ, WFF.mono hle θ⟩ :: Δ)
-        (wkn hok p (by wk) (List.Subset.refl _)) (wkn hok R (by wk) (List.Subset.refl _))
-      exact ih hok hW (k' :: τ) (WFF.mono hle θ)
-        (.inl (by rw [WFF.weight_mono, ← hw]; simp only [WFF.weight]; omega)) D₁ E
+      cases d with
+      | zero =>
+        obtain ⟨k', rfl⟩ := hb.zero
+        haveI : (D.ctxAt Γ₀ (k' :: τ)).NoSlots := ⟨Tree.ctxAt_slots hs0 hok _⟩
+        have R := GKN.retargetL hs0 hok hv he (e := .dia x) hf hle' hle q₁
+        obtain ⟨_, D₁⟩ := ih hok hW τ _ (.inr ⟨hw, by omega⟩)
+          (Θ := ⟨k' :: τ, WFF.mono hle θ⟩ :: Θ)
+          (wkn hok p₁ (List.Subset.refl _) (by wk)) (wkn hok q (List.Subset.refl _) (by wk))
+        obtain ⟨_, E⟩ := ih hok hW τ _ (.inr ⟨hw, by omega⟩)
+          (Δ := ⟨k' :: τ, WFF.mono hle θ⟩ :: Δ)
+          (wkn hok p (by wk) (List.Subset.refl _)) (wkn hok R (by wk) (List.Subset.refl _))
+        exact ih hok hW (k' :: τ) (WFF.mono hle θ)
+          (.inl (by rw [WFF.weight_mono, ← hw]; simp only [WFF.weight]; omega)) D₁ E
+      | succ d =>
+        -- 4 along a path: as `□`, the vacant child being `diaL`'s
+        have hF := h4 (Nat.succ_ne_zero d)
+        have hc := hv.edge _ (List.suffix_refl _)
+        have hk := Tree.ctxAt_addEdge (Γ₀ := Γ₀) hc (EdgeKind.dia x)
+        have hok' := hok.addEdge hc (EdgeKind.dia x)
+        have p' := weakenEdge hs0 hok p hc (.dia x)
+        haveI : ((D.addEdge (k :: τ) (.dia x)).ctxAt Γ₀ τ).NoSlots :=
+          ⟨Tree.ctxAt_slots hs0 hok' τ⟩
+        obtain ⟨_, Q₁⟩ := ih hok' (hW.addEdge hc (.dia x) (fun j ρ y hj he => by
+            cases hj
+            cases he
+            exact hx)) τ
+          (WFF.mono (hk τ) (.dia x hx θ)) (.inr ⟨by rw [WFF.weight_mono]; exact hw, by omega⟩)
+          (Δ := ⟨k :: τ, WFF.mono hle' θ⟩ :: Seq.mono hk Δ) (Θ := Seq.mono hk Θ)
+          (wkn hok' p' (by wk) (List.Subset.refl _)) (wkn hok' q₁ (by wk) (List.Subset.refl _))
+        haveI : (D.ctxAt Γ₀ ν).NoSlots := ⟨Tree.ctxAt_slots hs0 hok _⟩
+        obtain ⟨_, R⟩ := GKN.retargetDiaPath (noT_of_four hF) hF hs0 (d + 1) hok
+          (hv.sub (sub_cons _ _) (List.Subset.refl _)) hb he hf hle' hle Q₁
+        obtain ⟨_, D₁⟩ := ih hok hW τ _ (.inr ⟨hw, by omega⟩)
+          (Θ := ⟨ν, WFF.mono hle (WFF.shiftDiaIter (d + 1) h4 hsτ θ)⟩ :: Θ)
+          (wkn hok p₁ (List.Subset.refl _) (by wk)) (wkn hok q (List.Subset.refl _) (by wk))
+        exact ih hok hW ν _
+          (.inl (by rw [WFF.weight_mono, WFF.weight_shiftDiaIter, ← hw]; simp only [WFF.weight]
+                    omega)) D₁ R
   | @reopen hO κ y hy χ _ n' _ _ hn p₁ =>
       cases P₂ with
       | @opt _ _ _ _ _ hle _ m' _ _ hm q₁ =>
@@ -1019,61 +1139,150 @@ theorem cut_step {w s : ℕ} (ih : CutIH σ Γ₀ w s) {D : Tree} (hok : D.OK Γ
         (wkn hok p (by wk) (List.Subset.refl _)) (wkn hok R (by wk) (List.Subset.refl _))
       exact ih hok hW τ χ
         (.inl (by rw [← hw]; simp only [WFF.weight, WFF.weight_mono]; omega)) D₁ E
-  | @fold hO k e x hx θ he hle _ n' _ _ hn p₁ =>
+  | @fold hO ν d e x hb h4 hsτ hx θ he hle _ n' _ _ hn p₁ =>
       cases P₂ with
       | @dia k' _ _ _ _ m' _ _ hv hle' hm q₁ =>
-      haveI : (D.ctxAt Γ₀ τ).NoSlots := ⟨Tree.ctxAt_slots hs0 hok τ⟩
-      haveI : (D.ctxAt Γ₀ (k :: τ)).NoSlots := ⟨Tree.ctxAt_slots hs0 hok _⟩
-      obtain ⟨X, hX⟩ := id hx
-      have hwc : (D.ctxAt Γ₀ (k :: τ)).wit x = some X := by
-        rw [Tree.ctxAt_wit]
-        unfold Tree.view
-        split <;> exact Ctx.boxIn_wit.mpr ⟨hO, (by keepopt_off), hX⟩
-      have hkO := Tree.ctxAt_addOpen (D := D) (Γ₀ := Γ₀) (k :: τ) .arrow x
-      have hokO := hok.addOpen (κ := .arrow) hO hwc
-      have hmO := TMap.ofAddOpen hok hO (κ := .arrow) hwc
-      have hq : (D.addOpen (k :: τ) .arrow x).edge (k :: τ) = some e := he
-      have hc : (EdgeKind.dia x).Fits ((D.addOpen (k :: τ) .arrow x).ctxAt Γ₀ (k :: τ)) e := by
-        refine .inr ⟨x, rfl, ?_⟩
-        rw [Tree.ctxAt_addOpen_self]
-        exact Ctx.opened_self (κ := .arrow) hwc
-      -- the `◇_x` child onto the fold's child, `x` opened there
-      have R₀ := GKN.relabel hs0 q₁ _ _ (hmO.retargetTo hv hq hc) _ _ (List.Subset.refl _)
-        (List.Subset.refl _)
-      rw [Seq.relabel_cons] at R₀
-      have R := wkn hokO R₀
-        (List.cons_subset_cons _ (retargetTo_mono_sub hmO hv hq hc hkO hv.left))
-        (retargetTo_mono_sub hmO hv hq hc hkO hv.right)
-      -- cut `◇_x θ` out over the opened tree
-      have p' := weakenOpen hs0 hok p hO (κ := .arrow) hwc
-      haveI : ((D.addOpen (k :: τ) .arrow x).ctxAt Γ₀ τ).NoSlots := ⟨Tree.ctxAt_slots hs0 hokO τ⟩
-      obtain ⟨_, E₁⟩ := ih hokO (hW.addOpen _ _ _) τ (WFF.mono (hkO τ) (.dia x hx θ))
-        (.inr ⟨by rw [WFF.weight_mono]; exact hw, by omega⟩)
-        (Δ := ⟨lmap (setIdx idIdx τ k' k) (k' :: τ),
-          WFF.mono ((hmO.retargetTo hv hq hc).le (k' :: τ)) (WFF.mono hle' θ)⟩ :: Seq.mono hkO Δ)
-        (Θ := Seq.mono hkO Θ)
-        (wkn hokO p' (sub_cons _ _) (by wk)) (wkn hokO R (by wk) (List.Subset.refl _))
-      -- `optL` at the fold's child
-      have hleO : ((D.ctxAt Γ₀ (k :: τ)).optInK .arrow x).Le
-          ((D.addOpen (k :: τ) .arrow x).ctxAt Γ₀ (k :: τ)) := by
-        rw [Tree.ctxAt_addOpen_self]
-        exact Ctx.Le.refl _
-      have eH : (⟨lmap (setIdx idIdx τ k' k) (k' :: τ),
-          WFF.mono ((hmO.retargetTo hv hq hc).le (k' :: τ)) (WFF.mono hle' θ)⟩ :
-            LF σ Γ₀ (D.addOpen (k :: τ) .arrow x)) =
-          ⟨k :: τ, WFF.mono hleO (WFF.mono (hle.optInK .arrow x)
-            (WFF.mono (hx.elim fun _ h => Ctx.le_diaIn_boxIn_optIn hO h) θ))⟩ := by
-        rw [WFF.mono_mono, WFF.mono_mono, WFF.mono_mono]
-        exact LF.mono_eq θ (by rw [lmap_setIdx_new, lmap_idIdx]) _ _
-      have E₂ : GKN σ Γ₀ _ D (⟨k :: τ, WFF.mono hle (WFF.fold hO x hx θ)⟩ :: Δ) Θ :=
-        .optL hO (k :: τ) .arrow x ⟨X, hwc⟩ hleO List.mem_cons_self
-          (wkn hokO E₁ (cons_sub eH (by wk)) (List.Subset.refl _))
-      obtain ⟨_, D₁⟩ := ih hok hW τ _ (.inr ⟨hw, by omega⟩)
-        (Θ := ⟨k :: τ, WFF.mono hle (WFF.fold hO x hx θ)⟩ :: Θ)
-        (wkn hok p₁ (List.Subset.refl _) (by wk)) (wkn hok q (List.Subset.refl _) (by wk))
-      exact ih hok hW (k :: τ) _
-        (.inl (by rw [← hw, WFF.weight_mono]; simp only [WFF.fold, WFF.weight, WFF.weight_mono]
-                  omega)) D₁ E₂
+      cases d with
+      | zero =>
+        obtain ⟨k, rfl⟩ := hb.zero
+        haveI : (D.ctxAt Γ₀ τ).NoSlots := ⟨Tree.ctxAt_slots hs0 hok τ⟩
+        haveI : (D.ctxAt Γ₀ (k :: τ)).NoSlots := ⟨Tree.ctxAt_slots hs0 hok _⟩
+        obtain ⟨X, hX⟩ := id hx
+        have hwc : (D.ctxAt Γ₀ (k :: τ)).wit x = some X := by
+          rw [Tree.ctxAt_wit]
+          unfold Tree.view
+          split <;> exact Ctx.boxIn_wit.mpr ⟨hO, (by keepopt_off), hX⟩
+        have hkO := Tree.ctxAt_addOpen (D := D) (Γ₀ := Γ₀) (k :: τ) .arrow x
+        have hokO := hok.addOpen (κ := .arrow) hO hwc
+        have hmO := TMap.ofAddOpen hok hO (κ := .arrow) hwc
+        have hq : (D.addOpen (k :: τ) .arrow x).edge (k :: τ) = some e := he
+        have hc : (EdgeKind.dia x).Fits ((D.addOpen (k :: τ) .arrow x).ctxAt Γ₀ (k :: τ)) e := by
+          refine .inr ⟨x, rfl, ?_⟩
+          rw [Tree.ctxAt_addOpen_self]
+          exact Ctx.opened_self (κ := .arrow) hwc
+        -- the `◇_x` child onto the fold's child, `x` opened there
+        have R₀ := GKN.relabel hs0 q₁ _ _ (hmO.retargetTo hv hq hc) _ _ (List.Subset.refl _)
+          (List.Subset.refl _)
+        rw [Seq.relabel_cons] at R₀
+        have R := wkn hokO R₀
+          (List.cons_subset_cons _ (retargetTo_mono_sub hmO hv hq hc hkO hv.left))
+          (retargetTo_mono_sub hmO hv hq hc hkO hv.right)
+        -- cut `◇_x θ` out over the opened tree
+        have p' := weakenOpen hs0 hok p hO (κ := .arrow) hwc
+        haveI : ((D.addOpen (k :: τ) .arrow x).ctxAt Γ₀ τ).NoSlots := ⟨Tree.ctxAt_slots hs0 hokO τ⟩
+        obtain ⟨_, E₁⟩ := ih hokO (hW.addOpen _ _ _) τ (WFF.mono (hkO τ) (.dia x hx θ))
+          (.inr ⟨by rw [WFF.weight_mono]; exact hw, by omega⟩)
+          (Δ := ⟨lmap (setIdx idIdx τ k' k) (k' :: τ),
+            WFF.mono ((hmO.retargetTo hv hq hc).le (k' :: τ)) (WFF.mono hle' θ)⟩ :: Seq.mono hkO Δ)
+          (Θ := Seq.mono hkO Θ)
+          (wkn hokO p' (sub_cons _ _) (by wk)) (wkn hokO R (by wk) (List.Subset.refl _))
+        -- `optL` at the fold's child
+        have hleO : ((D.ctxAt Γ₀ (k :: τ)).optInK .arrow x).Le
+            ((D.addOpen (k :: τ) .arrow x).ctxAt Γ₀ (k :: τ)) := by
+          rw [Tree.ctxAt_addOpen_self]
+          exact Ctx.Le.refl _
+        have eH : (⟨lmap (setIdx idIdx τ k' k) (k' :: τ),
+            WFF.mono ((hmO.retargetTo hv hq hc).le (k' :: τ)) (WFF.mono hle' θ)⟩ :
+              LF σ Γ₀ (D.addOpen (k :: τ) .arrow x)) =
+            ⟨k :: τ, WFF.mono hleO (WFF.mono (hle.optInK .arrow x)
+              (WFF.mono (hx.elim fun _ h => Ctx.le_diaIn_boxIn_optIn hO h) θ))⟩ := by
+          rw [WFF.mono_mono, WFF.mono_mono, WFF.mono_mono]
+          exact LF.mono_eq θ (by rw [lmap_setIdx_new, lmap_idIdx]) _ _
+        have E₂ : GKN σ Γ₀ _ D (⟨k :: τ, WFF.mono hle (WFF.fold hO x hx θ)⟩ :: Δ) Θ :=
+          .optL hO (k :: τ) .arrow x ⟨X, hwc⟩ hleO List.mem_cons_self
+            (wkn hokO E₁ (cons_sub eH (by wk)) (List.Subset.refl _))
+        obtain ⟨_, D₁⟩ := ih hok hW τ _ (.inr ⟨hw, by omega⟩)
+          (Θ := ⟨k :: τ, WFF.mono hle (WFF.fold hO x hx θ)⟩ :: Θ)
+          (wkn hok p₁ (List.Subset.refl _) (by wk)) (wkn hok q (List.Subset.refl _) (by wk))
+        exact ih hok hW (k :: τ) _
+          (.inl (by rw [← hw, WFF.weight_mono, weight_fold]; simp only [WFF.weight]; omega)) D₁ E₂
+      | succ d =>
+        -- 4 with `◇⁰` along a path (docs §12.60): `◇_x θ` cut out of `diaL`'s premise; the
+        -- path's end opens `x.keepᵈ`, which the kept `◇` view then fits; the child moved down
+        -- the path onto it; there the fold, read as `◇⁰_{x.keepᵈ}`, is `optL`'s
+        have hF := h4 (Nat.succ_ne_zero d)
+        have hk0 : ModalSys.keepOpt = false := ModalSys.KeepOff.keepOff
+        obtain ⟨X, hX⟩ := id hx
+        have hc := hv.edge _ (List.suffix_refl _)
+        have hk := Tree.ctxAt_addEdge (Γ₀ := Γ₀) hc (EdgeKind.dia x)
+        have hok' := hok.addEdge hc (EdgeKind.dia x)
+        have p' := weakenEdge hs0 hok p hc (.dia x)
+        haveI : ((D.addEdge (k' :: τ) (.dia x)).ctxAt Γ₀ τ).NoSlots :=
+          ⟨Tree.ctxAt_slots hs0 hok' τ⟩
+        haveI : (D.ctxAt Γ₀ ν).NoSlots := ⟨Tree.ctxAt_slots hs0 hok _⟩
+        haveI : (D.ctxAt Γ₀ τ).NoSlots := ⟨hsτ⟩
+        obtain ⟨_, Q₁⟩ := ih hok' (hW.addEdge hc (.dia x) (fun j ρ y hj he => by
+            cases hj
+            cases he
+            exact hx)) τ
+          (WFF.mono (hk τ) (.dia x hx θ)) (.inr ⟨by rw [WFF.weight_mono]; exact hw, by omega⟩)
+          (Δ := ⟨k' :: τ, WFF.mono hle' θ⟩ :: Seq.mono hk Δ) (Θ := Seq.mono hk Θ)
+          (wkn hok' p' (by wk) (List.Subset.refl _)) (wkn hok' q₁ (by wk) (List.Subset.refl _))
+        -- the witness opened at the path's end
+        have hwν : (D.ctxAt Γ₀ ν).wit (VarSymb.keepIter (d + 1) x) = some X :=
+          hle.wit _ _ (Ctx.wit_boxIter_keepIter hO hk0 (d + 1) h4 hX)
+        have hkO := Tree.ctxAt_addOpen (D := D) (Γ₀ := Γ₀) ν .arrow (VarSymb.keepIter (d + 1) x)
+        have hokO := hok.addOpen (κ := .arrow) hO hwν
+        have hνc : ¬ (k' :: τ) <:+ ν := fun h' => by
+          rw [hv.edge ν h'] at he
+          cases he
+        have hv' := (hv.sub (sub_cons _ _) (List.Subset.refl _)).addOpen hνc hkO
+        have hcO : (D.addOpen ν .arrow (VarSymb.keepIter (d + 1) x)).edge (k' :: τ) = none := hc
+        have hkc := Tree.ctxAt_addEdge (Γ₀ := Γ₀) hcO (EdgeKind.dia x)
+        have Q₂ := weakenOpen hs0 hok' Q₁ hO (κ := .arrow) ((hk ν).wit _ _ hwν)
+        have hkO' := Tree.ctxAt_addOpen (D := D.addEdge (k' :: τ) (.dia x)) (Γ₀ := Γ₀) ν .arrow
+          (VarSymb.keepIter (d + 1) x)
+        have h₁ := Tree.diaIn_le_addEdge (Γ₀ := Γ₀) hcO hv'.birthsAt hv'.opensAt x
+        have Q₃ : GKN σ Γ₀ _ ((D.addOpen ν .arrow (VarSymb.keepIter (d + 1) x)).addEdge
+            (k' :: τ) (.dia x))
+            (⟨k' :: τ, WFF.mono h₁ (WFF.mono ((hkO τ).diaIn x) θ)⟩ :: Seq.mono hkc (Seq.mono hkO Δ))
+            (Seq.mono hkc (Seq.mono hkO Θ)) :=
+          wkn (hokO.addEdge hcO _) Q₂
+            (cons_sub (LF.mono_mono_eq θ rfl _ _ _ _) (Seq.mono_mono_sub hk hkO' hkO hkc Δ))
+            (Seq.mono_mono_sub hk hkO' hkO hkc Θ)
+        have hf' : (EdgeKind.dia (VarSymb.keepIter (d + 1) x)).Fits
+            ((D.addOpen ν .arrow (VarSymb.keepIter (d + 1) x)).ctxAt Γ₀ ν) e := by
+          refine .inr ⟨_, rfl, ?_⟩
+          rw [Tree.ctxAt_addOpen_self]
+          exact Ctx.opened_self (κ := .arrow) hwν
+        have hb' : (D.addOpen ν .arrow (VarSymb.keepIter (d + 1) x)).Below τ ν (d + 1) :=
+          Tree.Below.mono_edge (D := D) (D' := D.addOpen ν .arrow (VarSymb.keepIter (d + 1) x))
+            (fun _ => rfl) hb
+        obtain ⟨mR, R⟩ := GKN.retargetDiaPath (noT_of_four hF) hF hs0 (d + 1) hokO hv' hb' he hf'
+          h₁ (Tree.diaIter_le_below hokO hb' he hf') Q₃
+        -- `optL` at the path's end
+        have hleO : ((D.ctxAt Γ₀ ν).optInK .arrow (VarSymb.keepIter (d + 1) x)).Le
+            ((D.addOpen ν .arrow (VarSymb.keepIter (d + 1) x)).ctxAt Γ₀ ν) := by
+          rw [Tree.ctxAt_addOpen_self]
+          exact Ctx.Le.refl _
+        have lB : ((Ctx.boxIter (d + 1) (D.ctxAt Γ₀ τ)).diaIn (VarSymb.keepIter (d + 1) x)).Le
+            ((Ctx.boxIter (d + 1 + 1) (D.ctxAt Γ₀ τ)).optIn (VarSymb.keepIter (d + 1) x)) := by
+          have := Ctx.le_diaIn_boxIn_optIn hO (Ctx.ref_keepIter (d + 1) h4 hX) hk0
+          rwa [← Ctx.boxIter_succ'] at this
+        have eF := WFF.shiftIter_optx hO (d + 1) h4 hsτ (Ctx.boxIn_wit_mk hO hX hk0)
+          (WFF.mono (Ctx.le_diaIn_boxIn_optIn hO hX hk0) θ)
+          (hx.imp fun _ h => Ctx.boxIn_wit_mk hO h hk0)
+          ⟨X, Ctx.wit_boxIter_keepIter hO hk0 (d + 1) h4 hX⟩
+        have eB := WFF.shiftOptIter_mono hO hk0 (d + 1) h4 hsτ hX (Ctx.boxIn_wit_mk hO hX hk0)
+          (Ctx.le_diaIn_boxIn_optIn hO hX hk0) lB θ
+        have E₂ : GKN σ Γ₀ (mR + 1) D
+            (⟨ν, WFF.mono hle (WFF.shiftIter (d + 1) h4 hsτ (WFF.fold hO x hx θ))⟩ :: Δ) Θ := by
+          change GKN σ Γ₀ (mR + 1) D (⟨ν, WFF.mono hle (WFF.shiftIter (d + 1) h4 hsτ
+            (WFF.optx hO .arrow x
+            (hx.imp fun _ h => Ctx.boxIn_wit_mk hO h hk0)
+            (WFF.mono (Ctx.le_diaIn_boxIn_optIn hO hX hk0) θ)))⟩ :: Δ) Θ
+          rw [eF]
+          refine .optL hO ν .arrow (VarSymb.keepIter (d + 1) x) ⟨X, hwν⟩ hleO List.mem_cons_self
+            (wkn hokO R (cons_sub ?_ (sub_cons _ _)) (List.Subset.refl _))
+          rw [eB, WFF.shiftDiaIter_mono (d + 1) _ (hkO τ) hsτ _ θ, WFF.mono_mono, WFF.mono_mono,
+            WFF.mono_mono]
+        obtain ⟨_, D₁⟩ := ih hok hW τ _ (.inr ⟨hw, by omega⟩)
+          (Θ := ⟨ν, WFF.mono hle (WFF.shiftIter (d + 1) h4 hsτ (WFF.fold hO x hx θ))⟩ :: Θ)
+          (wkn hok p₁ (List.Subset.refl _) (by wk)) (wkn hok q (List.Subset.refl _) (by wk))
+        exact ih hok hW ν _
+          (.inl (by rw [← hw, WFF.weight_mono, WFF.weight_shiftIter, weight_fold]
+                    simp only [WFF.weight]
+                    omega)) D₁ E₂
   | @diaT hT hO hsτ x hx φ _ n' _ _ hn p₁ =>
       cases P₂ with
       | @dia k _ _ _ _ m' _ _ hv hle hm q₁ =>

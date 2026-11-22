@@ -1102,3 +1102,15 @@ x.keep under keepOpt needs collapse 0 ∘ shift 0 = id on terms), then the rest 
   rules by hand. TEMPORARY hT : T = false on deepen (TL needs only T; KeepOff excludes only diaT;
   earlier note was wrong) - T+4 needs WFF.shift_collapse, step 3. GKNDeepen in qbuild TOP.
   NEXT: 4's retarget (deepen iterated + merge onto target), then lift NoFourO scopes.
+- 2026-11-22: GKN.deepen COMMITTED 76a5da9. Then (uncommitted): 4's RETARGET (retargetBoxPath/DiaPath:
+  deepen iterated via Below.head + retargetR/L; DSetup.ofFresh); SubstIter (Subst.boxIter,
+  subst_shiftIter/DiaIter, Subst.AgreeMono composes unlike Sim); GKNSubst ALONG PATHS (fam_path,
+  NoFourO lifted from subst/weakenBirth/instance_*); GKNCut ALONG PATHS (RightPrin.dia/LeftPrin.box
+  carry paths; depth d+1: cut out of fresh-child premise first, retarget, cut lighter shift;
+  under TOpt 4 => no Opt => no T so deepen's hT met; file-wide NoFourO LIFTED: cut for K4/KD4).
+  LEFT: GKNToND NoFourO (step 4: ND reading of path rules via 4 axiom iterated), collapse (T+4,
+  step 3), K4+◇⁰ cut (TOpt.noFour), ND->GKN direct, strong forms; cut_step heartbeats 10M.
+- 2026-11-22: USER: 4 WITH ◇⁰ is the priority (end state keeps ◇⁰). CUT FOR 4 WITH ◇⁰ BUILT
+  (uncommitted, strict green): TOpt -> TNeedsOpt (T => Opt only); fold principal along paths
+  (open x.keep^d at the end, retargetDiaPath, optL; shiftOptIter, shiftIter_optx). Cut now for
+  K/KD/KT/KDT/K4/KD4 with and without ◇⁰. NEXT step 4: GKNToND path reading (ND 4 axiom).

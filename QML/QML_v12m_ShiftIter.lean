@@ -739,4 +739,61 @@ theorem WFF.shiftDiaIter_shift (hF : ModalSys.Four = true) : ∀ (n : ℕ) {Γ �
             (Ctx.shifts_diaIn_keep hF Γ' y) (hs.diaIn x) (hs.boxIn.diaIn _) (hs'.diaIn y) θ))
 
 
+/-! ## Iterated shifts of `◇⁰` (4 with `Opt`, 4e) -/
+
+/-- Under 4, a `◇` address kept `n` times is a witness `n + 1` views in. -/
+theorem Ctx.wit_boxIter_keepIter (hO : ModalSys.Opt = true) (hk : ModalSys.keepOpt = false) :
+    ∀ (n : ℕ), (n ≠ 0 → ModalSys.Four = true) → ∀ {Γ : Ctx} {x : VarSymb} {X : VarType},
+      Γ.ref x = some (.VTypeDia X) →
+      (Ctx.boxIter (n + 1) Γ).wit (VarSymb.keepIter n x) = some X
+  | 0, _, _, _, _, h => Ctx.boxIn_wit_mk hO h hk
+  | n + 1, h4, _, _, _, h =>
+      Ctx.wit_boxIter_keepIter hO hk n (fun _ => h4 (Nat.succ_ne_zero n))
+        (Ctx.ref_keep_of' (h4 (Nat.succ_ne_zero n)) h VarType.keepable_dia)
+
+/-- ⭐**A `◇⁰_y` body moved `n` views further in** (under 4 when `n ≠ 0`): shifted at level 0
+    `n` times through the `◇⁰_{y.keepᵏ}` views, as `WFF.shiftDiaIter` through the `◇` views. -/
+def WFF.shiftOptIter : (n : ℕ) → (n ≠ 0 → ModalSys.Four = true) → {Γ : Ctx} → Γ.SlotsFrom 0 →
+    {y : VarSymb} → {X : VarType} → Γ.boxIn.wit y = some X → WFF σ (Γ.boxIn.optIn y) 0 →
+      WFF σ ((Ctx.boxIter (n + 1) Γ).optIn (VarSymb.keepIter n y)) 0
+  | 0, _, _, _, _, _, _, ψ => ψ
+  | n + 1, hF, Γ, hs, y, X, hy, ψ =>
+      WFF.shiftOptIter n (fun _ => hF (Nat.succ_ne_zero n)) (Γ := Γ.boxIn) hs.boxIn
+        (y := .step y .keep) ((Ctx.shifts_boxIn_boxIn (hF (Nat.succ_ne_zero n)) Γ).wit y X hy)
+        (WFF.shift ((Ctx.shifts_boxIn_boxIn (hF (Nat.succ_ne_zero n)) Γ).optIn hy)
+          (hs.boxIn.optIn y) ψ)
+
+/-- ⭐**`◇⁰_y ψ` read `n` views further in** is `◇⁰_{y.keepⁿ}` of `ψ` moved in. -/
+theorem WFF.shiftIter_optx (hO : ModalSys.Opt = true) : ∀ (n : ℕ)
+    (h4 : n ≠ 0 → ModalSys.Four = true) {Γ : Ctx} (hs : Γ.SlotsFrom 0) {y : VarSymb}
+    {X : VarType} (hy : Γ.boxIn.wit y = some X) (ψ : WFF σ (Γ.boxIn.optIn y) 0)
+    (P : ∃ X, Γ.boxIn.wit y = some X)
+    (P' : ∃ X, (Ctx.boxIter (n + 1) Γ).wit (VarSymb.keepIter n y) = some X),
+    WFF.shiftIter n h4 hs (WFF.optx hO .arrow y P ψ) =
+      WFF.optx hO .arrow (VarSymb.keepIter n y) P' (WFF.shiftOptIter n h4 hs hy ψ)
+  | 0, _, _, _, _, _, _, _, _, _ => rfl
+  | n + 1, h4, _, hs, _, _, hy, _, _, P' =>
+      WFF.shiftIter_optx hO n (fun _ => h4 (Nat.succ_ne_zero n)) hs.boxIn
+        ((Ctx.shifts_boxIn_boxIn (h4 (Nat.succ_ne_zero n)) _).wit _ _ hy) _ _ P'
+
+/-- ⭐**A fold's body moved in is the `◇` body moved in**, weakened into the `◇⁰` view. -/
+theorem WFF.shiftOptIter_mono (hO : ModalSys.Opt = true) (hk : ModalSys.keepOpt = false) :
+    ∀ (n : ℕ) (h4 : n ≠ 0 → ModalSys.Four = true) {Γ : Ctx} (hs : Γ.SlotsFrom 0)
+    {x : VarSymb} {X : VarType} (_hX : Γ.ref x = some (.VTypeDia X))
+    (hy : Γ.boxIn.wit x = some X) (l : (Γ.diaIn x).Le (Γ.boxIn.optIn x))
+    (ln : ((Ctx.boxIter n Γ).diaIn (VarSymb.keepIter n x)).Le
+      ((Ctx.boxIter (n + 1) Γ).optIn (VarSymb.keepIter n x)))
+    (θ : WFF σ (Γ.diaIn x) 0),
+    WFF.shiftOptIter n h4 hs hy (WFF.mono l θ) = WFF.mono ln (WFF.shiftDiaIter n h4 hs θ)
+  | 0, _, _, _, _, _, _, _, _, _, _ => rfl
+  | n + 1, h4, Γ, hs, x, _, hX, hy, l, ln, θ => by
+      have hF := h4 (Nat.succ_ne_zero n)
+      have hX' := Ctx.ref_keep_of' hF hX VarType.keepable_dia
+      exact (congrArg (WFF.shiftOptIter n (fun _ => hF) hs.boxIn
+        ((Ctx.shifts_boxIn_boxIn hF Γ).wit x _ hy))
+        (WFF.shift_mono (Ctx.shifts_diaIn_keep hF Γ x) ((Ctx.shifts_boxIn_boxIn hF Γ).optIn hy) l
+          (Ctx.le_diaIn_boxIn_optIn hO hX' hk) (hs.diaIn x) (hs.boxIn.optIn x) θ)).trans
+        (WFF.shiftOptIter_mono hO hk n (fun _ => hF) hs.boxIn hX' _
+          (Ctx.le_diaIn_boxIn_optIn hO hX' hk) ln _)
+
 end V12M

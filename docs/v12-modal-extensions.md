@@ -21748,3 +21748,50 @@ temporary `NoFourO` in `GKNSubst` and `GKNCollapse` now sits on `GKN.subst`/`wea
 * Next: 4's retarget (deepen iterated `d` times, then the fresh child merged onto the target node
   by the retarget that `boxR`/`diaL` principal cuts need), then lift the `NoFourO` scopes.
 
+**§12.60, 4's retarget, the tree substitution and cut along paths (2026-11-22, uncommitted).**
+* *4's retarget* (`GKNDeepen`): `DSetup.ofFresh` (one deepening of a vacant child under `τ`'s
+  child `i :: τ`, identity child indices), `lf_fresh_sub`, `dmap_idIdx_off`/`_c`;
+  ⭐`GKN.retargetBoxPath` / ⭐`retargetDiaPath`: a vacant child with `φ` (`θ`) moved down a path of
+  depth `d` and merged onto its end (`retargetR`/`L`), `φ` read as `shiftIter d φ`
+  (`shiftDiaIter d θ`), by recursion on `d` through `GKN.deepen` (`Below.head`: a path's first
+  edge).  Heights are not kept.
+* *Substitutions along iterated views* (new `QML_v12m_SubstIter`): `Subst.boxIter`,
+  `ok_boxIter`, `coh_boxIter`, `idx_box_keep`, `idx_boxIter`; ⭐`WFF.subst_shiftIter` /
+  ⭐`subst_shiftDiaIter` (each step `WFF.shift_subst` with `shiftCorr_box_box` /
+  `shiftCorr_dia_keep`); ⭐`Subst.AgreeMono` (entries equal up to weakening at the visible
+  addresses and witnesses: unlike `Subst.Sim` it composes) with `refl`, `at`, `box`, `boxIter`,
+  `dia`, `restrict`, `trans`, `sim`.  `box_eq_mono_of`, `dia_eq_mono_of`, `SubE`/`WitE.mono_self`,
+  `Subst.box_wit`/`dia_wit`, `sim_mono_of` moved here from `GKNSubst`.
+* *The tree substitution along paths* (`GKNSubst`): `SubSetup.below`, ⭐`SubSetup.fam_path` (the
+  family at a path's end is the top's iterated `□` view), `fam_path_parent`, `fam_path_dia`;
+  `GKN.subst`'s `boxL`/`diaR`/`foldR` at any depth.  **`NoFourO` lifted** from `GKN.subst`,
+  `weakenBirth`, `instance_allR`, `instance_exL`.
+* *Cut along paths* (`GKNCut`): `RightPrin.dia` and `LeftPrin.box` carry paths; at depth 0 the old
+  reduction; at depth `d + 1` the formula is cut out of the fresh-child premise first (same
+  formula, smaller height), the child retargeted down the path (heights not kept), then cut
+  against the other premise, and the lighter shifted formula cut at any heights.  Under `TOpt`
+  (cut's standing scope) 4 excludes `Opt` and so T (`noT_of_four`), so `deepen`'s temporary
+  `T = false` is met; `fold` is one edge deep (`depth_zero_opt`); the T reductions give
+  `GKN.collapse` its `NoFourO` locally.  **File-wide `NoFourO` lifted**: cut is admissible for
+  K4/KD4 (without `◇⁰`, `TOpt`).  `cut_step`'s heartbeat budget raised to 10M (clean-up: split it).
+* *Left:* `GKNToND` keeps its file-wide `NoFourO` (the ND reading of a path rule needs 4's ND
+  axiom iterated through the nested packs: step 4); `GKN.collapse` keeps it (T + 4: step 3, outside
+  `TOpt`); 4 with `◇⁰` in cut needs `TOpt.noFour` relaxed; then ND→GKN direct and the strong forms.
+
+**§12.60, ⭐cut for 4 with `◇⁰` (2026-11-22, uncommitted; user: "getting 4 with ◇⁰ is more
+important").**  Strict build green (61 targets).
+* Cut's scope weakened from `TOpt` to ⭐`ModalSys.TNeedsOpt` (T needs `Opt`; `TOpt` gives it): the
+  clause "`Opt` excludes 4" was used only for 4 ⇒ T off (now from `KeepOff`: `noT_of_four`,
+  `noFour_of_T`) and for `fold` one edge deep, now along paths.
+* *`fold` along paths* (`RightPrin.fold` carries a path): at depth `d + 1`, `◇_x θ` is cut out of
+  `diaL`'s premise; the path's end opens `x.keepᵈ⁺¹` (its witness, `Ctx.wit_boxIter_keepIter`);
+  the child is moved down the path onto it (`retargetDiaPath`; the kept `◇` view fits there since
+  the witness is opened); the fold read there is `◇⁰_{x.keepᵈ⁺¹}` of the body moved through the
+  `◇⁰` views (⭐`WFF.shiftOptIter`, ⭐`WFF.shiftIter_optx`), which is the `◇` body moved in, weakened
+  (⭐`WFF.shiftOptIter_mono`), so `optL` there takes the retargeted derivation.  No new rule.
+* Helpers: `Tree.Below.mono_edge`, `Vacant.addOpen`, `Seq.mono_mono_sub`, `weight_fold`.
+* So **cut is admissible in `GKN` for K, KD, KT, KDT, K4, KD4, each with and without `◇⁰`.**
+* Next (step 4): `GKNToND`'s reading of the path rules (induction along the path: depth 0 as now,
+  with the box provable rather than present; depth `n + 1` by ND's 4 putting `□(shift χ)` into
+  the first child), lifting its `NoFourO`; then ND→GKN direct for 4 with `◇⁰`.
+

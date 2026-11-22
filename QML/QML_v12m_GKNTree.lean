@@ -1015,6 +1015,37 @@ theorem Below.cons {D : Tree} {τ ν : Lab} {n : ℕ} (h : D.Below τ ν n) : �
   | child _ => exact ⟨_, _, rfl⟩
   | step _ _ => exact ⟨_, _, rfl⟩
 
+/-- A path's ends: the top is a suffix of the bottom. -/
+theorem Below.suffix {D : Tree} : ∀ {τ ν : Lab} {n : ℕ}, D.Below τ ν n → τ <:+ ν
+  | _, _, _, .child _ => List.suffix_cons _ _
+  | _, _, _, .step hb _ => (Below.suffix hb).trans (List.suffix_cons _ _)
+
+/-- A path ends in an edge. -/
+theorem Below.edge {D : Tree} : ∀ {τ ν : Lab} {n : ℕ}, D.Below τ ν n →
+    ∃ e, D.edge ν = some e
+  | _, _, _, .child he => ⟨_, he⟩
+  | _, _, _, .step _ he => ⟨_, he⟩
+
+/-- A path's first edge. -/
+theorem Below.head_aux {D : Tree} : ∀ {τ ρ : Lab} {n k : ℕ} {e : EdgeKind},
+    D.Below τ ρ n → D.edge (k :: ρ) = some e →
+    ∃ i e', D.edge (i :: τ) = some e' ∧ D.Below (i :: τ) (k :: ρ) n
+  | _, _, _, _, _, .child he₀, he => ⟨_, _, he₀, .child he⟩
+  | _, _, _, _, _, .step hb he₁, he => by
+      obtain ⟨i, e', hi, hb'⟩ := Below.head_aux hb he₁
+      exact ⟨i, e', hi, .step hb' he⟩
+
+theorem Below.head {D : Tree} {τ ν : Lab} {n : ℕ} (hb : D.Below τ ν (n + 1)) :
+    ∃ i e, D.edge (i :: τ) = some e ∧ D.Below (i :: τ) ν n := by
+  cases hb with
+  | step hb he => exact Below.head_aux hb he
+
+/-- Paths are kept by a tree with the same edges. -/
+theorem Below.mono_edge {D D' : Tree} (h : ∀ c, D'.edge c = D.edge c) :
+    ∀ {τ ν : Lab} {n : ℕ}, D.Below τ ν n → D'.Below τ ν n
+  | _, _, _, .child he => .child ((h _).trans he)
+  | _, _, _, .step hb he => .step (Below.mono_edge h hb) ((h _).trans he)
+
 /-- ⭐The inclusion `diaR` takes along a path, at a node the kept `◇_x` view fits. -/
 theorem diaIter_le_below {Γ₀ : Ctx} {D : Tree} (h : D.OK Γ₀) {τ ν : Lab} {n : ℕ}
     {x : VarSymb} {e : EdgeKind} (hb : D.Below τ ν n) (he : D.edge ν = some e)
