@@ -1073,3 +1073,12 @@ x.keep under keepOpt needs collapse 0 ∘ shift 0 = id on terms), then the rest 
   pullBoxSA/pullDA/pullSA, subst_shift_pull*A); OALift (oakeep_edge, oa_keepLift); OAWeak
   DELETED, OptSys = Opt alone, KD4AllOpt named.  WITH ◇⁰ EVERY SYSTEM WITH B AND 5 OFF IS
   COMPLETE.  NEXT 4e (GKN with 4), then B.
+- 2026-11-22: 4d-C COMMITTED b51857a.  4e PAPER CHECK (docs §12.60, uncommitted): revise §12.53's
+  propagation rule to rules ALONG ACCESSIBILITY PATHS (boxL/diaR/foldR generalised in place, as
+  KBNestedProto's Acc-dia; propagation breaks the sum-of-heights cut measure); core = height-
+  preserving relabelling along path-preserving label maps (generalises GKN.collapse + tree subst);
+  strong 4 = structural rule `lift` (birth c at σ replaced by m.keep^(n+1), m fresh at ancestor),
+  soundness by keepLift, cut permutes; strong T/D also missing from GKN (GKBase) - add in 4e;
+  ND->GKN DIRECT (mirror GKFromND; GK can't carry strong 4).  Trial run for B/5: yes for path
+  rules+relabelling interface and structural births; not for ⇑/upward transport, parent-and-back
+  values, 5's side worlds.  5k-8k lines + ~10k touched.  USER DECIDED 2026-11-22: (a) rules along paths, (b) strong T/D in 4e, (c) ND->GKN direct; and build paths/transport/relabelling as a GENERAL INTERFACE reusable for B and 5.  NEXT: start the 4e build (plan step 1).

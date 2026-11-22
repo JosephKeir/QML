@@ -21454,3 +21454,151 @@ off is complete.**  No new rule, as the check said.  About 2 200 new lines and 4
 * *Scope:* `ModalSys.OAWeak` deleted with its variables (`OATerm`, `OATruth`, `OACompleteness`,
   `OAFlat`); `OptSys` is `Opt` alone; `ModalSys.KD4AllOpt` named.
 * *Next:* 4e (`GKN` with 4), then B.
+
+### 12.60 4e on paper: `GKN` with 4, every strong form *(2026-11-22, paper against the code)*
+
+**Question.**  Finish 4 in the nested calculus: weak 4 with and without `◇⁰` (K4, KD4, KT4, KDT4)
+and strong 4 (both lifts), keeping cut and the ND equivalence.  Is it a trial run for B and 5?
+**Verdict: it can be built, with one design revision (rules along accessibility paths, not a
+propagation rule), one structural rule for strong 4, and a direct ND→`GKN` translation.  It is a
+real trial run for two of B's and 5's three hard parts.**
+
+**Where `GKN` stands.**  No 4 rule at all.  `boxL`, `diaR`, `foldR` act from a node into its
+**children** only; `TL`, `diaT` are local (T).  `GKN.cut` is Kleene's induction on the weight of
+the cut formula, then on the **sum of heights** (`GKN.CutIH`).  Its principal `□`/`◇` cases move
+`boxR`'s fresh child onto an existing node (tree substitution, `GKNSubst`), or under T onto the
+node itself (`GKN.collapse`).  ND→`GKN` goes through flat `GK` (`GK.Der.ofProof`, then
+`GK.toGKN`), which needs `Four = false` and `ModalSys.GKBase` (no strong T, D or 4).
+
+**1. The design revision: rules along accessibility paths, as in the prototype.**
+* §12.53 proposed one propagation rule: `□χ` at `τ` puts `□(shift χ)` at a child.  Its cut case
+  (`boxR`'s fresh child `c` against it at a child `d`) needs `boxR`'s subderivation moved under
+  `d`.  Every `boxL` from `τ` into `c` then becomes **two** rules (propagate to `d`, then `boxL`),
+  so the moved derivation is taller and the sum-of-heights measure fails.
+* `KBNestedProto`, where cut for 4 was actually checked, has no propagation rule.  Its `dia` puts
+  `A` at **any node the parent sees** (`Acc`, the edges closed under the frame conditions).
+  Derivations are closed under **adjacency-preserving label maps, height kept** (`Der.subst`), and
+  a fresh child can be retargeted to any node its parent sees (`Der.retarget`).  That is the
+  proven path.
+* So `boxL`, `diaR` and `foldR` become rules **along a path**.
+  - `boxL`: `□χ` at `τ` puts its transport `shift⁽ⁿ⁾ χ` at a descendant at distance `n + 1`.
+  - `diaR`: `◇_x θ` on the right puts `shift⁽ⁿ⁾ θ` at a descendant whose last edge fits
+    `◇_{x.keepⁿ}` (with `Opt`, where that witness is opened).
+  - `foldR`: likewise, through `x.keepⁿ`.
+
+  Without 4 a path has one edge and these **are** today's rules, so they are generalised in
+  place, not added.  Under T, `TL` and `diaT` stay as the reflexive step.
+* *The transport* along a path is `n` shifts, then the inclusion of the births on the path.  At a
+  node `j` levels inside a moved subtree, the shift is at level `j`.  The formula-level
+  commutations needed exist at the address level and must be lifted to `WFF`, with the witness
+  clauses (`shiftW`):
+  - `shift` with `shift` (`VarSymb.shift_shift`, `shift_shift_same`);
+  - `shift` with `collapse`, for T + 4 (`shift_collapse`, `collapse_shift_self`);
+  - `shift` with substitution.
+* ⭐*The relabelling theorem* is the core, generalising both `GKN.collapse` and the tree
+  substitution.  Derivations are closed, **height kept**, under label maps sending each edge to an
+  accessibility path, with formulas transported.  Heights are kept because each path rule maps to
+  one path rule.  Its instances retarget a fresh child onto:
+  - the node itself (T, today's collapse);
+  - an existing child (today's tree substitution);
+  - a deeper node, or a fresh child of one (4, new).
+* *Cut's principal cases* then read as in the prototype.  `boxR` (fresh `c`, with `φ`) against
+  `boxL` along a path to `σ`: retarget `c` onto `σ`, height kept, so `φ` becomes `shift⁽ⁿ⁾ φ` there;
+  then cut on the lighter formula.  `diaL` against `diaR` or `foldR` along paths, likewise.
+
+**2. `◇⁰`.**
+* The shift's witness clauses exist (`Ctx.Shifts.wit`: `y ↦ y.keep` at level 0).
+* The relabelling moves openings with their nodes.  An opening of `y` in a moved subtree becomes
+  an opening of `y`'s transport (`Tree.addOpen` at the image).
+* Under `keepOpt` (KT4, KDT4), `foldR` gains an identity-kind form: `◇_x θ` puts
+  `◇⁰ᵀ_{x.keep⁽ⁿ⁺¹⁾} θ` along a path (§12.59).  Its principal case against `diaL` uses `TL`'s
+  collapse.
+* The arrow kind (K4, KD4) is today's `foldR`, along paths.
+
+This is checked at the level of §12.59; the per-rule case list is the build's.
+
+**3. Strong 4: a structural rule, `lift`.**
+* *The rule.*  It applies to:
+  - a birth `c : T` at a node `σ`, with `T.liftableR` (`□`-types under `FourStrong`, `◇`-types
+    under `FourStrongW`);
+  - an ancestor `τ` of `σ` (any ancestor, not just the parent, so that the relabelling keeps
+    `lift` one rule).
+
+  The premise has `c` removed and a fresh `m : T` born at `τ`.  `c` is replaced by `m`'s
+  transport: `m.keep⁽ⁿ⁺¹⁾` at `σ`, one keep more per level below.  The conclusion is the tree with
+  `c`.  Only births (eigenvariables) are lifted, never terms.
+* *Soundness:* the model law `keepLift`, along composite arrows (as `og_keepLift` and
+  `oa_keepLift` prove).  A countermodel of the conclusion gives `c` an object at `σ`'s world.
+  That object is `m.keep…` for some `m` at `τ`'s world, which gives a countermodel of the premise.
+* *`GKN`→ND:* the tree reading turns `lift` into `keep_lift`'s contrapositive,
+  `∀m. □ψ(m.keep) ⊢ □∀c. ψ(c)`.  That is `Proof.kKeepLift`'s form, for both edge kinds.
+* *ND→`GKN`:* an instance of `keep_lift` is derived cut-free by `diaL`, `exL` (`c` born at the
+  child), `lift`, `exR` at `τ` with `m`, `diaR`, and identity.
+* *Cut:* `lift` has no principal formula, so cut permutes past it.  `cut(lift L′, R)` becomes
+  `lift (cut L′ R′)`, where `R′` is `R` with `c` replaced and weakened by `m`.  This needs the tree
+  substitution of a birth by a term, height kept (`GKNSubst`, with 4's transport).
+* *Why a substitution rather than an identity:* a rule adding `m.keep ≡ c` would need replacement
+  at `□`- and `◇`-types, and `GKN` has replacement on `Var` atoms only.  The substitution form
+  avoids `≡` entirely.  It is the calculus form of the network's lift (`gliftG`: `m.keep ↦ n`).
+* *Craig:* expected to fail (§12.59, the constant-domain fragment); accepted.
+
+**4. Strong T and strong D are also missing from `GKN`** (excluded by `GKBase`).  They are
+existence rules whose new hypothesis has no relation symbol (§12.59): `◇⁰ᵀ_c (c.at ≡ t)`,
+`c.here ≡ t`, `◇_x ⊤`.  Cut permutes past them.  They are cheap, and without them `GKN` falls
+short of ND exactly where 4 is finished, so they belong in 4e.
+
+**5. ND→`GKN` goes direct.**
+* Flat `GK` has 4's copies only without `◇⁰`, and no strong forms.
+* Strong 4 cannot go through `GK`.  As a one-node rule it is the left rule whose cut fails
+  (§12.59), and `lift` needs two nodes.
+* So ND→`GKN` is built directly, rule by rule with `GKN.cut`, mirroring `GKFromND` (the same
+  method, with the calculus changed).  It needs `GKN` identity and replacement, analogues of
+  `GK.ident` and `GK.replace`.
+* `GK` stays for the flat results and their Craig.  `GKN.provable_iff` then loses `Four = false`
+  and `GKBase`, except for B and 5.
+
+**6. A trial run for B and 5?  Yes, for two of the three hard parts.**
+* *Rules along accessibility paths, with a transport, and the height-preserving relabelling.*
+  The prototype did B (the way back to the parent) and 5 (siblings) with the same `Acc`.  In
+  first-order `GKN` each kind of step needs its own transport, and 4's is the simplest (`shift`,
+  downward only).  If the relabelling is built over an interface (an accessibility step, its
+  transport, and the commutations the relabelling asks for), the T and 4 instances test it and B
+  and 5 add steps.  Designing for B before knowing B's transport risks overfitting.  That risk is
+  limited by taking the interface from what the 4 and T instances need, checked against the
+  prototype's B and 5 rules.
+* *A structural birth at one node standing for an object at another* (`lift`).  B's home births
+  (§12.52) have the same shape: a birth at the parent, recorded for the child's value.
+* *Not tried by 4:*
+  - upward transport (`⇑`, `Ctx.home`, the hop counter; §12.52);
+  - values that go to the parent and back (§12.41, B's Craig failure);
+  - 5's side worlds.
+
+  These stay B's and 5's own risks.
+
+**Plan.**
+1. *Paths and transport:*
+   - accessibility paths in a tree;
+   - the transport (shifts at a level, births, witness clauses) and the formula-level
+     commutations;
+   - `boxL`, `diaR`, `foldR` generalised in place, with every existing `GKN` file's cases
+     updated.
+2. *Relabelling* along path-preserving label maps, height kept (generalising `GKN.collapse` and
+   the tree substitution), with openings and births moved with their nodes.
+3. *Cut:* the principal cases along paths, and the identity-kind fold under `keepOpt`.
+4. *`GKN`→ND* for the path rules (`four_box`, `four_dia` iterated).
+5. *ND→`GKN`, direct,* with `GKN` identity and replacement.
+6. *Strong forms:* `lift` (strong 4), strong T and strong D, each with its rule, the soundness of
+   its reading, its ND instances, and cut permuting past it.
+
+*Size, rough:* 5 000-8 000 lines, plus changes to the existing `GKN` files (about 10 000 lines;
+every modal case).  The relabelling (step 2) and the direct translation (step 5) dominate.  This
+replaces §12.53's estimate of 2 000-3 500, which predated `◇⁰`, the strong forms and the direct
+translation.
+
+**Decisions (2026-11-22, user): all three confirmed.**
+- (a) Rules along accessibility paths, revising §12.53's propagation rule.
+- (b) Strong T and strong D are part of 4e.
+- (c) ND→`GKN` is built directly; `GK` is kept for the flat results.
+- Also decided: the paths, their transport and the relabelling are built as a **general
+  interface reusable for B and 5** (an accessibility step with its transport and the commutations
+  the relabelling needs), with T and 4 as its first instances.
