@@ -21417,3 +21417,40 @@ witnesses.  Passes; no new rule.**  4d-B committed d768886.  Setting: K4/KD4 wit
      every system with B and 5 off is then complete.
 
   About 1 300-2 400 lines.
+
+**§12.58, 4d-C built (2026-11-22, uncommitted, strict build green): strong 4 with arrow
+witnesses.  K4 and KD4 with `◇⁰` now have every strong form; with `◇⁰` every system with B and 5
+off is complete.**  No new rule, as the check said.  About 2 200 new lines and 460 changed.
+* *The seed and the residual* (new `QML_v12m_GLiftW`).  `liftSeedW` reads the seed with the edge's
+  witnesses (`eSW`); ⭐`glift_consistentW` is `glift_consistent`'s argument (with `Opt` on 5 is off,
+  so the rule needs no closed sentence).  The lifted root's abstractions `liftAbsW`, `liftResW`
+  send its witnesses to `.absent` (`eSWR`, the older witnesses kept), so `liftResW` at the
+  residual tuple is the formula read at their absence (`absR`), which is the formula for a case
+  split over them (`instantiate_rtup_liftResW_split`, `WFF.Indep.split`, as `gabsW`).
+  ⭐`gliftRealise_consistentW` is `gliftRealise_consistent`'s case split run on `split ψ`, the
+  witness roots read away by `Proof.realWits` (as `grealise_oneW`).  At the child's list
+  `liftL T lt = (decl T).wits ++ decl T.lr :: lt` by `gliftArrowW_cast`.
+* *Generalised in place:* `realE`'s lemmas over any entry under the witness block
+  (`wits_cons_wit`, `realWit_witB`, `realR_freshB`, `ctxOfE_witsB`, `witOkE_gextWB`,
+  `sim_buildR_eSWB`); the old statements are instances.
+* *The network* (`QML_v12m_GNetOps`, `QML_v12m_GFair`).  `liftEW` is `liftE` with `liftParW`,
+  `liftChildW` and the edge's witness map grown by `gextW`; `lift` dispatches on `arrowWit`
+  (`lift_eq`, `lift_eqW`; `lift_off` is gone).  `Good.liftEW`, `Ext.liftEW`, `nch_liftEW`;
+  ⭐`lift_facts` says what either lift does at the edge, so `lift_total` and `gllift` lose
+  `NoArrowWit`.
+* *Scopes narrowed:* `GView` and `GViewSubst` no longer take `NoArrowWit` globally; only the
+  pull-backs' `Ok`/`Coh` and the three old composites do, their item clauses split out
+  (`okTy_pullS`, `cohTy_pullS` and kin).  `GLift`'s `eS`-based part keeps it from `liftAbs` on.
+  `GViewSubst`'s view-tuple helpers take `keepOpt = false` instead of `NoOpt`.
+* *The pull-backs with witnesses* (new `QML_v12m_GViewA`).  `Subst.atShiftW`: `atShift` reading a
+  witness at its shifted witness (`shiftW`); its index map `shiftIdxW` sends a level-free address
+  through `shiftW` (`atShift`'s sends `y` to `y`, but the shift sends it to `y.keep`).
+  `pullBoxSA` (every witness absent), `pullDA` (`z ↦ .ren x`, index map `z ↦ x`), `pullSA`
+  (`z ↦ .tm x η(x.dia.fst)` and `z.dia ↦ .tm η(x.dia.fst)`, the term form `Coh.opened` forces;
+  index map along `Ann.eta`).  ⭐`subst_shift_pullBoxA`, ⭐`subst_shift_pullDA`,
+  ⭐`subst_shift_pullSA`: the old arguments, with `SimT` only.
+* *The law* (new `QML_v12m_OALift`): ⭐`oakeep_edge`, `oakeepLift_path` (paths nonempty),
+  ⭐`oa_keepLift`; `oamodel`'s `keepLift` from it.
+* *Scope:* `ModalSys.OAWeak` deleted with its variables (`OATerm`, `OATruth`, `OACompleteness`,
+  `OAFlat`); `OptSys` is `Opt` alone; `ModalSys.KD4AllOpt` named.
+* *Next:* 4e (`GKN` with 4), then B.

@@ -1,6 +1,7 @@
 import QML.QML_v12m_GNet
 import QML.QML_v12m_GView
 import QML.QML_v12m_BNetOps
+import QML.QML_v12m_GLiftW
 
 /-!
 # QML v12m — the growing tree: Henkin witnesses, children and lifts
@@ -14,7 +15,10 @@ The operations on a growing tree besides `realF`, each preserving `Good`:
 * ⭐`lift`: strong 4.  For an edge into `k` whose parent `p` is fully committed and an address `n`
   of `k` of a liftable type `T`, `p` gets a fresh root `m : T` holding the seed
   (`glift_consistent`), `k` a fresh variable for `m`'s residual (`gliftRealise_consistent`), and
-  the edge sends `m.keep ↦ n` (`gliftG`).
+  the edge sends `m.keep ↦ n` (`gliftG`).  With arrow witnesses (`liftEW`, 4d-C) the seed is read
+  with the edge's witnesses (`glift_consistentW`), and the child grows by the lifted root's
+  witness roots too (`liftL`, `gliftRealise_consistentW`), the edge's witness map with them
+  (`gextW`).
 -/
 
 namespace V12M
@@ -627,7 +631,7 @@ open Classical in
     a view tuple (`LiftAdm`): the edge then sends the new root's kept item to the term (docs §3 4,
     D5 (a), D-H1).  At the root, with the hub, the same clause from the world asked about, at every
     term of a type lifted by flag (docs, "the hub", step 6): the rule needs no closed sentence
-    there.  Without arrow witnesses only (`lift`). -/
+    there.  Without arrow witnesses (with them, `liftEW`). -/
 noncomputable def liftE [ModalSys.NoArrowWit]
     (hF : ModalSys.Four = true) (N : GNetSt σ) : Node → LTerm σ → GNetSt σ
   | [], ⟨l, T, a, t⟩ =>
@@ -662,25 +666,6 @@ noncomputable def liftE [ModalSys.NoArrowWit]
           else N
         else N
       else N
-
-/-- ⭐**Lift**, without arrow witnesses (`liftE`): strong 4 is scoped out with them (docs §12.57,
-    (D)-(E)), so there a lift does nothing. -/
-noncomputable def lift (hF : ModalSys.Four = true) (N : GNetSt σ) (k : Node) (o : LTerm σ) :
-    GNetSt σ :=
-  if hw : ModalSys.arrowWit = false then
-    haveI : ModalSys.NoArrowWit := ModalSys.noArrowWit_of hw
-    N.liftE hF k o
-  else N
-
-theorem lift_eq [ModalSys.NoArrowWit] (hF : ModalSys.Four = true) (N : GNetSt σ) (k : Node)
-    (o : LTerm σ) : N.lift hF k o = N.liftE hF k o := by
-  unfold lift
-  rw [dif_pos ModalSys.arrowWit_false]
-
-theorem lift_off (hF : ModalSys.Four = true) (N : GNetSt σ) (k : Node) (o : LTerm σ)
-    (hw : ModalSys.arrowWit = true) : N.lift hF k o = N := by
-  unfold lift
-  rw [dif_neg (by simp [hw])]
 
 /-- ⭐Lifting preserves the invariants. -/
 theorem Good.liftE [ModalSys.NoArrowWit]
@@ -730,13 +715,197 @@ theorem Good.liftE [ModalSys.NoArrowWit]
       · exact hN
       · exact hN
 
+/-! ## Lifts with arrow witnesses -/
+
+/-- The seed of a lifted root, read with the edge's witnesses, over every proof of the edge's
+    data. -/
+noncomputable def liftSeedEW (hF : ModalSys.Four = true) (tp tk : GNodeSt σ)
+    (f : VarSymb → LEnt σ) (fw : VarSymb → ℕ) {T : VarType} {a : Ann T}
+    (t : Term σ (ctxOfE tk.l) T a) (hl : T.liftable = true) :
+    Set (WFF σ ((ctxOfE tp.l).insert (.free tp.l.length) T) 0) :=
+  {φ | ∃ (hf : EntOk (ctxOfE tp.l).boxIn (ctxOfE tk.l) f)
+    (hw : WitOkE (ctxOfE tp.l) (ctxOfE tk.l) fw), φ ∈ liftSeedW hF hl hf hw t tk.M}
+
+/-- The lifted parent, with arrow witnesses. -/
+noncomputable def liftParW (hF : ModalSys.Four = true) (tp tk : GNodeSt σ)
+    (f : VarSymb → LEnt σ) (fw : VarSymb → ℕ) {T : VarType} {a : Ann T}
+    (t : Term σ (ctxOfE tk.l) T a) (hl : T.liftable = true) : GNodeSt σ :=
+  ⟨.decl T :: tp.l, complete (WFF.weaken (ctxOfE_fresh (l := tp.l) le_rfl).root T '' tp.M ∪
+    liftSeedEW hF tp tk f fw t hl)⟩
+
+/-- What the lifted root puts into the child, with arrow witnesses. -/
+noncomputable def liftRealSetW (hF : ModalSys.Four = true) (tp tk : GNodeSt σ)
+    (f : VarSymb → LEnt σ) (fw : VarSymb → ℕ) {T : VarType} {a : Ann T}
+    (t : Term σ (ctxOfE tk.l) T a) (hl : T.liftable = true)
+    (Mp : Set (WFF σ (ctxOfE (.decl T :: tp.l)) 0)) : Set (WFF σ (ctxOfE (liftL T tk.l)) 0) :=
+  {φ | ∃ (hf : EntOk (ctxOfE tp.l).boxIn (ctxOfE tk.l) f)
+    (hw : WitOkE (ctxOfE tp.l) (ctxOfE tk.l) fw) (ψ : WFF σ (ctxOfE (.decl T :: tp.l)).boxIn 0),
+    WFF.box ψ ∈ Mp ∧ φ = gliftR hF (VarType.keepable_of_liftable hl) hf hw t ψ}
+
+/-- The child grown by the lifted root's residual and its witness roots. -/
+noncomputable def liftChildW (hF : ModalSys.Four = true) (tp tk : GNodeSt σ)
+    (f : VarSymb → LEnt σ) (fw : VarSymb → ℕ) {T : VarType} {a : Ann T}
+    (t : Term σ (ctxOfE tk.l) T a) (hl : T.liftable = true) : GNodeSt σ :=
+  ⟨liftL T tk.l, complete (WFF.mono (ctxOfE_le_of_suffix (suffix_liftL T tk.l)) '' tk.M ∪
+    liftRealSetW hF tp tk f fw t hl (liftParW hF tp tk f fw t hl).M)⟩
+
+/-- ⭐One lift with arrow witnesses, along an edge whose parent is fully committed. -/
+theorem lift_okW (hF : ModalSys.Four = true) (hwa : ModalSys.arrowWit = true)
+    {tp tk : GNodeSt σ} {k : Option VarSymb} {f : VarSymb → LEnt σ} {T : VarType} {a : Ann T}
+    (t : Term σ (ctxOfE tk.l) T a) (hl : T.liftable = true) (hp : Theory.IsMCS tp.M)
+    (ht : Theory.IsMCS tk.M) {fw : VarSymb → ℕ} (hd : FwdData tp tk k tp.l f fw) :
+    Theory.IsMCS (liftParW hF tp tk f fw t hl).M ∧ GGrows tp (liftParW hF tp tk f fw t hl) ∧
+      Theory.IsMCS (liftChildW hF tp tk f fw t hl).M ∧
+      GGrows tk (liftChildW hF tp tk f fw t hl) ∧
+      FwdData (liftParW hF tp tk f fw t hl) (liftChildW hF tp tk f fw t hl) k (.decl T :: tp.l)
+        (gliftG f T tp.l.length (.inr ⟨tk.l, T, a, t⟩) (.free tk.l.length))
+        (gextW fw T tp.l.length tk.l) := by
+  obtain ⟨hO, hko⟩ := ModalSys.arrowWit_iff.mp hwa
+  cases k with
+  | some x =>
+      obtain ⟨-, -, -, ha, -⟩ := hd
+      exact absurd (hwa.symm.trans ha) (by decide)
+  | none =>
+      obtain ⟨_, _, hf, hw, htr⟩ := hd
+      have hseed : liftSeedEW hF tp tk f fw t hl = liftSeedW hF hl hf hw t tk.M := by
+        ext φ
+        exact ⟨fun ⟨_, _, h⟩ => h, fun h => ⟨hf, hw, h⟩⟩
+      obtain ⟨hS₁, hmcs₁⟩ := complete_spec (show Theory.Consistent
+          (WFF.weaken (ctxOfE_fresh (l := tp.l) le_rfl).root T '' tp.M ∪
+            liftSeedEW hF tp tk f fw t hl) by
+        rw [hseed]
+        exact glift_consistentW hF hO hl hp ht hf hw htr t)
+      have hreal := gliftRealise_consistentW hF hO hko hl ht hf hw t
+        (M' := (liftParW hF tp tk f fw t hl).M) hmcs₁ (fun φ h => hS₁ (Or.inr (hseed ▸ h)))
+        (realR_wits tp.l.length T tk.l) (realR_freshB tp.l.length T (.decl T.lr) tk.l)
+      have hcons : Theory.Consistent
+          (WFF.mono (ctxOfE_le_of_suffix (suffix_liftL T tk.l)) '' tk.M ∪
+            liftRealSetW hF tp tk f fw t hl (liftParW hF tp tk f fw t hl).M) := by
+        refine consistent_cast (ctxOfE_witsB tp.l.length T (.decl T.lr) tk.l).symm hreal
+          fun φ' h' => ?_
+        rcases h' with ⟨χ, hχ, rfl⟩ | ⟨hf', hw', ψ, hψ, rfl⟩
+        · exact ⟨_, Or.inl ⟨χ, hχ, rfl⟩,
+            mono_cast (ctxOfE_witsB tp.l.length T (.decl T.lr) tk.l).symm _ _ χ⟩
+        · exact ⟨_, Or.inr ⟨ψ, hψ, rfl⟩, gliftArrowW_cast hF hO hko _ hf' hw' t ψ⟩
+      obtain ⟨hS₂, hmcs₂⟩ := complete_spec hcons
+      refine ⟨hmcs₁, ⟨⟨[.decl T], rfl⟩, fun φ hφ => hS₁ (Or.inl ⟨φ, hφ, rfl⟩)⟩, hmcs₂,
+        ⟨suffix_liftL T tk.l, fun φ hφ => hS₂ (Or.inl ⟨φ, hφ, rfl⟩)⟩, List.suffix_refl _,
+        kDecl_none _, entOk_gliftR hF (VarType.keepable_of_liftable hl) hf t,
+        witOkE_gextWB _ hw, fun ψ hψ => ?_⟩
+      rw [WFF.mono_refl] at hψ
+      exact hS₂ (Or.inr ⟨hf, hw, ψ, hψ, rfl⟩)
+
+open Classical in
+/-- ⭐**Lift with arrow witnesses** (4d-C): as `liftE`, the parent and the child by `liftParW` and
+    `liftChildW` — the child grows by the residual and the lifted root's witness roots, the edge's
+    witness map with them (`gextW`). -/
+noncomputable def liftEW (hF : ModalSys.Four = true) (N : GNetSt σ) : Node → LTerm σ → GNetSt σ
+  | [], ⟨l, T, a, t⟩ =>
+      if N.hb ∧ N.fcl [] = N.src.l then
+        if h : l <:+ (N.st []).l then
+          if hl : T.liftableR = true then
+            ((N.withSrc (liftParW hF N.src (N.st []) (N.fmap []) (N.fwit [])
+                (Term.mono (ctxOfE_le_of_suffix h) t) (VarType.liftable_of_R hl))).setSt []
+              (liftChildW hF N.src (N.st []) (N.fmap []) (N.fwit [])
+                (Term.mono (ctxOfE_le_of_suffix h) t) (VarType.liftable_of_R hl))).setFwd []
+              (.decl T :: N.src.l)
+              (gliftG (N.fmap []) T N.src.l.length
+                (.inr ⟨(N.st []).l, T, a, Term.mono (ctxOfE_le_of_suffix h) t⟩)
+                (.free (N.st []).l.length)) (gextW (N.fwit []) T N.src.l.length (N.st []).l)
+          else N
+        else N
+      else N
+  | c :: p, ⟨l, T, a, t⟩ =>
+      if N.fcl (c :: p) = (N.st p).l then
+        if h : l <:+ (N.st (c :: p)).l then
+          if hl : T.liftable = true then
+            if LiftAdm hF ⟨l, T, a, t⟩ ∧
+                (ModalSys.Five = true → N.OriginAdm (c :: p) ⟨l, T, a, t⟩) then
+              ((N.setSt p (liftParW hF (N.st p) (N.st (c :: p)) (N.fmap (c :: p))
+                  (N.fwit (c :: p)) (Term.mono (ctxOfE_le_of_suffix h) t) hl)).setSt (c :: p)
+                (liftChildW hF (N.st p) (N.st (c :: p)) (N.fmap (c :: p)) (N.fwit (c :: p))
+                  (Term.mono (ctxOfE_le_of_suffix h) t) hl)).setFwd
+                (c :: p) (.decl T :: (N.st p).l)
+                (gliftG (N.fmap (c :: p)) T (N.st p).l.length
+                  (.inr ⟨(N.st (c :: p)).l, T, a, Term.mono (ctxOfE_le_of_suffix h) t⟩)
+                  (.free (N.st (c :: p)).l.length))
+                (gextW (N.fwit (c :: p)) T (N.st p).l.length (N.st (c :: p)).l)
+            else N
+          else N
+        else N
+      else N
+
+/-- ⭐**Lift**: `liftE` without arrow witnesses, `liftEW` with them. -/
+noncomputable def lift (hF : ModalSys.Four = true) (N : GNetSt σ) (k : Node) (o : LTerm σ) :
+    GNetSt σ :=
+  if hw : ModalSys.arrowWit = false then
+    haveI : ModalSys.NoArrowWit := ModalSys.noArrowWit_of hw
+    N.liftE hF k o
+  else N.liftEW hF k o
+
+theorem lift_eq [ModalSys.NoArrowWit] (hF : ModalSys.Four = true) (N : GNetSt σ) (k : Node)
+    (o : LTerm σ) : N.lift hF k o = N.liftE hF k o := by
+  unfold lift
+  rw [dif_pos ModalSys.arrowWit_false]
+
+theorem lift_eqW (hF : ModalSys.Four = true) (N : GNetSt σ) (k : Node) (o : LTerm σ)
+    (hw : ModalSys.arrowWit = true) : N.lift hF k o = N.liftEW hF k o := by
+  unfold lift
+  rw [dif_neg (by simp [hw])]
+
+/-- ⭐Lifting with arrow witnesses preserves the invariants. -/
+theorem Good.liftEW (hF : ModalSys.Four = true) (hwa : ModalSys.arrowWit = true) (hN : N.Good)
+    {k : Node} (hk : N.Live k) (o : LTerm σ) : (N.liftEW hF k o).Good := by
+  match k, o with
+  | [], ⟨l, T, a, t⟩ =>
+      simp only [GNetSt.liftEW]
+      split_ifs with hcl h hl
+      · obtain ⟨hb, hcl⟩ := hcl
+        have hd := hN.hub hb
+        rw [hcl] at hd
+        obtain ⟨hmp, hgp, hmk, hgk, hfd⟩ :=
+          lift_okW hF hwa (Term.mono (ctxOfE_le_of_suffix h) t) (VarType.liftable_of_R hl)
+            (hN.srcMcs hb) (hN.mcs [] trivial) hd
+        have hN₁ := hN.withSrc (fun _ => hgp) (fun _ => hmp)
+        have hN₂ := hN₁.setSt (s := []) trivial hgk hmk
+        refine hN₂.setHub hb ?_
+        change FwdData _ ((GNetSt.setSt _ [] _).st []) none _ _ _
+        rw [setSt_self]
+        exact hfd
+      all_goals exact hN
+  | c :: p, ⟨l, T, a, t⟩ =>
+      simp only [GNetSt.liftEW]
+      split_ifs with hcl h hl hv
+      · have hd := hN.fwd c p hk
+        unfold FwdOk at hd
+        rw [hcl] at hd
+        obtain ⟨hmp, hgp, hmk, hgk, hfd⟩ :=
+          lift_okW hF hwa (Term.mono (ctxOfE_le_of_suffix h) t) hl (hN.mcs p hk.1)
+            (hN.mcs _ hk) hd
+        have hN₁ := hN.setSt hk.1 hgp hmp
+        have hk₁ : (N.setSt p (liftParW hF (N.st p) (N.st (c :: p)) (N.fmap (c :: p))
+            (N.fwit (c :: p)) (Term.mono (ctxOfE_le_of_suffix h) t) hl)).Live (c :: p) :=
+          (live_setSt _ _ _ _).mpr hk
+        have hN₂ := hN₁.setSt hk₁ (by
+          rw [setSt_ne _ _ (NetSt.ne_parent c p)]
+          exact hgk) hmk
+        refine hN₂.setFwd ?_
+        change FwdData ((((N.setSt p _).setSt (c :: p) _)).st p)
+          (((N.setSt p _).setSt (c :: p) _).st (c :: p)) _ _ _ _
+        rw [setSt_ne _ _ (fun h => NetSt.ne_parent c p h.symm), setSt_self, setSt_self]
+        exact hfd
+      · exact hN
+      · exact hN
+      · exact hN
+      · exact hN
+
 theorem Good.lift (hF : ModalSys.Four = true) (hN : N.Good) {k : Node} (hk : N.Live k)
     (o : LTerm σ) : (N.lift hF k o).Good := by
   unfold GNetSt.lift
   split_ifs with hw
   · haveI : ModalSys.NoArrowWit := ModalSys.noArrowWit_of hw
     exact hN.liftE hF hk o
-  · exact hN
+  · exact hN.liftEW hF (by simpa using hw) hk o
 
 end GNetSt
 

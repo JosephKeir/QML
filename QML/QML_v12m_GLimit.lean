@@ -593,7 +593,7 @@ theorem glexX [ModalSys.NoArrowWit]
 /-- ⭐**Every admissible liftable term of a child is the image of a lifted root's kept item**
     (a necessary term or a view tuple, `LiftAdm`): some stage of the parent has a root `r` of the
     term's type whose kept item the edge sends to the term. -/
-theorem gllift [ModalSys.NoArrowWit]
+theorem gllift
     (hM₀ : Theory.IsMCS M₀) {s t : GW hF M₀} (h : GCh hF M₀ s t) (j : ℕ)
     {T : VarType} {a : Ann T} (u : Term σ (ctxOfE (glat t j)) T a) (hl : T.liftable = true)
     (hv : LiftAdm hF ⟨glat t j, T, a, u⟩) (hV : ModalSys.Five = false) :

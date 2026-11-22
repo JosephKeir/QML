@@ -14,8 +14,11 @@ canonical model so far:
 * 4 on with T: KT4 and KDT4, every strong form of D, T and 4 (4d) — the `◇⁰` model on the
   growing tree (`GArrow.ogmodel`, `GArrow.completenessOG_presented`; the lifts by
   `GArrow.og_keepLift`, 4d-A; strong T by faithfulness, `GArrow.ogfaith`, 4d-B);
-* 4 on without T: K4 and KD4, D in either strength, strong 4 off — the growing tree with arrow
-  witnesses (4c-i: `GArrow.oamodel`, `GArrow.completenessOA_presented`).
+* 4 on without T: K4 and KD4, every strong form of D and 4 (4d-C) — the growing tree with arrow
+  witnesses (4c-i: `GArrow.oamodel`, `GArrow.completenessOA_presented`; the lifts by
+  `GArrow.oa_keepLift`).
+
+So every system with `◇⁰` (B and 5 off) is complete.
 
 ⭐`completenessOpt`, ⭐`provable_iff_validOpt`: in a well-formed presented context, a sequent that
 holds in every model, in every environment respecting its identity contents (`ValidO`), is
@@ -83,41 +86,48 @@ variable [ModalSys]
     of what is built. -/
 class ModalSys.OptSys [ModalSys] : Prop where
   opt : ModalSys.Opt = true
-  /-- With 4 and without T (arrow witnesses), strong 4 is off (4d-C). -/
-  four_noFSA : ModalSys.Four = true → ModalSys.T = false →
-    ModalSys.FourStrong = false ∧ ModalSys.FourStrongW = false
 
 omit [ModalSys] in
 theorem ModalSys.KT4Opt_optSys : @ModalSys.OptSys ModalSys.KT4Opt :=
-  @ModalSys.OptSys.mk ModalSys.KT4Opt rfl (fun _ _ => ⟨rfl, rfl⟩)
+  @ModalSys.OptSys.mk ModalSys.KT4Opt rfl
 
 omit [ModalSys] in
 theorem ModalSys.KDT4Opt_optSys : @ModalSys.OptSys ModalSys.KDT4Opt :=
-  @ModalSys.OptSys.mk ModalSys.KDT4Opt rfl (fun _ _ => ⟨rfl, rfl⟩)
+  @ModalSys.OptSys.mk ModalSys.KDT4Opt rfl
 
 omit [ModalSys] in
 theorem ModalSys.KDST4Opt_optSys : @ModalSys.OptSys ModalSys.KDST4Opt :=
-  @ModalSys.OptSys.mk ModalSys.KDST4Opt rfl (fun _ _ => ⟨rfl, rfl⟩)
+  @ModalSys.OptSys.mk ModalSys.KDST4Opt rfl
 
 omit [ModalSys] in
 theorem ModalSys.KT4AllOpt_optSys : @ModalSys.OptSys ModalSys.KT4AllOpt :=
-  @ModalSys.OptSys.mk ModalSys.KT4AllOpt rfl (fun _ h => nomatch h)
+  @ModalSys.OptSys.mk ModalSys.KT4AllOpt rfl
 
 omit [ModalSys] in
 theorem ModalSys.KT4LiftsOpt_optSys : @ModalSys.OptSys ModalSys.KT4LiftsOpt :=
-  @ModalSys.OptSys.mk ModalSys.KT4LiftsOpt rfl (fun _ h => nomatch h)
+  @ModalSys.OptSys.mk ModalSys.KT4LiftsOpt rfl
+
+/-- K4 with `◇⁰` and both of strong 4's lifts, D strong too (KD4 with every strong form). -/
+def ModalSys.KD4AllOpt : ModalSys :=
+  { T := false, Four := true, TStrongW := false, D := true, DStrongW := true, B := false,
+    BStrong := false, BStrongW := false, FourStrong := true, FourStrongW := true,
+    Five := false, FiveStrong := false, Opt := true }
+
+omit [ModalSys] in
+theorem ModalSys.KD4AllOpt_optSys : @ModalSys.OptSys ModalSys.KD4AllOpt :=
+  @ModalSys.OptSys.mk ModalSys.KD4AllOpt rfl
 
 omit [ModalSys] in
 theorem ModalSys.K4Opt_optSys : @ModalSys.OptSys ModalSys.K4Opt :=
-  @ModalSys.OptSys.mk ModalSys.K4Opt rfl (fun _ _ => ⟨rfl, rfl⟩)
+  @ModalSys.OptSys.mk ModalSys.K4Opt rfl
 
 omit [ModalSys] in
 theorem ModalSys.KD4Opt_optSys : @ModalSys.OptSys ModalSys.KD4Opt :=
-  @ModalSys.OptSys.mk ModalSys.KD4Opt rfl (fun _ _ => ⟨rfl, rfl⟩)
+  @ModalSys.OptSys.mk ModalSys.KD4Opt rfl
 
 omit [ModalSys] in
 theorem ModalSys.KDS4Opt_optSys : @ModalSys.OptSys ModalSys.KDS4Opt :=
-  @ModalSys.OptSys.mk ModalSys.KDS4Opt rfl (fun _ _ => ⟨rfl, rfl⟩)
+  @ModalSys.OptSys.mk ModalSys.KDS4Opt rfl
 
 variable {σ : Signature} [Countable σ.FuncSyms] [Countable σ.RelSyms] [ModalSys.OptSys]
 
@@ -133,8 +143,6 @@ theorem completenessOpt (e : CtxExpr) (he : e.Wf) {Δ : List (WFF σ e.denote 0)
       exact GArrow.completenessOG_presented hF hT hO e he hval
     · have hwa : ModalSys.arrowWit = true := ModalSys.arrowWit_iff.mpr
         ⟨hO, ModalSys.keepOpt_false_of_noT (Bool.eq_false_iff.mpr hT)⟩
-      obtain ⟨h₃, h₄⟩ := ModalSys.OptSys.four_noFSA hF (Bool.eq_false_iff.mpr hT)
-      haveI : ModalSys.OAWeak := ⟨h₃, h₄⟩
       exact GArrow.completenessOA_presented hF hwa e he hval
   · haveI : ModalSys.NoFourO := ⟨Bool.eq_false_iff.mpr hF⟩
     letI : e.denote.Presented := ⟨e, he.1, rfl⟩
@@ -159,8 +167,6 @@ theorem model_existenceOpt (e : CtxExpr) (he : e.Wf) {S : Set (WFF σ e.denote 0
       exact GArrow.model_existenceOG hF hT hO e he hS
     · have hwa : ModalSys.arrowWit = true := ModalSys.arrowWit_iff.mpr
         ⟨hO, ModalSys.keepOpt_false_of_noT (Bool.eq_false_iff.mpr hT)⟩
-      obtain ⟨h₃, h₄⟩ := ModalSys.OptSys.four_noFSA hF (Bool.eq_false_iff.mpr hT)
-      haveI : ModalSys.OAWeak := ⟨h₃, h₄⟩
       exact GArrow.model_existenceOA hF hwa e he hS
   · haveI : ModalSys.NoFourO := ⟨Bool.eq_false_iff.mpr hF⟩
     letI : e.denote.Presented := ⟨e, he.1, rfl⟩

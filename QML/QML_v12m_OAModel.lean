@@ -1,4 +1,4 @@
-import QML.QML_v12m_OAFunc
+import QML.QML_v12m_OALift
 
 /-!
 # QML v12m — the model for K4 and KD4 with `◇⁰`: frame, carriers and the model
@@ -12,26 +12,13 @@ As `OGModel`, with arrow witnesses (docs §12.57, step 4):
 * ⭐`oamodel`: no shapes, no `Ret`, no root possibilities, `Ind` is equality; `necDup_eval` and
   `posKeep_full` hold by definition.
 
-Strong 4 is not covered (`ModalSys.OAWeak`, a scope assumption; 4d).  Strong D holds through the
-bridge (`oaposSerial`).
+Every strong form is covered: strong 4, both lifts, by `oa_keepLift` (`QML_v12m_OALift`, 4d-C);
+strong D through the bridge (`oaposSerial`).  T is off, so strong T does not arise.
 -/
 
 namespace V12M
 
 set_option linter.unusedSectionVars false
-
-/-- **Scope of the model with arrow witnesses** (docs §12.57): strong 4 off (4d builds it). -/
-class ModalSys.OAWeak [ModalSys] : Prop where
-  noFS : ModalSys.FourStrong = false
-  noFSW : ModalSys.FourStrongW = false
-
-theorem ModalSys.OAWeak.not_liftableR [ModalSys] [ModalSys.OAWeak] :
-    ∀ {T : VarType}, T.liftableR = false
-  | .Var => rfl
-  | .VTypeOne => rfl
-  | .VTypeProd _ _ => rfl
-  | .VTypeBox _ => ModalSys.OAWeak.noFS
-  | .VTypeDia _ => ModalSys.OAWeak.noFSW
 
 variable [ModalSys]
 
@@ -334,11 +321,9 @@ def oaRootKeep (_ : ModalSys.Four = true) {s : (oaframe hF hwa hM₀).W} (r : PE
     (_ : (oaframe hF hwa hM₀).Acc s) : PEmpty.{1} :=
   r.elim
 
-variable [ModalSys.OAWeak]
-
 variable (hF) in
-/-- ⭐**The canonical model with arrow witnesses** (K4 and KD4 with `◇⁰`; D in either strength,
-    strong 4 not yet, `ModalSys.OAWeak`).  No shapes, no `Ret`, no root possibilities; `Ind` is
+/-- ⭐**The canonical model with arrow witnesses** (K4 and KD4 with `◇⁰`; D and 4 each in either
+    strength, the lifts by `oa_keepLift`).  No shapes, no `Ret`, no root possibilities; `Ind` is
     equality; `necDup_eval` and `posKeep_full` hold by definition. -/
 noncomputable def oamodel : Model.{0, 0} σ where
   frame := oaframe hF hwa hM₀
@@ -364,7 +349,13 @@ noncomputable def oamodel : Model.{0, 0} σ where
     (funext fun hS => (oa_absurd hwa (ModalSys.noOpt_of_shaped hS)).elim)
   necExtract_eval hT' _ := (oa_absurdT hwa hF hT').elim
   necDup_eval _ _ _ _ := rfl
-  keepLift _ _ hl := absurd hl (by rw [ModalSys.OAWeak.not_liftableR]; decide)
+  keepLift := by
+    intro _ T hl w a o
+    obtain ⟨m, hm, e⟩ := oa_keepLift (hwa := hwa) (VarType.liftable_of_R hl) w a _
+      (oadefinable_fromDom hwa hM₀ T a.1 o)
+    refine ⟨oatoDom hwa hM₀ T w m hm, ?_⟩
+    rw [oaeval_toDom]
+    exact (oatoDom_congr e _ _).trans (oatoDom_fromDom hwa hM₀ T a.1 o)
   posKeep_full _ _ _ := Prod.ext rfl
     (funext fun hS => (oa_absurd hwa (ModalSys.noOpt_of_shaped hS)).elim)
   posSide_ext hV := (oa_absurd hwa (ModalSys.noOpt_of_Five hV)).elim

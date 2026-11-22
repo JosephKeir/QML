@@ -582,13 +582,22 @@ theorem realE_ge (e : Entry) {tl : List Entry} {r : ℕ} (h : tl.length < r) :
       obtain ⟨-, Y, rfl⟩ := Entry.witsO_wit hf
       rfl
 
+/-- ⭐**The witness roots of a block of witness entries** on top of any entry `b`: the entry's
+    witness entries (`realE`'s, and a lift's over the residual). -/
+theorem wits_cons_wit (e b : Entry) (tl : List Entry) (i : ℕ) (Y : VarType) :
+    (ctxOfE (e.wits ++ b :: tl)).wit (.root (.free (tl.length + 1 + i))) = some Y ↔
+      ModalSys.arrowWit = true ∧ e.witsO[i]? = some (.wit Y) := by
+  have hrev : (e.wits ++ b :: tl).reverse = tl.reverse ++ (b :: e.witsO) := by
+    simp [Entry.wits]
+  rw [ctxOfE_wit_root, hrev, List.getElem?_append_right (by simp; omega)]
+  have hr : tl.length + 1 + i - tl.reverse.length = i + 1 := by simp; omega
+  rw [hr, List.getElem?_cons_succ]
+
 /-- ⭐**The witness roots a realisation step adds** are the committed root's witness entries. -/
 theorem realE_wit (e : Entry) (tl : List Entry) (i : ℕ) (Y : VarType) :
     (ctxOfE (realE e tl)).wit (.root (.free (tl.length + 1 + i))) = some Y ↔
-      ModalSys.arrowWit = true ∧ e.witsO[i]? = some (.wit Y) := by
-  rw [ctxOfE_wit_root, realE_reverse, List.getElem?_append_right (by simp; omega)]
-  have hr : tl.length + 1 + i - tl.reverse.length = i + 1 := by simp; omega
-  rw [hr, List.getElem?_cons_succ]
+      ModalSys.arrowWit = true ∧ e.witsO[i]? = some (.wit Y) :=
+  wits_cons_wit e e.gc tl i Y
 
 /-- Without arrow witnesses a realisation step adds the committed root's image only. -/
 theorem realE_off (h : ModalSys.arrowWit = false) (e : Entry) (tl : List Entry) :
@@ -605,6 +614,13 @@ theorem realWit_wit (hw : ModalSys.arrowWit = true) {A : VarType} (tl : List Ent
     {p : List Step} {Y : VarType} (hp : (p, Y) ∈ A.diaPaths) :
     (ctxOfE (realE (.decl A) tl)).wit (.root (.free (realWit (.decl A) tl p))) = some Y :=
   (realE_wit _ tl _ Y).mpr ⟨hw, Entry.witsO_idx hw hp⟩
+
+/-- The same over any entry `b` under the block. -/
+theorem realWit_witB (hw : ModalSys.arrowWit = true) {A : VarType} (b : Entry) (tl : List Entry)
+    {p : List Step} {Y : VarType} (hp : (p, Y) ∈ A.diaPaths) :
+    (ctxOfE ((Entry.decl A).wits ++ b :: tl)).wit (.root (.free (realWit (.decl A) tl p))) =
+      some Y :=
+  (wits_cons_wit _ b tl _ Y).mpr ⟨hw, Entry.witsO_idx hw hp⟩
 
 theorem realWit_gt (e : Entry) (tl : List Entry) (p : List Step) : tl.length < realWit e tl p := by
   unfold realWit

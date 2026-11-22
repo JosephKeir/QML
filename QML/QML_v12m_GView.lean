@@ -21,11 +21,11 @@ terms break …").  So strong 4's `◇`-lift lifts only the **generic** possible
 
 namespace V12M
 
--- The network translates views into flat languages, which have no witnesses: `NoArrowWit` is a
--- scope assumption (no arrow witnesses: `Opt` off, or T and 4 with it; docs §12.55, §12.56)
+-- The pull-backs' `Ok` and `Coh` (`ok_pullS`, `coh_pullS` and their kin) read views without arrow
+-- witnesses and take `NoArrowWit` (docs §12.55, §12.56); the witness-aware ones are 4d-C's
 set_option linter.unusedSectionVars false
 
-variable [ModalSys] [ModalSys.NoArrowWit]
+variable [ModalSys]
 
 open BArrow
 
@@ -328,14 +328,17 @@ theorem getElem_findIdx_boxItems {l : List Entry} {v : VarSymb} {T : VarType}
   have := List.findIdx_getElem (w := findIdx_lt_boxItems h)
   simpa using this
 
-theorem ok_pullS (hF : ModalSys.Four = true) {σ : Signature} {Γ : Ctx} {l : List Entry}
+/-- `ok_pullS`'s item clause, with or without arrow witnesses. -/
+theorem okTy_pullS (hF : ModalSys.Four = true)
+    {σ : Signature} {Γ : Ctx} {l : List Entry}
     {z x : VarSymb} {Z : VarType} (hz : (ctxOfE l).ref z = some (.VTypeDia Z))
     (hx : Γ.ref x = some (.VTypeDia (.VTypeProd Z (itemsTy (boxItems l)))))
     (hk : ModalSys.keepOpt = false := by keepopt_off) :
-    Subst.Ok ((ctxOfE l).diaIn z) (pullS (σ := σ) (Δ := Γ.diaIn x) l z x) := by
+    ∀ v T, v.lastProj = false → ((ctxOfE l).diaIn z) v = some T →
+      ((pullS (σ := σ) (Δ := Γ.diaIn x) l z x) v).OkRef T := by
   have hxd : (Γ.diaIn x).ref (.step x .dia) = some (.VTypeProd Z (itemsTy (boxItems l))) :=
     Ctx.ref_diaIn_of hx
-  refine ⟨fun v T _ hv => ?_, by wit_triv⟩
+  intro v T _ hv
   by_cases hvz : v = .step z .dia
   · subst hvz
     have hZ : T = Z := by
@@ -374,19 +377,28 @@ theorem ok_pullS (hF : ModalSys.Four = true) {σ : Signature} {Γ : Ctx} {l : Li
     change (itemsTy (boxItems l)).walk (itemPath _) = some T
     rw [itemsTy_walk _ _ hlt, hT]
 
+theorem ok_pullS [ModalSys.NoArrowWit] (hF : ModalSys.Four = true)
+    {σ : Signature} {Γ : Ctx} {l : List Entry}
+    {z x : VarSymb} {Z : VarType} (hz : (ctxOfE l).ref z = some (.VTypeDia Z))
+    (hx : Γ.ref x = some (.VTypeDia (.VTypeProd Z (itemsTy (boxItems l)))))
+    (hk : ModalSys.keepOpt = false := by keepopt_off) :
+    Subst.Ok ((ctxOfE l).diaIn z) (pullS (σ := σ) (Δ := Γ.diaIn x) l z x) :=
+  ⟨okTy_pullS hF hz hx hk, by wit_triv⟩
+
 omit [ModalSys] in
 theorem ext_ext : ∀ (v : VarSymb) (p q : List Step), (v.ext p).ext q = v.ext (p ++ q)
   | _, [], _ => rfl
   | v, s :: p, q => ext_ext (.step v s) p q
 
-theorem coh_pullS (hF : ModalSys.Four = true) {σ : Signature} {Γ : Ctx} {l : List Entry}
+/-- `coh_pullS`'s item clause, with or without arrow witnesses. -/
+theorem cohTy_pullS (_hF : ModalSys.Four = true)
+    {σ : Signature} {Γ : Ctx} {l : List Entry}
     {z x : VarSymb} {Z : VarType} (hz : (ctxOfE l).ref z = some (.VTypeDia Z))
-    (hx : Γ.ref x = some (.VTypeDia (.VTypeProd Z (itemsTy (boxItems l)))))
+    (_hx : Γ.ref x = some (.VTypeDia (.VTypeProd Z (itemsTy (boxItems l)))))
     (hk : ModalSys.keepOpt = false := by keepopt_off) :
-    Subst.Coh (pullIdx l z x) ((ctxOfE l).diaIn z) (pullS (σ := σ) (Δ := Γ.diaIn x) l z x) := by
-  refine Subst.coh_of (ok_pullS hF hz hx hk) (fun v T _ hv p => ?_)
-    (hopenT := (fun y X _ _ h _ => absurd (Ctx.diaIn_at h).1 (by rw [hk]; decide)))
-    (hopenToT := (fun y X _ _ h _ => absurd (Ctx.diaIn_at h).1 (by rw [hk]; decide)))
+    ∀ v T, v.lastProj = false → ((ctxOfE l).diaIn z) v = some T → ∀ p,
+      ((pullS (σ := σ) (Δ := Γ.diaIn x) l z x) v).idxAlong p = pullIdx l z x (v.ext p) := by
+  intro v T _ hv p
   by_cases hvz : v = .step z .dia
   · subst hvz
     rw [pullS_dia]
@@ -441,6 +453,16 @@ theorem coh_pullS (hF : ModalSys.Four = true) {σ : Signature} {Γ : Ctx} {l : L
     simp only [if_neg hsd, VarSymb.rt, ← eq_root_ext]
     simp
 
+theorem coh_pullS [ModalSys.NoArrowWit] (hF : ModalSys.Four = true)
+    {σ : Signature} {Γ : Ctx} {l : List Entry}
+    {z x : VarSymb} {Z : VarType} (hz : (ctxOfE l).ref z = some (.VTypeDia Z))
+    (hx : Γ.ref x = some (.VTypeDia (.VTypeProd Z (itemsTy (boxItems l)))))
+    (hk : ModalSys.keepOpt = false := by keepopt_off) :
+    Subst.Coh (pullIdx l z x) ((ctxOfE l).diaIn z) (pullS (σ := σ) (Δ := Γ.diaIn x) l z x) :=
+  Subst.coh_of (ok_pullS hF hz hx hk) (cohTy_pullS hF hz hx hk)
+    (hopenT := (fun y X _ _ h _ => absurd (Ctx.diaIn_at h).1 (by rw [hk]; decide)))
+    (hopenToT := (fun y X _ _ h _ => absurd (Ctx.diaIn_at h).1 (by rw [hk]; decide)))
+
 /-! ## Pulling the `□` view back to a `□` view tuple's root -/
 
 /-- ⭐**The pull-back of the `□` view** to the `□` view of a root `r` whose value is the `□` view
@@ -464,10 +486,13 @@ theorem pullBoxS_item {σ : Signature} {Δ : Ctx} {l : List Entry} {r v : VarSym
       .ren (r.inner.ext (itemPath ((boxItems l).findIdx (·.1 == v)))) :=
   if_pos hany
 
-theorem ok_pullBoxS (hF : ModalSys.Four = true) {σ : Signature} {Γ : Ctx} {l : List Entry}
+/-- `ok_pullBoxS`'s item clause, with or without arrow witnesses. -/
+theorem okTy_pullBoxS (hF : ModalSys.Four = true)
+    {σ : Signature} {Γ : Ctx} {l : List Entry}
     {r : VarSymb} (hr : Γ.ref r = some (.VTypeBox (itemsTy (boxItems l)))) :
-    Subst.Ok (ctxOfE l).boxIn (pullBoxS (σ := σ) (Δ := Γ.boxIn) l r) := by
-  refine ⟨fun v T _ hb => ?_, by wit_triv⟩
+    ∀ v T, v.lastProj = false → (ctxOfE l).boxIn v = some T →
+      ((pullBoxS (σ := σ) (Δ := Γ.boxIn) l r) v).OkRef T := by
+  intro v T _ hb
   have hm := mem_boxItems hb
   have hany : (boxItems l).any (·.1 == v) = true := List.any_eq_true.mpr ⟨_, hm, by simp⟩
   rw [pullBoxS_item hany]
@@ -481,10 +506,19 @@ theorem ok_pullBoxS (hF : ModalSys.Four = true) {σ : Signature} {Γ : Ctx} {l :
   change (itemsTy (boxItems l)).walk (itemPath _) = some T
   rw [itemsTy_walk _ _ hlt, hT]
 
-theorem coh_pullBoxS (hF : ModalSys.Four = true) {σ : Signature} {Γ : Ctx} {l : List Entry}
+theorem ok_pullBoxS [ModalSys.NoArrowWit] (hF : ModalSys.Four = true)
+    {σ : Signature} {Γ : Ctx} {l : List Entry}
     {r : VarSymb} (hr : Γ.ref r = some (.VTypeBox (itemsTy (boxItems l)))) :
-    Subst.Coh (pullBoxIdx l r) (ctxOfE l).boxIn (pullBoxS (σ := σ) (Δ := Γ.boxIn) l r) := by
-  refine Subst.coh_of (ok_pullBoxS hF hr) fun v T _ hb p => ?_
+    Subst.Ok (ctxOfE l).boxIn (pullBoxS (σ := σ) (Δ := Γ.boxIn) l r) :=
+  ⟨okTy_pullBoxS hF hr, by wit_triv⟩
+
+/-- `coh_pullBoxS`'s item clause, with or without arrow witnesses. -/
+theorem cohTy_pullBoxS (_hF : ModalSys.Four = true)
+    {σ : Signature} {Γ : Ctx} {l : List Entry}
+    {r : VarSymb} (_hr : Γ.ref r = some (.VTypeBox (itemsTy (boxItems l)))) :
+    ∀ v T, v.lastProj = false → (ctxOfE l).boxIn v = some T → ∀ p,
+      ((pullBoxS (σ := σ) (Δ := Γ.boxIn) l r) v).idxAlong p = pullBoxIdx l r (v.ext p) := by
+  intro v T _ hb p
   have hm := mem_boxItems hb
   have hany : (boxItems l).any (·.1 == v) = true := List.any_eq_true.mpr ⟨_, hm, by simp⟩
   rw [pullBoxS_item hany]
@@ -508,6 +542,12 @@ theorem coh_pullBoxS (hF : ModalSys.Four = true) {σ : Signature} {Γ : Ctx} {l 
       simp,
     Step.splitLvl_append hu hs p]
   simp only [VarSymb.rt, ← eq_root_ext]
+
+theorem coh_pullBoxS [ModalSys.NoArrowWit] (hF : ModalSys.Four = true)
+    {σ : Signature} {Γ : Ctx} {l : List Entry}
+    {r : VarSymb} (hr : Γ.ref r = some (.VTypeBox (itemsTy (boxItems l)))) :
+    Subst.Coh (pullBoxIdx l r) (ctxOfE l).boxIn (pullBoxS (σ := σ) (Δ := Γ.boxIn) l r) :=
+  Subst.coh_of (ok_pullBoxS hF hr) (cohTy_pullBoxS hF hr)
 
 /-! ## Pulling a view back to a lifted possible address and the `□` view tuple (D-H3) -/
 
@@ -558,13 +598,16 @@ theorem diaIn_boxIn_of_ne' {Γ : Ctx} {z v : VarSymb} {T : VarType} (hv : Γ.dia
   | .step _ .keep, hv => exact hv
   | .step _ .here, hv => exact hv
 
-theorem ok_pullD (hF : ModalSys.Four = true) {σ : Signature} {Γ : Ctx} {l : List Entry}
+/-- `ok_pullD`'s item clause, with or without arrow witnesses. -/
+theorem okTy_pullD (hF : ModalSys.Four = true)
+    {σ : Signature} {Γ : Ctx} {l : List Entry}
     {z x r : VarSymb} {Z : VarType} (hz : (ctxOfE l).ref z = some (.VTypeDia Z))
     (hx : Γ.ref x = some (.VTypeDia Z))
     (hr : Γ.ref r = some (.VTypeBox (itemsTy (boxItems l))))
     (hk : ModalSys.keepOpt = false := by keepopt_off) :
-    Subst.Ok ((ctxOfE l).diaIn z) (pullD (σ := σ) (Δ := Γ.diaIn x) l z x r) := by
-  refine ⟨fun v T _ hv => ?_, by wit_triv⟩
+    ∀ v T, v.lastProj = false → ((ctxOfE l).diaIn z) v = some T →
+      ((pullD (σ := σ) (Δ := Γ.diaIn x) l z x r) v).OkRef T := by
+  intro v T _ hv
   by_cases hvz : v = .step z .dia
   · subst hvz
     have hZ : T = Z := by
@@ -590,16 +633,26 @@ theorem ok_pullD (hF : ModalSys.Four = true) {σ : Signature} {Γ : Ctx} {l : Li
     change (itemsTy (boxItems l)).walk (itemPath _) = some T
     rw [itemsTy_walk _ _ hlt, hT]
 
-theorem coh_pullD (hF : ModalSys.Four = true) {σ : Signature} {Γ : Ctx} {l : List Entry}
+theorem ok_pullD [ModalSys.NoArrowWit] (hF : ModalSys.Four = true)
+    {σ : Signature} {Γ : Ctx} {l : List Entry}
     {z x r : VarSymb} {Z : VarType} (hz : (ctxOfE l).ref z = some (.VTypeDia Z))
     (hx : Γ.ref x = some (.VTypeDia Z))
     (hr : Γ.ref r = some (.VTypeBox (itemsTy (boxItems l))))
     (hk : ModalSys.keepOpt = false := by keepopt_off) :
-    Subst.Coh (pullDIdx l z x r) ((ctxOfE l).diaIn z)
-      (pullD (σ := σ) (Δ := Γ.diaIn x) l z x r) := by
-  refine Subst.coh_of (ok_pullD hF hz hx hr hk) (fun v T _ hv p => ?_)
-    (hopenT := (fun y X _ _ h _ => absurd (Ctx.diaIn_at h).1 (by rw [hk]; decide)))
-    (hopenToT := (fun y X _ _ h _ => absurd (Ctx.diaIn_at h).1 (by rw [hk]; decide)))
+    Subst.Ok ((ctxOfE l).diaIn z) (pullD (σ := σ) (Δ := Γ.diaIn x) l z x r) :=
+  ⟨okTy_pullD hF hz hx hr hk, by wit_triv⟩
+
+/-- `coh_pullD`'s item clause, with or without arrow witnesses. -/
+theorem cohTy_pullD (_hF : ModalSys.Four = true)
+    {σ : Signature} {Γ : Ctx} {l : List Entry}
+    {z x r : VarSymb} {Z : VarType} (hz : (ctxOfE l).ref z = some (.VTypeDia Z))
+    (_hx : Γ.ref x = some (.VTypeDia Z))
+    (_hr : Γ.ref r = some (.VTypeBox (itemsTy (boxItems l))))
+    (hk : ModalSys.keepOpt = false := by keepopt_off) :
+    ∀ v T, v.lastProj = false → ((ctxOfE l).diaIn z) v = some T → ∀ p,
+      ((pullD (σ := σ) (Δ := Γ.diaIn x) l z x r) v).idxAlong p =
+        pullDIdx l z x r (v.ext p) := by
+  intro v T _ hv p
   by_cases hvz : v = .step z .dia
   · subst hvz
     rw [pullD_dia]
@@ -639,6 +692,18 @@ theorem coh_pullD (hF : ModalSys.Four = true) {σ : Signature} {Γ : Ctx} {l : L
         simp,
       Step.splitLvl_append hu hs p]
     simp only [if_neg hsd, VarSymb.rt, ← eq_root_ext]
+
+theorem coh_pullD [ModalSys.NoArrowWit] (hF : ModalSys.Four = true)
+    {σ : Signature} {Γ : Ctx} {l : List Entry}
+    {z x r : VarSymb} {Z : VarType} (hz : (ctxOfE l).ref z = some (.VTypeDia Z))
+    (hx : Γ.ref x = some (.VTypeDia Z))
+    (hr : Γ.ref r = some (.VTypeBox (itemsTy (boxItems l))))
+    (hk : ModalSys.keepOpt = false := by keepopt_off) :
+    Subst.Coh (pullDIdx l z x r) ((ctxOfE l).diaIn z)
+      (pullD (σ := σ) (Δ := Γ.diaIn x) l z x r) :=
+  Subst.coh_of (ok_pullD hF hz hx hr hk) (cohTy_pullD hF hz hx hr hk)
+    (hopenT := (fun y X _ _ h _ => absurd (Ctx.diaIn_at h).1 (by rw [hk]; decide)))
+    (hopenToT := (fun y X _ _ h _ => absurd (Ctx.diaIn_at h).1 (by rw [hk]; decide)))
 
 namespace GArrow
 

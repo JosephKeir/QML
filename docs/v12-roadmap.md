@@ -468,6 +468,11 @@ scoped on paper (`v12-modal-extensions.md` §12.58): 4d-0 (strong T without T, t
 tuple), 4d-B (strong T with 4: port M2's faithfulness and Henkin witnesses), 4d-C (strong 4 with
 arrow witnesses: the lift grows the child by a witness root; first-pass paper check positive, no new
 rule).  About 2 300-4 300 lines in all.  Then 4e, then B.
+
+**Status (2026-11-22).**  **4d done:** 4d-0, 4d-A (commit 3692254), 4d-B (d768886) and 4d-C
+(strong 4 with arrow witnesses, uncommitted; §12.58 "4d-C built").  With `◇⁰`, **every system with
+B and 5 off is complete**, with every strong form of D, T and 4 (`OptSys` is `Opt` alone).
+**Next: 4e** (`GKN` with 4), then B.
 * **Check before B's ND work (user, 2026-11-18): does 5 need a formula former of its own?**
   §12.54 assumes not, by reading 5's planned `[sib]`/`⟨sib⟩` as `⇑□`/`⇑◇` (§12.46's scope note,
   marked "to confirm" and never checked).  The diagonal design is where it could fail, and only

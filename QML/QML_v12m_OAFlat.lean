@@ -427,7 +427,7 @@ noncomputable def oanf (hF : ModalSys.Four = true) (hO : ModalSys.Opt = true)
 
 /-! ## Completeness in every presented context -/
 
-variable [Countable σ.FuncSyms] [Countable σ.RelSyms] [ModalSys.OAWeak]
+variable [Countable σ.FuncSyms] [Countable σ.RelSyms]
 
 /-- Completeness at a core: its chain is a translation into a world language. -/
 theorem complete_coreA (hF : ModalSys.Four = true) (hwa : ModalSys.arrowWit = true)

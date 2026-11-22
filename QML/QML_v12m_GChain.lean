@@ -289,7 +289,7 @@ theorem child_dia [ModalSys.NoArrowWit] {n : ℕ} {s : Node} (hs : (gnet hF M₀
 /-- ⭐**Every liftable term of a child is eventually lifted**: its parent gets a root `r` of the
     term's type, committed along the edge with `r.keep ↦` the term (weakened to the child's
     variables then). -/
-theorem lift_total [ModalSys.NoArrowWit] {n c : ℕ} {p : Node} (hk : (gnet hF M₀ n).Live (c :: p))
+theorem lift_total {n c : ℕ} {p : Node} (hk : (gnet hF M₀ n).Live (c :: p))
     {T : VarType}
     {a : Ann T} (t : Term σ (ctxOfE ((gnet hF M₀ n).st (c :: p)).l) T a)
     (hl : T.liftable = true) (hv : LiftAdm hF ⟨_, T, a, t⟩) (hV : ModalSys.Five = false) :
@@ -319,23 +319,17 @@ theorem lift_total [ModalSys.NoArrowWit] {n c : ℕ} {p : Node} (hk : (gnet hF M
       (ModalSys.Five = true →
         ((gnet hF M₀ m).catchUp hF (c :: p)).OriginAdm (c :: p) ⟨_, T, a, t⟩) :=
     ⟨hv, fun h5 => Bool.noConfusion (h5.symm.trans hV)⟩
+  obtain ⟨hf₁, hf₂, hf₃, hf₄⟩ := GNetSt.lift_facts hF hcl h₁ hl hv'
   refine ⟨m, hnm, ((ext_gnet hF hM₀ (hnm.trans (Nat.le_succ m))).grows _ hk).suf,
     (((gnet hF M₀ m).catchUp hF (c :: p)).st p).l.length, ?_, ?_,
     (((gnet hF M₀ m).catchUp hF (c :: p)).st (c :: p)).l, h₁, ?_, ?_⟩
-  · rw [hst, GNetSt.lift_spec hF hcl h₁ hl hv']
-    simp only [GNetSt.setFwd, Function.update_self, List.length_cons]
+  · rw [hst, hf₁, List.length_cons]
     omega
-  · rw [hst, GNetSt.lift_spec hF hcl h₁ hl hv']
-    change (ctxOfE ((((GNetSt.setSt _ p _).setSt (c :: p) _)).st p).l).rootTy _ = T
-    rw [GNetSt.setSt_ne _ _ (fun h => NetSt.ne_parent c p h.symm), GNetSt.setSt_self]
+  · rw [hst, hf₂]
     exact rootTyE_new T _
-  · rw [hst, GNetSt.lift_spec hF hcl h₁ hl hv']
-    simp only [GNetSt.setFwd, Function.update_self]
-    exact gliftG_keep _ _ _ _ _
-  · rw [hst, GNetSt.lift_spec hF hcl h₁ hl hv']
-    change _ <:+ ((((GNetSt.setSt _ p _).setSt (c :: p) _)).st (c :: p)).l
-    rw [GNetSt.setSt_self]
-    exact List.suffix_cons _ _
+  · rw [hst, hf₃]
+  · rw [hst]
+    exact hf₄
 
 /-! ## Names by origin (5) -/
 

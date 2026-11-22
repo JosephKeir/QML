@@ -1064,3 +1064,12 @@ x.keep under keepOpt needs collapse 0 ∘ shift 0 = id on terms), then the rest 
   witness substitutions); FINDING: pull-backs need an arrow-witness layer GViewA (z opened in its
   ◇ view: Coh.opened forces z -> .tm x (η x.dia.fst); other witnesses -> absent; composite needs
   only SimT).  Plan: network lift, GViewA, oa_keepLift, OptSys = Opt alone.  1.3k-2.4k lines.
+- 2026-11-22: 4d-C BUILT (uncommitted; docs §12.58 '4d-C built'): GLiftW (seed with eSW,
+  glift_consistentW; liftAbsW/liftResW with lifted root's witnesses absent, split independence;
+  gliftRealise_consistentW via Proof.realWits; liftL child list, gliftArrowW_cast); realE lemmas
+  generalised over the entry under the witness block (ctxOfE_witsB etc.); network liftEW, lift
+  dispatches on arrowWit, lift_facts, lift_total/gllift without NoArrowWit; GView/GViewSubst
+  NoArrowWit only on pull-back Ok/Coh (okTy_/cohTy_ split); GViewA (atShiftW + shiftIdxW,
+  pullBoxSA/pullDA/pullSA, subst_shift_pull*A); OALift (oakeep_edge, oa_keepLift); OAWeak
+  DELETED, OptSys = Opt alone, KD4AllOpt named.  WITH ◇⁰ EVERY SYSTEM WITH B AND 5 OFF IS
+  COMPLETE.  NEXT 4e (GKN with 4), then B.

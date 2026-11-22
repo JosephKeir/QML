@@ -44,7 +44,6 @@ theorem oa_sig_readNamesD {ν : VarSymb → Option VarSymb} {k : ℕ} {Γ₁ Γ�
   subst e
   rfl
 
-variable [ModalSys.OAWeak]
 
 /-! ## The canonical environments -/
 
@@ -286,7 +285,7 @@ theorem oa_boxCase (s : GW hF M₀) (i : ℕ) (χ : WFF σ (ctxOfE (glat s i)).b
 
 /-! ## The arrow-witness case -/
 
-omit [ModalSys.OAWeak] [Countable σ.FuncSyms] [Countable σ.RelSyms] in
+omit [Countable σ.FuncSyms] [Countable σ.RelSyms] in
 /-- `opt_name`'s sentence weakened. -/
 theorem oa_nameSent_mono (hO : ModalSys.Opt = true) {Γ Γ' : Ctx} (h : Γ.Le Γ') {x : VarSymb}
     {A : VarType} (hx : Γ.wit x = some A) {a : Ann A} (t : Term σ Γ A a) :

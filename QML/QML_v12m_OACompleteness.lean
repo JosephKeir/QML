@@ -4,7 +4,7 @@ import QML.QML_v12m_OATruth
 # QML v12m — completeness for K4 and KD4 with `◇⁰` (world languages)
 
 With 4, `Opt` on and `keepOpt` off (arrow witnesses, `ModalSys.arrowWit`; so T off; D in either
-strength; strong 4 off, `ModalSys.OAWeak`, until 4d): ⭐`completenessOA`, a sequent in a context
+strength; strong 4 in either form, 4d-C): ⭐`completenessOA`, a sequent in a context
 of entries (`ctxOfE l₀`, the root's starting language, witness roots allowed) valid in every model
 is provable.  Its negation extends to a maximal consistent theory `M₀`; the growing tree from `M₀`
 gives the canonical model with arrow witnesses (`oamodel`), a model proper (`oa_indInv`), whose root
@@ -22,7 +22,7 @@ namespace GArrow
 
 open BArrow
 
-variable {σ : Signature} [Countable σ.FuncSyms] [Countable σ.RelSyms] [ModalSys.OAWeak]
+variable {σ : Signature} [Countable σ.FuncSyms] [Countable σ.RelSyms]
 
 /-- ⭐⭐**The canonical model with arrow witnesses over a maximal consistent theory**: its root
     satisfies, at its first stage, exactly its theory, which contains `M₀`. -/

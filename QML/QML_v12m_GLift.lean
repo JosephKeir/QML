@@ -26,7 +26,7 @@ namespace V12M
 -- scope assumption (no arrow witnesses: `Opt` off, or T and 4 with it; docs §12.55, §12.56)
 set_option linter.unusedSectionVars false
 
-variable [ModalSys] [ModalSys.NoArrowWit]
+variable [ModalSys]
 
 /-- The residual type of a lifted root, for a value `b` of `ModalSys.keepOnly`: what its items
     other than the kept one fill — `A` for `□A` (`m.box`), under T + 4 `gc A` (the items of
@@ -124,17 +124,14 @@ theorem ref_lItem (hF : ModalSys.Four = true) {L : List Entry} {Δ : Ctx} {ρ : 
 
 /-! ## Entries -/
 
-omit [ModalSys.NoArrowWit] in
 theorem okRef_entOf_inl {Δ : Ctx} {w : VarSymb} {T : VarType} (h : Δ.ref w = some T) :
     (entOf (σ := σ) Δ (.inl w)).OkRef T := h
 
-omit [ModalSys.NoArrowWit] in
 open Classical in
 theorem entOf_tm {Δ : Ctx} {l : List Entry} {T : VarType} {a : Ann T}
     (h : (ctxOfE l).Le Δ) (t : Term σ (ctxOfE l) T a) :
     entOf Δ (.inr ⟨l, T, a, t⟩) = .tm (Term.mono h t) := dif_pos h
 
-omit [ModalSys.NoArrowWit] in
 theorem okRef_entOf_tm {Δ : Ctx} {l : List Entry} {T : VarType} {a : Ann T}
     (h : (ctxOfE l).Le Δ) (t : Term σ (ctxOfE l) T a) :
     (entOf Δ (.inr ⟨l, T, a, t⟩)).OkRef T := by
@@ -404,6 +401,10 @@ theorem itemOk_liftAbs (hF : ModalSys.Four = true) (k : Option VarSymb) (T : Var
       rw [Ctx.ref_insert_ne _ (fun h => by cases h)]; exact Ctx.ref_insert_root _ _ _))
     (Ctx.ref_insert_root _ _ _)
 
+-- The `eS`-based constructions read views without arrow witnesses: `NoArrowWit` is a scope
+-- assumption from here on (the witness-aware ones are `QML_v12m_GLiftW`)
+variable [ModalSys.NoArrowWit]
+
 /-- A formula of the new view with the lifted root's kept item at the slot `e` and its residual
     at the slot `y`. -/
 noncomputable def liftAbs (hF : ModalSys.Four = true) (k : Option VarSymb) (T : VarType)
@@ -425,6 +426,7 @@ noncomputable def liftChi (hF : ModalSys.Four = true) (k : Option VarSymb) (T : 
 abbrev lCtx1 (k : Option VarSymb) (T : VarType) (ls : List Entry) : Ctx :=
   ((ctxOfE (.decl T :: ls)).kView k).insert (.bnd 0) T.lr
 
+omit [ModalSys.NoArrowWit] in
 theorem itemOk_liftRes (hF : ModalSys.Four = true) (k : Option VarSymb) (T : VarType)
     (hT : T.keepable = true) (ls : List Entry) (hko : KOld k ls.length) :
     EntOk ((ctxOfE (.decl T :: ls)).kView k) (lCtx1 k T ls)
@@ -447,6 +449,7 @@ noncomputable def liftRes (hF : ModalSys.Four = true) (k : Option VarSymb) (T : 
     (coh_eS_kView (itemOk_liftRes hF k T hT ls hko)) Ctx.NoSlots.slots
     ((Ctx.NoSlots.slots (Γ := (ctxOfE (.decl T :: ls)).kView k)).insert T.lr) ψ
 
+omit [ModalSys.NoArrowWit] in
 /-- The kept item of the lifted root has its type. -/
 theorem kView_mKeep {k : Option VarSymb} {T : VarType} {ls : List Entry}
     (hko : KOld k ls.length) {T' : VarType}
@@ -580,6 +583,7 @@ theorem provable_ex_liftTgt
         Ctx.NoSlots.slots Ctx.NoSlots.slots (WFF.ex T χ)) :=
   ⟨Proof.ex_intro T (t) (Proof.lookup List.mem_cons_self)⟩
 
+omit [ModalSys.NoArrowWit] in
 theorem itemOk_liftTr (hF : ModalSys.Four = true) {k : Option VarSymb} {T : VarType}
     (hT : T.keepable = true) {ls lt : List Entry} (hko : KOld k ls.length)
     {f : VarSymb → LEnt σ} (hf : EntOk ((ctxOfE ls).kView k) (ctxOfE lt) f) {a : Ann T}
@@ -602,6 +606,7 @@ noncomputable def liftTr (hF : ModalSys.Four = true) {k : Option VarSymb} {T : V
     (coh_eS_kView (itemOk_liftTr hF hT hko hf t)) Ctx.NoSlots.slots
     ((Ctx.NoSlots.slots (Γ := ctxOfE lt)).insert T.lr) ψ
 
+omit [ModalSys.NoArrowWit] in
 /-- The intermediate item map: the old items translated, the lifted root's at the slots. -/
 theorem itemOk_liftMid (hF : ModalSys.Four = true) {k : Option VarSymb} {T : VarType}
     (hT : T.keepable = true) {ls lt : List Entry} (hko : KOld k ls.length)
@@ -699,6 +704,7 @@ theorem liftTgt_liftChi
 
 /-! ## The edge's own map for a lifted root -/
 
+omit [ModalSys.NoArrowWit] in
 theorem itemOk_gliftZ (hF : ModalSys.Four = true) {k : Option VarSymb} {T : VarType}
     (hT : T.keepable = true) {ls lt : List Entry} (hko : KOld k ls.length)
     {f : VarSymb → LEnt σ} (hf : EntOk ((ctxOfE ls).kView k) (ctxOfE lt) f) {a : Ann T}
@@ -764,12 +770,14 @@ theorem gliftArrow_openFree (hF : ModalSys.Four = true) {k : Option VarSymb} {T 
 
 /-! ## The possibility of an edge, and the rule along it -/
 
+omit [ModalSys.NoArrowWit] in
 /-- The possibility of an edge's kind: `◇`, or `◇_x` for a child made for `◇_x`. -/
 def kDia {Γ : Ctx} {d : ℕ} : (k : Option VarSymb) → KDecl Γ k → WFF σ (Γ.kView k) d →
     WFF σ Γ d
   | none, _, φ => (WFF.box φ.neg).neg
   | some x, hk, φ => WFF.dia x (hk x rfl) φ
 
+omit [ModalSys.NoArrowWit] in
 /-- ⭐What `Proof.keep_lift` hands its subproof along an edge's kind: `◇_k χ(c.keep)`. -/
 def kLiftRead (hF : ModalSys.Four = true) {T : VarType} (hl : T.liftable = true) {Γ : Ctx}
     [Γ.NoSlots] : (k : Option VarSymb) → KDecl Γ k → {c : ℕ} → Γ.RootFresh (.free c) →
@@ -777,6 +785,7 @@ def kLiftRead (hF : ModalSys.Four = true) {T : VarType} (hl : T.liftable = true)
   | none, _, _, hc, χ => WFF.liftRead hF hl .nec hc χ
   | some x, hk, _, hc, χ => WFF.liftRead hF hl (.pos x (hk x rfl)) hc χ
 
+omit [ModalSys.NoArrowWit] in
 theorem kLiftRead_eq (hF : ModalSys.Four = true) {T : VarType} (hl : T.liftable = true)
     {Γ : Ctx} [Γ.NoSlots] (k : Option VarSymb) (hk : KDecl Γ k) {c : ℕ}
     (hc : Γ.RootFresh (.free c)) (χ : WFF σ ((Γ.kView k).insert (.bnd 0) T) 1)
@@ -790,10 +799,12 @@ theorem kLiftRead_eq (hF : ModalSys.Four = true) {T : VarType} (hl : T.liftable 
 
 /-! ## The rule's closed sentences at a node -/
 
+omit [ModalSys.NoArrowWit] in
 /-- A closed sentence whose necessity is a theorem. -/
 def NecThm (ψ : WFF σ Ctx.empty 0) : Prop :=
   Nonempty (Proof σ Ctx.empty [] (.box (ψ.closed Ctx.empty.boxIn)))
 
+omit [ModalSys.NoArrowWit] in
 /-- ⭐**A node holds the rule's closed sentences** (docs, "K45 and KD45 without both lifts: the
     hub"): every closed sentence whose necessity is a theorem, or, with nothing accessible, `□⊥`.
     The third way to a lift reads them (`Proof.keep_lift_F`). -/
@@ -857,6 +868,7 @@ theorem axOk_of_B (hB : ModalSys.B = true) (hF : ModalSys.Four = true) {l : List
   · rw [List.mem_singleton.mp hx]
     exact mem_box_of_necThm hM hψ
 
+omit [ModalSys.NoArrowWit] in
 /-- With `□⊥` nothing is possible, along either kind of edge. -/
 def Proof.kDia_box_bot {Γ : Ctx} (k : Option VarSymb) (hk : KDecl Γ k)
     (φ : WFF σ (Γ.kView k) 0) : Proof σ Γ [kDia k hk φ, WFF.box (Γ := Γ) .bot] .bot := by
@@ -884,6 +896,7 @@ def Proof.kDia_box_bot {Γ : Ctx} (k : Option VarSymb) (hk : KDecl Γ k)
           rw [List.mem_singleton.mp hz]
           exact List.mem_cons_self) hd)
 
+omit [ModalSys.NoArrowWit] in
 /-- With `□⊥` in a theory, no possibility is. -/
 theorem not_kDia_of_box_bot {Γ : Ctx} {M : Set (WFF σ Γ 0)} (hM : Theory.IsMCS M)
     (k : Option VarSymb) (hk : KDecl Γ k) {φ : WFF σ (Γ.kView k) 0}
@@ -894,6 +907,7 @@ theorem not_kDia_of_box_bot {Γ : Ctx} {M : Set (WFF σ Γ 0)} (hM : Theory.IsMC
     · rw [List.mem_singleton.mp hx]
       exact hb, ⟨Proof.kDia_box_bot k hk φ⟩⟩
 
+omit [ModalSys.NoArrowWit] in
 /-- ⭐The closed sentence `kKeepLift`'s third way reads: `liftAx` at the body along `□`, or at
     `liftPos` along `◇_x`. -/
 noncomputable def kLiftAx
@@ -908,11 +922,13 @@ noncomputable def kLiftAx
       WFF.liftAx hF (VarType.tup_of_keepable (VarType.keepable_of_liftable hl))
         (WFF.liftPos hF (VarType.keepable_of_liftable hl) (hk x rfl).choose_spec χ)
 
+omit [ModalSys.NoArrowWit] in
 /-- A liftable type with no lift rule of its own is lifted by 5 (`ModalSys.liftsProved`). -/
 theorem five_of_liftable {T : VarType} (hl : T.liftable = true) (hR : T.liftableR = false) :
     ModalSys.Five = true :=
   (ModalSys.liftsProved_cases ((VarType.liftableR_or hl).resolve_left (by rw [hR]; decide))).1
 
+omit [ModalSys.NoArrowWit] in
 theorem kLiftAx_nec (hF : ModalSys.Four = true) (hV : ModalSys.Five = true)
     (hN : ModalSys.shaped = false) {T : VarType} (hl : T.liftable = true) {ls : List Entry}
     (k : Option VarSymb) (hk : KDecl (ctxOfE ls) k)
@@ -923,6 +939,7 @@ theorem kLiftAx_nec (hF : ModalSys.Four = true) (hV : ModalSys.Five = true)
   | none => exact ⟨Proof.liftAx_nec hF hV hN _ _⟩
   | some x => exact ⟨Proof.liftAx_nec hF hV hN _ _⟩
 
+omit [ModalSys.NoArrowWit] in
 /-- ⭐**Strong 4 along an edge's kind**: `Proof.keep_lift` at the leg `□` or `◇_x`, or where the
     flags may be off, its derivation, by T and 5, or by 5 from the closed sentence `kLiftAx`. -/
 noncomputable def Proof.kKeepLift (hF : ModalSys.Four = true) {T : VarType}
@@ -962,6 +979,7 @@ noncomputable def Proof.kKeepLift (hF : ModalSys.Four = true) {T : VarType}
           Proof.keep_lift_posF hF h.1 (h.2.resolve_left hT).2 hT' hl (hk x rfl).choose_spec
             (hk x rfl) χ c hc p (hax (Bool.eq_false_iff.mpr hR) hT') q
 
+omit [ModalSys.NoArrowWit] in
 /-- `◇_k` is monotone. -/
 theorem kDia_mono {Γ : Ctx} (k : Option VarSymb) (hk : KDecl Γ k)
     {φ φ' : WFF σ (Γ.kView k) 0} (p : Provable [φ] φ') :
@@ -1015,6 +1033,7 @@ theorem kBox_kDia_bot {Γ : Ctx} (k : Option VarSymb) (hk : KDecl Γ k)
           rw [hy]
           exact List.mem_cons_self
 
+omit [ModalSys.NoArrowWit] in
 /-- What is not `◇_k`-possible is `□_k`-refuted. -/
 theorem not_kDia_mem {Γ : Ctx} {M : Set (WFF σ Γ 0)} (hM : Theory.IsMCS M)
     (k : Option VarSymb) (hk : KDecl Γ k) {φ : WFF σ (Γ.kView k) 0} (h : kDia k hk φ ∉ M) :
@@ -1030,6 +1049,7 @@ theorem not_kDia_mem {Γ : Ctx} {M : Set (WFF σ Γ 0)} (hM : Theory.IsMCS M)
         (Provable.of_mem (List.mem_cons_of_mem _ List.mem_cons_self))
         (Provable.of_mem List.mem_cons_self)))
 
+omit [ModalSys.NoArrowWit] in
 /-- A list of formulas, each in `S` or the image of a `P`-formula, reduces to one image, given
     `P` is closed under `⊤` and `∧` and the image of a conjunction derives the images of its
     parts. -/
@@ -1072,6 +1092,7 @@ noncomputable def liftSeed
     Set (WFF σ ((ctxOfE ls).insert (.free ls.length) T) 0) :=
   {φ | ∃ χ, liftTgt hf t χ hk.kind ∈ N ∧ φ = kLiftRead hF hl k hk (ctxOfE_fresh le_rfl) χ}
 
+omit [ModalSys.NoArrowWit] in
 /-- The seed of a conjunction gives the seeds of its parts. -/
 theorem kLiftRead_and (hF : ModalSys.Four = true) {T : VarType} (hl : T.liftable = true)
     {Γ : Ctx} [Γ.NoSlots] (k : Option VarSymb) (hk : KDecl Γ k) {c : ℕ}

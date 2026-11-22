@@ -115,14 +115,20 @@ theorem realR_roots_nodup (ns : ℕ) (A : VarType) (tl : List Entry) :
     exact realWit_inj tl hq e
   · exact List.nodup_nil
 
-theorem realR_fresh (ns : ℕ) (A : VarType) (tl : List Entry) :
-    (realR ns A tl).Fresh (ctxOfE (.decl A.gc :: tl)) := by
+/-- The realisation is fresh over any entry `b` on top of `tl` (the `gc` image, or a lift's
+    residual). -/
+theorem realR_freshB (ns : ℕ) (A : VarType) (b : Entry) (tl : List Entry) :
+    (realR ns A tl).Fresh (ctxOfE (b :: tl)) := by
   refine ⟨fun t ht => ?_, realR_roots_nodup ns A tl⟩
   unfold realR at ht
   split_ifs at ht
   · obtain ⟨q, -, rfl⟩ := List.mem_map.mp ht
     exact ctxOfE_fresh (by simp [realWit])
   · cases ht
+
+theorem realR_fresh (ns : ℕ) (A : VarType) (tl : List Entry) :
+    (realR ns A tl).Fresh (ctxOfE (.decl A.gc :: tl)) :=
+  realR_freshB ns A _ tl
 
 theorem mem_realR {ns : ℕ} {A : VarType} {tl : List Entry} {t : VarSymb × VarType × ℕ}
     (ht : t ∈ realR ns A tl) :
@@ -136,18 +142,17 @@ theorem mem_realR {ns : ℕ} {A : VarType} {tl : List Entry} {t : VarSymb × Var
     rfl
   · cases ht
 
-/-- ⭐**The child of a realisation step** is the base with the committed root's image and its
-    witnesses' roots. -/
-theorem ctxOfE_realE (ns : ℕ) (A : VarType) (tl : List Entry) :
-    ctxOfE (realE (.decl A) tl) = (ctxOfE (.decl A.gc :: tl)).addWits (realR ns A tl) := by
+/-- ⭐**A root's witness block over any entry `b`** is the realisation of its witnesses on top
+    of `b :: tl` (a realisation step's child, `b` the `gc` image; a lift's, `b` the residual). -/
+theorem ctxOfE_witsB (ns : ℕ) (A : VarType) (b : Entry) (tl : List Entry) :
+    ctxOfE ((Entry.decl A).wits ++ b :: tl) = (ctxOfE (b :: tl)).addWits (realR ns A tl) := by
   have e : (Entry.decl A).witsO = (realR ns A tl).map fun t => Entry.wit t.2.1 := by
     unfold Entry.witsO realR
     split_ifs
     · rw [List.map_map]
       rfl
     · rfl
-  rw [realE, Entry.wits, e, ctxOfE_wits_append, addWits_reverse _ _ (realR_roots_nodup ns A tl)]
-  · rfl
+  rw [Entry.wits, e, ctxOfE_wits_append, addWits_reverse _ _ (realR_roots_nodup ns A tl)]
   intro i hi
   unfold realR at hi ⊢
   split_ifs at hi ⊢ with hw
@@ -157,6 +162,12 @@ theorem ctxOfE_realE (ns : ℕ) (A : VarType) (tl : List Entry) :
       (Y := A.diaPaths[i].2) (List.getElem?_eq_getElem hi')
     rw [this]
   · simp at hi
+
+/-- ⭐**The child of a realisation step** is the base with the committed root's image and its
+    witnesses' roots. -/
+theorem ctxOfE_realE (ns : ℕ) (A : VarType) (tl : List Entry) :
+    ctxOfE (realE (.decl A) tl) = (ctxOfE (.decl A.gc :: tl)).addWits (realR ns A tl) :=
+  ctxOfE_witsB ns A _ tl
 
 /-! ## The grown edge -/
 
@@ -179,10 +190,11 @@ theorem entOk_gextR (hF : ModalSys.Four = true) {A : VarType} {cl tl : List Entr
   (itemOk_gextF hF (ctxOfE_fresh le_rfl) (kOld_none _) hf).le
     (ctxOfE_le_of_suffix (suffix_realE_decl A tl))
 
-/-- ⭐The grown witness map fits the grown view. -/
-theorem witOkE_gextW {A : VarType} {cl tl : List Entry} {fw : VarSymb → ℕ}
+/-- ⭐The grown witness map fits the grown view, over any entry `b` under the witness block. -/
+theorem witOkE_gextWB {A : VarType} (b : Entry) {cl tl : List Entry} {fw : VarSymb → ℕ}
     (hw : WitOkE (ctxOfE cl) (ctxOfE tl) fw) :
-    WitOkE (ctxOfE (.decl A :: cl)) (ctxOfE (realE (.decl A) tl)) (gextW fw A cl.length tl) := by
+    WitOkE (ctxOfE (.decl A :: cl)) (ctxOfE ((Entry.decl A).wits ++ b :: tl))
+      (gextW fw A cl.length tl) := by
   intro y X hy
   unfold gextW
   split_ifs with hrt
@@ -192,12 +204,18 @@ theorem witOkE_gextW {A : VarType} {cl tl : List Entry} {fw : VarSymb → ℕ}
     · obtain ⟨q, hq, e⟩ := List.mem_map.mp hm
       obtain ⟨rfl, rfl⟩ := Prod.mk.inj e
       rw [VarSymb.ext_path]
-      exact realWit_wit hwa tl hq
+      exact realWit_witB hwa b tl hq
     · cases hm
   · obtain ⟨hO, hk, hr⟩ := Ctx.boxIn_wit.mp hy
     rw [ctxOfE_cons_decl, Ctx.ref_insert_ne A hrt] at hr
-    exact (ctxOfE_le_of_suffix (suffix_realE (.decl A) tl)).wit _ _
-      (hw y X (Ctx.boxIn_wit.mpr ⟨hO, hk, hr⟩))
+    exact (ctxOfE_le_of_suffix (⟨(Entry.decl A).wits ++ [b], by simp⟩ :
+      tl <:+ (Entry.decl A).wits ++ b :: tl)).wit _ _ (hw y X (Ctx.boxIn_wit.mpr ⟨hO, hk, hr⟩))
+
+/-- ⭐The grown witness map fits the grown view. -/
+theorem witOkE_gextW {A : VarType} {cl tl : List Entry} {fw : VarSymb → ℕ}
+    (hw : WitOkE (ctxOfE cl) (ctxOfE tl) fw) :
+    WitOkE (ctxOfE (.decl A :: cl)) (ctxOfE (realE (.decl A) tl)) (gextW fw A cl.length tl) :=
+  witOkE_gextWB _ hw
 
 /-! ## The realisation's translation is the grown edge's -/
 
@@ -244,16 +262,15 @@ theorem _root_.V12M.Subst.wit_buildR_of_not_mem {Δ : Ctx} (θ₀ : Subst σ Δ)
 
 
 /-- ⭐**The realisation's translation is the grown edge substitution**: the base translation
-    with the new root's witnesses at their roots agrees with `eSW` at the grown maps. -/
-theorem sim_buildR_eSW {A : VarType} {cl tl : List Entry} {f : VarSymb → LEnt σ}
-    {fw : VarSymb → ℕ}
-    (hg : EntOk (ctxOfE (.decl A :: cl)).boxIn (ctxOfE (.decl A.gc :: tl))
-      (gextF f A cl.length tl.length)) :
+    with the new root's witnesses at their roots agrees with `eSW` at the grown maps — for any
+    item map `g` into any entry `b` under the witness block (a realisation's, a lift's). -/
+theorem sim_buildR_eSWB {A : VarType} {cl tl : List Entry} {b : Entry} {g : VarSymb → LEnt σ}
+    {fw : VarSymb → ℕ} (hg : EntOk (ctxOfE (.decl A :: cl)).boxIn (ctxOfE (b :: tl)) g) :
     Subst.Sim (ctxOfE (.decl A :: cl)).boxIn
-      (Subst.buildR (eSWA σ (ctxOfE (.decl A.gc :: tl)) (gextF f A cl.length tl.length) fw
-        cl.length) (realR cl.length A tl) (realR_fresh cl.length A tl))
-      (eSW σ ((ctxOfE (.decl A.gc :: tl)).addWits (realR cl.length A tl))
-        (gextF f A cl.length tl.length) (gextW fw A cl.length tl)) := by
+      (Subst.buildR (eSWA σ (ctxOfE (b :: tl)) g fw cl.length) (realR cl.length A tl)
+        (realR_freshB cl.length A b tl))
+      (eSW σ ((ctxOfE (b :: tl)).addWits (realR cl.length A tl)) g
+        (gextW fw A cl.length tl)) := by
   refine Subst.sim_of (fun v T hl hv => ?_) (fun _ y X hy => ?_)
   · rw [Subst.ty_buildR]
     obtain ⟨u, s, rfl, -, -⟩ := boxIn_item hv
@@ -279,6 +296,17 @@ theorem sim_buildR_eSW {A : VarType} {cl tl : List Entry} {f : VarSymb → LEnt 
       change WitE.Sim X (WitE.mono _ (if y.rt = .free cl.length then _ else _)) _
       rw [if_neg hrt]
       exact .refl _
+
+theorem sim_buildR_eSW {A : VarType} {cl tl : List Entry} {f : VarSymb → LEnt σ}
+    {fw : VarSymb → ℕ}
+    (hg : EntOk (ctxOfE (.decl A :: cl)).boxIn (ctxOfE (.decl A.gc :: tl))
+      (gextF f A cl.length tl.length)) :
+    Subst.Sim (ctxOfE (.decl A :: cl)).boxIn
+      (Subst.buildR (eSWA σ (ctxOfE (.decl A.gc :: tl)) (gextF f A cl.length tl.length) fw
+        cl.length) (realR cl.length A tl) (realR_fresh cl.length A tl))
+      (eSW σ ((ctxOfE (.decl A.gc :: tl)).addWits (realR cl.length A tl))
+        (gextF f A cl.length tl.length) (gextW fw A cl.length tl)) :=
+  sim_buildR_eSWB hg
 
 /-! ## Transport along the child's equation -/
 

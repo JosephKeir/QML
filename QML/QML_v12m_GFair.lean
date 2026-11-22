@@ -450,6 +450,16 @@ theorem nch_liftE [ModalSys.NoArrowWit]
       simp only [GNetSt.liftE]
       split_ifs <;> rfl
 
+theorem nch_liftEW (hF : ModalSys.Four = true) (N : GNetSt σ) (k : Node) (o : LTerm σ) :
+    (N.liftEW hF k o).nch = N.nch := by
+  match k, o with
+  | [], ⟨l, T, a, t⟩ =>
+      simp only [GNetSt.liftEW]
+      split_ifs <;> rfl
+  | c :: p, ⟨l, T, a, t⟩ =>
+      simp only [GNetSt.liftEW]
+      split_ifs <;> rfl
+
 theorem nch_lift
     (hF : ModalSys.Four = true) (N : GNetSt σ) (k : Node) (o : LTerm σ) :
     (N.lift hF k o).nch = N.nch := by
@@ -457,7 +467,7 @@ theorem nch_lift
   split_ifs with hw
   · haveI : ModalSys.NoArrowWit := ModalSys.noArrowWit_of hw
     exact nch_liftE hF N k o
-  · rfl
+  · exact nch_liftEW hF N k o
 
 /-- What a lift does, when it applies. -/
 theorem lift_spec [ModalSys.NoArrowWit] (hF : ModalSys.Four = true) {N : GNetSt σ} {c : ℕ}
@@ -476,6 +486,64 @@ theorem lift_spec [ModalSys.NoArrowWit] (hF : ModalSys.Four = true) {N : GNetSt 
         (.free (N.st (c :: p)).l.length)) (N.fwit (c :: p)) := by
   rw [lift_eq]
   simp only [GNetSt.liftE, if_pos hcl, dif_pos h, dif_pos hl, if_pos hv]
+
+/-- What a lift with arrow witnesses does, when it applies. -/
+theorem lift_specW (hF : ModalSys.Four = true) (hwa : ModalSys.arrowWit = true) {N : GNetSt σ}
+    {c : ℕ} {p : Node} {l : List Entry} {T : VarType} {a : Ann T} {t : Term σ (ctxOfE l) T a}
+    (hcl : N.fcl (c :: p) = (N.st p).l) (h : l <:+ (N.st (c :: p)).l) (hl : T.liftable = true)
+    (hv : LiftAdm hF ⟨l, T, a, t⟩ ∧
+      (ModalSys.Five = true → N.OriginAdm (c :: p) ⟨l, T, a, t⟩)) :
+    N.lift hF (c :: p) ⟨l, T, a, t⟩ = ((N.setSt p (liftParW hF (N.st p) (N.st (c :: p))
+        (N.fmap (c :: p)) (N.fwit (c :: p)) (Term.mono (ctxOfE_le_of_suffix h) t) hl)).setSt
+        (c :: p) (liftChildW hF (N.st p) (N.st (c :: p)) (N.fmap (c :: p)) (N.fwit (c :: p))
+          (Term.mono (ctxOfE_le_of_suffix h) t) hl)).setFwd
+      (c :: p) (.decl T :: (N.st p).l)
+      (gliftG (N.fmap (c :: p)) T (N.st p).l.length
+        (.inr ⟨(N.st (c :: p)).l, T, a, Term.mono (ctxOfE_le_of_suffix h) t⟩)
+        (.free (N.st (c :: p)).l.length))
+      (gextW (N.fwit (c :: p)) T (N.st p).l.length (N.st (c :: p)).l) := by
+  rw [lift_eqW hF _ _ _ hwa]
+  simp only [GNetSt.liftEW, if_pos hcl, dif_pos h, dif_pos hl, if_pos hv]
+
+/-- ⭐**What a lift does at the edge**, with or without arrow witnesses: the parent's new root is
+    committed along the edge, its kept item to the term, and the child's list only grows. -/
+theorem lift_facts (hF : ModalSys.Four = true) {N : GNetSt σ} {c : ℕ} {p : Node}
+    {l : List Entry} {T : VarType} {a : Ann T} {t : Term σ (ctxOfE l) T a}
+    (hcl : N.fcl (c :: p) = (N.st p).l) (h : l <:+ (N.st (c :: p)).l) (hl : T.liftable = true)
+    (hv : LiftAdm hF ⟨l, T, a, t⟩ ∧
+      (ModalSys.Five = true → N.OriginAdm (c :: p) ⟨l, T, a, t⟩)) :
+    (N.lift hF (c :: p) ⟨l, T, a, t⟩).fcl (c :: p) = .decl T :: (N.st p).l ∧
+      ((N.lift hF (c :: p) ⟨l, T, a, t⟩).st p).l = .decl T :: (N.st p).l ∧
+      (N.lift hF (c :: p) ⟨l, T, a, t⟩).fmap (c :: p)
+          (.step (.root (.free (N.st p).l.length)) .keep) =
+        .inr ⟨(N.st (c :: p)).l, T, a, Term.mono (ctxOfE_le_of_suffix h) t⟩ ∧
+      (N.st (c :: p)).l <:+ ((N.lift hF (c :: p) ⟨l, T, a, t⟩).st (c :: p)).l := by
+  cases hwa : ModalSys.arrowWit with
+  | false =>
+      haveI : ModalSys.NoArrowWit := ModalSys.noArrowWit_of hwa
+      rw [lift_spec hF hcl h hl hv]
+      refine ⟨?_, ?_, ?_, ?_⟩
+      · simp only [GNetSt.setFwd, Function.update_self]
+      · change ((((GNetSt.setSt _ p _).setSt (c :: p) _)).st p).l = _
+        rw [GNetSt.setSt_ne _ _ (fun h => NetSt.ne_parent c p h.symm), GNetSt.setSt_self]
+        rfl
+      · simp only [GNetSt.setFwd, Function.update_self]
+        exact gliftG_keep _ _ _ _ _
+      · change _ <:+ ((((GNetSt.setSt _ p _).setSt (c :: p) _)).st (c :: p)).l
+        rw [GNetSt.setSt_self]
+        exact List.suffix_cons _ _
+  | true =>
+      rw [lift_specW hF hwa hcl h hl hv]
+      refine ⟨?_, ?_, ?_, ?_⟩
+      · simp only [GNetSt.setFwd, Function.update_self]
+      · change ((((GNetSt.setSt _ p _).setSt (c :: p) _)).st p).l = _
+        rw [GNetSt.setSt_ne _ _ (fun h => NetSt.ne_parent c p h.symm), GNetSt.setSt_self]
+        rfl
+      · simp only [GNetSt.setFwd, Function.update_self]
+        exact gliftG_keep _ _ _ _ _
+      · change _ <:+ ((((GNetSt.setSt _ p _).setSt (c :: p) _)).st (c :: p)).l
+        rw [GNetSt.setSt_self]
+        exact suffix_liftL T _
 
 theorem Ext.withSrc {N : GNetSt σ} {t : GNodeSt σ} (hg : N.hb → GGrows N.src t) :
     Ext N (N.withSrc t) :=
@@ -564,6 +632,104 @@ theorem Ext.liftE [ModalSys.NoArrowWit]
       · simp only [GNetSt.liftE, if_neg hcl]
         exact Ext.refl N
 
+/-- The grown witness map keeps the committed view's witnesses where they were. -/
+theorem gextW_old {cl tl : List Entry} {fw : VarSymb → ℕ} {A : VarType} {y : VarSymb}
+    {X : VarType} (hy : (ctxOfE cl).boxIn.wit y = some X) : gextW fw A cl.length tl y = fw y := by
+  obtain ⟨r, hr, hlt, -⟩ := ref_rtE (Ctx.boxIn_wit.mp hy).2.2
+  refine if_neg ?_
+  rw [hr]
+  exact fun h => by cases h; omega
+
+theorem Ext.liftEW (hF : ModalSys.Four = true) (hwa : ModalSys.arrowWit = true) {N : GNetSt σ}
+    (hN : N.Good) {k : Node} (hk : N.Live k) (o : LTerm σ) : Ext N (N.liftEW hF k o) := by
+  match k, o with
+  | [], ⟨l, T, a, t⟩ =>
+      simp only [GNetSt.liftEW]
+      split_ifs with hcl h hl
+      · obtain ⟨hb, hcl⟩ := hcl
+        have hd := hN.hub hb
+        rw [hcl] at hd
+        obtain ⟨-, hgp, -, hgk, -⟩ :=
+          lift_okW hF hwa (Term.mono (ctxOfE_le_of_suffix h) t) (VarType.liftable_of_R hl)
+            (hN.srcMcs hb) (hN.mcs [] trivial) hd
+        have e₁ := Ext.withSrc (N := N) (fun _ => hgp)
+        have e₂ := Ext.setSt (N := N.withSrc (liftParW hF N.src (N.st []) (N.fmap []) (N.fwit [])
+          (Term.mono (ctxOfE_le_of_suffix h) t) (VarType.liftable_of_R hl))) (s := [])
+          (t := liftChildW hF N.src (N.st []) (N.fmap []) (N.fwit [])
+            (Term.mono (ctxOfE_le_of_suffix h) t) (VarType.liftable_of_R hl)) hgk
+        refine e₁.trans (e₂.trans ?_)
+        have e₃ := Ext.setFwd (N := (N.withSrc (liftParW hF N.src (N.st []) (N.fmap [])
+          (N.fwit []) (Term.mono (ctxOfE_le_of_suffix h) t) (VarType.liftable_of_R hl))).setSt []
+            (liftChildW hF N.src (N.st []) (N.fmap []) (N.fwit [])
+              (Term.mono (ctxOfE_le_of_suffix h) t) (VarType.liftable_of_R hl))) (k := [])
+          (e := .decl T)
+          (f := gliftG (N.fmap []) T N.src.l.length
+            (.inr ⟨(N.st []).l, T, a, Term.mono (ctxOfE_le_of_suffix h) t⟩)
+            (.free (N.st []).l.length))
+          (fw := gextW (N.fwit []) T N.src.l.length (N.st []).l) (fun v T' hv => by
+            change (ctxOfE (N.fcl [])).kView (N.kind []) v = some T' at hv
+            obtain ⟨u, s, rfl, -, -⟩ := kView_item hv (hN.kindOk [] trivial)
+            rw [hcl] at hv
+            exact gliftG_old (kView_rt_lt hv (hN.kindOk [] trivial)))
+          (fun y X hy => by
+            change (ctxOfE (N.fcl [])).boxIn.wit y = some X at hy
+            rw [hcl] at hy
+            exact gextW_old hy)
+        change Ext _ (GNetSt.setFwd _ [] (.decl T :: N.fcl []) _ _) at e₃
+        rw [hcl] at e₃
+        exact e₃
+      all_goals exact Ext.refl N
+  | c :: p, ⟨l, T, a, t⟩ =>
+      by_cases hcl : N.fcl (c :: p) = (N.st p).l
+      · by_cases h : l <:+ (N.st (c :: p)).l
+        · by_cases hl : T.liftable = true
+          · by_cases hv : LiftAdm hF ⟨l, T, a, t⟩ ∧
+                (ModalSys.Five = true → N.OriginAdm (c :: p) ⟨l, T, a, t⟩)
+            swap
+            · simp only [GNetSt.liftEW, if_pos hcl, dif_pos h, dif_pos hl, if_neg hv]
+              exact Ext.refl N
+            simp only [GNetSt.liftEW, if_pos hcl, dif_pos h, dif_pos hl, if_pos hv]
+            have hd := hN.fwd c p hk
+            unfold FwdOk at hd
+            rw [hcl] at hd
+            obtain ⟨-, hgp, -, hgk, -⟩ := lift_okW hF hwa (Term.mono (ctxOfE_le_of_suffix h) t)
+              hl (hN.mcs p hk.1) (hN.mcs _ hk) hd
+            have e₁ := Ext.setSt (N := N) hgp
+            have e₂ := Ext.setSt (N := N.setSt p (liftParW hF (N.st p) (N.st (c :: p))
+              (N.fmap (c :: p)) (N.fwit (c :: p)) (Term.mono (ctxOfE_le_of_suffix h) t) hl))
+              (s := c :: p)
+              (t := liftChildW hF (N.st p) (N.st (c :: p)) (N.fmap (c :: p)) (N.fwit (c :: p))
+                (Term.mono (ctxOfE_le_of_suffix h) t) hl)
+              (by rw [setSt_ne _ _ (NetSt.ne_parent c p)]; exact hgk)
+            refine e₁.trans (e₂.trans ?_)
+            have e₃ := Ext.setFwd (N := (N.setSt p (liftParW hF (N.st p) (N.st (c :: p))
+              (N.fmap (c :: p)) (N.fwit (c :: p)) (Term.mono (ctxOfE_le_of_suffix h) t)
+                hl)).setSt (c :: p) (liftChildW hF (N.st p) (N.st (c :: p)) (N.fmap (c :: p))
+                  (N.fwit (c :: p)) (Term.mono (ctxOfE_le_of_suffix h) t) hl)) (k := c :: p)
+              (e := .decl T)
+              (f := gliftG (N.fmap (c :: p)) T (N.st p).l.length
+                (.inr ⟨(N.st (c :: p)).l, T, a, Term.mono (ctxOfE_le_of_suffix h) t⟩)
+                (.free (N.st (c :: p)).l.length))
+              (fw := gextW (N.fwit (c :: p)) T (N.st p).l.length (N.st (c :: p)).l)
+              (fun v T' hv => by
+                change (ctxOfE (N.fcl (c :: p))).kView (N.kind (c :: p)) v = some T' at hv
+                obtain ⟨u, s, rfl, -, -⟩ := kView_item hv (hN.kindOk _ ‹_›)
+                rw [hcl] at hv
+                exact gliftG_old (kView_rt_lt hv (hN.kindOk _ ‹_›)))
+              (fun y X hy => by
+                change (ctxOfE (N.fcl (c :: p))).boxIn.wit y = some X at hy
+                rw [hcl] at hy
+                exact gextW_old hy)
+            change Ext _ (GNetSt.setFwd _ (c :: p) (.decl T :: N.fcl (c :: p)) _ _) at e₃
+            rw [hcl] at e₃
+            exact e₃
+          · simp only [GNetSt.liftEW, if_pos hcl, dif_pos h, dif_neg hl]
+            exact Ext.refl N
+        · simp only [GNetSt.liftEW, if_pos hcl, dif_neg h]
+          exact Ext.refl N
+      · simp only [GNetSt.liftEW, if_neg hcl]
+        exact Ext.refl N
+
 theorem Ext.lift
     (hF : ModalSys.Four = true) {N : GNetSt σ} (hN : N.Good) {k : Node}
     (hk : N.Live k) (o : LTerm σ) : Ext N (N.lift hF k o) := by
@@ -571,7 +737,7 @@ theorem Ext.lift
   split_ifs with hw
   · haveI : ModalSys.NoArrowWit := ModalSys.noArrowWit_of hw
     exact Ext.liftE hF hN hk o
-  · exact Ext.refl N
+  · exact Ext.liftEW hF (by simpa using hw) hN hk o
 
 /-! ## The chain -/
 

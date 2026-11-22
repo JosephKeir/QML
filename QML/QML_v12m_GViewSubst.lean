@@ -19,11 +19,11 @@ of `z`'s view, pulled back to `x`'s view (`pullS`), kept along the edge, is `u` 
 
 namespace V12M
 
--- The network translates views into flat languages, which have no witnesses: `NoArrowWit` is a
--- scope assumption (no arrow witnesses: `Opt` off, or T and 4 with it; docs §12.55, §12.56)
+-- The composites `subst_shift_pullS`, `subst_shift_pullBox`, `subst_shift_pullD` read views
+-- without arrow witnesses (`NoArrowWit`, docs §12.55, §12.56); with them, `QML_v12m_GViewA`
 set_option linter.unusedSectionVars false
 
-variable [ModalSys] [ModalSys.NoArrowWit]
+variable [ModalSys]
 
 open BArrow
 
@@ -165,13 +165,10 @@ theorem SubE.sim_ren_eta' {Δ : Ctx} {v w : VarSymb} {T U : VarType} (h : Δ.ref
 
 section ViewTuple
 
--- The view tuples pull back `◇` views whose content is `z.dia`: `Opt` off (strong 4 with `◇⁰`
--- is 4d, docs §12.53).  The network above needs only `atShift` and `projs`.
-variable [ModalSys.NoOpt]
-
 /-- Every declared address of a world language's `◇` view has one level step. -/
 theorem levels_diaIn_ctxOf {Γ : Ctx} [hf : Γ.Flat] {x : VarSymb}
-    {X : VarType} (hx : Γ.ref x = some (.VTypeDia X)) :
+    {X : VarType} (hx : Γ.ref x = some (.VTypeDia X))
+    (hk : ModalSys.keepOpt = false := by keepopt_off) :
     ∀ v T, v.lastProj = false → Γ.diaIn x v = some T → Step.levels v.path = 1 := by
   intro v T _ hv
   have one : ∀ (u : VarSymb) (s : Step), PPath u.path → s.isProj = false →
@@ -182,7 +179,7 @@ theorem levels_diaIn_ctxOf {Γ : Ctx} [hf : Γ.Flat] {x : VarSymb}
   match v, hv with
   | .step u .at, hv =>
       have := (Ctx.diaIn_at hv).1
-      rw [show ModalSys.keepOpt = false by keepopt_off] at this
+      rw [hk] at this
       cases this
   | .step u .dia, hv =>
       obtain ⟨-, rfl, -⟩ := Ctx.diaIn_dia hv
@@ -196,11 +193,12 @@ theorem levels_diaIn_ctxOf {Γ : Ctx} [hf : Γ.Flat] {x : VarSymb}
 
 /-- The declared addresses of a `◇` view other than its content are the `□` view's. -/
 theorem diaIn_boxIn_of_ne {Γ : Ctx} {z v : VarSymb} {T : VarType} (hv : Γ.diaIn z v = some T)
-    (hvz : v ≠ .step z .dia) : Γ.boxIn v = some T := by
+    (hvz : v ≠ .step z .dia) (hk : ModalSys.keepOpt = false := by keepopt_off) :
+    Γ.boxIn v = some T := by
   match v, hv with
   | .step u .at, hv =>
       have := (Ctx.diaIn_at hv).1
-      rw [show ModalSys.keepOpt = false by keepopt_off] at this
+      rw [hk] at this
       cases this
   | .step u .dia, hv =>
       exact absurd (congrArg (VarSymb.step · Step.dia) (Ctx.diaIn_dia hv).2.1) hvz
@@ -214,11 +212,11 @@ theorem diaIn_boxIn_of_ne {Γ : Ctx} {z v : VarSymb} {T : VarType} (hv : Γ.diaI
 /-- The edge's entry at the content of a root lifted to a view tuple: the tuple's body. -/
 theorem at_keep_dia_viewTuple (hF : ModalSys.Four = true) {l : List Entry} {Δ : Ctx}
     (hle : (ctxOfE l).Le Δ) {z x : VarSymb} {Z : VarType}
-    (hz : (ctxOfE l).ref z = some (.VTypeDia Z)) (E : Subst σ Δ)
+    (hz : (ctxOfE l).ref z = some (.VTypeDia Z)) (hk : ModalSys.keepOpt = false) (E : Subst σ Δ)
     (hent : E.at (.step x .keep) =
-      .tm (Term.mono hle (GArrow.viewTuple (σ := σ) hF l z Z hz).2.2.2)) :
+      .tm (Term.mono hle (GArrow.viewTuple (σ := σ) hF l z Z hz hk).2.2.2)) :
     (E.dia (.step x .keep) z).at (.step (.step x .keep) .dia) =
-      .tm (.pair (Term.eta (.step z .dia) Z (Ctx.ref_diaIn_of (hle.ref hz)))
+      .tm (.pair (Term.eta (.step z .dia) Z (Ctx.ref_diaIn_of (hle.ref hz) hk))
         (itemsTm (σ := σ) (boxItems l) fun e he =>
           (hle.diaIn z).ref ((Ctx.le_boxIn_diaIn _ z).ref (boxItems_ref hF l e he))).2) := by
   rw [Subst.at_nonproj _ rfl]
@@ -233,11 +231,16 @@ theorem at_keep_dia_viewTuple (hF : ModalSys.Four = true) {l : List Entry} {Δ :
   rw [Term.mono_eta, Term.mono_mono]
   exact sig_pair rfl (mono_itemsTm _ _ _ _)
 
+-- The view tuples pull back `◇` views whose content is `z.dia`: `Opt` off here (with arrow
+-- witnesses, `QML_v12m_GViewA`; under `keepOpt`, `QML_v12m_GViewK`).
+variable [ModalSys.NoOpt]
+
 /-- ⭐**Keeping a pulled-back view term along a view tuple's edge gives it back.**  The edge's entry
     for the lifted root's kept item is the view tuple; read at the shifted pull-back, the edge sends
     `z.dia` and each item of the `□` view to its η-expansion, so the composite is the identity up to
     η. -/
-theorem subst_shift_pullS (hF : ModalSys.Four = true) {l l' : List Entry} {Δ : Ctx}
+theorem subst_shift_pullS [ModalSys.NoArrowWit] (hF : ModalSys.Four = true) {l l' : List Entry}
+    {Δ : Ctx}
     (hle : (ctxOfE l).Le Δ) {z x : VarSymb} {Z : VarType}
     (hz : (ctxOfE l).ref z = some (.VTypeDia Z))
     (hx : (ctxOfE l').ref x = some (.VTypeDia (.VTypeProd Z (itemsTy (boxItems l)))))
@@ -285,7 +288,7 @@ theorem subst_shift_pullS (hF : ModalSys.Four = true) {l l' : List Entry} {Δ : 
           show (x.ext [.dia, .fst]).shift 0 = (VarSymb.step (.step x .keep) .dia).ext [.fst] from
             rfl,
           Subst.at_ext_ppath _ _ _ (fun s hs => by rw [List.mem_singleton.mp hs]; rfl),
-          at_keep_dia_viewTuple hF hle hz E hent]
+          at_keep_dia_viewTuple hF hle hz (by keepopt_off) E hent]
         have hZ : Z = T := by
           obtain ⟨-, -, hv'⟩ := Ctx.diaIn_dia hv
           rw [hz] at hv'
@@ -307,7 +310,7 @@ theorem subst_shift_pullS (hF : ModalSys.Four = true) {l l' : List Entry} {Δ : 
             from rfl,
           shift_ext_ppath _ hq, show (VarSymb.step x .dia).shift 0 =
             VarSymb.step (.step x .keep) .dia from rfl,
-          Subst.at_ext_ppath _ _ _ hq, at_keep_dia_viewTuple hF hle hz E hent]
+          Subst.at_ext_ppath _ _ _ hq, at_keep_dia_viewTuple hF hle hz (by keepopt_off) E hent]
         change SubE.Sim T (.ren v) ((SubE.tm (itemsTm (σ := σ) (boxItems l) _).2).projs
           (itemPath _))
         rw [projs_itemsTm _ _ _ hlt]
@@ -376,7 +379,8 @@ theorem at_inner_boxTuple (hF : ModalSys.Four = true) {l : List Entry} {Δ : Ctx
       exact SubE.tm_of_sig (mono_itemsTm _ _ _ _)
 
 /-- ⭐**Keeping a pulled-back `□`-view term along a `□` view tuple's edge gives it back.** -/
-theorem subst_shift_pullBox (hF : ModalSys.Four = true) {l l' : List Entry} {Δ : Ctx}
+theorem subst_shift_pullBox [ModalSys.NoArrowWit] (hF : ModalSys.Four = true)
+    {l l' : List Entry} {Δ : Ctx}
     (hle : (ctxOfE l).Le Δ) {r : VarSymb}
     (hr : (ctxOfE l').ref r = some (.VTypeBox (itemsTy (boxItems l))))
     {ι : VarSymb → VarSymb} (E : Subst σ Δ) (hE : Subst.Ok (ctxOfE l').boxIn E)
@@ -470,7 +474,8 @@ variable [ModalSys.NoOpt]
     lifted to `η(z)` and `r` to the `□` view tuple, the kept view's substitution sends `x.dia`
     (shifted, `x.keep.dia`) to `η(z.dia)` and each component of `r`'s contents to the item's
     η-expansion, so the composite with the pull-back is the identity up to η. -/
-theorem subst_shift_pullD (hF : ModalSys.Four = true) {l l' : List Entry} {Δ : Ctx}
+theorem subst_shift_pullD [ModalSys.NoArrowWit] (hF : ModalSys.Four = true)
+    {l l' : List Entry} {Δ : Ctx}
     (hle : (ctxOfE l).Le Δ) {z x r : VarSymb} {Z : VarType}
     (hz : (ctxOfE l).ref z = some (.VTypeDia Z)) (hx : (ctxOfE l').ref x = some (.VTypeDia Z))
     (hr : (ctxOfE l').ref r = some (.VTypeBox (itemsTy (boxItems l))))
