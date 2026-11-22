@@ -89,7 +89,7 @@ theorem Ctx.Le.addWits {Δ Δ' : Ctx} (hle : Δ.Le Δ') :
   | [], _, _ => hle
   | (_, Y, u) :: R, hR, hR' => by
       have ih := Ctx.Le.addWits hle R hR.tail hR'.tail
-      refine ⟨fun v T hv => ih v T hv, fun z Z hz => ?_⟩
+      refine ⟨fun v T hv => ih v T hv, fun z Z hz => ?_, ih.home⟩
       change ((Δ'.addWits R).addWit u Y).wit z = some Z
       change ((Δ.addWits R).addWit u Y).wit z = some Z at hz
       rcases Ctx.addWit_wit hz with hz | ⟨rfl, rfl⟩

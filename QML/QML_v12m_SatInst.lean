@@ -15,7 +15,6 @@ namespace V12M
 
 variable [ModalSys]
 
-omit [ModalSys] in
 theorem Ctx.NoProjLast.of_insert {Γ : Ctx} {r : Root} {T : VarType}
     (h : (Γ.insert r T).NoProjLast) (hr : Γ (.root r) = none) : Γ.NoProjLast :=
   fun v U hv => h v U (Ctx.le_insert hr T v U hv)

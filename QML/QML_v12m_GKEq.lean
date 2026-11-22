@@ -298,9 +298,8 @@ theorem SlotOnly.ne_rt (h : SlotOnly Γ₀) :
     ∀ v U, Γ₀ v = some U → v ≠ .root (.bnd 0) → v.rt ≠ .bnd 0 :=
   fun v U hv hne he => by rw [h.2.1 v he hne] at hv; cases hv
 
-omit [ModalSys] in
 theorem SlotOnly.le (h : SlotOnly Γ₀) : Γ₀.Le (Γ₀.insert (.bnd 0) .Var) := by
-  refine ⟨fun v T hv => ?_, fun _ _ h => h⟩
+  refine ⟨fun v T hv => ?_, fun _ _ h => h, fun _ => Ctx.HomeRel.refl _⟩
   rw [Ctx.insert_apply]
   split_ifs with hvr hb
   · subst hvr; rw [h.1] at hv; exact hv

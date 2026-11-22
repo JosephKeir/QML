@@ -62,6 +62,7 @@ variable [ModalSys]
     `keepOpt` off) and no content declared there; otherwise nothing changes. -/
 def Ctx.addWit (Γ : Ctx) (u : ℕ) (X : VarType) : Ctx where
   ty := Γ.ty
+  home := Γ.home
   wit z := if ModalSys.Opt = true ∧ ModalSys.keepOpt = false ∧ z = .root (.free u) ∧
       Γ.ty (.step z .dia) = none then some X else Γ.wit z
   wit_dia z Z hz := by
@@ -101,7 +102,7 @@ theorem Ctx.addWit_off {Γ : Ctx} (u : ℕ) (X : VarType)
 
 theorem Ctx.le_addWit {Γ : Ctx} {u : ℕ} (hu : Γ.RootFresh (.free u)) (X : VarType) :
     Γ.Le (Γ.addWit u X) := by
-  refine ⟨fun _ _ hv => hv, fun y Y hy => ?_⟩
+  refine ⟨fun _ _ hv => hv, fun y Y hy => ?_, fun _ => Ctx.HomeRel.refl _⟩
   by_cases hrt : y.rt = .free u
   · rw [hu.wit y hrt] at hy; cases hy
   · rw [Ctx.addWit_wit_ne X hrt]; exact hy

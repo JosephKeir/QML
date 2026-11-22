@@ -1178,3 +1178,7 @@ x.keep under keepOpt needs collapse 0 ∘ shift 0 = id on terms), then the rest 
 - 2026-11-22: §12.65 D1-D5 AGREED (user). NO new B work without ◇⁰: Opt required for B (weak and
   strong); Opt-off B results stay until Opt-on B covers their cells (cleanup list). NEXT: stage 0
   (fields, no logic), on the user's go.
+- 2026-11-22: STAGE 0 PART 1 BUILT (uncommitted, strict green): Ctx.boxWit, Frame.conv (symm a
+  lemma), Ctx.home (no hop), Ctx.Le.home : upOn → HomeRel (HomeIncl level by level; ~100 sites),
+  ModalSys.upOn := B && Opt, upOn_false (optStage). D5 REVISED: de Bruijn entry indices, no hop
+  field (absolute count breaks weakening) — AGREED by user. NEXT: Env.up stack, Subst.home.

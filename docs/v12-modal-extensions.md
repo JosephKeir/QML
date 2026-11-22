@@ -22498,3 +22498,37 @@ all?": **no new B work without `◇⁰`.**
   clean-up, once the `Opt`-on B work covers the same cells.  The gate `upOn := B && Opt` is then
   the permanent B part of the gate, not a temporary scope.
 
+**§12.65, stage 0 part 1 built (2026-11-22, uncommitted; user: "Yes, start it").**  Strict build
+green (60 targets).
+* *`Ctx.boxWit`* (D3): the `□` view's witnesses in one function; `boxIn`'s `wit` is it.
+* *`Frame.conv`* (D4): a chosen way home under B, replacing `symm`'s `Nonempty`.  `Frame.symm`
+  is now a lemma.  The frames (canonical models, cone, cluster) give `conv`.
+* *`Ctx.home : Option Ctx`*, a recursive field with default `none`.
+  - `boxIn` and `diaIn` set it to `some Γ`; `insert`, `optIn`, `optInT`, `addWit` copy it.
+  - Root-level constructions (the coercion, `upTo`, entry-built contexts) have none.
+  - Four lemmas needed it: `Ctx.ext'` (auto-param), `upTo_eq_self` (`ctxOfW_home`),
+    `optInK_eq_of_opened`, `ctx_eq_of_le`.
+* *`Ctx.Le` gains `home : ModalSys.upOn = true → Ctx.HomeRel Γ Γ'`*, gated (D1).
+  - `HomeRel` reads only the two `home` fields (`HomeIncl`: declarations and witnesses, level by
+    level up the chain), so it passes through every home-copying operation definitionally.
+  - About 100 direct constructions got the component, mechanically.  Most are `HomeRel.refl`,
+    `h.home`, or `HomeIncl.some_iff` for views of an inclusion.
+  - `ModalSys.upOn := B && Opt` (`Symbols`).  `omit [ModalSys] in` removed where a lemma now
+    mentions `Le`.
+  - **Three inclusions are false once `⇑` reads homes:** `Ctx.boxIn_empty_le` (in BChild and in
+    LiftB) and `Ctx.Le.kView_addWit` (GAbs).  They use `ModalSys.upOn_false`, which holds today
+    because `Opt` excludes B (`optStage`).  When B with `Opt` is admitted (stage 4) they need
+    `upOn = false` as a hypothesis (clean-up list).
+* **(D5) revised: relative entry indices instead of an absolute hop count** (found while building;
+  agreed by the user, 2026-11-22).
+  - An absolute count breaks weakening.  "Home is home" needs `Γ ⊆ Γ.boxIn.up` (count `h` against
+    `h + 1`), and the closed formulas need `∅ ⊆ Γ` (count 0 against any).  But an inclusion
+    cannot rename entries made at one count into those of another.
+  - De Bruijn-style indices fix it.  An up view shifts every entry index of its home up by one,
+    and the new entries get index 0.  §12.52's clash stays resolved: the first child's entries
+    are at index 1 when the second child's are made at 0.
+  - `Ctx.Le` needs no count, so there is no `hop` field.  "Home is home" is a transport that
+    shifts the indices up one (a homomorphism like `ret`), as `φ°` always was once `φ` uses `⇑`.
+  - So `Step.up k i` takes the de Bruijn index `i`.
+* *Next in stage 0:* `Env.up` (the stack) and `Subst`'s home.
+

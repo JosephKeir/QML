@@ -146,7 +146,7 @@ def frame : Frame.{0, 0} σ where
   serial hD w := by
     obtain ⟨t, ⟨r⟩⟩ := N.frame.serial hD (c.base w)
     exact ⟨some t, ⟨r⟩⟩
-  symm h := flagElim hB h
+  conv h := flagElim hB h
   homeUnique _ := ⟨fun _ _ => rfl⟩
   side hV := fun a b => c.side hV a b
   side_inj _ {_ _ s s'} _ _ _ h := by

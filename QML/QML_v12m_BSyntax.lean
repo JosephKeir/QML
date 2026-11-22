@@ -130,6 +130,13 @@ def ctxOfW (W : ℕ → Bool) : List VarType → Ctx
   | A :: l => bif W l.length then (ctxOfW W l).addWit l.length A
       else (ctxOfW W l).insert (.free l.length) A
 
+/-- A world's context is a root context: no home (`⇑`, docs §12.65). -/
+theorem ctxOfW_home (W : ℕ → Bool) : ∀ l : List VarType, (ctxOfW W l).home = none
+  | [] => rfl
+  | A :: l => by
+      simp only [ctxOfW]
+      cases W l.length <;> exact ctxOfW_home W l
+
 /-- ⭐The context of a world whose own variables have the types `l`, newest first: no marks. -/
 abbrev ctxOf (l : List VarType) : Ctx := ctxOfW (fun _ => false) l
 
@@ -374,7 +381,7 @@ instance ctxOfW_flat {W : ℕ → Bool} (l : List VarType) : (ctxOfW W l).Flat :
 
 theorem ctxOfW_upTo_length {W : ℕ → Bool} (l : List VarType) :
     (ctxOfW W l).upTo l.length = ctxOfW W l := by
-  refine Ctx.upTo_eq_self ?_ ?_
+  refine Ctx.upTo_eq_self ?_ ?_ (ctxOfW_home W l)
   · intro v hv
     cases hc : ctxOfW W l v with
     | none => rfl

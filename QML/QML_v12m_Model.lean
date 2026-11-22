@@ -81,9 +81,12 @@ structure Frame (σ : Signature) extends Arrows.{u, v} σ where
   actual : W
   /-- Under D, every world has an arrow out. -/
   serial : ModalSys.D = true → ∀ w, ∃ v, Nonempty (R w v)
-  /-- Under B, every arrow has some arrow back.  Only existence: which arrow comes back, and
-      whether a round trip agrees with anything, is left open (`docs/v12-arrow-canonical.md` §6). -/
-  symm : ModalSys.B = true → ∀ {w v : W}, R w v → Nonempty (R v w)
+  /-- Under B, **a chosen way home** for every arrow (docs §12.52, §12.65 (D4)): what `⇑`'s back
+      entries are read along.  Every weak-B frame has one, by choice, so the plain language sees
+      only its existence (`Frame.symm`).  No law relates a round trip to anything
+      (`docs/v12-arrow-canonical.md` §6); `conv` of the identity arrow (T), of composites (4) and of
+      side arrows (5) get their laws with the systems that need them. -/
+  conv : ModalSys.B = true → ∀ {w v : W}, R w v → R v w
   /-- Under strong B, **the way home is unique**: at most one arrow between two worlds, so the value
       a round trip brings back is determined (`docs/v12-modal-extensions.md` §11.3).  Relational
       frames satisfy it outright. -/
@@ -126,6 +129,10 @@ structure Frame (σ : Signature) extends Arrows.{u, v} σ where
 namespace Frame
 
 variable {σ : Signature} (F : Frame.{u, v} σ)
+
+/-- Under B, every arrow has some arrow back: the chosen way home (`Frame.conv`). -/
+theorem symm (hB : ModalSys.B = true) {w v : F.W} (a : F.R w v) : Nonempty (F.R v w) :=
+  ⟨F.conv hB a⟩
 
 /-- The domain of a type at a world. -/
 def Dom : VarType → F.W → Type u

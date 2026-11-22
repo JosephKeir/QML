@@ -32,7 +32,6 @@ variable [ModalSys]
 
 namespace Ctx
 
-omit [ModalSys] in
 theorem le_of_eq {Γ Γ' : Ctx} (E : Γ = Γ') : Γ.Le Γ' := E ▸ Ctx.Le.refl Γ
 
 end Ctx

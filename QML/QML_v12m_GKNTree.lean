@@ -217,7 +217,8 @@ theorem _root_.V12M.Ctx.opened_self {Γ : Ctx} {κ : WitKind} {y : VarSymb} {X :
 theorem _root_.V12M.Ctx.optInK_le_of {Γ Ξ : Ctx} (h : Γ.Le Ξ) {κ : WitKind} {y : VarSymb}
     (ho : Ξ.Opened κ y) : (Γ.optInK κ y).Le Ξ := by
   obtain ⟨X, hX, hc⟩ := ho
-  refine ⟨fun v U hv => ?_, fun z Z hz => h.wit z Z (by rwa [Ctx.optInK_wit] at hz)⟩
+  refine ⟨fun v U hv => ?_, fun z Z hz => h.wit z Z (by rwa [Ctx.optInK_wit] at hz),
+    fun hU => by cases κ <;> exact h.home hU⟩
   cases κ with
   | arrow =>
       change Γ.optIn y v = some U at hv
@@ -805,7 +806,7 @@ theorem _root_.V12M.Ctx.inserts_root {Γ : Ctx} :
 
 theorem _root_.V12M.Ctx.insert_le_of {Δ Ξ : Ctx} (h : Δ.Le Ξ) {r : Root} {T : VarType}
     (hr : Ξ (.root r) = some T) : (Δ.insert r T).Le Ξ := by
-  refine ⟨fun v U hv => ?_, fun y X hy => h.wit y X hy⟩
+  refine ⟨fun v U hv => ?_, fun y X hy => h.wit y X hy, h.home⟩
   simp only [Ctx.insert] at hv
   split_ifs at hv with h₁ h₂
   · subst h₁

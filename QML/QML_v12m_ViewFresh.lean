@@ -279,7 +279,6 @@ theorem witDepth_diaIn {d : Root → ℕ} {Γ : Ctx} (h : LevelDepth d Γ) (x : 
     WitDepth (fun r => d r + 1) (Γ.diaIn x) :=
   witDepth_boxIn (Γ := Γ) h
 
-omit [ModalSys] in
 theorem witDepth_mono {d : Root → ℕ} {Γ Γ' : Ctx} (hle : Γ.Le Γ') (h : WitDepth d Γ') :
     WitDepth d Γ := fun y X hy => h y X (hle.wit y X hy)
 

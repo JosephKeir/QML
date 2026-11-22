@@ -34,7 +34,7 @@ noncomputable def frame (w₀ : World σ N₀) : Frame.{0, 0} σ where
   toArrows := arrows σ N₀
   actual := w₀
   serial := fun hD w => (exists_succ hD w).imp fun _ ha => ⟨R.of_acc ha⟩
-  symm := fun hB => (ModalSys.NoB.absurd hB).elim
+  conv := fun hB => (ModalSys.NoB.absurd hB).elim
   homeUnique := fun _ => ⟨fun _ _ => rfl⟩
   side := fun hV => (ModalSys.NoFive.absurdFive hV).elim
   side_inj := fun hV => (ModalSys.NoFive.absurdFive hV).elim

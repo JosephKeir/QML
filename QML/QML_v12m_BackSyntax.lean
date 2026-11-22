@@ -1257,7 +1257,6 @@ section Body
 
 variable {σ : Signature} {V : Ctx} [V.NoSlots]
 
-omit [ModalSys] in
 theorem body_le (T : VarType) : V.Le (V.insert (.bnd 0) T) :=
   Ctx.le_insert (Ctx.NoSlots.slots (Γ := V)).root T
 

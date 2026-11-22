@@ -258,11 +258,9 @@ variable {V : Ctx} [V.NoSlots] {X Y : VarType}
 /-- Two slots. -/
 abbrev twoCtx (V : Ctx) (X Y : VarType) : Ctx := (V.insert (.bnd 0) X).insert (.bnd 1) Y
 
-omit [ModalSys] in
 theorem two_le_one : (V.insert (.bnd 0) X).Le (twoCtx V X Y) :=
   Ctx.le_insert ((Ctx.NoSlots.slots (Γ := V)).insert X).root Y
 
-omit [ModalSys] in
 theorem two_le : V.Le (twoCtx V X Y) := (body_le X).trans two_le_one
 
 theorem two_ref : (twoCtx V X Y).ref (.root (.bnd 0)) = some X :=

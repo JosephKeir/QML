@@ -386,7 +386,7 @@ section Pair
 
 variable {V : Ctx} [V.NoSlots]
 
-omit [ModalSys] [ModalSys.NoFour] in
+omit [ModalSys.NoFour] in
 /-- The view with two slots for a paired item's components. -/
 theorem pair_le (X Y : VarType) :
     V.Le ((V.insert (.bnd 0) (.VTypeBox X)).insert (.bnd 1) (.VTypeBox Y)) :=

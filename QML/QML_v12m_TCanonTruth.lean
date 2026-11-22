@@ -207,7 +207,6 @@ theorem relSat_canonO : ∀ {Γ : Ctx} {n : ℕ} (ρ : Rel σ Γ n) {w : World �
         (fun k => by cases k using Fin.cases <;> simp [h0, hts]), Spine.ofFn_cons]
       rfl
 
-omit [ModalSys] in
 /-- With a witness's content declared, its view sits inside the context. -/
 theorem optIn_le_of_declared {Γ : Ctx} {y : VarSymb} {X : VarType} (hy : Γ.wit y = some X)
     (hd : Γ (.step y .dia) = some X) : (Γ.optIn y).Le Γ :=

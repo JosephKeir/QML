@@ -34,12 +34,10 @@ theorem optIns_wit (Γ : Ctx) : ∀ (L : List VarSymb) (y : VarSymb),
   | [], _ => rfl
   | _ :: L, y => optIns_wit Γ L y
 
-omit [ModalSys] in
 theorem le_optIns (Γ : Ctx) : ∀ L : List VarSymb, Γ.Le (Γ.optIns L)
   | [] => Le.refl Γ
   | y :: L => (le_optIns Γ L).trans (le_optIn _ y)
 
-omit [ModalSys] in
 theorem Le.optIns {Γ Γ' : Ctx} (h : Γ.Le Γ') : ∀ L : List VarSymb, (Γ.optIns L).Le (Γ'.optIns L)
   | [] => h
   | y :: L => (Le.optIns h L).optIn y
@@ -58,7 +56,6 @@ theorem optIns_content {Γ : Ctx} : ∀ {L : List VarSymb} {y : VarSymb} {X : Va
         rw [optIn_ne hne]
         exact optIns_content ((List.mem_cons.mp hy).resolve_left hz) hw
 
-omit [ModalSys] in
 /-- Opening a list stays inside any context that keeps the witnesses and declares the contents of
     those it opens. -/
 theorem optIns_le_of {Γ Δ : Ctx} (h : Γ.Le Δ) :
@@ -67,7 +64,8 @@ theorem optIns_le_of {Γ Δ : Ctx} (h : Γ.Le Δ) :
   | [], _ => h
   | y :: L, hL => by
       have ih := optIns_le_of h (L := L) fun z hz => hL z (List.mem_cons_of_mem _ hz)
-      refine ⟨fun v T hv => ?_, fun z X hz => h.wit z X ((optIns_wit Γ (y :: L) z).symm.trans hz)⟩
+      refine ⟨fun v T hv => ?_,
+        fun z X hz => h.wit z X ((optIns_wit Γ (y :: L) z).symm.trans hz), ih.home⟩
       change (Γ.optIns L).optIn y v = some T at hv
       by_cases hc : v = .step y .dia
       · subst hc
@@ -80,7 +78,6 @@ theorem optIns_le_of {Γ Δ : Ctx} (h : Γ.Le Δ) :
       · rw [optIn_ne hc] at hv
         exact ih _ _ hv
 
-omit [ModalSys] in
 /-- ⭐Opening depends on the list only as a set: more witnesses opened, in a larger context, is
     larger. -/
 theorem optIns_le {Γ Γ' : Ctx} (h : Γ.Le Γ') {L L' : List VarSymb} (hL : ∀ y ∈ L, y ∈ L') :

@@ -103,7 +103,7 @@ noncomputable def ogframe : Frame.{0, 0} σ where
   toArrows := garrows hF M₀
   actual := groot hF M₀
   serial := fun hD s => gserial hM₀ hD s
-  symm := fun hB => (og_absurd hO (ModalSys.noOpt_of_B hB)).elim
+  conv := fun hB => (og_absurd hO (ModalSys.noOpt_of_B hB)).elim
   homeUnique := fun _ => ⟨fun _ _ => rfl⟩
   side := fun hV => (og_absurd hO (ModalSys.noOpt_of_Five hV)).elim
   side_inj := fun hV => (og_absurd hO (ModalSys.noOpt_of_Five hV)).elim

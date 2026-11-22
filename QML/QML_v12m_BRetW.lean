@@ -557,7 +557,7 @@ section PairS
 
 variable {V : Ctx} [V.NoSlots]
 
-omit [ModalSys] [ModalSys.NoFour] in
+omit [ModalSys.NoFour] in
 /-- The view with the object's slot and a companion's. -/
 theorem pairS_le (T : VarType) (B : VarType) :
     V.Le ((V.insert (.bnd 0) T).insert (.bnd 1) (.VTypeBox B)) :=

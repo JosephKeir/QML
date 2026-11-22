@@ -54,7 +54,6 @@ theorem SubE.comp_ren {σ : Signature} {ι₂ : VarSymb → VarSymb} {Δ₁ Δ�
     (SubE.ren w : SubE σ Δ₁).comp θ₂ hθ₂ hc₂ = θ₂.at w :=
   rfl
 
-omit [ModalSys] in
 theorem Ctx.SlotsFrom.of_le {Γ Γ₁ : Ctx} {d : ℕ} (h : Γ.Le Γ₁) (hs : Γ₁.SlotsFrom d) :
     Γ.SlotsFrom d := by
   refine ⟨fun v n hv hn => ?_, fun y n hy hn => ?_⟩

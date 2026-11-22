@@ -339,7 +339,8 @@ section Generic
 variable {σ : Signature} {T K : VarType}
 
 theorem Ctx.boxIn_empty_le : Ctx.empty.boxIn.Le Ctx.empty := by
-  refine ⟨fun v U h => ?_, fun y X h => ?_⟩
+  refine ⟨fun v U h => ?_, fun y X h => ?_,
+    fun hU => absurd hU (by rw [ModalSys.upOn_false]; decide)⟩
   swap
   · have := (Ctx.boxIn_wit.mp h).2.2
     rw [Ctx.ref_empty] at this

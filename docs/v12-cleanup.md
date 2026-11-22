@@ -37,6 +37,11 @@ with `⇑`/B, §12.61-12.62), K5/KD5 and the single-lift flags (`docs/claude-mem
   dissolves.
 * Unused bits, temporary flags and scope classes generally (roadmap).
 
+* **`ModalSys.upOn_false`** (§12.65 stage 0).  It discharges the home component of three
+  inclusions false with `⇑` (`Ctx.boxIn_empty_le` twice, `Ctx.Le.kView_addWit`).  When B with
+  `Opt` is admitted they take `upOn = false` as a hypothesis, and `upOn_false` goes.
+  `Ctx.boxIn_empty_le` exists twice (BChild, LiftB): merge.
+
 ## 3. The sequent calculi (`GK`, `GKN`)
 
 * **Retire the GK route to `GKN`:** `GK.toGKN`, `GK.toGKN_root`, `GKN.ofProof` (GKNEmbed) and

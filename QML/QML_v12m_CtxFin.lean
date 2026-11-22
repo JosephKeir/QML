@@ -58,7 +58,6 @@ namespace Ctx
 /-- ⭐`Γ` declares finitely many addresses. -/
 def Fin (Γ : Ctx) : Prop := {v | (Γ v).isSome}.Finite
 
-omit [ModalSys] in
 theorem Fin.mono {Γ Γ' : Ctx} (h : Γ.Le Γ') (h' : Γ'.Fin) : Γ.Fin := by
   refine h'.subset fun v hv => ?_
   obtain ⟨T, hT⟩ := Option.isSome_iff_exists.mp hv

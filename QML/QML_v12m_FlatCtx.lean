@@ -116,7 +116,7 @@ theorem upTo_ref (Γ : Ctx) (k : ℕ) :
         rfl
 
 theorem upTo_le (Γ : Ctx) (k : ℕ) : (Γ.upTo k).Le Γ := by
-  refine ⟨fun v T hv => ?_, fun y X hy => ?_⟩
+  refine ⟨fun v T hv => ?_, fun y X hy => ?_, fun _ => trivial⟩
   · rw [upTo_apply] at hv
     split_ifs at hv
     exact hv
@@ -125,7 +125,7 @@ theorem upTo_le (Γ : Ctx) (k : ℕ) : (Γ.upTo k).Le Γ := by
     exact hy
 
 theorem upTo_mono (Γ : Ctx) (h : k ≤ k') : (Γ.upTo k).Le (Γ.upTo k') := by
-  refine ⟨fun v T hv => ?_, fun y X hy => ?_⟩
+  refine ⟨fun v T hv => ?_, fun y X hy => ?_, fun _ => trivial⟩
   · rw [upTo_apply] at hv ⊢
     split_ifs at hv with hb
     rw [if_pos (hb.mono h)]
@@ -136,7 +136,7 @@ theorem upTo_mono (Γ : Ctx) (h : k ≤ k') : (Γ.upTo k).Le (Γ.upTo k') := by
     exact hy
 
 theorem Le.upTo (h : Γ.Le Γ') (k : ℕ) : (Γ.upTo k).Le (Γ'.upTo k) := by
-  refine ⟨fun v T hv => ?_, fun y X hy => ?_⟩
+  refine ⟨fun v T hv => ?_, fun y X hy => ?_, fun _ => trivial⟩
   · rw [upTo_apply] at hv ⊢
     split_ifs at hv with hb
     rw [if_pos hb]
@@ -161,8 +161,9 @@ theorem upTo_upTo (Γ : Ctx) (k k' : ℕ) : (Γ.upTo k).upTo k' = Γ.upTo (min k
 
 /-- Nothing is at or above `k`: the initial part is the whole context. -/
 theorem upTo_eq_self (h : ∀ v, ¬ v.rt.Below k → Γ v = none)
-    (hw : ∀ y, ¬ y.rt.Below k → Γ.wit y = none) : Γ.upTo k = Γ := by
-  refine Ctx.ext' (funext fun v => ?_) (funext fun y => ?_)
+    (hw : ∀ y, ¬ y.rt.Below k → Γ.wit y = none) (hh : Γ.home = none := by rfl) :
+    Γ.upTo k = Γ := by
+  refine Ctx.ext' (funext fun v => ?_) (funext fun y => ?_) hh.symm
   · change (if v.rt.Below k then Γ v else none) = Γ v
     split_ifs with hb
     · rfl

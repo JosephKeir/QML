@@ -168,7 +168,7 @@ theorem _root_.V12M.Ctx.OptEffA.mono {Γ Γ' : Ctx} (h : Γ.Le Γ') {L : List Va
 theorem _root_.V12M.Ctx.le_boxIn_optIn_diaIn {Γ : Ctx} {z : VarSymb} {X : VarType}
     (hO : ModalSys.Opt = true) (hz : Γ.ref z = some (.VTypeDia X))
     (hk : ModalSys.keepOpt = false) : (Γ.boxIn.optIn z).Le (Γ.diaIn z) := by
-  refine ⟨fun v T hv => ?_, fun _ _ hy => hy⟩
+  refine ⟨fun v T hv => ?_, fun _ _ hy => hy, fun _ => Ctx.HomeIncl.refl Γ⟩
   by_cases hc : v = .step z .dia
   · subst hc
     rw [Ctx.optIn_content (Ctx.boxIn_wit.mpr ⟨hO, hk, hz⟩)] at hv

@@ -96,7 +96,6 @@ def WFF.linkxBox {Γ : Ctx} {d : ℕ} (y : VarSymb) (hy : ∃ Y, Γ.ref y = some
     (Φ : WFF σ ((Γ.diaIn y).insert (.bnd d) D.ty) (d + 1)) : WFF σ Γ d :=
   WFF.neg (.linkx hV hN y hy t (WFF.neg Φ))
 
-omit [ModalSys] in
 theorem Ctx.RootFresh.of_le {Γ Γ' : Ctx} {r : Root} (hle : Γ.Le Γ') (h : Γ'.RootFresh r) :
     Γ.RootFresh r := by
   refine ⟨fun v hv => ?_, fun y hy => ?_⟩
