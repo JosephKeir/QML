@@ -169,6 +169,15 @@ theorem TMap.fresh {Γ₀ : Ctx} {g : Lab → ℕ → ℕ} {D D' : Tree} (hm : T
     obtain ⟨b₀, hb₀, he₀⟩ := hm.names b hb
     exact hr.births b₀ hb₀ (he₀.trans he)⟩
 
+/-- Reachable nodes go to reachable nodes. -/
+theorem TMap.reach {Γ₀ : Ctx} {g : Lab → ℕ → ℕ} {D D' : Tree} (hm : TMap Γ₀ g D D') {τ : Lab}
+    (hr : D.Reach τ) : D'.Reach (lmap g τ) :=
+  Tree.reach_map (lmap g) rfl (fun j ρ he hr' => by
+    obtain ⟨e, he'⟩ := Option.ne_none_iff_exists'.mp he
+    obtain ⟨e', h', _⟩ := hm.edge _ e he'
+    exact Tree.reach_cons hr' (by rw [show g ρ j :: lmap g ρ = lmap g (j :: ρ) from rfl, h']
+                                  exact Option.some_ne_none _)) τ hr
+
 /-- A birth on both sides. -/
 theorem TMap.addBirth {Γ₀ : Ctx} {g : Lab → ℕ → ℕ} {D D' : Tree} (hm : TMap Γ₀ g D D')
     {u : ℕ} (hu : D.Fresh Γ₀ (.free u)) (τ : Lab) (T : VarType) :
@@ -335,6 +344,15 @@ theorem GKN.relabel {n : ℕ} {Γ₀ : Ctx} (hs0 : Γ₀.SlotsFrom 0) {D : Tree}
           (cons_sub (LF.mono_mono_eq _ rfl _ _ _ _)
             (relabel_mono_sub (h₁ := hm₁.le) hΔ fun _ _ => rfl))
           (relabel_mono_sub hΘ fun _ _ => rfl))
+  | @exist n D Δ Θ τ hr hs T k u hu _ ih =>
+      intro g D' hm Δ' Θ' hΔ hΘ
+      have hs' := Tree.ctxAt_slots hs0 hm.ok (lmap g τ)
+      have hu' := hm.fresh hu
+      refine .exist (lmap g τ) (hm.reach hr) hs' (k.mono (hm.le τ)) u hu'
+        (ih g D' hm _ _ (cons_sub ?_ hΔ) hΘ)
+      rw [← ExistKind.hyp_mono (hm.le τ) k u (hu.at τ) (hu'.at _),
+        ← WFF.mono_bindFree (hm.le τ) (hu.at τ) (hu'.at _) hs hs' T]
+      rfl
   | ref τ t _ ih =>
       intro g D' hm Δ' Θ' hΔ hΘ
       exact .ref (lmap g τ) (Term.mono (hm.le τ) t)

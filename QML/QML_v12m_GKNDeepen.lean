@@ -258,6 +258,35 @@ theorem ctx (ds : DSetup Γ₀ τ k i k' g S S') (hS : S.OK Γ₀) :
           simp only [Tree.ctxAt]
           exact Ctx.optInsK_le_of _ (Ctx.inserts_le_of _ hv hb') hO'
 
+/-- Reachable nodes go to reachable nodes: the moved edge goes through the new node under
+    `i :: τ`, the others map to edges. -/
+theorem reach (ds : DSetup Γ₀ τ k i k' g S S') {ν : Lab} (hr : S.Reach ν) :
+    S'.Reach (dmap τ k i k' g ν) :=
+  Tree.reach_map (dmap τ k i k' g) rfl (fun j ρ he hr' => by
+    obtain ⟨e, he'⟩ := Option.ne_none_iff_exists'.mp he
+    by_cases hc : j :: ρ = k :: τ
+    · obtain ⟨rfl, rfl⟩ := List.cons.inj hc
+      have hni : i :: ρ ≠ j :: ρ := fun e => ds.hik (List.cons.inj e).1
+      have hi' := dmap_cons (k := j) (i := i) (k' := k') (g := g) hni
+      rw [dmap_c]
+      refine Tree.reach_cons (Tree.reach_cons hr' ?_) ?_
+      · obtain ⟨ei, hei⟩ := Option.ne_none_iff_exists'.mp ds.hi
+        obtain ⟨e', h', _⟩ := ds.edge_off _ ei hei (fun h => hni
+          (List.IsSuffix.eq_of_length h rfl).symm)
+        rw [← hi', h']
+        exact Option.some_ne_none _
+      · rw [← dmap_c, ds.edge_c e he']
+        exact Option.some_ne_none _
+    · refine (dmap_cons hc).symm ▸ Tree.reach_cons hr' ?_
+      rw [← dmap_cons hc]
+      by_cases hu : (k :: τ) <:+ (j :: ρ)
+      · rw [ds.edge_under j ρ e he'
+          ((List.suffix_cons_iff.mp hu).resolve_left fun e => hc e.symm)]
+        exact Option.some_ne_none _
+      · obtain ⟨e', h', _⟩ := ds.edge_off _ e he' hu
+        rw [h']
+        exact Option.some_ne_none _) ν hr
+
 end DSetup
 
 
@@ -1089,6 +1118,35 @@ theorem deepen {σ : Signature} {Γ₀ : Ctx} (hT : ModalSys.T = false) (h0 : Γ
           exact LF.mono_mono_eq φ rfl _ _ _ _
         obtain ⟨m, d⟩ := ih hS₂ ds₂ _ _ (cons_sub e₁ (hsub hΔ)) (hsub hΘ)
         exact ⟨m + 1, .exL _ hs' u T hu' hle' hm' d⟩
+  | @exist n D Δ Θ ν hr hs T K u hu _ ih =>
+      intro hS τ k a k' g S' ds Δ' Θ' hΔ hΘ
+      cases K with
+      | real hT' => exact absurd hT' (by rw [hT]; decide)
+      | nec hT' => exact absurd hT' (by rw [hT]; decide)
+      | poss hDS =>
+      have hs' := Tree.ctxAt_slots h0 ds.ok (dmap τ k a k' g ν)
+      have hu' := ds.fresh hu
+      have e₁ : ds.lf h0 hS ⟨ν, .ex _ (WFF.bindFree u (hu.at ν) hs _
+          ((ExistKind.poss hDS).hyp u (hu.at ν)))⟩ =
+          ⟨dmap τ k a k' g ν, .ex _ (WFF.bindFree u (hu'.at _) hs' _
+            ((ExistKind.poss (σ := σ) (Γ := S'.ctxAt Γ₀ (dmap τ k a k' g ν)) hDS).hyp u
+              (hu'.at _)))⟩ := by
+        by_cases hu₀ : (k :: τ) <:+ ν
+        · have C := (ds.ctx hS ν).2 hu₀
+          haveI : (D.ctxAt Γ₀ ν).NoSlots := ⟨hs⟩
+          haveI : (S'.ctxAt Γ₀ (dmap τ k a k' g ν)).NoSlots := ⟨hs'⟩
+          have e : (ExistKind.poss (σ := σ) (Γ := S'.ctxAt Γ₀ (dmap τ k a k' g ν)) hDS).hyp u
+              (hu'.at _) = WFF.shift (C.insert (hu.at ν) _) (hs.insertFree u _)
+                ((ExistKind.poss hDS).hyp u (hu.at ν)) := rfl
+          rw [ds.lf_mk, ds.F_under h0 hS hu₀, e]
+          exact congrArg (fun φ => (⟨dmap τ k a k' g ν, WFF.ex _ φ⟩ : LF σ Γ₀ S'))
+            (WFF.shift_bindFree C (hu.at ν) (hu'.at _) _ _)
+        · have L := (ds.ctx hS ν).1 hu₀
+          rw [ds.lf_mk, ds.F_off h0 hS hu₀]
+          exact congrArg (fun φ => (⟨dmap τ k a k' g ν, WFF.ex _ φ⟩ : LF σ Γ₀ S'))
+            (WFF.mono_bindFree L (hu.at ν) (hu'.at _) hs hs' _ _)
+      obtain ⟨m, d⟩ := ih hS ds _ _ (cons_sub e₁ hΔ) hΘ
+      exact ⟨m + 1, .exist _ (ds.reach hr) hs' (.poss hDS) u hu' d⟩
   | @boxR n D Δ Θ ν i φ hv hle h _ ih =>
       intro hS τ k a k' g S' ds Δ' Θ' hΔ hΘ
       obtain ⟨i', hv'⟩ := exists_vacant (dmap τ k a k' g ν) S' Δ' Θ'

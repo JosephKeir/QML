@@ -1056,6 +1056,36 @@ theorem diaIter_le_below {Γ₀ : Ctx} {D : Tree} (h : D.OK Γ₀) {τ ν : Lab}
 
 end Tree
 
+/-! ## Reachable nodes -/
+
+/-- Every node on the branch to `τ` has an edge into it. -/
+def Tree.Reach (D : Tree) (τ : Lab) : Prop := ∀ k ρ, (k :: ρ) <:+ τ → D.edge (k :: ρ) ≠ none
+
+theorem Tree.reach_nil (D : Tree) : D.Reach [] := fun _ _ h => by
+  have := h.length_le
+  simp at this
+
+theorem Tree.reach_cons {D : Tree} {ρ : Lab} {j : ℕ} (hr : D.Reach ρ)
+    (he : D.edge (j :: ρ) ≠ none) : D.Reach (j :: ρ) := fun k ρ' h => by
+  rcases List.suffix_cons_iff.mp h with e | h
+  · rw [e]; exact he
+  · exact hr k ρ' h
+
+theorem Tree.Reach.tail {D : Tree} {j : ℕ} {ρ : Lab} (h : D.Reach (j :: ρ)) : D.Reach ρ :=
+  fun k ρ' h' => h k ρ' (h'.trans (List.suffix_cons j ρ))
+
+theorem Tree.Reach.edge {D : Tree} {j : ℕ} {ρ : Lab} (h : D.Reach (j :: ρ)) :
+    D.edge (j :: ρ) ≠ none :=
+  h j ρ (List.suffix_refl _)
+
+/-- ⭐**Reachability along a label map** whose image of each edge is reachable once its
+    parent's image is. -/
+theorem Tree.reach_map {D D' : Tree} (m : Lab → Lab) (h0 : m [] = [])
+    (hstep : ∀ j ρ, D.edge (j :: ρ) ≠ none → D'.Reach (m ρ) → D'.Reach (m (j :: ρ))) :
+    ∀ τ, D.Reach τ → D'.Reach (m τ)
+  | [], _ => by rw [h0]; exact Tree.reach_nil D'
+  | j :: ρ, h => hstep j ρ h.edge (Tree.reach_map m h0 hstep ρ h.tail)
+
 end GKN
 
 end V12M

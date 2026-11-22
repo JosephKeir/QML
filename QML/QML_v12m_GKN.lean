@@ -22,6 +22,9 @@ formulas **at nodes**, `⟨τ, φ⟩` with `φ` over `D.ctxAt Γ₀ τ` (docs §
   `◇_x θ = ◇ ◇⁰_x θ`, puts `◇⁰_x θ` on the right at **any** child (`GK`'s folds).
 * ⭐With T (and so `Opt`): `TL` and `diaT`, local at a node as in `GK` (the collapse onto the
   node, `WFF.collapse`).
+* ⭐Strong D and strong T (docs §12.63): `exist` adds an existence formula `∃c:T. k c`
+  (`ExistKind`: strong D's `◇_c⊤`, strong T's realisation, NecT's value) on the left at a
+  reachable node, as `ref` adds `t ≡ t`; `exL` then names the object.
   A rule moving a formula into a child takes the inclusion of the parent's view in the child's
   context as an argument (a proposition, so any proof will do); `Tree` lemmas supply it.
 * Height-bounded, G3-style (principal formulas stay), as `GK`.
@@ -73,6 +76,133 @@ theorem _root_.V12M.WFF.fold_mono (hO : ModalSys.Opt = true) {Γ Γ' : Ctx} (h :
   unfold WFF.fold
   change _ = WFF.optx hO .arrow x _ (WFF.mono (h.boxIn.optInK .arrow x) _)
   rw [WFF.mono_mono, WFF.mono_mono]
+
+/-- ⭐**The existence rules' hypotheses** (strong D and strong T, docs §12.63), for a birth of
+    type `T`: strong D's possible object with a nonempty extent (`◇𝟙`), strong T's possible object
+    realised here by `t` (`◇A`, `WFF.realHyp`) and NecT's necessary object with value `t` here
+    (`□A`, `WFF.necHyp`).  Indexed by the birth's type, so that its transports keep it. -/
+inductive ExistKind (σ : Signature) (Γ : Ctx) : VarType → Type where
+  | poss (hDS : ModalSys.DStrongW = true) : ExistKind σ Γ (.VTypeDia .VTypeOne)
+  | real (hT : ModalSys.T = true) (hS : ModalSys.TStrongW = true) (hO : ModalSys.Opt = true)
+      (A : VarType) {a : Ann A} (t : Term σ Γ A a) : ExistKind σ Γ (.VTypeDia A)
+  | nec (hT : ModalSys.T = true) (hS : ModalSys.TStrong = true) (hO : ModalSys.Opt = true)
+      (A : VarType) {a : Ann A} (t : Term σ Γ A a) : ExistKind σ Γ (.VTypeBox A)
+
+/-- The hypothesis for the fresh root `c`, in the context with `c` inserted. -/
+def ExistKind.hyp {Γ : Ctx} : {T : VarType} → ExistKind σ Γ T → (c : ℕ) →
+    Γ.RootFresh (.free c) → WFF σ (Γ.insert (.free c) T) 0
+  | _, .poss _, c, _ =>
+      .dia (.root (.free c)) ⟨.VTypeOne, Ctx.ref_insert_root Γ (.free c) _⟩ .top
+  | _, .real hT _ hO A t, c, hc =>
+      .optx hO .ident (.root (.free c))
+        ⟨A, Ctx.witT_of hT hO (Ctx.ref_insert_root Γ (.free c) (.VTypeDia A))⟩
+        (eqH hO A (Term.eta (.step (.root (.free c)) .at) A (Ctx.ref_optInT_content
+          (Ctx.witT_of hT hO (Ctx.ref_insert_root Γ (.free c) (.VTypeDia A)))))
+          (Term.mono (Ctx.le_optInT _ _) (Term.weaken hc.root (.VTypeDia A) t)))
+  | _, .nec hT _ hO A t, c, hc =>
+      WFF.necHyp hT hO (.root (.free c)) (Ctx.ref_insert_root Γ (.free c) (.VTypeBox A))
+        (Term.weaken hc.root (.VTypeBox A) t)
+
+/-- A kind weakened into a larger context. -/
+def ExistKind.mono {Γ Γ' : Ctx} (h : Γ.Le Γ') : {T : VarType} → ExistKind σ Γ T →
+    ExistKind σ Γ' T
+  | _, .poss hDS => .poss hDS
+  | _, .real hT hS hO A t => .real hT hS hO A (Term.mono h t)
+  | _, .nec hT hS hO A t => .nec hT hS hO A (Term.mono h t)
+
+/-- A kind under a substitution. -/
+def ExistKind.subst {ι : VarSymb → VarSymb} {Γ Δ : Ctx} (θ : Subst σ Δ) (hθ : Subst.Ok Γ θ)
+    (hc : Subst.Coh ι Γ θ) : {T : VarType} → ExistKind σ Γ T → ExistKind σ Δ T
+  | _, .poss hDS => .poss hDS
+  | _, .real hT hS hO A t => .real hT hS hO A (Term.subst ι θ hθ hc t)
+  | _, .nec hT hS hO A t => .nec hT hS hO A (Term.subst ι θ hθ hc t)
+
+/-- `◇_x ⊤` depends on its witness only. -/
+theorem _root_.V12M.WFF.dia_top_congr {Γ : Ctx} {x x' : VarSymb} (e : x = x')
+    (hx : ∃ X, Γ.ref x = some (.VTypeDia X)) (hx' : ∃ X, Γ.ref x' = some (.VTypeDia X)) :
+    (WFF.dia x hx .top : WFF σ Γ 0) = .dia x' hx' .top := by
+  subst e
+  rfl
+
+/-- ⭐**The hypothesis is closed under substitution**, the fresh root renamed to a fresh one by its
+    η-expansion (`Subst.renameTm`): strong T's by `WFF.subst_realHyp_renameTm` and
+    `subst_necHyp_renameTm`, strong D's at the witness. -/
+theorem ExistKind.subst_hyp {ι : VarSymb → VarSymb} {Γ Δ : Ctx} (θ : Subst σ Δ)
+    (hθ : Subst.Ok Γ θ) (hc : Subst.Coh ι Γ θ) (hΓ : Γ.SlotsFrom 0) (hΔ : Δ.SlotsFrom 0)
+    {u u' : ℕ} (hu : Γ.RootFresh (.free u)) (hu' : Δ.RootFresh (.free u')) {T : VarType}
+    (k : ExistKind σ Γ T) :
+    WFF.subst (Subst.renameTmIdx σ ι u u' T hu'.root) (θ.renameTm u u' T hu'.root)
+        (Subst.ok_renameTm hθ T hu'.root) (Subst.coh_renameTm hθ hc hu T hu'.root)
+        (hΓ.insertFree u T) (hΔ.insertFree u' T) (k.hyp u hu) =
+      (k.subst θ hθ hc).hyp u' hu' := by
+  cases k with
+  | poss hDS =>
+      have hidx : ((θ.renameTm u u' (.VTypeDia .VTypeOne) hu'.root).at
+          (.root (.free u))).idxAlong [] = .root (.free u') := by
+        rw [Subst.at_renameTm_root]
+        rfl
+      exact WFF.dia_top_congr ((Subst.coh_renameTm hθ hc hu (.VTypeDia .VTypeOne) hu'.root _ _
+        (Ctx.ref_insert_root Γ (.free u) _) []).symm.trans hidx) _ _
+  | real hT hS hO A t =>
+      rw [show (ExistKind.real hT hS hO A t).hyp u hu = WFF.realHyp hT (.root (.free u))
+          (Ctx.ref_insert_root Γ (.free u) (.VTypeDia A)) (Term.weaken hu.root (.VTypeDia A) t)
+          from (WFF.realHyp_opt hT hO _ _ _).symm,
+        show ((ExistKind.real hT hS hO A t).subst θ hθ hc).hyp u' hu' = WFF.realHyp hT
+          (.root (.free u')) (Ctx.ref_insert_root Δ (.free u') (.VTypeDia A))
+          (Term.weaken hu'.root (.VTypeDia A) (Term.subst ι θ hθ hc t))
+          from (WFF.realHyp_opt hT hO _ _ _).symm]
+      exact WFF.subst_realHyp_renameTm hT θ hθ hc hΓ hΔ hu hu' t
+  | nec hT hS hO A t => exact WFF.subst_necHyp_renameTm hT hO θ hθ hc hΓ hΔ hu hu' t
+
+/-- A kind collapsed (T). -/
+def ExistKind.collapse {j : ℕ} {Γ₁ Γ₂ : Ctx} (h : Ctx.Collapses j Γ₁ Γ₂) :
+    {T : VarType} → ExistKind σ Γ₁ T → ExistKind σ Γ₂ T
+  | _, .poss hDS => .poss hDS
+  | _, .real hT hS hO A t => .real hT hS hO A (Term.collapse h t)
+  | _, .nec hT hS hO A t => .nec hT hS hO A (Term.collapse h t)
+
+/-- ⭐**The hypothesis commutes with collapsing**: the fresh root and its `at`/`here` content are
+    fixed by `VarSymb.collapse`, and the term collapses with its weakenings. -/
+theorem ExistKind.collapse_hyp {j : ℕ} {Γ₁ Γ₂ : Ctx} (h : Ctx.Collapses j Γ₁ Γ₂)
+    (hs : Γ₁.SlotsFrom 0) {T : VarType} (K : ExistKind σ Γ₁ T) (c : ℕ)
+    (hc₁ : Γ₁.RootFresh (.free c)) (hc₂ : Γ₂.RootFresh (.free c)) :
+    WFF.collapse (h.insert hc₁ T) (hs.insertFree c T) (K.hyp c hc₁) =
+      (K.collapse h).hyp c hc₂ := by
+  cases K with
+  | poss => rfl
+  | real hT hS hO A t =>
+      have hw : ((Γ₁.insert (.free c) (.VTypeDia A))).witT (.root (.free c)) = some A :=
+        Ctx.witT_of hT hO (Ctx.ref_insert_root Γ₁ (.free c) (.VTypeDia A))
+      change WFF.optx hO .ident _ _ (WFF.collapse ((h.insert hc₁ _).optInT hw)
+        ((hs.insertFree c _).optInT _) (eqH hO A _ _)) = _
+      rw [WFF.collapse_eqH]
+      refine congrArg (WFF.optx hO .ident _ _) (eqH_congr hO
+        ((Term.collapse_eta _ _ A _).trans rfl) ?_)
+      unfold Term.weaken
+      rw [Term.mono_mono, Term.collapse_mono h ((h.insert hc₁ _).optInT hw) _
+        ((Ctx.le_insert hc₂.root (.VTypeDia A)).trans (Ctx.le_optInT _ _)), Term.mono_mono]
+  | nec hT hS hO A t =>
+      change WFF.collapse (h.insert hc₁ _) (hs.insertFree c _) (eqH hO A _ _) = _
+      rw [WFF.collapse_eqH]
+      refine eqH_congr hO ((Term.collapse_eta _ _ A _).trans rfl) ?_
+      unfold Term.weaken
+      rw [Term.collapse_mono h (h.insert hc₁ _) _ (Ctx.le_insert hc₂.root (.VTypeBox A))]
+
+/-- The hypothesis commutes with weakening. -/
+theorem ExistKind.hyp_mono {Γ Γ' : Ctx} (h : Γ.Le Γ') {T : VarType} (k : ExistKind σ Γ T)
+    (c : ℕ) (hc : Γ.RootFresh (.free c)) (hc' : Γ'.RootFresh (.free c)) :
+    WFF.mono (h.insert (.free c) T) (k.hyp c hc) = (k.mono h).hyp c hc' := by
+  cases k with
+  | poss => rfl
+  | real hT hS hO A t =>
+      simp only [ExistKind.hyp, ExistKind.mono, Term.weaken]
+      change WFF.optx hO .ident _ _ (WFF.mono _ (eqH hO A _ _)) = _
+      rw [eqH_mono, Term.mono_eta]
+      simp only [Term.mono_mono]
+  | nec hT hS hO A t =>
+      simp only [ExistKind.hyp, ExistKind.mono, Term.weaken, WFF.necHyp]
+      rw [eqH_mono, Term.mono_eta]
+      simp only [Term.mono_mono]
 
 end GKN
 
@@ -230,6 +360,14 @@ inductive GKN (σ : Signature) (Γ₀ : Ctx) : ℕ → (D : Tree) → Seq σ Γ�
       (hle : (Ctx.boxIter (d + 1) (D.ctxAt Γ₀ τ)).Le (D.ctxAt Γ₀ ν)) :
       ⟨τ, .dia x hx θ⟩ ∈ Θ →
       GKN σ Γ₀ n D Δ (⟨ν, WFF.mono hle (WFF.shiftIter d h4 hs (WFF.fold hO x hx θ hkf))⟩ :: Θ) →
+      GKN σ Γ₀ (n + 1) D Δ Θ
+  -- Strong D and strong T (docs §12.63)
+  /-- `exist`: strong D's and strong T's existence hypothesis `∃c:T. k c` added on the left at a
+      reachable node (as `ref` adds `t ≡ t`); `exL` then names the object. -/
+  | exist {n : ℕ} {D : Tree} {Δ Θ : Seq σ Γ₀ D} (τ : Lab) (hr : D.Reach τ)
+      (hs : (D.ctxAt Γ₀ τ).SlotsFrom 0) {T : VarType} (k : ExistKind σ (D.ctxAt Γ₀ τ) T)
+      (u : ℕ) (hu : D.Fresh Γ₀ (.free u)) :
+      GKN σ Γ₀ n D (⟨τ, .ex T (WFF.bindFree u (hu.at τ) hs T (k.hyp u (hu.at τ)))⟩ :: Δ) Θ →
       GKN σ Γ₀ (n + 1) D Δ Θ
   -- Weak T (docs §12.35, §12.50)
   /-- `TL`: `□φ` on the left at `τ` adds its collapse onto `τ` there. -/
@@ -391,5 +529,8 @@ theorem GKN.mono_height {n : ℕ} {Γ₀ : Ctx} {D : Tree} {Δ Θ : Seq σ Γ₀
   | diaT hT hO τ hs x hx h _ ih =>
       intro m hm; obtain ⟨m, rfl⟩ : ∃ k, m = k + 1 := ⟨m - 1, by omega⟩
       exact .diaT hT hO τ hs x hx h (ih (by omega))
+  | exist τ hr hs k u hu _ ih =>
+      intro m hm; obtain ⟨m, rfl⟩ : ∃ k, m = k + 1 := ⟨m - 1, by omega⟩
+      exact .exist τ hr hs k u hu (ih (by omega))
 
 end V12M

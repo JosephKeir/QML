@@ -930,9 +930,6 @@ end Cross
 
 /-! ## From a node to the root, over the same tree: disjunctions and refutations -/
 
-/-- Every node on the branch to `τ` has an edge into it. -/
-def Tree.Reach (D : Tree) (τ : Lab) : Prop := ∀ k ρ, (k :: ρ) <:+ τ → D.edge (k :: ρ) ≠ none
-
 section Same
 
 variable {D : Tree}

@@ -479,8 +479,9 @@ B and 5 off is complete**, with every strong form of D, T and 4 (`OptSys` is `Op
   T + 4, then the strong forms.
   **Strong 4 left out of `GKN` (user, 2026-11-22; §12.61-12.62):** with one lift cut fails for
   any term-replacing lift, with both lifts cut is open; revisit with `⇑`/B.  The last `NoFourO`
-  is moot under `KeepOff` (KT4/KDT4 in `GKN` is the `keepOpt` extension).  Remaining in 4e:
-  strong T and strong D.
+  is moot under `KeepOff` (KT4/KDT4 in `GKN` is the `keepOpt` extension).  **Strong T and strong D built (2026-11-22, §12.63):** one rule `exist` (an existence formula
+  on the left at a reachable node, as `ref`); `GKN.provable_iff_root` now with strong D and
+  strong T.  4e done up to strong 4 (out) and KT4/KDT4 (`keepOpt`).
 * **Revisit when B is done (user, 2026-11-22): strong 4's preimage entries in `⇑`'s view**
   (§12.61, "Idea").  `⇑` is a former in every system (§12.54) and is eliminable without B.
   Strong 4 would contribute an address step `c.lift` (`c.lift.keep = c`) to its view, with a

@@ -467,16 +467,6 @@ theorem inv_atom {D : Tree} {Δ Θ : Seq σ Γ₀ D} {n d : ℕ} (hi : Inv (n + 
     · exact absurd hx hna
     · have := hi.left p hp hna; exact ⟨this.1, by omega⟩
 
-theorem Tree.reach_nil (D : Tree) : D.Reach [] := fun _ _ h => by
-  have := h.length_le
-  simp at this
-
-theorem Tree.reach_cons {D : Tree} {ρ : Lab} {j : ℕ} (hr : D.Reach ρ)
-    (he : D.edge (j :: ρ) ≠ none) : D.Reach (j :: ρ) := fun k ρ' h => by
-  rcases List.suffix_cons_iff.mp h with e | h
-  · rw [e]; exact he
-  · exact hr k ρ' h
-
 /-- The reading reads only the nodes it reaches. -/
 theorem tr_vis {D : Tree} {Δ Θ Δ₁ Θ₁ : Seq σ Γ₀ D} :
     ∀ f ρ, D.Reach ρ → (∀ σ', ρ <:+ σ' → D.Reach σ' → σ'.length ≤ ρ.length + f →
@@ -1051,6 +1041,41 @@ theorem add_dia_path {D : Tree} (h0 : Γ₀.SlotsFrom 0) (hok : D.OK Γ₀) (hW 
             · exact hp
             · exact hbx.map (Proof.four_dia hF hx)
 
+/-! ## The existence hypotheses are provable -/
+
+/-- Strong D's existence formula is `somePoss`. -/
+theorem ExistKind.ax_poss {Γ : Ctx} (hDS : ModalSys.DStrongW = true) {u : ℕ}
+    (hu : Γ.RootFresh (.free u)) (hs : Γ.SlotsFrom 0) :
+    (WFF.ex (.VTypeDia .VTypeOne) (WFF.bindFree u hu hs _
+      ((ExistKind.poss (σ := σ) (Γ := Γ) hDS).hyp u hu)) : WFF σ Γ 0) = WFF.somePoss := by
+  have e : (ExistKind.poss (σ := σ) (Γ := Γ) hDS).hyp u hu = WFF.openFree u hu hs
+      (.dia (.root (.bnd 0)) ⟨.VTypeOne, Ctx.ref_insert_root Γ (.bnd 0) _⟩ .top) :=
+    WFF.dia_top_congr (by simp [VarSymb.slotToFree, VarSymb.rt, VarSymb.reroot]) _ _
+  rw [e, WFF.bindFree_openFree]
+  rfl
+
+/-- ⭐**Each existence formula is provable**: strong D's is `D_ex`, strong T's are `T_dia` and
+    `T_nec` applied to their own instance (`ex_self`). -/
+theorem ExistKind.prov_ax {Γ : Ctx} [Γ.NoSlots] {T : VarType} (k : ExistKind σ Γ T) {u : ℕ}
+    (hu : Γ.RootFresh (.free u)) (hs : Γ.SlotsFrom 0) (H : List (WFF σ Γ 0)) :
+    Provable H (.ex T (WFF.bindFree u hu hs T (k.hyp u hu))) := by
+  cases k with
+  | poss hDS =>
+      rw [ExistKind.ax_poss hDS hu hs]
+      exact ⟨Proof.D_ex hDS⟩
+  | real hT hS hO A t =>
+      obtain ⟨p⟩ := ex_self hu (.VTypeDia A)
+        (L := (ExistKind.real hT hS hO A t).hyp u hu :: H.map (WFF.weaken hu.root _))
+        (lk List.mem_cons_self)
+      refine ⟨Proof.T_dia hT hS A t u hu ?_⟩
+      rw [WFF.realHyp_opt hT hO]
+      exact p
+  | nec hT hS hO A t =>
+      obtain ⟨p⟩ := ex_self hu (.VTypeBox A)
+        (L := (ExistKind.nec hT hS hO A t).hyp u hu :: H.map (WFF.weaken hu.root _))
+        (lk List.mem_cons_self)
+      exact ⟨Proof.T_nec hT hS hO A t u hu p⟩
+
 /-! ## ⭐GKN into natural deduction -/
 
 
@@ -1232,6 +1257,19 @@ theorem toND [Γ₀.Presented] {n : ℕ} {D : Tree} {Δ Θ : Seq σ Γ₀ D} (p 
           (lam (contra (List.mem_cons_of_mem _ List.mem_cons_self)
             ((lk List.mem_cons_self).map (.ex_intro T t))))
       · exact of_tr (List.mem_append_right _ hχ)
+  | @exist n D Δ Θ τ hr hs T k v hv _ ih =>
+      intro hok hW d hi
+      have hτ := hi.nodes τ hr
+      have q := ih hok hW d (inv_ext hi hr (by omega)
+        [⟨τ, .ex T (WFF.bindFree v (hv.at τ) hs T (k.hyp v (hv.at τ)))⟩] [] (by simp))
+      haveI : (D.ctxAt Γ₀ τ).NoSlots := ⟨hs⟩
+      refine same_hole (τ := τ) h0 hok hW (by omega)
+        (fun σ' hσ => ⟨Seq.at_cons_ne (Ne.symm hσ), rfl⟩) (fun f χ hχ => ?_) q
+      rw [Seq.at_cons_self] at hχ
+      simp only [List.cons_append, List.mem_cons] at hχ
+      rcases hχ with rfl | hχ
+      · exact ExistKind.prov_ax k (hv.at τ) hs _
+      · exact of_tr hχ
   | @ref n D Δ Θ τ t _ ih =>
       intro hok hW d hi
       have q := ih hok hW d (inv_atom (x := ⟨τ, .eq t t⟩) hi trivial)

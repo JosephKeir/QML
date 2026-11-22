@@ -22138,3 +22138,39 @@ route is retired at the clean-up.  So `GKN.provable_iff_root` covers K, KD, KT, 
   `GKNDeepen`, `GKNCut`, `GKNToND`, `GKNFromND`), mirroring `exL`: 600-1 100.
 * `collapse`/shift lemmas for the hypotheses: 200-400.
 * The scope class: 50.
+
+**§12.63, strong T and strong D built (2026-11-22; user: "commit and then build it";
+uncommitted).**  Strict build green (60 targets, 0 messages, 0 sorry).
+* *The rule, revised while building:* `exist τ hr hs k u hu` adds the existence formula
+  `∃c:T. k c` (`.ex T (bindFree u _ _ T (k.hyp u _))`, `u` tree-fresh) on the **left** at `τ`.
+  There is no birth: `exL` names the object.  That is `ref`'s shape, a provable formula added.
+  - Its side condition is **`D.Reach τ`** (`Tree.Reach`, moved to `GKNTree` with `reach_nil`,
+    `reach_cons`, `Reach.tail`/`edge` and ⭐`Tree.reach_map`).  `toND`'s invariant needs left
+    non-atoms at reachable nodes.
+  - The paper's birth-and-hypothesis form (with "`τ` carries a formula") was abandoned when cut
+    met it.  Its left case needs `exist` re-applied where only the cut formula populated `τ`;
+    the formula form permutes as `ref` does.
+* `ExistKind σ Γ T` (indexed by the birth's type, so transports keep it): `poss` (`◇𝟙`, `◇_c⊤`),
+  `real` (`◇A`, `◇⁰ᵀ_c (c.at ≡ t)`, `Opt` on), `nec` (`□A`, `c.here ≡ t`).
+* Transports, each with its lemma: `mono` (`hyp_mono`), `subst` (⭐`subst_hyp` via
+  `WFF.subst_realHyp_renameTm`/`subst_necHyp_renameTm`), `collapse` (⭐`collapse_hyp`: the fresh
+  root and its `at`/`here` content are fixed by `VarSymb.collapse`).  `deepen` has T off, so
+  only `◇_c⊤`, which shifts to itself (`rfl`).  New: `Subst.sim_rename_renameTm` (`exL`'s
+  renaming against the ND lemmas' η-expanded one), `WFF.dia_top_congr`.
+* *Reachability transported:* `TMap.reach`, `SubSetup.reach`, `CSetup.reach`, `DSetup.reach`
+  (the moved edge goes through the new node under `i :: τ`), all by `Tree.reach_map`.
+* *Cut:* both sides permute exactly as `ref` (`upL`/`upR`); no weakening by a birth.
+* *`GKN`→ND:* `ExistKind.ax_poss` (strong D's formula is `somePoss`, via `bindFree_openFree`) and
+  ⭐`ExistKind.prov_ax` (`D_ex`; `T_dia`/`T_nec` applied to their own instance by `ex_self`).
+  The case is `ref`'s, with `inv_ext` at the reachable node.
+* *ND→`GKN`:* `ofProofAt` takes `D.Reach τ` (35 calls threaded mechanically; children by
+  `reach_cons`/`reach_addEdge`, births and openings keep the edges).  `D_ex` is `exist` +
+  `ident` against `somePoss`; `T_dia`/`T_nec` are `exist`, `exL` on it, then the induction
+  hypothesis (as `ex_elim`).
+* `ModalSys.GKNBase` drops `noTStrongW`, `noDStrongW` and `noTStrong`.  So
+  ⭐`GKN.provable_iff_root` now covers **K, KD, KT, KDT, K4 and KD4, `◇⁰` either way, with strong
+  D, and strong T (both forms) where T is on.**
+* *Size:* about 700 lines across the `GKN` files, below the estimate: the formula form reuses
+  `bindFree`'s lemmas.
+* *4e's state:* weak 4 (with and without `◇⁰`), strong T and strong D are done.  Strong 4 is left
+  out (§12.62).  KT4/KDT4 need `keepOpt` (§12.61).

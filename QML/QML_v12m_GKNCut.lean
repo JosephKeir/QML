@@ -479,6 +479,10 @@ theorem permLeft {w s : ℕ} (ih : CutIH σ Γ₀ w s) {D : Tree} (hok : D.OK Γ
       · obtain ⟨k, d⟩ := upL ih hok hW hw (by omega) q (List.Subset.refl _)
           (sub_cons ⟨τ', WFF.instantiate hs' t' φ⟩ Θ) p₁ (by wk)
         exact .inl ⟨k + 1, .exR τ' hs' T' t' h d⟩
+  | @exist n' _ _ _ τ' hr' hs' T' k' v hv p₁ =>
+      obtain ⟨k, d⟩ := upL ih hok hW hw (by omega) q (sub_cons _ _) (List.Subset.refl _) p₁
+        (List.Subset.refl _)
+      exact .inl ⟨k + 1, .exist τ' hr' hs' k' v hv d⟩
   | @ref n' _ _ _ τ' t' p₁ =>
       obtain ⟨k, d⟩ := upL ih hok hW hw (by omega) q (sub_cons _ _) (List.Subset.refl _) p₁
         (List.Subset.refl _)
@@ -680,6 +684,11 @@ theorem permRight {w s : ℕ} (ih : CutIH σ Γ₀ w s) {D : Tree} (hok : D.OK �
       obtain ⟨k, d⟩ := upR ih hok hW hw (by omega) p (List.Subset.refl _) (sub_cons _ _) q₁
         (List.Subset.refl _)
       exact .inl ⟨k + 1, .exR τ' hs' T' t' h d⟩
+  | @exist m' _ _ _ τ' hr' hs' T' k' v hv q₁ =>
+      obtain ⟨k, d⟩ := upR ih hok hW hw (by omega) p
+        (Δ' := ⟨τ', .ex T' (WFF.bindFree v (hv.at τ') hs' T' (k'.hyp v (hv.at τ')))⟩ :: Δ)
+        (sub_cons _ _) (List.Subset.refl _) q₁ (by wk)
+      exact .inl ⟨k + 1, .exist τ' hr' hs' k' v hv d⟩
   | @ref m' _ _ _ τ' t' q₁ =>
       obtain ⟨k, d⟩ := upR ih hok hW hw (by omega) p (Δ' := ⟨τ', .eq t' t'⟩ :: Δ)
         (sub_cons _ _) (List.Subset.refl _) q₁ (by wk)

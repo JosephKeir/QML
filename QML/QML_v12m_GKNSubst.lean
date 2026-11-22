@@ -37,6 +37,25 @@ set_option linter.unusedSectionVars false
 
 variable [ModalSys.KeepOff]
 
+/-- Renaming a root and replacing it by the new root's η-expansion agree. -/
+theorem Subst.sim_rename_renameTm {σ : Signature} {Γ Δ : Ctx} (θ : Subst σ Δ) (u u' : ℕ)
+    (T : VarType) (h : Δ (.root (.free u')) = none) :
+    Subst.Sim (Γ.insert (.free u) T) (θ.rename u u' T h) (θ.renameTm u u' T h) :=
+  Subst.sim_of (hwit := fun _ _ _ _ => .refl _) fun v U _ hv => by
+    by_cases hvr : v = .root (.free u)
+    · subst hvr
+      have hU : U = T := by
+        rw [show (Γ.insert (.free u) T) (.root (.free u)) = some T from
+          Ctx.ref_insert_root Γ (.free u) T] at hv
+        exact (Option.some.inj hv).symm
+      subst hU
+      rw [Subst.rename_root]
+      change SubE.Sim U (.ren (.root (.free u'))) (((θ.mono _).set (.free u) _) _)
+      rw [Subst.set_root]
+      exact .ren_eta _ _
+    · rw [Subst.rename_ne _ _ _ _ hvr, Subst.renameTm_ne _ _ _ _ hvr]
+      exact .refl _
+
 /-- Every root by `er`, everything else by `θ`. -/
 def Subst.rootsRen {σ : Signature} {Δ : Ctx} (θ : Subst σ Δ) (er : Root → SubE σ Δ) :
     Subst σ Δ where
@@ -1289,6 +1308,10 @@ theorem SubSetup.addEdge (hs : SubSetup Γ₀ S S' ι E N) {j : ℕ} {ν : Lab}
   opens ρ o ho := (hs.opens ρ o ho).mono (Tree.ctxAt_addEdge (hs.edge_none hc) (e.ren ι) ρ)
   opensT := hs.opensT
 
+/-- Reachable nodes stay reachable: the edges are the same. -/
+theorem SubSetup.reach (hs : SubSetup Γ₀ S S' ι E N) {τ : Lab} (hr : S.Reach τ) :
+    S'.Reach τ := fun k ρ h he => hr k ρ h (by rw [hs.edge k ρ] at he; simpa using he)
+
 /-! ## Vacancy and populated nodes -/
 
 /-- Every node of `N` carries a formula of the sequent. -/
@@ -1669,6 +1692,30 @@ theorem subst [Γ₀.Presented] {n : ℕ} {D : Tree} {Δ Θ : Seq σ Γ₀ D}
       refine .exL τ hsτ' v' T' hv' hle' ?_ ih'
       rw [← congrArg (WFF.ex T') (WFF.subst_bindFree (hs.Fam τ) hθ hc hsτ hsτ' hfτ hfτ' T' φ)]
       exact List.mem_map_of_mem (f := hs.lf) h
+  | @exist n D Δ Θ τ hr hsτ T' k v hv _ ih =>
+      intro S' ι E N hs hN
+      obtain ⟨v', hv'⟩ := exists_treeFresh (Γ₀ := Γ₀) S'
+      have hfτ := hv.at τ
+      have hfτ' := hv'.at τ
+      have hsτ' := Tree.ctxAt_slots hs.h0 hs.ok τ
+      have hθ := (hs.okCoh τ).1
+      have hc := (hs.okCoh τ).2
+      have e₂ : WFF.subst (VarSymb.renameIdx ι v v') ((hs.Fam τ).rename v v' T' hfτ'.root)
+          (Subst.ok_rename hθ T' hfτ'.root) (Subst.coh_rename hθ hc hfτ T' hfτ'.root)
+          (hsτ.insertFree v T') (hsτ'.insertFree v' T') (k.hyp v hfτ) =
+          (k.subst (hs.Fam τ) hθ hc).hyp v' hfτ' :=
+        (WFF.subst_congr _ _ _ (Subst.ok_renameTm hθ T' hfτ'.root) _
+          (Subst.coh_renameTm hθ hc hfτ T' hfτ'.root) _ _
+          (Subst.sim_rename_renameTm _ _ _ _ _) _).trans
+          (ExistKind.subst_hyp (hs.Fam τ) hθ hc hsτ hsτ' hfτ hfτ' k)
+      have e₁ : hs.lf ⟨τ, .ex T' (WFF.bindFree v hfτ hsτ T' (k.hyp v hfτ))⟩ =
+          ⟨τ, .ex T' (WFF.bindFree v' hfτ' hsτ' T' ((k.subst (hs.Fam τ) hθ hc).hyp v' hfτ'))⟩ := by
+        rw [← e₂]
+        exact congrArg (fun φ => (⟨τ, WFF.ex T' φ⟩ : LF σ Γ₀ S'))
+          (WFF.subst_bindFree (hs.Fam τ) hθ hc hsτ hsτ' hfτ hfτ' T' _)
+      have ih' := ih hs (hN.cons_l _)
+      rw [List.map_cons, e₁] at ih'
+      exact .exist τ (hs.reach hr) hsτ' (k.subst (hs.Fam τ) hθ hc) v' hv' ih'
   | @boxL n D Δ Θ τ ν d e hb h4 hs₀ χ he hle h _ ih =>
       intro S' ι E N hs hN
       have ih' := ih hs (hN.cons_l _)

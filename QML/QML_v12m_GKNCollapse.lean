@@ -268,6 +268,25 @@ theorem ctx (cs : CSetup Γ₀ τ k g S S') (hS : S.OK Γ₀) (hW : S.WitOK Γ�
           simp only [Tree.ctxAt]
           exact Ctx.optInsK_le_of _ (Ctx.inserts_le_of _ hv hb') hO'
 
+/-- Reachable nodes go to reachable nodes: the collapsed edge disappears, the others map to
+    edges. -/
+theorem reach (cs : CSetup Γ₀ τ k g S S') {ν : Lab} (hr : S.Reach ν) :
+    S'.Reach (cmap τ k g ν) :=
+  Tree.reach_map (cmap τ k g) rfl (fun j ρ he hr' => by
+    obtain ⟨e, he'⟩ := Option.ne_none_iff_exists'.mp he
+    by_cases hc : j :: ρ = k :: τ
+    · rw [show cmap τ k g (j :: ρ) = cmap τ k g ρ by simp only [cmap, if_pos hc]]
+      exact hr'
+    · refine (cmap_cons hc).symm ▸ Tree.reach_cons hr' ?_
+      rw [← cmap_cons hc]
+      by_cases hu : (k :: τ) <:+ (j :: ρ)
+      · rw [cs.edge_under j ρ e he'
+          ((List.suffix_cons_iff.mp hu).resolve_left fun e => hc e.symm)]
+        exact Option.some_ne_none _
+      · obtain ⟨e', h', _⟩ := cs.edge_off _ e he' hu
+        rw [h']
+        exact Option.some_ne_none _) ν hr
+
 end CSetup
 
 /-! ## The setup as the tree grows -/
@@ -874,6 +893,32 @@ theorem collapse [ModalSys.NoFourO] {σ : Signature} {Γ₀ : Ctx} [Γ₀.Presen
           exact LF.mono_mono_eq φ rfl _ _ _ _
         obtain ⟨m, d⟩ := ih hS₂ hW₂ cs₂ _ _ (cons_sub e₁ (hsub hΔ)) (hsub hΘ)
         exact ⟨m + 1, .exL _ hs' u T hu' hle' hm' d⟩
+  | @exist n D Δ Θ ν hr hs T K u hu _ ih =>
+      intro hS hW τ k g S' cs Δ' Θ' hΔ hΘ
+      have hs' := Tree.ctxAt_slots h0 cs.ok (cmap τ k g ν)
+      have hu' := cs.fresh hu
+      by_cases hu₀ : (k :: τ) <:+ ν
+      · have C := (cs.ctx hS hW ν).2 hu₀
+        haveI : (D.ctxAt Γ₀ ν).NoSlots := ⟨hs⟩
+        haveI : (S'.ctxAt Γ₀ (cmap τ k g ν)).NoSlots := ⟨hs'⟩
+        have e₁ : cs.lf h0 hS hW ⟨ν, .ex T (WFF.bindFree u (hu.at ν) hs T (K.hyp u (hu.at ν)))⟩ =
+            ⟨cmap τ k g ν, .ex T (WFF.bindFree u (hu'.at _) hs' T
+              ((K.collapse C).hyp u (hu'.at _)))⟩ := by
+          rw [cs.lf_mk, cs.F_under h0 hS hW hu₀,
+            ← ExistKind.collapse_hyp C hs K u (hu.at ν) (hu'.at _)]
+          exact congrArg (fun φ => (⟨cmap τ k g ν, WFF.ex T φ⟩ : LF σ Γ₀ S'))
+            (WFF.collapse_bindFree C (hu.at ν) (hu'.at _) T _)
+        obtain ⟨m, d⟩ := ih hS hW cs _ _ (cons_sub e₁ hΔ) hΘ
+        exact ⟨m + 1, .exist _ (cs.reach hr) hs' (K.collapse C) u hu' d⟩
+      · have L := (cs.ctx hS hW ν).1 hu₀
+        have e₁ : cs.lf h0 hS hW ⟨ν, .ex T (WFF.bindFree u (hu.at ν) hs T (K.hyp u (hu.at ν)))⟩ =
+            ⟨cmap τ k g ν, .ex T (WFF.bindFree u (hu'.at _) hs' T ((K.mono L).hyp u
+                (hu'.at _)))⟩ := by
+          rw [cs.lf_mk, cs.F_off h0 hS hW hu₀, ← ExistKind.hyp_mono L K u (hu.at ν) (hu'.at _)]
+          exact congrArg (fun φ => (⟨cmap τ k g ν, WFF.ex T φ⟩ : LF σ Γ₀ S'))
+            (WFF.mono_bindFree L (hu.at ν) (hu'.at _) hs hs' T _)
+        obtain ⟨m, d⟩ := ih hS hW cs _ _ (cons_sub e₁ hΔ) hΘ
+        exact ⟨m + 1, .exist _ (cs.reach hr) hs' (K.mono L) u hu' d⟩
   | @boxR n D Δ Θ ν i φ hv hle h _ ih =>
       intro hS hW τ k g S' cs Δ' Θ' hΔ hΘ
       obtain ⟨i', hv'⟩ := exists_vacant (cmap τ k g ν) S' Δ' Θ'

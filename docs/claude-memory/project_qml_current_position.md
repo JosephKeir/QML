@@ -1156,3 +1156,10 @@ x.keep under keepOpt needs collapse 0 ∘ shift 0 = id on terms), then the rest 
   formula: birth c at τ + hypothesis ◇_c⊤ / realHyp c t / necHyp c t), closed under substitution
   (subst_realHyp_renameTm exists), cut permutes; new lemmas only realHyp/necHyp vs collapse.
   GKNBase drops noTStrongW/noDStrongW/noTStrong. ~1-1.8k lines. Awaiting go-ahead.
+- 2026-11-22: §12.62-63 docs COMMITTED 45152d2. STRONG T/D IN GKN BUILT (uncommitted, strict
+  green): rule `exist τ hr hs k u hu` adds ∃c:T. k c on the LEFT at a REACHABLE node (ref's shape;
+  birth version abandoned: cut's left case); ExistKind poss/real/nec with mono/subst/collapse
+  lemmas; Tree.Reach moved to GKNTree + reach_map, TMap/SubSetup/CSetup/DSetup.reach; prov_ax
+  (D_ex/T_dia/T_nec); ofProofAt takes D.Reach τ; GKNBase drops noTStrongW/noDStrongW/noTStrong;
+  provable_iff_root now K/KD/KT/KDT/K4/KD4, ◇⁰ either way, + strong D, + strong T with T.
+  4e DONE except strong 4 (out) and KT4/KDT4 (keepOpt). NEXT: user's choice (clean-up, B, ...).
