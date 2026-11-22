@@ -22,4 +22,9 @@ metadata:
   counterexample `◇∃d:◇X.□◇_{d.keep}⊤ ⇒ ∃m:□◇X.◇□◇_{m.keep.box}⊤`. ND is complete there; GKN would
   need cut as a rule, a term-level lift or a preimage term former. FOLLOW-UP same day: a term
   lift in ABSTRACTION form (conclusion S'[t/z], premise S'[m.keep^k/z]; no equality needed) is
-  sound, closed under substitution and makes the counterexample cut-free; unchecked otherwise.
+  sound, closed under substitution and makes the counterexample cut-free. CHECKED §12.62: with
+  ONE lift cut still fails for ANY term-replacing lift (2nd counterexample: ¬◇_d⊤@σ ⇒
+  ∃w.◇¬□◇_{w.keep.box}⊤@τ, □⊥@σ; the □-lift identifies d.keep with n.keep.box, possibilities over
+  different witnesses never joined: clashes with the pairing principle; FINAL REVIEW: do the
+  single-lift flags belong in the motivated core?). BOTH lifts: examples pass, cut OPEN
+  (permutation fails); revisit with ⇑ preimage entries.

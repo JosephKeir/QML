@@ -1145,3 +1145,14 @@ x.keep under keepOpt needs collapse 0 ∘ shift 0 = id on terms), then the rest 
   law); ⇑ is in every system (§12.54), eliminable without B; with lift entries strong 4 would be
   the second non-eliminable case. Roadmap item + §12.61 "Idea". Open: composites, compound terms
   with one lift, Maehara's lift case.
+- 2026-11-22: §12.62 TERM LIFT CHECKED (paper): one lift = cut fails for any term-replacing lift
+  (counterexample; identification of possibilities over different witnesses, vs the pairing
+  principle; flag single-lift flags for final review). Both lifts: examples pass (lift d; witness
+  contents by move-then-lift), cut OPEN (no permutation; needs semantic cut-free completeness or
+  ⇑ preimage entries). DECISION PROPOSED: strong 4 stays out of GKN for now; revisit with B.
+- 2026-11-22: DECIDED (user): ALL of strong 4 stays out of GKN for now; move on. Remaining in
+  4e: strong T and strong D (paper check next).
+- 2026-11-22: §12.63 STRONG T/D IN GKN ON PAPER: passes. One rule `exist` (exL without principal
+  formula: birth c at τ + hypothesis ◇_c⊤ / realHyp c t / necHyp c t), closed under substitution
+  (subst_realHyp_renameTm exists), cut permutes; new lemmas only realHyp/necHyp vs collapse.
+  GKNBase drops noTStrongW/noDStrongW/noTStrong. ~1-1.8k lines. Awaiting go-ahead.

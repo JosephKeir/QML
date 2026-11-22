@@ -477,6 +477,10 @@ B and 5 off is complete**, with every strong form of D, T and 4 (`OptSys` is `Op
   with `◇⁰`), GKN→ND for 4 with `◇⁰`, and ND→GKN direct (`GKN.provable_iff_root`: ND ↔ cut-free
   `GKN` in K, KD, KT, KDT, K4, KD4, `◇⁰` either way; §12.60 "built").  Next: `GKN.collapse` with
   T + 4, then the strong forms.
+  **Strong 4 left out of `GKN` (user, 2026-11-22; §12.61-12.62):** with one lift cut fails for
+  any term-replacing lift, with both lifts cut is open; revisit with `⇑`/B.  The last `NoFourO`
+  is moot under `KeepOff` (KT4/KDT4 in `GKN` is the `keepOpt` extension).  Remaining in 4e:
+  strong T and strong D.
 * **Revisit when B is done (user, 2026-11-22): strong 4's preimage entries in `⇑`'s view**
   (§12.61, "Idea").  `⇑` is a former in every system (§12.54) and is eliminable without B.
   Strong 4 would contribute an address step `c.lift` (`c.lift.keep = c`) to its view, with a

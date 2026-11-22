@@ -21947,6 +21947,7 @@ fails in the single-lift cells.**
     strong 4 anyway (§12.59).
 
 **Follow-up (same day, user's questions): a term lift in abstraction form, not yet checked.**
+*(Checked in §12.62: it fixes the first counterexample only; with one lift on, cut still fails.)*
 * *The semantics is fine; the rule was too narrow.*
   - The `□`-lift quantifies over the whole `□` domain, and that domain contains the denotations of
     `boxtm` terms built from possible objects.
@@ -21997,8 +21998,7 @@ world names?).  Not checked.**
   wherever its view has no entries for the child's objects.  With lift entries, strong 4 would
   be the second case, after B, where `⇑` is not eliminable.
 
-**Recommendation (superseded in part by the follow-up: the term lift may cover the single-lift
-cells too).**  Restrict strong 4 in `GKN` to both lifts on.  First a paper check of cut's
+**Recommendation (superseded by §12.62: the term lift does not cover the single-lift cells).**  Restrict strong 4 in `GKN` to both lifts on.  First a paper check of cut's
 instance case with lifted eigenvariables and of `GKN.subst`'s `lift` case; then build.  Record the
 single-lift cells as a possible gap (cut-free `GKN`).  *Size if it passes, rough:*
 * moving `SubSetup`'s definitions below `GKN` (`lift`'s premise is a tree substitution);
@@ -22006,3 +22006,135 @@ single-lift cells as a possible gap (cut-free `GKN`).  *Size if it passes, rough
   `keep_lift` iterated along the path, ND→`GKN`);
 * 4 000-7 000 lines.
 
+### 12.62 The term lift against cut *(2026-11-22, paper; user: "Yes, do that")*
+
+**Verdict.**
+* *One lift on:* cut fails for **any** lift rule that only replaces terms: birth lift, term lift,
+  or anything of that shape.  §12.61's follow-up was too optimistic.
+* *Both lifts on:* the node-level term lift handles every example tried.  But its cut does not
+  reduce by permutation, so cut is **open**; no counterexample is known.
+* Nothing to build now.
+
+**1. A second counterexample, with the `□`-lift alone.**
+* *The sequent.*  The tree is `τ` with a `□`-child `σ`, where `d : ◇X` is born at `σ`.  Let
+  `α(y) := □◇_{y.box}⊤`.
+  `¬◇_d⊤ @σ  ⇒  ∃w:□◇X. ◇¬α(w.keep) @τ,  □⊥ @σ`.
+* *Valid.*
+  - `t := boxtm (d.keep)` is a necessary object at `σ`'s world, so `t = n.keep` for some `n` at
+    `τ` (`keepLift`).
+  - If `α(t)`, i.e. `□◇_{d.keep}⊤`, holds and `σ` has a successor, then `◇_d⊤` holds: a route
+    through `d.keep` is a route of `d` (4).  That contradicts `¬◇_d⊤`.
+  - So either `□⊥ @σ`, or `¬α(t) = ¬α(n.keep)`, which gives `◇¬α(n.keep) @τ`.
+* *With cut* on `α(t) @σ`:
+  - left: term-lift `t`, `exR` with `m`;
+  - right: `boxR`, `boxL` of `α(t)`, `diaL` (a `◇_{d.keep}` grandchild), then `diaR` of
+    `◇_d⊤` along the depth-1 path, which fits `◇_{keepIter 1 d}`, then `topR`.
+* *Cut-free underivable:*
+  - The `∃w` needs a lifted term.  `d` itself is not liftable.
+  - Lifting `boxtm (d.keep)` abstracts nothing: `d.keep` occurs nowhere in the sequent before a
+    child with a `◇_{d.keep}`-edge exists, and only `α(t)` could make one.
+  - The lifted `α(m.keep)` makes `◇_{m.keep.box}`-children, which `◇_d⊤`'s path rules cannot
+    fit: the witnesses differ.
+* *Why no lift rule of this shape can help.*
+  - Semantically the `□`-lift identifies `n.keep.box` with `d.keep`: two possible objects over
+    **different witnesses**.  The syntax never joined them, and `≡` deliberately cannot compare
+    them (§2d: possibilities combine only when the syntax has joined them).
+  - A rule that only replaces terms cannot state that identification; only a cut on a formula
+    containing `boxtm (d.keep)` carries it.
+  - So the single-lift cells sit uneasily with the joint-possibility principle (link two
+    possibilities only through a pairing).  The `□`-lift alone links a new possible object to a
+    necessary object's values with no pairing.  This is a design question for the cube's
+    single-lift flags, not only for `GKN`.
+* *The `◇`-lift alone:* expected symmetric (a possible object over a non-liftable `□`
+  eigenvariable's view); not worked through.
+
+**2. Both lifts on: the examples pass.**
+* *§12.61's counterexample:* lift `d ↦ m′.keep`, `exR` with `boxtm (m′.keep)` (its keep is
+  `boxtm (m′.keep.keep)` syntactically), then the path rules fit, since the witnesses now agree.
+* *Witness contents* (`x : ◇(□◇Y)` at `τ`, `σ` a `◇_x`-child, `t := x.dia`).  This is the case
+  where even both lifts give no syntactic preimage.
+  - The sequent: `□_x ¬α(x.dia) @τ ⇒ ∃w. ◇¬α(w.keep) @τ, □⊥ @σ`.
+  - Cut-free by moving first, then lifting: `impL`/`diaR`/`impR` put `¬α(x.dia)` at `σ`; the
+    term lift abstracts it (`x.dia ↦ m.keep`); then `exR m`, `boxR`, `boxL`, close.
+  - A lift *at the level of a view* (the hole in `τ`'s `□_x` scope) would be unsound: one `m` for
+    every arrow of `x`'s extent.  So the lift stays at a node, and order matters: move, then lift.
+* *Cut.*
+  - `cut(termLift L′, R)` with abstracted occurrences of `t` inside the cut formula does not
+    permute.  `R` proves `A′[t]`, and nothing turns that into `A′[m.keepᵏ]`: the lift is not
+    invertible.
+  - A "lift-cut" invariant (cut `A′[m.keep]` against `A′[t]`) stalls where `L′` uses `m` at `τ`
+    or on other branches, where `t` has no name.
+  - So a cut proof for both lifts needs either a semantic route (cut-free completeness of `GKN`
+    with the term lift, a countermodel from a failed tree: a new construction) or §12.61's
+    preimage entries.  With entries `m := t.lift`, the reduction would substitute; to check with
+    `⇑`.
+
+**3. What this means for the plan.**
+* Strong 4 stays out of `GKN` for now.  ND and completeness are untouched: every cell is complete
+  in ND (4d).
+* *The single-lift cells:* recorded as a cut-free gap with a principled cause (an identification
+  of possibilities over different witnesses).  Flag for the final review: whether the single-lift
+  flags belong in the cube's motivated core, given the joint-possibility principle.
+* *The both-lift cells:* revisit with `⇑` and B (§12.61's idea).  The preimage entries are
+  exactly what the stalled cut case lacks.
+* *Building the term lift now* would be 4 000-7 000 lines (rule statement needs `SubSetup`'s pure
+  part below `GKN`, every `GKN` induction gains a case) for a calculus whose cut is unproved.
+  Not recommended.
+
+**Decided (user, 2026-11-22): all of strong 4 stays out of `GKN` for now** (both lifts and single
+lifts), and 4e moves on.  Revisit the both-lift cells with `⇑` and B (§12.61's preimage entries);
+the single-lift cells go to the final review (§12.62, item 3).
+
+### 12.63 4e: strong T and strong D in `GKN` *(2026-11-22, paper against the code)*
+
+User: "leave all of strong 4 out of `GKN` for now and move on".  What remains of 4e is strong T
+and strong D (§12.60 item 4, decision (b)).  **Verdict: passes; one rule shape, no new
+machinery.  Unlike the lift, it is closed under substitution, so cut permutes.**
+
+**The ND side.**  Only three rules carry the strong T and D flags.
+* `D_ex` (`DStrongW`) gives the closed `somePoss = ∃x:◇𝟙. ◇_x⊤`.
+* `T_dia` (T, `TStrongW`) is an `∃`-elimination: a fresh `c : ◇A` with `realHyp c t`, which is
+  `◇⁰ᵀ_c (c.at ≡ t)` since `GKN`'s T has `Opt`.
+* `T_nec` (T, `TStrong`, `Opt`) is the same with `c : □A` and `necHyp c t` (`c.here ≡ t`).
+* The other strong-T rules (`here_*`) carry `Opt = false`, outside `GKN`'s T (`TNeedsOpt`).
+
+**The rule: an existence rule, shaped as `exL` without a principal formula.**
+* `exist τ (H)`: from a derivation over `D.addBirth τ c T` with `H c` on the left at `τ` (`c`
+  fresh), conclude the sequent over `D`.
+* `(T, H c)` is one of three: `(◇𝟙, ◇_c⊤)` [`DStrongW`]; `(◇A, realHyp c t)` [T, `TStrongW`];
+  `(□A, necHyp c t)` [T, `TStrong`, `Opt`].  `t` is any term at `τ`.
+* Side condition: `τ` carries a formula of the conclusion, so that births stay off vacant nodes,
+  as `exL`'s principal formula ensures.
+* *Precedent:* `ref`, which takes an arbitrary term and adds a provable formula, and `exL`'s
+  birth.  Each case below mirrors one of them.
+
+**The cases.**
+* *Soundness / `GKN`→ND:* the premise's reading is the conclusion's with `∃c. H c` conjoined at
+  `τ`.  `D_ex`, `T_dia` and `T_nec` give it, as `exL`'s case with the `∃` provable.
+* *ND→`GKN`* (`GKNFromND`): `D_ex` is `exist` (`◇_c⊤` on the left), `exR` of `somePoss` with
+  `c`, then `GKN.ident`.  `T_dia` and `T_nec` are `ex_elim`'s case with no principal formula:
+  `exist` at `τ`, then the induction hypothesis with `θ` extended by `c ↦ c′`.
+* *Substitution* (`GKNSubst`): `c` is renamed, and `H` goes to the same shape with the term
+  substituted (`WFF.subst_realHyp_renameTm`, `subst_necHyp_renameTm`, already used by ND's
+  substitution).  So the rule is **closed under substitution**: the point where the lift failed.
+* *Cut:* `exist` has no principal formula, so cut permutes: the other premise is weakened by the
+  birth (`weakenBirth`, populated by the side condition), as for `exL`'s non-principal cases.
+  The quantifier instance cases are unaffected, since `t` is just substituted.
+* *`collapse`* (T): a birth at the fresh child moves to `τ`, and `H` collapses to the same shape
+  with `t` collapsed.  **New lemmas:** `realHyp`/`necHyp` against `collapse` (identity views and
+  `eqH`).  `GKNCollapse` already handles `optx .ident` (`diaT`), so these are expected.
+* *`deepen`* (T off, so only `◇_c⊤`): shifts to itself.
+* *Relabel, height and monotonicity:* trivial.
+* *Craig:* §12.59 found strong T and D fine (an existence hypothesis with no relation symbol).
+
+**Scope.**  `GKNBase` loses `noTStrongW`, `noDStrongW` and `noTStrong`.  GK keeps them; the GK
+route is retired at the clean-up.  So `GKN.provable_iff_root` covers K, KD, KT, KDT, K4 and KD4,
+`◇⁰` either way, with strong D, plus strong T (both forms) where T is on (KT and KDT with
+`◇⁰`).  Strong 4, B and 5 stay out.
+
+**Size, rough:** 1 000-1 800 lines.
+* The constructor and an `ExistAx` describing the three hypotheses: 60.
+* A case in each `GKN` induction (`GKN`, `GKNRelabel`, `GKNSubst`, `GKNCollapse`,
+  `GKNDeepen`, `GKNCut`, `GKNToND`, `GKNFromND`), mirroring `exL`: 600-1 100.
+* `collapse`/shift lemmas for the hypotheses: 200-400.
+* The scope class: 50.
