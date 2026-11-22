@@ -4,10 +4,12 @@ import QML.QML_v12m_GKNTrans
 # QML v12m — `GKN` into natural deduction
 
 ⭐`GKN.toND`: a `GKN` derivation of a tree sequent gives an ND refutation of its reading at the
-root (`Pc … []`), for K and KD (docs §12.49).  By induction on the derivation: each rule's premise
-reading is entailed by its conclusion's at the rule's node (the **hole**), and the path lemmas of
+root (`Pc … []`) (docs §12.49).  By induction on the derivation: each rule's premise reading is
+entailed by its conclusion's at the rule's node (the **hole**), and the path lemmas of
 `QML_v12m_GKNTrans` carry that to the root — `claim_path` (across a grown tree), `or_path` (two
-premises), `bot_path` (axioms).
+premises), `bot_path` (axioms).  Under 4 a path rule's formula, read at the path's end, is
+carried down the path one edge at a time by ND's 4 (`add_box_path` by `four_box`, `add_dia_path`
+by `four_dia`; docs §12.60), the invariant `Inv` giving every reachable node room for the height.
 -/
 
 namespace V12M
@@ -19,9 +21,6 @@ variable [ModalSys]
 -- `GKN` with T and 4 together with `Opt` is 4e's (docs §12.53): a scope assumption.
 variable [ModalSys.KeepOff]
 
--- 4e (docs §12.60), temporary: the path rules are read one edge deep here (`depth_zero`); their
--- reading along paths (`four_box`, `four_dia` iterated) is 4e's step 4, which lifts this scope.
-variable [ModalSys.NoFourO]
 
 namespace GKN
 
@@ -442,15 +441,17 @@ theorem mem_children_addEdge {D : Tree} {k j : ℕ} {τ : Lab} (e : EdgeKind) :
 
 /-- The formulas a rule can be principal on (every right formula, every left non-atom) are at
     reachable nodes, within the depth `d` with room for the height `n`.  Left atoms, which `ref`
-    and `repl` may put anywhere, are free. -/
+    and `repl` may put anywhere, are free.  Every reachable node has that room too: under 4 a path
+    rule puts its formula at an existing node any depth below (docs §12.60). -/
 structure Inv {D : Tree} (n d : ℕ) (Δ Θ : Seq σ Γ₀ D) : Prop where
   right : ∀ p ∈ Θ, D.Reach p.1 ∧ p.1.length + n < d
   left : ∀ p ∈ Δ, ¬ p.2.IsAtom → D.Reach p.1 ∧ p.1.length + n < d
+  nodes : ∀ ρ, D.Reach ρ → ρ.length + n < d
 
 theorem inv_ext {D : Tree} {Δ Θ : Seq σ Γ₀ D} {n d : ℕ} (hi : Inv (n + 1) d Δ Θ) {τ : Lab}
     (hr : D.Reach τ) (hτ : τ.length + n < d) (L₁ R₁ : Seq σ Γ₀ D)
     (h₁ : ∀ q ∈ L₁ ++ R₁, q.1 = τ) : Inv n d (L₁ ++ Δ) (R₁ ++ Θ) := by
-  refine ⟨fun p hp => ?_, fun p hp hna => ?_⟩
+  refine ⟨fun p hp => ?_, fun p hp hna => ?_, fun ρ hρ => by have := hi.nodes ρ hρ; omega⟩
   · rcases List.mem_append.mp hp with hp | hp
     · rw [h₁ p (List.mem_append_right _ hp)]; exact ⟨hr, hτ⟩
     · have := hi.right p hp; exact ⟨this.1, by omega⟩
@@ -460,7 +461,7 @@ theorem inv_ext {D : Tree} {Δ Θ : Seq σ Γ₀ D} {n d : ℕ} (hi : Inv (n + 1
 
 theorem inv_atom {D : Tree} {Δ Θ : Seq σ Γ₀ D} {n d : ℕ} (hi : Inv (n + 1) d Δ Θ)
     {x : LF σ Γ₀ D} (hx : x.2.IsAtom) : Inv n d (x :: Δ) Θ := by
-  refine ⟨fun p hp => ?_, fun p hp hna => ?_⟩
+  refine ⟨fun p hp => ?_, fun p hp hna => ?_, fun ρ hρ => by have := hi.nodes ρ hρ; omega⟩
   · have := hi.right p hp; exact ⟨this.1, by omega⟩
   · rcases List.mem_cons.mp hp with rfl | hp
     · exact absurd hx hna
@@ -559,9 +560,11 @@ theorem ag_edge {D : Tree} {Δ Θ : Seq σ Γ₀ D} {k : ℕ} {τ : Lab} {e : Ed
 
 theorem inv_grow {D D' : Tree} (hk : ∀ ρ, (D.ctxAt Γ₀ ρ).Le (D'.ctxAt Γ₀ ρ))
     {Δ Θ : Seq σ Γ₀ D} {n d : ℕ} (hi : Inv (n + 1) d Δ Θ) (hreach : ∀ ρ, D.Reach ρ → D'.Reach ρ)
-    {τ : Lab} (hr : D'.Reach τ) (hτ : τ.length + n < d) (L₁ R₁ : Seq σ Γ₀ D')
+    {τ : Lab} (hr : D'.Reach τ) (hτ : τ.length + n < d)
+    (hback : ∀ ρ, D'.Reach ρ → D.Reach ρ ∨ ρ = τ) (L₁ R₁ : Seq σ Γ₀ D')
     (h₁ : ∀ q ∈ L₁ ++ R₁, q.1 = τ) : Inv n d (L₁ ++ Seq.mono hk Δ) (R₁ ++ Seq.mono hk Θ) := by
-  refine ⟨fun p hp => ?_, fun p hp hna => ?_⟩
+  refine ⟨fun p hp => ?_, fun p hp hna => ?_, fun ρ hρ => (hback ρ hρ).elim
+    (fun h => by have := hi.nodes ρ h; omega) fun e => by rw [e]; exact hτ⟩
   · rcases List.mem_append.mp hp with hp | hp
     · rw [h₁ p (List.mem_append_right _ hp)]; exact ⟨hr, hτ⟩
     · obtain ⟨q, hq, rfl⟩ := List.mem_map.mp hp
@@ -579,6 +582,35 @@ theorem reach_addEdge {D : Tree} {c : Lab} (e : EdgeKind) {ρ : Lab} (hρ : D.Re
   split
   · exact Option.some_ne_none _
   · exact hρ k ρ' hs
+
+/-- A new edge into a vacant node reaches only that node besides. -/
+theorem reach_addEdge_back {D : Tree} {c : Lab} {e : EdgeKind}
+    (hv : ∀ τ', c <:+ τ' → D.edge τ' = none) {ρ : Lab} (h : (D.addEdge c e).Reach ρ) :
+    D.Reach ρ ∨ ρ = c := by
+  by_cases hc : c <:+ ρ
+  · right
+    by_contra hne
+    cases ρ with
+    | nil => exact hne (List.eq_nil_of_suffix_nil hc).symm
+    | cons j ρ' =>
+        have h' := h j ρ' (List.suffix_refl _)
+        rw [Tree.edge_addEdge, if_neg hne, hv _ hc] at h'
+        exact h' rfl
+  · left
+    intro k ρ' hs
+    have h' := h k ρ' hs
+    rw [Tree.edge_addEdge, if_neg (fun (e' : k :: ρ' = c) => hc (e' ▸ hs))] at h'
+    exact h'
+
+/-- A new edge's node, reached, has its parent reached before. -/
+theorem reach_addEdge_parent {D : Tree} {k : ℕ} {τ : Lab} {e : EdgeKind}
+    (h : (D.addEdge (k :: τ) e).Reach (k :: τ)) : D.Reach τ := fun k' ρ' hs => by
+  have h' := h k' ρ' (hs.trans (List.suffix_cons k τ))
+  rw [Tree.edge_addEdge, if_neg (fun e' => by
+    have h1 := hs.length_le
+    rw [e'] at h1
+    simp at h1)] at h'
+  exact h'
 
 theorem vw_birth_eq {D : Tree} {v : ℕ} {T : VarType} (τ : Lab) :
     (Vw (D.addBirth τ (.free v) T) Γ₀ τ).inserts (D.birthsAt τ) = D.preAt Γ₀ τ := by
@@ -671,7 +703,8 @@ theorem vacant_at {D : Tree} {c : Lab} {Δ Θ : Seq σ Γ₀ D} (hv : Vacant D c
 
 theorem inv_grow0 {D D' : Tree} (hk : ∀ ρ, (D.ctxAt Γ₀ ρ).Le (D'.ctxAt Γ₀ ρ))
     {Δ Θ : Seq σ Γ₀ D} {n d : ℕ} (hi : Inv (n + 1) d Δ Θ)
-    (hreach : ∀ ρ, D.Reach ρ → D'.Reach ρ) : Inv n d (Seq.mono hk Δ) (Seq.mono hk Θ) :=
+    (hreach : ∀ ρ, D.Reach ρ → D'.Reach ρ) (hnodes : ∀ ρ, D'.Reach ρ → ρ.length + n < d) :
+    Inv n d (Seq.mono hk Δ) (Seq.mono hk Θ) :=
   ⟨fun p hp => by
     obtain ⟨q, hq, rfl⟩ := List.mem_map.mp hp
     have := hi.right q hq
@@ -679,7 +712,7 @@ theorem inv_grow0 {D D' : Tree} (hk : ∀ ρ, (D.ctxAt Γ₀ ρ).Le (D'.ctxAt Γ
   fun p hp hna => by
     obtain ⟨q, hq, rfl⟩ := List.mem_map.mp hp
     have := hi.left q hq fun ha => hna (isAtom_mono ha)
-    exact ⟨hreach _ this.1, show q.1.length + n < d by omega⟩⟩
+    exact ⟨hreach _ this.1, show q.1.length + n < d by omega⟩, hnodes⟩
 
 theorem in_content_l {D : Tree} {Δ Θ : Seq σ Γ₀ D} {τ : Lab} {φ : WFF σ (D.ctxAt Γ₀ τ) 0}
     (h : (⟨τ, φ⟩ : LF σ Γ₀ D) ∈ Δ) : φ ∈ Δ.at τ ++ (Θ.at τ).map WFF.neg :=
@@ -705,6 +738,318 @@ theorem imp_or {Γ : Ctx} {H : List (WFF σ Γ 0)} {φ ψ : WFF σ Γ 0} (h : φ
     Provable H (φ.neg.or ψ) :=
   or_cases ⟨.lem φ⟩ (orr _ (mp (lk (List.mem_cons_of_mem _ h)) (lk List.mem_cons_self)))
     (orl _ (lk List.mem_cons_self))
+
+/-! ## Paths (4e, docs §12.60) -/
+
+theorem Tree.Below.lt {D : Tree} : ∀ {τ ν : Lab} {n : ℕ}, D.Below τ ν n → τ.length < ν.length
+  | _, _, _, .child _ => by simp
+  | _, _, _, .step hb _ => by
+      have := Tree.Below.lt hb
+      simp only [List.length_cons]
+      omega
+
+theorem Tree.Below.ne {D : Tree} {τ ν : Lab} {n : ℕ} (hb : D.Below τ ν n) : ν ≠ τ := fun e => by
+  have := hb.lt
+  rw [e] at this
+  exact lt_irrefl _ this
+
+/-- The end of a path from a reachable node is reachable. -/
+theorem Tree.reach_below {D : Tree} {τ : Lab} (hr : D.Reach τ) :
+    ∀ {ν : Lab} {n : ℕ}, D.Below τ ν n → D.Reach ν
+  | _, _, .child he => Tree.reach_cons hr (by rw [he]; exact Option.some_ne_none _)
+  | _, _, .step hb he => Tree.reach_cons (Tree.reach_below hr hb)
+      (by rw [he]; exact Option.some_ne_none _)
+
+/-- A path's first step: its end is under the first child. -/
+theorem Tree.Below.first {D : Tree} {τ ν : Lab} {n : ℕ} (hb : D.Below τ ν n) :
+    ∃ i, (i :: τ) <:+ ν := by
+  cases n with
+  | zero =>
+      obtain ⟨i, rfl⟩ := hb.zero
+      exact ⟨i, List.suffix_refl _⟩
+  | succ n =>
+      obtain ⟨i, _, _, hb'⟩ := hb.head
+      exact ⟨i, hb'.suffix⟩
+
+theorem WFF.shiftIter_neg : ∀ (n : ℕ) (h4 : n ≠ 0 → ModalSys.Four = true) {Γ : Ctx}
+    (hs : Γ.SlotsFrom 0) (φ : WFF σ Γ.boxIn 0),
+    WFF.shiftIter n h4 hs φ.neg = (WFF.shiftIter n h4 hs φ).neg
+  | 0, _, _, _, _ => rfl
+  | n + 1, h4, _, hs, _ => WFF.shiftIter_neg n (fun _ => h4 (Nat.succ_ne_zero n)) hs.boxIn _
+
+/-- `□_x ¬θ ⊢ ¬◇_x θ`. -/
+theorem negdia_of_boxx {Γ : Ctx} {L : List (WFF σ Γ 0)} {x : VarSymb}
+    (hx : ∃ X, Γ.ref x = some (.VTypeDia X)) {θ : WFF σ (Γ.diaIn x) 0}
+    (h : Provable L (WFF.boxx x hx θ.neg)) : Provable L (WFF.dia x hx θ).neg := by
+  have q₁ : Provable [θ] θ.neg.neg :=
+    lam (mp (lk List.mem_cons_self) (lk (List.mem_cons_of_mem _ List.mem_cons_self)))
+  exact lam (mp (sub (by lsub) h) (chain (lk List.mem_cons_self)
+    (sub (by lsub) (dia_mono_of x hx q₁))))
+
+/-- ⭐**A `□` body moved down a path into the reading** (4e): where `□χ` follows from a node's
+    reading, so does the reading with `χ` shifted `dp` times added at a node `dp + 1` edges
+    below; by ND's 4 (`four_box`) one edge at a time. -/
+theorem add_box_path {D : Tree} (h0 : Γ₀.SlotsFrom 0) (hok : D.OK Γ₀) (hW : D.WitOK Γ₀) :
+    ∀ (dp : ℕ) {τ ν : Lab}, D.Below τ ν dp → ∀ (h4 : dp ≠ 0 → ModalSys.Four = true)
+      {χ : WFF σ (D.ctxAt Γ₀ τ).boxIn 0} (hs : (D.ctxAt Γ₀ τ).SlotsFrom 0)
+      (hle : (Ctx.boxIter (dp + 1) (D.ctxAt Γ₀ τ)).Le (D.ctxAt Γ₀ ν))
+      {Δ Θ Δ' Θ' : Seq σ Γ₀ D}
+      (_hsub : ∀ σ', σ' ≠ ν → Δ'.at σ' = Δ.at σ' ∧ Θ'.at σ' = Θ.at σ')
+      (_hC : ∀ φ ∈ Δ'.at ν ++ (Θ'.at ν).map WFF.neg,
+        φ = WFF.mono hle (WFF.shiftIter dp h4 hs χ) ∨ φ ∈ Δ.at ν ++ (Θ.at ν).map WFF.neg)
+      (f : ℕ) {H : List (WFF σ (D.ctxAt Γ₀ τ) 0)},
+      Provable (tr D Δ Θ f τ :: H) (WFF.box χ) →
+      Provable (tr D Δ Θ f τ :: H) (tr D Δ' Θ' f τ) := by
+  intro dp τ ν hb h4 χ hs hle Δ Θ Δ' Θ' hsub hC f H hχ
+  have hne := hb.ne
+  obtain ⟨i, hiν⟩ := hb.first
+  cases f with
+  | zero =>
+      rw [tr_zero, tr_zero, (hsub τ hne.symm).1, (hsub τ hne.symm).2]
+      exact lk List.mem_cons_self
+  | succ f =>
+      refine hole_tr (fun φ hφ => ?_) (fun j hj => ?_)
+      · rw [(hsub τ hne.symm).1, (hsub τ hne.symm).2] at hφ
+        exact sub (by lsub) (of_tr hφ)
+      have hp : Provable (tr D Δ Θ (f + 1) τ :: H)
+          (pack D (D.ctxAt Γ₀ τ) (j :: τ) (Pc D Δ Θ f (j :: τ))) :=
+        conj_elim ((lk List.mem_cons_self).map .and_elim_r) _
+          (List.mem_map_of_mem (f := fun k => pack D (D.ctxAt Γ₀ τ) (k :: τ)
+            (Pc D Δ Θ f (k :: τ))) hj)
+      by_cases hji : j = i
+      swap
+      · rw [Pc_congr fun σ' hσ => hsub σ' fun e' =>
+          off_sub hiν hji σ' hσ (by rw [e'])]
+        exact hp
+      subst hji
+      cases dp with
+      | zero =>
+          obtain ⟨k, rfl⟩ := hb.zero
+          obtain rfl : j = k := (List.cons.inj (List.IsSuffix.eq_of_length hiν rfl)).1
+          refine dis (pack_side (χs := [χ]) (A := Pc D Δ Θ f (j :: τ))
+            (fun x he' => hW j τ x he') ?_) fun ℓ hℓ => ?_
+          · change Provable (closeN _ _ (tr D Δ Θ f (j :: τ)) :: _)
+              (closeN _ _ (tr D Δ' Θ' f (j :: τ)))
+            refine or_cases (closeN_or (Tree.nok h0 hok (j :: τ)) (orl _ ?_))
+              (lk List.mem_cons_self) (lk List.mem_cons_self)
+            refine tr_add (x := WFF.mono hle χ) hsub hC ?_
+            have e' : WFF.mono (Tree.nok h0 hok (j :: τ)).le
+                (WFF.mono (Tree.boxIn_le_view (j :: τ) (D.ctxAt Γ₀ τ)) χ) =
+                WFF.mono hle χ := by rw [WFF.mono_mono]
+            exact (congrArg (fun y => Provable (tr D Δ Θ f (j :: τ) :: [y])
+              (WFF.mono hle χ)) e').mpr (lk (List.mem_cons_of_mem _ List.mem_cons_self))
+          · simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil,
+              or_false] at hℓ
+            rcases hℓ with rfl | rfl
+            · exact hp
+            · exact hχ
+      | succ dp =>
+          have hF := h4 (Nat.succ_ne_zero dp)
+          haveI : (D.ctxAt Γ₀ τ).NoSlots := ⟨hs⟩
+          obtain ⟨i', e₀, hi, hb'⟩ := hb.head
+          obtain rfl : j = i' := by
+            have h₁ := hb'.suffix
+            have h₂ : (j :: τ) <:+ (i' :: τ) :=
+              List.suffix_of_suffix_length_le hiν h₁ (by simp)
+            exact (List.cons.inj (List.IsSuffix.eq_of_length h₂ rfl)).1
+          have L₀ : (D.ctxAt Γ₀ τ).boxIn.Le (D.ctxAt Γ₀ (j :: τ)) :=
+            (Tree.boxIn_le_view (j :: τ) (D.ctxAt Γ₀ τ)).trans (Tree.nok h0 hok (j :: τ)).le
+          have hsj := Tree.ctxAt_slots h0 hok (j :: τ)
+          -- 4: `□χ ⊢ □□(shift χ)`, the inner `□` moved into the path's first child
+          refine dis (pack_side (χs := [WFF.box (WFF.shift (Ctx.shifts_boxIn_boxIn hF _)
+              Ctx.NoSlots.slots χ)]) (A := Pc D Δ Θ f (j :: τ))
+            (fun x he' => hW j τ x he') ?_) fun ℓ hℓ => ?_
+          · change Provable (closeN _ _ (tr D Δ Θ f (j :: τ)) :: _)
+              (closeN _ _ (tr D Δ' Θ' f (j :: τ)))
+            refine or_cases (closeN_or (Tree.nok h0 hok (j :: τ)) (orl _ ?_))
+              (lk List.mem_cons_self) (lk List.mem_cons_self)
+            have eX : WFF.mono (Tree.nok h0 hok (j :: τ)).le
+                (WFF.mono (Tree.boxIn_le_view (j :: τ) (D.ctxAt Γ₀ τ))
+                  (WFF.box (WFF.shift (Ctx.shifts_boxIn_boxIn hF _) Ctx.NoSlots.slots χ))) =
+                WFF.box (WFF.mono L₀.boxIn
+                  (WFF.shift (Ctx.shifts_boxIn_boxIn hF _) Ctx.NoSlots.slots χ)) := by
+              rw [WFF.mono_mono]
+              rfl
+            simp only [List.map_cons, List.map_nil]
+            rw [eX]
+            have eF : WFF.mono hle (WFF.shiftIter (dp + 1) h4 hs χ) =
+                WFF.mono (Tree.boxIter_le_below hok hb') (WFF.shiftIter dp (fun _ => hF) hsj
+                  (WFF.mono L₀.boxIn (WFF.shift (Ctx.shifts_boxIn_boxIn hF _) hs.boxIn χ))) := by
+              rw [WFF.shiftIter_mono dp _ L₀ hs.boxIn hsj, WFF.mono_mono]
+              rfl
+            exact add_box_path h0 hok hW dp hb' (fun _ => hF) hsj (Tree.boxIter_le_below hok hb')
+              hsub (fun φ hφ => (hC φ hφ).imp_left fun e => e.trans eF) f
+              (lk (List.mem_cons_of_mem _ List.mem_cons_self))
+          · simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil,
+              or_false] at hℓ
+            rcases hℓ with rfl | rfl
+            · exact hp
+            · exact hχ.map (Proof.four_box hF)
+
+/-- ⭐**A `◇_x` body moved down a path into the reading** (4e): where `¬◇_x θ` follows from a
+    node's reading, so does the reading with `¬θ` moved `dp` views in (through `x.keepᵈ`) at a
+    node `dp + 1` edges below that the kept view fits; by ND's 4 (`four_dia`) one edge at a
+    time. -/
+theorem add_dia_path {D : Tree} (h0 : Γ₀.SlotsFrom 0) (hok : D.OK Γ₀) (hW : D.WitOK Γ₀) :
+    ∀ (dp : ℕ) {τ ν : Lab}, D.Below τ ν dp → ∀ (h4 : dp ≠ 0 → ModalSys.Four = true)
+      {x : VarSymb} (hx : ∃ X, (D.ctxAt Γ₀ τ).ref x = some (.VTypeDia X))
+      {θ : WFF σ ((D.ctxAt Γ₀ τ).diaIn x) 0} (hs : (D.ctxAt Γ₀ τ).SlotsFrom 0) {e : EdgeKind},
+      D.edge ν = some e → (EdgeKind.dia (VarSymb.keepIter dp x)).Fits (D.ctxAt Γ₀ ν) e →
+      ∀ (hle : ((Ctx.boxIter dp (D.ctxAt Γ₀ τ)).diaIn (VarSymb.keepIter dp x)).Le
+        (D.ctxAt Γ₀ ν))
+      {Δ Θ Δ' Θ' : Seq σ Γ₀ D}
+      (_hsub : ∀ σ', σ' ≠ ν → Δ'.at σ' = Δ.at σ' ∧ Θ'.at σ' = Θ.at σ')
+      (_hC : ∀ φ ∈ Δ'.at ν ++ (Θ'.at ν).map WFF.neg,
+        φ = (WFF.mono hle (WFF.shiftDiaIter dp h4 hs θ)).neg ∨
+          φ ∈ Δ.at ν ++ (Θ.at ν).map WFF.neg)
+      (f : ℕ) {H : List (WFF σ (D.ctxAt Γ₀ τ) 0)},
+      Provable (tr D Δ Θ f τ :: H) (WFF.dia x hx θ).neg →
+      Provable (tr D Δ Θ f τ :: H) (tr D Δ' Θ' f τ) := by
+  intro dp τ ν hb h4 x hx θ hs e he hf hle Δ Θ Δ' Θ' hsub hC f H hneg
+  have hne := hb.ne
+  obtain ⟨i, hiν⟩ := hb.first
+  have hbx : Provable (tr D Δ Θ f τ :: H) (WFF.boxx x hx θ.neg) :=
+    dis (boxx_neg x hx (L := [(WFF.dia x hx θ).neg]) List.mem_cons_self) fun ℓ hℓ => by
+      rw [List.mem_singleton.mp hℓ]
+      exact hneg
+  cases f with
+  | zero =>
+      rw [tr_zero, tr_zero, (hsub τ hne.symm).1, (hsub τ hne.symm).2]
+      exact lk List.mem_cons_self
+  | succ f =>
+      refine hole_tr (fun φ hφ => ?_) (fun j hj => ?_)
+      · rw [(hsub τ hne.symm).1, (hsub τ hne.symm).2] at hφ
+        exact sub (by lsub) (of_tr hφ)
+      have hp : Provable (tr D Δ Θ (f + 1) τ :: H)
+          (pack D (D.ctxAt Γ₀ τ) (j :: τ) (Pc D Δ Θ f (j :: τ))) :=
+        conj_elim ((lk List.mem_cons_self).map .and_elim_r) _
+          (List.mem_map_of_mem (f := fun k => pack D (D.ctxAt Γ₀ τ) (k :: τ)
+            (Pc D Δ Θ f (k :: τ))) hj)
+      by_cases hji : j = i
+      swap
+      · rw [Pc_congr fun σ' hσ => hsub σ' fun e' =>
+          off_sub hiν hji σ' hσ (by rw [e'])]
+        exact hp
+      subst hji
+      cases dp with
+      | zero =>
+          obtain ⟨k, rfl⟩ := hb.zero
+          obtain rfl : j = k := (List.cons.inj (List.IsSuffix.eq_of_length hiν rfl)).1
+          by_cases hed : e = .dia x
+          · subst hed
+            refine dis (pack_diaside he hx (θs := [θ.neg]) (A := Pc D Δ Θ f (j :: τ)) ?_)
+              fun ℓ hℓ => ?_
+            · change Provable (closeN _ _ (tr D Δ Θ f (j :: τ)) :: _)
+                (closeN _ _ (tr D Δ' Θ' f (j :: τ)))
+              refine or_cases (closeN_or (Tree.nok h0 hok (j :: τ)) (orl _ ?_))
+                (lk List.mem_cons_self) (lk List.mem_cons_self)
+              refine tr_add (x := (WFF.mono hle θ).neg) hsub hC ?_
+              have e' : WFF.mono (Tree.nok h0 hok (j :: τ)).le
+                  (WFF.mono (Ctx.le_of_eq (Tree.view_dia he).symm) θ.neg) =
+                  (WFF.mono hle θ).neg := by rw [WFF.mono_mono]; rfl
+              exact (congrArg (fun y => Provable (tr D Δ Θ f (j :: τ) :: [y])
+                (WFF.mono hle θ).neg) e').mpr (lk (List.mem_cons_of_mem _ List.mem_cons_self))
+            · simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil,
+                or_false] at hℓ
+              rcases hℓ with rfl | rfl
+              · exact hp
+              · exact hbx
+          · have ho : (D.ctxAt Γ₀ (j :: τ)).Opened .arrow x := by
+              rcases hf with hc | ⟨x', hx', ho⟩
+              · cases e with
+                | box => exact hc.elim
+                | dia z =>
+                    change x = z at hc
+                    subst hc
+                    exact absurd rfl hed
+              · cases hx'
+                exact ho
+            have hO := (Tree.wit_child_opt ho.choose_spec.1).1
+            have hb : Provable (tr D Δ Θ (f + 1) τ :: H)
+                (WFF.box (Γ := D.ctxAt Γ₀ τ) (WFF.fold hO x hx θ).neg) :=
+              dis (box_fold_neg hO x hx (H := [(WFF.dia x hx θ).neg]) List.mem_cons_self)
+                fun ℓ hℓ => by
+                  rw [List.mem_singleton.mp hℓ]
+                  exact hneg
+            refine dis (pack_side (χs := [(WFF.fold hO x hx θ).neg]) (A := Pc D Δ Θ f (j :: τ))
+              (fun x' he' => hW j τ x' he') ?_) fun ℓ hℓ => ?_
+            · change Provable (closeN _ _ (tr D Δ Θ f (j :: τ)) :: _)
+                (closeN _ _ (tr D Δ' Θ' f (j :: τ)))
+              refine or_cases (closeN_or (Tree.nok h0 hok (j :: τ)) (orl _ ?_))
+                (lk List.mem_cons_self) (lk List.mem_cons_self)
+              refine tr_add (x := (WFF.mono hle θ).neg) hsub hC ?_
+              have e' : WFF.mono (Tree.nok h0 hok (j :: τ)).le
+                  (WFF.mono (Tree.boxIn_le_view (j :: τ) (D.ctxAt Γ₀ τ))
+                    (WFF.fold hO x hx θ).neg) =
+                  (WFF.mono (Tree.boxIn_le_child hok j τ) (WFF.fold hO x hx θ)).neg := by
+                rw [WFF.mono_mono]; rfl
+              refine (congrArg (fun y => Provable (tr D Δ Θ f (j :: τ) :: [y])
+                (WFF.mono hle θ).neg) e').mpr ?_
+              refine lam (contra (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
+                List.mem_cons_self)) ?_)
+              have r := Proof.opt_reopen hO .arrow x ho (Proof.lookup (Δ := WFF.mono hle θ ::
+                tr D Δ Θ f (j :: τ) ::
+                  [(WFF.mono (Tree.boxIn_le_child hok j τ) (WFF.fold hO x hx θ)).neg])
+                List.mem_cons_self)
+              refine (congrArg (Provable _) ?_).mp ⟨r⟩
+              change WFF.optx hO .arrow x _ (WFF.mono (Ctx.le_optInK _ .arrow x)
+                (WFF.mono hle θ)) = WFF.optx hO .arrow x _
+                  (WFF.mono ((Tree.boxIn_le_child hok j τ).optInK .arrow x) (WFF.mono _ θ))
+              rw [WFF.mono_mono, WFF.mono_mono]
+            · simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil,
+                or_false] at hℓ
+              rcases hℓ with rfl | rfl
+              · exact hp
+              · exact hb
+      | succ dp =>
+          have hF := h4 (Nat.succ_ne_zero dp)
+          haveI : (D.ctxAt Γ₀ τ).NoSlots := ⟨hs⟩
+          obtain ⟨i', e₀, hi, hb'⟩ := hb.head
+          obtain rfl : j = i' := by
+            have h₁ := hb'.suffix
+            have h₂ : (j :: τ) <:+ (i' :: τ) :=
+              List.suffix_of_suffix_length_le hiν h₁ (by simp)
+            exact (List.cons.inj (List.IsSuffix.eq_of_length h₂ rfl)).1
+          have L₀ : (D.ctxAt Γ₀ τ).boxIn.Le (D.ctxAt Γ₀ (j :: τ)) :=
+            (Tree.boxIn_le_view (j :: τ) (D.ctxAt Γ₀ τ)).trans (Tree.nok h0 hok (j :: τ)).le
+          have hsj := Tree.ctxAt_slots h0 hok (j :: τ)
+          have hx' : ∃ X, (D.ctxAt Γ₀ (j :: τ)).ref (.step x .keep) = some (.VTypeDia X) :=
+            hx.imp fun _ h => L₀.ref (Ctx.ref_keep_of' hF h VarType.keepable_dia)
+          -- 4: `□_x ¬θ ⊢ □□_{x.keep}(shift ¬θ)`, the inner `□` moved into the first child
+          refine dis (pack_side (χs := [WFF.boxx (.step x .keep) (Ctx.exists_keep_dia hF hx)
+              (WFF.shift (Ctx.shifts_diaIn_keep hF _ x) Ctx.NoSlots.slots θ.neg)])
+            (A := Pc D Δ Θ f (j :: τ)) (fun x he' => hW j τ x he') ?_) fun ℓ hℓ => ?_
+          · change Provable (closeN _ _ (tr D Δ Θ f (j :: τ)) :: _)
+              (closeN _ _ (tr D Δ' Θ' f (j :: τ)))
+            refine or_cases (closeN_or (Tree.nok h0 hok (j :: τ)) (orl _ ?_))
+              (lk List.mem_cons_self) (lk List.mem_cons_self)
+            have eX : WFF.mono (Tree.nok h0 hok (j :: τ)).le
+                (WFF.mono (Tree.boxIn_le_view (j :: τ) (D.ctxAt Γ₀ τ))
+                  (WFF.boxx (.step x .keep) (Ctx.exists_keep_dia hF hx)
+                    (WFF.shift (Ctx.shifts_diaIn_keep hF _ x) Ctx.NoSlots.slots θ.neg))) =
+                WFF.boxx (.step x .keep) hx' (WFF.mono (L₀.diaIn _)
+                  (WFF.shift (Ctx.shifts_diaIn_keep hF _ x) (hs.diaIn x) θ)).neg := by
+              rw [WFF.mono_mono]
+              rfl
+            simp only [List.map_cons, List.map_nil]
+            rw [eX]
+            have hf' : (EdgeKind.dia (VarSymb.keepIter dp (.step x .keep))).Fits
+                (D.ctxAt Γ₀ ν) e := hf
+            have eF : (WFF.mono hle (WFF.shiftDiaIter (dp + 1) h4 hs θ)).neg =
+                (WFF.mono (Tree.diaIter_le_below hok hb' he hf') (WFF.shiftDiaIter dp
+                  (fun _ => hF) hsj (WFF.mono (L₀.diaIn _)
+                    (WFF.shift (Ctx.shifts_diaIn_keep hF _ x) (hs.diaIn x) θ)))).neg := by
+              rw [WFF.shiftDiaIter_mono dp _ L₀ hs.boxIn hsj, WFF.mono_mono]
+              rfl
+            exact add_dia_path h0 hok hW dp hb' (fun _ => hF) hx' hsj he hf'
+              (Tree.diaIter_le_below hok hb' he hf') hsub
+              (fun φ hφ => (hC φ hφ).imp_left fun e => e.trans eF) f
+              (negdia_of_boxx hx' (lk (List.mem_cons_of_mem _ List.mem_cons_self)))
+          · simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil,
+              or_false] at hℓ
+            rcases hℓ with rfl | rfl
+            · exact hp
+            · exact hbx.map (Proof.four_dia hF hx)
 
 /-! ## ⭐GKN into natural deduction -/
 
@@ -919,176 +1264,35 @@ theorem toND [Γ₀.Presented] {n : ℕ} {D : Tree} {Δ Θ : Seq σ Γ₀ D} (p 
           ⟨Seq.at_cons_ne fun e => by subst e; exact hv ⟨hr, hl⟩, rfl⟩]
         exact q
   | @boxL n D Δ Θ τ ν dp e hb h4 hs₀ χ he hle h _ ih =>
-      obtain rfl := depth_zero h4
-      obtain ⟨k, rfl⟩ := hb.zero
       intro hok hW d hi
       obtain ⟨hr, hτ⟩ : D.Reach τ ∧ τ.length + (n + 1) < d := hi.left _ h id
-      have hrc := Tree.reach_cons hr (by rw [he]; exact Option.some_ne_none _)
-      have q := ih hok hW d (inv_ext (τ := k :: τ) hi hrc (by simp only [List.length_cons]; omega)
-        [⟨k :: τ, WFF.mono hle χ⟩] [] (by simp))
-      have hne : (k :: τ) ≠ τ := fun h' => by have := congrArg List.length h'; simp at this
+      have hrν := Tree.reach_below hr hb
+      have q := ih hok hW d (inv_ext (τ := ν) hi hrν (by have := hi.nodes ν hrν; omega)
+        [⟨ν, WFF.mono hle (WFF.shiftIter dp h4 hs₀ χ)⟩] [] (by simp))
       refine same_hole' (τ := τ) h0 hok hW (by omega)
-        (fun σ' hσ => ⟨Seq.at_cons_ne fun e' => hσ (by subst e'; exact List.suffix_cons k τ), rfl⟩)
-        (fun f => ?_) q
-      cases f with
-      | zero =>
-          rw [tr_zero, tr_zero, Seq.at_cons_ne hne]
-          exact lk List.mem_cons_self
-      | succ f =>
-          refine hole_tr (fun φ hφ => ?_) (fun j hj => ?_)
-          · rw [Seq.at_cons_ne hne] at hφ
-            exact of_tr hφ
-          by_cases hjk : j = k
-          · subst hjk
-            have hp : Provable [tr D Δ Θ (f + 1) τ]
-                (pack D (D.ctxAt Γ₀ τ) (j :: τ) (Pc D Δ Θ f (j :: τ))) :=
-              conj_elim ((lk List.mem_cons_self).map .and_elim_r) _
-                (List.mem_map_of_mem (f := fun k => pack D (D.ctxAt Γ₀ τ) (k :: τ)
-                  (Pc D Δ Θ f (k :: τ))) hj)
-            have hb : Provable [tr D Δ Θ (f + 1) τ] (WFF.box (Γ := D.ctxAt Γ₀ τ) χ) :=
-              of_tr (in_content_l h)
-            refine dis (pack_side (χs := [χ]) (A := Pc D Δ Θ f (j :: τ))
-              (fun x he' => hW j τ x he') ?_) fun ℓ hℓ => ?_
-            · change Provable (closeN _ _ (tr D Δ Θ f (j :: τ)) :: _)
-                (closeN _ _ (tr D (⟨j :: τ, WFF.mono hle χ⟩ :: Δ) Θ f (j :: τ)))
-              refine or_cases (closeN_or (Tree.nok h0 hok (j :: τ)) (orl _ ?_))
-                (lk List.mem_cons_self) (lk List.mem_cons_self)
-              refine tr_add (x := WFF.mono hle χ) (fun σ' hσ => ⟨Seq.at_cons_ne (Ne.symm hσ), rfl⟩)
-                (fun φ hφ => ?_) ?_
-              · rw [Seq.at_cons_self] at hφ
-                simp only [List.cons_append, List.mem_cons] at hφ
-                exact hφ
-              · have e' : WFF.mono (Tree.nok h0 hok (j :: τ)).le
-                    (WFF.mono (Tree.boxIn_le_view (j :: τ) (D.ctxAt Γ₀ τ)) χ) =
-                    WFF.mono hle χ := by rw [WFF.mono_mono]
-                refine (congrArg (fun y => Provable (tr D Δ Θ f (j :: τ) :: [y])
-                  (WFF.mono hle χ)) e').mpr (lk (List.mem_cons_of_mem _ List.mem_cons_self))
-            · simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil,
-                or_false] at hℓ
-              rcases hℓ with rfl | rfl
-              · exact hp
-              · exact hb
-          · rw [Pc_congr fun σ' hσ => ⟨Seq.at_cons_ne fun e' =>
-              off_sub (List.suffix_refl _) hjk σ' hσ (by rw [← e']), rfl⟩]
-            exact conj_elim ((lk List.mem_cons_self).map .and_elim_r) _
-              (List.mem_map_of_mem (f := fun k => pack D (D.ctxAt Γ₀ τ) (k :: τ)
-                (Pc D Δ Θ f (k :: τ))) hj)
+        (fun σ' hσ => ⟨Seq.at_cons_ne fun e' => hσ (e' ▸ hb.suffix), rfl⟩) (fun f => ?_) q
+      -- along the path (4e, docs §12.60): `add_box_path`, by `four_box` one edge at a time
+      refine add_box_path h0 hok hW dp hb h4 hs₀ hle
+        (fun σ' hσ => ⟨Seq.at_cons_ne (Ne.symm hσ), rfl⟩) (fun φ hφ => ?_) f (H := [])
+        (of_tr (in_content_l h))
+      rw [Seq.at_cons_self] at hφ
+      simp only [List.cons_append, List.mem_cons] at hφ
+      exact hφ
   | @diaR n D Δ Θ τ ν dp e x hb h4 hs₀ hx θ he hf hle h _ ih =>
-      obtain rfl := depth_zero h4
-      obtain ⟨k, rfl⟩ := hb.zero
       intro hok hW d hi
       obtain ⟨hr, hτ⟩ : D.Reach τ ∧ τ.length + (n + 1) < d := hi.right _ h
-      have hrc := Tree.reach_cons hr (by rw [he]; exact Option.some_ne_none _)
-      have q := ih hok hW d (inv_ext (τ := k :: τ) hi hrc (by simp only [List.length_cons]; omega)
-        [] [⟨k :: τ, WFF.mono hle θ⟩] (by simp))
-      have hne : (k :: τ) ≠ τ := fun h' => by have := congrArg List.length h'; simp at this
+      have hrν := Tree.reach_below hr hb
+      have q := ih hok hW d (inv_ext (τ := ν) hi hrν (by have := hi.nodes ν hrν; omega)
+        [] [⟨ν, WFF.mono hle (WFF.shiftDiaIter dp h4 hs₀ θ)⟩] (by simp))
       refine same_hole' (τ := τ) h0 hok hW (by omega)
-        (fun σ' hσ => ⟨rfl, Seq.at_cons_ne fun e' => hσ (by subst e'; exact List.suffix_cons k τ)⟩)
-        (fun f => ?_) q
-      cases f with
-      | zero =>
-          rw [tr_zero, tr_zero, Seq.at_cons_ne hne]
-          exact lk List.mem_cons_self
-      | succ f =>
-          refine hole_tr (fun φ hφ => ?_) (fun j hj => ?_)
-          · rw [Seq.at_cons_ne hne] at hφ
-            exact of_tr hφ
-          by_cases hjk : j = k
-          · subst hjk
-            by_cases hed : e = .dia x
-            · subst hed
-              have hp : Provable [tr D Δ Θ (f + 1) τ]
-                  (pack D (D.ctxAt Γ₀ τ) (j :: τ) (Pc D Δ Θ f (j :: τ))) :=
-                conj_elim ((lk List.mem_cons_self).map .and_elim_r) _
-                  (List.mem_map_of_mem (f := fun k => pack D (D.ctxAt Γ₀ τ) (k :: τ)
-                    (Pc D Δ Θ f (k :: τ))) hj)
-              have hb : Provable [tr D Δ Θ (f + 1) τ] (WFF.boxx x hx θ.neg) :=
-                dis (boxx_neg x hx (L := [(WFF.dia x hx θ).neg]) List.mem_cons_self)
-                  fun ℓ hℓ => by
-                    rw [List.mem_singleton.mp hℓ]
-                    exact of_tr (in_content_r h)
-              refine dis (pack_diaside he hx (θs := [θ.neg]) (A := Pc D Δ Θ f (j :: τ)) ?_)
-                fun ℓ hℓ => ?_
-              · change Provable (closeN _ _ (tr D Δ Θ f (j :: τ)) :: _)
-                  (closeN _ _ (tr D Δ (⟨j :: τ, WFF.mono hle θ⟩ :: Θ) f (j :: τ)))
-                refine or_cases (closeN_or (Tree.nok h0 hok (j :: τ)) (orl _ ?_))
-                  (lk List.mem_cons_self) (lk List.mem_cons_self)
-                refine tr_add (x := (WFF.mono hle θ).neg)
-                  (fun σ' hσ => ⟨rfl, Seq.at_cons_ne (Ne.symm hσ)⟩) (fun φ hφ => ?_) ?_
-                · rw [Seq.at_cons_self] at hφ
-                  simp only [List.map_cons, List.mem_append, List.mem_cons] at hφ ⊢
-                  tauto
-                · have e' : WFF.mono (Tree.nok h0 hok (j :: τ)).le
-                      (WFF.mono (Ctx.le_of_eq (Tree.view_dia he).symm) θ.neg) =
-                      (WFF.mono hle θ).neg := by rw [WFF.mono_mono]; rfl
-                  refine (congrArg (fun y => Provable (tr D Δ Θ f (j :: τ) :: [y])
-                    (WFF.mono hle θ).neg) e').mpr (lk (List.mem_cons_of_mem _ List.mem_cons_self))
-              · simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil,
-                  or_false] at hℓ
-                rcases hℓ with rfl | rfl
-                · exact hp
-                · exact hb
-            · have ho : (D.ctxAt Γ₀ (j :: τ)).Opened .arrow x := by
-                rcases hf with hc | ⟨x', hx', ho⟩
-                · cases e with
-                  | box => exact hc.elim
-                  | dia z =>
-                      change x = z at hc
-                      subst hc
-                      exact absurd rfl hed
-                · cases hx'
-                  exact ho
-              have hO := (Tree.wit_child_opt ho.choose_spec.1).1
-              have hp : Provable [tr D Δ Θ (f + 1) τ]
-                  (pack D (D.ctxAt Γ₀ τ) (j :: τ) (Pc D Δ Θ f (j :: τ))) :=
-                conj_elim ((lk List.mem_cons_self).map .and_elim_r) _
-                  (List.mem_map_of_mem (f := fun k => pack D (D.ctxAt Γ₀ τ) (k :: τ)
-                    (Pc D Δ Θ f (k :: τ))) hj)
-              have hb : Provable [tr D Δ Θ (f + 1) τ]
-                  (WFF.box (Γ := D.ctxAt Γ₀ τ) (WFF.fold hO x hx θ).neg) :=
-                dis (box_fold_neg hO x hx (H := [(WFF.dia x hx θ).neg]) List.mem_cons_self)
-                  fun ℓ hℓ => by
-                    rw [List.mem_singleton.mp hℓ]
-                    exact of_tr (in_content_r h)
-              refine dis (pack_side (χs := [(WFF.fold hO x hx θ).neg]) (A := Pc D Δ Θ f (j :: τ))
-                (fun x' he' => hW j τ x' he') ?_) fun ℓ hℓ => ?_
-              · change Provable (closeN _ _ (tr D Δ Θ f (j :: τ)) :: _)
-                  (closeN _ _ (tr D Δ (⟨j :: τ, WFF.mono hle θ⟩ :: Θ) f (j :: τ)))
-                refine or_cases (closeN_or (Tree.nok h0 hok (j :: τ)) (orl _ ?_))
-                  (lk List.mem_cons_self) (lk List.mem_cons_self)
-                refine tr_add (x := (WFF.mono hle θ).neg)
-                  (fun σ' hσ => ⟨rfl, Seq.at_cons_ne (Ne.symm hσ)⟩) (fun φ hφ => ?_) ?_
-                · rw [Seq.at_cons_self] at hφ
-                  simp only [List.map_cons, List.mem_append, List.mem_cons] at hφ ⊢
-                  tauto
-                · have e' : WFF.mono (Tree.nok h0 hok (j :: τ)).le
-                      (WFF.mono (Tree.boxIn_le_view (j :: τ) (D.ctxAt Γ₀ τ))
-                        (WFF.fold hO x hx θ).neg) =
-                      (WFF.mono (Tree.boxIn_le_child hok j τ) (WFF.fold hO x hx θ)).neg := by
-                    rw [WFF.mono_mono]; rfl
-                  refine (congrArg (fun y => Provable (tr D Δ Θ f (j :: τ) :: [y])
-                    (WFF.mono hle θ).neg) e').mpr ?_
-                  refine lam (contra (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-                    List.mem_cons_self)) ?_)
-                  have r := Proof.opt_reopen hO .arrow x ho (Proof.lookup (Δ := WFF.mono hle θ ::
-                    tr D Δ Θ f (j :: τ) ::
-                      [(WFF.mono (Tree.boxIn_le_child hok j τ) (WFF.fold hO x hx θ)).neg])
-                    List.mem_cons_self)
-                  refine (congrArg (Provable _) ?_).mp ⟨r⟩
-                  change WFF.optx hO .arrow x _ (WFF.mono (Ctx.le_optInK _ .arrow x)
-                    (WFF.mono hle θ)) = WFF.optx hO .arrow x _
-                      (WFF.mono ((Tree.boxIn_le_child hok j τ).optInK .arrow x) (WFF.mono _ θ))
-                  rw [WFF.mono_mono, WFF.mono_mono]
-              · simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil,
-                  or_false] at hℓ
-                rcases hℓ with rfl | rfl
-                · exact hp
-                · exact hb
-          · rw [Pc_congr fun σ' hσ => ⟨rfl, Seq.at_cons_ne fun e' =>
-              off_sub (List.suffix_refl _) hjk σ' hσ (by rw [← e'])⟩]
-            exact conj_elim ((lk List.mem_cons_self).map .and_elim_r) _
-              (List.mem_map_of_mem (f := fun k => pack D (D.ctxAt Γ₀ τ) (k :: τ)
-                (Pc D Δ Θ f (k :: τ))) hj)
+        (fun σ' hσ => ⟨rfl, Seq.at_cons_ne fun e' => hσ (e' ▸ hb.suffix)⟩) (fun f => ?_) q
+      -- along the path: `add_dia_path`, by `four_dia` one edge at a time
+      refine add_dia_path h0 hok hW dp hb h4 hx hs₀ he hf hle
+        (fun σ' hσ => ⟨rfl, Seq.at_cons_ne (Ne.symm hσ)⟩) (fun φ hφ => ?_) f (H := [])
+        (of_tr (in_content_r h))
+      rw [Seq.at_cons_self] at hφ
+      simp only [List.map_cons, List.mem_append, List.mem_cons] at hφ ⊢
+      tauto
   | @reopenR n D Δ Θ hO τ κ y hy χ h _ ih =>
       intro hok hW d hi
       obtain ⟨hr, hτ⟩ : D.Reach τ ∧ τ.length + (n + 1) < d := hi.right _ h
@@ -1105,66 +1309,30 @@ theorem toND [Γ₀.Presented] {n : ℕ} {D : Tree} {Δ Θ : Seq σ Γ₀ D} (p 
             ⟨Proof.opt_reopen hO κ y hy (Proof.lookup List.mem_cons_self)⟩))
       · exact of_tr (List.mem_append_right _ hχ)
   | @foldR n D Δ Θ hO hkf τ ν dp e x hb h4 hs₀ hx θ he hle h _ ih =>
-      obtain rfl := depth_zero h4
-      obtain ⟨k, rfl⟩ := hb.zero
       intro hok hW d hi
       obtain ⟨hr, hτ⟩ : D.Reach τ ∧ τ.length + (n + 1) < d := hi.right _ h
-      have hrc := Tree.reach_cons hr (by rw [he]; exact Option.some_ne_none _)
-      have q := ih hok hW d (inv_ext (τ := k :: τ) hi hrc (by simp only [List.length_cons]; omega)
-        [] [⟨k :: τ, WFF.mono hle (WFF.fold hO x hx θ)⟩] (by simp))
-      have hne : (k :: τ) ≠ τ := fun h' => by have := congrArg List.length h'; simp at this
+      have hrν := Tree.reach_below hr hb
+      have q := ih hok hW d (inv_ext (τ := ν) hi hrν (by have := hi.nodes ν hrν; omega)
+        [] [⟨ν, WFF.mono hle (WFF.shiftIter dp h4 hs₀ (WFF.fold hO x hx θ))⟩] (by simp))
       refine same_hole' (τ := τ) h0 hok hW (by omega)
-        (fun σ' hσ => ⟨rfl, Seq.at_cons_ne fun e' => hσ (by subst e'; exact List.suffix_cons k τ)⟩)
-        (fun f => ?_) q
-      cases f with
-      | zero =>
-          rw [tr_zero, tr_zero, Seq.at_cons_ne hne]
-          exact lk List.mem_cons_self
-      | succ f =>
-          refine hole_tr (fun φ hφ => ?_) (fun j hj => ?_)
-          · rw [Seq.at_cons_ne hne] at hφ
-            exact of_tr hφ
-          by_cases hjk : j = k
-          · subst hjk
-            have hp : Provable [tr D Δ Θ (f + 1) τ]
-                (pack D (D.ctxAt Γ₀ τ) (j :: τ) (Pc D Δ Θ f (j :: τ))) :=
-              conj_elim ((lk List.mem_cons_self).map .and_elim_r) _
-                (List.mem_map_of_mem (f := fun k => pack D (D.ctxAt Γ₀ τ) (k :: τ)
-                  (Pc D Δ Θ f (k :: τ))) hj)
-            have hb : Provable [tr D Δ Θ (f + 1) τ]
-                (WFF.box (Γ := D.ctxAt Γ₀ τ) (WFF.fold hO x hx θ).neg) :=
-              dis (box_fold_neg hO x hx (H := [(WFF.dia x hx θ).neg]) List.mem_cons_self)
-                fun ℓ hℓ => by
-                  rw [List.mem_singleton.mp hℓ]
-                  exact of_tr (in_content_r h)
-            refine dis (pack_side (χs := [(WFF.fold hO x hx θ).neg]) (A := Pc D Δ Θ f (j :: τ))
-              (fun x' he' => hW j τ x' he') ?_) fun ℓ hℓ => ?_
-            · change Provable (closeN _ _ (tr D Δ Θ f (j :: τ)) :: _)
-                (closeN _ _ (tr D Δ (⟨j :: τ, WFF.mono hle (WFF.fold hO x hx θ)⟩ :: Θ) f (j :: τ)))
-              refine or_cases (closeN_or (Tree.nok h0 hok (j :: τ)) (orl _ ?_))
-                (lk List.mem_cons_self) (lk List.mem_cons_self)
-              refine tr_add (x := (WFF.mono hle (WFF.fold hO x hx θ)).neg)
-                (fun σ' hσ => ⟨rfl, Seq.at_cons_ne (Ne.symm hσ)⟩) (fun φ hφ => ?_) ?_
-              · rw [Seq.at_cons_self] at hφ
-                simp only [List.map_cons, List.mem_append, List.mem_cons] at hφ ⊢
-                tauto
-              · have e' : WFF.mono (Tree.nok h0 hok (j :: τ)).le
-                    (WFF.mono (Tree.boxIn_le_view (j :: τ) (D.ctxAt Γ₀ τ))
-                      (WFF.fold hO x hx θ).neg) =
-                    (WFF.mono hle (WFF.fold hO x hx θ)).neg := by rw [WFF.mono_mono]; rfl
-                refine (congrArg (fun y => Provable (tr D Δ Θ f (j :: τ) :: [y])
-                  (WFF.mono hle (WFF.fold hO x hx θ)).neg) e').mpr
-                  (lk (List.mem_cons_of_mem _ List.mem_cons_self))
-            · simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil,
-                or_false] at hℓ
-              rcases hℓ with rfl | rfl
-              · exact hp
-              · exact hb
-          · rw [Pc_congr fun σ' hσ => ⟨rfl, Seq.at_cons_ne fun e' =>
-              off_sub (List.suffix_refl _) hjk σ' hσ (by rw [← e'])⟩]
-            exact conj_elim ((lk List.mem_cons_self).map .and_elim_r) _
-              (List.mem_map_of_mem (f := fun k => pack D (D.ctxAt Γ₀ τ) (k :: τ)
-                (Pc D Δ Θ f (k :: τ))) hj)
+        (fun σ' hσ => ⟨rfl, Seq.at_cons_ne fun e' => hσ (e' ▸ hb.suffix)⟩) (fun f => ?_) q
+      -- along the path: `add_box_path` with `□¬◇⁰_x θ` (from `¬◇_x θ`), on the right
+      have eN : (WFF.mono hle (WFF.shiftIter dp h4 hs₀ (WFF.fold hO x hx θ))).neg =
+          WFF.mono hle (WFF.shiftIter dp h4 hs₀ (WFF.fold hO x hx θ).neg) := by
+        rw [WFF.shiftIter_neg]
+        rfl
+      refine add_box_path h0 hok hW dp hb h4 hs₀ hle
+        (fun σ' hσ => ⟨rfl, Seq.at_cons_ne (Ne.symm hσ)⟩) (fun φ hφ => ?_) f (H := [])
+        (dis (box_fold_neg hO x hx (H := [(WFF.dia x hx θ).neg]) List.mem_cons_self)
+          fun ℓ hℓ => by
+            rw [List.mem_singleton.mp hℓ]
+            exact of_tr (in_content_r h))
+      rw [Seq.at_cons_self] at hφ
+      simp only [List.map_cons, List.mem_append, List.mem_cons] at hφ
+      rcases hφ with hφ | hφ | hφ
+      · exact .inr (List.mem_append_left _ hφ)
+      · exact .inl (hφ.trans eN)
+      · exact .inr (List.mem_append_right _ hφ)
   | @optL n D Δ Θ hO τ κ y hy ψ hle h _ ih =>
       intro hok hW d hi
       obtain ⟨hr, hτ⟩ : D.Reach τ ∧ τ.length + (n + 1) < d := hi.left _ h id
@@ -1172,7 +1340,7 @@ theorem toND [Γ₀.Presented] {n : ℕ} {D : Tree} {Δ Θ : Seq σ Γ₀ D} (p 
       have hk := Tree.ctxAt_addOpen (D := D) (Γ₀ := Γ₀) τ κ y
       have hok' := hok.addOpen hO hX
       have q := ih hok' (hW.addOpen τ κ y) d (inv_grow hk hi (fun _ h => h) (τ := τ) hr
-        (by omega) [⟨τ, WFF.mono hle ψ⟩] [] (by simp))
+        (by omega) (fun _ h => .inl h) [⟨τ, WFF.mono hle ψ⟩] [] (by simp))
       have ho : (D.addOpen τ κ y).opensAt τ = (κ, y) :: D.opensAt τ := by
         rw [Tree.opensAt_addOpen, if_pos rfl]
       have hWe : ((Vw (D.addOpen τ κ y) Γ₀ τ).inserts (D.birthsAt τ)).optInsK (D.opensAt τ) =
@@ -1226,7 +1394,7 @@ theorem toND [Γ₀.Presented] {n : ℕ} {D : Tree} {Δ Θ : Seq σ Γ₀ D} (p 
       have hk := Tree.ctxAt_addBirth hv τ T
       have hok' := hok.addBirth hv τ T
       have q := ih hok' (hW.addBirth hv τ T) d (inv_grow hk hi (fun _ h => h) (τ := τ) hr
-        (by omega) [] [⟨τ, WFF.mono hle φ⟩] (by simp))
+        (by omega) (fun _ h => .inl h) [] [⟨τ, WFF.mono hle φ⟩] (by simp))
       have hb : (D.addBirth τ (.free v) T).birthsAt τ = (.free v, T) :: D.birthsAt τ := by
         rw [Tree.birthsAt_addBirth, if_pos rfl]
       have hWe := vw_birth_eq (Γ₀ := Γ₀) (D := D) (v := v) (T := T) τ
@@ -1305,7 +1473,7 @@ theorem toND [Γ₀.Presented] {n : ℕ} {D : Tree} {Δ Θ : Seq σ Γ₀ D} (p 
       have hk := Tree.ctxAt_addBirth hv τ T
       have hok' := hok.addBirth hv τ T
       have q := ih hok' (hW.addBirth hv τ T) d (inv_grow hk hi (fun _ h => h) (τ := τ) hr
-        (by omega) [⟨τ, WFF.mono hle φ⟩] [] (by simp))
+        (by omega) (fun _ h => .inl h) [⟨τ, WFF.mono hle φ⟩] [] (by simp))
       have hb : (D.addBirth τ (.free v) T).birthsAt τ = (.free v, T) :: D.birthsAt τ := by
         rw [Tree.birthsAt_addBirth, if_pos rfl]
       have hWe := vw_birth_eq (Γ₀ := Γ₀) (D := D) (v := v) (T := T) τ
@@ -1388,7 +1556,8 @@ theorem toND [Γ₀.Presented] {n : ℕ} {D : Tree} {Δ Θ : Seq σ Γ₀ D} (p 
         Tree.reach_cons (reach_addEdge _ hr) (by rw [he₀]; exact Option.some_ne_none _)
       have q := ih hok' (hW.addEdge hc .box fun _ _ _ _ he => by cases he) d
         (inv_grow hk hi (fun _ h => reach_addEdge _ h) (τ := k :: τ) hrc
-          (by simp only [List.length_cons]; omega) [] [⟨k :: τ, WFF.mono hle φ⟩] (by simp))
+          (by simp only [List.length_cons]; omega) (fun _ h => reach_addEdge_back hv.edge h)
+          [] [⟨k :: τ, WFF.mono hle φ⟩] (by simp))
       have hne : (k :: τ) ≠ τ := fun h' => by have := congrArg List.length h'; simp at this
       have hva := vacant_at hv
       have hc' := claim_path (Δ := Δ) (Θ := Θ) (d := d) (hk := hk) (hV := vw_le_addEdge hc .box)
@@ -1458,7 +1627,8 @@ theorem toND [Γ₀.Presented] {n : ℕ} {D : Tree} {Δ Θ : Seq σ Γ₀ D} (p 
           cases he
           exact hx) d
         (inv_grow hk hi (fun _ h => reach_addEdge _ h) (τ := k :: τ) hrc
-          (by simp only [List.length_cons]; omega) [⟨k :: τ, WFF.mono hle ψ⟩] [] (by simp))
+          (by simp only [List.length_cons]; omega) (fun _ h => reach_addEdge_back hv.edge h)
+          [⟨k :: τ, WFF.mono hle ψ⟩] [] (by simp))
       have hne : (k :: τ) ≠ τ := fun h' => by have := congrArg List.length h'; simp at this
       have hva := vacant_at hv
       have hx' : ∃ X, ((D.addEdge (k :: τ) (.dia x)).ctxAt Γ₀ τ).ref x = some (.VTypeDia X) :=
@@ -1523,7 +1693,13 @@ theorem toND [Γ₀.Presented] {n : ℕ} {D : Tree} {Δ Θ : Seq σ Γ₀ D} (p 
       have he₀ : (D.addEdge (k :: τ) .box).edge (k :: τ) = some .box := by
         rw [Tree.edge_addEdge, if_pos rfl]
       have q := ih hok' (hW.addEdge hc .box fun _ _ _ _ he => by cases he) d
-        (inv_grow0 hk hi fun _ h => reach_addEdge _ h)
+        (inv_grow0 hk hi (fun _ h => reach_addEdge _ h) fun ρ hρ => by
+          rcases reach_addEdge_back hv.edge hρ with h | rfl
+          · have := hi.nodes ρ h
+            omega
+          · have := hi.nodes τ (reach_addEdge_parent hρ)
+            simp only [List.length_cons]
+            omega)
       have hne : (k :: τ) ≠ τ := fun h' => by have := congrArg List.length h'; simp at this
       have hva := vacant_at hv
       have hcont : ∀ f, ∀ φ' ∈ Seq.at ([] ++ Seq.mono hk Δ) τ ++
@@ -1614,7 +1790,11 @@ theorem toND_root [Γ₀.Presented] {n : ℕ} {Δ Θ : List (WFF σ Γ₀ 0)}
       exact ⟨Tree.reach_nil _, by simp⟩,
     fun p hp _ => by
       obtain ⟨φ, _, rfl⟩ := List.mem_map.mp hp
-      exact ⟨Tree.reach_nil _, by simp⟩⟩
+      exact ⟨Tree.reach_nil _, by simp⟩,
+    fun ρ hρ => by
+      cases ρ with
+      | nil => simp
+      | cons k ρ' => exact absurd rfl (hρ k ρ' (List.suffix_refl _))⟩
   have q := toND p GKN.Tree.ok_empty Tree.witOK_empty (n + 1) hi
   refine dis q fun ℓ hℓ => ?_
   rw [List.mem_singleton.mp hℓ]

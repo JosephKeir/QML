@@ -21795,3 +21795,18 @@ important").**  Strict build green (61 targets).
   with the box provable rather than present; depth `n + 1` by ND's 4 putting `□(shift χ)` into
   the first child), lifting its `NoFourO`; then ND→GKN direct for 4 with `◇⁰`.
 
+**§12.60, ⭐step 4 built: `GKNToND` along paths (2026-11-22, uncommitted).**  Strict green.
+* `Inv` gains `nodes` (every reachable node has room for the height: a path rule's end is an
+  existing reachable node); `inv_grow` takes `hback` (the grown tree reaches only the new node
+  besides: `reach_addEdge_back`), `inv_grow0` the bound (`reach_addEdge_parent`).
+* ⭐`add_box_path`: where `□χ` follows from a node's reading, so does the reading with
+  `shiftIter dp χ` added at a node `dp + 1` below (either side; `four_box` puts `□(shift χ)` into
+  the path's first child, recursion from there); ⭐`add_dia_path`: the same from `¬◇_x θ` with
+  `¬shiftDiaIter dp θ` (`four_dia`; at the end the `◇_x`-edge or the opened witness, as before).
+  `boxL` and `foldR` (with `□¬◇⁰_x θ`, `WFF.shiftIter_neg`) are `add_box_path`, `diaR` is
+  `add_dia_path`.  Helpers: `Tree.Below.lt`/`ne`/`first`, `Tree.reach_below`, `negdia_of_boxx`.
+* **`NoFourO` lifted from `GKNToND`**: a `GKN` derivation refutes its reading in ND under
+  `KeepOff` alone, so for 4 with `◇⁰`.  `NoFourO` is left only on `GKN.collapse` (T + 4, outside
+  cut's `TNeedsOpt` scope).
+* Next: ND→GKN for 4 with `◇⁰` (today `GKN.ofProof` goes through GK, 4 off).
+

@@ -1114,3 +1114,7 @@ x.keep under keepOpt needs collapse 0 ∘ shift 0 = id on terms), then the rest 
   (uncommitted, strict green): TOpt -> TNeedsOpt (T => Opt only); fold principal along paths
   (open x.keep^d at the end, retargetDiaPath, optL; shiftOptIter, shiftIter_optx). Cut now for
   K/KD/KT/KDT/K4/KD4 with and without ◇⁰. NEXT step 4: GKNToND path reading (ND 4 axiom).
+- 2026-11-22: cut for 4+◇⁰ COMMITTED 43b3476. STEP 4 BUILT (uncommitted, strict green): GKNToND
+  along paths (Inv.nodes; add_box_path via four_box, add_dia_path via four_dia; NoFourO lifted:
+  GKN -> ND for 4 with ◇⁰). NoFourO left only on GKN.collapse. NEXT: ND -> GKN for 4 with ◇⁰
+  (GKN.ofProof goes via GK with 4 off) - scope first.
