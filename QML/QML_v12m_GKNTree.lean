@@ -1,5 +1,6 @@
 import QML.QML_v12m_GK
 import QML.QML_v12m_CtxComm
+import QML.QML_v12m_ShiftIter
 
 /-!
 # QML v12m — the nested calculus `GKN`: trees and the context of a node
@@ -976,6 +977,56 @@ theorem diaIn_le_fit {Γ₀ : Ctx} {D : Tree} (h : D.OK Γ₀) {k : ℕ} {τ : L
     simpa using h₀.symm
   subst this
   exact ⟨e, he, hf⟩
+
+/-! ## Paths below a node (4e, docs §12.60) -/
+
+/-- ⭐**`σ` lies `n + 1` edges below `τ`**, each edge on the way in the tree: the nodes `boxL`,
+    `diaR` and `foldR` reach — a child without 4, any node below under 4 (the prototype's `Acc`
+    closed under transitivity). -/
+inductive Below (D : Tree) : Lab → Lab → ℕ → Prop
+  | child {τ : Lab} {k : ℕ} {e : EdgeKind} : D.edge (k :: τ) = some e → D.Below τ (k :: τ) 0
+  | step {τ ρ : Lab} {n k : ℕ} {e : EdgeKind} : D.Below τ ρ n → D.edge (k :: ρ) = some e →
+      D.Below τ (k :: ρ) (n + 1)
+
+/-- One edge below is a child. -/
+theorem Below.zero {D : Tree} {τ σ : Lab} (h : D.Below τ σ 0) : ∃ k, σ = k :: τ := by
+  cases h with
+  | child _ => exact ⟨_, rfl⟩
+
+theorem _root_.V12M.Ctx.boxIter_succ' : ∀ (n : ℕ) (Γ : Ctx),
+    Ctx.boxIter (n + 1) Γ = (Ctx.boxIter n Γ).boxIn
+  | 0, _ => rfl
+  | n + 1, Γ => Ctx.boxIter_succ' n Γ.boxIn
+
+/-- ⭐The inclusion `boxL` and `foldR` take along a path. -/
+theorem boxIter_le_below {Γ₀ : Ctx} {D : Tree} (h : D.OK Γ₀) :
+    ∀ {τ σ : Lab} {n : ℕ}, D.Below τ σ n →
+      (Ctx.boxIter (n + 1) (D.ctxAt Γ₀ τ)).Le (D.ctxAt Γ₀ σ)
+  | _, _, _, .child (k := k) (τ := τ) _ => boxIn_le_child h k τ
+  | _, _, _, .step (k := k) (ρ := ρ) hb _ => by
+      rw [Ctx.boxIter_succ']
+      exact (boxIter_le_below h hb).boxIn.trans (boxIn_le_child h k ρ)
+
+/-- A path's last node's parent sees the views taken on the way. -/
+theorem boxIter_le_parent {Γ₀ : Ctx} {D : Tree} (h : D.OK Γ₀) :
+    ∀ {τ ρ : Lab} {k n : ℕ}, D.Below τ (k :: ρ) n →
+      (Ctx.boxIter n (D.ctxAt Γ₀ τ)).Le (D.ctxAt Γ₀ ρ)
+  | _, _, _, _, .child _ => Ctx.Le.refl _
+  | _, _, _, _, .step hb _ => boxIter_le_below h hb
+
+/-- A node below is a child of something. -/
+theorem Below.cons {D : Tree} {τ ν : Lab} {n : ℕ} (h : D.Below τ ν n) : ∃ k ρ, ν = k :: ρ := by
+  cases h with
+  | child _ => exact ⟨_, _, rfl⟩
+  | step _ _ => exact ⟨_, _, rfl⟩
+
+/-- ⭐The inclusion `diaR` takes along a path, at a node the kept `◇_x` view fits. -/
+theorem diaIter_le_below {Γ₀ : Ctx} {D : Tree} (h : D.OK Γ₀) {τ ν : Lab} {n : ℕ}
+    {x : VarSymb} {e : EdgeKind} (hb : D.Below τ ν n) (he : D.edge ν = some e)
+    (hf : (EdgeKind.dia (VarSymb.keepIter n x)).Fits (D.ctxAt Γ₀ ν) e) :
+    ((Ctx.boxIter n (D.ctxAt Γ₀ τ)).diaIn (VarSymb.keepIter n x)).Le (D.ctxAt Γ₀ ν) := by
+  obtain ⟨k, ρ, rfl⟩ := hb.cons
+  exact ((boxIter_le_parent h hb).diaIn _).trans (diaIn_le_fit h he hf)
 
 end Tree
 

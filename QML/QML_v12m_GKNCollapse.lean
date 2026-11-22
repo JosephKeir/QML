@@ -34,6 +34,10 @@ variable [ModalSys]
 -- `GKN` with T and 4 together with `Opt` is 4e's (docs §12.53): a scope assumption.
 variable [ModalSys.KeepOff]
 
+-- 4e (docs §12.60), temporary: the path rules are taken one edge deep here (`depth_zero`); the
+-- relabelling along paths is 4e's step 2, which lifts this scope.
+variable [ModalSys.NoFourO]
+
 /-! ## Collapses, weakened -/
 
 namespace Ctx
@@ -981,7 +985,9 @@ theorem collapse {σ : Signature} {Γ₀ : Ctx} [Γ₀.Presented] (h0 : Γ₀.Sl
           (cs.lf_mono_sub h0 hS hW cs₂ hS₂ hW₂ hk hk' hΘ
             fun p hp => cmap_setIdx_off g p.1 (hv.right p hp))
         exact ⟨m + 1, .diaL _ i' _ _ hv' hle' hm d⟩
-  | @boxL n D Δ Θ ν i e χ he hle h _ ih =>
+  | @boxL n D Δ Θ ν ν' d e hb h4 hs₀ χ he hle h _ ih =>
+      obtain rfl := depth_zero h4
+      obtain ⟨i, rfl⟩ := hb.zero
       intro hS hW τ k g S' cs Δ' Θ' hΔ hΘ
       have hm := hΔ (cs.mem_lf h0 hS hW h)
       by_cases hc' : i :: ν = k :: τ
@@ -993,7 +999,7 @@ theorem collapse {σ : Signature} {Γ₀ : Ctx} [Γ₀.Presented] (h0 : Γ₀.Sl
         have hs := Tree.ctxAt_slots h0 hS ν
         have hs' := Tree.ctxAt_slots h0 cs.ok (cmap ν i g ν)
         rw [cs.F_off h0 hS hW hoff] at hm
-        have e₁ : cs.lf h0 hS hW ⟨i :: ν, WFF.mono hle χ⟩ = ⟨cmap ν i g ν,
+        have e₁ : cs.lf h0 hS hW ⟨i :: ν, WFF.mono hle (WFF.shiftIter 0 h4 hs₀ χ)⟩ = ⟨cmap ν i g ν,
             WFF.collapse (Ctx.collapses_boxIn_self cs.hT _) hs'.boxIn (WFF.mono L.boxIn χ)⟩ := by
           rw [cs.lf_mk, cs.F_under h0 hS hW (List.suffix_refl _)]
           exact (LF.col_eq (cmap_c ν i g) (cdepth_c ν i) _ _ hle
@@ -1007,24 +1013,28 @@ theorem collapse {σ : Signature} {Γ₀ : Ctx} [Γ₀.Presented] (h0 : Γ₀.Sl
           have he' := cs.edge_under i ν e he hu
           rw [cmap_cons (ne_c_of_under hu i)] at he'
           rw [cs.F_under h0 hS hW hu] at hm
-          have e₁ : cs.lf h0 hS hW ⟨i :: ν, WFF.mono hle χ⟩ = ⟨g ν i :: cmap τ k g ν,
+          have e₁ : cs.lf h0 hS hW ⟨i :: ν, WFF.mono hle
+              (WFF.shiftIter 0 h4 hs₀ χ)⟩ = ⟨g ν i :: cmap τ k g ν,
               WFF.mono hle' (WFF.collapse C.boxIn (Tree.ctxAt_slots h0 hS ν).boxIn χ)⟩ := by
             rw [cs.lf_mk, cs.F_under h0 hS hW (hu.trans (List.suffix_cons i ν))]
             exact LF.col_eq (cmap_cons (ne_c_of_under hu i)) (cdepth_cons hu i) _ _ _ _ _ _ χ
           obtain ⟨m, d⟩ := ih hS hW cs _ Θ' (cons_sub e₁ hΔ) hΘ
-          exact ⟨m + 1, .boxL _ (g ν i) _ he' hle' hm d⟩
+          exact ⟨m + 1, boxL₁ _ (g ν i) _ (Tree.ctxAt_slots h0 cs.ok _) he' hle' hm d⟩
         · have L := (cs.ctx hS hW ν).1 hu
           have hoff := off_cons hu hc'
           obtain ⟨e', he', -⟩ := cs.edge_off _ e he hoff
           rw [cmap_cons hc'] at he'
           rw [cs.F_off h0 hS hW hu] at hm
-          have e₁ : cs.lf h0 hS hW ⟨i :: ν, WFF.mono hle χ⟩ = ⟨g ν i :: cmap τ k g ν,
+          have e₁ : cs.lf h0 hS hW ⟨i :: ν, WFF.mono hle
+              (WFF.shiftIter 0 h4 hs₀ χ)⟩ = ⟨g ν i :: cmap τ k g ν,
               WFF.mono hle' (WFF.mono L.boxIn χ)⟩ := by
             rw [cs.lf_mk, cs.F_off h0 hS hW hoff]
             exact LF.mono_mono_eq χ (cmap_cons hc') _ _ _ _
           obtain ⟨m, d⟩ := ih hS hW cs _ Θ' (cons_sub e₁ hΔ) hΘ
-          exact ⟨m + 1, .boxL _ (g ν i) e' he' hle' hm d⟩
-  | @diaR n D Δ Θ ν i e x hx θ he hf hle h _ ih =>
+          exact ⟨m + 1, boxL₁ _ (g ν i) e' (Tree.ctxAt_slots h0 cs.ok _) he' hle' hm d⟩
+  | @diaR n D Δ Θ ν ν' d e x hb h4 hs₀ hx θ he hf hle h _ ih =>
+      obtain rfl := depth_zero h4
+      obtain ⟨i, rfl⟩ := hb.zero
       intro hS hW τ k g S' cs Δ' Θ' hΔ hΘ
       have hm := hΘ (cs.mem_lf h0 hS hW h)
       by_cases hc' : i :: ν = k :: τ
@@ -1055,7 +1065,7 @@ theorem collapse {σ : Signature} {Γ₀ : Ctx} [Γ₀.Presented] (h0 : Γ₀.Sl
         have h₀ := Ctx.collapses_diaIn_optInT cs.hT cs.hO (D.ctxAt Γ₀ ν) hX
         have h₀' := Ctx.collapses_diaIn_optInT cs.hT cs.hO (S'.ctxAt Γ₀ (cmap ν i g ν)) hY
         rw [cs.F_off h0 hS hW hoff] at hm
-        have e₁ : cs.lf h0 hS hW ⟨i :: ν, WFF.mono hle θ⟩ =
+        have e₁ : cs.lf h0 hS hW ⟨i :: ν, WFF.mono hle (WFF.shiftDiaIter 0 h4 hs₀ θ)⟩ =
             ⟨cmap ν i g ν, WFF.mono l₂ (WFF.collapse h₀ (hs.diaIn x) θ)⟩ := by
           rw [cs.lf_mk, cs.F_under h0 hS hW (List.suffix_refl _)]
           exact LF.col_eq (cmap_c ν i g) (cdepth_c ν i) _ _ _ _ _ _ θ
@@ -1097,12 +1107,13 @@ theorem collapse {σ : Signature} {Γ₀ : Ctx} [Γ₀.Presented] (h0 : Γ₀.Sl
               exact .inr ⟨_, rfl, C₁.opened cs.hO ho⟩
           have hle' := Tree.diaIn_le_fit cs.ok he' hf'
           rw [cs.F_under h0 hS hW hu] at hm
-          have e₁ : cs.lf h0 hS hW ⟨i :: ν, WFF.mono hle θ⟩ = ⟨g ν i :: cmap τ k g ν,
+          have e₁ : cs.lf h0 hS hW ⟨i :: ν, WFF.mono hle
+              (WFF.shiftDiaIter 0 h4 hs₀ θ)⟩ = ⟨g ν i :: cmap τ k g ν,
               WFF.mono hle' (WFF.collapse (C.diaIn x) ((Tree.ctxAt_slots h0 hS ν).diaIn x) θ)⟩ := by
             rw [cs.lf_mk, cs.F_under h0 hS hW hu₁]
             exact LF.col_eq (cmap_cons (ne_c_of_under hu i)) (cdepth_cons hu i) _ _ _ _ _ _ θ
           obtain ⟨m, d⟩ := ih hS hW cs Δ' _ hΔ (cons_sub e₁ hΘ)
-          exact ⟨m + 1, .diaR _ (g ν i) _ _ _ he' hf' hle' hm d⟩
+          exact ⟨m + 1, diaR₁ _ (g ν i) _ _ (Tree.ctxAt_slots h0 cs.ok _) _ he' hf' hle' hm d⟩
         · have L := (cs.ctx hS hW ν).1 hu
           have hoff := off_cons hu hc'
           have L₁ := (cs.ctx hS hW (i :: ν)).1 hoff
@@ -1120,13 +1131,16 @@ theorem collapse {σ : Signature} {Γ₀ : Ctx} [Γ₀.Presented] (h0 : Γ₀.Sl
           rw [cmap_cons hc'] at he' hf'
           have hle' := Tree.diaIn_le_fit cs.ok he' hf'
           rw [cs.F_off h0 hS hW hu] at hm
-          have e₁ : cs.lf h0 hS hW ⟨i :: ν, WFF.mono hle θ⟩ = ⟨g ν i :: cmap τ k g ν,
+          have e₁ : cs.lf h0 hS hW ⟨i :: ν, WFF.mono hle
+              (WFF.shiftDiaIter 0 h4 hs₀ θ)⟩ = ⟨g ν i :: cmap τ k g ν,
               WFF.mono hle' (WFF.mono (L.diaIn x) θ)⟩ := by
             rw [cs.lf_mk, cs.F_off h0 hS hW hoff]
             exact LF.mono_mono_eq θ (cmap_cons hc') _ _ _ _
           obtain ⟨m, d⟩ := ih hS hW cs Δ' _ hΔ (cons_sub e₁ hΘ)
-          exact ⟨m + 1, .diaR _ (g ν i) e' x _ he' hf' hle' hm d⟩
-  | @foldR n D Δ Θ hO' hkf ν i e x hx θ he hle h _ ih =>
+          exact ⟨m + 1, diaR₁ _ (g ν i) e' x (Tree.ctxAt_slots h0 cs.ok _) _ he' hf' hle' hm d⟩
+  | @foldR n D Δ Θ hO' hkf ν ν' d e x hb h4 hs₀ hx θ he hle h _ ih =>
+      obtain rfl := depth_zero h4
+      obtain ⟨i, rfl⟩ := hb.zero
       intro hS hW τ k g S' cs Δ' Θ' hΔ hΘ
       have hm := hΘ (cs.mem_lf h0 hS hW h)
       by_cases hc' : i :: ν = k :: τ
@@ -1143,7 +1157,8 @@ theorem collapse {σ : Signature} {Γ₀ : Ctx} [Γ₀.Presented] (h0 : Γ₀.Sl
         have h₀ := Ctx.collapses_diaIn_optInT cs.hT cs.hO (D.ctxAt Γ₀ ν) hX
         have h₀' := Ctx.collapses_diaIn_optInT cs.hT cs.hO (S'.ctxAt Γ₀ (cmap ν i g ν)) hY
         rw [cs.F_off h0 hS hW hoff] at hm
-        have e₁ : cs.lf h0 hS hW ⟨i :: ν, WFF.mono hle (WFF.fold hO' x hx θ)⟩ =
+        have e₁ : cs.lf h0 hS hW ⟨i :: ν, WFF.mono hle (WFF.shiftIter 0 h4 hs₀
+            (WFF.fold hO' x hx θ))⟩ =
             ⟨cmap ν i g ν, WFF.optx cs.hO .ident x ⟨X, Ctx.witT_of cs.hT cs.hO hY⟩
               (WFF.collapse h₀' (hs'.diaIn x) (WFF.mono (L.diaIn x) θ))⟩ := by
           rw [cs.lf_mk, cs.F_under h0 hS hW (List.suffix_refl _)]
@@ -1164,7 +1179,8 @@ theorem collapse {σ : Signature} {Γ₀ : Ctx} [Γ₀.Presented] (h0 : Γ₀.Sl
           have he' := cs.edge_under i ν e he hu
           rw [cmap_cons (ne_c_of_under hu i)] at he'
           rw [cs.F_under h0 hS hW hu] at hm
-          have e₁ : cs.lf h0 hS hW ⟨i :: ν, WFF.mono hle (WFF.fold hO' x hx θ)⟩ =
+          have e₁ : cs.lf h0 hS hW ⟨i :: ν, WFF.mono hle (WFF.shiftIter 0 h4 hs₀
+              (WFF.fold hO' x hx θ))⟩ =
               ⟨g ν i :: cmap τ k g ν, WFF.mono hle'
                 (WFF.fold hO' (x.collapse (cdepth τ ν)) hx'
                   (WFF.collapse (C.diaIn x) (hs.diaIn x) θ))⟩ := by
@@ -1172,7 +1188,7 @@ theorem collapse {σ : Signature} {Γ₀ : Ctx} [Γ₀.Presented] (h0 : Γ₀.Sl
               ← WFF.collapse_fold_succ hO' C hs x hx hx' θ]
             exact LF.col_eq (cmap_cons (ne_c_of_under hu i)) (cdepth_cons hu i) _ _ _ _ _ _ _
           obtain ⟨m, d⟩ := ih hS hW cs Δ' _ hΔ (cons_sub e₁ hΘ)
-          exact ⟨m + 1, .foldR hO' hkf _ (g ν i) _ _ _ he' hle' hm d⟩
+          exact ⟨m + 1, foldR₁ hO' hkf _ (g ν i) _ _ (Tree.ctxAt_slots h0 cs.ok _) _ he' hle' hm d⟩
         · have L := (cs.ctx hS hW ν).1 hu
           have hoff := off_cons hu hc'
           have hx' : ∃ X, (S'.ctxAt Γ₀ (cmap τ k g ν)).ref x = some (.VTypeDia X) :=
@@ -1180,13 +1196,15 @@ theorem collapse {σ : Signature} {Γ₀ : Ctx} [Γ₀.Presented] (h0 : Γ₀.Sl
           obtain ⟨e', he', -⟩ := cs.edge_off _ e he hoff
           rw [cmap_cons hc'] at he'
           rw [cs.F_off h0 hS hW hu] at hm
-          have e₁ : cs.lf h0 hS hW ⟨i :: ν, WFF.mono hle (WFF.fold hO' x hx θ)⟩ =
+          have e₁ : cs.lf h0 hS hW ⟨i :: ν, WFF.mono hle (WFF.shiftIter 0 h4 hs₀
+              (WFF.fold hO' x hx θ))⟩ =
               ⟨g ν i :: cmap τ k g ν,
                 WFF.mono hle' (WFF.fold hO' x hx' (WFF.mono (L.diaIn x) θ))⟩ := by
             rw [cs.lf_mk, cs.F_off h0 hS hW hoff, WFF.fold_mono hO' L x hx hx']
             exact LF.mono_mono_eq _ (cmap_cons hc') _ _ _ _
           obtain ⟨m, d⟩ := ih hS hW cs Δ' _ hΔ (cons_sub e₁ hΘ)
-          exact ⟨m + 1, .foldR hO' hkf _ (g ν i) e' x hx' he' hle' hm d⟩
+          exact ⟨m + 1, foldR₁ hO' hkf _ (g ν i) e' x
+              (Tree.ctxAt_slots h0 cs.ok _) hx' he' hle' hm d⟩
   | @optL n D Δ Θ hO' ν κ y hy ψ hle h _ ih =>
       intro hS hW τ k g S' cs Δ' Θ' hΔ hΘ
       obtain ⟨X, hX⟩ := id hy

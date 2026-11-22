@@ -36,6 +36,10 @@ set_option linter.unusedSectionVars false
 
 variable [ModalSys.KeepOff]
 
+-- 4e (docs §12.60), temporary: the path rules are taken one edge deep here (`depth_zero`); the
+-- tree substitution along paths is 4e's step 2, which lifts this scope.
+variable [ModalSys.NoFourO]
+
 /-- Every root by `er`, everything else by `θ`. -/
 def Subst.rootsRen {σ : Signature} {Δ : Ctx} (θ : Subst σ Δ) (er : Root → SubE σ Δ) :
     Subst σ Δ where
@@ -1677,7 +1681,9 @@ theorem subst [Γ₀.Presented] {n : ℕ} {D : Tree} {Δ Θ : Seq σ Γ₀ D} (p
       refine .exL τ hsτ' v' T' hv' hle' ?_ ih'
       rw [← congrArg (WFF.ex T') (WFF.subst_bindFree (hs.Fam τ) hθ hc hsτ hsτ' hfτ hfτ' T' φ)]
       exact List.mem_map_of_mem (f := hs.lf) h
-  | @boxL n D Δ Θ τ k e χ he hle h _ ih =>
+  | @boxL n D Δ Θ τ ν d e hb h4 hs₀ χ he hle h _ ih =>
+      obtain rfl := depth_zero h4
+      obtain ⟨k, rfl⟩ := hb.zero
       intro S' ι E N hs hN
       have ih' := ih hs (hN.cons_l _)
       have he' : S'.edge (k :: τ) = some (e.ren ι) := by rw [hs.edge k τ, he]; rfl
@@ -1686,15 +1692,18 @@ theorem subst [Γ₀.Presented] {n : ℕ} {D : Tree} {Δ Θ : Seq σ Γ₀ D} (p
       have hc := (hs.okCoh τ).2
       have hsτ := Tree.ctxAt_slots hs.h0 hs.okS τ
       have hsτ' := Tree.ctxAt_slots hs.h0 hs.ok τ
-      have e₁ : hs.lf ⟨k :: τ, WFF.mono hle χ⟩ = ⟨k :: τ, WFF.mono hle' (WFF.subst ι
+      have e₁ : hs.lf ⟨k :: τ, WFF.mono hle (WFF.shiftIter 0 h4 hs₀ χ)⟩ =
+          ⟨k :: τ, WFF.mono hle' (WFF.subst ι
           (hs.Fam τ).box (Subst.ok_box hθ) (Subst.coh_box hθ hc) hsτ.boxIn hsτ'.boxIn χ)⟩ :=
         congrArg (Sigma.mk _) (WFF.subst_mono_eq hle hle' _ _ _ (hs.Fam (k :: τ)) _ _
           hsτ.boxIn (Tree.ctxAt_slots hs.h0 hs.okS _) hsτ'.boxIn (Tree.ctxAt_slots hs.h0 hs.ok _)
           (Subst.sim_mono_of hle' (fun w U hl hw => hs.fam_box k τ w U hl hw)
             fun y _ _ => hs.fam_wit k τ y) χ)
       rw [List.map_cons, e₁] at ih'
-      exact .boxL τ k _ he' hle' (List.mem_map_of_mem (f := hs.lf) h) ih'
-  | @diaR n D Δ Θ τ k e x hx ψ he hf hle h _ ih =>
+      exact boxL₁ τ k _ hsτ' he' hle' (List.mem_map_of_mem (f := hs.lf) h) ih'
+  | @diaR n D Δ Θ τ ν d e x hb h4 hs₀ hx ψ he hf hle h _ ih =>
+      obtain rfl := depth_zero h4
+      obtain ⟨k, rfl⟩ := hb.zero
       intro S' ι E N hs hN
       have ih' := ih hs (hN.cons_r _)
       have he' : S'.edge (k :: τ) = some (e.ren ι) := by rw [hs.edge k τ, he]; rfl
@@ -1707,7 +1716,8 @@ theorem subst [Γ₀.Presented] {n : ℕ} {D : Tree} {Δ Θ : Seq σ Γ₀ D} (p
       have hw : ((hs.Fam τ).at x).idxAlong [] = ι x := hx.elim fun _ hX => hc x _ hX []
       have hx' : ∃ X, (S'.ctxAt Γ₀ τ).ref (ι x) = some (.VTypeDia X) :=
         hx.elim fun _ hX => SubE.ref_witness (Subst.okRef_at hθ hX) hw
-      have e₁ : hs.lf ⟨k :: τ, WFF.mono hle ψ⟩ = ⟨k :: τ, WFF.mono hle' (WFF.subst ι
+      have e₁ : hs.lf ⟨k :: τ, WFF.mono hle (WFF.shiftDiaIter 0 h4 hs₀ ψ)⟩ =
+          ⟨k :: τ, WFF.mono hle' (WFF.subst ι
           ((hs.Fam τ).dia x (ι x)) (Subst.ok_dia hθ hx hw) (Subst.coh_dia hθ hc hx)
           (hsτ.diaIn x) (hsτ'.diaIn _) ψ)⟩ :=
         congrArg (Sigma.mk _) (WFF.subst_mono_eq hle hle' _ _ _ (hs.Fam (k :: τ)) _ _
@@ -1717,7 +1727,8 @@ theorem subst [Γ₀.Presented] {n : ℕ} {D : Tree} {Δ Θ : Seq σ Γ₀ D} (p
             fun y _ _ => by
               rw [hs.fam_wit, Subst.dia_wit, WitE.mono_mono]) ψ)
       rw [List.map_cons, e₁] at ih'
-      exact .diaR τ k (e.ren ι) (ι x) hx' he' hf' hle' (List.mem_map_of_mem (f := hs.lf) h) ih'
+      exact diaR₁ τ k (e.ren ι) (ι x) hsτ' hx' he' hf' hle' (List.mem_map_of_mem (f := hs.lf) h)
+        ih'
   | @optL n D Δ Θ hO τ κ y hy ψ hle h _ ih =>
       intro S' ι E N hs hN
       cases κ with
@@ -1863,7 +1874,9 @@ theorem subst [Γ₀.Presented] {n : ℕ} {D : Tree} {Δ Θ : Seq σ Γ₀ D} (p
           fun _ => Subst.corrW_dia_optInT hT hO hθ hc hX hw hY)
       exact (congrArg (fun φ' => GKN σ Γ₀ n S' (Δ.map hs.lf) (⟨τ, φ'⟩ :: Θ.map hs.lf)) e).mpr
         ih'
-  | @foldR n D Δ Θ hO hkf τ k e x hx θ he hle h _ ih =>
+  | @foldR n D Δ Θ hO hkf τ ν d e x hb h4 hs₀ hx θ he hle h _ ih =>
+      obtain rfl := depth_zero h4
+      obtain ⟨k, rfl⟩ := hb.zero
       intro S' ι E N hs hN
       have ih' := ih hs (hN.cons_r _)
       have he' : S'.edge (k :: τ) = some (e.ren ι) := by rw [hs.edge k τ, he]; rfl
@@ -1883,7 +1896,8 @@ theorem subst [Γ₀.Presented] {n : ℕ} {D : Tree} {Δ Θ : Seq σ Γ₀ D} (p
             (hsτ.diaIn x) (hsτ'.diaIn _) θ) :=
         (List.cons.inj
           (subst_optDia (hs.Fam τ) hθ hc hsτ hO (by keepopt_off) (WFF.dia x hx θ))).1
-      have e₁ : hs.lf ⟨k :: τ, WFF.mono hle (WFF.fold hO x hx θ)⟩ = ⟨k :: τ, WFF.mono hle'
+      have e₁ : hs.lf ⟨k :: τ, WFF.mono hle (WFF.shiftIter 0 h4 hs₀ (WFF.fold hO x hx θ))⟩ =
+          ⟨k :: τ, WFF.mono hle'
           (WFF.fold hO (ι x) hx' (WFF.subst ι ((hs.Fam τ).dia x (ι x)) (Subst.ok_dia hθ hx hw)
             (Subst.coh_dia hθ hc hx) (hsτ.diaIn x) (hsτ'.diaIn _) θ))⟩ := by
         rw [← hfold]
@@ -1892,7 +1906,8 @@ theorem subst [Γ₀.Presented] {n : ℕ} {D : Tree} {Δ Θ : Seq σ Γ₀ D} (p
           (Subst.sim_mono_of hle' (fun w U hl hw => hs.fam_box k τ w U hl hw)
             fun y _ _ => hs.fam_wit k τ y) _)
       rw [List.map_cons, e₁] at ih'
-      exact .foldR hO hkf τ k (e.ren ι) (ι x) hx' he' hle' (List.mem_map_of_mem (f := hs.lf) h) ih'
+      exact foldR₁ hO hkf τ k (e.ren ι) (ι x) hsτ' hx' he' hle' (List.mem_map_of_mem (f := hs.lf) h)
+        ih'
   | @boxR n D Δ Θ τ k φ hv hle h _ ih =>
       intro S' ι E N hs hN
       have hnone := hv.edge _ (List.suffix_refl _)

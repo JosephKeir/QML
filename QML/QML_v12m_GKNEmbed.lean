@@ -91,7 +91,8 @@ variable {σ : Signature}
 
 /-- ⭐`boxL` over a list: boxed hypotheses at `τ` put their bodies at the child `k :: τ`. -/
 theorem boxL_list {Γ₀ : Ctx} {D : Tree} {τ : Lab} {k : ℕ} {e : EdgeKind}
-    (he : D.edge (k :: τ) = some e) (hcL : (D.ctxAt Γ₀ τ).boxIn.Le (D.ctxAt Γ₀ (k :: τ)))
+    (hs : (D.ctxAt Γ₀ τ).SlotsFrom 0) (he : D.edge (k :: τ) = some e)
+    (hcL : (D.ctxAt Γ₀ τ).boxIn.Le (D.ctxAt Γ₀ (k :: τ)))
     {A : Ctx} (a : A.Le (D.ctxAt Γ₀ τ).boxIn) {Θ : Seq σ Γ₀ D} :
     ∀ (L : List (WFF σ A 0)) {Δ : Seq σ Γ₀ D},
       (∀ χ ∈ L, (⟨τ, WFF.box (Γ := D.ctxAt Γ₀ τ) (WFF.mono a χ)⟩ : LF σ Γ₀ D) ∈ Δ) →
@@ -101,19 +102,19 @@ theorem boxL_list {Γ₀ : Ctx} {D : Tree} {τ : Lab} {k : ℕ} {e : EdgeKind}
       ∃ m, GKN σ Γ₀ m D Δ Θ
   | [], Δ, _, hk => hk Δ (List.Subset.refl _) fun _ h => by simp at h
   | χ :: L, Δ, hb, hk => by
-      obtain ⟨m, d⟩ := boxL_list he hcL a L (Δ := ⟨k :: τ, WFF.mono hcL (WFF.mono a χ)⟩ :: Δ)
+      obtain ⟨m, d⟩ := boxL_list hs he hcL a L (Δ := ⟨k :: τ, WFF.mono hcL (WFF.mono a χ)⟩ :: Δ)
         (fun χ' hχ' => List.mem_cons_of_mem _ (hb χ' (List.mem_cons_of_mem _ hχ')))
-        (fun Δ'' hs hL => hk Δ'' (fun x hx => hs (List.mem_cons_of_mem _ hx)) fun χ' hχ' => by
+        (fun Δ'' hs' hL => hk Δ'' (fun x hx => hs' (List.mem_cons_of_mem _ hx)) fun χ' hχ' => by
           rcases List.mem_cons.mp hχ' with rfl | hχ'
-          · have := hs List.mem_cons_self
+          · have := hs' List.mem_cons_self
             rwa [WFF.mono_mono] at this
           · exact hL χ' hχ')
-      exact ⟨m + 1, .boxL τ k e he hcL (hb χ List.mem_cons_self) d⟩
+      exact ⟨m + 1, boxL₁ τ k e hs he hcL (hb χ List.mem_cons_self) d⟩
 
 /-- ⭐`diaR` over a list: `◇_x` conclusions at `τ` put their bodies at the `◇_x`-child
     `k :: τ`. -/
 theorem diaR_list {Γ₀ : Ctx} {D : Tree} {τ : Lab} {k : ℕ} {x : VarSymb}
-    (hx : ∃ X, (D.ctxAt Γ₀ τ).ref x = some (.VTypeDia X))
+    (hs : (D.ctxAt Γ₀ τ).SlotsFrom 0) (hx : ∃ X, (D.ctxAt Γ₀ τ).ref x = some (.VTypeDia X))
     (he : D.edge (k :: τ) = some (.dia x))
     (hcL : ((D.ctxAt Γ₀ τ).diaIn x).Le (D.ctxAt Γ₀ (k :: τ)))
     {A : Ctx} (a : A.Le ((D.ctxAt Γ₀ τ).diaIn x)) {Δ : Seq σ Γ₀ D} :
@@ -125,14 +126,14 @@ theorem diaR_list {Γ₀ : Ctx} {D : Tree} {τ : Lab} {k : ℕ} {x : VarSymb}
       ∃ m, GKN σ Γ₀ m D Δ Θ
   | [], Θ, _, hk => hk Θ (List.Subset.refl _) fun _ h => by simp at h
   | θ :: L, Θ, hb, hk => by
-      obtain ⟨m, d⟩ := diaR_list hx he hcL a L (Θ := ⟨k :: τ, WFF.mono hcL (WFF.mono a θ)⟩ :: Θ)
+      obtain ⟨m, d⟩ := diaR_list hs hx he hcL a L (Θ := ⟨k :: τ, WFF.mono hcL (WFF.mono a θ)⟩ :: Θ)
         (fun θ' hθ' => List.mem_cons_of_mem _ (hb θ' (List.mem_cons_of_mem _ hθ')))
-        (fun Θ'' hs hL => hk Θ'' (fun y hy => hs (List.mem_cons_of_mem _ hy)) fun θ' hθ' => by
+        (fun Θ'' hs' hL => hk Θ'' (fun y hy => hs' (List.mem_cons_of_mem _ hy)) fun θ' hθ' => by
           rcases List.mem_cons.mp hθ' with rfl | hθ'
-          · have := hs List.mem_cons_self
+          · have := hs' List.mem_cons_self
             rwa [WFF.mono_mono] at this
           · exact hL θ' hθ')
-      exact ⟨m + 1, .diaR τ k (.dia x) x hx he (.of_compat rfl) hcL (hb θ List.mem_cons_self) d⟩
+      exact ⟨m + 1, diaR₁ τ k (.dia x) x hs hx he (.of_compat rfl) hcL (hb θ List.mem_cons_self) d⟩
 
 theorem optDia_cases (hO : ModalSys.Opt = true) {Γ : Ctx} [Γ.NoSlots] (ψ : WFF σ Γ 0)
     (hk : ModalSys.keepOpt = false := by keepopt_off) :
@@ -142,7 +143,7 @@ theorem optDia_cases (hO : ModalSys.Opt = true) {Γ : Ctx} [Γ.NoSlots] (ψ : WF
 /-- ⭐`foldR` over a list: the `◇` conclusions at `τ` put their folds at the child `k :: τ`. -/
 theorem foldR_list [ModalSys.KeepOff] {Γ₀ : Ctx} {D : Tree} (hO : ModalSys.Opt = true) {τ : Lab}
     {k : ℕ}
-    {e : EdgeKind} (he : D.edge (k :: τ) = some e)
+    {e : EdgeKind} (hs : (D.ctxAt Γ₀ τ).SlotsFrom 0) (he : D.edge (k :: τ) = some e)
     (hcL : (D.ctxAt Γ₀ τ).boxIn.Le (D.ctxAt Γ₀ (k :: τ))) {A : Ctx} [A.NoSlots]
     (a : A.Le (D.ctxAt Γ₀ τ)) {Δ : Seq σ Γ₀ D} :
     ∀ (L : List (WFF σ A 0)) {Θ : Seq σ Γ₀ D},
@@ -155,31 +156,31 @@ theorem foldR_list [ModalSys.KeepOff] {Γ₀ : Ctx} {D : Tree} (hO : ModalSys.Op
   | [], Θ, _, hk => hk Θ (List.Subset.refl _) fun _ h => by simp at h
   | ψ :: L, Θ, hb, hk => by
       rcases optDia_cases hO ψ with h0 | ⟨y, hy, θ, rfl⟩
-      · exact foldR_list hO he hcL a L (fun ψ' h' => hb ψ' (List.mem_cons_of_mem _ h'))
-          fun Θ'' hs hL => hk Θ'' hs fun χ hχ => by
+      · exact foldR_list hO hs he hcL a L (fun ψ' h' => hb ψ' (List.mem_cons_of_mem _ h'))
+          fun Θ'' hs' hL => hk Θ'' hs' fun χ hχ => by
             rw [List.flatMap_cons, h0, List.nil_append] at hχ
             exact hL χ hχ
       · have hy' : ∃ X, (D.ctxAt Γ₀ τ).ref y = some (.VTypeDia X) := hy.imp fun _ h => a.ref h
         have eF : WFF.mono hcL (WFF.fold hO y hy' (WFF.mono (a.diaIn y) θ)) =
             WFF.mono (a.boxIn.trans hcL) (WFF.fold hO y hy θ) := by
           rw [WFF.fold_mono hO a y hy hy' θ, WFF.mono_mono]
-        obtain ⟨m, d⟩ := foldR_list hO he hcL a L
+        obtain ⟨m, d⟩ := foldR_list hO hs he hcL a L
           (Θ := ⟨k :: τ, WFF.mono hcL (WFF.fold hO y hy' (WFF.mono (a.diaIn y) θ))⟩ :: Θ)
           (fun ψ' h' => List.mem_cons_of_mem _ (hb ψ' (List.mem_cons_of_mem _ h')))
-          (fun Θ'' hs hL => hk Θ'' (fun z hz => hs (List.mem_cons_of_mem _ hz)) fun χ hχ => by
+          (fun Θ'' hs' hL => hk Θ'' (fun z hz => hs' (List.mem_cons_of_mem _ hz)) fun χ hχ => by
             rw [List.flatMap_cons] at hχ
             rcases List.mem_append.mp hχ with hχ | hχ
             · have hχ' : χ = WFF.fold hO y hy θ := List.mem_singleton.mp hχ
               subst hχ'
-              have := hs List.mem_cons_self
+              have := hs' List.mem_cons_self
               rwa [eF] at this
             · exact hL χ hχ)
-        exact ⟨m + 1, .foldR hO ModalSys.KeepOff.keepOff τ k e y hy' he hcL
+        exact ⟨m + 1, foldR₁ hO ModalSys.KeepOff.keepOff τ k e y hs hy' he hcL
           (hb _ List.mem_cons_self) d⟩
 
 /-- The `◇` conclusions' copies (`kp4`, 4 off): their folds with `Opt`, nothing without. -/
 theorem foldK_list {Γ₀ : Ctx} {D : Tree} (hF : ModalSys.Four = false) {τ : Lab} {k : ℕ}
-    {e : EdgeKind} (he : D.edge (k :: τ) = some e)
+    {e : EdgeKind} (hs : (D.ctxAt Γ₀ τ).SlotsFrom 0) (he : D.edge (k :: τ) = some e)
     (hcL : (D.ctxAt Γ₀ τ).boxIn.Le (D.ctxAt Γ₀ (k :: τ))) {A : Ctx} [A.NoSlots]
     (a : A.Le (D.ctxAt Γ₀ τ)) {Δ : Seq σ Γ₀ D} (L : List (WFF σ A 0)) {Θ : Seq σ Γ₀ D}
     (hb : ∀ ψ ∈ L, (⟨τ, WFF.mono a ψ⟩ : LF σ Γ₀ D) ∈ Θ)
@@ -194,7 +195,7 @@ theorem foldK_list {Γ₀ : Ctx} {D : Tree} (hF : ModalSys.Four = false) {τ : L
       cases hχ
   | true =>
       haveI : ModalSys.KeepOff := ⟨ModalSys.keepOpt_false_of_noFour hF⟩
-      refine foldR_list hO he hcL a L hb fun Θ'' hs hL => hk Θ'' hs fun χ hχ => ?_
+      refine foldR_list hO hs he hcL a L hb fun Θ'' hs' hL => hk Θ'' hs' fun χ hχ => ?_
       rw [kp4_of_opt' hF hO] at hχ
       exact hL χ hχ
 
@@ -475,7 +476,7 @@ theorem GK.toGKN [ModalSys.GKBase] (hF : ModalSys.Four = false) {Γ₀ : Ctx}
       have hle₁ := Tree.boxIn_le_addEdge (Γ₀ := Γ₀) hnone hv.birthsAt hv.opensAt
       have hcL := Tree.boxIn_le_child hok₁ k τ
       have a : Γ.boxIn.Le ((D.addEdge (k :: τ) .box).ctxAt Γ₀ τ).boxIn := (h.trans (hk τ)).boxIn
-      obtain ⟨m, d⟩ := boxL_list he₁ hcL a Δ₁ (Δ := Seq.mono hk Δ')
+      obtain ⟨m, d⟩ := boxL_list (Tree.ctxAt_slots hs0 hok₁ τ) he₁ hcL a Δ₁ (Δ := Seq.mono hk Δ')
         (Θ := ⟨k :: τ, WFF.mono hle₁ (WFF.mono h.boxIn φ)⟩ :: Seq.mono hk Θ')
         (fun χ hχ => by
           have hm := List.mem_map_of_mem (f := fun p : LF σ Γ₀ D =>
@@ -483,7 +484,7 @@ theorem GK.toGKN [ModalSys.GKBase] (hF : ModalSys.Four = false) {Γ₀ : Ctx}
           dsimp only at hm
           rw [WFF.mono_mono] at hm
           exact hm)
-        (fun Δ'' _ hL => foldK_list hF he₁ hcL (h.trans (hk τ)) L
+        (fun Δ'' _ hL => foldK_list hF (Tree.ctxAt_slots hs0 hok₁ τ) he₁ hcL (h.trans (hk τ)) L
           (fun ψ hψ => by
             have hm := List.mem_map_of_mem (f := fun p : LF σ Γ₀ D =>
               (⟨p.1, WFF.mono (hk p.1) p.2⟩ : LF σ Γ₀ (D.addEdge (k :: τ) .box))) (hΘ _ (h₃ hψ))
@@ -503,14 +504,15 @@ theorem GK.toGKN [ModalSys.GKBase] (hF : ModalSys.Four = false) {Γ₀ : Ctx}
         rw [Tree.edge_addEdge, if_pos rfl]
       have hcL := Tree.boxIn_le_child hok₁ k τ
       have a : Γ.boxIn.Le ((D.addEdge (k :: τ) .box).ctxAt Γ₀ τ).boxIn := (h.trans (hk τ)).boxIn
-      obtain ⟨m, d⟩ := boxL_list he₁ hcL a Δ₁ (Δ := Seq.mono hk Δ') (Θ := Seq.mono hk Θ')
+      obtain ⟨m, d⟩ := boxL_list (Tree.ctxAt_slots hs0 hok₁ τ) he₁ hcL a Δ₁ (Δ := Seq.mono hk Δ')
+        (Θ := Seq.mono hk Θ')
         (fun χ hχ => by
           have hm := List.mem_map_of_mem (f := fun p : LF σ Γ₀ D =>
             (⟨p.1, WFF.mono (hk p.1) p.2⟩ : LF σ Γ₀ (D.addEdge (k :: τ) .box))) (hΔ _ (h₂ χ hχ))
           dsimp only at hm
           rw [WFF.mono_mono] at hm
           exact hm)
-        (fun Δ'' _ hL => foldK_list hF he₁ hcL (h.trans (hk τ)) L
+        (fun Δ'' _ hL => foldK_list hF (Tree.ctxAt_slots hs0 hok₁ τ) he₁ hcL (h.trans (hk τ)) L
           (fun ψ hψ => by
             have hm := List.mem_map_of_mem (f := fun p : LF σ Γ₀ D =>
               (⟨p.1, WFF.mono (hk p.1) p.2⟩ : LF σ Γ₀ (D.addEdge (k :: τ) .box))) (hΘ _ (h₃ hψ))
@@ -537,7 +539,7 @@ theorem GK.toGKN [ModalSys.GKBase] (hF : ModalSys.Four = false) {Γ₀ : Ctx}
         (h.trans (hk τ)).diaIn x
       have hx₁ : ∃ X, ((D.addEdge (k :: τ) (.dia x)).ctxAt Γ₀ τ).ref x = some (.VTypeDia X) :=
         hx.imp fun _ hX => (h.trans (hk τ)).ref hX
-      obtain ⟨m, d⟩ := boxL_list he₁ hcL a Δ₁
+      obtain ⟨m, d⟩ := boxL_list (Tree.ctxAt_slots hs0 hok₁ τ) he₁ hcL a Δ₁
         (Δ := ⟨k :: τ, WFF.mono hle₁ (WFF.mono (h.diaIn x) ψ)⟩ :: Seq.mono hk Δ')
         (Θ := Seq.mono hk Θ')
         (fun χ hχ => by
@@ -547,7 +549,8 @@ theorem GK.toGKN [ModalSys.GKBase] (hF : ModalSys.Four = false) {Γ₀ : Ctx}
           dsimp only at hm
           rw [WFF.mono_mono] at hm
           exact List.mem_cons_of_mem _ hm)
-        (fun Δ'' hsub hL => diaR_list hx₁ he₁ hcD aD Θ₁ (Δ := Δ'') (Θ := Seq.mono hk Θ')
+        (fun Δ'' hsub hL => diaR_list (Tree.ctxAt_slots hs0 hok₁ τ) hx₁ he₁ hcD aD Θ₁
+          (Δ := Δ'') (Θ := Seq.mono hk Θ')
           (fun θ hθ => by
             have hm := List.mem_map_of_mem (f := fun p : LF σ Γ₀ D =>
               (⟨p.1, WFF.mono (hk p.1) p.2⟩ : LF σ Γ₀ (D.addEdge (k :: τ) (.dia x))))
@@ -555,7 +558,8 @@ theorem GK.toGKN [ModalSys.GKBase] (hF : ModalSys.Four = false) {Γ₀ : Ctx}
             dsimp only at hm
             rw [WFF.mono_mono] at hm
             exact hm)
-          (fun Θ'' hs₀ hL' => foldK_list hF he₁ hcL (h.trans (hk τ)) L (Θ := Θ'')
+          (fun Θ'' hs₀ hL' => foldK_list hF (Tree.ctxAt_slots hs0 hok₁ τ) he₁ hcL (h.trans (hk τ)) L
+            (Θ := Θ'')
             (fun ψ hψ => by
               have hm := List.mem_map_of_mem (f := fun p : LF σ Γ₀ D =>
                 (⟨p.1, WFF.mono (hk p.1) p.2⟩ : LF σ Γ₀ (D.addEdge (k :: τ) (.dia x))))

@@ -19,6 +19,10 @@ variable [ModalSys]
 -- `GKN` with T and 4 together with `Opt` is 4e's (docs §12.53): a scope assumption.
 variable [ModalSys.KeepOff]
 
+-- 4e (docs §12.60), temporary: the path rules are read one edge deep here (`depth_zero`); their
+-- reading along paths (`four_box`, `four_dia` iterated) is 4e's step 4, which lifts this scope.
+variable [ModalSys.NoFourO]
+
 namespace GKN
 
 open NDP
@@ -914,7 +918,9 @@ theorem toND [Γ₀.Presented] {n : ℕ} {D : Tree} {Δ Θ : Seq σ Γ₀ D} (p 
       · rw [← Pc_vis (Δ₁ := ⟨τ, WFF.instantiate hs t₂ P⟩ :: Δ) (Θ₁ := Θ) fun σ' hr hl =>
           ⟨Seq.at_cons_ne fun e => by subst e; exact hv ⟨hr, hl⟩, rfl⟩]
         exact q
-  | @boxL n D Δ Θ τ k e χ he hle h _ ih =>
+  | @boxL n D Δ Θ τ ν dp e hb h4 hs₀ χ he hle h _ ih =>
+      obtain rfl := depth_zero h4
+      obtain ⟨k, rfl⟩ := hb.zero
       intro hok hW d hi
       obtain ⟨hr, hτ⟩ : D.Reach τ ∧ τ.length + (n + 1) < d := hi.left _ h id
       have hrc := Tree.reach_cons hr (by rw [he]; exact Option.some_ne_none _)
@@ -967,7 +973,9 @@ theorem toND [Γ₀.Presented] {n : ℕ} {D : Tree} {Δ Θ : Seq σ Γ₀ D} (p 
             exact conj_elim ((lk List.mem_cons_self).map .and_elim_r) _
               (List.mem_map_of_mem (f := fun k => pack D (D.ctxAt Γ₀ τ) (k :: τ)
                 (Pc D Δ Θ f (k :: τ))) hj)
-  | @diaR n D Δ Θ τ k e x hx θ he hf hle h _ ih =>
+  | @diaR n D Δ Θ τ ν dp e x hb h4 hs₀ hx θ he hf hle h _ ih =>
+      obtain rfl := depth_zero h4
+      obtain ⟨k, rfl⟩ := hb.zero
       intro hok hW d hi
       obtain ⟨hr, hτ⟩ : D.Reach τ ∧ τ.length + (n + 1) < d := hi.right _ h
       have hrc := Tree.reach_cons hr (by rw [he]; exact Option.some_ne_none _)
@@ -1096,7 +1104,9 @@ theorem toND [Γ₀.Presented] {n : ℕ} {D : Tree} {Δ Θ : Seq σ Γ₀ D} (p 
           (lam (contra (List.mem_cons_of_mem _ List.mem_cons_self)
             ⟨Proof.opt_reopen hO κ y hy (Proof.lookup List.mem_cons_self)⟩))
       · exact of_tr (List.mem_append_right _ hχ)
-  | @foldR n D Δ Θ hO hkf τ k e x hx θ he hle h _ ih =>
+  | @foldR n D Δ Θ hO hkf τ ν dp e x hb h4 hs₀ hx θ he hle h _ ih =>
+      obtain rfl := depth_zero h4
+      obtain ⟨k, rfl⟩ := hb.zero
       intro hok hW d hi
       obtain ⟨hr, hτ⟩ : D.Reach τ ∧ τ.length + (n + 1) < d := hi.right _ h
       have hrc := Tree.reach_cons hr (by rw [he]; exact Option.some_ne_none _)

@@ -11,10 +11,11 @@ formulas **at nodes**, `⟨τ, φ⟩` with `φ` over `D.ctxAt Γ₀ τ` (docs §
 * ⭐The modal rules act along edges, as in the prototype `KBNestedProto`:
   * `boxR`: `□φ` on the right at `τ` makes a **vacant** `□`-child with `φ`;
   * `diaL`: `◇_x ψ` on the left at `τ` makes a vacant `◇_x`-child with `ψ`;
-  * `boxL`: `□χ` on the left at `τ` puts `χ` at any child of `τ`;
+  * `boxL`: `□χ` on the left at `τ` puts `χ` at any child of `τ` — under 4 at any node `d + 1`
+    edges below, shifted `d` times (`Tree.Below`, `WFF.shiftIter`; docs §12.60);
   * `diaR`: `◇_x θ` on the right at `τ` puts `θ` at any `◇_x`-child of `τ` (with `Opt`, or at
     any child where `x` is opened: `foldR` then `reopenR`, one rule so that relabelling keeps
-    heights);
+    heights) — under 4 along a path, through `x.keepᵈ` (`WFF.shiftDiaIter`);
   * `serial` (D): a vacant `□`-child with nothing in it.
 * ⭐With `Opt` (docs §12.50): `optL` opens a witness's view **at the node** (`Tree.addOpen`; no
   world crossed, the descendants see it too), `reopenR` is local, and `foldR`, the bridge
@@ -173,21 +174,27 @@ inductive GKN (σ : Signature) (Γ₀ : Ctx) : ℕ → (D : Tree) → Seq σ Γ�
           Seq.mono (Tree.ctxAt_addEdge (hv.edge _ (List.suffix_refl _)) (.dia x)) Δ)
         (Seq.mono (Tree.ctxAt_addEdge (hv.edge _ (List.suffix_refl _)) (.dia x)) Θ) →
       GKN σ Γ₀ (n + 1) D Δ Θ
-  /-- `boxL`: `□χ` on the left at `τ` puts `χ` on the left at a child of `τ`. -/
-  | boxL {n : ℕ} {D : Tree} {Δ Θ : Seq σ Γ₀ D} (τ : Lab) (k : ℕ) (e : EdgeKind)
-      {χ : WFF σ (D.ctxAt Γ₀ τ).boxIn 0} (he : D.edge (k :: τ) = some e)
-      (hle : (D.ctxAt Γ₀ τ).boxIn.Le (D.ctxAt Γ₀ (k :: τ))) :
+  /-- `boxL`: `□χ` on the left at `τ` puts `χ` on the left at a node `d + 1` edges below `τ`,
+      shifted `d` times: a child, or under 4 any node below (docs §12.60). -/
+  | boxL {n : ℕ} {D : Tree} {Δ Θ : Seq σ Γ₀ D} (τ ν : Lab) (d : ℕ) (e : EdgeKind)
+      (hb : D.Below τ ν d) (h4 : d ≠ 0 → ModalSys.Four = true) (hs : (D.ctxAt Γ₀ τ).SlotsFrom 0)
+      {χ : WFF σ (D.ctxAt Γ₀ τ).boxIn 0} (he : D.edge ν = some e)
+      (hle : (Ctx.boxIter (d + 1) (D.ctxAt Γ₀ τ)).Le (D.ctxAt Γ₀ ν)) :
       ⟨τ, WFF.box (Γ := D.ctxAt Γ₀ τ) χ⟩ ∈ Δ →
-      GKN σ Γ₀ n D (⟨k :: τ, WFF.mono hle χ⟩ :: Δ) Θ → GKN σ Γ₀ (n + 1) D Δ Θ
-  /-- `diaR`: `◇_x θ` on the right at `τ` puts `θ` on the right at a child of `τ` that the
-      `◇_x` view fits: a `◇_x`-child, or (`Opt`) a child where `x` is opened. -/
-  | diaR {n : ℕ} {D : Tree} {Δ Θ : Seq σ Γ₀ D} (τ : Lab) (k : ℕ) (e : EdgeKind) (x : VarSymb)
+      GKN σ Γ₀ n D (⟨ν, WFF.mono hle (WFF.shiftIter d h4 hs χ)⟩ :: Δ) Θ →
+      GKN σ Γ₀ (n + 1) D Δ Θ
+  /-- `diaR`: `◇_x θ` on the right at `τ` puts `θ` on the right at a node `d + 1` edges below
+      that the kept `◇_{x.keepᵈ}` view fits — a `◇_x`-child, or (`Opt`) a child where `x` is
+      opened; under 4 along a path, shifted `d` times (docs §12.60). -/
+  | diaR {n : ℕ} {D : Tree} {Δ Θ : Seq σ Γ₀ D} (τ ν : Lab) (d : ℕ) (e : EdgeKind) (x : VarSymb)
+      (hb : D.Below τ ν d) (h4 : d ≠ 0 → ModalSys.Four = true) (hs : (D.ctxAt Γ₀ τ).SlotsFrom 0)
       (hx : ∃ X, (D.ctxAt Γ₀ τ).ref x = some (.VTypeDia X))
-      {θ : WFF σ ((D.ctxAt Γ₀ τ).diaIn x) 0} (he : D.edge (k :: τ) = some e)
-      (hf : (EdgeKind.dia x).Fits (D.ctxAt Γ₀ (k :: τ)) e)
-      (hle : ((D.ctxAt Γ₀ τ).diaIn x).Le (D.ctxAt Γ₀ (k :: τ))) :
+      {θ : WFF σ ((D.ctxAt Γ₀ τ).diaIn x) 0} (he : D.edge ν = some e)
+      (hf : (EdgeKind.dia (VarSymb.keepIter d x)).Fits (D.ctxAt Γ₀ ν) e)
+      (hle : ((Ctx.boxIter d (D.ctxAt Γ₀ τ)).diaIn (VarSymb.keepIter d x)).Le (D.ctxAt Γ₀ ν)) :
       ⟨τ, .dia x hx θ⟩ ∈ Θ →
-      GKN σ Γ₀ n D Δ (⟨k :: τ, WFF.mono hle θ⟩ :: Θ) → GKN σ Γ₀ (n + 1) D Δ Θ
+      GKN σ Γ₀ n D Δ (⟨ν, WFF.mono hle (WFF.shiftDiaIter d h4 hs θ)⟩ :: Θ) →
+      GKN σ Γ₀ (n + 1) D Δ Θ
   /-- `serial` (D): a vacant `□`-child with nothing in it. -/
   | serial {n : ℕ} {D : Tree} {Δ Θ : Seq σ Γ₀ D} (hD : ModalSys.D = true)
       (τ : Lab) (k : ℕ) (hv : Vacant D (k :: τ) Δ Θ) :
@@ -213,15 +220,16 @@ inductive GKN (σ : Signature) (Γ₀ : Ctx) : ℕ → (D : Tree) → Seq σ Γ�
       {χ : WFF σ (D.ctxAt Γ₀ τ) 0} :
       ⟨τ, .optx hO κ y (hy.imp fun _ h => h.1) (WFF.mono (Ctx.le_optInK _ κ y) χ)⟩ ∈ Θ →
       GKN σ Γ₀ n D Δ (⟨τ, χ⟩ :: Θ) → GKN σ Γ₀ (n + 1) D Δ Θ
-  /-- `foldR`: `◇_x θ` on the right at `τ` puts its fold `◇⁰_x θ` on the right at a child of
-      `τ` (`¬◇_x θ` is `□¬◇⁰_x θ`). -/
+  /-- `foldR`: `◇_x θ` on the right at `τ` puts its fold `◇⁰_x θ` on the right at a node
+      `d + 1` edges below (`¬◇_x θ` is `□¬◇⁰_x θ`), shifted `d` times as `boxL`'s. -/
   | foldR {n : ℕ} {D : Tree} {Δ Θ : Seq σ Γ₀ D} (hO : ModalSys.Opt = true)
-      (hkf : ModalSys.keepOpt = false) (τ : Lab) (k : ℕ)
-      (e : EdgeKind) (x : VarSymb) (hx : ∃ X, (D.ctxAt Γ₀ τ).ref x = some (.VTypeDia X))
-      {θ : WFF σ ((D.ctxAt Γ₀ τ).diaIn x) 0} (he : D.edge (k :: τ) = some e)
-      (hle : (D.ctxAt Γ₀ τ).boxIn.Le (D.ctxAt Γ₀ (k :: τ))) :
+      (hkf : ModalSys.keepOpt = false) (τ ν : Lab) (d : ℕ)
+      (e : EdgeKind) (x : VarSymb) (hb : D.Below τ ν d) (h4 : d ≠ 0 → ModalSys.Four = true)
+      (hs : (D.ctxAt Γ₀ τ).SlotsFrom 0) (hx : ∃ X, (D.ctxAt Γ₀ τ).ref x = some (.VTypeDia X))
+      {θ : WFF σ ((D.ctxAt Γ₀ τ).diaIn x) 0} (he : D.edge ν = some e)
+      (hle : (Ctx.boxIter (d + 1) (D.ctxAt Γ₀ τ)).Le (D.ctxAt Γ₀ ν)) :
       ⟨τ, .dia x hx θ⟩ ∈ Θ →
-      GKN σ Γ₀ n D Δ (⟨k :: τ, WFF.mono hle (WFF.fold hO x hx θ hkf)⟩ :: Θ) →
+      GKN σ Γ₀ n D Δ (⟨ν, WFF.mono hle (WFF.shiftIter d h4 hs (WFF.fold hO x hx θ hkf))⟩ :: Θ) →
       GKN σ Γ₀ (n + 1) D Δ Θ
   -- Weak T (docs §12.35, §12.50)
   /-- `TL`: `□φ` on the left at `τ` adds its collapse onto `τ` there. -/
@@ -242,6 +250,44 @@ inductive GKN (σ : Signature) (Γ₀ : Ctx) : ℕ → (D : Tree) → Seq σ Γ�
       GKN σ Γ₀ (n + 1) D Δ Θ
 
 namespace GKN
+
+/-- Without 4 a path rule reaches a child only. -/
+theorem depth_zero [ModalSys.NoFourO] {d : ℕ} (h4 : d ≠ 0 → ModalSys.Four = true) : d = 0 := by
+  by_contra hd
+  exact ModalSys.NoFourO.absurd (h4 hd)
+
+theorem no_four_zero : (0 : ℕ) ≠ 0 → ModalSys.Four = true := fun h => absurd rfl h
+
+/-- `boxL` into a child. -/
+theorem boxL₁ {n : ℕ} {Γ₀ : Ctx} {D : Tree} {Δ Θ : Seq σ Γ₀ D} (τ : Lab) (k : ℕ) (e : EdgeKind)
+    (hs : (D.ctxAt Γ₀ τ).SlotsFrom 0)
+    {χ : WFF σ (D.ctxAt Γ₀ τ).boxIn 0} (he : D.edge (k :: τ) = some e)
+    (hle : (D.ctxAt Γ₀ τ).boxIn.Le (D.ctxAt Γ₀ (k :: τ)))
+    (h : ⟨τ, WFF.box (Γ := D.ctxAt Γ₀ τ) χ⟩ ∈ Δ)
+    (p : GKN σ Γ₀ n D (⟨k :: τ, WFF.mono hle χ⟩ :: Δ) Θ) : GKN σ Γ₀ (n + 1) D Δ Θ :=
+  .boxL τ (k :: τ) 0 e (.child he) no_four_zero hs he hle h p
+
+/-- `diaR` into a child. -/
+theorem diaR₁ {n : ℕ} {Γ₀ : Ctx} {D : Tree} {Δ Θ : Seq σ Γ₀ D} (τ : Lab) (k : ℕ) (e : EdgeKind)
+    (x : VarSymb) (hs : (D.ctxAt Γ₀ τ).SlotsFrom 0)
+    (hx : ∃ X, (D.ctxAt Γ₀ τ).ref x = some (.VTypeDia X))
+    {θ : WFF σ ((D.ctxAt Γ₀ τ).diaIn x) 0} (he : D.edge (k :: τ) = some e)
+    (hf : (EdgeKind.dia x).Fits (D.ctxAt Γ₀ (k :: τ)) e)
+    (hle : ((D.ctxAt Γ₀ τ).diaIn x).Le (D.ctxAt Γ₀ (k :: τ)))
+    (h : ⟨τ, .dia x hx θ⟩ ∈ Θ)
+    (p : GKN σ Γ₀ n D Δ (⟨k :: τ, WFF.mono hle θ⟩ :: Θ)) : GKN σ Γ₀ (n + 1) D Δ Θ :=
+  .diaR τ (k :: τ) 0 e x (.child he) no_four_zero hs hx he hf hle h p
+
+/-- `foldR` into a child. -/
+theorem foldR₁ {n : ℕ} {Γ₀ : Ctx} {D : Tree} {Δ Θ : Seq σ Γ₀ D} (hO : ModalSys.Opt = true)
+    (hkf : ModalSys.keepOpt = false) (τ : Lab) (k : ℕ) (e : EdgeKind) (x : VarSymb)
+    (hs : (D.ctxAt Γ₀ τ).SlotsFrom 0) (hx : ∃ X, (D.ctxAt Γ₀ τ).ref x = some (.VTypeDia X))
+    {θ : WFF σ ((D.ctxAt Γ₀ τ).diaIn x) 0} (he : D.edge (k :: τ) = some e)
+    (hle : (D.ctxAt Γ₀ τ).boxIn.Le (D.ctxAt Γ₀ (k :: τ)))
+    (h : ⟨τ, .dia x hx θ⟩ ∈ Θ)
+    (p : GKN σ Γ₀ n D Δ (⟨k :: τ, WFF.mono hle (WFF.fold hO x hx θ hkf)⟩ :: Θ)) :
+    GKN σ Γ₀ (n + 1) D Δ Θ :=
+  .foldR hO hkf τ (k :: τ) 0 e x (.child he) no_four_zero hs hx he hle h p
 
 theorem Vacant.birthsAt {Γ₀ : Ctx} {D : Tree} {c : Lab} {Δ Θ : Seq σ Γ₀ D}
     (hv : Vacant D c Δ Θ) : D.birthsAt c = [] := by
@@ -321,12 +367,12 @@ theorem GKN.mono_height {n : ℕ} {Γ₀ : Ctx} {D : Tree} {Δ Θ : Seq σ Γ₀
   | diaL τ k x hx hv hle h _ ih =>
       intro m hm; obtain ⟨m, rfl⟩ : ∃ k, m = k + 1 := ⟨m - 1, by omega⟩
       exact .diaL τ k x hx hv hle h (ih (by omega))
-  | boxL τ k e he hle h _ ih =>
+  | boxL τ ν d e hb h4 hs he hle h _ ih =>
       intro m hm; obtain ⟨m, rfl⟩ : ∃ k, m = k + 1 := ⟨m - 1, by omega⟩
-      exact .boxL τ k e he hle h (ih (by omega))
-  | diaR τ k e x hx he hf hle h _ ih =>
+      exact .boxL τ ν d e hb h4 hs he hle h (ih (by omega))
+  | diaR τ ν d e x hb h4 hs hx he hf hle h _ ih =>
       intro m hm; obtain ⟨m, rfl⟩ : ∃ k, m = k + 1 := ⟨m - 1, by omega⟩
-      exact .diaR τ k e x hx he hf hle h (ih (by omega))
+      exact .diaR τ ν d e x hb h4 hs hx he hf hle h (ih (by omega))
   | serial hD τ k hv _ ih =>
       intro m hm; obtain ⟨m, rfl⟩ : ∃ k, m = k + 1 := ⟨m - 1, by omega⟩
       exact .serial hD τ k hv (ih (by omega))
@@ -336,9 +382,9 @@ theorem GKN.mono_height {n : ℕ} {Γ₀ : Ctx} {D : Tree} {Δ Θ : Seq σ Γ₀
   | reopenR hO τ κ y hy h _ ih =>
       intro m hm; obtain ⟨m, rfl⟩ : ∃ k, m = k + 1 := ⟨m - 1, by omega⟩
       exact .reopenR hO τ κ y hy h (ih (by omega))
-  | foldR hO hkf τ k e x hx he hle h _ ih =>
+  | foldR hO hkf τ ν d e x hb h4 hs hx he hle h _ ih =>
       intro m hm; obtain ⟨m, rfl⟩ : ∃ k, m = k + 1 := ⟨m - 1, by omega⟩
-      exact .foldR hO hkf τ k e x hx he hle h (ih (by omega))
+      exact .foldR hO hkf τ ν d e x hb h4 hs hx he hle h (ih (by omega))
   | TL hT τ hs h _ ih =>
       intro m hm; obtain ⟨m, rfl⟩ : ∃ k, m = k + 1 := ⟨m - 1, by omega⟩
       exact .TL hT τ hs h (ih (by omega))

@@ -153,6 +153,16 @@ theorem TMap.le {Γ₀ : Ctx} {g : Lab → ℕ → ℕ} {D D' : Tree} (hm : TMap
     ∀ τ, (D.ctxAt Γ₀ τ).Le (D'.ctxAt Γ₀ (lmap g τ)) :=
   Tree.ctx_le_of_map g hm.ok hm.edge hm.birth hm.opens
 
+/-- ⭐A relabelling keeps paths below a node. -/
+theorem TMap.below {Γ₀ : Ctx} {g : Lab → ℕ → ℕ} {D D' : Tree} (hm : TMap Γ₀ g D D') :
+    ∀ {τ ν : Lab} {n : ℕ}, D.Below τ ν n → D'.Below (lmap g τ) (lmap g ν) n
+  | _, _, _, .child he => by
+      obtain ⟨e', he', -⟩ := hm.edge _ _ he
+      exact .child he'
+  | _, _, _, .step hb he => by
+      obtain ⟨e', he', -⟩ := hm.edge _ _ he
+      exact .step (hm.below hb) he'
+
 theorem TMap.fresh {Γ₀ : Ctx} {g : Lab → ℕ → ℕ} {D D' : Tree} (hm : TMap Γ₀ g D D') {r : Root}
     (hr : D.Fresh Γ₀ r) : D'.Fresh Γ₀ r :=
   ⟨hr.ctx, fun b hb he => by
@@ -361,28 +371,36 @@ theorem GKN.relabel {n : ℕ} {Γ₀ : Ctx} (hs0 : Γ₀.SlotsFrom 0) {D : Tree}
       · exact cons_sub (LF.mono_mono_eq _ (lmap_setIdx_new g τ k k') _ _ _ _)
           (relabel_mono_sub (h₁ := hm₁.le) hΔ fun p hp => lmap_setIdx_off g p.1 (hv.left p hp))
       · exact relabel_mono_sub hΘ fun p hp => lmap_setIdx_off g p.1 (hv.right p hp)
-  | boxL τ k e he hle h _ ih =>
+  | boxL τ ν d e hb h4 hs he hle h _ ih =>
       intro g D' hm Δ' Θ' hΔ hΘ
       obtain ⟨e', he', -⟩ := hm.edge _ e he
-      exact .boxL (lmap g τ) (g τ k) e' he' (Tree.boxIn_le_child hm.ok _ _)
-        (hΔ (mem_relabel h))
-        (ih g D' hm _ _ (cons_sub (LF.mono_mono_eq _ rfl _ _ _ _) hΔ) hΘ)
-  | diaR τ k e x hx he hf hle h _ ih =>
+      have hs' := Tree.ctxAt_slots hs0 hm.ok (lmap g τ)
+      refine .boxL (lmap g τ) (lmap g ν) d e' (hm.below hb) h4 hs' he'
+        (Tree.boxIter_le_below hm.ok (hm.below hb)) (hΔ (mem_relabel h))
+        (ih g D' hm _ _ (cons_sub ?_ hΔ) hΘ)
+      dsimp only
+      rw [WFF.shiftIter_mono d h4 (hm.le τ) hs hs']
+      exact LF.mono_mono_eq _ rfl _ _ _ _
+  | diaR τ ν d e x hb h4 hs hx he hf hle h _ ih =>
       intro g D' hm Δ' Θ' hΔ hΘ
       obtain ⟨e', he', hc⟩ := hm.edge _ _ he
-      have hf' : (EdgeKind.dia x).Fits (D'.ctxAt Γ₀ (lmap g (k :: τ))) e' := by
+      have hs' := Tree.ctxAt_slots hs0 hm.ok (lmap g τ)
+      have hf' : (EdgeKind.dia (VarSymb.keepIter d x)).Fits (D'.ctxAt Γ₀ (lmap g ν)) e' := by
         rcases hf with hf | ⟨x', hx', ho⟩
         · cases e with
           | box => exact hf.elim
           | dia z =>
-              change x = z at hf
+              change VarSymb.keepIter d x = z at hf
               subst hf
               exact hc
         · cases hx'
-          exact .inr ⟨x, rfl, ho.mono (hm.le _)⟩
-      exact .diaR (lmap g τ) (g τ k) e' x _ he' hf' (Tree.diaIn_le_fit hm.ok he' hf')
-        (hΘ (mem_relabel h))
-        (ih g D' hm _ _ hΔ (cons_sub (LF.mono_mono_eq _ rfl _ _ _ _) hΘ))
+          exact .inr ⟨_, rfl, ho.mono (hm.le _)⟩
+      refine .diaR (lmap g τ) (lmap g ν) d e' x (hm.below hb) h4 hs' _ he' hf'
+        (Tree.diaIter_le_below hm.ok (hm.below hb) he' hf') (hΘ (mem_relabel h))
+        (ih g D' hm _ _ hΔ (cons_sub ?_ hΘ))
+      dsimp only
+      rw [WFF.shiftDiaIter_mono d h4 (hm.le τ) hs hs']
+      exact LF.mono_mono_eq _ rfl _ _ _ _
   | optL hO τ κ y hy hle h _ ih =>
       intro g D' hm Δ' Θ' hΔ hΘ
       obtain ⟨X, hX⟩ := id hy
@@ -402,13 +420,15 @@ theorem GKN.relabel {n : ℕ} {Γ₀ : Ctx} (hs0 : Γ₀.SlotsFrom 0) {D : Tree}
       refine (congrArg (· ∈ Θ') (congrArg (Sigma.mk _) ?_)).mp this
       change WFF.optx hO κ y _ (WFF.mono ((hm.le τ).optInK κ y) (WFF.mono _ _)) = _
       rw [WFF.mono_mono, WFF.mono_mono]
-  | foldR hO hkf τ k e x hx he hle h _ ih =>
+  | foldR hO hkf τ ν d e x hb h4 hs hx he hle h _ ih =>
       intro g D' hm Δ' Θ' hΔ hΘ
       obtain ⟨e', he', -⟩ := hm.edge _ e he
-      refine .foldR hO hkf (lmap g τ) (g τ k) e' x _ he' (Tree.boxIn_le_child hm.ok _ _)
+      have hs' := Tree.ctxAt_slots hs0 hm.ok (lmap g τ)
+      refine .foldR hO hkf (lmap g τ) (lmap g ν) d e' x (hm.below hb) h4 hs' _ he'
+        (Tree.boxIter_le_below hm.ok (hm.below hb))
         (hΘ (mem_relabel h)) (ih g D' hm _ _ hΔ (cons_sub ?_ hΘ))
       dsimp only
-      rw [WFF.fold_mono hO (hm.le τ) x hx]
+      rw [WFF.fold_mono hO (hm.le τ) x hx, WFF.shiftIter_mono d h4 (hm.le τ) hs hs']
       exact LF.mono_mono_eq _ rfl _ _ _ _
   | serial hD τ k hv _ ih =>
       intro g D' hm Δ' Θ' hΔ hΘ

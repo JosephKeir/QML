@@ -1,6 +1,7 @@
 import QML.QML_v12m_GKSubst
 import QML.QML_v12m_GViewSubst
 import QML.QML_v12m_LiftT
+import QML.QML_v12m_ShiftIter
 
 /-!
 # QML v12m — shifting GK derivations (weak 4)
@@ -13,7 +14,8 @@ derivation (`GK.shiftD`) and applying the rule one level in.  This file has what
   Presented contexts are leveled (`Ctx.Presented.leveled`), which is what makes the shifted
   identity a coherent substitution (`Subst.coh_atShiftL`, `coh_atShift` for any leveling).
 * ⭐`GK.shiftD`: a derivation over `Γ₁` shifted to `Γ₂` (`Ctx.Shifts 0 Γ₁ Γ₂`), height kept.
-* `WFF.shift_mono`, `WFF.weight_shift`: shifting commutes with weakening and keeps the weight.
+* `WFF.shift_mono`, `WFF.weight_shift` (now in `QML_v12m_ShiftIter`): shifting commutes with
+  weakening and keeps the weight.
 * `GK.shift_cp4`, `GK.shift_kp4`: shifting the copies gives the copies of the shifted formulas
   (`WFF.shift_shift_same`: two adjacent `keep`s, in either order).
 -/
@@ -127,137 +129,6 @@ theorem coh_atShiftL [ModalSys.TOpt] {Γ Γ' : Ctx} (C : Ctx.Shifts 0 Γ Γ') {�
     show L v.rt + Step.levels p - L v.rt = 0 + Step.levels p by omega, VarSymb.shift_ext]
 
 end Subst
-
-/-! ## Shifting commutes with weakening; weight -/
-
-theorem Rel.shift_mono {k : ℕ} {Γ₁ Γ₂ Γ₁' Γ₂' : Ctx} (h : Ctx.Shifts k Γ₁ Γ₂)
-    (h' : Ctx.Shifts k Γ₁' Γ₂') (l₁ : Γ₁.Le Γ₁') (l₂ : Γ₂.Le Γ₂') :
-    {n : ℕ} → (ρ : Rel σ Γ₁ n) → Rel.shift h' (Rel.mono l₁ ρ) = Rel.mono l₂ (Rel.shift h ρ)
-  | _, .R _ => rfl
-  | _, .eval ρ t => by
-      change Rel.eval (Rel.shift h' (Rel.mono l₁ ρ)) (Term.shift h' (Term.mono l₁ t)) = _
-      rw [Rel.shift_mono h h' l₁ l₂ ρ, Term.shift_mono h h' l₁ l₂ t]
-      rfl
-
-/-- Shifting commutes with weakening. -/
-theorem WFF.shift_mono : ∀ {k : ℕ} {Γ₁ Γ₂ Γ₁' Γ₂' : Ctx} {d : ℕ} (h : Ctx.Shifts k Γ₁ Γ₂)
-    (h' : Ctx.Shifts k Γ₁' Γ₂') (l₁ : Γ₁.Le Γ₁') (l₂ : Γ₂.Le Γ₂') (hs : Γ₁.SlotsFrom d)
-    (hs' : Γ₁'.SlotsFrom d) (φ : WFF σ Γ₁ d),
-    WFF.shift h' hs' (WFF.mono l₁ φ) = WFF.mono l₂ (WFF.shift h hs φ)
-  | _, _, _, _, _, _, h, h', l₁, l₂, _, _, .atom ρ =>
-      congrArg WFF.atom (Rel.shift_mono h h' l₁ l₂ ρ)
-  | _, _, _, _, _, _, h, h', l₁, l₂, _, _, .eq t s => by
-      change WFF.eq (Term.shift h' (Term.mono l₁ t)) (Term.shift h' (Term.mono l₁ s)) = _
-      rw [Term.shift_mono h h' l₁ l₂ t, Term.shift_mono h h' l₁ l₂ s]
-      rfl
-  | _, _, _, _, _, _, _, _, _, _, _, _, .top => rfl
-  | _, _, _, _, _, _, _, _, _, _, _, _, .bot => rfl
-  | _, _, _, _, _, _, h, h', l₁, l₂, hs, hs', .and φ ψ =>
-      congrArg₂ WFF.and (WFF.shift_mono h h' l₁ l₂ hs hs' φ) (WFF.shift_mono h h' l₁ l₂ hs hs' ψ)
-  | _, _, _, _, _, _, h, h', l₁, l₂, hs, hs', .or φ ψ =>
-      congrArg₂ WFF.or (WFF.shift_mono h h' l₁ l₂ hs hs' φ) (WFF.shift_mono h h' l₁ l₂ hs hs' ψ)
-  | _, _, _, _, _, _, h, h', l₁, l₂, hs, hs', .imp φ ψ =>
-      congrArg₂ WFF.imp (WFF.shift_mono h h' l₁ l₂ hs hs' φ) (WFF.shift_mono h h' l₁ l₂ hs hs' ψ)
-  | _, _, _, _, _, _, h, h', l₁, l₂, hs, hs', .all T φ =>
-      congrArg (WFF.all T) (WFF.shift_mono (h.insert (hs.rootFresh le_rfl) T)
-        (h'.insert (hs'.rootFresh le_rfl) T) (l₁.insert _ T) (l₂.insert _ T) (hs.insert T)
-        (hs'.insert T) φ)
-  | _, _, _, _, _, _, h, h', l₁, l₂, hs, hs', .ex T φ =>
-      congrArg (WFF.ex T) (WFF.shift_mono (h.insert (hs.rootFresh le_rfl) T)
-        (h'.insert (hs'.rootFresh le_rfl) T) (l₁.insert _ T) (l₂.insert _ T) (hs.insert T)
-        (hs'.insert T) φ)
-  | _, _, _, _, _, _, h, h', l₁, l₂, hs, hs', .box φ =>
-      congrArg WFF.box (WFF.shift_mono h.boxIn h'.boxIn l₁.boxIn l₂.boxIn hs.boxIn hs'.boxIn φ)
-  | _, _, _, _, _, _, h, h', l₁, l₂, hs, hs', .dia x _ φ =>
-      congrArg (WFF.dia _ _) (WFF.shift_mono (h.diaIn x) (h'.diaIn x) (l₁.diaIn x)
-        (l₂.diaIn _) (hs.diaIn x) (hs'.diaIn x) φ)
-  | _, _, _, _, _, _, h, h', l₁, l₂, _, _, .here hT s t hO => by
-      change WFF.here hT (Term.shift h' (Term.mono l₁ s)) (Term.shift h' (Term.mono l₁ t)) = _
-      rw [Term.shift_mono h h' l₁ l₂ s, Term.shift_mono h h' l₁ l₂ t]
-      rfl
-  | _, _, _, _, _, _, h, h', l₁, l₂, _, _, .back hB L s t => by
-      change WFF.back hB L (Term.shift h' (Term.mono l₁ s)) (Term.shift h' (Term.mono l₁ t)) = _
-      rw [Term.shift_mono h h' l₁ l₂ s, Term.shift_mono h h' l₁ l₂ t]
-      rfl
-  | _, _, _, _, _, _, h, h', l₁, l₂, hs, hs', .retS hB S t Φ =>
-      WFF.retS_congr' hB S (Term.shift_mono h h' l₁ l₂ t)
-        (WFF.shift_mono (h.boxIn.insert (hs.boxIn.rootFresh le_rfl) _)
-          (h'.boxIn.insert (hs'.boxIn.rootFresh le_rfl) _) (l₁.boxIn.insert _ _)
-          (l₂.boxIn.insert _ _) (hs.boxIn.insert _) (hs'.boxIn.insert _) Φ)
-  | _, _, _, _, _, _, h, h', l₁, l₂, hs, hs', .retxS hB y _ S t Φ =>
-      WFF.retxS_congr' hB _ _ S (Term.shift_mono h h' l₁ l₂ t)
-        (WFF.shift_mono ((h.diaIn y).insert ((hs.diaIn y).rootFresh le_rfl) _)
-          ((h'.diaIn y).insert ((hs'.diaIn y).rootFresh le_rfl) _) ((l₁.diaIn y).insert _ _)
-          ((l₂.diaIn _).insert _ _) ((hs.diaIn y).insert _) ((hs'.diaIn y).insert _) Φ)
-  | _, _, _, _, _, _, h, h', l₁, l₂, hs, hs', .link hV hF t Φ =>
-      WFF.link_congr' hV hF (Term.shift_mono h h' l₁ l₂ t)
-        (WFF.shift_mono (h.boxIn.insert (hs.boxIn.rootFresh le_rfl) _)
-          (h'.boxIn.insert (hs'.boxIn.rootFresh le_rfl) _) (l₁.boxIn.insert _ _)
-          (l₂.boxIn.insert _ _) (hs.boxIn.insert _) (hs'.boxIn.insert _) Φ)
-  | _, _, _, _, _, _, h, h', l₁, l₂, hs, hs', .linkx hV hF y _ t Φ =>
-      WFF.linkx_congr' hV hF _ _ (Term.shift_mono h h' l₁ l₂ t)
-        (WFF.shift_mono ((h.diaIn y).insert ((hs.diaIn y).rootFresh le_rfl) _)
-          ((h'.diaIn y).insert ((hs'.diaIn y).rootFresh le_rfl) _) ((l₁.diaIn y).insert _ _)
-          ((l₂.diaIn _).insert _ _) ((hs.diaIn y).insert _) ((hs'.diaIn y).insert _) Φ)
-  | _, _, _, _, _, _, h, h', l₁, l₂, hs, hs', .optx _ .arrow y hy φ => by
-      obtain ⟨X, hX⟩ := hy
-      simp only [WFF.shift, WFF.mono]
-      rw [WFF.shift_mono (h.optIn hX) (h'.optIn (l₁.wit _ _ hX)) (l₁.optIn y) (l₂.optIn _)
-        (hs.optIn y) (hs'.optIn y) φ]
-  | _, _, _, _, _, _, h, h', l₁, l₂, hs, hs', .optx _ .ident y hy φ => by
-      obtain ⟨X, hX⟩ := hy
-      simp only [WFF.shift, WFF.mono]
-      rw [WFF.shift_mono (h.optInT hX) (h'.optInT (l₁.witT hX)) (l₁.optInT y) (l₂.optInT _)
-        (hs.optInT y) (hs'.optInT y) φ]
-
-/-- Shifting keeps the weight. -/
-theorem WFF.weight_shift : ∀ {k : ℕ} {Γ₁ Γ₂ : Ctx} {d : ℕ} (h : Ctx.Shifts k Γ₁ Γ₂)
-    (hs : Γ₁.SlotsFrom d) (φ : WFF σ Γ₁ d), (WFF.shift h hs φ).weight = φ.weight
-  | _, _, _, _, _, _, .atom _ => rfl
-  | _, _, _, _, _, _, .eq _ _ => rfl
-  | _, _, _, _, _, _, .top => rfl
-  | _, _, _, _, _, _, .bot => rfl
-  | _, _, _, _, h, hs, .and φ ψ => by
-      simp only [WFF.shift, WFF.weight]
-      rw [WFF.weight_shift h hs φ, WFF.weight_shift h hs ψ]
-  | _, _, _, _, h, hs, .or φ ψ => by
-      simp only [WFF.shift, WFF.weight]
-      rw [WFF.weight_shift h hs φ, WFF.weight_shift h hs ψ]
-  | _, _, _, _, h, hs, .imp φ ψ => by
-      simp only [WFF.shift, WFF.weight]
-      rw [WFF.weight_shift h hs φ, WFF.weight_shift h hs ψ]
-  | _, _, _, _, _, _, .all _ φ => by
-      simp only [WFF.shift, WFF.weight]
-      rw [WFF.weight_shift _ _ φ]
-  | _, _, _, _, _, _, .ex _ φ => by
-      simp only [WFF.shift, WFF.weight]
-      rw [WFF.weight_shift _ _ φ]
-  | _, _, _, _, _, _, .box φ => by
-      simp only [WFF.shift, WFF.weight]
-      rw [WFF.weight_shift _ _ φ]
-  | _, _, _, _, _, _, .dia _ _ φ => by
-      simp only [WFF.shift, WFF.weight]
-      rw [WFF.weight_shift _ _ φ]
-  | _, _, _, _, _, _, .here _ _ _ _ => rfl
-  | _, _, _, _, _, _, .back _ _ _ _ => rfl
-  | _, _, _, _, _, _, .retS _ _ _ Φ => by
-      simp only [WFF.shift, WFF.weight]
-      rw [WFF.weight_shift _ _ Φ]
-  | _, _, _, _, _, _, .retxS _ _ _ _ _ Φ => by
-      simp only [WFF.shift, WFF.weight]
-      rw [WFF.weight_shift _ _ Φ]
-  | _, _, _, _, _, _, .link _ _ _ Φ => by
-      simp only [WFF.shift, WFF.weight]
-      rw [WFF.weight_shift _ _ Φ]
-  | _, _, _, _, _, _, .linkx _ _ _ _ _ Φ => by
-      simp only [WFF.shift, WFF.weight]
-      rw [WFF.weight_shift _ _ Φ]
-  | _, _, _, _, _, _, .optx _ .arrow _ _ φ => by
-      simp only [WFF.shift, WFF.weight]
-      rw [WFF.weight_shift _ _ φ]
-  | _, _, _, _, _, _, .optx _ .ident _ _ φ => by
-      simp only [WFF.shift, WFF.weight]
-      rw [WFF.weight_shift _ _ φ]
 
 /-! ## Shifting a derivation -/
 

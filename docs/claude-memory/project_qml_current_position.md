@@ -1082,3 +1082,13 @@ x.keep under keepOpt needs collapse 0 ∘ shift 0 = id on terms), then the rest 
   ND->GKN DIRECT (mirror GKFromND; GK can't carry strong 4).  Trial run for B/5: yes for path
   rules+relabelling interface and structural births; not for ⇑/upward transport, parent-and-back
   values, 5's side worlds.  5k-8k lines + ~10k touched.  USER DECIDED 2026-11-22: (a) rules along paths, (b) strong T/D in 4e, (c) ND->GKN direct; and build paths/transport/relabelling as a GENERAL INTERFACE reusable for B and 5.  NEXT: start the 4e build (plan step 1).
+- 2026-11-22: 4e STEP 1 BUILT (uncommitted, strict 60 green): ShiftIter (WFF.shiftIter, shiftDiaIter;
+  boxIter/keepIter/shift_mono/weight_shift/shift_shift_same moved there), Tree.Below + inclusions,
+  boxL/diaR/foldR GENERALISED IN PLACE to paths (boxL1/diaR1/foldR1 = old), GKNRelabel general;
+  temporary NoFourO scope in GKNSubst/Collapse/Cut/ToND (depth_zero).  §12.60 height argument
+  CORRECTED (propagation fails because the second cut is as heavy, not because of height).
+  STEP 2 ON PAPER: general relabelling = prototype's Der.subst first-order (label map sending edges
+  to accessibility steps + coherent per-node substitution family); Subst/Relabel/Collapse are its
+  instances; PROPOSED: new GKNMove file, 4's retarget as instance now, old files instances at
+  clean-up.  AWAITING user on that proposal.
+

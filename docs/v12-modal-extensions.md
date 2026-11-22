@@ -21471,10 +21471,13 @@ node itself (`GKN.collapse`).  ND→`GKN` goes through flat `GK` (`GK.Der.ofProo
 `GK.toGKN`), which needs `Four = false` and `ModalSys.GKBase` (no strong T, D or 4).
 
 **1. The design revision: rules along accessibility paths, as in the prototype.**
-* §12.53 proposed one propagation rule: `□χ` at `τ` puts `□(shift χ)` at a child.  Its cut case
-  (`boxR`'s fresh child `c` against it at a child `d`) needs `boxR`'s subderivation moved under
-  `d`.  Every `boxL` from `τ` into `c` then becomes **two** rules (propagate to `d`, then `boxL`),
-  so the moved derivation is taller and the sum-of-heights measure fails.
+* §12.53 proposed one propagation rule: `□χ` at `τ` puts `□(shift χ)` at a child.  Its principal
+  cut case (`boxR` at `τ`, fresh child `c` with `φ`, against it at a child `d`) cuts `□φ` out of
+  the right premise first, then needs a cut on `□(shift φ)` at `d` — **as heavy as `□φ`**, against
+  a derivation whose height that first cut does not bound.  Neither measure (weight, then sum of
+  heights) decreases.  *(Corrected 2026-11-22: the first draft blamed the moved derivation's
+  height; `GKN.collapse` does not keep heights either, and T's case works because its second cut
+  is on a lighter formula.)*
 * `KBNestedProto`, where cut for 4 was actually checked, has no propagation rule.  Its `dia` puts
   `A` at **any node the parent sees** (`Acc`, the edges closed under the frame conditions).
   Derivations are closed under **adjacency-preserving label maps, height kept** (`Der.subst`), and
@@ -21496,15 +21499,17 @@ node itself (`GKN.collapse`).  ND→`GKN` goes through flat `GK` (`GK.Der.ofProo
   - `shift` with `collapse`, for T + 4 (`shift_collapse`, `collapse_shift_self`);
   - `shift` with substitution.
 * ⭐*The relabelling theorem* is the core, generalising both `GKN.collapse` and the tree
-  substitution.  Derivations are closed, **height kept**, under label maps sending each edge to an
-  accessibility path, with formulas transported.  Heights are kept because each path rule maps to
-  one path rule.  Its instances retarget a fresh child onto:
+  substitution.  Derivations are closed under label maps sending each edge to an accessibility
+  path, with formulas transported.  Heights need not be kept (as `GKN.collapse`): the moved
+  derivation is only used in a cut on a lighter formula.  Its instances retarget a fresh child
+  onto:
   - the node itself (T, today's collapse);
   - an existing child (today's tree substitution);
   - a deeper node, or a fresh child of one (4, new).
 * *Cut's principal cases* then read as in the prototype.  `boxR` (fresh `c`, with `φ`) against
-  `boxL` along a path to `σ`: retarget `c` onto `σ`, height kept, so `φ` becomes `shift⁽ⁿ⁾ φ` there;
-  then cut on the lighter formula.  `diaL` against `diaR` or `foldR` along paths, likewise.
+  `boxL` along a path to `σ`: cut `□φ` out of the right premise, retarget `c` onto `σ`, so `φ`
+  becomes `shift⁽ⁿ⁾ φ` there, then cut on that — **lighter** than `□φ` (`WFF.weight_shiftIter`), so
+  heights do not matter.  `diaL` against `diaR` or `foldR` along paths, likewise.
 
 **2. `◇⁰`.**
 * The shift's witness clauses exist (`Ctx.Shifts.wit`: `y ↦ y.keep` at level 0).
@@ -21602,3 +21607,59 @@ translation.
 - Also decided: the paths, their transport and the relabelling are built as a **general
   interface reusable for B and 5** (an accessibility step with its transport and the commutations
   the relabelling needs), with T and 4 as its first instances.
+
+**§12.60, 4e step 1 built (2026-11-22, uncommitted): the path rules.**
+* `QML_v12m_ShiftIter` (new, low level): ⭐`WFF.shiftIter` (a `□` body `n` views in) and
+  ⭐`WFF.shiftDiaIter` (a `◇_x` body through `x.keepⁿ`), their weights and their commuting with
+  weakening.  Moved into it so that `GKN` need not import the model's files: `Ctx.boxIter`,
+  `VarSymb.keepIter`, `Ctx.ref_keepIter` (from `CanonWorld`), `WFF.shift_mono`, `WFF.weight_shift`
+  (from `GKShift`), `WFF.shift_shift_same` (from `LiftT`).
+* `GKNTree`: ⭐`Tree.Below τ ν n` (`ν` is `n + 1` edges below `τ`, every edge in the tree),
+  `Below.zero`, `Below.cons`, and the inclusions the rules take, `boxIter_le_below`,
+  `boxIter_le_parent`, `diaIter_le_below`.
+* `GKN`: `boxL`, `diaR`, `foldR` **generalised in place** to a node `d + 1` edges below, shifted
+  `d` times, `d ≠ 0` only under 4; at `d = 0` they are the old rules, which `boxL₁`, `diaR₁`,
+  `foldR₁` state.
+* `GKNRelabel`: relabelling along paths, in general (`TMap.below`; `WFF.shiftIter_mono`).
+* *Temporary scope* (`ModalSys.NoFourO`, recorded at each file's head): `GKNSubst`, `GKNCollapse`,
+  `GKNCut`, `GKNToND` take the path rules one edge deep (`depth_zero`).  Steps 2-4 lift it.
+* `GKNEmbed`'s list helpers take the node's slots.
+
+
+**§12.60, 4e step 1: strict build green (2026-11-22; 60 targets, 0 messages, 0 sorry).**
+
+**§12.60, 4e step 2 on paper (2026-11-22): the general relabelling.**
+* *What it is.*  The prototype's `Der.subst`: derivations are closed under label maps sending
+  every edge to an accessibility step (`AdjPres`).  In first-order `GKN` a node's formulas live in
+  its context, so a label map comes with a **substitution per node**, from the node's context into
+  its image's, coherent along edges (a node's substitution, restricted to its parent's view, is
+  the parent's taken into that view and moved along the edge's image).
+* *The existing machineries are its instances.*
+  - `GKNSubst` (`SubSetup`): the identity label map, any coherent family.
+  - `GKNRelabel` (`TMap`): a child-index map (`lmap g`), every edge to an edge; the family is
+    weakening.
+  - `GKNCollapse` (`CSetup`): the edge into `c` sent to the reflexive step (T), the family
+    collapsing `c`'s subtree.
+  - 4's retarget (new): the edge into `c` sent to a path `d + 1` edges down; the family shifts
+    `c`'s subtree `d` times at the level of the moved edge (as `GK.shiftD`, a shift as a
+    substitution, `atShift`).
+  - B and 5 later: an edge sent to the way back up or across, with their transports.
+* *What a rule becomes.*  A rule along a path maps to the rule along the image path: the image of
+  a path is the composite of its edges' images.  Under 4 depths add (one `boxL` stays one `boxL`).
+  Under T a reflexive step drops a level: a `boxL` whose image path is empty becomes `TL`, as
+  `GKN.collapse` does today.  The family's coherence along paths is the one lemma per transport:
+  for 4, `shift` commutes with `shiftIter` (`WFF.shift_shift_same`, `WFF.shift_shift`); for T,
+  `collapse` with `shift` (`collapse_shift_self`).
+* *The one lemma substitutions need:* the family's substitution at a node sends `shiftIter` from an
+  ancestor to `shiftIter` from the ancestor's image (`WFF.shift_subst`, ShiftSubst), and
+  `shiftDiaIter` likewise.  This is also what `GKNSubst` needs along paths (its `boxL`, `diaR`,
+  `foldR` cases at depth), so it lifts that file's temporary scope too.
+* *Heights are not kept* where an edge's image is not an edge (collapse; the merge of a fresh child
+  into an existing node), and need not be: cut uses the result only for a lighter formula.
+* **Decision proposed.**  Build the general theorem as a new file (`GKNMove`: a label map sending
+  edges to accessibility steps, with a coherent substitution family), and derive 4's retarget as
+  its instance now.  `GKNSubst`, `GKNRelabel` and `GKNCollapse` stay as they are and become
+  instances at the clean-up pass (no churn in the middle of 4e).  This is the reusable interface
+  for B and 5.
+* *Size, rough:* `GKNMove` 1 500-2 500 lines (mirroring `GKNSubst`'s family and `GKNCollapse`'s
+  map), the 4 instance 300-600.

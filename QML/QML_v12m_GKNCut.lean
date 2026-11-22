@@ -36,6 +36,10 @@ set_option linter.unusedSectionVars false
 
 variable [ModalSys.KeepOff]
 
+-- 4e (docs §12.60), temporary: the principal cases take the path rules one edge deep
+-- (`depth_zero`); cut along paths is 4e's step 3, which lifts this scope.
+variable [ModalSys.NoFourO]
+
 namespace GKN
 
 variable {σ : Signature} {Γ₀ : Ctx}
@@ -440,17 +444,19 @@ theorem permLeft {w s : ℕ} (ih : CutIH σ Γ₀ w s) {D : Tree} (hok : D.OK Γ
         (Δ := ⟨τ', WFF.mono hle φ⟩ :: Seq.mono hk Δ) (Θ := Seq.mono hk Θ)
         (wkn hok' p₁ (List.Subset.refl _) (by wk)) (wkn hok' q' (by wk) (List.Subset.refl _))
       exact .inl ⟨k + 1, .exL τ' hs' v T' hv hle h d⟩
-  | @boxL n' _ _ _ τ' k e χ he hle h p₁ =>
+  | @boxL n' _ _ _ τ' ν dp e hb h4 hs₀ χ he hle h p₁ =>
       obtain ⟨k', d⟩ := upL ih hok hW hw (by omega) q (sub_cons _ _) (List.Subset.refl _) p₁
         (List.Subset.refl _)
-      exact .inl ⟨k' + 1, .boxL τ' k e he hle h d⟩
-  | @diaR n' _ _ _ τ' k e x hx θ he hf hle h p₁ =>
+      exact .inl ⟨k' + 1, .boxL τ' ν dp e hb h4 hs₀ he hle h d⟩
+  | @diaR n' _ _ _ τ' ν dp e x hb h4 hs₀ hx θ he hf hle h p₁ =>
       rcases List.mem_cons.mp h with he' | h
       · cases he'
+        obtain rfl := depth_zero h4
+        obtain ⟨k, rfl⟩ := hb.zero
         exact .inr (.dia k e x hx he hf hle (Nat.lt_succ_self _) p₁)
       · obtain ⟨k', d⟩ := upL ih hok hW hw (by omega) q (List.Subset.refl _)
-          (sub_cons ⟨k :: τ', WFF.mono hle θ⟩ Θ) p₁ (by wk)
-        exact .inl ⟨k' + 1, .diaR τ' k e x hx he hf hle h d⟩
+          (sub_cons ⟨ν, WFF.mono hle (WFF.shiftDiaIter dp h4 hs₀ θ)⟩ Θ) p₁ (by wk)
+        exact .inl ⟨k' + 1, .diaR τ' ν dp e x hb h4 hs₀ hx he hf hle h d⟩
   | @TL n' _ _ _ hT τ' hs' φ h p₁ =>
       obtain ⟨k, d⟩ := upL ih hok hW hw (by omega) q (sub_cons _ _) (List.Subset.refl _) p₁
         (List.Subset.refl _)
@@ -482,13 +488,16 @@ theorem permLeft {w s : ℕ} (ih : CutIH σ Γ₀ w s) {D : Tree} (hok : D.OK Γ
       · obtain ⟨k, d⟩ := upL ih hok hW hw (by omega) q (List.Subset.refl _)
           (sub_cons ⟨τ', χ⟩ Θ) p₁ (by wk)
         exact .inl ⟨k + 1, .reopenR hO τ' κ y hy h d⟩
-  | @foldR n' _ _ _ hO hkf τ' k e x hx θ he hle h p₁ =>
+  | @foldR n' _ _ _ hO hkf τ' ν dp e x hb h4 hs₀ hx θ he hle h p₁ =>
       rcases List.mem_cons.mp h with he' | h
       · cases he'
+        obtain rfl := depth_zero h4
+        obtain ⟨k, rfl⟩ := hb.zero
         exact .inr (.fold hO k e x hx he hle (Nat.lt_succ_self _) p₁)
       · obtain ⟨k', d⟩ := upL ih hok hW hw (by omega) q (List.Subset.refl _)
-          (sub_cons ⟨k :: τ', WFF.mono hle (WFF.fold hO x hx θ)⟩ Θ) p₁ (by wk)
-        exact .inl ⟨k' + 1, .foldR hO hkf τ' k e x hx he hle h d⟩
+          (sub_cons ⟨ν, WFF.mono hle (WFF.shiftIter dp h4 hs₀ (WFF.fold hO x hx θ))⟩ Θ) p₁
+          (by wk)
+        exact .inl ⟨k' + 1, .foldR hO hkf τ' ν dp e x hb h4 hs₀ hx he hle h d⟩
   | @boxR n' _ _ _ τ' k φ hv hle h p₁ =>
       rcases List.mem_cons.mp h with he | h
       · cases he
@@ -622,17 +631,20 @@ theorem permRight {w s : ℕ} (ih : CutIH σ Γ₀ w s) {D : Tree} (hok : D.OK �
         (Δ' := ⟨τ', WFF.instantiate hs' t₂ P⟩ :: Δ) (sub_cons _ _) (List.Subset.refl _) q₁
         (by wk)
       exact .inl ⟨k + 1, .repl τ' hs' hP t₁ t₂ h₁ h₂ d⟩
-  | @boxL m' _ _ _ τ' k e χ he hle h q₁ =>
+  | @boxL m' _ _ _ τ' ν dp e hb h4 hs₀ χ he hle h q₁ =>
       rcases List.mem_cons.mp h with he' | h
       · cases he'
+        obtain rfl := depth_zero h4
+        obtain ⟨k, rfl⟩ := hb.zero
         exact .inr (.box k e he hle (Nat.lt_succ_self _) q₁)
       · obtain ⟨k', d⟩ := upR ih hok hW hw (by omega) p
-          (Δ' := ⟨k :: τ', WFF.mono hle χ⟩ :: Δ) (sub_cons _ _) (List.Subset.refl _) q₁ (by wk)
-        exact .inl ⟨k' + 1, .boxL τ' k e he hle h d⟩
-  | @diaR m' _ _ _ τ' k e x hx θ he hf hle h q₁ =>
+          (Δ' := ⟨ν, WFF.mono hle (WFF.shiftIter dp h4 hs₀ χ)⟩ :: Δ) (sub_cons _ _)
+          (List.Subset.refl _) q₁ (by wk)
+        exact .inl ⟨k' + 1, .boxL τ' ν dp e hb h4 hs₀ he hle h d⟩
+  | @diaR m' _ _ _ τ' ν dp e x hb h4 hs₀ hx θ he hf hle h q₁ =>
       obtain ⟨k', d⟩ := upR ih hok hW hw (by omega) p (List.Subset.refl _) (sub_cons _ _) q₁
         (List.Subset.refl _)
-      exact .inl ⟨k' + 1, .diaR τ' k e x hx he hf hle h d⟩
+      exact .inl ⟨k' + 1, .diaR τ' ν dp e x hb h4 hs₀ hx he hf hle h d⟩
   | @TL m' _ _ _ hT τ' hs' φ h q₁ =>
       rcases List.mem_cons.mp h with he | h
       · cases he
@@ -649,10 +661,10 @@ theorem permRight {w s : ℕ} (ih : CutIH σ Γ₀ w s) {D : Tree} (hok : D.OK �
       obtain ⟨k', d⟩ := upR ih hok hW hw (by omega) p (List.Subset.refl _) (sub_cons _ _) q₁
         (List.Subset.refl _)
       exact .inl ⟨k' + 1, .reopenR hO τ' κ y hy h d⟩
-  | @foldR m' _ _ _ hO hkf τ' k e x hx θ he hle h q₁ =>
+  | @foldR m' _ _ _ hO hkf τ' ν dp e x hb h4 hs₀ hx θ he hle h q₁ =>
       obtain ⟨k', d⟩ := upR ih hok hW hw (by omega) p (List.Subset.refl _) (sub_cons _ _) q₁
         (List.Subset.refl _)
-      exact .inl ⟨k' + 1, .foldR hO hkf τ' k e x hx he hle h d⟩
+      exact .inl ⟨k' + 1, .foldR hO hkf τ' ν dp e x hb h4 hs₀ hx he hle h d⟩
   | @optL m' _ _ _ hO τ' κ y hy ψ hle h q₁ =>
       rcases List.mem_cons.mp h with he | h
       · cases he

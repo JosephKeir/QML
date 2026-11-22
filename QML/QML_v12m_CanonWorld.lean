@@ -1,4 +1,5 @@
 import QML.QML_v12m_HenkinFinal
+import QML.QML_v12m_ShiftIter
 import QML.QML_v12m_Soundness
 import QML.QML_v12m_DiaAbs
 import QML.QML_v12m_ViewFresh
@@ -86,16 +87,6 @@ theorem WorldLang.viewFresh (L : WorldLang) (i : ℕ × ℕ) : (L.ctx i).ViewFre
 /-- Presented contexts have no visible address ending in a projection. -/
 theorem Ctx.Presented.noProjLast (Γ : Ctx) [h : Γ.Presented] : Γ.NoProjLast :=
   h.denote_eq ▸ h.expr.noProjLast
-
-/-- The `□` view taken `n` times, innermost first. -/
-def Ctx.boxIter : ℕ → Ctx → Ctx
-  | 0, Γ => Γ
-  | n + 1, Γ => Ctx.boxIter n Γ.boxIn
-
-theorem Ctx.Le.boxIter : ∀ (n : ℕ) {Γ Γ' : Ctx}, Γ.Le Γ' →
-    (Ctx.boxIter n Γ).Le (Ctx.boxIter n Γ')
-  | 0, _, _, h => h
-  | n + 1, _, _, h => Ctx.Le.boxIter n h.boxIn
 
 namespace Canon
 
@@ -574,22 +565,8 @@ theorem DiaView.leChild {x : VarSymb} {w w' : World σ N₀} (h : DiaView x w w'
     ((w.L.ctx i).diaIn x).Le (w'.L.ctx (childStage i)) :=
   h.le (le_max_left _ _) (le_max_right _ _) 0
 
-/-- `keep` taken `n` times: where an address of a world is read `n` proper steps on. -/
-def _root_.V12M.VarSymb.keepIter : ℕ → VarSymb → VarSymb
-  | 0, v => v
-  | n + 1, v => VarSymb.keepIter n (.step v .keep)
-
 /-- Possible objects are kept `k` times: none for `k = 0`, under 4 otherwise. -/
 abbrev KeepOK (k : ℕ) : Prop := k ≠ 0 → ModalSys.Four = true
-
-/-- A `◇` entry kept `n` times is a `◇` entry `n` views further in. -/
-theorem _root_.V12M.Ctx.ref_keepIter : ∀ (n : ℕ), KeepOK n → ∀ {Γ : Ctx} {x : VarSymb}
-    {X : VarType}, Γ.ref x = some (.VTypeDia X) →
-      (Ctx.boxIter n Γ).ref (VarSymb.keepIter n x) = some (.VTypeDia X)
-  | 0, _, _, _, _, h => h
-  | n + 1, hK, _, _, _, h =>
-      Ctx.ref_keepIter n (fun _ => hK (Nat.succ_ne_zero n))
-        (Ctx.ref_keep_of' (hK (Nat.succ_ne_zero n)) h VarType.keepable_dia)
 
 /-- ⭐**T and 4 together.**  Then extents are read off realisation (`extent`, docs §3 4, "T + 4
     on paper" (b)). -/
