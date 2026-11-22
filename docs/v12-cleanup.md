@@ -1,0 +1,98 @@
+# v12m clean-up list
+
+The one place where clean-up jobs are recorded (user, 2026-11-22: "keep a good record somewhere of
+all the cleanup jobs").  The clean-up phase comes after the main work (roadmap, "The clean-up
+phase").  Add new items here as they arise, with a pointer to where they were found; strike them
+through (~~…~~) with the commit when done.  Section numbers are `docs/v12-modal-extensions.md`'s.
+
+Deferred **work** is not here: KT4/KDT4 in `GKN` (`keepOpt`, §12.61), strong 4 in `GKN` (revisit
+with `⇑`/B, §12.61-12.62), K5/KD5 and the single-lift flags (`docs/claude-memory/`
+`project_qml_possible_gaps.md`).
+
+## 1. The end-state language and contexts (decided directions)
+
+* **One map between contexts and lists** (§12.57, "the context design"; user 2026-11-19):
+  - contexts stay functions, with one fixed map to entry lists used wherever a list is needed;
+  - it replaces the parallel list forms (`CtxExpr` histories, flat `List VarType` languages,
+    marks);
+  - "every well-formed finite context is presented";
+  - every network's nodes store contexts.  **B's network moves too**, and with it the temporary
+    duplicates of the layer's definitions kept for B (§12.57, staging S2-S6).
+* **No shapes, no `Ind`, no primitive relations** (`Back`, `Side`, `Ret`, links): use operators
+  that also act on the context, the uniform formers of the `Opt` end state (§12.54).  The `Opt`
+  flag dissolves.
+  - With it go `realHyp`'s `Opt`-off branch (`Here`) and `ExistKind.real`'s `hO` (§12.63).
+* **Structural invariants:** `Presented` and `OpenedT` are hypotheses of many lemmas (`OpenedT` is
+  in a dozen, §12.30).  Make them fields or structural where possible (memory
+  `feedback_qml_structural_invariants`).
+* `Ctx.ref` recurses on the context; make it read only `ty` (§12.57 step 3 notes).
+
+## 2. Scope classes, flags and temporary hypotheses
+
+* **`NoFourO`:** left on `GKN.collapse`, `GKN.depth_zero` and the `TCanon*` files.  It goes when
+  T + 4 exists in `GKN` (`keepOpt`).  Renaming it is not needed (user, 2026-11-22).
+* `GKN.deepen`, `retargetBoxPath` and `retargetDiaPath` take a temporary `T = false` (§12.60).
+* **Unify the scope classes:** `TOpt` (GK) vs `TNeedsOpt` (`GKN`); `GKBase` vs `GKNBase`; the
+  `kflag` (GKFromND) and `kflagN` (GKNFromND) macros; `KeepOff`.  Settle them when `Opt`
+  dissolves.
+* Unused bits, temporary flags and scope classes generally (roadmap).
+
+## 3. The sequent calculi (`GK`, `GKN`)
+
+* **Retire the GK route to `GKN`:** `GK.toGKN`, `GK.toGKN_root`, `GKN.ofProof` (GKNEmbed) and
+  `GKN.provable_iff` (GKNToND) are superseded by `GKN.ofProof_root`/`GKN.provable_iff_root`
+  (GKNFromND).  Keep `GK` itself for the flat results and their Craig (§12.60, §12.63).
+* **Split `cut_step`** (GKNCut): its heartbeat budget is 10M (§12.60).
+* **One relabelling interface** (§12.60, step 2 decision):
+  - abstract `GKNSubst` (`SubSetup`), `GKNRelabel` (`TMap`), `GKNCollapse` (`CSetup`) and
+    `GKNDeepen` (`DSetup`) into one theorem: a label map sending edges to accessibility steps,
+    with a coherent substitution family;
+  - their four `exist` cases and four `reach` lemmas (§12.63) are the same proof four times;
+  - this is the interface reusable for B and 5.
+* **Two vacancy-safety notions:** `Pop` (a node carries a formula; `weakenBirth`, `SubSetup`)
+  and `Tree.Reach` (`exist`, `toND`'s `Inv`).  Consider one (§12.63).
+* **Two eigenvariable renamings:** `Subst.rename` (`GKN`'s `exL` cases) and `Subst.renameTm`
+  (ND's strong-T lemmas), bridged by `Subst.sim_rename_renameTm` (§12.63).  Pick one.
+* **List helpers:**
+  - GKNFromND's `boxx_list` and `optBox_list` sit beside GKNEmbed's `boxL_list`/`diaR_list`;
+    merge them;
+  - `ofProofAt` (about 700 lines) could be split by rule group.
+* `SubSetup`'s pure part (definitions and `okCoh`, GKNSubst lines 1-1500) could move below `GKN`.
+  That is needed only if a rule's premise must be a tree substitution, as strong 4's lift would
+  be (§12.62).
+
+## 4. Duplicates to merge (canonical models and readings)
+
+* `og_nameSent_mono` = M2's `OCanon.nameSent_mono`; `og_sig_readNames` = `sig_readNames`;
+  `og_absurd`; `ogw` = `gw` (§12.56, §12.59).
+* `BWorld.mem_pres`/`mem_imp_or_l` repeat M2's `World` versions (§12.59).
+* `readNames` / `readNamesD`: one reading, with the content step as a parameter (§12.57,
+  ReadNamesD).
+* `viewTuple`/`viewTupleK`, `pullS`/`pullSK`, `pullD`/`pullDK`: one form over
+  `VarSymb.content`; with them `LiftAdm0`/`LiftAdm` (§12.57).
+* `Ctx.Flat.addr` = BBackTruth's `flat_addr` = BDecode's `root_of_flat` (§12.57 step 1).
+* The parallel path layer along `eSW` (option (P), user 2026-11-21) is to be merged with the
+  existing layer (§12.57 step 4).
+* `TCanon*` reuse M1's names in namespace `OCanon` (`ModalSys.opt_absurd`, `Ctx.stage_step`, …),
+  so the two families cannot be imported together.  Fix this when M1's files go (§12.36).
+* OGFlat's generic renaming lemmas (`rePre`, `atItem`, `boxView_ref`, `Chain.append`, …) belong
+  in a file of their own (§12.57).
+* `kTheta`/`ret_K` are the `[]` instances of `kThetaC`/`ret_KC`; fold them in (§11.21).
+* Names with `ctxOf` that now speak of `ctxOfE` (`levels_boxIn_ctxOf`, `ctxOf_fin`, `ctxOf_step`,
+  …): rename them (§12.57 step 3).
+
+## 5. Dead or restricted code
+
+* The T-off children (`retSeed*_consistent` in `BRetChild*`, `RetDataB.ofK`, `retInvB_false`, …)
+  are unused outside their files, but the companion files import helpers from them.  Move the
+  helpers, then delete (§11.21).
+* Restricted lemmas whose statements fail at an absent or present witness value (`size`/`weight`/
+  `occ_subst`, `SharpSub`, `GK.subst`, `CorrW`/`ShiftCorrW`, `PreRead`'s `lands`): generalise
+  them if ever needed (§12.57, (V)).
+* Retire the K-only `QML_v12_*` files once nothing depends on them (roadmap, small items).
+* Legacy files (`QML_Full_v8.lean`, `Soundness2.lean`, …) carry sorries and warnings: archive
+  them or drop them from the build.
+
+## 6. Small items, any time (roadmap)
+
+* Named `◇`-duals of `T_box` and `four_box`; `Actual s := ∃a. Here s a`.

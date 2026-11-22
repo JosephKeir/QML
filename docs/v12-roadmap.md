@@ -620,6 +620,8 @@ interpolation, `T_dia∀ ⇔` the positive-Φ rule.  Deferred until the cube is 
 
 ## The clean-up phase (user, 2026-11-19)
 
+**The full list of clean-up jobs is `docs/v12-cleanup.md`** (user, 2026-11-22); add new ones there.
+
 After the main work — soundness and completeness through the cube, cut elimination of some kind,
 interpolation — time is spent on a clean-up towards the end state:
 * **One map between contexts and lists** (docs §12.57, "the context design"): contexts stay

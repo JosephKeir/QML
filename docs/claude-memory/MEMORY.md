@@ -32,3 +32,4 @@
 - [QML: Opt programme review](project_qml_opt_review.md) — 2026-11-14 verdict + risks (docs/v12-opt-review.md): trees likely, B/5 calculus open; test GK+◇⁰ gate before the KT tree (agreed 2026-11-14)
 - [QML: metatheory priorities](feedback_qml_metatheory_priorities.md) — soundness+completeness non-negotiable; cut/Craig desirable not dealbreakers; ⇑ in the language, ⇓ allowed if it buys them; no world names in syntax; Craig failing in strong forms is fine
 - [QML: one context map, nodes store contexts](feedback_qml_one_context_map.md) — contexts stay functions; one fixed map to entry lists where lists are needed; no marks/parity encodings; clean-up phase after the main work
+- [QML: one clean-up list](feedback_qml_cleanup_record.md) — every deferred clean-up job goes in docs/v12-cleanup.md, with a pointer
