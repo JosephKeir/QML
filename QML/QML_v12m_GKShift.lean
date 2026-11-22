@@ -2,6 +2,7 @@ import QML.QML_v12m_GKSubst
 import QML.QML_v12m_GViewSubst
 import QML.QML_v12m_LiftT
 import QML.QML_v12m_ShiftIter
+import QML.QML_v12m_ShiftSubstW
 
 /-!
 # QML v12m — shifting GK derivations (weak 4)
@@ -23,81 +24,6 @@ derivation (`GK.shiftD`) and applying the rule one level in.  This file has what
 namespace V12M
 
 variable [ModalSys] {σ : Signature}
-
-/-! ## Leveled contexts -/
-
-namespace Ctx
-
-/-- Every declared address of `Γ` lies `L r` level steps below its root `r`. -/
-def Leveled (Γ : Ctx) (L : Root → ℕ) : Prop :=
-  ∀ v T, v.lastProj = false → Γ v = some T → Step.levels v.path = L v.rt
-
-theorem Leveled.ref {Γ : Ctx} {L : Root → ℕ} (h : Γ.Leveled L) :
-    ∀ {v : VarSymb} {T : VarType}, Γ.ref v = some T → Step.levels v.path = L v.rt
-  | .root _, T, hv => h _ T rfl hv
-  | .step v s, T, hv => by
-      by_cases hs : s.isStruct = true
-      · rw [Γ.ref_step_proj v hs] at hv
-        cases hT : Γ.ref v with
-        | none => rw [hT] at hv; cases hv
-        | some T' =>
-            change Step.levels (v.path ++ [s]) = L v.rt
-            rw [Step.levels_append, h.ref hT]
-            simp [Step.levels, Step.isProj_of_isStruct hs]
-      · rw [Γ.ref_step_nonproj v hs] at hv
-        exact h _ T (Bool.eq_false_iff.mpr hs) hv
-
-theorem Leveled.levels_step {Γ : Ctx} {L : Root → ℕ} (h : Γ.Leveled L) {u : VarSymb}
-    {s : Step} (hs : s.isProj = false) {T : VarType} (hu : Γ.ref u = some T) :
-    Step.levels (VarSymb.step u s).path = L u.rt + 1 := by
-  change Step.levels (u.path ++ [s]) = _
-  rw [Step.levels_append, h.ref hu]
-  simp [Step.levels, hs]
-
-theorem Leveled.boxIn {Γ : Ctx} {L : Root → ℕ} (h : Γ.Leveled L) :
-    Γ.boxIn.Leveled (fun r => L r + 1) := by
-  intro v T _ hv
-  match v, hv with
-  | .step u .box, hv => exact h.levels_step rfl (boxIn_box hv).2
-  | .step u .keep, hv => exact h.levels_step rfl (boxIn_keep hv).2.1
-  | .root _, hv => cases hv
-  | .step _ .fst, hv => cases hv
-  | .step _ .snd, hv => cases hv
-  | .step _ .dia, hv => cases hv
-  | .step _ .here, hv => cases hv
-
-theorem Leveled.diaIn {Γ : Ctx} {L : Root → ℕ} (h : Γ.Leveled L) (x : VarSymb)
-    (hk : ModalSys.keepOpt = false := by keepopt_off) :
-    (Γ.diaIn x).Leveled (fun r => L r + 1) := by
-  intro v T hlp hv
-  match v, hv with
-  | .step u .at, hv =>
-      have := (Ctx.diaIn_at hv).1
-      rw [hk] at this
-      cases this
-  | .step u .dia, hv =>
-      obtain ⟨-, rfl, hv⟩ := Ctx.diaIn_dia hv
-      exact h.levels_step rfl hv
-  | .step u .box, hv => exact h.boxIn _ T hlp hv
-  | .step u .keep, hv => exact h.boxIn _ T hlp hv
-  | .root _, hv => cases hv
-  | .step _ .fst, hv => cases hv
-  | .step _ .snd, hv => cases hv
-  | .step _ .here, hv => cases hv
-
-omit [ModalSys] in
-theorem Leveled.insert {Γ : Ctx} {L : Root → ℕ} (h : Γ.Leveled L) {r : Root}
-    (hr : Γ.RootFresh r) (T : VarType) : (Γ.insert r T).Leveled (Function.update L r 0) := by
-  intro v U hlp hv
-  simp only [Ctx.insert] at hv
-  split_ifs at hv with hvr
-  · subst hvr
-    simp [VarSymb.path, Step.levels, VarSymb.rt]
-  · have hne : v.rt ≠ r := fun he => by rw [hr v he] at hv; cases hv
-    rw [Function.update_of_ne hne]
-    exact h v U hlp hv
-
-end Ctx
 
 /-- A presentation is leveled: its depth assignment (`CtxExpr.levelDepth`) at the declared
     addresses. -/

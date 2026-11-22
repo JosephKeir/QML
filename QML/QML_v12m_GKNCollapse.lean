@@ -34,10 +34,6 @@ variable [ModalSys]
 -- `GKN` with T and 4 together with `Opt` is 4e's (docs §12.53): a scope assumption.
 variable [ModalSys.KeepOff]
 
--- 4e (docs §12.60), temporary: the path rules are taken one edge deep here (`depth_zero`); the
--- relabelling along paths is 4e's step 2, which lifts this scope.
-variable [ModalSys.NoFourO]
-
 /-! ## Collapses, weakened -/
 
 namespace Ctx
@@ -634,7 +630,10 @@ end CSetup
 open CSetup in
 /-- ⭐**Collapsing a child onto its parent across a derivation** (docs §12.50 item (v)): a
     derivation over the source tree gives one over the target tree, of every formula's image. -/
-theorem collapse {σ : Signature} {Γ₀ : Ctx} [Γ₀.Presented] (h0 : Γ₀.SlotsFrom 0) {n : ℕ}
+-- 4e (docs §12.60), temporary: the path rules are taken one edge deep here (`depth_zero`), so
+-- `collapse` takes `NoFourO`; T + 4 along paths is 4e's step 3.
+theorem collapse [ModalSys.NoFourO] {σ : Signature} {Γ₀ : Ctx} [Γ₀.Presented]
+    (h0 : Γ₀.SlotsFrom 0) {n : ℕ}
     {D : Tree} {Δ Θ : Seq σ Γ₀ D} (p : GKN σ Γ₀ n D Δ Θ) :
     ∀ (hS : D.OK Γ₀) (hW : D.WitOK Γ₀) {τ : Lab} {k : ℕ} {g : Lab → ℕ → ℕ} {S' : Tree}
       (cs : CSetup Γ₀ τ k g D S') (Δ' Θ' : Seq σ Γ₀ S'),

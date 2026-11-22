@@ -42,11 +42,6 @@ theorem shiftIter_proj : ∀ (n : ℕ) (v : VarSymb) (s : Step), s.isProj = true
       rw [VarSymb.shift_proj hs]
       exact shiftIter_proj n _ s hs
 
-theorem keepIter_succ' : ∀ (n : ℕ) (v : VarSymb),
-    keepIter (n + 1) v = .step (keepIter n v) .keep
-  | 0, _ => rfl
-  | n + 1, v => keepIter_succ' n (.step v .keep)
-
 theorem keepIter_add : ∀ (m n : ℕ) (v : VarSymb), keepIter m (keepIter n v) = keepIter (n + m) v
   | m, 0, v => by rw [Nat.zero_add]; rfl
   | m, n + 1, v => by

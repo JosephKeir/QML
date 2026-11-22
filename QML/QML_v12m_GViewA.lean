@@ -1,5 +1,6 @@
 import QML.QML_v12m_GViewSubst
 import QML.QML_v12m_GEdgeWit
+import QML.QML_v12m_ShiftSubstW
 
 /-!
 # QML v12m — the growing tree: strong 4's pull-backs with arrow witnesses
@@ -12,8 +13,8 @@ witness: by a renaming when `x` is lifted to `η z` (`pullDA`), by a term entry 
 so the content goes to the term `η(x.dia.fst)`).  The composite with the edge needs only the
 item part (`Term.subst_comp_sig` asks `SimT`), so the arguments are `GViewSubst`'s.
 
-* `Subst.atShiftW`: `atShift` with witness entries, read at the shifted witness (`shiftW`); its
-  index map `Subst.shiftIdxW` reads a witness's own index there.
+* `Subst.atShiftW` (now in `QML_v12m_ShiftSubstW`): `atShift` with witness entries, read at the
+  shifted witness (`shiftW`); its index map `Subst.shiftIdxW` reads a witness's own index there.
 * `pullBoxSA`, `pullDA`, `pullSA`, with `Ok` and `Coh`.
 * ⭐`subst_shift_pullBoxA`, `subst_shift_pullDA`, `subst_shift_pullSA`: a pulled-back term kept
   along the edge is itself.
@@ -27,88 +28,6 @@ variable [ModalSys]
 
 open BArrow
 
-namespace Subst
-
-variable {σ : Signature} {Δ : Ctx}
-
-/-- `atShift` with witness entries: a witness read at its shifted witness. -/
-def atShiftW (Ψ : Subst σ Δ) : Subst σ Δ where
-  ty v := Ψ.at (v.shift 0)
-  wit y := Ψ.wit (y.shiftW 0)
-
-theorem at_atShiftW (Ψ : Subst σ Δ) : ∀ v : VarSymb, (atShiftW Ψ).at v = Ψ.at (v.shift 0)
-  | .root _ => rfl
-  | .step v s => by
-      by_cases hs : s.isStruct = true
-      · change (if s.isStruct then ((atShiftW Ψ).at v).proj s else _) = _
-        rw [if_pos hs, at_atShiftW Ψ v, VarSymb.shift_proj (Step.isProj_of_isStruct hs)]
-        change _ = (if s.isStruct then (Ψ.at (v.shift 0)).proj s else _)
-        rw [if_pos hs]
-      · rw [at_nonproj _ (show (VarSymb.step v s).lastProj = false from
-          Bool.eq_false_iff.mpr hs)]
-        rfl
-
-/-- `atShift`'s index map, a witness's own index (a level-free address) at its shifted witness. -/
-def shiftIdxW (ι : VarSymb → VarSymb) (y : VarSymb) : VarSymb :=
-  if Step.levels y.path = 0 then ι (y.shiftW 0) else ι (y.shift (Step.levels y.path - 1))
-
-theorem ok_atShiftW {Γ Γ' : Ctx} (C : Ctx.Shifts 0 Γ Γ') {Ψ : Subst σ Δ} (hΨ : Ok Γ' Ψ) :
-    Ok Γ (atShiftW Ψ) :=
-  ⟨fun v T hlp hv => okRef_at hΨ (C v T ((Ctx.ref_nonproj Γ hlp).trans hv)),
-    fun hO y X h => hΨ.2 hO _ X (C.wit y X h)⟩
-
-/-- A shift sends a witness's content to its shifted witness's. -/
-theorem _root_.V12M.Ctx.Shifts.dia_shiftW {Γ Γ' : Ctx} (C : Ctx.Shifts 0 Γ Γ') {y : VarSymb}
-    {X : VarType}
-    (h : Γ (.step y .dia) = some X) : Γ' (.step (y.shiftW 0) .dia) = some X := by
-  have := C.ty _ _ ((Ctx.ref_nonproj Γ rfl).trans h)
-  rw [VarSymb.shift_dia_shiftW] at this
-  exact (Ctx.ref_nonproj Γ' rfl).symm.trans this
-
-/-- ⭐**`atShift` with witnesses is coherent**: items as `coh_atShift`; a witness's own paths land
-    at its shifted witness's (`shift_dia_shiftW`). -/
-theorem coh_atShiftW {Γ Γ' : Ctx} (C : Ctx.Shifts 0 Γ Γ') {Ψ : Subst σ Δ} (hΨ : Ok Γ' Ψ)
-    {ι : VarSymb → VarSymb} (hc : Coh ι Γ' Ψ)
-    (hlv : ∀ v T, v.lastProj = false → Γ v = some T → Step.levels v.path = 1)
-    (hwp : ∀ y X, Γ.wit y = some X → Step.levels y.path = 0)
-    (hat : ∀ y X, Γ (.step y .at) = some X → False := by noat_triv) :
-    Coh (shiftIdxW ι) Γ (atShiftW Ψ) := by
-  refine coh_of (ok_atShiftW C hΨ) (fun v T hlp hv p => ?_) (fun hO y X hy p hp => ?_)
-    (fun hO y X z hy hd hz => ?_) (fun hO y X z hy hd hz hw => ?_)
-    (fun y X _ _ h => (hat y X h).elim) (fun y X _ _ h => (hat y X h).elim)
-  · change (Ψ.at (v.shift 0)).idxAlong p = _
-    rw [hc _ _ (C v T ((Ctx.ref_nonproj Γ hlp).trans hv)) p]
-    unfold shiftIdxW
-    rw [VarSymb.ext_path, Step.levels_append, hlv v T hlp hv, if_neg (by omega),
-      show 1 + Step.levels p - 1 = 0 + Step.levels p by omega, VarSymb.shift_ext]
-  · change (Ψ.wit (y.shiftW 0)).Lands p at hp
-    change (Ψ.wit (y.shiftW 0)).idxAlong p = _
-    rw [hc.wit hO _ X (C.wit y X hy) p hp]
-    have hl0 := hwp y X hy
-    rcases p with _ | ⟨s, k⟩
-    · unfold shiftIdxW
-      rw [if_pos (by simpa using hl0)]
-      rfl
-    · obtain rfl := WitE.lands_cons hp
-      unfold shiftIdxW
-      have hlk : Step.levels (y.ext (.dia :: k)).path = 1 + Step.levels k := by
-        rw [VarSymb.ext_path, Step.levels_append, hl0, Step.levels_cons, if_neg (by decide)]
-        omega
-      rw [hlk, if_neg (by omega), show 1 + Step.levels k - 1 = 0 + Step.levels k by omega]
-      change ι ((VarSymb.step (y.shiftW 0) .dia).ext k) =
-        ι (((VarSymb.step y .dia).ext k).shift (0 + Step.levels k))
-      rw [VarSymb.shift_ext, VarSymb.shift_dia_shiftW]
-  · change (Ψ.at ((VarSymb.step y .dia).shift 0)).mono _ = (Ψ.wit (y.shiftW 0)).optBody z
-    rw [VarSymb.shift_dia_shiftW, Subst.at_nonproj _ rfl]
-    exact hc.opened hO (y.shiftW 0) X z (C.wit y X hy) (C.dia_shiftW hd) hz
-  · exact hc.openedTo hO (y.shiftW 0) X z (C.wit y X hy) (C.dia_shiftW hd) hz hw
-
-theorem preShift_atShiftW (Γ : Ctx) (Ψ : Subst σ Δ) : PreShift 0 Γ Ψ (atShiftW Ψ) :=
-  fun v _ _ => by
-    rw [at_atShiftW]
-    exact .refl _
-
-end Subst
 
 variable {σ : Signature}
 

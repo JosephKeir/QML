@@ -993,11 +993,6 @@ theorem Below.zero {D : Tree} {τ σ : Lab} (h : D.Below τ σ 0) : ∃ k, σ = 
   cases h with
   | child _ => exact ⟨_, rfl⟩
 
-theorem _root_.V12M.Ctx.boxIter_succ' : ∀ (n : ℕ) (Γ : Ctx),
-    Ctx.boxIter (n + 1) Γ = (Ctx.boxIter n Γ).boxIn
-  | 0, _ => rfl
-  | n + 1, Γ => Ctx.boxIter_succ' n Γ.boxIn
-
 /-- ⭐The inclusion `boxL` and `foldR` take along a path. -/
 theorem boxIter_le_below {Γ₀ : Ctx} {D : Tree} (h : D.OK Γ₀) :
     ∀ {τ σ : Lab} {n : ℕ}, D.Below τ σ n →

@@ -1,5 +1,6 @@
 import QML.QML_v12m_LeibnizH
 import QML.QML_v12m_SubstEta
+import QML.QML_v12m_ShiftSubstW
 
 /-!
 # QML v12m — the case split on a witness
@@ -33,11 +34,6 @@ theorem VarSymb.ne_ext_cons (y : VarSymb) (s : Step) (q : List Step) : y ≠ y.e
     omega
 
 variable [ModalSys] {σ : Signature}
-
-theorem WitE.lands_cons {Δ : Ctx} : ∀ {e : WitE σ Δ} {s : Step} {q : List Step},
-    e.Lands (s :: q) → s = .dia := by
-  intro e s q h
-  cases e <;> cases s <;> first | rfl | exact (h : False).elim
 
 /-- ⭐**Nothing else in a witness's content**: no address `Γ` declares, and no other witness of
     `Γ`, extends into `y.dia` — so a value at `y` can take over `y.dia`'s indices.  True in a `□`

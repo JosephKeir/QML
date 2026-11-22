@@ -21663,3 +21663,88 @@ translation.
   for B and 5.
 * *Size, rough:* `GKNMove` 1 500-2 500 lines (mirroring `GKNSubst`'s family and `GKNCollapse`'s
   map), the 4 instance 300-600.
+
+
+**§12.60, step 2 build plan (2026-11-22, user: "commit and try that"; step 1 committed 66c3807).**
+The size is revised up: `GKNMove` generalises `GKNSubst` (about 1 400 lines of family bookkeeping
+and a 520-line main proof) by a label map and step transports, so about 3 000 lines.  Increments,
+each compiling on its own:
+1. *Shifts as substitutions, with witnesses, in a low-level file* (`QML_v12m_ShiftSubstW`):
+   `Subst.atShiftW`, `Subst.shiftIdxW`, `ok_atShiftW`, `coh_atShiftW`, `preShift_atShiftW`,
+   `Ctx.Shifts.dia_shiftW` moved down from `QML_v12m_GViewA`; a **leveled** `coh_atShiftWL` (node
+   contexts have addresses at many levels; `GK`'s `coh_atShiftL` is `◇⁰`-free); `WFF.shift` as
+   `WFF.subst` of the shifted identity (from `WFF.subst_shift` and `WFF.subst_id`), and so
+   `WFF.shiftIter` as a composite substitution.
+2. *`MSetup`*: `SubSetup` with a label map `m` sending each source edge `k :: ρ` to a path
+   `S'.Below (m ρ) (m (k :: ρ)) (dep (k :: ρ))` (`dep ≠ 0` only under 4) whose last edge fits the
+   renamed kind.  The family: `Fam (k :: ρ)` is the parent's view (`box`/`dia`) composed with the
+   shift substitution for `dep`, roots by `E`, openings by `openS` (reused).
+3. *The family along paths*: a node's family at `shiftIter` from an ancestor is `shiftIter` from the
+   ancestor's image of the ancestor's family (`WFF.shift_subst`; `WFF.shift_shift` at two levels,
+   from `Term.shift_shift`).
+4. *`GKN.move`*: `GKN.subst`'s case analysis with `m`; each rule to itself along the image path.
+5. *4's retarget*: the instance moving a fresh child `c` of `τ` onto, or under, a node `d + 1`
+   below `τ` (identity off `c`'s subtree).
+6. Lift the temporary `NoFourO` scopes: `GKNSubst` (as `m = id`), then cut (step 3 of §12.60).
+
+**§12.60, step 2 increment 1 built (2026-11-22, uncommitted, strict build green):**
+`QML_v12m_ShiftSubstW` — `Subst.atShiftW` and its lemmas moved down from `GViewA`, `Ctx.Leveled`
+from `GKShift`, `WitE.lands_cons` from `WitSplit`, the `nowit_triv`/`noat_triv` macros from
+`GViewSubst`; new ⭐`Subst.coh_atShiftWL` (any leveling, witnesses one level above the items) and
+⭐`WFF.shift_eq_subst` (a shift is the shifted identity's substitution).  Next: increment 2,
+`MSetup`.
+
+**§12.60, step 2 redesigned (2026-11-22, user agreed): `GKNDeepen`, on `GKNCollapse`'s pattern.**
+The general `GKNMove` needs an index map per node (shifting the moved subtree changes it level by
+level), not `GKNSubst`'s one `ι`, so it is a deeper rewrite than planned.  Instead, as T's
+`GKN.collapse` (a direct formula map, `CSetup`): ⭐`GKN.deepen` moves a fresh child `c = k :: τ`
+onto a node `d + 1` below `τ`'s image, `c`'s subtree mapped under it by the child-index map, its
+formulas shifted `d` times at their depth below `c` (`WFF.shift` at level `j`), everything else
+weakened.  Rules under `c` go to themselves shifted; path rules from above into `c`'s subtree
+become path rules `d` deeper.  1 200-1 600 lines.  The general interface reusable for B and 5 is
+then abstracted at the clean-up from two working instances (collapse, deepen).
+
+**§12.60, `GKNDeepen` parts 1-3 built (2026-11-22, uncommitted).**  Scope narrowed first: the
+temporary `NoFourO` in `GKNSubst` and `GKNCollapse` now sits on `GKN.subst`/`weakenBirth`/
+`instance_allR`/`instance_exL` and `GKN.collapse` only, so their generic lemmas are free of it.
+* Part 1: `Ctx.Shifts.mono_right`, `mono_left`, `inserts_of`, `optInK_of`, `optInsK_of`
+  (`shOpen`); `dmap τ k i k' g` (the step into `c` replaced by the steps into `i :: τ` and its new
+  child `k'`), `EdgeKind.sh`, `EdgeKind.keepK`, `DSetup`, ⭐`DSetup.ctx`.
+* Part 2: `dmap_setIdx_off`/`new` (the moved child's new parent has an edge, so a new vacant
+  child is never it), `DSetup.addBirth`, `wit_img`, `addOpen`, `addEdge`.
+* Part 3: `Subst.ShiftCorrW.single`, ⭐`WFF.shift_single`, `WFF.shift_instantiate`,
+  `WFF.shift_bindFree`, `Ctx.Shifts.witK_sh`/`optInKS`/`opened`, `WFF.shift_optx`,
+  `WFF.shift_fold`, `WFF.IsAtom.shift`, `LF.sh_eq`, `DSetup.F`/`lf` and their equations,
+  `lf_mono_sub`.
+* *Scope of the main theorem:* T is off (GKN's T rules need `Opt`, and `Opt` with T and 4 is
+  `keepOpt`, outside `KeepOff`), so `TL`/`diaT` do not arise; K4 and KD4 with and without `◇⁰`.
+* Next: the commutations the path rules need (a shift at a level against `shiftIter` and
+  `shiftDiaIter`: the path through `c` gains an edge; a path inside `c`'s subtree keeps its
+  depth), then ⭐`GKN.deepen`.
+
+**§12.60, ⭐`GKN.deepen` built (2026-11-22, uncommitted).**  Sorry-free; strict build green (61 targets, 0 messages, 0 sorry).
+* *Shifts at two levels* (`QML_v12m_ShiftIter`): ⭐`WFF.shift_shift` (`Term.shift_shift` for
+  formulas; `VarSymb.shiftW_shiftW` for `◇⁰`'s arrow witness), `Rel.shift_shift`.
+* *Iterated shifts, shifted* (same file): `Ctx.shifts_boxIter`, `Ctx.shifts_diaIter` (under 4,
+  `n + 1` views shift to `n + 2` at every level up to `n`), `Ctx.Shifts.boxIter`,
+  `VarSymb.keepIter_shift`/`_add`, `keepIter_shiftW`/`_add`; ⭐`WFF.shift_chain` (along a chain of
+  level-0 shifts a shift at any level up to the index is the next step: `shift_shift_same` at
+  level 1, `shift_shift` above), so ⭐`WFF.shift_shiftIter`/`shift_shiftDiaIter` (a path through
+  `c`: one edge and one shift more) are instances; ⭐`WFF.shiftIter_shift`/`shiftDiaIter_shift`
+  (a path inside `c`'s subtree: the same depth, the shift moved inside).  `WFF.shiftIter_succ'`,
+  `shiftDiaIter_succ'`.  `Ctx.boxIter_succ'` (was in both `GKNTree` and `CanonFunc`) and
+  `VarSymb.keepIter_succ'` (was in `CanonShape`) moved here.
+* *Paths, moved* (`GKNDeepen`): `Tree.Below.suffix`, `Below.edge`; `DSetup.below_off` (same
+  depth), `below_thru` (one edge deeper, through `i :: τ`; the bottom's depth below `c` at most
+  the path's), `below_in` (same depth; depths add), `fits_off`/`fits_under` (the kept view's
+  fit, the witness shifted), `setIdx_ok`, `edge_i`, `below_c`.
+* ⭐`GKN.deepen`: `GKN.collapse`'s case analysis, mechanically translated (collapse → shift, `cmap`
+  → `dmap`; no `WitOK` needed), and the three path rules by hand, each in three cases (off,
+  through, inside).
+* *Correction to the scope recorded above:* `TL` needs only T (not `Opt`), so `KeepOff` with 4 does
+  not exclude it.  `GKN.deepen` takes `T = false` as a **temporary hypothesis**; with T and 4
+  (KT4/KDT4 without `◇⁰`) `TL` needs `WFF.shift_collapse` (the term form, `Term.shift_collapse`,
+  exists) — with T + 4 along paths, 4e's step 3.  `diaT` (T and `Opt`) is excluded by `KeepOff`.
+* Next: 4's retarget (deepen iterated `d` times, then the fresh child merged onto the target node
+  by the retarget that `boxR`/`diaL` principal cuts need), then lift the `NoFourO` scopes.
+

@@ -849,12 +849,6 @@ theorem Term.shiftDia_pair : ∀ (n : ℕ) (hK : KeepOK n) {Γ : Ctx} {x : VarSy
         (Term.shift (Ctx.shifts_diaIn_keep (hK (Nat.succ_ne_zero n)) Γ x) s)
         (Term.shift (Ctx.shifts_diaIn_keep (hK (Nat.succ_ne_zero n)) Γ x) t)
 
-/-- The `□` view taken once more, outermost. -/
-theorem Ctx.boxIter_succ' : ∀ (n : ℕ) (Γ : Ctx),
-    Ctx.boxIter (n + 1) Γ = (Ctx.boxIter n Γ).boxIn
-  | 0, _ => rfl
-  | n + 1, Γ => Ctx.boxIter_succ' n Γ.boxIn
-
 /-- A necessary body weakened into a `◇_x` view and kept `n` times is the body shifted `n` times,
     weakened. -/
 theorem Term.shiftDia_mono_boxIn : ∀ (n : ℕ) (hK : KeepOK n) (hF : n ≠ 0 → ModalSys.Four = true)

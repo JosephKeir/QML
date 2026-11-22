@@ -1089,6 +1089,16 @@ x.keep under keepOpt needs collapse 0 ∘ shift 0 = id on terms), then the rest 
   CORRECTED (propagation fails because the second cut is as heavy, not because of height).
   STEP 2 ON PAPER: general relabelling = prototype's Der.subst first-order (label map sending edges
   to accessibility steps + coherent per-node substitution family); Subst/Relabel/Collapse are its
-  instances; PROPOSED: new GKNMove file, 4's retarget as instance now, old files instances at
-  clean-up.  AWAITING user on that proposal.
-
+  instances; USER APPROVED GKNMove (step 1 committed 66c3807).  Plan §12.60 'step 2 build plan'
+  (6 increments, ~3k lines).  INCREMENT 1 BUILT (uncommitted, strict green): ShiftSubstW
+  (atShiftW etc. moved down, coh_atShiftWL leveled, WFF.shift_eq_subst).  NEXT increment 2 MSetup.
+- 2026-11-22: USER AGREED: GKNMove replaced by GKNDeepen mirroring GKNCollapse (direct shift map on the
+  moved subtree; general B/5 interface abstracted at clean-up from collapse + deepen).
+- 2026-11-22: GKN.DEEPEN BUILT (uncommitted; sorry-free): WFF.shift_shift (two levels), WFF.shift_chain
+  (generic: level-j shift along a level-0 chain = next step) => shift_shiftIter/shiftDiaIter (path
+  through c: +1 edge, +1 shift), shiftIter_shift/shiftDiaIter_shift (inside: shift moves in); all in
+  ShiftIter (boxIter_succ', keepIter_succ' moved there, duplicates removed). GKNDeepen: Below.suffix/
+  edge, below_off/thru/in, fits_off/under; GKN.deepen = collapse's cases translated by script + path
+  rules by hand. TEMPORARY hT : T = false on deepen (TL needs only T; KeepOff excludes only diaT;
+  earlier note was wrong) - T+4 needs WFF.shift_collapse, step 3. GKNDeepen in qbuild TOP.
+  NEXT: 4's retarget (deepen iterated + merge onto target), then lift NoFourO scopes.

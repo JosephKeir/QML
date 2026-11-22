@@ -1,6 +1,7 @@
 import QML.QML_v12m_GView
 import QML.QML_v12m_SubstShift
 import QML.QML_v12m_ViewFresh
+import QML.QML_v12m_ShiftSubstW
 
 /-!
 # QML v12m — the growing tree: keeping a pulled-back view along a view tuple's edge
@@ -50,17 +51,6 @@ theorem at_atShift (Ψ : Subst σ Δ) : ∀ v : VarSymb, (atShift Ψ).at v = Ψ.
       · rw [at_nonproj _ (show (VarSymb.step v s).lastProj = false from
           Bool.eq_false_iff.mpr hs)]
         rfl
-
-/-- No witness in `Γ`: `Opt` off, or a view with no arrow witnesses. -/
-macro "nowit_triv" : tactic => `(tactic| first
-  | exact fun hO => absurd hO (by rw [show ModalSys.Opt = false by opt_off]; decide)
-  | (intro _ _ _ h; nowit_at h))
-
-/-- No identity content declared in `Γ`: a `□` view, or a `◇` view with `keepOpt` off. -/
-macro "noat_triv" : tactic => `(tactic| first
-  | (intro _ _ h; cases h; done)
-  | exact fun _ _ h => absurd (Ctx.diaIn_at h).1
-      (by rw [show ModalSys.keepOpt = false by keepopt_off]; decide))
 
 theorem ok_atShift {Γ Γ' : Ctx} (C : Ctx.Shifts 0 Γ Γ') {Ψ : Subst σ Δ}
     (hΨ : Ok Γ' Ψ)

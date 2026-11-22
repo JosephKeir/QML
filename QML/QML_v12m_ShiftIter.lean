@@ -25,6 +25,12 @@ def Ctx.boxIter : ℕ → Ctx → Ctx
   | 0, Γ => Γ
   | n + 1, Γ => Ctx.boxIter n Γ.boxIn
 
+/-- The `□` view taken once more, outermost. -/
+theorem Ctx.boxIter_succ' : ∀ (n : ℕ) (Γ : Ctx),
+    Ctx.boxIter (n + 1) Γ = (Ctx.boxIter n Γ).boxIn
+  | 0, _ => rfl
+  | n + 1, Γ => Ctx.boxIter_succ' n Γ.boxIn
+
 theorem Ctx.Le.boxIter : ∀ (n : ℕ) {Γ Γ' : Ctx}, Γ.Le Γ' →
     (Ctx.boxIter n Γ).Le (Ctx.boxIter n Γ')
   | 0, _, _, h => h
@@ -34,6 +40,11 @@ theorem Ctx.Le.boxIter : ∀ (n : ℕ) {Γ Γ' : Ctx}, Γ.Le Γ' →
 def VarSymb.keepIter : ℕ → VarSymb → VarSymb
   | 0, v => v
   | n + 1, v => VarSymb.keepIter n (.step v .keep)
+
+theorem VarSymb.keepIter_succ' : ∀ (n : ℕ) (v : VarSymb),
+    VarSymb.keepIter (n + 1) v = .step (VarSymb.keepIter n v) .keep
+  | 0, _ => rfl
+  | n + 1, v => VarSymb.keepIter_succ' n (.step v .keep)
 
 /-- A `◇` entry kept `n` times is a `◇` entry `n` views further in. -/
 theorem Ctx.ref_keepIter : ∀ (n : ℕ), (n ≠ 0 → ModalSys.Four = true) → ∀ {Γ : Ctx}
@@ -315,6 +326,164 @@ theorem WFF.shift_shift_same : ∀ {m : ℕ} {Γ₁ Γ₂ Γ₃ : Ctx} {d : ℕ}
           (h₂₃.optInT hX₂) h' (hs₁.optInT y) (hs₂.optInT _) _)
       exact key _ (VarSymb.shift_shift_same y m).symm _ _
 
+/-! ## Shifting at two levels -/
+
+/-- Two shifted witnesses commute as `VarSymb.shift_shift` has it. -/
+theorem VarSymb.shiftW_shiftW (y : VarSymb) (k : ℕ) :
+    ∀ m, (y.shiftW (k + 1 + m)).shiftW m = (y.shiftW m).shiftW (k + 2 + m)
+  | 0 => by
+      change VarSymb.step (y.shift k) .keep = (VarSymb.step y .keep).shift (k + 1)
+      exact (VarSymb.shift_level_succ rfl).symm
+  | m + 1 => by
+      change (y.shift (k + 1 + m)).shift m = (y.shift m).shift (k + 2 + m)
+      exact VarSymb.shift_shift y k m
+
+theorem Rel.shift_shift {k m : ℕ} {Γ₁ Γ₂ Γ₃ Γ₄ : Ctx}
+    (h₁₂ : Ctx.Shifts m Γ₁ Γ₂) (h₂₃ : Ctx.Shifts (k + 2 + m) Γ₂ Γ₃)
+    (h₁₄ : Ctx.Shifts (k + 1 + m) Γ₁ Γ₄) (h₄₃ : Ctx.Shifts m Γ₄ Γ₃) :
+    {n : ℕ} → (ρ : Rel σ Γ₁ n) →
+    Rel.shift h₂₃ (Rel.shift h₁₂ ρ) = Rel.shift h₄₃ (Rel.shift h₁₄ ρ)
+  | _, .R _ => rfl
+  | _, .eval ρ t => by
+      change Rel.eval (Rel.shift h₂₃ (Rel.shift h₁₂ ρ)) (Term.shift h₂₃ (Term.shift h₁₂ t)) =
+        Rel.eval (Rel.shift h₄₃ (Rel.shift h₁₄ ρ)) (Term.shift h₄₃ (Term.shift h₁₄ t))
+      rw [Rel.shift_shift h₁₂ h₂₃ h₁₄ h₄₃ ρ,
+        eq_of_heq (Sigma.mk.inj (Term.shift_shift h₁₂ h₂₃ h₁₄ h₄₃ t)).2]
+
+/-- ⭐**A shift outside another shift commutes with it** (the outer one moves out by one):
+    `Term.shift_shift` for formulas. -/
+theorem WFF.shift_shift : ∀ {k m : ℕ} {Γ₁ Γ₂ Γ₃ Γ₄ : Ctx} {d : ℕ}
+    (h₁₂ : Ctx.Shifts m Γ₁ Γ₂) (h₂₃ : Ctx.Shifts (k + 2 + m) Γ₂ Γ₃)
+    (h₁₄ : Ctx.Shifts (k + 1 + m) Γ₁ Γ₄) (h₄₃ : Ctx.Shifts m Γ₄ Γ₃)
+    (hs₁ : Γ₁.SlotsFrom d) (hs₂ : Γ₂.SlotsFrom d) (hs₄ : Γ₄.SlotsFrom d) (φ : WFF σ Γ₁ d),
+    WFF.shift h₂₃ hs₂ (WFF.shift h₁₂ hs₁ φ) = WFF.shift h₄₃ hs₄ (WFF.shift h₁₄ hs₁ φ)
+  | _, _, _, _, _, _, _, h₁₂, h₂₃, h₁₄, h₄₃, _, _, _, .atom ρ =>
+      congrArg WFF.atom (Rel.shift_shift h₁₂ h₂₃ h₁₄ h₄₃ ρ)
+  | _, _, _, _, _, _, _, h₁₂, h₂₃, h₁₄, h₄₃, _, _, _, .eq t s =>
+      congrArg₂ WFF.eq (eq_of_heq (Sigma.mk.inj (Term.shift_shift h₁₂ h₂₃ h₁₄ h₄₃ t)).2)
+        (eq_of_heq (Sigma.mk.inj (Term.shift_shift h₁₂ h₂₃ h₁₄ h₄₃ s)).2)
+  | _, _, _, _, _, _, _, _, _, _, _, _, _, _, .top => rfl
+  | _, _, _, _, _, _, _, _, _, _, _, _, _, _, .bot => rfl
+  | _, _, _, _, _, _, _, h₁₂, h₂₃, h₁₄, h₄₃, hs₁, hs₂, hs₄, .and φ ψ =>
+      congrArg₂ WFF.and (WFF.shift_shift h₁₂ h₂₃ h₁₄ h₄₃ hs₁ hs₂ hs₄ φ)
+        (WFF.shift_shift h₁₂ h₂₃ h₁₄ h₄₃ hs₁ hs₂ hs₄ ψ)
+  | _, _, _, _, _, _, _, h₁₂, h₂₃, h₁₄, h₄₃, hs₁, hs₂, hs₄, .or φ ψ =>
+      congrArg₂ WFF.or (WFF.shift_shift h₁₂ h₂₃ h₁₄ h₄₃ hs₁ hs₂ hs₄ φ)
+        (WFF.shift_shift h₁₂ h₂₃ h₁₄ h₄₃ hs₁ hs₂ hs₄ ψ)
+  | _, _, _, _, _, _, _, h₁₂, h₂₃, h₁₄, h₄₃, hs₁, hs₂, hs₄, .imp φ ψ =>
+      congrArg₂ WFF.imp (WFF.shift_shift h₁₂ h₂₃ h₁₄ h₄₃ hs₁ hs₂ hs₄ φ)
+        (WFF.shift_shift h₁₂ h₂₃ h₁₄ h₄₃ hs₁ hs₂ hs₄ ψ)
+  | _, _, _, _, _, _, _, h₁₂, h₂₃, h₁₄, h₄₃, hs₁, hs₂, hs₄, .all T φ =>
+      congrArg (WFF.all T) (WFF.shift_shift (h₁₂.insert (hs₁.rootFresh le_rfl) T)
+        (h₂₃.insert (hs₂.rootFresh le_rfl) T) (h₁₄.insert (hs₁.rootFresh le_rfl) T)
+        (h₄₃.insert (hs₄.rootFresh le_rfl) T) (hs₁.insert T) (hs₂.insert T) (hs₄.insert T) φ)
+  | _, _, _, _, _, _, _, h₁₂, h₂₃, h₁₄, h₄₃, hs₁, hs₂, hs₄, .ex T φ =>
+      congrArg (WFF.ex T) (WFF.shift_shift (h₁₂.insert (hs₁.rootFresh le_rfl) T)
+        (h₂₃.insert (hs₂.rootFresh le_rfl) T) (h₁₄.insert (hs₁.rootFresh le_rfl) T)
+        (h₄₃.insert (hs₄.rootFresh le_rfl) T) (hs₁.insert T) (hs₂.insert T) (hs₄.insert T) φ)
+  | _, _, _, _, _, _, _, h₁₂, h₂₃, h₁₄, h₄₃, hs₁, hs₂, hs₄, .box φ =>
+      congrArg WFF.box (WFF.shift_shift (m := _ + 1) h₁₂.boxIn h₂₃.boxIn h₁₄.boxIn h₄₃.boxIn
+        hs₁.boxIn hs₂.boxIn hs₄.boxIn φ)
+  | k, m, _, Γ₂, Γ₃, Γ₄, _, h₁₂, h₂₃, h₁₄, h₄₃, hs₁, hs₂, hs₄, .dia x hx φ => by
+      have key : ∀ (y : VarSymb) (_hy : y = (x.shift m).shift (k + 2 + m))
+          (P : ∃ X, Γ₃.ref y = some (.VTypeDia X))
+          (h' : Ctx.Shifts (m + 1) (Γ₄.diaIn (x.shift (k + 1 + m))) (Γ₃.diaIn y)),
+          WFF.shift h₂₃ hs₂ (WFF.shift h₁₂ hs₁ (.dia x hx φ)) =
+            .dia y P (WFF.shift h' (hs₄.diaIn _) (WFF.shift (h₁₄.diaIn x) (hs₁.diaIn x) φ)) := by
+        intro y hy P h'
+        subst hy
+        exact congrArg (WFF.dia _ P) (WFF.shift_shift (m := m + 1) (h₁₂.diaIn x) (h₂₃.diaIn _)
+          (h₁₄.diaIn x) h' (hs₁.diaIn x) (hs₂.diaIn _) (hs₄.diaIn _) φ)
+      exact key _ (VarSymb.shift_shift x k m) _ _
+  | _, _, _, _, _, _, _, h₁₂, h₂₃, h₁₄, h₄₃, _, _, _, .here hT s t hO =>
+      WFF.here_congr hT (Term.shift_shift h₁₂ h₂₃ h₁₄ h₄₃ s)
+        (Term.shift_shift h₁₂ h₂₃ h₁₄ h₄₃ t)
+  | _, _, _, _, _, _, _, h₁₂, h₂₃, h₁₄, h₄₃, _, _, _, .back hB L s t =>
+      WFF.back_congr hB L (Term.shift_shift h₁₂ h₂₃ h₁₄ h₄₃ s)
+        (Term.shift_shift h₁₂ h₂₃ h₁₄ h₄₃ t)
+  | _, _, _, _, _, _, _, h₁₂, h₂₃, h₁₄, h₄₃, hs₁, hs₂, hs₄, .retS hB S t Φ =>
+      WFF.retS_congr hB S (Term.shift_shift h₁₂ h₂₃ h₁₄ h₄₃ t)
+        (WFF.shift_shift (m := _ + 1) (h₁₂.boxIn.insert (hs₁.boxIn.rootFresh le_rfl) _)
+          (h₂₃.boxIn.insert (hs₂.boxIn.rootFresh le_rfl) _)
+          (h₁₄.boxIn.insert (hs₁.boxIn.rootFresh le_rfl) _)
+          (h₄₃.boxIn.insert (hs₄.boxIn.rootFresh le_rfl) _)
+          (hs₁.boxIn.insert _) (hs₂.boxIn.insert _) (hs₄.boxIn.insert _) Φ)
+  | k, m, _, Γ₂, Γ₃, Γ₄, _, h₁₂, h₂₃, h₁₄, h₄₃, hs₁, hs₂, hs₄, .retxS hB y hy S t Φ => by
+      have key : ∀ (z : VarSymb) (_hz : z = (y.shift m).shift (k + 2 + m))
+          (P : ∃ Y, Γ₃.ref z = some (.VTypeDia Y))
+          (h' : Ctx.Shifts (m + 1) ((Γ₄.diaIn (y.shift (k + 1 + m))).insert (.bnd _) S.ty)
+            ((Γ₃.diaIn z).insert (.bnd _) S.ty)),
+          WFF.shift h₂₃ hs₂ (WFF.shift h₁₂ hs₁ (.retxS hB y hy S t Φ)) =
+            .retxS hB z P S (Term.shift h₄₃ (Term.shift h₁₄ t))
+              (WFF.shift h' ((hs₄.diaIn _).insert _)
+                (WFF.shift ((h₁₄.diaIn y).insert ((hs₁.diaIn y).rootFresh le_rfl) _)
+                  ((hs₁.diaIn y).insert _) Φ)) := by
+        intro z hz P h'
+        subst hz
+        exact WFF.retxS_congr hB _ P S (Term.shift_shift h₁₂ h₂₃ h₁₄ h₄₃ t)
+          (WFF.shift_shift (m := m + 1)
+            ((h₁₂.diaIn y).insert ((hs₁.diaIn y).rootFresh le_rfl) _)
+            ((h₂₃.diaIn _).insert ((hs₂.diaIn _).rootFresh le_rfl) _)
+            ((h₁₄.diaIn y).insert ((hs₁.diaIn y).rootFresh le_rfl) _) h'
+            ((hs₁.diaIn y).insert _) ((hs₂.diaIn _).insert _) ((hs₄.diaIn _).insert _) Φ)
+      exact key _ (VarSymb.shift_shift y k m) _ _
+  | _, _, _, _, _, _, _, h₁₂, h₂₃, h₁₄, h₄₃, hs₁, hs₂, hs₄, .link hV hF t Φ =>
+      WFF.link_congr hV hF (Term.shift_shift h₁₂ h₂₃ h₁₄ h₄₃ t)
+        (WFF.shift_shift (m := _ + 1) (h₁₂.boxIn.insert (hs₁.boxIn.rootFresh le_rfl) _)
+          (h₂₃.boxIn.insert (hs₂.boxIn.rootFresh le_rfl) _)
+          (h₁₄.boxIn.insert (hs₁.boxIn.rootFresh le_rfl) _)
+          (h₄₃.boxIn.insert (hs₄.boxIn.rootFresh le_rfl) _)
+          (hs₁.boxIn.insert _) (hs₂.boxIn.insert _) (hs₄.boxIn.insert _) Φ)
+  | k, m, _, Γ₂, Γ₃, Γ₄, _, h₁₂, h₂₃, h₁₄, h₄₃, hs₁, hs₂, hs₄,
+      .linkx hV hF y hy (D := D) t Φ => by
+      have key : ∀ (z : VarSymb) (_hz : z = (y.shift m).shift (k + 2 + m))
+          (P : ∃ Y, Γ₃.ref z = some (.VTypeDia Y))
+          (h' : Ctx.Shifts (m + 1) ((Γ₄.diaIn (y.shift (k + 1 + m))).insert (.bnd _) D.ty)
+            ((Γ₃.diaIn z).insert (.bnd _) D.ty)),
+          WFF.shift h₂₃ hs₂ (WFF.shift h₁₂ hs₁ (.linkx hV hF y hy t Φ)) =
+            .linkx hV hF z P (Term.shift h₄₃ (Term.shift h₁₄ t))
+              (WFF.shift h' ((hs₄.diaIn _).insert _)
+                (WFF.shift ((h₁₄.diaIn y).insert ((hs₁.diaIn y).rootFresh le_rfl) _)
+                  ((hs₁.diaIn y).insert _) Φ)) := by
+        intro z hz P h'
+        subst hz
+        exact WFF.linkx_congr hV hF _ P (Term.shift_shift h₁₂ h₂₃ h₁₄ h₄₃ t)
+          (WFF.shift_shift (m := m + 1)
+            ((h₁₂.diaIn y).insert ((hs₁.diaIn y).rootFresh le_rfl) _)
+            ((h₂₃.diaIn _).insert ((hs₂.diaIn _).rootFresh le_rfl) _)
+            ((h₁₄.diaIn y).insert ((hs₁.diaIn y).rootFresh le_rfl) _) h'
+            ((hs₁.diaIn y).insert _) ((hs₂.diaIn _).insert _) ((hs₄.diaIn _).insert _) Φ)
+      exact key _ (VarSymb.shift_shift y k m) _ _
+  | k, m, _, Γ₂, Γ₃, Γ₄, _, h₁₂, h₂₃, h₁₄, h₄₃, hs₁, hs₂, hs₄, .optx hO .arrow y hy φ => by
+      obtain ⟨X, hX⟩ := hy
+      have hX₂ : Γ₂.wit (y.shiftW m) = some X := h₁₂.wit y X hX
+      have hX₄ : Γ₄.wit (y.shiftW (k + 1 + m)) = some X := h₁₄.wit y X hX
+      have key : ∀ (z : VarSymb) (_hz : z = (y.shiftW m).shiftW (k + 2 + m))
+          (P : ∃ X, Γ₃.wit z = some X)
+          (h' : Ctx.Shifts m (Γ₄.optIn (y.shiftW (k + 1 + m))) (Γ₃.optIn z)),
+          WFF.shift h₂₃ hs₂ (WFF.shift h₁₂ hs₁ (.optx hO .arrow y ⟨X, hX⟩ φ)) =
+            .optx hO .arrow z P (WFF.shift h' (hs₄.optIn _)
+              (WFF.shift (h₁₄.optIn hX) (hs₁.optIn y) φ)) := by
+        intro z hz P h'
+        subst hz
+        exact congrArg (WFF.optx hO .arrow _ P) (WFF.shift_shift (h₁₂.optIn hX)
+          (h₂₃.optIn hX₂) (h₁₄.optIn hX) h' (hs₁.optIn y) (hs₂.optIn _) (hs₄.optIn _) _)
+      exact key _ (VarSymb.shiftW_shiftW y k m) _ _
+  | k, m, _, Γ₂, Γ₃, Γ₄, _, h₁₂, h₂₃, h₁₄, h₄₃, hs₁, hs₂, hs₄, .optx hO .ident y hy φ => by
+      obtain ⟨X, hX⟩ := hy
+      have hX₂ : Γ₂.witT (y.shift m) = some X := h₁₂.witT hX
+      have key : ∀ (z : VarSymb) (_hz : z = (y.shift m).shift (k + 2 + m))
+          (P : ∃ X, Γ₃.witT z = some X)
+          (h' : Ctx.Shifts m (Γ₄.optInT (y.shift (k + 1 + m))) (Γ₃.optInT z)),
+          WFF.shift h₂₃ hs₂ (WFF.shift h₁₂ hs₁ (.optx hO .ident y ⟨X, hX⟩ φ)) =
+            .optx hO .ident z P (WFF.shift h' (hs₄.optInT _)
+              (WFF.shift (h₁₄.optInT hX) (hs₁.optInT y) φ)) := by
+        intro z hz P h'
+        subst hz
+        exact congrArg (WFF.optx hO .ident _ P) (WFF.shift_shift (h₁₂.optInT hX)
+          (h₂₃.optInT hX₂) (h₁₄.optInT hX) h' (hs₁.optInT y) (hs₂.optInT _) (hs₄.optInT _) _)
+      exact key _ (VarSymb.shift_shift y k m) _ _
+
 /-! ## Shifts iterated -/
 
 /-- ⭐**A `□` body moved `n` views further in** (under 4 when `n ≠ 0`): `n` shifts at level 0, as
@@ -380,5 +549,194 @@ theorem WFF.shiftDiaIter_mono : ∀ (n : ℕ) (hF : n ≠ 0 → ModalSys.Four = 
       rw [WFF.shift_mono (Ctx.shifts_diaIn_keep hF' Γ x) (Ctx.shifts_diaIn_keep hF' Γ' x)
         (h.diaIn x) (h.boxIn.diaIn _) (hs.diaIn x) (hs'.diaIn x) φ]
       exact WFF.shiftDiaIter_mono n (fun _ => hF') h.boxIn hs.boxIn hs'.boxIn _
+
+/-! ## Iterated shifts, shifted (4e, docs §12.60)
+
+What moving a subtree one level down does to the path rules' formulas.  A path that now passes
+one more edge reads one more shift (`WFF.shift_shiftIter`, `WFF.shift_shiftDiaIter`): a shift
+at any level up to the path's depth is the next one at level 0 (`WFF.shift_chain`).  A path
+inside the moved subtree reads the same number of shifts of the shifted formula
+(`WFF.shiftIter_shift`, `WFF.shiftDiaIter_shift`). -/
+
+theorem Ctx.SlotsFrom.boxIter {d : ℕ} : ∀ (n : ℕ) {Γ : Ctx}, Γ.SlotsFrom d →
+    (Ctx.boxIter n Γ).SlotsFrom d
+  | 0, _, h => h
+  | n + 1, _, h => Ctx.SlotsFrom.boxIter n h.boxIn
+
+theorem Ctx.Shifts.boxIter : ∀ (n : ℕ) {j : ℕ} {Γ Γ' : Ctx}, Ctx.Shifts j Γ Γ' →
+    Ctx.Shifts (j + n) (Ctx.boxIter n Γ) (Ctx.boxIter n Γ')
+  | 0, _, _, _, C => C
+  | n + 1, j, _, _, C => by
+      have := Ctx.Shifts.boxIter n C.boxIn
+      rwa [show j + 1 + n = j + (n + 1) by omega] at this
+
+/-- `keepIter n x` shifted below its keeps is one keep longer. -/
+theorem VarSymb.keepIter_shift : ∀ (n j : ℕ) (x : VarSymb), j < n →
+    (VarSymb.keepIter n x).shift j = VarSymb.keepIter (n + 1) x
+  | 0, _, _, h => absurd h (Nat.not_lt_zero _)
+  | n + 1, 0, x, _ => by
+      rw [VarSymb.keepIter_succ' n, VarSymb.shift_level_zero rfl, ← VarSymb.keepIter_succ',
+        ← VarSymb.keepIter_succ']
+  | n + 1, j + 1, x, h => by
+      rw [VarSymb.keepIter_succ' n, VarSymb.shift_level_succ rfl,
+        VarSymb.keepIter_shift n j x (by omega), ← VarSymb.keepIter_succ']
+
+/-- `keepIter n x` shifted beyond its keeps is `x` shifted, kept. -/
+theorem VarSymb.keepIter_shift_add : ∀ (n j : ℕ) (x : VarSymb),
+    (VarSymb.keepIter n x).shift (j + n) = VarSymb.keepIter n (x.shift j)
+  | 0, _, _ => rfl
+  | n + 1, j, x => by
+      rw [VarSymb.keepIter_succ' n, VarSymb.keepIter_succ' n,
+        show j + (n + 1) = j + n + 1 by omega, VarSymb.shift_level_succ rfl,
+        VarSymb.keepIter_shift_add n j x]
+
+/-- `keepIter n x`'s shifted witness at a level up to `n` is one keep longer. -/
+theorem VarSymb.keepIter_shiftW (n j : ℕ) (x : VarSymb) (hj : j ≤ n) :
+    (VarSymb.keepIter n x).shiftW j = VarSymb.keepIter (n + 1) x := by
+  cases j with
+  | zero => exact (VarSymb.keepIter_succ' n x).symm
+  | succ j => exact VarSymb.keepIter_shift n j x (by omega)
+
+/-- `keepIter n x`'s shifted witness beyond its keeps is `x` shifted, kept. -/
+theorem VarSymb.keepIter_shiftW_add (n j : ℕ) (x : VarSymb) :
+    (VarSymb.keepIter n x).shiftW (j + n + 1) = VarSymb.keepIter n (x.shift j) :=
+  VarSymb.keepIter_shift_add n j x
+
+/-- Under 4, `n + 1` views in shift to `n + 2` at every level up to `n`. -/
+theorem Ctx.shifts_boxIter (hF : ModalSys.Four = true) (Γ : Ctx) :
+    ∀ (n j : ℕ), j ≤ n → Ctx.Shifts j (Ctx.boxIter (n + 1) Γ) (Ctx.boxIter (n + 2) Γ)
+  | n, 0, _ => by
+      have := Ctx.shifts_boxIn_boxIn hF (Ctx.boxIter n Γ)
+      rwa [← Ctx.boxIter_succ', ← Ctx.boxIter_succ'] at this
+  | 0, j + 1, hj => absurd hj (by omega)
+  | n + 1, j + 1, hj => by
+      have := (Ctx.shifts_boxIter hF Γ n j (by omega)).boxIn
+      rwa [← Ctx.boxIter_succ', ← Ctx.boxIter_succ'] at this
+
+/-- Under 4, the `◇` view `n` views in, through `x.keepⁿ`, shifts to the one `n + 1` views in at
+    every level up to `n`. -/
+theorem Ctx.shifts_diaIter (hF : ModalSys.Four = true) (Γ : Ctx) (x : VarSymb) :
+    ∀ (n j : ℕ), j ≤ n → Ctx.Shifts j ((Ctx.boxIter n Γ).diaIn (VarSymb.keepIter n x))
+      ((Ctx.boxIter (n + 1) Γ).diaIn (VarSymb.keepIter (n + 1) x))
+  | n, 0, _ => by
+      have := Ctx.shifts_diaIn_keep hF (Ctx.boxIter n Γ) (VarSymb.keepIter n x)
+      rwa [← Ctx.boxIter_succ', ← VarSymb.keepIter_succ'] at this
+  | 0, j + 1, hj => absurd hj (by omega)
+  | n + 1, j + 1, hj => by
+      have := (Ctx.shifts_boxIter hF Γ n j (by omega)).diaIn (VarSymb.keepIter (n + 1) x)
+      rwa [VarSymb.keepIter_shift (n + 1) j x (by omega)] at this
+
+/-- ⭐**Along a chain of level-0 shifts, a shift at any level up to the step's index is the next
+    step**: by `WFF.shift_shift_same` at level 1 and `WFF.shift_shift` above it. -/
+theorem WFF.shift_chain (A : ℕ → Ctx) (hsA : ∀ n, (A n).SlotsFrom 0)
+    (hA : ∀ n j, j ≤ n → Ctx.Shifts j (A n) (A (n + 1))) (ψ : ∀ n, WFF σ (A n) 0)
+    (hψ : ∀ n, ψ (n + 1) = WFF.shift (hA n 0 (Nat.zero_le _)) (hsA n) (ψ n)) :
+    ∀ (n j : ℕ) (h : Ctx.Shifts j (A n) (A (n + 1))), j ≤ n →
+      WFF.shift h (hsA n) (ψ n) = ψ (n + 1)
+  | n, 0, _, _ => (hψ n).symm
+  | 0, _ + 1, _, hj => absurd hj (by omega)
+  | n + 1, 1, h, _ => by
+      rw [hψ n, ← WFF.shift_shift_same (hA n 0 (Nat.zero_le _)) (hA (n + 1) 0 (Nat.zero_le _)) h
+        (hsA n) (hsA (n + 1)), ← hψ n, ← hψ (n + 1)]
+  | n + 1, j + 2, h, hj => by
+      rw [hψ n, WFF.shift_shift (k := j) (m := 0) (hA n 0 (Nat.zero_le _)) h
+          (hA n (j + 1) (by omega)) (hA (n + 1) 0 (Nat.zero_le _)) (hsA n) (hsA (n + 1))
+          (hsA (n + 1)),
+        WFF.shift_chain A hsA hA ψ hψ n (j + 1) (hA n (j + 1) (by omega)) (by omega),
+        ← hψ (n + 1)]
+
+/-- `WFF.shiftIter` with its last shift outermost. -/
+theorem WFF.shiftIter_succ' (hF : ModalSys.Four = true) : ∀ (n : ℕ) {Γ : Ctx}
+    (hs : Γ.SlotsFrom 0) (h : Ctx.Shifts 0 (Ctx.boxIter (n + 1) Γ) (Ctx.boxIter (n + 2) Γ))
+    (hs' : (Ctx.boxIter (n + 1) Γ).SlotsFrom 0) (χ : WFF σ Γ.boxIn 0),
+    WFF.shiftIter (n + 1) (fun _ => hF) hs χ =
+      WFF.shift h hs' (WFF.shiftIter n (fun _ => hF) hs χ)
+  | 0, _, _, _, _, _ => rfl
+  | n + 1, _, hs, h, hs', _ => WFF.shiftIter_succ' hF n hs.boxIn h hs' _
+
+/-- `WFF.shiftDiaIter` with its last shift outermost. -/
+theorem WFF.shiftDiaIter_succ' (hF : ModalSys.Four = true) : ∀ (n : ℕ) {Γ : Ctx}
+    (hs : Γ.SlotsFrom 0) {x : VarSymb}
+    (h : Ctx.Shifts 0 ((Ctx.boxIter n Γ).diaIn (VarSymb.keepIter n x))
+      ((Ctx.boxIter (n + 1) Γ).diaIn (VarSymb.keepIter (n + 1) x)))
+    (hs' : ((Ctx.boxIter n Γ).diaIn (VarSymb.keepIter n x)).SlotsFrom 0)
+    (θ : WFF σ (Γ.diaIn x) 0),
+    WFF.shiftDiaIter (n + 1) (fun _ => hF) hs θ =
+      WFF.shift h hs' (WFF.shiftDiaIter n (fun _ => hF) hs θ)
+  | 0, _, _, _, _, _, _ => rfl
+  | n + 1, _, hs, _, h, hs', _ => WFF.shiftDiaIter_succ' hF n hs.boxIn (x := .step _ .keep) h hs' _
+
+/-- ⭐**A `□` body read along a path one edge longer** (4e, case (b)): shifting `shiftIter n χ`
+    at a level up to `n` gives `shiftIter (n + 1) χ`. -/
+theorem WFF.shift_shiftIter (hF : ModalSys.Four = true) {Γ : Ctx} (hs : Γ.SlotsFrom 0)
+    (n j : ℕ) (hj : j ≤ n) (h : Ctx.Shifts j (Ctx.boxIter (n + 1) Γ) (Ctx.boxIter (n + 2) Γ))
+    (hs' : (Ctx.boxIter (n + 1) Γ).SlotsFrom 0) (χ : WFF σ Γ.boxIn 0) :
+    WFF.shift h hs' (WFF.shiftIter n (fun _ => hF) hs χ) =
+      WFF.shiftIter (n + 1) (fun _ => hF) hs χ :=
+  WFF.shift_chain (fun n => Ctx.boxIter (n + 1) Γ) (fun n => Ctx.SlotsFrom.boxIter (n + 1) hs)
+    (fun n j hj => Ctx.shifts_boxIter hF Γ n j hj) (fun n => WFF.shiftIter n (fun _ => hF) hs χ)
+    (fun n => WFF.shiftIter_succ' hF n hs _ _ χ) n j h hj
+
+/-- ⭐**A `◇_x` body read along a path one edge longer** (4e, case (b)). -/
+theorem WFF.shift_shiftDiaIter (hF : ModalSys.Four = true) {Γ : Ctx} (hs : Γ.SlotsFrom 0)
+    {x : VarSymb} (n j : ℕ) (hj : j ≤ n)
+    (h : Ctx.Shifts j ((Ctx.boxIter n Γ).diaIn (VarSymb.keepIter n x))
+      ((Ctx.boxIter (n + 1) Γ).diaIn (VarSymb.keepIter (n + 1) x)))
+    (hs' : ((Ctx.boxIter n Γ).diaIn (VarSymb.keepIter n x)).SlotsFrom 0)
+    (θ : WFF σ (Γ.diaIn x) 0) :
+    WFF.shift h hs' (WFF.shiftDiaIter n (fun _ => hF) hs θ) =
+      WFF.shiftDiaIter (n + 1) (fun _ => hF) hs θ :=
+  WFF.shift_chain (fun n => (Ctx.boxIter n Γ).diaIn (VarSymb.keepIter n x))
+    (fun n => (Ctx.SlotsFrom.boxIter n hs).diaIn _)
+    (fun n j hj => Ctx.shifts_diaIter hF Γ x n j hj)
+    (fun n => WFF.shiftDiaIter n (fun _ => hF) hs θ)
+    (fun n => WFF.shiftDiaIter_succ' hF n hs _ _ θ) n j h hj
+
+/-- ⭐**A `□` body read along a path inside the moved subtree** (4e, case (c)): the shift moves
+    inside the iteration. -/
+theorem WFF.shiftIter_shift (hF : ModalSys.Four = true) : ∀ (n : ℕ) {Γ Γ' : Ctx} {j L : ℕ}
+    (C : Ctx.Shifts j Γ Γ') (_hL : L = j + n + 1)
+    (h : Ctx.Shifts L (Ctx.boxIter (n + 1) Γ) (Ctx.boxIter (n + 1) Γ'))
+    (hs : Γ.SlotsFrom 0) (hs' : Γ'.SlotsFrom 0) (hsn : (Ctx.boxIter (n + 1) Γ).SlotsFrom 0)
+    (χ : WFF σ Γ.boxIn 0),
+    WFF.shift h hsn (WFF.shiftIter n (fun _ => hF) hs χ) =
+      WFF.shiftIter n (fun _ => hF) hs' (WFF.shift C.boxIn hs.boxIn χ)
+  | 0, _, _, _, _, _, hL, _, _, _, _, _ => by
+      subst hL
+      rfl
+  | n + 1, Γ, Γ', j, _, C, hL, h, hs, hs', hsn, χ =>
+      (WFF.shiftIter_shift hF n C.boxIn (by omega) h hs.boxIn hs'.boxIn hsn _).trans
+        (congrArg (WFF.shiftIter n (fun _ => hF) hs'.boxIn)
+          (WFF.shift_shift (k := j) (m := 0) (Ctx.shifts_boxIn_boxIn hF Γ) C.boxIn.boxIn C.boxIn
+            (Ctx.shifts_boxIn_boxIn hF Γ') hs.boxIn hs.boxIn.boxIn hs'.boxIn χ))
+
+/-- ⭐**A `◇_x` body read along a path inside the moved subtree** (4e, case (c)). -/
+theorem WFF.shiftDiaIter_shift (hF : ModalSys.Four = true) : ∀ (n : ℕ) {Γ Γ' : Ctx} {j L : ℕ}
+    (_C : Ctx.Shifts j Γ Γ') {x y : VarSymb} (_hy : y = x.shift j) (_hL : L = j + n + 1)
+    (h : Ctx.Shifts L ((Ctx.boxIter n Γ).diaIn (VarSymb.keepIter n x))
+      ((Ctx.boxIter n Γ').diaIn (VarSymb.keepIter n y)))
+    (C' : Ctx.Shifts (j + 1) (Γ.diaIn x) (Γ'.diaIn y))
+    (hs : Γ.SlotsFrom 0) (hs' : Γ'.SlotsFrom 0)
+    (hsn : ((Ctx.boxIter n Γ).diaIn (VarSymb.keepIter n x)).SlotsFrom 0)
+    (θ : WFF σ (Γ.diaIn x) 0),
+    WFF.shift h hsn (WFF.shiftDiaIter n (fun _ => hF) hs θ) =
+      WFF.shiftDiaIter n (fun _ => hF) hs' (WFF.shift C' (hs.diaIn x) θ)
+  | 0, _, _, _, _, _, _, _, _, hL, _, _, _, _, _, _ => by
+      subst hL
+      rfl
+  | n + 1, Γ, Γ', j, _, C, x, y, hy, hL, h, C', hs, hs', hsn, θ => by
+      have e : (VarSymb.step x .keep).shift (j + 1) = .step y .keep := by
+        rw [hy]
+        exact VarSymb.shift_level_succ rfl
+      have C'' : Ctx.Shifts (j + 1 + 1) (Γ.boxIn.diaIn (.step x .keep))
+          (Γ'.boxIn.diaIn (.step y .keep)) := by
+        rw [← e]
+        exact C.boxIn.diaIn _
+      exact (WFF.shiftDiaIter_shift hF n C.boxIn e.symm (by omega) h C'' hs.boxIn hs'.boxIn
+        hsn _).trans
+        (congrArg (WFF.shiftDiaIter n (fun _ => hF) hs'.boxIn)
+          (WFF.shift_shift (k := j) (m := 0) (Ctx.shifts_diaIn_keep hF Γ x) C'' C'
+            (Ctx.shifts_diaIn_keep hF Γ' y) (hs.diaIn x) (hs.boxIn.diaIn _) (hs'.diaIn y) θ))
+
 
 end V12M
