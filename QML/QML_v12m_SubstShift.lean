@@ -332,6 +332,7 @@ theorem WFF.subst_shift : {k : ℕ} → {ι ι' : VarSymb → VarSymb} → {Γ �
     (hΔ : Δ.SlotsFrom d') → Subst.PreShift k Γ Ψ Ψ' → (φ : WFF σ Γ d) →
     (_hpw : ModalSys.Opt = true → Subst.PreShiftW k Γ Ψ Ψ' := by wit_triv) →
     WFF.subst ι Ψ hΨ hc hΓ' hΔ (WFF.shift C hΓ φ) = WFF.subst ι' Ψ' hΨ' hc' hΓ hΔ φ
+  | _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, .up hU _ _, _ => by up_off hU
   | _, _, _, _, _, _, _, _, C, _, _, Ψ, hΨ, hc, Ψ', hΨ', hc', _, hp, .atom ρ, _ =>
       congrArg WFF.atom (Rel.subst_shift C Ψ hΨ hc Ψ' hΨ' hc' hp ρ)
   | _, _, _, _, _, _, _, _, C, _, _, Ψ, hΨ, hc, Ψ', hΨ', hc', _, hp, .eq t s, _ =>

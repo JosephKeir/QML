@@ -277,6 +277,7 @@ theorem WFF.subst_mono {σ : Signature} : {ι : VarSymb → VarSymb} → {Γ Γ'
         · have hv₀ : (θ.wit y).isVal = false := Bool.eq_false_iff.mpr hv
           rw [WFF.subst_optx_absent _ _ _ _ _ _ hO y _ _ hwt₀ hv₀,
             WFF.subst_optx_absent _ _ _ _ _ _ hO y _ _ hwt₀ hv₀]
+  | _, _, _, _, _, _, _, _, _, _, _, _, _, .up hU _ _ => by up_off hU
   | ι, _, Γ', _, _, _, h, θ, hθ, hc, hΓ, hΓ', hΔ, .optx hO .ident y hy φ =>
       have hy' : ∃ X, Γ'.witT y = some X := hy.imp fun _ hX => h.witT hX
       congrArg (WFF.optx hO .ident (ι y) _)

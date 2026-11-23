@@ -247,6 +247,7 @@ theorem kView_boxIn' {l : List Entry} {k : Option VarSymb} {u : VarSymb} {s : St
       | dia => exact absurd ⟨x, rfl, (Ctx.diaIn_dia h).2.1, rfl⟩ hne
       | box => exact h
       | keep => exact h
+      | up _ _ => exact h
       | fst => exact h
       | snd => exact h
       | here => exact h

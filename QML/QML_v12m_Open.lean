@@ -169,6 +169,7 @@ theorem WFF.subst_ren {σ : Signature} : {ι : VarSymb → VarSymb} → {Γ Δ :
             (Subst.renW_optIn hw y))
       rw [WFF.subst_optx_wit _ _ _ _ _ _ hO y _ φ hwt]
       exact key (ι y) hιy.symm _ _ _ _
+  | _, _, _, _, _, _, _, _, _, _, _, .up hU _ _, _ => by up_off hU
   | ι, Γ, Δ, d, hle, θ, hθ, hc, hΓ, hΔ, hid, .optx hO .ident y hy φ, hw => by
       obtain ⟨X, hX⟩ := hy
       have hr := (Ctx.witT_spec hX).2.2

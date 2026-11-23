@@ -63,6 +63,7 @@ def WFF.Occ (r : σ.RelSyms) : {Γ : Ctx} → {d : ℕ} → WFF σ Γ d → Prop
   | _, _, .link _ _ _ Φ => Φ.Occ r
   | _, _, .linkx _ _ _ _ _ Φ => Φ.Occ r
   | _, _, .optx _ _ _ _ φ => φ.Occ r
+  | _, _, .up hU _ _ => by up_off hU
 
 /-- Substitution keeps the relation symbols. -/
 theorem WFF.occ_subst (r : σ.RelSyms) : ∀ {ι : VarSymb → VarSymb} {Γ Δ : Ctx} {d d' : ℕ}
@@ -105,6 +106,7 @@ theorem WFF.occ_subst (r : σ.RelSyms) : ∀ {ι : VarSymb → VarSymb} {Γ Δ :
       rw [WFF.subst_optx_wit _ θ hθ _ _ _ hO y hy φ
         (hy.elim fun _ hX => Subst.NoOptVal.isWit hθ hO hX)]
       simp only [WFF.Occ]; rw [WFF.occ_subst r _ _ _ _ _ φ]
+  | _, _, _, _, _, _, _, _, _, _, _, .up hU _ _ => by up_off hU
   | _, _, _, _, _, _, _, _, _, _, _, .optx _ .ident _ _ φ => by
       simp only [WFF.subst, WFF.Occ]; rw [WFF.occ_subst r _ _ _ _ _ φ]
 
@@ -134,6 +136,7 @@ theorem WFF.occ_mono (r : σ.RelSyms) : ∀ {Γ Γ' : Ctx} {d : ℕ} (h : Γ.Le 
   | _, _, _, _, .link _ _ _ Φ => by simp only [WFF.mono, WFF.Occ]; rw [WFF.occ_mono r _ Φ]
   | _, _, _, _, .linkx _ _ _ _ _ Φ => by simp only [WFF.mono, WFF.Occ]; rw [WFF.occ_mono r _ Φ]
   | _, _, _, _, .optx _ _ _ _ φ => by simp only [WFF.mono, WFF.Occ]; rw [WFF.occ_mono r _ φ]
+  | _, _, _, _, .up hU _ _ => by up_off hU
 
 theorem WFF.occ_instantiate (r : σ.RelSyms) {Γ : Ctx} {d : ℕ} (hs : Γ.SlotsFrom d) {T : VarType}
     {a : Ann T} (t : Term σ Γ T a) (φ : WFF σ (Γ.insert (.bnd d) T) (d + 1)) :
@@ -185,6 +188,7 @@ theorem WFF.occ_shift (r : σ.RelSyms) : ∀ {k : ℕ} {Γ Γ' : Ctx} {d : ℕ} 
       simp only [WFF.shift, WFF.Occ]; rw [WFF.occ_shift r _ _ Φ]
   | _, _, _, _, _, _, .optx _ .arrow _ _ φ => by
       simp only [WFF.shift, WFF.Occ]; rw [WFF.occ_shift r _ _ φ]
+  | _, _, _, _, _, _, .up hU _ _ => by up_off hU
   | _, _, _, _, _, _, .optx _ .ident _ _ φ => by
       simp only [WFF.shift, WFF.Occ]; rw [WFF.occ_shift r _ _ φ]
 
@@ -229,6 +233,7 @@ theorem WFF.occ_collapse (r : σ.RelSyms) : ∀ {k : ℕ} {Γ Γ' : Ctx} {d : �
       simp only [WFF.collapse, WFF.Occ]; rw [WFF.occ_collapse r _ _ Φ]
   | 0, _, _, _, _, _, .optx _ .arrow _ _ φ => by
       simp only [WFF.collapse, WFF.Occ]; rw [WFF.occ_collapse r _ _ φ]
+  | _, _, _, _, _, _, .up hU _ _ => by up_off hU
   | _ + 1, _, _, _, _, _, .optx _ .arrow _ _ φ => by
       simp only [WFF.collapse, WFF.Occ]; rw [WFF.occ_collapse r _ _ φ]
   | _, _, _, _, _, _, .optx _ .ident _ _ φ => by

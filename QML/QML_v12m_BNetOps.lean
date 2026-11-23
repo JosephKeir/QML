@@ -236,6 +236,9 @@ theorem Good.henk [ModalSys.FourOff] {N : NetSt σ} (hN : N.Good) {s : Node} (hs
     | .imp (.link _ _ _ _) _ => exact hN
     | .imp (.linkx _ _ _ _ _ _) _ => exact hN
     | .imp (.optx _ _ _ _ _) _ => exact hN
+    | .imp (.up _ _ _) _ => exact hN
+    | .imp (.all _ _) (.up _ _ _) => exact hN
+    | .up hU _ _ => up_off hU
     | .imp (.all _ _) (.atom _) => exact hN
     | .imp (.all _ _) (.eq _ _) => exact hN
     | .imp (.all _ _) .top => exact hN

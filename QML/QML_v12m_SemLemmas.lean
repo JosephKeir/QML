@@ -348,6 +348,7 @@ theorem sat_mono : ∀ {Γ Γ' : Ctx} {h : Γ.Le Γ'} {d : ℕ} {w : M.frame.W} 
         have hc : (env'.wit y X (h.wit y X hy')).get hd' = (env.wit y X hy').get hd :=
           Part.get_eq_of_mem (he ▸ Part.get_mem hd) hd'
         exact (sat_mono (Env.optPush_agree hag hy' hd hd' hc) φ (fun _ => hw')).mpr hsat
+  | _, _, _, _, _, _, _, _, .up hU _ _, _ => by up_off hU
   | _, _, h, _, _, env, env', hag, .optx hO .ident y hy φ, hw => by
       obtain ⟨X₀, hy₀⟩ := hy
       have he := (Env.witT_agree hag hy₀ (h.witT hy₀)).symm

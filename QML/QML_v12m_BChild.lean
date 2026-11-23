@@ -180,6 +180,7 @@ theorem boxIn_empty (v : VarSymb) : Ctx.empty.boxIn v = none := by
   | .step _ .fst => rfl
   | .step _ .snd => rfl
   | .step _ .dia => rfl
+  | .step _ (.up _ _) => rfl
   | .step _ .here => rfl
   | .step _ .at => rfl
 

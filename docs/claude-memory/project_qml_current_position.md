@@ -1187,3 +1187,9 @@ x.keep under keepOpt needs collapse 0 ∘ shift 0 = id on terms), then the rest 
   Γ.home, raw home data + B's maps along conv), Env.up gated (boxPush pushes, copies elsewhere),
   SubstStack + Subst.home gated (box/dia push θ, under/optIn/optVal/optInT copy); ext' lemmas get
   gated stack hypotheses. Ok/Coh at the home DEFERRED to stage 3. STAGE 0 COMPLETE. NEXT: stage 1.
+- 2026-11-23: stage 0 part 2 committed 328f8a4. STAGE 1 BUILT (uncommitted, strict green 60):
+  Step.up (k : UpKind) i (isProj/isStruct false; collapse/shift not yet right for it, item 5);
+  Ctx.upFrom/Ctx.up (home shifted by upShift + back entries backTy/backWit at index 0);
+  WFF.up (hU : upOn) (hh : home.isSome); up_off tactic, 95 dismissals (fixer script); real
+  size/weight/code. Step.OK gains up conjunct; CtxFin counts struct-step paths; Pushed.noup,
+  Step.up_not_mem_of_walkTy, KOk.up_free. NEXT: stage 2 (Env.upEnv, truth clause, U1-U3, B1).

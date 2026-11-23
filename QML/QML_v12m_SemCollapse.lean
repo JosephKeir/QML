@@ -953,6 +953,7 @@ theorem sat_collapse : ∀ {k : ℕ} {Γ₁ Γ₂ : Ctx} {h : Ctx.Collapses k Γ
         refine ⟨X₀, (h.wit y X₀ hy₀).1 rfl, hd, ?_⟩
         exact (sat_collapse (hs.optIn y) (hag.optPush_zero hO' hO hy₀ hd₁ hd) φ
           (fun _ => hO'.optPush_zero hO hy₀ hd₁ hd)).mpr hsat
+  | _, _, _, _, _, _, _, _, _, _, .up hU _ _, _ => by up_off hU
   | k + 1, _, _, h, _, _, env₁, env₂, hs, hag, .optx hO .arrow y hy φ, ho => by
       have hO' := ho hO
       obtain ⟨X₀, hy₀⟩ := hy

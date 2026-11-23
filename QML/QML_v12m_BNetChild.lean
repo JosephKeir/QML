@@ -215,6 +215,7 @@ theorem Good.mkChild [ModalSys.FourOff] (hB : ModalSys.B = true) {N : NetSt σ} 
     | .link _ _ _ _ => exact hN
     | .linkx _ _ _ _ _ _ => exact hN
     | .optx _ _ _ _ _ => exact hN
+    | .up hU _ _ => up_off hU
   · exact hN
 
 end NetSt

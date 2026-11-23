@@ -118,6 +118,7 @@ theorem ref_insert_dia {Γ : Ctx} {c : ℕ} (_hc : Γ.RootFresh (.free c)) (A : 
               | box => exact absurd hs (by decide)
               | dia => exact absurd hs (by decide)
               | keep => exact absurd hs (by decide)
+              | up _ _ => cases hs
               | «at» => exact absurd hs (by decide)
             · refine Or.inr ?_
               rw [Ctx.ref_step_proj _ _ hs, hu]
@@ -146,6 +147,7 @@ theorem ref_none_of_dia_root {Γ : Ctx} {c : ℕ} {A : VarType}
           | box => exact absurd hs (by decide)
           | dia => exact absurd hs (by decide)
           | keep => exact absurd hs (by decide)
+          | up _ _ => cases hs
           | «at» => exact absurd hs (by decide)
         · rw [ref_none_of_dia_root hcA hfr (u := u) hrt hu]
           rfl

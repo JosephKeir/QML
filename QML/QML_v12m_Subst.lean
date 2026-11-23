@@ -181,6 +181,7 @@ theorem okRef_proj : ∀ {e : SubE σ Δ} {U T : VarType} {s : Step}, e.OkRef U 
       | box => cases hs
       | dia => cases hs
       | keep => cases hs
+      | up _ _ => cases hs
       | «at» => cases hs
       | here =>
           cases s₀ with
@@ -205,6 +206,7 @@ theorem idxAlong_proj : ∀ {e : SubE σ Δ} {U T : VarType} {s : Step} (p : Lis
       | box => cases hs
       | dia => cases hs
       | keep => cases hs
+      | up _ _ => cases hs
       | «at» => cases hs
       | here =>
           cases s₀ with
@@ -1854,6 +1856,7 @@ def WFF.subst {σ : Signature} : (ι : VarSymb → VarSymb) → {Γ Δ : Ctx} �
         WFF.subst ι (θ.optVal y) (hy.elim fun _ hX => Subst.ok_optVal hθ hO hX hv)
           (hy.elim fun _ hX => Subst.coh_optVal hθ hc hO hX hv) (hΓ.optIn y) hΔ φ
       else .bot
+  | _, _, _, _, _, _, _, _, _, _, .up hU _ _ => by up_off hU
   | ι, _, _, _, _, θ, hθ, hc, hΓ, hΔ, .optx hO .ident y hy φ =>
       .optx hO .ident (ι y)
         (hy.elim fun X hX => by

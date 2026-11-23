@@ -215,6 +215,7 @@ theorem keepable_of_level (hko : ModalSys.keepOnly = true) {U X : VarType} {st :
   | snd => cases hs
   | here => cases hs
   | «at» => cases hs
+  | up _ _ => cases U <;> cases hW
   | box =>
       change (if ModalSys.keepOnly = true then none else U.step .box) = some W at hW
       rw [if_pos hko] at hW

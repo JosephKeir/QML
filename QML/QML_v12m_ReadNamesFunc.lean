@@ -91,6 +91,7 @@ theorem Ctx.RefNoAt.diaIn {Γ : Ctx} (h : Γ.RefNoAt) (x : VarSymb)
             have := (Ctx.diaIn_at hv).1
             rw [hk] at this
             cases this
+        | up _ _ => cases hv
         | _ => exact absurd rfl hs
 
 /-! ## Reading at names fixes a term with no `at` step -/
@@ -138,6 +139,7 @@ theorem Ctx.RefFix.boxIn {ν : VarSymb → Option VarSymb} {k : ℕ} {Γ : Ctx} 
         | box => rw [h u _ (Ctx.boxIn_box hv).2]
         | keep => rw [h u _ (Ctx.boxIn_keep hv).2.1]
         | dia => cases (show (none : Option VarType) = some T from hv)
+        | up _ _ => cases hv
         | _ => cases hl
 
 theorem Ctx.RefFix.diaIn {ν : VarSymb → Option VarSymb} {k : ℕ} {Γ : Ctx} (h : Γ.RefFix ν k)
@@ -170,6 +172,7 @@ theorem Ctx.RefFix.diaIn {ν : VarSymb → Option VarSymb} {k : ℕ} {Γ : Ctx} 
             | some U => rw [h u U hx]
         | box => rw [h u _ (Ctx.boxIn_box (Γ := Γ) hv).2]
         | keep => rw [h u _ (Ctx.boxIn_keep (Γ := Γ) hv).2.1]
+        | up _ _ => cases hv
         | _ => cases hl
 
 mutual
@@ -319,6 +322,12 @@ theorem readNames_collapse {ν : VarSymb → Option VarSymb} (j : ℕ) :
                   obtain rfl : j = 0 := by omega
                   rw [hz, readNames_at_unnamed (hd rfl)]
                 · rw [readNames_proj Step.diaZero_isProj hk]
+            | up k i =>
+                rw [collapse_level_zero (s := .up k i) rfl (fun h => by cases h)
+                    (fun h => by cases h),
+                  collapse_level_zero (s := .up k i) rfl (fun h => by cases h)
+                    (fun h => by cases h),
+                  readNames_proj (s := .here) rfl (fun h => by cases h.2)]
             | _ => exact absurd rfl hs
         | succ m =>
             rw [collapse_level_succ hs', collapse_level_succ hs',
@@ -375,6 +384,7 @@ theorem Ctx.RefRNC.boxIn {ν : VarSymb → Option VarSymb} {m : ℕ} {Γ : Ctx}
         | box => exact h u _ (Ctx.boxIn_box hv).2
         | keep => exact h u _ (Ctx.boxIn_keep hv).2.1
         | dia => cases (show (none : Option VarType) = some T from hv)
+        | up _ _ => cases hv
         | _ => cases hl
 
 theorem Ctx.RefRNC.diaIn {ν : VarSymb → Option VarSymb} {m : ℕ} {Γ : Ctx}
@@ -407,6 +417,7 @@ theorem Ctx.RefRNC.diaIn {ν : VarSymb → Option VarSymb} {m : ℕ} {Γ : Ctx}
             | some U => exact h u U hx
         | box => exact h u _ (Ctx.boxIn_box (Γ := Γ) hv).2
         | keep => exact h u _ (Ctx.boxIn_keep (Γ := Γ) hv).2.1
+        | up _ _ => cases hv
         | _ => cases hl
 
 mutual
@@ -674,6 +685,7 @@ theorem WFF.size_readNames {σ : Signature} {ν : VarSymb → Option VarSymb}
   | _, _, _, _, _, _, .link _ _ _ Φ => congrArg (· + 1) (WFF.size_readNames hν _ _ Φ)
   | _, _, _, _, _, _, .linkx _ _ _ _ _ Φ => congrArg (· + 1) (WFF.size_readNames hν _ _ Φ)
   | _, _, _, _, _, _, .optx _ .arrow _ _ φ => congrArg (· + 1) (WFF.size_readNames hν _ _ φ)
+  | _, _, _, _, _, _, .up hU _ _ => by up_off hU
   | _, _, _, _, _, _, .optx _ .ident _ _ φ => congrArg (· + 1) (WFF.size_readNames hν _ _ φ)
 
 end V12M

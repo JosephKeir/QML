@@ -172,6 +172,7 @@ theorem WFF.collapse_collapse (hO : ModalSys.Opt = true) : ∀ {k m : ℕ} {Γ�
         (h₁₂.optIn_succ hX) (h₂₃.optIn_zero hO ((h₁₂.wit y X hX).2 k rfl))
         (h₁₄.optIn_zero hO hX) (h₄₃.optInT ((h₁₄.wit y X hX).1 rfl)) (hs₁.optIn y)
         (hs₂.optIn _) (hs₄.optInT y) φ)
+  | _, _, _, _, _, _, _, _, _, _, _, _, _, _, .up hU _ _ => by up_off hU
   | k, m + 1, _, _, Γ₃, Γ₄, d, h₁₂, h₂₃, h₁₄, h₄₃, hs₁, hs₂, hs₄, .optx hO' .arrow y hy φ => by
       obtain ⟨X, hX⟩ := id hy
       have hX₂ := (h₁₂.wit y X hX).2 (k + 1 + m) rfl
@@ -241,6 +242,7 @@ theorem WFF.weight_collapse : ∀ {k : ℕ} {Γ₁ Γ₂ : Ctx} {d : ℕ} (h : C
       simp only [WFF.collapse, WFF.weight]; rw [WFF.weight_collapse _ _ Φ]
   | 0, _, _, _, _, _, .optx _ .arrow _ _ φ => by
       simp only [WFF.collapse, WFF.weight]; rw [WFF.weight_collapse _ _ φ]
+  | _, _, _, _, _, _, .up hU _ _ => by up_off hU
   | _ + 1, _, _, _, _, _, .optx _ .arrow _ _ φ => by
       simp only [WFF.collapse, WFF.weight]; rw [WFF.weight_collapse _ _ φ]
   | _, _, _, _, _, _, .optx _ .ident _ _ φ => by
@@ -288,6 +290,7 @@ theorem collapse_kp4 (hF : ModalSys.Four = false) {k : ℕ} {Γ₁ Γ₂ : Ctx} 
           (WFF.collapse_mono (C.diaIn y) (C.boxIn.optIn_succ (Ctx.boxIn_wit_mk hO hX)) _ _
             _ _ θ)
     | optx hO' κ y hy φ => cases κ <;> cases k <;> rfl
+    | up hU _ _ => up_off hU
     | _ => rfl
   · rw [kp4_of_not hF (Bool.eq_false_iff.mpr hO), kp4_of_not hF (Bool.eq_false_iff.mpr hO)]
     rfl

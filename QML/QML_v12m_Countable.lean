@@ -14,6 +14,7 @@ namespace V12M
 
 deriving instance Countable for VarType
 deriving instance Countable for Root
+deriving instance Countable for UpKind
 deriving instance Countable for Step
 deriving instance Countable for VarSymb
 deriving instance Countable for NShape
@@ -173,6 +174,7 @@ noncomputable def WFF.code : {Γ : Ctx} → {d : ℕ} → WFF σ Γ d → Code
         (.node 0 (Term.code t) (WFF.code Φ))
   | _, _, .optx _ k y _ φ =>
       .node 27 (.node k.toNat (.leaf (natCode y)) (.leaf 0)) (WFF.code φ)
+  | _, _, .up _ _ φ => .node 28 (.leaf 0) (WFF.code φ)
 
 theorem Rel.code_inj : {Γ : Ctx} → {n : ℕ} → (ρ ρ' : Rel σ Γ n) → ρ.code = ρ'.code → ρ = ρ'
   | _, _, .R r, .R r', h => by
@@ -310,6 +312,11 @@ theorem WFF.code_inj {Γ : Ctx} {d : ℕ} (φ ψ : WFF σ Γ d) (h : φ.code = �
       cases WitKind.toNat_inj hk
       cases natCode_injective h₁
       rw [ih _ h₂]
+  | up _ _ φ ih =>
+      intro ψ h
+      cases ψ <;> simp only [WFF.code, Code.node.injEq, Code.leaf.injEq, Nat.reduceEqDiff,
+        false_and, true_and] at h
+      rw [ih _ h]
 
 instance (Γ : Ctx) (d : ℕ) : Countable (WFF σ Γ d) :=
   Function.Injective.countable (f := WFF.code) (fun φ ψ h => WFF.code_inj φ ψ h)

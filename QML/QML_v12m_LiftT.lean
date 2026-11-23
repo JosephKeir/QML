@@ -153,6 +153,7 @@ theorem WFF.collapse_shift_self [ModalSys.KeepOff] : ∀ {m : ℕ} {Γ₁ Γ₂ 
   | _, _, _, _, _, hs, hc, _, _, _, .optx hO _ _ _ _ =>
       -- `keepOpt` off: T and 4 leave `Opt` off
       False.elim (by rw [ModalSys.KeepOff.noOpt_of_TFour hc.hT hs.hF] at hO; cases hO)
+  | _, _, _, _, _, _, _, _, _, _, .up hU _ _ => by up_off hU
 
 end Forms
 
@@ -612,6 +613,7 @@ theorem dia_at_ren {Λ Δ : Ctx} {θ : Subst σ Δ}
                 (show Λ.diaIn y (.step u .dia) = some U from hv)).2.1]) hvd
           | box => exact hv
           | keep => exact hv
+          | up _ _ => exact hv
           | fst => exact hv
           | snd => exact hv
           | here => exact hv

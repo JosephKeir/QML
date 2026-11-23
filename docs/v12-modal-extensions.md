@@ -22551,3 +22551,33 @@ green (60 targets).
     from scratch (`single`, the coercion; clean-up list).
 * *Next:* stage 1 (`Step.up k i`, `Ctx.up` with `back`, the gated `WFF.up`).
 
+**§12.65, stage 1 built (2026-11-23, uncommitted; user: "let's continue").**  Strict build
+green (60 targets).
+* *`Step.up (k : UpKind) (i : ℕ)`*, with `UpKind := back | side | lift` (D2).
+  - A level step going up: `isProj` and `isStruct` are false, as planned.
+  - `collapse` and `shift` treat it as any level step for now.  That is wrong at its level, but
+    neither meets it before KTB or B with 4 (item 5).
+  - About 100 step matches got an `up` clause.  Mostly `up` falls through like `at` or `box`
+    (`none` in the views).  Where a proof needs it, it is ruled out by a typed path
+    (`Step.up_not_mem_of_walkTy`, `KOk.up_free`), by a pushed context (`Pushed.noup`), or by the
+    flags (`Step.OK` gains `up` only with `upOn`).
+  - `addr_cases` (GLeafInj) takes "no up step" as a hypothesis, as it already did for `at`.
+  - `Step` is no longer finite.  `CtxFin` counts paths over the structural steps instead.
+* *`Ctx.up`, the up view* (`Symbols`, end).
+  - `Ctx.upFrom Γ H`: `H`'s declarations and witnesses one level out (`upShift`, with its partial
+    inverse `upUnshift`), plus B's back entries made from `Γ` at index 0.
+  - The back entries: `n.up back 0 : A` for `n : □A` (`backTy`, gated by B), and the witness
+    `x.up back 0` with content `X` for `x : ◇X` (`backWit`, gated by B and `Opt`).
+  - Its home is `H`'s home.  The coherence fields (`wit_dia`, `at_coh`) come from `H`'s through
+    the shift (`refAll_upShift`).
+  - `Ctx.up Γ := Γ.upFrom (Γ.home.getD Ctx.empty)`.
+  - Lemmas: `upFrom_upShift`, `upFrom_wit_upShift`, `upFrom_back`, `upFrom_wit_back`, and
+    `upFrom_cases` (every declaration is a shifted home one or a back entry).
+* *`WFF.up (hU : upOn) (hh : Γ.home.isSome) : WFF σ Γ.up d → WFF σ Γ d`* (D1).
+  - The tactic `up_off h` dismisses its case: by `upOn_false` today, and by `Opt` off
+    (`opt_off`) once that goes.
+  - 95 dismissals in 57 files, inserted mechanically, mostly one line.
+  - Real clauses: `WFF.size` and `WFF.weight` (`φ`'s plus one), and `WFF.code` (tag 28) with
+    its injectivity.
+* *Next:* stage 2 (`Env.upEnv`, the truth clause, the generic rules U1-U3, B's transfer B1).
+

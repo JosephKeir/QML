@@ -1126,6 +1126,7 @@ def Proof.substEqH {σ : Signature} (hO : ModalSys.Opt = true) : {Γ : Ctx} → 
           (Proof.substEqH hO (hΓ.diaIn x) ψ)
   | _, _, _, _, hΓ, .optx hO' .arrow y hy ψ =>
       Proof.optCaseH hO hΓ hO' y hy ψ (Proof.substEqH hO (hΓ.optIn y) ψ)
+  | _, _, _, _, _, .up hU _ _ => by up_off hU
   | _, _, _, _, hΓ, .optx hO' .ident y hy ψ =>
       Proof.optCaseHT hO hΓ hO' y hy ψ (Proof.substEqH hO (hΓ.optInT y) ψ)
   | _, _, _, _, _, .here _ _ _ hO'' => fun _ _ _ _ _ _ _ _ _ _ =>

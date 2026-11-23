@@ -705,6 +705,7 @@ theorem keeps_decomp : ∀ q : List Step,
   | .snd :: q => ⟨0, _, rfl, by simp⟩
   | .box :: q => ⟨0, _, rfl, by simp⟩
   | .dia :: q => ⟨0, _, rfl, by simp⟩
+  | (.up _ _) :: q => ⟨0, _, rfl, by simp⟩
   | .here :: q => ⟨0, _, rfl, by simp⟩
   | .at :: q => ⟨0, _, rfl, by simp⟩
 
@@ -1364,6 +1365,11 @@ theorem KOk.at_free {t : GW hF M₀} {v : VarSymb} {q : List Step} (hk : KOk t v
   obtain ⟨-, U, X, -, hw⟩ := hk
   exact fun hm => Step.at_not_mem_of_walkTy hw (List.mem_cons_of_mem _ hm)
 
+theorem KOk.up_free {t : GW hF M₀} {v : VarSymb} {q : List Step} (hk : KOk t v q)
+    (k : UpKind) (i : ℕ) : Step.up k i ∉ q := by
+  obtain ⟨-, U, X, -, hw⟩ := hk
+  exact fun hm => Step.up_not_mem_of_walkTy hw k i (List.mem_cons_of_mem _ hm)
+
 /-- ⭐**A typed kept address's members along `c :: P` are its translation's members along
     `P`**, whatever keeps come first. -/
 theorem gMem_step (hT : ModalSys.T = true) (hM₀ : Theory.IsMCS M₀) {t : GW hF M₀} {v : VarSymb}
@@ -1795,6 +1801,7 @@ theorem gMem_shift (hT : ModalSys.T = true) (hM₀ : Theory.IsMCS M₀) (i : ℕ
           | here => cases hs
           | «at» => cases hs
           | box => exact (kOk_no_box hT hk).elim
+          | up k i => exact absurd (List.mem_append_right q₀ List.mem_cons_self) (hk.up_free k i)
           | dia =>
               rw [show (v.ext q₀).ext (Step.dia :: Step.shiftAt i r) =
                   (VarSymb.step (v.ext q₀) .dia).ext (Step.shiftAt i r) from rfl,
@@ -1953,6 +1960,7 @@ theorem gMem_del (hT : ModalSys.T = true) (hM₀ : Theory.IsMCS M₀) (i : ℕ) 
           | here => cases hs
           | «at» => cases hs
           | box => exact (kOk_no_box hT hk).elim
+          | up k i => exact absurd (List.mem_append_right q₀ List.mem_cons_self) (hk.up_free k i)
           | dia =>
               rw [show (v.ext q₀).ext (Step.dia :: delLvl i r) =
                   (VarSymb.step (v.ext q₀) .dia).ext (delLvl i r) from rfl,
@@ -2035,6 +2043,7 @@ theorem gMem_app (hT : ModalSys.T = true) (hM₀ : Theory.IsMCS M₀) (m : ℕ) 
           | here => cases hs
           | «at» => cases hs
           | box => exact (kOk_no_box hT hk).elim
+          | up k i => exact absurd (List.mem_append_right q₀ List.mem_cons_self) (hk.up_free k i)
           | dia =>
               rw [show (v.ext q₀).ext (Step.dia :: (r ++ [.keep])) =
                   (VarSymb.step (v.ext q₀) .dia).ext (r ++ [.keep]) from rfl,
@@ -2317,6 +2326,9 @@ theorem lvlStep_keep_of_wf (hko : ModalSys.keepOnly = true) {lw : List Bool} {p 
   | box => exact absurd (List.mem_append_right A List.mem_cons_self) hnb
   | dia => exact absurd rfl hd
   | keep => rfl
+  | up k i =>
+      exact absurd (List.mem_append_right A List.mem_cons_self)
+        (Step.up_not_mem_of_walkTy hw k i)
 
 /-- ⭐**Naturality: collapsing a `□` level.** -/
 theorem gKeep_collapseAt (hT : ModalSys.T = true) (hM₀ : Theory.IsMCS M₀) {s : GW hF M₀}
@@ -2430,6 +2442,7 @@ theorem gMem_wf (hT : ModalSys.T = true) (hM₀ : Theory.IsMCS M₀) (m : ℕ) :
         | here => cases hs
         | «at» => cases hs
         | box => exact (kOk_no_box hT hk).elim
+        | up k i => exact absurd (List.mem_append_right q₀ List.mem_cons_self) (hk.up_free k i)
         | dia =>
             rw [show (v.ext q₀).ext (Step.dia :: r) = (VarSymb.step (v.ext q₀) .dia).ext r
               from rfl, gLab_dia _ hpre]

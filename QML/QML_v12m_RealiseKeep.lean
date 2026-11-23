@@ -137,6 +137,7 @@ theorem WFF.collapse_shift_same [ModalSys.KeepOff] : ∀ {m : ℕ} {Γ₁ Γ₂ 
   | _, _, _, _, _, hs, hc, _, _, _, _, .optx hO _ _ _ _ =>
       -- `keepOpt` off: T and 4 leave `Opt` off
       False.elim (by rw [ModalSys.KeepOff.noOpt_of_TFour hc.hT hs.hF] at hO; cases hO)
+  | _, _, _, _, _, _, _, _, _, _, _, .up hU _ _ => by up_off hU
 
 end CollapseShift
 

@@ -258,6 +258,7 @@ theorem Sim.proj_step {U T : VarType} {s : Step} {e e' : SubE σ Δ} (h : Sim U 
   | box => cases hs
   | dia => cases hs
   | keep => cases hs
+  | up _ _ => cases hs
   | «at» => cases hs
   | here =>
       cases U <;> try cases hst
@@ -840,6 +841,7 @@ theorem WFF.subst_congr : {ι ι' : VarSymb → VarSymb} → {Γ Δ : Ctx} → {
           have hv' : (θ'.wit y).isVal = false := hsw.isVal ▸ hv₀
           rw [WFF.subst_optx_absent _ _ _ _ _ _ hO y _ φ hwt₀ hv₀,
             WFF.subst_optx_absent _ _ _ _ _ _ hO y _ φ hwt' hv']
+  | _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, .up hU _ _ => by up_off hU
   | ι, ι', Γ, Δ, _, d', θ, θ', hθ, hθ', hc, hc', hΓ, hΔ, hs, .optx hO .ident y hy φ => by
       obtain ⟨X, hX⟩ := hy
       have hr := (Ctx.witT_spec hX).2.2

@@ -412,6 +412,7 @@ theorem ogtruth_lt :
           obtain ⟨X, h⟩ := hy
           exact absurd (show (ctxOfE (glat s i)).wit y = some X from h)
             (by rw [ctxOfE_noWit]; exact nofun)
+      | up hU _ _ => up_off hU
       | and φ ψ =>
           have h₁ : φ.size < n := by simp only [WFF.size] at hφ; omega
           have h₂ : ψ.size < n := by simp only [WFF.size] at hφ; omega

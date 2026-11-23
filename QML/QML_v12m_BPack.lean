@@ -278,7 +278,7 @@ theorem at_enc_tupB [ModalSys.NoFour] {l : List VarType} (θ : Subst σ (ctxOf l
                   rw [encStep_here hT]
                   rfl
               | _ => cases hu'
-          | _ => exact absurd hproj (by decide)
+          | _ => first | exact absurd hproj (by decide) | cases hproj
 
 /-- `at_item_of_tupB` from any base. -/
 theorem at_item_of_tupB_base [ModalSys.NoFour] {Γ : Ctx} (θ : Subst σ Γ.boxIn) (b : VarSymb)

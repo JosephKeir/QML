@@ -169,6 +169,7 @@ theorem projs_kcTup {Γ Ω : Ctx} (hT : ModalSys.T = false) (g : VarSymb → Var
       | box => exact absurd (hp .box (by simp)) (by decide)
       | dia => exact absurd (hp .dia (by simp)) (by decide)
       | keep => exact absurd (hp .keep (by simp)) (by decide)
+      | up k i => exact nomatch hp (.up k i) (by simp)
       | «at» => exact absurd (hp .at (by simp)) (by decide)
 
 theorem projs_lcTm {Γ : Ctx} (hT : ModalSys.T = false) (hb : ModalSys.keepOnly = false) :
@@ -196,6 +197,7 @@ theorem projs_lcTm {Γ : Ctx} (hT : ModalSys.T = false) (hb : ModalSys.keepOnly 
       | box => exact absurd (hp .box (by simp)) (by decide)
       | dia => exact absurd (hp .dia (by simp)) (by decide)
       | keep => exact absurd (hp .keep (by simp)) (by decide)
+      | up k i => exact nomatch hp (.up k i) (by simp)
       | «at» => exact absurd (hp .at (by simp)) (by decide)
 
 /-! ## The abstraction -/
@@ -227,6 +229,7 @@ theorem gpairF_old {c : ℕ} {u : VarSymb} (h : ¬ u.rt = .free c) :
     ∀ s : Step, gpairF c (.step u s) = .step u s
   | .box => if_neg h
   | .keep => if_neg h
+  | (.up _ _) => rfl
   | .fst => rfl
   | .snd => rfl
   | .dia => rfl
@@ -245,6 +248,7 @@ theorem gloopF_old {f : VarSymb → LEnt σ} {c z : ℕ} {u : VarSymb} (h : ¬ u
     ∀ s : Step, gloopF f c z (.step u s) = f (.step u s)
   | .box => if_neg h
   | .keep => if_neg h
+  | (.up _ _) => rfl
   | .fst => rfl
   | .snd => rfl
   | .dia => rfl
@@ -295,6 +299,7 @@ theorem itemOk_gpairF (hT : ModalSys.T = false) (A : VarType) (l : List Entry) :
         rw [gpairF_keep hrt, Ctx.ref_ext_ppath _ _ _ hup, Ctx.ref_fst_of hr]
         exact walk_kc hT A _ hup hwalk hk
     | dia => cases hv'
+    | up _ _ => cases hv'
     | fst => cases hl
     | snd => cases hl
     | here => cases hl
@@ -334,6 +339,7 @@ theorem entOk_gloopF (hT : ModalSys.T = false) {A : VarType} {cl l : List Entry}
         rw [gloopF_keep hrt]
         exact (ctxOfE_le_append [.decl (VarType.lc A)] l).ref (hle.ref hU)
     | dia => cases hv'
+    | up _ _ => cases hv'
     | fst => cases hl
     | snd => cases hl
     | here => cases hl
@@ -423,6 +429,7 @@ theorem instantiate_gpairAbs (hF : ModalSys.Four = true) (hT : ModalSys.T = fals
         rw [projs_kcTup hT _ _ _ _ _ _ hup hwalk hk hr]
         exact SubE.Sim.ren_eta_of (by rw [ext_of_new hrt]) hr
     | dia => cases hv'
+    | up _ _ => cases hv'
     | fst => cases hl
     | snd => cases hl
     | here => cases hl
@@ -809,6 +816,7 @@ theorem gloopArrow_eq (hT : ModalSys.T = false) {A : VarType} {cl l : List Entry
         rw [projs_kcTup hT _ _ _ _ _ _ hup hwalk hk hr]
         exact SubE.Sim.ren_eta_of (ext_of_new hrt) hr
     | dia => cases hv'
+    | up _ _ => cases hv'
     | fst => cases hl
     | snd => cases hl
     | here => cases hl
@@ -864,6 +872,7 @@ theorem box_shift_ren (hF : ModalSys.Four = true) (hb : ModalSys.keepOnly = fals
       rw [VarSymb.shift_level_zero rfl, Subst.box_at_keep, he _ _ hv]
       exact .refl _
   | dia => cases hv
+  | up _ _ => cases hv
   | fst => cases hl
   | snd => cases hl
   | here => cases hl
@@ -1041,6 +1050,7 @@ theorem gloopF_inr {f : VarSymb → LEnt σ} {c z : ℕ} {v : VarSymb} {e : LTer
             rw [gloopF_keep hrt] at h
             cases h
         | dia => exact h
+        | up _ _ => exact h
         | fst => exact h
         | snd => exact h
         | here => exact h

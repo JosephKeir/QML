@@ -353,6 +353,7 @@ theorem WFF.subst_id {σ : Signature} : {Δ : Ctx} → {d : ℕ} → (hθ : Subs
       refine (WFF.subst_congr _ (Subst.idS σ (Δ.optIn y)) _ Subst.ok_idS _ Subst.coh_idS
         (hΔ.optIn y) (hΔ.optIn y) (Subst.sim_optIn_idS y) _).trans ?_
       exact WFF.subst_id Subst.ok_idS Subst.coh_idS (hΔ.optIn y) _
+  | _, _, _, _, _, .up hU _ _ => by up_off hU
   | Δ, _, _, _, hΔ, .optx hO .ident y _ φ => by
       refine congrArg (WFF.optx hO .ident y _) ?_
       refine (WFF.subst_congr _ (Subst.idS σ (Δ.optInT y)) _ Subst.ok_idS _ Subst.coh_idS

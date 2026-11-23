@@ -667,6 +667,7 @@ theorem sat_shift : ∀ {k : ℕ} {Γ₁ Γ₂ : Ctx} {h : Ctx.Shifts k Γ₁ Γ
         have hd₂ : (env₂.wit (y.shiftW k) X (h.wit y X hy₀)).Dom := by rw [← he]; exact hd₁
         exact ⟨X, h.wit y X hy₀, hd₂,
           (sat_shift (hs.optIn y) (hag.optPush hO hy₀ hd₁ hd₂) φ).mpr hsat⟩
+  | _, _, _, _, _, _, _, _, _, _, .up hU _ _ => by up_off hU
   | k, _, _, h, _, _, env₁, env₂, hs, hag, .optx hO .ident y hy φ => by
       -- T + 4 with `Opt` (docs §12.53, 4b): the identity contents agree across the shift
       obtain ⟨X₀, hy₀⟩ := hy

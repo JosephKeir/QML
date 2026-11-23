@@ -262,6 +262,17 @@ theorem ModalSys.upOn_false [ModalSys] : ModalSys.upOn = false := by
   · simp [ModalSys.upOn, hB]
   · simp [ModalSys.upOn, ModalSys.noOpt_of_B hB]
 
+theorem ModalSys.upOn_ne_of_noOpt [ModalSys] (hO : ModalSys.Opt = false) :
+    ModalSys.upOn ≠ true := by
+  simp [ModalSys.upOn, hO]
+
+/-- **`⇑` is off**: dismiss a `WFF.up` case by its gate `h`.  By `upOn_false` for now; once B
+    with `Opt` is admitted (§12.65 stage 4), by `Opt` being off (`opt_off`) or other scope
+    assumptions. -/
+macro "up_off" h:term : tactic => `(tactic| first
+  | exact absurd $h (by rw [ModalSys.upOn_false]; decide)
+  | exact absurd $h (ModalSys.upOn_ne_of_noOpt (by opt_off)))
+
 theorem ModalSys.keepOpt_flags [ModalSys] (hk : ModalSys.keepOpt = true) :
     ModalSys.keepOnly = true ∧ ModalSys.Opt = true := by
   simpa [ModalSys.keepOpt] using hk
@@ -374,6 +385,15 @@ inductive VarType where
   | VTypeDia (A : VarType)
 deriving DecidableEq
 
+/-- What made an entry of `⇑`'s view (docs §12.65): B's back values and back witnesses (`back`),
+    5's side witnesses without 4 (`side`), strong 4's preimages (`lift`).  All three exist from the
+    start, so the later axioms add no step. -/
+inductive UpKind where
+  | back
+  | side
+  | lift
+deriving DecidableEq
+
 inductive Step where
   | fst
   | snd
@@ -389,6 +409,12 @@ inductive Step where
       so `Ctx.ref` reads it from the declarations (`Step.isStruct`).  The collapse sends `y.dia`
       to `y.at` (docs §12.24–12.25). -/
   | at
+  /-- `⇑`'s entries (docs §12.65): `n.up k i` is the entry of kind `k` made from `n` by the up
+      view `i` levels out (de Bruijn: an up view shifts its home's indices by one, and its own
+      entries have index 0).  A level step going **up**: neither a projection nor structural, so
+      `Ctx.ref` reads it from the declarations.  `collapse` and `shift` do not treat it yet: they
+      never meet it before KTB or B with 4 (§12.65 item 5). -/
+  | up (k : UpKind) (i : ℕ)
 deriving DecidableEq
 
 /-- Projection steps stay at the current level; the others are level steps. -/
@@ -608,6 +634,7 @@ theorem VarSymb.refAll_congr {f g : VarSymb → Option VarType} {r : Root}
         | box => rfl
         | dia => rfl
         | keep => rfl
+        | up _ _ => rfl
 
 /-- Declaring more keeps what an address reaches. -/
 theorem VarSymb.refAll_mono {f g : VarSymb → Option VarType}
@@ -1603,6 +1630,7 @@ theorem SlotsFrom.boxIn {Γ : Ctx} {d : ℕ} (h : Γ.SlotsFrom d) : Γ.boxIn.Slo
   | .step _ .dia => rfl
   | .step _ .here => rfl
   | .step _ .at => rfl
+  | .step _ (.up _ _) => rfl
 
 theorem SlotsFrom.diaIn {Γ : Ctx} {d : ℕ} (h : Γ.SlotsFrom d) (x : VarSymb) :
     (Γ.diaIn x).SlotsFrom d := by
@@ -1625,6 +1653,7 @@ theorem SlotsFrom.diaIn {Γ : Ctx} {d : ℕ} (h : Γ.SlotsFrom d) (x : VarSymb) 
   | .step _ .fst => rfl
   | .step _ .snd => rfl
   | .step _ .here => rfl
+  | .step _ (.up _ _) => rfl
 
 theorem RootFresh.boxIn {Γ : Ctx} {r : Root} (h : Γ.RootFresh r) : Γ.boxIn.RootFresh r := by
   refine ⟨fun v hv => ?_, fun y hy => ?_⟩
@@ -1643,6 +1672,7 @@ theorem RootFresh.boxIn {Γ : Ctx} {r : Root} (h : Γ.RootFresh r) : Γ.boxIn.Ro
   | .step _ .dia => rfl
   | .step _ .here => rfl
   | .step _ .at => rfl
+  | .step _ (.up _ _) => rfl
 
 theorem RootFresh.diaIn {Γ : Ctx} {r : Root} (h : Γ.RootFresh r) (x : VarSymb) :
     (Γ.diaIn x).RootFresh r := by
@@ -1664,6 +1694,7 @@ theorem RootFresh.diaIn {Γ : Ctx} {r : Root} (h : Γ.RootFresh r) (x : VarSymb)
   | .step _ .fst => rfl
   | .step _ .snd => rfl
   | .step _ .here => rfl
+  | .step _ (.up _ _) => rfl
 
 instance {Γ : Ctx} [h : Γ.NoSlots] : Γ.boxIn.NoSlots := ⟨h.slots.boxIn⟩
 
@@ -2191,6 +2222,258 @@ theorem le_diaIn_optInK_boxWit {Γ : Ctx} (hO : ModalSys.Opt = true) {x : VarSym
   · exact le_diaIn_optInT hk Γ x
   · obtain ⟨X, hX⟩ := hx
     exact le_diaIn_boxIn_optIn hO hX (Bool.eq_false_iff.mpr hk)
+
+end Ctx
+
+/-! ## `⇑`'s view (docs §12.65)
+
+The context `⇑` reads from `Γ`, entered from its home `H`: `H` with every up index shifted by one
+(de Bruijn, (D5)), plus the entries the generators make from `Γ`'s items at index 0.  Only B's
+generator exists so far: a necessary object `n : □A` gives `n.up back 0 : A`, the object at home
+along the way back, and with `Opt` a possible object `x : ◇X` gives the witness `x.up back 0` with
+content type `X`. -/
+
+/-- One more level out: an up step's index goes up by one, every other step is kept. -/
+def Step.upShift : Step → Step
+  | .up k i => .up k (i + 1)
+  | s => s
+
+/-- The partial inverse: an up step of index 0 has none. -/
+def Step.upUnshift : Step → Option Step
+  | .up _ 0 => none
+  | .up k (i + 1) => some (.up k i)
+  | s => some s
+
+theorem Step.upUnshift_upShift : ∀ s : Step, s.upShift.upUnshift = some s
+  | .up _ _ => rfl
+  | .fst => rfl
+  | .snd => rfl
+  | .box => rfl
+  | .dia => rfl
+  | .here => rfl
+  | .keep => rfl
+  | .at => rfl
+
+theorem Step.eq_upShift_of_upUnshift : ∀ {s s' : Step}, s.upUnshift = some s' → s = s'.upShift
+  | .up _ 0, _, h => nomatch h
+  | .up _ (_ + 1), _, h => by cases h; rfl
+  | .fst, _, h => by cases h; rfl
+  | .snd, _, h => by cases h; rfl
+  | .box, _, h => by cases h; rfl
+  | .dia, _, h => by cases h; rfl
+  | .here, _, h => by cases h; rfl
+  | .keep, _, h => by cases h; rfl
+  | .at, _, h => by cases h; rfl
+
+theorem Step.isStruct_upShift : ∀ s : Step, s.upShift.isStruct = s.isStruct
+  | .up _ _ => rfl
+  | .fst => rfl
+  | .snd => rfl
+  | .box => rfl
+  | .dia => rfl
+  | .here => rfl
+  | .keep => rfl
+  | .at => rfl
+
+theorem Step.pstep_upShift (A : VarType) : ∀ s : Step, A.pstep s.upShift = A.pstep s
+  | .up _ _ => by cases A <;> rfl
+  | .fst => rfl
+  | .snd => rfl
+  | .box => rfl
+  | .dia => rfl
+  | .here => rfl
+  | .keep => rfl
+  | .at => rfl
+
+namespace VarSymb
+
+/-- Every up index one more (docs §12.65, (D5)). -/
+def upShift : VarSymb → VarSymb
+  | root r => root r
+  | step v s => step v.upShift s.upShift
+
+/-- The partial inverse: none when an up index is 0. -/
+def upUnshift : VarSymb → Option VarSymb
+  | root r => some (root r)
+  | step v s => v.upUnshift.bind fun v' => s.upUnshift.map (step v')
+
+theorem upUnshift_upShift : ∀ v : VarSymb, v.upShift.upUnshift = some v
+  | root _ => rfl
+  | step v s => by
+      simp only [upShift, upUnshift, upUnshift_upShift v, Step.upUnshift_upShift, Option.bind_some,
+        Option.map_some]
+
+theorem eq_upShift_of_upUnshift : ∀ {v v' : VarSymb}, v.upUnshift = some v' → v = v'.upShift
+  | root _, _, h => by cases h; rfl
+  | step v s, v', h => by
+      simp only [upUnshift] at h
+      cases hv : v.upUnshift with
+      | none => rw [hv] at h; cases h
+      | some u =>
+          cases hs : s.upUnshift with
+          | none => rw [hv] at h; simp [hs] at h
+          | some s' =>
+              rw [hv] at h
+              simp only [hs, Option.bind_some, Option.map_some, Option.some.injEq] at h
+              subst h
+              rw [eq_upShift_of_upUnshift hv, Step.eq_upShift_of_upUnshift hs]
+              rfl
+
+theorem upShift_injective {v w : VarSymb} (h : v.upShift = w.upShift) : v = w := by
+  have := congrArg upUnshift h
+  rwa [upUnshift_upShift, upUnshift_upShift, Option.some.injEq] at this
+
+/-- B's back entry: `n.up back 0` is the one made from `n`. -/
+def backOf : VarSymb → Option VarSymb
+  | step n (.up .back 0) => some n
+  | _ => none
+
+theorem backOf_upShift : ∀ v : VarSymb, v.upShift.backOf = none
+  | root _ => rfl
+  | step _ (.up k _) => by cases k <;> rfl
+  | step _ .fst => rfl
+  | step _ .snd => rfl
+  | step _ .box => rfl
+  | step _ .dia => rfl
+  | step _ .here => rfl
+  | step _ .keep => rfl
+  | step _ .at => rfl
+
+theorem upUnshift_of_backOf {v n : VarSymb} (h : v.backOf = some n) : v.upUnshift = none := by
+  match v, h with
+  | step n (.up .back 0), _ =>
+      simp only [upUnshift, Step.upUnshift]
+      cases n.upUnshift <;> rfl
+
+/-- The type an unshifted address reaches through the shifted declarations. -/
+theorem refAll_upShift {f g : VarSymb → Option VarType}
+    (hfg : ∀ v, v.lastProj = false → f v.upShift = g v) :
+    ∀ v : VarSymb, refAll f v.upShift = refAll g v
+  | root r => hfg (root r) rfl
+  | step v s => by
+      by_cases hs : s.isStruct = true
+      · simp only [upShift, refAll, Step.isStruct_upShift, if_pos hs, refAll_upShift hfg v]
+        cases refAll g v with
+        | none => rfl
+        | some A => exact Step.pstep_upShift A s
+      · simp only [upShift, refAll, Step.isStruct_upShift, if_neg hs]
+        exact hfg (step v s) (by simpa [lastProj] using hs)
+
+end VarSymb
+
+namespace Ctx
+
+/-- B's back value of an address: `A` where `n : □A` is reachable. -/
+def backTy (Γ : Ctx) (n : VarSymb) : Option VarType :=
+  if ModalSys.B then
+    match Γ.ref n with
+    | some (.VTypeBox A) => some A
+    | _ => none
+  else none
+
+/-- B's back witness of an address, with `Opt`: content type `X` where `x : ◇X` is reachable. -/
+def backWit (Γ : Ctx) (x : VarSymb) : Option VarType :=
+  if ModalSys.B ∧ ModalSys.Opt then
+    match Γ.ref x with
+    | some (.VTypeDia X) => some X
+    | _ => none
+  else none
+
+/-- ⭐**`⇑`'s view from `Γ`, entered from `H`** (docs §12.65): `H` one level out (`upShift`),
+    plus the back entries made from `Γ`. -/
+def upFrom (Γ H : Ctx) : Ctx where
+  ty v :=
+    match v.backOf with
+    | some n => Γ.backTy n
+    | none => v.upUnshift.bind H.ty
+  wit v :=
+    match v.backOf with
+    | some x => Γ.backWit x
+    | none => v.upUnshift.bind H.wit
+  home := H.home
+  wit_dia y X h := by
+    have hb : (VarSymb.step y .dia).backOf = none := rfl
+    simp only [hb]
+    cases hy : y.backOf with
+    | some x =>
+        left
+        have := VarSymb.upUnshift_of_backOf hy
+        simp [VarSymb.upUnshift, this]
+    | none =>
+        simp only [hy] at h
+        cases hu : y.upUnshift with
+        | none => rw [hu] at h; cases h
+        | some y' =>
+            rw [hu, Option.bind_some] at h
+            have e : (VarSymb.step y .dia).upUnshift = some (.step y' .dia) := by
+              simp [VarSymb.upUnshift, hu, Step.upUnshift]
+            rw [e, Option.bind_some]
+            exact H.wit_dia y' X h
+  at_coh y T h := by
+    have hb : (VarSymb.step y .at).backOf = none := rfl
+    simp only [hb] at h
+    cases hu : y.upUnshift with
+    | none =>
+        have e : (VarSymb.step y .at).upUnshift = none := by simp [VarSymb.upUnshift, hu]
+        rw [e] at h; cases h
+    | some y' =>
+        have e : (VarSymb.step y .at).upUnshift = some (.step y' .at) := by
+          simp [VarSymb.upUnshift, hu, Step.upUnshift]
+        rw [e, Option.bind_some] at h
+        rw [VarSymb.eq_upShift_of_upUnshift hu]
+        refine (VarSymb.refAll_upShift (g := H.ty) (fun v _ => ?_) y').trans (H.at_coh y' T h)
+        simp only [VarSymb.backOf_upShift, VarSymb.upUnshift_upShift, Option.bind_some]
+
+/-- ⭐**`⇑`'s view** (docs §12.65): from `Γ`'s home.  A context with no home has an empty one
+    (`WFF.up` asks for a home, so nothing reads it). -/
+def up (Γ : Ctx) : Ctx := Γ.upFrom (Γ.home.getD Ctx.empty)
+
+theorem up_home (Γ : Ctx) : Γ.up.home = (Γ.home.getD Ctx.empty).home := rfl
+
+/-- The home's declarations, one level out. -/
+theorem upFrom_upShift (Γ H : Ctx) (v : VarSymb) : Γ.upFrom H v.upShift = H v := by
+  change (match v.upShift.backOf with
+    | some n => Γ.backTy n
+    | none => v.upShift.upUnshift.bind H.ty) = H.ty v
+  rw [VarSymb.backOf_upShift, VarSymb.upUnshift_upShift, Option.bind_some]
+
+theorem upFrom_wit_upShift (Γ H : Ctx) (v : VarSymb) :
+    (Γ.upFrom H).wit v.upShift = H.wit v := by
+  change (match v.upShift.backOf with
+    | some n => Γ.backWit n
+    | none => v.upShift.upUnshift.bind H.wit) = H.wit v
+  rw [VarSymb.backOf_upShift, VarSymb.upUnshift_upShift, Option.bind_some]
+
+/-- B's back values. -/
+theorem upFrom_back (Γ H : Ctx) (n : VarSymb) :
+    Γ.upFrom H (.step n (.up .back 0)) = Γ.backTy n := rfl
+
+/-- B's back witnesses. -/
+theorem upFrom_wit_back (Γ H : Ctx) (x : VarSymb) :
+    (Γ.upFrom H).wit (.step x (.up .back 0)) = Γ.backWit x := rfl
+
+/-- Every declaration of the up view is a home declaration shifted, or a back entry. -/
+theorem upFrom_cases {Γ H : Ctx} {v : VarSymb} {T : VarType} (h : Γ.upFrom H v = some T) :
+    (∃ v', v = v'.upShift ∧ H v' = some T) ∨
+      (∃ n, v = .step n (.up .back 0) ∧ Γ.backTy n = some T) := by
+  change (match v.backOf with
+    | some n => Γ.backTy n
+    | none => v.upUnshift.bind H.ty) = some T at h
+  cases hb : v.backOf with
+  | some n =>
+      rw [hb] at h
+      right
+      refine ⟨n, ?_, h⟩
+      match v, hb with
+      | .step n (.up .back 0), rfl => rfl
+  | none =>
+      rw [hb] at h
+      left
+      cases hu : v.upUnshift with
+      | none => rw [hu] at h; cases h
+      | some v' =>
+          rw [hu, Option.bind_some] at h
+          exact ⟨v', VarSymb.eq_upShift_of_upUnshift hu, h⟩
 
 end Ctx
 

@@ -686,6 +686,7 @@ theorem typeStep_level_keepable {T U : VarType} {s : Step} (hs : s.isProj = fals
   | snd => cases hs
   | here => cases hs
   | «at» => cases hs
+  | up _ _ => cases T <;> cases h
   | box =>
       change (if ModalSys.keepOnly = true then none else T.step .box) = some U at h
       split at h
@@ -818,6 +819,7 @@ theorem walkTy_collapseAt (hT : ModalSys.T = true) : ∀ (i : ℕ) (lw q : List 
               | «at» => cases hs'
               | dia => exact absurd rfl hd
               | keep => exact absurd rfl hk
+              | up _ _ => cases T <;> cases hw
               | box =>
                   change (if ModalSys.keepOnly = true then none else T.step .box).bind
                     (fun V => walkTy V p) = some U at hw

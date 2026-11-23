@@ -388,6 +388,7 @@ def WFF.readNames {σ : Signature} {ν : VarSymb → Option VarSymb}
   | k, _, _, _, h, hs, .optx hO .arrow y hy φ =>
       .optx hO .arrow (y.readNamesW ν k) (hy.imp fun _ hX => h.wit y _ hX)
         (WFF.readNames hν (hy.elim fun _ hX => h.optIn hX) (hs.optIn y) φ)
+  | _, _, _, _, _, _, .up hU _ _ => by up_off hU
   | k, _, _, _, h, hs, .optx hO .ident y hy φ =>
       .optx hO .ident (y.readNames ν k) (hy.imp fun _ hX => h.witT hX)
         (WFF.readNames hν (hy.elim fun _ hX => h.optInT hX) (hs.optInT y) φ)

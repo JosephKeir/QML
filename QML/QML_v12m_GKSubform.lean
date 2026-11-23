@@ -128,6 +128,7 @@ theorem WFF.weight_mono' : ∀ {Γ Γ' : Ctx} {d : ℕ} (h : Γ.Le Γ') (φ : WF
       simp only [WFF.mono, WFF.weight]; rw [WFF.weight_mono' _ Φ]
   | _, _, _, _, .optx _ .arrow _ _ φ => by
       simp only [WFF.mono, WFF.weight]; rw [WFF.weight_mono' _ φ]
+  | _, _, _, _, .up hU _ _ => by up_off hU
   | _, _, _, _, .optx _ .ident _ _ φ => by
       simp only [WFF.mono, WFF.weight]; rw [WFF.weight_mono' _ φ]
 

@@ -525,6 +525,7 @@ theorem ident_aux : ∀ (w : ℕ) {Γ : Ctx} [Γ.Presented] (φ : WFF σ Γ 0) {
             List.mem_cons_self List.mem_cons_self
           exact ⟨_, .optL hO κ y hy hΔ (.reopenR (χ := ψ) hO κ y (Ctx.opened_optInK hy)
             (List.mem_map_of_mem hΘ) e)⟩
+      | up hU _ _ => up_off hU
 
 theorem ident {Γ : Ctx} [Γ.Presented] (φ : WFF σ Γ 0) {Δ Θ : List (WFF σ Γ 0)} (hΔ : φ ∈ Δ)
     (hΘ : φ ∈ Θ) : ∃ n, GK σ n Γ Δ Θ :=
@@ -800,6 +801,7 @@ theorem replaceGen {Γ₀ : Ctx} {d : ℕ} (φ : WFF σ Γ₀ d) :
             List.mem_cons_self
           exact ⟨_, .optL hO .arrow (ι y) hy' hφ₁ (.reopenR hO .arrow (ι y)
             (Ctx.opened_optInK hy') (List.mem_map_of_mem hφ₂) e)⟩
+  | up hU _ _ _ => up_off hU
 
 /-- ⭐**Replacement**: `t = s, s = t, φ(t) ⇒ φ(s)`, for every formula `φ` with a base-type slot —
     ND's `eq_elim`. -/

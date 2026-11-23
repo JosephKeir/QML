@@ -461,6 +461,59 @@ theorem Pushed.noat {s : GW hF M₀} {i : ℕ} {Δ : Ctx} {ρ : GEnv hF M₀ Δ 
       | .step _ .snd, hv => cases hv
       | .step _ .here, hv => cases hv
 
+/-- No reachable address of a pushed context has an up step: no view declares one. -/
+theorem Pushed.noup {s : GW hF M₀} {i : ℕ} {Δ : Ctx} {ρ : GEnv hF M₀ Δ s} {j : ℕ}
+    (hP : Pushed hF M₀ s i Δ ρ j) :
+    ∀ (y : VarSymb) {T : VarType}, Δ.ref y = some T → ∀ k n, Step.up k n ∉ y.path := by
+  have hp : ∀ (v : VarSymb) (st : Step), st.isStruct = true →
+      (∀ k n, Step.up k n ∉ v.path) → ∀ k n, Step.up k n ∉ (VarSymb.step v st).path :=
+    fun v st hs hv k n h => by
+      change Step.up k n ∈ v.path ++ [st] at h
+      rcases List.mem_append.mp h with h | h
+      · exact hv k n h
+      · rw [← List.mem_singleton.mp h] at hs
+        cases hs
+  have hl : ∀ {u : VarSymb} {st : Step}, (∀ k n, st ≠ .up k n) →
+      (∀ k n, Step.up k n ∉ u.path) → ∀ k n, Step.up k n ∉ (VarSymb.step u st).path :=
+    fun hst hu k n h => by
+      change Step.up k n ∈ _ ++ [_] at h
+      rcases List.mem_append.mp h with h | h
+      · exact hu k n h
+      · exact hst k n (List.mem_singleton.mp h).symm
+  induction hP with
+  | base =>
+      refine ref_induct (fun v T _ hv => ?_) hp
+      obtain ⟨r, rfl, -⟩ := ctxOfE_decl hv
+      exact fun _ _ => List.not_mem_nil
+  | @box Δ ρ j hP ih =>
+      refine ref_induct (fun v T _ hv => ?_) hp
+      match v, hv with
+      | .step u .keep, hv => exact hl (fun _ _ => nofun) (ih u (Ctx.boxIn_keep hv).2.1)
+      | .step u .box, hv => exact hl (fun _ _ => nofun) (ih u (Ctx.boxIn_box hv).2)
+      | .root _, hv => cases hv
+      | .step _ .fst, hv => cases hv
+      | .step _ .snd, hv => cases hv
+      | .step _ .dia, hv => cases hv
+      | .step _ .here, hv => cases hv
+      | .step _ .at, hv => cases hv
+  | @dia Δ ρ j x X hx hP ih =>
+      refine ref_induct (fun v T _ hv => ?_) hp
+      match v, hv with
+      | .step u .dia, hv =>
+          obtain ⟨rfl, -⟩ := Ctx.diaIn_dia_inv hv
+          exact hl (fun _ _ => nofun) (ih u hx)
+      | .step u .keep, hv =>
+          exact hl (fun _ _ => nofun) (ih u (Ctx.boxIn_keep (Γ := Δ) hv).2.1)
+      | .step u .box, hv => exact hl (fun _ _ => nofun) (ih u (Ctx.boxIn_box (Γ := Δ) hv).2)
+      | .step _ .at, hv =>
+          have := (Ctx.diaIn_at hv).1
+          rw [show ModalSys.keepOpt = false by keepopt_off] at this
+          cases this
+      | .root _, hv => cases hv
+      | .step _ .fst, hv => cases hv
+      | .step _ .snd, hv => cases hv
+      | .step _ .here, hv => cases hv
+
 /-- ⭐**The keep-first part of a pushed environment is a chain of views from the `□` view**: the
     canonical environment pushed along it agrees with the pushed one, and declares every
     keep-first address. -/
@@ -509,16 +562,18 @@ theorem Pushed.kpart {s : GW hF M₀} {i : ℕ} {Δ : Ctx} {ρ : GEnv hF M₀ Δ
 omit [ModalSys] in
 /-- An address without `box` steps is level-free, root-level, or keep-first. -/
 theorem addr_cases : ∀ (y : VarSymb), Step.box ∉ y.path → Step.at ∉ y.path →
+    (∀ k n, Step.up k n ∉ y.path) →
     PPath y.path ∨ (∃ (pre : VarSymb) (q : List Step), PPath pre.path ∧
       y = pre.ext (.dia :: q)) ∨ KF y
-  | .root _, _, _ => Or.inl fun _ h => by cases h
-  | .step v st, hb, hat => by
+  | .root _, _, _, _ => Or.inl fun _ h => by cases h
+  | .step v st, hb, hat, hu => by
       have hb' : Step.box ∉ v.path := fun h => hb (List.mem_append_left _ h)
       have hat' : Step.at ∉ v.path := fun h => hat (List.mem_append_left _ h)
+      have hu' : ∀ k n, Step.up k n ∉ v.path := fun k n h => hu k n (List.mem_append_left _ h)
       have hst : st ≠ .at := fun e => hat (by
         subst e
         exact List.mem_append_right _ (List.mem_singleton_self _))
-      rcases addr_cases v hb' hat' with hv | ⟨pre, q, hpre, rfl⟩ | hv
+      rcases addr_cases v hb' hat' hu' with hv | ⟨pre, q, hpre, rfl⟩ | hv
       · by_cases hs : st.isProj = true
         · refine Or.inl fun t ht => ?_
           rcases List.mem_append.mp ht with ht | ht
@@ -529,6 +584,7 @@ theorem addr_cases : ∀ (y : VarSymb), Step.box ∉ y.path → Step.at ∉ y.pa
           | dia => exact Or.inr (Or.inl ⟨v, [], hv, rfl⟩)
           | keep => exact Or.inr (Or.inr ⟨v, [], hv, rfl⟩)
           | box => exact absurd (List.mem_append_right _ (List.mem_singleton_self _)) hb
+          | up k n => exact absurd (List.mem_append_right _ (List.mem_singleton_self _)) (hu k n)
           | _ => cases hs rfl
       · exact Or.inr (Or.inl ⟨pre, q ++ [st], hpre, by
           rw [show Step.dia :: (q ++ [st]) = (Step.dia :: q) ++ [st] from rfl,
@@ -566,7 +622,8 @@ theorem Pushed.label_cases (hT : ModalSys.T = true)
         (ρ.ref (j + 1) y h).label = .root pre (.dia :: q)) ∨
       (KF y ∧ IsFam (ρ.ref (j + 1) y h).label) := by
   have hko : ModalSys.keepOnly = true := by simp [ModalSys.keepOnly, hT, hF]
-  rcases addr_cases y (hP.nobox hko y h) (hP.noat y h) with hy | ⟨pre, q, hpre, rfl⟩ | hy
+  rcases addr_cases y (hP.nobox hko y h) (hP.noat y h) (hP.noup y h) with
+    hy | ⟨pre, q, hpre, rfl⟩ | hy
   · exact absurd hy (hP.not_ppath y _ h)
   · refine Or.inl ⟨pre, q, hpre, rfl, ?_⟩
     rw [hP.rootSh hT hM₀ pre hpre _ h q rfl]

@@ -389,6 +389,7 @@ theorem WFF.mono_subst {σ : Signature} : {ι : VarSymb → VarSymb} → {Γ Δ 
           rw [WFF.subst_optx_absent _ _ _ _ _ _ hO y _ _ hwt₀ hv₀,
             WFF.subst_optx_absent _ _ _ _ _ _ hO y _ _ (hm false hwt₀) (hmv false hv₀)]
           rfl
+  | _, _, _, _, _, _, _, _, _, _, _, _, _, .up hU _ _ => by up_off hU
   | ι, _, _, _, _, _, h, θ, hθ, hc, hΓ, hΔ, hΔ', .optx hO .ident y hy φ => by
       obtain ⟨X, hX⟩ := hy
       have hw : (θ.at y).idxAlong [] = ι y := hc y _ (Ctx.witT_spec hX).2.2 []

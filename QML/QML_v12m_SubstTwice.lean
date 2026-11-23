@@ -337,6 +337,7 @@ theorem proj_comp : ∀ {e : SubE σ Δ₁} {U T : VarType} {s : Step}, e.OkRef 
       | box => cases hs
       | dia => cases hs
       | keep => cases hs
+      | up _ _ => cases hs
       | «at» => cases hs
       | here =>
           cases s₀ with
@@ -1509,6 +1510,7 @@ theorem WFF.subst_comp {σ : Signature} : {ι₁ ι₂ ι₃ : VarSymb → VarSy
     Subst.Sim Γ θ₃ (θ₁.comp θ₂ hθ₂ hc₂) → (φ : WFF σ Γ d) →
     WFF.subst ι₂ θ₂ hθ₂ hc₂ hΔ₁ hΔ₂ (WFF.subst ι₁ θ₁ hθ₁ hc₁ hΓ hΔ₁ φ) =
       WFF.subst ι₃ θ₃ hθ₃ hc₃ hΓ hΔ₂ φ
+  | _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, .up hU _ _ => by up_off hU
   | _, _, _, _, _, _, _, _, _, θ₁, θ₂, θ₃, hθ₁, hc₁, hθ₂, hc₂, hθ₃, hc₃, _, _, _, hs, .atom ρ =>
       congrArg WFF.atom (Rel.subst_comp θ₁ θ₂ θ₃ hθ₁ hc₁ hθ₂ hc₂ hθ₃ hc₃ hs ρ)
   | _, _, _, _, _, _, _, _, _, θ₁, θ₂, θ₃, hθ₁, hc₁, hθ₂, hc₂, hθ₃, hc₃, _, _, _, hs, .eq t s =>

@@ -197,6 +197,7 @@ theorem gLab_wf (hT : ModalSys.T = true) (hM₀ : Theory.IsMCS M₀) {s : GW hF 
     | snd => cases hst
     | here => cases hst
     | «at» => cases hst
+    | up k i => exact absurd hw₀ (by simp [Step.walkTy, Step.typeStep, VarType.step])
     | box =>
         have hko : ModalSys.keepOnly = true := by simp [ModalSys.keepOnly, hT, hF]
         obtain ⟨W, hW, -⟩ := Option.bind_eq_some_iff.mp hw₀

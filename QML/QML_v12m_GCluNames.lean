@@ -461,10 +461,12 @@ theorem lift_item_cases {cl : List Entry} {k : Option VarSymb} {T : VarType}
               exact .inr ⟨_, q, rfl, rfl, hpq, hq, hk⟩
           | fst | snd => cases h₁'
           | box | dia | keep | «at» => exact absurd hs (by decide)
+          | up _ _ => cases hs
       | VTypeDia Z =>
           cases s with
           | fst | snd | here => cases h₁'
           | box | dia | keep | «at» => exact absurd hs (by decide)
+          | up _ _ => cases hs
       | Var | VTypeOne | VTypeProd _ _ => simp [VarType.liftable] at hl
 
 /-- A residual kept item of a lifted root lands under the fresh variable. -/

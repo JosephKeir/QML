@@ -538,6 +538,7 @@ theorem sat_subst : ∀ {ι : VarSymb → VarSymb} {Γ Δ : Ctx} {d d' : ℕ} (�
           fun hT hO' => (hop hT hO').optPush hZ _).mpr ?_
         rw [substEnv_optIn θ hθ hc hnp env hO hX hw hwt hZ (hdom.mp hd') hd']
         exact hsat
+  | _, _, _, _, _, _, _, _, _, _, _, _, _, .up hU _ _, _ => by up_off hU
   | ι, Γ, Δ, _, _, θ, hθ, hc, hΓ, hΔ, hnp, _, env, .optx hO .ident y hy φ, hop => by
       obtain ⟨X, hX⟩ := hy
       obtain ⟨hT, -, hr⟩ := Ctx.witT_spec hX

@@ -56,6 +56,7 @@ theorem Ann.idxAt_shift [ModalSys] : ∀ {T : VarType} (a : Ann T) (k : ℕ) (p 
   | _, .prod _ _, _, .dia :: _ => rfl
   | _, .prod _ _, _, .here :: _ => rfl
   | _, .prod _ _, _, .keep :: _ => rfl
+  | _, .prod _ _, _, (.up _ _) :: _ => rfl
   | _, .box _, _, [] => rfl
   | _, .box a, k, .box :: p => by
       change (a.shift (k + 1)).idxAt p = _
@@ -76,6 +77,7 @@ theorem Ann.idxAt_shift [ModalSys] : ∀ {T : VarType} (a : Ann T) (k : ℕ) (p 
   | _, .box _, _, .fst :: _ => rfl
   | _, .box _, _, .snd :: _ => rfl
   | _, .box _, _, .dia :: _ => rfl
+  | _, .box _, _, (.up _ _) :: _ => rfl
   | _, .dia _ _, _, [] => rfl
   | _, .dia _ a, k, .dia :: p => by
       change (a.shift (k + 1)).idxAt p = _
@@ -85,6 +87,7 @@ theorem Ann.idxAt_shift [ModalSys] : ∀ {T : VarType} (a : Ann T) (k : ℕ) (p 
   | _, .dia _ _, _, .fst :: _ => rfl
   | _, .dia _ _, _, .snd :: _ => rfl
   | _, .dia _ _, _, .box :: _ => rfl
+  | _, .dia _ _, _, (.up _ _) :: _ => rfl
   | _, .dia _ _, _, .here :: _ => rfl
   | _, .dia i a, k, .keep :: p => by
       change (Ann.dia (.step (i.shift k) .keep) ((a.shift (k + 1)).shift 0)).idxAt p =
@@ -438,6 +441,7 @@ theorem proj_shift : ∀ {e : SubE σ Δ} {U T : VarType} {s : Step}, e.OkRef U 
       | box => cases hs
       | dia => cases hs
       | keep => cases hs
+      | up _ _ => cases hs
       | «at» => cases hs
       | here =>
           cases s₀ with
@@ -1192,6 +1196,7 @@ theorem WFF.shift_subst : {k : ℕ} → {ι ι' : VarSymb → VarSymb} → {Γ �
     (_hcw : ModalSys.Opt = true → Subst.ShiftCorrW Γ D θ θ' := by wit_triv) →
     WFF.shift D hΔ (WFF.subst ι θ hθ hc hΓ hΔ φ) =
       WFF.subst ι' θ' hθ' hc' hΓ' hΔ' (WFF.shift C hΓ φ)
+  | _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, .up hU _ _, _ => by up_off hU
   | _, _, _, _, _, _, _, _, _, C, D, θ, hθ, hc, θ', hθ', hc', _, _, _, _, hcr, .atom ρ, _ =>
       congrArg WFF.atom (Rel.shift_subst C D θ hθ hc θ' hθ' hc' hcr ρ)
   | _, _, _, _, _, _, _, _, _, C, D, θ, hθ, hc, θ', hθ', hc', _, _, _, _, hcr, .eq t s, _ =>

@@ -486,6 +486,7 @@ theorem cut_first {x pre : VarSymb} {m : ℕ} {t : Step} {rest : List Step} (hok
       | exact absurd htp (by decide)
       | exact absurd rfl ht
       | exact (noFour (htok.2.1 rfl)).elim
+      | up_off (htok.2.2.2 _ _ rfl)
   subst htb
   rw [VarSymb.lv_ext, Step.levels_cons, if_neg (by decide), hl] at hlv
   exact ⟨rfl, ppath_of_levels_eq_zero ModalSys.NoOpt.noOpt (VarSymb.ok_ext.mp hok).1

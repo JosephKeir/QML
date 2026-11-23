@@ -420,6 +420,7 @@ theorem ctruth_lt (hX : CluFlags) :
       | link _ hN _ _ => exact absurd (hN.symm.trans hF) Bool.false_ne_true
       | linkx _ hN _ _ _ _ => exact absurd (hN.symm.trans hF) Bool.false_ne_true
       | optx hO _ _ _ _ => exact absurd hO (by rw [ModalSys.NoOpt.noOpt]; decide)
+      | up hU _ _ => up_off hU
       | and φ ψ =>
           have h₁ : φ.size < n := by simp only [WFF.size] at hφ; omega
           have h₂ : ψ.size < n := by simp only [WFF.size] at hφ; omega

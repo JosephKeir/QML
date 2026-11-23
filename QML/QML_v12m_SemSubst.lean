@@ -292,6 +292,7 @@ theorem entryShp_proj [Arrows.RootKeepLaws F Root] {Δ : Ctx} {w : F.W}
       | box => cases hs
       | dia => cases hs
       | keep => cases hs
+      | up _ _ => cases hs
       | «at» => cases hs
       | here =>
           cases s₀ with
@@ -750,6 +751,7 @@ theorem entryVal_proj {Δ : Ctx} {w : M.frame.W} (env : M.Env Δ w) :
       | box => cases hs
       | dia => cases hs
       | keep => cases hs
+      | up _ _ => cases hs
       | «at» => cases hs
       | here =>
           cases s₀ with

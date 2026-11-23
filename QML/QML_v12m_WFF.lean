@@ -356,6 +356,11 @@ inductive WFF (σ : Signature) : Ctx → ℕ → Type where
       an address: no value of an `Opt` type exists. -/
   | optx {Γ : Ctx} {d : ℕ} (hO : ModalSys.Opt = true) (k : WitKind) (y : VarSymb)
       (hy : ∃ X, Γ.witK k y = some X) : WFF σ (Γ.optInK k y) d → WFF σ Γ d
+  /-- ⭐`⇑φ` (docs §12.65): `φ` holds at home, read in `⇑`'s view `Γ.up` (the home's declarations
+      one level out, and B's back entries made from `Γ`).  Gated to `ModalSys.upOn` ((D1);
+      dismissed by `up_off` while it is off), and only below a home. -/
+  | up {Γ : Ctx} {d : ℕ} (hU : ModalSys.upOn = true) (hh : Γ.home.isSome = true) :
+      WFF σ Γ.up d → WFF σ Γ d
 deriving DecidableEq
 
 /-- The returning possibility of a necessary object. -/
@@ -598,6 +603,7 @@ def WFF.mono {σ : Signature} : {Γ Γ' : Ctx} → {d : ℕ} → Γ.Le Γ' → W
         (WFF.mono ((h.diaIn y).insert _ _) Φ)
   | _, _, _, h, .optx hO k y hy φ =>
       .optx hO k y (hy.imp fun _ hX => h.witK hX) (WFF.mono (h.optInK k y) φ)
+  | _, _, _, _, .up hU _ _ => by up_off hU
 
 /-- Weakening by a fresh root. -/
 def WFF.weaken {σ : Signature} {Γ : Ctx} {d : ℕ} {r : Root} (hr : Γ (.root r) = none)

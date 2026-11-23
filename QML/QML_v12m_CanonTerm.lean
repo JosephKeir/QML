@@ -147,6 +147,7 @@ theorem canonEnv_ref (w : World σ N₀) (i : ℕ × ℕ) :
           | box => cases hs
           | dia => cases hs
           | keep => cases hs
+          | up _ _ => cases hs
           | «at» => cases hs
         · rename_i hU
           rw [Ctx.ref_step_proj _ _ hs, hU] at h

@@ -529,6 +529,7 @@ theorem truth_ltO : ∀ (n : ℕ) (w : World σ N₀), DecidesO hO w → StagesN
                 · rw [List.mem_singleton.mp hψ]
                   exact hmem
             exact ⟨X, h, hdecl, ((key h hdecl).1).mpr (((key h hdecl).2).mp hmem)⟩
+      | up hU _ _ => up_off hU
       | here _ _ _ hO'' => exact (ModalSys.opt_absurd hO hO'').elim
       | back hB _ _ _ => exact (ModalSys.opt_absurd hO (ModalSys.noOpt_of_BStrong hB)).elim
       | retS hB _ _ _ => exact (ModalSys.opt_absurd hO (ModalSys.noOpt_of_BStrong hB)).elim

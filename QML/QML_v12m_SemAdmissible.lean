@@ -82,6 +82,7 @@ def WFF.usubst : {Γ : Ctx} → {d : ℕ} → Γ.SlotsFrom d → WFF σ Γ d →
   | _, _, hs, .link hV hF t Φ => .link hV hF t (WFF.usubst (hs.boxIn.insert _) Φ)
   | _, _, hs, .linkx hV hF y hy t Φ => .linkx hV hF y hy t (WFF.usubst ((hs.diaIn y).insert _) Φ)
   | _, _, hs, .optx hO .arrow y hy φ => .optx hO .arrow y hy (WFF.usubst (hs.optIn y) φ)
+  | _, _, _, .up hU _ _ => by up_off hU
   | _, _, hs, .optx hO .ident y hy φ => .optx hO .ident y hy (WFF.usubst (hs.optInT y) φ)
 
 end USubst
@@ -217,6 +218,7 @@ theorem sat_usubst [ModalSys.NoOpt] : ∀ {Γ : Ctx} {d : ℕ} {w : M.frame.W} (
       set_option smartUnfolding false in
       exact exists_congr fun _ => exists_congr fun h => exists_congr fun _ =>
         sat_usubst (env.optPush y h _) (hs.optIn y) φ
+  | _, _, _, _, _, .up hU _ _ => by up_off hU
   | _, _, _, env, hs, .optx _ .ident y _ φ => by
       set_option smartUnfolding false in
       exact exists_congr fun _ => exists_congr fun h => exists_congr fun _ =>

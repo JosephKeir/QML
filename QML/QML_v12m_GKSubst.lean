@@ -78,6 +78,7 @@ theorem subst_keepDia (hF : ModalSys.Four = true) (φ : WFF σ Γ 0) :
         (hy'.elim fun _ hX => Subst.NoOptVal.isWit hθ hO' hX)]
       rfl
     · rfl
+  case up hU _ _ => up_off hU
   all_goals rfl
 
 omit [Γ.NoSlots] in
@@ -104,6 +105,7 @@ theorem subst_optDia (hO : ModalSys.Opt = true) (hk : ModalSys.keepOpt = false)
         (hy'.elim fun _ hX => Subst.NoOptVal.isWit hθ hO' hX)]
       rfl
     · rfl
+  case up hU _ _ => up_off hU
   all_goals rfl
 
 theorem subst_kp4 (L : List (WFF σ Γ 0)) :

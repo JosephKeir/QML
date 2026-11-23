@@ -124,6 +124,7 @@ theorem CFormAt.proj {g : GW hF M₀} {j : ℕ} {y : VarSymb} {U T : VarType}
     | box => cases hs
     | dia => cases hs
     | keep => cases hs
+    | up _ _ => cases hs
     | «at» => cases hs
   · rw [Step.levels_append, hn]
     simp [Step.levels, Step.isProj_of_isStruct hs]
@@ -436,6 +437,7 @@ theorem postIx_cNext (b : GW hF M₀) {v : VarSymb} {U : VarType}
           | VTypeDia _ => rfl
           | _ => cases hW'
       | keep => exact Step.typeStep_level_keepable rfl hW'
+      | up _ _ => exact Step.typeStep_level_keepable rfl hW'
     have heU₁ : U₁.etaInj = true := etaInj_of_walkTy _ hw₀
     have hdo := declAt_rorig hV hS hW hM₀ b hdz hkU₁
     obtain ⟨i, hi⟩ := id hdo
@@ -515,6 +517,7 @@ theorem cLab_inj (j : ℕ) : ∀ {y y' : VarSymb} {A A' : VarType},
       | snd => cases hst
       | here => cases hst
       | «at» => cases hst
+      | up k i => exact absurd hw₀ (by simp [Step.walkTy, Step.typeStep, VarType.step])
       | box =>
           obtain ⟨W, hW', -⟩ := Option.bind_eq_some_iff.mp hw₀
           exact (hbox' hW').elim
@@ -524,6 +527,8 @@ theorem cLab_inj (j : ℕ) : ∀ {y y' : VarSymb} {A A' : VarType},
           | snd => cases hst'
           | here => cases hst'
           | «at» => cases hst'
+          | up k i =>
+              exact absurd hw₀' (by simp [Step.walkTy, Step.typeStep, VarType.step])
           | box =>
               obtain ⟨W, hW', -⟩ := Option.bind_eq_some_iff.mp hw₀'
               exact (hbox' hW').elim
@@ -548,6 +553,8 @@ theorem cLab_inj (j : ℕ) : ∀ {y y' : VarSymb} {A A' : VarType},
           | snd => cases hst'
           | here => cases hst'
           | «at» => cases hst'
+          | up k i =>
+              exact absurd hw₀' (by simp [Step.walkTy, Step.typeStep, VarType.step])
           | box =>
               obtain ⟨W', hW'', -⟩ := Option.bind_eq_some_iff.mp hw₀'
               exact (hbox' hW'').elim

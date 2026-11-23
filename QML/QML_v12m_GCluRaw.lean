@@ -67,6 +67,7 @@ theorem KForm.proj {s : GW hF M₀} {k : ℕ} {y : VarSymb} {U T : VarType} (h :
     | box => cases hs
     | dia => cases hs
     | keep => cases hs
+    | up _ _ => cases hs
     | «at» => cases hs
   · rw [Step.levels_append, hn]
     simp [Step.levels, Step.isProj_of_isStruct hs]

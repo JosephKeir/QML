@@ -267,6 +267,8 @@ theorem Ext.henk {N : GNetSt σ} (hN : N.Good) {s : Node} (hs : N.Live s) (o : O
     | .imp (.link _ _ _ _) _ => exact Ext.refl N
     | .imp (.linkx _ _ _ _ _ _) _ => exact Ext.refl N
     | .imp (.optx _ _ _ _ _) _ => exact Ext.refl N
+    | .imp (.up _ _ _) _ => exact Ext.refl N
+    | .up hU _ _ => up_off hU
     | .imp (.all _ _) (.atom _) => exact Ext.refl N
     | .imp (.all _ _) (.eq _ _) => exact Ext.refl N
     | .imp (.all _ _) .top => exact Ext.refl N
@@ -284,6 +286,7 @@ theorem Ext.henk {N : GNetSt σ} (hN : N.Good) {s : Node} (hs : N.Live s) (o : O
     | .imp (.all _ _) (.link _ _ _ _) => exact Ext.refl N
     | .imp (.all _ _) (.linkx _ _ _ _ _ _) => exact Ext.refl N
     | .imp (.all _ _) (.optx _ _ _ _ _) => exact Ext.refl N
+    | .imp (.all _ _) (.up _ _ _) => exact Ext.refl N
     | .all _ _ => exact Ext.refl N
     | .box _ => exact Ext.refl N
     | .dia _ _ _ => exact Ext.refl N
@@ -341,6 +344,7 @@ theorem Ext.mkChild (hF : ModalSys.Four = true) {N : GNetSt σ} {s : Node} (hs :
     | .link _ _ _ _ => exact Ext.refl N
     | .linkx _ _ _ _ _ _ => exact Ext.refl N
     | .optx _ _ _ _ _ => exact Ext.refl N
+    | .up hU _ _ => up_off hU
   · exact Ext.refl N
 
 /-! ## Catching up, then lifting -/

@@ -46,6 +46,10 @@ with `⇑`/B, §12.61-12.62), K5/KD5 and the single-lift flags (`docs/claude-mem
   Constructions that build an environment or substitution from scratch (`Env.empty`,
   `Subst.single`, the function coercion and the like) rely on that default.  At stage 3 they get
   real stacks (the identity substitution's homes), and the defaults go with `upOn_false`.
+* **The `up_off` dismissals of `WFF.up`** (§12.65 stage 1, 95 sites).  They use `upOn_false`
+  first.  When B with `Opt` is admitted, the B-with-`Opt` files need real clauses (stages 2-4).
+  Every other file needs its dismissal by scope (`opt_off`, or no B), which `up_off` tries
+  second.
 
 ## 3. The sequent calculi (`GK`, `GKN`)
 

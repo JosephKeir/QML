@@ -133,6 +133,7 @@ theorem WFF.shift_mono : ∀ {k : ℕ} {Γ₁ Γ₂ Γ₁' Γ₂' : Ctx} {d : �
       simp only [WFF.shift, WFF.mono]
       rw [WFF.shift_mono (h.optIn hX) (h'.optIn (l₁.wit _ _ hX)) (l₁.optIn y) (l₂.optIn _)
         (hs.optIn y) (hs'.optIn y) φ]
+  | _, _, _, _, _, _, _, _, _, _, _, _, .up hU _ _ => by up_off hU
   | _, _, _, _, _, _, h, h', l₁, l₂, hs, hs', .optx _ .ident y hy φ => by
       obtain ⟨X, hX⟩ := hy
       simp only [WFF.shift, WFF.mono]
@@ -184,6 +185,7 @@ theorem WFF.weight_shift : ∀ {k : ℕ} {Γ₁ Γ₂ : Ctx} {d : ℕ} (h : Ctx.
   | _, _, _, _, _, _, .optx _ .arrow _ _ φ => by
       simp only [WFF.shift, WFF.weight]
       rw [WFF.weight_shift _ _ φ]
+  | _, _, _, _, _, _, .up hU _ _ => by up_off hU
   | _, _, _, _, _, _, .optx _ .ident _ _ φ => by
       simp only [WFF.shift, WFF.weight]
       rw [WFF.weight_shift _ _ φ]
@@ -310,6 +312,7 @@ theorem WFF.shift_shift_same : ∀ {m : ℕ} {Γ₁ Γ₂ Γ₃ : Ctx} {d : ℕ}
         exact congrArg (WFF.optx hO .arrow _ P) (WFF.shift_shift_same (h₁₂.optIn hX)
           (h₂₃.optIn hX₂) h' (hs₁.optIn y) (hs₂.optIn _) _)
       exact key _ (VarSymb.shiftW_shiftW_same y m).symm _ _
+  | _, _, _, _, _, _, _, _, _, _, .up hU _ _ => by up_off hU
   | m, _, Γ₂, Γ₃, _, h₁₂, h₂₃, h₂₃', hs₁, hs₂, .optx hO .ident y hy φ => by
       -- T + 4 with `Opt` (docs §12.53, 4b): the identity view, shifted twice
       obtain ⟨X, hX⟩ := hy
@@ -469,6 +472,7 @@ theorem WFF.shift_shift : ∀ {k m : ℕ} {Γ₁ Γ₂ Γ₃ Γ₄ : Ctx} {d : �
         exact congrArg (WFF.optx hO .arrow _ P) (WFF.shift_shift (h₁₂.optIn hX)
           (h₂₃.optIn hX₂) (h₁₄.optIn hX) h' (hs₁.optIn y) (hs₂.optIn _) (hs₄.optIn _) _)
       exact key _ (VarSymb.shiftW_shiftW y k m) _ _
+  | _, _, _, _, _, _, _, _, _, _, _, _, _, _, .up hU _ _ => by up_off hU
   | k, m, _, Γ₂, Γ₃, Γ₄, _, h₁₂, h₂₃, h₁₄, h₄₃, hs₁, hs₂, hs₄, .optx hO .ident y hy φ => by
       obtain ⟨X, hX⟩ := hy
       have hX₂ : Γ₂.witT (y.shift m) = some X := h₁₂.witT hX

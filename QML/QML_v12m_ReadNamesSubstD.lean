@@ -353,6 +353,7 @@ theorem WFF.subst_readNamesD (hν : ∀ y n, ν y = some n → ∀ e, n.rt ≠ .
     (Ψ' : Subst σ Δ) → (hΨ' : Subst.Ok Γ Ψ') → (hc' : Subst.Coh ι' Γ Ψ') →
     (hΔ : Δ.SlotsFrom d') → Subst.PreReadD ν k Γ Ψ Ψ' → (φ : WFF σ Γ d) →
     WFF.subst ι Ψ hΨ hc hΓ₂ hΔ (WFF.readNamesD hν h hΓ φ) = WFF.subst ι' Ψ' hΨ' hc' hΓ hΔ φ
+  | _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, .up hU _ _ => by up_off hU
   | _, _, _, _, _, _, _, _, h, _, _, Ψ, hΨ, hc, Ψ', hΨ', hc', _, hp, .atom ρ =>
       congrArg WFF.atom (Rel.subst_readNamesD h Ψ hΨ hc Ψ' hΨ' hc' hp ρ)
   | _, _, _, _, _, _, _, _, h, _, _, Ψ, hΨ, hc, Ψ', hΨ', hc', _, hp, .eq t s =>

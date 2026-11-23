@@ -502,7 +502,7 @@ theorem itemPath_item {u : VarSymb} (hu : PPath u.path) (p : List Step) :
 
 theorem encStep_proj {s : Step} (hs : s.isStruct = true) : (encStep s).isStruct = true := by
   unfold encStep
-  split_ifs <;> cases s <;> first | rfl | exact absurd hs (by decide)
+  split_ifs <;> cases s <;> first | rfl | exact absurd hs (by decide) | cases hs
 
 /-- One projection step, read in the `bc` type. -/
 theorem bc_encStep {T U : VarType} {s : Step} (hs : s.isStruct = true) (h : T.step s = some U) :
@@ -522,7 +522,7 @@ theorem bc_encStep {T U : VarType} {s : Step} (hs : s.isStruct = true) (h : T.st
           obtain ⟨hT, rfl⟩ := VarType.step_here h
           simp [encStep, VarType.bc, VarType.bcB, VarType.step, hT]
       | _ => cases h
-  | _ => exact absurd hs (by decide)
+  | _ => cases hs
 
 /-- ⭐A reachable address's projections, encoded and read from a variable of its root's `bc` type,
     reach the `bc` type of the address. -/

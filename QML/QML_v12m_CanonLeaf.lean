@@ -90,17 +90,19 @@ theorem VarSymb.splitAt_ext (pre : VarSymb) {s : Step} (hs : s.isProj = false) :
 variable [ModalSys]
 
 /-- A step a view can produce under the current flags: `box` only without 4, `keep` only with it,
-    `at` only with `Opt`.  Under T, `keepOnly` is 4, so `box` and `keep` never meet. -/
+    `at` only with `Opt`, `up` only with `⇑` (`ModalSys.upOn`).  Under T, `keepOnly` is 4, so `box`
+    and `keep` never meet. -/
 abbrev Step.OK (s : Step) : Prop :=
   (s = .box → ModalSys.Four = false) ∧ (s = .keep → ModalSys.Four = true) ∧
-    (s = .at → ModalSys.Opt = true)
+    (s = .at → ModalSys.Opt = true) ∧ (∀ k i, s = .up k i → ModalSys.upOn = true)
 
 theorem Step.ok_of_proj {s : Step} (hs : s.isStruct = true) : s.OK := by
-  refine ⟨?_, ?_, ?_⟩ <;> intro h <;> subst h <;> cases hs
+  refine ⟨fun h => ?_, fun h => ?_, fun h => ?_, fun _ _ h => ?_⟩ <;> subst h <;> cases hs
 
-theorem Step.ok_dia : Step.OK .dia := ⟨nofun, nofun, nofun⟩
+theorem Step.ok_dia : Step.OK .dia := ⟨nofun, nofun, nofun, fun _ _ => nofun⟩
 
-theorem Step.ok_at (hO : ModalSys.Opt = true) : Step.OK .at := ⟨nofun, nofun, fun _ => hO⟩
+theorem Step.ok_at (hO : ModalSys.Opt = true) : Step.OK .at :=
+  ⟨nofun, nofun, fun _ => hO, fun _ _ => nofun⟩
 
 /-- A collapsed `dia` is allowed under every flag. -/
 theorem Step.ok_diaZero : Step.diaZero.OK := by
@@ -112,7 +114,7 @@ theorem Step.ok_diaZero : Step.diaZero.OK := by
 /-- Without `Opt` an allowed step with no level is structural. -/
 theorem Step.isStruct_of_ok {s : Step} (hok : s.OK) (hO : ModalSys.Opt = false)
     (hs : s.isProj = true) : s.isStruct = true := by
-  cases s <;> first | rfl | exact absurd (hok.2.2 rfl) (by rw [hO]; decide) | cases hs
+  cases s <;> first | rfl | exact absurd (hok.2.2.1 rfl) (by rw [hO]; decide) | cases hs
 
 /-- Every step of an address is allowed. -/
 def VarSymb.OK (y : VarSymb) : Prop := ∀ s ∈ y.path, s.OK
@@ -169,13 +171,13 @@ theorem Ctx.DeclOK.boxIn_of (hTF : ModalSys.T = true ∨ ModalSys.Four = false) 
   match v, hv with
   | .step u .box, hv =>
       obtain ⟨hk, hu⟩ := Ctx.boxIn_box hv
-      refine VarSymb.ok_step.mpr ⟨h.ref u hu, fun _ => ?_, nofun, nofun⟩
+      refine VarSymb.ok_step.mpr ⟨h.ref u hu, fun _ => ?_, nofun, nofun, fun _ _ => nofun⟩
       rcases hTF with hT | hF
       · simpa [ModalSys.keepOnly, hT] using hk
       · exact hF
   | .step u .keep, hv =>
       obtain ⟨hF, hu, -⟩ := Ctx.boxIn_keep hv
-      exact VarSymb.ok_step.mpr ⟨h.ref u hu, nofun, fun _ => hF, nofun⟩
+      exact VarSymb.ok_step.mpr ⟨h.ref u hu, nofun, fun _ => hF, nofun, fun _ _ => nofun⟩
   | .root _, hv => cases hv
   | .step _ .fst, hv => cases hv
   | .step _ .snd, hv => cases hv
@@ -195,7 +197,7 @@ theorem Ctx.DeclOK.diaIn_of (hTF : ModalSys.T = true ∨ ModalSys.Four = false) 
       obtain ⟨hk₁, hO⟩ := ModalSys.keepOpt_flags hk
       obtain ⟨-, hF⟩ := ModalSys.keepOnly_flags hk₁
       exact VarSymb.ok_step.mpr ⟨VarSymb.ok_step.mpr ⟨h.ref x hx,
-        ⟨nofun, fun _ => hF, nofun⟩⟩, Step.ok_at hO⟩
+        ⟨nofun, fun _ => hF, nofun, fun _ _ => nofun⟩⟩, Step.ok_at hO⟩
   | .step u .dia, hv =>
       obtain ⟨-, rfl, hv⟩ := Ctx.diaIn_dia hv
       cases hx : Γ.ref u with
@@ -360,6 +362,7 @@ theorem VarSymb.collapse_agree :
                   · cases ht
                   · rfl
                   · cases ht
+                  · up_off (hokt.2.2.2 _ _ rfl)
                 subst htk
                 have e := VarSymb.collapse_ext
                   (VarSymb.step (VarSymb.step pre .keep) .keep) q' 0
@@ -869,7 +872,7 @@ theorem VarSymb.ok_shift (hF : ModalSys.Four = true) : ∀ (x : VarSymb) (k : �
         | zero =>
             rw [VarSymb.shift_level_zero hp']
             exact VarSymb.ok_step.mpr
-              ⟨VarSymb.ok_step.mpr ⟨hv, nofun, fun _ => hF, nofun⟩, hs⟩
+              ⟨VarSymb.ok_step.mpr ⟨hv, nofun, fun _ => hF, nofun, fun _ _ => nofun⟩, hs⟩
         | succ k =>
             rw [VarSymb.shift_level_succ hp']
             exact VarSymb.ok_step.mpr ⟨VarSymb.ok_shift hF v k hv, hs⟩
@@ -1056,6 +1059,7 @@ theorem succAddrK_keep (hF : ModalSys.Four = true) {w s t : World σ N₀} (hs :
         · cases hp
         · rfl
         · cases hp
+        · up_off (hok₀.2.2.2 _ _ rfl)
       subst htk
       exact shift_collapse_keep ha'
     · have e₃ : t.depth - w.depth = (d + 1 + d') + 1 := by omega
@@ -1335,11 +1339,11 @@ theorem ok_inner {v : VarSymb} (hT : ModalSys.T = true) (h : v.OK) : v.inner.OK 
   split_ifs with hk
   · have hF : ModalSys.Four = true := by
       simpa [ModalSys.keepOnly, hT] using hk
-    exact VarSymb.ok_step.mpr ⟨VarSymb.ok_step.mpr ⟨h, nofun, fun _ => hF, nofun⟩,
+    exact VarSymb.ok_step.mpr ⟨VarSymb.ok_step.mpr ⟨h, nofun, fun _ => hF, nofun, fun _ _ => nofun⟩,
       Step.ok_of_proj rfl⟩
   · have hF : ModalSys.Four = false := by
       simpa [ModalSys.keepOnly, hT] using hk
-    exact VarSymb.ok_step.mpr ⟨h, fun _ => hF, nofun, nofun⟩
+    exact VarSymb.ok_step.mpr ⟨h, fun _ => hF, nofun, nofun, fun _ _ => nofun⟩
 
 theorem lv_inner (v : VarSymb) : v.inner.lv = v.lv + 1 := by
   unfold VarSymb.inner

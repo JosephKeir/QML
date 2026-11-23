@@ -311,6 +311,7 @@ theorem proj_collapse : ∀ {e : SubE σ Δ} {U T : VarType} {s : Step}, e.OkRef
       | box => cases hs
       | dia => cases hs
       | keep => cases hs
+      | up _ _ => cases hs
       | «at» => cases hs
       | here =>
           cases s₀ with
@@ -960,6 +961,7 @@ theorem WFF.collapse_subst : {k : ℕ} → {ι ι' : VarSymb → VarSymb} → {�
         (Term.collapse_subst_var C D θ hθ hc θ' hθ' hc' hcr s)
   | _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, .top, _ => rfl
   | _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, .bot, _ => rfl
+  | _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, .up hU _ _, _ => by up_off hU
   | _, _, _, _, _, _, _, _, _, C, D, θ, hθ, hc, θ', hθ', hc', hΓ, hΓ', hΔ, hΔ', hcr,
       .and φ ψ, hcw =>
       congrArg₂ WFF.and (WFF.collapse_subst C D θ hθ hc θ' hθ' hc' hΓ hΓ' hΔ hΔ' hcr φ hcw)

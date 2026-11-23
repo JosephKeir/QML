@@ -359,6 +359,7 @@ theorem Ctx.boxIn_empty_le : Ctx.empty.boxIn.Le Ctx.empty := by
           rw [Ctx.ref_empty] at this
           cases this
       | dia => cases h
+      | up _ _ => cases h
       | fst => cases h
       | snd => cases h
       | here => cases h

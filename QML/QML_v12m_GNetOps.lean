@@ -121,6 +121,8 @@ theorem Good.henk (hN : N.Good) {s : Node} (hs : N.Live s)
     | .imp (.link _ _ _ _) _ => exact hN
     | .imp (.linkx _ _ _ _ _ _) _ => exact hN
     | .imp (.optx _ _ _ _ _) _ => exact hN
+    | .imp (.up _ _ _) _ => exact hN
+    | .up hU _ _ => up_off hU
     | .imp (.all _ _) (.atom _) => exact hN
     | .imp (.all _ _) (.eq _ _) => exact hN
     | .imp (.all _ _) .top => exact hN
@@ -138,6 +140,7 @@ theorem Good.henk (hN : N.Good) {s : Node} (hs : N.Live s)
     | .imp (.all _ _) (.link _ _ _ _) => exact hN
     | .imp (.all _ _) (.linkx _ _ _ _ _ _) => exact hN
     | .imp (.all _ _) (.optx _ _ _ _ _) => exact hN
+    | .imp (.all _ _) (.up _ _ _) => exact hN
     | .all _ _ => exact hN
     | .box _ => exact hN
     | .dia _ _ _ => exact hN
@@ -223,6 +226,8 @@ theorem henkT_ok {t : GNodeSt σ} (hM : Theory.IsMCS t.M)
     | .imp (.link _ _ _ _) _ => intro hu; subst hu; exact ⟨hM, GGrows.refl _⟩
     | .imp (.linkx _ _ _ _ _ _) _ => intro hu; subst hu; exact ⟨hM, GGrows.refl _⟩
     | .imp (.optx _ _ _ _ _) _ => intro hu; subst hu; exact ⟨hM, GGrows.refl _⟩
+    | .imp (.up _ _ _) _ => intro hu; subst hu; exact ⟨hM, GGrows.refl _⟩
+    | .up hU _ _ => up_off hU
     | .imp (.all _ _) (.atom _) => intro hu; subst hu; exact ⟨hM, GGrows.refl _⟩
     | .imp (.all _ _) (.eq _ _) => intro hu; subst hu; exact ⟨hM, GGrows.refl _⟩
     | .imp (.all _ _) .top => intro hu; subst hu; exact ⟨hM, GGrows.refl _⟩
@@ -240,6 +245,7 @@ theorem henkT_ok {t : GNodeSt σ} (hM : Theory.IsMCS t.M)
     | .imp (.all _ _) (.link _ _ _ _) => intro hu; subst hu; exact ⟨hM, GGrows.refl _⟩
     | .imp (.all _ _) (.linkx _ _ _ _ _ _) => intro hu; subst hu; exact ⟨hM, GGrows.refl _⟩
     | .imp (.all _ _) (.optx _ _ _ _ _) => intro hu; subst hu; exact ⟨hM, GGrows.refl _⟩
+    | .imp (.all _ _) (.up _ _ _) => intro hu; subst hu; exact ⟨hM, GGrows.refl _⟩
     | .all _ _ => intro hu; subst hu; exact ⟨hM, GGrows.refl _⟩
     | .box _ => intro hu; subst hu; exact ⟨hM, GGrows.refl _⟩
     | .dia _ _ _ => intro hu; subst hu; exact ⟨hM, GGrows.refl _⟩
@@ -536,6 +542,7 @@ theorem Good.mkChild
     | .link _ _ _ _ => exact hN
     | .linkx _ _ _ _ _ _ => exact hN
     | .optx _ _ _ _ _ => exact hN
+    | .up hU _ _ => up_off hU
   · exact hN
 
 /-! ## Lifts -/

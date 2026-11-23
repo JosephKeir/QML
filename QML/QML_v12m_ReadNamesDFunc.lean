@@ -63,6 +63,7 @@ theorem Ctx.RefFixD.boxIn {ν : VarSymb → Option VarSymb} {k : ℕ} {Γ : Ctx}
         | box => rw [h u _ (Ctx.boxIn_box hv).2]
         | keep => rw [h u _ (Ctx.boxIn_keep hv).2.1]
         | dia => cases (show (none : Option VarType) = some T from hv)
+        | up _ _ => cases hv
         | _ => cases hl
 
 theorem Ctx.RefFixD.diaIn {ν : VarSymb → Option VarSymb} {k : ℕ} {Γ : Ctx} (h : Γ.RefFixD ν k)
@@ -95,6 +96,7 @@ theorem Ctx.RefFixD.diaIn {ν : VarSymb → Option VarSymb} {k : ℕ} {Γ : Ctx}
             | some U => rw [h u U hx]
         | box => rw [h u _ (Ctx.boxIn_box (Γ := Γ) hv).2]
         | keep => rw [h u _ (Ctx.boxIn_keep (Γ := Γ) hv).2.1]
+        | up _ _ => cases hv
         | _ => cases hl
 
 mutual
@@ -388,6 +390,7 @@ theorem WFF.size_readNamesD {σ : Signature} {ν : VarSymb → Option VarSymb}
   | _, _, _, _, _, _, .link _ _ _ Φ => congrArg (· + 1) (WFF.size_readNamesD hν _ _ Φ)
   | _, _, _, _, _, _, .linkx _ _ _ _ _ Φ => congrArg (· + 1) (WFF.size_readNamesD hν _ _ Φ)
   | _, _, _, _, _, _, .optx _ .arrow _ _ φ => congrArg (· + 1) (WFF.size_readNamesD hν _ _ φ)
+  | _, _, _, _, _, _, .up hU _ _ => by up_off hU
   | _, _, _, _, _, _, .optx _ .ident _ _ φ => congrArg (· + 1) (WFF.size_readNamesD hν _ _ φ)
 
 end V12M

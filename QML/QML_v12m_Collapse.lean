@@ -180,6 +180,7 @@ theorem Ann.idxAt_collapse [ModalSys] : ∀ {T : VarType} (a : Ann T) (k : ℕ) 
   | _, .prod _ _, _, .dia :: _ => rfl
   | _, .prod _ _, _, .here :: _ => rfl
   | _, .prod _ _, _, .keep :: _ => rfl
+  | _, .prod _ _, _, (.up _ _) :: _ => rfl
   | _, .box _, _, [] => rfl
   | _, .box a, k, .box :: p => by
       change (a.collapse (k + 1)).idxAt p = _
@@ -201,6 +202,7 @@ theorem Ann.idxAt_collapse [ModalSys] : ∀ {T : VarType} (a : Ann T) (k : ℕ) 
   | _, .box _, _, .snd :: _ => rfl
   | _, .box _, _, .dia :: _ => rfl
   | _, .box _, _, .at :: _ => rfl
+  | _, .box _, _, (.up _ _) :: _ => rfl
   | _, .dia _ _, _, [] => rfl
   | _, .dia _ a, k, .dia :: p => by
       change (a.collapse (k + 1)).idxAt p = _
@@ -211,6 +213,7 @@ theorem Ann.idxAt_collapse [ModalSys] : ∀ {T : VarType} (a : Ann T) (k : ℕ) 
   | _, .dia _ _, _, .snd :: _ => rfl
   | _, .dia _ _, _, .box :: _ => rfl
   | _, .dia _ _, _, .here :: _ => rfl
+  | _, .dia _ _, _, (.up _ _) :: _ => rfl
   | _, .dia _ a, k, .at :: p => by
       change ((a.collapse (k + 1)).idxAt p).collapse (Step.levels p) =
         ((a.idxAt p).collapse (Step.levels p)).collapse (k + (0 + Step.levels p))
@@ -564,6 +567,7 @@ def WFF.collapse {σ : Signature} : {k : ℕ} → {Γ₁ Γ₂ : Ctx} → {d : �
   | 0, _, _, _, h, hs, .optx hO .arrow y hy φ =>
       .optx hO .ident y (hy.imp fun _ hX => (h.wit y _ hX).1 rfl)
         (WFF.collapse (hy.elim fun _ hX => h.optIn_zero hO hX) (hs.optIn y) φ)
+  | _, _, _, _, _, _, .up hU _ _ => by up_off hU
   | k + 1, _, _, _, h, hs, .optx hO .arrow y hy φ =>
       .optx hO .arrow (y.collapse k) (hy.imp fun _ hX => (h.wit y _ hX).2 k rfl)
         (WFF.collapse (hy.elim fun _ hX => h.optIn_succ hX) (hs.optIn y) φ)

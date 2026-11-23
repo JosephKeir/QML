@@ -120,6 +120,7 @@ theorem ref_lItem (hF : ModalSys.Four = true) {L : List Entry} {Δ : Ctx} {ρ : 
       | box => exact absurd (hp .box (by simp)) (by decide)
       | dia => exact absurd (hp .dia (by simp)) (by decide)
       | keep => exact absurd (hp .keep (by simp)) (by decide)
+      | up k i => exact nomatch hp (.up k i) (by simp)
       | «at» => exact absurd (hp .at (by simp)) (by decide)
 
 /-! ## Entries -/
@@ -288,6 +289,7 @@ theorem at_lPath_rtupB (hF : ModalSys.Four = true) {Γ Δ : Ctx} (hle : Γ.boxIn
       | keep => exact absurd ⟨rfl, rfl⟩ hnk
       | dia => cases hit'
       | «at» => cases hit'
+      | up _ _ => cases hit'
       | _ => cases hs
   | t :: q, hq, hwk, _ =>
       have hq' : PPath q := fun s' hs' => hq s' (by simp [hs'])
@@ -311,6 +313,7 @@ theorem at_lPath_rtupB (hF : ModalSys.Four = true) {Γ Δ : Ctx} (hle : Γ.boxIn
       | box => exact absurd (hq .box (by simp)) (by decide)
       | dia => exact absurd (hq .dia (by simp)) (by decide)
       | keep => exact absurd (hq .keep (by simp)) (by decide)
+      | up k i => exact nomatch hq (.up k i) (by simp)
       | «at» => exact absurd (hq .at (by simp)) (by decide)
 
 /-! ## Reading substitutions along paths -/

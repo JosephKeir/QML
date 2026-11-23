@@ -353,12 +353,14 @@ def compBack : (A : VarType) → (p : List Step) → {v w : M.frame.W} → M.fra
   | .VTypeBox _, .box :: _, _, _, _, _, _ => True
   | .VTypeBox _, .dia :: _, _, _, _, _, _ => True
   | .VTypeBox _, .keep :: _, _, _, _, _, _ => True
+  | .VTypeBox _, (.up _ _) :: _, _, _, _, _, _ => True
   | .VTypeBox _, .at :: _, _, _, _, _, _ => True
   | .VTypeProd _ _, [], _, _, _, _, _ => True
   | .VTypeProd _ _, .box :: _, _, _, _, _, _ => True
   | .VTypeProd _ _, .dia :: _, _, _, _, _, _ => True
   | .VTypeProd _ _, .here :: _, _, _, _, _, _ => True
   | .VTypeProd _ _, .keep :: _, _, _, _, _, _ => True
+  | .VTypeProd _ _, (.up _ _) :: _, _, _, _, _, _ => True
   | .VTypeProd _ _, .at :: _, _, _, _, _, _ => True
 
 /-- Under T, the reading along the way home `r` of the companion of a value `x : A` at the path
@@ -378,12 +380,14 @@ def compRead (hT : ModalSys.T = true) : (A : VarType) → (p : List Step) → {v
   | .VTypeBox _, .box :: _, _, _, _, _ => PUnit.unit
   | .VTypeBox _, .dia :: _, _, _, _, _ => PUnit.unit
   | .VTypeBox _, .keep :: _, _, _, _, _ => PUnit.unit
+  | .VTypeBox _, (.up _ _) :: _, _, _, _, _ => PUnit.unit
   | .VTypeBox _, .at :: _, _, _, _, _ => PUnit.unit
   | .VTypeProd _ _, [], _, _, _, _ => PUnit.unit
   | .VTypeProd _ _, .box :: _, _, _, _, _ => PUnit.unit
   | .VTypeProd _ _, .dia :: _, _, _, _, _ => PUnit.unit
   | .VTypeProd _ _, .here :: _, _, _, _, _ => PUnit.unit
   | .VTypeProd _ _, .keep :: _, _, _, _, _ => PUnit.unit
+  | .VTypeProd _ _, (.up _ _) :: _, _, _, _, _ => PUnit.unit
   | .VTypeProd _ _, .at :: _, _, _, _, _ => PUnit.unit
 
 /-- A companion comes back as its own reading along the way home. -/
@@ -405,12 +409,14 @@ theorem compBack_compRead (hT : ModalSys.T = true) : ∀ (A : VarType) (p : List
   | .VTypeBox _, .box :: _, _, _, _, _ => trivial
   | .VTypeBox _, .dia :: _, _, _, _, _ => trivial
   | .VTypeBox _, .keep :: _, _, _, _, _ => trivial
+  | .VTypeBox _, (.up _ _) :: _, _, _, _, _ => trivial
   | .VTypeBox _, .at :: _, _, _, _, _ => trivial
   | .VTypeProd _ _, [], _, _, _, _ => trivial
   | .VTypeProd _ _, .box :: _, _, _, _, _ => trivial
   | .VTypeProd _ _, .dia :: _, _, _, _, _ => trivial
   | .VTypeProd _ _, .here :: _, _, _, _, _ => trivial
   | .VTypeProd _ _, .keep :: _, _, _, _, _ => trivial
+  | .VTypeProd _ _, (.up _ _) :: _, _, _, _, _ => trivial
   | .VTypeProd _ _, .at :: _, _, _, _, _ => trivial
 
 /-- A necessary object `e : □A` and its companions `cs` come back as `o` along `r`: `e`'s reading
@@ -482,6 +488,7 @@ def sat : {Γ : Ctx} → {d : ℕ} → {w : M.frame.W} → M.Env Γ w → WFF σ
   | Γ, _, _, env, .optx _ .arrow y _ φ =>
       ∃ (X : VarType) (h : Γ.wit y = some X) (hd : (env.wit y X h).Dom),
         sat (env.optPush y h hd) φ
+  | _, _, _, _, .up hU _ _ => by up_off hU
   | Γ, _, _, env, .optx _ .ident y _ φ =>
       ∃ (X : VarType) (h : Γ.witT y = some X) (hd : (env.witT y h).Dom),
         sat (env.optPushT y h hd) φ

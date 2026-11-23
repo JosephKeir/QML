@@ -76,6 +76,7 @@ theorem diaIn_step_congr {Γ Γ' : Ctx} {u : VarSymb} (h : Γ.ref u = Γ'.ref u)
         rw [if_neg (fun e => hux e.2), if_neg (fun e => hux e.2)]
   | box => exact boxIn_step_congr h .box
   | keep => exact boxIn_step_congr h .keep
+  | up k i => exact boxIn_step_congr h (.up k i)
   | fst => exact boxIn_step_congr h .fst
   | snd => exact boxIn_step_congr h .snd
   | here => exact boxIn_step_congr h .here
@@ -169,6 +170,8 @@ theorem ppath_gPath : ∀ (R : VarType) (q : List Step) (s : Step), PPath (gPath
   | .VTypeBox _, [], .here => fun _ ht => by cases ht
   | .VTypeProd _ _, [], _ | .VTypeProd _ _, .box :: _, _ | .VTypeProd _ _, .dia :: _, _
   | .VTypeProd _ _, .keep :: _, _ | .VTypeProd _ _, .here :: _, _ => fun _ ht => by cases ht
+  | .VTypeBox _, [], (.up _ _) | .VTypeProd _ _, (.up _ _) :: _, _
+  | .VTypeBox _, (.up _ _) :: _, _ => fun _ ht => by cases ht
   | .VTypeBox _, .fst :: _, _ | .VTypeBox _, .snd :: _, _ | .VTypeBox _, .box :: _, _
   | .VTypeBox _, .dia :: _, _ | .VTypeBox _, .keep :: _, _ => fun _ ht => by cases ht
   | .VTypeDia _, _, _ | .Var, _, _ | .VTypeOne, _, _ => fun _ ht => by cases ht
@@ -258,6 +261,7 @@ theorem at_gPath_gtupB (hF : ModalSys.Four = true) {Γ Δ : Ctx} (hle : Γ.boxIn
           | _ => cases hk
       | dia => cases hit
       | «at» => cases hit
+      | up _ _ => cases hit
       | _ => cases hs
   | U, t :: q, U', u, w, hu, hp, hq, hw, v, hv, hit => by
       have hq' : PPath q := fun s' hs' => hp s' (by simp [hs'])
@@ -300,6 +304,7 @@ theorem at_gPath_gtupB (hF : ModalSys.Four = true) {Γ Δ : Ctx} (hle : Γ.boxIn
       | box => exact absurd (hp .box (by simp)) (by decide)
       | dia => exact absurd (hp .dia (by simp)) (by decide)
       | keep => exact absurd (hp .keep (by simp)) (by decide)
+      | up k i => exact nomatch hp (.up k i) (by simp)
       | «at» => exact absurd (hp .at (by simp)) (by decide)
 
 /-! ## The views of an edge -/
@@ -401,6 +406,7 @@ theorem kView_boxIn {Γ : Ctx} {k : Option VarSymb} {c : ℕ} (hk : KOld k c)
           exact absurd (by rw [← this]; exact hrt) (hk x rfl)
       | box => exact h
       | keep => exact h
+      | up _ _ => exact h
       | fst => exact h
       | snd => exact h
       | here => exact h

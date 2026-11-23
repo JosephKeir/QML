@@ -309,6 +309,7 @@ theorem cNext_cases (hT : ModalSys.T = true) (b : GW hF M₀) {v : VarSymb} {U :
           | VTypeDia _ => rfl
           | _ => cases hW'
       | keep => exact Step.typeStep_level_keepable rfl hW'
+      | up _ _ => exact Step.typeStep_level_keepable rfl hW'
     have hd' := declAt_rorig hV hS hW hM₀ b hd₀ hkU₀
     obtain ⟨i, hi⟩ := id hd'
     refine ⟨_, _, st :: r', hd', (reach_ppathC inferInstance hi).1, hw₀, ?_, fun j' => ?_, ?_⟩
@@ -362,6 +363,7 @@ theorem cLab_wf (hT : ModalSys.T = true) : ∀ (n : ℕ) {v : VarSymb} {U : VarT
     | snd => cases hst
     | here => cases hst
     | «at» => cases hst
+    | up k i => exact absurd hw₀ (by simp [Step.walkTy, Step.typeStep, VarType.step])
     | box =>
         obtain ⟨W, hW', -⟩ := Option.bind_eq_some_iff.mp hw₀
         change (if ModalSys.keepOnly = true then none else U₀.step .box) = some W at hW'
@@ -519,6 +521,7 @@ theorem etaInj_of_walkTy : ∀ (π : List Step) {U : VarType} {X : VarType},
       | fst => exact etaInj_of_step hW ih
       | snd => exact etaInj_of_step hW ih
       | dia => exact etaInj_of_step hW ih
+      | up _ _ => exact etaInj_of_step hW ih
       | here => exact etaInj_of_step hW ih
       | «at» => exact etaInj_of_step hW ih
 
@@ -642,6 +645,7 @@ theorem cLab_edit (hT : ModalSys.T = true)
       | snd => cases hst
       | here => cases hst
       | «at» => cases hst
+      | up k i => exact absurd hw₀ (by simp [Step.walkTy, Step.typeStep, VarType.step])
       | box =>
           obtain ⟨W, hW', -⟩ := Option.bind_eq_some_iff.mp hw₀
           change (if ModalSys.keepOnly = true then none else U₁.step .box) = some W at hW'
@@ -814,6 +818,7 @@ theorem cLab_collapse (hT : ModalSys.T = true) {A X : VarType} {ρ₁ : List Ste
   | snd => cases hst
   | here => cases hst
   | «at» => cases hst
+  | up k i => exact absurd hw₀ (by simp [Step.walkTy, Step.typeStep, VarType.step])
   | box =>
       obtain ⟨W, hW', -⟩ := Option.bind_eq_some_iff.mp hw₀
       change (if ModalSys.keepOnly = true then none else U₁.step .box) = some W at hW'

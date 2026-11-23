@@ -78,6 +78,7 @@ theorem WFF.collapse_mono : ∀ {k : ℕ} {Γ₁ Γ₂ Γ₁' Γ₂' : Ctx} {d :
       simp only [WFF.collapse, WFF.mono]
       rw [WFF.collapse_mono (h.optIn_zero hO hX) (h'.optIn_zero hO (l₁.wit _ _ hX)) (l₁.optIn y)
         (l₂.optInT y) (hs.optIn y) (hs'.optIn y) φ]
+  | _, _, _, _, _, _, _, _, _, _, _, _, .up hU _ _ => by up_off hU
   | _ + 1, _, _, _, _, _, h, h', l₁, l₂, hs, hs', .optx _ .arrow y hy φ => by
       obtain ⟨X, hX⟩ := hy
       simp only [WFF.collapse, WFF.mono]

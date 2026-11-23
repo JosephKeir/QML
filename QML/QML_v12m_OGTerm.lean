@@ -136,6 +136,7 @@ theorem ogagree_of_raw {Γ : Ctx} {w : GW hF M₀} {k : ℕ} (C : GTr σ Γ (ctx
           | box => cases hs
           | dia => cases hs
           | keep => cases hs
+          | up _ _ => cases hs
           | «at» => cases hs
         · rename_i hU
           rw [Ctx.ref_step_proj _ _ hs, hU] at hv

@@ -222,6 +222,9 @@ theorem Ext.henk [ModalSys.FourOff] {N : NetSt σ} (hN : N.Good) {s : Node} (hs 
     | .imp (.link _ _ _ _) _ => exact Ext.refl N
     | .imp (.linkx _ _ _ _ _ _) _ => exact Ext.refl N
     | .imp (.optx _ _ _ _ _) _ => exact Ext.refl N
+    | .imp (.up _ _ _) _ => exact Ext.refl N
+    | .imp (.all _ _) (.up _ _ _) => exact Ext.refl N
+    | .up hU _ _ => up_off hU
     | .imp (.all _ _) (.atom _) => exact Ext.refl N
     | .imp (.all _ _) (.eq _ _) => exact Ext.refl N
     | .imp (.all _ _) .top => exact Ext.refl N
@@ -285,6 +288,7 @@ theorem Ext.mkChild [ModalSys.FourOff] {N : NetSt σ} {s : Node} (hs : N.Live s)
     | .link _ _ _ _ => exact Ext.refl N
     | .linkx _ _ _ _ _ _ => exact Ext.refl N
     | .optx _ _ _ _ _ => exact Ext.refl N
+    | .up hU _ _ => up_off hU
   · exact Ext.refl N
 
 theorem Ext.applyOp [ModalSys.FourOff] {N : NetSt σ} (hN : N.Good) (o : Op σ) :

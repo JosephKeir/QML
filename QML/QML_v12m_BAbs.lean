@@ -171,7 +171,7 @@ theorem proj_tupB [ModalSys.FourOff] {Γ : Ctx} {u : VarSymb} {U U' : VarType} {
           rw [encStep_here hT]
           rfl
       | _ => cases h'
-  | _ => exact absurd hs (by decide)
+  | _ => first | exact absurd hs (by decide) | cases hs
 
 /-- ⭐A substitution whose entry at an encoded address is the tuple of `u : □T` reads, at `u`'s
     item's image, the item itself. -/
@@ -217,7 +217,7 @@ theorem proj_tupB_mono [ModalSys.FourOff] {Γ Δ : Ctx} (hle : Γ.boxIn.Le Δ) {
           rw [encStep_here hT]
           rfl
       | _ => cases h'
-  | _ => exact absurd hs (by decide)
+  | _ => first | exact absurd hs (by decide) | cases hs
 
 /-- `at_item_of_tupB` for a tuple weakened into a larger context. -/
 theorem at_item_of_tupB_mono [ModalSys.FourOff] {Γ Δ : Ctx} (hle : Γ.boxIn.Le Δ)
@@ -286,7 +286,7 @@ theorem at_single_tupB [ModalSys.FourOff] (b : Bool) (hb : ModalSys.T = b) {A : 
                   rw [encStep_here hT]
                   rfl
               | _ => cases hu'
-          | _ => exact absurd hproj (by decide)
+          | _ => first | exact absurd hproj (by decide) | cases hproj
 
 /-- The tuple entry read at an item's image is the item. -/
 theorem at_single_item [ModalSys.FourOff] (b : Bool) (hb : ModalSys.T = b) {A : VarType}

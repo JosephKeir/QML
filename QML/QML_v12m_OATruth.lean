@@ -475,6 +475,7 @@ theorem oatruth_lt :
             exact oa_arrowCase n s (fun j ψ hψ => oatruth_lt n s j ψ hψ) i hy χ hχs
           obtain ⟨X, h⟩ := hy
           exact (oa_absurdT hwa hF (Ctx.witT_spec h).1).elim
+      | up hU _ _ => up_off hU
       | and φ ψ =>
           have h₁ : φ.size < n := by simp only [WFF.size] at hφ; omega
           have h₂ : ψ.size < n := by simp only [WFF.size] at hφ; omega

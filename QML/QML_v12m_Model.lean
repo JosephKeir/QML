@@ -380,6 +380,17 @@ theorem Step.at_not_mem_of_walkTy : ∀ {T : VarType} {p : List Step} {V : VarTy
       · cases T <;> simp [Step.typeStep, VarType.step] at hU
       · exact Step.at_not_mem_of_walkTy hp hm
 
+/-- A typed path has no up step: `⇑`'s entries are not reached by walking types. -/
+theorem Step.up_not_mem_of_walkTy : ∀ {T : VarType} {p : List Step} {V : VarType},
+    Step.walkTy T p = some V → ∀ k i, Step.up k i ∉ p
+  | _, [], _, _, _, _ => List.not_mem_nil
+  | T, s :: p, V, h, k, i => by
+      obtain ⟨U, hU, hp⟩ := Option.bind_eq_some_iff.mp h
+      intro hm
+      rcases List.mem_cons.mp hm with rfl | hm
+      · cases T <;> simp [Step.typeStep, VarType.step] at hU
+      · exact Step.up_not_mem_of_walkTy hp k i hm
+
 /-- A path is typed in `T` when each step applies and it ends at a possibility. -/
 def Step.Typed (T : VarType) (p : List Step) : Prop := ∃ X, Step.walkTy T p = some (.VTypeDia X)
 

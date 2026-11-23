@@ -2292,6 +2292,7 @@ theorem SubSetup.fam_ren_aux (hs : SubSetup Γ₀ S S' ι E N) (D₀ : Tree)
               | fst => cases hv
               | snd => cases hv
               | here => cases hv
+              | up _ _ => cases hv
               | «at» =>
                   have := (Ctx.diaIn_at hv).1
                   rw [ModalSys.KeepOff.keepOff] at this
@@ -2311,6 +2312,7 @@ theorem SubSetup.fam_ren_aux (hs : SubSetup Γ₀ S S' ι E N) (D₀ : Tree)
                   rw [hat w _ (Ctx.boxIn_keep (Γ := D₀.ctxAt Γ₀ ρ) hv).2.1]
                   rfl
               | dia => cases hv
+              | up _ _ => cases hv
               | fst => cases hv
               | snd => cases hv
               | here => cases hv

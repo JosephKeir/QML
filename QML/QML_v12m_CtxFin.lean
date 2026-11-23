@@ -19,11 +19,13 @@ Over an infinite context there may be no common stage.
 
 namespace V12M
 
-instance : Finite Step :=
-  Finite.of_injective (fun s : Step => (match s with
-      | .fst => 0 | .snd => 1 | .box => 2 | .dia => 3 | .here => 4 | .keep => 5
-      | .at => 6 : Fin 7))
-    (fun a b h => by cases a <;> cases b <;> first | rfl | exact absurd h (by decide))
+/-- The structural steps (`fst`, `snd`, `here`) are finitely many: what bounds the addresses a
+    declared one reaches.  `Step` itself is infinite (`up` carries an index). -/
+instance : Finite {s : Step // s.isStruct = true} :=
+  Finite.of_injective (fun s => (match s.1 with | .fst => 0 | .snd => 1 | _ => 2 : Fin 3))
+    (fun ⟨a, ha⟩ ⟨b, hb⟩ h => by
+      cases a <;> cases b <;>
+        first | rfl | (cases ha; done) | (cases hb; done) | (exfalso; simp at h))
 
 /-- The number of constructors of a type. -/
 def VarType.sz : VarType → ℕ
@@ -78,8 +80,8 @@ theorem Fin.insert {Γ : Ctx} (h : Γ.Fin) (r : Root) (T : VarType) : (Γ.insert
     declared type has room for. -/
 theorem ref_decomp (Γ : Ctx) : ∀ (v : VarSymb) {T : VarType}, Γ.ref v = some T →
     ∃ (d : VarSymb) (U : VarType), Γ d = some U ∧ ∃ π : List Step, v = d.ext π ∧
-      π.length + T.sz ≤ U.sz
-  | .root r, T, h => ⟨.root r, T, h, [], rfl, by simp⟩
+      π.length + T.sz ≤ U.sz ∧ ∀ s ∈ π, s.isStruct = true
+  | .root r, T, h => ⟨.root r, T, h, [], rfl, by simp, by simp⟩
   | .step v s, T, h => by
       by_cases hs : s.isStruct = true
       · change (if s.isStruct then (Γ.ref v).bind (·.step s) else Γ (.step v s)) = some T at h
@@ -88,27 +90,36 @@ theorem ref_decomp (Γ : Ctx) : ∀ (v : VarSymb) {T : VarType}, Γ.ref v = some
         | none => rw [hv] at h; cases h
         | some U' =>
             rw [hv] at h
-            obtain ⟨d, U, hd, π, rfl, hle⟩ := ref_decomp Γ v hv
+            obtain ⟨d, U, hd, π, rfl, hle, hπ⟩ := ref_decomp Γ v hv
             have hlt := VarType.sz_step (s := s) h
-            refine ⟨d, U, hd, π ++ [s], VarSymb.step_ext d s π, ?_⟩
-            simp only [List.length_append, List.length_singleton]
-            omega
+            refine ⟨d, U, hd, π ++ [s], VarSymb.step_ext d s π, ?_, ?_⟩
+            · simp only [List.length_append, List.length_singleton]
+              omega
+            · intro t ht
+              rcases List.mem_append.mp ht with ht | ht
+              · exact hπ t ht
+              · rw [List.mem_singleton.mp ht]; exact hs
       · change (if s.isStruct then (Γ.ref v).bind (·.step s) else Γ (.step v s)) = some T at h
         rw [if_neg hs] at h
-        exact ⟨.step v s, T, h, [], rfl, by simp⟩
+        exact ⟨.step v s, T, h, [], rfl, by simp, by simp⟩
 
 /-- ⭐A finite context reaches finitely many addresses. -/
 theorem Fin.reach {Γ : Ctx} (h : Γ.Fin) : {v | (Γ.ref v).isSome}.Finite := by
   refine (h.biUnion fun d _ =>
-    ((List.finite_length_le Step (((Γ d).map VarType.sz).getD 0)).image d.ext)).subset ?_
+    ((List.finite_length_le {s : Step // s.isStruct = true}
+      (((Γ d).map VarType.sz).getD 0)).image fun π => d.ext (π.map Subtype.val))).subset ?_
   intro v hv
   obtain ⟨T, hT⟩ := Option.isSome_iff_exists.mp hv
-  obtain ⟨d, U, hd, π, rfl, hle⟩ := ref_decomp Γ v hT
-  refine Set.mem_biUnion (x := d) (by change (Γ d).isSome; rw [hd]; rfl) ⟨π, ?_, rfl⟩
-  change π.length ≤ ((Γ d).map VarType.sz).getD 0
-  rw [hd]
-  simp only [Option.map_some, Option.getD_some]
-  omega
+  obtain ⟨d, U, hd, π, rfl, hle, hπ⟩ := ref_decomp Γ v hT
+  refine Set.mem_biUnion (x := d) (by change (Γ d).isSome; rw [hd]; rfl)
+    ⟨π.pmap Subtype.mk hπ, ?_, ?_⟩
+  · change (π.pmap Subtype.mk hπ).length ≤ ((Γ d).map VarType.sz).getD 0
+    rw [hd, List.length_pmap]
+    simp only [Option.map_some, Option.getD_some]
+    omega
+  · change d.ext ((π.pmap Subtype.mk hπ).map Subtype.val) = d.ext π
+    rw [List.map_pmap]
+    simp
 
 theorem Fin.boxIn {Γ : Ctx} (h : Γ.Fin) : Γ.boxIn.Fin := by
   refine ((h.reach.image fun u => VarSymb.step u .box).union

@@ -56,6 +56,7 @@ def WFF.size {σ : Signature} : {Γ : Ctx} → {d : ℕ} → WFF σ Γ d → ℕ
   | _, _, .link _ _ _ Φ => Φ.size + 1
   | _, _, .linkx _ _ _ _ _ Φ => Φ.size + 1
   | _, _, .optx _ _ _ _ φ => φ.size + 1
+  | _, _, .up _ _ φ => φ.size + 1
 
 /-- ⭐The size of an equality is the size of its type: nothing in `eqRec`'s clauses looks at the
     terms.  So the `here` clause of `WFF.size` above dominates the equation `Proof.here_fun`
@@ -97,6 +98,7 @@ theorem WFF.size_mono {σ : Signature} : ∀ {Γ Γ' : Ctx} {d : ℕ} (h : Γ.Le
   | _, _, _, h, .linkx _ _ y _ _ Φ =>
       congrArg (· + 1) (WFF.size_mono ((h.diaIn y).insert _ _) Φ)
   | _, _, _, h, .optx _ .arrow y _ φ => congrArg (· + 1) (WFF.size_mono (h.optIn y) φ)
+  | _, _, _, _, .up hU _ _ => by up_off hU
   | _, _, _, h, .optx _ .ident y _ φ => congrArg (· + 1) (WFF.size_mono (h.optInT y) φ)
 
 -- `hno` is named so that callers can supply the instance (`hno := ⟨…⟩`).
@@ -133,6 +135,7 @@ theorem WFF.size_subst {σ : Signature} : ∀ {ι : VarSymb → VarSymb} {Γ Δ 
       rw [WFF.subst_optx_wit _ _ _ _ _ _ hO y hy φ
         (hy.elim fun _ hX => Subst.NoOptVal.isWit hθ hO hX)]
       exact congrArg (· + 1) (WFF.size_subst _ _ _ _ _ φ)
+  | _, _, _, _, _, _, _, _, _, _, _, .up hU _ _ => by up_off hU
   | _, _, _, _, _, _, _, _, _, _, _, .optx _ .ident _ _ φ =>
       congrArg (· + 1) (WFF.size_subst _ _ _ _ _ φ)
 
@@ -169,6 +172,7 @@ theorem WFF.size_collapse {σ : Signature} : ∀ {k : ℕ} {Γ₁ Γ₂ : Ctx} {
   | 0, _, _, _, _, _, .optx _ .arrow _ _ φ => congrArg (· + 1) (WFF.size_collapse _ _ φ)
   | _ + 1, _, _, _, _, _, .optx _ .arrow _ _ φ => congrArg (· + 1) (WFF.size_collapse _ _ φ)
   | _, _, _, _, _, _, .optx _ .ident _ _ φ => congrArg (· + 1) (WFF.size_collapse _ _ φ)
+  | _, _, _, _, _, _, .up hU _ _ => by up_off hU
 
 theorem WFF.size_shift {σ : Signature} : ∀ {k : ℕ} {Γ₁ Γ₂ : Ctx} {d : ℕ}
     (h : Ctx.Shifts k Γ₁ Γ₂) (hs : Γ₁.SlotsFrom d) (φ : WFF σ Γ₁ d),
@@ -196,6 +200,7 @@ theorem WFF.size_shift {σ : Signature} : ∀ {k : ℕ} {Γ₁ Γ₂ : Ctx} {d :
   | _, _, _, _, _, _, .link _ _ _ Φ => congrArg (· + 1) (WFF.size_shift _ _ Φ)
   | _, _, _, _, _, _, .linkx _ _ _ _ _ Φ => congrArg (· + 1) (WFF.size_shift _ _ Φ)
   | _, _, _, _, _, _, .optx _ .arrow _ _ φ => congrArg (· + 1) (WFF.size_shift _ _ φ)
+  | _, _, _, _, _, _, .up hU _ _ => by up_off hU
   | _, _, _, _, _, _, .optx _ .ident _ _ φ => congrArg (· + 1) (WFF.size_shift _ _ φ)
 
 /-- Abstracting a witness is a substitution, so it leaves the logical structure alone. -/
@@ -842,6 +847,7 @@ theorem truth_lt : ∀ (n : ℕ) (w : World σ N₀) (i : ℕ × ℕ) (φ : WFF 
       | link hV hF _ _ => exact (ModalSys.NoB.absurdLink hV hF).elim
       | linkx hV hF _ _ _ _ => exact (ModalSys.NoB.absurdLink hV hF).elim
       | optx hO _ _ _ _ => exact absurd hO (by rw [ModalSys.NoOpt.noOpt]; decide)
+      | up hU _ _ => up_off hU
 
 /-- ⭐**The truth lemma.** -/
 theorem truth (w : World σ N₀) (i : ℕ × ℕ) (φ : WFF σ (w.L.ctx i) 0) :

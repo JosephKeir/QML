@@ -207,6 +207,7 @@ theorem ident_aux [Γ₀.Presented] : ∀ (w : ℕ) {D : Tree}, D.OK Γ₀ → �
           rw [em]
           exact List.mem_map_of_mem (f := fun p : LF σ Γ₀ D =>
             (⟨p.1, WFF.mono (hk p.1) p.2⟩ : LF σ Γ₀ _)) hΘ
+      | up hU _ _ => up_off hU
       | here hT _ _ hO' =>
           exact absurd (ModalSys.TNeedsOpt.tOpt hT) (by rw [hO']; decide)
       | back hB _ _ _ => exact absurd hB (by rw [ModalSys.GKNBase.noBStrong]; decide)
@@ -651,6 +652,7 @@ theorem replaceGen [Γ₀.Presented] {Γ₁ : Ctx} {d : ℕ} (φ : WFF σ Γ₁ 
             rw [WFF.mono_mono, WFF.mono_mono]
           exact ⟨_, .optL hO τ .arrow (ι y) ⟨Y, hYτ⟩ hleO hφ₁
             (.reopenR hO τ .arrow (ι y) hop hmem e')⟩
+  | up hU _ _ _ => up_off hU
 
 /-- ⭐**Replacement at a node**: `t = s, s = t, φ(t) ⇒ φ(s)`, ND's `eq_elim`. -/
 theorem replace [Γ₀.Presented] {D : Tree} (hok : D.OK Γ₀) {τ : Lab}
