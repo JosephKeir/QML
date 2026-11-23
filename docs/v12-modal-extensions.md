@@ -22870,3 +22870,40 @@ was and the reasons for and against.
   - every scratch substitution in the `Opt`-off and canonical-model files (no `⇑` in scope).
 * *Next*: 3c (`backUp`, `toBackWit`, `Subst.up`, `ι.up`, `WFF.subst`'s `⇑` case), with the
   defaulted home clauses above made real where 3c's lemmas need them.
+
+**§12.67, 3c: a finding about `ι.up` (2026-11-23, against the code).**
+* *`CohL.ty` asks for every path*: `(θ.at v).idxAlong p = ι (v.ext p)` for all `p`.  Existing
+  substitutions get it by construction (their `ι`, such as `singleIdx`, is read off their
+  entries).
+* *For `Subst.up θ` the lifted map must satisfy it too*, and the obvious `ι.up` does not:
+  - on shifted home addresses, `(ι w').upShift` for `w' = w.upUnshift` works for paths whose up
+    steps have index at least 1, but an index-0 up step blocks the unshift;
+  - on back entries `(n.up back 0).ext p` the right value is `ret (ι (n.box.ext p))` (the `box`
+    step entering the view becomes `up back 0`).  Finding that step means splitting the address
+    at the view's level, which depends on the depth, not on the address alone.
+* *Options*:
+  - (i) restrict `CohL.ty` to up-free paths (type paths never contain `up`), which means churn
+    over every use of `Coh` (about 140 files);
+  - (ii) define `ι.up` piecewise, with level-split helpers in the style of `collapse`/`shift`'s
+    index maps, and prove coherence by path induction (local, intricate);
+  - (iii) define `ι.up` from `Subst.up θ` itself through each address's shortest declared prefix
+    (moves the difficulty to the agreement of nested declared addresses).
+* *Recommended*: (ii).  Awaiting the user.
+
+**§12.67, decided (user, 2026-11-23), after the user asked about `⇑` at the top level.**
+* *(a) `ι.up` by option (ii)*: piecewise, with level-split helpers.
+* *(b) The stack records the arrow.*  A home level stores the arrow from the home (lifted, as
+  `Frame.Acc`), and B's back maps are computed from it (`necEval`/`posPart` along `conv`).
+  Soundness quantifies over arbitrary environments, so stored maps could be arbitrary and B1
+  would be unsound.  §12.52 planned the arrow; stage 0 stored the maps.
+* *(c) `⇑` at the top level* (a user-written context with a home): planned work, with stage 4 or
+  the presentation clean-up.  It needs presented contexts with a home part (as `◇⁰` needed
+  presented witnesses), and real home clauses for the scratch substitutions (`single`, `under`:
+  the substituted root fresh in the homes).  `ι.up` does not depend on it.
+* *(b) as built (2026-11-23)*: the level cannot store the arrow, because `Env` is `Type u` and
+  arrows are `Sort v`, so storing one would raise `Env`'s universe everywhere.  Genuineness is a
+  soundness invariant instead:
+  - `Model.HomeGenuine d`: under B, some arrow `a : R d.w₀ w` has `d.back`/`d.backPos` as the
+    readings along `conv a`;
+  - it is part of `StackOT` level by level (`StackOTC`), so `soundness_up` already carries it;
+  - `Env.stackOT_boxPush` proves it from `boxPush`'s arrow, and restriction keeps it.

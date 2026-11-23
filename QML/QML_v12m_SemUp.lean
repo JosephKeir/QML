@@ -101,11 +101,24 @@ namespace Model
 
 variable {σ : Signature} {M : Model.{u, v} σ}
 
-/-- ⭐**Every home environment on a stack above `H` respects its identity contents.** -/
+/-- ⭐**A home level is genuine**: under B its back maps are the readings along the way home of
+    an arrow from the home (`Frame.conv`), as `Env.boxPush` makes them.  The level cannot store
+    the arrow (`Env` is `Type u`, arrows `Sort v`), so soundness carries this (docs §12.67). -/
+def HomeGenuine {H : Ctx} {w : M.frame.W} (d : M.frame.HomeData H w) : Prop :=
+  ∀ hB : ModalSys.B = true, ∃ a : M.frame.R d.w₀ w,
+    (∀ {A : VarType} (n : M.frame.Dom (.VTypeBox A) w),
+      d.back n = M.necEval n ⟨d.w₀, ⟨M.frame.conv hB a⟩⟩) ∧
+    (∀ {X : VarType} (x : M.frame.Dom (.VTypeDia X) w),
+      d.backPos x = posPart x ⟨d.w₀, ⟨M.frame.conv hB a⟩⟩)
+
+/-- ⭐**Every home on a stack above `H` is sound**: its environment respects its identity
+    contents, and the level is genuine. -/
 def StackOTC : (H : Ctx) → {w : M.frame.W} → M.frame.StackC H w → Prop
-  | ⟨_, _, _, _, none⟩, _, s => Env.OpenedT ((Sigma.fst s).toEnv (Sigma.snd s))
+  | ⟨_, _, _, _, none⟩, _, s =>
+      Env.OpenedT ((Sigma.fst s).toEnv (Sigma.snd s)) ∧ HomeGenuine (Sigma.fst s)
   | ⟨_, _, _, _, some H⟩, _, s =>
-      Env.OpenedT ((Sigma.fst s).toEnv (Sigma.snd s)) ∧ StackOTC H (Sigma.snd s)
+      (Env.OpenedT ((Sigma.fst s).toEnv (Sigma.snd s)) ∧ HomeGenuine (Sigma.fst s)) ∧
+        StackOTC H (Sigma.snd s)
 termination_by structural H => H
 
 /-- ⭐**Every home environment on a stack respects its identity contents.** -/
@@ -115,13 +128,13 @@ def StackOT : {o : Option Ctx} → {w : M.frame.W} → M.frame.Stack o w → Pro
 
 theorem stackOT_push {H : Ctx} {w : M.frame.W} (d : M.frame.HomeData H w)
     (s : M.frame.Stack H.home d.w₀) :
-    StackOT (Frame.Stack.push d s) ↔ Env.OpenedT (d.toEnv s) ∧ StackOT s := by
+    StackOT (Frame.Stack.push d s) ↔ (Env.OpenedT (d.toEnv s) ∧ HomeGenuine d) ∧ StackOT s := by
   rcases H with ⟨_, _, _, _, _ | _⟩
   · exact ⟨fun h => ⟨h, trivial⟩, fun h => h.1⟩
   · exact Iff.rfl
 
 theorem stackOT_top {H : Ctx} {w : M.frame.W} (s : M.frame.Stack (some H) w) (h : StackOT s) :
-    Env.OpenedT (s.top.toEnv s.rest) ∧ StackOT s.rest := by
+    (Env.OpenedT (s.top.toEnv s.rest) ∧ HomeGenuine s.top) ∧ StackOT s.rest := by
   rcases H with ⟨_, _, _, _, _ | _⟩
   · exact ⟨h, trivial⟩
   · exact h
@@ -130,7 +143,7 @@ theorem stackOT_top {H : Ctx} {w : M.frame.W} (s : M.frame.Stack (some H) w) (h 
 theorem Env.stackOT_boxPush {Γ : Ctx} {w : M.frame.W} (env : M.Env Γ w) (hop : env.OpenedT)
     (w' : M.frame.Acc w) (hU : ModalSys.upOn = true) (h : StackOT (env.up hU)) :
     StackOT ((env.boxPush w').up hU) :=
-  (stackOT_push _ _).mpr ⟨hop, h⟩
+  (stackOT_push _ _).mpr ⟨⟨hop, fun _ => ⟨w'.2.down, fun _ => rfl, fun _ => rfl⟩⟩, h⟩
 
 /-- ⭐**The up environment reads the home's addresses one level out as the home does.** -/
 theorem Env.upEnvOf_ref_upShift {Γ H : Ctx} {w : M.frame.W} (env : M.Env Γ w)
@@ -252,13 +265,13 @@ theorem _root_.V12M.Ctx.HomeIncl.le {H H' : Ctx} (h : Ctx.HomeIncl H (some H')) 
 theorem stackOTC_restrict : (H H' : Ctx) → (h : Ctx.HomeIncl H (some H')) → {w : M.frame.W} →
     (s : M.frame.StackC H' w) → StackOTC H' s → StackOTC H (Frame.StackC.restrict H H' h s)
   | ⟨_, _, _, _, none⟩, ⟨_, _, _, _, none⟩, h, _, _, hs =>
-      Env.OpenedT.mono (h := h.le) (fun _ _ _ => rfl) hs
+      ⟨Env.OpenedT.mono (h := h.le) (fun _ _ _ => rfl) hs.1, hs.2⟩
   | ⟨_, _, _, _, none⟩, ⟨_, _, _, _, some _⟩, h, _, _, hs =>
-      Env.OpenedT.mono (h := h.le) (fun _ _ _ => rfl) hs.1
+      ⟨Env.OpenedT.mono (h := h.le) (fun _ _ _ => rfl) hs.1.1, hs.1.2⟩
   | ⟨_, _, _, _, some _⟩, ⟨_, _, _, _, none⟩, h, _, _, _ =>
       (Ctx.HomeIncl.none_false _ h.2.2).elim
   | ⟨_, _, _, _, some H₀⟩, ⟨_, _, _, _, some H₁⟩, h, _, s, hs =>
-      ⟨Env.OpenedT.mono (h := h.le) (fun _ _ _ => rfl) hs.1,
+      ⟨⟨Env.OpenedT.mono (h := h.le) (fun _ _ _ => rfl) hs.1.1, hs.1.2⟩,
         stackOTC_restrict H₀ H₁ h.2.2 (Sigma.snd s) hs.2⟩
 termination_by structural H => H
 
@@ -300,7 +313,7 @@ theorem Env.upEnv_inv {Γ : Ctx} {w : M.frame.W} (env : M.Env Γ w) (hU : ModalS
   · cases hh
   obtain ⟨hNPL, hS⟩ := hup hU
   obtain ⟨hnpH, hhH⟩ := Ctx.homeNPL_iff.mp hNPL
-  obtain ⟨hot, hrest⟩ := stackOT_top (env.up hU) hS
+  obtain ⟨⟨hot, -⟩, hrest⟩ := stackOT_top (env.up hU) hS
   exact ⟨Ctx.noProjLast_upFrom hnpH, Env.upEnvOf_openedT env _ _ hot, fun _ => ⟨hhH, hrest⟩⟩
 
 end Model

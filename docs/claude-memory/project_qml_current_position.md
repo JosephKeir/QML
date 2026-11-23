@@ -1221,3 +1221,8 @@ x.keep under keepOpt needs collapse 0 ∘ shift 0 = id on terms), then the rest 
   extends + home field (up_triv default); coh_of hhome autoParam; real for box/dia (homesFit_box/
   dia via at_congr, CohL.congr), optIn/optVal/optInT copy; under/restrict/mono/single defaulted
   (recorded). NEXT: 3c (backUp, toBackWit, Subst.up, ι.up, WFF.subst ⇑ case).
+- 2026-11-23: 3a-3b committed 57abf31. 3c FINDING: CohL.ty is for ALL paths, so ι.up must be
+  piecewise (index-0 up paths; back entries need the entering box step via level split). USER
+  DECIDED (a) ι.up option (ii) piecewise; (b) stack genuineness (back maps = readings along conv
+  of an arrow): BUILT as invariant HomeGenuine inside StackOT (HomeData can't store the arrow:
+  universes); (c) top-level ⇑ (presented homes) = planned work with stage 4. NEXT: 3c ι.up (ii).
