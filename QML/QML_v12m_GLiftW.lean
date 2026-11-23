@@ -185,7 +185,7 @@ theorem coh_eSWR {Γ : Ctx} [Γ.Flat] {n : ℕ} {A : VarType} {Δ : Ctx} {g : Va
     Subst.Coh (eIdxR g w) (Γ.insert (.free n) A).boxIn (eSWR σ Δ g w n) := by
   refine Subst.coh_of (ok_eSWR hg hw) ?_ ?_ (fun _ y X _ _ hyd _ => ?_)
     (fun _ y X _ _ hyd _ _ => ?_) (fun y X _ _ hyd _ => ?_) (fun y X _ _ hyd _ => ?_)
-  · intro v T hl hT p
+  · intro v T hl hT p _
     obtain ⟨u, s, rfl, hu, -⟩ := boxIn_item hT
     have hd : s ≠ .dia := fun e => by
       subst e
@@ -193,7 +193,7 @@ theorem coh_eSWR {Γ : Ctx} [Γ.Flat] {n : ℕ} {A : VarType} {Δ : Ctx} {g : Va
       cases hT
     change ((eS σ Δ g) (.step u s)).idxAlong p = _
     rw [eS_item g hl, idxAlong_entOf (hg _ T hl hT) p, eIdxR_item g w hu hl hd p]
-  · intro _ y X hy p hp
+  · intro _ y X hy p hp _
     change (if y.rt = .free n then WitE.absent else .ren _).Lands p at hp
     change (if y.rt = .free n then WitE.absent else .ren _).idxAlong p = _
     split_ifs at hp ⊢

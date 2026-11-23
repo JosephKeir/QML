@@ -146,7 +146,7 @@ theorem coh_absXS [ModalSys.FourOff] {A : VarType} {l : List VarType} {x : VarSy
     Subst.Coh (absIdx l.length) ((ctxOf (A :: l)).diaIn x)
       (absXS σ (absXCtx A l x) l.length x) := by
   refine Subst.coh_of (ok_absXS hx) ?_
-  intro v T _ hv p
+  intro v T _ hv p _
   rcases diaIn_item hv with ⟨u, rfl, hu⟩ | ⟨rfl, _⟩
   · change (if u.rt = .free l.length then SubE.ren (itemAt (.bnd 0) u)
       else .ren (.step u .box)).idxAlong p = absIdx l.length _
@@ -486,7 +486,7 @@ theorem coh_pullXS [ModalSys.FourOff] (l : List VarType) {x : VarSymb} {X : VarT
     (hx : (ctxOf l).ref x = some (.VTypeDia X)) :
     Subst.Coh (pullXIdx l x) (ctxOf (X :: l.map VarType.bc)) (pullXS σ l x) := by
   refine Subst.coh_of (ok_pullXS l hx) ?_
-  intro v T _ hv p
+  intro v T _ hv p _
   obtain ⟨r, rfl⟩ := ctxOf_decl hv
   have e : ((VarSymb.root (.free r)).ext p).rt = .free r := VarSymb.ext_rt _ _
   by_cases hr : r < l.length

@@ -167,7 +167,7 @@ mutual
           (Subst.coh_box hθ hc) (Subst.readRen_box hO hp) t)
     | _, _, .diatm x hx t => by
         have hw : (θ.at (x.readNames νc k)).idxAlong [] = ι (x.readNames νc k) :=
-          hx.elim fun _ hX => hc _ _ (hcR x _ hX) []
+          hx.elim fun _ hX => hc _ _ (hcR x _ hX) [] (by up_free)
         have hι : ι (x.readNames νc k) = x.readNames νd k :=
           hx.elim fun _ hX => hw.symm.trans (hp x _ hX).idx
         have key : ∀ (y : VarSymb) (_hy : y = x.readNames νd k)

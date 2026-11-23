@@ -249,7 +249,7 @@ theorem coh_gpullSW (hF : ModalSys.Four = true) (l : List Entry) (X : VarType) :
   refine Subst.coh_of (ok_gpullSW hF l X) ?_ ?_ ?_ ?_
     (hopenT := fun _ _ _ _ h _ => absurd (ctxOfE_decl h) (by rintro ⟨_, e, -⟩; cases e))
     (hopenToT := fun _ _ _ _ h _ => absurd (ctxOfE_decl h) (by rintro ⟨_, e, -⟩; cases e))
-  · intro v T _ hv p
+  · intro v T _ hv p _
     obtain ⟨r, rfl, -⟩ := ctxOfE_decl hv
     have e : ((VarSymb.root (.free r)).ext p).rt = .free r := VarSymb.ext_rt _ _
     by_cases hr : r < l.length
@@ -272,7 +272,7 @@ theorem coh_gpullSW (hF : ModalSys.Four = true) (l : List Entry) (X : VarType) :
         rfl
     · rw [childE_ge (Nat.le_of_not_lt hr) (Or.inl rfl)] at hv
       cases hv
-  · intro _ w Y hw' p _
+  · intro _ w Y hw' p _ _
     obtain ⟨hw, y, hy, rfl⟩ := childWit_cases hw'
     change (pullWit l _).idxAlong p = _
     rw [pullWit_eq hw hy, gpullIdxW_wit hw X hy p]

@@ -48,9 +48,10 @@ theorem coh_atShiftL [ModalSys.TOpt] {Γ Γ' : Ctx} (C : Ctx.Shifts 0 Γ Γ') {�
     {ι : VarSymb → VarSymb} (hc : Coh ι Γ' Ψ) {L : Root → ℕ} (hlv : Γ.Leveled L) :
     Coh (fun y => ι (y.shift (Step.levels y.path - L y.rt))) Γ (atShift Ψ) := by
   haveI : ModalSys.NoOpt := ⟨ModalSys.TOpt.noOpt C.hF⟩
-  refine coh_of (ok_atShift C hΨ) fun v T hlp hv p => ?_
+  refine coh_of (ok_atShift C hΨ) fun v T hlp hv p _ => ?_
   change (Ψ.at (v.shift 0)).idxAlong p = _
-  rw [hc _ _ (C v T ((Ctx.ref_nonproj Γ hlp).trans hv)) p, VarSymb.ext_path, VarSymb.ext_rt,
+  rw [hc _ _ (C v T ((Ctx.ref_nonproj Γ hlp).trans hv)) p
+      (by up_free), VarSymb.ext_path, VarSymb.ext_rt,
     Step.levels_append, hlv v T hlp hv,
     show L v.rt + Step.levels p - L v.rt = 0 + Step.levels p by omega, VarSymb.shift_ext]
 

@@ -162,7 +162,7 @@ theorem coh_itemIdx {Γ Δ : Ctx} {θ : Subst σ Δ} (hθ : Subst.Ok Γ.boxIn θ
       ∀ s ∈ u.path, s.isStruct = true) :
     Subst.Coh (itemIdx θ) Γ.boxIn θ := by
   refine Subst.coh_of hθ ?_
-  intro v T _ hv q
+  intro v T _ hv q _
   match v with
   | .step u .box =>
       obtain ⟨-, hu⟩ := Ctx.boxIn_box hv
@@ -578,7 +578,7 @@ theorem WFF.instantiate_retxSlot (hS : ModalSys.BStrong = true) (y : VarSymb)
   have hθ := Subst.ok_single (σ := σ) (r := .bnd 0) (Ctx.Le.refl Γ) (e := .tm z) (T := S.flat) rfl
   have hc := Subst.coh_single (σ := σ) ((Ctx.NoSlots.slots (Γ := Γ)).rootFresh (le_refl 0))
     (Ctx.Le.refl Γ) (e := .tm z) (T := S.flat) rfl
-  have hcoh := Subst.coh_under (Subst.ok_dia hθ hyS (hc y _ hyS.choose_spec []))
+  have hcoh := Subst.coh_under (Subst.ok_dia hθ hyS (hc y _ hyS.choose_spec [] (by up_free)))
     (Subst.coh_dia hθ hc hyS)
     (((Ctx.NoSlots.slots (Γ := Γ)).insert S.flat).diaIn y) S.ty
     ((Ctx.NoSlots.slots (Γ := Γ)).diaIn (Subst.singleIdx (.bnd 0) (.tm z) y)).root

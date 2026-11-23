@@ -659,13 +659,13 @@ theorem applyG_subst :
   | _, _, .boxPair _ _, _, _, _, _, _, _, _, .pair (.boxtm _) (.boxtm _) => rfl
   | _, _, .boxUnit, _, _, _, _, _, _, _, .unit => rfl
   | _, _, .diaMap f, ι, _, _, θ, hθ, hc, _, .diatm x hx c => by
-      have hw : (θ.at x).idxAlong [] = ι x := hx.elim fun _ hX => hc x _ hX []
+      have hw : (θ.at x).idxAlong [] = ι x := hx.elim fun _ hX => hc x _ hX [] (by up_free)
       have hf := applyG_subst f (θ.dia x (ι x)) (Subst.ok_dia hθ hx hw) (Subst.coh_dia hθ hc hx) c
       simp only [applyG, Term.subst]
       rw [hf]
       rfl
   | _, _, .strength _ _, ι, _, _, θ, hθ, hc, _, .pair (.boxtm b) (.diatm x hx c) => by
-      have hw : (θ.at x).idxAlong [] = ι x := hx.elim fun _ hX => hc x _ hX []
+      have hw : (θ.at x).idxAlong [] = ι x := hx.elim fun _ hX => hc x _ hX [] (by up_free)
       simp only [applyG, Term.subst]
       rw [Term.subst_dia_mono θ hθ hc hx hw b]
       rfl
@@ -682,11 +682,11 @@ theorem applyG_subst :
         (Subst.shiftCorr_box_box hF hθ) b))
   | _, _, .dkeep hF, ι, Γ, Δ, θ, hθ, hc, _, .diatm x hx c => by
       obtain ⟨X, hX⟩ := id hx
-      have hw : (θ.at x).idxAlong [] = ι x := hc x _ hX []
+      have hw : (θ.at x).idxAlong [] = ι x := hc x _ hX [] (by up_free)
       have hwk : (θ.box.at (.step x .keep)).idxAlong [] = .step (ι x) .keep :=
         Subst.idx_box_keep_dia hF hθ hc hX
       have hk₂ : ι (.step x .keep) = .step (ι x) .keep := by
-        have h := hc x _ hX [.keep]
+        have h := hc x _ hX [.keep] (by up_free)
         rw [SubE.idxAlong_keep_dia (Subst.okRef_at hθ hX), hw] at h
         exact h.symm
       obtain ⟨X₂, hy₂⟩ := SubE.ref_witness (Subst.okRef_at hθ hX) hw

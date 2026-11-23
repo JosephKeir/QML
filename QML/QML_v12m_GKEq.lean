@@ -202,12 +202,12 @@ theorem coh_under_occ
       obtain ⟨hy', hyd', hrt'⟩ := hT' hy hyd
       exact openedToT_of_mono (Ctx.le_insert h T) hc hy' hyd' (at_under_ne θ T h hrt') hz)
   rotate_left
-  · intro hO y X hy p hp
+  · intro hO y X hy p hp _
     change Γ.wit y = some X at hy
     change ((θ.wit y).mono (Ctx.le_insert h T)).idxAlong p =
       if (y.ext p).rt = .bnd d then _ else ι (y.ext p)
     rw [WitE.idxAlong_mono, VarSymb.ext_rt, if_neg (hwrt y X hy)]
-    exact hc.wit hO y X hy p (by rw [← WitE.lands_mono (Ctx.le_insert h T)]; exact hp)
+    exact hc.wit hO y X hy p (by rw [← WitE.lands_mono (Ctx.le_insert h T)]; exact hp) (by up_free)
   · intro hO y X z hy hyd hz
     change Γ.wit y = some X at hy
     have hne : VarSymb.step y .dia ≠ .root (.bnd d) := fun he => by cases he
@@ -228,7 +228,7 @@ theorem coh_under_occ
     obtain ⟨Z, hZ, hZd⟩ := hc.openedTo hO y X z hy hyd hz (by
       rw [← WitE.isWit_mono (Ctx.le_insert h T)]; exact hwt)
     exact ⟨Z, hZ, (Ctx.le_insert h T).ty _ _ hZd⟩
-  intro v U hlp hv p
+  intro v U hlp hv p _
   by_cases hvr : v = .root (.bnd d)
   · subst hvr
     rw [show θ.under d d' T h (.root (.bnd d)) = .ren (.root (.bnd d')) from by slot_rfl]
@@ -241,7 +241,8 @@ theorem coh_under_occ
   · have hv' : Γ v = some U := Ctx.insert_ne_some hv hvr
     have hrt' := hrt v U hv' hvr
     rw [show θ.under d d' T h v = (θ v).mono (Ctx.le_insert h T) from if_neg hvr,
-      SubE.idxAlong_mono, ← at_nonproj θ hlp, hc v U ((Ctx.ref_nonproj Γ hlp).trans hv') p]
+      SubE.idxAlong_mono, ← at_nonproj θ hlp, hc v U ((Ctx.ref_nonproj Γ hlp).trans hv') p
+        (by up_free)]
     change ι (v.ext p) = if (v.ext p).rt = .bnd d then _ else ι (v.ext p)
     rw [VarSymb.ext_rt, if_neg hrt']
 
@@ -711,7 +712,7 @@ theorem replaceGen {Γ₀ : Ctx} {d : ℕ} (φ : WFF σ Γ₀ d) :
       intro Γ _ ι θ₁ θ₂ _ hθ₁ hθ₂ hc₁ hc₂ hΓ₀ hS t s h₁ h₂ hag hagw Δ Θ hts hst hφ₁ hφ₂
       have hA : ∀ u X, _ → X ≠ VarType.Var → θ₁.at u = θ₂.at u := fun u X hu hX =>
         Subst.at_agree hag u (hS.rt_ne u X hu hX)
-      have hw : (θ₁.at x).idxAlong [] = ι x := hx.elim fun _ hX => hc₁ x _ hX []
+      have hw : (θ₁.at x).idxAlong [] = ι x := hx.elim fun _ hX => hc₁ x _ hX [] (by up_free)
       have hwx : ∃ X, Γ.ref (ι x) = some (.VTypeDia X) :=
         hx.elim fun _ hX => SubE.ref_witness (Subst.okRef_at hθ₁ hX) hw
       have e : WFF.subst ι θ₁ hθ₁ hc₁ hΓ₀ Ctx.NoSlots.slots (WFF.dia x hx φ) =
@@ -732,8 +733,8 @@ theorem replaceGen {Γ₀ : Ctx} {d : ℕ} (φ : WFF σ Γ₀ d) :
       | ident =>
           obtain ⟨X, hX⟩ := hy
           obtain ⟨hT, hO'', hr⟩ := Ctx.witT_spec hX
-          have hw₁ : (θ₁.at y).idxAlong [] = ι y := hc₁ y _ hr []
-          have hw₂ : (θ₂.at y).idxAlong [] = ι y := hc₂ y _ hr []
+          have hw₁ : (θ₁.at y).idxAlong [] = ι y := hc₁ y _ hr [] (by up_free)
+          have hw₂ : (θ₂.at y).idxAlong [] = ι y := hc₂ y _ hr [] (by up_free)
           have hy' : ∃ Y, Γ.witK .ident (ι y) = some Y := by
             obtain ⟨Y, hY⟩ := SubE.ref_witness (Subst.okRef_at hθ₁ hr) hw₁
             exact ⟨Y, Ctx.witT_of hT hO'' hY⟩
@@ -770,7 +771,9 @@ theorem replaceGen {Γ₀ : Ctx} {d : ℕ} (φ : WFF σ Γ₀ d) :
           have hwt : (θ₁.wit y).isWit = true := Subst.NoOptVal.isWit hθ₁ hO hX
           have hwt₂ : (θ₂.wit y).isWit = true := hagw y ▸ hwt
           have hw₁ : (θ₁.wit y).idxAlong [] = ι y := hc₁.wit hO y X hX [] (WitE.lands_nil hwt)
+              (by up_free)
           have hw₂ : (θ₂.wit y).idxAlong [] = ι y := hc₂.wit hO y X hX [] (WitE.lands_nil hwt₂)
+              (by up_free)
           have hy' : ∃ Y, Γ.witK .arrow (ι y) = some Y :=
             WitE.wit_of (hθ₁.wit hO y X hX) hwt hw₁
           rw [WFF.subst_optx_wit _ _ _ _ _ _ hO y _ ψ hwt] at hφ₁

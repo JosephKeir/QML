@@ -48,7 +48,7 @@ theorem WFF.subst_realHyp_single (hT : ModalSys.T = true) (hO : ModalSys.Opt = t
     rw [hat]
     rfl
   have hz : Subst.singleIdx (.free c₀) e (.root (.free c₀)) = .root (.free c) :=
-    (hcθ _ _ (Ctx.ref_insert_root Γ (.free c₀) (.VTypeDia A)) []).symm.trans hidx
+    (hcθ _ _ (Ctx.ref_insert_root Γ (.free c₀) (.VTypeDia A)) [] (by up_free)).symm.trans hidx
   have hcz : Subst.Coh (Subst.singleIdx (.free c₀) e)
       ((Γ.insert (.free c₀) (.VTypeDia A)).optInT (.root (.free c₀)))
       ((Subst.single (.free c₀) e).optInT (.root (.free c₀)) (.root (.free c))) := by

@@ -266,11 +266,11 @@ theorem coh_extS
       (Γ.insert (.free u) T) (.step y .dia) = some X → Γ (.step y .dia) = some X :=
     fun _ hyd => Ctx.insert_ne_some hyd (fun he => by cases he)
   refine Subst.coh_of (ok_extS hθ hle hfr hv) ?_
-    (fun hO y X hy p hl => by
+    (fun hO y X hy p hl _ => by
       change ((θ.mono hle).wit y).idxAlong p = extIdx ι u v (y.ext p)
       simp only [extIdx]
       rw [if_neg (by rw [VarSymb.ext_rt]; exact wit_rt_ne_of_fresh hfr hy)]
-      exact hcm.wit hO y X hy p hl)
+      exact hcm.wit hO y X hy p hl (by up_free))
     (fun hO y X z hy hyd hz => by
       change (extS θ hle u v (.step y .dia)).mono _ = ((θ.mono hle).wit y).optBody z
       simp only [extS]
@@ -282,7 +282,7 @@ theorem coh_extS
       (Ctx.insert_ne_some hv (fun he => by cases he))).elim)
     (fun y X _ hy hv _ => (hΓt (Ctx.witT_spec hy).2.1 y X
       (Ctx.insert_ne_some hv (fun he => by cases he))).elim)
-  intro w U hlp hw p
+  intro w U hlp hw p _
   simp only [Ctx.insert] at hw
   by_cases hwu : w = .root (.free u)
   · subst hwu
@@ -300,7 +300,7 @@ theorem coh_extS
     rw [if_neg hrt, if_neg (show ¬ (w.ext p).rt = Root.free u by rw [VarSymb.ext_rt]; exact hrt)]
     change ((θ w).mono hle).idxAlong p = _
     rw [SubE.idxAlong_mono, ← Subst.at_nonproj θ hlp]
-    exact hc w U ((Ctx.ref_nonproj Γ hlp).trans hw) p
+    exact hc w U ((Ctx.ref_nonproj Γ hlp).trans hw) p (by up_free)
 
 
 /-- The extension of a substitution similar to the identity is similar to the identity. -/
@@ -571,7 +571,7 @@ variable (P : Pair σ Γ Δ) {x : VarSymb} {X : VarType}
 
 /-- The index of a pair's witness entry. -/
 theorem Pair.hw (hx : Γ.ref x = some (.VTypeDia X)) : (P.θ.at x).idxAlong [] = P.ι x :=
-  P.hc x _ hx []
+  P.hc x _ hx [] (by up_free)
 
 /-- A pair sends a witness to a witness. -/
 theorem Pair.witness (hx : Γ.ref x = some (.VTypeDia X)) :
@@ -582,7 +582,7 @@ theorem Pair.witness (hx : Γ.ref x = some (.VTypeDia X)) :
 theorem Pair.idx_id (hx : Γ.ref x = some (.VTypeDia X)) : P.ι₃ x = x := by
   have hs := (P.simId x _ hx).idx
   rw [Subst.at_idS] at hs
-  have e₃ : (P.θ₃.at x).idxAlong [] = P.ι₃ x := P.hc₃ x _ hx []
+  have e₃ : (P.θ₃.at x).idxAlong [] = P.ι₃ x := P.hc₃ x _ hx [] (by up_free)
   rw [hs] at e₃
   exact e₃.symm
 
@@ -592,11 +592,11 @@ theorem Pair.idx_dia (hx : Γ.ref x = some (.VTypeDia X)) : P.ι' (P.ι x) = x :
 
 theorem Pair.hw' (hx : Γ.ref x = some (.VTypeDia X)) : (P.θ'.at (P.ι x)).idxAlong [] = x := by
   obtain ⟨Y, hY⟩ := P.witness hx
-  have h : (P.θ'.at (P.ι x)).idxAlong [] = P.ι' (P.ι x) := P.hc' (P.ι x) _ hY []
+  have h : (P.θ'.at (P.ι x)).idxAlong [] = P.ι' (P.ι x) := P.hc' (P.ι x) _ hY [] (by up_free)
   rw [h, P.idx_dia hx]
 
 theorem Pair.hw₃ (hx : Γ.ref x = some (.VTypeDia X)) : (P.θ₃.at x).idxAlong [] = x := by
-  have h : (P.θ₃.at x).idxAlong [] = P.ι₃ x := P.hc₃ x _ hx []
+  have h : (P.θ₃.at x).idxAlong [] = P.ι₃ x := P.hc₃ x _ hx [] (by up_free)
   rw [h, P.idx_id hx]
 
 variable {P}
@@ -631,7 +631,7 @@ def Pair.dia [ModalSys.NoOpt]
       intro w hw hθw hcw
       subst hw
       exact Subst.sim_dia_comp P.hθ P.hc P.hθ' P.hc' P.sim ⟨X, hx⟩ ⟨Y, hY⟩
-        (P.hc' (P.ι x) _ hY []) (by rw [P.hw₃ hx, P.idx_dia hx])
+        (P.hc' (P.ι x) _ hY [] (by up_free)) (by rw [P.hw₃ hx, P.idx_dia hx])
     exact key x (P.idx_dia hx) _ _
   simId := sim_dia_of hx (P.hw₃ hx) P.simId
 end

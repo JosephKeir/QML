@@ -115,7 +115,7 @@ theorem coh_eSW {Γ : Ctx} [hf : Γ.Flat] {Δ : Ctx} {g : VarSymb → LEnt σ} {
     Subst.Coh (eIdxW g fw) Γ.boxIn (eSW σ Δ g fw) := by
   refine Subst.coh_of (ok_eSW hg hw) ?_ ?_ (fun _ y X _ _ hyd _ => ?_)
     (fun _ y X _ _ hyd _ _ => ?_) (fun y X _ _ hyd _ => ?_) (fun y X _ _ hyd _ => ?_)
-  · intro v T hl hT p
+  · intro v T hl hT p _
     obtain ⟨u, s, rfl, hu, -⟩ := boxIn_item hT
     have hd : s ≠ .dia := fun e => by
       subst e
@@ -123,7 +123,7 @@ theorem coh_eSW {Γ : Ctx} [hf : Γ.Flat] {Δ : Ctx} {g : VarSymb → LEnt σ} {
       cases hT
     change ((eS σ Δ g) (.step u s)).idxAlong p = _
     rw [eS_item g hl, idxAlong_entOf (hg _ T hl hT) p, eIdxW_item g fw hu hl hd p]
-  · intro _ y X hy p hp
+  · intro _ y X hy p hp _
     have hr := (Ctx.boxIn_wit.mp hy).2.2
     have hu := (hf.addr hr).1
     exact (eIdxW_wit g fw hu hp).symm

@@ -695,8 +695,8 @@ theorem Subst.idx_eq {ι ι' : VarSymb → VarSymb} {Γ Δ : Ctx} {θ θ' : Subs
     (hc : Subst.Coh ι Γ θ) (hc' : Subst.Coh ι' Γ θ') (hs : Subst.SimT Γ θ θ') {x : VarSymb}
     (hx : ∃ X, Γ.ref x = some (.VTypeDia X)) : ι' x = ι x := by
   obtain ⟨X, hX⟩ := hx
-  have h₁ : (θ.at x).idxAlong [] = ι x := hc x _ hX []
-  have h₂ : (θ'.at x).idxAlong [] = ι' x := hc' x _ hX []
+  have h₁ : (θ.at x).idxAlong [] = ι x := hc x _ hX [] (by up_free)
+  have h₂ : (θ'.at x).idxAlong [] = ι' x := hc' x _ hX [] (by up_free)
   exact h₂.symm.trans ((hs x _ hX).idx.symm.trans h₁)
 
 mutual
@@ -731,7 +731,7 @@ mutual
         sig_boxtm (Term.subst_congr θ.box θ'.box (Subst.ok_box hθ) (Subst.ok_box hθ')
           (Subst.coh_box hθ hc) (Subst.coh_box hθ' hc') (Subst.simT_box hs) t)
     | _, _, .diatm x hx t => by
-        have hw : (θ.at x).idxAlong [] = ι x := hx.elim fun _ hX => hc x _ hX []
+        have hw : (θ.at x).idxAlong [] = ι x := hx.elim fun _ hX => hc x _ hX [] (by up_free)
         have key : ∀ (y : VarSymb) (_hy : y = ι x) (P : ∃ Y, Δ.ref y = some (.VTypeDia Y))
             (p : Subst.Ok (Γ.diaIn x) (θ'.dia x y))
             (q : Subst.Coh ι' (Γ.diaIn x) (θ'.dia x y)),
@@ -797,7 +797,7 @@ theorem WFF.subst_congr : {ι ι' : VarSymb → VarSymb} → {Γ Δ : Ctx} → {
       congrArg WFF.box (WFF.subst_congr θ.box θ'.box (Subst.ok_box hθ) (Subst.ok_box hθ')
         (Subst.coh_box hθ hc) (Subst.coh_box hθ' hc') hΓ.boxIn hΔ.boxIn (Subst.sim_box hs) φ)
   | ι, ι', Γ, Δ, _, d', θ, θ', hθ, hθ', hc, hc', hΓ, hΔ, hs, .dia x hx φ => by
-      have hw : (θ.at x).idxAlong [] = ι x := hx.elim fun _ hX => hc x _ hX []
+      have hw : (θ.at x).idxAlong [] = ι x := hx.elim fun _ hX => hc x _ hX [] (by up_free)
       have key : ∀ (y : VarSymb) (_hy : y = ι x) (P : ∃ Y, Δ.ref y = some (.VTypeDia Y))
           (p : Subst.Ok (Γ.diaIn x) (θ'.dia x y)) (q : Subst.Coh ι' (Γ.diaIn x) (θ'.dia x y))
           (hΔy : (Δ.diaIn y).SlotsFrom d'),
@@ -815,8 +815,10 @@ theorem WFF.subst_congr : {ι ι' : VarSymb → VarSymb} → {Γ Δ : Ctx} → {
       by_cases hwt : (θ.wit y).isWit = true
       · have hwt' : (θ'.wit y).isWit = true := hsw.isWit ▸ hwt
         have hw : (θ.wit y).idxAlong [] = ι y := hc.wit hO y X hX [] (WitE.lands_nil hwt)
+            (by up_free)
         have hy' : ι' y = ι y :=
-          ((hc'.wit hO y X hX [] (WitE.lands_nil hwt')).symm.trans hsw.idx.symm).trans hw
+          ((hc'.wit hO y X hX [] (WitE.lands_nil hwt')
+              (by up_free)).symm.trans hsw.idx.symm).trans hw
         have key : ∀ (z : VarSymb) (_hz : z = ι y) (P : ∃ Z, Δ.wit z = some Z)
             (p : Subst.Ok (Γ.optIn y) (θ'.optIn y z))
             (q : Subst.Coh ι' (Γ.optIn y) (θ'.optIn y z)) (hΔz : (Δ.optIn z).SlotsFrom d'),
@@ -845,7 +847,7 @@ theorem WFF.subst_congr : {ι ι' : VarSymb → VarSymb} → {Γ Δ : Ctx} → {
   | ι, ι', Γ, Δ, _, d', θ, θ', hθ, hθ', hc, hc', hΓ, hΔ, hs, .optx hO .ident y hy φ => by
       obtain ⟨X, hX⟩ := hy
       have hr := (Ctx.witT_spec hX).2.2
-      have hw : (θ.at y).idxAlong [] = ι y := hc y _ hr []
+      have hw : (θ.at y).idxAlong [] = ι y := hc y _ hr [] (by up_free)
       have hy' : ι' y = ι y := Subst.idx_eq hc hc' hs ⟨X, hr⟩
       have key : ∀ (z : VarSymb) (_hz : z = ι y) (P : ∃ Z, Δ.witT z = some Z)
           (p : Subst.Ok (Γ.optInT y) (θ'.optInT y z))
@@ -875,7 +877,7 @@ theorem WFF.subst_congr : {ι ι' : VarSymb → VarSymb} → {Γ Δ : Ctx} → {
           (Subst.sim_under (Subst.sim_box hs) _ hΔ.boxIn.root)
           Φ)
   | ι, ι', Γ, Δ, d, d', θ, θ', hθ, hθ', hc, hc', hΓ, hΔ, hs, .retxS hB y hy S t Φ => by
-      have hw : (θ.at y).idxAlong [] = ι y := hy.elim fun _ hY => hc y _ hY []
+      have hw : (θ.at y).idxAlong [] = ι y := hy.elim fun _ hY => hc y _ hY [] (by up_free)
       have key : ∀ (z : VarSymb) (_hz : z = ι y) (P : ∃ Y, Δ.ref z = some (.VTypeDia Y))
           (hΔz : (Δ.diaIn z).SlotsFrom d')
           (p : Subst.Ok ((Γ.diaIn y).insert (.bnd d) S.ty)
@@ -905,7 +907,7 @@ theorem WFF.subst_congr : {ι ι' : VarSymb → VarSymb} → {Γ Δ : Ctx} → {
           (Subst.sim_under (Subst.sim_box hs) _ hΔ.boxIn.root)
           Φ)
   | ι, ι', Γ, Δ, d, d', θ, θ', hθ, hθ', hc, hc', hΓ, hΔ, hs, .linkx hV hF y hy (D := D) t Φ => by
-      have hw : (θ.at y).idxAlong [] = ι y := hy.elim fun _ hY => hc y _ hY []
+      have hw : (θ.at y).idxAlong [] = ι y := hy.elim fun _ hY => hc y _ hY [] (by up_free)
       have key : ∀ (z : VarSymb) (_hz : z = ι y) (P : ∃ Y, Δ.ref z = some (.VTypeDia Y))
           (hΔz : (Δ.diaIn z).SlotsFrom d')
           (p : Subst.Ok ((Γ.diaIn y).insert (.bnd d) D.ty)

@@ -111,7 +111,7 @@ theorem ok_absS [ModalSys.FourOff] (A : VarType) (l : List VarType) :
 theorem coh_absS [ModalSys.FourOff] (A : VarType) (l : List VarType) :
     Subst.Coh (absIdx l.length) (ctxOf (A :: l)).boxIn (absS σ (absCtx A l) l.length) := by
   refine Subst.coh_of (ok_absS A l) ?_
-  intro v T _ hv p
+  intro v T _ hv p _
   obtain ⟨u, rfl, hu⟩ := boxIn_item hv
   change (if u.rt = .free l.length then SubE.ren (itemAt (.bnd 0) u)
     else .ren (.step u .box)).idxAlong p = absIdx l.length _

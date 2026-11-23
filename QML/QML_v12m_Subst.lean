@@ -981,11 +981,12 @@ instance {Γ : Ctx} {θ : Subst σ Δ} :
 
 /-- The coherence clauses at one level (`Coh` adds the homes). -/
 structure CohL (ι : VarSymb → VarSymb) (Γ : Ctx) (θ : Subst σ Δ) : Prop where
-  ty : ∀ v T, Γ.ref v = some T → ∀ p, (θ.at v).idxAlong p = ι (v.ext p)
+  /-- Along up-free paths only (docs §12.67): types and annotations walk no up step. -/
+  ty : ∀ v T, Γ.ref v = some T → ∀ p, Step.UpFree p → (θ.at v).idxAlong p = ι (v.ext p)
   /-- A witness's image lands where the possible object it stands for does, along the paths
       where the entry has an address (`WitE.Lands`: the witness's own paths, `WitPath`). -/
   wit : ModalSys.Opt = true → ∀ y X, Γ.wit y = some X → ∀ p, (θ.wit y).Lands p →
-    (θ.wit y).idxAlong p = ι (y.ext p)
+    Step.UpFree p → (θ.wit y).idxAlong p = ι (y.ext p)
   /-- ⭐An **opened** witness (its content `y.dia` in view: inside `◇_y`, or `◇⁰_y`) has its
       content's entry read through its own entry: re-opening the image changes nothing. -/
   opened : ModalSys.Opt = true → ∀ y X z, Γ.wit y = some X → Γ (.step y .dia) = some X →
@@ -1046,9 +1047,9 @@ structure Coh (ι : VarSymb → VarSymb) (Γ : Ctx) (θ : Subst σ Δ) : Prop ex
   home : HomesFit ι Γ θ := by up_triv
 
 instance {ι : VarSymb → VarSymb} {Γ : Ctx} {θ : Subst σ Δ} :
-    CoeFun (Coh ι Γ θ) (fun _ => ∀ v T, Γ.ref v = some T → ∀ p,
+    CoeFun (Coh ι Γ θ) (fun _ => ∀ v T, Γ.ref v = some T → ∀ p, Step.UpFree p →
       (θ.at v).idxAlong p = ι (v.ext p)) :=
-  ⟨fun h => h.ty⟩
+  ⟨fun h v T hv p hp => h.ty v T hv p hp⟩
 
 /-- Into `□`: the contents, and each possible object's witness entry (`SubE.toWit`). -/
 def box (θ : Subst σ Δ) : Subst σ Δ.boxIn where
@@ -1118,9 +1119,10 @@ theorem okRef_at {Γ : Ctx} {θ : Subst σ Δ} (hθ : Ok Γ θ) :
 
 /-- Coherence follows from coherence on the visible non-projection addresses. -/
 theorem coh_of {ι : VarSymb → VarSymb} {Γ : Ctx} {θ : Subst σ Δ} (hθ : Ok Γ θ)
-    (hvis : ∀ v T, v.lastProj = false → Γ v = some T → ∀ p, (θ v).idxAlong p = ι (v.ext p))
+    (hvis : ∀ v T, v.lastProj = false → Γ v = some T → ∀ p, Step.UpFree p →
+      (θ v).idxAlong p = ι (v.ext p))
     (hwit : ModalSys.Opt = true → ∀ y X, Γ.wit y = some X → ∀ p, (θ.wit y).Lands p →
-      (θ.wit y).idxAlong p = ι (y.ext p) := by wit_triv)
+      Step.UpFree p → (θ.wit y).idxAlong p = ι (y.ext p) := by wit_triv)
     (hopen : ModalSys.Opt = true → ∀ y X z, Γ.wit y = some X → Γ (.step y .dia) = some X →
       (θ.wit y).idxAlong [] = z →
       (θ (.step y .dia)).mono (Ctx.le_optIn Δ z) = (θ.wit y).optBody z := by wit_triv)
@@ -1140,9 +1142,9 @@ theorem coh_of {ι : VarSymb → VarSymb} {Γ : Ctx} {θ : Subst σ Δ} (hθ : O
   refine ⟨⟨?_, hwit, hopen, hopenTo, hopenT, hopenToT⟩, hhome⟩
   intro v
   induction v with
-  | root r => intro T hv p; exact hvis _ _ rfl hv p
+  | root r => intro T hv p hp; exact hvis _ _ rfl hv p hp
   | step v s ih =>
-      intro T hv p
+      intro T hv p hp
       simp only [Ctx.ref] at hv
       simp only [Subst.at]
       split_ifs at hv ⊢ with hs
@@ -1150,10 +1152,11 @@ theorem coh_of {ι : VarSymb → VarSymb} {Γ : Ctx} {θ : Subst σ Δ} (hθ : O
         | none => rw [hU] at hv; cases hv
         | some U =>
             rw [hU] at hv
-            rw [SubE.idxAlong_proj p (okRef_at hθ hU) hs hv, ih U hU (s :: p)]
+            rw [SubE.idxAlong_proj p (okRef_at hθ hU) hs hv,
+              ih U hU (s :: p) (hp.cons (Step.ne_up_of_isStruct hs))]
             rfl
       · exact hvis _ _ (show (VarSymb.step v s).lastProj = false from Bool.eq_false_iff.mpr hs)
-          hv p
+          hv p hp
 
 /-- An opened identity content of the source, for a substitution that weakens `θ` at the
     possible object and at its content. -/
@@ -1212,8 +1215,8 @@ theorem CohL.congr {ι : VarSymb → VarSymb} {Γ : Ctx} {θ θ' : Subst σ Δ} 
   subst hty hwit
   have e := at_congr (θ := ⟨t, w, h⟩) (θ' := ⟨t, w, h'⟩) rfl
   obtain ⟨c1, c2, c3, c4, c5, c6⟩ := hc
-  refine ⟨fun v T hv p => ?_, c2, c3, c4, fun y X z h1 h2 h3 => ?_, fun y X z h1 h2 h3 => ?_⟩
-  · rw [← e]; exact c1 v T hv p
+  refine ⟨fun v T hv p _ => ?_, c2, c3, c4, fun y X z h1 h2 h3 => ?_, fun y X z h1 h2 h3 => ?_⟩
+  · rw [← e]; exact c1 v T hv p (by up_free)
   · rw [← e] at h3 ⊢; exact c5 y X z h1 h2 h3
   · rw [← e] at h3; exact c6 y X z h1 h2 h3
 
@@ -1249,20 +1252,20 @@ theorem coh_box {ι : VarSymb → VarSymb} {Γ : Ctx} {θ : Subst σ Δ} (hθ : 
     (fun _ _ _ _ _ h => by cases h)
     (fun _ _ _ _ h => by cases h) (fun _ _ _ _ h => by cases h)
   swap
-  · intro _ y X hy p _
+  · intro _ y X hy p _ _
     obtain ⟨hO, hk, hu⟩ := Ctx.boxIn_wit.mp hy
-    exact (SubE.idxAlong_toWit hO hk p (okRef_at hθ hu)).trans (hc y _ hu p)
-  intro v T _ hv p
+    exact (SubE.idxAlong_toWit hO hk p (okRef_at hθ hu)).trans (hc y _ hu p (by up_free))
+  intro v T _ hv p _
   match v with
   | .step u .box =>
       obtain ⟨hk, hu⟩ := Ctx.boxIn_box hv
       change ((θ.at u).unbox).idxAlong p = _
-      rw [SubE.idxAlong_unbox hk p (okRef_at hθ hu), hc u _ hu (.box :: p)]
+      rw [SubE.idxAlong_unbox hk p (okRef_at hθ hu), hc u _ hu (.box :: p) (by up_free)]
       rfl
   | .step u .keep =>
       obtain ⟨hF, hu, hk⟩ := Ctx.boxIn_keep hv
       change ((θ.at u).keepE).idxAlong p = _
-      rw [SubE.idxAlong_keepE' hF p hk (okRef_at hθ hu), hc u _ hu (.keep :: p)]
+      rw [SubE.idxAlong_keepE' hF p hk (okRef_at hθ hu), hc u _ hu (.keep :: p) (by up_free)]
       rfl
   | .root _ => cases hv
   | .step _ .fst => cases hv
@@ -1304,14 +1307,14 @@ theorem coh_dia {ι : VarSymb → VarSymb} {Γ : Ctx} {θ : Subst σ Δ} (hθ : 
     Coh ι (Γ.diaIn x) (θ.dia x (ι x)) := by
   have hw : (θ.at x).idxAlong [] = ι x := by
     obtain ⟨X, hX⟩ := hx
-    exact hc x _ hX []
+    exact hc x _ hX [] (by up_free)
   refine coh_of (ok_dia hθ hx hw) (hhome := homesFit_dia hθ hc x (ι x)) ?_ ?_ ?_ ?_ ?_ ?_
   rotate_left
-  · intro hO y Y hy p hp
+  · intro hO y Y hy p hp _
     rw [show (θ.dia x (ι x)).wit y = ((θ.box).wit y).mono (Ctx.le_boxIn_diaIn Δ (ι x)) from rfl,
       WitE.idxAlong_mono]
     exact (coh_box hθ hc).wit hO y Y hy p (by
-      rw [← WitE.lands_mono (Ctx.le_boxIn_diaIn Δ (ι x))]; exact hp)
+      rw [← WitE.lands_mono (Ctx.le_boxIn_diaIn Δ (ι x))]; exact hp) (by up_free)
   · intro hO y Y z hy hyd hz
     obtain ⟨hk, rfl, hX⟩ := Ctx.diaIn_dia hyd
     obtain ⟨X, hX'⟩ := hx
@@ -1380,30 +1383,32 @@ theorem coh_dia {ι : VarSymb → VarSymb} {Γ : Ctx} {θ : Subst σ Δ} (hθ : 
     refine ⟨X₂, Ctx.witT_of hT hO ?_, hc₂⟩
     exact (Ctx.le_boxIn_diaIn Δ (ι x)).ref (Ctx.ref_keep_of' hF hX₂ VarType.keepable_dia)
   obtain ⟨X, hx⟩ := hx
-  intro v T _ hv p
+  intro v T _ hv p _
   match v with
   | .step u .dia =>
       obtain ⟨-, rfl, -⟩ := Ctx.diaIn_dia hv
       change (if u = u then (θ.at u).diaBody (ι u) else SubE.hide).idxAlong p = _
-      rw [if_pos rfl, SubE.idxAlong_diaBody p (okRef_at hθ hx) hw, hc u _ hx (.dia :: p)]
+      rw [if_pos rfl, SubE.idxAlong_diaBody p (okRef_at hθ hx) hw, hc u _ hx (.dia :: p)
+          (by up_free)]
       rfl
   | .step u .at =>
       obtain ⟨hk, rfl, -⟩ := Ctx.diaIn_at hv
       change (if h : ModalSys.keepOpt = true ∧ VarSymb.step x .keep = .step x .keep then
         (θ.at x).keptAt h.1 (ι x) else SubE.hide).idxAlong p = _
       rw [dif_pos ⟨hk, rfl⟩, SubE.idxAlong_keptAt hk p (okRef_at hθ hx) hw,
-        hc x _ hx (.keep :: .at :: p)]
+        hc x _ hx (.keep :: .at :: p) (by up_free)]
       rfl
   | .step u .box =>
       obtain ⟨hk, hu⟩ := Ctx.boxIn_box (Γ := Γ) hv
       change (((θ.at u).unbox).mono _).idxAlong p = _
-      rw [SubE.idxAlong_mono, SubE.idxAlong_unbox hk p (okRef_at hθ hu), hc u _ hu (.box :: p)]
+      rw [SubE.idxAlong_mono, SubE.idxAlong_unbox hk p (okRef_at hθ hu), hc u _ hu (.box :: p)
+          (by up_free)]
       rfl
   | .step u .keep =>
       obtain ⟨hF, hu, hk⟩ := Ctx.boxIn_keep (Γ := Γ) hv
       change (((θ.at u).keepE).mono _).idxAlong p = _
       rw [SubE.idxAlong_mono, SubE.idxAlong_keepE' hF p hk (okRef_at hθ hu),
-        hc u _ hu (.keep :: p)]
+        hc u _ hu (.keep :: p) (by up_free)]
       rfl
   | .root _ => cases hv
   | .step _ .fst => cases hv
@@ -1469,7 +1474,7 @@ theorem coh_under {ι : VarSymb → VarSymb} {Γ : Ctx} {θ : Subst σ Δ} (hθ 
       obtain ⟨hy', hyd', hrt⟩ := hT' hy hyd
       exact openedToT_of_mono (Ctx.le_insert h T) hc hy' hyd' (at_under_ne θ T h hrt) hz)
   rotate_left
-  · intro hO y X hy p hp
+  · intro hO y X hy p hp _
     have hrt : y.rt ≠ .bnd d := fun he => by
       change Γ.wit y = some X at hy
       rw [hΓ.wit y d he le_rfl] at hy; cases hy
@@ -1478,7 +1483,7 @@ theorem coh_under {ι : VarSymb → VarSymb} {Γ : Ctx} {θ : Subst σ Δ} (hθ 
       if (y.ext p).rt = .bnd d then _ else ι (y.ext p)
     rw [WitE.idxAlong_mono, VarSymb.ext_rt, if_neg hrt]
     exact hc.wit hO y X hy p (by
-      rw [← WitE.lands_mono (Ctx.le_insert h T)]; exact hp)
+      rw [← WitE.lands_mono (Ctx.le_insert h T)]; exact hp) (by up_free)
   · intro hO y X z hy hyd hz
     change Γ.wit y = some X at hy
     have hne : VarSymb.step y .dia ≠ .root (.bnd d) := fun he => by cases he
@@ -1500,7 +1505,7 @@ theorem coh_under {ι : VarSymb → VarSymb} {Γ : Ctx} {θ : Subst σ Δ} (hθ 
     rw [WitE.isWit_mono] at hwt
     obtain ⟨Z, hZ, hZd⟩ := hc.openedTo hO y X z hy hyd hz hwt
     exact ⟨Z, hZ, (Ctx.le_insert h T).ty _ _ hZd⟩
-  intro v U hlp hv p
+  intro v U hlp hv p _
   by_cases hvr : v = .root (.bnd d)
   · subst hvr
     rw [show θ.under d d' T h (.root (.bnd d)) = .ren (.root (.bnd d')) from if_pos rfl]
@@ -1515,7 +1520,8 @@ theorem coh_under {ι : VarSymb → VarSymb} {Γ : Ctx} {θ : Subst σ Δ} (hθ 
       rw [hΓ v d he le_rfl] at hv'
       cases hv'
     rw [show θ.under d d' T h v = (θ v).mono (Ctx.le_insert h T) from if_neg hvr,
-      SubE.idxAlong_mono, ← at_nonproj θ hlp, hc v U ((Ctx.ref_nonproj Γ hlp).trans hv') p]
+      SubE.idxAlong_mono, ← at_nonproj θ hlp, hc v U ((Ctx.ref_nonproj Γ hlp).trans hv') p
+          (by up_free)]
     change ι (v.ext p) = if (v.ext p).rt = .bnd d then _ else ι (v.ext p)
     rw [VarSymb.ext_rt, if_neg hrt]
 
@@ -1562,7 +1568,7 @@ theorem coh_optIn {ι : VarSymb → VarSymb} {Γ : Ctx} {θ : Subst σ Δ} (hθ 
     (hc : Coh ι Γ θ) (hO : ModalSys.Opt = true) {y : VarSymb} {X : VarType}
     (hy : Γ.wit y = some X) (hwt : (θ.wit y).isWit = true) :
     Coh ι (Γ.optIn y) (θ.optIn y (ι y)) := by
-  have hw : (θ.wit y).idxAlong [] = ι y := hc.wit hO y X hy [] (WitE.lands_nil hwt)
+  have hw : (θ.wit y).idxAlong [] = ι y := hc.wit hO y X hy [] (WitE.lands_nil hwt) (by up_free)
   refine coh_of (ok_optIn hθ hO hy hw hwt) (hhome := hc.home) ?_ ?_ ?_ ?_
     (fun y' X' z' hy' hyd hz => by
       obtain ⟨hT, hO', -⟩ := Ctx.witT_spec hy'
@@ -1578,19 +1584,19 @@ theorem coh_optIn {ι : VarSymb → VarSymb} {Γ : Ctx} {θ : Subst σ Δ} (hθ 
       have hw' := Ctx.witT_of_at hT hO' hyd
       exact openedToT_of_mono (Ctx.le_optIn Δ _) hc hw' hyd
         (at_optIn_of hc hO hy hw _ _ (Ctx.witT_spec hw').2.2) hz)
-  · intro v T hlp hv p
+  · intro v T hlp hv p _
     by_cases hc' : v = .step y .dia
     · subst hc'
       rw [optIn_content, WitE.idxAlong_optBody p (hθ.wit hO y X hy) hwt hw]
-      exact hc.wit hO y X hy (.dia :: p) (WitE.lands_dia (Or.inl hwt) p)
+      exact hc.wit hO y X hy (.dia :: p) (WitE.lands_dia (Or.inl hwt) p) (by up_free)
     · rw [Ctx.optIn_ne hc'] at hv
       rw [optIn_ne θ _ hc', SubE.idxAlong_mono, ← at_nonproj θ hlp]
-      exact hc v T ((Ctx.ref_nonproj Γ hlp).trans hv) p
-  · intro hO' y' X' hy' p hp
+      exact hc v T ((Ctx.ref_nonproj Γ hlp).trans hv) p (by up_free)
+  · intro hO' y' X' hy' p hp _
     rw [show (θ.optIn y (ι y)).wit y' = (θ.wit y').mono (Ctx.le_optIn Δ _) from rfl,
       WitE.idxAlong_mono]
     exact hc.wit hO' y' X' hy' p (by
-      rw [← WitE.lands_mono (Ctx.le_optIn Δ (ι y))]; exact hp)
+      rw [← WitE.lands_mono (Ctx.le_optIn Δ (ι y))]; exact hp) (by up_free)
   · intro hO' y' X' z hy' hyd hz
     rw [show (θ.optIn y (ι y)).wit y' = (θ.wit y').mono (Ctx.le_optIn Δ _) from rfl] at hz ⊢
     rw [WitE.idxAlong_mono] at hz
@@ -1721,7 +1727,7 @@ theorem coh_optVal {ι : VarSymb → VarSymb} {Γ : Ctx} {θ : Subst σ Δ} (hθ
     (hy : Γ.wit y = some X) (hv : (θ.wit y).isVal = true) :
     Coh ι (Γ.optIn y) (θ.optVal y) := by
   refine coh_of (ok_optVal hθ hO hy hv) (hhome := hc.home) ?_
-    (fun hO' y' X' hy' p hp => hc.wit hO' y' X' hy' p hp)
+    (fun hO' y' X' hy' p hp _ => hc.wit hO' y' X' hy' p hp (by up_free))
     ?_ ?_
     (fun y' X' z' hy' hyd hz => by
       obtain ⟨hT, hO', -⟩ := Ctx.witT_spec hy'
@@ -1738,14 +1744,14 @@ theorem coh_optVal {ι : VarSymb → VarSymb} {Γ : Ctx} {θ : Subst σ Δ} (hθ
       have hw' := Ctx.witT_of_at hT hO' hyd
       rw [at_optVal_of hc hO hy hv _ _ (Ctx.witT_spec hw').2.2] at hz
       exact hc.openedToT y' X' z' hw' hyd hz)
-  · intro v T hlp hv' p
+  · intro v T hlp hv' p _
     by_cases hc' : v = .step y .dia
     · subst hc'
       rw [optVal_content, WitE.idxAlong_valBody p hv]
-      exact hc.wit hO y X hy (.dia :: p) (WitE.lands_dia (Or.inr hv) p)
+      exact hc.wit hO y X hy (.dia :: p) (WitE.lands_dia (Or.inr hv) p) (by up_free)
     · rw [Ctx.optIn_ne hc'] at hv'
       rw [optVal_ne θ hc', ← at_nonproj θ hlp]
-      exact hc v T ((Ctx.ref_nonproj Γ hlp).trans hv') p
+      exact hc v T ((Ctx.ref_nonproj Γ hlp).trans hv') p (by up_free)
   · intro hO' y' X' z hy' hyd hz
     change (θ.optVal y (.step y' .dia)).mono (Ctx.le_optIn Δ z) = (θ.wit y').optBody z
     by_cases hc' : y' = y
@@ -1826,7 +1832,7 @@ theorem coh_optInT {ι : VarSymb → VarSymb} {Γ : Ctx} {θ : Subst σ Δ} (hθ
     (hc : Coh ι Γ θ) {y : VarSymb} {X : VarType} (hy : Γ.witT y = some X) :
     Coh ι (Γ.optInT y) (θ.optInT y (ι y)) := by
   obtain ⟨hT, hO, hr⟩ := Ctx.witT_spec hy
-  have hw : (θ.at y).idxAlong [] = ι y := hc y _ hr []
+  have hw : (θ.at y).idxAlong [] = ι y := hc y _ hr [] (by up_free)
   refine coh_of (ok_optInT hθ hy hw) (hhome := hc.home) ?_ ?_ ?_ ?_
     (fun y' X' z' hy' hyd hz => by
       by_cases hc' : y' = y
@@ -1847,7 +1853,7 @@ theorem coh_optInT {ι : VarSymb → VarSymb} {Γ : Ctx} {θ : Subst σ Δ} (hθ
       · subst hc'
         rw [at_optInT_of hc hy hw y' _ hr, SubE.idxAlong_mono, hw] at hz
         subst hz
-        obtain ⟨Y, hY⟩ := SubE.ref_witness (okRef_at hθ hr) (hc y' _ hr [])
+        obtain ⟨Y, hY⟩ := SubE.ref_witness (okRef_at hθ hr) (hc y' _ hr [] (by up_free))
         have hYT := Ctx.witT_of hT hO hY
         exact ⟨Y, (Ctx.le_optInT Δ _).witT hYT, Ctx.optInT_content hYT⟩
       · obtain ⟨hT', hO', -⟩ := Ctx.witT_spec hy'
@@ -1856,19 +1862,19 @@ theorem coh_optInT {ι : VarSymb → VarSymb} {Γ : Ctx} {θ : Subst σ Δ} (hθ
         have hw' := Ctx.witT_of_at hT' hO' hyd
         exact openedToT_of_mono (Ctx.le_optInT Δ _) hc hw' hyd
           (at_optInT_of hc hy hw _ _ (Ctx.witT_spec hw').2.2) hz)
-  · intro v T hlp hv p
+  · intro v T hlp hv p _
     by_cases hc' : v = .step y .at
     · subst hc'
       rw [optInT_content, SubE.idxAlong_atBody hT hO p (okRef_at hθ hr) hw]
-      exact hc y _ hr (.at :: p)
+      exact hc y _ hr (.at :: p) (by up_free)
     · rw [Ctx.optInT_ne hc'] at hv
       rw [optInT_ne θ _ hc', SubE.idxAlong_mono, ← at_nonproj θ hlp]
-      exact hc v T ((Ctx.ref_nonproj Γ hlp).trans hv) p
-  · intro hO' y' X' hy' p hp
+      exact hc v T ((Ctx.ref_nonproj Γ hlp).trans hv) p (by up_free)
+  · intro hO' y' X' hy' p hp _
     rw [show (θ.optInT y (ι y)).wit y' = (θ.wit y').mono (Ctx.le_optInT Δ _) from rfl,
       WitE.idxAlong_mono]
     exact hc.wit hO' y' X' hy' p (by
-      rw [← WitE.lands_mono (Ctx.le_optInT Δ (ι y))]; exact hp)
+      rw [← WitE.lands_mono (Ctx.le_optInT Δ (ι y))]; exact hp) (by up_free)
   · intro hO' y' X' z hy' hyd hz
     rw [show (θ.optInT y (ι y)).wit y' = (θ.wit y').mono (Ctx.le_optInT Δ _) from rfl] at hz ⊢
     rw [WitE.idxAlong_mono] at hz
@@ -1907,7 +1913,7 @@ mutual
     | _, _, θ, hθ, hc, _, _, .boxtm t =>
         .boxtm (Term.subst ι θ.box (Subst.ok_box hθ) (Subst.coh_box hθ hc) t)
     | _, _, θ, hθ, hc, _, _, .diatm x hx t =>
-        have hw : (θ.at x).idxAlong [] = ι x := hx.elim fun _ hX => hc x _ hX []
+        have hw : (θ.at x).idxAlong [] = ι x := hx.elim fun _ hX => hc x _ hX [] (by up_free)
         .diatm (ι x) (hx.elim fun _ hX => SubE.ref_witness (Subst.okRef_at hθ hX) hw)
           (Term.subst ι (θ.dia x (ι x)) (Subst.ok_dia hθ hx hw) (Subst.coh_dia hθ hc hx) t)
 end
@@ -1943,7 +1949,7 @@ def WFF.subst {σ : Signature} : (ι : VarSymb → VarSymb) → {Γ Δ : Ctx} �
   | ι, _, _, _, _, θ, hθ, hc, hΓ, hΔ, .box φ =>
       .box (WFF.subst ι θ.box (Subst.ok_box hθ) (Subst.coh_box hθ hc) hΓ.boxIn hΔ.boxIn φ)
   | ι, _, _, _, _, θ, hθ, hc, hΓ, hΔ, .dia x hx φ =>
-      have hw : (θ.at x).idxAlong [] = ι x := hx.elim fun _ hX => hc x _ hX []
+      have hw : (θ.at x).idxAlong [] = ι x := hx.elim fun _ hX => hc x _ hX [] (by up_free)
       .dia (ι x) (hx.elim fun _ hX => SubE.ref_witness (Subst.okRef_at hθ hX) hw)
         (WFF.subst ι (θ.dia x (ι x)) (Subst.ok_dia hθ hx hw) (Subst.coh_dia hθ hc hx)
           (hΓ.diaIn x) (hΔ.diaIn (ι x)) φ)
@@ -1958,7 +1964,7 @@ def WFF.subst {σ : Signature} : (ι : VarSymb → VarSymb) → {Γ Δ : Ctx} �
           (Subst.coh_under (Subst.ok_box hθ) (Subst.coh_box hθ hc) hΓ.boxIn _ hΔ.boxIn.root)
           (hΓ.boxIn.insert _) (hΔ.boxIn.insert _) Φ)
   | ι, _, _, d, d', θ, hθ, hc, hΓ, hΔ, .retxS hB y hy S t Φ =>
-      have hw : (θ.at y).idxAlong [] = ι y := hy.elim fun _ hY => hc y _ hY []
+      have hw : (θ.at y).idxAlong [] = ι y := hy.elim fun _ hY => hc y _ hY [] (by up_free)
       .retxS hB (ι y) (hy.elim fun _ hY => SubE.ref_witness (Subst.okRef_at hθ hY) hw) S
         (Term.subst ι θ hθ hc t)
         (WFF.subst (VarSymb.shiftSlot ι d d') ((θ.dia y (ι y)).under d d' _ (hΔ.diaIn (ι y)).root)
@@ -1973,7 +1979,7 @@ def WFF.subst {σ : Signature} : (ι : VarSymb → VarSymb) → {Γ Δ : Ctx} �
           (Subst.coh_under (Subst.ok_box hθ) (Subst.coh_box hθ hc) hΓ.boxIn _ hΔ.boxIn.root)
           (hΓ.boxIn.insert _) (hΔ.boxIn.insert _) Φ)
   | ι, _, _, d, d', θ, hθ, hc, hΓ, hΔ, .linkx hV hF y hy t Φ =>
-      have hw : (θ.at y).idxAlong [] = ι y := hy.elim fun _ hY => hc y _ hY []
+      have hw : (θ.at y).idxAlong [] = ι y := hy.elim fun _ hY => hc y _ hY [] (by up_free)
       .linkx hV hF (ι y) (hy.elim fun _ hY => SubE.ref_witness (Subst.okRef_at hθ hY) hw)
         (Term.subst ι θ hθ hc t)
         (WFF.subst (VarSymb.shiftSlot ι d d') ((θ.dia y (ι y)).under d d' _ (hΔ.diaIn (ι y)).root)
@@ -1985,10 +1991,10 @@ def WFF.subst {σ : Signature} : (ι : VarSymb → VarSymb) → {Γ Δ : Ctx} �
       if hwt : (θ.wit y).isWit = true then
         .optx hO .arrow (ι y)
           (hy.elim fun X hX => WitE.wit_of (hθ.wit hO y X hX) hwt
-            (hc.wit hO y X hX [] (WitE.lands_nil hwt)))
+            (hc.wit hO y X hX [] (WitE.lands_nil hwt) (by up_free)))
           (WFF.subst ι (θ.optIn y (ι y))
             (hy.elim fun X hX => Subst.ok_optIn hθ hO hX
-              (hc.wit hO y X hX [] (WitE.lands_nil hwt)) hwt)
+              (hc.wit hO y X hX [] (WitE.lands_nil hwt) (by up_free)) hwt)
             (hy.elim fun _ hX => Subst.coh_optIn hθ hc hO hX hwt) (hΓ.optIn y) (hΔ.optIn (ι y))
             φ)
       else if hv : (θ.wit y).isVal = true then
@@ -2000,10 +2006,11 @@ def WFF.subst {σ : Signature} : (ι : VarSymb → VarSymb) → {Γ Δ : Ctx} �
       .optx hO .ident (ι y)
         (hy.elim fun X hX => by
           obtain ⟨hT, hO', hr⟩ := Ctx.witT_spec hX
-          obtain ⟨Y, hY⟩ := SubE.ref_witness (Subst.okRef_at hθ hr) (hc y _ hr [])
+          obtain ⟨Y, hY⟩ := SubE.ref_witness (Subst.okRef_at hθ hr) (hc y _ hr [] (by up_free))
           exact ⟨Y, Ctx.witT_of hT hO' hY⟩)
         (WFF.subst ι (θ.optInT y (ι y))
-          (hy.elim fun X hX => Subst.ok_optInT hθ hX (hc y _ (Ctx.witT_spec hX).2.2 []))
+          (hy.elim fun X hX => Subst.ok_optInT hθ hX (hc y _ (Ctx.witT_spec hX).2.2 []
+              (by up_free)))
           (hy.elim fun _ hX => Subst.coh_optInT hθ hc hX) (hΓ.optInT y) (hΔ.optInT (ι y)) φ)
 
 /-! ## Substituting one root -/
@@ -2151,7 +2158,7 @@ theorem coh_single {Γ : Ctx} {r : Root} {T : VarType} {e : SubE σ Δ} (hr : Γ
       subst hz'
       exact ⟨X, hle.witT hy', hle.ty _ _ hyd'⟩)
   rotate_left
-  · intro _ y X hy p _
+  · intro _ y X hy p _ _
     have hrt : y.rt ≠ r := fun he' => by
       change Γ.wit y = some X at hy
       rw [hr.wit y he'] at hy; cases hy
@@ -2169,7 +2176,7 @@ theorem coh_single {Γ : Ctx} {r : Root} {T : VarType} {e : SubE σ Δ} (hr : Γ
     change Γ.wit y = some X at hy
     replace hyd := Ctx.insert_ne_some hyd (fun he => by cases he)
     exact ⟨X, hle.wit y X hy, hle.ty _ _ hyd⟩
-  intro v U hlp hv p
+  intro v U hlp hv p _
   by_cases hvr : v = .root r
   · subst hvr
     rw [show single r e (.root r) = e from if_pos rfl]
@@ -2196,10 +2203,10 @@ theorem WFF.subst_optx_wit {σ : Signature} (ι : VarSymb → VarSymb) {Γ Δ : 
     WFF.subst ι θ hθ hc hΓ hΔ (.optx hO .arrow y hy φ) =
       .optx hO .arrow (ι y)
         (hy.elim fun X hX => WitE.wit_of (hθ.wit hO y X hX) hwt
-          (hc.wit hO y X hX [] (WitE.lands_nil hwt)))
+          (hc.wit hO y X hX [] (WitE.lands_nil hwt) (by up_free)))
         (WFF.subst ι (θ.optIn y (ι y))
           (hy.elim fun X hX => Subst.ok_optIn hθ hO hX
-            (hc.wit hO y X hX [] (WitE.lands_nil hwt)) hwt)
+            (hc.wit hO y X hX [] (WitE.lands_nil hwt) (by up_free)) hwt)
           (hy.elim fun _ hX => Subst.coh_optIn hθ hc hO hX hwt) (hΓ.optIn y) (hΔ.optIn (ι y)) φ) :=
   by rw [WFF.subst, dif_pos hwt]
 

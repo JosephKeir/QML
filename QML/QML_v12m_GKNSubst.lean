@@ -327,10 +327,11 @@ theorem openS_okCoh {Δ Γ : Ctx} {ι : VarSymb → VarSymb} :
       | arrow =>
           have hwt := Subst.NoOptVal.isWit ih₁ hO hX
           exact ⟨Subst.ok_mono (Subst.ok_optIn ih₁ hO hX
-              (ih₂.wit hO y X hX [] (WitE.lands_nil hwt)) hwt) _,
+              (ih₂.wit hO y X hX [] (WitE.lands_nil hwt) (by up_free)) hwt) _,
             Subst.coh_mono (Subst.coh_optIn ih₁ ih₂ hO hX hwt) _⟩
       | ident =>
-          exact ⟨Subst.ok_mono (Subst.ok_optInT ih₁ hX (ih₂ y _ (Ctx.witT_spec hX).2.2 [])) _,
+          exact ⟨Subst.ok_mono (Subst.ok_optInT ih₁ hX (ih₂ y _ (Ctx.witT_spec hX).2.2 []
+              (by up_free))) _,
             Subst.coh_mono (Subst.coh_optInT ih₁ ih₂ hX) _⟩
 
 /-- ⭐**At the addresses the context declared before its openings, the openings change
@@ -361,7 +362,8 @@ theorem openS_agree {Δ Γ : Ctx} {ι : VarSymb → VarSymb} :
             subst hUX
             rw [Subst.optIn_content,
               ← ih₂.opened hO y U (ι y) hX hv'
-                (ih₂.wit hO y U hX [] (Subst.NoOptVal.lands_nil ih₁ hO hX)), SubE.mono_mono,
+                (ih₂.wit hO y U hX [] (Subst.NoOptVal.lands_nil ih₁ hO hX)
+                    (by up_free)), SubE.mono_mono,
               SubE.mono_self, ih]
           · rw [Subst.optIn_ne _ _ hc, SubE.mono_mono, SubE.mono_self, ih]
       | ident =>
@@ -373,7 +375,8 @@ theorem openS_agree {Δ Γ : Ctx} {ι : VarSymb → VarSymb} :
             rw [Ctx.refAll_of_ref _ y hr] at h₃
             cases h₃
             rw [Subst.optInT_content,
-              ← ih₂.openedT y X (ι y) hX hv' (ih₂ y _ hr []), SubE.mono_mono, SubE.mono_self, ih]
+              ← ih₂.openedT y X (ι y) hX hv' (ih₂ y _ hr []
+                  (by up_free)), SubE.mono_mono, SubE.mono_self, ih]
           · rw [Subst.optInT_ne _ _ hc, SubE.mono_mono, SubE.mono_self, ih]
 
 /-! ## Stages of a node's openings -/
@@ -587,8 +590,8 @@ theorem rootsRen_okCoh {Δ Γ : Ctx} {θ : Subst σ Δ} {er : Root → SubE σ �
           rw [hroot r U hv]
           exact h₁ _ _ hlp hv
       | step w s => exact h₁ _ _ hlp hv
-  refine ⟨hok, Subst.coh_of hok (fun v U hlp hv p => ?_)
-    (fun hO y X hy p hp => h₂.wit hO y X (by rwa [hwit] at hy) p hp)
+  refine ⟨hok, Subst.coh_of hok (fun v U hlp hv p _ => ?_)
+    (fun hO y X hy p hp _ => h₂.wit hO y X (by rwa [hwit] at hy) p hp (by up_free))
     (fun hO y X z hy hyd hz => h₂.opened hO y X z (by rwa [hwit] at hy) (hstep _ _ _ hyd) hz)
     (fun hO y X z hy hyd hz => h₂.openedTo hO y X z (by rwa [hwit] at hy) (hstep _ _ _ hyd) hz)
     (fun y X z hy hyd hz => by
@@ -607,8 +610,8 @@ theorem rootsRen_okCoh {Δ Γ : Ctx} {θ : Subst σ Δ} {er : Root → SubE σ �
     | root r =>
         change (er r).idxAlong p = _
         rw [hroot r U hv]
-        exact e
-    | step w s => exact e
+        exact e (by up_free)
+    | step w s => exact e (by up_free)
 
 /-- At the root, the identity renaming with the index map `ι`, which fixes `Γ₀`'s addresses. -/
 theorem SubSetup.okCoh_id (hs : SubSetup Γ₀ S S' ι E N) (hle : Γ₀.Le (S'.ctxAt Γ₀ [])) :
@@ -616,7 +619,7 @@ theorem SubSetup.okCoh_id (hs : SubSetup Γ₀ S S' ι E N) (hle : Γ₀.Le (S'.
       Subst.Coh ι Γ₀ (Subst.idRen (σ := σ) (S'.ctxAt Γ₀ [])) := by
   have h₁ := Subst.ok_idRen.restrict (σ := σ) hle
   have h₂ := Subst.coh_idRen.restrict (σ := σ) hle
-  refine ⟨h₁, Subst.coh_of h₁ (fun v U hlp hv p => ?_) (fun hO y X hy p hp => ?_)
+  refine ⟨h₁, Subst.coh_of h₁ (fun v U hlp hv p _ => ?_) (fun hO y X hy p hp _ => ?_)
     (fun hO y X z hy hyd hz => h₂.opened hO y X z hy hyd hz)
     (fun hO y X z hy hyd hz => h₂.openedTo hO y X z hy hyd hz)
     (fun y X z hy hyd hz => h₂.openedT y X z hy hyd hz)
@@ -640,7 +643,7 @@ theorem SubSetup.viewS_okCoh (hs : SubSetup Γ₀ S S' ι E N) (k : ℕ) (ρ : L
     have hx := hs.wit k ρ x he
     have hw : ((hs.Fam ρ).at x).idxAlong [] = ι x := by
       obtain ⟨X, hX⟩ := hx
-      exact ih₂.ty x _ hX []
+      exact ih₂.ty x _ hX [] (by up_free)
     exact ⟨Subst.ok_mono (Subst.ok_dia ih₁ hx hw) _, Subst.coh_mono (Subst.coh_dia ih₁ ih₂ hx) _⟩
   · push_neg at hd
     rw [hs.viewS_box hd, Tree.view_of_not_dia hd]
@@ -841,7 +844,7 @@ theorem SubSetup.fam_fit (hs : SubSetup Γ₀ S S' ι E N) {k : ℕ} {ρ : Lab} 
             | arrow =>
                 cases he'
                 exact ho
-        have hw' : ((hs.Fam ρ).at w).idxAlong [] = ι w := hc.ty w _ hX []
+        have hw' : ((hs.Fam ρ).at w).idxAlong [] = ι w := hc.ty w _ hX [] (by up_free)
         obtain ⟨Y, hY⟩ := SubE.ref_witness (Subst.okRef_at hθ hX) hw'
         rw [hs.fam_eq, openS_content _ _ _ _ _ hmem, hs.base_wit_cons, hs.viewS_wit,
           ← WitE.optBody_mono, SubE.mono_mono, Subst.box_wit, Subst.dia_content,
@@ -886,7 +889,8 @@ theorem SubSetup.fits (hs : SubSetup Γ₀ S S' ι E N) {k : ℕ} {ρ : Lab} {x 
     have hO := (Tree.wit_child_opt hX).1
     have hc := (hs.okCoh (k :: ρ)).2
     have hwt := Subst.NoOptVal.isWit (hs.okCoh (k :: ρ)).1 hO hX
-    obtain ⟨Z, hZ, hZd⟩ := hc.openedTo hO x X _ hX hd (hc.wit hO x X hX [] (WitE.lands_nil hwt))
+    obtain ⟨Z, hZ, hZd⟩ := hc.openedTo hO x X _ hX hd (hc.wit hO x X hX [] (WitE.lands_nil hwt)
+        (by up_free))
       hwt
     exact .inr ⟨ι x, rfl, Z, hZ, hZd⟩
 
@@ -1086,8 +1090,8 @@ theorem SubSetup.fam_agree {S₁ S₁' S₂ S₂' : Tree} {ι₁ ι₂ : VarSymb
                 have hr₂ := (Ctx.witT_spec hX₂).2.2
                 have hat := ih.2 _ hr₁
                 have hι : ι₂ w = ι₁ w := by
-                  have c₁ := (hs₁.okCoh ρ).2 w _ hr₁ []
-                  have c₂ := (hs₂.okCoh ρ).2 w _ hr₂ []
+                  have c₁ := (hs₁.okCoh ρ).2 w _ hr₁ [] (by up_free)
+                  have c₂ := (hs₂.okCoh ρ).2 w _ hr₂ [] (by up_free)
                   rw [hat, SubE.idxAlong_mono, c₁] at c₂
                   exact c₂.symm
                 obtain ⟨b₁, e₁⟩ := hs₁.fam_contentT ho
@@ -1102,8 +1106,10 @@ theorem SubSetup.fam_agree {S₁ S₁' S₂ S₂' : Tree} {ι₁ ι₂ : VarSymb
                 have hι : ι₂ w = ι₁ w := by
                   have c₁ := (hs₁.baseOkCoh ρ).2.wit hO w X hy []
                     (Subst.NoOptVal.lands_nil (hs₁.baseOkCoh ρ).1 hO hy)
+                    (by up_free)
                   have c₂ := (hs₂.baseOkCoh ρ).2.wit hO w X ((hpre ρ hρ).wit w X hy) []
                     (Subst.NoOptVal.lands_nil (hs₂.baseOkCoh ρ).1 hO ((hpre ρ hρ).wit w X hy))
+                    (by up_free)
                   rw [ew, WitE.idxAlong_mono, c₁] at c₂
                   exact c₂.symm
                 change hs₂.Fam ρ (.step w .dia) = (hs₁.Fam ρ (.step w .dia)).mono (hle ρ)
@@ -1420,7 +1426,7 @@ theorem SubSetup.wit_img (hs : SubSetup Γ₀ S S' ι E N) (hO : ModalSys.Opt = 
     {y : VarSymb} {X : VarType} (hX : (S.ctxAt Γ₀ τ).wit y = some X) :
     ∃ X', (S'.ctxAt Γ₀ τ).wit (ι y) = some X' :=
   WitE.wit_of ((hs.okCoh τ).1.wit hO y X hX) (Subst.NoOptVal.isWit (hs.okCoh τ).1 hO hX)
-    ((hs.okCoh τ).2.wit hO y X hX [] (Subst.NoOptVal.lands_nil (hs.okCoh τ).1 hO hX))
+    ((hs.okCoh τ).2.wit hO y X hX [] (Subst.NoOptVal.lands_nil (hs.okCoh τ).1 hO hX) (by up_free))
 
 /-- A source witness's image is a target witness, of either kind. -/
 theorem SubSetup.wit_imgK (hs : SubSetup Γ₀ S S' ι E N) (hO : ModalSys.Opt = true) {τ : Lab}
@@ -1431,7 +1437,7 @@ theorem SubSetup.wit_imgK (hs : SubSetup Γ₀ S S' ι E N) (hO : ModalSys.Opt =
   | ident =>
       obtain ⟨hT, hO', hr⟩ := Ctx.witT_spec hX
       obtain ⟨Y, hY⟩ := SubE.ref_witness (Subst.okRef_at (hs.okCoh τ).1 hr)
-        ((hs.okCoh τ).2 y _ hr [])
+        ((hs.okCoh τ).2 y _ hr [] (by up_free))
       exact ⟨Y, Ctx.witT_of hT hO' hY⟩
 
 /-- The entries after a new opening: weakened. -/
@@ -1753,7 +1759,7 @@ theorem subst [Γ₀.Presented] {n : ℕ} {D : Tree} {Δ Θ : Seq σ Γ₀ D}
       have hsτ := Tree.ctxAt_slots hs.h0 hs.okS τ
       have hsτ' := Tree.ctxAt_slots hs.h0 hs.ok τ
       obtain ⟨X, hX⟩ := id hx
-      have hw : ((hs.Fam τ).at x).idxAlong [] = ι x := hc x _ hX []
+      have hw : ((hs.Fam τ).at x).idxAlong [] = ι x := hc x _ hX [] (by up_free)
       have hx' : ∃ X, (S'.ctxAt Γ₀ τ).ref (ι x) = some (.VTypeDia X) :=
         SubE.ref_witness (Subst.okRef_at hθ hX) hw
       have hxd := Ctx.ref_keepIter d h4 hX
@@ -1763,7 +1769,7 @@ theorem subst [Γ₀.Presented] {n : ℕ} {D : Tree} {Δ Θ : Seq σ Γ₀ D}
           VarSymb.keepIter d (ι x) := by
         rw [Subst.idx_boxIter d h4 hθ hX, hw]
       have hι : ι (VarSymb.keepIter d x) = VarSymb.keepIter d (ι x) :=
-        (hcd (VarSymb.keepIter d x) _ hxd []).symm.trans hwd
+        (hcd (VarSymb.keepIter d x) _ hxd [] (by up_free)).symm.trans hwd
       have hf' := hs.fits hf
       rw [hι] at hf'
       have hle' := Tree.diaIter_le_below hs.ok hb' he' hf'
@@ -1809,7 +1815,7 @@ theorem subst [Γ₀.Presented] {n : ℕ} {D : Tree} {Δ Θ : Seq σ Γ₀ D}
       have hle' : ((S'.ctxAt Γ₀ τ).optInT (ι y)).Le ((S'.addOpen τ .ident (ι y)).ctxAt Γ₀ τ) := by
         rw [Tree.ctxAt_addOpen_self]
         exact Ctx.Le.refl _
-      have hθy := Subst.ok_optInT hθ hX (hc y _ (Ctx.witT_spec hX).2.2 [])
+      have hθy := Subst.ok_optInT hθ hX (hc y _ (Ctx.witT_spec hX).2.2 [] (by up_free))
       have hcy := Subst.coh_optInT hθ hc hX
       have e₁ : hs₂.lf ⟨τ, WFF.mono hle ψ⟩ = ⟨τ, WFF.mono hle' (WFF.subst ι
           ((hs.Fam τ).optInT y (ι y)) hθy hcy (hsτ.optInT y) (hsτ'.optInT _) ψ)⟩ :=
@@ -1842,7 +1848,8 @@ theorem subst [Γ₀.Presented] {n : ℕ} {D : Tree} {Δ Θ : Seq σ Γ₀ D}
         rw [Tree.ctxAt_addOpen_self]
         exact Ctx.Le.refl _
       have hwt := Subst.NoOptVal.isWit hθ hO hX
-      have hθy := Subst.ok_optIn hθ hO hX (hc.wit hO y X hX [] (WitE.lands_nil hwt)) hwt
+      have hθy := Subst.ok_optIn hθ hO hX (hc.wit hO y X hX [] (WitE.lands_nil hwt)
+          (by up_free)) hwt
       have hcy := Subst.coh_optIn hθ hc hO hX hwt
       have e₁ : hs₂.lf ⟨τ, WFF.mono hle ψ⟩ = ⟨τ, WFF.mono hle' (WFF.subst ι
           ((hs.Fam τ).optIn y (ι y)) hθy hcy (hsτ.optIn y) (hsτ'.optIn _) ψ)⟩ :=
@@ -1867,9 +1874,9 @@ theorem subst [Γ₀.Presented] {n : ℕ} {D : Tree} {Δ Θ : Seq σ Γ₀ D}
           obtain ⟨X, hX, hXd⟩ := id hy
           have hr := (Ctx.witT_spec hX).2.2
           refine .reopenR hO τ .ident (ι y)
-            (hc.openedToT y X (ι y) hX hXd (hc y _ hr [])) ?_ ih'
+            (hc.openedToT y X (ι y) hX hXd (hc y _ hr [] (by up_free))) ?_ ih'
           obtain ⟨hT, hO', -⟩ := Ctx.witT_spec hX
-          obtain ⟨Y, hY⟩ := SubE.ref_witness (Subst.okRef_at hθ hr) (hc y _ hr [])
+          obtain ⟨Y, hY⟩ := SubE.ref_witness (Subst.okRef_at hθ hr) (hc y _ hr [] (by up_free))
           have e := congrArg (fun φ => (⟨τ, WFF.optx hO .ident (ι y)
               ⟨Y, Ctx.witT_of hT hO' hY⟩ φ⟩ : LF σ Γ₀ S'))
             (WFF.subst_optInT_mono (hs.Fam τ) hθ hc hX hsτ hsτ' (hsτ'.optInT _) χ)
@@ -1881,7 +1888,7 @@ theorem subst [Γ₀.Presented] {n : ℕ} {D : Tree} {Δ Θ : Seq σ Γ₀ D}
           have hsτ' := Tree.ctxAt_slots hs.h0 hs.ok τ
           obtain ⟨X, hX, hXd⟩ := id hy
           have hwt := Subst.NoOptVal.isWit hθ hO hX
-          have hw := hc.wit hO y X hX [] (WitE.lands_nil hwt)
+          have hw := hc.wit hO y X hX [] (WitE.lands_nil hwt) (by up_free)
           refine .reopenR hO τ .arrow (ι y) (hc.openedTo hO y X (ι y) hX hXd hw hwt) ?_ ih'
           have e₀ := (hs.lf_mk τ _).trans (congrArg (Sigma.mk τ)
             (WFF.subst_optx_wit ι (hs.Fam τ) hθ hc hsτ hsτ' hO y ⟨X, hX⟩
@@ -1911,7 +1918,7 @@ theorem subst [Γ₀.Presented] {n : ℕ} {D : Tree} {Δ Θ : Seq σ Γ₀ D}
       have hθ := (hs.okCoh τ).1
       have hc := (hs.okCoh τ).2
       have hsτ' := Tree.ctxAt_slots hs.h0 hs.ok τ
-      have hw : ((hs.Fam τ).at x).idxAlong [] = ι x := hx.elim fun _ hX => hc x _ hX []
+      have hw : ((hs.Fam τ).at x).idxAlong [] = ι x := hx.elim fun _ hX => hc x _ hX [] (by up_free)
       have hwx : ∃ X, (S'.ctxAt Γ₀ τ).ref (ι x) = some (.VTypeDia X) :=
         hx.elim fun _ hX => SubE.ref_witness (Subst.okRef_at hθ hX) hw
       rw [List.map_cons, SubSetup.lf_mk] at ih'
@@ -1942,7 +1949,7 @@ theorem subst [Γ₀.Presented] {n : ℕ} {D : Tree} {Δ Θ : Seq σ Γ₀ D}
       have hsτ' := Tree.ctxAt_slots hs.h0 hs.ok τ
       haveI : (D.ctxAt Γ₀ τ).NoSlots := ⟨hsτ⟩
       haveI : (S'.ctxAt Γ₀ τ).NoSlots := ⟨hsτ'⟩
-      have hw : ((hs.Fam τ).at x).idxAlong [] = ι x := hx.elim fun _ hX => hc x _ hX []
+      have hw : ((hs.Fam τ).at x).idxAlong [] = ι x := hx.elim fun _ hX => hc x _ hX [] (by up_free)
       have hx' : ∃ X, (S'.ctxAt Γ₀ τ).ref (ι x) = some (.VTypeDia X) :=
         hx.elim fun _ hX => SubE.ref_witness (Subst.okRef_at hθ hX) hw
       have hfold : WFF.subst ι (hs.Fam τ).box (Subst.ok_box hθ) (Subst.coh_box hθ hc) hsτ.boxIn
@@ -2045,7 +2052,7 @@ theorem subst [Γ₀.Presented] {n : ℕ} {D : Tree} {Δ Θ : Seq σ Γ₀ D}
       have hc := (hs.okCoh τ).2
       have hsτ := Tree.ctxAt_slots hs.h0 hs.okS τ
       have hsτ' := Tree.ctxAt_slots hs.h0 hs.ok τ
-      have hw : ((hs.Fam τ).at x).idxAlong [] = ι x := hx.elim fun _ hX => hc x _ hX []
+      have hw : ((hs.Fam τ).at x).idxAlong [] = ι x := hx.elim fun _ hX => hc x _ hX [] (by up_free)
       have hx' : ∃ X, (S'.ctxAt Γ₀ τ).ref (ι x) = some (.VTypeDia X) :=
         hx.elim fun _ hX => SubE.ref_witness (Subst.okRef_at hθ hX) hw
       have hnone := hv.edge _ (List.suffix_refl _)

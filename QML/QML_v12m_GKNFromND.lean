@@ -496,7 +496,7 @@ theorem replaceGen [Γ₀.Presented] {Γ₁ : Ctx} {d : ℕ} (φ : WFF σ Γ₁ 
       intro Γ _ D hok τ h ι θ₁ θ₂ _ hθ₁ hθ₂ hc₁ hc₂ hΓ₁ hS t s h₁ h₂ hag hagw Δ Θ hts hst hφ₁ hφ₂
       have hA : ∀ u X, _ → X ≠ VarType.Var → θ₁.at u = θ₂.at u := fun u X hu hX =>
         Subst.at_agree hag u (hS.rt_ne u X hu hX)
-      have hw : (θ₁.at x).idxAlong [] = ι x := hx.elim fun _ hX => hc₁ x _ hX []
+      have hw : (θ₁.at x).idxAlong [] = ι x := hx.elim fun _ hX => hc₁ x _ hX [] (by up_free)
       have hwx : ∃ X, Γ.ref (ι x) = some (.VTypeDia X) :=
         hx.elim fun _ hX => SubE.ref_witness (Subst.okRef_at hθ₁ hX) hw
       have e : WFF.subst ι θ₁ hθ₁ hc₁ hΓ₁ Ctx.NoSlots.slots (WFF.dia x hx φ) =
@@ -516,8 +516,8 @@ theorem replaceGen [Γ₀.Presented] {Γ₁ : Ctx} {d : ℕ} (φ : WFF σ Γ₁ 
       | ident =>
           obtain ⟨X, hX⟩ := hy
           obtain ⟨hT, hO'', hr⟩ := Ctx.witT_spec hX
-          have hw₁ : (θ₁.at y).idxAlong [] = ι y := hc₁ y _ hr []
-          have hw₂ : (θ₂.at y).idxAlong [] = ι y := hc₂ y _ hr []
+          have hw₁ : (θ₁.at y).idxAlong [] = ι y := hc₁ y _ hr [] (by up_free)
+          have hw₂ : (θ₂.at y).idxAlong [] = ι y := hc₂ y _ hr [] (by up_free)
           have hy' : ∃ Y, Γ.witK .ident (ι y) = some Y := by
             obtain ⟨Y, hY⟩ := SubE.ref_witness (Subst.okRef_at hθ₁ hr) hw₁
             exact ⟨Y, Ctx.witT_of hT hO'' hY⟩
@@ -588,7 +588,9 @@ theorem replaceGen [Γ₀.Presented] {Γ₁ : Ctx} {d : ℕ} (φ : WFF σ Γ₁ 
           have hwt : (θ₁.wit y).isWit = true := Subst.NoOptVal.isWit hθ₁ hO hX
           have hwt₂ : (θ₂.wit y).isWit = true := hagw y ▸ hwt
           have hw₁ : (θ₁.wit y).idxAlong [] = ι y := hc₁.wit hO y X hX [] (WitE.lands_nil hwt)
+              (by up_free)
           have hw₂ : (θ₂.wit y).idxAlong [] = ι y := hc₂.wit hO y X hX [] (WitE.lands_nil hwt₂)
+              (by up_free)
           have hy' : ∃ Y, Γ.witK .arrow (ι y) = some Y :=
             WitE.wit_of (hθ₁.wit hO y X hX) hwt hw₁
           rw [WFF.subst_optx_wit _ _ _ _ _ _ hO y _ ψ hwt] at hφ₁
@@ -1421,7 +1423,7 @@ theorem ofProofAt [Γ₀.Presented] {Γ : Ctx} {Δ : List (WFF σ Γ 0)} {φ : W
     exact ⟨_, .boxR τ k hv hle hφ d⟩
   case K_dia Γ x hx Δ₁ Δ₂ φ ψ p ih =>
     intro Γ' _ ι θ _ hθ hc hΓ D hok hW τ h hr Δ' Θ' hΔ hφ
-    have hw : (θ.at x).idxAlong [] = ι x := hx.elim fun _ hX => hc x _ hX []
+    have hw : (θ.at x).idxAlong [] = ι x := hx.elim fun _ hX => hc x _ hX [] (by up_free)
     have hwx : ∃ X, Γ'.ref (ι x) = some (.VTypeDia X) :=
       hx.elim fun _ hX => SubE.ref_witness (Subst.okRef_at hθ hX) hw
     have hwxτ : ∃ X, (D.ctxAt Γ₀ τ).ref (ι x) = some (.VTypeDia X) :=
@@ -1499,7 +1501,7 @@ theorem ofProofAt [Γ₀.Presented] {Γ : Ctx} {Δ : List (WFF σ Γ 0)} {φ : W
       (diaR₁ τ k (.dia (ι x)) (ι x) hsτ' hwx' he hf hcL₂ (mem_mono_mono hk h (hk τ) h hφ) d)⟩
   case dia_bot Γ Δ x hx p ih =>
     intro Γ' _ ι θ _ hθ hc hΓ D hok hW τ h hr Δ' Θ' hΔ hφ
-    have hw : (θ.at x).idxAlong [] = ι x := hx.elim fun _ hX => hc x _ hX []
+    have hw : (θ.at x).idxAlong [] = ι x := hx.elim fun _ hX => hc x _ hX [] (by up_free)
     have hwx : ∃ X, Γ'.ref (ι x) = some (.VTypeDia X) :=
       hx.elim fun _ hX => SubE.ref_witness (Subst.okRef_at hθ hX) hw
     have hwxτ : ∃ X, (D.ctxAt Γ₀ τ).ref (ι x) = some (.VTypeDia X) :=
@@ -1536,10 +1538,10 @@ theorem ofProofAt [Γ₀.Presented] {Γ : Ctx} {Δ : List (WFF σ Γ 0)} {φ : W
         have hwy : ∃ X, Γ'.witT (ι y) = some X :=
           hy.elim fun X hX => by
             obtain ⟨hT, hO', hr⟩ := Ctx.witT_spec hX
-            obtain ⟨Y, hY⟩ := SubE.ref_witness (Subst.okRef_at hθ hr) (hc y _ hr [])
+            obtain ⟨Y, hY⟩ := SubE.ref_witness (Subst.okRef_at hθ hr) (hc y _ hr [] (by up_free))
             exact ⟨Y, Ctx.witT_of hT hO' hY⟩
         obtain ⟨X, hX⟩ := id hy
-        have hθy := Subst.ok_optInT hθ hX (hc y _ (Ctx.witT_spec hX).2.2 [])
+        have hθy := Subst.ok_optInT hθ hX (hc y _ (Ctx.witT_spec hX).2.2 [] (by up_free))
         have hcy := Subst.coh_optInT hθ hc hX
         refine optK hO hok hW h hr .ident (ι y) hwy
           (WFF.subst ι (θ.optInT y (ι y)) hθy hcy (hΓ.optInT y) Ctx.NoSlots.slots ψ)
@@ -1566,8 +1568,9 @@ theorem ofProofAt [Γ₀.Presented] {Γ : Ctx} {Δ : List (WFF σ Γ 0)} {φ : W
         obtain ⟨X, hX⟩ := id hy
         have hwt : (θ.wit y).isWit = true := Subst.NoOptVal.isWit hθ hO hX
         have hwy : ∃ X, Γ'.wit (ι y) = some X :=
-          WitE.wit_of (hθ.wit hO y X hX) hwt (hc.wit hO y X hX [] (WitE.lands_nil hwt))
-        have hθy := Subst.ok_optIn hθ hO hX (hc.wit hO y X hX [] (WitE.lands_nil hwt)) hwt
+          WitE.wit_of (hθ.wit hO y X hX) hwt (hc.wit hO y X hX [] (WitE.lands_nil hwt) (by up_free))
+        have hθy := Subst.ok_optIn hθ hO hX (hc.wit hO y X hX [] (WitE.lands_nil hwt)
+            (by up_free)) hwt
         have hcy := Subst.coh_optIn hθ hc hO hX hwt
         have e := fun χ => WFF.subst_optx_wit ι θ hθ hc hΓ Ctx.NoSlots.slots hO y hy χ hwt
         refine optK hO hok hW h hr .arrow (ι y) hwy
@@ -1607,7 +1610,7 @@ theorem ofProofAt [Γ₀.Presented] {Γ : Ctx} {Δ : List (WFF σ Γ 0)} {φ : W
         have hwy : ∃ X, Γ'.witT (ι y) = some X :=
           hy.elim fun X hX => by
             obtain ⟨hT, hO', hr⟩ := Ctx.witT_spec hX
-            obtain ⟨Y, hY⟩ := SubE.ref_witness (Subst.okRef_at hθ hr) (hc y _ hr [])
+            obtain ⟨Y, hY⟩ := SubE.ref_witness (Subst.okRef_at hθ hr) (hc y _ hr [] (by up_free))
             exact ⟨Y, Ctx.witT_of hT hO' hY⟩
         refine cutE hok hW τ _ (ih θ hθ hc hΓ hok hW h hr hΔ
           (Θ' := ⟨τ, WFF.mono h (WFF.subst ι θ hθ hc hΓ Ctx.NoSlots.slots
@@ -1619,7 +1622,7 @@ theorem ofProofAt [Γ₀.Presented] {Γ : Ctx} {Δ : List (WFF σ Γ 0)} {φ : W
         obtain ⟨X, hX⟩ := id hy
         have hwt : (θ.wit y).isWit = true := Subst.NoOptVal.isWit hθ hO hX
         have hwy : ∃ X, Γ'.wit (ι y) = some X :=
-          WitE.wit_of (hθ.wit hO y X hX) hwt (hc.wit hO y X hX [] (WitE.lands_nil hwt))
+          WitE.wit_of (hθ.wit hO y X hX) hwt (hc.wit hO y X hX [] (WitE.lands_nil hwt) (by up_free))
         have e := WFF.subst_optx_wit ι θ hθ hc hΓ Ctx.NoSlots.slots hO y hy .bot hwt
         refine cutE hok hW τ (WFF.optx hO .arrow (ι y)
           (hwy.imp fun _ hX => h.witK (show Γ'.witK .arrow (ι y) = some _ from hX)) .bot)
@@ -1631,7 +1634,8 @@ theorem ofProofAt [Γ₀.Presented] {Γ : Ctx} {Δ : List (WFF σ Γ 0)} {φ : W
     | ident =>
         obtain ⟨X, hX, hXd⟩ := id hy
         have hop : Γ'.Opened .ident (ι y) :=
-          hy.elim fun X h => hc.openedToT y X (ι y) h.1 h.2 (hc y _ (Ctx.witT_spec h.1).2.2 [])
+          hy.elim fun X h => hc.openedToT y X (ι y) h.1 h.2 (hc y _ (Ctx.witT_spec h.1).2.2 []
+              (by up_free))
         have e : WFF.mono h (WFF.subst ι θ hθ hc hΓ Ctx.NoSlots.slots
             (.optx hO .ident y (hy.imp fun _ h => h.1) (WFF.mono (Ctx.le_optInK Γ .ident y) ψ))) =
             WFF.mono h (WFF.optx hO .ident (ι y) (hop.imp fun _ h => h.1)
@@ -1645,7 +1649,8 @@ theorem ofProofAt [Γ₀.Presented] {Γ : Ctx} {Δ : List (WFF σ Γ 0)} {φ : W
         obtain ⟨X, hX, hXd⟩ := id hy
         have hwt : (θ.wit y).isWit = true := Subst.NoOptVal.isWit hθ hO hX
         have hop : Γ'.Opened .arrow (ι y) :=
-          hc.openedTo hO y X (ι y) hX hXd (hc.wit hO y X hX [] (WitE.lands_nil hwt)) hwt
+          hc.openedTo hO y X (ι y) hX hXd (hc.wit hO y X hX [] (WitE.lands_nil hwt)
+              (by up_free)) hwt
         have e : WFF.mono h (WFF.subst ι θ hθ hc hΓ Ctx.NoSlots.slots
             (.optx hO .arrow y (hy.imp fun _ h => h.1) (WFF.mono (Ctx.le_optInK Γ .arrow y) ψ))) =
             WFF.mono h (WFF.optx hO .arrow (ι y) (hop.imp fun _ h => h.1)
@@ -1657,7 +1662,7 @@ theorem ofProofAt [Γ₀.Presented] {Γ : Ctx} {Δ : List (WFF σ Γ 0)} {φ : W
         exact reopenAt hO h .arrow (ι y) hop _ hφ (ih θ hθ hc hΓ hok hW h hr hΔ List.mem_cons_self)
   case dia_opt Γ Δ hO u hu φ p ih =>
     intro Γ' _ ι θ _ hθ hc hΓ D hok hW τ h hr Δ' Θ' hΔ hφ
-    have hw : (θ.at u).idxAlong [] = ι u := hu.elim fun _ hX => hc u _ hX []
+    have hw : (θ.at u).idxAlong [] = ι u := hu.elim fun _ hX => hc u _ hX [] (by up_free)
     have hwu : ∃ X, Γ'.ref (ι u) = some (.VTypeDia X) :=
       hu.elim fun _ hX => SubE.ref_witness (Subst.okRef_at hθ hX) hw
     have hwuτ : ∃ X, (D.ctxAt Γ₀ τ).ref (ι u) = some (.VTypeDia X) :=
@@ -1674,7 +1679,7 @@ theorem ofProofAt [Γ₀.Presented] {Γ : Ctx} {Δ : List (WFF σ Γ 0)} {φ : W
     exact oDiaL hO hok hW (ι u) hwuτ _ hφ (ih θ hθ hc hΓ hok hW h hr hΔ List.mem_cons_self)
   case opt_dia Γ Δ hO u hu φ p ih =>
     intro Γ' _ ι θ _ hθ hc hΓ D hok hW τ h hr Δ' Θ' hΔ hφ
-    have hw : (θ.at u).idxAlong [] = ι u := hu.elim fun _ hX => hc u _ hX []
+    have hw : (θ.at u).idxAlong [] = ι u := hu.elim fun _ hX => hc u _ hX [] (by up_free)
     have hwu : ∃ X, Γ'.ref (ι u) = some (.VTypeDia X) :=
       hu.elim fun _ hX => SubE.ref_witness (Subst.okRef_at hθ hX) hw
     have hwuτ : ∃ X, (D.ctxAt Γ₀ τ).ref (ι u) = some (.VTypeDia X) :=
@@ -1726,7 +1731,7 @@ theorem ofProofAt [Γ₀.Presented] {Γ : Ctx} {Δ : List (WFF σ Γ 0)} {φ : W
   case four_dia Γ _ hF Δ x hx φ p ih =>
     intro Γ' _ ι θ _ hθ hc hΓ D hok hW τ h hr Δ' Θ' hΔ hφ
     have hsτ := Tree.ctxAt_slots hs0 hok τ
-    have hw : (θ.at x).idxAlong [] = ι x := hx.elim fun _ hX => hc x _ hX []
+    have hw : (θ.at x).idxAlong [] = ι x := hx.elim fun _ hX => hc x _ hX [] (by up_free)
     have hwx : ∃ X, Γ'.ref (ι x) = some (.VTypeDia X) :=
       hx.elim fun _ hX => SubE.ref_witness (Subst.okRef_at hθ hX) hw
     have hwxτ : ∃ X, (D.ctxAt Γ₀ τ).ref (ι x) = some (.VTypeDia X) :=

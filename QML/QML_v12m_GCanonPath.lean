@@ -199,7 +199,7 @@ noncomputable def pTrX [ModalSys.NoArrowWit] (hM₀ : Theory.IsMCS M₀) :
             (Ctx.exists_keep_dia hF hx)
             ((coh_eS_kView (gentOk_box hM₀ (t := stepW s c (born_step h)) ⟨c, rfl⟩ i))
               (.step x .keep) _
-              (Ctx.exists_keep_dia hF hx).choose_spec []))
+              (Ctx.exists_keep_dia hF hx).choose_spec [] (by up_free)))
           (Subst.coh_dia (ok_eS_kView (gentOk_box hM₀ (t := stepW s c (born_step h)) ⟨c, rfl⟩ i))
             (coh_eS_kView (gentOk_box hM₀ (t := stepW s c (born_step h)) ⟨c, rfl⟩ i))
             (Ctx.exists_keep_dia hF hx))
@@ -254,7 +254,7 @@ noncomputable def pTrXK [ModalSys.NoArrowWit] (hM₀ : Theory.IsMCS M₀) :
         ((eS σ (ctxOfE (glat t (glstg _ t i))) (fmapL hF M₀ t.1)).dia (.step x .keep) (wit t x))
         (Subst.ok_dia (ok_eS_kView (gentOk_box hM₀ ⟨c, h⟩ i)) (Ctx.exists_keep_dia hF hx)
           ((coh_eS_kView (gentOk_box hM₀ ⟨c, h⟩ i))
-            (.step x .keep) _ (Ctx.exists_keep_dia hF hx).choose_spec []))
+            (.step x .keep) _ (Ctx.exists_keep_dia hF hx).choose_spec [] (by up_free)))
         (Subst.coh_dia (ok_eS_kView (gentOk_box hM₀ ⟨c, h⟩ i))
           (coh_eS_kView (gentOk_box hM₀ ⟨c, h⟩ i)) (Ctx.exists_keep_dia hF hx))
         (Term.shift (Ctx.shifts_diaIn_keep hF _ x) u)⟩
@@ -267,7 +267,7 @@ noncomputable def pTrXK [ModalSys.NoArrowWit] (hM₀ : Theory.IsMCS M₀) :
           (Subst.ok_dia (ok_eS_kView (gentOk_box hM₀ (t := stepW s c (born_step h)) ⟨c, rfl⟩ i))
             (Ctx.exists_keep_dia hF hx)
             ((coh_eS_kView (gentOk_box hM₀ (t := stepW s c (born_step h)) ⟨c, rfl⟩ i))
-              (.step x .keep) _ (Ctx.exists_keep_dia hF hx).choose_spec []))
+              (.step x .keep) _ (Ctx.exists_keep_dia hF hx).choose_spec [] (by up_free)))
           (Subst.coh_dia (ok_eS_kView (gentOk_box hM₀ (t := stepW s c (born_step h)) ⟨c, rfl⟩ i))
             (coh_eS_kView (gentOk_box hM₀ (t := stepW s c (born_step h)) ⟨c, rfl⟩ i))
             (Ctx.exists_keep_dia hF hx))

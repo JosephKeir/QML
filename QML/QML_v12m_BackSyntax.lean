@@ -95,12 +95,12 @@ theorem coh_set {ι : VarSymb → VarSymb} {Γ : Ctx} {θ : Subst σ Δ} (hθ : 
       rw [at_set_ne hrt] at hz
       exact hc.openedToT y X z hy' hyd' hz)
   rotate_left
-  · intro hO y X hy p hp
+  · intro hO y X hy p hp _
     change Γ.wit y = some X at hy
     have hrt : y.rt ≠ r := fun he' => by rw [hr.wit y he'] at hy; cases hy
     change (θ.wit y).idxAlong p = if (y.ext p).rt = r then _ else ι (y.ext p)
     rw [VarSymb.ext_rt, if_neg hrt]
-    exact hc.wit hO y X hy p hp
+    exact hc.wit hO y X hy p hp (by up_free)
   · intro hO y X z hy hyd hz
     change Γ.wit y = some X at hy
     have hne : VarSymb.step y .dia ≠ .root r := fun he' => by cases he'
@@ -112,7 +112,7 @@ theorem coh_set {ι : VarSymb → VarSymb} {Γ : Ctx} {θ : Subst σ Δ} (hθ : 
     have hne : VarSymb.step y .dia ≠ .root r := fun he' => by cases he'
     replace hyd := Ctx.insert_ne_some hyd hne
     exact hc.openedTo hO y X z hy hyd hz
-  intro v U hlp hv p
+  intro v U hlp hv p _
   by_cases hvr : v = .root r
   · subst hvr
     rw [set_root]
@@ -124,7 +124,8 @@ theorem coh_set {ι : VarSymb → VarSymb} {Γ : Ctx} {θ : Subst σ Δ} (hθ : 
     have hrt : v.rt ≠ r := fun he' => by
       rw [hr v he'] at hv'
       cases hv'
-    rw [set_ne _ _ hvr, ← at_nonproj θ hlp, hc v U ((Ctx.ref_nonproj Γ hlp).trans hv') p]
+    rw [set_ne _ _ hvr, ← at_nonproj θ hlp,
+      hc v U ((Ctx.ref_nonproj Γ hlp).trans hv') p (by up_free)]
     change ι (v.ext p) = if (v.ext p).rt = r then _ else ι (v.ext p)
     rw [VarSymb.ext_rt, if_neg hrt]
 
@@ -645,7 +646,7 @@ theorem coh_compsRen {σ : Signature} (hF : ModalSys.Four = false) (A : VarType)
     Subst.Coh (compsRenIdx (A.compsAllB b)) (Ctx.empty.insert (.bnd 0) (.VTypeBox A)).boxIn
       (compsRen σ (Ctx.empty.insert (.bnd 0) (A.compsFlat (A.compsAllB b))) (A.compsAllB b)) := by
   refine Subst.coh_of (ok_compsRen hF A b hb) ?_
-  intro v T _ hv q
+  intro v T _ hv q _
   match v with
   | .step u .box =>
       obtain ⟨-, hu⟩ := Ctx.boxIn_box hv
@@ -1450,7 +1451,7 @@ variable {ι : VarSymb → VarSymb} {Δ : Ctx} (θ : Subst σ Δ) (hθ : Subst.O
 def subst : OutLeg Γ → OutLeg Δ
   | .nec => .nec
   | .pos y hy =>
-      have hw : (θ.at y).idxAlong [] = ι y := hy.elim fun _ hY => hc y _ hY []
+      have hw : (θ.at y).idxAlong [] = ι y := hy.elim fun _ hY => hc y _ hY [] (by up_free)
       .pos (ι y) (hy.elim fun _ hY => SubE.ref_witness (Subst.okRef_at hθ hY) hw)
 
 /-- The substitution on the leg's view. -/
@@ -1460,7 +1461,7 @@ def viewSubst : (O : OutLeg Γ) → Subst σ (O.subst θ hθ hc).view
 
 theorem viewOk : (O : OutLeg Γ) → Subst.Ok O.view (O.viewSubst θ hθ hc)
   | .nec => Subst.ok_box hθ
-  | .pos y hy => Subst.ok_dia hθ hy (hy.elim fun _ hY => hc y _ hY [])
+  | .pos y hy => Subst.ok_dia hθ hy (hy.elim fun _ hY => hc y _ hY [] (by up_free))
 
 theorem viewCoh : (O : OutLeg Γ) → Subst.Coh ι O.view (O.viewSubst θ hθ hc)
   | .nec => Subst.coh_box hθ hc

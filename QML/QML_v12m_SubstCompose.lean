@@ -60,14 +60,15 @@ theorem ok_mono {Γ : Ctx} {θ : Subst σ Δ} (hθ : Ok Γ θ) (h : Δ.Le Δ') :
 
 theorem coh_mono {ι : VarSymb → VarSymb} {Γ : Ctx} {θ : Subst σ Δ} (hc : Coh ι Γ θ)
     (h : Δ.Le Δ') : Coh ι Γ (θ.mono h) := by
-  refine { toCohL := ⟨fun v T hv p => ?_, fun hO y X hy p hp => ?_, fun hO y X z hy hyd hz => ?_,
+  refine { toCohL := ⟨fun v T hv p _ => ?_, fun hO y X hy p hp _ => ?_, fun hO y X z hy hyd hz =>
+      ?_,
     fun hO y X z hy hyd hz hwt => ?_,
     fun y X z hy hyd hz => openedT_of_mono h hc hy hyd (at_mono θ h y) rfl hz,
     fun y X z hy hyd hz => ?_⟩ }
   · rw [at_mono, SubE.idxAlong_mono]
-    exact hc v T hv p
+    exact hc v T hv p (by up_free)
   · rw [show (θ.mono h).wit y = (θ.wit y).mono h from rfl, WitE.idxAlong_mono]
-    exact hc.wit hO y X hy p (by rw [← WitE.lands_mono h]; exact hp)
+    exact hc.wit hO y X hy p (by rw [← WitE.lands_mono h]; exact hp) (by up_free)
   · rw [show (θ.mono h).wit y = (θ.wit y).mono h from rfl] at hz ⊢
     rw [WitE.idxAlong_mono] at hz
     rw [show (θ.mono h) (.step y .dia) = (θ (.step y .dia)).mono h from rfl,
@@ -282,9 +283,9 @@ mutual
           (Subst.coh_mono (Subst.coh_box hθ hc) h.boxIn)
           (Subst.coh_box (Subst.ok_mono hθ h) (Subst.coh_mono hc h)) (Subst.sim_box_mono θ h).ty t)
     | _, _, .diatm x hx t => by
-        have hw : (θ.at x).idxAlong [] = ι x := hx.elim fun _ hX => hc x _ hX []
+        have hw : (θ.at x).idxAlong [] = ι x := hx.elim fun _ hX => hc x _ hX [] (by up_free)
         have hw' : ((θ.mono h).at x).idxAlong [] = ι x :=
-          hx.elim fun _ hX => Subst.coh_mono hc h x _ hX []
+          hx.elim fun _ hX => Subst.coh_mono hc h x _ hX [] (by up_free)
         change Term.diatm (ι x) _ (Term.mono (h.diaIn (ι x))
           (Term.subst ι (θ.dia x (ι x)) (Subst.ok_dia hθ hx hw) (Subst.coh_dia hθ hc hx) t)) = _
         rw [Term.mono_subst (h.diaIn (ι x)) (θ.dia x (ι x)) (Subst.ok_dia hθ hx hw)
@@ -354,7 +355,7 @@ theorem WFF.mono_subst {σ : Signature} : {ι : VarSymb → VarSymb} → {Γ Δ 
         hΔ.boxIn hΔ'.boxIn φ]
       exact congrArg WFF.box (WFF.subst_congr _ _ _ _ _ _ _ _ (Subst.sim_box_mono θ h) φ)
   | ι, _, _, _, _, _, h, θ, hθ, hc, hΓ, hΔ, hΔ', .dia x hx φ => by
-      have hw : (θ.at x).idxAlong [] = ι x := hx.elim fun _ hX => hc x _ hX []
+      have hw : (θ.at x).idxAlong [] = ι x := hx.elim fun _ hX => hc x _ hX [] (by up_free)
       change WFF.dia (ι x) _ (WFF.mono (h.diaIn (ι x)) (WFF.subst ι (θ.dia x (ι x))
         (Subst.ok_dia hθ hx hw) (Subst.coh_dia hθ hc hx) (hΓ.diaIn x) (hΔ.diaIn (ι x)) φ)) = _
       rw [WFF.mono_subst (h.diaIn (ι x)) (θ.dia x (ι x)) (Subst.ok_dia hθ hx hw)
@@ -369,6 +370,7 @@ theorem WFF.mono_subst {σ : Signature} : {ι : VarSymb → VarSymb} → {Γ Δ 
         fun b hb => (WitE.isVal_mono h _).trans hb
       by_cases hwt : (θ.wit y).isWit = true
       · have hw : (θ.wit y).idxAlong [] = ι y := hc.wit hO y X hX [] (WitE.lands_nil hwt)
+          (by up_free)
         rw [WFF.subst_optx_wit _ _ _ _ _ _ hO y _ _ hwt,
           WFF.subst_optx_wit _ _ _ _ _ _ hO y _ _ (hm true hwt)]
         change WFF.optx hO .arrow (ι y) _ (WFF.mono (h.optIn (ι y))
@@ -392,7 +394,7 @@ theorem WFF.mono_subst {σ : Signature} : {ι : VarSymb → VarSymb} → {Γ Δ 
   | _, _, _, _, _, _, _, _, _, _, _, _, _, .up hU _ _ => by up_off hU
   | ι, _, _, _, _, _, h, θ, hθ, hc, hΓ, hΔ, hΔ', .optx hO .ident y hy φ => by
       obtain ⟨X, hX⟩ := hy
-      have hw : (θ.at y).idxAlong [] = ι y := hc y _ (Ctx.witT_spec hX).2.2 []
+      have hw : (θ.at y).idxAlong [] = ι y := hc y _ (Ctx.witT_spec hX).2.2 [] (by up_free)
       change WFF.optx hO .ident (ι y) _ (WFF.mono (h.optInT (ι y)) (WFF.subst ι
         (θ.optInT y (ι y)) (Subst.ok_optInT hθ hX hw) (Subst.coh_optInT hθ hc hX) (hΓ.optInT y)
         (hΔ.optInT (ι y)) φ)) = _
@@ -423,7 +425,7 @@ theorem WFF.mono_subst {σ : Signature} : {ι : VarSymb → VarSymb} → {Γ Δ 
       exact WFF.subst_congr _ _ _ _ _ _ _ _
         (Subst.sim_under (Subst.sim_box_mono θ h) _ hΔ'.boxIn.root) Φ
   | ι, _, _, _, d, d', h, θ, hθ, hc, hΓ, hΔ, hΔ', .retxS hB y hy S t Φ => by
-      have hw : (θ.at y).idxAlong [] = ι y := hy.elim fun _ hY => hc y _ hY []
+      have hw : (θ.at y).idxAlong [] = ι y := hy.elim fun _ hY => hc y _ hY [] (by up_free)
       have hok₀ := Subst.ok_dia hθ hy hw
       have hc₀ := Subst.coh_dia hθ hc hy
       have hr := (hΔ.diaIn (ι y)).root
@@ -463,7 +465,7 @@ theorem WFF.mono_subst {σ : Signature} : {ι : VarSymb → VarSymb} → {Γ Δ 
       exact WFF.subst_congr _ _ _ _ _ _ _ _
         (Subst.sim_under (Subst.sim_box_mono θ h) _ hΔ'.boxIn.root) Φ
   | ι, _, _, _, d, d', h, θ, hθ, hc, hΓ, hΔ, hΔ', .linkx hV hF y hy t Φ => by
-      have hw : (θ.at y).idxAlong [] = ι y := hy.elim fun _ hY => hc y _ hY []
+      have hw : (θ.at y).idxAlong [] = ι y := hy.elim fun _ hY => hc y _ hY [] (by up_free)
       have hok₀ := Subst.ok_dia hθ hy hw
       have hc₀ := Subst.coh_dia hθ hc hy
       have hr := (hΔ.diaIn (ι y)).root

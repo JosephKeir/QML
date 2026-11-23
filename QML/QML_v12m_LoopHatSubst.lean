@@ -245,7 +245,7 @@ theorem WFF.subst_loopHatX_under (hF : ModalSys.Four = true) (hT : T.tup = true)
       WFF.loopHatX hF hT (ι x) (WFF.subst (VarSymb.shiftSlot ι 0 0)
         ((θ.dia x (ι x)).under 0 0 T (hΔ.diaIn (ι x)).root) hO hC
         ((hΓ.diaIn x).insert T) ((hΔ.diaIn (ι x)).insert T) φ) := by
-  have hw : (θ.at x).idxAlong [] = ι x := hx.elim fun _ hX => hc x _ hX []
+  have hw : (θ.at x).idxAlong [] = ι x := hx.elim fun _ hX => hc x _ hX [] (by up_free)
   have hb := Subst.ok_box hθ
   have hcb := Subst.coh_box hθ hc
   obtain ⟨X, hX⟩ := id hx

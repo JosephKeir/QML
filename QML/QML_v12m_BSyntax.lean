@@ -891,7 +891,7 @@ theorem arrowIdx_item {img : ℕ → ℕ} {u : VarSymb} (hu : PPath u.path) :
 theorem coh_arrowS [ModalSys.FourOff] {σ : Signature} {l : List VarType} {Δ : Ctx} {img : ℕ → ℕ}
     (himg : ImgOk l Δ img) : Subst.Coh (arrowIdx img) (ctxOf l).boxIn (arrowS σ Δ img) := by
   refine Subst.coh_of (ok_arrowS himg) ?_
-  intro v T _ hv p
+  intro v T _ hv p _
   obtain ⟨u, rfl, hu⟩ := boxIn_item hv
   change (itemImg img u).ext p = (VarSymb.root (imgRoot img _)).ext _
   rw [itemPath_item (reach_ppath hu).1 p, VarSymb.ext_rt,
@@ -966,7 +966,7 @@ theorem coh_arrowXS [ModalSys.FourOff] {σ : Signature} {l : List VarType} {Δ :
     Subst.Coh (arrowXIdx img x cx) ((ctxOf l).diaIn x) (arrowXS σ Δ img x cx) := by
   have hxp := (reach_ppath hx).1
   refine Subst.coh_of (ok_arrowXS himg hx hcx) ?_
-  intro v T _ hv p
+  intro v T _ hv p _
   rcases diaIn_item hv with ⟨u, rfl, hu⟩ | ⟨rfl, _⟩
   · have hup := (reach_ppath hu).1
     have hnot : ¬ (((VarSymb.step u .box).ext p).rt = x.rt ∧
@@ -1110,7 +1110,7 @@ theorem coh_arrowSC [ModalSys.FourOff] {σ : Signature} {Γ : Ctx} (hf : Γ.Flat
     {img : ℕ → ℕ}
     (himg : ImgOkC Γ Δ img) : Subst.Coh (arrowIdx img) Γ.boxIn (arrowS σ Δ img) := by
   refine Subst.coh_of (ok_arrowSC hf himg) ?_
-  intro v T _ hv p
+  intro v T _ hv p _
   obtain ⟨u, rfl, hu⟩ := boxIn_itemC hv
   change (itemImg img u).ext p = (VarSymb.root (imgRoot img _)).ext _
   rw [itemPath_item (reach_ppathC hf hu).1 p, VarSymb.ext_rt,
@@ -1164,7 +1164,7 @@ theorem coh_arrowXSC [ModalSys.FourOff] {σ : Signature} {Γ : Ctx} (hf : Γ.Fla
     Subst.Coh (arrowXIdx img x cx) (Γ.diaIn x) (arrowXS σ Δ img x cx) := by
   have hxp := (reach_ppathC hf hx).1
   refine Subst.coh_of (ok_arrowXSC hf himg hx hcx) ?_
-  intro v T _ hv p
+  intro v T _ hv p _
   rcases diaIn_itemC hv with ⟨u, rfl, hu⟩ | ⟨rfl, _⟩
   · have hup := (reach_ppathC hf hu).1
     have hnot : ¬ (((VarSymb.step u .box).ext p).rt = x.rt ∧

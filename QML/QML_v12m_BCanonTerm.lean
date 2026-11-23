@@ -132,7 +132,7 @@ omit [ModalSys.NoFour] in
 theorem ren_of_coh {ι : VarSymb → VarSymb} {Γ Δ : Ctx} {θ : Subst σ Δ} (hc : Subst.Coh ι Γ θ)
     {v : VarSymb} {U : VarType} (hlp : v.lastProj = false) (hv : Γ v = some U) {w : VarSymb}
     (hw : θ v = .ren w) : θ v = .ren (ι v) := by
-  have := hc v U ((Ctx.ref_nonproj Γ hlp).trans hv) []
+  have := hc v U ((Ctx.ref_nonproj Γ hlp).trans hv) [] (by up_free)
   rw [Subst.at_nonproj θ hlp, hw] at this
   rw [hw]
   exact congrArg SubE.ren this
@@ -225,7 +225,7 @@ theorem diaPush_canon (s : B.W) (i : ℕ) {x : VarSymb} {X : VarType}
     have hix : arrowXIdx (B.img s a.1.1) x (B.cx s a.1.1 x) x.content =
         .root (.free (B.cx s a.1.1 x)) := by
       have := coh_arrowXSC (σ := σ) (BWorld.flat _ _) (B.imgOk (B.lbR hk) i) hr hcx (.step x .dia) T
-        (Ctx.ref_diaIn_of hr) []
+        (Ctx.ref_diaIn_of hr) [] (by up_free)
       rw [Subst.at_nonproj _ rfl] at this
       change (if x = x then SubE.ren (.root (.free (B.cx s a.1.1 x))) else .hide).idxAlong [] = _
         at this

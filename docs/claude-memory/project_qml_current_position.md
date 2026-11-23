@@ -1226,3 +1226,7 @@ x.keep under keepOpt needs collapse 0 ∘ shift 0 = id on terms), then the rest 
   DECIDED (a) ι.up option (ii) piecewise; (b) stack genuineness (back maps = readings along conv
   of an arrow): BUILT as invariant HomeGenuine inside StackOT (HomeData can't store the arrow:
   universes); (c) top-level ⇑ (presented homes) = planned work with stage 4. NEXT: 3c ι.up (ii).
+- 2026-11-23: (b) committed 9be1696. PAPER CHECK: (ii)/(iv) FAIL (Coh's all-paths clause over junk
+  up-paths; ret in K.up.boxIn); precedent §12.57 WitPath -> USER: restrict CohL.ty/wit to up-free
+  paths (Step.UpFree, plain premise; up_free tactic). BUILT (uncommitted, strict green 60), threaded
+  through ~90 files mechanically. NEXT: 3c ι.up (simple now) + Subst.up + WFF.subst ⇑ case.

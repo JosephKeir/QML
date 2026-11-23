@@ -96,7 +96,7 @@ theorem ok_edgeDia (hM₀ : Theory.IsMCS M₀) {s t : GW hF M₀} (h : GCh hF M�
     Subst.Ok ((ctxOfE (glat s i)).boxIn.diaIn (.step z .keep)) (edgeDia s t i z x) :=
   Subst.ok_dia (ok_eS_kView (gentOk_box hM₀ h i)) (Ctx.exists_keep_dia hF ⟨X, hz⟩)
     (((coh_eS_kView (gentOk_box hM₀ h i)).ty _ _ (Ctx.exists_keep_dia hF ⟨X, hz⟩).choose_spec
-      []).trans (idx_names hM₀ h i hz hn))
+      [] (by up_free)).trans (idx_names hM₀ h i hz hn))
 
 theorem coh_edgeDia (hM₀ : Theory.IsMCS M₀) {s t : GW hF M₀} (h : GCh hF M₀ s t) (i : ℕ)
     {z x : VarSymb} {X : VarType} (hz : (ctxOfE (glat s i)).ref z = some (.VTypeDia X))

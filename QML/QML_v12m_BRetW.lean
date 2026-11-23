@@ -167,7 +167,7 @@ theorem coh_packXS (l : List VarType) {Δ : Ctx} {b : VarSymb} (hb : Δ.ref b = 
     Subst.Coh (packXIdx l b x c) ((ctxOf l).diaIn x) (packXS σ Δ l b x c) := by
   have hxp := (reach_ppath hx).1
   refine Subst.coh_of (ok_packXS l hb hx hc) ?_
-  intro v T _ hv p
+  intro v T _ hv p _
   rcases diaIn_item hv with ⟨u, rfl, hu⟩ | ⟨rfl, _⟩
   · have hup := (reach_ppath hu).1
     have hnot : ¬ (((VarSymb.step u .box).ext p).rt = x.rt ∧

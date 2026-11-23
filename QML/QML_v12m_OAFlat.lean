@@ -92,6 +92,7 @@ theorem Pair.witFacts (hO : ModalSys.Opt = true) (P : Pair σ Γ Δ) {y : VarSym
   have hok := P.hθ.wit hO y X hy
   have hwt₁ := WitE.isWit_comp P.θ' P.hθ' P.hc' hok hwc
   have hidx₁ : (P.θ.wit y).idxAlong [] = P.ι y := P.hc.wit hO y X hy [] (WitE.lands_nil hwt₁)
+      (by up_free)
   have hwt₂ : (P.θ'.wit (P.ι y)).isWit = true :=
     hidx₁ ▸ WitE.isWit_wit_of_comp P.θ' P.hθ' P.hc' hO hok hwc
   have hidxc := WitE.idxAlong_comp P.θ' P.hθ' P.hc' hO hok hwc
@@ -99,7 +100,7 @@ theorem Pair.witFacts (hO : ModalSys.Opt = true) (P : Pair σ Γ Δ) {y : VarSym
     rw [← hidx₁, ← hidxc]
     exact hs.idx.symm.trans hidx₃
   have hself : P.ι₃ y = y :=
-    (P.hc₃.wit hO y X hy [] (WitE.lands_nil hwt₃)).symm.trans hidx₃
+    (P.hc₃.wit hO y X hy [] (WitE.lands_nil hwt₃) (by up_free)).symm.trans hidx₃
   exact ⟨hwt₁, hidx₁, hwt₂, hwt₃, hback, hself, hidx₃, WitE.wit_of hok hwt₁ hidx₁⟩
 
 /-- ⭐**A pair pushed under an arrow view**: the opened witness goes to its image. -/
@@ -115,7 +116,8 @@ noncomputable def Pair.optIn (hO : ModalSys.Opt = true) (P : Pair σ Γ Δ) {y :
     hθ := Subst.ok_optIn P.hθ hO hy F.idx F.wt
     hc := Subst.coh_optIn P.hθ P.hc hO hy F.wt
     hθ' := Subst.ok_optIn P.hθ' hO F.tgt.choose_spec
-      ((P.hc'.wit hO _ _ F.tgt.choose_spec [] (WitE.lands_nil F.wt')).trans F.back) F.wt'
+      ((P.hc'.wit hO _ _ F.tgt.choose_spec [] (WitE.lands_nil F.wt')
+          (by up_free)).trans F.back) F.wt'
     hc' := by
       have h := Subst.coh_optIn P.hθ' P.hc' hO F.tgt.choose_spec F.wt'
       rwa [F.back] at h

@@ -38,12 +38,12 @@ theorem coh_atShiftT {Γ Γ' : Ctx} (C : Ctx.Shifts 0 Γ Γ') {Ψ : Subst σ Δ}
       Γ'.witT (y.shift 0) = some X ∧ Γ' (.step (y.shift 0) .at) = some X)
     (hw : ModalSys.Opt = true → ∀ y X, Γ.wit y = some X → False := by nowit_triv) :
     Coh (fun y => ι (y.shift (Step.levels y.path - 1))) Γ (atShift Ψ) := by
-  refine coh_of (ok_atShift C hΨ hw) (fun v T hlp hv p => ?_)
+  refine coh_of (ok_atShift C hΨ hw) (fun v T hlp hv p _ => ?_)
     (fun hO y X h => (hw hO y X h).elim) (fun hO y X _ h => (hw hO y X h).elim)
     (fun hO y X _ h => (hw hO y X h).elim) (fun y X z hy hd hz => ?_)
     (fun y X z hy hd hz => ?_)
   · change (Ψ.at (v.shift 0)).idxAlong p = _
-    rw [hc _ _ (C.ty v T ((Ctx.ref_nonproj Γ hlp).trans hv)) p, VarSymb.ext_path,
+    rw [hc _ _ (C.ty v T ((Ctx.ref_nonproj Γ hlp).trans hv)) p (by up_free), VarSymb.ext_path,
       Step.levels_append, hlv v T hlp hv, show 1 + Step.levels p - 1 = 0 + Step.levels p by omega,
       VarSymb.shift_ext]
   · obtain ⟨h₁, h₂⟩ := hat y X hy hd
@@ -208,7 +208,7 @@ theorem coh_pullDK (hF : ModalSys.Four = true) {Γ : Ctx} {l : List Entry}
   obtain ⟨hk', hO⟩ := ModalSys.keepOpt_flags hk
   obtain ⟨hT, -⟩ := ModalSys.keepOnly_flags hk'
   have hzp := (reach_ppathC inferInstance hz).1
-  refine Subst.coh_of (ok_pullDK hF hz hx hr hk) (fun v T _ hv p => ?_)
+  refine Subst.coh_of (ok_pullDK hF hz hx hr hk) (fun v T _ hv p _ => ?_)
     (hopenT := fun y X w _ hd hw => ?_) (hopenToT := fun y X w _ hd hw => ?_)
   · by_cases hv₂ : v = .step (.step z .keep) .at
     · subst hv₂
@@ -306,7 +306,7 @@ theorem subst_shift_pullDK (hF : ModalSys.Four = true) (hk : ModalSys.keepOpt = 
   have hxk : (ctxOfE l').boxIn.ref (.step x .keep) = some (.VTypeDia Z) :=
     Ctx.ref_keep_of' hF hx VarType.keepable_dia
   have hwz : ι (.step x .keep) = z := by
-    have := hcE _ _ hxk []
+    have := hcE _ _ hxk [] (by up_free)
     rw [hentx] at this
     exact this.symm
   have C := Ctx.shifts_diaIn_keep hF (ctxOfE l') x
@@ -522,7 +522,7 @@ theorem coh_pullSK (hz : (ctxOfE l).ref z = some (.VTypeDia Z)) (hk : ModalSys.k
         simp,
       Step.splitLvl_append hzp rfl p]
     simp only [VarSymb.rt, ← eq_root_ext, and_self, if_true]
-  refine Subst.coh_of (ok_pullSK hF hx hz hk) (fun v T _ hv p => ?_)
+  refine Subst.coh_of (ok_pullSK hF hx hz hk) (fun v T _ hv p _ => ?_)
     (hopenT := fun y X w _ hd hw => ?_) (hopenToT := fun y X w _ hd hw => ?_)
   · by_cases hv₂ : v = .step (.step z .keep) .at
     · subst hv₂
@@ -674,7 +674,7 @@ theorem subst_shift_pullSK (hF : ModalSys.Four = true) (hk : ModalSys.keepOpt = 
       some (.VTypeDia (.VTypeProd Z (itemsTy (boxItems l)))) :=
     Ctx.ref_keep_of' hF hx VarType.keepable_dia
   have hwz : ι (.step x .keep) = z := by
-    have := hcE _ _ hxk []
+    have := hcE _ _ hxk [] (by up_free)
     rw [hent] at this
     exact this.symm
   have C := Ctx.shifts_diaIn_keep hF (ctxOfE l') x

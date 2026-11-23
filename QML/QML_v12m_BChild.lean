@@ -72,7 +72,7 @@ theorem ok_pullS [ModalSys.FourOff] (l : List VarType) :
 theorem coh_pullS [ModalSys.FourOff] (l : List VarType) :
     Subst.Coh (pullIdx l) (ctxOf (l.map VarType.bc)) (pullS σ l) := by
   refine Subst.coh_of (ok_pullS l) ?_
-  intro v T _ hv p
+  intro v T _ hv p _
   obtain ⟨r, rfl⟩ := ctxOf_decl hv
   have hr : r < l.length := by
     by_contra hge

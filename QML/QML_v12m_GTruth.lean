@@ -128,7 +128,7 @@ noncomputable def pTrXW : (s t : GW hF M₀) → (P : List ℕ) → (h : t.1 = n
           (Subst.ok_dia (ok_eS_kView (gentOk_box hM₀ (t := stepW s c (born_step h)) ⟨c, rfl⟩ i))
             (Ctx.exists_keep_dia hF hx)
             ((coh_eS_kView (gentOk_box hM₀ (t := stepW s c (born_step h)) ⟨c, rfl⟩ i))
-              (.step x .keep) _ (Ctx.exists_keep_dia hF hx).choose_spec []))
+              (.step x .keep) _ (Ctx.exists_keep_dia hF hx).choose_spec [] (by up_free)))
           (Subst.coh_dia (ok_eS_kView (gentOk_box hM₀ (t := stepW s c (born_step h)) ⟨c, rfl⟩ i))
             (coh_eS_kView (gentOk_box hM₀ (t := stepW s c (born_step h)) ⟨c, rfl⟩ i))
             (Ctx.exists_keep_dia hF hx))
@@ -250,7 +250,7 @@ theorem sat_diaPush_path (hnT : ModalSys.T = false) : ∀ (s t : GW hF M₀) (P 
       have hc := coh_eS_kView (gentOk_box hM₀ (t := stepW s c hb) ⟨c, rfl⟩ i)
       have hyk : (ctxOfE (glat s i)).boxIn.ref (.step x .keep) = some (.VTypeDia X) :=
         Ctx.ref_keep_of' hF hr VarType.keepable_dia
-      have hw := hc (.step x .keep) _ hyk []
+      have hw := hc (.step x .keep) _ hyk [] (by up_free)
       obtain ⟨Z, hr₁⟩ := wit_ref hM₀ hb i ⟨X, hr⟩
       have hwm : (⟨t, ⟨q⟩⟩ : GAcc hF M₀ (stepW s c hb)) ∈ ((gmodel hF hM₀).posEval
           ((gcanonEnv hM₀ (stepW s c hb) (glstg s (stepW s c hb) i)).ref _ hr₁)).1 :=
@@ -293,7 +293,7 @@ noncomputable def pTrXKW : (s t : GW hF M₀) → (P : List ℕ) → (h : t.1 = 
         ((eS σ (ctxOfE (glat t (glstg _ t i))) (fmapL hF M₀ t.1)).dia (.step x .keep) (wit t x))
         (Subst.ok_dia (ok_eS_kView (gentOk_box hM₀ ⟨c, h⟩ i)) (Ctx.exists_keep_dia hF hx)
           ((coh_eS_kView (gentOk_box hM₀ ⟨c, h⟩ i))
-            (.step x .keep) _ (Ctx.exists_keep_dia hF hx).choose_spec []))
+            (.step x .keep) _ (Ctx.exists_keep_dia hF hx).choose_spec [] (by up_free)))
         (Subst.coh_dia (ok_eS_kView (gentOk_box hM₀ ⟨c, h⟩ i))
           (coh_eS_kView (gentOk_box hM₀ ⟨c, h⟩ i)) (Ctx.exists_keep_dia hF hx))
         Ctx.NoSlots.slots Ctx.NoSlots.slots
@@ -307,7 +307,7 @@ noncomputable def pTrXKW : (s t : GW hF M₀) → (P : List ℕ) → (h : t.1 = 
           (Subst.ok_dia (ok_eS_kView (gentOk_box hM₀ (t := stepW s c (born_step h)) ⟨c, rfl⟩ i))
             (Ctx.exists_keep_dia hF hx)
             ((coh_eS_kView (gentOk_box hM₀ (t := stepW s c (born_step h)) ⟨c, rfl⟩ i))
-              (.step x .keep) _ (Ctx.exists_keep_dia hF hx).choose_spec []))
+              (.step x .keep) _ (Ctx.exists_keep_dia hF hx).choose_spec [] (by up_free)))
           (Subst.coh_dia (ok_eS_kView (gentOk_box hM₀ (t := stepW s c (born_step h)) ⟨c, rfl⟩ i))
             (coh_eS_kView (gentOk_box hM₀ (t := stepW s c (born_step h)) ⟨c, rfl⟩ i))
             (Ctx.exists_keep_dia hF hx))
@@ -405,7 +405,7 @@ theorem sat_diaPush_pathK (hT : ModalSys.T = true) : ∀ (s t : GW hF M₀) (P :
       have hc := coh_eS_kView (gentOk_box hM₀ ⟨c, h⟩ i)
       have hyk : (ctxOfE (glat s i)).boxIn.ref (.step x .keep) = some (.VTypeDia X) :=
         Ctx.ref_keep_of' hF hr VarType.keepable_dia
-      have hw := hc (.step x .keep) _ hyk []
+      have hw := hc (.step x .keep) _ hyk [] (by up_free)
       have hm₃ : (⟨t, ⟨q⟩⟩ : GAcc hF M₀ t) ∈ ((gmodel hF hM₀).posEval
           ((Model.substEnv _ hθ (Ctx.noProjLast_boxIn _)
             (gcanonEnv hM₀ t (glstg s t i))).ref (.step x .keep) hyk)).1 := by
@@ -431,7 +431,7 @@ theorem sat_diaPush_pathK (hT : ModalSys.T = true) : ∀ (s t : GW hF M₀) (P :
       have hc := coh_eS_kView (gentOk_box hM₀ (t := stepW s c hb) ⟨c, rfl⟩ i)
       have hyk : (ctxOfE (glat s i)).boxIn.ref (.step x .keep) = some (.VTypeDia X) :=
         Ctx.ref_keep_of' hF hr VarType.keepable_dia
-      have hw := hc (.step x .keep) _ hyk []
+      have hw := hc (.step x .keep) _ hyk [] (by up_free)
       obtain ⟨Z₁, hr₁⟩ := wit_ref hM₀ hb i ⟨X, hr⟩
       have hwm : (⟨t, ⟨q⟩⟩ : GAcc hF M₀ (stepW s c hb)) ∈ ((gmodel hF hM₀).posEval
           ((gcanonEnv hM₀ (stepW s c hb) (glstg s (stepW s c hb) i)).ref _ hr₁)).1 :=

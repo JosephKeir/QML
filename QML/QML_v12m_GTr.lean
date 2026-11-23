@@ -91,7 +91,8 @@ theorem idx_decl : ∀ {Γ Δ : Ctx} (C : GTr σ Γ Δ) {x : VarSymb},
     (∃ X, Γ.ref x = some (.VTypeDia X)) → ∃ X, Δ.ref (C.idx x) = some (.VTypeDia X)
   | _, _, .nil _, _, hx => hx
   | _, _, .sub _ hθ hc C, x, hx =>
-      C.idx_decl (hx.elim fun _ hX => SubE.ref_witness (Subst.okRef_at hθ hX) (hc x _ hX []))
+      C.idx_decl (hx.elim fun _ hX => SubE.ref_witness (Subst.okRef_at hθ hX) (hc x _ hX []
+          (by up_free)))
   | _, _, .sh h C, x, hx => C.idx_decl (hx.imp fun _ hX => h x _ hX)
   | _, _, .mono h C, _, hx => C.idx_decl (hx.imp fun _ hX => h.ref hX)
   | _, _, .col h C, x, hx => C.idx_decl (hx.imp fun _ hX => h x _ hX)
@@ -103,9 +104,10 @@ def dia : {Γ Δ : Ctx} → (C : GTr σ Γ Δ) → (x : VarSymb) →
     (∃ X, Γ.ref x = some (.VTypeDia X)) → GTr σ (Γ.diaIn x) (Δ.diaIn (C.idx x))
   | _, _, .nil _, _, _ => .nil _
   | _, _, .sub (ι := ι) θ hθ hc C, x, hx =>
-      .sub (θ.dia x (ι x)) (Subst.ok_dia hθ hx (hx.elim fun _ hX => hc x _ hX []))
+      .sub (θ.dia x (ι x)) (Subst.ok_dia hθ hx (hx.elim fun _ hX => hc x _ hX [] (by up_free)))
         (Subst.coh_dia hθ hc hx)
-        (C.dia (ι x) (hx.elim fun _ hX => SubE.ref_witness (Subst.okRef_at hθ hX) (hc x _ hX [])))
+        (C.dia (ι x) (hx.elim fun _ hX => SubE.ref_witness (Subst.okRef_at hθ hX) (hc x _ hX []
+            (by up_free))))
   | _, _, .sh (k := k) h C, x, hx =>
       .sh (h.diaIn x) (C.dia (x.shift k) (hx.imp fun _ hX => h x _ hX))
   | _, _, .mono h C, x, hx => .mono (h.diaIn x) (C.dia x (hx.imp fun _ hX => h.ref hX))
@@ -228,7 +230,8 @@ theorem dia_box_mono : ∀ {Γ Δ : Ctx} (C : GTr σ Γ Δ) (x : VarSymb)
   | _, _, .nil _, _, _, _, _, _ => rfl
   | _, _, .sub (ι := ι) θ hθ hc C, x, hx, _, _, Y =>
       ((C.dia (ι x) _).app_sigma (congrArg (Sigma.mk _)
-        (Canon.Term.subst_dia_mono θ hθ hc hx (hx.elim fun _ hX => hc x _ hX []) Y))).trans
+        (Canon.Term.subst_dia_mono θ hθ hc hx (hx.elim fun _ hX => hc x _ hX []
+            (by up_free)) Y))).trans
         (dia_box_mono C (ι x) _ _)
   | _, _, .sh (k := k) (Γ' := Γ') h C, x, _, _, _, Y =>
       ((C.dia (x.shift k) _).app_sigma (congrArg (Sigma.mk _)

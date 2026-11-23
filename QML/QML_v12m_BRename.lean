@@ -121,7 +121,7 @@ theorem coh_renS [ModalSys.NoOpt] {Γ Δ : Ctx} (hΓ : RootOnly Γ) {ν : ℕ �
     (hν : ∀ r R, Γ (.root (.free r)) = some R → Δ (.root (.free (ν r))) = some R) :
     Subst.Coh (renIdx ν) Γ (renS σ Δ ν) := by
   refine Subst.coh_of (ok_renS hΓ hν) ?_
-  intro v T _ hv p
+  intro v T _ hv p _
   obtain ⟨r, rfl⟩ := hΓ hv
   change (VarSymb.root (.free (ν r))).ext p = renIdx ν _
   rw [renIdx, VarSymb.ext_rt, VarSymb.reroot_eq, VarSymb.ext_path]

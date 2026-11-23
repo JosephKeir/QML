@@ -549,7 +549,7 @@ theorem ofProof [ModalSys.GKBase] {Γ : Ctx} {Δ : List (WFF σ Γ 0)} {φ : WFF
     exact Der.K_box (ih θ.box (Subst.ok_box hθ) (Subst.coh_box hθ hc) hΓ.boxIn)
   case K_dia Γ x hx Δ₁ Δ₂ φ ψ p ih =>
     intro Γ' _ ι θ _ hθ hc hΓ
-    have hw : (θ.at x).idxAlong [] = ι x := hx.elim fun _ hX => hc x _ hX []
+    have hw : (θ.at x).idxAlong [] = ι x := hx.elim fun _ hX => hc x _ hX [] (by up_free)
     have hwx : ∃ X, Γ'.ref (ι x) = some (.VTypeDia X) :=
       hx.elim fun _ hX => SubE.ref_witness (Subst.okRef_at hθ hX) hw
     have ih' := ih (θ.dia x (ι x)) (Subst.ok_dia hθ hx hw) (Subst.coh_dia hθ hc hx)
@@ -588,7 +588,7 @@ theorem ofProof [ModalSys.GKBase] {Γ : Ctx} {Δ : List (WFF σ Γ 0)} {φ : WFF
     exact Der.four_box hF (ih θ hθ hc hΓ)
   case four_dia Γ _ hF Δ x hx φ p ih =>
     intro Γ' _ ι θ _ hθ hc hΓ
-    have hw : (θ.at x).idxAlong [] = ι x := hx.elim fun _ hX => hc x _ hX []
+    have hw : (θ.at x).idxAlong [] = ι x := hx.elim fun _ hX => hc x _ hX [] (by up_free)
     have hwx : ∃ X, Γ'.ref (ι x) = some (.VTypeDia X) :=
       hx.elim fun _ hX => SubE.ref_witness (Subst.okRef_at hθ hX) hw
     have e := subst_keepDia θ hθ hc hΓ hF (WFF.dia x hx φ.neg)
@@ -611,7 +611,7 @@ theorem ofProof [ModalSys.GKBase] {Γ : Ctx} {Δ : List (WFF σ Γ 0)} {φ : WFF
     exact Der.T_box hT (ih θ hθ hc hΓ)
   case dia_bot Γ Δ x hx p ih =>
     intro Γ' _ ι θ _ hθ hc hΓ
-    have hw : (θ.at x).idxAlong [] = ι x := hx.elim fun _ hX => hc x _ hX []
+    have hw : (θ.at x).idxAlong [] = ι x := hx.elim fun _ hX => hc x _ hX [] (by up_free)
     have hwx : ∃ X, Γ'.ref (ι x) = some (.VTypeDia X) :=
       hx.elim fun _ hX => SubE.ref_witness (Subst.okRef_at hθ hX) hw
     exact Der.dia_bot (ι x) hwx (ih θ hθ hc hΓ)
@@ -622,10 +622,10 @@ theorem ofProof [ModalSys.GKBase] {Γ : Ctx} {Δ : List (WFF σ Γ 0)} {φ : WFF
         have hwy : ∃ X, Γ'.witT (ι y) = some X :=
           hy.elim fun X hX => by
             obtain ⟨hT, hO', hr⟩ := Ctx.witT_spec hX
-            obtain ⟨Y, hY⟩ := SubE.ref_witness (Subst.okRef_at hθ hr) (hc y _ hr [])
+            obtain ⟨Y, hY⟩ := SubE.ref_witness (Subst.okRef_at hθ hr) (hc y _ hr [] (by up_free))
             exact ⟨Y, Ctx.witT_of hT hO' hY⟩
         obtain ⟨X, hX⟩ := hy
-        have hθy := Subst.ok_optInT hθ hX (hc y _ (Ctx.witT_spec hX).2.2 [])
+        have hθy := Subst.ok_optInT hθ hX (hc y _ (Ctx.witT_spec hX).2.2 [] (by up_free))
         have hcy := Subst.coh_optInT hθ hc hX
         have ih' := ih (θ.optInT y (ι y)) hθy hcy (hΓ.optInT y)
         exact Der.castHyps (by simp only [List.map_cons, List.map_append, List.map_map]; rfl)
@@ -644,8 +644,9 @@ theorem ofProof [ModalSys.GKBase] {Γ : Ctx} {Δ : List (WFF σ Γ 0)} {φ : WFF
         obtain ⟨X, hX⟩ := id hy
         have hwt : (θ.wit y).isWit = true := Subst.NoOptVal.isWit hθ hO hX
         have hwy : ∃ X, Γ'.wit (ι y) = some X :=
-          WitE.wit_of (hθ.wit hO y X hX) hwt (hc.wit hO y X hX [] (WitE.lands_nil hwt))
-        have hθy := Subst.ok_optIn hθ hO hX (hc.wit hO y X hX [] (WitE.lands_nil hwt)) hwt
+          WitE.wit_of (hθ.wit hO y X hX) hwt (hc.wit hO y X hX [] (WitE.lands_nil hwt) (by up_free))
+        have hθy := Subst.ok_optIn hθ hO hX (hc.wit hO y X hX [] (WitE.lands_nil hwt)
+            (by up_free)) hwt
         have hcy := Subst.coh_optIn hθ hc hO hX hwt
         have ih' := ih (θ.optIn y (ι y)) hθy hcy (hΓ.optIn y)
         exact Der.conv (WFF.subst_optx_wit _ _ _ _ _ _ hO y hy φ hwt).symm
@@ -675,14 +676,15 @@ theorem ofProof [ModalSys.GKBase] {Γ : Ctx} {Δ : List (WFF σ Γ 0)} {φ : WFF
         exact Der.opt_bot hO .ident (ι y)
           (hy.elim fun X hX => by
             obtain ⟨hT, hO', hr⟩ := Ctx.witT_spec hX
-            obtain ⟨Y, hY⟩ := SubE.ref_witness (Subst.okRef_at hθ hr) (hc y _ hr [])
+            obtain ⟨Y, hY⟩ := SubE.ref_witness (Subst.okRef_at hθ hr) (hc y _ hr [] (by up_free))
             exact ⟨Y, Ctx.witT_of hT hO' hY⟩)
           (ih θ hθ hc hΓ)
     | arrow =>
         obtain ⟨X, hX⟩ := id hy
         have hwt : (θ.wit y).isWit = true := Subst.NoOptVal.isWit hθ hO hX
         exact Der.opt_bot hO .arrow (ι y)
-          (WitE.wit_of (hθ.wit hO y X hX) hwt (hc.wit hO y X hX [] (WitE.lands_nil hwt)))
+          (WitE.wit_of (hθ.wit hO y X hX) hwt (hc.wit hO y X hX [] (WitE.lands_nil hwt)
+              (by up_free)))
           (Der.conv (WFF.subst_optx_wit _ _ _ _ _ _ hO y hy .bot hwt) (ih θ hθ hc hΓ))
   case opt_reopen Γ Δ hO κ y hy ψ p ih =>
     intro Γ' _ ι θ _ hθ hc hΓ
@@ -695,7 +697,7 @@ theorem ofProof [ModalSys.GKBase] {Γ : Ctx} {Δ : List (WFF σ Γ 0)} {φ : WFF
               (WFF.subst_optInT_mono θ hθ hc hX hΓ Ctx.NoSlots.slots Ctx.NoSlots.slots ψ).symm)
           (Der.opt_reopen hO .ident (ι y)
             (hy.elim fun X h =>
-              hc.openedToT y X (ι y) h.1 h.2 (hc y _ (Ctx.witT_spec h.1).2.2 []))
+              hc.openedToT y X (ι y) h.1 h.2 (hc y _ (Ctx.witT_spec h.1).2.2 [] (by up_free)))
             (ih θ hθ hc hΓ))
     | arrow =>
         obtain ⟨X, hX, hXd⟩ := id hy
@@ -707,18 +709,19 @@ theorem ofProof [ModalSys.GKBase] {Γ : Ctx} {Δ : List (WFF σ Γ 0)} {φ : WFF
               (WFF.subst_optIn_mono θ hθ hc hO hX hΓ Ctx.NoSlots.slots Ctx.NoSlots.slots hwt
                 ψ).symm)
           (Der.opt_reopen hO .arrow (ι y)
-            (hc.openedTo hO y X (ι y) hX hXd (hc.wit hO y X hX [] (WitE.lands_nil hwt)) hwt)
+            (hc.openedTo hO y X (ι y) hX hXd (hc.wit hO y X hX [] (WitE.lands_nil hwt)
+                (by up_free)) hwt)
             (ih θ hθ hc hΓ))
   case dia_opt Γ Δ hO u hu φ p ih =>
     intro Γ' _ ι θ _ hθ hc hΓ
-    have hw : (θ.at u).idxAlong [] = ι u := hu.elim fun _ hX => hc u _ hX []
+    have hw : (θ.at u).idxAlong [] = ι u := hu.elim fun _ hX => hc u _ hX [] (by up_free)
     have hwu : ∃ X, Γ'.ref (ι u) = some (.VTypeDia X) :=
       hu.elim fun _ hX => SubE.ref_witness (Subst.okRef_at hθ hX) hw
     exact Der.conv (WFF.subst_diaOpt θ hθ hc hO hu hw hwu hΓ Ctx.NoSlots.slots φ).symm
       (Der.dia_opt hO (ι u) hwu (ih θ hθ hc hΓ))
   case opt_dia Γ Δ hO u hu φ p ih =>
     intro Γ' _ ι θ _ hθ hc hΓ
-    have hw : (θ.at u).idxAlong [] = ι u := hu.elim fun _ hX => hc u _ hX []
+    have hw : (θ.at u).idxAlong [] = ι u := hu.elim fun _ hX => hc u _ hX [] (by up_free)
     have hwu : ∃ X, Γ'.ref (ι u) = some (.VTypeDia X) :=
       hu.elim fun _ hX => SubE.ref_witness (Subst.okRef_at hθ hX) hw
     exact Der.opt_dia hO (ι u) hwu (Der.conv

@@ -143,7 +143,7 @@ theorem coh_retPullXD_of {kl : List VarType}
     (hok : Subst.Ok (ctxOf kl) (retPullXD hT σ l A Xe hV hu ex)) :
     Subst.Coh (retPullXDIdx hT σ l A Xe hV hu ex) (ctxOf kl) (retPullXD hT σ l A Xe hV hu ex) := by
   refine Subst.coh_of hok ?_
-  intro v T _ hv p
+  intro v T _ hv p _
   obtain ⟨r, rfl⟩ := ctxOf_decl hv
   have hrt : ((VarSymb.root (.free r)).ext p).rt = .free r := VarSymb.ext_rt _ _
   rw [retPullXDIdx, hrt, VarSymb.ext_path]

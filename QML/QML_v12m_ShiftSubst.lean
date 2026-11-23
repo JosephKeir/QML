@@ -1014,8 +1014,8 @@ theorem ShiftCorrW.optInT (hcw : ShiftCorrW Γ D θ θ') (y : VarSymb) {z : VarS
 theorem coh_keep_dia {ι : VarSymb → VarSymb} {Γ₀ Δ₀ : Ctx} {θ₀ : Subst σ Δ₀} (hθ : Ok Γ₀ θ₀)
     (hc : Coh ι Γ₀ θ₀) {x : VarSymb} {X : VarType} (hX : Γ₀.ref x = some (.VTypeDia X)) :
     ι (.step x .keep) = .step (ι x) .keep := by
-  have h := hc x _ hX [.keep]
-  rw [SubE.idxAlong_keep_dia (okRef_at hθ hX), hc x _ hX []] at h
+  have h := hc x _ hX [.keep] (by up_free)
+  rw [SubE.idxAlong_keep_dia (okRef_at hθ hX), hc x _ hX [] (by up_free)] at h
   exact h.symm
 
 /-- The witness of a kept possible entry is the kept witness. -/
@@ -1025,7 +1025,7 @@ theorem idx_box_keep_dia {ι : VarSymb → VarSymb} {Γ₀ Δ₀ : Ctx} (hF : Mo
     (θ₀.box.at (.step x .keep)).idxAlong [] = .step (ι x) .keep := by
   change ((θ₀.at x).keepE).idxAlong [] = _
   rw [SubE.idxAlong_keepE' hF [] VarType.keepable_dia (okRef_at hθ hX),
-    SubE.idxAlong_keep_dia (okRef_at hθ hX), hc x _ hX []]
+    SubE.idxAlong_keep_dia (okRef_at hθ hX), hc x _ hX [] (by up_free)]
   rfl
 
 /-- ⭐Under 4, the `◇_{x.keep}` view of a substitution's `□` view corresponds to its `◇_x` view,
@@ -1136,14 +1136,14 @@ mutual
           (Subst.coh_box hθ hc) θ'.box (Subst.ok_box hθ') (Subst.coh_box hθ' hc')
           (Subst.shiftCorr_box hθ hcr) t)
     | _, _, .diatm x hx t => by
-        have hw : (θ.at x).idxAlong [] = ι x := hx.elim fun _ hX => hc x _ hX []
+        have hw : (θ.at x).idxAlong [] = ι x := hx.elim fun _ hX => hc x _ hX [] (by up_free)
         have hwι : ι' (x.shift k) = (ι x).shift k := hx.elim fun _ hX => by
-          have h₁ := hc' (x.shift k) _ (C x _ hX) []
+          have h₁ := hc' (x.shift k) _ (C x _ hX) [] (by up_free)
           have h₂ := (hcr x _ hX).idx
           rw [SubE.idxAlong_shift, hw] at h₂
           exact h₁.symm.trans h₂
         have hw' : (θ'.at (x.shift k)).idxAlong [] = (ι x).shift k :=
-          hx.elim fun _ hX => (hc' _ _ (C x _ hX) []).trans hwι
+          hx.elim fun _ hX => (hc' _ _ (C x _ hX) [] (by up_free)).trans hwι
         have key : ∀ (y : VarSymb) (_hy : y = (ι x).shift k)
             (P : ∃ Y, Δ'.ref y = some (.VTypeDia Y))
             (p : Subst.Ok (Γ'.diaIn (x.shift k)) (θ'.dia (x.shift k) y))
@@ -1244,14 +1244,14 @@ theorem WFF.shift_subst : {k : ℕ} → {ι ι' : VarSymb → VarSymb} → {Γ �
         fun _ => Subst.ShiftCorrW.box hθ hcr)
   | k, ι, ι', Γ, Γ', Δ, Δ', _, d', C, D, θ, hθ, hc, θ', hθ', hc', hΓ, hΓ', hΔ, hΔ', hcr,
       .dia x hx φ, _ => by
-      have hw : (θ.at x).idxAlong [] = ι x := hx.elim fun _ hX => hc x _ hX []
+      have hw : (θ.at x).idxAlong [] = ι x := hx.elim fun _ hX => hc x _ hX [] (by up_free)
       have hwι : ι' (x.shift k) = (ι x).shift k := hx.elim fun _ hX => by
-        have h₁ := hc' (x.shift k) _ (C x _ hX) []
+        have h₁ := hc' (x.shift k) _ (C x _ hX) [] (by up_free)
         have h₂ := (hcr x _ hX).idx
         rw [SubE.idxAlong_shift, hw] at h₂
         exact h₁.symm.trans h₂
       have hw' : (θ'.at (x.shift k)).idxAlong [] = (ι x).shift k :=
-        hx.elim fun _ hX => (hc' _ _ (C x _ hX) []).trans hwι
+        hx.elim fun _ hX => (hc' _ _ (C x _ hX) [] (by up_free)).trans hwι
       have key : ∀ (y : VarSymb) (_hy : y = (ι x).shift k)
           (P : ∃ Y, Δ'.ref y = some (.VTypeDia Y))
           (p : Subst.Ok (Γ'.diaIn (x.shift k)) (θ'.dia (x.shift k) y))
@@ -1273,10 +1273,12 @@ theorem WFF.shift_subst : {k : ℕ} → {ι ι' : VarSymb → VarSymb} → {Γ �
       obtain ⟨X, hX⟩ := hy
       have hwt : (θ.wit y).isWit = true := ((hcw hO) y X hX _ rfl).1
       have hzi : (θ.wit y).idxAlong [] = ι y := hc.wit hO y X hX [] (WitE.lands_nil hwt)
+          (by up_free)
       obtain ⟨Z, hz⟩ := WitE.wit_of (hθ.wit hO y X hX) hwt hzi
       have hy' : Γ'.wit (y.shiftW k) = some X := C.wit y X hX
       have hι : ι' (y.shiftW k) = (ι y).shiftW k :=
-        (hc'.wit hO _ X hy' [] (WitE.lands_nil ((hcw hO) y X hX (ι y) hzi).2.1)).symm.trans
+        (hc'.wit hO _ X hy' [] (WitE.lands_nil ((hcw hO) y X hX (ι y) hzi).2.1)
+          (by up_free)).symm.trans
           ((hcw hO) y X hX (ι y) hzi).2.2.1
       have key : ∀ (z : VarSymb) (_hz : z = (ι y).shiftW k) (P : ∃ Z, Δ'.wit z = some Z)
           (p : Subst.Ok (Γ'.optIn (y.shiftW k)) (θ'.optIn (y.shiftW k) z))
@@ -1303,11 +1305,11 @@ theorem WFF.shift_subst : {k : ℕ} → {ι ι' : VarSymb → VarSymb} → {Γ �
       -- T + 4 with `Opt` (docs §12.53, 4b): the identity view shifts to the shifted one
       obtain ⟨X, hX⟩ := hy
       obtain ⟨hT, -, hr⟩ := Ctx.witT_spec hX
-      have hzi : (θ.at y).idxAlong [] = ι y := hc y _ hr []
+      have hzi : (θ.at y).idxAlong [] = ι y := hc y _ hr [] (by up_free)
       obtain ⟨Z, hZ⟩ := SubE.ref_witness (Subst.okRef_at hθ hr) hzi
       have hz : Δ.witT (ι y) = some Z := Ctx.witT_of hT hO hZ
       have hι : ι' (y.shift k) = (ι y).shift k := by
-        have h₁ := hc' (y.shift k) _ (C y _ hr) []
+        have h₁ := hc' (y.shift k) _ (C y _ hr) [] (by up_free)
         have h₂ := (hcr y _ hr).idx
         rw [SubE.idxAlong_shift, hzi] at h₂
         exact h₁.symm.trans h₂
@@ -1348,14 +1350,14 @@ theorem WFF.shift_subst : {k : ℕ} → {ι ι' : VarSymb → VarSymb} → {Γ �
             hΔ.boxIn.root hΔ'.boxIn.root (hΔ.boxIn.rootFresh le_rfl)) Φ)
   | k, ι, ι', Γ, Γ', Δ, Δ', d, d', C, D, θ, hθ, hc, θ', hθ', hc', hΓ, hΓ', hΔ, hΔ', hcr,
       .retxS hB y hy S t Φ, _ => by
-      have hw : (θ.at y).idxAlong [] = ι y := hy.elim fun _ hY => hc y _ hY []
+      have hw : (θ.at y).idxAlong [] = ι y := hy.elim fun _ hY => hc y _ hY [] (by up_free)
       have hwι : ι' (y.shift k) = (ι y).shift k := hy.elim fun _ hY => by
-        have h₁ := hc' (y.shift k) _ (C y _ hY) []
+        have h₁ := hc' (y.shift k) _ (C y _ hY) [] (by up_free)
         have h₂ := (hcr y _ hY).idx
         rw [SubE.idxAlong_shift, hw] at h₂
         exact h₁.symm.trans h₂
       have hw' : (θ'.at (y.shift k)).idxAlong [] = (ι y).shift k :=
-        hy.elim fun _ hY => (hc' _ _ (C y _ hY) []).trans hwι
+        hy.elim fun _ hY => (hc' _ _ (C y _ hY) [] (by up_free)).trans hwι
       have hr := (hΔ.diaIn (ι y)).root
       have key : ∀ (z : VarSymb) (_hz : z = (ι y).shift k)
           (P : ∃ Y, Δ'.ref z = some (.VTypeDia Y)) (hΔz : (Δ'.diaIn z).SlotsFrom d')
@@ -1397,14 +1399,14 @@ theorem WFF.shift_subst : {k : ℕ} → {ι ι' : VarSymb → VarSymb} → {Γ �
             hΔ.boxIn.root hΔ'.boxIn.root (hΔ.boxIn.rootFresh le_rfl)) Φ)
   | k, ι, ι', Γ, Γ', Δ, Δ', d, d', C, D, θ, hθ, hc, θ', hθ', hc', hΓ, hΓ', hΔ, hΔ', hcr,
       .linkx hV hF y hy (D := Ds) t Φ, _ => by
-      have hw : (θ.at y).idxAlong [] = ι y := hy.elim fun _ hY => hc y _ hY []
+      have hw : (θ.at y).idxAlong [] = ι y := hy.elim fun _ hY => hc y _ hY [] (by up_free)
       have hwι : ι' (y.shift k) = (ι y).shift k := hy.elim fun _ hY => by
-        have h₁ := hc' (y.shift k) _ (C y _ hY) []
+        have h₁ := hc' (y.shift k) _ (C y _ hY) [] (by up_free)
         have h₂ := (hcr y _ hY).idx
         rw [SubE.idxAlong_shift, hw] at h₂
         exact h₁.symm.trans h₂
       have hw' : (θ'.at (y.shift k)).idxAlong [] = (ι y).shift k :=
-        hy.elim fun _ hY => (hc' _ _ (C y _ hY) []).trans hwι
+        hy.elim fun _ hY => (hc' _ _ (C y _ hY) [] (by up_free)).trans hwι
       have hr := (hΔ.diaIn (ι y)).root
       have key : ∀ (z : VarSymb) (_hz : z = (ι y).shift k)
           (P : ∃ Y, Δ'.ref z = some (.VTypeDia Y)) (hΔz : (Δ'.diaIn z).SlotsFrom d')

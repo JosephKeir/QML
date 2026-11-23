@@ -158,12 +158,12 @@ theorem coh_pullDA (hF : ModalSys.Four = true) (hwa : ModalSys.arrowWit = true) 
     Subst.Coh (pullDIdxA l z x r) ((ctxOfE l).diaIn z)
       (pullDA (σ := σ) (Δ := Γ.diaIn x) l z x r) := by
   have hzp : PPath z.path := (reach_ppathC inferInstance hz).1
-  refine Subst.coh_of (ok_pullDA hF hwa hz hx hr hk) (fun v T hl hv p => ?_)
-    (fun _ y X _ p hp => ?_) (fun _ y X w _ hd hw => ?_) (fun _ y X w _ hd hw _ => ?_)
+  refine Subst.coh_of (ok_pullDA hF hwa hz hx hr hk) (fun v T hl hv p _ => ?_)
+    (fun _ y X _ p hp _ => ?_) (fun _ y X w _ hd hw => ?_) (fun _ y X w _ hd hw _ => ?_)
     (hopenT := (fun y X _ _ h _ => absurd (Ctx.diaIn_at h).1 (by rw [hk]; decide)))
     (hopenToT := (fun y X _ _ h _ => absurd (Ctx.diaIn_at h).1 (by rw [hk]; decide)))
   · change ((pullD l z x r) v).idxAlong p = _
-    rw [cohTy_pullD hF hz hx hr hk v T hl hv p]
+    rw [cohTy_pullD hF hz hx hr hk v T hl hv p (by up_free)]
     unfold pullDIdxA
     rw [if_neg (ext_ne_of_levels p (levels_diaIn_ctxOf hz hk v T hl hv) (levels_ppath hzp))]
   · change (if y = z then WitE.ren x else .absent).Lands p at hp
@@ -216,7 +216,7 @@ theorem subst_shift_pullDA (hF : ModalSys.Four = true) (hwa : ModalSys.arrowWit 
   have hxk : (ctxOfE l').boxIn.ref (.step x .keep) = some (.VTypeDia Z) :=
     Ctx.ref_keep_of' hF hx VarType.keepable_dia
   have hwz : ι (.step x .keep) = z := by
-    have := hcE _ _ hxk []
+    have := hcE _ _ hxk [] (by up_free)
     rw [hentx] at this
     exact this.symm
   have C := Ctx.shifts_diaIn_keep hF (ctxOfE l') x
@@ -365,8 +365,8 @@ theorem coh_pullSA (hF : ModalSys.Four = true) (hwa : ModalSys.arrowWit = true) 
     Subst.Coh (pullIdxSA l z x Z) ((ctxOfE l).diaIn z) (pullSA (σ := σ) (Δ := Γ.diaIn x) l z x Z
       (Ctx.ref_fst_of (Ctx.ref_diaIn_of hx hk))) := by
   have hzp : PPath z.path := (reach_ppathC inferInstance hz).1
-  refine Subst.coh_of (ok_pullSA hF hwa hz hx hk) (fun v T hl hv p => ?_)
-    (fun _ y X _ p hp => ?_) (fun _ y X w _ hd hw => ?_) (fun _ y X w _ hd hw _ => ?_)
+  refine Subst.coh_of (ok_pullSA hF hwa hz hx hk) (fun v T hl hv p _ => ?_)
+    (fun _ y X _ p hp _ => ?_) (fun _ y X w _ hd hw => ?_) (fun _ y X w _ hd hw _ => ?_)
     (hopenT := (fun y X _ _ h _ => absurd (Ctx.diaIn_at h).1 (by rw [hk]; decide)))
     (hopenToT := (fun y X _ _ h _ => absurd (Ctx.diaIn_at h).1 (by rw [hk]; decide)))
   · change (if v = .step z .dia then SubE.tm (Term.eta (x.ext [.dia, .fst]) Z _)
@@ -374,7 +374,7 @@ theorem coh_pullSA (hF : ModalSys.Four = true) (hwa : ModalSys.arrowWit = true) 
     split_ifs with hvz
     · subst hvz
       exact (pullIdxSA_dia l Z hzp p).symm
-    · rw [cohTy_pullS hF hz hx hk v T hl hv p]
+    · rw [cohTy_pullS hF hz hx hk v T hl hv p (by up_free)]
       have hb := diaIn_boxIn_of_ne' hv hvz hk
       obtain ⟨u, s, rfl, hs, hsd, hu⟩ : ∃ u s, v = .step u s ∧ s.isProj = false ∧ s ≠ .dia ∧
           PPath u.path := by
@@ -446,7 +446,7 @@ theorem subst_shift_pullSA (hF : ModalSys.Four = true) (hwa : ModalSys.arrowWit 
       some (.VTypeDia (.VTypeProd Z (itemsTy (boxItems l)))) :=
     Ctx.ref_keep_of' hF hx VarType.keepable_dia
   have hwz : ι (.step x .keep) = z := by
-    have := hcE _ _ hxk []
+    have := hcE _ _ hxk [] (by up_free)
     rw [hent] at this
     exact this.symm
   have C := Ctx.shifts_diaIn_keep hF (ctxOfE l') x

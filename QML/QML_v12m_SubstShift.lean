@@ -154,8 +154,8 @@ mutual
           Ψ'.box (Subst.ok_box hΨ') (Subst.coh_box hΨ' hc') (Subst.preShift_box hp) t)
     | _, _, .diatm x hx t => by
         have hw : (Ψ.at (x.shift k)).idxAlong [] = ι (x.shift k) :=
-          hx.elim fun _ hX => hc _ _ (C x _ hX) []
-        have hw' : (Ψ'.at x).idxAlong [] = ι' x := hx.elim fun _ hX => hc' x _ hX []
+          hx.elim fun _ hX => hc _ _ (C x _ hX) [] (by up_free)
+        have hw' : (Ψ'.at x).idxAlong [] = ι' x := hx.elim fun _ hX => hc' x _ hX [] (by up_free)
         have hι : ι (x.shift k) = ι' x :=
           hx.elim fun _ hX => hw.symm.trans (((hp x _ hX).idx).trans hw')
         have key : ∀ (y y' : VarSymb) (_hy : y = y') (hwy : (Ψ.at (x.shift k)).idxAlong [] = y)
@@ -369,8 +369,8 @@ theorem WFF.subst_shift : {k : ℕ} → {ι ι' : VarSymb → VarSymb} → {Γ �
         (Subst.preShift_box hp) φ fun _ => Subst.preShiftW_box hp)
   | k, ι, ι', Γ, Γ', Δ, _, d', C, hΓ, hΓ', Ψ, hΨ, hc, Ψ', hΨ', hc', hΔ, hp, .dia x hx φ, _ => by
       have hw : (Ψ.at (x.shift k)).idxAlong [] = ι (x.shift k) :=
-        hx.elim fun _ hX => hc _ _ (C x _ hX) []
-      have hw' : (Ψ'.at x).idxAlong [] = ι' x := hx.elim fun _ hX => hc' x _ hX []
+        hx.elim fun _ hX => hc _ _ (C x _ hX) [] (by up_free)
+      have hw' : (Ψ'.at x).idxAlong [] = ι' x := hx.elim fun _ hX => hc' x _ hX [] (by up_free)
       have hι : ι (x.shift k) = ι' x :=
         hx.elim fun _ hX => hw.symm.trans (((hp x _ hX).idx).trans hw')
       have key : ∀ (y y' : VarSymb) (_hy : y = y') (hwy : (Ψ.at (x.shift k)).idxAlong [] = y)
@@ -413,8 +413,9 @@ theorem WFF.subst_shift : {k : ℕ} → {ι ι' : VarSymb → VarSymb} → {Γ �
       rw [WFF.subst_optx_wit _ _ _ _ _ _ hO _ _ _ hwt₁',
         WFF.subst_optx_wit _ _ _ _ _ _ hO _ _ _ hwt₁]
       have hw : (Ψ.wit (y.shiftW k)).idxAlong [] = ι (y.shiftW k) :=
-        hc.wit hO _ X hy' [] (WitE.lands_nil hwt₁')
+        hc.wit hO _ X hy' [] (WitE.lands_nil hwt₁') (by up_free)
       have hw' : (Ψ'.wit y).idxAlong [] = ι' y := hc'.wit hO y X hX [] (WitE.lands_nil hwt₁)
+          (by up_free)
       have hι : ι (y.shiftW k) = ι' y := hw.symm.trans (hsw.idx.trans hw')
       have key : ∀ (z z' : VarSymb) (_hz : z = z') (hwz : (Ψ.wit (y.shiftW k)).idxAlong [] = z)
           (P : ∃ Z, Δ.wit z = some Z)
@@ -439,8 +440,8 @@ theorem WFF.subst_shift : {k : ℕ} → {ι ι' : VarSymb → VarSymb} → {Γ �
       -- T + 4 with `Opt` (docs §12.53, 4b): the identity view pre-shifts
       obtain ⟨X, hX⟩ := hy
       obtain ⟨-, -, hr⟩ := Ctx.witT_spec hX
-      have hw : (Ψ.at (y.shift k)).idxAlong [] = ι (y.shift k) := hc _ _ (C y _ hr) []
-      have hw' : (Ψ'.at y).idxAlong [] = ι' y := hc' y _ hr []
+      have hw : (Ψ.at (y.shift k)).idxAlong [] = ι (y.shift k) := hc _ _ (C y _ hr) [] (by up_free)
+      have hw' : (Ψ'.at y).idxAlong [] = ι' y := hc' y _ hr [] (by up_free)
       have hι : ι (y.shift k) = ι' y := hw.symm.trans ((hp y _ hr).idx.trans hw')
       have key : ∀ (z z' : VarSymb) (_hz : z = z') (hwz : (Ψ.at (y.shift k)).idxAlong [] = z)
           (P : ∃ Z, Δ.witT z = some Z)
@@ -481,8 +482,8 @@ theorem WFF.subst_shift : {k : ℕ} → {ι ι' : VarSymb → VarSymb} → {Γ �
   | k, ι, ι', Γ, Γ', Δ, d, d', C, hΓ, hΓ', Ψ, hΨ, hc, Ψ', hΨ', hc', hΔ, hp,
       .retxS hB y hy S t Φ, _ => by
       have hw : (Ψ.at (y.shift k)).idxAlong [] = ι (y.shift k) :=
-        hy.elim fun _ hY => hc _ _ (C y _ hY) []
-      have hw' : (Ψ'.at y).idxAlong [] = ι' y := hy.elim fun _ hY => hc' y _ hY []
+        hy.elim fun _ hY => hc _ _ (C y _ hY) [] (by up_free)
+      have hw' : (Ψ'.at y).idxAlong [] = ι' y := hy.elim fun _ hY => hc' y _ hY [] (by up_free)
       have hι : ι (y.shift k) = ι' y :=
         hy.elim fun _ hY => hw.symm.trans (((hp y _ hY).idx).trans hw')
       have key : ∀ (z z' : VarSymb) (_hz : z = z') (hwz : (Ψ.at (y.shift k)).idxAlong [] = z)
@@ -525,8 +526,8 @@ theorem WFF.subst_shift : {k : ℕ} → {ι ι' : VarSymb → VarSymb} → {Γ �
   | k, ι, ι', Γ, Γ', Δ, d, d', C, hΓ, hΓ', Ψ, hΨ, hc, Ψ', hΨ', hc', hΔ, hp,
       .linkx hV hF y hy (D := D) t Φ, _ => by
       have hw : (Ψ.at (y.shift k)).idxAlong [] = ι (y.shift k) :=
-        hy.elim fun _ hY => hc _ _ (C y _ hY) []
-      have hw' : (Ψ'.at y).idxAlong [] = ι' y := hy.elim fun _ hY => hc' y _ hY []
+        hy.elim fun _ hY => hc _ _ (C y _ hY) [] (by up_free)
+      have hw' : (Ψ'.at y).idxAlong [] = ι' y := hy.elim fun _ hY => hc' y _ hY [] (by up_free)
       have hι : ι (y.shift k) = ι' y :=
         hy.elim fun _ hY => hw.symm.trans (((hp y _ hY).idx).trans hw')
       have key : ∀ (z z' : VarSymb) (_hz : z = z') (hwz : (Ψ.at (y.shift k)).idxAlong [] = z)

@@ -64,7 +64,7 @@ noncomputable def ptrXAC : (s t : GW hF M₀) → (P : List ℕ) → (h : t.1 = 
           (Subst.ok_optIn (okA hwa hM₀ ⟨c, h⟩ i) (ModalSys.arrowWit_iff.mp hwa).1
             (boxIn_wit_of hwa hx.choose_spec)
             ((cohA hwa hM₀ ⟨c, h⟩ i).wit (ModalSys.arrowWit_iff.mp hwa).1 x _
-              (boxIn_wit_of hwa hx.choose_spec) [] (WitE.lands_nil rfl)) rfl)
+              (boxIn_wit_of hwa hx.choose_spec) [] (WitE.lands_nil rfl) (by up_free)) rfl)
           (Subst.coh_optIn (okA hwa hM₀ ⟨c, h⟩ i) (cohA hwa hM₀ ⟨c, h⟩ i)
             (ModalSys.arrowWit_iff.mp hwa).1 (boxIn_wit_of hwa hx.choose_spec) rfl) (.nil _))
   | s, t, c :: c' :: P, h, _, i, x, hx =>
@@ -76,7 +76,7 @@ noncomputable def ptrXAC : (s t : GW hF M₀) → (P : List ℕ) → (h : t.1 = 
           (Subst.ok_dia (okA hwa hM₀ (t := stepW s c (born_step h)) ⟨c, rfl⟩ i)
             (Ctx.exists_keep_dia hF hx)
             ((cohA hwa hM₀ (t := stepW s c (born_step h)) ⟨c, rfl⟩ i)
-              (.step x .keep) _ (Ctx.exists_keep_dia hF hx).choose_spec []))
+              (.step x .keep) _ (Ctx.exists_keep_dia hF hx).choose_spec [] (by up_free)))
           (Subst.coh_dia (okA hwa hM₀ (t := stepW s c (born_step h)) ⟨c, rfl⟩ i)
             (cohA hwa hM₀ (t := stepW s c (born_step h)) ⟨c, rfl⟩ i)
             (Ctx.exists_keep_dia hF hx))

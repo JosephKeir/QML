@@ -100,7 +100,7 @@ def _root_.V12M.BArrow.Pair.optInT (P : Pair σ Γ Δ) {y : VarSymb} {X : VarTyp
       intro w hw hθw hcw
       subst hw
       exact Subst.sim_optInT_comp P.hθ P.hc P.hθ' P.hc' P.sim hy hx₁
-        (P.hc' (P.ι y) _ (P.witness hr).choose_spec [])
+        (P.hc' (P.ι y) _ (P.witness hr).choose_spec [] (by up_free))
         (by rw [P.hw₃ hr, P.idx_dia hr])
     exact key y (P.idx_dia hr) _ _
   simId := sim_optInT_of hy (P.hw₃ (Ctx.witT_spec hy).2.2) hwΓ P.simId
@@ -315,7 +315,7 @@ theorem coh_atItem [ModalSys.NoArrowWit] {Γ Γ' : Ctx} {a b : VarSymb} (ha : a.
     (fun hO y X _ h => (boxView_noWit Γ hO y X h).elim)
     (fun y X _ _ h => (Ctx.noTopAt_boxIn _ y X h).elim)
     (fun y X _ _ h => (Ctx.noTopAt_boxIn _ y X h).elim)
-  intro v T _ hv p
+  intro v T _ hv p _
   obtain ⟨u, s, rfl, hs⟩ := boxView_item hv
   have hs' : s.isStruct = false := by rcases hs with rfl | rfl <;> rfl
   change (if s.isStruct then SubE.hide else .ren (atItem (VarSymb.rePre a b) (.step u s))).idxAlong

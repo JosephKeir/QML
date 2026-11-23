@@ -247,7 +247,7 @@ theorem awt_wit (hwa : ModalSys.arrowWit = true) (hM₀ : Theory.IsMCS M₀) :
   | _, t, [c], h, _, i, x, ⟨X, hX⟩ => by
       have hO := oaO hwa
       have hwx := boxIn_wit_of hwa hX
-      have e := (cohA hwa hM₀ ⟨c, h⟩ i).wit hO x X hwx [] (WitE.lands_nil rfl)
+      have e := (cohA hwa hM₀ ⟨c, h⟩ i).wit hO x X hwx [] (WitE.lands_nil rfl) (by up_free)
       have e' : VarSymb.root (.free (fwitL hF M₀ t.1 x)) =
           eIdxW (fmapL hF M₀ t.1) (fwitL hF M₀ t.1) x := e
       refine ⟨X, ?_⟩

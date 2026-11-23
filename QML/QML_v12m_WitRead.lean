@@ -96,20 +96,20 @@ theorem coh_updWit {ι : VarSymb → VarSymb} {Γ : Ctx} {θ : Subst σ Δ} (hθ
     fun {y'} {Y} hyd he' => by
       subst he'
       exact hcf (.step y' .dia) (.inl ⟨Y, (Ctx.ref_nonproj Γ rfl).trans hyd⟩) [] [] rfl
-  refine coh_of (ok_updWit hθ hy he) (fun v T hlp hv p => ?_) (fun hO y' Y hy' p hp => ?_)
+  refine coh_of (ok_updWit hθ hy he) (fun v T hlp hv p _ => ?_) (fun hO y' Y hy' p hp _ => ?_)
     (fun hO y' Y z hy' hyd hz => ?_) (fun hO y' Y z hy' hyd hz hwt => ?_)
     (fun y' Y z hy' hyd hz => ?_) (fun y' Y z hy' hyd hz => ?_)
   · have hr : Γ.ref v = some T := (Ctx.ref_nonproj Γ hlp).trans hv
     change (θ v).idxAlong p = _
     rw [updIdx_of fun q hq h => hlf v (.inl ⟨T, hr⟩) p q hq h, ← at_nonproj θ hlp]
-    exact hc v T hr p
+    exact hc v T hr p (by up_free)
   · by_cases h : y' = y
     · subst h
       rw [updWit_wit_self] at hp ⊢
       exact (updIdx_lands ι y' e hp).symm
     · rw [updWit_wit_ne _ _ h] at hp ⊢
       rw [updIdx_of fun q hq h' => hlf y' (.inr ⟨⟨Y, hy'⟩, h⟩) p q hq h']
-      exact hc.wit hO y' Y hy' p hp
+      exact hc.wit hO y' Y hy' p hp (by up_free)
   · have hne := hnd hyd
     rw [updWit_wit_ne _ _ hne] at hz ⊢
     exact hc.opened hO y' Y z hy' hyd hz

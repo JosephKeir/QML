@@ -88,13 +88,13 @@ theorem coh_itemSW (hF : ModalSys.Four = true) (A : VarType) (Γ : Ctx) [Γ.Flat
       (itemSW σ (gabsCtx none A Γ) (gabsF A n) n) := by
   refine Subst.coh_of (ok_itemSW hF A Γ n) ?_ ?_ (fun _ y X _ _ hyd _ => ?_)
     (fun _ y X _ _ hyd _ _ => ?_) (fun y X _ _ hyd _ => ?_) (fun y X _ _ hyd _ => ?_)
-  · intro v T hv hT p
+  · intro v T hv hT p _
     obtain ⟨u, s, rfl, hu, -⟩ := boxIn_item hT
     have hs : s.isStruct = false := hv
     change (if s.isStruct then SubE.hide else .ren (gabsF A n (.step u s))).idxAlong p = _
     rw [if_neg (by simp [hs]), itemIdx_item (gabsF A n) hu hs p]
     rfl
-  · intro _ y X hy p hp
+  · intro _ y X hy p hp _
     change (if y.rt = .free n then WitE.absent else .ren y).Lands p at hp
     change (if y.rt = .free n then WitE.absent else .ren y).idxAlong p = _
     split_ifs at hp ⊢ with hrt
@@ -150,7 +150,7 @@ theorem ok_absR (A : VarType) (Γ : Ctx) (n : ℕ) :
 
 theorem coh_absR (A : VarType) (Γ : Ctx) (n : ℕ) :
     Subst.Coh id (Γ.insert (.free n) A).boxIn (absR σ (Γ.insert (.free n) A).boxIn n) := by
-  refine Subst.coh_of (ok_absR A Γ n) (fun v T _ _ p => rfl) (fun _ y X _ p hp => ?_)
+  refine Subst.coh_of (ok_absR A Γ n) (fun v T _ _ p _ => rfl) (fun _ y X _ p hp _ => ?_)
     (fun _ y X _ _ hyd _ => ?_) (fun _ y X _ _ hyd _ _ => ?_) (fun y X _ _ hyd _ => ?_)
     (fun y X _ _ hyd _ => ?_)
   · change (if y.rt = .free n then WitE.absent else .ren y).Lands p at hp

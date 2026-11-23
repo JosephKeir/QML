@@ -165,7 +165,7 @@ noncomputable def pTrXA :
         (Subst.ok_optIn (okA hwa hM₀ ⟨c, h⟩ i) (ModalSys.arrowWit_iff.mp hwa).1
           (boxIn_wit_of hwa hx.choose_spec)
           ((cohA hwa hM₀ ⟨c, h⟩ i).wit (ModalSys.arrowWit_iff.mp hwa).1 x _
-            (boxIn_wit_of hwa hx.choose_spec) [] (WitE.lands_nil rfl)) rfl)
+            (boxIn_wit_of hwa hx.choose_spec) [] (WitE.lands_nil rfl) (by up_free)) rfl)
         (Subst.coh_optIn (okA hwa hM₀ ⟨c, h⟩ i) (cohA hwa hM₀ ⟨c, h⟩ i)
           (ModalSys.arrowWit_iff.mp hwa).1 (boxIn_wit_of hwa hx.choose_spec) rfl)
         (Term.mono (Ctx.le_diaIn_boxIn_optIn' (ModalSys.arrowWit_iff.mp hwa).1 hx
@@ -181,7 +181,7 @@ noncomputable def pTrXA :
           (Subst.ok_dia (okA hwa hM₀ (t := stepW s c (born_step h)) ⟨c, rfl⟩ i)
             (Ctx.exists_keep_dia hF hx)
             ((cohA hwa hM₀ (t := stepW s c (born_step h)) ⟨c, rfl⟩ i)
-              (.step x .keep) _ (Ctx.exists_keep_dia hF hx).choose_spec []))
+              (.step x .keep) _ (Ctx.exists_keep_dia hF hx).choose_spec [] (by up_free)))
           (Subst.coh_dia (okA hwa hM₀ (t := stepW s c (born_step h)) ⟨c, rfl⟩ i)
             (cohA hwa hM₀ (t := stepW s c (born_step h)) ⟨c, rfl⟩ i)
             (Ctx.exists_keep_dia hF hx))
@@ -354,7 +354,7 @@ theorem pTrXA_mono :
       have hg := gle hM₀ t (glstg_monotone hM₀ ⟨c, h⟩ hii)
       have hok := okA hwa hM₀ ⟨c, h⟩ i
       have hcoh := cohA hwa hM₀ ⟨c, h⟩ i
-      have hw := hcoh.wit hO x _ hwx [] (WitE.lands_nil rfl)
+      have hw := hcoh.wit hO x _ hwx [] (WitE.lands_nil rfl) (by up_free)
       change (⟨_, Term.mono _ (Term.subst _ _ _ _ (Term.mono _ b))⟩ : Σ c, Term σ _ _ c) =
         ⟨_, Term.subst _ _ _ _ (Term.mono _ (Term.mono _ b))⟩
       rw [Term.mono_subst, Term.mono_mono, Term.subst_mono, Term.subst_mono]
@@ -379,7 +379,7 @@ theorem pTrXA_mono :
       have hok := okA hwa hM₀ (t := stepW s c hb) ⟨c, rfl⟩ i
       have hcoh := cohA hwa hM₀ (t := stepW s c hb) ⟨c, rfl⟩ i
       obtain ⟨Y, hY⟩ := Ctx.exists_keep_dia hF hx
-      have hw := hcoh (.step x .keep) _ hY []
+      have hw := hcoh (.step x .keep) _ hY [] (by up_free)
       have hw' : (((eSW σ _ (fmapL hF M₀ (c :: s.1)) (fwitL hF M₀ (c :: s.1))).mono hle).at
           (.step x .keep)).idxAlong [] = witA hF M₀ (stepW s c hb) x := by
         rw [Subst.at_mono, SubE.idxAlong_mono]

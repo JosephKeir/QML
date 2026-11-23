@@ -312,8 +312,8 @@ mutual
           Ψ'.box (Subst.ok_box hΨ') (Subst.coh_box hΨ' hc') (Subst.preRead_box hΨ' hp) t)
     | _, _, .diatm x hx t => by
         have hw : (Ψ.at (x.readNames ν k)).idxAlong [] = ι (x.readNames ν k) :=
-          hx.elim fun _ hX => hc _ _ (h x _ hX) []
-        have hw' : (Ψ'.at x).idxAlong [] = ι' x := hx.elim fun _ hX => hc' x _ hX []
+          hx.elim fun _ hX => hc _ _ (h x _ hX) [] (by up_free)
+        have hw' : (Ψ'.at x).idxAlong [] = ι' x := hx.elim fun _ hX => hc' x _ hX [] (by up_free)
         have hι : ι (x.readNames ν k) = ι' x :=
           hx.elim fun _ hX => hw.symm.trans (((hp.ty x _ hX).idx).trans hw')
         have key : ∀ (y y' : VarSymb) (_hy : y = y')
@@ -399,8 +399,8 @@ theorem WFF.subst_readNames (hν : ∀ y n, ν y = some n → ∀ e, n.rt ≠ .b
         hΔ.boxIn (Subst.preRead_box hΨ' hp) φ)
   | k, ι, ι', Γ, Γ₂, Δ, _, d', h, hΓ, hΓ₂, Ψ, hΨ, hc, Ψ', hΨ', hc', hΔ, hp, .dia x hx φ => by
       have hw : (Ψ.at (x.readNames ν k)).idxAlong [] = ι (x.readNames ν k) :=
-        hx.elim fun _ hX => hc _ _ (h x _ hX) []
-      have hw' : (Ψ'.at x).idxAlong [] = ι' x := hx.elim fun _ hX => hc' x _ hX []
+        hx.elim fun _ hX => hc _ _ (h x _ hX) [] (by up_free)
+      have hw' : (Ψ'.at x).idxAlong [] = ι' x := hx.elim fun _ hX => hc' x _ hX [] (by up_free)
       have hι : ι (x.readNames ν k) = ι' x :=
         hx.elim fun _ hX => hw.symm.trans (((hp.ty x _ hX).idx).trans hw')
       have key : ∀ (y y' : VarSymb) (_hy : y = y')
@@ -427,8 +427,9 @@ theorem WFF.subst_readNames (hν : ∀ y n, ν y = some n → ∀ e, n.rt ≠ .b
       have hwt' : (Ψ'.wit y).isWit = true := hp.lands hO y X hX
       have hwt : (Ψ.wit (y.readNamesW ν k)).isWit = true := (hp.wit hO y X hX).isWit.trans hwt'
       have hw : (Ψ.wit (y.readNamesW ν k)).idxAlong [] = ι (y.readNamesW ν k) :=
-        hc.wit hO _ X (h.wit y X hX) [] (WitE.lands_nil hwt)
+        hc.wit hO _ X (h.wit y X hX) [] (WitE.lands_nil hwt) (by up_free)
       have hw' : (Ψ'.wit y).idxAlong [] = ι' y := hc'.wit hO y X hX [] (WitE.lands_nil hwt')
+          (by up_free)
       have hι : ι (y.readNamesW ν k) = ι' y :=
         hw.symm.trans (((hp.wit hO y X hX).idx).trans hw')
       have key : ∀ (z z' : VarSymb) (_hz : z = z') (hwz : (Ψ'.wit y).idxAlong [] = z')
@@ -458,8 +459,8 @@ theorem WFF.subst_readNames (hν : ∀ y n, ν y = some n → ∀ e, n.rt ≠ .b
       obtain ⟨X, hX⟩ := id hy
       obtain ⟨-, -, hr⟩ := Ctx.witT_spec hX
       have hw : (Ψ.at (y.readNames ν k)).idxAlong [] = ι (y.readNames ν k) :=
-        hc _ _ (h y _ hr) []
-      have hw' : (Ψ'.at y).idxAlong [] = ι' y := hc' y _ hr []
+        hc _ _ (h y _ hr) [] (by up_free)
+      have hw' : (Ψ'.at y).idxAlong [] = ι' y := hc' y _ hr [] (by up_free)
       have hι : ι (y.readNames ν k) = ι' y := hw.symm.trans (((hp.ty y _ hr).idx).trans hw')
       have key : ∀ (z z' : VarSymb) (_hz : z = z') (hwz : (Ψ'.at y).idxAlong [] = z')
           (P : ∃ Y, Δ.witT z = some Y)
@@ -501,8 +502,8 @@ theorem WFF.subst_readNames (hν : ∀ y n, ν y = some n → ∀ e, n.rt ≠ .b
   | k, ι, ι', Γ, Γ₂, Δ, d, d', h, hΓ, hΓ₂, Ψ, hΨ, hc, Ψ', hΨ', hc', hΔ, hp,
       .retxS hB y hy S t Φ => by
       have hw : (Ψ.at (y.readNames ν k)).idxAlong [] = ι (y.readNames ν k) :=
-        hy.elim fun _ hY => hc _ _ (h y _ hY) []
-      have hw' : (Ψ'.at y).idxAlong [] = ι' y := hy.elim fun _ hY => hc' y _ hY []
+        hy.elim fun _ hY => hc _ _ (h y _ hY) [] (by up_free)
+      have hw' : (Ψ'.at y).idxAlong [] = ι' y := hy.elim fun _ hY => hc' y _ hY [] (by up_free)
       have hι : ι (y.readNames ν k) = ι' y :=
         hy.elim fun _ hY => hw.symm.trans (((hp.ty y _ hY).idx).trans hw')
       have key : ∀ (z z' : VarSymb) (_hz : z = z')
@@ -550,8 +551,8 @@ theorem WFF.subst_readNames (hν : ∀ y n, ν y = some n → ∀ e, n.rt ≠ .b
   | k, ι, ι', Γ, Γ₂, Δ, d, d', h, hΓ, hΓ₂, Ψ, hΨ, hc, Ψ', hΨ', hc', hΔ, hp,
       .linkx hV hF y hy (D := D) t Φ => by
       have hw : (Ψ.at (y.readNames ν k)).idxAlong [] = ι (y.readNames ν k) :=
-        hy.elim fun _ hY => hc _ _ (h y _ hY) []
-      have hw' : (Ψ'.at y).idxAlong [] = ι' y := hy.elim fun _ hY => hc' y _ hY []
+        hy.elim fun _ hY => hc _ _ (h y _ hY) [] (by up_free)
+      have hw' : (Ψ'.at y).idxAlong [] = ι' y := hy.elim fun _ hY => hc' y _ hY [] (by up_free)
       have hι : ι (y.readNames ν k) = ι' y :=
         hy.elim fun _ hY => hw.symm.trans (((hp.ty y _ hY).idx).trans hw')
       have key : ∀ (z z' : VarSymb) (_hz : z = z')

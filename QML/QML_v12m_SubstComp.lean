@@ -161,8 +161,8 @@ theorem Subst.Ok.restrict {σ : Signature} {Γ Γ' Δ : Ctx} {θ : Subst σ Δ} 
 
 theorem Subst.Coh.restrict {σ : Signature} {ι : VarSymb → VarSymb} {Γ Γ' Δ : Ctx}
     {θ : Subst σ Δ} (hc : Subst.Coh ι Γ' θ) (h : Γ.Le Γ') : Subst.Coh ι Γ θ where
-  toCohL := ⟨fun v T hv p => hc v T (h.ref hv) p,
-    fun hO y X hy p hp => hc.wit hO y X (h.wit y X hy) p hp,
+  toCohL := ⟨fun v T hv p _ => hc v T (h.ref hv) p (by up_free),
+    fun hO y X hy p hp _ => hc.wit hO y X (h.wit y X hy) p hp (by up_free),
     fun hO y X z hy hyd hz => hc.opened hO y X z (h.wit y X hy) (h _ _ hyd) hz,
     fun hO y X z hy hyd hz => hc.openedTo hO y X z (h.wit y X hy) (h _ _ hyd) hz,
     fun y X z hy hyd hz => hc.openedT y X z (h.witT hy) (h _ _ hyd) hz,
@@ -203,7 +203,8 @@ mutual
         have hx' : ∃ X, Γ'.ref x = some (.VTypeDia X) := hx.imp fun _ hX => h.ref hX
         congrArg (Term.diatm (ι x) _)
           (Term.subst_mono (h.diaIn x) (θ.dia x (ι x))
-            (Subst.ok_dia hθ hx' (hx'.elim fun _ hX => hc x _ hX [])) (Subst.coh_dia hθ hc hx') t)
+            (Subst.ok_dia hθ hx' (hx'.elim fun _ hX => hc x _ hX [] (by up_free)))
+                (Subst.coh_dia hθ hc hx') t)
     termination_by structural _ _ t => t
 end
 
@@ -253,7 +254,8 @@ theorem WFF.subst_mono {σ : Signature} : {ι : VarSymb → VarSymb} → {Γ Γ'
       have hx' : ∃ X, Γ'.ref x = some (.VTypeDia X) := hx.imp fun _ hX => h.ref hX
       congrArg (WFF.dia (ι x) _)
         (WFF.subst_mono (h.diaIn x) (θ.dia x (ι x))
-          (Subst.ok_dia hθ hx' (hx'.elim fun _ hX => hc x _ hX [])) (Subst.coh_dia hθ hc hx')
+          (Subst.ok_dia hθ hx' (hx'.elim fun _ hX => hc x _ hX [] (by up_free)))
+              (Subst.coh_dia hθ hc hx')
           (hΓ.diaIn x) (hΓ'.diaIn x) (hΔ.diaIn (ι x)) φ)
   | ι, _, Γ', _, _, _, h, θ, hθ, hc, hΓ, hΓ', hΔ, .optx hO .arrow y hy φ => by
       have hy' : ∃ X, Γ'.wit y = some X := hy.imp fun _ hX => h.wit _ _ hX
@@ -264,7 +266,7 @@ theorem WFF.subst_mono {σ : Signature} : {ι : VarSymb → VarSymb} → {Γ Γ'
         exact congrArg (WFF.optx hO .arrow (ι y) _)
           (WFF.subst_mono (h.optIn y) (θ.optIn y (ι y))
             (hy'.elim fun X hX => Subst.ok_optIn hθ hO hX
-              (hc.wit hO y X hX [] (WitE.lands_nil hwt)) hwt)
+              (hc.wit hO y X hX [] (WitE.lands_nil hwt) (by up_free)) hwt)
             (hy'.elim fun _ hX => Subst.coh_optIn hθ hc hO hX hwt)
             (hΓ.optIn y) (hΓ'.optIn y) (hΔ.optIn (ι y)) φ)
       · have hwt₀ : (θ.wit y).isWit = false := Bool.eq_false_iff.mpr hwt
@@ -283,7 +285,8 @@ theorem WFF.subst_mono {σ : Signature} : {ι : VarSymb → VarSymb} → {Γ Γ'
       have hy' : ∃ X, Γ'.witT y = some X := hy.imp fun _ hX => h.witT hX
       congrArg (WFF.optx hO .ident (ι y) _)
         (WFF.subst_mono (h.optInT y) (θ.optInT y (ι y))
-          (hy'.elim fun _ hX => Subst.ok_optInT hθ hX (hc y _ (Ctx.witT_spec hX).2.2 []))
+          (hy'.elim fun _ hX => Subst.ok_optInT hθ hX (hc y _ (Ctx.witT_spec hX).2.2 []
+              (by up_free)))
           (hy'.elim fun _ hX => Subst.coh_optInT hθ hc hX)
           (hΓ.optInT y) (hΓ'.optInT y) (hΔ.optInT (ι y)) φ)
   | _, _, _, _, _, _, h, θ, hθ, hc, _, _, _, .here hT s t _ =>
@@ -298,7 +301,7 @@ theorem WFF.subst_mono {σ : Signature} : {ι : VarSymb → VarSymb} → {Γ Γ'
           (hΓ.boxIn.insert _) (hΓ'.boxIn.insert _) (hΔ.boxIn.insert _) Φ)
   | ι, _, Γ', _, d, d', h, θ, hθ, hc, hΓ, hΓ', hΔ, .retxS hB y hy S t Φ =>
       have hy' : ∃ Y, Γ'.ref y = some (.VTypeDia Y) := hy.imp fun _ hY => h.ref hY
-      have hw : (θ.at y).idxAlong [] = ι y := hy'.elim fun _ hY => hc y _ hY []
+      have hw : (θ.at y).idxAlong [] = ι y := hy'.elim fun _ hY => hc y _ hY [] (by up_free)
       WFF.retxS_congr' hB _ _ S (Term.subst_mono h θ hθ hc t)
         (WFF.subst_mono ((h.diaIn y).insert _ _)
           ((θ.dia y (ι y)).under d d' _ (hΔ.diaIn (ι y)).root)
@@ -314,7 +317,7 @@ theorem WFF.subst_mono {σ : Signature} : {ι : VarSymb → VarSymb} → {Γ Γ'
           (hΓ.boxIn.insert _) (hΓ'.boxIn.insert _) (hΔ.boxIn.insert _) Φ)
   | ι, _, Γ', _, d, d', h, θ, hθ, hc, hΓ, hΓ', hΔ, .linkx hV hF y hy t Φ =>
       have hy' : ∃ Y, Γ'.ref y = some (.VTypeDia Y) := hy.imp fun _ hY => h.ref hY
-      have hw : (θ.at y).idxAlong [] = ι y := hy'.elim fun _ hY => hc y _ hY []
+      have hw : (θ.at y).idxAlong [] = ι y := hy'.elim fun _ hY => hc y _ hY [] (by up_free)
       WFF.linkx_congr' hV hF _ _ (Term.subst_mono h θ hθ hc t)
         (WFF.subst_mono ((h.diaIn y).insert _ _)
           ((θ.dia y (ι y)).under d d' _ (hΔ.diaIn (ι y)).root)

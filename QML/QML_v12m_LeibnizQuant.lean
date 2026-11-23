@@ -41,7 +41,7 @@ theorem ok_idRen {Δ : Ctx} : Ok Δ (idRen (σ := σ) Δ) := by
   exact hv
 
 theorem coh_idRen {Δ : Ctx} : Coh id Δ (idRen (σ := σ) Δ) := by
-  refine { toCohL := ⟨fun v _ _ p => ?_, fun _ _ _ _ _ _ => rfl, fun _ y _ z _ _ hz => ?_,
+  refine { toCohL := ⟨fun v _ _ p _ => ?_, fun _ _ _ _ _ _ _ => rfl, fun _ y _ z _ _ hz => ?_,
     fun _ y X z hy hyd hz _ => ?_, fun y _ z _ _ hz => ?_, fun y X z hy hyd hz => ?_⟩ }
   · rw [at_idRen]
     rfl

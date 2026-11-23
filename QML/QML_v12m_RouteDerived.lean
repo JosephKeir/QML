@@ -200,7 +200,7 @@ theorem instantiate_routeBody {Γ : Ctx} [Γ.NoSlots] {a : Ann S.flat}
   refine congrArg (fun φ => WFF.imp φ WFF.bot) ?_
   rw [WFF.subst_retxS_at _ hθ hc _ _ hS (.root (.bnd 0)) _ _ _ _ x
     (show Subst.singleIdx (.bnd 0) (.tm (Term.eta x _ hx)) (.root (.bnd 0)) = x from
-      (hc _ _ hr0 []).symm.trans hw) ⟨_, hx⟩
+      (hc _ _ hr0 [] (by up_free)).symm.trans hw) ⟨_, hx⟩
     ((Ctx.NoSlots.slots (Γ := Γ)).diaIn x) (Subst.ok_dia hθ ⟨_, hr0⟩ hw)
     (Subst.coh_dia hθ hc ⟨_, hr0⟩)]
   refine WFF.retxS_congr hS _ _ _ (Term.subst_single_mono_sig _ y) ?_

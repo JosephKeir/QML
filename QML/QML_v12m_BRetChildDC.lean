@@ -142,7 +142,7 @@ theorem ok_retPullDC : Subst.Ok (ctxOf (rclD l A X)) (retPullDC σ l A X) := by
 theorem coh_retPullDC :
     Subst.Coh (retPullDCIdx σ l A X) (ctxOf (rclD l A X)) (retPullDC σ l A X) := by
   refine Subst.coh_of (ok_retPullDC l A X) ?_
-  intro v T _ hv p
+  intro v T _ hv p _
   obtain ⟨r, rfl⟩ := ctxOf_decl hv
   have hrt : ((VarSymb.root (.free r)).ext p).rt = .free r := VarSymb.ext_rt _ _
   rw [retPullDCIdx, hrt, VarSymb.ext_path]

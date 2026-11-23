@@ -599,17 +599,17 @@ theorem WFF.subst_eqH {σ : Signature} {ι : VarSymb → VarSymb} (hO : ModalSys
   | Γ, Δ, d, d', θ, hθ, hc, hΓ, hΔ, .VTypeDia A, .dia x _, .dia x' _, .diatm _ hx t,
       .diatm _ hx' s => by
       have hxι : ∃ Y, Δ.ref (ι x) = some (.VTypeDia Y) := hx.elim fun _ hr =>
-        SubE.ref_witness (Subst.okRef_at hθ hr) (hc x _ hr [])
+        SubE.ref_witness (Subst.okRef_at hθ hr) (hc x _ hr [] (by up_free))
       have hxι' : ∃ Y, Δ.ref (ι x') = some (.VTypeDia Y) := hx'.elim fun _ hr =>
-        SubE.ref_witness (Subst.okRef_at hθ hr) (hc x' _ hr [])
+        SubE.ref_witness (Subst.okRef_at hθ hr) (hc x' _ hr [] (by up_free))
       by_cases hk : ModalSys.keepOpt = true
       · -- under T and 4 with `Opt`: the kept objects at the identity (`eqH_diaT`)
         obtain ⟨hk', -⟩ := ModalSys.keepOpt_flags hk
         obtain ⟨hT, hF⟩ := ModalSys.keepOnly_flags hk'
         obtain ⟨X, hr⟩ := id hx
         obtain ⟨X', hr'⟩ := id hx'
-        have hw : (θ.at x).idxAlong [] = ι x := hc x _ hr []
-        have hw' : (θ.at x').idxAlong [] = ι x' := hc x' _ hr' []
+        have hw : (θ.at x).idxAlong [] = ι x := hc x _ hr [] (by up_free)
+        have hw' : (θ.at x').idxAlong [] = ι x' := hc x' _ hr' [] (by up_free)
         have hι : ι (.step x .keep) = .step (ι x) .keep := Subst.coh_keep_dia hθ hc hr
         have hι' : ι (.step x' .keep) = .step (ι x') .keep := Subst.coh_keep_dia hθ hc hr'
         rw [eqH_diaT hO hk hx hx' t s]
@@ -633,7 +633,7 @@ theorem WFF.subst_eqH {σ : Signature} {ι : VarSymb → VarSymb} (hO : ModalSys
         have hwk' : ((θ.box.optInT (.step x .keep) (.step (ι x) .keep)).at
             (.step x' .keep)).idxAlong [] = .step (ι x') .keep :=
           (hc₁ _ _ ((Ctx.le_optInT _ _).ref ((Ctx.ref_nonproj _ rfl).trans
-            (Ctx.boxIn_keep_of' hF hr' rfl))) []).trans hι'
+            (Ctx.boxIn_keep_of' hF hr' rfl))) [] (by up_free)).trans hι'
         have hθ₂ := Subst.ok_optInT hθ₁ hb' hwk'
         have hc₂ : Subst.Coh ι ((Γ.boxIn.optInT (.step x .keep)).optInT (.step x' .keep))
             ((θ.box.optInT (.step x .keep) (.step (ι x) .keep)).optInT (.step x' .keep)
@@ -685,15 +685,17 @@ theorem WFF.subst_eqH {σ : Signature} {ι : VarSymb → VarSymb} (hO : ModalSys
       · have hk : ModalSys.keepOpt = false := Bool.eq_false_iff.mpr hk
         rw [eqH_dia hO hx hx' t s hk]
         change _ = (eqH hO (.VTypeDia A) (Term.diatm (ι x) hxι (Term.subst ι (θ.dia x (ι x))
-          (Subst.ok_dia hθ hx (hx.elim fun _ hr => hc x _ hr [])) (Subst.coh_dia hθ hc hx) t))
+          (Subst.ok_dia hθ hx (hx.elim fun _ hr => hc x _ hr [] (by up_free)))
+              (Subst.coh_dia hθ hc hx) t))
           (Term.diatm (ι x') hxι' (Term.subst ι (θ.dia x' (ι x'))
-            (Subst.ok_dia hθ hx' (hx'.elim fun _ hr => hc x' _ hr [])) (Subst.coh_dia hθ hc hx') s))
+            (Subst.ok_dia hθ hx' (hx'.elim fun _ hr => hc x' _ hr [] (by up_free)))
+                (Subst.coh_dia hθ hc hx') s))
           : WFF σ Δ d')
         rw [eqH_dia hO hxι hxι' _ _ hk]
         obtain ⟨X, hr⟩ := id hx
         obtain ⟨X', hr'⟩ := id hx'
-        have hw : (θ.at x).idxAlong [] = ι x := hc x _ hr []
-        have hw' : (θ.at x').idxAlong [] = ι x' := hc x' _ hr' []
+        have hw : (θ.at x).idxAlong [] = ι x := hc x _ hr [] (by up_free)
+        have hw' : (θ.at x').idxAlong [] = ι x' := hc x' _ hr' [] (by up_free)
         obtain ⟨Y, hY⟩ := SubE.ref_witness (Subst.okRef_at hθ hr) hw
         obtain ⟨Y', hY'⟩ := SubE.ref_witness (Subst.okRef_at hθ hr') hw'
         have hb : Γ.boxIn.wit x = some X := Ctx.boxIn_wit.mpr ⟨hO, hk, hr⟩
@@ -703,9 +705,10 @@ theorem WFF.subst_eqH {σ : Signature} {ι : VarSymb → VarSymb} (hO : ModalSys
         have hwx'' : ((θ.box.optIn x (ι x)).wit x').isWit = true :=
           (WitE.isWit_mono _ _).trans hwx'
         have hθ₁ := Subst.ok_optIn (Subst.ok_box hθ) hO hb
-          ((Subst.coh_box hθ hc).wit hO x X hb [] (WitE.lands_nil hwx)) hwx
+          ((Subst.coh_box hθ hc).wit hO x X hb [] (WitE.lands_nil hwx) (by up_free)) hwx
         have hc₁ := Subst.coh_optIn (Subst.ok_box hθ) (Subst.coh_box hθ hc) hO hb hwx
-        have hθ₂ := Subst.ok_optIn hθ₁ hO hb' (hc₁.wit hO x' X' hb' [] (WitE.lands_nil hwx'')) hwx''
+        have hθ₂ := Subst.ok_optIn hθ₁ hO hb' (hc₁.wit hO x' X' hb' [] (WitE.lands_nil hwx'')
+            (by up_free)) hwx''
         have hc₂ := Subst.coh_optIn hθ₁ hc₁ hO hb' hwx''
         have ih := WFF.subst_eqH (d := d) (d' := d') hO ((θ.box.optIn x (ι x)).optIn x' (ι x'))
           hθ₂ hc₂ ((hΓ.boxIn.optIn x).optIn x') ((hΔ.boxIn.optIn (ι x)).optIn (ι x')) A

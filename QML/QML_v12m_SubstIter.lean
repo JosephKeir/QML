@@ -110,7 +110,7 @@ theorem WFF.subst_shiftDiaIter : ∀ (n : ℕ) (h4 : n ≠ 0 → ModalSys.Four =
         rw [Subst.idx_box_keep hF hθ hX, hw]
       have hcb := Subst.coh_box hθ hc
       have hι : ι (.step x .keep) = .step ιx .keep := by
-        have := hcb (.step x .keep) _ hX' []
+        have := hcb (.step x .keep) _ hX' [] (by up_free)
         exact this.symm.trans hw'
       have hcd' : Subst.Coh ι (Γ.boxIn.diaIn (.step x .keep))
           (θ.box.dia (.step x .keep) (.step ιx .keep)) := by

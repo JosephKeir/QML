@@ -396,9 +396,9 @@ theorem cohTy_pullS (_hF : ModalSys.Four = true)
     {z x : VarSymb} {Z : VarType} (hz : (ctxOfE l).ref z = some (.VTypeDia Z))
     (_hx : Γ.ref x = some (.VTypeDia (.VTypeProd Z (itemsTy (boxItems l)))))
     (hk : ModalSys.keepOpt = false := by keepopt_off) :
-    ∀ v T, v.lastProj = false → ((ctxOfE l).diaIn z) v = some T → ∀ p,
+    ∀ v T, v.lastProj = false → ((ctxOfE l).diaIn z) v = some T → ∀ p, Step.UpFree p →
       ((pullS (σ := σ) (Δ := Γ.diaIn x) l z x) v).idxAlong p = pullIdx l z x (v.ext p) := by
-  intro v T _ hv p
+  intro v T _ hv p _
   by_cases hvz : v = .step z .dia
   · subst hvz
     rw [pullS_dia]
@@ -516,9 +516,9 @@ theorem ok_pullBoxS [ModalSys.NoArrowWit] (hF : ModalSys.Four = true)
 theorem cohTy_pullBoxS (_hF : ModalSys.Four = true)
     {σ : Signature} {Γ : Ctx} {l : List Entry}
     {r : VarSymb} (_hr : Γ.ref r = some (.VTypeBox (itemsTy (boxItems l)))) :
-    ∀ v T, v.lastProj = false → (ctxOfE l).boxIn v = some T → ∀ p,
+    ∀ v T, v.lastProj = false → (ctxOfE l).boxIn v = some T → ∀ p, Step.UpFree p →
       ((pullBoxS (σ := σ) (Δ := Γ.boxIn) l r) v).idxAlong p = pullBoxIdx l r (v.ext p) := by
-  intro v T _ hb p
+  intro v T _ hb p _
   have hm := mem_boxItems hb
   have hany : (boxItems l).any (·.1 == v) = true := List.any_eq_true.mpr ⟨_, hm, by simp⟩
   rw [pullBoxS_item hany]
@@ -649,10 +649,10 @@ theorem cohTy_pullD (_hF : ModalSys.Four = true)
     (_hx : Γ.ref x = some (.VTypeDia Z))
     (_hr : Γ.ref r = some (.VTypeBox (itemsTy (boxItems l))))
     (hk : ModalSys.keepOpt = false := by keepopt_off) :
-    ∀ v T, v.lastProj = false → ((ctxOfE l).diaIn z) v = some T → ∀ p,
+    ∀ v T, v.lastProj = false → ((ctxOfE l).diaIn z) v = some T → ∀ p, Step.UpFree p →
       ((pullD (σ := σ) (Δ := Γ.diaIn x) l z x r) v).idxAlong p =
         pullDIdx l z x r (v.ext p) := by
-  intro v T _ hv p
+  intro v T _ hv p _
   by_cases hvz : v = .step z .dia
   · subst hvz
     rw [pullD_dia]

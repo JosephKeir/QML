@@ -307,7 +307,7 @@ theorem toVar_comp : ∀ (e : SubE σ Δ₁) (he : e.OkRef .Var),
 
 theorem idxAlong_comp : ∀ {e : SubE σ Δ₁} {X : VarType}, e.OkRef (.VTypeDia X) →
     (e.comp θ₂ hθ₂ hc₂).idxAlong [] = ι₂ (e.idxAlong [])
-  | .ren w, _, he => hc₂ w _ he []
+  | .ren w, _, he => hc₂ w _ he [] (by up_free)
   | .tm (.diatm _ _ _), _, _ => rfl
   | .tm (.var _ _), _, he => nomatch he
   | .tm (.func _), _, he => nomatch he
@@ -405,13 +405,13 @@ theorem keepE_comp' (hF : ModalSys.Four = true) : ∀ {e : SubE σ Δ₁} {T : V
           cases s with
           | diatm y hy t =>
               obtain ⟨X, hX⟩ := hy
-              have hw : (θ₂.at y).idxAlong [] = ι₂ y := hc₂ y _ hX []
+              have hw : (θ₂.at y).idxAlong [] = ι₂ y := hc₂ y _ hX [] (by up_free)
               have hwk : (θ₂.box.at (.step y .keep)).idxAlong [] = .step (ι₂ y) .keep := by
                 change ((θ₂.at y).keepE).idxAlong [] = _
                 rw [SubE.idxAlong_keepE' hF [] VarType.keepable_dia (Subst.okRef_at hθ₂ hX),
                   SubE.idxAlong_keep_dia (Subst.okRef_at hθ₂ hX), hw]
               have hk₂ : ι₂ (.step y .keep) = .step (ι₂ y) .keep := by
-                have h := hc₂ y _ hX [.keep]
+                have h := hc₂ y _ hX [.keep] (by up_free)
                 rw [SubE.idxAlong_keep_dia (Subst.okRef_at hθ₂ hX), hw] at h
                 exact h.symm
               obtain ⟨X₂, hy₂⟩ := SubE.ref_witness (Subst.okRef_at hθ₂ hX) hw
@@ -601,7 +601,7 @@ def comp (θ₂ : Subst σ Δ₂) (hθ₂ : Subst.Ok Δ₁ θ₂) (hc₂ : Subst
         if hw : (θ₂.wit z).isWit = true then
           .tm (ι₂ z) (Term.subst ι₂ (θ₂.optIn z (ι₂ z))
             (Subst.ok_optIn hθ₂ h.1 (Option.some_get h.2).symm
-              (hc₂.wit h.1 z _ (Option.some_get h.2).symm [] (WitE.lands_nil hw)) hw)
+              (hc₂.wit h.1 z _ (Option.some_get h.2).symm [] (WitE.lands_nil hw) (by up_free)) hw)
             (Subst.coh_optIn hθ₂ hc₂ h.1 (Option.some_get h.2).symm hw) b)
         else if hv : (θ₂.wit z).isVal = true then
           .val (Term.subst ι₂ (θ₂.optVal z)
@@ -617,7 +617,7 @@ variable (θ₂ : Subst σ Δ₂) (hθ₂ : Subst.Ok Δ₁ θ₂) (hc₂ : Subst
 theorem comp_tm (hO : ModalSys.Opt = true) {z : VarSymb} {X : VarType} (hz : Δ₁.wit z = some X)
     {A : VarType} {a : Ann A} (b : Term σ (Δ₁.optIn z) A a) (hw : (θ₂.wit z).isWit = true) :
     (WitE.tm z b).comp θ₂ hθ₂ hc₂ = .tm (ι₂ z) (Term.subst ι₂ (θ₂.optIn z (ι₂ z))
-      (Subst.ok_optIn hθ₂ hO hz (hc₂.wit hO z X hz [] (WitE.lands_nil hw)) hw)
+      (Subst.ok_optIn hθ₂ hO hz (hc₂.wit hO z X hz [] (WitE.lands_nil hw) (by up_free)) hw)
       (Subst.coh_optIn hθ₂ hc₂ hO hz hw) b) :=
   (dif_pos ⟨hO, by rw [hz]; rfl⟩).trans (dif_pos hw)
 
@@ -715,7 +715,7 @@ theorem isWit_comp : ∀ {e : WitE σ Δ₁} {X : VarType}, e.OkW X →
 
 theorem idxAlong_comp (hO : ModalSys.Opt = true) : ∀ {e : WitE σ Δ₁} {X : VarType}, e.OkW X →
     (e.comp θ₂ hθ₂ hc₂).isWit = true → (e.comp θ₂ hθ₂ hc₂).idxAlong [] = ι₂ (e.idxAlong [])
-  | .ren z, X, he, hw => hc₂.wit hO z X he [] (WitE.lands_nil hw)
+  | .ren z, X, he, hw => hc₂.wit hO z X he [] (WitE.lands_nil hw) (by up_free)
   | .tm z b, _, he, hw => by
       obtain ⟨Z, hZ⟩ := he.1
       by_cases hw₂ : (θ₂.wit z).isWit = true
@@ -759,8 +759,9 @@ theorem comp_mono (hO : ModalSys.Opt = true) {Δ₁' Δ₂' : Ctx} (h : Δ₁.Le
       change (WitE.tm z (Term.mono (h.optIn z) b)).comp θ₂' hθ₂' hc₂' = _
       by_cases hw : (θ₂.wit z).isWit = true
       · have hι : ι₂' z = ι₂ z := by
-          have h' := hc₂'.wit hO z Z hZ' [] (WitE.lands_nil (hm true hw))
-          rw [hweq z Z hZ, WitE.idxAlong_mono, hc₂.wit hO z Z hZ [] (WitE.lands_nil hw)] at h'
+          have h' := hc₂'.wit hO z Z hZ' [] (WitE.lands_nil (hm true hw)) (by up_free)
+          rw [hweq z Z hZ, WitE.idxAlong_mono, hc₂.wit hO z Z hZ [] (WitE.lands_nil hw)
+              (by up_free)] at h'
           exact h'.symm
         rw [comp_tm θ₂' hθ₂' hc₂' hO hZ' _ (hm true hw), comp_tm θ₂ hθ₂ hc₂ hO hZ b hw]
         have key : ∀ (z' : VarSymb) (_hz : z' = ι₂ z)
@@ -768,7 +769,8 @@ theorem comp_mono (hO : ModalSys.Opt = true) {Δ₁' Δ₂' : Ctx} (h : Δ₁.Le
             (q : Subst.Coh ι₂' (Δ₁'.optIn z) (θ₂'.optIn z z')),
             WitE.tm z' (Term.subst ι₂' (θ₂'.optIn z z') p q (Term.mono (h.optIn z) b)) =
               (WitE.tm (ι₂ z) (Term.subst ι₂ (θ₂.optIn z (ι₂ z))
-                (Subst.ok_optIn hθ₂ hO hZ (hc₂.wit hO z Z hZ [] (WitE.lands_nil hw)) hw)
+                (Subst.ok_optIn hθ₂ hO hZ (hc₂.wit hO z Z hZ [] (WitE.lands_nil hw)
+                    (by up_free)) hw)
                 (Subst.coh_optIn hθ₂ hc₂ hO hZ hw) b)).mono h₂ := by
           intro z' hz p q
           subst hz
@@ -816,7 +818,8 @@ theorem optBody_comp (hO : ModalSys.Opt = true) {x₁ : VarSymb} {X₁ : VarType
     (hx₁ : Δ₁.wit x₁ = some X₁) (hwt : (θ₂.wit x₁).isWit = true) :
     ∀ {e : WitE σ Δ₁} {X : VarType}, e.OkW X → e.isWit = true → e.idxAlong [] = x₁ →
       (e.optBody x₁).comp (θ₂.optIn x₁ (ι₂ x₁))
-          (Subst.ok_optIn hθ₂ hO hx₁ (hc₂.wit hO x₁ X₁ hx₁ [] (WitE.lands_nil hwt)) hwt)
+          (Subst.ok_optIn hθ₂ hO hx₁ (hc₂.wit hO x₁ X₁ hx₁ [] (WitE.lands_nil hwt)
+              (by up_free)) hwt)
           (Subst.coh_optIn hθ₂ hc₂ hO hx₁ hwt) =
         (e.comp θ₂ hθ₂ hc₂).optBody (ι₂ x₁)
   | .ren w, _, _, _, hwx => by
@@ -830,10 +833,12 @@ theorem optBody_comp (hO : ModalSys.Opt = true) {x₁ : VarSymb} {X₁ : VarType
       rw [show (WitE.tm w b : WitE σ Δ₁).optBody w = SubE.tm (Term.mono (Ctx.Le.refl _) b)
           from dif_pos rfl, Term.mono_refl, comp_tm θ₂ hθ₂ hc₂ hO hx₁ b hwt,
         show (WitE.tm (ι₂ w) (Term.subst ι₂ (θ₂.optIn w (ι₂ w))
-            (Subst.ok_optIn hθ₂ hO hx₁ (hc₂.wit hO w X₁ hx₁ [] (WitE.lands_nil hwt)) hwt)
+            (Subst.ok_optIn hθ₂ hO hx₁ (hc₂.wit hO w X₁ hx₁ [] (WitE.lands_nil hwt)
+                (by up_free)) hwt)
             (Subst.coh_optIn hθ₂ hc₂ hO hx₁ hwt) b) : WitE σ Δ₂).optBody (ι₂ w) =
           SubE.tm (Term.mono (Ctx.Le.refl _) (Term.subst ι₂ (θ₂.optIn w (ι₂ w))
-            (Subst.ok_optIn hθ₂ hO hx₁ (hc₂.wit hO w X₁ hx₁ [] (WitE.lands_nil hwt)) hwt)
+            (Subst.ok_optIn hθ₂ hO hx₁ (hc₂.wit hO w X₁ hx₁ [] (WitE.lands_nil hwt)
+                (by up_free)) hwt)
             (Subst.coh_optIn hθ₂ hc₂ hO hx₁ hwt) b)) from dif_pos rfl, Term.mono_refl]
       rfl
   | .absent, _, _, h, _ => nomatch h
@@ -851,7 +856,7 @@ theorem SubE.toWit_comp {σ : Signature} {ι₂ : VarSymb → VarSymb} {Δ₁ Δ
   | .ren _, _, _ => rfl
   | .tm (.diatm z hz b), _, _ => by
       obtain ⟨Z, hZ⟩ := hz
-      have hw : (θ₂.at z).idxAlong [] = ι₂ z := hc₂ z _ hZ []
+      have hw : (θ₂.at z).idxAlong [] = ι₂ z := hc₂ z _ hZ [] (by up_free)
       obtain ⟨Y, hY⟩ := SubE.ref_witness (Subst.okRef_at hθ₂ hZ) hw
       have hzb : Δ₁.boxIn.wit z = some Z := Ctx.boxIn_wit.mpr ⟨hO, hk, hZ⟩
       change SubE.toWit (SubE.tm (Term.diatm (ι₂ z) ⟨Y, hY⟩ (Term.subst ι₂ (θ₂.dia z (ι₂ z))
@@ -1027,7 +1032,8 @@ theorem optIn_eq_mono (θ₂ : Subst σ Δ₂) (hc₂ : Coh ι₂ Δ₁ θ₂) (
         · rw [h] at hv; cases hv
         · rw [h] at hv; exact (Option.some.inj hv).symm
       subst hT
-      exact (hc₂.opened hO x₁ T (ι₂ x₁) hx₁ hv (hc₂.wit hO x₁ T hx₁ [] (WitE.lands_nil hwt))).symm
+      exact (hc₂.opened hO x₁ T (ι₂ x₁) hx₁ hv (hc₂.wit hO x₁ T hx₁ [] (WitE.lands_nil hwt)
+          (by up_free))).symm
     · exact optIn_ne θ₂ _ hc
 
 /-- The witness of a composite lands where the two index maps send it. -/
@@ -1037,18 +1043,19 @@ theorem idx_comp_wit {θ₁ : Subst σ Δ₁} {θ₂ θ₃ : Subst σ Δ₂} (h�
     (hy : Γ.wit y = some X) (hwt : (θ₃.wit y).isWit = true) : ι₃ y = ι₂ (ι₁ y) :=
   have hwc : ((θ₁.wit y).comp θ₂ hθ₂ hc₂).isWit = true := ((hs.wit hO y X hy).isWit).symm.trans hwt
   have hw₁ := WitE.isWit_comp θ₂ hθ₂ hc₂ (hθ₁.wit hO y X hy) hwc
-  calc ι₃ y = (θ₃.wit y).idxAlong [] := (hc₃.wit hO y X hy [] (WitE.lands_nil hwt)).symm
+  calc ι₃ y = (θ₃.wit y).idxAlong [] := (hc₃.wit hO y X hy [] (WitE.lands_nil hwt)
+      (by up_free)).symm
     _ = ((θ₁.wit y).comp θ₂ hθ₂ hc₂).idxAlong [] := (hs.wit hO y X hy).idx
     _ = ι₂ ((θ₁.wit y).idxAlong []) := WitE.idxAlong_comp θ₂ hθ₂ hc₂ hO (hθ₁.wit hO y X hy) hwc
-    _ = ι₂ (ι₁ y) := by rw [hc₁.wit hO y X hy [] (WitE.lands_nil hw₁)]; rfl
+    _ = ι₂ (ι₁ y) := by rw [hc₁.wit hO y X hy [] (WitE.lands_nil hw₁) (by up_free)]; rfl
 
 theorem idx_comp {θ₁ : Subst σ Δ₁} {θ₂ θ₃ : Subst σ Δ₂} (hθ₁ : Ok Γ θ₁) (hc₁ : Coh ι₁ Γ θ₁)
     (hθ₂ : Ok Δ₁ θ₂) (hc₂ : Coh ι₂ Δ₁ θ₂) (hc₃ : Coh ι₃ Γ θ₃)
     (hs : SimT Γ θ₃ (θ₁.comp θ₂ hθ₂ hc₂)) {x : VarSymb} (hx : ∃ X, Γ.ref x = some (.VTypeDia X)) :
     ι₃ x = ι₂ (ι₁ x) := by
   obtain ⟨X, hX⟩ := hx
-  have h₃ : (θ₃.at x).idxAlong [] = ι₃ x := hc₃ x _ hX []
-  have h₁ : (θ₁.at x).idxAlong [] = ι₁ x := hc₁ x _ hX []
+  have h₃ : (θ₃.at x).idxAlong [] = ι₃ x := hc₃ x _ hX [] (by up_free)
+  have h₁ : (θ₁.at x).idxAlong [] = ι₁ x := hc₁ x _ hX [] (by up_free)
   rw [← h₃, (hs x _ hX).idx, at_comp hθ₁ θ₂ hθ₂ hc₂ hX,
     SubE.idxAlong_comp θ₂ hθ₂ hc₂ (okRef_at hθ₁ hX), h₁]
 
@@ -1095,7 +1102,7 @@ theorem simT_dia_comp {θ₁ : Subst σ Δ₁} {θ₂ θ₃ : Subst σ Δ₂} (h
     SimT (Γ.diaIn x) (θ₃.dia x (ι₂ (ι₁ x)))
       ((θ₁.dia x (ι₁ x)).comp (θ₂.dia (ι₁ x) (ι₂ (ι₁ x))) (ok_dia hθ₂ hx₁ hw₂)
         (coh_dia hθ₂ hc₂ hx₁)) := by
-  have hw₁ : (θ₁.at x).idxAlong [] = ι₁ x := hx.elim fun _ hX => hc₁ x _ hX []
+  have hw₁ : (θ₁.at x).idxAlong [] = ι₁ x := hx.elim fun _ hX => hc₁ x _ hX [] (by up_free)
   refine simT_of ?_
   intro v T _ hv
   match v with
@@ -1163,7 +1170,7 @@ theorem sim_dia_comp {θ₁ : Subst σ Δ₁} {θ₂ θ₃ : Subst σ Δ₂} (h�
     Sim (Γ.diaIn x) (θ₃.dia x (ι₂ (ι₁ x)))
       ((θ₁.dia x (ι₁ x)).comp (θ₂.dia (ι₁ x) (ι₂ (ι₁ x))) (ok_dia hθ₂ hx₁ hw₂)
         (coh_dia hθ₂ hc₂ hx₁)) := by
-  have hw₁ : (θ₁.at x).idxAlong [] = ι₁ x := hx.elim fun _ hX => hc₁ x _ hX []
+  have hw₁ : (θ₁.at x).idxAlong [] = ι₁ x := hx.elim fun _ hX => hc₁ x _ hX [] (by up_free)
   refine ⟨simT_dia_comp hθ₁ hc₁ hθ₂ hc₂ hs.ty hx hx₁ hw₂ hw₃, fun hO y X hy => ?_⟩
   obtain ⟨_, hk, hu⟩ := Ctx.boxIn_wit.mp hy
   change WitE.Sim X (((θ₃.at y).toWit).mono (Ctx.le_boxIn_diaIn Δ₂ (ι₂ (ι₁ x))))
@@ -1217,14 +1224,15 @@ theorem sim_optIn_comp {θ₁ : Subst σ Δ₁} {θ₂ θ₃ : Subst σ Δ₂} (
     (hw₃ : (θ₃.wit y).idxAlong [] = ι₂ (ι₁ y)) :
     Sim (Γ.optIn y) (θ₃.optIn y (ι₂ (ι₁ y)))
       ((θ₁.optIn y (ι₁ y)).comp (θ₂.optIn (ι₁ y) (ι₂ (ι₁ y)))
-        (ok_optIn hθ₂ hO hx₁ (hc₂.wit hO _ X₁ hx₁ [] (WitE.lands_nil hwt₂)) hwt₂)
+        (ok_optIn hθ₂ hO hx₁ (hc₂.wit hO _ X₁ hx₁ [] (WitE.lands_nil hwt₂) (by up_free)) hwt₂)
         (coh_optIn hθ₂ hc₂ hO hx₁ hwt₂)) := by
   have hw₁ : (θ₁.wit y).idxAlong [] = ι₁ y := hc₁.wit hO y X hy [] (WitE.lands_nil hwt₁)
+      (by up_free)
   refine sim_of ?_ fun hO' y' X' hy' => ?_
   swap
   · change WitE.Sim X' ((θ₃.wit y').mono (Ctx.le_optIn Δ₂ (ι₂ (ι₁ y))))
       (((θ₁.wit y').mono (Ctx.le_optIn Δ₁ (ι₁ y))).comp (θ₂.optIn (ι₁ y) (ι₂ (ι₁ y)))
-        (ok_optIn hθ₂ hO hx₁ (hc₂.wit hO _ X₁ hx₁ [] (WitE.lands_nil hwt₂)) hwt₂)
+        (ok_optIn hθ₂ hO hx₁ (hc₂.wit hO _ X₁ hx₁ [] (WitE.lands_nil hwt₂) (by up_free)) hwt₂)
         (coh_optIn hθ₂ hc₂ hO hx₁ hwt₂))
     rw [WitE.comp_mono θ₂ hθ₂ hc₂ hO' (Ctx.le_optIn Δ₁ (ι₁ y)) (Ctx.le_optIn Δ₂ (ι₂ (ι₁ y)))
       _ _ _ (optIn_eq_mono θ₂ hc₂ hO hx₁ hwt₂) (fun _ _ _ => rfl) (hθ₁.wit hO' y' X' hy')]
@@ -1236,7 +1244,7 @@ theorem sim_optIn_comp {θ₁ : Subst σ Δ₁} {θ₂ θ₃ : Subst σ Δ₂} (
     cases hv
     change SubE.Sim X (θ₃.optIn y (ι₂ (ι₁ y)) (.step y .dia))
       ((θ₁.optIn y (ι₁ y) (.step y .dia)).comp (θ₂.optIn (ι₁ y) (ι₂ (ι₁ y)))
-        (ok_optIn hθ₂ hO hx₁ (hc₂.wit hO _ X₁ hx₁ [] (WitE.lands_nil hwt₂)) hwt₂)
+        (ok_optIn hθ₂ hO hx₁ (hc₂.wit hO _ X₁ hx₁ [] (WitE.lands_nil hwt₂) (by up_free)) hwt₂)
         (coh_optIn hθ₂ hc₂ hO hx₁ hwt₂))
     rw [optIn_content, optIn_content,
       WitE.optBody_comp θ₂ hθ₂ hc₂ hO hx₁ hwt₂ (hθ₁.wit hO y X hy) hwt₁ hw₁]
@@ -1244,7 +1252,7 @@ theorem sim_optIn_comp {θ₁ : Subst σ Δ₁} {θ₂ θ₃ : Subst σ Δ₂} (
   · rw [Ctx.optIn_ne hc] at hv
     change SubE.Sim U (θ₃.optIn y (ι₂ (ι₁ y)) v)
       ((θ₁.optIn y (ι₁ y) v).comp (θ₂.optIn (ι₁ y) (ι₂ (ι₁ y)))
-        (ok_optIn hθ₂ hO hx₁ (hc₂.wit hO _ X₁ hx₁ [] (WitE.lands_nil hwt₂)) hwt₂)
+        (ok_optIn hθ₂ hO hx₁ (hc₂.wit hO _ X₁ hx₁ [] (WitE.lands_nil hwt₂) (by up_free)) hwt₂)
         (coh_optIn hθ₂ hc₂ hO hx₁ hwt₂))
     rw [optIn_ne θ₃ _ hc, optIn_ne θ₁ _ hc,
       SubE.comp_mono θ₂ hθ₂ hc₂ (Ctx.le_optIn Δ₁ (ι₁ y)) (Ctx.le_optIn Δ₂ (ι₂ (ι₁ y))) _ _ _
@@ -1318,6 +1326,7 @@ theorem sim_optVal_comp₂ {θ₁ : Subst σ Δ₁} {θ₂ θ₃ : Subst σ Δ�
       ((θ₁.optIn y (ι₁ y)).comp (θ₂.optVal (ι₁ y)) (ok_optVal hθ₂ hO hx₁ hv₂)
         (coh_optVal hθ₂ hc₂ hO hx₁ hv₂)) := by
   have hw₁ : (θ₁.wit y).idxAlong [] = ι₁ y := hc₁.wit hO y X hy [] (WitE.lands_nil hwt₁)
+      (by up_free)
   have heq : ∀ w T, Δ₁.ref w = some T →
       (θ₂.optVal (ι₁ y)).at w = (θ₂.at w).mono (Ctx.Le.refl Δ₂) := fun w T hw => by
     rw [at_optVal_of hc₂ hO hx₁ hv₂ w T hw, SubE.mono_rfl]
@@ -1365,7 +1374,7 @@ theorem sim_optInT_comp {θ₁ : Subst σ Δ₁} {θ₂ θ₃ : Subst σ Δ₂} 
       ((θ₁.optInT y (ι₁ y)).comp (θ₂.optInT (ι₁ y) (ι₂ (ι₁ y)))
         (ok_optInT hθ₂ hx₁ hw₂) (coh_optInT hθ₂ hc₂ hx₁)) := by
   obtain ⟨hT, hO, hr⟩ := Ctx.witT_spec hy
-  have hw₁ : (θ₁.at y).idxAlong [] = ι₁ y := hc₁ y _ hr []
+  have hw₁ : (θ₁.at y).idxAlong [] = ι₁ y := hc₁ y _ hr [] (by up_free)
   have heq : ∀ v T, Δ₁.ref v = some T →
       (θ₂.optInT (ι₁ y) (ι₂ (ι₁ y))).at v = (θ₂.at v).mono (Ctx.le_optInT Δ₂ (ι₂ (ι₁ y))) :=
     fun v T hv => at_optInT_of hc₂ hx₁ hw₂ v T hv
@@ -1456,13 +1465,14 @@ mutual
           (Subst.coh_box hθ₁ hc₁) (Subst.ok_box hθ₂) (Subst.coh_box hθ₂ hc₂) (Subst.ok_box hθ₃)
           (Subst.coh_box hθ₃ hc₃) (Subst.simT_box_comp hθ₁ hθ₂ hc₂ hs) t)
     | _, _, .diatm x hx t => by
-        have hw₁ : (θ₁.at x).idxAlong [] = ι₁ x := hx.elim fun _ hX => hc₁ x _ hX []
+        have hw₁ : (θ₁.at x).idxAlong [] = ι₁ x := hx.elim fun _ hX => hc₁ x _ hX [] (by up_free)
         have hx₁ : ∃ X, Δ₁.ref (ι₁ x) = some (.VTypeDia X) :=
           hx.elim fun _ hX => SubE.ref_witness (Subst.okRef_at hθ₁ hX) hw₁
         have hw₂ : (θ₂.at (ι₁ x)).idxAlong [] = ι₂ (ι₁ x) := hx₁.elim fun _ hX => hc₂ _ _ hX []
+            (by up_free)
         have hι : ι₃ x = ι₂ (ι₁ x) := Subst.idx_comp hθ₁ hc₁ hθ₂ hc₂ hc₃ hs hx
         have hw₃ : (θ₃.at x).idxAlong [] = ι₂ (ι₁ x) :=
-          (hx.elim fun _ hX => hc₃ x _ hX []).trans hι
+          (hx.elim fun _ hX => hc₃ x _ hX [] (by up_free)).trans hι
         have key : ∀ (y : VarSymb) (_hy : y = ι₂ (ι₁ x)) (P : ∃ Y, Δ₂.ref y = some (.VTypeDia Y))
             (p : Subst.Ok (Γ.diaIn x) (θ₃.dia x y)) (q : Subst.Coh ι₃ (Γ.diaIn x) (θ₃.dia x y)),
             (⟨_, Term.subst ι₂ θ₂ hθ₂ hc₂ (Term.subst ι₁ θ₁ hθ₁ hc₁ (Term.diatm x hx t))⟩ :
@@ -1557,13 +1567,14 @@ theorem WFF.subst_comp {σ : Signature} : {ι₁ ι₂ ι₃ : VarSymb → VarSy
         (Subst.sim_box_comp hθ₁ hθ₂ hc₂ hs) φ)
   | ι₁, ι₂, ι₃, Γ, Δ₁, Δ₂, _, _, d₂, θ₁, θ₂, θ₃, hθ₁, hc₁, hθ₂, hc₂, hθ₃, hc₃, hΓ, hΔ₁, hΔ₂,
       hs, .dia x hx φ => by
-      have hw₁ : (θ₁.at x).idxAlong [] = ι₁ x := hx.elim fun _ hX => hc₁ x _ hX []
+      have hw₁ : (θ₁.at x).idxAlong [] = ι₁ x := hx.elim fun _ hX => hc₁ x _ hX [] (by up_free)
       have hx₁ : ∃ X, Δ₁.ref (ι₁ x) = some (.VTypeDia X) :=
         hx.elim fun _ hX => SubE.ref_witness (Subst.okRef_at hθ₁ hX) hw₁
       have hw₂ : (θ₂.at (ι₁ x)).idxAlong [] = ι₂ (ι₁ x) := hx₁.elim fun _ hX => hc₂ _ _ hX []
+          (by up_free)
       have hι : ι₃ x = ι₂ (ι₁ x) := Subst.idx_comp hθ₁ hc₁ hθ₂ hc₂ hc₃ hs hx
       have hw₃ : (θ₃.at x).idxAlong [] = ι₂ (ι₁ x) :=
-        (hx.elim fun _ hX => hc₃ x _ hX []).trans hι
+        (hx.elim fun _ hX => hc₃ x _ hX [] (by up_free)).trans hι
       have key : ∀ (y : VarSymb) (_hy : y = ι₂ (ι₁ x)) (P : ∃ Y, Δ₂.ref y = some (.VTypeDia Y))
           (p : Subst.Ok (Γ.diaIn x) (θ₃.dia x y)) (q : Subst.Coh ι₃ (Γ.diaIn x) (θ₃.dia x y))
           (hΔy : (Δ₂.diaIn y).SlotsFrom d₂),
@@ -1584,15 +1595,16 @@ theorem WFF.subst_comp {σ : Signature} : {ι₁ ι₂ ι₃ : VarSymb → VarSy
       change WitE.Sim X (θ₃.wit y) ((θ₁.wit y).comp θ₂ hθ₂ hc₂) at hsw
       by_cases hwt₁ : (θ₁.wit y).isWit = true
       · have hw₁ : (θ₁.wit y).idxAlong [] = ι₁ y := hc₁.wit hO y X hX [] (WitE.lands_nil hwt₁)
+          (by up_free)
         obtain ⟨X₁, hx₁⟩ := WitE.wit_of (hθ₁.wit hO y X hX) hwt₁ hw₁
         obtain ⟨hkw, hkv⟩ := WitE.comp_kind θ₂ hθ₂ hc₂ hO hx₁ (hθ₁.wit hO y X hX) hwt₁ hw₁
         by_cases hwt₂ : (θ₂.wit (ι₁ y)).isWit = true
         · have hwt₃ : (θ₃.wit y).isWit = true := hsw.isWit.trans (hkw.trans hwt₂)
           have hw₂ : (θ₂.wit (ι₁ y)).idxAlong [] = ι₂ (ι₁ y) :=
-            hc₂.wit hO _ X₁ hx₁ [] (WitE.lands_nil hwt₂)
+            hc₂.wit hO _ X₁ hx₁ [] (WitE.lands_nil hwt₂) (by up_free)
           have hι : ι₃ y = ι₂ (ι₁ y) := Subst.idx_comp_wit hθ₁ hc₁ hθ₂ hc₂ hc₃ hs hO hX hwt₃
           have hw₃ : (θ₃.wit y).idxAlong [] = ι₂ (ι₁ y) :=
-            (hc₃.wit hO y X hX [] (WitE.lands_nil hwt₃)).trans hι
+            (hc₃.wit hO y X hX [] (WitE.lands_nil hwt₃) (by up_free)).trans hι
           have key : ∀ (z : VarSymb) (_hz : z = ι₂ (ι₁ y)) (P : ∃ Z, Δ₂.wit z = some Z)
               (p : Subst.Ok (Γ.optIn y) (θ₃.optIn y z))
               (q : Subst.Coh ι₃ (Γ.optIn y) (θ₃.optIn y z)) (hΔz : (Δ₂.optIn z).SlotsFrom d₂),
@@ -1648,12 +1660,12 @@ theorem WFF.subst_comp {σ : Signature} : {ι₁ ι₂ ι₃ : VarSymb → VarSy
       hs, .optx hO .ident y hy φ => by
       obtain ⟨X, hX⟩ := hy
       obtain ⟨hT, -, hr⟩ := Ctx.witT_spec hX
-      have hw₁ : (θ₁.at y).idxAlong [] = ι₁ y := hc₁ y _ hr []
+      have hw₁ : (θ₁.at y).idxAlong [] = ι₁ y := hc₁ y _ hr [] (by up_free)
       obtain ⟨X₁, hr₁⟩ := SubE.ref_witness (Subst.okRef_at hθ₁ hr) hw₁
       have hx₁ : Δ₁.witT (ι₁ y) = some X₁ := Ctx.witT_of hT hO hr₁
-      have hw₂ : (θ₂.at (ι₁ y)).idxAlong [] = ι₂ (ι₁ y) := hc₂ _ _ hr₁ []
+      have hw₂ : (θ₂.at (ι₁ y)).idxAlong [] = ι₂ (ι₁ y) := hc₂ _ _ hr₁ [] (by up_free)
       have hι : ι₃ y = ι₂ (ι₁ y) := Subst.idx_comp hθ₁ hc₁ hθ₂ hc₂ hc₃ hs.ty ⟨X, hr⟩
-      have hw₃ : (θ₃.at y).idxAlong [] = ι₂ (ι₁ y) := (hc₃ y _ hr []).trans hι
+      have hw₃ : (θ₃.at y).idxAlong [] = ι₂ (ι₁ y) := (hc₃ y _ hr [] (by up_free)).trans hι
       have key : ∀ (z : VarSymb) (_hz : z = ι₂ (ι₁ y)) (P : ∃ Z, Δ₂.witT z = some Z)
           (p : Subst.Ok (Γ.optInT y) (θ₃.optInT y z))
           (q : Subst.Coh ι₃ (Γ.optInT y) (θ₃.optInT y z)) (hΔz : (Δ₂.optInT z).SlotsFrom d₂),
@@ -1691,13 +1703,14 @@ theorem WFF.subst_comp {σ : Signature} : {ι₁ ι₂ ι₃ : VarSymb → VarSy
             (Subst.sim_box_comp hθ₁ hθ₂ hc₂ hs) hΔ₁.boxIn _ hΔ₁.boxIn.root hΔ₂.boxIn.root) Φ)
   | ι₁, ι₂, ι₃, Γ, Δ₁, Δ₂, d, d₁, d₂, θ₁, θ₂, θ₃, hθ₁, hc₁, hθ₂, hc₂, hθ₃, hc₃, hΓ, hΔ₁, hΔ₂,
       hs, .retxS hB y hy S t Φ => by
-      have hw₁ : (θ₁.at y).idxAlong [] = ι₁ y := hy.elim fun _ hY => hc₁ y _ hY []
+      have hw₁ : (θ₁.at y).idxAlong [] = ι₁ y := hy.elim fun _ hY => hc₁ y _ hY [] (by up_free)
       have hy₁ : ∃ Y, Δ₁.ref (ι₁ y) = some (.VTypeDia Y) :=
         hy.elim fun _ hY => SubE.ref_witness (Subst.okRef_at hθ₁ hY) hw₁
       have hw₂ : (θ₂.at (ι₁ y)).idxAlong [] = ι₂ (ι₁ y) := hy₁.elim fun _ hY => hc₂ _ _ hY []
+          (by up_free)
       have hι : ι₃ y = ι₂ (ι₁ y) := Subst.idx_comp hθ₁ hc₁ hθ₂ hc₂ hc₃ hs hy
       have hw₃ : (θ₃.at y).idxAlong [] = ι₂ (ι₁ y) :=
-        (hy.elim fun _ hY => hc₃ y _ hY []).trans hι
+        (hy.elim fun _ hY => hc₃ y _ hY [] (by up_free)).trans hι
       have hr₁ := (hΔ₁.diaIn (ι₁ y)).root
       have key : ∀ (z : VarSymb) (_hz : z = ι₂ (ι₁ y)) (P : ∃ Y, Δ₂.ref z = some (.VTypeDia Y))
           (hΔz : (Δ₂.diaIn z).SlotsFrom d₂)
@@ -1741,13 +1754,14 @@ theorem WFF.subst_comp {σ : Signature} : {ι₁ ι₂ ι₃ : VarSymb → VarSy
             (Subst.sim_box_comp hθ₁ hθ₂ hc₂ hs) hΔ₁.boxIn _ hΔ₁.boxIn.root hΔ₂.boxIn.root) Φ)
   | ι₁, ι₂, ι₃, Γ, Δ₁, Δ₂, d, d₁, d₂, θ₁, θ₂, θ₃, hθ₁, hc₁, hθ₂, hc₂, hθ₃, hc₃, hΓ, hΔ₁, hΔ₂,
       hs, .linkx hV hF y hy (D := D) t Φ => by
-      have hw₁ : (θ₁.at y).idxAlong [] = ι₁ y := hy.elim fun _ hY => hc₁ y _ hY []
+      have hw₁ : (θ₁.at y).idxAlong [] = ι₁ y := hy.elim fun _ hY => hc₁ y _ hY [] (by up_free)
       have hy₁ : ∃ Y, Δ₁.ref (ι₁ y) = some (.VTypeDia Y) :=
         hy.elim fun _ hY => SubE.ref_witness (Subst.okRef_at hθ₁ hY) hw₁
       have hw₂ : (θ₂.at (ι₁ y)).idxAlong [] = ι₂ (ι₁ y) := hy₁.elim fun _ hY => hc₂ _ _ hY []
+          (by up_free)
       have hι : ι₃ y = ι₂ (ι₁ y) := Subst.idx_comp hθ₁ hc₁ hθ₂ hc₂ hc₃ hs hy
       have hw₃ : (θ₃.at y).idxAlong [] = ι₂ (ι₁ y) :=
-        (hy.elim fun _ hY => hc₃ y _ hY []).trans hι
+        (hy.elim fun _ hY => hc₃ y _ hY [] (by up_free)).trans hι
       have hr₁ := (hΔ₁.diaIn (ι₁ y)).root
       have key : ∀ (z : VarSymb) (_hz : z = ι₂ (ι₁ y)) (P : ∃ Y, Δ₂.ref z = some (.VTypeDia Y))
           (hΔz : (Δ₂.diaIn z).SlotsFrom d₂)

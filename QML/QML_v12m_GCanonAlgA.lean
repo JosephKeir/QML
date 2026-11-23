@@ -33,7 +33,7 @@ theorem term_subst_optIn_mono {ι : VarSymb → VarSymb} {Γ Δ : Ctx} (θ : Sub
     {X : VarType} (hy : Γ.wit y = some X) (hwt : (θ.wit y).isWit = true) {A : VarType}
     {a : Ann A} (b : Term σ Γ A a) :
     Term.subst ι (θ.optIn y (ι y))
-        (Subst.ok_optIn hθ hO hy (hc.wit hO y X hy [] (WitE.lands_nil hwt)) hwt)
+        (Subst.ok_optIn hθ hO hy (hc.wit hO y X hy [] (WitE.lands_nil hwt) (by up_free)) hwt)
         (Subst.coh_optIn hθ hc hO hy hwt) (Term.mono (Ctx.le_optIn Γ y) b) =
       Term.mono (Ctx.le_optIn Δ (ι y)) (Term.subst ι θ hθ hc b) := by
   rw [Term.subst_mono, Term.mono_subst]
@@ -86,7 +86,7 @@ noncomputable def eTrKXA (s : GW hF M₀) (c : ℕ) (hb : GBorn hF M₀ (c :: s.
       (witA hF M₀ (stepW s c hb) x))
     (Subst.ok_dia (okA hwa hM₀ (t := stepW s c hb) ⟨c, rfl⟩ i) (Ctx.exists_keep_dia hF hx)
       ((cohA hwa hM₀ (t := stepW s c hb) ⟨c, rfl⟩ i)
-        (.step x .keep) _ (Ctx.exists_keep_dia hF hx).choose_spec []))
+        (.step x .keep) _ (Ctx.exists_keep_dia hF hx).choose_spec [] (by up_free)))
     (Subst.coh_dia (okA hwa hM₀ (t := stepW s c hb) ⟨c, rfl⟩ i)
       (cohA hwa hM₀ (t := stepW s c hb) ⟨c, rfl⟩ i) (Ctx.exists_keep_dia hF hx))
     (Term.shift (Ctx.shifts_diaIn_keep hF _ x) u)⟩
@@ -157,7 +157,8 @@ theorem pTrXA_applyG {A C : VarType} (g : GFunc σ A C) : ∀ (s t : GW hF M₀)
       have hwx := boxIn_wit_of hwa hx.choose_spec
       have hθ := okA hwa hM₀ ⟨c, h⟩ i
       have hc := cohA hwa hM₀ ⟨c, h⟩ i
-      have hok := Subst.ok_optIn hθ hO hwx (hc.wit hO x _ hwx [] (WitE.lands_nil rfl)) rfl
+      have hok := Subst.ok_optIn hθ hO hwx (hc.wit hO x _ hwx [] (WitE.lands_nil rfl)
+          (by up_free)) rfl
       have hcoh := Subst.coh_optIn hθ hc hO hwx rfl
       exact (sig_subst _ hok hcoh (Canon.applyG_mono g _ u).symm).trans
         (Canon.applyG_subst g _ hok hcoh _).symm
@@ -165,7 +166,7 @@ theorem pTrXA_applyG {A C : VarType} (g : GFunc σ A C) : ∀ (s t : GW hF M₀)
       have hθ := okA hwa hM₀ (t := stepW s c (born_step h)) ⟨c, rfl⟩ i
       have hc := cohA hwa hM₀ (t := stepW s c (born_step h)) ⟨c, rfl⟩ i
       have hw := hc (.step x .keep) _ (Ctx.exists_keep_dia hF hx).choose_spec []
-      have hok := Subst.ok_dia hθ (Ctx.exists_keep_dia hF hx) hw
+      have hok := Subst.ok_dia hθ (Ctx.exists_keep_dia hF hx) (hw (by up_free))
       have hcoh := Subst.coh_dia hθ hc (Ctx.exists_keep_dia hF hx)
       refine (pTrXA_sigma hwa hM₀ _ t (c' :: P) h pathOk_cons _ _
         (witA_ref hM₀ (born_step h) i hx)
@@ -219,7 +220,8 @@ theorem pTrXA_box : ∀ (s t : GW hF M₀) (P : List ℕ) (h : t.1 = nodeOf s.1 
       simp only [pTrXA, pTrA]
       exact (pTrXA_sigma hwa hM₀ _ t (c' :: P) h pathOk_cons _ _
         (witA_ref hM₀ (born_step h) i hx)
-        (congrArg (Sigma.mk _) (subst_dia_shift_mono (hF := hF) _ hθ hc hx hw b))).trans
+        (congrArg (Sigma.mk _) (subst_dia_shift_mono (hF := hF) _ hθ hc hx (hw
+            (by up_free)) b))).trans
         (pTrXA_box _ t (c' :: P) h pathOk_cons _ _ _ _)
 
 end GArrow

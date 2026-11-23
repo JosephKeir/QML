@@ -22907,3 +22907,84 @@ was and the reasons for and against.
     readings along `conv a`;
   - it is part of `StackOT` level by level (`StackOTC`), so `soundness_up` already carries it;
   - `Env.stackOT_boxPush` proves it from `boxPush`'s arrow, and restriction keeps it.
+
+**§12.67, the paper pass on `ret` and `ι.up` (2026-11-23).**
+* *Annotations hold only items.*  An annotation's index (`Ann.dia i`) is always a declared
+  possible-object address of the term's context: an item `u.box` of a `□` view.  A view's
+  witnesses (`◇⁰` names) occur only in witness entries (`WitE`).  So `ret` on terms replaces the
+  entering step (`u.box ↦ u.up back 0`), by a recursion that counts level steps from the end, as
+  `Ann.collapse` does.  On witness entries it appends (`y ↦ y.up back 0`).  The entry kind tells
+  them apart, so terms and witnesses are not the problem.
+* ⚠ *The problem is `Coh`'s "every path".*  `CohL.ty` constrains `ι (v.ext p)` for every declared
+  `v` and every path `p`, including paths with up steps, which no type or annotation contains.
+  In an up view of a `□` view, `K.up` with `K = H.boxIn`, both `w` (a home entry) and
+  `w.box.up back 0` (a back entry) are declared.  So coherence at `w` along `[box, up back 0]`
+  and at `w.box.up back 0` along `[]` constrain the same address.
+  - For `Subst.up θ` these two give `w'.upShift.box.up back 0` and `w'.box.up back 0`, with `w'`
+    the image of `w`.  They differ whenever `w'` contains an up step.
+  - So `Coh ι.up Γ.up (Subst.up θ)` is **unprovable in general for any `ι.up`**: option (ii)
+    cannot be completed as stated.
+* *The fix is option (i)*: `CohL`'s path clauses (`ty`, and `wit` through `Lands`) quantify only
+  over up-free paths.  That is what coherence is for: type paths and annotation paths never
+  contain `up`.  `ι.up` is then simple (unshift, `ι`, shift for home entries; replace or append
+  for back entries).
+  - Cost: about 200 uses of `Coh`'s path clause in about 17 files, which must supply up-freeness
+    of the path.  Most paths are `[]` or come from type and annotation paths.
+  - Statements that quantify over all paths in `Coh`'s style gain the hypothesis too.
+
+**§12.67, the paper check of (iv) and the precedents (2026-11-23; user: "do that paper check. If
+not, can we check to see if we encountered similar issues before").**
+* *(iv), shift inside back entries (`n.upShift.up back 0`)*:
+  - it fixes the renaming case of the example: both descriptions become
+    `w'.upShift.box.up back 0`;
+  - for a term entry, the home entry `w` along `[box, up back 0]` reads its annotation with
+    `Ann.idxAt`, which is junk on an up step, while the back entry gives a real index;
+  - that part could be fixed by T's own device: an `Ann.idxAt` clause
+    `(.box a, .up back 0 :: p) ↦ (a.idxAt p).ret (levels p)`, mirroring
+    `(.box a, .here :: p) ↦ (a.idxAt p).collapse (levels p)`.  The back value is the necessary
+    object's content read at home, as `here` reads it at the current world.
+* ⚠ *But (iv) fails at B1's `ret`, whatever the shifts.*  In `Γ'.boxIn` for an up view
+  `Γ' = K.up`, both `w.box` and `(w.box.up back 0).box` are declared items.  Coherence at the
+  first along `[up back 0, box]` constrains the second's address.  That path is junk in
+  `Γ'.boxIn`: its up step was made by `K.up`, not by anything below `Γ'.boxIn`.  The two images
+  are `(w.upShift.up back 0).up back 0 .box` and `(w.box.up back 0).upShift.up back 0`, and
+  they differ.
+  - An up step's meaning depends on which up view made it.  Appending it to another declared
+    address reinterprets it, so no placement of shifts removes the conflict.
+* **The cause is `Coh`'s quantifier over every path, junk ones included.**
+* **Precedent: §12.57, the witness clause.**  `Subst.Coh.wit` once asked for every path.  At
+  `keep :: q` it tied a kept item's image to the arrow witness's, and a flattened `□`-child sent
+  the two to different roots, so no edge substitution could be coherent.
+  - Decided then (user): restrict the clause to the paths that matter, `WitPath` (`[]` or
+    `.dia :: q`).  Formulas, rules and semantics were unchanged, `WFF.subst` took a weaker
+    hypothesis, and callers were threaded mechanically (about 25 files).
+  - A second, related case: T's `here`/`at` paths relate an address's extension to a derived one,
+    and `Ann.idxAt` has clauses that make coherence consistent along them.  That covers
+    meaningful paths only, not junk.
+* **Conclusion: option (i) in §12.57's style.**
+  - `CohL.ty` quantifies over up-free paths (`Step.UpFree p`, as `WitPath`); `CohL.wit` keeps
+    `Lands`, whose paths are already up-free.
+  - Type and annotation paths never contain `up`, so no consumer loses anything.
+  - (iv) and the `idxAt` clause are not needed.  Back entries stay `n.up back 0`, and `ι.up` is
+    simple.
+  - Cost as estimated: about 200 uses in about 17 files, threaded mechanically.  Most paths are
+    `[]` or come from type and annotation paths, which are up-free by a lemma
+    (`Step.walkTy` / `Ann.idxAt` paths).
+
+**§12.67, decided (user, 2026-11-23): `CohL.ty` is restricted to up-free paths** (`Step.UpFree`),
+as §12.57 restricted the witness clause to `WitPath`.  Back entries stay `n.up back 0`.
+
+**§12.67, the restriction built (2026-11-23, uncommitted).**  Strict build green (60 targets).
+* *`Step.UpFree p`* (`Symbols`), with `nil`, `cons`, `tail`, `head`, `append`,
+  `of_append_left`/`right`, `Step.ne_up_of_isStruct`, and the tactic `up_free` (assumption, `[]`,
+  concrete lists, cons of a non-up step, append, tail; recursive).
+* *`CohL.ty` and `CohL.wit` ask `Step.UpFree p`* (in `wit`, after `Lands`), and so do `coh_of`'s
+  `hvis`/`hwit`.  Plain premises: an autoParam inside a hypothesis's type is eta-expanded and
+  filled wherever the hypothesis is passed as a value, and a `CoeFun` hides it.
+* *Threaded mechanically*:
+  - producers got one more binder;
+  - consumers got `(by up_free)` (fixer scripts driven by the build, with the fixes undone where
+    they misfired);
+  - `Subst.IsRen.ext`/`step` take the up-freeness of their path or step as an autoParam;
+  - lemmas in `coh_of`'s `hvis` shape (`cohTy_pull*`) gained the premise.
+* *Next*: `ι.up` and `Subst.up` on it (3c).

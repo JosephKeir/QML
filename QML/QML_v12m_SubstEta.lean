@@ -237,7 +237,7 @@ theorem Term.subst_eta_tm {σ : Signature} {ι : VarSymb → VarSymb} {Γ Δ : C
       match s with
       | .diatm y hy b =>
           have hwit : ι v = y := by
-            have h := hc v _ hv []
+            have h := hc v _ hv [] (by up_free)
             rw [hs] at h
             exact h.symm
           subst hwit
@@ -337,7 +337,7 @@ theorem Term.subst_eta_renAt {σ : Signature} {ι : VarSymb → VarSymb} {Γ Δ 
         v.inner w.inner (Ctx.ref_inner hv) (Ctx.ref_inner hw) hin)
   | .VTypeDia A, v, w, hv, hw, hs => by
       have hwit : ι v = w := by
-        have h := hc v _ hv []
+        have h := hc v _ hv [] (by up_free)
         rw [hs] at h
         exact h.symm
       subst hwit

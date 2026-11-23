@@ -94,7 +94,7 @@ theorem idS_openedToT {Γ : Ctx} (hle : Γ.Le Δ) : ∀ y X z, Γ.witT y = some 
   exact ⟨X, hle.witT hy, hle.ty _ _ hyd⟩
 
 theorem coh_idS : Coh id Δ (idS σ Δ) :=
-  coh_of ok_idS (fun _ _ _ _ _ => rfl) (fun _ _ _ _ _ _ => rfl) idS_opened
+  coh_of ok_idS (fun _ _ _ _ _ _ => rfl) (fun _ _ _ _ _ _ _ => rfl) idS_opened
     (idS_openedTo (Ctx.Le.refl Δ)) idS_openedT (idS_openedToT (Ctx.Le.refl Δ))
 
 theorem sim_box_idS : Sim Δ.boxIn (idS σ Δ).box (idS σ Δ.boxIn) := by
@@ -163,7 +163,8 @@ theorem ok_idS_le {Γ : Ctx} (hle : Γ.Le Δ) : Ok Γ (idS σ Δ) :=
   ⟨fun v T hlp hv => (Ctx.ref_nonproj Δ hlp).trans (hle v T hv), fun _ y X hy => hle.wit y X hy⟩
 
 theorem coh_idS_le {Γ : Ctx} (hle : Γ.Le Δ) : Coh id Γ (idS σ Δ) :=
-  coh_of (ok_idS_le hle) (fun _ _ _ _ _ => rfl) (fun _ _ _ _ _ _ => rfl) idS_opened
+  coh_of (ok_idS_le hle) (fun _ _ _ _ _ _ => rfl) (fun _ _ _ _ _ _ _ => rfl)
+    idS_opened
     (idS_openedTo hle) idS_openedT (idS_openedToT hle)
 
 theorem Sim.restrict {Γ Δ Δ' : Ctx} {θ θ' : Subst σ Δ'} (h : Sim Δ θ θ')

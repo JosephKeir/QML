@@ -180,7 +180,7 @@ theorem coh_packS [ModalSys.NoFour] (l : List VarType) {Δ : Ctx} {b : VarSymb}
     (hb : Δ.ref b = some (bcT l)) :
     Subst.Coh (packIdx l b) (ctxOf l).boxIn (packS σ Δ l b) := by
   refine Subst.coh_of (ok_packS l hb) ?_
-  intro v T _ hv p
+  intro v T _ hv p _
   obtain ⟨u, rfl, hu⟩ := boxIn_item hv
   change ((packBase l b u.rt).ext (encPath u.path ++ itemTail)).ext p =
     (packBase l b _).ext _

@@ -582,7 +582,8 @@ theorem tr_pathX (hX : CluFlags) (hM₀ : Theory.IsMCS M₀) :
           (edgeDia s (stepW s c (born_step h)) i x (nm (stepW s c (born_step h)) x))
           (ok_edgeDia hM₀ hch i hx (nm_spec hX.five _ x hch.ne_nil))
           (coh_edgeDia hM₀ hch i hx (nm_spec hX.five _ x hch.ne_nil)) _ p q
-          (Subst.shiftCorr_dia_keep hF hθ ⟨X, hxk⟩ (hc _ _ hxk [] |>.trans hidx)) _).symm.trans ?_
+          (Subst.shiftCorr_dia_keep hF hθ ⟨X, hxk⟩ (hc _ _ hxk []
+              (by up_free) |>.trans hidx)) _).symm.trans ?_
         exact sig_shift_cong _ (tr_edgeX_body hX hM₀ hch i hx b)
       refine (pTr_sigma hM₀ _ t (c' :: P) h pathOk_cons _ key).trans ?_
       refine (tr_pathX hX hM₀ (c' :: P) (stepW s c (born_step h)) t h pathOk_cons _ hnx
@@ -676,7 +677,7 @@ theorem tr_edgeXK (hX : CluFlags) (hM₀ : Theory.IsMCS M₀) {s t : GW hF M₀}
         ((eS σ (ctxOfE (glat t (glstg s t i))) (fmapL hF M₀ t.1)).dia (.step x .keep) (wit t x))
         (Subst.ok_dia (ok_eS_kView (gentOk_box hM₀ h i)) (Ctx.exists_keep_dia hF ⟨X, hx⟩)
           ((coh_eS_kView (gentOk_box hM₀ h i))
-            (.step x .keep) _ (Ctx.exists_keep_dia hF ⟨X, hx⟩).choose_spec []))
+            (.step x .keep) _ (Ctx.exists_keep_dia hF ⟨X, hx⟩).choose_spec [] (by up_free)))
         (Subst.coh_dia (ok_eS_kView (gentOk_box hM₀ h i))
           (coh_eS_kView (gentOk_box hM₀ h i)) (Ctx.exists_keep_dia hF ⟨X, hx⟩))
         (Term.shift (Ctx.shifts_diaIn_keep hF _ x) c))⟩ :

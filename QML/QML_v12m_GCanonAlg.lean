@@ -125,7 +125,7 @@ noncomputable def eTrKX (s : GW hF M₀) (c : ℕ) (hb : GBorn hF M₀ (c :: s.1
     (Subst.ok_dia (ok_eS_kView (gentOk_box hM₀ (t := stepW s c hb) ⟨c, rfl⟩ i))
       (Ctx.exists_keep_dia hF hx)
       ((coh_eS_kView (gentOk_box hM₀ (t := stepW s c hb) ⟨c, rfl⟩ i))
-        (.step x .keep) _ (Ctx.exists_keep_dia hF hx).choose_spec []))
+        (.step x .keep) _ (Ctx.exists_keep_dia hF hx).choose_spec [] (by up_free)))
     (Subst.coh_dia (ok_eS_kView (gentOk_box hM₀ (t := stepW s c hb) ⟨c, rfl⟩ i))
       (coh_eS_kView (gentOk_box hM₀ (t := stepW s c hb) ⟨c, rfl⟩ i))
       (Ctx.exists_keep_dia hF hx))
@@ -195,7 +195,7 @@ theorem pTrX_applyG {A C : VarType} (g : GFunc σ A C) : ∀ (s t : GW hF M₀) 
   | s, t, c :: c' :: P, h, i, x, hx, hm, _, u => by
       have hθ := ok_eS_kView (gentOk_box hM₀ (t := stepW s c (born_step h)) ⟨c, rfl⟩ i)
       have hc := coh_eS_kView (gentOk_box hM₀ (t := stepW s c (born_step h)) ⟨c, rfl⟩ i)
-      have hw := hc (.step x .keep) _ (Ctx.exists_keep_dia hF hx).choose_spec []
+      have hw := hc (.step x .keep) _ (Ctx.exists_keep_dia hF hx).choose_spec [] (by up_free)
       have hok := Subst.ok_dia hθ (Ctx.exists_keep_dia hF hx) hw
       have hcoh := Subst.coh_dia hθ hc (Ctx.exists_keep_dia hF hx)
       refine (pTrX_sigma hM₀ _ t (c' :: P) h _ _ (wit_ref hM₀ (born_step h) i hx) hm
@@ -256,7 +256,7 @@ theorem pTrX_box : ∀ (s t : GW hF M₀) (P : List ℕ) (h : t.1 = nodeOf s.1 P
   | s, t, c :: c' :: P, h, _, i, x, hx, hm, _, _, b => by
       have hθ := ok_eS_kView (gentOk_box hM₀ (t := stepW s c (born_step h)) ⟨c, rfl⟩ i)
       have hc := coh_eS_kView (gentOk_box hM₀ (t := stepW s c (born_step h)) ⟨c, rfl⟩ i)
-      have hw := hc (.step x .keep) _ (Ctx.exists_keep_dia hF hx).choose_spec []
+      have hw := hc (.step x .keep) _ (Ctx.exists_keep_dia hF hx).choose_spec [] (by up_free)
       simp only [pTr, pTrX]
       exact (pTrX_sigma hM₀ _ t (c' :: P) h _ _ (wit_ref hM₀ (born_step h) i hx) hm
         (congrArg (Sigma.mk _) (subst_dia_shift_mono (hF := hF) _ hθ hc hx hw b))).trans
@@ -276,12 +276,12 @@ theorem pTrXK_box : ∀ (s t : GW hF M₀) (P : List ℕ) (h : t.1 = nodeOf s.1 
   | _, t, [c], h, i, x, hx, _, _, b => by
       have hθ := ok_eS_kView (gentOk_box hM₀ ⟨c, h⟩ i)
       have hc := coh_eS_kView (gentOk_box hM₀ ⟨c, h⟩ i)
-      have hw := hc (.step x .keep) _ (Ctx.exists_keep_dia hF hx).choose_spec []
+      have hw := hc (.step x .keep) _ (Ctx.exists_keep_dia hF hx).choose_spec [] (by up_free)
       exact congrArg (Sigma.mk _) (subst_dia_shift_mono (hF := hF) _ hθ hc hx hw b)
   | s, t, c :: c' :: P, h, i, x, hx, _, _, b => by
       have hθ := ok_eS_kView (gentOk_box hM₀ (t := stepW s c (born_step h)) ⟨c, rfl⟩ i)
       have hc := coh_eS_kView (gentOk_box hM₀ (t := stepW s c (born_step h)) ⟨c, rfl⟩ i)
-      have hw := hc (.step x .keep) _ (Ctx.exists_keep_dia hF hx).choose_spec []
+      have hw := hc (.step x .keep) _ (Ctx.exists_keep_dia hF hx).choose_spec [] (by up_free)
       simp only [pTrXK, pTrK]
       exact (pTrXK_sigma hM₀ _ t (c' :: P) h _ _ (wit_ref hM₀ (born_step h) i hx)
         (congrArg (Sigma.mk _) (subst_dia_shift_mono (hF := hF) _ hθ hc hx hw b))).trans
@@ -298,7 +298,7 @@ theorem pTrXK_applyG {A C : VarType} (g : GFunc σ A C) : ∀ (s t : GW hF M₀)
   | _, t, [c], h, i, x, hx, _, u => by
       have hθ := ok_eS_kView (gentOk_box hM₀ ⟨c, h⟩ i)
       have hc := coh_eS_kView (gentOk_box hM₀ ⟨c, h⟩ i)
-      have hw := hc (.step x .keep) _ (Ctx.exists_keep_dia hF hx).choose_spec []
+      have hw := hc (.step x .keep) _ (Ctx.exists_keep_dia hF hx).choose_spec [] (by up_free)
       have hok := Subst.ok_dia hθ (Ctx.exists_keep_dia hF hx) hw
       have hcoh := Subst.coh_dia hθ hc (Ctx.exists_keep_dia hF hx)
       exact (sig_subst _ hok hcoh
@@ -307,7 +307,7 @@ theorem pTrXK_applyG {A C : VarType} (g : GFunc σ A C) : ∀ (s t : GW hF M₀)
   | s, t, c :: c' :: P, h, i, x, hx, _, u => by
       have hθ := ok_eS_kView (gentOk_box hM₀ (t := stepW s c (born_step h)) ⟨c, rfl⟩ i)
       have hc := coh_eS_kView (gentOk_box hM₀ (t := stepW s c (born_step h)) ⟨c, rfl⟩ i)
-      have hw := hc (.step x .keep) _ (Ctx.exists_keep_dia hF hx).choose_spec []
+      have hw := hc (.step x .keep) _ (Ctx.exists_keep_dia hF hx).choose_spec [] (by up_free)
       have hok := Subst.ok_dia hθ (Ctx.exists_keep_dia hF hx) hw
       have hcoh := Subst.coh_dia hθ hc (Ctx.exists_keep_dia hF hx)
       refine (pTrXK_sigma hM₀ _ t (c' :: P) h _ _ (wit_ref hM₀ (born_step h) i hx)

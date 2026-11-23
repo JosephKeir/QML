@@ -111,7 +111,7 @@ noncomputable def repIdx (y : VarSymb) : VarSymb :=
 theorem repSubst_coh {d : Root → ℕ} (hd : Γ.LevelDepth d)
     (hat : ∀ u, Γ (.step u .at) = none) :
     Subst.Coh (repIdx env hfin) Γ (repSubst env hfin) := by
-  refine Subst.coh_of (repSubst_ok env hfin) fun v T hl hv p => ?_
+  refine Subst.coh_of (repSubst_ok env hfin) fun v T hl hv p _ => ?_
   have hex : ∃ q : VarSymb × List Step,
       q.1.lastProj = false ∧ (Γ q.1).isSome = true ∧ v.ext p = q.1.ext q.2 :=
     ⟨(v, p), hl, by rw [hv]; rfl, rfl⟩

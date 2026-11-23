@@ -142,7 +142,7 @@ theorem ExistKind.subst_hyp {ι : VarSymb → VarSymb} {Γ Δ : Ctx} (θ : Subst
         rw [Subst.at_renameTm_root]
         rfl
       exact WFF.dia_top_congr ((Subst.coh_renameTm hθ hc hu (.VTypeDia .VTypeOne) hu'.root _ _
-        (Ctx.ref_insert_root Γ (.free u) _) []).symm.trans hidx) _ _
+        (Ctx.ref_insert_root Γ (.free u) _) [] (by up_free)).symm.trans hidx) _ _
   | real hT hS hO A t =>
       rw [show (ExistKind.real hT hS hO A t).hyp u hu = WFF.realHyp hT (.root (.free u))
           (Ctx.ref_insert_root Γ (.free u) (.VTypeDia A)) (Term.weaken hu.root (.VTypeDia A) t)

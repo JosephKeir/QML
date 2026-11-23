@@ -468,6 +468,50 @@ theorem Step.levels_append : ∀ (p q : List Step),
       rw [Step.levels_append p q]
       omega
 
+/-- ⭐**An up-free path**: no `⇑` step.  Types and annotations walk only these, so coherence of a
+    substitution is asked along these only (docs §12.67, as `WitPath` in §12.57). -/
+def Step.UpFree (p : List Step) : Prop := ∀ k i, Step.up k i ∉ p
+
+theorem Step.UpFree.nil : Step.UpFree [] := fun _ _ h => nomatch h
+
+theorem Step.UpFree.cons {s : Step} {p : List Step} (hs : ∀ k i, s ≠ .up k i)
+    (hp : Step.UpFree p) : Step.UpFree (s :: p) := fun k i h => by
+  rcases List.mem_cons.mp h with h | h
+  · exact hs k i h.symm
+  · exact hp k i h
+
+theorem Step.UpFree.tail {s : Step} {p : List Step} (h : Step.UpFree (s :: p)) :
+    Step.UpFree p := fun k i hm => h k i (List.mem_cons_of_mem _ hm)
+
+theorem Step.UpFree.head {s : Step} {p : List Step} (h : Step.UpFree (s :: p)) :
+    ∀ k i, s ≠ .up k i := fun k i e => h k i (e ▸ List.mem_cons_self)
+
+theorem Step.UpFree.append {p q : List Step} (hp : Step.UpFree p) (hq : Step.UpFree q) :
+    Step.UpFree (p ++ q) := fun k i h => by
+  rcases List.mem_append.mp h with h | h
+  · exact hp k i h
+  · exact hq k i h
+
+theorem Step.UpFree.of_append_left {p q : List Step} (h : Step.UpFree (p ++ q)) :
+    Step.UpFree p := fun k i hm => h k i (List.mem_append_left _ hm)
+
+theorem Step.UpFree.of_append_right {p q : List Step} (h : Step.UpFree (p ++ q)) :
+    Step.UpFree q := fun k i hm => h k i (List.mem_append_right _ hm)
+
+theorem Step.ne_up_of_isStruct {s : Step} (hs : s.isStruct = true) : ∀ k i, s ≠ .up k i :=
+  fun _ _ e => by subst e; cases hs
+
+/-- Up-freeness of a path: an assumption, the empty path, or a concrete list of steps. -/
+syntax "up_free" : tactic
+macro_rules | `(tactic| up_free) => `(tactic| first
+  | assumption
+  | exact Step.UpFree.nil
+  | (intro _ _ h; simp at h; done)
+  | exact Step.UpFree.cons (fun _ _ e => nomatch e) (by up_free)
+  | exact Step.UpFree.cons (Step.ne_up_of_isStruct (by assumption)) (by up_free)
+  | exact Step.UpFree.append (by assumption) (by assumption)
+  | exact Step.UpFree.tail (by assumption))
+
 /-! ## Addresses -/
 
 inductive Root where

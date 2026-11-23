@@ -894,14 +894,14 @@ mutual
           (Subst.coh_box hθ hc) θ'.box (Subst.ok_box hθ') (Subst.coh_box hθ' hc')
           (Subst.corr_box hθ hcr) t)
     | _, _, .diatm x hx t => by
-        have hw : (θ.at x).idxAlong [] = ι x := hx.elim fun _ hX => hc x _ hX []
+        have hw : (θ.at x).idxAlong [] = ι x := hx.elim fun _ hX => hc x _ hX [] (by up_free)
         have hwι : ι' (x.collapse k) = (ι x).collapse k := hx.elim fun _ hX => by
-          have h₁ := hc' (x.collapse k) _ (C x _ hX) []
+          have h₁ := hc' (x.collapse k) _ (C x _ hX) [] (by up_free)
           have h₂ := (hcr x _ hX).idx
           rw [SubE.idxAlong_collapse, hw] at h₂
           exact h₁.symm.trans h₂
         have hw' : (θ'.at (x.collapse k)).idxAlong [] = (ι x).collapse k :=
-          hx.elim fun _ hX => (hc' _ _ (C x _ hX) []).trans hwι
+          hx.elim fun _ hX => (hc' _ _ (C x _ hX) [] (by up_free)).trans hwι
         have key : ∀ (y : VarSymb) (_hy : y = (ι x).collapse k)
             (P : ∃ Y, Δ'.ref y = some (.VTypeDia Y))
             (p : Subst.Ok (Γ'.diaIn (x.collapse k)) (θ'.dia (x.collapse k) y))
@@ -1002,14 +1002,14 @@ theorem WFF.collapse_subst : {k : ℕ} → {ι ι' : VarSymb → VarSymb} → {�
         fun _ => Subst.CorrW.box hθ hcr)
   | k, ι, ι', Γ, Γ', Δ, Δ', _, d', C, D, θ, hθ, hc, θ', hθ', hc', hΓ, hΓ', hΔ, hΔ', hcr,
       .dia x hx φ, hcw => by
-      have hw : (θ.at x).idxAlong [] = ι x := hx.elim fun _ hX => hc x _ hX []
+      have hw : (θ.at x).idxAlong [] = ι x := hx.elim fun _ hX => hc x _ hX [] (by up_free)
       have hwι : ι' (x.collapse k) = (ι x).collapse k := hx.elim fun _ hX => by
-        have h₁ := hc' (x.collapse k) _ (C x _ hX) []
+        have h₁ := hc' (x.collapse k) _ (C x _ hX) [] (by up_free)
         have h₂ := (hcr x _ hX).idx
         rw [SubE.idxAlong_collapse, hw] at h₂
         exact h₁.symm.trans h₂
       have hw' : (θ'.at (x.collapse k)).idxAlong [] = (ι x).collapse k :=
-        hx.elim fun _ hX => (hc' _ _ (C x _ hX) []).trans hwι
+        hx.elim fun _ hX => (hc' _ _ (C x _ hX) [] (by up_free)).trans hwι
       have key : ∀ (y : VarSymb) (_hy : y = (ι x).collapse k)
           (P : ∃ Y, Δ'.ref y = some (.VTypeDia Y))
           (p : Subst.Ok (Γ'.diaIn (x.collapse k)) (θ'.dia (x.collapse k) y))
@@ -1031,10 +1031,12 @@ theorem WFF.collapse_subst : {k : ℕ} → {ι ι' : VarSymb → VarSymb} → {�
       obtain ⟨X, hX⟩ := hy
       have hwt : (θ.wit y).isWit = true := ((hcw hO) y X hX hO _ rfl).1
       have hzi : (θ.wit y).idxAlong [] = ι y := hc.wit hO y X hX [] (WitE.lands_nil hwt)
+          (by up_free)
       obtain ⟨Z, hz⟩ := WitE.wit_of (hθ.wit hO y X hX) hwt hzi
       have hyT : Γ'.witT y = some X := (C.wit y X hX).1 rfl
       have hι : ι' y = ι y :=
-        (hc' y _ (Ctx.witT_spec hyT).2.2 []).symm.trans ((hcw hO) y X hX hO (ι y) hzi).2.1
+        (hc' y _ (Ctx.witT_spec hyT).2.2 [] (by up_free)).symm.trans ((hcw hO) y X hX hO
+            (ι y) hzi).2.1
       have key : ∀ (z : VarSymb) (_hz : z = ι y) (P : ∃ Z, Δ'.witT z = some Z)
           (p : Subst.Ok (Γ'.optInT y) (θ'.optInT y z))
           (q : Subst.Coh ι' (Γ'.optInT y) (θ'.optInT y z)) (hΔz : (Δ'.optInT z).SlotsFrom d'),
@@ -1056,10 +1058,12 @@ theorem WFF.collapse_subst : {k : ℕ} → {ι ι' : VarSymb → VarSymb} → {�
       obtain ⟨X, hX⟩ := hy
       have hwt : (θ.wit y).isWit = true := ((hcw hO) y X hX _ rfl).1
       have hzi : (θ.wit y).idxAlong [] = ι y := hc.wit hO y X hX [] (WitE.lands_nil hwt)
+          (by up_free)
       obtain ⟨Z, hz⟩ := WitE.wit_of (hθ.wit hO y X hX) hwt hzi
       have hy' : Γ'.wit (y.collapse k) = some X := (C.wit y X hX).2 k rfl
       have hι : ι' (y.collapse k) = (ι y).collapse k :=
-        (hc'.wit hO _ X hy' [] (WitE.lands_nil ((hcw hO) y X hX (ι y) hzi).2.1)).symm.trans
+        (hc'.wit hO _ X hy' [] (WitE.lands_nil ((hcw hO) y X hX (ι y) hzi).2.1)
+          (by up_free)).symm.trans
           ((hcw hO) y X hX (ι y) hzi).2.2.1
       have key : ∀ (z : VarSymb) (_hz : z = (ι y).collapse k) (P : ∃ Z, Δ'.wit z = some Z)
           (p : Subst.Ok (Γ'.optIn (y.collapse k)) (θ'.optIn (y.collapse k) z))
@@ -1086,11 +1090,11 @@ theorem WFF.collapse_subst : {k : ℕ} → {ι ι' : VarSymb → VarSymb} → {�
       .optx hO .ident y hy φ, hcw => by
       obtain ⟨X, hX⟩ := hy
       obtain ⟨hT, -, hr⟩ := Ctx.witT_spec hX
-      have hzi : (θ.at y).idxAlong [] = ι y := hc y _ hr []
+      have hzi : (θ.at y).idxAlong [] = ι y := hc y _ hr [] (by up_free)
       obtain ⟨Z, hZ₀⟩ := SubE.ref_witness (Subst.okRef_at hθ hr) hzi
       have hz : Δ.witT (ι y) = some Z := Ctx.witT_of hT hO hZ₀
       have hι : ι' (y.collapse k) = (ι y).collapse k := by
-        have h₁ := hc' (y.collapse k) _ (C y _ hr) []
+        have h₁ := hc' (y.collapse k) _ (C y _ hr) [] (by up_free)
         have h₂ := (hcr y _ hr).idx
         rw [SubE.idxAlong_collapse, hzi] at h₂
         exact h₁.symm.trans h₂
@@ -1132,14 +1136,14 @@ theorem WFF.collapse_subst : {k : ℕ} → {ι ι' : VarSymb → VarSymb} → {�
             hΔ'.boxIn.root (hΔ.boxIn.rootFresh le_rfl)) Φ)
   | k, ι, ι', Γ, Γ', Δ, Δ', d, d', C, D, θ, hθ, hc, θ', hθ', hc', hΓ, hΓ', hΔ, hΔ', hcr,
       .retxS hB y hy S t Φ, _ => by
-      have hw : (θ.at y).idxAlong [] = ι y := hy.elim fun _ hY => hc y _ hY []
+      have hw : (θ.at y).idxAlong [] = ι y := hy.elim fun _ hY => hc y _ hY [] (by up_free)
       have hwι : ι' (y.collapse k) = (ι y).collapse k := hy.elim fun _ hY => by
-        have h₁ := hc' (y.collapse k) _ (C y _ hY) []
+        have h₁ := hc' (y.collapse k) _ (C y _ hY) [] (by up_free)
         have h₂ := (hcr y _ hY).idx
         rw [SubE.idxAlong_collapse, hw] at h₂
         exact h₁.symm.trans h₂
       have hw' : (θ'.at (y.collapse k)).idxAlong [] = (ι y).collapse k :=
-        hy.elim fun _ hY => (hc' _ _ (C y _ hY) []).trans hwι
+        hy.elim fun _ hY => (hc' _ _ (C y _ hY) [] (by up_free)).trans hwι
       have hr := (hΔ.diaIn (ι y)).root
       have key : ∀ (z : VarSymb) (_hz : z = (ι y).collapse k)
           (P : ∃ Y, Δ'.ref z = some (.VTypeDia Y)) (hΔz : (Δ'.diaIn z).SlotsFrom d')
@@ -1181,14 +1185,14 @@ theorem WFF.collapse_subst : {k : ℕ} → {ι ι' : VarSymb → VarSymb} → {�
             hΔ'.boxIn.root (hΔ.boxIn.rootFresh le_rfl)) Φ)
   | k, ι, ι', Γ, Γ', Δ, Δ', d, d', C, D, θ, hθ, hc, θ', hθ', hc', hΓ, hΓ', hΔ, hΔ', hcr,
       .linkx hV hF y hy (D := Ds) t Φ, _ => by
-      have hw : (θ.at y).idxAlong [] = ι y := hy.elim fun _ hY => hc y _ hY []
+      have hw : (θ.at y).idxAlong [] = ι y := hy.elim fun _ hY => hc y _ hY [] (by up_free)
       have hwι : ι' (y.collapse k) = (ι y).collapse k := hy.elim fun _ hY => by
-        have h₁ := hc' (y.collapse k) _ (C y _ hY) []
+        have h₁ := hc' (y.collapse k) _ (C y _ hY) [] (by up_free)
         have h₂ := (hcr y _ hY).idx
         rw [SubE.idxAlong_collapse, hw] at h₂
         exact h₁.symm.trans h₂
       have hw' : (θ'.at (y.collapse k)).idxAlong [] = (ι y).collapse k :=
-        hy.elim fun _ hY => (hc' _ _ (C y _ hY) []).trans hwι
+        hy.elim fun _ hY => (hc' _ _ (C y _ hY) [] (by up_free)).trans hwι
       have hr := (hΔ.diaIn (ι y)).root
       have key : ∀ (z : VarSymb) (_hz : z = (ι y).collapse k)
           (P : ∃ Y, Δ'.ref z = some (.VTypeDia Y)) (hΔz : (Δ'.diaIn z).SlotsFrom d')

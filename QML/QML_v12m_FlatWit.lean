@@ -64,12 +64,12 @@ theorem coh_addWS {ι : VarSymb → VarSymb} {Γ Δ Δ' : Ctx} {θ : Subst σ Δ
     Subst.Coh (extIdx ι u v) (Γ.addWit u X) (addWS θ hle u v) := by
   have hcm := Subst.coh_mono hc hle
   refine Subst.coh_of (ok_addWS hθ hle hfr hv) ?_
-    (fun hO y Y hy p hl => ?_)
+    (fun hO y Y hy p hl _ => ?_)
     (fun hO y Y z hy hyd hz => ?_)
     (fun hO y Y z hy hyd hz hwt => ?_)
     (fun y Y _ hy hv _ => (hΓt (Ctx.witT_spec hy).2.1 y Y hv).elim)
     (fun y Y _ hy hv _ => (hΓt (Ctx.witT_spec hy).2.1 y Y hv).elim)
-  · intro w U hlp hw p
+  · intro w U hlp hw p _
     change Γ w = some U at hw
     have hrt : (w.ext p).rt ≠ .free u := by
       rw [VarSymb.ext_rt]
@@ -77,7 +77,7 @@ theorem coh_addWS {ι : VarSymb → VarSymb} {Γ Δ Δ' : Ctx} {θ : Subst σ Δ
     simp only [extIdx]
     rw [if_neg hrt, show (addWS θ hle u v).ty w = (θ.mono hle).ty w from rfl,
       ← Subst.at_nonproj _ hlp]
-    exact hcm.ty w U ((Ctx.ref_nonproj Γ hlp).trans hw) p
+    exact hcm.ty w U ((Ctx.ref_nonproj Γ hlp).trans hw) p (by up_free)
   · rcases addWit_wit_cases hfr hy with ⟨rfl, rfl⟩ | ⟨hne, h⟩
     · rw [addWS_wit_self]
       change (VarSymb.root (.free v)).ext p = extIdx ι u v ((VarSymb.root (.free u)).ext p)
@@ -87,7 +87,7 @@ theorem coh_addWS {ι : VarSymb → VarSymb} {Γ Δ Δ' : Ctx} {θ : Subst σ Δ
     · rw [addWS_wit_ne θ hle hne] at hl ⊢
       simp only [extIdx]
       rw [if_neg (by rw [VarSymb.ext_rt]; exact wit_rt_ne_of_fresh hfr h)]
-      exact hcm.wit hO y Y h p hl
+      exact hcm.wit hO y Y h p hl (by up_free)
   · rcases addWit_wit_cases hfr hy with ⟨rfl, rfl⟩ | ⟨hne, h⟩
     · exact absurd (show Γ (.step (.root (.free u)) .dia) = some Y from hyd)
         (by rw [hfr _ rfl]; exact nofun)

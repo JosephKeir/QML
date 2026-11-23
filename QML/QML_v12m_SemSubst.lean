@@ -609,7 +609,7 @@ theorem termShp_subst [Arrows.RootKeepLaws F Root] {ι : VarSymb → VarSymb}
   | Γ, _, θ, hθ, hc, hnp, _, ρ, j, lw, hj, hwf, _, _, .diatm x hx t => by
       have hx' := hx
       obtain ⟨X, hr⟩ := hx'
-      have hw : (θ.at x).idxAlong [] = ι x := hc x _ hr []
+      have hw : (θ.at x).idxAlong [] = ι x := hc x _ hr [] (by up_free)
       obtain ⟨Y, hr₁⟩ := SubE.ref_witness (Subst.okRef_at hθ hr) hw
       change termShp ρ j (Term.diatm (ι x) _ (Term.subst ι (θ.dia x (ι x))
         (Subst.ok_dia hθ hx hw) (Subst.coh_dia hθ hc hx) t)) = _
@@ -1467,7 +1467,7 @@ mutual
     | _, _, .diatm x hx t => by
         have hx' := hx
         obtain ⟨X, hr⟩ := hx'
-        have hw : (θ.at x).idxAlong [] = ι x := hc x _ hr []
+        have hw : (θ.at x).idxAlong [] = ι x := hc x _ hr [] (by up_free)
         obtain ⟨Y, hr₁⟩ := SubE.ref_witness (Subst.okRef_at hθ hr) hw
         refine M.pos_inj ?_ fun hSh => ?_
         swap

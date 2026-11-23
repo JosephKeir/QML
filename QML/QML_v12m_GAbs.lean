@@ -663,7 +663,7 @@ theorem coh_eS_kView [ModalSys.NoArrowWit] {Γ : Ctx} [Γ.Flat] {k : Option VarS
   refine Subst.coh_of (ok_eS_kView hg hk) ?_ (fun _ y X h => (hw y X h).elim)
     (fun _ y X _ h => (hw y X h).elim) (fun _ y X _ h => (hw y X h).elim)
     (fun y X _ _ h => (kView_noAt _ hk y X h).elim) (fun y X _ _ h => (kView_noAt _ hk y X h).elim)
-  intro v T hl hT p
+  intro v T hl hT p _
   obtain ⟨u, s, rfl, hu, -⟩ := kView_item hT hk
   rw [eS_item g hl, idxAlong_entOf (hg _ T hl hT) p, eIdx_item g hu hl p]
 

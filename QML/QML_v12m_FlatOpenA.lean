@@ -95,12 +95,12 @@ theorem coh_renSW {Γ Γ' : Ctx} {a b : VarSymb} (ha : a.hasLvl = false)
       (renSW σ Γ'.boxIn (atItem (VarSymb.rePre a b)) (VarSymb.rePre a b)) := by
   refine Subst.coh_of (ok_renSW hf (fun v T _ hv => (boxView_item hv).imp fun u h =>
       h.imp fun s h => h.1) hw) ?_
-    (fun _ y X h p _ => (hext y X h p).symm)
+    (fun _ y X h p _ _ => (hext y X h p).symm)
     (fun _ y X _ _ h => absurd h (by rw [boxIn_dia_none]; exact nofun))
     (fun _ y X _ _ h => absurd h (by rw [boxIn_dia_none]; exact nofun))
     (fun y X _ _ h => (Ctx.noTopAt_boxIn _ y X h).elim)
     (fun y X _ _ h => (Ctx.noTopAt_boxIn _ y X h).elim)
-  intro v T _ hv p
+  intro v T _ hv p _
   obtain ⟨u, s, rfl, hs⟩ := boxView_item hv
   have hs' : s.isStruct = false := by rcases hs with rfl | rfl <;> rfl
   change (if s.isStruct then SubE.hide else .ren (atItem (VarSymb.rePre a b) (.step u s))).idxAlong

@@ -105,7 +105,7 @@ theorem WFF.subst_liftedW
         have hy₁ : ∃ Y, (Γ.insert (.free c) (wTy F X)).ref y = some (.VTypeDia Y) :=
           hy.imp fun _ e => (Ctx.le_insert hc.root _).ref e
         have hθy : Subst.Ok ((Γ.insert (.free c) (wTy F X)).diaIn y) (θ.dia y y) :=
-          Subst.ok_dia hθ hy₁ ((hy₁.elim fun _ hY => hc' y _ hY []).trans hιy)
+          Subst.ok_dia hθ hy₁ ((hy₁.elim fun _ hY => hc' y _ hY [] (by up_free)).trans hιy)
         have hcy : Subst.Coh (Subst.singleIdx (.free c)
             (.tm (Term.pair (Term.boxtm b) (Term.diatm x hx bd))))
             ((Γ.insert (.free c) (wTy F X)).diaIn y) (θ.dia y y) := by

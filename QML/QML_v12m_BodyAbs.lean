@@ -101,7 +101,7 @@ theorem coh_bodyAbsA [ModalSys.NoOpt] (hxA : Γ.ref x = some (.VTypeDia A))
   refine coh_of (ok_bodyAbsA hxA hnb) ?_
   have hx0 : x.rt ≠ .bnd 0 :=
     Ctx.ref_rt_ne ((Ctx.NoSlots.slots (Γ := Γ)).rootFresh (le_refl 0)) hxA
-  intro v U hlp hv p
+  intro v U hlp hv p _
   by_cases hvr : v = .root (.bnd 0)
   · subst hvr
     change (VarSymb.step (.root (.bnd 0)) .snd).ext p = _

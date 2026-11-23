@@ -288,7 +288,7 @@ theorem coh_diaAbs (hcA : Γ.ref (.root (.free c)) = some (.VTypeDia A))
     Coh (diaAbsIdx c) (Γ.diaIn (.root (.free c)))
       (diaAbs σ (Γ.boxIn.insert (.bnd 0) A) c) := by
   refine coh_of (ok_diaAbs hcA hfr h₀) ?_
-  intro v T _ hv p
+  intro v T _ hv p _
   rcases diaIn_cases hcA hfr hv with ⟨rfl, rfl⟩ | ⟨hrt, _, hen, _⟩
   · change (if (VarSymb.root (.free c)) = .root (.free c) then SubE.ren (.root (.bnd 0))
       else .hide).idxAlong p = _
@@ -543,16 +543,18 @@ def Subst.IsRen {σ : Signature} (ι : VarSymb → VarSymb) (Γ : Ctx) {Δ : Ctx
 /-- A renaming renames the components of an address too. -/
 theorem Subst.IsRen.ext {σ : Signature} {ι : VarSymb → VarSymb} {Γ Δ : Ctx} {θ : Subst σ Δ}
     (hc : Subst.Coh ι Γ θ) (hren : Subst.IsRen ι Γ θ) {u : VarSymb} {U : VarType}
-    (hu : Γ.ref u = some U) (p : List Step) : ι (u.ext p) = (ι u).ext p := by
-  have h := hc u _ hu p
+    (hu : Γ.ref u = some U) (p : List Step) (hp : Step.UpFree p := by up_free) :
+    ι (u.ext p) = (ι u).ext p := by
+  have h := hc u _ hu p hp
   rw [hren u _ hu] at h
   exact h.symm
 
 /-- A renaming renames each step of an address too. -/
 theorem Subst.IsRen.step {σ : Signature} {ι : VarSymb → VarSymb} {Γ Δ : Ctx} {θ : Subst σ Δ}
     (hc : Subst.Coh ι Γ θ) (hren : Subst.IsRen ι Γ θ) {u : VarSymb} {U : VarType}
-    (hu : Γ.ref u = some U) (s : Step) : ι (.step u s) = .step (ι u) s := by
-  have h := hc u _ hu [s]
+    (hu : Γ.ref u = some U) (s : Step) (hs : ∀ k i, s ≠ .up k i := by intro _ _ e; cases e) :
+    ι (.step u s) = .step (ι u) s := by
+  have h := hc u _ hu [s] (Step.UpFree.cons hs Step.UpFree.nil)
   rw [hren u _ hu] at h
   exact h.symm
 
@@ -573,7 +575,7 @@ theorem Subst.isRen_of {σ : Signature} {ι : VarSymb → VarSymb} {Γ Δ : Ctx}
         | none => rw [hU] at hu'; cases hu'
         | some W =>
             have hstep : ι (.step u s) = .step (ι u) s := by
-              have h := hc u _ hU [s]
+              have h := hc u _ hU [s] (Step.UpFree.cons (Step.ne_up_of_isStruct hs) Step.UpFree.nil)
               rw [ih W hU] at h
               exact h.symm
             change (if s.isStruct then (θ.at u).proj s else _) = _

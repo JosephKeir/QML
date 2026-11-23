@@ -64,7 +64,7 @@ noncomputable def ptrXKC : (s t : GW hF M₀) → (P : List ℕ) → (h : t.1 = 
             (wit t x))
           (Subst.ok_dia (ok_eS_kView (gentOk_box hM₀ ⟨c, h⟩ i)) (Ctx.exists_keep_dia hF hx)
             ((coh_eS_kView (gentOk_box hM₀ ⟨c, h⟩ i))
-              (.step x .keep) _ (Ctx.exists_keep_dia hF hx).choose_spec []))
+              (.step x .keep) _ (Ctx.exists_keep_dia hF hx).choose_spec [] (by up_free)))
           (Subst.coh_dia (ok_eS_kView (gentOk_box hM₀ ⟨c, h⟩ i))
             (coh_eS_kView (gentOk_box hM₀ ⟨c, h⟩ i)) (Ctx.exists_keep_dia hF hx)) (.nil _))
   | s, t, c :: c' :: P, h, i, x, hx =>
@@ -74,7 +74,7 @@ noncomputable def ptrXKC : (s t : GW hF M₀) → (P : List ℕ) → (h : t.1 = 
           (Subst.ok_dia (ok_eS_kView (gentOk_box hM₀ (t := stepW s c (born_step h)) ⟨c, rfl⟩ i))
             (Ctx.exists_keep_dia hF hx)
             ((coh_eS_kView (gentOk_box hM₀ (t := stepW s c (born_step h)) ⟨c, rfl⟩ i))
-              (.step x .keep) _ (Ctx.exists_keep_dia hF hx).choose_spec []))
+              (.step x .keep) _ (Ctx.exists_keep_dia hF hx).choose_spec [] (by up_free)))
           (Subst.coh_dia (ok_eS_kView (gentOk_box hM₀ (t := stepW s c (born_step h)) ⟨c, rfl⟩ i))
             (coh_eS_kView (gentOk_box hM₀ (t := stepW s c (born_step h)) ⟨c, rfl⟩ i))
             (Ctx.exists_keep_dia hF hx))

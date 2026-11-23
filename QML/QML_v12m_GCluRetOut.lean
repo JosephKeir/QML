@@ -101,7 +101,7 @@ theorem WFF.subst_lifted
         have hy₁ : ∃ Y, (Γ.insert (.free c) (.VTypeBox A)).ref y = some (.VTypeDia Y) :=
           hy.imp fun _ e => (Ctx.le_insert hc.root _).ref e
         have hθy : Subst.Ok ((Γ.insert (.free c) (.VTypeBox A)).diaIn y) (θ.dia y y) :=
-          Subst.ok_dia hθ hy₁ ((hy₁.elim fun _ hY => hc' y _ hY []).trans hιy)
+          Subst.ok_dia hθ hy₁ ((hy₁.elim fun _ hY => hc' y _ hY [] (by up_free)).trans hιy)
         have hcy : Subst.Coh (Subst.singleIdx (.free c) (.tm (Term.boxtm b)))
             ((Γ.insert (.free c) (.VTypeBox A)).diaIn y) (θ.dia y y) := by
           have := Subst.coh_dia hθ hc' hy₁

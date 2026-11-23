@@ -100,7 +100,7 @@ theorem coh_setWit {Γ : Ctx} (hle : Γ.Le Δ) {y : VarSymb} {X : VarType} (hy :
     fun {y'} {Y} hyd he' => by
       subst he'
       exact hcf (.step y' .dia) (.inl ⟨Y, (Ctx.ref_nonproj Γ rfl).trans hyd⟩) [] [] rfl
-  refine coh_of (ok_setWit hle hy he) (fun v T hlp hv p => ?_) (fun _ y' Y hy' p hp => ?_)
+  refine coh_of (ok_setWit hle hy he) (fun v T hlp hv p _ => ?_) (fun _ y' Y hy' p hp _ => ?_)
     (fun _ y' Y z _ hyd hz => ?_) (fun _ y' Y z hy' hyd hz _ => ?_)
     (fun y' Y z _ _ hz => ?_) (fun y' Y z hy' hyd hz => ?_)
   · change v.ext p = setWitIdx y e (v.ext p)

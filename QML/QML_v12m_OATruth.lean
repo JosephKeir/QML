@@ -139,7 +139,7 @@ theorem awt_wit_edge (hwa : ModalSys.arrowWit = true) (hM₀ : Theory.IsMCS M₀
   have hwx := boxIn_wit_of hwa hr
   have e : VarSymb.root (.free (fwitL hF M₀ t.1 y)) =
       eIdxW (fmapL hF M₀ t.1) (fwitL hF M₀ t.1) y :=
-    (cohA hwa hM₀ ⟨c, h⟩ i).wit (oaO hwa) y X hwx [] (WitE.lands_nil rfl)
+    (cohA hwa hM₀ ⟨c, h⟩ i).wit (oaO hwa) y X hwx [] (WitE.lands_nil rfl) (by up_free)
   change (ctxOfE (glat t (glstg _ t i))).wit
     (eIdxW (fmapL hF M₀ t.1) (fwitL hF M₀ t.1) y) = some X
   rw [← e]
@@ -231,7 +231,7 @@ theorem oacanon_boxPush_edge (s t : GW hF M₀) (c : ℕ) (h : t.1 = nodeOf s.1 
   rw [oa_posPart_edge s t c h i hR hr]
   have e : VarSymb.root (.free (fwitL hF M₀ t.1 y)) =
       eIdxW (fmapL hF M₀ t.1) (fwitL hF M₀ t.1) y :=
-    (cohA hwa hM₀ ⟨c, h⟩ i).wit (oaO hwa) y X hy [] (WitE.lands_nil rfl)
+    (cohA hwa hM₀ ⟨c, h⟩ i).wit (oaO hwa) y X hy [] (WitE.lands_nil rfl) (by up_free)
   exact oacanonWit_congr e.symm _ _
 
 /-- ⭐**Along a path, the `□` view satisfies a formula exactly when the end satisfies its

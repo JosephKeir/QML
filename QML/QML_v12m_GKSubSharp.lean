@@ -447,7 +447,7 @@ theorem dia {x : VarSymb} {hx : ∃ X, Γ.ref x = some (.VTypeDia X)} {φ : WFF 
     h.inst_of (by simp [WFF.IsAtom])
   cases χ
   case dia y hy χ' =>
-    have hw : (θ.at y).idxAlong [] = ι y := hy.elim fun _ hY => hc y _ hY []
+    have hw : (θ.at y).idxAlong [] = ι y := hy.elim fun _ hY => hc y _ hY [] (by up_free)
     change WFF.dia x hx φ = WFF.dia (ι y) _ (WFF.subst ι (θ.dia y (ι y)) (Subst.ok_dia hθ hy hw)
       (Subst.coh_dia hθ hc hy) (hΓ₁.diaIn y) (hΓ.diaIn (ι y)) χ') at he
     obtain ⟨rfl, he⟩ := WFF.dia.inj he
@@ -493,7 +493,7 @@ theorem dia_keep [Γ.NoSlots] (hF : ModalSys.Four = true) {y : VarSymb}
     h.inst_of (by simp [WFF.IsAtom])
   cases χ
   case dia z hz χ' =>
-    have hw : (θ.at z).idxAlong [] = ι z := hz.elim fun _ hZ => hc z _ hZ []
+    have hw : (θ.at z).idxAlong [] = ι z := hz.elim fun _ hZ => hc z _ hZ [] (by up_free)
     change WFF.dia y hy φ = WFF.dia (ι z) _ (WFF.subst ι (θ.dia z (ι z)) (Subst.ok_dia hθ hz hw)
       (Subst.coh_dia hθ hc hz) (hΓ₁.diaIn z) (hΓ.diaIn (ι z)) χ') at he
     obtain ⟨rfl, he⟩ := WFF.dia.inj he

@@ -163,7 +163,7 @@ theorem sat_ptrXC (hX : CluFlags) : ∀ (s t : GW hF M₀) (P : List ℕ) (h : t
         (wit (stepW s c hb) x) (wit_ref hM₀ hb i hx) hm
       set D₁ := GTr.sub (Subst.dia _ (.step x .keep) (wit (stepW s c hb) x))
         (Subst.ok_dia hθ (Ctx.exists_keep_dia hF hx)
-          (hc (.step x .keep) _ (Ctx.exists_keep_dia hF hx).choose_spec []))
+          (hc (.step x .keep) _ (Ctx.exists_keep_dia hF hx).choose_spec [] (by up_free)))
         (Subst.coh_dia hθ hc (Ctx.exists_keep_dia hF hx))
         (ptrXC hM₀ (stepW s c hb) t (c' :: P) h (glstg s (stepW s c hb) i)
           (wit (stepW s c hb) x) (wit_ref hM₀ hb i hx) hm)
@@ -208,7 +208,7 @@ theorem sat_ptrXKC (hX : CluFlags) : ∀ (s t : GW hF M₀) (P : List ℕ) (h : 
           .keep)
           (wit t x))
         (Subst.ok_dia hθ (Ctx.exists_keep_dia hF hx)
-          (hc (.step x .keep) _ (Ctx.exists_keep_dia hF hx).choose_spec []))
+          (hc (.step x .keep) _ (Ctx.exists_keep_dia hF hx).choose_spec [] (by up_free)))
         (Subst.coh_dia hθ hc (Ctx.exists_keep_dia hF hx)) D
       have hag₁ := cagree_envOf (hM₀ := hM₀) hX D₁ (Ctx.noProjLast_diaIn _ _)
       refine (Model.sat_shift Ctx.NoSlots.slots
@@ -226,7 +226,7 @@ theorem sat_ptrXKC (hX : CluFlags) : ∀ (s t : GW hF M₀) (P : List ℕ) (h : 
       set D₁ := GTr.sub ((eS σ (ctxOfE (glat (stepW s c hb) (glstg s (stepW s c hb) i)))
           (fmapL hF M₀ (c :: s.1))).dia (.step x .keep) (wit (stepW s c hb) x))
         (Subst.ok_dia hθ (Ctx.exists_keep_dia hF hx)
-          (hc (.step x .keep) _ (Ctx.exists_keep_dia hF hx).choose_spec []))
+          (hc (.step x .keep) _ (Ctx.exists_keep_dia hF hx).choose_spec [] (by up_free)))
         (Subst.coh_dia hθ hc (Ctx.exists_keep_dia hF hx))
         ((ptrXKC hM₀ (stepW s c hb) t (c' :: P) h (glstg s (stepW s c hb) i)
           (wit (stepW s c hb) x) (wit_ref hM₀ hb i hx)).comp D)

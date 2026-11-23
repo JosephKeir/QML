@@ -200,7 +200,7 @@ theorem coh_gpullS (hF : ModalSys.Four = true) (l : List Entry) (k : Option VarS
   refine Subst.coh_of (ok_gpullS hF l k X hk) ?_
     (hopenT := fun _ _ _ _ h _ => absurd (ctxOfE_decl h) (by rintro ⟨_, e, -⟩; cases e))
     (hopenToT := fun _ _ _ _ h _ => absurd (ctxOfE_decl h) (by rintro ⟨_, e, -⟩; cases e))
-  intro v T _ hv p
+  intro v T _ hv p _
   obtain ⟨r, rfl, -⟩ := ctxOfE_decl hv
   have e : ((VarSymb.root (.free r)).ext p).rt = .free r := VarSymb.ext_rt _ _
   by_cases hr : r < l.length

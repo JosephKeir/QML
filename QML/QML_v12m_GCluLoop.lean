@@ -146,7 +146,7 @@ theorem tr_loopX (hM₀ : Theory.IsMCS M₀) (hl : GNetSt.LoopOn M₀) (i : ℕ)
   have hOd : Subst.Ok ((ctxOfE (glat (groot hF M₀) i)).boxIn.diaIn (.step x .keep))
       ((eS σ (ctxOfE (glat (groot hF M₀) (lstg hF M₀ i))) (fmapL hF M₀ [])).dia (.step x .keep) x)
           :=
-    Subst.ok_dia hO hk ((hC _ _ hk.choose_spec []).trans hidx)
+    Subst.ok_dia hO hk ((hC _ _ hk.choose_spec [] (by up_free)).trans hidx)
   have hCd : Subst.Coh (eIdx (fmapL hF M₀ []))
       ((ctxOfE (glat (groot hF M₀) i)).boxIn.diaIn (.step x .keep))
       ((eS σ (ctxOfE (glat (groot hF M₀) (lstg hF M₀ i))) (fmapL hF M₀ [])).dia

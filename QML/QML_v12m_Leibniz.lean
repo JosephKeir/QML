@@ -92,7 +92,7 @@ theorem idx_ren {ι : VarSymb → VarSymb} {Γ : Ctx} {θ : Subst σ Δ} (hc : C
     (hid : ∀ v T, Γ.ref v = some T → θ.at v = .ren v) {x : VarSymb}
     (hx : ∃ X, Γ.ref x = some (.VTypeDia X)) : ι x = x := by
   obtain ⟨X, hX⟩ := hx
-  have h₁ : (θ.at x).idxAlong [] = ι x := hc x _ hX []
+  have h₁ : (θ.at x).idxAlong [] = ι x := hc x _ hX [] (by up_free)
   rw [← h₁, hid x _ hX]
   rfl
 
@@ -218,7 +218,7 @@ theorem coh_toFree {ι : VarSymb → VarSymb} {Γ : Ctx} {θ : Subst σ Δ} (hθ
       obtain ⟨hy', hyd', hrt⟩ := hT' hy hyd
       exact openedToT_of_mono (Ctx.le_insert h T) hc hy' hyd' (at_toFree_ne θ T h hrt) hz)
   rotate_left
-  · intro hO y X hy p hp
+  · intro hO y X hy p hp _
     have hrt : y.rt ≠ .bnd d := fun he => by
       change Γ.wit y = some X at hy
       rw [hΓ.wit y d he le_rfl] at hy; cases hy
@@ -226,7 +226,7 @@ theorem coh_toFree {ι : VarSymb → VarSymb} {Γ : Ctx} {θ : Subst σ Δ} (hθ
     change ((θ.wit y).mono (Ctx.le_insert h T)).idxAlong p =
       if (y.ext p).rt = .bnd d then _ else ι (y.ext p)
     rw [WitE.idxAlong_mono, VarSymb.ext_rt, if_neg hrt]
-    exact hc.wit hO y X hy p (by rw [← WitE.lands_mono (Ctx.le_insert h T)]; exact hp)
+    exact hc.wit hO y X hy p (by rw [← WitE.lands_mono (Ctx.le_insert h T)]; exact hp) (by up_free)
   · intro hO y X z hy hyd hz
     change Γ.wit y = some X at hy
     have hne : VarSymb.step y .dia ≠ .root (.bnd d) := fun he => by cases he
@@ -247,7 +247,7 @@ theorem coh_toFree {ι : VarSymb → VarSymb} {Γ : Ctx} {θ : Subst σ Δ} (hθ
     obtain ⟨Z, hZ, hZd⟩ := hc.openedTo hO y X z hy hyd hz (by
       rw [← WitE.isWit_mono (Ctx.le_insert h T)]; exact hwt)
     exact ⟨Z, hZ, (Ctx.le_insert h T).ty _ _ hZd⟩
-  intro v U hlp hv p
+  intro v U hlp hv p _
   by_cases hvr : v = .root (.bnd d)
   · subst hvr
     rw [show θ.toFree d u T h (.root (.bnd d)) = .ren (.root (.free u)) from if_pos rfl]
@@ -262,7 +262,8 @@ theorem coh_toFree {ι : VarSymb → VarSymb} {Γ : Ctx} {θ : Subst σ Δ} (hθ
       rw [hΓ v d he le_rfl] at hv'
       cases hv'
     rw [show θ.toFree d u T h v = (θ v).mono (Ctx.le_insert h T) from if_neg hvr,
-      SubE.idxAlong_mono, ← at_nonproj θ hlp, hc v U ((Ctx.ref_nonproj Γ hlp).trans hv') p]
+      SubE.idxAlong_mono, ← at_nonproj θ hlp, hc v U ((Ctx.ref_nonproj Γ hlp).trans hv') p
+        (by up_free)]
     change ι (v.ext p) = if (v.ext p).rt = .bnd d then _ else ι (v.ext p)
     rw [VarSymb.ext_rt, if_neg hrt]
 

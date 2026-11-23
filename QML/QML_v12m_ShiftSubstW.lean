@@ -162,17 +162,17 @@ theorem coh_atShiftW {Γ Γ' : Ctx} (C : Ctx.Shifts 0 Γ Γ') {Ψ : Subst σ Δ}
     (hwp : ∀ y X, Γ.wit y = some X → Step.levels y.path = 0)
     (hat : ∀ y X, Γ (.step y .at) = some X → False := by noat_triv) :
     Coh (shiftIdxW ι) Γ (atShiftW Ψ) := by
-  refine coh_of (ok_atShiftW C hΨ) (fun v T hlp hv p => ?_) (fun hO y X hy p hp => ?_)
+  refine coh_of (ok_atShiftW C hΨ) (fun v T hlp hv p _ => ?_) (fun hO y X hy p hp _ => ?_)
     (fun hO y X z hy hd hz => ?_) (fun hO y X z hy hd hz hw => ?_)
     (fun y X _ _ h => (hat y X h).elim) (fun y X _ _ h => (hat y X h).elim)
   · change (Ψ.at (v.shift 0)).idxAlong p = _
-    rw [hc _ _ (C v T ((Ctx.ref_nonproj Γ hlp).trans hv)) p]
+    rw [hc _ _ (C v T ((Ctx.ref_nonproj Γ hlp).trans hv)) p (by up_free)]
     unfold shiftIdxW
     rw [VarSymb.ext_path, Step.levels_append, hlv v T hlp hv, if_neg (by omega),
       show 1 + Step.levels p - 1 = 0 + Step.levels p by omega, VarSymb.shift_ext]
   · change (Ψ.wit (y.shiftW 0)).Lands p at hp
     change (Ψ.wit (y.shiftW 0)).idxAlong p = _
-    rw [hc.wit hO _ X (C.wit y X hy) p hp]
+    rw [hc.wit hO _ X (C.wit y X hy) p hp (by up_free)]
     have hl0 := hwp y X hy
     rcases p with _ | ⟨s, k⟩
     · unfold shiftIdxW
@@ -216,18 +216,18 @@ theorem coh_atShiftWL {Γ Γ' : Ctx} (C : Ctx.Shifts 0 Γ Γ') {Ψ : Subst σ Δ
     (hwp : ∀ y X, Γ.wit y = some X → Step.levels y.path + 1 = L y.rt)
     (hat : ∀ y X, Γ (.step y .at) = some X → False) :
     Coh (shiftIdxWL L ι) Γ (atShiftW Ψ) := by
-  refine coh_of (ok_atShiftW C hΨ) (fun v T hlp hv p => ?_) (fun hO y X hy p hp => ?_)
+  refine coh_of (ok_atShiftW C hΨ) (fun v T hlp hv p _ => ?_) (fun hO y X hy p hp _ => ?_)
     (fun hO y X z hy hd hz => ?_) (fun hO y X z hy hd hz hw => ?_)
     (fun y X _ _ h => (hat y X h).elim) (fun y X _ _ h => (hat y X h).elim)
   · change (Ψ.at (v.shift 0)).idxAlong p = _
-    rw [hc _ _ (C v T ((Ctx.ref_nonproj Γ hlp).trans hv)) p]
+    rw [hc _ _ (C v T ((Ctx.ref_nonproj Γ hlp).trans hv)) p (by up_free)]
     have hl := hlv v T hlp hv
     unfold shiftIdxWL
     rw [VarSymb.ext_path, VarSymb.ext_rt, Step.levels_append, hl, if_neg (by omega),
       show L v.rt + Step.levels p - L v.rt = 0 + Step.levels p by omega, VarSymb.shift_ext]
   · change (Ψ.wit (y.shiftW 0)).Lands p at hp
     change (Ψ.wit (y.shiftW 0)).idxAlong p = _
-    rw [hc.wit hO _ X (C.wit y X hy) p hp]
+    rw [hc.wit hO _ X (C.wit y X hy) p hp (by up_free)]
     have hl0 := hwp y X hy
     rcases p with _ | ⟨s, k⟩
     · unfold shiftIdxWL

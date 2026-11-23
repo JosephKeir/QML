@@ -479,7 +479,7 @@ theorem coh_diaAbsA (hxA : Γ.ref x = some (.VTypeDia A))
     (_hO : ModalSys.Opt = false := by opt_off) :
     Coh (VarSymb.absAddr x 0) (Γ.diaIn x) (diaAbsA σ (Γ.boxIn.insert (.bnd 0) A) x) := by
   refine coh_of (ok_diaAbsA hxA hnb h₀) ?_
-  intro v T hlp hv p
+  intro v T hlp hv p _
   rcases diaIn_casesA (σ := σ) hxA hnb hv with ⟨rfl, rfl⟩ | ⟨hbl, hb, hen, _⟩
   · change (if x = x then SubE.ren (.root (.bnd 0)) else .hide).idxAlong p = _
     rw [if_pos rfl, VarSymb.absAddr_dia x 0 p (Nat.zero_le _)]

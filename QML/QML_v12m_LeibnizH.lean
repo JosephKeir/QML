@@ -247,9 +247,9 @@ def Proof.optCaseH {σ : Signature} (hO : ModalSys.Opt = true) {Γ : Ctx} {d : �
     SubstEqHAt hO ι₁ ι₂ hΓ (.optx hO' .arrow y hy ψ) := by
   intro Δ _ θ₁ θ₂ hθ₁ hθ₂ hc₁ hc₂ E hrel
   have hw₁ : (θ₁.wit y).isWit = true → (θ₁.wit y).idxAlong [] = ι₁ y := fun hwt =>
-    hy.elim fun X hX => hc₁.wit hO y X hX [] (WitE.lands_nil hwt)
+    hy.elim fun X hX => hc₁.wit hO y X hX [] (WitE.lands_nil hwt) (by up_free)
   have hw₂ : (θ₂.wit y).isWit = true → (θ₂.wit y).idxAlong [] = ι₂ y := fun hwt =>
-    hy.elim fun X hX => hc₂.wit hO y X hX [] (WitE.lands_nil hwt)
+    hy.elim fun X hX => hc₂.wit hO y X hX [] (WitE.lands_nil hwt) (by up_free)
   have hok₁ : ∀ {z : VarSymb}, (θ₁.wit y).isWit = true → (θ₁.wit y).idxAlong [] = z →
       Subst.Ok (Γ.optIn y) (θ₁.optIn y z) :=
     fun hwt hz => hy.elim fun _ hX => Subst.ok_optIn hθ₁ hO hX hz hwt
@@ -546,8 +546,8 @@ def Proof.optCaseHT {σ : Signature} (hO : ModalSys.Opt = true) {Γ : Ctx} {d : 
   intro Δ _ θ₁ θ₂ hθ₁ hθ₂ hc₁ hc₂ E hrel
   have hT : ModalSys.T = true := hy.elim fun _ hX => (Ctx.witT_spec hX).1
   have hr : ∃ X, Γ.ref y = some (.VTypeDia X) := hy.imp fun _ hX => (Ctx.witT_spec hX).2.2
-  have hw₁ : (θ₁.at y).idxAlong [] = ι₁ y := hr.elim fun _ hX => hc₁ y _ hX []
-  have hw₂ : (θ₂.at y).idxAlong [] = ι₂ y := hr.elim fun _ hX => hc₂ y _ hX []
+  have hw₁ : (θ₁.at y).idxAlong [] = ι₁ y := hr.elim fun _ hX => hc₁ y _ hX [] (by up_free)
+  have hw₂ : (θ₂.at y).idxAlong [] = ι₂ y := hr.elim fun _ hX => hc₂ y _ hX [] (by up_free)
   have hok₁ : ∀ {z : VarSymb}, (θ₁.at y).idxAlong [] = z →
       Subst.Ok (Γ.optInT y) (θ₁.optInT y z) :=
     fun hz => hy.elim fun _ hX => Subst.ok_optInT hθ₁ hX hz
@@ -758,8 +758,8 @@ def Proof.diaCaseH {σ : Signature} (hO : ModalSys.Opt = true) (hk : ModalSys.ke
     (ih : SubstEqHAt hO ι₁ ι₂ (hΓ.diaIn x) ψ) :
     SubstEqHAt hO ι₁ ι₂ hΓ (.dia x hx ψ) := by
   intro Δ _ θ₁ θ₂ hθ₁ hθ₂ hc₁ hc₂ E hrel
-  have hw₁ : (θ₁.at x).idxAlong [] = ι₁ x := hx.elim fun _ hX => hc₁ x _ hX []
-  have hw₂ : (θ₂.at x).idxAlong [] = ι₂ x := hx.elim fun _ hX => hc₂ x _ hX []
+  have hw₁ : (θ₁.at x).idxAlong [] = ι₁ x := hx.elim fun _ hX => hc₁ x _ hX [] (by up_free)
+  have hw₂ : (θ₂.at x).idxAlong [] = ι₂ x := hx.elim fun _ hX => hc₂ x _ hX [] (by up_free)
   have hok₁ : ∀ {z : VarSymb}, (θ₁.at x).idxAlong [] = z → Subst.Ok (Γ.diaIn x) (θ₁.dia x z) :=
     fun hz => Subst.ok_dia hθ₁ hx hz
   have hok₂ : ∀ {z : VarSymb}, (θ₂.at x).idxAlong [] = z → Subst.Ok (Γ.diaIn x) (θ₂.dia x z) :=
@@ -986,8 +986,8 @@ def Proof.diaCaseHT {σ : Signature} (hO : ModalSys.Opt = true) (hk : ModalSys.k
         (SubstEqHAt.mono (Ctx.le_diaIn_optInT hk Γ x) ih))
       (Proof.botCaseH hO _))) (Proof.botCaseH hO hΓ)
   intro Δ _ θ₁ θ₂ hθ₁ hθ₂ hc₁ hc₂ E hrel
-  have hw₁ : (θ₁.at x).idxAlong [] = ι₁ x := hx.elim fun _ hX => hc₁ x _ hX []
-  have hw₂ : (θ₂.at x).idxAlong [] = ι₂ x := hx.elim fun _ hX => hc₂ x _ hX []
+  have hw₁ : (θ₁.at x).idxAlong [] = ι₁ x := hx.elim fun _ hX => hc₁ x _ hX [] (by up_free)
+  have hw₂ : (θ₂.at x).idxAlong [] = ι₂ x := hx.elim fun _ hX => hc₂ x _ hX [] (by up_free)
   have hwu₁ : ∃ Y, Δ.ref (ι₁ x) = some (.VTypeDia Y) :=
     hx.elim fun _ hX => SubE.ref_witness (Subst.okRef_at hθ₁ hX) hw₁
   have hwu₂ : ∃ Y, Δ.ref (ι₂ x) = some (.VTypeDia Y) :=

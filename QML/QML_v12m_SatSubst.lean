@@ -460,7 +460,7 @@ theorem sat_subst : ∀ {ι : VarSymb → VarSymb} {Γ Δ : Ctx} {d d' : ℕ} (�
           (Ctx.noProjLast_boxIn Γ) (env.boxPush w') φ fun _ _ => env.openedT_boxPush w').trans
         (iff_of_eq (congrArg (fun e => M.sat e φ) (substEnv_box θ hθ hnp env w')))
   | ι, Γ, _, _, _, θ, hθ, hc, hΓ, hΔ, hnp, _, env, .dia x hx φ, hop => by
-      have hw : (θ.at x).idxAlong [] = ι x := hx.elim fun _ hX => hc x _ hX []
+      have hw : (θ.at x).idxAlong [] = ι x := hx.elim fun _ hX => hc x _ hX [] (by up_free)
       constructor
       · rintro ⟨Y, hr₁, w', hsat⟩
         obtain ⟨X, hr⟩ := hx
@@ -514,7 +514,7 @@ theorem sat_subst : ∀ {ι : VarSymb → VarSymb} {Γ Δ : Ctx} {d d' : ℕ} (�
             exact hd'.elim
       have hwt : (θ.wit y).isWit = true := Bool.not_eq_false _ ▸ hwt
       rw [WFF.subst_optx_wit _ _ _ _ _ _ hO y _ φ hwt]
-      have hw : (θ.wit y).idxAlong [] = ι y := hc.wit hO y X hX [] (WitE.lands_nil hwt)
+      have hw : (θ.wit y).idxAlong [] = ι y := hc.wit hO y X hX [] (WitE.lands_nil hwt) (by up_free)
       obtain ⟨Z, hZ⟩ := WitE.wit_of (hθ.wit hO y X hX) hwt hw
       have hdom : ((substEnv θ hθ hnp env).wit y X hX).Dom ↔ (env.wit (ι y) Z hZ).Dom := by
         rw [substEnv_wit θ hθ hc hnp env hO hX (hθ.wit hO y X hX)]
@@ -542,7 +542,7 @@ theorem sat_subst : ∀ {ι : VarSymb → VarSymb} {Γ Δ : Ctx} {d d' : ℕ} (�
   | ι, Γ, Δ, _, _, θ, hθ, hc, hΓ, hΔ, hnp, _, env, .optx hO .ident y hy φ, hop => by
       obtain ⟨X, hX⟩ := hy
       obtain ⟨hT, -, hr⟩ := Ctx.witT_spec hX
-      have hw : (θ.at y).idxAlong [] = ι y := hc y _ hr []
+      have hw : (θ.at y).idxAlong [] = ι y := hc y _ hr [] (by up_free)
       obtain ⟨Z, hZ₀⟩ := SubE.ref_witness (Subst.okRef_at hθ hr) hw
       have hZ : Δ.witT (ι y) = some Z := Ctx.witT_of hT hO hZ₀
       have hop' := hop hT hO
@@ -593,7 +593,7 @@ theorem sat_subst : ∀ {ι : VarSymb → VarSymb} {Γ Δ : Ctx} {d d' : ℕ} (�
                 (congrArg (fun en => Env.extend en (.bnd d) e) (substEnv_box θ hθ hnp env a))))))
           (by rw [interp_subst θ hθ hc hnp env t])
   | ι, Γ, _, d, d', θ, hθ, hc, hΓ, hΔ, hnp, _, env, .retxS hB y hy S t Φ, _ => by
-      have hw : (θ.at y).idxAlong [] = ι y := hy.elim fun _ hY => hc y _ hY []
+      have hw : (θ.at y).idxAlong [] = ι y := hy.elim fun _ hY => hc y _ hY [] (by up_free)
       have hr₀ := (hΔ.diaIn (ι y)).root
       constructor
       · rintro ⟨Y, hr₁, a, e, hsat, hr⟩
@@ -645,7 +645,7 @@ theorem sat_subst : ∀ {ι : VarSymb → VarSymb} {Γ Δ : Ctx} {d d' : ℕ} (�
                 _ hΔ.boxIn.root _).trans
               (congrArg (fun en => Env.extend en (.bnd d) _) (substEnv_box θ hθ hnp env a)))))
   | ι, Γ, _, d, d', θ, hθ, hc, hΓ, hΔ, hnp, _, env, .linkx hV hF y hy t Φ, _ => by
-      have hw : (θ.at y).idxAlong [] = ι y := hy.elim fun _ hY => hc y _ hY []
+      have hw : (θ.at y).idxAlong [] = ι y := hy.elim fun _ hY => hc y _ hY [] (by up_free)
       have hr₀ := (hΔ.diaIn (ι y)).root
       constructor
       · rintro ⟨Y, hr₁, a, hsat⟩

@@ -66,12 +66,13 @@ theorem coh_atShift {Γ Γ' : Ctx} (C : Ctx.Shifts 0 Γ Γ') {Ψ : Subst σ Δ}
     (hw : ModalSys.Opt = true → ∀ y X, Γ.wit y = some X → False := by nowit_triv)
     (hat : ∀ y X, Γ (.step y .at) = some X → False := by noat_triv) :
     Coh (fun y => ι (y.shift (Step.levels y.path - 1))) Γ (atShift Ψ) := by
-  refine coh_of (ok_atShift C hΨ hw) (fun v T hlp hv p => ?_)
+  refine coh_of (ok_atShift C hΨ hw) (fun v T hlp hv p _ => ?_)
     (fun hO y X h => (hw hO y X h).elim) (fun hO y X _ h => (hw hO y X h).elim)
     (fun hO y X _ h => (hw hO y X h).elim) (fun y X _ _ h => (hat y X h).elim)
     (fun y X _ _ h => (hat y X h).elim)
   change (Ψ.at (v.shift 0)).idxAlong p = _
-  rw [hc _ _ (C v T ((Ctx.ref_nonproj Γ hlp).trans hv)) p, VarSymb.ext_path, Step.levels_append,
+  rw [hc _ _ (C v T ((Ctx.ref_nonproj Γ hlp).trans hv)) p
+      (by up_free), VarSymb.ext_path, Step.levels_append,
     hlv v T hlp hv, show 1 + Step.levels p - 1 = 0 + Step.levels p by omega, VarSymb.shift_ext]
 
 theorem preShift_atShift (Γ : Ctx) (Ψ : Subst σ Δ) : PreShift 0 Γ Ψ (atShift Ψ) :=
@@ -248,7 +249,7 @@ theorem subst_shift_pullS [ModalSys.NoArrowWit] (hF : ModalSys.Four = true) {l l
       some (.VTypeDia (.VTypeProd Z (itemsTy (boxItems l)))) :=
     Ctx.ref_keep_of' hF hx VarType.keepable_dia
   have hwz : ι (.step x .keep) = z := by
-    have := hcE _ _ hxk []
+    have := hcE _ _ hxk [] (by up_free)
     rw [hent] at this
     exact this.symm
   have C := Ctx.shifts_diaIn_keep hF (ctxOfE l') x
@@ -483,7 +484,7 @@ theorem subst_shift_pullD [ModalSys.NoArrowWit] (hF : ModalSys.Four = true)
   have hxk : (ctxOfE l').boxIn.ref (.step x .keep) = some (.VTypeDia Z) :=
     Ctx.ref_keep_of' hF hx VarType.keepable_dia
   have hwz : ι (.step x .keep) = z := by
-    have := hcE _ _ hxk []
+    have := hcE _ _ hxk [] (by up_free)
     rw [hentx] at this
     exact this.symm
   have C := Ctx.shifts_diaIn_keep hF (ctxOfE l') x

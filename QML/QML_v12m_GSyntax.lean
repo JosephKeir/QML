@@ -177,7 +177,7 @@ theorem coh_itemS {σ : Signature} {Γ Δ : Ctx} {f : VarSymb → VarSymb} (hf :
     (fun y X _ _ h => (hat y X h).elim)
   · obtain ⟨u, s, rfl, _⟩ := hit v T hv hT
     exact ⟨u, s, rfl⟩
-  intro v T hv hT p
+  intro v T hv hT p _
   obtain ⟨u, s, rfl, hu⟩ := hit v T hv hT
   have hs : s.isStruct = false := hv
   change (if s.isStruct then SubE.hide else .ren (f (.step u s))).idxAlong p = _

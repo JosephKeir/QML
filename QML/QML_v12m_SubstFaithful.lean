@@ -123,8 +123,8 @@ theorem idx_eqF {ι ι' : VarSymb → VarSymb} {Γ : Ctx} {θ θ' : Subst σ Δ}
     (hc : Subst.Coh ι Γ θ) (hc' : Subst.Coh ι' Γ θ') (hs : SimF Γ θ θ') {x : VarSymb}
     (hx : ∃ X, Γ.ref x = some (.VTypeDia X)) : ι' x = ι x := by
   obtain ⟨X, hX⟩ := hx
-  have h₁ : (θ.at x).idxAlong [] = ι x := hc x _ hX []
-  have h₂ : (θ'.at x).idxAlong [] = ι' x := hc' x _ hX []
+  have h₁ : (θ.at x).idxAlong [] = ι x := hc x _ hX [] (by up_free)
+  have h₂ : (θ'.at x).idxAlong [] = ι' x := hc' x _ hX [] (by up_free)
   exact h₂.symm.trans ((hs x _ hX rfl).idx.symm.trans h₁)
 
 end Subst
@@ -166,7 +166,7 @@ mutual
         sig_boxtm (Term.subst_congrF θ.box θ'.box (Subst.ok_box hθ) (Subst.ok_box hθ')
           (Subst.coh_box hθ hc) (Subst.coh_box hθ' hc') (Subst.simF_box hs) t)
     | _, _, .diatm x hx t => by
-        have hw : (θ.at x).idxAlong [] = ι x := hx.elim fun _ hX => hc x _ hX []
+        have hw : (θ.at x).idxAlong [] = ι x := hx.elim fun _ hX => hc x _ hX [] (by up_free)
         have key : ∀ (y : VarSymb) (_hy : y = ι x) (P : ∃ Y, Δ.ref y = some (.VTypeDia Y))
             (p : Subst.Ok (Γ.diaIn x) (θ'.dia x y))
             (q : Subst.Coh ι' (Γ.diaIn x) (θ'.dia x y)),

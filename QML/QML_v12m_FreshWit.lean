@@ -84,7 +84,7 @@ theorem coh_fillWit {u : ℕ} {X : VarType} (hu : Δ.RootFresh (.free u)) {e : W
     change Δ.ty _ = some Y at hyd
     rw [hu.ty _ rfl] at hyd
     cases hyd
-  refine coh_of (ok_fillWit hu he) (fun v T hlp hv p => ?_) (fun _ y Y hy p _ => ?_)
+  refine coh_of (ok_fillWit hu he) (fun v T hlp hv p _ => ?_) (fun _ y Y hy p _ _ => ?_)
     (fun _ y Y z hy hyd hz => ?_) (fun _ y Y z hy hyd hz _ => ?_)
     (fun y Y z _ _ hz => ?_) (fun y Y z hy hyd hz => ?_)
   · have hrt : v.rt ≠ .free u := Ctx.ref_rt_ne hu ((Ctx.ref_nonproj Δ hlp).trans hv)
