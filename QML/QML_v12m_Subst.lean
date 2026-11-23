@@ -751,20 +751,68 @@ end SubE
 
 /-! ## Substitutions at a modal level -/
 
-/-- ⭐**A substitution's homes** (`⇑`, docs §12.65), as `Frame.Stack`: for a target entered from a
-    home, the substitution there (its entries and witness entries) and its own homes. -/
+/-- One home level of a substitution: entries and witness entries over that home's target. -/
+structure SubstLevel (σ : Signature) (H : Ctx) where
+  ty : VarSymb → SubE σ H
+  wit : VarSymb → WitE σ H
+
+/-- The identity at a level. -/
+def SubstLevel.id (σ : Signature) (H : Ctx) : SubstLevel σ H :=
+  ⟨fun v => .ren v, fun y => .ren y⟩
+
+/-- ⭐**A substitution's homes above a home `H`** (`⇑`, docs §12.65, §12.67): each level's
+    substitution, or none where that home is not reachable (B1's `ret`), then the home's own
+    homes.  Structural recursion on `H`, as `Frame.StackC`. -/
+def SubstStackC (σ : Signature) : Ctx → Type
+  | ⟨ty, wit, wd, ac, none⟩ => Option (SubstLevel σ ⟨ty, wit, wd, ac, none⟩) × PUnit
+  | ⟨ty, wit, wd, ac, some H'⟩ =>
+      Option (SubstLevel σ ⟨ty, wit, wd, ac, some H'⟩) × SubstStackC σ H'
+termination_by structural H => H
+
+/-- ⭐**A substitution's homes** (`⇑`, docs §12.65, §12.67), indexed by the target's home. -/
 def SubstStack (σ : Signature) : Option Ctx → Type
   | none => PUnit
-  | some ⟨ty, wit, wit_dia, at_coh, home⟩ =>
-      (VarSymb → SubE σ ⟨ty, wit, wit_dia, at_coh, home⟩) ×
-        (VarSymb → WitE σ ⟨ty, wit, wit_dia, at_coh, home⟩) × SubstStack σ home
+  | some H => SubstStackC σ H
 
-/-- Push a home's substitution onto the stack. -/
-def SubstStack.push {σ : Signature} {H : Ctx} (ty : VarSymb → SubE σ H) (wit : VarSymb → WitE σ H)
-    (s : SubstStack σ H.home) : SubstStack σ (some H) := by
-  obtain ⟨_, _, _, _, _⟩ := H
-  unfold SubstStack
-  exact ⟨ty, wit, s⟩
+namespace SubstStack
+
+variable {σ : Signature}
+
+/-- Push a home level (absent where that home is not reachable). -/
+def push {H : Ctx} (l : Option (SubstLevel σ H)) (s : SubstStack σ H.home) :
+    SubstStack σ (some H) := by
+  rcases H with ⟨_, _, _, _, _ | _⟩ <;> exact Prod.mk l s
+
+/-- The top level. -/
+def top {H : Ctx} (s : SubstStack σ (some H)) : Option (SubstLevel σ H) := by
+  rcases H with ⟨_, _, _, _, _ | _⟩ <;> exact Prod.fst s
+
+/-- The rest: the top home's own homes. -/
+def rest {H : Ctx} (s : SubstStack σ (some H)) : SubstStack σ H.home := by
+  rcases H with ⟨_, _, _, _, _ | _⟩ <;> exact Prod.snd s
+
+@[simp] theorem top_push {H : Ctx} (l : Option (SubstLevel σ H)) (s : SubstStack σ H.home) :
+    (push l s).top = l := by
+  rcases H with ⟨_, _, _, _, _ | _⟩ <;> rfl
+
+@[simp] theorem rest_push {H : Ctx} (l : Option (SubstLevel σ H)) (s : SubstStack σ H.home) :
+    (push l s).rest = s := by
+  rcases H with ⟨_, _, _, _, _ | _⟩ <;> rfl
+
+end SubstStack
+
+/-- The identity's homes above a home. -/
+def SubstStackC.id (σ : Signature) : (H : Ctx) → SubstStackC σ H
+  | ⟨_, _, _, _, none⟩ => (some (SubstLevel.id σ _), PUnit.unit)
+  | ⟨_, _, _, _, some H'⟩ => (some (SubstLevel.id σ _), SubstStackC.id σ H')
+termination_by structural H => H
+
+/-- ⭐**The identity's homes**: every level present and the identity.  The homes of a
+    substitution built within one level (`Subst.single`, …), whose source and target share
+    their home. -/
+def SubstStack.id (σ : Signature) : (o : Option Ctx) → SubstStack σ o
+  | none => PUnit.unit
+  | some H => SubstStackC.id σ H
 
 /-- A substitution at some modal level: an entry for every address, and one for every witness
     (branch `wip/in-atom`, docs §12.16). -/
@@ -931,7 +979,8 @@ instance {Γ : Ctx} {θ : Subst σ Δ} :
     CoeFun (Ok Γ θ) (fun _ => ∀ v T, v.lastProj = false → Γ v = some T → (θ v).OkRef T) :=
   ⟨Ok.ty⟩
 
-structure Coh (ι : VarSymb → VarSymb) (Γ : Ctx) (θ : Subst σ Δ) : Prop where
+/-- The coherence clauses at one level (`Coh` adds the homes). -/
+structure CohL (ι : VarSymb → VarSymb) (Γ : Ctx) (θ : Subst σ Δ) : Prop where
   ty : ∀ v T, Γ.ref v = some T → ∀ p, (θ.at v).idxAlong p = ι (v.ext p)
   /-- A witness's image lands where the possible object it stands for does, along the paths
       where the entry has an address (`WitE.Lands`: the witness's own paths, `WitPath`). -/
@@ -959,10 +1008,47 @@ structure Coh (ι : VarSymb → VarSymb) (Γ : Ctx) (θ : Subst σ Δ) : Prop wh
     (θ.at y).idxAlong [] = z → ∃ Z, Δ.witT z = some Z ∧ Δ (.step z .at) = some Z := by
     witT_triv
 
+/-- A home level as a substitution of that home, with the homes above it. -/
+def _root_.V12M.SubstStack.toSubst {H : Ctx} (st : SubstStack σ (some H)) (l : SubstLevel σ H) :
+    Subst σ H where
+  ty := l.ty
+  wit := l.wit
+  home _ := st.rest
+
+/-- ⭐**A substitution's homes fit the source's homes**, from the home `G` up (docs §12.67):
+    where the source has a home the target has one, and where the substitution's level there is
+    present it fits that home (`Ok`, `CohL`, with the same `ι`), and so on up.  An absent level
+    asks nothing more. -/
+def HomesFitC (ι : VarSymb → VarSymb) : (G : Ctx) → (o : Option Ctx) → SubstStack σ o → Prop
+  | ⟨_, _, _, _, _⟩, none, _ => False
+  | ⟨ty, wit, wd, ac, none⟩, some _, st =>
+      match st.top with
+      | none => True
+      | some l => Ok ⟨ty, wit, wd, ac, none⟩ (st.toSubst l) ∧
+          CohL ι ⟨ty, wit, wd, ac, none⟩ (st.toSubst l)
+  | ⟨ty, wit, wd, ac, some G₀⟩, some H', st =>
+      match st.top with
+      | none => True
+      | some l => (Ok ⟨ty, wit, wd, ac, some G₀⟩ (st.toSubst l) ∧
+          CohL ι ⟨ty, wit, wd, ac, some G₀⟩ (st.toSubst l)) ∧ HomesFitC ι G₀ H'.home st.rest
+termination_by structural G => G
+
+/-- ⭐**A substitution's homes fit the source's** (`⇑` in force; docs §12.67). -/
+def HomesFit (ι : VarSymb → VarSymb) (Γ : Ctx) (θ : Subst σ Δ) : Prop :=
+  ∀ hU : ModalSys.upOn = true,
+    match Γ.home with
+    | none => True
+    | some G => HomesFitC ι G Δ.home (θ.home hU)
+
+/-- ⭐**Coherence**: at the substitution's own level (`CohL`) and, with `⇑` in force, at its
+    homes (`HomesFit`, dismissed by default while `⇑` is off). -/
+structure Coh (ι : VarSymb → VarSymb) (Γ : Ctx) (θ : Subst σ Δ) : Prop extends CohL ι Γ θ where
+  home : HomesFit ι Γ θ := by up_triv
+
 instance {ι : VarSymb → VarSymb} {Γ : Ctx} {θ : Subst σ Δ} :
     CoeFun (Coh ι Γ θ) (fun _ => ∀ v T, Γ.ref v = some T → ∀ p,
       (θ.at v).idxAlong p = ι (v.ext p)) :=
-  ⟨Coh.ty⟩
+  ⟨fun h => h.ty⟩
 
 /-- Into `□`: the contents, and each possible object's witness entry (`SubE.toWit`). -/
 def box (θ : Subst σ Δ) : Subst σ Δ.boxIn where
@@ -972,7 +1058,7 @@ def box (θ : Subst σ Δ) : Subst σ Δ.boxIn where
     | .step u .keep => (θ.at u).keepE
     | _ => .hide
   wit y := (θ.at y).toWit
-  home hU := SubstStack.push θ.ty θ.wit (θ.home hU)
+  home hU := SubstStack.push (some ⟨θ.ty, θ.wit⟩) (θ.home hU)
 
 def dia (θ : Subst σ Δ) (x ιx : VarSymb) : Subst σ (Δ.diaIn ιx) where
   ty v :=
@@ -985,7 +1071,7 @@ def dia (θ : Subst σ Δ) (x ιx : VarSymb) : Subst σ (Δ.diaIn ιx) where
     | .step u .keep => (θ.at u).keepE.mono (Ctx.le_boxIn_diaIn Δ ιx)
     | _ => .hide
   wit y := (θ.at y).toWit.mono (Ctx.le_boxIn_diaIn Δ ιx)
-  home hU := SubstStack.push θ.ty θ.wit (θ.home hU)
+  home hU := SubstStack.push (some ⟨θ.ty, θ.wit⟩) (θ.home hU)
 
 /-- Under a binder: the source slot goes to the target slot; everything else is weakened. -/
 def under (θ : Subst σ Δ) (d d' : ℕ) (T : VarType) (h : Δ (.root (.bnd d')) = none) :
@@ -1048,9 +1134,10 @@ theorem coh_of {ι : VarSymb → VarSymb} {Γ : Ctx} {θ : Subst σ Δ} (hθ : O
       witT_triv)
     (hopenToT : ∀ y X z, Γ.witT y = some X → Γ (.step y .at) = some X →
       (θ.at y).idxAlong [] = z → ∃ Z, Δ.witT z = some Z ∧ Δ (.step z .at) = some Z := by
-      witT_triv) :
+      witT_triv)
+    (hhome : HomesFit ι Γ θ := by up_triv) :
     Coh ι Γ θ := by
-  refine ⟨?_, hwit, hopen, hopenTo, hopenT, hopenToT⟩
+  refine ⟨⟨?_, hwit, hopen, hopenTo, hopenT, hopenToT⟩, hhome⟩
   intro v
   induction v with
   | root r => intro T hv p; exact hvis _ _ rfl hv p
@@ -1106,9 +1193,60 @@ theorem ok_box {Γ : Ctx} {θ : Subst σ Δ} (hθ : Ok Γ θ) : Ok Γ.boxIn θ.b
   | .step _ .dia => cases hv
   | .step _ .here => cases hv
 
+/-- `Subst.at` reads only the entries. -/
+theorem at_congr {θ θ' : Subst σ Δ} (hty : θ.ty = θ'.ty) : θ.at = θ'.at := by
+  funext v
+  induction v with
+  | root r => exact congrFun hty _
+  | step v s ih =>
+      change (if s.isStruct then (θ.at v).proj s else θ.ty (.step v s)) =
+        (if s.isStruct then (θ'.at v).proj s else θ'.ty (.step v s))
+      rw [ih, hty]
+
+/-- Coherence at a level reads only the entries, not the homes. -/
+theorem CohL.congr {ι : VarSymb → VarSymb} {Γ : Ctx} {θ θ' : Subst σ Δ} (hty : θ.ty = θ'.ty)
+    (hwit : θ.wit = θ'.wit) (hc : CohL ι Γ θ) : CohL ι Γ θ' := by
+  obtain ⟨t, w, h⟩ := θ
+  obtain ⟨t', w', h'⟩ := θ'
+  simp only at hty hwit
+  subst hty hwit
+  have e := at_congr (θ := ⟨t, w, h⟩) (θ' := ⟨t, w, h'⟩) rfl
+  obtain ⟨c1, c2, c3, c4, c5, c6⟩ := hc
+  refine ⟨fun v T hv p => ?_, c2, c3, c4, fun y X z h1 h2 h3 => ?_, fun y X z h1 h2 h3 => ?_⟩
+  · rw [← e]; exact c1 v T hv p
+  · rw [← e] at h3 ⊢; exact c5 y X z h1 h2 h3
+  · rw [← e] at h3; exact c6 y X z h1 h2 h3
+
+/-- Fitting homes above a pushed level: that level fits, and the homes above it do. -/
+theorem homesFitC_push (ι : VarSymb → VarSymb) {G H' : Ctx} (l : SubstLevel σ H')
+    (st : SubstStack σ H'.home) :
+    HomesFitC ι G (some H') (SubstStack.push (some l) st) ↔
+      (Ok G ((SubstStack.push (some l) st).toSubst l) ∧
+        CohL ι G ((SubstStack.push (some l) st).toSubst l)) ∧
+      (match G.home with
+        | none => True
+        | some G₀ => HomesFitC ι G₀ H'.home st) := by
+  rcases G with ⟨_, _, _, _, _ | _⟩ <;> rcases H' with ⟨_, _, _, _, _ | _⟩
+  · exact ⟨fun h => ⟨h, trivial⟩, fun h => h.1⟩
+  · exact ⟨fun h => ⟨h, trivial⟩, fun h => h.1⟩
+  · exact Iff.rfl
+  · exact Iff.rfl
+
+/-- ⭐Into `□` the substitution itself becomes the home level: its homes fit. -/
+theorem homesFit_box {ι : VarSymb → VarSymb} {Γ : Ctx} {θ : Subst σ Δ} (hθ : Ok Γ θ)
+    (hc : Coh ι Γ θ) : HomesFit ι Γ.boxIn θ.box := fun hU =>
+  (homesFitC_push ι (G := Γ) (H' := Δ) ⟨θ.ty, θ.wit⟩ (θ.home hU)).mpr
+    ⟨⟨⟨hθ.ty, hθ.wit⟩, CohL.congr (θ := θ) rfl rfl hc.toCohL⟩, hc.home hU⟩
+
+theorem homesFit_dia {ι : VarSymb → VarSymb} {Γ : Ctx} {θ : Subst σ Δ} (hθ : Ok Γ θ)
+    (hc : Coh ι Γ θ) (x ιx : VarSymb) : HomesFit ι (Γ.diaIn x) (θ.dia x ιx) := fun hU =>
+  (homesFitC_push ι (G := Γ) (H' := Δ) ⟨θ.ty, θ.wit⟩ (θ.home hU)).mpr
+    ⟨⟨⟨hθ.ty, hθ.wit⟩, CohL.congr (θ := θ) rfl rfl hc.toCohL⟩, hc.home hU⟩
+
 theorem coh_box {ι : VarSymb → VarSymb} {Γ : Ctx} {θ : Subst σ Δ} (hθ : Ok Γ θ)
     (hc : Coh ι Γ θ) : Coh ι Γ.boxIn θ.box := by
-  refine coh_of (ok_box hθ) ?_ ?_ (fun _ _ _ _ _ h => by cases h) (fun _ _ _ _ _ h => by cases h)
+  refine coh_of (ok_box hθ) (hhome := homesFit_box hθ hc) ?_ ?_ (fun _ _ _ _ _ h => by cases h)
+    (fun _ _ _ _ _ h => by cases h)
     (fun _ _ _ _ h => by cases h) (fun _ _ _ _ h => by cases h)
   swap
   · intro _ y X hy p _
@@ -1167,7 +1305,7 @@ theorem coh_dia {ι : VarSymb → VarSymb} {Γ : Ctx} {θ : Subst σ Δ} (hθ : 
   have hw : (θ.at x).idxAlong [] = ι x := by
     obtain ⟨X, hX⟩ := hx
     exact hc x _ hX []
-  refine coh_of (ok_dia hθ hx hw) ?_ ?_ ?_ ?_ ?_ ?_
+  refine coh_of (ok_dia hθ hx hw) (hhome := homesFit_dia hθ hc x (ι x)) ?_ ?_ ?_ ?_ ?_ ?_
   rotate_left
   · intro hO y Y hy p hp
     rw [show (θ.dia x (ι x)).wit y = ((θ.box).wit y).mono (Ctx.le_boxIn_diaIn Δ (ι x)) from rfl,
@@ -1425,7 +1563,7 @@ theorem coh_optIn {ι : VarSymb → VarSymb} {Γ : Ctx} {θ : Subst σ Δ} (hθ 
     (hy : Γ.wit y = some X) (hwt : (θ.wit y).isWit = true) :
     Coh ι (Γ.optIn y) (θ.optIn y (ι y)) := by
   have hw : (θ.wit y).idxAlong [] = ι y := hc.wit hO y X hy [] (WitE.lands_nil hwt)
-  refine coh_of (ok_optIn hθ hO hy hw hwt) ?_ ?_ ?_ ?_
+  refine coh_of (ok_optIn hθ hO hy hw hwt) (hhome := hc.home) ?_ ?_ ?_ ?_
     (fun y' X' z' hy' hyd hz => by
       obtain ⟨hT, hO', -⟩ := Ctx.witT_spec hy'
       have hne : VarSymb.step y' .at ≠ .step y .dia := fun he => by cases he
@@ -1582,7 +1720,8 @@ theorem coh_optVal {ι : VarSymb → VarSymb} {Γ : Ctx} {θ : Subst σ Δ} (hθ
     (hc : Coh ι Γ θ) (hO : ModalSys.Opt = true) {y : VarSymb} {X : VarType}
     (hy : Γ.wit y = some X) (hv : (θ.wit y).isVal = true) :
     Coh ι (Γ.optIn y) (θ.optVal y) := by
-  refine coh_of (ok_optVal hθ hO hy hv) ?_ (fun hO' y' X' hy' p hp => hc.wit hO' y' X' hy' p hp)
+  refine coh_of (ok_optVal hθ hO hy hv) (hhome := hc.home) ?_
+    (fun hO' y' X' hy' p hp => hc.wit hO' y' X' hy' p hp)
     ?_ ?_
     (fun y' X' z' hy' hyd hz => by
       obtain ⟨hT, hO', -⟩ := Ctx.witT_spec hy'
@@ -1688,7 +1827,7 @@ theorem coh_optInT {ι : VarSymb → VarSymb} {Γ : Ctx} {θ : Subst σ Δ} (hθ
     Coh ι (Γ.optInT y) (θ.optInT y (ι y)) := by
   obtain ⟨hT, hO, hr⟩ := Ctx.witT_spec hy
   have hw : (θ.at y).idxAlong [] = ι y := hc y _ hr []
-  refine coh_of (ok_optInT hθ hy hw) ?_ ?_ ?_ ?_
+  refine coh_of (ok_optInT hθ hy hw) (hhome := hc.home) ?_ ?_ ?_ ?_
     (fun y' X' z' hy' hyd hz => by
       by_cases hc' : y' = y
       · subst hc'
@@ -1877,6 +2016,7 @@ variable {σ : Signature} {Δ : Ctx}
 def single (r : Root) (e : SubE σ Δ) : Subst σ Δ where
   ty v := if v = .root r then e else .ren v
   wit y := .ren y
+  home _ := SubstStack.id σ Δ.home
 
 /-- ⭐**No witness entry is an optional value**: every `◇⁰` survives the substitution, so it
     keeps a formula's shape (`WFF.size_subst`).  Found by instance search for the substitutions

@@ -1210,3 +1210,14 @@ x.keep under keepOpt needs collapse 0 ∘ shift 0 = id on terms), then the rest 
   threaded; public soundness a wrapper with up_triv); rules up_K/up_bot/up_neg SOUND for real;
   Proof.subst dismisses (stage 3), kflag/kflagN by noB. STAGE 2 COMPLETE. CAVEAT: sat_subst still
   dismisses ⇑ (substitution rules' soundness at ⇑ formulas waits for stage 3). NEXT: stage 3.
+- 2026-11-23: stage 2 committed 065cedc. §12.67 STAGE 3 PAPER PASS (uncommitted docs): Subst.up
+  (home level shifted + backUp/toBackWit entries, ι.up global); B1's ret has NO home level (escaping
+  ⇑) -> USER CHOSE (a) PARTIAL HOMES (levels Option; closure under subst via composition). 3a BUILT
+  (SubstLevel, SubstStackC/SubstStack with Option levels + id; box/dia push some; single id homes).
+  3b PLAN: home clause = gated field of Coh (LevelFit at present levels); WFF.subst ⇑ case matches
+  top level: present -> recurse with Subst.up, absent -> ⊥ junk (signature unchanged, computable);
+  sat_subst needs "no ⇑ reaches an absent level". NEXT: 3b.
+- 2026-11-23: 3b BUILT (uncommitted, strict green): HomesFitC/HomesFit; Coh = CohL (old 6 fields)
+  extends + home field (up_triv default); coh_of hhome autoParam; real for box/dia (homesFit_box/
+  dia via at_congr, CohL.congr), optIn/optVal/optInT copy; under/restrict/mono/single defaulted
+  (recorded). NEXT: 3c (backUp, toBackWit, Subst.up, ι.up, WFF.subst ⇑ case).

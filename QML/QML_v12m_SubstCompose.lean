@@ -60,10 +60,10 @@ theorem ok_mono {Γ : Ctx} {θ : Subst σ Δ} (hθ : Ok Γ θ) (h : Δ.Le Δ') :
 
 theorem coh_mono {ι : VarSymb → VarSymb} {Γ : Ctx} {θ : Subst σ Δ} (hc : Coh ι Γ θ)
     (h : Δ.Le Δ') : Coh ι Γ (θ.mono h) := by
-  refine ⟨fun v T hv p => ?_, fun hO y X hy p hp => ?_, fun hO y X z hy hyd hz => ?_,
+  refine { toCohL := ⟨fun v T hv p => ?_, fun hO y X hy p hp => ?_, fun hO y X z hy hyd hz => ?_,
     fun hO y X z hy hyd hz hwt => ?_,
     fun y X z hy hyd hz => openedT_of_mono h hc hy hyd (at_mono θ h y) rfl hz,
-    fun y X z hy hyd hz => ?_⟩
+    fun y X z hy hyd hz => ?_⟩ }
   · rw [at_mono, SubE.idxAlong_mono]
     exact hc v T hv p
   · rw [show (θ.mono h).wit y = (θ.wit y).mono h from rfl, WitE.idxAlong_mono]

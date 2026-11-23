@@ -22749,3 +22749,124 @@ Strict build green (60 targets).  Stage 2 is complete.
   semantic lemma with an `up_off` clause (collapse and shift: T and 4, later).
 * *Next:* stage 3 (`Subst.up`, `ret`, `φ°`, `WFF.subst`'s and `sat_subst`'s `⇑` cases, U2 and
   B1).
+
+### 12.67 Stage 3, substitution through `⇑`: the paper pass *(2026-11-23, paper against the code; user: "start on stage 3")*
+
+`WFF.subst ι θ` (target-indexed `Subst σ Δ`, source `Γ` through `Ok`/`Coh`, one global address map
+`ι`) has to cross `⇑`: from `φ : WFF σ Γ.up d` to `WFF σ Δ.up d'`.  Terms contain no `⇑`, so only
+`WFF.subst`/`Rel.subst` meet it.
+
+**1. `Subst.up θ : Subst σ Δ.up`** (source `Γ.up = H↑ ∪ back(Γ)`).
+* *Shifted home entries* `v.upShift ↦` the home substitution's entry at `v`.  That substitution
+  is the top of `θ.home` (over `Δ.home`), moved into `Δ.up` by the term renaming `upShift`
+  (`Term.subst` along `ren ∘ upShift`; no `⇑` inside terms).
+* *Back entries* `n.up back 0 ↦ (θ.at n).backUp`, a new `SubE.backUp : SubE σ Δ → SubE σ Δ.up`:
+  - `ren m ↦ ren (m.up back 0)`;
+  - `tm (boxtm s) ↦ tm (ret s)`, with `ret` the term renaming `Δ.boxIn → Δ.up`
+    (`u.box ↦ u.up back 0`, witness `p ↦ p.up back 0`);
+  - `hide ↦ hide`.
+* *Back witnesses* `x.up back 0 ↦ (θ.at x).toBackWit`, mirroring `SubE.toWit` (which `Subst.box`
+  uses):
+  - `ren w ↦ ren (w.up back 0)`;
+  - `tm (diatm z hz b) ↦ tm (z.up back 0) b'` (the body moved along `ret`);
+  - anything else `↦ hide`.
+* *Its homes*: the rest of `θ.home`.
+* *The address map* `ι.up`: `v'.upShift ↦ (ι v').upShift` and `n.up back 0 ↦ (ι n).up back 0`.
+  `ι` is global (`Subst.box` keeps the same `ι`), so the home level uses the same map.
+
+**2. `Ok`/`Coh` at the homes** (deferred from stage 0).
+* Gated, hereditary clauses, as `Ctx.HomeIncl`: each home level of the source has the level-wise
+  `Ok`/`Coh` against the stack's substitution there, with the same `ι`.
+* `θ.box`/`θ.dia` get the clause from `θ`'s own `Ok`/`Coh`.
+* *Substitutions built from scratch* act within one level (`single`, `renameRoot`, the coercion).
+  They get **identity homes** (`SubstStack.id`), whose clause holds because source and target
+  share their home.
+
+**3. U2's `φ°`** = `WFF.subst` along the renaming `Subst.homeShift` (`v ↦ ren v.upShift`, homes the
+identity).  That is §12.66 item 2.
+
+**4. ⚠ B1's `ret` has no home substitution.**
+* Source `Γ'.boxIn` has home `Γ'`; target `Γ'.up` has home `Γ'.home`.  No substitution sends
+  `Γ'` (the world `v`) to `Γ'.home`: that is the escaping `⇑` of §12.66 item 3.
+* Inside a `□` of `χ`, `ret.box` has `ret` as its home, so a local `⇑` is fine.
+* Options:
+  - **(a) Partial homes.**  A level of a substitution's home stack may be absent (`Option`), and
+    `Ok`'s home clause covers the present levels.  `WFF.subst`'s `⇑` case needs the top level
+    present, or a proof that the formula has no `⇑` at depth 0 (`WFF.UpLocal`: depth counted
+    `□`/`◇_x` +1, `⇑` −1, `◇⁰` 0).  The ordinary case defaults to "present" (an autoParam).
+    `ret` has an absent top level, and B1 asks `χ` to be `UpLocal`, exactly §12.66's
+    condition.  One substitution, one recursion.
+  - **(b) A dedicated recursion `WFF.ret`** (as `collapse`), with its own context relation, that
+    calls `WFF.subst` with `ret.box` under an inner `□`.  It duplicates `WFF.subst`'s
+    `⇑`-free cases and needs its own `sat`/`mono`/`subst` lemmas.
+* **Recommended: (a).**  It is principled: an absent level means "this home is not reachable from
+  here".  It reuses the one substitution machinery, and B1's side condition is the agreed one.
+
+**5. The semantic side** (`sat_subst`'s `⇑` case).
+* `Model.substEnv` (an environment over `Γ` from `θ` and one over `Δ`) needs a stack.  It gets
+  `Stack.subst`: the home levels' substituted environments over the target stack's homes, level
+  by level.
+* Then `sat_subst` through `⇑`, along `Subst.up`, mirrors `sat_up_mono`.
+
+**6. Order and size.**
+* 3a: `SubstStack.id` and the scratch homes.
+* 3b: the `Ok`/`Coh` home clauses.
+* 3c: `backUp`, `toBackWit`, `Subst.up`, `ι.up`, and `WFF.subst`'s `⇑` case.
+* 3d: `substEnv`'s stack and `sat_subst`'s `⇑` case.
+* 3e: `homeShift` and the rule U2 (`up_home`).
+* 3f: partial homes, `ret` and B1 (`B_up`).
+* 3g: `Proof.subst`'s cases for the `⇑` rules, and the derived rules (U3, `B_dia`, `B_box`).
+* Rough size: 3a-3d 1 500-2 500 lines, 3e-3g 1 000-2 000.
+
+**§12.67: decided (user, 2026-11-23): (a), partial homes.**  The user asked first what the problem
+was and the reasons for and against.
+* *Problem*: an escaping `⇑` would have to send statements about the view's world to statements
+  about its home's home.
+* *(a) chosen* because closure under substitution then comes from existing substitution
+  composition (`SubstCompose`).  (b) would need a commutation file of `CollapseSubst` size.  (c),
+  B1 for `⇑`-free `χ` only, was set aside: stage 4's truth lemma may need B1 at a local `⇑`.
+
+**§12.67, the implementation shape (2026-11-23).**
+* *3a built (uncommitted)*:
+  - `SubstLevel` (one level's `ty`/`wit`), with `SubstLevel.id`;
+  - `SubstStackC` (structural on the home `Ctx`, each level an `Option`) and `SubstStack` over
+    it, with `push`, `top`, `rest`, `top_push`, `rest_push`;
+  - `SubstStack.id` (every level present, the identity);
+  - `box`/`dia` push `some ⟨θ.ty, θ.wit⟩`, and `single` has identity homes.
+* *3b plan: the home clause is a gated field of `Coh`*, with an `up_triv` default, as
+  `Coh.openedT` has `witT_triv`.
+  - It asks, at every **present** home level, for `LevelFit ι G l`: `Ok`'s and `Coh`'s level-wise
+    clauses restated for a level, because `Coh` cannot refer to itself.  Absent levels ask
+    nothing, and the source's homes need target homes.
+  - `Ok` stays as it is (it has no `ι`).
+* *`WFF.subst`'s `⇑` case*:
+  - It matches on the top home level of `θ.home`, with `Γ` and `Δ` destructured so that `Γ.up`
+    and `Δ.up` unfold to `upFrom`.
+  - A present level recurses with `Subst.up` (built from that level) and `ι.up`.
+  - An absent level gives `⊥`, a junk value.  `WFF.subst` keeps its signature and stays
+    computable.
+  - `sat_subst`'s `⇑` case asks that no `⇑` reaches an absent level.  That is automatic for
+    substitutions with every level present, and is B1's up-locality for `ret`.
+
+**§12.67, 3a-3b built (2026-11-23, uncommitted).**  Strict build green (60 targets).
+* *3a* as above.
+* *3b, the home clause* (`Subst`):
+  - `SubstStack.toSubst` (a level as a substitution of its home, with the homes above);
+  - `Subst.HomesFitC`, structural on the source's home: target homes exist, and present levels
+    are `Ok` and `CohL`, up the chain;
+  - `Subst.HomesFit`, gated by `upOn`.
+* *`Coh` is now `CohL` (the six level-wise clauses) extended with `home : HomesFit ι Γ θ`*,
+  defaulted by `up_triv`.  `coh_of` takes it as the autoParam `hhome`.
+* *Real home clauses*:
+  - `coh_box` and `coh_dia` push `θ` as a present level: `homesFitC_push`, `homesFit_box`,
+    `homesFit_dia`, with `Subst.at_congr` and `CohL.congr` because a level's entries are `θ`'s
+    but its homes are not definitionally `θ`'s;
+  - `coh_optIn`, `coh_optVal` and `coh_optInT` copy `hc.home`.
+* *Still defaulted (stage 3c, recorded)*:
+  - `coh_under` (its map `shiftSlot` changes `ι`, so the bound slot must also be fresh in the
+    homes);
+  - `Coh.restrict`, `coh_mono`, `coh_single` and the `idRen` coherence in `LeibnizQuant`
+    (they need `HomesFitC` monotone in the source and target homes);
+  - every scratch substitution in the `Opt`-off and canonical-model files (no `⇑` in scope).
+* *Next*: 3c (`backUp`, `toBackWit`, `Subst.up`, `ι.up`, `WFF.subst`'s `⇑` case), with the
+  defaulted home clauses above made real where 3c's lemmas need them.

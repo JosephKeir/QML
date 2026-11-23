@@ -160,8 +160,9 @@ theorem Subst.Ok.restrict {σ : Signature} {Γ Γ' Δ : Ctx} {θ : Subst σ Δ} 
     fun hO y X hy => hθ.wit hO y X (h.wit y X hy)⟩
 
 theorem Subst.Coh.restrict {σ : Signature} {ι : VarSymb → VarSymb} {Γ Γ' Δ : Ctx}
-    {θ : Subst σ Δ} (hc : Subst.Coh ι Γ' θ) (h : Γ.Le Γ') : Subst.Coh ι Γ θ :=
-  ⟨fun v T hv p => hc v T (h.ref hv) p, fun hO y X hy p hp => hc.wit hO y X (h.wit y X hy) p hp,
+    {θ : Subst σ Δ} (hc : Subst.Coh ι Γ' θ) (h : Γ.Le Γ') : Subst.Coh ι Γ θ where
+  toCohL := ⟨fun v T hv p => hc v T (h.ref hv) p,
+    fun hO y X hy p hp => hc.wit hO y X (h.wit y X hy) p hp,
     fun hO y X z hy hyd hz => hc.opened hO y X z (h.wit y X hy) (h _ _ hyd) hz,
     fun hO y X z hy hyd hz => hc.openedTo hO y X z (h.wit y X hy) (h _ _ hyd) hz,
     fun y X z hy hyd hz => hc.openedT y X z (h.witT hy) (h _ _ hyd) hz,

@@ -46,6 +46,10 @@ with `⇑`/B, §12.61-12.62), K5/KD5 and the single-lift flags (`docs/claude-mem
   Constructions that build an environment or substitution from scratch (`Env.empty`,
   `Subst.single`, the function coercion and the like) rely on that default.  At stage 3 they get
   real stacks (the identity substitution's homes), and the defaults go with `upOn_false`.
+* **`Coh`'s home clause defaulted by `up_triv`** (§12.67 3b).  This covers `coh_under`,
+  `Coh.restrict`, `coh_mono`, `coh_single`, `LeibnizQuant`'s `idRen` coherence, and the scratch
+  substitutions of the `Opt`-off and canonical-model files.  Stage 3c makes the core ones real.
+  The rest go when `upOn_false` goes.
 * **The public `soundness` wrapper** (§12.66 stage 2c).  It dismisses `soundness_up`'s hypothesis
   on homes (`HomesNPL`, `StackOT`) by `up_triv`.  When B with `Opt` is admitted, callers at
   contexts with homes go through `soundness_up` (at root contexts the hypothesis is trivial), and
