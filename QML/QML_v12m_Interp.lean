@@ -488,7 +488,8 @@ def sat : {Γ : Ctx} → {d : ℕ} → {w : M.frame.W} → M.Env Γ w → WFF σ
   | Γ, _, _, env, .optx _ .arrow y _ φ =>
       ∃ (X : VarType) (h : Γ.wit y = some X) (hd : (env.wit y X h).Dom),
         sat (env.optPush y h hd) φ
-  | _, _, _, _, .up hU _ _ => by up_off hU
+  /- `⇑φ`: `φ` at the world this view was entered from, in `⇑`'s environment (docs §12.65). -/
+  | _, _, _, env, .up hU hh φ => sat (env.upEnv hU hh) φ
   | Γ, _, _, env, .optx _ .ident y _ φ =>
       ∃ (X : VarType) (h : Γ.witT y = some X) (hd : (env.witT y h).Dom),
         sat (env.optPushT y h hd) φ

@@ -254,6 +254,10 @@ theorem ModalSys.B_of_upOn [ModalSys] (h : ModalSys.upOn = true) : ModalSys.B = 
   simp only [ModalSys.upOn, Bool.and_eq_true] at h
   exact h.1
 
+theorem ModalSys.Opt_of_upOn [ModalSys] (h : ModalSys.upOn = true) : ModalSys.Opt = true := by
+  simp only [ModalSys.upOn, Bool.and_eq_true] at h
+  exact h.2
+
 /-- **For now `⇑` is off everywhere**: `Opt` excludes B (`ModalSys.optStage`).  The inclusions that
     only hold without `⇑` (`Ctx.boxIn_empty_le`, `Ctx.Le.kView_addWit`) use this; when B with
     `Opt` is admitted (§12.65, stage 4) they take `upOn = false` as a hypothesis instead. -/
@@ -272,6 +276,9 @@ theorem ModalSys.upOn_ne_of_noOpt [ModalSys] (hO : ModalSys.Opt = false) :
 macro "up_off" h:term : tactic => `(tactic| first
   | exact absurd $h (by rw [ModalSys.upOn_false]; decide)
   | exact absurd $h (ModalSys.upOn_ne_of_noOpt (by opt_off)))
+
+/-- A clause gated by `⇑` with nothing to check while it is off (`up_off`). -/
+macro "up_triv" : tactic => `(tactic| (intro hU; up_off hU))
 
 theorem ModalSys.keepOpt_flags [ModalSys] (hk : ModalSys.keepOpt = true) :
     ModalSys.keepOnly = true ∧ ModalSys.Opt = true := by
@@ -2430,6 +2437,40 @@ def up (Γ : Ctx) : Ctx := Γ.upFrom (Γ.home.getD Ctx.empty)
 
 theorem up_home (Γ : Ctx) : Γ.up.home = (Γ.home.getD Ctx.empty).home := rfl
 
+theorem upFrom_ty (Γ H : Ctx) (v : VarSymb) :
+    Γ.upFrom H v = match v.backOf with
+      | some n => Γ.backTy n
+      | none => v.upUnshift.bind H.ty := rfl
+
+theorem upFrom_wit (Γ H : Ctx) (v : VarSymb) :
+    (Γ.upFrom H).wit v = match v.backOf with
+      | some n => Γ.backWit n
+      | none => v.upUnshift.bind H.wit := rfl
+
+/-- A back value's type: `n : □A` is reachable, under B. -/
+theorem backTy_ref {Γ : Ctx} {n : VarSymb} {A : VarType} (h : Γ.backTy n = some A) :
+    ModalSys.B = true ∧ Γ.ref n = some (.VTypeBox A) := by
+  unfold backTy at h
+  split_ifs at h with hB
+  refine ⟨hB, ?_⟩
+  split at h
+  · rename_i B hn
+    cases h
+    exact hn
+  · cases h
+
+/-- A back witness's content type: `x : ◇X` is reachable, under B with `Opt`. -/
+theorem backWit_ref {Γ : Ctx} {x : VarSymb} {X : VarType} (h : Γ.backWit x = some X) :
+    (ModalSys.B = true ∧ ModalSys.Opt = true) ∧ Γ.ref x = some (.VTypeDia X) := by
+  unfold backWit at h
+  split_ifs at h with hB
+  refine ⟨hB, ?_⟩
+  split at h
+  · rename_i B hn
+    cases h
+    exact hn
+  · cases h
+
 /-- The home's declarations, one level out. -/
 theorem upFrom_upShift (Γ H : Ctx) (v : VarSymb) : Γ.upFrom H v.upShift = H v := by
   change (match v.upShift.backOf with
@@ -2474,6 +2515,77 @@ theorem upFrom_cases {Γ H : Ctx} {v : VarSymb} {T : VarType} (h : Γ.upFrom H v
       | some v' =>
           rw [hu, Option.bind_some] at h
           exact ⟨v', VarSymb.eq_upShift_of_upUnshift hu, h⟩
+
+theorem _root_.V12M.VarSymb.eq_of_backOf {v n : VarSymb} (h : v.backOf = some n) :
+    v = .step n (.up .back 0) := by
+  match v, h with
+  | .step _ (.up .back 0), rfl => rfl
+
+/-- A back value stays one in a larger context. -/
+theorem Le.backTy {Γ Γ' : Ctx} (h : Γ.Le Γ') {n : VarSymb} {A : VarType}
+    (hn : Γ.backTy n = some A) : Γ'.backTy n = some A := by
+  obtain ⟨hB, hr⟩ := backTy_ref hn
+  simp [Ctx.backTy, hB, h.ref hr]
+
+/-- A back witness stays one in a larger context. -/
+theorem Le.backWit {Γ Γ' : Ctx} (h : Γ.Le Γ') {x : VarSymb} {X : VarType}
+    (hx : Γ.backWit x = some X) : Γ'.backWit x = some X := by
+  obtain ⟨hB, hr⟩ := backWit_ref hx
+  simp [Ctx.backWit, hB.1, hB.2, h.ref hr]
+
+/-- ⭐**`⇑`'s views of included contexts are included**, when the homes are (level by level). -/
+theorem Le.upFrom {Γ Γ' H H' : Ctx} (h : Γ.Le Γ') (hH : HomeIncl H (some H')) :
+    (Γ.upFrom H).Le (Γ'.upFrom H') := by
+  obtain ⟨hty, hwit, hrel⟩ := HomeIncl.some_iff.mp hH
+  refine ⟨fun v T hv => ?_, fun y X hy => ?_, fun _ => hrel⟩
+  · rcases upFrom_cases hv with ⟨v', rfl, hv'⟩ | ⟨n, rfl, hn⟩
+    · rw [upFrom_upShift]; exact hty v' T hv'
+    · exact h.backTy hn
+  · rw [upFrom_wit] at hy ⊢
+    cases hb : y.backOf with
+    | some x =>
+        rw [hb] at hy
+        exact h.backWit hy
+    | none =>
+        rw [hb] at hy
+        cases hu : y.upUnshift with
+        | none => rw [hu] at hy; cases hy
+        | some y' =>
+            rw [hu] at hy
+            exact hwit y' X hy
+
+/-- An included context has a home where the smaller one has, with `⇑` in force. -/
+theorem Le.home_some {Γ Γ' : Ctx} (h : Γ.Le Γ') (hU : ModalSys.upOn = true) {H : Ctx}
+    (hH : Γ.home = some H) : ∃ H', Γ'.home = some H' ∧ HomeIncl H (some H') := by
+  have hr := h.home hU
+  unfold HomeRel at hr
+  rw [hH] at hr
+  cases hH' : Γ'.home with
+  | none => rw [hH'] at hr; exact (HomeIncl.none_false _ hr).elim
+  | some H' => rw [hH'] at hr; exact ⟨H', rfl, hr⟩
+
+theorem Le.home_isSome {Γ Γ' : Ctx} (h : Γ.Le Γ') (hU : ModalSys.upOn = true)
+    (hh : Γ.home.isSome = true) : Γ'.home.isSome = true := by
+  obtain ⟨H, hH⟩ := Option.isSome_iff_exists.mp hh
+  obtain ⟨H', hH', -⟩ := h.home_some hU hH
+  rw [hH']; rfl
+
+/-- The empty context's declarations are in every home. -/
+theorem HomeIncl.empty (H' : Ctx) : HomeIncl Ctx.empty (some H') := by
+  refine HomeIncl.some_iff.mpr ⟨fun _ _ h => ?_, fun _ _ h => ?_, ?_⟩
+  · cases h
+  · cases h
+  · trivial
+
+/-- ⭐**Weakening passes through `⇑`**: included contexts have included up views. -/
+theorem Le.up {Γ Γ' : Ctx} (h : Γ.Le Γ') (hU : ModalSys.upOn = true) : Γ.up.Le Γ'.up := by
+  unfold Ctx.up
+  cases hH : Γ.home with
+  | none => exact h.upFrom (HomeIncl.empty _)
+  | some H =>
+      obtain ⟨H', hH', hi⟩ := h.home_some hU hH
+      rw [hH']
+      exact h.upFrom hi
 
 end Ctx
 

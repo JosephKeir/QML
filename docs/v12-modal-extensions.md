@@ -22674,3 +22674,50 @@ the only one that needs a home-is-home rule:
   - `φ°` and `ret` as substitutions, with the up-local predicate;
   - U2 and B1 with soundness, the derived rules, and closure under substitution.
 * Stages 4-5 are unchanged.
+
+**§12.66, stage 2 parts a-b built (2026-11-23, uncommitted; user: "start stage 2").**  The `⇑`
+semantics is real (no `up_off`, no `upOn_false`) through `sat` and weakening.
+* *The stack, rebuilt* (`Env`):
+  - `Frame.HomeData` (world, objects, witnesses, `opened`, B's `back`/`backPos`);
+  - `Frame.StackC` by structural recursion on the home `Ctx`, so it unfolds by definition
+    (structural recursion on `Option Ctx` is refused: no `brecOn`), and `Frame.Stack` over it;
+  - the API `push`, `top`, `rest`, `top_push`;
+  - `HomeData.restrict` and `Stack.restrict` along `Ctx.HomeIncl` (what weakening does to homes),
+    with `restrict_eta`, `restrict_push`, `push_congr`, `HomeData.mk_congr`.
+* *`⇑`'s environment*:
+  - `Env.upVal`/`Env.upWit` (back entries through `HomeData.back`/`backPos`, shifted ones through
+    the home), with `_shift` and `_back` lemmas;
+  - `Env.upEnvOf` (its `opened` from the home's), `Env.upPair`, `Env.upAt`, `Env.upWorld`,
+    `Env.upEnv`;
+  - in `Symbols`: `upFrom_ty`/`upFrom_wit`, `backTy_ref`/`backWit_ref`, `Le.upFrom`, `Le.up`,
+    `Le.home_some`/`home_isSome`, `HomeIncl.empty`, `ModalSys.Opt_of_upOn`, the tactic
+    `up_triv`.
+* *The truth clause* (`Interp`): `sat env (⇑φ) := sat (env.upEnv hU hh) φ`.
+* *Weakening*: `WFF.mono`'s `⇑` clause is real (`Le.up`).
+* *`sat_mono` is real through `⇑`* (`SemLemmas`).
+  - New hypothesis `Env.UpAgree` (stacks agree: the smaller is the larger restricted), defaulted
+    by `up_triv` for outside callers.
+  - Every recursive call inside `sat_mono` passes it explicitly: `extend_upAgree`,
+    `boxPush_upAgree`, `diaPush_upAgree`, `optPush_upAgree`, `optPushT_upAgree`.
+  - The `⇑` case is `sat_up_mono`, via `upEnvOf_agree`/`upEnvOf_witAgree` and
+    `sat_sigma_congr`.
+* *Soundness's invariants under `⇑`* (new file `QML_v12m_SemUp`, not yet imported):
+  - `Ctx.upFrom_ref_upShift`, `noProjLast_upFrom`;
+  - the hereditary `Ctx.HomeNPL`/`HomesNPL` and `Model.StackOT` (every home on the stack
+    respects its identity contents);
+  - `Frame.HomeData.toEnv`, `Env.upEnvOf_ref_upShift`, `Env.upEnvOf_openedT`.
+* *Found:*
+  - `Γ.up` is not `Tame`: `LevelDepth` gives a root one level count, and back entries are two
+    levels off the home's.  This is §12.65 item 5 again (`up` counted as a step down).
+  - All of soundness's uses of `Tame` are `Opt`-off rules (`here*`, strong B's `back*`).  So
+    soundness can ask for `Tame` only when `⇑` is off.
+  - `NoProjLast` and `OpenedT` are needed everywhere, so they become hereditary along the homes
+    (`HomesNPL`, `StackOT`).
+* *Remaining in stage 2 (part c)*:
+  - `soundness_up`: `Tame` gated by `upOn = false`, and the hypothesis
+    `∀ hU, HomesNPL ∧ StackOT (env.up hU)` threaded through every case.  The public `soundness`
+    stays as a wrapper.
+  - `Env.restrict` gets a real stack (`Stack.restrict`), with `StackOT` preserved by
+    restriction, and `pair_elim`'s environment accordingly.
+  - The rules `up_K`, `up_bot` and `up_neg`, sound, with `up_off` dismissals in the other
+    `Proof` recursions.

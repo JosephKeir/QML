@@ -1198,3 +1198,10 @@ x.keep under keepOpt needs collapse 0 ∘ shift 0 = id on terms), then the rest 
   so U2 and B1 MOVE TO STAGE 3; B1 □χ ⊢ ⇑ret(χ) only for UP-LOCAL χ (an escaping ⇑ reads v, not
   expressible at w without ⇓); B_dia/B_box derived; stage 2 = upEnv, sat, mono, U1 (up_K, up_bot,
   up_neg). User AGREED reorder + up-local (2026-11-23); stage 2 started.
+- 2026-11-23: §12.66 committed 8c6117b. STAGE 2 PARTS a-b BUILT (uncommitted, strict green 60):
+  HomeData + StackC (structural on Ctx) + Stack API/restrict; Env.upEnv; sat clause for ⇑; Le.up,
+  WFF.mono real; sat_mono REAL through ⇑ (UpAgree hyp, all recursive calls pass it, sat_up_mono);
+  new QML_v12m_SemUp (HomesNPL, StackOT, upEnvOf_ref_upShift, upEnvOf_openedT; not yet imported).
+  FOUND: Γ.up not Tame (levels count up as down, item 5); Tame only for Opt-off rules -> gate by
+  upOn=false. NEXT part c: soundness_up (hup threading), Env.restrict real stack, rules up_K/up_bot/
+  up_neg + soundness + dismissals.

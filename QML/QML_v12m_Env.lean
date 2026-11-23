@@ -41,28 +41,131 @@ theorem Ctx.diaIn_step_at {Γ : Ctx} {x u : VarSymb} {X T : VarType}
 macro_rules | `(tactic| opened_triv) => `(tactic| (intro _ _ h _; cases h))
 macro_rules | `(tactic| opened_triv) => `(tactic| (intro _ _ _ h; cases h))
 
-/-- ⭐**The stack of homes** (`⇑`, docs §12.65): for a context entered from a home, the home's
-    world, its environment's objects and witnesses, what B reads along the way home (the values at
-    home of this world's necessary objects, and its possible objects' contents there), and the
-    home's own stack.  Indexed by the home, so it passes through every home-copying operation. -/
+/-- ⭐**A home's data** (`⇑`, docs §12.65): the world a context was entered from (`w₀`), that
+    world's environment (its objects and witnesses, respecting its opened witnesses as
+    `Frame.Env.opened`), and what B reads along the way home: the values there of this world's
+    necessary objects (`back`) and its possible objects' contents there (`backPos`). -/
+structure Frame.HomeData {σ : Signature} (F : Frame.{u, v} σ) (H : Ctx) (w : F.W) : Type u where
+  w₀ : F.W
+  val : ∀ v T, H v = some T → F.Dom T w₀
+  wit : ∀ y X, H.wit y = some X → Part (F.Dom X w₀)
+  opened : ∀ z Z (hz : H.wit z = some Z) (hv : H (.step z .dia) = some Z),
+    ∃ hd : (wit z Z hz).Dom, val (.step z .dia) Z hv = (wit z Z hz).get hd
+  back : ∀ {A : VarType}, F.Dom (.VTypeBox A) w → F.Dom A w₀
+  backPos : ∀ {X : VarType}, F.Dom (.VTypeDia X) w → Part (F.Dom X w₀)
+
+/-- ⭐**The stack of homes above a home `H`** (`⇑`, docs §12.65): `H`'s data, then its own home's
+    stack.  Structural recursion on `H`, reaching its home through `some`, so it unfolds by
+    definition on a known context. -/
+def Frame.StackC {σ : Signature} (F : Frame.{u, v} σ) : (H : Ctx) → F.W → Type u
+  | ⟨ty, wit, wd, ac, none⟩, w => (_ : F.HomeData ⟨ty, wit, wd, ac, none⟩ w) × PUnit
+  | ⟨ty, wit, wd, ac, some H'⟩, w =>
+      (d : F.HomeData ⟨ty, wit, wd, ac, some H'⟩ w) × Frame.StackC F H' d.w₀
+termination_by structural H => H
+
+/-- ⭐**The stack of homes** (`⇑`, docs §12.65): for a context entered from a home, that home's data
+    and the home's own stack.  Indexed by the home, so it passes through every home-copying
+    operation.  Used through `push`, `top`, `rest`. -/
 def Frame.Stack {σ : Signature} (F : Frame.{u, v} σ) : Option Ctx → F.W → Type u
   | none, _ => PUnit
-  | some ⟨ty, wit, _, _, home⟩, w =>
-      (w₀ : F.W) × (∀ v T, ty v = some T → F.Dom T w₀) ×
-        (∀ y X, wit y = some X → Part (F.Dom X w₀)) ×
-        (∀ {A : VarType}, F.Dom (.VTypeBox A) w → F.Dom A w₀) ×
-        (∀ {X : VarType}, F.Dom (.VTypeDia X) w → Part (F.Dom X w₀)) × Frame.Stack F home w₀
+  | some H, w => F.StackC H w
 
-/-- Push a home onto the stack: its world `w₀`, its environment's data, B's maps along the way home,
-    and its own stack. -/
-def Frame.Stack.push {σ : Signature} {F : Frame.{u, v} σ} {H : Ctx} {w w₀ : F.W}
-    (val : ∀ v T, H v = some T → F.Dom T w₀) (wit : ∀ y X, H.wit y = some X → Part (F.Dom X w₀))
-    (back : ∀ {A : VarType}, F.Dom (.VTypeBox A) w → F.Dom A w₀)
-    (backPos : ∀ {X : VarType}, F.Dom (.VTypeDia X) w → Part (F.Dom X w₀))
-    (s : F.Stack H.home w₀) : F.Stack (some H) w := by
-  obtain ⟨_, _, _, _, _⟩ := H
-  unfold Frame.Stack
-  exact ⟨w₀, val, wit, back, backPos, s⟩
+namespace Frame.Stack
+
+variable {σ : Signature} {F : Frame.{u, v} σ}
+
+/-- Push a home onto the stack. -/
+def push {H : Ctx} {w : F.W} (d : F.HomeData H w) (s : F.Stack H.home d.w₀) :
+    F.Stack (some H) w := by
+  rcases H with ⟨_, _, _, _, _ | _⟩ <;> exact Sigma.mk d s
+
+/-- The top home's data. -/
+def top {H : Ctx} {w : F.W} (s : F.Stack (some H) w) : F.HomeData H w := by
+  rcases H with ⟨_, _, _, _, _ | _⟩ <;> exact Sigma.fst s
+
+/-- The rest of the stack: the top home's own stack. -/
+def rest {H : Ctx} {w : F.W} (s : F.Stack (some H) w) : F.Stack H.home s.top.w₀ := by
+  rcases H with ⟨_, _, _, _, _ | _⟩ <;> exact Sigma.snd s
+
+@[simp] theorem top_push {H : Ctx} {w : F.W} (d : F.HomeData H w) (s : F.Stack H.home d.w₀) :
+    (push d s).top = d := by
+  rcases H with ⟨_, _, _, _, _ | _⟩ <;> rfl
+
+end Frame.Stack
+
+/-- A home's data restricted to a smaller home: the same world and maps. -/
+def Frame.HomeData.restrict {σ : Signature} {F : Frame.{u, v} σ} {H H' : Ctx} {w : F.W}
+    (hty : ∀ v T, H v = some T → H' v = some T) (hwit : ∀ y X, H.wit y = some X → H'.wit y = some X)
+    (d : F.HomeData H' w) : F.HomeData H w where
+  w₀ := d.w₀
+  val v T h := d.val v T (hty v T h)
+  wit y X h := d.wit y X (hwit y X h)
+  opened z Z hz hv := d.opened z Z (hwit z Z hz) (hty _ Z hv)
+  back := d.back
+  backPos := d.backPos
+
+/-- A stack above a home restricted to a smaller home, level by level (`Ctx.HomeIncl`). -/
+def Frame.StackC.restrict {σ : Signature} {F : Frame.{u, v} σ} :
+    (H H' : Ctx) → Ctx.HomeIncl H (some H') → {w : F.W} → F.StackC H' w → F.StackC H w
+  | ⟨_, _, _, _, none⟩, ⟨_, _, _, _, _⟩, h, _, s =>
+      Sigma.mk ((Frame.Stack.top (H := ⟨_, _, _, _, _⟩) s).restrict h.1 h.2.1) PUnit.unit
+  | ⟨_, _, _, _, some _⟩, ⟨_, _, _, _, none⟩, h, _, _ => (Ctx.HomeIncl.none_false _ h.2.2).elim
+  | ⟨_, _, _, _, some H₀⟩, ⟨_, _, _, _, some H₁⟩, h, _, s =>
+      Sigma.mk ((Sigma.fst s).restrict h.1 h.2.1)
+        (Frame.StackC.restrict H₀ H₁ h.2.2 (Sigma.snd s))
+termination_by structural H => H
+
+/-- ⭐**A stack restricted along included homes** (`Ctx.HomeRel`, level by level): what weakening
+    does to the homes. -/
+def Frame.Stack.restrict {σ : Signature} {F : Frame.{u, v} σ} :
+    {o o' : Option Ctx} → (match o with | none => True | some H => Ctx.HomeIncl H o') →
+      {w : F.W} → F.Stack o' w → F.Stack o w
+  | none, _, _, _, _ => PUnit.unit
+  | some _, none, h, _, _ => (Ctx.HomeIncl.none_false _ h).elim
+  | some H, some H', h, _, s => Frame.StackC.restrict H H' h s
+
+/-- A restricted stack is the top restricted, pushed on the rest restricted. -/
+theorem Frame.Stack.restrict_eta {σ : Signature} {F : Frame.{u, v} σ} {H H' : Ctx}
+    (hH : Ctx.HomeIncl H (some H')) {w : F.W} (s : F.Stack (some H') w) :
+    Frame.Stack.restrict (o := some H) (o' := some H') hH s =
+      Frame.Stack.push (s.top.restrict (Ctx.HomeIncl.some_iff.mp hH).1
+        (Ctx.HomeIncl.some_iff.mp hH).2.1)
+        (Frame.Stack.restrict (Ctx.HomeIncl.some_iff.mp hH).2.2 s.rest) := by
+  rcases H with ⟨_, _, _, _, _ | H₀⟩ <;> rcases H' with ⟨_, _, _, _, _ | H₁⟩
+  · rfl
+  · rfl
+  · exact (Ctx.HomeIncl.none_false _ hH.2.2).elim
+  · rfl
+
+/-- Restricting a pushed stack restricts the pushed data and the rest. -/
+theorem Frame.Stack.restrict_push {σ : Signature} {F : Frame.{u, v} σ} {H H' : Ctx}
+    (hH : Ctx.HomeIncl H (some H')) {w : F.W} (d : F.HomeData H' w) (s : F.Stack H'.home d.w₀) :
+    Frame.Stack.restrict (o := some H) (o' := some H') hH (Frame.Stack.push d s) =
+      Frame.Stack.push (d.restrict (Ctx.HomeIncl.some_iff.mp hH).1
+        (Ctx.HomeIncl.some_iff.mp hH).2.1)
+        (Frame.Stack.restrict (Ctx.HomeIncl.some_iff.mp hH).2.2 s) := by
+  rcases H with ⟨_, _, _, _, _ | H₀⟩ <;> rcases H' with ⟨_, _, _, _, _ | H₁⟩
+  · rfl
+  · rfl
+  · exact (Ctx.HomeIncl.none_false _ hH.2.2).elim
+  · rfl
+
+/-- Pushing equal data on equal stacks. -/
+theorem Frame.Stack.push_congr {σ : Signature} {F : Frame.{u, v} σ} {H : Ctx} {w : F.W}
+    {d₁ d₂ : F.HomeData H w} (e : d₁ = d₂) {s₁ : F.Stack H.home d₁.w₀} {s₂ : F.Stack H.home d₂.w₀}
+    (es : HEq s₁ s₂) : Frame.Stack.push d₁ s₁ = Frame.Stack.push d₂ s₂ := by
+  subst e
+  cases eq_of_heq es
+  rfl
+
+/-- Home data given by its fields, equal when the objects and witnesses are. -/
+theorem Frame.HomeData.mk_congr {σ : Signature} {F : Frame.{u, v} σ} {H : Ctx} {w w₀ : F.W}
+    {v₁ v₂ : ∀ v T, H v = some T → F.Dom T w₀} {x₁ x₂ : ∀ y X, H.wit y = some X → Part (F.Dom X w₀)}
+    {o₁ o₂} {b : ∀ {A : VarType}, F.Dom (.VTypeBox A) w → F.Dom A w₀}
+    {p : ∀ {X : VarType}, F.Dom (.VTypeDia X) w → Part (F.Dom X w₀)} (hv : v₁ = v₂) (hx : x₁ = x₂) :
+    (⟨w₀, v₁, x₁, o₁, b, p⟩ : F.HomeData H w) = ⟨w₀, v₂, x₂, o₂, b, p⟩ := by
+  subst hv hx
+  rfl
 
 /-- ⭐An environment: an object for every visible address (`val`), and for every witness in view
     (branch `wip/in-atom`, docs §12.16) its value along the arrow just taken — present exactly when
@@ -190,9 +293,11 @@ def Env.boxPush {Γ : Ctx} {w : M.frame.W} (env : M.Env Γ w) (w' : M.frame.Acc 
     M.Env Γ.boxIn w'.1 where
   val := env.boxPushVal w'
   wit y _ h := posPart (env.ref y (Ctx.boxIn_wit.mp h).2.2) w'
-  up hU := Frame.Stack.push (H := Γ) env.val env.wit
-    (fun n => M.necEval n ⟨w, ⟨M.frame.conv (ModalSys.B_of_upOn hU) w'.2.down⟩⟩)
-    (fun x => posPart x ⟨w, ⟨M.frame.conv (ModalSys.B_of_upOn hU) w'.2.down⟩⟩) (env.up hU)
+  up hU := Frame.Stack.push (H := Γ)
+    { w₀ := w, val := env.val, wit := env.wit, opened := env.opened
+      back := fun n => M.necEval n ⟨w, ⟨M.frame.conv (ModalSys.B_of_upOn hU) w'.2.down⟩⟩
+      backPos := fun x => posPart x ⟨w, ⟨M.frame.conv (ModalSys.B_of_upOn hU) w'.2.down⟩⟩ }
+    (env.up hU)
 
 /-- Into a `◇_x`, at a world of the extent of the possible object `x`: the objects. -/
 def Env.diaPushVal {Γ : Ctx} {w : M.frame.W} (env : M.Env Γ w) (x : VarSymb) {X : VarType}
@@ -297,6 +402,152 @@ def Env.optPushT {Γ : Ctx} {w : M.frame.W} (env : M.Env Γ w) (y : VarSymb) {X 
     have hv' : Γ (.step z .dia) = some Z := by rwa [Ctx.optInT_ne hne] at hv
     obtain ⟨hd', he⟩ := env.opened z Z hz hv'
     exact ⟨hd', by rw [dif_neg hne]; exact he⟩
+
+/-! ### `⇑`'s environment (docs §12.65) -/
+
+/-- The objects of `⇑`'s view from `Γ` entered from `H`, at the home's world: a back entry
+    `n.up back 0` is B's value at home of `n : □A` (`HomeData.back`); a shifted address is the
+    home's object. -/
+def Env.upVal {Γ H : Ctx} {w : M.frame.W} (env : M.Env Γ w) (d : M.frame.HomeData H w) :
+    ∀ v T, Γ.upFrom H v = some T → M.frame.Dom T d.w₀ := fun v T h =>
+  match hb : v.backOf, hu : v.upUnshift with
+  | some n, _ => d.back (env.ref n (Ctx.backTy_ref (by rw [Ctx.upFrom_ty, hb] at h; exact h)).2)
+  | none, some v' => d.val v' T (by rw [Ctx.upFrom_ty, hb, hu] at h; exact h)
+  | none, none => False.elim (by rw [Ctx.upFrom_ty, hb, hu] at h; cases h)
+
+/-- The witnesses of `⇑`'s view: a back witness `x.up back 0` is `x`'s content at home
+    (`HomeData.backPos`); a shifted one is the home's witness. -/
+def Env.upWit {Γ H : Ctx} {w : M.frame.W} (env : M.Env Γ w) (d : M.frame.HomeData H w) :
+    ∀ y X, (Γ.upFrom H).wit y = some X → Part (M.frame.Dom X d.w₀) := fun y X h =>
+  match hb : y.backOf, hu : y.upUnshift with
+  | some x, _ =>
+      d.backPos (env.ref x (Ctx.backWit_ref (by rw [Ctx.upFrom_wit, hb] at h; exact h)).2)
+  | none, some y' => d.wit y' X (by rw [Ctx.upFrom_wit, hb, hu] at h; exact h)
+  | none, none => False.elim (by rw [Ctx.upFrom_wit, hb, hu] at h; cases h)
+
+theorem Env.upVal_shift {Γ H : Ctx} {w : M.frame.W} (env : M.Env Γ w) (d : M.frame.HomeData H w)
+    (v : VarSymb) (T : VarType) (h : Γ.upFrom H v.upShift = some T) :
+    env.upVal d v.upShift T h = d.val v T (by rwa [Ctx.upFrom_upShift] at h) := by
+  unfold Env.upVal
+  split
+  next _ hb => exact absurd hb (by rw [VarSymb.backOf_upShift]; simp)
+  next _ _ hu =>
+    rw [VarSymb.upUnshift_upShift] at hu
+    cases hu
+    rfl
+  next _ hu =>
+    rw [VarSymb.upUnshift_upShift] at hu
+    cases hu
+
+theorem Env.upWit_shift {Γ H : Ctx} {w : M.frame.W} (env : M.Env Γ w) (d : M.frame.HomeData H w)
+    (y : VarSymb) (X : VarType) (h : (Γ.upFrom H).wit y.upShift = some X) :
+    env.upWit d y.upShift X h = d.wit y X (by rwa [Ctx.upFrom_wit_upShift] at h) := by
+  unfold Env.upWit
+  split
+  next _ hb => exact absurd hb (by rw [VarSymb.backOf_upShift]; simp)
+  next _ _ hu =>
+    rw [VarSymb.upUnshift_upShift] at hu
+    cases hu
+    rfl
+  next _ hu =>
+    rw [VarSymb.upUnshift_upShift] at hu
+    cases hu
+
+theorem Env.upVal_back {Γ H : Ctx} {w : M.frame.W} (env : M.Env Γ w) (d : M.frame.HomeData H w)
+    (n : VarSymb) (T : VarType) (h : Γ.upFrom H (.step n (.up .back 0)) = some T) :
+    env.upVal d (.step n (.up .back 0)) T h = d.back (env.ref n (Ctx.backTy_ref h).2) := by
+  unfold Env.upVal
+  split
+  next _ hb =>
+    cases hb
+    rfl
+  next _ hb _ => cases hb
+  next hb _ => cases hb
+
+theorem Env.upWit_back {Γ H : Ctx} {w : M.frame.W} (env : M.Env Γ w) (d : M.frame.HomeData H w)
+    (x : VarSymb) (X : VarType) (h : (Γ.upFrom H).wit (.step x (.up .back 0)) = some X) :
+    env.upWit d (.step x (.up .back 0)) X h = d.backPos (env.ref x (Ctx.backWit_ref h).2) := by
+  unfold Env.upWit
+  split
+  next _ hb =>
+    cases hb
+    rfl
+  next _ hb _ => cases hb
+  next hb _ => cases hb
+
+/-- A witness of the up view is a shifted home witness or a back witness. -/
+theorem Ctx.upFrom_wit_cases {Γ H : Ctx} {y : VarSymb} {X : VarType}
+    (h : (Γ.upFrom H).wit y = some X) :
+    (∃ y', y = y'.upShift ∧ H.wit y' = some X) ∨ y.backOf.isSome = true := by
+  rw [Ctx.upFrom_wit] at h
+  cases hb : y.backOf with
+  | some x => exact .inr rfl
+  | none =>
+      rw [hb] at h
+      left
+      cases hu : y.upUnshift with
+      | none => rw [hu] at h; cases h
+      | some y' =>
+          rw [hu] at h
+          exact ⟨y', VarSymb.eq_upShift_of_upUnshift hu, h⟩
+
+/-- ⭐**The environment of `⇑`'s view from `Γ` entered from `H`** (docs §12.65), at the home's
+    world: the home's objects and witnesses one level out, B's back values and back witnesses, and
+    the home's own stack. -/
+def Env.upEnvOf {Γ H : Ctx} {w : M.frame.W} (env : M.Env Γ w) (d : M.frame.HomeData H w)
+    (s : M.frame.Stack H.home d.w₀) : M.Env (Γ.upFrom H) d.w₀ where
+  val := env.upVal d
+  wit := env.upWit d
+  opened z Z hz hv := by
+    rcases Ctx.upFrom_wit_cases hz with ⟨z', rfl, hz'⟩ | hb
+    · have hv' : H (.step z' .dia) = some Z := by
+        rw [← Ctx.upFrom_upShift Γ H]; exact hv
+      obtain ⟨hd, he⟩ := d.opened z' Z hz' hv'
+      rw [Env.upWit_shift]
+      refine ⟨hd, ?_⟩
+      rw [← he]
+      exact Env.upVal_shift env d (.step z' .dia) Z hv
+    · exfalso
+      obtain ⟨x, hx⟩ := Option.isSome_iff_exists.mp hb
+      have hu := VarSymb.upUnshift_of_backOf hx
+      rw [Ctx.upFrom_ty] at hv
+      simp [VarSymb.backOf, VarSymb.upUnshift, hu] at hv
+  up _ := s
+
+theorem Env.upEnvOf_val {Γ H : Ctx} {w : M.frame.W} (env : M.Env Γ w) (d : M.frame.HomeData H w)
+    (s : M.frame.Stack H.home d.w₀) : (env.upEnvOf d s).val = env.upVal d := rfl
+
+theorem Env.upEnvOf_wit {Γ H : Ctx} {w : M.frame.W} (env : M.Env Γ w) (d : M.frame.HomeData H w)
+    (s : M.frame.Stack H.home d.w₀) : (env.upEnvOf d s).wit = env.upWit d := rfl
+
+/-- `⇑`'s home world and environment off a stack above `H`. -/
+def Env.upPair {Γ H : Ctx} {w : M.frame.W} (env : M.Env Γ w) (s : M.frame.Stack (some H) w) :
+    (w₀ : M.frame.W) × M.Env (Γ.upFrom H) w₀ :=
+  ⟨s.top.w₀, env.upEnvOf s.top s.rest⟩
+
+theorem Env.upPair_push {Γ H : Ctx} {w : M.frame.W} (env : M.Env Γ w) (d : M.frame.HomeData H w)
+    (s : M.frame.Stack H.home d.w₀) :
+    env.upPair (Frame.Stack.push d s) = ⟨d.w₀, env.upEnvOf d s⟩ := by
+  rcases H with ⟨_, _, _, _, _ | _⟩ <;> rfl
+
+/-- `⇑`'s home world and environment, read off the stack. -/
+def Env.upAt {Γ : Ctx} {w : M.frame.W} (env : M.Env Γ w) (hU : ModalSys.upOn = true) :
+    (o : Option Ctx) → Γ.home = o → o.isSome = true →
+      (w₀ : M.frame.W) × M.Env (Γ.upFrom (o.getD Ctx.empty)) w₀
+  | none, _, h => absurd h (by simp)
+  | some H, ho, _ =>
+      let s : M.frame.Stack (some H) w := ho ▸ env.up hU
+      ⟨s.top.w₀, env.upEnvOf s.top s.rest⟩
+
+/-- ⭐**`⇑`'s home world**: where the context was entered from. -/
+def Env.upWorld {Γ : Ctx} {w : M.frame.W} (env : M.Env Γ w) (hU : ModalSys.upOn = true)
+    (hh : Γ.home.isSome = true) : M.frame.W :=
+  (env.upAt hU Γ.home rfl hh).1
+
+/-- ⭐**`⇑`'s environment** (`Env.upEnvOf` at the stack's top). -/
+def Env.upEnv {Γ : Ctx} {w : M.frame.W} (env : M.Env Γ w) (hU : ModalSys.upOn = true)
+    (hh : Γ.home.isSome = true) : M.Env Γ.up (env.upWorld hU hh) :=
+  (env.upAt hU Γ.home rfl hh).2
 
 end Model
 
