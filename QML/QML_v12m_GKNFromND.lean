@@ -1073,6 +1073,7 @@ macro "kflagN" : tactic => `(tactic| first
       (by rw [ModalSys.KeepOff.noOpt_of_TFour ‹ModalSys.T = true› ‹ModalSys.Four = true›]
           decide)
   | exact absurd ‹ModalSys.B = true› (by simp [ModalSys.GKNBase.noB])
+  | exact absurd ‹ModalSys.upOn = true› (by simp [ModalSys.upOn, ModalSys.GKNBase.noB])
   | exact absurd ‹ModalSys.BStrong = true› (by simp [ModalSys.GKNBase.noBStrong])
   | exact absurd ‹ModalSys.BStrongW = true› (by simp [ModalSys.GKNBase.noBStrongW])
   | exact absurd ‹ModalSys.FourStrong = true› (by simp [ModalSys.GKNBase.noFourStrong])

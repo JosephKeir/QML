@@ -254,6 +254,10 @@ theorem ModalSys.B_of_upOn [ModalSys] (h : ModalSys.upOn = true) : ModalSys.B = 
   simp only [ModalSys.upOn, Bool.and_eq_true] at h
   exact h.1
 
+theorem ModalSys.upOn_eq_false_of_noOpt [ModalSys] (h : ModalSys.Opt = false) :
+    ModalSys.upOn = false := by
+  simp [ModalSys.upOn, h]
+
 theorem ModalSys.Opt_of_upOn [ModalSys] (h : ModalSys.upOn = true) : ModalSys.Opt = true := by
   simp only [ModalSys.upOn, Bool.and_eq_true] at h
   exact h.2

@@ -22721,3 +22721,31 @@ semantics is real (no `up_off`, no `upOn_false`) through `sat` and weakening.
     restriction, and `pair_elim`'s environment accordingly.
   - The rules `up_K`, `up_bot` and `up_neg`, sound, with `up_off` dismissals in the other
     `Proof` recursions.
+
+**§12.66, stage 2 part c built (2026-11-23, uncommitted; user: "commit and start the next part").**
+Strict build green (60 targets).  Stage 2 is complete.
+* *`Env.restrict` has a real stack*: `Stack.restrict` along the inclusion's homes.
+  `Model.stackOT_restrict` (via `stackOTC_restrict`) keeps the stack respectful.
+  `sat_bindPair` reports the stack too.
+* *`soundness_up`* (`Soundness`):
+  - `Tame` is asked for only while `⇑` is off (`upOn = false → Γ.Tame`).  The `Opt`-off rules
+    that use it get `upOn = false` from their own flags (`up_on_off`).
+  - The new hypothesis `∀ hU, Γ.HomesNPL ∧ StackOT (env.up hU)` is threaded through every case:
+    `Env.hup_boxPush`, `hup_diaPush`, `hup_restrict`, and copied where the stack is
+    (`extend`, `optPush`, `optPushT`).
+  - The public `soundness` keeps its signature (every caller unchanged).  It is a wrapper that
+    dismisses the new hypothesis by `up_triv`: clean-up list.
+* *The rules* (`Proof`):
+  - `up_K` (from `Δ ⊢ φ` over `Γ.up`, `⇑Δ ⊢ ⇑φ`), `up_bot` (`⇑⊥ ⊢ ⊥`), `up_neg`
+    (`¬⇑φ ⊢ ⇑¬φ`), gated by `upOn` and a home.
+  - Sound in `soundness_up` with no dismissal: `up_K` through `Env.upEnv_inv` (the up view and
+    environment have the invariants from the home); `up_bot` and `up_neg` by definition (one
+    home).
+  - Other recursions: `Proof.subst` dismisses them by `up_off` (stage 3), and GK's and GKN's
+    `kflag`/`kflagN` by their own scopes (no B, so no `⇑`).
+* ⚠ *What is not yet real:* `sat_subst` (`SatSubst`) still dismisses `⇑`.  So the soundness of
+  the substitution rules (`all_elim`, `ex_intro`, `eq_elim`, …) at formulas with `⇑` rests on
+  `upOn_false` until stage 3 builds substitution through `⇑`.  The same holds for every other
+  semantic lemma with an `up_off` clause (collapse and shift: T and 4, later).
+* *Next:* stage 3 (`Subst.up`, `ret`, `φ°`, `WFF.subst`'s and `sat_subst`'s `⇑` cases, U2 and
+  B1).

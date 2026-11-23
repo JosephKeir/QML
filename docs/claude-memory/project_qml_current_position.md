@@ -1205,3 +1205,8 @@ x.keep under keepOpt needs collapse 0 ∘ shift 0 = id on terms), then the rest 
   FOUND: Γ.up not Tame (levels count up as down, item 5); Tame only for Opt-off rules -> gate by
   upOn=false. NEXT part c: soundness_up (hup threading), Env.restrict real stack, rules up_K/up_bot/
   up_neg + soundness + dismissals.
+- 2026-11-23: parts a-b committed d7dcd80. STAGE 2 PART c BUILT (uncommitted, strict green 60):
+  Env.restrict real stack; soundness_up (Tame gated by upOn=false, hyp HomesNPL ∧ StackOT
+  threaded; public soundness a wrapper with up_triv); rules up_K/up_bot/up_neg SOUND for real;
+  Proof.subst dismisses (stage 3), kflag/kflagN by noB. STAGE 2 COMPLETE. CAVEAT: sat_subst still
+  dismisses ⇑ (substitution rules' soundness at ⇑ formulas waits for stage 3). NEXT: stage 3.

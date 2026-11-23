@@ -406,6 +406,7 @@ macro "kflag" : tactic => `(tactic| first
   | exact absurd ‹ModalSys.TStrong = true› (by simp [ModalSys.GKBase.noTStrong])
   | exact absurd ‹ModalSys.DStrongW = true› (by simp [ModalSys.GKBase.noDStrongW])
   | exact absurd ‹ModalSys.B = true› (by simp [ModalSys.GKBase.noB])
+  | exact absurd ‹ModalSys.upOn = true› (by simp [ModalSys.upOn, ModalSys.GKBase.noB])
   | exact absurd ‹ModalSys.BStrong = true› (by simp [ModalSys.GKBase.noBStrong])
   | exact absurd ‹ModalSys.BStrongW = true› (by simp [ModalSys.GKBase.noBStrongW])
   | exact absurd ‹ModalSys.FourStrong = true› (by simp [ModalSys.GKBase.noFourStrong])

@@ -4632,6 +4632,9 @@ def Proof.subst {σ : Signature} : {Γ : Ctx} → {Δs : List (WFF σ Γ 0)} →
                   (O.viewCoh θ hθ hc) (OutLeg.slotsFrom hΓ O) (OutLeg.slotsFrom hΓ' _)
                   (Term.boxtm bd) Φ)))
             (Proof.subst pd θ hθ hc hΓ)))
+  | _, _, _, .up_K hU _ _, _, _, _, _, _, _, _ => by up_off hU
+  | _, _, _, .up_bot hU _ _, _, _, _, _, _, _, _ => by up_off hU
+  | _, _, _, .up_neg hU _ _, _, _, _, _, _, _, _ => by up_off hU
 
 /-- ⭐**Weakening** along any inclusion of contexts, into a presented context. -/
 def Proof.mono {σ : Signature} {Γ Γ' : Ctx} [Γ'.Presented] {Δs : List (WFF σ Γ 0)}

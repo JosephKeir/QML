@@ -1,5 +1,6 @@
 import QML.QML_v12m_SemSubst
 import QML.QML_v12m_SemLemmas
+import QML.QML_v12m_SatInst
 
 /-!
 # QML v12m — `⇑`'s view against soundness's invariants (docs §12.65, stage 2)
@@ -241,6 +242,66 @@ theorem Env.upEnvOf_openedT {Γ H : Ctx} {w : M.frame.W} (env : M.Env Γ w)
         congr 1
         exact hw.symm
   · cases he
+
+/-- An inclusion of homes as an inclusion of contexts. -/
+theorem _root_.V12M.Ctx.HomeIncl.le {H H' : Ctx} (h : Ctx.HomeIncl H (some H')) : H.Le H' :=
+  ⟨(Ctx.HomeIncl.some_iff.mp h).1, (Ctx.HomeIncl.some_iff.mp h).2.1,
+    fun _ => (Ctx.HomeIncl.some_iff.mp h).2.2⟩
+
+/-- Restricting a stack keeps its homes respectful. -/
+theorem stackOTC_restrict : (H H' : Ctx) → (h : Ctx.HomeIncl H (some H')) → {w : M.frame.W} →
+    (s : M.frame.StackC H' w) → StackOTC H' s → StackOTC H (Frame.StackC.restrict H H' h s)
+  | ⟨_, _, _, _, none⟩, ⟨_, _, _, _, none⟩, h, _, _, hs =>
+      Env.OpenedT.mono (h := h.le) (fun _ _ _ => rfl) hs
+  | ⟨_, _, _, _, none⟩, ⟨_, _, _, _, some _⟩, h, _, _, hs =>
+      Env.OpenedT.mono (h := h.le) (fun _ _ _ => rfl) hs.1
+  | ⟨_, _, _, _, some _⟩, ⟨_, _, _, _, none⟩, h, _, _, _ =>
+      (Ctx.HomeIncl.none_false _ h.2.2).elim
+  | ⟨_, _, _, _, some H₀⟩, ⟨_, _, _, _, some H₁⟩, h, _, s, hs =>
+      ⟨Env.OpenedT.mono (h := h.le) (fun _ _ _ => rfl) hs.1,
+        stackOTC_restrict H₀ H₁ h.2.2 (Sigma.snd s) hs.2⟩
+termination_by structural H => H
+
+theorem stackOT_restrict : {o o' : Option Ctx} →
+    (h : match o with | none => True | some H => Ctx.HomeIncl H o') → {w : M.frame.W} →
+    (s : M.frame.Stack o' w) → StackOT s → StackOT (Frame.Stack.restrict h s)
+  | none, _, _, _, _, _ => trivial
+  | some _, none, h, _, _, _ => (Ctx.HomeIncl.none_false _ h).elim
+  | some H, some H', h, _, s, hs => stackOTC_restrict H H' h s hs
+
+/-! ### Soundness's hypothesis on homes, along the environment operations -/
+
+theorem Env.hup_boxPush {Γ : Ctx} {w : M.frame.W} (env : M.Env Γ w) (hnp : Γ.NoProjLast)
+    (hop : env.OpenedT) (hup : ∀ hU : ModalSys.upOn = true, Γ.HomesNPL ∧ StackOT (env.up hU))
+    (w' : M.frame.Acc w) :
+    ∀ hU : ModalSys.upOn = true, Γ.boxIn.HomesNPL ∧ StackOT ((env.boxPush w').up hU) :=
+  fun hU => ⟨Ctx.HomesNPL.boxIn hnp (hup hU).1, Env.stackOT_boxPush env hop w' hU (hup hU).2⟩
+
+theorem Env.hup_diaPush {Γ : Ctx} {w : M.frame.W} (env : M.Env Γ w) (hnp : Γ.NoProjLast)
+    (hop : env.OpenedT) (hup : ∀ hU : ModalSys.upOn = true, Γ.HomesNPL ∧ StackOT (env.up hU))
+    (x : VarSymb) {X : VarType} (hr : Γ.ref x = some (.VTypeDia X))
+    (w' : (M.posEval (env.ref x hr)).1) :
+    ∀ hU : ModalSys.upOn = true, (Γ.diaIn x).HomesNPL ∧ StackOT ((env.diaPush x hr w').up hU) :=
+  fun hU => ⟨Ctx.HomesNPL.diaIn hnp (hup hU).1 x, Env.stackOT_boxPush env hop w'.1 hU (hup hU).2⟩
+
+theorem Env.hup_restrict {Γ Γ' : Ctx} (h : Γ.Le Γ') (hh : Γ.home = Γ'.home) {w : M.frame.W}
+    (env : M.Env Γ' w) (hup : ∀ hU : ModalSys.upOn = true, Γ'.HomesNPL ∧ StackOT (env.up hU)) :
+    ∀ hU : ModalSys.upOn = true, Γ.HomesNPL ∧ StackOT ((env.restrict h).up hU) :=
+  fun hU => ⟨by unfold Ctx.HomesNPL; rw [hh]; exact (hup hU).1,
+    stackOT_restrict (h.home hU) (env.up hU) (hup hU).2⟩
+
+/-- ⭐**`⇑`'s view and environment have soundness's invariants**, from the home's. -/
+theorem Env.upEnv_inv {Γ : Ctx} {w : M.frame.W} (env : M.Env Γ w) (hU : ModalSys.upOn = true)
+    (hh : Γ.home.isSome = true)
+    (hup : ∀ hU : ModalSys.upOn = true, Γ.HomesNPL ∧ StackOT (env.up hU)) :
+    Γ.up.NoProjLast ∧ (env.upEnv hU hh).OpenedT ∧
+      ∀ hU' : ModalSys.upOn = true, Γ.up.HomesNPL ∧ StackOT ((env.upEnv hU hh).up hU') := by
+  rcases Γ with ⟨ty, wit, wd, ac, _ | H⟩
+  · cases hh
+  obtain ⟨hNPL, hS⟩ := hup hU
+  obtain ⟨hnpH, hhH⟩ := Ctx.homeNPL_iff.mp hNPL
+  obtain ⟨hot, hrest⟩ := stackOT_top (env.up hU) hS
+  exact ⟨Ctx.noProjLast_upFrom hnpH, Env.upEnvOf_openedT env _ _ hot, fun _ => ⟨hhH, hrest⟩⟩
 
 end Model
 

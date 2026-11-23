@@ -28,6 +28,7 @@ def Env.restrict {Γ Γ' : Ctx} (h : Γ.Le Γ') {w : M.frame.W} (env : M.Env Γ'
   val v T hv := env v T (h v T hv)
   wit y X hy := env.wit y X (h.wit y X hy)
   opened z Z hz hv := env.opened z Z (h.wit z Z hz) (h _ _ hv)
+  up hU := Frame.Stack.restrict (h.home hU) (env.up hU)
 
 theorem Env.agree_restrict {Γ Γ' : Ctx} (h : Γ.Le Γ') {w : M.frame.W} (env : M.Env Γ' w) :
     Env.Agree h (env.restrict h) env :=

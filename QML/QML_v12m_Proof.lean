@@ -1025,6 +1025,19 @@ inductive Proof (σ : Signature) : (Γ : Ctx) → List (WFF σ Γ 0) → WFF σ 
       Proof σ Γ Δ (O.back hS bd t) →
       Proof σ Γ Δ (O.dia (O.bodyRead (Term.boxtm bd) Φ)) →
       Proof σ Γ Δ (O.ret hS t Φ)
+  -- `⇑` (docs §12.65, §12.66): a K modality with exactly one home.  Gated to `ModalSys.upOn`.
+  /-- ⭐**`⇑` is a K modality**: from `Δ ⊢ φ` in `⇑`'s view, `⇑Δ ⊢ ⇑φ`. -/
+  | up_K {Γ : Ctx} (hU : ModalSys.upOn = true) (hh : Γ.home.isSome = true)
+      {Δ : List (WFF σ Γ.up 0)} {φ : WFF σ Γ.up 0} :
+      Proof σ Γ.up Δ φ → Proof σ Γ (Δ.map (WFF.up hU hh)) (.up hU hh φ)
+  /-- There is a home: `⇑⊥ ⊢ ⊥`. -/
+  | up_bot {Γ : Ctx} {Δ : List (WFF σ Γ 0)} (hU : ModalSys.upOn = true)
+      (hh : Γ.home.isSome = true) :
+      Proof σ Γ Δ (.up hU hh .bot) → Proof σ Γ Δ .bot
+  /-- There is one home: `¬⇑φ ⊢ ⇑¬φ`. -/
+  | up_neg {Γ : Ctx} {Δ : List (WFF σ Γ 0)} (hU : ModalSys.upOn = true)
+      (hh : Γ.home.isSome = true) {φ : WFF σ Γ.up 0} :
+      Proof σ Γ Δ (WFF.up hU hh φ).neg → Proof σ Γ Δ (.up hU hh φ.neg)
 
 /-! ## Handling hypotheses -/
 
