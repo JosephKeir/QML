@@ -22581,3 +22581,96 @@ green (60 targets).
     its injectivity.
 * *Next:* stage 2 (`Env.upEnv`, the truth clause, the generic rules U1-U3, B's transfer B1).
 
+
+### 12.66 `⇑`'s rules, exactly: the paper pass before stage 2 *(2026-11-23, paper against the code; user: "yes, start on that")*
+
+Two things to fix before building: the exact form of home-is-home (U2) at each view former, and
+whether weak B's `B_dia` follows from the transfer (B1).  Read against `Ctx.upFrom`, the stacks
+(`Frame.Stack`, `SubstStack`) and the rules in `Proof`.
+
+**1. U2 is needed only for `□`.**  `□` is the one view former that moves to another world, so it is
+the only one that needs a home-is-home rule:
+* *`◇_x`*: `□⇑φ° ⊢ □_x⇑φ°` by `K_dia`'s `□Δ₁` premise.  This needs `WFF.mono` through `⇑`:
+  `(Γ.boxIn).up ⊆ (Γ.diaIn x).up`.  It holds because both homes are `Γ`, and the back entries
+  grow with the context (`le_boxIn_diaIn`).
+* *`◇⁰_y`*: `◇⁰` crosses no world and `optIn` copies the home.  So `◇⁰_y(⇑φ) ⊣⊢ ◇⁰_y⊤ ∧ ⇑φ`
+  follows from `K_opt` (its unboxed `Δ₁`) and `opt_bot`, with `Γ.up ⊆ (Γ.optIn y).up`.
+* *In general*, `Le Γ Γ'` with the home component gives `Le Γ.up Γ'.up`: the homes are included
+  level by level, and the back entries follow the reachable types.  That is `WFF.mono`'s real
+  `up` clause.
+
+**2. `φ°` is a renaming, but its lift through `⇑` is not `upShift` again.**
+* At the top level, `φ ↦ φ°` sends `Γ`'s addresses into `Γ.boxIn.up` by `upShift`
+  (`upFrom_upShift`).  For a `⇑`-free `Γ` that is plain weakening.
+* Under one `⇑` inside `φ`, the two up views are `Γ.up = H↑ ∪ back(Γ)` and
+  `(Γ.boxIn.up).up = H↑ ∪ back(Γ.boxIn.up)`, with the same home `H` on both sides.  So the lifted
+  map is the identity on `H`'s shifted entries, and `n.up back 0 ↦ (n°).up back 0` on the back
+  entries.  Deeper `⇑`s repeat this one level further out.  Semantically this is right: the
+  stack under `φ°` at the home world is the home's own stack.
+* So `φ°` is **a renaming substitution whose home stack is the identity**.  That is exactly
+  stage 3's `Subst.up`, applied to the renaming `upShift`.  A dedicated recursion would rebuild
+  the same lift.
+* ⚠ **Consequence: U2 cannot be stated before `Subst.up`.**  Stage 2 can state and prove sound
+  only the rules that need no transport: U1 (`up_K`, `up_neg`, `up_bot`).  U2 and B1 move to
+  stage 3, after `Subst.up`.
+
+**3. B1's `ret` is a substitution, and it is undefined on an escaping `⇑`.**
+* *`ret`*, at a view `Γ'` with a home (`boxIn`, `diaIn` or `optIn`; the rule is one rule over
+  any such `Γ'`): `Γ'.boxIn → Γ'.up`, with `n.box ↦ n.up back 0` and witness `p ↦ p.up back 0`.
+  So `◇⁰_p ψ ↦ ◇⁰_{p.up back 0} ret(ψ)` and `p.dia ↦ (p.up back 0).dia`.
+* *`⇑` inside `χ`.*  A `⇑` under at least one `□` or `◇_x` of `χ` returns to a world inside `χ`.
+  Its lift is `Subst.up` with the home stack `ret` itself, so it is fine.
+* ⚠ **An escaping `⇑`**: a `⇑` at depth 0 of `χ`, or more `⇑`s than enclosing world moves.  It
+  reads the view `Γ'` itself, the world `v` the transfer starts from.
+  - In `□χ` at `v`, `χ` is evaluated at `w` (along `conv a`) with `v` pushed on the stack.  In
+    `⇑ret(χ)` it is evaluated at `w` with `w`'s own stack.  So an escaping `⇑ψ` means `ψ` at `v`
+    on the left and `ψ` at `w`'s home on the right.
+  - Confirmed against `Frame.Stack`: the two environments at `w` differ only in the stack.
+  - From `w`, `v` is not expressible without `⇓`, so the escaping case has no image.  In
+    `SubstStack` terms, `ret` has no home substitution at the top: the source home is `Γ'` (`v`),
+    the target home is `Γ'.home` (`w`'s home), and nothing maps one to the other.
+* **So B1 is stated for `χ` whose `⇑`s stay inside `χ`**, a syntactic condition ("up-local").
+  - Expected to lose nothing.  An escaping part is rigid across the successors: every successor
+    of `v` has home `v`.  So `□(⇑ψ ∨ θ) ⊢ ψ ∨ □θ` is derivable from U1, U2 and self-duality, and
+    escaping parts pull out of `□`, as §12.40's `◇(⇑ψ ∧ χ) ≡ ψ ∧ ◇χ` pulls them out of `◇`.
+  - Stage 4's truth lemma decides whether a normal form is needed or the canonical network can
+    use B1 on up-local `χ` only.
+* *Gates.*
+  - `ret` is undefined on `.keep` items, so B1 is for B without 4.  B with 4 belongs to 5's
+    systems.
+  - KTB needs `conv refl = refl` only when T's rules meet `⇑` (item 5 of §12.65).
+
+**4. `B_dia` and `B_box` are derived.**
+* *`B_dia`* (`◇□ψ ⊢ ψ`, `ψ` closed).  At the child, B1 gives `□ψ ⊢ ⇑ret(ψ)`.  Here `ret(ψ)` is
+  `ψ` closed over `Γ.boxIn.up`, and a closed formula's `⇑`s are all under its own `□`s, so it is
+  up-local.  K gives `◇□ψ ⊢ ◇⇑ψ°`, and U3 gives `ψ`.
+* *`B_box`* (`ψ ⊢ □◇ψ`).  U2 gives `ψ ⊢ □⇑ψ°`.  B1's dual `⇑ret(θ) ⊢ ◇θ` comes from B1 on `¬θ`
+  and self-duality.  With `θ = ψ` closed, `ret(θ) = ψ°`.
+* *With objects there is nothing more under weak B.*  `◇□χ(n.box) ⊢ ◇⇑χ(n.up back 0)`, and the
+  `⇑` cannot be removed: the back value of `n.box` is not determined by anything at home.  Tying
+  back values to home objects is strong B's existence law (§12.43:
+  `∀x:A.(◇⊤ → ∃c:□□A.□⇑(c.box.back ≡ x))`).
+* So weak B's only frame rule is B1.  The rule `B_dia` stays until the clean-up retires the
+  `Opt`-off B results (§12.65 decisions).
+
+**5. The rules, as they will be stated.**  `Γ` has a home and `upOn` holds (gated):
+* **`up_K`**: from `Δ ⊢ φ` over `Γ.up`, infer `⇑Δ ⊢ ⇑φ` over `Γ`.
+* **`up_bot`**: `⇑⊥ ⊢ ⊥` (there is a home).
+* **`up_neg`**: `¬⇑φ ⊢ ⇑¬φ` (there is one home).
+* **`up_home`** (U2): `φ ⊢ □⇑φ°`, with `φ° = φ.subst (upShift as a renaming)` through
+  `Subst.up`.
+* **`B_up`** (B1, B only): `□χ ⊢ ⇑ret(χ)`, for up-local `χ` over `Γ.boxIn`.
+* Derived: U3 (`◇⇑ψ° ⊢ ψ`), the `◇_x` and `◇⁰` forms of U2, `B_dia`, `B_box`, and
+  `□(⇑ψ ∨ θ) ⊢ ψ ∨ □θ`.
+
+**6. Revised stage order.**
+* *Stage 2*:
+  - `Env.upEnv` and the truth clause;
+  - `WFF.mono`'s real `up` clause (`Le.up`), and with it `sat_mono` through `⇑`;
+  - U1 (`up_K`, `up_bot`, `up_neg`) with soundness.
+* *Stage 3*:
+  - `Subst.up` (home stacks, renaming lift, `ret`'s term images), `Ok`/`Coh` at the home, and
+    `WFF.subst`'s `⇑` case;
+  - `φ°` and `ret` as substitutions, with the up-local predicate;
+  - U2 and B1 with soundness, the derived rules, and closure under substitution.
+* Stages 4-5 are unchanged.

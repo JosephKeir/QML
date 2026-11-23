@@ -1193,3 +1193,8 @@ x.keep under keepOpt needs collapse 0 ∘ shift 0 = id on terms), then the rest 
   WFF.up (hU : upOn) (hh : home.isSome); up_off tactic, 95 dismissals (fixer script); real
   size/weight/code. Step.OK gains up conjunct; CtxFin counts struct-step paths; Pushed.noup,
   Step.up_not_mem_of_walkTy, KOk.up_free. NEXT: stage 2 (Env.upEnv, truth clause, U1-U3, B1).
+- 2026-11-23: stage 1 committed 4693707. §12.66 PAPER PASS (rules): U2 only for □ (◇_x, ◇⁰ forms
+  derived via mono through ⇑); φ° = renaming upShift lifted by Subst.up (home stack = identity),
+  so U2 and B1 MOVE TO STAGE 3; B1 □χ ⊢ ⇑ret(χ) only for UP-LOCAL χ (an escaping ⇑ reads v, not
+  expressible at w without ⇓); B_dia/B_box derived; stage 2 = upEnv, sat, mono, U1 (up_K, up_bot,
+  up_neg). User AGREED reorder + up-local (2026-11-23); stage 2 started.
