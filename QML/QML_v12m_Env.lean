@@ -41,6 +41,29 @@ theorem Ctx.diaIn_step_at {Γ : Ctx} {x u : VarSymb} {X T : VarType}
 macro_rules | `(tactic| opened_triv) => `(tactic| (intro _ _ h _; cases h))
 macro_rules | `(tactic| opened_triv) => `(tactic| (intro _ _ _ h; cases h))
 
+/-- ⭐**The stack of homes** (`⇑`, docs §12.65): for a context entered from a home, the home's
+    world, its environment's objects and witnesses, what B reads along the way home (the values at
+    home of this world's necessary objects, and its possible objects' contents there), and the
+    home's own stack.  Indexed by the home, so it passes through every home-copying operation. -/
+def Frame.Stack {σ : Signature} (F : Frame.{u, v} σ) : Option Ctx → F.W → Type u
+  | none, _ => PUnit
+  | some ⟨ty, wit, _, _, home⟩, w =>
+      (w₀ : F.W) × (∀ v T, ty v = some T → F.Dom T w₀) ×
+        (∀ y X, wit y = some X → Part (F.Dom X w₀)) ×
+        (∀ {A : VarType}, F.Dom (.VTypeBox A) w → F.Dom A w₀) ×
+        (∀ {X : VarType}, F.Dom (.VTypeDia X) w → Part (F.Dom X w₀)) × Frame.Stack F home w₀
+
+/-- Push a home onto the stack: its world `w₀`, its environment's data, B's maps along the way home,
+    and its own stack. -/
+def Frame.Stack.push {σ : Signature} {F : Frame.{u, v} σ} {H : Ctx} {w w₀ : F.W}
+    (val : ∀ v T, H v = some T → F.Dom T w₀) (wit : ∀ y X, H.wit y = some X → Part (F.Dom X w₀))
+    (back : ∀ {A : VarType}, F.Dom (.VTypeBox A) w → F.Dom A w₀)
+    (backPos : ∀ {X : VarType}, F.Dom (.VTypeDia X) w → Part (F.Dom X w₀))
+    (s : F.Stack H.home w₀) : F.Stack (some H) w := by
+  obtain ⟨_, _, _, _, _⟩ := H
+  unfold Frame.Stack
+  exact ⟨w₀, val, wit, back, backPos, s⟩
+
 /-- ⭐An environment: an object for every visible address (`val`), and for every witness in view
     (branch `wip/in-atom`, docs §12.16) its value along the arrow just taken — present exactly when
     the arrow is in its extent, as a `Part` (`wit`).  It needs only the frame, so a model with its
@@ -53,6 +76,10 @@ structure Frame.Env {σ : Signature} (F : Frame.{u, v} σ) (Γ : Ctx) (w : F.W) 
       two names for one object agree, so no environment can tell them apart. -/
   opened : ∀ z Z (hz : Γ.wit z = some Z) (hv : Γ (.step z .dia) = some Z),
     ∃ hd : (wit z Z hz).Dom, val (.step z .dia) Z hv = (wit z Z hz).get hd := by opened_triv
+  /-- ⭐`⇑`'s **stack** (docs §12.65): the homes this context was entered from.  Only with `⇑` in
+      force (`ModalSys.upOn`); dismissed by default while it is off (`ModalSys.upOn_false`). -/
+  up : ModalSys.upOn = true → F.Stack Γ.home w := by
+    intro hU; exact absurd hU (by rw [ModalSys.upOn_false]; decide)
 
 /-- An environment given by its objects: a witness whose content is in view is present with it,
     every other one absent. -/
@@ -95,15 +122,19 @@ def posPart {X : VarType} {w : M.frame.W} (p : M.frame.Dom (.VTypeDia X) w) (w' 
     Part (M.frame.Dom X w'.1) :=
   ⟨w' ∈ (M.posEval p).1, fun hm => (M.posEval p).2 ⟨w', hm⟩⟩
 
-/-- Environments are equal when their objects and their witnesses are. -/
+/-- Environments are equal when their objects, their witnesses and their stacks are (the last
+    dismissed by default while `⇑` is off). -/
 theorem Env.ext' {Γ : Ctx} {w : M.frame.W} {e₁ e₂ : M.Env Γ w}
     (hv : ∀ v T (h : Γ v = some T), e₁ v T h = e₂ v T h)
-    (hw : ∀ y X (h : Γ.wit y = some X), e₁.wit y X h = e₂.wit y X h) : e₁ = e₂ := by
-  obtain ⟨v₁, w₁, _⟩ := e₁
-  obtain ⟨v₂, w₂, _⟩ := e₂
+    (hw : ∀ y X (h : Γ.wit y = some X), e₁.wit y X h = e₂.wit y X h)
+    (hu : ∀ hU, e₁.up hU = e₂.up hU := by
+      intro hU; exact absurd hU (by rw [ModalSys.upOn_false]; decide)) : e₁ = e₂ := by
+  obtain ⟨v₁, w₁, _, u₁⟩ := e₁
+  obtain ⟨v₂, w₂, _, u₂⟩ := e₂
   have h₁ : v₁ = v₂ := funext fun v => funext fun T => funext fun h => hv v T h
   have h₂ : w₁ = w₂ := funext fun y => funext fun X => funext fun h => hw y X h
-  subst h₁ h₂
+  have h₃ : u₁ = u₂ := funext hu
+  subst h₁ h₂ h₃
   rfl
 
 /-- An opened witness is present, with its content the object at its content address. -/
@@ -119,11 +150,13 @@ theorem Env.wit_opened {Γ : Ctx} {w : M.frame.W} (env : M.Env Γ w) {z : VarSym
 theorem Env.ext_val {Γ : Ctx} {w : M.frame.W} {e₁ e₂ : M.Env Γ w}
     (hv : ∀ v T (h : Γ v = some T), e₁ v T h = e₂ v T h)
     (hw : ∀ y X (h : Γ.wit y = some X), Γ (.step y .dia) ≠ some X →
-      e₁.wit y X h = e₂.wit y X h) : e₁ = e₂ :=
-  Env.ext' hv fun y X h => by
+      e₁.wit y X h = e₂.wit y X h)
+    (hu : ∀ hU, e₁.up hU = e₂.up hU := by
+      intro hU; exact absurd hU (by rw [ModalSys.upOn_false]; decide)) : e₁ = e₂ :=
+  Env.ext' hv (fun y X h => by
     by_cases ho : Γ (.step y .dia) = some X
     · rw [e₁.wit_opened h ho, e₂.wit_opened h ho, hv]
-    · exact hw y X h ho
+    · exact hw y X h ho) hu
 
 /-- The object at a reachable address: projection components from the parent. -/
 def Env.ref {Γ : Ctx} {w : M.frame.W} (env : M.Env Γ w) :
@@ -157,6 +190,9 @@ def Env.boxPush {Γ : Ctx} {w : M.frame.W} (env : M.Env Γ w) (w' : M.frame.Acc 
     M.Env Γ.boxIn w'.1 where
   val := env.boxPushVal w'
   wit y _ h := posPart (env.ref y (Ctx.boxIn_wit.mp h).2.2) w'
+  up hU := Frame.Stack.push (H := Γ) env.val env.wit
+    (fun n => M.necEval n ⟨w, ⟨M.frame.conv (ModalSys.B_of_upOn hU) w'.2.down⟩⟩)
+    (fun x => posPart x ⟨w, ⟨M.frame.conv (ModalSys.B_of_upOn hU) w'.2.down⟩⟩) (env.up hU)
 
 /-- Into a `◇_x`, at a world of the extent of the possible object `x`: the objects. -/
 def Env.diaPushVal {Γ : Ctx} {w : M.frame.W} (env : M.Env Γ w) (x : VarSymb) {X : VarType}
@@ -178,6 +214,7 @@ def Env.diaPush {Γ : Ctx} {w : M.frame.W} (env : M.Env Γ w) (x : VarSymb) {X :
     M.Env (Γ.diaIn x) w'.1.1 where
   val := env.diaPushVal x hx w'
   wit := (env.boxPush w'.1).wit
+  up := (env.boxPush w'.1).up
   opened z Z _ hv := by
     have hzx : z = x := (Ctx.diaIn_dia hv).2.1
     subst hzx
@@ -193,6 +230,7 @@ def Env.extend {Γ : Ctx} {w : M.frame.W} (env : M.Env Γ w) (r : Root) {T : Var
       (show T = U by rw [hv] at h; simpa [Ctx.insert] using h) ▸ o
     else env v U (Ctx.insert_ne_some h hv)
   wit := env.wit
+  up := env.up
   opened z Z hz hv := by
     have hne : VarSymb.step z .dia ≠ .root r := fun he => by cases he
     have hv' : Γ (.step z .dia) = some Z := by rwa [Ctx.insert_ne hne] at hv
@@ -213,6 +251,7 @@ def Env.optPush {Γ : Ctx} {w : M.frame.W} (env : M.Env Γ w) (y : VarSymb) {X :
         exact Option.some.inj h) ▸ (env.wit y X hy).get hd
     else env v T (by rwa [Ctx.optIn_ne hv] at h)
   wit := env.wit
+  up := env.up
   opened z Z hz hv := by
     by_cases hzy : z = y
     · subst hzy
@@ -252,6 +291,7 @@ def Env.optPushT {Γ : Ctx} {w : M.frame.W} (env : M.Env Γ w) (y : VarSymb) {X 
         exact Option.some.inj h) ▸ (env.witT y hy).get hd
     else env v T (by rwa [Ctx.optInT_ne hv] at h)
   wit := env.wit
+  up := env.up
   opened z Z hz hv := by
     have hne : VarSymb.step z .dia ≠ .step y .at := fun he => by cases he
     have hv' : Γ (.step z .dia) = some Z := by rwa [Ctx.optInT_ne hne] at hv

@@ -250,6 +250,10 @@ def ModalSys.keepOpt [ModalSys] : Bool := ModalSys.keepOnly && ModalSys.Opt
     built. -/
 def ModalSys.upOn [ModalSys] : Bool := ModalSys.B && ModalSys.Opt
 
+theorem ModalSys.B_of_upOn [ModalSys] (h : ModalSys.upOn = true) : ModalSys.B = true := by
+  simp only [ModalSys.upOn, Bool.and_eq_true] at h
+  exact h.1
+
 /-- **For now `⇑` is off everywhere**: `Opt` excludes B (`ModalSys.optStage`).  The inclusions that
     only hold without `⇑` (`Ctx.boxIn_empty_le`, `Ctx.Le.kView_addWit`) use this; when B with
     `Opt` is admitted (§12.65, stage 4) they take `upOn = false` as a hypothesis instead. -/

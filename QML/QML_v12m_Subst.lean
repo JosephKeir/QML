@@ -749,21 +749,43 @@ end SubE
 
 /-! ## Substitutions at a modal level -/
 
+/-- ⭐**A substitution's homes** (`⇑`, docs §12.65), as `Frame.Stack`: for a target entered from a
+    home, the substitution there (its entries and witness entries) and its own homes. -/
+def SubstStack (σ : Signature) : Option Ctx → Type
+  | none => PUnit
+  | some ⟨ty, wit, wit_dia, at_coh, home⟩ =>
+      (VarSymb → SubE σ ⟨ty, wit, wit_dia, at_coh, home⟩) ×
+        (VarSymb → WitE σ ⟨ty, wit, wit_dia, at_coh, home⟩) × SubstStack σ home
+
+/-- Push a home's substitution onto the stack. -/
+def SubstStack.push {σ : Signature} {H : Ctx} (ty : VarSymb → SubE σ H) (wit : VarSymb → WitE σ H)
+    (s : SubstStack σ H.home) : SubstStack σ (some H) := by
+  obtain ⟨_, _, _, _, _⟩ := H
+  unfold SubstStack
+  exact ⟨ty, wit, s⟩
+
 /-- A substitution at some modal level: an entry for every address, and one for every witness
     (branch `wip/in-atom`, docs §12.16). -/
 structure Subst (σ : Signature) (Δ : Ctx) where
   ty : VarSymb → SubE σ Δ
   wit : VarSymb → WitE σ Δ := fun _ => .hide
+  /-- ⭐`⇑`'s **homes** (docs §12.65): the substitutions at the target's homes, set by `box` and
+      `dia` and copied by every other operation.  Only with `⇑` in force (`ModalSys.upOn`);
+      dismissed by default while it is off (`ModalSys.upOn_false`). -/
+  home : ModalSys.upOn = true → SubstStack σ Δ.home := by
+    intro hU; exact absurd hU (by rw [ModalSys.upOn_false]; decide)
 
 theorem Subst.ext' {σ : Signature} {Δ : Ctx} {θ θ' : Subst σ Δ} (hty : ∀ v, θ.ty v = θ'.ty v)
-    (hwit : ∀ y, θ.wit y = θ'.wit y) : θ = θ' := by
-  cases θ
-  cases θ'
-  congr
-  · funext v
-    exact hty v
-  · funext y
-    exact hwit y
+    (hwit : ∀ y, θ.wit y = θ'.wit y)
+    (hh : ∀ hU, θ.home hU = θ'.home hU := by
+      intro hU; exact absurd hU (by rw [ModalSys.upOn_false]; decide)) : θ = θ' := by
+  obtain ⟨t₁, w₁, h₁⟩ := θ
+  obtain ⟨t₂, w₂, h₂⟩ := θ'
+  have e₁ : t₁ = t₂ := funext hty
+  have e₂ : w₁ = w₂ := funext hwit
+  have e₃ : h₁ = h₂ := funext hh
+  subst e₁ e₂ e₃
+  rfl
 
 instance {σ : Signature} {Δ : Ctx} : CoeFun (Subst σ Δ) (fun _ => VarSymb → SubE σ Δ) :=
   ⟨Subst.ty⟩
@@ -948,6 +970,7 @@ def box (θ : Subst σ Δ) : Subst σ Δ.boxIn where
     | .step u .keep => (θ.at u).keepE
     | _ => .hide
   wit y := (θ.at y).toWit
+  home hU := SubstStack.push θ.ty θ.wit (θ.home hU)
 
 def dia (θ : Subst σ Δ) (x ιx : VarSymb) : Subst σ (Δ.diaIn ιx) where
   ty v :=
@@ -960,18 +983,21 @@ def dia (θ : Subst σ Δ) (x ιx : VarSymb) : Subst σ (Δ.diaIn ιx) where
     | .step u .keep => (θ.at u).keepE.mono (Ctx.le_boxIn_diaIn Δ ιx)
     | _ => .hide
   wit y := (θ.at y).toWit.mono (Ctx.le_boxIn_diaIn Δ ιx)
+  home hU := SubstStack.push θ.ty θ.wit (θ.home hU)
 
 /-- Under a binder: the source slot goes to the target slot; everything else is weakened. -/
 def under (θ : Subst σ Δ) (d d' : ℕ) (T : VarType) (h : Δ (.root (.bnd d')) = none) :
     Subst σ (Δ.insert (.bnd d') T) where
   ty v := if v = .root (.bnd d) then .ren (.root (.bnd d')) else (θ v).mono (Ctx.le_insert h T)
   wit y := (θ.wit y).mono (Ctx.le_insert h T)
+  home := θ.home
 
 /-- ⭐Into the view of the witness `y` (`◇⁰_y`), its image `z`: the content goes to `z.dia`, or
     to the body (modal β); everything else is weakened.  As `Subst.dia`. -/
 def optIn (θ : Subst σ Δ) (y z : VarSymb) : Subst σ (Δ.optIn z) where
   ty v := if v = .step y .dia then (θ.wit y).optBody z else (θ v).mono (Ctx.le_optIn Δ z)
   wit y' := (θ.wit y').mono (Ctx.le_optIn Δ z)
+  home := θ.home
 
 theorem optIn_content (θ : Subst σ Δ) (y z : VarSymb) :
     θ.optIn y z (.step y .dia) = (θ.wit y).optBody z := if_pos rfl
@@ -1464,6 +1490,7 @@ theorem coh_optIn {ι : VarSymb → VarSymb} {Γ : Ctx} {θ : Subst σ Δ} (hθ 
 def optVal (θ : Subst σ Δ) (y : VarSymb) : Subst σ Δ where
   ty v := if v = .step y .dia then (θ.wit y).valBody else θ v
   wit := θ.wit
+  home := θ.home
 
 theorem optVal_content (θ : Subst σ Δ) (y : VarSymb) :
     θ.optVal y (.step y .dia) = (θ.wit y).valBody := if_pos rfl
@@ -1607,6 +1634,7 @@ theorem coh_optVal {ι : VarSymb → VarSymb} {Γ : Ctx} {θ : Subst σ Δ} (hθ
 def optInT (θ : Subst σ Δ) (y z : VarSymb) : Subst σ (Δ.optInT z) where
   ty v := if v = .step y .at then (θ.at y).atBody z else (θ v).mono (Ctx.le_optInT Δ z)
   wit y' := (θ.wit y').mono (Ctx.le_optInT Δ z)
+  home := θ.home
 
 theorem optInT_content (θ : Subst σ Δ) (y z : VarSymb) :
     θ.optInT y z (.step y .at) = (θ.at y).atBody z := if_pos rfl

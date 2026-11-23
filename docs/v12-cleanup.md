@@ -41,6 +41,11 @@ with `⇑`/B, §12.61-12.62), K5/KD5 and the single-lift flags (`docs/claude-mem
   inclusions false with `⇑` (`Ctx.boxIn_empty_le` twice, `Ctx.Le.kView_addWit`).  When B with
   `Opt` is admitted they take `upOn = false` as a hypothesis, and `upOn_false` goes.
   `Ctx.boxIn_empty_le` exists twice (BChild, LiftB): merge.
+* **The gated `⇑` defaults** (§12.65 stage 0).  `Frame.Env.up`, `Subst.home`, and the stack
+  hypotheses of `Env.ext'`/`Env.ext_val`/`Subst.ext'` default to `absurd` via `upOn_false`.
+  Constructions that build an environment or substitution from scratch (`Env.empty`,
+  `Subst.single`, the function coercion and the like) rely on that default.  At stage 3 they get
+  real stacks (the identity substitution's homes), and the defaults go with `upOn_false`.
 
 ## 3. The sequent calculi (`GK`, `GKN`)
 

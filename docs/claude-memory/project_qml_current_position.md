@@ -1182,3 +1182,8 @@ x.keep under keepOpt needs collapse 0 ∘ shift 0 = id on terms), then the rest 
   lemma), Ctx.home (no hop), Ctx.Le.home : upOn → HomeRel (HomeIncl level by level; ~100 sites),
   ModalSys.upOn := B && Opt, upOn_false (optStage). D5 REVISED: de Bruijn entry indices, no hop
   field (absolute count breaks weakening) — AGREED by user. NEXT: Env.up stack, Subst.home.
+- 2026-11-22: stage 0 part 1 committed ac5c558.
+- 2026-11-23: STAGE 0 PART 2 BUILT (uncommitted, strict green 60): Frame.Stack (indexed by
+  Γ.home, raw home data + B's maps along conv), Env.up gated (boxPush pushes, copies elsewhere),
+  SubstStack + Subst.home gated (box/dia push θ, under/optIn/optVal/optInT copy); ext' lemmas get
+  gated stack hypotheses. Ok/Coh at the home DEFERRED to stage 3. STAGE 0 COMPLETE. NEXT: stage 1.

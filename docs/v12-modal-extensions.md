@@ -22532,3 +22532,22 @@ green (60 targets).
   - So `Step.up k i` takes the de Bruijn index `i`.
 * *Next in stage 0:* `Env.up` (the stack) and `Subst`'s home.
 
+**§12.65, stage 0 part 2 built (2026-11-23, uncommitted).**  Stage 0 is complete.
+* *`Frame.Stack`* (Env): indexed by `Γ.home`.  `none ↦ PUnit`.  `some H ↦` the home's world `w₀`,
+  the home environment's raw `val`/`wit`, B's two maps along the way home (necessary objects'
+  values at `w₀`, possible objects' contents there as `Part`), and `H`'s own stack.  It stores the
+  maps rather than the arrow because `Env` is `Type u` and arrows are `Sort v`.  It is defined by
+  destructuring the context, so `Frame.Stack.push` (by `cases`) is the API.
+* *`Frame.Env.up : ModalSys.upOn = true → F.Stack Γ.home w`*, gated, `absurd` by default.
+  - `boxPush` pushes, along `Frame.conv` (`ModalSys.B_of_upOn`); `diaPush` takes `boxPush`'s.
+  - `extend`, `optPush` and `optPushT` copy it.
+  - `Env.ext'`/`Env.ext_val` gain a gated stack hypothesis, discharged by default.
+* *`SubstStack`* (Subst): the homes' raw substitutions (`ty`, `wit`) with their own stack, as
+  `Frame.Stack`.  `Subst.home` is gated the same way.
+  - `box` and `dia` push `θ`; `under`, `optIn`, `optVal` and `optInT` copy it.
+  - `Subst.ext'` gains `hh`, discharged by default.
+  - *Deferred to stage 3:* `Ok`/`Coh` at the home.  `Coh` there needs the home's own index map,
+    not `ι`, whose form comes with `Subst.up`.  Also deferred: real homes for substitutions built
+    from scratch (`single`, the coercion; clean-up list).
+* *Next:* stage 1 (`Step.up k i`, `Ctx.up` with `back`, the gated `WFF.up`).
+
