@@ -171,6 +171,136 @@ theorem Env.upView_inv {Γ : Ctx} {w : M.frame.W} (env : M.Env Γ w) (hU : Modal
   change env.upPair (env.up hU) = _
   rw [e, Env.upPair_push]
 
+/-! ## Home is home (U2, docs §12.66, §12.67 3e) -/
+
+theorem stackGenC_of_stackOTC : (H : Ctx) → {w : M.frame.W} → (s : M.frame.StackC H w) →
+    StackOTC H s → StackGenC H s
+  | ⟨_, _, _, _, none⟩, _, none, h => h.elim
+  | ⟨_, _, _, _, none⟩, _, some _, h => h.2
+  | ⟨_, _, _, _, some _⟩, _, none, h => h.elim
+  | ⟨_, _, _, _, some H₀⟩, _, some P, h => ⟨h.1.2, stackGenC_of_stackOTC H₀ P.2 h.2⟩
+termination_by structural H => H
+
+/-- A sound stack is genuine. -/
+theorem stackGen_of_stackOT : {o : Option Ctx} → {w : M.frame.W} → (s : M.frame.Stack o w) →
+    StackOT s → StackGen s
+  | none, _, _, _ => trivial
+  | some H, _, s, h => stackGenC_of_stackOTC H s h
+
+/-- The home `□` pushes, with the stack below, is the environment it was pushed from. -/
+theorem Env.boxHome_toEnv {Γ : Ctx} {w : M.frame.W} (env : M.Env Γ w) (w' : M.frame.Acc w)
+    (hU : ModalSys.upOn = true) : (env.boxHome w' hU).toEnv (env.up hU) = env :=
+  Env.ext' (fun _ _ _ => rfl) (fun _ _ _ => rfl) (fun _ => rfl)
+
+/-- A level substituted by a renaming of every address and witness to itself is the level. -/
+theorem substData_ren {G : Ctx} {w : M.frame.W} (θ : Subst σ G) (hty : ∀ v, θ.ty v = .ren v)
+    (hwit : ∀ y, θ.wit y = .ren y) (hθ : Subst.Ok G θ) (hnp : G.NoProjLast)
+    (d : M.frame.HomeData G w) (s : M.frame.Stack G.home d.w₀) : substData θ hθ hnp d s = d := by
+  obtain ⟨w₀, val, wit, op, b, p⟩ := d
+  unfold substData
+  refine Frame.HomeData.mk_congr (funext fun v => funext fun T => funext fun hv => ?_)
+    (funext fun y => funext fun X => funext fun hy => ?_)
+  · unfold substVal
+    have hr : G.ref v = some T := (Ctx.ref_nonproj G (hnp v T hv)).trans hv
+    rw [entryVal_congr _ (hty v) _ hr]
+    exact Env.ref_of_nonproj _ (hnp v T hv) hr hv
+  · unfold substWitF
+    split
+    · rename_i hv
+      have hr : G.ref (.step y .dia) = some X := (Ctx.ref_nonproj G rfl).trans hv
+      rw [entryVal_congr _ (hty _) _ hr]
+      change Part.some (Env.ref (M := M) (Frame.HomeData.toEnv ⟨w₀, val, wit, op, b, p⟩ s) _ hr) = _
+      rw [Env.ref_of_nonproj _ rfl hr hv]
+      obtain ⟨hd, he⟩ := op y X hy hv
+      change Part.some (val _ X hv) = wit y X hy
+      rw [he]
+      exact Part.some_get hd
+    · rw [substWit_of _ (show (θ.wit y).OkW X by rw [hwit]; exact hy),
+        witVal_congr _ (hwit y) _ hy]
+      rfl
+
+theorem SubstStack.id_some {σ : Signature} (G : Ctx) :
+    SubstStack.id σ (some G) =
+      SubstStack.push (some (SubstLevel.id σ G)) (SubstStack.id σ G.home) := by
+  rcases G with ⟨_, _, _, _, _ | _⟩ <;> rfl
+
+/-- ⭐**The identity's homes leave a stack as it is**, where the homes declare no projection
+    last. -/
+theorem substStackC_id : (G : Ctx) → G.HomeNPL → {w : M.frame.W} →
+    (s : M.frame.Stack (some G) w) → substStackC G (SubstStack.id σ (some G)) s = s
+  | ⟨ty, wit, wd, ac, none⟩, h, _, s => by
+      have key := Frame.Stack.eq_of_view s
+      rcases hv : s.view with _ | ⟨d, r⟩
+      · rw [hv] at key
+        change s = Frame.Stack.absent at key
+        rw [key]
+        exact substStackC_absentR _ _
+      · rw [hv] at key
+        change s = Frame.Stack.push d r at key
+        rw [key, SubstStack.id_some,
+          substStackC_push _ _ _ d r ⟨⟨Subst.ok_idRen.ty, Subst.ok_idRen.wit⟩, h⟩]
+        exact Frame.Stack.push_congr
+          (substData_ren _ (fun _ => rfl) (fun _ => rfl) _ _ d r) HEq.rfl
+  | ⟨ty, wit, wd, ac, some G₀⟩, h, _, s => by
+      have key := Frame.Stack.eq_of_view s
+      rcases hv : s.view with _ | ⟨d, r⟩
+      · rw [hv] at key
+        change s = Frame.Stack.absent at key
+        rw [key]
+        exact substStackC_absentR _ _
+      · rw [hv] at key
+        change s = Frame.Stack.push d r at key
+        rw [key, SubstStack.id_some,
+          substStackC_push _ _ _ d r ⟨⟨Subst.ok_idRen.ty, Subst.ok_idRen.wit⟩, h.1⟩]
+        exact Frame.Stack.push_congr
+          (substData_ren _ (fun _ => rfl) (fun _ => rfl) _ _ d r)
+          (heq_of_eq (substStackC_id G₀ h.2 r))
+termination_by structural G => G
+
+theorem substStack_id : (o : Option Ctx) →
+    (match o with | none => True | some G => G.HomeNPL) → {w : M.frame.W} →
+    (s : M.frame.Stack o w) → substStack o (SubstStack.id σ o) s = s
+  | none, _, _, _ => rfl
+  | some G, h, _, s => substStackC_id G h s
+
+/-- ⭐**U2's shift, semantically**: the environment `homeShift` induces, from `⇑`'s environment
+    of a home, is the home's environment. -/
+theorem substEnv_homeShift {Γ : Ctx} {w₁ : M.frame.W} (env' : M.Env Γ.boxIn w₁)
+    (d : M.frame.HomeData Γ w₁) (s : M.frame.Stack Γ.home d.w₀) (hnp : Γ.NoProjLast)
+    (hnpH : Γ.HomesNPL) :
+    substEnv (Subst.homeShift Γ) Subst.ok_homeShift hnp (env'.upEnvOf d s) = d.toEnv s := by
+  refine Env.ext_val (fun v T hv => ?_) (fun y X hy hn => ?_) (fun _ => substStack_id Γ.home hnpH s)
+  · have hlp := hnp v T hv
+    have hr : Γ.ref v = some T := (Ctx.ref_nonproj Γ hlp).trans hv
+    rw [substEnv_val]
+    exact (Env.upEnvOf_ref_upShift env' d s v _ hr).trans (Env.ref_of_nonproj _ hlp hr hv)
+  · rw [substEnv_wit_substWit _ _ _ _ hy hn, substWit_of _ (show ((Subst.homeShift (σ := σ) Γ).wit
+      y).OkW X from (Subst.ShiftFits.upFrom Γ.boxIn Γ).wit y X hy)]
+    exact Env.upWit_shift env' d y X (by rw [Ctx.upFrom_wit_upShift]; exact hy)
+
+/-- ⭐**Home is home** (U2), semantically: `⇑φ°` holds at every successor exactly when `φ` holds
+    here. -/
+theorem sat_up_home {Γ : Ctx} [Γ.NoSlots] [sΓ : Γ.HomeSlotsI 0] [fΓ : Γ.UpFreshI]
+    (hU : ModalSys.upOn = true) (hT : ModalSys.T = false) (hF : ModalSys.Four = false)
+    {w : M.frame.W} (env : M.Env Γ w) (hnp : Γ.NoProjLast)
+    (hup : Γ.HomesNPL ∧ StackOT (env.up hU)) (w' : M.frame.Acc w) (φ : WFF σ Γ 0) :
+    M.sat (env.boxPush w') (.up hU rfl (WFF.subst VarSymb.upShift (Subst.homeShift Γ)
+      Subst.ok_homeShift Subst.coh_homeShift Ctx.NoSlots.slots (Ctx.slotsFrom_boxIn_up hU) φ)) ↔
+      M.sat env φ := by
+  rw [sat_up]
+  change M.satUpOf ((env.boxPush w').upPair
+    (Frame.Stack.push (env.boxHome w' hU) (env.up hU))) _ ↔ _
+  rw [Env.upPair_push, satUpOf_some]
+  refine (sat_substG
+    (_sΔ := ⟨fun _ => Ctx.HomeSlots.up (Ctx.HomeSlots.boxIn Ctx.NoSlots.slots (sΓ.slots hU))⟩)
+    (_fΔ := ⟨fun _ _ => ((fΓ.fresh hU hF).boxIn hF).up⟩) (Subst.homeShift Γ) Subst.ok_homeShift
+    Subst.coh_homeShift Ctx.NoSlots.slots (Ctx.slotsFrom_boxIn_up hU) hnp _ φ
+    (fun hT' _ => absurd hT' (by rw [hT]; decide)) (fun _ => ⟨hT, hF⟩)
+    (fun _ => stackGen_of_stackOT _ hup.2) (fun _ => hup.1)
+    (fun _ => ⟨Ctx.noProjLast_upFrom hnp,
+      Ctx.HomesNPL.upFrom (Ctx.homeNPL_iff.mpr ⟨hnp, hup.1⟩)⟩)).trans ?_
+  rw [substEnv_homeShift _ _ _ hnp hup.1, Env.boxHome_toEnv]
+
 end Model
 
 end V12M

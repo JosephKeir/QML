@@ -631,4 +631,32 @@ theorem eqRec_mono {σ : Signature} {d : ℕ} : {Γ Γ' : Ctx} → (h : Γ.Le Γ
       rw [eqRec_mono (h.diaIn x) A]
       rfl
 
+/-! ## Up-locality -/
+
+/-- ⭐**How many homes a formula reads** (docs §12.66 item 3, §12.67 3f): `⇑` reads one more than
+    its body, and a former that moves to another world (`□`, `◇_x`, and those that enter their
+    views) one fewer.  A formula is **up-local** when it reads none: every `⇑` in it returns to a
+    world inside it.  B1 transfers up-local formulas only. -/
+def WFF.upReach {σ : Signature} : {Γ : Ctx} → {d : ℕ} → WFF σ Γ d → ℕ
+  | _, _, .atom _ => 0
+  | _, _, .eq _ _ => 0
+  | _, _, .top => 0
+  | _, _, .bot => 0
+  | _, _, .and φ ψ => max φ.upReach ψ.upReach
+  | _, _, .or φ ψ => max φ.upReach ψ.upReach
+  | _, _, .imp φ ψ => max φ.upReach ψ.upReach
+  | _, _, .all _ φ => φ.upReach
+  | _, _, .ex _ φ => φ.upReach
+  | _, _, .box φ => φ.upReach - 1
+  | _, _, .dia _ _ φ => φ.upReach - 1
+  | _, _, .here _ _ _ _ => 0
+  | _, _, .back _ _ _ _ => 0
+  | _, _, .retS _ _ _ Φ => Φ.upReach - 1
+  | _, _, .retxS _ _ _ _ _ Φ => Φ.upReach - 1
+  | _, _, .link _ _ _ Φ => Φ.upReach - 1
+  | _, _, .linkx _ _ _ _ _ Φ => Φ.upReach - 1
+  | _, _, .optx _ _ _ _ φ => φ.upReach
+  | _, _, .up _ _ φ => φ.upReach + 1
+
+
 end V12M

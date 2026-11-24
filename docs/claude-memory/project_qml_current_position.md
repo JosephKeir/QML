@@ -1256,3 +1256,15 @@ x.keep under keepOpt needs collapse 0 ∘ shift 0 = id on terms), then the rest 
   (instance args + 4 gated hyps: T/4 off, StackGen target, source HomesNPL, target NPL+HomesNPL),
   sat_subst = defaulted wrapper (callers unchanged). FOR REVIEW: target NPL needed (shiftS source =
   target home); StackGen separate from StackOT. NEXT 3e (homeShift, up_home).
+- 2026-11-24: COMMITTED b1a5265 (3c+3d). User asked: stack levels = worlds passed through on the
+  way in (semantics only, no world names in syntax); absent levels only in substEnv of ret;
+  NoProjLast never fails in real contexts -> clean-up entry (make it structural). 3e BUILT
+  (uncommitted): Subst.homeShift (SubstF, identity homes; idRen moved there with real homes,
+  homesFitC_id), Proof.up_home (Δ ⊢ φ ⇒ Δ ⊢ □⇑φ°; gated upOn, T/4 off; [NoSlots] [HomeSlotsI 0]
+  [UpFreshI]; Proof.subst dismisses it for now), soundness via sat_up_home (SemUp: substStack_id,
+  substData_ren, substEnv_homeShift, Env.boxHome). NEXT 3f (ret for formulas, B_up, stack
+  independence for up-local formulas).
+- 2026-11-24: 3f BUILT (uncommitted): WFF.upReach; sat_monoK (weakening with stacks agreeing on
+  first k homes; sat_mono = corollary, sat_upLocal = k 0); Proof.B_up (Δ ⊢ □χ ⇒ Δ ⊢ ⇑ret χ, χ
+  up-local, gated upOn/T,4 off); sound (sat_B_up, retS_witAgree). NEXT 3g (Proof.subst cases for
+  the ⇑ rules; derived U3, B_dia, B_box).

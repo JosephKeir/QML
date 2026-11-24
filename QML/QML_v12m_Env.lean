@@ -315,17 +315,24 @@ def Env.boxPushVal {Γ : Ctx} {w : M.frame.W} (env : M.Env Γ w) (w' : M.frame.A
   | .step _ .dia, _, h => False.elim (by cases h)
   | .step _ .here, _, h => False.elim (by cases h)
 
+/-- ⭐**Into a `□`, the home pushed**: this world, its objects and witnesses, and B's readings
+    back here along the converse of the arrow taken. -/
+def Env.boxHome {Γ : Ctx} {w : M.frame.W} (env : M.Env Γ w) (w' : M.frame.Acc w)
+    (hU : ModalSys.upOn = true) : M.frame.HomeData Γ w'.1 where
+  w₀ := w
+  val := env.val
+  wit := env.wit
+  opened := env.opened
+  back := fun n => M.necEval n ⟨w, ⟨M.frame.conv (ModalSys.B_of_upOn hU) w'.2.down⟩⟩
+  backPos := fun x => posPart x ⟨w, ⟨M.frame.conv (ModalSys.B_of_upOn hU) w'.2.down⟩⟩
+
 /-- ⭐Into a `□`, at an accessible world: the objects, and each possible object of `Γ` as a
     witness, present exactly when the arrow is in its extent, with its content there. -/
 def Env.boxPush {Γ : Ctx} {w : M.frame.W} (env : M.Env Γ w) (w' : M.frame.Acc w) :
     M.Env Γ.boxIn w'.1 where
   val := env.boxPushVal w'
   wit y _ h := posPart (env.ref y (Ctx.boxIn_wit.mp h).2.2) w'
-  up hU := Frame.Stack.push (H := Γ)
-    { w₀ := w, val := env.val, wit := env.wit, opened := env.opened
-      back := fun n => M.necEval n ⟨w, ⟨M.frame.conv (ModalSys.B_of_upOn hU) w'.2.down⟩⟩
-      backPos := fun x => posPart x ⟨w, ⟨M.frame.conv (ModalSys.B_of_upOn hU) w'.2.down⟩⟩ }
-    (env.up hU)
+  up hU := Frame.Stack.push (env.boxHome w' hU) (env.up hU)
 
 /-- Into a `◇_x`, at a world of the extent of the possible object `x`: the objects. -/
 def Env.diaPushVal {Γ : Ctx} {w : M.frame.W} (env : M.Env Γ w) (x : VarSymb) {X : VarType}

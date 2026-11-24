@@ -1038,6 +1038,26 @@ inductive Proof (σ : Signature) : (Γ : Ctx) → List (WFF σ Γ 0) → WFF σ 
   | up_neg {Γ : Ctx} {Δ : List (WFF σ Γ 0)} (hU : ModalSys.upOn = true)
       (hh : Γ.home.isSome = true) {φ : WFF σ Γ.up 0} :
       Proof σ Γ Δ (WFF.up hU hh φ).neg → Proof σ Γ Δ (.up hU hh φ.neg)
+  /-- ⭐**Home is home** (U2, docs §12.66): what holds here holds back here from every successor,
+      `φ°` being `φ` one level out (`Subst.homeShift`).  Without T and 4 for now: substitution
+      through `⇑` is junk there (docs §12.67, 3c).  The context conditions are `WFF.subst`'s
+      (`Ctx.HomeSlotsI`, `Ctx.UpFreshI`), found by instance search. -/
+  | up_home {Γ : Ctx} [Γ.NoSlots] [Γ.HomeSlotsI 0] [Γ.UpFreshI] {Δ : List (WFF σ Γ 0)}
+      (hU : ModalSys.upOn = true) (hT : ModalSys.T = false) (hF : ModalSys.Four = false)
+      {φ : WFF σ Γ 0} :
+      Proof σ Γ Δ φ → Proof σ Γ Δ (.box (.up hU rfl (WFF.subst VarSymb.upShift
+        (Subst.homeShift Γ) Subst.ok_homeShift Subst.coh_homeShift Ctx.NoSlots.slots
+        (Ctx.slotsFrom_boxIn_up hU) φ)))
+  /-- ⭐**B's transfer** (B1, docs §12.66): what holds at every successor holds, read back, at
+      home: `□χ ⊢ ⇑ret(χ)`, for up-local `χ` (every `⇑` in it returns inside it).  `ret` sends an
+      item `u.box` to `u`'s back entry and a witness to its back witness (`Subst.retS`).  Without
+      T and 4 for now. -/
+  | B_up {Γ : Ctx} [Γ.NoSlots] [Γ.HomeSlotsI 0] [fΓ : Γ.UpFreshI] {Δ : List (WFF σ Γ 0)}
+      (hU : ModalSys.upOn = true) (hT : ModalSys.T = false) (hF : ModalSys.Four = false)
+      (hh : Γ.home.isSome = true) {χ : WFF σ Γ.boxIn 0} (hχ : χ.upReach = 0) :
+      Proof σ Γ Δ (.box χ) → Proof σ Γ Δ (.up hU hh (WFF.subst (Subst.retIdx Γ)
+        (Subst.retS Γ.up) (Subst.ok_retS_box hU hF) (Subst.coh_retS_box hU hF (fΓ.fresh hU hF).self)
+        Ctx.NoSlots.slots (Ctx.slotsFrom_up' hU) χ))
 
 /-! ## Handling hypotheses -/
 

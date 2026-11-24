@@ -60,6 +60,7 @@ with `⇑`/B, §12.61-12.62), K5/KD5 and the single-lift flags (`docs/claude-mem
   up-fresh by `LevelDepth`).  When `upOn_false` goes they
   pass real proofs (a root context has no home, so it is trivial there).  `Ctx.SlotsFrom.mono'` is
   the plain monotonicity, named apart from a hereditary one that `SlotsFrom` cannot carry.
+  The rule `Proof.up_home` (§12.67 3e) takes the same two classes as instance arguments.
 * **The public `sat_subst` wrapper** (§12.67 3d).  It dismisses `sat_substG`'s `⇑` hypotheses by
   `up_triv` (T and 4 off, the target stack genuine at present levels, source homes and target
   with its homes declaring no projection last), and its instance arguments are `WFF.subst`'s

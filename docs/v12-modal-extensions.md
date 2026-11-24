@@ -23156,3 +23156,81 @@ Details settled while building (2026-11-24):
   2. **Genuineness is asked only at present levels** (`StackGen`, apart from `StackOT`):
      `sat_subst`'s target environments can have absent levels (`substEnv` of `ret`).
 * *Next*: 3e, `homeShift` and the rule U2 (`up_home`).
+
+**§12.67, 3e built (2026-11-24, uncommitted; user: "Commit and then continue").**  The rule U2.
+* *`Subst.homeShift Γ : Subst σ Γ.boxIn.up`* (`SubstF`): every address and witness to its shift,
+  with the identity as its homes (`Γ` and `Γ.boxIn.up` share theirs).  `ok_homeShift`,
+  `coh_homeShift` (index map `upShift`); its home clause is real (`homesFitC_id`, `homesFit_id`).
+* *`Subst.idRen`* moved from `LeibnizQuant` to `SubstF` and given real identity homes;
+  `coh_idRen` now proves its home clause (`cohL_idRen` plus `homesFit_id`).
+* *The rule* (`Proof.up_home`): from `Δ ⊢ φ` infer `Δ ⊢ □⇑φ°`, `φ° = φ.subst homeShift`.
+  - Gated by `upOn`, and by T and 4 off (substitution through `⇑` is junk there, 3c decision 3).
+  - Context conditions as instance arguments: `[Γ.NoSlots]` (as the quantifier rules),
+    `[Γ.HomeSlotsI 0]`, `[Γ.UpFreshI]` (`WFF.subst`'s).  Their low-priority instances dismiss
+    them while `⇑` is off (clean-up list, with `WFF.subst`'s).
+  - `Proof.subst` dismisses it by `up_off` for now (3g).
+* *Soundness* (`SemUp`): `sat_up_home` — `⇑φ°` at every successor iff `φ` here — through
+  `sat_substG` and `substEnv_homeShift` (`homeShift`'s environment from `⇑`'s is the home's),
+  with `substStack_id` (the identity's homes leave a stack as it is, `substData_ren`),
+  `stackGen_of_stackOT`, `Env.boxHome` (the home `□` pushes, now named) and `boxHome_toEnv`.
+* *Next*: 3f, `ret` for formulas and B1 (`B_up`), with the stack-independence lemma for up-local
+  formulas (partial stacks, 3d).
+
+**§12.67, 3f built (2026-11-24, uncommitted).**  B's transfer, B1.
+* *`WFF.upReach`* (`WFF`): how many homes a formula reads; `⇑` adds one, a former entering another
+  world (`□`, `◇_x`, `retS`, `retxS`, `link`, `linkx`) takes one off, the rest carry it.
+  Up-local means `upReach = 0`, the §12.66 condition.
+* *Stack independence, by generalising weakening* (`SemLemmas`): `sat_monoK` is `sat_mono` with
+  stacks agreeing only on the first `k` homes (`StackEq`, `Env.UpAgreeK`) for formulas reading at
+  most `k`.  `sat_mono` is its corollary at `k = upReach` (signature unchanged), and
+  `sat_upLocal` its case `k = 0`: environments with the same objects and witnesses agree on an
+  up-local formula, whatever their stacks.
+  - Chosen over a separate induction: an environment with its stack replaced is not
+    definitionally interchangeable (`Env.ref` does not reduce through it, and `◇_x`'s clause
+    depends on it), and weakening's proof already transports those dependent cases.
+* *The rule* (`Proof.B_up`): from `Δ ⊢ □χ` infer `Δ ⊢ ⇑ret(χ)`, `χ` over `Γ.boxIn` with
+  `χ.upReach = 0`, `ret(χ) = χ.subst retS` (index map `retIdx`).  Gated by `upOn` (so B), T and 4
+  off; `[Γ.NoSlots] [Γ.HomeSlotsI 0] [Γ.UpFreshI]` (the last gives `ret`'s coherence).
+  `Proof.subst` dismisses it for now (3g).
+* *Soundness* (`Soundness`: `sat_B_up`): the home is present and genuine (`StackOT`), so take the
+  converse arrow home; `sat_substG` turns `ret(χ)` into `χ` in `ret`'s substituted environment,
+  whose objects and witnesses are the `□` view's at home (`retS_agree`, `retS_witAgree`) and
+  whose top home is absent; `sat_upLocal` ignores the stack.
+* *Next*: 3g, `Proof.subst`'s cases for `up_K`, `up_bot`, `up_neg`, `up_home`, `B_up`, and the
+  derived rules (U3 `◇⇑ψ° ⊢ ψ`, `B_dia`, `B_box`).
+
+**§12.67, 3g scoped (2026-11-24, against the code).**  `Proof.subst`'s `⇑` cases are larger than
+planned.
+* *`Proof.subst` substitutes into presented targets only* (`[Γ'.Presented]`); it uses the
+  presentation for fresh eigenvariable names.  `up_K`'s premise lives over `Γ.up`, so its case
+  recurses into `Γ'.up`, which has no presentation: `CtxExpr` has no up view.  That is §12.67 (c),
+  "presented contexts with a home part", planned for stage 4 or the presentation clean-up.
+* *`up_home` and `B_up` need commutation lemmas*: substituting into `φ°` is `θ.box.up ∘ homeShift`
+  against `homeShift' ∘ θ`, and into `ret(χ)` is `θ.up ∘ ret` against `ret' ∘ θ.box`.  Both are
+  substitution composition (`SubstCompose`), as §12.67's choice of (a) expected.
+* *`Proof.subst` needs the substitution's home levels present* and T and 4 off (with an absent
+  level, `⊢ ⇑φ` would substitute to `⊢ ⊥`).
+* *The derived rules* (U3, `B_dia`, `B_box`) need none of this.
+* *Options for the first point*:
+  - **(i) `CtxExpr.up`**: presentations gain an up view, so every presented context's up view is
+    presented.  This is (c) itself, brought forward; it touches every `CtxExpr` recursion (denote,
+    freshness, views, the flattening files).
+  - **(ii) A weaker target condition for `Proof.subst`**: only what it uses, a fresh-name bound
+    for the target, closed under every view including `up`.  Cheaper, but a second notion beside
+    `Presented`.
+
+**§12.67, decided (user, 2026-11-24): (i), `CtxExpr.up`.**
+* *Scope of `CtxExpr.up`, read against the code*:
+  - New constructor `up e`, denoting `e.denote.up`, with `freeBound (up e) = e.freeBound`,
+    `Fresh (up e) = e.Fresh`, and `Views (up e)` asking a home (and `upOn`).
+  - About 15 matches on `CtxExpr` outside `Presented` (BFlat, BSyntax, CanonLeaf, CanonWorld,
+    CtxFin, GFlat, OAFlat, OGFlat, TCanonCompleteness, TCanonOpenT, ViewFresh).  The flattening
+    files work where `⇑` is off and dismiss `up` through `Views`, as they dismiss `witAt`.
+  - ⚠ *The per-constructor properties become hereditary over homes.*  The `up` case of
+    `fresh_of_bound`, `slots`, `wit_none`, `noProjLast`, `fin` and `wit_finite` needs the property at
+    `e.denote`'s home, which is not a subterm of `up e`.  Either each property is proved for the
+    context and all its homes at once, as `Ctx.HomesNPL` is, or the recursion goes through a
+    function `CtxExpr.homeExpr` (the subexpression whose denotation is the home), well founded.
+  - `Presented` imports only `Symbols`, so `Ctx.HomeSlots` and `SlotsFrom.up` (now in `SubstUp`)
+    move upstream.
+  - Rough size: 400-800 lines over about 12 files.

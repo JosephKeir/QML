@@ -20,46 +20,6 @@ namespace Subst
 
 variable {σ : Signature}
 
-/-- Every address to itself. -/
-def idRen (Δ : Ctx) : Subst σ Δ where
-  ty v := .ren v
-  wit y := .ren y
-
-instance noOptVal_idRen (Δ : Ctx) : (idRen (σ := σ) Δ).NoOptVal := ⟨fun _ => Or.inl rfl⟩
-
-theorem at_idRen {Δ : Ctx} : ∀ v, (idRen (σ := σ) Δ).at v = .ren v
-  | .root _ => rfl
-  | .step v s => by
-      change (if s.isStruct then ((idRen (σ := σ) Δ).at v).proj s else SubE.ren (.step v s)) = _
-      rw [at_idRen v]
-      split_ifs <;> rfl
-
-theorem ok_idRen {Δ : Ctx} : Ok Δ (idRen (σ := σ) Δ) := by
-  refine ⟨fun v T hlp hv => ?_, fun _ _ _ hy => hy⟩
-  change Δ.ref v = some T
-  rw [Ctx.ref_nonproj Δ hlp]
-  exact hv
-
-theorem coh_idRen {Δ : Ctx} : Coh id Δ (idRen (σ := σ) Δ) := by
-  refine { toCohL := ⟨fun v _ _ p _ => ?_, fun _ _ _ _ _ _ _ => rfl, fun _ y _ z _ _ hz => ?_,
-    fun _ y X z hy hyd hz _ => ?_, fun y _ z _ _ hz => ?_, fun y X z hy hyd hz => ?_⟩ }
-  · rw [at_idRen]
-    rfl
-  · have hz' : y = z := hz
-    subst hz'
-    rfl
-  · have hz' : y = z := hz
-    subst hz'
-    exact ⟨X, hy, hyd⟩
-  · rw [at_idRen] at hz ⊢
-    have hz' : y = z := hz
-    subst hz'
-    rfl
-  · rw [at_idRen] at hz
-    have hz' : y = z := hz
-    subst hz'
-    exact ⟨X, hy, hyd⟩
-
 end Subst
 
 theorem SubE.comp_idRen {σ : Signature} {Δ : Ctx} :

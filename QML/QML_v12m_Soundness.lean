@@ -285,6 +285,38 @@ theorem join_of_keepLift (M : Model.{u, v} σ) (hF : ModalSys.Four = true)
 /-- `⇑` is off where `Opt` is: what the `Opt`-off rules give `Tame` from. -/
 macro "up_on_off" : tactic => `(tactic| exact ModalSys.upOn_eq_false_of_noOpt (by opt_off))
 
+/-- ⭐**B's transfer** (B1), semantically: at a genuine home, an up-local `χ` true at every
+    successor is true, read back through `ret`, at home. -/
+theorem sat_B_up {M : Model.{u, v} σ} {Γ : Ctx} [Γ.NoSlots] [sΓ : Γ.HomeSlotsI 0] [fΓ : Γ.UpFreshI]
+    (hU : ModalSys.upOn = true) (hT : ModalSys.T = false) (hF : ModalSys.Four = false)
+    (hh : Γ.home.isSome = true) {w : M.frame.W} (env : M.Env Γ w) (hnp : Γ.NoProjLast)
+    (hup : Γ.HomesNPL ∧ StackOT (env.up hU)) (χ : WFF σ Γ.boxIn 0) (hχ : χ.upReach = 0)
+    (hbox : M.sat env (.box χ)) :
+    M.sat env (.up hU hh (WFF.subst (Subst.retIdx Γ) (Subst.retS Γ.up)
+      (Subst.ok_retS_box hU hF) (Subst.coh_retS_box hU hF (fΓ.fresh hU hF).self)
+      Ctx.NoSlots.slots (Ctx.slotsFrom_up' hU) χ)) := by
+  rcases Γ with ⟨ty, wit, wd, ac, _ | H⟩
+  · cases hh
+  obtain ⟨d, r, e, ⟨-, hgen⟩, hrest⟩ := stackOT_top (env.up hU) hup.2
+  obtain ⟨a, hback, hbackPos⟩ := hgen (ModalSys.B_of_upOn hU)
+  rw [sat_up]
+  change M.satUpOf (env.upPair (env.up hU)) _
+  rw [e, Env.upPair_push, satUpOf_some]
+  have hnpH : H.HomeNPL := hup.1
+  refine (sat_substG
+    (_sΓ := ⟨fun _ => Ctx.HomeSlots.boxIn Ctx.NoSlots.slots (sΓ.slots hU)⟩)
+    (_sΔ := ⟨fun _ => Ctx.HomeSlots.up (sΓ.slots hU)⟩)
+    (_fΔ := ⟨fun _ _ => (fΓ.fresh hU hF).up⟩) _ _ _ _ _ (Ctx.noProjLast_boxIn _) _ χ
+    (fun hT' _ => absurd hT' (by rw [hT]; decide)) (fun _ => ⟨hT, hF⟩)
+    (fun _ => stackGen_of_stackOT _ hrest) (fun _ => Ctx.HomesNPL.boxIn hnp hup.1)
+    (fun _ => ⟨Ctx.noProjLast_upFrom (Ctx.homeNPL_iff.mp hnpH).1,
+      Ctx.HomesNPL.up hup.1⟩)).mpr ?_
+  have h₁ := (sat_upLocal
+    (env := env.boxPush (backAcc (Δ := ⟨ty, wit, wd, ac, some H⟩) d hU a))
+    (fun v T hv => (retS_agree env d r hU hF a hback v T hv).symm)
+    (retS_witAgree env d r hU hF a hbackPos) χ hχ).mpr (hbox _)
+  rwa [WFF.mono_refl] at h₁
+
 /-- ⭐**Soundness**, with `⇑`: `Tame` is asked for only while `⇑` is off (only `Opt`-off rules use
     it), and every home above the context keeps soundness's invariants (`Ctx.HomesNPL`,
     `Model.StackOT`). -/
@@ -890,6 +922,14 @@ theorem soundness_up {Γ : Ctx} {Δ : List (WFF σ Γ 0)} {φ : WFF σ Γ 0} (p 
       cases env.upView hU with
       | some P => exact id
       | none => exact False.elim
+  | @up_home Γ _ _ _ Δ hU hT hF φ p ih =>
+      intro M hM w env hfin hnp hop hup hΔ
+      have hφ := ih M hM env hfin hnp hop hup hΔ
+      intro w'
+      exact (sat_up_home hU hT hF env hnp (hup hU) w' φ).mpr hφ
+  | @B_up Γ _ _ _ Δ hU hT hF hh χ hχ p ih =>
+      intro M hM w env hfin hnp hop hup hΔ
+      exact sat_B_up hU hT hF hh env hnp (hup hU) χ hχ (ih M hM env hfin hnp hop hup hΔ)
   | @up_neg Γ Δ hU hh φ p ih =>
       intro M hM w env hfin hnp hop hup hΔ
       obtain ⟨P, hP, -⟩ := Env.upView_inv env hU hh hup

@@ -487,4 +487,106 @@ theorem at_single_snd {σ : Signature} {Δ : Ctx} (r : Root) {A B : VarType} {a 
 
 end Subst
 
+/-! ## The identity, and U2's shift one level out -/
+
+namespace Subst
+
+variable {σ : Signature}
+
+/-- Every address to itself. -/
+def idRen (Δ : Ctx) : Subst σ Δ where
+  ty v := .ren v
+  wit y := .ren y
+  home _ := SubstStack.id σ Δ.home
+
+instance noOptVal_idRen (Δ : Ctx) : (idRen (σ := σ) Δ).NoOptVal := ⟨fun _ => Or.inl rfl⟩
+
+theorem at_idRen {Δ : Ctx} : ∀ v, (idRen (σ := σ) Δ).at v = .ren v
+  | .root _ => rfl
+  | .step v s => by
+      change (if s.isStruct then ((idRen (σ := σ) Δ).at v).proj s else SubE.ren (.step v s)) = _
+      rw [at_idRen v]
+      split_ifs <;> rfl
+
+theorem ok_idRen {Δ : Ctx} : Ok Δ (idRen (σ := σ) Δ) := by
+  refine ⟨fun v T hlp hv => ?_, fun _ _ _ hy => hy⟩
+  change Δ.ref v = some T
+  rw [Ctx.ref_nonproj Δ hlp]
+  exact hv
+
+theorem cohL_idRen {Δ : Ctx} : CohL id Δ (idRen (σ := σ) Δ) := by
+  refine ⟨fun v _ _ p _ => ?_, fun _ _ _ _ _ _ _ => rfl, fun _ y _ z _ _ hz => ?_,
+    fun _ y X z hy hyd hz _ => ?_, fun y _ z _ _ hz => ?_, fun y X z hy hyd hz => ?_⟩
+  · rw [at_idRen]
+    rfl
+  · have hz' : y = z := hz
+    subst hz'
+    rfl
+  · have hz' : y = z := hz
+    subst hz'
+    exact ⟨X, hy, hyd⟩
+  · rw [at_idRen] at hz ⊢
+    have hz' : y = z := hz
+    subst hz'
+    rfl
+  · rw [at_idRen] at hz
+    have hz' : y = z := hz
+    subst hz'
+    exact ⟨X, hy, hyd⟩
+
+
+/-- ⭐**The identity's homes fit**: every level is its home's identity. -/
+theorem homesFitC_id : (G : Ctx) → HomesFitC G (some G) (SubstStack.id σ (some G))
+  | ⟨_, _, _, _, none⟩ =>
+      ⟨id, ⟨ok_idRen.ty, ok_idRen.wit⟩, CohL.congr (θ := idRen _) rfl rfl cohL_idRen⟩
+  | ⟨_, _, _, _, some G₀⟩ =>
+      ⟨⟨id, ⟨ok_idRen.ty, ok_idRen.wit⟩, CohL.congr (θ := idRen _) rfl rfl cohL_idRen⟩,
+        homesFitC_id G₀⟩
+termination_by structural G => G
+
+theorem homesFit_id {Γ Δ : Ctx} {θ : Subst σ Δ} (hh : Δ.home = Γ.home)
+    (hθ : ∀ hU, HEq (θ.home hU) (SubstStack.id σ Γ.home)) : HomesFit Γ θ := by
+  intro hU
+  have h := hθ hU
+  revert h
+  generalize θ.home hU = st
+  revert st
+  rw [hh]
+  intro st h
+  cases eq_of_heq h
+  rcases Γ with ⟨_, _, _, _, _ | G⟩
+  · trivial
+  · exact homesFitC_id G
+
+theorem coh_idRen {Δ : Ctx} : Coh id Δ (idRen (σ := σ) Δ) :=
+  ⟨cohL_idRen, homesFit_id rfl fun _ => HEq.rfl⟩
+
+/-- ⭐**Home is home, one level out** (U2's `φ°`, docs §12.66 item 2): from `Γ` into the up view of
+    its `□` view, every address and witness to its shift.  The homes are the identity: `Γ` and
+    `Γ.boxIn.up` share theirs. -/
+def homeShift (Γ : Ctx) : Subst σ Γ.boxIn.up where
+  ty v := .ren v.upShift
+  wit y := .ren y.upShift
+  home _ := SubstStack.id σ Γ.home
+
+theorem ok_homeShift {Γ : Ctx} : Ok Γ (homeShift (σ := σ) Γ) :=
+  ⟨(ok_shiftS (ShiftFits.upFrom Γ.boxIn Γ)).ty, (ok_shiftS (ShiftFits.upFrom Γ.boxIn Γ)).wit⟩
+
+theorem coh_homeShift {Γ : Ctx} : Coh VarSymb.upShift Γ (homeShift (σ := σ) Γ) :=
+  ⟨CohL.congr (θ := shiftS Γ.boxIn.up) rfl rfl (cohL_shiftS (ShiftFits.upFrom Γ.boxIn Γ)),
+    homesFit_id rfl fun _ => HEq.rfl⟩
+
+end Subst
+
+/-- The `□` view's up view has no slot from 0, where the context and its homes have none. -/
+theorem Ctx.slotsFrom_boxIn_up {Γ : Ctx} [Γ.NoSlots] [sΓ : Γ.HomeSlotsI 0]
+    (hU : ModalSys.upOn = true) : Γ.boxIn.up.SlotsFrom 0 :=
+  Ctx.NoSlots.slots.boxIn.up (Ctx.HomeSlots.boxIn Ctx.NoSlots.slots (sΓ.slots hU))
+
+
+/-- The up view has no slot from 0, where the context and its homes have none. -/
+theorem Ctx.slotsFrom_up' {Γ : Ctx} [Γ.NoSlots] [sΓ : Γ.HomeSlotsI 0]
+    (hU : ModalSys.upOn = true) : Γ.up.SlotsFrom 0 :=
+  Ctx.NoSlots.slots.up (sΓ.slots hU)
+
 end V12M

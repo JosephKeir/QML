@@ -493,6 +493,22 @@ theorem substWit_toBackWit
   | .tm (.boxtm _), _, he => nomatch he
   | .hide, _, he => he.elim
 
+/-- ⭐**`ret`'s witnesses in a genuine home**: B's back witnesses, read in `⇑`'s environment, are
+    the `□` view's witnesses at home. -/
+theorem retS_witAgree
+    (hbackPos : ∀ {X : VarType} (x : M.frame.Dom (.VTypeDia X) w),
+      d.backPos x = posPart x (backAcc d hU a)) :
+    ∀ y X (h : Δ.boxIn.wit y = some X),
+      (env.boxPush (backAcc d hU a)).wit y X h =
+        (substEnv (Subst.retS Δ.up) (Subst.ok_retS_box hU hF) (Ctx.noProjLast_boxIn Δ)
+          (env.upEnvOf d s)).wit y X h := by
+  intro y X hy
+  have hr := (Ctx.boxIn_wit.mp hy).2.2
+  rw [substEnv_wit_substWit _ _ _ _ hy (fun h => by cases h),
+    substWit_of _ (e := (Subst.retS (σ := σ) Δ.up).wit y) (Subst.up_wit_back hU hr)]
+  change posPart (env.ref y hr) (backAcc d hU a) = (env.upEnvOf d s).wit _ X _
+  rw [Env.upEnvOf_wit, Env.upWit_back, hbackPos]
+
 end Back
 
 /-! ## Genuine stacks -/
