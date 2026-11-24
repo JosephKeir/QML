@@ -3397,17 +3397,18 @@ theorem WFF.subst_backRet_eq {σ : Signature} {ι : VarSymb → VarSymb} {Γ Δ 
 def Proof.subst {σ : Signature} : {Γ : Ctx} → {Δs : List (WFF σ Γ 0)} → {φ : WFF σ Γ 0} →
     Proof σ Γ Δs φ → {Γ' : Ctx} → [Γ'.Presented] → {ι : VarSymb → VarSymb} →
     (θ : Subst σ Γ') → (hθ : Subst.Ok Γ θ) → (hc : Subst.Coh ι Γ θ) → (hΓ : Γ.SlotsFrom 0) →
+    (_hup : ∀ hU : ModalSys.upOn = true, Subst.UpOK Γ θ hU := by up_triv) →
     Proof σ Γ' (Δs.map (WFF.subst ι θ hθ hc hΓ Ctx.NoSlots.slots))
       (WFF.subst ι θ hθ hc hΓ Ctx.NoSlots.slots φ)
-  | _, _, _, .ax _, _, _, _, _, _, _, _ => .ax _
-  | _, _, _, .weak _ p, _, _, _, θ, hθ, hc, hΓ => .weak _ (Proof.subst p θ hθ hc hΓ)
-  | _, _, _, .contr p, _, _, _, θ, hθ, hc, hΓ => .contr (Proof.subst p θ hθ hc hΓ)
-  | _, _, _, .exch Δ₁ Δ₂ p, _, _, ι, θ, hθ, hc, hΓ =>
+  | _, _, _, .ax _, _, _, _, _, _, _, _, _ => .ax _
+  | _, _, _, .weak _ p, _, _, _, θ, hθ, hc, hΓ, _ => .weak _ (Proof.subst p θ hθ hc hΓ)
+  | _, _, _, .contr p, _, _, _, θ, hθ, hc, hΓ, _ => .contr (Proof.subst p θ hθ hc hΓ)
+  | _, _, _, .exch Δ₁ Δ₂ p, _, _, ι, θ, hθ, hc, hΓ, _ =>
       Proof.castHyps List.map_append.symm
         (.exch (Δ₁.map (WFF.subst ι θ hθ hc hΓ Ctx.NoSlots.slots))
           (Δ₂.map (WFF.subst ι θ hθ hc hΓ Ctx.NoSlots.slots))
           (Proof.castHyps List.map_append (Proof.subst p θ hθ hc hΓ)))
-  | _, _, _, .weak_ctx u T hu p, Γ', _, ι, θ, hθ, hc, hΓ =>
+  | _, _, _, .weak_ctx u T hu p, Γ', _, ι, θ, hθ, hc, hΓ, _ =>
       have hle := Ctx.le_insert hu.root T
       have hΓ₀ := hΓ.of_le hle
       have hΓ' : Γ'.SlotsFrom 0 := Ctx.NoSlots.slots
@@ -3418,21 +3419,21 @@ def Proof.subst {σ : Signature} : {Γ : Ctx} → {Δs : List (WFF σ Γ 0)} →
             (WFF.subst_mono hle θ hθ hc hΓ₀ hΓ hΓ' ψ).symm)
         (Proof.conv (WFF.subst_mono hle θ hθ hc hΓ₀ hΓ hΓ' _).symm
           (Proof.subst p θ (hθ.restrict hle) (hc.restrict hle) hΓ₀))
-  | _, _, _, .and_intro p q, _, _, _, θ, hθ, hc, hΓ =>
+  | _, _, _, .and_intro p q, _, _, _, θ, hθ, hc, hΓ, _ =>
       .and_intro (Proof.subst p θ hθ hc hΓ) (Proof.subst q θ hθ hc hΓ)
-  | _, _, _, .and_elim_l p, _, _, _, θ, hθ, hc, hΓ => .and_elim_l (Proof.subst p θ hθ hc hΓ)
-  | _, _, _, .and_elim_r p, _, _, _, θ, hθ, hc, hΓ => .and_elim_r (Proof.subst p θ hθ hc hΓ)
-  | _, _, _, .or_intro_l _ p, _, _, _, θ, hθ, hc, hΓ => .or_intro_l _ (Proof.subst p θ hθ hc hΓ)
-  | _, _, _, .or_intro_r _ p, _, _, _, θ, hθ, hc, hΓ => .or_intro_r _ (Proof.subst p θ hθ hc hΓ)
-  | _, _, _, .or_elim p q r, _, _, _, θ, hθ, hc, hΓ =>
+  | _, _, _, .and_elim_l p, _, _, _, θ, hθ, hc, hΓ, _ => .and_elim_l (Proof.subst p θ hθ hc hΓ)
+  | _, _, _, .and_elim_r p, _, _, _, θ, hθ, hc, hΓ, _ => .and_elim_r (Proof.subst p θ hθ hc hΓ)
+  | _, _, _, .or_intro_l _ p, _, _, _, θ, hθ, hc, hΓ, _ => .or_intro_l _ (Proof.subst p θ hθ hc hΓ)
+  | _, _, _, .or_intro_r _ p, _, _, _, θ, hθ, hc, hΓ, _ => .or_intro_r _ (Proof.subst p θ hθ hc hΓ)
+  | _, _, _, .or_elim p q r, _, _, _, θ, hθ, hc, hΓ, _ =>
       .or_elim (Proof.subst p θ hθ hc hΓ) (Proof.subst q θ hθ hc hΓ) (Proof.subst r θ hθ hc hΓ)
-  | _, _, _, .imp_intro p, _, _, _, θ, hθ, hc, hΓ => .imp_intro (Proof.subst p θ hθ hc hΓ)
-  | _, _, _, .imp_elim p q, _, _, _, θ, hθ, hc, hΓ =>
+  | _, _, _, .imp_intro p, _, _, _, θ, hθ, hc, hΓ, _ => .imp_intro (Proof.subst p θ hθ hc hΓ)
+  | _, _, _, .imp_elim p q, _, _, _, θ, hθ, hc, hΓ, _ =>
       .imp_elim (Proof.subst p θ hθ hc hΓ) (Proof.subst q θ hθ hc hΓ)
-  | _, _, _, .top_intro, _, _, _, _, _, _, _ => .top_intro
-  | _, _, _, .bot_elim _ p, _, _, _, θ, hθ, hc, hΓ => .bot_elim _ (Proof.subst p θ hθ hc hΓ)
-  | _, _, _, .lem _, _, _, _, _, _, _, _ => .lem _
-  | _, _, _, @Proof.all_intro _ _ _ _ Δs u T hu φ p, Γ', _, ι, θ, hθ, hc, hΓ =>
+  | _, _, _, .top_intro, _, _, _, _, _, _, _, _ => .top_intro
+  | _, _, _, .bot_elim _ p, _, _, _, θ, hθ, hc, hΓ, _ => .bot_elim _ (Proof.subst p θ hθ hc hΓ)
+  | _, _, _, .lem _, _, _, _, _, _, _, _, _ => .lem _
+  | _, _, _, @Proof.all_intro _ _ _ _ Δs u T hu φ p, Γ', _, ι, θ, hθ, hc, hΓ, _ =>
       have hΓ' : Γ'.SlotsFrom 0 := Ctx.NoSlots.slots
       have hu' : Γ'.RootFresh (.free (Ctx.Presented.bound Γ')) := Ctx.Presented.fresh_bound _ le_rfl
       have ih := Proof.subst p (Γ' := Γ'.insert (.free (Ctx.Presented.bound Γ')) T)
@@ -3446,15 +3447,15 @@ def Proof.subst {σ : Signature} : {Γ : Ctx} → {Δs : List (WFF σ Γ 0)} →
               exact List.map_congr_left fun ψ _ =>
                 WFF.subst_weaken_rename θ hθ hc hΓ hΓ' hu hu' T ψ)
             ih))
-  | _, _, _, @Proof.all_elim _ _ _ _ _ T φ _ t p, Γ', _, ι, θ, hθ, hc, hΓ =>
+  | _, _, _, @Proof.all_elim _ _ _ _ _ T φ _ t p, Γ', _, ι, θ, hθ, hc, hΓ, _ =>
       have hΓ' : Γ'.SlotsFrom 0 := Ctx.NoSlots.slots
       Proof.conv (WFF.subst_instantiate θ hθ hc hΓ hΓ' t φ).symm
         (Proof.all_elim T (Term.subst ι θ hθ hc t) (Proof.subst p θ hθ hc hΓ))
-  | _, _, _, @Proof.ex_intro _ _ _ _ _ T φ _ t p, Γ', _, ι, θ, hθ, hc, hΓ =>
+  | _, _, _, @Proof.ex_intro _ _ _ _ _ T φ _ t p, Γ', _, ι, θ, hθ, hc, hΓ, _ =>
       have hΓ' : Γ'.SlotsFrom 0 := Ctx.NoSlots.slots
       Proof.ex_intro T (Term.subst ι θ hθ hc t)
         (Proof.conv (WFF.subst_instantiate θ hθ hc hΓ hΓ' t φ) (Proof.subst p θ hθ hc hΓ))
-  | _, _, _, @Proof.ex_elim _ _ _ _ Δs u T hu φ ψ p q, Γ', _, ι, θ, hθ, hc, hΓ =>
+  | _, _, _, @Proof.ex_elim _ _ _ _ Δs u T hu φ ψ p q, Γ', _, ι, θ, hθ, hc, hΓ, _ =>
       have hΓ' : Γ'.SlotsFrom 0 := Ctx.NoSlots.slots
       have hu' : Γ'.RootFresh (.free (Ctx.Presented.bound Γ')) := Ctx.Presented.fresh_bound _ le_rfl
       have ihq := Proof.subst q (Γ' := Γ'.insert (.free (Ctx.Presented.bound Γ')) T)
@@ -3473,8 +3474,8 @@ def Proof.subst {σ : Signature} : {Γ : Ctx} → {Δs : List (WFF σ Γ 0)} →
               exact congrArg _ (List.map_congr_left fun χ _ =>
                 WFF.subst_weaken_rename θ hθ hc hΓ hΓ' hu hu' T χ))
             ihq))
-  | _, _, _, .eq_intro _, _, _, _, _, _, _, _ => .eq_intro _
-  | _, _, _, @Proof.eq_elim _ _ _ _ _ φ t s p q, Γ', _, ι, θ, hθ, hc, hΓ =>
+  | _, _, _, .eq_intro _, _, _, _, _, _, _, _, _ => .eq_intro _
+  | _, _, _, @Proof.eq_elim _ _ _ _ _ φ t s p q, Γ', _, ι, θ, hθ, hc, hΓ, _ =>
       have hΓ' : Γ'.SlotsFrom 0 := Ctx.NoSlots.slots
       Proof.conv (WFF.subst_instantiate θ hθ hc hΓ hΓ' s φ).symm
         (Proof.eq_elim
@@ -3484,7 +3485,7 @@ def Proof.subst {σ : Signature} : {Γ : Ctx} → {Δs : List (WFF σ Γ 0)} →
           (Term.subst ι θ hθ hc t) (Term.subst ι θ hθ hc s) (Proof.subst p θ hθ hc hΓ)
           (Proof.conv (WFF.subst_instantiate θ hθ hc hΓ hΓ' t φ) (Proof.subst q θ hθ hc hΓ)))
   | _, _, _, @Proof.pair_elim _ _ Γ₀ _ A B u₁ u₂ z hu hz₁ hu₁ hu₂ hzf _ φ p, Γ', _, ι, θ, hθ,
-      hc, hΓ =>
+      hc, hΓ, _ =>
       have hΓ₀ : Γ₀.SlotsFrom 0 := Ctx.NoSlots.slots
       have hΓ' : Γ'.SlotsFrom 0 := Ctx.NoSlots.slots
       Proof.castHyps
@@ -3495,19 +3496,22 @@ def Proof.subst {σ : Signature} : {Γ : Ctx} → {Δs : List (WFF σ Γ 0)} →
         (Proof.conv (WFF.subst_bindPair u₁ u₂ z hu hz₁ hu₁ hu₂ hzf hΓ₀ hΓ' A B θ hθ hc φ).symm
           (Proof.subst p (θ.pairSplit u₁ u₂ z) (Subst.ok_pairSplit hzf hθ)
             (Subst.coh_pairSplit hu hz₁ hu₁ hu₂ hzf hθ hc) ((hΓ₀.insertFree u₁ A).insertFree u₂ B)))
-  | _, _, _, .K_box p, Γ', _, ι, θ, hθ, hc, hΓ =>
+  | _, _, _, .K_box p, Γ', _, ι, θ, hθ, hc, hΓ, hup =>
       Proof.castHyps
         (by
           rw [List.map_map, List.map_map]
           rfl)
         (Proof.K_box (Γ := Γ')
-          (Proof.subst p θ.box (Subst.ok_box hθ) (Subst.coh_box hθ hc) hΓ.boxIn))
-  | _, _, _, @Proof.K_dia _ _ _ x hx Δ₁ Δ₂ φ ψ p, Γ', _, ι, θ, hθ, hc, hΓ =>
+          (Proof.subst p θ.box (Subst.ok_box hθ) (Subst.coh_box hθ hc) hΓ.boxIn
+            (fun hU => ⟨(hup hU).T, (hup hU).F, Ctx.HomeSlots.boxIn hΓ (hup hU).slots,
+              (hup hU).fresh.boxIn (hup hU).F, (hup hU).present.box⟩)))
+  | _, _, _, @Proof.K_dia _ _ _ x hx Δ₁ Δ₂ φ ψ p, Γ', _, ι, θ, hθ, hc, hΓ, hup =>
       have hw : (θ.at x).idxAlong [] = ι x := hx.elim fun _ hX => hc x _ hX [] (by up_free)
       have hwx : ∃ X, Γ'.ref (ι x) = some (.VTypeDia X) :=
         hx.elim fun _ hX => SubE.ref_witness (Subst.okRef_at hθ hX) hw
       have ih := Proof.subst p (θ.dia x (ι x)) (Subst.ok_dia hθ hx hw) (Subst.coh_dia hθ hc hx)
-        (hΓ.diaIn x)
+        (hΓ.diaIn x) (fun hU => ⟨(hup hU).T, (hup hU).F, Ctx.HomeSlots.diaIn hΓ (hup hU).slots x,
+          (hup hU).fresh.diaIn (hup hU).F (ι x), (hup hU).present.dia x (ι x)⟩)
       Proof.castHyps
         (by
           simp only [List.map_cons, List.map_append, List.map_map]
@@ -3524,13 +3528,13 @@ def Proof.subst {σ : Signature} : {Γ : Ctx} → {Δs : List (WFF σ Γ 0)} →
               exact List.map_congr_left fun χ _ =>
                 WFF.subst_diaIn_mono θ hθ hc hx hw hΓ Ctx.NoSlots.slots Ctx.NoSlots.slots χ)
             ih))
-  | _, _, _, .dia_bot x hx p, Γ', _, ι, θ, hθ, hc, hΓ =>
+  | _, _, _, .dia_bot x hx p, Γ', _, ι, θ, hθ, hc, hΓ, _ =>
       have hw : (θ.at x).idxAlong [] = ι x := hx.elim fun _ hX => hc x _ hX [] (by up_free)
       have hwx : ∃ X, Γ'.ref (ι x) = some (.VTypeDia X) :=
         hx.elim fun _ hX => SubE.ref_witness (Subst.okRef_at hθ hX) hw
       .dia_bot (ι x) hwx (Proof.subst p θ hθ hc hΓ)
-  | _, _, _, .D_box hD p, _, _, _, θ, hθ, hc, hΓ => .D_box hD (Proof.subst p θ hθ hc hΓ)
-  | _, _, _, @Proof.K_opt _ _ _ hO .arrow y hy Δ₁ Δ₂ φ ψ p, Γ', _, ι, θ, hθ, hc, hΓ =>
+  | _, _, _, .D_box hD p, _, _, _, θ, hθ, hc, hΓ, _ => .D_box hD (Proof.subst p θ hθ hc hΓ)
+  | _, _, _, @Proof.K_opt _ _ _ hO .arrow y hy Δ₁ Δ₂ φ ψ p, Γ', _, ι, θ, hθ, hc, hΓ, _ =>
       if hwt : (θ.wit y).isWit = true then
         have hwy : ∃ X, Γ'.wit (ι y) = some X :=
           hy.elim fun X hX => WitE.wit_of (hθ.wit hO y X hX) hwt
@@ -3591,7 +3595,7 @@ def Proof.subst {σ : Signature} : {Γ : Ctx} → {Δs : List (WFF σ Γ 0)} →
         Proof.conv (WFF.subst_optx_absent _ _ _ _ _ _ hO y hy φ hwt₀ hv₀).symm
           (Proof.lookup (List.mem_map.mpr ⟨_, List.mem_cons_self,
             WFF.subst_optx_absent _ _ _ _ _ _ hO y hy ψ hwt₀ hv₀⟩))
-  | _, _, _, @Proof.K_opt _ _ _ hO .ident y hy Δ₁ Δ₂ φ ψ p, Γ', _, ι, θ, hθ, hc, hΓ =>
+  | _, _, _, @Proof.K_opt _ _ _ hO .ident y hy Δ₁ Δ₂ φ ψ p, Γ', _, ι, θ, hθ, hc, hΓ, _ =>
       have hwy : ∃ X, Γ'.witT (ι y) = some X :=
         hy.elim fun X hX => by
           obtain ⟨hT, hO', hr⟩ := Ctx.witT_spec hX
@@ -3617,7 +3621,7 @@ def Proof.subst {σ : Signature} : {Γ : Ctx} → {Δs : List (WFF σ Γ 0)} →
               exact List.map_congr_left fun χ _ =>
                 WFF.subst_optInT_mono θ hθ hc hX hΓ Ctx.NoSlots.slots Ctx.NoSlots.slots χ)
             ih))
-  | _, _, _, .opt_bot hO .arrow y hy p, _, _, ι, θ, hθ, hc, hΓ =>
+  | _, _, _, .opt_bot hO .arrow y hy p, _, _, ι, θ, hθ, hc, hΓ, _ =>
       if hwt : (θ.wit y).isWit = true then
         .opt_bot hO .arrow (ι y)
           (hy.elim fun X hX => WitE.wit_of (hθ.wit hO y X hX) hwt
@@ -3631,14 +3635,14 @@ def Proof.subst {σ : Signature} : {Γ : Ctx} → {Δs : List (WFF σ Γ 0)} →
         Proof.conv (WFF.subst_optx_absent _ _ _ _ _ _ hO y hy .bot (Bool.eq_false_iff.mpr hwt)
             (Bool.eq_false_iff.mpr hv))
           (Proof.subst p θ hθ hc hΓ)
-  | _, _, _, .opt_bot hO .ident y hy p, _, _, ι, θ, hθ, hc, hΓ =>
+  | _, _, _, .opt_bot hO .ident y hy p, _, _, ι, θ, hθ, hc, hΓ, _ =>
       .opt_bot hO .ident (ι y)
         (hy.elim fun X hX => by
           obtain ⟨hT, hO', hr⟩ := Ctx.witT_spec hX
           obtain ⟨Y, hY⟩ := SubE.ref_witness (Subst.okRef_at hθ hr) (hc y _ hr [] (by up_free))
           exact ⟨Y, Ctx.witT_of hT hO' hY⟩)
         (Proof.subst p θ hθ hc hΓ)
-  | _, _, _, @Proof.opt_reopen _ _ _ _ hO .arrow y hy ψ p, Γ', _, ι, θ, hθ, hc, hΓ =>
+  | _, _, _, @Proof.opt_reopen _ _ _ _ hO .arrow y hy ψ p, Γ', _, ι, θ, hθ, hc, hΓ, _ =>
       if hwt : (θ.wit y).isWit = true then
         Proof.conv
           (by
@@ -3660,7 +3664,7 @@ def Proof.subst {σ : Signature} : {Γ : Ctx} → {Δs : List (WFF σ Γ 0)} →
             rw [WFF.subst_optx_val _ _ _ _ _ _ hO y _ _ (Bool.eq_false_iff.mpr hwt) hv]
             exact (WFF.subst_optVal_mono θ hθ hc hO hX hv hΓ Ctx.NoSlots.slots ψ).symm)
           (Proof.subst p θ hθ hc hΓ)
-  | _, _, _, @Proof.opt_reopen _ _ _ _ hO .ident y hy ψ p, Γ', _, ι, θ, hθ, hc, hΓ =>
+  | _, _, _, @Proof.opt_reopen _ _ _ _ hO .ident y hy ψ p, Γ', _, ι, θ, hθ, hc, hΓ, _ =>
       Proof.conv
         (by
           obtain ⟨X, hX, hXd⟩ := hy
@@ -3670,21 +3674,21 @@ def Proof.subst {σ : Signature} : {Γ : Ctx} → {Δs : List (WFF σ Γ 0)} →
           (hy.elim fun X h =>
             hc.openedToT y X (ι y) h.1 h.2 (hc y _ (Ctx.witT_spec h.1).2.2 [] (by up_free)))
           (Proof.subst p θ hθ hc hΓ))
-  | _, _, _, @Proof.dia_opt _ _ _ _ hO u hu φ p, Γ', _, ι, θ, hθ, hc, hΓ =>
+  | _, _, _, @Proof.dia_opt _ _ _ _ hO u hu φ p, Γ', _, ι, θ, hθ, hc, hΓ, _ =>
       have hw : (θ.at u).idxAlong [] = ι u := hu.elim fun _ hX => hc u _ hX [] (by up_free)
       have hwu : ∃ X, Γ'.ref (ι u) = some (.VTypeDia X) :=
         hu.elim fun _ hX => SubE.ref_witness (Subst.okRef_at hθ hX) hw
       Proof.conv (WFF.subst_diaOpt θ hθ hc hO hu hw hwu hΓ Ctx.NoSlots.slots φ).symm
         (Proof.dia_opt hO (ι u) hwu (Proof.subst p θ hθ hc hΓ))
-  | _, _, _, @Proof.opt_dia _ _ _ _ hO u hu φ p, Γ', _, ι, θ, hθ, hc, hΓ =>
+  | _, _, _, @Proof.opt_dia _ _ _ _ hO u hu φ p, Γ', _, ι, θ, hθ, hc, hΓ, _ =>
       have hw : (θ.at u).idxAlong [] = ι u := hu.elim fun _ hX => hc u _ hX [] (by up_free)
       have hwu : ∃ X, Γ'.ref (ι u) = some (.VTypeDia X) :=
         hu.elim fun _ hX => SubE.ref_witness (Subst.okRef_at hθ hX) hw
       Proof.opt_dia hO (ι u) hwu (Proof.conv
         (WFF.subst_diaOpt θ hθ hc hO hu hw hwu hΓ Ctx.NoSlots.slots φ)
         (Proof.subst p θ hθ hc hΓ))
-  | _, _, _, .D_ex hDS, _, _, _, _, _, _, _ => .D_ex hDS
-  | _, _, _, .B_dia hB ψ p, _, _, _, θ, hθ, hc, hΓ =>
+  | _, _, _, .D_ex hDS, _, _, _, _, _, _, _, _ => .D_ex hDS
+  | _, _, _, .B_dia hB ψ p, _, _, _, θ, hθ, hc, hΓ, _ =>
       Proof.conv
         (WFF.subst_mono_empty (Ctx.empty_le _) (Ctx.empty_le _) θ hθ hc hΓ Ctx.NoSlots.slots
           ψ).symm
@@ -3693,13 +3697,13 @@ def Proof.subst {σ : Signature} : {Γ : Ctx} → {Δs : List (WFF σ Γ 0)} →
             ((WFF.subst_mono_empty _ _ θ hθ hc hΓ Ctx.NoSlots.slots _).trans
               (WFF.diaBox_closed _ ψ).symm))
           (Proof.subst p θ hθ hc hΓ)))
-  | _, _, _, @Proof.T_box _ _ _ _ hT _ φ p, Γ', _, ι, θ, hθ, hc, hΓ =>
+  | _, _, _, @Proof.T_box _ _ _ _ hT _ φ p, Γ', _, ι, θ, hθ, hc, hΓ, _ =>
       Proof.conv
         (WFF.collapse_subst (Ctx.collapses_boxIn_self hT _) (Ctx.collapses_boxIn_self hT Γ')
           θ.box (Subst.ok_box hθ) (Subst.coh_box hθ hc) θ hθ hc hΓ.boxIn hΓ Ctx.NoSlots.slots
           Ctx.NoSlots.slots (Subst.corr_box_self hT hθ) φ fun _ => Subst.corrW_box_self hT hθ)
         (Proof.T_box hT (Proof.subst p θ hθ hc hΓ))
-  | _, _, _, @Proof.four_box _ _ _ _ hF _ φ p, Γ', _, ι, θ, hθ, hc, hΓ =>
+  | _, _, _, @Proof.four_box _ _ _ _ hF _ φ p, Γ', _, ι, θ, hθ, hc, hΓ, _ =>
       Proof.conv
         (congrArg (fun χ => WFF.box (WFF.box χ))
           (WFF.shift_subst (Ctx.shifts_boxIn_boxIn hF _) (Ctx.shifts_boxIn_boxIn hF Γ')
@@ -3708,7 +3712,7 @@ def Proof.subst {σ : Signature} : {Γ : Ctx} → {Δs : List (WFF σ Γ 0)} →
             hΓ.boxIn hΓ.boxIn.boxIn Ctx.NoSlots.slots Ctx.NoSlots.slots
             (Subst.shiftCorr_box_box hF hθ) φ fun _ => Subst.shiftCorrW_box_box hF hθ))
         (Proof.four_box hF (Proof.subst p θ hθ hc hΓ))
-  | _, _, _, @Proof.four_dia _ _ Γ _ hF _ x hx φ p, Γ', _, ι, θ, hθ, hc, hΓ =>
+  | _, _, _, @Proof.four_dia _ _ Γ _ hF _ x hx φ p, Γ', _, ι, θ, hθ, hc, hΓ, _ =>
       have hw : (θ.at x).idxAlong [] = ι x := hx.elim fun _ hX => hc x _ hX [] (by up_free)
       have hy : ∃ X, Γ'.ref (ι x) = some (.VTypeDia X) :=
         hx.elim fun _ hX => SubE.ref_witness (Subst.okRef_at hθ hX) hw
@@ -3733,7 +3737,7 @@ def Proof.subst {σ : Signature} : {Γ : Ctx} → {Δs : List (WFF σ Γ 0)} →
                 (Subst.shiftCorr_dia_keep hF hθ hx hw) φ
                 fun _ => Subst.shiftCorrW_dia_keep hF hθ x (ι x))).symm).symm)
         (Proof.four_dia hF hy (Proof.subst p θ hθ hc hΓ))
-  | _, _, _, @Proof.five_box _ _ _ _ hF hV _ φ p, Γ', _, ι, θ, hθ, hc, hΓ =>
+  | _, _, _, @Proof.five_box _ _ _ _ hF hV _ φ p, Γ', _, ι, θ, hθ, hc, hΓ, _ =>
       Proof.five_box hF hV (Proof.conv
         (congrArg (fun χ => WFF.neg (WFF.box (WFF.neg (WFF.box χ))))
           (WFF.shift_subst (Ctx.shifts_boxIn_boxIn hF _) (Ctx.shifts_boxIn_boxIn hF Γ')
@@ -3742,7 +3746,7 @@ def Proof.subst {σ : Signature} : {Γ : Ctx} → {Δs : List (WFF σ Γ 0)} →
             hΓ.boxIn hΓ.boxIn.boxIn Ctx.NoSlots.slots Ctx.NoSlots.slots
             (Subst.shiftCorr_box_box hF hθ) φ).symm)
         (Proof.subst p θ hθ hc hΓ))
-  | _, _, _, @Proof.five_dia _ _ Γ _ hF hV _ x hx φ p, Γ', _, ι, θ, hθ, hc, hΓ =>
+  | _, _, _, @Proof.five_dia _ _ Γ _ hF hV _ x hx φ p, Γ', _, ι, θ, hθ, hc, hΓ, _ =>
       have hw : (θ.at x).idxAlong [] = ι x := hx.elim fun _ hX => hc x _ hX [] (by up_free)
       have hy : ∃ X, Γ'.ref (ι x) = some (.VTypeDia X) :=
         hx.elim fun _ hX => SubE.ref_witness (Subst.okRef_at hθ hX) hw
@@ -3766,10 +3770,10 @@ def Proof.subst {σ : Signature} : {Γ : Ctx} → {Δs : List (WFF σ Γ 0)} →
                 Ctx.NoSlots.slots Ctx.NoSlots.slots
                 (Subst.shiftCorr_dia_keep hF hθ hx hw) φ)).symm).symm)
         (Proof.five_dia hF hV hy (Proof.subst p θ hθ hc hΓ))
-  | _, _, _, @Proof.five_refl _ _ Γ _ Δ hF hV hN O T hT φ, Γ', _, ι, θ, hθ, hc, hΓ =>
+  | _, _, _, @Proof.five_refl _ _ Γ _ Δ hF hV hN O T hT φ, Γ', _, ι, θ, hθ, hc, hΓ, _ =>
       Proof.conv (WFF.subst_fiveRefl θ hθ hc hΓ Ctx.NoSlots.slots hF hT O φ).symm
         (Proof.five_refl hF hV hN (O.subst θ hθ hc) hT _)
-  | _, _, _, @Proof.five_diaL _ _ Γ _ _ hV hN y hy A a h χ p, Γ', _, ι, θ, hθ, hc, hΓ =>
+  | _, _, _, @Proof.five_diaL _ _ Γ _ _ hV hN y hy A a h χ p, Γ', _, ι, θ, hθ, hc, hΓ, _ =>
       have hw : (θ.at y).idxAlong [] = ι y := hy.elim fun _ hY => hc y _ hY [] (by up_free)
       have hy' : ∃ X, Γ'.ref (ι y) = some (.VTypeDia X) :=
         hy.elim fun _ hY => SubE.ref_witness (Subst.okRef_at hθ hY) hw
@@ -3783,7 +3787,7 @@ def Proof.subst {σ : Signature} : {Γ : Ctx} → {Δs : List (WFF σ Γ 0)} →
               (WFF.holeAt _ h χ)).trans
               (congrArg (WFF.dia (ι y) hy') (WFF.subst_holeAt _ _ _ _ _ h χ)))
             (Proof.subst p θ hθ hc hΓ)))
-  | _, _, _, @Proof.five_dia_backL _ _ Γ _ _ hV hN y hy A a h χ p, Γ', _, ι, θ, hθ, hc, hΓ =>
+  | _, _, _, @Proof.five_dia_backL _ _ Γ _ _ hV hN y hy A a h χ p, Γ', _, ι, θ, hθ, hc, hΓ, _ =>
       have hw : (θ.at y).idxAlong [] = ι y := hy.elim fun _ hY => hc y _ hY [] (by up_free)
       have hy' : ∃ X, Γ'.ref (ι y) = some (.VTypeDia X) :=
         hy.elim fun _ hY => SubE.ref_witness (Subst.okRef_at hθ hY) hw
@@ -3797,7 +3801,7 @@ def Proof.subst {σ : Signature} : {Γ : Ctx} → {Δs : List (WFF σ Γ 0)} →
           (Proof.conv (congrArg WFF.neg (WFF.link_congr' hV hN rfl
               (congrArg WFF.neg (WFF.subst_sideDia θ hθ hc hΓ Ctx.NoSlots.slots χ))))
             (Proof.subst p θ hθ hc hΓ)))
-  | _, _, _, @Proof.five_gatherL _ _ Γ _ _ hV hN hS h5 O B D a t χ p, Γ', _, ι, θ, hθ, hc, hΓ =>
+  | _, _, _, @Proof.five_gatherL _ _ Γ _ _ hV hN hS h5 O B D a t χ p, Γ', _, ι, θ, hθ, hc, hΓ, _ =>
       have hr := (Ctx.NoSlots.slots (Γ := Γ')).root
       have hv := (OutLeg.slotsFrom (Ctx.NoSlots.slots (Γ := Γ')) (O.subst θ hθ hc)).root
       have hv₁ := ((OutLeg.slotsFrom (Ctx.NoSlots.slots (Γ := Γ')) (O.subst θ hθ hc)).insert
@@ -3865,10 +3869,10 @@ def Proof.subst {σ : Signature} : {Γ : Ctx} → {Δs : List (WFF σ Γ 0)} →
                   (Term.eta (.root (.bnd 0)) D.ty (Ctx.ref_insert_root _ _ _))) χ))).trans
               (congrArg (OutLeg.linkDia hV hN (O.subst θ hθ hc) (Term.subst ι θ hθ hc t)) hbody))
             (Proof.subst p θ hθ hc hΓ)))
-  | _, _, _, @Proof.five_reflL _ _ Γ _ _ hV hN hS B D χ, Γ', _, ι, θ, hθ, hc, hΓ =>
+  | _, _, _, @Proof.five_reflL _ _ Γ _ _ hV hN hS B D χ, Γ', _, ι, θ, hθ, hc, hΓ, _ =>
       Proof.conv (WFF.subst_mono_empty _ (Ctx.empty_le Γ') θ hθ hc hΓ Ctx.NoSlots.slots _).symm
         (Proof.five_reflL hV hN hS χ)
-  | _, _, _, @Proof.link_K _ _ Γ _ hV hN D a t u hu Δs φ p, Γ', _, ι, θ, hθ, hc, hΓ =>
+  | _, _, _, @Proof.link_K _ _ Γ _ hV hN D a t u hu Δs φ p, Γ', _, ι, θ, hθ, hc, hΓ, _ =>
       have hΓ' : Γ'.SlotsFrom 0 := Ctx.NoSlots.slots
       have hu' : Γ'.boxIn.RootFresh (.free (Ctx.Presented.bound Γ'.boxIn)) :=
         Ctx.Presented.fresh_bound _ le_rfl
@@ -3887,7 +3891,7 @@ def Proof.subst {σ : Signature} : {Γ : Ctx} → {Δs : List (WFF σ Γ 0)} →
               hΓ'.boxIn hu hu' D.ty φ)).symm
           (Proof.link_K hV hN (Term.subst ι θ hθ hc t) _ hu' ih))
   | _, _, _, @Proof.linkx_K _ _ Γ _ hV hN y hy D a t u hu Δ₁ Δ₂ φ ψ p, Γ', _, ι, θ, hθ, hc,
-      hΓ =>
+      hΓ, _ =>
       have hΓ' : Γ'.SlotsFrom 0 := Ctx.NoSlots.slots
       have hw : (θ.at y).idxAlong [] = ι y := hy.elim fun _ hY => hc y _ hY [] (by up_free)
       have hwy : ∃ Y, Γ'.ref (ι y) = some (.VTypeDia Y) :=
@@ -3937,7 +3941,7 @@ def Proof.subst {σ : Signature} : {Γ : Ctx} → {Δs : List (WFF σ Γ 0)} →
                   WFF.subst_diaIn_mono_rename θ hθ hc hy hw hΓ hΓ'.boxIn (hΓ'.diaIn (ι y)) hub hu
                     hub' hu' D.ty χ)
               ih)))
-  | _, _, _, @Proof.link_map _ _ Γ _ _ hV hN O D E f a t Φ p, Γ', _, ι, θ, hθ, hc, hΓ =>
+  | _, _, _, @Proof.link_map _ _ Γ _ _ hV hN O D E f a t Φ p, Γ', _, ι, θ, hθ, hc, hΓ, _ =>
       have hΓ' : Γ'.SlotsFrom 0 := Ctx.NoSlots.slots
       Proof.conv ((OutLeg.subst_linkL hV hN θ hθ hc hΓ hΓ' O _ Φ).trans
           (OutLeg.linkL_congr hV hN _ (Term.subst_holeRead_sig θ hθ hc t f.hole.2) _)).symm
@@ -3950,7 +3954,7 @@ def Proof.subst {σ : Signature} : {Γ : Ctx} → {Δs : List (WFF σ Γ 0)} →
                   (O.viewOk θ hθ hc) (O.viewCoh θ hθ hc) (OutLeg.slotsFrom hΓ O)
                   (OutLeg.slotsFrom hΓ' _) f.hole.2) _))))
             (Proof.subst p θ hθ hc hΓ)))
-  | _, _, _, @Proof.link_comap _ _ Γ _ _ hV hN O D E f a t Φ p, Γ', _, ι, θ, hθ, hc, hΓ =>
+  | _, _, _, @Proof.link_comap _ _ Γ _ _ hV hN O D E f a t Φ p, Γ', _, ι, θ, hθ, hc, hΓ, _ =>
       have hΓ' : Γ'.SlotsFrom 0 := Ctx.NoSlots.slots
       Proof.conv ((OutLeg.subst_linkL hV hN θ hθ hc hΓ hΓ' O t _).trans
             (congrArg (OutLeg.linkL hV hN (O.subst θ hθ hc) (Term.subst ι θ hθ hc t))
@@ -3963,7 +3967,7 @@ def Proof.subst {σ : Signature} : {Γ : Ctx} → {Δs : List (WFF σ Γ 0)} →
           (Proof.conv ((OutLeg.subst_linkL hV hN θ hθ hc hΓ hΓ' O _ Φ).trans
               (OutLeg.linkL_congr hV hN _ (Term.subst_holeRead_sig θ hθ hc t f.hole.2) _))
             (Proof.subst p θ hθ hc hΓ)))
-  | _, _, _, @Proof.link_oneI _ _ Γ _ _ hV hN O Φ p, Γ', _, ι, θ, hθ, hc, hΓ =>
+  | _, _, _, @Proof.link_oneI _ _ Γ _ _ hV hN O Φ p, Γ', _, ι, θ, hθ, hc, hΓ, _ =>
       have hΓ' : Γ'.SlotsFrom 0 := Ctx.NoSlots.slots
       Proof.conv (OutLeg.subst_linkL hV hN θ hθ hc hΓ hΓ' O (D := .one) .unit Φ).symm
         (Proof.link_oneI hV hN (O.subst θ hθ hc) _
@@ -3972,7 +3976,7 @@ def Proof.subst {σ : Signature} : {Γ : Ctx} → {Δs : List (WFF σ Γ 0)} →
                 (WFF.subst_instantiate (O.viewSubst θ hθ hc) (O.viewOk θ hθ hc)
                   (O.viewCoh θ hθ hc) (OutLeg.slotsFrom hΓ O) (OutLeg.slotsFrom hΓ' _) .unit Φ)))
             (Proof.subst p θ hθ hc hΓ)))
-  | _, _, _, @Proof.link_oneE _ _ Γ _ _ hV hN O Φ p, Γ', _, ι, θ, hθ, hc, hΓ =>
+  | _, _, _, @Proof.link_oneE _ _ Γ _ _ hV hN O Φ p, Γ', _, ι, θ, hθ, hc, hΓ, _ =>
       have hΓ' : Γ'.SlotsFrom 0 := Ctx.NoSlots.slots
       Proof.conv ((OutLeg.subst_prim θ hθ hc hΓ hΓ' O _).trans
           (congrArg (OutLeg.prim (O.subst θ hθ hc))
@@ -3981,7 +3985,7 @@ def Proof.subst {σ : Signature} : {Γ : Ctx} → {Δs : List (WFF σ Γ 0)} →
         (Proof.link_oneE hV hN (O.subst θ hθ hc) _
           (Proof.conv (OutLeg.subst_linkL hV hN θ hθ hc hΓ hΓ' O (D := .one) .unit Φ)
             (Proof.subst p θ hθ hc hΓ)))
-  | _, _, _, @Proof.five_boxL _ _ Γ _ _ hV hN hS D a t χ p, Γ', _, ι, θ, hθ, hc, hΓ =>
+  | _, _, _, @Proof.five_boxL _ _ Γ _ _ hV hN hS D a t χ p, Γ', _, ι, θ, hθ, hc, hΓ, _ =>
       have hr := (Ctx.NoSlots.slots (Γ := Γ')).boxIn.root
       Proof.conv (WFF.subst_linkHole hV hN θ hθ hc hΓ Ctx.NoSlots.slots t χ).symm
         (Proof.five_boxL hV hN hS (Term.subst ι θ hθ hc t) χ
@@ -3994,13 +3998,13 @@ def Proof.subst {σ : Signature} : {Γ : Ctx} → {Δs : List (WFF σ Γ 0)} →
                 (WFF.linkHole_congr hV hN _ (Term.subst_eta_renAt _ _ _ D.ty _ _ _ _
                   (Subst.under_at_slot _ _ _ _ _)) χ)))))
             (Proof.subst p θ hθ hc hΓ)))
-  | _, _, _, @Proof.here_keep _ _ Γ _ Δ hT hF x hx A a bd hO, Γ', _, ι, θ, hθ, hc, hΓ =>
+  | _, _, _, @Proof.here_keep _ _ Γ _ Δ hT hF x hx A a bd hO, Γ', _, ι, θ, hθ, hc, hΓ, _ =>
       have hw : (θ.at x).idxAlong [] = ι x := hx.elim fun _ hX => hc x _ hX [] (by up_free)
       have hy : ∃ X, Γ'.ref (ι x) = some (.VTypeDia X) :=
         hx.elim fun _ hX => SubE.ref_witness (Subst.okRef_at hθ hX) hw
       Proof.conv (WFF.subst_hereKeep hT hF θ hθ hc hΓ hx hw hy bd hO).symm
         (Proof.here_keep hT hF (ι x) hy _ hO)
-  | _, _, _, @Proof.keep_lift _ _ Γ _ Δ hF T hl O φ c cfr ψ p q, Γ', _, ι, θ, hθ, hc, hΓ =>
+  | _, _, _, @Proof.keep_lift _ _ Γ _ Δ hF T hl O φ c cfr ψ p q, Γ', _, ι, θ, hθ, hc, hΓ, _ =>
       have hΓ' : Γ'.SlotsFrom 0 := Ctx.NoSlots.slots
       have hu' : Γ'.RootFresh (.free (Ctx.Presented.bound Γ')) :=
         Ctx.Presented.fresh_bound _ le_rfl
@@ -4020,7 +4024,7 @@ def Proof.subst {σ : Signature} : {Γ : Ctx} → {Δs : List (WFF σ Γ 0)} →
                 (List.map_congr_left fun χ _ =>
                   WFF.subst_weaken_rename θ hθ hc hΓ hΓ' cfr hu' T χ))
             ihq))
-  | _, _, _, @Proof.T_dia _ _ _ _ hT hS A _ t c hcf _ _ p, Γ', _, ι, θ, hθ, hc, hΓ =>
+  | _, _, _, @Proof.T_dia _ _ _ _ hT hS A _ t c hcf _ _ p, Γ', _, ι, θ, hθ, hc, hΓ, _ =>
       have hΓ' : Γ'.SlotsFrom 0 := Ctx.NoSlots.slots
       have hcf' : Γ'.RootFresh (.free (Ctx.Presented.bound Γ')) :=
         Ctx.Presented.fresh_bound _ le_rfl
@@ -4036,7 +4040,7 @@ def Proof.subst {σ : Signature} : {Γ : Ctx} → {Δs : List (WFF σ Γ 0)} →
               (List.map_congr_left fun χ _ =>
                 WFF.subst_weaken_renameTm θ hθ hc hΓ hΓ' hcf hcf' (.VTypeDia A) χ))
           (Proof.conv (WFF.subst_weaken_renameTm θ hθ hc hΓ hΓ' hcf hcf' (.VTypeDia A) _) ih))
-  | _, _, _, @Proof.T_nec _ _ _ _ hT hS hO A _ t c hcf _ _ p, Γ', _, ι, θ, hθ, hc, hΓ =>
+  | _, _, _, @Proof.T_nec _ _ _ _ hT hS hO A _ t c hcf _ _ p, Γ', _, ι, θ, hθ, hc, hΓ, _ =>
       have hΓ' : Γ'.SlotsFrom 0 := Ctx.NoSlots.slots
       have hcf' : Γ'.RootFresh (.free (Ctx.Presented.bound Γ')) :=
         Ctx.Presented.fresh_bound _ le_rfl
@@ -4052,7 +4056,8 @@ def Proof.subst {σ : Signature} : {Γ : Ctx} → {Δs : List (WFF σ Γ 0)} →
               (List.map_congr_left fun χ _ =>
                 WFF.subst_weaken_renameTm θ hθ hc hΓ hΓ' hcf hcf' (.VTypeBox A) χ))
           (Proof.conv (WFF.subst_weaken_renameTm θ hθ hc hΓ hΓ' hcf hcf' (.VTypeBox A) _) ih))
-  | _, _, _, @Proof.here_elim _ _ Γ _ _ hT hO x hx A a t a₁ bd ψ ph pb, Γ', _, ι, θ, hθ, hc, hΓ =>
+  | _, _, _, @Proof.here_elim _ _ Γ _ _ hT hO x hx A a t a₁ bd ψ ph pb, Γ', _, ι, θ, hθ, hc,
+      hΓ, _ =>
       have hΓ' : Γ'.SlotsFrom 0 := Ctx.NoSlots.slots
       have hw : (θ.at x).idxAlong [] = ι x := hx.elim fun _ hX => hc x _ hX [] (by up_free)
       have hy : ∃ X, Γ'.ref (ι x) = some (.VTypeDia X) :=
@@ -4065,7 +4070,8 @@ def Proof.subst {σ : Signature} : {Γ : Ctx} → {Δs : List (WFF σ Γ 0)} →
             (WFF.subst_viewReadTm θ hθ hc hΓ hΓ' (ι x) (Subst.ok_dia hθ hx hw)
               (Subst.coh_dia hθ hc hx) (hΓ'.diaIn (ι x)) bd ψ))
             (Proof.subst pb θ hθ hc hΓ)))
-  | _, _, _, @Proof.here_intro _ _ Γ _ _ hT hO x hx A a t a₁ bd ψ ph pr, Γ', _, ι, θ, hθ, hc, hΓ =>
+  | _, _, _, @Proof.here_intro _ _ Γ _ _ hT hO x hx A a t a₁ bd ψ ph pr, Γ', _, ι, θ, hθ, hc,
+      hΓ, _ =>
       have hΓ' : Γ'.SlotsFrom 0 := Ctx.NoSlots.slots
       have hw : (θ.at x).idxAlong [] = ι x := hx.elim fun _ hX => hc x _ hX [] (by up_free)
       have hy : ∃ X, Γ'.ref (ι x) = some (.VTypeDia X) :=
@@ -4078,7 +4084,7 @@ def Proof.subst {σ : Signature} : {Γ : Ctx} → {Δs : List (WFF σ Γ 0)} →
           (Proof.subst ph θ hθ hc hΓ)
           (Proof.conv (WFF.subst_hereRead hT θ hθ hc hΓ hΓ' t ψ) (Proof.subst pr θ hθ hc hΓ)))
   | _, _, _, @Proof.here_beta _ _ Γ _ _ hT hO x hx A a t a₁ bd B b s ph, Γ', _, ι, θ, hθ,
-      hc, hΓ =>
+      hc, hΓ, _ =>
       have hΓ' : Γ'.SlotsFrom 0 := Ctx.NoSlots.slots
       have hw : (θ.at x).idxAlong [] = ι x := hx.elim fun _ hX => hc x _ hX [] (by up_free)
       have hy : ∃ X, Γ'.ref (ι x) = some (.VTypeDia X) :=
@@ -4092,7 +4098,7 @@ def Proof.subst {σ : Signature} : {Γ : Ctx} → {Δs : List (WFF σ Γ 0)} →
         (Proof.here_beta hT (ι x) hy (Term.subst ι θ hθ hc t)
           (Term.subst ι (θ.dia x (ι x)) (Subst.ok_dia hθ hx hw) (Subst.coh_dia hθ hc hx) bd) _
           (Proof.subst ph θ hθ hc hΓ))
-  | _, _, _, @Proof.here_name _ _ Γ _ _ hT hO x hx B β bd p, Γ', _, ι, θ, hθ, hc, hΓ =>
+  | _, _, _, @Proof.here_name _ _ Γ _ _ hT hO x hx B β bd p, Γ', _, ι, θ, hθ, hc, hΓ, _ =>
       have hΓ' : Γ'.SlotsFrom 0 := Ctx.NoSlots.slots
       have hw : (θ.at x).idxAlong [] = ι x := hx.elim fun _ hX => hc x _ hX [] (by up_free)
       have hy : ∃ X, Γ'.ref (ι x) = some (.VTypeDia X) :=
@@ -4102,18 +4108,18 @@ def Proof.subst {σ : Signature} : {Γ : Ctx} → {Δs : List (WFF σ Γ 0)} →
           (Term.subst ι (θ.dia x (ι x)) (Subst.ok_dia hθ hx hw) (Subst.coh_dia hθ hc hx) bd)
           (Proof.subst p θ hθ hc hΓ))
   | _, _, _, @Proof.here_subst _ _ Γ _ _ hT hO A b s a a' t t' φ ph ph' pf, Γ', _, ι, θ, hθ, hc,
-      hΓ =>
+      hΓ, _ =>
       have hΓ' : Γ'.SlotsFrom 0 := Ctx.NoSlots.slots
       Proof.conv (WFF.subst_instantiate θ hθ hc hΓ hΓ' t' φ).symm
         (Proof.here_subst hT (Term.subst ι θ hθ hc s) (Term.subst ι θ hθ hc t)
           (Term.subst ι θ hθ hc t') _ (Proof.subst ph θ hθ hc hΓ) (Proof.subst ph' θ hθ hc hΓ)
           (Proof.conv (WFF.subst_instantiate θ hθ hc hΓ hΓ' t φ) (Proof.subst pf θ hθ hc hΓ)))
-  | _, _, _, @Proof.here_eq _ _ Γ _ _ hT hO A b s a t t' ph pe, Γ', _, ι, θ, hθ, hc, hΓ =>
+  | _, _, _, @Proof.here_eq _ _ Γ _ _ hT hO A b s a t t' ph pe, Γ', _, ι, θ, hθ, hc, hΓ, _ =>
       have hΓ' : Γ'.SlotsFrom 0 := Ctx.NoSlots.slots
       Proof.here_eq hT (Term.subst ι θ hθ hc s) (Term.subst ι θ hθ hc t)
         (Term.subst ι θ hθ hc t') (Proof.subst ph θ hθ hc hΓ)
         (Proof.conv (WFF.subst_eqRec_gen θ hθ hc hΓ hΓ' A t t') (Proof.subst pe θ hθ hc hΓ))
-  | _, _, _, @Proof.back_counit _ _ Γ _ _ hS O A a₀ bd a t ψ pb pd, Γ', _, ι, θ, hθ, hc, hΓ =>
+  | _, _, _, @Proof.back_counit _ _ Γ _ _ hS O A a₀ bd a t ψ pb pd, Γ', _, ι, θ, hθ, hc, hΓ, _ =>
       have hΓ' : Γ'.SlotsFrom 0 := Ctx.NoSlots.slots
       Proof.conv (WFF.subst_holeRead θ hθ hc hΓ hΓ' t ψ).symm
         (Proof.back_counit hS (O.subst θ hθ hc)
@@ -4126,7 +4132,7 @@ def Proof.subst {σ : Signature} : {Γ : Ctx} → {Δs : List (WFF σ Γ 0)} →
                 (WFF.subst_holeRead (O.viewSubst θ hθ hc).box (Subst.ok_box (O.viewOk θ hθ hc))
                   (Subst.coh_box (O.viewOk θ hθ hc) (O.viewCoh θ hθ hc)) _ _ bd ψ)))
             (Proof.subst pd θ hθ hc hΓ)))
-  | _, _, _, @Proof.back_unit _ _ Γ _ _ hS O A a₀ bd a t ψ pb pr, Γ', _, ι, θ, hθ, hc, hΓ =>
+  | _, _, _, @Proof.back_unit _ _ Γ _ _ hS O A a₀ bd a t ψ pb pr, Γ', _, ι, θ, hθ, hc, hΓ, _ =>
       have hΓ' : Γ'.SlotsFrom 0 := Ctx.NoSlots.slots
       Proof.conv ((OutLeg.subst_box θ hθ hc hΓ hΓ' O
             ((WFF.box (WFF.holeRead bd ψ).neg).neg)).trans
@@ -4140,7 +4146,7 @@ def Proof.subst {σ : Signature} : {Γ : Ctx} → {Δs : List (WFF σ Γ 0)} →
           (Term.subst ι θ hθ hc t) ψ
           (Proof.conv (OutLeg.subst_back θ hθ hc hΓ hΓ' hS O bd t) (Proof.subst pb θ hθ hc hΓ))
           (Proof.conv (WFF.subst_holeRead θ hθ hc hΓ hΓ' t ψ) (Proof.subst pr θ hθ hc hΓ)))
-  | _, _, _, @Proof.back_ne _ _ Γ _ _ hS O A a₀ bd a t pb, Γ', _, ι, θ, hθ, hc, hΓ =>
+  | _, _, _, @Proof.back_ne _ _ Γ _ _ hS O A a₀ bd a t pb, Γ', _, ι, θ, hθ, hc, hΓ, _ =>
       have hΓ' : Γ'.SlotsFrom 0 := Ctx.NoSlots.slots
       Proof.conv (OutLeg.subst_dia θ hθ hc hΓ hΓ' O .top).symm
         (Proof.back_ne hS (O.subst θ hθ hc)
@@ -4149,7 +4155,7 @@ def Proof.subst {σ : Signature} : {Γ : Ctx} → {Δs : List (WFF σ Γ 0)} →
           (Term.subst ι θ hθ hc t)
           (Proof.conv (OutLeg.subst_back θ hθ hc hΓ hΓ' hS O bd t) (Proof.subst pb θ hθ hc hΓ)))
   | _, _, _, @Proof.back_beta _ _ Γ _ _ hS O A a₀ bd a t B b s pb, Γ', _, ι, θ, hθ, hc,
-      hΓ =>
+      hΓ, _ =>
       have hΓ' : Γ'.SlotsFrom 0 := Ctx.NoSlots.slots
       Proof.conv ((OutLeg.subst_back θ hθ hc hΓ hΓ' hS O (Term.holeRead bd s)
             (Term.holeRead t s)).trans
@@ -4161,7 +4167,7 @@ def Proof.subst {σ : Signature} : {Γ : Ctx} → {Δs : List (WFF σ Γ 0)} →
           (Term.subst ι θ hθ hc t) s
           (Proof.conv (OutLeg.subst_back θ hθ hc hΓ hΓ' hS O bd t) (Proof.subst pb θ hθ hc hΓ)))
   | _, _, _, @Proof.back_pair _ _ Γ _ _ hS O A a₀ bd a t B b₀ bd' b t' pb pb', Γ', _, ι, θ,
-      hθ, hc, hΓ =>
+      hθ, hc, hΓ, _ =>
       have hΓ' : Γ'.SlotsFrom 0 := Ctx.NoSlots.slots
       Proof.conv (OutLeg.subst_back θ hθ hc hΓ hΓ' hS O
           (Term.pair bd bd')
@@ -4176,18 +4182,18 @@ def Proof.subst {σ : Signature} : {Γ : Ctx} → {Δs : List (WFF σ Γ 0)} →
           (Proof.conv (OutLeg.subst_back θ hθ hc hΓ hΓ' hS O bd t) (Proof.subst pb θ hθ hc hΓ))
           (Proof.conv (OutLeg.subst_back θ hθ hc hΓ hΓ' hS O bd' t')
             (Proof.subst pb' θ hθ hc hΓ)))
-  | _, _, _, @Proof.back_eq _ _ Γ _ _ hS L A b s a t t' pb pe, Γ', _, ι, θ, hθ, hc, hΓ =>
+  | _, _, _, @Proof.back_eq _ _ Γ _ _ hS L A b s a t t' pb pe, Γ', _, ι, θ, hθ, hc, hΓ, _ =>
       have hΓ' : Γ'.SlotsFrom 0 := Ctx.NoSlots.slots
       Proof.back_eq hS L (Term.subst ι θ hθ hc s) (Term.subst ι θ hθ hc t)
         (Term.subst ι θ hθ hc t') (Proof.subst pb θ hθ hc hΓ)
         (Proof.conv (WFF.subst_eqRec_gen θ hθ hc hΓ hΓ' A t t') (Proof.subst pe θ hθ hc hΓ))
-  | _, _, _, @Proof.back_eqC _ _ Γ _ _ hS L A b s s' a t pb pe, Γ', _, ι, θ, hθ, hc, hΓ =>
+  | _, _, _, @Proof.back_eqC _ _ Γ _ _ hS L A b s s' a t pb pe, Γ', _, ι, θ, hθ, hc, hΓ, _ =>
       have hΓ' : Γ'.SlotsFrom 0 := Ctx.NoSlots.slots
       Proof.back_eqC hS L (Term.subst ι θ hθ hc s) (Term.subst ι θ hθ hc s')
         (Term.subst ι θ hθ hc t) (Proof.subst pb θ hθ hc hΓ)
         (Proof.conv (WFF.subst_eqRec_gen θ hθ hc hΓ hΓ' (L.carrier A) s s')
           (Proof.subst pe θ hθ hc hΓ))
-  | _, _, _, @Proof.back_here _ _ Γ _ _ hS hT A a₀ bd a t φ pb pφ, Γ', _, ι, θ, hθ, hc, hΓ =>
+  | _, _, _, @Proof.back_here _ _ Γ _ _ hS hT A a₀ bd a t φ pb pφ, Γ', _, ι, θ, hθ, hc, hΓ, _ =>
       have hΓ' : Γ'.SlotsFrom 0 := Ctx.NoSlots.slots
       Proof.conv (WFF.subst_backHere hT θ hθ hc hΓ hΓ' bd φ).symm
         (Proof.back_here hS hT
@@ -4197,7 +4203,7 @@ def Proof.subst {σ : Signature} : {Γ : Ctx} → {Δs : List (WFF σ Γ 0)} →
           (Proof.conv (OutLeg.subst_back θ hθ hc hΓ hΓ' hS .nec bd t)
             (Proof.subst pb θ hθ hc hΓ))
           (Proof.conv (WFF.subst_instantiate θ hθ hc hΓ hΓ' t φ) (Proof.subst pφ θ hθ hc hΓ)))
-  | _, _, _, @Proof.back_keep _ _ Γ _ _ hS hT hF O A a b pne, Γ', _, ι, θ, hθ, hc, hΓ =>
+  | _, _, _, @Proof.back_keep _ _ Γ _ _ hS hT hF O A a b pne, Γ', _, ι, θ, hθ, hc, hΓ, _ =>
       have hΓ' : Γ'.SlotsFrom 0 := Ctx.NoSlots.slots
       have hb := Subst.ok_box hθ
       have hcb := Subst.coh_box hθ hc
@@ -4219,7 +4225,7 @@ def Proof.subst {σ : Signature} : {Γ : Ctx} → {Δs : List (WFF σ Γ 0)} →
         (Proof.back_keep hS hT hF (O.subst θ hθ hc) (Term.subst ι θ.box hb hcb b)
           (Proof.conv (OutLeg.subst_dia θ hθ hc hΓ hΓ' O .top) (Proof.subst pne θ hθ hc hΓ)))
   | _, _, _, @Proof.back_ret _ _ Γ _ hS hB O A hA a₀ bd a t c hcf _ pne p, Γ', _, ι, θ, hθ,
-      hc, hΓ =>
+      hc, hΓ, _ =>
       have hΓ' : Γ'.SlotsFrom 0 := Ctx.NoSlots.slots
       have hcf' : Γ'.RootFresh (.free (Ctx.Presented.bound Γ')) :=
         Ctx.Presented.fresh_bound _ le_rfl
@@ -4244,7 +4250,7 @@ def Proof.subst {σ : Signature} : {Γ : Ctx} → {Δs : List (WFF σ Γ 0)} →
                 (List.map_congr_left fun χ _ =>
                   WFF.subst_weaken_renameTm θ hθ hc hΓ hΓ' hcf hcf' A χ))
             (Proof.conv (WFF.subst_backRet_eq θ hθ hc hΓ hΓ' hcf hcf' hA t) ih)))
-  | _, _, _, @Proof.B_strong _ _ _ _ hS A _ t c hcf _ _ pne p, Γ', _, ι, θ, hθ, hc, hΓ =>
+  | _, _, _, @Proof.B_strong _ _ _ _ hS A _ t c hcf _ _ pne p, Γ', _, ι, θ, hθ, hc, hΓ, _ =>
       have hΓ' : Γ'.SlotsFrom 0 := Ctx.NoSlots.slots
       have hcf' : Γ'.RootFresh (.free (Ctx.Presented.bound Γ')) :=
         Ctx.Presented.fresh_bound _ le_rfl
@@ -4265,7 +4271,7 @@ def Proof.subst {σ : Signature} : {Γ : Ctx} → {Δs : List (WFF σ Γ 0)} →
                 WFF.subst_weaken_renameTm θ hθ hc hΓ hΓ' hcf hcf' (.VTypeBox (.VTypeBox A)) χ))
           (Proof.conv
             (WFF.subst_weaken_renameTm θ hθ hc hΓ hΓ' hcf hcf' (.VTypeBox (.VTypeBox A)) _) ih))
-  | _, _, _, @Proof.ret_new _ _ Γ _ hS hB O A Φ c hcf _ _ pd p, Γ', _, ι, θ, hθ, hc, hΓ =>
+  | _, _, _, @Proof.ret_new _ _ Γ _ hS hB O A Φ c hcf _ _ pd p, Γ', _, ι, θ, hθ, hc, hΓ, _ =>
       have hΓ' : Γ'.SlotsFrom 0 := Ctx.NoSlots.slots
       have hcf' : Γ'.RootFresh (.free (Ctx.Presented.bound Γ')) :=
         Ctx.Presented.fresh_bound _ le_rfl
@@ -4286,7 +4292,7 @@ def Proof.subst {σ : Signature} : {Γ : Ctx} → {Δs : List (WFF σ Γ 0)} →
                 WFF.subst_weaken_renameTm θ hθ hc hΓ hΓ' hcf hcf' A χ))
           (Proof.conv (WFF.subst_weaken_renameTm θ hθ hc hΓ hΓ' hcf hcf' A _) ih))
   | _, _, _, @Proof.ret_extS _ _ Γ _ hS O S B a t Φ c hcf _ _ pr p, Γ', _, ι, θ, hθ, hc,
-      hΓ =>
+      hΓ, _ =>
       have hΓ' : Γ'.SlotsFrom 0 := Ctx.NoSlots.slots
       have hcf' : Γ'.RootFresh (.free (Ctx.Presented.bound Γ')) :=
         Ctx.Presented.fresh_bound _ le_rfl
@@ -4318,7 +4324,7 @@ def Proof.subst {σ : Signature} : {Γ : Ctx} → {Δs : List (WFF σ Γ 0)} →
                 WFF.subst_weaken_renameTm θ hθ hc hΓ hΓ' hcf hcf' B χ))
           (Proof.conv (WFF.subst_weaken_renameTm θ hθ hc hΓ hΓ' hcf hcf' B _) ih))
   | _, _, _, @Proof.ret_compS _ _ Γ _ hS O S A cs h p h' a t Φ c hcf _ _ pr pf, Γ', _, ι, θ,
-      hθ, hc, hΓ =>
+      hθ, hc, hΓ, _ =>
       have hΓ' : Γ'.SlotsFrom 0 := Ctx.NoSlots.slots
       have hcf' : Γ'.RootFresh (.free (Ctx.Presented.bound Γ')) :=
         Ctx.Presented.fresh_bound _ le_rfl
@@ -4350,7 +4356,7 @@ def Proof.subst {σ : Signature} : {Γ : Ctx} → {Δs : List (WFF σ Γ 0)} →
               (List.map_congr_left fun χ _ =>
                 WFF.subst_weaken_renameTm θ hθ hc hΓ hΓ' hcf hcf' _ χ))
           (Proof.conv (WFF.subst_weaken_renameTm θ hθ hc hΓ hΓ' hcf hcf' _ _) ih))
-  | _, _, _, @Proof.ret_map _ _ Γ _ _ hS O S T F a y Φ p, Γ', _, ι, θ, hθ, hc, hΓ =>
+  | _, _, _, @Proof.ret_map _ _ Γ _ _ hS O S T F a y Φ p, Γ', _, ι, θ, hθ, hc, hΓ, _ =>
       have hΓ' : Γ'.SlotsFrom 0 := Ctx.NoSlots.slots
       Proof.conv ((OutLeg.subst_retS θ hθ hc hΓ hΓ' hS O (S.withNec T) _ Φ).trans
           (OutLeg.retS_congr hS _ (S.withNec T)
@@ -4364,7 +4370,7 @@ def Proof.subst {σ : Signature} : {Γ : Ctx} → {Δs : List (WFF σ Γ 0)} →
                   (O.viewOk θ hθ hc) (O.viewCoh θ hθ hc) (OutLeg.slotsFrom hΓ O)
                   (OutLeg.slotsFrom hΓ' _) (ShapeMap.liftObj S F).2) _))))
             (Proof.subst p θ hθ hc hΓ)))
-  | _, _, _, @Proof.ret_mapD _ _ Γ _ _ hS O C X Z cs hcs b h a y Φ p, Γ', _, ι, θ, hθ, hc, hΓ =>
+  | _, _, _, @Proof.ret_mapD _ _ Γ _ _ hS O C X Z cs hcs b h a y Φ p, Γ', _, ι, θ, hθ, hc, hΓ, _ =>
       have hΓ' : Γ'.SlotsFrom 0 := Ctx.NoSlots.slots
       Proof.conv ((OutLeg.subst_retS θ hθ hc hΓ hΓ' hS O (.wit (.boxC C cs hcs) Z) _ Φ).trans
           (OutLeg.retS_congr hS _ (.wit (.boxC C cs hcs) Z)
@@ -4378,7 +4384,7 @@ def Proof.subst {σ : Signature} : {Γ : Ctx} → {Δs : List (WFF σ Γ 0)} →
                   (O.viewOk θ hθ hc) (O.viewCoh θ hθ hc) (OutLeg.slotsFrom hΓ O)
                   (OutLeg.slotsFrom hΓ' _) (ShapeMap.possObj h).2) _))))
             (Proof.subst p θ hθ hc hΓ)))
-  | _, _, _, @Proof.ret_realise _ _ Γ _ _ hS hW O N X a y c₀ c Φ p, Γ', _, ι, θ, hθ, hc, hΓ =>
+  | _, _, _, @Proof.ret_realise _ _ Γ _ _ hS hW O N X a y c₀ c Φ p, Γ', _, ι, θ, hθ, hc, hΓ, _ =>
       have hΓ' : Γ'.SlotsFrom 0 := Ctx.NoSlots.slots
       Proof.conv ((OutLeg.subst_retS θ hθ hc hΓ hΓ' hS O (.wit N X) _ _).trans
           (OutLeg.retS_congr' hS _ (.wit N X) rfl
@@ -4391,7 +4397,7 @@ def Proof.subst {σ : Signature} : {Γ : Ctx} → {Δs : List (WFF σ Γ 0)} →
           (Proof.conv (OutLeg.subst_retS θ hθ hc hΓ hΓ' hS O (.nec N) y Φ)
             (Proof.subst p θ hθ hc hΓ)))
   | _, _, _, @Proof.ret_keep _ _ Γ _ _ hS hT hF O N x hx A b₀ bd c₀ c a y Φ ph p, Γ', _, ι, θ, hθ,
-      hc, hΓ =>
+      hc, hΓ, _ =>
       have hΓ' : Γ'.SlotsFrom 0 := Ctx.NoSlots.slots
       have hw : (θ.at x).idxAlong [] = ι x := hx.elim fun _ hX => hc x _ hX [] (by up_free)
       have hy : ∃ X, Γ'.ref (ι x) = some (.VTypeDia X) :=
@@ -4407,7 +4413,7 @@ def Proof.subst {σ : Signature} : {Γ : Ctx} → {Δs : List (WFF σ Γ 0)} →
                     _ Φ).trans
                   (WFF.bodyRepl_congr (RShape.subst_keepL hF θ hθ hc O N hx hw hy bd) _))))
             (Proof.subst p θ hθ hc hΓ)))
-  | _, _, _, @Proof.ret_counit _ _ Γ _ _ hS O A a t ψ p, Γ', _, ι, θ, hθ, hc, hΓ =>
+  | _, _, _, @Proof.ret_counit _ _ Γ _ _ hS O A a t ψ p, Γ', _, ι, θ, hθ, hc, hΓ, _ =>
       have hΓ' : Γ'.SlotsFrom 0 := Ctx.NoSlots.slots
       Proof.conv (WFF.subst_holeRead θ hθ hc hΓ hΓ' t ψ).symm
         (Proof.ret_counit hS (O.subst θ hθ hc) (Term.subst ι θ hθ hc t) ψ
@@ -4421,7 +4427,7 @@ def Proof.subst {σ : Signature} : {Γ : Ctx} → {Δs : List (WFF σ Γ 0)} →
                   (Subst.box_at_inner_ren _ (Subst.under_at_root _ _ _))) ψ)))
             (Proof.subst p θ hθ hc hΓ)))
   | _, _, _, @Proof.ret_counitC _ _ Γ _ _ hS O A C a y c₀ bd c t ψ pr pb, Γ', _, ι, θ, hθ, hc,
-      hΓ =>
+      hΓ, _ =>
       have hΓ' : Γ'.SlotsFrom 0 := Ctx.NoSlots.slots
       Proof.conv (WFF.subst_holeRead θ hθ hc hΓ hΓ' (Term.pair y t) ψ).symm
         (Proof.ret_counitC hS (O.subst θ hθ hc) (Term.subst ι θ hθ hc y)
@@ -4443,7 +4449,7 @@ def Proof.subst {σ : Signature} : {Γ : Ctx} → {Δs : List (WFF σ Γ 0)} →
           (Proof.conv (OutLeg.subst_back θ hθ hc hΓ hΓ' hS O bd t)
             (Proof.subst pb θ hθ hc hΓ)))
   | _, _, _, @Proof.ret_unitC _ _ Γ _ _ hS O C A co ho c y Ψ a₀ sb cs h ψ p q, Γ', _, ι, θ, hθ,
-      hc, hΓ =>
+      hc, hΓ, _ =>
       have hΓ' : Γ'.SlotsFrom 0 := Ctx.NoSlots.slots
       Proof.conv (by
           refine ((OutLeg.subst_retS θ hθ hc hΓ hΓ' hS O (.nec (.boxC C co ho)) y _).trans
@@ -4459,7 +4465,7 @@ def Proof.subst {σ : Signature} : {Γ : Ctx} → {Δs : List (WFF σ Γ 0)} →
           (Proof.conv (WFF.subst_holeRead θ hθ hc hΓ hΓ' (Term.pair y (Term.boxtm sb)) ψ)
             (Proof.subst q θ hθ hc hΓ)))
   | _, _, _, @Proof.ret_unitWC _ _ Γ _ _ hS x hx C A X co ho c y Ψ a₀ sb b₀ u cs h ψ p q, Γ', _,
-      ι, θ, hθ, hc, hΓ =>
+      ι, θ, hθ, hc, hΓ, _ =>
       have hΓ' : Γ'.SlotsFrom 0 := Ctx.NoSlots.slots
       have hw : (θ.at x).idxAlong [] = ι x := hx.elim fun _ hX => hc x _ hX [] (by up_free)
       have hy : ∃ X, Γ'.ref (ι x) = some (.VTypeDia X) :=
@@ -4476,7 +4482,7 @@ def Proof.subst {σ : Signature} : {Γ : Ctx} → {Δs : List (WFF σ Γ 0)} →
               (Term.pair y (Term.pair (Term.boxtm sb) (Term.diatm x hx u))) ψ)
             (Proof.subst q θ hθ hc hΓ)))
   | _, _, _, @Proof.ret_unitDC _ _ Γ _ _ hS O C X A co ho c y Ψ a₀ sb cs h ψ p q, Γ', _, ι, θ,
-      hθ, hc, hΓ =>
+      hθ, hc, hΓ, _ =>
       have hΓ' : Γ'.SlotsFrom 0 := Ctx.NoSlots.slots
       Proof.conv (by
           refine ((OutLeg.subst_retS θ hθ hc hΓ hΓ' hS O (.wit (.boxC C co ho) X) y _).trans
@@ -4492,7 +4498,7 @@ def Proof.subst {σ : Signature} : {Γ : Ctx} → {Δs : List (WFF σ Γ 0)} →
           (Proof.conv (WFF.subst_holeRead θ hθ hc hΓ hΓ' (Term.pair y (Term.boxtm sb)) ψ)
             (Proof.subst q θ hθ hc hΓ)))
   | _, _, _, @Proof.ret_unitWDC _ _ Γ _ _ hS x hx C Xe A X co ho c y Ψ a₀ sb b₀ u cs h ψ p q,
-      Γ', _, ι, θ, hθ, hc, hΓ =>
+      Γ', _, ι, θ, hθ, hc, hΓ, _ =>
       have hΓ' : Γ'.SlotsFrom 0 := Ctx.NoSlots.slots
       have hw : (θ.at x).idxAlong [] = ι x := hx.elim fun _ hX => hc x _ hX [] (by up_free)
       have hy : ∃ X, Γ'.ref (ι x) = some (.VTypeDia X) :=
@@ -4509,31 +4515,31 @@ def Proof.subst {σ : Signature} : {Γ : Ctx} → {Δs : List (WFF σ Γ 0)} →
           (Proof.conv (WFF.subst_holeRead θ hθ hc hΓ hΓ'
               (Term.pair y (Term.pair (Term.boxtm sb) (Term.diatm x hx u))) ψ)
             (Proof.subst q θ hθ hc hΓ)))
-  | _, _, _, @Proof.ret_counitD _ _ Γ _ _ hS C X c y ψ p, Γ', _, ι, θ, hθ, hc, hΓ =>
+  | _, _, _, @Proof.ret_counitD _ _ Γ _ _ hS C X c y ψ p, Γ', _, ι, θ, hθ, hc, hΓ, _ =>
       have hΓ' : Γ'.SlotsFrom 0 := Ctx.NoSlots.slots
       Proof.conv (WFF.subst_holeRead θ hθ hc hΓ hΓ' y ψ).symm
         (Proof.ret_counitD hS (Term.subst ι θ hθ hc y) ψ
           (Proof.conv (WFF.retS_congr' hS _ rfl (WFF.subst_counitBodyD θ hθ hc hΓ hΓ' ψ))
             (Proof.subst p θ hθ hc hΓ)))
-  | _, _, _, @Proof.ret_monoS _ _ Γ _ _ hS O S a t Φ Φ' p q, Γ', _, ι, θ, hθ, hc, hΓ =>
+  | _, _, _, @Proof.ret_monoS _ _ Γ _ _ hS O S a t Φ Φ' p q, Γ', _, ι, θ, hθ, hc, hΓ, _ =>
       have hΓ' : Γ'.SlotsFrom 0 := Ctx.NoSlots.slots
       Proof.conv (OutLeg.subst_retS θ hθ hc hΓ hΓ' hS O S t Φ').symm
         (Proof.ret_monoS hS (O.subst θ hθ hc) (Term.subst ι θ hθ hc t) _ _
           (Proof.conv (OutLeg.subst_retS θ hθ hc hΓ hΓ' hS O S t Φ) (Proof.subst p θ hθ hc hΓ))
           (Proof.conv (OutLeg.subst_box θ hθ hc hΓ hΓ' O _) (Proof.subst q θ hθ hc hΓ)))
-  | _, _, _, @Proof.ret_diaS _ _ Γ _ _ hS O S a t Φ p, Γ', _, ι, θ, hθ, hc, hΓ =>
+  | _, _, _, @Proof.ret_diaS _ _ Γ _ _ hS O S a t Φ p, Γ', _, ι, θ, hθ, hc, hΓ, _ =>
       have hΓ' : Γ'.SlotsFrom 0 := Ctx.NoSlots.slots
       Proof.conv (OutLeg.subst_dia θ hθ hc hΓ hΓ' O _).symm
         (Proof.ret_diaS hS (O.subst θ hθ hc) (Term.subst ι θ hθ hc t) _
           (Proof.conv (OutLeg.subst_retS θ hθ hc hΓ hΓ' hS O S t Φ) (Proof.subst p θ hθ hc hΓ)))
-  | _, _, _, @Proof.ret_eqS _ _ Γ _ _ hS O S a t t' Φ p q, Γ', _, ι, θ, hθ, hc, hΓ =>
+  | _, _, _, @Proof.ret_eqS _ _ Γ _ _ hS O S a t t' Φ p q, Γ', _, ι, θ, hθ, hc, hΓ, _ =>
       have hΓ' : Γ'.SlotsFrom 0 := Ctx.NoSlots.slots
       Proof.conv (OutLeg.subst_retS θ hθ hc hΓ hΓ' hS O S t' Φ).symm
         (Proof.ret_eqS hS (O.subst θ hθ hc) (Term.subst ι θ hθ hc t) (Term.subst ι θ hθ hc t') _
           (Proof.conv (OutLeg.subst_retS θ hθ hc hΓ hΓ' hS O S t Φ) (Proof.subst p θ hθ hc hΓ))
           (Proof.conv (WFF.subst_eqRec_gen θ hθ hc hΓ hΓ' S.flat t t')
             (Proof.subst q θ hθ hc hΓ)))
-  | _, _, _, @Proof.ret_hereC _ _ Γ _ _ hS hT A a₀ sb cs h Φ p, Γ', _, ι, θ, hθ, hc, hΓ =>
+  | _, _, _, @Proof.ret_hereC _ _ Γ _ _ hS hT A a₀ sb cs h Φ p, Γ', _, ι, θ, hθ, hc, hΓ, _ =>
       have hΓ' : Γ'.SlotsFrom 0 := Ctx.NoSlots.slots
       Proof.conv (WFF.retS_congr hS _ ((sig_collapse (Ctx.collapses_boxIn_self hT Γ')
           (subst_compsVal_sig θ hθ hc sb cs h).symm).trans
@@ -4545,7 +4551,7 @@ def Proof.subst {σ : Signature} : {Γ : Ctx} → {Δs : List (WFF σ Γ 0)} →
           (Proof.conv (WFF.subst_hereRead hT θ hθ hc hΓ hΓ' (Term.boxtm sb) Φ)
             (Proof.subst p θ hθ hc hΓ)))
   | _, _, _, @Proof.ret_hereWC _ _ Γ _ _ hS hT A Y a₀ sb cs h b pt c u Φ ph p, Γ', _, ι, θ, hθ,
-      hc, hΓ =>
+      hc, hΓ, _ =>
       have hΓ' : Γ'.SlotsFrom 0 := Ctx.NoSlots.slots
       Proof.conv (WFF.retS_congr hS _ (sig_pair ((sig_collapse (Ctx.collapses_boxIn_self hT Γ')
           (subst_compsVal_sig θ hθ hc sb cs h).symm).trans
@@ -4558,7 +4564,7 @@ def Proof.subst {σ : Signature} : {Γ : Ctx} → {Δs : List (WFF σ Γ 0)} →
           (Proof.conv (WFF.subst_hereRead hT θ hθ hc hΓ hΓ' (Term.pair (Term.boxtm sb) pt) Φ)
             (Proof.subst p θ hθ hc hΓ)))
   | _, _, _, @Proof.ret_hereXC _ _ Γ _ _ hS hT x hx X A a₁ bd a' t₀ a₀ sb cs h χ ph p, Γ', _, ι,
-      θ, hθ, hc, hΓ =>
+      θ, hθ, hc, hΓ, _ =>
       have hΓ' : Γ'.SlotsFrom 0 := Ctx.NoSlots.slots
       have hw : (θ.at x).idxAlong [] = ι x := hx.elim fun _ hX => hc x _ hX [] (by up_free)
       have hy : ∃ X, Γ'.ref (ι x) = some (.VTypeDia X) :=
@@ -4577,7 +4583,7 @@ def Proof.subst {σ : Signature} : {Γ : Ctx} → {Δs : List (WFF σ Γ 0)} →
           (Proof.conv (WFF.subst_hereRead hT θ hθ hc hΓ hΓ' (Term.pair t₀ (Term.boxtm sb)) χ)
             (Proof.subst p θ hθ hc hΓ)))
   | _, _, _, @Proof.ret_hereXWC _ _ Γ _ _ hS hT x hx X A Y a₁ bd a' t₀ a₀ sb cs h b pt c u χ
-      ph php p, Γ', _, ι, θ, hθ, hc, hΓ =>
+      ph php p, Γ', _, ι, θ, hθ, hc, hΓ, _ =>
       have hΓ' : Γ'.SlotsFrom 0 := Ctx.NoSlots.slots
       have hw : (θ.at x).idxAlong [] = ι x := hx.elim fun _ hX => hc x _ hX [] (by up_free)
       have hy : ∃ X, Γ'.ref (ι x) = some (.VTypeDia X) :=
@@ -4600,7 +4606,7 @@ def Proof.subst {σ : Signature} : {Γ : Ctx} → {Δs : List (WFF σ Γ 0)} →
               (Term.pair t₀ (Term.pair (Term.boxtm sb) pt)) χ)
             (Proof.subst p θ hθ hc hΓ)))
   | _, _, _, @Proof.back_hereX _ _ Γ _ _ hS hT y hy A a₀ bd a t a' t₀ φ pb ph pφ, Γ', _, ι, θ,
-      hθ, hc, hΓ =>
+      hθ, hc, hΓ, _ =>
       have hΓ' : Γ'.SlotsFrom 0 := Ctx.NoSlots.slots
       let O : OutLeg Γ := .pos y hy
       Proof.conv (WFF.subst_instantiate θ hθ hc hΓ hΓ' t₀ φ).symm
@@ -4619,7 +4625,7 @@ def Proof.subst {σ : Signature} : {Γ : Ctx} → {Δs : List (WFF σ Γ 0)} →
             (Proof.subst ph θ hθ hc hΓ))
           (Proof.conv (WFF.subst_instantiate θ hθ hc hΓ hΓ' t φ) (Proof.subst pφ θ hθ hc hΓ)))
   | _, _, _, @Proof.ret_bridge _ _ Γ _ _ hS O A a₀ bd a t Φ pb pd, Γ', _, ι, θ, hθ, hc,
-      hΓ =>
+      hΓ, _ =>
       have hΓ' : Γ'.SlotsFrom 0 := Ctx.NoSlots.slots
       Proof.conv (OutLeg.subst_ret θ hθ hc hΓ hΓ' hS O t Φ).symm
         (Proof.ret_bridge hS (O.subst θ hθ hc)
@@ -4633,11 +4639,53 @@ def Proof.subst {σ : Signature} : {Γ : Ctx} → {Δs : List (WFF σ Γ 0)} →
                   (O.viewCoh θ hθ hc) (OutLeg.slotsFrom hΓ O) (OutLeg.slotsFrom hΓ' _)
                   (Term.boxtm bd) Φ)))
             (Proof.subst pd θ hθ hc hΓ)))
-  | _, _, _, .up_K hU _ _, _, _, _, _, _, _, _ => by up_off hU
-  | _, _, _, .up_bot hU _ _, _, _, _, _, _, _, _ => by up_off hU
-  | _, _, _, .up_neg hU _ _, _, _, _, _, _, _, _ => by up_off hU
-  | _, _, _, @Proof.up_home _ _ _ _ _ _ _ hU _ _ _ _, _, _, _, _, _, _, _ => by up_off hU
-  | _, _, _, @Proof.B_up _ _ _ _ _ _ _ hU _ _ _ _ _ _, _, _, _, _, _, _, _ => by up_off hU
+  | _, _, _, @Proof.up_K _ _ Γ hU hh Δ φ p, Γ', _, ι, θ, hθ, hc, hΓ, hup =>
+      have hu := hup hU
+      match hl : (θ.home hU).topD with
+      | some l =>
+          have hD := Subst.up_data hc hU hh hl
+          haveI : Γ'.up.Presented := Ctx.Presented.up inferInstance hU
+          have ih := Proof.subst p (θ.up Γ hU hu.F hu.fresh.self l)
+            (by obtain ⟨⟨_, hl', hlc⟩, -⟩ := hD; exact Subst.ok_up hθ hl' hlc)
+            (by obtain ⟨⟨_, hl', hlc⟩, hrest, -⟩ := hD; exact Subst.coh_up hθ hu.T hl' hlc hrest)
+            (hΓ.up hu.slots) (fun _ => ⟨hu.T, hu.F, hu.slots.up, hu.fresh.up, hu.present.up⟩)
+          Proof.castHyps
+            (by
+              rw [List.map_map, List.map_map]
+              exact List.map_congr_left fun ψ _ =>
+                (WFF.subst_up_of θ hθ hc hΓ Ctx.NoSlots.slots hU hh ψ hu.T hu.F hl).symm)
+            (Proof.conv (WFF.subst_up_of θ hθ hc hΓ Ctx.NoSlots.slots hU hh φ hu.T hu.F hl).symm
+              (Proof.up_K hU hD.2.2 ih))
+      | none => False.elim (by
+          obtain ⟨l, h⟩ := hu.present.topD hh
+          rw [hl] at h
+          cases h)
+  | _, _, _, @Proof.up_bot _ _ Γ Δ hU hh p, Γ', _, ι, θ, hθ, hc, hΓ, hup =>
+      have hu := hup hU
+      match hl : (θ.home hU).topD with
+      | some l =>
+          Proof.up_bot hU (Subst.up_data hc hU hh hl).2.2
+            (Proof.conv (WFF.subst_up_of θ hθ hc hΓ Ctx.NoSlots.slots hU hh .bot hu.T hu.F hl)
+              (Proof.subst p θ hθ hc hΓ hup))
+      | none => False.elim (by
+          obtain ⟨l, h⟩ := hu.present.topD hh
+          rw [hl] at h
+          cases h)
+  | _, _, _, @Proof.up_neg _ _ Γ Δ hU hh φ p, Γ', _, ι, θ, hθ, hc, hΓ, hup =>
+      have hu := hup hU
+      match hl : (θ.home hU).topD with
+      | some l =>
+          Proof.conv (WFF.subst_up_of θ hθ hc hΓ Ctx.NoSlots.slots hU hh φ.neg hu.T hu.F hl).symm
+            (Proof.up_neg hU (Subst.up_data hc hU hh hl).2.2
+              (Proof.conv (congrArg WFF.neg
+                (WFF.subst_up_of θ hθ hc hΓ Ctx.NoSlots.slots hU hh φ hu.T hu.F hl))
+                (Proof.subst p θ hθ hc hΓ hup)))
+      | none => False.elim (by
+          obtain ⟨l, h⟩ := hu.present.topD hh
+          rw [hl] at h
+          cases h)
+  | _, _, _, @Proof.up_home _ _ _ _ _ _ _ hU _ _ _ _, _, _, _, _, _, _, _, _ => by up_off hU
+  | _, _, _, @Proof.B_up _ _ _ _ _ _ _ hU _ _ _ _ _ _, _, _, _, _, _, _, _, _ => by up_off hU
 
 /-- ⭐**Weakening** along any inclusion of contexts, into a presented context. -/
 def Proof.mono {σ : Signature} {Γ Γ' : Ctx} [Γ'.Presented] {Δs : List (WFF σ Γ 0)}

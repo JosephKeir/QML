@@ -1275,3 +1275,8 @@ x.keep under keepOpt needs collapse 0 ∘ shift 0 = id on terms), then the rest 
   (defaulted; for review); up_off dismissals in flattening chains, normT, noWit, declOK_witOK,
   at_none (clean-up list). NEXT 3g proper: Proof.subst up_K/up_bot/up_neg (θ.up, Presented.up),
   then up_home/B_up commutation lemmas, derived rules.
+- 2026-11-24: COMMITTED 346972b (CtxExpr.up). 3g part 2 BUILT (uncommitted, strict green):
+  WFF.subst_up_of, Subst.HomesPresent/PresentC, Subst.UpOK; Proof.subst takes ∀ hU, UpOK
+  (defaulted), K_box/K_dia propagate, up_K/up_bot/up_neg REAL. FOUND: up_home/B_up need
+  WFF.subst_comp and WFF.subst_congr through ⇑ (both still up_off). NEXT: those ⇑ cases
+  (θ₂.up ∘ θ₁.up vs (θ₁∘θ₂).up), then homeShift/ret commutation, Proof.subst up_home/B_up, derived.

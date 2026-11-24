@@ -23256,3 +23256,20 @@ planned.
 * *Dismissed with `up_off` through `Fresh`* (scopes where `⇑` is off): the flattening chains
   (`BFlat`, `GFlat`, `OAFlat`, `OGFlat`), `normT` (`TCanonOpenT`), `noWit` (`BFlat`),
   `declOK_witOK` (`CanonLeaf`), and `at_none` (`CtxFin`, by `Opt` off).  These take `Fresh` now.
+
+**§12.67, 3g part 2 built (2026-11-24, uncommitted): `Proof.subst` through `up_K`, `up_bot`,
+`up_neg`.**
+* *`WFF.subst_up_of`* (`SubstF`): the equation for `⇑` when the home level is present and T, 4
+  are off.
+* *`Subst.HomesPresent`* (`PresentC`): every home level of the substitution present over a target
+  home, with `topD`, `box`, `dia`, `up`.  *`Subst.UpOK`* bundles `Proof.subst`'s `⇑` conditions:
+  T and 4 off, `Γ.HomeSlots 0`, the target up-fresh at every home, the homes present.
+* *`Proof.subst`* takes `∀ hU, UpOK Γ θ hU` (defaulted by `up_triv`); `K_box` and `K_dia`
+  propagate it; `up_K` recurses into `Γ'.up` by `θ.up` with `Ctx.Presented.up`; `up_bot` and
+  `up_neg` follow through the equation.  Other cases use the default (clean-up list, with
+  `WFF.subst`'s instance arguments).
+* ⚠ *Found: `up_home` and `B_up` need `WFF.subst_comp` and `WFF.subst_congr` through `⇑`*, whose
+  `⇑` cases are still `up_off`.  Composition through `⇑` means `θ₂.up ∘ θ₁.up` against
+  `(θ₁ ∘ θ₂).up`: the shifted home entries compose as the home levels do, and the back entries
+  as `backUp ∘ backUp`, through `ret` on terms.  This is the next piece of 3g, before the
+  `homeShift`/`ret` commutation lemmas and the derived rules.

@@ -589,4 +589,103 @@ theorem Ctx.slotsFrom_up' {Γ : Ctx} [Γ.NoSlots] [sΓ : Γ.HomeSlotsI 0]
     (hU : ModalSys.upOn = true) : Γ.up.SlotsFrom 0 :=
   Ctx.NoSlots.slots.up (sΓ.slots hU)
 
+/-! ## `⇑` through substitution: the equation, and present homes (docs §12.67, 3g) -/
+
+/-- ⭐**`WFF.subst` through `⇑`**, with the home level present and T and 4 off: substitute into
+    `⇑`'s view by `θ.up`. -/
+theorem WFF.subst_up_of {σ : Signature} {ι : VarSymb → VarSymb} {Γ Δ : Ctx} {d d' : ℕ}
+    (θ : Subst σ Δ) (hθ : Subst.Ok Γ θ) (hc : Subst.Coh ι Γ θ) (hΓ : Γ.SlotsFrom d)
+    (hΔ : Δ.SlotsFrom d') [sΓ : Γ.HomeSlotsI d] [sΔ : Δ.HomeSlotsI d'] [fΔ : Δ.UpFreshI]
+    (hU : ModalSys.upOn = true) (hh : Γ.home.isSome = true) (φ : WFF σ Γ.up d)
+    (hT : ModalSys.T = false) (hF : ModalSys.Four = false) {l : SubstLevel σ Δ.homeD}
+    (hl : (θ.home hU).topD = some l) :
+    WFF.subst ι θ hθ hc hΓ hΔ (.up hU hh φ) =
+      .up hU (Subst.up_data hc hU hh hl).2.2 (WFF.subst (Subst.upIdx θ Γ l)
+        (θ.up Γ hU hF (fΔ.fresh hU hF).self l)
+        (by obtain ⟨⟨_, hl', hlc⟩, -⟩ := Subst.up_data hc hU hh hl; exact Subst.ok_up hθ hl' hlc)
+        (by obtain ⟨⟨_, hl', hlc⟩, hrest, -⟩ := Subst.up_data hc hU hh hl
+            exact Subst.coh_up hθ hT hl' hlc hrest)
+        (hΓ.up (sΓ.slots hU)) (hΔ.up (sΔ.slots hU)) (_sΓ := ⟨fun _ => (sΓ.slots hU).up⟩)
+        (_sΔ := ⟨fun _ => (sΔ.slots hU).up⟩) (_fΔ := ⟨fun _ _ => (fΔ.fresh hU hF).up⟩) φ) := by
+  simp only [WFF.subst, dif_pos (show ModalSys.T = false ∧ ModalSys.Four = false from ⟨hT, hF⟩)]
+  split
+  · rename_i l' hl'
+    rw [hl] at hl'
+    cases hl'
+    rfl
+  · rename_i hl'
+    rw [hl] at hl'
+    cases hl'
+
+namespace Subst
+
+variable {σ : Signature} {Δ : Ctx}
+
+/-- A substitution's homes are **present** above the source's home `G`: every level there exists,
+    over a target home. -/
+def PresentC : (G : Ctx) → {o : Option Ctx} → SubstStack σ o → Prop
+  | _, none, _ => False
+  | ⟨_, _, _, _, none⟩, some _, st => st.top.isSome = true
+  | ⟨_, _, _, _, some G₀⟩, some _, st => st.top.isSome = true ∧ PresentC G₀ st.rest
+termination_by structural G => G
+
+/-- ⭐**A substitution's homes are present** above the source's (`⇑` in force): what `Proof.subst`
+    needs to send `⇑` through (an absent level sends `⇑φ` to `⊥`). -/
+def HomesPresent (Γ : Ctx) (θ : Subst σ Δ) (hU : ModalSys.upOn = true) : Prop :=
+  match Γ.home with
+  | none => True
+  | some G => PresentC G (θ.home hU)
+
+theorem HomesPresent.topD {Γ : Ctx} {θ : Subst σ Δ} {hU : ModalSys.upOn = true}
+    (hp : HomesPresent Γ θ hU) (hh : Γ.home.isSome = true) :
+    ∃ l, (θ.home hU).topD = some l := by
+  rcases Γ with ⟨_, _, _, _, _ | G⟩
+  · cases hh
+  rcases Δ with ⟨_, _, _, _, _ | H'⟩
+  · rcases G with ⟨_, _, _, _, _ | _⟩ <;> exact (hp : False).elim
+  · rcases G with ⟨_, _, _, _, _ | G₀⟩
+    · exact Option.isSome_iff_exists.mp hp
+    · exact Option.isSome_iff_exists.mp hp.1
+
+theorem HomesPresent.box {Γ : Ctx} {θ : Subst σ Δ} {hU : ModalSys.upOn = true}
+    (hp : HomesPresent Γ θ hU) : HomesPresent Γ.boxIn θ.box hU := by
+  change PresentC Γ (SubstStack.push (some ⟨θ.ty, θ.wit⟩) (θ.home hU))
+  rcases Γ with ⟨_, _, _, _, _ | G⟩ <;> rcases Δ with ⟨_, _, _, _, _ | H'⟩
+  · rfl
+  · rfl
+  · exact ⟨rfl, hp⟩
+  · exact ⟨rfl, hp⟩
+
+theorem HomesPresent.dia {Γ : Ctx} {θ : Subst σ Δ} {hU : ModalSys.upOn = true}
+    (hp : HomesPresent Γ θ hU) (x y : VarSymb) : HomesPresent (Γ.diaIn x) (θ.dia x y) hU := by
+  change PresentC Γ (SubstStack.push (some ⟨θ.ty, θ.wit⟩) (θ.home hU))
+  rcases Γ with ⟨_, _, _, _, _ | G⟩ <;> rcases Δ with ⟨_, _, _, _, _ | H'⟩
+  · rfl
+  · rfl
+  · exact ⟨rfl, hp⟩
+  · exact ⟨rfl, hp⟩
+
+theorem HomesPresent.up {Γ : Ctx} {θ : Subst σ Δ} {hU : ModalSys.upOn = true}
+    (hp : HomesPresent Γ θ hU) {hF : ModalSys.Four = false} {hfr : Δ.UpFresh}
+    {l : SubstLevel σ Δ.homeD} : HomesPresent Γ.up (θ.up Γ hU hF hfr l) hU := by
+  rcases Γ with ⟨_, _, _, _, _ | G⟩
+  · trivial
+  rcases Δ with ⟨_, _, _, _, _ | H'⟩
+  · rcases G with ⟨_, _, _, _, _ | _⟩ <;> exact (hp : False).elim
+  · rcases G with ⟨_, _, _, _, _ | G₀⟩
+    · trivial
+    · exact hp.2
+
+/-- ⭐**`Proof.subst`'s `⇑` conditions** (docs §12.67, 3g): T and 4 off (`WFF.subst`'s junk
+    there), no slot at the source's homes, the target up-fresh at every home, and the
+    substitution's homes present. -/
+structure UpOK (Γ : Ctx) (θ : Subst σ Δ) (hU : ModalSys.upOn = true) : Prop where
+  T : ModalSys.T = false
+  F : ModalSys.Four = false
+  slots : Γ.HomeSlots 0
+  fresh : Δ.UpFreshH
+  present : HomesPresent Γ θ hU
+
+end Subst
+
 end V12M
