@@ -219,14 +219,14 @@ theorem sim_rfl {Γ Δ : Ctx} (θ : Subst σ Δ) : Sim Γ θ θ :=
 
 theorem Sim.mono' {Γ Δ Δ' : Ctx} {θ θ' : Subst σ Δ} (h : Sim Γ θ θ') (hle : Δ.Le Δ') :
     Sim Γ (θ.mono hle) (θ'.mono hle) := by
-  refine ⟨fun v T hv => ?_, fun hO y X hy => (h.wit hO y X hy).mono hle⟩
+  refine { ty := fun v T hv => ?_, wit := fun hO y X hy => (h.wit hO y X hy).mono hle }
   rw [at_mono, at_mono]
   exact (h.ty v T hv).mono hle
 
 theorem Sim.updWit' {Γ Δ : Ctx} {θ θ' : Subst σ Δ} (h : Sim Γ θ θ') (y : VarSymb)
     {e e' : WitE σ Δ} (he : ∀ X, Γ.wit y = some X → WitE.Sim X e e') :
     Sim Γ (θ.updWit y e) (θ'.updWit y e') := by
-  refine ⟨fun v T hv => ?_, fun hO y' X hy' => ?_⟩
+  refine { ty := fun v T hv => ?_, wit := fun hO y' X hy' => ?_ }
   · rw [at_updWit, at_updWit]
     exact h.ty v T hv
   · by_cases ey : y' = y
@@ -294,7 +294,7 @@ theorem WitE.Sim.symm {Δ : Ctx} {X : VarType} {e e' : WitE σ Δ} (h : WitE.Sim
 
 theorem Subst.Sim.symm {Γ Δ : Ctx} {θ θ' : Subst σ Δ} (h : Subst.Sim Γ θ θ') :
     Subst.Sim Γ θ' θ :=
-  ⟨fun v T hv => (h.ty v T hv).symm, fun hO y X hy => (h.wit hO y X hy).symm⟩
+  { ty := fun v T hv => (h.ty v T hv).symm, wit := fun hO y X hy => (h.wit hO y X hy).symm }
 
 /-! ## The child side -/
 

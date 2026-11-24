@@ -504,6 +504,84 @@ theorem SubE.Sim.toWit {σ : Signature} {Δ : Ctx} (hO : ModalSys.Opt = true)
       rw [key w h]
       exact .ren_eta _ _
 
+section EtaRen
+
+variable {σ : Signature}
+
+private theorem toVar_congr' {Δ : Ctx} {e e' : SubE σ Δ} (he : e = e') (h : e.OkRef .Var)
+    (h' : e'.OkRef .Var) : e.toVar h = e'.toVar h' := by
+  subst he
+  rfl
+
+/-- ⭐The η-expansion of an address whose entry is a **renaming** substitutes to the η-expansion of
+    the renamed address.  Pointwise in the entry, as `Term.subst_eta_tm` is for a term entry, and so
+    usable where a substitution is a renaming only *locally* — at a slot under `Subst.under`, where
+    `Subst.IsRen` fails globally and `Term.subst_eta_ren` does not apply.  The entry's shape
+    propagates by itself: to projections by `Subst.at`, to `□` by `SubE.unbox`/`SubE.keepE`, and to
+    `◇` by
+    `SubE.diaBody`, and the witness index is `Subst.Coh`'s. -/
+theorem Term.subst_eta_renAt {σ : Signature} {ι : VarSymb → VarSymb} {Γ Δ : Ctx} (θ : Subst σ Δ)
+    (hθ : Subst.Ok Γ θ) (hc : Subst.Coh ι Γ θ) :
+    ∀ (T : VarType) (v w : VarSymb) (hv : Γ.ref v = some T) (hw : Δ.ref w = some T),
+      θ.at v = .ren w →
+      (⟨_, Term.subst ι θ hθ hc (Term.eta v T hv)⟩ : Σ b, Term σ Δ T b) = ⟨_, Term.eta w T hw⟩
+  | .Var, v, w, hv, hw, hs => by
+      refine congrArg (Sigma.mk _) ?_
+      change (θ.at v).toVar (Subst.okRef_at hθ hv) = Term.var w hw
+      exact toVar_congr' hs _ hw
+  | .VTypeOne, _, _, _, _, _ => rfl
+  | .VTypeProd A B, v, w, hv, hw, hs => by
+      have hfst : θ.at (.step v .fst) = .ren (.step w .fst) := by
+        change (θ.at v).proj .fst = _
+        rw [hs]
+        rfl
+      have hsnd : θ.at (.step v .snd) = .ren (.step w .snd) := by
+        change (θ.at v).proj .snd = _
+        rw [hs]
+        rfl
+      exact sig_pair
+        (Term.subst_eta_renAt θ hθ hc A (.step v .fst) (.step w .fst)
+          (Ctx.ref_fst_of hv) (Ctx.ref_fst_of hw) hfst)
+        (Term.subst_eta_renAt θ hθ hc B (.step v .snd) (.step w .snd)
+          (Ctx.ref_snd_of hv) (Ctx.ref_snd_of hw) hsnd)
+  | .VTypeBox A, v, w, hv, hw, hs => by
+      have hin : (θ.box).at v.inner = .ren w.inner := by
+        by_cases hk : ModalSys.keepOnly = true
+        · rw [VarSymb.inner_keepOnly hk, VarSymb.inner_keepOnly hk]
+          change ((θ.at v).keepE).proj .here = _
+          rw [hs]
+          rfl
+        · rw [VarSymb.inner_box (Bool.eq_false_iff.mpr hk)]
+          change (θ.at v).unbox = _
+          rw [hs]
+          rfl
+      exact sig_boxtm (Term.subst_eta_renAt θ.box (Subst.ok_box hθ) (Subst.coh_box hθ hc) A
+        v.inner w.inner (Ctx.ref_inner hv) (Ctx.ref_inner hw) hin)
+  | .VTypeDia A, v, w, hv, hw, hs => by
+      have hwit : ι v = w := by
+        have h := hc v _ hv [] (by up_free)
+        rw [hs] at h
+        exact h.symm
+      subst hwit
+      have hbody : (θ.dia v (ι v)).at v.content = .ren (ι v).content := by
+        by_cases hk : ModalSys.keepOpt = true
+        · rw [VarSymb.content_keepOpt hk, VarSymb.content_keepOpt hk, Subst.at_nonproj _ rfl]
+          change (if h : ModalSys.keepOpt = true ∧ VarSymb.step v .keep = .step v .keep then
+            (θ.at v).keptAt h.1 (ι v) else .hide) = _
+          rw [dif_pos ⟨hk, rfl⟩, hs]
+          rfl
+        · have hk : ModalSys.keepOpt = false := Bool.eq_false_iff.mpr hk
+          rw [VarSymb.content_dia hk, VarSymb.content_dia hk, Subst.at_nonproj _ rfl]
+          change (if v = v then (θ.at v).diaBody (ι v) else .hide) = _
+          rw [if_pos rfl, hs]
+          rfl
+      exact sig_diatm (hx := ⟨A, hw⟩) (hx' := ⟨A, hw⟩)
+        (Term.subst_eta_renAt (θ.dia v (ι v)) (Subst.ok_dia hθ ⟨A, hv⟩ (by rw [hs]; rfl))
+          (Subst.coh_dia hθ hc ⟨A, hv⟩) A v.content (ι v).content
+          (Ctx.ref_diaIn_content hv) (Ctx.ref_diaIn_content hw) hbody)
+
+end EtaRen
+
 /-! ## Agreement at every reachable address -/
 
 namespace Subst
@@ -514,8 +592,33 @@ variable {σ : Signature} {Δ : Ctx}
 def SimT (Γ : Ctx) (θ θ' : Subst σ Δ) : Prop :=
   ∀ v T, Γ.ref v = some T → SubE.Sim T (θ.at v) (θ'.at v)
 
+/-- Two home levels agree over the source's home `G`: both absent, or both present and agreeing
+    up to η there (entries and witnesses). -/
+def SimLv (G : Ctx) {H : Ctx} : Option (SubstLevel σ H) → Option (SubstLevel σ H) → Prop
+  | none, none => True
+  | some l, some l' => SimT G l.toSubstA l'.toSubstA ∧
+      (ModalSys.Opt = true → ∀ y X, G.wit y = some X → WitE.Sim X (l.wit y) (l'.wit y))
+  | _, _ => False
+
+/-- Two substitutions' homes agree above the source's home `G`, level by level. -/
+def SimHomesC : (G : Ctx) → {o : Option Ctx} → SubstStack σ o → SubstStack σ o → Prop
+  | _, none, _, _ => True
+  | G@⟨_, _, _, _, none⟩, some _, st, st' => SimLv G st.top st'.top
+  | G@⟨_, _, _, _, some G₀⟩, some _, st, st' =>
+      SimLv G st.top st'.top ∧ SimHomesC G₀ st.rest st'.rest
+termination_by structural G => G
+
+/-- ⭐**Two substitutions' homes agree** (`⇑` in force; docs §12.67, 3g): at every home level of
+    the source, both absent, or both present and agreeing. -/
+def SimHomes (Γ : Ctx) (θ θ' : Subst σ Δ) : Prop :=
+  ∀ hU : ModalSys.upOn = true,
+    match Γ.home with
+    | none => True
+    | some G => SimHomesC G (θ.home hU) (θ'.home hU)
+
 /-- Two substitutions agree up to η at every reachable address of `Γ`, and (with `Opt` on, the
-    only case a witness is read) at every witness of `Γ`. -/
+    only case a witness is read) at every witness of `Γ`.  Their homes are compared apart
+    (`SimHomes`, docs §12.67 3g). -/
 structure Sim (Γ : Ctx) (θ θ' : Subst σ Δ) : Prop where
   ty : SimT Γ θ θ'
   wit : ModalSys.Opt = true → ∀ y X, Γ.wit y = some X → WitE.Sim X (θ.wit y) (θ'.wit y)
@@ -556,6 +659,26 @@ theorem sim_of {Γ : Ctx} {θ θ' : Subst σ Δ}
     Sim Γ θ θ' :=
   ⟨simT_of hvis, hwit⟩
 
+theorem SimT.congr {Γ : Ctx} {θ₁ θ₂ θ₁' θ₂' : Subst σ Δ} (h₁ : θ₁.ty = θ₁'.ty)
+    (h₂ : θ₂.ty = θ₂'.ty) (hs : SimT Γ θ₁ θ₂) : SimT Γ θ₁' θ₂' := by
+  intro v T hv
+  rw [← at_congr h₁, ← at_congr h₂]
+  exact hs v T hv
+
+/-- Into a view, the homes agree where they did, with the level pushed agreeing as the
+    substitutions do. -/
+theorem simHomes_push {Γ : Ctx} {θ θ' : Subst σ Δ} (hs : Sim Γ θ θ') (hsh : SimHomes Γ θ θ')
+    (hU : ModalSys.upOn = true) :
+    SimHomesC Γ (SubstStack.push (some ⟨θ.ty, θ.wit⟩) (θ.home hU))
+      (SubstStack.push (some ⟨θ'.ty, θ'.wit⟩) (θ'.home hU)) := by
+  have hl : SimLv Γ (some (⟨θ.ty, θ.wit⟩ : SubstLevel σ Δ)) (some ⟨θ'.ty, θ'.wit⟩) :=
+    ⟨SimT.congr (θ₁ := θ) (θ₂ := θ') rfl rfl hs.ty, hs.wit⟩
+  rcases Γ with ⟨_, _, _, _, _ | G₀⟩ <;> rcases Δ with ⟨_, _, _, _, _ | _⟩
+  · exact hl
+  · exact hl
+  · exact ⟨hl, hsh hU⟩
+  · exact ⟨hl, hsh hU⟩
+
 theorem simT_box {Γ : Ctx} {θ θ' : Subst σ Δ} (hs : SimT Γ θ θ') :
     SimT Γ.boxIn θ.box θ'.box := by
   refine simT_of ?_
@@ -574,6 +697,14 @@ theorem simT_box {Γ : Ctx} {θ θ' : Subst σ Δ} (hs : SimT Γ θ θ') :
 theorem sim_box {Γ : Ctx} {θ θ' : Subst σ Δ} (hs : Sim Γ θ θ') : Sim Γ.boxIn θ.box θ'.box :=
   ⟨simT_box hs.ty, fun hO y _ hy =>
     (hs y _ (Ctx.boxIn_wit.mp hy).2.2).toWit hO (Ctx.boxIn_wit.mp hy).2.1⟩
+
+theorem simHomes_box {Γ : Ctx} {θ θ' : Subst σ Δ} (hs : Sim Γ θ θ') (hsh : SimHomes Γ θ θ') :
+    SimHomes Γ.boxIn θ.box θ'.box :=
+  fun hU => simHomes_push hs hsh hU
+
+theorem simHomes_dia {Γ : Ctx} {θ θ' : Subst σ Δ} (hs : Sim Γ θ θ') (hsh : SimHomes Γ θ θ')
+    (x ιx : VarSymb) : SimHomes (Γ.diaIn x) (θ.dia x ιx) (θ'.dia x ιx) :=
+  fun hU => simHomes_push hs hsh hU
 
 theorem simT_dia {Γ : Ctx} {θ θ' : Subst σ Δ} (hs : SimT Γ θ θ') {x ιx : VarSymb}
     (hw : (θ.at x).idxAlong [] = ιx) : SimT (Γ.diaIn x) (θ.dia x ιx) (θ'.dia x ιx) := by
@@ -684,6 +815,331 @@ theorem sim_optInT {Γ : Ctx} {θ θ' : Subst σ Δ} (hs : Sim Γ θ θ') {y z :
 
 end Subst
 
+/-! ## Agreement one level out, and back (docs §12.67, 3g) -/
+
+section SimUp
+
+variable {σ : Signature}
+
+theorem SubE.Sim.upShiftE {H Δ' : Ctx} (hS : Subst.ShiftFits H Δ') {T : VarType}
+    {e e' : SubE σ H} (h : SubE.Sim T e e') : SubE.Sim T (e.upShiftE hS) (e'.upShiftE hS) := by
+  cases h with
+  | refl => exact .refl _
+  | eta_ren w hw =>
+      change SubE.Sim T (.tm (Term.subst VarSymb.upShift (Subst.shiftS Δ') (Subst.ok_shiftS hS)
+        (Subst.coh_shiftS hS) (Term.eta w T hw))) (.ren w.upShift)
+      rw [SubE.tm_eq_of_sig (Term.subst_eta_renAt (Subst.shiftS Δ') _ _ T w w.upShift hw
+        (hS.ref w hw) (Subst.at_shiftS w))]
+      exact .eta_ren _ _
+  | ren_eta w hw =>
+      change SubE.Sim T (.ren w.upShift) (.tm (Term.subst VarSymb.upShift (Subst.shiftS Δ')
+        (Subst.ok_shiftS hS) (Subst.coh_shiftS hS) (Term.eta w T hw)))
+      rw [SubE.tm_eq_of_sig (Term.subst_eta_renAt (Subst.shiftS Δ') _ _ T w w.upShift hw
+        (hS.ref w hw) (Subst.at_shiftS w))]
+      exact .ren_eta _ _
+
+theorem retS_at_box {Δ : Ctx} (u : VarSymb) :
+    (Subst.retS (σ := σ) Δ.up).at (.step u .box) = .ren (.step u (.up .back 0)) := rfl
+
+theorem SubE.Sim.backUp {Δ : Ctx} (hU : ModalSys.upOn = true) (hF : ModalSys.Four = false)
+    (hfr : Δ.UpFresh) {A : VarType} {e e' : SubE σ Δ} (h : SubE.Sim (.VTypeBox A) e e') :
+    SubE.Sim A (e.backUp hU hF hfr) (e'.backUp hU hF hfr) := by
+  have hk : ModalSys.keepOnly = false := by simp [ModalSys.keepOnly, hF]
+  cases h with
+  | refl => exact .refl _
+  | eta_ren w hw =>
+      have hin : (Subst.retS (σ := σ) Δ.up).at w.inner = .ren (.step w (.up .back 0)) := by
+        rw [VarSymb.inner_box hk]; rfl
+      change SubE.Sim A (.tm (Term.subst (Subst.retIdx Δ) (Subst.retS Δ.up)
+        (Subst.ok_retS_box hU hF) (Subst.coh_retS_box hU hF hfr)
+        (Term.eta w.inner A (Ctx.ref_inner hw)))) (.ren (.step w (.up .back 0)))
+      rw [SubE.tm_eq_of_sig (Term.subst_eta_renAt (Subst.retS Δ.up) _ _ A w.inner _
+        (Ctx.ref_inner hw) (Subst.up_ref_back hU hw) hin)]
+      exact .eta_ren _ _
+  | ren_eta w hw =>
+      have hin : (Subst.retS (σ := σ) Δ.up).at w.inner = .ren (.step w (.up .back 0)) := by
+        rw [VarSymb.inner_box hk]; rfl
+      change SubE.Sim A (.ren (.step w (.up .back 0))) (.tm (Term.subst (Subst.retIdx Δ)
+        (Subst.retS Δ.up) (Subst.ok_retS_box hU hF) (Subst.coh_retS_box hU hF hfr)
+        (Term.eta w.inner A (Ctx.ref_inner hw))))
+      rw [SubE.tm_eq_of_sig (Term.subst_eta_renAt (Subst.retS Δ.up) _ _ A w.inner _
+        (Ctx.ref_inner hw) (Subst.up_ref_back hU hw) hin)]
+      exact .ren_eta _ _
+
+theorem WitE.tm_eq_of_sig {Δ : Ctx} {z : VarSymb} {X : VarType} {a a' : Ann X}
+    {t : Term σ (Δ.optIn z) X a} {t' : Term σ (Δ.optIn z) X a'}
+    (h : (⟨a, t⟩ : Σ c, Term σ (Δ.optIn z) X c) = ⟨a', t'⟩) :
+    WitE.tm z t = WitE.tm z t' := by
+  cases h
+  rfl
+
+theorem WitE.Sim.upShiftW {H Δ' : Ctx} (hS : Subst.ShiftFits H Δ') {X : VarType}
+    {e e' : WitE σ H} (h : WitE.Sim X e e') : WitE.Sim X (e.upShiftW hS) (e'.upShiftW hS) := by
+  cases h with
+  | refl => exact .refl _
+  | eta_ren w hw =>
+      have hw' : (Δ'.optIn w.upShift).ref (.step w.upShift .dia) = some X :=
+        (hS.optIn w).ref (.step w .dia) hw
+      change WitE.Sim X (.tm w.upShift (Term.subst VarSymb.upShift
+        (Subst.shiftS (Δ'.optIn w.upShift)) (Subst.ok_shiftS (hS.optIn w))
+        (Subst.coh_shiftS (hS.optIn w)) (Term.eta (.step w .dia) X hw))) (.ren w.upShift)
+      rw [WitE.tm_eq_of_sig (Term.subst_eta_renAt (Subst.shiftS (Δ'.optIn w.upShift)) _ _ X
+        (.step w .dia) (.step w.upShift .dia) hw hw' (Subst.at_shiftS _))]
+      exact .eta_ren _ _
+  | ren_eta w hw =>
+      have hw' : (Δ'.optIn w.upShift).ref (.step w.upShift .dia) = some X :=
+        (hS.optIn w).ref (.step w .dia) hw
+      change WitE.Sim X (.ren w.upShift) (.tm w.upShift (Term.subst VarSymb.upShift
+        (Subst.shiftS (Δ'.optIn w.upShift)) (Subst.ok_shiftS (hS.optIn w))
+        (Subst.coh_shiftS (hS.optIn w)) (Term.eta (.step w .dia) X hw)))
+      rw [WitE.tm_eq_of_sig (Term.subst_eta_renAt (Subst.shiftS (Δ'.optIn w.upShift)) _ _ X
+        (.step w .dia) (.step w.upShift .dia) hw hw' (Subst.at_shiftS _))]
+      exact .ren_eta _ _
+
+theorem SubE.Sim.toBackWit {Δ : Ctx} (hU : ModalSys.upOn = true) (hF : ModalSys.Four = false)
+    (hfr : Δ.UpFresh) {X : VarType} {e e' : SubE σ Δ} (h : SubE.Sim (.VTypeDia X) e e') :
+    WitE.Sim X (e.toBackWit hU hF hfr) (e'.toBackWit hU hF hfr) := by
+  have hk : ModalSys.keepOpt = false :=
+    ModalSys.keepOpt_false_of_keepOnly (by simp [ModalSys.keepOnly, hF])
+  cases h with
+  | refl => exact .refl _
+  | eta_ren w hw =>
+      have hw' : (Δ.up.optIn (.step w (.up .back 0))).ref (.step (.step w (.up .back 0)) .dia) =
+          some X := by
+        rw [Ctx.ref_nonproj _ rfl, Ctx.optIn_content (Subst.up_wit_back hU hw)]
+      have hb : (Subst.retS (σ := σ) (Δ.up.optIn (.step w (.up .back 0)))).at w.content =
+          .ren (.step (.step w (.up .back 0)) .dia) := by
+        rw [VarSymb.content_dia hk]; rfl
+      change WitE.Sim X (.tm (.step w (.up .back 0)) (Term.subst (Subst.retIdx Δ)
+        (Subst.retS (Δ.up.optIn (.step w (.up .back 0)))) (Subst.ok_retS_dia hU hF ⟨X, hw⟩)
+        (Subst.coh_retS_dia hU hF hfr ⟨X, hw⟩)
+        (Term.eta w.content X (Ctx.ref_diaIn_content hw)))) (.ren (.step w (.up .back 0)))
+      rw [WitE.tm_eq_of_sig (Term.subst_eta_renAt _ _ _ X w.content _
+        (Ctx.ref_diaIn_content hw) hw' hb)]
+      exact .eta_ren _ _
+  | ren_eta w hw =>
+      have hw' : (Δ.up.optIn (.step w (.up .back 0))).ref (.step (.step w (.up .back 0)) .dia) =
+          some X := by
+        rw [Ctx.ref_nonproj _ rfl, Ctx.optIn_content (Subst.up_wit_back hU hw)]
+      have hb : (Subst.retS (σ := σ) (Δ.up.optIn (.step w (.up .back 0)))).at w.content =
+          .ren (.step (.step w (.up .back 0)) .dia) := by
+        rw [VarSymb.content_dia hk]; rfl
+      change WitE.Sim X (.ren (.step w (.up .back 0))) (.tm (.step w (.up .back 0))
+        (Term.subst (Subst.retIdx Δ) (Subst.retS (Δ.up.optIn (.step w (.up .back 0))))
+        (Subst.ok_retS_dia hU hF ⟨X, hw⟩) (Subst.coh_retS_dia hU hF hfr ⟨X, hw⟩)
+        (Term.eta w.content X (Ctx.ref_diaIn_content hw))))
+      rw [WitE.tm_eq_of_sig (Term.subst_eta_renAt _ _ _ X w.content _
+        (Ctx.ref_diaIn_content hw) hw' hb)]
+      exact .ren_eta _ _
+
+theorem SubE.Sim.tm_ren {Δ : Ctx} {T : VarType} {a : Ann T} {t : Term σ Δ T a} {u : VarSymb}
+    (h : SubE.Sim T (.tm t) (.ren u)) :
+    ∃ hu : Δ.ref u = some T, (⟨a, t⟩ : Σ b, Term σ Δ T b) = ⟨_, Term.eta u T hu⟩ := by
+  generalize hE : (SubE.tm t : SubE σ Δ) = E at h
+  generalize hF : (SubE.ren u : SubE σ Δ) = F at h
+  cases h with
+  | refl => subst hF; cases hE
+  | eta_ren w hw =>
+      cases hF
+      injection hE with h₁ h₂ h₃
+      subst h₂
+      exact ⟨hw, by rw [eq_of_heq h₃]⟩
+  | ren_eta w hw => cases hE
+
+theorem WitE.Sim.tm_ren {Δ : Ctx} {X : VarType} {z : VarSymb} {a : Ann X}
+    {b : Term σ (Δ.optIn z) X a} {u : VarSymb} (h : WitE.Sim X (.tm z b) (.ren u)) : z = u := by
+  generalize hE : (WitE.tm z b : WitE σ Δ) = E at h
+  generalize hF : (WitE.ren u : WitE σ Δ) = F at h
+  cases h with
+  | refl => subst hF; cases hE
+  | eta_ren w hw =>
+      cases hF
+      injection hE
+  | ren_eta w hw => cases hE
+
+/-- An η-expanded opened content, one level out and weakened into the witness's view, is the
+    η-expansion there. -/
+theorem witOpened_eta {H Δ' : Ctx} (hS : Subst.ShiftFits H Δ') {w : VarSymb} {X : VarType}
+    (h : H.ref (.step w .dia) = some X) :
+    WitE.tm w.upShift (Term.mono (Ctx.le_optIn Δ' w.upShift)
+      (Term.subst VarSymb.upShift (Subst.shiftS Δ') (Subst.ok_shiftS hS) (Subst.coh_shiftS hS)
+        (Term.eta (σ := σ) (.step w .dia) X h))) =
+    WitE.tm w.upShift (Term.eta (.step w.upShift .dia) X
+      ((Ctx.le_optIn Δ' w.upShift).ref (hS.ref (.step w .dia) h))) := by
+  have e := Term.subst_eta_renAt (Subst.shiftS (σ := σ) Δ') (Subst.ok_shiftS hS)
+    (Subst.coh_shiftS hS) X (.step w .dia) (.step w.upShift .dia) h (hS.ref (.step w .dia) h)
+    (Subst.at_shiftS _)
+  refine WitE.tm_eq_of_sig ?_
+  have e' := congrArg (fun P : Σ b, Term σ Δ' X b =>
+    (⟨P.1, Term.mono (Ctx.le_optIn Δ' w.upShift) P.2⟩ : Σ b, Term σ (Δ'.optIn w.upShift) X b)) e
+  simp only at e'
+  rw [e', Term.mono_eta]
+
+theorem WitE.Sim.witOpened {H Δ' : Ctx} (hS : Subst.ShiftFits H Δ') {G : Ctx}
+    {l l' : SubstLevel σ H} {ι₁ ι₂ : VarSymb → VarSymb} (hl : Subst.Ok G l.toSubstA)
+    (hlc : Subst.CohL ι₁ G l.toSubstA) (hl' : Subst.Ok G l'.toSubstA)
+    (hlc' : Subst.CohL ι₂ G l'.toSubstA) (hO : ModalSys.Opt = true) {y : VarSymb} {X : VarType}
+    (hy : G.wit y = some X) (hyd : G (.step y .dia) = some X)
+    (hw : WitE.Sim X (l.wit y) (l'.wit y))
+    (ht : SubE.Sim X (l.ty (.step y .dia)) (l'.ty (.step y .dia))) :
+    WitE.Sim X (Subst.witOpened hS l y) (Subst.witOpened hS l' y) := by
+  rcases Subst.opened_shape l hl hlc hO hy hyd with ⟨w, hwH, hwe, hse⟩ |
+      ⟨w, a, b, s, hZ, hwe, hse⟩ | ⟨a, t, s, hwe, hse⟩ <;>
+    rcases Subst.opened_shape l' hl' hlc' hO hy hyd with ⟨w', hwH', hwe', hse'⟩ |
+      ⟨w', a', b', s', hZ', hwe', hse'⟩ | ⟨a', t', s', hwe', hse'⟩ <;>
+    rw [hwe, hwe'] at hw <;> rw [hse, hse'] at ht <;> unfold Subst.witOpened <;>
+    rw [hwe, hse, hwe', hse']
+  · cases hw
+    exact .refl _
+  · cases hw
+    cases ht
+    change WitE.Sim X (.ren w.upShift) (WitE.tm w.upShift (Term.mono _ (Term.subst _ _ _ _ _)))
+    rw [witOpened_eta hS (by assumption)]
+    exact .ren_eta _ _
+  · cases hw
+  · obtain rfl := hw.tm_ren
+    obtain ⟨hu, hs⟩ := ht.tm_ren
+    cases hs
+    change WitE.Sim X (WitE.tm w.upShift (Term.mono _ (Term.subst _ _ _ _ _))) (.ren w.upShift)
+    rw [witOpened_eta hS hu]
+    exact .eta_ren _ _
+  · cases hw
+    cases ht
+    exact .refl _
+  · cases hw
+  · cases hw
+  · cases hw
+  · cases hw
+    cases ht
+    exact .refl _
+
+namespace Subst
+
+/-- The top home levels of agreeing substitutions agree, and so do the levels above. -/
+theorem SimHomes.top {Γ : Ctx} {θ θ' : Subst σ Δ} (hs : SimHomes Γ θ θ')
+    (hU : ModalSys.upOn = true)
+    (hh : Γ.home.isSome = true) {l l' : SubstLevel σ Δ.homeD} (hl : (θ.home hU).topD = some l)
+    (hl' : (θ'.home hU).topD = some l') :
+    (SimT Γ.homeD l.toSubstA l'.toSubstA ∧
+      (ModalSys.Opt = true → ∀ y X, Γ.homeD.wit y = some X → WitE.Sim X (l.wit y) (l'.wit y))) ∧
+    (match Γ.homeD.home with
+      | none => True
+      | some G₀ => SimHomesC G₀ (θ.home hU).restD (θ'.home hU).restD) := by
+  rcases Γ with ⟨_, _, _, _, _ | G⟩
+  · cases hh
+  rcases Δ with ⟨_, _, _, _, _ | H'⟩
+  · cases hl
+  have h := hs hU
+  change (θ.home hU).top = some l at hl
+  change (θ'.home hU).top = some l' at hl'
+  rcases G with ⟨_, _, _, _, _ | G₀⟩
+  · change SimLv _ (θ.home hU).top (θ'.home hU).top at h
+    rw [hl, hl'] at h
+    exact ⟨h, trivial⟩
+  · change SimLv _ (θ.home hU).top (θ'.home hU).top ∧ _ at h
+    rw [hl, hl'] at h
+    exact h
+
+theorem SimHomes.absent {Γ : Ctx} {θ θ' : Subst σ Δ} (hs : SimHomes Γ θ θ')
+    (hU : ModalSys.upOn = true) (hh : Γ.home.isSome = true) {l : SubstLevel σ Δ.homeD}
+    (hl : (θ.home hU).topD = some l) (hl' : (θ'.home hU).topD = none) : False := by
+  rcases Γ with ⟨_, _, _, _, _ | G⟩
+  · cases hh
+  rcases Δ with ⟨_, _, _, _, _ | H'⟩
+  · cases hl
+  have h := hs hU
+  change (θ.home hU).top = some l at hl
+  change (θ'.home hU).top = none at hl'
+  rcases G with ⟨_, _, _, _, _ | G₀⟩
+  · change SimLv _ (θ.home hU).top (θ'.home hU).top at h
+    rw [hl, hl'] at h
+    exact h
+  · change SimLv _ (θ.home hU).top (θ'.home hU).top ∧ _ at h
+    rw [hl, hl'] at h
+    exact h.1
+
+theorem SimHomes.absent' {Γ : Ctx} {θ θ' : Subst σ Δ} (hs : SimHomes Γ θ θ')
+    (hU : ModalSys.upOn = true) (hh : Γ.home.isSome = true) {l : SubstLevel σ Δ.homeD}
+    (hl : (θ.home hU).topD = none) (hl' : (θ'.home hU).topD = some l) : False := by
+  rcases Γ with ⟨_, _, _, _, _ | G⟩
+  · cases hh
+  rcases Δ with ⟨_, _, _, _, _ | H'⟩
+  · cases hl'
+  have h := hs hU
+  change (θ.home hU).top = none at hl
+  change (θ'.home hU).top = some l at hl'
+  rcases G with ⟨_, _, _, _, _ | G₀⟩
+  · change SimLv _ (θ.home hU).top (θ'.home hU).top at h
+    rw [hl, hl'] at h
+    exact h
+  · change SimLv _ (θ.home hU).top (θ'.home hU).top ∧ _ at h
+    rw [hl, hl'] at h
+    exact h.1
+
+/-- ⭐**Agreeing substitutions agree one level out** (docs §12.67, 3g): their substitutions into
+    `⇑`'s view agree, given coherent home levels. -/
+theorem sim_up {Γ : Ctx} {θ θ' : Subst σ Δ} (hs : Sim Γ θ θ') (hsh : SimHomes Γ θ θ')
+    (hU : ModalSys.upOn = true)
+    (hF : ModalSys.Four = false) (hfr hfr' : Δ.UpFresh) (hh : Γ.home.isSome = true)
+    {l l' : SubstLevel σ Δ.homeD} (hl : (θ.home hU).topD = some l)
+    (hl' : (θ'.home hU).topD = some l') {ι₁ ι₂ : VarSymb → VarSymb}
+    (hlo : Ok Γ.homeD l.toSubstA) (hlc : CohL ι₁ Γ.homeD l.toSubstA)
+    (hlo' : Ok Γ.homeD l'.toSubstA) (hlc' : CohL ι₂ Γ.homeD l'.toSubstA) :
+    Sim Γ.up (θ.up Γ hU hF hfr l) (θ'.up Γ hU hF hfr' l') := by
+  obtain ⟨⟨hlT, hlW⟩, -⟩ := hsh.top hU hh hl hl'
+  refine sim_of (fun v T hlp hv => ?_) (fun hO y X hy => ?_)
+  · rcases Ctx.upFrom_cases (Γ := Γ) (H := Γ.homeD) hv with ⟨v', rfl, hv'⟩ | ⟨n, rfl, hn⟩
+    · rw [up_ty_shift, up_ty_shift]
+      have hlp' := VarSymb.lastProj_of_upShift hlp
+      have h₁ := hlT v' T ((Ctx.ref_nonproj _ hlp').trans hv')
+      rw [at_nonproj _ hlp', at_nonproj _ hlp'] at h₁
+      exact h₁.upShiftE _
+    · rw [up_ty_back, up_ty_back]
+      exact (hs n _ (Ctx.backTy_ref hn).2).backUp hU hF hfr
+  · change (Γ.upFrom Γ.homeD).wit y = some X at hy
+    rw [Ctx.upFrom_wit] at hy
+    cases hb : y.backOf with
+    | some x =>
+        rw [hb] at hy
+        obtain rfl := VarSymb.eq_of_backOf hb
+        rw [up_wit_backW, up_wit_backW]
+        exact (hs x _ (Ctx.backWit_ref hy).2).toBackWit hU hF hfr
+    | none =>
+        rw [hb] at hy
+        cases hu : y.upUnshift with
+        | none => rw [hu] at hy; cases hy
+        | some y₀ =>
+            rw [hu, Option.bind_some] at hy
+            obtain rfl := VarSymb.eq_upShift_of_upUnshift hu
+            rw [up_wit_shift, up_wit_shift]
+            split_ifs with ho
+            · have hyd : Γ.homeD (.step y₀ .dia) = some X := by
+                rcases Γ.homeD.wit_dia y₀ X hy with h | h
+                · rw [h] at ho; cases ho
+                · exact h
+              have ht := hlT (.step y₀ .dia) X ((Ctx.ref_nonproj _ rfl).trans hyd)
+              rw [at_nonproj _ rfl, at_nonproj _ rfl] at ht
+              exact WitE.Sim.witOpened _ hlo hlc hlo' hlc' hO hy hyd (hlW hO y₀ X hy) ht
+            · exact (hlW hO y₀ X hy).upShiftW _
+
+/-- Agreeing homes agree one level out: the levels above the top. -/
+theorem simHomes_up {Γ : Ctx} {θ θ' : Subst σ Δ} (hsh : SimHomes Γ θ θ')
+    (hU : ModalSys.upOn = true) (hF : ModalSys.Four = false) (hfr hfr' : Δ.UpFresh)
+    (hh : Γ.home.isSome = true) {l l' : SubstLevel σ Δ.homeD} (hl : (θ.home hU).topD = some l)
+    (hl' : (θ'.home hU).topD = some l') :
+    SimHomes Γ.up (θ.up Γ hU hF hfr l) (θ'.up Γ hU hF hfr' l') := by
+  obtain ⟨-, hrest⟩ := hsh.top hU hh hl hl'
+  intro hU'
+  rcases Γ with ⟨_, _, _, _, _ | G⟩
+  · cases hh
+  rcases G with ⟨_, _, _, _, _ | G₀⟩
+  · trivial
+  · exact hrest
+
+end Subst
+
+end SimUp
+
 /-! ## Congruence -/
 
 section Congr
@@ -765,38 +1221,42 @@ theorem Rel.subst_congr {ι ι' : VarSymb → VarSymb} {Γ Δ : Ctx} (θ θ' : S
 theorem WFF.subst_congr : {ι ι' : VarSymb → VarSymb} → {Γ Δ : Ctx} → {d d' : ℕ} →
     (θ θ' : Subst σ Δ) → (hθ : Subst.Ok Γ θ) → (hθ' : Subst.Ok Γ θ') →
     (hc : Subst.Coh ι Γ θ) → (hc' : Subst.Coh ι' Γ θ') → (hΓ : Γ.SlotsFrom d) →
-    (hΔ : Δ.SlotsFrom d') → Subst.Sim Γ θ θ' → (φ : WFF σ Γ d) →
+    (hΔ : Δ.SlotsFrom d') → (hs : Subst.Sim Γ θ θ') → (φ : WFF σ Γ d) →
+    (_hsh : Subst.SimHomes Γ θ θ' := by up_triv) →
     WFF.subst ι θ hθ hc hΓ hΔ φ = WFF.subst ι' θ' hθ' hc' hΓ hΔ φ
-  | _, _, _, _, _, _, θ, θ', hθ, hθ', hc, hc', _, _, hs, .atom ρ =>
+  | _, _, _, _, _, _, θ, θ', hθ, hθ', hc, hc', _, _, hs, .atom ρ, hsh =>
       congrArg WFF.atom (Rel.subst_congr θ θ' hθ hθ' hc hc' hs ρ)
-  | _, _, _, _, _, _, θ, θ', hθ, hθ', hc, hc', _, _, hs, .eq t s =>
+  | _, _, _, _, _, _, θ, θ', hθ, hθ', hc, hc', _, _, hs, .eq t s, hsh =>
       congrArg₂ WFF.eq (Term.subst_congr_var θ θ' hθ hθ' hc hc' hs t)
         (Term.subst_congr_var θ θ' hθ hθ' hc hc' hs s)
-  | _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, .top => rfl
-  | _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, .bot => rfl
-  | _, _, _, _, _, _, θ, θ', hθ, hθ', hc, hc', hΓ, hΔ, hs, .and φ ψ =>
-      congrArg₂ WFF.and (WFF.subst_congr θ θ' hθ hθ' hc hc' hΓ hΔ hs φ)
-        (WFF.subst_congr θ θ' hθ hθ' hc hc' hΓ hΔ hs ψ)
-  | _, _, _, _, _, _, θ, θ', hθ, hθ', hc, hc', hΓ, hΔ, hs, .or φ ψ =>
-      congrArg₂ WFF.or (WFF.subst_congr θ θ' hθ hθ' hc hc' hΓ hΔ hs φ)
-        (WFF.subst_congr θ θ' hθ hθ' hc hc' hΓ hΔ hs ψ)
-  | _, _, _, _, _, _, θ, θ', hθ, hθ', hc, hc', hΓ, hΔ, hs, .imp φ ψ =>
-      congrArg₂ WFF.imp (WFF.subst_congr θ θ' hθ hθ' hc hc' hΓ hΔ hs φ)
-        (WFF.subst_congr θ θ' hθ hθ' hc hc' hΓ hΔ hs ψ)
-  | _, _, _, _, d, d', θ, θ', hθ, hθ', hc, hc', hΓ, hΔ, hs, .all T φ =>
-      congrArg (WFF.all T) (WFF.subst_congr (θ.under d d' T hΔ.root) (θ'.under d d' T hΔ.root)
+  | _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, .top, hsh => rfl
+  | _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, .bot, hsh => rfl
+  | _, _, _, _, _, _, θ, θ', hθ, hθ', hc, hc', hΓ, hΔ, hs, .and φ ψ, hsh =>
+      congrArg₂ WFF.and (WFF.subst_congr (_hsh := hsh) θ θ' hθ hθ' hc hc' hΓ hΔ hs φ)
+        (WFF.subst_congr (_hsh := hsh) θ θ' hθ hθ' hc hc' hΓ hΔ hs ψ)
+  | _, _, _, _, _, _, θ, θ', hθ, hθ', hc, hc', hΓ, hΔ, hs, .or φ ψ, hsh =>
+      congrArg₂ WFF.or (WFF.subst_congr (_hsh := hsh) θ θ' hθ hθ' hc hc' hΓ hΔ hs φ)
+        (WFF.subst_congr (_hsh := hsh) θ θ' hθ hθ' hc hc' hΓ hΔ hs ψ)
+  | _, _, _, _, _, _, θ, θ', hθ, hθ', hc, hc', hΓ, hΔ, hs, .imp φ ψ, hsh =>
+      congrArg₂ WFF.imp (WFF.subst_congr (_hsh := hsh) θ θ' hθ hθ' hc hc' hΓ hΔ hs φ)
+        (WFF.subst_congr (_hsh := hsh) θ θ' hθ hθ' hc hc' hΓ hΔ hs ψ)
+  | _, _, _, _, d, d', θ, θ', hθ, hθ', hc, hc', hΓ, hΔ, hs, .all T φ, hsh =>
+      congrArg (WFF.all T) (WFF.subst_congr (_hsh := hsh)
+          (θ.under d d' T hΔ.root) (θ'.under d d' T hΔ.root)
         (Subst.ok_under hθ T hΔ.root) (Subst.ok_under hθ' T hΔ.root)
         (Subst.coh_under hθ hc hΓ T hΔ.root) (Subst.coh_under hθ' hc' hΓ T hΔ.root)
         (hΓ.insert T) (hΔ.insert T) (Subst.sim_under hs T hΔ.root) φ)
-  | _, _, _, _, d, d', θ, θ', hθ, hθ', hc, hc', hΓ, hΔ, hs, .ex T φ =>
-      congrArg (WFF.ex T) (WFF.subst_congr (θ.under d d' T hΔ.root) (θ'.under d d' T hΔ.root)
+  | _, _, _, _, d, d', θ, θ', hθ, hθ', hc, hc', hΓ, hΔ, hs, .ex T φ, hsh =>
+      congrArg (WFF.ex T) (WFF.subst_congr (_hsh := hsh)
+          (θ.under d d' T hΔ.root) (θ'.under d d' T hΔ.root)
         (Subst.ok_under hθ T hΔ.root) (Subst.ok_under hθ' T hΔ.root)
         (Subst.coh_under hθ hc hΓ T hΔ.root) (Subst.coh_under hθ' hc' hΓ T hΔ.root)
         (hΓ.insert T) (hΔ.insert T) (Subst.sim_under hs T hΔ.root) φ)
-  | _, _, _, _, _, _, θ, θ', hθ, hθ', hc, hc', hΓ, hΔ, hs, .box φ =>
-      congrArg WFF.box (WFF.subst_congr θ.box θ'.box (Subst.ok_box hθ) (Subst.ok_box hθ')
+  | _, _, _, _, _, _, θ, θ', hθ, hθ', hc, hc', hΓ, hΔ, hs, .box φ, hsh =>
+      congrArg WFF.box (WFF.subst_congr (_hsh := (Subst.simHomes_box hs hsh))
+          θ.box θ'.box (Subst.ok_box hθ) (Subst.ok_box hθ')
         (Subst.coh_box hθ hc) (Subst.coh_box hθ' hc') hΓ.boxIn hΔ.boxIn (Subst.sim_box hs) φ)
-  | ι, ι', Γ, Δ, _, d', θ, θ', hθ, hθ', hc, hc', hΓ, hΔ, hs, .dia x hx φ => by
+  | ι, ι', Γ, Δ, _, d', θ, θ', hθ, hθ', hc, hc', hΓ, hΔ, hs, .dia x hx φ, hsh => by
       have hw : (θ.at x).idxAlong [] = ι x := hx.elim fun _ hX => hc x _ hX [] (by up_free)
       have key : ∀ (y : VarSymb) (_hy : y = ι x) (P : ∃ Y, Δ.ref y = some (.VTypeDia Y))
           (p : Subst.Ok (Γ.diaIn x) (θ'.dia x y)) (q : Subst.Coh ι' (Γ.diaIn x) (θ'.dia x y))
@@ -805,11 +1265,13 @@ theorem WFF.subst_congr : {ι ι' : VarSymb → VarSymb} → {Γ Δ : Ctx} → {
             .dia y P (WFF.subst ι' (θ'.dia x y) p q (hΓ.diaIn x) hΔy φ) := by
         intro y hy P p q hΔy
         subst hy
-        exact congrArg (WFF.dia (ι x) _) (WFF.subst_congr (θ.dia x (ι x)) (θ'.dia x (ι x))
+        exact congrArg (WFF.dia (ι x) _) (WFF.subst_congr
+          (_hsh := (Subst.simHomes_dia hs hsh x (ι x)))
+            (θ.dia x (ι x)) (θ'.dia x (ι x))
           (Subst.ok_dia hθ hx hw) p (Subst.coh_dia hθ hc hx) q (hΓ.diaIn x) hΔy
           (Subst.sim_dia hs hw) φ)
       exact key (ι' x) (Subst.idx_eq hc hc' hs hx) _ _ _ _
-  | ι, ι', Γ, Δ, _, d', θ, θ', hθ, hθ', hc, hc', hΓ, hΔ, hs, .optx hO .arrow y hy φ => by
+  | ι, ι', Γ, Δ, _, d', θ, θ', hθ, hθ', hc, hc', hΓ, hΔ, hs, .optx hO .arrow y hy φ, hsh => by
       obtain ⟨X, hX⟩ := hy
       have hsw := hs.wit hO y X hX
       by_cases hwt : (θ.wit y).isWit = true
@@ -827,7 +1289,8 @@ theorem WFF.subst_congr : {ι ι' : VarSymb → VarSymb} → {Γ Δ : Ctx} → {
           intro z hz P p q hΔz
           subst hz
           rw [WFF.subst_optx_wit _ _ _ _ _ _ hO y _ φ hwt]
-          exact congrArg (WFF.optx hO .arrow (ι y) _) (WFF.subst_congr (θ.optIn y (ι y))
+          exact congrArg (WFF.optx hO .arrow (ι y) _) (WFF.subst_congr (_hsh := hsh)
+              (θ.optIn y (ι y))
             (θ'.optIn y (ι y)) (Subst.ok_optIn hθ hO hX hw hwt) p
             (Subst.coh_optIn hθ hc hO hX hwt) q (hΓ.optIn y) hΔz (Subst.sim_optIn hs hO hX hw) φ)
         rw [WFF.subst_optx_wit _ _ _ _ _ _ hO y _ φ hwt']
@@ -838,13 +1301,32 @@ theorem WFF.subst_congr : {ι ι' : VarSymb → VarSymb} → {Γ Δ : Ctx} → {
         · have hv' : (θ'.wit y).isVal = true := hsw.isVal ▸ hv
           rw [WFF.subst_optx_val _ _ _ _ _ _ hO y _ φ hwt₀ hv,
             WFF.subst_optx_val _ _ _ _ _ _ hO y _ φ hwt' hv']
-          exact WFF.subst_congr _ _ _ _ _ _ _ _ (Subst.sim_optVal hs hO hX hv) φ
+          exact WFF.subst_congr (_hsh := hsh) _ _ _ _ _ _ _ _ (Subst.sim_optVal hs hO hX hv) φ
         · have hv₀ : (θ.wit y).isVal = false := Bool.eq_false_iff.mpr hv
           have hv' : (θ'.wit y).isVal = false := hsw.isVal ▸ hv₀
           rw [WFF.subst_optx_absent _ _ _ _ _ _ hO y _ φ hwt₀ hv₀,
             WFF.subst_optx_absent _ _ _ _ _ _ hO y _ φ hwt' hv']
-  | _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, .up hU _ _ => by up_off hU
-  | ι, ι', Γ, Δ, _, d', θ, θ', hθ, hθ', hc, hc', hΓ, hΔ, hs, .optx hO .ident y hy φ => by
+    | _, _, Γ, Δ, _, _, θ, θ', hθ, hθ', hc, hc', hΓ, hΔ, hs, .up hU hh φ, hsh => by
+      by_cases hTF : ModalSys.T = false ∧ ModalSys.Four = false
+      · cases hl : (θ.home hU).topD with
+        | none =>
+            cases hl' : (θ'.home hU).topD with
+            | none =>
+                rw [WFF.subst_up_none _ _ _ _ _ hU hh φ hl, WFF.subst_up_none _ _ _ _ _ hU hh φ hl']
+            | some l' => exact (Subst.SimHomes.absent' hsh hU hh hl hl').elim
+        | some l =>
+            cases hl' : (θ'.home hU).topD with
+            | none => exact (Subst.SimHomes.absent hsh hU hh hl hl').elim
+            | some l' =>
+                rw [WFF.subst_up_of _ _ _ _ _ hU hh φ hTF.1 hTF.2 hl,
+                  WFF.subst_up_of _ _ _ _ _ hU hh φ hTF.1 hTF.2 hl']
+                obtain ⟨⟨_, hlo, hlc⟩, hrest, -⟩ := Subst.up_data hc hU hh hl
+                obtain ⟨⟨_, hlo', hlc'⟩, hrest', -⟩ := Subst.up_data hc' hU hh hl'
+                exact congrArg (WFF.up hU _) (WFF.subst_congr
+                  (_hsh := Subst.simHomes_up hsh hU hTF.2 _ _ hh hl hl') _ _ _ _ _ _ _ _
+                  (Subst.sim_up hs hsh hU hTF.2 _ _ hh hl hl' hlo hlc hlo' hlc') φ)
+      · rw [WFF.subst_up_TF _ _ _ _ _ hU hh φ hTF, WFF.subst_up_TF _ _ _ _ _ hU hh φ hTF]
+  | ι, ι', Γ, Δ, _, d', θ, θ', hθ, hθ', hc, hc', hΓ, hΔ, hs, .optx hO .ident y hy φ, hsh => by
       obtain ⟨X, hX⟩ := hy
       have hr := (Ctx.witT_spec hX).2.2
       have hw : (θ.at y).idxAlong [] = ι y := hc y _ hr [] (by up_free)
@@ -856,19 +1338,21 @@ theorem WFF.subst_congr : {ι ι' : VarSymb → VarSymb} → {Γ Δ : Ctx} → {
             .optx hO .ident z P (WFF.subst ι' (θ'.optInT y z) p q (hΓ.optInT y) hΔz φ) := by
         intro z hz P p q hΔz
         subst hz
-        exact congrArg (WFF.optx hO .ident (ι y) _) (WFF.subst_congr (θ.optInT y (ι y))
+        exact congrArg (WFF.optx hO .ident (ι y) _) (WFF.subst_congr (_hsh := hsh)
+            (θ.optInT y (ι y))
           (θ'.optInT y (ι y)) (Subst.ok_optInT hθ hX hw) p (Subst.coh_optInT hθ hc hX) q
           (hΓ.optInT y) hΔz (Subst.sim_optInT hs hX hw) φ)
       exact key (ι' y) hy' _ _ _ _
-  | _, _, _, _, _, _, θ, θ', hθ, hθ', hc, hc', _, _, hs, .here hT s t hO =>
+  | _, _, _, _, _, _, θ, θ', hθ, hθ', hc, hc', _, _, hs, .here hT s t hO, hsh =>
       WFF.here_congr hT (Term.subst_congr θ θ' hθ hθ' hc hc' hs s)
         (Term.subst_congr θ θ' hθ hθ' hc hc' hs t)
-  | _, _, _, _, _, _, θ, θ', hθ, hθ', hc, hc', _, _, hs, .back hB L s t =>
+  | _, _, _, _, _, _, θ, θ', hθ, hθ', hc, hc', _, _, hs, .back hB L s t, hsh =>
       WFF.back_congr hB L (Term.subst_congr θ θ' hθ hθ' hc hc' hs s)
         (Term.subst_congr θ θ' hθ hθ' hc hc' hs t)
-  | _, _, _, _, d, d', θ, θ', hθ, hθ', hc, hc', hΓ, hΔ, hs, .retS hB S t Φ =>
+  | _, _, _, _, d, d', θ, θ', hθ, hθ', hc, hc', hΓ, hΔ, hs, .retS hB S t Φ, hsh =>
       WFF.retS_congr hB S (Term.subst_congr θ θ' hθ hθ' hc hc' hs t)
-        (WFF.subst_congr (θ.box.under d d' _ hΔ.boxIn.root) (θ'.box.under d d' _ hΔ.boxIn.root)
+        (WFF.subst_congr (_hsh := (Subst.simHomes_box hs hsh))
+            (θ.box.under d d' _ hΔ.boxIn.root) (θ'.box.under d d' _ hΔ.boxIn.root)
           (Subst.ok_under (Subst.ok_box hθ) _ hΔ.boxIn.root)
           (Subst.ok_under (Subst.ok_box hθ') _ hΔ.boxIn.root)
           (Subst.coh_under (Subst.ok_box hθ) (Subst.coh_box hθ hc) hΓ.boxIn _ hΔ.boxIn.root)
@@ -876,7 +1360,7 @@ theorem WFF.subst_congr : {ι ι' : VarSymb → VarSymb} → {Γ Δ : Ctx} → {
           (hΓ.boxIn.insert _) (hΔ.boxIn.insert _)
           (Subst.sim_under (Subst.sim_box hs) _ hΔ.boxIn.root)
           Φ)
-  | ι, ι', Γ, Δ, d, d', θ, θ', hθ, hθ', hc, hc', hΓ, hΔ, hs, .retxS hB y hy S t Φ => by
+  | ι, ι', Γ, Δ, d, d', θ, θ', hθ, hθ', hc, hc', hΓ, hΔ, hs, .retxS hB y hy S t Φ, hsh => by
       have hw : (θ.at y).idxAlong [] = ι y := hy.elim fun _ hY => hc y _ hY [] (by up_free)
       have key : ∀ (z : VarSymb) (_hz : z = ι y) (P : ∃ Y, Δ.ref z = some (.VTypeDia Y))
           (hΔz : (Δ.diaIn z).SlotsFrom d')
@@ -891,14 +1375,16 @@ theorem WFF.subst_congr : {ι ι' : VarSymb → VarSymb} → {Γ Δ : Ctx} → {
         intro z hz P hΔz p q
         subst hz
         exact WFF.retxS_congr hB _ _ S (Term.subst_congr θ θ' hθ hθ' hc hc' hs t)
-          (WFF.subst_congr _ _ (Subst.ok_under (Subst.ok_dia hθ hy hw) _ hΔz.root) p
+          (WFF.subst_congr (_hsh := (Subst.simHomes_dia hs hsh y (ι y)))
+              _ _ (Subst.ok_under (Subst.ok_dia hθ hy hw) _ hΔz.root) p
             (Subst.coh_under (Subst.ok_dia hθ hy hw) (Subst.coh_dia hθ hc hy) (hΓ.diaIn y) _
               hΔz.root) q ((hΓ.diaIn y).insert _) (hΔz.insert _)
             (Subst.sim_under (Subst.sim_dia hs hw) _ hΔz.root) Φ)
       exact key (ι' y) (Subst.idx_eq hc hc' hs hy) _ (hΔ.diaIn _) _ _
-  | _, _, _, _, d, d', θ, θ', hθ, hθ', hc, hc', hΓ, hΔ, hs, .link hV hF t Φ =>
+  | _, _, _, _, d, d', θ, θ', hθ, hθ', hc, hc', hΓ, hΔ, hs, .link hV hF t Φ, hsh =>
       WFF.link_congr hV hF (Term.subst_congr θ θ' hθ hθ' hc hc' hs t)
-        (WFF.subst_congr (θ.box.under d d' _ hΔ.boxIn.root) (θ'.box.under d d' _ hΔ.boxIn.root)
+        (WFF.subst_congr (_hsh := (Subst.simHomes_box hs hsh))
+            (θ.box.under d d' _ hΔ.boxIn.root) (θ'.box.under d d' _ hΔ.boxIn.root)
           (Subst.ok_under (Subst.ok_box hθ) _ hΔ.boxIn.root)
           (Subst.ok_under (Subst.ok_box hθ') _ hΔ.boxIn.root)
           (Subst.coh_under (Subst.ok_box hθ) (Subst.coh_box hθ hc) hΓ.boxIn _ hΔ.boxIn.root)
@@ -906,7 +1392,8 @@ theorem WFF.subst_congr : {ι ι' : VarSymb → VarSymb} → {Γ Δ : Ctx} → {
           (hΓ.boxIn.insert _) (hΔ.boxIn.insert _)
           (Subst.sim_under (Subst.sim_box hs) _ hΔ.boxIn.root)
           Φ)
-  | ι, ι', Γ, Δ, d, d', θ, θ', hθ, hθ', hc, hc', hΓ, hΔ, hs, .linkx hV hF y hy (D := D) t Φ => by
+  | ι, ι', Γ, Δ, d, d', θ, θ', hθ, hθ', hc, hc', hΓ, hΔ, hs, .linkx hV hF y hy (D := D) t Φ,
+      hsh => by
       have hw : (θ.at y).idxAlong [] = ι y := hy.elim fun _ hY => hc y _ hY [] (by up_free)
       have key : ∀ (z : VarSymb) (_hz : z = ι y) (P : ∃ Y, Δ.ref z = some (.VTypeDia Y))
           (hΔz : (Δ.diaIn z).SlotsFrom d')
@@ -921,7 +1408,8 @@ theorem WFF.subst_congr : {ι ι' : VarSymb → VarSymb} → {Γ Δ : Ctx} → {
         intro z hz P hΔz p q
         subst hz
         exact WFF.linkx_congr hV hF _ _ (Term.subst_congr θ θ' hθ hθ' hc hc' hs t)
-          (WFF.subst_congr _ _ (Subst.ok_under (Subst.ok_dia hθ hy hw) _ hΔz.root) p
+          (WFF.subst_congr (_hsh := (Subst.simHomes_dia hs hsh y (ι y)))
+              _ _ (Subst.ok_under (Subst.ok_dia hθ hy hw) _ hΔz.root) p
             (Subst.coh_under (Subst.ok_dia hθ hy hw) (Subst.coh_dia hθ hc hy) (hΓ.diaIn y) _
               hΔz.root) q ((hΓ.diaIn y).insert _) (hΔz.insert _)
             (Subst.sim_under (Subst.sim_dia hs hw) _ hΔz.root) Φ)

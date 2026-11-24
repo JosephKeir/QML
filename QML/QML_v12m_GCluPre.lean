@@ -204,7 +204,7 @@ theorem simE_symm {Δ : Ctx} {T : VarType} {e e' : SubE σ Δ} (h : SubE.Sim T e
 
 omit [Countable σ.FuncSyms] [Countable σ.RelSyms] in
 theorem simS_symm {Γ Δ : Ctx} {θ θ' : Subst σ Δ} (h : Subst.Sim Γ θ θ') : Subst.Sim Γ θ' θ :=
-  ⟨fun v T hv => simE_symm (h.ty v T hv), fun _ _ _ _ => by wit_refl⟩
+  { ty := fun v T hv => simE_symm (h.ty v T hv), wit := fun _ _ _ _ => by wit_refl }
 
 omit [Countable σ.FuncSyms] [Countable σ.RelSyms] in
 /-- Substituting every address for itself into a larger context is weakening. -/

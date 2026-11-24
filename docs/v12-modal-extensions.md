@@ -23273,3 +23273,78 @@ planned.
   `(θ₁ ∘ θ₂).up`: the shifted home entries compose as the home levels do, and the back entries
   as `backUp ∘ backUp`, through `ret` on terms.  This is the next piece of 3g, before the
   `homeShift`/`ret` commutation lemmas and the derived rules.
+
+**§12.67, composition through `⇑`: the paper check (2026-11-24; user: "try the paper check").**
+The `⇑` case of `WFF.subst_comp`: with `Sim Γ θ₃ (θ₁ ∘ θ₂)`, show
+`θ₂(θ₁(⇑φ)) = θ₃(⇑φ)`.  Both sides are `⇑` of a substitution into the up view (`subst_up_of`
+three times), so by induction it is `Sim Γ.up θ₃.up (θ₁.up ∘ θ₂.up)`.  Checked against `Subst.up`,
+`SubE.backUp`, `SubE.toBackWit`, `witOpened`, `SubE.comp`, `Subst.Sim`.
+1. **Shifted entries** (`v.upShift`, `l` the home levels): `(l₁ v).upShiftE` composed with
+   `θ₂.up` against `((l₁ v) ∘ l₂).upShiftE`.
+   - `ren w`: both are `(l₂.at w).upShiftE` (`θ₂.up` at a shifted address is `l₂` shifted).
+   - `tm s`: `θ₂.up ∘ shiftS` and `shiftS' ∘ l₂` agree at every address (both `(l₂.at v)`
+     shifted, `upShiftE e` being `e` composed with `shiftS`), so `Term.subst_comp` gives it.
+     Terms have no `⇑`, so no recursion.  **Holds.**
+2. **Back entries** (`n.up back 0`, `n : □A`): `(θ₁.at n).backUp ∘ θ₂.up` against
+   `((θ₁.at n) ∘ θ₂).backUp`.
+   - `ren m`: both are `(θ₂.at m).backUp`.
+   - `tm (boxtm s)`: `θ₂.up ∘ ret₁` against `ret₂ ∘ θ₂.box`, on terms over `Δ₁.boxIn`.  At an
+     item `u.box` both give `(θ₂.at u).backUp` (for `ren m`: `ret₂` at `m.box`; for `boxtm s'`:
+     `ret₂ s'`, the same term).  At a witness `y` both give `(θ₂.at y).toBackWit`, `toBackWit e`
+     being `e.toWit` composed with `ret₂`.  So `ret` is **natural in the substitution**:
+     `Term.subst_comp` twice.  **Holds**, under 4 off (`ret` has no kept items).
+3. **Witnesses**: shifted ones as item 1 (`upShiftW`); back witnesses as item 2 (`toBackWit`).
+   **Opened home witnesses** (`witOpened`) by cases on `l₁.wit y`:
+   - `ren z`: `θ₂.up` at `z.upShift` is again an opened witness (the opened clause makes
+     `z.dia` declared at `Δ₁`'s home), so both sides are `witOpened l₂ z`.  Holds by definition.
+   - `tm z b` with content `tm s`, and `val t`: both sides are fixed by the opened clause
+     (`CohL.opened`) of the composite level, but only **up to `Sim`**, by a case split on
+     `l₂.wit z` (`ren`, `tm`, `val`, `absent`).  Expected to hold; this is the fiddly part.
+4. ⚠ **The homes are not covered yet**: `Sim` compares entries only, and `Subst.comp` has no
+   homes (it takes the `upOn_false` default).  Item 1 needs `θ₃`'s home levels `Sim` to the
+   composite of `θ₁`'s and `θ₂`'s, level by level, with presence agreeing (an absent level gives
+   `⊥`).
+   - So **`Subst.comp` gets homes**, the level-wise composite: a present level composed with a
+     present level, each with its own index map (`canonIdx`, as `upIdx` reads it); absent where
+     either is absent.
+   - **`Sim` gets a gated home clause**: at every level, both absent, or both present and `Sim`.
+   - `WFF.subst_congr`'s `⇑` case then follows: `θ ~ θ'` with `Sim` homes gives
+     `θ.up ~ θ'.up` (items 1-3 with `θ₂` the identity, or directly).
+5. **The commutation lemmas then follow from `subst_comp`.**
+   - U2: `θ.box.up ∘ homeShift` against `homeShift' ∘ θ`: at every address both give
+     `(θ.at v).upShiftE`; the homes are `θ`'s levels composed with identities, `Sim` by the
+     identity laws (`SubE.comp_idRen`, `WitE.comp_idRen`).
+   - B1: `θ.up ∘ ret` against `ret' ∘ θ.box`: item 2 at `Γ`; the homes are absent on both sides.
+* **Verdict: composition through `⇑` holds**, given homes in `Subst.comp` and `Sim`.  No new rule
+  and no change to `Subst.up`.  The risk is item 3's opened witnesses, as `witOpened` is
+  defined by cases.
+* *Size*: homes in `comp` and `Sim` with their lemmas, 300-500 lines; the `⇑` cases of
+  `subst_congr` and `subst_comp`, 500-900; the commutation lemmas and `Proof.subst`'s last two
+  cases, 300-500.
+
+**§12.67, 3g part 3 in progress (2026-11-24, uncommitted; user: "yes, go ahead").**
+* *Homes compared apart from `Sim`* (`SubstCongr`): `SimLv` (two levels both absent, or both
+  present and agreeing in entries and witnesses), `SimHomesC`, `SimHomes`, with
+  `simHomes_push`, `simHomes_box`, `simHomes_dia`, `simHomes_up`, `SimHomes.top`/`absent`.
+  - Tried first: a gated `home` field of `Sim`, as `Coh.home`.  Rejected: about 50 anonymous
+    constructions of `Sim` (`⟨ty, wit⟩`, across some 19 files) would all need rewriting, since an
+    autoParam field is not filled by the anonymous constructor.  So `WFF.subst_congr` takes
+    `SimHomes` as a separate hypothesis, defaulted by `up_triv`, and threads it.
+* *Agreement through `θ.up`*: `SubE.Sim.upShiftE`, `SubE.Sim.backUp`, `WitE.Sim.upShiftW`,
+  `SubE.Sim.toBackWit`, and `WitE.Sim.witOpened` (the opened-witness case the paper check
+  flagged: by cases on both levels' opened shapes, with `SubE.Sim.tm_ren`, `WitE.Sim.tm_ren`,
+  `witOpened_eta`).  So `Subst.sim_up`: agreeing substitutions with coherent home levels have
+  agreeing `θ.up`.  `Term.subst_eta_renAt` moved up from `SubstEta`.
+* *`WFF.subst_congr`'s `⇑` case is real*: both junk under T or 4 (`WFF.subst_up_TF`), both junk
+  at absent levels (`WFF.subst_up_none`; a presence mismatch contradicts `SimHomes`), otherwise
+  `sim_up` and induction.
+* *Next*: `Subst.comp`'s homes (level-wise, decided classically) and `WFF.subst_comp`'s `⇑` case.
+* *`Subst.comp` has homes* (`SubstTwice`): `compO` (two levels composed where both are present
+  and the second fits the first's home, decided classically; the level's own index map
+  `canonIdx`, coherence `Subst.cohA`), `compStackC`, `compStack`.  `Subst.comp` is noncomputable
+  now (no computable definition used it).
+* *Next, `WFF.subst_comp`'s `⇑` case*, entrywise against `θ₃.up` with five equations (the paper
+  check's items): (E1) a shifted entry composed with `θ₂.up` is the composite shifted;
+  (E2) `ret` natural: `(e ∘ θ₂).backUp = e.backUp ∘ θ₂.up`; (E3) witnesses one level out;
+  (E4) opened witnesses; (E5) back witnesses.  Then `comp_topD` (the composite's top level is
+  `compO` of the tops) and the presence cases.

@@ -561,12 +561,6 @@ theorem Subst.simT_dia_box_optIn {σ : Signature} {Δ₁ Δ₂ : Ctx} {θ₂ : S
   | .step _ .snd => cases hv
   | .step _ .here => cases hv
 
-theorem WitE.tm_eq_of_sig {σ : Signature} {Δ : Ctx} {z : VarSymb} {A : VarType} {a a' : Ann A}
-    {t : Term σ (Δ.optIn z) A a} {t' : Term σ (Δ.optIn z) A a'}
-    (h : (⟨a, t⟩ : Σ c, Term σ (Δ.optIn z) A c) = ⟨a', t'⟩) : WitE.tm z t = WitE.tm z t' := by
-  cases h
-  rfl
-
 theorem SubE.mono_rfl {σ : Signature} {Δ : Ctx} (h : Δ.Le Δ) : ∀ e : SubE σ Δ, e.mono h = e
   | .hide => rfl
   | .ren _ => rfl
@@ -888,11 +882,50 @@ namespace Subst
 
 variable {σ : Signature} {ι₁ ι₂ ι₃ : VarSymb → VarSymb} {Γ Δ₁ Δ₂ : Ctx}
 
-/-- The composite entries. -/
-def comp (θ₁ : Subst σ Δ₁) (θ₂ : Subst σ Δ₂) (hθ₂ : Ok Δ₁ θ₂) (hc₂ : Coh ι₂ Δ₁ θ₂) :
-    Subst σ Δ₂ where
+/-- A home level's coherence, read off the home clause, with the level's own index map. -/
+theorem cohA {G H : Ctx} {l : SubstLevel σ H}
+    (h : ∃ ι', Ok G l.toSubstA ∧ CohL ι' G l.toSubstA) :
+    Coh (canonIdx G l.toSubstA) G l.toSubstA :=
+  ⟨h.choose_spec.2.canon, fun _ => by
+    rcases G with ⟨_, _, _, _, _ | G₀⟩
+    · trivial
+    · exact homesFitC_absent G₀ _⟩
+
+open Classical in
+/-- Two home levels composed: present where both are and the second fits the first's home
+    (decided classically, as the home clause has it). -/
+noncomputable def compO {G H : Ctx} :
+    Option (SubstLevel σ G) → Option (SubstLevel σ H) → Option (SubstLevel σ H)
+  | some l₁, some l₂ =>
+      if h : ∃ ι', Ok G l₂.toSubstA ∧ CohL ι' G l₂.toSubstA then
+        some ⟨fun v => (l₁.ty v).comp l₂.toSubstA h.choose_spec.1 (cohA h),
+          fun y => (l₁.wit y).comp l₂.toSubstA h.choose_spec.1 (cohA h)⟩
+      else none
+  | _, _ => none
+
+/-- Two substitutions' homes composed, level by level above the first's target home `G`. -/
+noncomputable def compStackC : (G : Ctx) → {o : Option Ctx} → SubstStack σ (some G) →
+    SubstStack σ o → SubstStack σ o
+  | _, none, _, _ => PUnit.unit
+  | ⟨_, _, _, _, none⟩, some H, st₁, st₂ =>
+      SubstStack.push (H := H) (compO st₁.top st₂.top) (SubstStack.absent σ H.home)
+  | ⟨_, _, _, _, some G₀⟩, some H, st₁, st₂ =>
+      SubstStack.push (H := H) (compO st₁.top st₂.top) (compStackC G₀ st₁.rest st₂.rest)
+termination_by structural G => G
+
+/-- ⭐**Two substitutions' homes composed** (docs §12.67, 3g), level by level; absent where the
+    first has no home. -/
+noncomputable def compStack : (o₁ : Option Ctx) → {o₂ : Option Ctx} → SubstStack σ o₁ →
+    SubstStack σ o₂ → SubstStack σ o₂
+  | none, o₂, _, _ => SubstStack.absent σ o₂
+  | some G, _, st₁, st₂ => compStackC G st₁ st₂
+
+/-- The composite entries, and with `⇑` in force the composite homes. -/
+noncomputable def comp (θ₁ : Subst σ Δ₁) (θ₂ : Subst σ Δ₂) (hθ₂ : Ok Δ₁ θ₂)
+    (hc₂ : Coh ι₂ Δ₁ θ₂) : Subst σ Δ₂ where
   ty v := (θ₁ v).comp θ₂ hθ₂ hc₂
   wit y := (θ₁.wit y).comp θ₂ hθ₂ hc₂
+  home hU := compStack Δ₁.home (θ₁.home hU) (θ₂.home hU)
 
 theorem at_comp {θ₁ : Subst σ Δ₁} (hθ₁ : Ok Γ θ₁) (θ₂ : Subst σ Δ₂) (hθ₂ : Ok Δ₁ θ₂)
     (hc₂ : Coh ι₂ Δ₁ θ₂) :
@@ -1086,7 +1119,7 @@ theorem simT_box_comp {θ₁ : Subst σ Δ₁} {θ₂ θ₃ : Subst σ Δ₂} (h
 theorem sim_box_comp {θ₁ : Subst σ Δ₁} {θ₂ θ₃ : Subst σ Δ₂} (hθ₁ : Ok Γ θ₁) (hθ₂ : Ok Δ₁ θ₂)
     (hc₂ : Coh ι₂ Δ₁ θ₂) (hs : Sim Γ θ₃ (θ₁.comp θ₂ hθ₂ hc₂)) :
     Sim Γ.boxIn θ₃.box (θ₁.box.comp θ₂.box (ok_box hθ₂) (coh_box hθ₂ hc₂)) := by
-  refine ⟨simT_box_comp hθ₁ hθ₂ hc₂ hs.ty, fun hO y X hy => ?_⟩
+  refine { ty := simT_box_comp hθ₁ hθ₂ hc₂ hs.ty, wit := fun hO y X hy => ?_ }
   obtain ⟨_, hk, hu⟩ := Ctx.boxIn_wit.mp hy
   change WitE.Sim X (θ₃.at y).toWit
     (((θ₁.at y).toWit).comp θ₂.box (ok_box hθ₂) (coh_box hθ₂ hc₂))
@@ -1171,7 +1204,7 @@ theorem sim_dia_comp {θ₁ : Subst σ Δ₁} {θ₂ θ₃ : Subst σ Δ₂} (h�
       ((θ₁.dia x (ι₁ x)).comp (θ₂.dia (ι₁ x) (ι₂ (ι₁ x))) (ok_dia hθ₂ hx₁ hw₂)
         (coh_dia hθ₂ hc₂ hx₁)) := by
   have hw₁ : (θ₁.at x).idxAlong [] = ι₁ x := hx.elim fun _ hX => hc₁ x _ hX [] (by up_free)
-  refine ⟨simT_dia_comp hθ₁ hc₁ hθ₂ hc₂ hs.ty hx hx₁ hw₂ hw₃, fun hO y X hy => ?_⟩
+  refine { ty := simT_dia_comp hθ₁ hc₁ hθ₂ hc₂ hs.ty hx hx₁ hw₂ hw₃, wit := fun hO y X hy => ?_ }
   obtain ⟨_, hk, hu⟩ := Ctx.boxIn_wit.mp hy
   change WitE.Sim X (((θ₃.at y).toWit).mono (Ctx.le_boxIn_diaIn Δ₂ (ι₂ (ι₁ x))))
     ((((θ₁.at y).toWit).mono (Ctx.le_boxIn_diaIn Δ₁ (ι₁ x))).comp

@@ -617,6 +617,30 @@ theorem WFF.subst_up_of {σ : Signature} {ι : VarSymb → VarSymb} {Γ Δ : Ctx
     rw [hl] at hl'
     cases hl'
 
+/-- `WFF.subst` through `⇑` with the home level absent is junk. -/
+theorem WFF.subst_up_none {σ : Signature} {ι : VarSymb → VarSymb} {Γ Δ : Ctx} {d d' : ℕ}
+    (θ : Subst σ Δ) (hθ : Subst.Ok Γ θ) (hc : Subst.Coh ι Γ θ) (hΓ : Γ.SlotsFrom d)
+    (hΔ : Δ.SlotsFrom d') [Γ.HomeSlotsI d] [Δ.HomeSlotsI d'] [Δ.UpFreshI]
+    (hU : ModalSys.upOn = true) (hh : Γ.home.isSome = true) (φ : WFF σ Γ.up d)
+    (hl : (θ.home hU).topD = none) : WFF.subst ι θ hθ hc hΓ hΔ (.up hU hh φ) = .bot := by
+  simp only [WFF.subst]
+  split
+  · split
+    · rename_i l' hl'
+      rw [hl] at hl'
+      cases hl'
+    · rfl
+  · rfl
+
+/-- `WFF.subst` through `⇑` under T or 4 is junk (docs §12.67, 3c). -/
+theorem WFF.subst_up_TF {σ : Signature} {ι : VarSymb → VarSymb} {Γ Δ : Ctx} {d d' : ℕ}
+    (θ : Subst σ Δ) (hθ : Subst.Ok Γ θ) (hc : Subst.Coh ι Γ θ) (hΓ : Γ.SlotsFrom d)
+    (hΔ : Δ.SlotsFrom d') [Γ.HomeSlotsI d] [Δ.HomeSlotsI d'] [Δ.UpFreshI]
+    (hU : ModalSys.upOn = true) (hh : Γ.home.isSome = true) (φ : WFF σ Γ.up d)
+    (hTF : ¬ (ModalSys.T = false ∧ ModalSys.Four = false)) :
+    WFF.subst ι θ hθ hc hΓ hΔ (.up hU hh φ) = .bot := by
+  simp only [WFF.subst, dif_neg hTF]
+
 namespace Subst
 
 variable {σ : Signature} {Δ : Ctx}

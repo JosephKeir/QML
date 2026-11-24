@@ -1280,3 +1280,8 @@ x.keep under keepOpt needs collapse 0 ∘ shift 0 = id on terms), then the rest 
   (defaulted), K_box/K_dia propagate, up_K/up_bot/up_neg REAL. FOUND: up_home/B_up need
   WFF.subst_comp and WFF.subst_congr through ⇑ (both still up_off). NEXT: those ⇑ cases
   (θ₂.up ∘ θ₁.up vs (θ₁∘θ₂).up), then homeShift/ret commutation, Proof.subst up_home/B_up, derived.
+- 2026-11-24: COMMITTED 2188e78 (Proof.subst up_K/bot/neg). User OK'd paper check (composition
+  through ⇑ holds; homes needed in comp/Sim) and "go ahead". BUILT (uncommitted): SimHomes
+  (separate hyp, not a Sim field: 50 anonymous Sim ctors), Sim lemmas through θ.up (upShiftE,
+  backUp, upShiftW, toBackWit, witOpened), sim_up, WFF.subst_congr ⇑ case REAL;
+  Subst.comp homes (compO/compStackC/compStack, noncomputable). NEXT: subst_comp ⇑ case (E1-E5).

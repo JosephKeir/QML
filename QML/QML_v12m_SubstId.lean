@@ -169,7 +169,7 @@ theorem coh_idS_le {Γ : Ctx} (hle : Γ.Le Δ) : Coh id Γ (idS σ Δ) :=
 
 theorem Sim.restrict {Γ Δ Δ' : Ctx} {θ θ' : Subst σ Δ'} (h : Sim Δ θ θ')
     (hle : Γ.Le Δ) : Sim Γ θ θ' :=
-  ⟨fun v T hv => h v T (hle.ref hv), fun hO y X hy => h.wit hO y X (hle.wit y X hy)⟩
+  { ty := fun v T hv => h v T (hle.ref hv), wit := fun hO y X hy => h.wit hO y X (hle.wit y X hy) }
 
 theorem sim_under_idS (d : ℕ) (T : VarType) (h : Δ (.root (.bnd d)) = none) :
     Sim (Δ.insert (.bnd d) T) ((idS σ Δ).under d d T h) (idS σ (Δ.insert (.bnd d) T)) := by
