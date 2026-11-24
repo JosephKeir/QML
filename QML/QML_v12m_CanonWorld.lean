@@ -66,14 +66,26 @@ omit [ModalSys] in
 theorem Ctx.NoTopAt.optIn' {Γ : Ctx} (h : Γ.NoTopAt) (y : VarSymb) : (Γ.optIn y).NoTopAt :=
   fun u T hv => h u T (by rwa [Ctx.optIn_ne (fun he => by cases he)] at hv)
 
-theorem CtxExpr.noProjLast : ∀ e : CtxExpr, e.denote.NoProjLast
-  | .empty => fun _ _ h => by simp [CtxExpr.denote, Ctx.empty] at h
-  | .insertFree e _ T => (CtxExpr.noProjLast e).insert _ T
-  | .boxIn _ => Ctx.noProjLast_boxIn _
-  | .diaIn _ x => Ctx.noProjLast_diaIn _ x
-  | .optIn e .arrow y => (CtxExpr.noProjLast e).optIn y
-  | .optIn e .ident y => (CtxExpr.noProjLast e).optInT y
-  | .witAt e _ _ => CtxExpr.noProjLast e
+/-- No projection last, at the context and at every home above it. -/
+theorem CtxExpr.noProjLastH : ∀ e : CtxExpr,
+    e.denote.NoProjLast ∧ Ctx.OnHomes Ctx.NoProjLast e.denote
+  | .empty => ⟨fun _ _ h => by simp [CtxExpr.denote, Ctx.empty] at h, trivial⟩
+  | .insertFree e _ T => ⟨(CtxExpr.noProjLastH e).1.insert _ T,
+      Ctx.OnHomes.of_home_eq (Γ := e.denote) rfl (CtxExpr.noProjLastH e).2⟩
+  | .boxIn e => ⟨Ctx.noProjLast_boxIn _,
+      Ctx.OnHomes.boxIn (CtxExpr.noProjLastH e).1 (CtxExpr.noProjLastH e).2⟩
+  | .diaIn e x => ⟨Ctx.noProjLast_diaIn _ x,
+      Ctx.OnHomes.diaIn (CtxExpr.noProjLastH e).1 (CtxExpr.noProjLastH e).2 x⟩
+  | .optIn e .arrow y => ⟨(CtxExpr.noProjLastH e).1.optIn y,
+      Ctx.OnHomes.of_home_eq (Γ := e.denote) rfl (CtxExpr.noProjLastH e).2⟩
+  | .optIn e .ident y => ⟨(CtxExpr.noProjLastH e).1.optInT y,
+      Ctx.OnHomes.of_home_eq (Γ := e.denote) rfl (CtxExpr.noProjLastH e).2⟩
+  | .witAt e _ _ => ⟨(CtxExpr.noProjLastH e).1,
+      Ctx.OnHomes.of_home_eq (Γ := e.denote) rfl (CtxExpr.noProjLastH e).2⟩
+  | .up e => ⟨Ctx.noProjLast_upFrom ((CtxExpr.noProjLastH e).2.homeD
+        (fun _ _ h => by simp [Ctx.empty] at h)), (CtxExpr.noProjLastH e).2.up⟩
+
+theorem CtxExpr.noProjLast (e : CtxExpr) : e.denote.NoProjLast := (CtxExpr.noProjLastH e).1
 
 /-- ⭐**Every world context names no address at two view depths, with nothing extra to assume.**  A
     `WorldLang`'s bases are presented by construction (`WorldLang.basePres`) and the own-variable

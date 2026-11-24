@@ -92,6 +92,7 @@ theorem CtxExpr.normT : ∀ e : CtxExpr, e.Fresh → ∃ (e' : CtxExpr) (L : Lis
           refine ⟨e', y :: L, hf', hna, ⟨heff, X, heq ▸ hw⟩, ?_⟩
           rw [heq]
           rfl
+  | .up _, hf => by up_off hf.2
 
 variable {σ : Signature} [Countable σ.FuncSyms] [Countable σ.RelSyms]
 

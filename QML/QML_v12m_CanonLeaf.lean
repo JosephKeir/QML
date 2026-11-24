@@ -250,30 +250,33 @@ theorem Ctx.DeclOK.optInT {Γ : Ctx} (h : Γ.DeclOK) (y : VarSymb) : (Γ.optInT 
     exact h v T hv
 
 theorem CtxExpr.declOK_witOK (hTF : ModalSys.T = true ∨ ModalSys.Four = false) :
-    ∀ e : CtxExpr, e.denote.DeclOK ∧ e.denote.WitOK
-  | .empty => ⟨fun _ _ h => (by cases h), fun _ _ h => (by cases h)⟩
-  | .insertFree e u T =>
-      ⟨(CtxExpr.declOK_witOK hTF e).1.insert (.free u) T, (CtxExpr.declOK_witOK hTF e).2⟩
-  | .boxIn e => ⟨(CtxExpr.declOK_witOK hTF e).1.boxIn_of hTF,
-      (CtxExpr.declOK_witOK hTF e).1.witOK_boxIn⟩
-  | .diaIn e x => ⟨(CtxExpr.declOK_witOK hTF e).1.diaIn_of hTF x,
-      (CtxExpr.declOK_witOK hTF e).1.witOK_boxIn⟩
-  | .optIn e .arrow y => ⟨(CtxExpr.declOK_witOK hTF e).1.optIn (CtxExpr.declOK_witOK hTF e).2 y,
-      (CtxExpr.declOK_witOK hTF e).2⟩
-  | .optIn e .ident y => ⟨(CtxExpr.declOK_witOK hTF e).1.optInT y,
-      (CtxExpr.declOK_witOK hTF e).2⟩
-  | .witAt e u X => ⟨(CtxExpr.declOK_witOK hTF e).1, fun y Y hy =>
-      (Ctx.addWit_wit hy).elim (fun h => (CtxExpr.declOK_witOK hTF e).2 y Y h)
+    ∀ e : CtxExpr, e.Fresh → e.denote.DeclOK ∧ e.denote.WitOK
+  | .empty, _ => ⟨fun _ _ h => (by cases h), fun _ _ h => (by cases h)⟩
+  | .insertFree e u T, hf =>
+      ⟨(CtxExpr.declOK_witOK hTF e hf.1).1.insert (.free u) T,
+        (CtxExpr.declOK_witOK hTF e hf.1).2⟩
+  | .boxIn e, hf => ⟨(CtxExpr.declOK_witOK hTF e hf).1.boxIn_of hTF,
+      (CtxExpr.declOK_witOK hTF e hf).1.witOK_boxIn⟩
+  | .diaIn e x, hf => ⟨(CtxExpr.declOK_witOK hTF e hf).1.diaIn_of hTF x,
+      (CtxExpr.declOK_witOK hTF e hf).1.witOK_boxIn⟩
+  | .optIn e .arrow y, hf =>
+    ⟨(CtxExpr.declOK_witOK hTF e hf).1.optIn (CtxExpr.declOK_witOK hTF e hf).2 y,
+      (CtxExpr.declOK_witOK hTF e hf).2⟩
+  | .optIn e .ident y, hf => ⟨(CtxExpr.declOK_witOK hTF e hf).1.optInT y,
+      (CtxExpr.declOK_witOK hTF e hf).2⟩
+  | .witAt e u X, hf => ⟨(CtxExpr.declOK_witOK hTF e hf.1).1, fun y Y hy =>
+      (Ctx.addWit_wit hy).elim (fun h => (CtxExpr.declOK_witOK hTF e hf.1).2 y Y h)
         fun h => by rw [h.1]; exact fun _ hs => by cases hs⟩
+  | .up _, hf => by up_off hf.2
 
-theorem CtxExpr.declOK_of (hTF : ModalSys.T = true ∨ ModalSys.Four = false) (e : CtxExpr) :
-    e.denote.DeclOK :=
-  (CtxExpr.declOK_witOK hTF e).1
+theorem CtxExpr.declOK_of (hTF : ModalSys.T = true ∨ ModalSys.Four = false) (e : CtxExpr)
+    (hf : e.Fresh) : e.denote.DeclOK :=
+  (CtxExpr.declOK_witOK hTF e hf).1
 
 /-- ⭐Under T or without 4, a presented context reaches only allowed addresses. -/
 theorem Ctx.Presented.declOK_of (hTF : ModalSys.T = true ∨ ModalSys.Four = false) (Γ : Ctx)
     [h : Γ.Presented] : Γ.DeclOK :=
-  h.denote_eq ▸ CtxExpr.declOK_of hTF h.expr
+  h.denote_eq ▸ CtxExpr.declOK_of hTF h.expr h.fresh
 
 /-- ⭐Under T, a presented context reaches only allowed addresses. -/
 theorem Ctx.Presented.declOK (hT : ModalSys.T = true) (Γ : Ctx) [Γ.Presented] : Γ.DeclOK :=

@@ -426,6 +426,7 @@ noncomputable def oanf (hF : ModalSys.Four = true) (hO : ModalSys.Opt = true)
   | .optIn e .ident y, _, hv => absurd (Ctx.witT_spec hv.2.choose_spec).1 (by
       rw [ModalSys.T_false_of_arrowWit hF (ModalSys.arrowWit_iff.mpr ⟨hO, hk⟩)]
       decide)
+  | .up _, h, _ => by up_off h.2
 
 /-! ## Completeness in every presented context -/
 

@@ -190,14 +190,36 @@ theorem Fin.optInT {Γ : Ctx} (h : Γ.Fin) (y : VarSymb) : (Γ.optInT y).Fin := 
 
 end Ctx
 
-theorem CtxExpr.fin : ∀ e : CtxExpr, e.denote.Fin
-  | .empty => Ctx.Fin.empty
-  | .insertFree e u T => (CtxExpr.fin e).insert (.free u) T
-  | .boxIn e => (CtxExpr.fin e).boxIn
-  | .diaIn e x => (CtxExpr.fin e).diaIn x
-  | .optIn e .arrow y => (CtxExpr.fin e).optIn y
-  | .optIn e .ident y => (CtxExpr.fin e).optInT y
-  | .witAt e _ _ => CtxExpr.fin e
+/-- `⇑`'s view of finite contexts is finite: its home's addresses one level out, and the back
+    entries of the context's reachable addresses. -/
+theorem Ctx.Fin.upFrom {Γ H : Ctx} (hΓ : Γ.Fin) (hH : H.Fin) : (Γ.upFrom H).Fin := by
+  refine ((hH.image VarSymb.upShift).union
+    (hΓ.reach.image fun n => VarSymb.step n (.up .back 0))).subset ?_
+  intro v hv
+  obtain ⟨T, hT⟩ := Option.isSome_iff_exists.mp hv
+  rcases Ctx.upFrom_cases hT with ⟨v', rfl, hv'⟩ | ⟨n, rfl, hn⟩
+  · exact Or.inl ⟨v', by change (H v').isSome; rw [hv']; rfl, rfl⟩
+  · exact Or.inr ⟨n, by change (Γ.ref n).isSome; rw [(Ctx.backTy_ref hn).2]; rfl, rfl⟩
+
+/-- Finite, at the context and at every home above it. -/
+theorem CtxExpr.finH : ∀ e : CtxExpr, e.denote.Fin ∧ Ctx.OnHomes Ctx.Fin e.denote
+  | .empty => ⟨Ctx.Fin.empty, trivial⟩
+  | .insertFree e u T => ⟨(CtxExpr.finH e).1.insert (.free u) T,
+      Ctx.OnHomes.of_home_eq (Γ := e.denote) rfl (CtxExpr.finH e).2⟩
+  | .boxIn e =>
+      ⟨(CtxExpr.finH e).1.boxIn, Ctx.OnHomes.boxIn (CtxExpr.finH e).1 (CtxExpr.finH e).2⟩
+  | .diaIn e x => ⟨(CtxExpr.finH e).1.diaIn x,
+      Ctx.OnHomes.diaIn (CtxExpr.finH e).1 (CtxExpr.finH e).2 x⟩
+  | .optIn e .arrow y => ⟨(CtxExpr.finH e).1.optIn y,
+      Ctx.OnHomes.of_home_eq (Γ := e.denote) rfl (CtxExpr.finH e).2⟩
+  | .optIn e .ident y => ⟨(CtxExpr.finH e).1.optInT y,
+      Ctx.OnHomes.of_home_eq (Γ := e.denote) rfl (CtxExpr.finH e).2⟩
+  | .witAt e _ _ => ⟨(CtxExpr.finH e).1,
+      Ctx.OnHomes.of_home_eq (Γ := e.denote) rfl (CtxExpr.finH e).2⟩
+  | .up e => ⟨(CtxExpr.finH e).1.upFrom ((CtxExpr.finH e).2.homeD Ctx.Fin.empty),
+      (CtxExpr.finH e).2.up⟩
+
+theorem CtxExpr.fin (e : CtxExpr) : e.denote.Fin := (CtxExpr.finH e).1
 
 /-- ⭐Every presented context is finite. -/
 theorem Ctx.Presented.fin (Γ : Ctx) [h : Γ.Presented] : Γ.Fin :=
@@ -285,16 +307,16 @@ end Ctx
 
 /-- With `Opt` off, no presentation declares a content at the identity arrow. -/
 theorem CtxExpr.at_none (hO : ModalSys.Opt = false) :
-    ∀ (e : CtxExpr) (u : VarSymb), e.denote (.step u .at) = none
-  | .empty, _ => rfl
-  | .insertFree e _ _, u => by
+    ∀ (e : CtxExpr), e.Fresh → ∀ (u : VarSymb), e.denote (.step u .at) = none
+  | .empty, _, _ => rfl
+  | .insertFree e _ _, hf, u => by
       change (Ctx.insert _ _ _) (.step u .at) = none
       rw [Ctx.insert_apply, if_neg (fun he => by cases he)]
       split_ifs
       · rfl
-      · exact CtxExpr.at_none hO e u
-  | .boxIn _, _ => rfl
-  | .diaIn e x, u => by
+      · exact CtxExpr.at_none hO e hf.1 u
+  | .boxIn _, _, _ => rfl
+  | .diaIn e x, _, u => by
       change e.denote.diaIn x (.step u .at) = none
       cases hv : e.denote.diaIn x (.step u .at) with
       | none => rfl
@@ -302,27 +324,29 @@ theorem CtxExpr.at_none (hO : ModalSys.Opt = false) :
           have := (Ctx.diaIn_at hv).1
           rw [ModalSys.keepOpt_false_of_noOpt hO] at this
           cases this
-  | .optIn e .arrow _, u => (Ctx.optIn_ne (fun he => by cases he)).trans (CtxExpr.at_none hO e u)
-  | .optIn e .ident y, u => by
+  | .optIn e .arrow _, hf, u =>
+      (Ctx.optIn_ne (fun he => by cases he)).trans (CtxExpr.at_none hO e hf u)
+  | .optIn e .ident y, hf, u => by
       change (e.denote.optInT y) (.step u .at) = none
       by_cases hc : VarSymb.step u .at = .step y .at
       · obtain rfl : u = y := (VarSymb.step.inj hc).1
         have hw : e.denote.witT u = none :=
           Option.eq_none_iff_forall_ne_some.mpr fun _ h' => by
             rw [(Ctx.witT_spec h').2.1] at hO; cases hO
-        rw [Ctx.optInT_content_none hw]; exact CtxExpr.at_none hO e u
-      · rw [Ctx.optInT_ne hc]; exact CtxExpr.at_none hO e u
-  | .witAt e _ _, u => CtxExpr.at_none hO e u
+        rw [Ctx.optInT_content_none hw]; exact CtxExpr.at_none hO e hf u
+      · rw [Ctx.optInT_ne hc]; exact CtxExpr.at_none hO e hf u
+  | .witAt e _ _, hf, u => CtxExpr.at_none hO e hf.1 u
+  | .up _, hf, _ => absurd hf.2 (by rw [ModalSys.upOn_eq_false_of_noOpt hO]; decide)
 
 /-- Every presentation has `Ctx.AtOK`. -/
-theorem CtxExpr.atOK (e : CtxExpr) : e.denote.AtOK := by
+theorem CtxExpr.atOK (e : CtxExpr) (hf : e.Fresh) : e.denote.AtOK := by
   cases hO : ModalSys.Opt
-  · exact Or.inr (CtxExpr.at_none hO e)
+  · exact Or.inr (CtxExpr.at_none hO e hf)
   · exact Or.inl hO
 
 /-- ⭐Every presented context is tame. -/
 theorem Ctx.Presented.tame (Γ : Ctx) [h : Γ.Presented] : Γ.Tame :=
   ⟨Ctx.Presented.fin Γ, h.denote_eq ▸ h.expr.levelDepth h.fresh,
-    h.denote_eq ▸ CtxExpr.atOK h.expr⟩
+    h.denote_eq ▸ CtxExpr.atOK h.expr h.fresh⟩
 
 end V12M

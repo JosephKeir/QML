@@ -1,4 +1,4 @@
-import QML.QML_v12m_Symbols
+import QML.QML_v12m_HomeSlots
 
 /-!
 # QML v12m — presented contexts
@@ -37,6 +37,9 @@ inductive CtxExpr where
       content `u.dia` under `◇⁰_u`.  What a node of the growing tree has for its parent's possible
       objects; at the origin an optional variable. -/
   | witAt (e : CtxExpr) (u : ℕ) (X : VarType)
+  /-- ⭐**`⇑`'s view** (docs §12.67): one level out, at the home this context was entered from.  Its
+      roots are the home's, so it declares no new name. -/
+  | up (e : CtxExpr)
 
 /-- Every free variable from here on is unused. -/
 def CtxExpr.freeBound : CtxExpr → ℕ
@@ -46,6 +49,7 @@ def CtxExpr.freeBound : CtxExpr → ℕ
   | .diaIn e _ => e.freeBound
   | .optIn e _ _ => e.freeBound
   | .witAt e u _ => max e.freeBound (u + 1)
+  | .up e => e.freeBound
 
 /-- Declare the free variables of a finite list; the head is declared last. -/
 def Ctx.ofDecls : List (ℕ × VarType) → Ctx
@@ -128,30 +132,57 @@ def denote : CtxExpr → Ctx
   | .diaIn e x => e.denote.diaIn x
   | .optIn e k y => e.denote.optInK k y
   | .witAt e u X => e.denote.addWit u X
+  | .up e => e.denote.up
 
-theorem fresh_of_bound : ∀ (e : CtxExpr) (n : ℕ), e.freeBound ≤ n → e.denote.RootFresh (.free n)
-  | .empty, _, _ => Ctx.RootFresh.empty _
+/-- ⭐**Fresh at the context and at every home above it**, from the bound. -/
+theorem freshH_of_bound : ∀ (e : CtxExpr) (n : ℕ), e.freeBound ≤ n →
+    e.denote.RootFresh (.free n) ∧ Ctx.OnHomes (fun H => H.RootFresh (.free n)) e.denote
+  | .empty, _, _ => ⟨Ctx.RootFresh.empty _, trivial⟩
   | .insertFree e u T, n, hn =>
-      (fresh_of_bound e n (Nat.max_le.mp hn).1).insert_ne
+      have ih := freshH_of_bound e n (Nat.max_le.mp hn).1
+      ⟨ih.1.insert_ne
         (fun he => by
           cases he
-          exact absurd (Nat.max_le.mp hn).2 (Nat.not_succ_le_self _)) T
-  | .boxIn e, n, hn => (fresh_of_bound e n hn).boxIn
-  | .diaIn e x, n, hn => (fresh_of_bound e n hn).diaIn x
-  | .optIn e k y, n, hn => (fresh_of_bound e n hn).optInK k y
+          exact absurd (Nat.max_le.mp hn).2 (Nat.not_succ_le_self _)) T,
+        Ctx.OnHomes.of_home_eq (Γ := e.denote) rfl ih.2⟩
+  | .boxIn e, n, hn =>
+      have ih := freshH_of_bound e n hn
+      ⟨ih.1.boxIn, Ctx.OnHomes.boxIn ih.1 ih.2⟩
+  | .diaIn e x, n, hn =>
+      have ih := freshH_of_bound e n hn
+      ⟨ih.1.diaIn x, Ctx.OnHomes.diaIn ih.1 ih.2 x⟩
+  | .optIn e k y, n, hn =>
+      have ih := freshH_of_bound e n hn
+      ⟨ih.1.optInK k y, ih.2.of_home_eq (Ctx.optInK_home k y)⟩
   | .witAt e u X, n, hn =>
-      (fresh_of_bound e n (Nat.max_le.mp hn).1).addWit
+      have ih := freshH_of_bound e n (Nat.max_le.mp hn).1
+      ⟨ih.1.addWit
         (fun he => by
           cases he
-          exact absurd (Nat.max_le.mp hn).2 (Nat.not_succ_le_self _)) X
+          exact absurd (Nat.max_le.mp hn).2 (Nat.not_succ_le_self _)) X,
+        Ctx.OnHomes.of_home_eq (Γ := e.denote) rfl ih.2⟩
+  | .up e, n, hn =>
+      have ih := freshH_of_bound e n hn
+      ⟨Ctx.RootFresh.upFrom ih.1 (ih.2.homeD (Ctx.RootFresh.empty _)), ih.2.up⟩
 
-theorem slots : ∀ (e : CtxExpr), e.denote.SlotsFrom 0
-  | .empty => ⟨fun _ _ _ _ => rfl, fun _ _ _ _ => rfl⟩
-  | .insertFree e u T => (slots e).insertFree u T
-  | .boxIn e => (slots e).boxIn
-  | .diaIn e x => (slots e).diaIn x
-  | .optIn e k y => (slots e).optInK k y
-  | .witAt e u X => (slots e).addWit u X
+theorem fresh_of_bound (e : CtxExpr) (n : ℕ) (h : e.freeBound ≤ n) :
+    e.denote.RootFresh (.free n) :=
+  (freshH_of_bound e n h).1
+
+/-- No slot, at the context or at any home above it. -/
+theorem slotsH : ∀ (e : CtxExpr), e.denote.SlotsFrom 0 ∧ e.denote.HomeSlots 0
+  | .empty => ⟨⟨fun _ _ _ _ => rfl, fun _ _ _ _ => rfl⟩, trivial⟩
+  | .insertFree e u T =>
+      ⟨(slotsH e).1.insertFree u T, Ctx.HomeSlots.mk fun _ hH => (slotsH e).2.of_home hH⟩
+  | .boxIn e => ⟨(slotsH e).1.boxIn, Ctx.HomeSlots.boxIn (slotsH e).1 (slotsH e).2⟩
+  | .diaIn e x => ⟨(slotsH e).1.diaIn x, Ctx.HomeSlots.diaIn (slotsH e).1 (slotsH e).2 x⟩
+  | .optIn e k y => ⟨(slotsH e).1.optInK k y, Ctx.HomeSlots.mk fun _ hH =>
+      (slotsH e).2.of_home ((Ctx.optInK_home k y).symm.trans hH)⟩
+  | .witAt e u X =>
+      ⟨(slotsH e).1.addWit u X, Ctx.HomeSlots.mk fun _ hH => (slotsH e).2.of_home hH⟩
+  | .up e => ⟨(slotsH e).1.up (slotsH e).2, (slotsH e).2.up⟩
+
+theorem slots (e : CtxExpr) : e.denote.SlotsFrom 0 := (slotsH e).1
 
 /-- ⭐**The one non-shadowing condition**: a presentation **declares no name already in scope** —
     each free variable is fresh for its own prefix.  This is the *only* obligation on the user, the
@@ -173,6 +204,7 @@ def Fresh : CtxExpr → Prop
   | .diaIn e _ => e.Fresh
   | .optIn e _ _ => e.Fresh
   | .witAt e u _ => e.Fresh ∧ e.denote.RootFresh (.free u)
+  | .up e => e.Fresh ∧ ModalSys.upOn = true
 
 /-- Views are taken at declared witnesses: a `◇_x` view needs `x` declared at a `◇`-type.  Not a
     freshness condition — it is the side condition of the `◇`-rule itself — and needed only where a
@@ -184,27 +216,38 @@ def Views : CtxExpr → Prop
   | .diaIn e x => e.Views ∧ ∃ X, e.denote.ref x = some (.VTypeDia X)
   | .optIn e k y => e.Views ∧ ∃ X, e.denote.witK k y = some X
   | .witAt e _ _ => e.Views ∧ ModalSys.Opt = true ∧ ModalSys.keepOpt = false
+  | .up e => e.Views ∧ e.denote.home.isSome = true
 
-/-- Without the box view of possible objects a presentation has no witnesses, so it takes no
-    `◇⁰` view (`CtxExpr.Views`). -/
-theorem wit_none (hO : ModalSys.Opt = false) (y : VarSymb) : ∀ e : CtxExpr, e.denote.wit y = none
-  | .empty => rfl
-  | .insertFree e _ _ => wit_none hO y e
-  | .boxIn e => Option.eq_none_iff_forall_ne_some.mpr fun _ h => by
-      have h' := (Ctx.boxIn_wit (Γ := e.denote).mp h).1
-      rw [hO] at h'
-      cases h'
-  | .diaIn e _ => Option.eq_none_iff_forall_ne_some.mpr fun _ h => by
-      have h' := (Ctx.boxIn_wit (Γ := e.denote).mp h).1
-      rw [hO] at h'
-      cases h'
-  | .optIn e k y' => by
-      change (e.denote.optInK k y').wit y = none
-      rw [Ctx.optInK_wit]; exact wit_none hO y e
-  | .witAt e _ _ => by
-      change (if _ then _ else _) = none
-      rw [if_neg (fun h => by rw [hO] at h; cases h.1)]
-      exact wit_none hO y e
+/-- Without the box view of possible objects a presentation has no witnesses, at the context or
+    any home, so it takes no `◇⁰` view (`CtxExpr.Views`). -/
+theorem wit_noneH (hO : ModalSys.Opt = false) : ∀ e : CtxExpr,
+    (∀ y, e.denote.wit y = none) ∧ Ctx.OnHomes (fun H => ∀ y, H.wit y = none) e.denote
+  | .empty => ⟨fun _ => rfl, trivial⟩
+  | .insertFree e _ _ => ⟨(wit_noneH hO e).1,
+      Ctx.OnHomes.of_home_eq (Γ := e.denote) rfl (wit_noneH hO e).2⟩
+  | .boxIn e => ⟨fun _ => Option.eq_none_iff_forall_ne_some.mpr fun _ h => (by
+        have h' := (Ctx.boxIn_wit (Γ := e.denote).mp h).1
+        rw [hO] at h'
+        cases h'), Ctx.OnHomes.boxIn (wit_noneH hO e).1 (wit_noneH hO e).2⟩
+  | .diaIn e x => ⟨fun _ => Option.eq_none_iff_forall_ne_some.mpr fun _ h => (by
+        have h' := (Ctx.boxIn_wit (Γ := e.denote).mp h).1
+        rw [hO] at h'
+        cases h'), Ctx.OnHomes.diaIn (wit_noneH hO e).1 (wit_noneH hO e).2 x⟩
+  | .optIn e k y' => ⟨fun y => by
+        change (e.denote.optInK k y').wit y = none
+        rw [Ctx.optInK_wit]; exact (wit_noneH hO e).1 y,
+      (wit_noneH hO e).2.of_home_eq (Ctx.optInK_home k y')⟩
+  | .witAt e _ _ => ⟨fun y => by
+        change (if _ then _ else _) = none
+        rw [if_neg (fun h => by rw [hO] at h; cases h.1)]
+        exact (wit_noneH hO e).1 y,
+      Ctx.OnHomes.of_home_eq (Γ := e.denote) rfl (wit_noneH hO e).2⟩
+  | .up e => ⟨fun y => Ctx.upFrom_wit_none (fun h => by rw [hO] at h; cases h.2)
+        ((wit_noneH hO e).2.homeD (fun _ => rfl)) y, (wit_noneH hO e).2.up⟩
+
+theorem wit_none (hO : ModalSys.Opt = false) (y : VarSymb) (e : CtxExpr) :
+    e.denote.wit y = none :=
+  (wit_noneH hO e).1 y
 
 theorem views_optIn_false (hO : ModalSys.Opt = false) {e : CtxExpr} {k : WitKind}
     {y : VarSymb} : ¬ (CtxExpr.optIn e k y).Views := fun h => by
@@ -275,6 +318,11 @@ instance {Γ : Ctx} [h : Γ.Presented] {y : VarSymb} : (Γ.optInT y).Presented :
 
 instance {Γ : Ctx} [h : Γ.Presented] {k : WitKind} {y : VarSymb} : (Γ.optInK k y).Presented :=
   ⟨.optIn h.expr k y, h.fresh, congrArg (fun Δ => Ctx.optInK Δ k y) h.denote_eq⟩
+
+/-- ⭐`⇑`'s view of a presented context is presented, with `⇑` in force (docs §12.67,
+    `CtxExpr.up`).  Not an instance: it needs `upOn`. -/
+def Ctx.Presented.up {Γ : Ctx} (h : Γ.Presented) (hU : ModalSys.upOn = true) : Γ.up.Presented :=
+  ⟨.up h.expr, ⟨h.fresh, hU⟩, congrArg Ctx.up h.denote_eq⟩
 
 instance (priority := low) {Γ : Ctx} [h : Γ.Presented] : Γ.NoSlots :=
   ⟨h.denote_eq ▸ h.expr.slots⟩

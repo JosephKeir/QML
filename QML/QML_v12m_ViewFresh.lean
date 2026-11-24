@@ -379,35 +379,44 @@ end Ctx
     takes any, a fresh declaration starts its root at zero, and a view raises every depth by one.
     This is the whole content of "an address belongs to one view depth" — and it is read off the
     naming discipline the user already owes (`CtxExpr.Fresh`), not assumed. -/
-theorem CtxExpr.levelDepth : ∀ (e : CtxExpr), e.Fresh →
+theorem CtxExpr.levelDepthU : ∀ (e : CtxExpr), e.Fresh → ModalSys.upOn = false →
     ∃ d : Root → ℕ, Ctx.LevelDepth d e.denote ∧ Ctx.WitDepth d e.denote
-  | .empty, _ => ⟨fun _ => 0, Ctx.levelDepth_empty _, Ctx.witDepth_empty _⟩
-  | .insertFree e u T, hf => by
-      obtain ⟨d, hd, hw⟩ := CtxExpr.levelDepth e hf.1
+  | .empty, _, _ => ⟨fun _ => 0, Ctx.levelDepth_empty _, Ctx.witDepth_empty _⟩
+  | .insertFree e u T, hf, hU => by
+      obtain ⟨d, hd, hw⟩ := CtxExpr.levelDepthU e hf.1 hU
       exact ⟨Function.update d (.free u) 0, Ctx.levelDepth_insert hd hf.2 T,
         Ctx.witDepth_insert hw hf.2 T⟩
-  | .boxIn e, hf => by
-      obtain ⟨d, hd, -⟩ := CtxExpr.levelDepth e hf
+  | .boxIn e, hf, hU => by
+      obtain ⟨d, hd, -⟩ := CtxExpr.levelDepthU e hf hU
       exact ⟨fun r => d r + 1, Ctx.levelDepth_boxIn hd, Ctx.witDepth_boxIn hd⟩
-  | .diaIn e x, hf => by
-      obtain ⟨d, hd, -⟩ := CtxExpr.levelDepth e hf
+  | .diaIn e x, hf, hU => by
+      obtain ⟨d, hd, -⟩ := CtxExpr.levelDepthU e hf hU
       exact ⟨fun r => d r + 1, Ctx.levelDepth_diaIn hd x, Ctx.witDepth_diaIn hd x⟩
-  | .optIn e .arrow y, hf => by
-      obtain ⟨d, hd, hw⟩ := CtxExpr.levelDepth e hf
+  | .optIn e .arrow y, hf, hU => by
+      obtain ⟨d, hd, hw⟩ := CtxExpr.levelDepthU e hf hU
       exact ⟨d, Ctx.levelDepth_optIn hd hw y, Ctx.witDepth_optIn hw y⟩
-  | .optIn e .ident y, hf => by
-      obtain ⟨d, hd, hw⟩ := CtxExpr.levelDepth e hf
+  | .optIn e .ident y, hf, hU => by
+      obtain ⟨d, hd, hw⟩ := CtxExpr.levelDepthU e hf hU
       exact ⟨d, Ctx.levelDepth_optInT hd y, Ctx.witDepth_optInT hw y⟩
-  | .witAt e u X, hf => by
-      obtain ⟨d, hd, hw⟩ := CtxExpr.levelDepth e hf.1
+  | .witAt e u X, hf, hU => by
+      obtain ⟨d, hd, hw⟩ := CtxExpr.levelDepthU e hf.1 hU
       exact ⟨Function.update d (.free u) 1, Ctx.levelDepth_addWit hd hf.2 X,
         Ctx.witDepth_addWit hw hf.2 X⟩
+  | .up _, hf, hU => absurd hf.2 (by rw [hU]; decide)
+
+/-- A presentation has a depth assignment while `⇑` is off: an up view's back entries sit one level
+    below their home's addresses under the same roots (docs §12.67, `CtxExpr.up`). -/
+theorem CtxExpr.levelDepth (e : CtxExpr) (hf : e.Fresh)
+    (hU : ModalSys.upOn = false := by exact ModalSys.upOn_false) :
+    ∃ d : Root → ℕ, Ctx.LevelDepth d e.denote ∧ Ctx.WitDepth d e.denote :=
+  CtxExpr.levelDepthU e hf hU
 
 /-- ⭐**So a presented context never names an address at two view depths.**  This is what the
     abstraction of a `◇` view at an arbitrary address needs, and it comes from the presentation
     rather than from a side condition (§2d, §9). -/
-theorem Ctx.Presented.viewFresh {Γ : Ctx} (h : Γ.Presented) : Γ.ViewFresh := by
-  obtain ⟨d, hd, -⟩ := h.expr.levelDepth h.fresh
+theorem Ctx.Presented.viewFresh {Γ : Ctx} (h : Γ.Presented)
+    (hU : ModalSys.upOn = false := by exact ModalSys.upOn_false) : Γ.ViewFresh := by
+  obtain ⟨d, hd, -⟩ := h.expr.levelDepth h.fresh hU
   rw [← h.denote_eq] at *
   exact hd.viewFresh
 
@@ -415,9 +424,10 @@ namespace Ctx
 
 /-- ⭐The same off a presentation: nothing below a declared address's level step is declared. -/
 theorem Presented.not_below {Γ : Ctx} (h : Γ.Presented) {x : VarSymb} {X : VarType}
-    (hx : Γ.ref x = some X) {s : Step} (hs : s.isProj = false) (p : List Step) :
+    (hx : Γ.ref x = some X) {s : Step} (hs : s.isProj = false) (p : List Step)
+    (hU : ModalSys.upOn = false := by exact ModalSys.upOn_false) :
     Γ.ref ((VarSymb.step x s).ext p) = none := by
-  obtain ⟨d, hd, -⟩ := h.expr.levelDepth h.fresh
+  obtain ⟨d, hd, -⟩ := h.expr.levelDepth h.fresh hU
   rw [← h.denote_eq] at *
   exact hd.not_below hx hs p
 

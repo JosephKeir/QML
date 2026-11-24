@@ -677,7 +677,7 @@ noncomputable def ognf [ModalSys.NoArrowWit]
       ⟨.boxIn e, h, [.step x .keep], ctx_eq_of_le (Ctx.le_diaIn_optInT hk _ x)
           (Ctx.le_optInT_diaIn hk _ x), ⟨trivial, hx⟩, Ctx.noTopAt_boxIn _, B.1, B.2.1, B.2.2⟩
   | .optIn e .arrow y, h, hv =>
-      absurd hv.2 fun ⟨X, hX⟩ => CtxExpr.noWit e y X hX
+      absurd hv.2 fun ⟨X, hX⟩ => CtxExpr.noWit e h y X hX
   | .optIn e .ident y, h, hv =>
       let N := ognf hF hk e h hv.1
       ⟨N.core, N.fresh, y :: N.L, by
@@ -685,6 +685,7 @@ noncomputable def ognf [ModalSys.NoArrowWit]
           rw [N.eq],
         ⟨N.eff, hv.2.choose, by rw [← N.eq]; exact hv.2.choose_spec⟩, N.nta, N.l, N.ch, N.tgt⟩
   | .witAt _ _ _, _, hv => absurd hv.2.2 (by rw [hk]; decide)
+  | .up _, h, _ => by up_off h.2
 
 /-! ## Completeness in every presented context -/
 

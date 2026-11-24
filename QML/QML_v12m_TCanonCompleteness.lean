@@ -30,24 +30,47 @@ set_option linter.unusedSectionVars false
 variable [ModalSys] [ModalSys.NoFourO]
 
 
-/-- The witnesses of a presented context are finitely many: a view's are the reachable possible
-    addresses below it. -/
-theorem CtxExpr.wit_finite : ∀ e : CtxExpr, {y | ∃ X, e.denote.wit y = some X}.Finite
-  | .empty => Set.finite_empty.subset fun _ ⟨_, h⟩ => by cases h
-  | .insertFree e _ _ => CtxExpr.wit_finite e
-  | .boxIn e => (Ctx.Fin.reach (CtxExpr.fin e)).subset fun y ⟨_, hX⟩ => by
-      change (e.denote.ref y).isSome
-      rw [(Ctx.boxIn_wit.mp hX).2.2]
-      rfl
-  | .diaIn e _ => (Ctx.Fin.reach (CtxExpr.fin e)).subset fun y ⟨_, hX⟩ => by
-      change (e.denote.ref y).isSome
-      rw [(Ctx.boxIn_wit.mp hX).2.2]
-      rfl
-  | .optIn e k y => by
-      change {z | ∃ X, (e.denote.optInK k y).wit z = some X}.Finite
-      rw [Ctx.optInK_wit]; exact CtxExpr.wit_finite e
-  | .witAt e u _ => ((CtxExpr.wit_finite e).insert (.root (.free u))).subset fun _ ⟨_, hZ⟩ =>
-      (Ctx.addWit_wit hZ).elim (fun h => .inr ⟨_, h⟩) fun h => .inl h.1
+/-- `⇑`'s view has finitely many witnesses where its home does and the context is finite: the
+    home's one level out, and the back witnesses of the context's reachable addresses. -/
+theorem Ctx.upFrom_wit_finite {Γ H : Ctx} (hΓ : Γ.Fin)
+    (hH : {y | ∃ X, H.wit y = some X}.Finite) :
+    {y | ∃ X, (Γ.upFrom H).wit y = some X}.Finite := by
+  refine ((hH.image VarSymb.upShift).union
+    (hΓ.reach.image fun n => VarSymb.step n (.up .back 0))).subset ?_
+  intro y ⟨X, hX⟩
+  rcases Model.Ctx.upFrom_wit_cases hX with ⟨y', rfl, hy'⟩ | hb
+  · exact Or.inl ⟨y', ⟨X, hy'⟩, rfl⟩
+  · obtain ⟨x, hx⟩ := Option.isSome_iff_exists.mp hb
+    obtain rfl := VarSymb.eq_of_backOf hx
+    exact Or.inr ⟨x, by change (Γ.ref x).isSome; rw [(Ctx.backWit_ref hX).2]; rfl, rfl⟩
+
+/-- Finitely many witnesses, at the context and at every home above it. -/
+theorem CtxExpr.wit_finiteH : ∀ e : CtxExpr, {y | ∃ X, e.denote.wit y = some X}.Finite ∧
+    Ctx.OnHomes (fun H => {y | ∃ X, H.wit y = some X}.Finite) e.denote
+  | .empty => ⟨Set.finite_empty.subset fun _ ⟨_, h⟩ => (by cases h), trivial⟩
+  | .insertFree e _ _ => ⟨(CtxExpr.wit_finiteH e).1,
+      Ctx.OnHomes.of_home_eq (Γ := e.denote) rfl (CtxExpr.wit_finiteH e).2⟩
+  | .boxIn e => ⟨(Ctx.Fin.reach (CtxExpr.fin e)).subset fun y ⟨_, hX⟩ => (by
+        change (e.denote.ref y).isSome
+        rw [(Ctx.boxIn_wit.mp hX).2.2]
+        rfl), Ctx.OnHomes.boxIn (CtxExpr.wit_finiteH e).1 (CtxExpr.wit_finiteH e).2⟩
+  | .diaIn e x => ⟨(Ctx.Fin.reach (CtxExpr.fin e)).subset fun y ⟨_, hX⟩ => (by
+        change (e.denote.ref y).isSome
+        rw [(Ctx.boxIn_wit.mp hX).2.2]
+        rfl), Ctx.OnHomes.diaIn (CtxExpr.wit_finiteH e).1 (CtxExpr.wit_finiteH e).2 x⟩
+  | .optIn e k y => ⟨by
+        change {z | ∃ X, (e.denote.optInK k y).wit z = some X}.Finite
+        rw [Ctx.optInK_wit]; exact (CtxExpr.wit_finiteH e).1,
+      (CtxExpr.wit_finiteH e).2.of_home_eq (Ctx.optInK_home k y)⟩
+  | .witAt e u _ => ⟨((CtxExpr.wit_finiteH e).1.insert (.root (.free u))).subset fun _ ⟨_, hZ⟩ =>
+        (Ctx.addWit_wit hZ).elim (fun h => .inr ⟨_, h⟩) fun h => .inl h.1,
+      Ctx.OnHomes.of_home_eq (Γ := e.denote) rfl (CtxExpr.wit_finiteH e).2⟩
+  | .up e => ⟨Ctx.upFrom_wit_finite (CtxExpr.fin e)
+        ((CtxExpr.wit_finiteH e).2.homeD (Set.finite_empty.subset fun _ ⟨_, h⟩ => (by cases h))),
+      (CtxExpr.wit_finiteH e).2.up⟩
+
+theorem CtxExpr.wit_finite (e : CtxExpr) : {y | ∃ X, e.denote.wit y = some X}.Finite :=
+  (CtxExpr.wit_finiteH e).1
 
 theorem Ctx.Presented.wit_finite (Γ : Ctx) [h : Γ.Presented] :
     {y | ∃ X, Γ.wit y = some X}.Finite :=

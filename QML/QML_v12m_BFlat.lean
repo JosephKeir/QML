@@ -84,31 +84,32 @@ theorem noTopAt_off [ModalSys.NoOpt] {Δ : Ctx} : ModalSys.Opt = true → Δ.NoT
 
 /-- ⭐**Without arrow witnesses a presented context has no witnesses.** -/
 theorem _root_.V12M.CtxExpr.noWit [ModalSys.NoArrowWit] :
-    ∀ (e : CtxExpr) (y : VarSymb) (X : VarType), e.denote.wit y = some X → False
-  | .empty, _, _, h => by cases h
-  | .insertFree e _ _, y, X, h => CtxExpr.noWit e y X h
-  | .boxIn e, y, X, h => by
+    ∀ (e : CtxExpr), e.Fresh → ∀ (y : VarSymb) (X : VarType), e.denote.wit y = some X → False
+  | .empty, _, _, _, h => by cases h
+  | .insertFree e _ _, hf, y, X, h => CtxExpr.noWit e hf.1 y X h
+  | .boxIn e, _, y, X, h => by
       change e.denote.boxIn.wit y = some X at h
       rw [Ctx.boxIn_noWit] at h
       cases h
-  | .diaIn e x, y, X, h => by
+  | .diaIn e x, _, y, X, h => by
       change (e.denote.diaIn x).wit y = some X at h
       rw [Ctx.diaIn_noWit] at h
       cases h
-  | .optIn e k z, y, X, h => by
+  | .optIn e k z, hf, y, X, h => by
       change (e.denote.optInK k z).wit y = some X at h
       rw [Ctx.optInK_wit] at h
-      exact CtxExpr.noWit e y X h
-  | .witAt e u Z, y, X, h => by
+      exact CtxExpr.noWit e hf y X h
+  | .witAt e u Z, hf, y, X, h => by
       change (e.denote.addWit u Z).wit y = some X at h
       rw [show (e.denote.addWit u Z).wit = e.denote.wit from Ctx.addWit_off u Z fun hc => by
         have := ModalSys.NoArrowWit.noArrowWit hc.1
         rw [hc.2] at this; cases this] at h
-      exact CtxExpr.noWit e y X h
+      exact CtxExpr.noWit e hf.1 y X h
+  | .up _, hf, _, _, _ => by up_off hf.2
 
 theorem _root_.V12M.Ctx.Presented.noWit [ModalSys.NoArrowWit] (Γ : Ctx) [h : Γ.Presented] :
     ModalSys.Opt = true → ∀ y X, Γ.wit y = some X → False :=
-  fun _ y X hy => CtxExpr.noWit h.expr y X (by rw [h.denote_eq]; exact hy)
+  fun _ y X hy => CtxExpr.noWit h.expr h.fresh y X (by rw [h.denote_eq]; exact hy)
 
 /-! ## Pairs of substitutions, and pushing them under a view -/
 
@@ -853,6 +854,7 @@ noncomputable def _root_.V12M.CtxExpr.chain : (e : CtxExpr) → e.Fresh → e.Vi
           (pairDia _ ((e.chain h hv.1).2.witness hv.2.choose_spec).choose_spec) inferInstance⟩
   | .optIn _ _ _, _, hv => absurd hv (CtxExpr.views_optIn_false ModalSys.NoOpt.noOpt)
   | .witAt _ _ _, _, hv => absurd hv.2.1 (by rw [ModalSys.NoOpt.noOpt]; decide)
+  | .up _, h, _ => by up_off h.2
 
 /-- ⭐**Completeness for B in every presented context** whose views are at declared
     witnesses. -/

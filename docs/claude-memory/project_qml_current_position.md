@@ -1268,3 +1268,10 @@ x.keep under keepOpt needs collapse 0 ∘ shift 0 = id on terms), then the rest 
   first k homes; sat_mono = corollary, sat_upLocal = k 0); Proof.B_up (Δ ⊢ □χ ⇒ Δ ⊢ ⇑ret χ, χ
   up-local, gated upOn/T,4 off); sound (sat_B_up, retS_witAgree). NEXT 3g (Proof.subst cases for
   the ⇑ rules; derived U3, B_dia, B_box).
+- 2026-11-24: COMMITTED 4900269 (3e+3f). User chose CtxExpr.up for 3g; BUILT (uncommitted, strict
+  green): CtxExpr.up (Fresh includes upOn), Ctx.Presented.up (def), new file HomeSlots (homeD,
+  HomeSlots, Ctx.OnHomes), hereditary freshH_of_bound/slotsH/wit_noneH/finH/noProjLastH/
+  wit_finiteH; FOUND up views not view-fresh -> levelDepth/viewFresh/not_below take upOn = false
+  (defaulted; for review); up_off dismissals in flattening chains, normT, noWit, declOK_witOK,
+  at_none (clean-up list). NEXT 3g proper: Proof.subst up_K/up_bot/up_neg (θ.up, Presented.up),
+  then up_home/B_up commutation lemmas, derived rules.

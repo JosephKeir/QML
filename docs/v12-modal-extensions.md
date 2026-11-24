@@ -23234,3 +23234,25 @@ planned.
   - `Presented` imports only `Symbols`, so `Ctx.HomeSlots` and `SlotsFrom.up` (now in `SubstUp`)
     move upstream.
   - Rough size: 400-800 lines over about 12 files.
+
+**§12.67, `CtxExpr.up` in progress (2026-11-24, uncommitted; user: "commit then start it").**
+* *`CtxExpr.up e`* denotes `e.denote.up`; `freeBound` is `e`'s; `Fresh (up e)` is `e.Fresh` and
+  `upOn = true` (an up view exists only with `⇑` in force); `Views (up e)` asks a home.
+  `Ctx.Presented.up h hU` presents `Γ.up` (a definition, not an instance: it needs `upOn`).
+* *`QML_v12m_HomeSlots`* (new, upstream of `Presented`): `Ctx.homeD`, `Ctx.HomeSlots` and
+  `SlotsFrom.up` moved from `SubstUp`; `Ctx.OnHomes P` (a property at every home above a context)
+  with `of_home_eq`, `boxIn`, `diaIn`, `homeD`, `up`; `RootFresh.upFrom`, `upFrom_wit_none`,
+  `optInK_home`.
+* *Per-constructor properties made hereditary* (the context and `OnHomes`): `freshH_of_bound`,
+  `slotsH`, `wit_noneH` (`Presented`), `finH` and `Fin.upFrom` (`CtxFin`), `noProjLastH`
+  (`CanonWorld`), `wit_finiteH` and `upFrom_wit_finite` (`TCanonCompleteness`).  The old names
+  are their first components.
+* ⚠ **Found: up views are not view-fresh**, so a presentation's depth assignment fails for them
+  (a home entry `x` and the back entry `x.box.up back 0` share a root at two depths, the 3c
+  finding).  `CtxExpr.levelDepth`, `Presented.viewFresh` and `Presented.not_below` therefore take
+  `upOn = false`, defaulted by `upOn_false`; their callers (abstraction, canonical worlds,
+  `Tame`) work where `⇑` is off.  For review: with B and `Opt` on, those callers need
+  `UpFresh`-based versions.
+* *Dismissed with `up_off` through `Fresh`* (scopes where `⇑` is off): the flattening chains
+  (`BFlat`, `GFlat`, `OAFlat`, `OGFlat`), `normT` (`TCanonOpenT`), `noWit` (`BFlat`),
+  `declOK_witOK` (`CanonLeaf`), and `at_none` (`CtxFin`, by `Opt` off).  These take `Fresh` now.

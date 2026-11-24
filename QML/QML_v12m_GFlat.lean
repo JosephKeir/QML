@@ -54,6 +54,7 @@ noncomputable def _root_.V12M.CtxExpr.gchain (hF : ModalSys.Four = true) :
           inferInstance⟩
   | .optIn _ _ _, _, hv => absurd hv (CtxExpr.views_optIn_false ModalSys.NoOpt.noOpt)
   | .witAt _ _ _, _, hv => absurd hv.2.1 (by rw [ModalSys.NoOpt.noOpt]; decide)
+  | .up _, h, _ => by up_off h.2
 
 /-! ## Completeness in every presented context -/
 

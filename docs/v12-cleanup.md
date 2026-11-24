@@ -74,6 +74,11 @@ with `⇑`/B, §12.61-12.62), K5/KD5 and the single-lift flags (`docs/claude-mem
   a hypothesis (`hnp` everywhere, `Ctx.HomesNPL`, and `sat_substG`'s target clause from §12.67 3d)
   only because a `Ctx` is a raw function.  Make it part of what a context is, and drop the
   hypotheses.
+* **`CtxExpr.up`'s `up_off` cases** (§12.67): the flattening chains, `normT`, `noWit`,
+  `declOK_witOK` dismiss an up view through `Fresh` and `upOn_false`; and `CtxExpr.levelDepth`,
+  `Presented.viewFresh`, `Presented.not_below` take `upOn = false` (defaulted).  When B with
+  `Opt` is admitted they need real cases, or `UpFresh`-based versions (up views are not
+  view-fresh).
 * **The public `soundness` wrapper** (§12.66 stage 2c).  It dismisses `soundness_up`'s hypothesis
   on homes (`HomesNPL`, `StackOT`) by `up_triv`.  When B with `Opt` is admitted, callers at
   contexts with homes go through `soundness_up` (at root contexts the hypothesis is trivial), and
