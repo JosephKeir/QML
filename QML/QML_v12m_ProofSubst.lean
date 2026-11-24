@@ -287,9 +287,6 @@ theorem WFF.subst_mono_eq {ι ι₁ : VarSymb → VarSymb} {Γ Γ₁ Δ Δ₁ : 
       (hc₁.restrict hle) (Subst.coh_mono hc hle') hΓ hΔ₁ hs φ).trans
       (WFF.mono_subst hle' θ hθ hc hΓ hΔ hΔ₁ φ).symm)
 
-theorem Ctx.ref_empty (v : VarSymb) : Ctx.empty.ref v = none :=
-  Ctx.ref_none_of_rootFresh (fun _ _ => rfl) v rfl
-
 /-- ⭐Substitution fixes closed formulas: a formula of the empty context, weakened into the source,
     comes out as the same formula weakened into the target. -/
 theorem WFF.subst_mono_empty {ι : VarSymb → VarSymb} {Γ Δ : Ctx} {d : ℕ}

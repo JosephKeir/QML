@@ -353,13 +353,8 @@ theorem Env.upEnvOf_witAgree {Γ Γ' H H' : Ctx} {h : Γ.Le Γ'} (hH : Ctx.HomeI
     change d.backPos _ = d.backPos _
     rw [Env.ref_agree hag x (Ctx.backWit_ref hy).2]
 
-theorem sat_sigma_congr {Δ : Ctx} {d : ℕ} {P Q : (w₀ : M.frame.W) × M.Env Δ w₀} (e : P = Q)
-    (φ : WFF σ Δ d) : M.sat P.2 φ ↔ M.sat Q.2 φ := by
-  subst e
-  rfl
-
 /-- ⭐**`sat_mono`'s `⇑` case**: agreeing environments with agreeing stacks have agreeing `⇑`
-    environments, at the same home world. -/
+    environments, at the same home world, or both an absent home. -/
 theorem sat_up_mono {Γ Γ' : Ctx} (h : Γ.Le Γ') (hU : ModalSys.upOn = true)
     (hh : Γ.home.isSome = true) {d : ℕ} {w : M.frame.W} {env : M.Env Γ w} {env' : M.Env Γ' w}
     (hag : Env.Agree h env env') (hw : ModalSys.Opt = true → Env.WitAgree h env env')
@@ -373,15 +368,21 @@ theorem sat_up_mono {Γ Γ' : Ctx} (h : Γ.Le Γ') (hU : ModalSys.upOn = true)
   rcases Γ' with ⟨ty', wit', wd', ac', _ | H'⟩
   · exact (Ctx.HomeIncl.none_false _ (h.home hU)).elim
   have hH : Ctx.HomeIncl H (some H') := h.home hU
-  have e : env.upPair (env.up hU) = ⟨(env'.up hU).top.w₀, env.upEnvOf
-      ((env'.up hU).top.restrict (Ctx.HomeIncl.some_iff.mp hH).1 (Ctx.HomeIncl.some_iff.mp hH).2.1)
-      (Frame.Stack.restrict (Ctx.HomeIncl.some_iff.mp hH).2.2 (env'.up hU).rest)⟩ := by
-    rw [hu hU]
-    erw [Frame.Stack.restrict_eta hH]
-    exact Env.upPair_push _ _ _
-  refine Iff.trans ?_ (sat_sigma_congr e φ).symm
-  exact ih (Env.upEnvOf_agree hH hag _ _ _)
-    (fun hO => Env.upEnvOf_witAgree hH hag _ _ _) (fun _ => rfl)
+  change M.sat env' (.up hU (h.home_isSome hU hh) (WFF.mono (h.up hU) φ)) ↔ _
+  rw [sat_up, sat_up]
+  change satUpOf (env'.upPair (env'.up hU)) _ ↔ satUpOf (env.upPair (env.up hU)) _
+  rw [hu hU]
+  have key := Frame.Stack.eq_of_view (env'.up hU)
+  rcases hv : (env'.up hU).view with _ | ⟨d, s'⟩
+  · rw [hv] at key
+    change env'.up hU = Frame.Stack.absent at key
+    rw [key, Frame.Stack.restrict_absent, Env.upPair_absent, Env.upPair_absent]
+    exact Iff.rfl
+  · rw [hv] at key
+    change env'.up hU = Frame.Stack.push d s' at key
+    rw [key, Frame.Stack.restrict_push, Env.upPair_push, Env.upPair_push]
+    exact ih (Env.upEnvOf_agree hH hag _ _ _)
+      (fun hO => Env.upEnvOf_witAgree hH hag _ _ _) (fun _ => rfl)
 
 theorem relSat_mono {Γ Γ' : Ctx} {h : Γ.Le Γ'} {w : M.frame.W} {env : M.Env Γ w}
     {env' : M.Env Γ' w} (hag : Env.Agree h env env') :

@@ -1230,3 +1230,29 @@ x.keep under keepOpt needs collapse 0 ∘ shift 0 = id on terms), then the rest 
   up-paths; ret in K.up.boxIn); precedent §12.57 WitPath -> USER: restrict CohL.ty/wit to up-free
   paths (Step.UpFree, plain premise; up_free tactic). BUILT (uncommitted, strict green 60), threaded
   through ~90 files mechanically. NEXT: 3c ι.up (simple now) + Subst.up + WFF.subst ⇑ case.
+- 2026-11-23/24: up-free Coh committed ebe56f4. 3c design (§12.67, user OK'd "go ahead"): ret is a
+  renaming Subst Δ.boxIn -> Δ.up needed already for Subst.up back images (boxtm s ↦ ret s); ι_ret by
+  reachability; side condition Ctx.UpFresh Δ (ViewFresh+DiaFresh along UP-FREE paths; plain ViewFresh
+  fails for up views) carried as a gated Coh field on the target; junk under 4. ORDER 3c-1
+  homeShiftS (+Ok/Coh, upShiftE), 3c-2 UpFresh + retS (+ι_ret, Ok/Coh, backUp, toBackWit), 3c-3
+  Subst.up (+ι.up, Ok/Coh/HomesFit) + WFF.subst ⇑ case.
+- 2026-11-24: 3c BUILT (uncommitted): WFF.subst has a real ⇑ case (junk if level absent, or T/4 on).
+  New files UpFresh (Ctx.UpFresh/UpFreshH), SubstUp (canonIdx, shiftS, upShiftE/W, retIdx, retS,
+  backUp, toBackWit, witOpened, Subst.up, upIdx, ok_up, cohL_up, coh_up, up_data, Ctx.HomeSlots,
+  SlotsFrom.up), SubstF (WFF.subst + single, moved out of Subst; Realise/SubstCongr import it).
+  Decided while building, FOR USER REVIEW (§12.67 '3c built'): HomesFitC ∃ι' per level (+target
+  none asks nothing); shiftS/retS with absent homes (Term.subst keeps Coh; CohL route
+  rejected: breaks ~15 term lemmas' unification); junk under T too; opened home witness read off
+  content (witOpened); WFF.subst gets 3 instance args (HomeSlotsI x2, UpFreshI; low-prio
+  instances via upOn_false; optParams rejected: eta-expand partial apps): HomeSlots x2 (SlotsFrom can't be
+  hereditary: non-uniform param) + target UpFreshH (defaulted under binders/◇⁰/◇⁰ᵀ). NEXT: strict build, then 3d (substEnv stack, sat_subst ⇑).
+- 2026-11-24: user reviewed 3c (no objections; asked for a ⇑ ND example: hand notation ⇑[y ← c]
+  binds back entries, = de Bruijn; recorded nowhere else). 3d: DECIDED (P) partial stacks (user).
+  3d BUILT (uncommitted, docs §12.67 '3d built'): Frame.StackC levels optional (push/absent/view),
+  sat ⇑ via Env.upView + satUpOf/sat_up (false at absent home), StackOT asks presence; substEnv
+  real stack (substVal/substWitF/substData/substStackC, level present iff Ok ∧ NPL classically);
+  new file SemSubstUp (interp_congr_val, UpShiftAgree, entryVal_upShiftE, substWit_upShiftW,
+  entryVal_backUp, substWit_toBackWit, StackGen, substEnv_up_eq, sat_subst_up); sat_substG general
+  (instance args + 4 gated hyps: T/4 off, StackGen target, source HomesNPL, target NPL+HomesNPL),
+  sat_subst = defaulted wrapper (callers unchanged). FOR REVIEW: target NPL needed (shiftS source =
+  target home); StackGen separate from StackOT. NEXT 3e (homeShift, up_home).

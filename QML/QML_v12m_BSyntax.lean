@@ -62,23 +62,6 @@ namespace VarSymb
 
 omit [ModalSys]
 
-theorem ext_append : ∀ (v : VarSymb) (p q : List Step), v.ext (p ++ q) = (v.ext p).ext q
-  | _, [], _ => rfl
-  | v, s :: p, q => ext_append (.step v s) p q
-
-theorem ext_nil (v : VarSymb) : v.ext [] = v := rfl
-
-theorem ext_step (v : VarSymb) (p : List Step) (s : Step) :
-    v.ext (p ++ [s]) = .step (v.ext p) s :=
-  ext_append v p [s]
-
-/-- An address is its root followed by its path. -/
-theorem eq_root_ext : ∀ v : VarSymb, v = (VarSymb.root v.rt).ext v.path
-  | .root _ => rfl
-  | .step v s => by
-      change VarSymb.step v s = (VarSymb.root v.rt).ext (v.path ++ [s])
-      rw [ext_step, ← eq_root_ext v]
-
 theorem reroot_eq : ∀ (u : VarSymb) (r : Root), u.reroot r = (VarSymb.root r).ext u.path
   | .root _, _ => rfl
   | .step u s, r => by

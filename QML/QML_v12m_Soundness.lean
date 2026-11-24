@@ -876,15 +876,28 @@ theorem soundness_up {Γ : Ctx} {Δ : List (WFF σ Γ 0)} {φ : WFF σ Γ 0} (p 
         (ihd M hM env hfin hnp hop hup hΔ)
   | @up_K Γ hU hh Δ φ p ih =>
       intro M hM w env _ _ _ hup hΔ
-      obtain ⟨hnp', hop', hup'⟩ := Env.upEnv_inv env hU hh hup
-      exact ih M hM (env.upEnv hU hh) (fun h => absurd hU (by rw [h]; decide)) hnp' hop' hup'
-        (fun ψ hψ => hΔ _ (List.mem_map.mpr ⟨ψ, hψ, rfl⟩))
+      obtain ⟨P, hP, hnp', hop', hup'⟩ := Env.upView_inv env hU hh hup
+      have hΔ' : ∀ ψ ∈ Δ, M.sat P.2 ψ := fun ψ hψ => by
+        have := hΔ _ (List.mem_map.mpr ⟨ψ, hψ, rfl⟩)
+        rwa [sat_up, hP] at this
+      rw [sat_up, hP]
+      exact ih M hM P.2 (fun h => absurd hU (by rw [h]; decide)) hnp' hop' hup' hΔ'
   | @up_bot Γ Δ hU hh p ih =>
       intro M hM w env hfin hnp hop hup hΔ
-      exact ih M hM env hfin hnp hop hup hΔ
+      have := ih M hM env hfin hnp hop hup hΔ
+      rw [sat_up] at this
+      revert this
+      cases env.upView hU with
+      | some P => exact id
+      | none => exact False.elim
   | @up_neg Γ Δ hU hh φ p ih =>
       intro M hM w env hfin hnp hop hup hΔ
-      exact ih M hM env hfin hnp hop hup hΔ
+      obtain ⟨P, hP, -⟩ := Env.upView_inv env hU hh hup
+      have := ih M hM env hfin hnp hop hup hΔ
+      change ¬ M.sat env (.up hU hh φ) at this
+      rw [sat_up, hP] at this
+      rw [sat_up, hP]
+      exact this
 
 
 /-- ⭐**Soundness** (the form every caller uses).  `⇑`'s hypothesis on homes is dismissed while `⇑`

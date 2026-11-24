@@ -1,4 +1,4 @@
-import QML.QML_v12m_Subst
+import QML.QML_v12m_SubstF
 
 /-!
 # QML v12m — substitution depends only on its entries, up to η

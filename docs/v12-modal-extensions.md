@@ -22988,3 +22988,171 @@ as §12.57 restricted the witness clause to `WitPath`.  Back entries stay `n.up 
   - `Subst.IsRen.ext`/`step` take the up-freeness of their path or step as an autoParam;
   - lemmas in `coh_of`'s `hvis` shape (`cohTy_pull*`) gained the premise.
 * *Next*: `ι.up` and `Subst.up` on it (3c).
+
+**§12.67, 3c: `Subst.up` and `ret` concretely (2026-11-23, after ebe56f4).**
+* *`Subst.up θ`*, with the source's home `H`, the target's `H'`, and present top level `l`:
+  - `v.upShift ↦ (l.ty v).upShiftE`: a renaming along `upShift`, through `Term.subst` with the
+    renaming `Subst` (`ren v.upShift`).  Its `Ok`/`Coh` hold with `ι = upShift` on up-free
+    paths (`upFrom_ref_upShift`, `upFrom_wit_upShift`).
+  - `n.up back 0 ↦ (θ.at n).backUp`: `ren m ↦ ren (m.up back 0)`, and
+    `tm (boxtm s) ↦ tm (ret s)`.
+  - witnesses likewise (`upShiftW`, `toBackWit`);
+  - its homes are the rest of the stack.
+* *`ret`* is then needed already for `Subst.up`, not only for B1.  It is the renaming
+  substitution `Δ.boxIn → Δ.up` (`u.box ↦ ren (u.up back 0)`, witness `y ↦ ren (y.up back 0)`).
+  - Under 4, `Δ.boxIn` has kept items, which `ret` leaves undefined.  B with 4 waits for 5's
+    systems, so the `⇑` case of `WFF.subst` gives junk under 4 as well, recorded.
+* *`ι_ret` (its coherent address map)*: `u.box.ext p ↦ (u.up back 0).ext p` for items, and
+  `y.ext p ↦ (y.up back 0).ext p` for witnesses along `WitPath`, decided by reachability in `Δ`.
+  - The two clauses could meet only if some `y` is reachable in `Δ` while `Δ` declares
+    `y.dia…`.  In real contexts a declared witness content belongs to a parent possible object,
+    which is not reachable in the child.
+  - So `ret`'s coherence takes a well-formedness side condition on `Δ`, in the style of
+    `ViewFresh`, proved for the contexts the views build.
+
+**§12.67, decided (user, 2026-11-23): go ahead with `ret` as a renaming substitution**, `ι_ret`
+decided by reachability, coherence under a well-formedness side condition, junk under 4.
+Details settled while building (2026-11-24):
+* *The side condition is on the target `Δ`*, because `ret` is needed for `Subst.up θ`'s back
+  images over `θ`'s target.  `WFF.subst` builds `Subst.up` inside its `⇑` case, so the condition
+  comes from `Coh`: a gated field "the target is up-fresh", with an `up_triv` default, proved by
+  the core producers.
+* *Its form, `Ctx.UpFresh Δ`*: along **up-free** paths, an address the `□` view shows has no
+  extension reachable in `Δ` (`ViewFresh` restricted to up-free paths), and a reachable possible
+  object's content has no reachable extension (`DiaFresh`, likewise).
+  - Plain `ViewFresh` fails for up views: in `Δ.up` the home entry `w` and the back entry
+    `w.box.up back 0` are both declared, and the second extends the `□`-view address `w.box`.
+    That extension passes an up step, so the up-free form survives.
+  - With it, `ι_ret`'s decomposition (the item or witness prefix whose remaining path is up-free)
+    is unique.
+* *Order*:
+  - 3c-1: `homeShiftS` (the renaming `H' → Δ.upFrom H'`) with `Ok`/`Coh`, and the term and
+    entry transport `upShiftE`;
+  - 3c-2: `UpFresh` with its propagation, and `retS` with `ι_ret`, `Ok`/`Coh`, `backUp`,
+    `toBackWit`;
+  - 3c-3: `Subst.up` with `ι.up`, `Ok`/`Coh`/`HomesFit`, and `WFF.subst`'s `⇑` case.
+
+**§12.67, 3c built (2026-11-24, uncommitted).**  `WFF.subst` has its real `⇑` case.
+* *Files*:
+  - `QML_v12m_UpFresh`: `Ctx.UpFresh`, `Ctx.UpFreshH`, propagation through `boxIn`, `diaIn` and
+    `upFrom`, plus path lemmas (`VarSymb.ext_eq_step_ext`, `lastUp`).
+  - `QML_v12m_SubstUp`: `Subst.canonIdx`, `Subst.shiftS`, `SubE.upShiftE`, `WitE.upShiftW`,
+    `Subst.retIdx`, `Subst.retS`, `SubE.backUp`, `SubE.toBackWit`, `Subst.witOpened`, `Subst.up`,
+    `Subst.upIdx`, with `ok_up`, `cohL_up`, `coh_up`, `up_data`; also `Ctx.HomeSlots` and
+    `Ctx.SlotsFrom.up`.
+  - `QML_v12m_SubstF`: `WFF.subst` and `Subst.single`, moved out of `QML_v12m_Subst`, which now
+    ends at `Rel.subst`.
+* *The `⇑` case*:
+  - `WFF.subst` reads the home level from `(θ.home hU).topD` and substitutes into `⇑`'s view by
+    `θ.up`, with index map `θ.upIdx`.
+  - It gives junk (`⊥`) when the level is absent, or under T or 4.
+  - Found and decided while building; **for review**:
+    1. **Each home level is coherent with its own index map** (`HomesFitC` asks `∃ ι'`).
+       - Why: under `⇑` the home's addresses are shifted (de Bruijn, (D5)), so one map cannot
+         serve every level.
+       - `⇑`'s index map reads the level's own map off its entries (`Subst.canonIdx`, the index
+         the clauses fix at an address's first fixed split). Every coherent map agrees with it
+         (`CohL.canon`), and it is computable.
+       - A target with no home now asks nothing (`ret`'s homes).
+       - Side effect: `coh_under`'s home clause is now real.
+    2. **`shiftS` and `retS` have no home level present** (`SubstStack.absent`), so their
+       homes ask nothing and `Term.subst` keeps taking `Coh`.
+       - Tried first: `Term.subst` on the level's coherence `CohL`. Rejected, because about 15
+         term-level lemmas in other files unify a local `Coh` argument against the unfolded
+         term.
+    3. **Junk under T as well as under 4.**
+       - Under T the identity-content clauses would need collapse to commute with
+         substitution.
+       - Collapse does not treat up steps yet (§12.65 item 5, which already defers KTB).
+       - So `⇑` in substitution covers KB and KDB with `◇⁰` for now.
+    4. **An opened home witness's image is read off its content's image** (`witOpened`).
+       - Then the opened clause one level out holds by construction.
+       - Otherwise it would need term-level weakening/substitution lemmas, which live in files
+         after `WFF.subst`.
+    5. **`WFF.subst` carries `Ctx.HomeSlots`** for the source and the target (no home has a
+       slot from `d`), and, without 4, `Ctx.UpFreshH` for the target (what `ret` needs).
+       - `HomeSlots` is needed for `Γ.up.SlotsFrom d`. It cannot be a field of `SlotsFrom`,
+         whose parameter would recurse non-uniformly; that would mean reworking about 250
+         declarations.
+       - Freshness is not a field of `Coh`, since `Term.subst`'s auxiliary substitutions could
+         not supply it for opened targets.
+       - So they are three instance arguments before the formula (`Ctx.HomeSlotsI`,
+         `Ctx.UpFreshI`). A low-priority instance dismisses them through `upOn_false`, and
+         partial applications of `WFF.subst` keep their type. Trailing `optParam`s were tried
+         first; they eta-expand partial applications (`List.map (WFF.subst …)`) and break
+         rewrites.
+       - `HomeSlots` is propagated in every recursive call. Freshness is propagated through
+         `□`, `◇`, `optVal` and `⇑`, and defaulted under binders, `◇⁰` and `◇⁰ᵀ` (clean-up
+         list).
+* *Next*: 3d, `substEnv`'s stack and `sat_subst`'s `⇑` case.
+
+
+**§12.67, 3d on paper (2026-11-24, against the code; user: "Move on to step 3d").**
+* *What 3d needs.*  `substEnv θ env` (an environment over the source `Γ`) gets a real stack, built
+  level by level from `θ.home` and the target environment's stack (`Stack.subst`).  A present level
+  over a present target level `d'`: the home world `d'.w₀`, the level's substituted objects and
+  witnesses over `d'`'s home environment, and `d'`'s back maps unchanged.  Then `sat_subst`'s `⇑`
+  case: `substEnv (θ.up) (env.upEnv) = (substEnv θ env).upEnv`.
+* ⚠ **An absent level has no stack value.**  `Frame.Env.up` asks for a full stack, and a home's
+  data needs an object for every declaration of the home at its world.  At an absent level (B1's
+  `ret`: the source home is the view's own world `v`, which nothing at the target's world names)
+  there is no world and no objects to give; domains may be empty, so no junk value exists either.
+* *Options*:
+  - **(P) Partial stacks.**  A level of an environment's stack may be absent, and then every level
+    above it is too (the rest of the stack sits at the level's world, so it cannot outlive it).
+    `⇑φ` at an absent level is false, as `WFF.subst`'s `⊥` there.  This is the precedent of
+    `◇⁰` with an absent witness: `WitE.absent` reads as `Part.none`, `WFF.subst` gives `⊥`, and
+    `sat_subst` shows both false.  Soundness asks every level present (`StackOT`), so `up_neg`
+    ("there is one home") stays sound.  `sat_subst` then needs no up-locality hypothesis; B1
+    (3f) needs a stack-independence lemma for up-local formulas instead.
+  - **(F) A fallback stack** passed to `substEnv` for the absent levels.  It fails below a present
+    level: the levels under it sit at the target's home world, which the fallback cannot be indexed
+    by without a family over worlds threaded through every view.
+* **Recommended: (P).**  Edits: `Frame.StackC` (levels optional), `push`/`top`/`rest` (presence),
+  `sat`'s `⇑` clause, `sat_up_mono`, `StackOT` (presence), `Env.restrict`, soundness's `up_K`,
+  `up_neg`.  About 200-400 lines, all in the stage-2 files.
+* *`sat_subst`'s `⇑` case also needs*, as gated hypotheses defaulted while `⇑` is off:
+  - the target environment's stack **genuine** (`HomeGenuine` at every level): a back entry's
+    image `ret s` for `boxtm s` is read at home through the target's back maps, and agrees with
+    `d'.back` of the necessary object only when `d'.back` is the reading along an arrow;
+  - the source's homes declare no projection last (`Ctx.HomesNPL`, already soundness's), so a
+    level's substituted environment is defined (the level is present when it is `Ok` and `NPL`,
+    decided classically);
+  - T and 4 off (`WFF.subst`'s junk there, 3c decision 3).
+* *Then* `substEnv_box`, `substEnv_dia` and the copying lemmas (`under`, `optIn`, `optVal`,
+  `optInT`) get their stack components for real, replacing the `upOn_false` defaults.
+
+**§12.67, decided (user, 2026-11-24): (P), partial stacks.**
+
+**§12.67, 3d built (2026-11-24, uncommitted).**  `sat_subst` has its real `⇑` case.
+* *(P) partial stacks* (`Env`, `Interp`, `SemLemmas`, `SemUp`, `Soundness`):
+  - `Frame.StackC`'s levels are optional; the API is `Frame.Stack.push`, `absent`, `view`
+    (`eq_of_view`: every stack is absent or a push), with `restrict_absent`;
+  - `⇑`'s clause reads `Env.upView : Option (world × environment)` and is false at an absent home
+    (`Model.satUpOf`, the equation `sat_up`);
+  - `StackOT` asks every level present (`stackOT_top` gives the push), so soundness's `up_K`,
+    `up_bot`, `up_neg` go through `Env.upView_inv` (the home is present under the invariants).
+* *`substEnv`'s stack* (`SemSubst`): `substVal`, `substWitF`, `substData` (a level's data over
+  the target's level: its world, the level's substituted objects and witnesses in the home
+  environment, the target's back maps), `substStackC`/`substStack` (present where the level and
+  the target's level are, and the level is `Ok` with no projection last, decided classically, so
+  `substEnv` keeps its signature).  `substEnv_box`, `substEnv_dia` and the copying lemmas
+  (`under`, `optIn`, `optVal`, `optInT`) have real stack components (`substEnv_box_up`).
+* *`QML_v12m_SemSubstUp`* (new): values depend only on objects (`interp_congr_val`); one level
+  out (`UpShiftAgree`, `interp_shiftS`, `entryVal_upShiftE`, `substWit_upShiftW`); B's back
+  images in a genuine home (`retS_agree`, `entryVal_backUp`, `substWit_toBackWit`); `StackGen`;
+  the environment equation `substEnv_up_eq`; `sat_subst_up`.  Moved there (upstream of
+  `SatSubst`): `Ctx.HomesNPL` and its lemmas, the `NoProjLast` lemmas, `part_get_eq`,
+  `HomeGenuine`, `Env.upEnvOf_ref_upShift`; `HomeData.toEnv` moved to `Env`.
+* *`sat_substG`*, the general lemma: `WFF.subst`'s instance arguments, and four gated
+  hypotheses: T and 4 off; the target's present homes genuine (`StackGen`); the source's homes,
+  and the target with its homes, declare no projection last.  `sat_subst` is the old signature
+  with them defaulted, so no caller changed.
+* *Found while building, for review*:
+  1. **The target must declare no projection last, with its homes.**  A home entry one level
+     out (`shiftS`) is read through the substitution lemma, whose source is the target's home,
+     and that needs it.  Soundness already carries this for its context (`NoProjLast`,
+     `HomesNPL`).
+  2. **Genuineness is asked only at present levels** (`StackGen`, apart from `StackOT`):
+     `sat_subst`'s target environments can have absent levels (`substEnv` of `ret`).
+* *Next*: 3e, `homeShift` and the rule U2 (`up_home`).

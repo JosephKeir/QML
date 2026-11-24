@@ -54,18 +54,20 @@ structure Frame.HomeData {σ : Signature} (F : Frame.{u, v} σ) (H : Ctx) (w : F
   back : ∀ {A : VarType}, F.Dom (.VTypeBox A) w → F.Dom A w₀
   backPos : ∀ {X : VarType}, F.Dom (.VTypeDia X) w → Part (F.Dom X w₀)
 
-/-- ⭐**The stack of homes above a home `H`** (`⇑`, docs §12.65): `H`'s data, then its own home's
-    stack.  Structural recursion on `H`, reaching its home through `some`, so it unfolds by
-    definition on a known context. -/
+/-- ⭐**The stack of homes above a home `H`** (`⇑`, docs §12.65, §12.67): `H`'s data, then its own
+    home's stack, or **absent** (`none`) where the home is not reachable (a substitution's absent
+    level, B1's `ret`).  An absent level has no world, so the levels above it are absent too.
+    Structural recursion on `H`, reaching its home through `some`, so it unfolds by definition on a
+    known context. -/
 def Frame.StackC {σ : Signature} (F : Frame.{u, v} σ) : (H : Ctx) → F.W → Type u
-  | ⟨ty, wit, wd, ac, none⟩, w => (_ : F.HomeData ⟨ty, wit, wd, ac, none⟩ w) × PUnit
+  | ⟨ty, wit, wd, ac, none⟩, w => Option ((_ : F.HomeData ⟨ty, wit, wd, ac, none⟩ w) × PUnit)
   | ⟨ty, wit, wd, ac, some H'⟩, w =>
-      (d : F.HomeData ⟨ty, wit, wd, ac, some H'⟩ w) × Frame.StackC F H' d.w₀
+      Option ((d : F.HomeData ⟨ty, wit, wd, ac, some H'⟩ w) × Frame.StackC F H' d.w₀)
 termination_by structural H => H
 
 /-- ⭐**The stack of homes** (`⇑`, docs §12.65): for a context entered from a home, that home's data
-    and the home's own stack.  Indexed by the home, so it passes through every home-copying
-    operation.  Used through `push`, `top`, `rest`. -/
+    and the home's own stack, or absent.  Indexed by the home, so it passes through every
+    home-copying operation.  Used through `push`, `absent` and `view`. -/
 def Frame.Stack {σ : Signature} (F : Frame.{u, v} σ) : Option Ctx → F.W → Type u
   | none, _ => PUnit
   | some H, w => F.StackC H w
@@ -77,19 +79,34 @@ variable {σ : Signature} {F : Frame.{u, v} σ}
 /-- Push a home onto the stack. -/
 def push {H : Ctx} {w : F.W} (d : F.HomeData H w) (s : F.Stack H.home d.w₀) :
     F.Stack (some H) w := by
-  rcases H with ⟨_, _, _, _, _ | _⟩ <;> exact Sigma.mk d s
+  rcases H with ⟨_, _, _, _, _ | _⟩ <;> exact some (Sigma.mk d s)
 
-/-- The top home's data. -/
-def top {H : Ctx} {w : F.W} (s : F.Stack (some H) w) : F.HomeData H w := by
-  rcases H with ⟨_, _, _, _, _ | _⟩ <;> exact Sigma.fst s
+/-- An absent home: not reachable from here. -/
+def absent {H : Ctx} {w : F.W} : F.Stack (some H) w := by
+  rcases H with ⟨_, _, _, _, _ | _⟩ <;> exact none
 
-/-- The rest of the stack: the top home's own stack. -/
-def rest {H : Ctx} {w : F.W} (s : F.Stack (some H) w) : F.Stack H.home s.top.w₀ := by
-  rcases H with ⟨_, _, _, _, _ | _⟩ <;> exact Sigma.snd s
+/-- The top home's data and the rest of the stack, where the top is present. -/
+def view {H : Ctx} {w : F.W} (s : F.Stack (some H) w) :
+    Option ((d : F.HomeData H w) × F.Stack H.home d.w₀) := by
+  rcases H with ⟨_, _, _, _, _ | _⟩ <;> exact s
 
-@[simp] theorem top_push {H : Ctx} {w : F.W} (d : F.HomeData H w) (s : F.Stack H.home d.w₀) :
-    (push d s).top = d := by
+@[simp] theorem view_push {H : Ctx} {w : F.W} (d : F.HomeData H w) (s : F.Stack H.home d.w₀) :
+    (push d s).view = some ⟨d, s⟩ := by
   rcases H with ⟨_, _, _, _, _ | _⟩ <;> rfl
+
+@[simp] theorem view_absent {H : Ctx} {w : F.W} : (absent : F.Stack (some H) w).view = none := by
+  rcases H with ⟨_, _, _, _, _ | _⟩ <;> rfl
+
+/-- Every stack above a home is absent or a push. -/
+theorem eq_of_view {H : Ctx} {w : F.W} (s : F.Stack (some H) w) :
+    match s.view with
+    | none => s = absent
+    | some P => s = push P.1 P.2 := by
+  rcases H with ⟨_, _, _, _, _ | _⟩ <;> rcases s with _ | ⟨_, _⟩ <;> rfl
+
+theorem view_inj {H : Ctx} {w : F.W} {s s' : F.Stack (some H) w} (h : s.view = s'.view) :
+    s = s' := by
+  rcases H with ⟨_, _, _, _, _ | _⟩ <;> exact h
 
 end Frame.Stack
 
@@ -104,15 +121,20 @@ def Frame.HomeData.restrict {σ : Signature} {F : Frame.{u, v} σ} {H H' : Ctx} 
   back := d.back
   backPos := d.backPos
 
-/-- A stack above a home restricted to a smaller home, level by level (`Ctx.HomeIncl`). -/
+/-- A stack above a home restricted to a smaller home, level by level (`Ctx.HomeIncl`); an absent
+    level stays absent. -/
 def Frame.StackC.restrict {σ : Signature} {F : Frame.{u, v} σ} :
     (H H' : Ctx) → Ctx.HomeIncl H (some H') → {w : F.W} → F.StackC H' w → F.StackC H w
   | ⟨_, _, _, _, none⟩, ⟨_, _, _, _, _⟩, h, _, s =>
-      Sigma.mk ((Frame.Stack.top (H := ⟨_, _, _, _, _⟩) s).restrict h.1 h.2.1) PUnit.unit
+      match (Frame.Stack.view (H := ⟨_, _, _, _, _⟩) s) with
+      | none => none
+      | some P => some (Sigma.mk (P.1.restrict h.1 h.2.1) PUnit.unit)
   | ⟨_, _, _, _, some _⟩, ⟨_, _, _, _, none⟩, h, _, _ => (Ctx.HomeIncl.none_false _ h.2.2).elim
   | ⟨_, _, _, _, some H₀⟩, ⟨_, _, _, _, some H₁⟩, h, _, s =>
-      Sigma.mk ((Sigma.fst s).restrict h.1 h.2.1)
-        (Frame.StackC.restrict H₀ H₁ h.2.2 (Sigma.snd s))
+      match s with
+      | none => none
+      | some P =>
+          some (Sigma.mk (P.1.restrict h.1 h.2.1) (Frame.StackC.restrict H₀ H₁ h.2.2 P.2))
 termination_by structural H => H
 
 /-- ⭐**A stack restricted along included homes** (`Ctx.HomeRel`, level by level): what weakening
@@ -124,19 +146,6 @@ def Frame.Stack.restrict {σ : Signature} {F : Frame.{u, v} σ} :
   | some _, none, h, _, _ => (Ctx.HomeIncl.none_false _ h).elim
   | some H, some H', h, _, s => Frame.StackC.restrict H H' h s
 
-/-- A restricted stack is the top restricted, pushed on the rest restricted. -/
-theorem Frame.Stack.restrict_eta {σ : Signature} {F : Frame.{u, v} σ} {H H' : Ctx}
-    (hH : Ctx.HomeIncl H (some H')) {w : F.W} (s : F.Stack (some H') w) :
-    Frame.Stack.restrict (o := some H) (o' := some H') hH s =
-      Frame.Stack.push (s.top.restrict (Ctx.HomeIncl.some_iff.mp hH).1
-        (Ctx.HomeIncl.some_iff.mp hH).2.1)
-        (Frame.Stack.restrict (Ctx.HomeIncl.some_iff.mp hH).2.2 s.rest) := by
-  rcases H with ⟨_, _, _, _, _ | H₀⟩ <;> rcases H' with ⟨_, _, _, _, _ | H₁⟩
-  · rfl
-  · rfl
-  · exact (Ctx.HomeIncl.none_false _ hH.2.2).elim
-  · rfl
-
 /-- Restricting a pushed stack restricts the pushed data and the rest. -/
 theorem Frame.Stack.restrict_push {σ : Signature} {F : Frame.{u, v} σ} {H H' : Ctx}
     (hH : Ctx.HomeIncl H (some H')) {w : F.W} (d : F.HomeData H' w) (s : F.Stack H'.home d.w₀) :
@@ -144,6 +153,17 @@ theorem Frame.Stack.restrict_push {σ : Signature} {F : Frame.{u, v} σ} {H H' :
       Frame.Stack.push (d.restrict (Ctx.HomeIncl.some_iff.mp hH).1
         (Ctx.HomeIncl.some_iff.mp hH).2.1)
         (Frame.Stack.restrict (Ctx.HomeIncl.some_iff.mp hH).2.2 s) := by
+  rcases H with ⟨_, _, _, _, _ | H₀⟩ <;> rcases H' with ⟨_, _, _, _, _ | H₁⟩
+  · rfl
+  · rfl
+  · exact (Ctx.HomeIncl.none_false _ hH.2.2).elim
+  · rfl
+
+/-- Restricting an absent level leaves it absent. -/
+theorem Frame.Stack.restrict_absent {σ : Signature} {F : Frame.{u, v} σ} {H H' : Ctx}
+    (hH : Ctx.HomeIncl H (some H')) {w : F.W} :
+    Frame.Stack.restrict (o := some H) (o' := some H') hH (Frame.Stack.absent (w := w)) =
+      Frame.Stack.absent := by
   rcases H with ⟨_, _, _, _, _ | H₀⟩ <;> rcases H' with ⟨_, _, _, _, _ | H₁⟩
   · rfl
   · rfl
@@ -194,6 +214,14 @@ def Frame.Env.ofVal {σ : Signature} {F : Frame.{u, v} σ} {Γ : Ctx} {w : F.W}
     split
     · exact ⟨trivial, rfl⟩
     · contradiction
+
+/-- A home's data with the rest of the stack, as an environment of the home. -/
+def Frame.HomeData.toEnv {σ : Signature} {F : Frame.{u, v} σ} {H : Ctx} {w : F.W}
+    (d : F.HomeData H w) (s : F.Stack H.home d.w₀) : F.Env H d.w₀ where
+  val := d.val
+  wit := d.wit
+  opened := d.opened
+  up _ := s
 
 namespace Model
 
@@ -520,34 +548,34 @@ theorem Env.upEnvOf_val {Γ H : Ctx} {w : M.frame.W} (env : M.Env Γ w) (d : M.f
 theorem Env.upEnvOf_wit {Γ H : Ctx} {w : M.frame.W} (env : M.Env Γ w) (d : M.frame.HomeData H w)
     (s : M.frame.Stack H.home d.w₀) : (env.upEnvOf d s).wit = env.upWit d := rfl
 
-/-- `⇑`'s home world and environment off a stack above `H`. -/
+/-- `⇑`'s home world and environment off a stack above `H`: none where the top is absent. -/
 def Env.upPair {Γ H : Ctx} {w : M.frame.W} (env : M.Env Γ w) (s : M.frame.Stack (some H) w) :
-    (w₀ : M.frame.W) × M.Env (Γ.upFrom H) w₀ :=
-  ⟨s.top.w₀, env.upEnvOf s.top s.rest⟩
+    Option ((w₀ : M.frame.W) × M.Env (Γ.upFrom H) w₀) :=
+  s.view.map fun P => ⟨P.1.w₀, env.upEnvOf P.1 P.2⟩
 
 theorem Env.upPair_push {Γ H : Ctx} {w : M.frame.W} (env : M.Env Γ w) (d : M.frame.HomeData H w)
     (s : M.frame.Stack H.home d.w₀) :
-    env.upPair (Frame.Stack.push d s) = ⟨d.w₀, env.upEnvOf d s⟩ := by
-  rcases H with ⟨_, _, _, _, _ | _⟩ <;> rfl
+    env.upPair (Frame.Stack.push d s) = some ⟨d.w₀, env.upEnvOf d s⟩ := by
+  rw [Env.upPair, Frame.Stack.view_push]
+  rfl
+
+theorem Env.upPair_absent {Γ H : Ctx} {w : M.frame.W} (env : M.Env Γ w) :
+    env.upPair (Frame.Stack.absent (H := H)) = none := by
+  rw [Env.upPair, Frame.Stack.view_absent]
+  rfl
 
 /-- `⇑`'s home world and environment, read off the stack. -/
 def Env.upAt {Γ : Ctx} {w : M.frame.W} (env : M.Env Γ w) (hU : ModalSys.upOn = true) :
-    (o : Option Ctx) → Γ.home = o → o.isSome = true →
-      (w₀ : M.frame.W) × M.Env (Γ.upFrom (o.getD Ctx.empty)) w₀
-  | none, _, h => absurd h (by simp)
-  | some H, ho, _ =>
-      let s : M.frame.Stack (some H) w := ho ▸ env.up hU
-      ⟨s.top.w₀, env.upEnvOf s.top s.rest⟩
+    (o : Option Ctx) → Γ.home = o →
+      Option ((w₀ : M.frame.W) × M.Env (Γ.upFrom (o.getD Ctx.empty)) w₀)
+  | none, _ => none
+  | some _, ho => env.upPair (ho ▸ env.up hU)
 
-/-- ⭐**`⇑`'s home world**: where the context was entered from. -/
-def Env.upWorld {Γ : Ctx} {w : M.frame.W} (env : M.Env Γ w) (hU : ModalSys.upOn = true)
-    (hh : Γ.home.isSome = true) : M.frame.W :=
-  (env.upAt hU Γ.home rfl hh).1
-
-/-- ⭐**`⇑`'s environment** (`Env.upEnvOf` at the stack's top). -/
-def Env.upEnv {Γ : Ctx} {w : M.frame.W} (env : M.Env Γ w) (hU : ModalSys.upOn = true)
-    (hh : Γ.home.isSome = true) : M.Env Γ.up (env.upWorld hU hh) :=
-  (env.upAt hU Γ.home rfl hh).2
+/-- ⭐**`⇑`'s home world and environment** (`Env.upEnvOf` at the stack's top): none where the
+    home is absent (docs §12.67, partial stacks). -/
+def Env.upView {Γ : Ctx} {w : M.frame.W} (env : M.Env Γ w) (hU : ModalSys.upOn = true) :
+    Option ((w₀ : M.frame.W) × M.Env Γ.up w₀) :=
+  env.upAt hU Γ.home rfl
 
 end Model
 

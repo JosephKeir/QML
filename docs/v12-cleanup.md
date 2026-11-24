@@ -46,10 +46,33 @@ with `⇑`/B, §12.61-12.62), K5/KD5 and the single-lift flags (`docs/claude-mem
   Constructions that build an environment or substitution from scratch (`Env.empty`,
   `Subst.single`, the function coercion and the like) rely on that default.  At stage 3 they get
   real stacks (the identity substitution's homes), and the defaults go with `upOn_false`.
-* **`Coh`'s home clause defaulted by `up_triv`** (§12.67 3b).  This covers `coh_under`,
-  `Coh.restrict`, `coh_mono`, `coh_single`, `LeibnizQuant`'s `idRen` coherence, and the scratch
-  substitutions of the `Opt`-off and canonical-model files.  Stage 3c makes the core ones real.
-  The rest go when `upOn_false` goes.
+* **`Coh`'s home clause defaulted by `up_triv`** (§12.67 3b).  This covers `Coh.restrict`,
+  `coh_mono`, `coh_single`, `LeibnizQuant`'s `idRen` coherence, and the scratch substitutions of
+  the `Opt`-off and canonical-model files.  Stage 3c made the core ones real (`coh_box`, `coh_dia`,
+  `coh_under`, `coh_optIn`, `coh_optVal`, `coh_optInT`, `Subst.coh_up`, and `shiftS`/`retS`
+  with no level present).  The rest go when
+  `upOn_false` goes.
+* **`WFF.subst`'s instance arguments** (§12.67 3c): `Ctx.HomeSlotsI` twice and the target's
+  `Ctx.UpFreshI`, with low-priority instances through `upOn_false` (`HomeSlotsI.off`,
+  `UpFreshI.off`).  Every caller outside `WFF.subst` uses the defaults,
+  and inside it freshness is defaulted under binders, `◇⁰` and `◇⁰ᵀ` (the target gains a root or a
+  witness content, so `Ctx.UpFresh` needs root and witness clauses there; a presented target is
+  up-fresh by `LevelDepth`).  When `upOn_false` goes they
+  pass real proofs (a root context has no home, so it is trivial there).  `Ctx.SlotsFrom.mono'` is
+  the plain monotonicity, named apart from a hereditary one that `SlotsFrom` cannot carry.
+* **The public `sat_subst` wrapper** (§12.67 3d).  It dismisses `sat_substG`'s `⇑` hypotheses by
+  `up_triv` (T and 4 off, the target stack genuine at present levels, source homes and target
+  with its homes declaring no projection last), and its instance arguments are `WFF.subst`'s
+  defaults.  Every caller outside `SatSubst` uses it.  When `upOn_false` goes, callers at contexts
+  with homes go through `sat_substG` (soundness carries the hypotheses as invariants: `StackOT`
+  implies `StackGen`, `HomesNPL`).  Also: the `Env.ext'`/`Env.ext_val` stack defaults in the
+  files that build substituted environments outside `SemSubst`/`SatSubst` (`BFlat` and the like).
+* **`Ctx.NoProjLast` as a structural invariant** (user, 2026-11-24).  No context that arises
+  declares an address ending in a projection (`fst`, `snd`, `here`): presented contexts declare
+  roots, and the views declare `n.box`, `n.keep`, `x.dia`, `x.at`, back entries.  It is carried as
+  a hypothesis (`hnp` everywhere, `Ctx.HomesNPL`, and `sat_substG`'s target clause from §12.67 3d)
+  only because a `Ctx` is a raw function.  Make it part of what a context is, and drop the
+  hypotheses.
 * **The public `soundness` wrapper** (§12.66 stage 2c).  It dismisses `soundness_up`'s hypothesis
   on homes (`HomesNPL`, `StackOT`) by `up_triv`.  When B with `Opt` is admitted, callers at
   contexts with homes go through `soundness_up` (at root contexts the hypothesis is trivial), and
@@ -100,6 +123,10 @@ with `⇑`/B, §12.61-12.62), K5/KD5 and the single-lift flags (`docs/claude-mem
 * OGFlat's generic renaming lemmas (`rePre`, `atItem`, `boxView_ref`, `Chain.append`, …) belong
   in a file of their own (§12.57).
 * `kTheta`/`ret_K` are the `[]` instances of `kThetaC`/`ret_KC`; fold them in (§11.21).
+* Path lemmas on `VarSymb` (§12.67 3c): `ext_append`, `ext_nil`, `ext_step`, `eq_root_ext` moved
+  from BSyntax to UpFresh, where the rest go: CanonLeaf's `ext_append_ext`, GView's
+  `ext_append_step`/`eq_root_ext`/`ext_ext`, Realise's `ext_snoc`.  CanonInd's `eq_of_rt_path` and
+  ProofSubst's `Ctx.ref_empty` were deleted as duplicates (now upstream).
 * Names with `ctxOf` that now speak of `ctxOfE` (`levels_boxIn_ctxOf`, `ctxOf_fin`, `ctxOf_step`,
   …): rename them (§12.57 step 3).
 

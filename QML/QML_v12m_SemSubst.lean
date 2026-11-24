@@ -673,20 +673,109 @@ theorem substWit_of {Δ : Ctx} {w : M.frame.W} (env : M.Env Δ w) {e : WitE σ �
     (h : e.OkW X) : substWit env e X = witVal env e h :=
   dif_pos h
 
-/-- The environment a substitution induces on its source: its witnesses are the witness
-    entries' values, an opened one read off its content (so that it respects its opened
-    witnesses; under coherence the two agree, `substEnv_wit`). -/
-noncomputable def substEnv {Γ Δ : Ctx} {w : M.frame.W} (θ : Subst σ Δ) (hθ : Subst.Ok Γ θ)
-    (hnp : Γ.NoProjLast) (env : M.Env Δ w) : M.Env Γ w where
-  val v T hv := entryVal env (θ v) (hθ v T (hnp v T hv) hv)
-  wit y X _ :=
+/-- The objects a substitution induces on its source. -/
+def substVal {Γ Δ : Ctx} {w : M.frame.W} (θ : Subst σ Δ) (hθ : Subst.Ok Γ θ)
+    (hnp : Γ.NoProjLast) (env : M.Env Δ w) : ∀ v T, Γ v = some T → M.frame.Dom T w :=
+  fun v T hv => entryVal env (θ v) (hθ v T (hnp v T hv) hv)
+
+/-- The witnesses a substitution induces on its source: the witness entries' values, an opened
+    one read off its content (so that they respect the opened witnesses; under coherence the two
+    agree, `substEnv_wit`). -/
+noncomputable def substWitF {Γ Δ : Ctx} {w : M.frame.W} (θ : Subst σ Δ) (hθ : Subst.Ok Γ θ)
+    (env : M.Env Δ w) : ∀ y X, Γ.wit y = some X → Part (M.frame.Dom X w) :=
+  fun y X _ =>
     if hv : Γ (.step y .dia) = some X then
       Part.some (entryVal env (θ (.step y .dia)) (hθ _ X rfl hv))
     else substWit env (θ.wit y) X
-  opened z Z _ hv := by
-    split
-    · exact ⟨trivial, rfl⟩
-    · contradiction
+
+theorem substWitF_opened {Γ Δ : Ctx} {w : M.frame.W} (θ : Subst σ Δ) (hθ : Subst.Ok Γ θ)
+    (hnp : Γ.NoProjLast) (env : M.Env Δ w) :
+    ∀ z Z (hz : Γ.wit z = some Z) (hv : Γ (.step z .dia) = some Z),
+      ∃ hd : (substWitF θ hθ env z Z hz).Dom,
+        substVal θ hθ hnp env (.step z .dia) Z hv = (substWitF θ hθ env z Z hz).get hd := by
+  intro z Z _ hv
+  unfold substWitF
+  split
+  · exact ⟨trivial, rfl⟩
+  · contradiction
+
+/-- ⭐**A home level's substituted data** (docs §12.67, 3d): at the target level's home world,
+    the level's objects and witnesses read in the target's home environment, and the target's
+    back maps (B's readings along the way home do not depend on the context). -/
+noncomputable def substData {G H' : Ctx} {w : M.frame.W} (θ : Subst σ H') (hθ : Subst.Ok G θ)
+    (hnp : G.NoProjLast) (d' : M.frame.HomeData H' w) (s' : M.frame.Stack H'.home d'.w₀) :
+    M.frame.HomeData G w where
+  w₀ := d'.w₀
+  val := substVal θ hθ hnp (d'.toEnv s')
+  wit := substWitF θ hθ (d'.toEnv s')
+  opened := substWitF_opened θ hθ hnp (d'.toEnv s')
+  back := d'.back
+  backPos := d'.backPos
+
+open Classical in
+/-- ⭐**A substitution's homes on the target's stack** (docs §12.67, 3d), above the source's home
+    `G`: where the substitution's level and the target's level are both present, and the level fits
+    `G` (`Ok`, no projection last; decided classically), the level's substituted data on the
+    rest; otherwise absent (and so everything above). -/
+noncomputable def substStackC : (G : Ctx) → {o : Option Ctx} → SubstStack σ o → {w : M.frame.W} →
+    M.frame.Stack o w → M.frame.Stack (some G) w
+  | ⟨_, _, _, _, _⟩, none, _, _, _ => Frame.Stack.absent
+  | ⟨ty, wit, wd, ac, none⟩, some _, st, _, s =>
+      match st.top, s.view with
+      | some l, some P =>
+          if h : Subst.Ok ⟨ty, wit, wd, ac, none⟩ (st.toSubst l) ∧
+              Ctx.NoProjLast ⟨ty, wit, wd, ac, none⟩ then
+            Frame.Stack.push (substData (st.toSubst l) h.1 h.2 P.1 P.2) PUnit.unit
+          else Frame.Stack.absent
+      | _, _ => Frame.Stack.absent
+  | ⟨ty, wit, wd, ac, some G₀⟩, some _, st, _, s =>
+      match st.top, s.view with
+      | some l, some P =>
+          if h : Subst.Ok ⟨ty, wit, wd, ac, some G₀⟩ (st.toSubst l) ∧
+              Ctx.NoProjLast ⟨ty, wit, wd, ac, some G₀⟩ then
+            Frame.Stack.push (substData (st.toSubst l) h.1 h.2 P.1 P.2)
+              (substStackC G₀ st.rest P.2)
+          else Frame.Stack.absent
+      | _, _ => Frame.Stack.absent
+termination_by structural G => G
+
+/-- ⭐**A substitution's homes on the target's stack**, for the source's homes `o`. -/
+noncomputable def substStack : (o : Option Ctx) → {o' : Option Ctx} → SubstStack σ o' →
+    {w : M.frame.W} → M.frame.Stack o' w → M.frame.Stack o w
+  | none, _, _, _, _ => PUnit.unit
+  | some G, _, st, _, s => substStackC G st s
+
+/-- The environment a substitution induces on its source: its objects and witnesses
+    (`substVal`, `substWitF`), and, with `⇑` in force, its homes on the target's stack
+    (`substStack`). -/
+noncomputable def substEnv {Γ Δ : Ctx} {w : M.frame.W} (θ : Subst σ Δ) (hθ : Subst.Ok Γ θ)
+    (hnp : Γ.NoProjLast) (env : M.Env Δ w) : M.Env Γ w where
+  val := substVal θ hθ hnp env
+  wit := substWitF θ hθ env
+  opened := substWitF_opened θ hθ hnp env
+  up hU := substStack Γ.home (θ.home hU) (env.up hU)
+
+theorem substStackC_push (G : Ctx) {H' : Ctx} (l : SubstLevel σ H') (st : SubstStack σ H'.home)
+    {w : M.frame.W} (d' : M.frame.HomeData H' w) (s' : M.frame.Stack H'.home d'.w₀)
+    (h : Subst.Ok G ((SubstStack.push (some l) st).toSubst l) ∧ G.NoProjLast) :
+    substStackC G (SubstStack.push (some l) st) (Frame.Stack.push d' s') =
+      Frame.Stack.push (substData _ h.1 h.2 d' s') (substStack G.home st s') := by
+  rcases G with ⟨ty, wit, wd, ac, _ | G₀⟩ <;> rcases H' with ⟨_, _, _, _, _ | _⟩ <;>
+    simp only [substStackC, SubstStack.top_push, Frame.Stack.view_push, dif_pos h] <;> rfl
+
+theorem substStackC_absentL (G : Ctx) {H' : Ctx} (st : SubstStack σ (some H')) {w : M.frame.W}
+    (s : M.frame.Stack (some H') w) (h : st.top = none) :
+    substStackC G st s = Frame.Stack.absent := by
+  rcases G with ⟨ty, wit, wd, ac, _ | G₀⟩ <;> simp only [substStackC, h]
+
+theorem substStackC_absentR (G : Ctx) {H' : Ctx} (st : SubstStack σ (some H')) {w : M.frame.W} :
+    substStackC G st (Frame.Stack.absent : M.frame.Stack (some H') w) = Frame.Stack.absent := by
+  rcases G with ⟨ty, wit, wd, ac, _ | G₀⟩ <;> simp only [substStackC, Frame.Stack.view_absent] <;>
+    split <;> first | rfl | simp_all
+
+theorem substStackC_none (G : Ctx) {st : SubstStack σ none} {w : M.frame.W}
+    {s : M.frame.Stack none w} : substStackC G st s = Frame.Stack.absent := by
+  rcases G with ⟨ty, wit, wd, ac, _ | G₀⟩ <;> rfl
 
 theorem substEnv_val {Γ Δ : Ctx} {w : M.frame.W} (θ : Subst σ Δ) (hθ : Subst.Ok Γ θ)
     (hnp : Γ.NoProjLast) (env : M.Env Δ w) (v : VarSymb) (T : VarType) (hv : Γ v = some T) :
@@ -1045,11 +1134,25 @@ theorem witVal_toWit {Δ : Ctx} {w : M.frame.W} (env : M.Env Δ w) (w' : M.frame
   | .tm (.boxtm _), _, he => nomatch he
   | .hide, _, he => False.elim he
 
+/-- Into a `□`, the substituted stack is the substituted environment's, pushed. -/
+theorem substEnv_box_up {Γ Δ : Ctx} {w : M.frame.W} (θ : Subst σ Δ) (hθ : Subst.Ok Γ θ)
+    (hnp : Γ.NoProjLast) (env : M.Env Δ w) (w' : M.frame.Acc w) (hU : ModalSys.upOn = true) :
+    (substEnv θ.box (Subst.ok_box hθ) (Ctx.noProjLast_boxIn Γ) (env.boxPush w')).up hU =
+      ((substEnv θ hθ hnp env).boxPush w').up hU := by
+  change substStackC Γ (SubstStack.push (some ⟨θ.ty, θ.wit⟩) (θ.home hU))
+      (Frame.Stack.push (H := Δ) (⟨w, env.val, env.wit, env.opened,
+        fun n => M.necEval n ⟨w, ⟨M.frame.conv (ModalSys.B_of_upOn hU) w'.2.down⟩⟩,
+        fun x => posPart x ⟨w, ⟨M.frame.conv (ModalSys.B_of_upOn hU) w'.2.down⟩⟩⟩ :
+          M.frame.HomeData Δ w'.1) (env.up hU)) = _
+  rw [substStackC_push Γ ⟨θ.ty, θ.wit⟩ (θ.home hU) _ _ ⟨⟨hθ.ty, hθ.wit⟩, hnp⟩]
+  rfl
+
 theorem substEnv_box {Γ Δ : Ctx} {w : M.frame.W} (θ : Subst σ Δ) (hθ : Subst.Ok Γ θ)
     (hnp : Γ.NoProjLast) (env : M.Env Δ w) (w' : M.frame.Acc w) :
     substEnv θ.box (Subst.ok_box hθ) (Ctx.noProjLast_boxIn Γ) (env.boxPush w') =
       (substEnv θ hθ hnp env).boxPush w' := by
   refine Env.ext_val (fun v T hv => ?_) (fun y X hy hn => ?_)
+    (fun hU => substEnv_box_up θ hθ hnp env w' hU)
   swap
   · obtain ⟨hO, hk, hu⟩ := Ctx.boxIn_wit.mp hy
     rw [substEnv_wit_substWit _ _ _ _ hy hn]
@@ -1346,6 +1449,7 @@ theorem substEnv_dia {Γ Δ : Ctx} {ι : VarSymb → VarSymb} {w : M.frame.W} (�
         (env.diaPush (ι x) hr₁ w') =
       (substEnv θ hθ hnp env).diaPush x hr ⟨w'.1, hm⟩ := by
   refine Env.ext_val (fun v T hv => ?_) (fun y X' hy hn => ?_)
+    (fun hU => substEnv_box_up θ hθ hnp env w'.1 hU)
   swap
   · obtain ⟨hO, hk, hu⟩ := Ctx.boxIn_wit.mp hy
     rw [substEnv_wit_substWit _ _ _ _ hy hn]

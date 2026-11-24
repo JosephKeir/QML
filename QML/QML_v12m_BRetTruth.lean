@@ -894,7 +894,7 @@ theorem diaPush_canon_at (s : B.W) (i : ℕ) {y : VarSymb} {Y : VarType}
     absurd (Ctx.boxIn_wit.mp h).1 (by rw [ModalSys.NoOpt.noOpt]; decide)
   rcases diaIn_itemC hv with ⟨w, rfl, hw⟩ | ⟨rfl, _⟩
   · exact Model.Env.ref_agree (canonEnv_le a.1.1 hj) _ _
-  · simp only [Model.substEnv, arrowXS]
+  · simp only [Model.substEnv, Model.substVal, arrowXS]
     exact Model.Env.ref_agree (canonEnv_le a.1.1 hj) _ _
 
 /-- ⭐**Moving a returning possibility's value along canonical `Ind`, along a witness**: as

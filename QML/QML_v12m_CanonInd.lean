@@ -23,11 +23,6 @@ variable [ModalSys]
 /-! ## An address extends at most one declared address -/
 
 omit [ModalSys] in
-theorem VarSymb.eq_of_rt_path {v v' : VarSymb} (hr : v.rt = v'.rt) (hp : v.path = v'.path) :
-    v = v' := by
-  rw [VarSymb.eq_root_ext_path v, VarSymb.eq_root_ext_path v', hr, hp]
-
-omit [ModalSys] in
 /-- An address whose path ends in a nonempty run of non-level steps ends in a projection, or in a
     content read at the identity arrow. -/
 theorem VarSymb.lastProj_of_path {v : VarSymb} {pre a : List Step} (h : v.path = pre ++ a)

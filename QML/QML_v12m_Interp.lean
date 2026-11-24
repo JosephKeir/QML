@@ -488,12 +488,37 @@ def sat : {Γ : Ctx} → {d : ℕ} → {w : M.frame.W} → M.Env Γ w → WFF σ
   | Γ, _, _, env, .optx _ .arrow y _ φ =>
       ∃ (X : VarType) (h : Γ.wit y = some X) (hd : (env.wit y X h).Dom),
         sat (env.optPush y h hd) φ
-  /- `⇑φ`: `φ` at the world this view was entered from, in `⇑`'s environment (docs §12.65). -/
-  | _, _, _, env, .up hU hh φ => sat (env.upEnv hU hh) φ
+  /- `⇑φ`: `φ` at the world this view was entered from, in `⇑`'s environment (docs §12.65);
+     false where that home is absent (§12.67). -/
+  | _, _, _, env, .up hU _ φ =>
+      match env.upView hU with
+      | some P => sat P.2 φ
+      | none => False
   | Γ, _, _, env, .optx _ .ident y _ φ =>
       ∃ (X : VarType) (h : Γ.witT y = some X) (hd : (env.witT y h).Dom),
         sat (env.optPushT y h hd) φ
 
+/-- `⇑`'s clause off its home world and environment: false where the home is absent. -/
+def satUpOf {Γ : Ctx} {d : ℕ} : Option ((w₀ : M.frame.W) × M.Env Γ w₀) → WFF σ Γ d → Prop
+  | some P, φ => sat P.2 φ
+  | none, _ => False
+
+theorem satUpOf_some {Γ : Ctx} {d : ℕ} (P : (w₀ : M.frame.W) × M.Env Γ w₀) (φ : WFF σ Γ d) :
+    satUpOf (some P) φ = sat P.2 φ := rfl
+
+theorem satUpOf_none {Γ : Ctx} {d : ℕ} (φ : WFF σ Γ d) :
+    satUpOf (M := M) (none : Option ((w₀ : M.frame.W) × M.Env Γ w₀)) φ = False := rfl
+
+/-- ⭐**`⇑`'s clause**: `φ` at the home's world in `⇑`'s environment, false where the home is
+    absent. -/
+theorem sat_up {Γ : Ctx} {d : ℕ} {w : M.frame.W} (env : M.Env Γ w) (hU : ModalSys.upOn = true)
+    (hh : Γ.home.isSome = true) (φ : WFF σ Γ.up d) :
+    sat env (.up hU hh φ) = satUpOf (env.upView hU) φ := by
+  simp only [sat]
+  generalize env.upView hU = o
+  cases o <;> rfl
+
 end Model
+
 
 end V12M
