@@ -23348,3 +23348,51 @@ three times), so by induction it is `Sim Γ.up θ₃.up (θ₁.up ∘ θ₂.up)`
   (E2) `ret` natural: `(e ∘ θ₂).backUp = e.backUp ∘ θ₂.up`; (E3) witnesses one level out;
   (E4) opened witnesses; (E5) back witnesses.  Then `comp_topD` (the composite's top level is
   `compO` of the tops) and the presence cases.
+
+**§12.67, `subst_comp` through `⇑`: a cost finding (2026-11-24, against the code).**
+* The term cases of (E1) and (E2) compare two composites of term substitutions:
+  `θ₂.up ∘ shiftS` against `shiftS' ∘ l₂`, and `θ₂.up ∘ ret` against `ret' ∘ θ₂.box`.
+  `Term.subst_comp` turns each composite into one substitution `θ₃`, but it asks `θ₃`'s own
+  `Ok`/`Coh`, and the library has no coherence lemma for a composite.
+* The natural `θ₃` is `θ₂.up` **pulled back along a renaming** (`shiftS` or `ret`):
+  `v ↦ θ₂.up.at (r v)`.  Its coherence comes from `θ₂.up`'s, provided the renaming commutes
+  with projections and path extensions (it does, on up-free paths, for both) and carries opened
+  witnesses to opened witnesses.
+* There is no general pull-back lemma: only special ones (`coh_pullS`, `cohTy_pullS`,
+  `coh_pullBoxS`, … in `GView`, `BChild`, `BDia`).  So the next piece is a general
+  `Subst.pullRen` with `ok_pullRen` and `coh_pullRen`, about 250-400 lines, reusable.  Then
+  (E1)-(E5) and the `⇑` case, about 500-800 more.  The total for 3g is now around 1 500-2 000
+  lines from here, above §12.67's earlier estimate.
+
+**§12.67, 3g part 4: `WFF.subst_comp` through `⇑` built (2026-11-24, uncommitted; user: "Build
+pullRen").**  All in `SubstTwice`.
+* *Pull-back along a renaming*: `Subst.pullRen`, `RenFits` (the renaming fits on reachable
+  addresses, with a separate index map for path extensions), `at_pullRen`, `ok_pullRen`,
+  `coh_pullRen`.  Two general naturality lemmas on terms come out of it:
+  `Term.subst_shift_natural` (the shift one level out) and `Term.subst_ren_natural` (any renaming
+  substitution, e.g. `ret`).
+* *(E1)* `SubE.comp_upShiftE`, through `Term.subst_shift_natural` and `Subst.at_up_shift`.
+* *(E2)* `SubE.comp_backUp`, with `Subst.renFits_ret` (`ret` into `Δ.up`, by `Ctx.boxIn_reach`)
+  and `SubE.comp_retS_unbox`.
+* *(E3)* `WitE.comp_upShiftW`, with `Subst.at_optIn_shift`/`at_optVal_shift` (a witness's view
+  one level out) and `Subst.up_wit_shift_of`.
+* *(E4) needed no lemma of its own*: at a coherent level an opened witness's image is its entry
+  shifted (`Subst.witOpened_eq`: the opened clause makes the content's entry the witness's body),
+  so `θ.up` at any home witness is the shifted entry, and (E4) is (E3).  The risk the paper check
+  flagged did not materialise.
+* *(E5)* `SubE.comp_toBackWit`, with `Subst.renFits_retDia` (`ret` into a `◇` view's back image,
+  by `Ctx.diaIn_reach`), `SubE.comp_retS_unbox_dia`, `SubE.comp_retS_diaBody`.
+* *Composite homes*: composing reads only the entries (`SubE.comp_congr`, `WitE.comp_congr`: any
+  coherent index maps), so `compO`'s choice of `canonIdx` costs nothing.  `Subst.comp_topD` (the
+  composite's top level is `compO` of the tops), `comp_restD`, `comp_home_box`/`_dia`;
+  `simLv_comp`, `simHomes_box_comp`, `simHomes_dia_comp`, `simHomes_up_comp`.
+* *`Subst.sim_up_comp`*: `θ₃ ~ θ₁ ∘ θ₂` with agreeing top levels gives
+  `θ₃.up ~ θ₁.up ∘ θ₂.up`, entry by entry by (E1)-(E5).
+* *`WFF.subst_comp`'s `⇑` case is real*: junk under T or 4; `⊥` on both sides at an absent level
+  (an absent level of `θ₁` or `θ₂` makes the composite's absent, and `SimHomes` then makes
+  `θ₃`'s); otherwise `sim_up_comp` and induction.  `WFF.subst_comp` takes
+  `SimHomes Γ θ₃ (θ₁ ∘ θ₂)` as a trailing hypothesis (defaulted by `up_triv`, as `subst_congr`)
+  and threads real proofs through every case.
+* *Next*: `Proof.subst`'s `up_home` and `B_up` cases (the commutation lemmas: U2 through
+  `subst_comp` with `homeShift`, B1 through (E2)-style naturality of `ret`), then the derived
+  rules.

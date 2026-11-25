@@ -79,6 +79,10 @@ with `⇑`/B, §12.61-12.62), K5/KD5 and the single-lift flags (`docs/claude-mem
   `Presented.viewFresh`, `Presented.not_below` take `upOn = false` (defaulted).  When B with
   `Opt` is admitted they need real cases, or `UpFresh`-based versions (up views are not
   view-fresh).
+* **`SimHomes` defaults by `up_triv`** (§12.67 3g): `WFF.subst_congr` and `WFF.subst_comp` take
+  `SimHomes` as a trailing hypothesis, defaulted by `up_triv` (so by `upOn_false`); inside, they
+  thread real proofs (`simHomes_box`/`_dia`/`_up`, `simHomes_box_comp`/`_dia_comp`/`_up_comp`).
+  When `upOn_false` goes, callers at contexts with homes pass real ones.
 * **The public `soundness` wrapper** (§12.66 stage 2c).  It dismisses `soundness_up`'s hypothesis
   on homes (`HomesNPL`, `StackOT`) by `up_triv`.  When B with `Opt` is admitted, callers at
   contexts with homes go through `soundness_up` (at root contexts the hypothesis is trivial), and
@@ -133,6 +137,16 @@ with `⇑`/B, §12.61-12.62), K5/KD5 and the single-lift flags (`docs/claude-mem
   from BSyntax to UpFresh, where the rest go: CanonLeaf's `ext_append_ext`, GView's
   `ext_append_step`/`eq_root_ext`/`ext_ext`, Realise's `ext_snoc`.  CanonInd's `eq_of_rt_path` and
   ProofSubst's `Ctx.ref_empty` were deleted as duplicates (now upstream).
+* **SubstTwice's §12.67 3g helpers belong upstream** (kept there to avoid rebuilding the world):
+  `Step.upFree_of_struct` (Symbols, by `UpFree`), `Ctx.ref_ext_struct`, `Ctx.boxIn_reach`,
+  `Ctx.diaIn_reach` (Symbols or CtxFin, by `ref_decomp`), `Term.mono_shift`, `witOpened_eq`,
+  `SubE.upShiftE_mono`, `WitE.optBody_upShiftW` and friends (SubstUp), `Subst.Ok.of_entries`
+  (Subst, by `CohL.congr`).  `SubE.comp_backUp`'s term case (E2) repeats
+  `Term.subst_ren_natural`'s argument inline: rewrite it through that lemma, as (E1) goes through
+  `Term.subst_shift_natural`.
+* **`witOpened` is the plain shift at coherent levels** (`Subst.witOpened_eq`, §12.67 3g):
+  `Subst.up`'s witness clause could use `upShiftW` throughout, if `coh_up` can get the opened
+  clause from `witOpened_eq` instead of by construction.  Then `witOpened` and its lemmas go.
 * Names with `ctxOf` that now speak of `ctxOfE` (`levels_boxIn_ctxOf`, `ctxOf_fin`, `ctxOf_step`,
   …): rename them (§12.57 step 3).
 

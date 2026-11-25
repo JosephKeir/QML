@@ -1285,3 +1285,10 @@ x.keep under keepOpt needs collapse 0 ∘ shift 0 = id on terms), then the rest 
   (separate hyp, not a Sim field: 50 anonymous Sim ctors), Sim lemmas through θ.up (upShiftE,
   backUp, upShiftW, toBackWit, witOpened), sim_up, WFF.subst_congr ⇑ case REAL;
   Subst.comp homes (compO/compStackC/compStack, noncomputable). NEXT: subst_comp ⇑ case (E1-E5).
+- 2026-11-24: COMMITTED 14bdba1 (subst_congr ⇑ + comp homes). User chose "Build pullRen".
+  BUILT (uncommitted, SubstTwice): Subst.pullRen/RenFits/coh_pullRen; Term.subst_shift_natural,
+  Term.subst_ren_natural; (E1) comp_upShiftE, (E2) comp_backUp, (E3) WitE.comp_upShiftW,
+  (E4) = (E3) via witOpened_eq (opened witness = plain shift at coherent level), (E5)
+  comp_toBackWit; SubE/WitE.comp_congr (comp ignores index map), comp_topD, comp_restD,
+  simHomes_box/dia/up_comp, sim_up_comp; WFF.subst_comp ⇑ case REAL (_hsh threaded).
+  NEXT: Proof.subst up_home (U2 via subst_comp + homeShift) and B_up (B1), then derived rules.

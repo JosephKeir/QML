@@ -21,15 +21,6 @@ namespace V12M
 
 variable [ModalSys]
 
-theorem VarSymb.lastProj_upShift_of {v : VarSymb} (h : v.lastProj = false) :
-    v.upShift.lastProj = false := by
-  cases v with
-  | root => exact h
-  | step u st =>
-      change st.upShift.isStruct = false
-      rw [Step.isStruct_upShift]
-      exact h
-
 omit [ModalSys] in
 theorem Ctx.NoProjLast.insert {Γ : Ctx} (h : Γ.NoProjLast) (r : Root) (T : VarType) :
     (Γ.insert r T).NoProjLast := by
