@@ -499,6 +499,11 @@ B and 5 off is complete**, with every strong form of D, T and 4 (`OptSys` is `Op
   8 000-16 000 lines.  Decisions (D1)-(D5) **agreed** (user, 2026-11-22).  **No new B work without `◇⁰`**:
   `Opt` is required for B, weak and strong, which settles "weak B as interpolation decides".  The
   `Opt`-off B results stay until the `Opt`-on ones cover their cells.
+  - *Decided (user, 2026-11-25, §12.67): no `⇑` at a root context* (it would need a designated
+    actual world, `@`'s trouble), and no separate home-part syntax: a context with a home is a
+    presented view.  §12.67 (c) is now completeness and the other metatheorems at presented
+    views, with stage 4 (not a plain corollary of the root versions: a view sequent equals
+    `⊢ □(⋀Δ → φ)` at the root, not `□Δ ⊢ □φ`, so getting back into the view needs unboxing).
 * ✅ **Done (2026-11-22, §12.64): 5 needs no former of its own** (`[sib] = ⇑□`, `⟨sib⟩ = ⇑◇`).
   But `⇑`'s view needs room for a third kind of entry, **side witnesses**: witnesses of its `□`
   view with no object at the up world.  Soundness forces this, only K5/KD5 need them, and they

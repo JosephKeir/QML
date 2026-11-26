@@ -1292,3 +1292,16 @@ x.keep under keepOpt needs collapse 0 ∘ shift 0 = id on terms), then the rest 
   comp_toBackWit; SubE/WitE.comp_congr (comp ignores index map), comp_topD, comp_restD,
   simHomes_box/dia/up_comp, sim_up_comp; WFF.subst_comp ⇑ case REAL (_hsh threaded).
   NEXT: Proof.subst up_home (U2 via subst_comp + homeShift) and B_up (B1), then derived rules.
+- 2026-11-25: COMMITTED c9fb264 (subst_comp ⇑). BUILT (uncommitted): new file UpComm
+  (WFF.subst_retS_up = B1 commutation, WFF.subst_homeShift = U2 commutation via pullRenH +
+  identity-home laws simHomesC_id_left/right needing PresentC, WFF.upReach_subst,
+  SubE.comp_retS_toWit, compStack_absent_*); Proof.subst up_home + B_up REAL (no up_off left in
+  Proof.subst); new top module UpDerived: Proof.up_return (U3). NEXT: B_dia/B_box derived
+  (closed-formula lemmas: ret = homeShift on closed ψ; closed ⇒ up-local).
+- 2026-11-25: DECIDED (user): no ⇑ at a root context (would need a designated actual world, @'s
+  trouble); no home-part syntax (a context with a home = a presented view, CtxExpr has them);
+  §12.67 (c) reframed as metatheorems at presented views, corollaries of root versions, stage 4.
+- 2026-11-26: BUILT (uncommitted): UpDerived gains Ctx.homeDepth, WFF.upReach_le/_mono/_closed,
+  Proof.retS_closed, B_up_closed, B_dia_up (◇□ψ ⊢ ψ), B_box_up (ψ ⊢ □◇ψ); strict green (61).
+  NEXT stage 3 rest: closure under weakening: ⇑ cases of WFF.subst_id/subst_mono/mono_subst/
+  subst_ren; needs real homes for Subst.idS and Subst.mono (SubstStack.mono along HomeIncl).

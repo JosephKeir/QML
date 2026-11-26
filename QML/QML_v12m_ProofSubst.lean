@@ -2,6 +2,7 @@ import QML.QML_v12m_Eq
 import QML.QML_v12m_Open
 import QML.QML_v12m_SubstId
 import QML.QML_v12m_LoopHatSubst
+import QML.QML_v12m_UpComm
 
 /-!
 # QML v12m — substitution in proofs
@@ -4684,8 +4685,34 @@ def Proof.subst {σ : Signature} : {Γ : Ctx} → {Δs : List (WFF σ Γ 0)} →
           obtain ⟨l, h⟩ := hu.present.topD hh
           rw [hl] at h
           cases h)
-  | _, _, _, @Proof.up_home _ _ _ _ _ _ _ hU _ _ _ _, _, _, _, _, _, _, _, _ => by up_off hU
-  | _, _, _, @Proof.B_up _ _ _ _ _ _ _ hU _ _ _ _ _ _, _, _, _, _, _, _, _, _ => by up_off hU
+  | _, _, _, @Proof.up_home _ _ Γ _ _ _ Δ hU hT hF φ p, Γ', _, ι, θ, hθ, hc, hΓ, hup =>
+      have hu := hup hU
+      have hfr : Γ'.boxIn.UpFresh := (hu.fresh.boxIn hu.F).self
+      have hl : (θ.box.home hU).topD = some ⟨θ.ty, θ.wit⟩ := SubstStack.top_push _ _
+      Proof.conv
+        (congrArg WFF.box ((WFF.subst_up_of θ.box (Subst.ok_box hθ) (Subst.coh_box hθ hc)
+          hΓ.boxIn Ctx.NoSlots.slots.boxIn hU rfl _ hT hF hl).trans
+          (congrArg (WFF.up hU _) (WFF.subst_homeShift θ hθ hc hU hF hT hfr _ _ hu.present
+            _ _ _ _ φ)))).symm
+        (Proof.up_home hU hT hF (Proof.subst p θ hθ hc hΓ hup))
+  | _, _, _, @Proof.B_up _ _ Γ _ _ fΓ Δ hU hT hF hh χ hχ p, Γ', _, ι, θ, hθ, hc, hΓ, hup =>
+      have hu := hup hU
+      match hl : (θ.home hU).topD with
+      | some l =>
+          have hD := Subst.up_data hc hU hh hl
+          have hχ' : (WFF.subst ι θ.box (Subst.ok_box hθ) (Subst.coh_box hθ hc) hΓ.boxIn
+              Ctx.NoSlots.slots χ).upReach = 0 :=
+            Nat.eq_zero_of_le_zero ((WFF.upReach_subst θ.box (Subst.ok_box hθ)
+              (Subst.coh_box hθ hc) hΓ.boxIn Ctx.NoSlots.slots χ).trans hχ.le)
+          Proof.conv
+            ((WFF.subst_up_of θ hθ hc hΓ Ctx.NoSlots.slots hU hh _ hT hF hl).trans
+              (congrArg (WFF.up hU _) (WFF.subst_retS_up θ hθ hc hU hF hT (fΓ.fresh hU hF).self
+                hu.fresh.self l _ _ _ _ _ _ χ))).symm
+            (Proof.B_up hU hT hF hD.2.2 hχ' (Proof.subst p θ hθ hc hΓ hup))
+      | none => False.elim (by
+          obtain ⟨l, h⟩ := hu.present.topD hh
+          rw [hl] at h
+          cases h)
 
 /-- ⭐**Weakening** along any inclusion of contexts, into a presented context. -/
 def Proof.mono {σ : Signature} {Γ Γ' : Ctx} [Γ'.Presented] {Δs : List (WFF σ Γ 0)}

@@ -83,6 +83,11 @@ with `⇑`/B, §12.61-12.62), K5/KD5 and the single-lift flags (`docs/claude-mem
   `SimHomes` as a trailing hypothesis, defaulted by `up_triv` (so by `upOn_false`); inside, they
   thread real proofs (`simHomes_box`/`_dia`/`_up`, `simHomes_box_comp`/`_dia_comp`/`_up_comp`).
   When `upOn_false` goes, callers at contexts with homes pass real ones.
+* **Substitutions with the default home** (§12.67 3g part 6): about 50 `Subst` constructions
+  (`set`, `toFree`, `realise`, the `Opt`-off B and canonical-model ones: `absS`, `packS`, `pullS`,
+  `eS`, …) omit `home`, whose default holds only by `upOn_false`.  Each needs a real home (the
+  identity stack where source and target share their home, as `idRen`) before `⇑` is admitted
+  in its files.  `Subst.idS` and `Subst.mono` come first (stage 3, weakening).
 * **The public `soundness` wrapper** (§12.66 stage 2c).  It dismisses `soundness_up`'s hypothesis
   on homes (`HomesNPL`, `StackOT`) by `up_triv`.  When B with `Opt` is admitted, callers at
   contexts with homes go through `soundness_up` (at root contexts the hypothesis is trivial), and

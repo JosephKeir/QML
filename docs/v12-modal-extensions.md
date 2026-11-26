@@ -22897,7 +22897,8 @@ was and the reasons for and against.
   Soundness quantifies over arbitrary environments, so stored maps could be arbitrary and B1
   would be unsound.  §12.52 planned the arrow; stage 0 stored the maps.
 * *(c) `⇑` at the top level* (a user-written context with a home): planned work, with stage 4 or
-  the presentation clean-up.  It needs presented contexts with a home part (as `◇⁰` needed
+  the presentation clean-up.  *(Reframed 2026-11-25, at the end of §12.67: no `⇑` at a
+  root, no home-part syntax; (c) is the metatheorems at presented views.)*  It needs presented contexts with a home part (as `◇⁰` needed
   presented witnesses), and real home clauses for the scratch substitutions (`single`, `under`:
   the substituted root fresh in the homes).  `ι.up` does not depend on it.
 * *(b) as built (2026-11-23)*: the level cannot store the arrow, because `Env` is `Type u` and
@@ -23396,3 +23397,80 @@ pullRen").**  All in `SubstTwice`.
 * *Next*: `Proof.subst`'s `up_home` and `B_up` cases (the commutation lemmas: U2 through
   `subst_comp` with `homeShift`, B1 through (E2)-style naturality of `ret`), then the derived
   rules.
+
+**§12.67, 3g part 5: `Proof.subst` through `up_home` and `B_up` built (2026-11-25, uncommitted;
+user: "commit and start on the next step").**  `Proof.subst` has no `up_off` case left.  The
+commutation lemmas are in a new file, `UpComm`.
+* *B1's commutation* `WFF.subst_retS_up`: `θ.up ∘ ret = ret ∘ θ.box`, by `subst_comp` twice through
+  `θ.up` pulled back along `ret`.  Entries by `retIdx_box` and `comp_retS_unbox`, witnesses by
+  `SubE.comp_retS_toWit` (a possible object's witness entry through `ret` is its back witness).
+  Homes: `ret`'s are absent, so both composites' are (`compStack_absent_left`/`_right`), and
+  `SimHomes.of_eq` closes it.
+* *Up-locality is kept* (`WFF.upReach_subst`: substituting does not raise `upReach`), so the
+  substituted `χ` is up-local and `B_up` applies at the target.
+* *U2's commutation* `WFF.subst_homeShift`: `θ.box.up ∘ homeShift = homeShift ∘ θ`, through
+  `θ.box.up` pulled back along the shift **with `θ`'s own homes** (`Subst.pullRenH`).  Entries by
+  `at_up_shift` and `SubE.comp_homeShift`, witnesses by `up_wit_shift_of` and
+  `WitE.comp_homeShift`.  Homes: the identity laws for composite levels,
+  `simHomesC_id_left`/`_right`.  They need every home level present (an absent level says nothing
+  about the ones above it), which `Proof.subst` has from `UpOK.present`.
+* *U3 derived* (`Proof.up_return`, new top module `UpDerived`): `◇⇑ψ° ⊢ ψ` (`◇` as `¬□¬`), from
+  U2 on `¬ψ` and `⇑`'s self-duality in the `□` view (`up_neg_out`: `⇑¬χ ⊢ ¬⇑χ`).
+* *Next*: `B_dia` and `B_box` derived (item 4 of §12.66).  Both need two lemmas about closed
+  formulas: `ret` and `homeShift` agree on a closed formula weakened into the view (both are
+  substitutions out of `Ctx.empty`), and a closed formula is up-local (a context without homes
+  bounds `upReach`).
+
+**§12.67, decided (user, 2026-11-25): no `⇑` at a root; (c) reframed.**  The user asked whether `⇑`
+at the top level is wanted, for uniformity, against the awkwardness it might bring.
+* *At a root context* (no home) `⇑φ` would need a designated actual world.  That is what breaks
+  `@`'s proof theory: real-world against general validity, necessitation and replacement of
+  equivalents failing, no cut-free plain sequents (Crossley-Humberstone; Zalta's contingent
+  logical truths; Restall's hypersequents for two-dimensional logic).  **Ruled out**: a root has
+  nothing to return to, and that is why `⇑` keeps one notion of validity and unrestricted
+  necessitation.
+* *At a context with a home* `⇑` is already allowed (`WFF.up` asks `Γ.home.isSome`).  Every such
+  context is a view of its home: entered along an arbitrary arrow (`boxIn`) or a possible
+  object's (`diaIn`), then witnesses opened (`optIn`) or variables declared (`insertFree`).
+  Presentations already have all of these (`CtxExpr`, with `up` since 3g), so **no separate
+  home-part syntax** is added: it would duplicate the views and bring its own semantics ("some
+  world we came from"), freshness across layers and shifted names in user syntax.
+* *A sequent at a view is evaluated at a path*, not a world: the current world with its homes
+  (and, under weak B, the arrows), with values at each.  The homes are the sequent's free world
+  parameters, de Bruijn style; validity quantifies over them as over free variables.  Root
+  sequents are local to a world as before.  (User's concern, 2026-11-25: intermediate sequents
+  are no longer world-local.)
+* *Corrected the same day*: a view sequent is **not** equivalent to its boxed form `Θ; □Δ ⊢ □φ`
+  once `⇑` occurs (`p, ⇑◇¬p ⊢ ⊥` is invalid in the `□` view, `□p, □⇑◇¬p ⊢ □⊥` valid at the root:
+  boxing each hypothesis loses that they hold at one successor).  The equivalence is
+  `Θ□; Δ ⊢ φ` valid iff `Θ; ⊢ □(⋀Δ → φ)` valid (`→I` and `K_box` one way, a countermodel path
+  the other), with `□_x` for `◇_x` views and nested boxes for taller stacks.
+* **(c) is now: completeness and the other metatheorems at presented views.**  Not a one-line
+  corollary of the root versions with `⇑`: from `Θ; ⊢ □χ` back to `Θ□; ⊢ χ` needs an admissible
+  unboxing step (the flattening of `completenessB_boxIn`/`completenessB_diaIn`, `GKN`, or stage
+  4's truth lemma at nodes, all of which have homes).  Main theorems are stated at roots.
+* *For the write-up*: views are contexts, with the stack picture (the actual context at the
+  bottom, its homes above; `□`/`◇_x` push, `⇑` pops one layer, `◇⁰` and quantifiers change only
+  the bottom layer).  "`⇑` pops a layer; a root has no layer to pop."
+* Unchecked: that `Fresh`/`Views` accept declarations after a view (`insertFree (boxIn e) u T`).
+
+**§12.67, 3g part 6: weak B's familiar forms derived (2026-11-26, uncommitted; user: "continue with
+stage 3").**  In `UpDerived`.
+* *Closed formulas are up-local*: `Ctx.homeDepth` (the number of homes), `WFF.upReach_le` (a
+  formula reaches up no further than its context's homes), `WFF.upReach_mono`, so
+  `WFF.upReach_closed`.
+* *`ret` of a closed formula is the formula read back home* (`Proof.retS_closed`): both
+  substitutions fix it (`WFF.subst_mono_empty`).  So B1 at a closed `ψ`, from the `□` view, is
+  `□ψ ⊢ ⇑ψ°` (`Proof.B_up_closed`).
+* *`Proof.B_dia_up`*: `◇□ψ ⊢ ψ` for closed `ψ`, from B1, K and U3.  *`Proof.B_box_up`*: `ψ ⊢ □◇ψ`,
+  from U2 and B1's dual (B1 at `¬ψ` against `up_neg_out`).  So the rule `B_dia` is derivable
+  with `⇑`; it stays until the `Opt`-off B results are retired (§12.66 item 4).
+* *What stage 3 still has: closure under weakening.*  Four substitution identities dismiss `⇑`
+  (`up_off`): `WFF.subst_id` (SubstId), `WFF.subst_mono` (SubstComp), `WFF.mono_subst`
+  (SubstCompose), `WFF.subst_ren` (Open; `Proof.mono` rests on it, and `subst_mono_empty` on
+  `subst_mono_eq`).  Two of the substitutions involved still take the default home, which is only
+  right while `⇑` is off: `Subst.idS` (should be the identity stack, as `idRen`) and `Subst.mono`
+  (should be `θ`'s stack weakened level by level along `HomeIncl`, a `SubstStack.mono`, with
+  `coh_mono` gaining the home clause).  About 50 other substitutions also take the default home;
+  they live in `Opt`-off or canonical-model files where `⇑` does not arise, recorded in the
+  clean-up list.
