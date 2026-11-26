@@ -15,7 +15,6 @@ variable [ModalSys]
 
 /-! ## Weakening twice -/
 
-
 mutual
   theorem Func.mono_refl {σ : Signature} {Γ : Ctx} (h : Γ.Le Γ) :
       {n : ℕ} → (f : Func σ Γ n) → Func.mono h f = f
@@ -218,112 +217,5 @@ theorem Rel.subst_mono {σ : Signature} {ι : VarSymb → VarSymb} {Γ Γ' Δ : 
         (Term.subst ι θ hθ hc (Term.mono h t)) = _
       rw [Rel.subst_mono h θ hθ hc ρ, Term.subst_mono h θ hθ hc t]
       rfl
-
-theorem WFF.subst_mono {σ : Signature} : {ι : VarSymb → VarSymb} → {Γ Γ' Δ : Ctx} → {d d' : ℕ} →
-    (h : Γ.Le Γ') → (θ : Subst σ Δ) → (hθ : Subst.Ok Γ' θ) → (hc : Subst.Coh ι Γ' θ) →
-    (hΓ : Γ.SlotsFrom d) → (hΓ' : Γ'.SlotsFrom d) → (hΔ : Δ.SlotsFrom d') → (φ : WFF σ Γ d) →
-    WFF.subst ι θ hθ hc hΓ' hΔ (WFF.mono h φ) =
-      WFF.subst ι θ (hθ.restrict h) (hc.restrict h) hΓ hΔ φ
-  | _, _, _, _, _, _, h, θ, hθ, hc, _, _, _, .atom ρ =>
-      congrArg WFF.atom (Rel.subst_mono h θ hθ hc ρ)
-  | _, _, _, _, _, _, h, θ, hθ, hc, _, _, _, .eq t s =>
-      congrArg₂ WFF.eq (Term.subst_mono h θ hθ hc t) (Term.subst_mono h θ hθ hc s)
-  | _, _, _, _, _, _, _, _, _, _, _, _, _, .top => rfl
-  | _, _, _, _, _, _, _, _, _, _, _, _, _, .bot => rfl
-  | _, _, _, _, _, _, h, θ, hθ, hc, hΓ, hΓ', hΔ, .and φ ψ =>
-      congrArg₂ WFF.and (WFF.subst_mono h θ hθ hc hΓ hΓ' hΔ φ)
-        (WFF.subst_mono h θ hθ hc hΓ hΓ' hΔ ψ)
-  | _, _, _, _, _, _, h, θ, hθ, hc, hΓ, hΓ', hΔ, .or φ ψ =>
-      congrArg₂ WFF.or (WFF.subst_mono h θ hθ hc hΓ hΓ' hΔ φ)
-        (WFF.subst_mono h θ hθ hc hΓ hΓ' hΔ ψ)
-  | _, _, _, _, _, _, h, θ, hθ, hc, hΓ, hΓ', hΔ, .imp φ ψ =>
-      congrArg₂ WFF.imp (WFF.subst_mono h θ hθ hc hΓ hΓ' hΔ φ)
-        (WFF.subst_mono h θ hθ hc hΓ hΓ' hΔ ψ)
-  | _, _, _, _, d, d', h, θ, hθ, hc, hΓ, hΓ', hΔ, .all T φ =>
-      congrArg (WFF.all T) (WFF.subst_mono (h.insert _ T) (θ.under d d' T hΔ.root)
-        (Subst.ok_under hθ T hΔ.root) (Subst.coh_under hθ hc hΓ' T hΔ.root)
-        (hΓ.insert T) (hΓ'.insert T) (hΔ.insert T) φ)
-  | _, _, _, _, d, d', h, θ, hθ, hc, hΓ, hΓ', hΔ, .ex T φ =>
-      congrArg (WFF.ex T) (WFF.subst_mono (h.insert _ T) (θ.under d d' T hΔ.root)
-        (Subst.ok_under hθ T hΔ.root) (Subst.coh_under hθ hc hΓ' T hΔ.root)
-        (hΓ.insert T) (hΓ'.insert T) (hΔ.insert T) φ)
-  | _, _, _, _, _, _, h, θ, hθ, hc, hΓ, hΓ', hΔ, .box φ =>
-      congrArg WFF.box (WFF.subst_mono h.boxIn θ.box (Subst.ok_box hθ) (Subst.coh_box hθ hc)
-        hΓ.boxIn hΓ'.boxIn hΔ.boxIn φ)
-  | ι, _, Γ', _, _, _, h, θ, hθ, hc, hΓ, hΓ', hΔ, .dia x hx φ =>
-      have hx' : ∃ X, Γ'.ref x = some (.VTypeDia X) := hx.imp fun _ hX => h.ref hX
-      congrArg (WFF.dia (ι x) _)
-        (WFF.subst_mono (h.diaIn x) (θ.dia x (ι x))
-          (Subst.ok_dia hθ hx' (hx'.elim fun _ hX => hc x _ hX [] (by up_free)))
-              (Subst.coh_dia hθ hc hx')
-          (hΓ.diaIn x) (hΓ'.diaIn x) (hΔ.diaIn (ι x)) φ)
-  | ι, _, Γ', _, _, _, h, θ, hθ, hc, hΓ, hΓ', hΔ, .optx hO .arrow y hy φ => by
-      have hy' : ∃ X, Γ'.wit y = some X := hy.imp fun _ hX => h.wit _ _ hX
-      change WFF.subst ι θ hθ hc hΓ' hΔ (.optx hO .arrow y hy' (WFF.mono (h.optIn y) φ)) = _
-      by_cases hwt : (θ.wit y).isWit = true
-      · rw [WFF.subst_optx_wit _ _ _ _ _ _ hO y _ _ hwt,
-          WFF.subst_optx_wit _ _ _ _ _ _ hO y _ _ hwt]
-        exact congrArg (WFF.optx hO .arrow (ι y) _)
-          (WFF.subst_mono (h.optIn y) (θ.optIn y (ι y))
-            (hy'.elim fun X hX => Subst.ok_optIn hθ hO hX
-              (hc.wit hO y X hX [] (WitE.lands_nil hwt) (by up_free)) hwt)
-            (hy'.elim fun _ hX => Subst.coh_optIn hθ hc hO hX hwt)
-            (hΓ.optIn y) (hΓ'.optIn y) (hΔ.optIn (ι y)) φ)
-      · have hwt₀ : (θ.wit y).isWit = false := Bool.eq_false_iff.mpr hwt
-        by_cases hv : (θ.wit y).isVal = true
-        · rw [WFF.subst_optx_val _ _ _ _ _ _ hO y _ _ hwt₀ hv,
-            WFF.subst_optx_val _ _ _ _ _ _ hO y _ _ hwt₀ hv]
-          exact WFF.subst_mono (h.optIn y) (θ.optVal y)
-            (hy'.elim fun _ hX => Subst.ok_optVal hθ hO hX hv)
-            (hy'.elim fun _ hX => Subst.coh_optVal hθ hc hO hX hv)
-            (hΓ.optIn y) (hΓ'.optIn y) hΔ φ
-        · have hv₀ : (θ.wit y).isVal = false := Bool.eq_false_iff.mpr hv
-          rw [WFF.subst_optx_absent _ _ _ _ _ _ hO y _ _ hwt₀ hv₀,
-            WFF.subst_optx_absent _ _ _ _ _ _ hO y _ _ hwt₀ hv₀]
-  | _, _, _, _, _, _, _, _, _, _, _, _, _, .up hU _ _ => by up_off hU
-  | ι, _, Γ', _, _, _, h, θ, hθ, hc, hΓ, hΓ', hΔ, .optx hO .ident y hy φ =>
-      have hy' : ∃ X, Γ'.witT y = some X := hy.imp fun _ hX => h.witT hX
-      congrArg (WFF.optx hO .ident (ι y) _)
-        (WFF.subst_mono (h.optInT y) (θ.optInT y (ι y))
-          (hy'.elim fun _ hX => Subst.ok_optInT hθ hX (hc y _ (Ctx.witT_spec hX).2.2 []
-              (by up_free)))
-          (hy'.elim fun _ hX => Subst.coh_optInT hθ hc hX)
-          (hΓ.optInT y) (hΓ'.optInT y) (hΔ.optInT (ι y)) φ)
-  | _, _, _, _, _, _, h, θ, hθ, hc, _, _, _, .here hT s t _ =>
-      WFF.here_congr' hT (Term.subst_mono h θ hθ hc s) (Term.subst_mono h θ hθ hc t)
-  | _, _, _, _, _, _, h, θ, hθ, hc, _, _, _, .back hB L s t =>
-      WFF.back_congr' hB L (Term.subst_mono h θ hθ hc s) (Term.subst_mono h θ hθ hc t)
-  | _, _, _, _, d, d', h, θ, hθ, hc, hΓ, hΓ', hΔ, .retS hB S t Φ =>
-      WFF.retS_congr' hB S (Term.subst_mono h θ hθ hc t)
-        (WFF.subst_mono (h.boxIn.insert _ _) (θ.box.under d d' _ hΔ.boxIn.root)
-          (Subst.ok_under (Subst.ok_box hθ) _ hΔ.boxIn.root)
-          (Subst.coh_under (Subst.ok_box hθ) (Subst.coh_box hθ hc) hΓ'.boxIn _ hΔ.boxIn.root)
-          (hΓ.boxIn.insert _) (hΓ'.boxIn.insert _) (hΔ.boxIn.insert _) Φ)
-  | ι, _, Γ', _, d, d', h, θ, hθ, hc, hΓ, hΓ', hΔ, .retxS hB y hy S t Φ =>
-      have hy' : ∃ Y, Γ'.ref y = some (.VTypeDia Y) := hy.imp fun _ hY => h.ref hY
-      have hw : (θ.at y).idxAlong [] = ι y := hy'.elim fun _ hY => hc y _ hY [] (by up_free)
-      WFF.retxS_congr' hB _ _ S (Term.subst_mono h θ hθ hc t)
-        (WFF.subst_mono ((h.diaIn y).insert _ _)
-          ((θ.dia y (ι y)).under d d' _ (hΔ.diaIn (ι y)).root)
-          (Subst.ok_under (Subst.ok_dia hθ hy' hw) _ (hΔ.diaIn (ι y)).root)
-          (Subst.coh_under (Subst.ok_dia hθ hy' hw) (Subst.coh_dia hθ hc hy') (hΓ'.diaIn y) _
-            (hΔ.diaIn (ι y)).root)
-          ((hΓ.diaIn y).insert _) ((hΓ'.diaIn y).insert _) ((hΔ.diaIn (ι y)).insert _) Φ)
-  | _, _, _, _, d, d', h, θ, hθ, hc, hΓ, hΓ', hΔ, .link hV hF t Φ =>
-      WFF.link_congr' hV hF (Term.subst_mono h θ hθ hc t)
-        (WFF.subst_mono (h.boxIn.insert _ _) (θ.box.under d d' _ hΔ.boxIn.root)
-          (Subst.ok_under (Subst.ok_box hθ) _ hΔ.boxIn.root)
-          (Subst.coh_under (Subst.ok_box hθ) (Subst.coh_box hθ hc) hΓ'.boxIn _ hΔ.boxIn.root)
-          (hΓ.boxIn.insert _) (hΓ'.boxIn.insert _) (hΔ.boxIn.insert _) Φ)
-  | ι, _, Γ', _, d, d', h, θ, hθ, hc, hΓ, hΓ', hΔ, .linkx hV hF y hy t Φ =>
-      have hy' : ∃ Y, Γ'.ref y = some (.VTypeDia Y) := hy.imp fun _ hY => h.ref hY
-      have hw : (θ.at y).idxAlong [] = ι y := hy'.elim fun _ hY => hc y _ hY [] (by up_free)
-      WFF.linkx_congr' hV hF _ _ (Term.subst_mono h θ hθ hc t)
-        (WFF.subst_mono ((h.diaIn y).insert _ _)
-          ((θ.dia y (ι y)).under d d' _ (hΔ.diaIn (ι y)).root)
-          (Subst.ok_under (Subst.ok_dia hθ hy' hw) _ (hΔ.diaIn (ι y)).root)
-          (Subst.coh_under (Subst.ok_dia hθ hy' hw) (Subst.coh_dia hθ hc hy') (hΓ'.diaIn y) _
-            (hΔ.diaIn (ι y)).root)
-          ((hΓ.diaIn y).insert _) ((hΓ'.diaIn y).insert _) ((hΔ.diaIn (ι y)).insert _) Φ)
 
 end V12M

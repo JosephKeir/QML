@@ -1305,3 +1305,8 @@ x.keep under keepOpt needs collapse 0 ∘ shift 0 = id on terms), then the rest 
   Proof.retS_closed, B_up_closed, B_dia_up (◇□ψ ⊢ ψ), B_box_up (ψ ⊢ □◇ψ); strict green (61).
   NEXT stage 3 rest: closure under weakening: ⇑ cases of WFF.subst_id/subst_mono/mono_subst/
   subst_ren; needs real homes for Subst.idS and Subst.mono (SubstStack.mono along HomeIncl).
+- 2026-11-26: COMMITTED 4e85dc7 (3g parts 5-6). BUILT (uncommitted) 3g part 7, closure under
+  weakening: real ⇑ cases of WFF.subst_mono (moved to SubstCompose; witOpened_eq etc moved up),
+  WFF.mono_subst (Subst.mono real homes: SubstStack.monoC/monoO along HomeIncl), WFF.subst_id
+  (idS identity stack; _hTF), WFF.subst_ren (_hTF, _hr : RenHomes). Stage 3 complete bar defaults.
+  NEXT stage 4: weak B complete with ⇑ and Opt.

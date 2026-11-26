@@ -28,14 +28,44 @@ theorem SubE.toWit_mono {σ : Signature} {Δ Δ' : Ctx} (h : Δ.Le Δ') :
   | .tm (.pair _ _) => rfl
   | .tm (.boxtm _) => rfl
 
+/-- A home inclusion is an inclusion of contexts. -/
+theorem Ctx.HomeIncl.le {H H' : Ctx} (hi : Ctx.HomeIncl H (some H')) : H.Le H' :=
+  let ⟨a, b, c⟩ := Ctx.HomeIncl.some_iff.mp hi
+  ⟨a, b, fun _ => c⟩
+
+/-- A home level weakened. -/
+def SubstLevel.mono {σ : Signature} {H H' : Ctx} (l : SubstLevel σ H) (h : H.Le H') :
+    SubstLevel σ H' :=
+  ⟨fun v => (l.ty v).mono h, fun y => (l.wit y).mono h⟩
+
+/-- Homes above a home `H` weakened along a home inclusion, level by level. -/
+def SubstStack.monoC {σ : Signature} : (H : Ctx) → {o' : Option Ctx} → Ctx.HomeIncl H o' →
+    SubstStack σ (some H) → SubstStack σ o'
+  | _, none, _, _ => PUnit.unit
+  | ⟨_, _, _, _, none⟩, some H', hi, st =>
+      SubstStack.push (st.top.map fun l => l.mono (Ctx.HomeIncl.le hi))
+        (SubstStack.absent σ H'.home)
+  | ⟨_, _, _, _, some H₂⟩, some _, hi, st =>
+      SubstStack.push (st.top.map fun l => l.mono (Ctx.HomeIncl.le hi))
+        (SubstStack.monoC H₂ (Ctx.HomeIncl.some_iff.mp hi).2.2 st.rest)
+termination_by structural H => H
+
+/-- ⭐**A substitution's homes weakened** along a target inclusion (`HomeRel`'s form): absent
+    where there was no home. -/
+def SubstStack.monoO {σ : Signature} : (o : Option Ctx) → {o' : Option Ctx} →
+    (match o with | none => True | some H => Ctx.HomeIncl H o') → SubstStack σ o → SubstStack σ o'
+  | none, o', _, _ => SubstStack.absent σ o'
+  | some H, _, hi, st => SubstStack.monoC H hi st
+
 namespace Subst
 
 variable {σ : Signature} {Δ Δ' : Ctx}
 
-/-- Weaken every entry. -/
+/-- Weaken every entry, and the homes level by level (docs §12.67, 3g part 7). -/
 def mono (θ : Subst σ Δ) (h : Δ.Le Δ') : Subst σ Δ' where
   ty v := (θ v).mono h
   wit y := (θ.wit y).mono h
+  home hU := SubstStack.monoO Δ.home (h.home hU) (θ.home hU)
 
 instance noOptVal_mono (θ : Subst σ Δ) [hθ : θ.NoOptVal] (h : Δ.Le Δ') : (θ.mono h).NoOptVal :=
   ⟨fun y => WitE.noOpt_mono _ (hθ.noOpt y)⟩
@@ -311,6 +341,369 @@ theorem Rel.mono_subst {σ : Signature} {ι : VarSymb → VarSymb} {Γ Δ Δ' : 
       rw [Rel.mono_subst h θ hθ hc ρ, Term.mono_subst h θ hθ hc t]
       rfl
 
+/-! ## An opened witness one level out is its witness entry shifted (from `SubstTwice`) -/
+
+section OpenedEq
+
+variable {σ : Signature}
+
+/-- Weakening into a witness's view commutes with the shift one level out. -/
+theorem Term.mono_shift {H Δ' : Ctx} (hS : Subst.ShiftFits H Δ') (u : VarSymb) {A : VarType}
+    {a : Ann A} (t : Term σ H A a) :
+    Term.mono (Ctx.le_optIn Δ' u.upShift) (Term.subst VarSymb.upShift (Subst.shiftS Δ')
+        (Subst.ok_shiftS hS) (Subst.coh_shiftS hS) t) =
+      Term.subst VarSymb.upShift (Subst.shiftS (Δ'.optIn u.upShift)) (Subst.ok_shiftS (hS.optIn u))
+        (Subst.coh_shiftS (hS.optIn u)) (Term.mono (Ctx.le_optIn H u) t) := by
+  rw [Term.subst_mono, Term.mono_subst]
+  exact Term.subst_congr_eq _ _ _ _ _ _
+    (fun v _ _ => by
+      rw [Subst.at_mono, Subst.at_shiftS, Subst.at_shiftS]
+      exact .refl _) t
+
+/-- ⭐**At a coherent level an opened witness's image one level out is its entry shifted**: the
+    opened clause makes the content's entry the witness's body, so reading it off the content
+    (`witOpened`) gives what shifting the witness entry gives. -/
+theorem Subst.witOpened_eq {H Δ' G : Ctx} (hS : Subst.ShiftFits H Δ') (l : SubstLevel σ H)
+    {ι' : VarSymb → VarSymb} (hl : Subst.Ok G l.toSubstA) (hlc : Subst.CohL ι' G l.toSubstA)
+    (hO : ModalSys.Opt = true) {y : VarSymb} {X : VarType} (hy : G.wit y = some X)
+    (hyd : G (.step y .dia) = some X) :
+    Subst.witOpened hS l y = (l.wit y).upShiftW hS := by
+  have hop : (l.ty (.step y .dia)).mono (Ctx.le_optIn H ((l.wit y).idxAlong [])) =
+      (l.wit y).optBody ((l.wit y).idxAlong []) := hlc.opened hO y X _ hy hyd rfl
+  rcases Subst.opened_shape l hl hlc hO hy hyd with ⟨w, -, hwe, -⟩ |
+      ⟨w, a, b, s, -, hwe, hse⟩ | ⟨a, t, s, hwe, hse⟩
+  · unfold Subst.witOpened
+    rw [hwe]
+    rfl
+  · unfold Subst.witOpened
+    rw [hwe, hse] at hop ⊢
+    have e : (WitE.tm w b : WitE σ H).optBody ((WitE.tm w b : WitE σ H).idxAlong []) =
+        SubE.tm b := by
+      change (if h : w = w then _ else _) = _
+      rw [dif_pos rfl, Term.mono_refl]
+    rw [e] at hop
+    change SubE.tm (Term.mono (Ctx.le_optIn H w) s) = SubE.tm b at hop
+    injection hop with _ _ hb
+    subst hb
+    change WitE.tm w.upShift (Term.mono _ (Term.subst _ _ _ _ s)) =
+      WitE.tm w.upShift (Term.subst _ _ _ _ (Term.mono _ s))
+    rw [Term.mono_shift hS]
+  · unfold Subst.witOpened
+    rw [hwe, hse] at hop ⊢
+    change SubE.tm (Term.mono _ s) = SubE.tm (Term.mono _ t) at hop
+    injection hop with _ _ hst
+    obtain rfl := Term.mono_inj _ hst
+    rfl
+
+/-- ⭐**`θ.up` at a home witness one level out** is the home level's witness entry shifted, at a
+    coherent level (`witOpened_eq` for an opened one). -/
+theorem Subst.up_wit_shift_of {Δ : Ctx} (θ : Subst σ Δ) (Γ : Ctx) (hU : ModalSys.upOn = true)
+    (hF : ModalSys.Four = false) (hfr : Δ.UpFresh) (l : SubstLevel σ Δ.homeD)
+    {ι' : VarSymb → VarSymb} (hl : Subst.Ok Γ.homeD l.toSubstA)
+    (hlc : Subst.CohL ι' Γ.homeD l.toSubstA) (hO : ModalSys.Opt = true) {y : VarSymb}
+    {X : VarType} (hy : Γ.homeD.wit y = some X) :
+    (θ.up Γ hU hF hfr l).wit y.upShift = (l.wit y).upShiftW (Subst.ShiftFits.upFrom Δ Δ.homeD) := by
+  rw [Subst.up_wit_shift]
+  split_ifs with ho
+  · have hyd : Γ.homeD (.step y .dia) = some X := by
+      rcases Γ.homeD.wit_dia y X hy with h | h
+      · rw [h] at ho; cases ho
+      · exact h
+    exact Subst.witOpened_eq _ l hl hlc hO hy hyd
+  · rfl
+
+end OpenedEq
+
+theorem WFF.subst_mono {σ : Signature} : {ι : VarSymb → VarSymb} → {Γ Γ' Δ : Ctx} → {d d' : ℕ} →
+    (h : Γ.Le Γ') → (θ : Subst σ Δ) → (hθ : Subst.Ok Γ' θ) → (hc : Subst.Coh ι Γ' θ) →
+    (hΓ : Γ.SlotsFrom d) → (hΓ' : Γ'.SlotsFrom d) → (hΔ : Δ.SlotsFrom d') → (φ : WFF σ Γ d) →
+    WFF.subst ι θ hθ hc hΓ' hΔ (WFF.mono h φ) =
+      WFF.subst ι θ (hθ.restrict h) (hc.restrict h) hΓ hΔ φ
+  | _, _, _, _, _, _, h, θ, hθ, hc, _, _, _, .atom ρ =>
+      congrArg WFF.atom (Rel.subst_mono h θ hθ hc ρ)
+  | _, _, _, _, _, _, h, θ, hθ, hc, _, _, _, .eq t s =>
+      congrArg₂ WFF.eq (Term.subst_mono h θ hθ hc t) (Term.subst_mono h θ hθ hc s)
+  | _, _, _, _, _, _, _, _, _, _, _, _, _, .top => rfl
+  | _, _, _, _, _, _, _, _, _, _, _, _, _, .bot => rfl
+  | _, _, _, _, _, _, h, θ, hθ, hc, hΓ, hΓ', hΔ, .and φ ψ =>
+      congrArg₂ WFF.and (WFF.subst_mono h θ hθ hc hΓ hΓ' hΔ φ)
+        (WFF.subst_mono h θ hθ hc hΓ hΓ' hΔ ψ)
+  | _, _, _, _, _, _, h, θ, hθ, hc, hΓ, hΓ', hΔ, .or φ ψ =>
+      congrArg₂ WFF.or (WFF.subst_mono h θ hθ hc hΓ hΓ' hΔ φ)
+        (WFF.subst_mono h θ hθ hc hΓ hΓ' hΔ ψ)
+  | _, _, _, _, _, _, h, θ, hθ, hc, hΓ, hΓ', hΔ, .imp φ ψ =>
+      congrArg₂ WFF.imp (WFF.subst_mono h θ hθ hc hΓ hΓ' hΔ φ)
+        (WFF.subst_mono h θ hθ hc hΓ hΓ' hΔ ψ)
+  | _, _, _, _, d, d', h, θ, hθ, hc, hΓ, hΓ', hΔ, .all T φ =>
+      congrArg (WFF.all T) (WFF.subst_mono (h.insert _ T) (θ.under d d' T hΔ.root)
+        (Subst.ok_under hθ T hΔ.root) (Subst.coh_under hθ hc hΓ' T hΔ.root)
+        (hΓ.insert T) (hΓ'.insert T) (hΔ.insert T) φ)
+  | _, _, _, _, d, d', h, θ, hθ, hc, hΓ, hΓ', hΔ, .ex T φ =>
+      congrArg (WFF.ex T) (WFF.subst_mono (h.insert _ T) (θ.under d d' T hΔ.root)
+        (Subst.ok_under hθ T hΔ.root) (Subst.coh_under hθ hc hΓ' T hΔ.root)
+        (hΓ.insert T) (hΓ'.insert T) (hΔ.insert T) φ)
+  | _, _, _, _, _, _, h, θ, hθ, hc, hΓ, hΓ', hΔ, .box φ =>
+      congrArg WFF.box (WFF.subst_mono h.boxIn θ.box (Subst.ok_box hθ) (Subst.coh_box hθ hc)
+        hΓ.boxIn hΓ'.boxIn hΔ.boxIn φ)
+  | ι, _, Γ', _, _, _, h, θ, hθ, hc, hΓ, hΓ', hΔ, .dia x hx φ =>
+      have hx' : ∃ X, Γ'.ref x = some (.VTypeDia X) := hx.imp fun _ hX => h.ref hX
+      congrArg (WFF.dia (ι x) _)
+        (WFF.subst_mono (h.diaIn x) (θ.dia x (ι x))
+          (Subst.ok_dia hθ hx' (hx'.elim fun _ hX => hc x _ hX [] (by up_free)))
+              (Subst.coh_dia hθ hc hx')
+          (hΓ.diaIn x) (hΓ'.diaIn x) (hΔ.diaIn (ι x)) φ)
+  | ι, _, Γ', _, _, _, h, θ, hθ, hc, hΓ, hΓ', hΔ, .optx hO .arrow y hy φ => by
+      have hy' : ∃ X, Γ'.wit y = some X := hy.imp fun _ hX => h.wit _ _ hX
+      change WFF.subst ι θ hθ hc hΓ' hΔ (.optx hO .arrow y hy' (WFF.mono (h.optIn y) φ)) = _
+      by_cases hwt : (θ.wit y).isWit = true
+      · rw [WFF.subst_optx_wit _ _ _ _ _ _ hO y _ _ hwt,
+          WFF.subst_optx_wit _ _ _ _ _ _ hO y _ _ hwt]
+        exact congrArg (WFF.optx hO .arrow (ι y) _)
+          (WFF.subst_mono (h.optIn y) (θ.optIn y (ι y))
+            (hy'.elim fun X hX => Subst.ok_optIn hθ hO hX
+              (hc.wit hO y X hX [] (WitE.lands_nil hwt) (by up_free)) hwt)
+            (hy'.elim fun _ hX => Subst.coh_optIn hθ hc hO hX hwt)
+            (hΓ.optIn y) (hΓ'.optIn y) (hΔ.optIn (ι y)) φ)
+      · have hwt₀ : (θ.wit y).isWit = false := Bool.eq_false_iff.mpr hwt
+        by_cases hv : (θ.wit y).isVal = true
+        · rw [WFF.subst_optx_val _ _ _ _ _ _ hO y _ _ hwt₀ hv,
+            WFF.subst_optx_val _ _ _ _ _ _ hO y _ _ hwt₀ hv]
+          exact WFF.subst_mono (h.optIn y) (θ.optVal y)
+            (hy'.elim fun _ hX => Subst.ok_optVal hθ hO hX hv)
+            (hy'.elim fun _ hX => Subst.coh_optVal hθ hc hO hX hv)
+            (hΓ.optIn y) (hΓ'.optIn y) hΔ φ
+        · have hv₀ : (θ.wit y).isVal = false := Bool.eq_false_iff.mpr hv
+          rw [WFF.subst_optx_absent _ _ _ _ _ _ hO y _ _ hwt₀ hv₀,
+            WFF.subst_optx_absent _ _ _ _ _ _ hO y _ _ hwt₀ hv₀]
+  | _, Γ, Γ', _, _, _, h, θ, hθ, hc, hΓ, hΓ', hΔ, .up hU hh φ => by
+      change WFF.subst _ θ hθ hc hΓ' hΔ (.up hU (h.home_isSome hU hh) (WFF.mono (h.up hU) φ)) = _
+      by_cases hTF : ModalSys.T = false ∧ ModalSys.Four = false
+      · cases hl : (θ.home hU).topD with
+        | none =>
+            rw [WFF.subst_up_none _ _ _ _ _ hU _ _ hl, WFF.subst_up_none _ _ _ _ _ hU hh φ hl]
+        | some l =>
+            obtain ⟨⟨_, hlo', hlc'⟩, -, -⟩ := Subst.up_data hc hU (h.home_isSome hU hh) hl
+            obtain ⟨⟨_, hlo, hlc⟩, -, -⟩ := Subst.up_data (hc.restrict h) hU hh hl
+            rw [WFF.subst_up_of _ _ _ _ _ hU _ _ hTF.1 hTF.2 hl,
+              WFF.subst_up_of _ _ _ _ _ hU hh φ hTF.1 hTF.2 hl]
+            refine congrArg (WFF.up hU _) ((WFF.subst_mono (h.up hU) _ _ _
+              (hΓ.up (Ctx.HomeSlotsI.slots hU)) _ _ φ).trans ?_)
+            refine WFF.subst_congr (θ.up Γ' hU hTF.2 _ l) (θ.up Γ hU hTF.2 _ l) _ _ _ _ _ _
+              (Subst.sim_of (fun _ _ _ _ => .refl _) (fun hO y X hy => ?_)) φ
+              (Subst.SimHomes.of_eq fun _ => rfl)
+            change (Γ.upFrom Γ.homeD).wit y = some X at hy
+            rw [Ctx.upFrom_wit] at hy
+            cases hb : y.backOf with
+            | some x =>
+                obtain rfl := VarSymb.eq_of_backOf hb
+                rw [Subst.up_wit_backW, Subst.up_wit_backW]
+                exact .refl _
+            | none =>
+                rw [hb] at hy
+                cases hu : y.upUnshift with
+                | none => rw [hu] at hy; cases hy
+                | some y₀ =>
+                    rw [hu, Option.bind_some] at hy
+                    obtain rfl := VarSymb.eq_upShift_of_upUnshift hu
+                    have hy' : Γ'.homeD.wit y₀ = some X :=
+                      (Ctx.upFrom_wit_upShift Γ' Γ'.homeD y₀).symm.trans ((h.up hU).wit _ _
+                        ((Ctx.upFrom_wit_upShift Γ Γ.homeD y₀).trans hy))
+                    rw [Subst.up_wit_shift_of θ Γ' hU hTF.2 _ l hlo' hlc' hO hy',
+                      Subst.up_wit_shift_of θ Γ hU hTF.2 _ l hlo hlc hO hy]
+                    exact .refl _
+      · rw [WFF.subst_up_TF _ _ _ _ _ hU _ _ hTF, WFF.subst_up_TF _ _ _ _ _ hU hh φ hTF]
+  | ι, _, Γ', _, _, _, h, θ, hθ, hc, hΓ, hΓ', hΔ, .optx hO .ident y hy φ =>
+      have hy' : ∃ X, Γ'.witT y = some X := hy.imp fun _ hX => h.witT hX
+      congrArg (WFF.optx hO .ident (ι y) _)
+        (WFF.subst_mono (h.optInT y) (θ.optInT y (ι y))
+          (hy'.elim fun _ hX => Subst.ok_optInT hθ hX (hc y _ (Ctx.witT_spec hX).2.2 []
+              (by up_free)))
+          (hy'.elim fun _ hX => Subst.coh_optInT hθ hc hX)
+          (hΓ.optInT y) (hΓ'.optInT y) (hΔ.optInT (ι y)) φ)
+  | _, _, _, _, _, _, h, θ, hθ, hc, _, _, _, .here hT s t _ =>
+      WFF.here_congr' hT (Term.subst_mono h θ hθ hc s) (Term.subst_mono h θ hθ hc t)
+  | _, _, _, _, _, _, h, θ, hθ, hc, _, _, _, .back hB L s t =>
+      WFF.back_congr' hB L (Term.subst_mono h θ hθ hc s) (Term.subst_mono h θ hθ hc t)
+  | _, _, _, _, d, d', h, θ, hθ, hc, hΓ, hΓ', hΔ, .retS hB S t Φ =>
+      WFF.retS_congr' hB S (Term.subst_mono h θ hθ hc t)
+        (WFF.subst_mono (h.boxIn.insert _ _) (θ.box.under d d' _ hΔ.boxIn.root)
+          (Subst.ok_under (Subst.ok_box hθ) _ hΔ.boxIn.root)
+          (Subst.coh_under (Subst.ok_box hθ) (Subst.coh_box hθ hc) hΓ'.boxIn _ hΔ.boxIn.root)
+          (hΓ.boxIn.insert _) (hΓ'.boxIn.insert _) (hΔ.boxIn.insert _) Φ)
+  | ι, _, Γ', _, d, d', h, θ, hθ, hc, hΓ, hΓ', hΔ, .retxS hB y hy S t Φ =>
+      have hy' : ∃ Y, Γ'.ref y = some (.VTypeDia Y) := hy.imp fun _ hY => h.ref hY
+      have hw : (θ.at y).idxAlong [] = ι y := hy'.elim fun _ hY => hc y _ hY [] (by up_free)
+      WFF.retxS_congr' hB _ _ S (Term.subst_mono h θ hθ hc t)
+        (WFF.subst_mono ((h.diaIn y).insert _ _)
+          ((θ.dia y (ι y)).under d d' _ (hΔ.diaIn (ι y)).root)
+          (Subst.ok_under (Subst.ok_dia hθ hy' hw) _ (hΔ.diaIn (ι y)).root)
+          (Subst.coh_under (Subst.ok_dia hθ hy' hw) (Subst.coh_dia hθ hc hy') (hΓ'.diaIn y) _
+            (hΔ.diaIn (ι y)).root)
+          ((hΓ.diaIn y).insert _) ((hΓ'.diaIn y).insert _) ((hΔ.diaIn (ι y)).insert _) Φ)
+  | _, _, _, _, d, d', h, θ, hθ, hc, hΓ, hΓ', hΔ, .link hV hF t Φ =>
+      WFF.link_congr' hV hF (Term.subst_mono h θ hθ hc t)
+        (WFF.subst_mono (h.boxIn.insert _ _) (θ.box.under d d' _ hΔ.boxIn.root)
+          (Subst.ok_under (Subst.ok_box hθ) _ hΔ.boxIn.root)
+          (Subst.coh_under (Subst.ok_box hθ) (Subst.coh_box hθ hc) hΓ'.boxIn _ hΔ.boxIn.root)
+          (hΓ.boxIn.insert _) (hΓ'.boxIn.insert _) (hΔ.boxIn.insert _) Φ)
+  | ι, _, Γ', _, d, d', h, θ, hθ, hc, hΓ, hΓ', hΔ, .linkx hV hF y hy t Φ =>
+      have hy' : ∃ Y, Γ'.ref y = some (.VTypeDia Y) := hy.imp fun _ hY => h.ref hY
+      have hw : (θ.at y).idxAlong [] = ι y := hy'.elim fun _ hY => hc y _ hY [] (by up_free)
+      WFF.linkx_congr' hV hF _ _ (Term.subst_mono h θ hθ hc t)
+        (WFF.subst_mono ((h.diaIn y).insert _ _)
+          ((θ.dia y (ι y)).under d d' _ (hΔ.diaIn (ι y)).root)
+          (Subst.ok_under (Subst.ok_dia hθ hy' hw) _ (hΔ.diaIn (ι y)).root)
+          (Subst.coh_under (Subst.ok_dia hθ hy' hw) (Subst.coh_dia hθ hc hy') (hΓ'.diaIn y) _
+            (hΔ.diaIn (ι y)).root)
+          ((hΓ.diaIn y).insert _) ((hΓ'.diaIn y).insert _) ((hΔ.diaIn (ι y)).insert _) Φ)
+
+/-! ## Weakening through `⇑`'s images (docs §12.67, 3g part 7) -/
+
+section MonoUp
+
+variable {σ : Signature}
+
+/-- An entry one level out, weakened, is the weakened entry one level out. -/
+theorem SubE.upShiftE_monoG {H H' Δ₁ Δ₂ : Ctx} (hS : Subst.ShiftFits H Δ₁)
+    (hS' : Subst.ShiftFits H' Δ₂) (hle : H.Le H') (h' : Δ₁.Le Δ₂) :
+    ∀ e : SubE σ H, (e.upShiftE hS).mono h' = (e.mono hle).upShiftE hS'
+  | .hide => rfl
+  | .ren _ => rfl
+  | .tm t => by
+      change SubE.tm (Term.mono h' (Term.subst _ _ _ _ t)) =
+        SubE.tm (Term.subst _ _ _ _ (Term.mono hle t))
+      rw [Term.mono_subst, Term.subst_mono]
+      exact congrArg SubE.tm (Term.subst_congr_eq _ _ _ _ _ _
+        (fun v _ _ => by
+          rw [Subst.at_mono, Subst.at_shiftS, Subst.at_shiftS]
+          exact .refl _) t)
+
+theorem WitE.upShiftW_monoG {H H' Δ₁ Δ₂ : Ctx} (hS : Subst.ShiftFits H Δ₁)
+    (hS' : Subst.ShiftFits H' Δ₂) (hle : H.Le H') (h' : Δ₁.Le Δ₂) :
+    ∀ w : WitE σ H, (w.upShiftW hS).mono h' = (w.mono hle).upShiftW hS'
+  | .hide => rfl
+  | .absent => rfl
+  | .ren _ => rfl
+  | .tm z b => by
+      change WitE.tm z.upShift (Term.mono (h'.optIn z.upShift) (Term.subst _ _ _ _ b)) =
+        WitE.tm z.upShift (Term.subst _ _ _ _ (Term.mono (hle.optIn z) b))
+      rw [Term.mono_subst, Term.subst_mono]
+      exact congrArg (WitE.tm _) (Term.subst_congr_eq _ _ _ _ _ _
+        (fun v _ _ => by
+          rw [Subst.at_mono, Subst.at_shiftS, Subst.at_shiftS]
+          exact .refl _) b)
+  | .val t => by
+      change WitE.val (Term.mono h' (Term.subst _ _ _ _ t)) =
+        WitE.val (Term.subst _ _ _ _ (Term.mono hle t))
+      rw [Term.mono_subst, Term.subst_mono]
+      exact congrArg WitE.val (Term.subst_congr_eq _ _ _ _ _ _
+        (fun v _ _ => by
+          rw [Subst.at_mono, Subst.at_shiftS, Subst.at_shiftS]
+          exact .refl _) t)
+
+/-- A back image, weakened, is the weakened entry's back image. -/
+theorem SubE.backUp_monoG {Δ Δ' : Ctx} (hU : ModalSys.upOn = true) (hF : ModalSys.Four = false)
+    (hfr : Δ.UpFresh) (hfr' : Δ'.UpFresh) (h : Δ.Le Δ') (h' : Δ.up.Le Δ'.up) :
+    ∀ {e : SubE σ Δ} {A : VarType}, e.OkRef (.VTypeBox A) →
+      (e.backUp hU hF hfr).mono h' = (e.mono h).backUp hU hF hfr'
+  | .ren _, _, _ => rfl
+  | .tm (.boxtm s), _, _ => by
+      change SubE.tm (Term.mono h' (Term.subst (Subst.retIdx Δ) (Subst.retS Δ.up) _ _ s)) =
+        SubE.tm (Term.subst (Subst.retIdx Δ') (Subst.retS Δ'.up) _ _ (Term.mono h.boxIn s))
+      rw [Term.mono_subst, Term.subst_mono]
+      refine SubE.tm_eq_of_sig (Term.subst_congr _ _ _ _ _ _ (Subst.simT_of fun v T _ _ => ?_) s)
+      change SubE.Sim T (((Subst.retS _) v).mono h') ((Subst.retS _) v)
+      rcases v with _ | ⟨u, s⟩
+      · exact .refl _
+      · cases s <;> exact .refl _
+  | .tm (.var _ _), _, he => nomatch he
+  | .tm (.func _), _, he => nomatch he
+  | .tm .unit, _, he => nomatch he
+  | .tm (.pair _ _), _, he => nomatch he
+  | .tm (.diatm _ _ _), _, he => nomatch he
+  | .hide, _, he => he.elim
+
+/-- A back witness, weakened, is the weakened entry's back witness. -/
+theorem SubE.toBackWit_monoG {Δ Δ' : Ctx} (hU : ModalSys.upOn = true)
+    (hF : ModalSys.Four = false) (hfr : Δ.UpFresh) (hfr' : Δ'.UpFresh) (h : Δ.Le Δ')
+    (h' : Δ.up.Le Δ'.up) :
+    ∀ {e : SubE σ Δ} {X : VarType}, e.OkRef (.VTypeDia X) →
+      (e.toBackWit hU hF hfr).mono h' = (e.mono h).toBackWit hU hF hfr'
+  | .ren _, _, _ => rfl
+  | .tm (.diatm z hz b), _, _ => by
+      change WitE.tm (.step z (.up .back 0)) (Term.mono (h'.optIn _) (Term.subst
+          (Subst.retIdx Δ) (Subst.retS (Δ.up.optIn (.step z (.up .back 0)))) _ _ b)) =
+        WitE.tm (.step z (.up .back 0)) (Term.subst (Subst.retIdx Δ')
+          (Subst.retS (Δ'.up.optIn (.step z (.up .back 0)))) _ _ (Term.mono (h.diaIn z) b))
+      rw [Term.mono_subst, Term.subst_mono]
+      refine WitE.tm_eq_of_sig (Term.subst_congr _ _ _ _ _ _
+        (Subst.simT_of fun v T _ _ => ?_) b)
+      change SubE.Sim T (((Subst.retS _) v).mono _) ((Subst.retS _) v)
+      rcases v with _ | ⟨u, s⟩
+      · exact .refl _
+      · cases s <;> exact .refl _
+  | .tm (.var _ _), _, he => nomatch he
+  | .tm (.func _), _, he => nomatch he
+  | .tm .unit, _, he => nomatch he
+  | .tm (.pair _ _), _, he => nomatch he
+  | .tm (.boxtm _), _, he => nomatch he
+  | .hide, _, he => he.elim
+
+/-- The levels above the top of weakened homes are the weakened levels above the top. -/
+theorem SubstStack.monoO_restD : ∀ (o : Option Ctx) {o' : Option Ctx}
+    (hi : match o with | none => True | some H => Ctx.HomeIncl H o')
+    (hi' : match (o.getD Ctx.empty).home with
+      | none => True | some H => Ctx.HomeIncl H (o'.getD Ctx.empty).home)
+    (st : SubstStack σ o),
+    SubstStack.monoO (o.getD Ctx.empty).home hi' st.restD = (SubstStack.monoO o hi st).restD
+  | none, none, _, _, _ => rfl
+  | none, some H', _, _, _ => by rcases H' with ⟨_, _, _, _, _ | _⟩ <;> rfl
+  | some _, none, hi, _, _ => (Ctx.HomeIncl.none_false _ hi).elim
+  | some H, some H', _, _, _ => by
+      rcases H with ⟨_, _, _, _, _ | _⟩ <;> rcases H' with ⟨_, _, _, _, _ | _⟩ <;> rfl
+
+namespace Subst
+
+/-- The top home level of a weakened substitution is the weakened top level. -/
+theorem mono_topD (θ : Subst σ Δ) (h : Δ.Le Δ') (hU : ModalSys.upOn = true)
+    {l : SubstLevel σ Δ.homeD} (hl : (θ.home hU).topD = some l) :
+    ∃ hle : Δ.homeD.Le Δ'.homeD, ((θ.mono h).home hU).topD = some (l.mono hle) := by
+  rcases Δ with ⟨_, _, _, _, _ | H⟩
+  · cases hl
+  obtain ⟨H', hH', hi⟩ := h.home_some hU rfl
+  rcases Δ' with ⟨_, _, _, _, _ | H''⟩
+  · cases hH'
+  cases hH'
+  refine ⟨Ctx.HomeIncl.le hi, ?_⟩
+  change ((θ.home hU).top) = some l at hl
+  rcases H with ⟨_, _, _, _, _ | _⟩ <;> rcases H' with ⟨_, _, _, _, _ | _⟩ <;>
+    exact (congrArg (Option.map _) hl).trans rfl
+
+theorem mono_topD_none (θ : Subst σ Δ) (h : Δ.Le Δ') (hU : ModalSys.upOn = true)
+    (hl : (θ.home hU).topD = none) : ((θ.mono h).home hU).topD = none := by
+  rcases Δ with ⟨_, _, _, _, _ | H⟩ <;> rcases Δ' with ⟨_, _, _, _, _ | H'⟩
+  · rfl
+  · change (SubstStack.absent σ (some H')).top = none
+    rcases H' with ⟨_, _, _, _, _ | _⟩ <;> rfl
+  · obtain ⟨_, hH', _⟩ := h.home_some hU rfl
+    cases hH'
+  · change (θ.home hU).top = none at hl
+    rcases H with ⟨_, _, _, _, _ | _⟩ <;> rcases H' with ⟨_, _, _, _, _ | _⟩ <;>
+      exact (congrArg (Option.map _) hl).trans rfl
+
+/-- A home level's coherence at its own level is coherence: its homes are absent, which fit. -/
+theorem cohL_toCoh {G H : Ctx} {l : SubstLevel σ H} {ι' : VarSymb → VarSymb}
+    (h : CohL ι' G l.toSubstA) : Coh ι' G l.toSubstA :=
+  ⟨h, fun _ => by
+    rcases G with ⟨_, _, _, _, _ | G₀⟩
+    · trivial
+    · exact homesFitC_absent G₀ _⟩
+
+end Subst
+
+end MonoUp
+
+
 theorem WFF.mono_subst {σ : Signature} : {ι : VarSymb → VarSymb} → {Γ Δ Δ' : Ctx} →
     {d d' : ℕ} → (h : Δ.Le Δ') → (θ : Subst σ Δ) → (hθ : Subst.Ok Γ θ) →
     (hc : Subst.Coh ι Γ θ) → (hΓ : Γ.SlotsFrom d) → (hΔ : Δ.SlotsFrom d') →
@@ -391,7 +784,70 @@ theorem WFF.mono_subst {σ : Signature} : {ι : VarSymb → VarSymb} → {Γ Δ 
           rw [WFF.subst_optx_absent _ _ _ _ _ _ hO y _ _ hwt₀ hv₀,
             WFF.subst_optx_absent _ _ _ _ _ _ hO y _ _ (hm false hwt₀) (hmv false hv₀)]
           rfl
-  | _, _, _, _, _, _, _, _, _, _, _, _, _, .up hU _ _ => by up_off hU
+  | _, Γ, Δ, Δ', _, _, h, θ, hθ, hc, hΓ, hΔ, hΔ', .up hU hh φ => by
+      by_cases hTF : ModalSys.T = false ∧ ModalSys.Four = false
+      · cases hl : (θ.home hU).topD with
+        | none =>
+            rw [WFF.subst_up_none _ _ _ _ _ hU hh φ hl,
+              WFF.subst_up_none _ _ _ _ _ hU hh φ (Subst.mono_topD_none θ h hU hl)]
+            rfl
+        | some l =>
+            obtain ⟨hle, hl'⟩ := Subst.mono_topD θ h hU hl
+            obtain ⟨⟨ι', hlo, hlc⟩, -, -⟩ := Subst.up_data hc hU hh hl
+            have hlo' : Subst.Ok Γ.homeD (l.mono hle).toSubstA :=
+              ⟨(Subst.ok_mono hlo hle).1, (Subst.ok_mono hlo hle).2⟩
+            have hlc' : Subst.CohL ι' Γ.homeD (l.mono hle).toSubstA :=
+              Subst.CohL.congr (θ := l.toSubstA.mono hle) rfl rfl
+                (Subst.coh_mono (Subst.cohL_toCoh hlc) hle).toCohL
+            rw [WFF.subst_up_of _ _ _ _ _ hU hh φ hTF.1 hTF.2 hl,
+              WFF.subst_up_of _ _ _ _ _ hU hh φ hTF.1 hTF.2 hl']
+            refine congrArg (WFF.up hU _) ((WFF.mono_subst (h.up hU) _ _ _
+              (hΓ.up (Ctx.HomeSlotsI.slots hU)) (hΔ.up (Ctx.HomeSlotsI.slots hU))
+              (hΔ'.up (Ctx.HomeSlotsI.slots hU)) φ).trans ?_)
+            refine WFF.subst_congr ((θ.up Γ hU hTF.2 _ l).mono (h.up hU))
+              ((θ.mono h).up Γ hU hTF.2 _ (l.mono hle)) _ _ _ _ _ _
+              (Subst.sim_of (fun v T _ hv => ?_) (fun hO y X hy => ?_)) φ
+              (Subst.SimHomes.of_eq fun _ => SubstStack.monoO_restD _ _ _ _)
+            · rcases Ctx.upFrom_cases (Γ := Γ) (H := Γ.homeD) hv with ⟨v', rfl, -⟩ | ⟨n, rfl, hn⟩
+              · change SubE.Sim T (((θ.up Γ hU hTF.2 _ l).ty v'.upShift).mono (h.up hU))
+                  (((θ.mono h).up Γ hU hTF.2 _ (l.mono hle)).ty v'.upShift)
+                rw [Subst.up_ty_shift, Subst.up_ty_shift, SubE.upShiftE_monoG _ _ hle (h.up hU)]
+                exact .refl _
+              · change SubE.Sim T
+                  (((θ.up Γ hU hTF.2 _ l).ty (.step n (.up .back 0))).mono (h.up hU))
+                  (((θ.mono h).up Γ hU hTF.2 _ (l.mono hle)).ty (.step n (.up .back 0)))
+                rw [Subst.up_ty_back, Subst.up_ty_back, Subst.at_mono,
+                  SubE.backUp_monoG hU hTF.2 _ _ h (h.up hU)
+                    (Subst.okRef_at hθ (Ctx.backTy_ref hn).2)]
+                exact .refl _
+            · change (Γ.upFrom Γ.homeD).wit y = some X at hy
+              rw [Ctx.upFrom_wit] at hy
+              cases hb : y.backOf with
+              | some x =>
+                  rw [hb] at hy
+                  obtain rfl := VarSymb.eq_of_backOf hb
+                  change WitE.Sim X
+                    (((θ.up Γ hU hTF.2 _ l).wit (.step x (.up .back 0))).mono (h.up hU))
+                    (((θ.mono h).up Γ hU hTF.2 _ (l.mono hle)).wit (.step x (.up .back 0)))
+                  rw [Subst.up_wit_backW, Subst.up_wit_backW, Subst.at_mono,
+                    SubE.toBackWit_monoG hU hTF.2 _ _ h (h.up hU)
+                      (Subst.okRef_at hθ (Ctx.backWit_ref hy).2)]
+                  exact .refl _
+              | none =>
+                  rw [hb] at hy
+                  cases hu : y.upUnshift with
+                  | none => rw [hu] at hy; cases hy
+                  | some y₀ =>
+                      rw [hu, Option.bind_some] at hy
+                      obtain rfl := VarSymb.eq_upShift_of_upUnshift hu
+                      change WitE.Sim X (((θ.up Γ hU hTF.2 _ l).wit y₀.upShift).mono (h.up hU))
+                        (((θ.mono h).up Γ hU hTF.2 _ (l.mono hle)).wit y₀.upShift)
+                      rw [Subst.up_wit_shift_of θ Γ hU hTF.2 _ l hlo hlc hO hy,
+                        Subst.up_wit_shift_of (θ.mono h) Γ hU hTF.2 _ (l.mono hle) hlo' hlc' hO hy,
+                        WitE.upShiftW_monoG _ _ hle (h.up hU)]
+                      exact .refl _
+      · rw [WFF.subst_up_TF _ _ _ _ _ hU hh φ hTF, WFF.subst_up_TF _ _ _ _ _ hU hh φ hTF]
+        rfl
   | ι, _, _, _, _, _, h, θ, hθ, hc, hΓ, hΔ, hΔ', .optx hO .ident y hy φ => by
       obtain ⟨X, hX⟩ := hy
       have hw : (θ.at y).idxAlong [] = ι y := hc y _ (Ctx.witT_spec hX).2.2 [] (by up_free)

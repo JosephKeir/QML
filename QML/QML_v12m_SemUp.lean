@@ -107,11 +107,6 @@ theorem Env.upEnvOf_openedT {Γ H : Ctx} {w : M.frame.W} (env : M.Env Γ w)
         exact hw.symm
   · cases he
 
-/-- An inclusion of homes as an inclusion of contexts. -/
-theorem _root_.V12M.Ctx.HomeIncl.le {H H' : Ctx} (h : Ctx.HomeIncl H (some H')) : H.Le H' :=
-  ⟨(Ctx.HomeIncl.some_iff.mp h).1, (Ctx.HomeIncl.some_iff.mp h).2.1,
-    fun _ => (Ctx.HomeIncl.some_iff.mp h).2.2⟩
-
 /-- Restricting a stack keeps its homes present and respectful. -/
 theorem stackOTC_restrict : (H H' : Ctx) → (h : Ctx.HomeIncl H (some H')) → {w : M.frame.W} →
     (s : M.frame.StackC H' w) → StackOTC H' s → StackOTC H (Frame.StackC.restrict H H' h s)

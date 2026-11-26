@@ -93,6 +93,75 @@ theorem ren_optIn {Γ : Ctx} {θ : Subst σ Δ} (hid : ∀ v T, Γ.ref v = some 
       rw [optIn_ne θ y hc, ← Subst.at_nonproj θ hlp, hid v U ((Ctx.ref_nonproj Γ hlp).trans hv)]
       rfl
 
+/-- A home level that renames every address and witness of `G` to itself (present). -/
+def RenLv {H : Ctx} (G : Ctx) : Option (SubstLevel σ H) → Prop
+  | none => False
+  | some l => (∀ v T, G.ref v = some T → l.toSubstA.at v = .ren v) ∧ RenW G l.toSubstA
+
+/-- Every home level above `G` present and a renaming to itself. -/
+def RenHomesC : (G : Ctx) → {o : Option Ctx} → SubstStack σ o → Prop
+  | _, none, _ => False
+  | G@⟨_, _, _, _, none⟩, some _, st => RenLv G st.top
+  | G@⟨_, _, _, _, some G₀⟩, some _, st => RenLv G st.top ∧ RenHomesC G₀ st.rest
+termination_by structural G => G
+
+/-- ⭐**The homes of a renaming are renamings** (`⇑` in force; docs §12.67, 3g part 7): what
+    `WFF.subst_ren` needs to read `⇑` as weakening. -/
+def RenHomes (Γ : Ctx) (θ : Subst σ Δ) : Prop :=
+  ∀ hU : ModalSys.upOn = true,
+    match Γ.home with
+    | none => True
+    | some G => RenHomesC G (θ.home hU)
+
+theorem renHomesC_push {Γ : Ctx} {θ : Subst σ Δ} {a : Option (SubstLevel σ Δ)}
+    (hl : RenLv Γ a) (hr : RenHomes Γ θ) (hU : ModalSys.upOn = true) :
+    RenHomesC Γ (SubstStack.push a (θ.home hU)) := by
+  rcases Γ with ⟨_, _, _, _, _ | G₀⟩ <;> rcases Δ with ⟨_, _, _, _, _ | _⟩
+  · exact hl
+  · exact hl
+  · exact ⟨hl, hr hU⟩
+  · exact ⟨hl, hr hU⟩
+
+theorem renHomes_box {Γ : Ctx} {θ : Subst σ Δ}
+    (hid : ∀ v T, Γ.ref v = some T → θ.at v = .ren v) (hw : RenW Γ θ) (hr : RenHomes Γ θ) :
+    RenHomes Γ.boxIn θ.box := fun hU =>
+  renHomesC_push (a := some ⟨θ.ty, θ.wit⟩)
+    ⟨fun v T hv => (congrFun (at_congr (θ := (⟨θ.ty, θ.wit⟩ : SubstLevel σ Δ).toSubstA)
+      (θ' := θ) rfl) v).trans (hid v T hv), hw⟩ hr hU
+
+theorem renHomes_dia {Γ : Ctx} {θ : Subst σ Δ}
+    (hid : ∀ v T, Γ.ref v = some T → θ.at v = .ren v) (hw : RenW Γ θ) (hr : RenHomes Γ θ)
+    (x y : VarSymb) : RenHomes (Γ.diaIn x) (θ.dia x y) := fun hU =>
+  renHomesC_push (a := some ⟨θ.ty, θ.wit⟩)
+    ⟨fun v T hv => (congrFun (at_congr (θ := (⟨θ.ty, θ.wit⟩ : SubstLevel σ Δ).toSubstA)
+      (θ' := θ) rfl) v).trans (hid v T hv), hw⟩ hr hU
+
+/-- The top home level of a renaming's homes, a renaming, and the levels above it, renamings. -/
+theorem RenHomes.top {Γ : Ctx} {θ : Subst σ Δ} (hr : RenHomes Γ θ) (hU : ModalSys.upOn = true)
+    (hh : Γ.home.isSome = true) :
+    ∃ l : SubstLevel σ Δ.homeD, (θ.home hU).topD = some l ∧
+      (∀ v T, Γ.homeD.ref v = some T → l.toSubstA.at v = .ren v) ∧ RenW Γ.homeD l.toSubstA ∧
+      ∀ (hF : ModalSys.Four = false) (hfr : Δ.UpFresh), RenHomes Γ.up (θ.up Γ hU hF hfr l) := by
+  rcases Γ with ⟨_, _, _, _, _ | G⟩
+  · cases hh
+  have h := hr hU
+  rcases Δ with ⟨_, _, _, _, _ | H⟩
+  · rcases G with ⟨_, _, _, _, _ | _⟩ <;> exact (h : False).elim
+  rcases G with ⟨_, _, _, _, _ | G₀⟩
+  · change RenLv _ (θ.home hU).top at h
+    cases ht : (θ.home hU).top with
+    | none => rw [ht] at h; exact h.elim
+    | some l =>
+        rw [ht] at h
+        exact ⟨l, ht, h.1, h.2, fun _ _ _ => trivial⟩
+  · change RenLv _ (θ.home hU).top ∧ RenHomesC G₀ (θ.home hU).rest at h
+    cases ht : (θ.home hU).top with
+    | none => rw [ht] at h; exact h.1.elim
+    | some l =>
+        rw [ht] at h
+        exact ⟨l, ht, h.1.1, h.1.2, fun _ _ _ => h.2⟩
+
+
 end Subst
 
 theorem Rel.subst_ren {σ : Signature} {ι : VarSymb → VarSymb} {Γ Δ : Ctx} (hle : Γ.Le Δ)
@@ -112,33 +181,37 @@ theorem WFF.subst_ren {σ : Signature} : {ι : VarSymb → VarSymb} → {Γ Δ :
     (hΓ : Γ.SlotsFrom d) → (hΔ : Δ.SlotsFrom d) →
     (∀ v T, Γ.ref v = some T → θ.at v = .ren v) → (φ : WFF σ Γ d) →
     (_hw : Subst.RenW Γ θ := by wit_triv) →
+    (_hTF : ∀ _ : ModalSys.upOn = true, ModalSys.T = false ∧ ModalSys.Four = false := by
+      up_triv) →
+    (_hr : Subst.RenHomes Γ θ := by up_triv) →
     WFF.subst ι θ hθ hc hΓ hΔ φ = WFF.mono hle φ
-  | _, _, _, _, hle, θ, hθ, hc, _, _, hid, .atom ρ, hw =>
+  | _, _, _, _, hle, θ, hθ, hc, _, _, hid, .atom ρ, hw, hTF, hr =>
       congrArg WFF.atom (Rel.subst_ren hle θ hθ hc hid ρ)
-  | _, _, _, _, hle, θ, hθ, hc, _, _, hid, .eq t s, hw =>
+  | _, _, _, _, hle, θ, hθ, hc, _, _, hid, .eq t s, hw, hTF, hr =>
       congrArg₂ WFF.eq (eq_of_heq (Sigma.mk.inj (Term.subst_ren hle θ hθ hc hid t)).2)
         (eq_of_heq (Sigma.mk.inj (Term.subst_ren hle θ hθ hc hid s)).2)
-  | _, _, _, _, _, _, _, _, _, _, _, .top, _ => rfl
-  | _, _, _, _, _, _, _, _, _, _, _, .bot, _ => rfl
-  | _, _, _, _, hle, θ, hθ, hc, hΓ, hΔ, hid, .and φ ψ, hw =>
-      congrArg₂ WFF.and (WFF.subst_ren hle θ hθ hc hΓ hΔ hid φ hw)
-        (WFF.subst_ren hle θ hθ hc hΓ hΔ hid ψ hw)
-  | _, _, _, _, hle, θ, hθ, hc, hΓ, hΔ, hid, .or φ ψ, hw =>
-      congrArg₂ WFF.or (WFF.subst_ren hle θ hθ hc hΓ hΔ hid φ hw)
-        (WFF.subst_ren hle θ hθ hc hΓ hΔ hid ψ hw)
-  | _, _, _, _, hle, θ, hθ, hc, hΓ, hΔ, hid, .imp φ ψ, hw =>
-      congrArg₂ WFF.imp (WFF.subst_ren hle θ hθ hc hΓ hΔ hid φ hw)
-        (WFF.subst_ren hle θ hθ hc hΓ hΔ hid ψ hw)
-  | _, _, _, _, hle, θ, hθ, hc, hΓ, hΔ, hid, .all T φ, hw =>
-      congrArg (WFF.all T) (WFF.subst_ren (hle.insert _ T) _ _ _ _ _
+  | _, _, _, _, _, _, _, _, _, _, _, .top, _, hTF, hr => rfl
+  | _, _, _, _, _, _, _, _, _, _, _, .bot, _, hTF, hr => rfl
+  | _, _, _, _, hle, θ, hθ, hc, hΓ, hΔ, hid, .and φ ψ, hw, hTF, hr =>
+      congrArg₂ WFF.and (WFF.subst_ren (_hTF := hTF) (_hr := hr) hle θ hθ hc hΓ hΔ hid φ hw)
+        (WFF.subst_ren (_hTF := hTF) (_hr := hr) hle θ hθ hc hΓ hΔ hid ψ hw)
+  | _, _, _, _, hle, θ, hθ, hc, hΓ, hΔ, hid, .or φ ψ, hw, hTF, hr =>
+      congrArg₂ WFF.or (WFF.subst_ren (_hTF := hTF) (_hr := hr) hle θ hθ hc hΓ hΔ hid φ hw)
+        (WFF.subst_ren (_hTF := hTF) (_hr := hr) hle θ hθ hc hΓ hΔ hid ψ hw)
+  | _, _, _, _, hle, θ, hθ, hc, hΓ, hΔ, hid, .imp φ ψ, hw, hTF, hr =>
+      congrArg₂ WFF.imp (WFF.subst_ren (_hTF := hTF) (_hr := hr) hle θ hθ hc hΓ hΔ hid φ hw)
+        (WFF.subst_ren (_hTF := hTF) (_hr := hr) hle θ hθ hc hΓ hΔ hid ψ hw)
+  | _, _, _, _, hle, θ, hθ, hc, hΓ, hΔ, hid, .all T φ, hw, hTF, hr =>
+      congrArg (WFF.all T) (WFF.subst_ren (_hTF := hTF) (_hr := hr) (hle.insert _ T) _ _ _ _ _
         (Subst.ren_under hid T hΔ.root) φ (Subst.renW_under hw T hΔ.root))
-  | _, _, _, _, hle, θ, hθ, hc, hΓ, hΔ, hid, .ex T φ, hw =>
-      congrArg (WFF.ex T) (WFF.subst_ren (hle.insert _ T) _ _ _ _ _
+  | _, _, _, _, hle, θ, hθ, hc, hΓ, hΔ, hid, .ex T φ, hw, hTF, hr =>
+      congrArg (WFF.ex T) (WFF.subst_ren (_hTF := hTF) (_hr := hr) (hle.insert _ T) _ _ _ _ _
         (Subst.ren_under hid T hΔ.root) φ (Subst.renW_under hw T hΔ.root))
-  | _, _, _, _, hle, θ, hθ, hc, hΓ, hΔ, hid, .box φ, hw =>
-      congrArg WFF.box (WFF.subst_ren hle.boxIn θ.box _ _ _ _ (Subst.ren_box hid) φ
+  | _, _, _, _, hle, θ, hθ, hc, hΓ, hΔ, hid, .box φ, hw, hTF, hr =>
+      congrArg WFF.box (WFF.subst_ren (_hTF := hTF) (_hr := Subst.renHomes_box hid hw hr)
+          hle.boxIn θ.box _ _ _ _ (Subst.ren_box hid) φ
         (Subst.renW_box hid))
-  | ι, Γ, Δ, d, hle, θ, hθ, hc, hΓ, hΔ, hid, .dia x hx φ, hw => by
+  | ι, Γ, Δ, d, hle, θ, hθ, hc, hΓ, hΔ, hid, .dia x hx φ, hw, hTF, hr => by
       have key : ∀ (y : VarSymb) (_hy : x = y) (P : ∃ Y, Δ.ref y = some (.VTypeDia Y))
           (p : Subst.Ok (Γ.diaIn x) (θ.dia x y)) (q : Subst.Coh ι (Γ.diaIn x) (θ.dia x y))
           (hΔ' : (Δ.diaIn y).SlotsFrom d),
@@ -147,10 +220,11 @@ theorem WFF.subst_ren {σ : Signature} : {ι : VarSymb → VarSymb} → {Γ Δ :
         intro y hy P p q hΔ'
         subst hy
         exact congrArg (WFF.dia x _)
-          (WFF.subst_ren (hle.diaIn x) (θ.dia x x) p q _ _ (Subst.ren_dia hid x) φ
+          (WFF.subst_ren (_hTF := hTF) (_hr := Subst.renHomes_dia hid hw hr x x)
+              (hle.diaIn x) (θ.dia x x) p q _ _ (Subst.ren_dia hid x) φ
             (Subst.renW_dia hid x))
       exact key (ι x) (Subst.idx_ren hc hid hx).symm _ _ _ _
-  | ι, Γ, Δ, d, hle, θ, hθ, hc, hΓ, hΔ, hid, .optx hO .arrow y hy φ, hw => by
+  | ι, Γ, Δ, d, hle, θ, hθ, hc, hΓ, hΔ, hid, .optx hO .arrow y hy φ, hw, hTF, hr => by
       obtain ⟨X, hX⟩ := hy
       have hwt : (θ.wit y).isWit = true := by rw [hw hO y X hX]; rfl
       have hιy : ι y = y := by
@@ -165,17 +239,51 @@ theorem WFF.subst_ren {σ : Signature} : {ι : VarSymb → VarSymb} → {Γ Δ :
         intro z hz P p q hΔ'
         subst hz
         exact congrArg (WFF.optx hO .arrow y _)
-          (WFF.subst_ren (hle.optIn y) (θ.optIn y y) p q _ _ (Subst.ren_optIn hid hw hO hX) φ
+          (WFF.subst_ren (_hTF := hTF) (_hr := hr)
+              (hle.optIn y) (θ.optIn y y) p q _ _ (Subst.ren_optIn hid hw hO hX) φ
             (Subst.renW_optIn hw y))
       rw [WFF.subst_optx_wit _ _ _ _ _ _ hO y _ φ hwt]
       exact key (ι y) hιy.symm _ _ _ _
-  | _, _, _, _, _, _, _, _, _, _, _, .up hU _ _, _ => by up_off hU
-  | ι, Γ, Δ, d, hle, θ, hθ, hc, hΓ, hΔ, hid, .optx hO .ident y hy φ, hw => by
+  | _, Γ, _, _, hle, θ, hθ, hc, hΓ, hΔ, hid, .up hU hh φ, hw, hTF, hr => by
+      obtain ⟨l, hl, hlid, hlw, hrup⟩ := Subst.RenHomes.top hr hU hh
+      obtain ⟨⟨_, hlo, hlc⟩, -, -⟩ := Subst.up_data hc hU hh hl
+      rw [WFF.subst_up_of _ _ _ _ _ hU hh φ (hTF hU).1 (hTF hU).2 hl]
+      refine congrArg (WFF.up hU _) (WFF.subst_ren (_hTF := hTF) (_hr := hrup _ _) (hle.up hU)
+        _ _ _ _ _ (Subst.at_ren_of fun v T hlp hv => ?_) φ (fun hO y X hy => ?_))
+      · rcases Ctx.upFrom_cases (Γ := Γ) (H := Γ.homeD) hv with ⟨v', rfl, hv'⟩ | ⟨n, rfl, hn⟩
+        · have hlp' := VarSymb.lastProj_of_upShift hlp
+          have e := hlid v' T ((Ctx.ref_nonproj _ hlp').trans hv')
+          rw [Subst.at_nonproj _ hlp'] at e
+          rw [Subst.up_ty_shift]
+          change (l.ty v').upShiftE _ = _
+          rw [show l.ty v' = .ren v' from e]
+          rfl
+        · rw [Subst.up_ty_back, hid n _ (Ctx.backTy_ref hn).2]
+          rfl
+      · change (Γ.upFrom Γ.homeD).wit y = some X at hy
+        rw [Ctx.upFrom_wit] at hy
+        cases hb : y.backOf with
+        | some x =>
+            rw [hb] at hy
+            obtain rfl := VarSymb.eq_of_backOf hb
+            rw [Subst.up_wit_backW, hid x _ (Ctx.backWit_ref hy).2]
+            rfl
+        | none =>
+            rw [hb] at hy
+            cases hu : y.upUnshift with
+            | none => rw [hu] at hy; cases hy
+            | some y₀ =>
+                rw [hu, Option.bind_some] at hy
+                obtain rfl := VarSymb.eq_upShift_of_upUnshift hu
+                rw [Subst.up_wit_shift_of θ Γ hU (hTF hU).2 _ l hlo hlc hO hy,
+                  show l.wit y₀ = .ren y₀ from hlw hO y₀ X hy]
+                rfl
+  | ι, Γ, Δ, d, hle, θ, hθ, hc, hΓ, hΔ, hid, .optx hO .ident y hy φ, hw, hTF, hr => by
       obtain ⟨X, hX⟩ := hy
-      have hr := (Ctx.witT_spec hX).2.2
+      have hrX := (Ctx.witT_spec hX).2.2
       have hιy : ι y = y := by
-        have h₁ := hc y _ hr [] (by up_free)
-        rw [hid y _ hr] at h₁
+        have h₁ := hc y _ hrX [] (by up_free)
+        rw [hid y _ hrX] at h₁
         exact h₁.symm
       have key : ∀ (z : VarSymb) (_hz : y = z) (P : ∃ Z, Δ.witT z = some Z)
           (p : Subst.Ok (Γ.optInT y) (θ.optInT y z))
@@ -185,21 +293,23 @@ theorem WFF.subst_ren {σ : Signature} : {ι : VarSymb → VarSymb} → {Γ Δ :
         intro z hz P p q hΔ'
         subst hz
         exact congrArg (WFF.optx hO .ident y _)
-          (WFF.subst_ren (hle.optInT y) (θ.optInT y y) p q _ _ (Subst.ren_optInT hid hX) φ
+          (WFF.subst_ren (_hTF := hTF) (_hr := hr)
+              (hle.optInT y) (θ.optInT y y) p q _ _ (Subst.ren_optInT hid hX) φ
             (Subst.renW_optInT hw y))
       exact key (ι y) hιy.symm _ _ _ _
-  | _, _, _, _, hle, θ, hθ, hc, _, _, hid, .here hT s t _, hw =>
+  | _, _, _, _, hle, θ, hθ, hc, _, _, hid, .here hT s t _, hw, hTF, hr =>
       WFF.here_congr hT (Term.subst_ren hle θ hθ hc hid s)
         (Term.subst_ren hle θ hθ hc hid t)
-  | _, _, _, _, hle, θ, hθ, hc, _, _, hid, .back hB L s t, hw =>
+  | _, _, _, _, hle, θ, hθ, hc, _, _, hid, .back hB L s t, hw, hTF, hr =>
       WFF.back_congr hB L (Term.subst_ren hle θ hθ hc hid s)
         (Term.subst_ren hle θ hθ hc hid t)
-  | _, _, _, _, hle, θ, hθ, hc, hΓ, hΔ, hid, .retS hB S t Φ, hw =>
+  | _, _, _, _, hle, θ, hθ, hc, hΓ, hΔ, hid, .retS hB S t Φ, hw, hTF, hr =>
       WFF.retS_congr hB S (Term.subst_ren hle θ hθ hc hid t)
-        (WFF.subst_ren (hle.boxIn.insert _ _) _ _ _ _ _
+        (WFF.subst_ren (_hTF := hTF) (_hr := Subst.renHomes_box hid hw hr)
+            (hle.boxIn.insert _ _) _ _ _ _ _
           (Subst.ren_under (Subst.ren_box hid) _ hΔ.boxIn.root) Φ
           (Subst.renW_under (Subst.renW_box hid) _ hΔ.boxIn.root))
-  | ι, Γ, Δ, d, hle, θ, hθ, hc, hΓ, hΔ, hid, .retxS hB y hy S t Φ, hw => by
+  | ι, Γ, Δ, d, hle, θ, hθ, hc, hΓ, hΔ, hid, .retxS hB y hy S t Φ, hw, hTF, hr => by
       have key : ∀ (z : VarSymb) (_hz : y = z) (P : ∃ Y, Δ.ref z = some (.VTypeDia Y))
           (hΔz : (Δ.diaIn z).SlotsFrom d)
           (p : Subst.Ok ((Γ.diaIn y).insert (.bnd d) S.ty)
@@ -213,16 +323,18 @@ theorem WFF.subst_ren {σ : Signature} : {ι : VarSymb → VarSymb} → {Γ Δ :
         intro z hz P hΔz p q
         subst hz
         exact WFF.retxS_congr hB y _ S (Term.subst_ren hle θ hθ hc hid t)
-          (WFF.subst_ren ((hle.diaIn y).insert _ _) _ p q _ _
+          (WFF.subst_ren (_hTF := hTF) (_hr := Subst.renHomes_dia hid hw hr y y)
+              ((hle.diaIn y).insert _ _) _ p q _ _
             (Subst.ren_under (Subst.ren_dia hid y) _ hΔz.root) Φ
             (Subst.renW_under (Subst.renW_dia hid y) _ hΔz.root))
       exact key (ι y) (Subst.idx_ren hc hid hy).symm _ (hΔ.diaIn _) _ _
-  | _, _, _, _, hle, θ, hθ, hc, hΓ, hΔ, hid, .link hV hF t Φ, hw =>
+  | _, _, _, _, hle, θ, hθ, hc, hΓ, hΔ, hid, .link hV hF t Φ, hw, hTF, hr =>
       WFF.link_congr hV hF (Term.subst_ren hle θ hθ hc hid t)
-        (WFF.subst_ren (hle.boxIn.insert _ _) _ _ _ _ _
+        (WFF.subst_ren (_hTF := hTF) (_hr := Subst.renHomes_box hid hw hr)
+            (hle.boxIn.insert _ _) _ _ _ _ _
           (Subst.ren_under (Subst.ren_box hid) _ hΔ.boxIn.root) Φ
           (Subst.renW_under (Subst.renW_box hid) _ hΔ.boxIn.root))
-  | ι, Γ, Δ, d, hle, θ, hθ, hc, hΓ, hΔ, hid, .linkx hV hF y hy (D := D) t Φ, hw => by
+  | ι, Γ, Δ, d, hle, θ, hθ, hc, hΓ, hΔ, hid, .linkx hV hF y hy (D := D) t Φ, hw, hTF, hr => by
       have key : ∀ (z : VarSymb) (_hz : y = z) (P : ∃ Y, Δ.ref z = some (.VTypeDia Y))
           (hΔz : (Δ.diaIn z).SlotsFrom d)
           (p : Subst.Ok ((Γ.diaIn y).insert (.bnd d) D.ty)
@@ -236,7 +348,8 @@ theorem WFF.subst_ren {σ : Signature} : {ι : VarSymb → VarSymb} → {Γ Δ :
         intro z hz P hΔz p q
         subst hz
         exact WFF.linkx_congr hV hF y _ (Term.subst_ren hle θ hθ hc hid t)
-          (WFF.subst_ren ((hle.diaIn y).insert _ _) _ p q _ _
+          (WFF.subst_ren (_hTF := hTF) (_hr := Subst.renHomes_dia hid hw hr y y)
+              ((hle.diaIn y).insert _ _) _ p q _ _
             (Subst.ren_under (Subst.ren_dia hid y) _ hΔz.root) Φ
             (Subst.renW_under (Subst.renW_dia hid y) _ hΔz.root))
       exact key (ι y) (Subst.idx_ren hc hid hy).symm _ (hΔ.diaIn _) _ _

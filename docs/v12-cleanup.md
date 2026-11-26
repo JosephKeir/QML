@@ -88,6 +88,10 @@ with `⇑`/B, §12.61-12.62), K5/KD5 and the single-lift flags (`docs/claude-mem
   `eS`, …) omit `home`, whose default holds only by `upOn_false`.  Each needs a real home (the
   identity stack where source and target share their home, as `idRen`) before `⇑` is admitted
   in its files.  `Subst.idS` and `Subst.mono` come first (stage 3, weakening).
+* **Home clauses still defaulted in the weakening layer** (§12.67 3g part 7): `coh_mono` and
+  `coh_idS_le` take `HomesFit` by `up_triv`; `WFF.subst_id`'s cases other than `⇑` pass
+  `SimHomes` by default.  `WFF.subst_id` and `WFF.subst_ren` take `_hTF`/`_hr` by `up_triv`;
+  when `upOn_false` goes, callers pass real ones (`Proof.mono`: the identity renaming).
 * **The public `soundness` wrapper** (§12.66 stage 2c).  It dismisses `soundness_up`'s hypothesis
   on homes (`HomesNPL`, `StackOT`) by `up_triv`.  When B with `Opt` is admitted, callers at
   contexts with homes go through `soundness_up` (at root contexts the hypothesis is trivial), and

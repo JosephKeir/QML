@@ -1136,6 +1136,26 @@ theorem simHomes_up {Γ : Ctx} {θ θ' : Subst σ Δ} (hsh : SimHomes Γ θ θ')
   · trivial
   · exact hrest
 
+theorem simLv_refl {G H : Ctx} : ∀ o : Option (SubstLevel σ H), SimLv G o o
+  | none => trivial
+  | some _ => ⟨fun _ _ _ => .refl _, fun _ _ _ _ => .refl _⟩
+
+theorem simHomesC_refl : (G : Ctx) → {o : Option Ctx} → (st : SubstStack σ o) →
+    SimHomesC G st st
+  | G, none, _ => by rcases G with ⟨_, _, _, _, _ | _⟩ <;> trivial
+  | ⟨_, _, _, _, none⟩, some _, _ => simLv_refl _
+  | ⟨_, _, _, _, some G₀⟩, some _, st => ⟨simLv_refl _, simHomesC_refl G₀ st.rest⟩
+termination_by structural G => G
+
+/-- Substitutions with the same homes have agreeing homes. -/
+theorem SimHomes.of_eq {Γ Δ : Ctx} {θ θ' : Subst σ Δ} (h : ∀ hU, θ.home hU = θ'.home hU) :
+    SimHomes Γ θ θ' := fun hU => by
+  rcases Γ with ⟨_, _, _, _, _ | G⟩
+  · trivial
+  · change SimHomesC G (θ.home hU) (θ'.home hU)
+    rw [h hU]
+    exact simHomesC_refl G _
+
 end Subst
 
 end SimUp

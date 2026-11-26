@@ -23474,3 +23474,29 @@ stage 3").**  In `UpDerived`.
   `coh_mono` gaining the home clause).  About 50 other substitutions also take the default home;
   they live in `Opt`-off or canonical-model files where `⇑` does not arise, recorded in the
   clean-up list.
+
+**§12.67, 3g part 7: closure under weakening through `⇑` (2026-11-26, uncommitted; user: "commit
+and go ahead with that").**  The four substitution identities have real `⇑` cases.
+* *Moves*: `WFF.subst_mono` from `SubstComp` to `SubstCompose` (only it used itself there);
+  `Term.mono_shift`, `Subst.witOpened_eq`, `Subst.up_wit_shift_of` up from `SubstTwice` into
+  `SubstCompose`; `simLv_refl`, `simHomesC_refl`, `SimHomes.of_eq` up from `UpComm` into
+  `SubstCongr`.
+* *`WFF.subst_mono`* (substituting after weakening): `θ.up` over the bigger source agrees with
+  `θ.up` over the smaller one; the only difference is which home witnesses count as opened, and
+  `witOpened_eq` closes it.  No new hypothesis.
+* *`Subst.mono` has real homes*: `SubstLevel.mono`, `SubstStack.monoC`/`monoO` weaken the stack
+  level by level along `HomeIncl` (`Ctx.HomeIncl.le`).  With `SubE.upShiftE_monoG`,
+  `WitE.upShiftW_monoG`, `SubE.backUp_monoG`, `SubE.toBackWit_monoG` (`⇑`'s images commute with
+  weakening), `Subst.mono_topD`/`mono_topD_none`, `SubstStack.monoO_restD` and
+  `Subst.cohL_toCoh`, *`WFF.mono_subst`* (weakening after substituting) goes through.
+* *`Subst.idS` has the identity stack*; `coh_idS` its real home clause.  *`WFF.subst_id`* takes
+  `_hTF` (T and 4 off where `⇑` is on, defaulted by `up_triv`): with T or 4 substitution through
+  `⇑` is `⊥`, so the identity would fail there.
+* *`WFF.subst_ren`* takes `_hTF` and `_hr : Subst.RenHomes Γ θ` (every home level present and a
+  renaming to itself; `RenLv`, `RenHomesC`, `renHomes_box`/`_dia`, `RenHomes.top`).  `Proof.mono`
+  uses the identity renaming, whose homes satisfy it.
+* *Still defaulted* (clean-up list): `coh_mono`'s and `coh_idS_le`'s home clauses, and the
+  `SimHomes` arguments in `subst_id`'s other cases.
+* *Stage 3 is then complete* apart from the recorded defaults: substitution, its composition and
+  congruence, weakening, and the rules' closure (`Proof.subst`) all go through `⇑`.  Next: stage
+  4, weak B complete with `⇑` and `Opt`.

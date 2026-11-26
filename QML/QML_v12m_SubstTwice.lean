@@ -1676,63 +1676,6 @@ theorem Rel.subst_comp {σ : Signature} {ι₁ ι₂ ι₃ : VarSymb → VarSymb
         Term.subst_comp θ₁ θ₂ θ₃ hθ₁ hc₁ hθ₂ hc₂ hθ₃ hc₃ hs t]
       rfl
 
-/-! ## An opened witness one level out is its witness entry shifted -/
-
-section OpenedEq
-
-variable {σ : Signature}
-
-/-- Weakening into a witness's view commutes with the shift one level out. -/
-theorem Term.mono_shift {H Δ' : Ctx} (hS : Subst.ShiftFits H Δ') (u : VarSymb) {A : VarType}
-    {a : Ann A} (t : Term σ H A a) :
-    Term.mono (Ctx.le_optIn Δ' u.upShift) (Term.subst VarSymb.upShift (Subst.shiftS Δ')
-        (Subst.ok_shiftS hS) (Subst.coh_shiftS hS) t) =
-      Term.subst VarSymb.upShift (Subst.shiftS (Δ'.optIn u.upShift)) (Subst.ok_shiftS (hS.optIn u))
-        (Subst.coh_shiftS (hS.optIn u)) (Term.mono (Ctx.le_optIn H u) t) := by
-  rw [Term.subst_mono, Term.mono_subst]
-  exact Term.subst_congr_eq _ _ _ _ _ _
-    (fun v _ _ => by
-      rw [Subst.at_mono, Subst.at_shiftS, Subst.at_shiftS]
-      exact .refl _) t
-
-/-- ⭐**At a coherent level an opened witness's image one level out is its entry shifted**: the
-    opened clause makes the content's entry the witness's body, so reading it off the content
-    (`witOpened`) gives what shifting the witness entry gives. -/
-theorem Subst.witOpened_eq {H Δ' G : Ctx} (hS : Subst.ShiftFits H Δ') (l : SubstLevel σ H)
-    {ι' : VarSymb → VarSymb} (hl : Subst.Ok G l.toSubstA) (hlc : Subst.CohL ι' G l.toSubstA)
-    (hO : ModalSys.Opt = true) {y : VarSymb} {X : VarType} (hy : G.wit y = some X)
-    (hyd : G (.step y .dia) = some X) :
-    Subst.witOpened hS l y = (l.wit y).upShiftW hS := by
-  have hop : (l.ty (.step y .dia)).mono (Ctx.le_optIn H ((l.wit y).idxAlong [])) =
-      (l.wit y).optBody ((l.wit y).idxAlong []) := hlc.opened hO y X _ hy hyd rfl
-  rcases Subst.opened_shape l hl hlc hO hy hyd with ⟨w, -, hwe, -⟩ |
-      ⟨w, a, b, s, -, hwe, hse⟩ | ⟨a, t, s, hwe, hse⟩
-  · unfold Subst.witOpened
-    rw [hwe]
-    rfl
-  · unfold Subst.witOpened
-    rw [hwe, hse] at hop ⊢
-    have e : (WitE.tm w b : WitE σ H).optBody ((WitE.tm w b : WitE σ H).idxAlong []) =
-        SubE.tm b := by
-      change (if h : w = w then _ else _) = _
-      rw [dif_pos rfl, Term.mono_refl]
-    rw [e] at hop
-    change SubE.tm (Term.mono (Ctx.le_optIn H w) s) = SubE.tm b at hop
-    injection hop with _ _ hb
-    subst hb
-    change WitE.tm w.upShift (Term.mono _ (Term.subst _ _ _ _ s)) =
-      WitE.tm w.upShift (Term.subst _ _ _ _ (Term.mono _ s))
-    rw [Term.mono_shift hS]
-  · unfold Subst.witOpened
-    rw [hwe, hse] at hop ⊢
-    change SubE.tm (Term.mono _ s) = SubE.tm (Term.mono _ t) at hop
-    injection hop with _ _ hst
-    obtain rfl := Term.mono_inj _ hst
-    rfl
-
-end OpenedEq
-
-
 /-! ## (E1): an entry one level out, then `θ.up`, is the composite one level out -/
 
 section NatShift2
@@ -1919,23 +1862,6 @@ theorem Subst.at_optVal_shift {H' Δ'' : Ctx} (hS' : Subst.ShiftFits H' Δ'') (�
             fun h => hz (VarSymb.upShift_injective (h.trans rfl))
           rw [Subst.optVal_ne _ hz', Subst.optVal_ne _ hz, ← Subst.at_nonproj θ' hlp', hat,
             Subst.at_nonproj l hlp]
-
-/-- ⭐**`θ.up` at a home witness one level out** is the home level's witness entry shifted, at a
-    coherent level (`witOpened_eq` for an opened one). -/
-theorem Subst.up_wit_shift_of {Δ : Ctx} (θ : Subst σ Δ) (Γ : Ctx) (hU : ModalSys.upOn = true)
-    (hF : ModalSys.Four = false) (hfr : Δ.UpFresh) (l : SubstLevel σ Δ.homeD)
-    {ι' : VarSymb → VarSymb} (hl : Subst.Ok Γ.homeD l.toSubstA)
-    (hlc : Subst.CohL ι' Γ.homeD l.toSubstA) (hO : ModalSys.Opt = true) {y : VarSymb}
-    {X : VarType} (hy : Γ.homeD.wit y = some X) :
-    (θ.up Γ hU hF hfr l).wit y.upShift = (l.wit y).upShiftW (Subst.ShiftFits.upFrom Δ Δ.homeD) := by
-  rw [Subst.up_wit_shift]
-  split_ifs with ho
-  · have hyd : Γ.homeD (.step y .dia) = some X := by
-      rcases Γ.homeD.wit_dia y X hy with h | h
-      · rw [h] at ho; cases ho
-      · exact h
-    exact Subst.witOpened_eq _ l hl hlc hO hy hyd
-  · rfl
 
 /-- ⭐**(E3)**: a home witness entry one level out, composed with `θ₂.up`, is its composite with
     the home level, one level out. -/
