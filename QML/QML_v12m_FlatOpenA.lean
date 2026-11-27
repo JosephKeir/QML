@@ -271,6 +271,7 @@ noncomputable def pairAtRootA (hw : B.wit (.root (.free u)) = some X)
       rw [VarSymb.rePre_back' huc (optIn_rt_ne hw hc hr)]
       exact .refl _
   simId := ⟨fun _ _ _ => .refl _, fun _ _ _ _ => .refl _⟩
+  simH := by up_triv
 
 end AtRootA
 

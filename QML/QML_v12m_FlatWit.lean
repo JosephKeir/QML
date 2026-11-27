@@ -30,6 +30,12 @@ def addWS {Δ Δ' : Ctx} (θ : Subst σ Δ) (hle : Δ.Le Δ') (u v : ℕ) : Subs
   wit y := if y = .root (.free u) then .ren (.root (.free v)) else (θ.mono hle).wit y
   home := (θ.mono hle).home
 
+/-- Its homes are the substitution's, where the inclusion keeps the home. -/
+theorem addWS_home {Δ Δ' : Ctx} (θ : Subst σ Δ) (hle : Δ.Le Δ') (u v : ℕ)
+    (e : Δ'.home = Δ.home) (hU : ModalSys.upOn = true) :
+    HEq ((addWS θ hle u v).home hU) (θ.home hU) :=
+  Subst.mono_home_self θ hle e hU
+
 theorem addWS_wit_self {Δ Δ' : Ctx} (θ : Subst σ Δ) (hle : Δ.Le Δ') (u v : ℕ) :
     (addWS θ hle u v).wit (.root (.free u)) = .ren (.root (.free v)) := if_pos rfl
 
@@ -179,6 +185,26 @@ def Pair.addWit (P : Pair σ Γ Δ) {u v : ℕ} {X : VarType}
   hc₃ := coh_addWS P.hθ₃ P.hc₃ _ hu hwu hΓt
   sim := sim_addWS P.hθ P.hθ' P.hc' hu hv hΔt hwv hwu P.sim
   simId := simId_addWS hu P.simId
+  simH := fun hU => by
+    have h := P.simH hU
+    change (match (Γ.addWit u X).home with
+      | none => True
+      | some G => Subst.SimHomesC G ((addWS P.θ₃ (Ctx.le_addWit hu X) u u).home hU)
+          (Subst.compStack (Δ.addWit v X).home
+            ((addWS P.θ (Ctx.le_addWit hv X) u v).home hU)
+            ((addWS P.θ' (Ctx.le_addWit hu X) v u).home hU)))
+    rw [eq_of_heq (addWS_home P.θ₃ (Ctx.le_addWit hu X) u u rfl hU),
+      eq_of_heq (addWS_home P.θ (Ctx.le_addWit hv X) u v rfl hU),
+      eq_of_heq (addWS_home P.θ' (Ctx.le_addWit hu X) v u rfl hU)]
+    exact h
+  simIdH := fun hU => by
+    have h := P.simIdH hU
+    change (match (Γ.addWit u X).home with
+      | none => True
+      | some G => Subst.SimHomesC G ((addWS P.θ₃ (Ctx.le_addWit hu X) u u).home hU)
+          ((Subst.idS σ Γ).home hU))
+    rw [eq_of_heq (addWS_home P.θ₃ (Ctx.le_addWit hu X) u u rfl hU)]
+    exact h
 
 /-- With arrow witnesses (`Opt` on, `keepOpt` off) a witness declared at a fresh root is a
     witness there. -/

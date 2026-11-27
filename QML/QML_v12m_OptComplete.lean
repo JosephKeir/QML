@@ -84,28 +84,28 @@ variable [ModalSys]
 
 /-- ⭐**The systems with `◇⁰` and a canonical model.**  Not a statement of what is coherent, but
     of what is built. -/
-class ModalSys.OptSys [ModalSys] : Prop where
+class ModalSys.OptSys [ModalSys] : Prop extends ModalSys.NoBO where
   opt : ModalSys.Opt = true
 
 omit [ModalSys] in
 theorem ModalSys.KT4Opt_optSys : @ModalSys.OptSys ModalSys.KT4Opt :=
-  @ModalSys.OptSys.mk ModalSys.KT4Opt rfl
+  @ModalSys.OptSys.mk ModalSys.KT4Opt (@ModalSys.NoBO.mk ModalSys.KT4Opt rfl) rfl
 
 omit [ModalSys] in
 theorem ModalSys.KDT4Opt_optSys : @ModalSys.OptSys ModalSys.KDT4Opt :=
-  @ModalSys.OptSys.mk ModalSys.KDT4Opt rfl
+  @ModalSys.OptSys.mk ModalSys.KDT4Opt (@ModalSys.NoBO.mk ModalSys.KDT4Opt rfl) rfl
 
 omit [ModalSys] in
 theorem ModalSys.KDST4Opt_optSys : @ModalSys.OptSys ModalSys.KDST4Opt :=
-  @ModalSys.OptSys.mk ModalSys.KDST4Opt rfl
+  @ModalSys.OptSys.mk ModalSys.KDST4Opt (@ModalSys.NoBO.mk ModalSys.KDST4Opt rfl) rfl
 
 omit [ModalSys] in
 theorem ModalSys.KT4AllOpt_optSys : @ModalSys.OptSys ModalSys.KT4AllOpt :=
-  @ModalSys.OptSys.mk ModalSys.KT4AllOpt rfl
+  @ModalSys.OptSys.mk ModalSys.KT4AllOpt (@ModalSys.NoBO.mk ModalSys.KT4AllOpt rfl) rfl
 
 omit [ModalSys] in
 theorem ModalSys.KT4LiftsOpt_optSys : @ModalSys.OptSys ModalSys.KT4LiftsOpt :=
-  @ModalSys.OptSys.mk ModalSys.KT4LiftsOpt rfl
+  @ModalSys.OptSys.mk ModalSys.KT4LiftsOpt (@ModalSys.NoBO.mk ModalSys.KT4LiftsOpt rfl) rfl
 
 /-- K4 with `◇⁰` and both of strong 4's lifts, D strong too (KD4 with every strong form). -/
 def ModalSys.KD4AllOpt : ModalSys :=
@@ -115,19 +115,19 @@ def ModalSys.KD4AllOpt : ModalSys :=
 
 omit [ModalSys] in
 theorem ModalSys.KD4AllOpt_optSys : @ModalSys.OptSys ModalSys.KD4AllOpt :=
-  @ModalSys.OptSys.mk ModalSys.KD4AllOpt rfl
+  @ModalSys.OptSys.mk ModalSys.KD4AllOpt (@ModalSys.NoBO.mk ModalSys.KD4AllOpt rfl) rfl
 
 omit [ModalSys] in
 theorem ModalSys.K4Opt_optSys : @ModalSys.OptSys ModalSys.K4Opt :=
-  @ModalSys.OptSys.mk ModalSys.K4Opt rfl
+  @ModalSys.OptSys.mk ModalSys.K4Opt (@ModalSys.NoBO.mk ModalSys.K4Opt rfl) rfl
 
 omit [ModalSys] in
 theorem ModalSys.KD4Opt_optSys : @ModalSys.OptSys ModalSys.KD4Opt :=
-  @ModalSys.OptSys.mk ModalSys.KD4Opt rfl
+  @ModalSys.OptSys.mk ModalSys.KD4Opt (@ModalSys.NoBO.mk ModalSys.KD4Opt rfl) rfl
 
 omit [ModalSys] in
 theorem ModalSys.KDS4Opt_optSys : @ModalSys.OptSys ModalSys.KDS4Opt :=
-  @ModalSys.OptSys.mk ModalSys.KDS4Opt rfl
+  @ModalSys.OptSys.mk ModalSys.KDS4Opt (@ModalSys.NoBO.mk ModalSys.KDS4Opt rfl) rfl
 
 variable {σ : Signature} [Countable σ.FuncSyms] [Countable σ.RelSyms] [ModalSys.OptSys]
 
@@ -152,7 +152,8 @@ theorem completenessOpt (e : CtxExpr) (he : e.Wf) {Δ : List (WFF σ e.denote 0)
 theorem provable_iff_validOpt (e : CtxExpr) (he : e.Wf) {Δ : List (WFF σ e.denote 0)}
     {φ : WFF σ e.denote 0} : Provable Δ φ ↔ ValidO Δ φ :=
   letI : e.denote.Presented := ⟨e, he.1, rfl⟩
-  ⟨fun ⟨p⟩ M hM _ env hnp hop => Model.soundness p M hM env (Ctx.Presented.tame _) hnp hop,
+  ⟨fun ⟨p⟩ M hM _ env hnp hop hΔ =>
+    Model.soundness p M hM env (Ctx.Presented.tame _) hnp hop hΔ,
     completenessOpt e he⟩
 
 /-- ⭐**Model existence with `◇⁰`**: in a well-formed presented context a consistent set is

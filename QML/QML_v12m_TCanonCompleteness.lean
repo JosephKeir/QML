@@ -27,7 +27,7 @@ set_option linter.unusedSectionVars false
 -- `NoFourO` is a scope assumption (4 off with `Opt`, until 4c), asked of every declaration
 set_option linter.unusedSectionVars false
 
-variable [ModalSys] [ModalSys.NoFourO]
+variable [ModalSys] [ModalSys.NoFourO] [ModalSys.NoBO]
 
 
 /-- `⇑`'s view has finitely many witnesses where its home does and the context is finite: the
@@ -199,9 +199,9 @@ theorem provable_iff_validT {Γ : Ctx} [Γ.Presented] (hΓ : Γ.NoTopAt) {Δ : L
     {φ : WFF σ Γ 0} :
     Provable Δ φ ↔ ∀ (M : Model.{0, 0} σ), M.IndInvariant → ∀ {w : M.frame.W} (env : M.Env Γ w),
       Γ.NoProjLast → (∀ ψ ∈ Δ, M.sat env ψ) → M.sat env φ :=
-  ⟨fun ⟨p⟩ M hM _ env hnp =>
+  ⟨fun ⟨p⟩ M hM _ env hnp hΔ =>
     Model.soundness p M hM env (Ctx.Presented.tame Γ) hnp
-      (fun z _ _ hv => (hΓ z _ hv).elim),
+      (fun z _ _ hv => (hΓ z _ hv).elim) hΔ,
     completenessT hO hΓ⟩
 
 end OCanon

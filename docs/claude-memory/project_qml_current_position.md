@@ -1347,3 +1347,20 @@ x.keep under keepOpt needs collapse 0 ∘ shift 0 = id on terms), then the rest 
   left on up_triv: gpairAbs, pairAtRootA. Next entries: SimHomes defaults, weakening layer
   (_hTF/_hr), soundness wrapper, CtxExpr.up cases, up_off dismissals, SubstF off-instances,
   Proof.subst's _hup defaults; gate last.
+- 2026-11-29: ⇑ clean-up entry 1 COMMITTED ec0c28d. Entry 2 (SimHomes) DONE (§12.68 'Clean-up:
+  SimHomes'): SimHomesC stops at absent levels, simhomes_triv, SimOff/Pair carry homes; deferred
+  on up_triv (recorded): GK/GKN (B-free), GLoop/GLoopStep (5 loop), BRetW/BStepC (strong B),
+  pairAtRootA. Next entries: weakening _hTF/_hr, soundness wrapper, Proof.subst _hup defaults,
+  CtxExpr.up cases, up_off dismissals, SubstF off-instances; gate last.
+- 2026-11-29: ⇑ clean-up entry 3 (weakening layer) DONE, strict green, uncommitted with entry 2
+  (§12.68 'Clean-up: the weakening layer'): _hTF by tf_off, _hr by renhomes_triv
+  (Subst.renHomes_of_id); GKNSubst lf_weaken/lf_unbind on up_triv (recorded). Next: soundness
+  wrapper, Proof.subst _hup, CtxExpr.up cases, up_off dismissals, SubstF off-instances.
+- 2026-11-29: ⇑ clean-up entry 4 (soundness wrapper) DONE, strict green, uncommitted (§12.68
+  'Clean-up: the soundness wrapper'): homes hypothesis last arg, default homes_ok; NEW SCOPE
+  ModalSys.NoBO (B off, Opt free) on TCanonTruth/Completeness/OpenT + OptSys extends it.
+- 2026-11-29: ⇑ clean-up entry 5 (Proof.subst's UpOK) DONE, strict green, uncommitted (§12.68
+  'Clean-up: Proof.subst's ⇑ conditions'): upok_triv (assumption first), UpOK.transfer,
+  upOK_idRen (Proof.mono), upOK_of_idHome, upOK_of_home_none; Chain.toFlat link on up_triv
+  (recorded). Entries 2-5 all uncommitted. Next: CtxExpr.up cases, up_off dismissals, SubstF
+  off-instances (UpFreshI now carries every grown target's freshness), ReadsNamesD noUp.

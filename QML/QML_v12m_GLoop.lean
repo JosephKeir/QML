@@ -301,7 +301,8 @@ theorem WFF.instantiate_ex_slotPair {V' : Ctx} [V'.NoSlots] (h : V.Le V')
       ((Subst.idS σ (V'.insert (.bnd 0) Y)).set (.bnd 0) (.tm (slotTm a Y))) :=
     Subst.coh_set (Subst.ok_idS_le hle) (Subst.coh_idS_le hle) hfr rfl
   refine congrArg (WFF.ex Y) ((WFF.subst_mono _ _ _ _ _ _ _ _).trans
-    ((WFF.subst_comp _ _ _ _ _ _ _ hOk hCo _ _ _ ?_ ρ).trans (WFF.subst_mono _ _ _ _ _ _ _ _).symm))
+    ((WFF.subst_comp _ _ _ _ _ _ _ hOk hCo _ _ _ ?_ ρ (by up_triv)).trans
+      (WFF.subst_mono _ _ _ _ _ _ _ _).symm))
   refine Subst.sim_of (hwit := fun _ _ _ _ => by wit_refl) ?_
   intro v U hl hv
   by_cases hvr : v = .root (.bnd 0)
@@ -354,7 +355,8 @@ theorem WFF.instantiate_bodyRepl_pair {V' : Ctx} [V'.NoSlots] (h : V.Le V') {a�
       (Subst.single (σ := σ) (.bnd 0) (.tm (Term.pair (Term.mono h a) b))) :=
     Subst.coh_single hfr h rfl
   refine (WFF.subst_mono _ _ _ _ _ _ _ _).trans
-    ((WFF.subst_comp _ _ _ _ _ _ _ hOk hCo _ _ _ ?_ ρ).trans (WFF.subst_mono _ _ _ _ _ _ _ _).symm)
+    ((WFF.subst_comp _ _ _ _ _ _ _ hOk hCo _ _ _ ?_ ρ (by up_triv)).trans
+      (WFF.subst_mono _ _ _ _ _ _ _ _).symm)
   refine Subst.sim_of (hwit := fun _ _ _ _ => by wit_refl) ?_
   intro v U hl hv
   by_cases hvr : v = .root (.bnd 0)

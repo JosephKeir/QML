@@ -46,6 +46,11 @@ instance : @ModalSys.NoFourO ModalSys.KDTOpt := @ModalSys.NoFourO.mk ModalSys.KD
 instance : @ModalSys.NoFourO ModalSys.KTSOpt := @ModalSys.NoFourO.mk ModalSys.KTSOpt rfl
 instance : @ModalSys.NoFourO ModalSys.KTNOpt := @ModalSys.NoFourO.mk ModalSys.KTNOpt rfl
 instance : @ModalSys.NoFourO ModalSys.KTSNOpt := @ModalSys.NoFourO.mk ModalSys.KTSNOpt rfl
+instance : @ModalSys.NoBO ModalSys.KTOpt := @ModalSys.NoBO.mk ModalSys.KTOpt rfl
+instance : @ModalSys.NoBO ModalSys.KDTOpt := @ModalSys.NoBO.mk ModalSys.KDTOpt rfl
+instance : @ModalSys.NoBO ModalSys.KTSOpt := @ModalSys.NoBO.mk ModalSys.KTSOpt rfl
+instance : @ModalSys.NoBO ModalSys.KTNOpt := @ModalSys.NoBO.mk ModalSys.KTNOpt rfl
+instance : @ModalSys.NoBO ModalSys.KTSNOpt := @ModalSys.NoBO.mk ModalSys.KTSNOpt rfl
 
 section KT
 

@@ -63,8 +63,8 @@ theorem provable_iff_validNoB (e : CtxExpr) (he : e.Wf)
       (env : M.Env e.denote w),
       e.denote.NoProjLast → (∀ ψ ∈ Δ, M.sat env ψ) → M.sat env φ := by
   letI : e.denote.Presented := ⟨e, he.1, rfl⟩
-  exact ⟨fun ⟨p⟩ M hM _ env hnp =>
-    Model.soundness p M hM env (Ctx.Presented.tame _) hnp env.openedT_noOpt,
+  exact ⟨fun ⟨p⟩ M hM _ env hnp hΔ =>
+    Model.soundness p M hM env (Ctx.Presented.tame _) hnp env.openedT_noOpt hΔ,
     completenessNoB e he⟩
 
 /-- ⭐**Model existence without B.** -/

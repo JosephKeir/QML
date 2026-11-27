@@ -600,12 +600,14 @@ def SimLv (G : Ctx) {H : Ctx} : Option (SubstLevel σ H) → Option (SubstLevel 
       (ModalSys.Opt = true → ∀ y X, G.wit y = some X → WitE.Sim X (l.wit y) (l'.wit y))
   | _, _ => False
 
-/-- Two substitutions' homes agree above the source's home `G`, level by level. -/
+/-- Two substitutions' homes agree above the source's home `G`, level by level, up to the first
+    absent level: nothing above an absent level is read (`WFF.subst` through `⇑` there is junk),
+    as `HomesFitC` asks nothing there either. -/
 def SimHomesC : (G : Ctx) → {o : Option Ctx} → SubstStack σ o → SubstStack σ o → Prop
   | _, none, _, _ => True
   | G@⟨_, _, _, _, none⟩, some _, st, st' => SimLv G st.top st'.top
   | G@⟨_, _, _, _, some G₀⟩, some _, st, st' =>
-      SimLv G st.top st'.top ∧ SimHomesC G₀ st.rest st'.rest
+      SimLv G st.top st'.top ∧ (st.top.isSome = true → SimHomesC G₀ st.rest st'.rest)
 termination_by structural G => G
 
 /-- ⭐**Two substitutions' homes agree** (`⇑` in force; docs §12.67, 3g): at every home level of
@@ -676,8 +678,8 @@ theorem simHomes_push {Γ : Ctx} {θ θ' : Subst σ Δ} (hs : Sim Γ θ θ') (hs
   rcases Γ with ⟨_, _, _, _, _ | G₀⟩ <;> rcases Δ with ⟨_, _, _, _, _ | _⟩
   · exact hl
   · exact hl
-  · exact ⟨hl, hsh hU⟩
-  · exact ⟨hl, hsh hU⟩
+  · exact ⟨hl, fun _ => hsh hU⟩
+  · exact ⟨hl, fun _ => hsh hU⟩
 
 theorem simT_box {Γ : Ctx} {θ θ' : Subst σ Δ} (hs : SimT Γ θ θ') :
     SimT Γ.boxIn θ.box θ'.box := by
@@ -1037,8 +1039,9 @@ theorem SimHomes.top {Γ : Ctx} {θ θ' : Subst σ Δ} (hs : SimHomes Γ θ θ')
     rw [hl, hl'] at h
     exact ⟨h, trivial⟩
   · change SimLv _ (θ.home hU).top (θ'.home hU).top ∧ _ at h
+    have hr := h.2 (by rw [hl]; rfl)
     rw [hl, hl'] at h
-    exact h
+    exact ⟨h.1, hr⟩
 
 theorem SimHomes.absent {Γ : Ctx} {θ θ' : Subst σ Δ} (hs : SimHomes Γ θ θ')
     (hU : ModalSys.upOn = true) (hh : Γ.home.isSome = true) {l : SubstLevel σ Δ.homeD}
@@ -1144,7 +1147,7 @@ theorem simHomesC_refl : (G : Ctx) → {o : Option Ctx} → (st : SubstStack σ 
     SimHomesC G st st
   | G, none, _ => by rcases G with ⟨_, _, _, _, _ | _⟩ <;> trivial
   | ⟨_, _, _, _, none⟩, some _, _ => simLv_refl _
-  | ⟨_, _, _, _, some G₀⟩, some _, st => ⟨simLv_refl _, simHomesC_refl G₀ st.rest⟩
+  | ⟨_, _, _, _, some G₀⟩, some _, st => ⟨simLv_refl _, fun _ => simHomesC_refl G₀ st.rest⟩
 termination_by structural G => G
 
 /-- Substitutions with the same homes have agreeing homes. -/
@@ -1156,9 +1159,48 @@ theorem SimHomes.of_eq {Γ Δ : Ctx} {θ θ' : Subst σ Δ} (h : ∀ hU, θ.home
     rw [h hU]
     exact simHomesC_refl G _
 
+/-- A source with no home asks nothing of two substitutions' homes. -/
+theorem SimHomes.of_home_none {Γ Δ : Ctx} {θ θ' : Subst σ Δ} (h : Γ.home = none) :
+    SimHomes Γ θ θ' := fun hU => by
+  rcases Γ with ⟨_, _, _, _, _ | G⟩
+  · trivial
+  · cases h
+
+/-- Nor does a target with no home: there is no level to compare. -/
+theorem SimHomes.of_target_none {Γ Δ : Ctx} {θ θ' : Subst σ Δ} (h : Δ.home = none) :
+    SimHomes Γ θ θ' := fun hU => by
+  rcases Γ with ⟨_, _, _, _, _ | G⟩
+  · trivial
+  · change SimHomesC G (θ.home hU) (θ'.home hU)
+    generalize θ.home hU = st, θ'.home hU = st'
+    revert st st'
+    rw [h]
+    intro _ _
+    rcases G with ⟨_, _, _, _, _ | _⟩ <;> trivial
+
 end Subst
 
 end SimUp
+
+set_option hygiene false in
+/-- Two substitutions' homes agree by default: no home at the source or the target, the same
+    homes, a composite of identity homes (`simHomes_comp_id`), or `⇑` off by scope (`up_scope`).
+    Names later lemmas at the use site. -/
+macro "simhomes_triv" : tactic => `(tactic| first
+  | (intro _; exact trivial)
+  | exact V12M.Subst.SimHomes.of_eq (fun _ => rfl)
+  | exact V12M.Subst.SimHomes.of_home_none V12M.Ctx.Flat.home
+  | exact V12M.Subst.SimHomes.of_target_none V12M.Ctx.Flat.home
+  | exact V12M.Subst.SimHomes.of_home_none (V12M.BArrow.ctxOfW_home _ _)
+  | exact V12M.Subst.SimHomes.of_home_none (V12M.BArrow.ctxOfE_home _)
+  | exact V12M.Subst.SimHomes.of_target_none (V12M.BArrow.ctxOfW_home _ _)
+  | exact V12M.Subst.SimHomes.of_target_none (V12M.BArrow.ctxOfE_home _)
+  | exact V12M.Subst.simHomes_comp_id _ _ (V12M.Subst.homesFit_id rfl fun _ => HEq.rfl) rfl
+      (fun _ => HEq.rfl) fun _ => HEq.rfl
+  | exact V12M.Subst.SimHomes.of_mono_self _ rfl fun _ => HEq.rfl
+  | exact V12M.Subst.SimHomes.mono_id _ (fun _ => V12M.Ctx.HomeRel.refl _) (fun _ => rfl)
+      (fun _ => rfl)
+  | (intro hU; up_scope hU))
 
 /-! ## Congruence -/
 
@@ -1242,7 +1284,7 @@ theorem WFF.subst_congr : {ι ι' : VarSymb → VarSymb} → {Γ Δ : Ctx} → {
     (θ θ' : Subst σ Δ) → (hθ : Subst.Ok Γ θ) → (hθ' : Subst.Ok Γ θ') →
     (hc : Subst.Coh ι Γ θ) → (hc' : Subst.Coh ι' Γ θ') → (hΓ : Γ.SlotsFrom d) →
     (hΔ : Δ.SlotsFrom d') → (hs : Subst.Sim Γ θ θ') → (φ : WFF σ Γ d) →
-    (_hsh : Subst.SimHomes Γ θ θ' := by up_triv) →
+    (_hsh : Subst.SimHomes Γ θ θ' := by simhomes_triv) →
     WFF.subst ι θ hθ hc hΓ hΔ φ = WFF.subst ι' θ' hθ' hc' hΓ hΔ φ
   | _, _, _, _, _, _, θ, θ', hθ, hθ', hc, hc', _, _, hs, .atom ρ, hsh =>
       congrArg WFF.atom (Rel.subst_congr θ θ' hθ hθ' hc hc' hs ρ)

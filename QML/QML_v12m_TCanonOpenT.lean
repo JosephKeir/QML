@@ -25,7 +25,7 @@ set_option linter.unusedSectionVars false
 -- `NoFourO` is a scope assumption (4 off with `Opt`, until 4c), asked of every declaration
 set_option linter.unusedSectionVars false
 
-variable [ModalSys] [ModalSys.NoFourO]
+variable [ModalSys] [ModalSys.NoFourO] [ModalSys.NoBO]
 
 open OCanon
 
@@ -220,7 +220,8 @@ theorem completenessO (hO : ModalSys.Opt = true) {Γ : Ctx} [hp : Γ.Presented]
     context over a countable signature. -/
 theorem provable_iff_validO (hO : ModalSys.Opt = true) {Γ : Ctx} [Γ.Presented]
     {Δ : List (WFF σ Γ 0)} {φ : WFF σ Γ 0} : Provable Δ φ ↔ ValidO Δ φ :=
-  ⟨fun ⟨p⟩ M hM _ env hnp hop => Model.soundness p M hM env (Ctx.Presented.tame Γ) hnp hop,
+  ⟨fun ⟨p⟩ M hM _ env hnp hop hΔ =>
+    Model.soundness p M hM env (Ctx.Presented.tame Γ) hnp hop hΔ,
     completenessO hO⟩
 
 /-- Model existence over the opened contexts of a presented context with no identity reading

@@ -490,7 +490,8 @@ theorem replaceGen [Γ₀.Presented] {Γ₁ : Ctx} {d : ℕ} (φ : WFF σ Γ₁ 
         Subst.at_agree hag u (hS.rt_ne u X hu hX)
       have e : WFF.subst ι θ₁ hθ₁ hc₁ hΓ₁ Ctx.NoSlots.slots (WFF.box φ) =
           WFF.subst ι θ₂ hθ₂ hc₂ hΓ₁ Ctx.NoSlots.slots (WFF.box φ) :=
-        congrArg WFF.box (WFF.subst_congr _ _ _ _ _ _ _ _ (Subst.sim_box_of_agree hA) φ)
+        congrArg WFF.box (WFF.subst_congr _ _ _ _ _ _ _ _ (Subst.sim_box_of_agree hA) φ
+          (by up_triv))
       exact ident hok _ (by rw [← e]; exact hφ₁) hφ₂
   | dia x hx φ _ =>
       intro Γ _ D hok τ h ι θ₁ θ₂ _ hθ₁ hθ₂ hc₁ hc₂ hΓ₁ hS t s h₁ h₂ hag hagw Δ Θ hts hst hφ₁ hφ₂
@@ -502,7 +503,7 @@ theorem replaceGen [Γ₀.Presented] {Γ₁ : Ctx} {d : ℕ} (φ : WFF σ Γ₁ 
       have e : WFF.subst ι θ₁ hθ₁ hc₁ hΓ₁ Ctx.NoSlots.slots (WFF.dia x hx φ) =
           WFF.subst ι θ₂ hθ₂ hc₂ hΓ₁ Ctx.NoSlots.slots (WFF.dia x hx φ) :=
         congrArg (WFF.dia (ι x) hwx)
-          (WFF.subst_congr _ _ _ _ _ _ _ _ (Subst.sim_dia_of_agree hA x (ι x)) φ)
+          (WFF.subst_congr _ _ _ _ _ _ _ _ (Subst.sim_dia_of_agree hA x (ι x)) φ (by up_triv))
       exact ident hok _ (by rw [← e]; exact hφ₁) hφ₂
   | here hT _ _ hO' => exact absurd (ModalSys.TNeedsOpt.tOpt hT) (by rw [hO']; decide)
   | back hB _ _ _ => exact absurd hB (by rw [ModalSys.GKNBase.noBStrong]; decide)

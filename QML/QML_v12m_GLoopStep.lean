@@ -546,7 +546,7 @@ theorem WFF.instantiate_subst_under {ι : VarSymb → VarSymb} (θ : Subst σ Δ
         (Subst.ok_set hθ rfl) (Subst.coh_set hθ hc
           ((Ctx.NoSlots.slots (Γ := V)).rootFresh (le_refl 0)) rfl)
         ((Ctx.NoSlots.slots (Γ := V)).insert T) Ctx.NoSlots.slots B := by
-  refine WFF.subst_comp _ _ _ _ _ _ _ _ _ _ _ _ ?_ B
+  refine WFF.subst_comp _ _ _ _ _ _ _ _ _ _ _ _ ?_ B (by up_triv)
   refine Subst.sim_of (hwit := fun hO y X h => (hw hO y X h).elim) ?_
   intro v U hl hv
   by_cases hvr : v = .root (.bnd 0)
@@ -578,7 +578,7 @@ theorem WFF.subst_ex_slotPair
         (Subst.ok_set (Subst.ok_mono hθ _) rfl) (Subst.coh_set (Subst.ok_mono hθ _)
           (Subst.coh_mono hc _) ((Ctx.NoSlots.slots (Γ := V)).rootFresh (le_refl 0)) rfl)
         ((Ctx.NoSlots.slots (Γ := V)).insert _) ((Ctx.NoSlots.slots (Γ := Δ)).insert Y) ρ) := by
-  refine congrArg (WFF.ex Y) (WFF.subst_comp _ _ _ _ _ _ _ _ _ _ _ _ ?_ ρ)
+  refine congrArg (WFF.ex Y) (WFF.subst_comp _ _ _ _ _ _ _ _ _ _ _ _ ?_ ρ (by up_triv))
   refine Subst.sim_of (hwit := fun _ _ _ _ => by wit_refl) ?_
   intro v U hl hv
   by_cases hvr : v = .root (.bnd 0)
@@ -629,7 +629,8 @@ theorem WFF.instantiate_mono_pairSet {Δ' : Ctx} [Δ'.NoSlots] (h : Δ.Le Δ')
           (Subst.coh_mono hc _) ((Ctx.NoSlots.slots (Γ := V)).rootFresh (le_refl 0)) rfl)
         ((Ctx.NoSlots.slots (Γ := V)).insert _) Ctx.NoSlots.slots ρ := by
   have hfr := (Ctx.NoSlots.slots (Γ := Δ)).rootFresh (le_refl 0)
-  refine (WFF.subst_mono _ _ _ _ _ _ _ _).trans (WFF.subst_comp _ _ _ _ _ _ _ _ _ _ _ _ ?_ ρ)
+  refine (WFF.subst_mono _ _ _ _ _ _ _ _).trans
+    (WFF.subst_comp _ _ _ _ _ _ _ _ _ _ _ _ ?_ ρ (by up_triv))
   refine Subst.sim_of (hwit := fun hO y X h => (hw hO y X h).elim) ?_
   intro v U hl hv
   by_cases hvr : v = .root (.bnd 0)

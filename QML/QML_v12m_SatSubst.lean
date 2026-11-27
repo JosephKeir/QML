@@ -781,7 +781,7 @@ theorem sat_subst {ι : VarSymb → VarSymb} {Γ Δ : Ctx} {d d' : ℕ} (θ : Su
     (hθ : Subst.Ok Γ θ) (hc : Subst.Coh ι Γ θ) (hΓ : Γ.SlotsFrom d) (hΔ : Δ.SlotsFrom d')
     (hnp : Γ.NoProjLast) {w : M.frame.W} (env : M.Env Δ w) (φ : WFF σ Γ d)
     (_hop : ModalSys.T = true → ModalSys.Opt = true → env.OpenedT := by witT_off)
-    (_hTF : ModalSys.upOn = true → ModalSys.T = false ∧ ModalSys.Four = false := by up_triv)
+    (_hTF : ModalSys.upOn = true → ModalSys.T = false ∧ ModalSys.Four = false := by tf_off)
     (_hg : ∀ hU : ModalSys.upOn = true, StackGen (env.up hU) := by up_triv)
     (_hnpH : ModalSys.upOn = true → Γ.HomesNPL := by up_triv)
     (_hnpΔ : ModalSys.upOn = true → Δ.NoProjLast ∧ Δ.HomesNPL := by up_triv) :

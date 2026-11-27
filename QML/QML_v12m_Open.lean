@@ -162,6 +162,38 @@ theorem RenHomes.top {Γ : Ctx} {θ : Subst σ Δ} (hr : RenHomes Γ θ) (hU : M
         exact ⟨l, ht, h.1.1, h.1.2, fun _ _ _ => h.2⟩
 
 
+
+/-- The identity's homes rename every home level to itself, over included homes. -/
+theorem renHomesC_id : (G H : Ctx) → Ctx.HomeIncl G (some H) →
+    RenHomesC G (SubstStack.id σ (some H))
+  | ⟨_, _, _, _, none⟩, ⟨_, _, _, _, hH⟩, _ => by
+      rcases hH with _ | _ <;>
+        exact ⟨fun v _ _ => (congrFun (at_congr (θ := (SubstLevel.id σ _).toSubstA)
+          (θ' := idRen _) rfl) v).trans (at_idRen v), fun _ _ _ _ => rfl⟩
+  | ⟨_, _, _, _, some _⟩, ⟨_, _, _, _, none⟩, hg =>
+      (Ctx.HomeIncl.none_false _ (Ctx.HomeIncl.some_iff.mp hg).2.2).elim
+  | ⟨_, _, _, _, some G₀⟩, ⟨_, _, _, _, some H₀⟩, hg =>
+      ⟨⟨fun v _ _ => (congrFun (at_congr (θ := (SubstLevel.id σ _).toSubstA)
+          (θ' := idRen _) rfl) v).trans (at_idRen v), fun _ _ _ _ => rfl⟩,
+        renHomesC_id G₀ H₀ (Ctx.HomeIncl.some_iff.mp hg).2.2⟩
+termination_by structural G => G
+
+/-- ⭐**A substitution with the identity's homes has renaming homes**, over a source included in
+    the target. -/
+theorem renHomes_of_id {Γ : Ctx} {θ : Subst σ Δ} (hle : Γ.Le Δ)
+    (hθ : ∀ hU, HEq (θ.home hU) (SubstStack.id σ Δ.home)) : RenHomes Γ θ := by
+  intro hU
+  have hr := hle.home hU
+  rw [eq_of_heq (hθ hU)]
+  unfold Ctx.HomeRel at hr
+  revert hr
+  cases Γ.home with
+  | none => intro _; trivial
+  | some G =>
+      cases Δ.home with
+      | none => intro hr; exact (Ctx.HomeIncl.none_false _ hr).elim
+      | some H => intro hr; exact renHomesC_id G H hr
+
 end Subst
 
 theorem Rel.subst_ren {σ : Signature} {ι : VarSymb → VarSymb} {Γ Δ : Ctx} (hle : Γ.Le Δ)
@@ -182,8 +214,8 @@ theorem WFF.subst_ren {σ : Signature} : {ι : VarSymb → VarSymb} → {Γ Δ :
     (∀ v T, Γ.ref v = some T → θ.at v = .ren v) → (φ : WFF σ Γ d) →
     (_hw : Subst.RenW Γ θ := by wit_triv) →
     (_hTF : ∀ _ : ModalSys.upOn = true, ModalSys.T = false ∧ ModalSys.Four = false := by
-      up_triv) →
-    (_hr : Subst.RenHomes Γ θ := by up_triv) →
+      tf_off) →
+    (_hr : Subst.RenHomes Γ θ := by renhomes_triv) →
     WFF.subst ι θ hθ hc hΓ hΔ φ = WFF.mono hle φ
   | _, _, _, _, hle, θ, hθ, hc, _, _, hid, .atom ρ, hw, hTF, hr =>
       congrArg WFF.atom (Rel.subst_ren hle θ hθ hc hid ρ)

@@ -1174,7 +1174,7 @@ theorem SubSetup.lf_mono {S₁ S₁' S₂ S₂' : Tree} {ι₁ ι₂ : VarSymb �
     (Tree.ctxAt_slots hs₁.h0 hs₁.ok ρ) (Tree.ctxAt_slots hs₁.h0 hs₂.ok ρ)
     (Subst.sim_mono_of (hle ρ)
       (hs₁.fam_agree hs₂ P hP hle hedge hedge' hroot hpre hopen ρ (hL _ hp)).1
-      (hs₁.fam_agree hs₂ P hP hle hedge hedge' hroot hpre hopen ρ (hL _ hp)).2) φ)
+      (hs₁.fam_agree hs₂ P hP hle hedge hedge' hroot hpre hopen ρ (hL _ hp)).2) φ (by up_triv))
 
 /-! ## The setup as the tree grows -/
 
@@ -1645,7 +1645,7 @@ theorem subst [Γ₀.Presented] {n : ℕ} {D : Tree} {Δ Θ : Seq σ Γ₀ D}
           (hsτ.insertFree v T') (hsτ'.insertFree v' T') φ)⟩ :=
         congrArg (Sigma.mk τ) (WFF.subst_mono_eq hle hle' _ _ _ (hs₂.Fam τ) _ _
           (hsτ.insertFree v T') (Tree.ctxAt_slots hs.h0 hs₂.okS τ) (hsτ'.insertFree v' T')
-          (Tree.ctxAt_slots hs.h0 hs₂.ok τ) hsim φ)
+          (Tree.ctxAt_slots hs.h0 hs₂.ok τ) hsim φ (by up_triv))
       rw [List.map_cons, hm, hm, e₁] at ih'
       refine .allR τ hsτ' v' T' hv' hle' ?_ ih'
       rw [← congrArg (WFF.all T') (WFF.subst_bindFree (hs.Fam τ) hθ hc hsτ hsτ' hfτ hfτ' T' φ)]
@@ -1696,7 +1696,7 @@ theorem subst [Γ₀.Presented] {n : ℕ} {D : Tree} {Δ Θ : Seq σ Γ₀ D}
           (hsτ.insertFree v T') (hsτ'.insertFree v' T') φ)⟩ :=
         congrArg (Sigma.mk τ) (WFF.subst_mono_eq hle hle' _ _ _ (hs₂.Fam τ) _ _
           (hsτ.insertFree v T') (Tree.ctxAt_slots hs.h0 hs₂.okS τ) (hsτ'.insertFree v' T')
-          (Tree.ctxAt_slots hs.h0 hs₂.ok τ) hsim φ)
+          (Tree.ctxAt_slots hs.h0 hs₂.ok τ) hsim φ (by up_triv))
       rw [List.map_cons, hm, hm, e₁] at ih'
       refine .exL τ hsτ' v' T' hv' hle' ?_ ih'
       rw [← congrArg (WFF.ex T') (WFF.subst_bindFree (hs.Fam τ) hθ hc hsτ hsτ' hfτ hfτ' T' φ)]
@@ -1745,7 +1745,7 @@ theorem subst [Γ₀.Presented] {n : ℕ} {D : Tree} {Δ Θ : Seq σ Γ₀ D}
           (Subst.coh_boxIter (d + 1) hθ hc) (hs.Fam (k :: ρ)) _ _
           (Ctx.SlotsFrom.boxIter (d + 1) hsτ) (Tree.ctxAt_slots hs.h0 hs.okS _)
           (Ctx.SlotsFrom.boxIter (d + 1) hsτ') (Tree.ctxAt_slots hs.h0 hs.ok _)
-          (hs.fam_path d hb hle').sim _).trans
+          (hs.fam_path d hb hle').sim _ (by up_triv)).trans
           (congrArg (WFF.mono hle')
             (WFF.subst_shiftIter d h4 (hs.Fam τ) hθ hc hsτ hsτ' _ _ _ _ χ)))
       rw [List.map_cons, e₁] at ih'
@@ -1787,7 +1787,8 @@ theorem subst [Γ₀.Presented] {n : ℕ} {D : Tree} {Δ Θ : Seq σ Γ₀ D}
         congrArg (Sigma.mk _) ((WFF.subst_mono_eq hle hle' _ (Subst.ok_dia hθd ⟨_, hxd⟩ hwd) hcn
           (hs.Fam (k :: ρ)) _ _ ((Ctx.SlotsFrom.boxIter d hsτ).diaIn _)
           (Tree.ctxAt_slots hs.h0 hs.okS _) ((Ctx.SlotsFrom.boxIter d hsτ').diaIn _)
-          (Tree.ctxAt_slots hs.h0 hs.ok _) (hs.fam_path_dia hb he hf hx h4 hι hle').sim _).trans
+          (Tree.ctxAt_slots hs.h0 hs.ok _) (hs.fam_path_dia hb he hf hx h4 hι hle').sim _
+            (by up_triv)).trans
           (congrArg (WFF.mono hle') (WFF.subst_shiftDiaIter d h4 (hs.Fam τ) hθ hc hx hw
             (Subst.coh_dia hθ hc hx) hsτ hsτ' _ _ _ _ ψ)))
       rw [List.map_cons, e₁] at ih'
@@ -1824,7 +1825,7 @@ theorem subst [Γ₀.Presented] {n : ℕ} {D : Tree} {Δ Θ : Seq σ Γ₀ D}
           ((hs.Fam τ).optInT y (ι y)) hθy hcy (hsτ.optInT y) (hsτ'.optInT _) ψ)⟩ :=
         congrArg (Sigma.mk _) (WFF.subst_mono_eq hle hle' _ _ _ (hs₂.Fam τ) _ _ (hsτ.optInT y)
           (Tree.ctxAt_slots hs.h0 hs₂.okS _) (hsτ'.optInT _) (Tree.ctxAt_slots hs.h0 hs₂.ok _)
-          (hs.sim_addOpen hO hX hle') ψ)
+          (hs.sim_addOpen hO hX hle') ψ (by up_triv))
       rw [List.map_cons, hm Δ, hm Θ, e₁] at ih'
       exact .optL hO τ .ident (ι y) (hs.wit_imgK hO hX) hle' (List.mem_map_of_mem (f := hs.lf) h)
         ih'
@@ -1858,7 +1859,7 @@ theorem subst [Γ₀.Presented] {n : ℕ} {D : Tree} {Δ Θ : Seq σ Γ₀ D}
           ((hs.Fam τ).optIn y (ι y)) hθy hcy (hsτ.optIn y) (hsτ'.optIn _) ψ)⟩ :=
         congrArg (Sigma.mk _) (WFF.subst_mono_eq hle hle' _ _ _ (hs₂.Fam τ) _ _ (hsτ.optIn y)
           (Tree.ctxAt_slots hs.h0 hs₂.okS _) (hsτ'.optIn _) (Tree.ctxAt_slots hs.h0 hs₂.ok _)
-          (hs.sim_addOpen hO hX hle') ψ)
+          (hs.sim_addOpen hO hX hle') ψ (by up_triv))
       rw [List.map_cons, hm Δ, hm Θ, e₁] at ih'
       have e₀ := (hs.lf_mk τ _).trans (congrArg (Sigma.mk τ)
         (WFF.subst_optx_wit ι (hs.Fam τ) hθ hc hsτ hsτ' hO y hy ψ hwt))
@@ -1970,7 +1971,7 @@ theorem subst [Γ₀.Presented] {n : ℕ} {D : Tree} {Δ Θ : Seq σ Γ₀ D}
           (Subst.coh_boxIter (d + 1) hθ hc) (hs.Fam (k :: ρ)) _ _
           (Ctx.SlotsFrom.boxIter (d + 1) hsτ) (Tree.ctxAt_slots hs.h0 hs.okS _)
           (Ctx.SlotsFrom.boxIter (d + 1) hsτ') (Tree.ctxAt_slots hs.h0 hs.ok _)
-          (hs.fam_path d hb hle').sim _).trans
+          (hs.fam_path d hb hle').sim _ (by up_triv)).trans
           (congrArg (WFF.mono hle')
             (WFF.subst_shiftIter d h4 (hs.Fam τ) hθ hc hsτ hsτ' _ _ _ _ _)))
       rw [List.map_cons, e₁] at ih'
@@ -2020,7 +2021,7 @@ theorem subst [Γ₀.Presented] {n : ℕ} {D : Tree} {Δ Θ : Seq σ Γ₀ D}
             fun y X hy => by
               rw [hs₂.fam_wit, Subst.box_wit, Subst.box_wit, hat y _ (Ctx.boxIn_wit.mp hy).2.2,
                 SubE.toWit_mono]
-              simp only [WitE.mono_mono]) φ)
+              simp only [WitE.mono_mono]) φ (by up_triv))
       rw [List.map_cons, hm Δ hv.left, hm Θ hv.right, e₁] at ih'
       exact .boxR τ k hv' hle' (List.mem_map_of_mem (f := hs.lf) h) ih'
   | @serial n D Δ Θ hD τ k hv _ ih =>
@@ -2102,7 +2103,7 @@ theorem subst [Γ₀.Presented] {n : ℕ} {D : Tree} {Δ Θ : Seq σ Γ₀ D}
             fun y X hy => by
               rw [hs₂.fam_wit, Subst.dia_wit, Subst.box_wit, Subst.box_wit,
                 hat y _ (Ctx.boxIn_wit.mp hy).2.2, SubE.toWit_mono]
-              simp only [WitE.mono_mono]) ψ)
+              simp only [WitE.mono_mono]) ψ (by up_triv))
       rw [List.map_cons, hm Δ hv.left, hm Θ hv.right, e₁] at ih'
       exact .diaL τ k (ι x) hx' hv' hle' (List.mem_map_of_mem (f := hs.lf) h) ih'
 
@@ -2403,7 +2404,7 @@ theorem SubSetup.lf_weaken {D : Tree} (hok : D.OK Γ₀) (hW : D.WitOK Γ₀) (h
       (fun ρ' => rfl) (fun ρ' o ho => rfl) ρ) ψ
     (fun _ => (SubSetup.weaken hok hW h0 hv τ T).wit_ren D (fun _ _ => rfl)
       (fun _ _ _ _ => by unfold SubSetup.rootE; split <;> rfl) (fun _ _ _ _ => rfl) hok
-      (fun ρ' => rfl) (fun ρ' o ho => rfl) ρ)
+      (fun ρ' => rfl) (fun ρ' o ho => rfl) ρ) (_hr := by up_triv)
 
 /-- ⭐**Weakening by a birth** of a tree-fresh name at a node carrying a formula, height kept
     (eigenvariables renamed as needed). -/
@@ -2550,7 +2551,7 @@ theorem lf_unbind {D : Tree} (hok : D.OK Γ₀) (hW : D.WitOK Γ₀) (h0 : Γ₀
       ((SubSetup.unbind hok hW h0 hu τ₀ T t).at_ren D (fun _ _ => rfl) hren.1 hren.2.1 hok
         (fun ρ' => rfl) hren.2.2 ρ) ψ
       (fun _ => (SubSetup.unbind hok hW h0 hu τ₀ T t).wit_ren D (fun _ _ => rfl) hren.1
-        hren.2.1 hok (fun ρ' => rfl) hren.2.2 ρ),
+        hren.2.1 hok (fun ρ' => rfl) hren.2.2 ρ) (_hr := by up_triv),
     WFF.mono_refl]
 
 /-- Unbinding the eigenvariable's formula is instantiating its binding. -/
@@ -2590,6 +2591,7 @@ theorem lf_unbind_new {D : Tree} (hok : D.OK Γ₀) (hW : D.WitOK Γ₀) (h0 : �
     (Subst.ok_single (Ctx.Le.refl _) rfl) (Subst.coh_single hfr (Ctx.Le.refl _) rfl)
     ((SubSetup.unbind hok hW h0 hu τ₀ T t).Fam τ₀) (hs.okCoh τ₀).1 (hs.okCoh τ₀).2
     (hsτ.insertFree u T) (Tree.ctxAt_slots h0 hs.okS τ₀) hsτ (Tree.ctxAt_slots h0 hs.ok τ₀) hsim φ
+    (by up_triv)
   rw [WFF.mono_refl] at e₁
   have e₂ := WFF.instantiate_bindFree (Ctx.Le.refl (D.ctxAt Γ₀ τ₀)) u hfr t φ
   rw [WFF.mono_refl] at e₂

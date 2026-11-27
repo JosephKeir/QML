@@ -99,6 +99,15 @@ theorem coh_idS : Coh id Δ (idS σ Δ) :=
     (idS_openedTo (Ctx.Le.refl Δ)) idS_openedT (idS_openedToT (Ctx.Le.refl Δ))
     (homesFit_id rfl fun _ => HEq.rfl)
 
+/-- The identity entering `□` has the identity's homes there. -/
+theorem box_idS_home (hU : ModalSys.upOn = true) :
+    ((idS σ Δ).box).home hU = (idS σ Δ.boxIn).home hU := by
+  rcases Δ with ⟨_, _, _, _, _ | _⟩ <;> rfl
+
+theorem dia_idS_home (x : VarSymb) (hU : ModalSys.upOn = true) :
+    ((idS σ Δ).dia x x).home hU = (idS σ (Δ.diaIn x)).home hU := by
+  rcases Δ with ⟨_, _, _, _, _ | _⟩ <;> rfl
+
 theorem sim_box_idS : Sim Δ.boxIn (idS σ Δ).box (idS σ Δ.boxIn) := by
   refine sim_of ?_ fun _ y X _ => by
     change WitE.Sim X ((idS σ Δ).at y).toWit (.ren y)
@@ -318,7 +327,7 @@ theorem Term.subst_idS_mono {σ : Signature} : {Γ Δ : Ctx} → (hle : Γ.Le Δ
 theorem WFF.subst_id {σ : Signature} : {Δ : Ctx} → {d : ℕ} → (hθ : Subst.Ok Δ (Subst.idS σ Δ)) →
     (hc : Subst.Coh id Δ (Subst.idS σ Δ)) → (hΔ : Δ.SlotsFrom d) → (φ : WFF σ Δ d) →
     (_hTF : ∀ _ : ModalSys.upOn = true, ModalSys.T = false ∧ ModalSys.Four = false := by
-      up_triv) →
+      tf_off) →
     WFF.subst id (Subst.idS σ Δ) hθ hc hΔ hΔ φ = φ
   | _, _, hθ, hc, _, .atom ρ, hTF => congrArg WFF.atom (Rel.subst_id hθ hc ρ)
   | _, _, hθ, hc, _, .eq t s, hTF =>
@@ -349,12 +358,13 @@ theorem WFF.subst_id {σ : Signature} : {Δ : Ctx} → {d : ℕ} → (hθ : Subs
   | Δ, _, _, _, hΔ, .box φ, hTF => by
       refine congrArg WFF.box ?_
       refine (WFF.subst_congr _ (Subst.idS σ Δ.boxIn) _ Subst.ok_idS _ Subst.coh_idS hΔ.boxIn
-        hΔ.boxIn Subst.sim_box_idS φ).trans ?_
+        hΔ.boxIn Subst.sim_box_idS φ (Subst.SimHomes.of_eq Subst.box_idS_home)).trans ?_
       exact WFF.subst_id (_hTF := hTF) Subst.ok_idS Subst.coh_idS hΔ.boxIn φ
   | Δ, _, _, _, hΔ, .dia x _ φ, hTF => by
       refine congrArg (WFF.dia x _) ?_
       refine (WFF.subst_congr _ (Subst.idS σ (Δ.diaIn x)) _ Subst.ok_idS _ Subst.coh_idS
-        (hΔ.diaIn x) (hΔ.diaIn x) (Subst.sim_dia_idS x) _).trans ?_
+        (hΔ.diaIn x) (hΔ.diaIn x) (Subst.sim_dia_idS x) _
+        (Subst.SimHomes.of_eq (Subst.dia_idS_home x))).trans ?_
       exact WFF.subst_id (_hTF := hTF) Subst.ok_idS Subst.coh_idS (hΔ.diaIn x) _
   | Δ, _, _, _, hΔ, .optx hO .arrow y _ φ, hTF => by
       refine congrArg (WFF.optx hO .arrow y _) ?_

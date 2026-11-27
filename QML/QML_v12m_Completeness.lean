@@ -996,8 +996,8 @@ theorem completeness {Γ : Ctx} [Γ.Presented] {Δ : List (WFF σ Γ 0)} {φ : W
 theorem provable_iff_valid {Γ : Ctx} [Γ.Presented] {Δ : List (WFF σ Γ 0)} {φ : WFF σ Γ 0} :
     Provable Δ φ ↔ ∀ (M : Model.{0, 0} σ), M.IndInvariant → ∀ {w : M.frame.W} (env : M.Env Γ w),
       Γ.NoProjLast → (∀ ψ ∈ Δ, M.sat env ψ) → M.sat env φ :=
-  ⟨fun ⟨p⟩ M hM _ env hnp =>
-    Model.soundness p M hM env (Ctx.Presented.tame Γ) hnp env.openedT_noOpt,
+  ⟨fun ⟨p⟩ M hM _ env hnp hΔ =>
+    Model.soundness p M hM env (Ctx.Presented.tame Γ) hnp env.openedT_noOpt hΔ,
     completeness⟩
 
 end V12M

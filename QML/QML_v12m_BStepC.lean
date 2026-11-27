@@ -373,7 +373,7 @@ theorem subst_set_bodyRepl {V Δ : Ctx} [V.NoSlots] {ι : VarSymb → VarSymb} (
         (Subst.coh_set hα hcα ((Ctx.NoSlots.slots (Γ := V)).rootFresh (le_refl 0)) rfl)
         ((Ctx.NoSlots.slots (Γ := V)).insert _) hΔ Φ := by
   unfold WFF.bodyRepl
-  refine WFF.subst_comp _ _ _ _ _ _ _ _ _ _ _ _ ?_ Φ
+  refine WFF.subst_comp _ _ _ _ _ _ _ _ _ _ _ _ ?_ Φ (by up_triv)
   refine Subst.sim_of (hwit := fun _ _ _ _ => by wit_refl) fun v T hlp hv => ?_
   by_cases hvr : v = .root (.bnd 0)
   · subst hvr
@@ -618,7 +618,7 @@ theorem WFF.bodySplit_mono_pairUp_packCC {V V' : Ctx} [V.NoSlots] [V'.NoSlots] (
   unfold WFF.bodySplit WFF.pairUp WFF.bodyRepl
   rw [WFF.mono_subst _ _ _ _ _ _ (((Ctx.NoSlots.slots (Γ := V')).insert _).insert _),
     WFF.subst_mono]
-  refine WFF.subst_comp _ _ _ _ _ _ _ _ _ _ _ _ ?_ Ψ
+  refine WFF.subst_comp _ _ _ _ _ _ _ _ _ _ _ _ ?_ Ψ (by up_triv)
   refine Subst.sim_of (hwit := fun _ _ _ _ => by wit_refl) fun v U hlp hv => ?_
   by_cases hvr : v = .root (.bnd 0)
   · subst hvr
@@ -805,12 +805,13 @@ omit [ModalSys.NoFour] in
 theorem consistent_of_subst {Γ Γ' : Ctx} [Γ'.Presented] {M : Set (WFF σ Γ 0)}
     {M' : Set (WFF σ Γ' 0)} (hM' : Theory.Consistent M') {ι : VarSymb → VarSymb}
     (θ : Subst σ Γ') (hθ : Subst.Ok Γ θ) (hc : Subst.Coh ι Γ θ) (hΓ : Γ.SlotsFrom 0)
-    (hsub : ∀ x ∈ M, WFF.subst ι θ hθ hc hΓ Ctx.NoSlots.slots x ∈ M') :
+    (hsub : ∀ x ∈ M, WFF.subst ι θ hθ hc hΓ Ctx.NoSlots.slots x ∈ M')
+    (hup : ∀ hU : ModalSys.upOn = true, Subst.UpOK Γ θ hU := by upok_triv) :
     Theory.Consistent M := by
   rintro ⟨L, hL, ⟨p⟩⟩
   exact hM' ⟨L.map (WFF.subst ι θ hθ hc hΓ Ctx.NoSlots.slots), fun x hx => by
     obtain ⟨y, hy, rfl⟩ := List.mem_map.mp hx
-    exact hsub y (hL y hy), ⟨Proof.subst p θ hθ hc hΓ⟩⟩
+    exact hsub y (hL y hy), ⟨Proof.subst p θ hθ hc hΓ hup⟩⟩
 
 omit [ModalSys.NoFour] in
 /-- ⭐**Naming a list of companions along a leg keeps a theory consistent**, at a necessary shape

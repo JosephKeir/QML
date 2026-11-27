@@ -162,6 +162,20 @@ noncomputable def buildR {Δ : Ctx} (θ₀ : Subst σ Δ) :
   | (y, Y, u) :: R, hR => ((buildR θ₀ R hR.tail).mono (Ctx.le_addWit hR.head Y)).updWit y
       (.ren (.root (.free u)))
 
+/-- Adding witness roots keeps the home. -/
+theorem _root_.V12M.Ctx.addWits_home (Δ : Ctx) : ∀ R : WitReal, (Δ.addWits R).home = Δ.home
+  | [] => rfl
+  | _ :: R => Ctx.addWits_home Δ R
+
+/-- ⭐**The realising substitution has its base's homes**: it only weakens along witness roots,
+    which keep the home. -/
+theorem buildR_home {Δ : Ctx} (θ₀ : Subst σ Δ) : ∀ (R : WitReal) (hR : R.Fresh Δ)
+    (hU : ModalSys.upOn = true), HEq ((buildR θ₀ R hR).home hU) (θ₀.home hU)
+  | [], _, _ => HEq.rfl
+  | (_, Y, _) :: R, hR, hU =>
+      (Subst.mono_home_self (buildR θ₀ R hR.tail) (Ctx.le_addWit hR.head Y) rfl hU).trans
+        (buildR_home θ₀ R hR.tail hU)
+
 /-- Its index map. -/
 noncomputable def buildIdx (σ : Signature) {Δ : Ctx} (ι₀ : VarSymb → VarSymb) :
     (R : WitReal) → R.Fresh Δ → VarSymb → VarSymb
@@ -379,6 +393,12 @@ noncomputable def Proof.realWits (hO : ModalSys.Opt = true) (hk : ModalSys.keepO
             Ctx.NoSlots.slots ((Ctx.NoSlots.slots (Γ := Δ.insert (.free e) Y)).addWits _) ψ := by
           rw [WFF.mono_subst]
           exact WFF.subst_congr _ _ _ _ _ _ _ _ (Subst.sim_buildR_mono θ₀ h₀ _ hR hR') ψ
+            (Subst.SimHomes.of_eq fun hU => eq_of_heq
+              ((Subst.mono_home_self _ hL ((Ctx.addWits_home _ _).trans
+                (Ctx.addWits_home Δ _).symm) hU).trans
+              ((Subst.buildR_home θ₀ _ hR hU).trans
+              ((Subst.mono_home_self θ₀ h₀ rfl hU).symm.trans
+              (Subst.buildR_home _ _ hR' hU).symm))))
         have eN : (N.map (WFF.mono (Ctx.le_addWits Δ _ hR))).map (WFF.mono hL) =
             ((N.map (WFF.mono h₀)).map (WFF.mono (Ctx.le_addWits (Δ.insert (.free e) Y) R
               hR'.tail))).map (WFF.mono (Ctx.le_addWit hR'.head Y)) := by
@@ -429,6 +449,10 @@ noncomputable def Proof.realWits (hO : ModalSys.Opt = true) (hk : ModalSys.keepO
           refine WFF.subst_congr _ _ _ _ _ _ _ _
             (((Subst.sim_buildR_congr (Subst.sim_rename_mono hc Y he.root) R
               hR'.tail).symm).updWit' y fun _ _ => ?_) ψ
+            (Subst.SimHomes.of_eq fun hU => eq_of_heq
+              ((Subst.buildR_home _ R hR'.tail hU).trans
+                (Subst.buildR_home (θ₀.rename (Ctx.Presented.bound Γ) e Y he.root) R hR'.tail
+                  hU).symm))
           change WitE.Sim _ _ (.val (Term.subst _ _ hBP hcBP (Term.freeEta _ Y)))
           rw [WitE.val_eq_of_sig hs]
           exact .refl _

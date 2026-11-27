@@ -235,7 +235,8 @@ theorem instantiate_gtup_gabsW_split (hF : ModalSys.Four = true) (A : VarType) (
   letI : (Γ.insert (.free n) A).Presented := Ctx.Presented.insertFree inferInstance n hn A
   rw [instantiate_gtup_gabsW hF A Γ n hn]
   refine (WFF.Indep.split _ _ (rWits_ok A) ∅ ψ (WFF.indep_empty ψ) _ id id _
-    (Subst.idS σ _) _ Subst.ok_idS _ Subst.coh_idS _ ⟨fun v T _ => ?_, fun _ y Y hy hyS => ?_⟩
+    (Subst.idS σ _) _ Subst.ok_idS _ Subst.coh_idS _
+    ⟨fun v T _ => ?_, fun _ y Y hy hyS => ?_, by simhomes_triv⟩
     ).trans (WFF.subst_id _ _ _ _)
   · rw [at_absR, Subst.at_idS]
     exact .refl _

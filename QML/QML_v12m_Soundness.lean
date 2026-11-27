@@ -948,14 +948,41 @@ theorem soundness_up {Γ : Ctx} {Δ : List (WFF σ Γ 0)} {φ : WFF σ Γ 0} (p 
       rw [sat_up, hP]
       exact this
 
+/-- At a context with no home, `⇑`'s hypothesis on homes holds of every environment. -/
+theorem homesOK_of_home_none {M : Model.{u, v} σ} {Γ : Ctx} {w : M.frame.W} (env : M.Env Γ w)
+    (h : Γ.home = none) :
+    ∀ hU : ModalSys.upOn = true, Γ.HomesNPL ∧ Model.StackOT (env.up hU) := by
+  intro hU
+  refine ⟨?_, ?_⟩
+  · unfold Ctx.HomesNPL
+    rw [h]
+    trivial
+  · generalize env.up hU = s
+    revert s
+    rw [h]
+    intro _
+    trivial
 
-/-- ⭐**Soundness** (the form every caller uses).  `⇑`'s hypothesis on homes is dismissed while `⇑`
-    is off; with `⇑` in force, use `soundness_up`. -/
+set_option hygiene false in
+/-- `⇑`'s hypothesis on homes, by default: `⇑` off by scope (`up_scope`), or no home at the
+    context (a flat one, or one with the home `none` in hand).  Names later lemmas at the use
+    site. -/
+macro "homes_ok" : tactic => `(tactic| first
+  | (intro hU; up_scope hU)
+  | exact V12M.Model.homesOK_of_home_none _
+      (by first | rfl | assumption | exact V12M.Ctx.Flat.home))
+
+/-- ⭐**Soundness** (the form every caller uses).  `⇑`'s hypothesis on homes, last, holds by
+    default where `⇑` is off by scope or the context has no home (`homes_ok`); in general it is
+    `soundness_up`'s. -/
 theorem soundness {Γ : Ctx} {Δ : List (WFF σ Γ 0)} {φ : WFF σ Γ 0} (p : Proof σ Γ Δ φ) :
     ∀ (M : Model.{u, v} σ), M.IndInvariant → ∀ {w : M.frame.W} (env : M.Env Γ w),
       Γ.Tame → Γ.NoProjLast → env.OpenedT →
-      (∀ ψ ∈ Δ, M.sat env ψ) → M.sat env φ :=
-  fun M hM _ env ht hnp hop hΔ => soundness_up p M hM env (fun _ => ht) hnp hop (by up_triv) hΔ
+      (∀ ψ ∈ Δ, M.sat env ψ) →
+      (_hup : ∀ hU : ModalSys.upOn = true, Γ.HomesNPL ∧ Model.StackOT (env.up hU) := by
+        homes_ok) →
+      M.sat env φ :=
+  fun M hM _ env ht hnp hop hΔ hup => soundness_up p M hM env (fun _ => ht) hnp hop hup hΔ
 
 end Model
 

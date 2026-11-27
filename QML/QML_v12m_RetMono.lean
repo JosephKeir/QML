@@ -155,7 +155,10 @@ theorem WFF.mono_viewRead {Γ Γ' : Ctx} [Γ.NoSlots] [Γ'.NoSlots] (h : Γ.Le �
       WFF.viewRead c hc' A (WFF.mono (h.boxIn.insert (.bnd 0) A) ψ) hk := by
   unfold WFF.viewRead WFF.renameRoot
   rw [WFF.mono_subst, WFF.subst_mono]
-  refine WFF.subst_congr _ _ _ _ _ _ _ _ ?_ ψ
+  refine WFF.subst_congr _ _ _ _ _ _ _ _ ?_ ψ (Subst.SimHomes.mono_id _ (fun hU =>
+    Ctx.HomeIncl.some_iff.mpr ⟨(Ctx.le_insert hc.root (.VTypeDia A)).ty,
+      (Ctx.le_insert hc.root (.VTypeDia A)).wit, (Ctx.le_insert hc.root (.VTypeDia A)).home hU⟩)
+    (fun _ => rfl) fun _ => rfl)
   refine Subst.sim_of (hwit := fun _ _ _ _ => by wit_refl) ?_
   intro v U _ _
   rw [Subst.mono_apply]

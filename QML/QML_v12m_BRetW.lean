@@ -610,7 +610,7 @@ theorem WFF.bodySplit_mono_pairUpS {V' : Ctx} [V'.NoSlots] (h : V.Le V') (S : RS
   unfold WFF.bodySplit WFF.pairUpS WFF.bodyRepl
   rw [WFF.mono_subst _ _ _ _ _ _ (((Ctx.NoSlots.slots (Γ := V')).insert _).insert _),
     WFF.subst_mono]
-  refine WFF.subst_comp _ _ _ _ _ _ _ _ _ _ _ _ ?_ Φ
+  refine WFF.subst_comp _ _ _ _ _ _ _ _ _ _ _ _ ?_ Φ (by up_triv)
   refine Subst.sim_of (hwit := fun _ _ _ _ => by wit_refl) fun v U hlp hv => ?_
   by_cases hvr : v = .root (.bnd 0)
   · subst hvr

@@ -206,6 +206,15 @@ class ModalSys.NoB [ModalSys] : Prop extends ModalSys.NoOpt where
       strong 5 is incomplete as ruled (docs, "K45 and KD45 without both lifts: the hub", 6). -/
   hubFiveS : ModalSys.hubFlags = true → ModalSys.FiveStrong = true → ModalSys.FourStrong = true
 
+/-- **Scope: B off, `Opt` free**: what the `◇⁰` constructions without B (M1's and M2's trees,
+    the growing tree with `◇⁰`, `OCanon*`, `TCanon*`, `OG*`, `OA*`) are built for.  Until step
+    4-0 it follows from `Opt` (`ModalSys.optStage`); after it, B with `Opt` is admitted and these
+    constructions ask for it (docs §12.68, "Clean-up: the soundness wrapper"). -/
+class ModalSys.NoBO [ModalSys] : Prop where
+  noB : ModalSys.B = false
+
+instance ModalSys.NoBO.ofNoB [ModalSys] [ModalSys.NoB] : ModalSys.NoBO := ⟨ModalSys.NoB.noB⟩
+
 /-- 5 off: what the staged tree and the growing tree are built for (with 5, the cluster model). -/
 class ModalSys.NoFive [ModalSys] : Prop where
   noFive : ModalSys.Five = false
@@ -314,9 +323,24 @@ theorem ModalSys.upOn_absurd_Four [ModalSys] (hU : ModalSys.upOn = true)
     Never through `ModalSys.upOn_false`, so it stays valid when the gate opens. -/
 macro "up_scope" h:term : tactic => `(tactic| first
   | exact absurd $h (ModalSys.upOn_ne_of_noOpt (by opt_off))
-  | exact absurd $h (ModalSys.upOn_ne_of_noB (by first | assumption | exact ModalSys.NoB.noB))
+  | exact absurd $h (ModalSys.upOn_ne_of_noB
+      (by first | assumption | exact ModalSys.NoB.noB | exact ModalSys.NoBO.noB))
   | (exfalso; apply ModalSys.upOn_absurd_T $h; assumption)
   | (exfalso; apply ModalSys.upOn_absurd_Four $h; assumption))
+
+/-- With `⇑` in force T and 4 are off (`ModalSys.optStage`, after step 4-0). -/
+macro "tf_off" : tactic =>
+  `(tactic| exact fun hU => ⟨ModalSys.noT_of_upOn hU, ModalSys.noFour_of_upOn hU⟩)
+
+set_option hygiene false in
+/-- A renaming's homes rename to themselves by default: no home at the source, the identity's
+    homes over an included source (`Subst.renHomes_of_id`, the inclusion from the context), or
+    `⇑` off by scope.  Names later lemmas at the use site. -/
+macro "renhomes_triv" : tactic => `(tactic| first
+  | (intro _; exact trivial)
+  | exact V12M.Subst.renHomes_of_id (V12M.Ctx.Le.refl _) fun _ => HEq.rfl
+  | (apply V12M.Subst.renHomes_of_id <;> first | assumption | exact fun _ => HEq.rfl)
+  | (intro hU; up_scope hU))
 
 /-- **`⇑` is off**: by scope (`up_scope`), or, until step 4-0 (docs §12.68), by
     `ModalSys.upOn_false`.  Its remaining uses are the `⇑` entries of `docs/v12-cleanup.md`. -/
@@ -326,6 +350,17 @@ macro "up_off" h:term : tactic => `(tactic| first
 
 /-- A clause gated by `⇑` with nothing to check while it is off (`up_off`). -/
 macro "up_triv" : tactic => `(tactic| (intro hU; up_off hU))
+
+set_option hygiene false in
+/-- `Proof.subst`'s `⇑` conditions (`Subst.UpOK`) by default: in hand (a recursive call at the
+    same source and substitution), no home at the source (`Subst.upOK_of_home_none`), or `⇑` off
+    by scope.  Names later lemmas at the use site. -/
+macro "upok_triv" : tactic => `(tactic| first
+  | assumption
+  | exact V12M.Subst.upOK_of_home_none (by first
+      | rfl | assumption | exact V12M.Ctx.Flat.home | exact V12M.BArrow.ctxOfW_home _ _
+      | exact V12M.BArrow.ctxOfE_home _)
+  | (intro hU; up_scope hU))
 
 /-- `⇑` is off here (`up_off`'s scope assumptions), as an equation. -/
 macro "up_false" : tactic => `(tactic| exact Bool.eq_false_iff.mpr fun h => by up_off h)

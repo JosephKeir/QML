@@ -85,9 +85,9 @@ theorem provable_iff_validOA (hF : ModalSys.Four = true) (hwa : ModalSys.arrowWi
     Provable Δ φ ↔ ∀ (M : Model.{0, 0} σ), M.IndInvariant →
       ∀ {w : M.frame.W} (env : M.Env (ctxOfE l₀) w),
       (ctxOfE l₀).NoProjLast → (∀ ψ ∈ Δ, M.sat env ψ) → M.sat env φ :=
-  ⟨fun ⟨p⟩ M hM _ env hnp =>
+  ⟨fun ⟨p⟩ M hM _ env hnp hΔ =>
     Model.soundness p M hM env (Ctx.Presented.tame _) hnp
-      (fun z _ _ hv => (ctxOfE_noTopAt _ z _ hv).elim),
+      (fun z _ _ hv => (ctxOfE_noTopAt _ z _ hv).elim) hΔ,
     completenessOA hF hwa⟩
 
 end GArrow

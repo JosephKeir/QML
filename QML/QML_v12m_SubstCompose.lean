@@ -210,6 +210,17 @@ theorem sim_box_mono {Γ : Ctx} (θ : Subst σ Δ) (h : Δ.Le Δ') :
   | .step _ .dia => cases hv
   | .step _ .here => cases hv
 
+/-- Entering `□` and weakening commute on the homes: the pushed level weakened, and the homes
+    above it weakened alike. -/
+theorem box_mono_home (θ : Subst σ Δ) (h : Δ.Le Δ') (hU : ModalSys.upOn = true) :
+    (θ.box.mono h.boxIn).home hU = ((θ.mono h).box).home hU := by
+  rcases Δ with ⟨_, _, _, _, _ | _⟩ <;> rfl
+
+theorem dia_mono_home (θ : Subst σ Δ) (h : Δ.Le Δ') (x ιx : VarSymb)
+    (hU : ModalSys.upOn = true) :
+    ((θ.dia x ιx).mono (h.diaIn ιx)).home hU = ((θ.mono h).dia x ιx).home hU := by
+  rcases Δ with ⟨_, _, _, _, _ | _⟩ <;> rfl
+
 theorem sim_dia_mono {Γ : Ctx} (θ : Subst σ Δ) (h : Δ.Le Δ') (x ιx : VarSymb) :
     Sim (Γ.diaIn x) ((θ.dia x ιx).mono (h.diaIn ιx)) ((θ.mono h).dia x ιx) := by
   refine sim_of ?_ fun _ y X _ => by
@@ -822,7 +833,8 @@ theorem WFF.mono_subst {σ : Signature} : {ι : VarSymb → VarSymb} → {Γ Δ 
         (Subst.coh_box hθ hc) hΓ.boxIn hΔ.boxIn φ)) = _
       rw [WFF.mono_subst h.boxIn θ.box (Subst.ok_box hθ) (Subst.coh_box hθ hc) hΓ.boxIn
         hΔ.boxIn hΔ'.boxIn φ]
-      exact congrArg WFF.box (WFF.subst_congr _ _ _ _ _ _ _ _ (Subst.sim_box_mono θ h) φ)
+      exact congrArg WFF.box (WFF.subst_congr _ _ _ _ _ _ _ _ (Subst.sim_box_mono θ h) φ
+        (Subst.SimHomes.of_eq (Subst.box_mono_home θ h)))
   | ι, _, _, _, _, _, h, θ, hθ, hc, hΓ, hΔ, hΔ', .dia x hx φ => by
       have hw : (θ.at x).idxAlong [] = ι x := hx.elim fun _ hX => hc x _ hX [] (by up_free)
       change WFF.dia (ι x) _ (WFF.mono (h.diaIn (ι x)) (WFF.subst ι (θ.dia x (ι x))
@@ -830,7 +842,7 @@ theorem WFF.mono_subst {σ : Signature} : {ι : VarSymb → VarSymb} → {Γ Δ 
       rw [WFF.mono_subst (h.diaIn (ι x)) (θ.dia x (ι x)) (Subst.ok_dia hθ hx hw)
         (Subst.coh_dia hθ hc hx) (hΓ.diaIn x) (hΔ.diaIn (ι x)) (hΔ'.diaIn (ι x)) φ]
       exact congrArg (WFF.dia (ι x) _) (WFF.subst_congr _ _ _ _ _ _ _ _
-        (Subst.sim_dia_mono θ h x (ι x)) φ)
+        (Subst.sim_dia_mono θ h x (ι x)) φ (Subst.SimHomes.of_eq (Subst.dia_mono_home θ h x (ι x))))
   | ι, _, _, _, _, _, h, θ, hθ, hc, hΓ, hΔ, hΔ', .optx hO .arrow y hy φ => by
       obtain ⟨X, hX⟩ := hy
       have hm : ∀ b : Bool, (θ.wit y).isWit = b → ((θ.mono h).wit y).isWit = b :=

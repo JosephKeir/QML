@@ -131,6 +131,7 @@ theorem WFF.subst_slotUp {ι : VarSymb → VarSymb} {Γ Δ : Ctx} {d : ℕ} (hs 
       change SubE.Sim _ _ (θ.at v)
       rw [Subst.at_nonproj θ hlp]
       exact .refl _) ψ
+    (Subst.simHomes_comp_idL _ _ (fun hU => hc.home hU) rfl (fun _ => HEq.rfl) fun _ => rfl)
 
 omit [ModalSys.NoFour] in
 /-- Opening a binder over a weakened formula as a slot-free body is weakening. -/
@@ -150,7 +151,9 @@ theorem WFF.openFree_mono_slotUp {Γ Γ' : Ctx} {T : VarType} (h : Γ.Le Γ') (u
         rw [Subst.toFree_ne _ _ _ _ hvr]
         change ((Subst.idRen Γ') v).mono _ = _
         rw [← Subst.at_nonproj (Subst.idRen Γ') hlp, Subst.at_idRen]
-        rfl) ψ (fun _ _ _ _ => rfl), WFF.mono_mono]
+        rfl) ψ (fun _ _ _ _ => rfl)
+      (_hr := Subst.renHomes_of_id (h.trans (Ctx.le_insert hu.root T)) fun _ => HEq.rfl),
+    WFF.mono_mono]
 
 /-- A witness body that does not use the bound object, read at the child: the arrow's reading. -/
 theorem liftBodyX_slotUp {lv cls clt : List VarType} (hs : cls <:+ lv) {imgt : ℕ → ℕ}

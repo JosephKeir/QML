@@ -307,54 +307,144 @@ theorem simLv_id_left {G H : Ctx} (l : SubstLevel σ H)
   rw [compO_some _ l h]
   exact ⟨SimT.of_at (at_of_ty_eq_at fun _ => rfl), fun _ _ _ _ => .refl _⟩
 
-theorem simLv_id_right {G H : Ctx} (l : SubstLevel σ H) (hl : Ok G l.toSubstA) :
-    SimLv G (some l) (compO (G := H) (some l) (some (SubstLevel.id σ H))) := by
-  rw [compO_some l _ ⟨id, ok_levelId, cohL_levelId⟩]
-  refine ⟨SimT.congr (θ₁ := l.toSubstA) (θ₂ := l.toSubstA) rfl (funext fun v => ?_)
-    (fun _ _ _ => .refl _), fun hO y X hy => ?_⟩
-  · exact (SubE.comp_idRen (l.ty v)).symm.trans (SubE.comp_congr (θ := idRen H)
-      (θ' := (SubstLevel.id σ H).toSubstA) rfl ok_idRen _ coh_idRen _ (l.ty v))
-  · change WitE.Sim X (l.wit y) ((l.wit y).comp _ _ _)
-    rw [← WitE.comp_congr (θ := idRen H) (θ' := (SubstLevel.id σ H).toSubstA) rfl rfl ok_idRen _
-      coh_idRen _ (l.wit y), WitE.comp_idRen hO (e := l.wit y) (hl.wit hO y X hy)]
-    exact .refl _
-
-/-- ⭐**Identity homes on the left**: present, fitting homes composed after the identity's agree
-    with themselves. -/
+/-- ⭐**Identity homes on the left**: fitting homes composed after the identity's agree with
+    themselves, level by level up to the first absent one. -/
 theorem simHomesC_id_left : (G : Ctx) → {o : Option Ctx} → (st : SubstStack σ o) →
-    HomesFitC G o st → PresentC G st →
-    SimHomesC G st (compStack (some G) (SubstStack.id σ (some G)) st)
-  | G, none, _, _, hp => by rcases G with ⟨_, _, _, _, _ | _⟩ <;> exact (hp : False).elim
-  | ⟨_, _, _, _, none⟩, some H, st, hf, hp => by
-      obtain ⟨l, hl, hfl, -⟩ := HomesFitC.top hf hp
-      have key := simLv_id_left (G := ⟨_, _, _, _, none⟩) l hfl
-      rw [← hl] at key
-      rcases H with ⟨_, _, _, _, _ | _⟩ <;> exact key
-  | ⟨_, _, _, _, some G₀⟩, some H, st, hf, hp => by
-      obtain ⟨l, hl, hfl, hrest, hprest⟩ := HomesFitC.top hf hp
-      have key := simLv_id_left (G := ⟨_, _, _, _, some G₀⟩) l hfl
-      rw [← hl] at key
-      have ih := simHomesC_id_left G₀ st.rest hrest hprest
-      rcases H with ⟨_, _, _, _, _ | _⟩ <;> exact ⟨key, ih⟩
+    HomesFitC G o st → SimHomesC G st (compStack (some G) (SubstStack.id σ (some G)) st)
+  | G, none, _, _ => by rcases G with ⟨_, _, _, _, _ | _⟩ <;> trivial
+  | ⟨_, _, _, _, none⟩, some H, st, hf => by
+      revert hf
+      simp only [HomesFitC, SimHomesC, compStack, compStackC, SubstStack.top_push]
+      generalize st.top = t
+      cases t with
+      | none => intro _; simp only [compO_none_right]; trivial
+      | some l =>
+          rintro ⟨ι', ho, hc⟩
+          exact simLv_id_left l ⟨ι', ⟨ho.ty, ho.wit⟩, CohL.congr (θ := st.toSubst l) rfl rfl hc⟩
+  | ⟨_, _, _, _, some G₀⟩, some H, st, hf => by
+      have hr := simHomesC_id_left G₀ (o := H.home) st.rest
+      revert hf
+      simp only [HomesFitC, SimHomesC, compStack, compStackC, SubstStack.top_push,
+        SubstStack.rest_push]
+      generalize st.top = t
+      cases t with
+      | none => intro _; simp only [compO_none_right]; exact ⟨trivial, fun h => absurd h (by simp)⟩
+      | some l =>
+          rintro ⟨⟨ι', ho, hc⟩, hrest⟩
+          exact ⟨simLv_id_left l ⟨ι', ⟨ho.ty, ho.wit⟩, CohL.congr (θ := st.toSubst l) rfl rfl hc⟩,
+            fun _ => hr hrest⟩
 termination_by structural G => G
 
-/-- ⭐**Identity homes on the right**: present, fitting homes composed before the identity's agree
-    with themselves. -/
-theorem simHomesC_id_right : (G : Ctx) → {o : Option Ctx} → (st : SubstStack σ o) →
-    HomesFitC G o st → PresentC G st → SimHomesC G st (compStack o st (SubstStack.id σ o))
-  | G, none, _, _, hp => by rcases G with ⟨_, _, _, _, _ | _⟩ <;> exact (hp : False).elim
-  | ⟨_, _, _, _, none⟩, some H, st, hf, hp => by
-      obtain ⟨l, hl, ⟨_, hlo, _⟩, -⟩ := HomesFitC.top hf hp
-      have key := simLv_id_right (G := ⟨_, _, _, _, none⟩) l hlo
-      rw [← hl] at key
-      rcases H with ⟨_, _, _, _, _ | _⟩ <;> exact key
-  | ⟨_, _, _, _, some G₀⟩, some H, st, hf, hp => by
-      obtain ⟨l, hl, ⟨_, hlo, _⟩, hrest, hprest⟩ := HomesFitC.top hf hp
-      have key := simLv_id_right (G := ⟨_, _, _, _, some G₀⟩) l hlo
-      rw [← hl] at key
-      have ih := simHomesC_id_right G₀ st.rest hrest hprest
-      rcases H with ⟨_, _, _, _, _ | _⟩ <;> exact ⟨key, ih⟩
+/-- ⭐**A composite whose first substitution has the identity's homes**: its homes agree with
+    those of a substitution carrying the second one's, given they fit the source. -/
+theorem simHomes_comp_idL {Γ Δ₁ Δ₂ : Ctx} {θ₁ : Subst σ Δ₁} {θ₂ θ₃ : Subst σ Δ₂}
+    {ι₂ : VarSymb → VarSymb} (hθ₂ : Ok Δ₁ θ₂) (hc₂ : Coh ι₂ Δ₁ θ₂) (hf : HomesFit Γ θ₂)
+    (h : Δ₁.home = Γ.home) (e₁ : ∀ hU, HEq (θ₁.home hU) (SubstStack.id σ Γ.home))
+    (e₃ : ∀ hU, θ₃.home hU = θ₂.home hU) :
+    SimHomes Γ θ₃ (θ₁.comp θ₂ hθ₂ hc₂) := by
+  intro hU
+  have hf' := hf hU
+  have E₁ := e₁ hU
+  change (match Γ.home with
+    | none => True
+    | some G => SimHomesC G (θ₃.home hU) (compStack Δ₁.home (θ₁.home hU) (θ₂.home hU)))
+  rw [e₃ hU]
+  revert E₁ hf'
+  generalize θ₁.home hU = st₁
+  revert st₁
+  rw [h]
+  intro st₁ hf' E₁
+  obtain rfl := eq_of_heq E₁
+  revert hf'
+  cases Γ.home with
+  | none => intro _; trivial
+  | some G => intro hf'; exact simHomesC_id_left G _ hf'
+
+/-- Agreeing levels agree over a smaller source. -/
+theorem SimLv.restrict {G G' H : Ctx} (hle : G.Le G') :
+    ∀ {a b : Option (SubstLevel σ H)}, SimLv G' a b → SimLv G a b
+  | none, none, _ => trivial
+  | some _, some _, h => ⟨fun v T hv => h.1 v T (hle.ref hv),
+      fun hO y X hy => h.2 hO y X (hle.wit y X hy)⟩
+  | none, some _, h => (h : False).elim
+  | some _, none, h => (h : False).elim
+
+/-- ⭐**Agreeing homes agree over included homes.** -/
+theorem simHomesC_restrict : (G G' : Ctx) → Ctx.HomeIncl G (some G') → {o : Option Ctx} →
+    (st st' : SubstStack σ o) → SimHomesC G' st st' → SimHomesC G st st'
+  | G, _, _, none, _, _, _ => by rcases G with ⟨_, _, _, _, _ | _⟩ <;> trivial
+  | ⟨_, _, _, _, none⟩, ⟨_, _, _, _, none⟩, hg, some _, _, _, h => SimLv.restrict hg.toLe h
+  | ⟨_, _, _, _, none⟩, ⟨_, _, _, _, some _⟩, hg, some _, _, _, h =>
+      SimLv.restrict hg.toLe h.1
+  | ⟨_, _, _, _, some _⟩, ⟨_, _, _, _, none⟩, hg, some _, _, _, _ =>
+      (Ctx.HomeIncl.none_false _ (Ctx.HomeIncl.some_iff.mp hg).2.2).elim
+  | ⟨_, _, _, _, some G₀⟩, ⟨_, _, _, _, some G₀'⟩, hg, some _, st, st', h =>
+      ⟨SimLv.restrict hg.toLe h.1, fun hs => simHomesC_restrict G₀ G₀'
+        (Ctx.HomeIncl.some_iff.mp hg).2.2 st.rest st'.rest (h.2 hs)⟩
 termination_by structural G => G
+
+/-- **Identity homes on the left, over an included source**: as `simHomes_comp_idL`, where the
+    first substitution's target only includes the source's homes. -/
+theorem simHomes_comp_idL_le {Γ Δ₁ Δ₂ : Ctx} {θ₁ : Subst σ Δ₁} {θ₂ θ₃ : Subst σ Δ₂}
+    {ι₂ : VarSymb → VarSymb} (hθ₂ : Ok Δ₁ θ₂) (hc₂ : Coh ι₂ Δ₁ θ₂) (hf : HomesFit Δ₁ θ₂)
+    (hr : ModalSys.upOn = true → Ctx.HomeRel Γ Δ₁) (e₁ : ∀ hU, θ₁.home hU = SubstStack.id σ Δ₁.home)
+    (e₃ : ∀ hU, θ₃.home hU = θ₂.home hU) :
+    SimHomes Γ θ₃ (θ₁.comp θ₂ hθ₂ hc₂) := by
+  intro hU
+  have hr' := hr hU
+  have hf' := hf hU
+  change (match Γ.home with
+    | none => True
+    | some G => SimHomesC G (θ₃.home hU) (compStack Δ₁.home (θ₁.home hU) (θ₂.home hU)))
+  rw [e₃ hU, e₁ hU]
+  unfold Ctx.HomeRel at hr'
+  revert hr' hf'
+  rcases Δ₁ with ⟨_, _, _, _, _ | G'⟩
+  · cases Γ.home with
+    | none => intro _ _; trivial
+    | some G => intro hr' _; exact (Ctx.HomeIncl.none_false _ hr').elim
+  · cases Γ.home with
+    | none => intro _ _; trivial
+    | some G => intro hr' hf'; exact simHomesC_restrict G G' hr' _ _ (simHomesC_id_left G' _ hf')
+
+/-- Identity homes weakened along a home inclusion agree with the identity's homes, up to the
+    source's homes. -/
+theorem simHomesC_mono_id : (G H : Ctx) → {o' : Option Ctx} → (hi : Ctx.HomeIncl H o') →
+    Ctx.HomeIncl G (some H) →
+    SimHomesC G (SubstStack.monoC H hi (SubstStack.id σ (some H))) (SubstStack.id σ o')
+  | G, _, none, _, _ => by rcases G with ⟨_, _, _, _, _ | _⟩ <;> trivial
+  | ⟨_, _, _, _, none⟩, ⟨_, _, _, _, hH⟩, some ⟨_, _, _, _, hH'⟩, _, _ => by
+      rcases hH with _ | _ <;> rcases hH' with _ | _ <;> exact simLv_refl _
+  | ⟨_, _, _, _, some _⟩, ⟨_, _, _, _, none⟩, some _, _, hg =>
+      (Ctx.HomeIncl.none_false _ (Ctx.HomeIncl.some_iff.mp hg).2.2).elim
+  | ⟨_, _, _, _, some _⟩, ⟨_, _, _, _, some _⟩, some ⟨_, _, _, _, none⟩, hi, _ =>
+      (Ctx.HomeIncl.none_false _ (Ctx.HomeIncl.some_iff.mp hi).2.2).elim
+  | ⟨_, _, _, _, some G₀⟩, ⟨_, _, _, _, some H₀⟩, some ⟨_, _, _, _, some _⟩, hi, hg =>
+      ⟨simLv_refl _, fun _ => simHomesC_mono_id G₀ H₀ (Ctx.HomeIncl.some_iff.mp hi).2.2
+        (Ctx.HomeIncl.some_iff.mp hg).2.2⟩
+termination_by structural G => G
+
+/-- ⭐**A substitution with the identity's homes, weakened, agrees in its homes with one that has
+    the identity's homes at the larger target.** -/
+theorem SimHomes.mono_id {Γ Δ Δ' : Ctx} {θ : Subst σ Δ} {θ' : Subst σ Δ'} (h : Δ.Le Δ')
+    (hr : ModalSys.upOn = true → Ctx.HomeRel Γ Δ) (e : ∀ hU, θ.home hU = SubstStack.id σ Δ.home)
+    (e' : ∀ hU, θ'.home hU = SubstStack.id σ Δ'.home) : SimHomes Γ (θ.mono h) θ' := by
+  intro hU
+  have hr' := hr hU
+  change (match Γ.home with
+    | none => True
+    | some G => SimHomesC G (SubstStack.monoO Δ.home (h.home hU) (θ.home hU)) (θ'.home hU))
+  rw [e hU, e' hU]
+  generalize h.home hU = hi
+  unfold Ctx.HomeRel at hr'
+  revert hi hr'
+  rcases Δ with ⟨_, _, _, _, _ | H⟩
+  · cases Γ.home with
+    | none => intro _ _; trivial
+    | some G => intro hr' _; exact (Ctx.HomeIncl.none_false _ hr').elim
+  · cases Γ.home with
+    | none => intro _ _; trivial
+    | some G => intro hr' hi; exact simHomesC_mono_id G H hi hr'
 
 /-! ## The shift one level out as a substitution -/
 
@@ -450,7 +540,7 @@ theorem WFF.subst_homeShift {Γ Γ' : Ctx} (θ : Subst σ Γ') {ι : VarSymb →
       · change Subst.SimHomesC G (θ.home hU') (Subst.compStack (some G) (SubstStack.id σ (some G))
           ((SubstStack.push (some ⟨θ.ty, θ.wit⟩) (θ.home hU')).rest))
         rw [SubstStack.rest_push]
-        exact Subst.simHomesC_id_left G _ (hc.home hU') hpres)
+        exact Subst.simHomesC_id_left G _ (hc.home hU'))
   have e₂ := WFF.subst_comp θ (Subst.homeShift Γ') _ hθ hc Subst.ok_homeShift
     Subst.coh_homeShift hP hPc h₁ h₃ h₄
     (Subst.sim_of (fun v T hlp _ => by
@@ -469,7 +559,7 @@ theorem WFF.subst_homeShift {Γ Γ' : Ctx} (θ : Subst σ Γ') {ι : VarSymb →
     (_hsh := fun hU' => by
       rcases Γ with ⟨_, _, _, _, _ | G⟩
       · trivial
-      · exact Subst.simHomesC_id_right G _ (hc.home hU') hpres)
+      · exact Subst.simHomesC_id_right G _ (hc.home hU'))
   exact e₁.trans e₂.symm
 
 end HomeShift

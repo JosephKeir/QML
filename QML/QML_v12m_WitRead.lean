@@ -155,6 +155,7 @@ theorem WFF.subst_setWit_comp {ι : VarSymb → VarSymb} {Γ Δ₀ Δ : Ctx} {d 
           (WitE.okW_comp_nw θ hθ hc he hw).1 (hcfΔ _ (WitE.okW_comp_nw θ hθ hc he hw).2))
         hΓ hΔ ψ := by
   refine WFF.subst_comp _ _ _ _ _ _ _ _ _ _ _ _ ?_ ψ
+    (Subst.simHomes_comp_idL_le _ _ hc.home hle.home (fun _ => rfl) fun _ => rfl)
   refine Subst.sim_of (fun v T hlp hv => ?_) fun _ y' Y hy' => ?_
   · change SubE.Sim T (θ v) ((SubE.ren v).comp θ hθ hc)
     change SubE.Sim T (θ v) (θ.at v)
@@ -216,6 +217,9 @@ theorem WFF.fillWit_subst {ι₀ : VarSymb → VarSymb} {Γ : Ctx} {d d' : ℕ} 
       WFF.subst (Subst.updIdx ι₀ y e) (θ₀.updWit y e) (Subst.ok_updWit hθ₀ hy he)
         (Subst.coh_updWit hθ₀ hc₀ hy hcf he hlfe) hΓ hΔ ψ := by
   refine WFF.subst_comp _ _ _ _ _ _ _ _ _ _ _ _ ?_ ψ
+    (Subst.simHomes_comp_id _ _ (fun hU => Subst.homesFit_mono hc₀.home (Ctx.le_addWit hu X) hU)
+      rfl (fun _ => HEq.rfl)
+      fun hU => (Subst.mono_home_self θ₀ (Ctx.le_addWit hu X) rfl hU).symm)
   refine Subst.sim_of (fun v T _ _ => ?_) fun _ y' Y hy' => ?_
   · change SubE.Sim T (θ₀ v) (((θ₀ v).mono _).comp _ _ _)
     rw [SubE.comp_fillWit_mono hu he]

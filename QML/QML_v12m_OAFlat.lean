@@ -136,7 +136,9 @@ noncomputable def Pair.optIn (hO : ModalSys.Opt = true) (P : Pair σ Γ Δ) {y :
         exact Subst.sim_optIn_comp P.hθ P.hc P.hθ' P.hc' P.sim hO hy F.tgt.choose_spec F.wt
           F.wt' (by rw [F.idx₃, F.back])
       exact key y F.back _ _
-    simId := sim_optIn_of hO hy F.idx₃ P.simId }
+    simId := sim_optIn_of hO hy F.idx₃ P.simId
+    simH := fun hU => P.simH hU
+    simIdH := fun hU => P.simIdH hU }
 
 /-- ⭐A chain pushed under an arrow view: the opened witness travels along the links. -/
 noncomputable def Chain.optIn (hO : ModalSys.Opt = true) :
@@ -481,7 +483,8 @@ theorem provable_iff_validOA_presented (hF : ModalSys.Four = true)
     (hwa : ModalSys.arrowWit = true) (e : CtxExpr) (he : e.Wf) {Δ : List (WFF σ e.denote 0)}
     {φ : WFF σ e.denote 0} : Provable Δ φ ↔ ValidO Δ φ :=
   letI : e.denote.Presented := ⟨e, he.1, rfl⟩
-  ⟨fun ⟨p⟩ M hM _ env hnp hop => Model.soundness p M hM env (Ctx.Presented.tame _) hnp hop,
+  ⟨fun ⟨p⟩ M hM _ env hnp hop hΔ =>
+    Model.soundness p M hM env (Ctx.Presented.tame _) hnp hop hΔ,
     completenessOA_presented hF hwa e he⟩
 
 /-! ## Model existence, strong completeness, compactness -/

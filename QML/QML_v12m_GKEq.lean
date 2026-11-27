@@ -386,7 +386,7 @@ theorem instantiate_hole
       WFF.subst ι θ hθ hc hΓ₀ Ctx.NoSlots.slots φ := by
   have hrΓ : Γ.RootFresh (.bnd 0) := (Ctx.NoSlots.slots (Γ := Γ)).rootFresh le_rfl
   unfold WFF.instantiate WFF.substRoot holeF
-  refine WFF.subst_comp _ _ _ _ _ _ _ hθ hc _ _ _ ?_ φ
+  refine WFF.subst_comp _ _ _ _ _ _ _ hθ hc _ _ _ ?_ φ (by up_triv)
   refine Subst.sim_of ?_ fun hO y X hy => ?_
   swap
   · refine Eq.mpr (congrArg (WitE.Sim X _) (WitE.comp_mono (Subst.idRen Γ) Subst.ok_idRen
@@ -706,7 +706,8 @@ theorem replaceGen {Γ₀ : Ctx} {d : ℕ} (φ : WFF σ Γ₀ d) :
         Subst.at_agree hag u (hS.rt_ne u X hu hX)
       have e : WFF.subst ι θ₁ hθ₁ hc₁ hΓ₀ Ctx.NoSlots.slots (WFF.box φ) =
           WFF.subst ι θ₂ hθ₂ hc₂ hΓ₀ Ctx.NoSlots.slots (WFF.box φ) :=
-        congrArg WFF.box (WFF.subst_congr _ _ _ _ _ _ _ _ (Subst.sim_box_of_agree hA) φ)
+        congrArg WFF.box (WFF.subst_congr _ _ _ _ _ _ _ _ (Subst.sim_box_of_agree hA) φ
+          (by up_triv))
       exact ident _ (e ▸ hφ₁) hφ₂
   | dia x hx φ _ =>
       intro Γ _ ι θ₁ θ₂ _ hθ₁ hθ₂ hc₁ hc₂ hΓ₀ hS t s h₁ h₂ hag hagw Δ Θ hts hst hφ₁ hφ₂
@@ -718,7 +719,7 @@ theorem replaceGen {Γ₀ : Ctx} {d : ℕ} (φ : WFF σ Γ₀ d) :
       have e : WFF.subst ι θ₁ hθ₁ hc₁ hΓ₀ Ctx.NoSlots.slots (WFF.dia x hx φ) =
           WFF.subst ι θ₂ hθ₂ hc₂ hΓ₀ Ctx.NoSlots.slots (WFF.dia x hx φ) :=
         congrArg (WFF.dia (ι x) hwx)
-          (WFF.subst_congr _ _ _ _ _ _ _ _ (Subst.sim_dia_of_agree hA x (ι x)) φ)
+          (WFF.subst_congr _ _ _ _ _ _ _ _ (Subst.sim_dia_of_agree hA x (ι x)) φ (by up_triv))
       exact ident _ (e ▸ hφ₁) hφ₂
   | here hT _ _ hO' => exact absurd (ModalSys.GKBase.tOpt hT) (by rw [hO']; decide)
   | back hB _ _ _ => exact absurd hB (by rw [ModalSys.GKBase.noBStrong]; decide)

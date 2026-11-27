@@ -63,12 +63,13 @@ noncomputable def Flat.ofPair {Γ Δ : Ctx} [Γ.Presented] [Δ.NoSlots]
     (hc : Subst.Coh ι Γ θ) (hθ' : Subst.Ok Δ θ') (hc' : Subst.Coh ι' Δ θ')
     (cancel : ∀ φ : WFF σ Γ 0,
       WFF.subst ι' θ' hθ' hc' Ctx.NoSlots.slots Ctx.NoSlots.slots
-        (WFF.subst ι θ hθ hc Ctx.NoSlots.slots Ctx.NoSlots.slots φ) = φ) :
+        (WFF.subst ι θ hθ hc Ctx.NoSlots.slots Ctx.NoSlots.slots φ) = φ)
+    (hup : ∀ hU : ModalSys.upOn = true, Subst.UpOK Δ θ' hU := by upok_triv) :
     Flat σ Γ Δ where
   tr := WFF.subst ι θ hθ hc Ctx.NoSlots.slots Ctx.NoSlots.slots
   prov {Δs φ} h := by
     obtain ⟨p⟩ := h
-    have hq := Proof.subst p θ' hθ' hc' Ctx.NoSlots.slots
+    have hq := Proof.subst p θ' hθ' hc' Ctx.NoSlots.slots hup
     rw [List.map_map] at hq
     simp only [Function.comp_def, cancel] at hq
     rw [show (fun x : WFF σ Γ 0 => x) = id from rfl, List.map_id] at hq
@@ -166,6 +167,9 @@ structure Pair (σ : Signature) (Γ Δ : Ctx) where
   sim : Subst.Sim Γ θ₃ (θ.comp θ' hθ' hc')
   /-- And the composite is the identity. -/
   simId : Subst.Sim Γ θ₃ (Subst.idS σ Γ)
+  /-- With `⇑`, the homes agree too. -/
+  simH : Subst.SimHomes Γ θ₃ (θ.comp θ' hθ' hc') := by simhomes_triv
+  simIdH : Subst.SimHomes Γ θ₃ (Subst.idS σ Γ) := by simhomes_triv
 
 variable {Γ Δ : Ctx}
 
@@ -173,16 +177,17 @@ variable {Γ Δ : Ctx}
 theorem Pair.cancel [Γ.NoSlots] [Δ.NoSlots] (P : Pair σ Γ Δ) (φ : WFF σ Γ 0) :
     WFF.subst P.ι' P.θ' P.hθ' P.hc' Ctx.NoSlots.slots Ctx.NoSlots.slots
       (WFF.subst P.ι P.θ P.hθ P.hc Ctx.NoSlots.slots Ctx.NoSlots.slots φ) = φ := by
-  refine (WFF.subst_comp _ _ P.θ₃ _ _ _ _ P.hθ₃ P.hc₃ _ _ _ P.sim φ).trans ?_
-  refine (WFF.subst_congr _ _ _ Subst.ok_idS _ Subst.coh_idS _ _ P.simId φ).trans ?_
+  refine (WFF.subst_comp _ _ P.θ₃ _ _ _ _ P.hθ₃ P.hc₃ _ _ _ P.sim φ P.simH).trans ?_
+  refine (WFF.subst_congr _ _ _ Subst.ok_idS _ Subst.coh_idS _ _ P.simId φ P.simIdH).trans ?_
   exact WFF.subst_id _ _ _ φ
 
 /-- A pair is a translation. -/
 noncomputable def Pair.toFlat
     [Γ.Presented] [Δ.NoSlots] (P : Pair σ Γ Δ) (hnp : Γ.NoProjLast)
-    (hΔ : ModalSys.Opt = true → Δ.NoTopAt) :
+    (hΔ : ModalSys.Opt = true → Δ.NoTopAt)
+    (hup : ∀ hU : ModalSys.upOn = true, Subst.UpOK Δ P.θ' hU := by upok_triv) :
     Flat σ Γ Δ :=
-  Flat.ofPair hnp hΔ P.θ P.θ' P.hθ P.hc P.hθ' P.hc' P.cancel
+  Flat.ofPair hnp hΔ P.θ P.θ' P.hθ P.hc P.hθ' P.hc' P.cancel hup
 
 /-- ⭐A pair pushed under `□`. -/
 def Pair.box (P : Pair σ Γ Δ) : Pair σ Γ.boxIn Δ.boxIn where
@@ -200,6 +205,11 @@ def Pair.box (P : Pair σ Γ Δ) : Pair σ Γ.boxIn Δ.boxIn where
   hc₃ := Subst.coh_box P.hθ₃ P.hc₃
   sim := Subst.sim_box_comp P.hθ P.hθ' P.hc' P.sim
   simId := sim_box_of P.simId
+  simH := Subst.simHomes_box_comp P.hθ' P.hc' P.sim P.simH
+  simIdH := fun hU => by
+    have h := Subst.simHomes_box P.simId P.simIdH hU
+    rw [Subst.box_idS_home] at h
+    exact h
 
 
 /-! ## Extending a pair by a declared root -/
@@ -225,6 +235,12 @@ def extS {Δ Δ' : Ctx} (θ : Subst σ Δ) (hle : Δ.Le Δ') (u v : ℕ) : Subst
   ty w := if w.rt = .free u then .ren (w.reroot (.free v)) else (θ.mono hle) w
   wit y := (θ.mono hle).wit y
   home := (θ.mono hle).home
+
+/-- Its homes are the substitution's, where the inclusion keeps the home. -/
+theorem extS_home {Δ Δ' : Ctx} (θ : Subst σ Δ) (hle : Δ.Le Δ') (u v : ℕ)
+    (e : Δ'.home = Δ.home) (hU : ModalSys.upOn = true) :
+    HEq ((extS θ hle u v).home hU) (θ.home hU) :=
+  Subst.mono_home_self θ hle e hU
 
 /-- Where it sends annotation indices. -/
 def extIdx (ι : VarSymb → VarSymb) (u v : ℕ) (a : VarSymb) : VarSymb :=
@@ -414,6 +430,26 @@ def Pair.insertRoot (P : Pair σ Γ Δ) {u v : ℕ} {T : VarType}
   hc₃ := coh_extS P.hθ₃ P.hc₃ _ hu (ref_insert_root Γ (.free u) T) hΓt
   sim := sim_extS P.hθ P.hθ' P.hc' hu hv hΔt P.sim
   simId := simId_extS hu P.simId
+  simH := fun hU => by
+    have h := P.simH hU
+    change (match (Γ.insert (.free u) T).home with
+      | none => True
+      | some G => Subst.SimHomesC G ((extS P.θ₃ (Ctx.le_insert hu.root T) u u).home hU)
+          (Subst.compStack (Δ.insert (.free v) T).home
+            ((extS P.θ (Ctx.le_insert hv.root T) u v).home hU)
+            ((extS P.θ' (Ctx.le_insert hu.root T) v u).home hU)))
+    rw [eq_of_heq (extS_home P.θ₃ (Ctx.le_insert hu.root T) u u rfl hU),
+      eq_of_heq (extS_home P.θ (Ctx.le_insert hv.root T) u v rfl hU),
+      eq_of_heq (extS_home P.θ' (Ctx.le_insert hu.root T) v u rfl hU)]
+    exact h
+  simIdH := fun hU => by
+    have h := P.simIdH hU
+    change (match (Γ.insert (.free u) T).home with
+      | none => True
+      | some G => Subst.SimHomesC G ((extS P.θ₃ (Ctx.le_insert hu.root T) u u).home hU)
+          ((Subst.idS σ Γ).home hU))
+    rw [eq_of_heq (extS_home P.θ₃ (Ctx.le_insert hu.root T) u u rfl hU)]
+    exact h
 
 
 /-- The identity pair. -/
@@ -674,10 +710,11 @@ noncomputable def Chain.toFlat :
   | _, _, .nil hΓ, h =>
       letI := hΓ
       (Pair.id _).toFlat (Ctx.Presented.noProjLast _) h
+        fun hU => Subst.upOK_of_idHome (Ctx.Le.refl _) rfl hU HEq.rfl
   | _, _, .cons hΓ P C, h =>
       letI := hΓ
       letI := C.srcPresented
-      (P.toFlat (Ctx.Presented.noProjLast _) h.1).comp (C.toFlat h.2)
+      (P.toFlat (Ctx.Presented.noProjLast _) h.1 (by up_triv)).comp (C.toFlat h.2)
 
 /-- ⭐A chain pushed under `□`: box every link. -/
 def Chain.box : {Γ Δ : Ctx} → Chain σ Γ Δ → Chain σ Γ.boxIn Δ.boxIn

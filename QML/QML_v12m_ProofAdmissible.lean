@@ -109,6 +109,7 @@ theorem WFF.genS_weaken (δ : WFF σ Γ₁ 0) :
   unfold WFF.weaken
   rw [WFF.subst_mono _ _ _ _ hs₁, WFF.mono_mono]
   refine WFF.subst_ren (genCtx_le c T hc) _ _ _ _ _ (fun v U hv => ?_) δ (fun _ _ _ _ => rfl)
+    (_hr := Subst.renHomes_of_id (genCtx_le c T hc) fun _ => HEq.rfl)
   have hrt : v.rt ≠ .free c := fun he => by
     rw [Ctx.ref_none_of_rootFresh hc v he] at hv
     cases hv
@@ -159,6 +160,7 @@ def Proof.genVar {Γ₁ : Ctx} (c : ℕ) (T : VarType) (hc : Γ₁.RootFresh (.f
       (by
         rw [List.map_map, List.map_map]
         exact List.map_congr_left fun δ _ => WFF.genS_weaken c T hc δ)
-      (Proof.subst p (genS c T) (genS_ok c T hc) (genS_coh c T hc) Ctx.NoSlots.slots))
+      (Proof.subst p (genS c T) (genS_ok c T hc) (genS_coh c T hc) Ctx.NoSlots.slots
+        fun hU => Subst.upOK_of_idHome (Ctx.le_insert (genU_fresh c T).root T) rfl hU HEq.rfl))
 
 end V12M

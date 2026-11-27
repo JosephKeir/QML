@@ -23756,6 +23756,68 @@ closed and every remaining dependence on `upOn_false` visible:
   (`coh_itemS*`, `coh_eS_kView`, `coh_eSW`, `coh_eSWA`, `coh_eSWR`, `coh_atItem`, `coh_renSW`).
 * *Left on `up_triv` (recorded in the clean-up list):* `gpairAbs`, `pairAtRootA`.
 
+**Clean-up: SimHomes (2026-11-29).**  The second `⇑` clean-up entry: two substitutions'
+homes agreeing, for `subst_congr`, `subst_comp` and `subst_mono_eq`, now proved rather than
+dismissed by `upOn_false`.
+* *`SimHomesC` stops at an absent level* (as `HomesFitC` does): nothing above an absent home
+  level is read.  This made `simHomesC_id_left`/`_id_right` presence-free.
+* *Tactic `simhomes_triv`*: no home at the source or the target, equal homes, a composite of
+  identity homes (`simHomes_comp_id`), `θ` against its weakening along an inclusion that keeps the
+  home (`SimHomes.of_mono_self`), weakened identity homes (`SimHomes.mono_id`), or `up_scope`.
+* *Lemmas:* `box_mono_home`, `dia_mono_home`, `box_idS_home`, `dia_idS_home`,
+  `SubstStack.monoO_self`, `Subst.mono_home_self`, `Subst.upBox_home`, `simHomes_comp_idL`
+  (and `_le`), `SimLv.restrict`, `simHomesC_restrict`, `SimHomes.restrict`, `SimHomes.mono`,
+  `simHomesC_monoC`, `buildR_home`, `Ctx.addWits_home`, `extS_home`, `addWS_home`.
+* *Structures:* `Subst.SimOff` (witness independence) and `BArrow.Pair` (flattening pairs) now
+  carry their homes' agreement.  `toFree` copies its substitution's homes.
+* *Left on `up_triv`:* GK, GKN (B-free until `GKN`-B), 5's loop and the strong-B ret machinery
+  (`Opt`-off families), `pairAtRootA`: listed in `docs/v12-cleanup.md`.
+
+**Clean-up: the weakening layer (2026-11-29).**  The third `⇑` clean-up entry: `WFF.subst_id`
+and `WFF.subst_ren` no longer dismiss their homes by `upOn_false`.
+* `_hTF` (T and 4 off where `⇑` is in force) defaults to `tf_off`: `ModalSys.noT_of_upOn`,
+  `noFour_of_upOn`, which hold by `optStage` once step 4-0 opens the gate.
+* `_hr` (the renaming's homes rename to themselves) defaults to `renhomes_triv`: no home at the
+  source, or `Subst.renHomes_of_id` (a substitution with the identity's homes over an included
+  source; `Subst.renHomesC_id` level by level), or `up_scope`.  Two sites pass the inclusion
+  explicitly (`BRetX`'s `openFree_mono_slotUp`, `ProofAdmissible`'s `genS_weaken`).
+* *Left on `up_triv`:* two GKN sites (`lf_weaken`, `lf_unbind`), with GKN's others.
+
+**Clean-up: the soundness wrapper (2026-11-29).**  The fourth `⇑` clean-up entry: `Model.soundness`
+no longer dismisses `soundness_up`'s hypothesis on homes by `upOn_false`.
+* The hypothesis (`Γ.HomesNPL ∧ StackOT (env.up hU)` wherever `⇑` is in force) is the wrapper's
+  last argument, defaulted by `homes_ok`: `⇑` off by scope (`up_scope`), or no home at the context
+  (`Model.homesOK_of_home_none`, the home `none` by `rfl`, an assumption or `Ctx.Flat.home`).
+  Callers that applied the wrapper partially now pass the hypotheses' list `hΔ` themselves.
+* *Scope `ModalSys.NoBO`* (B off, `Opt` free; Symbols, beside `NoFourO`, with an instance from
+  `NoB`, and a branch of `up_scope`).  The `◇⁰` trees are built for B off; until step 4-0 that
+  followed from `Opt` by `optStage`.  `TCanonTruth`, `TCanonCompleteness`, `TCanonOpenT` take it
+  as a section variable (instances for the five systems of `TCanonKT`), and `ModalSys.OptSys`
+  extends it.  The `◇⁰` trees with 4 (`OG*`, `OA*`) are covered by `upOn_absurd_Four` from the
+  4 in hand; `OCanon*` needs nothing yet.
+
+**Clean-up: `Proof.subst`'s `⇑` conditions (2026-11-29).**  The fifth `⇑` clean-up entry:
+`Proof.subst`'s `Subst.UpOK` (T and 4 off, no slot at the source's homes, the target up-fresh at
+every home, the substitution's homes present) is no longer dismissed by `upOn_false`.
+* *Default `upok_triv`*: `assumption` first, so the 120-odd recursive calls at the same source and
+  substitution take the `UpOK` in hand without being edited; then no home at the source
+  (`Subst.upOK_of_home_none`); then `up_scope`.
+* *`Subst.UpOK.transfer`*: carries `UpOK` to a source and a substitution with the same homes
+  (`HomesPresent.of_heq`), at a target up-fresh at every home.  Eight recursive calls use it:
+  `weak_ctx` (the smaller source), `all_intro`, `ex_elim` and `up_name` (the renaming, whose homes
+  are the substitution's weakened: `Subst.mono_home_self`), `pair_elim`, and `K_opt`'s
+  `optIn`/`optVal`/`optInT`.  A grown target's freshness (an insertion, a `◇⁰` view) comes from its
+  `Ctx.UpFreshI`, which joins the `WFF.subst` instance entry in `docs/v12-cleanup.md`.
+* *Weakening* (`Proof.mono`) proves its own: `Subst.upOK_idRen` (the identity renaming into a
+  presented context: home slots descend along `HomeIncl`, `Ctx.slots_of_homeIncl`; the identity's
+  homes are present over included homes, `Subst.presentC_id`).
+* *Outside callers*: `Subst.upOK_of_idHome` (identity homes over an included source:
+  `ProofAdmissible`'s `genS`, `FreshWit`'s `fillWit`, `Chain.toFlat`'s end), `upOK_of_home_none`
+  (`BAlias`, by default), otherwise scope.  Generic wrappers take the conditions as a defaulted
+  argument and pass them on (`consistent_of_subst`, `Flat.ofPair`, `Pair.toFlat`).
+* *Left on `up_triv`:* `Chain.toFlat`'s link case (an arbitrary pair's inverse), with the
+  flattening of `⇑` presentations: recorded in `docs/v12-cleanup.md`.
+
 **5. Decisions for the user.**
 * *(S1) Base*: extend `BArrow`'s chain with `◇⁰`'s witness entries (from `OG`/`OA`), or extend
   the `OG`/`OA` network with converse arrows.  Favoured: `BArrow`, since converse arrows and

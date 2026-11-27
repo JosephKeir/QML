@@ -62,6 +62,107 @@ theorem Ctx.ref_rt_ne {Γ : Ctx} {r : Root} (hr : Γ.RootFresh r) {v : VarSymb} 
   rw [Ctx.ref_none_of_rootFresh hr v he] at hv
   cases hv
 
+namespace Subst
+
+variable {σ : Signature}
+
+/-- **Identity level on the right**: a level composed before the identity's agrees with
+    itself, over a source it fits. -/
+theorem simLv_id_right {G H : Ctx} (l : SubstLevel σ H) (ho : Ok G l.toSubstA) :
+    SimLv G (some l) (compO (G := H) (some l) (some (SubstLevel.id σ H))) := by
+  have hid : ∃ ι', Ok H (SubstLevel.id σ H).toSubstA ∧
+      CohL ι' H (SubstLevel.id σ H).toSubstA :=
+    ⟨id, ⟨ok_idRen.ty, ok_idRen.wit⟩, CohL.congr (θ := idRen H) rfl rfl cohL_idRen⟩
+  rw [compO_some _ _ hid]
+  refine ⟨SimT.congr (θ₁ := l.toSubstA) (θ₂ := l.toSubstA) rfl
+    (funext fun v => ((SubE.comp_congr (θ := (SubstLevel.id σ H).toSubstA)
+      (θ' := idRen H) rfl hid.choose_spec.1 ok_idRen (cohA hid) coh_idRen (l.ty v)).trans
+        (SubE.comp_idRen (l.ty v))).symm)
+    (fun _ _ _ => .refl _), fun hO y X hy => ?_⟩
+  change WitE.Sim X (l.wit y) ((l.wit y).comp _ _ _)
+  rw [WitE.comp_congr (θ := (SubstLevel.id σ H).toSubstA) (θ' := idRen H) rfl rfl
+    hid.choose_spec.1 ok_idRen (cohA hid) coh_idRen (l.wit y),
+    WitE.comp_idRen hO (e := l.wit y) (ho.wit hO y X hy)]
+  exact .refl _
+
+/-- ⭐**Identity homes on the right**: homes composed before the identity's agree with
+    themselves, level by level, over a source they fit. -/
+theorem simHomesC_id_right : (G : Ctx) → {o : Option Ctx} → (st : SubstStack σ o) →
+    HomesFitC G o st → SimHomesC G st (compStack o st (SubstStack.id σ o))
+  | G, none, _, _ => by rcases G with ⟨_, _, _, _, _ | _⟩ <;> trivial
+  | ⟨_, _, _, _, none⟩, some ⟨_, _, _, _, none⟩, st, hf => by
+      revert hf
+      simp only [HomesFitC, SimHomesC, compStack, compStackC, SubstStack.top_push]
+      generalize st.top = t
+      cases t with
+      | none => intro _; trivial
+      | some l => rintro ⟨_, ho, -⟩; exact simLv_id_right l ⟨ho.ty, ho.wit⟩
+  | ⟨_, _, _, _, none⟩, some ⟨_, _, _, _, some _⟩, st, hf => by
+      revert hf
+      simp only [HomesFitC, SimHomesC, compStack, compStackC, SubstStack.top_push]
+      generalize st.top = t
+      cases t with
+      | none => intro _; trivial
+      | some l => rintro ⟨_, ho, -⟩; exact simLv_id_right l ⟨ho.ty, ho.wit⟩
+  | ⟨_, _, _, _, some G₀⟩, some ⟨_, _, _, _, none⟩, st, hf => by
+      revert hf
+      simp only [HomesFitC, SimHomesC, compStack, compStackC, SubstStack.top_push,
+        SubstStack.rest_push]
+      generalize st.top = t
+      cases t with
+      | none => intro _; exact ⟨trivial, fun h => absurd h (by simp)⟩
+      | some l =>
+          rintro ⟨⟨_, ho, -⟩, -⟩
+          exact ⟨simLv_id_right l ⟨ho.ty, ho.wit⟩,
+            fun _ => by rcases G₀ with ⟨_, _, _, _, _ | _⟩ <;> trivial⟩
+  | ⟨_, _, _, _, some G₀⟩, some ⟨_, _, _, _, some H₀⟩, st, hf => by
+      have hr := simHomesC_id_right G₀ (o := some H₀) st.rest
+      revert hf
+      simp only [HomesFitC, SimHomesC, compStack, compStackC, SubstStack.top_push,
+        SubstStack.rest_push]
+      generalize st.top = t
+      cases t with
+      | none => intro _; exact ⟨trivial, fun h => absurd h (by simp)⟩
+      | some l =>
+          rintro ⟨⟨_, ho, -⟩, hrest⟩
+          exact ⟨simLv_id_right l ⟨ho.ty, ho.wit⟩, fun _ => hr hrest⟩
+termination_by structural G => G
+
+/-- ⭐**A composite whose second substitution has the identity's homes**: its homes agree with
+    those of a substitution carrying the first one's, given they fit the source. -/
+theorem simHomes_comp_id {Γ Δ₁ Δ₂ : Ctx} {θ₁ : Subst σ Δ₁} {θ₂ θ₃ : Subst σ Δ₂}
+    {ι₂ : VarSymb → VarSymb} (hθ₂ : Ok Δ₁ θ₂) (hc₂ : Coh ι₂ Δ₁ θ₂) (hf : HomesFit Γ θ₁)
+    (h : Δ₂.home = Δ₁.home) (e₂ : ∀ hU, HEq (θ₂.home hU) (SubstStack.id σ Δ₂.home))
+    (e₃ : ∀ hU, HEq (θ₃.home hU) (θ₁.home hU)) :
+    SimHomes Γ θ₃ (θ₁.comp θ₂ hθ₂ hc₂) := by
+  intro hU
+  have hf' := hf hU
+  have E₂ := e₂ hU
+  have E₃ := e₃ hU
+  change match Γ.home with
+    | none => True
+    | some G => SimHomesC G (θ₃.home hU) (compStack Δ₁.home (θ₁.home hU) (θ₂.home hU))
+  revert hf' E₂ E₃
+  generalize θ₁.home hU = st₁, θ₂.home hU = st₂, θ₃.home hU = st₃
+  revert st₁ st₂ st₃
+  rw [h]
+  cases Δ₁.home with
+  | none =>
+      intro st₁ st₂ st₃ _ _ _
+      cases Γ.home with
+      | none => trivial
+      | some G => rcases G with ⟨_, _, _, _, _ | _⟩ <;> trivial
+  | some H =>
+      intro st₁ st₂ st₃ hf' E₂ E₃
+      obtain rfl := eq_of_heq E₂
+      obtain rfl := eq_of_heq E₃
+      revert hf'
+      cases Γ.home with
+      | none => intro _; trivial
+      | some G => intro hf'; exact simHomesC_id_right G (o := some H) _ hf'
+
+end Subst
+
 /-- ⭐Binding the eigenvariable back to the slot undoes `toFree`. -/
 theorem WFF.bindFree_toFree {σ : Signature} {ι : VarSymb → VarSymb} {Γ Δ : Ctx} {d : ℕ}
     (θ : Subst σ Δ) (hθ : Subst.Ok Γ θ) (hc : Subst.Coh ι Γ θ) (hΓ : Γ.SlotsFrom d)
@@ -76,6 +177,7 @@ theorem WFF.bindFree_toFree {σ : Signature} {ι : VarSymb → VarSymb} {Γ Δ :
   have hw : (Δ.insert (.bnd 0) T).ref (.root (.bnd 0)) = some T := Ctx.ref_insert_root Δ _ T
   refine WFF.subst_comp _ (Subst.single (.free u) (.ren (.root (.bnd 0)))) _ _ _
     (Subst.ok_single (σ := σ) hle hw) (Subst.coh_single hu hle hw) _ _ _ _ _ ?_ ψ
+    (Subst.simHomes_comp_id _ _ (fun hU => hc.home hU) rfl (fun _ => HEq.rfl) fun _ => HEq.rfl)
   refine Subst.sim_of ?_ fun hO y X hy => ?_
   swap
   · change Γ.wit y = some X at hy
@@ -129,6 +231,7 @@ theorem WFF.instantiate_toFree {σ : Signature} {ι : VarSymb → VarSymb} {Γ �
     (Ctx.le_insert hu.root T).insert (.bnd 0) T
   refine (WFF.subst_mono hle _ _ _ (hΔ.insert T) (hs.insert T) hs _).trans ?_
   refine WFF.subst_comp _ _ _ _ _ _ _ _ _ _ _ _ ?_ ψ
+    (Subst.simHomes_comp_id _ _ (fun hU => hc.home hU) rfl (fun _ => HEq.rfl) fun _ => HEq.rfl)
   refine Subst.sim_of ?_ fun hO y X hy => ?_
   swap
   · change Γ.wit y = some X at hy

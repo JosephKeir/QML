@@ -2543,8 +2543,8 @@ theorem simHomesC_pushL {θ θ' : Subst σ Δ₂} {a a' : Option (SubstLevel σ 
   rcases Γ with ⟨_, _, _, _, _ | G₀⟩ <;> rcases Δ₂ with ⟨_, _, _, _, _ | _⟩
   · exact hl
   · exact hl
-  · exact ⟨hl, hsh hU⟩
-  · exact ⟨hl, hsh hU⟩
+  · exact ⟨hl, fun _ => hsh hU⟩
+  · exact ⟨hl, fun _ => hsh hU⟩
 
 /-- The composite's homes in a `□` view: the composite level pushed on the composite homes. -/
 theorem comp_home_box (θ₁ : Subst σ Δ₁) (θ₂ : Subst σ Δ₂) (hθ₂ : Ok Δ₁ θ₂)
@@ -2704,7 +2704,7 @@ theorem WFF.subst_comp {σ : Signature} : {ι₁ ι₂ ι₃ : VarSymb → VarSy
     (hθ₃ : Subst.Ok Γ θ₃) → (hc₃ : Subst.Coh ι₃ Γ θ₃) → (hΓ : Γ.SlotsFrom d) →
     (hΔ₁ : Δ₁.SlotsFrom d₁) → (hΔ₂ : Δ₂.SlotsFrom d₂) →
     Subst.Sim Γ θ₃ (θ₁.comp θ₂ hθ₂ hc₂) → (φ : WFF σ Γ d) →
-    (_hsh : Subst.SimHomes Γ θ₃ (θ₁.comp θ₂ hθ₂ hc₂) := by up_triv) →
+    (_hsh : Subst.SimHomes Γ θ₃ (θ₁.comp θ₂ hθ₂ hc₂) := by simhomes_triv) →
     WFF.subst ι₂ θ₂ hθ₂ hc₂ hΔ₁ hΔ₂ (WFF.subst ι₁ θ₁ hθ₁ hc₁ hΓ hΔ₁ φ) =
       WFF.subst ι₃ θ₃ hθ₃ hc₃ hΓ hΔ₂ φ
   | _, _, _, _, _, _, _, _, _, θ₁, θ₂, θ₃, hθ₁, hc₁, hθ₂, hc₂, hθ₃, hc₃, hΓ, _, hΔ₂, hs,

@@ -61,6 +61,16 @@ with `⇑`/B, §12.61-12.62), K5/KD5 and the single-lift flags (`docs/claude-mem
   pass real proofs (a root context has no home, so it is trivial there).  `Ctx.SlotsFrom.mono'` is
   the plain monotonicity, named apart from a hereditary one that `SlotsFrom` cannot carry.
   The rule `Proof.up_home` (§12.67 3e) takes the same two classes as instance arguments.
+  Since the `Proof.subst` clean-up (§12.68), `Proof.subst` also reads a grown target's
+  freshness (an insertion, `◇⁰`'s views, weakening's target) from `Ctx.UpFreshI`, so these
+  instances are where every target's freshness now waits.
+* ~~**`Proof.subst`'s `⇑` conditions defaulted by `up_triv`**~~ *(done 2026-11-29, §12.68
+  "Clean-up: `Proof.subst`'s `⇑` conditions")*: recursive calls take them in hand (`upok_triv`
+  tries `assumption` first) or by `Subst.UpOK.transfer`; `Proof.mono` by `Subst.upOK_idRen`;
+  outside callers by `upOK_of_idHome`, `upOK_of_home_none` or scope.
+  **Left on `up_triv`:** `Chain.toFlat`'s link case (`BFlat`): an arbitrary pair's inverse at
+  an arbitrary presented link.  Goes with the flattening of `⇑` presentations (`CtxExpr.up`):
+  give `BArrow.Pair` an `UpOK` field for `θ'`, as it has `simH`.
 * **The public `sat_subst` wrapper** (§12.67 3d).  It dismisses `sat_substG`'s `⇑` hypotheses by
   `up_triv` (T and 4 off, the target stack genuine at present levels, source homes and target
   with its homes declaring no projection last), and its instance arguments are `WFF.subst`'s
@@ -79,10 +89,13 @@ with `⇑`/B, §12.61-12.62), K5/KD5 and the single-lift flags (`docs/claude-mem
   `Presented.viewFresh`, `Presented.not_below` take `upOn = false` (defaulted).  When B with
   `Opt` is admitted they need real cases, or `UpFresh`-based versions (up views are not
   view-fresh).
-* **`SimHomes` defaults by `up_triv`** (§12.67 3g): `WFF.subst_congr` and `WFF.subst_comp` take
-  `SimHomes` as a trailing hypothesis, defaulted by `up_triv` (so by `upOn_false`); inside, they
-  thread real proofs (`simHomes_box`/`_dia`/`_up`, `simHomes_box_comp`/`_dia_comp`/`_up_comp`).
-  When `upOn_false` goes, callers at contexts with homes pass real ones.
+* ~~**`SimHomes` defaults by `up_triv`**~~ *(done 2026-11-29, §12.68 "Clean-up: SimHomes")*:
+  `WFF.subst_congr`, `WFF.subst_comp` and `WFF.subst_mono_eq` default to `simhomes_triv` (no
+  `upOn_false`).  **Left on `up_triv`, recorded:** GK's and GKN's sites (`GKEq` ×3, `GKNSubst` ×11,
+  `GKNFromND` ×2: B-free calculi, whose homes come with `GKN`-B; GK's Leibniz compares
+  substitutions differing at base-type entries, whose homes cannot agree level by level); 5's loop
+  (`GLoop` ×2, `GLoopStep` ×3) and the strong-B ret machinery (`BRetW` ×1, `BStepC` ×2), all
+  `Opt`-off families to be retired (§12.65); `pairAtRootA`'s `simH` (with its homes, above).
 * ~~**Substitutions with the default home**~~ *(done 2026-11-28, §12.68 "Clean-up: default
   homes")*: `Subst.home` defaults to the identity stack, `Coh.home` to `homes_fit` (no
   `upOn_false`); operations within a level copy their substitution's homes (`set`, `updWit`,
@@ -92,18 +105,29 @@ with `⇑`/B, §12.61-12.62), K5/KD5 and the single-lift flags (`docs/claude-mem
   same renaming one level out; needed when B with `◇⁰` flattens presented contexts, stage 4).
 * **Home clauses still defaulted in the weakening layer** (§12.67 3g part 7): ~~`coh_mono` and
   `coh_idS_le` take `HomesFit` by `up_triv`~~ (done: `homesFit_mono`, `homesFit_of_le`);
-  `WFF.subst_id`'s cases other than `⇑` pass
-  `SimHomes` by default.  `WFF.subst_id` and `WFF.subst_ren` take `_hTF`/`_hr` by `up_triv`;
-  when `upOn_false` goes, callers pass real ones (`Proof.mono`: the identity renaming).
+  ~~`WFF.subst_id`'s cases other than `⇑` pass
+  `SimHomes` by default~~ (done: `box_idS_home`, `dia_idS_home`).  ~~`WFF.subst_id` and
+  `WFF.subst_ren` take `_hTF`/`_hr` by `up_triv`~~ (done 2026-11-29: `_hTF` by `tf_off`, `_hr` by
+  `renhomes_triv`, `Subst.renHomes_of_id`; `BRetX` and `ProofAdmissible` pass the inclusion).
+  **Left on `up_triv`:** `GKNSubst`'s `lf_weaken` and `lf_unbind` (`_hr`; with GKN's other
+  sites, above).
+* **Duplicate:** `SubE.mono_refl'` (GLoopStep) duplicates `SubE.mono_refl` (ProofSubst).
 * **Found at step 4-0** (§12.68, "4-0, first attempt"): `SubstF`'s low-priority instances
   `Ctx.HomeSlotsI.off`, `Ctx.UpFreshI.off` hold only by `upOn_false` (real instances, or a scope
   class, where `WFF.subst` is used at abstract contexts); ~~`coh_single`'s home clause~~ (done:
   `homesFit_of_le`); `ReadsNamesD` needs `noUp` as `ReadsNames`
-  has; the `◇⁰` models without B (`frameO`, `ogframe`, `oaframe`) need a B-off scope for `conv`.
-* **The public `soundness` wrapper** (§12.66 stage 2c).  It dismisses `soundness_up`'s hypothesis
-  on homes (`HomesNPL`, `StackOT`) by `up_triv`.  When B with `Opt` is admitted, callers at
-  contexts with homes go through `soundness_up` (at root contexts the hypothesis is trivial), and
-  the wrapper takes the hypothesis or is restricted to root contexts.
+  has; the `◇⁰` models without B (`frameO`, `ogframe`, `oaframe`) need a B-off scope for `conv`
+  (the scope exists: `ModalSys.NoBO`, carried by `TCanon*` and `OptSys`; `OCanon*`, `OG*` and
+  `OA*` take it, or 4 or T, when the gate opens).
+* **`ModalSys.NoBO` is a staging scope** (§12.68, "Clean-up: the soundness wrapper"; user,
+  2026-11-29).  "`Opt` free" exists only while the `Opt` flag does.  In the target end state
+  (uniform formers, `Opt` dissolved) there are no `Opt`-free cases: `NoBO` reduces to "B off" for
+  the `◇⁰` trees, or goes once B-capable constructions cover them.  The `Opt`-off cube (relations
+  and predicates, the historical first end state) stays as it is and needs no `NoBO`.
+* ~~**The public `soundness` wrapper**~~ *(done 2026-11-29, §12.68 "Clean-up: the soundness
+  wrapper")*: the hypothesis on homes is its last argument, by default `homes_ok` (`⇑` off by
+  scope, or no home: `Model.homesOK_of_home_none`).  The `◇⁰` trees without B (`TCanon*`) and
+  `OptSys` now carry `ModalSys.NoBO`.
 * **The `up_off` dismissals of `WFF.up`** (§12.65 stage 1, 95 sites).  They use `upOn_false`
   first.  When B with `Opt` is admitted, the B-with-`Opt` files need real clauses (stages 2-4).
   Every other file needs its dismissal by scope (`opt_off`, or no B), which `up_off` tries

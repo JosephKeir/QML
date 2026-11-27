@@ -386,7 +386,8 @@ theorem instantiate_rtup_liftResW_split (hF : ModalSys.Four = true) (T : VarType
   letI : ((ctxOfE ls).insert (.free ls.length) T).Presented := presented_ctxOfE (.decl T :: ls)
   rw [instantiate_rtup_liftResW hF T hT ls]
   refine (WFF.Indep.split _ _ (rWits_ok (Γ := ctxOfE ls) T) ∅ ψ (WFF.indep_empty ψ) _ id id _
-    (Subst.idS σ _) _ Subst.ok_idS _ Subst.coh_idS _ ⟨fun v T _ => ?_, fun _ y Y hy hyS => ?_⟩
+    (Subst.idS σ _) _ Subst.ok_idS _ Subst.coh_idS _
+    ⟨fun v T _ => ?_, fun _ y Y hy hyS => ?_, by simhomes_triv⟩
     ).trans (WFF.subst_id _ _ _ _)
   · rw [at_absR, Subst.at_idS]
     exact .refl _

@@ -104,6 +104,8 @@ def _root_.V12M.BArrow.Pair.optInT (P : Pair σ Γ Δ) {y : VarSymb} {X : VarTyp
         (by rw [P.hw₃ hr, P.idx_dia hr])
     exact key y (P.idx_dia hr) _ _
   simId := sim_optInT_of hy (P.hw₃ (Ctx.witT_spec hy).2.2) hwΓ P.simId
+  simH := fun hU => absurd (Ctx.witT_spec hy).1 (by rw [ModalSys.noT_of_upOn hU]; decide)
+  simIdH := fun hU => absurd (Ctx.witT_spec hy).1 (by rw [ModalSys.noT_of_upOn hU]; decide)
 
 /-- ⭐A chain pushed under an identity view: the opened address travels along the links. -/
 noncomputable def _root_.V12M.BArrow.Chain.optInT [ModalSys.NoArrowWit] :
@@ -395,6 +397,8 @@ noncomputable def pairAtRoot [ModalSys.NoArrowWit]
     rw [VarSymb.rePre_back hyc (optInT_rt_ne hy hc hU)]
     exact .refl _
   simId := ⟨fun _ _ _ => .refl _, fun _ _ _ _ => .refl _⟩
+  simH := fun hU => absurd (Ctx.witT_spec hy).1 (by rw [ModalSys.noT_of_upOn hU]; decide)
+  simIdH := fun hU => absurd (Ctx.witT_spec hy).1 (by rw [ModalSys.noT_of_upOn hU]; decide)
 
 end AtRoot
 
@@ -742,7 +746,8 @@ theorem provable_iff_validOG_presented [ModalSys.NoArrowWit]
     (hO : ModalSys.Opt = true) (e : CtxExpr) (he : e.Wf) {Δ : List (WFF σ e.denote 0)}
     {φ : WFF σ e.denote 0} : Provable Δ φ ↔ ValidO Δ φ :=
   letI : e.denote.Presented := ⟨e, he.1, rfl⟩
-  ⟨fun ⟨p⟩ M hM _ env hnp hop => Model.soundness p M hM env (Ctx.Presented.tame _) hnp hop,
+  ⟨fun ⟨p⟩ M hM _ env hnp hop hΔ =>
+    Model.soundness p M hM env (Ctx.Presented.tame _) hnp hop hΔ,
     completenessOG_presented hF hT hO e he⟩
 
 /-! ## Model existence, strong completeness, compactness -/

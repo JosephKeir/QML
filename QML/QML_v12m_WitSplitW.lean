@@ -89,10 +89,74 @@ noncomputable def Proof.split : (Γ : Ctx) → [Γ.Presented] → (hO : ModalSys
 
 /-! ## The split does not depend on its witnesses' entries -/
 
-/-- Two substitutions agree up to η off the witnesses in `S`. -/
+/-- Agreeing levels, weakened alike, agree. -/
+theorem Subst.simLv_mono {G H H' : Ctx} (hle : H.Le H') :
+    ∀ {a b : Option (SubstLevel σ H)}, Subst.SimLv G a b →
+      Subst.SimLv G (a.map (·.mono hle)) (b.map (·.mono hle))
+  | none, none, _ => trivial
+  | some l, some l', h => by
+      refine ⟨fun v T hv => ?_, fun hO y X hy => (h.2 hO y X hy).mono hle⟩
+      have e : ∀ m : SubstLevel σ H, (m.mono hle).toSubstA.at v = (m.toSubstA.at v).mono hle :=
+        fun m => (congrFun (Subst.at_congr (θ := (m.mono hle).toSubstA)
+          (θ' := m.toSubstA.mono hle) rfl) v).trans (Subst.at_mono _ _ v)
+      change SubE.Sim T ((l.mono hle).toSubstA.at v) ((l'.mono hle).toSubstA.at v)
+      rw [e, e]
+      exact (h.1 v T hv).mono hle
+  | none, some _, h => (h : False).elim
+  | some _, none, h => (h : False).elim
+
+/-- ⭐**Agreeing homes, weakened alike, agree.** -/
+theorem Subst.simHomesC_monoC : (G H : Ctx) → {o' : Option Ctx} → (hi : Ctx.HomeIncl H o') →
+    (st st' : SubstStack σ (some H)) → Subst.SimHomesC G st st' →
+    Subst.SimHomesC G (SubstStack.monoC H hi st) (SubstStack.monoC H hi st')
+  | G, _, none, _, _, _, _ => by rcases G with ⟨_, _, _, _, _ | _⟩ <;> trivial
+  | ⟨_, _, _, _, none⟩, ⟨_, _, _, _, hH⟩, some ⟨_, _, _, _, hH'⟩, _, _, _, h => by
+      rcases hH with _ | _ <;> rcases hH' with _ | _ <;> exact Subst.simLv_mono _ h
+  | ⟨_, _, _, _, some _⟩, ⟨_, _, _, _, none⟩, some ⟨_, _, _, _, hH'⟩, _, _, _, h => by
+      rcases hH' with _ | _ <;> exact ⟨Subst.simLv_mono _ h.1, fun _ => Subst.simHomesC_refl _ _⟩
+  | ⟨_, _, _, _, some _⟩, ⟨_, _, _, _, some _⟩, some ⟨_, _, _, _, none⟩, hi, _, _, _ =>
+      (Ctx.HomeIncl.none_false _ (Ctx.HomeIncl.some_iff.mp hi).2.2).elim
+  | ⟨_, _, _, _, some G₀⟩, ⟨_, _, _, _, some H₀⟩, some ⟨_, _, _, _, some _⟩, hi, st, st', h =>
+      ⟨Subst.simLv_mono _ h.1, fun hs => Subst.simHomesC_monoC G₀ H₀
+        (Ctx.HomeIncl.some_iff.mp hi).2.2 st.rest st'.rest
+        (h.2 (by simpa [SubstStack.monoC] using hs))⟩
+termination_by structural G => G
+
+/-- Substitutions with agreeing homes, weakened alike, have agreeing homes. -/
+theorem Subst.SimHomes.mono {Γ Δ Δ' : Ctx} {θ θ' : Subst σ Δ} (h : Subst.SimHomes Γ θ θ')
+    (hle : Δ.Le Δ') : Subst.SimHomes Γ (θ.mono hle) (θ'.mono hle) := by
+  intro hU
+  have h' := h hU
+  revert h'
+  rcases Δ with ⟨_, _, _, _, _ | H⟩
+  · cases Γ.home with
+    | none => intro _; trivial
+    | some G => intro _; exact Subst.simHomesC_refl G _
+  · cases Γ.home with
+    | none => intro _; trivial
+    | some G => intro h'; exact Subst.simHomesC_monoC G H (hle.home hU) _ _ h'
+
+/-- Substitutions with agreeing homes over a source agree over a smaller one. -/
+theorem Subst.SimHomes.restrict {Γ Γ' Δ : Ctx} {θ θ' : Subst σ Δ} (h : Subst.SimHomes Γ' θ θ')
+    (hle : Γ.Le Γ') : Subst.SimHomes Γ θ θ' := by
+  intro hU
+  have h' := h hU
+  have hr := hle.home hU
+  unfold Ctx.HomeRel at hr
+  revert h' hr
+  cases Γ.home with
+  | none => intro _ _; trivial
+  | some G =>
+      cases Γ'.home with
+      | none => intro _ hr; exact (Ctx.HomeIncl.none_false _ hr).elim
+      | some G' => intro h' hr; exact Subst.simHomesC_restrict G G' hr _ _ h'
+
+/-- Two substitutions agree **off `S`**: at every address, at every witness outside `S`, and at
+    their homes (`⇑`). -/
 def Subst.SimOff {Δ : Ctx} (Γ : Ctx) (S : Set VarSymb) (θ θ' : Subst σ Δ) : Prop :=
   Subst.SimT Γ θ θ' ∧
-    (ModalSys.Opt = true → ∀ y X, Γ.wit y = some X → y ∉ S → WitE.Sim X (θ.wit y) (θ'.wit y))
+    (ModalSys.Opt = true → ∀ y X, Γ.wit y = some X → y ∉ S → WitE.Sim X (θ.wit y) (θ'.wit y)) ∧
+    Subst.SimHomes Γ θ θ'
 
 /-- ⭐**`χ` does not depend on the witness entries in `S`**: substitutions agreeing off `S` give
     the same instance. -/
@@ -104,12 +168,14 @@ def WFF.Indep {Γ : Ctx} (S : Set VarSymb) (χ : WFF σ Γ 0) : Prop :=
 
 theorem WFF.indep_empty {Γ : Ctx} (χ : WFF σ Γ 0) : χ.Indep ∅ :=
   fun _ _ _ _ θ θ' _ _ _ _ _ hs =>
-    WFF.subst_congr θ θ' _ _ _ _ _ _ ⟨hs.1, fun hO y X hy => hs.2 hO y X hy (fun h => h)⟩ χ
+    WFF.subst_congr θ θ' _ _ _ _ _ _ ⟨hs.1, fun hO y X hy => hs.2.1 hO y X hy (fun h => h)⟩ χ
+      hs.2.2
 
 theorem WFF.Indep.anti {Γ : Ctx} {S S' : Set VarSymb} {χ : WFF σ Γ 0} (h : χ.Indep S')
     (hS : S ⊆ S') : χ.Indep S :=
   fun Δ _ ι ι' θ θ' hθ hθ' hc hc' hΓ hs =>
-    h Δ ι ι' θ θ' hθ hθ' hc hc' hΓ ⟨hs.1, fun hO y X hy hy' => hs.2 hO y X hy fun h => hy' (hS h)⟩
+    h Δ ι ι' θ θ' hθ hθ' hc hc' hΓ
+      ⟨hs.1, fun hO y X hy hy' => hs.2.1 hO y X hy fun h => hy' (hS h), hs.2.2⟩
 
 theorem WFF.Indep.or {Γ : Ctx} {S : Set VarSymb} {χ₁ χ₂ : WFF σ Γ 0} (h₁ : χ₁.Indep S)
     (h₂ : χ₂.Indep S) : (χ₁.or χ₂).Indep S := by
@@ -119,13 +185,14 @@ theorem WFF.Indep.or {Γ : Ctx} {S : Set VarSymb} {χ₁ χ₂ : WFF σ Γ 0} (h
 
 theorem Subst.SimOff.restrict {Δ : Ctx} {Γ Γ' : Ctx} {S : Set VarSymb} {θ θ' : Subst σ Δ}
     (h : Subst.SimOff Γ' S θ θ') (hle : Γ.Le Γ') : Subst.SimOff Γ S θ θ' :=
-  ⟨fun v T hv => h.1 v T (hle.ref hv), fun hO y X hy hyS => h.2 hO y X (hle.wit y X hy) hyS⟩
+  ⟨fun v T hv => h.1 v T (hle.ref hv), fun hO y X hy hyS => h.2.1 hO y X (hle.wit y X hy) hyS,
+    h.2.2.restrict hle⟩
 
 theorem Subst.SimOff.updWit {Δ : Ctx} {Γ : Ctx} {S : Set VarSymb} {θ θ' : Subst σ Δ}
     {y : VarSymb} (h : Subst.SimOff Γ (insert y S) θ θ') {a a' : WitE σ Δ}
     (ha : ∀ X, Γ.wit y = some X → WitE.Sim X a a') :
     Subst.SimOff Γ S (θ.updWit y a) (θ'.updWit y a') := by
-  refine ⟨fun v T hv => ?_, fun hO y' X hy' hyS => ?_⟩
+  refine ⟨fun v T hv => ?_, fun hO y' X hy' hyS => ?_, h.2.2⟩
   · rw [Subst.at_updWit, Subst.at_updWit]
     exact h.1 v T hv
   · by_cases e : y' = y
@@ -133,13 +200,14 @@ theorem Subst.SimOff.updWit {Δ : Ctx} {Γ : Ctx} {S : Set VarSymb} {θ θ' : Su
       rw [Subst.updWit_wit_self, Subst.updWit_wit_self]
       exact ha X hy'
     · rw [Subst.updWit_wit_ne _ _ e, Subst.updWit_wit_ne _ _ e]
-      exact h.2 hO y' X hy' fun hm => (Set.mem_insert_iff.mp hm).elim e hyS
+      exact h.2.1 hO y' X hy' fun hm => (Set.mem_insert_iff.mp hm).elim e hyS
 
 theorem Subst.SimOff.rename {Δ : Ctx} {Γ : Ctx} {S : Set VarSymb} {θ θ' : Subst σ Δ}
     (h : Subst.SimOff Γ S θ θ') {u u' : ℕ} (T : VarType)
     (hu' : Δ (.root (.free u')) = none) :
     Subst.SimOff (Γ.insert (.free u) T) S (θ.rename u u' T hu') (θ'.rename u u' T hu') := by
-  refine ⟨Subst.simT_of fun v U hl hv => ?_, fun hO y X hy hyS => ?_⟩
+  refine ⟨Subst.simT_of fun v U hl hv => ?_, fun hO y X hy hyS => ?_,
+    fun hU => h.2.2.mono (Ctx.le_insert hu' T) hU⟩
   · by_cases hvr : v = .root (.free u)
     · subst hvr
       change SubE.Sim U (((θ.mono _).set _ _) _) (((θ'.mono _).set _ _) _)
@@ -151,7 +219,7 @@ theorem Subst.SimOff.rename {Δ : Ctx} {Γ : Ctx} {S : Set VarSymb} {θ θ' : Su
       have e := h.1 v U ((Ctx.ref_nonproj Γ hl).trans hv')
       rw [Subst.at_nonproj θ hl, Subst.at_nonproj θ' hl] at e
       exact e.mono _
-  · exact (h.2 hO y X hy hyS).mono _
+  · exact (h.2.1 hO y X hy hyS).mono _
 
 theorem WFF.Indep.ex_bindFree {Γ : Ctx} [Γ.NoSlots] {S : Set VarSymb} {u : ℕ}
     (hu : Γ.RootFresh (.free u)) {T : VarType} {φ : WFF σ (Γ.insert (.free u) T) 0}
