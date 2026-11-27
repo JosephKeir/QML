@@ -7,6 +7,7 @@ import QML.QML_v12m_SemRealise
 import QML.QML_v12m_SemRefl
 import QML.QML_v12m_SemLink
 import QML.QML_v12m_SemEqH
+import QML.QML_v12m_SemUpName
 
 /-!
 # QML v12m — soundness
@@ -930,6 +931,14 @@ theorem soundness_up {Γ : Ctx} {Δ : List (WFF σ Γ 0)} {φ : WFF σ Γ 0} (p 
   | @B_up Γ _ _ _ Δ hU hT hF hh χ hχ p ih =>
       intro M hM w env hfin hnp hop hup hΔ
       exact sat_B_up hU hT hF hh env hnp (hup hU) χ hχ (ih M hM env hfin hnp hop hup hΔ)
+  | @up_name Γ _ Δ hU u hu A a b ψ χ p q ihp ihq =>
+      intro M hM w env hfin hnp hop hup hΔ
+      obtain ⟨o, ho⟩ := sat_up_name hU env hu.root b ψ (ihp M hM env hfin hnp hop hup hΔ)
+      exact (sat_weaken env hu.root o χ).mp
+        (ihq M hM (env.extend (.free u) o) (fun h => (hfin h).insert hu A) (hnp.insert _ A)
+          (hop.extend hu.root o) hup (hyps_cons ho (fun χ' hχ' => by
+          obtain ⟨χ'', hχ'', rfl⟩ := List.mem_map.mp hχ'
+          exact (sat_weaken env hu.root o χ'').mpr (hΔ χ'' hχ''))))
   | @up_neg Γ Δ hU hh φ p ih =>
       intro M hM w env hfin hnp hop hup hΔ
       obtain ⟨P, hP, -⟩ := Env.upView_inv env hU hh hup

@@ -148,6 +148,31 @@ theorem WFF.realHyp_opt {σ : Signature} {Γ : Ctx} (hT : ModalSys.T = true)
           (Term.mono (Ctx.le_optInT Γ x) t)) :=
   dif_pos hO
 
+/-- `⇑`'s view from a `□` view grows with its home: a fresh root at home is a name there too
+    (`Proof.up_name`). -/
+theorem Ctx.le_up_boxIn_insert {Γ : Ctx} (hU : ModalSys.upOn = true) {r : Root}
+    (hr : Γ (.root r) = none) (A : VarType) : Γ.boxIn.up.Le (Γ.insert r A).boxIn.up :=
+  ((Ctx.le_insert hr A).boxIn).up hU
+
+/-- A root of the home is visible, as itself, in `⇑`'s view from its `□` view. -/
+theorem Ctx.ref_up_boxIn_root (Γ : Ctx) (r : Root) :
+    Γ.boxIn.up.ref (.root r) = Γ.ref (.root r) := rfl
+
+/-- ⭐**`◇⇑ψ`**: some successor, read back home, satisfies `ψ` (docs §12.68). -/
+abbrev WFF.posUp {σ : Signature} {Γ : Ctx} (hU : ModalSys.upOn = true)
+    (ψ : WFF σ Γ.boxIn.up 0) : WFF σ Γ 0 :=
+  (WFF.box (WFF.up hU rfl ψ).neg).neg
+
+/-- ⭐**(N)'s hypothesis**: `◇⇑(ψ ∧ b ≡ z°)`, at home with the fresh root `z : A` added; `ψ` and
+    `b` weakened into the new up view, where `z` is the root itself (docs §12.68, 3c). -/
+abbrev WFF.upNamed {σ : Signature} {Γ : Ctx} (hU : ModalSys.upOn = true) (u : ℕ)
+    (hu : Γ (.root (.free u)) = none) {A : VarType} {a : Ann A} (b : Term σ Γ.boxIn.up A a)
+    (ψ : WFF σ Γ.boxIn.up 0) : WFF σ (Γ.insert (.free u) A) 0 :=
+  WFF.posUp hU (.and (WFF.mono (Ctx.le_up_boxIn_insert hU hu A) ψ)
+    (eqH (ModalSys.Opt_of_upOn hU) A (Term.mono (Ctx.le_up_boxIn_insert hU hu A) b)
+      (Term.eta (.root (.free u)) A
+        ((Ctx.ref_up_boxIn_root _ _).trans (Ctx.ref_insert_root _ _ _)))))
+
 inductive Proof (σ : Signature) : (Γ : Ctx) → List (WFF σ Γ 0) → WFF σ Γ 0 → Type where
   -- Structural
   | ax {Γ : Ctx} (φ : WFF σ Γ 0) : Proof σ Γ [φ] φ
@@ -1058,6 +1083,17 @@ inductive Proof (σ : Signature) : (Γ : Ctx) → List (WFF σ Γ 0) → WFF σ 
       Proof σ Γ Δ (.box χ) → Proof σ Γ Δ (.up hU hh (WFF.subst (Subst.retIdx Γ)
         (Subst.retS Γ.up) (Subst.ok_retS_box hU hF) (Subst.coh_retS_box hU hF (fΓ.fresh hU hF).self)
         Ctx.NoSlots.slots (Ctx.slotsFrom_up' hU) χ))
+  /-- ⭐**A round-trip value is a home object** ((N), docs §12.68, 3b-3d): what a successor reads
+      back home, `b` in `⇑`'s view, is one of the home's own objects `z`.  The natural-deduction
+      face of `GKN`-B's births (§12.52 (R)); with U2 and U3 it gives the Barcan form for `□⇑`.
+      An elimination rule, in `ex_elim`'s shape: `z` is a fresh root. -/
+  | up_name {Γ : Ctx} [Γ.NoSlots] {Δ : List (WFF σ Γ 0)} (hU : ModalSys.upOn = true)
+      (u : ℕ) (hu : Γ.RootFresh (.free u)) {A : VarType} {a : Ann A}
+      (b : Term σ Γ.boxIn.up A a) (ψ : WFF σ Γ.boxIn.up 0) {χ : WFF σ Γ 0} :
+      Proof σ Γ Δ (WFF.posUp hU ψ) →
+      Proof σ (Γ.insert (.free u) A)
+        (WFF.upNamed hU u hu.root b ψ :: Δ.map (WFF.weaken hu.root A)) (χ.weaken hu.root A) →
+      Proof σ Γ Δ χ
 
 /-! ## Handling hypotheses -/
 

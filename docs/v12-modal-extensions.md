@@ -23718,6 +23718,24 @@ sequent-calculus rules, as LEM does; otherwise adjust ND if not too expensive.)*
   green, opening the gate when they are done.  Each entry can be checked by `grep` (no
   `up_triv`/`upOn_false` left in its sites).
 
+**(N) built (2026-11-28, user approved the rule 2026-11-27).**
+* *The rule, `Proof.up_name`*, an elimination rule in `ex_elim`'s shape: from `◇⇑ψ`
+  (`WFF.posUp`) and a derivation of `χ` from `◇⇑(ψ ∧ b ≡ z°)` with `z` a fresh root
+  (`WFF.upNamed`: `ψ`, `b` weakened by `Ctx.le_up_boxIn_insert`, `z` the root itself in the up
+  view, `Ctx.ref_up_boxIn_root` by `rfl`), conclude `χ`.  `b` is any term of the up view, so
+  every back entry; no T/4 hypotheses (they come from `upOn` after 4-0, and `Proof.subst` reads
+  them off `UpOK`).
+* *Sound* (`QML_v12m_SemUpName`): `sat_up_name` takes the successor where `⇑ψ` holds and lets
+  `z` be `b`'s value there; the up view's environment is unchanged by adding `z` at home
+  (`Env.upEnvOf_boxPush_extend_agree`/`_witAgree`/`_upAgree`, `Frame.Stack.restrict_self`).
+* *Closed under substitution, a real case* (`QML_v12m_ProofSubst`): `Subst.upBox`,
+  `ok_upBox`/`coh_upBox`, `WFF.subst_posUp`, ⭐`Subst.sim_up_box_rename` (renaming the fresh
+  root commutes with entering `□` and `⇑`; `Subst.box_mono_ty`/`box_mono_at`),
+  ⭐`WFF.subst_upNamed`, `eqH_sigma_congr`.  As in `ex_elim`'s case, the recursive call on the
+  second premise takes `UpOK` by default (the clean-up list's `⇑` entries).
+* *Not yet:* BF⇑ derived from (N) in Lean (paper: 3c); no other recursion over `Proof` needed a
+  case (they dismiss by default while the gate is closed).
+
 **5. Decisions for the user.**
 * *(S1) Base*: extend `BArrow`'s chain with `◇⁰`'s witness entries (from `OG`/`OA`), or extend
   the `OG`/`OA` network with converse arrows.  Favoured: `BArrow`, since converse arrows and

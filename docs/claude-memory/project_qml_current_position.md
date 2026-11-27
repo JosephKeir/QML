@@ -1337,3 +1337,7 @@ x.keep under keepOpt needs collapse 0 ∘ shift 0 = id on terms), then the rest 
   noUp). Plan: clean-up entries one by one with build green, open gate last. Uncommitted. Decisions pending: (S1) base BArrow+witnesses vs
   OG/OA+converses (favoured BArrow); (S2) normal form vs path-indexed truth lemma (favoured
   path-indexed, after a paper check). Order: 4-0 flip upOn, paper check (ii), build.
+- 2026-11-28: (N) BUILT (§12.68 '(N) built', uncommitted): Proof.up_name (elim form, WFF.posUp,
+  WFF.upNamed), sound (QML_v12m_SemUpName: sat_up_name), Proof.subst real case
+  (sim_up_box_rename, subst_posUp, subst_upNamed). Next: BF⇑ derived (optional), then the ⇑
+  clean-up entries, gate last.

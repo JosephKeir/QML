@@ -3393,6 +3393,190 @@ theorem WFF.subst_backRet_eq {σ : Signature} {ι : VarSymb → VarSymb} {Γ Δ 
   refine (sig_subst _ _ _ (Term.sigma_castAnn hA _).symm).trans ?_
   exact (Term.subst_mono_renameTm_sigma θ hθ hc hu hu' A t).trans (Term.sigma_castAnn hA _)
 
+/-! ## (N) under substitution (docs §12.68) -/
+
+/-- Weakening the target commutes with entering a `□`, entry by entry. -/
+theorem Subst.box_mono_ty {σ : Signature} {Δ Δ' : Ctx} (θ : Subst σ Δ) (h : Δ.Le Δ') :
+    ∀ v, ((θ.mono h).box).ty v = (θ.box.mono h.boxIn).ty v
+  | .root _ => rfl
+  | .step u .box => by
+      change ((θ.mono h).at u).unbox = ((θ.at u).unbox).mono h.boxIn
+      rw [Subst.at_mono, SubE.unbox_mono]
+  | .step u .keep => by
+      change ((θ.mono h).at u).keepE = ((θ.at u).keepE).mono h.boxIn
+      rw [Subst.at_mono, SubE.keepE_mono]
+  | .step _ .fst => rfl
+  | .step _ .snd => rfl
+  | .step _ .dia => rfl
+  | .step _ .here => rfl
+  | .step _ .at => rfl
+  | .step _ (.up _ _) => rfl
+
+theorem Subst.box_mono_at {σ : Signature} {Δ Δ' : Ctx} (θ : Subst σ Δ) (h : Δ.Le Δ')
+    (v : VarSymb) : ((θ.mono h).box).at v = (θ.box.at v).mono h.boxIn := by
+  rw [Subst.at_congr (funext (Subst.box_mono_ty θ h)), Subst.at_mono]
+
+/-- ⭐**(N)'s substitutions agree**: into `⇑`'s view from the `□` view, renaming the fresh root
+    and then substituting is substituting and then weakening. -/
+theorem Subst.sim_up_box_rename {σ : Signature} {ι : VarSymb → VarSymb} {Γ Δ : Ctx}
+    (θ : Subst σ Δ) (hθ : Subst.Ok Γ θ) (hc : Subst.Coh ι Γ θ) {u u' : ℕ}
+    (hu : Γ.RootFresh (.free u)) (hu' : Δ (.root (.free u')) = none) (A : VarType)
+    (hU : ModalSys.upOn = true) (hF : ModalSys.Four = false) (hfr : Δ.boxIn.UpFresh)
+    (hfr' : (Δ.insert (.free u') A).boxIn.UpFresh) :
+    Subst.Sim Γ.boxIn.up
+      ((θ.rename u u' A hu').box.up (Γ.insert (.free u) A).boxIn hU hF hfr'
+        ⟨(θ.rename u u' A hu').ty, (θ.rename u u' A hu').wit⟩)
+      ((θ.box.up Γ.boxIn hU hF hfr ⟨θ.ty, θ.wit⟩).mono (Ctx.le_up_boxIn_insert hU hu' A)) := by
+  have hθr := Subst.ok_rename (u := u) hθ A hu'
+  have hcr := Subst.coh_rename hθ hc hu A hu'
+  have hs := Subst.sim_rename_mono (θ := θ) hu A hu'
+  have hl : (θ.box.home hU).topD = some ⟨θ.ty, θ.wit⟩ := SubstStack.top_push _ _
+  have hlr : ((θ.rename u u' A hu').box.home hU).topD =
+      some ⟨(θ.rename u u' A hu').ty, (θ.rename u u' A hu').wit⟩ :=
+    SubstStack.top_push (σ := σ) (H := (Δ.insert (.free u') A).boxIn.home.getD Ctx.empty) _ _
+  obtain ⟨⟨_, hlo, hlc⟩, -⟩ := Subst.up_data (Subst.coh_box hθ hc) hU rfl hl
+  obtain ⟨⟨_, hlo', hlc'⟩, -⟩ := Subst.up_data (Subst.coh_box hθr hcr) hU rfl hlr
+  have hle : Δ.Le (Δ.insert (.free u') A) := Ctx.le_insert hu' A
+  refine Subst.sim_of (fun v T hlp hv => ?_) (fun hO y X hy => ?_)
+  · rcases Ctx.upFrom_cases (Γ := Γ.boxIn) (H := Γ.boxIn.homeD) hv with
+      ⟨v', rfl, hv'⟩ | ⟨n, rfl, hn⟩
+    · have hlp' := VarSymb.lastProj_of_upShift hlp
+      have h₁ := hs v' T ((Ctx.ref_nonproj _ hlp').trans hv')
+      rw [Subst.at_nonproj _ hlp', Subst.at_nonproj _ hlp'] at h₁
+      change SubE.Sim T (((θ.rename u u' A hu').box.up _ hU hF hfr' _).ty v'.upShift)
+        (((θ.box.up Γ.boxIn hU hF hfr _).ty v'.upShift).mono _)
+      rw [Subst.up_ty_shift, Subst.up_ty_shift, SubE.upShiftE_monoG _
+        (Subst.ShiftFits.upFrom (Δ.insert (.free u') A).boxIn
+          (Δ.insert (.free u') A).boxIn.homeD) hle]
+      exact h₁.upShiftE _
+    · have h₂ := (Subst.sim_box hs) n _ (Ctx.backTy_ref hn).2
+      rw [Subst.box_mono_at] at h₂
+      change SubE.Sim T (((θ.rename u u' A hu').box.up _ hU hF hfr' _).ty (.step n (.up .back 0)))
+        (((θ.box.up Γ.boxIn hU hF hfr _).ty (.step n (.up .back 0))).mono _)
+      rw [Subst.up_ty_back, Subst.up_ty_back, SubE.backUp_monoG hU hF hfr hfr' hle.boxIn _
+        (Subst.okRef_at (Subst.ok_box hθ) (Ctx.backTy_ref hn).2)]
+      exact h₂.backUp hU hF hfr'
+  · change (Γ.boxIn.upFrom Γ.boxIn.homeD).wit y = some X at hy
+    rw [Ctx.upFrom_wit] at hy
+    cases hb : y.backOf with
+    | some x =>
+        rw [hb] at hy
+        obtain rfl := VarSymb.eq_of_backOf hb
+        have h₂ := (Subst.sim_box hs) x _ (Ctx.backWit_ref hy).2
+        rw [Subst.box_mono_at] at h₂
+        change WitE.Sim X (((θ.rename u u' A hu').box.up _ hU hF hfr' _).wit
+            (.step x (.up .back 0)))
+          (((θ.box.up Γ.boxIn hU hF hfr _).wit (.step x (.up .back 0))).mono _)
+        rw [Subst.up_wit_backW, Subst.up_wit_backW, SubE.toBackWit_monoG hU hF hfr hfr'
+          hle.boxIn _ (Subst.okRef_at (Subst.ok_box hθ) (Ctx.backWit_ref hy).2)]
+        exact h₂.toBackWit hU hF hfr'
+    | none =>
+        rw [hb] at hy
+        cases hy₀ : y.upUnshift with
+        | none => rw [hy₀] at hy; cases hy
+        | some y₀ =>
+            rw [hy₀, Option.bind_some] at hy
+            obtain rfl := VarSymb.eq_upShift_of_upUnshift hy₀
+            change WitE.Sim X (((θ.rename u u' A hu').box.up _ hU hF hfr' _).wit y₀.upShift)
+              (((θ.box.up Γ.boxIn hU hF hfr _).wit y₀.upShift).mono _)
+            rw [Subst.up_wit_shift_of _ _ hU hF hfr' _ hlo' hlc' hO (y := y₀) hy,
+              Subst.up_wit_shift_of _ _ hU hF hfr _ hlo hlc hO hy,
+              WitE.upShiftW_monoG _ (Subst.ShiftFits.upFrom (Δ.insert (.free u') A).boxIn
+                (Δ.insert (.free u') A).boxIn.homeD) hle]
+            exact (hs.wit hO y₀ X hy).upShiftW _
+
+/-- The substitution into `⇑`'s view from the `□` view. -/
+abbrev Subst.upBox {σ : Signature} {Δ : Ctx} (θ : Subst σ Δ) (Γ : Ctx)
+    (hU : ModalSys.upOn = true) (hF : ModalSys.Four = false) (hfr : Δ.boxIn.UpFresh) :
+    Subst σ Δ.boxIn.up :=
+  θ.box.up Γ.boxIn hU hF hfr ⟨θ.ty, θ.wit⟩
+
+theorem Subst.ok_upBox {σ : Signature} {ι : VarSymb → VarSymb} {Γ Δ : Ctx} (θ : Subst σ Δ)
+    (hθ : Subst.Ok Γ θ) (hc : Subst.Coh ι Γ θ) (hU : ModalSys.upOn = true)
+    (hF : ModalSys.Four = false) (hfr : Δ.boxIn.UpFresh) :
+    Subst.Ok Γ.boxIn.up (θ.upBox Γ hU hF hfr) := by
+  have hl : (θ.box.home hU).topD = some ⟨θ.ty, θ.wit⟩ := SubstStack.top_push _ _
+  obtain ⟨⟨_, hl', hlc⟩, -⟩ := Subst.up_data (Subst.coh_box hθ hc) hU rfl hl
+  exact Subst.ok_up (Subst.ok_box hθ) hl' hlc
+
+theorem Subst.coh_upBox {σ : Signature} {ι : VarSymb → VarSymb} {Γ Δ : Ctx} (θ : Subst σ Δ)
+    (hθ : Subst.Ok Γ θ) (hc : Subst.Coh ι Γ θ) (hU : ModalSys.upOn = true)
+    (hT : ModalSys.T = false) (hF : ModalSys.Four = false) (hfr : Δ.boxIn.UpFresh) :
+    Subst.Coh (Subst.upIdx θ.box Γ.boxIn ⟨θ.ty, θ.wit⟩) Γ.boxIn.up (θ.upBox Γ hU hF hfr) := by
+  have hl : (θ.box.home hU).topD = some ⟨θ.ty, θ.wit⟩ := SubstStack.top_push _ _
+  obtain ⟨⟨_, hl', hlc⟩, hrest, -⟩ := Subst.up_data (Subst.coh_box hθ hc) hU rfl hl
+  exact Subst.coh_up (Subst.ok_box hθ) hT hl' hlc hrest
+
+/-- Substituting into `◇⇑ψ` substitutes into `⇑`'s view from the `□` view. -/
+theorem WFF.subst_posUp {σ : Signature} {ι : VarSymb → VarSymb} {Γ Δ : Ctx} [Γ.NoSlots]
+    [Δ.NoSlots] (θ : Subst σ Δ) (hθ : Subst.Ok Γ θ) (hc : Subst.Coh ι Γ θ) (hΓ : Γ.SlotsFrom 0)
+    (hΔ : Δ.SlotsFrom 0) (hU : ModalSys.upOn = true) (hT : ModalSys.T = false)
+    (hF : ModalSys.Four = false) (hfr : Δ.boxIn.UpFresh) (ψ : WFF σ Γ.boxIn.up 0) :
+    WFF.subst ι θ hθ hc hΓ hΔ (WFF.posUp hU ψ) =
+      WFF.posUp hU (WFF.subst (Subst.upIdx θ.box Γ.boxIn ⟨θ.ty, θ.wit⟩) (θ.upBox Γ hU hF hfr)
+        (Subst.ok_upBox θ hθ hc hU hF hfr) (Subst.coh_upBox θ hθ hc hU hT hF hfr)
+        (Ctx.slotsFrom_boxIn_up hU) (Ctx.slotsFrom_boxIn_up hU) ψ) := by
+  have hl : (θ.box.home hU).topD = some ⟨θ.ty, θ.wit⟩ := SubstStack.top_push _ _
+  exact congrArg (fun φ => WFF.neg (WFF.box (WFF.neg φ)))
+    (WFF.subst_up_of θ.box (Subst.ok_box hθ) (Subst.coh_box hθ hc) hΓ.boxIn hΔ.boxIn hU rfl ψ
+      hT hF hl)
+
+/-- `≡` between terms equal up to their annotations. -/
+theorem eqH_sigma_congr {σ : Signature} (hO : ModalSys.Opt = true) {Γ : Ctx} {d : ℕ}
+    {T : VarType} {a a' b b' : Ann T} {t : Term σ Γ T a} {t' : Term σ Γ T a'}
+    {s : Term σ Γ T b} {s' : Term σ Γ T b'}
+    (ht : (⟨a, t⟩ : Σ a, Term σ Γ T a) = ⟨a', t'⟩) (hs : (⟨b, s⟩ : Σ b, Term σ Γ T b) = ⟨b', s'⟩) :
+    (eqH hO T t s : WFF σ Γ d) = eqH hO T t' s' := by
+  cases ht
+  cases hs
+  rfl
+
+/-- ⭐**(N)'s hypothesis under substitution**: renaming the fresh root and substituting gives
+    (N)'s hypothesis for the substituted term and formula. -/
+theorem WFF.subst_upNamed {σ : Signature} {ι : VarSymb → VarSymb} {Γ Δ : Ctx} [Γ.NoSlots]
+    [Δ.NoSlots] (θ : Subst σ Δ) (hθ : Subst.Ok Γ θ) (hc : Subst.Coh ι Γ θ) (hΓ : Γ.SlotsFrom 0)
+    (hΔ : Δ.SlotsFrom 0) {u u' : ℕ} (hu : Γ.RootFresh (.free u)) (hu' : Δ.RootFresh (.free u'))
+    (hU : ModalSys.upOn = true) (hT : ModalSys.T = false) (hF : ModalSys.Four = false)
+    (hfr : Δ.boxIn.UpFresh) {A : VarType} (hfr' : (Δ.insert (.free u') A).boxIn.UpFresh)
+    {a : Ann A}
+    (b : Term σ Γ.boxIn.up A a) (ψ : WFF σ Γ.boxIn.up 0) :
+    WFF.subst (VarSymb.renameIdx ι u u') (θ.rename u u' A hu'.root)
+        (Subst.ok_rename hθ A hu'.root) (Subst.coh_rename hθ hc hu A hu'.root)
+        (hΓ.insertFree u A) (hΔ.insertFree u' A) (WFF.upNamed hU u hu.root b ψ) =
+      WFF.upNamed hU u' hu'.root
+        (Term.subst (Subst.upIdx θ.box Γ.boxIn ⟨θ.ty, θ.wit⟩) (θ.upBox Γ hU hF hfr)
+          (Subst.ok_upBox θ hθ hc hU hF hfr) (Subst.coh_upBox θ hθ hc hU hT hF hfr) b)
+        (WFF.subst (Subst.upIdx θ.box Γ.boxIn ⟨θ.ty, θ.wit⟩) (θ.upBox Γ hU hF hfr)
+          (Subst.ok_upBox θ hθ hc hU hF hfr) (Subst.coh_upBox θ hθ hc hU hT hF hfr)
+          (Ctx.slotsFrom_boxIn_up hU) (Ctx.slotsFrom_boxIn_up hU) ψ) := by
+  have hθr := Subst.ok_rename (u := u) hθ A hu'.root
+  have hcr := Subst.coh_rename hθ hc hu A hu'.root
+  have hs := Subst.sim_up_box_rename θ hθ hc hu hu'.root A hU hF hfr hfr'
+  have hO := ModalSys.Opt_of_upOn hU
+  have hΘro := Subst.ok_upBox _ hθr hcr hU hF hfr'
+  have hΘrc := Subst.coh_upBox _ hθr hcr hU hT hF hfr'
+  have hΘo := Subst.ok_upBox θ hθ hc hU hF hfr
+  have hΘc := Subst.coh_upBox θ hθ hc hU hT hF hfr
+  have hl : ((θ.rename u u' A hu'.root).box.home hU).topD =
+      some ⟨(θ.rename u u' A hu'.root).ty, (θ.rename u u' A hu'.root).wit⟩ :=
+    SubstStack.top_push (σ := σ) (H := (Δ.insert (.free u') A).boxIn.home.getD Ctx.empty) _ _
+  refine (congrArg (fun φ => WFF.neg (WFF.box (WFF.neg φ)))
+    (WFF.subst_up_of (θ.rename u u' A hu'.root).box (Subst.ok_box hθr) (Subst.coh_box hθr hcr)
+      (hΓ.insertFree u A).boxIn (hΔ.insertFree u' A).boxIn hU rfl _ hT hF hl)).trans ?_
+  refine congrArg (fun φ => WFF.neg (WFF.box (WFF.neg (WFF.up hU rfl φ)))) ?_
+  refine congrArg₂ WFF.and ?_ ?_
+  · exact WFF.subst_mono_eq _ _ _ hΘo hΘc _ hΘro hΘrc _ _ _ _ hs ψ
+  · refine (WFF.subst_eqH hO _ hΘro hΘrc _ _ A _ _).trans (eqH_sigma_congr hO ?_ ?_)
+    · rw [Term.subst_mono, Term.mono_subst]
+      exact Term.subst_congr _ _ _ _ _ _ hs.ty b
+    · refine Term.subst_eta_renAt _ hΘro hΘrc A _ _ _ _ ?_
+      change ((θ.rename u u' A hu'.root).box.up _ hU hF hfr' _).ty
+        (VarSymb.root (.free u)).upShift = _
+      rw [Subst.up_ty_shift]
+      change ((θ.rename u u' A hu'.root) (.root (.free u))).upShiftE _ = _
+      rw [Subst.rename_root]
+      rfl
+
 /-- ⭐**Substitution in proofs**: a substitution from the context of a proof into a presented
     context sends the proof to a proof of the substituted sequent. -/
 def Proof.subst {σ : Signature} : {Γ : Ctx} → {Δs : List (WFF σ Γ 0)} → {φ : WFF σ Γ 0} →
@@ -4695,6 +4879,34 @@ def Proof.subst {σ : Signature} : {Γ : Ctx} → {Δs : List (WFF σ Γ 0)} →
           (congrArg (WFF.up hU _) (WFF.subst_homeShift θ hθ hc hU hF hT hfr _ _ hu.present
             _ _ _ _ φ)))).symm
         (Proof.up_home hU hT hF (Proof.subst p θ hθ hc hΓ hup))
+  | _, _, _, @Proof.up_name _ _ Γ _ Δ hU u hu A a b ψ χ p q, Γ', _, ι, θ, hθ, hc, hΓ, hup =>
+      have hu₀ := hup hU
+      have hΓ' : Γ'.SlotsFrom 0 := Ctx.NoSlots.slots
+      have hu' : Γ'.RootFresh (.free (Ctx.Presented.bound Γ')) :=
+        Ctx.Presented.fresh_bound _ le_rfl
+      have hfr : Γ'.boxIn.UpFresh := (hu₀.fresh.boxIn hu₀.F).self
+      have hfr' : (Γ'.insert (.free (Ctx.Presented.bound Γ')) A).boxIn.UpFresh :=
+        (Ctx.UpFreshI.fresh hU hu₀.F).self
+      have ihq := Proof.subst q (Γ' := Γ'.insert (.free (Ctx.Presented.bound Γ')) A)
+        (θ.rename u _ A hu'.root) (Subst.ok_rename hθ A hu'.root)
+        (Subst.coh_rename hθ hc hu A hu'.root) (hΓ.insertFree u A)
+      Proof.up_name hU _ hu'
+        (Term.subst _ (θ.upBox Γ hU hu₀.F hfr) (Subst.ok_upBox θ hθ hc hU hu₀.F hfr)
+          (Subst.coh_upBox θ hθ hc hU hu₀.T hu₀.F hfr) b)
+        (WFF.subst _ (θ.upBox Γ hU hu₀.F hfr) (Subst.ok_upBox θ hθ hc hU hu₀.F hfr)
+          (Subst.coh_upBox θ hθ hc hU hu₀.T hu₀.F hfr) (Ctx.slotsFrom_boxIn_up hU)
+          (Ctx.slotsFrom_boxIn_up hU) ψ)
+        (Proof.conv (WFF.subst_posUp θ hθ hc hΓ hΓ' hU hu₀.T hu₀.F hfr ψ)
+          (Proof.subst p θ hθ hc hΓ hup))
+        (Proof.conv (WFF.subst_weaken_rename θ hθ hc hΓ hΓ' hu hu' A χ)
+          (Proof.castHyps
+            (by
+              rw [List.map_cons, List.map_map, List.map_map]
+              exact congrArg₂ List.cons
+                (WFF.subst_upNamed θ hθ hc hΓ hΓ' hu hu' hU hu₀.T hu₀.F hfr hfr' b ψ)
+                (List.map_congr_left fun χ' _ =>
+                  WFF.subst_weaken_rename θ hθ hc hΓ hΓ' hu hu' A χ'))
+            ihq))
   | _, _, _, @Proof.B_up _ _ Γ _ _ fΓ Δ hU hT hF hh χ hχ p, Γ', _, ι, θ, hθ, hc, hΓ, hup =>
       have hu := hup hU
       match hl : (θ.home hU).topD with
