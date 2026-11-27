@@ -360,7 +360,8 @@ end CtxOfW
 
 instance ctxOfW_flat {W : ℕ → Bool} (l : List VarType) : (ctxOfW W l).Flat :=
   ⟨fun _ _ h => by obtain ⟨r, hr, -⟩ := ctxOfW_decl h; exact ⟨r, hr⟩,
-    fun _ _ h => by obtain ⟨-, -, r, hr, -⟩ := ctxOfW_wit_spec h; exact ⟨r, hr⟩⟩
+    fun _ _ h => by obtain ⟨-, -, r, hr, -⟩ := ctxOfW_wit_spec h; exact ⟨r, hr⟩,
+    ctxOfW_home W l⟩
 
 theorem ctxOfW_upTo_length {W : ℕ → Bool} (l : List VarType) :
     (ctxOfW W l).upTo l.length = ctxOfW W l := by
@@ -633,6 +634,12 @@ def ctxOfE : List Entry → Ctx
   | [] => Ctx.empty
   | .decl A :: l => (ctxOfE l).insert (.free l.length) A
   | .wit X :: l => (ctxOfE l).addWit l.length X
+
+/-- A node's context is a root context: no home. -/
+theorem ctxOfE_home : ∀ l : List Entry, (ctxOfE l).home = none
+  | [] => rfl
+  | .decl _ :: l => ctxOfE_home l
+  | .wit _ :: l => ctxOfE_home l
 
 /-- Which positions of a list hold witnesses. -/
 def Entry.marks (l : List Entry) (n : ℕ) : Bool := (l.reverse[n]?.map Entry.isWit).getD false

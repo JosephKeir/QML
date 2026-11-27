@@ -169,9 +169,10 @@ theorem itemIdx_item (f : VarSymb → VarSymb) {u : VarSymb} (hu : PPath u.path)
 theorem coh_itemS {σ : Signature} {Γ Δ : Ctx} {f : VarSymb → VarSymb} (hf : ItemOk Γ Δ f)
     (hit : ∀ v T, v.lastProj = false → Γ v = some T → ∃ u s, v = .step u s ∧ PPath u.path)
     (hw : ModalSys.Opt = true → ∀ y X, Γ.wit y = some X → False := by wit_triv)
-    (hat : ∀ y X, Γ (.step y .at) = some X → False) :
+    (hat : ∀ y X, Γ (.step y .at) = some X → False)
+    (hhome : Subst.HomesFit Γ (itemS σ Δ f) := by homes_fit) :
     Subst.Coh (itemIdx f) Γ (itemS σ Δ f) := by
-  refine Subst.coh_of (ok_itemS hf (fun v T hv hT => ?_) hw) ?_
+  refine Subst.coh_of (ok_itemS hf (fun v T hv hT => ?_) hw) (hhome := hhome) ?_
     (fun hO y X h => (hw hO y X h).elim) (fun hO y X _ h => (hw hO y X h).elim)
     (fun hO y X _ h => (hw hO y X h).elim) (fun y X _ _ h => (hat y X h).elim)
     (fun y X _ _ h => (hat y X h).elim)
@@ -227,18 +228,19 @@ theorem diaIn_item {Γ : Ctx} [hf : Γ.Flat] {x v : VarSymb} {T : VarType}
 
 theorem coh_itemS_boxIn [ModalSys.NoArrowWit] {σ : Signature}
     {Γ : Ctx} [Γ.Flat] {Δ : Ctx} {f : VarSymb → VarSymb}
-    (hf : ItemOk Γ.boxIn Δ f) :
+    (hf : ItemOk Γ.boxIn Δ f) (hhome : Subst.HomesFit Γ.boxIn (itemS σ Δ f) := by homes_fit) :
     Subst.Coh (itemIdx f) Γ.boxIn (itemS σ Δ f) :=
   coh_itemS hf (fun _ _ _ hT => by
     obtain ⟨u, s, e, hu, _⟩ := boxIn_item hT
-    exact ⟨u, s, e, hu⟩) (hat := fun _ _ h => nomatch h)
+    exact ⟨u, s, e, hu⟩) (hat := fun _ _ h => nomatch h) (hhome := hhome)
 
 theorem coh_itemS_diaIn [ModalSys.NoArrowWit] {σ : Signature}
     {Γ : Ctx} [Γ.Flat] {x : VarSymb} {Δ : Ctx}
     {f : VarSymb → VarSymb} (hf : ItemOk (Γ.diaIn x) Δ f)
-    (hk : ModalSys.keepOpt = false := by keepopt_off) :
+    (hk : ModalSys.keepOpt = false := by keepopt_off)
+    (hhome : Subst.HomesFit (Γ.diaIn x) (itemS σ Δ f) := by homes_fit) :
     Subst.Coh (itemIdx f) (Γ.diaIn x) (itemS σ Δ f) :=
-  coh_itemS hf (fun _ _ _ hT => by
+  coh_itemS (hhome := hhome) hf (fun _ _ _ hT => by
     obtain ⟨u, s, e, hu, _⟩ := diaIn_item hT hk
     exact ⟨u, s, e, hu⟩) (hat := fun _ _ h => by
       have := (Ctx.diaIn_at h).1

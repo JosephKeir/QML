@@ -154,6 +154,7 @@ def toFree (θ : Subst σ Δ) (d u : ℕ) (T : VarType) (h : Δ (.root (.free u)
     Subst σ (Δ.insert (.free u) T) where
   ty v := if v = .root (.bnd d) then .ren (.root (.free u)) else (θ v).mono (Ctx.le_insert h T)
   wit y := (θ.wit y).mono (Ctx.le_insert h T)
+  home := (θ.mono (Ctx.le_insert h T)).home
 
 instance noOptVal_toFree (θ : Subst σ Δ) [hθ : θ.NoOptVal] (d u : ℕ) (T : VarType)
     (h : Δ (.root (.free u)) = none) : (θ.toFree d u T h).NoOptVal :=
@@ -208,15 +209,16 @@ theorem coh_toFree {ι : VarSymb → VarSymb} {Γ : Ctx} {θ : Subst σ Δ} (hθ
       rw [h₀] at hyd'
       cases hyd'
     exact ⟨Ctx.witT_of_at hT hO hyd', hyd', hrt⟩
-  refine coh_of (ok_toFree hθ T h) ?_ ?_ ?_ ?_
+  refine coh_of (ok_toFree hθ T h)
+    (hhome := fun hU => homesFit_mono hc.home (Ctx.le_insert h T) hU) ?_ ?_ ?_ ?_
     (fun y X z hy hyd hz => by
       obtain ⟨hy', hyd', hrt⟩ := hT' hy hyd
-      exact openedT_of_mono (Ctx.le_insert h T) hc hy' hyd' (at_toFree_ne θ T h hrt)
+      exact openedT_of_mono (Ctx.le_insert h T) hc.toCohL hy' hyd' (at_toFree_ne θ T h hrt)
         (if_neg (t := SubE.ren (.root (.free u)))
           (show VarSymb.step y .at ≠ .root (.bnd d) from fun he => by cases he)) hz)
     (fun y X z hy hyd hz => by
       obtain ⟨hy', hyd', hrt⟩ := hT' hy hyd
-      exact openedToT_of_mono (Ctx.le_insert h T) hc hy' hyd' (at_toFree_ne θ T h hrt) hz)
+      exact openedToT_of_mono (Ctx.le_insert h T) hc.toCohL hy' hyd' (at_toFree_ne θ T h hrt) hz)
   rotate_left
   · intro hO y X hy p hp _
     have hrt : y.rt ≠ .bnd d := fun he => by

@@ -224,6 +224,7 @@ theorem rt_ne_of_fresh {Δ : Ctx} {r : Root} (hfr : Δ.RootFresh r) :
 def extS {Δ Δ' : Ctx} (θ : Subst σ Δ) (hle : Δ.Le Δ') (u v : ℕ) : Subst σ Δ' where
   ty w := if w.rt = .free u then .ren (w.reroot (.free v)) else (θ.mono hle) w
   wit y := (θ.mono hle).wit y
+  home := (θ.mono hle).home
 
 /-- Where it sends annotation indices. -/
 def extIdx (ι : VarSymb → VarSymb) (u v : ℕ) (a : VarSymb) : VarSymb :=
@@ -266,7 +267,7 @@ theorem coh_extS
   have hdia : ∀ {y : VarSymb} {X : VarType}, Γ.wit y = some X →
       (Γ.insert (.free u) T) (.step y .dia) = some X → Γ (.step y .dia) = some X :=
     fun _ hyd => Ctx.insert_ne_some hyd (fun he => by cases he)
-  refine Subst.coh_of (ok_extS hθ hle hfr hv) ?_
+  refine Subst.coh_of (ok_extS hθ hle hfr hv) (hhome := fun hU => hcm.home hU) ?_
     (fun hO y X hy p hl _ => by
       change ((θ.mono hle).wit y).idxAlong p = extIdx ι u v (y.ext p)
       simp only [extIdx]

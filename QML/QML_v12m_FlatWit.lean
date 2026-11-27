@@ -28,6 +28,7 @@ variable {σ : Signature}
 def addWS {Δ Δ' : Ctx} (θ : Subst σ Δ) (hle : Δ.Le Δ') (u v : ℕ) : Subst σ Δ' where
   ty := (θ.mono hle).ty
   wit y := if y = .root (.free u) then .ren (.root (.free v)) else (θ.mono hle).wit y
+  home := (θ.mono hle).home
 
 theorem addWS_wit_self {Δ Δ' : Ctx} (θ : Subst σ Δ) (hle : Δ.Le Δ') (u v : ℕ) :
     (addWS θ hle u v).wit (.root (.free u)) = .ren (.root (.free v)) := if_pos rfl
@@ -63,7 +64,7 @@ theorem coh_addWS {ι : VarSymb → VarSymb} {Γ Δ Δ' : Ctx} {θ : Subst σ Δ
     (hΓt : ModalSys.Opt = true → Γ.NoTopAt) :
     Subst.Coh (extIdx ι u v) (Γ.addWit u X) (addWS θ hle u v) := by
   have hcm := Subst.coh_mono hc hle
-  refine Subst.coh_of (ok_addWS hθ hle hfr hv) ?_
+  refine Subst.coh_of (ok_addWS hθ hle hfr hv) (hhome := fun hU => hcm.home hU) ?_
     (fun hO y Y hy p hl _ => ?_)
     (fun hO y Y z hy hyd hz => ?_)
     (fun hO y Y z hy hyd hz hwt => ?_)

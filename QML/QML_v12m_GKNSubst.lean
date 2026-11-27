@@ -63,6 +63,7 @@ def Subst.rootsRen {σ : Signature} {Δ : Ctx} (θ : Subst σ Δ) (er : Root →
     | .root r => er r
     | .step w s => θ.ty (.step w s)
   wit := θ.wit
+  home := θ.home
 
 namespace GKN
 
@@ -601,7 +602,8 @@ theorem rootsRen_okCoh {Δ Γ : Ctx} {θ : Subst σ Δ} {er : Root → SubE σ �
     (fun y X z hy hyd hz => by
       obtain ⟨hwT, hr⟩ := hT y X hy hyd
       rw [rootsRen_at hroot y _ hr] at hz
-      exact h₂.openedToT y X z hwT (hstep _ _ _ hyd) hz)⟩
+      exact h₂.openedToT y X z hwT (hstep _ _ _ hyd) hz)
+    (h₂.home.of_home_eq (Ctx.inserts_home Γ L) fun _ => rfl)⟩
   rcases Ctx.inserts_cases hv with ⟨b, hb, rfl, rfl⟩ | hv
   · exact (hL b hb).2 p
   · have e := h₂ v U (by rwa [Ctx.ref_nonproj _ hlp]) p
@@ -623,7 +625,8 @@ theorem SubSetup.okCoh_id (hs : SubSetup Γ₀ S S' ι E N) (hle : Γ₀.Le (S'.
     (fun hO y X z hy hyd hz => h₂.opened hO y X z hy hyd hz)
     (fun hO y X z hy hyd hz => h₂.openedTo hO y X z hy hyd hz)
     (fun y X z hy hyd hz => h₂.openedT y X z hy hyd hz)
-    (fun y X z hy hyd hz => h₂.openedToT y X z hy hyd hz)⟩
+    (fun y X z hy hyd hz => h₂.openedToT y X z hy hyd hz)
+    (Subst.homesFit_of_le hle fun _ => HEq.rfl)⟩
   · change (VarSymb.ext v p) = ι (v.ext p)
     exact (hs.fix0 hv p).symm
   · change (VarSymb.ext y p) = ι (y.ext p)

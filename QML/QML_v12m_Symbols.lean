@@ -301,14 +301,28 @@ theorem ModalSys.noFour_of_upOn [ModalSys] (hU : ModalSys.upOn = true) :
     ModalSys.Four = false := by
   rw [ModalSys.upOn_false] at hU; cases hU
 
-/-- **`⇑` is off**: dismiss a `WFF.up` case by its gate `h`, by `Opt` being off (`opt_off`), B
-    being off, or T or 4 being on (`ModalSys.optStage`; docs §12.68, 4-0). -/
-macro "up_off" h:term : tactic => `(tactic| first
-  | exact absurd $h (by rw [ModalSys.upOn_false]; decide)
+theorem ModalSys.upOn_absurd_T [ModalSys] (hU : ModalSys.upOn = true)
+    (hT : ModalSys.T = true) : False := by
+  rw [ModalSys.noT_of_upOn hU] at hT; cases hT
+
+theorem ModalSys.upOn_absurd_Four [ModalSys] (hU : ModalSys.upOn = true)
+    (hF : ModalSys.Four = true) : False := by
+  rw [ModalSys.noFour_of_upOn hU] at hF; cases hF
+
+/-- **`⇑` is off here by scope**: dismiss a `WFF.up` case by its gate `h`, through `Opt` being
+    off (`opt_off`), B being off, or T or 4 being on (`ModalSys.optStage`; docs §12.68, 4-0).
+    Never through `ModalSys.upOn_false`, so it stays valid when the gate opens. -/
+macro "up_scope" h:term : tactic => `(tactic| first
   | exact absurd $h (ModalSys.upOn_ne_of_noOpt (by opt_off))
   | exact absurd $h (ModalSys.upOn_ne_of_noB (by first | assumption | exact ModalSys.NoB.noB))
-  | exact absurd (ModalSys.noT_of_upOn $h) (by simp [*])
-  | exact absurd (ModalSys.noFour_of_upOn $h) (by simp [*]))
+  | (exfalso; apply ModalSys.upOn_absurd_T $h; assumption)
+  | (exfalso; apply ModalSys.upOn_absurd_Four $h; assumption))
+
+/-- **`⇑` is off**: by scope (`up_scope`), or, until step 4-0 (docs §12.68), by
+    `ModalSys.upOn_false`.  Its remaining uses are the `⇑` entries of `docs/v12-cleanup.md`. -/
+macro "up_off" h:term : tactic => `(tactic| first
+  | up_scope $h
+  | exact absurd $h (by rw [ModalSys.upOn_false]; decide))
 
 /-- A clause gated by `⇑` with nothing to check while it is off (`up_off`). -/
 macro "up_triv" : tactic => `(tactic| (intro hU; up_off hU))

@@ -111,9 +111,10 @@ theorem ok_eSW {Γ : Ctx} [hf : Γ.Flat] {Δ : Ctx} {g : VarSymb → LEnt σ} {f
 
 /-- ⭐**Coherent with its index map.** -/
 theorem coh_eSW {Γ : Ctx} [hf : Γ.Flat] {Δ : Ctx} {g : VarSymb → LEnt σ} {fw : VarSymb → ℕ}
-    (hg : EntOk Γ.boxIn Δ g) (hw : WitOkE Γ Δ fw) :
+    (hg : EntOk Γ.boxIn Δ g) (hw : WitOkE Γ Δ fw)
+    (hhome : Subst.HomesFit Γ.boxIn (eSW σ Δ g fw) := by homes_fit) :
     Subst.Coh (eIdxW g fw) Γ.boxIn (eSW σ Δ g fw) := by
-  refine Subst.coh_of (ok_eSW hg hw) ?_ ?_ (fun _ y X _ _ hyd _ => ?_)
+  refine Subst.coh_of (ok_eSW hg hw) (hhome := hhome) ?_ ?_ (fun _ y X _ _ hyd _ => ?_)
     (fun _ y X _ _ hyd _ _ => ?_) (fun y X _ _ hyd _ => ?_) (fun y X _ _ hyd _ => ?_)
   · intro v T hl hT p _
     obtain ⟨u, s, rfl, hu, -⟩ := boxIn_item hT

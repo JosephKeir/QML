@@ -352,7 +352,8 @@ theorem entOk_gloopF (hT : ModalSys.T = false) {A : VarType} {cl l : List Entry}
 def gpairAbs (hT : ModalSys.T = false) (A : VarType) (l : List Entry)
     (ψ : WFF σ ((ctxOfE (.decl A :: l)).kView none) 0) : WFF σ (gpairCtx A l) 1 :=
   WFF.subst (itemIdx (gpairF l.length)) (itemS σ (gpairCtx A l) (gpairF l.length))
-    (ok_itemS_kView (itemOk_gpairF hT A l)) (coh_itemS_kView (itemOk_gpairF hT A l))
+    (ok_itemS_kView (itemOk_gpairF hT A l))
+    (coh_itemS_kView (itemOk_gpairF hT A l) (hhome := by up_triv))
     Ctx.NoSlots.slots ((Ctx.NoSlots.slots (Γ := (ctxOfE l).kView none)).insert _) ψ
 
 theorem SubE.Sim.ren_eta_of {Δ : Ctx} {U : VarType} {w w' : VarSymb} (e : w' = w)

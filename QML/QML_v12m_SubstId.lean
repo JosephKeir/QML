@@ -167,7 +167,7 @@ theorem ok_idS_le {Γ : Ctx} (hle : Γ.Le Δ) : Ok Γ (idS σ Δ) :=
 theorem coh_idS_le {Γ : Ctx} (hle : Γ.Le Δ) : Coh id Γ (idS σ Δ) :=
   coh_of (ok_idS_le hle) (fun _ _ _ _ _ _ => rfl) (fun _ _ _ _ _ _ _ => rfl)
     idS_opened
-    (idS_openedTo hle) idS_openedT (idS_openedToT hle)
+    (idS_openedTo hle) idS_openedT (idS_openedToT hle) (homesFit_of_le hle fun _ => HEq.rfl)
 
 theorem Sim.restrict {Γ Δ Δ' : Ctx} {θ θ' : Subst σ Δ'} (h : Sim Δ θ θ')
     (hle : Γ.Le Δ) : Sim Γ θ θ' :=

@@ -88,15 +88,15 @@ theorem ok_mono {Γ : Ctx} {θ : Subst σ Δ} (hθ : Ok Γ θ) (h : Δ.Le Δ') :
   ⟨fun v T hlp hv => SubE.okRef_mono h (hθ v T hlp hv),
     fun hO y X hy => WitE.okW_mono h (hθ.wit hO y X hy)⟩
 
-theorem coh_mono {ι : VarSymb → VarSymb} {Γ : Ctx} {θ : Subst σ Δ} (hc : Coh ι Γ θ)
-    (h : Δ.Le Δ') : Coh ι Γ (θ.mono h) := by
-  refine { toCohL := ⟨fun v T hv p _ => ?_, fun hO y X hy p hp _ => ?_, fun hO y X z hy hyd hz =>
+theorem cohL_mono {ι : VarSymb → VarSymb} {Γ : Ctx} {θ : Subst σ Δ} (hc : CohL ι Γ θ)
+    (h : Δ.Le Δ') : CohL ι Γ (θ.mono h) := by
+  refine ⟨fun v T hv p _ => ?_, fun hO y X hy p hp _ => ?_, fun hO y X z hy hyd hz =>
       ?_,
     fun hO y X z hy hyd hz hwt => ?_,
     fun y X z hy hyd hz => openedT_of_mono h hc hy hyd (at_mono θ h y) rfl hz,
-    fun y X z hy hyd hz => ?_⟩ }
+    fun y X z hy hyd hz => ?_⟩
   · rw [at_mono, SubE.idxAlong_mono]
-    exact hc v T hv p (by up_free)
+    exact hc.ty v T hv p (by up_free)
   · rw [show (θ.mono h).wit y = (θ.wit y).mono h from rfl, WitE.idxAlong_mono]
     exact hc.wit hO y X hy p (by rw [← WitE.lands_mono h]; exact hp) (by up_free)
   · rw [show (θ.mono h).wit y = (θ.wit y).mono h from rfl] at hz ⊢
@@ -111,6 +111,82 @@ theorem coh_mono {ι : VarSymb → VarSymb} {Γ : Ctx} {θ : Subst σ Δ} (hc : 
   · rw [at_mono, SubE.idxAlong_mono] at hz
     obtain ⟨Z, hZ, hZd⟩ := hc.openedToT y X z hy hyd hz
     exact ⟨Z, h.witT hZ, h.ty _ _ hZd⟩
+
+/-- ⭐**Homes that fit, weakened, fit**: each level weakened along the home inclusion. -/
+theorem homesFitC_monoC : (G H : Ctx) → {o' : Option Ctx} → (hi : Ctx.HomeIncl H o') →
+    (st : SubstStack σ (some H)) → HomesFitC G (some H) st →
+      HomesFitC G o' (SubstStack.monoC H hi st)
+  | G, _, none, _, _, _ => by rcases G with ⟨_, _, _, _, _ | _⟩ <;> trivial
+  | ⟨_, _, _, _, none⟩, ⟨_, _, _, _, oH⟩, some H', hi, st, hf => by
+      rcases oH with _ | H₂
+      all_goals
+        revert hf
+        simp only [HomesFitC, SubstStack.monoC, SubstStack.top_push]
+        generalize st.top = t
+        cases t with
+        | none => intro _; trivial
+        | some l =>
+            intro hf
+            obtain ⟨ι', ho, hc⟩ := hf
+            exact ⟨ι', ⟨(ok_mono ho (Ctx.HomeIncl.le hi)).ty,
+              (ok_mono ho (Ctx.HomeIncl.le hi)).wit⟩,
+              CohL.congr (θ := (st.toSubst l).mono (Ctx.HomeIncl.le hi)) rfl rfl
+                (cohL_mono hc (Ctx.HomeIncl.le hi))⟩
+  | ⟨_, _, _, _, some G₀⟩, ⟨_, _, _, _, none⟩, some H', hi, st, hf => by
+      revert hf
+      simp only [HomesFitC, SubstStack.monoC, SubstStack.top_push, SubstStack.rest_push]
+      generalize st.top = t
+      cases t with
+      | none => intro _; trivial
+      | some l =>
+          intro hf
+          obtain ⟨⟨ι', ho, hc⟩, -⟩ := hf
+          exact ⟨⟨ι', ⟨(ok_mono ho (Ctx.HomeIncl.le hi)).ty,
+            (ok_mono ho (Ctx.HomeIncl.le hi)).wit⟩,
+            CohL.congr (θ := (st.toSubst l).mono (Ctx.HomeIncl.le hi)) rfl rfl
+              (cohL_mono hc (Ctx.HomeIncl.le hi))⟩, homesFitC_absent G₀ _⟩
+  | ⟨_, _, _, _, some G₀⟩, ⟨_, _, _, _, some H₂⟩, some H', hi, st, hf => by
+      revert hf
+      simp only [HomesFitC, SubstStack.monoC, SubstStack.top_push, SubstStack.rest_push]
+      generalize st.top = t
+      cases t with
+      | none => intro _; trivial
+      | some l =>
+          intro hf
+          obtain ⟨⟨ι', ho, hc⟩, hr⟩ := hf
+          exact ⟨⟨ι', ⟨(ok_mono ho (Ctx.HomeIncl.le hi)).ty,
+            (ok_mono ho (Ctx.HomeIncl.le hi)).wit⟩,
+            CohL.congr (θ := (st.toSubst l).mono (Ctx.HomeIncl.le hi)) rfl rfl
+              (cohL_mono hc (Ctx.HomeIncl.le hi))⟩,
+            homesFitC_monoC G₀ H₂ (Ctx.HomeIncl.some_iff.mp hi).2.2 st.rest hr⟩
+termination_by structural G => G
+
+/-- Homes that fit, weakened along the target's inclusion, fit. -/
+theorem homesFit_mono {Γ : Ctx} {θ : Subst σ Δ} (hf : HomesFit Γ θ) (h : Δ.Le Δ') :
+    HomesFit Γ (θ.mono h) := by
+  intro hU
+  have hf' := hf hU
+  have hi := h.home hU
+  revert hf'
+  change (match Γ.home with | none => True | some G => HomesFitC G Δ.home (θ.home hU)) →
+    (match Γ.home with
+      | none => True
+      | some G => HomesFitC G Δ'.home (SubstStack.monoO Δ.home hi (θ.home hU)))
+  cases Γ.home with
+  | none => intro _; trivial
+  | some G =>
+      intro hf'
+      revert hi hf'
+      generalize θ.home hU = st
+      revert st
+      unfold Ctx.HomeRel
+      cases Δ.home with
+      | none => intro _ _ _; exact homesFitC_absent G _
+      | some H => intro st hi hf'; exact homesFitC_monoC G H hi st hf'
+
+theorem coh_mono {ι : VarSymb → VarSymb} {Γ : Ctx} {θ : Subst σ Δ} (hc : Coh ι Γ θ)
+    (h : Δ.Le Δ') : Coh ι Γ (θ.mono h) :=
+  ⟨cohL_mono hc.toCohL h, homesFit_mono hc.home h⟩
 
 theorem sim_box_mono {Γ : Ctx} (θ : Subst σ Δ) (h : Δ.Le Δ') :
     Sim Γ.boxIn (θ.box.mono h.boxIn) ((θ.mono h).box) := by

@@ -23736,6 +23736,26 @@ sequent-calculus rules, as LEM does; otherwise adjust ND if not too expensive.)*
 * *Not yet:* BF⇑ derived from (N) in Lean (paper: 3c); no other recursion over `Proof` needed a
   case (they dismiss by default while the gate is closed).
 
+**Clean-up: default homes (2026-11-28).**  The first `⇑` clean-up entry, done with the gate
+closed and every remaining dependence on `upOn_false` visible:
+* *Tactics:* `up_scope` dismisses `⇑` by scope only (`opt_off`, B off, or T or 4 on through
+  `ModalSys.upOn_absurd_T`/`_Four` and `assumption`: cheap, since `Proof.subst` is one large
+  definition); `up_off` is `up_scope` then `upOn_false`, so its remaining uses are the worklist.
+  `homes_fit` (no hygiene, so it names later lemmas at the use site): no home at the source or
+  the target (`homesFit_of_home_none`/`_target_none`, through `Ctx.Flat`, `ctxOfW_home`,
+  `ctxOfE_home`), the identity's homes (`homesFit_id`), or `up_scope`.
+* *Defaults:* `Subst.home` is the identity stack; `Coh.home` and `coh_of`'s `hhome` are
+  `homes_fit`.  `Ctx.Flat` now carries `home = none` (a flat context is a root context).
+* *Lemmas:* `homesFitC_id_incl`/`homesFit_of_le` (identity homes fit an included source),
+  `HomesFit.restrict` (`Coh.restrict`), `homesFitC_monoC`/`homesFit_mono` (`coh_mono`),
+  `HomesFit.of_home_eq`, `Ctx.inserts_home`, `cohL_mono`, `CohL.restrict`.
+* *Constructions given their homes:* `set`, `updWit`, `rootsRen` copy them; `toFree`, `extS`,
+  `addWS` weaken them; `single`, `idS` (`coh_idS_le`), GKN's `okCoh_id` fit by inclusion.  4's
+  and T's constructions dismiss by the flag their data carry (`Ctx.Shifts.hF`, `gabs`'s `hF`,
+  `Ctx.witT_spec`).  Item maps at arbitrary contexts take `hhome` as a defaulted hypothesis
+  (`coh_itemS*`, `coh_eS_kView`, `coh_eSW`, `coh_eSWA`, `coh_eSWR`, `coh_atItem`, `coh_renSW`).
+* *Left on `up_triv` (recorded in the clean-up list):* `gpairAbs`, `pairAtRootA`.
+
 **5. Decisions for the user.**
 * *(S1) Base*: extend `BArrow`'s chain with `◇⁰`'s witness entries (from `OG`/`OA`), or extend
   the `OG`/`OA` network with converse arrows.  Favoured: `BArrow`, since converse arrows and

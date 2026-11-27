@@ -352,9 +352,10 @@ theorem ok_itemS_kView [ModalSys.NoArrowWit] {Γ : Ctx} [Γ.Flat] {k : Option Va
     exact ⟨u, s, e⟩) fun _ y _ h => nomatch (kView_noWit _ k y).symm.trans h
 
 theorem coh_itemS_kView [ModalSys.NoArrowWit] {Γ : Ctx} [Γ.Flat] {k : Option VarSymb} {Δ : Ctx}
-    {f : VarSymb → VarSymb} (hf : ItemOk (Γ.kView k) Δ f) (hk : KindOk k := by kok) :
+    {f : VarSymb → VarSymb} (hf : ItemOk (Γ.kView k) Δ f) (hk : KindOk k := by kok)
+    (hhome : Subst.HomesFit (Γ.kView k) (itemS σ Δ f) := by homes_fit) :
     Subst.Coh (itemIdx f) (Γ.kView k) (itemS σ Δ f) :=
-  coh_itemS hf (fun _ _ _ hT => by
+  coh_itemS (hhome := hhome) hf (fun _ _ _ hT => by
     obtain ⟨u, s, e, hu, _⟩ := kView_item hT hk
     exact ⟨u, s, e, hu⟩) (fun _ y _ h => nomatch (kView_noWit _ k y).symm.trans h)
     (kView_noAt _ hk)
@@ -487,7 +488,8 @@ def gabs [ModalSys.NoArrowWit]
     (hF : ModalSys.Four = true) (k : Option VarSymb) (A : VarType) (Γ : Ctx) [Γ.Flat] (n : ℕ)
     (hk : KOld k n) (ψ : WFF σ ((Γ.insert (.free n) A).kView k) 0) : WFF σ (gabsCtx k A Γ) 1 :=
   WFF.subst (itemIdx (gabsF A n)) (itemS σ (gabsCtx k A Γ) (gabsF A n))
-    (ok_itemS_kView (itemOk_gabsF hF A Γ n hk)) (coh_itemS_kView (itemOk_gabsF hF A Γ n hk))
+    (ok_itemS_kView (itemOk_gabsF hF A Γ n hk)) (coh_itemS_kView (itemOk_gabsF hF A Γ n hk)
+      (hhome := fun hU => absurd hF (by rw [ModalSys.noFour_of_upOn hU]; decide)))
     Ctx.NoSlots.slots (gabsCtx_slots k A Γ) ψ
 
 /-! ## Instantiating the abstraction at the tuple -/
@@ -656,11 +658,12 @@ theorem eIdx_item (g : VarSymb → LEnt σ) {u : VarSymb} (hu : PPath u.path) {s
   rw [← VarSymb.eq_root_ext u]
 
 theorem coh_eS_kView [ModalSys.NoArrowWit] {Γ : Ctx} [Γ.Flat] {k : Option VarSymb} {Δ : Ctx}
-    {g : VarSymb → LEnt σ} (hg : EntOk (Γ.kView k) Δ g) (hk : KindOk k := by kok) :
+    {g : VarSymb → LEnt σ} (hg : EntOk (Γ.kView k) Δ g) (hk : KindOk k := by kok)
+    (hhome : Subst.HomesFit (Γ.kView k) (eS σ Δ g) := by homes_fit) :
     Subst.Coh (eIdx g) (Γ.kView k) (eS σ Δ g) := by
   have hw : ∀ y X, (Γ.kView k).wit y = some X → False :=
     fun y _ h => nomatch (kView_noWit _ k y).symm.trans h
-  refine Subst.coh_of (ok_eS_kView hg hk) ?_ (fun _ y X h => (hw y X h).elim)
+  refine Subst.coh_of (ok_eS_kView hg hk) (hhome := hhome) ?_ (fun _ y X h => (hw y X h).elim)
     (fun _ y X _ h => (hw y X h).elim) (fun _ y X _ h => (hw y X h).elim)
     (fun y X _ _ h => (kView_noAt _ hk y X h).elim) (fun y X _ _ h => (kView_noAt _ hk y X h).elim)
   intro v T hl hT p _
@@ -733,12 +736,15 @@ theorem subst_gext_gabs [ModalSys.NoArrowWit]
     (ψ : WFF σ ((Γs.insert (.free ns) A).kView k) 0) (hkk : KindOk k := by kok) :
     WFF.subst (eIdx (gextF f A ns nt))
         (eS σ (Γt.insert (.free nt) A.gc) (gextF f A ns nt))
-        (ok_eS_kView (itemOk_gextF hF hnt hk hf)) (coh_eS_kView (itemOk_gextF hF hnt hk hf))
+        (ok_eS_kView (itemOk_gextF hF hnt hk hf)) (coh_eS_kView (itemOk_gextF hF hnt hk hf)
+          (hhome := fun hU => absurd hF (by rw [ModalSys.noFour_of_upOn hU]; decide)))
         Ctx.NoSlots.slots Ctx.NoSlots.slots ψ =
       WFF.subst (VarSymb.slotToFree (eIdx f) 0 nt)
         ((eS σ Γt f).toFree 0 nt A.gc hnt.root)
         (Subst.ok_toFree (ok_eS_kView hf) A.gc _)
-        (Subst.coh_toFree (ok_eS_kView hf) (coh_eS_kView hf) Ctx.NoSlots.slots A.gc _)
+        (Subst.coh_toFree (ok_eS_kView hf) (coh_eS_kView hf
+          (hhome := fun hU => absurd hF (by rw [ModalSys.noFour_of_upOn hU]; decide)))
+          Ctx.NoSlots.slots A.gc _)
         (gabsCtx_slots k A Γs) Ctx.NoSlots.slots (gabs hF k A Γs ns hk ψ) := by
   refine (WFF.subst_comp _ _ _ _ _ _ _ _ _ _ _ _ ?_ ψ).symm
   refine Subst.sim_of (hwit := by kview_nowit) ?_

@@ -158,14 +158,69 @@ theorem Subst.Ok.restrict {σ : Signature} {Γ Γ' Δ : Ctx} {θ : Subst σ Δ} 
   ⟨fun v T hlp hv => hθ v T hlp (h v T hv),
     fun hO y X hy => hθ.wit hO y X (h.wit y X hy)⟩
 
-theorem Subst.Coh.restrict {σ : Signature} {ι : VarSymb → VarSymb} {Γ Γ' Δ : Ctx}
-    {θ : Subst σ Δ} (hc : Subst.Coh ι Γ' θ) (h : Γ.Le Γ') : Subst.Coh ι Γ θ where
-  toCohL := ⟨fun v T hv p _ => hc v T (h.ref hv) p (by up_free),
+theorem Subst.CohL.restrict {σ : Signature} {ι : VarSymb → VarSymb} {Γ Γ' Δ : Ctx}
+    {θ : Subst σ Δ} (hc : Subst.CohL ι Γ' θ) (h : Γ.Le Γ') : Subst.CohL ι Γ θ :=
+  ⟨fun v T hv p _ => hc.ty v T (h.ref hv) p (by up_free),
     fun hO y X hy p hp _ => hc.wit hO y X (h.wit y X hy) p hp (by up_free),
     fun hO y X z hy hyd hz => hc.opened hO y X z (h.wit y X hy) (h _ _ hyd) hz,
     fun hO y X z hy hyd hz => hc.openedTo hO y X z (h.wit y X hy) (h _ _ hyd) hz,
     fun y X z hy hyd hz => hc.openedT y X z (h.witT hy) (h _ _ hyd) hz,
     fun y X z hy hyd hz => hc.openedToT y X z (h.witT hy) (h _ _ hyd) hz⟩
+
+/-- ⭐**Homes that fit, fit included homes**: level by level, a level that fits a home fits a
+    smaller one (`Ok`, `CohL` restricted). -/
+theorem Subst.homesFitC_restrict {σ : Signature} : (G G' : Ctx) → Ctx.HomeIncl G (some G') →
+    {o : Option Ctx} → (st : SubstStack σ o) → Subst.HomesFitC G' o st → Subst.HomesFitC G o st
+  | G, _, _, none, _, _ => by rcases G with ⟨_, _, _, _, _ | _⟩ <;> trivial
+  | ⟨_, _, _, _, none⟩, ⟨_, _, _, _, none⟩, h, some ⟨_, _, _, _, _⟩, st, hf => by
+      revert hf
+      simp only [Subst.HomesFitC]
+      generalize st.top = t
+      cases t with
+      | none => exact fun _ => trivial
+      | some l =>
+          exact fun ⟨ι', ho, hc⟩ => ⟨ι', ho.restrict h.toLe, hc.restrict h.toLe⟩
+  | ⟨_, _, _, _, none⟩, ⟨_, _, _, _, some _⟩, h, some ⟨_, _, _, _, _⟩, st, hf => by
+      revert hf
+      simp only [Subst.HomesFitC]
+      generalize st.top = t
+      cases t with
+      | none => exact fun _ => trivial
+      | some l =>
+          exact fun ⟨⟨ι', ho, hc⟩, _⟩ => ⟨ι', ho.restrict h.toLe, hc.restrict h.toLe⟩
+  | ⟨_, _, _, _, some _⟩, ⟨_, _, _, _, none⟩, h, some _, _, _ =>
+      (Ctx.HomeIncl.none_false _ (Ctx.HomeIncl.some_iff.mp h).2.2).elim
+  | ⟨_, _, _, _, some G₀⟩, ⟨_, _, _, _, some G₀'⟩, h, some ⟨_, _, _, _, oH⟩, st, hf => by
+      have h₀ : Ctx.HomeIncl G₀ (some G₀') := (Ctx.HomeIncl.some_iff.mp h).2.2
+      revert hf
+      simp only [Subst.HomesFitC]
+      generalize st.top = t
+      cases t with
+      | none => exact fun _ => trivial
+      | some l =>
+          exact fun ⟨⟨ι', ho, hc⟩, hr⟩ => ⟨⟨ι', ho.restrict h.toLe, hc.restrict h.toLe⟩,
+            Subst.homesFitC_restrict G₀ G₀' h₀ _ hr⟩
+termination_by structural G => G
+
+/-- Homes that fit a source fit a smaller one. -/
+theorem Subst.HomesFit.restrict {σ : Signature} {Γ Γ' Δ : Ctx} {θ : Subst σ Δ}
+    (hf : Subst.HomesFit Γ' θ) (h : Γ.Le Γ') : Subst.HomesFit Γ θ := by
+  intro hU
+  have hr := h.home hU
+  have hf' := hf hU
+  unfold Ctx.HomeRel at hr
+  revert hr hf'
+  cases Γ.home with
+  | none => intro _ _; trivial
+  | some G =>
+      cases Γ'.home with
+      | none => intro hr; exact (Ctx.HomeIncl.none_false _ hr).elim
+      | some G' => intro hr hf'; exact Subst.homesFitC_restrict G G' hr _ hf'
+
+theorem Subst.Coh.restrict {σ : Signature} {ι : VarSymb → VarSymb} {Γ Γ' Δ : Ctx}
+    {θ : Subst σ Δ} (hc : Subst.Coh ι Γ' θ) (h : Γ.Le Γ') : Subst.Coh ι Γ θ where
+  toCohL := hc.toCohL.restrict h
+  home := hc.home.restrict h
 
 mutual
   theorem Func.subst_mono {σ : Signature} {ι : VarSymb → VarSymb} {Γ Γ' Δ : Ctx}

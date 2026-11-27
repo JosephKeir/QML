@@ -275,6 +275,122 @@ theorem at_single_of_rt_ne {r : Root} {e : SubE σ Δ} :
         change (if (VarSymb.step v s) = .root r then e else SubE.ren (.step v s)) = _
         exact if_neg (fun he => by cases he)
 
+/-- Every address to itself. -/
+def idRen (Δ : Ctx) : Subst σ Δ where
+  ty v := .ren v
+  wit y := .ren y
+  home _ := SubstStack.id σ Δ.home
+
+instance noOptVal_idRen (Δ : Ctx) : (idRen (σ := σ) Δ).NoOptVal := ⟨fun _ => Or.inl rfl⟩
+
+theorem at_idRen {Δ : Ctx} : ∀ v, (idRen (σ := σ) Δ).at v = .ren v
+  | .root _ => rfl
+  | .step v s => by
+      change (if s.isStruct then ((idRen (σ := σ) Δ).at v).proj s else SubE.ren (.step v s)) = _
+      rw [at_idRen v]
+      split_ifs <;> rfl
+
+theorem ok_idRen {Δ : Ctx} : Ok Δ (idRen (σ := σ) Δ) := by
+  refine ⟨fun v T hlp hv => ?_, fun _ _ _ hy => hy⟩
+  change Δ.ref v = some T
+  rw [Ctx.ref_nonproj Δ hlp]
+  exact hv
+
+theorem cohL_idRen {Δ : Ctx} : CohL id Δ (idRen (σ := σ) Δ) := by
+  refine ⟨fun v _ _ p _ => ?_, fun _ _ _ _ _ _ _ => rfl, fun _ y _ z _ _ hz => ?_,
+    fun _ y X z hy hyd hz _ => ?_, fun y _ z _ _ hz => ?_, fun y X z hy hyd hz => ?_⟩
+  · rw [at_idRen]
+    rfl
+  · have hz' : y = z := hz
+    subst hz'
+    rfl
+  · have hz' : y = z := hz
+    subst hz'
+    exact ⟨X, hy, hyd⟩
+  · rw [at_idRen] at hz ⊢
+    have hz' : y = z := hz
+    subst hz'
+    rfl
+  · rw [at_idRen] at hz
+    have hz' : y = z := hz
+    subst hz'
+    exact ⟨X, hy, hyd⟩
+
+
+/-- ⭐**The identity's homes fit**: every level is its home's identity. -/
+theorem homesFitC_id : (G : Ctx) → HomesFitC G (some G) (SubstStack.id σ (some G))
+  | ⟨_, _, _, _, none⟩ =>
+      ⟨id, ⟨ok_idRen.ty, ok_idRen.wit⟩, CohL.congr (θ := idRen _) rfl rfl cohL_idRen⟩
+  | ⟨_, _, _, _, some G₀⟩ =>
+      ⟨⟨id, ⟨ok_idRen.ty, ok_idRen.wit⟩, CohL.congr (θ := idRen _) rfl rfl cohL_idRen⟩,
+        homesFitC_id G₀⟩
+termination_by structural G => G
+
+/-- The identity of a level, restricted to a smaller context there. -/
+theorem ok_idRen_le {G H : Ctx} (hle : G.Le H) : Ok G (idRen (σ := σ) H) :=
+  ⟨fun v T hlp hv => (ok_idRen (Δ := H)).ty v T hlp (hle v T hv),
+    fun hO y X hy => (ok_idRen (Δ := H)).wit hO y X (hle.wit y X hy)⟩
+
+theorem cohL_idRen_le {G H : Ctx} (hle : G.Le H) : CohL id G (idRen (σ := σ) H) :=
+  have hc := cohL_idRen (σ := σ) (Δ := H)
+  ⟨fun v T hv p hp => hc.ty v T (hle.ref hv) p hp,
+    fun hO y X hy p hp hp' => hc.wit hO y X (hle.wit y X hy) p hp hp',
+    fun hO y X z hy hyd hz => hc.opened hO y X z (hle.wit y X hy) (hle _ _ hyd) hz,
+    fun hO y X z hy hyd hz => hc.openedTo hO y X z (hle.wit y X hy) (hle _ _ hyd) hz,
+    fun y X z hy hyd hz => hc.openedT y X z (hle.witT hy) (hle _ _ hyd) hz,
+    fun y X z hy hyd hz => hc.openedToT y X z (hle.witT hy) (hle _ _ hyd) hz⟩
+
+theorem _root_.V12M.Ctx.HomeIncl.toLe {G H : Ctx} (h : Ctx.HomeIncl G (some H)) : G.Le H :=
+  ⟨(Ctx.HomeIncl.some_iff.mp h).1, (Ctx.HomeIncl.some_iff.mp h).2.1,
+    fun _ => (Ctx.HomeIncl.some_iff.mp h).2.2⟩
+
+/-- ⭐**The identity's homes fit included homes**: level by level, the identity of the larger
+    home restricted to the smaller. -/
+theorem homesFitC_id_incl : (G : Ctx) → {o : Option Ctx} → Ctx.HomeIncl G o →
+    HomesFitC G o (SubstStack.id σ o)
+  | G, none, _ => by rcases G with ⟨_, _, _, _, _ | _⟩ <;> trivial
+  | ⟨_, _, _, _, none⟩, some ⟨_, _, _, _, none⟩, h =>
+      ⟨id, ⟨(ok_idRen_le h.toLe).ty, (ok_idRen_le h.toLe).wit⟩,
+        CohL.congr (θ := idRen _) rfl rfl (cohL_idRen_le h.toLe)⟩
+  | ⟨_, _, _, _, none⟩, some ⟨_, _, _, _, some _⟩, h =>
+      ⟨id, ⟨(ok_idRen_le h.toLe).ty, (ok_idRen_le h.toLe).wit⟩,
+        CohL.congr (θ := idRen _) rfl rfl (cohL_idRen_le h.toLe)⟩
+  | ⟨_, _, _, _, some _⟩, some ⟨_, _, _, _, none⟩, h =>
+      (Ctx.HomeIncl.none_false _ (Ctx.HomeIncl.some_iff.mp h).2.2).elim
+  | ⟨_, _, _, _, some G₀⟩, some ⟨_, _, _, _, some _⟩, h =>
+      ⟨⟨id, ⟨(ok_idRen_le h.toLe).ty, (ok_idRen_le h.toLe).wit⟩,
+        CohL.congr (θ := idRen _) rfl rfl (cohL_idRen_le h.toLe)⟩,
+        homesFitC_id_incl G₀ (Ctx.HomeIncl.some_iff.mp h).2.2⟩
+termination_by structural G => G
+
+/-- ⭐**The identity's homes fit a source included in the target** (`Ctx.Le`): what a
+    substitution into a weakening (`Subst.single`, …) has. -/
+theorem homesFit_of_le {Γ Δ : Ctx} {θ : Subst σ Δ} (hle : Γ.Le Δ)
+    (hθ : ∀ hU, HEq (θ.home hU) (SubstStack.id σ Δ.home)) : HomesFit Γ θ := by
+  intro hU
+  have hr := hle.home hU
+  have e := eq_of_heq (hθ hU)
+  rw [e]
+  unfold Ctx.HomeRel at hr
+  revert hr
+  cases Γ.home with
+  | none => intro _; trivial
+  | some G => intro hr; exact homesFitC_id_incl G hr
+
+theorem homesFit_id {Γ Δ : Ctx} {θ : Subst σ Δ} (hh : Δ.home = Γ.home)
+    (hθ : ∀ hU, HEq (θ.home hU) (SubstStack.id σ Γ.home)) : HomesFit Γ θ := by
+  intro hU
+  have h := hθ hU
+  revert h
+  generalize θ.home hU = st
+  revert st
+  rw [hh]
+  intro st h
+  cases eq_of_heq h
+  rcases Γ with ⟨_, _, _, _, _ | G⟩
+  · trivial
+  · exact homesFitC_id G
+
 theorem coh_single {Γ : Ctx} {r : Root} {T : VarType} {e : SubE σ Δ} (hr : Γ.RootFresh r)
     (hle : Γ.Le Δ) (he : e.OkRef T) : Coh (singleIdx r e) (Γ.insert r T) (single r e) := by
   have hT' : ∀ {y : VarSymb} {X : VarType}, (Γ.insert r T).witT y = some X →
@@ -289,7 +405,8 @@ theorem coh_single {Γ : Ctx} {r : Root} {T : VarType} {e : SubE σ Δ} (hr : Γ
       rw [h₀] at hyd'
       cases hyd'
     exact ⟨Ctx.witT_of_at hT hO hyd', hyd', hrt⟩
-  refine coh_of (ok_single hle he) ?_ ?_ ?_ ?_
+  refine coh_of (ok_single hle he)
+    (hhome := fun hU => homesFit_of_le (θ := single r e) hle (fun _ => HEq.rfl) hU) ?_ ?_ ?_ ?_
     (fun y X z hy hyd hz => by
       obtain ⟨-, -, hrt⟩ := hT' hy hyd
       rw [at_single_of_rt_ne hrt] at hz ⊢
@@ -492,71 +609,6 @@ end Subst
 namespace Subst
 
 variable {σ : Signature}
-
-/-- Every address to itself. -/
-def idRen (Δ : Ctx) : Subst σ Δ where
-  ty v := .ren v
-  wit y := .ren y
-  home _ := SubstStack.id σ Δ.home
-
-instance noOptVal_idRen (Δ : Ctx) : (idRen (σ := σ) Δ).NoOptVal := ⟨fun _ => Or.inl rfl⟩
-
-theorem at_idRen {Δ : Ctx} : ∀ v, (idRen (σ := σ) Δ).at v = .ren v
-  | .root _ => rfl
-  | .step v s => by
-      change (if s.isStruct then ((idRen (σ := σ) Δ).at v).proj s else SubE.ren (.step v s)) = _
-      rw [at_idRen v]
-      split_ifs <;> rfl
-
-theorem ok_idRen {Δ : Ctx} : Ok Δ (idRen (σ := σ) Δ) := by
-  refine ⟨fun v T hlp hv => ?_, fun _ _ _ hy => hy⟩
-  change Δ.ref v = some T
-  rw [Ctx.ref_nonproj Δ hlp]
-  exact hv
-
-theorem cohL_idRen {Δ : Ctx} : CohL id Δ (idRen (σ := σ) Δ) := by
-  refine ⟨fun v _ _ p _ => ?_, fun _ _ _ _ _ _ _ => rfl, fun _ y _ z _ _ hz => ?_,
-    fun _ y X z hy hyd hz _ => ?_, fun y _ z _ _ hz => ?_, fun y X z hy hyd hz => ?_⟩
-  · rw [at_idRen]
-    rfl
-  · have hz' : y = z := hz
-    subst hz'
-    rfl
-  · have hz' : y = z := hz
-    subst hz'
-    exact ⟨X, hy, hyd⟩
-  · rw [at_idRen] at hz ⊢
-    have hz' : y = z := hz
-    subst hz'
-    rfl
-  · rw [at_idRen] at hz
-    have hz' : y = z := hz
-    subst hz'
-    exact ⟨X, hy, hyd⟩
-
-
-/-- ⭐**The identity's homes fit**: every level is its home's identity. -/
-theorem homesFitC_id : (G : Ctx) → HomesFitC G (some G) (SubstStack.id σ (some G))
-  | ⟨_, _, _, _, none⟩ =>
-      ⟨id, ⟨ok_idRen.ty, ok_idRen.wit⟩, CohL.congr (θ := idRen _) rfl rfl cohL_idRen⟩
-  | ⟨_, _, _, _, some G₀⟩ =>
-      ⟨⟨id, ⟨ok_idRen.ty, ok_idRen.wit⟩, CohL.congr (θ := idRen _) rfl rfl cohL_idRen⟩,
-        homesFitC_id G₀⟩
-termination_by structural G => G
-
-theorem homesFit_id {Γ Δ : Ctx} {θ : Subst σ Δ} (hh : Δ.home = Γ.home)
-    (hθ : ∀ hU, HEq (θ.home hU) (SubstStack.id σ Γ.home)) : HomesFit Γ θ := by
-  intro hU
-  have h := hθ hU
-  revert h
-  generalize θ.home hU = st
-  revert st
-  rw [hh]
-  intro st h
-  cases eq_of_heq h
-  rcases Γ with ⟨_, _, _, _, _ | G⟩
-  · trivial
-  · exact homesFitC_id G
 
 theorem coh_idRen {Δ : Ctx} : Coh id Δ (idRen (σ := σ) Δ) :=
   ⟨cohL_idRen, homesFit_id rfl fun _ => HEq.rfl⟩

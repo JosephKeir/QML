@@ -89,9 +89,10 @@ theorem ok_eSWA {Γ : Ctx} [Γ.Flat] {n : ℕ} {A : VarType} {Δ : Ctx} {g : Var
       exact hw y X (Ctx.boxIn_wit.mpr ⟨hO, hk, hr⟩)
 
 theorem coh_eSWA {Γ : Ctx} [Γ.Flat] {n : ℕ} {A : VarType} {Δ : Ctx} {g : VarSymb → LEnt σ}
-    {fw : VarSymb → ℕ} (hg : EntOk (Γ.insert (.free n) A).boxIn Δ g) (hw : WitOkE Γ Δ fw) :
+    {fw : VarSymb → ℕ} (hg : EntOk (Γ.insert (.free n) A).boxIn Δ g) (hw : WitOkE Γ Δ fw)
+    (hhome : Subst.HomesFit (Γ.insert (.free n) A).boxIn (eSWA σ Δ g fw n) := by homes_fit) :
     Subst.Coh (eIdxW g fw) (Γ.insert (.free n) A).boxIn (eSWA σ Δ g fw n) := by
-  refine Subst.coh_of (ok_eSWA hg hw) ?_ ?_ (fun _ y X _ _ hyd _ => ?_)
+  refine Subst.coh_of (ok_eSWA hg hw) (hhome := hhome) ?_ ?_ (fun _ y X _ _ hyd _ => ?_)
     (fun _ y X _ _ hyd _ _ => ?_) (fun y X _ _ hyd _ => ?_) (fun y X _ _ hyd _ => ?_)
   · intro v T hl hT p _
     obtain ⟨u, s, rfl, hu, -⟩ := boxIn_item hT

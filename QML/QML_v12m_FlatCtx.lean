@@ -57,10 +57,12 @@ def Ctx.upTo (Γ : Ctx) (k : ℕ) : Ctx where
     rw [VarSymb.refAll_congr_rt y (g := Γ.ty) fun v hv => by rw [if_pos (by rw [hv]; exact hb)]]
     exact Γ.at_coh y T h
 
-/-- A **flat** context: declarations and witnesses at free roots only. -/
+/-- A **flat** context: declarations and witnesses at free roots only, and no home (a root
+    context: `⇑` reads nothing above it, docs §12.65). -/
 class Ctx.Flat (Γ : Ctx) : Prop where
   ty : ∀ v T, Γ v = some T → ∃ r, v = .root (.free r)
   wit : ∀ y X, Γ.wit y = some X → ∃ r, y = .root (.free r)
+  home : Γ.home = none
 
 /-- A flat context has no slots. -/
 instance (priority := low) Ctx.Flat.noSlots {Γ : Ctx} [hf : Γ.Flat] : Γ.NoSlots := by
@@ -79,7 +81,7 @@ instance (priority := low) Ctx.Flat.noSlots {Γ : Ctx} [hf : Γ.Flat] : Γ.NoSlo
 /-- Declaring a free root keeps a context flat. -/
 instance Ctx.Flat.insertFree {Γ : Ctx} [hf : Γ.Flat] (n : ℕ) (A : VarType) :
     (Γ.insert (.free n) A).Flat := by
-  refine ⟨fun v T h => ?_, hf.wit⟩
+  refine ⟨fun v T h => ?_, hf.wit, hf.home⟩
   change (if v = .root (.free n) then some A else if v.atBelow (.free n) then none else Γ v) =
     some T at h
   split_ifs at h with h₁
@@ -89,7 +91,7 @@ instance Ctx.Flat.insertFree {Γ : Ctx} [hf : Γ.Flat] (n : ℕ) (A : VarType) :
 /-- Making a free root a witness keeps a context flat. -/
 instance Ctx.Flat.addWit {Γ : Ctx} [hf : Γ.Flat] (n : ℕ) (X : VarType) :
     (Γ.addWit n X).Flat := by
-  refine ⟨hf.ty, fun y Y h => ?_⟩
+  refine ⟨hf.ty, fun y Y h => ?_, hf.home⟩
   rcases Ctx.addWit_wit h with h | ⟨rfl, -⟩
   · exact hf.wit _ _ h
   · exact ⟨n, rfl⟩

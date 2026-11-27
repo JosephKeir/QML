@@ -306,10 +306,12 @@ theorem boxView_noWit [ModalSys.NoArrowWit]
 
 /-- The renaming of a level-free prefix in a `□` view is coherent with itself as index map. -/
 theorem coh_atItem [ModalSys.NoArrowWit] {Γ Γ' : Ctx} {a b : VarSymb} (ha : a.hasLvl = false)
-    (hf : ItemOk Γ.boxIn Γ'.boxIn (atItem (VarSymb.rePre a b))) :
+    (hf : ItemOk Γ.boxIn Γ'.boxIn (atItem (VarSymb.rePre a b)))
+    (hhome : Subst.HomesFit Γ.boxIn (itemS σ Γ'.boxIn (atItem (VarSymb.rePre a b))) := by
+      homes_fit) :
     Subst.Coh (VarSymb.rePre a b) Γ.boxIn (itemS σ Γ'.boxIn (atItem (VarSymb.rePre a b))) := by
   refine Subst.coh_of (ok_itemS hf (fun v T _ hv => (boxView_item hv).imp fun u h =>
-      h.imp fun s h => h.1) (boxView_noWit Γ)) ?_
+      h.imp fun s h => h.1) (boxView_noWit Γ)) (hhome := hhome) ?_
     (fun hO y X h => (boxView_noWit Γ hO y X h).elim)
     (fun hO y X _ h => (boxView_noWit Γ hO y X h).elim)
     (fun hO y X _ h => (boxView_noWit Γ hO y X h).elim)
@@ -357,9 +359,11 @@ noncomputable def pairAtRoot [ModalSys.NoArrowWit]
   hθ := ok_itemS (fun _ _ _ hv => boxView_ref (atRoot_ref hy hc hpre) hv)
     (fun v T _ hv => (boxView_item hv).imp fun u h => h.imp fun s h => h.1) (boxView_noWit _)
   hc := coh_atItem hk (fun _ _ _ hv => boxView_ref (atRoot_ref hy hc hpre) hv)
+    (fun hU => absurd (Ctx.witT_spec hy).1 (by rw [ModalSys.noT_of_upOn hU]; decide))
   hθ' := ok_itemS (fun _ _ _ hv => boxView_ref (atRoot_ref' hy hc hpre) hv)
     (fun v T _ hv => (boxView_item hv).imp fun u h => h.imp fun s h => h.1) (boxView_noWit _)
   hc' := coh_atItem rfl (fun _ _ _ hv => boxView_ref (atRoot_ref' hy hc hpre) hv)
+    (fun hU => absurd (Ctx.witT_spec hy).1 (by rw [ModalSys.noT_of_upOn hU]; decide))
   hθ₃ := Subst.ok_idS
   hc₃ := Subst.coh_idS
   sim := by

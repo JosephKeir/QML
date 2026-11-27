@@ -70,6 +70,7 @@ theorem coh_atShift {Γ Γ' : Ctx} (C : Ctx.Shifts 0 Γ Γ') {Ψ : Subst σ Δ}
     (fun hO y X h => (hw hO y X h).elim) (fun hO y X _ h => (hw hO y X h).elim)
     (fun hO y X _ h => (hw hO y X h).elim) (fun y X _ _ h => (hat y X h).elim)
     (fun y X _ _ h => (hat y X h).elim)
+    (fun hU => absurd C.hF (by rw [ModalSys.noFour_of_upOn hU]; decide))
   change (Ψ.at (v.shift 0)).idxAlong p = _
   rw [hc _ _ (C v T ((Ctx.ref_nonproj Γ hlp).trans hv)) p
       (by up_free), VarSymb.ext_path, Step.levels_append,

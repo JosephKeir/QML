@@ -192,15 +192,15 @@ theorem coh_under_occ
     have hyd' := Ctx.insert_ne_some hyd (fun he => by cases he)
     have hr := hrt (.step y .at) X hyd' (fun he => by cases he)
     exact ⟨Ctx.witT_of_at hT hO hyd', hyd', hr⟩
-  refine coh_of (ok_under hθ T h) ?_ ?_ ?_ ?_
+  refine coh_of (ok_under hθ T h) (hhome := fun hU => hc.home hU) ?_ ?_ ?_ ?_
     (fun y X z hy hyd hz => by
       obtain ⟨hy', hyd', hrt'⟩ := hT' hy hyd
-      exact openedT_of_mono (Ctx.le_insert h T) hc hy' hyd' (at_under_ne θ T h hrt')
+      exact openedT_of_mono (Ctx.le_insert h T) hc.toCohL hy' hyd' (at_under_ne θ T h hrt')
         (if_neg (t := SubE.ren (.root (.bnd d')))
           (show VarSymb.step y .at ≠ .root (.bnd d) from fun he => by cases he)) hz)
     (fun y X z hy hyd hz => by
       obtain ⟨hy', hyd', hrt'⟩ := hT' hy hyd
-      exact openedToT_of_mono (Ctx.le_insert h T) hc hy' hyd' (at_under_ne θ T h hrt') hz)
+      exact openedToT_of_mono (Ctx.le_insert h T) hc.toCohL hy' hyd' (at_under_ne θ T h hrt') hz)
   rotate_left
   · intro hO y X hy p hp _
     change Γ.wit y = some X at hy

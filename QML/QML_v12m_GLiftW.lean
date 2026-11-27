@@ -181,9 +181,10 @@ theorem ok_eSWR {Γ : Ctx} [Γ.Flat] {n : ℕ} {A : VarType} {Δ : Ctx} {g : Var
 
 theorem coh_eSWR {Γ : Ctx} [Γ.Flat] {n : ℕ} {A : VarType} {Δ : Ctx} {g : VarSymb → LEnt σ}
     {w : VarSymb → VarSymb} (hg : EntOk (Γ.insert (.free n) A).boxIn Δ g)
-    (hw : ∀ y X, Γ.boxIn.wit y = some X → Δ.wit (w y) = some X) :
+    (hw : ∀ y X, Γ.boxIn.wit y = some X → Δ.wit (w y) = some X)
+    (hhome : Subst.HomesFit (Γ.insert (.free n) A).boxIn (eSWR σ Δ g w n) := by homes_fit) :
     Subst.Coh (eIdxR g w) (Γ.insert (.free n) A).boxIn (eSWR σ Δ g w n) := by
-  refine Subst.coh_of (ok_eSWR hg hw) ?_ ?_ (fun _ y X _ _ hyd _ => ?_)
+  refine Subst.coh_of (ok_eSWR hg hw) (hhome := hhome) ?_ ?_ (fun _ y X _ _ hyd _ => ?_)
     (fun _ y X _ _ hyd _ _ => ?_) (fun y X _ _ hyd _ => ?_) (fun y X _ _ hyd _ => ?_)
   · intro v T hl hT p _
     obtain ⟨u, s, rfl, hu, -⟩ := boxIn_item hT

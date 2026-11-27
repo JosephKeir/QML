@@ -83,19 +83,22 @@ with `⇑`/B, §12.61-12.62), K5/KD5 and the single-lift flags (`docs/claude-mem
   `SimHomes` as a trailing hypothesis, defaulted by `up_triv` (so by `upOn_false`); inside, they
   thread real proofs (`simHomes_box`/`_dia`/`_up`, `simHomes_box_comp`/`_dia_comp`/`_up_comp`).
   When `upOn_false` goes, callers at contexts with homes pass real ones.
-* **Substitutions with the default home** (§12.67 3g part 6): about 50 `Subst` constructions
-  (`set`, `toFree`, `realise`, the `Opt`-off B and canonical-model ones: `absS`, `packS`, `pullS`,
-  `eS`, …) omit `home`, whose default holds only by `upOn_false`.  Each needs a real home (the
-  identity stack where source and target share their home, as `idRen`) before `⇑` is admitted
-  in its files.  `Subst.idS` and `Subst.mono` come first (stage 3, weakening).
-* **Home clauses still defaulted in the weakening layer** (§12.67 3g part 7): `coh_mono` and
-  `coh_idS_le` take `HomesFit` by `up_triv`; `WFF.subst_id`'s cases other than `⇑` pass
+* ~~**Substitutions with the default home**~~ *(done 2026-11-28, §12.68 "Clean-up: default
+  homes")*: `Subst.home` defaults to the identity stack, `Coh.home` to `homes_fit` (no
+  `upOn_false`); operations within a level copy their substitution's homes (`set`, `updWit`,
+  `rootsRen`) or weaken them (`toFree`, `extS`, `addWS`).  **Left on `up_triv`, recorded:**
+  `gpairAbs` (GLoopStep, 5's loop: the item map packs the new variable into a slot, so no home
+  level fits; 5 is outside `⇑`) and `pairAtRootA`'s two `coh_renSW` (FlatOpenA: the homes are the
+  same renaming one level out; needed when B with `◇⁰` flattens presented contexts, stage 4).
+* **Home clauses still defaulted in the weakening layer** (§12.67 3g part 7): ~~`coh_mono` and
+  `coh_idS_le` take `HomesFit` by `up_triv`~~ (done: `homesFit_mono`, `homesFit_of_le`);
+  `WFF.subst_id`'s cases other than `⇑` pass
   `SimHomes` by default.  `WFF.subst_id` and `WFF.subst_ren` take `_hTF`/`_hr` by `up_triv`;
   when `upOn_false` goes, callers pass real ones (`Proof.mono`: the identity renaming).
 * **Found at step 4-0** (§12.68, "4-0, first attempt"): `SubstF`'s low-priority instances
   `Ctx.HomeSlotsI.off`, `Ctx.UpFreshI.off` hold only by `upOn_false` (real instances, or a scope
-  class, where `WFF.subst` is used at abstract contexts); `coh_single`'s home clause (identity
-  homes for `Subst.single`, which `all_elim` uses); `ReadsNamesD` needs `noUp` as `ReadsNames`
+  class, where `WFF.subst` is used at abstract contexts); ~~`coh_single`'s home clause~~ (done:
+  `homesFit_of_le`); `ReadsNamesD` needs `noUp` as `ReadsNames`
   has; the `◇⁰` models without B (`frameO`, `ogframe`, `oaframe`) need a B-off scope for `conv`.
 * **The public `soundness` wrapper** (§12.66 stage 2c).  It dismisses `soundness_up`'s hypothesis
   on homes (`HomesNPL`, `StackOT`) by `up_triv`.  When B with `Opt` is admitted, callers at

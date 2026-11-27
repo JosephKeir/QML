@@ -468,9 +468,10 @@ theorem glex [ModalSys.NoArrowWit] (hM₀ : Theory.IsMCS M₀) (s : GW hF M₀) 
   have hag := glimit_child_ag hM₀ hsuf (t := t) hlive hkind hfcl hfmap
   have hE := entOk_ofRen (σ := σ)
     (itemOk_gchild hF ((gnet hF M₀ m).st s.1).l (kContent_none _ .VTypeOne))
-  have e := glimit_child_eq (l := glat s i) (k := none) (ctxOfE_le_of_suffix hg.suf)
+  have e := glimit_child_eq (hF := hF) (l := glat s i) (k := none) (ctxOfE_le_of_suffix hg.suf)
     ((ctxOfE_le_of_suffix hsuf).kView none) hE (gentOk_box hM₀ h i) hag ψ.neg
-    (ok_eS_kView hE) (coh_eS_kView hE)
+    (ok_eS_kView hE) (coh_eS_kView hE
+      (hhome := fun hU => absurd hF (by rw [ModalSys.noFour_of_upOn hU]; decide)))
   convert hm using 1
   exact e.symm
 
@@ -527,7 +528,8 @@ theorem glexW (hM₀ : Theory.IsMCS M₀) (s : GW hF M₀) (i : ℕ)
       birthWit ((gnet hF M₀ m).st s.1).l y = fwitL hF M₀ t.1 y := fun y X hy => by
     rw [fwitL_eq hM₀ hlive (X := X) (by
       rw [hfcl]; exact (ctxOfE_le_of_suffix hsuf).boxIn.wit y X hy), hfwit]
-  have e := glimit_child_eqW (ctxOfE_le_of_suffix hg.suf) (ctxOfE_le_of_suffix hsuf).boxIn
+  have e := glimit_child_eqW (hF := hF) (ctxOfE_le_of_suffix hg.suf)
+    (ctxOfE_le_of_suffix hsuf).boxIn
     (entOk_ofRen (itemOk_gchild hF ((gnet hF M₀ m).st s.1).l (kContent_none _ .VTypeOne)))
     (witOkE_birth _ .VTypeOne) (gentOk_box hM₀ h i) (gwitOk hM₀ h hlkd i)
     (fun v T hv => hag v T hv) haw ψ.neg
@@ -582,9 +584,10 @@ theorem glexX [ModalSys.NoArrowWit]
   have hm := hg.sub _ hmem
   have hag := glimit_child_ag hM₀ hsuf (t := t) hlive hkind hfcl hfmap
   have hE := entOk_ofRen (σ := σ) (itemOk_gchild hF ((gnet hF M₀ m).st s.1).l hk)
-  have e := glimit_child_eq (l := glat s i) (k := some x) (ctxOfE_le_of_suffix hg.suf)
+  have e := glimit_child_eq (hF := hF) (l := glat s i) (k := some x) (ctxOfE_le_of_suffix hg.suf)
     ((ctxOfE_le_of_suffix hsuf).kView _) hE (hlkd ▸ gentOk hM₀ h i) hag ψ
-    (ok_eS_kView hE) (coh_eS_kView hE)
+    (ok_eS_kView hE) (coh_eS_kView hE
+      (hhome := fun hU => absurd hF (by rw [ModalSys.noFour_of_upOn hU]; decide)))
   convert hm using 1
   exact e.symm
 

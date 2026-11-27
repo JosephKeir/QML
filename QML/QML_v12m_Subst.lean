@@ -833,10 +833,10 @@ structure Subst (σ : Signature) (Δ : Ctx) where
   ty : VarSymb → SubE σ Δ
   wit : VarSymb → WitE σ Δ := fun _ => .hide
   /-- ⭐`⇑`'s **homes** (docs §12.65): the substitutions at the target's homes, set by `box` and
-      `dia` and copied by every other operation.  Only with `⇑` in force (`ModalSys.upOn`);
-      dismissed by default while it is off (`up_off`). -/
-  home : ModalSys.upOn = true → SubstStack σ Δ.home := by
-    intro hU; up_off hU
+      `dia` and copied by every other operation.  Only with `⇑` in force (`ModalSys.upOn`).  By
+      default the identity's (`SubstStack.id`): right for a substitution within one level, whose
+      source and target share their home (docs §12.68, clean-up). -/
+  home : ModalSys.upOn = true → SubstStack σ Δ.home := fun _ => SubstStack.id σ Δ.home
 
 theorem Subst.ext' {σ : Signature} {Δ : Ctx} {θ θ' : Subst σ Δ} (hty : ∀ v, θ.ty v = θ'.ty v)
     (hwit : ∀ y, θ.wit y = θ'.wit y)
@@ -853,9 +853,9 @@ theorem Subst.ext' {σ : Signature} {Δ : Ctx} {θ θ' : Subst σ Δ} (hty : ∀
 instance {σ : Signature} {Δ : Ctx} : CoeFun (Subst σ Δ) (fun _ => VarSymb → SubE σ Δ) :=
   ⟨Subst.ty⟩
 
-/-- A substitution written as a function: no witness has an image, and no home is reached. -/
+/-- A substitution written as a function: no witness has an image, and the identity's homes. -/
 instance {σ : Signature} {Δ : Ctx} : Coe (VarSymb → SubE σ Δ) (Subst σ Δ) :=
-  ⟨fun f => { ty := f, home := fun _ => SubstStack.absent σ _ }⟩
+  ⟨fun f => { ty := f }⟩
 
 namespace Subst
 
@@ -1059,10 +1059,57 @@ def HomesFit (Γ : Ctx) (θ : Subst σ Δ) : Prop :=
     | none => True
     | some G => HomesFitC G Δ.home (θ.home hU)
 
+/-- A source with no home asks nothing of the homes. -/
+theorem homesFit_of_home_none {Γ : Ctx} {θ : Subst σ Δ} (h : Γ.home = none) : HomesFit Γ θ := by
+  intro hU
+  split
+  · trivial
+  · rename_i G hG
+    rw [h] at hG
+    cases hG
+
+/-- A target with no home asks nothing of the homes either: the source's homes map nowhere. -/
+theorem homesFit_of_target_none {Γ : Ctx} {θ : Subst σ Δ} (h : Δ.home = none) :
+    HomesFit Γ θ := by
+  intro hU
+  split
+  · trivial
+  · rename_i G _
+    generalize θ.home hU = st
+    revert st
+    rw [h]
+    intro _
+    rcases G with ⟨_, _, _, _, _ | _⟩ <;> trivial
+
+/-- Homes that fit carry over to a source with the same home and a substitution with the same
+    homes. -/
+theorem HomesFit.of_home_eq {Γ Γ' : Ctx} {θ θ' : Subst σ Δ} (hf : HomesFit Γ θ)
+    (h : Γ'.home = Γ.home) (hθ : ∀ hU, θ'.home hU = θ.home hU) : HomesFit Γ' θ' := by
+  intro hU
+  have := hf hU
+  revert this
+  rw [hθ hU, h]
+  exact id
+
+set_option hygiene false in
+/-- The homes fit by default: the source has no home, or the identity's, where source and
+    target share their home (`Subst.homesFit_id`, named at the use site, hence no hygiene), or
+    `⇑` off by scope (`up_scope`). -/
+macro "homes_fit" : tactic => `(tactic| first
+  | (intro _; exact trivial)
+  | exact V12M.Subst.homesFit_of_home_none (V12M.BArrow.ctxOfW_home _ _)
+  | exact V12M.Subst.homesFit_of_home_none (V12M.BArrow.ctxOfE_home _)
+  | exact V12M.Subst.homesFit_of_target_none (V12M.BArrow.ctxOfW_home _ _)
+  | exact V12M.Subst.homesFit_of_target_none (V12M.BArrow.ctxOfE_home _)
+  | exact V12M.Subst.homesFit_of_home_none V12M.Ctx.Flat.home
+  | exact V12M.Subst.homesFit_of_target_none V12M.Ctx.Flat.home
+  | exact V12M.Subst.homesFit_id rfl (fun _ => HEq.rfl)
+  | (intro hU; up_scope hU))
+
 /-- ⭐**Coherence**: at the substitution's own level (`CohL`) and, with `⇑` in force, at its
-    homes (`HomesFit`, dismissed by default while `⇑` is off). -/
+    homes (`HomesFit`; by default the identity's, `homes_fit`). -/
 structure Coh (ι : VarSymb → VarSymb) (Γ : Ctx) (θ : Subst σ Δ) : Prop extends CohL ι Γ θ where
-  home : HomesFit Γ θ := by up_triv
+  home : HomesFit Γ θ := by homes_fit
 
 instance {ι : VarSymb → VarSymb} {Γ : Ctx} {θ : Subst σ Δ} :
     CoeFun (Coh ι Γ θ) (fun _ => ∀ v T, Γ.ref v = some T → ∀ p, Step.UpFree p →
@@ -1196,14 +1243,14 @@ theorem coh_of {ι : VarSymb → VarSymb} {Γ : Ctx} {θ : Subst σ Δ} (hθ : O
     (hopenToT : ∀ y X z, Γ.witT y = some X → Γ (.step y .at) = some X →
       (θ.at y).idxAlong [] = z → ∃ Z, Δ.witT z = some Z ∧ Δ (.step z .at) = some Z := by
       witT_triv)
-    (hhome : HomesFit Γ θ := by up_triv) :
+    (hhome : HomesFit Γ θ := by homes_fit) :
     Coh ι Γ θ :=
   ⟨cohL_of hθ hvis hwit hopen hopenTo hopenT hopenToT, hhome⟩
 
 /-- An opened identity content of the source, for a substitution that weakens `θ` at the
     possible object and at its content. -/
 theorem openedT_of_mono {ι : VarSymb → VarSymb} {Γ : Ctx} {θ : Subst σ Δ} {Δ' : Ctx}
-    {θ' : Subst σ Δ'} (hle : Δ.Le Δ') (hc : Coh ι Γ θ) {y z : VarSymb} {X : VarType}
+    {θ' : Subst σ Δ'} (hle : Δ.Le Δ') (hc : CohL ι Γ θ) {y z : VarSymb} {X : VarType}
     (hwT : Γ.witT y = some X) (hyd : Γ (.step y .at) = some X)
     (hat : θ'.at y = (θ.at y).mono hle) (hent : θ' (.step y .at) = (θ (.step y .at)).mono hle)
     (hz : (θ'.at y).idxAlong [] = z) :
@@ -1214,7 +1261,7 @@ theorem openedT_of_mono {ι : VarSymb → VarSymb} {Γ : Ctx} {θ : Subst σ Δ}
   simp only [SubE.mono_mono]
 
 theorem openedToT_of_mono {ι : VarSymb → VarSymb} {Γ : Ctx} {θ : Subst σ Δ} {Δ' : Ctx}
-    {θ' : Subst σ Δ'} (hle : Δ.Le Δ') (hc : Coh ι Γ θ) {y z : VarSymb} {X : VarType}
+    {θ' : Subst σ Δ'} (hle : Δ.Le Δ') (hc : CohL ι Γ θ) {y z : VarSymb} {X : VarType}
     (hwT : Γ.witT y = some X) (hyd : Γ (.step y .at) = some X)
     (hat : θ'.at y = (θ.at y).mono hle) (hz : (θ'.at y).idxAlong [] = z) :
     ∃ Z, Δ'.witT z = some Z ∧ Δ' (.step z .at) = some Z := by
@@ -1538,12 +1585,12 @@ theorem coh_under {ι : VarSymb → VarSymb} {Γ : Ctx} {θ : Subst σ Δ} (hθ 
   refine coh_of (ok_under hθ T h) (hhome := hc.home) ?_ ?_ ?_ ?_
     (fun y X z hy hyd hz => by
       obtain ⟨hy', hyd', hrt⟩ := hT' hy hyd
-      exact openedT_of_mono (Ctx.le_insert h T) hc hy' hyd' (at_under_ne θ T h hrt)
+      exact openedT_of_mono (Ctx.le_insert h T) hc.toCohL hy' hyd' (at_under_ne θ T h hrt)
         (if_neg (t := SubE.ren (.root (.bnd d')))
           (show VarSymb.step y .at ≠ .root (.bnd d) from fun he => by cases he)) hz)
     (fun y X z hy hyd hz => by
       obtain ⟨hy', hyd', hrt⟩ := hT' hy hyd
-      exact openedToT_of_mono (Ctx.le_insert h T) hc hy' hyd' (at_under_ne θ T h hrt) hz)
+      exact openedToT_of_mono (Ctx.le_insert h T) hc.toCohL hy' hyd' (at_under_ne θ T h hrt) hz)
   rotate_left
   · intro hO y X hy p hp _
     have hrt : y.rt ≠ .bnd d := fun he => by
@@ -1646,14 +1693,14 @@ theorem coh_optIn {ι : VarSymb → VarSymb} {Γ : Ctx} {θ : Subst σ Δ} (hθ 
       have hne : VarSymb.step y' .at ≠ .step y .dia := fun he => by cases he
       rw [Ctx.optIn_ne hne] at hyd
       have hw' := Ctx.witT_of_at hT hO' hyd
-      exact openedT_of_mono (Ctx.le_optIn Δ _) hc hw' hyd
+      exact openedT_of_mono (Ctx.le_optIn Δ _) hc.toCohL hw' hyd
         (at_optIn_of hc hO hy hw _ _ (Ctx.witT_spec hw').2.2) (optIn_ne θ _ hne) hz)
     (fun y' X' z' hy' hyd hz => by
       obtain ⟨hT, hO', -⟩ := Ctx.witT_spec hy'
       have hne : VarSymb.step y' .at ≠ .step y .dia := fun he => by cases he
       rw [Ctx.optIn_ne hne] at hyd
       have hw' := Ctx.witT_of_at hT hO' hyd
-      exact openedToT_of_mono (Ctx.le_optIn Δ _) hc hw' hyd
+      exact openedToT_of_mono (Ctx.le_optIn Δ _) hc.toCohL hw' hyd
         (at_optIn_of hc hO hy hw _ _ (Ctx.witT_spec hw').2.2) hz)
   · intro v T hlp hv p _
     by_cases hc' : v = .step y .dia
@@ -1917,7 +1964,7 @@ theorem coh_optInT {ι : VarSymb → VarSymb} {Γ : Ctx} {θ : Subst σ Δ} (hθ
         have hne : VarSymb.step y' .at ≠ .step y .at := fun he => hc' (by cases he; rfl)
         rw [Ctx.optInT_ne hne] at hyd
         have hw' := Ctx.witT_of_at hT' hO' hyd
-        exact openedT_of_mono (Ctx.le_optInT Δ _) hc hw' hyd
+        exact openedT_of_mono (Ctx.le_optInT Δ _) hc.toCohL hw' hyd
           (at_optInT_of hc hy hw _ _ (Ctx.witT_spec hw').2.2) (optInT_ne θ _ hne) hz)
     (fun y' X' z' hy' hyd hz => by
       by_cases hc' : y' = y
@@ -1931,7 +1978,7 @@ theorem coh_optInT {ι : VarSymb → VarSymb} {Γ : Ctx} {θ : Subst σ Δ} (hθ
         have hne : VarSymb.step y' .at ≠ .step y .at := fun he => hc' (by cases he; rfl)
         rw [Ctx.optInT_ne hne] at hyd
         have hw' := Ctx.witT_of_at hT' hO' hyd
-        exact openedToT_of_mono (Ctx.le_optInT Δ _) hc hw' hyd
+        exact openedToT_of_mono (Ctx.le_optInT Δ _) hc.toCohL hw' hyd
           (at_optInT_of hc hy hw _ _ (Ctx.witT_spec hw').2.2) hz)
   · intro v T hlp hv p _
     by_cases hc' : v = .step y .at

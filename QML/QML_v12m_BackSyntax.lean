@@ -29,6 +29,7 @@ variable {σ : Signature} {Δ : Ctx}
 def set (θ : Subst σ Δ) (r : Root) (e : SubE σ Δ) : Subst σ Δ where
   ty v := if v = .root r then e else θ v
   wit := θ.wit
+  home := θ.home
 
 instance noOptVal_set (θ : Subst σ Δ) [hθ : θ.NoOptVal] (r : Root) (e : SubE σ Δ) :
     (θ.set r e).NoOptVal := ⟨hθ.noOpt⟩
@@ -84,7 +85,7 @@ theorem coh_set {ι : VarSymb → VarSymb} {Γ : Ctx} {θ : Subst σ Δ} (hθ : 
       rw [h₀] at hyd'
       cases hyd'
     exact ⟨Ctx.witT_of_at hT hO hyd', hyd', hrt⟩
-  refine coh_of (ok_set hθ he) ?_ ?_ ?_ ?_
+  refine coh_of (ok_set hθ he) (hhome := fun hU => hc.home hU) ?_ ?_ ?_ ?_
     (fun y X z hy hyd hz => by
       obtain ⟨hy', hyd', hrt⟩ := hT' hy hyd
       rw [at_set_ne hrt] at hz ⊢

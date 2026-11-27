@@ -51,6 +51,11 @@ def _root_.V12M.Ctx.inserts (Γ : Ctx) : List (Root × VarType) → Ctx
   | [] => Γ
   | b :: L => (Γ.inserts L).insert b.1 b.2
 
+/-- Declarations keep the home. -/
+theorem _root_.V12M.Ctx.inserts_home (Γ : Ctx) : ∀ L, (Γ.inserts L).home = Γ.home
+  | [] => rfl
+  | _ :: L => Ctx.inserts_home Γ L
+
 /-- `Γ` with a list of witness views opened, the head last. -/
 def _root_.V12M.Ctx.optInsK (Γ : Ctx) : List (WitKind × VarSymb) → Ctx
   | [] => Γ

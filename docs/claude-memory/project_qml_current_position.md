@@ -1341,3 +1341,9 @@ x.keep under keepOpt needs collapse 0 ∘ shift 0 = id on terms), then the rest 
   WFF.upNamed), sound (QML_v12m_SemUpName: sat_up_name), Proof.subst real case
   (sim_up_box_rename, subst_posUp, subst_upNamed). Next: BF⇑ derived (optional), then the ⇑
   clean-up entries, gate last.
+- 2026-11-28: (N) COMMITTED 7066bdb. ⇑ CLEAN-UP entry 1 (default homes) DONE, uncommitted
+  (§12.68 'Clean-up: default homes'): up_scope (scope-only), homes_fit, Subst.home := id stack,
+  Coh.home := homes_fit, Ctx.Flat carries home = none, homesFit_of_le/_mono/restrict/of_home_eq;
+  left on up_triv: gpairAbs, pairAtRootA. Next entries: SimHomes defaults, weakening layer
+  (_hTF/_hr), soundness wrapper, CtxExpr.up cases, up_off dismissals, SubstF off-instances,
+  Proof.subst's _hup defaults; gate last.

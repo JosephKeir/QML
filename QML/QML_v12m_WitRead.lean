@@ -45,6 +45,7 @@ variable {Δ : Ctx}
 def updWit (θ : Subst σ Δ) (y : VarSymb) (e : WitE σ Δ) : Subst σ Δ where
   ty := θ.ty
   wit y' := if y' = y then e else θ.wit y'
+  home := θ.home
 
 open Classical in
 /-- Its index map: along the paths where the new entry has an address, the entry's indices. -/
@@ -96,7 +97,8 @@ theorem coh_updWit {ι : VarSymb → VarSymb} {Γ : Ctx} {θ : Subst σ Δ} (hθ
     fun {y'} {Y} hyd he' => by
       subst he'
       exact hcf (.step y' .dia) (.inl ⟨Y, (Ctx.ref_nonproj Γ rfl).trans hyd⟩) [] [] rfl
-  refine coh_of (ok_updWit hθ hy he) (fun v T hlp hv p _ => ?_) (fun hO y' Y hy' p hp _ => ?_)
+  refine coh_of (ok_updWit hθ hy he) (hhome := fun hU => hc.home hU)
+    (fun v T hlp hv p _ => ?_) (fun hO y' Y hy' p hp _ => ?_)
     (fun hO y' Y z hy' hyd hz => ?_) (fun hO y' Y z hy' hyd hz hwt => ?_)
     (fun y' Y z hy' hyd hz => ?_) (fun y' Y z hy' hyd hz => ?_)
   · have hr : Γ.ref v = some T := (Ctx.ref_nonproj Γ hlp).trans hv

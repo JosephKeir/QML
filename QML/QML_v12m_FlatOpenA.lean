@@ -90,11 +90,13 @@ theorem coh_renSW {Γ Γ' : Ctx} {a b : VarSymb} (ha : a.hasLvl = false)
     (hf : ItemOk Γ.boxIn Γ'.boxIn (atItem (VarSymb.rePre a b)))
     (hw : ∀ y X, Γ.boxIn.wit y = some X → Γ'.boxIn.wit (VarSymb.rePre a b y) = some X)
     (hext : ∀ y X, Γ.boxIn.wit y = some X → ∀ p,
-      VarSymb.rePre a b (y.ext p) = (VarSymb.rePre a b y).ext p) :
+      VarSymb.rePre a b (y.ext p) = (VarSymb.rePre a b y).ext p)
+    (hhome : Subst.HomesFit Γ.boxIn
+      (renSW σ Γ'.boxIn (atItem (VarSymb.rePre a b)) (VarSymb.rePre a b)) := by homes_fit) :
     Subst.Coh (VarSymb.rePre a b) Γ.boxIn
       (renSW σ Γ'.boxIn (atItem (VarSymb.rePre a b)) (VarSymb.rePre a b)) := by
   refine Subst.coh_of (ok_renSW hf (fun v T _ hv => (boxView_item hv).imp fun u h =>
-      h.imp fun s h => h.1) hw) ?_
+      h.imp fun s h => h.1) hw) (hhome := hhome) ?_
     (fun _ y X h p _ _ => (hext y X h p).symm)
     (fun _ y X _ _ h => absurd h (by rw [boxIn_dia_none]; exact nofun))
     (fun _ y X _ _ h => absurd h (by rw [boxIn_dia_none]; exact nofun))
@@ -224,7 +226,7 @@ noncomputable def pairAtRootA (hw : B.wit (.root (.free u)) = some X)
     (fun y Y h p => VarSymb.rePre_ext_ne y (fun he => by
       have hr := (Ctx.boxIn_wit.mp h).2.2
       rw [he, Ctx.ref_nonproj _ rfl, Ctx.optIn_ne (fun he' => by cases he'), hu0] at hr
-      cases hr) p)
+      cases hr) p) (hhome := by up_triv)
   hθ' := ok_renSW (fun _ _ _ hv => boxView_ref (atRootA_ref' hw hc hpre) hv)
     (fun v T _ hv => (boxView_item hv).imp fun u h => h.imp fun s h => h.1)
     (fun y Y h => by
@@ -234,7 +236,7 @@ noncomputable def pairAtRootA (hw : B.wit (.root (.free u)) = some X)
     (fun y Y h => by
       obtain ⟨hO, hk, hr⟩ := Ctx.boxIn_wit.mp h
       exact Ctx.boxIn_wit.mpr ⟨hO, hk, atRootA_ref' hw hc hpre y hr⟩)
-    (fun y _ _ p => VarSymb.rePre_ext_root y p)
+    (fun y _ _ p => VarSymb.rePre_ext_root y p) (hhome := by up_triv)
   hθ₃ := Subst.ok_idS
   hc₃ := Subst.coh_idS
   sim := by
