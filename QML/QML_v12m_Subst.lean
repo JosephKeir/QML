@@ -834,14 +834,14 @@ structure Subst (σ : Signature) (Δ : Ctx) where
   wit : VarSymb → WitE σ Δ := fun _ => .hide
   /-- ⭐`⇑`'s **homes** (docs §12.65): the substitutions at the target's homes, set by `box` and
       `dia` and copied by every other operation.  Only with `⇑` in force (`ModalSys.upOn`);
-      dismissed by default while it is off (`ModalSys.upOn_false`). -/
+      dismissed by default while it is off (`up_off`). -/
   home : ModalSys.upOn = true → SubstStack σ Δ.home := by
-    intro hU; exact absurd hU (by rw [ModalSys.upOn_false]; decide)
+    intro hU; up_off hU
 
 theorem Subst.ext' {σ : Signature} {Δ : Ctx} {θ θ' : Subst σ Δ} (hty : ∀ v, θ.ty v = θ'.ty v)
     (hwit : ∀ y, θ.wit y = θ'.wit y)
     (hh : ∀ hU, θ.home hU = θ'.home hU := by
-      intro hU; exact absurd hU (by rw [ModalSys.upOn_false]; decide)) : θ = θ' := by
+      intro hU; up_off hU) : θ = θ' := by
   obtain ⟨t₁, w₁, h₁⟩ := θ
   obtain ⟨t₂, w₂, h₂⟩ := θ'
   have e₁ : t₁ = t₂ := funext hty
@@ -853,9 +853,9 @@ theorem Subst.ext' {σ : Signature} {Δ : Ctx} {θ θ' : Subst σ Δ} (hty : ∀
 instance {σ : Signature} {Δ : Ctx} : CoeFun (Subst σ Δ) (fun _ => VarSymb → SubE σ Δ) :=
   ⟨Subst.ty⟩
 
-/-- A substitution written as a function: no witness has an image. -/
+/-- A substitution written as a function: no witness has an image, and no home is reached. -/
 instance {σ : Signature} {Δ : Ctx} : Coe (VarSymb → SubE σ Δ) (Subst σ Δ) :=
-  ⟨fun f => { ty := f }⟩
+  ⟨fun f => { ty := f, home := fun _ => SubstStack.absent σ _ }⟩
 
 namespace Subst
 

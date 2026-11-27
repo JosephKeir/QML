@@ -92,6 +92,11 @@ with `⇑`/B, §12.61-12.62), K5/KD5 and the single-lift flags (`docs/claude-mem
   `coh_idS_le` take `HomesFit` by `up_triv`; `WFF.subst_id`'s cases other than `⇑` pass
   `SimHomes` by default.  `WFF.subst_id` and `WFF.subst_ren` take `_hTF`/`_hr` by `up_triv`;
   when `upOn_false` goes, callers pass real ones (`Proof.mono`: the identity renaming).
+* **Found at step 4-0** (§12.68, "4-0, first attempt"): `SubstF`'s low-priority instances
+  `Ctx.HomeSlotsI.off`, `Ctx.UpFreshI.off` hold only by `upOn_false` (real instances, or a scope
+  class, where `WFF.subst` is used at abstract contexts); `coh_single`'s home clause (identity
+  homes for `Subst.single`, which `all_elim` uses); `ReadsNamesD` needs `noUp` as `ReadsNames`
+  has; the `◇⁰` models without B (`frameO`, `ogframe`, `oaframe`) need a B-off scope for `conv`.
 * **The public `soundness` wrapper** (§12.66 stage 2c).  It dismisses `soundness_up`'s hypothesis
   on homes (`HomesNPL`, `StackOT`) by `up_triv`.  When B with `Opt` is admitted, callers at
   contexts with homes go through `soundness_up` (at root contexts the hypothesis is trivial), and

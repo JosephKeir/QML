@@ -567,7 +567,7 @@ def WFF.collapse {σ : Signature} : {k : ℕ} → {Γ₁ Γ₂ : Ctx} → {d : �
   | 0, _, _, _, h, hs, .optx hO .arrow y hy φ =>
       .optx hO .ident y (hy.imp fun _ hX => (h.wit y _ hX).1 rfl)
         (WFF.collapse (hy.elim fun _ hX => h.optIn_zero hO hX) (hs.optIn y) φ)
-  | _, _, _, _, _, _, .up hU _ _ => by up_off hU
+  | _, _, _, _, h, _, .up hU _ _ => absurd h.hT (by rw [ModalSys.noT_of_upOn hU]; decide)
   | k + 1, _, _, _, h, hs, .optx hO .arrow y hy φ =>
       .optx hO .arrow (y.collapse k) (hy.imp fun _ hX => (h.wit y _ hX).2 k rfl)
         (WFF.collapse (hy.elim fun _ hX => h.optIn_succ hX) (hs.optIn y) φ)

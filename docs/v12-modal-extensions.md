@@ -23500,3 +23500,229 @@ and go ahead with that").**  The four substitution identities have real `⇑` ca
 * *Stage 3 is then complete* apart from the recorded defaults: substitution, its composition and
   congruence, weakening, and the rules' closure (`Proof.subst`) all go through `⇑`.  Next: stage
   4, weak B complete with `⇑` and `Opt`.
+
+### 12.68 Stage 4, weak B complete with `⇑` and `◇⁰`: first paper pass *(2026-11-26, paper against the docs and code; user: "Continue with the B work")*
+
+**0. What exists.**
+* *Weak B without `◇⁰`* is complete through the arrow-indexed step-by-step chain
+  (`v12-arrow-canonical.md` §6-6a, `BArrow`): every world grows through complete theories in
+  growing languages; each successor's new `□`-item gets a **back-image** at its parent, a fresh
+  constant realising the item's back-type (`finite_piece`, `backType_extend`, `forward_extend`,
+  `realise_type`, `arrow_realises`).  Arrows carry translations (substitutions).
+* *`◇⁰` with networks* exists for the systems without B (`OCanon*`, `OG*`, `OA*`: witness
+  entries, world languages).
+* *B with `◇⁰`* has no completeness yet, with or without `⇑`.  So stage 4 is the B chain with
+  `◇⁰`'s witness machinery and `⇑` added.  Which base to extend is decision (S1) below.
+
+**1. The switch first (4-0).**  Make `ModalSys.upOn` the real flag (`B && Opt`, §12.65 D1).
+Every `up_off`/`up_triv` that used `upOn_false` then either dismisses by scope (no B, or `◇⁰`
+off) or stops compiling.  The failures are the exact list of placeholders to fill (the
+clean-up list's `⇑` entries).  Cheap, and it sizes that work before the canonical model.
+
+**2. Tree edges: `⇑`'s truth case is the back-image, and needs no new rule (checked here).**
+At `v`, entered from `w` along the tree edge `a`:
+* *Binder-free* `⇑ψ`: `⇑ψ ∈ T_v ⟺ ψ ∈ T_w`.  (⇐) U2 puts `□⇑ψ°` in `T_w`.  (⇒) otherwise `¬ψ ∈ T_w`,
+  so `⇑¬ψ ∈ T_v`, against `⇑ψ` by self-duality.
+* *With binders* the back value of `c : □A` is the back-image `t_c`, and the stack's back data is
+  the converse arrow's translation (so `HomeGenuine` holds by construction).  The back-type
+  becomes `{φ : ⇑[y ← c] φ(y) ∈ T_v}` (it contains the old one: B1 turns `□χ(c)` into
+  `⇑[y ← c] χ(y)`).
+  - *Finite pieces*: `⇑[y ← c] φ(y)` gives `⇑∃z. φ(z)` (`∃`-intro inside `⇑`), binder-free, so
+    `∃z. φ(z) ∈ T_w` by the line above.  Simpler than without `⇑` (no detour through `B_dia`).
+  - *Fix-then-extend*: as before, `∃`-projection inside `⇑` onto the fixed items.
+* So along tree edges the old chain's argument carries over, with `⇑` making it more direct.
+
+**3. The new obligation: arrows into a world from somewhere other than its creation parent.**
+* `w` is also entered along its children's converses.  (The chain's model is relational, §3a:
+  no parallel arrows.)  Entered from its child `v`, `w`'s stack has `v` on top, not `w`'s own
+  parent.  Formulas evaluated there are `v`'s `□`-view formulas.
+* *Up-local* formulas (every `⇑` returns inside) translate into `w`'s language as now.
+* *Escaping* `⇑`s refer to `v`.  The arrow's translation has no home level there (it would have
+  to map `v`'s context into `w`'s parent's), so `WFF.subst` gives `⊥`: this is why B1 is stated
+  for up-local `χ` only (§12.66 item 3).
+  - Binder-free escaping parts are rigid and pull out (`□(⇑ψ ∨ θ) ⊣⊢ ψ ∨ □θ`).
+  - Escaping parts **with binders** are about **round-trip values**: `c`'s value at `v` along
+    `v → w → v`.  They do not pull out.
+* *A round-trip obligation, checked here:* for the converse `conv a : v → w` of a tree edge, the
+  arrow back `conv (conv a) : w → v` must satisfy both `w`'s necessities about the back-image
+  (`□χ(t_c) ∈ T_w`) and `v`'s round-trip facts (`□⇑[y ← c] ψ(y) ∈ T_v`).  Consistent, and
+  derivable at `v` with no new rule: B1's dual gives `◇□χ(c.box)`, B1 at that successor joins
+  `χ` and `ψ` under one `⇑[y′ ← c.box]`, `∃`-intro inside, and U3 returns `∃e. (χ(e) ∧ ψ(e))`.
+* ~~This needs the frame to have no involution law~~ *(withdrawn 2026-11-27, §3a)*.
+
+**3a. Correction (2026-11-27, user's question): the chain's model is relational.**
+* `BData.R : W → W → Prop` (the tree's edges taken both ways) and `BData.frame : Frame.{0, 0} σ`;
+  `conv` is `symmB`, so `conv (conv a) = a` by proof irrelevance (`v12-arrow-canonical.md` §6a,
+  "The model built is relational").  The round trip `v → w → v` goes back along `a` itself.
+* That is no obstacle, because `a`'s translation is **not fixed earlier**.  The chain commits each
+  variable along each arrow separately, at a later stage of the target (`BLimit`: every source
+  variable eventually committed, forward and back; `realise_consistent`).  `t_c` is born at `w`
+  after `v`, so its image `e` along `a` is committed later, as a fresh constant of `v`.  That
+  image is the round-trip value.
+* So §3's obligation is the **type of that commitment**: `e` must satisfy `w`'s necessities
+  `□χ(t_c)` (as before, `forward_extend`) and, new with `⇑`, `v`'s round-trip facts
+  `□⇑[y ← c] ψ(y)`.  §3's derivation (B1's dual, B1, `∃`-intro inside `⇑`, U3) is the
+  consistency of that joint type.  Arrow-indexed freedom is not needed, and completeness stays
+  relational, as `completenessB` is now.
+* **What relational makes visible: a constraint of `v` on itself.**  Later stages of `v` can say
+  `□⇑[y ← c] ψ(y, d)` with new constants `d`; then `ψ(e, d)` must be in `v`'s theory too.  So the
+  commitment adds the schema `Ax_e = {□⇑[y ← c] ψ(y, d) → ψ(e, d)}` (all `ψ`, all later `d`), and
+  every later Lindenbaum step of `v` extends `T_v ∪ Ax_e`.  With `d` fresh, its consistency is
+  `∃e. ⋀ᵢ ∀dᵢ. (□⇑[y ← c] ψᵢ(y, dᵢ) → ψᵢ(e, dᵢ))` at `v`.  Semantically valid given a successor
+  (take `e` the round trip through it).  The derivation would go through the successor `w` (§3's
+  `◇`), case-split each `□⇑[y ← c] ψᵢ` by U2, and move `∀dᵢ` inside `□⇑` (a Barcan form for a `⇑`
+  that returns home: valid, since `⇑` returns to `v`'s domain), then `∃`-intro and U3.
+  *Unchecked: that Barcan form's derivability.*  An arrow-indexed fresh round-trip arrow would
+  carry the same constraint for its own image, so it would not avoid this.  This is the concrete
+  form of §4's fix-then-extend check.
+
+**3b. The Barcan form for `□⇑`, on paper (2026-11-27, user: "try it on paper").  Verdict: valid,
+apparently not derivable; a rule is needed, and with it 3a closes.**
+* *The statement* (at `v`, `c : □□A`, hand notation):
+  `(BF⇑)  ∀d. □⇑[y ← c.box] θ(d, y)  ⊢  □⇑[y ← c.box] ∀d. θ(d, y)`.
+  Its dual: `◇⇑[y ← c.box] ∃d. θ(d, y) ⊢ ∃d. ◇⇑[y ← c.box] θ(d, y)`, "an object found back home
+  after a round trip was there before".  The converse of BF⇑ is derivable: instantiate `∀d`
+  inside `⇑` with `d`'s home name.
+* *Valid*: `⇑` returns to `v` itself, so `∀d` inside `□⇑` ranges over `D(v)` at every successor.
+* *Binder-free `θ`* (no back entry): derivable, since `□⇑θ(d) ⊣⊢ □⊥ ∨ θ(d)` with `d` free, and
+  `∀d (□⊥ ∨ θ(d)) ⊢ □⊥ ∨ ∀d. θ(d)`.  So only round-trip values cause trouble.
+* *With a back entry, every derivation stalls at one step.*  Following Prior's classical proof
+  that QB proves BF: U2 gives `Ψ ⊢ □⇑Ψ°` for `Ψ` the left side.  Inside `⇑` at the successor `u`,
+  one needs `Ψ°, d fresh ⊢ θ(d, x.back)` (`x = c.box`), i.e. the principle
+  `(RT)  □⇑[y ← c°.box] θ(y) ⊢ θ(x.back)` in the up view: *the home's round trips include the
+  one we are on.*  (RT) is derivable when `θ`'s free names are home names (split at `v` on
+  `□⇑θ`: if true, K carries it to `u`; if false, U2 carries the negation), but not for a variable
+  bound inside the up view, which the split at `v` cannot see.  B1 and its dual do not help: they
+  carry only up-local formulas over `u`'s successors, and `v`'s names are not up-local there.  A
+  home-level `∀`-intro rule does not help either: the hypotheses carried to `u` would mention `d`.
+* *Why it fails, as a model* (sketch, not fully checked): let `⇑` return not to `v` but to a copy
+  `v'` with a larger domain, `D(v) ⊂ D(v')`, the round-trip value new in `D(v')`, and `v'`'s own
+  round trips going to `v''`, and so on (an infinite tower; a world that returned to itself would
+  satisfy BF⇑ through U2's instance at `Ψ`).  U2 says only that `v`'s objects are still there on
+  return; BF⇑ says no new ones appear.  With pure-set domains, U2's soundness in the tower needs a
+  back-and-forth argument; the shared successor `u` and its necessary objects make that delicate,
+  so this is evidence, not proof.  In the tower `Ψ₀ = ∀d. □⇑[y ← c.box] (d ≠ y)` holds, though
+  every real model refutes `◇⊤ ∧ Ψ₀`.
+* *So the calculus as it stands is probably incomplete for B with `⇑`*, whatever the canonical
+  model: `◇⊤ ⊢ ¬Ψ₀` is valid, and the derivation above is the only route found.  The old B systems
+  (without `⇑`) are untouched: their language cannot state a universal fact about round trips.
+* *With BF⇑, 3a's `Ax_e` is consistent* (checked): for each `i` and eigenvariable `d` at `v`, split
+  on `□⇑ψᵢ(y, d)` to get `□⇑[y ← c.box] (□⇑ψᵢ(y′, d)° → ψᵢ(y, d))`; BF⇑ moves `∀d` inside;
+  conjoin, take the successor from §3's `◇`, `∃`-intro `e := y` inside `⇑`; the result is
+  binder-free, so U3 returns `∃e. ⋀ᵢ ∀d. (□⇑ψᵢ(y′, d) → ψᵢ(e, d))` at `v`.
+* *Candidate rule, for the user*: BF⇑ as one axiom at `v` (a plain local sequent, no stacked
+  context), or (RT) as a rule in up views.  Equivalent in strength as far as checked; BF⇑ favoured
+  (local, one line, Prior's theorem restored).  Soundness one line; substitution closure as
+  for B1.
+  *(Renamed (RT), 2026-11-27: "(R)" is §12.52's named home values.)*
+
+**3c. Downstream effects, and the naming form (2026-11-27, user: BF as an axiom "goes against
+the spirit"; alternatives?).**
+* *BF⇑ is not a Barcan axiom in the cube's sense.*  Classical BF constrains domains **across**
+  worlds, which is kept out of the cube.  BF⇑ adds no frame or domain condition: it is valid in
+  every model, since a back value lies in the home's own domain (`HomeData.back` lands in
+  `Dom A w₀`).  It says only that `⇑` returns to the home and quantifies over the home's objects.
+* *`GKN`-B as designed already contains it.*  §12.52 favours (R): a home value from child `k` is
+  named at the parent by a **birth**, and the reading into ND binds it as
+  `∃z. ( … ◇∃m. ( … ⇑(m.back h ≡ z)))` (§12.52 item 3).  So `GKN`-B → ND needs ND to prove that
+  such a `z` exists, which is this principle; and in the nested calculus BF⇑ is derivable with
+  no rule (`□R`, `⇑R` lands on the parent node itself, `∀R` there, `∀L`, `□L` into the same
+  child, `⇑L`, axiom).  The gap is ND's alone: its up view is a copy of the home, so the home's
+  `□` cannot be applied to the child we came from.
+* **The naming form (N)** (favoured over BF⇑): *a round-trip value is a home object*,
+  `◇⇑[y ← x] φ(y)  ⊢  ∃z. ◇⇑[y ← x] (φ(y) ∧ y ≡ z°)`, the ND face of §12.52's births.  Equivalent
+  to BF⇑ given U2, U3 and `≡` at every type (`Opt` on, which `⇑` needs anyway): (N) names `y`;
+  inside `⇑` replace `y` by `z°` (Leibniz), and the formula is binder-free, so U3 and U2 move
+  `∃d` out; conversely (N) is dual BF⇑ at `θ(d, y) = φ(y) ∧ y ≡ d`.  After (N), every escaping
+  `⇑` under one `◇` is binder-free, hence rigid and eliminable, so (N) also helps §4's route (i).
+  Sound in one line; closed under substitution as B1.  For witnesses (`◇⁰`), the back witness is
+  named when present.
+* *Other alternatives considered.*  (RT) as an elimination rule in up views ("a back entry is an
+  instance of the round-trip quantifier", B1's mirror): fine, but a rule stated at stacked
+  views.  Stacked hypotheses: see 3d.  Changing U2: no form found that implies (RT) without
+  stating it.
+* *Cut elimination*: a property of `GKN`, where the principle is structural (births), so it is
+  unaffected; ND's cut is admissible by substitution either way.
+* *Interpolation*: a property of the consequence relation, independent of the axiomatisation.
+  BF⇑ is valid, so it is in the logic whether stated or not; without it ND is incomplete, and
+  Craig for ND would not be Craig for the logic.  Craig for B with `⇑` stays open as before.
+  Fine's 1979 failure (constant-domain QS5) uses objects shared across different worlds; BF⇑
+  shares only the home's own domain, so that mechanism is not in sight, though not excluded.
+* *Cost*: one `Proof` constructor, soundness, `Proof.subst` case (as B1's), a few hundred lines.
+
+**3d. Could ND be changed instead? (2026-11-27, user: axioms are fine when they correspond to
+sequent-calculus rules, as LEM does; otherwise adjust ND if not too expensive.)**
+* *The difference from `GKN`.*  In `GKN` the whole tree stays live: after `∀R` at the parent,
+  `□L` can still push the parent's facts into the child we came from.  In ND, `K_box` packs the
+  home's `□`-facts once, on entry, and the stack keeps only names; reasoning done later in the up
+  view cannot reach the child.  (RT) is exactly that missing reach.
+* *Ways to give ND the reach, and their costs:*
+  * a converse operator `⇓` ("at the child we came from"), with `□ψ ⊢ ⇓ψ` and `⇓⇑θ ⊣⊢ θ` in up
+    views.  Then (RT) is derivable from two K-style rules.  But it is a new former through
+    syntax, semantics, substitution and every recursion: stages 0-3 again, several thousand
+    lines;
+  * hypotheses at every stack level, a true stacked context (names and hypotheses).  *Correction
+    (user, 2026-11-27):* ND sequents are already path-dependent (the stack records the path), and
+    a stacked context with hypotheses is aesthetically acceptable; the earlier "path-dependent,
+    rejected" was wrong.  The real points: (a) hypotheses below the top are not enough, since `⇑`
+    pops the level we came from, and (RT) needs the home to push a fact into that level after an
+    eigenvariable is introduced at the home.  So `⇑` must move a **focus** down the stack and keep
+    the levels above (a path with a focus, i.e. a linear nested calculus: one branch of `GKN`).
+    Then BF⇑ is derivable as in `GKN` (`□`-intro pushes `u`, `⇑`-intro moves the focus to `v`,
+    `∀`-intro, `Ψ` at `v`, `∀`-elim, `□`-elim into `u`, `⇑`-elim back).  (b) Cost: `Proof`
+    indexed by the focused path, every constructor (every axiom's rules included) and every
+    metatheorem restated, and the canonical models' theories read through it: far beyond (N).
+    Kept as an option for the end-state redesign, most naturally alongside `GKN`-B, whose
+    branches it is;
+  * a rule in the up view tying the home to the trail: that is (RT) itself.
+* *Both candidate rules already correspond to `GKN` rules:* (N) is `GKN`-B's birth of a home value
+  at the parent (§12.52 (R)) read into ND, as LEM is the multi-succedent sequent read into ND;
+  (RT) is `□L` into the child we came from followed by `⇑L`.
+* *Recommendation:* (N).  It is a plain local sequent at `v`, it is the rule the `GKN`-B → ND
+  reading uses for births, and it names the canonical model's commitments.  The ND changes cost
+  far more and buy only what (N) states.
+
+**4. The open question: the truth lemma for non-up-local formulas along non-tree arrows.**
+* *(i) A normal form.*  Prove every formula of a `□` view provably equivalent to a Boolean
+  combination of up-local formulas and escaping `⇑`-blocks whose bodies live at the source.  The
+  truth lemma then needs only translation and source membership.  §12.66 item 3 anticipated
+  this.  Cost: a syntactic normal-form theorem through every former; the pull-out laws with
+  binders are unchecked.
+* *(ii) A path-indexed truth lemma.*  State the truth lemma for (world, path) pairs: an escaping
+  `⇑` pops to the path's previous world, with back values along the arrow's converse, and that
+  world's own theory decides the body with the round-trip values substituted.  Needs the
+  round-trip values named in the source's language: fresh constants realising their types, the
+  back-image pattern run in the other direction (one more obligation per arrow, of the kind §3
+  checked).  It follows the existing chain (precedent), so it is favoured.
+* Neither is checked beyond §3's single obligation.  The deciding check: does (ii)'s naming of
+  round-trip values close under the chain's later stages (a round-trip value's own back-image,
+  and so on), with fix-then-extend still applying?  *(§3a: in the relational chain round-trip
+  values need no separate naming, being composites of commitments along the path's edges; the
+  check becomes `Ax_e`'s consistency, i.e. the Barcan form for a returning `⇑`.)*
+
+**4-0, first attempt (2026-11-27): the gate opened, then closed again.**
+* *Tried:* `optStage` as `Opt → (BStrong || Five || (B && (T || Four))) = false`, `upOn_false`
+  removed.  Each full build shows only the frontier (lake stops a chain at its first failing
+  file), so the worklist is not one build away; it is the `⇑` entries of `docs/v12-cleanup.md`.
+  Hit in four rounds: `WFF.collapse`/`WFF.shift`'s `⇑` cases, `Presented.tame`, `Env.ofVal`,
+  `Subst`'s function coercion, `ReadsNames`(`D`), `SubstF`'s low-priority off-instances
+  (`HomeSlotsI`, `UpFreshI`), and `coh_single`'s home clause (so `all_elim`'s instantiation).
+  Also: the `◇⁰` models without B (`OCanon*`'s `frameO`, `ogframe`, `oaframe`) dismissed `conv`
+  through `noOpt_of_B`, so they need a B-off scope assumption when the gate opens.
+* *Kept, valid either way:* `Collapses`/`Shifts` dismiss `⇑` through the flag they carry (T, 4)
+  with `noT_of_upOn`/`noFour_of_upOn`; `Presented.tame` takes `upOn = false` (defaulted by the new
+  `up_false`); `Env.ofVal` has no home reachable (`Frame.Stack.absentAll`); a function coerced to
+  a `Subst` has absent homes; `ReadsNames` carries `noUp`; `up_off` also tries B off; `opt_off`
+  knows `noOpt_of_BT`/`noOpt_of_BFour`.
+* *Decided (Claude):* close the gate, and do the clean-up entries one at a time with the build
+  green, opening the gate when they are done.  Each entry can be checked by `grep` (no
+  `up_triv`/`upOn_false` left in its sites).
+
+**5. Decisions for the user.**
+* *(S1) Base*: extend `BArrow`'s chain with `◇⁰`'s witness entries (from `OG`/`OA`), or extend
+  the `OG`/`OA` network with converse arrows.  Favoured: `BArrow`, since converse arrows and
+  back-images are the hard part and exist there; witness entries are local to each world.
+* *(S2) Truth lemma route*: (i) normal form or (ii) path-indexed.  Favoured: (ii), after its
+  paper check.
+* *Order*: 4-0 (the switch), then the paper check of (ii), then the build.  Size: too early to
+  estimate well; the chain's reuse is the main saving.

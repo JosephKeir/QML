@@ -1310,3 +1310,30 @@ x.keep under keepOpt needs collapse 0 ∘ shift 0 = id on terms), then the rest 
   WFF.mono_subst (Subst.mono real homes: SubstStack.monoC/monoO along HomeIncl), WFF.subst_id
   (idS identity stack; _hTF), WFF.subst_ren (_hTF, _hr : RenHomes). Stage 3 complete bar defaults.
   NEXT stage 4: weak B complete with ⇑ and Opt.
+- 2026-11-26: COMMITTED 483ee24 (3g part 7, stage 3 done). Stage 4 first paper pass, docs §12.68:
+  tree edges fine (back-image = back value, finite pieces via ⇑, no new rule); new obligation =
+  non-up-local formulas along non-tree arrows (round-trip values); one round-trip obligation
+  checked. 2026-11-27 CORRECTED (§12.68 3a): BArrow's model is RELATIONAL (R : Prop,
+  conv = symm), the 'no involution' claim withdrawn; round trip goes back along a, whose image of
+  t_c is committed later, so the obligation is that commitment's type; new: v's self-constraint
+  Ax_e, needs a Barcan form for a returning ⇑ (unchecked).
+- 2026-11-27: BARCAN FOR □⇑ ON PAPER (§12.68 3b): valid, binder-free derivable, with a back entry
+  APPARENTLY UNDERIVABLE (stalls at (R) 'home's round trips include ours' for up-view-bound vars;
+  tower countermodel sketched, unverified) => calculus probably incomplete for B with ⇑. With BF⇑,
+  Ax_e consistent (checked). (R) renamed (RT). §12.68 3c: user dislikes BF as axiom; BF⇑ is no
+  cross-world Barcan (valid everywhere, home's own domain); GKN-B's (R) births ALREADY need it
+  (reading binds ∃z ... ⇑(m.back ≡ z)), nested calculus derives it structurally; favoured NAMING
+  FORM (N): ◇⇑[y←x]φ(y) ⊢ ∃z.◇⇑[y←x](φ(y) ∧ y ≡ z°), ≡ BF⇑ given U2/U3/≡. Cut (GKN) unaffected;
+  Craig axiomatisation-independent. §12.68 3d: user OK with axioms that match sequent rules (as
+  LEM); ND alternatives (⇓ operator: stages 0-3 again; nested ND: path-dependent) too costly; (N) =
+  GKN-B birth read into ND, (RT) = □L into trail + ⇑L. USER APPROVED RULE (N) 2026-11-27.
+  User correction: ND sequents ARE already path-dependent; stacked contexts with hypotheses are
+  aesthetically fine (only cost rules them out: needs a focused path = one GKN branch; option
+  for the end-state redesign). Next: 4-0 (optStage admits weak B with Opt), then add (N).
+- 2026-11-27: 4-0 TRIED (§12.68 '4-0, first attempt'): gate opened, 4 build rounds, frontier only;
+  worklist = the ⇑ entries of docs/v12-cleanup.md (+ new: SubstF off-instances, coh_single homes,
+  ReadsNamesD noUp, ◇⁰ models' conv). GATE CLOSED AGAIN; kept fixes valid either way (Collapses/
+  Shifts flags, tame hU + up_false, Env.ofVal absentAll, Subst coercion absent homes, ReadsNames
+  noUp). Plan: clean-up entries one by one with build green, open gate last. Uncommitted. Decisions pending: (S1) base BArrow+witnesses vs
+  OG/OA+converses (favoured BArrow); (S2) normal form vs path-indexed truth lemma (favoured
+  path-indexed, after a paper check). Order: 4-0 flip upOn, paper check (ii), build.

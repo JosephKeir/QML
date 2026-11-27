@@ -189,7 +189,7 @@ theorem boxIn_empty_le : Ctx.empty.boxIn.Le Ctx.empty :=
     rw [boxIn_empty v] at h
     cases h),
    fun _ _ h => absurd (Ctx.boxIn_wit.mp h).2.2 (by rw [Ctx.ref_empty]; simp),
-    fun hU => absurd hU (by rw [ModalSys.upOn_false]; decide)⟩
+    fun hU => by up_off hU⟩
 
 /-- A formula of the empty context's view is closed. -/
 theorem eq_closed_boxIn_empty (ψ : WFF σ Ctx.empty.boxIn 0) :

@@ -23,10 +23,10 @@ class Ctx.UpFreshI (Δ : Ctx) : Prop where
   fresh : ModalSys.upOn = true → ModalSys.Four = false → Δ.UpFreshH
 
 instance (priority := low) Ctx.HomeSlotsI.off {Γ : Ctx} {d : ℕ} : Γ.HomeSlotsI d :=
-  ⟨fun hU => absurd hU (by rw [ModalSys.upOn_false]; decide)⟩
+  ⟨fun hU => by up_off hU⟩
 
 instance (priority := low) Ctx.UpFreshI.off {Δ : Ctx} : Δ.UpFreshI :=
-  ⟨fun hU => absurd hU (by rw [ModalSys.upOn_false]; decide)⟩
+  ⟨fun hU => by up_off hU⟩
 
 /-- ⭐Substitution in formulas.  With `⇑` in force it also carries that no home of the source or
     the target has a slot from `d`, `d'`, and, without 4, that the target is up-fresh at every home

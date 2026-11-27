@@ -344,9 +344,11 @@ theorem CtxExpr.atOK (e : CtxExpr) (hf : e.Fresh) : e.denote.AtOK := by
   · exact Or.inr (CtxExpr.at_none hO e hf)
   · exact Or.inl hO
 
-/-- ⭐Every presented context is tame. -/
-theorem Ctx.Presented.tame (Γ : Ctx) [h : Γ.Presented] : Γ.Tame :=
-  ⟨Ctx.Presented.fin Γ, h.denote_eq ▸ h.expr.levelDepth h.fresh,
+/-- ⭐Every presented context is tame, while `⇑` is off (soundness asks tameness only then,
+    `Model.soundness_up`). -/
+theorem Ctx.Presented.tame (Γ : Ctx) [h : Γ.Presented]
+    (hU : ModalSys.upOn = false := by up_false) : Γ.Tame :=
+  ⟨Ctx.Presented.fin Γ, h.denote_eq ▸ h.expr.levelDepth h.fresh hU,
     h.denote_eq ▸ CtxExpr.atOK h.expr h.fresh⟩
 
 end V12M

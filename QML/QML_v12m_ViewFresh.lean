@@ -407,7 +407,7 @@ theorem CtxExpr.levelDepthU : ∀ (e : CtxExpr), e.Fresh → ModalSys.upOn = fal
 /-- A presentation has a depth assignment while `⇑` is off: an up view's back entries sit one level
     below their home's addresses under the same roots (docs §12.67, `CtxExpr.up`). -/
 theorem CtxExpr.levelDepth (e : CtxExpr) (hf : e.Fresh)
-    (hU : ModalSys.upOn = false := by exact ModalSys.upOn_false) :
+    (hU : ModalSys.upOn = false := by up_false) :
     ∃ d : Root → ℕ, Ctx.LevelDepth d e.denote ∧ Ctx.WitDepth d e.denote :=
   CtxExpr.levelDepthU e hf hU
 
@@ -415,7 +415,7 @@ theorem CtxExpr.levelDepth (e : CtxExpr) (hf : e.Fresh)
     abstraction of a `◇` view at an arbitrary address needs, and it comes from the presentation
     rather than from a side condition (§2d, §9). -/
 theorem Ctx.Presented.viewFresh {Γ : Ctx} (h : Γ.Presented)
-    (hU : ModalSys.upOn = false := by exact ModalSys.upOn_false) : Γ.ViewFresh := by
+    (hU : ModalSys.upOn = false := by up_false) : Γ.ViewFresh := by
   obtain ⟨d, hd, -⟩ := h.expr.levelDepth h.fresh hU
   rw [← h.denote_eq] at *
   exact hd.viewFresh
@@ -425,7 +425,7 @@ namespace Ctx
 /-- ⭐The same off a presentation: nothing below a declared address's level step is declared. -/
 theorem Presented.not_below {Γ : Ctx} (h : Γ.Presented) {x : VarSymb} {X : VarType}
     (hx : Γ.ref x = some X) {s : Step} (hs : s.isProj = false) (p : List Step)
-    (hU : ModalSys.upOn = false := by exact ModalSys.upOn_false) :
+    (hU : ModalSys.upOn = false := by up_false) :
     Γ.ref ((VarSymb.step x s).ext p) = none := by
   obtain ⟨d, hd, -⟩ := h.expr.levelDepth h.fresh hU
   rw [← h.denote_eq] at *

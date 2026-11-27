@@ -859,7 +859,7 @@ omit [ModalSys.NoArrowWit] in
 theorem axOk_of_B (hB : ModalSys.B = true) (hF : ModalSys.Four = true) {l : List Entry}
     {M : Set (WFF σ (ctxOfE l) 0)} (hM : Theory.IsMCS M) : AxOk M := by
   haveI : ModalSys.NoArrowWit :=
-    ModalSys.noArrowWit_of (by simp [ModalSys.arrowWit, ModalSys.noOpt_of_B hB])
+    ModalSys.noArrowWit_of (by simp [ModalSys.arrowWit, ModalSys.noOpt_of_BFour hB hF])
   by_cases hb : WFF.box (Γ := ctxOfE l) .bot ∈ M
   · exact Or.inr hb
   refine Or.inl fun ψ hψ => hM.closed ⟨[(WFF.box (Γ := ctxOfE l) .bot).neg,

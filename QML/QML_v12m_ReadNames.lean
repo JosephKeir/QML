@@ -121,6 +121,9 @@ structure ReadsNames (ν : VarSymb → Option VarSymb) (k : ℕ) (Γ₁ Γ₂ : 
   ty : ∀ v T, Γ₁.ref v = some T → Γ₂.ref (v.readNames ν k) = some T
   wit : ∀ y X, Γ₁.wit y = some X → Γ₂.wit (y.readNamesW ν k) = some X
   named : k = 0 → ∀ y n, ν y = some n → ∃ X, Γ₁.ref y = some (.VTypeDia X) ∧ Γ₂.ref n = some X
+  /-- Reading names is the box view's trees' (B off), and carries `⇑` being off: a scope
+      assumption until B with `Opt` reads names (docs §12.68). -/
+  noUp : ModalSys.upOn = false := by up_false
 
 instance {ν : VarSymb → Option VarSymb} {k : ℕ} {Γ₁ Γ₂ : Ctx} :
     CoeFun (ReadsNames ν k Γ₁ Γ₂)
@@ -134,9 +137,10 @@ theorem ReadsNames.of_raw {k : ℕ} {Γ₁ Γ₂ : Ctx}
     (h : ∀ v T, v.lastProj = false → Γ₁ v = some T → Γ₂.ref (v.readNames ν k) = some T)
     (hwit : ∀ y X, Γ₁.wit y = some X → Γ₂.wit (y.readNamesW ν k) = some X)
     (hnamed : k = 0 → ∀ y n, ν y = some n →
-      ∃ X, Γ₁.ref y = some (.VTypeDia X) ∧ Γ₂.ref n = some X) :
+      ∃ X, Γ₁.ref y = some (.VTypeDia X) ∧ Γ₂.ref n = some X)
+    (hU : ModalSys.upOn = false := by up_false) :
     ReadsNames ν k Γ₁ Γ₂ := by
-  refine ⟨?_, hwit, hnamed⟩
+  refine ⟨?_, hwit, hnamed, hU⟩
   intro v
   induction v with
   | root r => intro T hv; exact h _ _ rfl hv
@@ -153,7 +157,7 @@ theorem ReadsNames.of_raw {k : ℕ} {Γ₁ Γ₂ : Ctx}
 
 theorem ReadsNames.boxIn {k : ℕ} {Γ₁ Γ₂ : Ctx} (h : ReadsNames ν k Γ₁ Γ₂) :
     ReadsNames ν (k + 1) Γ₁.boxIn Γ₂.boxIn := by
-  refine ReadsNames.of_raw ?_ (fun y X hy => ?_) (fun h0 => absurd h0 (by omega))
+  refine ReadsNames.of_raw (hU := h.noUp) ?_ (fun y X hy => ?_) (fun h0 => absurd h0 (by omega))
   · intro v T _ hv
     match v with
     | .step u .box =>
@@ -175,7 +179,7 @@ theorem ReadsNames.boxIn {k : ℕ} {Γ₁ Γ₂ : Ctx} (h : ReadsNames ν k Γ�
 
 theorem ReadsNames.diaIn {k : ℕ} {Γ₁ Γ₂ : Ctx} (h : ReadsNames ν k Γ₁ Γ₂) (x : VarSymb) :
     ReadsNames ν (k + 1) (Γ₁.diaIn x) (Γ₂.diaIn (x.readNames ν k)) := by
-  refine ReadsNames.of_raw ?_ (fun y X hy => ?_) (fun h0 => absurd h0 (by omega))
+  refine ReadsNames.of_raw (hU := h.noUp) ?_ (fun y X hy => ?_) (fun h0 => absurd h0 (by omega))
   · intro v T _ hv
     match v with
     | .step u .dia =>
@@ -231,7 +235,7 @@ theorem _root_.V12M.VarSymb.readNamesW_rt_ne {r : Root} (hn : ∀ y n, ν y = so
 theorem ReadsNames.insert {k : ℕ} {Γ₁ Γ₂ : Ctx} (h : ReadsNames ν k Γ₁ Γ₂) {r : Root}
     (hr : Γ₁.RootFresh r) (hn : ∀ y n, ν y = some n → n.rt ≠ r) (T : VarType) :
     ReadsNames ν k (Γ₁.insert r T) (Γ₂.insert r T) := by
-  refine ReadsNames.of_raw ?_ (fun y X hy => ?_) (fun h0 y n hyn => ?_)
+  refine ReadsNames.of_raw (hU := h.noUp) ?_ (fun y X hy => ?_) (fun h0 y n hyn => ?_)
   · intro v U hlp hv
     by_cases hvr : v = .root r
     · subst hvr
@@ -256,7 +260,7 @@ theorem ReadsNames.insert {k : ℕ} {Γ₁ Γ₂ : Ctx} (h : ReadsNames ν k Γ�
 theorem ReadsNames.optIn {k : ℕ} {Γ₁ Γ₂ : Ctx} (h : ReadsNames ν k Γ₁ Γ₂) {y : VarSymb}
     {X : VarType} (hy : Γ₁.wit y = some X) :
     ReadsNames ν k (Γ₁.optIn y) (Γ₂.optIn (y.readNamesW ν k)) := by
-  refine ReadsNames.of_raw ?_ (fun z Z hz => (le_optIn Γ₂ _).wit _ _ (h.wit z Z hz))
+  refine ReadsNames.of_raw (hU := h.noUp) ?_ (fun z Z hz => (le_optIn Γ₂ _).wit _ _ (h.wit z Z hz))
     (fun h0 z n hzn => ?_)
   · intro v T hlp hv
     by_cases hc : v = .step y .dia
@@ -280,7 +284,7 @@ theorem ReadsNames.optInT {k : ℕ} {Γ₁ Γ₂ : Ctx} (h : ReadsNames ν k Γ�
     {X : VarType} (hy : Γ₁.witT y = some X) :
     ReadsNames ν k (Γ₁.optInT y) (Γ₂.optInT (y.readNames ν k)) := by
   obtain ⟨hT, hO, hr⟩ := witT_spec hy
-  refine ReadsNames.of_raw ?_ (fun z Z hz => (le_optInT Γ₂ _).wit _ _ (h.wit z Z hz))
+  refine ReadsNames.of_raw (hU := h.noUp) ?_ (fun z Z hz => (le_optInT Γ₂ _).wit _ _ (h.wit z Z hz))
     (fun h0 z n hzn => ?_)
   · intro v T hlp hv
     by_cases hc : v = .step y .at
@@ -388,7 +392,7 @@ def WFF.readNames {σ : Signature} {ν : VarSymb → Option VarSymb}
   | k, _, _, _, h, hs, .optx hO .arrow y hy φ =>
       .optx hO .arrow (y.readNamesW ν k) (hy.imp fun _ hX => h.wit y _ hX)
         (WFF.readNames hν (hy.elim fun _ hX => h.optIn hX) (hs.optIn y) φ)
-  | _, _, _, _, _, _, .up hU _ _ => by up_off hU
+  | _, _, _, _, h, _, .up hU _ _ => absurd hU (by rw [h.noUp]; decide)
   | k, _, _, _, h, hs, .optx hO .ident y hy φ =>
       .optx hO .ident (y.readNames ν k) (hy.imp fun _ hX => h.witT hX)
         (WFF.readNames hν (hy.elim fun _ hX => h.optInT hX) (hs.optInT y) φ)

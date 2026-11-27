@@ -135,7 +135,7 @@ theorem Le.kView_addWit (Γ : Ctx) (n : ℕ) (X : VarType) (k : Option VarSymb) 
     ((Γ.addWit n X).kView k).Le (Γ.kView k) :=
   ⟨fun v T h => by rwa [kView_addWit_ty Γ n X k hk] at h,
     fun y Y h => by rwa [kView_addWit_wit] at h,
-    fun hU => absurd hU (by rw [ModalSys.upOn_false]; decide)⟩
+    fun hU => by up_off hU⟩
 
 end Ctx
 

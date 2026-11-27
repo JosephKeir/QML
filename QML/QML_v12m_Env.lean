@@ -85,6 +85,11 @@ def push {H : Ctx} {w : F.W} (d : F.HomeData H w) (s : F.Stack H.home d.w₀) :
 def absent {H : Ctx} {w : F.W} : F.Stack (some H) w := by
   rcases H with ⟨_, _, _, _, _ | _⟩ <;> exact none
 
+/-- No home reachable, whatever the home: absent above a home, trivial without one. -/
+def absentAll : (o : Option Ctx) → {w : F.W} → F.Stack o w
+  | none, _ => PUnit.unit
+  | some _, _ => absent
+
 /-- The top home's data and the rest of the stack, where the top is present. -/
 def view {H : Ctx} {w : F.W} (s : F.Stack (some H) w) :
     Option ((d : F.HomeData H w) × F.Stack H.home d.w₀) := by
@@ -200,12 +205,12 @@ structure Frame.Env {σ : Signature} (F : Frame.{u, v} σ) (Γ : Ctx) (w : F.W) 
   opened : ∀ z Z (hz : Γ.wit z = some Z) (hv : Γ (.step z .dia) = some Z),
     ∃ hd : (wit z Z hz).Dom, val (.step z .dia) Z hv = (wit z Z hz).get hd := by opened_triv
   /-- ⭐`⇑`'s **stack** (docs §12.65): the homes this context was entered from.  Only with `⇑` in
-      force (`ModalSys.upOn`); dismissed by default while it is off (`ModalSys.upOn_false`). -/
+      force (`ModalSys.upOn`); dismissed by default while it is off (`up_off`). -/
   up : ModalSys.upOn = true → F.Stack Γ.home w := by
-    intro hU; exact absurd hU (by rw [ModalSys.upOn_false]; decide)
+    intro hU; up_off hU
 
 /-- An environment given by its objects: a witness whose content is in view is present with it,
-    every other one absent. -/
+    every other one absent, and no home reachable (`Frame.Stack.absentAll`). -/
 def Frame.Env.ofVal {σ : Signature} {F : Frame.{u, v} σ} {Γ : Ctx} {w : F.W}
     (f : ∀ v T, Γ v = some T → F.Dom T w) : F.Env Γ w where
   val := f
@@ -214,6 +219,7 @@ def Frame.Env.ofVal {σ : Signature} {F : Frame.{u, v} σ} {Γ : Ctx} {w : F.W}
     split
     · exact ⟨trivial, rfl⟩
     · contradiction
+  up _ := Frame.Stack.absentAll _
 
 /-- A home's data with the rest of the stack, as an environment of the home. -/
 def Frame.HomeData.toEnv {σ : Signature} {F : Frame.{u, v} σ} {H : Ctx} {w : F.W}
@@ -259,7 +265,7 @@ theorem Env.ext' {Γ : Ctx} {w : M.frame.W} {e₁ e₂ : M.Env Γ w}
     (hv : ∀ v T (h : Γ v = some T), e₁ v T h = e₂ v T h)
     (hw : ∀ y X (h : Γ.wit y = some X), e₁.wit y X h = e₂.wit y X h)
     (hu : ∀ hU, e₁.up hU = e₂.up hU := by
-      intro hU; exact absurd hU (by rw [ModalSys.upOn_false]; decide)) : e₁ = e₂ := by
+      intro hU; up_off hU) : e₁ = e₂ := by
   obtain ⟨v₁, w₁, _, u₁⟩ := e₁
   obtain ⟨v₂, w₂, _, u₂⟩ := e₂
   have h₁ : v₁ = v₂ := funext fun v => funext fun T => funext fun h => hv v T h
@@ -283,7 +289,7 @@ theorem Env.ext_val {Γ : Ctx} {w : M.frame.W} {e₁ e₂ : M.Env Γ w}
     (hw : ∀ y X (h : Γ.wit y = some X), Γ (.step y .dia) ≠ some X →
       e₁.wit y X h = e₂.wit y X h)
     (hu : ∀ hU, e₁.up hU = e₂.up hU := by
-      intro hU; exact absurd hU (by rw [ModalSys.upOn_false]; decide)) : e₁ = e₂ :=
+      intro hU; up_off hU) : e₁ = e₂ :=
   Env.ext' hv (fun y X h => by
     by_cases ho : Γ (.step y .dia) = some X
     · rw [e₁.wit_opened h ho, e₂.wit_opened h ho, hv]
