@@ -64,30 +64,34 @@ theorem sat_diaOpt {M : Model.{u, v} σ} (hO : ModalSys.Opt = true) {Γ : Ctx} {
     constructor
     · intro h
       by_contra hne
-      refine h fun a ha => hne ?_
+      refine h fun a ca ha => hne ?_
+      back_off ca
       obtain ⟨X', h', hd, hs⟩ := ha
       obtain rfl : X = X' := Option.some.inj (hb.symm.trans h')
       have hm : a ∈ (M.posEval (env.ref u hr)).1 := by rw [hW a] at hd; exact hd
-      exact ⟨X, hr, ⟨a, hm⟩, (key a hm hd).mp hs⟩
-    · rintro ⟨X', hr', w', hφ⟩ hb'
+      exact ⟨X, hr, ⟨a, hm⟩, M.frame.someBack _, (key a hm hd).mp hs⟩
+    · rintro ⟨X', hr', w', c, hφ⟩ hb'
+      back_off c
       obtain rfl : X = X' := by
         have := hr.symm.trans hr'
         cases this
         rfl
-      exact hb' w'.1 ⟨X, hb, by rw [hW w'.1]; exact w'.2, (key w'.1 w'.2 _).mpr hφ⟩
+      exact hb' w'.1 (M.frame.someBack _)
+        ⟨X, hb, by rw [hW w'.1]; exact w'.2, (key w'.1 w'.2 _).mpr hφ⟩
   · have hk' : ModalSys.keepOpt = false := Bool.eq_false_iff.mpr hk
     rw [WFF.diaOpt_arrow hO u hu φ hk']
     constructor
     · intro h
       by_contra hne
-      refine h fun w' hw => hne ?_
+      refine h fun w' c hw => hne ?_
       obtain ⟨X, hX, hd, hφ⟩ := hw
       have hr := (Ctx.boxIn_wit.mp hX).2.2
-      exact ⟨X, hr, ⟨w', hd⟩, (sat_mono (Env.diaPush_agree_optPush env hO hr ⟨w', hd⟩ hk') φ
-        fun _ _ _ _ => rfl).mp hφ⟩
-    · rintro ⟨X, hr, w', hφ⟩ hb
-      exact hb w'.1 ⟨X, Ctx.boxIn_wit.mpr ⟨hO, hk', hr⟩, w'.2,
-        (sat_mono (Env.diaPush_agree_optPush env hO hr w' hk') φ fun _ _ _ _ => rfl).mpr hφ⟩
+      exact ⟨X, hr, ⟨w', hd⟩, c, (sat_mono (Env.diaPush_agree_optPush env hO hr ⟨w', hd⟩
+        (c := c) (c' := c) hk') φ fun _ _ _ _ => rfl).mp hφ⟩
+    · rintro ⟨X, hr, w', c, hφ⟩ hb
+      exact hb w'.1 c ⟨X, Ctx.boxIn_wit.mpr ⟨hO, hk', hr⟩, w'.2,
+        (sat_mono (Env.diaPush_agree_optPush env hO hr w' (c := c) (c' := c) hk') φ
+          fun _ _ _ _ => rfl).mpr hφ⟩
 
 /-- Pair elimination's formulas hold in one environment exactly when their premises hold in
     another (the components read by projection). -/
@@ -198,9 +202,10 @@ theorem sat_hereKeep {M : Model.{u, v} σ} (hT : ModalSys.T = true) (hF : ModalS
   have hk : Γ.boxIn.ref (.step x .keep) = some (.VTypeDia X) :=
     Ctx.ref_keep_of' hF hr VarType.keepable_dia
   change Realised hT (interp _ (Term.mono _ _)) _
-  rw [interp_mono (Env.box_dia_agree env hr ⟨⟨u, ⟨r⟩⟩, hb₀⟩)]
+  rw [interp_mono (Env.box_dia_agree env hr ⟨⟨u, ⟨r⟩⟩, hb₀⟩ (c := M.frame.someBack _)
+    (c' := M.frame.someBack _))]
   unfold Realised
-  rw [dia_beta _ _ hk]
+  rw [dia_beta _ _ hk _ (fun _ => M.frame.someBack _)]
   have hm₀ : (⟨u, ⟨M.frame.trans hF r (M.frame.refl hT u)⟩⟩ : M.frame.Acc w) ∈
       (M.posEval (env.ref x hr)).1 := by
     rw [M.frame.trans_refl hT hF]
@@ -250,7 +255,7 @@ theorem sat_liftRead {M : Model.{u, v} σ} (hF : ModalSys.Four = true) {T : VarT
   | pos y hy =>
       have href := Env.ref_agree hag y hy.choose_spec
       have hle := Ctx.le_insert hc.root T
-      refine ⟨_, hle.ref hy.choose_spec, ⟨i.1, by rw [← href]; exact i.2⟩, ?_⟩
+      refine ⟨_, hle.ref hy.choose_spec, ⟨i.1, by rw [← href]; exact i.2⟩, M.frame.someBack _, ?_⟩
       rw [sat_instantiate _ (Ctx.noProjLast_diaIn _ _) _ _ _ fun _ _ => Env.openedT_diaPush _ _ _ _,
         interp_eta]
       have key : ∀ h, ((env.extend (.free c) m).diaPush y (hle.ref hy.choose_spec)
@@ -299,7 +304,7 @@ theorem sat_B_up {M : Model.{u, v} σ} {Γ : Ctx} [Γ.NoSlots] [sΓ : Γ.HomeSlo
   rcases Γ with ⟨ty, wit, wd, ac, _ | H⟩
   · cases hh
   obtain ⟨d, r, e, ⟨-, hgen⟩, hrest⟩ := stackOT_top (env.up hU) hup.2
-  obtain ⟨a, hback, hbackPos⟩ := hgen (ModalSys.B_of_upOn hU)
+  obtain ⟨a, rb, hback, hbackPos⟩ := hgen (ModalSys.B_of_upOn hU)
   rw [sat_up]
   change M.satUpOf (env.upPair (env.up hU)) _
   rw [e, Env.upPair_push, satUpOf_some]
@@ -312,10 +317,12 @@ theorem sat_B_up {M : Model.{u, v} σ} {Γ : Ctx} [Γ.NoSlots] [sΓ : Γ.HomeSlo
     (fun _ => stackGen_of_stackOT _ hrest) (fun _ => Ctx.HomesNPL.boxIn hnp hup.1)
     (fun _ => ⟨Ctx.noProjLast_upFrom (Ctx.homeNPL_iff.mp hnpH).1,
       Ctx.HomesNPL.up hup.1⟩)).mpr ?_
+  -- out along the home's arrow back, back along its arrow in: a pair `□χ` covers (§12.70 (α′))
   have h₁ := (sat_upLocal
-    (env := env.boxPush (backAcc (Δ := ⟨ty, wit, wd, ac, some H⟩) d hU a))
-    (fun v T hv => (retS_agree env d r hU hF a hback v T hv).symm)
-    (retS_witAgree env d r hU hF a hbackPos) χ hχ).mpr (hbox _)
+    (env := env.boxPush (backAcc (Δ := ⟨ty, wit, wd, ac, some H⟩) d rb) (fun _ => a))
+    (fun v T hv => (retS_agree env d r hU hF rb hback (c := fun _ => a) v T hv).symm)
+    (retS_witAgree env d r hU hF rb hbackPos) χ hχ).mpr
+      (hbox (backAcc (Δ := ⟨ty, wit, wd, ac, some H⟩) d rb) (fun _ => a))
   rwa [WFF.mono_refl] at h₁
 
 /-- ⭐**Soundness**, with `⇑`: `Tame` is asked for only while `⇑` is off (only `Opt`-off rules use
@@ -430,14 +437,14 @@ theorem soundness_up {Γ : Ctx} {Δ : List (WFF σ Γ 0)} {φ : WFF σ Γ 0} (p 
         (fun hU => ⟨(hup hU).1, hEs hU (hup hU).2⟩)
         (fun ψ hψ => (hE ψ).mp (hΔ _ (List.mem_map.mpr ⟨ψ, hψ, rfl⟩))))
   | @K_box Γ Δ φ p ih =>
-      intro M hM w env hfin hnp hop hup hΔ w'
-      exact ih M hM (env.boxPush w') (fun h => (hfin h).boxIn) (Ctx.noProjLast_boxIn Γ)
+      intro M hM w env hfin hnp hop hup hΔ w' c
+      exact ih M hM (env.boxPush w' c) (fun h => (hfin h).boxIn) (Ctx.noProjLast_boxIn Γ)
           (env.openedT_boxPush w') (Env.hup_boxPush env hnp hop hup w')
-        (fun ψ hψ => hΔ _ (List.mem_map.mpr ⟨ψ, hψ, rfl⟩) w')
+        (fun ψ hψ => hΔ _ (List.mem_map.mpr ⟨ψ, hψ, rfl⟩) w' c)
   | @K_dia Γ x hx Δ₁ Δ₂ φ ψ p ih =>
       intro M hM w env hfin hnp hop hup hΔ
-      obtain ⟨X, hr, w', hψ⟩ := hΔ _ List.mem_cons_self
-      refine ⟨X, hr, w', ih M hM (env.diaPush x hr w') (fun h => (hfin h).diaIn x)
+      obtain ⟨X, hr, w', c, hψ⟩ := hΔ _ List.mem_cons_self
+      refine ⟨X, hr, w', c, ih M hM (env.diaPush x hr w' c) (fun h => (hfin h).diaIn x)
           (Ctx.noProjLast_diaIn Γ x)
         (env.openedT_diaPush x hr w') (Env.hup_diaPush env hnp hop hup x hr w') (hyps_cons hψ
             (fun χ hχ => ?_))⟩
@@ -445,14 +452,14 @@ theorem soundness_up {Γ : Ctx} {Δ : List (WFF σ Γ 0)} {φ : WFF σ Γ 0} (p 
       · have hb := hΔ (WFF.boxx x hx χ)
           (List.mem_cons_of_mem _ (List.mem_append_left _ (List.mem_map.mpr ⟨χ, h₂, rfl⟩)))
         by_contra hne
-        exact hb ⟨X, hr, w', hne⟩
+        exact hb ⟨X, hr, w', c, hne⟩
       · obtain ⟨χ', hχ', rfl⟩ := List.mem_map.mp h₁
         have hb := hΔ (WFF.box χ')
           (List.mem_cons_of_mem _ (List.mem_append_right _ (List.mem_map.mpr ⟨χ', hχ', rfl⟩)))
-        exact (sat_mono (Env.box_dia_agree env hr w') χ' fun _ _ _ _ => rfl).mpr (hb w'.1)
+        exact (sat_mono (Env.box_dia_agree env hr w') χ' fun _ _ _ _ => rfl).mpr (hb w'.1 c)
   | @dia_bot Γ Δ x hx p ih =>
       intro M hM w env hfin hnp hop hup hΔ
-      obtain ⟨_, _, _, h⟩ := ih M hM env hfin hnp hop hup hΔ
+      obtain ⟨_, _, _, _, h⟩ := ih M hM env hfin hnp hop hup hΔ
       exact h
   | @K_opt Γ hO k y hy Δ₁ Δ₂ φ ψ p ih =>
       cases k
@@ -509,51 +516,61 @@ theorem soundness_up {Γ : Ctx} {Δ : List (WFF σ Γ 0)} {φ : WFF σ Γ 0} (p 
   | @D_box Γ Δ hD p ih =>
       intro M hM w env hfin hnp hop hup hΔ
       obtain ⟨v, ⟨hv⟩⟩ := M.frame.serial hD w
-      exact ih M hM env hfin hnp hop hup hΔ ⟨v, ⟨hv⟩⟩
+      exact ih M hM env hfin hnp hop hup hΔ ⟨v, ⟨hv⟩⟩ (M.frame.someBack _)
   | @D_ex Γ Δ hDS =>
       intro M hM w env _ _ _ _ _
       obtain ⟨p, ⟨v⟩⟩ := M.posSerial hDS w
       have hr : (env.extend (.bnd 0) (T := .VTypeDia .VTypeOne) p).ref (.root (.bnd 0))
           (Ctx.ref_insert_root Γ (.bnd 0) _) = p := by
         simp [Model.Env.ref, Model.Env.extend]
-      exact ⟨p, .VTypeOne, Ctx.ref_insert_root Γ (.bnd 0) _, ⟨v.1, by rw [hr]; exact v.2⟩, trivial⟩
+      exact ⟨p, .VTypeOne, Ctx.ref_insert_root Γ (.bnd 0) _, ⟨v.1, by rw [hr]; exact v.2⟩,
+        M.frame.someBack _, trivial⟩
   | @T_box Γ _ hT Δ φ p ih =>
       intro M hM w env hfin hnp hop hup hΔ
       exact (sat_boxHere hT env Ctx.NoSlots.slots φ fun _ => ⟨hop, Ctx.NoSlots.slots⟩).mpr
-        (ih M hM env hfin hnp hop hup hΔ ⟨w, ⟨M.frame.refl hT w⟩⟩)
+        (ih M hM env hfin hnp hop hup hΔ ⟨w, ⟨M.frame.refl hT w⟩⟩ (M.frame.someBack _))
   | @four_box Γ _ hF Δ φ p ih =>
-      intro M hM w env hfin hnp hop hup hΔ v s
+      intro M hM w env hfin hnp hop hup hΔ v cv s cs
+      back_off cv
+      back_off cs
       exact (sat_shift_twoBox hF env Ctx.NoSlots.slots φ v s).mpr
-        (ih M hM env hfin hnp hop hup hΔ ⟨s.1, ⟨M.frame.trans hF v.2.down s.2.down⟩⟩)
+        (ih M hM env hfin hnp hop hup hΔ ⟨s.1, ⟨M.frame.trans hF v.2.down s.2.down⟩⟩
+          (M.frame.someBack _))
   | @four_dia Γ _ hF Δ x hx φ p ih =>
       -- An arrow of `x.keep`'s extent at a successor is the second half of one of `x`'s
       -- (`Model.posKeep_full`), and the kept view agrees with `x`'s across the shift.
-      intro M hM w env hfin hnp hop hup hΔ v hd
-      obtain ⟨X, hr, b, hb⟩ := hd
+      intro M hM w env hfin hnp hop hup hΔ v cv hd
+      back_off cv
+      obtain ⟨X, hr, b, cb, hb⟩ := hd
+      back_off cb
       have hx' : Γ.ref x = some (.VTypeDia X) :=
         (Ctx.boxIn_keep ((Ctx.ref_nonproj _ rfl).symm.trans hr)).2.1
       have H := congrArg Prod.fst (M.posKeep_full hF (env.ref x hx') v)
       have hm : (⟨b.1.1, ⟨M.frame.trans hF v.2.down b.1.2.down⟩⟩ : M.frame.Acc w) ∈
           (M.posEval (env.ref x hx')).1 :=
         (congrArg (fun S : M.frame.PosSec _ _ => (b.1 : M.frame.Acc v.1) ∈ S.1) H).mp b.2
-      exact ih M hM env hfin hnp hop hup hΔ ⟨X, hx', ⟨_, hm⟩,
+      exact ih M hM env hfin hnp hop hup hΔ ⟨X, hx', ⟨_, hm⟩, M.frame.someBack _,
         (sat_shift (φ := φ.neg) Ctx.NoSlots.slots
           (Env.shiftAgree_diaKeep hF env hx' v b.1 hm hr b.2)).mp hb⟩
   | @five_box Γ _ hF hV Δ φ p ih =>
       -- Any arrow `b` is the premise's arrow `a` followed by the arrow across, `a ; side a b`.
-      intro M hM w env hfin hnp hop hup hΔ b
+      intro M hM w env hfin hnp hop hup hΔ b cb
+      back_off cb
       by_contra hb
-      refine ih M hM env hfin hnp hop hup hΔ fun a ha => hb ?_
+      refine ih M hM env hfin hnp hop hup hΔ fun a ca ha => hb ?_
+      back_off ca
       have h := (sat_shift_twoBox hF env Ctx.NoSlots.slots φ a (M.frame.sideAcc hV a b)).mp
-        (ha (M.frame.sideAcc hV a b))
+        (ha (M.frame.sideAcc hV a b) (M.frame.someBack _))
       obtain ⟨t, ⟨c⟩⟩ := b
       dsimp only [Frame.sideAcc] at h
       rwa [M.frame.trans_side hF hV] at h
   | @five_dia Γ _ hF hV Δ x hx φ p ih =>
       -- `x`'s arrow `b`, moved across `v`, is in `x.keep`'s extent there, `v ; side v b = b`
       -- (`Model.posKeep_full`), and the kept view agrees with `x`'s across the shift.
-      intro M hM w env hfin hnp hop hup hΔ v
-      obtain ⟨X, hr, ⟨⟨t, ⟨c⟩⟩, hb⟩, hφ⟩ := ih M hM env hfin hnp hop hup hΔ
+      intro M hM w env hfin hnp hop hup hΔ v cv
+      back_off cv
+      obtain ⟨X, hr, ⟨⟨t, ⟨c⟩⟩, hb⟩, cb, hφ⟩ := ih M hM env hfin hnp hop hup hΔ
+      back_off cb
       have e : M.frame.trans hF v.2.down (M.frame.side hV v.2.down c) = c :=
         M.frame.trans_side hF hV _ _
       have hrk : Γ.boxIn.ref (.step x .keep) = some (.VTypeDia X) :=
@@ -568,7 +585,7 @@ theorem soundness_up {Γ : Ctx} {Δ : List (WFF σ Γ 0)} {φ : WFF σ Γ 0} (p 
       have key : ∀ (c' : M.frame.R w t) (hc : (⟨t, ⟨c'⟩⟩ : M.frame.Acc w) ∈
           (M.posEval (env.ref x hr)).1), c' = c → M.sat (env.diaPush x hr ⟨⟨t, ⟨c'⟩⟩, hc⟩) φ := by
         rintro c' hc rfl; exact hφ
-      exact ⟨X, hrk, ⟨_, hm'⟩, (sat_shift Ctx.NoSlots.slots
+      exact ⟨X, hrk, ⟨_, hm'⟩, M.frame.someBack _, (sat_shift Ctx.NoSlots.slots
         (Env.shiftAgree_diaKeep hF env hr v _ hm hrk hm') φ).mpr (key _ hm e)⟩
   | @five_refl Γ _ Δ hF hV hN O T hT φ =>
       intro M _ _ env _ _ _ _ _
@@ -590,20 +607,20 @@ theorem soundness_up {Γ : Ctx} {Δ : List (WFF σ Γ 0)} {φ : WFF σ Γ 0} (p 
       exact (sat_mono (env := Model.Env.empty w) (fun _ _ h => nomatch h) _).mpr
         (Model.sat_fiveReflL hV hN hM hS _ χ)
   | @link_K Γ _ hV hN D a t u hu Δ φ p ih =>
-      intro M hM w env hfin hnp hop hup hΔ b
+      intro M hM w env hfin hnp hop hup hΔ b cb
       have hnpb := Ctx.noProjLast_boxIn Γ
-      refine (sat_bindFree (env.boxPush b) hnpb u hu _ D.ty _ φ).mpr ?_
+      refine (sat_bindFree (env.boxPush b cb) hnpb u hu _ D.ty _ φ).mpr ?_
       exact ih M hM _ (fun h => (hfin h).boxIn.insert hu D.ty) (hnpb.insert _ D.ty)
         (fun _ _ _ hv => by cases Ctx.insert_ne_some hv (fun he => by cases he))
         (Env.hup_boxPush env hnp hop hup b)
-        (fun ψ hψ => (sat_bindFree (env.boxPush b) hnpb u hu _ D.ty _ ψ).mp
-          (hΔ _ (List.mem_map.mpr ⟨ψ, hψ, rfl⟩) b))
+        (fun ψ hψ => (sat_bindFree (env.boxPush b cb) hnpb u hu _ D.ty _ ψ).mp
+          (hΔ _ (List.mem_map.mpr ⟨ψ, hψ, rfl⟩) b cb))
   | @linkx_K Γ _ hV hN y hy D a t u hu Δ₁ Δ₂ φ ψ p ih =>
       intro M hM w env hfin hnp hop hup hΔ
-      obtain ⟨Y, hr, b, hψ⟩ := hΔ _ List.mem_cons_self
+      obtain ⟨Y, hr, b, cb, hψ⟩ := hΔ _ List.mem_cons_self
       have hnpd := Ctx.noProjLast_diaIn Γ y
       have hnpb := Ctx.noProjLast_boxIn Γ
-      refine ⟨Y, hr, b, (sat_bindFree _ hnpd u hu _ D.ty _ φ).mpr
+      refine ⟨Y, hr, b, cb, (sat_bindFree _ hnpd u hu _ D.ty _ φ).mpr
         (ih M hM _ (fun h => ((hfin h).diaIn y).insert hu D.ty) (hnpd.insert _ D.ty)
           ((Env.openedT_diaPush env y hr b).extend hu.root _)
           (Env.hup_diaPush env hnp hop hup y hr b)
@@ -613,12 +630,12 @@ theorem soundness_up {Γ : Ctx} {Δ : List (WFF σ Γ 0)} {φ : WFF σ Γ 0} (p 
           (List.mem_cons_of_mem _ (List.mem_append_left _ (List.mem_map.mpr ⟨χ, h₂, rfl⟩)))
         refine (sat_bindFree _ hnpd u hu ((Ctx.NoSlots.slots (Γ := Γ)).diaIn y) D.ty _ χ).mp ?_
         by_contra hne
-        exact hb ⟨Y, hr, b, hne⟩
+        exact hb ⟨Y, hr, b, cb, hne⟩
       · obtain ⟨χ', hχ', rfl⟩ := List.mem_map.mp h₁
         have hb := hΔ _ (List.mem_cons_of_mem _
           (List.mem_append_right _ (List.mem_map.mpr ⟨χ', hχ', rfl⟩)))
         exact (sat_mono (Env.extend_agree (Env.box_dia_agree env hr b) (.free u) _) χ').mpr
-          ((sat_bindFree _ hnpb u _ _ D.ty _ χ').mp (hb b.1))
+          ((sat_bindFree _ hnpb u _ _ D.ty _ χ').mp (hb b.1 cb))
   | @link_map Γ _ Δ hV hN O D E f a t Φ p ih =>
       intro M hM w env hfin hnp hop hup hΔ
       exact (Model.sat_linkMap hV hN hnp env O f t Φ).mp (ih M hM env hfin hnp hop hup hΔ)
@@ -633,7 +650,8 @@ theorem soundness_up {Γ : Ctx} {Δ : List (WFF σ Γ 0)} {φ : WFF σ Γ 0} (p 
       exact (Model.sat_linkOne hV hN env O Φ).mp (ih M hM env hfin hnp hop hup hΔ)
   | @here_keep Γ _ Δ hT hF x hx A a bd hO =>
       intro M hM w env hfin hnp hop hup hΔ hd
-      obtain ⟨X, hr, b, hb⟩ := hd
+      obtain ⟨X, hr, b, cb, hb⟩ := hd
+      back_off cb
       exact hb (sat_hereKeep hT hF env hx hr b bd hO)
   | @keep_lift Γ _ Δ hF T hl O φ c hc ψ p q ihp ihq =>
       -- The premise's arrow and object; the law lifts the object; the subproof sees it kept.
@@ -714,9 +732,9 @@ theorem soundness_up {Γ : Ctx} {Δ : List (WFF σ Γ 0)} {φ : WFF σ Γ 0} (p 
       -- `◇□ψ`: along some arrow `w → v`, `ψ` holds after every arrow out of `v`; one leads back.
       intro M hM w env hfin hnp hop hup hΔ
       by_contra hn
-      refine ih M hM env hfin hnp hop hup hΔ fun v hv => ?_
+      refine ih M hM env hfin hnp hop hup hΔ fun v _ hv => ?_
       obtain ⟨b⟩ := M.frame.symm hB v.2.down
-      exact hn ((sat_closed _ env ψ).mp (hv ⟨w, ⟨b⟩⟩))
+      exact hn ((sat_closed _ env ψ).mp (hv ⟨w, ⟨b⟩⟩ (M.frame.someBack _)))
   | @back_counit Γ _ Δ hS O A a₀ bd a t ψ pb pd ihb ihd =>
       intro M hM w env hfin hnp hop hup hΔ
       exact sat_back_counit env hnp hM hS O bd t ψ (ihb M hM env hfin hnp hop hup hΔ)
@@ -926,7 +944,7 @@ theorem soundness_up {Γ : Ctx} {Δ : List (WFF σ Γ 0)} {φ : WFF σ Γ 0} (p 
   | @up_home Γ _ _ _ Δ hU hT hF φ p ih =>
       intro M hM w env hfin hnp hop hup hΔ
       have hφ := ih M hM env hfin hnp hop hup hΔ
-      intro w'
+      intro w' c
       exact (sat_up_home hU hT hF env hnp (hup hU) w' φ).mpr hφ
   | @B_up Γ _ _ _ Δ hU hT hF hh χ hχ p ih =>
       intro M hM w env hfin hnp hop hup hΔ

@@ -61,16 +61,16 @@ theorem Env.ref_snd {Γ : Ctx} {w : M.frame.W} (env : M.Env Γ w) {u : VarSymb} 
 /-- Pushed into `◇_x`, the content address of `x` holds `x`'s content at the world pushed to. -/
 theorem Env.ref_dia {Γ : Ctx} {w : M.frame.W} (env : M.Env Γ w) {x : VarSymb} {X : VarType}
     (hx : Γ.ref x = some (.VTypeDia X)) (w' : (M.posEval (env.ref x hx)).1)
-    (h : (Γ.diaIn x).ref (.step x .dia) = some X) :
-    (env.diaPush x hx w').ref (.step x .dia) h = (M.posEval (env.ref x hx)).2 w' := by
+    (h : (Γ.diaIn x).ref (.step x .dia) = some X) {c : M.frame.Back w'.1} :
+    (env.diaPush x hx w' c).ref (.step x .dia) h = (M.posEval (env.ref x hx)).2 w' := by
   rw [Env.ref, dif_neg (by decide : ¬ Step.dia.isStruct = true)]
   rfl
 
 /-- The content of `◇_x`'s view, at whichever address (`VarSymb.content`), is `x`'s content. -/
 theorem Env.ref_content {Γ : Ctx} {w : M.frame.W} (env : M.Env Γ w) {x : VarSymb} {X : VarType}
     (hx : Γ.ref x = some (.VTypeDia X)) (w' : (M.posEval (env.ref x hx)).1)
-    (h : (Γ.diaIn x).ref x.content = some X) :
-    (env.diaPush x hx w').ref x.content h = (M.posEval (env.ref x hx)).2 w' := by
+    (h : (Γ.diaIn x).ref x.content = some X) {c : M.frame.Back w'.1} :
+    (env.diaPush x hx w' c).ref x.content h = (M.posEval (env.ref x hx)).2 w' := by
   revert h
   unfold VarSymb.content
   split_ifs
@@ -219,8 +219,9 @@ theorem interp_eta {Γ : Ctx} {w : M.frame.W} (env : M.Env Γ w) :
   | .VTypeBox A, x, h => by
       change interp env (Term.boxtm (Term.eta x.inner A (Ctx.ref_inner h))) = _
       refine M.nec_inj (funext fun w' => ?_)
-      rw [box_beta env (Term.eta x.inner A (Ctx.ref_inner h)) w',
-        interp_eta (env.boxPush w') x.inner (Ctx.ref_inner h), Env.ref_inner env w' h]
+      rw [box_beta env (Term.eta x.inner A (Ctx.ref_inner h)) w' (M.frame.someBack w'),
+        interp_eta (env.boxPush w' (M.frame.someBack w')) x.inner (Ctx.ref_inner h),
+        Env.ref_inner env w' h]
   | .VTypeDia A, x, h => by
       change interp env (Term.diatm x ⟨A, h⟩ (Term.eta x.content A (Ctx.ref_diaIn_content h))) = _
       refine M.pos_inj ?_ fun hSh => ?_
@@ -228,10 +229,12 @@ theorem interp_eta {Γ : Ctx} {w : M.frame.W} (env : M.Env Γ w) :
       · change domSh hSh (interp env (Term.eta x (.VTypeDia A) h)) = domSh hSh (env.ref x h)
         rw [domSh_interp, ← ref_envShape]
         exact termShp_eta _ 0 x h
-      rw [dia_beta env ⟨A, h⟩ h (Term.eta x.content A (Ctx.ref_diaIn_content h))]
+      rw [dia_beta env ⟨A, h⟩ h (Term.eta x.content A (Ctx.ref_diaIn_content h))
+        (fun w₂ => M.frame.someBack w₂.1)]
       refine Sigma.ext rfl (heq_of_eq (funext fun w' => ?_))
       dsimp only
-      rw [interp_eta (env.diaPush x h w') x.content (Ctx.ref_diaIn_content h),
+      rw [interp_eta (env.diaPush x h w' (M.frame.someBack w'.1)) x.content
+          (Ctx.ref_diaIn_content h),
         Env.ref_content env h w' (Ctx.ref_diaIn_content h)]
 
 /-! ## Indistinguishability -/
@@ -571,8 +574,8 @@ omit [Γ.NoSlots] in
 /-- Pushed into `◇_x`, an environment is the one pushed into `□` along the same arrow on the whole
     `□` part of the view: the two are given by the same clauses there. -/
 theorem Env.diaPush_boxIn (h : Γ.ref x = some (.VTypeDia X))
-    (w' : (M.posEval (env.ref x h)).1) :
-    Env.Agree (Ctx.le_boxIn_diaIn Γ x) (env.boxPush w'.1) (env.diaPush x h w') := by
+    (w' : (M.posEval (env.ref x h)).1) {c c' : M.frame.Back w'.1} :
+    Env.Agree (Ctx.le_boxIn_diaIn Γ x) (env.boxPush w'.1 c) (env.diaPush x h w' c') := by
   intro v T hv
   match v with
   | .step _ .box => rfl
@@ -600,7 +603,8 @@ theorem sat_viewReadTm (hM : M.IndInvariant) (hop : env.OpenedT) (h : Γ.ref x =
   refine (sat_instantiate (env.diaPush x h ⟨M.frame.reflAcc hT w, hmem⟩)
     (Ctx.noProjLast_diaIn Γ x) (Ctx.NoSlots.slots (Γ := Γ.diaIn x)) bd _
     (hop := fun _ _ => env.openedT_diaPush x h ⟨M.frame.reflAcc hT w, hmem⟩)).trans ?_
-  refine (sat_mono (Env.extend_agree (Env.diaPush_boxIn env h ⟨M.frame.reflAcc hT w, hmem⟩)
+  refine (sat_mono (Env.extend_agree (Env.diaPush_boxIn env h ⟨M.frame.reflAcc hT w, hmem⟩
+      (c := M.frame.someBack _) (c' := M.frame.someBack _))
     (.bnd 0) (interp (env.diaPush x h ⟨M.frame.reflAcc hT w, hmem⟩) bd)) ψ
     fun _ _ _ _ => rfl).trans ?_
   refine (sat_collapse ((Ctx.NoSlots.slots (Γ := Γ.boxIn)).insert A)
@@ -625,7 +629,8 @@ theorem interp_viewReadTm (h : Γ.ref x = some (.VTypeDia X)) {A : VarType}
   simp only [Term.viewReadTm]
   rw [interp_subst _ _ _ ((Ctx.noProjLast_diaIn Γ x).insert (.bnd 0) A) _,
     substEnv_single_tm _ (Ctx.noProjLast_diaIn Γ x) (.bnd 0) bd,
-    interp_mono (Env.extend_agree (Env.diaPush_boxIn env h ⟨M.frame.reflAcc hT w, hmem⟩)
+    interp_mono (Env.extend_agree (Env.diaPush_boxIn env h ⟨M.frame.reflAcc hT w, hmem⟩
+      (c := M.frame.someBack _) (c' := M.frame.someBack _))
       (.bnd 0) _) s]
 
 include hnp in
@@ -706,7 +711,7 @@ theorem sat_here_elim {hO : ModalSys.Opt = false} (hM : M.IndInvariant) (hop : e
   obtain ⟨Y, h⟩ := hx
   obtain ⟨hmem, hval⟩ := (sat_here_diatm hT env ⟨Y, h⟩ h t bd).mp hhere
   by_contra hno
-  exact hbox ⟨Y, h, ⟨M.frame.reflAcc hT w, hmem⟩, fun hχ =>
+  exact hbox ⟨Y, h, ⟨M.frame.reflAcc hT w, hmem⟩, by back_scope, fun hχ =>
     hno ((sat_viewReadTm hT env hnp hfin hM hop h t bd ψ hmem hval).mp hχ)⟩
 
 include hnp hfin in
@@ -721,7 +726,7 @@ theorem sat_here_intro {hO : ModalSys.Opt = false} (hM : M.IndInvariant) (hop : 
     M.sat env (WFF.dia x hx (WFF.viewReadTm bd ψ)) := by
   obtain ⟨Y, h⟩ := hx
   obtain ⟨hmem, hval⟩ := (sat_here_diatm hT env ⟨Y, h⟩ h t bd).mp hhere
-  exact ⟨Y, h, ⟨M.frame.reflAcc hT w, hmem⟩,
+  exact ⟨Y, h, ⟨M.frame.reflAcc hT w, hmem⟩, by back_scope,
     (sat_viewReadTm hT env hnp hfin hM hop h t bd ψ hmem hval).mpr hφ⟩
 
 /-! ## What has to introduce a `Here` -/

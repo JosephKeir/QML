@@ -465,26 +465,29 @@ def sat : {Γ : Ctx} → {d : ℕ} → {w : M.frame.W} → M.Env Γ w → WFF σ
   | _, _, _, env, .imp φ ψ => sat env φ → sat env ψ
   | _, d, w, env, .all T φ => ∀ o : M.frame.Dom T w, sat (env.extend (.bnd d) o) φ
   | _, d, w, env, .ex T φ => ∃ o : M.frame.Dom T w, sat (env.extend (.bnd d) o) φ
-  | _, _, w, env, .box φ => ∀ w' : M.frame.Acc w, sat (env.boxPush w') φ
+  | _, _, w, env, .box φ =>
+      ∀ (w' : M.frame.Acc w) (c : M.frame.Back w'), sat (env.boxPush w' c) φ
   | Γ, _, _, env, .dia x _ φ =>
-      ∃ (X : VarType) (h : Γ.ref x = some (.VTypeDia X)) (w' : (M.posEval (env.ref x h)).1),
-        sat (env.diaPush x h w') φ
+      ∃ (X : VarType) (h : Γ.ref x = some (.VTypeDia X)) (w' : (M.posEval (env.ref x h)).1)
+        (c : M.frame.Back w'.1), sat (env.diaPush x h w' c) φ
   | _, _, _, env, .here hT s t _ => Realised hT (interp env s) (interp env t)
   | _, _, _, env, .back _ L s t => Backs L (interp env s) (interp env t)
   | _, d, w, env, @WFF.retS _ _ _ _ _ S _ t Φ =>
-      ∃ (a : M.frame.Acc w) (e : M.frame.Dom S.ty a.1),
-        sat ((env.boxPush a).extend (.bnd d) e) Φ ∧
+      ∃ (a : M.frame.Acc w) (c : M.frame.Back a) (e : M.frame.Dom S.ty a.1),
+        sat ((env.boxPush a c).extend (.bnd d) e) Φ ∧
           ∃ r : M.frame.R a.1 w, ComesBack S e r (interp env t)
   | Γ, d, w, env, @WFF.retxS _ _ _ _ _ y _ S _ t Φ =>
       ∃ (Y : VarType) (h : Γ.ref y = some (.VTypeDia Y)) (a : (M.posEval (env.ref y h)).1)
-        (e : M.frame.Dom S.ty a.1.1),
-        sat ((env.diaPush y h a).extend (.bnd d) e) Φ ∧
+        (c : M.frame.Back a.1) (e : M.frame.Dom S.ty a.1.1),
+        sat ((env.diaPush y h a c).extend (.bnd d) e) Φ ∧
           ∃ r : M.frame.R a.1.1 w, ComesBack S e r (interp env t)
   | _, d, w, env, .link hV _ (D := D) t Φ =>
-      ∀ a : M.frame.Acc w, sat ((env.boxPush a).extend (.bnd d) (M.sideOf hV D (interp env t) a)) Φ
+      ∀ (a : M.frame.Acc w) (c : M.frame.Back a),
+        sat ((env.boxPush a c).extend (.bnd d) (M.sideOf hV D (interp env t) a)) Φ
   | Γ, d, _, env, .linkx hV _ y _ (D := D) t Φ =>
-      ∃ (Y : VarType) (h : Γ.ref y = some (.VTypeDia Y)) (b : (M.posEval (env.ref y h)).1),
-        sat ((env.diaPush y h b).extend (.bnd d) (M.sideOf hV D (interp env t) b.1)) Φ
+      ∃ (Y : VarType) (h : Γ.ref y = some (.VTypeDia Y)) (b : (M.posEval (env.ref y h)).1)
+        (c : M.frame.Back b.1),
+        sat ((env.diaPush y h b c).extend (.bnd d) (M.sideOf hV D (interp env t) b.1)) Φ
   | Γ, _, _, env, .optx _ .arrow y _ φ =>
       ∃ (X : VarType) (h : Γ.wit y = some X) (hd : (env.wit y X h).Dom),
         sat (env.optPush y h hd) φ

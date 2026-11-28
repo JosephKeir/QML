@@ -36,7 +36,7 @@ theorem sat_sideDia {Γ : Ctx} {d : ℕ} (hs : Γ.SlotsFrom d) {A : VarType}
     M.sat (env.extend (.bnd d) (show M.frame.Dom (.VTypeDia A) v from o)) (WFF.sideDia hs χ hk) ↔
       ∃ c : (M.posEval o).1, M.holeSat χ ((M.posEval o).2 c) := by
   constructor
-  · rintro ⟨X, h, c, H⟩
+  · rintro ⟨X, h, c, cb, H⟩
     obtain rfl : A = X := by
       rw [Ctx.ref_insert_root] at h
       cases h
@@ -45,10 +45,10 @@ theorem sat_sideDia {Γ : Ctx} {d : ℕ} (hs : Γ.SlotsFrom d) {A : VarType}
     rw [sat_holeAt (hop := fun _ _ => Env.openedT_diaPush _ _ _ _), interp_eta, Env.ref_dia] at H
     revert c H
     rw [hr]
-    exact fun c H => ⟨c, H⟩
+    exact fun c _ H => ⟨c, H⟩
   · rintro ⟨c, H⟩
     have hr := Env.ref_extend_root env (.bnd d) (show M.frame.Dom (.VTypeDia A) v from o)
-    refine ⟨A, Ctx.ref_insert_root _ _ _, ⟨c.1, by rw [hr]; exact c.2⟩, ?_⟩
+    refine ⟨A, Ctx.ref_insert_root _ _ _, ⟨c.1, by rw [hr]; exact c.2⟩, M.frame.someBack _, ?_⟩
     rw [sat_holeAt (hop := fun _ _ => Env.openedT_diaPush _ _ _ _), interp_eta, Env.ref_dia]
     convert H using 4
     rw [hr]
@@ -86,9 +86,11 @@ theorem sat_fiveDiaL (hM : M.IndInvariant) {Γ : Ctx} [Γ.NoSlots] {w : M.frame.
     (H : M.sat env (.dia y hy (WFF.holeAt Ctx.NoSlots.slots h χ))) :
     M.sat env (.link hV hN (D := .dia A) (Term.diatm y hy h)
       (WFF.sideDia Ctx.NoSlots.slots χ)) := by
-  obtain ⟨Y, hr, b, Hb⟩ := H
+  obtain ⟨Y, hr, b, cb, Hb⟩ := H
+  back_off cb
   rw [sat_holeAt] at Hb
-  intro a'
+  intro a' ca
+  back_off ca
   have hp := dia_beta env hy hr h
   refine (sat_sideDia Ctx.NoSlots.slots χ (env.boxPush a')
     (M.necEval (M.ops.posSide hV (interp env (Term.diatm y hy h))) a')).mpr ?_
@@ -112,7 +114,8 @@ theorem sat_fiveDiaBackL (hM : M.IndInvariant) {Γ : Ctx} [Γ.NoSlots] {w : M.fr
     M.sat env (.dia y hy (WFF.holeAt Ctx.NoSlots.slots h χ)) := by
   by_contra hno
   apply H
-  intro a' ha
+  intro a' ca ha
+  back_off ca
   obtain ⟨⟨c, hc⟩, Hc⟩ := (sat_sideDia Ctx.NoSlots.slots χ (env.boxPush a')
     (M.necEval (M.ops.posSide hV (interp env (Term.diatm y hy h))) a')).mp ha
   obtain ⟨Y, hr⟩ := hy
@@ -122,7 +125,7 @@ theorem sat_fiveDiaBackL (hM : M.IndInvariant) {Γ : Ctx} [Γ.NoSlots] {w : M.fr
   rw [M.posSide_ext] at hc'
   obtain ⟨b, hb, rfl⟩ := hc'
   apply hno
-  refine ⟨Y, hr, ⟨b, (posSec_of_eq hp).1 ▸ hb⟩, ?_⟩
+  refine ⟨Y, hr, ⟨b, (posSec_of_eq hp).1 ▸ hb⟩, M.frame.someBack _, ?_⟩
   rw [sat_holeAt]
   have H' := (holeSat_ind hM χ (M.posSide_content hV _ a' b hb hc)).mp Hc
   rw [(posSec_of_eq hp).2 b hb ((posSec_of_eq hp).1 ▸ hb)] at H'
@@ -138,11 +141,13 @@ theorem sat_fiveBoxL (hM : M.IndInvariant) (hS : ModalSys.shaped = false) {Γ : 
       (Ctx.NoSlots.slots (Γ := Γ).boxIn.insert _)
       (Term.eta (.root (.bnd 0)) D.ty (Ctx.ref_insert_root _ _ _)) χ))))) :
     M.sat env (WFF.linkHole hV hN Ctx.NoSlots.slots t χ) := by
-  intro b
+  intro b cb
+  back_off cb
   by_contra hb
   apply H
-  intro a' ha
-  have h₁ := ha (M.frame.sideAcc hV a' b)
+  intro a' ca ha
+  back_off ca
+  have h₁ := ha (M.frame.sideAcc hV a' b) (M.frame.someBack _)
   rw [sat_holeAt, interp_eta, Env.ref_extend_root, interp_eta, Env.ref_extend_root] at h₁
   apply hb
   rw [sat_holeAt, interp_eta, Env.ref_extend_root]
@@ -157,7 +162,7 @@ theorem sat_linkHoleN {Γ : Ctx} {d : ℕ} (hs : Γ.SlotsFrom d) {w : M.frame.W}
     M.sat env (WFF.linkHoleN hV hN hs n hn t χ) ↔
       ∀ c : M.frame.Acc w,
         M.holeSat χ (M.necEval (env.ref n hn) c, M.sideOf hV D (interp env t) c) := by
-  refine forall_congr' fun c => ?_
+  refine (forall_back_off).trans (forall_congr' fun c => ?_)
   rw [sat_holeAt]
   change M.holeSat χ (interp _ (Term.mono _ _), interp _ (Term.eta _ _ _)) ↔ _
   rw [interp_mono (Env.agree_extend _ hs.boxIn.root _), interp_eta, interp_eta,
@@ -199,11 +204,13 @@ theorem sat_fiveGatherL (hM : M.IndInvariant) (hS : ModalSys.shaped = false)
     cases O with
     | nec =>
         by_contra hno
-        refine H fun a ha => hno ?_
+        refine H fun a ca ha => hno ?_
+        back_off ca
         obtain ⟨n, hn⟩ := body (Ctx.NoSlots.slots (Γ := Γ.boxIn)) (env.boxPush a) _ ha
         exact ⟨a, n, hn⟩
     | pos y hy =>
-        obtain ⟨Y, hr, b, hb⟩ := H
+        obtain ⟨Y, hr, b, cb, hb⟩ := H
+        back_off cb
         obtain ⟨n, hn⟩ := body (Ctx.NoSlots.slots (Γ := Γ.diaIn y)) (env.diaPush y hr b) _ hb
         exact ⟨b.1, n, hn⟩
   obtain ⟨a', n, hn⟩ := key
@@ -231,7 +238,8 @@ theorem sat_fiveReflL (hM : M.IndInvariant) (hS : ModalSys.shaped = false) {w : 
     (env : M.Env Ctx.empty w)
     {B : VarType} {D : DShape} (χ : WFF σ (Ctx.empty.insert (.bnd 0) (.VTypeProd B D.ty)) 1) :
     M.sat env (WFF.fiveReflL hV hN χ) := by
-  intro a k q hk
+  intro a ca k q hk
+  back_off ca
   rw [sat_linkHoleN] at hk
   have h := hk (M.frame.sideAcc hV a a)
   rw [Env.ref_extend_extend _ (by decide), interp_eta, Env.ref_extend_root] at h
@@ -335,13 +343,14 @@ theorem sat_linkMap {Γ : Ctx} [Γ.NoSlots] (hnp : Γ.NoProjLast) {w : M.frame.W
   cases O with
   | nec =>
       change (∀ b : M.frame.Acc w, _) ↔ ∀ b : M.frame.Acc w, _
-      refine forall_congr' fun b => (key _ _).trans ?_
+      refine forall_congr' fun b => forall_congr' fun c => (key _ _).trans ?_
       rw [ht, mapVal_sideOf]
   | pos y hy =>
       change (∃ (Y : VarType) (h : Γ.ref y = some (.VTypeDia Y))
         (b : (M.posEval (env.ref y h)).1), _) ↔ ∃ (Y : VarType) (h : Γ.ref y = some (.VTypeDia Y))
         (b : (M.posEval (env.ref y h)).1), _
-      refine exists_congr fun Y => exists_congr fun h => exists_congr fun b => (key _ _).trans ?_
+      refine exists_congr fun Y => exists_congr fun h => exists_congr fun b => exists_congr fun c =>
+        (key _ _).trans ?_
       rw [ht, mapVal_sideOf]
 
 /-- ⭐`Proof.link_oneI` and `Proof.link_oneE` are sound: `()` moved across is `()`. -/
@@ -351,11 +360,11 @@ theorem sat_linkOne {Γ : Ctx} [Γ.NoSlots] {w : M.frame.W} (env : M.Env Γ w) (
       M.sat env (O.prim (WFF.instantiate Ctx.NoSlots.slots .unit Φ) : WFF σ Γ 0) := by
   cases O with
   | nec =>
-      exact forall_congr' fun b =>
-        (sat_instantiate (env.boxPush b) (Ctx.noProjLast_boxIn Γ) _ _ Φ).symm
+      exact forall_congr' fun b => forall_congr' fun c =>
+        (sat_instantiate (env.boxPush b c) (Ctx.noProjLast_boxIn Γ) _ _ Φ).symm
   | pos y hy =>
-      exact exists_congr fun Y => exists_congr fun h => exists_congr fun b =>
-        (sat_instantiate (env.diaPush y h b) (Ctx.noProjLast_diaIn Γ y) _ _ Φ).symm
+      exact exists_congr fun Y => exists_congr fun h => exists_congr fun b => exists_congr fun c =>
+        (sat_instantiate (env.diaPush y h b c) (Ctx.noProjLast_diaIn Γ y) _ _ Φ).symm
 
 end Model
 

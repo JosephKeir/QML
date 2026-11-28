@@ -113,7 +113,7 @@ noncomputable def oaframe : Frame.{0, 0} σ where
   toArrows := garrows hF M₀
   actual := groot hF M₀
   serial := fun hD s => gserial hM₀ hD s
-  conv := fun hB => (oa_absurd hwa (ModalSys.noOpt_of_B hB)).elim
+  symm := fun hB => (oa_absurd hwa (ModalSys.noOpt_of_B hB)).elim
   homeUnique := fun _ => ⟨fun _ _ => rfl⟩
   side := fun hV => (oa_absurd hwa (ModalSys.noOpt_of_Five hV)).elim
   side_inj := fun hV => (oa_absurd hwa (ModalSys.noOpt_of_Five hV)).elim

@@ -54,8 +54,9 @@ theorem Env.ref_agree {Γ Γ' : Ctx} {h : Γ.Le Γ'} {w : M.frame.W} {env : M.En
         exact hag _ _ _
 
 theorem Env.boxPush_agree {Γ Γ' : Ctx} {h : Γ.Le Γ'} {w : M.frame.W} {env : M.Env Γ w}
-    {env' : M.Env Γ' w} (hag : Env.Agree h env env') (w' : M.frame.Acc w) :
-    Env.Agree h.boxIn (env.boxPush w') (env'.boxPush w') := by
+    {env' : M.Env Γ' w} (hag : Env.Agree h env env') (w' : M.frame.Acc w)
+    {c c' : M.frame.Back w'} :
+    Env.Agree h.boxIn (env.boxPush w' c) (env'.boxPush w' c') := by
   intro v T hv
   match v with
   | .step u .box =>
@@ -94,8 +95,8 @@ theorem posEval_snd_congr {A : VarType} {w : M.frame.W} {p q : M.frame.Pos A w} 
 theorem Env.diaPush_agree {Γ Γ' : Ctx} {h : Γ.Le Γ'} {w : M.frame.W} {env : M.Env Γ w}
     {env' : M.Env Γ' w} (hag : Env.Agree h env env') {x : VarSymb} {X : VarType}
     (hr : Γ.ref x = some (.VTypeDia X)) (w₁ : (M.posEval (env.ref x hr)).1)
-    (hm : w₁.1 ∈ (M.posEval (env'.ref x (h.ref hr))).1) :
-    Env.Agree (h.diaIn x) (env.diaPush x hr w₁) (env'.diaPush x (h.ref hr) ⟨w₁.1, hm⟩) := by
+    (hm : w₁.1 ∈ (M.posEval (env'.ref x (h.ref hr))).1) {c c' : M.frame.Back w₁.1} :
+    Env.Agree (h.diaIn x) (env.diaPush x hr w₁ c) (env'.diaPush x (h.ref hr) ⟨w₁.1, hm⟩ c') := by
   intro v T hv
   match v with
   | .step u .dia =>
@@ -108,8 +109,8 @@ theorem Env.diaPush_agree {Γ Γ' : Ctx} {h : Γ.Le Γ'} {w : M.frame.W} {env : 
       have hXT := Ctx.diaIn_step_at hr hv
       subst hXT
       exact posEval_snd_congr (Env.ref_agree hag x hr) w₁ hm
-  | .step u .box => exact Env.boxPush_agree hag w₁.1 (.step u .box) T hv
-  | .step u .keep => exact Env.boxPush_agree hag w₁.1 (.step u .keep) T hv
+  | .step u .box => exact Env.boxPush_agree hag w₁.1 (c := c) (c' := c') (.step u .box) T hv
+  | .step u .keep => exact Env.boxPush_agree hag w₁.1 (c := c) (c' := c') (.step u .keep) T hv
   | .root _ => cases hv
   | .step _ .fst => cases hv
   | .step _ .snd => cases hv
@@ -136,8 +137,9 @@ theorem posPart_congr {X : VarType} {w : M.frame.W} {p q : M.frame.Dom (.VTypeDi
 
 /-- Into a `□` the witnesses are read off the possible objects, so they agree when these do. -/
 theorem Env.boxPush_witAgree {Γ Γ' : Ctx} {h : Γ.Le Γ'} {w : M.frame.W} {env : M.Env Γ w}
-    {env' : M.Env Γ' w} (hag : Env.Agree h env env') (w' : M.frame.Acc w) :
-    Env.WitAgree h.boxIn (env.boxPush w') (env'.boxPush w') := fun y _ hy =>
+    {env' : M.Env Γ' w} (hag : Env.Agree h env env') (w' : M.frame.Acc w)
+    {c c' : M.frame.Back w'} :
+    Env.WitAgree h.boxIn (env.boxPush w' c) (env'.boxPush w' c') := fun y _ hy =>
   posPart_congr (Env.ref_agree hag y (Ctx.boxIn_wit.mp hy).2.2) w'
 
 /-- Extending by a root keeps the witnesses (a root is never one). -/
@@ -149,9 +151,9 @@ theorem Env.extend_witAgree {Γ Γ' : Ctx} {h : Γ.Le Γ'} {w : M.frame.W} {env 
 theorem Env.diaPush_witAgree {Γ Γ' : Ctx} {h : Γ.Le Γ'} {w : M.frame.W} {env : M.Env Γ w}
     {env' : M.Env Γ' w} (hag : Env.Agree h env env') {x : VarSymb} {X : VarType}
     (hr : Γ.ref x = some (.VTypeDia X)) (w₁ : (M.posEval (env.ref x hr)).1)
-    (hm : w₁.1 ∈ (M.posEval (env'.ref x (h.ref hr))).1) :
-    Env.WitAgree (h.diaIn x) (env.diaPush x hr w₁) (env'.diaPush x (h.ref hr) ⟨w₁.1, hm⟩) :=
-  Env.boxPush_witAgree hag w₁.1
+    (hm : w₁.1 ∈ (M.posEval (env'.ref x (h.ref hr))).1) {c c' : M.frame.Back w₁.1} :
+    Env.WitAgree (h.diaIn x) (env.diaPush x hr w₁ c) (env'.diaPush x (h.ref hr) ⟨w₁.1, hm⟩ c') :=
+  Env.boxPush_witAgree hag w₁.1 (c := c) (c' := c')
 
 theorem Env.optPush_agree {Γ Γ' : Ctx} {h : Γ.Le Γ'} {w : M.frame.W} {env : M.Env Γ w}
     {env' : M.Env Γ' w} (hag : Env.Agree h env env') {y : VarSymb} {X : VarType}
@@ -255,22 +257,46 @@ mutual
         apply M.nec_inj
         funext w'
         change M.necEval (interp env' (Term.boxtm (Term.mono h.boxIn t))) w' = _
-        rw [box_beta, box_beta, interp_mono (Env.boxPush_agree hag w') t]
+        rw [box_beta env' _ w' (M.frame.someBack w'), box_beta env t w' (M.frame.someBack w'),
+          interp_mono (Env.boxPush_agree hag w') t]
     | _, _, .diatm x hx t => by
         obtain ⟨X, hr⟩ := hx
         refine M.pos_inj ?_ fun hSh => ?_
         · change M.posEval (interp env' (Term.diatm x _ (Term.mono (h.diaIn x) t))) = _
-          rw [dia_beta env' _ (h.ref hr), dia_beta env _ hr]
+          rw [dia_beta env' _ (h.ref hr) _ (fun w₂ => M.frame.someBack w₂.1),
+            dia_beta env _ hr _ (fun w₁ => M.frame.someBack w₁.1)]
           symm
           exact posSec_ext (Env.ref_agree hag x hr)
-            (fun w₁ => interp (env.diaPush x hr w₁) t)
-            (fun w₂ => interp (env'.diaPush x (h.ref hr) w₂) (Term.mono (h.diaIn x) t))
+            (fun w₁ => interp (env.diaPush x hr w₁ (M.frame.someBack w₁.1)) t)
+            (fun w₂ => interp (env'.diaPush x (h.ref hr) w₂ (M.frame.someBack w₂.1))
+              (Term.mono (h.diaIn x) t))
             (fun w₁ => (interp_mono (Env.diaPush_agree hag hr w₁ _) t).symm)
         · change domSh hSh (interp env' (Term.mono h (Term.diatm x _ t))) =
             domSh hSh (interp env (Term.diatm x _ t))
           rw [domSh_interp, domSh_interp]
           exact termShp_mono (fun v T hv => congrArg (domSh hSh) (hag v T hv)) 0 _
 end
+
+/-- ⭐**Values read no stack**: environments whose objects agree give every term the same
+    value. -/
+theorem interp_of_agree {Γ : Ctx} {w : M.frame.W} {e₁ e₂ : M.Env Γ w}
+    (hag : Env.Agree (Ctx.Le.refl Γ) e₁ e₂) {T : VarType} {a : Ann T} (t : Term σ Γ T a) :
+    interp e₁ t = interp e₂ t :=
+  (interp_mono hag t).symm.trans (interp_mono (h := Ctx.Le.refl Γ) (fun _ _ _ => rfl) t)
+
+/-- A term's value in a `□` view is the same along every arrow back (`interp_of_agree`). -/
+theorem interp_boxPush_back {Γ : Ctx} {w : M.frame.W} (env : M.Env Γ w) (w' : M.frame.Acc w)
+    (c c' : M.frame.Back w') {T : VarType} {a : Ann T} (t : Term σ Γ.boxIn T a) :
+    interp (env.boxPush w' c) t = interp (env.boxPush w' c') t :=
+  interp_of_agree (e₁ := env.boxPush w' c) (e₂ := env.boxPush w' c') (fun _ _ _ => rfl) t
+
+/-- A term's value in a `◇_x` view is the same along every arrow back. -/
+theorem interp_diaPush_back {Γ : Ctx} {w : M.frame.W} (env : M.Env Γ w) {x : VarSymb}
+    {X : VarType} (hr : Γ.ref x = some (.VTypeDia X)) (w' : (M.posEval (env.ref x hr)).1)
+    (c c' : M.frame.Back w'.1) {T : VarType} {a : Ann T} (t : Term σ (Γ.diaIn x) T a) :
+    interp (env.diaPush x hr w' c) t = interp (env.diaPush x hr w' c') t :=
+  interp_of_agree (e₁ := env.diaPush x hr w' c) (e₂ := env.diaPush x hr w' c')
+    (fun _ _ _ => rfl) t
 
 /-! ## Agreeing stacks (`⇑`, docs §12.65) -/
 
@@ -289,7 +315,8 @@ theorem Env.extend_upAgree {Γ Γ' : Ctx} {h : Γ.Le Γ'} {w : M.frame.W} {env :
 theorem Env.boxPush_upAgree {Γ Γ' : Ctx} {h : Γ.Le Γ'} {w : M.frame.W} {env : M.Env Γ w}
     {env' : M.Env Γ' w} (hag : Env.Agree h env env')
     (hw : ModalSys.Opt = true → Env.WitAgree h env env') (hu : Env.UpAgree h env env')
-    (w' : M.frame.Acc w) : Env.UpAgree h.boxIn (env.boxPush w') (env'.boxPush w') := by
+    (w' : M.frame.Acc w) {c : M.frame.Back w'} :
+    Env.UpAgree h.boxIn (env.boxPush w' c) (env'.boxPush w' c) := by
   intro hU
   change Frame.Stack.push _ _ = Frame.Stack.restrict _ (Frame.Stack.push _ _)
   rw [Frame.Stack.restrict_push]
@@ -303,9 +330,10 @@ theorem Env.diaPush_upAgree {Γ Γ' : Ctx} {h : Γ.Le Γ'} {w : M.frame.W} {env 
     {env' : M.Env Γ' w} (hag : Env.Agree h env env')
     (hw : ModalSys.Opt = true → Env.WitAgree h env env') (hu : Env.UpAgree h env env')
     {x : VarSymb} {X : VarType} (hr : Γ.ref x = some (.VTypeDia X))
-    (w₁ : (M.posEval (env.ref x hr)).1) (hm : w₁.1 ∈ (M.posEval (env'.ref x (h.ref hr))).1) :
-    Env.UpAgree (h.diaIn x) (env.diaPush x hr w₁) (env'.diaPush x (h.ref hr) ⟨w₁.1, hm⟩) :=
-  Env.boxPush_upAgree hag hw hu w₁.1
+    (w₁ : (M.posEval (env.ref x hr)).1) (hm : w₁.1 ∈ (M.posEval (env'.ref x (h.ref hr))).1)
+    {c : M.frame.Back w₁.1} :
+    Env.UpAgree (h.diaIn x) (env.diaPush x hr w₁ c) (env'.diaPush x (h.ref hr) ⟨w₁.1, hm⟩ c) :=
+  Env.boxPush_upAgree hag hw hu w₁.1 (c := c)
 
 theorem Env.optPush_upAgree {Γ Γ' : Ctx} {h : Γ.Le Γ'} {w : M.frame.W} {env : M.Env Γ w}
     {env' : M.Env Γ' w} (hu : Env.UpAgree h env env') {y : VarSymb} {X : VarType}
@@ -424,7 +452,8 @@ theorem Env.extend_upAgreeK {k : ℕ} {Γ Γ' : Ctx} {h : Γ.Le Γ'} {w : M.fram
 theorem Env.boxPush_upAgreeK {k : ℕ} {Γ Γ' : Ctx} {h : Γ.Le Γ'} {w : M.frame.W}
     {env : M.Env Γ w} {env' : M.Env Γ' w} (hag : Env.Agree h env env')
     (hw : ModalSys.Opt = true → Env.WitAgree h env env') (hu : Env.UpAgreeK k h env env')
-    (w' : M.frame.Acc w) : Env.UpAgreeK (k + 1) h.boxIn (env.boxPush w') (env'.boxPush w') := by
+    (w' : M.frame.Acc w) {c : M.frame.Back w'} :
+    Env.UpAgreeK (k + 1) h.boxIn (env.boxPush w' c) (env'.boxPush w' c) := by
   intro hU
   change StackEq (k + 1) (Frame.Stack.push _ _) (Frame.Stack.restrict _ (Frame.Stack.push _ _))
   rw [Frame.Stack.restrict_push, stackEq_push]
@@ -438,9 +467,11 @@ theorem Env.diaPush_upAgreeK {k : ℕ} {Γ Γ' : Ctx} {h : Γ.Le Γ'} {w : M.fra
     {env : M.Env Γ w} {env' : M.Env Γ' w} (hag : Env.Agree h env env')
     (hw : ModalSys.Opt = true → Env.WitAgree h env env') (hu : Env.UpAgreeK k h env env')
     {x : VarSymb} {X : VarType} (hr : Γ.ref x = some (.VTypeDia X))
-    (w₁ : (M.posEval (env.ref x hr)).1) (hm : w₁.1 ∈ (M.posEval (env'.ref x (h.ref hr))).1) :
-    Env.UpAgreeK (k + 1) (h.diaIn x) (env.diaPush x hr w₁) (env'.diaPush x (h.ref hr) ⟨w₁.1, hm⟩) :=
-  Env.boxPush_upAgreeK hag hw hu w₁.1
+    (w₁ : (M.posEval (env.ref x hr)).1) (hm : w₁.1 ∈ (M.posEval (env'.ref x (h.ref hr))).1)
+    {c : M.frame.Back w₁.1} :
+    Env.UpAgreeK (k + 1) (h.diaIn x) (env.diaPush x hr w₁ c)
+      (env'.diaPush x (h.ref hr) ⟨w₁.1, hm⟩ c) :=
+  Env.boxPush_upAgreeK hag hw hu w₁.1 (c := c)
 
 theorem Env.optPush_upAgreeK {k : ℕ} {Γ Γ' : Ctx} {h : Γ.Le Γ'} {w : M.frame.W}
     {env : M.Env Γ w} {env' : M.Env Γ' w} (hu : Env.UpAgreeK k h env env') {y : VarSymb}
@@ -541,13 +572,14 @@ theorem sat_monoK : ∀ {Γ Γ' : Ctx} {h : Γ.Le Γ'} {d : ℕ} {w : M.frame.W}
       exists_congr fun o => sat_monoK k (Env.extend_agree hag (.bnd d) o) φ hk hw
         (Env.extend_upAgreeK hu (.bnd d) o)
   | _, _, _, _, _, _, _, k, hag, .box φ, hk, hw, hu =>
-      forall_congr' fun w' => sat_monoK (k + 1) (Env.boxPush_agree hag w') φ
-        (Nat.sub_le_iff_le_add.mp hk) (fun _ => Env.boxPush_witAgree hag w')
-        (Env.boxPush_upAgreeK hag hw hu w')
+      forall_congr' fun w' => forall_congr' fun c =>
+        sat_monoK (k + 1) (Env.boxPush_agree hag w' (c := c) (c' := c)) φ
+          (Nat.sub_le_iff_le_add.mp hk) (fun _ => Env.boxPush_witAgree hag w' (c := c) (c' := c))
+          (Env.boxPush_upAgreeK hag hw hu w' (c := c))
   | _, _, h, _, _, env, env', k, hag, .dia x hx φ, hk, hw, hu => by
       have hk' : φ.upReach ≤ k + 1 := Nat.sub_le_iff_le_add.mp hk
       constructor
-      · rintro ⟨X, h', w₂, hsat⟩
+      · rintro ⟨X, h', w₂, c, hsat⟩
         obtain ⟨X₀, hr⟩ := hx
         have hXX : X₀ = X := by
           have h₂ := h.ref hr
@@ -556,16 +588,16 @@ theorem sat_monoK : ∀ {Γ Γ' : Ctx} {h : Γ.Le Γ'} {d : ℕ} {w : M.frame.W}
           rfl
         subst hXX
         have href := Env.ref_agree hag x hr
-        refine ⟨X₀, hr, ⟨w₂.1, by rw [href]; exact w₂.2⟩, ?_⟩
-        exact (sat_monoK (k + 1) (Env.diaPush_agree hag hr ⟨w₂.1, _⟩ w₂.2) φ hk'
-          (fun _ => Env.diaPush_witAgree hag hr _ _)
+        refine ⟨X₀, hr, ⟨w₂.1, by rw [href]; exact w₂.2⟩, c, ?_⟩
+        exact (sat_monoK (k + 1) (Env.diaPush_agree hag hr ⟨w₂.1, _⟩ w₂.2 (c := c) (c' := c)) φ
+          hk' (fun _ => Env.diaPush_witAgree hag hr _ _ (c := c) (c' := c))
           (Env.diaPush_upAgreeK hag hw hu hr _ _)).mp hsat
-      · rintro ⟨X, hr, w₁, hsat⟩
+      · rintro ⟨X, hr, w₁, c, hsat⟩
         have href := Env.ref_agree hag x hr
-        exact ⟨X, h.ref hr, ⟨w₁.1, by rw [← href]; exact w₁.2⟩,
-          (sat_monoK (k + 1) (Env.diaPush_agree hag hr w₁ _) φ hk'
-          (fun _ => Env.diaPush_witAgree hag hr _ _)
-          (Env.diaPush_upAgreeK hag hw hu hr _ _)).mpr hsat⟩
+        exact ⟨X, h.ref hr, ⟨w₁.1, by rw [← href]; exact w₁.2⟩, c,
+          (sat_monoK (k + 1) (Env.diaPush_agree hag hr w₁ _ (c := c) (c' := c)) φ hk'
+          (fun _ => Env.diaPush_witAgree hag hr _ _ (c := c) (c' := c))
+          (Env.diaPush_upAgreeK hag hw hu hr _ _ (c := c))).mpr hsat⟩
   | _, _, h, _, _, env, env', k, hag, .optx hO .arrow y hy φ, hk, hw, hu => by
       have hw' := hw hO
       obtain ⟨X₀, hy₀⟩ := hy
@@ -630,15 +662,16 @@ theorem sat_monoK : ∀ {Γ Γ' : Ctx} {h : Γ.Le Γ'} {d : ℕ} {w : M.frame.W}
       rw [interp_mono hag s, interp_mono hag t]
       exact Iff.rfl
   | _, _, _, d, _, _, _, k, hag, .retS hB S t Φ, hk, hw, hu =>
-      exists_congr fun a => exists_congr fun e =>
-        and_congr (sat_monoK (k + 1) (Env.extend_agree (Env.boxPush_agree hag a) (.bnd d) e) Φ
-          (Nat.sub_le_iff_le_add.mp hk) (fun _ => Env.boxPush_witAgree hag a)
-          (Env.extend_upAgreeK (Env.boxPush_upAgreeK hag hw hu a) (.bnd d) e))
+      exists_congr fun a => exists_congr fun c => exists_congr fun e =>
+        and_congr (sat_monoK (k + 1)
+          (Env.extend_agree (Env.boxPush_agree hag a (c := c) (c' := c)) (.bnd d) e) Φ
+          (Nat.sub_le_iff_le_add.mp hk) (fun _ => Env.boxPush_witAgree hag a (c := c) (c' := c))
+          (Env.extend_upAgreeK (Env.boxPush_upAgreeK hag hw hu a (c := c)) (.bnd d) e))
           (by rw [interp_mono hag t])
   | _, _, h, d, _, env, env', k, hag, .retxS hB y hy S t Φ, hk, hw, hu => by
       have hk' : Φ.upReach ≤ k + 1 := Nat.sub_le_iff_le_add.mp hk
       constructor
-      · rintro ⟨Y, h', a, e, hsat, hr⟩
+      · rintro ⟨Y, h', a, c, e, hsat, hr⟩
         obtain ⟨Y₀, hy₀⟩ := hy
         have hYY : Y₀ = Y := by
           have h₂ := h.ref hy₀
@@ -647,32 +680,37 @@ theorem sat_monoK : ∀ {Γ Γ' : Ctx} {h : Γ.Le Γ'} {d : ℕ} {w : M.frame.W}
           rfl
         subst hYY
         have href := Env.ref_agree hag y hy₀
-        refine ⟨Y₀, hy₀, ⟨a.1, by rw [href]; exact a.2⟩, e, ?_, ?_⟩
+        refine ⟨Y₀, hy₀, ⟨a.1, by rw [href]; exact a.2⟩, c, e, ?_, ?_⟩
         · exact (sat_monoK (k + 1)
-            (Env.extend_agree (Env.diaPush_agree hag hy₀ ⟨a.1, _⟩ a.2) (.bnd d) e) Φ hk'
-            (fun _ => Env.diaPush_witAgree hag hy₀ _ _)
-            (Env.extend_upAgreeK (Env.diaPush_upAgreeK hag hw hu hy₀ _ _) (.bnd d) e)).mp hsat
+            (Env.extend_agree (Env.diaPush_agree hag hy₀ ⟨a.1, _⟩ a.2 (c := c) (c' := c))
+              (.bnd d) e) Φ hk'
+            (fun _ => Env.diaPush_witAgree hag hy₀ _ _ (c := c) (c' := c))
+            (Env.extend_upAgreeK (Env.diaPush_upAgreeK hag hw hu hy₀ _ _)
+              (.bnd d) e)).mp hsat
         · rw [interp_mono hag t] at hr
           exact hr
-      · rintro ⟨Y, hr', a, e, hsat, hr⟩
+      · rintro ⟨Y, hr', a, c, e, hsat, hr⟩
         have href := Env.ref_agree hag y hr'
-        refine ⟨Y, h.ref hr', ⟨a.1, by rw [← href]; exact a.2⟩, e,
-          (sat_monoK (k + 1) (Env.extend_agree (Env.diaPush_agree hag hr' a _) (.bnd d) e) Φ hk'
-            (fun _ => Env.diaPush_witAgree hag hr' _ _)
-            (Env.extend_upAgreeK (Env.diaPush_upAgreeK hag hw hu hr' a _) (.bnd d) e)).mpr hsat,
+        refine ⟨Y, h.ref hr', ⟨a.1, by rw [← href]; exact a.2⟩, c, e,
+          (sat_monoK (k + 1)
+            (Env.extend_agree (Env.diaPush_agree hag hr' a _ (c := c) (c' := c)) (.bnd d) e) Φ hk'
+            (fun _ => Env.diaPush_witAgree hag hr' _ _ (c := c) (c' := c))
+            (Env.extend_upAgreeK (Env.diaPush_upAgreeK hag hw hu hr' a _ (c := c))
+              (.bnd d) e)).mpr hsat,
           ?_⟩
         rw [interp_mono hag t]
         exact hr
   | _, _, _, d, _, _, _, k, hag, .link hV hF t Φ, hk, hw, hu =>
-      forall_congr' fun a => by
+      forall_congr' fun a => forall_congr' fun c => by
         rw [interp_mono hag t]
-        exact sat_monoK (k + 1) (Env.extend_agree (Env.boxPush_agree hag a) (.bnd d) _) Φ
-          (Nat.sub_le_iff_le_add.mp hk) (fun _ => Env.boxPush_witAgree hag a)
-          (Env.extend_upAgreeK (Env.boxPush_upAgreeK hag hw hu a) (.bnd d) _)
+        exact sat_monoK (k + 1)
+          (Env.extend_agree (Env.boxPush_agree hag a (c := c) (c' := c)) (.bnd d) _) Φ
+          (Nat.sub_le_iff_le_add.mp hk) (fun _ => Env.boxPush_witAgree hag a (c := c) (c' := c))
+          (Env.extend_upAgreeK (Env.boxPush_upAgreeK hag hw hu a (c := c)) (.bnd d) _)
   | _, _, h, d, _, env, env', k, hag, .linkx hV hF y hy t Φ, hk, hw, hu => by
       have hk' : Φ.upReach ≤ k + 1 := Nat.sub_le_iff_le_add.mp hk
       constructor
-      · rintro ⟨Y, h', a, hsat⟩
+      · rintro ⟨Y, h', a, c, hsat⟩
         obtain ⟨Y₀, hy₀⟩ := hy
         have hYY : Y₀ = Y := by
           have h₂ := h.ref hy₀
@@ -681,19 +719,23 @@ theorem sat_monoK : ∀ {Γ Γ' : Ctx} {h : Γ.Le Γ'} {d : ℕ} {w : M.frame.W}
           rfl
         subst hYY
         have href := Env.ref_agree hag y hy₀
-        refine ⟨Y₀, hy₀, ⟨a.1, by rw [href]; exact a.2⟩, ?_⟩
+        refine ⟨Y₀, hy₀, ⟨a.1, by rw [href]; exact a.2⟩, c, ?_⟩
         rw [interp_mono hag t] at hsat
         exact (sat_monoK (k + 1)
-          (Env.extend_agree (Env.diaPush_agree hag hy₀ ⟨a.1, _⟩ a.2) (.bnd d) _) Φ hk'
-          (fun _ => Env.diaPush_witAgree hag hy₀ _ _)
-          (Env.extend_upAgreeK (Env.diaPush_upAgreeK hag hw hu hy₀ _ _) (.bnd d) _)).mp hsat
-      · rintro ⟨Y, hr', a, hsat⟩
+          (Env.extend_agree (Env.diaPush_agree hag hy₀ ⟨a.1, _⟩ a.2 (c := c) (c' := c))
+            (.bnd d) _) Φ hk'
+          (fun _ => Env.diaPush_witAgree hag hy₀ _ _ (c := c) (c' := c))
+          (Env.extend_upAgreeK (Env.diaPush_upAgreeK hag hw hu hy₀ _ _)
+            (.bnd d) _)).mp hsat
+      · rintro ⟨Y, hr', a, c, hsat⟩
         have href := Env.ref_agree hag y hr'
-        refine ⟨Y, h.ref hr', ⟨a.1, by rw [← href]; exact a.2⟩, ?_⟩
+        refine ⟨Y, h.ref hr', ⟨a.1, by rw [← href]; exact a.2⟩, c, ?_⟩
         rw [interp_mono hag t]
-        exact (sat_monoK (k + 1) (Env.extend_agree (Env.diaPush_agree hag hr' a _) (.bnd d) _) Φ
-          hk' (fun _ => Env.diaPush_witAgree hag hr' _ _)
-          (Env.extend_upAgreeK (Env.diaPush_upAgreeK hag hw hu hr' a _) (.bnd d) _)).mpr hsat
+        exact (sat_monoK (k + 1)
+          (Env.extend_agree (Env.diaPush_agree hag hr' a _ (c := c) (c' := c)) (.bnd d) _) Φ
+          hk' (fun _ => Env.diaPush_witAgree hag hr' _ _ (c := c) (c' := c))
+          (Env.extend_upAgreeK (Env.diaPush_upAgreeK hag hw hu hr' a _ (c := c))
+            (.bnd d) _)).mpr hsat
 
 /-- ⭐Satisfaction is unchanged by weakening. -/
 theorem sat_mono {Γ Γ' : Ctx} {h : Γ.Le Γ'} {d : ℕ} {w : M.frame.W} {env : M.Env Γ w}
@@ -713,6 +755,36 @@ theorem sat_upLocal {Γ : Ctx} {d : ℕ} {w : M.frame.W} {env env' : M.Env Γ w}
 
 /-! ## Equality -/
 
+/-! ## With `⇑` off, the arrow back drops out -/
+
+/-- With `⇑` off, a quantifier over arrows out and arrows back is one over arrows out. -/
+theorem forall_back_off {w : M.frame.W} {P : (a : M.frame.Acc w) → M.frame.Back a → Prop}
+    (hU : ModalSys.upOn = false := by up_false_scope) :
+    (∀ a c, P a c) ↔ ∀ a, P a (M.frame.someBack a) :=
+  ⟨fun h a => h a _, fun h a c => by rw [Frame.Back.eq_some _ hU c]; exact h a⟩
+
+/-- With `⇑` off, an arrow out and an arrow back are an arrow out. -/
+theorem exists_back_off {w : M.frame.W} {P : (a : M.frame.Acc w) → M.frame.Back a → Prop}
+    (hU : ModalSys.upOn = false := by up_false_scope) :
+    (∃ a c, P a c) ↔ ∃ a, P a (M.frame.someBack a) :=
+  ⟨fun ⟨a, c, h⟩ => ⟨a, by rwa [Frame.Back.eq_some _ hU c] at h⟩, fun ⟨a, h⟩ => ⟨a, _, h⟩⟩
+
+/-- ⭐**`□` with `⇑` off** ranges over the arrows out alone: every arrow back is the default
+    (`Frame.Back.eq_some`). -/
+theorem sat_box_off {Γ : Ctx} {d : ℕ} {w : M.frame.W} (env : M.Env Γ w) (φ : WFF σ Γ.boxIn d)
+    (hU : ModalSys.upOn = false := by up_false_scope) :
+    M.sat env (.box φ) ↔ ∀ w' : M.frame.Acc w, M.sat (env.boxPush w') φ :=
+  ⟨fun h w' => h w' _, fun h w' c => by rw [Frame.Back.eq_some _ hU c]; exact h w'⟩
+
+/-- ⭐**`◇_x` with `⇑` off** is witnessed by an arrow out of `x`'s extent alone. -/
+theorem sat_dia_off {Γ : Ctx} {d : ℕ} {w : M.frame.W} (env : M.Env Γ w) (x : VarSymb)
+    (hx : ∃ X, Γ.ref x = some (.VTypeDia X)) (φ : WFF σ (Γ.diaIn x) d)
+    (hU : ModalSys.upOn = false := by up_false_scope) :
+    M.sat env (.dia x hx φ) ↔ ∃ (X : VarType) (h : Γ.ref x = some (.VTypeDia X))
+      (w' : (M.posEval (env.ref x h)).1), M.sat (env.diaPush x h w') φ :=
+  ⟨fun ⟨X, h, w', c, hs⟩ => ⟨X, h, w', by rwa [Frame.Back.eq_some _ hU c] at hs⟩,
+    fun ⟨X, h, w', hs⟩ => ⟨X, h, w', _, hs⟩⟩
+
 /-- ⭐The defined equality holds exactly when the values are equal. -/
 theorem sat_eqRec : ∀ {Γ : Ctx} {d : ℕ} {w : M.frame.W} (env : M.Env Γ w) (T : VarType)
     {a : Ann T} (t s : Term σ Γ T a),
@@ -724,34 +796,41 @@ theorem sat_eqRec : ∀ {Γ : Ctx} {d : ℕ} {w : M.frame.W} (env : M.Env Γ w) 
         (interp env t₁, interp env t₂) = (interp env s₁, interp env s₂)
       rw [sat_eqRec env A t₁ s₁, sat_eqRec env B t₂ s₂, Prod.mk.injEq]
   | _, _, w, env, .VTypeBox A, .box _, .boxtm t, .boxtm s => by
-      change (∀ w' : M.frame.Acc w, M.sat (env.boxPush w') (eqRec A t s)) ↔ _
-      rw [forall_congr' fun w' => sat_eqRec (env.boxPush w') A t s]
+      change (∀ (w' : M.frame.Acc w) (c : M.frame.Back w'),
+        M.sat (env.boxPush w' c) (eqRec A t s)) ↔ _
+      rw [forall_congr' fun w' => forall_congr' fun c => sat_eqRec (env.boxPush w' c) A t s]
       constructor
       · intro hall
         apply M.nec_inj
         funext w'
-        rw [box_beta, box_beta]
-        exact hall w'
-      · intro heq w'
-        rw [← box_beta, ← box_beta, heq]
+        rw [box_beta env t w' (M.frame.someBack w'), box_beta env s w' (M.frame.someBack w')]
+        exact hall w' _
+      · intro heq w' c
+        rw [← box_beta env t w' c, ← box_beta env s w' c, heq]
   | _, _, _, env, .VTypeDia A, .dia x _, .diatm _ hx t, .diatm _ _ s => by
       obtain ⟨X, hr⟩ := hx
       constructor
       · intro hno
         refine M.pos_inj ?_ fun hSh => ?_
-        · rw [dia_beta env _ hr, dia_beta env _ hr]
+        · rw [dia_beta env _ hr _ (fun w' => M.frame.someBack w'.1),
+            dia_beta env _ hr _ (fun w' => M.frame.someBack w'.1)]
           refine Sigma.ext rfl (heq_of_eq (funext fun w' => ?_))
           by_contra hne
-          exact hno ⟨X, hr, w', fun hsat => hne ((sat_eqRec _ A t s).mp hsat)⟩
+          exact hno ⟨X, hr, w', M.frame.someBack w'.1,
+            fun hsat => hne ((sat_eqRec _ A t s).mp hsat)⟩
         · change domSh hSh (interp env (Term.diatm x _ t)) =
             domSh hSh (interp env (Term.diatm x _ s))
           rw [domSh_interp, domSh_interp]
           exact termShp_ann _ 0 _ _
-      · rintro heq ⟨X', hr', w', hneg⟩
+      · rintro heq ⟨X', hr', w', c, hneg⟩
         apply hneg
         have hpos := congrArg M.posEval heq
-        rw [dia_beta env _ hr', dia_beta env _ hr'] at hpos
-        exact (sat_eqRec _ A t s).mpr (congrFun (eq_of_heq (Sigma.mk.inj hpos).2) w')
+        rw [dia_beta env _ hr' _ (fun w' => M.frame.someBack w'.1),
+          dia_beta env _ hr' _ (fun w' => M.frame.someBack w'.1)] at hpos
+        refine (sat_eqRec _ A t s).mpr ?_
+        rw [interp_diaPush_back env hr' w' c (M.frame.someBack w'.1) t,
+          interp_diaPush_back env hr' w' c (M.frame.someBack w'.1) s]
+        exact congrFun (eq_of_heq (Sigma.mk.inj hpos).2) w'
 end Model
 
 end V12M

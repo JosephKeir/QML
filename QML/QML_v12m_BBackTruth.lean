@@ -87,11 +87,13 @@ theorem OutLeg.ret_of_sat_agree {h : Γ.Le Γ'} {w : M.frame.W} {env : M.Env Γ 
             (Model.interp env' t') := by
   cases O with
   | nec =>
-      obtain ⟨i, e, hΦ, r, hr⟩ := hs
-      exact ⟨i, e, (Model.sat_mono (Model.Env.extend_agree (Model.Env.boxPush_agree hag i)
-        (.bnd 0) e) Φ).mp hΦ, r, hr⟩
+      obtain ⟨i, cb, e, hΦ, r, hr⟩ := hs
+      back_off cb
+      exact ⟨i, e, (Model.sat_mono (Model.Env.extend_agree (Model.Env.boxPush_agree hag i
+        (c := Frame.someBack _ _) (c' := Frame.someBack _ _)) (.bnd 0) e) Φ).mp hΦ, r, hr⟩
   | pos y hy =>
-      obtain ⟨Y, hY, a, e, hΦ, r, hr⟩ := hs
+      obtain ⟨Y, hY, a, cb, e, hΦ, r, hr⟩ := hs
+      back_off cb
       have hYc : Y = hy.choose := by
         have e' := hY.symm.trans (h.ref hy.choose_spec)
         simp only [Option.some.injEq, VarType.VTypeDia.injEq] at e'
@@ -100,7 +102,9 @@ theorem OutLeg.ret_of_sat_agree {h : Γ.Le Γ'} {w : M.frame.W} {env : M.Env Γ 
       have href := Model.Env.ref_agree hag y hy.choose_spec
       let w₁ : (M.posEval (env.ref y hy.choose_spec)).1 := ⟨a.1, by rw [href]; exact a.2⟩
       exact ⟨w₁, e, (Model.sat_mono (Model.Env.extend_agree
-        (Model.Env.diaPush_agree hag hy.choose_spec w₁ a.2) (.bnd 0) e) Φ).mp hΦ, r, hr⟩
+        (Model.Env.diaPush_agree hag hy.choose_spec w₁ a.2
+          (c := Frame.someBack _ _) (c' := Frame.someBack _ _)) (.bnd 0) e) Φ).mp hΦ,
+        r, hr⟩
 
 end Agree
 

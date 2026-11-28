@@ -3021,7 +3021,7 @@ theorem ref_envShape (hSh : ModalSys.shaped = true) {Γ : Ctx} {w : M.frame.W} (
 theorem boxPush_envShape (hSh : ModalSys.shaped = true) {Γ : Ctx} {w : M.frame.W}
     (env : M.Env Γ w) :
     ∀ v T h, (envShape hSh env).boxPush 0 v T h =
-      Arrows.transposeShp fun s => envShape hSh (env.boxPush s) v T h
+      Arrows.transposeShp fun s => envShape hSh (env.boxPush s (M.frame.someBack s)) v T h
   | .step u .box, _, h => by
       simp only [ShEnv.boxPush]
       rw [ref_envShape]
@@ -3111,9 +3111,10 @@ theorem domSh_interp (hSh : ModalSys.shaped = true) {Δ : Ctx} {w : M.frame.W} (
       change Shp.box (Arrows.transposeShp fun s =>
           domSh hSh (M.necEval (interp env (Term.boxtm t)) s)) =
         Shp.box (termShp ((envShape hSh env).boxPush 0) (0 + 1) t)
-      rw [termShp_transpose ((envShape hSh env).boxPush 0) (fun s => envShape hSh (env.boxPush s)) 0
+      rw [termShp_transpose ((envShape hSh env).boxPush 0)
+        (fun s => envShape hSh (env.boxPush s (M.frame.someBack s))) 0
         (boxPush_envShape hSh env)]
-      simp only [box_beta, domSh_interp hSh _ t]
+      simp only [box_beta env t _ (M.frame.someBack _), domSh_interp hSh _ t]
   | _, _, .diatm x hx t => by
       obtain ⟨X, hr⟩ := id hx
       rw [termShp_diatm _ 0 hr, interp_diatm env hr hx t]
@@ -3124,9 +3125,9 @@ theorem domSh_interp (hSh : ModalSys.shaped = true) {Δ : Ctx} {w : M.frame.W} (
           (Supp.mem_self _),
         ← assemble_shp (envShape hSh env) 0 hr,
         ShEnv.bundle_transpose ((envShape hSh env).boxPush 0)
-          (fun s => envShape hSh (env.boxPush s))
+          (fun s => envShape hSh (env.boxPush s (M.frame.someBack s)))
           (boxPush_envShape hSh env)]
-      simp only [necBundle_eval, domSh_bundle]
+      simp only [necBundle_eval env _ _ (M.frame.someBack _), domSh_bundle]
       rw [ref_envShape]
       rfl
 

@@ -107,15 +107,16 @@ theorem part_get_eq {α : Type*} {p q : Part α} (h : p = q) (hp : p.Dom) :
   subst h
   rfl
 
-/-- ⭐**A home level is genuine**: under B its back maps are the readings along the way home of
-    an arrow from the home (`Frame.conv`), as `Env.boxPush` makes them.  The level cannot store
-    the arrow (`Env` is `Type u`, arrows `Sort v`), so soundness carries this (docs §12.67). -/
+/-- ⭐**A home level is genuine**: under B there are an arrow in from the home and an arrow back
+    to it, and the back maps are the readings along the arrow back, as `Env.boxPush` makes them
+    (docs §12.70 (α′): the two are independent).  The level cannot store the arrows (`Env` is
+    `Type u`, arrows `Sort v`), so soundness carries this (docs §12.67). -/
 def HomeGenuine {H : Ctx} {w : M.frame.W} (d : M.frame.HomeData H w) : Prop :=
-  ∀ hB : ModalSys.B = true, ∃ a : M.frame.R d.w₀ w,
+  ModalSys.B = true → ∃ (_a : M.frame.R d.w₀ w) (r : M.frame.R w d.w₀),
     (∀ {A : VarType} (n : M.frame.Dom (.VTypeBox A) w),
-      d.back n = M.necEval n ⟨d.w₀, ⟨M.frame.conv hB a⟩⟩) ∧
+      d.back n = M.necEval n ⟨d.w₀, ⟨r⟩⟩) ∧
     (∀ {X : VarType} (x : M.frame.Dom (.VTypeDia X) w),
-      d.backPos x = posPart x ⟨d.w₀, ⟨M.frame.conv hB a⟩⟩)
+      d.backPos x = posPart x ⟨d.w₀, ⟨r⟩⟩)
 
 
 /-- ⭐**The up environment reads the home's addresses one level out as the home does.** -/
@@ -333,25 +334,25 @@ section Back
 
 variable {Δ : Ctx} {w : M.frame.W} (env : M.Env Δ w) (d : M.frame.HomeData Δ.homeD w)
   (s : M.frame.Stack Δ.homeD.home d.w₀) (hU : ModalSys.upOn = true)
-  (hF : ModalSys.Four = false) (hfr : Δ.UpFresh) (a : M.frame.R d.w₀ w)
+  (hF : ModalSys.Four = false) (hfr : Δ.UpFresh) (r : M.frame.R w d.w₀)
 
-/-- Back home along the arrow's converse. -/
-abbrev backAcc : M.frame.Acc w := ⟨d.w₀, ⟨M.frame.conv (ModalSys.B_of_upOn hU) a⟩⟩
+/-- Back home along the arrow back. -/
+abbrev backAcc : M.frame.Acc w := ⟨d.w₀, ⟨r⟩⟩
 
 /-- ⭐**`ret` in a genuine home**: B's back entries, read in `⇑`'s environment, are the `□` view's
     objects at home. -/
 theorem retS_agree
     (hback : ∀ {A : VarType} (n : M.frame.Dom (.VTypeBox A) w),
-      d.back n = M.necEval n (backAcc d hU a)) :
-    ∀ v T (hv : Δ.boxIn v = some T),
+      d.back n = M.necEval n (backAcc d r)) :
+    ∀ {c : M.frame.Back (backAcc d r)} v T (hv : Δ.boxIn v = some T),
       substVal (Subst.retS Δ.up) (Subst.ok_retS_box hU hF) (Ctx.noProjLast_boxIn Δ)
-        (env.upEnvOf d s) v T hv = env.boxPush (backAcc d hU a) v T hv := by
-  intro v T hv
+        (env.upEnvOf d s) v T hv = (env.boxPush (backAcc d r) c) v T hv := by
+  intro _ v T hv
   match v with
   | .step u .box =>
       have hu := Ctx.boxIn_step_box hv
       change (env.upEnvOf d s).ref (.step u (.up .back 0)) (Subst.up_ref_back hU hu) =
-        M.necEval (env.ref u hu) (backAcc d hU a)
+        M.necEval (env.ref u hu) (backAcc d r)
       have h₁ : Δ.up (.step u (.up .back 0)) = some T := by
         have := Subst.up_ref_back hU hu
         rwa [Ctx.ref_nonproj _ rfl] at this
@@ -370,7 +371,7 @@ theorem retS_agree
 /-- ⭐**A back image** is worth B's reading at home of the entry's value, in a genuine home. -/
 theorem entryVal_backUp
     (hback : ∀ {A : VarType} (n : M.frame.Dom (.VTypeBox A) w),
-      d.back n = M.necEval n (backAcc d hU a)) :
+      d.back n = M.necEval n (backAcc d r)) :
     ∀ {e : SubE σ Δ} {A : VarType} (he : e.OkRef (.VTypeBox A)),
       entryVal (env.upEnvOf d s) (e.backUp hU hF hfr) (SubE.okRef_backUp hU hF hfr he) =
         d.back (entryVal env e he)
@@ -388,7 +389,8 @@ theorem entryVal_backUp
         (Subst.ok_retS_box hU hF) (Subst.coh_retS_box hU hF hfr) t) =
           d.back (interp env (Term.boxtm t))
       rw [interp_subst _ _ _ (Ctx.noProjLast_boxIn Δ),
-        interp_congr_val (retS_agree env d s hU hF a hback) t, hback, box_beta]
+        interp_congr_val (retS_agree env d s hU hF r hback (c := M.frame.someBack _)) t, hback,
+        box_beta env t _ (M.frame.someBack _)]
   | .tm (.var _ _), _, he => nomatch he
   | .tm (.func _), _, he => nomatch he
   | .tm .unit, _, he => nomatch he
@@ -400,9 +402,9 @@ theorem entryVal_backUp
     home: the possible object's content there, present where the way home is in its extent. -/
 theorem substWit_toBackWit
     (hback : ∀ {A : VarType} (n : M.frame.Dom (.VTypeBox A) w),
-      d.back n = M.necEval n (backAcc d hU a))
+      d.back n = M.necEval n (backAcc d r))
     (hbackPos : ∀ {X : VarType} (x : M.frame.Dom (.VTypeDia X) w),
-      d.backPos x = posPart x (backAcc d hU a)) :
+      d.backPos x = posPart x (backAcc d r)) :
     ∀ {e : SubE σ Δ} {X : VarType} (he : e.OkRef (.VTypeDia X)),
       substWit (env.upEnvOf d s) (e.toBackWit hU hF hfr) X = d.backPos (entryVal env e he)
   | .ren m, X, he => by
@@ -418,16 +420,16 @@ theorem substWit_toBackWit
       change witVal _ (WitE.tm _ _) _ = _
       rw [witVal_tm _ hz', hbackPos]
       have hW : (env.upEnvOf d s).wit (.step z (.up .back 0)) Z hz' =
-          posPart (env.ref z hZ) (backAcc d hU a) := by
+          posPart (env.ref z hZ) (backAcc d r) := by
         rw [Env.upEnvOf_wit, Env.upWit_back, hbackPos]
-      have H := dia_beta env ⟨Z, hZ⟩ hZ b
+      have H := dia_beta env ⟨Z, hZ⟩ hZ b (fun w' => M.frame.someBack w'.1)
       apply Part.ext'
       · change ((env.upEnvOf d s).wit _ Z hz').Dom ↔
-          backAcc d hU a ∈ (M.posEval (interp env (Term.diatm z ⟨Z, hZ⟩ b))).1
+          backAcc d r ∈ (M.posEval (interp env (Term.diatm z ⟨Z, hZ⟩ b))).1
         rw [hW, H]
         exact Iff.rfl
       · intro h₁ h₂
-        have hm : backAcc d hU a ∈ (M.posEval (env.ref z hZ)).1 := by
+        have hm : backAcc d r ∈ (M.posEval (env.ref z hZ)).1 := by
           have := h₁
           change ((env.upEnvOf d s).wit _ Z hz').Dom at this
           rw [hW] at this
@@ -464,7 +466,7 @@ theorem substWit_toBackWit
               have := Subst.up_ref_back hU hu
               rwa [Ctx.ref_nonproj _ rfl] at this
             change ((env.upEnvOf d s).optPush _ hz' h₁).ref (.step u (.up .back 0))
-              (by rw [Ctx.ref_nonproj _ rfl]; exact h₃) = M.necEval (env.ref u hu) (backAcc d hU a)
+              (by rw [Ctx.ref_nonproj _ rfl]; exact h₃) = M.necEval (env.ref u hu) (backAcc d r)
             rw [Env.ref_of_nonproj _ rfl _ h₃]
             change (if h : VarSymb.step u (.up .back 0) = .step (.step z (.up .back 0)) .dia
               then _ else _) = _
@@ -488,16 +490,16 @@ theorem substWit_toBackWit
     the `□` view's witnesses at home. -/
 theorem retS_witAgree
     (hbackPos : ∀ {X : VarType} (x : M.frame.Dom (.VTypeDia X) w),
-      d.backPos x = posPart x (backAcc d hU a)) :
-    ∀ y X (h : Δ.boxIn.wit y = some X),
-      (env.boxPush (backAcc d hU a)).wit y X h =
+      d.backPos x = posPart x (backAcc d r)) :
+    ∀ {c : M.frame.Back (backAcc d r)} y X (h : Δ.boxIn.wit y = some X),
+      (env.boxPush (backAcc d r) c).wit y X h =
         (substEnv (Subst.retS Δ.up) (Subst.ok_retS_box hU hF) (Ctx.noProjLast_boxIn Δ)
           (env.upEnvOf d s)).wit y X h := by
-  intro y X hy
+  intro _ y X hy
   have hr := (Ctx.boxIn_wit.mp hy).2.2
   rw [substEnv_wit_substWit _ _ _ _ hy (fun h => by cases h),
     substWit_of _ (e := (Subst.retS (σ := σ) Δ.up).wit y) (Subst.up_wit_back hU hr)]
-  change posPart (env.ref y hr) (backAcc d hU a) = (env.upEnvOf d s).wit _ X _
+  change posPart (env.ref y hr) (backAcc d r) = (env.upEnvOf d s).wit _ X _
   rw [Env.upEnvOf_wit, Env.upWit_back, hbackPos]
 
 end Back
@@ -531,8 +533,9 @@ theorem stackGen_push {H : Ctx} {w : M.frame.W} (d : M.frame.HomeData H w)
 
 /-- Into a `□`, the pushed home is genuine: its back maps are read along the arrow taken. -/
 theorem Env.stackGen_boxPush {Γ : Ctx} {w : M.frame.W} (env : M.Env Γ w) (w' : M.frame.Acc w)
-    (hU : ModalSys.upOn = true) (h : StackGen (env.up hU)) : StackGen ((env.boxPush w').up hU) :=
-  (stackGen_push _ _).mpr ⟨fun _ => ⟨w'.2.down, fun _ => rfl, fun _ => rfl⟩, h⟩
+    {c : M.frame.Back w'} (hU : ModalSys.upOn = true) (h : StackGen (env.up hU)) :
+    StackGen ((env.boxPush w' c).up hU) :=
+  (stackGen_push _ _).mpr ⟨fun _ => ⟨w'.2.down, c hU, fun _ => rfl, fun _ => rfl⟩, h⟩
 
 /-! ## The substituted environment in `⇑`'s view -/
 
@@ -544,11 +547,11 @@ theorem substEnv_up_eq {Γ Δ : Ctx} {w : M.frame.W} (θ : Subst σ Δ) (hθ : S
     (hF : ModalSys.Four = false) (hfr : Δ.UpFresh) (l : SubstLevel σ Δ.homeD)
     (hl : Subst.Ok Γ.homeD l.toSubstA) (hnpG : Γ.homeD.NoProjLast) (hnpD : Δ.homeD.NoProjLast)
     (hok : Subst.Ok Γ.up (θ.up Γ hU hF hfr l)) (d : M.frame.HomeData Δ.homeD w)
-    (s : M.frame.Stack Δ.homeD.home d.w₀) (a : M.frame.R d.w₀ w)
+    (s : M.frame.Stack Δ.homeD.home d.w₀) (r : M.frame.R w d.w₀)
     (hback : ∀ {A : VarType} (n : M.frame.Dom (.VTypeBox A) w),
-      d.back n = M.necEval n (backAcc d hU a))
+      d.back n = M.necEval n (backAcc d r))
     (hbackPos : ∀ {X : VarType} (x : M.frame.Dom (.VTypeDia X) w),
-      d.backPos x = posPart x (backAcc d hU a)) :
+      d.backPos x = posPart x (backAcc d r)) :
     substEnv (θ.up Γ hU hF hfr l) hok (Ctx.noProjLast_upFrom hnpG) (env.upEnvOf d s) =
       (substEnv θ hθ hnp env).upEnvOf (substData l.toSubstA hl hnpG d s)
         (substStack Γ.homeD.home ((θ.home hU).restD) s) := by
@@ -562,7 +565,7 @@ theorem substEnv_up_eq {Γ Δ : Ctx} {w : M.frame.W} (θ : Subst σ Δ) (hθ : S
       rw [Env.upEnvOf_val, Env.upVal_back, substEnv_val,
         entryVal_congr _ (Subst.up_ty_back θ Γ hU hF hfr l n) _
           (SubE.okRef_backUp hU hF hfr (Subst.okRef_at hθ hr)),
-        entryVal_backUp env d s hU hF hfr a hback (Subst.okRef_at hθ hr), substEnv_ref]
+        entryVal_backUp env d s hU hF hfr r hback (Subst.okRef_at hθ hr), substEnv_ref]
       rfl
   · have hO := ModalSys.Opt_of_upOn hU
     rw [substEnv_wit_substWit _ _ _ _ hy hn]
@@ -579,7 +582,7 @@ theorem substEnv_up_eq {Γ Δ : Ctx} {w : M.frame.W} (θ : Subst σ Δ) (hθ : S
     · obtain ⟨x, hx⟩ := Option.isSome_iff_exists.mp hb
       obtain rfl := VarSymb.eq_of_backOf hx
       have hr := (Ctx.backWit_ref hy).2
-      rw [Subst.up_wit_backW, substWit_toBackWit env d s hU hF hfr a hback hbackPos
+      rw [Subst.up_wit_backW, substWit_toBackWit env d s hU hF hfr r hback hbackPos
         (Subst.okRef_at hθ hr), Env.upEnvOf_wit, Env.upWit_back, substEnv_ref]
       rfl
 
@@ -644,11 +647,11 @@ theorem sat_subst_up {ι : VarSymb → VarSymb} {Γ Δ : Ctx} {d₁ d₂ : ℕ} 
     change env.up hU = Frame.Stack.push d s at key
     rw [key] at hg
     obtain ⟨hgd, hgs⟩ := (stackGen_push d s).mp hg
-    obtain ⟨a, hback, hbackPos⟩ := hgd (ModalSys.B_of_upOn hU)
+    obtain ⟨-, r, hback, hbackPos⟩ := hgd (ModalSys.B_of_upOn hU)
     rw [key, hst, substStackC_push G l _ d s ⟨⟨hlok.ty, hlok.wit⟩, hnpG⟩, Env.upPair_push,
       Env.upPair_push, satUpOf_some, satUpOf_some, ih _ (fun _ => hgs)]
     exact iff_of_eq (congrArg (fun e => M.sat e φ)
-      (substEnv_up_eq θ hθ hnp env hU hF hfr l hlok hnpG hnpD hok d s a hback hbackPos))
+      (substEnv_up_eq θ hθ hnp env hU hF hfr l hlok hnpG hnpD hok d s r hback hbackPos))
 
 end Model
 

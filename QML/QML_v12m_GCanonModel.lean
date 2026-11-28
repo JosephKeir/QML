@@ -57,7 +57,7 @@ noncomputable def gframe : Frame.{0, 0} σ where
   toArrows := garrows hF M₀
   actual := groot hF M₀
   serial := fun hD s => gserial hM₀ hD s
-  conv := fun hB => (absB hB).elim
+  symm := fun hB => (absB hB).elim
   homeUnique := fun _ => ⟨fun _ _ => rfl⟩
   side := fun hV => (ModalSys.NoFive.absurdFive hV).elim
   side_inj := fun hV => (ModalSys.NoFive.absurdFive hV).elim

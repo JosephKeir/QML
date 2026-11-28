@@ -489,7 +489,7 @@ theorem dia_truth_tFour (h4 : TFour) (n : ℕ)
     refine (Model.sat_shift Ctx.NoSlots.slots (Model.Env.shiftAgree_diaKeep hF
       (canonEnv w₀ w i) h v ⟨v.1, ⟨R.refl hT v.1⟩⟩ hvm' hxk' hb') χ).mp ?_
     refine (Model.sat_mono (Model.Env.diaPush_agree (boxPush_agree_canon w₀ w i v hd) hxk'
-      ⟨_, hb'⟩ hmc) _).mp ?_
+      ⟨_, hb'⟩ hmc (c := Frame.someBack _ _) (c' := Frame.someBack _ _)) _).mp ?_
     refine (sat_self_iff w₀ hrk.data hxk (World.real_of_realised hrk) _
       (fun φ hφ => IH _ _ φ (by rw [hφ, WFF.size_mono, WFF.size_shift]; exact hχs)) hmc).mpr ?_
     rw [WFF.mono_mono]
@@ -669,6 +669,7 @@ theorem truth_lt : ∀ (n : ℕ) (w : World σ N₀) (i : ℕ × ℕ) (φ : WFF 
               ψ).mp hs₁
       | box χ =>
           have hχs : χ.size < n := by simp only [WFF.size] at hφ; omega
+          rw [Model.sat_box_off _ _]
           change (∀ w' : (model w₀).frame.Acc w,
             (model w₀).sat ((canonEnv w₀ w i).boxPush w') χ) ↔ _
           have key : ∀ (w' : Succ w) (hd : w'.1.depth - w.depth = 1),
@@ -711,7 +712,8 @@ theorem truth_lt : ∀ (n : ℕ) (w : World σ N₀) (i : ℕ × ℕ) (φ : WFF 
                   (by rw [WFF.size_mono, WFF.size_shift]; exact hχs)
                   (hu.2.2.1 i _ (childStage i) (hu.boxIn_le i) h4) ⟨w'.1, ⟨hr⟩⟩ hd'
                 have hsat₂ := (Model.sat_mono (Model.Env.boxPush_agree
-                  (boxPush_agree_canon w₀ w i ⟨u, ⟨R.of_acc hu⟩⟩ hu1) ⟨w'.1, ⟨hr⟩⟩) _).mp hsat
+                  (boxPush_agree_canon w₀ w i ⟨u, ⟨R.of_acc hu⟩⟩ hu1) ⟨w'.1, ⟨hr⟩⟩
+                  (c := Frame.someBack _ _) (c' := Frame.someBack _ _)) _).mp hsat
                 exact (Model.sat_shift_twoBox hF (canonEnv w₀ w i) Ctx.NoSlots.slots χ
                   ⟨u, ⟨R.of_acc hu⟩⟩ ⟨w'.1, ⟨hr⟩⟩).mp hsat₂
           constructor
@@ -740,6 +742,7 @@ theorem truth_lt : ∀ (n : ℕ) (w : World σ N₀) (i : ℕ × ℕ) (φ : WFF 
             · exact far d w i χ hχs hmem w' hd
       | dia x hx χ =>
           have hχs : χ.size < n := by simp only [WFF.size] at hφ; omega
+          rw [Model.sat_dia_off _ _ _ _]
           change (∃ (X : VarType) (h : (w.L.ctx i).ref x = some (.VTypeDia X))
             (w' : ((model w₀).posEval ((canonEnv w₀ w i).ref x h)).1),
               (model w₀).sat ((canonEnv w₀ w i).diaPush x h w') χ) ↔ _

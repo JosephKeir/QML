@@ -340,6 +340,7 @@ theorem truth_ltO : ∀ (n : ℕ) (w : World σ N₀), DecidesO hO w → StagesN
               ψ (fun _ => canonEnvO_le_wit hO w₀ hdec hi)).mp hs₁
       | box χ =>
           have hχs : χ.size < n := by simp only [WFF.size] at hφ; omega
+          rw [Model.sat_box_off _ _]
           change (∀ a : (modelT hO w₀).frame.Acc w,
             (modelT hO w₀).sat ((canonEnvO hO w₀ w i).boxPush a) χ) ↔ _
           have key : ∀ (a : SuccO hO w) (ha : AccO hO w a.1), StagesNoAt a.1 →
@@ -372,6 +373,7 @@ theorem truth_ltO : ∀ (n : ℕ) (w : World σ N₀), DecidesO hO w → StagesN
                 ((SuccO.acc (hO := hO) a hd).box i χ (childStage i) _ hmem)
       | dia x hx χ =>
           have hχs : χ.size < n := by simp only [WFF.size] at hφ; omega
+          rw [Model.sat_dia_off _ _ _ _]
           change (∃ (X : VarType) (h : (w.L.ctx i).ref x = some (.VTypeDia X))
             (a : ((modelT hO w₀).posEval ((canonEnvO hO w₀ w i).ref x h)).1),
               (modelT hO w₀).sat ((canonEnvO hO w₀ w i).diaPush x h a) χ) ↔ _

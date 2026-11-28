@@ -168,7 +168,7 @@ abbrev pb {A : VarType} (p : (c.cone hT hB hS hInd).frame.Dom (.VTypeDia A) none
 /-- The apex's `□` view at an arrow of `ρ`, read in `N`. -/
 def downBox {Γ : Ctx} (E : (c.cone hT hB hS hInd).Env Γ none) (s : N.frame.Acc c.ρ) :
     N.Env Γ.boxIn s.1 :=
-  fun v T h => c.ofC hT hB T s.1 (E.boxPush (c.up hT hB (w := none) s) v T h)
+  fun v T h => c.ofC hT hB T s.1 ((E.boxPush (c.up hT hB (w := none) s)) v T h)
 
 theorem envRel_downBox {Γ : Ctx} (E : (c.cone hT hB hS hInd).Env Γ none)
     (s : N.frame.Acc c.ρ) :
@@ -180,7 +180,7 @@ def downDia {Γ : Ctx} (E : (c.cone hT hB hS hInd).Env Γ none) {x : VarSymb} {X
     (hx : Γ.ref x = some (.VTypeDia X)) (s : N.frame.Acc c.ρ)
     (h : c.up hT hB (w := none) s ∈ ((c.cone hT hB hS hInd).posEval (E.ref x hx)).1) :
     N.Env (Γ.diaIn x) s.1 :=
-  fun v T hv => c.ofC hT hB T s.1 (E.diaPush x hx ⟨_, h⟩ v T hv)
+  fun v T hv => c.ofC hT hB T s.1 ((E.diaPush x hx ⟨_, h⟩) v T hv)
 
 theorem envRel_downDia {Γ : Ctx} (E : (c.cone hT hB hS hInd).Env Γ none) {x : VarSymb}
     {X : VarType} (hx : Γ.ref x = some (.VTypeDia X)) (s : N.frame.Acc c.ρ)
@@ -285,6 +285,7 @@ theorem sat_apex_box {Γ : Ctx} [Γ.NoSlots] {E : (c.cone hT hB hS hInd).Env Γ 
     {V : N.Env Γ.boxIn c.ρ} (hK : Keyed hF E V) (ψ : WFF σ Γ.boxIn 0) :
     (c.cone hT hB hS hInd).sat E (.box ψ) ↔
       N.sat V (.box (WFF.shift (Ctx.shifts_boxIn_boxIn hF Γ) Ctx.NoSlots.slots ψ)) := by
+  rw [Model.sat_box_off _ _, Model.sat_box_off _ _]
   change (∀ a, (c.cone hT hB hS hInd).sat (E.boxPush a) ψ) ↔
     ∀ s, N.sat (V.boxPush s) (WFF.shift (Ctx.shifts_boxIn_boxIn hF Γ) Ctx.NoSlots.slots ψ)
   constructor
@@ -304,6 +305,7 @@ theorem sat_apex_dia {Γ : Ctx} [Γ.NoSlots] {E : (c.cone hT hB hS hInd).Env Γ 
     (c.cone hT hB hS hInd).sat E (.dia x hx ψ) ↔
       N.sat V (.dia (.step x .keep) (Ctx.exists_keep_dia hF hx)
         (WFF.shift (Ctx.shifts_diaIn_keep hF Γ x) Ctx.NoSlots.slots ψ)) := by
+  rw [Model.sat_dia_off _ _ _ _, Model.sat_dia_off _ _ _ _]
   constructor
   · rintro ⟨X, hr, ⟨⟨_ | s, ⟨r⟩⟩, h⟩, H⟩
     · exact False.elim r

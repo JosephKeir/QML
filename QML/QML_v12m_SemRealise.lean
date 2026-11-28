@@ -140,9 +140,9 @@ theorem sat_retx_forget {Γ : Ctx} {w : M.frame.W} (env : M.Env Γ w)
     (h : M.sat env (WFF.retxS hS κ hκ S t
       (WFF.mono ((Ctx.le_boxIn_diaIn Γ κ).insert (.bnd 0) S.ty) Φ))) :
     M.sat env (WFF.retS hS S t Φ) := by
-  obtain ⟨Y, hY, a', e, hΦ, r, hr⟩ := h
-  exact ⟨a'.1, e, (sat_mono (Env.extend_agree (Env.diaPush_boxIn env hY a') (.bnd 0) e) Φ).mp hΦ,
-    r, hr⟩
+  obtain ⟨Y, hY, a', c, e, hΦ, r, hr⟩ := h
+  exact ⟨a'.1, c, e, (sat_mono (Env.extend_agree (Env.diaPush_boxIn env hY a' (c := c) (c' := c))
+    (.bnd 0) e) Φ).mp hΦ, r, hr⟩
 
 end Model
 

@@ -321,7 +321,8 @@ theorem interp_box_far (S : ℕ) {A : VarType}
         have := hu.1
         change u.depth - w.depth = 1
         omega
-      have hag' := (Model.Env.boxPush_agree hag (⟨u, ⟨R.of_acc hu⟩⟩ : Succ w)).trans
+      have hag' := (Model.Env.boxPush_agree hag (⟨u, ⟨R.of_acc hu⟩⟩ : Succ w)
+        (c := Frame.someBack _ _) (c' := Frame.someBack _ _)).trans
         (boxPush_agree_canon w₀ w i ⟨u, ⟨R.of_acc hu⟩⟩ hu1)
       refine (Model.interp_shift (Model.Env.shiftAgree_twoBox hF env
         (⟨u, ⟨R.of_acc hu⟩⟩ : Succ w) ⟨w'.1, ⟨hr⟩⟩) t).symm.trans ?_
@@ -361,7 +362,8 @@ theorem interp_dia_far (h4 : ¬TFour) {A : VarType}
         have := hu.1
         change u.depth - w.depth = 1
         omega
-      have hag' := (Model.Env.boxPush_agree hag (⟨u, ⟨R.of_acc hu⟩⟩ : Succ w)).trans
+      have hag' := (Model.Env.boxPush_agree hag (⟨u, ⟨R.of_acc hu⟩⟩ : Succ w)
+        (c := Frame.someBack _ _) (c' := Frame.someBack _ _)).trans
         (boxPush_agree_canon w₀ w i ⟨u, ⟨R.of_acc hu⟩⟩ hu1)
       have hxk : Γ.boxIn.ref (.step x .keep) = some (.VTypeDia X) :=
         Ctx.ref_keep_of' hF hr VarType.keepable_dia
@@ -440,7 +442,8 @@ theorem interp_dia_self_core {A : VarType} {a : Ann A} {Γ : Ctx} {w : World σ 
       hIHt₀]
     exact toDom_congr w₀ (rden_eta_of_real hreal hdecl) _ _
   refine (Model.interp_mono
-    (Model.Env.diaPush_agree hagj hx ⟨⟨w, ⟨R.refl hT w⟩⟩, hmem⟩ hm') t).symm.trans ?_
+    (Model.Env.diaPush_agree hagj hx ⟨⟨w, ⟨R.refl hT w⟩⟩, hmem⟩ hm'
+      (c := Frame.someBack _ _) (c' := Frame.someBack _ _)) t).symm.trans ?_
   refine (Model.interp_realiseAtA hT (canonEnv w₀ w (i ⊔ dat.i₀)) (w.noProjLast _) hdecl
     (Term.mono (w.L.ctx_le le_sup_right) dat.t₀) hm' hcont
     _).symm.trans ?_
@@ -513,7 +516,8 @@ theorem interp_dia_tFour (h4 : TFour) {A : VarType}
         have := hu.1
         change u.depth - w.depth = 1
         omega
-      have hag' := (Model.Env.boxPush_agree hag (⟨u, ⟨R.of_acc hu⟩⟩ : Succ w)).trans
+      have hag' := (Model.Env.boxPush_agree hag (⟨u, ⟨R.of_acc hu⟩⟩ : Succ w)
+        (c := Frame.someBack _ _) (c' := Frame.someBack _ _)).trans
         (boxPush_agree_canon w₀ w i ⟨u, ⟨R.of_acc hu⟩⟩ hu1)
       have hxk : Γ.boxIn.ref (.step x .keep) = some (.VTypeDia X) :=
         Ctx.ref_keep_of' h4.2 hr VarType.keepable_dia

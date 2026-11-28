@@ -236,8 +236,8 @@ theorem apex_dia_iff {c : (cmodel hF hM₀ hX).ConeData} {hT : ModalSys.T = fals
           exact hb)
         ⟨Proof.four_dia hF hx (Proof.lookup List.mem_cons_self)⟩
     have h2 := (hV _).mpr (gltr_hub hM₀ hh i _ h1)
-    obtain ⟨X, hX', a, ha⟩ := h
-    exact h2 ⟨X, hX', a, fun hn' => hn' ha⟩
+    obtain ⟨X, hX', a, c, ha⟩ := h
+    exact h2 ⟨X, hX', a, c, fun hn' => hn' ha⟩
   · intro h
     have h1 : WFF.box (WFF.dia (.step x .keep) (Ctx.exists_keep_dia hF hx)
         (WFF.shift (Ctx.shifts_diaIn_keep hF _ x) Ctx.NoSlots.slots ψ)) ∈

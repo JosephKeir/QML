@@ -322,23 +322,25 @@ def Env.boxPushVal {Γ : Ctx} {w : M.frame.W} (env : M.Env Γ w) (w' : M.frame.A
   | .step _ .here, _, h => False.elim (by cases h)
 
 /-- ⭐**Into a `□`, the home pushed**: this world, its objects and witnesses, and B's readings
-    back here along the converse of the arrow taken. -/
+    back here along the arrow back `r` (docs §12.70 (α′)). -/
 def Env.boxHome {Γ : Ctx} {w : M.frame.W} (env : M.Env Γ w) (w' : M.frame.Acc w)
-    (hU : ModalSys.upOn = true) : M.frame.HomeData Γ w'.1 where
+    (r : M.frame.R w'.1 w) : M.frame.HomeData Γ w'.1 where
   w₀ := w
   val := env.val
   wit := env.wit
   opened := env.opened
-  back := fun n => M.necEval n ⟨w, ⟨M.frame.conv (ModalSys.B_of_upOn hU) w'.2.down⟩⟩
-  backPos := fun x => posPart x ⟨w, ⟨M.frame.conv (ModalSys.B_of_upOn hU) w'.2.down⟩⟩
+  back := fun n => M.necEval n ⟨w, ⟨r⟩⟩
+  backPos := fun x => posPart x ⟨w, ⟨r⟩⟩
 
-/-- ⭐Into a `□`, at an accessible world: the objects, and each possible object of `Γ` as a
-    witness, present exactly when the arrow is in its extent, with its content there. -/
-def Env.boxPush {Γ : Ctx} {w : M.frame.W} (env : M.Env Γ w) (w' : M.frame.Acc w) :
-    M.Env Γ.boxIn w'.1 where
+/-- ⭐Into a `□`, at an accessible world, along the arrow back `c` (read only where `⇑` is in
+    force; by default `Frame.someBack`, which nothing but `⇑` can tell from another): the objects,
+    each possible object of `Γ` as a witness, present exactly when the arrow is in its extent, with
+    its content there, and this world pushed as home. -/
+def Env.boxPush {Γ : Ctx} {w : M.frame.W} (env : M.Env Γ w) (w' : M.frame.Acc w)
+    (c : M.frame.Back w' := M.frame.someBack w') : M.Env Γ.boxIn w'.1 where
   val := env.boxPushVal w'
   wit y _ h := posPart (env.ref y (Ctx.boxIn_wit.mp h).2.2) w'
-  up hU := Frame.Stack.push (env.boxHome w' hU) (env.up hU)
+  up hU := Frame.Stack.push (env.boxHome w' (c hU)) (env.up hU)
 
 /-- Into a `◇_x`, at a world of the extent of the possible object `x`: the objects. -/
 def Env.diaPushVal {Γ : Ctx} {w : M.frame.W} (env : M.Env Γ w) (x : VarSymb) {X : VarType}
@@ -346,8 +348,8 @@ def Env.diaPushVal {Γ : Ctx} {w : M.frame.W} (env : M.Env Γ w) (x : VarSymb) {
     ∀ v T, Γ.diaIn x v = some T → M.frame.Dom T w'.1.1
   | .step _ .dia, _, h => Ctx.diaIn_step_dia hx h ▸ (M.posEval (env.ref x hx)).2 w'
   | .step _ .at, _, h => Ctx.diaIn_step_at hx h ▸ (M.posEval (env.ref x hx)).2 w'
-  | .step u .box, T, h => env.boxPush w'.1 (.step u .box) T h
-  | .step u .keep, T, h => env.boxPush w'.1 (.step u .keep) T h
+  | .step u .box, T, h => env.boxPushVal w'.1 (.step u .box) T h
+  | .step u .keep, T, h => env.boxPushVal w'.1 (.step u .keep) T h
   | .root _, _, h => False.elim (by cases h)
   | .step _ .fst, _, h => False.elim (by cases h)
   | .step _ .snd, _, h => False.elim (by cases h)
@@ -356,11 +358,11 @@ def Env.diaPushVal {Γ : Ctx} {w : M.frame.W} (env : M.Env Γ w) (x : VarSymb) {
 /-- Into a `◇_x`, at a world of the extent of the possible object `x`; the witnesses as in the
     `□` view. -/
 def Env.diaPush {Γ : Ctx} {w : M.frame.W} (env : M.Env Γ w) (x : VarSymb) {X : VarType}
-    (hx : Γ.ref x = some (.VTypeDia X)) (w' : (M.posEval (env.ref x hx)).1) :
-    M.Env (Γ.diaIn x) w'.1.1 where
+    (hx : Γ.ref x = some (.VTypeDia X)) (w' : (M.posEval (env.ref x hx)).1)
+    (c : M.frame.Back w'.1 := M.frame.someBack w'.1) : M.Env (Γ.diaIn x) w'.1.1 where
   val := env.diaPushVal x hx w'
-  wit := (env.boxPush w'.1).wit
-  up := (env.boxPush w'.1).up
+  wit := (env.boxPush w'.1 c).wit
+  up := (env.boxPush w'.1 c).up
   opened z Z _ hv := by
     have hzx : z = x := (Ctx.diaIn_dia hv).2.1
     subst hzx

@@ -65,8 +65,9 @@ theorem Env.ReadAgree.of_raw
         rw [Env.ref, dif_neg hs]
         exact hvis _ _ hlp _
 
-theorem Env.ReadAgree.boxPush (hag : Env.ReadAgree h env₁ env₂) (w' : M.frame.Acc w) :
-    Env.ReadAgree h.boxIn (env₁.boxPush w') (env₂.boxPush w') := by
+theorem Env.ReadAgree.boxPush (hag : Env.ReadAgree h env₁ env₂) (w' : M.frame.Acc w)
+    {c c' : M.frame.Back w'} :
+    Env.ReadAgree h.boxIn (env₁.boxPush w' c) (env₂.boxPush w' c') := by
   refine Env.ReadAgree.of_raw ?_
   intro v T _ hv
   match v with
@@ -95,9 +96,10 @@ theorem Env.ReadAgree.boxPush (hag : Env.ReadAgree h env₁ env₂) (w' : M.fram
 
 theorem Env.ReadAgree.diaPush (hag : Env.ReadAgree h env₁ env₂) {x : VarSymb}
     {X : VarType} (hr : Γ₁.ref x = some (.VTypeDia X)) (w₁ : (M.posEval (env₁.ref x hr)).1)
-    (hm : w₁.1 ∈ (M.posEval (env₂.ref (x.readNames ν k) (h x _ hr))).1) :
-    Env.ReadAgree (h.diaIn x) (env₁.diaPush x hr w₁)
-      (env₂.diaPush (x.readNames ν k) (h x _ hr) ⟨w₁.1, hm⟩) := by
+    (hm : w₁.1 ∈ (M.posEval (env₂.ref (x.readNames ν k) (h x _ hr))).1)
+    {c c' : M.frame.Back w₁.1} :
+    Env.ReadAgree (h.diaIn x) (env₁.diaPush x hr w₁ c)
+      (env₂.diaPush (x.readNames ν k) (h x _ hr) ⟨w₁.1, hm⟩ c') := by
   refine Env.ReadAgree.of_raw ?_
   intro v T _ hv
   match v with
@@ -175,17 +177,19 @@ mutual
         apply M.nec_inj
         funext w'
         change M.necEval (interp env₂ (Term.boxtm (Term.readNames h.boxIn t))) w' = _
-        rw [box_beta, box_beta, interp_readNames hO (hag.boxPush w') t]
+        rw [box_beta env₂ _ w' (M.frame.someBack w'), box_beta env₁ t w' (M.frame.someBack w'),
+          interp_readNames hO (hag.boxPush w') t]
     | _, _, .diatm x hx t => by
         obtain ⟨X, hr⟩ := hx
         refine M.pos_inj ?_ fun hSh => absurd hO (by rw [ModalSys.noOpt_of_shaped hSh]; decide)
         change M.posEval (interp env₂
           (Term.diatm (x.readNames ν k) _ (Term.readNames (h.diaIn x) t))) = _
-        rw [dia_beta env₂ _ (h x _ hr), dia_beta env₁ _ hr]
+        rw [dia_beta env₂ _ (h x _ hr) _ (fun w₂ => M.frame.someBack w₂.1),
+          dia_beta env₁ _ hr _ (fun w₁ => M.frame.someBack w₁.1)]
         exact posSec_ext (hag x _ hr).symm
-          (fun w₂ => interp (env₂.diaPush (x.readNames ν k) (h x _ hr) w₂)
+          (fun w₂ => interp (env₂.diaPush (x.readNames ν k) (h x _ hr) w₂ (M.frame.someBack w₂.1))
             (Term.readNames (h.diaIn x) t))
-          (fun w₁ => interp (env₁.diaPush x hr w₁) t)
+          (fun w₁ => interp (env₁.diaPush x hr w₁ (M.frame.someBack w₁.1)) t)
           (fun w₂ => interp_readNames hO (hag.diaPush hr ⟨w₂.1, (hag x _ hr).symm ▸ w₂.2⟩ w₂.2) t)
 end
 

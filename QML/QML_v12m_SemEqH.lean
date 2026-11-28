@@ -28,12 +28,13 @@ theorem Env.Agree.flip {Γ Γ' : Ctx} {h : Γ.Le Γ'} {w : M.frame.W} {env : M.E
     view along `a`, the kept object's identity content is `x`'s content along `a`. -/
 theorem Env.witT_boxPush_keep {Γ : Ctx} {w : M.frame.W} (env : M.Env Γ w) {x : VarSymb}
     {X : VarType} (hx : Γ.ref x = some (.VTypeDia X)) (a : M.frame.Acc w)
-    (hk : ModalSys.keepOpt = true) (hz : Γ.boxIn.witT (.step x .keep) = some X) :
-    (env.boxPush a).witT (.step x .keep) hz = posPart (env.ref x hx) a := by
+    (hk : ModalSys.keepOpt = true) (hz : Γ.boxIn.witT (.step x .keep) = some X)
+    {c : M.frame.Back a} :
+    (env.boxPush a c).witT (.step x .keep) hz = posPart (env.ref x hx) a := by
   obtain ⟨hk', -⟩ := ModalSys.keepOpt_flags hk
   obtain ⟨hT, hF⟩ := ModalSys.keepOnly_flags hk'
   unfold Env.witT
-  have href : ∀ h, (env.boxPush a).ref (.step x .keep) h =
+  have href : ∀ h, (env.boxPush a c).ref (.step x .keep) h =
       M.necEval (M.ops.posKeep hF (env.ref x hx)) a := fun _ => rfl
   rw [href, posPart_keep hF]
   obtain ⟨v, ⟨r⟩⟩ := a
@@ -51,16 +52,17 @@ theorem sat_eqH (hO : ModalSys.Opt = true) : ∀ {Γ : Ctx} {w : M.frame.W} (env
         (interp env t₁, interp env t₂) = (interp env s₁, interp env s₂)
       rw [sat_eqH hO env A t₁ s₁, sat_eqH hO env B t₂ s₂, Prod.mk.injEq]
   | _, w, env, .VTypeBox A, .box _, .box _, .boxtm t, .boxtm s => by
-      change (∀ w' : M.frame.Acc w, M.sat (env.boxPush w') (eqH hO A t s)) ↔ _
-      rw [forall_congr' fun w' => sat_eqH hO (env.boxPush w') A t s]
+      change (∀ (w' : M.frame.Acc w) (c : M.frame.Back w'),
+        M.sat (env.boxPush w' c) (eqH hO A t s)) ↔ _
+      rw [forall_congr' fun w' => forall_congr' fun c => sat_eqH hO (env.boxPush w' c) A t s]
       constructor
       · intro hall
         apply M.nec_inj
         funext w'
-        rw [box_beta, box_beta]
-        exact hall w'
-      · intro heq w'
-        rw [← box_beta, ← box_beta, heq]
+        rw [box_beta env t w' (M.frame.someBack w'), box_beta env s w' (M.frame.someBack w')]
+        exact hall w' _
+      · intro heq w' c
+        rw [← box_beta env t w' c, ← box_beta env s w' c, heq]
   | Γ, w, env, .VTypeDia A, .dia x _, .dia x' _, .diatm _ hx t, .diatm _ hx' s => by
       obtain ⟨X, hr⟩ := id hx
       obtain ⟨X', hr'⟩ := id hx'
@@ -101,7 +103,7 @@ theorem sat_eqH (hO : ModalSys.Opt = true) : ∀ {Γ : Ctx} {w : M.frame.W} (env
                   (Term.mono (Ctx.le_diaIn_optInT hk _ x') s)) : WFF σ _ 0) ↔
               interp (env.diaPush x hr ⟨a, hm⟩) t = interp (env.diaPush x' hr' ⟨a, hm'⟩) s := by
           intro a hm hm' hd hd'
-          have hop₀ := Env.openedT_boxPush env a
+          have hop₀ := Env.openedT_boxPush env a (c := M.frame.someBack _)
           have ag₁ := Env.agree_optPushT _ hop₀ hb hd
           have ag₂ := Env.agree_optPushT _ (hop₀.optPushT hb hd) hb' hd'
           have hd₀ : ((env.boxPush a).witT (.step x' .keep) hb₀).Dom := by rw [hW' a]; exact hm'
@@ -122,7 +124,7 @@ theorem sat_eqH (hO : ModalSys.Opt = true) : ∀ {Γ : Ctx} {w : M.frame.W} (env
                 (hm' : a ∈ (M.posEval (env.ref x' hr')).1),
                 interp (env.diaPush x hr ⟨a, hm⟩) t = interp (env.diaPush x' hr' ⟨a, hm'⟩) s := by
             intro a hor
-            obtain ⟨X₁, h₁, hd₁, X₂, h₂, hd₂, hin⟩ := hsat a (hor.elim
+            obtain ⟨X₁, h₁, hd₁, X₂, h₂, hd₂, hin⟩ := hsat a (by back_scope) (hor.elim
               (fun hm => Or.inl ⟨X, hb, by rw [hW a]; exact hm, trivial⟩)
               (fun hm' => Or.inr ⟨X', hb₀, by rw [hW' a]; exact hm', trivial⟩))
             obtain rfl : X = X₁ := Option.some.inj (hb.symm.trans h₁)
@@ -133,13 +135,14 @@ theorem sat_eqH (hO : ModalSys.Opt = true) : ∀ {Γ : Ctx} {w : M.frame.W} (env
               exact hd₂
             exact ⟨hm, hm', (key a hm hm' hd₁ hd₂).mp hin⟩
           refine M.pos_inj ?_ hsh
-          rw [dia_beta env hx hr, dia_beta env hx' hr']
+          rw [dia_beta env hx hr t, dia_beta env hx' hr' s]
           refine posSec_ext' (Set.ext fun a => ⟨fun hm => (hboth a (.inl hm)).2.1,
             fun hm' => (hboth a (.inr hm')).1⟩) fun a hm hm' => ?_
           exact (hboth a (.inl hm)).2.2
-        · intro heq a hor
+        · intro heq a c hor
+          back_off c
           have hpos := congrArg M.posEval heq
-          rw [dia_beta env hx hr, dia_beta env hx' hr'] at hpos
+          rw [dia_beta env hx hr t, dia_beta env hx' hr' s] at hpos
           obtain ⟨hE, hf⟩ := posSec_of_eq hpos
           have hE' : ∀ a, a ∈ (M.posEval (env.ref x hr)).1 ↔
               a ∈ (M.posEval (env.ref x' hr')).1 := fun a => by
@@ -163,44 +166,50 @@ theorem sat_eqH (hO : ModalSys.Opt = true) : ∀ {Γ : Ctx} {w : M.frame.W} (env
         have hw : Γ.boxIn.wit x = some X := Ctx.boxIn_wit.mpr ⟨hO, hk', hr⟩
         have hw' : Γ.boxIn.wit x' = some X' := Ctx.boxIn_wit.mpr ⟨hO, hk', hr'⟩
         -- The inner `≡`, read in the two `◇` views.
-        have key : ∀ (a : M.frame.Acc w) (hm : a ∈ (M.posEval (env.ref x hr)).1)
-            (hm' : a ∈ (M.posEval (env.ref x' hr')).1),
-            M.sat (((env.boxPush a).optPush x hw hm).optPush x'
+        have key : ∀ (a : M.frame.Acc w) (c : M.frame.Back a)
+            (hm : a ∈ (M.posEval (env.ref x hr)).1) (hm' : a ∈ (M.posEval (env.ref x' hr')).1),
+            M.sat (((env.boxPush a c).optPush x hw hm).optPush x'
                 ((Ctx.le_optIn _ x).wit _ _ hw') hm')
               (eqH hO A (Term.mono (Ctx.le_optIn _ x')
                   (Term.mono (Ctx.le_diaIn_boxIn_optIn' hO hx hk') t))
                 (Term.mono ((Ctx.le_optIn _ x).optIn x')
                   (Term.mono (Ctx.le_diaIn_boxIn_optIn' hO hx' hk') s)) : WFF σ _ 0) ↔
-              interp (env.diaPush x hr ⟨a, hm⟩) t = interp (env.diaPush x' hr' ⟨a, hm'⟩) s := by
-          intro a hm hm'
+              interp (env.diaPush x hr ⟨a, hm⟩ (M.frame.someBack a)) t =
+                interp (env.diaPush x' hr' ⟨a, hm'⟩ (M.frame.someBack a)) s := by
+          intro a c hm hm'
           rw [sat_eqH hO _ A,
             interp_mono (Env.agree_optPush _ ((Ctx.le_optIn _ x).wit _ _ hw') hm'),
-            interp_mono (Env.diaPush_agree_optPush env hO hr ⟨a, hm⟩ hk'),
-            interp_mono (Env.optPush_agree (Env.agree_optPush (env.boxPush a) hw hm) hw' hm' hm'
+            interp_mono (Env.diaPush_agree_optPush env hO hr ⟨a, hm⟩ (c := M.frame.someBack a)
+              (c' := c) hk'),
+            interp_mono (Env.optPush_agree (Env.agree_optPush (env.boxPush a c) hw hm) hw' hm' hm'
               rfl),
-            interp_mono (Env.diaPush_agree_optPush env hO hr' ⟨a, hm'⟩ hk')]
+            interp_mono (Env.diaPush_agree_optPush env hO hr' ⟨a, hm'⟩ (c := M.frame.someBack a)
+              (c' := c) hk')]
         constructor
         · intro hsat
           have hboth : ∀ a : M.frame.Acc w, a ∈ (M.posEval (env.ref x hr)).1 ∨
               a ∈ (M.posEval (env.ref x' hr')).1 →
               ∃ (hm : a ∈ (M.posEval (env.ref x hr)).1)
                 (hm' : a ∈ (M.posEval (env.ref x' hr')).1),
-                interp (env.diaPush x hr ⟨a, hm⟩) t = interp (env.diaPush x' hr' ⟨a, hm'⟩) s := by
+                interp (env.diaPush x hr ⟨a, hm⟩ (M.frame.someBack a)) t =
+                  interp (env.diaPush x' hr' ⟨a, hm'⟩ (M.frame.someBack a)) s := by
             intro a hor
-            obtain ⟨X₁, h₁, hd₁, X₂, h₂, hd₂, hin⟩ := hsat a (hor.elim
+            obtain ⟨X₁, h₁, hd₁, X₂, h₂, hd₂, hin⟩ := hsat a (M.frame.someBack a) (hor.elim
               (fun hm => Or.inl ⟨X, hw, hm, trivial⟩) (fun hm' => Or.inr ⟨X', hw', hm', trivial⟩))
             obtain rfl : X = X₁ := Option.some.inj (hw.symm.trans h₁)
             obtain rfl : X' = X₂ :=
               Option.some.inj (((Ctx.le_optIn _ x).wit _ _ hw').symm.trans h₂)
-            exact ⟨hd₁, hd₂, (key a hd₁ hd₂).mp hin⟩
+            exact ⟨hd₁, hd₂, (key a _ hd₁ hd₂).mp hin⟩
           refine M.pos_inj ?_ hsh
-          rw [dia_beta env hx hr, dia_beta env hx' hr']
+          rw [dia_beta env hx hr t (fun w₂ => M.frame.someBack w₂.1),
+            dia_beta env hx' hr' s (fun w₂ => M.frame.someBack w₂.1)]
           refine posSec_ext' (Set.ext fun a => ⟨fun hm => (hboth a (.inl hm)).2.1,
             fun hm' => (hboth a (.inr hm')).1⟩) fun a hm hm' => ?_
           exact (hboth a (.inl hm)).2.2
-        · intro heq a hor
+        · intro heq a c hor
           have hpos := congrArg M.posEval heq
-          rw [dia_beta env hx hr, dia_beta env hx' hr'] at hpos
+          rw [dia_beta env hx hr t (fun w₂ => M.frame.someBack w₂.1),
+            dia_beta env hx' hr' s (fun w₂ => M.frame.someBack w₂.1)] at hpos
           obtain ⟨hE, hf⟩ := posSec_of_eq hpos
           have hE' : ∀ a, a ∈ (M.posEval (env.ref x hr)).1 ↔ a ∈ (M.posEval (env.ref x' hr')).1 :=
             fun a => by
@@ -214,7 +223,7 @@ theorem sat_eqH (hO : ModalSys.Opt = true) : ∀ {Γ : Ctx} {w : M.frame.W} (env
               exact (hE' a).mpr hd₂
           have hm' := (hE' a).mp hm
           exact ⟨X, hw, hm, X', (Ctx.le_optIn _ x).wit _ _ hw', hm',
-            (key a hm hm').mpr (hf a hm hm')⟩
+            (key a c hm hm').mpr (hf a hm hm')⟩
 
 end Model
 

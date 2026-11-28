@@ -82,7 +82,8 @@ noncomputable def frame : Frame.{0, 0} σ where
   toArrows := B.arrows
   actual := B.actual
   serial := fun hD s => B.serial_canon hD s
-  conv := fun _ {_ _} h => h.elim (fun h => Or.inl (B.symmB h)) fun h => Or.inr ⟨h.1, h.2.symm⟩
+  symm := fun _ {_ _} h =>
+    ⟨h.elim (fun h => Or.inl (B.symmB h)) fun h => Or.inr ⟨h.1, h.2.symm⟩⟩
   homeUnique := fun _ => ⟨fun _ _ => rfl⟩
   side := fun hV => (ModalSys.NoFour.absurdFive hV).elim
   side_inj := fun hV => (ModalSys.NoFour.absurdFive hV).elim

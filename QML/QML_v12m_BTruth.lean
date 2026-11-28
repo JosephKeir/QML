@@ -267,6 +267,7 @@ theorem truth_lt :
               ψ).mp hs₁
       | box χ =>
           have hχs : χ.size < n := by simp only [WFF.size] at hφ; omega
+          rw [Model.sat_box_off _ _]
           change (∀ a : B.Acc s, B.model.sat ((B.canonEnv s i).boxPush a) χ) ↔ _
           have key : ∀ (a : B.Acc s) (hR : B.R s a.1),
               B.model.sat ((B.canonEnv s i).boxPush a) χ ↔
@@ -301,6 +302,7 @@ theorem truth_lt :
                 ⟨Proof.T_box hT (Proof.lookup List.mem_cons_self)⟩
       | dia x hx χ =>
           have hχs : χ.size < n := by simp only [WFF.size] at hφ; omega
+          rw [Model.sat_dia_off _ _ _ _]
           change (∃ (X : VarType) (h : ((B.w s).ctx i).ref x = some (.VTypeDia X))
             (a : (B.model.posEval ((B.canonEnv s i).ref x h)).1),
               B.model.sat ((B.canonEnv s i).diaPush x h a) χ) ↔ _

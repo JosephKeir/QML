@@ -129,6 +129,17 @@ with `⇑`/B, §12.61-12.62), K5/KD5 and the single-lift flags (`docs/claude-mem
   wrapper")*: the hypothesis on homes is its last argument, by default `homes_ok` (`⇑` off by
   scope, or no home: `Model.homesOK_of_home_none`).  The `◇⁰` trees without B (`TCanon*`) and
   `OptSys` now carry `ModalSys.NoBO`.
+* **(α′)'s staging, the strong-B family** (§12.70 item 18).  `OutLeg.sat_dia`/`sat_box` take
+  `upOn = false` by scope (`up_false_scope`, which finds strong B through `opt_off`), and the
+  `retS`/`retxS`/`link`/`linkx` proofs fix the arrow back to the default by `back_off`.  The
+  clauses themselves quantify the arrow back independently of `retS`'s way home `r`; stage 5
+  (strong B with `⇑`) decides whether the push's arrow back should *be* `r` (the natural (α′)
+  reading) and redoes `OutLeg.push` with an arrow back.  Retire with the `Opt`-off family
+  otherwise.
+* **(α′): `Frame.someBack` written out in proofs** (§12.70 item 18).  Value-level steps (`box_beta`,
+  `dia_beta`, agreement lemmas whose arrow back no goal determines) name `Frame.someBack`
+  explicitly.  Harmless; a pass could state the agreement lemmas with a default arrow back on
+  each side to drop most of them.
 * **The `up_off` dismissals of `WFF.up`** (§12.65 stage 1, 95 sites).  They use `upOn_false`
   first.  When B with `Opt` is admitted, the B-with-`Opt` files need real clauses (stages 2-4).
   Every other file needs its dismissal by scope (`opt_off`, or no B), which `up_off` tries

@@ -171,6 +171,7 @@ theorem og_boxCase (s : GW hF M₀) (i : ℕ) (χ : WFF σ ((ctxOfE (glat s i)).
         (pTrW hM₀ s t P h hP i χ) ↔ pTrW hM₀ s t P h hP i χ ∈ (gw hM₀ t).M (pstg s t P h i)) :
     (ogmodel hF hT hO hM₀).sat (ogcanonEnv hT hO hM₀ s i) (.box χ) ↔
       .box χ ∈ (gw hM₀ s).M i := by
+  rw [Model.sat_box_off _ _]
   change (∀ a : GAcc hF M₀ s,
     (ogmodel hF hT hO hM₀).sat ((ogcanonEnv hT hO hM₀ s i).boxPush a) χ) ↔ _
   constructor

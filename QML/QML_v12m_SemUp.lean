@@ -72,9 +72,9 @@ theorem stackOT_top {H : Ctx} {w : M.frame.W} (s : M.frame.Stack (some H) w) (h 
 
 /-- Into a `□`, the environment pushed is the current one, so the stack stays respectful. -/
 theorem Env.stackOT_boxPush {Γ : Ctx} {w : M.frame.W} (env : M.Env Γ w) (hop : env.OpenedT)
-    (w' : M.frame.Acc w) (hU : ModalSys.upOn = true) (h : StackOT (env.up hU)) :
-    StackOT ((env.boxPush w').up hU) :=
-  (stackOT_push _ _).mpr ⟨⟨hop, fun _ => ⟨w'.2.down, fun _ => rfl, fun _ => rfl⟩⟩, h⟩
+    (w' : M.frame.Acc w) {c : M.frame.Back w'} (hU : ModalSys.upOn = true)
+    (h : StackOT (env.up hU)) : StackOT ((env.boxPush w' c).up hU) :=
+  (stackOT_push _ _).mpr ⟨⟨hop, fun _ => ⟨w'.2.down, c hU, fun _ => rfl, fun _ => rfl⟩⟩, h⟩
 
 /-- ⭐**`⇑`'s environment respects its identity contents** where the home environment does: its
     identity contents are the home's, one level out (a back entry has none). -/
@@ -132,15 +132,16 @@ theorem stackOT_restrict : {o o' : Option Ctx} →
 
 theorem Env.hup_boxPush {Γ : Ctx} {w : M.frame.W} (env : M.Env Γ w) (hnp : Γ.NoProjLast)
     (hop : env.OpenedT) (hup : ∀ hU : ModalSys.upOn = true, Γ.HomesNPL ∧ StackOT (env.up hU))
-    (w' : M.frame.Acc w) :
-    ∀ hU : ModalSys.upOn = true, Γ.boxIn.HomesNPL ∧ StackOT ((env.boxPush w').up hU) :=
+    (w' : M.frame.Acc w) {c : M.frame.Back w'} :
+    ∀ hU : ModalSys.upOn = true, Γ.boxIn.HomesNPL ∧ StackOT ((env.boxPush w' c).up hU) :=
   fun hU => ⟨Ctx.HomesNPL.boxIn hnp (hup hU).1, Env.stackOT_boxPush env hop w' hU (hup hU).2⟩
 
 theorem Env.hup_diaPush {Γ : Ctx} {w : M.frame.W} (env : M.Env Γ w) (hnp : Γ.NoProjLast)
     (hop : env.OpenedT) (hup : ∀ hU : ModalSys.upOn = true, Γ.HomesNPL ∧ StackOT (env.up hU))
     (x : VarSymb) {X : VarType} (hr : Γ.ref x = some (.VTypeDia X))
-    (w' : (M.posEval (env.ref x hr)).1) :
-    ∀ hU : ModalSys.upOn = true, (Γ.diaIn x).HomesNPL ∧ StackOT ((env.diaPush x hr w').up hU) :=
+    (w' : (M.posEval (env.ref x hr)).1) {c : M.frame.Back w'.1} :
+    ∀ hU : ModalSys.upOn = true, (Γ.diaIn x).HomesNPL ∧
+      StackOT ((env.diaPush x hr w' c).up hU) :=
   fun hU => ⟨Ctx.HomesNPL.diaIn hnp (hup hU).1 x, Env.stackOT_boxPush env hop w'.1 hU (hup hU).2⟩
 
 theorem Env.hup_restrict {Γ Γ' : Ctx} (h : Γ.Le Γ') (hh : Γ.home = Γ'.home) {w : M.frame.W}
@@ -184,7 +185,8 @@ theorem stackGen_of_stackOT : {o : Option Ctx} → {w : M.frame.W} → (s : M.fr
 
 /-- The home `□` pushes, with the stack below, is the environment it was pushed from. -/
 theorem Env.boxHome_toEnv {Γ : Ctx} {w : M.frame.W} (env : M.Env Γ w) (w' : M.frame.Acc w)
-    (hU : ModalSys.upOn = true) : (env.boxHome w' hU).toEnv (env.up hU) = env :=
+    (r : M.frame.R w'.1 w) (hU : ModalSys.upOn = true) :
+    (env.boxHome w' r).toEnv (env.up hU) = env :=
   Env.ext' (fun _ _ _ => rfl) (fun _ _ _ => rfl) (fun _ => rfl)
 
 /-- A level substituted by a renaming of every address and witness to itself is the level. -/
@@ -278,13 +280,14 @@ theorem substEnv_homeShift {Γ : Ctx} {w₁ : M.frame.W} (env' : M.Env Γ.boxIn 
 theorem sat_up_home {Γ : Ctx} [Γ.NoSlots] [sΓ : Γ.HomeSlotsI 0] [fΓ : Γ.UpFreshI]
     (hU : ModalSys.upOn = true) (hT : ModalSys.T = false) (hF : ModalSys.Four = false)
     {w : M.frame.W} (env : M.Env Γ w) (hnp : Γ.NoProjLast)
-    (hup : Γ.HomesNPL ∧ StackOT (env.up hU)) (w' : M.frame.Acc w) (φ : WFF σ Γ 0) :
-    M.sat (env.boxPush w') (.up hU rfl (WFF.subst VarSymb.upShift (Subst.homeShift Γ)
+    (hup : Γ.HomesNPL ∧ StackOT (env.up hU)) (w' : M.frame.Acc w) {c : M.frame.Back w'}
+    (φ : WFF σ Γ 0) :
+    M.sat (env.boxPush w' c) (.up hU rfl (WFF.subst VarSymb.upShift (Subst.homeShift Γ)
       Subst.ok_homeShift Subst.coh_homeShift Ctx.NoSlots.slots (Ctx.slotsFrom_boxIn_up hU) φ)) ↔
       M.sat env φ := by
   rw [sat_up]
-  change M.satUpOf ((env.boxPush w').upPair
-    (Frame.Stack.push (env.boxHome w' hU) (env.up hU))) _ ↔ _
+  change M.satUpOf ((env.boxPush w' c).upPair
+    (Frame.Stack.push (env.boxHome w' (c hU)) (env.up hU))) _ ↔ _
   rw [Env.upPair_push, satUpOf_some]
   refine (sat_substG
     (_sΔ := ⟨fun _ => Ctx.HomeSlots.up (Ctx.HomeSlots.boxIn Ctx.NoSlots.slots (sΓ.slots hU))⟩)

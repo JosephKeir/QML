@@ -81,12 +81,11 @@ structure Frame (σ : Signature) extends Arrows.{u, v} σ where
   actual : W
   /-- Under D, every world has an arrow out. -/
   serial : ModalSys.D = true → ∀ w, ∃ v, Nonempty (R w v)
-  /-- Under B, **a chosen way home** for every arrow (docs §12.52, §12.65 (D4)): what `⇑`'s back
-      entries are read along.  Every weak-B frame has one, by choice, so the plain language sees
-      only its existence (`Frame.symm`).  No law relates a round trip to anything
-      (`docs/v12-arrow-canonical.md` §6); `conv` of the identity arrow (T), of composites (4) and of
-      side arrows (5) get their laws with the systems that need them. -/
-  conv : ModalSys.B = true → ∀ {w v : W}, R w v → R v w
+  /-- Under B, **every arrow has some arrow back**.  Existence only (docs §12.70 (α′), "any way
+      back"): `⇑`'s back entries are read along the arrow back a view's stack records, which `□`
+      quantifies alongside the arrow out (`Frame.Back`), so no way home is designated and no law
+      relates arrows back to one another (no involution, no coherence laws). -/
+  symm : ModalSys.B = true → ∀ {w v : W}, R w v → Nonempty (R v w)
   /-- Under strong B, **the way home is unique**: at most one arrow between two worlds, so the value
       a round trip brings back is determined (`docs/v12-modal-extensions.md` §11.3).  Relational
       frames satisfy it outright. -/
@@ -130,9 +129,36 @@ namespace Frame
 
 variable {σ : Signature} (F : Frame.{u, v} σ)
 
-/-- Under B, every arrow has some arrow back: the chosen way home (`Frame.conv`). -/
-theorem symm (hB : ModalSys.B = true) {w v : F.W} (a : F.R w v) : Nonempty (F.R v w) :=
-  ⟨F.conv hB a⟩
+/-- ⭐**An arrow back along `a`, where `⇑` is in force** (docs §12.70 (α′)): what a view's stack
+    records, so that `⇑`'s back entries are read along it.  `□` ranges over pairs of an arrow out
+    and an arrow back, `◇` over some pair.  Without `⇑` there is nothing to choose
+    (`Frame.Back.off`, `Frame.Back.eq_off`). -/
+def Back {w : F.W} (a : F.Acc w) : Sort v := (hU : ModalSys.upOn = true) → F.R a.1 w
+
+/-- With `⇑` off, the arrow back there is no need for. -/
+def Back.off (hU : ModalSys.upOn = false) {w : F.W} (a : F.Acc w) : F.Back a :=
+  fun h => absurd h (by rw [hU]; decide)
+
+/-- With `⇑` off, every arrow back is the one there is no need for. -/
+theorem Back.eq_off (hU : ModalSys.upOn = false) {w : F.W} {a : F.Acc w} (c : F.Back a) :
+    c = Back.off F hU a :=
+  funext fun h => absurd h (by rw [hU]; decide)
+
+/-- Under `⇑`, an arrow back exists along every arrow (B). -/
+theorem Back.exists {w : F.W} (a : F.Acc w) : Nonempty (F.Back a) := by
+  by_cases hU : ModalSys.upOn = true
+  · obtain ⟨r⟩ := F.symm (ModalSys.B_of_upOn hU) a.2.down
+    exact ⟨fun _ => r⟩
+  · exact ⟨Back.off F (Bool.eq_false_iff.mpr hU) a⟩
+
+/-- **Some arrow back**, for statements about values, which read no stack: a pushed
+    environment's objects and witnesses are the same along every arrow back. -/
+noncomputable def someBack {w : F.W} (a : F.Acc w) : F.Back a := Classical.choice (Back.exists F a)
+
+/-- With `⇑` off, every arrow back is the default one. -/
+theorem Back.eq_some (hU : ModalSys.upOn = false) {w : F.W} {a : F.Acc w} (c : F.Back a) :
+    c = F.someBack a :=
+  (Back.eq_off F hU c).trans (Back.eq_off F hU _).symm
 
 /-- The domain of a type at a world. -/
 def Dom : VarType → F.W → Type u
@@ -154,6 +180,22 @@ abbrev PosSec (A : VarType) (w : F.W) : Type (max u v) :=
   Σ E : Set (F.Acc w), (w' : E) → F.Dom A w'.1.1
 
 end Frame
+
+/-- **An arrow back for a proof term**: one in context, or else the default `Frame.someBack`
+    (likewise for a family of them).  `Env.boxPush`'s own default is `Frame.someBack`, which is
+    right wherever nothing reads the stack (values, and every formula without `⇑`) and wherever
+    `⇑` is off (then it is the only arrow back, `Frame.Back.eq_some`); `□`'s own clause
+    quantifies the arrow back, so a statement needing every one cannot be proved from the
+    default. -/
+macro "back_scope" : tactic => `(tactic| first
+  | assumption
+  | exact Frame.someBack _ _
+  | exact fun _ => Frame.someBack _ _)
+
+/-- With `⇑` off by scope, an arrow back in hand is the default one (`Frame.Back.eq_some`), so
+    statements made with the default apply. -/
+macro "back_off" c:term : tactic =>
+  `(tactic| (have h := Frame.Back.eq_some _ (by up_false_scope) $c; subst h))
 
 /-! ## The function algebra -/
 

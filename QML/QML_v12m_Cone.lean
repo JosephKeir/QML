@@ -146,7 +146,7 @@ def frame : Frame.{0, 0} σ where
   serial hD w := by
     obtain ⟨t, ⟨r⟩⟩ := N.frame.serial hD (c.base w)
     exact ⟨some t, ⟨r⟩⟩
-  conv h := flagElim hB h
+  symm h := flagElim hB h
   homeUnique _ := ⟨fun _ _ => rfl⟩
   side hV := fun a b => c.side hV a b
   side_inj _ {_ _ s s'} _ _ _ h := by
@@ -720,21 +720,27 @@ theorem sat_cone [ModalSys.NoOpt] (hFV : ModalSys.Five = true → ModalSys.Four 
         exact ⟨_, (sat_cone hFV (hag.extend (.bnd d) o) φ).mpr ho⟩
   | _, _, _, _, _, hag, .box φ => by
       constructor
-      · intro H a
-        exact (sat_cone hFV (hag.boxPush a) φ).mp (H _)
-      · intro H a
+      · intro H a ca
+        back_off ca
+        exact (sat_cone hFV (hag.boxPush a) φ).mp (H _ (Frame.someBack _ _))
+      · intro H a ca
+        back_off ca
         obtain ⟨_ | s, ⟨r⟩⟩ := a
         · exact False.elim r
-        exact (sat_cone hFV (hag.boxPush ⟨s, ⟨r⟩⟩) φ).mpr (H _)
+        exact (sat_cone hFV (hag.boxPush ⟨s, ⟨r⟩⟩) φ).mpr (H _ (Frame.someBack _ _))
   | _, _, _, _, _, hag, .dia x _ φ => by
       constructor
-      · rintro ⟨X, hr, ⟨⟨_ | s, ⟨r⟩⟩, h⟩, H⟩
+      · rintro ⟨X, hr, ⟨⟨_ | s, ⟨r⟩⟩, h⟩, cb, H⟩
         · exact False.elim r
+        back_off cb
         have hm := (hag.mem_ref hr s r).mp h
-        exact ⟨X, hr, ⟨_, hm⟩, (sat_cone hFV (hag.diaPush hr s r h hm) φ).mp H⟩
-      · rintro ⟨X, hr, ⟨⟨s, ⟨r⟩⟩, hm⟩, H⟩
+        exact ⟨X, hr, ⟨_, hm⟩, Frame.someBack _ _,
+          (sat_cone hFV (hag.diaPush hr s r h hm) φ).mp H⟩
+      · rintro ⟨X, hr, ⟨⟨s, ⟨r⟩⟩, hm⟩, cb, H⟩
+        back_off cb
         have h := (hag.mem_ref hr s r).mpr hm
-        exact ⟨X, hr, ⟨_, h⟩, (sat_cone hFV (hag.diaPush hr s r h hm) φ).mpr H⟩
+        exact ⟨X, hr, ⟨_, h⟩, Frame.someBack _ _,
+          (sat_cone hFV (hag.diaPush hr s r h hm) φ).mpr H⟩
   | _, _, _, _, _, _, .here h _ _ _ => flagElim hT h
   | _, _, _, _, _, _, .back h _ _ _ => flagElim hS h
   | _, _, _, _, _, _, .retS h _ _ _ => flagElim hS h

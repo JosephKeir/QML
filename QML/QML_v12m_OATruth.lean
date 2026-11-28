@@ -267,6 +267,7 @@ theorem oa_boxCase (s : GW hF M₀) (i : ℕ) (χ : WFF σ (ctxOfE (glat s i)).b
         pTrWA hwa hM₀ s t P h hP i χ ∈ (gw hM₀ t).M (pstg s t P h i)) :
     (oamodel hF hwa hM₀).sat (oacanonEnv hwa hM₀ s i) (.box χ) ↔
       .box χ ∈ (gw hM₀ s).M i := by
+  rw [Model.sat_box_off _ _]
   change (∀ a : GAcc hF M₀ s,
     (oamodel hF hwa hM₀).sat ((oacanonEnv hwa hM₀ s i).boxPush a) χ) ↔ _
   constructor

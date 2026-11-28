@@ -139,8 +139,9 @@ theorem Env.ShiftAgree.of_raw
         rw [Env.ref, dif_neg hs]
         exact hvis _ _ hlp _
 
-theorem Env.ShiftAgree.boxPush (hag : Env.ShiftAgree h env₁ env₂) (w' : M.frame.Acc w) :
-    Env.ShiftAgree h.boxIn (env₁.boxPush w') (env₂.boxPush w') := by
+theorem Env.ShiftAgree.boxPush (hag : Env.ShiftAgree h env₁ env₂) (w' : M.frame.Acc w)
+    {c c' : M.frame.Back w'} :
+    Env.ShiftAgree h.boxIn (env₁.boxPush w' c) (env₂.boxPush w' c') := by
   refine Env.ShiftAgree.of_raw ?_ fun _ y X hy =>
     posPart_congr (hag y _ (Ctx.boxIn_wit.mp hy).2.2) w'
   intro v T _ hv
@@ -169,9 +170,10 @@ theorem Env.ShiftAgree.boxPush (hag : Env.ShiftAgree h env₁ env₂) (w' : M.fr
 
 theorem Env.ShiftAgree.diaPush (hag : Env.ShiftAgree h env₁ env₂) {x : VarSymb}
     {X : VarType} (hr : Γ₁.ref x = some (.VTypeDia X)) (w₁ : (M.posEval (env₁.ref x hr)).1)
-    (hm : w₁.1 ∈ (M.posEval (env₂.ref (x.shift k) (h x _ hr))).1) :
-    Env.ShiftAgree (h.diaIn x) (env₁.diaPush x hr w₁)
-      (env₂.diaPush (x.shift k) (h x _ hr) ⟨w₁.1, hm⟩) := by
+    (hm : w₁.1 ∈ (M.posEval (env₂.ref (x.shift k) (h x _ hr))).1)
+    {c c' : M.frame.Back w₁.1} :
+    Env.ShiftAgree (h.diaIn x) (env₁.diaPush x hr w₁ c)
+      (env₂.diaPush (x.shift k) (h x _ hr) ⟨w₁.1, hm⟩ c') := by
   refine Env.ShiftAgree.of_raw ?_ fun _ y X hy =>
     posPart_congr (hag y _ (Ctx.boxIn_wit.mp hy).2.2) w₁.1
   intro v T _ hv
@@ -617,7 +619,8 @@ mutual
         apply M.nec_inj
         funext w'
         change M.necEval (interp env₂ (Term.boxtm (Term.shift h.boxIn t))) w' = _
-        rw [box_beta, box_beta, interp_shift (hag.boxPush w') t]
+        rw [box_beta env₂ _ w' (M.frame.someBack w'), box_beta env₁ t w' (M.frame.someBack w'),
+          interp_shift (hag.boxPush w') t]
     | _, _, .diatm x hx t => by
         obtain ⟨X, hr⟩ := hx
         refine M.pos_inj ?_ fun hSh => ?_
@@ -628,11 +631,12 @@ mutual
           exact termShp_shift (hag.shape hSh) _
         change M.posEval (interp env₂
           (Term.diatm (x.shift k) _ (Term.shift (h.diaIn x) t))) = _
-        rw [dia_beta env₂ _ (h x _ hr), dia_beta env₁ _ hr]
+        rw [dia_beta env₂ _ (h x _ hr) _ (fun w₂ => M.frame.someBack w₂.1),
+          dia_beta env₁ _ hr _ (fun w₁ => M.frame.someBack w₁.1)]
         exact posSec_ext (hag x _ hr).symm
-          (fun w₂ => interp (env₂.diaPush (x.shift k) (h x _ hr) w₂)
+          (fun w₂ => interp (env₂.diaPush (x.shift k) (h x _ hr) w₂ (M.frame.someBack w₂.1))
             (Term.shift (h.diaIn x) t))
-          (fun w₁ => interp (env₁.diaPush x hr w₁) t)
+          (fun w₁ => interp (env₁.diaPush x hr w₁ (M.frame.someBack w₁.1)) t)
           (fun w₂ => interp_shift (hag.diaPush hr ⟨w₂.1, (hag x _ hr).symm ▸ w₂.2⟩ w₂.2) t)
 end
 
@@ -699,10 +703,10 @@ theorem sat_shift : ∀ {k : ℕ} {Γ₁ Γ₂ : Ctx} {h : Ctx.Shifts k Γ₁ Γ
   | _, _, _, _, _, _, _, _, hs, hag, .ex _ φ =>
       exists_congr fun o => sat_shift (hs.insert _) (hag.extend (hs.rootFresh le_rfl) o) φ
   | _, _, _, _, _, _, _, _, hs, hag, .box φ =>
-      forall_congr' fun w' => sat_shift hs.boxIn (hag.boxPush w') φ
+      forall_congr' fun w' => forall_congr' fun c => sat_shift hs.boxIn (hag.boxPush w') φ
   | k, _, _, h, _, _, env₁, env₂, hs, hag, .dia x hx φ => by
       constructor
-      · rintro ⟨X, h₂, w₂, hsat⟩
+      · rintro ⟨X, h₂, w₂, c, hsat⟩
         obtain ⟨X₀, hr⟩ := hx
         have hXX : X₀ = X := by
           have e := h x _ hr
@@ -711,11 +715,11 @@ theorem sat_shift : ∀ {k : ℕ} {Γ₁ Γ₂ : Ctx} {h : Ctx.Shifts k Γ₁ Γ
           rfl
         subst hXX
         have href := hag x _ hr
-        refine ⟨X₀, hr, ⟨w₂.1, by rw [href]; exact w₂.2⟩, ?_⟩
+        refine ⟨X₀, hr, ⟨w₂.1, by rw [href]; exact w₂.2⟩, c, ?_⟩
         exact (sat_shift (hs.diaIn x) (hag.diaPush hr ⟨w₂.1, _⟩ w₂.2) φ).mp hsat
-      · rintro ⟨X, hr, w₁, hsat⟩
+      · rintro ⟨X, hr, w₁, c, hsat⟩
         have href := hag x _ hr
-        exact ⟨X, h x _ hr, ⟨w₁.1, by rw [← href]; exact w₁.2⟩,
+        exact ⟨X, h x _ hr, ⟨w₁.1, by rw [← href]; exact w₁.2⟩, c,
           (sat_shift (hs.diaIn x) (hag.diaPush hr w₁ _) φ).mpr hsat⟩
   | _, _, _, _, _, _, _, _, _, hag, .here hT s t _ => by
       change Model.Realised hT (interp _ (Term.shift _ s)) (interp _ (Term.shift _ t)) ↔ _
@@ -726,13 +730,13 @@ theorem sat_shift : ∀ {k : ℕ} {Γ₁ Γ₂ : Ctx} {h : Ctx.Shifts k Γ₁ Γ
       rw [interp_shift hag s, interp_shift hag t]
       exact Iff.rfl
   | _, _, _, _, _, _, _, _, hs, hag, .retS hB S t Φ =>
-      exists_congr fun a => exists_congr fun e =>
+      exists_congr fun a => exists_congr fun c => exists_congr fun e =>
         and_congr (sat_shift (hs.boxIn.insert _)
             ((hag.boxPush a).extend (hs.boxIn.rootFresh le_rfl) e) Φ)
           (by rw [interp_shift hag t])
   | k, _, _, h, _, _, env₁, env₂, hs, hag, .retxS hB y hy S t Φ => by
       constructor
-      · rintro ⟨Y, h₂, a, e, hsat, hr⟩
+      · rintro ⟨Y, h₂, a, c, e, hsat, hr⟩
         obtain ⟨Y₀, hy₀⟩ := hy
         have hYY : Y₀ = Y := by
           have e' := h y _ hy₀
@@ -741,25 +745,25 @@ theorem sat_shift : ∀ {k : ℕ} {Γ₁ Γ₂ : Ctx} {h : Ctx.Shifts k Γ₁ Γ
           rfl
         subst hYY
         have href := hag y _ hy₀
-        refine ⟨Y₀, hy₀, ⟨a.1, by rw [href]; exact a.2⟩, e, ?_, ?_⟩
+        refine ⟨Y₀, hy₀, ⟨a.1, by rw [href]; exact a.2⟩, c, e, ?_, ?_⟩
         · exact (sat_shift ((hs.diaIn y).insert _)
             ((hag.diaPush hy₀ ⟨a.1, _⟩ a.2).extend ((hs.diaIn y).rootFresh le_rfl) e) Φ).mp hsat
         · rw [interp_shift hag t] at hr
           exact hr
-      · rintro ⟨Y, hr', a, e, hsat, hr⟩
+      · rintro ⟨Y, hr', a, c, e, hsat, hr⟩
         have href := hag y _ hr'
-        refine ⟨Y, h y _ hr', ⟨a.1, by rw [← href]; exact a.2⟩, e,
+        refine ⟨Y, h y _ hr', ⟨a.1, by rw [← href]; exact a.2⟩, c, e,
           (sat_shift ((hs.diaIn y).insert _)
             ((hag.diaPush hr' a _).extend ((hs.diaIn y).rootFresh le_rfl) e) Φ).mpr hsat, ?_⟩
         rw [interp_shift hag t]
         exact hr
   | _, _, _, _, _, _, _, _, hs, hag, .link hV hF t Φ =>
-      forall_congr' fun a => by
+      forall_congr' fun a => forall_congr' fun c => by
         rw [interp_shift hag t]
         exact sat_shift (hs.boxIn.insert _) ((hag.boxPush a).extend (hs.boxIn.rootFresh le_rfl) _) Φ
   | k, _, _, h, _, _, env₁, env₂, hs, hag, .linkx hV hF y hy t Φ => by
       constructor
-      · rintro ⟨Y, h₂, a, hsat⟩
+      · rintro ⟨Y, h₂, a, c, hsat⟩
         obtain ⟨Y₀, hy₀⟩ := hy
         have hYY : Y₀ = Y := by
           have e' := h y _ hy₀
@@ -768,13 +772,13 @@ theorem sat_shift : ∀ {k : ℕ} {Γ₁ Γ₂ : Ctx} {h : Ctx.Shifts k Γ₁ Γ
           rfl
         subst hYY
         have href := hag y _ hy₀
-        refine ⟨Y₀, hy₀, ⟨a.1, by rw [href]; exact a.2⟩, ?_⟩
+        refine ⟨Y₀, hy₀, ⟨a.1, by rw [href]; exact a.2⟩, c, ?_⟩
         rw [interp_shift hag t] at hsat
         exact (sat_shift ((hs.diaIn y).insert _)
           ((hag.diaPush hy₀ ⟨a.1, _⟩ a.2).extend ((hs.diaIn y).rootFresh le_rfl) _) Φ).mp hsat
-      · rintro ⟨Y, hr', a, hsat⟩
+      · rintro ⟨Y, hr', a, c, hsat⟩
         have href := hag y _ hr'
-        refine ⟨Y, h y _ hr', ⟨a.1, by rw [← href]; exact a.2⟩, ?_⟩
+        refine ⟨Y, h y _ hr', ⟨a.1, by rw [← href]; exact a.2⟩, c, ?_⟩
         rw [interp_shift hag t]
         exact (sat_shift ((hs.diaIn y).insert _)
           ((hag.diaPush hr' a _).extend ((hs.diaIn y).rootFresh le_rfl) _) Φ).mpr hsat

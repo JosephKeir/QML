@@ -393,7 +393,7 @@ theorem ind_of_tie (hS : ModalSys.BStrong = true) (hT : ModalSys.T = true)
     (hi : M.Ind ((env.boxPush ⟨w, ⟨r⟩⟩).ref z hz) o) :
     M.Ind (M.necEval (env.ref Y hY : M.frame.Nec C v) ⟨w, ⟨r⟩⟩) o := by
   let a : M.frame.Acc v := ⟨w, ⟨r⟩⟩
-  have h₁ := (sat_holeAt _ (env.boxPush a) _ _).mp (hsat a)
+  have h₁ := (sat_holeAt _ (env.boxPush a) _ _).mp (hsat a (M.frame.someBack a))
   let c := interp (env.boxPush a) (Term.eta (σ := σ) (.step Y .keep) (.VTypeBox C)
     (Ctx.ref_keep_of' hF hY rfl))
   have hI : M.Ind (A := .VTypeProd C (.VTypeBox C)) (w := w)

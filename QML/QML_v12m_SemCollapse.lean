@@ -35,8 +35,8 @@ theorem Env.ref_congr {Γ : Ctx} {w : M.frame.W} (env : M.Env Γ w) {v v' : VarS
     (Under T and 4 it is the kept copy read there, by `necDup_eval`.) -/
 theorem Env.ref_inner {Γ : Ctx} {w : M.frame.W} (env : M.Env Γ w) (w' : M.frame.Acc w)
     {u : VarSymb} {A : VarType} (hu : Γ.ref u = some (.VTypeBox A))
-    (h : Γ.boxIn.ref u.inner = some A) :
-    (env.boxPush w').ref u.inner h = M.necEval (env.ref u hu) w' := by
+    (h : Γ.boxIn.ref u.inner = some A) {c : M.frame.Back w'} :
+    (env.boxPush w' c).ref u.inner h = M.necEval (env.ref u hu) w' := by
   cases hk : ModalSys.keepOnly with
   | false =>
       rw [Env.ref_congr _ (VarSymb.inner_box hk) _ (Ctx.ref_boxIn_of hk hu), Env.ref,
@@ -162,8 +162,9 @@ theorem Env.CollapseAgree.of_raw
         rw [Env.ref, dif_neg hs]
         exact hvis _ _ hlp _
 
-theorem Env.CollapseAgree.boxPush (hag : Env.CollapseAgree h env₁ env₂) (w' : M.frame.Acc w) :
-    Env.CollapseAgree h.boxIn (env₁.boxPush w') (env₂.boxPush w') := by
+theorem Env.CollapseAgree.boxPush (hag : Env.CollapseAgree h env₁ env₂) (w' : M.frame.Acc w)
+    {c c' : M.frame.Back w'} :
+    Env.CollapseAgree h.boxIn (env₁.boxPush w' c) (env₂.boxPush w' c') := by
   refine Env.CollapseAgree.of_raw ?_
   intro v T _ hv
   match v with
@@ -191,9 +192,10 @@ theorem Env.CollapseAgree.boxPush (hag : Env.CollapseAgree h env₁ env₂) (w' 
 
 theorem Env.CollapseAgree.diaPush (hag : Env.CollapseAgree h env₁ env₂) {x : VarSymb}
     {X : VarType} (hr : Γ₁.ref x = some (.VTypeDia X)) (w₁ : (M.posEval (env₁.ref x hr)).1)
-    (hm : w₁.1 ∈ (M.posEval (env₂.ref (x.collapse k) (h x _ hr))).1) :
-    Env.CollapseAgree (h.diaIn x) (env₁.diaPush x hr w₁)
-      (env₂.diaPush (x.collapse k) (h x _ hr) ⟨w₁.1, hm⟩) := by
+    (hm : w₁.1 ∈ (M.posEval (env₂.ref (x.collapse k) (h x _ hr))).1)
+    {c c' : M.frame.Back w₁.1} :
+    Env.CollapseAgree (h.diaIn x) (env₁.diaPush x hr w₁ c)
+      (env₂.diaPush (x.collapse k) (h x _ hr) ⟨w₁.1, hm⟩ c') := by
   refine Env.CollapseAgree.of_raw ?_
   intro v T _ hv
   match v with
@@ -304,8 +306,8 @@ theorem Env.OpenedT.extend {Γ : Ctx} {w : M.frame.W} {env : M.Env Γ w} (hop : 
   Env.OpenedT.of_agree (Env.agree_extend env h o)
     (fun _ _ hv => Ctx.insert_ne_some hv (fun he => by cases he)) hop
 
-theorem Env.openedT_boxPush {Γ : Ctx} {w : M.frame.W} (env : M.Env Γ w) (w' : M.frame.Acc w) :
-    (env.boxPush w').OpenedT := fun _ _ _ hv => by cases hv
+theorem Env.openedT_boxPush {Γ : Ctx} {w : M.frame.W} (env : M.Env Γ w) (w' : M.frame.Acc w)
+    {c : M.frame.Back w'} : (env.boxPush w' c).OpenedT := fun _ _ _ hv => by cases hv
 
 /-- ⭐**A kept possible object read along an arrow is the object read along the composite**
     (4 with `Opt`): the witness `y.keep` one view in is `y` two views in. -/
@@ -326,12 +328,13 @@ theorem posPart_keep (hF : ModalSys.Four = true) {X : VarType} {w : M.frame.W}
     `w'` of `x`'s extent, the kept object's identity content is `x`'s content along `w'`. -/
 theorem Env.witT_diaPush_keep {Γ : Ctx} {w : M.frame.W} (env : M.Env Γ w) {x : VarSymb}
     {X : VarType} (hx : Γ.ref x = some (.VTypeDia X)) (w' : (M.posEval (env.ref x hx)).1)
-    (hk : ModalSys.keepOpt = true) (hz : (Γ.diaIn x).witT (.step x .keep) = some X) :
-    (env.diaPush x hx w').witT (.step x .keep) hz = posPart (env.ref x hx) w'.1 := by
+    (hk : ModalSys.keepOpt = true) (hz : (Γ.diaIn x).witT (.step x .keep) = some X)
+    {c : M.frame.Back w'.1} :
+    (env.diaPush x hx w' c).witT (.step x .keep) hz = posPart (env.ref x hx) w'.1 := by
   obtain ⟨hk', -⟩ := ModalSys.keepOpt_flags hk
   obtain ⟨hT, hF⟩ := ModalSys.keepOnly_flags hk'
   unfold Env.witT
-  have href : ∀ h, (env.diaPush x hx w').ref (.step x .keep) h =
+  have href : ∀ h, (env.diaPush x hx w' c).ref (.step x .keep) h =
       M.necEval (M.ops.posKeep hF (env.ref x hx)) w'.1 := fun _ => rfl
   rw [href, posPart_keep hF]
   obtain ⟨⟨v, ⟨a⟩⟩, -⟩ := w'
@@ -341,13 +344,13 @@ theorem Env.witT_diaPush_keep {Γ : Ctx} {w : M.frame.W} (env : M.Env Γ w) {x :
 /-- `◇_x`'s view respects its identity contents: the only one is `x.keep.at` (under T and 4 with
     `Opt`), the kept object's identity content, which is `x`'s content (`Env.witT_diaPush_keep`). -/
 theorem Env.openedT_diaPush {Γ : Ctx} {w : M.frame.W} (env : M.Env Γ w) (x : VarSymb)
-    {X : VarType} (hx : Γ.ref x = some (.VTypeDia X)) (w' : (M.posEval (env.ref x hx)).1) :
-    (env.diaPush x hx w').OpenedT := by
+    {X : VarType} (hx : Γ.ref x = some (.VTypeDia X)) (w' : (M.posEval (env.ref x hx)).1)
+    {c : M.frame.Back w'.1} : (env.diaPush x hx w' c).OpenedT := by
   intro z Z hz hv
   obtain ⟨hk, rfl, hxZ⟩ := Ctx.diaIn_at hv
   rw [hx] at hxZ
   cases hxZ
-  rw [Env.witT_diaPush_keep env hx w' hk hz]
+  rw [Env.witT_diaPush_keep env hx w' hk hz (c := c)]
   exact ⟨w'.2, rfl⟩
 
 theorem Env.OpenedT.optPush {Γ : Ctx} {w : M.frame.W} {env : M.Env Γ w} (hop : env.OpenedT)
@@ -407,8 +410,8 @@ structure Env.CollapseOpt {k : ℕ} {Γ₁ Γ₂ : Ctx} (h : Ctx.Collapses k Γ�
   slots : Γ₂.SlotsFrom d
 
 theorem Env.CollapseOpt.boxPush {d : ℕ} (hag : Env.CollapseAgree h env₁ env₂)
-    (ho : Env.CollapseOpt h d env₁ env₂) (w' : M.frame.Acc w) :
-    Env.CollapseOpt h.boxIn d (env₁.boxPush w') (env₂.boxPush w') where
+    (ho : Env.CollapseOpt h d env₁ env₂) (w' : M.frame.Acc w) {c c' : M.frame.Back w'} :
+    Env.CollapseOpt h.boxIn d (env₁.boxPush w' c) (env₂.boxPush w' c') where
   zero _ _ _ hk := absurd hk (Nat.succ_ne_zero k)
   succ y X hy k' hk := by
     obtain rfl : k = k' := Nat.succ.inj hk
@@ -420,9 +423,10 @@ theorem Env.CollapseOpt.boxPush {d : ℕ} (hag : Env.CollapseAgree h env₁ env�
 theorem Env.CollapseOpt.diaPush {d : ℕ} (hag : Env.CollapseAgree h env₁ env₂)
     (ho : Env.CollapseOpt h d env₁ env₂) {x : VarSymb} {X : VarType}
     (hr : Γ₁.ref x = some (.VTypeDia X)) (w₁ : (M.posEval (env₁.ref x hr)).1)
-    (hm : w₁.1 ∈ (M.posEval (env₂.ref (x.collapse k) (h x _ hr))).1) :
-    Env.CollapseOpt (h.diaIn x) d (env₁.diaPush x hr w₁)
-      (env₂.diaPush (x.collapse k) (h x _ hr) ⟨w₁.1, hm⟩) where
+    (hm : w₁.1 ∈ (M.posEval (env₂.ref (x.collapse k) (h x _ hr))).1)
+    {c c' : M.frame.Back w₁.1} :
+    Env.CollapseOpt (h.diaIn x) d (env₁.diaPush x hr w₁ c)
+      (env₂.diaPush (x.collapse k) (h x _ hr) ⟨w₁.1, hm⟩ c') where
   zero _ _ _ hk := absurd hk (Nat.succ_ne_zero k)
   succ y X hy k' hk := by
     obtain rfl : k = k' := Nat.succ.inj hk
@@ -675,13 +679,13 @@ theorem Env.collapseAgree_diaIn_optInT (hT : ModalSys.T = true) (hO : ModalSys.O
       have hvb : Γ.boxIn (.step u .box) = some T := hv
       have hrb : Γ.boxIn.ref (.step u .box) = some T := (Ctx.ref_nonproj _ rfl).trans hvb
       have h₁ := Env.collapseAgree_self hT env (.step u .box) T hrb
-      rw [Env.ref_of_nonproj (env.boxPush (M.frame.reflAcc hT w)) rfl hrb hvb] at h₁
+      rw [Env.ref_of_nonproj _ rfl hrb hvb] at h₁
       exact h₁.trans (Env.ref_agree (Env.agree_optPushT env hop _ hd) _ _)
   | .step u .keep =>
       have hvb : Γ.boxIn (.step u .keep) = some T := hv
       have hrb : Γ.boxIn.ref (.step u .keep) = some T := (Ctx.ref_nonproj _ rfl).trans hvb
       have h₁ := Env.collapseAgree_self hT env (.step u .keep) T hrb
-      rw [Env.ref_of_nonproj (env.boxPush (M.frame.reflAcc hT w)) rfl hrb hvb] at h₁
+      rw [Env.ref_of_nonproj _ rfl hrb hvb] at h₁
       exact h₁.trans (Env.ref_agree (Env.agree_optPushT env hop _ hd) _ _)
   | .step u .at =>
       obtain ⟨-, rfl, -⟩ := Ctx.diaIn_at hv
@@ -899,7 +903,8 @@ mutual
         apply M.nec_inj
         funext w'
         change M.necEval (interp env₂ (Term.boxtm (Term.collapse h.boxIn t))) w' = _
-        rw [box_beta, box_beta, interp_collapse (hag.boxPush w') t]
+        rw [box_beta env₂ _ w' (M.frame.someBack w'), box_beta env₁ t w' (M.frame.someBack w'),
+          interp_collapse (hag.boxPush w') t]
     | _, _, .diatm x hx t => by
         obtain ⟨X, hr⟩ := hx
         refine M.pos_inj ?_ fun hSh => ?_
@@ -910,11 +915,12 @@ mutual
           exact termShp_collapse (hag.shape hSh) _
         change M.posEval (interp env₂
           (Term.diatm (x.collapse k) _ (Term.collapse (h.diaIn x) t))) = _
-        rw [dia_beta env₂ _ (h x _ hr), dia_beta env₁ _ hr]
+        rw [dia_beta env₂ _ (h x _ hr) _ (fun w₂ => M.frame.someBack w₂.1),
+          dia_beta env₁ _ hr _ (fun w₁ => M.frame.someBack w₁.1)]
         exact posSec_ext (hag x _ hr).symm
-          (fun w₂ => interp (env₂.diaPush (x.collapse k) (h x _ hr) w₂)
+          (fun w₂ => interp (env₂.diaPush (x.collapse k) (h x _ hr) w₂ (M.frame.someBack w₂.1))
             (Term.collapse (h.diaIn x) t))
-          (fun w₁ => interp (env₁.diaPush x hr w₁) t)
+          (fun w₁ => interp (env₁.diaPush x hr w₁ (M.frame.someBack w₁.1)) t)
           (fun w₂ => interp_collapse (hag.diaPush hr ⟨w₂.1, (hag x _ hr).symm ▸ w₂.2⟩ w₂.2) t)
 end
 
@@ -1012,11 +1018,12 @@ theorem sat_collapse : ∀ {k : ℕ} {Γ₁ Γ₂ : Ctx} {h : Ctx.Collapses k Γ
         fun hO => (ho hO).extend (hs.rootFresh le_rfl) ((ho hO).slots.rootFresh le_rfl).root
           ((ho hO).slots.insert _) o
   | _, _, _, _, _, _, _, _, hs, hag, .box φ, ho =>
-      forall_congr' fun w' => sat_collapse hs.boxIn (hag.boxPush w') φ
-        fun hO => (ho hO).boxPush hag w'
+      forall_congr' fun w' => forall_congr' fun c =>
+        sat_collapse hs.boxIn (hag.boxPush w' (c := c) (c' := c)) φ
+          fun hO => (ho hO).boxPush hag w' (c := c) (c' := c)
   | k, _, _, h, _, _, env₁, env₂, hs, hag, .dia x hx φ, ho => by
       constructor
-      · rintro ⟨X, h₂, w₂, hsat⟩
+      · rintro ⟨X, h₂, w₂, c, hsat⟩
         obtain ⟨X₀, hr⟩ := hx
         have hXX : X₀ = X := by
           have e := h x _ hr
@@ -1025,12 +1032,12 @@ theorem sat_collapse : ∀ {k : ℕ} {Γ₁ Γ₂ : Ctx} {h : Ctx.Collapses k Γ
           rfl
         subst hXX
         have href := hag x _ hr
-        refine ⟨X₀, hr, ⟨w₂.1, by rw [href]; exact w₂.2⟩, ?_⟩
+        refine ⟨X₀, hr, ⟨w₂.1, by rw [href]; exact w₂.2⟩, c, ?_⟩
         exact (sat_collapse (hs.diaIn x) (hag.diaPush hr ⟨w₂.1, _⟩ w₂.2) φ
           fun hO => (ho hO).diaPush hag hr ⟨w₂.1, _⟩ w₂.2).mp hsat
-      · rintro ⟨X, hr, w₁, hsat⟩
+      · rintro ⟨X, hr, w₁, c, hsat⟩
         have href := hag x _ hr
-        exact ⟨X, h x _ hr, ⟨w₁.1, by rw [← href]; exact w₁.2⟩,
+        exact ⟨X, h x _ hr, ⟨w₁.1, by rw [← href]; exact w₁.2⟩, c,
           (sat_collapse (hs.diaIn x) (hag.diaPush hr w₁ _) φ
             fun hO => (ho hO).diaPush hag hr w₁ _).mpr hsat⟩
   | _, _, _, _, _, _, _, _, _, hag, .here hT s t _, _ => by
@@ -1042,13 +1049,13 @@ theorem sat_collapse : ∀ {k : ℕ} {Γ₁ Γ₂ : Ctx} {h : Ctx.Collapses k Γ
       rw [interp_collapse hag s, interp_collapse hag t]
       exact Iff.rfl
   | _, _, _, _, _, _, _, _, hs, hag, .retS hB S t Φ, _ =>
-      exists_congr fun a => exists_congr fun e =>
+      exists_congr fun a => exists_congr fun c => exists_congr fun e =>
         and_congr (sat_collapse (hs.boxIn.insert _)
-            ((hag.boxPush a).extend (hs.boxIn.rootFresh le_rfl) e) Φ)
+            ((hag.boxPush a (c := c) (c' := c)).extend (hs.boxIn.rootFresh le_rfl) e) Φ)
           (by rw [interp_collapse hag t])
   | k, _, _, h, _, _, env₁, env₂, hs, hag, .retxS hB y hy S t Φ, _ => by
       constructor
-      · rintro ⟨Y, h₂, a, e, hsat, hr⟩
+      · rintro ⟨Y, h₂, a, c, e, hsat, hr⟩
         obtain ⟨Y₀, hy₀⟩ := hy
         have hYY : Y₀ = Y := by
           have e' := h y _ hy₀
@@ -1057,26 +1064,26 @@ theorem sat_collapse : ∀ {k : ℕ} {Γ₁ Γ₂ : Ctx} {h : Ctx.Collapses k Γ
           rfl
         subst hYY
         have href := hag y _ hy₀
-        refine ⟨Y₀, hy₀, ⟨a.1, by rw [href]; exact a.2⟩, e, ?_, ?_⟩
+        refine ⟨Y₀, hy₀, ⟨a.1, by rw [href]; exact a.2⟩, c, e, ?_, ?_⟩
         · exact (sat_collapse ((hs.diaIn y).insert _)
             ((hag.diaPush hy₀ ⟨a.1, _⟩ a.2).extend ((hs.diaIn y).rootFresh le_rfl) e) Φ).mp hsat
         · rw [interp_collapse hag t] at hr
           exact hr
-      · rintro ⟨Y, hr', a, e, hsat, hr⟩
+      · rintro ⟨Y, hr', a, c, e, hsat, hr⟩
         have href := hag y _ hr'
-        refine ⟨Y, h y _ hr', ⟨a.1, by rw [← href]; exact a.2⟩, e,
+        refine ⟨Y, h y _ hr', ⟨a.1, by rw [← href]; exact a.2⟩, c, e,
           (sat_collapse ((hs.diaIn y).insert _)
             ((hag.diaPush hr' a _).extend ((hs.diaIn y).rootFresh le_rfl) e) Φ).mpr hsat, ?_⟩
         rw [interp_collapse hag t]
         exact hr
   | _, _, _, _, _, _, _, _, hs, hag, .link hV hF t Φ, _ =>
-      forall_congr' fun a => by
+      forall_congr' fun a => forall_congr' fun c => by
         rw [interp_collapse hag t]
         exact sat_collapse (hs.boxIn.insert _)
-          ((hag.boxPush a).extend (hs.boxIn.rootFresh le_rfl) _) Φ
+          ((hag.boxPush a (c := c) (c' := c)).extend (hs.boxIn.rootFresh le_rfl) _) Φ
   | k, _, _, h, _, _, env₁, env₂, hs, hag, .linkx hV hF y hy t Φ, _ => by
       constructor
-      · rintro ⟨Y, h₂, a, hsat⟩
+      · rintro ⟨Y, h₂, a, c, hsat⟩
         obtain ⟨Y₀, hy₀⟩ := hy
         have hYY : Y₀ = Y := by
           have e' := h y _ hy₀
@@ -1085,13 +1092,13 @@ theorem sat_collapse : ∀ {k : ℕ} {Γ₁ Γ₂ : Ctx} {h : Ctx.Collapses k Γ
           rfl
         subst hYY
         have href := hag y _ hy₀
-        refine ⟨Y₀, hy₀, ⟨a.1, by rw [href]; exact a.2⟩, ?_⟩
+        refine ⟨Y₀, hy₀, ⟨a.1, by rw [href]; exact a.2⟩, c, ?_⟩
         rw [interp_collapse hag t] at hsat
         exact (sat_collapse ((hs.diaIn y).insert _)
           ((hag.diaPush hy₀ ⟨a.1, _⟩ a.2).extend ((hs.diaIn y).rootFresh le_rfl) _) Φ).mp hsat
-      · rintro ⟨Y, hr', a, hsat⟩
+      · rintro ⟨Y, hr', a, c, hsat⟩
         have href := hag y _ hr'
-        refine ⟨Y, h y _ hr', ⟨a.1, by rw [← href]; exact a.2⟩, ?_⟩
+        refine ⟨Y, h y _ hr', ⟨a.1, by rw [← href]; exact a.2⟩, c, ?_⟩
         rw [interp_collapse hag t]
         exact (sat_collapse ((hs.diaIn y).insert _)
           ((hag.diaPush hr' a _).extend ((hs.diaIn y).rootFresh le_rfl) _) Φ).mpr hsat

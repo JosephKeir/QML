@@ -509,6 +509,7 @@ theorem ctruth_lt (hX : CluFlags) :
           have hχs : χ.size < n := by simp only [WFF.size] at hφ; omega
           have hpath := box_pathO_iff hX.five hX.fourS hX.fourSW hM₀ (rpath s)
             (groot hF M₀) s (rpath_eq s) i χ
+          rw [Model.sat_box_off _ _]
           change (∀ a : CAcc hF M₀,
             (cmodel hF hM₀ hX).sat ((ccanonEnv hM₀ hX s i).boxPush a) χ) ↔ _
           constructor
@@ -539,6 +540,7 @@ theorem ctruth_lt (hX : CluFlags) :
                 (gltr_loop hM₀ (hR.loop hp) _ _ (hpath.mpr hmem))
       | dia x hx χ =>
           have hχs : χ.size < n := by simp only [WFF.size] at hφ; omega
+          rw [Model.sat_dia_off _ _ _ _]
           change (∃ (X : VarType) (h : (ctxOfE (glat s i)).ref x = some (.VTypeDia X))
             (a : ((cmodel hF hM₀ hX).posEval ((ccanonEnv hM₀ hX s i).ref x h)).1),
               (cmodel hF hM₀ hX).sat ((ccanonEnv hM₀ hX s i).diaPush x h a) χ) ↔ _

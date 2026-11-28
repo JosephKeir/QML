@@ -53,7 +53,7 @@ theorem backs_nec_boxtm {Γ : Ctx} {w : M.frame.W} (env : M.Env Γ w) {A : VarTy
       fun (a : (Set.univ : Set (M.frame.Acc w))) (b : M.frame.Acc a.1.1) =>
         interp ((env.boxPush a.1).boxPush b) bd := by
     funext a b
-    rw [box_beta env (Term.boxtm bd) a.1, box_beta (env.boxPush a.1) bd]
+    rw [box_beta env (Term.boxtm bd) a.1, box_beta _ bd]
   exact iff_of_eq (congrArg (fun v => M.Ret none _ v o) h)
 
 /-- ⭐Row 2: a `◇□`-carrier comes back through its body, read in its witness's view and one `□`
@@ -307,14 +307,15 @@ noncomputable def push {w : M.frame.W} (env : M.Env Γ w) :
   | .pos y hy, a => env.diaPush y hy.choose_spec a
 
 theorem sat_dia {d : ℕ} {w : M.frame.W} (env : M.Env Γ w) :
-    (O : OutLeg Γ) → (φ : WFF σ O.view d) →
+    (O : OutLeg Γ) → (φ : WFF σ O.view d) → (hU : ModalSys.upOn = false := by up_false_scope) →
     (M.sat env (O.dia φ) ↔ ∃ i : O.Arr env, M.sat (O.push env i) φ)
-  | .nec, φ => by
-      change ((∀ a : M.frame.Acc w, M.sat (env.boxPush a) φ → False) → False) ↔ _
+  | .nec, φ, hU => by
+      change ¬ M.sat env (.box φ.neg) ↔ _
+      rw [Model.sat_box_off env φ.neg hU]
       exact not_forall_not
-  | .pos y hy, φ => by
-      change (∃ (X : VarType) (h : Γ.ref y = some (.VTypeDia X))
-        (a : (M.posEval (env.ref y h)).1), M.sat (env.diaPush y h a) φ) ↔ _
+  | .pos y hy, φ, hU => by
+      change M.sat env (.dia y hy φ) ↔ _
+      rw [Model.sat_dia_off env y hy φ hU]
       constructor
       · rintro ⟨X, h, a, hs⟩
         have hX : X = hy.choose := by
@@ -328,11 +329,12 @@ theorem sat_dia {d : ℕ} {w : M.frame.W} (env : M.Env Γ w) :
 
 theorem sat_box {d : ℕ} {w : M.frame.W} (env : M.Env Γ w) :
     (O : OutLeg Γ) → (φ : WFF σ O.view d) →
+    (hU : ModalSys.upOn = false := by up_false_scope) →
     (M.sat env (O.box φ) ↔ ∀ i : O.Arr env, M.sat (O.push env i) φ)
-  | .nec, _ => Iff.rfl
-  | .pos y hy, φ => by
+  | .nec, φ, hU => Model.sat_box_off env φ hU
+  | .pos y hy, φ, hU => by
       change ¬ M.sat env ((OutLeg.pos y hy).dia φ.neg) ↔ _
-      rw [sat_dia]
+      rw [sat_dia env _ _ hU]
       exact not_exists_not
 
 /-- The out leg's arrows, as a set of arrows out: all of them, or the witness's extent. -/
@@ -401,7 +403,7 @@ theorem isCarrierData {w : M.frame.W} (env : M.Env Γ w) (O : OutLeg Γ) {A : Va
       refine Sigma.ext rfl (heq_of_eq (funext fun a => funext fun b => ?_))
       change M.necEval (M.necEval (Model.interp env (Term.boxtm (Term.boxtm bd)) :
         M.frame.Nec (.VTypeBox A) w) a.1) b = _
-      rw [Model.box_beta env (Term.boxtm bd) a.1, Model.box_beta (env.boxPush a.1) bd]
+      rw [Model.box_beta env (Term.boxtm bd) a.1, Model.box_beta _ bd]
       rfl
   | pos y hy =>
       refine ⟨.pos, Model.interp env (Term.diatm y hy (Term.boxtm bd)), ?_, rfl⟩
@@ -522,7 +524,7 @@ theorem sat_back_counit (hS : ModalSys.BStrong = true) (O : OutLeg Γ) {A : VarT
   rw [sat_holeRead hnp]
   obtain ⟨i, hi⟩ := (OutLeg.sat_dia env O _).mp hd
   exact (OutLeg.sat_back_rt hS env O bd t hb).counit hM ψ
-    ⟨i, fun b => (sat_holeRead (Ctx.noProjLast_boxIn _) _ bd ψ).mp (hi b)⟩
+    ⟨i, fun b => (sat_holeRead (Ctx.noProjLast_boxIn _) _ bd ψ).mp (hi b _)⟩
 
 include hnp hM in
 theorem sat_back_unit (hS : ModalSys.BStrong = true) (O : OutLeg Γ) {A : VarType}
@@ -533,7 +535,7 @@ theorem sat_back_unit (hS : ModalSys.BStrong = true) (O : OutLeg Γ) {A : VarTyp
   refine (OutLeg.sat_box env O _).mpr fun i hall => ?_
   obtain ⟨b, hb'⟩ := ((OutLeg.sat_back_rt hS env O bd t hb).unit hM ψ
     ((sat_holeRead hnp env t ψ).mp hψ)) i
-  exact hall b ((sat_holeRead (Ctx.noProjLast_boxIn _) _ bd ψ).mpr hb')
+  exact hall b _ ((sat_holeRead (Ctx.noProjLast_boxIn _) _ bd ψ).mpr hb')
 
 omit [Γ.NoSlots] in
 theorem sat_back_ne (hS : ModalSys.BStrong = true) (O : OutLeg Γ) {A : VarType}
@@ -608,7 +610,7 @@ theorem sat_back_here (hS : ModalSys.BStrong = true) (hT : ModalSys.T = true) {A
   have hown := (OutLeg.sat_back_rt hS env .nec bd t hb).own hT hS
   rw [sat_instantiate env hnp] at hφ ⊢
   rw [interp_collapse (Env.collapseAgree_self hT env),
-    interp_collapse (Env.collapseAgree_self hT (env.boxPush (M.frame.reflAcc hT w)))]
+    interp_collapse (Env.collapseAgree_self hT _)]
   exact (hM.inv hfin hnp env φ _ _ hown).mpr hφ
 
 omit [Γ.NoSlots] in
@@ -651,7 +653,7 @@ theorem sat_back_keep (hS : ModalSys.BStrong = true) (hT : ModalSys.T = true)
   rw [hfun] at hcd
   refine (OutLeg.sat_back hS env O _ _).mpr ?_
   rw [hfun, interp_collapse (Env.collapseAgree_self hT env),
-    ← box_beta env b (M.frame.reflAcc hT w)]
+    ← box_beta env b (M.frame.reflAcc hT w) (M.frame.someBack _)]
   exact (hM.ret hS).keep hT hF (ModalSys.noOpt_of_BStrong hS) _ hne' hcd
     (OutLeg.tag_keep hT hF (ModalSys.noOpt_of_BStrong hS) env O b)
 
@@ -893,10 +895,17 @@ theorem sat_retS {d : ℕ} (hS : ModalSys.BStrong = true) {w : M.frame.W} (env :
     (M.sat env (O.retS hS S t Φ) ↔ ∃ (i : O.Arr env) (e : M.frame.Dom S.ty (O.acc env i).1),
       M.sat ((O.push env i).extend (.bnd d) e) Φ ∧
         ∃ r : M.frame.R (O.acc env i).1 w, M.ComesBack S e r (Model.interp env t))
-  | .nec, _, _, _, _ => Iff.rfl
+  | .nec, _, _, _, _ => by
+      constructor
+      · rintro ⟨a, c, e, hs, hr⟩
+        back_off c
+        exact ⟨a, e, hs, hr⟩
+      · rintro ⟨a, e, hs, hr⟩
+        exact ⟨a, _, e, hs, hr⟩
   | .pos y hy, _, _, _, _ => by
       constructor
-      · rintro ⟨Y, h, a, e, hs, hr⟩
+      · rintro ⟨Y, h, a, c, e, hs, hr⟩
+        back_off c
         have hY : Y = hy.choose := by
           have e' := h.symm.trans hy.choose_spec
           simp only [Option.some.injEq, VarType.VTypeDia.injEq] at e'
@@ -904,7 +913,7 @@ theorem sat_retS {d : ℕ} (hS : ModalSys.BStrong = true) {w : M.frame.W} (env :
         subst hY
         exact ⟨a, e, hs, hr⟩
       · rintro ⟨a, e, hs, hr⟩
-        exact ⟨_, hy.choose_spec, a, e, hs, hr⟩
+        exact ⟨_, hy.choose_spec, a, _, e, hs, hr⟩
 
 theorem sat_ret {d : ℕ} (hS : ModalSys.BStrong = true) {w : M.frame.W} (env : M.Env Γ w) :
     (O : OutLeg Γ) → {A : VarType} → {a : Ann A} → (t : Term σ Γ A a) →
@@ -913,10 +922,17 @@ theorem sat_ret {d : ℕ} (hS : ModalSys.BStrong = true) {w : M.frame.W} (env : 
       M.sat ((O.push env i).extend (.bnd d) e) Φ ∧
         ∃ r : M.frame.R (O.acc env i).1 w,
           M.Ind (M.necEval (e : M.frame.Nec A (O.acc env i).1) ⟨w, ⟨r⟩⟩) (Model.interp env t))
-  | .nec, _, _, _, _ => Iff.rfl
+  | .nec, _, _, _, _ => by
+      constructor
+      · rintro ⟨a, c, e, hs, hr⟩
+        back_off c
+        exact ⟨a, e, hs, hr⟩
+      · rintro ⟨a, e, hs, hr⟩
+        exact ⟨a, _, e, hs, hr⟩
   | .pos y hy, _, _, _, _ => by
       constructor
-      · rintro ⟨Y, h, a, e, hs, hr⟩
+      · rintro ⟨Y, h, a, c, e, hs, hr⟩
+        back_off c
         have hY : Y = hy.choose := by
           have e' := h.symm.trans hy.choose_spec
           simp only [Option.some.injEq, VarType.VTypeDia.injEq] at e'
@@ -924,7 +940,7 @@ theorem sat_ret {d : ℕ} (hS : ModalSys.BStrong = true) {w : M.frame.W} (env : 
         subst hY
         exact ⟨a, e, hs, hr⟩
       · rintro ⟨a, e, hs, hr⟩
-        exact ⟨_, hy.choose_spec, a, e, hs, hr⟩
+        exact ⟨_, hy.choose_spec, a, _, e, hs, hr⟩
 
 /-- A returning possibility along the leg, weakened, holds in an agreeing environment of the
     larger context when the old leg has an arrow with the body and a way home to the new value. -/
@@ -938,11 +954,11 @@ theorem sat_retS_agree {Γ' : Ctx} {h : Γ.Le Γ'} {w : M.frame.W} {env : M.Env 
     M.sat env' ((O.mono h).retS hS S t' (WFF.mono ((O.le_view_mono h).insert (.bnd 0) _) Φ)) := by
   cases O with
   | nec =>
-      exact ⟨i, e, (Model.sat_mono (Model.Env.extend_agree (Model.Env.boxPush_agree hag i)
-        (.bnd 0) e) Φ).mpr hΦ, r, hr⟩
+      exact ⟨i, M.frame.someBack _, e, (Model.sat_mono (Model.Env.extend_agree
+        (Model.Env.boxPush_agree hag i) (.bnd 0) e) Φ).mpr hΦ, r, hr⟩
   | pos y hy =>
       have href := Model.Env.ref_agree hag y hy.choose_spec
-      exact ⟨_, h.ref hy.choose_spec, ⟨i.1, by rw [← href]; exact i.2⟩, e,
+      exact ⟨_, h.ref hy.choose_spec, ⟨i.1, by rw [← href]; exact i.2⟩, M.frame.someBack _, e,
         (Model.sat_mono (Model.Env.extend_agree
           (Model.Env.diaPush_agree hag hy.choose_spec i _) (.bnd 0) e) Φ).mpr hΦ, r, hr⟩
 
@@ -957,11 +973,11 @@ theorem sat_ret_agree {Γ' : Ctx} {h : Γ.Le Γ'} {w : M.frame.W} {env : M.Env �
     M.sat env' ((O.mono h).ret hS t' (WFF.mono ((O.le_view_mono h).insert (.bnd 0) _) Φ)) := by
   cases O with
   | nec =>
-      exact ⟨i, e, (Model.sat_mono (Model.Env.extend_agree (Model.Env.boxPush_agree hag i)
-        (.bnd 0) e) Φ).mpr hΦ, r, hr⟩
+      exact ⟨i, M.frame.someBack _, e, (Model.sat_mono (Model.Env.extend_agree
+        (Model.Env.boxPush_agree hag i) (.bnd 0) e) Φ).mpr hΦ, r, hr⟩
   | pos y hy =>
       have href := Model.Env.ref_agree hag y hy.choose_spec
-      exact ⟨_, h.ref hy.choose_spec, ⟨i.1, by rw [← href]; exact i.2⟩, e,
+      exact ⟨_, h.ref hy.choose_spec, ⟨i.1, by rw [← href]; exact i.2⟩, M.frame.someBack _, e,
         (Model.sat_mono (Model.Env.extend_agree
           (Model.Env.diaPush_agree hag hy.choose_spec i _) (.bnd 0) e) Φ).mpr hΦ, r, hr⟩
 
@@ -1042,7 +1058,8 @@ theorem sat_back_ret (hS : ModalSys.BStrong = true) (hB : ModalSys.B = true) (O 
   · obtain ⟨r⟩ := M.frame.symm hB (O.acc env i).2.down
     refine ⟨r, ?_⟩
     have hval : M.necEval (interp (O.push env i) (Term.boxtm bd) : M.frame.Nec A (O.acc env i).1)
-        ⟨w, ⟨r⟩⟩ = interp ((O.push env i).boxPush ⟨w, ⟨r⟩⟩) bd := box_beta _ bd _
+        ⟨w, ⟨r⟩⟩ = interp ((O.push env i).boxPush ⟨w, ⟨r⟩⟩) bd :=
+      box_beta _ bd _ (M.frame.someBack _)
     have h := hret _ (sat_ret_fresh env hS O _ c hc _ i _
       (sat_backRetBody env Ctx.NoSlots.slots O hA bd i) r (by rw [hval]; exact M.Ind_refl _))
     have hslot : (env.extend (.free c) (interp ((O.push env i).boxPush ⟨w, ⟨r⟩⟩) bd)).ref
@@ -1068,7 +1085,7 @@ theorem sat_ret_counit (hS : ModalSys.BStrong = true) (O : OutLeg Γ) {A : VarTy
   obtain ⟨i, e, hbox, r, hr⟩ := (OutLeg.sat_ret hS env O t _).mp h
   rw [OutLeg.sat_lift] at hbox
   refine ret_counit hM ψ ⟨O.acc env i, e, fun b => ?_, r, hr⟩
-  have hb := (sat_holeAt _ _ _ ψ).mp (hbox b)
+  have hb := (sat_holeAt _ _ _ ψ).mp (hbox b (M.frame.someBack _))
   rwa [interp_eta, Env.ref_inner _ b (Ctx.ref_insert_root Γ.boxIn (.bnd 0) (.VTypeBox A)),
     show ((env.boxPush (O.acc env i)).extend (.bnd 0) e).ref (.root (.bnd 0))
       (Ctx.ref_insert_root Γ.boxIn (.bnd 0) (.VTypeBox A)) = e from
@@ -1094,8 +1111,9 @@ theorem sat_ret_counitC (hS : ModalSys.BStrong = true) (O : OutLeg Γ) {A C : Va
   obtain ⟨r', hr'⟩ := hall i
   obtain rfl : r' = r := @Subsingleton.elim _ (M.frame.homeUnique hS) r' r
   have hag := Env.boxPush_agree (Env.agree_extend (O.push env i)
-    (Ctx.NoSlots.slots (Γ := O.view)).root e) ⟨w, ⟨r'⟩⟩
-  have hb' := (sat_holeAt _ _ _ ψ).mp (hbox ⟨w, ⟨r'⟩⟩)
+    (Ctx.NoSlots.slots (Γ := O.view)).root e) ⟨w, ⟨r'⟩⟩ (c := M.frame.someBack _)
+    (c' := M.frame.someBack _)
+  have hb' := (sat_holeAt _ _ _ ψ).mp (hbox ⟨w, ⟨r'⟩⟩ (M.frame.someBack _))
   change M.holeSat ψ ((interp (((O.push env i).extend (.bnd 0) e).boxPush ⟨w, ⟨r'⟩⟩)
       (Term.eta (VarSymb.root (.bnd 0)).inner A
         (Ctx.ref_inner (Ctx.ref_insert_root O.view (.bnd 0) (.VTypeBox A)))),
@@ -1376,7 +1394,7 @@ theorem sat_ret_unitC (hS : ModalSys.BStrong = true) (O : OutLeg Γ) {C A : VarT
   refine (OutLeg.sat_retS hS env O (.nec (.boxC C co ho)) y _).mpr
     ⟨i, e, ⟨hΨ, (OutLeg.sat_lift env O i e _).mpr ?_⟩, r, hr⟩
   have hu := Ctx.ref_insert_root Γ.boxIn (.bnd 0) (.VTypeBox C)
-  refine ⟨⟨w, ⟨r⟩⟩, interp env (Term.boxtm sb), ?_, (O.acc env i).2.down, ?_⟩
+  refine ⟨⟨w, ⟨r⟩⟩, M.frame.someBack _, interp env (Term.boxtm sb), ?_, (O.acc env i).2.down, ?_⟩
   · rw [sat_holeAt]
     have hag := Env.agree_extend (((env.boxPush (O.acc env i)).extend (.bnd 0) e).boxPush ⟨w, ⟨r⟩⟩)
       ((Ctx.NoSlots.slots (Γ := Γ.boxIn)).insert (.VTypeBox C)).boxIn.root
@@ -1437,7 +1455,7 @@ theorem sat_ret_hereWC (hS : ModalSys.BStrong = true) (hT : ModalSys.T = true) {
     M.sat env (WFF.retS hS (.wit (.boxC A cs hcs) Y)
       (Term.pair (Term.collapse (Ctx.collapses_boxIn_self hT Γ) (compsVal sb cs hcs).2) u) Φ :
         WFF σ Γ 0) := by
-  refine ⟨M.frame.reflAcc hT w, interp env (Term.pair (Term.boxtm sb) p),
+  refine ⟨M.frame.reflAcc hT w, M.frame.someBack _, interp env (Term.pair (Term.boxtm sb) p),
     (sat_hereRead hT hnp env _ Φ).mp h, M.frame.refl hT w, ?_, hh⟩
   change M.compsBack A cs (interp env (Term.boxtm sb)) (M.frame.refl hT w)
     (interp env (Term.collapse (Ctx.collapses_boxIn_self hT Γ) (compsVal sb cs hcs).2))
@@ -1505,7 +1523,8 @@ theorem sat_ret_hereXC (hS : ModalSys.BStrong = true) (hT : ModalSys.T = true) (
       (WFF.viewBody hx bd χ) : WFF σ Γ 0) := by
   haveI : ModalSys.NoOpt := ⟨ModalSys.noOpt_of_BStrong hS⟩
   obtain ⟨hm, hval⟩ := (sat_here_diatm hT env hx hx.choose_spec t₀ bd).mp hh
-  refine ⟨_, hx.choose_spec, ⟨M.frame.reflAcc hT w, hm⟩, interp env (Term.boxtm sb),
+  refine ⟨_, hx.choose_spec, ⟨M.frame.reflAcc hT w, hm⟩, M.frame.someBack _,
+    interp env (Term.boxtm sb),
     sat_viewBody_of_here env hnp hfin hM hT hx bd t₀ χ hm hval _ h, M.frame.refl hT w, ?_⟩
   change M.compsBack A cs (interp env (Term.boxtm sb)) (M.frame.refl hT w)
     (interp env (Term.collapse (Ctx.collapses_boxIn_self hT Γ) (compsVal sb cs hcs).2))
@@ -1528,7 +1547,7 @@ theorem sat_ret_hereXWC (hS : ModalSys.BStrong = true) (hT : ModalSys.T = true) 
       (WFF.viewBody hx bd χ) : WFF σ Γ 0) := by
   haveI : ModalSys.NoOpt := ⟨ModalSys.noOpt_of_BStrong hS⟩
   obtain ⟨hm, hval⟩ := (sat_here_diatm hT env hx hx.choose_spec t₀ bd).mp hh
-  refine ⟨_, hx.choose_spec, ⟨M.frame.reflAcc hT w, hm⟩,
+  refine ⟨_, hx.choose_spec, ⟨M.frame.reflAcc hT w, hm⟩, M.frame.someBack _,
     interp env (Term.pair (Term.boxtm sb) p),
     sat_viewBody_of_here env hnp hfin hM hT hx bd t₀ χ hm hval _ h, M.frame.refl hT w, ?_, hhp⟩
   change M.compsBack A cs (interp env (Term.boxtm sb)) (M.frame.refl hT w)
@@ -1543,8 +1562,8 @@ theorem sat_ret_hereC (hS : ModalSys.BStrong = true) (hT : ModalSys.T = true) {A
     (h : M.sat env (WFF.hereRead hT (Term.boxtm sb) Φ)) :
     M.sat env (WFF.retS hS (.nec (.boxC A cs hcs))
       (Term.collapse (Ctx.collapses_boxIn_self hT Γ) (compsVal sb cs hcs).2) Φ : WFF σ Γ 0) := by
-  refine ⟨M.frame.reflAcc hT w, interp env (Term.boxtm sb), (sat_hereRead hT hnp env _ Φ).mp h,
-    M.frame.refl hT w, ?_⟩
+  refine ⟨M.frame.reflAcc hT w, M.frame.someBack _, interp env (Term.boxtm sb),
+    (sat_hereRead hT hnp env _ Φ).mp h, M.frame.refl hT w, ?_⟩
   dsimp only [ComesBack, NComesBack]
   rw [interp_collapse (Env.collapseAgree_self hT env)]
   exact compsBack_compsVal env sb (M.frame.reflAcc hT w) cs hcs
@@ -2764,7 +2783,8 @@ theorem ShapeMap.possComesBack₀ {C X Z : VarType} {b : Ann Z}
     rw [interp_holeAt]
     change M.Ind (M.holeVal h (interp _ _, interp _ _)) _
     rw [interp_eta, interp_eta,
-      ← Env.ref_agree (Env.diaPush_boxIn env₁ hsnd bb) _ (Ctx.ref_inner (Ctx.ref_fst_of hu)),
+      ← Env.ref_agree (Env.diaPush_boxIn env₁ hsnd bb (c := M.frame.someBack _)
+        (c' := M.frame.someBack _)) _ (Ctx.ref_inner (Ctx.ref_fst_of hu)),
       Env.ref_inner _ _ (Ctx.ref_fst_of hu), Env.ref_fst _ hu, he1,
       Env.ref_dia env₁ hsnd bb (Ctx.ref_diaIn_of hsnd hk), hcont]
     exact hM.map h (hM.pair h₁ h₂)
@@ -2834,7 +2854,8 @@ theorem ShapeMap.possComesBack {C X Z : VarType} {b : Ann Z}
         change M.Ind (M.holeVal h (interp _ _, interp _ _))
           (M.holeVal h (interp env₂ (Term.eta _ C _), interp env₂ (Term.eta _ X _)))
         rw [interp_eta, interp_eta, interp_eta, interp_eta,
-          ← Env.ref_agree (Env.diaPush_boxIn env₁ hsnd bb) _ (Ctx.ref_inner (Ctx.ref_fst_of hu)),
+          ← Env.ref_agree (Env.diaPush_boxIn env₁ hsnd bb (c := M.frame.someBack _)
+        (c' := M.frame.someBack _)) _ (Ctx.ref_inner (Ctx.ref_fst_of hu)),
           Env.ref_inner _ _ (Ctx.ref_fst_of hu), Env.ref_fst _ hu, he1,
           Env.ref_dia env₁ hsnd bb (Ctx.ref_diaIn_of hsnd hk), hcont, Env.ref_snd _ hu', he₂]
         refine hM.map h (hM.pair ?_ h₂)
@@ -2900,12 +2921,13 @@ theorem sat_ret_unitWC (hS : ModalSys.BStrong = true) {x : VarSymb}
         M.frame.Dom (.VTypeProd (C.compsFlat co) (RShape.wit (.box A) X).ty) w)) :
     M.sat env (WFF.retxS hS x hx (.nec (.boxC C co ho)) y
       (WFF.and Ψ (WFF.unitBodyWC hS co ho sb u cs hcs θ)) : WFF σ Γ 0) := by
-  obtain ⟨Y, h, a, e, hΨ, r, hr⟩ := hret
-  refine ⟨Y, h, a, e, ⟨hΨ, ?_⟩, r, hr⟩
+  obtain ⟨Y, h, a, cb, e, hΨ, r, hr⟩ := hret
+  back_off cb
+  refine ⟨Y, h, a, M.frame.someBack _, e, ⟨hΨ, ?_⟩, r, hr⟩
   have hu := Ctx.ref_insert_root (Γ.diaIn x) (.bnd 0) (.VTypeBox C)
   let val : M.frame.Dom (RShape.wit (.boxC A cs hcs) X).ty w :=
     (interp env (Term.boxtm sb), interp env (Term.diatm x hx u))
-  refine ⟨⟨w, ⟨r⟩⟩, val, ?_, a.1.2.down, ?_, ?_⟩
+  refine ⟨⟨w, ⟨r⟩⟩, M.frame.someBack _, val, ?_, a.1.2.down, ?_, ?_⟩
   · rw [sat_holeAt]
     have hag := Env.agree_extend (T := (RShape.wit (.boxC A cs hcs) X).ty)
       (((env.diaPush x h a).extend (.bnd 0) e).boxPush ⟨w, ⟨r⟩⟩)
@@ -2971,7 +2993,7 @@ theorem sat_unitBodyDC_at (hS : ModalSys.BStrong = true) {C X A : VarType}
       rfl
     exact key _ he2 _
   have he1 : env₁.ref (.root (.bnd 0)) hu = e := Env.extend_root (env.boxPush ac) (.bnd 0) e hu
-  refine ⟨X, hsnd, bb, interp env (Term.boxtm sb), ?_, ac.2.down, ?_⟩
+  refine ⟨X, hsnd, bb, M.frame.someBack _, interp env (Term.boxtm sb), ?_, ac.2.down, ?_⟩
   · rw [sat_holeAt]
     have hag := Env.agree_extend (env₁.diaPush (.step (.root (.bnd 0)) .snd) hsnd bb)
       ((((Ctx.NoSlots.slots (Γ := Γ.boxIn)).insert _).diaIn _).root)
@@ -2990,7 +3012,8 @@ theorem sat_unitBodyDC_at (hS : ModalSys.BStrong = true) {C X A : VarType}
       rw [Env.ref_fst _ hu, he1]
       exact hr1
     have hslot := compsSlot_ind hM.toIndCongr (Ctx.ref_fst_of hu) _ env₁ r _
-      ((Env.diaPush_boxIn env₁ hsnd bb).trans hag) co ho _ hr1'
+      ((Env.diaPush_boxIn env₁ hsnd bb (c := M.frame.someBack _)
+        (c' := M.frame.someBack _)).trans hag) co ho _ hr1'
     exact (holeSat_ind hM θ (hM.pair (hM.pair hslot hr2) (M.Ind_refl _))).mpr hθ
   · dsimp only [ComesBack, NComesBack]
     rw [interp_mono (Env.agree_extend (env.boxPush ac) (Ctx.NoSlots.slots (Γ := Γ.boxIn)).root e)]
@@ -3037,8 +3060,9 @@ theorem sat_ret_unitWDC (hS : ModalSys.BStrong = true) {x : VarSymb}
     M.sat env (WFF.retxS hS x hx (.wit (.boxC C co ho) Xe) y
       (WFF.and Ψ (WFF.unitBodyWDC hS co ho sb u cs hcs θ)) :
       WFF σ Γ 0) := by
-  obtain ⟨Y, h, a, e, hΨ, r, hr⟩ := hret
-  refine ⟨Y, h, a, e, ⟨hΨ, ?_⟩, r, hr⟩
+  obtain ⟨Y, h, a, cb, e, hΨ, r, hr⟩ := hret
+  back_off cb
+  refine ⟨Y, h, a, M.frame.someBack _, e, ⟨hΨ, ?_⟩, r, hr⟩
   obtain ⟨hr1, hm, hr2⟩ := hr
   have hu := Ctx.ref_insert_root (Γ.diaIn x) (.bnd 0) (RShape.wit (.box C) Xe).ty
   have hsnd := Ctx.ref_snd_of hu
@@ -3059,7 +3083,7 @@ theorem sat_ret_unitWDC (hS : ModalSys.BStrong = true) {x : VarSymb}
   have he1 : env₁.ref (.root (.bnd 0)) hu = e := Env.extend_root (env.diaPush x h a) (.bnd 0) e hu
   let val : M.frame.Dom (RShape.wit (.boxC A cs hcs) X).ty w :=
     (interp env (Term.boxtm sb), interp env (Term.diatm x hx u))
-  refine ⟨Xe, hsnd, bb, val, ?_, a.1.2.down, ?_, ?_⟩
+  refine ⟨Xe, hsnd, bb, M.frame.someBack _, val, ?_, a.1.2.down, ?_, ?_⟩
   · rw [sat_holeAt]
     have hag := Env.agree_extend (env₁.diaPush (.step (.root (.bnd 0)) .snd) hsnd bb)
       ((((Ctx.NoSlots.slots (Γ := Γ.diaIn x)).insert _).diaIn _).root) val
@@ -3079,7 +3103,8 @@ theorem sat_ret_unitWDC (hS : ModalSys.BStrong = true) {x : VarSymb}
       rw [Env.ref_fst _ hu, he1]
       exact hr1
     have hslot := compsSlot_ind hM.toIndCongr (Ctx.ref_fst_of hu) _ env₁ r _
-      ((Env.diaPush_boxIn env₁ hsnd bb).trans hag) co ho _ hr1'
+      ((Env.diaPush_boxIn env₁ hsnd bb (c := M.frame.someBack _)
+        (c' := M.frame.someBack _)).trans hag) co ho _ hr1'
     exact (holeSat_ind hM θ (hM.pair (hM.pair hslot hr2) (M.Ind_refl _))).mpr hθ
   · change M.compsBack A cs (interp env (Term.boxtm sb)) a.1.2.down
       (interp env₁ (Term.mono _ (compsVal sb cs hcs).2))
@@ -3107,7 +3132,8 @@ theorem sat_ret_counitD (hS : ModalSys.BStrong = true) {C X : VarType}
     (ψ : WFF σ (Ctx.empty.insert (.bnd 0) (.VTypeProd C X)) 1)
     (h : M.sat env (WFF.retS hS (.wit (.box C) X) y (WFF.counitBodyD ψ) : WFF σ Γ 0)) :
     M.holeSat ψ (interp env y) := by
-  obtain ⟨ac, e, hbox, r, hr1, hm, hr2⟩ := h
+  obtain ⟨ac, cb, e, hbox, r, hr1, hm, hr2⟩ := h
+  back_off cb
   have hu := Ctx.ref_insert_root Γ.boxIn (.bnd 0) (RShape.wit (.box C) X).ty
   have hsnd := Ctx.ref_snd_of hu
   let env₁ := (env.boxPush ac).extend (.bnd 0) e
@@ -3133,11 +3159,12 @@ theorem sat_ret_counitD (hS : ModalSys.BStrong = true) {C X : VarType}
           (Term.eta (VarSymb.step (.step (.root (.bnd 0)) .snd) .dia) X (Ctx.ref_diaIn_of hsnd)))
         ψ) := by
     by_contra hn
-    exact hbox ⟨X, hsnd, bb, hn⟩
+    exact hbox ⟨X, hsnd, bb, M.frame.someBack _, hn⟩
   rw [sat_holeAt] at hsat
   change M.holeSat ψ (interp _ _, interp _ _) at hsat
   rw [interp_eta, interp_eta,
-    ← Env.ref_agree (Env.diaPush_boxIn env₁ hsnd bb) _ (Ctx.ref_inner (Ctx.ref_fst_of hu)),
+    ← Env.ref_agree (Env.diaPush_boxIn env₁ hsnd bb (c := M.frame.someBack _)
+        (c' := M.frame.someBack _)) _ (Ctx.ref_inner (Ctx.ref_fst_of hu)),
     Env.ref_inner _ _ (Ctx.ref_fst_of hu), Env.ref_fst _ hu, he1,
     Env.ref_dia env₁ hsnd bb (Ctx.ref_diaIn_of hsnd), hcont] at hsat
   exact (holeSat_ind hM ψ (hM.pair hr1 hr2)).mp hsat

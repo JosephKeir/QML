@@ -24399,3 +24399,39 @@ targets).**  The existing chains' and presentations' `⇑` dismissals are scope-
   off-instances, `ReadsNames`, and the recorded GK/GKN, loop and strong-B deferrals.  All are
   listed in `docs/v12-cleanup.md`.
 
+**18. (α′)'s semantics built (2026-11-29, user: "let's commit and then try the alpha' semantics").
+Strict build green (61 targets); uncommitted.**
+* *Frame:* `Frame.conv` is gone; `Frame.symm` (a field now) says only that every arrow has some
+  arrow back.  No designated way home, no involution, no coherence laws.
+* *The arrow back:* `Frame.Back a := upOn = true → R a.1 w`, an arrow back along `a` wherever `⇑`
+  is in force (and trivial otherwise: `Frame.Back.eq_off`, `Frame.Back.eq_some`).
+  `Frame.someBack` is a chosen one (`Back.exists`, from `symm`).
+* *Pushes:* `Env.boxPush env w' c` and `Env.diaPush env x hx w' c` take the arrow back, by default
+  `Frame.someBack` (a plain default value, so it is filled at once and never blocks `rw`).
+  `Env.boxHome env w' r` reads B's back entries along `r`.
+* *Clauses:* every pushing clause quantifies the arrow back beside its arrow out: `∀` for `□` and
+  `link`, `∃` for `◇_x`, `retS`, `retxS`, `linkx`.  So `□` ranges over (out, back) pairs and `◇`
+  over some pair, as item 13 specified.
+* *Genuine homes:* `HomeGenuine d` is "some arrow in `a : w₀ → w` and some arrow back
+  `r : w → w₀`, the back maps read along `r`" (the two independent).  `backAcc d r` is home along
+  `r`; `Env.stackGen_boxPush`/`stackOT_boxPush` take the push's own pair.
+* *The `⇑` rules' soundness under (α′):*
+  - B1 (`sat_B_up`): out along the home's arrow back `rb`, back along its arrow in `a` — a pair
+    `□χ` covers; up-local `χ` reads no further home.
+  - (N) (`sat_up_name`): the witnessing pair of `◇⇑ψ` names the round-trip value.
+  - U2 (`sat_up_home`): for every pair.
+  - The `◇⁰` bridge (`sat_diaOpt`): `◇_u` and `◇◇⁰_u` share the arrow back.
+* *Values read no stack:* `interp_of_agree`, `interp_boxPush_back`, `interp_diaPush_back`
+  (SemLemmas); value-level lemmas (`box_beta`, `dia_beta`, the agreement lemmas) hold for every
+  arrow back, so they take it as an argument or binder.
+* *With `⇑` off* the arrow back drops out: `sat_box_off`, `sat_dia_off`, `forall_back_off`,
+  `exists_back_off` (SemLemmas; `hU` by `up_false_scope`), and the tactic `back_off c` (Model),
+  replacing an arrow back in hand by the default.  The canonical truth lemmas (K, T, 4, B, 5 and
+  the `◇⁰` trees) use these; none of their constructions changed.
+* *Staging, recorded in `docs/v12-cleanup.md`:* the strong-B leg lemmas (`OutLeg.sat_dia`/
+  `sat_box`) take `⇑` off by scope; whether `retS`'s push should share its way home `r` is for
+  stage 5.
+* *Size:* 49 files, +940/−645.  §12.70 item 16 estimated four files: the readers of `conv`, not of
+  `boxPush` and of `□`'s clause.
+* *Next (item 16's order):* (V1′) — U2′ and linked views; then (N◇), the (S2) paper step, 4-0.
+

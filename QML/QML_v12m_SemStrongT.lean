@@ -36,11 +36,12 @@ theorem Env.diaPush_ret {Γ : Ctx} {w : M.frame.W} (env : M.Env Γ w) {c : ℕ}
     (h : M.frame.R w w)
     (hr : (Γ.insert (.free c) (.VTypeDia A)).ref (.root (.free c)) = some (.VTypeDia A))
     (hmem : (⟨w, ⟨h⟩⟩ : M.frame.Acc w) ∈
-      (M.posEval ((env.extend (.free c) p).ref (.root (.free c)) hr)).1) :
+      (M.posEval ((env.extend (.free c) p).ref (.root (.free c)) hr)).1)
+    {b b' : M.frame.Back ⟨w, ⟨h⟩⟩} :
     Env.Agree ((Ctx.le_insert hc.root (.VTypeDia A)).boxIn.trans
         (Ctx.le_boxIn_diaIn _ (.root (.free c))))
-      (env.boxPush ⟨w, ⟨h⟩⟩)
-      ((env.extend (.free c) p).diaPush (.root (.free c)) hr ⟨⟨w, ⟨h⟩⟩, hmem⟩) := by
+      (env.boxPush ⟨w, ⟨h⟩⟩ b)
+      ((env.extend (.free c) p).diaPush (.root (.free c)) hr ⟨⟨w, ⟨h⟩⟩, hmem⟩ b') := by
   intro v T hv
   match v with
   | .step u .box =>
@@ -100,7 +101,7 @@ theorem sat_ret [ModalSys.NoOpt] (hT : ModalSys.T = true) {Γ : Ctx} [Γ.NoSlots
   have hmem' : M.frame.reflAcc hT w ∈ (M.posEval (env'.ref (.root (.free c)) hrc)).1 := by
     rw [hpe]
     exact hmem
-  refine ⟨A, hrc, ⟨M.frame.reflAcc hT w, hmem'⟩, ?_⟩
+  refine ⟨A, hrc, ⟨M.frame.reflAcc hT w, hmem'⟩, M.frame.someBack _, ?_⟩
   -- The `↑` side: the hole takes the witness content, which is `t`'s value.
   have hval : (env'.diaPush (.root (.free c)) hrc ⟨M.frame.reflAcc hT w, hmem'⟩).ref
       (.step (.root (.free c)) .dia) (Ctx.ref_diaIn_of hrc) = interp env t := by
@@ -115,7 +116,8 @@ theorem sat_ret [ModalSys.NoOpt] (hT : ModalSys.T = true) {Γ : Ctx} [Γ.NoSlots
     refine Env.ext' (fun v T hv => ?_) (fun _ _ hy => ?_)
     swap
     · exact absurd (Ctx.boxIn_wit.mp hy).1 (by rw [ModalSys.NoOpt.noOpt]; decide)
-    exact (Env.diaPush_ret env hc p (M.frame.refl hT w) hrc hmem' v T hv).symm
+    exact (Env.diaPush_ret env hc p (M.frame.refl hT w) hrc hmem'
+      (b' := M.frame.someBack _) v T hv).symm
   refine (sat_renameRoot _ (Ctx.noProjLast_boxIn Γ) (.bnd 0)
     ((Ctx.NoSlots.slots (Γ := Γ.boxIn)).rootFresh (le_refl 0)) _ _ _ _ Ctx.NoSlots.slots ψ).mpr ?_
   rw [hval, henvs]
@@ -179,7 +181,8 @@ theorem sat_viewRead_ret [ModalSys.NoOpt] (hT : ModalSys.T = true) {Γ : Ctx} [�
     refine Env.ext' (fun v T hv => ?_) (fun _ _ hy => ?_)
     swap
     · exact absurd (Ctx.boxIn_wit.mp hy).1 (by rw [ModalSys.NoOpt.noOpt]; decide)
-    exact (Env.diaPush_ret env hc p (M.frame.refl hT w) hrc hmem' v T hv).symm
+    exact (Env.diaPush_ret env hc p (M.frame.refl hT w) hrc hmem'
+      (b' := M.frame.someBack _) v T hv).symm
   refine (sat_renameRoot _ (Ctx.noProjLast_boxIn Γ) (.bnd 0)
     ((Ctx.NoSlots.slots (Γ := Γ.boxIn)).rootFresh (le_refl 0)) _ _ _ _ Ctx.NoSlots.slots ψ).trans
     ?_

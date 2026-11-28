@@ -187,11 +187,11 @@ theorem sat_usubst [ModalSys.NoOpt] : ∀ {Γ : Ctx} {d : ℕ} {w : M.frame.W} (
   | _, _, _, env, hs, .ex T φ => exists_congr fun o => sat_usubst (env.extend _ o) (hs.insert T) φ
   | _, _, _, env, hs, .box φ => by
       set_option smartUnfolding false in
-      exact forall_congr' fun w' => sat_usubst (env.boxPush w') hs.boxIn φ
+      exact forall_congr' fun w' => forall_congr' fun c => sat_usubst (env.boxPush w' c) hs.boxIn φ
   | _, _, _, env, hs, .dia x _ φ => by
       set_option smartUnfolding false in
-      exact exists_congr fun _ => exists_congr fun h => exists_congr fun w' =>
-        sat_usubst (env.diaPush x h w') (hs.diaIn x) φ
+      exact exists_congr fun _ => exists_congr fun h => exists_congr fun w' => exists_congr fun c =>
+        sat_usubst (env.diaPush x h w' c) (hs.diaIn x) φ
   | _, _, _, _, _, .here _ _ _ _ => by
       set_option smartUnfolding false in
       exact Iff.rfl
@@ -200,20 +200,22 @@ theorem sat_usubst [ModalSys.NoOpt] : ∀ {Γ : Ctx} {d : ℕ} {w : M.frame.W} (
       exact Iff.rfl
   | _, _, _, env, hs, .retS _ _ _ Φ => by
       set_option smartUnfolding false in
-      exact exists_congr fun a => exists_congr fun e =>
-        and_congr (sat_usubst ((env.boxPush a).extend _ e) (hs.boxIn.insert _) Φ) Iff.rfl
+      exact exists_congr fun a => exists_congr fun c => exists_congr fun e =>
+        and_congr (sat_usubst ((env.boxPush a c).extend _ e) (hs.boxIn.insert _) Φ) Iff.rfl
   | _, _, _, env, hs, .retxS _ y _ _ _ Φ => by
       set_option smartUnfolding false in
-      exact exists_congr fun _ => exists_congr fun h => exists_congr fun a => exists_congr fun e =>
-        and_congr (sat_usubst ((env.diaPush y h a).extend _ e) ((hs.diaIn y).insert _) Φ)
+      exact exists_congr fun _ => exists_congr fun h => exists_congr fun a =>
+        exists_congr fun c => exists_congr fun e =>
+        and_congr (sat_usubst ((env.diaPush y h a c).extend _ e) ((hs.diaIn y).insert _) Φ)
           Iff.rfl
   | _, _, _, env, hs, .link _ _ _ Φ => by
       set_option smartUnfolding false in
-      exact forall_congr' fun a => sat_usubst ((env.boxPush a).extend _ _) (hs.boxIn.insert _) Φ
+      exact forall_congr' fun a => forall_congr' fun c =>
+        sat_usubst ((env.boxPush a c).extend _ _) (hs.boxIn.insert _) Φ
   | _, _, _, env, hs, .linkx _ _ y _ _ Φ => by
       set_option smartUnfolding false in
-      exact exists_congr fun _ => exists_congr fun h => exists_congr fun b =>
-        sat_usubst ((env.diaPush y h b).extend _ _) ((hs.diaIn y).insert _) Φ
+      exact exists_congr fun _ => exists_congr fun h => exists_congr fun b => exists_congr fun c =>
+        sat_usubst ((env.diaPush y h b c).extend _ _) ((hs.diaIn y).insert _) Φ
   | _, _, _, env, hs, .optx _ .arrow y _ φ => by
       set_option smartUnfolding false in
       exact exists_congr fun _ => exists_congr fun h => exists_congr fun _ =>

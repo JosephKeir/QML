@@ -289,7 +289,7 @@ theorem sat_retC_of_mem (hS : ModalSys.BStrong = true) (hRO : B.RetOutC hS) {s :
   obtain ⟨k, hR, j, hj, b, g, hmem, hInd⟩ := hRO V Φ hm
   have hsat := (IH k j _ (by unfold readArrowC; rw [WFF.size_subst]; omega)).mpr hmem
   rw [sat_readArrowC, ← boxPush_canon_at s i ⟨k, ⟨Or.inl hR⟩⟩ hR hj] at hsat
-  refine ⟨⟨k, ⟨Or.inl hR⟩⟩, _, hsat, Or.inl (B.symmB hR), ?_⟩
+  refine ⟨⟨k, ⟨Or.inl hR⟩⟩, Frame.someBack _ _, _, hsat, Or.inl (B.symmB hR), ?_⟩
   change B.model.compsBack A cs (Model.interp (B.canonEnv k j) (Term.boxtm g)) _ _
   refine compsBack_of_ind A _ _ cs h _ ?_
   rw [← interp_canon _ (Model.Env.Agree.refl' _), ← interp_canon V (Model.Env.Agree.refl' _),
@@ -376,7 +376,7 @@ theorem sat_retxC_of_mem (hS : ModalSys.BStrong = true) (hRX : B.RetOutXC hS) {s
     exact Or.inl ⟨Y, B.kd_lb hk⟩
   rw [sat_readArrowXC, ← diaPush_canon_at s i hY ⟨⟨k, ⟨Or.inl hR⟩⟩, ha⟩ (B.kd_lb hk) hj]
     at hsat
-  refine ⟨Y, hY, ⟨⟨k, ⟨Or.inl hR⟩⟩, ha⟩, _, hsat, Or.inl (B.symmB hR), ?_⟩
+  refine ⟨Y, hY, ⟨⟨k, ⟨Or.inl hR⟩⟩, ha⟩, Frame.someBack _ _, _, hsat, Or.inl (B.symmB hR), ?_⟩
   change B.model.compsBack A cs (Model.interp (B.canonEnv k j) (Term.boxtm g)) _ _
   refine compsBack_of_ind A _ _ cs h _ ?_
   rw [← interp_canon _ (Model.Env.Agree.refl' _), ← interp_canon V (Model.Env.Agree.refl' _),

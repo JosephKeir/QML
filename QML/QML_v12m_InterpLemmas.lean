@@ -94,44 +94,45 @@ theorem gatherBox_eval {Δ : Ctx} {w : M.frame.W} (env : M.Env Δ w) (L : Supp �
   | ⟨.step _ .dia, _, h⟩ :: _, _ => by cases h
 
 theorem necBundle_eval {Δ : Ctx} {w : M.frame.W} (env : M.Env Δ w) (w' : M.frame.Acc w) :
-    ∀ (L : Supp Δ.boxIn), M.necEval (env.necBundle L) w' = (env.boxPush w').bundle L
-  | [] => rfl
-  | ⟨.step u .box, T, h⟩ :: L =>
-      (M.necPair_eval _ _ w').trans (Prod.ext rfl (necBundle_eval env w' L))
-  | ⟨.step u .keep, T, h⟩ :: L =>
-      (M.necPair_eval _ _ w').trans (Prod.ext rfl (necBundle_eval env w' L))
-  | ⟨.root _, _, h⟩ :: _ => by cases h
-  | ⟨.step _ .fst, _, h⟩ :: _ => by cases h
-  | ⟨.step _ .snd, _, h⟩ :: _ => by cases h
-  | ⟨.step _ .dia, _, h⟩ :: _ => by cases h
+    ∀ (L : Supp Δ.boxIn) (c : M.frame.Back w' := M.frame.someBack w'),
+      M.necEval (env.necBundle L) w' = (env.boxPush w' c).bundle L
+  | [], _ => rfl
+  | ⟨.step u .box, T, h⟩ :: L, c =>
+      (M.necPair_eval _ _ w').trans (Prod.ext rfl (necBundle_eval env w' L c))
+  | ⟨.step u .keep, T, h⟩ :: L, c =>
+      (M.necPair_eval _ _ w').trans (Prod.ext rfl (necBundle_eval env w' L c))
+  | ⟨.root _, _, h⟩ :: _, _ => by cases h
+  | ⟨.step _ .fst, _, h⟩ :: _, _ => by cases h
+  | ⟨.step _ .snd, _, h⟩ :: _, _ => by cases h
+  | ⟨.step _ .dia, _, h⟩ :: _, _ => by cases h
 
 theorem assemble_eval {Δ : Ctx} {w : M.frame.W} (env : M.Env Δ w) {x : VarSymb} {X : VarType}
     (hr : Δ.ref x = some (.VTypeDia X)) (w' : (M.posEval (env.ref x hr)).1) :
-    ∀ (L : Supp (Δ.diaIn x)),
+    ∀ (L : Supp (Δ.diaIn x)) (c : M.frame.Back w'.1 := M.frame.someBack w'.1),
       GFunc.eval M.ops (Supp.assemble (σ := σ) hr L) w'.1.1
-          (((env.boxPush w'.1).bundle (Supp.boxPart L), (M.posEval (env.ref x hr)).2 w') :
+          (((env.boxPush w'.1 c).bundle (Supp.boxPart L), (M.posEval (env.ref x hr)).2 w') :
             M.frame.Dom (.VTypeProd (Supp.ty (Supp.boxPart L)) X) w'.1.1) =
-        (env.diaPush x hr w').bundle L
-  | [] => rfl
-  | ⟨.step u .box, T, h⟩ :: L =>
-      Prod.ext rfl (assemble_eval env hr w' L)
-  | ⟨.step u .keep, T, h⟩ :: L =>
-      Prod.ext rfl (assemble_eval env hr w' L)
-  | ⟨.step u .dia, T, h⟩ :: L => by
+        (env.diaPush x hr w' c).bundle L
+  | [], _ => rfl
+  | ⟨.step u .box, T, h⟩ :: L, c =>
+      Prod.ext rfl (assemble_eval env hr w' L c)
+  | ⟨.step u .keep, T, h⟩ :: L, c =>
+      Prod.ext rfl (assemble_eval env hr w' L c)
+  | ⟨.step u .dia, T, h⟩ :: L, c => by
       have hXT := Ctx.diaIn_step_dia hr h
       subst hXT
-      refine Prod.ext ?_ (assemble_eval env hr w' L)
+      refine Prod.ext ?_ (assemble_eval env hr w' L c)
       simp only [Supp.assemble, GFunc.eval, eval_ofEq, cast_eq]
       rfl
-  | ⟨.step u .at, T, h⟩ :: L => by
+  | ⟨.step u .at, T, h⟩ :: L, c => by
       have hXT := Ctx.diaIn_step_at hr h
       subst hXT
-      refine Prod.ext ?_ (assemble_eval env hr w' L)
+      refine Prod.ext ?_ (assemble_eval env hr w' L c)
       simp only [Supp.assemble, GFunc.eval, eval_ofEq, cast_eq]
       rfl
-  | ⟨.root _, _, h⟩ :: _ => by cases h
-  | ⟨.step _ .fst, _, h⟩ :: _ => by cases h
-  | ⟨.step _ .snd, _, h⟩ :: _ => by cases h
+  | ⟨.root _, _, h⟩ :: _, _ => by cases h
+  | ⟨.step _ .fst, _, h⟩ :: _, _ => by cases h
+  | ⟨.step _ .snd, _, h⟩ :: _, _ => by cases h
 
 mutual
   theorem Func.compile_eval {Δ : Ctx} {w : M.frame.W} (env : M.Env Δ w) (L : Supp Δ) :
@@ -184,18 +185,21 @@ end
 
 /-- ⭐**Box β**: a necessary term, read at an accessible world, is its body there. -/
 theorem box_beta {Δ : Ctx} {w : M.frame.W} (env : M.Env Δ w) {A : VarType} {a : Ann A}
-    (t : Term σ Δ.boxIn A a) (w' : M.frame.Acc w) :
-    M.necEval (interp env (Term.boxtm t)) w' = interp (env.boxPush w') t := by
+    (t : Term σ Δ.boxIn A a) (w' : M.frame.Acc w)
+    (c : M.frame.Back w' := M.frame.someBack w') :
+    M.necEval (interp env (Term.boxtm t)) w' = interp (env.boxPush w' c) t := by
   simp only [interp]
-  rw [M.necMap_eval, necBundle_eval, Term.compile_eval]
+  rw [M.necMap_eval, necBundle_eval env w' _ c, Term.compile_eval]
 
 /-- ⭐**Diamond β**: a possible term has its witness's extent, and at each world of it the
     body's value. -/
 theorem dia_beta {Δ : Ctx} {w : M.frame.W} (env : M.Env Δ w) {x : VarSymb} {X : VarType}
     (hx : ∃ X, Δ.ref x = some (.VTypeDia X)) (hr : Δ.ref x = some (.VTypeDia X))
-    {A : VarType} {a : Ann A} (t : Term σ (Δ.diaIn x) A a) :
+    {A : VarType} {a : Ann A} (t : Term σ (Δ.diaIn x) A a)
+    (c : ∀ w' : (M.posEval (env.ref x hr)).1, M.frame.Back w'.1 :=
+      fun w' => M.frame.someBack w'.1) :
     M.posEval (interp env (Term.diatm x hx t)) =
-      ⟨(M.posEval (env.ref x hr)).1, fun w' => interp (env.diaPush x hr w') t⟩ := by
+      ⟨(M.posEval (env.ref x hr)).1, fun w' => interp (env.diaPush x hr w' (c w')) t⟩ := by
   simp only [interp]
   split
   · rename_i X' hr'
@@ -207,7 +211,7 @@ theorem dia_beta {Δ : Ctx} {w : M.frame.W} (env : M.Env Δ w) {x : VarSymb} {X 
     rw [M.posMap_eval, M.posMap_eval, M.posStrength_eval]
     refine Sigma.ext rfl (heq_of_eq (funext fun w' => ?_))
     dsimp only
-    rw [necBundle_eval, assemble_eval, Term.compile_eval]
+    rw [necBundle_eval env w'.1 _ (c w'), assemble_eval env hr w' _ (c w'), Term.compile_eval]
   all_goals
     rename_i heq
     exfalso

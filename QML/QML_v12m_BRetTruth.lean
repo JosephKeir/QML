@@ -1303,7 +1303,8 @@ theorem mem_ret_of_sat_nec (hS : ModalSys.BStrong = true) (hInj : B.ImgInj) (hRI
     (h : B.model.sat (B.canonEnv s i) (WFF.retS hS (.nec N) t Φ : WFF σ _ 0)) :
     (WFF.retS hS (.nec N) t Φ : WFF σ _ 0) ∈ (B.w s).M i := by
   have hsz : (WFF.retS hS (.nec N) t Φ : WFF σ _ 0).size = Φ.size + N.flat.eqRecSize + 1 := rfl
-  obtain ⟨⟨k, ⟨rk⟩⟩, e, hΦ, r, hInd⟩ := h
+  obtain ⟨⟨k, ⟨rk⟩⟩, cb, e, hΦ, r, hInd⟩ := h
+  back_off cb
   rcases rk with hR | ⟨hT, rfl⟩
   swap
   · exact mem_ret_of_sat_here hS hInj hT t Φ IH e hΦ hInd
@@ -1410,7 +1411,8 @@ theorem mem_retx_of_sat_here (hS : ModalSys.BStrong = true) (hInj : B.ImgInj)
   have hcont : Model.interp ((B.canonEnv s J').diaPush y hYJ' ⟨_, hmJ'⟩) bd =
       Model.interp (B.canonEnv s J') t₀ := by
     rw [show bd = Term.mono (((B.w s).le hJJ').diaIn y) bdJ from (Term.mono_eta _ _ _ _).symm,
-      Model.interp_mono (Model.Env.diaPush_agree (canonEnv_le s hJJ') hYJ ⟨_, hmJ⟩ hmJ'),
+      Model.interp_mono (Model.Env.diaPush_agree (canonEnv_le s hJJ') hYJ ⟨_, hmJ⟩ hmJ'
+        (c := Frame.someBack _ _) (c' := Frame.someBack _ _)),
       interp_dia_self hr (fun {_Γ'} {_b} u {_k} {_e'} {_env'} hag' => interp_canon u hag')
         (fun _ _ _ => rfl) hYJ hT hmJ bdJ]
     exact (interp_canon t₀ (fun _ _ _ => rfl)).symm
@@ -1517,7 +1519,8 @@ theorem mem_retx_of_sat (hS : ModalSys.BStrong = true) (hInj : B.ImgInj)
       (B.w s).M i := by
   have hsz : ((OutLeg.pos y hy : OutLeg ((B.w s).ctx i)).retS hS (.nec N) t Φ :
       WFF σ _ 0).size = Φ.size + N.flat.eqRecSize + 1 := rfl
-  obtain ⟨Y, hY, a₁, e, hΦ, r, hInd⟩ := h
+  obtain ⟨Y, hY, a₁, cb, e, hΦ, r, hInd⟩ := h
+  back_off cb
   have hext : a₁.1 ∈ B.extent s y := canonEnv_extent s i hY ▸ a₁.2
   rcases hext with ⟨X', hk⟩ | ⟨hnR, -⟩
   swap

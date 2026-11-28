@@ -219,7 +219,7 @@ noncomputable def cframe (hX : CluFlags) : Frame.{0, 0} σ where
   toArrows := carrows hF M₀
   actual := groot hF M₀
   serial := fun hD _ => (gserial hM₀ hD (groot hF M₀)).imp fun _ ⟨h⟩ => ⟨CR.of_GR h⟩
-  conv := fun hB {_ v} h => csymm hM₀ hX hB (v := v) h
+  symm := fun hB {_ v} h => ⟨csymm hM₀ hX hB (v := v) h⟩
   homeUnique := fun _ => ⟨fun _ _ => rfl⟩
   side := fun _ {_ _ _} _ b => b
   side_inj := fun _ {_ _ _ _} _ _ _ h => h

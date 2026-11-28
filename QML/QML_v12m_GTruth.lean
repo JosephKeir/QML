@@ -265,6 +265,7 @@ theorem sat_diaPush_path (hnT : ModalSys.T = false) : ∀ (s t : GW hF M₀) (P 
       have hsub := Model.substEnv_dia _ hθ (Ctx.noProjLast_boxIn _)
         (gcanonEnv hM₀ (stepW s c hb) (glstg s (stepW s c hb) i)) (Ctx.exists_keep_dia hF ⟨X, hr⟩)
         hyk hr₁ hw ⟨_, hwm⟩ hm₃
+        (c := Frame.someBack _ _)
       have hm₂ : (⟨t, ⟨q⟩⟩ : GAcc hF M₀ (stepW s c hb)) ∈ ((gmodel hF hM₀).posEval
           (((gcanonEnv hM₀ s i).boxPush ⟨_, ⟨e⟩⟩).ref (.step x .keep) hyk)).1 := by
         rw [gcanon_boxPush_edge s (stepW s c hb) c rfl i e]
@@ -413,6 +414,7 @@ theorem sat_diaPush_pathK (hT : ModalSys.T = true) : ∀ (s t : GW hF M₀) (P :
         exact hmz
       have hsub := Model.substEnv_dia _ hθ (Ctx.noProjLast_boxIn _)
         (gcanonEnv hM₀ t (glstg s t i)) (Ctx.exists_keep_dia hF ⟨X, hr⟩) hyk hz hw ⟨_, hmz⟩ hm₃
+        (c := Frame.someBack _ _)
       have hm₂ : (⟨t, ⟨q⟩⟩ : GAcc hF M₀ t) ∈ ((gmodel hF hM₀).posEval
           (((gcanonEnv hM₀ s i).boxPush ⟨_, ⟨e⟩⟩).ref (.step x .keep) hyk)).1 := by
         rw [gcanon_boxPush_edge s t c h i e]
@@ -446,6 +448,7 @@ theorem sat_diaPush_pathK (hT : ModalSys.T = true) : ∀ (s t : GW hF M₀) (P :
       have hsub := Model.substEnv_dia _ hθ (Ctx.noProjLast_boxIn _)
         (gcanonEnv hM₀ (stepW s c hb) (glstg s (stepW s c hb) i)) (Ctx.exists_keep_dia hF ⟨X, hr⟩)
         hyk hr₁ hw ⟨_, hwm⟩ hm₃
+        (c := Frame.someBack _ _)
       have hm₂ : (⟨t, ⟨q⟩⟩ : GAcc hF M₀ (stepW s c hb)) ∈ ((gmodel hF hM₀).posEval
           (((gcanonEnv hM₀ s i).boxPush ⟨_, ⟨e⟩⟩).ref (.step x .keep) hyk)).1 := by
         rw [gcanon_boxPush_edge s (stepW s c hb) c rfl i e]
@@ -1027,6 +1030,7 @@ theorem gtruth_lt :
               ψ).mp hs₁
       | box χ =>
           have hχs : χ.size < n := by simp only [WFF.size] at hφ; omega
+          rw [Model.sat_box_off _ _]
           change (∀ a : GAcc hF M₀ s,
             (gmodel hF hM₀).sat ((gcanonEnv hM₀ s i).boxPush a) χ) ↔ _
           constructor
@@ -1045,6 +1049,7 @@ theorem gtruth_lt :
               (box_mem_path hM₀ s t _ (pathOf_eq hR) (pathOf_ok hR) i χ hmem)
       | dia x hx χ =>
           have hχs : χ.size < n := by simp only [WFF.size] at hφ; omega
+          rw [Model.sat_dia_off _ _ _ _]
           change (∃ (X : VarType) (h : (ctxOfE (glat s i)).ref x = some (.VTypeDia X))
             (a : ((gmodel hF hM₀).posEval ((gcanonEnv hM₀ s i).ref x h)).1),
               (gmodel hF hM₀).sat ((gcanonEnv hM₀ s i).diaPush x h a) χ) ↔ _

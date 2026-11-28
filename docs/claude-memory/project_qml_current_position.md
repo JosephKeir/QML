@@ -1415,3 +1415,10 @@ x.keep under keepOpt needs collapse 0 ∘ shift 0 = id on terms), then the rest 
   defaults on levelDepth/viewFresh/not_below/tame/leveled/declOK/collapse_agree/holeSat_ind.
   125 upOn_false uses remain (other entries). NEXT per order: alpha' semantics, V1', N◇,
   S2 paper step, 4-0.
+- 2026-11-29: V4 COMMITTED f91ad3b. (alpha') SEMANTICS BUILT, strict green, uncommitted
+  (§12.70 item 18): Frame.conv -> Frame.symm (existence); Frame.Back a (arrow back under upOn),
+  someBack default; boxPush/diaPush take c (default someBack); every pushing clause quantifies c
+  (forall for box/link, exists for dia/retS/retxS/linkx); HomeGenuine = some arrow in + some arrow
+  back; B1/N/U2/diaOpt soundness use the pair; off-lemmas sat_box_off/sat_dia_off/forall_back_off,
+  tactic back_off. 49 files. NEXT: (V1') U2' + linked views, then (N diamond), S2 paper step, 4-0.
+

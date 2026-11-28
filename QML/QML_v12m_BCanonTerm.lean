@@ -283,7 +283,8 @@ theorem interp_dia_self {A : VarType} {a : Ann A} {Γ : Ctx} {s : B.W} {i : ℕ}
       interp_canon_eta s hrx.data.i₀ hrx.data.b₀ hrx.data.hb₀]
     exact toDom_congr (rden_eta_real hrx hdecl _) _ _
   refine (Model.interp_mono
-    (Model.Env.diaPush_agree hagj hx ⟨B.model.frame.reflAcc hT s, hmem⟩ hm') t).symm.trans ?_
+    (Model.Env.diaPush_agree hagj hx ⟨B.model.frame.reflAcc hT s, hmem⟩ hm'
+      (c := Frame.someBack _ _) (c' := Frame.someBack _ _)) t).symm.trans ?_
   refine (Model.interp_realiseAtA hT (B.canonEnv s K) (noProjLast s K) hdecl
     (Term.mono ((B.w s).le (le_max_right _ _)) hrx.data.t₀) hm' hcont _).symm.trans ?_
   exact IH _ (fun _ _ _ => rfl)
@@ -339,6 +340,7 @@ mutual
         by_cases hR : B.R s a.1
         · rw [toDom_congr (rden_boxtm_net e t a hR) _ (definable_rden _ _)]
           have hag' := Model.Env.boxPush_agree hag a
+            (c := Frame.someBack _ _) (c' := Frame.someBack _ _)
           rw [boxPush_canon s i a hR] at hag'
           rw [← Model.interp_mono hag' t, ← Model.interp_subst _ _ (B.arCoh hR i),
             Term.subst_mono]
@@ -365,6 +367,7 @@ mutual
         have hmx : a.1 ∈ B.extent s x := canonEnv_extent s i (e.ref hr) ▸ hm
         by_cases hk : ∃ X', B.lb s a.1.1 x = some X'
         · have hag' := Model.Env.diaPush_agree hag hr a hm
+            (c := Frame.someBack _ _) (c' := Frame.someBack _ _)
           rw [diaPush_canon s i (e.ref hr) ⟨a.1, hm⟩ hk] at hag'
           rw [← Model.interp_mono hag' t]
           rw [← Model.interp_subst _ _ (B.arXCoh hk i ⟨X, e.ref hr⟩), Term.subst_mono]

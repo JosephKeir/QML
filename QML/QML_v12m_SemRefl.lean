@@ -132,7 +132,8 @@ theorem sat_fiveRefl_nec (hF : ModalSys.Four = true) (hV : ModalSys.Five = true)
     (hN : ModalSys.shaped = false) (hT : T.tup = true) {Γ : Ctx} [Γ.NoSlots] {w : M.frame.W}
     (env : M.Env Γ w) (φ : WFF σ (Γ.boxIn.insert (.bnd 0) T) 1) :
     M.sat env (WFF.fiveRefl hF hT (.nec : OutLeg Γ) φ) := by
-  rintro ⟨v, ⟨a⟩⟩ k hb
+  rintro ⟨v, ⟨a⟩⟩ cb k hb
+  back_off cb
   have he := M.frame.trans_side hF hV a a
   have hu : ∀ {t : M.frame.W} (b : M.frame.R v t),
       M.frame.trans hF (M.frame.side hV a a) b = b := fun b =>
@@ -150,7 +151,7 @@ theorem sat_fiveRefl_nec (hF : ModalSys.Four = true) (hV : ModalSys.Five = true)
     (Env.boxPush_agree hag _) (Term.keepOf hF T hT (.root (.bnd 0))
       (Ctx.ref_insert_root Γ.boxIn (.bnd 0) T))
     (WFF.shift (Ctx.shifts_loop hF Γ T) ((Ctx.NoSlots.slots (Γ := Γ.boxIn)).insert T) φ)).mp
-    (hb ⟨v, ⟨M.frame.side hV a a⟩⟩)
+    (hb ⟨v, ⟨M.frame.side hV a a⟩⟩ (M.frame.someBack _))
   have hkv : interp (((env.boxPush ⟨v, ⟨a⟩⟩).extend (.bnd 0) k).boxPush
       ⟨v, ⟨M.frame.side hV a a⟩⟩) (Term.keepOf (σ := σ) hF T hT (.root (.bnd 0))
         (Ctx.ref_insert_root Γ.boxIn (.bnd 0) T)) = k := by
@@ -173,7 +174,8 @@ theorem sat_fiveRefl_pos (hF : ModalSys.Four = true) (hV : ModalSys.Five = true)
     (env : M.Env Γ w) {x : VarSymb} (hx : ∃ X, Γ.ref x = some (.VTypeDia X))
     (φ : WFF σ ((Γ.diaIn x).insert (.bnd 0) T) 1) :
     M.sat env (WFF.fiveRefl hF hT (.pos x hx : OutLeg Γ) φ) := by
-  rintro ⟨X, hr, ⟨⟨v, ⟨a⟩⟩, ham⟩, hneg⟩
+  rintro ⟨X, hr, ⟨⟨v, ⟨a⟩⟩, ham⟩, cb, hneg⟩
+  back_off cb
   refine hneg fun k hb => ?_
   by_contra hφ
   have he := M.frame.trans_side hF hV a a
@@ -208,7 +210,7 @@ theorem sat_fiveRefl_pos (hF : ModalSys.Four = true) (hV : ModalSys.Five = true)
       (((env.diaPush x hr ⟨⟨v, ⟨a⟩⟩, ham⟩).extend (.bnd 0) k).ref (.step x .keep) hrk')).1 := by
     rw [← Env.ref_agree hag₀ (.step x .keep) hrk]
     exact hb'
-  refine hb ⟨X, hrk', ⟨⟨v, ⟨M.frame.side hV a a⟩⟩, hE⟩, fun hh => hφ ?_⟩
+  refine hb ⟨X, hrk', ⟨⟨v, ⟨M.frame.side hV a a⟩⟩, hE⟩, M.frame.someBack _, fun hh => hφ ?_⟩
   have hrD := (Ctx.NoSlots.slots (Γ := Γ.boxIn.diaIn (.step x .keep))).rootFresh (le_refl 0)
   have h₁ := (sat_singleAt (hL.diaIn _) hrD
     ((Ctx.NoSlots.slots (Γ := Γ.boxIn.diaIn (.step x .keep))).insert T)

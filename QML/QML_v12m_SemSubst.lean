@@ -904,15 +904,17 @@ theorem entryVal_mono {Δ Δ' : Ctx} {h : Δ.Le Δ'} {w : M.frame.W} {env : M.En
 
 /-! ## The `□` view -/
 
-theorem entryVal_unbox {Δ : Ctx} {w : M.frame.W} (env : M.Env Δ w) (w' : M.frame.Acc w) :
+theorem entryVal_unbox {Δ : Ctx} {w : M.frame.W} (env : M.Env Δ w) (w' : M.frame.Acc w)
+    {c : M.frame.Back w'} :
     ∀ {e : SubE σ Δ} {A : VarType} (he : e.OkRef (.VTypeBox A)),
-      entryVal (env.boxPush w') e.unbox (SubE.okRef_unbox he) = M.necEval (entryVal env e he) w'
+      entryVal (env.boxPush w' c) e.unbox (SubE.okRef_unbox he) =
+        M.necEval (entryVal env e he) w'
   | .ren _, _, he => Env.ref_inner env w' he _
   | .tm (T := U) s, A, he => by
       have hU : U = .VTypeBox A := he
       subst hU
       cases s with
-      | boxtm t => exact (box_beta env t w').symm
+      | boxtm t => exact (box_beta env t w' c).symm
   | .hide, _, he => False.elim he
 
 theorem entryVal_keepE {Δ : Ctx} {w : M.frame.W} (env : M.Env Δ w) (w' : M.frame.Acc w)
@@ -1027,17 +1029,19 @@ theorem entryVal_keepE_dia {Δ : Ctx} {w : M.frame.W} (env : M.Env Δ w) (w' : M
             set D := Term.diatm y hy t
             set D' := Term.diatm (.step y .keep) (Ctx.exists_keep_dia hF hy)
               (Term.shift (Ctx.shifts_diaIn_keep hF Δ y) t)
-            have key : (fun s : M.frame.Acc w => M.shape hSh (interp (env.boxPush s) D')) =
+            have key : (fun s : M.frame.Acc w => M.shape hSh
+                (interp (env.boxPush s (M.frame.someBack s)) D')) =
                 fun s => (M.shape hSh (interp env D)).map
                   (Arrows.Leaf.keepAlong (F := M.frame.toArrows) (Root := M.RootPoss) hF s) := by
               apply transposeShp_inj
               have h₁ : (Arrows.transposeShp fun s : M.frame.Acc w =>
-                  M.shape hSh (interp (env.boxPush s) D')) =
+                  M.shape hSh (interp (env.boxPush s (M.frame.someBack s)) D')) =
                   termShp ((envShape hSh env).boxPush 0) 1 D' := by
-                rw [termShp_transpose _ (fun s => envShape hSh (env.boxPush s)) 0
+                rw [termShp_transpose _
+                  (fun s => envShape hSh (env.boxPush s (M.frame.someBack s))) 0
                   (boxPush_envShape hSh env)]
                 exact congrArg Arrows.transposeShp
-                  (funext fun s => domSh_interp hSh (env.boxPush s) D')
+                  (funext fun s => domSh_interp hSh (env.boxPush s (M.frame.someBack s)) D')
               have h₂ := entryShp_keepE_dia (envShape hSh env) (envShape_wf hSh env) hF
                 (e := .tm D) (X := X) rfl
               rw [entryShp_congr _ _ (SubE.keepE_dia y hy t hF) _ rfl] at h₂
@@ -1051,7 +1055,7 @@ theorem entryVal_keepE_dia {Δ : Ctx} {w : M.frame.W} (env : M.Env Δ w) (w' : M
               rfl
             change M.shape hSh (interp (env.boxPush w') D') =
               (M.posFull (M.necEval (M.ops.posKeep hF (interp env D)) w')).2 hSh
-            rw [M.posKeep_full]
+            rw [M.posKeep_full, interp_boxPush_back env w' _ (M.frame.someBack w')]
             exact congrFun key w'
           have H₁ : M.posEval (M.necEval (M.ops.posKeep hF (env.ref y hr)) w') = _ :=
             congrArg Prod.fst (M.posKeep_full hF (env.ref y hr) w')
@@ -1060,7 +1064,7 @@ theorem entryVal_keepE_dia {Δ : Ctx} {w : M.frame.W} (env : M.Env Δ w) (w' : M
             congrArg Prod.fst (M.posKeep_full hF (interp env (Term.diatm y hy t)) w')
           dsimp only at H₁ H₂
           have H₃ := dia_beta env hy hr t
-          rw [dia_beta (env.boxPush w') _ hyk]
+          rw [dia_beta _ _ hyk]
           change (⟨(M.posEval (M.necEval (M.ops.posKeep hF (env.ref y hr)) w')).1, _⟩ :
             M.frame.PosSec _ _) = _
           rw [H₂]
@@ -1079,25 +1083,26 @@ theorem entryVal_keepE_dia {Δ : Ctx} {w : M.frame.W} (env : M.Env Δ w) (w' : M
 /-- ⭐The witness entry of a possible entry, one view in, is worth the entry read along the arrow. -/
 theorem witVal_toWit {Δ : Ctx} {w : M.frame.W} (env : M.Env Δ w) (w' : M.frame.Acc w)
     (hO : ModalSys.Opt = true) (hk : ModalSys.keepOpt = false) :
-    ∀ {e : SubE σ Δ} {X : VarType} (he : e.OkRef (.VTypeDia X)),
-      witVal (env.boxPush w') e.toWit (SubE.okW_toWit hO hk he) = posPart (entryVal env e he) w'
-  | .ren _, _, _ => rfl
-  | .tm (.diatm z hz b), X, he => by
+    ∀ {c : M.frame.Back w'} {e : SubE σ Δ} {X : VarType} (he : e.OkRef (.VTypeDia X)),
+      witVal (env.boxPush w' c) e.toWit (SubE.okW_toWit hO hk he) =
+        posPart (entryVal env e he) w'
+  | _, .ren _, _, _ => rfl
+  | c, .tm (.diatm z hz b), X, he => by
       obtain ⟨Z, hZ⟩ := hz
       cases he
       have hzb : Δ.boxIn.wit z = some Z := Ctx.boxIn_wit.mpr ⟨hO, hk, hZ⟩
       have hok : (WitE.tm z (Term.mono (Ctx.le_diaIn_boxIn_optIn hO hZ) b) :
           WitE σ Δ.boxIn).OkW _ := ⟨⟨Z, hzb⟩, rfl⟩
-      rw [witVal_congr (env.boxPush w') (show (SubE.tm (Term.diatm z ⟨Z, hZ⟩ b)).toWit =
+      rw [witVal_congr (env.boxPush w' c) (show (SubE.tm (Term.diatm z ⟨Z, hZ⟩ b)).toWit =
           WitE.tm z (Term.mono (Ctx.le_diaIn_boxIn_optIn hO hZ) b) from dif_pos ⟨hO, hk⟩) _ hok,
         witVal_tm _ hzb]
-      have H := dia_beta env ⟨Z, hZ⟩ hZ b
+      have H := dia_beta env ⟨Z, hZ⟩ hZ b (fun w₂ => M.frame.someBack w₂.1)
       apply Part.ext'
       · change w' ∈ (M.posEval (env.ref z hZ)).1 ↔
           w' ∈ (M.posEval (interp env (Term.diatm z ⟨Z, hZ⟩ b))).1
         rw [H]
       · intro h₁ h₂
-        change interp ((env.boxPush w').optPush z hzb h₁)
+        change interp ((env.boxPush w' c).optPush z hzb h₁)
             (Term.mono (Ctx.le_diaIn_boxIn_optIn hO hZ) b) =
           (M.posEval (interp env (Term.diatm z ⟨Z, hZ⟩ b))).2 ⟨w', h₂⟩
         rw [sec_apply H ⟨w', h₂⟩ h₁]
@@ -1127,46 +1132,47 @@ theorem witVal_toWit {Δ : Ctx} {w : M.frame.W} (env : M.Env Δ w) (w' : M.frame
         | .step _ .fst => cases hv
         | .step _ .snd => cases hv
         | .step _ .here => cases hv
-  | .tm (.var _ _), _, he => nomatch he
-  | .tm (.func _), _, he => nomatch he
-  | .tm .unit, _, he => nomatch he
-  | .tm (.pair _ _), _, he => nomatch he
-  | .tm (.boxtm _), _, he => nomatch he
-  | .hide, _, he => False.elim he
+  | _, .tm (.var _ _), _, he => nomatch he
+  | _, .tm (.func _), _, he => nomatch he
+  | _, .tm .unit, _, he => nomatch he
+  | _, .tm (.pair _ _), _, he => nomatch he
+  | _, .tm (.boxtm _), _, he => nomatch he
+  | _, .hide, _, he => False.elim he
 
 /-- Into a `□`, the substituted stack is the substituted environment's, pushed. -/
 theorem substEnv_box_up {Γ Δ : Ctx} {w : M.frame.W} (θ : Subst σ Δ) (hθ : Subst.Ok Γ θ)
-    (hnp : Γ.NoProjLast) (env : M.Env Δ w) (w' : M.frame.Acc w) (hU : ModalSys.upOn = true) :
-    (substEnv θ.box (Subst.ok_box hθ) (Ctx.noProjLast_boxIn Γ) (env.boxPush w')).up hU =
-      ((substEnv θ hθ hnp env).boxPush w').up hU := by
+    (hnp : Γ.NoProjLast) (env : M.Env Δ w) (w' : M.frame.Acc w) {c : M.frame.Back w'}
+    (hU : ModalSys.upOn = true) :
+    (substEnv θ.box (Subst.ok_box hθ) (Ctx.noProjLast_boxIn Γ) (env.boxPush w' c)).up hU =
+      ((substEnv θ hθ hnp env).boxPush w' c).up hU := by
   change substStackC Γ (SubstStack.push (some ⟨θ.ty, θ.wit⟩) (θ.home hU))
       (Frame.Stack.push (H := Δ) (⟨w, env.val, env.wit, env.opened,
-        fun n => M.necEval n ⟨w, ⟨M.frame.conv (ModalSys.B_of_upOn hU) w'.2.down⟩⟩,
-        fun x => posPart x ⟨w, ⟨M.frame.conv (ModalSys.B_of_upOn hU) w'.2.down⟩⟩⟩ :
+        fun n => M.necEval n ⟨w, ⟨c hU⟩⟩, fun x => posPart x ⟨w, ⟨c hU⟩⟩⟩ :
           M.frame.HomeData Δ w'.1) (env.up hU)) = _
   rw [substStackC_push Γ ⟨θ.ty, θ.wit⟩ (θ.home hU) _ _ ⟨⟨hθ.ty, hθ.wit⟩, hnp⟩]
   rfl
 
 theorem substEnv_box {Γ Δ : Ctx} {w : M.frame.W} (θ : Subst σ Δ) (hθ : Subst.Ok Γ θ)
-    (hnp : Γ.NoProjLast) (env : M.Env Δ w) (w' : M.frame.Acc w) :
-    substEnv θ.box (Subst.ok_box hθ) (Ctx.noProjLast_boxIn Γ) (env.boxPush w') =
-      (substEnv θ hθ hnp env).boxPush w' := by
+    (hnp : Γ.NoProjLast) (env : M.Env Δ w) (w' : M.frame.Acc w) {c : M.frame.Back w'} :
+    substEnv θ.box (Subst.ok_box hθ) (Ctx.noProjLast_boxIn Γ) (env.boxPush w' c) =
+      (substEnv θ hθ hnp env).boxPush w' c := by
   refine Env.ext_val (fun v T hv => ?_) (fun y X hy hn => ?_)
     (fun hU => substEnv_box_up θ hθ hnp env w' hU)
   swap
   · obtain ⟨hO, hk, hu⟩ := Ctx.boxIn_wit.mp hy
     rw [substEnv_wit_substWit _ _ _ _ hy hn]
-    change substWit (env.boxPush w') ((θ.at y).toWit) X =
+    change substWit (env.boxPush w' c) ((θ.at y).toWit) X =
       posPart ((substEnv θ hθ hnp env).ref y hu) w'
     rw [substWit_of _ (SubE.okW_toWit hO hk (Subst.okRef_at hθ hu)),
       witVal_toWit env w' hO hk (Subst.okRef_at hθ hu), substEnv_ref]
   match v with
   | .step u .box =>
-      change entryVal (env.boxPush w') ((θ.at u).unbox) _ =
+      change entryVal (env.boxPush w' c) ((θ.at u).unbox) _ =
         M.necEval ((substEnv θ hθ hnp env).ref u (Ctx.boxIn_step_box hv)) w'
       rw [substEnv_ref, entryVal_unbox env w' (Subst.okRef_at hθ (Ctx.boxIn_step_box hv))]
   | .step u .keep =>
       obtain ⟨hF, hu, hk⟩ := Ctx.boxIn_keep hv
+      back_off c
       cases T with
       | VTypeBox A =>
           change entryVal (env.boxPush w') ((θ.at u).keepE) _ =
@@ -1183,8 +1189,9 @@ theorem substEnv_box {Γ Δ : Ctx} {w : M.frame.W} (θ : Subst σ Δ) (hθ : Sub
   | .step _ .dia => cases hv
 
 theorem Env.box_dia_agree {Δ : Ctx} {w : M.frame.W} (env : M.Env Δ w) {x : VarSymb}
-    {X : VarType} (hr : Δ.ref x = some (.VTypeDia X)) (w' : (M.posEval (env.ref x hr)).1) :
-    Env.Agree (Ctx.le_boxIn_diaIn Δ x) (env.boxPush w'.1) (env.diaPush x hr w') := by
+    {X : VarType} (hr : Δ.ref x = some (.VTypeDia X)) (w' : (M.posEval (env.ref x hr)).1)
+    {c c' : M.frame.Back w'.1} :
+    Env.Agree (Ctx.le_boxIn_diaIn Δ x) (env.boxPush w'.1 c) (env.diaPush x hr w' c') := by
   intro v T hv
   match v with
   | .step _ .box => rfl
@@ -1198,9 +1205,10 @@ theorem Env.box_dia_agree {Δ : Ctx} {w : M.frame.W} (env : M.Env Δ w) {x : Var
     `x` there, present because the arrow is in the extent of `x`. -/
 theorem Env.diaPush_agree_optPush {Δ : Ctx} {w : M.frame.W} (env : M.Env Δ w)
     (hO : ModalSys.Opt = true) {x : VarSymb} {X : VarType} (hr : Δ.ref x = some (.VTypeDia X))
-    (w' : (M.posEval (env.ref x hr)).1) (hk : ModalSys.keepOpt = false := by keepopt_off) :
-    Env.Agree (Ctx.le_diaIn_boxIn_optIn hO hr hk) (env.diaPush x hr w')
-      ((env.boxPush w'.1).optPush x (Ctx.boxIn_wit.mpr ⟨hO, hk, hr⟩) w'.2) := by
+    (w' : (M.posEval (env.ref x hr)).1) {c c' : M.frame.Back w'.1}
+    (hk : ModalSys.keepOpt = false := by keepopt_off) :
+    Env.Agree (Ctx.le_diaIn_boxIn_optIn hO hr hk) (env.diaPush x hr w' c)
+      ((env.boxPush w'.1 c').optPush x (Ctx.boxIn_wit.mpr ⟨hO, hk, hr⟩) w'.2) := by
   intro v T hv
   match v with
   | .step u .at =>
@@ -1245,7 +1253,7 @@ theorem entryVal_dia_ext {Δ : Ctx} {w : M.frame.W} (env : M.Env Δ w) {ιx : Va
       have hy' : y = ιx := hw
       subst hy'
       cases he
-      exact congrArg Sigma.fst (dia_beta env hy hr₁ u)
+      exact congrArg Sigma.fst (dia_beta env hy hr₁ u (fun w₂ => M.frame.someBack w₂.1))
   | .tm (.var _ _), he, _, _ => nomatch he
   | .tm (.func _), he, _, _ => nomatch he
   | .tm .unit, he, _, _ => nomatch he
@@ -1257,11 +1265,12 @@ theorem entryVal_dia_ext {Δ : Ctx} {w : M.frame.W} (env : M.Env Δ w) {ιx : Va
 theorem entryVal_dia_content {Δ : Ctx} {w : M.frame.W} (env : M.Env Δ w) {ιx : VarSymb}
     {X Y : VarType} (hk : ModalSys.keepOpt = false) :
     ∀ {e : SubE σ Δ} (he : e.OkRef (.VTypeDia X)) (hw : e.idxAlong [] = ιx)
-      (hr₁ : Δ.ref ιx = some (.VTypeDia Y)) (w' : (M.posEval (env.ref ιx hr₁)).1),
-      entryVal (env.diaPush ιx hr₁ w') (e.diaBody ιx) (SubE.okRef_diaBody hk he hw) =
+      (hr₁ : Δ.ref ιx = some (.VTypeDia Y)) (w' : (M.posEval (env.ref ιx hr₁)).1)
+      {c : M.frame.Back w'.1},
+      entryVal (env.diaPush ιx hr₁ w' c) (e.diaBody ιx) (SubE.okRef_diaBody hk he hw) =
         (M.posEval (entryVal env e he)).2
           ⟨w'.1, by rw [entryVal_dia_ext env he hw hr₁]; exact w'.2⟩
-  | .ren v, he, hw, hr₁, w' => by
+  | .ren v, he, hw, hr₁, w', _ => by
       have hv : v = ιx := hw
       subst hv
       have hXY : X = Y := by
@@ -1270,19 +1279,20 @@ theorem entryVal_dia_content {Δ : Ctx} {w : M.frame.W} (env : M.Env Δ w) {ιx 
         rfl
       subst hXY
       rfl
-  | .tm (.diatm y hy u), he, hw, hr₁, w' => by
+  | .tm (.diatm y hy u), he, hw, hr₁, w', c => by
       have hy' : y = ιx := hw
       subst hy'
       cases he
       rw [entryVal_congr _ (SubE.diaBody_diatm y hy u) _ rfl]
       symm
-      exact sec_apply (dia_beta env hy hr₁ u) _ w'.2
-  | .tm (.var _ _), he, _, _, _ => nomatch he
-  | .tm (.func _), he, _, _, _ => nomatch he
-  | .tm .unit, he, _, _, _ => nomatch he
-  | .tm (.pair _ _), he, _, _, _ => nomatch he
-  | .tm (.boxtm _), he, _, _, _ => nomatch he
-  | .hide, he, _, _, _ => False.elim he
+      exact (sec_apply (dia_beta env hy hr₁ u (fun w₂ => M.frame.someBack w₂.1)) _ w'.2).trans
+        (interp_diaPush_back env hr₁ w' _ c u)
+  | .tm (.var _ _), he, _, _, _, _ => nomatch he
+  | .tm (.func _), he, _, _, _, _ => nomatch he
+  | .tm .unit, he, _, _, _, _ => nomatch he
+  | .tm (.pair _ _), he, _, _, _, _ => nomatch he
+  | .tm (.boxtm _), he, _, _, _, _ => nomatch he
+  | .hide, he, _, _, _, _ => False.elim he
 
 /-- Witness values are unchanged by weakening, for environments agreeing in objects and
     witnesses. -/
@@ -1335,11 +1345,12 @@ theorem substWit_mono {Δ Δ' : Ctx} {h : Δ.Le Δ'} {w : M.frame.W} {env : M.En
     view at `w'`, read through `Ctx.le_optInT_diaIn` (docs §12.53). -/
 theorem Env.agree_optPushT_diaPush {Δ : Ctx} {w : M.frame.W} (env : M.Env Δ w)
     (hk : ModalSys.keepOpt = true) {y : VarSymb} {Y : VarType} (hr : Δ.ref y = some (.VTypeDia Y))
-    (w' : (M.posEval (env.ref y hr)).1) (hwT : Δ.boxIn.witT (.step y .keep) = some Y)
-    (hd : ((env.boxPush w'.1).witT (.step y .keep) hwT).Dom)
-    (hW : (env.boxPush w'.1).witT (.step y .keep) hwT = posPart (env.ref y hr) w'.1) :
-    Env.Agree (Ctx.le_optInT_diaIn hk Δ y) ((env.boxPush w'.1).optPushT (.step y .keep) hwT hd)
-      (env.diaPush y hr w') := by
+    (w' : (M.posEval (env.ref y hr)).1) {c : M.frame.Back w'.1}
+    (hwT : Δ.boxIn.witT (.step y .keep) = some Y)
+    (hd : ((env.boxPush w'.1 c).witT (.step y .keep) hwT).Dom)
+    (hW : (env.boxPush w'.1 c).witT (.step y .keep) hwT = posPart (env.ref y hr) w'.1) :
+    Env.Agree (Ctx.le_optInT_diaIn hk Δ y) ((env.boxPush w'.1 c).optPushT (.step y .keep) hwT hd)
+      (env.diaPush y hr w' c) := by
   intro v T hv
   by_cases hc : v = .step (.step y .keep) .at
   · subst hc
@@ -1348,7 +1359,7 @@ theorem Env.agree_optPushT_diaPush {Δ : Ctx} {w : M.frame.W} (env : M.Env Δ w)
     change (if hv' : VarSymb.step (.step y .keep) .at = .step (.step y .keep) .at then _
       else _) = _
     rw [dif_pos rfl]
-    have e : ((env.boxPush w'.1).witT (.step y .keep) hwT).get hd =
+    have e : ((env.boxPush w'.1 c).witT (.step y .keep) hwT).get hd =
         (posPart (env.ref y hr) w'.1).get (hW ▸ hd) := by
       congr 1
     simp only [e]
@@ -1372,11 +1383,12 @@ theorem Env.agree_optPushT_diaPush {Δ : Ctx} {w : M.frame.W} (env : M.Env Δ w)
 theorem entryVal_keptAt {Δ : Ctx} {w : M.frame.W} (env : M.Env Δ w) {ιx : VarSymb}
     {X Y : VarType} (hk : ModalSys.keepOpt = true) :
     ∀ {e : SubE σ Δ} (he : e.OkRef (.VTypeDia X)) (hw : e.idxAlong [] = ιx)
-      (hr₁ : Δ.ref ιx = some (.VTypeDia Y)) (w' : (M.posEval (env.ref ιx hr₁)).1),
-      entryVal (env.diaPush ιx hr₁ w') (e.keptAt hk ιx) (SubE.okRef_keptAt hk he hw) =
+      (hr₁ : Δ.ref ιx = some (.VTypeDia Y)) (w' : (M.posEval (env.ref ιx hr₁)).1)
+      {c : M.frame.Back w'.1},
+      entryVal (env.diaPush ιx hr₁ w' c) (e.keptAt hk ιx) (SubE.okRef_keptAt hk he hw) =
         (M.posEval (entryVal env e he)).2
           ⟨w'.1, by rw [entryVal_dia_ext env he hw hr₁]; exact w'.2⟩
-  | .ren v, he, hw, hr₁, w' => by
+  | .ren v, he, hw, hr₁, w', _ => by
       have hv : v = ιx := hw
       subst hv
       have hXY : X = Y := by
@@ -1385,17 +1397,19 @@ theorem entryVal_keptAt {Δ : Ctx} {w : M.frame.W} (env : M.Env Δ w) {ιx : Var
         rfl
       subst hXY
       rfl
-  | .tm (.diatm y hy u), he, hw, hr₁, w' => by
+  | .tm (.diatm y hy u), he, hw, hr₁, w', c => by
       have hy' : y = ιx := hw
       subst hy'
       cases he
       obtain ⟨hk', hO⟩ := ModalSys.keepOpt_flags hk
       obtain ⟨hT, hF⟩ := ModalSys.keepOnly_flags hk'
+      back_off c
       have hyk : Δ.boxIn.ref (.step y .keep) = some (.VTypeDia _) :=
         Ctx.ref_keep_of' hF hr₁ VarType.keepable_dia
       have hwT : Δ.boxIn.witT (.step y .keep) = some _ := Ctx.witT_of hT hO hyk
       have hW : (env.boxPush w'.1).witT (.step y .keep) hwT = posPart (env.ref y hr₁) w'.1 :=
         Env.witT_diaPush_keep env hr₁ w' hk ((Ctx.le_boxIn_diaIn Δ y).witT hwT)
+          (c := M.frame.someBack _)
       have hd : ((env.boxPush w'.1).witT (.step y .keep) hwT).Dom := by rw [hW]; exact w'.2
       have hm' : M.frame.reflAcc hT w'.1.1 ∈
           (M.posEval ((env.boxPush w'.1).ref (.step y .keep) hyk)).1 := hd
@@ -1432,32 +1446,32 @@ theorem entryVal_keptAt {Δ : Ctx} {w : M.frame.W} (env : M.Env Δ w) {ιx : Var
         key _ (M.frame.trans_refl hT hF a) hb]
       exact (sec_apply (dia_beta env hy hr₁ u)
         ⟨⟨v, ⟨a⟩⟩, by rw [dia_beta env hy hr₁ u]; exact hw'⟩ hw').symm
-  | .tm (.var _ _), he, _, _, _ => nomatch he
-  | .tm (.func _), he, _, _, _ => nomatch he
-  | .tm .unit, he, _, _, _ => nomatch he
-  | .tm (.pair _ _), he, _, _, _ => nomatch he
-  | .tm (.boxtm _), he, _, _, _ => nomatch he
-  | .hide, he, _, _, _ => False.elim he
+  | .tm (.var _ _), he, _, _, _, _ => nomatch he
+  | .tm (.func _), he, _, _, _, _ => nomatch he
+  | .tm .unit, he, _, _, _, _ => nomatch he
+  | .tm (.pair _ _), he, _, _, _, _ => nomatch he
+  | .tm (.boxtm _), he, _, _, _, _ => nomatch he
+  | .hide, he, _, _, _, _ => False.elim he
 
 theorem substEnv_dia {Γ Δ : Ctx} {ι : VarSymb → VarSymb} {w : M.frame.W} (θ : Subst σ Δ)
     (hθ : Subst.Ok Γ θ) (hnp : Γ.NoProjLast) (env : M.Env Δ w) {x : VarSymb} {X Y : VarType}
     (hx : ∃ X, Γ.ref x = some (.VTypeDia X)) (hr : Γ.ref x = some (.VTypeDia X))
     (hr₁ : Δ.ref (ι x) = some (.VTypeDia Y)) (hw : (θ.at x).idxAlong [] = ι x)
     (w' : (M.posEval (env.ref (ι x) hr₁)).1)
-    (hm : w'.1 ∈ (M.posEval ((substEnv θ hθ hnp env).ref x hr)).1) :
+    (hm : w'.1 ∈ (M.posEval ((substEnv θ hθ hnp env).ref x hr)).1) {c : M.frame.Back w'.1} :
     substEnv (θ.dia x (ι x)) (Subst.ok_dia hθ hx hw) (Ctx.noProjLast_diaIn Γ x)
-        (env.diaPush (ι x) hr₁ w') =
-      (substEnv θ hθ hnp env).diaPush x hr ⟨w'.1, hm⟩ := by
+        (env.diaPush (ι x) hr₁ w' c) =
+      (substEnv θ hθ hnp env).diaPush x hr ⟨w'.1, hm⟩ c := by
   refine Env.ext_val (fun v T hv => ?_) (fun y X' hy hn => ?_)
     (fun hU => substEnv_box_up θ hθ hnp env w'.1 hU)
   swap
   · obtain ⟨hO, hk, hu⟩ := Ctx.boxIn_wit.mp hy
     rw [substEnv_wit_substWit _ _ _ _ hy hn]
-    change substWit (env.diaPush (ι x) hr₁ w')
+    change substWit (env.diaPush (ι x) hr₁ w' c)
       (((θ.at y).toWit).mono (Ctx.le_boxIn_diaIn Δ (ι x))) X' =
       posPart ((substEnv θ hθ hnp env).ref y hu) w'.1
     rw [substWit_of _ (WitE.okW_mono _ (SubE.okW_toWit hO hk (Subst.okRef_at hθ hu))),
-      witVal_mono (Env.box_dia_agree env hr₁ w') (fun _ _ _ => rfl) _
+      witVal_mono (Env.box_dia_agree env hr₁ w' (c := c) (c' := c)) (fun _ _ _ => rfl) _
       (SubE.okW_toWit hO hk (Subst.okRef_at hθ hu)),
       witVal_toWit env w'.1 hO hk (Subst.okRef_at hθ hu), substEnv_ref]
   match v with
@@ -1465,7 +1479,7 @@ theorem substEnv_dia {Γ Δ : Ctx} {ι : VarSymb → VarSymb} {w : M.frame.W} (�
       obtain ⟨hk, rfl, -⟩ := Ctx.diaIn_dia hv
       have hXT := Ctx.diaIn_step_dia hr hv
       subst hXT
-      change entryVal (env.diaPush (ι u) hr₁ w')
+      change entryVal (env.diaPush (ι u) hr₁ w' c)
         (if u = u then (θ.at u).diaBody (ι u) else .hide) _ = _
       rw [entryVal_congr _ (if_pos rfl) _ (SubE.okRef_diaBody hk (Subst.okRef_at hθ hr) hw),
         entryVal_dia_content env hk (Subst.okRef_at hθ hr) hw hr₁ w']
@@ -1474,20 +1488,21 @@ theorem substEnv_dia {Γ Δ : Ctx} {ι : VarSymb → VarSymb} {w : M.frame.W} (�
       obtain ⟨hk, rfl, -⟩ := Ctx.diaIn_at hv
       have hXT := Ctx.diaIn_step_at hr hv
       subst hXT
-      change entryVal (env.diaPush (ι x) hr₁ w')
+      change entryVal (env.diaPush (ι x) hr₁ w' c)
         (if h : ModalSys.keepOpt = true ∧ VarSymb.step x .keep = .step x .keep then
           (θ.at x).keptAt h.1 (ι x) else .hide) _ = _
       rw [entryVal_congr _ (dif_pos ⟨hk, rfl⟩) _ (SubE.okRef_keptAt hk (Subst.okRef_at hθ hr) hw),
         entryVal_keptAt env hk (Subst.okRef_at hθ hr) hw hr₁ w']
       exact posEval_snd_congr (substEnv_ref θ hθ hnp env x hr).symm _ hm
   | .step u .box =>
-      change entryVal (env.diaPush (ι x) hr₁ w') (((θ.at u).unbox).mono _) _ =
+      change entryVal (env.diaPush (ι x) hr₁ w' c) (((θ.at u).unbox).mono _) _ =
         M.necEval ((substEnv θ hθ hnp env).ref u (Ctx.boxIn_step_box hv)) w'.1
-      rw [entryVal_mono (Env.box_dia_agree env hr₁ w') _
+      rw [entryVal_mono (Env.box_dia_agree env hr₁ w' (c := c) (c' := c)) _
           (SubE.okRef_unbox (Subst.okRef_at hθ (Ctx.boxIn_step_box hv))),
         entryVal_unbox, substEnv_ref]
   | .step u .keep =>
       obtain ⟨hF, hu, hk⟩ := Ctx.boxIn_keep (Γ := Γ) hv
+      back_off c
       cases T with
       | VTypeBox A =>
           change entryVal (env.diaPush (ι x) hr₁ w') (((θ.at u).keepE).mono _) _ =
@@ -1564,9 +1579,10 @@ mutual
         funext w'
         change M.necEval (interp env (Term.boxtm
           (Term.subst ι θ.box (Subst.ok_box hθ) (Subst.coh_box hθ hc) t))) w' = _
-        rw [box_beta, box_beta,
+        rw [box_beta env _ w' (M.frame.someBack w'),
+          box_beta (substEnv θ hθ hnp env) t w' (M.frame.someBack w'),
           interp_subst θ.box (Subst.ok_box hθ) (Subst.coh_box hθ hc) (Ctx.noProjLast_boxIn Γ)
-            (env.boxPush w') t,
+            (env.boxPush w' (M.frame.someBack w')) t,
           substEnv_box θ hθ hnp env w']
     | _, _, .diatm x hx t => by
         have hx' := hx
@@ -1583,17 +1599,19 @@ mutual
             envShape_substEnv]
         change M.posEval (interp env (Term.diatm (ι x) _ (Term.subst ι (θ.dia x (ι x))
           (Subst.ok_dia hθ hx hw) (Subst.coh_dia hθ hc hx) t))) = _
-        rw [dia_beta env _ hr₁, dia_beta (substEnv θ hθ hnp env) hx hr]
+        rw [dia_beta env _ hr₁ _ (fun w₂ => M.frame.someBack w₂.1),
+          dia_beta (substEnv θ hθ hnp env) hx hr _ (fun w₂ => M.frame.someBack w₂.1)]
         have hE : (M.posEval (env.ref (ι x) hr₁)).1 =
             (M.posEval ((substEnv θ hθ hnp env).ref x hr)).1 := by
           rw [substEnv_ref θ hθ hnp env x hr, entryVal_dia_ext env _ hw hr₁]
         refine posSec_ext_set hE
-          (fun w' => interp (env.diaPush (ι x) hr₁ w') (Term.subst ι (θ.dia x (ι x))
-            (Subst.ok_dia hθ hx hw) (Subst.coh_dia hθ hc hx) t))
-          (fun w₂ => interp ((substEnv θ hθ hnp env).diaPush x hr w₂) t) (fun w' => ?_)
+          (fun w' => interp (env.diaPush (ι x) hr₁ w' (M.frame.someBack w'.1))
+            (Term.subst ι (θ.dia x (ι x)) (Subst.ok_dia hθ hx hw) (Subst.coh_dia hθ hc hx) t))
+          (fun w₂ => interp ((substEnv θ hθ hnp env).diaPush x hr w₂ (M.frame.someBack w₂.1)) t)
+          (fun w' => ?_)
         dsimp only
         rw [interp_subst (θ.dia x (ι x)) (Subst.ok_dia hθ hx hw) (Subst.coh_dia hθ hc hx)
-            (Ctx.noProjLast_diaIn Γ x) (env.diaPush (ι x) hr₁ w') t,
+            (Ctx.noProjLast_diaIn Γ x) (env.diaPush (ι x) hr₁ w' (M.frame.someBack w'.1)) t,
           substEnv_dia θ hθ hnp env hx hr hr₁ hw w' _]
 end
 
