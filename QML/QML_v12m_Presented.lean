@@ -67,6 +67,7 @@ variable [ModalSys]
 def Ctx.addWit (Γ : Ctx) (u : ℕ) (X : VarType) : Ctx where
   ty := Γ.ty
   home := Γ.home
+  linked := Γ.linked
   wit z := if ModalSys.Opt = true ∧ ModalSys.keepOpt = false ∧ z = .root (.free u) ∧
       Γ.ty (.step z .dia) = none then some X else Γ.wit z
   wit_dia z Z hz := by

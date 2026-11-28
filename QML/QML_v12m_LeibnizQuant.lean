@@ -89,22 +89,22 @@ theorem simLv_id_right {G H : Ctx} (l : SubstLevel σ H) (ho : Ok G l.toSubstA) 
     themselves, level by level, over a source they fit. -/
 theorem simHomesC_id_right : (G : Ctx) → {o : Option Ctx} → (st : SubstStack σ o) →
     HomesFitC G o st → SimHomesC G st (compStack o st (SubstStack.id σ o))
-  | G, none, _, _ => by rcases G with ⟨_, _, _, _, _ | _⟩ <;> trivial
-  | ⟨_, _, _, _, none⟩, some ⟨_, _, _, _, none⟩, st, hf => by
+  | G, none, _, _ => by rcases G with ⟨_, _, _, _, _ | _, _⟩ <;> trivial
+  | ⟨_, _, _, _, none, _⟩, some ⟨_, _, _, _, none, _⟩, st, hf => by
       revert hf
       simp only [HomesFitC, SimHomesC, compStack, compStackC, SubstStack.top_push]
       generalize st.top = t
       cases t with
       | none => intro _; trivial
       | some l => rintro ⟨_, ho, -⟩; exact simLv_id_right l ⟨ho.ty, ho.wit⟩
-  | ⟨_, _, _, _, none⟩, some ⟨_, _, _, _, some _⟩, st, hf => by
+  | ⟨_, _, _, _, none, _⟩, some ⟨_, _, _, _, some _, _⟩, st, hf => by
       revert hf
       simp only [HomesFitC, SimHomesC, compStack, compStackC, SubstStack.top_push]
       generalize st.top = t
       cases t with
       | none => intro _; trivial
       | some l => rintro ⟨_, ho, -⟩; exact simLv_id_right l ⟨ho.ty, ho.wit⟩
-  | ⟨_, _, _, _, some G₀⟩, some ⟨_, _, _, _, none⟩, st, hf => by
+  | ⟨_, _, _, _, some G₀, _⟩, some ⟨_, _, _, _, none, _⟩, st, hf => by
       revert hf
       simp only [HomesFitC, SimHomesC, compStack, compStackC, SubstStack.top_push,
         SubstStack.rest_push]
@@ -114,8 +114,8 @@ theorem simHomesC_id_right : (G : Ctx) → {o : Option Ctx} → (st : SubstStack
       | some l =>
           rintro ⟨⟨_, ho, -⟩, -⟩
           exact ⟨simLv_id_right l ⟨ho.ty, ho.wit⟩,
-            fun _ => by rcases G₀ with ⟨_, _, _, _, _ | _⟩ <;> trivial⟩
-  | ⟨_, _, _, _, some G₀⟩, some ⟨_, _, _, _, some H₀⟩, st, hf => by
+            fun _ => by rcases G₀ with ⟨_, _, _, _, _ | _, _⟩ <;> trivial⟩
+  | ⟨_, _, _, _, some G₀, _⟩, some ⟨_, _, _, _, some H₀, _⟩, st, hf => by
       have hr := simHomesC_id_right G₀ (o := some H₀) st.rest
       revert hf
       simp only [HomesFitC, SimHomesC, compStack, compStackC, SubstStack.top_push,
@@ -151,7 +151,7 @@ theorem simHomes_comp_id {Γ Δ₁ Δ₂ : Ctx} {θ₁ : Subst σ Δ₁} {θ₂ 
       intro st₁ st₂ st₃ _ _ _
       cases Γ.home with
       | none => trivial
-      | some G => rcases G with ⟨_, _, _, _, _ | _⟩ <;> trivial
+      | some G => rcases G with ⟨_, _, _, _, _ | _, _⟩ <;> trivial
   | some H =>
       intro st₁ st₂ st₃ hf' E₂ E₃
       obtain rfl := eq_of_heq E₂

@@ -15,8 +15,8 @@ variable [ModalSys]
 
 /-- The number of homes above a context: how many `⇑`s can stand at its top level. -/
 def Ctx.homeDepth : Ctx → ℕ
-  | ⟨_, _, _, _, none⟩ => 0
-  | ⟨_, _, _, _, some H⟩ => H.homeDepth + 1
+  | ⟨_, _, _, _, none, _⟩ => 0
+  | ⟨_, _, _, _, some H, _⟩ => H.homeDepth + 1
 termination_by structural Γ => Γ
 
 namespace Ctx
@@ -28,17 +28,17 @@ theorem homeDepth_diaIn (Γ : Ctx) (x : VarSymb) : (Γ.diaIn x).homeDepth = Γ.h
 omit [ModalSys] in
 theorem homeDepth_insert (Γ : Ctx) (r : Root) (T : VarType) :
     (Γ.insert r T).homeDepth = Γ.homeDepth := by
-  rcases Γ with ⟨_, _, _, _, _ | _⟩ <;> rfl
+  rcases Γ with ⟨_, _, _, _, _ | _, _⟩ <;> rfl
 
 theorem homeDepth_optInK (Γ : Ctx) (k : WitKind) (y : VarSymb) :
     (Γ.optInK k y).homeDepth = Γ.homeDepth := by
-  cases k <;> rcases Γ with ⟨_, _, _, _, _ | _⟩ <;> rfl
+  cases k <;> rcases Γ with ⟨_, _, _, _, _ | _, _⟩ <;> rfl
 
 theorem homeDepth_up (Γ : Ctx) : Γ.up.homeDepth + 1 = Γ.homeDepth ∨ Γ.home = none := by
-  rcases Γ with ⟨_, _, _, _, _ | H⟩
+  rcases Γ with ⟨_, _, _, _, _ | H, _⟩
   · exact .inr rfl
   · left
-    rcases H with ⟨_, _, _, _, _ | _⟩ <;> rfl
+    rcases H with ⟨_, _, _, _, _ | _, _⟩ <;> rfl
 
 end Ctx
 

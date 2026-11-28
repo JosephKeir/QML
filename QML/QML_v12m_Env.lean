@@ -60,9 +60,10 @@ structure Frame.HomeData {σ : Signature} (F : Frame.{u, v} σ) (H : Ctx) (w : F
     Structural recursion on `H`, reaching its home through `some`, so it unfolds by definition on a
     known context. -/
 def Frame.StackC {σ : Signature} (F : Frame.{u, v} σ) : (H : Ctx) → F.W → Type u
-  | ⟨ty, wit, wd, ac, none⟩, w => Option ((_ : F.HomeData ⟨ty, wit, wd, ac, none⟩ w) × PUnit)
-  | ⟨ty, wit, wd, ac, some H'⟩, w =>
-      Option ((d : F.HomeData ⟨ty, wit, wd, ac, some H'⟩ w) × Frame.StackC F H' d.w₀)
+  | ⟨ty, wit, wd, ac, none, lk⟩, w =>
+      Option ((_ : F.HomeData ⟨ty, wit, wd, ac, none, lk⟩ w) × PUnit)
+  | ⟨ty, wit, wd, ac, some H', lk⟩, w =>
+      Option ((d : F.HomeData ⟨ty, wit, wd, ac, some H', lk⟩ w) × Frame.StackC F H' d.w₀)
 termination_by structural H => H
 
 /-- ⭐**The stack of homes** (`⇑`, docs §12.65): for a context entered from a home, that home's data
@@ -79,11 +80,11 @@ variable {σ : Signature} {F : Frame.{u, v} σ}
 /-- Push a home onto the stack. -/
 def push {H : Ctx} {w : F.W} (d : F.HomeData H w) (s : F.Stack H.home d.w₀) :
     F.Stack (some H) w := by
-  rcases H with ⟨_, _, _, _, _ | _⟩ <;> exact some (Sigma.mk d s)
+  rcases H with ⟨_, _, _, _, _ | _, _⟩ <;> exact some (Sigma.mk d s)
 
 /-- An absent home: not reachable from here. -/
 def absent {H : Ctx} {w : F.W} : F.Stack (some H) w := by
-  rcases H with ⟨_, _, _, _, _ | _⟩ <;> exact none
+  rcases H with ⟨_, _, _, _, _ | _, _⟩ <;> exact none
 
 /-- No home reachable, whatever the home: absent above a home, trivial without one. -/
 def absentAll : (o : Option Ctx) → {w : F.W} → F.Stack o w
@@ -93,25 +94,25 @@ def absentAll : (o : Option Ctx) → {w : F.W} → F.Stack o w
 /-- The top home's data and the rest of the stack, where the top is present. -/
 def view {H : Ctx} {w : F.W} (s : F.Stack (some H) w) :
     Option ((d : F.HomeData H w) × F.Stack H.home d.w₀) := by
-  rcases H with ⟨_, _, _, _, _ | _⟩ <;> exact s
+  rcases H with ⟨_, _, _, _, _ | _, _⟩ <;> exact s
 
 @[simp] theorem view_push {H : Ctx} {w : F.W} (d : F.HomeData H w) (s : F.Stack H.home d.w₀) :
     (push d s).view = some ⟨d, s⟩ := by
-  rcases H with ⟨_, _, _, _, _ | _⟩ <;> rfl
+  rcases H with ⟨_, _, _, _, _ | _, _⟩ <;> rfl
 
 @[simp] theorem view_absent {H : Ctx} {w : F.W} : (absent : F.Stack (some H) w).view = none := by
-  rcases H with ⟨_, _, _, _, _ | _⟩ <;> rfl
+  rcases H with ⟨_, _, _, _, _ | _, _⟩ <;> rfl
 
 /-- Every stack above a home is absent or a push. -/
 theorem eq_of_view {H : Ctx} {w : F.W} (s : F.Stack (some H) w) :
     match s.view with
     | none => s = absent
     | some P => s = push P.1 P.2 := by
-  rcases H with ⟨_, _, _, _, _ | _⟩ <;> rcases s with _ | ⟨_, _⟩ <;> rfl
+  rcases H with ⟨_, _, _, _, _ | _, _⟩ <;> rcases s with _ | ⟨_, _⟩ <;> rfl
 
 theorem view_inj {H : Ctx} {w : F.W} {s s' : F.Stack (some H) w} (h : s.view = s'.view) :
     s = s' := by
-  rcases H with ⟨_, _, _, _, _ | _⟩ <;> exact h
+  rcases H with ⟨_, _, _, _, _ | _, _⟩ <;> exact h
 
 end Frame.Stack
 
@@ -130,12 +131,13 @@ def Frame.HomeData.restrict {σ : Signature} {F : Frame.{u, v} σ} {H H' : Ctx} 
     level stays absent. -/
 def Frame.StackC.restrict {σ : Signature} {F : Frame.{u, v} σ} :
     (H H' : Ctx) → Ctx.HomeIncl H (some H') → {w : F.W} → F.StackC H' w → F.StackC H w
-  | ⟨_, _, _, _, none⟩, ⟨_, _, _, _, _⟩, h, _, s =>
-      match (Frame.Stack.view (H := ⟨_, _, _, _, _⟩) s) with
+  | ⟨_, _, _, _, none, _⟩, ⟨_, _, _, _, _, _⟩, h, _, s =>
+      match (Frame.Stack.view (H := ⟨_, _, _, _, _, _⟩) s) with
       | none => none
       | some P => some (Sigma.mk (P.1.restrict h.1 h.2.1) PUnit.unit)
-  | ⟨_, _, _, _, some _⟩, ⟨_, _, _, _, none⟩, h, _, _ => (Ctx.HomeIncl.none_false _ h.2.2).elim
-  | ⟨_, _, _, _, some H₀⟩, ⟨_, _, _, _, some H₁⟩, h, _, s =>
+  | ⟨_, _, _, _, some _, _⟩, ⟨_, _, _, _, none, _⟩, h, _, _ =>
+      (Ctx.HomeIncl.none_false _ h.2.2).elim
+  | ⟨_, _, _, _, some H₀, _⟩, ⟨_, _, _, _, some H₁, _⟩, h, _, s =>
       match s with
       | none => none
       | some P =>
@@ -158,7 +160,7 @@ theorem Frame.Stack.restrict_push {σ : Signature} {F : Frame.{u, v} σ} {H H' :
       Frame.Stack.push (d.restrict (Ctx.HomeIncl.some_iff.mp hH).1
         (Ctx.HomeIncl.some_iff.mp hH).2.1)
         (Frame.Stack.restrict (Ctx.HomeIncl.some_iff.mp hH).2.2 s) := by
-  rcases H with ⟨_, _, _, _, _ | H₀⟩ <;> rcases H' with ⟨_, _, _, _, _ | H₁⟩
+  rcases H with ⟨_, _, _, _, _ | H₀, _⟩ <;> rcases H' with ⟨_, _, _, _, _ | H₁, _⟩
   · rfl
   · rfl
   · exact (Ctx.HomeIncl.none_false _ hH.2.2).elim
@@ -169,7 +171,7 @@ theorem Frame.Stack.restrict_absent {σ : Signature} {F : Frame.{u, v} σ} {H H'
     (hH : Ctx.HomeIncl H (some H')) {w : F.W} :
     Frame.Stack.restrict (o := some H) (o' := some H') hH (Frame.Stack.absent (w := w)) =
       Frame.Stack.absent := by
-  rcases H with ⟨_, _, _, _, _ | H₀⟩ <;> rcases H' with ⟨_, _, _, _, _ | H₁⟩
+  rcases H with ⟨_, _, _, _, _ | H₀, _⟩ <;> rcases H' with ⟨_, _, _, _, _ | H₁, _⟩
   · rfl
   · rfl
   · exact (Ctx.HomeIncl.none_false _ hH.2.2).elim

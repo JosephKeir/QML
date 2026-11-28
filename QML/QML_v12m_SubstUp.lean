@@ -832,7 +832,7 @@ theorem isSome_of_topD : ∀ {o : Option Ctx} {st : SubstStack σ o}
   | some _, _, _, _ => rfl
 
 theorem push_top_rest {H : Ctx} (st : SubstStack σ (some H)) : push st.top st.rest = st := by
-  rcases H with ⟨_, _, _, _, _ | _⟩ <;> rfl
+  rcases H with ⟨_, _, _, _, _ | _, _⟩ <;> rfl
 
 end SubstStack
 

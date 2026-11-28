@@ -19,12 +19,13 @@ variable [ModalSys]
 
 /-- Contexts with the same declarations and witnesses are equal. -/
 theorem Ctx.ext' {Γ Δ : Ctx} (h₁ : Γ.ty = Δ.ty) (h₂ : Γ.wit = Δ.wit)
-    (h₃ : Γ.home = Δ.home := by rfl) : Γ = Δ := by
+    (h₃ : Γ.home = Δ.home := by rfl) (h₄ : Γ.linked = Δ.linked := by rfl) : Γ = Δ := by
   cases Γ
   cases Δ
   cases h₁
   cases h₂
   cases h₃
+  cases h₄
   rfl
 
 /-- Opening the identity view of an address that is not a possibility here changes nothing. -/

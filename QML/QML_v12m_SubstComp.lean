@@ -171,8 +171,8 @@ theorem Subst.CohL.restrict {σ : Signature} {ι : VarSymb → VarSymb} {Γ Γ' 
     smaller one (`Ok`, `CohL` restricted). -/
 theorem Subst.homesFitC_restrict {σ : Signature} : (G G' : Ctx) → Ctx.HomeIncl G (some G') →
     {o : Option Ctx} → (st : SubstStack σ o) → Subst.HomesFitC G' o st → Subst.HomesFitC G o st
-  | G, _, _, none, _, _ => by rcases G with ⟨_, _, _, _, _ | _⟩ <;> trivial
-  | ⟨_, _, _, _, none⟩, ⟨_, _, _, _, none⟩, h, some ⟨_, _, _, _, _⟩, st, hf => by
+  | G, _, _, none, _, _ => by rcases G with ⟨_, _, _, _, _ | _, _⟩ <;> trivial
+  | ⟨_, _, _, _, none, _⟩, ⟨_, _, _, _, none, _⟩, h, some ⟨_, _, _, _, _, _⟩, st, hf => by
       revert hf
       simp only [Subst.HomesFitC]
       generalize st.top = t
@@ -180,7 +180,7 @@ theorem Subst.homesFitC_restrict {σ : Signature} : (G G' : Ctx) → Ctx.HomeInc
       | none => exact fun _ => trivial
       | some l =>
           exact fun ⟨ι', ho, hc⟩ => ⟨ι', ho.restrict h.toLe, hc.restrict h.toLe⟩
-  | ⟨_, _, _, _, none⟩, ⟨_, _, _, _, some _⟩, h, some ⟨_, _, _, _, _⟩, st, hf => by
+  | ⟨_, _, _, _, none, _⟩, ⟨_, _, _, _, some _, _⟩, h, some ⟨_, _, _, _, _, _⟩, st, hf => by
       revert hf
       simp only [Subst.HomesFitC]
       generalize st.top = t
@@ -188,9 +188,9 @@ theorem Subst.homesFitC_restrict {σ : Signature} : (G G' : Ctx) → Ctx.HomeInc
       | none => exact fun _ => trivial
       | some l =>
           exact fun ⟨⟨ι', ho, hc⟩, _⟩ => ⟨ι', ho.restrict h.toLe, hc.restrict h.toLe⟩
-  | ⟨_, _, _, _, some _⟩, ⟨_, _, _, _, none⟩, h, some _, _, _ =>
+  | ⟨_, _, _, _, some _, _⟩, ⟨_, _, _, _, none, _⟩, h, some _, _, _ =>
       (Ctx.HomeIncl.none_false _ (Ctx.HomeIncl.some_iff.mp h).2.2).elim
-  | ⟨_, _, _, _, some G₀⟩, ⟨_, _, _, _, some G₀'⟩, h, some ⟨_, _, _, _, oH⟩, st, hf => by
+  | ⟨_, _, _, _, some G₀, _⟩, ⟨_, _, _, _, some G₀', _⟩, h, some ⟨_, _, _, _, oH, _⟩, st, hf => by
       have h₀ : Ctx.HomeIncl G₀ (some G₀') := (Ctx.HomeIncl.some_iff.mp h).2.2
       revert hf
       simp only [Subst.HomesFitC]

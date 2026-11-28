@@ -135,7 +135,7 @@ theorem Ctx.optInK_eq_of_opened {Γ : Ctx} {κ : WitKind} {y : VarSymb}
           exact hd.symm
         · rfl
   have hwit : (Γ.optInK κ y).wit = Γ.wit := by cases κ <;> rfl
-  exact Ctx.ext' hty hwit (by cases κ <;> rfl)
+  exact Ctx.ext' hty hwit (by cases κ <;> rfl) (by cases κ <;> rfl)
 
 namespace GK
 

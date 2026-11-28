@@ -9,7 +9,6 @@ import QML.QML_v12m_SemCollapse
 Sound because `⇑` returns to the home world itself: the successor where `⇑ψ` holds reads `b` in
 the home's own domain, so `z` can be that object.
 
-* `Frame.Stack.restrict_self`: restricting a stack to the same homes changes nothing.
 * `Model.Env.upEnvOf_boxPush_extend_agree` (and `_witAgree`, `_upAgree`): adding a root at home
   leaves `⇑`'s environment from a successor as it was.
 * ⭐`Model.sat_up_name`.
@@ -18,24 +17,6 @@ the home's own domain, so `z` can be that object.
 namespace V12M
 
 variable [ModalSys]
-
-/-- Restricting a stack to the same homes changes nothing. -/
-theorem Frame.StackC.restrict_self {σ : Signature} {F : Frame.{u, v} σ} :
-    (H : Ctx) → (h : Ctx.HomeIncl H (some H)) → {w : F.W} → (s : F.StackC H w) →
-      Frame.StackC.restrict H H h s = s
-  | ⟨_, _, _, _, none⟩, _, _, s => by
-      rcases s with _ | ⟨d, ⟨⟩⟩ <;> rfl
-  | ⟨_, _, _, _, some H₀⟩, h, _, s => by
-      rcases s with _ | ⟨d, s₀⟩
-      · rfl
-      · simp only [Frame.StackC.restrict, Frame.StackC.restrict_self H₀ h.2.2 s₀]
-        rfl
-
-theorem Frame.Stack.restrict_self {σ : Signature} {F : Frame.{u, v} σ} :
-    (o : Option Ctx) → (h : match o with | none => True | some H => Ctx.HomeIncl H o) →
-      {w : F.W} → (s : F.Stack o w) → Frame.Stack.restrict (o := o) (o' := o) h s = s
-  | none, _, _, _ => rfl
-  | some H, h, _, s => Frame.StackC.restrict_self H h s
 
 namespace Model
 

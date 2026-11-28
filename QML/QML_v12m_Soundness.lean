@@ -102,6 +102,7 @@ theorem sat_bindPair {M : Model.{u, v} σ} {Γ : Ctx} {d : ℕ} {w : M.frame.W} 
     (hop : envZ.OpenedT) :
     ∃ E : M.Env ((Γ.insert (.free u₁) A).insert (.free u₂) B) w, E.OpenedT ∧
       (∀ hU : ModalSys.upOn = true, Model.StackOT (envZ.up hU) → Model.StackOT (E.up hU)) ∧
+      (∀ hU : ModalSys.upOn = true, envZ.Linked hU → E.Linked hU) ∧
       ∀ φ, M.sat envZ (WFF.bindPair u₁ u₂ z hu hz₁ hu₁ hu₂ hzf hs A B φ) ↔ M.sat E φ := by
   have hne₁₂ : Root.free u₁ ≠ Root.free u₂ := fun h => hu (Root.free.inj h)
   have hne_z₁ : Root.free z ≠ Root.free u₁ := fun h => hz₁ (Root.free.inj h)
@@ -111,11 +112,17 @@ theorem sat_bindPair {M : Model.{u, v} σ} {Γ : Ctx} {d : ℕ} {w : M.frame.W} 
   let E₂ := (E₁'.restrict
     (Ctx.le_insert (hzf.insert_ne hne_z₁.symm A).root (.VTypeProd A B))).extend
     (.free u₂) (E₁'.ref (.step (.root (.free z)) .snd) (Ctx.ref_insert_snd _ _ A B))
+  have L₁ := Ctx.insert_swap_le (Γ := Γ) hne_z₁.symm A (.VTypeProd A B)
+  have L₂ := Ctx.le_insert (hzf.insert_ne hne_z₁.symm A).root (.VTypeProd A B)
   have hop₁ : E₁'.OpenedT :=
     ((hop.restrict (Ctx.Le.refl _)).extend (hu₁.insert_ne hne_z₁ _).root _).restrict _
   refine ⟨E₂, (hop₁.restrict _).extend (hu₂.insert_ne hne₁₂ A).root _,
     fun hU h => Model.stackOT_restrict _ _ (Model.stackOT_restrict _ _
-      (Model.stackOT_restrict _ _ h)), fun φ => ?_⟩
+      (Model.stackOT_restrict _ _ h)),
+    fun _ h => Env.linked_extend (E₁'.restrict L₂) (.free u₂) _
+      (Env.linked_restrict L₂ rfl rfl E₁' (Env.linked_restrict L₁ rfl rfl E₁
+        (Env.linked_extend (envZ.restrict (Ctx.Le.refl _)) (.free u₁) _
+          (Env.linked_restrict _ rfl rfl envZ h)))), fun φ => ?_⟩
   exact (sat_renameRoot envZ (hnp.insert _ _) (.free u₁) (hu₁.insert_ne hne_z₁ _) (Ctx.Le.refl _)
       (.step (.root (.free z)) .fst) (Ctx.ref_insert_fst _ _ A B)
       ((hs.insertFree z _).insertFree u₁ A) (hs.insertFree z _) _ fun _ _ => hop).trans
@@ -301,7 +308,7 @@ theorem sat_B_up {M : Model.{u, v} σ} {Γ : Ctx} [Γ.NoSlots] [sΓ : Γ.HomeSlo
     M.sat env (.up hU hh (WFF.subst (Subst.retIdx Γ) (Subst.retS Γ.up)
       (Subst.ok_retS_box hU hF) (Subst.coh_retS_box hU hF (fΓ.fresh hU hF).self)
       Ctx.NoSlots.slots (Ctx.slotsFrom_up' hU) χ)) := by
-  rcases Γ with ⟨ty, wit, wd, ac, _ | H⟩
+  rcases Γ with ⟨ty, wit, wd, ac, _ | H, lk⟩
   · cases hh
   obtain ⟨d, r, e, ⟨-, hgen⟩, hrest⟩ := stackOT_top (env.up hU) hup.2
   obtain ⟨a, rb, hback, hbackPos⟩ := hgen (ModalSys.B_of_upOn hU)
@@ -319,10 +326,10 @@ theorem sat_B_up {M : Model.{u, v} σ} {Γ : Ctx} [Γ.NoSlots] [sΓ : Γ.HomeSlo
       Ctx.HomesNPL.up hup.1⟩)).mpr ?_
   -- out along the home's arrow back, back along its arrow in: a pair `□χ` covers (§12.70 (α′))
   have h₁ := (sat_upLocal
-    (env := env.boxPush (backAcc (Δ := ⟨ty, wit, wd, ac, some H⟩) d rb) (fun _ => a))
+    (env := env.boxPush (backAcc (Δ := ⟨ty, wit, wd, ac, some H, lk⟩) d rb) (fun _ => a))
     (fun v T hv => (retS_agree env d r hU hF rb hback (c := fun _ => a) v T hv).symm)
     (retS_witAgree env d r hU hF rb hbackPos) χ hχ).mpr
-      (hbox (backAcc (Δ := ⟨ty, wit, wd, ac, some H⟩) d rb) (fun _ => a))
+      (hbox (backAcc (Δ := ⟨ty, wit, wd, ac, some H, lk⟩) d rb) (fun _ => a))
   rwa [WFF.mono_refl] at h₁
 
 /-- ⭐**Soundness**, with `⇑`: `Tame` is asked for only while `⇑` is off (only `Opt`-off rules use
@@ -331,7 +338,8 @@ theorem sat_B_up {M : Model.{u, v} σ} {Γ : Ctx} [Γ.NoSlots] [sΓ : Γ.HomeSlo
 theorem soundness_up {Γ : Ctx} {Δ : List (WFF σ Γ 0)} {φ : WFF σ Γ 0} (p : Proof σ Γ Δ φ) :
     ∀ (M : Model.{u, v} σ), M.IndInvariant → ∀ {w : M.frame.W} (env : M.Env Γ w),
       (ModalSys.upOn = false → Γ.Tame) → Γ.NoProjLast → env.OpenedT →
-      (∀ hU : ModalSys.upOn = true, Γ.HomesNPL ∧ Model.StackOT (env.up hU)) →
+      (∀ hU : ModalSys.upOn = true,
+        Γ.HomesNPL ∧ Model.StackOT (env.up hU) ∧ env.Linked hU) →
       (∀ ψ ∈ Δ, M.sat env ψ) → M.sat env φ := by
   induction p with
   | @ax Γ φ =>
@@ -353,7 +361,7 @@ theorem soundness_up {Γ : Ctx} {Δ : List (WFF σ Γ 0)} {φ : WFF σ Γ 0} (p 
       exact (sat_weaken_restrict hu.root env φ).mpr
         (ih M hM (env.restrict _) (fun h => (hfin h).mono (Ctx.le_insert hu.root T))
             (hnp.of_insert hu.root)
-          (hop.restrict _) (Env.hup_restrict (Ctx.le_insert hu.root T) rfl env hup) (fun ψ hψ =>
+          (hop.restrict _) (Env.hup_restrict (Ctx.le_insert hu.root T) rfl rfl env hup) (fun ψ hψ =>
           (sat_weaken_restrict hu.root env ψ).mp (hΔ _ (List.mem_map.mpr ⟨ψ, hψ, rfl⟩))))
   | @and_intro Γ Δ φ ψ p q ihp ihq =>
       intro M hM w env hfin hnp hop hup hΔ
@@ -429,12 +437,12 @@ theorem soundness_up {Γ : Ctx} {Δ : List (WFF σ Γ 0)} {φ : WFF σ Γ 0} (p 
   | @pair_elim Γ _ A B u₁ u₂ z hu hz₁ hu₁ hu₂ hzf Δ φ p ih =>
       intro M hM w env hfin hnp hop hup hΔ
       have hnpΓ := hnp.of_insert hzf.root
-      obtain ⟨E, hEo, hEs, hE⟩ :=
+      obtain ⟨E, hEo, hEs, hEl, hE⟩ :=
         sat_bindPair hnpΓ u₁ u₂ z hu hz₁ hu₁ hu₂ hzf Ctx.NoSlots.slots A B env hop
       have hfinΓ := fun h => (hfin h).mono (Ctx.le_insert hzf.root _)
       exact (hE φ).mpr (ih M hM E (fun h => ((hfinΓ h).insert hu₁ A).insert
         (hu₂.insert_ne (fun h => hu (Root.free.inj h)) A) B) ((hnpΓ.insert _ A).insert _ B) hEo
-        (fun hU => ⟨(hup hU).1, hEs hU (hup hU).2⟩)
+        (fun hU => ⟨(hup hU).1, hEs hU (hup hU).2.1, hEl hU (hup hU).2.2⟩)
         (fun ψ hψ => (hE ψ).mp (hΔ _ (List.mem_map.mpr ⟨ψ, hψ, rfl⟩))))
   | @K_box Γ Δ φ p ih =>
       intro M hM w env hfin hnp hop hup hΔ w' c
@@ -468,7 +476,9 @@ theorem soundness_up {Γ : Ctx} {Δ : List (WFF σ Γ 0)} {φ : WFF σ Γ 0} (p 
         obtain ⟨X, hX, hd, hψ⟩ := hΔ _ List.mem_cons_self
         refine ⟨X, hX, hd, ih M hM (env.optPushT y hX hd) (fun h => (hfin h).optInT y)
             (hnp.optInT y)
-          (hop.optPushT hX hd) hup (hyps_cons hψ (fun χ hχ => ?_))⟩
+          (hop.optPushT hX hd)
+          (fun hU => ⟨(hup hU).1, (hup hU).2.1, Env.linked_optPushT env hX hd (hup hU).2.2⟩)
+          (hyps_cons hψ (fun χ hχ => ?_))⟩
         rcases List.mem_append.mp hχ with h₂ | h₁
         · have hb := hΔ (WFF.optBox hO .ident y hy χ)
             (List.mem_cons_of_mem _ (List.mem_append_left _ (List.mem_map.mpr ⟨χ, h₂, rfl⟩)))
@@ -480,7 +490,9 @@ theorem soundness_up {Γ : Ctx} {Δ : List (WFF σ Γ 0)} {φ : WFF σ Γ 0} (p 
       intro M hM w env hfin hnp hop hup hΔ
       obtain ⟨X, hX, hd, hψ⟩ := hΔ _ List.mem_cons_self
       refine ⟨X, hX, hd, ih M hM (env.optPush y hX hd) (fun h => (hfin h).optIn y) (hnp.optIn y)
-        (hop.optPush hX hd) hup (hyps_cons hψ (fun χ hχ => ?_))⟩
+        (hop.optPush hX hd)
+        (fun hU => ⟨(hup hU).1, (hup hU).2.1, Env.linked_optPush env hX hd (hup hU).2.2⟩)
+        (hyps_cons hψ (fun χ hχ => ?_))⟩
       rcases List.mem_append.mp hχ with h₂ | h₁
       · have hb := hΔ (WFF.optBox hO .arrow y hy χ)
           (List.mem_cons_of_mem _ (List.mem_append_left _ (List.mem_map.mpr ⟨χ, h₂, rfl⟩)))
@@ -945,10 +957,11 @@ theorem soundness_up {Γ : Ctx} {Δ : List (WFF σ Γ 0)} {φ : WFF σ Γ 0} (p 
       intro M hM w env hfin hnp hop hup hΔ
       have hφ := ih M hM env hfin hnp hop hup hΔ
       intro w' c
-      exact (sat_up_home hU hT hF env hnp (hup hU) w' φ).mpr hφ
+      exact (sat_up_home hU hT hF env hnp ⟨(hup hU).1, (hup hU).2.1⟩ w' φ).mpr hφ
   | @B_up Γ _ _ _ Δ hU hT hF hh χ hχ p ih =>
       intro M hM w env hfin hnp hop hup hΔ
-      exact sat_B_up hU hT hF hh env hnp (hup hU) χ hχ (ih M hM env hfin hnp hop hup hΔ)
+      exact sat_B_up hU hT hF hh env hnp ⟨(hup hU).1, (hup hU).2.1⟩ χ hχ
+        (ih M hM env hfin hnp hop hup hΔ)
   | @up_name Γ _ Δ hU u hu A a b ψ χ p q ihp ihq =>
       intro M hM w env hfin hnp hop hup hΔ
       obtain ⟨o, ho⟩ := sat_up_name hU env hu.root b ψ (ihp M hM env hfin hnp hop hup hΔ)
@@ -978,9 +991,10 @@ theorem soundness_up {Γ : Ctx} {Δ : List (WFF σ Γ 0)} {φ : WFF σ Γ 0} (p 
 /-- At a context with no home, `⇑`'s hypothesis on homes holds of every environment. -/
 theorem homesOK_of_home_none {M : Model.{u, v} σ} {Γ : Ctx} {w : M.frame.W} (env : M.Env Γ w)
     (h : Γ.home = none) :
-    ∀ hU : ModalSys.upOn = true, Γ.HomesNPL ∧ Model.StackOT (env.up hU) := by
+    ∀ hU : ModalSys.upOn = true,
+      Γ.HomesNPL ∧ Model.StackOT (env.up hU) ∧ env.Linked hU := by
   intro hU
-  refine ⟨?_, ?_⟩
+  refine ⟨?_, ?_, env.linked_of_home_none h hU⟩
   · unfold Ctx.HomesNPL
     rw [h]
     trivial
@@ -1006,8 +1020,8 @@ theorem soundness {Γ : Ctx} {Δ : List (WFF σ Γ 0)} {φ : WFF σ Γ 0} (p : P
     ∀ (M : Model.{u, v} σ), M.IndInvariant → ∀ {w : M.frame.W} (env : M.Env Γ w),
       Γ.Tame → Γ.NoProjLast → env.OpenedT →
       (∀ ψ ∈ Δ, M.sat env ψ) →
-      (_hup : ∀ hU : ModalSys.upOn = true, Γ.HomesNPL ∧ Model.StackOT (env.up hU) := by
-        homes_ok) →
+      (_hup : ∀ hU : ModalSys.upOn = true,
+        Γ.HomesNPL ∧ Model.StackOT (env.up hU) ∧ env.Linked hU := by homes_ok) →
       M.sat env φ :=
   fun M hM _ env ht hnp hop hΔ hup => soundness_up p M hM env (fun _ => ht) hnp hop hup hΔ
 

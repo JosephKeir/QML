@@ -101,8 +101,8 @@ def RenLv {H : Ctx} (G : Ctx) : Option (SubstLevel σ H) → Prop
 /-- Every home level above `G` present and a renaming to itself. -/
 def RenHomesC : (G : Ctx) → {o : Option Ctx} → SubstStack σ o → Prop
   | _, none, _ => False
-  | G@⟨_, _, _, _, none⟩, some _, st => RenLv G st.top
-  | G@⟨_, _, _, _, some G₀⟩, some _, st => RenLv G st.top ∧ RenHomesC G₀ st.rest
+  | G@⟨_, _, _, _, none, _⟩, some _, st => RenLv G st.top
+  | G@⟨_, _, _, _, some G₀, _⟩, some _, st => RenLv G st.top ∧ RenHomesC G₀ st.rest
 termination_by structural G => G
 
 /-- ⭐**The homes of a renaming are renamings** (`⇑` in force; docs §12.67, 3g part 7): what
@@ -116,7 +116,7 @@ def RenHomes (Γ : Ctx) (θ : Subst σ Δ) : Prop :=
 theorem renHomesC_push {Γ : Ctx} {θ : Subst σ Δ} {a : Option (SubstLevel σ Δ)}
     (hl : RenLv Γ a) (hr : RenHomes Γ θ) (hU : ModalSys.upOn = true) :
     RenHomesC Γ (SubstStack.push a (θ.home hU)) := by
-  rcases Γ with ⟨_, _, _, _, _ | G₀⟩ <;> rcases Δ with ⟨_, _, _, _, _ | _⟩
+  rcases Γ with ⟨_, _, _, _, _ | G₀, _⟩ <;> rcases Δ with ⟨_, _, _, _, _ | _, _⟩
   · exact hl
   · exact hl
   · exact ⟨hl, hr hU⟩
@@ -142,12 +142,12 @@ theorem RenHomes.top {Γ : Ctx} {θ : Subst σ Δ} (hr : RenHomes Γ θ) (hU : M
     ∃ l : SubstLevel σ Δ.homeD, (θ.home hU).topD = some l ∧
       (∀ v T, Γ.homeD.ref v = some T → l.toSubstA.at v = .ren v) ∧ RenW Γ.homeD l.toSubstA ∧
       ∀ (hF : ModalSys.Four = false) (hfr : Δ.UpFresh), RenHomes Γ.up (θ.up Γ hU hF hfr l) := by
-  rcases Γ with ⟨_, _, _, _, _ | G⟩
+  rcases Γ with ⟨_, _, _, _, _ | G, _⟩
   · cases hh
   have h := hr hU
-  rcases Δ with ⟨_, _, _, _, _ | H⟩
-  · rcases G with ⟨_, _, _, _, _ | _⟩ <;> exact (h : False).elim
-  rcases G with ⟨_, _, _, _, _ | G₀⟩
+  rcases Δ with ⟨_, _, _, _, _ | H, _⟩
+  · rcases G with ⟨_, _, _, _, _ | _, _⟩ <;> exact (h : False).elim
+  rcases G with ⟨_, _, _, _, _ | G₀, _⟩
   · change RenLv _ (θ.home hU).top at h
     cases ht : (θ.home hU).top with
     | none => rw [ht] at h; exact h.elim
@@ -166,13 +166,13 @@ theorem RenHomes.top {Γ : Ctx} {θ : Subst σ Δ} (hr : RenHomes Γ θ) (hU : M
 /-- The identity's homes rename every home level to itself, over included homes. -/
 theorem renHomesC_id : (G H : Ctx) → Ctx.HomeIncl G (some H) →
     RenHomesC G (SubstStack.id σ (some H))
-  | ⟨_, _, _, _, none⟩, ⟨_, _, _, _, hH⟩, _ => by
+  | ⟨_, _, _, _, none, _⟩, ⟨_, _, _, _, hH, _⟩, _ => by
       rcases hH with _ | _ <;>
         exact ⟨fun v _ _ => (congrFun (at_congr (θ := (SubstLevel.id σ _).toSubstA)
           (θ' := idRen _) rfl) v).trans (at_idRen v), fun _ _ _ _ => rfl⟩
-  | ⟨_, _, _, _, some _⟩, ⟨_, _, _, _, none⟩, hg =>
+  | ⟨_, _, _, _, some _, _⟩, ⟨_, _, _, _, none, _⟩, hg =>
       (Ctx.HomeIncl.none_false _ (Ctx.HomeIncl.some_iff.mp hg).2.2).elim
-  | ⟨_, _, _, _, some G₀⟩, ⟨_, _, _, _, some H₀⟩, hg =>
+  | ⟨_, _, _, _, some G₀, _⟩, ⟨_, _, _, _, some H₀, _⟩, hg =>
       ⟨⟨fun v _ _ => (congrFun (at_congr (θ := (SubstLevel.id σ _).toSubstA)
           (θ' := idRen _) rfl) v).trans (at_idRen v), fun _ _ _ _ => rfl⟩,
         renHomesC_id G₀ H₀ (Ctx.HomeIncl.some_iff.mp hg).2.2⟩

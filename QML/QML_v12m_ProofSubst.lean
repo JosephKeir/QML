@@ -48,14 +48,14 @@ theorem SubstLevel.mono_refl {σ : Signature} {H : Ctx} (l : SubstLevel σ H) (h
 /-- ⭐**Homes weakened into the same homes are unchanged.** -/
 theorem SubstStack.monoC_self {σ : Signature} : (H : Ctx) → (hi : Ctx.HomeIncl H (some H)) →
     (st : SubstStack σ (some H)) → SubstStack.monoC H hi st = st
-  | ⟨_, _, _, _, none⟩, _, st => by
+  | ⟨_, _, _, _, none, _⟩, _, st => by
       obtain ⟨t, ⟨⟩⟩ := st
       cases t with
       | none => rfl
       | some l =>
           change (some (l.mono _), PUnit.unit) = (some l, PUnit.unit)
           rw [SubstLevel.mono_refl]
-  | ⟨_, _, _, _, some H₀⟩, hi, st => by
+  | ⟨_, _, _, _, some H₀, _⟩, hi, st => by
       obtain ⟨t, r⟩ := st
       have ih := SubstStack.monoC_self H₀ (Ctx.HomeIncl.some_iff.mp hi).2.2 r
       cases t with
@@ -3563,7 +3563,7 @@ abbrev Subst.upBox {σ : Signature} {Δ : Ctx} (θ : Subst σ Δ) (Γ : Ctx)
 theorem Subst.upBox_home {σ : Signature} {Δ : Ctx} (θ : Subst σ Δ) (Γ : Ctx)
     (hU : ModalSys.upOn = true) (hF : ModalSys.Four = false) (hfr : Δ.boxIn.UpFresh)
     (hU' : ModalSys.upOn = true) : (θ.upBox Γ hU hF hfr).home hU' = θ.home hU' := by
-  rcases Δ with ⟨_, _, _, _, _ | _⟩ <;> rfl
+  rcases Δ with ⟨_, _, _, _, _ | _, _⟩ <;> rfl
 
 theorem Subst.ok_upBox {σ : Signature} {ι : VarSymb → VarSymb} {Γ Δ : Ctx} (θ : Subst σ Δ)
     (hθ : Subst.Ok Γ θ) (hc : Subst.Coh ι Γ θ) (hU : ModalSys.upOn = true)
@@ -5351,10 +5351,10 @@ omit [ModalSys] in
 /-- Homes included in a chain with no slot from `d` have none. -/
 theorem Ctx.slots_of_homeIncl {d : ℕ} : (G H : Ctx) → Ctx.HomeIncl G (some H) →
     H.SlotsFrom d → H.HomeSlots d → G.SlotsFrom d ∧ G.HomeSlots d
-  | ⟨_, _, _, _, none⟩, _, hg, hs, _ => ⟨Ctx.SlotsFrom.of_incl hg.1 hg.2.1 hs, trivial⟩
-  | ⟨_, _, _, _, some _⟩, ⟨_, _, _, _, none⟩, hg, _, _ =>
+  | ⟨_, _, _, _, none, _⟩, _, hg, hs, _ => ⟨Ctx.SlotsFrom.of_incl hg.1 hg.2.1 hs, trivial⟩
+  | ⟨_, _, _, _, some _, _⟩, ⟨_, _, _, _, none, _⟩, hg, _, _ =>
       (Ctx.HomeIncl.none_false _ (Ctx.HomeIncl.some_iff.mp hg).2.2).elim
-  | ⟨_, _, _, _, some G₀⟩, ⟨_, _, _, _, some H₀⟩, hg, hs, hh =>
+  | ⟨_, _, _, _, some G₀, _⟩, ⟨_, _, _, _, some H₀, _⟩, hg, hs, hh =>
       ⟨Ctx.SlotsFrom.of_incl hg.1 hg.2.1 hs,
         Ctx.slots_of_homeIncl G₀ H₀ (Ctx.HomeIncl.some_iff.mp hg).2.2 hh.1 hh.2⟩
 termination_by structural G => G
@@ -5362,10 +5362,10 @@ termination_by structural G => G
 /-- The identity's homes are present over included homes. -/
 theorem Subst.presentC_id {σ : Signature} : (G H : Ctx) → Ctx.HomeIncl G (some H) →
     Subst.PresentC G (SubstStack.id σ (some H))
-  | ⟨_, _, _, _, none⟩, ⟨_, _, _, _, hH⟩, _ => by rcases hH with _ | _ <;> rfl
-  | ⟨_, _, _, _, some _⟩, ⟨_, _, _, _, none⟩, hg =>
+  | ⟨_, _, _, _, none, _⟩, ⟨_, _, _, _, hH, _⟩, _ => by rcases hH with _ | _ <;> rfl
+  | ⟨_, _, _, _, some _, _⟩, ⟨_, _, _, _, none, _⟩, hg =>
       (Ctx.HomeIncl.none_false _ (Ctx.HomeIncl.some_iff.mp hg).2.2).elim
-  | ⟨_, _, _, _, some G₀⟩, ⟨_, _, _, _, some H₀⟩, hg =>
+  | ⟨_, _, _, _, some G₀, _⟩, ⟨_, _, _, _, some H₀, _⟩, hg =>
       ⟨rfl, Subst.presentC_id G₀ H₀ (Ctx.HomeIncl.some_iff.mp hg).2.2⟩
 termination_by structural G => G
 
@@ -5381,7 +5381,7 @@ theorem Subst.upOK_idRen {σ : Signature} {Γ Γ' : Ctx} [hp : Γ'.Presented] (h
     unfold Ctx.HomeRel at hr
     rw [hG] at hr
     revert hr hs
-    rcases Γ' with ⟨_, _, _, _, _ | H⟩
+    rcases Γ' with ⟨_, _, _, _, _ | H, _⟩
     · intro _ hr; exact (Ctx.HomeIncl.none_false _ hr).elim
     · intro hs hr
       exact Ctx.slots_of_homeIncl G H hr hs.1 hs.2
@@ -5394,7 +5394,7 @@ theorem Subst.upOK_idRen {σ : Signature} {Γ Γ' : Ctx} [hp : Γ'.Presented] (h
         intro hr
         change Subst.PresentC G (SubstStack.id σ Γ'.home)
         revert hr
-        rcases Γ' with ⟨_, _, _, _, _ | H⟩
+        rcases Γ' with ⟨_, _, _, _, _ | H, _⟩
         · intro hr; exact (Ctx.HomeIncl.none_false _ hr).elim
         · intro hr; exact Subst.presentC_id G H hr
 

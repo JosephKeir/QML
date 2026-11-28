@@ -163,9 +163,10 @@ theorem upTo_upTo (Γ : Ctx) (k k' : ℕ) : (Γ.upTo k).upTo k' = Γ.upTo (min k
 
 /-- Nothing is at or above `k`: the initial part is the whole context. -/
 theorem upTo_eq_self (h : ∀ v, ¬ v.rt.Below k → Γ v = none)
-    (hw : ∀ y, ¬ y.rt.Below k → Γ.wit y = none) (hh : Γ.home = none := by rfl) :
+    (hw : ∀ y, ¬ y.rt.Below k → Γ.wit y = none) (hh : Γ.home = none := by rfl)
+    (hl : Γ.linked = false := by rfl) :
     Γ.upTo k = Γ := by
-  refine Ctx.ext' (funext fun v => ?_) (funext fun y => ?_) hh.symm
+  refine Ctx.ext' (funext fun v => ?_) (funext fun y => ?_) hh.symm hl.symm
   · change (if v.rt.Below k then Γ v else none) = Γ v
     split_ifs with hb
     · rfl

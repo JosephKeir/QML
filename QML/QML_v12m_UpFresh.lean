@@ -179,24 +179,24 @@ def UpFresh (Δ : Ctx) : Prop :=
 
 /-- ⭐**Up-freshness at a context and every home above it.** -/
 def UpFreshH : Ctx → Prop
-  | ⟨ty, wit, wd, ac, none⟩ => UpFresh ⟨ty, wit, wd, ac, none⟩
-  | ⟨ty, wit, wd, ac, some H⟩ => UpFresh ⟨ty, wit, wd, ac, some H⟩ ∧ UpFreshH H
+  | ⟨ty, wit, wd, ac, none, lk⟩ => UpFresh ⟨ty, wit, wd, ac, none, lk⟩
+  | ⟨ty, wit, wd, ac, some H, lk⟩ => UpFresh ⟨ty, wit, wd, ac, some H, lk⟩ ∧ UpFreshH H
 termination_by structural H => H
 
 theorem UpFreshH.self {Δ : Ctx} (h : Δ.UpFreshH) : Δ.UpFresh := by
-  rcases Δ with ⟨_, _, _, _, _ | _⟩
+  rcases Δ with ⟨_, _, _, _, _ | _, _⟩
   · exact h
   · exact h.1
 
 theorem UpFreshH.home {Δ H : Ctx} (h : Δ.UpFreshH) (hH : Δ.home = some H) : H.UpFreshH := by
-  rcases Δ with ⟨_, _, _, _, _ | H'⟩
+  rcases Δ with ⟨_, _, _, _, _ | H', _⟩
   · cases hH
   · cases hH
     exact h.2
 
 theorem UpFreshH.mk {Δ : Ctx} (h : Δ.UpFresh) (hH : ∀ H, Δ.home = some H → H.UpFreshH) :
     Δ.UpFreshH := by
-  rcases Δ with ⟨_, _, _, _, _ | H'⟩
+  rcases Δ with ⟨_, _, _, _, _ | H', _⟩
   · exact h
   · exact ⟨h, hH H' rfl⟩
 

@@ -605,8 +605,8 @@ def SimLv (G : Ctx) {H : Ctx} : Option (SubstLevel σ H) → Option (SubstLevel 
     as `HomesFitC` asks nothing there either. -/
 def SimHomesC : (G : Ctx) → {o : Option Ctx} → SubstStack σ o → SubstStack σ o → Prop
   | _, none, _, _ => True
-  | G@⟨_, _, _, _, none⟩, some _, st, st' => SimLv G st.top st'.top
-  | G@⟨_, _, _, _, some G₀⟩, some _, st, st' =>
+  | G@⟨_, _, _, _, none, _⟩, some _, st, st' => SimLv G st.top st'.top
+  | G@⟨_, _, _, _, some G₀, _⟩, some _, st, st' =>
       SimLv G st.top st'.top ∧ (st.top.isSome = true → SimHomesC G₀ st.rest st'.rest)
 termination_by structural G => G
 
@@ -675,7 +675,7 @@ theorem simHomes_push {Γ : Ctx} {θ θ' : Subst σ Δ} (hs : Sim Γ θ θ') (hs
       (SubstStack.push (some ⟨θ'.ty, θ'.wit⟩) (θ'.home hU)) := by
   have hl : SimLv Γ (some (⟨θ.ty, θ.wit⟩ : SubstLevel σ Δ)) (some ⟨θ'.ty, θ'.wit⟩) :=
     ⟨SimT.congr (θ₁ := θ) (θ₂ := θ') rfl rfl hs.ty, hs.wit⟩
-  rcases Γ with ⟨_, _, _, _, _ | G₀⟩ <;> rcases Δ with ⟨_, _, _, _, _ | _⟩
+  rcases Γ with ⟨_, _, _, _, _ | G₀, _⟩ <;> rcases Δ with ⟨_, _, _, _, _ | _, _⟩
   · exact hl
   · exact hl
   · exact ⟨hl, fun _ => hsh hU⟩
@@ -1027,14 +1027,14 @@ theorem SimHomes.top {Γ : Ctx} {θ θ' : Subst σ Δ} (hs : SimHomes Γ θ θ')
     (match Γ.homeD.home with
       | none => True
       | some G₀ => SimHomesC G₀ (θ.home hU).restD (θ'.home hU).restD) := by
-  rcases Γ with ⟨_, _, _, _, _ | G⟩
+  rcases Γ with ⟨_, _, _, _, _ | G, _⟩
   · cases hh
-  rcases Δ with ⟨_, _, _, _, _ | H'⟩
+  rcases Δ with ⟨_, _, _, _, _ | H', _⟩
   · cases hl
   have h := hs hU
   change (θ.home hU).top = some l at hl
   change (θ'.home hU).top = some l' at hl'
-  rcases G with ⟨_, _, _, _, _ | G₀⟩
+  rcases G with ⟨_, _, _, _, _ | G₀, _⟩
   · change SimLv _ (θ.home hU).top (θ'.home hU).top at h
     rw [hl, hl'] at h
     exact ⟨h, trivial⟩
@@ -1046,14 +1046,14 @@ theorem SimHomes.top {Γ : Ctx} {θ θ' : Subst σ Δ} (hs : SimHomes Γ θ θ')
 theorem SimHomes.absent {Γ : Ctx} {θ θ' : Subst σ Δ} (hs : SimHomes Γ θ θ')
     (hU : ModalSys.upOn = true) (hh : Γ.home.isSome = true) {l : SubstLevel σ Δ.homeD}
     (hl : (θ.home hU).topD = some l) (hl' : (θ'.home hU).topD = none) : False := by
-  rcases Γ with ⟨_, _, _, _, _ | G⟩
+  rcases Γ with ⟨_, _, _, _, _ | G, _⟩
   · cases hh
-  rcases Δ with ⟨_, _, _, _, _ | H'⟩
+  rcases Δ with ⟨_, _, _, _, _ | H', _⟩
   · cases hl
   have h := hs hU
   change (θ.home hU).top = some l at hl
   change (θ'.home hU).top = none at hl'
-  rcases G with ⟨_, _, _, _, _ | G₀⟩
+  rcases G with ⟨_, _, _, _, _ | G₀, _⟩
   · change SimLv _ (θ.home hU).top (θ'.home hU).top at h
     rw [hl, hl'] at h
     exact h
@@ -1064,14 +1064,14 @@ theorem SimHomes.absent {Γ : Ctx} {θ θ' : Subst σ Δ} (hs : SimHomes Γ θ �
 theorem SimHomes.absent' {Γ : Ctx} {θ θ' : Subst σ Δ} (hs : SimHomes Γ θ θ')
     (hU : ModalSys.upOn = true) (hh : Γ.home.isSome = true) {l : SubstLevel σ Δ.homeD}
     (hl : (θ.home hU).topD = none) (hl' : (θ'.home hU).topD = some l) : False := by
-  rcases Γ with ⟨_, _, _, _, _ | G⟩
+  rcases Γ with ⟨_, _, _, _, _ | G, _⟩
   · cases hh
-  rcases Δ with ⟨_, _, _, _, _ | H'⟩
+  rcases Δ with ⟨_, _, _, _, _ | H', _⟩
   · cases hl'
   have h := hs hU
   change (θ.home hU).top = none at hl
   change (θ'.home hU).top = some l at hl'
-  rcases G with ⟨_, _, _, _, _ | G₀⟩
+  rcases G with ⟨_, _, _, _, _ | G₀, _⟩
   · change SimLv _ (θ.home hU).top (θ'.home hU).top at h
     rw [hl, hl'] at h
     exact h
@@ -1133,9 +1133,9 @@ theorem simHomes_up {Γ : Ctx} {θ θ' : Subst σ Δ} (hsh : SimHomes Γ θ θ')
     SimHomes Γ.up (θ.up Γ hU hF hfr l) (θ'.up Γ hU hF hfr' l') := by
   obtain ⟨-, hrest⟩ := hsh.top hU hh hl hl'
   intro hU'
-  rcases Γ with ⟨_, _, _, _, _ | G⟩
+  rcases Γ with ⟨_, _, _, _, _ | G, _⟩
   · cases hh
-  rcases G with ⟨_, _, _, _, _ | G₀⟩
+  rcases G with ⟨_, _, _, _, _ | G₀, _⟩
   · trivial
   · exact hrest
 
@@ -1145,15 +1145,15 @@ theorem simLv_refl {G H : Ctx} : ∀ o : Option (SubstLevel σ H), SimLv G o o
 
 theorem simHomesC_refl : (G : Ctx) → {o : Option Ctx} → (st : SubstStack σ o) →
     SimHomesC G st st
-  | G, none, _ => by rcases G with ⟨_, _, _, _, _ | _⟩ <;> trivial
-  | ⟨_, _, _, _, none⟩, some _, _ => simLv_refl _
-  | ⟨_, _, _, _, some G₀⟩, some _, st => ⟨simLv_refl _, fun _ => simHomesC_refl G₀ st.rest⟩
+  | G, none, _ => by rcases G with ⟨_, _, _, _, _ | _, _⟩ <;> trivial
+  | ⟨_, _, _, _, none, _⟩, some _, _ => simLv_refl _
+  | ⟨_, _, _, _, some G₀, _⟩, some _, st => ⟨simLv_refl _, fun _ => simHomesC_refl G₀ st.rest⟩
 termination_by structural G => G
 
 /-- Substitutions with the same homes have agreeing homes. -/
 theorem SimHomes.of_eq {Γ Δ : Ctx} {θ θ' : Subst σ Δ} (h : ∀ hU, θ.home hU = θ'.home hU) :
     SimHomes Γ θ θ' := fun hU => by
-  rcases Γ with ⟨_, _, _, _, _ | G⟩
+  rcases Γ with ⟨_, _, _, _, _ | G, _⟩
   · trivial
   · change SimHomesC G (θ.home hU) (θ'.home hU)
     rw [h hU]
@@ -1162,21 +1162,21 @@ theorem SimHomes.of_eq {Γ Δ : Ctx} {θ θ' : Subst σ Δ} (h : ∀ hU, θ.home
 /-- A source with no home asks nothing of two substitutions' homes. -/
 theorem SimHomes.of_home_none {Γ Δ : Ctx} {θ θ' : Subst σ Δ} (h : Γ.home = none) :
     SimHomes Γ θ θ' := fun hU => by
-  rcases Γ with ⟨_, _, _, _, _ | G⟩
+  rcases Γ with ⟨_, _, _, _, _ | G, _⟩
   · trivial
   · cases h
 
 /-- Nor does a target with no home: there is no level to compare. -/
 theorem SimHomes.of_target_none {Γ Δ : Ctx} {θ θ' : Subst σ Δ} (h : Δ.home = none) :
     SimHomes Γ θ θ' := fun hU => by
-  rcases Γ with ⟨_, _, _, _, _ | G⟩
+  rcases Γ with ⟨_, _, _, _, _ | G, _⟩
   · trivial
   · change SimHomesC G (θ.home hU) (θ'.home hU)
     generalize θ.home hU = st, θ'.home hU = st'
     revert st st'
     rw [h]
     intro _ _
-    rcases G with ⟨_, _, _, _, _ | _⟩ <;> trivial
+    rcases G with ⟨_, _, _, _, _ | _, _⟩ <;> trivial
 
 end Subst
 

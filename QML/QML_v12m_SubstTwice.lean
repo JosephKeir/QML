@@ -887,7 +887,7 @@ theorem cohA {G H : Ctx} {l : SubstLevel σ H}
     (h : ∃ ι', Ok G l.toSubstA ∧ CohL ι' G l.toSubstA) :
     Coh (canonIdx G l.toSubstA) G l.toSubstA :=
   ⟨h.choose_spec.2.canon, fun _ => by
-    rcases G with ⟨_, _, _, _, _ | G₀⟩
+    rcases G with ⟨_, _, _, _, _ | G₀, _⟩
     · trivial
     · exact homesFitC_absent G₀ _⟩
 
@@ -907,9 +907,9 @@ noncomputable def compO {G H : Ctx} :
 noncomputable def compStackC : (G : Ctx) → {o : Option Ctx} → SubstStack σ (some G) →
     SubstStack σ o → SubstStack σ o
   | _, none, _, _ => PUnit.unit
-  | ⟨_, _, _, _, none⟩, some H, st₁, st₂ =>
+  | ⟨_, _, _, _, none, _⟩, some H, st₁, st₂ =>
       SubstStack.push (H := H) (compO st₁.top st₂.top) (SubstStack.absent σ H.home)
-  | ⟨_, _, _, _, some G₀⟩, some H, st₁, st₂ =>
+  | ⟨_, _, _, _, some G₀, _⟩, some H, st₁, st₂ =>
       SubstStack.push (H := H) (compO st₁.top st₂.top) (compStackC G₀ st₁.rest st₂.rest)
 termination_by structural G => G
 
@@ -1517,7 +1517,7 @@ theorem coh_pullRen {ι : VarSymb → VarSymb} {θ : Subst σ Δ} {r rw ρ : Var
     (fun y X z hy _ _ => absurd (Ctx.witT_spec hy).1 (by rw [hT]; decide))
     (fun y X z hy _ _ => absurd (Ctx.witT_spec hy).1 (by rw [hT]; decide))
     (fun _ => by
-      rcases Γ with ⟨_, _, _, _, _ | G₀⟩
+      rcases Γ with ⟨_, _, _, _, _ | G₀, _⟩
       · trivial
       · exact homesFitC_absent G₀ _)
   · have hv' : Γ.ref v = some T := (Ctx.ref_nonproj Γ hlp).trans hv
@@ -2540,7 +2540,7 @@ theorem simLv_comp {θ₁ : Subst σ Δ₁} {θ₂ θ₃ : Subst σ Δ₂} (hθ�
 theorem simHomesC_pushL {θ θ' : Subst σ Δ₂} {a a' : Option (SubstLevel σ Δ₂)}
     (hl : SimLv Γ a a') (hsh : SimHomes Γ θ θ') (hU : ModalSys.upOn = true) :
     SimHomesC Γ (SubstStack.push a (θ.home hU)) (SubstStack.push a' (θ'.home hU)) := by
-  rcases Γ with ⟨_, _, _, _, _ | G₀⟩ <;> rcases Δ₂ with ⟨_, _, _, _, _ | _⟩
+  rcases Γ with ⟨_, _, _, _, _ | G₀, _⟩ <;> rcases Δ₂ with ⟨_, _, _, _, _ | _, _⟩
   · exact hl
   · exact hl
   · exact ⟨hl, fun _ => hsh hU⟩
@@ -2552,7 +2552,7 @@ theorem comp_home_box (θ₁ : Subst σ Δ₁) (θ₂ : Subst σ Δ₂) (hθ₂ 
     (θ₁.box.comp θ₂.box (ok_box hθ₂) (coh_box hθ₂ hc₂)).home hU =
       SubstStack.push (compO (some (⟨θ₁.ty, θ₁.wit⟩ : SubstLevel σ Δ₁)) (some ⟨θ₂.ty, θ₂.wit⟩))
         ((θ₁.comp θ₂ hθ₂ hc₂).home hU) := by
-  rcases Δ₁ with ⟨_, _, _, _, _ | _⟩ <;> rcases Δ₂ with ⟨_, _, _, _, _ | _⟩ <;> rfl
+  rcases Δ₁ with ⟨_, _, _, _, _ | _, _⟩ <;> rcases Δ₂ with ⟨_, _, _, _, _ | _, _⟩ <;> rfl
 
 theorem comp_home_dia (θ₁ : Subst σ Δ₁) (θ₂ : Subst σ Δ₂) (hθ₂ : Ok Δ₁ θ₂)
     (hc₂ : Coh ι₂ Δ₁ θ₂) (hU : ModalSys.upOn = true) (x a b : VarSymb)
@@ -2560,7 +2560,7 @@ theorem comp_home_dia (θ₁ : Subst σ Δ₁) (θ₂ : Subst σ Δ₂) (hθ₂ 
     ((θ₁.dia x a).comp (θ₂.dia a b) hθ₂' hc₂').home hU =
       SubstStack.push (compO (some (⟨θ₁.ty, θ₁.wit⟩ : SubstLevel σ Δ₁)) (some ⟨θ₂.ty, θ₂.wit⟩))
         ((θ₁.comp θ₂ hθ₂ hc₂).home hU) := by
-  rcases Δ₁ with ⟨_, _, _, _, _ | _⟩ <;> rcases Δ₂ with ⟨_, _, _, _, _ | _⟩ <;> rfl
+  rcases Δ₁ with ⟨_, _, _, _, _ | _, _⟩ <;> rcases Δ₂ with ⟨_, _, _, _, _ | _, _⟩ <;> rfl
 
 /-- ⭐**Homes agree in a `□` view** of agreeing substitutions, against the composite. -/
 theorem simHomes_box_comp {θ₁ : Subst σ Δ₁} {θ₂ θ₃ : Subst σ Δ₂} (hθ₂ : Ok Δ₁ θ₂)
@@ -2587,8 +2587,8 @@ theorem comp_topD (θ₁ : Subst σ Δ₁) (θ₂ : Subst σ Δ₂) (hθ₂ : Ok
   change (compStack Δ₁.home (θ₁.home hU) (θ₂.home hU)).topD = _
   generalize θ₁.home hU = st₁
   generalize θ₂.home hU = st₂
-  rcases Δ₁ with ⟨_, _, _, _, _ | ⟨_, _, _, _, _ | _⟩⟩ <;>
-    rcases Δ₂ with ⟨_, _, _, _, _ | ⟨_, _, _, _, _ | _⟩⟩ <;>
+  rcases Δ₁ with ⟨_, _, _, _, _ | ⟨_, _, _, _, _ | _, _⟩⟩ <;>
+    rcases Δ₂ with ⟨_, _, _, _, _ | ⟨_, _, _, _, _ | _, _⟩⟩ <;>
     first
       | rfl
       | exact (compO_none_right _).symm
@@ -2601,9 +2601,9 @@ theorem comp_restD (θ₁ : Subst σ Δ₁) (θ₂ : Subst σ Δ₂) (hθ₂ : O
   change (compStack Δ₁.home (θ₁.home hU) (θ₂.home hU)).restD = _
   generalize θ₁.home hU = st₁
   generalize θ₂.home hU = st₂
-  rcases Δ₁ with ⟨_, _, _, _, _ | ⟨_, _, _, _, _ | _⟩⟩
+  rcases Δ₁ with ⟨_, _, _, _, _ | ⟨_, _, _, _, _ | _, _⟩⟩
   · cases hh
-  all_goals rcases Δ₂ with ⟨_, _, _, _, _ | ⟨_, _, _, _, _ | _⟩⟩ <;> rfl
+  all_goals rcases Δ₂ with ⟨_, _, _, _, _ | ⟨_, _, _, _, _ | _, _⟩⟩ <;> rfl
 
 /-- ⭐**Homes agree one level out**, against the composite. -/
 theorem simHomes_up_comp {θ₁ : Subst σ Δ₁} {θ₂ θ₃ : Subst σ Δ₂} (hθ₂ : Ok Δ₁ θ₂)
@@ -2619,9 +2619,9 @@ theorem simHomes_up_comp {θ₁ : Subst σ Δ₁} {θ₂ θ₃ : Subst σ Δ₂}
   obtain ⟨-, hrest⟩ := hsh.top hU hh hl₃ hlc
   intro hU'
   have e := comp_restD θ₁ θ₂ hθ₂ hc₂ hU hh₁
-  rcases Γ with ⟨_, _, _, _, _ | G⟩
+  rcases Γ with ⟨_, _, _, _, _ | G, _⟩
   · cases hh
-  rcases G with ⟨_, _, _, _, _ | G₀⟩
+  rcases G with ⟨_, _, _, _, _ | G₀, _⟩
   · trivial
   · change SimHomesC G₀ ((θ₃.home hU).restD)
       (compStack Δ₁.homeD.home ((θ₁.home hU).restD) ((θ₂.home hU).restD))

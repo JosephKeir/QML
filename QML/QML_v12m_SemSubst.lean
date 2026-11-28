@@ -719,20 +719,20 @@ open Classical in
     rest; otherwise absent (and so everything above). -/
 noncomputable def substStackC : (G : Ctx) → {o : Option Ctx} → SubstStack σ o → {w : M.frame.W} →
     M.frame.Stack o w → M.frame.Stack (some G) w
-  | ⟨_, _, _, _, _⟩, none, _, _, _ => Frame.Stack.absent
-  | ⟨ty, wit, wd, ac, none⟩, some _, st, _, s =>
+  | ⟨_, _, _, _, _, _⟩, none, _, _, _ => Frame.Stack.absent
+  | ⟨ty, wit, wd, ac, none, lk⟩, some _, st, _, s =>
       match st.top, s.view with
       | some l, some P =>
-          if h : Subst.Ok ⟨ty, wit, wd, ac, none⟩ (st.toSubst l) ∧
-              Ctx.NoProjLast ⟨ty, wit, wd, ac, none⟩ then
+          if h : Subst.Ok ⟨ty, wit, wd, ac, none, lk⟩ (st.toSubst l) ∧
+              Ctx.NoProjLast ⟨ty, wit, wd, ac, none, lk⟩ then
             Frame.Stack.push (substData (st.toSubst l) h.1 h.2 P.1 P.2) PUnit.unit
           else Frame.Stack.absent
       | _, _ => Frame.Stack.absent
-  | ⟨ty, wit, wd, ac, some G₀⟩, some _, st, _, s =>
+  | ⟨ty, wit, wd, ac, some G₀, lk⟩, some _, st, _, s =>
       match st.top, s.view with
       | some l, some P =>
-          if h : Subst.Ok ⟨ty, wit, wd, ac, some G₀⟩ (st.toSubst l) ∧
-              Ctx.NoProjLast ⟨ty, wit, wd, ac, some G₀⟩ then
+          if h : Subst.Ok ⟨ty, wit, wd, ac, some G₀, lk⟩ (st.toSubst l) ∧
+              Ctx.NoProjLast ⟨ty, wit, wd, ac, some G₀, lk⟩ then
             Frame.Stack.push (substData (st.toSubst l) h.1 h.2 P.1 P.2)
               (substStackC G₀ st.rest P.2)
           else Frame.Stack.absent
@@ -760,7 +760,7 @@ theorem substStackC_push (G : Ctx) {H' : Ctx} (l : SubstLevel σ H') (st : Subst
     (h : Subst.Ok G ((SubstStack.push (some l) st).toSubst l) ∧ G.NoProjLast) :
     substStackC G (SubstStack.push (some l) st) (Frame.Stack.push d' s') =
       Frame.Stack.push (substData _ h.1 h.2 d' s') (substStack G.home st s') := by
-  rcases G with ⟨ty, wit, wd, ac, _ | G₀⟩ <;> rcases H' with ⟨_, _, _, _, _ | _⟩ <;>
+  rcases G with ⟨ty, wit, wd, ac, _ | G₀⟩ <;> rcases H' with ⟨_, _, _, _, _ | _, _⟩ <;>
     simp only [substStackC, SubstStack.top_push, Frame.Stack.view_push, dif_pos h] <;> rfl
 
 theorem substStackC_absentL (G : Ctx) {H' : Ctx} (st : SubstStack σ (some H')) {w : M.frame.W}

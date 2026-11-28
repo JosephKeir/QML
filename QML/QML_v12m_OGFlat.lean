@@ -606,9 +606,9 @@ noncomputable def renChain [ModalSys.NoArrowWit] : (l : List Entry) → (L : Lis
 /-! ## The normal form, level by level -/
 
 /-- Contexts included in each other are equal. -/
-theorem ctx_eq_of_le {Γ Δ : Ctx} (h₁ : Γ.Le Δ) (h₂ : Δ.Le Γ) (hh : Γ.home = Δ.home := by rfl) :
-    Γ = Δ := by
-  refine Ctx.ext' (funext fun v => ?_) (funext fun y => ?_) hh
+theorem ctx_eq_of_le {Γ Δ : Ctx} (h₁ : Γ.Le Δ) (h₂ : Δ.Le Γ) (hh : Γ.home = Δ.home := by rfl)
+    (hl : Γ.linked = Δ.linked := by rfl) : Γ = Δ := by
+  refine Ctx.ext' (funext fun v => ?_) (funext fun y => ?_) hh hl
   · cases hv : Γ v with
     | none =>
         cases hv' : Δ v with

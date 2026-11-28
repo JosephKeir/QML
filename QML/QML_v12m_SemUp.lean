@@ -21,6 +21,23 @@ namespace V12M
 
 variable [ModalSys]
 
+/-- Restricting a stack to the same homes changes nothing. -/
+theorem Frame.StackC.restrict_self {σ : Signature} {F : Frame.{u, v} σ} :
+    (H : Ctx) → (h : Ctx.HomeIncl H (some H)) → {w : F.W} → (s : F.StackC H w) →
+      Frame.StackC.restrict H H h s = s
+  | ⟨_, _, _, _, none, _⟩, _, _, s => by
+      rcases s with _ | ⟨d, ⟨⟩⟩ <;> rfl
+  | ⟨_, _, _, _, some H₀, _⟩, h, _, s => by
+      rcases s with _ | ⟨d, s₀⟩
+      · rfl
+      · simp only [Frame.StackC.restrict, Frame.StackC.restrict_self H₀ h.2.2 s₀]
+        rfl
+
+theorem Frame.Stack.restrict_self {σ : Signature} {F : Frame.{u, v} σ} :
+    (o : Option Ctx) → (h : match o with | none => True | some H => Ctx.HomeIncl H o) →
+      {w : F.W} → (s : F.Stack o w) → Frame.Stack.restrict (o := o) (o' := o) h s = s
+  | none, _, _, _ => rfl
+  | some H, h, _, s => Frame.StackC.restrict_self H h s
 
 namespace Model
 
@@ -29,11 +46,11 @@ variable {σ : Signature} {M : Model.{u, v} σ}
 /-- ⭐**Every home on a stack above `H` is present and sound**: its environment respects its
     identity contents, and the level is genuine. -/
 def StackOTC : (H : Ctx) → {w : M.frame.W} → M.frame.StackC H w → Prop
-  | ⟨_, _, _, _, none⟩, _, s =>
+  | ⟨_, _, _, _, none, _⟩, _, s =>
       match s with
       | none => False
       | some P => Env.OpenedT (P.1.toEnv P.2) ∧ HomeGenuine P.1
-  | ⟨_, _, _, _, some H⟩, _, s =>
+  | ⟨_, _, _, _, some H, _⟩, _, s =>
       match s with
       | none => False
       | some P => (Env.OpenedT (P.1.toEnv P.2) ∧ HomeGenuine P.1) ∧ StackOTC H P.2
@@ -47,13 +64,13 @@ def StackOT : {o : Option Ctx} → {w : M.frame.W} → M.frame.Stack o w → Pro
 theorem stackOT_push {H : Ctx} {w : M.frame.W} (d : M.frame.HomeData H w)
     (s : M.frame.Stack H.home d.w₀) :
     StackOT (Frame.Stack.push d s) ↔ (Env.OpenedT (d.toEnv s) ∧ HomeGenuine d) ∧ StackOT s := by
-  rcases H with ⟨_, _, _, _, _ | _⟩
+  rcases H with ⟨_, _, _, _, _ | _, _⟩
   · exact ⟨fun h => ⟨h, trivial⟩, fun h => h.1⟩
   · exact Iff.rfl
 
 theorem stackOT_absent {H : Ctx} {w : M.frame.W} :
     ¬ StackOT (Frame.Stack.absent : M.frame.Stack (some H) w) := by
-  rcases H with ⟨_, _, _, _, _ | _⟩ <;> exact id
+  rcases H with ⟨_, _, _, _, _ | _, _⟩ <;> exact id
 
 /-- A sound stack's top is present, and sound. -/
 theorem stackOT_top {H : Ctx} {w : M.frame.W} (s : M.frame.Stack (some H) w) (h : StackOT s) :
@@ -110,13 +127,13 @@ theorem Env.upEnvOf_openedT {Γ H : Ctx} {w : M.frame.W} (env : M.Env Γ w)
 /-- Restricting a stack keeps its homes present and respectful. -/
 theorem stackOTC_restrict : (H H' : Ctx) → (h : Ctx.HomeIncl H (some H')) → {w : M.frame.W} →
     (s : M.frame.StackC H' w) → StackOTC H' s → StackOTC H (Frame.StackC.restrict H H' h s)
-  | ⟨_, _, _, _, none⟩, ⟨_, _, _, _, none⟩, h, _, some _, hs =>
+  | ⟨_, _, _, _, none, _⟩, ⟨_, _, _, _, none, _⟩, h, _, some _, hs =>
       ⟨Env.OpenedT.mono (h := h.le) (fun _ _ _ => rfl) hs.1, hs.2⟩
-  | ⟨_, _, _, _, none⟩, ⟨_, _, _, _, some _⟩, h, _, some _, hs =>
+  | ⟨_, _, _, _, none, _⟩, ⟨_, _, _, _, some _, _⟩, h, _, some _, hs =>
       ⟨Env.OpenedT.mono (h := h.le) (fun _ _ _ => rfl) hs.1.1, hs.1.2⟩
-  | ⟨_, _, _, _, some _⟩, ⟨_, _, _, _, none⟩, h, _, _, _ =>
+  | ⟨_, _, _, _, some _, _⟩, ⟨_, _, _, _, none, _⟩, h, _, _, _ =>
       (Ctx.HomeIncl.none_false _ h.2.2).elim
-  | ⟨_, _, _, _, some H₀⟩, ⟨_, _, _, _, some H₁⟩, h, _, some P, hs =>
+  | ⟨_, _, _, _, some H₀, _⟩, ⟨_, _, _, _, some H₁, _⟩, h, _, some P, hs =>
       ⟨⟨Env.OpenedT.mono (h := h.le) (fun _ _ _ => rfl) hs.1.1, hs.1.2⟩,
         stackOTC_restrict H₀ H₁ h.2.2 P.2 hs.2⟩
 termination_by structural H => H
@@ -128,42 +145,162 @@ theorem stackOT_restrict : {o o' : Option Ctx} →
   | some _, none, h, _, _, _ => (Ctx.HomeIncl.none_false _ h).elim
   | some H, some H', h, _, s, hs => stackOTC_restrict H H' h s hs
 
+/-! ### Linked views (docs §12.70 19 (a), §12.75) -/
+
+/-- ⭐**A linked view's items are its home's objects along an arrow in.**  Wherever the context is
+    flagged (`Ctx.linked`, set by `boxIn` and `diaIn`) and its stack's top is present, some arrow
+    `a` from the top's world here reads each item `u.box` as the home's `u` along `a`: the view is
+    its home's push, as `Env.boxPush` makes it.  U2′ and (Loop) read it.  Only `□`-items for now;
+    witnesses would join if a witness form of (Loop) needs them. -/
+def Env.Linked {Γ : Ctx} {w : M.frame.W} (env : M.Env Γ w) (hU : ModalSys.upOn = true) : Prop :=
+  Γ.linked = true → ∀ (H : Ctx) (_ : Γ.home = some H) (d : M.frame.HomeData H w)
+    (s : M.frame.Stack H.home d.w₀), HEq (env.up hU) (Frame.Stack.push d s) →
+    ∃ a : M.frame.R d.w₀ w, ∀ (u : VarSymb) (A : VarType) (hu : H.ref u = some (.VTypeBox A))
+      (hv : Γ (.step u .box) = some A),
+      env (.step u .box) A hv = M.necEval (Env.ref (M := M) (d.toEnv s) u hu) ⟨w, ⟨a⟩⟩
+
+/-- An unflagged context claims nothing. -/
+theorem Env.linked_of_not {Γ : Ctx} {w : M.frame.W} (env : M.Env Γ w) (h : Γ.linked = false)
+    (hU : ModalSys.upOn = true) : env.Linked hU := fun hl => by
+  rw [h] at hl
+  cases hl
+
+/-- Nor does a context without a home. -/
+theorem Env.linked_of_home_none {Γ : Ctx} {w : M.frame.W} (env : M.Env Γ w)
+    (h : Γ.home = none) (hU : ModalSys.upOn = true) : env.Linked hU := fun _ H hH => by
+  rw [h] at hH
+  cases hH
+
+/-- A push's top is the pushed level. -/
+theorem Frame.Stack.push_heq_inj {σ : Signature} {F : Frame.{u, v} σ} {H H' : Ctx} {w : F.W}
+    (hH : H = H') {d : F.HomeData H w} {s : F.Stack H.home d.w₀} {d' : F.HomeData H' w}
+    {s' : F.Stack H'.home d'.w₀} (h : HEq (Frame.Stack.push d s) (Frame.Stack.push d' s')) :
+    HEq d d' ∧ HEq s s' := by
+  subst hH
+  have h' := congrArg Frame.Stack.view (eq_of_heq h)
+  rw [Frame.Stack.view_push, Frame.Stack.view_push] at h'
+  obtain ⟨h₁, h₂⟩ := Sigma.mk.inj (Option.some.inj h')
+  exact ⟨heq_of_eq h₁, h₂⟩
+
+/-- The pushed level reads the pushing environment's objects. -/
+theorem Env.ref_toEnv_boxHome {Γ : Ctx} {w : M.frame.W} (env : M.Env Γ w) (w' : M.frame.Acc w)
+    (r : M.frame.R w'.1 w) (s : M.frame.Stack Γ.home w) {u : VarSymb} {T : VarType}
+    (hu : Γ.ref u = some T) : Env.ref (M := M) ((env.boxHome w' r).toEnv s) u hu = env.ref u hu :=
+  Env.ref_agree (h := Ctx.Le.refl Γ) (env := (env.boxHome w' r).toEnv s) (env' := env)
+    (fun _ _ _ => rfl) u hu
+
+/-- ⭐**Every push is linked**, along its own arrow out. -/
+theorem Env.linked_boxPush {Γ : Ctx} {w : M.frame.W} (env : M.Env Γ w) (w' : M.frame.Acc w)
+    (c : M.frame.Back w') (hU : ModalSys.upOn = true) : (env.boxPush w' c).Linked hU := by
+  intro _ H hH d s hs
+  obtain rfl : Γ = H := Option.some.inj hH
+  obtain ⟨hd, hs'⟩ := Frame.Stack.push_heq_inj rfl hs
+  obtain rfl := eq_of_heq hd
+  obtain rfl := eq_of_heq hs'
+  exact ⟨w'.2.down, fun u A hu hv => by rw [Env.ref_toEnv_boxHome]; rfl⟩
+
+theorem Env.linked_diaPush {Γ : Ctx} {w : M.frame.W} (env : M.Env Γ w) (x : VarSymb)
+    {X : VarType} (hx : Γ.ref x = some (.VTypeDia X)) (w' : (M.posEval (env.ref x hx)).1)
+    (c : M.frame.Back w'.1) (hU : ModalSys.upOn = true) : (env.diaPush x hx w' c).Linked hU := by
+  intro _ H hH d s hs
+  obtain rfl : Γ = H := Option.some.inj hH
+  obtain ⟨hd, hs'⟩ := Frame.Stack.push_heq_inj rfl hs
+  obtain rfl := eq_of_heq hd
+  obtain rfl := eq_of_heq hs'
+  exact ⟨w'.1.2.down, fun u A hu hv => by rw [Env.ref_toEnv_boxHome]; rfl⟩
+
+/-- ⭐**Linkage carries over** to an environment with the same flag, home and stack whose items
+    are the old environment's (an insertion, a `◇⁰` view, a witness root, a restriction). -/
+theorem Env.linked_transfer {Γ Γ' : Ctx} {w : M.frame.W} {env : M.Env Γ w} {env' : M.Env Γ' w}
+    {hU : ModalSys.upOn = true} (hl : Γ'.linked = Γ.linked) (hh : Γ'.home = Γ.home)
+    (hs : HEq (env'.up hU) (env.up hU))
+    (hv : ∀ u A (h' : Γ' (.step u .box) = some A),
+      ∃ h : Γ (.step u .box) = some A, env' (.step u .box) A h' = env (.step u .box) A h)
+    (hL : env.Linked hU) : env'.Linked hU := by
+  intro hl' H hH d s hds
+  obtain ⟨a, ha⟩ := hL (hl ▸ hl') H (hh ▸ hH) d s (hs.symm.trans hds)
+  refine ⟨a, fun u A hu h' => ?_⟩
+  obtain ⟨h, he⟩ := hv u A h'
+  rw [he, ha u A hu h]
+
 /-! ### Soundness's hypothesis on homes, along the environment operations -/
 
 theorem Env.hup_boxPush {Γ : Ctx} {w : M.frame.W} (env : M.Env Γ w) (hnp : Γ.NoProjLast)
-    (hop : env.OpenedT) (hup : ∀ hU : ModalSys.upOn = true, Γ.HomesNPL ∧ StackOT (env.up hU))
+    (hop : env.OpenedT)
+    (hup : ∀ hU : ModalSys.upOn = true, Γ.HomesNPL ∧ StackOT (env.up hU) ∧ env.Linked hU)
     (w' : M.frame.Acc w) {c : M.frame.Back w'} :
-    ∀ hU : ModalSys.upOn = true, Γ.boxIn.HomesNPL ∧ StackOT ((env.boxPush w' c).up hU) :=
-  fun hU => ⟨Ctx.HomesNPL.boxIn hnp (hup hU).1, Env.stackOT_boxPush env hop w' hU (hup hU).2⟩
+    ∀ hU : ModalSys.upOn = true, Γ.boxIn.HomesNPL ∧ StackOT ((env.boxPush w' c).up hU) ∧
+      (env.boxPush w' c).Linked hU :=
+  fun hU => ⟨Ctx.HomesNPL.boxIn hnp (hup hU).1, Env.stackOT_boxPush env hop w' hU (hup hU).2.1,
+    env.linked_boxPush w' c hU⟩
 
 theorem Env.hup_diaPush {Γ : Ctx} {w : M.frame.W} (env : M.Env Γ w) (hnp : Γ.NoProjLast)
-    (hop : env.OpenedT) (hup : ∀ hU : ModalSys.upOn = true, Γ.HomesNPL ∧ StackOT (env.up hU))
+    (hop : env.OpenedT)
+    (hup : ∀ hU : ModalSys.upOn = true, Γ.HomesNPL ∧ StackOT (env.up hU) ∧ env.Linked hU)
     (x : VarSymb) {X : VarType} (hr : Γ.ref x = some (.VTypeDia X))
     (w' : (M.posEval (env.ref x hr)).1) {c : M.frame.Back w'.1} :
     ∀ hU : ModalSys.upOn = true, (Γ.diaIn x).HomesNPL ∧
-      StackOT ((env.diaPush x hr w' c).up hU) :=
-  fun hU => ⟨Ctx.HomesNPL.diaIn hnp (hup hU).1 x, Env.stackOT_boxPush env hop w'.1 hU (hup hU).2⟩
+      StackOT ((env.diaPush x hr w' c).up hU) ∧ (env.diaPush x hr w' c).Linked hU :=
+  fun hU => ⟨Ctx.HomesNPL.diaIn hnp (hup hU).1 x,
+    Env.stackOT_boxPush env hop w'.1 hU (hup hU).2.1, env.linked_diaPush x hr w' c hU⟩
 
-theorem Env.hup_restrict {Γ Γ' : Ctx} (h : Γ.Le Γ') (hh : Γ.home = Γ'.home) {w : M.frame.W}
-    (env : M.Env Γ' w) (hup : ∀ hU : ModalSys.upOn = true, Γ'.HomesNPL ∧ StackOT (env.up hU)) :
-    ∀ hU : ModalSys.upOn = true, Γ.HomesNPL ∧ StackOT ((env.restrict h).up hU) :=
+/-- Restricting a stack to the same homes is the stack, heterogeneously. -/
+theorem Frame.Stack.restrict_heq {σ : Signature} {F : Frame.{u, v} σ} {o o' : Option Ctx}
+    (h : match o with | none => True | some H => Ctx.HomeIncl H o') (e : o = o') {w : F.W}
+    (s : F.Stack o' w) : HEq (Frame.Stack.restrict h s) s := by
+  subst e
+  rw [Frame.Stack.restrict_self]
+
+theorem Env.linked_restrict {Γ Γ' : Ctx} (h : Γ.Le Γ') (hh : Γ.home = Γ'.home)
+    (hl : Γ.linked = Γ'.linked) {w : M.frame.W} (env : M.Env Γ' w) {hU : ModalSys.upOn = true}
+    (hL : env.Linked hU) : (env.restrict h).Linked hU :=
+  Env.linked_transfer hl hh (Frame.Stack.restrict_heq _ hh _) (fun _ _ h' => ⟨h _ _ h', rfl⟩) hL
+
+theorem Env.linked_extend {Γ : Ctx} {w : M.frame.W} (env : M.Env Γ w) (r : Root) {T : VarType}
+    (o : M.frame.Dom T w) {hU : ModalSys.upOn = true} (hL : env.Linked hU) :
+    (env.extend r o).Linked hU := by
+  refine Env.linked_transfer (env := env) rfl rfl HEq.rfl (fun u A h' => ?_) hL
+  have hne : VarSymb.step u .box ≠ .root r := fun he => by cases he
+  exact ⟨Ctx.insert_ne_some h' hne, by simp only [Env.extend, dif_neg hne]⟩
+
+theorem Env.linked_optPush {Γ : Ctx} {w : M.frame.W} (env : M.Env Γ w) {y : VarSymb}
+    {X : VarType} (hy : Γ.wit y = some X) (hd : (env.wit y X hy).Dom)
+    {hU : ModalSys.upOn = true} (hL : env.Linked hU) : (env.optPush y hy hd).Linked hU := by
+  refine Env.linked_transfer (env := env) rfl rfl HEq.rfl (fun u A h' => ?_) hL
+  have hne : VarSymb.step u .box ≠ .step y .dia := fun he => by cases he
+  exact ⟨by rwa [Ctx.optIn_ne hne] at h', dif_neg hne⟩
+
+theorem Env.linked_optPushT {Γ : Ctx} {w : M.frame.W} (env : M.Env Γ w) {y : VarSymb}
+    {X : VarType} (hy : Γ.witT y = some X) (hd : (env.witT y hy).Dom)
+    {hU : ModalSys.upOn = true} (hL : env.Linked hU) : (env.optPushT y hy hd).Linked hU := by
+  refine Env.linked_transfer (env := env) rfl rfl HEq.rfl (fun u A h' => ?_) hL
+  have hne : VarSymb.step u .box ≠ .step y .at := fun he => by cases he
+  exact ⟨by rwa [Ctx.optInT_ne hne] at h', dif_neg hne⟩
+
+theorem Env.hup_restrict {Γ Γ' : Ctx} (h : Γ.Le Γ') (hh : Γ.home = Γ'.home)
+    (hl : Γ.linked = Γ'.linked) {w : M.frame.W} (env : M.Env Γ' w)
+    (hup : ∀ hU : ModalSys.upOn = true, Γ'.HomesNPL ∧ StackOT (env.up hU) ∧ env.Linked hU) :
+    ∀ hU : ModalSys.upOn = true, Γ.HomesNPL ∧ StackOT ((env.restrict h).up hU) ∧
+      (env.restrict h).Linked hU :=
   fun hU => ⟨by unfold Ctx.HomesNPL; rw [hh]; exact (hup hU).1,
-    stackOT_restrict (h.home hU) (env.up hU) (hup hU).2⟩
+    stackOT_restrict (h.home hU) (env.up hU) (hup hU).2.1,
+    Env.linked_transfer hl hh (Frame.Stack.restrict_heq _ hh _)
+      (fun _ _ h' => ⟨h _ _ h', rfl⟩) (hup hU).2.2⟩
 
 /-- ⭐**`⇑`'s view and environment have soundness's invariants**, from the home's: under them the
     home is present. -/
 theorem Env.upView_inv {Γ : Ctx} {w : M.frame.W} (env : M.Env Γ w) (hU : ModalSys.upOn = true)
     (hh : Γ.home.isSome = true)
-    (hup : ∀ hU : ModalSys.upOn = true, Γ.HomesNPL ∧ StackOT (env.up hU)) :
+    (hup : ∀ hU : ModalSys.upOn = true, Γ.HomesNPL ∧ StackOT (env.up hU) ∧ env.Linked hU) :
     ∃ P, env.upView hU = some P ∧ Γ.up.NoProjLast ∧ P.2.OpenedT ∧
-      ∀ hU' : ModalSys.upOn = true, Γ.up.HomesNPL ∧ StackOT (P.2.up hU') := by
+      ∀ hU' : ModalSys.upOn = true, Γ.up.HomesNPL ∧ StackOT (P.2.up hU') ∧ P.2.Linked hU' := by
   rcases Γ with ⟨ty, wit, wd, ac, _ | H⟩
   · cases hh
-  obtain ⟨hNPL, hS⟩ := hup hU
+  obtain ⟨hNPL, hS, -⟩ := hup hU
   obtain ⟨hnpH, hhH⟩ := Ctx.homeNPL_iff.mp hNPL
   obtain ⟨d, r, e, ⟨hot, -⟩, hrest⟩ := stackOT_top (env.up hU) hS
   refine ⟨⟨d.w₀, env.upEnvOf d r⟩, ?_, Ctx.noProjLast_upFrom hnpH, Env.upEnvOf_openedT env _ _ hot,
-    fun _ => ⟨hhH, hrest⟩⟩
+    fun hU' => ⟨hhH, hrest, Env.linked_of_not _ rfl hU'⟩⟩
   change env.upPair (env.up hU) = _
   rw [e, Env.upPair_push]
 
@@ -171,10 +308,10 @@ theorem Env.upView_inv {Γ : Ctx} {w : M.frame.W} (env : M.Env Γ w) (hU : Modal
 
 theorem stackGenC_of_stackOTC : (H : Ctx) → {w : M.frame.W} → (s : M.frame.StackC H w) →
     StackOTC H s → StackGenC H s
-  | ⟨_, _, _, _, none⟩, _, none, h => h.elim
-  | ⟨_, _, _, _, none⟩, _, some _, h => h.2
-  | ⟨_, _, _, _, some _⟩, _, none, h => h.elim
-  | ⟨_, _, _, _, some H₀⟩, _, some P, h => ⟨h.1.2, stackGenC_of_stackOTC H₀ P.2 h.2⟩
+  | ⟨_, _, _, _, none, _⟩, _, none, h => h.elim
+  | ⟨_, _, _, _, none, _⟩, _, some _, h => h.2
+  | ⟨_, _, _, _, some _, _⟩, _, none, h => h.elim
+  | ⟨_, _, _, _, some H₀, _⟩, _, some P, h => ⟨h.1.2, stackGenC_of_stackOTC H₀ P.2 h.2⟩
 termination_by structural H => H
 
 /-- A sound stack is genuine. -/
@@ -219,13 +356,13 @@ theorem substData_ren {G : Ctx} {w : M.frame.W} (θ : Subst σ G) (hty : ∀ v, 
 theorem SubstStack.id_some {σ : Signature} (G : Ctx) :
     SubstStack.id σ (some G) =
       SubstStack.push (some (SubstLevel.id σ G)) (SubstStack.id σ G.home) := by
-  rcases G with ⟨_, _, _, _, _ | _⟩ <;> rfl
+  rcases G with ⟨_, _, _, _, _ | _, _⟩ <;> rfl
 
 /-- ⭐**The identity's homes leave a stack as it is**, where the homes declare no projection
     last. -/
 theorem substStackC_id : (G : Ctx) → G.HomeNPL → {w : M.frame.W} →
     (s : M.frame.Stack (some G) w) → substStackC G (SubstStack.id σ (some G)) s = s
-  | ⟨ty, wit, wd, ac, none⟩, h, _, s => by
+  | ⟨ty, wit, wd, ac, none, lk⟩, h, _, s => by
       have key := Frame.Stack.eq_of_view s
       rcases hv : s.view with _ | ⟨d, r⟩
       · rw [hv] at key
@@ -238,7 +375,7 @@ theorem substStackC_id : (G : Ctx) → G.HomeNPL → {w : M.frame.W} →
           substStackC_push _ _ _ d r ⟨⟨Subst.ok_idRen.ty, Subst.ok_idRen.wit⟩, h⟩]
         exact Frame.Stack.push_congr
           (substData_ren _ (fun _ => rfl) (fun _ => rfl) _ _ d r) HEq.rfl
-  | ⟨ty, wit, wd, ac, some G₀⟩, h, _, s => by
+  | ⟨ty, wit, wd, ac, some G₀, lk⟩, h, _, s => by
       have key := Frame.Stack.eq_of_view s
       rcases hv : s.view with _ | ⟨d, r⟩
       · rw [hv] at key

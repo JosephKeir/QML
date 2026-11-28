@@ -68,8 +68,8 @@ theorem noProjLast_upFrom {Γ H : Ctx} (hH : H.NoProjLast) : (Γ.upFrom H).NoPro
 
 /-- ⭐**A home and every home above it declare no projection last**, level by level. -/
 def HomeNPL : Ctx → Prop
-  | ⟨ty, wit, wd, ac, none⟩ => NoProjLast ⟨ty, wit, wd, ac, none⟩
-  | ⟨ty, wit, wd, ac, some H⟩ => NoProjLast ⟨ty, wit, wd, ac, some H⟩ ∧ HomeNPL H
+  | ⟨ty, wit, wd, ac, none, lk⟩ => NoProjLast ⟨ty, wit, wd, ac, none, lk⟩
+  | ⟨ty, wit, wd, ac, some H, lk⟩ => NoProjLast ⟨ty, wit, wd, ac, some H, lk⟩ ∧ HomeNPL H
 termination_by structural H => H
 
 /-- ⭐**Every home above `Γ` declares no projection last.** -/
@@ -80,7 +80,7 @@ def HomesNPL (Γ : Ctx) : Prop :=
 
 omit [ModalSys] in
 theorem homeNPL_iff {Γ : Ctx} : Γ.HomeNPL ↔ Γ.NoProjLast ∧ Γ.HomesNPL := by
-  rcases Γ with ⟨_, _, _, _, _ | _⟩
+  rcases Γ with ⟨_, _, _, _, _ | _, _⟩
   · simp [HomeNPL, HomesNPL]
   · exact Iff.rfl
 
@@ -508,11 +508,11 @@ end Back
 
 /-- ⭐**Every present home on a stack above `H` is genuine** (an absent one asks nothing). -/
 def StackGenC : (H : Ctx) → {w : M.frame.W} → M.frame.StackC H w → Prop
-  | ⟨_, _, _, _, none⟩, _, s =>
+  | ⟨_, _, _, _, none, _⟩, _, s =>
       match s with
       | none => True
       | some P => HomeGenuine P.1
-  | ⟨_, _, _, _, some H⟩, _, s =>
+  | ⟨_, _, _, _, some H, _⟩, _, s =>
       match s with
       | none => True
       | some P => HomeGenuine P.1 ∧ StackGenC H P.2
@@ -527,7 +527,7 @@ def StackGen : {o : Option Ctx} → {w : M.frame.W} → M.frame.Stack o w → Pr
 theorem stackGen_push {H : Ctx} {w : M.frame.W} (d : M.frame.HomeData H w)
     (s : M.frame.Stack H.home d.w₀) :
     StackGen (Frame.Stack.push d s) ↔ HomeGenuine d ∧ StackGen s := by
-  rcases H with ⟨_, _, _, _, _ | _⟩
+  rcases H with ⟨_, _, _, _, _ | _, _⟩
   · exact ⟨fun h => ⟨h, trivial⟩, fun h => h.1⟩
   · exact Iff.rfl
 

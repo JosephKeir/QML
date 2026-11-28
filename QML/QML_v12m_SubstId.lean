@@ -102,11 +102,11 @@ theorem coh_idS : Coh id Δ (idS σ Δ) :=
 /-- The identity entering `□` has the identity's homes there. -/
 theorem box_idS_home (hU : ModalSys.upOn = true) :
     ((idS σ Δ).box).home hU = (idS σ Δ.boxIn).home hU := by
-  rcases Δ with ⟨_, _, _, _, _ | _⟩ <;> rfl
+  rcases Δ with ⟨_, _, _, _, _ | _, _⟩ <;> rfl
 
 theorem dia_idS_home (x : VarSymb) (hU : ModalSys.upOn = true) :
     ((idS σ Δ).dia x x).home hU = (idS σ (Δ.diaIn x)).home hU := by
-  rcases Δ with ⟨_, _, _, _, _ | _⟩ <;> rfl
+  rcases Δ with ⟨_, _, _, _, _ | _, _⟩ <;> rfl
 
 theorem sim_box_idS : Sim Δ.boxIn (idS σ Δ).box (idS σ Δ.boxIn) := by
   refine sim_of ?_ fun _ y X _ => by
@@ -373,9 +373,9 @@ theorem WFF.subst_id {σ : Signature} : {Δ : Ctx} → {d : ℕ} → (hθ : Subs
       exact WFF.subst_id (_hTF := hTF) Subst.ok_idS Subst.coh_idS (hΔ.optIn y) _
   | Δ, _, _, _, hΔ, .up hU hh φ, hTF => by
       have hl : ((Subst.idS σ Δ).home hU).topD = some (SubstLevel.id σ Δ.homeD) := by
-        rcases Δ with ⟨_, _, _, _, _ | H⟩
+        rcases Δ with ⟨_, _, _, _, _ | H, _⟩
         · cases hh
-        · rcases H with ⟨_, _, _, _, _ | _⟩ <;> rfl
+        · rcases H with ⟨_, _, _, _, _ | _, _⟩ <;> rfl
       have hlo : Subst.Ok Δ.homeD (SubstLevel.id σ Δ.homeD).toSubstA :=
         ⟨Subst.ok_idS.1, Subst.ok_idS.2⟩
       have hlc : Subst.CohL id Δ.homeD (SubstLevel.id σ Δ.homeD).toSubstA :=
@@ -407,9 +407,9 @@ theorem WFF.subst_id {σ : Signature} : {Δ : Ctx} → {d : ℕ} → (hθ : Subs
                 obtain rfl := VarSymb.eq_upShift_of_upUnshift hu
                 rw [Subst.up_wit_shift_of _ Δ hU (hTF hU).2 _ _ hlo hlc hO hy]
                 exact .refl _
-      · rcases Δ with ⟨_, _, _, _, _ | H⟩
+      · rcases Δ with ⟨_, _, _, _, _ | H, _⟩
         · cases hh
-        · rcases H with ⟨_, _, _, _, _ | _⟩ <;> rfl
+        · rcases H with ⟨_, _, _, _, _ | _, _⟩ <;> rfl
   | Δ, _, _, _, hΔ, .optx hO .ident y _ φ, hTF => by
       refine congrArg (WFF.optx hO .ident y _) ?_
       refine (WFF.subst_congr _ (Subst.idS σ (Δ.optInT y)) _ Subst.ok_idS _ Subst.coh_idS

@@ -833,6 +833,12 @@ structure Ctx where
   /-- `⇑`: the context this view was entered from (docs §12.52, §12.65): `boxIn` and `diaIn` set
       it, every other operation copies it.  A context written as a function has none. -/
   home : Option Ctx := none
+  /-- ⭐**Linked** (docs §12.70 19 (a), §12.75): this view's items are its home's objects read
+      along the arrow in.  `boxIn` and `diaIn` set it, `upFrom` clears it (`⇑`'s view renames the
+      home's addresses, so it claims nothing), every other operation copies it.  `false` claims
+      nothing and is always safe; only U2′ and (Loop) read it.  Superseded by the layer redesign
+      (items derived), `docs/v12-cleanup.md`. -/
+  linked : Bool := false
 
 instance : CoeFun Ctx (fun _ => VarSymb → Option VarType) := ⟨Ctx.ty⟩
 
@@ -849,6 +855,7 @@ namespace Ctx
 def insert (Γ : Ctx) (r : Root) (T : VarType) : Ctx where
   ty := fun v => if v = .root r then some T else if v.atBelow r then none else Γ v
   home := Γ.home
+  linked := Γ.linked
   wit := Γ.wit
   wit_dia y X h := by
     simp only [if_neg (show VarSymb.step y .dia ≠ .root r from fun he => by cases he),
@@ -950,7 +957,7 @@ theorem insert_ne_rt {Γ : Ctx} {r : Root} {T : VarType} {v : VarSymb} (h : v.rt
     witnesses (`⇑`, docs §12.65). -/
 def HomeIncl : Ctx → Option Ctx → Prop
   | _, none => False
-  | ⟨ty, wit, _, _, home⟩, some H' =>
+  | ⟨ty, wit, _, _, home, _⟩, some H' =>
       (∀ v T, ty v = some T → H' v = some T) ∧ (∀ y X, wit y = some X → H'.wit y = some X) ∧
         match home with
         | none => True
@@ -966,8 +973,8 @@ def HomeRel (Γ Γ' : Ctx) : Prop :=
   | some H => HomeIncl H Γ'.home
 
 theorem HomeIncl.refl : ∀ H : Ctx, HomeIncl H (some H)
-  | ⟨_, _, _, _, none⟩ => ⟨fun _ _ h => h, fun _ _ h => h, trivial⟩
-  | ⟨_, _, _, _, some H₂⟩ => ⟨fun _ _ h => h, fun _ _ h => h, HomeIncl.refl H₂⟩
+  | ⟨_, _, _, _, none, _⟩ => ⟨fun _ _ h => h, fun _ _ h => h, trivial⟩
+  | ⟨_, _, _, _, some H₂, _⟩ => ⟨fun _ _ h => h, fun _ _ h => h, HomeIncl.refl H₂⟩
 
 theorem HomeRel.refl (Γ : Ctx) : HomeRel Γ Γ := by
   unfold HomeRel
@@ -1383,6 +1390,7 @@ def boxIn (Γ : Ctx) : Ctx where
         else none
     | _ => none
   home := some Γ
+  linked := true
   wit := Γ.boxWit
   wit_dia _ _ _ := .inl rfl
 
@@ -1406,6 +1414,7 @@ def diaIn (Γ : Ctx) (x : VarSymb) : Ctx where
         else none
     | v => Γ.boxIn v
   home := some Γ
+  linked := true
   wit := Γ.boxIn.wit
   wit_dia y X h := by
     by_cases hyx : y = x
@@ -1877,6 +1886,7 @@ def optIn (Γ : Ctx) (y : VarSymb) : Ctx where
       | none => Γ v
     else Γ v
   home := Γ.home
+  linked := Γ.linked
   wit := Γ.wit
   at_coh z T h := by
     rw [if_neg (show VarSymb.step z .at ≠ .step y .dia from fun he => by cases he)] at h
@@ -2130,6 +2140,7 @@ theorem optInT_ty_le (Γ : Ctx) (y v : VarSymb) {U : VarType} (hv : Γ v = some 
 def optInT (Γ : Ctx) (y : VarSymb) : Ctx where
   ty := Γ.optInTTy y
   home := Γ.home
+  linked := Γ.linked
   wit := Γ.wit
   wit_dia y' X h := by
     unfold optInTTy

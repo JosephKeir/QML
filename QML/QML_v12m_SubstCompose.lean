@@ -42,10 +42,10 @@ def SubstLevel.mono {σ : Signature} {H H' : Ctx} (l : SubstLevel σ H) (h : H.L
 def SubstStack.monoC {σ : Signature} : (H : Ctx) → {o' : Option Ctx} → Ctx.HomeIncl H o' →
     SubstStack σ (some H) → SubstStack σ o'
   | _, none, _, _ => PUnit.unit
-  | ⟨_, _, _, _, none⟩, some H', hi, st =>
+  | ⟨_, _, _, _, none, _⟩, some H', hi, st =>
       SubstStack.push (st.top.map fun l => l.mono (Ctx.HomeIncl.le hi))
         (SubstStack.absent σ H'.home)
-  | ⟨_, _, _, _, some H₂⟩, some _, hi, st =>
+  | ⟨_, _, _, _, some H₂, _⟩, some _, hi, st =>
       SubstStack.push (st.top.map fun l => l.mono (Ctx.HomeIncl.le hi))
         (SubstStack.monoC H₂ (Ctx.HomeIncl.some_iff.mp hi).2.2 st.rest)
 termination_by structural H => H
@@ -116,8 +116,8 @@ theorem cohL_mono {ι : VarSymb → VarSymb} {Γ : Ctx} {θ : Subst σ Δ} (hc :
 theorem homesFitC_monoC : (G H : Ctx) → {o' : Option Ctx} → (hi : Ctx.HomeIncl H o') →
     (st : SubstStack σ (some H)) → HomesFitC G (some H) st →
       HomesFitC G o' (SubstStack.monoC H hi st)
-  | G, _, none, _, _, _ => by rcases G with ⟨_, _, _, _, _ | _⟩ <;> trivial
-  | ⟨_, _, _, _, none⟩, ⟨_, _, _, _, oH⟩, some H', hi, st, hf => by
+  | G, _, none, _, _, _ => by rcases G with ⟨_, _, _, _, _ | _, _⟩ <;> trivial
+  | ⟨_, _, _, _, none, _⟩, ⟨_, _, _, _, oH, _⟩, some H', hi, st, hf => by
       rcases oH with _ | H₂
       all_goals
         revert hf
@@ -132,7 +132,7 @@ theorem homesFitC_monoC : (G H : Ctx) → {o' : Option Ctx} → (hi : Ctx.HomeIn
               (ok_mono ho (Ctx.HomeIncl.le hi)).wit⟩,
               CohL.congr (θ := (st.toSubst l).mono (Ctx.HomeIncl.le hi)) rfl rfl
                 (cohL_mono hc (Ctx.HomeIncl.le hi))⟩
-  | ⟨_, _, _, _, some G₀⟩, ⟨_, _, _, _, none⟩, some H', hi, st, hf => by
+  | ⟨_, _, _, _, some G₀, _⟩, ⟨_, _, _, _, none, _⟩, some H', hi, st, hf => by
       revert hf
       simp only [HomesFitC, SubstStack.monoC, SubstStack.top_push, SubstStack.rest_push]
       generalize st.top = t
@@ -145,7 +145,7 @@ theorem homesFitC_monoC : (G H : Ctx) → {o' : Option Ctx} → (hi : Ctx.HomeIn
             (ok_mono ho (Ctx.HomeIncl.le hi)).wit⟩,
             CohL.congr (θ := (st.toSubst l).mono (Ctx.HomeIncl.le hi)) rfl rfl
               (cohL_mono hc (Ctx.HomeIncl.le hi))⟩, homesFitC_absent G₀ _⟩
-  | ⟨_, _, _, _, some G₀⟩, ⟨_, _, _, _, some H₂⟩, some H', hi, st, hf => by
+  | ⟨_, _, _, _, some G₀, _⟩, ⟨_, _, _, _, some H₂, _⟩, some H', hi, st, hf => by
       revert hf
       simp only [HomesFitC, SubstStack.monoC, SubstStack.top_push, SubstStack.rest_push]
       generalize st.top = t
@@ -214,12 +214,12 @@ theorem sim_box_mono {Γ : Ctx} (θ : Subst σ Δ) (h : Δ.Le Δ') :
     above it weakened alike. -/
 theorem box_mono_home (θ : Subst σ Δ) (h : Δ.Le Δ') (hU : ModalSys.upOn = true) :
     (θ.box.mono h.boxIn).home hU = ((θ.mono h).box).home hU := by
-  rcases Δ with ⟨_, _, _, _, _ | _⟩ <;> rfl
+  rcases Δ with ⟨_, _, _, _, _ | _, _⟩ <;> rfl
 
 theorem dia_mono_home (θ : Subst σ Δ) (h : Δ.Le Δ') (x ιx : VarSymb)
     (hU : ModalSys.upOn = true) :
     ((θ.dia x ιx).mono (h.diaIn ιx)).home hU = ((θ.mono h).dia x ιx).home hU := by
-  rcases Δ with ⟨_, _, _, _, _ | _⟩ <;> rfl
+  rcases Δ with ⟨_, _, _, _, _ | _, _⟩ <;> rfl
 
 theorem sim_dia_mono {Γ : Ctx} (θ : Subst σ Δ) (h : Δ.Le Δ') (x ιx : VarSymb) :
     Sim (Γ.diaIn x) ((θ.dia x ιx).mono (h.diaIn ιx)) ((θ.mono h).dia x ιx) := by
@@ -744,10 +744,10 @@ theorem SubstStack.monoO_restD : ∀ (o : Option Ctx) {o' : Option Ctx}
     (st : SubstStack σ o),
     SubstStack.monoO (o.getD Ctx.empty).home hi' st.restD = (SubstStack.monoO o hi st).restD
   | none, none, _, _, _ => rfl
-  | none, some H', _, _, _ => by rcases H' with ⟨_, _, _, _, _ | _⟩ <;> rfl
+  | none, some H', _, _, _ => by rcases H' with ⟨_, _, _, _, _ | _, _⟩ <;> rfl
   | some _, none, hi, _, _ => (Ctx.HomeIncl.none_false _ hi).elim
   | some H, some H', _, _, _ => by
-      rcases H with ⟨_, _, _, _, _ | _⟩ <;> rcases H' with ⟨_, _, _, _, _ | _⟩ <;> rfl
+      rcases H with ⟨_, _, _, _, _ | _, _⟩ <;> rcases H' with ⟨_, _, _, _, _ | _, _⟩ <;> rfl
 
 namespace Subst
 
@@ -755,34 +755,34 @@ namespace Subst
 theorem mono_topD (θ : Subst σ Δ) (h : Δ.Le Δ') (hU : ModalSys.upOn = true)
     {l : SubstLevel σ Δ.homeD} (hl : (θ.home hU).topD = some l) :
     ∃ hle : Δ.homeD.Le Δ'.homeD, ((θ.mono h).home hU).topD = some (l.mono hle) := by
-  rcases Δ with ⟨_, _, _, _, _ | H⟩
+  rcases Δ with ⟨_, _, _, _, _ | H, _⟩
   · cases hl
   obtain ⟨H', hH', hi⟩ := h.home_some hU rfl
-  rcases Δ' with ⟨_, _, _, _, _ | H''⟩
+  rcases Δ' with ⟨_, _, _, _, _ | H'', _⟩
   · cases hH'
   cases hH'
   refine ⟨Ctx.HomeIncl.le hi, ?_⟩
   change ((θ.home hU).top) = some l at hl
-  rcases H with ⟨_, _, _, _, _ | _⟩ <;> rcases H' with ⟨_, _, _, _, _ | _⟩ <;>
+  rcases H with ⟨_, _, _, _, _ | _, _⟩ <;> rcases H' with ⟨_, _, _, _, _ | _, _⟩ <;>
     exact (congrArg (Option.map _) hl).trans rfl
 
 theorem mono_topD_none (θ : Subst σ Δ) (h : Δ.Le Δ') (hU : ModalSys.upOn = true)
     (hl : (θ.home hU).topD = none) : ((θ.mono h).home hU).topD = none := by
-  rcases Δ with ⟨_, _, _, _, _ | H⟩ <;> rcases Δ' with ⟨_, _, _, _, _ | H'⟩
+  rcases Δ with ⟨_, _, _, _, _ | H, _⟩ <;> rcases Δ' with ⟨_, _, _, _, _ | H', _⟩
   · rfl
   · change (SubstStack.absent σ (some H')).top = none
-    rcases H' with ⟨_, _, _, _, _ | _⟩ <;> rfl
+    rcases H' with ⟨_, _, _, _, _ | _, _⟩ <;> rfl
   · obtain ⟨_, hH', _⟩ := h.home_some hU rfl
     cases hH'
   · change (θ.home hU).top = none at hl
-    rcases H with ⟨_, _, _, _, _ | _⟩ <;> rcases H' with ⟨_, _, _, _, _ | _⟩ <;>
+    rcases H with ⟨_, _, _, _, _ | _, _⟩ <;> rcases H' with ⟨_, _, _, _, _ | _, _⟩ <;>
       exact (congrArg (Option.map _) hl).trans rfl
 
 /-- A home level's coherence at its own level is coherence: its homes are absent, which fit. -/
 theorem cohL_toCoh {G H : Ctx} {l : SubstLevel σ H} {ι' : VarSymb → VarSymb}
     (h : CohL ι' G l.toSubstA) : Coh ι' G l.toSubstA :=
   ⟨h, fun _ => by
-    rcases G with ⟨_, _, _, _, _ | G₀⟩
+    rcases G with ⟨_, _, _, _, _ | G₀, _⟩
     · trivial
     · exact homesFitC_absent G₀ _⟩
 

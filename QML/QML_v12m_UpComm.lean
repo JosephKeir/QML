@@ -22,10 +22,10 @@ variable {σ : Signature}
 theorem compStackC_absent_left : (G : Ctx) → {o : Option Ctx} → (st₂ : SubstStack σ o) →
     compStackC G (SubstStack.absent σ (some G)) st₂ = SubstStack.absent σ o
   | _, none, _ => rfl
-  | ⟨_, _, _, _, none⟩, some H, _ => by rcases H with ⟨_, _, _, _, _ | _⟩ <;> rfl
-  | ⟨_, _, _, _, some G₀⟩, some H, st₂ => by
+  | ⟨_, _, _, _, none, _⟩, some H, _ => by rcases H with ⟨_, _, _, _, _ | _, _⟩ <;> rfl
+  | ⟨_, _, _, _, some G₀, _⟩, some H, st₂ => by
       have ih := compStackC_absent_left G₀ (SubstStack.rest st₂)
-      rcases H with ⟨_, _, _, _, _ | _⟩ <;> exact congrArg (SubstStack.push none) ih
+      rcases H with ⟨_, _, _, _, _ | _, _⟩ <;> exact congrArg (SubstStack.push none) ih
 termination_by structural G => G
 
 theorem compStack_absent_left : (o₁ : Option Ctx) → {o₂ : Option Ctx} →
@@ -36,12 +36,12 @@ theorem compStack_absent_left : (o₁ : Option Ctx) → {o₂ : Option Ctx} →
 theorem compStackC_absent_right : (G : Ctx) → {o : Option Ctx} → (st₁ : SubstStack σ (some G)) →
     compStackC G st₁ (SubstStack.absent σ o) = SubstStack.absent σ o
   | _, none, _ => rfl
-  | ⟨_, _, _, _, none⟩, some H, st₁ => by
-      rcases H with ⟨_, _, _, _, _ | _⟩ <;>
+  | ⟨_, _, _, _, none, _⟩, some H, st₁ => by
+      rcases H with ⟨_, _, _, _, _ | _, _⟩ <;>
         exact congrArg (fun a => SubstStack.push a _) (compO_none_right _)
-  | ⟨_, _, _, _, some G₀⟩, some H, st₁ => by
+  | ⟨_, _, _, _, some G₀, _⟩, some H, st₁ => by
       have ih := compStackC_absent_right G₀ (SubstStack.rest st₁) (o := H.home)
-      rcases H with ⟨_, _, _, _, _ | _⟩ <;>
+      rcases H with ⟨_, _, _, _, _ | _, _⟩ <;>
         exact (congrArg (fun a => SubstStack.push a _) (compO_none_right _)).trans
           (congrArg (SubstStack.push none) ih)
 termination_by structural G => G
@@ -282,7 +282,7 @@ theorem HomesFitC.top {G H : Ctx} {st : SubstStack σ (some H)} (hf : HomesFitC 
       (match G.home with
         | none => True
         | some G₀ => HomesFitC G₀ H.home st.rest ∧ PresentC G₀ st.rest) := by
-  rcases G with ⟨_, _, _, _, _ | G₀⟩
+  rcases G with ⟨_, _, _, _, _ | G₀, _⟩
   · obtain ⟨l, hl⟩ := Option.isSome_iff_exists.mp (show st.top.isSome = true from hp)
     change (match st.top with
       | none => True
@@ -311,8 +311,8 @@ theorem simLv_id_left {G H : Ctx} (l : SubstLevel σ H)
     themselves, level by level up to the first absent one. -/
 theorem simHomesC_id_left : (G : Ctx) → {o : Option Ctx} → (st : SubstStack σ o) →
     HomesFitC G o st → SimHomesC G st (compStack (some G) (SubstStack.id σ (some G)) st)
-  | G, none, _, _ => by rcases G with ⟨_, _, _, _, _ | _⟩ <;> trivial
-  | ⟨_, _, _, _, none⟩, some H, st, hf => by
+  | G, none, _, _ => by rcases G with ⟨_, _, _, _, _ | _, _⟩ <;> trivial
+  | ⟨_, _, _, _, none, _⟩, some H, st, hf => by
       revert hf
       simp only [HomesFitC, SimHomesC, compStack, compStackC, SubstStack.top_push]
       generalize st.top = t
@@ -321,7 +321,7 @@ theorem simHomesC_id_left : (G : Ctx) → {o : Option Ctx} → (st : SubstStack 
       | some l =>
           rintro ⟨ι', ho, hc⟩
           exact simLv_id_left l ⟨ι', ⟨ho.ty, ho.wit⟩, CohL.congr (θ := st.toSubst l) rfl rfl hc⟩
-  | ⟨_, _, _, _, some G₀⟩, some H, st, hf => by
+  | ⟨_, _, _, _, some G₀, _⟩, some H, st, hf => by
       have hr := simHomesC_id_left G₀ (o := H.home) st.rest
       revert hf
       simp only [HomesFitC, SimHomesC, compStack, compStackC, SubstStack.top_push,
@@ -372,13 +372,13 @@ theorem SimLv.restrict {G G' H : Ctx} (hle : G.Le G') :
 /-- ⭐**Agreeing homes agree over included homes.** -/
 theorem simHomesC_restrict : (G G' : Ctx) → Ctx.HomeIncl G (some G') → {o : Option Ctx} →
     (st st' : SubstStack σ o) → SimHomesC G' st st' → SimHomesC G st st'
-  | G, _, _, none, _, _, _ => by rcases G with ⟨_, _, _, _, _ | _⟩ <;> trivial
-  | ⟨_, _, _, _, none⟩, ⟨_, _, _, _, none⟩, hg, some _, _, _, h => SimLv.restrict hg.toLe h
-  | ⟨_, _, _, _, none⟩, ⟨_, _, _, _, some _⟩, hg, some _, _, _, h =>
+  | G, _, _, none, _, _, _ => by rcases G with ⟨_, _, _, _, _ | _, _⟩ <;> trivial
+  | ⟨_, _, _, _, none, _⟩, ⟨_, _, _, _, none, _⟩, hg, some _, _, _, h => SimLv.restrict hg.toLe h
+  | ⟨_, _, _, _, none, _⟩, ⟨_, _, _, _, some _, _⟩, hg, some _, _, _, h =>
       SimLv.restrict hg.toLe h.1
-  | ⟨_, _, _, _, some _⟩, ⟨_, _, _, _, none⟩, hg, some _, _, _, _ =>
+  | ⟨_, _, _, _, some _, _⟩, ⟨_, _, _, _, none, _⟩, hg, some _, _, _, _ =>
       (Ctx.HomeIncl.none_false _ (Ctx.HomeIncl.some_iff.mp hg).2.2).elim
-  | ⟨_, _, _, _, some G₀⟩, ⟨_, _, _, _, some G₀'⟩, hg, some _, st, st', h =>
+  | ⟨_, _, _, _, some G₀, _⟩, ⟨_, _, _, _, some G₀', _⟩, hg, some _, st, st', h =>
       ⟨SimLv.restrict hg.toLe h.1, fun hs => simHomesC_restrict G₀ G₀'
         (Ctx.HomeIncl.some_iff.mp hg).2.2 st.rest st'.rest (h.2 hs)⟩
 termination_by structural G => G
@@ -399,7 +399,7 @@ theorem simHomes_comp_idL_le {Γ Δ₁ Δ₂ : Ctx} {θ₁ : Subst σ Δ₁} {θ
   rw [e₃ hU, e₁ hU]
   unfold Ctx.HomeRel at hr'
   revert hr' hf'
-  rcases Δ₁ with ⟨_, _, _, _, _ | G'⟩
+  rcases Δ₁ with ⟨_, _, _, _, _ | G', _⟩
   · cases Γ.home with
     | none => intro _ _; trivial
     | some G => intro hr' _; exact (Ctx.HomeIncl.none_false _ hr').elim
@@ -412,14 +412,14 @@ theorem simHomes_comp_idL_le {Γ Δ₁ Δ₂ : Ctx} {θ₁ : Subst σ Δ₁} {θ
 theorem simHomesC_mono_id : (G H : Ctx) → {o' : Option Ctx} → (hi : Ctx.HomeIncl H o') →
     Ctx.HomeIncl G (some H) →
     SimHomesC G (SubstStack.monoC H hi (SubstStack.id σ (some H))) (SubstStack.id σ o')
-  | G, _, none, _, _ => by rcases G with ⟨_, _, _, _, _ | _⟩ <;> trivial
-  | ⟨_, _, _, _, none⟩, ⟨_, _, _, _, hH⟩, some ⟨_, _, _, _, hH'⟩, _, _ => by
+  | G, _, none, _, _ => by rcases G with ⟨_, _, _, _, _ | _, _⟩ <;> trivial
+  | ⟨_, _, _, _, none, _⟩, ⟨_, _, _, _, hH, _⟩, some ⟨_, _, _, _, hH', _⟩, _, _ => by
       rcases hH with _ | _ <;> rcases hH' with _ | _ <;> exact simLv_refl _
-  | ⟨_, _, _, _, some _⟩, ⟨_, _, _, _, none⟩, some _, _, hg =>
+  | ⟨_, _, _, _, some _, _⟩, ⟨_, _, _, _, none, _⟩, some _, _, hg =>
       (Ctx.HomeIncl.none_false _ (Ctx.HomeIncl.some_iff.mp hg).2.2).elim
-  | ⟨_, _, _, _, some _⟩, ⟨_, _, _, _, some _⟩, some ⟨_, _, _, _, none⟩, hi, _ =>
+  | ⟨_, _, _, _, some _, _⟩, ⟨_, _, _, _, some _, _⟩, some ⟨_, _, _, _, none, _⟩, hi, _ =>
       (Ctx.HomeIncl.none_false _ (Ctx.HomeIncl.some_iff.mp hi).2.2).elim
-  | ⟨_, _, _, _, some G₀⟩, ⟨_, _, _, _, some H₀⟩, some ⟨_, _, _, _, some _⟩, hi, hg =>
+  | ⟨_, _, _, _, some G₀, _⟩, ⟨_, _, _, _, some H₀, _⟩, some ⟨_, _, _, _, some _, _⟩, hi, hg =>
       ⟨simLv_refl _, fun _ => simHomesC_mono_id G₀ H₀ (Ctx.HomeIncl.some_iff.mp hi).2.2
         (Ctx.HomeIncl.some_iff.mp hg).2.2⟩
 termination_by structural G => G
@@ -438,7 +438,7 @@ theorem SimHomes.mono_id {Γ Δ Δ' : Ctx} {θ : Subst σ Δ} {θ' : Subst σ Δ
   generalize h.home hU = hi
   unfold Ctx.HomeRel at hr'
   revert hi hr'
-  rcases Δ with ⟨_, _, _, _, _ | H⟩
+  rcases Δ with ⟨_, _, _, _, _ | H, _⟩
   · cases Γ.home with
     | none => intro _ _; trivial
     | some G => intro hr' _; exact (Ctx.HomeIncl.none_false _ hr').elim
@@ -535,7 +535,7 @@ theorem WFF.subst_homeShift {Γ Γ' : Ctx} (θ : Subst σ Γ') {ι : VarSymb →
     _ Subst.ok_homeShift Subst.coh_homeShift hok hcoh hP hPc h₁ h₂ h₄
     (Subst.sim_of (fun _ _ _ _ => .refl _) (fun _ _ _ _ => .refl _)) φ
     (_hsh := fun hU' => by
-      rcases Γ with ⟨_, _, _, _, _ | G⟩
+      rcases Γ with ⟨_, _, _, _, _ | G, _⟩
       · trivial
       · change Subst.SimHomesC G (θ.home hU') (Subst.compStack (some G) (SubstStack.id σ (some G))
           ((SubstStack.push (some ⟨θ.ty, θ.wit⟩) (θ.home hU')).rest))
@@ -557,7 +557,7 @@ theorem WFF.subst_homeShift {Γ Γ' : Ctx} (θ : Subst σ Γ') {ι : VarSymb →
           WitE.comp_homeShift hO (hθ.wit hO y X hy)]
         exact .refl _)) φ
     (_hsh := fun hU' => by
-      rcases Γ with ⟨_, _, _, _, _ | G⟩
+      rcases Γ with ⟨_, _, _, _, _ | G, _⟩
       · trivial
       · exact Subst.simHomesC_id_right G _ (hc.home hU'))
   exact e₁.trans e₂.symm

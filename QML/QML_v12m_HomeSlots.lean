@@ -28,14 +28,14 @@ omit [ModalSys] in
     `⇑`'s view has none from `d` either (`SlotsFrom.up`).  What `WFF.subst` carries alongside
     `SlotsFrom` while `⇑` is in force. -/
 def HomeSlots : Ctx → ℕ → Prop
-  | ⟨_, _, _, _, none⟩, _ => True
-  | ⟨_, _, _, _, some H⟩, d => H.SlotsFrom d ∧ HomeSlots H d
+  | ⟨_, _, _, _, none, _⟩, _ => True
+  | ⟨_, _, _, _, some H, _⟩, d => H.SlotsFrom d ∧ HomeSlots H d
 termination_by structural Γ => Γ
 
 omit [ModalSys] in
 theorem HomeSlots.of_home {Γ H : Ctx} {d : ℕ} (h : Γ.HomeSlots d) (hH : Γ.home = some H) :
     H.SlotsFrom d ∧ H.HomeSlots d := by
-  rcases Γ with ⟨_, _, _, _, _ | H'⟩
+  rcases Γ with ⟨_, _, _, _, _ | H', _⟩
   · cases hH
   · cases hH
     exact h
@@ -43,7 +43,7 @@ theorem HomeSlots.of_home {Γ H : Ctx} {d : ℕ} (h : Γ.HomeSlots d) (hH : Γ.h
 omit [ModalSys] in
 theorem HomeSlots.mk {Γ : Ctx} {d : ℕ}
     (h : ∀ H, Γ.home = some H → H.SlotsFrom d ∧ H.HomeSlots d) : Γ.HomeSlots d := by
-  rcases Γ with ⟨_, _, _, _, _ | H'⟩
+  rcases Γ with ⟨_, _, _, _, _ | H', _⟩
   · trivial
   · exact h H' rfl
 
@@ -54,8 +54,8 @@ theorem SlotsFrom.mono' {Γ : Ctx} {d e : ℕ} (h : Γ.SlotsFrom d) (hde : d ≤
 
 omit [ModalSys] in
 theorem HomeSlots.mono : ∀ (Γ : Ctx) {d e : ℕ}, Γ.HomeSlots d → d ≤ e → Γ.HomeSlots e
-  | ⟨_, _, _, _, none⟩, _, _, _, _ => trivial
-  | ⟨_, _, _, _, some H⟩, _, _, h, hde => ⟨h.1.mono' hde, HomeSlots.mono H h.2 hde⟩
+  | ⟨_, _, _, _, none, _⟩, _, _, _, _ => trivial
+  | ⟨_, _, _, _, some H, _⟩, _, _, h, hde => ⟨h.1.mono' hde, HomeSlots.mono H h.2 hde⟩
 
 theorem HomeSlots.boxIn {Γ : Ctx} {d : ℕ} (hs : Γ.SlotsFrom d) (h : Γ.HomeSlots d) :
     Γ.boxIn.HomeSlots d :=
@@ -218,8 +218,8 @@ omit [ModalSys] in
     home's declarations, so a property proved of presentations constructor by constructor is
     proved of every home as well. -/
 def OnHomes (P : Ctx → Prop) : Ctx → Prop
-  | ⟨_, _, _, _, none⟩ => True
-  | ⟨_, _, _, _, some H⟩ => P H ∧ OnHomes P H
+  | ⟨_, _, _, _, none, _⟩ => True
+  | ⟨_, _, _, _, some H, _⟩ => P H ∧ OnHomes P H
 termination_by structural Γ => Γ
 
 omit [ModalSys] in
@@ -227,7 +227,7 @@ theorem onHomes_iff {P : Ctx → Prop} {Γ : Ctx} :
     OnHomes P Γ ↔ match Γ.home with
       | none => True
       | some H => P H ∧ OnHomes P H := by
-  rcases Γ with ⟨_, _, _, _, _ | _⟩ <;> exact Iff.rfl
+  rcases Γ with ⟨_, _, _, _, _ | _, _⟩ <;> exact Iff.rfl
 
 omit [ModalSys] in
 theorem OnHomes.of_home_eq {P : Ctx → Prop} {Γ Γ' : Ctx} (hh : Γ'.home = Γ.home)
@@ -250,13 +250,13 @@ omit [ModalSys] in
 /-- The home itself has the property (the empty context where there is none). -/
 theorem OnHomes.homeD {P : Ctx → Prop} {Γ : Ctx} (h : OnHomes P Γ) (h₀ : P Ctx.empty) :
     P Γ.homeD := by
-  rcases Γ with ⟨_, _, _, _, _ | _⟩
+  rcases Γ with ⟨_, _, _, _, _ | _, _⟩
   · exact h₀
   · exact h.1
 
 /-- `⇑`'s view: the homes above the home. -/
 theorem OnHomes.up {P : Ctx → Prop} {Γ : Ctx} (h : OnHomes P Γ) : OnHomes P Γ.up := by
-  rcases Γ with ⟨_, _, _, _, _ | H⟩
+  rcases Γ with ⟨_, _, _, _, _ | H, _⟩
   · trivial
   · exact OnHomes.of_home_eq (Γ := H) rfl h.2
 

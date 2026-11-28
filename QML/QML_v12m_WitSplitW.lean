@@ -109,14 +109,15 @@ theorem Subst.simLv_mono {G H H' : Ctx} (hle : H.Le H') :
 theorem Subst.simHomesC_monoC : (G H : Ctx) → {o' : Option Ctx} → (hi : Ctx.HomeIncl H o') →
     (st st' : SubstStack σ (some H)) → Subst.SimHomesC G st st' →
     Subst.SimHomesC G (SubstStack.monoC H hi st) (SubstStack.monoC H hi st')
-  | G, _, none, _, _, _, _ => by rcases G with ⟨_, _, _, _, _ | _⟩ <;> trivial
-  | ⟨_, _, _, _, none⟩, ⟨_, _, _, _, hH⟩, some ⟨_, _, _, _, hH'⟩, _, _, _, h => by
+  | G, _, none, _, _, _, _ => by rcases G with ⟨_, _, _, _, _ | _, _⟩ <;> trivial
+  | ⟨_, _, _, _, none, _⟩, ⟨_, _, _, _, hH, _⟩, some ⟨_, _, _, _, hH', _⟩, _, _, _, h => by
       rcases hH with _ | _ <;> rcases hH' with _ | _ <;> exact Subst.simLv_mono _ h
-  | ⟨_, _, _, _, some _⟩, ⟨_, _, _, _, none⟩, some ⟨_, _, _, _, hH'⟩, _, _, _, h => by
+  | ⟨_, _, _, _, some _, _⟩, ⟨_, _, _, _, none, _⟩, some ⟨_, _, _, _, hH', _⟩, _, _, _, h => by
       rcases hH' with _ | _ <;> exact ⟨Subst.simLv_mono _ h.1, fun _ => Subst.simHomesC_refl _ _⟩
-  | ⟨_, _, _, _, some _⟩, ⟨_, _, _, _, some _⟩, some ⟨_, _, _, _, none⟩, hi, _, _, _ =>
+  | ⟨_, _, _, _, some _, _⟩, ⟨_, _, _, _, some _, _⟩, some ⟨_, _, _, _, none, _⟩, hi, _, _, _ =>
       (Ctx.HomeIncl.none_false _ (Ctx.HomeIncl.some_iff.mp hi).2.2).elim
-  | ⟨_, _, _, _, some G₀⟩, ⟨_, _, _, _, some H₀⟩, some ⟨_, _, _, _, some _⟩, hi, st, st', h =>
+  | ⟨_, _, _, _, some G₀, _⟩, ⟨_, _, _, _, some H₀, _⟩, some ⟨_, _, _, _, some _, _⟩, hi, st, st',
+      h =>
       ⟨Subst.simLv_mono _ h.1, fun hs => Subst.simHomesC_monoC G₀ H₀
         (Ctx.HomeIncl.some_iff.mp hi).2.2 st.rest st'.rest
         (h.2 (by simpa [SubstStack.monoC] using hs))⟩
@@ -128,7 +129,7 @@ theorem Subst.SimHomes.mono {Γ Δ Δ' : Ctx} {θ θ' : Subst σ Δ} (h : Subst.
   intro hU
   have h' := h hU
   revert h'
-  rcases Δ with ⟨_, _, _, _, _ | H⟩
+  rcases Δ with ⟨_, _, _, _, _ | H, _⟩
   · cases Γ.home with
     | none => intro _; trivial
     | some G => intro _; exact Subst.simHomesC_refl G _

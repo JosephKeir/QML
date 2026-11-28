@@ -120,6 +120,12 @@ theorem ctxOfW_home (W : ℕ → Bool) : ∀ l : List VarType, (ctxOfW W l).home
       simp only [ctxOfW]
       cases W l.length <;> exact ctxOfW_home W l
 
+theorem ctxOfW_linked (W : ℕ → Bool) : ∀ l : List VarType, (ctxOfW W l).linked = false
+  | [] => rfl
+  | A :: l => by
+      simp only [ctxOfW]
+      cases W l.length <;> exact ctxOfW_linked W l
+
 /-- ⭐The context of a world whose own variables have the types `l`, newest first: no marks. -/
 abbrev ctxOf (l : List VarType) : Ctx := ctxOfW (fun _ => false) l
 
@@ -365,7 +371,7 @@ instance ctxOfW_flat {W : ℕ → Bool} (l : List VarType) : (ctxOfW W l).Flat :
 
 theorem ctxOfW_upTo_length {W : ℕ → Bool} (l : List VarType) :
     (ctxOfW W l).upTo l.length = ctxOfW W l := by
-  refine Ctx.upTo_eq_self ?_ ?_ (ctxOfW_home W l)
+  refine Ctx.upTo_eq_self ?_ ?_ (ctxOfW_home W l) (ctxOfW_linked W l)
   · intro v hv
     cases hc : ctxOfW W l v with
     | none => rfl

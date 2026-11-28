@@ -37,6 +37,13 @@ with `⇑`/B, §12.61-12.62), K5/KD5 and the single-lift flags (`docs/claude-mem
 
 ## 2. Scope classes, flags and temporary hypotheses
 
+* **`Ctx.linked`, the push flag** (§12.70 19 (a), §12.75; user, 2026-11-28: (L1), linked views now
+  on the flat design).  A sixth `Ctx` field: `boxIn`/`diaIn` set it, `upFrom` and `upTo` leave it
+  `false`, `insert`, `optIn`, `optInT`, `addWit` copy it.  It says the view's items are its home's
+  objects along the arrow in, which `soundness_up` carries and U2′ and (Loop) read.  The layer
+  redesign derives items (§12.71 3), so the flag and the invariant go there.  About 250 anonymous
+  `Ctx` patterns gained a sixth component (`lk` or `_`); they go with it.
+
 * **`NoFourO`:** left on `GKN.collapse`, `GKN.depth_zero` and the `TCanon*` files.  It goes when
   T + 4 exists in `GKN` (`keepOpt`).  Renaming it is not needed (user, 2026-11-22).
 * `GKN.deepen`, `retargetBoxPath` and `retargetDiaPath` take a temporary `T = false` (§12.60).

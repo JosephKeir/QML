@@ -24946,3 +24946,24 @@ flagged context.
 
 **6. Recommendation.**  (L1) with (a): the flag, then U2′, (Inv), (Loop), then 4-0 and stage 4.
 F\* stays in reserve; nothing found needs it.
+
+**7. Built so far (2026-11-28; strict build green, uncommitted).**
+* *The flag:* `Ctx.linked : Bool := false`.  `boxIn`/`diaIn` set it; `upFrom` and `upTo` leave it
+  `false` (no home, no link); `insert`, `optIn`, `optInT`, `addWit` copy it.  About 250 anonymous
+  `Ctx` patterns gained a sixth component; `Ctx.ext'` and `ctx_eq_of_le` take `linked` equality,
+  by default `rfl`; `BArrow.ctxOfW_linked`.  Clean-up entry in `docs/v12-cleanup.md`.
+* *The invariant* (`QML_v12m_SemUp`): `Env.Linked env hU`.  Where the context is flagged and the
+  stack's top is a push `(d, s)`, some arrow `a` from `d`'s world reads each item `u.box` as the
+  home's `u` along `a`.  `□`-items only for now.
+  - Lemmas: `linked_boxPush`, `linked_diaPush`, `linked_transfer` (same flag, home and stack,
+    items agreeing), `linked_extend`, `linked_restrict`, `linked_optPush`, `linked_optPushT`,
+    `linked_of_not`, `linked_of_home_none`.
+  - `Frame.Stack.restrict_self` moved here from `SemUpName`; `Frame.Stack.restrict_heq`,
+    `Frame.Stack.push_heq_inj`.
+* *`soundness_up`'s hypothesis on homes* is now `HomesNPL ∧ StackOT ∧ Linked`.
+  - `hup_boxPush`, `hup_diaPush`, `hup_restrict` (now with the flags' equality), `upView_inv` and
+    `homesOK_of_home_none` give the third part; `sat_bindPair` carries it.
+  - Six proof cases changed; the rest pass by unfolding.  `sat_up_home` and `sat_B_up` still take
+    the pair.
+* *Next:* the rules U2′, (Inv), (Loop), each with soundness (U2′ and (Loop) read `Linked`) and a
+  `Proof.subst` case, with the linked-substitution condition in `UpOK`.

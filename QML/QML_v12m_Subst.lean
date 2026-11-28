@@ -765,9 +765,9 @@ def SubstLevel.id (σ : Signature) (H : Ctx) : SubstLevel σ H :=
     substitution, or none where that home is not reachable (B1's `ret`), then the home's own
     homes.  Structural recursion on `H`, as `Frame.StackC`. -/
 def SubstStackC (σ : Signature) : Ctx → Type
-  | ⟨ty, wit, wd, ac, none⟩ => Option (SubstLevel σ ⟨ty, wit, wd, ac, none⟩) × PUnit
-  | ⟨ty, wit, wd, ac, some H'⟩ =>
-      Option (SubstLevel σ ⟨ty, wit, wd, ac, some H'⟩) × SubstStackC σ H'
+  | ⟨ty, wit, wd, ac, none, lk⟩ => Option (SubstLevel σ ⟨ty, wit, wd, ac, none, lk⟩) × PUnit
+  | ⟨ty, wit, wd, ac, some H', lk⟩ =>
+      Option (SubstLevel σ ⟨ty, wit, wd, ac, some H', lk⟩) × SubstStackC σ H'
 termination_by structural H => H
 
 /-- ⭐**A substitution's homes** (`⇑`, docs §12.65, §12.67), indexed by the target's home. -/
@@ -782,30 +782,30 @@ variable {σ : Signature}
 /-- Push a home level (absent where that home is not reachable). -/
 def push {H : Ctx} (l : Option (SubstLevel σ H)) (s : SubstStack σ H.home) :
     SubstStack σ (some H) := by
-  rcases H with ⟨_, _, _, _, _ | _⟩ <;> exact Prod.mk l s
+  rcases H with ⟨_, _, _, _, _ | _, _⟩ <;> exact Prod.mk l s
 
 /-- The top level. -/
 def top {H : Ctx} (s : SubstStack σ (some H)) : Option (SubstLevel σ H) := by
-  rcases H with ⟨_, _, _, _, _ | _⟩ <;> exact Prod.fst s
+  rcases H with ⟨_, _, _, _, _ | _, _⟩ <;> exact Prod.fst s
 
 /-- The rest: the top home's own homes. -/
 def rest {H : Ctx} (s : SubstStack σ (some H)) : SubstStack σ H.home := by
-  rcases H with ⟨_, _, _, _, _ | _⟩ <;> exact Prod.snd s
+  rcases H with ⟨_, _, _, _, _ | _, _⟩ <;> exact Prod.snd s
 
 @[simp] theorem top_push {H : Ctx} (l : Option (SubstLevel σ H)) (s : SubstStack σ H.home) :
     (push l s).top = l := by
-  rcases H with ⟨_, _, _, _, _ | _⟩ <;> rfl
+  rcases H with ⟨_, _, _, _, _ | _, _⟩ <;> rfl
 
 @[simp] theorem rest_push {H : Ctx} (l : Option (SubstLevel σ H)) (s : SubstStack σ H.home) :
     (push l s).rest = s := by
-  rcases H with ⟨_, _, _, _, _ | _⟩ <;> rfl
+  rcases H with ⟨_, _, _, _, _ | _, _⟩ <;> rfl
 
 end SubstStack
 
 /-- The identity's homes above a home. -/
 def SubstStackC.id (σ : Signature) : (H : Ctx) → SubstStackC σ H
-  | ⟨_, _, _, _, none⟩ => (some (SubstLevel.id σ _), PUnit.unit)
-  | ⟨_, _, _, _, some H'⟩ => (some (SubstLevel.id σ _), SubstStackC.id σ H')
+  | ⟨_, _, _, _, none, _⟩ => (some (SubstLevel.id σ _), PUnit.unit)
+  | ⟨_, _, _, _, some H', _⟩ => (some (SubstLevel.id σ _), SubstStackC.id σ H')
 termination_by structural H => H
 
 /-- ⭐**The identity's homes**: every level present and the identity.  The homes of a
@@ -817,8 +817,8 @@ def SubstStack.id (σ : Signature) : (o : Option Ctx) → SubstStack σ o
 
 /-- No level present above a home. -/
 def SubstStackC.absent (σ : Signature) : (H : Ctx) → SubstStackC σ H
-  | ⟨_, _, _, _, none⟩ => (none, PUnit.unit)
-  | ⟨_, _, _, _, some H'⟩ => (none, SubstStackC.absent σ H')
+  | ⟨_, _, _, _, none, _⟩ => (none, PUnit.unit)
+  | ⟨_, _, _, _, some H', _⟩ => (none, SubstStackC.absent σ H')
 termination_by structural H => H
 
 /-- ⭐**No home level present**: the homes of a substitution that changes the level structure
@@ -1040,16 +1040,16 @@ def _root_.V12M.SubstStack.toSubst {H : Ctx} (st : SubstStack σ (some H)) (l : 
     level), and so on up.  An absent level, or a target with no home, asks nothing more. -/
 def HomesFitC : (G : Ctx) → (o : Option Ctx) → SubstStack σ o → Prop
   | _, none, _ => True
-  | ⟨ty, wit, wd, ac, none⟩, some _, st =>
+  | ⟨ty, wit, wd, ac, none, lk⟩, some _, st =>
       match st.top with
       | none => True
-      | some l => ∃ ι' : VarSymb → VarSymb, Ok ⟨ty, wit, wd, ac, none⟩ (st.toSubst l) ∧
-          CohL ι' ⟨ty, wit, wd, ac, none⟩ (st.toSubst l)
-  | ⟨ty, wit, wd, ac, some G₀⟩, some H', st =>
+      | some l => ∃ ι' : VarSymb → VarSymb, Ok ⟨ty, wit, wd, ac, none, lk⟩ (st.toSubst l) ∧
+          CohL ι' ⟨ty, wit, wd, ac, none, lk⟩ (st.toSubst l)
+  | ⟨ty, wit, wd, ac, some G₀, lk⟩, some H', st =>
       match st.top with
       | none => True
-      | some l => (∃ ι' : VarSymb → VarSymb, Ok ⟨ty, wit, wd, ac, some G₀⟩ (st.toSubst l) ∧
-          CohL ι' ⟨ty, wit, wd, ac, some G₀⟩ (st.toSubst l)) ∧ HomesFitC G₀ H'.home st.rest
+      | some l => (∃ ι' : VarSymb → VarSymb, Ok ⟨ty, wit, wd, ac, some G₀, lk⟩ (st.toSubst l) ∧
+          CohL ι' ⟨ty, wit, wd, ac, some G₀, lk⟩ (st.toSubst l)) ∧ HomesFitC G₀ H'.home st.rest
 termination_by structural G => G
 
 /-- ⭐**A substitution's homes fit the source's** (`⇑` in force; docs §12.67). -/
@@ -1079,7 +1079,7 @@ theorem homesFit_of_target_none {Γ : Ctx} {θ : Subst σ Δ} (h : Δ.home = non
     revert st
     rw [h]
     intro _
-    rcases G with ⟨_, _, _, _, _ | _⟩ <;> trivial
+    rcases G with ⟨_, _, _, _, _ | _, _⟩ <;> trivial
 
 /-- Homes that fit carry over to a source with the same home and a substitution with the same
     homes. -/
@@ -1318,7 +1318,7 @@ theorem homesFitC_push {G H' : Ctx} (l : SubstLevel σ H')
       (match G.home with
         | none => True
         | some G₀ => HomesFitC G₀ H'.home st) := by
-  rcases G with ⟨_, _, _, _, _ | _⟩ <;> rcases H' with ⟨_, _, _, _, _ | _⟩
+  rcases G with ⟨_, _, _, _, _ | _, _⟩ <;> rcases H' with ⟨_, _, _, _, _ | _, _⟩
   · exact ⟨fun h => ⟨h, trivial⟩, fun h => h.1⟩
   · exact ⟨fun h => ⟨h, trivial⟩, fun h => h.1⟩
   · exact Iff.rfl
@@ -1337,9 +1337,10 @@ theorem homesFit_dia {ι : VarSymb → VarSymb} {Γ : Ctx} {θ : Subst σ Δ} (h
 
 /-- No level present asks nothing. -/
 theorem homesFitC_absent (G : Ctx) : ∀ o, HomesFitC G o (SubstStack.absent σ o)
-  | none => by rcases G with ⟨_, _, _, _, _ | _⟩ <;> exact trivial
+  | none => by rcases G with ⟨_, _, _, _, _ | _, _⟩ <;> exact trivial
   | some H => by
-      rcases G with ⟨_, _, _, _, _ | _⟩ <;> rcases H with ⟨_, _, _, _, _ | _⟩ <;> exact trivial
+      rcases G with ⟨_, _, _, _, _ | _, _⟩ <;> rcases H with ⟨_, _, _, _, _ | _, _⟩ <;>
+        exact trivial
 
 /-- Into `□` an up-fresh target stays up-fresh (4 off). -/
 theorem _root_.V12M.Ctx.UpFreshH.boxIn {Δ : Ctx} (h : Δ.UpFreshH) (hF : ModalSys.Four = false) :

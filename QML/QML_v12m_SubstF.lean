@@ -319,9 +319,9 @@ theorem cohL_idRen {Δ : Ctx} : CohL id Δ (idRen (σ := σ) Δ) := by
 
 /-- ⭐**The identity's homes fit**: every level is its home's identity. -/
 theorem homesFitC_id : (G : Ctx) → HomesFitC G (some G) (SubstStack.id σ (some G))
-  | ⟨_, _, _, _, none⟩ =>
+  | ⟨_, _, _, _, none, _⟩ =>
       ⟨id, ⟨ok_idRen.ty, ok_idRen.wit⟩, CohL.congr (θ := idRen _) rfl rfl cohL_idRen⟩
-  | ⟨_, _, _, _, some G₀⟩ =>
+  | ⟨_, _, _, _, some G₀, _⟩ =>
       ⟨⟨id, ⟨ok_idRen.ty, ok_idRen.wit⟩, CohL.congr (θ := idRen _) rfl rfl cohL_idRen⟩,
         homesFitC_id G₀⟩
 termination_by structural G => G
@@ -348,16 +348,16 @@ theorem _root_.V12M.Ctx.HomeIncl.toLe {G H : Ctx} (h : Ctx.HomeIncl G (some H)) 
     home restricted to the smaller. -/
 theorem homesFitC_id_incl : (G : Ctx) → {o : Option Ctx} → Ctx.HomeIncl G o →
     HomesFitC G o (SubstStack.id σ o)
-  | G, none, _ => by rcases G with ⟨_, _, _, _, _ | _⟩ <;> trivial
-  | ⟨_, _, _, _, none⟩, some ⟨_, _, _, _, none⟩, h =>
+  | G, none, _ => by rcases G with ⟨_, _, _, _, _ | _, _⟩ <;> trivial
+  | ⟨_, _, _, _, none, _⟩, some ⟨_, _, _, _, none, _⟩, h =>
       ⟨id, ⟨(ok_idRen_le h.toLe).ty, (ok_idRen_le h.toLe).wit⟩,
         CohL.congr (θ := idRen _) rfl rfl (cohL_idRen_le h.toLe)⟩
-  | ⟨_, _, _, _, none⟩, some ⟨_, _, _, _, some _⟩, h =>
+  | ⟨_, _, _, _, none, _⟩, some ⟨_, _, _, _, some _, _⟩, h =>
       ⟨id, ⟨(ok_idRen_le h.toLe).ty, (ok_idRen_le h.toLe).wit⟩,
         CohL.congr (θ := idRen _) rfl rfl (cohL_idRen_le h.toLe)⟩
-  | ⟨_, _, _, _, some _⟩, some ⟨_, _, _, _, none⟩, h =>
+  | ⟨_, _, _, _, some _, _⟩, some ⟨_, _, _, _, none, _⟩, h =>
       (Ctx.HomeIncl.none_false _ (Ctx.HomeIncl.some_iff.mp h).2.2).elim
-  | ⟨_, _, _, _, some G₀⟩, some ⟨_, _, _, _, some _⟩, h =>
+  | ⟨_, _, _, _, some G₀, _⟩, some ⟨_, _, _, _, some _, _⟩, h =>
       ⟨⟨id, ⟨(ok_idRen_le h.toLe).ty, (ok_idRen_le h.toLe).wit⟩,
         CohL.congr (θ := idRen _) rfl rfl (cohL_idRen_le h.toLe)⟩,
         homesFitC_id_incl G₀ (Ctx.HomeIncl.some_iff.mp h).2.2⟩
@@ -387,7 +387,7 @@ theorem homesFit_id {Γ Δ : Ctx} {θ : Subst σ Δ} (hh : Δ.home = Γ.home)
   rw [hh]
   intro st h
   cases eq_of_heq h
-  rcases Γ with ⟨_, _, _, _, _ | G⟩
+  rcases Γ with ⟨_, _, _, _, _ | G, _⟩
   · trivial
   · exact homesFitC_id G
 
@@ -701,8 +701,8 @@ variable {σ : Signature} {Δ : Ctx}
     over a target home. -/
 def PresentC : (G : Ctx) → {o : Option Ctx} → SubstStack σ o → Prop
   | _, none, _ => False
-  | ⟨_, _, _, _, none⟩, some _, st => st.top.isSome = true
-  | ⟨_, _, _, _, some G₀⟩, some _, st => st.top.isSome = true ∧ PresentC G₀ st.rest
+  | ⟨_, _, _, _, none, _⟩, some _, st => st.top.isSome = true
+  | ⟨_, _, _, _, some G₀, _⟩, some _, st => st.top.isSome = true ∧ PresentC G₀ st.rest
 termination_by structural G => G
 
 /-- ⭐**A substitution's homes are present** above the source's (`⇑` in force): what `Proof.subst`
@@ -715,18 +715,18 @@ def HomesPresent (Γ : Ctx) (θ : Subst σ Δ) (hU : ModalSys.upOn = true) : Pro
 theorem HomesPresent.topD {Γ : Ctx} {θ : Subst σ Δ} {hU : ModalSys.upOn = true}
     (hp : HomesPresent Γ θ hU) (hh : Γ.home.isSome = true) :
     ∃ l, (θ.home hU).topD = some l := by
-  rcases Γ with ⟨_, _, _, _, _ | G⟩
+  rcases Γ with ⟨_, _, _, _, _ | G, _⟩
   · cases hh
-  rcases Δ with ⟨_, _, _, _, _ | H'⟩
-  · rcases G with ⟨_, _, _, _, _ | _⟩ <;> exact (hp : False).elim
-  · rcases G with ⟨_, _, _, _, _ | G₀⟩
+  rcases Δ with ⟨_, _, _, _, _ | H', _⟩
+  · rcases G with ⟨_, _, _, _, _ | _, _⟩ <;> exact (hp : False).elim
+  · rcases G with ⟨_, _, _, _, _ | G₀, _⟩
     · exact Option.isSome_iff_exists.mp hp
     · exact Option.isSome_iff_exists.mp hp.1
 
 theorem HomesPresent.box {Γ : Ctx} {θ : Subst σ Δ} {hU : ModalSys.upOn = true}
     (hp : HomesPresent Γ θ hU) : HomesPresent Γ.boxIn θ.box hU := by
   change PresentC Γ (SubstStack.push (some ⟨θ.ty, θ.wit⟩) (θ.home hU))
-  rcases Γ with ⟨_, _, _, _, _ | G⟩ <;> rcases Δ with ⟨_, _, _, _, _ | H'⟩
+  rcases Γ with ⟨_, _, _, _, _ | G, _⟩ <;> rcases Δ with ⟨_, _, _, _, _ | H', _⟩
   · rfl
   · rfl
   · exact ⟨rfl, hp⟩
@@ -735,7 +735,7 @@ theorem HomesPresent.box {Γ : Ctx} {θ : Subst σ Δ} {hU : ModalSys.upOn = tru
 theorem HomesPresent.dia {Γ : Ctx} {θ : Subst σ Δ} {hU : ModalSys.upOn = true}
     (hp : HomesPresent Γ θ hU) (x y : VarSymb) : HomesPresent (Γ.diaIn x) (θ.dia x y) hU := by
   change PresentC Γ (SubstStack.push (some ⟨θ.ty, θ.wit⟩) (θ.home hU))
-  rcases Γ with ⟨_, _, _, _, _ | G⟩ <;> rcases Δ with ⟨_, _, _, _, _ | H'⟩
+  rcases Γ with ⟨_, _, _, _, _ | G, _⟩ <;> rcases Δ with ⟨_, _, _, _, _ | H', _⟩
   · rfl
   · rfl
   · exact ⟨rfl, hp⟩
@@ -744,11 +744,11 @@ theorem HomesPresent.dia {Γ : Ctx} {θ : Subst σ Δ} {hU : ModalSys.upOn = tru
 theorem HomesPresent.up {Γ : Ctx} {θ : Subst σ Δ} {hU : ModalSys.upOn = true}
     (hp : HomesPresent Γ θ hU) {hF : ModalSys.Four = false} {hfr : Δ.UpFresh}
     {l : SubstLevel σ Δ.homeD} : HomesPresent Γ.up (θ.up Γ hU hF hfr l) hU := by
-  rcases Γ with ⟨_, _, _, _, _ | G⟩
+  rcases Γ with ⟨_, _, _, _, _ | G, _⟩
   · trivial
-  rcases Δ with ⟨_, _, _, _, _ | H'⟩
-  · rcases G with ⟨_, _, _, _, _ | _⟩ <;> exact (hp : False).elim
-  · rcases G with ⟨_, _, _, _, _ | G₀⟩
+  rcases Δ with ⟨_, _, _, _, _ | H', _⟩
+  · rcases G with ⟨_, _, _, _, _ | _, _⟩ <;> exact (hp : False).elim
+  · rcases G with ⟨_, _, _, _, _ | G₀, _⟩
     · trivial
     · exact hp.2
 
