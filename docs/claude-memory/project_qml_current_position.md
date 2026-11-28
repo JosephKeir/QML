@@ -1421,4 +1421,22 @@ x.keep under keepOpt needs collapse 0 ∘ shift 0 = id on terms), then the rest 
   (forall for box/link, exists for dia/retS/retxS/linkx); HomeGenuine = some arrow in + some arrow
   back; B1/N/U2/diaOpt soundness use the pair; off-lemmas sat_box_off/sat_dia_off/forall_back_off,
   tactic back_off. 49 files. NEXT: (V1') U2' + linked views, then (N diamond), S2 paper step, 4-0.
+- 2026-11-29: (alpha') COMMITTED 13edc36. (V1') started, NOTHING BUILT: linked invariant breaks
+  at Gamma.up (upShift renames home addresses; Ctx doesn't record pushes). §12.70 item 19 options:
+  (a) Ctx field 'pushed' (~800 pattern lines, then U2'), (b) unlinked + U4 rule (sound now; views
+  need towers), (c) finite contexts. Recommended (a). AWAITING USER DECISION.
+- 2026-11-29: §12.71 COMPARISON (paper): flat design's 3 complexity sources (items as entries,
+  implicit stack, upShift renames cross-layer indices = the real cause of item 19); explicit-layer
+  design (S) + diamond_x derived from box + diamond0 (user's idea, recommended with S); lists
+  suffice (contexts = history of one evaluation point; trees only in sequents/models); cheaper
+  F* = layer-respecting shifts (~3-4k). Recommended: (S) as new core, paper spec first, then S0
+  prototype (K + diamond0 + up, 10-15k). AWAITING USER DECISION.
+- 2026-11-29: §12.71 item 11 PAPER CHECK PASSED: completeness at every presented context reduces to
+  root completeness (views linked via U2' + unboxing; deposits/witness roots free: renaming + WitSplit;
+  up-views add hypothesis ◇⊤). Obligations O1-O6 are constructions. USER ROUTE: defer views, finish
+  B and 5 on the flat design (root completeness at home-less presented contexts), then the explicit-
+  layer redesign + clean-up together (O1-O5 there). NEXT: (N◇), (S2) paper step, 4-0, stage 4.
 
+- 2026-11-28: (N◇) BUILT, strict green (61 targets), uncommitted: Proof.up_nameW (q a BACK witness of Γ.boxIn.up with its own content type Y, c : X a term of q's ◇⁰ view, fresh witness root u : X; generalised from the address form for closure under substitution), sound (SemUpNameW: Env.addWit, sat_witEq_val, sat_up_nameW), closed under substitution (new QML_v12m_SubstAddWit: Subst.setW, WFF.subst_witEq; ProofSubst: Subst.renameW, sim_up_box_renameW, upBox_backWit, WFF.subst_upNamedW, the case). §12.72 updated. FreshWit's Ctx.addWit_witT moved upstream. NEXT: (S2) paper step, 4-0, stage 4.
+- 2026-11-28: §12.73 DECIDED no witness quantifiers (definable at the current world: absent ∨ value; reopen only if Craig needs it). §12.74 (S2) PAPER STEP: points are walks; loop point L = home entered from x (pair (r, a)). Closed shapes: (Inv) closes every depth (checked to depth 3), sound at unlinked views, underivable now = a new rule. ⚠ HOME PARAMETERS (Φ″, a home name z): need loop objects identified with home objects; the only statable form (Loop): o.back ≡ z.box° reads ITEMS, so needs LINKED VIEWS (V1′), which the flat Ctx cannot carry (§12.70 19). This undercuts the deferral premise. AWAITING USER: (L1) bring V1′ option (a) forward, (L2) do weak-B ⇑ completeness after the layer redesign, (L3) first look for a linked-free (Loop) or a countermodel.
+- 2026-11-28: §12.75 CHECK PASSED: upShift naming does not bite (Loop) or stage 4 (a push links every address literally, Env.boxPushVal; up views read shifted addresses right, Env.upVal_shift; (iii) bites only at Γ.up as a context, which flag (a) unflags; canonical contexts are flagged up-free towers; ⇑ truth case translates by WFF.subst). Recommended (L1) with (a): Ctx push flag (~800 mech lines), linked-substitution UpOK field, then U2′, (Inv), (Loop) (1.5-3k), then 4-0 and stage 4. F* in reserve. AWAITING USER GO.

@@ -27,6 +27,14 @@ with `⇑`/B, §12.61-12.62), K5/KD5 and the single-lift flags (`docs/claude-mem
   `feedback_qml_structural_invariants`).
 * `Ctx.ref` recurses on the context; make it read only `ty` (§12.57 step 3 notes).
 
+* **Completeness at presented views with `⇑` in force, deferred to the redesign** (§12.71 items
+  8-11; user, 2026-11-29: finish B and 5 first, then redesign and clean up together).  B and 5 with
+  `◇⁰` state completeness at presented contexts without a home.  The paper check (§12.71 11) reduces
+  every presented context to that, given (O1) U2′ and its `□_x` form for linked views (the linked
+  invariant: the explicit-layer redesign, or F\*), (O2) transport along `Subst.homeShift`, (O3) the
+  back-entry renaming pair for up-views, (O4) `□⁰`-unboxing in an `◇⁰` view, (O5) the witness case
+  split at layers with homes.  The redesign (§12.71 3-5, `◇_x` derived) is the clean-up's first job.
+
 ## 2. Scope classes, flags and temporary hypotheses
 
 * **`NoFourO`:** left on `GKN.collapse`, `GKN.depth_zero` and the `TCanon*` files.  It goes when

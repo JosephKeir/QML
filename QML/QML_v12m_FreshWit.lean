@@ -22,11 +22,6 @@ namespace V12M
 
 variable [ModalSys] {σ : Signature}
 
-theorem Ctx.addWit_witT (Γ : Ctx) (u : ℕ) (X : VarType) (y : VarSymb) :
-    (Γ.addWit u X).witT y = Γ.witT y := by
-  unfold Ctx.witT
-  rw [Ctx.addWit_ref]
-
 /-- A witness of the extended context is the new root, or one of `Γ`'s (away from the root). -/
 theorem Ctx.addWit_wit_cases {Γ : Ctx} {u : ℕ} {X : VarType} (hu : Γ.RootFresh (.free u))
     {y : VarSymb} {Y : VarType} (hy : (Γ.addWit u X).wit y = some Y) :

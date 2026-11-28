@@ -24435,3 +24435,514 @@ Strict build green (61 targets); uncommitted.**
   `boxPush` and of `□`'s clause.
 * *Next (item 16's order):* (V1′) — U2′ and linked views; then (N◇), the (S2) paper step, 4-0.
 
+**19. (V1′) started: the linked invariant has no home in the code (2026-11-29, user: "commit and
+then try the next step").  Nothing built; a decision for the user.**
+* *What U2′ needs.*  At a view `Γ.boxIn`, `⇑□φ° ⊢ φ` (`φ° := φ` under `(Subst.homeShift Γ).box`) is
+  sound when the environment *is* its home's push: items `u.box` the home's `u` read along the
+  arrow in `a`, the home level read back along the arrow back `r`.  Then `□` at home, taken at the
+  pair `(a, r)`, is the view itself.  The rule itself is contained (`Proof`, `Proof.subst`,
+  `soundness_up` are the only exhaustive matches on proofs).
+* *The obstacle.*  `soundness_up`'s invariant is a property of (context, environment), preserved
+  by every rule's change of context.  "Items `u.box` hold the home's `u` along `a`" is preserved by
+  `boxIn`, `diaIn`, `insert`, `optIn`, but **not by `⇑`'s view `Γ.up`**: there the home's addresses
+  are renamed by `upShift`.  `Ctx` does not record how a context names its home's objects, and
+  `Γ.up = X.boxIn` can hold propositionally (no field tells them apart).  When it does, the
+  literal reading names the wrong home object, and the invariant cannot be re-established for the
+  induction hypothesis.  A naming function `∃ ν` per context repairs preservation but not U2′,
+  which needs `ν = id` at `Γ.boxIn`.  The bad case needs a context whose `□`-addresses are closed
+  under `upShift` with up-steps, so it is infinite, but `soundness_up` is stated for all contexts.
+* *Options.*
+  - **(a) Record pushes in `Ctx`**: a field (default off) that `boxIn` and `diaIn` set, `upFrom`
+    clears and the other operations copy.  The invariant is "flag on ⇒ environment is its home's
+    push"; U2′ is sound; views come by unboxing, as §12.69 5 planned.  Cost: the field, plus about
+    800 lines in 149 files that take a context apart by its five fields (mechanical), then the
+    rule (about 600-1 200 lines, as estimated).
+  - **(b) Keep views unlinked; add U4 (`⇑□ζ° ⊢ ζ`, `ζ` free of view items) as the rule.**  Sound now,
+    under (α′), with no change to the invariant: items do not matter to `ζ`, and `□` at home
+    covers the view's own pair.  Views are then complete only by §12.69 3's towers and seeded
+    paths (1 500-2 500 lines plus stage 4 seeding).  U4 under binders, open there, is now settled.
+  - **(c) Restrict soundness to finite (`Tame`-like) contexts with `⇑` on, and prove the naming
+    collision impossible there.**  Keeps `Ctx` as it is; needs a new finiteness argument about
+    `upShift`-closed address sets, and a hypothesis `soundness_up` does not carry today.
+* *Recommendation:* (a).  It is the structural fix (the invariant becomes a property every view has
+  by construction), it keeps (V1′)'s payoff (view completeness as a corollary), and its extra cost
+  is mechanical.  (b) is the cheap rule but moves the cost into completeness.
+
+### 12.71 Flat contexts or explicit layers: the comparison *(2026-11-29, paper; user: "do a proper comparison with the expensive design"; consider `◇_x` derived from `□` and `◇⁰_x`; no rebuild if the design must change again, e.g. trees for 5)*
+
+**1. What the design must survive.**  The cube (T, D, B, 4, 5; weak and strong), with `◇⁰` and `⇑`
+in every system (§12.54), `GKN` and its ND equivalence, completeness at presented contexts, and
+Craig where it holds.  "Once and for all" means: no later axiom forces the context shape to change.
+
+**2. The flat design (F), diagnosed.**  Three sources of complexity, each visible in this month's
+work.
+* *(i) Items are entries with values of their own.*  `u.box` in a view is a declaration whose
+  value the environment chooses, so "the item *is* the home's `u` read along the arrow in" can only
+  be an invariant.  Hence §12.69 2's counterexample, U2′ blocked (§12.70 19), and every axiom's view
+  adds item kinds that must be kept coherent (`keep`, `here`/`at`, `side`).
+* *(ii) The stack is implicit.*  `Ctx.home` pointers, `Frame.Stack` levels with `HomeGenuine`,
+  and substitutions carrying `SubstStack`, `SimHomes`, `UpOK`, `HomesFit`, `StackGen`/`StackOT`
+  (31 files): clean-up entries 1-5 were all about keeping these consistent.
+* *(iii) Naming crosses layers.*  Back entries carry de Bruijn indices ((D5) revised), and
+  `VarSymb.upShift` shifts *every* up index of the home's addresses, including the indices inside the
+  part of an item that names the home's home's objects.  Those belong to layers no new excursion
+  touched.  This, not the absence of a flag, is what breaks the literal link at `Γ.up` (§12.70 19).
+
+**3. The explicit-layer design (S).**
+* *Context:* a list of layers `ℓ₀ … ℓₙ`.  A layer holds only its own declarations: roots, bound
+  slots, witness declarations, `◇⁰` contents, and **deposits**: the values frozen into it when a
+  layer above was popped (back readings; later `side`, `lift`), indexed within the layer, newest 0.
+  Each edge into `ℓᵢ` has a kind: `□` for K; later identity (T), the back view (B, §12.70 10 (a):
+  an identification with `ℓᵢ₋₂`), and the 5/strong-4 deposit kinds.
+* *Addresses:* a layer offset and a local name.  Items are not declarations but **derived
+  names**: `ℓⱼ`'s `u` read along the edges from `j` to the current layer (one edge: the `□` item;
+  several: 4's `keep`, along the composite; an identity edge: T's `here`).  Only a layer's own
+  deposit indices ever shift, on a pop into that layer.
+* *Environment:* per layer a world, its own values, the arrow in, and (under `⇑`) the arrow back.
+  Items and back values are computed, not stored.  `Env` must store arrows, so it moves from
+  `Type u` to `Type (max u v)` (or `PLift`).
+* *Formers:* `□` pushes a layer (every pair of arrow out and back, as (α′)); `◇` is its dual;
+  `◇⁰_y` is within a layer; `⇑` drops the top layer, freezing its back readings as a deposit of the
+  layer below.
+* *Substitution:* a list of per-layer maps.  Items need no images: the image of an item is the item
+  of the image (`boxtm`'s β where the image is a `□`-term).
+* *What disappears:* the linked invariant (views are pushes by construction); `HomeGenuine`,
+  `StackOT`, `StackGen` (the environment *is* the path); `SubstStack`, `SimHomes`, `UpOK`,
+  `HomesFit` (substitution is per layer by type); `upShift` and `homeShift` (U2's `φ°` is
+  weakening); the `Γ.up = X.boxIn` ambiguity (the top edge's kind is part of the context).
+  U2′ and unboxing become semantic facts, so view completeness is a corollary of root completeness.
+
+**4. `◇_x` derived from `□` and `◇⁰_x` (the user's proposal).**
+* *Valid already:* `◇_x φ ↔ ◇◇⁰_x φ` is `sat_diaOpt`, with the rules `dia_opt`/`opt_dia`; `□_x`
+  follows by duality.  It needs `◇⁰` in every system, which is the end state (§12.54).
+* *Gain:* one edge kind for K.  `diaIn`, `diaPush` and the `◇_x` case of every recursion go: in
+  v12m the `◇_x` view reaches 258 files, about 7 000 lines.  `K_dia` becomes derived from `K_box`
+  and `K_opt`.  `◇⁰`'s canonical trees (OG/OA) already handle the two-step form.
+* *Cost:* proofs that went through `◇_x` directly (truth lemmas, canonical extents) go through
+  `◇◇⁰`.  In (F) it would split `WFF`, which the `Opt`-off cube shares, so it pairs with (S) only.
+  The `Opt`-off cube (the historical first end state) keeps its `◇_x`.
+* *Verdict:* recommended, with (S).
+
+**5. Lists or trees: the future-proofing question.**
+* *A context is the history of one evaluation point.*  A formula is evaluated at one world; `□`
+  and `◇` move forward, `⇑` moves back the way it came.  Popped layers leave values (deposits), not
+  layers.  No formula re-enters a popped world by name ("no world names in syntax"), and two
+  possibilities are joined only by pairing (one at a time).  So nothing in a context needs a sibling
+  *layer*.
+* *Per axiom:*
+  - T: an identity edge (collapse = reading along `refl`);
+  - D: existence only;
+  - 4: an ancestor's object read along the composite, on the same list;
+  - B: the arrow back per edge, and the back view as an identification edge (a list with one
+    back-pointer of fixed shape);
+  - 5: the objects moved across are values computed at push time (links bind them, §12.64), i.e.
+    deposits of kind `side`;
+  - strong forms: lifts as deposits of kind `lift`.
+* *Trees live elsewhere:* in sequents (`GKN`) and models (canonical networks).  A `GKN` branch is an
+  (S) context, so the ND equivalence maps a branch to a context.
+* *When lists would fail:* a rule that speaks of a sibling world itself rather than of values from
+  it.  That needs world names, or a second simultaneous possibility without pairing; both are
+  excluded by standing decisions.  Residual risk: K5/KD5 without 4 (the recorded gaps) has no
+  completeness design yet; if one wants sibling views, they would still enter as deposits.
+* *Verdict:* lists with typed edges suffice for the cube.
+
+**6. A cheaper repair inside (F): layer-respecting shifts (F\*).**
+* Shift only the up indices that land in the top layer; leave those of deeper layers alone.  Then
+  `Γ.up`'s items name the home's home's objects literally.  The invariant "a view's items hold
+  its home's objects read along the arrow in" is then generic: true of every push, preserved by
+  `⇑`, `insert`, `optIn`.  U2′ becomes sound with no flag in `Ctx`.
+* *Cost:* `upShift` and its lemmas (20 files, about 480 lines), the invariant and its preservation,
+  then U2′: roughly 3 000-4 000 lines.
+* *What it leaves:* (i) and (ii).  Items stay entries, so every later item kind (`keep`, `here`/`at`,
+  `side`) joins the invariant; the stack stays bolted onto substitution.
+
+**7. The options side by side.**
+* *(a) A push flag in `Ctx` (§12.70 19):* about 3 000 lines; a patch; leaves (iii).
+* *(F\*) Layer-respecting shifts:* 3 000-4 000 lines; principled within (F); leaves (i), (ii).
+* *(S) Explicit layers, `◇_x` derived:*
+  - removes (i), (ii) and (iii) by construction;
+  - rewrites the core: v12m's core (symbols, terms, formulas, substitution, semantics, proofs,
+    soundness) is about 43 000 lines with the `Opt`-off formers; the new one for the end-state
+    language, without `◇_x`, relations and shapes, perhaps 25 000-35 000;
+  - ports the `◇⁰` completeness proofs (about 11 000 lines now) and, later, `GKN` (about 24 000):
+    40 000-70 000 lines in all;
+  - risks: `Env`'s universe; T's collapse and 4's shift as edge operations (not yet paper-checked);
+    porting the canonical constructions to the new contexts;
+  - the `Opt`-off cube is untouched (as v12 was kept when v12m began).
+
+**8. Recommendation.**
+* If "once and for all" governs, **(S) with `◇_x` derived**, as a new core beside v12m.  Stages:
+  1. a paper specification of the core: layers, addresses, environment, substitution, and the T,
+     4, B, 5 edge kinds, each checked against its rules (one pass, no code);
+  2. **S0, a deciding prototype:** K with `◇⁰` and `⇑`: syntax, semantics, substitution, and
+     soundness including U2′ and B1, roughly 10 000-15 000 lines.  Stop if it does not come out
+     simpler than (F);
+  3. then completeness (porting the OG/OA trees), T and 4, B (stage 4's work), strong forms, 5,
+     and `GKN`.
+* Do not build (a) or (F\*) in the meantime: (S) would discard them.
+* If the rebuild is out of proportion, (F\*) is the principled minimum inside the present design,
+  and (b) of §12.70 19 the cheapest sound rule.
+
+**9. The cheapest option: defer views (user: "is there a cheaper option?"; happy to leave the
+redesign to the big clean-up, "only B and 5 left").**
+* *(0) Build nothing for views now.*  Drop (V1′) from the order; go on with (N◇), the (S2) paper
+  step, 4-0 and stage 4.
+  - Root completeness needs no U2′ and no U4: seeding from a root generates a child's `⇑`-facts
+    from its parent by U2 and `K_box` (§12.69 3).
+  - *The one cost:* with `⇑` in force (B with `◇⁰`, stage 4 and later), completeness is stated at
+    presented contexts **without a home**.  Presented `□`/`◇_x` views are a recorded gap until the
+    redesign, where they are a corollary of root completeness.  Every existing theorem is unchanged:
+    they cover views because `⇑` is off in their systems.
+  - *Cost now:* none.
+* *(b) U4 as a rule* (§12.70 19): about 600-1 200 lines, sound today, but views still need towers to
+  be complete, and the redesign derives it.  Only worth it if views are needed before then.
+* *(F\*)* (item 6): 3 000-4 000 lines for U2′ and view completeness now; discarded by the redesign.
+* *Redesign first, or last?*
+  - *Last (the clean-up):* keeps momentum; B and 5 are built on a known core; what B and 5 turn out
+    to need informs the layer design (proven paths first).  The price: their B/5 parts are ported
+    with everything else.
+  - *First:* B and 5 are built once.  The price: months before the next result, and a design fixed
+    before B and 5 have tested it.
+* *Risk of deferring:* item 2 (iii) (`upShift` renaming deeper layers' indices) may also bite stage
+  4's truth lemma, where nested `⇑` reads back entries several levels down.  If it does, F\*'s
+  layer-respecting shift is the targeted repair (it is the naming half of the redesign anyway).
+* *Recommendation:* (0), with the redesign of item 8 as the big clean-up's first job, and F\* held
+  in reserve for stage 4.
+
+**10. Deferring views needs a checked plan for completeness at every presented context (user:
+"happy to defer *if* we can still be confident of the general completeness statement").**
+* *Today's rules are incomplete at presented `□`-views:* U4 is valid (unlinked semantics, (α′))
+  and underivable (§12.70 16).  Confidence must come from a checked route, not from the rules as
+  they are.
+* *Presented contexts include `⇑`'s view* (`CtxExpr.up`).  Its back entries (deposits) raise the
+  linked/unlinked question again:
+  - *free deposits* (validity at `Γ.up` quantifies over arbitrary back values): `Γ.up` is its home
+    with extra free names, complete by renaming them to roots (§12.69 3's back-entry pair);
+  - *linked deposits* (back values are a popped child's objects read back): validity at `Γ.up` is
+    then `⇑`-validity at a child, which needs the child world to be part of the context.
+* *Correction to item 5:* lists suffice **if deposits are free names**.  If they are linked, a
+  context must remember popped layers (the walk's unravelling), and contexts become trees.  Item 5's
+  verdict holds for the formula language; the context shape depends on this choice.
+* *The route to check, per presented former:*
+  - roots, `insertFree`, `witAt`: root completeness (as now);
+  - `boxIn`: **linked**; unboxing (`up_K` + U2′) reduces it to the home, recursively to a root;
+  - `diaIn x`: via `◇◇⁰_x` (if `◇_x` is derived), or U2′'s `□_x` form;
+  - `optIn`: same layer, as now;
+  - `up`: **free deposits**; renaming to roots reduces it to its home.
+  The mixture (views linked, deposits free) is consistent: an environment is admissible when its
+  items are its home's push and its levels are admissible; deposit values are unconstrained.
+  Soundness still carries genuineness for the levels a proof builds.
+* *To check on paper, before deferring:* that each reduction is exact (validity and derivability
+  both transfer); that U2′ (and its `□_x` form) is sound for this class and closed under
+  substitution; that free deposits break no present rule (B1 and (N) read the stack's genuine back
+  maps, not top-level deposits); and that stage 4's root completeness is what each reduction lands
+  on.  It fits with the (S2) paper step.
+
+**11. The paper check: completeness at every presented context, with `⇑` in force (2026-11-29,
+user: "do that paper check first"; defer if we can stay confident).  It passes.**
+
+*The intended validity.*  `Δ ⊨_e φ` for a presented `e`: true in every model at every
+**admissible** environment, defined by recursion on the presentation `e` (which records how the
+context was made, as `Ctx` does not):
+* `empty`: any; `insertFree e u T`: `Adm(e)` extended by any object; `witAt e u X`: `Adm(e)` with any
+  `Part` for `u` (witness roots free);
+* `boxIn e`: `E.boxPush a c` for `E ∈ Adm(e)` and every pair `(a, c)` (views **linked**);
+* `diaIn e x`: `E.diaPush x _ ⟨a, h⟩ c` likewise;
+* `optIn e k y`: `E.optPush`/`optPushT` (determined: `Env.opened` already ties the content to the
+  witness);
+* `up e`: the home part an environment of `Adm(e)`'s home level, deposits (back values, back
+  witnesses) **free**.
+Soundness for this class: every present rule is sound for it, since it lies inside `soundness_up`'s
+invariant (its stacks are genuine; top-level deposits and witness roots are free, and no rule reads
+them as round trips).  U2′ adds the one rule needing more (O1).
+
+*The reductions.*  Peel the top former; each step lowers (layer formers, other formers)
+lexicographically, ending at a presented context without a home.
+* `insertFree u`: `Δ ⊨ φ` iff `⊨ ∀u.(⋀Δ → φ)` one step down; back by weakening and `∀`-elimination
+  at `u`.  As now.
+* `witAt u` (at any layer): a free `Part` is absent or present with a value, so validity splits
+  exactly: absent (`◇⁰_u ↦ ⊥`) and present (`u.dia ↦` a fresh root).  Back by the case-split route
+  already built (`WitSplit`, `FreshWit`: (V)'s absent/value entries).
+* `optIn y`: `⊨ □⁰_y(⋀Δ → φ)` one step down; back by `◇⁰`-unboxing at the same world (O4).
+* `boxIn`: every admissible environment at `e.boxIn` is a push of one at `e`, so `Δ ⊨ φ` iff
+  `⊨_e □(⋀Δ → φ)`.  Root completeness at `e` gives `⊢_Γ □χ`.  Then **unboxing**: transport along
+  `Subst.homeShift Γ` to `Γ.boxIn.up` (O2), `up_K` to `⇑(□χ)°` at the view, then U2′
+  (`⇑□χ° ⊢ χ`; `(□χ)° = □χ°` with `χ°` under `(homeShift Γ).box`).  Exact both ways.
+* `diaIn x`: as `boxIn` with `□_x` and U2′'s `□_x` form; gone if `◇_x` is derived.
+* `up`: the deposits are free names, so the renaming of back values to roots and back witnesses to
+  witness roots (§12.69 3's back-entry pair, O3) is exact.  The home part ranges over home
+  environments **with a successor** (one was pushed), so the reduced sequent gets the hypothesis
+  `◇⊤`.  Then `insertFree`/`witAt` above.
+* *Base:* root completeness at presented contexts without a home: stage 4 (O6).
+* *Interactions checked:* a view of an up-view (`(e.up).boxIn`: a push of an admissible up-view
+  environment, so U2′ applies); a witness root or `◇⁰` view at a view (closed at its own layer before
+  the view is peeled); D (validity at a view is vacuous without a successor, exactly as `□`); (α′)
+  (admissibility takes every pair, as `□` does).  U2′ is uniform over T and 4 when they come: a push
+  along `(a, c)` carries `keep` items along the composite.
+
+*The obligations: all are constructions, none an open question.*
+* (O1) U2′ and its `□_x` form, sound for linked views and closed under substitution.  Soundness needs
+  the linked invariant: F\* (item 6), or the redesign.  Its presented collision case (`(e.up).denote
+  = X.boxIn`) forces literal naming for finite contexts, so even (F) is sound for presented contexts.
+* (O2) proofs transported along `Subst.homeShift` (a renaming with homes; `Proof.subst` with its
+  `UpOK`).
+* (O3) the back-entry renaming pair for up-views.
+* (O4) `□⁰`-unboxing in an `◇⁰` view (to confirm against the rules; the `◇⁰` completeness proofs use
+  it in some form).
+* (O5) the witness case split at layers with homes (`Proof.subst` with homes: entries 1-5).
+* (O6) stage 4's root completeness.
+
+*Consequences.*
+* **Deferring views is safe.**  Stage 4 and 5 state completeness at home-less presented contexts;
+  (O1)-(O5) complete it at every presented context, in the clean-up.
+* **Lists suffice** (item 10's caveat resolved): deposits are free names, so popped layers need not
+  be remembered.
+* **The redesign inherits the semantics unchanged:** items derived (linked), deposits and witness
+  roots free declarations, and the same closures.  With `◇_x` derived the `diaIn` step goes.  No new
+  issue found for it.
+
+### 12.72 (N◇): a back witness is a home witness *(2026-11-28, user: "Ok, start that")*
+
+**1. Why.**  `⇑`'s truth case in stage 4 (`⇑φ ∈ T_x ⟺ φ ∈ T_w`) must name in `w`'s language every
+back witness `q` of `x`'s up view: a child's possible object read back along the arrow back, an
+optional object at `w` (§12.68 3).  (N) names back *values* (terms); nothing names an optional
+object in elimination form.
+
+**2. The rule** (the witness form of (N), §12.68 3, "Candidate (N◇)"), as built:
+* `up_nameW`: from `◇⇑ψ` and a derivation of `χ` (weakened) at `Γ.addWit u X` from
+  `◇⇑(ψ ∧ (q, c) ≈ u°)` (and `Δ` weakened), conclude `χ`.  Here `u` is a fresh witness root at
+  home (`Ctx.addWit`, as `CtxExpr.witAt`) with content type `X`; `q` is a **back witness** of the
+  up view `Γ.boxIn.up` (`q.backOf.isSome`), with content type `Y` of its own; `c : X` is a term of
+  `q`'s `◇⁰` view; and `(q, c) ≈ u°` is `witEq q u c u°.dia` ("present together, with `≡`
+  contents", the `□`-view part of `≡` at `◇` types).  `u°` is `u` itself: a root's address is
+  unshifted in the up view.
+* *Valid in every frame (sound):* take the pair `(a, c)` that `◇⇑ψ` provides, let `P` be the
+  optional object `(q, c)` names there (present where `q` is, with value `c` read in `q`'s view),
+  and give `u` the value `P`; then `(q, c) ≈ u` holds along the same pair (`sat_witEq_val`,
+  `sat_up_nameW`).
+* *Why the content term and the back witness (decided while building).*  The address-only form
+  (`c` the content `q.dia` itself, `Y = X`) is not closed under substitution: `WFF.subst` sends
+  `◇⁰_q` to `◇⁰_z` with the content replaced by the image's body (`.tm z b` entries, §12.57), so a
+  substituted instance has a term `b` where the rule had `q.dia`, and `z`'s own content type may
+  differ from `b`'s (a `◇` term `dia z b`).  Taking `(q, c)` with `c` any term of `q`'s view, and
+  `Y` free, is the form substitution keeps.  Restricting `q` to back witnesses keeps its image a
+  witness (`SubE.toBackWit` is `.ren` or `.tm`, never `.absent`/`.val`/`.hide`) at a back address
+  (`Subst.upBox_backWit`), so `◇⁰_q` survives and the image is again an instance.  Stage 4 needs
+  only back witnesses.
+* *Form choices.*  `q` is a witness *address* (formulas mention witnesses only by address), not a
+  witness term.  The alternative, naming only the content under `◇⁰_q` by a root and splitting on
+  presence (`.absent`/`.val`), would need (N) for terms of the `◇⁰` view; the witness root follows
+  the witness entries of the `◇⁰` trees (OG/OA), the proven path.
+
+**3. Pieces** (built 2026-11-28, about 750 lines):
+* syntax (`QML_v12m_Proof`): `Ctx.le_up_boxIn_addWit`, `Ctx.wit_up_boxIn_addWit` (`u` a witness
+  of the up view), `WFF.upNamedW`, `Proof.up_nameW`;
+* semantics (`QML_v12m_SemUpNameW`): `Env.addWit` (a witness root's optional value), weakening
+  along `Ctx.le_addWit` (`sat_weakenW`), `sat_witEq_val` (the equality with a witness's content
+  is the optional object read off the other), `sat_up_nameW`; the soundness case;
+* substitution (`QML_v12m_SubstAddWit`, `QML_v12m_ProofSubst`): `addWit` keeps `NoSlots`,
+  presentation at the first unused name and up-freshness; `Subst.setW` (`ok_setW`, `coh_setW`);
+  `WFF.subst_witEq` (substitution commutes with `witEq` where both witnesses go to witnesses, via
+  `simT_optIn₂_fst`/`_snd`); `Subst.renameW` (as `Subst.rename` for a witness root),
+  `Subst.sim_up_box_renameW`, `Subst.upBox_backWit`, `WFF.subst_upNamedW`; `Proof.subst`'s case.
+
+### 12.73 No quantifiers over witnesses *(2026-11-28, decided; user: "Yes let's record this")*
+
+**Decision.** No quantifier binding witnesses (optional objects) is added.  Witness roots at the
+current world stay eigenvariables of rules (`FreshWit`, `Proof.up_nameW`, `CtxExpr.witAt`).
+`∀`/`∃` keep binding slots of a `VarType`.  Witnesses are a kind of context entry (`Γ.wit`), not a
+type, and formulas use them only by address, through `◇⁰_y`.
+
+**Why.**
+* *Definable at the current world.*  An optional object at a world is absent or a value there, so
+  `∃°u φ ⟺ φ[u := absent] ∨ ∃y:X. φ[u := val y]`.  The proof theory already has both halves
+  (`WitE.absent`/`.val`; `FreshWit` (a) and (b); `WitSplit`'s case split (L)).  A witness
+  quantifier would be a conservative extension.
+* *Elsewhere `◇X` already serves.*  Under `□`, each `x : ◇X` is a witness of the successors.
+  (Whether that reaches every optional family depends on how full the `◇X` domains are; not
+  checked.)
+* *Cost.* A new binder kind: bound witness slots, a formula former, substitution under it,
+  semantics, a Henkin clause in every canonical model, a case in every recursion over formulas.
+  Several thousand lines, against the decided end state of uniform formers (§12.54).
+* *Ontology.* By the definability, optional objects at a world add no new ontology ("nothing, or
+  an object here").  A primitive quantifier would suggest otherwise.
+
+**What it gives up.** Tidier statements: (N◇) and `FreshWit` would become axioms or ordinary
+`∃`-elimination, e.g. `◇⇑ψ → ∃°u ◇⇑(ψ ∧ (q,c) ≈ u)`.  Convenience only.
+
+**Reopen if:** the Craig work needs an interpolant binding a witness root and the absent/value
+disjunction will not do.
+
+### 12.74 (S2), the path-indexed truth lemma: the paper step *(2026-11-28, paper; user: "try the s2 paper step")*
+
+The task (§12.70 item 16): check that the back view's rules (or (Inv)), with (N) and (N◇), close
+the converse-arrow obligations, with `⇑` nested three levels and more.  Under (α′) the canonical
+model stays relational.
+
+**1. Points and obligations.**
+* *Points are walks.*  In the relational chain, a point is a walk `w₀ → w₁ → … → wₖ` of tree
+  edges and their converses.  Each step is a definite pair (arrow out, arrow back); its stack is
+  the walk.  A formula's truth at a walk depends on the last `d + 1` worlds, `d` its `⇑`-depth.
+* *Tree points* (walks down the tree) are §12.68 2: `⇑`'s truth case is the back-image, with no
+  new rule.
+* *The loop point.*  At `x`, a child of `w` along `a` with arrow back `r`, the pair `(r, a)` is a
+  `□`-successor of `x`: `L = (w entered from x)`.  Its world is `w`, its objects are `w`'s, its
+  `⇑` is `x` (as for every `□`-successor), and its `⇑⇑` is `w`'s tree point, the same world again.
+  Any walk is tree steps and loop steps; a loop step from `L` back to `x` is the loop point of
+  `L`.
+* *The obligation at a loop step:* `□χ ∈ Th(x)` gives `χ ∈ Th(L)`.  `Th(L)` is fixed by:
+  - up-local parts agreeing with `T_w` (same world);
+  - `⇑`-parts agreeing with `T_x` (as for every `□`-view: U2 and self-duality);
+  - `L`'s objects being `w`'s, with the commitments of the edges (§3a: round-trip values are
+    composites of commitments).
+  The question is whether `{χ : □χ ∈ T_x}`, with these, is consistent: a derivability statement.
+
+**2. Depth 1: derivable, no new rule.**  §12.70 1's (J): the bodies that escape to `x` are decided
+by `T_x`, and the joint type of a commitment is consistent by B1's dual, K, B1 and U3.
+
+**3. Depth 2 and up, closed shapes: (Inv) closes them.**
+* *(Inv)*, at a context with a home: `⇑ψ ⊢ ◇(ψ ∧ RT)` for closed up-local `ψ`, where
+  `RT := ∀n.(□⇑ρ((n.box).back) → ⇑⇑ρ((n.back).back))` for closed up-local `ρ(y)`.
+  - Sound under (α′) at **unlinked** views: the loop pair `(r, a)` comes from the stack's own
+    arrows (`HomeGenuine`), the loop's world is the home's (so `ψ` holds), and `n`'s round trip
+    via `x`, `n(a)(r)`, is the value `□⇑ρ(n.box.back)` reads at the pair `(a, r)` from the loop.
+    No item is read.
+  - Not derivable from the present rules: §12.70 13.
+* *Depth 2* (§12.70 2's `Φ`): ◇-elimination to `s`, U2 for `⇑ψ`, (Inv) at `s`, K with
+  `□∃o.(…)`; at the joint successor `ψ` gives `□⇑¬Q(o.box.back)`, `RT` at `n := o` gives
+  `⇑⇑¬Q(o″)`, against `⇑⇑Q(o″)`.  ✓
+* *Depth 3:* `Φ₃ := ψ₃ ∧ ◇□□∃o.(P(o) ∧ ⇑³Q(o‴))`, with
+  `ψ₃ := □∀o.(P(o) → ⇑□⇑¬Q(o.back.box.back))`.  It is unsatisfiable in every frame under (α′):
+  `ψ₃`'s pairs include the walk's.  Derivation: (Inv) at `s` with `ψ := ψ₃` gives a successor
+  `L′` with `ψ₃` and `RT`.  At any successor `M′` of `L′`, `ψ₃` gives `⇑□⇑¬Q(m.box.back)` and the
+  hypothesis gives `⇑⇑⇑Q(m.back.back)` for `m := o.back`.  `RT` at `L′` is carried into `M′`'s up
+  view by U2 and instantiated at `m`, so `⇑⊥` at `M′`.  So `□⊥` at `L′`, against `◇⊤`, which is
+  (Inv) at `ψ := ⊤`.  ✓
+* *Every depth, closed shapes (sketch):* each extra level is peeled by one ⇑ (U1, U2) and one
+  `RT` instance at the next loop point, which (Inv) supplies there.  So it is induction on the
+  walk.  Not written out beyond depth 3.
+* *`RT` is not needed separately once loop objects are identified with home objects* (item 4): it
+  then follows from world identity, the involution identity, U1 and Leibniz.
+
+**4. ⚠ Home parameters: the open case.**
+* *The shape.*  At root `w`, with `z` a name of `w`:
+  `Φ″ := ψ″(z) ∧ ◇□∃o:□□A.(P(o) ∧ ⇑⇑(o″ ≡ z))`, `ψ″(z) := ∀o.(P(o) → □⇑¬(o.box.back ≡ z°))`.
+  It is unsatisfiable in every frame under (α′): at the loop point the object `o` is one of `w`'s,
+  with `P(o)` and round trip `z` through `x`, which `ψ″` forbids.
+* *Why (Inv) does not reach it.*  The refutation must apply `ψ″` (at `w`'s tree point) to the loop
+  point's object `o`, i.e. treat `o` as an object of the home's home.  (Inv) transports only
+  closed `ψ`, and `RT`'s `ρ` must be closed on its left side.  There the parameter `z` would have
+  to be an `L`-level name, and `L`'s context does not name `w`'s objects.
+* *What would reach it: identifying loop objects with home objects.*
+  - For `□`-typed names the identification is statable with existing formers, **through items**:
+    the loop's copy `o` of `w`'s `z` has `o.back ≡ (z.box)°` (both `z`'s value at `x` along `a`).
+  - A rule (Loop): `⇑ψ(z̄°) ⊢ ◇∃ō.(ψ(ō) ∧ ⋀ᵢ ⇑(oᵢ.back ≡ zᵢ.box°))`, `ψ` up-local, `z̄` the home's
+    `□`-typed names.  With it `RT` and (Inv) are derivable (item 3), and `Φ″` is refuted (take
+    `ō := o`'s copy; `P` and `ψ″` meet at `w`'s level by world identity).
+  - Non-`□` home objects need no copy: they have no back values, so they reach the loop only
+    inside closed formulas, which world identity carries (`∃o.(P(o) ∧ ¬R(o))` against
+    `∀o.(P(o) → R(o))`).  Checked on that example only.
+* **The catch: (Loop) reads items, so it is sound only at linked views.**
+  - At an unlinked view `x`, `z.box` need not be `z`'s value along the arrow in, so the identity
+    fails.  This is §12.69 1's unlinked reading, which `soundness_up` is proved for.
+  - So (Loop) needs (V1′), linked views: the invariant §12.70 19 found the flat `Ctx` cannot carry.
+    The user deferred that to the layer redesign (§12.71 item 10, option (0)).
+  - A linked-free form was looked for and not found.  Every way of saying "this loop object is
+    that home object" across levels compares values through items, or through round trips (which
+    are other objects).
+* *Underivability of `Φ″`'s refutation without (Loop)*: not proved; no countermodel built.  The
+  evidence is that no route was found and every candidate needs the identification.
+
+**5. Witnesses and naming.**
+* *(N◇) and witnesses at loop points:* the same pattern.  A loop point's possible objects are the
+  home's, and their back witnesses read along `a`.  Closed shapes go through (Inv) with `◇⁰`-bodies
+  for `ρ`; home witness parameters hit item 4.  Not checked separately.
+* *(N) is not the bottleneck in the canonical model.*  (N) names back values of items, not of a
+  successor's bound variables.  But in the canonical model bound variables are instantiated by
+  constants (Henkin), so every round-trip value is a composite of commitments (§3a).  What the
+  model needs is a loop point's constants denoting the home world's objects, and that is item 4's
+  identification again.
+
+**6. Verdict.**
+* *Closed shapes:* (Inv) closes the converse-arrow obligations at every depth (checked to depth
+  3; induction sketched).  Valid at unlinked views, underivable now: a new rule.
+* *Home parameters:* need loop objects identified with home objects.  The only statable
+  identification found reads items, so it needs **linked views**.  That reverses this premise of
+  the deferral route: "weak B with `⇑` can be finished on the flat design, views deferred".
+* *(S2)(ii) stands as the route;* what it needs at loop points is the back view of §12.70 10 with
+  its relabelling (loop objects are the home's), which is (Loop) as a structure.
+
+**7. Decisions for the user.**
+* *(L1)* Bring (V1′), linked views, forward: option (a) of §12.70 19 (record pushes in `Ctx`,
+  about 800 mechanical lines), then U2′ and (Loop) as rules on the flat design, then stage 4.
+* *(L2)* Move weak B with `⇑` (stage 4) after the layer redesign, where layers record how they
+  name their home's objects and the back view is a layer kind.  Do the other remaining work first
+  (5, or the redesign itself).
+* *(L3)* First try harder for a linked-free form of (Loop), or a countermodel showing none exists
+  (a paper session).
+* Recommended: (L3) briefly, then (L1) or (L2).  The choice turns on whether the redesign is
+  near: (L1) repairs the flat design where the redesign would replace it.
+
+### 12.75 Does `upShift`'s naming bite (Loop) or stage 4? *(2026-11-28, paper against the code; user: "Ok do that check")*
+
+The question (§12.71 9's risk, sharpened by §12.74): with linked views from §12.70 19 (a), a push
+flag, rather than F\*'s layer-respecting shifts, are the readings in (Loop) and the loop
+obligations right under the present `upShift`?  **Verdict: yes.  (a) suffices; F\* is not needed
+for stage 4.**
+
+**1. The two facts the readings rest on (checked in the code).**
+* *A push links every address literally.*  `Env.boxPush` sets `u.box` to `necEval (env.ref u) w'`
+  for **every** address `u` of the home, whatever its shape (`Env.boxPushVal`), up steps included.
+  So at a context reached by a push, "`u.box` is the home's `u` along the arrow in" holds
+  literally, for every `u`.
+* *An up view reads shifted addresses correctly.*  `Env.upVal_shift`: `v.upShift` in `Γ.up` reads
+  the home's `v`, for every `v`.  So the formula-level readings (`z°`, `(z.box)°`) are right
+  whatever the addresses contain.
+* *Where (iii) bites, and only there:* at `Γ.up` itself, viewed as a context.  Its items are the
+  home's items renamed by `upShift`, so a literal link to *its* home fails when those addresses
+  carry up steps.  (a) clears the flag at `upFrom`, so it makes no claim there.
+
+**2. (Loop) at a flagged `x` (= `H.boxIn`, roots inserted).**  It reads `x`'s items `zᵢ.box`
+(literal by item 1's first fact), `zᵢ°` in `x.up` and `(zᵢ.box)°` in the `◇`-body's up view
+(item 1's second fact), and back entries `oᵢ.up back 0`.  All correct.  (Loop) is sound at every
+flagged context.
+
+**3. The derivations of §12.74 (`Φ`, `Φ₃`, `Φ″`).**
+* *Closed shapes* use (Inv) and read no items: the naming plays no part.
+* *Up steps in them* are back entries of back entries (`(o.up back 0).up back 0`, index 0 at each
+  step).  An index of 1 or more arises only when a context with up steps becomes the home of a
+  view whose up view is taken (`((C.up).boxIn).up`), e.g. inside `ψ₃`.  Such a `(C.up).boxIn` is
+  flagged and is a push of `C.up`'s environment, so item 1 covers it.
+* *(Loop) is never needed inside an up view.*  Where a derivation would want it at `Γ.up`, the
+  point `Γ.up` reads is an earlier context of the same derivation (the one `□`/`◇` was entered
+  from).  Apply (Loop) there and carry the result in by U2 and `K_box`.  Checked for the three
+  derivations.  Without a home (a root) (Loop) is not needed: there is no loop.
+
+**4. Stage 4's truth lemma.**
+* *Canonical contexts are flagged towers.*  World languages, loop points (`x.boxIn`) and loops of
+  loops are built by `boxIn` and `insert` from a home-less root.  Their addresses have no up steps
+  at all, so `upShift` is the identity on them.
+* *Up steps never accumulate.*  The `⇑` truth case translates `x.up`'s language into the home's by
+  `WFF.subst`: back entries go to back-image constants, shifted addresses unshift.  Stage 3 proved
+  `WFF.subst` correct for shifted indices (`sat_substG`), nested `⇑` included.  The rest of the
+  induction runs in the home's language, with no up steps.
+* So §12.71 9's risk does not materialise.
+
+**5. What (a) costs beyond the flag.**
+* *The field* (§12.70 19): a sixth `Ctx` field, set by `boxIn`/`diaIn`, cleared by `upFrom`,
+  copied by `insert`, `optIn`, `addWit`.  About 800 mechanical lines (anonymous-constructor
+  patterns in 149 files).
+* *`soundness_up`'s invariant* gains "flagged ⇒ the environment is its home's push".  It is
+  preserved: every rule entering a `boxIn`/`diaIn` premise evaluates it at a push.
+* *Substitution closure of U2′ and (Loop):* `Proof.subst` from a flagged source needs a flagged
+  target and a **linked substitution**, whose item entries are the `unbox` of its home level's
+  entries.  A new `UpOK` field.  Root completeness's callers (eigenvariable renamings, `all_elim`'s
+  instantiation) are the identity on items.  Into a home-less target `⇑` goes to `⊥` and the rule
+  is vacuous.  A construction, not an open question.
+* *The rules:* U2′ (and its `□_x` form, unless `◇_x` is derived), (Inv) and (Loop): soundness and
+  `Proof.subst` cases, about 1 500-3 000 lines all told.
+* *Clean-up:* the flag is superseded by the layer redesign (items derived, §12.71 3); record it in
+  `docs/v12-cleanup.md` when built.
+
+**6. Recommendation.**  (L1) with (a): the flag, then U2′, (Inv), (Loop), then 4-0 and stage 4.
+F\* stays in reserve; nothing found needs it.

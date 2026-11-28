@@ -173,6 +173,35 @@ abbrev WFF.upNamed {σ : Signature} {Γ : Ctx} (hU : ModalSys.upOn = true) (u : 
       (Term.eta (.root (.free u)) A
         ((Ctx.ref_up_boxIn_root _ _).trans (Ctx.ref_insert_root _ _ _)))))
 
+/-- `⇑`'s view from a `□` view grows with its home: a fresh witness root at home is a witness there
+    too (`Proof.up_nameW`). -/
+theorem Ctx.le_up_boxIn_addWit {Γ : Ctx} (hU : ModalSys.upOn = true) {u : ℕ}
+    (hu : Γ.RootFresh (.free u)) (X : VarType) : Γ.boxIn.up.Le (Γ.addWit u X).boxIn.up :=
+  ((Ctx.le_addWit hu X).boxIn).up hU
+
+/-- A fresh witness root of the home is a witness, as itself, in `⇑`'s view from its `□` view. -/
+theorem Ctx.wit_up_boxIn_addWit {Γ : Ctx} (hU : ModalSys.upOn = true) {u : ℕ}
+    (hu : Γ.RootFresh (.free u)) (X : VarType) :
+    (Γ.addWit u X).boxIn.up.wit (.root (.free u)) = some X :=
+  Ctx.addWit_wit_of (ModalSys.Opt_of_upOn hU)
+    (ModalSys.keepOpt_false_of_noT (ModalSys.noT_of_upOn hU)) hu
+
+/-- ⭐**(N◇)'s hypothesis**: `◇⇑(ψ ∧ (q, c) ≈ u°)`, at home with the fresh witness root `u`
+    (content type `X`) added; `ψ` and the optional object `(q, c)` — present where the witness `q`
+    is, with content `c` (a term of `q`'s view, of type `X`; `q`'s own content type `Y` may differ,
+    as for a `◇` term `dia z b`) — weakened into the new up view, where `u` is the witness itself.
+    `≈` is `witEq`: present together, with `≡` contents (docs §12.72). -/
+abbrev WFF.upNamedW {σ : Signature} {Γ : Ctx} (hU : ModalSys.upOn = true) (u : ℕ)
+    (hu : Γ.RootFresh (.free u)) {X Y : VarType} (q : VarSymb) (hq : Γ.boxIn.up.wit q = some Y)
+    {a : Ann X} (c : Term σ (Γ.boxIn.up.optIn q) X a) (ψ : WFF σ Γ.boxIn.up 0) :
+    WFF σ (Γ.addWit u X) 0 :=
+  WFF.posUp hU (.and (WFF.mono (Ctx.le_up_boxIn_addWit hU hu X) ψ)
+    (witEq (ModalSys.Opt_of_upOn hU) X ⟨Y, (Ctx.le_up_boxIn_addWit hU hu X).wit q Y hq⟩
+      ⟨X, Ctx.wit_up_boxIn_addWit hU hu X⟩
+      (Term.mono ((Ctx.le_up_boxIn_addWit hU hu X).optIn q) c)
+      (Term.eta (.step (.root (.free u)) .dia) X
+        (Ctx.ref_optIn_content (Ctx.wit_up_boxIn_addWit hU hu X)))))
+
 inductive Proof (σ : Signature) : (Γ : Ctx) → List (WFF σ Γ 0) → WFF σ Γ 0 → Type where
   -- Structural
   | ax {Γ : Ctx} (φ : WFF σ Γ 0) : Proof σ Γ [φ] φ
@@ -1093,6 +1122,19 @@ inductive Proof (σ : Signature) : (Γ : Ctx) → List (WFF σ Γ 0) → WFF σ 
       Proof σ Γ Δ (WFF.posUp hU ψ) →
       Proof σ (Γ.insert (.free u) A)
         (WFF.upNamed hU u hu.root b ψ :: Δ.map (WFF.weaken hu.root A)) (χ.weaken hu.root A) →
+      Proof σ Γ Δ χ
+  /-- ⭐**A back witness is a home witness** ((N◇), docs §12.72): what a successor reads back home
+      as an optional object — a back witness `q` of `⇑`'s view, with a content term `c` in its
+      view — is a witness of the home, `u`.  (N)'s optional-object form (its `b` a term, here
+      `(q, c)`, the form substitution keeps), in `ex_elim`'s shape: `u` is a fresh witness root. -/
+  | up_nameW {Γ : Ctx} [Γ.NoSlots] {Δ : List (WFF σ Γ 0)} (hU : ModalSys.upOn = true)
+      (u : ℕ) (hu : Γ.RootFresh (.free u)) {X Y : VarType} (q : VarSymb)
+      (hq : Γ.boxIn.up.wit q = some Y) (hb : q.backOf.isSome = true) {a : Ann X}
+      (c : Term σ (Γ.boxIn.up.optIn q) X a) (ψ : WFF σ Γ.boxIn.up 0) {χ : WFF σ Γ 0} :
+      Proof σ Γ Δ (WFF.posUp hU ψ) →
+      Proof σ (Γ.addWit u X)
+        (WFF.upNamedW hU u hu q hq c ψ :: Δ.map (WFF.mono (Ctx.le_addWit hu X)))
+        (χ.mono (Ctx.le_addWit hu X)) →
       Proof σ Γ Δ χ
 
 /-! ## Handling hypotheses -/
