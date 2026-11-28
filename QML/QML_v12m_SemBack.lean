@@ -97,8 +97,9 @@ theorem sat_holeRead {Γ : Ctx} [Γ.NoSlots] (hnp : Γ.NoProjLast) {w : M.frame.
 /-- In a model proper, indistinguishable objects satisfy the same hole formulas. -/
 theorem holeSat_ind (hM : M.IndInvariant) {A : VarType}
     (ψ : WFF σ (Ctx.empty.insert (.bnd 0) A) 1) {w : M.frame.W} {o o' : M.frame.Dom A w}
-    (h : M.Ind o o') : M.holeSat ψ o ↔ M.holeSat ψ o' :=
-  hM.inv (Ctx.Presented.tame _) (fun _ _ h => by simp [Ctx.empty] at h) (Env.empty w) ψ o o' h
+    (h : M.Ind o o') (hU : ModalSys.upOn = false := by up_false_scope) :
+    M.holeSat ψ o ↔ M.holeSat ψ o' :=
+  hM.inv (Ctx.Presented.tame _ hU) (fun _ _ h => by simp [Ctx.empty] at h) (Env.empty w) ψ o o' h
 
 /-- ⭐**At a `◇`-free type, `Ind` to a named object is equality**, in a model proper: the slot
     formula `z = t` holds of `t`'s value, so of everything indistinguishable from it.  This is what
@@ -136,19 +137,21 @@ theorem ne (h : RoundTrip acc val o) : Nonempty ι := h.1
 /-- ⭐**Counit** (`back_counit`): a hole formula true at the end of every way on from some arrow
     of the out leg is true of the round trip's value — along that arrow's way home. -/
 theorem counit (hM : M.IndInvariant) (h : RoundTrip acc val o)
-    (ψ : WFF σ (Ctx.empty.insert (.bnd 0) A) 1) (hψ : ∃ i, ∀ b, M.holeSat ψ (val i b)) :
+    (ψ : WFF σ (Ctx.empty.insert (.bnd 0) A) 1) (hψ : ∃ i, ∀ b, M.holeSat ψ (val i b))
+    (hU : ModalSys.upOn = false := by up_false_scope) :
     M.holeSat ψ o := by
   obtain ⟨i, hi⟩ := hψ
   obtain ⟨r, hr⟩ := h.2 i
-  exact (holeSat_ind hM ψ hr).mp (hi _)
+  exact (holeSat_ind hM ψ hr hU).mp (hi _)
 
 /-- ⭐**Unit** (`back_unit`): what is true of the value is, from every arrow of the out
     leg, true at the end of some way on — the way home. -/
 theorem unit (hM : M.IndInvariant) (h : RoundTrip acc val o)
-    (ψ : WFF σ (Ctx.empty.insert (.bnd 0) A) 1) (hψ : M.holeSat ψ o) :
+    (ψ : WFF σ (Ctx.empty.insert (.bnd 0) A) 1) (hψ : M.holeSat ψ o)
+    (hU : ModalSys.upOn = false := by up_false_scope) :
     ∀ i, ∃ b, M.holeSat ψ (val i b) := fun i => by
   obtain ⟨r, hr⟩ := h.2 i
-  exact ⟨_, (holeSat_ind hM ψ hr).mpr hψ⟩
+  exact ⟨_, (holeSat_ind hM ψ hr hU).mpr hψ⟩
 
 /-- **Definition** (§11.5 (3)): under weak B every arrow of the out leg has a way home; if a
     hole formula true at the end of every way on singles out `o` here, every return is `o` — the
@@ -218,10 +221,11 @@ theorem ret_counit (hM : M.IndInvariant) {A : VarType} {w : M.frame.W}
     (ψ : WFF σ (Ctx.empty.insert (.bnd 0) A) 1) {o : M.frame.Dom A w}
     (h : ∃ (a : M.frame.Acc w) (e : M.frame.Dom (.VTypeBox A) a.1),
       (∀ b : M.frame.Acc a.1, M.holeSat ψ (M.necEval (e : M.frame.Nec A a.1) b)) ∧
-        ∃ r : M.frame.R a.1 w, M.Ind (M.necEval (e : M.frame.Nec A a.1) ⟨w, ⟨r⟩⟩) o) :
+        ∃ r : M.frame.R a.1 w, M.Ind (M.necEval (e : M.frame.Nec A a.1) ⟨w, ⟨r⟩⟩) o)
+    (hU : ModalSys.upOn = false := by up_false_scope) :
     M.holeSat ψ o := by
   obtain ⟨a, e, hψ, r, hr⟩ := h
-  exact (holeSat_ind hM ψ hr).mp (hψ _)
+  exact (holeSat_ind hM ψ hr hU).mp (hψ _)
 
 /-! ## Surjectivity -/
 
@@ -527,8 +531,8 @@ theorem sat_back_unit (hS : ModalSys.BStrong = true) (O : OutLeg Γ) {A : VarTyp
     (hb : M.sat env (O.back hS bd t : WFF σ Γ 0)) (hψ : M.sat env (WFF.holeRead t ψ)) :
     M.sat env (O.box (WFF.box (WFF.holeRead bd ψ).neg).neg) := by
   refine (OutLeg.sat_box env O _).mpr fun i hall => ?_
-  obtain ⟨b, hb'⟩ := (OutLeg.sat_back_rt hS env O bd t hb).unit hM ψ
-    ((sat_holeRead hnp env t ψ).mp hψ) i
+  obtain ⟨b, hb'⟩ := ((OutLeg.sat_back_rt hS env O bd t hb).unit hM ψ
+    ((sat_holeRead hnp env t ψ).mp hψ)) i
   exact hall b ((sat_holeRead (Ctx.noProjLast_boxIn _) _ bd ψ).mpr hb')
 
 omit [Γ.NoSlots] in

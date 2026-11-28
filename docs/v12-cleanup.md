@@ -84,11 +84,12 @@ with `⇑`/B, §12.61-12.62), K5/KD5 and the single-lift flags (`docs/claude-mem
   a hypothesis (`hnp` everywhere, `Ctx.HomesNPL`, and `sat_substG`'s target clause from §12.67 3d)
   only because a `Ctx` is a raw function.  Make it part of what a context is, and drop the
   hypotheses.
-* **`CtxExpr.up`'s `up_off` cases** (§12.67): the flattening chains, `normT`, `noWit`,
-  `declOK_witOK` dismiss an up view through `Fresh` and `upOn_false`; and `CtxExpr.levelDepth`,
-  `Presented.viewFresh`, `Presented.not_below` take `upOn = false` (defaulted).  When B with
-  `Opt` is admitted they need real cases, or `UpFresh`-based versions (up views are not
-  view-fresh).
+* ~~**`CtxExpr.up`'s `up_off` cases**~~ *(done 2026-11-29, §12.70 item 17, (V4))*: the
+  flattening chains, `normT`, `noWit`, `declOK_witOK` dismiss an up view by scope only
+  (`up_scope`, `NoArrowWit.upOn_absurd`, or a carried `upOn = false`).  `levelDepth`,
+  `viewFresh`, `not_below`, `Presented.tame`, `Presented.leveled` and `Presented.declOK_of`
+  default `upOn = false` by `up_false_scope`, with no `upOn_false`.  The B-with-`Opt` chain is
+  stage-4 work (§12.69, with (V1′) views come by unboxing).
 * ~~**`SimHomes` defaults by `up_triv`**~~ *(done 2026-11-29, §12.68 "Clean-up: SimHomes")*:
   `WFF.subst_congr`, `WFF.subst_comp` and `WFF.subst_mono_eq` default to `simhomes_triv` (no
   `upOn_false`).  **Left on `up_triv`, recorded:** GK's and GKN's sites (`GKEq` ×3, `GKNSubst` ×11,

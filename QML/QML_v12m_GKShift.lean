@@ -27,13 +27,15 @@ variable [ModalSys] {σ : Signature}
 
 /-- A presentation is leveled: its depth assignment (`CtxExpr.levelDepth`) at the declared
     addresses. -/
-theorem CtxExpr.leveled (e : CtxExpr) (he : e.Fresh) : ∃ L, e.denote.Leveled L := by
-  obtain ⟨d, hd, -⟩ := e.levelDepth he
+theorem CtxExpr.leveled (e : CtxExpr) (he : e.Fresh)
+    (hU : ModalSys.upOn = false := by up_false_scope) : ∃ L, e.denote.Leveled L := by
+  obtain ⟨d, hd, -⟩ := e.levelDepth he hU
   exact ⟨d, fun v T hlp hv => hd v T ((Ctx.ref_nonproj _ hlp).trans hv)⟩
 
 /-- A presented context is leveled. -/
-theorem Ctx.Presented.leveled (Γ : Ctx) [h : Γ.Presented] : ∃ L, Γ.Leveled L :=
-  h.denote_eq ▸ h.expr.leveled h.fresh
+theorem Ctx.Presented.leveled (Γ : Ctx) [h : Γ.Presented]
+    (hU : ModalSys.upOn = false := by up_false_scope) : ∃ L, Γ.Leveled L :=
+  h.denote_eq ▸ h.expr.leveled h.fresh hU
 
 /-! ## The shifted identity -/
 

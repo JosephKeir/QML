@@ -250,33 +250,34 @@ theorem Ctx.DeclOK.optInT {Γ : Ctx} (h : Γ.DeclOK) (y : VarSymb) : (Γ.optInT 
     exact h v T hv
 
 theorem CtxExpr.declOK_witOK (hTF : ModalSys.T = true ∨ ModalSys.Four = false) :
-    ∀ e : CtxExpr, e.Fresh → e.denote.DeclOK ∧ e.denote.WitOK
-  | .empty, _ => ⟨fun _ _ h => (by cases h), fun _ _ h => (by cases h)⟩
-  | .insertFree e u T, hf =>
+    ∀ e : CtxExpr, e.Fresh → (_hU : ModalSys.upOn = false := by up_false_scope) →
+      e.denote.DeclOK ∧ e.denote.WitOK
+  | .empty, _, _ => ⟨fun _ _ h => (by cases h), fun _ _ h => (by cases h)⟩
+  | .insertFree e u T, hf, _ =>
       ⟨(CtxExpr.declOK_witOK hTF e hf.1).1.insert (.free u) T,
         (CtxExpr.declOK_witOK hTF e hf.1).2⟩
-  | .boxIn e, hf => ⟨(CtxExpr.declOK_witOK hTF e hf).1.boxIn_of hTF,
+  | .boxIn e, hf, _ => ⟨(CtxExpr.declOK_witOK hTF e hf).1.boxIn_of hTF,
       (CtxExpr.declOK_witOK hTF e hf).1.witOK_boxIn⟩
-  | .diaIn e x, hf => ⟨(CtxExpr.declOK_witOK hTF e hf).1.diaIn_of hTF x,
+  | .diaIn e x, hf, _ => ⟨(CtxExpr.declOK_witOK hTF e hf).1.diaIn_of hTF x,
       (CtxExpr.declOK_witOK hTF e hf).1.witOK_boxIn⟩
-  | .optIn e .arrow y, hf =>
+  | .optIn e .arrow y, hf, _ =>
     ⟨(CtxExpr.declOK_witOK hTF e hf).1.optIn (CtxExpr.declOK_witOK hTF e hf).2 y,
       (CtxExpr.declOK_witOK hTF e hf).2⟩
-  | .optIn e .ident y, hf => ⟨(CtxExpr.declOK_witOK hTF e hf).1.optInT y,
+  | .optIn e .ident y, hf, _ => ⟨(CtxExpr.declOK_witOK hTF e hf).1.optInT y,
       (CtxExpr.declOK_witOK hTF e hf).2⟩
-  | .witAt e u X, hf => ⟨(CtxExpr.declOK_witOK hTF e hf.1).1, fun y Y hy =>
+  | .witAt e u X, hf, _ => ⟨(CtxExpr.declOK_witOK hTF e hf.1).1, fun y Y hy =>
       (Ctx.addWit_wit hy).elim (fun h => (CtxExpr.declOK_witOK hTF e hf.1).2 y Y h)
         fun h => by rw [h.1]; exact fun _ hs => by cases hs⟩
-  | .up _, hf => by up_off hf.2
+  | .up _, hf, hU => absurd hf.2 (by rw [hU]; decide)
 
 theorem CtxExpr.declOK_of (hTF : ModalSys.T = true ∨ ModalSys.Four = false) (e : CtxExpr)
-    (hf : e.Fresh) : e.denote.DeclOK :=
-  (CtxExpr.declOK_witOK hTF e hf).1
+    (hf : e.Fresh) (hU : ModalSys.upOn = false := by up_false_scope) : e.denote.DeclOK :=
+  (CtxExpr.declOK_witOK hTF e hf hU).1
 
 /-- ⭐Under T or without 4, a presented context reaches only allowed addresses. -/
 theorem Ctx.Presented.declOK_of (hTF : ModalSys.T = true ∨ ModalSys.Four = false) (Γ : Ctx)
-    [h : Γ.Presented] : Γ.DeclOK :=
-  h.denote_eq ▸ CtxExpr.declOK_of hTF h.expr h.fresh
+    [h : Γ.Presented] (hU : ModalSys.upOn = false := by up_false_scope) : Γ.DeclOK :=
+  h.denote_eq ▸ CtxExpr.declOK_of hTF h.expr h.fresh hU
 
 /-- ⭐Under T, a presented context reaches only allowed addresses. -/
 theorem Ctx.Presented.declOK (hT : ModalSys.T = true) (Γ : Ctx) [Γ.Presented] : Γ.DeclOK :=
@@ -315,9 +316,10 @@ theorem VarSymb.shift_agree : ∀ (pre : VarSymb) (q : List Step) (l : ℕ), l <
 theorem VarSymb.collapse_agree :
     ∀ (pre : VarSymb) (q : List Step) (l : ℕ), l < Step.levels q → (∀ s ∈ q, s.OK) →
       (∀ a t b, VarSymb.splitAt (pre.ext q) l = some (a, t, b) → t ≠ .dia) →
+      (_hU : ModalSys.upOn = false := by up_false_scope) →
       (pre.ext q).collapse l = pre.ext (Step.collapseAt (Step.levels q - 1 - l) q)
-  | _, [], _, h, _, _ => by simp [Step.levels] at h
-  | pre, s :: q, l, h, hok, hnd => by
+  | _, [], _, h, _, _, _ => by simp [Step.levels] at h
+  | pre, s :: q, l, h, hok, hnd, hU => by
       by_cases hs : s.isProj = true
       · rw [Step.levels_cons, if_pos hs, Nat.zero_add] at h ⊢
         rw [Step.collapseAt_proj hs]
@@ -365,7 +367,7 @@ theorem VarSymb.collapse_agree :
                   · cases ht
                   · rfl
                   · cases ht
-                  · up_off (hokt.2.2.2 _ _ rfl)
+                  · exact absurd (hokt.2.2.2 _ _ rfl) (by rw [hU]; decide)
                 subst htk
                 have e := VarSymb.collapse_ext
                   (VarSymb.step (VarSymb.step pre .keep) .keep) q' 0
@@ -1062,7 +1064,7 @@ theorem succAddrK_keep (hF : ModalSys.Four = true) {w s t : World σ N₀} (hs :
         · cases hp
         · rfl
         · cases hp
-        · up_off (hok₀.2.2.2 _ _ rfl)
+        · up_scope (hok₀.2.2.2 _ _ rfl)
       subst htk
       exact shift_collapse_keep ha'
     · have e₃ : t.depth - w.depth = (d + 1 + d') + 1 := by omega

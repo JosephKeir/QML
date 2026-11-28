@@ -365,6 +365,11 @@ macro "upok_triv" : tactic => `(tactic| first
 /-- `⇑` is off here (`up_off`'s scope assumptions), as an equation. -/
 macro "up_false" : tactic => `(tactic| exact Bool.eq_false_iff.mpr fun h => by up_off h)
 
+/-- `⇑` is off here **by scope** (`up_scope`: no `Opt`, no B, or T or 4 on), as an equation. -/
+macro "up_false_scope" : tactic => `(tactic| first
+  | assumption
+  | (apply Bool.eq_false_iff.mpr; intro h; up_scope h))
+
 theorem ModalSys.keepOpt_flags [ModalSys] (hk : ModalSys.keepOpt = true) :
     ModalSys.keepOnly = true ∧ ModalSys.Opt = true := by
   simpa [ModalSys.keepOpt] using hk
@@ -447,6 +452,12 @@ class ModalSys.NoArrowWit [ModalSys] : Prop where
 
 instance ModalSys.NoArrowWit.ofNoOpt [ModalSys] [ModalSys.NoOpt] : ModalSys.NoArrowWit :=
   ⟨fun h => absurd h (by rw [ModalSys.NoOpt.noOpt]; decide)⟩
+
+/-- Without arrow witnesses `⇑` is off: with `Opt` on, T is on (`keepOpt`), and `⇑` asks T off. -/
+theorem ModalSys.NoArrowWit.upOn_absurd [ModalSys] [ModalSys.NoArrowWit]
+    (hU : ModalSys.upOn = true) : False :=
+  ModalSys.upOn_absurd_T hU (ModalSys.keepOnly_flags (ModalSys.keepOpt_flags
+    (ModalSys.NoArrowWit.noArrowWit (ModalSys.Opt_of_upOn hU))).1).1
 
 /-- `keepOpt` is off: `Opt` off (`opt_off`), T off, 4 off, or `keepOnly` off in context.  The
     default for constructions without T and 4 together, or without `Opt`. -/

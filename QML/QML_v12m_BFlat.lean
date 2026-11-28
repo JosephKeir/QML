@@ -106,7 +106,7 @@ theorem _root_.V12M.CtxExpr.noWit [ModalSys.NoArrowWit] :
         have := ModalSys.NoArrowWit.noArrowWit hc.1
         rw [hc.2] at this; cases this] at h
       exact CtxExpr.noWit e hf.1 y X h
-  | .up _, hf, _, _, _ => by up_off hf.2
+  | .up _, hf, _, _, _ => (ModalSys.NoArrowWit.upOn_absurd hf.2).elim
 
 theorem _root_.V12M.Ctx.Presented.noWit [ModalSys.NoArrowWit] (Γ : Ctx) [h : Γ.Presented] :
     ModalSys.Opt = true → ∀ y X, Γ.wit y = some X → False :=
@@ -892,7 +892,7 @@ noncomputable def _root_.V12M.CtxExpr.chain : (e : CtxExpr) → e.Fresh → e.Vi
           (pairDia _ ((e.chain h hv.1).2.witness hv.2.choose_spec).choose_spec) inferInstance⟩
   | .optIn _ _ _, _, hv => absurd hv (CtxExpr.views_optIn_false ModalSys.NoOpt.noOpt)
   | .witAt _ _ _, _, hv => absurd hv.2.1 (by rw [ModalSys.NoOpt.noOpt]; decide)
-  | .up _, h, _ => by up_off h.2
+  | .up _, h, _ => by up_scope h.2
 
 /-- ⭐**Completeness for B in every presented context** whose views are at declared
     witnesses. -/

@@ -693,7 +693,7 @@ noncomputable def ognf [ModalSys.NoArrowWit]
           rw [N.eq],
         ⟨N.eff, hv.2.choose, by rw [← N.eq]; exact hv.2.choose_spec⟩, N.nta, N.l, N.ch, N.tgt⟩
   | .witAt _ _ _, _, hv => absurd hv.2.2 (by rw [hk]; decide)
-  | .up _, h, _ => by up_off h.2
+  | .up _, h, _ => by up_scope h.2
 
 /-! ## Completeness in every presented context -/
 

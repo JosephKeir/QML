@@ -1364,3 +1364,54 @@ x.keep under keepOpt needs collapse 0 ∘ shift 0 = id on terms), then the rest 
   upOK_idRen (Proof.mono), upOK_of_idHome, upOK_of_home_none; Chain.toFlat link on up_triv
   (recorded). Entries 2-5 all uncommitted. Next: CtxExpr.up cases, up_off dismissals, SubstF
   off-instances (UpFreshI now carries every grown target's freshness), ReadsNamesD noUp.
+- 2026-11-29: entries 2-5 COMMITTED + PUSHED 8578b96. FLATTENING DESIGN PASS (§12.69): views are
+  UNLINKED (u.box not tied to home u; only HomeGenuine's arrow+back maps); view completeness is
+  NOT a corollary of root completeness (⇑□Q(u°) ⊢ Q(u.box) invalid at view, boxed form derivable
+  at root; corrects §12.67's equivalence); design: box towers (presented NF) -> flat towers,
+  Pair.up + back-entry pair, diaIn->boxIn+root; stage 4 model existence at flat towers (seeded
+  paths) with new obligation U4 (⇑□ζ° ⊢ ζ; derived closed/binder-free, escaping-under-binders
+  UNCHECKED, joins S2). Decisions V1-V4 pending.
+- 2026-11-29 §12.69 item 5: U4-under-binders UNDERIVABLE from present rules (non-standard
+  semantics: stack back maps along any return arrow; all ⇑ rules sound there). Fix = one rule
+  (U2') ⇑□φ° ⊢ φ (mirror of U2; = Fitch-style □E across a layer = GKN □L) + LINKED views
+  (HomeGenuine: items and back maps along one arrow). Then unboxing derivable, view completeness
+  a corollary of root completeness; towers/seeding/U4 not needed. Per-layer hypotheses in Proof
+  = notation once ⇑ exists, not recommended. Proposed V1' replacing V1-V3; awaiting user.
+- 2026-11-29 §12.70 MISSING-RULES PAPER CHECK: one-level escapes derivable (J, via B1-dual, K,
+  B1, U3); ⚠ two-level escapes (⇑⇑ with back entries) see conv∘conv: root Φ unsatisfiable
+  relationally, satisfiable in arrow frames => relational canonical model (§12.68 3a) incomplete
+  over arrow frames; options (α) involution frame law + rule (Inv) [favoured] or (β) arrow-indexed
+  canonical; (N◇) naming back witnesses (N names terms only); no back_leg analogue; stacked-ND
+  forms recorded. Decisions I1-I2 pending.
+- 2026-11-29 §12.70 items 7-10: GKN doesn't fix the involution issue, only chooses it (standard
+  nested B = involutive); loop-back node = child of x identified with x's parent, by EDGE KIND
+  (back edge), no names (relative, fixed offset; (β) would need arrow names); it is §12.29's
+  ⟪back⟫ view returning (pushes, vs ⇑ pops). Favoured: back view as context/node kind only
+  (Γ.backIn, no new formula former), □χ ⊢ χ in back view for ALL χ; (b) ⟪back⟫ formula former only
+  if Craig needs it. Decisions I1 (α + back view), I2 (N◇) pending.
+- 2026-11-29 §12.70 items 11-13: no larger loops for weak B (tree-model property via unravelling,
+  needs involution or α'); read-off principle recorded (canonical = generating tree + closure;
+  path laws -> propagation; ⇑ -> identifications); NEW OPTION (α') "any way back": □ ranges over
+  (out,back) pairs, stack records back arrow, no conv function, no involution law; per-occurrence
+  ∃-back (old Back style) breaks U1. (I1) now α / α' / β, leaning α' pending strong-B check.
+- 2026-11-29: USER LEANING (I1) = α' ("any way back": □ over (out,back) pairs, no conv function,
+  no involution law), conditional on no new problems. Open checks (§12.70 14): strong B's
+  existence law under every-way-home, witnessed views' back choice, T/4/5 with B later; refactor
+  small (Frame.conv in 4 files). Still pending: I2 (N◇), V1' (linked views + U2'), V4 (routine
+  scope-only dismissals). §12.69-12.70 docs UNCOMMITTED.
+- 2026-11-29 §12.70 item 15: α' CHECKS PASS. Strong B row 1 becomes ∀out∀back (old backRet_exists
+  ∀∃; same logic, homeUnique/relational); rows 3-4 posBack_exists is ALREADY per arrow back = α'
+  exactly; homeUnique not needed. Witnessed views: back arrow quantified with x's arrow; B1, U2_x,
+  optional back entries fine. Bonus: T/4/5 coherence laws unnecessary (□'s ∀ covers needed pair).
+  (N), (Inv), U2' sound. Recommend (I1)=α'.
+- 2026-11-29 DECIDED (user): (I1) = α' (any way back; □ over (out,back) pairs when upOn).
+  Knock-ons (§12.70 16): V1' still recommended (U4 valid now but underivable; linked items still
+  needed for unboxing); S1/S2(ii)/back-view(a)/I2 unchanged; strong B simpler (no designated home,
+  no homeUnique). NEW BUILD STEP: α' semantics (boxHome/boxPush take arrow back; □ clause
+  quantifies it under upOn; HomeGenuine ∃in ∃back; conv -> existence; Env, SemSubst,
+  SemSubstUp, Model). Order: V4, α' semantics, V1', N◇, S2 paper step, 4-0, stage 4.
+- 2026-11-29: V1' AGREED (user). V4 BUILT, strict green, uncommitted (§12.70 item 17):
+  up_false_scope tactic; chain/presentation dismissals scope-only; NoArrowWit.upOn_absurd;
+  defaults on levelDepth/viewFresh/not_below/tame/leveled/declOK/collapse_agree/holeSat_ind.
+  125 upOn_false uses remain (other entries). NEXT per order: alpha' semantics, V1', N◇,
+  S2 paper step, 4-0.

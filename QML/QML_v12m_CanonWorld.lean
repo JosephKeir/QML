@@ -93,8 +93,9 @@ theorem CtxExpr.noProjLast (e : CtxExpr) : e.denote.NoProjLast := (CtxExpr.noPro
     whole canonical construction — children included — by instance resolution.  This is what lets a
     `◇` view be abstracted at an arbitrary declared address (§2d, §9): the collision that blocked it
     is ruled out by the naming discipline the presentation already carries. -/
-theorem WorldLang.viewFresh (L : WorldLang) (i : ℕ × ℕ) : (L.ctx i).ViewFresh :=
-  Ctx.Presented.viewFresh inferInstance
+theorem WorldLang.viewFresh (L : WorldLang) (i : ℕ × ℕ)
+    (hU : ModalSys.upOn = false := by up_false_scope) : (L.ctx i).ViewFresh :=
+  Ctx.Presented.viewFresh inferInstance hU
 
 /-- Presented contexts have no visible address ending in a projection. -/
 theorem Ctx.Presented.noProjLast (Γ : Ctx) [h : Γ.Presented] : Γ.NoProjLast :=

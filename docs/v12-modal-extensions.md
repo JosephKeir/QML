@@ -23826,3 +23826,576 @@ every home, the substitution's homes present) is no longer dismissed by `upOn_fa
   paper check.
 * *Order*: 4-0 (the switch), then the paper check of (ii), then the build.  Size: too early to
   estimate well; the chain's reuse is the main saving.
+
+### 12.69 Flattening `⇑` presentations: the design pass *(2026-11-29, paper against the code; user: "try the flattening design pass")*
+
+**0. The problem.**  Completeness at a presented context goes through a chain of pairs (`BFlat`,
+`GFlat`, `OGFlat`, `OAFlat`): substitutions with cancelling inverses, from the presentation to a
+world language (`ctxOf l`, `ctxOfE l`), which has no home.  With `⇑` in force this breaks twice.
+* *Views keep their homes.*  A pair into a home-less target has an absent home level, so
+  `WFF.subst` sends `⇑φ` to `⊥` and `cancel` fails.  `Flat.env` has no stack to build either.
+* *`CtxExpr.up` pops a layer.*  `Γ.up` is the home's addresses shifted (`v.upShift`) plus `Γ`'s
+  back entries (`n.up back 0` for `n : □A`, and back witnesses under `Opt`), at the home's home.
+  A flattened argument has no home to pop to.
+
+**1. What an environment at a view is (checked against `Env`, `HomeData`, `HomeGenuine`).**
+* `Frame.Env (H.boxIn) v` has arbitrary values at `v` and a stack whose level (`HomeData`) has a
+  home world `w₀`, arbitrary values for `H` there, and back maps.  Soundness asks only
+  `StackOT`: homes opened, and under B `HomeGenuine`, *some* arrow `a : w₀ → v` whose converse
+  gives the back maps.
+* So **views are unlinked**: nothing ties the view item `u.box` to the home's `u` read along `a`.
+  Only `Env.boxPush` links them, and validity at a view quantifies over every environment.
+  `◇_x` views are the same: `x`'s home value is not tied to `v` or to `x.dia`.
+* This is what the rules need.  `K_box` is sound for unlinked views, since linked ones are a
+  special case.  U1, U2, B1 and (N) never relate a view item to its home original.
+
+**2. ⚠ Completeness at views is not a corollary of completeness at roots.**
+* *Counterexample.*  At `H.boxIn` with `u : □A` in `H`: `⇑□Q(u°) ⊢ Q(u.box)`.  It is invalid,
+  since `u.box` is unlinked.  But its boxed form `□(⇑□Q(u°) → Q(u.box))` is valid at `H`, and
+  derivable now: split on `□Q(u)`; one case by `K_box`, the other by U2 on `¬□Q(u)` and
+  self-duality.
+* So **unboxing is not admissible**: from `⊢ □χ` at `H` one cannot get `⊢ χ` at `H.boxIn`.
+* *Correction to §12.67's "`Θ□; Δ ⊢ φ` valid iff `Θ; ⊢ □(⋀Δ → φ)` valid".*  Left to right holds,
+  since linked views are among the unlinked ones.  Right to left **fails** once `Δ, φ` mention
+  view items together with `⇑`.  Without `⇑` the home is invisible, and linked and unlinked
+  views agree; that is why the old flattening worked.
+* So completeness at views needs its own model-existence argument: a consistent set at a view is
+  realised by a *path* of the canonical model with arbitrary values at each layer.  That is
+  stage 4's (S2)(ii), the path-indexed truth lemma, **seeded at a path instead of a root**.
+
+**3. The design.**
+* *Normal forms: box towers.*  `NF(l₀, …, lₙ) := (((ctxOf l₀).boxIn ⋯ lᵢ).boxIn ⋯ lₙ)`: each
+  layer is the box view of the one below with its own roots declared (`insertFree`), and witness
+  entries where `Opt` has them.  Box towers are presented, so every link of the chain stays
+  between presented contexts (`Proof.subst` needs a presented target).  Box items are kept as
+  names: by item 1 they are free variables of their layer.
+* *Links to the normal form* (pairs with home stacks; `Subst.home`, `SimHomes` and `UpOK` are
+  now real, entries 1-5):
+  - `insertFree`, `optIn`, `witAt`: the bottom layer, homes identity (as now, plus `OG`'s witness
+    entries);
+  - `boxIn`: `Pair.box` (it already pushes the level), then nothing: a box view of a normal form
+    is one;
+  - `diaIn x`: becomes `boxIn` plus a root for `x.dia` (`x.dia ↦ c`, `c ↦ x.dia`).  This is
+    exact because `◇_x` views are unlinked;
+  - `up`: `Pair.up` (the pair lifted by `Subst.up`), then a back-entry pair.  It sends shifted
+    addresses back (`v.upShift ↦ v`, the inverse of `Subst.homeShift`) and back entries to new
+    roots of the layer below (`n.up back 0 ↦ cₙ`; back witnesses to witness entries).  Exact,
+    since the up view's back entries are free names of its context.
+* *Completeness at box towers.*  One more pair maps a box tower to a **flat tower** (each layer a
+  world language with home the layer below; items to fresh roots).  Model existence is proved at
+  flat towers by the canonical chain seeded with a path.  The root case is the one-layer tower.
+* *Seeding a path* from a maximal consistent set `M` at a flat tower `(l₀ … lₙ)`:
+  - `T_{wᵢ} := {ψ : ⇑^{n-i}ψ ∈ M}` is maximal consistent in layer `i`'s language with layer
+    `i+1`'s back entries (U1).  The back entries are the back-images BArrow already makes.
+  - Converse arrows: B1 for up-local formulas, and (ii) for escaping ones, as at roots.
+  - **The one new obligation (U4), "the view is a successor of its home"**: forward commitments
+    `□χ ∈ T_{wᵢ}` must be consistent with `T_{wᵢ₊₁}`.  The arrow's images of `wᵢ`'s box items are
+    fresh constants, because layer `i+1`'s own names are unlinked.  After `∃`-intro under `□` this
+    is `⇑□ζ° ⊢ ζ` for `ζ` with no free view items.
+  - *U4 when `ζ` is closed and up-local*: derived (`B_box` on `¬ζ`, then B1, against `⇑□ζ`).
+  - *U4 with binder-free escaping parts*: derived (they pull out, `□(⇑ψ ∨ θ) ⊢ ψ ∨ □θ`).
+  - *U4 with escaping `⇑`s under binders* (round-trip values): **unchecked**.  It is the
+    tower form of §12.68 4's deciding check, and joins (S2)'s paper check.
+  - Seeding from a root needs no U4: a new child's `⇑`-facts are generated from its parent, by
+    U2 and `K_box`.  That is the whole extra cost of views over roots.
+* *What stays.*  The existing chains (`BFlat` and `GFlat` with `Opt` off, `OGFlat` and `OAFlat`
+  with B off) dismiss `up` legitimately, by scope.  Their `up_off` should become `up_scope`, with
+  no `upOn_false`; so should `levelDepth`, `viewFresh` and `not_below`, whose callers live in
+  those families.  The B-with-`Opt` chain is new stage-4 work, not a repair of the old ones.
+
+**4. Decisions for the user.**
+* *(V1) Views unlinked*, as built.  The alternative, linked views, makes `⇑□Q(u°) ⊢ Q(u.box)`
+  valid and the calculus incomplete at views.  Repairing that would need a rule naming the
+  entering arrow, against "no world names in syntax".  Favoured: unlinked.
+* *(V2) Box towers* as normal forms, flattened to flat towers in one step.
+* *(V3) Stage 4's model existence at flat towers*, seeded paths, with U4 added to (S2)'s paper
+  check.  Main theorems at roots stay as stated; views get completeness through (V2)-(V3).
+* *(V4) Now, before 4-0:* the scope-only dismissals of item 3, "What stays" (routine).
+* *Size, rough:* the normal-form chain 1 500-2 500 lines.  New: `Pair.up`, the back-entry pair,
+  `diaIn` to `boxIn`; reused: `OG`'s witness pairs, `Subst.up`, `SimHomes`.  The flat-tower
+  seeding goes into stage 4's estimate.
+
+**5. Follow-up (2026-11-29, user: is the binder check doable now; would stacked ND contexts, one
+branch of the sequent calculus, help?)**
+* *U4 under binders is not derivable from the present rules (first pass).*
+  - Take a non-standard reading of views.  The stack's back maps go along *some* return arrow
+    `c : v → w₀`, not necessarily the converse of an entering arrow.
+  - Every present rule stays sound under it.  U1 reads only that the stack exists.  U2, B1's
+    `□`, `K_box` and (N) read pushed levels, which are genuine.  B1's `ret` reads the stack's back
+    maps, along the same arrow its `□` uses.  The core rules and `◇⁰` do not touch the stack.
+  - U4's binder instance fails there: with two arrows `v → w₀` (`c₁ = conv a`, `c₂`), take
+    `ζ = ∃e:□A. ⇑P(e.up back 0)`, with `P` true of `e` along `c₁` and false along `c₂`.
+  - In relational frames `c = conv a` by proof irrelevance, so the gap shows only through
+    arrow-indexed frames.  But underivability is underivability: views would be incomplete.
+  - Checked against `Proof`'s `⇑` constructors (`up_K`, `up_bot`, `up_neg`, `up_home`, `B_up`,
+    `up_name`), each against its soundness lemma, at the level of which levels it reads.
+* *Correction to (V1).*  Linked views do not need a rule naming the arrow.  They need one rule,
+  the mirror of U2:
+  - **(U2′) `⇑□φ° ⊢ φ`** ("the home's `□` reaches here"), `φ` over the view, `°` as in U2.
+  - It is sound when the view is linked: one entering arrow `a`, the items read along `a` and the
+    back maps along `conv a`.  Such a view is a `boxPush`, so `HomeGenuine` would strengthen to
+    an `∃ a` with both.
+  - It is underivable now (item 2's counterexample is an instance).
+* *Stacked ND contexts* (each layer with its own hypotheses: one branch of a nested sequent,
+  i.e. Fitch-style modal ND, as in Borghuis, or Clouston's Fitch-style calculi):
+  - Their `□`-elimination across a layer ("`□A` at a home, `A` here") is exactly (U2′), and it is
+    `GKN`'s `□L`.  So the stack idea and (U2′) are the same move.
+  - Per-layer hypotheses are otherwise notation once `⇑` exists: a hypothesis `ψ` at layer `i` is
+    `⇑^{n-i}ψ` at the bottom.  They add expressive power only where `⇑` is gated off; there the
+    home is invisible and views are already complete.
+* *What (U2′) with linked views buys:*
+  - item 2's counterexample and U4 at every shape become instances;
+  - unboxing is derivable (`up_K`, then (U2′)), so **view completeness is again a corollary of
+    root completeness** (§12.67's equivalence holds both ways);
+  - so item 3's towers, tower seeding and the U4 check are not needed.  Flattening stays for
+    root presentations only (as now), and views come by unboxing;
+  - `◇_x` views need the `□_x` form of (U2′) (`⇑□_x φ° ⊢ φ`, linked to `x`'s arrow and object);
+  - ND then matches `GKN`'s branches, which the ND-`GKN` equivalence will need once `GKN` has `⇑`.
+* *What it does not touch:* converse arrows with escaping `⇑` in stage 4's truth lemma (S2), 5's
+  side moves (siblings, not one branch), strong 4's cut failure (§12.62: semantic, and inherited
+  by anything that mirrors `GKN`), Craig in strong forms.
+* *Cost:*
+  - (U2′) and its `□_x` form, with soundness and closure under substitution (as U2: `Subst.up`
+    and `homeShift` exist): about 600-1 200 lines;
+  - strengthening `HomeGenuine` to linked, with `soundness_up`'s callers;
+  - the unboxing corollary for presented views.
+  - Per-layer hypotheses in `Proof` would be a refactor of every proof-consuming file, for nothing
+    `⇑` lacks: not recommended.
+* *Revised decisions.*  (V1′) linked views with (U2′), replacing (V1)-(V3); (V4) unchanged.
+
+**6. (S2) against the old `Back` (2026-11-29, user: "isn't there something similar there with
+round trips?").**  Yes: the old strong B's `Back` truth case is the atomic instance of (S2)'s
+escaping-under-binders case.
+* *Old (`Opt` off, no `⇑`).*
+  - Weak B never spoke of round trips.  `BArrow` needed only one-step back-images: a child's
+    `□`-object read at the parent, a constant `t_c` (6a: "round-trip coherence is not needed").
+  - Strong B named round-trip values by a primitive, `Back u t` (`u : □□A`, the trip `w → v → w`
+    returns `t`).  Its `∀`-out, `∃`-back pattern was forced because "the world we came from" was
+    not expressible (§3 B).
+  - Its truth case (`BBackTruth`, `GCluBack`) went by naming.  A failing `Back` gives a failing
+    universal (`back_ret`), Henkin witnessing names the round-trip value `c`, and the canonical
+    `Ret` and the induction hypothesis force `c = t`.
+  - Coherence rules turned up on the way, missing because no other rule linked the pieces:
+    `back_keep`, `back_leg` ("two legs could name two values"), `back_own`.
+* *With `⇑`.*
+  - Round trips are expressible in *weak* B: back entries `x.up back 0` along the definite
+    route home.  That is why (S2) is new for weak B.
+  - Any formula may sit at the far end, not just identity.  So (S2) is `Back`'s case in general.
+  - **(N) is `Back`'s naming, weak half**: a round-trip value is a home object (`b ≡ z°`).  Strong
+    B adds the converse, every home object a round-trip value: `Back`'s surjectivity, definable
+    with `⇑` (§12.45).
+* *What this suggests for (ii).*  Follow the precedent.
+  - Name each round-trip value an escaping body mentions by (N).  The body becomes a statement
+    about a named object at the world it returns to, decided by that world's theory.  What is
+    left is an equation `x.up back 0 ≡ z°`, a `Back`/`Ret`-shaped atom, fixed by the edge's
+    commitments (§3a's `Ax_e`).
+  - Expect coherence rules of `back_leg`'s kind, e.g. two paths naming one round-trip value.  The
+    old case found them only by the paper check.
+
+### 12.70 Weak B with `⇑`: a paper check for missing rules *(2026-11-29, paper; user: "is there a paper check we can do now to look for any missing rules?")*
+
+*Method.*
+* Tree edges are handled (§12.68 2), and a `◇`-demand is always met by a new child (`K_box`, U2).
+  So the new obligations sit at **converse arrows**: a child `x`, entered from `w` along `a`,
+  sees `w` again along `conv a` with `x` on the stack.
+* Each obligation is either derived from the present rules or refuted by a frame where every rule
+  is sound but the instance fails.
+* Rules: U1 (`up_K`, `up_bot`, `up_neg`), U2 (`up_home`), B1 (`B_up`), (N) (`up_name`); derived:
+  U3 and B1's dual `⇑ret(θ) ⊢ ◇θ`.
+
+**1. One-level escapes under binders: derivable, no new rule.**
+* The obligation: `□χ ∈ T_x` must hold at `w` seen from `x`.
+  - Take `χ = ∃o:□B.(P(o) ∧ ⇑Q(o′))`, with `o′ = o.up back 0` the value of `w`'s object back at `x`.
+  - The canonical choice is a fresh `d` at `w` whose forward value `e` at `x` satisfies `Q`.
+  - It must be jointly consistent with `w`'s necessities about `d`, which are what
+    `ψ = ∀o.(P(o) → □S(o.box))` puts there.
+* The joint step, **(J)** `⇑ψ, □χ ⊢ ∃b.(Q(b) ∧ S(b))` at `x`, is derived:
+  1. B1's dual on the closed `ψ` gives `◇ψ`;
+  2. K joins it with `□χ`: `◇(χ ∧ ψ)`;
+  3. at that successor `s`, `∃`-elimination gives `o` with `P(o)` and `⇑Q(o′)`, and `ψ` gives
+     `□S(o.box)`;
+  4. B1 at `s` turns `□S(o.box)` into `⇑S(o′)`, so `⇑∃b.(Q(b) ∧ S(b))`;
+  5. U3 returns it to `x`.
+* The trick: *any* successor carrying `ψ` serves.  It need not be `w`, because nothing in the
+  bodies refers to `w` itself.
+* Escapes inside `w`'s necessities (`□(S(o.box) ∧ ⇑R(o))`) are local to `w` and follow at `w` from
+  `◇⊤`.
+
+**2. ⚠ Two-level escapes: round trips through the converse see whether `conv` is an involution.**
+* At root `w`, take
+  `Φ := ψ ∧ ◇□∃o:□□A.(P(o) ∧ ⇑⇑Q(o″))`, with `ψ := ∀o:□□A.(P(o) → □⇑¬Q((o.box).up back 0))`.
+  Here `o″ = (o.up back 0).up back 0`: `o` carried back twice, `s → x → w`.
+* *Relational frames:* `Φ` is unsatisfiable.  `x`'s successor via `conv` is `w`, and `o″` is `o`'s
+  round trip via `x`, which `ψ` forbids.
+* *Arrow frames:* `Φ` is satisfiable.
+  - Arrows `a₁, a₂ : w → x` and `c₁, c₂ : x → w`, with `conv a₁ = c₁`, `conv a₂ = c₂`,
+    `conv c₁ = conv c₂ = a₂`.
+  - Enter `x` by `a₁`.  At both successors `o″ = o(a₂)(c₁)`, while `ψ` speaks only of `o(a₁)(c₁)`
+    and `o(a₂)(c₂)`.
+  - So the calculus, sound over arrow frames, cannot refute `Φ`.
+* **So the relational canonical model (§12.68 3a) cannot be complete over arrow frames once
+  `⇑⇑` meets back entries.**  `⇑` fixes the way home as the converse of the way in, so `conv conv`
+  becomes visible.
+* The old strong B avoided this by design: `Back`'s back leg was "some homeward arrow" (§3 B).
+* Two ways out:
+  - **(α) The involution as weak B's frame law** (`conv (conv a) = a`, D4's deferred law), with a
+    rule for it.  Candidate, sound with the involution and refuted without it by the frame above:
+    - **(Inv)** `⇑ψ ⊢ ◇(ψ ∧ ∀n.(□⇑ρ((n.box).up back 0) → ⇑⇑ρ((n.up back 0).up back 0)))`, for
+      up-local `ψ` and `ρ`;
+    - in words: the home is a successor (the converse arrow), and there each object's two-step
+      back value is its round trip through here;
+    - whether (Inv) suffices (one schema, conjunctions of `ρ`), or a cleaner form exists, is
+      unchecked.
+  - **(β) An arrow-indexed canonical model** with `conv` free: each tree edge spawns a chain
+    `a, conv a, conv² a, …` of distinct parallel arrows, each with its own commitments.  It gives
+    up §3a's relational simplification.
+* Favoured: (α).  "The way back of the way back is the way there" is the natural reading of B's
+  converse, and relational frames have it already.  It also keeps the relational chain.
+
+**3. Possible objects: back witnesses need their own naming rule.**
+* Under `Opt`, a child's possible object `q : ◇X` read at the parent is a back *witness* `q′`, an
+  optional object (`posPart` along `conv a`).
+* `⇑`'s truth case (`⇑φ ∈ T_x ⟺ φ ∈ T_w`) needs `q′` named in `w`'s language, by a fresh witness
+  root.
+* (N) names only terms (`b : Term σ Γ.boxIn.up A a`), and no rule introduces a witness root in
+  elimination form.
+* **Candidate (N◇)**: as (N), with a fresh witness root `z` at home and an optional-object identity
+  `q′ ≈ z°` in place of `b ≡ z°`.  Valid in every frame.  Underivable by the same argument as
+  (N)'s Barcan form (§12.68 3b), not separately checked.
+
+**4. No `back_leg` analogue.**  The old coherence rules came from a choice of back leg (two legs,
+two values).  With `⇑` the back leg is the converse of the entering arrow, so there is no choice.
+The relational model also has no parallel legs; §2's involution is what replaces this worry.
+
+**5. The same rules in a stacked (Fitch-style) ND.**  Layers `L₀ ▷ L₁ ▷ … ▷ Lₙ`, each a context
+with its own hypotheses: one branch of a nested sequent.
+* U1: structural.  `⇑φ` is "`φ` in the layer above", and a hypothesis there is a home hypothesis.
+* U2 (`φ ⊢ □⇑φ°`): structural.  A new layer sees the layers above unchanged.
+* U2′ (§12.69 5): `□`-elimination across a lock.  `□φ` in `Lᵢ` gives `φ` in `Lᵢ₊₁`, items read along
+  the lock (Fitch's open-box, `GKN`'s `□L`).
+* B1: `□`-elimination *upward*.  `□χ` in `Lᵢ₊₁` gives `ret(χ)` in `Lᵢ`, with `ret` renaming items to
+  back entries (nested-sequent B moves `□A` from a child to its parent).
+* (N) and (N◇): **births**.  Declare in `Lᵢ` a fresh variable, or an optional witness root, equal
+  to a back value of `Lᵢ₊₁` (`GKN`-B's birth, §12.52).
+* (Inv): a **loop-back**.  From `Lᵢ₊₁`, open a converse view identified with `Lᵢ`, whose back
+  values into `Lᵢ₊₁` are `Lᵢ₊₁`'s items.  Nested sequents for B build this in: their B rule moves a
+  formula to *the* parent.
+* *What stacking changes:* rules become structural moves, and `GKN`-B's correspondence is
+  immediate.  *What it cannot change:* §2 is about which formulas are valid.  While `⇑` is in the
+  formula language, the involution question stands, however the proofs are laid out.
+
+**6. Decisions for the user.**
+* (I1) (α), the involution as B's frame law with a rule (candidate (Inv)), or (β), an
+  arrow-indexed canonical model.  Favoured: (α).
+* (I2) (N◇) as a rule beside (N).
+* Next paper step if (α): check that (Inv) and (N◇) close the converse-arrow obligations, with
+  (Inv)'s form against nested `⇑`s (three levels and up).
+
+**7. Does `GKN` fix §2 automatically? (2026-11-29, user's question.)  No: it can only choose.**
+* *Validity is not the calculus's to change.*  A `GKN`-B sound over arrow frames without the
+  involution cannot refute `Φ` either.  Its completeness proof builds countermodels from saturated
+  tree sequents, which are relational (tree plus converse edges), and `Φ` has no relational model.
+  So it meets §2 at the same place, and would need (β)'s parallel-arrow countermodels.
+* *Standard nested-sequent B builds the involution in.*  Its B rule moves a formula from a child to
+  *the* parent node: the converse of an edge is the same edge read backwards.
+  - With `⇑` in formulas this works only for up-local bodies.  A moved body's escaping `⇑` would
+    have to point down to the child, and a tree's `⇑` points to the parent.  That is B1's
+    restriction again.
+  - So the escaping case needs a **loop-back node**: a child of `x` declared to be `x`'s parent,
+    where `⇑` is `x` and `⇑⇑` is the node itself.
+  - With births naming back values (§12.52 (R)), the identification is a relabelling.  This is
+    (Inv) as a structural rule.
+  - A `GKN`-B in this style is sound exactly for involutive frames, i.e. it takes (α) implicitly.
+* *Precedent.*  The involution was already flagged: §12.47 ("needed already in B alone, by the
+  two-way unravelling"), §12.48 (every canonical frame relational, so it holds there), §12.65 D4
+  (law deferred).  §2's `Φ` sharpens that: without the law, completeness over arrow frames fails
+  for the relational canonical models.  So the law has to come with a rule, it is not optional.
+
+**8. Loop-back nodes, and tree or network (2026-11-29, user's question).**
+* *The problem in tree terms.*  At node `x` (child of `w` along `a`), `□χ` must hold at `w` entered
+  from `x`.  Node `w`'s place in the tree records `w`'s own stack, not "entered from `x`".  So
+  only up-local `χ` can be moved there (B1, nested-sequent B).
+* *A loop-back node* `x̄` is a new **child** of `x`, annotated "is `x`'s parent".  Its formulas are
+  read at the world `w` with `x` on the stack, so `χ` goes into `x̄` unchanged.  `⇑` in `x̄` is its tree
+  parent `x`, as everywhere; `⇑⇑` is `w`.  The annotation carries two kinds of rule:
+  - *world identity:* up-local formulas move between `x̄` and `w` in both directions;
+  - *object identity (the involution):* `x̄`'s objects are `w`'s.  Their back values at `x` (along
+    `conv conv a = a`) are their forward values, and their two-step back values are `w`'s round
+    trips through `x`.  With births naming back values (§12.52 (R)), this is a relabelling: `x̄`'s
+    variables are `w`'s.
+* *Tree or network.*
+  - As a data structure the sequent stays a tree: `x̄` is an ordinary child, and `⇑` keeps meaning
+    "tree parent".
+  - What it denotes is the quotient by the annotations: `w` and `x̄` one world, `w ⇄ x` both ways.
+    That is B's canonical network.  So the network is the semantics of an annotated tree, as in
+    blocking for symmetric tableaux.
+  - A genuinely graph-shaped `GKN` (several parents per node, as labelled calculi with relational
+    atoms) would lose what `GKN`'s results use: paths from the root, the relabelling interface
+    (§12.60), cut along paths.  Not recommended.
+  - Loop-back nodes are needed only to move *escaping* bodies backwards.  Up-local ones still go
+    straight to the parent.
+* *Risks, unchecked:*
+  - proof search needs blocking: a loop-back of a loop-back is `x` again, so identify rather than
+    regenerate;
+  - cut elimination with identification rules: they are geometric-rule-like, which usually
+    behaves (Negri), but not checked;
+  - Craig across an identification.
+
+**9. Do loop-back nodes need world names? (2026-11-29, user's question.)  No; relative pointers
+suffice, *because of* the involution.**
+* *The target is always an ancestor at a fixed offset.*  Under (α) the converse of the edge into
+  `x` leads to `x`'s parent.  So a loop-back child of `x` is always its grandparent: one flag, or
+  a pointer "two levels up".  A loop-back of a loop-back is again its grandparent (`x`).  Blocking
+  compares a node with an ancestor at a known offset, nothing more.
+* *Objects by relabelling.*  The loop node's context is a copy of the grandparent's.  `x`'s items
+  there are the grandparent's names for `x`'s back values (births, §12.52 (R)).  Both are reached
+  by up-shifts, the de Bruijn-style relative addressing `⇑` already uses.  Formulas stay
+  name-free (§12.67, "no world names in syntax"); tree positions are proof structure, which `GKN`
+  already has (paths, edge labels).
+* *Where names would creep in.*
+  - Under (β), the converse of the converse is a *different* arrow into the same world.  The loop
+    node would be "`x` again, by another edge", so edges would need identities: names for arrows.
+    So (α) is exactly what keeps pointers relative.
+  - 5's arrows between siblings (K5's network, §12.64) point off the branch.  Relative paths
+    (up to the common ancestor, then down by edge label) still describe them, but that is 5's
+    question, not B's.
+* *ND.*  (Inv) uses only `◇` and `⇑⇑`: no names there either.
+
+**10. How the loop-back child is identified without names (2026-11-29, user's question): by its
+edge kind.**
+* *A third edge kind,* beside `□` and `◇_x`: a **back edge**, "the converse of the edge into my
+  parent".  Its target is fixed by position: a back child of `x` is `x`'s parent, its own
+  grandparent.  Under (α) it is unique, the designated way home `conv a` of §12.47, so copies merge
+  under blocking.
+* *Its rules come with the kind,* as `boxIn`'s do:
+  - B as `□`-elimination along the back edge: `□χ` at `x` gives `χ` in the back child, **for every
+    `χ`**, escaping ones included, since `⇑` there is the tree parent `x`.  This lifts B1's
+    up-local restriction at this step.
+  - identification: up-local `ρ` in the back child iff `⇑ρ°` at `x` (`ret` renaming items to back
+    entries);
+  - the involution: in the back child `⇑⇑` is the current world again, and two-step back values
+    are the round trips through `x`.
+* *This is §12.29's `⟪back⟫`/`[back]` view (§12.31: "the parent pointer in the formulas"),
+  returning.*  It differs from `⇑` exactly on escaping formulas.  `⇑` pops: home, with the home's
+  stack.  `⟪back⟫` pushes: home, with the current world on the stack.
+* *Two ways to admit it:*
+  - (a) **as a view and node kind only**: a context former `Γ.backIn` and a `GKN` edge kind, no
+    new formula former.  The end state's formers (§12.54) are unchanged.  Back-view results come
+    out by identification and by `⊥` (a way home exists).  (Inv) becomes a consequence;
+  - (b) as a formula former `⟪back⟫`: reverses the uniform-formers decision, and makes the back
+    view stateable, which Craig might need.
+* Favoured: (a), revisiting (b) only if weak B's Craig needs back-view interpolants.  This refines
+  (I1)(α): the involution's rule is the back view's, not the bare schema (Inv).
+
+**11. Larger loops (2026-11-29, user's question): none for weak B; they come with T, 4 and 5.**
+* *Weak B (KB, KDB).*
+  - The canonical frame is a tree plus converse edges (B's network), and a closed walk in a tree
+    is a composition of back-and-forth steps (2-loops).
+  - With the involution, every model unravels to such a tree: nodes are walks with backtracking
+    cancelled, each node's home the previous node on its walk.  Truth is preserved, stacks
+    included.  So weak B with `⇑` keeps the tree-model property, and cycles of length three or more
+    are invisible to formulas.
+  - The involution is what the unravelling needs: cancelling `e` against `conv e` returns to the
+    same node only if `conv (conv e) = e`.  That is why §2's frame needed parallel arrows.
+  - *Unchecked:* the unravelling with `⇑`'s back maps and `◇⁰`'s possible objects (paper sketch
+    only).
+* *Correction to item 9.*  A back child points two levels up, but moves out of an identified copy
+  along the original's *other* edges land on ancestors at other offsets (`w → x → y → x′`, then
+  `x′`'s parent-edge gives `w`, three up).  Targets are always earlier nodes of the branch, found
+  by cancelling the walk's backtracks: relative, not at a fixed offset.
+* *Where longer loops do appear* (all gated off for B with `Opt`; §12.47's coherence laws):
+  - T (KTB): 1-loops, `conv refl = refl`;
+  - B with 4: triangles from composites, `conv (a ; b) = conv b ; conv a`;
+  - 5 (KB5): 3-loops through side edges, `side`-compatibility, with identifications off the
+    branch (the 5 question already recorded).
+
+**12. Reading the sequent structure off the canonical model (2026-11-29, user's question; why
+trees suffice for B).**
+* *A sequent is a model seen from its evaluation point,* so its shape is the unravelling, a tree
+  for basic modal logic.
+* *A canonical network is a generating tree plus a closure under the frame laws.*  Path conditions
+  ("a path of this shape gives an edge") add edges between nodes the tree already has.  So the
+  sequent stays a tree, and the law becomes a propagation rule along tree paths.  Laws needing new
+  joins (confluence, .2) or new points break trees.  Literature (from memory, to verify):
+  labelled sequents (Negri); propagation for path/grammar axioms (Goré-Postniece-Tiu,
+  Tiu-Ianovski-Goré); refinement of labelled to nested calculi (Lyon).
+* *B:* its network is the tree's own edges reversed, the same undirected graph.  Plain formulas are
+  world-local, so the B rule propagates upward and nothing more is needed.  4 (transitive edges
+  down a branch) and 5 (Euclidean edges through the parent) are path conditions too.  K5's network
+  (§12.64) is the Euclidean closure of the root's tree edges.
+* *With `⇑`:* nodes are (world, path) pairs.  A closure edge landing on an existing world needs a
+  new node plus an identification (item 8's loop-back).  The coherence laws (involution,
+  `conv (a ; b)`, `side`) keep identifications consistent.  In the arrow-indexed first-order
+  setting each propagation carries its edge's translation (`ret`, `keep`/`shift`, `side`,
+  `collapse`).
+* *Recipe:*
+  1. the canonical model's generating tree is the sequent tree;
+  2. closure edges become propagation rules with translations;
+  3. under path-dependence, closure edges onto existing worlds become relative identifications,
+     with their coherence laws;
+  4. a network that is not a tree's closure under path conditions signals that trees fail.
+* *For (S2):* the path-indexed truth lemma (ii) is the semantic mirror of tree-shaped sequents
+  (its points are (world, path) pairs).  A further reason to favour it.
+
+**13. Could `⇑`'s way back be "some way back", as the old `Back`'s was? (2026-11-29, user's
+question.)**
+* *Not per occurrence.*  `Back` was an atom, so its `∀`-out/`∃`-back quantifiers were its own.
+  - If `⇑φ` meant "some arrow back, `φ` at home with back values along it", two occurrences could
+    choose differently.
+  - Then `⇑φ, ⇑ψ ⊢ ⇑(φ ∧ ψ)` and `⇑¬φ ⊢ ¬⇑φ` fail for formulas with back entries: U1 breaks.
+* *As a choice quantified with the way out: yes.*
+  - The stack records the arrow back.  `□` ranges over (out, back) pairs, `◇` over some pair;
+    within one evaluation the choice is fixed, so U1 holds.
+  - B's law reverts to "some arrow back exists".  `Frame.conv` is no longer a function, and **the
+    involution law disappears**.
+  - §2's `Φ` becomes unsatisfiable in every frame: the home's round-trip statement covers every
+    pair.  So the relational canonical model is complete with no frame law.
+  - (Inv) and the back view's rules become valid in all frames, but stay underivable: the current
+    semantics with a non-involutive `conv` keeps every present rule sound and refutes (Inv).
+  - Present rules stay sound (B1, U2, (N)).  §12.69 5's non-standard view semantics becomes the
+    official one, and U4 under binders is valid.
+  - §12.47's other coherence laws (`conv (a ; b)`, `side`) may go too, having no function to
+    cohere.  The rules that 4 and 5 then need are unchecked.
+* *Cost:*
+  - `□`'s and `◇`'s clauses under B gain the back-arrow quantifier; `Env.boxPush` takes the arrow
+    back; `HomeGenuine` becomes "some arrow in, some arrow back".
+  - Files: `Env`, `SemUp`, `Soundness`'s `□` cases; relational canonical frames are trivial.
+  - **Strong B**: the designated way home (§12.47) becomes every way home, a stronger existence
+    law over arrow frames (not over relational ones).  Needs a paper check before stage 5.
+* *Comparison.*  Same logic as (α) over relational frames.  Different arrow-frame models:
+  involutive `conv` for (α), every symmetric frame here.  Here there is no frame law and no
+  coherence family to state.
+* **(I1) now has three options:**
+  - (α) the involution as a frame law;
+  - **(α′) "any way back"** (this item);
+  - (β) an arrow-indexed canonical model.
+  Leaning (α′), after a short paper check of strong B's existence law under it.
+
+**14. (I1), leaning decided (user, 2026-11-29): (α′), "any way back", as long as no new problems
+arise.**  Same rules and same logic as (α).  The difference is confined to arrow frames: which are
+models; no involution or coherence laws; the new rule valid in every frame.  The checks that
+could still turn it over:
+* *Strong B's existence law* under "every way home" (§12.47's designated home): paper.
+* *Witnessed views* (`◇_x`/`□_x`): the arrow back quantified alongside `x`'s arrow out: paper.
+* *T, 4, 5 with B*: whether dropping the coherence laws leaves their rules sound and enough.  Not
+  needed for KB/KDB, recorded for later.
+* *Refactor size*: `Frame.conv` is used in four files (`Env`, `Model`, `SemSubst`,
+  `SemSubstUp`).  Its existence form plus `□`'s back quantifier is small.  The `Opt`-off B files
+  use `symm`/`homeUnique`, untouched.
+
+**15. (α′): the two paper checks (2026-11-29, user: "try the paper checks now").  Both pass; no
+new problem found.**
+
+*(α′)'s semantics, for reference.*
+* Under B, `□φ` at `w` ranges over pairs: an arrow out `b : w → v` and an arrow back `c : v → w`.
+  `φ` is read at `v` with `w` pushed, back values along `c`; `◇` is the dual (some pair).
+* A view's stack: some arrow in, some arrow back (`HomeGenuine`, both existential, independent).
+
+**Check 1: strong B's existence laws.**
+* *Row 1* (necessary carriers), as a sentence `∀x:A.(◇⊤ → ∃c:□□A. □⇑(c.box.back ≡ x))`.
+  - Under (α′) it reads ∀-out ∀-back: `c`'s round trip returns `x` along every pair.  Today's
+    `Model.backRet_exists` (through `Ret_conv`) is ∀-out ∃-back.
+  - The difference shows only with several arrows from `v` to `w`.  Old strong B had `homeUnique`
+    and the canonical frames are relational (§12.48), so it changes no logic.
+  - Over arrow frames the ∀∀ law is satisfiable (with full function spaces, let `c(b)` be constant
+    `x` on the arrows back).
+  - Both eliminations stay sound: from `◇□φ(c.box.back)` and from `□□φ(…)`.
+  - The ∀∃ of old `Back` (§3 B) was forced only because `Back` had to work without a fixed way
+    back; under `⇑` the way back is the pushed pair's.
+* *Rows 3–4* (possible carriers, `BStrongW`), as a sentence
+  `∀x:A.□∃p:◇A.⇑◇⁰_{p.back}(p.here ≡ x)`.
+  - Under (α′), for every pair `(b, c)` some `p` at `v` has `c` in its extent, with content `x`.
+    The existential sits on `p`, chosen after the pair.
+  - That is today's `Model.posBack_exists` **exactly**: "along any arrow `b : v → w`" (`Model.lean`),
+    a universal over arrows back.  So (α′) is the reading rows 3–4 already had.  (α)'s designated
+    way home would have been the odd one out.
+* *`homeUnique`* is not needed for strong B under `⇑`: `⇑` is self-dual whatever the arrow back, and
+  no rule asks back values to agree across arrows back.
+
+**Check 2: witnessed views (`◇_x`, `□_x`).**
+* `◇_x φ`: some arrow out in `x`'s extent, some arrow back; `□_x`: every such pair.  The arrow back
+  is quantified alongside `x`'s arrow out, as for `□`.
+* Views stay unlinked (§12.69 1).  A `◇_x` view's stack asks some arrow in and some arrow back; the
+  arrow in need not lie in `x`'s extent.
+* The rules:
+  - U2's `□_x` form (`□⇑φ° ⊢ □_x⇑φ°`) reads no back values;
+  - B1 at a `diaIn` view: its `□` covers the stack's own pair;
+  - optional back entries along the arrow back (§12.45 1) and rows 3–4's sentence are as for `□`.
+* The old witnessed-leg table (§3 B: "witnessing the back leg strengthens it") becomes
+  `⇑◇⁰_{p.back}`: "the pushed arrow back lies in `p`'s extent".  Under `□` that is every arrow
+  back, under `◇` some.  No separate leg quantifier is needed.
+
+**Bonus, the coherence laws.**
+* Under (α′) every law a later system needs picks *its* arrow back from `□`'s universal:
+  - T's collapse uses the pair `(refl, refl)`;
+  - 4's `four_box` the composite with any arrow back;
+  - 5's side moves likewise.
+* So `conv refl = refl`, `conv (a ; b) = …` and `side`-compatibility (§12.47) are not needed as
+  frame laws.  Their rules still have to be checked when those systems come.
+* *The only risk pattern:* a rule whose premise is a `◇` (some pair) but which needs a *specific*
+  arrow back.  None found (U3, (N), (Inv), B1's dual).
+
+**Also re-checked under (α′):**
+* (N) is sound: name the round-trip value at the witnessing pair;
+* (Inv) and the back view's rules are valid in every frame;
+* U2′ with linked views (V1′) is sound: the home's `□` covers the view's own pair.
+
+**Verdict:** (α′) passes both checks.  Recommend deciding (I1) = (α′).
+
+**16. Decided (user, 2026-11-29): (I1) = (α′).  Its effect on the other open questions.**
+* *(V1′), linked views with U2′: still recommended, slightly simplified.*
+  - Under (α′) the item-free case U4 (`⇑□ζ° ⊢ ζ`, escaping binders included) is valid even for
+    unlinked views, with no frame law: the home's `□` covers the view's own pair.
+  - It stays underivable: §12.69 5's mixed semantics (views with any arrow back, pushes along
+    `conv`) is a model of today's rules that refutes it.
+  - §12.69 2's counterexample (`⇑□Q(u°) ⊢ Q(u.box)`) still needs linked items.  So view
+    completeness as a corollary of root completeness still needs (V1′); (V2)/(V3)'s towers stay
+    dropped.
+* *(S2), the truth lemma: (ii) path-indexed, unchanged.*  The canonical model stays relational.
+  The next paper step loses its frame law: check that the back view's rules (or (Inv)) with (N◇)
+  close the converse-arrow obligations, including `⇑` nested three levels and more.
+* *(S1) base: `BArrow`, unchanged.*
+* *Back view (item 10): (a), a context and node kind, unchanged.*  Its rules (`□χ` gives `χ` in
+  the back view; up-local identification; two-step back values as round trips) are valid in every
+  frame under (α′).
+* *(I2) (N◇): unchanged, still needed.*  A back witness is read along the pushed arrow back, and
+  naming it at home is (N)'s elimination form for witness roots.
+* *Item 11 (tree-model property):* unravelling cancels `e` against *some* arrow back.  Under (α′)
+  formulas cannot see which, so no involution is needed.
+* *Strong B (stage 5): simpler.*  No designated way home and no `homeUnique`.  Row 1's law is
+  ∀-out ∀-back; rows 3–4 are as today (item 15).  §12.47's designated-home semantics is superseded.
+* *T, 4, 5 with B:* the coherence laws leave the risk table (item 15).  Their rules are checked when
+  those systems come.
+* **New build step: (α′)'s semantics.**
+  - `Frame.conv` is read only in `Env.boxHome` (back values along `conv` of the arrow out), in
+    `HomeGenuine` and its `backAcc` (`SemSubstUp`), in `SemSubst`'s push, and in `Model.symm`.
+  - The change: `boxHome`/`boxPush` take the arrow back.  `□`'s clause quantifies it only where
+    the stack exists (`upOn`); `Opt`-off B and every other system are untouched.  `HomeGenuine`
+    becomes "some arrow in, some arrow back"; `Frame.conv` keeps only existence (`symm`).
+  - Small (four files plus the `□`/`◇` soundness cases), best done with the gate closed, before 4-0.
+* *Suggested order:*
+  1. (V4) scope-only dismissals (routine);
+  2. (α′)'s semantics;
+  3. (V1′): U2′ and linked views;
+  4. (N◇);
+  5. the (S2) paper step above;
+  6. 4-0, then stage 4.
+
+**17. (V4) built (2026-11-29, user: "Shall we start on V4 then?").  Strict build green (61
+targets).**  The existing chains' and presentations' `⇑` dismissals are scope-only.
+* *Tactic `up_false_scope`* (Symbols): `upOn = false` from an assumption, or from `up_scope` (no
+  `Opt`, no B (`NoB`, `NoBO`), T on or 4 on).  It never uses `upOn_false`.
+* *Chains:* `BFlat`, `GFlat`, `OAFlat`, `OGFlat`, `TCanonOpenT`'s `normT`, `CanonLeaf` dismiss
+  `up` by `up_scope`.  `BFlat`'s `noWit` (under `NoArrowWit`) uses the new
+  `ModalSys.NoArrowWit.upOn_absurd`: with `Opt` on, no arrow witnesses means T on.
+* *Defaults* (`upOn = false := by up_false_scope`): `levelDepth`, `Presented.viewFresh`,
+  `Presented.not_below` (ViewFresh), `Presented.tame` (CtxFin), `WorldLang.viewFresh`
+  (CanonWorld), `CtxExpr.leveled`/`Presented.leveled` (GKShift), `declOK_witOK`, `declOK_of`,
+  `Presented.declOK_of`, `collapse_agree` (CanonLeaf: the last two inside their recursive
+  statements, so recursive calls pass it on by assumption).
+* *Strong-B semantics* (`SemBack`): `holeSat_ind`, `RoundTrip.counit`/`unit`, `ret_counit` take
+  it.  Their callers carry strong B or 5, so the scope supplies it.
+* *Still on `upOn_false`:* 125 uses elsewhere: the `up_off` dismissals of `WFF.up`, `SubstF`'s
+  off-instances, `ReadsNames`, and the recorded GK/GKN, loop and strong-B deferrals.  All are
+  listed in `docs/v12-cleanup.md`.
+
