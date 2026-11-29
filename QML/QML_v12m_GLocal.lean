@@ -1,4 +1,4 @@
-import QML.QML_v12m_GAbs
+import QML.QML_v12m_GEntries
 import QML.QML_v12m_BDia
 
 /-!

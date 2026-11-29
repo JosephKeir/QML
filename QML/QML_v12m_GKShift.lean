@@ -3,6 +3,8 @@ import QML.QML_v12m_GViewSubst
 import QML.QML_v12m_LiftT
 import QML.QML_v12m_ShiftIter
 import QML.QML_v12m_ShiftSubstW
+import QML.QML_v12m_GK
+import QML.QML_v12m_BodyAbs
 
 /-!
 # QML v12m — shifting GK derivations (weak 4)

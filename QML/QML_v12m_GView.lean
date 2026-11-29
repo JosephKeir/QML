@@ -1,4 +1,5 @@
-import QML.QML_v12m_GAbs
+import QML.QML_v12m_GItems
+import QML.QML_v12m_BAbs
 
 /-!
 # QML v12m — the growing tree: view tuples
@@ -271,7 +272,7 @@ theorem itemPath_ppath : ∀ k : ℕ, PPath (itemPath k)
 theorem itemsTy_walk : ∀ (L : List (VarSymb × VarType)) (k : ℕ) (hk : k < L.length),
     (itemsTy L).walk (itemPath k) = some L[k].2
   | _ :: _, 0, _ => rfl
-  | _ :: L, k + 1, hk => itemsTy_walk L k (by simpa using hk)
+  | _ :: L, k + 1, hk => itemsTy_walk L k (by rw [List.length_cons] at hk; omega)
 
 /-- Split a path at its first level step. -/
 def Step.splitLvl : List Step → Option (List Step × Step × List Step)

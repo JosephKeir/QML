@@ -601,17 +601,6 @@ theorem WFF.openFree_cBodyW (hS : ModalSys.BStrong = true) (hF : ModalSys.Four =
         (Ctx.Le.refl _) rfl)
       ((Ctx.NoSlots.slots (Γ := V)).rootFresh (le_refl 0)) x
 
-/-- Necessity along a leg distributes over a derivation in its view. -/
-def Proof.leg_K {Γ : Ctx} [Γ.NoSlots] {Δ : List (WFF σ Γ 0)} : (O : OutLeg Γ) →
-    {ψ χ : WFF σ O.view 0} → Proof σ O.view [ψ] χ → Proof σ Γ Δ (O.box ψ) → Proof σ Γ Δ (O.box χ)
-  | .nec, ψ, _, h, p => Proof.imp_elim (Proof.imp_intro (Proof.ofSubset (fun _ hx => by
-      simp only [List.map_cons, List.map_nil, List.mem_singleton] at hx
-      subst hx
-      exact List.mem_cons_self) (Proof.K_box (Δ := [ψ]) h))) p
-  | .pos _ hy, ψ, _, h, p => Proof.imp_elim (Proof.imp_intro (Proof.ofSubset (fun _ hx => by
-      simp only [List.map_cons, List.map_nil, List.mem_singleton] at hx
-      subst hx
-      exact List.mem_cons_self) (Proof.boxxK hy (Δ := [ψ]) h))) p
 
 /-- ⭐**Swapping the value** under a nested returning possibility along a leg. -/
 def Proof.ret_swapW (hS : ModalSys.BStrong = true) (hT : ModalSys.T = true)

@@ -17,6 +17,36 @@ namespace V12M
 
 variable [ModalSys]
 
+-- moved from `LiftT` (semantics, out of the proof library)
+/-- ⭐**Under T, 4 and 5 every arrow is invertible**, in every model. -/
+theorem Frame.exists_inverse {σ : Signature} (F : Frame σ) (hT : ModalSys.T = true)
+    (hF : ModalSys.Four = true) (hV : ModalSys.Five = true) {w v : F.W} (a : F.R w v) :
+    ∃ r : F.R v w, F.trans hF a r = F.refl hT w ∧ F.trans hF r a = F.refl hT v := by
+  have h₁ : F.trans hF a (F.side hV a (F.refl hT w)) = F.refl hT w := F.trans_side hF hV a _
+  have h₂ := F.trans_side hF hV (F.side hV a (F.refl hT w)) (F.refl hT v)
+  refine ⟨_, h₁, ?_⟩
+  have h₃ : F.side hV (F.side hV a (F.refl hT w)) (F.refl hT v) = a := by
+    have := F.trans_assoc hF a (F.side hV a (F.refl hT w))
+      (F.side hV (F.side hV a (F.refl hT w)) (F.refl hT v))
+    rw [h₁, h₂, F.refl_trans hT hF, F.trans_refl hT hF] at this
+    exact this
+  rw [h₃] at h₂
+  exact h₂
+
+/-- ⭐**So keep is onto**, in every model with T, 4 and 5, whatever `FourStrong` says: `n`, kept
+    along the inverse arrow and kept back, is `n`. -/
+theorem Model.boxLift_of_T_five {σ : Signature} (M : Model σ) (hT : ModalSys.T = true)
+    (hF : ModalSys.Four = true) (hV : ModalSys.Five = true) {A : VarType} {w : M.frame.W}
+    (a : M.frame.Acc w) (n : M.frame.Nec A a.1) :
+    ∃ m : M.frame.Nec A w, M.necEval (M.ops.necDup hF m) a = n := by
+  obtain ⟨r, -, hra⟩ := M.frame.exists_inverse hT hF hV a.2.down
+  refine ⟨M.necEval (M.ops.necDup hF n) ⟨w, ⟨r⟩⟩, M.nec_inj ?_⟩
+  funext s
+  rw [M.necDup_eval hF _ a s, M.necDup_eval hF n ⟨w, ⟨r⟩⟩ _]
+  have e : M.frame.trans hF r (M.frame.trans hF a.2.down s.2.down) = s.2.down := by
+    rw [← M.frame.trans_assoc hF, hra, M.frame.refl_trans hT hF]
+  rw [e]
+
 /-- With 4 and 5, `side` composes: `(side x y) ; (side y z) = side x z`. -/
 theorem Frame.side_cocycle {σ : Signature} (F : Frame σ) (hF : ModalSys.Four = true)
     (hV : ModalSys.Five = true) {w u v t : F.W} (x : F.R w u) (y : F.R w v) (z : F.R w t) :

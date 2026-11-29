@@ -1,5 +1,6 @@
 import QML.QML_v12m_GLoop
 import QML.QML_v12m_GFwd
+import QML.QML_v12m_RetLift
 
 /-!
 # QML v12m — the root's loop: extending the transfer
@@ -654,77 +655,6 @@ theorem WFF.instantiate_mono_pairSet {Δ' : Ctx} [Δ'.NoSlots] (h : Δ.Le Δ')
 
 end Reads
 
-/-- ⭐**The hat under a substitution**: when `θ` undoes the shift on the old items and reads the
-    slot kept as `k`, `θ` of the hat is `φ` itself, with the slot at `k`. -/
-theorem WFF.subst_loopHat {Γ Γ₁ : Ctx} [Γ.NoSlots] [Γ₁.NoSlots] (hF : ModalSys.Four = true)
-    {T : VarType} (hT : T.tup = true) {ι : VarSymb → VarSymb} (θ : Subst σ Γ₁)
-    (hθ : Subst.Ok (Γ.boxIn.insert (.bnd 0) T) θ) (hc : Subst.Coh ι (Γ.boxIn.insert (.bnd 0) T) θ)
-    (hle : Γ.boxIn.Le Γ₁.boxIn) {k₀ : Ann T} (k : Term σ Γ₁.boxIn T k₀)
-    (hk : (⟨_, Term.subst ι θ.box (Subst.ok_box hθ) (Subst.coh_box hθ hc)
-      (Term.keepOf hF T hT (.root (.bnd 0)) (Ctx.ref_insert_root Γ.boxIn (.bnd 0) T))⟩ :
-        Σ b, Term σ Γ₁.boxIn T b) = ⟨_, k⟩)
-    (hfix : ∀ v U, v.lastProj = false → Γ.boxIn v = some U →
-      SubE.Sim U (θ.box.at (v.shift 0)) (.ren v))
-    (φ : WFF σ (Γ.boxIn.insert (.bnd 0) T) 1) :
-    WFF.subst ι θ.box (Subst.ok_box hθ) (Subst.coh_box hθ hc)
-        ((Ctx.NoSlots.slots (Γ := Γ.boxIn)).insert T).boxIn Ctx.NoSlots.slots
-        (WFF.loopHat hF hT φ) =
-      WFF.instantiate Ctx.NoSlots.slots k (WFF.mono (hle.insert (.bnd 0) T) φ) := by
-  have hL : Γ.boxIn.boxIn.Le (Γ.boxIn.insert (.bnd 0) T).boxIn :=
-    (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ.boxIn)).root T).boxIn
-  have hfr₁ := (Ctx.NoSlots.slots (Γ := Γ.boxIn)).rootFresh (le_refl 0)
-  have hfr₂ := (Ctx.NoSlots.slots (Γ := Γ.boxIn.boxIn)).rootFresh (le_refl 0)
-  have hO : Subst.Ok Γ.boxIn.boxIn θ.box := (Subst.ok_box hθ).restrict hL
-  have hC : Subst.Coh ι Γ.boxIn.boxIn θ.box := (Subst.coh_box hθ hc).restrict hL
-  have hΨ := Subst.ok_set (r := .bnd 0) (T := T) (e := .tm k) hO rfl
-  have hcΨ := Subst.coh_set (r := .bnd 0) (T := T) (e := .tm k) hO hC hfr₂ rfl
-  have hΨ' : Subst.Ok (Γ.boxIn.insert (.bnd 0) T) (Subst.single (σ := σ) (.bnd 0) (.tm k)) :=
-    Subst.ok_single hle rfl
-  have hcΨ' : Subst.Coh (Subst.singleIdx (.bnd 0) (.tm k)) (Γ.boxIn.insert (.bnd 0) T)
-      (Subst.single (σ := σ) (.bnd 0) (.tm k)) := Subst.coh_single hfr₁ hle rfl
-  refine (WFF.subst_comp _ _ _ _ _ _ _ hΨ hcΨ _ _ _ ?_ _).trans
-    ((WFF.subst_shift (Ctx.shifts_loop hF Γ T) _ _ _ hΨ hcΨ _ hΨ' hcΨ' _ ?_ φ).trans
-      (WFF.subst_mono _ _ _ _ _ _ _ _).symm)
-  · refine Subst.sim_of (hwit := fun _ _ _ _ => by wit_refl) ?_
-    intro v U hl hv
-    by_cases hvr : v = .root (.bnd 0)
-    · subst hvr
-      change SubE.Sim _ (θ.box.set (.bnd 0) (.tm k) (.root (.bnd 0)))
-        (SubE.comp _ _ _ (Subst.single (.bnd 0) (.tm _) (.root (.bnd 0))))
-      rw [Subst.set_root, show Subst.single (σ := σ) (Δ := (Γ.boxIn.insert (.bnd 0) T).boxIn)
-        (.bnd 0) (.tm (Term.keepOf hF T hT (.root (.bnd 0))
-          (Ctx.ref_insert_root Γ.boxIn (.bnd 0) T))) (.root (.bnd 0)) = _ from by slot_rfl]
-      exact SubE.Sim.of_sig hk.symm _
-    · change SubE.Sim U (θ.box.set (.bnd 0) (.tm k) v)
-        (SubE.comp _ _ _ (Subst.single (.bnd 0) (.tm _) v))
-      rw [Subst.set_ne _ _ hvr, show Subst.single (σ := σ) (Δ := (Γ.boxIn.insert (.bnd 0) T).boxIn)
-        (.bnd 0) (.tm (Term.keepOf hF T hT (.root (.bnd 0))
-          (Ctx.ref_insert_root Γ.boxIn (.bnd 0) T))) v = .ren v from if_neg hvr]
-      change SubE.Sim U _ (Subst.at _ v)
-      rw [Subst.at_nonproj _ hl]
-      exact .refl _
-  · refine Subst.preShift_of fun v U hl hv => ?_
-    by_cases hvr : v = .root (.bnd 0)
-    · subst hvr
-      change SubE.Sim U (Subst.at _ (.root (.bnd 0)))
-        (Subst.single (.bnd 0) (.tm k) (.root (.bnd 0)))
-      rw [show Subst.single (σ := σ) (.bnd 0) (.tm k) (.root (.bnd 0)) = .tm k from by slot_rfl]
-      change SubE.Sim U (θ.box.set (.bnd 0) (.tm k) (.root (.bnd 0))) _
-      rw [Subst.set_root]
-      exact .refl _
-    · have hv' : Γ.boxIn v = some U := by
-        have := hv
-        exact Ctx.insert_ne_some this hvr
-      rw [show Subst.single (σ := σ) (.bnd 0) (.tm k) v = .ren v from if_neg hvr]
-      have h := hfix v U hl hv'
-      match v, hl with
-      | .root _, _ => cases hv'
-      | .step u s, hl =>
-          have hs : s.isProj = false := Ctx.boxIn_level hv'
-          have hs₂ : (VarSymb.step (.step u .keep) s).lastProj = false := hl
-          rw [VarSymb.shift_level_zero hs] at h ⊢
-          rw [Subst.at_nonproj _ hs₂, Subst.set_ne _ _ (fun e => by cases e)]
-          rwa [Subst.at_nonproj _ hs₂] at h
 
 /-- The entries fix the kept items: `u.keep ↦ u`. -/
 def KeepFix (cl : List Entry) (f : VarSymb → LEnt σ) : Prop :=

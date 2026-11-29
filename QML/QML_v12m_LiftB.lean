@@ -1,5 +1,4 @@
 import QML.QML_v12m_LiftT
-import QML.QML_v12m_GLoopStep
 
 /-!
 # QML v12m — weak B, 4 and 5 prove 4's lifts

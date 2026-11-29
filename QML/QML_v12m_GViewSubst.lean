@@ -138,7 +138,7 @@ theorem projs_itemsTm {σ : Signature} {Γ : Ctx} :
       (SubE.tm (itemsTm (σ := σ) L hL).2).projs (itemPath k) =
         .tm (Term.eta L[k].1 L[k].2 (hL _ (List.getElem_mem hk)))
   | _ :: _, _, 0, _ => rfl
-  | _ :: L, hL, k + 1, hk => projs_itemsTm L _ k (by simpa using hk)
+  | _ :: L, hL, k + 1, hk => projs_itemsTm L _ k (by rw [List.length_cons] at hk; omega)
 
 variable {σ : Signature}
 

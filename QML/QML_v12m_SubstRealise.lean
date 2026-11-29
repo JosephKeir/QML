@@ -1,6 +1,7 @@
 import QML.QML_v12m_RealiseKeep
 import QML.QML_v12m_ProofSubst
 import QML.QML_v12m_RetMono
+import QML.QML_v12m_CanonWorld
 
 /-!
 # QML v12m — substituting into a realisation

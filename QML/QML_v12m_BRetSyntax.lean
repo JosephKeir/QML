@@ -359,4 +359,151 @@ end NoFour
 
 end BArrow
 
+
+namespace BArrow
+
+variable {σ : Signature}
+
+-- from `BDia`
+/-- What is necessary is `□_x`-necessary. -/
+def Proof.box_boxx {Γ : Ctx} {x : VarSymb} (hx : ∃ X, Γ.ref x = some (.VTypeDia X))
+    (χ : WFF σ Γ.boxIn 0) :
+    Proof σ Γ [.box χ] (WFF.boxx x hx (WFF.mono (Ctx.le_boxIn_diaIn Γ x) χ)) :=
+  .imp_intro (.dia_bot x hx (Proof.castHyps (by simp) (Proof.K_dia (Δ₁ := [χ]) (Δ₂ := []) x hx
+    (ψ := (WFF.mono (Ctx.le_boxIn_diaIn Γ x) χ).neg) (φ := .bot)
+    (.imp_elim (Proof.lookup List.mem_cons_self)
+      (Proof.lookup (List.mem_cons_of_mem _ (by simp)))))))
+
+end BArrow
+
+-- from `Henkin`
+/-- `¬◇_x χ ⊢ □_x ¬χ`. -/
+def Proof.boxx_neg_of_not_dia {σ : Signature} {Γ : Ctx} (x : VarSymb)
+    (hx : ∃ X, Γ.ref x = some (.VTypeDia X)) (χ : WFF σ (Γ.diaIn x) 0) :
+    Proof σ Γ [(WFF.dia x hx χ).neg] (WFF.boxx x hx χ.neg) :=
+  .imp_intro (.imp_elim (Proof.lookup (List.mem_cons_of_mem _ List.mem_cons_self))
+    (Proof.ofSubset (fun y hy => by
+        rcases List.mem_cons.mp hy with rfl | h
+        · exact List.mem_cons_self
+        · simp at h)
+      (Proof.K_dia (Δ₁ := []) (Δ₂ := []) (ψ := χ.neg.neg) (φ := χ) x hx
+        (Proof.byContra (.imp_elim (Proof.lookup (List.mem_cons_of_mem _ List.mem_cons_self))
+          (Proof.lookup List.mem_cons_self))))))
+
+section RetLiftRead
+
+variable {σ : Signature} {Γ : Ctx} {A : VarType} {a₀ : Ann A} {c₀ : Ann A}
+
+-- from `RetLift`
+/-- An entry of a kept address, one view in. -/
+theorem Subst.box_at_keep {Δ : Ctx} (θ : Subst σ Δ) (v : VarSymb) :
+    θ.box.at (.step v .keep) = (θ.at v).keepE := by
+  rw [Subst.at_nonproj _ rfl]
+  rfl
+
+end RetLiftRead
+
+section RetLiftKeep
+
+variable {σ : Signature} {A : VarType} {a₀ c₀ : Ann A} {Γ : Ctx}
+
+-- from `RetLift`
+theorem keepOnly_of (hT : ModalSys.T = true) (hF : ModalSys.Four = true) :
+    ModalSys.keepOnly = true := by
+  simp [ModalSys.keepOnly, hT, hF]
+
+/-- Shifting then collapsing in a `□` view undoes itself. -/
+theorem Term.collapse_shift_boxIn (hT : ModalSys.T = true) (hF : ModalSys.Four = true)
+    {T : VarType} {b : Ann T} (t : Term σ Γ.boxIn T b) :
+    (⟨_, Term.collapse (Ctx.collapses_boxIn_self hT Γ.boxIn)
+        (Term.shift (Ctx.shifts_boxIn_boxIn hF Γ) t)⟩ : Σ e, Term σ Γ.boxIn T e) = ⟨_, t⟩ :=
+  (Term.collapse_shift_same (Ctx.shifts_boxIn_boxIn hF Γ) (Ctx.collapses_boxIn_self hT Γ.boxIn)
+    (Ctx.Le.refl _) (Ctx.shiftCollapseId_keepOnly (keepOnly_of hT hF) Γ) t).trans
+      (congrArg (Sigma.mk _) (Term.mono_refl _ t))
+
+end RetLiftKeep
+
+section RetLiftLegs
+
+variable {σ : Signature} {Γ : Ctx} [Γ.NoSlots]
+
+-- from `RetLift`
+/-- Possibility along a leg is monotone. -/
+def Proof.leg_dia {Δ : List (WFF σ Γ 0)} : (O : OutLeg Γ) → {φ χ : WFF σ O.view 0} →
+    Proof σ O.view [φ] χ → Proof σ Γ Δ (O.dia φ) → Proof σ Γ Δ (O.dia χ)
+  | .nec, φ, χ, h, p => by
+      refine Proof.imp_intro (Proof.imp_elim (Proof.ofSubset (fun _ hx =>
+        List.mem_cons_of_mem _ hx) p) ?_)
+      have q : Proof σ Γ.boxIn [χ.neg] φ.neg := Proof.imp_intro (Proof.imp_elim
+        (Proof.lookup (List.mem_cons_of_mem _ List.mem_cons_self))
+        (Proof.ofSubset (fun _ hx => by
+          rw [List.mem_singleton.mp hx]
+          exact List.mem_cons_self) h))
+      exact Proof.ofSubset (fun _ hx => by
+        simp only [List.map_cons, List.map_nil, List.mem_singleton] at hx
+        subst hx
+        exact List.mem_cons_self) (Proof.K_box q)
+  | .pos y hy, φ, χ, h, p =>
+      Proof.imp_elim (Proof.imp_intro (Proof.ofSubset (fun _ hx => by
+          simp only [List.map_nil, List.append_nil, List.mem_singleton] at hx
+          subst hx
+          exact List.mem_cons_self)
+        (Proof.K_dia (Δ₁ := []) (Δ₂ := []) y hy (ψ := φ) (φ := χ)
+          (Proof.ofSubset (fun _ hx => by simpa using hx) h)))) p
+
+end RetLiftLegs
+
+section RetLiftWKeep
+
+variable [ModalSys.NoOpt] {σ : Signature} {V : Ctx} [V.NoSlots] {F X : VarType}
+
+-- from `RetLiftW`
+/-- Necessity along a leg distributes over a derivation in its view. -/
+def Proof.leg_K {Γ : Ctx} [Γ.NoSlots] {Δ : List (WFF σ Γ 0)} : (O : OutLeg Γ) →
+    {ψ χ : WFF σ O.view 0} → Proof σ O.view [ψ] χ → Proof σ Γ Δ (O.box ψ) → Proof σ Γ Δ (O.box χ)
+  | .nec, ψ, _, h, p => Proof.imp_elim (Proof.imp_intro (Proof.ofSubset (fun _ hx => by
+      simp only [List.map_cons, List.map_nil, List.mem_singleton] at hx
+      subst hx
+      exact List.mem_cons_self) (Proof.K_box (Δ := [ψ]) h))) p
+  | .pos _ hy, ψ, _, h, p => Proof.imp_elim (Proof.imp_intro (Proof.ofSubset (fun _ hx => by
+      simp only [List.map_cons, List.map_nil, List.mem_singleton] at hx
+      subst hx
+      exact List.mem_cons_self) (BArrow.Proof.boxxK hy (Δ := [ψ]) h))) p
+
+end RetLiftWKeep
+
+section RetLiftHole
+
+variable {σ : Signature}
+
+-- from `RetLift`
+/-- Filling a slot leaves a term without it alone. -/
+theorem Term.subst_single_mono {Ω₀ Ω : Ctx} [Ω.NoSlots] (h : Ω₀.Le Ω) {B : VarType}
+    (l : Ω₀.Le (Ω.insert (.bnd 0) B)) (e : SubE σ Ω) (hθ : Subst.Ok (Ω.insert (.bnd 0) B)
+      (Subst.single (.bnd 0) e)) {ι : VarSymb → VarSymb}
+    (hc : Subst.Coh ι (Ω.insert (.bnd 0) B) (Subst.single (.bnd 0) e))
+    (hfr : Ω₀.RootFresh (.bnd 0)) {T : VarType} {b : Ann T} (t : Term σ Ω₀ T b) :
+    (⟨_, Term.subst ι (Subst.single (.bnd 0) e) hθ hc (Term.mono l t)⟩ : Σ c, Term σ Ω T c) =
+      ⟨_, Term.mono h t⟩ := by
+  rw [Term.subst_mono]
+  exact Term.subst_ren h _ _ _ (fun v _ hv => Subst.single_at_ne (Ctx.ref_rt_ne hfr hv)) t
+
+/-- ⭐Filling the slot of a pair hole. -/
+theorem WFF.instantiate_holeAt_pair {Ω : Ctx} [Ω.NoSlots] {X Y : VarType} {x₀ : Ann X}
+    (E : Term σ Ω X x₀) (ψ : WFF σ (Ctx.empty.insert (.bnd 0) (.VTypeProd X Y)) 1) {y₀ : Ann Y}
+    (t : Term σ Ω Y y₀) :
+    WFF.instantiate Ctx.NoSlots.slots t (WFF.holeAt ((Ctx.NoSlots.slots (Γ := Ω)).insert Y)
+      (Term.pair (Term.mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Ω)).root Y) E)
+        (Term.eta (.root (.bnd 0)) Y (Ctx.ref_insert_root Ω (.bnd 0) Y))) ψ) =
+      WFF.holeAt Ctx.NoSlots.slots (Term.pair E t) ψ := by
+  unfold WFF.instantiate WFF.substRoot
+  rw [WFF.subst_holeAt]
+  refine WFF.holeAt_congr _ (sig_pair ?_ (Term.subst_eta_tm _ _ _ _ _ _ t
+    (Subst.at_single_root _ _))) ψ
+  exact (Term.subst_single_mono (Ctx.Le.refl _) _ _ _ _
+    ((Ctx.NoSlots.slots (Γ := Ω)).rootFresh (le_refl 0)) E).trans
+    (congrArg (Sigma.mk _) (Term.mono_refl _ E))
+
+end RetLiftHole
+
 end V12M

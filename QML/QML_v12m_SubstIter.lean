@@ -1,6 +1,7 @@
 import QML.QML_v12m_ShiftIter
 import QML.QML_v12m_SubstTwice
 import QML.QML_v12m_SubstCompose
+import QML.QML_v12m_GK
 
 /-!
 # QML v12m — substitutions along iterated views

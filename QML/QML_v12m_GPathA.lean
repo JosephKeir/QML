@@ -1,4 +1,5 @@
 import QML.QML_v12m_GCanonPath
+import QML.QML_v12m_Completeness
 
 /-!
 # QML v12m — the growing tree with arrow witnesses: translating along paths

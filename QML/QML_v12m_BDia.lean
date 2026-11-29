@@ -25,14 +25,6 @@ variable {σ : Signature}
 /-! ## Reasoning with `□_x` -/
 
 
-/-- What is necessary is `□_x`-necessary. -/
-def Proof.box_boxx {Γ : Ctx} {x : VarSymb} (hx : ∃ X, Γ.ref x = some (.VTypeDia X))
-    (χ : WFF σ Γ.boxIn 0) :
-    Proof σ Γ [.box χ] (WFF.boxx x hx (WFF.mono (Ctx.le_boxIn_diaIn Γ x) χ)) :=
-  .imp_intro (.dia_bot x hx (Proof.castHyps (by simp) (Proof.K_dia (Δ₁ := [χ]) (Δ₂ := []) x hx
-    (ψ := (WFF.mono (Ctx.le_boxIn_diaIn Γ x) χ).neg) (φ := .bot)
-    (.imp_elim (Proof.lookup List.mem_cons_self)
-      (Proof.lookup (List.mem_cons_of_mem _ (by simp)))))))
 
 /-- A necessity-like predicate closed under `⊤` and `∧` reduces finite lists to one formula. -/
 theorem list_reduce {Γ₀ Δ : Ctx} (P : WFF σ Γ₀ 0 → Prop) (htop : P .top)

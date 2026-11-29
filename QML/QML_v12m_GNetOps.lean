@@ -2,6 +2,7 @@ import QML.QML_v12m_GNet
 import QML.QML_v12m_GView
 import QML.QML_v12m_BNetOps
 import QML.QML_v12m_GLiftW
+import QML.QML_v12m_GEntries
 
 /-!
 # QML v12m — the growing tree: Henkin witnesses, children and lifts

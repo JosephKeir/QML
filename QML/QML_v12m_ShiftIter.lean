@@ -1,4 +1,5 @@
-import QML.QML_v12m_GK
+import QML.QML_v12m_ProofSubst
+import QML.QML_v12m_RetMono
 
 /-!
 # QML v12m — shifts iterated along paths
@@ -17,6 +18,30 @@ namespace V12M
 set_option linter.unusedSectionVars false
 
 variable [ModalSys]
+
+-- moved from `GK`, so that this file does not import the sequent calculus
+/-- The **weight** of a formula: its connectives, quantifiers and modal operators.  Terms do not
+    count, so instantiating a slot keeps it (`WFF.weight_instantiate`). -/
+def WFF.weight {σ : Signature} : {Γ : Ctx} → {d : ℕ} → WFF σ Γ d → ℕ
+  | _, _, .atom _ => 0
+  | _, _, .eq _ _ => 0
+  | _, _, .top => 0
+  | _, _, .bot => 0
+  | _, _, .and φ ψ => φ.weight + ψ.weight + 1
+  | _, _, .or φ ψ => φ.weight + ψ.weight + 1
+  | _, _, .imp φ ψ => φ.weight + ψ.weight + 1
+  | _, _, .all _ φ => φ.weight + 1
+  | _, _, .ex _ φ => φ.weight + 1
+  | _, _, .box φ => φ.weight + 1
+  | _, _, .dia _ _ φ => φ.weight + 2
+  | _, _, .here _ _ _ _ => 0
+  | _, _, .back _ _ _ _ => 0
+  | _, _, .retS _ _ _ Φ => Φ.weight + 2
+  | _, _, .retxS _ _ _ _ _ Φ => Φ.weight + 2
+  | _, _, .link _ _ _ Φ => Φ.weight + 2
+  | _, _, .linkx _ _ _ _ _ Φ => Φ.weight + 2
+  | _, _, .optx _ _ _ _ φ => φ.weight + 1
+  | _, _, .up _ _ φ => φ.weight + 1
 
 /-! ## Views and keeps, iterated -/
 

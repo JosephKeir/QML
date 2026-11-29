@@ -207,9 +207,18 @@ with `⇑`/B, §12.61-12.62), K5/KD5 and the single-lift flags (`docs/claude-mem
     `pack2XIdx`, `pack2X` and six `Proof.*_node` definitions no longer `noncomputable`.
     Tools: the scratchpad's `needs.py` / `needsP.py` list what a module (or its derivations) takes
     from outside the library, transitively.
-  - *Still outside:* `LiftT`, `LiftB`, `RetGPack` (syntax from `GLoop`, `BodyAbs`, `RealiseKeep`,
-    `ShiftIter`, `GView`, `GViewSubst`, `SubstShift`, `RetLift`; the files also hold semantic lemmas,
-    `Frame.exists_inverse`, `Model.boxLift_of_T_five`, to split off); the `RetLift` family
+  - *Group 1 joined (2026-11-29):* `LiftT`, `LiftB`, `RetGPack`, with `GLoop`, `RealiseKeep`,
+    `ShiftIter`, `SubstShift`, `GSyntax`, `GItems`, `GAbs`, `GView`, `GViewSubst`.  Moves: `GK`'s
+    `WFF.weight` into `ShiftIter` (which no longer imports the sequent calculus); `BodyAbs` split at
+    its semantics (`QML_v12m_BodyAbsSyntax`); `GAbs` split at its entry maps (`QML_v12m_GEntries`:
+    `entOf` decides an inclusion classically, so it stays with 4's tree construction) and `LTerm`
+    moved into `GItems`; `LiftT`'s two semantic lemmas into `SemRefl`; `GLoopStep`'s
+    `subst_loopHat` into `GLoop`; single lemmas of `BDia`, `Henkin`, `RetLift`, `RetLiftW` into
+    `BRetSyntax`.  Files outside the library that had reached a module only through a narrowed one
+    import it directly (`GK`: CanonWorld, GKNTree, GKShift, SubstIter; `CanonWorld`: Completeness,
+    SubstRealise, ReadName; `RetLift`: GLoopStep; `BodyAbs`: GKShift, HereOpt; `RetLiftW`: GCluBack;
+    `GLoopStep`: GLift; `Completeness`: GPathW, GPathA).
+  - *Still outside:* the `RetLift` family
     (`RetLift`, `RetLiftN`, `RetLiftW`, `RetUnlift`, `RetUnliftC`), whose derivations build terms with
     `GFunc` (defined in `Model.lean`) and `Canon.Spine`/`applyG` (in `CanonFunc`): syntax living in
     semantic and canonical-model files, to move below them.

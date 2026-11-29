@@ -373,6 +373,10 @@ theorem itemOk_gImgX (hF : ModalSys.Four = true) {Γ : Ctx} [Γ.Flat] {Δ : Ctx}
       | .step u .here, _ => exact hv
     exact itemOk_gImg hF himg v T hl hb
 
+-- moved from `GAbs`, so that the views do not import the edge maps
+/-- A term over a list of variables. -/
+abbrev LTerm (σ : Signature) := Σ (l : List Entry) (T : VarType) (a : Ann T), Term σ (ctxOfE l) T a
+
 end GArrow
 
 end V12M

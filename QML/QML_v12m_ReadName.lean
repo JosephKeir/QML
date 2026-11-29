@@ -1,5 +1,6 @@
 import QML.QML_v12m_HereOpt
 import QML.QML_v12m_ReadNamesSubst
+import QML.QML_v12m_CanonWorld
 
 /-!
 # QML v12m — reading an identity view at a name

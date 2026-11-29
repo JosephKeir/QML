@@ -4,6 +4,7 @@ import QML.QML_v12m_Soundness
 import QML.QML_v12m_DiaAbs
 import QML.QML_v12m_ViewFresh
 import QML.QML_v12m_AbsRules
+import QML.QML_v12m_GK
 
 /-!
 # QML v12m — the canonical model: worlds and accessibility

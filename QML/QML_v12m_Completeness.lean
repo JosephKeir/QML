@@ -1,5 +1,6 @@
 import QML.QML_v12m_CanonInd
 import QML.QML_v12m_RealiseKeep
+import QML.QML_v12m_CanonWorld
 
 /-!
 # QML v12m — the truth lemma and completeness
