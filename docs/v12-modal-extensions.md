@@ -24967,3 +24967,50 @@ F\* stays in reserve; nothing found needs it.
     the pair.
 * *Next:* the rules U2′, (Inv), (Loop), each with soundness (U2′ and (Loop) read `Linked`) and a
   `Proof.subst` case, with the linked-substitution condition in `UpOK`.
+
+### 12.76 The loop rule: (Inv) as a natural-deduction rule *(2026-11-28, design; user: "commit then start on those")*
+
+**1. Why a rule, not the schema.**  §12.74's (Inv), `⇑ψ ⊢ ◇(ψ ∧ RT)`, carries one round-trip
+clause `RT(ρ)` per instance, and two instances may land on different successors.  A refutation
+can need several `RT(ρ)` at the *same* loop successor, and `RT` for a conjunction does not give
+its conjuncts.  So the loop successor is entered once, as `K_box` enters a successor, with every
+clause it needs.
+
+**2. The rule `Proof.loop`** (at `Γ` with a home; `⇑` in force):
+* premises: `Γ; Δ ⊢ ⇑ψ` for a **closed** formula `ψ` (over `Ctx.empty`), and
+  `Γ.boxIn; ψ, RT(ρ₁), …, RT(ρₖ), Θ ⊢ ⇑φ°` (`φ°` as in U2, by `Subst.homeShift`);
+* conclusion: `Γ; Δ ++ □Θ ⊢ φ`.
+* `RT(ρ) := ∀n:□□A.(□⇑ρ(n.box.back) → ⇑⇑ρ(n.back.back))`, `ρ` a closed formula with one slot of
+  type `A` (over `Ctx.empty.insert (.bnd 1) A`, instantiated by `WFF.instantiate`).
+* Closed formulas over a home-less context are automatically up-local: every `⇑` in them sits
+  under a `□` and returns inside it.
+
+**3. Sound at every context with a genuine home; no linkage.**  The stack's top gives an arrow in
+`a : w₀ → w` and an arrow back `r : w → w₀` (`HomeGenuine`).  The loop successor is the push along
+`(r, a)`:
+* `□Θ` gives `Θ` there;
+* `ψ` holds there, since it holds at the home world `w₀` and is closed;
+* `RT(ρ)`: `n.back.back` is `n(a)(r)`, which `□⇑ρ(n.box.back)` reads at the pair `(a, r)` from
+  `w₀`.  `ρ` is closed, so its truth at the loop point and at the home point agree;
+* `⇑φ°` there is `φ` here (`sat_up_home`, an iff for every push).
+
+**4. What it covers.**  §12.74 3's closed shapes at every depth (depth 2 and 3 checked there, with
+the clauses `RT` supplied).  It is §12.70 10's back view, admitted as a rule with no context
+kind: the loop successor is a `□`-view entered with extra hypotheses.
+
+**5. Not yet.**
+* *Home parameters* (§12.74 4) need (Loop)'s copies `oᵢ.back ≡ zᵢ.box°`, which read `Linked`:
+  an extension of this rule (`ψ` with parameters, copies among the hypotheses), after the closed
+  form is built.
+* *U2′* is for view completeness (deferred, §12.71 9): not needed by stage 4.
+* *Witness round trips* (`RT` for `◇` objects): with (N◇) at stage 4, if needed.
+
+**6. Built (2026-11-29; uncommitted since 5650d36).**
+* *Syntax* (`QML_v12m_Proof`): `Ctx.loopBody`, `Term.loopFwd` (`n.box.back`), `Term.loopBack`
+  (`n.back.back`), ⭐`WFF.loopRT`, ⭐`Proof.loop`; `ModalSys.keepOnly_false_of_upOn`.
+* *Soundness* (`QML_v12m_SemLoop`): `Env.eq_of_val`, ⭐`sat_mono_closed`, `sat_up_of_view`,
+  `Env.upView_boxPush`, ⭐`sat_loop` (the push along the stack's arrow back `r`, back along its
+  arrow in `a`); the soundness case.
+* *Substitution* (`QML_v12m_ProofSubst`): `WFF.subst_instantiate` at any slot depth,
+  `WFF.subst_mono_slot`, ⭐`WFF.subst_loopRT`; `Proof.subst`'s case.
+* *Next:* (Loop) with home parameters (§12.74 4), which reads `Env.Linked`; then 4-0 and stage 4.

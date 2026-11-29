@@ -7,7 +7,7 @@ import QML.QML_v12m_SemRealise
 import QML.QML_v12m_SemRefl
 import QML.QML_v12m_SemLink
 import QML.QML_v12m_SemEqH
-import QML.QML_v12m_SemUpNameW
+import QML.QML_v12m_SemLoop
 
 /-!
 # QML v12m — soundness
@@ -979,6 +979,20 @@ theorem soundness_up {Γ : Ctx} {Δ : List (WFF σ Γ 0)} {φ : WFF σ Γ 0} (p 
           (hyps_cons hP (fun χ' hχ' => by
           obtain ⟨χ'', hχ'', rfl⟩ := List.mem_map.mp hχ'
           exact (sat_weakenW env hu X P χ'').mpr (hΔ χ'' hχ''))))
+  | @loop Γ _ _ _ Δ hU hT hF hh ψ ρs Θ φ p q ihp ihq =>
+      intro M hM w env hfin hnp hop hup hΔ
+      have hψ := ihp M hM env hfin hnp hop hup fun χ hχ => hΔ χ (List.mem_append_left _ hχ)
+      obtain ⟨w', c, hψL, hRT⟩ := sat_loop hU hh env hnp ⟨(hup hU).1, (hup hU).2.1⟩ ψ hψ
+      refine (sat_up_home hU hT hF env hnp ⟨(hup hU).1, (hup hU).2.1⟩ w' φ).mp
+        (ihq M hM (env.boxPush w' c) (fun h => absurd hU (by rw [h]; decide))
+          (Ctx.noProjLast_boxIn Γ) (env.openedT_boxPush w') (Env.hup_boxPush env hnp hop hup w')
+          fun χ hχ => ?_)
+      rcases List.mem_cons.mp hχ with rfl | hχ
+      · exact hψL
+      rcases List.mem_append.mp hχ with hχ | hχ
+      · obtain ⟨ρ, -, rfl⟩ := List.mem_map.mp hχ
+        exact hRT ρ.1 ρ.2
+      · exact hΔ _ (List.mem_append_right _ (List.mem_map.mpr ⟨χ, hχ, rfl⟩)) w' c
   | @up_neg Γ Δ hU hh φ p ih =>
       intro M hM w env hfin hnp hop hup hΔ
       obtain ⟨P, hP, -⟩ := Env.upView_inv env hU hh hup

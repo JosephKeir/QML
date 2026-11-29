@@ -202,6 +202,56 @@ abbrev WFF.upNamedW {σ : Signature} {Γ : Ctx} (hU : ModalSys.upOn = true) (u :
       (Term.eta (.step (.root (.free u)) .dia) X
         (Ctx.ref_optIn_content (Ctx.wit_up_boxIn_addWit hU hu X)))))
 
+/-! ### The loop rule's round-trip clause (docs §12.76) -/
+
+/-- `RT`'s body context: the `□` view with an object `n : □□A` bound at slot 0. -/
+abbrev Ctx.loopBody (Γ : Ctx) (A : VarType) : Ctx :=
+  Γ.boxIn.insert (.bnd 0) (.VTypeBox (.VTypeBox A))
+
+theorem Ctx.loopBody_slots {Γ : Ctx} [Γ.NoSlots] (A : VarType) : (Γ.loopBody A).SlotsFrom 1 :=
+  Ctx.NoSlots.slots.boxIn.insert _
+
+theorem Ctx.loopBody_homeSlots {Γ : Ctx} [Γ.NoSlots] [sΓ : Γ.HomeSlotsI 0]
+    (hU : ModalSys.upOn = true) (A : VarType) : (Γ.loopBody A).HomeSlots 1 :=
+  (Ctx.HomeSlots.boxIn Ctx.NoSlots.slots (sΓ.slots hU)).insert _ _
+
+theorem Ctx.loopBody_ref (Γ : Ctx) (A : VarType) :
+    (Γ.loopBody A).ref (.root (.bnd 0)) = some (.VTypeBox (.VTypeBox A)) :=
+  Ctx.ref_insert_root _ _ _
+
+theorem ModalSys.keepOnly_false_of_upOn (hU : ModalSys.upOn = true) :
+    ModalSys.keepOnly = false := by
+  simp [ModalSys.keepOnly, ModalSys.noT_of_upOn hU]
+
+/-- `n.box.back`: the bound object read at a successor and back here. -/
+abbrev Term.loopFwd {σ : Signature} {Γ : Ctx} (hU : ModalSys.upOn = true) (A : VarType) :
+    Term σ (Γ.loopBody A).boxIn.up A
+      (Ann.eta (.step (.step (.root (.bnd 0)) .box) (.up .back 0)) A) :=
+  Term.eta _ A (Subst.up_ref_back hU
+    (Ctx.ref_boxIn_of (ModalSys.keepOnly_false_of_upOn hU) (Ctx.loopBody_ref Γ A)))
+
+/-- `n.back.back`: the bound object read back here and back again, one home further. -/
+abbrev Term.loopBack {σ : Signature} {Γ : Ctx} (hU : ModalSys.upOn = true) (A : VarType) :
+    Term σ (Γ.loopBody A).up.up A
+      (Ann.eta (.step (.step (.root (.bnd 0)) (.up .back 0)) (.up .back 0)) A) :=
+  Term.eta _ A (Subst.up_ref_back hU (Subst.up_ref_back hU (Ctx.loopBody_ref Γ A)))
+
+/-- ⭐**The round-trip clause** (docs §12.76): `∀n:□□A.(□⇑ρ(n.box.back) → ⇑⇑ρ(n.back.back))`, for
+    a closed `ρ` with one slot.  At the loop successor (the home entered back from here) it holds:
+    `n`'s round trip through here is what `□⇑ρ(n.box.back)` reads at the pair into here. -/
+def WFF.loopRT {σ : Signature} {Γ : Ctx} [Γ.NoSlots] [Γ.HomeSlotsI 0]
+    (hU : ModalSys.upOn = true) (hh : Γ.home.isSome = true) (A : VarType)
+    (ρ : WFF σ (Ctx.empty.insert (.bnd 1) A) 2) : WFF σ Γ.boxIn 0 :=
+  .all (.VTypeBox (.VTypeBox A)) (.imp
+    (.box (.up hU rfl (WFF.instantiate
+      ((Ctx.loopBody_slots A).boxIn.up
+        (Ctx.HomeSlots.boxIn (Ctx.loopBody_slots A) (Ctx.loopBody_homeSlots hU A)))
+      (Term.loopFwd hU A) (ρ.mono ((Ctx.empty_le _).insert _ _)))))
+    (.up hU rfl (.up hU hh (WFF.instantiate
+      (((Ctx.loopBody_slots A).up (Ctx.loopBody_homeSlots hU A)).up
+        (Ctx.loopBody_homeSlots hU A).up)
+      (Term.loopBack hU A) (ρ.mono ((Ctx.empty_le _).insert _ _))))))
+
 inductive Proof (σ : Signature) : (Γ : Ctx) → List (WFF σ Γ 0) → WFF σ Γ 0 → Type where
   -- Structural
   | ax {Γ : Ctx} (φ : WFF σ Γ 0) : Proof σ Γ [φ] φ
@@ -1136,6 +1186,21 @@ inductive Proof (σ : Signature) : (Γ : Ctx) → List (WFF σ Γ 0) → WFF σ 
         (WFF.upNamedW hU u hu q hq c ψ :: Δ.map (WFF.mono (Ctx.le_addWit hu X)))
         (χ.mono (Ctx.le_addWit hu X)) →
       Proof σ Γ Δ χ
+  /-- ⭐**The loop** (docs §12.76): the home, entered back from here along the stack's own
+      arrows, is a successor.  There hold the `□`-hypotheses `Θ`, the home's closed fact `ψ`, and
+      every round-trip clause `RT(ρ)`; what it says of here, `⇑φ°`, holds here.  §12.74's (Inv)
+      as a rule, so that one successor carries every clause it needs. -/
+  | loop {Γ : Ctx} [Γ.NoSlots] [Γ.HomeSlotsI 0] [Γ.UpFreshI] {Δ : List (WFF σ Γ 0)}
+      (hU : ModalSys.upOn = true) (hT : ModalSys.T = false) (hF : ModalSys.Four = false)
+      (hh : Γ.home.isSome = true) (ψ : WFF σ Ctx.empty 0)
+      (ρs : List (Σ A : VarType, WFF σ (Ctx.empty.insert (.bnd 1) A) 2))
+      {Θ : List (WFF σ Γ.boxIn 0)} {φ : WFF σ Γ 0} :
+      Proof σ Γ Δ (.up hU hh (ψ.mono (Ctx.empty_le _))) →
+      Proof σ Γ.boxIn (ψ.mono (Ctx.empty_le _) ::
+          (ρs.map fun ρ => WFF.loopRT hU hh ρ.1 ρ.2) ++ Θ)
+        (.up hU rfl (WFF.subst VarSymb.upShift (Subst.homeShift Γ) Subst.ok_homeShift
+          Subst.coh_homeShift Ctx.NoSlots.slots (Ctx.slotsFrom_boxIn_up hU) φ)) →
+      Proof σ Γ (Δ ++ Θ.map fun χ => WFF.box (Γ := Γ) χ) φ
 
 /-! ## Handling hypotheses -/
 

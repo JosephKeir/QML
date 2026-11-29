@@ -355,6 +355,25 @@ theorem WFF.subst_mono_empty {ι : VarSymb → VarSymb} {Γ Δ : Ctx} {d : ℕ}
   rw [WFF.subst_id] at e
   exact e
 
+/-- The same for a closed formula with one slot, where the substitution fixes the slot. -/
+theorem WFF.subst_mono_slot {ι : VarSymb → VarSymb} {Γ Δ : Ctx} {d e : ℕ} {A : VarType}
+    (h : (Ctx.empty.insert (.bnd d) A).Le Γ) (h' : (Ctx.empty.insert (.bnd d) A).Le Δ)
+    (θ : Subst σ Δ) (hθ : Subst.Ok Γ θ) (hc : Subst.Coh ι Γ θ) (hΓ : Γ.SlotsFrom e)
+    (hΔ : Δ.SlotsFrom e) (hS : (Ctx.empty.insert (.bnd d) A).SlotsFrom e)
+    (hr : θ (.root (.bnd d)) = .ren (.root (.bnd d)))
+    (φ : WFF σ (Ctx.empty.insert (.bnd d) A) e) :
+    WFF.subst ι θ hθ hc hΓ hΔ (WFF.mono h φ) = WFF.mono h' φ := by
+  have e₁ := WFF.subst_mono_eq h h' (Subst.idS σ _) Subst.ok_idS Subst.coh_idS θ hθ hc
+    hS hΓ hS hΔ (Subst.sim_of (fun v T _ hv => by
+      by_cases hvr : v = .root (.bnd d)
+      · subst hvr
+        rw [hr]
+        exact .refl _
+      · have := Ctx.insert_ne_some hv hvr
+        cases this) (fun _ _ _ hy => by cases hy)) φ
+  rw [WFF.subst_id] at e₁
+  exact e₁
+
 /-- `◇□` of a closed formula is closed. -/
 theorem WFF.diaBox_closed (Γ : Ctx) (ψ : WFF σ Ctx.empty 0) :
     WFF.diaBox (ψ.closed Γ.boxIn.boxIn) =
@@ -362,24 +381,24 @@ theorem WFF.diaBox_closed (Γ : Ctx) (ψ : WFF σ Ctx.empty 0) :
   simp only [WFF.closed, WFF.diaBox, WFF.neg, WFF.mono, WFF.mono_mono]
 
 /-- Substituting into an instantiation. -/
-theorem WFF.subst_instantiate {ι : VarSymb → VarSymb} {Γ Δ : Ctx} (θ : Subst σ Δ)
-    (hθ : Subst.Ok Γ θ) (hc : Subst.Coh ι Γ θ) (hΓ : Γ.SlotsFrom 0) (hΔ : Δ.SlotsFrom 0)
-    {T : VarType} {a : Ann T} (t : Term σ Γ T a) (φ : WFF σ (Γ.insert (.bnd 0) T) 1) :
+theorem WFF.subst_instantiate {ι : VarSymb → VarSymb} {Γ Δ : Ctx} {d : ℕ} (θ : Subst σ Δ)
+    (hθ : Subst.Ok Γ θ) (hc : Subst.Coh ι Γ θ) (hΓ : Γ.SlotsFrom d) (hΔ : Δ.SlotsFrom d)
+    {T : VarType} {a : Ann T} (t : Term σ Γ T a) (φ : WFF σ (Γ.insert (.bnd d) T) (d + 1)) :
     WFF.subst ι θ hθ hc hΓ hΔ (WFF.instantiate hΓ t φ) =
       WFF.instantiate hΔ (Term.subst ι θ hθ hc t)
-        (WFF.subst (VarSymb.shiftSlot ι 0 0) (θ.under 0 0 T hΔ.root)
+        (WFF.subst (VarSymb.shiftSlot ι d d) (θ.under d d T hΔ.root)
           (Subst.ok_under hθ T hΔ.root) (Subst.coh_under hθ hc hΓ T hΔ.root) (hΓ.insert T)
           (hΔ.insert T) φ) := by
-  have hr : Γ.RootFresh (.bnd 0) := hΓ.rootFresh le_rfl
-  have hrΔ : Δ.RootFresh (.bnd 0) := hΔ.rootFresh le_rfl
+  have hr : Γ.RootFresh (.bnd d) := hΓ.rootFresh le_rfl
+  have hrΔ : Δ.RootFresh (.bnd d) := hΔ.rootFresh le_rfl
   have he : (SubE.tm (Term.subst ι θ hθ hc t) : SubE σ Δ).OkRef T := rfl
-  have hθ₃ := Subst.ok_set (r := .bnd 0) hθ he
+  have hθ₃ := Subst.ok_set (r := .bnd d) hθ he
   have hc₃ := Subst.coh_set hθ hc hr he
-  refine (WFF.subst_comp (Subst.single (.bnd 0) (.tm t)) θ _
+  refine (WFF.subst_comp (Subst.single (.bnd d) (.tm t)) θ _
     (Subst.ok_single (Ctx.Le.refl Γ) rfl) (Subst.coh_single hr (Ctx.Le.refl Γ) rfl) hθ hc
     hθ₃ hc₃ (hΓ.insert T) hΓ hΔ ?_ φ
     (Subst.simHomes_comp_idL _ _ (fun hU => hc.home hU) rfl (fun _ => HEq.rfl) fun _ => rfl)).trans
-    (WFF.subst_comp (θ.under 0 0 T hΔ.root) (Subst.single (.bnd 0) (.tm (Term.subst ι θ hθ hc t)))
+    (WFF.subst_comp (θ.under d d T hΔ.root) (Subst.single (.bnd d) (.tm (Term.subst ι θ hθ hc t)))
       _ (Subst.ok_under hθ T hΔ.root) (Subst.coh_under hθ hc hΓ T hΔ.root)
       (Subst.ok_single (Ctx.Le.refl Δ) rfl) (Subst.coh_single hrΔ (Ctx.Le.refl Δ) rfl) hθ₃ hc₃
       (hΓ.insert T) (hΔ.insert T) hΔ ?_ φ
@@ -388,7 +407,7 @@ theorem WFF.subst_instantiate {ι : VarSymb → VarSymb} {Γ Δ : Ctx} (θ : Sub
   · refine Subst.sim_of (hwit := fun _ _ _ _ => by wit_refl) ?_
     intro v U hlp hv
     rw [Subst.comp_apply]
-    by_cases hvr : v = .root (.bnd 0)
+    by_cases hvr : v = .root (.bnd d)
     · subst hvr
       rw [Subst.set_root, Subst.single_root]
       exact .refl _
@@ -397,7 +416,7 @@ theorem WFF.subst_instantiate {ι : VarSymb → VarSymb} {Γ Δ : Ctx} (θ : Sub
   · refine Subst.sim_of ?_ fun hO y X hy => ?_
     swap
     · refine Eq.mpr (congrArg (WitE.Sim X _) (WitE.mono_comp_ren hO (Ctx.le_insert hΔ.root T)
-        (Ctx.Le.refl Δ) (Subst.single (.bnd 0) (.tm (Term.subst ι θ hθ hc t)))
+        (Ctx.Le.refl Δ) (Subst.single (.bnd d) (.tm (Term.subst ι θ hθ hc t)))
         (Subst.ok_single (Ctx.Le.refl Δ) rfl) (Subst.coh_single hrΔ (Ctx.Le.refl Δ) rfl)
         (fun w _ hw' => Subst.single_at_ne (Ctx.ref_rt_ne hrΔ hw')) (fun _ _ _ => rfl)
         (hθ.wit hO y X hy))) ?_
@@ -405,15 +424,15 @@ theorem WFF.subst_instantiate {ι : VarSymb → VarSymb} {Γ Δ : Ctx} (θ : Sub
       exact .refl _
     intro v U hlp hv
     rw [Subst.comp_apply]
-    by_cases hvr : v = .root (.bnd 0)
+    by_cases hvr : v = .root (.bnd d)
     · subst hvr
       rw [Subst.set_root, Subst.under_slot, SubE.comp_ren]
-      change SubE.Sim U _ (Subst.single (.bnd 0) (.tm (Term.subst ι θ hθ hc t)) (.root (.bnd 0)))
+      change SubE.Sim U _ (Subst.single (.bnd d) (.tm (Term.subst ι θ hθ hc t)) (.root (.bnd d)))
       rw [Subst.single_root]
       exact .refl _
     · have hv' : Γ v = some U := Ctx.insert_ne_some hv hvr
       rw [Subst.set_ne _ _ hvr,
-        show θ.under 0 0 T hΔ.root v = (θ v).mono (Ctx.le_insert hΔ.root T) from if_neg hvr,
+        show θ.under d d T hΔ.root v = (θ v).mono (Ctx.le_insert hΔ.root T) from if_neg hvr,
         SubE.comp_mono (Subst.idRen Δ) Subst.ok_idRen Subst.coh_idRen (Ctx.le_insert hΔ.root T)
           (Ctx.Le.refl Δ) _ _ _
           (fun w _ hw' => by
@@ -3901,6 +3920,55 @@ theorem WFF.subst_upNamedW {σ : Signature} {ι : VarSymb → VarSymb} {Γ Δ : 
       rw [Subst.at_nonproj _ rfl, Subst.optIn_content, hwu]
       rfl
 
+/-- ⭐**The round-trip clause under substitution** (docs §12.76): it mentions only its own bound
+    object and a closed formula, so substitution into the `□` view sends it to itself. -/
+theorem WFF.subst_loopRT {σ : Signature} {ι : VarSymb → VarSymb} {Γ Δ : Ctx} [Γ.NoSlots]
+    [Γ.HomeSlotsI 0] [Δ.NoSlots] [Δ.HomeSlotsI 0] [Δ.UpFreshI] (θ : Subst σ Δ)
+    (hθ : Subst.Ok Γ θ) (hc : Subst.Coh ι Γ θ) (hU : ModalSys.upOn = true)
+    (hT : ModalSys.T = false) (hF : ModalSys.Four = false) (hh : Γ.home.isSome = true)
+    (hh' : Δ.home.isSome = true) (hp : Subst.HomesPresent Γ θ hU) (A : VarType)
+    (ρ : WFF σ (Ctx.empty.insert (.bnd 1) A) 2) :
+    WFF.subst ι θ.box (Subst.ok_box hθ) (Subst.coh_box hθ hc) Ctx.NoSlots.slots.boxIn
+        Ctx.NoSlots.slots.boxIn (WFF.loopRT hU hh A ρ) = WFF.loopRT hU hh' A ρ := by
+  have hr₀ : Δ.boxIn (.root (.bnd 0)) = none := (Ctx.NoSlots.slots (Γ := Δ)).boxIn.root
+  set θ₁ := θ.box.under 0 0 (.VTypeBox (.VTypeBox A)) hr₀ with hθ₁
+  have hl₁ : (θ₁.box.home hU).topD = some ⟨θ₁.ty, θ₁.wit⟩ :=
+    SubstStack.top_push (σ := σ)
+      (H := (Δ.boxIn.insert (.bnd 0) (.VTypeBox (.VTypeBox A))).boxIn.home.getD Ctx.empty) _ _
+  refine congrArg (WFF.all _) (congrArg₂ WFF.imp (congrArg WFF.box ?_) ?_)
+  · refine (WFF.subst_up_of θ₁.box _ _ _ _ hU rfl _ hT hF hl₁).trans
+      (congrArg (WFF.up hU _) ?_)
+    rw [WFF.subst_instantiate, WFF.subst_mono_slot _ _ _ _ _ _ _
+      (Ctx.SlotsFrom.insert ⟨fun _ _ _ _ => rfl, fun _ _ _ _ => rfl⟩ A)
+      (Subst.under_slot _ _ _ _ _)]
+    refine WFF.instantiate_congr_sig _ (Term.subst_eta_renAt _ _ _ A _ _ _ _ ?_) _
+    rw [Subst.at_nonproj _ rfl, Subst.up_ty_back, Subst.at_nonproj _ rfl]
+    change ((θ₁.at (.root (.bnd 0))).unbox).backUp hU hF _ = _
+    rw [show θ₁.at (.root (.bnd 0)) = .ren (.root (.bnd 0)) from Subst.under_slot _ _ _ _ _]
+    change SubE.ren (.step (VarSymb.root (.bnd 0)).inner (.up .back 0)) = _
+    rw [VarSymb.inner, if_neg (by rw [ModalSys.keepOnly_false_of_upOn hU]; decide)]
+  · have hl₂ : (θ₁.home hU).topD = some ⟨θ.ty, θ.wit⟩ :=
+      SubstStack.top_push (σ := σ)
+        (H := (Δ.boxIn.insert (.bnd 0) (.VTypeBox (.VTypeBox A))).home.getD Ctx.empty) _ _
+    refine (WFF.subst_up_of θ₁ _ _ _ _ hU rfl _ hT hF hl₂).trans (congrArg (WFF.up hU _) ?_)
+    obtain ⟨l, hl⟩ := hp.topD hh
+    have hl' : ((θ₁.up (Γ.boxIn.insert (.bnd 0) (.VTypeBox (.VTypeBox A))) hU hF
+        (Ctx.UpFreshI.fresh hU hF).self ⟨θ.ty, θ.wit⟩).home hU).topD = some l := by
+      change (SubstStack.push (some ⟨θ.ty, θ.wit⟩) (θ.home hU)).rest.topD = some l
+      rw [SubstStack.rest_push]
+      exact hl
+    refine (WFF.subst_up_of (d := 1) (d' := 1)
+      (Γ := (Γ.boxIn.insert (.bnd 0) (.VTypeBox (.VTypeBox A))).up) _ _ _ _ _ hU hh _ hT hF
+      hl').trans
+      (congrArg (WFF.up hU _) ?_)
+    rw [WFF.subst_instantiate, WFF.subst_mono_slot _ _ _ _ _ _ _
+      (Ctx.SlotsFrom.insert ⟨fun _ _ _ _ => rfl, fun _ _ _ _ => rfl⟩ A)
+      (Subst.under_slot _ _ _ _ _)]
+    refine WFF.instantiate_congr_sig _ (Term.subst_eta_renAt _ _ _ A _ _ _ _ ?_) _
+    rw [Subst.at_nonproj _ rfl, Subst.up_ty_back, Subst.at_nonproj _ rfl, Subst.up_ty_back,
+      show θ₁.at (.root (.bnd 0)) = .ren (.root (.bnd 0)) from Subst.under_slot _ _ _ _ _]
+    rfl
+
 /-- Present homes carry over to a source and a substitution with the same homes. -/
 theorem Subst.HomesPresent.of_heq {σ : Signature} {Γ Γ' Δ Δ' : Ctx} {θ : Subst σ Δ}
     {θ' : Subst σ Δ'} {hU : ModalSys.upOn = true} (eΓ : Γ'.home = Γ.home) (eΔ : Δ'.home = Δ.home)
@@ -5227,6 +5295,38 @@ def Proof.subst {σ : Signature} : {Γ : Ctx} → {Δs : List (WFF σ Γ 0)} →
               (Proof.conv (congrArg WFF.neg
                 (WFF.subst_up_of θ hθ hc hΓ Ctx.NoSlots.slots hU hh φ hu.T hu.F hl))
                 (Proof.subst p θ hθ hc hΓ hup)))
+      | none => False.elim (by
+          obtain ⟨l, h⟩ := hu.present.topD hh
+          rw [hl] at h
+          cases h)
+  | _, _, _, @Proof.loop _ _ Γ _ _ _ Δ hU hT hF hh ψ ρs Θ φ p q, Γ', _, ι, θ, hθ, hc, hΓ, hup =>
+      have hu := hup hU
+      have hfr : Γ'.boxIn.UpFresh := (hu.fresh.boxIn hu.F).self
+      have hlb : (θ.box.home hU).topD = some ⟨θ.ty, θ.wit⟩ := SubstStack.top_push _ _
+      match hl : (θ.home hU).topD with
+      | some l =>
+          have hh' := (Subst.up_data hc hU hh hl).2.2
+          Proof.castHyps (by rw [List.map_append, List.map_map, List.map_map]; rfl)
+            (Proof.loop hU hT hF hh' ψ ρs
+              (Θ := Θ.map (WFF.subst _ θ.box (Subst.ok_box hθ) (Subst.coh_box hθ hc) hΓ.boxIn
+                Ctx.NoSlots.slots.boxIn))
+              (Proof.conv ((WFF.subst_up_of θ hθ hc hΓ Ctx.NoSlots.slots hU hh _ hu.T hu.F hl).trans
+                  (congrArg (WFF.up hU hh') (WFF.subst_mono_empty _ _ _ _ _ _ _ ψ)))
+                (Proof.subst p θ hθ hc hΓ hup))
+              (Proof.conv
+                ((WFF.subst_up_of θ.box (Subst.ok_box hθ) (Subst.coh_box hθ hc) hΓ.boxIn
+                  Ctx.NoSlots.slots.boxIn hU rfl _ hT hF hlb).trans
+                  (congrArg (WFF.up hU _) (WFF.subst_homeShift θ hθ hc hU hF hT hfr _ _ hu.present
+                    _ _ _ _ φ)))
+                (Proof.castHyps
+                  (by
+                    rw [List.map_append, List.map_cons, List.map_map]
+                    refine congrArg₂ (· ++ ·) (congrArg₂ List.cons
+                      (WFF.subst_mono_empty _ _ _ _ _ _ _ ψ) (List.map_congr_left fun ρ _ =>
+                        WFF.subst_loopRT θ hθ hc hU hT hF hh hh' hu.present ρ.1 ρ.2)) rfl)
+                  (Proof.subst q θ.box (Subst.ok_box hθ) (Subst.coh_box hθ hc) hΓ.boxIn
+                    (fun hU => ⟨(hup hU).T, (hup hU).F, Ctx.HomeSlots.boxIn hΓ (hup hU).slots,
+                      (hup hU).fresh.boxIn (hup hU).F, (hup hU).present.box⟩)))))
       | none => False.elim (by
           obtain ⟨l, h⟩ := hu.present.topD hh
           rw [hl] at h
