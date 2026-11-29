@@ -42,9 +42,9 @@ theorem Env.witT_boxPush_keep {Γ : Ctx} {w : M.frame.W} (env : M.Env Γ w) {x :
   rw [M.frame.trans_refl hT hF]
 
 /-- ⭐**`≡` is identity.** -/
-theorem sat_eqH (hO : ModalSys.Opt = true) : ∀ {Γ : Ctx} {w : M.frame.W} (env : M.Env Γ w)
+theorem sat_eqH (hO : ModalSys.Opt = true) {d : ℕ} : ∀ {Γ : Ctx} {w : M.frame.W} (env : M.Env Γ w)
     (T : VarType) {a b : Ann T} (t : Term σ Γ T a) (s : Term σ Γ T b),
-    M.sat env (eqH hO T t s : WFF σ Γ 0) ↔ interp env t = interp env s
+    M.sat env (eqH hO T t s : WFF σ Γ d) ↔ interp env t = interp env s
   | _, _, env, .Var, .var, .var, t, s => iff_of_eq (congrArg (M.sat env) (eqH_Var hO t s))
   | _, _, _, .VTypeOne, .one, .one, .unit, .unit => ⟨fun _ => rfl, fun _ => trivial⟩
   | _, _, env, .VTypeProd A B, .prod _ _, .prod _ _, .pair t₁ t₂, .pair s₁ s₂ => by
@@ -100,7 +100,7 @@ theorem sat_eqH (hO : ModalSys.Opt = true) : ∀ {Γ : Ctx} {w : M.frame.W} (env
                 hb' hd')
               (eqH hO A (Term.mono (Ctx.le_optInT _ _) (Term.mono (Ctx.le_diaIn_optInT hk _ x) t))
                 (Term.mono ((Ctx.le_optInT _ _).optInT _)
-                  (Term.mono (Ctx.le_diaIn_optInT hk _ x') s)) : WFF σ _ 0) ↔
+                  (Term.mono (Ctx.le_diaIn_optInT hk _ x') s)) : WFF σ _ d) ↔
               interp (env.diaPush x hr ⟨a, hm⟩) t = interp (env.diaPush x' hr' ⟨a, hm'⟩) s := by
           intro a hm hm' hd hd'
           have hop₀ := Env.openedT_boxPush env a (c := M.frame.someBack _)
@@ -173,7 +173,7 @@ theorem sat_eqH (hO : ModalSys.Opt = true) : ∀ {Γ : Ctx} {w : M.frame.W} (env
               (eqH hO A (Term.mono (Ctx.le_optIn _ x')
                   (Term.mono (Ctx.le_diaIn_boxIn_optIn' hO hx hk') t))
                 (Term.mono ((Ctx.le_optIn _ x).optIn x')
-                  (Term.mono (Ctx.le_diaIn_boxIn_optIn' hO hx' hk') s)) : WFF σ _ 0) ↔
+                  (Term.mono (Ctx.le_diaIn_boxIn_optIn' hO hx' hk') s)) : WFF σ _ d) ↔
               interp (env.diaPush x hr ⟨a, hm⟩ (M.frame.someBack a)) t =
                 interp (env.diaPush x' hr' ⟨a, hm'⟩ (M.frame.someBack a)) s := by
           intro a c hm hm'

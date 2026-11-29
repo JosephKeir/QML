@@ -192,7 +192,8 @@ def Proof.fillWit (hu : Δ.RootFresh (.free u)) {e : WitE σ Δ} (he : e.OkW X)
   have q := Proof.subst p (Subst.fillWit Δ u e) (Subst.ok_fillWit hu he)
     (Subst.coh_fillWit hu he) (Ctx.NoSlots.slots.addWit u X)
     fun hU => Subst.upOK_of_idHome (Γ := Δ.addWit u X) (θ := Subst.fillWit Δ u e)
-      (Ctx.Le.refl Δ) rfl hU HEq.rfl
+      (Ctx.Le.refl Δ) rfl hU HEq.rfl (Subst.linkedSub_of_idHome hU HEq.rfl (fun h _ => h) id
+        (fun hl hh => Ctx.Presented.homeBox hl hh) fun _ _ _ _ _ _ => rfl)
   rw [List.map_append, WFF.map_subst_fillWit_mono hu he,
     WFF.subst_fillWit_mono hu he] at q
   exact q

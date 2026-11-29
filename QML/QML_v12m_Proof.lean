@@ -252,6 +252,91 @@ def WFF.loopRT {σ : Signature} {Γ : Ctx} [Γ.NoSlots] [Γ.HomeSlotsI 0]
         (Ctx.loopBody_homeSlots hU A).up)
       (Term.loopBack hU A) (ρ.mono ((Ctx.empty_le _).insert _ _))))))
 
+/-! ### The loop rule's parameters (docs §12.77) -/
+
+/-- Slots `d, …, d + k - 1` of types `□Bᵢ`, the list's head the highest. -/
+def Ctx.insertSlots (X : Ctx) (d : ℕ) : List VarType → Ctx
+  | [] => X
+  | B :: Bs => (X.insertSlots d Bs).insert (.bnd (d + Bs.length)) (.VTypeBox B)
+
+omit [ModalSys] in
+theorem Ctx.insertSlots_home (X : Ctx) (d : ℕ) :
+    ∀ Bs : List VarType, (X.insertSlots d Bs).home = X.home
+  | [] => rfl
+  | _ :: Bs => Ctx.insertSlots_home X d Bs
+
+omit [ModalSys] in
+theorem Ctx.insertSlots_linked (X : Ctx) (d : ℕ) :
+    ∀ Bs : List VarType, (X.insertSlots d Bs).linked = X.linked
+  | [] => rfl
+  | _ :: Bs => Ctx.insertSlots_linked X d Bs
+
+omit [ModalSys] in
+theorem Ctx.insertSlots_wit (X : Ctx) (d : ℕ) :
+    ∀ Bs : List VarType, (X.insertSlots d Bs).wit = X.wit
+  | [] => rfl
+  | _ :: Bs => Ctx.insertSlots_wit X d Bs
+
+omit [ModalSys] in
+theorem Ctx.SlotsFrom.insertSlots {X : Ctx} {d : ℕ} (h : X.SlotsFrom d) :
+    ∀ Bs : List VarType, (X.insertSlots d Bs).SlotsFrom (d + Bs.length)
+  | [] => h
+  | _ :: Bs => (h.insertSlots Bs).insert _
+
+theorem Ctx.le_insertSlots {X : Ctx} {d : ℕ} (h : X.SlotsFrom d) :
+    ∀ Bs : List VarType, X.Le (X.insertSlots d Bs)
+  | [] => Ctx.Le.refl X
+  | _ :: Bs => (Ctx.le_insertSlots h Bs).trans (Ctx.le_insert (h.insertSlots Bs).root _)
+
+theorem Ctx.Le.insertSlots {X Y : Ctx} (hle : X.Le Y) (d : ℕ) :
+    ∀ Bs : List VarType, (X.insertSlots d Bs).Le (Y.insertSlots d Bs)
+  | [] => hle
+  | _ :: Bs => (hle.insertSlots d Bs).insert _ _
+
+theorem Ctx.le_of_eq {Γ Δ : Ctx} (h : Γ = Δ) : Γ.Le Δ := h ▸ Ctx.Le.refl Γ
+
+/-- Terms of the listed types, each with its own annotation: the loop rule's parameters, indexed by
+    their types so that mapping over them keeps the slots' types. -/
+inductive TermList (σ : Signature) (K : Ctx) : List VarType → Type where
+  | nil : TermList σ K []
+  | cons {B : VarType} {Bs : List VarType} {b : Ann B} (t : Term σ K B b)
+      (ts : TermList σ K Bs) : TermList σ K (B :: Bs)
+
+/-- ⭐**The home side**: `∃ȳ.(⋀ᵢ yᵢ ≡ tᵢ° ∧ φ)`, the home terms `tᵢ = boxtm sᵢ` shifted one level
+    out into `X` (`Subst.shiftS`), each equation stated where its slot is bound. -/
+def WFF.loopHomeEx {σ : Signature} {G X : Ctx} (hO : ModalSys.Opt = true)
+    (hS : Subst.ShiftFits G X) (hX : X.SlotsFrom 0) {Bs : List VarType} :
+    TermList σ G.boxIn Bs → WFF σ (X.insertSlots 0 Bs) (0 + Bs.length) → WFF σ X 0
+  | .nil, φ => φ
+  | .cons (B := B) (Bs := Bs) t ps, φ =>
+      WFF.loopHomeEx hO hS hX ps (.ex (.VTypeBox B) (.and
+        (eqH hO (.VTypeBox B) (Term.eta (.root (.bnd (0 + Bs.length))) _
+            (Ctx.ref_insert_root _ _ _))
+          (Term.mono ((Ctx.le_insertSlots hX _).trans (Ctx.le_insert (hX.insertSlots _).root _))
+            (Term.subst VarSymb.upShift (Subst.shiftS X) (Subst.ok_shiftS hS)
+              (Subst.coh_shiftS hS) (Term.boxtm t))))
+        φ))
+
+/-- ⭐**The loop side**: `∃ō.(⋀ᵢ ⇑(oᵢ.back ≡ sᵢ°) ∧ φ)` at the loop view `X` of `H`, the forward
+    terms `sᵢ` read at `H` (`hle`) and shifted into each equation's up view. -/
+def WFF.loopCopyEx {σ : Signature} {K H X : Ctx} (hU : ModalSys.upOn = true)
+    (hO : ModalSys.Opt = true) (hX : X.SlotsFrom 0) (hXh : X.home = some H) (hle : K.Le H)
+    {Bs : List VarType} :
+    TermList σ K Bs → WFF σ (X.insertSlots 0 Bs) (0 + Bs.length) → WFF σ X 0
+  | .nil, φ => φ
+  | .cons (B := B) (Bs := Bs) t ps, φ =>
+      have hC : ((X.insertSlots 0 Bs).insert (.bnd (0 + Bs.length))
+          (.VTypeBox B)).home = some H := (Ctx.insertSlots_home X 0 _).trans hXh
+      WFF.loopCopyEx hU hO hX hXh hle ps (.ex (.VTypeBox B) (.and
+        (.up hU (by rw [hC]; rfl) (eqH hO B
+          (Term.eta (.step (.root (.bnd (0 + Bs.length))) (.up .back 0)) B
+            (Subst.up_ref_back hU (Ctx.ref_insert_root _ _ _)))
+          (Term.subst VarSymb.upShift (Subst.shiftS _)
+            (Subst.ok_shiftS (Subst.ShiftFits.upFrom _ _))
+            (Subst.coh_shiftS (Subst.ShiftFits.upFrom _ _))
+            (Term.mono (hle.trans (Ctx.le_of_eq (by rw [hC]; rfl))) t))))
+        φ))
+
 inductive Proof (σ : Signature) : (Γ : Ctx) → List (WFF σ Γ 0) → WFF σ Γ 0 → Type where
   -- Structural
   | ax {Γ : Ctx} (φ : WFF σ Γ 0) : Proof σ Γ [φ] φ
@@ -1197,6 +1282,26 @@ inductive Proof (σ : Signature) : (Γ : Ctx) → List (WFF σ Γ 0) → WFF σ 
       {Θ : List (WFF σ Γ.boxIn 0)} {φ : WFF σ Γ 0} :
       Proof σ Γ Δ (.up hU hh (ψ.mono (Ctx.empty_le _))) →
       Proof σ Γ.boxIn (ψ.mono (Ctx.empty_le _) ::
+          (ρs.map fun ρ => WFF.loopRT hU hh ρ.1 ρ.2) ++ Θ)
+        (.up hU rfl (WFF.subst VarSymb.upShift (Subst.homeShift Γ) Subst.ok_homeShift
+          Subst.coh_homeShift Ctx.NoSlots.slots (Ctx.slotsFrom_boxIn_up hU) φ)) →
+      Proof σ Γ (Δ ++ Θ.map fun χ => WFF.box (Γ := Γ) χ) φ
+  /-- ⭐**The loop with home parameters** (docs §12.77): as `loop`, at a linked view whose home's
+      `□` view it contains, the loop successor also has copies `ō` of home terms `tᵢ = boxtm sᵢ`:
+      `oᵢ.back ≡ sᵢ°` (read back here, the copy is the term's value here), and the home fact
+      `ψ(ȳ)` about the terms holds of the copies. -/
+  | loopP {Γ : Ctx} [Γ.NoSlots] [Γ.HomeSlotsI 0] [Γ.UpFreshI] {Δ : List (WFF σ Γ 0)}
+      (hU : ModalSys.upOn = true) (hT : ModalSys.T = false) (hF : ModalSys.Four = false)
+      (hh : Γ.home.isSome = true) (hlk : Γ.linked = true) (hle : Γ.homeD.boxIn.Le Γ)
+      {Bs : List VarType} (ps : TermList σ Γ.homeD.boxIn Bs)
+      (ψ : WFF σ (Ctx.empty.insertSlots 0 Bs) (0 + Bs.length))
+      (ρs : List (Σ A : VarType, WFF σ (Ctx.empty.insert (.bnd 1) A) 2))
+      {Θ : List (WFF σ Γ.boxIn 0)} {φ : WFF σ Γ 0} :
+      Proof σ Γ Δ (.up hU hh (WFF.loopHomeEx (ModalSys.Opt_of_upOn hU)
+        (Subst.ShiftFits.upFrom Γ Γ.homeD) (Ctx.slotsFrom_up' hU) ps
+        (ψ.mono ((Ctx.empty_le _).insertSlots 0 _)))) →
+      Proof σ Γ.boxIn (WFF.loopCopyEx hU (ModalSys.Opt_of_upOn hU) Ctx.NoSlots.slots.boxIn rfl hle
+          ps (ψ.mono ((Ctx.empty_le _).insertSlots 0 _)) ::
           (ρs.map fun ρ => WFF.loopRT hU hh ρ.1 ρ.2) ++ Θ)
         (.up hU rfl (WFF.subst VarSymb.upShift (Subst.homeShift Γ) Subst.ok_homeShift
           Subst.coh_homeShift Ctx.NoSlots.slots (Ctx.slotsFrom_boxIn_up hU) φ)) →

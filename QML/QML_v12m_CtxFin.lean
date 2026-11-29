@@ -1,4 +1,4 @@
-import QML.QML_v12m_ViewFresh
+import QML.QML_v12m_UpFresh
 import Mathlib.Data.Set.Finite.List
 
 /-!
@@ -27,33 +27,7 @@ instance : Finite {s : Step // s.isStruct = true} :=
       cases a <;> cases b <;>
         first | rfl | (cases ha; done) | (cases hb; done) | (exfalso; simp at h))
 
-/-- The number of constructors of a type. -/
-def VarType.sz : VarType → ℕ
-  | .Var => 1
-  | .VTypeOne => 1
-  | .VTypeProd A B => A.sz + B.sz + 1
-  | .VTypeBox A => A.sz + 1
-  | .VTypeDia A => A.sz + 1
-
-theorem VarSymb.step_ext (v : VarSymb) (s : Step) :
-    ∀ p : List Step, (v.ext p).step s = v.ext (p ++ [s]) := by
-  intro p
-  induction p generalizing v with
-  | nil => rfl
-  | cons t p ih => exact ih (.step v t)
-
 variable [ModalSys]
-
-/-- A projection step goes to a smaller type. -/
-theorem VarType.sz_step {U T : VarType} {s : Step} (h : U.step s = some T) : T.sz < U.sz := by
-  cases U <;> cases s <;> simp only [VarType.step, reduceCtorEq, Option.some.injEq] at h
-  · subst h; simp only [VarType.sz]; omega
-  · subst h; simp only [VarType.sz]; omega
-  · subst h; simp only [VarType.sz]; omega
-  · rename_i A
-    obtain ⟨-, rfl⟩ := VarType.step_here (A := A) (T := T) (by simpa [VarType.step] using h)
-    simp only [VarType.sz]; omega
-  · subst h; simp only [VarType.sz]; omega
 
 namespace Ctx
 
@@ -75,33 +49,6 @@ theorem Fin.insert {Γ : Ctx} (h : Γ.Fin) (r : Root) (T : VarType) : (Γ.insert
   · exact Or.inl hvr
   · obtain ⟨U, hU⟩ := Option.isSome_iff_exists.mp hv
     exact Or.inr (show (Γ v).isSome by rw [Ctx.insert_ne_some hU hvr]; rfl)
-
-/-- Every reachable address is a declared one followed by projections, no more of them than the
-    declared type has room for. -/
-theorem ref_decomp (Γ : Ctx) : ∀ (v : VarSymb) {T : VarType}, Γ.ref v = some T →
-    ∃ (d : VarSymb) (U : VarType), Γ d = some U ∧ ∃ π : List Step, v = d.ext π ∧
-      π.length + T.sz ≤ U.sz ∧ ∀ s ∈ π, s.isStruct = true
-  | .root r, T, h => ⟨.root r, T, h, [], rfl, by simp, by simp⟩
-  | .step v s, T, h => by
-      by_cases hs : s.isStruct = true
-      · change (if s.isStruct then (Γ.ref v).bind (·.step s) else Γ (.step v s)) = some T at h
-        rw [if_pos hs] at h
-        cases hv : Γ.ref v with
-        | none => rw [hv] at h; cases h
-        | some U' =>
-            rw [hv] at h
-            obtain ⟨d, U, hd, π, rfl, hle, hπ⟩ := ref_decomp Γ v hv
-            have hlt := VarType.sz_step (s := s) h
-            refine ⟨d, U, hd, π ++ [s], VarSymb.step_ext d s π, ?_, ?_⟩
-            · simp only [List.length_append, List.length_singleton]
-              omega
-            · intro t ht
-              rcases List.mem_append.mp ht with ht | ht
-              · exact hπ t ht
-              · rw [List.mem_singleton.mp ht]; exact hs
-      · change (if s.isStruct then (Γ.ref v).bind (·.step s) else Γ (.step v s)) = some T at h
-        rw [if_neg hs] at h
-        exact ⟨.step v s, T, h, [], rfl, by simp, by simp⟩
 
 /-- ⭐A finite context reaches finitely many addresses. -/
 theorem Fin.reach {Γ : Ctx} (h : Γ.Fin) : {v | (Γ.ref v).isSome}.Finite := by
@@ -297,7 +244,7 @@ theorem Tame.optInT {Γ : Ctx} (h : Γ.Tame) (y : VarSymb) : (Γ.optInT y).Tame 
       by_cases hc : VarSymb.step u .at = .step y .at
       · obtain rfl : u = y := (VarSymb.step.inj hc).1
         have hw : Γ.witT u = none :=
-          Option.eq_none_iff_forall_ne_some.mpr fun _ h' => by
+          V12M.option_eq_none_of_ne_some fun _ h' => by
             rw [(Ctx.witT_spec h').2.1] at hO; cases hO
         rw [Ctx.optInT_content_none hw]; exact hn
       · rw [Ctx.optInT_ne hc]; exact hn
@@ -331,7 +278,7 @@ theorem CtxExpr.at_none (hO : ModalSys.Opt = false) :
       by_cases hc : VarSymb.step u .at = .step y .at
       · obtain rfl : u = y := (VarSymb.step.inj hc).1
         have hw : e.denote.witT u = none :=
-          Option.eq_none_iff_forall_ne_some.mpr fun _ h' => by
+          V12M.option_eq_none_of_ne_some fun _ h' => by
             rw [(Ctx.witT_spec h').2.1] at hO; cases hO
         rw [Ctx.optInT_content_none hw]; exact CtxExpr.at_none hO e hf u
       · rw [Ctx.optInT_ne hc]; exact CtxExpr.at_none hO e hf u

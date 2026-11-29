@@ -189,9 +189,9 @@ theorem Subst.homesFitC_restrict {σ : Signature} : (G G' : Ctx) → Ctx.HomeInc
       | some l =>
           exact fun ⟨⟨ι', ho, hc⟩, _⟩ => ⟨ι', ho.restrict h.toLe, hc.restrict h.toLe⟩
   | ⟨_, _, _, _, some _, _⟩, ⟨_, _, _, _, none, _⟩, h, some _, _, _ =>
-      (Ctx.HomeIncl.none_false _ (Ctx.HomeIncl.some_iff.mp h).2.2).elim
+      (Ctx.HomeIncl.none_false _ (Ctx.HomeIncl.some_iff.mp h).2.2.2).elim
   | ⟨_, _, _, _, some G₀, _⟩, ⟨_, _, _, _, some G₀', _⟩, h, some ⟨_, _, _, _, oH, _⟩, st, hf => by
-      have h₀ : Ctx.HomeIncl G₀ (some G₀') := (Ctx.HomeIncl.some_iff.mp h).2.2
+      have h₀ : Ctx.HomeIncl G₀ (some G₀') := (Ctx.HomeIncl.some_iff.mp h).2.2.2
       revert hf
       simp only [Subst.HomesFitC]
       generalize st.top = t
@@ -206,9 +206,8 @@ termination_by structural G => G
 theorem Subst.HomesFit.restrict {σ : Signature} {Γ Γ' Δ : Ctx} {θ : Subst σ Δ}
     (hf : Subst.HomesFit Γ' θ) (h : Γ.Le Γ') : Subst.HomesFit Γ θ := by
   intro hU
-  have hr := h.home hU
+  have hr := (h.home hU).incl
   have hf' := hf hU
-  unfold Ctx.HomeRel at hr
   revert hr hf'
   cases Γ.home with
   | none => intro _ _; trivial

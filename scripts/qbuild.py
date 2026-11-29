@@ -16,7 +16,7 @@ import re
 import subprocess
 import sys
 
-TOP = ["BCompactness", "Compactness", "StrongD", "LeibnizProof", "ArrowCheck", "BFairS", "BAliasW", "BDecodeLimit", "RetForget", "BLimitRet", "BBackTail", "BBackTruth", "BBackLimit", "BRetTruth", "BRetTruthW", "BRetOut", "BTruthS", "BRetCongr", "GFlat", "GLaws", "NoBComplete", "GCluCompleteness", "CubeComplete", "RetLift", "RetLiftN", "RetLiftW", "RetGPack", "RetUnlift", "RetUnliftC", "GLoopLimit", "GHubLimit", "Cone", "ProofAdmissible", "SemAdmissible", "GKCut", "GKToND", "GKSubform", "GKSubSharp", "GKInterp", "FineExample", "HereOpt", "SemEqH", "TCanonKTAll", "GKNFromND", "OptComplete", "ReadNamesDFunc", "SemReadNamesD", "FlatCtx", "GEntry", "FreshWit", "WitSplit", "GEdgeWit", "GChildWit", "WitRead", "WitSplitW", "GAbsWit", "WitRealise", "GRealWit", "GRealStepW", "OAFlat", "UpDerived"]
+TOP = ["ProofLib", "BCompactness", "Compactness", "StrongD", "LeibnizProof", "ArrowCheck", "BFairS", "BAliasW", "BDecodeLimit", "RetForget", "BLimitRet", "BBackTail", "BBackTruth", "BBackLimit", "BRetTruth", "BRetTruthW", "BRetOut", "BTruthS", "BRetCongr", "GFlat", "GLaws", "NoBComplete", "GCluCompleteness", "CubeComplete", "RetLift", "RetLiftN", "RetLiftW", "RetGPack", "RetUnlift", "RetUnliftC", "GLoopLimit", "GHubLimit", "Cone", "ProofAdmissible", "SemAdmissible", "GKCut", "GKToND", "GKSubform", "GKSubSharp", "GKInterp", "FineExample", "HereOpt", "SemEqH", "TCanonKTAll", "GKNFromND", "OptComplete", "ReadNamesDFunc", "SemReadNamesD", "FlatCtx", "GEntry", "FreshWit", "WitSplit", "GEdgeWit", "GChildWit", "WitRead", "WitSplitW", "GAbsWit", "WitRealise", "GRealWit", "GRealStepW", "OAFlat", "UpDerived"]
 NOISE = ("✔", "⣿", "info:", "trace:", "Note: This linter")
 HEAD = re.compile(r"^(error|warning): ")
 
@@ -74,10 +74,25 @@ def main(argv):
         print("sorry:", s)
     for s in longs:
         print("long line:", s)
-    code = proc.returncode or (1 if strict and (sorries or longs) else 0)
+    # The proof library stays computable and free of `Classical.choice` (user, 2026-11-29):
+    # `scripts/choice_check.lean` lists offenders in `QML_v12m_ProofLib`'s import closure.
+    choice = []
+    if strict and proc.returncode == 0:
+        chk = subprocess.run(["lake", "env", "lean", "scripts/choice_check.lean"],
+                             capture_output=True, text=True, encoding="utf-8", errors="replace")
+        out = (chk.stdout + chk.stderr).splitlines()
+        choice = [l for l in out if l.startswith(("CHOICE ", "NONCOMPUTABLE "))]
+        if not any(l.startswith(("CHOICE-OK", "CHOICE-FAIL")) for l in out):
+            choice.append("choice check did not run: " + " | ".join(out[:3]))
+        for l in choice[:keep * 4]:
+            print("choice:", l)
+        if len(choice) > keep * 4:
+            print(f"  ... ({len(choice) - keep * 4} more)")
+    code = proc.returncode or (1 if strict and (sorries or longs or choice) else 0)
     status = "OK" if code == 0 else "FAILED"
+    extra = f", {len(choice)} choice" if strict else ""
     print(f"== {status}: {len(mods)} target(s), {shown} message(s), "
-          f"{len(sorries)} sorry, {len(longs)} long line(s)")
+          f"{len(sorries)} sorry, {len(longs)} long line(s){extra}")
     return code
 
 

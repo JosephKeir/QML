@@ -47,7 +47,7 @@ def SubstStack.monoC {σ : Signature} : (H : Ctx) → {o' : Option Ctx} → Ctx.
         (SubstStack.absent σ H'.home)
   | ⟨_, _, _, _, some H₂, _⟩, some _, hi, st =>
       SubstStack.push (st.top.map fun l => l.mono (Ctx.HomeIncl.le hi))
-        (SubstStack.monoC H₂ (Ctx.HomeIncl.some_iff.mp hi).2.2 st.rest)
+        (SubstStack.monoC H₂ (Ctx.HomeIncl.some_iff.mp hi).2.2.2 st.rest)
 termination_by structural H => H
 
 /-- ⭐**A substitution's homes weakened** along a target inclusion (`HomeRel`'s form): absent
@@ -65,7 +65,7 @@ variable {σ : Signature} {Δ Δ' : Ctx}
 def mono (θ : Subst σ Δ) (h : Δ.Le Δ') : Subst σ Δ' where
   ty v := (θ v).mono h
   wit y := (θ.wit y).mono h
-  home hU := SubstStack.monoO Δ.home (h.home hU) (θ.home hU)
+  home hU := SubstStack.monoO Δ.home (h.home hU).incl (θ.home hU)
 
 instance noOptVal_mono (θ : Subst σ Δ) [hθ : θ.NoOptVal] (h : Δ.Le Δ') : (θ.mono h).NoOptVal :=
   ⟨fun y => WitE.noOpt_mono _ (hθ.noOpt y)⟩
@@ -158,7 +158,7 @@ theorem homesFitC_monoC : (G H : Ctx) → {o' : Option Ctx} → (hi : Ctx.HomeIn
             (ok_mono ho (Ctx.HomeIncl.le hi)).wit⟩,
             CohL.congr (θ := (st.toSubst l).mono (Ctx.HomeIncl.le hi)) rfl rfl
               (cohL_mono hc (Ctx.HomeIncl.le hi))⟩,
-            homesFitC_monoC G₀ H₂ (Ctx.HomeIncl.some_iff.mp hi).2.2 st.rest hr⟩
+            homesFitC_monoC G₀ H₂ (Ctx.HomeIncl.some_iff.mp hi).2.2.2 st.rest hr⟩
 termination_by structural G => G
 
 /-- Homes that fit, weakened along the target's inclusion, fit. -/
@@ -166,7 +166,7 @@ theorem homesFit_mono {Γ : Ctx} {θ : Subst σ Δ} (hf : HomesFit Γ θ) (h : �
     HomesFit Γ (θ.mono h) := by
   intro hU
   have hf' := hf hU
-  have hi := h.home hU
+  have hi := (h.home hU).incl
   revert hf'
   change (match Γ.home with | none => True | some G => HomesFitC G Δ.home (θ.home hU)) →
     (match Γ.home with
@@ -179,7 +179,6 @@ theorem homesFit_mono {Γ : Ctx} {θ : Subst σ Δ} (hf : HomesFit Γ θ) (h : �
       revert hi hf'
       generalize θ.home hU = st
       revert st
-      unfold Ctx.HomeRel
       cases Δ.home with
       | none => intro _ _ _; exact homesFitC_absent G _
       | some H => intro st hi hf'; exact homesFitC_monoC G H hi st hf'

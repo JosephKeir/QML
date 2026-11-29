@@ -20,7 +20,8 @@ jobs:
         with:
           auto-config: false
           build: false
-      # The v12m top modules (`TOP` in `scripts/qbuild.py`); fails on an error, a `sorry` or a
-      # line over 100 characters.
+      # The v12m top modules (`TOP` in `scripts/qbuild.py`); fails on an error, a `sorry`, a
+      # line over 100 characters, or `Classical.choice`/`noncomputable` in the proof library's
+      # import closure (`scripts/choice_check.lean`).
       - name: Build the v12m development
         run: python3 scripts/qbuild.py --strict

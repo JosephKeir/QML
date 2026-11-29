@@ -882,11 +882,17 @@ namespace Subst
 
 variable {σ : Signature} {ι₁ ι₂ ι₃ : VarSymb → VarSymb} {Γ Δ₁ Δ₂ : Ctx}
 
+/-- A home level's fit, read off the home clause. -/
+theorem okA {G H : Ctx} {l : SubstLevel σ H}
+    (h : ∃ ι', Ok G l.toSubstA ∧ CohL ι' G l.toSubstA) : Ok G l.toSubstA := by
+  obtain ⟨_, ho, -⟩ := h
+  exact ho
+
 /-- A home level's coherence, read off the home clause, with the level's own index map. -/
 theorem cohA {G H : Ctx} {l : SubstLevel σ H}
     (h : ∃ ι', Ok G l.toSubstA ∧ CohL ι' G l.toSubstA) :
     Coh (canonIdx G l.toSubstA) G l.toSubstA :=
-  ⟨h.choose_spec.2.canon, fun _ => by
+  ⟨by obtain ⟨_, -, hc⟩ := h; exact hc.canon, fun _ => by
     rcases G with ⟨_, _, _, _, _ | G₀, _⟩
     · trivial
     · exact homesFitC_absent G₀ _⟩
@@ -898,8 +904,8 @@ noncomputable def compO {G H : Ctx} :
     Option (SubstLevel σ G) → Option (SubstLevel σ H) → Option (SubstLevel σ H)
   | some l₁, some l₂ =>
       if h : ∃ ι', Ok G l₂.toSubstA ∧ CohL ι' G l₂.toSubstA then
-        some ⟨fun v => (l₁.ty v).comp l₂.toSubstA h.choose_spec.1 (cohA h),
-          fun y => (l₁.wit y).comp l₂.toSubstA h.choose_spec.1 (cohA h)⟩
+        some ⟨fun v => (l₁.ty v).comp l₂.toSubstA (okA h) (cohA h),
+          fun y => (l₁.wit y).comp l₂.toSubstA (okA h) (cohA h)⟩
       else none
   | _, _ => none
 
@@ -2508,8 +2514,8 @@ namespace Subst
 
 theorem compO_some {G H : Ctx} (l₁ : SubstLevel σ G) (l₂ : SubstLevel σ H)
     (h : ∃ ι', Ok G l₂.toSubstA ∧ CohL ι' G l₂.toSubstA) :
-    compO (some l₁) (some l₂) = some ⟨fun v => (l₁.ty v).comp l₂.toSubstA h.choose_spec.1 (cohA h),
-      fun y => (l₁.wit y).comp l₂.toSubstA h.choose_spec.1 (cohA h)⟩ := dif_pos h
+    compO (some l₁) (some l₂) = some ⟨fun v => (l₁.ty v).comp l₂.toSubstA (okA h) (cohA h),
+      fun y => (l₁.wit y).comp l₂.toSubstA (okA h) (cohA h)⟩ := dif_pos h
 
 theorem compO_none_right {G H : Ctx} : ∀ o : Option (SubstLevel σ G),
     compO (H := H) o none = none
@@ -2528,7 +2534,7 @@ theorem simLv_comp {θ₁ : Subst σ Δ₁} {θ₂ θ₃ : Subst σ Δ₂} (hθ�
   rw [compO_some _ _ h]
   refine ⟨SimT.congr (θ₁ := θ₃) (θ₂ := θ₁.comp θ₂ hθ₂ hc₂) rfl
     (funext fun v => SubE.comp_congr (θ := θ₂)
-      (θ' := (⟨θ₂.ty, θ₂.wit⟩ : SubstLevel σ Δ₂).toSubstA) rfl hθ₂ h.choose_spec.1 hc₂ (cohA h)
+      (θ' := (⟨θ₂.ty, θ₂.wit⟩ : SubstLevel σ Δ₂).toSubstA) rfl hθ₂ (okA h) hc₂ (cohA h)
       (θ₁ v))
     hs.ty, fun hO y X hy => ?_⟩
   change WitE.Sim X (θ₃.wit y) ((θ₁.wit y).comp _ _ _)
@@ -2654,7 +2660,7 @@ theorem sim_up_comp {θ₁ : Subst σ Δ₁} {θ₂ θ₃ : Subst σ Δ₂} (hθ
     · change SubE.Sim T ((θ₃.up Γ hU hF hfr l₃).ty v'.upShift)
         (((θ₁.up Γ hU hF hfr₁ l₁).ty v'.upShift).comp _ hok hcoh)
       rw [up_ty_shift, up_ty_shift,
-        SubE.comp_upShiftE θ₂ hU hF hT hfr₂ l₂ hok hcoh h.choose_spec.1 (cohA h)]
+        SubE.comp_upShiftE θ₂ hU hF hT hfr₂ l₂ hok hcoh (okA h) (cohA h)]
       have hlp' := VarSymb.lastProj_of_upShift hlp
       have h₁ := hlT v' T ((Ctx.ref_nonproj _ hlp').trans hv')
       rw [at_nonproj _ hlp', at_nonproj _ hlp'] at h₁
@@ -2688,7 +2694,7 @@ theorem sim_up_comp {θ₁ : Subst σ Δ₁} {θ₂ θ₃ : Subst σ Δ₂} (hθ
               (((θ₁.up Γ hU hF hfr₁ l₁).wit y₀.upShift).comp _ hok hcoh)
             rw [up_wit_shift_of θ₃ Γ hU hF hfr l₃ hl₃ hlc₃ hO hy,
               up_wit_shift_of θ₁ Γ hU hF hfr₁ l₁ hl₁ hlc₁ hO hy,
-              WitE.comp_upShiftW θ₂ hU hF hT hfr₂ l₂ hok hcoh h.choose_spec.1 (cohA h) hO
+              WitE.comp_upShiftW θ₂ hU hF hT hfr₂ l₂ hok hcoh (okA h) (cohA h) hO
                 (w := l₁.wit y₀) (hl₁.wit hO y₀ X hy)]
             exact (hlW hO y₀ X hy).upShiftW _
 

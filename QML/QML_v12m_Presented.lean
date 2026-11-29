@@ -226,11 +226,11 @@ theorem wit_noneH (hO : ModalSys.Opt = false) : ∀ e : CtxExpr,
   | .empty => ⟨fun _ => rfl, trivial⟩
   | .insertFree e _ _ => ⟨(wit_noneH hO e).1,
       Ctx.OnHomes.of_home_eq (Γ := e.denote) rfl (wit_noneH hO e).2⟩
-  | .boxIn e => ⟨fun _ => Option.eq_none_iff_forall_ne_some.mpr fun _ h => (by
+  | .boxIn e => ⟨fun _ => V12M.option_eq_none_of_ne_some fun _ h => (by
         have h' := (Ctx.boxIn_wit (Γ := e.denote).mp h).1
         rw [hO] at h'
         cases h'), Ctx.OnHomes.boxIn (wit_noneH hO e).1 (wit_noneH hO e).2⟩
-  | .diaIn e x => ⟨fun _ => Option.eq_none_iff_forall_ne_some.mpr fun _ h => (by
+  | .diaIn e x => ⟨fun _ => V12M.option_eq_none_of_ne_some fun _ h => (by
         have h' := (Ctx.boxIn_wit (Γ := e.denote).mp h).1
         rw [hO] at h'
         cases h'), Ctx.OnHomes.diaIn (wit_noneH hO e).1 (wit_noneH hO e).2 x⟩

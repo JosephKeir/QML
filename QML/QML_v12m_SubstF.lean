@@ -356,11 +356,11 @@ theorem homesFitC_id_incl : (G : Ctx) → {o : Option Ctx} → Ctx.HomeIncl G o 
       ⟨id, ⟨(ok_idRen_le h.toLe).ty, (ok_idRen_le h.toLe).wit⟩,
         CohL.congr (θ := idRen _) rfl rfl (cohL_idRen_le h.toLe)⟩
   | ⟨_, _, _, _, some _, _⟩, some ⟨_, _, _, _, none, _⟩, h =>
-      (Ctx.HomeIncl.none_false _ (Ctx.HomeIncl.some_iff.mp h).2.2).elim
+      (Ctx.HomeIncl.none_false _ (Ctx.HomeIncl.some_iff.mp h).2.2.2).elim
   | ⟨_, _, _, _, some G₀, _⟩, some ⟨_, _, _, _, some _, _⟩, h =>
       ⟨⟨id, ⟨(ok_idRen_le h.toLe).ty, (ok_idRen_le h.toLe).wit⟩,
         CohL.congr (θ := idRen _) rfl rfl (cohL_idRen_le h.toLe)⟩,
-        homesFitC_id_incl G₀ (Ctx.HomeIncl.some_iff.mp h).2.2⟩
+        homesFitC_id_incl G₀ (Ctx.HomeIncl.some_iff.mp h).2.2.2⟩
 termination_by structural G => G
 
 /-- ⭐**The identity's homes fit a source included in the target** (`Ctx.Le`): what a
@@ -375,7 +375,7 @@ theorem homesFit_of_le {Γ Δ : Ctx} {θ : Subst σ Δ} (hle : Γ.Le Δ)
   revert hr
   cases Γ.home with
   | none => intro _; trivial
-  | some G => intro hr; exact homesFitC_id_incl G hr
+  | some G => intro hr; exact homesFitC_id_incl G hr.2
 
 theorem homesFit_id {Γ Δ : Ctx} {θ : Subst σ Δ} (hh : Δ.home = Γ.home)
     (hθ : ∀ hU, HEq (θ.home hU) (SubstStack.id σ Γ.home)) : HomesFit Γ θ := by
@@ -752,15 +752,34 @@ theorem HomesPresent.up {Γ : Ctx} {θ : Subst σ Δ} {hU : ModalSys.upOn = true
     · trivial
     · exact hp.2
 
+/-- ⭐**A linked substitution** (docs §12.77): from a linked source (`Ctx.linked`, its items its
+    home's objects along the arrow in), to a linked target containing its home's `□` view, with
+    the items' entries the `□` view of the home level's.  What keeps `Proof.loopP`'s forward values
+    forward values.  `θ.box` is linked by construction (`Subst.linkedSub_box`). -/
+def LinkedSub (Γ : Ctx) (θ : Subst σ Δ) (hU : ModalSys.upOn = true) : Prop :=
+  Γ.linked = true → Γ.home.isSome = true → Δ.linked = true ∧ Δ.homeD.boxIn.Le Δ ∧
+    ∀ (h : Δ.homeD.boxIn.Le Δ) (l : SubstLevel σ Δ.homeD), (θ.home hU).topD = some l →
+      ∀ (v : VarSymb) (T : VarType), v.lastProj = false → Γ.homeD.boxIn v = some T →
+        θ v = (l.toSubstA.box v).mono h
+
+/-- An unflagged source asks nothing. -/
+theorem linkedSub_of_not {Γ : Ctx} {θ : Subst σ Δ} {hU : ModalSys.upOn = true}
+    (h : Γ.linked = false) : LinkedSub Γ θ hU := fun hl => by rw [h] at hl; cases hl
+
+/-- Nor does a source without a home. -/
+theorem linkedSub_of_home_none {Γ : Ctx} {θ : Subst σ Δ} {hU : ModalSys.upOn = true}
+    (h : Γ.home = none) : LinkedSub Γ θ hU := fun _ hh => by rw [h] at hh; cases hh
+
 /-- ⭐**`Proof.subst`'s `⇑` conditions** (docs §12.67, 3g): T and 4 off (`WFF.subst`'s junk
-    there), no slot at the source's homes, the target up-fresh at every home, and the
-    substitution's homes present. -/
+    there), no slot at the source's homes, the target up-fresh at every home, the
+    substitution's homes present, and the substitution linked at a linked source (§12.77). -/
 structure UpOK (Γ : Ctx) (θ : Subst σ Δ) (hU : ModalSys.upOn = true) : Prop where
   T : ModalSys.T = false
   F : ModalSys.Four = false
   slots : Γ.HomeSlots 0
   fresh : Δ.UpFreshH
   present : HomesPresent Γ θ hU
+  linked : LinkedSub Γ θ hU
 
 end Subst
 

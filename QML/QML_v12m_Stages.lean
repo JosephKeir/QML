@@ -1,4 +1,3 @@
-import QML.QML_v12m_Theory
 import QML.QML_v12m_SubstComp
 
 /-!

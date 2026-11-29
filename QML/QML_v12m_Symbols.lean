@@ -953,38 +953,48 @@ theorem insert_ne_rt {Γ : Ctx} {r : Root} {T : VarType} {v : VarSymb} (h : v.rt
   rw [insert_apply, if_neg (fun he => h (by subst he; rfl)),
     if_neg (by simp [VarSymb.atBelow, h])]
 
-/-- A home and its ancestors included in another chain, level by level: declarations and
-    witnesses (`⇑`, docs §12.65). -/
+/-- A home and its ancestors included in another chain, level by level: declarations,
+    witnesses, and where a level has a home its push flag (`⇑`, docs §12.65, §12.77). -/
 def HomeIncl : Ctx → Option Ctx → Prop
   | _, none => False
-  | ⟨ty, wit, _, _, home, _⟩, some H' =>
+  | ⟨ty, wit, _, _, home, lk⟩, some H' =>
       (∀ v T, ty v = some T → H' v = some T) ∧ (∀ y X, wit y = some X → H'.wit y = some X) ∧
         match home with
         | none => True
-        | some H₂ => HomeIncl H₂ H'.home
+        | some H₂ => (lk = true → H'.linked = true) ∧ HomeIncl H₂ H'.home
 
 /-- ⭐**The homes, included level by level** (`⇑`, docs §12.65): where `Γ` was entered from a
-    home, `Γ'` was entered from one too, and the first home's declarations and witnesses are the
+    home, `Γ'` was entered from one too, flagged if `Γ` is (docs §12.77: the loop rule reads the
+    flag, so weakening must keep it), and the first home's declarations and witnesses are the
     second's, and so on up the chain.  Nothing is asked of a context with no home.  It reads only
-    the two `home` fields, so it passes through every operation that copies them. -/
+    the `home` and `linked` fields, so it passes through every operation that copies them. -/
 def HomeRel (Γ Γ' : Ctx) : Prop :=
   match Γ.home with
   | none => True
-  | some H => HomeIncl H Γ'.home
+  | some H => (Γ.linked = true → Γ'.linked = true) ∧ HomeIncl H Γ'.home
 
 theorem HomeIncl.refl : ∀ H : Ctx, HomeIncl H (some H)
   | ⟨_, _, _, _, none, _⟩ => ⟨fun _ _ h => h, fun _ _ h => h, trivial⟩
-  | ⟨_, _, _, _, some H₂, _⟩ => ⟨fun _ _ h => h, fun _ _ h => h, HomeIncl.refl H₂⟩
+  | ⟨_, _, _, _, some H₂, _⟩ => ⟨fun _ _ h => h, fun _ _ h => h, id, HomeIncl.refl H₂⟩
 
 theorem HomeRel.refl (Γ : Ctx) : HomeRel Γ Γ := by
   unfold HomeRel
   cases h : Γ.home with
   | none => trivial
-  | some H => exact HomeIncl.refl H
+  | some H => exact ⟨id, HomeIncl.refl H⟩
 
 theorem HomeIncl.none_false (H : Ctx) : ¬ HomeIncl H none := by
   obtain ⟨_, _, _, _, _⟩ := H
   exact id
+
+/-- The homes' inclusion alone, without the flag. -/
+theorem HomeRel.incl {Γ Γ' : Ctx} (h : HomeRel Γ Γ') :
+    match Γ.home with
+    | none => True
+    | some H => HomeIncl H Γ'.home := by
+  rcases Γ with ⟨_, _, _, _, _ | H, _⟩
+  · trivial
+  · exact h.2
 
 /-- Unfolding the inclusion of a home in another: its declarations, its witnesses, and its own home
     in the other's (`Ctx.HomeRel`). -/
@@ -994,10 +1004,23 @@ theorem HomeIncl.some_iff {H H' : Ctx} :
   obtain ⟨_, _, _, _, home⟩ := H
   cases home <;> exact Iff.rfl
 
+/-- An option with no value is `none` (as Mathlib's `Option.eq_none_iff_forall_ne_some`, without
+    choice). -/
+theorem _root_.V12M.option_eq_none_of_ne_some {α : Type*} {o : Option α}
+    (h : ∀ a, o ≠ some a) : o = none := by
+  cases o with
+  | none => rfl
+  | some a => exact absurd rfl (h a)
+
+/-- `max` is monotone (Mathlib's `max_le_max` uses choice through its lattice instance). -/
+theorem _root_.V12M.nat_max_le_max {a b c d : ℕ} (h₁ : a ≤ b) (h₂ : c ≤ d) :
+    max a c ≤ max b d := by
+  omega
+
 theorem sizeOf_home {H H₀ : Ctx} (h : H.home = some H₀) : sizeOf H₀ < sizeOf H := by
   obtain ⟨_, _, _, _, home⟩ := H
   cases h
-  simp
+  simp only [Ctx.mk.sizeOf_spec, Option.some.sizeOf_spec]
   omega
 
 theorem HomeIncl.trans {H H₁ : Ctx} {o : Option Ctx} (h₁ : HomeIncl H (some H₁))
@@ -1016,8 +1039,10 @@ theorem HomeIncl.trans {H H₁ : Ctx} {o : Option Ctx} (h₁ : HomeIncl H (some 
           have := sizeOf_home hH
           simp only [hH] at c₁
           cases hH₁ : H₁.home with
-          | none => simp only [hH₁] at c₁; exact (HomeIncl.none_false H₀ c₁).elim
-          | some _ => simp only [hH₁] at c₁ c₂; exact HomeIncl.trans c₁ c₂
+          | none => simp only [hH₁] at c₁; exact (HomeIncl.none_false H₀ c₁.2).elim
+          | some _ =>
+              simp only [hH₁] at c₁ c₂
+              exact ⟨fun h => c₂.1 (c₁.1 h), HomeIncl.trans c₁.2 c₂.2⟩
 termination_by sizeOf H
 
 theorem HomeRel.trans {Γ Γ' Γ'' : Ctx} (h₁ : HomeRel Γ Γ') (h₂ : HomeRel Γ' Γ'') :
@@ -1028,8 +1053,10 @@ theorem HomeRel.trans {Γ Γ' Γ'' : Ctx} (h₁ : HomeRel Γ Γ') (h₂ : HomeRe
   | some H =>
       simp only [hΓ] at h₁
       cases hΓ' : Γ'.home with
-      | none => simp only [hΓ'] at h₁; exact (HomeIncl.none_false H h₁).elim
-      | some H' => simp only [hΓ'] at h₁ h₂; exact HomeIncl.trans h₁ h₂
+      | none => simp only [hΓ'] at h₁; exact (HomeIncl.none_false H h₁.2).elim
+      | some H' =>
+          simp only [hΓ'] at h₁ h₂
+          exact ⟨fun h => h₂.1 (h₁.1 h), HomeIncl.trans h₁.2 h₂.2⟩
 
 section
 
@@ -1718,7 +1745,7 @@ theorem boxIn_wit_mk {Γ : Ctx} {y : VarSymb} {X : VarType} (hO : ModalSys.Opt =
 
 theorem Le.boxIn {Γ Γ' : Ctx} (h : Γ.Le Γ') : Γ.boxIn.Le Γ'.boxIn := by
   refine ⟨fun v T hv => ?_, fun y X hy => ?_,
-    fun hU => HomeIncl.some_iff.mpr ⟨h.ty, h.wit, h.home hU⟩⟩
+    fun hU => ⟨fun _ => rfl, HomeIncl.some_iff.mpr ⟨h.ty, h.wit, h.home hU⟩⟩⟩
   swap
   · obtain ⟨hO, hk, hu⟩ := boxIn_wit.mp hy
     exact boxIn_wit.mpr ⟨hO, hk, h.ref hu⟩
@@ -1737,7 +1764,7 @@ theorem Le.boxIn {Γ Γ' : Ctx} (h : Γ.Le Γ') : Γ.boxIn.Le Γ'.boxIn := by
 
 theorem Le.diaIn {Γ Γ' : Ctx} (h : Γ.Le Γ') (x : VarSymb) : (Γ.diaIn x).Le (Γ'.diaIn x) := by
   refine ⟨fun v T hv => ?_, h.boxIn.wit,
-    fun hU => HomeIncl.some_iff.mpr ⟨h.ty, h.wit, h.home hU⟩⟩
+    fun hU => ⟨fun _ => rfl, HomeIncl.some_iff.mpr ⟨h.ty, h.wit, h.home hU⟩⟩⟩
   match v with
   | .step u .dia =>
       obtain ⟨hk, rfl, hx⟩ := diaIn_dia hv
@@ -1757,7 +1784,7 @@ theorem Le.diaIn {Γ Γ' : Ctx} (h : Γ.Le Γ') (x : VarSymb) : (Γ.diaIn x).Le 
   | .step _ .here => cases hv
 
 theorem le_boxIn_diaIn (Γ : Ctx) (x : VarSymb) : Γ.boxIn.Le (Γ.diaIn x) := by
-  refine ⟨fun v T hv => ?_, fun _ _ hy => hy, fun _ => HomeIncl.refl Γ⟩
+  refine ⟨fun v T hv => ?_, fun _ _ hy => hy, fun _ => ⟨fun _ => rfl, HomeIncl.refl Γ⟩⟩
   match v with
   | .step u .box => exact hv
   | .step u .keep => exact hv
@@ -1967,7 +1994,7 @@ instance {Γ : Ctx} [h : Γ.NoSlots] {y : VarSymb} : (Γ.optIn y).NoSlots := ⟨
 theorem le_diaIn_boxIn_optIn {Γ : Ctx} {z : VarSymb} {X : VarType} (hO : ModalSys.Opt = true)
     (hz : Γ.ref z = some (.VTypeDia X)) (hk : ModalSys.keepOpt = false := by keepopt_off) :
     (Γ.diaIn z).Le (Γ.boxIn.optIn z) := by
-  refine ⟨fun v T hv => ?_, fun _ _ hy => hy, fun _ => HomeIncl.refl Γ⟩
+  refine ⟨fun v T hv => ?_, fun _ _ hy => hy, fun _ => ⟨fun _ => rfl, HomeIncl.refl Γ⟩⟩
   by_cases hc : v = .step z .dia
   · subst hc
     have h₁ : (Γ.diaIn z) (.step z .dia) = some X := ref_diaIn_of hz hk |>.symm.trans
@@ -2184,7 +2211,7 @@ theorem le_optInT (Γ : Ctx) (y : VarSymb) : Γ.Le (Γ.optInT y) :=
     (docs §12.53, 4a: `diaIn x = boxIn.optInK (boxWit x)`); one direction, as a weakening. -/
 theorem le_optInT_diaIn (hk : ModalSys.keepOpt = true) (Γ : Ctx) (x : VarSymb) :
     (Γ.boxIn.optInT (.step x .keep)).Le (Γ.diaIn x) := by
-  refine ⟨fun v T hv => ?_, fun _ _ hy => hy, fun _ => HomeIncl.refl Γ⟩
+  refine ⟨fun v T hv => ?_, fun _ _ hy => hy, fun _ => ⟨fun _ => rfl, HomeIncl.refl Γ⟩⟩
   by_cases hc : v = .step (.step x .keep) .at
   · subst hc
     cases hw : Γ.boxIn.witT (.step x .keep) with
@@ -2206,7 +2233,7 @@ theorem le_optInT_diaIn (hk : ModalSys.keepOpt = true) (Γ : Ctx) (x : VarSymb) 
 /-- The other direction: under T and 4 with `Opt`, `◇_x`'s view is `x.keep`'s identity view. -/
 theorem le_diaIn_optInT (hk : ModalSys.keepOpt = true) (Γ : Ctx) (x : VarSymb) :
     (Γ.diaIn x).Le (Γ.boxIn.optInT (.step x .keep)) := by
-  refine ⟨fun v T hv => ?_, fun _ _ hy => hy, fun _ => HomeIncl.refl Γ⟩
+  refine ⟨fun v T hv => ?_, fun _ _ hy => hy, fun _ => ⟨fun _ => rfl, HomeIncl.refl Γ⟩⟩
   obtain ⟨hk', hO⟩ := ModalSys.keepOpt_flags hk
   obtain ⟨hT, hF⟩ := ModalSys.keepOnly_flags hk'
   match v with
@@ -2688,7 +2715,13 @@ theorem Le.backWit {Γ Γ' : Ctx} (h : Γ.Le Γ') {x : VarSymb} {X : VarType}
 theorem Le.upFrom {Γ Γ' H H' : Ctx} (h : Γ.Le Γ') (hH : HomeIncl H (some H')) :
     (Γ.upFrom H).Le (Γ'.upFrom H') := by
   obtain ⟨hty, hwit, hrel⟩ := HomeIncl.some_iff.mp hH
-  refine ⟨fun v T hv => ?_, fun y X hy => ?_, fun _ => hrel⟩
+  refine ⟨fun v T hv => ?_, fun y X hy => ?_, fun _ => ?_⟩
+  rotate_left 2
+  · -- `⇑`'s views are unflagged: only the homes' inclusion is asked
+    unfold HomeRel at hrel ⊢
+    rcases H with ⟨_, _, _, _, _ | H₀, _⟩
+    · trivial
+    · exact ⟨fun h => (by cases h), hrel.2⟩
   · rcases upFrom_cases hv with ⟨v', rfl, hv'⟩ | ⟨n, rfl, hn⟩
     · rw [upFrom_upShift]; exact hty v' T hv'
     · exact h.backTy hn
@@ -2712,8 +2745,18 @@ theorem Le.home_some {Γ Γ' : Ctx} (h : Γ.Le Γ') (hU : ModalSys.upOn = true) 
   unfold HomeRel at hr
   rw [hH] at hr
   cases hH' : Γ'.home with
-  | none => rw [hH'] at hr; exact (HomeIncl.none_false _ hr).elim
-  | some H' => rw [hH'] at hr; exact ⟨H', rfl, hr⟩
+  | none => rw [hH'] at hr; exact (HomeIncl.none_false _ hr.2).elim
+  | some H' => rw [hH'] at hr; exact ⟨H', rfl, hr.2⟩
+
+/-- With `⇑` in force, an included context is flagged where the smaller one is flagged and has a
+    home (docs §12.77). -/
+theorem Le.link {Γ Γ' : Ctx} (h : Γ.Le Γ') (hU : ModalSys.upOn = true)
+    (hl : Γ.linked = true) (hh : Γ.home.isSome = true) : Γ'.linked = true := by
+  have hr := h.home hU
+  unfold HomeRel at hr
+  obtain ⟨H, hH⟩ := Option.isSome_iff_exists.mp hh
+  rw [hH] at hr
+  exact hr.1 hl
 
 theorem Le.home_isSome {Γ Γ' : Ctx} (h : Γ.Le Γ') (hU : ModalSys.upOn = true)
     (hh : Γ.home.isSome = true) : Γ'.home.isSome = true := by

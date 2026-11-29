@@ -62,6 +62,10 @@ Lean 4 + Mathlib formalisation of a quantified modal logic with first-class poss
 - **Presented contexts are the real ones.** State metatheorems for `Ctx.Presented`; extra
   generality is a bonus, not a goal.
 - **Prefer admissibility to new proof rules.** Add a rule only when an axiom genuinely needs one.
+- **The proof library stays constructive.** Whatever is imported for writing object-language proofs
+  (`QML_v12m_ProofLib` and its imports) is computable and free of `Classical.choice`; classical
+  reasoning belongs to the metatheory and the semantics.  Watch for Mathlib `simp` lemmas, `Exists.choose`
+  on propositions, and `cases` on cyclic address equations (use `injection` first).
 - Keep `QML_v12m_*` sorry-free. If a `sorry` is unavoidable mid-task, say so and record it in the
   docs; never leave one unreported.
 - Commit only when asked. Commit messages end with
@@ -73,8 +77,9 @@ Lean 4 + Mathlib formalisation of a quantified modal logic with first-class poss
   the v12m top modules): errors cut to a few lines (`-n N` for more), v12m warnings only, plus
   v12m `sorry`s, lines over 100 characters and a one-line summary.  Goals beyond the cut: the Lean
   LSP tools (`lean_goal`, `lean_diagnostic_messages`).  CI (`.github/workflows/lean_action_ci.yml`)
-  runs `qbuild.py --strict`, which also fails on a v12m `sorry` or long line; new top modules go
-  in `TOP` there.
+  runs `qbuild.py --strict`, which also fails on a v12m `sorry` or long line, and on
+  `Classical.choice` or `noncomputable` anywhere in `QML_v12m_ProofLib`'s import closure
+  (`scripts/choice_check.lean`); new top modules go in `TOP` there.
 - Run `lake build <module>` (e.g. `lake build QML.QML_v12m_Soundness`) **from the repo directory**.
 - **Never `lake --dir=...`**: elan picks the toolchain from the current directory, so from elsewhere
   it downloads the wrong Lean and recompiles dependencies into `.lake/packages`.

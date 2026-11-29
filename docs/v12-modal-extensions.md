@@ -25014,3 +25014,118 @@ kind: the loop successor is a `□`-view entered with extra hypotheses.
 * *Substitution* (`QML_v12m_ProofSubst`): `WFF.subst_instantiate` at any slot depth,
   `WFF.subst_mono_slot`, ⭐`WFF.subst_loopRT`; `Proof.subst`'s case.
 * *Next:* (Loop) with home parameters (§12.74 4), which reads `Env.Linked`; then 4-0 and stage 4.
+
+### 12.77 (Loop) with home parameters: the design *(2026-11-29, paper against the code; user: "continue from where we were")*
+
+**1. The problem with names as parameters.**  §12.74 4 states the copies for the home's *names*
+`zᵢ` (`oᵢ.back ≡ zᵢ.box°`).  That form is not closed under substitution.
+* Inside `Proof.subst`, a premise at `Γ.boxIn` is substituted by `θ.box`, whose home level is `θ`
+  itself.  So a home name `z` goes to an arbitrary entry `θ z`, e.g. under `all_elim`'s
+  instantiation, and its item `z.box` to `(θ z).unbox`.
+* So the rule must take home **terms** as parameters.
+
+**2. Home terms have syntactic forward values.**
+* The only `□`-typed term former is `boxtm` (`Term`'s constructors), so every home `□`-term is
+  `boxtm s` with `s : Term σ G.boxIn B`.
+* At a linked view `x` of `G` (`G.boxIn ≤ x`), `s` read at `x` is the term's value along the arrow
+  in.  `s` mentions only items of `G.boxIn` (the `□` view declares nothing else), and `Env.Linked`
+  makes those the home's objects along that arrow.
+* Substitution keeps the shape: `(boxtm s)` under `θ` is `boxtm (s under θ.box)`, and `s` under
+  `θ.box` is the forward value of the image.
+
+**3. The rule (`Proof.loop` extended).**  At `x` with home `G`, `x.linked`, and `G.boxIn ≤ x`:
+* *Parameters:* `sᵢ : Term σ G.boxIn Bᵢ`, `i < k`.  The home terms are `tᵢ := boxtm sᵢ`.
+* *Home fact:* `ψ` over the slot context `Sₖ` (slots `0 … k-1` of types `□Bᵢ`, nothing else).
+* *Premise 1:* `x ⊢ ⇑∃ȳ.(ψ(ȳ) ∧ ⋀ᵢ yᵢ ≡ tᵢ°)`, with `tᵢ°` the home term in `x`'s up view.  This
+  avoids iterated instantiation: `ψ` enters by weakening (`WFF.mono` from `Sₖ`).
+* *Premise 2:* at `x.boxIn` with hypotheses `∃ō.(ψ(ō) ∧ ⋀ᵢ ⇑(oᵢ.back ≡ sᵢ°))`, the `RT(ρ)`s and
+  `Θ`, derive `⇑φ°`.  `sᵢ°` is `sᵢ` read at `x`, shifted into the up view.
+* *Conclusion:* `x ⊢ φ`.  With `k = 0` it is today's `Proof.loop`.
+
+**4. Soundness.**  Take the loop push along `(r, a)`.
+* The `∃ō` hypothesis holds with `oᵢ := ` the home witnesses `yᵢ` of premise 1: same world, `ψ`
+  closed over `Sₖ`.
+* `oᵢ.back` is `yᵢ(a)`, which is `tᵢ(a)`, which is `sᵢ` at `x`: linkage, through
+  `Env.Linked`'s arrow `a`.
+  - The arrow `a` linkage provides and the arrow in that `HomeGenuine` provides must be one and
+    the same for the push.  So the loop uses `Linked`'s `a`, and the back maps' `r` from
+    `HomeGenuine`.  Independent under (α′), so this is fine.
+
+**5. Substitution.**
+* `Proof.subst` from a flagged source needs a **linked substitution**: `θ`'s items are `unbox` of
+  its home level's entries.  A new `UpOK` field.
+  - It holds by construction for `θ.box` (its home level is `θ`, its items `(θ.at u).unbox`).
+  - The renamings (`rename`, `renameW`) keep items.
+  - At unflagged sources (every root) it is vacuous.
+* The lemmas: `ψ` over `Sₖ` (`subst_mono_slot` for `k` slots); `≡` (`subst_eqH`); the parameters
+  (`boxtm`'s substitution, the forward value commuting with `θ.box`); `RT` as now.
+
+**6. Costs and risks.**
+* Lists of parameters: `∃` over `k` slots and `⋀` built by recursion on the list, with their
+  semantics and substitution lemmas.  About 1 500-3 000 lines.
+* *Risk:* `G.boxIn ≤ x` must be carried by the rule as a hypothesis: the flag does not record it.
+  Stage 4's contexts satisfy it (`W.boxIn` plus constants).
+* *Alternative, cheaper:* one parameter (`k = 1`) of a product type, packing several home terms by
+  `boxtm (pair s₁ s₂)`.  Stage 4 would then repackage its finite sets of parameters, with `≡`
+  reasoning on pairs.  Saves the list recursions; moves the cost to the completeness proof.
+
+**7. Decision and build** *(2026-11-29; user: "since I do not expect a big difference in the
+difficulty I think we should go for plan (a)")*.  The list form, built as `Proof.loopP` beside
+`Proof.loop` (which stays as the `k = 0` rule with a closed `ψ`; merging them is a clean-up job).
+* *Parameters:* `TermList σ K Bs`, indexed by the slots' types, so that substituting the
+  parameters keeps the slot context `Ctx.insertSlots 0 Bs` definitionally (a `List` of `Σ`-packed
+  terms changes `ps.map (·.1)` only propositionally).  `WFF.loopHomeEx` (premise 1) and
+  `WFF.loopCopyEx` (premise 2's hypothesis) recurse on it, the head's slot the innermost.
+* *Semantics* (`QML_v12m_SemLoop`): `sat_copyEq`, `sat_homeEq`, `sat_loopEx_transfer` (from the
+  home side to the loop side, slot by slot, given each copy's back value), `sat_loopP`: the loop
+  push along `HomeGenuine`'s arrow back `r` and `Env.Linked`'s arrow `a`, as item 4 says.
+* *Substitution* (`QML_v12m_LoopParSubst`): `Subst.underSlots` (all the binders at once),
+  `WFF.subst_loopHomeEx` (by `Term.subst_shift_natural`), `WFF.subst_loopCopyEx` (the `□` view's
+  top level agrees with the home level on `G.boxIn`: linkage), `WFF.subst_mono_fix` (`ψ` over the
+  slots).  `Proof.subst`'s `loopP` case maps the parameters by the home level's `□` view.
+* *Linked substitutions:* `Subst.LinkedSub` is `UpOK`'s sixth field: at a flagged source with a
+  home, the target is flagged with `G'.boxIn ≤ Δ`, and `θ` on `G.boxIn`'s items is the home
+  level's `□` view, weakened.  It holds for `θ.box` and `θ.dia` (their home level is `θ`), carries
+  over through the renamings (`LinkedSub.transfer`), and is vacuous at unflagged sources and
+  without a home (`linked_triv`).
+* *Weakening keeps the flag.*  Out of a flagged view with a home, weakening into an unflagged
+  context is not sound for `loopP`, and generic weakenings (`BLocal.box_and_mem` along any
+  `Γ₀ ≤ Γ`, the stage systems) cannot discharge a per-call hypothesis.  So the inclusion of
+  homes carries the flag: `Ctx.HomeRel Γ Γ'` (`Ctx.Le`'s home clause, with `⇑` in force) now asks,
+  where `Γ` has a home, that `Γ'` be flagged if `Γ` is, and `Ctx.HomeIncl` asks the same level by
+  level (needed because home inclusions are turned into `Ctx.Le`, `HomeIncl.le`/`toLe`).  Every
+  inclusion former keeps it (inserts, views and witnesses copy the flag, `□` and `◇_x` views set
+  it, `⇑`'s views have it off and ask nothing).  `HomeRel.incl` gives the old content; about 40
+  projections moved by one.  Weakening then derives linkage (`Subst.linkedSub_idRen`) from
+  `Ctx.Le.link` and the fact that **a presented flagged context contains its home's `□` view**
+  (`Ctx.Presented.homeBox`, by the presentation: a `□` view is it, a `◇_x` view includes it, and
+  every other former keeps flag and home and only adds).
+* *Substitutions with the identity's homes* (`Subst.upOK_of_idHome`: filling an optional witness,
+  generalising a declared variable) are linked when they fix the home's `□` items
+  (`Subst.linkedSub_of_idHome`); `Proof.fillWit` and `Proof.genVar` supply that.
+
+### 12.78 Step 4-0, second look: what the gate still holds *(2026-11-29; user: "continue with 4-0", then "check C first", "do c")*
+
+**1. The worklist, by dependency scan.**  A Lean script over every top module lists the
+declarations that use `ModalSys.upOn_false` (about 120, in 50 files: mostly generic recursions
+whose `⇑` case `up_off` dismisses, as `WFF.mono_mono`, `size_*`, `sat_weaken`, `Env.empty`; also
+GK/GKN, 5's loop, the B flattening, three frames, the three inclusions) and the two off-instances
+`Ctx.HomeSlotsI.off`/`Ctx.UpFreshI.off` (about 1 300: every `WFF.subst` call outside it).
+
+**2. The off-instances: three options.**
+* (A) Real instances from `Ctx.Presented` and every former; rules over an arbitrary `Γ` would take
+  them as assumptions.
+* (B) Junk outside the domain (`WFF.subst`'s `⇑` case decides the conditions classically).
+  *Rejected (user):* the syntax must stay computable and choice-free (clean-up list, §2).
+* (C) Fold the home condition into the `SlotsFrom` proofs every call already passes, and give
+  `UpFreshI` real instances.
+  - *Home slots:* §12.67 3c item 5 objected to a `SlotsFrom` *field* (non-uniform recursion); the
+    conjunction `SlotsFrom d ∧ HomeSlots d` does not recurse.  Rework of `SlotsFrom`'s
+    constructions (about 250 declarations by that note's count).
+  - *Freshness, paper check:* `ret`'s address map (`Subst.retIdx`) sorts addresses by the target's
+    declarations, and `Ctx.UpFresh` forbids declaring an extension of a declared `□`/`◇` item.
+    A `◇⁰_y` view declares `y.dia`; that breaks `UpFresh` only if `y` is itself declared at a
+    `◇` type in the same context.  A witness lives one level out (a `□` view's witnesses are the
+    outer context's `◇`-addresses, undeclared in the view; root witnesses are not visible), so
+    what is needed is the invariant "no witness is a declared `◇`-address", which presented
+    contexts should satisfy by induction on the presentation.  Not yet checked in Lean.

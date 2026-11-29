@@ -171,11 +171,11 @@ theorem renHomesC_id : (G H : Ctx) → Ctx.HomeIncl G (some H) →
         exact ⟨fun v _ _ => (congrFun (at_congr (θ := (SubstLevel.id σ _).toSubstA)
           (θ' := idRen _) rfl) v).trans (at_idRen v), fun _ _ _ _ => rfl⟩
   | ⟨_, _, _, _, some _, _⟩, ⟨_, _, _, _, none, _⟩, hg =>
-      (Ctx.HomeIncl.none_false _ (Ctx.HomeIncl.some_iff.mp hg).2.2).elim
+      (Ctx.HomeIncl.none_false _ (Ctx.HomeIncl.some_iff.mp hg).2.2.2).elim
   | ⟨_, _, _, _, some G₀, _⟩, ⟨_, _, _, _, some H₀, _⟩, hg =>
       ⟨⟨fun v _ _ => (congrFun (at_congr (θ := (SubstLevel.id σ _).toSubstA)
           (θ' := idRen _) rfl) v).trans (at_idRen v), fun _ _ _ _ => rfl⟩,
-        renHomesC_id G₀ H₀ (Ctx.HomeIncl.some_iff.mp hg).2.2⟩
+        renHomesC_id G₀ H₀ (Ctx.HomeIncl.some_iff.mp hg).2.2.2⟩
 termination_by structural G => G
 
 /-- ⭐**A substitution with the identity's homes has renaming homes**, over a source included in
@@ -185,7 +185,7 @@ theorem renHomes_of_id {Γ : Ctx} {θ : Subst σ Δ} (hle : Γ.Le Δ)
   intro hU
   have hr := hle.home hU
   rw [eq_of_heq (hθ hU)]
-  unfold Ctx.HomeRel at hr
+  replace hr := hr.incl
   revert hr
   cases Γ.home with
   | none => intro _; trivial

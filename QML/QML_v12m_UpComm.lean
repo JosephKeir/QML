@@ -134,11 +134,11 @@ theorem WFF.upReach_subst {σ : Signature} : ∀ {ι : VarSymb → VarSymb} {Γ 
   | _, _, _, _, _, _, _, _, _, _, .top => Nat.zero_le _
   | _, _, _, _, _, _, _, _, _, _, .bot => Nat.zero_le _
   | _, _, _, _, _, θ, hθ, hc, hΓ, hΔ, .and φ ψ =>
-      max_le_max (WFF.upReach_subst θ hθ hc hΓ hΔ φ) (WFF.upReach_subst θ hθ hc hΓ hΔ ψ)
+      V12M.nat_max_le_max (WFF.upReach_subst θ hθ hc hΓ hΔ φ) (WFF.upReach_subst θ hθ hc hΓ hΔ ψ)
   | _, _, _, _, _, θ, hθ, hc, hΓ, hΔ, .or φ ψ =>
-      max_le_max (WFF.upReach_subst θ hθ hc hΓ hΔ φ) (WFF.upReach_subst θ hθ hc hΓ hΔ ψ)
+      V12M.nat_max_le_max (WFF.upReach_subst θ hθ hc hΓ hΔ φ) (WFF.upReach_subst θ hθ hc hΓ hΔ ψ)
   | _, _, _, _, _, θ, hθ, hc, hΓ, hΔ, .imp φ ψ =>
-      max_le_max (WFF.upReach_subst θ hθ hc hΓ hΔ φ) (WFF.upReach_subst θ hθ hc hΓ hΔ ψ)
+      V12M.nat_max_le_max (WFF.upReach_subst θ hθ hc hΓ hΔ φ) (WFF.upReach_subst θ hθ hc hΓ hΔ ψ)
   | _, _, _, _, _, _, _, _, _, _, .all _ φ => WFF.upReach_subst _ _ _ _ _ φ
   | _, _, _, _, _, _, _, _, _, _, .ex _ φ => WFF.upReach_subst _ _ _ _ _ φ
   | _, _, _, _, _, _, _, _, _, _, .box φ => Nat.sub_le_sub_right (WFF.upReach_subst _ _ _ _ _ φ) 1
@@ -377,10 +377,10 @@ theorem simHomesC_restrict : (G G' : Ctx) → Ctx.HomeIncl G (some G') → {o : 
   | ⟨_, _, _, _, none, _⟩, ⟨_, _, _, _, some _, _⟩, hg, some _, _, _, h =>
       SimLv.restrict hg.toLe h.1
   | ⟨_, _, _, _, some _, _⟩, ⟨_, _, _, _, none, _⟩, hg, some _, _, _, _ =>
-      (Ctx.HomeIncl.none_false _ (Ctx.HomeIncl.some_iff.mp hg).2.2).elim
+      (Ctx.HomeIncl.none_false _ (Ctx.HomeIncl.some_iff.mp hg).2.2.2).elim
   | ⟨_, _, _, _, some G₀, _⟩, ⟨_, _, _, _, some G₀', _⟩, hg, some _, st, st', h =>
       ⟨SimLv.restrict hg.toLe h.1, fun hs => simHomesC_restrict G₀ G₀'
-        (Ctx.HomeIncl.some_iff.mp hg).2.2 st.rest st'.rest (h.2 hs)⟩
+        (Ctx.HomeIncl.some_iff.mp hg).2.2.2 st.rest st'.rest (h.2 hs)⟩
 termination_by structural G => G
 
 /-- **Identity homes on the left, over an included source**: as `simHomes_comp_idL`, where the
@@ -391,13 +391,12 @@ theorem simHomes_comp_idL_le {Γ Δ₁ Δ₂ : Ctx} {θ₁ : Subst σ Δ₁} {θ
     (e₃ : ∀ hU, θ₃.home hU = θ₂.home hU) :
     SimHomes Γ θ₃ (θ₁.comp θ₂ hθ₂ hc₂) := by
   intro hU
-  have hr' := hr hU
+  have hr' := (hr hU).incl
   have hf' := hf hU
   change (match Γ.home with
     | none => True
     | some G => SimHomesC G (θ₃.home hU) (compStack Δ₁.home (θ₁.home hU) (θ₂.home hU)))
   rw [e₃ hU, e₁ hU]
-  unfold Ctx.HomeRel at hr'
   revert hr' hf'
   rcases Δ₁ with ⟨_, _, _, _, _ | G', _⟩
   · cases Γ.home with
@@ -416,12 +415,12 @@ theorem simHomesC_mono_id : (G H : Ctx) → {o' : Option Ctx} → (hi : Ctx.Home
   | ⟨_, _, _, _, none, _⟩, ⟨_, _, _, _, hH, _⟩, some ⟨_, _, _, _, hH', _⟩, _, _ => by
       rcases hH with _ | _ <;> rcases hH' with _ | _ <;> exact simLv_refl _
   | ⟨_, _, _, _, some _, _⟩, ⟨_, _, _, _, none, _⟩, some _, _, hg =>
-      (Ctx.HomeIncl.none_false _ (Ctx.HomeIncl.some_iff.mp hg).2.2).elim
+      (Ctx.HomeIncl.none_false _ (Ctx.HomeIncl.some_iff.mp hg).2.2.2).elim
   | ⟨_, _, _, _, some _, _⟩, ⟨_, _, _, _, some _, _⟩, some ⟨_, _, _, _, none, _⟩, hi, _ =>
-      (Ctx.HomeIncl.none_false _ (Ctx.HomeIncl.some_iff.mp hi).2.2).elim
+      (Ctx.HomeIncl.none_false _ (Ctx.HomeIncl.some_iff.mp hi).2.2.2).elim
   | ⟨_, _, _, _, some G₀, _⟩, ⟨_, _, _, _, some H₀, _⟩, some ⟨_, _, _, _, some _, _⟩, hi, hg =>
-      ⟨simLv_refl _, fun _ => simHomesC_mono_id G₀ H₀ (Ctx.HomeIncl.some_iff.mp hi).2.2
-        (Ctx.HomeIncl.some_iff.mp hg).2.2⟩
+      ⟨simLv_refl _, fun _ => simHomesC_mono_id G₀ H₀ (Ctx.HomeIncl.some_iff.mp hi).2.2.2
+        (Ctx.HomeIncl.some_iff.mp hg).2.2.2⟩
 termination_by structural G => G
 
 /-- ⭐**A substitution with the identity's homes, weakened, agrees in its homes with one that has
@@ -430,13 +429,12 @@ theorem SimHomes.mono_id {Γ Δ Δ' : Ctx} {θ : Subst σ Δ} {θ' : Subst σ Δ
     (hr : ModalSys.upOn = true → Ctx.HomeRel Γ Δ) (e : ∀ hU, θ.home hU = SubstStack.id σ Δ.home)
     (e' : ∀ hU, θ'.home hU = SubstStack.id σ Δ'.home) : SimHomes Γ (θ.mono h) θ' := by
   intro hU
-  have hr' := hr hU
+  have hr' := (hr hU).incl
   change (match Γ.home with
     | none => True
-    | some G => SimHomesC G (SubstStack.monoO Δ.home (h.home hU) (θ.home hU)) (θ'.home hU))
+    | some G => SimHomesC G (SubstStack.monoO Δ.home (h.home hU).incl (θ.home hU)) (θ'.home hU))
   rw [e hU, e' hU]
-  generalize h.home hU = hi
-  unfold Ctx.HomeRel at hr'
+  generalize (h.home hU).incl = hi
   revert hi hr'
   rcases Δ with ⟨_, _, _, _, _ | H, _⟩
   · cases Γ.home with

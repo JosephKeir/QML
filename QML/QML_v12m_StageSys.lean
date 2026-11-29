@@ -1,4 +1,5 @@
 import QML.QML_v12m_ProofSubst
+import QML.QML_v12m_Theory
 
 /-!
 # QML v12m — stage systems and their theories of sentences

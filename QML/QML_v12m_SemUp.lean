@@ -30,7 +30,7 @@ theorem Frame.StackC.restrict_self {σ : Signature} {F : Frame.{u, v} σ} :
   | ⟨_, _, _, _, some H₀, _⟩, h, _, s => by
       rcases s with _ | ⟨d, s₀⟩
       · rfl
-      · simp only [Frame.StackC.restrict, Frame.StackC.restrict_self H₀ h.2.2 s₀]
+      · simp only [Frame.StackC.restrict, Frame.StackC.restrict_self H₀ h.2.2.2 s₀]
         rfl
 
 theorem Frame.Stack.restrict_self {σ : Signature} {F : Frame.{u, v} σ} :
@@ -132,10 +132,10 @@ theorem stackOTC_restrict : (H H' : Ctx) → (h : Ctx.HomeIncl H (some H')) → 
   | ⟨_, _, _, _, none, _⟩, ⟨_, _, _, _, some _, _⟩, h, _, some _, hs =>
       ⟨Env.OpenedT.mono (h := h.le) (fun _ _ _ => rfl) hs.1.1, hs.1.2⟩
   | ⟨_, _, _, _, some _, _⟩, ⟨_, _, _, _, none, _⟩, h, _, _, _ =>
-      (Ctx.HomeIncl.none_false _ h.2.2).elim
+      (Ctx.HomeIncl.none_false _ h.2.2.2).elim
   | ⟨_, _, _, _, some H₀, _⟩, ⟨_, _, _, _, some H₁, _⟩, h, _, some P, hs =>
       ⟨⟨Env.OpenedT.mono (h := h.le) (fun _ _ _ => rfl) hs.1.1, hs.1.2⟩,
-        stackOTC_restrict H₀ H₁ h.2.2 P.2 hs.2⟩
+        stackOTC_restrict H₀ H₁ h.2.2.2 P.2 hs.2⟩
 termination_by structural H => H
 
 theorem stackOT_restrict : {o o' : Option Ctx} →
@@ -283,7 +283,7 @@ theorem Env.hup_restrict {Γ Γ' : Ctx} (h : Γ.Le Γ') (hh : Γ.home = Γ'.home
     ∀ hU : ModalSys.upOn = true, Γ.HomesNPL ∧ StackOT ((env.restrict h).up hU) ∧
       (env.restrict h).Linked hU :=
   fun hU => ⟨by unfold Ctx.HomesNPL; rw [hh]; exact (hup hU).1,
-    stackOT_restrict (h.home hU) (env.up hU) (hup hU).2.1,
+    stackOT_restrict (h.home hU).incl (env.up hU) (hup hU).2.1,
     Env.linked_transfer hl hh (Frame.Stack.restrict_heq _ hh _)
       (fun _ _ h' => ⟨h _ _ h', rfl⟩) (hup hU).2.2⟩
 

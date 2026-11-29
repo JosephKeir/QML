@@ -50,9 +50,9 @@ theorem WFF.upReach_le {σ : Signature} : ∀ {Γ : Ctx} {d : ℕ} (φ : WFF σ 
   | _, _, .eq _ _ => Nat.zero_le _
   | _, _, .top => Nat.zero_le _
   | _, _, .bot => Nat.zero_le _
-  | _, _, .and φ ψ => max_le (WFF.upReach_le φ) (WFF.upReach_le ψ)
-  | _, _, .or φ ψ => max_le (WFF.upReach_le φ) (WFF.upReach_le ψ)
-  | _, _, .imp φ ψ => max_le (WFF.upReach_le φ) (WFF.upReach_le ψ)
+  | _, _, .and φ ψ => Nat.max_le.mpr ⟨WFF.upReach_le φ, WFF.upReach_le ψ⟩
+  | _, _, .or φ ψ => Nat.max_le.mpr ⟨WFF.upReach_le φ, WFF.upReach_le ψ⟩
+  | _, _, .imp φ ψ => Nat.max_le.mpr ⟨WFF.upReach_le φ, WFF.upReach_le ψ⟩
   | Γ, d, .all T φ => (WFF.upReach_le φ).trans_eq (Ctx.homeDepth_insert Γ (.bnd d) T)
   | Γ, d, .ex T φ => (WFF.upReach_le φ).trans_eq (Ctx.homeDepth_insert Γ (.bnd d) T)
   | Γ, _, .box φ => by

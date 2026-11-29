@@ -30,12 +30,6 @@ namespace V12M
 
 variable [ModalSys]
 
-namespace Ctx
-
-theorem le_of_eq {Γ Γ' : Ctx} (E : Γ = Γ') : Γ.Le Γ' := E ▸ Ctx.Le.refl Γ
-
-end Ctx
-
 /-- ⭐The same for the `Here` atom the new `Proof.T_dia` hands over: the contexts and the name are
     variables, so the equalities can be `subst`ed away. -/
 theorem WFF.hereAt_transport {σ : Signature} {Γ Γ' Δ : Ctx} [ModalSys.NoOpt]

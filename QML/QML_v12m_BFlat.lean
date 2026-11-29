@@ -711,6 +711,8 @@ noncomputable def Chain.toFlat :
       letI := hΓ
       (Pair.id _).toFlat (Ctx.Presented.noProjLast _) h
         fun hU => Subst.upOK_of_idHome (Ctx.Le.refl _) rfl hU HEq.rfl
+          (Subst.linkedSub_of_idHome hU HEq.rfl (fun h _ => h) id
+            (fun hl hh => Ctx.Presented.homeBox hl hh) fun _ _ _ _ _ _ => rfl)
   | _, _, .cons hΓ P C, h =>
       letI := hΓ
       letI := C.srcPresented

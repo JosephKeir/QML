@@ -304,7 +304,7 @@ theorem interp_diaPush_back {Γ : Ctx} {w : M.frame.W} (env : M.Env Γ w) {x : V
     restricted (`Frame.Stack.restrict`).  Only with `⇑` in force. -/
 def Env.UpAgree {Γ Γ' : Ctx} (h : Γ.Le Γ') {w : M.frame.W} (env : M.Env Γ w)
     (env' : M.Env Γ' w) : Prop :=
-  ∀ hU : ModalSys.upOn = true, env.up hU = Frame.Stack.restrict (h.home hU) (env'.up hU)
+  ∀ hU : ModalSys.upOn = true, env.up hU = Frame.Stack.restrict (h.home hU).incl (env'.up hU)
 
 theorem Env.extend_upAgree {Γ Γ' : Ctx} {h : Γ.Le Γ'} {w : M.frame.W} {env : M.Env Γ w}
     {env' : M.Env Γ' w} (hu : Env.UpAgree h env env') (r : Root) {T : VarType}
@@ -433,7 +433,7 @@ theorem not_stackEq_absent_push {H : Ctx} {w₁ w₂ : M.frame.W} {k : ℕ}
 def Env.UpAgreeK (k : ℕ) {Γ Γ' : Ctx} (h : Γ.Le Γ') {w : M.frame.W} (env : M.Env Γ w)
     (env' : M.Env Γ' w) : Prop :=
   ∀ hU : ModalSys.upOn = true,
-    StackEq k (env.up hU) (Frame.Stack.restrict (h.home hU) (env'.up hU))
+    StackEq k (env.up hU) (Frame.Stack.restrict (h.home hU).incl (env'.up hU))
 
 theorem Env.UpAgree.toK {Γ Γ' : Ctx} {h : Γ.Le Γ'} {w : M.frame.W} {env : M.Env Γ w}
     {env' : M.Env Γ' w} (hu : Env.UpAgree h env env') (k : ℕ) : Env.UpAgreeK k h env env' :=
@@ -500,8 +500,8 @@ theorem sat_up_monoK {Γ Γ' : Ctx} (h : Γ.Le Γ') (hU : ModalSys.upOn = true)
   rcases Γ with ⟨ty, wit, wd, ac, _ | H⟩
   · cases hh
   rcases Γ' with ⟨ty', wit', wd', ac', _ | H'⟩
-  · exact (Ctx.HomeIncl.none_false _ (h.home hU)).elim
-  have hH : Ctx.HomeIncl H (some H') := h.home hU
+  · exact (Ctx.HomeIncl.none_false _ (h.home hU).2).elim
+  have hH : Ctx.HomeIncl H (some H') := (h.home hU).2
   change M.sat env' (.up hU (h.home_isSome hU hh) (WFF.mono (h.up hU) φ)) ↔ _
   rw [sat_up, sat_up]
   change satUpOf (env'.upPair (env'.up hU)) _ ↔ satUpOf (env.upPair (env.up hU)) _

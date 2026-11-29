@@ -76,12 +76,12 @@ theorem simLv_id_right {G H : Ctx} (l : SubstLevel σ H) (ho : Ok G l.toSubstA) 
   rw [compO_some _ _ hid]
   refine ⟨SimT.congr (θ₁ := l.toSubstA) (θ₂ := l.toSubstA) rfl
     (funext fun v => ((SubE.comp_congr (θ := (SubstLevel.id σ H).toSubstA)
-      (θ' := idRen H) rfl hid.choose_spec.1 ok_idRen (cohA hid) coh_idRen (l.ty v)).trans
+      (θ' := idRen H) rfl (okA hid) ok_idRen (cohA hid) coh_idRen (l.ty v)).trans
         (SubE.comp_idRen (l.ty v))).symm)
     (fun _ _ _ => .refl _), fun hO y X hy => ?_⟩
   change WitE.Sim X (l.wit y) ((l.wit y).comp _ _ _)
   rw [WitE.comp_congr (θ := (SubstLevel.id σ H).toSubstA) (θ' := idRen H) rfl rfl
-    hid.choose_spec.1 ok_idRen (cohA hid) coh_idRen (l.wit y),
+    (okA hid) ok_idRen (cohA hid) coh_idRen (l.wit y),
     WitE.comp_idRen hO (e := l.wit y) (ho.wit hO y X hy)]
   exact .refl _
 

@@ -153,12 +153,14 @@ theorem ctxOf_root : ∀ (l : List VarType) (r : ℕ), ctxOf l (.root (.free r))
         VarSymb.atBelow_root, Bool.false_eq_true, ↓reduceIte]
       split_ifs with hr
       · subst hr
-        simp
+        rw [List.getElem?_append_right (Nat.le_of_eq List.length_reverse),
+          List.length_reverse, Nat.sub_self]
+        rfl
       · rw [ctxOf_root l r]
         by_cases hlt : r < l.length
-        · rw [List.getElem?_append_left (by simpa using hlt)]
-        · rw [List.getElem?_eq_none (by simpa using Nat.le_of_not_lt hlt),
-            List.getElem?_append_right (by simpa using Nat.le_of_not_lt hlt)]
+        · rw [List.getElem?_append_left (by rw [List.length_reverse]; exact hlt)]
+        · rw [List.getElem?_eq_none (by rw [List.length_reverse]; omega),
+            List.getElem?_append_right (by rw [List.length_reverse]; omega)]
           simp only [List.length_reverse, List.getElem?_singleton]
           rw [if_neg (by omega)]
 
@@ -242,12 +244,12 @@ theorem ctxOfW_decl : ∀ {l : List VarType} {v : VarSymb} {T : VarType}, ctxOfW
       · rw [ctxOfW_cons_var hw] at h
         simp only [Ctx.insert] at h
         split_ifs at h with hv
-        · exact ⟨_, hv, hw, by simp⟩
+        · exact ⟨_, hv, hw, by simp only [List.length_cons]; omega⟩
         · obtain ⟨r, hr, hW, hlt⟩ := ctxOfW_decl h
-          exact ⟨r, hr, hW, by simp; omega⟩
+          exact ⟨r, hr, hW, by simp only [List.length_cons]; omega⟩
       · rw [ctxOfW_cons_wit hw] at h
         obtain ⟨r, hr, hW, hlt⟩ := ctxOfW_decl (l := l) h
-        exact ⟨r, hr, hW, by simp; omega⟩
+        exact ⟨r, hr, hW, by simp only [List.length_cons]; omega⟩
 
 theorem ctxOfW_root : ∀ (l : List VarType) (r : ℕ),
     ctxOfW W l (.root (.free r)) = bif W r then none else l.reverse[r]?
@@ -259,15 +261,17 @@ theorem ctxOfW_root : ∀ (l : List VarType) (r : ℕ),
           VarSymb.atBelow_root, Bool.false_eq_true, ↓reduceIte]
         split_ifs with hr
         · subst hr
-          simp [hw]
+          rw [hw, cond_false, List.getElem?_append_right (Nat.le_of_eq List.length_reverse),
+            List.length_reverse, Nat.sub_self]
+          rfl
         · rw [ctxOfW_root l r]
           cases W r
           · by_cases hlt : r < l.length
             · simp only [cond_false]
-              rw [List.getElem?_append_left (by simpa using hlt)]
+              rw [List.getElem?_append_left (by rw [List.length_reverse]; exact hlt)]
             · simp only [cond_false]
-              rw [List.getElem?_eq_none (by simpa using Nat.le_of_not_lt hlt),
-                List.getElem?_append_right (by simpa using Nat.le_of_not_lt hlt)]
+              rw [List.getElem?_eq_none (by rw [List.length_reverse]; omega),
+                List.getElem?_append_right (by rw [List.length_reverse]; omega)]
               simp only [List.length_reverse, List.getElem?_singleton]
               rw [if_neg (by omega)]
           · rfl
@@ -280,10 +284,10 @@ theorem ctxOfW_root : ∀ (l : List VarType) (r : ℕ),
         · cases W r
           · by_cases hlt : r < l.length
             · simp only [cond_false, List.reverse_cons]
-              rw [List.getElem?_append_left (by simpa using hlt)]
+              rw [List.getElem?_append_left (by rw [List.length_reverse]; exact hlt)]
             · simp only [cond_false, List.reverse_cons]
-              rw [List.getElem?_eq_none (by simpa using Nat.le_of_not_lt hlt),
-                List.getElem?_append_right (by simpa using Nat.le_of_not_lt hlt)]
+              rw [List.getElem?_eq_none (by rw [List.length_reverse]; omega),
+                List.getElem?_append_right (by rw [List.length_reverse]; omega)]
               simp only [List.length_reverse, List.getElem?_singleton]
               rw [if_neg (by omega)]
           · rfl
@@ -295,13 +299,13 @@ theorem ctxOfW_wit_spec : ∀ {l : List VarType} {y : VarSymb} {X : VarType},
   | [], _, _, h => nomatch h
   | A :: l, y, X, h => by
       have old : ∀ r, r < l.length → l.reverse[r]? = (A :: l).reverse[r]? := fun r hlt => by
-        rw [List.reverse_cons, List.getElem?_append_left (by simpa using hlt)]
+        rw [List.reverse_cons, List.getElem?_append_left (by rw [List.length_reverse]; exact hlt)]
       cases hw : W l.length
       · rw [ctxOfW_cons_var hw] at h
         obtain ⟨hO, hk, r, rfl, hW, hr⟩ := ctxOfW_wit_spec (l := l) h
         have hlt : r < l.length := by
           by_contra hge
-          rw [List.getElem?_eq_none (by simpa using Nat.le_of_not_lt hge)] at hr
+          rw [List.getElem?_eq_none (by rw [List.length_reverse]; omega)] at hr
           cases hr
         exact ⟨hO, hk, r, rfl, hW, by rw [← old r hlt]; exact hr⟩
       · rw [ctxOfW_cons_wit hw] at h
@@ -309,15 +313,18 @@ theorem ctxOfW_wit_spec : ∀ {l : List VarType} {y : VarSymb} {X : VarType},
         · obtain ⟨hO, hk, r, rfl, hW, hr⟩ := ctxOfW_wit_spec (l := l) h'
           have hlt : r < l.length := by
             by_contra hge
-            rw [List.getElem?_eq_none (by simpa using Nat.le_of_not_lt hge)] at hr
+            rw [List.getElem?_eq_none (by rw [List.length_reverse]; omega)] at hr
             cases hr
           exact ⟨hO, hk, r, rfl, hW, by rw [← old r hlt]; exact hr⟩
         · change (if _ then _ else _) = _ at h
           split_ifs at h with hc
-          · exact ⟨hc.1, hc.2.1, l.length, rfl, hw, by simp⟩
+          · refine ⟨hc.1, hc.2.1, l.length, rfl, hw, ?_⟩
+            rw [List.reverse_cons, List.getElem?_append_right (Nat.le_of_eq List.length_reverse),
+              List.length_reverse, Nat.sub_self]
+            rfl
           · obtain ⟨hO, hk, r, hr, -, hl⟩ := ctxOfW_wit_spec (l := l) h
             cases hr
-            rw [List.getElem?_eq_none (by simp)] at hl
+            rw [List.getElem?_eq_none (Nat.le_of_eq List.length_reverse)] at hl
             cases hl
 
 theorem ctxOfW_fresh {l : List VarType} {n : ℕ} (h : l.length ≤ n) :
@@ -386,7 +393,7 @@ theorem ctxOfW_upTo_length {W : ℕ → Bool} (l : List VarType) :
         refine absurd ?_ hy
         change r < l.length
         by_contra hge
-        rw [List.getElem?_eq_none (by simpa using Nat.le_of_not_lt hge)] at hr
+        rw [List.getElem?_eq_none (by rw [List.length_reverse]; omega)] at hr
         cases hr
 
 /-- ⭐**A suffix's context is the initial part of its length.** -/
@@ -396,7 +403,7 @@ theorem ctxOfW_upTo_suffix {W : ℕ → Bool} {cl l : List VarType} (h : cl <:+ 
   induction e with
   | nil => exact ctxOfW_upTo_length cl
   | cons A e ih =>
-      have hm : cl.length ≤ (e ++ cl).length := by simp
+      have hm : cl.length ≤ (e ++ cl).length := by rw [List.length_append]; omega
       change (ctxOfW W (A :: (e ++ cl))).upTo cl.length = _
       cases hw : W (e ++ cl).length
       · rw [ctxOfW_cons_var hw, Ctx.upTo_insert_ge hm, ih]
@@ -409,7 +416,7 @@ theorem ctxOf_upTo_suffix {cl l : List VarType} (h : cl <:+ l) :
 theorem lt_of_ctxOf_isSome {l : List VarType} {r : ℕ}
     (h : (ctxOf l (.root (.free r))).isSome) : r < l.length := by
   by_contra hge
-  rw [ctxOf_root, List.getElem?_eq_none (by simpa using Nat.le_of_not_lt hge)] at h
+  rw [ctxOf_root, List.getElem?_eq_none (by rw [List.length_reverse]; omega)] at h
   cases h
 
 /-! ## Reachable addresses are projection paths -/
@@ -662,8 +669,8 @@ theorem ctxOfW_congr {W W' : ℕ → Bool} :
     ∀ {l : List VarType}, (∀ n < l.length, W n = W' n) → ctxOfW W l = ctxOfW W' l
   | [], _ => rfl
   | A :: l, h => by
-      have hl : W l.length = W' l.length := h _ (by simp)
-      have ih := ctxOfW_congr (l := l) fun n hn => h n (by simp; omega)
+      have hl : W l.length = W' l.length := h _ (by simp only [List.length_cons]; omega)
+      have ih := ctxOfW_congr (l := l) fun n hn => h n (by simp only [List.length_cons]; omega)
       cases hw : W l.length
       · rw [ctxOfW_cons_var hw, ctxOfW_cons_var (hl ▸ hw), ih]
       · rw [ctxOfW_cons_wit hw, ctxOfW_cons_wit (hl ▸ hw), ih]
@@ -789,7 +796,7 @@ theorem imgOk_iff (l : List VarType) (Δ : Ctx) (img : ℕ → ℕ) :
   · intro h r A hr
     have hlt : r < l.length := by
       by_contra hge
-      rw [ctxOf_root, List.getElem?_eq_none (by simpa using Nat.le_of_not_lt hge)] at hr
+      rw [ctxOf_root, List.getElem?_eq_none (by rw [List.length_reverse]; omega)] at hr
       cases hr
     rw [ctxOf_root_lt hlt] at hr
     cases hr
@@ -911,7 +918,7 @@ instance (σ : Signature) (Δ : Ctx) (img : ℕ → ℕ) (x : VarSymb) (cx : ℕ
   ⟨fun _ => Or.inr rfl⟩
 
 /-- Where a witness arrow sends annotation indices: below `x.dia` to below `cx`. -/
-noncomputable def arrowXIdx (img : ℕ → ℕ) (x : VarSymb) (cx : ℕ) (a : VarSymb) : VarSymb :=
+def arrowXIdx (img : ℕ → ℕ) (x : VarSymb) (cx : ℕ) (a : VarSymb) : VarSymb :=
   if a.rt = x.rt ∧ (x.path ++ [Step.dia]) <+: a.path then
     (VarSymb.root (.free cx)).ext (a.path.drop (x.path.length + 1))
   else arrowIdx img a

@@ -499,7 +499,8 @@ theorem Subst.simT_optInT₂_dia {σ : Signature} {Γ Δ : Ctx} {θ : Subst σ �
       unfold SubE.keptAt
       by_cases hzz : z = z'
       · subst hzz
-        rw [Subst.optInT_content, Subst.at_nonproj _ rfl, Subst.optInT_ne _ _ (fun h => by cases h)]
+        rw [Subst.optInT_content, Subst.at_nonproj _ rfl,
+          Subst.optInT_ne _ _ (fun h => by injection h with _ h₂; cases h₂)]
         change SubE.Sim T ((SubE.mono _ ((θ.at z).keepE)).atBody _) _
         rw [← SubE.atBody_mono, SubE.mono_mono]
         obtain rfl := hww rfl

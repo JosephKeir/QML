@@ -1,5 +1,5 @@
 import QML.QML_v12m_Shift
-import QML.QML_v12m_CtxFin
+import QML.QML_v12m_ViewFresh
 
 /-!
 # QML v12m — up-freshness, `ret`'s well-formedness (docs §12.67, 3c)
@@ -21,6 +21,68 @@ extends the `□`-view address `w.box`): hence up-free paths.
 namespace V12M
 
 variable [ModalSys]
+
+/-! ## Reachable addresses decompose (moved from `CtxFin`, so that the proof library does not
+    import finiteness) -/
+
+/-- The number of constructors of a type. -/
+def VarType.sz : VarType → ℕ
+  | .Var => 1
+  | .VTypeOne => 1
+  | .VTypeProd A B => A.sz + B.sz + 1
+  | .VTypeBox A => A.sz + 1
+  | .VTypeDia A => A.sz + 1
+
+omit [ModalSys] in
+theorem VarSymb.step_ext (v : VarSymb) (s : Step) :
+    ∀ p : List Step, (v.ext p).step s = v.ext (p ++ [s]) := by
+  intro p
+  induction p generalizing v with
+  | nil => rfl
+  | cons t p ih => exact ih (.step v t)
+
+/-- A projection step goes to a smaller type. -/
+theorem VarType.sz_step {U T : VarType} {s : Step} (h : U.step s = some T) : T.sz < U.sz := by
+  cases U <;> cases s <;> simp only [VarType.step, reduceCtorEq, Option.some.injEq] at h
+  · subst h; simp only [VarType.sz]; omega
+  · subst h; simp only [VarType.sz]; omega
+  · subst h; simp only [VarType.sz]; omega
+  · rename_i A
+    obtain ⟨-, rfl⟩ := VarType.step_here (A := A) (T := T) (by simpa [VarType.step] using h)
+    simp only [VarType.sz]; omega
+  · subst h; simp only [VarType.sz]; omega
+
+namespace Ctx
+
+/-- Every reachable address is a declared one followed by projections, no more of them than the
+    declared type has room for. -/
+theorem ref_decomp (Γ : Ctx) : ∀ (v : VarSymb) {T : VarType}, Γ.ref v = some T →
+    ∃ (d : VarSymb) (U : VarType), Γ d = some U ∧ ∃ π : List Step, v = d.ext π ∧
+      π.length + T.sz ≤ U.sz ∧ ∀ s ∈ π, s.isStruct = true
+  | .root r, T, h => ⟨.root r, T, h, [], rfl, by simp, by simp⟩
+  | .step v s, T, h => by
+      by_cases hs : s.isStruct = true
+      · change (if s.isStruct then (Γ.ref v).bind (·.step s) else Γ (.step v s)) = some T at h
+        rw [if_pos hs] at h
+        cases hv : Γ.ref v with
+        | none => rw [hv] at h; cases h
+        | some U' =>
+            rw [hv] at h
+            obtain ⟨d, U, hd, π, rfl, hle, hπ⟩ := ref_decomp Γ v hv
+            have hlt := VarType.sz_step (s := s) h
+            refine ⟨d, U, hd, π ++ [s], VarSymb.step_ext d s π, ?_, ?_⟩
+            · simp only [List.length_append, List.length_singleton]
+              omega
+            · intro t ht
+              rcases List.mem_append.mp ht with ht | ht
+              · exact hπ t ht
+              · rw [List.mem_singleton.mp ht]; exact hs
+      · change (if s.isStruct then (Γ.ref v).bind (·.step s) else Γ (.step v s)) = some T at h
+        rw [if_neg hs] at h
+        exact ⟨.step v s, T, h, [], rfl, by simp, by simp⟩
+
+end Ctx
+
 
 theorem VarSymb.lastProj_upShift_of {v : VarSymb} (h : v.lastProj = false) :
     v.upShift.lastProj = false := by

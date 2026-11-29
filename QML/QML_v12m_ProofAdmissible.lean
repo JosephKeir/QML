@@ -161,6 +161,13 @@ def Proof.genVar {Γ₁ : Ctx} (c : ℕ) (T : VarType) (hc : Γ₁.RootFresh (.f
         rw [List.map_map, List.map_map]
         exact List.map_congr_left fun δ _ => WFF.genS_weaken c T hc δ)
       (Proof.subst p (genS c T) (genS_ok c T hc) (genS_coh c T hc) Ctx.NoSlots.slots
-        fun hU => Subst.upOK_of_idHome (Ctx.le_insert (genU_fresh c T).root T) rfl hU HEq.rfl))
+        fun hU => Subst.upOK_of_idHome (Ctx.le_insert (genU_fresh c T).root T) rfl hU HEq.rfl
+          (Subst.linkedSub_of_idHome hU HEq.rfl (fun h _ => h) id
+            (fun hl hh => Ctx.Presented.homeBox hl hh)
+            fun _ _ v _ _ hv => by
+              rcases v with _ | ⟨u, st⟩
+              · cases hv
+              · exact if_neg (t := SubE.ren (σ := σ) (.root (.free (genU (Γ₁ := Γ₁) c T))))
+                  (fun h : VarSymb.step u st = .root (.free c) => by cases h))))
 
 end V12M

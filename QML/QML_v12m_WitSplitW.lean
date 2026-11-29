@@ -115,11 +115,11 @@ theorem Subst.simHomesC_monoC : (G H : Ctx) → {o' : Option Ctx} → (hi : Ctx.
   | ⟨_, _, _, _, some _, _⟩, ⟨_, _, _, _, none, _⟩, some ⟨_, _, _, _, hH', _⟩, _, _, _, h => by
       rcases hH' with _ | _ <;> exact ⟨Subst.simLv_mono _ h.1, fun _ => Subst.simHomesC_refl _ _⟩
   | ⟨_, _, _, _, some _, _⟩, ⟨_, _, _, _, some _, _⟩, some ⟨_, _, _, _, none, _⟩, hi, _, _, _ =>
-      (Ctx.HomeIncl.none_false _ (Ctx.HomeIncl.some_iff.mp hi).2.2).elim
+      (Ctx.HomeIncl.none_false _ (Ctx.HomeIncl.some_iff.mp hi).2.2.2).elim
   | ⟨_, _, _, _, some G₀, _⟩, ⟨_, _, _, _, some H₀, _⟩, some ⟨_, _, _, _, some _, _⟩, hi, st, st',
       h =>
       ⟨Subst.simLv_mono _ h.1, fun hs => Subst.simHomesC_monoC G₀ H₀
-        (Ctx.HomeIncl.some_iff.mp hi).2.2 st.rest st'.rest
+        (Ctx.HomeIncl.some_iff.mp hi).2.2.2 st.rest st'.rest
         (h.2 (by simpa [SubstStack.monoC] using hs))⟩
 termination_by structural G => G
 
@@ -135,7 +135,7 @@ theorem Subst.SimHomes.mono {Γ Δ Δ' : Ctx} {θ θ' : Subst σ Δ} (h : Subst.
     | some G => intro _; exact Subst.simHomesC_refl G _
   · cases Γ.home with
     | none => intro _; trivial
-    | some G => intro h'; exact Subst.simHomesC_monoC G H (hle.home hU) _ _ h'
+    | some G => intro h'; exact Subst.simHomesC_monoC G H (hle.home hU).2 _ _ h'
 
 /-- Substitutions with agreeing homes over a source agree over a smaller one. -/
 theorem Subst.SimHomes.restrict {Γ Γ' Δ : Ctx} {θ θ' : Subst σ Δ} (h : Subst.SimHomes Γ' θ θ')
@@ -143,7 +143,7 @@ theorem Subst.SimHomes.restrict {Γ Γ' Δ : Ctx} {θ θ' : Subst σ Δ} (h : Su
   intro hU
   have h' := h hU
   have hr := hle.home hU
-  unfold Ctx.HomeRel at hr
+  replace hr := hr.incl
   revert h' hr
   cases Γ.home with
   | none => intro _ _; trivial

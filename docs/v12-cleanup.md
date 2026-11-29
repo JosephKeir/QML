@@ -43,6 +43,12 @@ with `⇑`/B, §12.61-12.62), K5/KD5 and the single-lift flags (`docs/claude-mem
   objects along the arrow in, which `soundness_up` carries and U2′ and (Loop) read.  The layer
   redesign derives items (§12.71 3), so the flag and the invariant go there.  About 250 anonymous
   `Ctx` patterns gained a sixth component (`lk` or `_`); they go with it.
+* **Linked substitutions** (§12.77 7).  `Subst.LinkedSub`, `UpOK`'s sixth field, its transfer
+  through the renamings, the `linked_triv` macro, the flag clauses of `Ctx.HomeRel` and
+  `Ctx.HomeIncl` (with `HomeRel.incl` and the shifted projections), `Ctx.Le.link`,
+  `Ctx.Presented.homeBox` and `Subst.linkedSub_of_idHome` exist only because of the flag; they go
+  with it.  `Proof.loop` is `Proof.loopP` with no parameters: merge them (the
+  redesign retires both for a back-view edge kind, §12.77's answer to "which rules are retired").
 
 * **`NoFourO`:** left on `GKN.collapse`, `GKN.depth_zero` and the `TCanon*` files.  It goes when
   T + 4 exists in `GKN` (`keepOpt`).  Renaming it is not needed (user, 2026-11-22).
@@ -159,6 +165,44 @@ with `⇑`/B, §12.61-12.62), K5/KD5 and the single-lift flags (`docs/claude-mem
   first.  When B with `Opt` is admitted, the B-with-`Opt` files need real clauses (stages 2-4).
   Every other file needs its dismissal by scope (`opt_off`, or no B), which `up_off` tries
   second.
+
+* **The syntax computable and free of `Classical.choice`** (user, 2026-11-29: "the syntax-only
+  files [should] have no noncomputable parts and not depend on classical.choice"; fine in the
+  semantics).  Checked by a scan (`#print axioms`-style, over every top module): roots are the
+  declarations that use a choice-dependent library constant directly.
+  - *Done (2026-11-29):* `Ctx.sizeOf_home` (`simp only`), `Option.eq_none_iff_forall_ne_some`
+    → `V12M.option_eq_none_of_ne_some`, `max_le_max` → `V12M.nat_max_le_max`, `Subst.cohA`
+    and the new `Subst.okA` by elimination, `Subst.LinkedSub` restated as `Le ∧ ∀ h : Le, …`.
+    `Term.subst` and `WFF.subst` are now choice-free.
+  - *Incidental, by pattern:* `cases` on a cyclic address equation (`z.keep = z.keep.at`) gets an
+    acyclicity proof closed by `simp` with Mathlib's order lemmas, which use choice; `injection`
+    first, then `cases` on the last steps, avoids it.  Sites: `EqHDef.simT_optInT₂_dia`, and the
+    `Order.*`/`contravariant_*` roots in `GEntry`, `GKN*`, `BSyntax`, `UpDerived`, `GView*`, …
+  - *Decisions in syntactic definitions (design each):* `Subst.compO` (`noncomputable`; take
+    `Coh`'s home clause `HomesFitC` as the fit instead of deciding it), `Subst.updIdx`
+    (WitRead), `Subst.setWitIdx` (WitSplit), `GArrow.entOf` (GAbs),
+    `Ctx.FlatOK.presentedUpTo` (FlatCtx).
+  - *Scope (user, 2026-11-29):* the files imported for writing object-language proofs; classical
+    reasoning is allowed in metatheory and semantics.  Made concrete as `QML_v12m_ProofLib`
+    (`Proof`, `ProofSubst`, `ProofAdmissible`, `UpDerived`, `Eq`, `LeibnizProof`, `RetDerived`),
+    checked by `qbuild.py --strict` (`scripts/choice_check.lean`, which lists offenders in its
+    import closure).
+  - *Done with it:* the import edges `Stages → Theory` (dropped) and `UpFresh → CtxFin`
+    (`ref_decomp` and its helpers moved into `UpFresh`); `Provable` split out of `Theory` into
+    `QML_v12m_Provable`; `EqHDef.simT_optInT₂_dia` (injection first), `UpDerived.upReach_le`
+    (`Nat.max_le`), `BSyntax`'s list arithmetic, `arrowXIdx` (no longer `noncomputable`),
+    `FlatCtx.upTo_upTo` (explicit cases) and `FlatOK.presentedUpTo`/`presented` (match on the
+    option instead of `Exists.choose`; computable).
+  - *Allowed temporarily (`known` in the check):* the `compO` family (`Subst.compO`, `compO_some`,
+    `compStackC`, `compStack`, `Subst.comp`).  Fix: `compO` takes the level's fit as an argument and
+    `compStack` passes `HomesFitC`'s along (the level above an absent one is absent: nothing reads
+    it, as `HomesFitC`/`SimHomesC` already stop there).  About 40 sites (SubstTwice, UpComm,
+    LeibnizQuant, BFlat, FlatWit).
+  - *Next families for the library:* the strong-B/5 derived rules (`RouteDerived` imports
+    `RetForget` and with it B's networks and `Henkin`; `RetK*`, `RetLift*`, `RetUnlift*`, `LiftT`,
+    `LiftB`, `StrongD`): move the syntactic lemmas they need below the canonical-model files first.
+  - *Metatheory, classical by nature:* `Theory` (Lindenbaum by Zorn), `Henkin*`, `StageSys`,
+    `Countable`, the B networks (`BNet*`, `BFair*`, `BRet*`, `BStep*`), `CtxFin`'s `Set.Finite`.
 
 ## 3. The sequent calculi (`GK`, `GKN`)
 

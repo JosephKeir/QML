@@ -154,12 +154,26 @@ theorem upTo_upTo (Γ : Ctx) (k k' : ℕ) : (Γ.upTo k).upTo k' = Γ.upTo (min k
       if v.rt.Below (min k k') then Γ v else none
     cases hr : v.rt with
     | bnd _ => simp [Root.Below]
-    | free r => simp only [Root.Below, lt_min_iff]; split_ifs <;> tauto
+    | free r =>
+      change (if r < k' then (if r < k then Γ v else none) else none) =
+        if r < min k k' then Γ v else none
+      by_cases h₁ : r < k' <;> by_cases h₂ : r < k
+      · rw [if_pos h₁, if_pos h₂, if_pos (Nat.lt_min.mpr ⟨h₂, h₁⟩)]
+      · rw [if_pos h₁, if_neg h₂, if_neg (fun h => h₂ (Nat.lt_min.mp h).1)]
+      · rw [if_neg h₁, if_neg (fun h => h₁ (Nat.lt_min.mp h).2)]
+      · rw [if_neg h₁, if_neg (fun h => h₁ (Nat.lt_min.mp h).2)]
   · change (if y.rt.Below k' then (if y.rt.Below k then Γ.wit y else none) else none) =
       if y.rt.Below (min k k') then Γ.wit y else none
     cases hr : y.rt with
     | bnd _ => simp [Root.Below]
-    | free r => simp only [Root.Below, lt_min_iff]; split_ifs <;> tauto
+    | free r =>
+      change (if r < k' then (if r < k then Γ.wit y else none) else none) =
+        if r < min k k' then Γ.wit y else none
+      by_cases h₁ : r < k' <;> by_cases h₂ : r < k
+      · rw [if_pos h₁, if_pos h₂, if_pos (Nat.lt_min.mpr ⟨h₂, h₁⟩)]
+      · rw [if_pos h₁, if_neg h₂, if_neg (fun h => h₂ (Nat.lt_min.mp h).1)]
+      · rw [if_neg h₁, if_neg (fun h => h₁ (Nat.lt_min.mp h).2)]
+      · rw [if_neg h₁, if_neg (fun h => h₁ (Nat.lt_min.mp h).2)]
 
 /-- Nothing is at or above `k`: the initial part is the whole context. -/
 theorem upTo_eq_self (h : ∀ v, ¬ v.rt.Below k → Γ v = none)
@@ -310,23 +324,24 @@ structure FlatOK (Γ : Ctx) : Prop extends Γ.Flat where
 
 /-- ⭐**Every initial part of a flat context is presented**, root by root: a declared root by
     `insertFree`, a witness root by `witAt`, an empty one by nothing (the step lemmas). -/
-noncomputable def FlatOK.presentedUpTo (hf : Γ.FlatOK) : ∀ k, (Γ.upTo k).Presented
+def FlatOK.presentedUpTo (hf : Γ.FlatOK) : ∀ k, (Γ.upTo k).Presented
   | 0 => (upTo_zero Γ).symm ▸ inferInstance
   | k + 1 =>
-      if hw : Γ.wit (.root (.free k)) = none then
-        if hd : Γ (.root (.free k)) = none then
-          (upTo_succ_none hf.toFlat hd hw).symm ▸ FlatOK.presentedUpTo hf k
-        else
-          (upTo_succ_decl hf.toFlat (Option.ne_none_iff_exists'.mp hd).choose_spec hw).symm ▸
-            (FlatOK.presentedUpTo hf k).insertFree k (RootFresh.upTo_ge le_rfl Γ) _
-      else
-        have hX := (Option.ne_none_iff_exists'.mp hw).choose_spec
-        have hreg := hf.regime _ _ hX
-        (upTo_succ_wit hf.toFlat hreg.1 hreg.2 hX (hf.excl k hw)).symm ▸
-          (FlatOK.presentedUpTo hf k).witAt k (RootFresh.upTo_ge le_rfl Γ) _
+      match hw : Γ.wit (.root (.free k)) with
+      | none =>
+          match hd : Γ (.root (.free k)) with
+          | none => (upTo_succ_none hf.toFlat hd hw).symm ▸ FlatOK.presentedUpTo hf k
+          | some _ =>
+              (upTo_succ_decl hf.toFlat hd hw).symm ▸
+                (FlatOK.presentedUpTo hf k).insertFree k (RootFresh.upTo_ge le_rfl Γ) _
+      | some _ =>
+          have hreg := hf.regime _ _ hw
+          (upTo_succ_wit hf.toFlat hreg.1 hreg.2 hw
+              (hf.excl k fun h => by rw [hw] at h; cases h)).symm ▸
+            (FlatOK.presentedUpTo hf k).witAt k (RootFresh.upTo_ge le_rfl Γ) _
 
 /-- ⭐**A flat context with nothing at or above `n` is presented.** -/
-noncomputable def FlatOK.presented (hf : Γ.FlatOK) {n : ℕ} (hn : Γ.upTo n = Γ) : Γ.Presented :=
+def FlatOK.presented (hf : Γ.FlatOK) {n : ℕ} (hn : Γ.upTo n = Γ) : Γ.Presented :=
   hn ▸ hf.presentedUpTo n
 
 end Ctx

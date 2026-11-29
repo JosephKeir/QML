@@ -136,12 +136,12 @@ def Frame.StackC.restrict {σ : Signature} {F : Frame.{u, v} σ} :
       | none => none
       | some P => some (Sigma.mk (P.1.restrict h.1 h.2.1) PUnit.unit)
   | ⟨_, _, _, _, some _, _⟩, ⟨_, _, _, _, none, _⟩, h, _, _ =>
-      (Ctx.HomeIncl.none_false _ h.2.2).elim
+      (Ctx.HomeIncl.none_false _ h.2.2.2).elim
   | ⟨_, _, _, _, some H₀, _⟩, ⟨_, _, _, _, some H₁, _⟩, h, _, s =>
       match s with
       | none => none
       | some P =>
-          some (Sigma.mk (P.1.restrict h.1 h.2.1) (Frame.StackC.restrict H₀ H₁ h.2.2 P.2))
+          some (Sigma.mk (P.1.restrict h.1 h.2.1) (Frame.StackC.restrict H₀ H₁ h.2.2.2 P.2))
 termination_by structural H => H
 
 /-- ⭐**A stack restricted along included homes** (`Ctx.HomeRel`, level by level): what weakening
@@ -159,11 +159,11 @@ theorem Frame.Stack.restrict_push {σ : Signature} {F : Frame.{u, v} σ} {H H' :
     Frame.Stack.restrict (o := some H) (o' := some H') hH (Frame.Stack.push d s) =
       Frame.Stack.push (d.restrict (Ctx.HomeIncl.some_iff.mp hH).1
         (Ctx.HomeIncl.some_iff.mp hH).2.1)
-        (Frame.Stack.restrict (Ctx.HomeIncl.some_iff.mp hH).2.2 s) := by
+        (Frame.Stack.restrict (Ctx.HomeIncl.some_iff.mp hH).2.2.incl s) := by
   rcases H with ⟨_, _, _, _, _ | H₀, _⟩ <;> rcases H' with ⟨_, _, _, _, _ | H₁, _⟩
   · rfl
   · rfl
-  · exact (Ctx.HomeIncl.none_false _ hH.2.2).elim
+  · exact (Ctx.HomeIncl.none_false _ hH.2.2.2).elim
   · rfl
 
 /-- Restricting an absent level leaves it absent. -/
@@ -174,7 +174,7 @@ theorem Frame.Stack.restrict_absent {σ : Signature} {F : Frame.{u, v} σ} {H H'
   rcases H with ⟨_, _, _, _, _ | H₀, _⟩ <;> rcases H' with ⟨_, _, _, _, _ | H₁, _⟩
   · rfl
   · rfl
-  · exact (Ctx.HomeIncl.none_false _ hH.2.2).elim
+  · exact (Ctx.HomeIncl.none_false _ hH.2.2.2).elim
   · rfl
 
 /-- Pushing equal data on equal stacks. -/
