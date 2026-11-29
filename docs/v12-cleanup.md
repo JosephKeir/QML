@@ -199,9 +199,20 @@ with `⇑`/B, §12.61-12.62), K5/KD5 and the single-lift flags (`docs/claude-mem
     `Subst.comp` loses its `home` field and its `noncomputable`.  Remove the `known` list then.
     *If the redesign is dropped:* `compO` takes the level's fit as an argument and `compStack` passes
     `HomesFitC`'s along (about 40 sites: SubstTwice, UpComm, LeibnizQuant, BFlat, FlatWit).
-  - *Next families for the library:* the strong-B/5 derived rules (`RouteDerived` imports
-    `RetForget` and with it B's networks and `Henkin`; `RetK*`, `RetLift*`, `RetUnlift*`, `LiftT`,
-    `LiftB`, `StrongD`): move the syntactic lemmas they need below the canonical-model files first.
+  - *Derived-rule families joined (2026-11-29):* `StrongD`, `AbsRules`, `LoopHat`, `BAbs`, `BPack`
+    (as they were, `absIdx`/`abs` made computable), and strong B's returning possibility (`RetK`,
+    `RetKX`, `RetKD`, `RetKXD`, `RetForget`, `RouteDerived`): the 27 syntactic declarations they
+    took from `BRet`, `BRetW`, `BRetX`, `BDia`, `BRetChildD`, `BRetChildXD` and `Henkin` moved into
+    the new `QML_v12m_BRetSyntax` (`kPsi_pack2` into `RetK`, beside `kPsi`); `packXIdx`,
+    `pack2XIdx`, `pack2X` and six `Proof.*_node` definitions no longer `noncomputable`.
+    Tools: the scratchpad's `needs.py` / `needsP.py` list what a module (or its derivations) takes
+    from outside the library, transitively.
+  - *Still outside:* `LiftT`, `LiftB`, `RetGPack` (syntax from `GLoop`, `BodyAbs`, `RealiseKeep`,
+    `ShiftIter`, `GView`, `GViewSubst`, `SubstShift`, `RetLift`; the files also hold semantic lemmas,
+    `Frame.exists_inverse`, `Model.boxLift_of_T_five`, to split off); the `RetLift` family
+    (`RetLift`, `RetLiftN`, `RetLiftW`, `RetUnlift`, `RetUnliftC`), whose derivations build terms with
+    `GFunc` (defined in `Model.lean`) and `Canon.Spine`/`applyG` (in `CanonFunc`): syntax living in
+    semantic and canonical-model files, to move below them.
   - *Metatheory, classical by nature:* `Theory` (Lindenbaum by Zorn), `Henkin*`, `StageSys`,
     `Countable`, the B networks (`BNet*`, `BFair*`, `BRet*`, `BStep*`), `CtxFin`'s `Set.Finite`.
 

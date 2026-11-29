@@ -1,5 +1,4 @@
 import QML.QML_v12m_RetK
-import QML.QML_v12m_BRetW
 
 /-!
 # QML v12m — the K-law of the returning possibility along a witness
@@ -273,7 +272,7 @@ theorem kPsiX_pack2X {l : List VarType} {x : VarSymb} {X B : VarType}
   (holeAt_tupT_pack2X (Ctx.Le.refl _) hX Θ).trans (WFF.mono_refl _ Θ)
 
 /-- ⭐**The K-law along a witness at a node**, for any body. -/
-noncomputable def Proof.retx_K_node (hS : ModalSys.BStrong = true) {l : List VarType}
+def Proof.retx_K_node (hS : ModalSys.BStrong = true) {l : List VarType}
     {Δ : List (WFF σ (ctxOf l) 0)} {x : VarSymb} {X : VarType}
     (hX : (ctxOf l).ref x = some (.VTypeDia X)) {B : VarType} {b : Ann B}
     (t : Term σ (ctxOf l) B b) (Φ Θ : WFF σ (((ctxOf l).diaIn x).insert (.bnd 0) (.VTypeBox B)) 1)
@@ -490,7 +489,7 @@ def Proof.retx_KC {Γ : Ctx} [Γ.Presented] {Δ : List (WFF σ Γ 0)} (hS : Moda
     (Proof.conv (openFree_kPsiX hX hu sb θΨ) (Proof.lookup List.mem_cons_self)))
 
 /-- The K-law along a witness at a node, at an object with companions, for any body. -/
-noncomputable def Proof.retx_KC_node (hS : ModalSys.BStrong = true) {l : List VarType}
+def Proof.retx_KC_node (hS : ModalSys.BStrong = true) {l : List VarType}
     {Δ : List (WFF σ (ctxOf l) 0)} {x : VarSymb} {X : VarType}
     (hX : (ctxOf l).ref x = some (.VTypeDia X)) {B : VarType} (co : List (List Step))
     (ho : B.CompOk co) {b : Ann (B.compsFlat co)}

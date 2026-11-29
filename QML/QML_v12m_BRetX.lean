@@ -1,4 +1,5 @@
 import QML.QML_v12m_BRet
+import QML.QML_v12m_BRetSyntax
 
 /-!
 # QML v12m — strong B on the network: witness arrows
@@ -249,23 +250,6 @@ theorem RetInvX.nil (hS : ModalSys.BStrong = true) (hB : ModalSys.B = true) {tk 
 
 /-! ## The witnessed unit's base form -/
 
-omit [ModalSys.NoFour] in
-/-- Some arrow of `x` returns home with `ψ` impossible: `◇_x[t] (¬U ∧ U)` is absurd. -/
-def Proof.retx_absurd {Γ : Ctx} [Γ.NoSlots] {Δ : List (WFF σ Γ 0)} (hS : ModalSys.BStrong = true)
-    {x : VarSymb} (hx : ∃ X, Γ.ref x = some (.VTypeDia X)) {A : VarType} {a : Ann A}
-    (t : Term σ Γ A a) (U : WFF σ ((Γ.diaIn x).insert (.bnd 0) (.VTypeBox A)) 1) {u : ℕ}
-    (hu : Γ.RootFresh (.free u)) (p : Proof σ Γ Δ (WFF.retx hS x hx t (WFF.and (WFF.neg U) U))) :
-    Proof σ Γ Δ .bot := by
-  have hd := Proof.ret_dia hS (.pos x hx) t _ p
-  have q : Proof σ (Γ.diaIn x) [WFF.ex (.VTypeBox A) (WFF.and (WFF.neg U) U)] .bot := by
-    refine Proof.ex_elim u (.VTypeBox A) (hu.diaIn x)
-      (φ := WFF.openFree u (hu.diaIn x) Ctx.NoSlots.slots (WFF.and (WFF.neg U) U)) (ψ := .bot)
-      (Proof.conv (congrArg (WFF.ex _) (WFF.bindFree_openFree _ _ _ _).symm)
-        (Proof.lookup List.mem_cons_self)) ?_
-    exact Proof.imp_elim (Proof.and_elim_l (Proof.lookup List.mem_cons_self))
-      (Proof.and_elim_r (Proof.lookup List.mem_cons_self))
-  exact Proof.dia_bot x hx (Proof.imp_elim (Proof.ofSubset (fun _ h => by simp at h)
-    (Proof.imp_intro (Proof.K_dia x hx (Δ₁ := []) (Δ₂ := []) q))) hd)
 
 omit [ModalSys.NoFour] in
 /-- Weakening the witnessed unit's conjunct weakens its terms. -/

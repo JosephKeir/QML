@@ -1,4 +1,4 @@
-import QML.QML_v12m_BRet
+import QML.QML_v12m_BRetSyntax
 
 /-!
 # QML v12m — the K-law of the returning possibility
@@ -385,6 +385,14 @@ def Proof.ret_KC {Γ : Ctx} [Γ.Presented] {Δ : List (WFF σ Γ 0)} (hS : Modal
     (Proof.imp_intro (Proof.and_intro (Proof.and_elim_l (Proof.lookup List.mem_cons_self))
       (Proof.imp_intro core)))
   rwa [WFF.bindFree_openFree] at this
+
+
+-- moved from `BRetChild`, beside `kPsi`
+/-- At a node every body is a hole formula at the roots' items and the slot (`pack2`). -/
+theorem kPsi_pack2 {l : List VarType} {B : VarType}
+    (Θ : WFF σ ((ctxOf l).boxIn.insert (.bnd 0) (.VTypeBox B)) 1) :
+    kPsi (Γ := ctxOf l) (tupT l).2 (pack2 l (.VTypeBox B) Θ) = Θ :=
+  (holeAt_tupT_pack2 (Ctx.Le.refl _) Θ).trans (WFF.mono_refl _ Θ)
 
 end BArrow
 

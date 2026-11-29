@@ -1,5 +1,6 @@
 import QML.QML_v12m_BAlias
 import QML.QML_v12m_RetK
+import QML.QML_v12m_BRetSyntax
 
 /-!
 # QML v12m — strong B on the network: the child of a returning possibility (T off)
@@ -304,11 +305,6 @@ theorem subst_retPull_liftBody (hT : ModalSys.T = false) (l : List VarType) (A :
 
 /-! ## The K-law at a node, and refuting a returning possibility -/
 
-/-- At a node every body is a hole formula at the roots' items and the slot (`pack2`). -/
-theorem kPsi_pack2 {l : List VarType} {B : VarType}
-    (Θ : WFF σ ((ctxOf l).boxIn.insert (.bnd 0) (.VTypeBox B)) 1) :
-    kPsi (Γ := ctxOf l) (tupT l).2 (pack2 l (.VTypeBox B) Θ) = Θ :=
-  (holeAt_tupT_pack2 (Ctx.Le.refl _) Θ).trans (WFF.mono_refl _ Θ)
 
 /-- ⭐**The K-law at a node**: `◇[d ↦ t] Φ, ¬◇[d ↦ t] Θ ⊢ ◇[d ↦ t](Φ ∧ ¬Θ)`, for any body. -/
 def Proof.ret_K_node (hS : ModalSys.BStrong = true) {l : List VarType}

@@ -1,4 +1,4 @@
-import QML.QML_v12m_BRetChildXD
+import QML.QML_v12m_RetKXD
 
 /-!
 # QML v12m — forgetting a witness of a returning possibility
@@ -83,7 +83,7 @@ def Proof.retx_forget {Γ : Ctx} [Γ.Presented] {Δ : List (WFF σ Γ 0)}
   exact Proof.retS_refute_lift hS (.pos x hx) (.box A) t _ (Proof.kTheta_refute hS sb θΨ) P1
 
 /-- ⭐**Leg forgetting at a node**, for any body over the `□` view. -/
-noncomputable def Proof.retx_forget_node (hS : ModalSys.BStrong = true) {l : List VarType}
+def Proof.retx_forget_node (hS : ModalSys.BStrong = true) {l : List VarType}
     {Δ : List (WFF σ (ctxOf l) 0)} {x : VarSymb} (hx : ∃ X, (ctxOf l).ref x = some (.VTypeDia X))
     {B : VarType} {b : Ann B} (t : Term σ (ctxOf l) B b)
     (Φ : WFF σ ((ctxOf l).boxIn.insert (.bnd 0) (.VTypeBox B)) 1)
@@ -724,7 +724,7 @@ def Proof.retx_forgetC {Γ : Ctx} [Γ.Presented] {Δ : List (WFF σ Γ 0)}
     (Proof.kThetaC_refute hS co ho sb θΨ) P1
 
 /-- ⭐**Leg forgetting at a node, with companions**, for any body over the `□` view. -/
-noncomputable def Proof.retx_forgetC_node (hS : ModalSys.BStrong = true) {l : List VarType}
+def Proof.retx_forgetC_node (hS : ModalSys.BStrong = true) {l : List VarType}
     {Δ : List (WFF σ (ctxOf l) 0)} {x : VarSymb} (hx : ∃ X, (ctxOf l).ref x = some (.VTypeDia X))
     {B : VarType} (co : List (List Step)) (ho : B.CompOk co) {b : Ann (B.compsFlat co)}
     (t : Term σ (ctxOf l) (B.compsFlat co) b)

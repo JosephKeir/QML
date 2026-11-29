@@ -121,7 +121,8 @@ theorem belowDia_length {x v : VarSymb} {q : List Step} (h : belowDia x v = some
       split_ifs at h' with hv
       · injection hv with hv' _
         subst hv'
-        simp [VarSymb.path]
+        simp only [VarSymb.path, List.length_append, List.length_singleton]
+        omega
       · cases hq : belowDia x v with
         | none => rw [hq] at h'; cases h'
         | some q' =>

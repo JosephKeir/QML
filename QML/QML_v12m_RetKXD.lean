@@ -333,7 +333,7 @@ theorem kPsiXD_pack2X {l : List VarType} {x : VarSymb} {X C Xe : VarType}
   (holeAt_tupT_pack2X (Ctx.Le.refl _) hX Θ).trans (WFF.mono_refl _ Θ)
 
 /-- ⭐**The doubly witnessed K-law at a node**, for any body. -/
-noncomputable def Proof.retxD_K_node (hS : ModalSys.BStrong = true) {l : List VarType}
+def Proof.retxD_K_node (hS : ModalSys.BStrong = true) {l : List VarType}
     {Δ : List (WFF σ (ctxOf l) 0)} {x : VarSymb} {X : VarType}
     (hX : (ctxOf l).ref x = some (.VTypeDia X)) {C Xe : VarType} {c : Ann (.VTypeProd C Xe)}
     (t : Term σ (ctxOf l) (.VTypeProd C Xe) c)
@@ -595,7 +595,7 @@ def Proof.retxD_KC {Γ : Ctx} [Γ.Presented] {Δ : List (WFF σ Γ 0)} (hS : Mod
       (Proof.lookup List.mem_cons_self)))
 
 /-- The doubly witnessed K-law at a node, at an object with companions, for any body. -/
-noncomputable def Proof.retxD_KC_node (hS : ModalSys.BStrong = true) {l : List VarType}
+def Proof.retxD_KC_node (hS : ModalSys.BStrong = true) {l : List VarType}
     {Δ : List (WFF σ (ctxOf l) 0)} {x : VarSymb} {X : VarType}
     (hX : (ctxOf l).ref x = some (.VTypeDia X)) {C Xe : VarType} (co : List (List Step))
     (ho : C.CompOk co) {c : Ann (.VTypeProd (C.compsFlat co) Xe)}

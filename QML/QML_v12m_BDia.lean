@@ -1,4 +1,5 @@
 import QML.QML_v12m_BChild
+import QML.QML_v12m_BRetSyntax
 
 /-!
 # QML v12m — B's arrow model: arrows into an extent
@@ -23,13 +24,6 @@ variable {σ : Signature}
 
 /-! ## Reasoning with `□_x` -/
 
-/-- `□_x` distributes over a derivation in the witness view. -/
-def Proof.boxxK {Γ : Ctx} {x : VarSymb} (hx : ∃ X, Γ.ref x = some (.VTypeDia X))
-    {Δ : List (WFF σ (Γ.diaIn x) 0)} {φ : WFF σ (Γ.diaIn x) 0} (p : Proof σ (Γ.diaIn x) Δ φ) :
-    Proof σ Γ (Δ.map (WFF.boxx x hx)) (WFF.boxx x hx φ) :=
-  .imp_intro (.dia_bot x hx (Proof.castHyps (by simp) (Proof.K_dia (Δ₁ := []) (Δ₂ := Δ) x hx
-    (ψ := φ.neg) (φ := .bot) (.imp_elim (Proof.lookup List.mem_cons_self)
-      (Proof.ofSubset (fun y hy => List.mem_cons_of_mem _ (by simpa using hy)) p)))))
 
 /-- What is necessary is `□_x`-necessary. -/
 def Proof.box_boxx {Γ : Ctx} {x : VarSymb} (hx : ∃ X, Γ.ref x = some (.VTypeDia X))

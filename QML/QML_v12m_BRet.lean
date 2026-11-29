@@ -3,6 +3,7 @@ import QML.QML_v12m_BNetGrow
 import QML.QML_v12m_BNetStep
 import QML.QML_v12m_RetMono
 import QML.QML_v12m_RetDerived
+import QML.QML_v12m_BRetSyntax
 
 /-!
 # QML v12m — strong B on the network: the returning-possibility invariant
@@ -29,30 +30,6 @@ variable {σ : Signature}
 
 /-! ## Hole formulas -/
 
-/-- Reading a hole formula at depth 0 is reading it at any depth. -/
-theorem WFF.holeRead_eq_holeAt {Γ : Ctx} [Γ.NoSlots] {A : VarType} {a : Ann A}
-    (t : Term σ Γ A a) (ψ : WFF σ (Ctx.empty.insert (.bnd 0) A) 1) :
-    WFF.holeRead t ψ = WFF.holeAt Ctx.NoSlots.slots t ψ :=
-  WFF.subst_mono _ _ _ _ _ _ _ ψ
-
-/-- Weakening a hole formula's reading is reading it at the weakened term. -/
-theorem WFF.mono_holeAt {Γ Γ' : Ctx} (h : Γ.Le Γ') {d : ℕ} (hs : Γ.SlotsFrom d)
-    (hs' : Γ'.SlotsFrom d) {A : VarType} {a : Ann A} (t : Term σ Γ A a)
-    (ψ : WFF σ (Ctx.empty.insert (.bnd 0) A) 1) :
-    WFF.mono h (WFF.holeAt hs t ψ) = WFF.holeAt hs' (Term.mono h t) ψ := by
-  unfold WFF.holeAt
-  rw [WFF.mono_subst h _ _ _ _ hs hs']
-  refine WFF.subst_congr _ _ _ _ _ _ _ _ (Subst.sim_of (hwit := fun _ _ _ _ => by wit_refl) ?_) ψ
-  intro v T _ hv
-  by_cases hvr : v = .root (.bnd 0)
-  · subst hvr
-    change SubE.Sim T
-      (SubE.mono h (Subst.single (σ := σ) (Δ := Γ) (.bnd 0) (.tm t) (.root (.bnd 0))))
-      (Subst.single (σ := σ) (Δ := Γ') (.bnd 0) (.tm (Term.mono h t)) (.root (.bnd 0)))
-    rw [Subst.single_self, Subst.single_self]
-    exact .refl _
-  · replace hv := Ctx.insert_ne_some hv hvr
-    cases hv
 
 variable [ModalSys.NoFour]
 
@@ -861,23 +838,6 @@ end Step
 
 /-! ## The reverse arrow: cross-arrow preservation -/
 
-omit [ModalSys.NoFour] in
-/-- A returning possibility whose body refutes itself is absurd: it is a possibility (`ret_dia`)
-    of an existential that nothing satisfies. -/
-def Proof.ret_absurd {Γ : Ctx} [Γ.NoSlots] {Δ : List (WFF σ Γ 0)} (hS : ModalSys.BStrong = true)
-    {A : VarType} {a : Ann A} (t : Term σ Γ A a)
-    (U : WFF σ (Γ.boxIn.insert (.bnd 0) (.VTypeBox A)) 1) {u : ℕ} (hu : Γ.RootFresh (.free u))
-    (p : Proof σ Γ Δ (WFF.ret hS t (WFF.and (WFF.neg U) U))) : Proof σ Γ Δ .bot := by
-  have hd := Proof.ret_dia hS .nec t _ p
-  have q : Proof σ Γ.boxIn [] (WFF.neg (WFF.ex (.VTypeBox A) (WFF.and (WFF.neg U) U))) := by
-    refine Proof.imp_intro (Proof.ex_elim u (.VTypeBox A) hu.boxIn
-      (φ := WFF.openFree u hu.boxIn Ctx.NoSlots.slots (WFF.and (WFF.neg U) U)) (ψ := .bot)
-      (Proof.conv (congrArg (WFF.ex _) (WFF.bindFree_openFree _ _ _ _).symm)
-        (Proof.lookup List.mem_cons_self)) ?_)
-    exact Proof.imp_elim (Proof.and_elim_l (Proof.lookup List.mem_cons_self))
-      (Proof.and_elim_r (Proof.lookup List.mem_cons_self))
-  exact Proof.imp_elim hd
-    (Proof.ofSubset (fun _ h => absurd h List.not_mem_nil) (Proof.K_box (Δ := []) q))
 
 omit [ModalSys.NoFour] in
 /-- Weakening `ret_unit`'s conjunct weakens its object. -/

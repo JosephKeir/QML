@@ -1,5 +1,6 @@
 import QML.QML_v12m_BRetChildD
 import QML.QML_v12m_BRetWD
+import QML.QML_v12m_BRetSyntax
 
 /-!
 # QML v12m — strong B on the network: the doubly witnessed child (T off)
@@ -285,17 +286,6 @@ theorem subst_retPullXD_liftBodyWD (Ξ : WFF σ (bodyCtxWD (bclD A Xe) l x Xe) 1
 
 end PullX
 
-omit [ModalSys.NoFour] in
-/-- A returning possibility along `x`, at any shape, whose body `x`'s view refutes is absurd. -/
-def Proof.retxS_refute {Γ : Ctx} [Γ.NoSlots] {Δ : List (WFF σ Γ 0)}
-    (hS : ModalSys.BStrong = true) {x : VarSymb} (hx : ∃ X, Γ.ref x = some (.VTypeDia X))
-    (S : RShape) {a : Ann S.flat} (t : Term σ Γ S.flat a)
-    (Ξ : WFF σ ((Γ.diaIn x).insert (.bnd 0) S.ty) 1)
-    (q : Proof σ (Γ.diaIn x) [WFF.ex S.ty Ξ] .bot)
-    (p : Proof σ Γ Δ (WFF.retxS hS x hx S t Ξ)) : Proof σ Γ Δ .bot :=
-  Proof.dia_bot x hx (Proof.imp_elim (Proof.ofSubset (fun _ h => by simp at h)
-    (Proof.imp_intro (Proof.K_dia x hx (Δ₁ := []) (Δ₂ := []) q)))
-    (Proof.ret_diaS hS (.pos x hx) t _ p))
 
 /-! ## The seed and its consistency -/
 

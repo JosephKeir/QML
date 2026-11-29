@@ -69,9 +69,8 @@ def absS (σ : Signature) (Δ : Ctx) (c : ℕ) : Subst σ Δ where
   | .step u .box => if u.rt = .free c then .ren (itemAt (.bnd 0) u) else .ren (.step u .box)
   | _ => .hide
 
-open Classical in
 /-- Where abstraction sends annotation indices. -/
-noncomputable def absIdx (c : ℕ) (a : VarSymb) : VarSymb :=
+def absIdx (c : ℕ) (a : VarSymb) : VarSymb :=
   if a.rt = .free c then (VarSymb.root (.bnd 0)).ext (itemPath a.path) else a
 
 /-- The context of the abstracted formula: the older variables' view and the slot. -/
@@ -130,7 +129,7 @@ theorem absCtx_le (A : VarType) (l : List VarType) :
   ((ctxOf_le_append [A] l).boxIn).insert (.bnd 0) A.bc
 
 /-- ⭐The abstraction of a formula of the new `□` view. -/
-noncomputable def abs [ModalSys.FourOff] (A : VarType) (l : List VarType)
+def abs [ModalSys.FourOff] (A : VarType) (l : List VarType)
     (ψ : WFF σ (ctxOf (A :: l)).boxIn 0) : WFF σ (absCtx A l) 1 :=
   WFF.subst (absIdx l.length) (absS σ (absCtx A l) l.length) (ok_absS A l) (coh_absS A l)
     Ctx.NoSlots.slots (absCtx_slots A l) ψ
@@ -344,13 +343,16 @@ def extImg (img : ℕ → ℕ) (c z : ℕ) : ℕ → ℕ := fun r => if r = c th
 
 omit [ModalSys] in
 theorem rootTy_new (A : VarType) (l : List VarType) : rootTy (A :: l) l.length = A := by
-  simp [rootTy, List.getD_eq_getElem?_getD]
+  simp only [rootTy, List.reverse_cons, List.getD_eq_getElem?_getD]
+  rw [List.getElem?_append_right (Nat.le_of_eq List.length_reverse), List.length_reverse,
+    Nat.sub_self]
+  rfl
 
 omit [ModalSys] in
 theorem rootTy_old {A : VarType} {l : List VarType} {r : ℕ} (h : r < l.length) :
     rootTy (A :: l) r = rootTy l r := by
   simp only [rootTy, List.reverse_cons, List.getD_eq_getElem?_getD]
-  rw [List.getElem?_append_left (by simpa using h)]
+  rw [List.getElem?_append_left (by rw [List.length_reverse]; exact h)]
 
 theorem imgOk_ext {A : VarType} {ls lt : List VarType} {img : ℕ → ℕ}
     (himg : ImgOk ls (ctxOf lt) img) :

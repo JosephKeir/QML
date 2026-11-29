@@ -1,6 +1,7 @@
 import QML.QML_v12m_WorldLang
 import QML.QML_v12m_Countable
 import QML.QML_v12m_RetMono
+import QML.QML_v12m_BRetSyntax
 
 /-!
 # QML v12m — the Henkin construction: the chain
@@ -144,14 +145,6 @@ namespace Subst
 
 variable {σ : Signature} {Δ : Ctx}
 
-theorem toFree_root (θ : Subst σ Δ) (d u : ℕ) (T : VarType) (h : Δ (.root (.free u)) = none) :
-    θ.toFree d u T h (.root (.bnd d)) = .ren (.root (.free u)) :=
-  if_pos rfl
-
-theorem toFree_ne (θ : Subst σ Δ) {d : ℕ} (u : ℕ) (T : VarType) (h : Δ (.root (.free u)) = none)
-    {v : VarSymb} (hv : v ≠ .root (.bnd d)) :
-    θ.toFree d u T h v = (θ v).mono (Ctx.le_insert h T) :=
-  if_neg hv
 
 end Subst
 
@@ -174,10 +167,6 @@ theorem WFF.mono_openFree {σ : Signature} {Γ Γ' : Ctx} {T : VarType} (h : Γ.
   · rw [Subst.toFree_ne _ _ _ _ hvr, Subst.toFree_ne _ _ _ _ hvr]
     exact .refl _
 
-/-- Proof by contradiction, as a proof. -/
-def Proof.byContra {σ : Signature} {Γ : Ctx} {Δ : List (WFF σ Γ 0)} {φ : WFF σ Γ 0}
-    (p : Proof σ Γ (φ.neg :: Δ) .bot) : Proof σ Γ Δ φ :=
-  .or_elim (.lem φ) (Proof.lookup List.mem_cons_self) (.bot_elim φ p)
 
 /-- `¬◇_x χ ⊢ □_x ¬χ`. -/
 def Proof.boxx_neg_of_not_dia {σ : Signature} {Γ : Ctx} (x : VarSymb)
