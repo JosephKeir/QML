@@ -193,11 +193,12 @@ with `⇑`/B, §12.61-12.62), K5/KD5 and the single-lift flags (`docs/claude-mem
     (`Nat.max_le`), `BSyntax`'s list arithmetic, `arrowXIdx` (no longer `noncomputable`),
     `FlatCtx.upTo_upTo` (explicit cases) and `FlatOK.presentedUpTo`/`presented` (match on the
     option instead of `Exists.choose`; computable).
-  - *Allowed temporarily (`known` in the check):* the `compO` family (`Subst.compO`, `compO_some`,
-    `compStackC`, `compStack`, `Subst.comp`).  Fix: `compO` takes the level's fit as an argument and
-    `compStack` passes `HomesFitC`'s along (the level above an absent one is absent: nothing reads
-    it, as `HomesFitC`/`SimHomesC` already stop there).  About 40 sites (SubstTwice, UpComm,
-    LeibnizQuant, BFlat, FlatWit).
+  - *Allowed until the layer redesign (`known` in the check; user, 2026-11-29):* the `compO` family
+    (`Subst.compO`, `compO_some`, `compStackC`, `compStack`, `Subst.comp`).  The redesign retires
+    `SubstStack` (§12.71 item 3: "substitution is per layer by type"), so `compO`/`compStack` go and
+    `Subst.comp` loses its `home` field and its `noncomputable`.  Remove the `known` list then.
+    *If the redesign is dropped:* `compO` takes the level's fit as an argument and `compStack` passes
+    `HomesFitC`'s along (about 40 sites: SubstTwice, UpComm, LeibnizQuant, BFlat, FlatWit).
   - *Next families for the library:* the strong-B/5 derived rules (`RouteDerived` imports
     `RetForget` and with it B's networks and `Henkin`; `RetK*`, `RetLift*`, `RetUnlift*`, `LiftT`,
     `LiftB`, `StrongD`): move the syntactic lemmas they need below the canonical-model files first.

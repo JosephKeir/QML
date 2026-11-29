@@ -28,8 +28,8 @@ partial def dependsOnChoice (env : Environment) (memo : IO.Ref (NameMap Bool)) (
   memo.modify (·.insert n b)
   return b
 
-/-- Awaiting their fix: the composition of substitutions' homes decides a level's fit classically
-    (`Subst.compO`); the fix takes it from `Coh`'s home clause. -/
+/-- Allowed until the layer redesign retires `SubstStack` (docs §12.71): the composition of
+    substitutions' homes decides a level's fit classically (`Subst.compO`). -/
 def known : List Name :=
   [`V12M.Subst.compO, `V12M.Subst.compO_some, `V12M.Subst.compStackC, `V12M.Subst.compStack,
     `V12M.Subst.comp]
