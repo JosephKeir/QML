@@ -480,7 +480,7 @@ theorem itemOk_gabsF (hF : ModalSys.Four = true) {k : Option VarSymb} (A : VarTy
 theorem gabsCtx_le (k : Option VarSymb) (A : VarType) {Γ : Ctx} {n : ℕ}
     (hn : Γ.RootFresh (.free n)) :
     (gabsCtx k A Γ).Le (((Γ.insert (.free n) A).kView k).insert (.bnd 0) A.gc) :=
-  ((Ctx.le_insert hn.root A).kView k).insert (.bnd 0) A.gc
+  ((Ctx.le_insert hn.rf A).kView k).insert (.bnd 0) A.gc
 
 /-- ⭐The abstraction of a formula of the new variable's view (`□`, or `◇_x` for an older `x`),
     under 4. -/

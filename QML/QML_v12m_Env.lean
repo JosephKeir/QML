@@ -379,12 +379,12 @@ def Env.extend {Γ : Ctx} {w : M.frame.W} (env : M.Env Γ w) (r : Root) {T : Var
     if hv : v = .root r then
       (show T = U by rw [hv] at h; simpa [Ctx.insert] using h) ▸ o
     else env v U (Ctx.insert_ne_some h hv)
-  wit := env.wit
+  wit y X h := env.wit y X (Ctx.insert_wit_some h)
   up := env.up
   opened z Z hz hv := by
     have hne : VarSymb.step z .dia ≠ .root r := fun he => by cases he
-    have hv' : Γ (.step z .dia) = some Z := by rwa [Ctx.insert_ne hne] at hv
-    obtain ⟨hd, he⟩ := env.opened z Z hz hv'
+    have hv' : Γ (.step z .dia) = some Z := Ctx.insert_ne_some hv hne
+    obtain ⟨hd, he⟩ := env.opened z Z (Ctx.insert_wit_some hz) hv'
     refine ⟨hd, ?_⟩
     rw [dif_neg hne]
     exact he

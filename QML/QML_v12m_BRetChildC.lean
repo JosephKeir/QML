@@ -87,7 +87,7 @@ def retPullC (σ : Signature) (l : List VarType) (A : VarType)
   ty v := match v with
   | .root (.free 0) => .ren (.root (.free l.length))
   | .root (.free (r + 1)) =>
-      if h : r < l.length then .tm (Term.mono (hV.trans (Ctx.le_insert hu.root _))
+      if h : r < l.length then .tm (Term.mono (hV.trans (Ctx.le_insert hu.rf _))
         (tup (.root (.free r)) (rootTy l r) (by
           rw [Ctx.ref_nonproj _ rfl]; exact ctxOf_root_lt h)))
       else if r = l.length then e else .hide
@@ -108,7 +108,7 @@ variable (l : List VarType) (A : VarType) {V : Ctx}
 
 theorem retPullC_succ {r : ℕ} (h : r < l.length) :
     retPullC σ l A hV hu e (.root (.free (r + 1))) = .tm (Term.mono
-      (hV.trans (Ctx.le_insert hu.root _)) (tup (.root (.free r)) (rootTy l r) (by
+      (hV.trans (Ctx.le_insert hu.rf _)) (tup (.root (.free r)) (rootTy l r) (by
           rw [Ctx.ref_nonproj _ rfl]; exact ctxOf_root_lt h))) :=
   dif_pos h
 
@@ -171,7 +171,7 @@ theorem coh_retPullC_of {kl : List VarType}
 theorem at_retPullC_tup : ∀ {u : VarSymb} {U : VarType} (hu' : (ctxOf l).ref u = some U) (r : ℕ),
     u.rt = .free r →
       (retPullC σ l A hV hu e).at ((VarSymb.root (.free (r + 1))).ext (encPath u.path)) =
-        .tm (Term.mono (hV.trans (Ctx.le_insert hu.root _)) (tup u U hu'))
+        .tm (Term.mono (hV.trans (Ctx.le_insert hu.rf _)) (tup u U hu'))
   | .root (.free r'), U, hu', r, hrt => by
       change Root.free r' = Root.free r at hrt
       cases hrt
@@ -201,7 +201,7 @@ theorem at_retPullC_tup : ∀ {u : VarSymb} {U : VarType} (hu' : (ctxOf l).ref u
 theorem at_retPullC_item {w : VarSymb} {T : VarType}
     (hw : (ctxOf l).ref w = some (.VTypeBox T)) :
     (retPullC σ l A hV hu e).at (itemAt (imgRoot Nat.succ w.rt) w) =
-      .tm (Term.eta (.step w .box) T ((hV.trans (Ctx.le_insert hu.root _)).ref
+      .tm (Term.eta (.step w .box) T ((hV.trans (Ctx.le_insert hu.rf _)).ref
         (Ctx.ref_boxIn_of ModalSys.FourOff.keepOnly hw))) := by
   obtain ⟨r, hr, _, _⟩ := ref_rt hw
   rw [hr]
@@ -821,7 +821,7 @@ theorem liftBodyR_unitBodyC_thetaF (hS : ModalSys.BStrong = true) (l : List VarT
   · rw [WFF.subst_holeAt]
     refine (WFF.holeAt_congr _ (sig_pair
       (Term.subst_compsSlot _ _ (rcl_born_ref l A)
-        (Ctx.le_insert (Ctx.NoSlots.slots (Γ := (ctxOf (rcl l A)).boxIn)).root _) _ _ _
+        (Ctx.le_insert (Ctx.NoSlots.slots (Γ := (ctxOf (rcl l A)).boxIn)).rf _) _ _ _
         (fun q _ hq _ => ?_) _ _)
       (Term.subst_eta_renAt _ _ _ _ _ (.root (.bnd 0)) _ (Ctx.ref_insert_root _ (.bnd 0) _)
         (Subst.under_at_slot _ (0 + 1) 0 _ _))) _).trans ?_
@@ -838,10 +838,10 @@ theorem liftBodyR_unitBodyC_thetaF (hS : ModalSys.BStrong = true) (l : List VarT
         ((sig_holeAt (Term.holeAt_pair_fst _ _) _).trans ?_)
       rw [compsSlot_home (rcl_born_ref l A) _ (born_ref A)
         ((ctxOf_le_of_suffix (rcl_suffix l A)).boxIn.trans
-          (Ctx.le_insert (Ctx.NoSlots.slots (Γ := (ctxOf (rcl l A)).boxIn)).root _))]
+          (Ctx.le_insert (Ctx.NoSlots.slots (Γ := (ctxOf (rcl l A)).boxIn)).rf _))]
       refine (sig_holeAt (mono_compsSlot (born_ref A) (Ctx.Le.refl _)
         ((ctxOf_le_of_suffix (rcl_suffix l A)).boxIn.trans
-          (Ctx.le_insert (Ctx.NoSlots.slots (Γ := (ctxOf (rcl l A)).boxIn)).root _))
+          (Ctx.le_insert (Ctx.NoSlots.slots (Γ := (ctxOf (rcl l A)).boxIn)).rf _))
         (bornComps A) (bornComps_ok A)).symm _).trans ?_
       refine (Term.mono_holeAt_sig _ _ _).symm.trans ?_
       exact sig_mono _ (holeAt_compsSlot_arrT A)

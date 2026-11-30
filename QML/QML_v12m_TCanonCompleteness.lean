@@ -48,7 +48,8 @@ theorem Ctx.upFrom_wit_finite {Γ H : Ctx} (hΓ : Γ.Fin)
 theorem CtxExpr.wit_finiteH : ∀ e : CtxExpr, {y | ∃ X, e.denote.wit y = some X}.Finite ∧
     Ctx.OnHomes (fun H => {y | ∃ X, H.wit y = some X}.Finite) e.denote
   | .empty => ⟨Set.finite_empty.subset fun _ ⟨_, h⟩ => (by cases h), trivial⟩
-  | .insertFree e _ _ => ⟨(CtxExpr.wit_finiteH e).1,
+  | .insertFree e _ _ => ⟨(CtxExpr.wit_finiteH e).1.subset fun _ ⟨X, hX⟩ =>
+        ⟨X, Ctx.insert_wit_some hX⟩,
       Ctx.OnHomes.of_home_eq (Γ := e.denote) rfl (CtxExpr.wit_finiteH e).2⟩
   | .boxIn e => ⟨(Ctx.Fin.reach (CtxExpr.fin e)).subset fun y ⟨_, hX⟩ => (by
         change (e.denote.ref y).isSome

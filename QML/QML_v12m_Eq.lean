@@ -112,11 +112,11 @@ theorem Ctx.NoSlots.ref_bnd0 {v : VarSymb} {T : VarType} (hv : Γ.ref v = some T
 /-- `□ = t`, the hole at the slot. -/
 def eqHoleL (t : Term σ Γ .Var .var) : WFF σ (Γ.insert (.bnd 0) .Var) 1 :=
   .eq (.var (.root (.bnd 0)) (Ctx.ref_insert_root Γ _ _))
-    (Term.mono (Ctx.le_insert Ctx.NoSlots.slots.root .Var) t)
+    (Term.mono (Ctx.le_insert Ctx.NoSlots.slots.rf .Var) t)
 
 /-- `t = □`, the hole at the slot. -/
 def eqHoleR (t : Term σ Γ .Var .var) : WFF σ (Γ.insert (.bnd 0) .Var) 1 :=
-  .eq (Term.mono (Ctx.le_insert Ctx.NoSlots.slots.root .Var) t)
+  .eq (Term.mono (Ctx.le_insert Ctx.NoSlots.slots.rf .Var) t)
     (.var (.root (.bnd 0)) (Ctx.ref_insert_root Γ _ _))
 
 theorem instantiate_eqHoleL (s t : Term σ Γ .Var .var) :

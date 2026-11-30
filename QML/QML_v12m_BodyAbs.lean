@@ -26,11 +26,11 @@ theorem sat_viewBody_here' [ModalSys.NoOpt] (env : M.Env Γ w) (hT : ModalSys.T 
   unfold WFF.viewBody
   rw [sat_bodyRepl (Ctx.noProjLast_diaIn Γ x)]
   have hpair : interp (en.extend (.bnd 0) e)
-      (Term.pair (Term.mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ.diaIn x)).root T) bd)
+      (Term.pair (Term.mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ.diaIn x)).rf T) bd)
         (Term.eta (.root (.bnd 0)) T (Ctx.ref_insert_root (Γ.diaIn x) (.bnd 0) T))) =
       ((interp en bd, e) : M.frame.Dom (.VTypeProd X T) w) := by
     change (interp _ (Term.mono _ bd), interp _ (Term.eta _ _ _)) = _
-    rw [interp_mono (Env.agree_extend en (Ctx.NoSlots.slots (Γ := Γ.diaIn x)).root e),
+    rw [interp_mono (Env.agree_extend en (Ctx.NoSlots.slots (Γ := Γ.diaIn x)).rf e),
       interp_eta]
     exact congrArg _ (Env.extend_root _ _ _ _)
   rw [hpair]

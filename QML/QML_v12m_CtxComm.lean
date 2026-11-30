@@ -42,22 +42,20 @@ theorem Ctx.optInT_of_witT_none {Γ : Ctx} {y : VarSymb} (h : Γ.witT y = none) 
 theorem Ctx.insert_optInT_comm {Γ : Ctx} {u : ℕ} (hu : Γ.RootFresh (.free u)) {y : VarSymb}
     {X : VarType} (hy : Γ.witT y = some X) (T : VarType) :
     (Γ.optInT y).insert (.free u) T = (Γ.insert (.free u) T).optInT y := by
-  have hyI : (Γ.insert (.free u) T).witT y = some X := (Ctx.le_insert (hu _ rfl) T).witT hy
+  have hyI : (Γ.insert (.free u) T).witT y = some X := (Ctx.le_insert hu T).witT hy
   have hrt : y.rt ≠ .free u := fun he => by
     have h₁ := Ctx.ref_none_of_rootFresh hu y he
     rw [(Ctx.witT_spec hy).2.2] at h₁
     cases h₁
   refine Ctx.ext' (funext fun v => ?_) rfl
   change (if v = .root (.free u) then some T
-      else if v.atBelow (.free u) then none else Γ.optInTTy y v) =
+      else if v.rt = .free u then none else Γ.optInTTy y v) =
     (Γ.insert (.free u) T).optInTTy y v
   unfold Ctx.optInTTy
   by_cases hv : v = .step y .at
   · subst hv
-    have hab : (VarSymb.step y .at).atBelow (.free u) = false := by
-      simp [VarSymb.atBelow, VarSymb.rt, hrt]
-    rw [if_neg (fun h => by cases h), if_pos rfl, if_pos rfl, hyI, hy, hab]
-    rfl
+    have hab : (VarSymb.step y .at).rt ≠ .free u := hrt
+    rw [if_neg (fun h => by cases h), if_pos rfl, if_pos rfl, hyI, hy, if_neg hab]
   · rw [if_neg hv, if_neg hv]
     rfl
 
@@ -77,25 +75,20 @@ theorem Ctx.optIn_optInT_comm {Γ : Ctx} {y : VarSymb} {X : VarType} (hy : Γ.wi
     rfl
 
 /-- ⭐**A declaration commutes with an arrow opening**: the opening writes only at `y.dia`, which
-    no declaration's `atBelow` reaches, and both keep the witnesses. -/
+    a declaration hides exactly when it hides the witness `y`, and both keep the witnesses. -/
 theorem Ctx.insert_optIn_comm (Γ : Ctx) (r : Root) (T : VarType) (y : VarSymb) :
     (Γ.optIn y).insert r T = (Γ.insert r T).optIn y := by
   refine Ctx.ext' (funext fun v => ?_) rfl
-  change (if v = .root r then some T else if v.atBelow r then none else Γ.optIn y v) =
-    (Γ.insert r T).optIn y v
-  rw [Ctx.optIn_apply, Ctx.optIn_apply]
+  show (Γ.optIn y).insert r T v = (Γ.insert r T).optIn y v
+  rw [Ctx.insert_apply, Ctx.optIn_apply, Ctx.optIn_apply, Ctx.insert_wit]
   by_cases hv : v = .step y .dia
   · subst hv
-    have hab : (VarSymb.step y .dia).atBelow r = false := rfl
-    rw [if_neg (fun h => by cases h), hab, if_pos rfl, if_pos rfl]
-    change _ = (match Γ.wit y with | some X => some X | none => (Γ.insert r T) (.step y .dia))
-    cases Γ.wit y with
-    | some X => rfl
-    | none =>
-        change Γ (.step y .dia) = (if VarSymb.step y .dia = .root r then some T
-          else if (VarSymb.step y .dia).atBelow r then none else Γ (.step y .dia))
-        rw [if_neg (fun h => by cases h), hab]
-        rfl
+    have hne : VarSymb.step y .dia ≠ .root r := fun h => by cases h
+    have hrt : (VarSymb.step y .dia).rt = y.rt := rfl
+    rw [if_neg hne, if_pos rfl, if_pos rfl, Ctx.insert_apply, if_neg hne, hrt]
+    by_cases hy : y.rt = r
+    · simp [hy]
+    · simp only [if_neg hy]
   · rw [if_neg hv, if_neg hv]
     rfl
 

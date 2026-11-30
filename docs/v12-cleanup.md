@@ -187,6 +187,10 @@ with `⇑`/B, §12.61-12.62), K5/KD5 and the single-lift flags (`docs/claude-mem
     (`Proof`, `ProofSubst`, `ProofAdmissible`, `UpDerived`, `Eq`, `LeibnizProof`, `RetDerived`,
     and the derived-rule families below), checked by `qbuild.py --strict` (`scripts/choice_check.lean`, which lists offenders in its
     import closure).
+  - *Exception (user, 2026-11-30):* choice (and `noncomputable`) is acceptable in that closure
+    for parts of the design planned to be discarded, if documented: an entry here naming the
+    declaration, why it is classical and the plan that removes it, with its `known` entry in
+    `choice_check.lean` pointing here.  A constructive route at about the same cost still wins.
   - *Done with it:* the import edges `Stages → Theory` (dropped) and `UpFresh → CtxFin`
     (`ref_decomp` and its helpers moved into `UpFresh`); `Provable` split out of `Theory` into
     `QML_v12m_Provable`; `EqHDef.simT_optInT₂_dia` (injection first), `UpDerived.upReach_le`
@@ -310,6 +314,9 @@ with `⇑`/B, §12.61-12.62), K5/KD5 and the single-lift flags (`docs/claude-mem
 * Retire the K-only `QML_v12_*` files once nothing depends on them (roadmap, small items).
 * Legacy files (`QML_Full_v8.lean`, `Soundness2.lean`, …) carry sorries and warnings: archive
   them or drop them from the build.
+* `Ctx.RootFresh.rf` is the identity, kept so that the scripted `.root` → `.rf` migration of
+  (C+) step 1 reads alike for `RootFresh` and `SlotsFrom` (§12.78 4): drop the `.rf` on
+  `RootFresh` arguments and the lemma.
 
 ## 6. Small items, any time (roadmap)
 

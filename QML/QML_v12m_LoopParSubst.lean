@@ -46,7 +46,7 @@ theorem Ctx.RootFresh.rt_ne {Δ : Ctx} {r : Root} (hfr : Δ.RootFresh r) :
 
 /-- Under a binder, the slot goes to the target slot. -/
 theorem Subst.under_at_slot {Δ : Ctx} (θ : Subst σ Δ) (d d' : ℕ) (T : VarType)
-    (h : Δ (.root (.bnd d')) = none) :
+    (h : Δ.RootFresh (.bnd d')) :
     (θ.under d d' T h).at (.root (.bnd d)) = .ren (.root (.bnd d')) := by
   change (θ.under d d' T h) (.root (.bnd d)) = _
   exact Subst.under_slot _ _ _ _ _
@@ -72,7 +72,7 @@ def Subst.underSlots {Δ : Ctx} (θ : Subst σ Δ) (hΔ : Δ.SlotsFrom 0) :
     (Bs : List VarType) → Subst σ (Δ.insertSlots 0 Bs)
   | [] => θ
   | B :: Bs => (θ.underSlots hΔ Bs).under (0 + Bs.length) (0 + Bs.length) (.VTypeBox B)
-      (hΔ.insertSlots Bs).root
+      (hΔ.insertSlots Bs).rf
 
 /-- The index map under the slots of `Bs`. -/
 def VarSymb.shiftSlots (ι : VarSymb → VarSymb) : List VarType → VarSymb → VarSymb
@@ -200,7 +200,7 @@ theorem WFF.subst_loopHomeEx {G G' X X' : Ctx} (hO : ModalSys.Opt = true)
       refine eqH_sigma_congr hO ?_ ?_
       · exact Term.subst_eta_renAt _ _ _ _ _ _ _ _ (Subst.under_at_slot _ _ _ _ _)
       · have hle' : X'.Le (X'.insertSlots 0 (B :: Bs)) :=
-          (Ctx.le_insertSlots hX' _).trans (Ctx.le_insert (hX'.insertSlots _).root _)
+          (Ctx.le_insertSlots hX' _).trans (Ctx.le_insert (hX'.insertSlots _).rf _)
         refine (Term.subst_underSlots_mono θ hθ hc hX hX' (B :: Bs) _ hle' _).trans ?_
         exact congrArg (fun p : Σ b, Term σ X' (.VTypeBox B) b =>
             (⟨p.1, Term.mono hle' p.2⟩ : Σ b, Term σ (X'.insertSlots 0 (B :: Bs)) (.VTypeBox B) b))

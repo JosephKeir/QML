@@ -1158,7 +1158,7 @@ theorem cut_step {w s : ℕ} (ih : CutIH σ Γ₀ w s) {D : Tree} (hok : D.OK Γ
         haveI : (D.ctxAt Γ₀ (k :: τ)).NoSlots := ⟨Tree.ctxAt_slots hs0 hok _⟩
         obtain ⟨X, hX⟩ := id hx
         have hwc : (D.ctxAt Γ₀ (k :: τ)).wit x = some X := by
-          rw [Tree.ctxAt_wit]
+          rw [Tree.ctxAt_wit hok]
           unfold Tree.view
           split <;> exact Ctx.boxIn_wit.mpr ⟨hO, (by keepopt_off), hX⟩
         have hkO := Tree.ctxAt_addOpen (D := D) (Γ₀ := Γ₀) (k :: τ) .arrow x

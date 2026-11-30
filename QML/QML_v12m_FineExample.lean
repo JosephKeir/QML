@@ -102,7 +102,7 @@ theorem left (hT : ModalSys.T = true) (hF : ModalSys.Four = true) :
     (Term.eta (.root (.free 0)) (.VTypeBox .Var) (Ctx.ref_insert_root _ _ _)) p₂
   rw [WFF.instantiate_eta_openFree 0 hu Ctx.NoSlots.slots] at p₃
   have p₄ := Proof.T_box hT p₃
-  have hp : Proof sig _ ([φ hT hF].map (WFF.weaken hu.root (.VTypeBox .Var))) P :=
+  have hp : Proof sig _ ([φ hT hF].map (WFF.weaken hu.rf (.VTypeBox .Var))) P :=
     .and_elim_l (Proof.lookup List.mem_cons_self)
   exact ⟨Proof.all_intro 0 (.VTypeBox .Var) hu (.imp_elim p₄ hp)⟩
 
@@ -156,7 +156,7 @@ theorem right (hT : ModalSys.T = true) (hF : ModalSys.Four = true) (hB : ModalSy
   -- one view in: refute `□¬(q ∧ F(x.keep.here))` by `◇(q ∧ χ)`
   have step : Proof sig (Ctx.empty.boxIn.insert (.free 0) (.VTypeBox .Var))
       ([dia' ((Q.and (χ hT)).closed Ctx.empty.boxIn.boxIn)].map
-        (WFF.weaken hu.root (.VTypeBox .Var)))
+        (WFF.weaken hu.rf (.VTypeBox .Var)))
       (dia' (Q.and (Fa (.var ((VarSymb.step (.root (.free 0)) .keep).step .here)
         (ref_here hT hk))))) :=
     .imp_intro (.imp_elim (Proof.lookup (List.mem_cons_of_mem _ List.mem_cons_self))

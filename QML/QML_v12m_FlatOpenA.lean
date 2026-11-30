@@ -132,7 +132,7 @@ theorem atRootA_ref (hw : B.wit (.root (.free u)) = some X) (hc : B.RootFresh (.
         exact h
       have hr : r ≠ .free c := fun he => by subst he; rw [hc.ty _ rfl] at h₁; cases h₁
       rw [VarSymb.rePre_of_not (fun he => by cases he), Ctx.ref_nonproj _ rfl,
-        Ctx.insert_ne_of_fresh (fun he => hr (by cases he; rfl)) (hc.ty _ rfl)]
+        Ctx.insert_ne_of_fresh (fun he => hr (by cases he; rfl)) hc]
       exact h₁
   | .step v s, T, h => by
       by_cases hs : s.isStruct = true
@@ -150,7 +150,7 @@ theorem atRootA_ref (hw : B.wit (.root (.free u)) = some X) (hc : B.RootFresh (.
           have hp : ¬ VarSymb.HasPre (wdia u) v := fun hp =>
             by rw [hpre (.step v s) (Or.inr hp)] at h; cases h
           rw [VarSymb.rePre_step_ne he, VarSymb.rePre_of_not hp, Ctx.ref_step_nonproj _ _ hs,
-            Ctx.insert_ne_of_fresh (fun he' => by cases he') (hc.ty _ rfl)]
+            Ctx.insert_ne_of_fresh (fun he' => by cases he') hc]
           exact h
 
 theorem atRootA_ref' (hw : B.wit (.root (.free u)) = some X) (hc : B.RootFresh (.free c))
@@ -164,7 +164,7 @@ theorem atRootA_ref' (hw : B.wit (.root (.free u)) = some X) (hc : B.RootFresh (
         cases h
         rw [VarSymb.rePre_self, Ctx.ref_step_nonproj _ _ (by decide), Ctx.optIn_content hw]
       · rw [Ctx.ref_nonproj _ rfl, Ctx.insert_ne_of_fresh (fun he => hr (by cases he; rfl))
-          (hc.ty _ rfl)] at h
+          hc] at h
         rw [VarSymb.rePre_of_not (fun he => hr (by cases he; rfl)), Ctx.ref_nonproj _ rfl,
           Ctx.optIn_ne (fun he => by cases he)]
         exact h
@@ -177,7 +177,7 @@ theorem atRootA_ref' (hw : B.wit (.root (.free u)) = some X) (hc : B.RootFresh (
         rw [atRootA_ref' hw hc hpre v hU]
         exact hUT
       · rw [Ctx.ref_step_nonproj _ _ hs,
-          Ctx.insert_ne_of_fresh (fun he => by cases he) (hc.ty _ rfl)] at h
+          Ctx.insert_ne_of_fresh (fun he => by cases he) hc] at h
         have hrt : v.rt ≠ .free c := fun he => by
           rw [hc.ty (.step v s) he] at h; cases h
         have hne : VarSymb.step v s ≠ wdia u := fun he => by

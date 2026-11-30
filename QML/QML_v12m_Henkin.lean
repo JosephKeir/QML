@@ -175,8 +175,8 @@ def Proof.exNeg_of_negAll {σ : Signature} {Γ : Ctx} [Γ.Presented] {A : VarTyp
   have hu : Γ.RootFresh (.free (Ctx.Presented.bound Γ)) := Ctx.Presented.fresh_bound _ le_rfl
   have hs : Γ.SlotsFrom 0 := Ctx.NoSlots.slots
   have inner : Proof σ (Γ.insert (.free (Ctx.Presented.bound Γ)) A)
-      [(WFF.openFree _ hu hs ψ).neg, WFF.weaken hu.root A (WFF.ex A ψ.neg).neg,
-        WFF.weaken hu.root A (WFF.all A ψ).neg] .bot :=
+      [(WFF.openFree _ hu hs ψ).neg, WFF.weaken hu.rf A (WFF.ex A ψ.neg).neg,
+        WFF.weaken hu.rf A (WFF.all A ψ).neg] .bot :=
     .imp_elim (Proof.lookup (List.mem_cons_of_mem _ List.mem_cons_self))
       (Proof.ex_intro A (Term.eta (.root (.free _)) A (Ctx.ref_insert_root Γ _ A))
         (Proof.conv (WFF.instantiate_eta_openFree _ hu hs Ctx.NoSlots.slots ψ.neg).symm
@@ -226,7 +226,7 @@ instance presL (m : ℕ) : ∀ l, (L.ctxL m l).Presented
 
 theorem ctxL_le_cons (m : ℕ) (A : VarType) (l : List VarType) :
     (L.ctxL m l).Le (L.ctxL m (A :: l)) :=
-  Ctx.le_insert (L.ctxL_fresh le_rfl).root A
+  Ctx.le_insert (L.ctxL_fresh le_rfl).rf A
 
 theorem ctxL_base_le {m m' : ℕ} (h : m ≤ m') : ∀ l, (L.ctxL m l).Le (L.ctxL m' l)
   | [] => L.base_mono h
@@ -367,7 +367,7 @@ def retSet (hT : ModalSys.T = true) (hO : ModalSys.Opt = false) (l : List VarTyp
   {s | ∃ (m' : ℕ) (hm : m ≤ m'),
       s = ⟨m', WFF.hereAt hT (.root (.free (L.ρ l.length)))
         (Ctx.ref_insert_root (L.ctxL m' l) (.free (L.ρ l.length)) (.VTypeDia A))
-        (Term.weaken (L.ctxL_fresh (l := l) (n := l.length) le_rfl).root (.VTypeDia A)
+        (Term.weaken (L.ctxL_fresh (l := l) (n := l.length) le_rfl).rf (.VTypeDia A)
           (Term.mono (L.ctxL_base_le hm l) t))⟩}
 
 /-- ⭐A strong T witness for a term keeps a theory consistent: a derivation of `⊥` uses finitely many
@@ -385,7 +385,7 @@ theorem consistent_grow_ret (hT : ModalSys.T = true) (hTS : ModalSys.TStrongW = 
     let g : Unit → WFF σ (L.ctxL M (.VTypeDia A :: l)) 0 := fun _ =>
       WFF.hereAt hT (.root (.free (L.ρ l.length)))
         (Ctx.ref_insert_root (L.ctxL M l) (.free (L.ρ l.length)) (.VTypeDia A))
-        (Term.weaken hc.root (.VTypeDia A) (Term.mono (L.ctxL_base_le hM l) t))
+        (Term.weaken hc.rf (.VTypeDia A) (Term.mono (L.ctxL_base_le hM l) t))
     have hcases : ∀ δ ∈ Δ, (∃ z, g z = δ) ∨
         ∃ x, x ∈ StageSys.atStage S M ∧ WFF.mono (L.ctxL_le_cons M (.VTypeDia A) l) x = δ := by
       intro δ hδ

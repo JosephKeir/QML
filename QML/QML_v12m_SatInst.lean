@@ -16,7 +16,7 @@ namespace V12M
 variable [ModalSys]
 
 theorem Ctx.NoProjLast.of_insert {Γ : Ctx} {r : Root} {T : VarType}
-    (h : (Γ.insert r T).NoProjLast) (hr : Γ (.root r) = none) : Γ.NoProjLast :=
+    (h : (Γ.insert r T).NoProjLast) (hr : Γ.RootFresh r) : Γ.NoProjLast :=
   fun v U hv => h v U (Ctx.le_insert hr T v U hv)
 
 namespace Model
@@ -35,11 +35,11 @@ theorem Env.agree_restrict {Γ Γ' : Ctx} (h : Γ.Le Γ') {w : M.frame.W} (env :
   fun _ _ _ => rfl
 
 theorem Env.restrict_extend {Γ : Ctx} {w : M.frame.W} (env : M.Env Γ w) {r : Root}
-    (h : Γ (.root r) = none) {T : VarType} (o : M.frame.Dom T w) :
+    (h : Γ.RootFresh r) {T : VarType} (o : M.frame.Dom T w) :
     (env.extend r o).restrict (Ctx.le_insert h T) = env := by
   refine Env.ext' (fun v U hv => ?_) (fun _ _ _ => rfl)
   exact Env.extend_ne env r o (Ctx.le_insert h T v U hv)
-    (fun he => by subst he; rw [h] at hv; cases hv) hv
+    (fun he => by subst he; rw [h.root] at hv; cases hv) hv
 
 /-! ## Substituting a term for a root -/
 
@@ -50,7 +50,7 @@ theorem substEnv_single_tm {Γ : Ctx} {w : M.frame.W} (env : M.Env Γ w) (hnp : 
   refine Env.ext_val (fun v U hv => ?_) (fun y X hy hn => ?_)
   swap
   · rw [substEnv_wit_substWit _ _ _ _ hy hn]
-    exact substWit_of env (show (WitE.ren y : WitE σ Γ).OkW X from hy)
+    exact substWit_of env (show (WitE.ren y : WitE σ Γ).OkW X from Ctx.insert_wit_some hy)
   by_cases hvr : v = .root r
   · subst hvr
     have hTU : T = U := by simpa [Ctx.insert] using hv
@@ -92,7 +92,8 @@ theorem substEnv_single_ren {Γ Δ : Ctx} {w : M.frame.W} (env : M.Env Δ w) (hn
   refine Env.ext_val (fun v U hv => ?_) (fun y X hy hn => ?_)
   swap
   · rw [substEnv_wit_substWit _ _ _ _ hy hn]
-    exact substWit_of env (show (WitE.ren y : WitE σ Δ).OkW X from hle.wit y X hy)
+    exact substWit_of env
+      (show (WitE.ren y : WitE σ Δ).OkW X from hle.wit y X (Ctx.insert_wit_some hy))
   by_cases hvr : v = .root r
   · subst hvr
     have hTU : T = U := by simpa [Ctx.insert] using hv
@@ -126,22 +127,22 @@ theorem sat_bindFree {Γ : Ctx} {d : ℕ} {w : M.frame.W} (env : M.Env Γ w) (hn
         ModalSys.Opt = true → env.OpenedT := by witT_off) :
     M.sat (env.extend (.bnd d) o) (WFF.bindFree u hu hs T φ) ↔
       M.sat (env.extend (.free u) o) φ := by
-  refine (sat_renameRoot (env.extend (.bnd d) o) hnp (.free u) hu (Ctx.le_insert hs.root T)
+  refine (sat_renameRoot (env.extend (.bnd d) o) hnp (.free u) hu (Ctx.le_insert hs.rf T)
     (.root (.bnd d)) (Ctx.ref_insert_root Γ _ T) (hs.insertFree u T) (hs.insert T) φ
-    fun hT hO => (hop hT hO).extend hs.root o).trans ?_
-  rw [Env.restrict_extend env hs.root o]
+    fun hT hO => (hop hT hO).extend hs.rf o).trans ?_
+  rw [Env.restrict_extend env hs.rf o]
   exact iff_of_eq (congrArg (fun o' => M.sat (env.extend (.free u) o') φ)
     (Env.extend_root env (.bnd d) o (Ctx.ref_insert_root Γ _ T)))
 
 /-! ## Weakening -/
 
 theorem sat_weaken {Γ : Ctx} {d : ℕ} {w : M.frame.W} (env : M.Env Γ w) {r : Root}
-    (hr : Γ (.root r) = none) {T : VarType} (o : M.frame.Dom T w) (φ : WFF σ Γ d) :
+    (hr : Γ.RootFresh r) {T : VarType} (o : M.frame.Dom T w) (φ : WFF σ Γ d) :
     M.sat (env.extend r o) (WFF.weaken hr T φ) ↔ M.sat env φ :=
   sat_mono (Env.agree_extend env hr o) φ fun _ _ _ _ => rfl
 
 theorem sat_weaken_restrict {Γ : Ctx} {d : ℕ} {w : M.frame.W} {r : Root}
-    (hr : Γ (.root r) = none) {T : VarType} (env : M.Env (Γ.insert r T) w) (φ : WFF σ Γ d) :
+    (hr : Γ.RootFresh r) {T : VarType} (env : M.Env (Γ.insert r T) w) (φ : WFF σ Γ d) :
     M.sat env (WFF.weaken hr T φ) ↔ M.sat (env.restrict (Ctx.le_insert hr T)) φ :=
   sat_mono (Env.agree_restrict _ env) φ fun _ _ _ _ => rfl
 

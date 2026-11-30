@@ -109,7 +109,7 @@ theorem here_truth (hT : ModalSys.T = true) {s : B.W} {i : ℕ} {x : VarSymb}
       ((rden_lift hkK _).trans (hu.symm.trans (rden_lift huK u.t).symm)) h₁
     have h₃ : WFF.here hT S (u'.lift K hu'K) ∈ (B.w s).M K := by
       have key := hrel K huK hu'K (WFF.here hT
-        (Term.mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := (B.w s).ctx K)).root A) S)
+        (Term.mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := (B.w s).ctx K)).rf A) S)
         (Term.eta (.root (.bnd 0)) A (Ctx.ref_insert_root _ (.bnd 0) A)))
       rw [WFF.instantiate_here_slot, WFF.instantiate_here_slot] at key
       exact key.mp h₂

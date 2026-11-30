@@ -288,10 +288,10 @@ theorem datum_of_here [Fact (StageSys.IsMCS T)] (hex : RootWitnessed S T)
       (Proof.here_beta hT x ⟨X, hx⟩ t bd (Term.unit) (Proof.lookup List.mem_cons_self))⟩
   obtain ⟨i', hi, c, hc, hmem⟩ := hex hex'
   have e : WFF.mono ((S.le hi).insert (.bnd 0) X)
-      (WFF.here hT (Term.mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := S.ctx i)).root X)
+      (WFF.here hT (Term.mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := S.ctx i)).rf X)
           (Term.eta x (.VTypeDia X) hx))
         (Term.eta (.root (.bnd 0)) X (Ctx.ref_insert_root _ (.bnd 0) X)) : WFF σ _ 1) =
-      WFF.here hT (Term.mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := S.ctx i')).root X)
+      WFF.here hT (Term.mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := S.ctx i')).rf X)
           (Term.eta x (.VTypeDia X) ((S.le hi).ref hx)))
         (Term.eta (.root (.bnd 0)) X (Ctx.ref_insert_root _ (.bnd 0) X)) := by
     change WFF.here hT (Term.mono _ (Term.mono _ (Term.eta x (.VTypeDia X) hx)))
@@ -388,8 +388,8 @@ theorem pair [ModalSys.NoOpt]
   have hr := Ctx.NoSlots.slots (Γ := S.ctx i)
   refine trans (s' := Term.pair s₁' s₂) (of_sig ?_ ?_ (h₁.subst_slot (Term.pair
       (Term.eta (.root (.bnd 0)) A (Ctx.ref_insert_root _ (.bnd 0) A))
-      (Term.mono (Ctx.le_insert hr.root A) s₂))))
-    (of_sig ?_ ?_ (h₂.subst_slot (Term.pair (Term.mono (Ctx.le_insert hr.root B) s₁')
+      (Term.mono (Ctx.le_insert hr.rf A) s₂))))
+    (of_sig ?_ ?_ (h₂.subst_slot (Term.pair (Term.mono (Ctx.le_insert hr.rf B) s₁')
       (Term.eta (.root (.bnd 0)) B (Ctx.ref_insert_root _ (.bnd 0) B)))))
   · exact sig_pair (Term.subst_eta_tm _ _ _ A _ _ s₁ (Subst.at_single_root _ _))
       (Term.subst_single_mono_sig s₁ s₂)

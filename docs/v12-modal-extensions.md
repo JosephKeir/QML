@@ -25129,3 +25129,59 @@ GK/GKN, 5's loop, the B flattening, three frames, the three inclusions) and the 
     outer context's `◇`-addresses, undeclared in the view; root witnesses are not visible), so
     what is needed is the invariant "no witness is a declared `◇`-address", which presented
     contexts should satisfy by induction on the presentation.  Not yet checked in Lean.
+
+**3. Where a real `UpFreshI` instance comes from** *(2026-11-30, against the code; user: "go back to
+4-0")*.
+* *Counts:* `UpFreshI.off` is used by 1 274 declarations, `HomeSlotsI.off` by 1 358 (1 630 in
+  all).  Inside `WFF.subst` itself the `∀`/`∃`/`retS`/`link` cases (target `Δ.insert (.bnd d')`)
+  and the `◇⁰` case (target `Δ.optIn (ι y)`) already fall back on the off-instance: there are
+  lemmas for `boxIn`, `diaIn` (without 4), `up` and `upFrom`, none for `insert` or `optIn`.
+* *The proof is data-irrelevant but needed:* the `⇑` case passes it to `Subst.coh_retS_box` (the
+  coherence `Term.subst` asks for), so it cannot be decided away (that is (B), rejected).
+* *Not structural as `Ctx` stands:* contexts are functions, and `UpFresh` holds only without 4
+  (`UpFresh.boxIn` asks `Four = false`), so it cannot be a field of the `ModalSys`-free `Ctx`.
+* *Rules over an arbitrary `Γ` carry only `[Γ.NoSlots]`*, so the instance has to come out of what
+  `NoSlots`/`SlotsFrom` say.  The obstacles: `(Γ.insert (.free u) T).NoSlots` holds for every `u`
+  (298 uses of `insertFree`), and `Γ.insert r T` keeps `r.box…` and witnesses at `r`, so a
+  non-fresh insert can break up-freshness and "no witness is a declared `◇`-address"; likewise
+  `instAddWit` and `optIn` at an arbitrary `y`.
+* *Options:* (C+) `Ctx.insert` hides every non-root address and witness at `r` (generalising its
+  hiding of identity contents, `at_coh`), so every insert keeps both invariants; then `SlotsFrom`
+  carries, gated by `upOn ∧ ¬Four`, the home condition and up-freshness with the witness
+  invariant, and `HomeSlotsI`/`UpFreshI` are deleted (their 2 632 uses disappear; the cost moves
+  into `SlotsFrom`'s constructions and `insert`'s lemmas).  (H) Keep the classes as assumptions on
+  the rules: the same freshness problem at free inserts, plus about 1 300 signatures.  (R) Do the
+  layer redesign before opening the gate: items become derived names and homes layers (§12.71), so
+  both conditions hold by construction and neither class survives.
+* Both (C+) and (H) are flat-design repairs the redesign discards, as (L1) accepted (§12.74 7).
+* *Classical choice does not open a cheaper route* (user, 2026-11-30, allows documented choice in
+  parts slated for discard).  Deciding `Γ.HomeSlots d ∧ Δ.HomeSlots d' ∧ Δ.UpFreshH` classically
+  in `WFF.subst`'s `⇑` case, with junk `.bot` otherwise (like the T/4 and absent-home branches),
+  would drop the two classes from the definition, but not from soundness: `all_elim` concludes
+  `WFF.instantiate … φ` over any `Γ` with `[Γ.NoSlots]`, and with `φ = ⇑ψ` a junk branch makes it
+  conclude `⊥`.  So the conditions must *hold* at every context a rule uses, which is the
+  invariant (C+) or (R) supplies; deciding them only moves the hypothesis from the definition to
+  `sat_substG`, `Proof.subst` and the rules, i.e. (H).  The exception stays available for (C+)'s
+  own pieces if one of them turns out to need a decision.
+
+**4. (C+) step 1: `Ctx.insert` hides its root** *(2026-11-30; user: "ok, start on C+")*.
+* `Γ.insert r T` now hides every other address and every witness with root `r` (before: only the
+  identity contents below `r` reached without a level step, `VarSymb.atBelow`).  `Ctx.at_coh`
+  becomes immediate (`VarSymb.refAll_congr_rt`, moved up from `FlatCtx`).
+* *Cost found on the way:* `Ctx.le_insert` needs the whole root fresh (`Ctx.RootFresh r`), not
+  just `Γ (.root r) = none`: a `□` view declares `r.box` with `r` itself undeclared, and the new
+  insert hides it.  So `le_insert`, `insert_ne_of_fresh`, `Subst.under`/`toFree`/`rename`/
+  `renameTm` and every lemma passing their hypothesis on take `RootFresh` (`SlotsFrom.rf`,
+  `RootFresh.rf` read alike at call sites; about 2 100 sites changed by script).  `insert`'s
+  witnesses are no longer definitionally `Γ`'s: `Ctx.insert_wit_some`, `insert_wit_rt`,
+  `insert_wit_ne`, `insert_wit_of_fresh`; `Env.extend`'s witnesses go through them
+  (`Env.extend_witAgree`), and lemmas that read a declaration list's witnesses as the base's
+  (`Ctx.inserts_wit`, `Ctx.insertSlots_wit`, `Tree.ctxAt_wit`) take the freshness they always had
+  (`Tree.view_fresh` for GKN's births).  `WFF.optName` takes `[Γ.NoSlots]`, as `optNameT` did.
+* *The rest of the fallout,* all of one kind (a declaration list or an extended environment read
+  as its base needs the freshness it was built with): `Ctx.stage_step`/`stage_wit` take the stage
+  freshness every world language has (`L.ρ_inj`, `L.fresh`); `Env.Linked.extend` and
+  `Env.hup_extend` carry soundness's home hypothesis through a binder; `ShiftCorrW.transfer` asks
+  only that the new context's witnesses be old ones; `Ctx.RootFresh.of_le` moved to `Symbols`;
+  `nowit_at` looks through inserts.  No rule gained a side condition; `Proof.upNamed`'s
+  hypothesis is `RootFresh`, as the rule's own already was.  Strict build: see the commit.

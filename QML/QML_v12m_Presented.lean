@@ -224,7 +224,12 @@ def Views : CtxExpr → Prop
 theorem wit_noneH (hO : ModalSys.Opt = false) : ∀ e : CtxExpr,
     (∀ y, e.denote.wit y = none) ∧ Ctx.OnHomes (fun H => ∀ y, H.wit y = none) e.denote
   | .empty => ⟨fun _ => rfl, trivial⟩
-  | .insertFree e _ _ => ⟨(wit_noneH hO e).1,
+  | .insertFree e _ _ => ⟨fun y => by
+        change (Ctx.insert e.denote _ _).wit y = none
+        rw [Ctx.insert_wit]
+        split_ifs
+        · rfl
+        · exact (wit_noneH hO e).1 y,
       Ctx.OnHomes.of_home_eq (Γ := e.denote) rfl (wit_noneH hO e).2⟩
   | .boxIn e => ⟨fun _ => V12M.option_eq_none_of_ne_some fun _ h => (by
         have h' := (Ctx.boxIn_wit (Γ := e.denote).mp h).1

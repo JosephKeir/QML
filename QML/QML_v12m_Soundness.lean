@@ -110,13 +110,13 @@ theorem sat_bindPair {M : Model.{u, v} σ} {Γ : Ctx} {d : ℕ} {w : M.frame.W} 
     (envZ.ref (.step (.root (.free z)) .fst) (Ctx.ref_insert_fst _ _ A B))
   let E₁' := E₁.restrict (Ctx.insert_swap_le hne_z₁.symm A (.VTypeProd A B))
   let E₂ := (E₁'.restrict
-    (Ctx.le_insert (hzf.insert_ne hne_z₁.symm A).root (.VTypeProd A B))).extend
+    (Ctx.le_insert (hzf.insert_ne hne_z₁.symm A).rf (.VTypeProd A B))).extend
     (.free u₂) (E₁'.ref (.step (.root (.free z)) .snd) (Ctx.ref_insert_snd _ _ A B))
   have L₁ := Ctx.insert_swap_le (Γ := Γ) hne_z₁.symm A (.VTypeProd A B)
-  have L₂ := Ctx.le_insert (hzf.insert_ne hne_z₁.symm A).root (.VTypeProd A B)
+  have L₂ := Ctx.le_insert (hzf.insert_ne hne_z₁.symm A).rf (.VTypeProd A B)
   have hop₁ : E₁'.OpenedT :=
-    ((hop.restrict (Ctx.Le.refl _)).extend (hu₁.insert_ne hne_z₁ _).root _).restrict _
-  refine ⟨E₂, (hop₁.restrict _).extend (hu₂.insert_ne hne₁₂ A).root _,
+    ((hop.restrict (Ctx.Le.refl _)).extend (hu₁.insert_ne hne_z₁ _).rf _).restrict _
+  refine ⟨E₂, (hop₁.restrict _).extend (hu₂.insert_ne hne₁₂ A).rf _,
     fun hU h => Model.stackOT_restrict _ _ (Model.stackOT_restrict _ _
       (Model.stackOT_restrict _ _ h)),
     fun _ h => Env.linked_extend (E₁'.restrict L₂) (.free u₂) _
@@ -128,7 +128,7 @@ theorem sat_bindPair {M : Model.{u, v} σ} {Γ : Ctx} {d : ℕ} {w : M.frame.W} 
       ((hs.insertFree z _).insertFree u₁ A) (hs.insertFree z _) _ fun _ _ => hop).trans
     ((sat_mono (env := E₁') (Env.agree_restrict _ E₁) _ fun _ _ _ _ => rfl).trans
       (sat_renameRoot E₁' (hnp.insert _ A) (.free u₂) (hu₂.insert_ne hne₁₂ A)
-        (Ctx.le_insert (hzf.insert_ne hne_z₁.symm A).root _) (.step (.root (.free z)) .snd)
+        (Ctx.le_insert (hzf.insert_ne hne_z₁.symm A).rf _) (.step (.root (.free z)) .snd)
         (Ctx.ref_insert_snd _ _ A B) ((hs.insertFree u₁ A).insertFree u₂ B)
         ((hs.insertFree u₁ A).insertFree z _) φ fun _ _ => hop₁))
 
@@ -141,7 +141,7 @@ theorem sat_realHyp_extend {M : Model.{u, v} σ} (hM : M.IndInvariant) (hT : Mod
     (t : Term σ Γ A a) (hm : M.frame.reflAcc hT w ∈ (M.posEval p).1)
     (hc : M.Ind ((M.posEval p).2 ⟨M.frame.reflAcc hT w, hm⟩) (interp env t)) :
     M.sat (env.extend r p) (WFF.realHyp hT (.root r) (Ctx.ref_insert_root Γ r (.VTypeDia A))
-      (Term.weaken hr.root (.VTypeDia A) t)) := by
+      (Term.weaken hr.rf (.VTypeDia A) t)) := by
   by_cases hO : ModalSys.Opt = true
   · rw [WFF.realHyp_opt hT hO]
     have hslot : (env.extend r p).ref (.root r) (Ctx.ref_insert_root Γ r (.VTypeDia A)) = p :=
@@ -154,7 +154,7 @@ theorem sat_realHyp_extend {M : Model.{u, v} σ} (hM : M.IndInvariant) (hT : Mod
       exact hm
     refine ⟨A, hw, hd, ?_⟩
     rw [sat_eqH hO, interp_eta,
-      interp_mono (Env.agree_optPushT _ (hop.extend hr.root p) hw hd)]
+      interp_mono (Env.agree_optPushT _ (hop.extend hr.rf p) hw hd)]
     have key : ∀ (q : M.frame.Dom (.VTypeDia A) w) (_ : q = p)
         (h : M.frame.reflAcc hT w ∈ (M.posEval q).1),
         (M.posEval q).2 ⟨M.frame.reflAcc hT w, h⟩ =
@@ -163,7 +163,7 @@ theorem sat_realHyp_extend {M : Model.{u, v} σ} (hM : M.IndInvariant) (hT : Mod
       subst hq
       rfl
     refine Eq.trans ?_ ((hM.eq_of_opt hO _ _ hc).trans
-      (interp_mono (Env.agree_extend env hr.root p) t).symm)
+      (interp_mono (Env.agree_extend env hr.rf p) t).symm)
     change (if hv : VarSymb.step (.root r) .at = .step (.root r) .at then _ else _) = _
     rw [dif_pos rfl]
     exact key _ hslot hd
@@ -178,13 +178,13 @@ theorem sat_necHyp_extend {M : Model.{u, v} σ} (hT : ModalSys.T = true)
     (hn : M.necEval n (M.frame.reflAcc hT w) = interp env t) :
     M.sat (env.extend (T := .VTypeBox A) r n)
       (WFF.necHyp hT hO (.root r) (Ctx.ref_insert_root Γ r (.VTypeBox A))
-        (Term.weaken hr.root (.VTypeBox A) t)) := by
+        (Term.weaken hr.rf (.VTypeBox A) t)) := by
   have hslot : (env.extend (T := .VTypeBox A) r n).ref (.root r)
       (Ctx.ref_insert_root Γ r (.VTypeBox A)) = n :=
     Env.extend_root (T := .VTypeBox A) env r n (Ctx.ref_insert_root Γ r (.VTypeBox A))
   rw [WFF.necHyp, sat_eqH hO, interp_eta,
     Env.ref_here _ hT (Ctx.ref_insert_root Γ r (.VTypeBox A)), hslot]
-  exact hn.trans (interp_mono (Env.agree_extend (T := .VTypeBox A) env hr.root n) t).symm
+  exact hn.trans (interp_mono (Env.agree_extend (T := .VTypeBox A) env hr.rf n) t).symm
 
 /-- A closed formula's truth depends only on the world. -/
 theorem sat_closed {M : Model.{u, v} σ} {Γ Γ' : Ctx} {w : M.frame.W} (env : M.Env Γ w)
@@ -243,7 +243,7 @@ theorem sat_liftRead {M : Model.{u, v} σ} (hF : ModalSys.Four = true) {T : VarT
       w m) (O.acc env i) = o)
     (ho : M.sat ((O.push env i).extend (.bnd 0) o) φ) :
     M.sat (env.extend (.free c) m) (WFF.liftRead hF hl O hc φ) := by
-  have hag := Env.agree_extend env hc.root m
+  have hag := Env.agree_extend env hc.rf m
   cases O with
   | nec =>
       refine (OutLeg.sat_dia _ .nec _).mpr ⟨i, ?_⟩
@@ -261,7 +261,7 @@ theorem sat_liftRead {M : Model.{u, v} σ} (hF : ModalSys.Four = true) {T : VarT
         fun _ => Env.extend_witAgree (Env.boxPush_witAgree hag i) _ o).mpr ho
   | pos y hy =>
       have href := Env.ref_agree hag y hy.choose_spec
-      have hle := Ctx.le_insert hc.root T
+      have hle := Ctx.le_insert hc.rf T
       refine ⟨_, hle.ref hy.choose_spec, ⟨i.1, by rw [← href]; exact i.2⟩, M.frame.someBack _, ?_⟩
       rw [sat_instantiate _ (Ctx.noProjLast_diaIn _ _) _ _ _ fun _ _ => Env.openedT_diaPush _ _ _ _,
         interp_eta]
@@ -358,11 +358,11 @@ theorem soundness_up {Γ : Ctx} {Δ : List (WFF σ Γ 0)} {φ : WFF σ Γ 0} (p 
         tauto))
   | @weak_ctx Γ Δ φ u T hu p ih =>
       intro M hM w env hfin hnp hop hup hΔ
-      exact (sat_weaken_restrict hu.root env φ).mpr
-        (ih M hM (env.restrict _) (fun h => (hfin h).mono (Ctx.le_insert hu.root T))
-            (hnp.of_insert hu.root)
-          (hop.restrict _) (Env.hup_restrict (Ctx.le_insert hu.root T) rfl rfl env hup) (fun ψ hψ =>
-          (sat_weaken_restrict hu.root env ψ).mp (hΔ _ (List.mem_map.mpr ⟨ψ, hψ, rfl⟩))))
+      exact (sat_weaken_restrict hu.rf env φ).mpr
+        (ih M hM (env.restrict _) (fun h => (hfin h).mono (Ctx.le_insert hu.rf T))
+            (hnp.of_insert hu.rf)
+          (hop.restrict _) (Env.hup_restrict (Ctx.le_insert hu.rf T) rfl rfl env hup) (fun ψ hψ =>
+          (sat_weaken_restrict hu.rf env ψ).mp (hΔ _ (List.mem_map.mpr ⟨ψ, hψ, rfl⟩))))
   | @and_intro Γ Δ φ ψ p q ihp ihq =>
       intro M hM w env hfin hnp hop hup hΔ
       exact ⟨ihp M hM env hfin hnp hop hup hΔ, ihq M hM env hfin hnp hop hup hΔ⟩
@@ -403,9 +403,9 @@ theorem soundness_up {Γ : Ctx} {Δ : List (WFF σ Γ 0)} {φ : WFF σ Γ 0} (p 
       intro M hM w env hfin hnp hop hup hΔ o
       exact (sat_bindFree env hnp u hu Ctx.NoSlots.slots T o φ fun _ _ => hop).mpr
         (ih M hM (env.extend (.free u) o) (fun h => (hfin h).insert hu T) (hnp.insert _ T)
-          (hop.extend hu.root o) hup (fun ψ hψ => by
+          (hop.extend hu.rf o) (Env.hup_extend hup _ _) (fun ψ hψ => by
           obtain ⟨χ, hχ, rfl⟩ := List.mem_map.mp hψ
-          exact (sat_weaken env hu.root o χ).mpr (hΔ χ hχ)))
+          exact (sat_weaken env hu.rf o χ).mpr (hΔ χ hχ)))
   | @all_elim Γ _ Δ T φ a t p ih =>
       intro M hM w env hfin hnp hop hup hΔ
       exact (sat_instantiate env hnp Ctx.NoSlots.slots t φ fun _ _ => hop).mpr
@@ -419,11 +419,11 @@ theorem soundness_up {Γ : Ctx} {Δ : List (WFF σ Γ 0)} {φ : WFF σ Γ 0} (p 
       intro M hM w env hfin hnp hop hup hΔ
       obtain ⟨o, ho⟩ := ihp M hM env hfin hnp hop hup hΔ
       have h₁ := (sat_bindFree env hnp u hu Ctx.NoSlots.slots T o φ fun _ _ => hop).mp ho
-      exact (sat_weaken env hu.root o ψ).mp
+      exact (sat_weaken env hu.rf o ψ).mp
         (ihq M hM (env.extend (.free u) o) (fun h => (hfin h).insert hu T) (hnp.insert _ T)
-          (hop.extend hu.root o) hup (hyps_cons h₁ (fun χ hχ => by
+          (hop.extend hu.rf o) (Env.hup_extend hup _ _) (hyps_cons h₁ (fun χ hχ => by
           obtain ⟨χ', hχ', rfl⟩ := List.mem_map.mp hχ
-          exact (sat_weaken env hu.root o χ').mpr (hΔ χ' hχ'))))
+          exact (sat_weaken env hu.rf o χ').mpr (hΔ χ' hχ'))))
   | @eq_intro Γ Δ t =>
       intro M hM w env _ _ _ _ _
       exact rfl
@@ -436,10 +436,10 @@ theorem soundness_up {Γ : Ctx} {Δ : List (WFF σ Γ 0)} {φ : WFF σ Γ 0} (p 
         (ihq M hM env hfin hnp hop hup hΔ)
   | @pair_elim Γ _ A B u₁ u₂ z hu hz₁ hu₁ hu₂ hzf Δ φ p ih =>
       intro M hM w env hfin hnp hop hup hΔ
-      have hnpΓ := hnp.of_insert hzf.root
+      have hnpΓ := hnp.of_insert hzf.rf
       obtain ⟨E, hEo, hEs, hEl, hE⟩ :=
         sat_bindPair hnpΓ u₁ u₂ z hu hz₁ hu₁ hu₂ hzf Ctx.NoSlots.slots A B env hop
-      have hfinΓ := fun h => (hfin h).mono (Ctx.le_insert hzf.root _)
+      have hfinΓ := fun h => (hfin h).mono (Ctx.le_insert hzf.rf _)
       exact (hE φ).mpr (ih M hM E (fun h => ((hfinΓ h).insert hu₁ A).insert
         (hu₂.insert_ne (fun h => hu (Root.free.inj h)) A) B) ((hnpΓ.insert _ A).insert _ B) hEo
         (fun hU => ⟨(hup hU).1, hEs hU (hup hU).2.1, hEl hU (hup hU).2.2⟩)
@@ -624,7 +624,7 @@ theorem soundness_up {Γ : Ctx} {Δ : List (WFF σ Γ 0)} {φ : WFF σ Γ 0} (p 
       refine (sat_bindFree (env.boxPush b cb) hnpb u hu _ D.ty _ φ).mpr ?_
       exact ih M hM _ (fun h => (hfin h).boxIn.insert hu D.ty) (hnpb.insert _ D.ty)
         (fun _ _ _ hv => by cases Ctx.insert_ne_some hv (fun he => by cases he))
-        (Env.hup_boxPush env hnp hop hup b)
+        (Env.hup_extend (Env.hup_boxPush env hnp hop hup b) _ _)
         (fun ψ hψ => (sat_bindFree (env.boxPush b cb) hnpb u hu _ D.ty _ ψ).mp
           (hΔ _ (List.mem_map.mpr ⟨ψ, hψ, rfl⟩) b cb))
   | @linkx_K Γ _ hV hN y hy D a t u hu Δ₁ Δ₂ φ ψ p ih =>
@@ -634,8 +634,8 @@ theorem soundness_up {Γ : Ctx} {Δ : List (WFF σ Γ 0)} {φ : WFF σ Γ 0} (p 
       have hnpb := Ctx.noProjLast_boxIn Γ
       refine ⟨Y, hr, b, cb, (sat_bindFree _ hnpd u hu _ D.ty _ φ).mpr
         (ih M hM _ (fun h => ((hfin h).diaIn y).insert hu D.ty) (hnpd.insert _ D.ty)
-          ((Env.openedT_diaPush env y hr b).extend hu.root _)
-          (Env.hup_diaPush env hnp hop hup y hr b)
+          ((Env.openedT_diaPush env y hr b).extend hu.rf _)
+          (Env.hup_extend (Env.hup_diaPush env hnp hop hup y hr b) _ _)
           (hyps_cons ((sat_bindFree _ hnpd u hu _ D.ty _ ψ).mp hψ) (fun χ hχ => ?_)))⟩
       rcases List.mem_append.mp hχ with h₂ | h₁
       · have hb := hΔ _
@@ -670,24 +670,24 @@ theorem soundness_up {Γ : Ctx} {Δ : List (WFF σ Γ 0)} {φ : WFF σ Γ 0} (p 
       intro M hM w env hfin hnp hop hup hΔ
       obtain ⟨i, o, ho⟩ := (OutLeg.sat_dia env O _).mp (ihp M hM env hfin hnp hop hup hΔ)
       obtain ⟨m, hm⟩ := M.keepLift hF hl (O.acc env i) o
-      refine (sat_weaken env hc.root m ψ).mp
+      refine (sat_weaken env hc.rf m ψ).mp
         (ihq M hM (env.extend (.free c) m) (fun h => (hfin h).insert hc _) (hnp.insert _ _)
-          (hop.extend hc.root _) hup ?_)
+          (hop.extend hc.rf _) (Env.hup_extend hup _ _) ?_)
       intro χ hχ
       rcases List.mem_cons.mp hχ with h₁ | h₂
       · subst h₁
         exact sat_liftRead hF (VarType.liftable_of_R hl) env hc O φ i m hm ho
       · obtain ⟨χ', hχ', rfl⟩ := List.mem_map.mp h₂
-        exact (sat_weaken env hc.root m χ').mpr (hΔ χ' hχ')
+        exact (sat_weaken env hc.rf m χ').mpr (hΔ χ' hχ')
   | @T_dia Γ _ hT hS A a t c hc Δ φ p ih =>
       -- Interpret the eigenvariable as some possible object realised here — `posRet_exists` says
       -- there is one, and that *is* the hypothesis the subproof gets.
       intro M hM w env hfin hnp hop hup hΔ
       obtain ⟨q, hmem, hcont⟩ := M.posRet_exists hT hS (interp env t)
-      refine (sat_weaken (T := .VTypeDia A) env hc.root q φ).mp
+      refine (sat_weaken (T := .VTypeDia A) env hc.rf q φ).mp
         (ih M hM (env.extend (T := .VTypeDia A) (.free c) q) (fun h => (hfin h).insert hc _)
             (hnp.insert _ _)
-          (hop.extend hc.root _) hup ?_)
+          (hop.extend hc.rf _) (Env.hup_extend hup _ _) ?_)
       intro χ hχ
       rcases List.mem_cons.mp hχ with h₁ | h₂
       · -- The `Here` hypothesis: the witness is realised here, by `t`.
@@ -695,22 +695,22 @@ theorem soundness_up {Γ : Ctx} {Δ : List (WFF σ Γ 0)} {φ : WFF σ Γ 0} (p 
         exact sat_realHyp_extend hM hT env hop (.free c) hc q t hmem hcont
       · -- An old hypothesis, merely weakened by the eigenvariable.
         obtain ⟨χ', hχ', rfl⟩ := List.mem_map.mp h₂
-        exact (sat_weaken (T := .VTypeDia A) env hc.root q χ').mpr (hΔ χ' hχ')
+        exact (sat_weaken (T := .VTypeDia A) env hc.rf q χ').mpr (hΔ χ' hχ')
   | @T_nec Γ _ hT hS hO A a t c hc Δ φ p ih =>
       -- Interpret the eigenvariable as a necessary object whose value here is `t`'s:
       -- `necRet_exists` says there is one.
       intro M hM w env hfin hnp hop hup hΔ
       obtain ⟨n, hn⟩ := M.necRet_exists hT hS hO (interp env t)
-      refine (sat_weaken (T := .VTypeBox A) env hc.root n φ).mp
+      refine (sat_weaken (T := .VTypeBox A) env hc.rf n φ).mp
         (ih M hM (env.extend (T := .VTypeBox A) (.free c) n) (fun h => (hfin h).insert hc _)
             (hnp.insert _ _)
-          (hop.extend hc.root _) hup ?_)
+          (hop.extend hc.rf _) (Env.hup_extend hup _ _) ?_)
       intro χ hχ
       rcases List.mem_cons.mp hχ with h₁ | h₂
       · subst h₁
         exact sat_necHyp_extend hT hO env (.free c) hc n t hn
       · obtain ⟨χ', hχ', rfl⟩ := List.mem_map.mp h₂
-        exact (sat_weaken (T := .VTypeBox A) env hc.root n χ').mpr (hΔ χ' hχ')
+        exact (sat_weaken (T := .VTypeBox A) env hc.rf n χ').mpr (hΔ χ' hχ')
   | @here_elim Γ _ Δ hT hO x hx A a t a₁ bd ψ ph pb ihh ihb =>
       intro M hM w env hfin hnp hop hup hΔ
       exact sat_here_elim hT env hnp (hfin (by up_on_off)) hM hop hx t bd ψ
@@ -786,13 +786,13 @@ theorem soundness_up {Γ : Ctx} {Δ : List (WFF σ Γ 0)} {φ : WFF σ Γ 0} (p 
           (ihne M hM env hfin hnp hop hup hΔ) fun o hr => ?_
       refine ih M hM (env.extend (T := A) (.free c) o) (fun h => (hfin h).insert hc _)
           (hnp.insert _ _)
-        (hop.extend hc.root _) hup ?_
+        (hop.extend hc.rf _) (Env.hup_extend hup _ _) ?_
       intro χ hχ
       rcases List.mem_cons.mp hχ with h₁ | h₂
       · subst h₁
         exact hr
       · obtain ⟨χ', hχ', rfl⟩ := List.mem_map.mp h₂
-        exact (sat_weaken (T := A) env hc.root o χ').mpr (hΔ χ' hχ')
+        exact (sat_weaken (T := A) env hc.rf o χ').mpr (hΔ χ' hχ')
   | @B_strong Γ _ hS A a t c hc Δ φ pne p ihne ih =>
       -- Interpret the eigenvariable as a carrier that comes back as `t` — `backRet_exists` says
       -- there is one wherever there is a way out, and that *is* the hypothesis the subproof gets.
@@ -800,16 +800,16 @@ theorem soundness_up {Γ : Ctx} {Δ : List (WFF σ Γ 0)} {φ : WFF σ Γ 0} (p 
       obtain ⟨i, _⟩ := (OutLeg.sat_dia env .nec _).mp (ihne M hM env hfin hnp hop hup hΔ)
       obtain ⟨c₀, hc₀⟩ := M.backRet_exists hS ⟨i⟩ (interp env t)
       let q : M.frame.Dom (.VTypeBox (.VTypeBox A)) w := c₀
-      refine (sat_weaken (T := .VTypeBox (.VTypeBox A)) env hc.root q φ).mp
+      refine (sat_weaken (T := .VTypeBox (.VTypeBox A)) env hc.rf q φ).mp
         (ih M hM (env.extend (T := .VTypeBox (.VTypeBox A)) (.free c) q) (fun h =>
             (hfin h).insert hc _)
-          (hnp.insert _ _) (hop.extend hc.root _) hup ?_)
+          (hnp.insert _ _) (hop.extend hc.rf _) (Env.hup_extend hup _ _) ?_)
       intro χ hχ
       rcases List.mem_cons.mp hχ with h₁ | h₂
       · subst h₁
         exact (sat_back_eta_extend hS env (.free c) hc q t).mpr hc₀
       · obtain ⟨χ', hχ', rfl⟩ := List.mem_map.mp h₂
-        exact (sat_weaken (T := .VTypeBox (.VTypeBox A)) env hc.root q χ').mpr (hΔ χ' hχ')
+        exact (sat_weaken (T := .VTypeBox (.VTypeBox A)) env hc.rf q χ').mpr (hΔ χ' hχ')
   | @ret_new Γ _ hS hB O A Φ c hc Δ φ pd p ihd ih =>
       -- Some arrow of the leg reaches an object with `Φ`; weak B brings it home as some value,
       -- which interprets the eigenvariable.
@@ -817,46 +817,46 @@ theorem soundness_up {Γ : Ctx} {Δ : List (WFF σ Γ 0)} {φ : WFF σ Γ 0} (p 
       obtain ⟨i, e, hΦ⟩ := (OutLeg.sat_dia env O _).mp (ihd M hM env hfin hnp hop hup hΔ)
       obtain ⟨r⟩ := M.frame.symm hB (O.acc env i).2.down
       set o := M.necEval (e : M.frame.Nec A (O.acc env i).1) ⟨w, ⟨r⟩⟩
-      refine (sat_weaken (T := A) env hc.root o φ).mp
+      refine (sat_weaken (T := A) env hc.rf o φ).mp
         (ih M hM (env.extend (T := A) (.free c) o) (fun h => (hfin h).insert hc _) (hnp.insert _ _)
-          (hop.extend hc.root _) hup ?_)
+          (hop.extend hc.rf _) (Env.hup_extend hup _ _) ?_)
       intro χ hχ
       rcases List.mem_cons.mp hχ with h₁ | h₂
       · subst h₁
         exact sat_ret_fresh env hS O Φ c hc o i e hΦ r (M.Ind_refl _)
       · obtain ⟨χ', hχ', rfl⟩ := List.mem_map.mp h₂
-        exact (sat_weaken (T := A) env hc.root o χ').mpr (hΔ χ' hχ')
+        exact (sat_weaken (T := A) env hc.rf o χ').mpr (hΔ χ' hχ')
   | @ret_extS Γ _ hS O S B a t Φ c hc Δ φ pr p ihr ih =>
       -- The companion's value along the same way home interprets the eigenvariable.
       intro M hM w env hfin hnp hop hup hΔ
       obtain ⟨i, d, ⟨b, hΦ⟩, r, hr⟩ :=
         (OutLeg.sat_retS hS env O S t _).mp (ihr M hM env hfin hnp hop hup hΔ)
-      refine (sat_weaken (T := B) env hc.root
+      refine (sat_weaken (T := B) env hc.rf
         (M.necEval (b : M.frame.Nec B (O.acc env i).1) ⟨w, ⟨r⟩⟩)
         φ).mp (ih M hM (env.extend (T := B) (.free c) _) (fun h => (hfin h).insert hc _)
             (hnp.insert _ _)
-          (hop.extend hc.root _) hup ?_)
+          (hop.extend hc.rf _) (Env.hup_extend hup _ _) ?_)
       intro χ hχ
       rcases List.mem_cons.mp hχ with h₁ | h₂
       · subst h₁
         exact sat_ret_extS env hnp hS O t Φ c hc i d b hΦ r hr
       · obtain ⟨χ', hχ', rfl⟩ := List.mem_map.mp h₂
-        exact (sat_weaken (T := B) env hc.root _ χ').mpr (hΔ χ' hχ')
+        exact (sat_weaken (T := B) env hc.rf _ χ').mpr (hΔ χ' hχ')
   | @ret_compS Γ _ hS O S A cs h p h' a t Φ c hc Δ φ pr pf ihr ih =>
       -- The companion's reading along the same way home interprets the eigenvariable.
       intro M hM w env hfin hnp hop hup hΔ
       obtain ⟨i, d, hΦ, r, hr⟩ :=
         (OutLeg.sat_retS hS env O _ t _).mp (ihr M hM env hfin hnp hop hup hΔ)
       obtain ⟨o, ho⟩ := sat_ret_compS env hnp hS O S p h' t Φ c hc i d hΦ r hr
-      refine (sat_weaken env hc.root o φ).mp
+      refine (sat_weaken env hc.rf o φ).mp
         (ih M hM (env.extend (.free c) o) (fun h => (hfin h).insert hc _) (hnp.insert _ _)
-          (hop.extend hc.root _) hup ?_)
+          (hop.extend hc.rf _) (Env.hup_extend hup _ _) ?_)
       intro χ hχ
       rcases List.mem_cons.mp hχ with h₁ | h₂
       · subst h₁
         exact ho
       · obtain ⟨χ', hχ', rfl⟩ := List.mem_map.mp h₂
-        exact (sat_weaken env hc.root _ χ').mpr (hΔ χ' hχ')
+        exact (sat_weaken env hc.rf _ χ').mpr (hΔ χ' hχ')
   | @ret_map Γ _ Δ hS O S T F a y Φ p ih =>
       intro M hM w env hfin hnp hop hup hΔ
       exact sat_ret_map env hnp hM.toIndCongr hS O F y Φ (ih M hM env hfin hnp hop hup hΔ)
@@ -964,12 +964,12 @@ theorem soundness_up {Γ : Ctx} {Δ : List (WFF σ Γ 0)} {φ : WFF σ Γ 0} (p 
         (ih M hM env hfin hnp hop hup hΔ)
   | @up_name Γ _ Δ hU u hu A a b ψ χ p q ihp ihq =>
       intro M hM w env hfin hnp hop hup hΔ
-      obtain ⟨o, ho⟩ := sat_up_name hU env hu.root b ψ (ihp M hM env hfin hnp hop hup hΔ)
-      exact (sat_weaken env hu.root o χ).mp
+      obtain ⟨o, ho⟩ := sat_up_name hU env hu.rf b ψ (ihp M hM env hfin hnp hop hup hΔ)
+      exact (sat_weaken env hu.rf o χ).mp
         (ihq M hM (env.extend (.free u) o) (fun h => (hfin h).insert hu A) (hnp.insert _ A)
-          (hop.extend hu.root o) hup (hyps_cons ho (fun χ' hχ' => by
+          (hop.extend hu.rf o) (Env.hup_extend hup _ _) (hyps_cons ho (fun χ' hχ' => by
           obtain ⟨χ'', hχ'', rfl⟩ := List.mem_map.mp hχ'
-          exact (sat_weaken env hu.root o χ'').mpr (hΔ χ'' hχ''))))
+          exact (sat_weaken env hu.rf o χ'').mpr (hΔ χ'' hχ''))))
   | @up_nameW Γ _ Δ hU u hu X Y q hq hb a c ψ χ p r ihp ihr =>
       intro M hM w env hfin hnp hop hup hΔ
       obtain ⟨P, hP⟩ := sat_up_nameW hU env hu q hq c ψ (ihp M hM env hfin hnp hop hup hΔ)

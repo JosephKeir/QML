@@ -150,7 +150,7 @@ theorem ctxOf_root : ∀ (l : List VarType) (r : ℕ), ctxOf l (.root (.free r))
   | A :: l, r => by
       rw [ctxOf_cons]
       simp only [Ctx.insert, VarSymb.root.injEq, Root.free.injEq, List.reverse_cons,
-        VarSymb.atBelow_root, Bool.false_eq_true, ↓reduceIte]
+        VarSymb.rt]
       split_ifs with hr
       · subst hr
         rw [List.getElem?_append_right (Nat.le_of_eq List.length_reverse),
@@ -168,8 +168,8 @@ theorem ctxOf_root : ∀ (l : List VarType) (r : ℕ), ctxOf l (.root (.free r))
 theorem ctxOf_wit : ∀ (l : List VarType) (y : VarSymb), (ctxOf l).wit y = none
   | [], _ => rfl
   | A :: l, y => by
-      rw [ctxOf_cons]
-      exact ctxOf_wit l y
+      rw [ctxOf_cons, Ctx.insert_wit, ctxOf_wit l y]
+      exact ite_self none
 
 /-- An environment over a context of declarations has no witness to respect. -/
 macro_rules
@@ -208,7 +208,7 @@ theorem ctxOf_le_append : ∀ (l' l : List VarType), (ctxOf l).Le (ctxOf (l' ++ 
       refine (ctxOf_le_append l' l).trans ?_
       change (ctxOf (l' ++ l)).Le (ctxOf (A :: (l' ++ l)))
       rw [ctxOf_cons]
-      exact Ctx.le_insert (ctxOf_fresh le_rfl).root A
+      exact Ctx.le_insert (ctxOf_fresh le_rfl).rf A
 
 /-- The type of the `r`-th variable. -/
 def rootTy (l : List VarType) (r : ℕ) : VarType := l.reverse.getD r .VTypeOne
@@ -258,7 +258,7 @@ theorem ctxOfW_root : ∀ (l : List VarType) (r : ℕ),
       cases hw : W l.length
       · rw [ctxOfW_cons_var hw]
         simp only [Ctx.insert, VarSymb.root.injEq, Root.free.injEq, List.reverse_cons,
-          VarSymb.atBelow_root, Bool.false_eq_true, ↓reduceIte]
+          VarSymb.rt]
         split_ifs with hr
         · subst hr
           rw [hw, cond_false, List.getElem?_append_right (Nat.le_of_eq List.length_reverse),
@@ -302,7 +302,7 @@ theorem ctxOfW_wit_spec : ∀ {l : List VarType} {y : VarSymb} {X : VarType},
         rw [List.reverse_cons, List.getElem?_append_left (by rw [List.length_reverse]; exact hlt)]
       cases hw : W l.length
       · rw [ctxOfW_cons_var hw] at h
-        obtain ⟨hO, hk, r, rfl, hW, hr⟩ := ctxOfW_wit_spec (l := l) h
+        obtain ⟨hO, hk, r, rfl, hW, hr⟩ := ctxOfW_wit_spec (l := l) (Ctx.insert_wit_some h)
         have hlt : r < l.length := by
           by_contra hge
           rw [List.getElem?_eq_none (by rw [List.length_reverse]; omega)] at hr
@@ -363,7 +363,7 @@ theorem ctxOfW_le_append : ∀ (l' l : List VarType), (ctxOfW W l).Le (ctxOfW W 
       change (ctxOfW W (l' ++ l)).Le (ctxOfW W (A :: (l' ++ l)))
       cases hw : W (l' ++ l).length
       · rw [ctxOfW_cons_var hw]
-        exact Ctx.le_insert (ctxOfW_fresh le_rfl).root A
+        exact Ctx.le_insert (ctxOfW_fresh le_rfl).rf A
       · rw [ctxOfW_cons_wit hw]
         exact Ctx.le_addWit (ctxOfW_fresh le_rfl) A
 
@@ -762,7 +762,7 @@ theorem ctxOfE_le_append : ∀ (l' l : List Entry), (ctxOfE l).Le (ctxOfE (l' ++
   | e :: l', l => by
       refine (ctxOfE_le_append l' l).trans ?_
       cases e with
-      | decl A => exact Ctx.le_insert (ctxOfE_fresh le_rfl).root A
+      | decl A => exact Ctx.le_insert (ctxOfE_fresh le_rfl).rf A
       | wit X => exact Ctx.le_addWit (ctxOfE_fresh le_rfl) X
 
 theorem ctxOfE_le_of_suffix {l l' : List Entry} (h : l <:+ l') : (ctxOfE l).Le (ctxOfE l') := by

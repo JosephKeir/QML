@@ -62,7 +62,8 @@ theorem nameAt_domD {Γ : Ctx} [Γ.NoSlots] {x : VarSymb} {X : VarType}
 theorem readsNameD {Γ : Ctx} (hfree : Γ.NoTopDia) {x : VarSymb} {A : VarType}
     (hx : Γ.wit x = some A) {c : ℕ} (hc : Γ.RootFresh (.free c)) :
     Ctx.ReadsNamesD (nameAt x c) 0 (Γ.optIn x) (Γ.insert (.free c) A) := by
-  refine Ctx.ReadsNamesD.of_raw (fun v T hlp hv => ?_) (fun y X hy => hy) (fun _ y n hyn => ?_)
+  refine Ctx.ReadsNamesD.of_raw (fun v T hlp hv => ?_)
+    (fun y X hy => (Ctx.le_insert hc A).wit _ _ hy) (fun _ y n hyn => ?_)
   · by_cases hvx : v = .step x .dia
     · subst hvx
       rw [Ctx.optIn_content hx] at hv

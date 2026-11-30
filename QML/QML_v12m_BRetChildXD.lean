@@ -82,7 +82,7 @@ def retPullXD (hT : ModalSys.T = false) (σ : Signature) (l : List VarType) (A X
         ((pullCtxXD_ref_c V l A Xe).trans (congrArg some (bc_box_noT hT A)))))
   | .root (.free 1) => .ren (.step (.root (.free l.length)) .snd)
   | .root (.free (r + 2)) =>
-      if h : r < l.length then .tm (Term.mono (hV.trans (Ctx.le_insert hu.root _))
+      if h : r < l.length then .tm (Term.mono (hV.trans (Ctx.le_insert hu.rf _))
         (tup (.root (.free r)) (rootTy l r) (by
           rw [Ctx.ref_nonproj _ rfl]; exact ctxOf_root_lt h)))
       else if r = l.length then ex else .hide
@@ -104,7 +104,7 @@ variable (hT : ModalSys.T = false) (l : List VarType) (A Xe : VarType) {V : Ctx}
 
 theorem retPullXD_add {r : ℕ} (h : r < l.length) :
     retPullXD hT σ l A Xe hV hu ex (.root (.free (r + 2))) = .tm (Term.mono
-      (hV.trans (Ctx.le_insert hu.root _)) (tup (.root (.free r)) (rootTy l r) (by
+      (hV.trans (Ctx.le_insert hu.rf _)) (tup (.root (.free r)) (rootTy l r) (by
           rw [Ctx.ref_nonproj _ rfl]; exact ctxOf_root_lt h))) :=
   dif_pos h
 
@@ -155,7 +155,7 @@ theorem coh_retPullXD_of {kl : List VarType}
 theorem at_retPullXD_tup : ∀ {u : VarSymb} {U : VarType} (hu' : (ctxOf l).ref u = some U)
     (r : ℕ), u.rt = .free r →
       (retPullXD hT σ l A Xe hV hu ex).at ((VarSymb.root (.free (r + 2))).ext (encPath u.path)) =
-        .tm (Term.mono (hV.trans (Ctx.le_insert hu.root _)) (tup u U hu'))
+        .tm (Term.mono (hV.trans (Ctx.le_insert hu.rf _)) (tup u U hu'))
   | .root (.free r'), U, hu', r, hrt => by
       change Root.free r' = Root.free r at hrt
       cases hrt
@@ -185,7 +185,7 @@ theorem at_retPullXD_tup : ∀ {u : VarSymb} {U : VarType} (hu' : (ctxOf l).ref 
 theorem at_retPullXD_item {w : VarSymb} {T : VarType}
     (hw : (ctxOf l).ref w = some (.VTypeBox T)) :
     (retPullXD hT σ l A Xe hV hu ex).at (itemAt (imgRoot (· + 2) w.rt) w) =
-      .tm (Term.eta (.step w .box) T ((hV.trans (Ctx.le_insert hu.root _)).ref
+      .tm (Term.eta (.step w .box) T ((hV.trans (Ctx.le_insert hu.rf _)).ref
         (Ctx.ref_boxIn_of ModalSys.FourOff.keepOnly hw))) := by
   obtain ⟨r, hr, _, _⟩ := ref_rt hw
   rw [hr]
@@ -232,7 +232,7 @@ include hX in
 /-- The content root goes to `x.dia`. -/
 theorem okRef_diaXD :
     (SubE.ren (.step x .dia) : SubE σ (pullCtxXD ((ctxOf l).diaIn x) l A Xe)).OkRef X :=
-  (Ctx.le_insert (pullCtxX_fresh l x).root _).ref (Ctx.ref_diaIn_of hX)
+  (Ctx.le_insert (pullCtxX_fresh l x).rf _).ref (Ctx.ref_diaIn_of hX)
 
 include hX in
 theorem ok_retPullXDX :

@@ -284,17 +284,17 @@ theorem lretOutXDC (s : LW C.toFairChain) (i : ℕ) {x : VarSymb} {X : VarType}
     have hi := alias_interch hs₁ hMJ (Term.mono (ctxOf_le_of_suffix hl₁) t) hf₁
       (WFF.bodyRepl (Term.pair
         (Term.mono ((Ctx.empty_le _).insert (.bnd 0) _) (unarrHole (σ := σ) A).2)
-        (Term.mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := ctxOf (lat s J))).root _)
+        (Term.mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := ctxOf (lat s J))).rf _)
           (Term.mono eJ t₂))) (WFF.retxSlot hS x ⟨X, hxJ⟩ (.wit (bornShape A) Z) ΦJ))
     have ea := OutLeg.instantiate_compSlot hS (.pos x ⟨X, hxJ⟩) (.wit (bornShape A) Z) (Term.pair
         (Term.mono ((Ctx.empty_le _).insert (.bnd 0) _) (unarrHole (σ := σ) A).2)
-        (Term.mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := ctxOf (lat s J))).root _)
+        (Term.mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := ctxOf (lat s J))).rf _)
           (Term.mono eJ t₂))) ΦJ
       (Term.mono (ctxOf_le_of_suffix hs₁) (Term.eta (.root (.free l₁.length)) _
         (ctxOf_ref_new _ l₁)))
     have eb := OutLeg.instantiate_compSlot hS (.pos x ⟨X, hxJ⟩) (.wit (bornShape A) Z) (Term.pair
         (Term.mono ((Ctx.empty_le _).insert (.bnd 0) _) (unarrHole (σ := σ) A).2)
-        (Term.mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := ctxOf (lat s J))).root _)
+        (Term.mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := ctxOf (lat s J))).rf _)
           (Term.mono eJ t₂))) ΦJ
       (Term.mono (ctxOf_le_of_suffix hs₁) (Term.mono (aliasLe _ l₁)
         (Term.mono (ctxOf_le_of_suffix hl₁) t)))
@@ -323,7 +323,7 @@ theorem lretOutXDC (s : LW C.toFairChain) (i : ℕ) {x : VarSymb} {X : VarType}
       ((C.net (birth C.toFairChain s.2 + J)).st s.1).M := by
     have hi := (alias_interch hs₂ hMJ (Term.mono (ctxOf_le_of_suffix hl₂) t₂) hf₂
       (WFF.bodyRepl (Term.pair
-        (Term.mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := ctxOf (lat s J))).root Z)
+        (Term.mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := ctxOf (lat s J))).rf Z)
           (unarrT hyJ).2)
         (Term.eta (.root (.bnd 0)) Z (Ctx.ref_insert_root _ _ _)))
         (WFF.retxSlot hS x ⟨X, hxJ⟩ (.wit (bornShape A) Z) ΦJ))).mpr

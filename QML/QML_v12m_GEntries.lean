@@ -198,7 +198,7 @@ theorem itemOk_gextF (hF : ModalSys.Four = true) {k : Option VarSymb} {A : VarTy
     rwa [hA] at h
   · rw [gextF_old hrt]
     rw [kView_insert_old hrt _ _ hkk] at hv
-    exact okRef_entOf_mono (Ctx.le_insert hnt.root A.gc) (hf _ T hl hv)
+    exact okRef_entOf_mono (Ctx.le_insert hnt.rf A.gc) (hf _ T hl hv)
 
 /-- ⭐The entry map extended by the new variable's fresh realisation is the old map applied to
     the abstraction, with the slot sent to the new variable — along either kind of edge. -/
@@ -213,7 +213,7 @@ theorem subst_gext_gabs [ModalSys.NoArrowWit]
           (hhome := fun hU => absurd hF (by rw [ModalSys.noFour_of_upOn hU]; decide)))
         Ctx.NoSlots.slots Ctx.NoSlots.slots ψ =
       WFF.subst (VarSymb.slotToFree (eIdx f) 0 nt)
-        ((eS σ Γt f).toFree 0 nt A.gc hnt.root)
+        ((eS σ Γt f).toFree 0 nt A.gc hnt.rf)
         (Subst.ok_toFree (ok_eS_kView hf) A.gc _)
         (Subst.coh_toFree (ok_eS_kView hf) (coh_eS_kView hf
           (hhome := fun hU => absurd hF (by rw [ModalSys.noFour_of_upOn hU]; decide)))
@@ -233,7 +233,7 @@ theorem subst_gext_gabs [ModalSys.NoArrowWit]
     change SubE.Sim T _ ((Subst.toFree _ 0 nt A.gc _).at
       ((VarSymb.root (.bnd 0)).ext (gPath A u.path s)))
     have hat := at_toFree_reroot (eS σ Γt f) nt A.gc
-      hnt.root ((VarSymb.root (.bnd 0)).ext (gPath A u.path s))
+      hnt.rf ((VarSymb.root (.bnd 0)).ext (gPath A u.path s))
       (by rw [VarSymb.ext_path]; exact ppath_gPath A u.path s)
     rw [VarSymb.reroot_eq, VarSymb.reroot_eq, VarSymb.ext_path,
       show (VarSymb.root (.bnd 0)).path = [] from rfl, List.nil_append] at hat

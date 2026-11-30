@@ -81,7 +81,8 @@ theorem ok_itemSW (hF : ModalSys.Four = true) (A : VarType) (Γ : Ctx) [Γ.Flat]
     · trivial
     · obtain ⟨hO', hk, hr⟩ := Ctx.boxIn_wit.mp hy
       rw [Ctx.ref_insert_ne A hrt] at hr
-      exact Ctx.boxIn_wit.mpr ⟨hO', hk, hr⟩
+      exact (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ.kView none)).rf _).wit _ _
+        (Ctx.boxIn_wit.mpr ⟨hO', hk, hr⟩)
 
 theorem coh_itemSW (hF : ModalSys.Four = true) (A : VarType) (Γ : Ctx) [Γ.Flat] (n : ℕ) :
     Subst.Coh (itemIdx (gabsF A n)) (Γ.insert (.free n) A).boxIn

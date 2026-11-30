@@ -354,31 +354,31 @@ theorem replaceGen [Γ₀.Presented] {Γ₁ : Ctx} {d : ℕ} (φ : WFF σ Γ₁ 
       have h' : (Γ.insert (.free u) T).Le ((D.addBirth τ (.free u) T).ctxAt Γ₀ τ) :=
         (h.insert (.free u) T).trans hle
       have hd0 : (VarSymb.root (.bnd 0)) ≠ .root (.bnd d) := fun he => hd (by cases he; rfl)
-      obtain ⟨n, e⟩ := ih hok' h' (θ₁.toFree d u T huΓ.root) (θ₂.toFree d u T huΓ.root)
-        (Subst.ok_toFree hθ₁ T huΓ.root) (Subst.ok_toFree hθ₂ T huΓ.root)
-        (Subst.coh_toFree hθ₁ hc₁ hΓ₁ T huΓ.root) (Subst.coh_toFree hθ₂ hc₂ hΓ₁ T huΓ.root)
+      obtain ⟨n, e⟩ := ih hok' h' (θ₁.toFree d u T huΓ.rf) (θ₂.toFree d u T huΓ.rf)
+        (Subst.ok_toFree hθ₁ T huΓ.rf) (Subst.ok_toFree hθ₂ T huΓ.rf)
+        (Subst.coh_toFree hθ₁ hc₁ hΓ₁ T huΓ.rf) (Subst.coh_toFree hθ₂ hc₂ hΓ₁ T huΓ.rf)
         (hΓ₁.insert T) (hS.insert hd T)
-        (t := Term.mono (Ctx.le_insert huΓ.root T) t) (s := Term.mono (Ctx.le_insert huΓ.root T) s)
-        (by rw [show θ₁.toFree d u T huΓ.root (.root (.bnd 0)) =
-          (θ₁ (.root (.bnd 0))).mono (Ctx.le_insert huΓ.root T) from if_neg hd0, h₁]; rfl)
-        (by rw [show θ₂.toFree d u T huΓ.root (.root (.bnd 0)) =
-          (θ₂ (.root (.bnd 0))).mono (Ctx.le_insert huΓ.root T) from if_neg hd0, h₂]; rfl)
+        (t := Term.mono (Ctx.le_insert huΓ.rf T) t) (s := Term.mono (Ctx.le_insert huΓ.rf T) s)
+        (by rw [show θ₁.toFree d u T huΓ.rf (.root (.bnd 0)) =
+          (θ₁ (.root (.bnd 0))).mono (Ctx.le_insert huΓ.rf T) from if_neg hd0, h₁]; rfl)
+        (by rw [show θ₂.toFree d u T huΓ.rf (.root (.bnd 0)) =
+          (θ₂ (.root (.bnd 0))).mono (Ctx.le_insert huΓ.rf T) from if_neg hd0, h₂]; rfl)
         (fun v hv => by
           by_cases hvd : v = .root (.bnd d)
-          · rw [show θ₁.toFree d u T huΓ.root v = _ from if_pos hvd,
-              show θ₂.toFree d u T huΓ.root v = _ from if_pos hvd]
-          · rw [show θ₁.toFree d u T huΓ.root v = (θ₁ v).mono (Ctx.le_insert huΓ.root T)
-              from if_neg hvd, show θ₂.toFree d u T huΓ.root v = (θ₂ v).mono
-                (Ctx.le_insert huΓ.root T) from if_neg hvd, hag v hv])
+          · rw [show θ₁.toFree d u T huΓ.rf v = _ from if_pos hvd,
+              show θ₂.toFree d u T huΓ.rf v = _ from if_pos hvd]
+          · rw [show θ₁.toFree d u T huΓ.rf v = (θ₁ v).mono (Ctx.le_insert huΓ.rf T)
+              from if_neg hvd, show θ₂.toFree d u T huΓ.rf v = (θ₂ v).mono
+                (Ctx.le_insert huΓ.rf T) from if_neg hvd, hag v hv])
         (fun y => by
-          change (θ₁.wit y).mono (Ctx.le_insert huΓ.root T) =
-            (θ₂.wit y).mono (Ctx.le_insert huΓ.root T)
+          change (θ₁.wit y).mono (Ctx.le_insert huΓ.rf T) =
+            (θ₂.wit y).mono (Ctx.le_insert huΓ.rf T)
           rw [hagw y])
-        (Δ := ⟨τ, WFF.mono h' (WFF.subst (VarSymb.slotToFree ι d u) (θ₁.toFree d u T huΓ.root)
-          (Subst.ok_toFree hθ₁ T huΓ.root) (Subst.coh_toFree hθ₁ hc₁ hΓ₁ T huΓ.root)
+        (Δ := ⟨τ, WFF.mono h' (WFF.subst (VarSymb.slotToFree ι d u) (θ₁.toFree d u T huΓ.rf)
+          (Subst.ok_toFree hθ₁ T huΓ.rf) (Subst.coh_toFree hθ₁ hc₁ hΓ₁ T huΓ.rf)
           (hΓ₁.insert T) (hΓ.insertFree u T) ψ)⟩ :: Seq.mono hk Δ)
-        (Θ := ⟨τ, WFF.mono h' (WFF.subst (VarSymb.slotToFree ι d u) (θ₂.toFree d u T huΓ.root)
-          (Subst.ok_toFree hθ₂ T huΓ.root) (Subst.coh_toFree hθ₂ hc₂ hΓ₁ T huΓ.root)
+        (Θ := ⟨τ, WFF.mono h' (WFF.subst (VarSymb.slotToFree ι d u) (θ₂.toFree d u T huΓ.rf)
+          (Subst.ok_toFree hθ₂ T huΓ.rf) (Subst.coh_toFree hθ₂ hc₂ hΓ₁ T huΓ.rf)
           (hΓ₁.insert T) (hΓ.insertFree u T) ψ)⟩ :: Seq.mono hk Θ)
         (List.mem_cons_of_mem _ (mem_mono_mono hk _ h' h hts))
         (List.mem_cons_of_mem _ (mem_mono_mono hk _ h' h hst)) List.mem_cons_self
@@ -388,8 +388,8 @@ theorem replaceGen [Γ₀.Presented] {Γ₁ : Ctx} {d : ℕ} (φ : WFF σ Γ₁ 
         (hΓ.insertFree u T) ψ)
       rw [WFF.mono_instantiate h' (hΓ.insertFree u T) hsτ', WFF.mono_mono] at hinst
       have p : GKN σ Γ₀ (n + 1) _ (Seq.mono hk Δ)
-          (⟨τ, WFF.mono h' (WFF.subst (VarSymb.slotToFree ι d u) (θ₂.toFree d u T huΓ.root)
-            (Subst.ok_toFree hθ₂ T huΓ.root) (Subst.coh_toFree hθ₂ hc₂ hΓ₁ T huΓ.root)
+          (⟨τ, WFF.mono h' (WFF.subst (VarSymb.slotToFree ι d u) (θ₂.toFree d u T huΓ.rf)
+            (Subst.ok_toFree hθ₂ T huΓ.rf) (Subst.coh_toFree hθ₂ hc₂ hΓ₁ T huΓ.rf)
             (hΓ₁.insert T) (hΓ.insertFree u T) ψ)⟩ :: Seq.mono hk Θ) := by
         refine .allL τ hsτ' T (Term.mono h' (Term.eta (.root (.free u)) T
           (Ctx.ref_insert_root Γ _ T))) (mem_mono_mono hk h (hk τ) h hφ₁) ?_
@@ -397,14 +397,14 @@ theorem replaceGen [Γ₀.Presented] {Γ₁ : Ctx} {d : ℕ} (φ : WFF σ Γ₁ 
         exact e
       have p' : GKN σ Γ₀ (n + 1) _ (Seq.mono hk Δ)
           (⟨τ, WFF.mono hle (WFF.mono (h.insert (.free u) T)
-            (WFF.subst (VarSymb.slotToFree ι d u) (θ₂.toFree d u T huΓ.root)
-              (Subst.ok_toFree hθ₂ T huΓ.root) (Subst.coh_toFree hθ₂ hc₂ hΓ₁ T huΓ.root)
+            (WFF.subst (VarSymb.slotToFree ι d u) (θ₂.toFree d u T huΓ.rf)
+              (Subst.ok_toFree hθ₂ T huΓ.rf) (Subst.coh_toFree hθ₂ hc₂ hΓ₁ T huΓ.rf)
               (hΓ₁.insert T) (hΓ.insertFree u T) ψ))⟩ :: Seq.mono hk Θ) := by
         rw [WFF.mono_mono]
         exact p
       have hmem : (⟨τ, WFF.all T (WFF.bindFree u (hu.at τ) hsτ T (WFF.mono (h.insert (.free u) T)
-          (WFF.subst (VarSymb.slotToFree ι d u) (θ₂.toFree d u T huΓ.root)
-            (Subst.ok_toFree hθ₂ T huΓ.root) (Subst.coh_toFree hθ₂ hc₂ hΓ₁ T huΓ.root)
+          (WFF.subst (VarSymb.slotToFree ι d u) (θ₂.toFree d u T huΓ.rf)
+            (Subst.ok_toFree hθ₂ T huΓ.rf) (Subst.coh_toFree hθ₂ hc₂ hΓ₁ T huΓ.rf)
             (hΓ₁.insert T) (hΓ.insertFree u T) ψ)))⟩ : LF σ Γ₀ D) ∈ Θ := by
         rw [← WFF.mono_bindFree h huΓ hfτ hΓ hsτ T,
           WFF.bindFree_toFree θ₂ hθ₂ hc₂ hΓ₁ hΓ u huΓ T ψ]
@@ -428,31 +428,31 @@ theorem replaceGen [Γ₀.Presented] {Γ₁ : Ctx} {d : ℕ} (φ : WFF σ Γ₁ 
       have h' : (Γ.insert (.free u) T).Le ((D.addBirth τ (.free u) T).ctxAt Γ₀ τ) :=
         (h.insert (.free u) T).trans hle
       have hd0 : (VarSymb.root (.bnd 0)) ≠ .root (.bnd d) := fun he => hd (by cases he; rfl)
-      obtain ⟨n, e⟩ := ih hok' h' (θ₁.toFree d u T huΓ.root) (θ₂.toFree d u T huΓ.root)
-        (Subst.ok_toFree hθ₁ T huΓ.root) (Subst.ok_toFree hθ₂ T huΓ.root)
-        (Subst.coh_toFree hθ₁ hc₁ hΓ₁ T huΓ.root) (Subst.coh_toFree hθ₂ hc₂ hΓ₁ T huΓ.root)
+      obtain ⟨n, e⟩ := ih hok' h' (θ₁.toFree d u T huΓ.rf) (θ₂.toFree d u T huΓ.rf)
+        (Subst.ok_toFree hθ₁ T huΓ.rf) (Subst.ok_toFree hθ₂ T huΓ.rf)
+        (Subst.coh_toFree hθ₁ hc₁ hΓ₁ T huΓ.rf) (Subst.coh_toFree hθ₂ hc₂ hΓ₁ T huΓ.rf)
         (hΓ₁.insert T) (hS.insert hd T)
-        (t := Term.mono (Ctx.le_insert huΓ.root T) t) (s := Term.mono (Ctx.le_insert huΓ.root T) s)
-        (by rw [show θ₁.toFree d u T huΓ.root (.root (.bnd 0)) =
-          (θ₁ (.root (.bnd 0))).mono (Ctx.le_insert huΓ.root T) from if_neg hd0, h₁]; rfl)
-        (by rw [show θ₂.toFree d u T huΓ.root (.root (.bnd 0)) =
-          (θ₂ (.root (.bnd 0))).mono (Ctx.le_insert huΓ.root T) from if_neg hd0, h₂]; rfl)
+        (t := Term.mono (Ctx.le_insert huΓ.rf T) t) (s := Term.mono (Ctx.le_insert huΓ.rf T) s)
+        (by rw [show θ₁.toFree d u T huΓ.rf (.root (.bnd 0)) =
+          (θ₁ (.root (.bnd 0))).mono (Ctx.le_insert huΓ.rf T) from if_neg hd0, h₁]; rfl)
+        (by rw [show θ₂.toFree d u T huΓ.rf (.root (.bnd 0)) =
+          (θ₂ (.root (.bnd 0))).mono (Ctx.le_insert huΓ.rf T) from if_neg hd0, h₂]; rfl)
         (fun v hv => by
           by_cases hvd : v = .root (.bnd d)
-          · rw [show θ₁.toFree d u T huΓ.root v = _ from if_pos hvd,
-              show θ₂.toFree d u T huΓ.root v = _ from if_pos hvd]
-          · rw [show θ₁.toFree d u T huΓ.root v = (θ₁ v).mono (Ctx.le_insert huΓ.root T)
-              from if_neg hvd, show θ₂.toFree d u T huΓ.root v = (θ₂ v).mono
-                (Ctx.le_insert huΓ.root T) from if_neg hvd, hag v hv])
+          · rw [show θ₁.toFree d u T huΓ.rf v = _ from if_pos hvd,
+              show θ₂.toFree d u T huΓ.rf v = _ from if_pos hvd]
+          · rw [show θ₁.toFree d u T huΓ.rf v = (θ₁ v).mono (Ctx.le_insert huΓ.rf T)
+              from if_neg hvd, show θ₂.toFree d u T huΓ.rf v = (θ₂ v).mono
+                (Ctx.le_insert huΓ.rf T) from if_neg hvd, hag v hv])
         (fun y => by
-          change (θ₁.wit y).mono (Ctx.le_insert huΓ.root T) =
-            (θ₂.wit y).mono (Ctx.le_insert huΓ.root T)
+          change (θ₁.wit y).mono (Ctx.le_insert huΓ.rf T) =
+            (θ₂.wit y).mono (Ctx.le_insert huΓ.rf T)
           rw [hagw y])
-        (Δ := ⟨τ, WFF.mono h' (WFF.subst (VarSymb.slotToFree ι d u) (θ₁.toFree d u T huΓ.root)
-          (Subst.ok_toFree hθ₁ T huΓ.root) (Subst.coh_toFree hθ₁ hc₁ hΓ₁ T huΓ.root)
+        (Δ := ⟨τ, WFF.mono h' (WFF.subst (VarSymb.slotToFree ι d u) (θ₁.toFree d u T huΓ.rf)
+          (Subst.ok_toFree hθ₁ T huΓ.rf) (Subst.coh_toFree hθ₁ hc₁ hΓ₁ T huΓ.rf)
           (hΓ₁.insert T) (hΓ.insertFree u T) ψ)⟩ :: Seq.mono hk Δ)
-        (Θ := ⟨τ, WFF.mono h' (WFF.subst (VarSymb.slotToFree ι d u) (θ₂.toFree d u T huΓ.root)
-          (Subst.ok_toFree hθ₂ T huΓ.root) (Subst.coh_toFree hθ₂ hc₂ hΓ₁ T huΓ.root)
+        (Θ := ⟨τ, WFF.mono h' (WFF.subst (VarSymb.slotToFree ι d u) (θ₂.toFree d u T huΓ.rf)
+          (Subst.ok_toFree hθ₂ T huΓ.rf) (Subst.coh_toFree hθ₂ hc₂ hΓ₁ T huΓ.rf)
           (hΓ₁.insert T) (hΓ.insertFree u T) ψ)⟩ :: Seq.mono hk Θ)
         (List.mem_cons_of_mem _ (mem_mono_mono hk _ h' h hts))
         (List.mem_cons_of_mem _ (mem_mono_mono hk _ h' h hst)) List.mem_cons_self
@@ -462,8 +462,8 @@ theorem replaceGen [Γ₀.Presented] {Γ₁ : Ctx} {d : ℕ} (φ : WFF σ Γ₁ 
         (hΓ.insertFree u T) ψ)
       rw [WFF.mono_instantiate h' (hΓ.insertFree u T) hsτ', WFF.mono_mono] at hinst
       have p : GKN σ Γ₀ (n + 1) _
-          (⟨τ, WFF.mono h' (WFF.subst (VarSymb.slotToFree ι d u) (θ₁.toFree d u T huΓ.root)
-            (Subst.ok_toFree hθ₁ T huΓ.root) (Subst.coh_toFree hθ₁ hc₁ hΓ₁ T huΓ.root)
+          (⟨τ, WFF.mono h' (WFF.subst (VarSymb.slotToFree ι d u) (θ₁.toFree d u T huΓ.rf)
+            (Subst.ok_toFree hθ₁ T huΓ.rf) (Subst.coh_toFree hθ₁ hc₁ hΓ₁ T huΓ.rf)
             (hΓ₁.insert T) (hΓ.insertFree u T) ψ)⟩ :: Seq.mono hk Δ) (Seq.mono hk Θ) := by
         refine .exR τ hsτ' T (Term.mono h' (Term.eta (.root (.free u)) T
           (Ctx.ref_insert_root Γ _ T))) (mem_mono_mono hk h (hk τ) h hφ₂) ?_
@@ -471,14 +471,14 @@ theorem replaceGen [Γ₀.Presented] {Γ₁ : Ctx} {d : ℕ} (φ : WFF σ Γ₁ 
         exact e
       have p' : GKN σ Γ₀ (n + 1) _
           (⟨τ, WFF.mono hle (WFF.mono (h.insert (.free u) T)
-            (WFF.subst (VarSymb.slotToFree ι d u) (θ₁.toFree d u T huΓ.root)
-              (Subst.ok_toFree hθ₁ T huΓ.root) (Subst.coh_toFree hθ₁ hc₁ hΓ₁ T huΓ.root)
+            (WFF.subst (VarSymb.slotToFree ι d u) (θ₁.toFree d u T huΓ.rf)
+              (Subst.ok_toFree hθ₁ T huΓ.rf) (Subst.coh_toFree hθ₁ hc₁ hΓ₁ T huΓ.rf)
               (hΓ₁.insert T) (hΓ.insertFree u T) ψ))⟩ :: Seq.mono hk Δ) (Seq.mono hk Θ) := by
         rw [WFF.mono_mono]
         exact p
       have hmem : (⟨τ, WFF.ex T (WFF.bindFree u (hu.at τ) hsτ T (WFF.mono (h.insert (.free u) T)
-          (WFF.subst (VarSymb.slotToFree ι d u) (θ₁.toFree d u T huΓ.root)
-            (Subst.ok_toFree hθ₁ T huΓ.root) (Subst.coh_toFree hθ₁ hc₁ hΓ₁ T huΓ.root)
+          (WFF.subst (VarSymb.slotToFree ι d u) (θ₁.toFree d u T huΓ.rf)
+            (Subst.ok_toFree hθ₁ T huΓ.rf) (Subst.coh_toFree hθ₁ hc₁ hΓ₁ T huΓ.rf)
             (hΓ₁.insert T) (hΓ.insertFree u T) ψ)))⟩ : LF σ Γ₀ D) ∈ Δ := by
         rw [← WFF.mono_bindFree h huΓ hfτ hΓ hsτ T,
           WFF.bindFree_toFree θ₁ hθ₁ hc₁ hΓ₁ hΓ u huΓ T ψ]
@@ -670,8 +670,8 @@ theorem replace [Γ₀.Presented] {D : Tree} (hok : D.OK Γ₀) {τ : Lab}
       (Γ := D.ctxAt Γ₀ τ)).rootFresh le_rfl
   have hS : SlotOnly ((D.ctxAt Γ₀ τ).insert (.bnd 0) .Var) :=
     ⟨Ctx.ref_insert_root _ _ _, fun v hv hne => by
-      rw [Ctx.insert_ne_of_fresh hne hr.root]
-      exact hr.ty v hv, hr.wit⟩
+      rw [Ctx.insert_ne_of_fresh hne hr.rf]
+      exact hr.ty v hv, fun y hy => by rw [Ctx.insert_wit, if_pos hy]⟩
   exact replaceGen φ hok (Ctx.Le.refl _) (Subst.single (.bnd 0) (.tm t))
     (Subst.single (.bnd 0) (.tm s))
     (Subst.ok_single (Ctx.Le.refl _) rfl) (Subst.ok_single (Ctx.Le.refl _) rfl)
@@ -1120,10 +1120,10 @@ theorem ofProofAt [Γ₀.Presented] {Γ : Ctx} {Δ : List (WFF σ Γ 0)} {φ : W
     tauto
   case weak_ctx Γ Δ φ u T hu p ih =>
     intro Γ' _ ι θ _ hθ hc hΓ D hok hW τ h hr Δ' Θ' hΔ hφ
-    have hle := Ctx.le_insert hu.root T
+    have hle := Ctx.le_insert hu.rf T
     have hΓ₀ := hΓ.of_le hle
     have key : ∀ ψ : WFF σ Γ 0, WFF.subst ι θ hθ hc hΓ Ctx.NoSlots.slots
-        (WFF.weaken hu.root T ψ) = WFF.subst ι θ (hθ.restrict hle) (hc.restrict hle) hΓ₀
+        (WFF.weaken hu.rf T ψ) = WFF.subst ι θ (hθ.restrict hle) (hc.restrict hle) hΓ₀
           Ctx.NoSlots.slots ψ :=
       fun ψ => WFF.subst_mono hle θ hθ hc hΓ₀ hΓ Ctx.NoSlots.slots ψ
     exact ih θ (hθ.restrict hle) (hc.restrict hle) hΓ₀ hok hW h hr
@@ -1246,28 +1246,28 @@ theorem ofProofAt [Γ₀.Presented] {Γ : Ctx} {Δ : List (WFF σ Γ 0)} {φ : W
     have hsτ := Tree.ctxAt_slots hs0 hok τ
     have h' : (Γ'.insert (.free v) T).Le ((D.addBirth τ (.free v) T).ctxAt Γ₀ τ) :=
       (h.insert (.free v) T).trans hle
-    obtain ⟨n, d⟩ := ih (θ.rename u v T hvΓ.root) (Subst.ok_rename hθ T hvΓ.root)
-      (Subst.coh_rename hθ hc hu T hvΓ.root) (hΓ.insertFree u T) (hok.addBirth hv τ T)
+    obtain ⟨n, d⟩ := ih (θ.rename u v T hvΓ.rf) (Subst.ok_rename hθ T hvΓ.rf)
+      (Subst.coh_rename hθ hc hu T hvΓ.rf) (hΓ.insertFree u T) (hok.addBirth hv τ T)
       (hW.addBirth hv τ T) h' hr (Δ' := Seq.mono hk Δ')
-      (Θ' := ⟨τ, WFF.mono h' (WFF.subst (VarSymb.renameIdx ι u v) (θ.rename u v T hvΓ.root)
-        (Subst.ok_rename hθ T hvΓ.root) (Subst.coh_rename hθ hc hu T hvΓ.root)
+      (Θ' := ⟨τ, WFF.mono h' (WFF.subst (VarSymb.renameIdx ι u v) (θ.rename u v T hvΓ.rf)
+        (Subst.ok_rename hθ T hvΓ.rf) (Subst.coh_rename hθ hc hu T hvΓ.rf)
         (hΓ.insertFree u T) Ctx.NoSlots.slots φ)⟩ :: Seq.mono hk Θ')
       (fun χ hχ => by
         obtain ⟨χ₀, hχ₀, rfl⟩ := List.mem_map.mp hχ
         rw [WFF.subst_weaken_rename θ hθ hc hΓ hΓ' hu hvΓ T χ₀]
-        exact mem_mono_mono hk (Ctx.le_insert hvΓ.root T) h' h (hΔ χ₀ hχ₀))
+        exact mem_mono_mono hk (Ctx.le_insert hvΓ.rf T) h' h (hΔ χ₀ hχ₀))
       List.mem_cons_self
     have hmem : (⟨τ, WFF.all T (WFF.bindFree v hfτ hsτ T (WFF.mono (h.insert (.free v) T)
-        (WFF.subst (VarSymb.renameIdx ι u v) (θ.rename u v T hvΓ.root)
-          (Subst.ok_rename hθ T hvΓ.root) (Subst.coh_rename hθ hc hu T hvΓ.root)
+        (WFF.subst (VarSymb.renameIdx ι u v) (θ.rename u v T hvΓ.rf)
+          (Subst.ok_rename hθ T hvΓ.rf) (Subst.coh_rename hθ hc hu T hvΓ.rf)
           (hΓ.insertFree u T) Ctx.NoSlots.slots φ)))⟩ : LF σ Γ₀ D) ∈ Θ' := by
       rw [← WFF.mono_bindFree h hvΓ hfτ hΓ' hsτ T,
         ← WFF.subst_bindFree θ hθ hc hΓ hΓ' hu hvΓ T φ]
       exact hφ
     have d' : GKN σ Γ₀ n _ (Seq.mono hk Δ')
         (⟨τ, WFF.mono hle (WFF.mono (h.insert (.free v) T)
-          (WFF.subst (VarSymb.renameIdx ι u v) (θ.rename u v T hvΓ.root)
-            (Subst.ok_rename hθ T hvΓ.root) (Subst.coh_rename hθ hc hu T hvΓ.root)
+          (WFF.subst (VarSymb.renameIdx ι u v) (θ.rename u v T hvΓ.rf)
+            (Subst.ok_rename hθ T hvΓ.rf) (Subst.coh_rename hθ hc hu T hvΓ.rf)
             (hΓ.insertFree u T) Ctx.NoSlots.slots φ))⟩ :: Seq.mono hk Θ') := by
       rw [WFF.mono_mono]
       exact d
@@ -1278,8 +1278,8 @@ theorem ofProofAt [Γ₀.Presented] {Γ : Ctx} {Δ : List (WFF σ Γ 0)} {φ : W
     have hsτ := Tree.ctxAt_slots hs0 hok τ
     have hφ' : (⟨τ, WFF.instantiate hsτ (Term.mono h (Term.subst ι θ hθ hc t))
         (WFF.mono (h.insert (.bnd 0) T) (WFF.subst (VarSymb.shiftSlot ι 0 0)
-          (θ.under 0 0 T hΓ'.root) (Subst.ok_under hθ T hΓ'.root)
-          (Subst.coh_under hθ hc hΓ T hΓ'.root) (hΓ.insert T) (hΓ'.insert T) φ))⟩ :
+          (θ.under 0 0 T hΓ'.rf) (Subst.ok_under hθ T hΓ'.rf)
+          (Subst.coh_under hθ hc hΓ T hΓ'.rf) (hΓ.insert T) (hΓ'.insert T) φ))⟩ :
           LF σ Γ₀ D) ∈ Θ' := by
       rw [← WFF.mono_instantiate h hΓ' hsτ, ← WFF.subst_instantiate θ hθ hc hΓ hΓ' t φ]
       exact hφ
@@ -1296,8 +1296,8 @@ theorem ofProofAt [Γ₀.Presented] {Γ : Ctx} {Δ : List (WFF σ Γ 0)} {φ : W
     obtain ⟨n, d⟩ := ih θ hθ hc hΓ hok hW h hr
       (Θ' := ⟨τ, WFF.instantiate hsτ (Term.mono h (Term.subst ι θ hθ hc t))
         (WFF.mono (h.insert (.bnd 0) T) (WFF.subst (VarSymb.shiftSlot ι 0 0)
-          (θ.under 0 0 T hΓ'.root) (Subst.ok_under hθ T hΓ'.root)
-          (Subst.coh_under hθ hc hΓ T hΓ'.root) (hΓ.insert T) (hΓ'.insert T) φ))⟩ :: Θ') hΔ
+          (θ.under 0 0 T hΓ'.rf) (Subst.ok_under hθ T hΓ'.rf)
+          (Subst.coh_under hθ hc hΓ T hΓ'.rf) (hΓ.insert T) (hΓ'.insert T) φ))⟩ :: Θ') hΔ
       (by
         rw [WFF.subst_instantiate θ hθ hc hΓ hΓ' t φ, WFF.mono_instantiate h hΓ' hsτ]
         exact List.mem_cons_self)
@@ -1314,19 +1314,19 @@ theorem ofProofAt [Γ₀.Presented] {Γ : Ctx} {Δ : List (WFF σ Γ 0)} {φ : W
     have h' : (Γ'.insert (.free v) T).Le ((D.addBirth τ (.free v) T).ctxAt Γ₀ τ) :=
       (h.insert (.free v) T).trans hle
     have hmem : (⟨τ, WFF.ex T (WFF.bindFree v hfτ hsτ T (WFF.mono (h.insert (.free v) T)
-        (WFF.subst (VarSymb.renameIdx ι u v) (θ.rename u v T hvΓ.root)
-          (Subst.ok_rename hθ T hvΓ.root) (Subst.coh_rename hθ hc hu T hvΓ.root)
+        (WFF.subst (VarSymb.renameIdx ι u v) (θ.rename u v T hvΓ.rf)
+          (Subst.ok_rename hθ T hvΓ.rf) (Subst.coh_rename hθ hc hu T hvΓ.rf)
           (hΓ.insertFree u T) Ctx.NoSlots.slots φ)))⟩ : LF σ Γ₀ D) ∈
         ⟨τ, WFF.mono h (WFF.subst ι θ hθ hc hΓ Ctx.NoSlots.slots
           (.ex T (WFF.bindFree u hu Ctx.NoSlots.slots T φ)))⟩ :: Δ' := by
       rw [← WFF.mono_bindFree h hvΓ hfτ hΓ' hsτ T,
         ← WFF.subst_bindFree θ hθ hc hΓ hΓ' hu hvΓ T φ]
       exact List.mem_cons_self
-    obtain ⟨n, d⟩ := ihq (θ.rename u v T hvΓ.root) (Subst.ok_rename hθ T hvΓ.root)
-      (Subst.coh_rename hθ hc hu T hvΓ.root) (hΓ.insertFree u T) (hok.addBirth hv τ T)
+    obtain ⟨n, d⟩ := ihq (θ.rename u v T hvΓ.rf) (Subst.ok_rename hθ T hvΓ.rf)
+      (Subst.coh_rename hθ hc hu T hvΓ.rf) (hΓ.insertFree u T) (hok.addBirth hv τ T)
       (hW.addBirth hv τ T) h' hr
-      (Δ' := ⟨τ, WFF.mono h' (WFF.subst (VarSymb.renameIdx ι u v) (θ.rename u v T hvΓ.root)
-        (Subst.ok_rename hθ T hvΓ.root) (Subst.coh_rename hθ hc hu T hvΓ.root)
+      (Δ' := ⟨τ, WFF.mono h' (WFF.subst (VarSymb.renameIdx ι u v) (θ.rename u v T hvΓ.rf)
+        (Subst.ok_rename hθ T hvΓ.rf) (Subst.coh_rename hθ hc hu T hvΓ.rf)
         (hΓ.insertFree u T) Ctx.NoSlots.slots φ)⟩ :: Seq.mono hk
           (⟨τ, WFF.mono h (WFF.subst ι θ hθ hc hΓ Ctx.NoSlots.slots
             (.ex T (WFF.bindFree u hu Ctx.NoSlots.slots T φ)))⟩ :: Δ'))
@@ -1336,14 +1336,14 @@ theorem ofProofAt [Γ₀.Presented] {Γ : Ctx} {Δ : List (WFF σ Γ 0)} {φ : W
         · exact List.mem_cons_self
         · obtain ⟨χ₀, hχ₀, rfl⟩ := List.mem_map.mp hχ
           rw [WFF.subst_weaken_rename θ hθ hc hΓ hΓ' hu hvΓ T χ₀]
-          exact List.mem_cons_of_mem _ (mem_mono_mono hk (Ctx.le_insert hvΓ.root T) h' h
+          exact List.mem_cons_of_mem _ (mem_mono_mono hk (Ctx.le_insert hvΓ.rf T) h' h
             (List.mem_cons_of_mem _ (hΔ χ₀ hχ₀))))
       (by
         rw [WFF.subst_weaken_rename θ hθ hc hΓ hΓ' hu hvΓ T ψ]
-        exact mem_mono_mono hk (Ctx.le_insert hvΓ.root T) h' h hφ)
+        exact mem_mono_mono hk (Ctx.le_insert hvΓ.rf T) h' h hφ)
     have d' : GKN σ Γ₀ n _ (⟨τ, WFF.mono hle (WFF.mono (h.insert (.free v) T)
-        (WFF.subst (VarSymb.renameIdx ι u v) (θ.rename u v T hvΓ.root)
-          (Subst.ok_rename hθ T hvΓ.root) (Subst.coh_rename hθ hc hu T hvΓ.root)
+        (WFF.subst (VarSymb.renameIdx ι u v) (θ.rename u v T hvΓ.rf)
+          (Subst.ok_rename hθ T hvΓ.rf) (Subst.coh_rename hθ hc hu T hvΓ.rf)
           (hΓ.insertFree u T) Ctx.NoSlots.slots φ))⟩ :: Seq.mono hk
             (⟨τ, WFF.mono h (WFF.subst ι θ hθ hc hΓ Ctx.NoSlots.slots
               (.ex T (WFF.bindFree u hu Ctx.NoSlots.slots T φ)))⟩ :: Δ')) (Seq.mono hk Θ') := by
@@ -1376,8 +1376,8 @@ theorem ofProofAt [Γ₀.Presented] {Γ : Ctx} {Δ : List (WFF σ Γ 0)} {φ : W
       (Term.mono h (Term.subst ι θ hθ hc t)))
       (eq_symm hok _ _ List.mem_cons_self List.mem_cons_self) ?_
     refine replace hok (WFF.mono (h.insert (.bnd 0) .Var) (WFF.subst (VarSymb.shiftSlot ι 0 0)
-      (θ.under 0 0 .Var hΓ'.root) (Subst.ok_under hθ .Var hΓ'.root)
-      (Subst.coh_under hθ hc hΓ .Var hΓ'.root) (hΓ.insert .Var) (hΓ'.insert .Var) φ))
+      (θ.under 0 0 .Var hΓ'.rf) (Subst.ok_under hθ .Var hΓ'.rf)
+      (Subst.coh_under hθ hc hΓ .Var hΓ'.rf) (hΓ.insert .Var) (hΓ'.insert .Var) φ))
       (Term.mono h (Term.subst ι θ hθ hc t))
       (Term.mono h (Term.subst ι θ hθ hc s)) (List.mem_cons_of_mem _ List.mem_cons_self)
       List.mem_cons_self ?_ ?_
@@ -1779,20 +1779,20 @@ theorem ofProofAt [Γ₀.Presented] {Γ : Ctx} {Δ : List (WFF σ Γ 0)} {φ : W
     set K : ExistKind σ (D.ctxAt Γ₀ τ) (.VTypeDia A) :=
       ((ExistKind.real hT hS hO A t).subst θ hθ hc).mono h
     have eH : WFF.mono h' (WFF.subst (VarSymb.renameIdx ι c v)
-        (θ.rename c v (.VTypeDia A) hvΓ.root) (Subst.ok_rename hθ _ hvΓ.root)
-        (Subst.coh_rename hθ hc hcf _ hvΓ.root) (hΓ.insertFree c _) Ctx.NoSlots.slots
+        (θ.rename c v (.VTypeDia A) hvΓ.rf) (Subst.ok_rename hθ _ hvΓ.rf)
+        (Subst.coh_rename hθ hc hcf _ hvΓ.rf) (hΓ.insertFree c _) Ctx.NoSlots.slots
         (WFF.realHyp hT (.root (.free c)) (Ctx.ref_insert_root Γ (.free c) (.VTypeDia A))
-          (Term.weaken hcf.root (.VTypeDia A) t))) = WFF.mono hle (K.hyp v hfτ) := by
+          (Term.weaken hcf.rf (.VTypeDia A) t))) = WFF.mono hle (K.hyp v hfτ) := by
       rw [show WFF.realHyp hT (.root (.free c)) (Ctx.ref_insert_root Γ (.free c) (.VTypeDia A))
-          (Term.weaken hcf.root (.VTypeDia A) t) = (ExistKind.real hT hS hO A t).hyp c hcf
+          (Term.weaken hcf.rf (.VTypeDia A) t) = (ExistKind.real hT hS hO A t).hyp c hcf
           from WFF.realHyp_opt hT hO _ _ _,
-        WFF.subst_congr _ _ _ (Subst.ok_renameTm hθ _ hvΓ.root) _
-          (Subst.coh_renameTm hθ hc hcf _ hvΓ.root) _ _ (Subst.sim_rename_renameTm _ _ _ _ _) _,
+        WFF.subst_congr _ _ _ (Subst.ok_renameTm hθ _ hvΓ.rf) _
+          (Subst.coh_renameTm hθ hc hcf _ hvΓ.rf) _ _ (Subst.sim_rename_renameTm _ _ _ _ _) _,
         ExistKind.subst_hyp θ hθ hc hΓ hΓ' hcf hvΓ]
       exact (WFF.mono_mono _ hle _).symm.trans
         (congrArg (WFF.mono hle) (ExistKind.hyp_mono h _ v hvΓ hfτ))
-    obtain ⟨n, d⟩ := ih (θ.rename c v _ hvΓ.root) (Subst.ok_rename hθ _ hvΓ.root)
-      (Subst.coh_rename hθ hc hcf _ hvΓ.root) (hΓ.insertFree c _) (hok.addBirth hv τ _)
+    obtain ⟨n, d⟩ := ih (θ.rename c v _ hvΓ.rf) (Subst.ok_rename hθ _ hvΓ.rf)
+      (Subst.coh_rename hθ hc hcf _ hvΓ.rf) (hΓ.insertFree c _) (hok.addBirth hv τ _)
       (hW.addBirth hv τ _) h' hr
       (Δ' := ⟨τ, WFF.mono hle (K.hyp v hfτ)⟩ :: Seq.mono hk
         (⟨τ, .ex (.VTypeDia A) (WFF.bindFree v hfτ hsτ _ (K.hyp v hfτ))⟩ :: Δ'))
@@ -1803,11 +1803,11 @@ theorem ofProofAt [Γ₀.Presented] {Γ : Ctx} {Δ : List (WFF σ Γ 0)} {φ : W
           exact List.mem_cons_self
         · obtain ⟨χ₀, hχ₀, rfl⟩ := List.mem_map.mp hχ
           rw [WFF.subst_weaken_rename θ hθ hc hΓ hΓ' hcf hvΓ _ χ₀]
-          exact List.mem_cons_of_mem _ (mem_mono_mono hk (Ctx.le_insert hvΓ.root _) h' h
+          exact List.mem_cons_of_mem _ (mem_mono_mono hk (Ctx.le_insert hvΓ.rf _) h' h
             (List.mem_cons_of_mem _ (hΔ χ₀ hχ₀))))
       (by
         rw [WFF.subst_weaken_rename θ hθ hc hΓ hΓ' hcf hvΓ _ φ]
-        exact mem_mono_mono hk (Ctx.le_insert hvΓ.root _) h' h hφ)
+        exact mem_mono_mono hk (Ctx.le_insert hvΓ.rf _) h' h hφ)
     exact ⟨_, .exist τ hr hsτ K v hv (.exL τ hsτ v _ hv hle List.mem_cons_self d)⟩
   case T_nec Γ _ hT hS hO A a t c hcf Δ φ p ih =>
     intro Γ' _ ι θ _ hθ hc hΓ D hok hW τ h hr Δ' Θ' hΔ hφ
@@ -1824,20 +1824,20 @@ theorem ofProofAt [Γ₀.Presented] {Γ : Ctx} {Δ : List (WFF σ Γ 0)} {φ : W
     set K : ExistKind σ (D.ctxAt Γ₀ τ) (.VTypeBox A) :=
       ((ExistKind.nec hT hS hO A t).subst θ hθ hc).mono h
     have eH : WFF.mono h' (WFF.subst (VarSymb.renameIdx ι c v)
-        (θ.rename c v (.VTypeBox A) hvΓ.root) (Subst.ok_rename hθ _ hvΓ.root)
-        (Subst.coh_rename hθ hc hcf _ hvΓ.root) (hΓ.insertFree c _) Ctx.NoSlots.slots
+        (θ.rename c v (.VTypeBox A) hvΓ.rf) (Subst.ok_rename hθ _ hvΓ.rf)
+        (Subst.coh_rename hθ hc hcf _ hvΓ.rf) (hΓ.insertFree c _) Ctx.NoSlots.slots
         (WFF.necHyp hT hO (.root (.free c)) (Ctx.ref_insert_root Γ (.free c) (.VTypeBox A))
-          (Term.weaken hcf.root (.VTypeBox A) t))) = WFF.mono hle (K.hyp v hfτ) := by
+          (Term.weaken hcf.rf (.VTypeBox A) t))) = WFF.mono hle (K.hyp v hfτ) := by
       rw [show WFF.necHyp hT hO (.root (.free c)) (Ctx.ref_insert_root Γ (.free c) (.VTypeBox A))
-          (Term.weaken hcf.root (.VTypeBox A) t) = (ExistKind.nec hT hS hO A t).hyp c hcf
+          (Term.weaken hcf.rf (.VTypeBox A) t) = (ExistKind.nec hT hS hO A t).hyp c hcf
           from rfl,
-        WFF.subst_congr _ _ _ (Subst.ok_renameTm hθ _ hvΓ.root) _
-          (Subst.coh_renameTm hθ hc hcf _ hvΓ.root) _ _ (Subst.sim_rename_renameTm _ _ _ _ _) _,
+        WFF.subst_congr _ _ _ (Subst.ok_renameTm hθ _ hvΓ.rf) _
+          (Subst.coh_renameTm hθ hc hcf _ hvΓ.rf) _ _ (Subst.sim_rename_renameTm _ _ _ _ _) _,
         ExistKind.subst_hyp θ hθ hc hΓ hΓ' hcf hvΓ]
       exact (WFF.mono_mono _ hle _).symm.trans
         (congrArg (WFF.mono hle) (ExistKind.hyp_mono h _ v hvΓ hfτ))
-    obtain ⟨n, d⟩ := ih (θ.rename c v _ hvΓ.root) (Subst.ok_rename hθ _ hvΓ.root)
-      (Subst.coh_rename hθ hc hcf _ hvΓ.root) (hΓ.insertFree c _) (hok.addBirth hv τ _)
+    obtain ⟨n, d⟩ := ih (θ.rename c v _ hvΓ.rf) (Subst.ok_rename hθ _ hvΓ.rf)
+      (Subst.coh_rename hθ hc hcf _ hvΓ.rf) (hΓ.insertFree c _) (hok.addBirth hv τ _)
       (hW.addBirth hv τ _) h' hr
       (Δ' := ⟨τ, WFF.mono hle (K.hyp v hfτ)⟩ :: Seq.mono hk
         (⟨τ, .ex (.VTypeBox A) (WFF.bindFree v hfτ hsτ _ (K.hyp v hfτ))⟩ :: Δ'))
@@ -1848,11 +1848,11 @@ theorem ofProofAt [Γ₀.Presented] {Γ : Ctx} {Δ : List (WFF σ Γ 0)} {φ : W
           exact List.mem_cons_self
         · obtain ⟨χ₀, hχ₀, rfl⟩ := List.mem_map.mp hχ
           rw [WFF.subst_weaken_rename θ hθ hc hΓ hΓ' hcf hvΓ _ χ₀]
-          exact List.mem_cons_of_mem _ (mem_mono_mono hk (Ctx.le_insert hvΓ.root _) h' h
+          exact List.mem_cons_of_mem _ (mem_mono_mono hk (Ctx.le_insert hvΓ.rf _) h' h
             (List.mem_cons_of_mem _ (hΔ χ₀ hχ₀))))
       (by
         rw [WFF.subst_weaken_rename θ hθ hc hΓ hΓ' hcf hvΓ _ φ]
-        exact mem_mono_mono hk (Ctx.le_insert hvΓ.root _) h' h hφ)
+        exact mem_mono_mono hk (Ctx.le_insert hvΓ.rf _) h' h hφ)
     exact ⟨_, .exist τ hr hsτ K v hv (.exL τ hsτ v _ hv hle List.mem_cons_self d)⟩
   all_goals kflagN
 

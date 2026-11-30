@@ -186,7 +186,7 @@ theorem WFF.subst_fill1 {ι : VarSymb → VarSymb} {Γ Δ : Ctx} [Γ.NoSlots] [�
     (WFF.subst_mono _ _ _ _ hE _ _ χ)).trans ?_).trans (WFF.subst_mono _ _ _ _ hE _ _ χ).symm
   refine WFF.subst_comp _ _ (Subst.single (.bnd 0) (.tm (Term.subst ι θ hθ hc s))) _ _ _ _
     (Subst.ok_single (Ctx.empty_le _) rfl) (Subst.coh_single hr (Ctx.empty_le _) rfl) hE _ _
-    (Subst.sim_of (hwit := fun _ _ _ h => (nomatch h)) fun v T _ hv => ?_) χ
+    (Subst.sim_of (hwit := fun _ _ _ h => (nomatch Ctx.insert_wit_some h)) fun v T _ hv => ?_) χ
   by_cases hv0 : v = .root (.bnd 0)
   · subst hv0
     have hTB : B = T := by simpa [Ctx.insert] using hv

@@ -25,7 +25,7 @@ variable {σ : Signature} {M : Model.{u, v} σ}
 section UpName
 
 variable {Γ : Ctx} (hU : ModalSys.upOn = true) {w : M.frame.W} (env : M.Env Γ w) {u : ℕ}
-  (hu : Γ (.root (.free u)) = none) {A : VarType} (o : M.frame.Dom A w) (w' : M.frame.Acc w)
+  (hu : Γ.RootFresh (.free u)) {A : VarType} (o : M.frame.Dom A w) (w' : M.frame.Acc w)
   (c : M.frame.Back w')
 
 /-- `⇑`'s environment from a successor, before and after a root is added at home: the objects

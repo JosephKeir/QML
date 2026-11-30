@@ -285,9 +285,9 @@ theorem Env.agree_optPush {Δ : Ctx} {w : M.frame.W} (env : M.Env Δ w)
     rw [dif_neg hvz]
 
 theorem Env.agree_extend {Δ : Ctx} {w : M.frame.W} (env : M.Env Δ w) {r : Root}
-    (h : Δ (.root r) = none) {T : VarType} (o : M.frame.Dom T w) :
+    (h : Δ.RootFresh r) {T : VarType} (o : M.frame.Dom T w) :
     Env.Agree (Ctx.le_insert h T) env (env.extend r o) := fun v U hv =>
-  (Env.extend_ne env r o _ (fun he => by subst he; rw [h] at hv; cases hv) hv).symm
+  (Env.extend_ne env r o _ (fun he => by subst he; rw [h.root] at hv; cases hv) hv).symm
 
 
 /-- Without T and `Opt` together there is no identity content to respect. -/
@@ -301,7 +301,7 @@ theorem Env.openedT_noOpt [ModalSys.NoOpt] {Γ : Ctx} {w : M.frame.W} (env : M.E
   env.openedT_off fun h => absurd h.2 (by rw [ModalSys.NoOpt.noOpt]; decide)
 
 theorem Env.OpenedT.extend {Γ : Ctx} {w : M.frame.W} {env : M.Env Γ w} (hop : env.OpenedT)
-    {r : Root} (h : Γ (.root r) = none) {T : VarType} (o : M.frame.Dom T w) :
+    {r : Root} (h : Γ.RootFresh r) {T : VarType} (o : M.frame.Dom T w) :
     (env.extend r o).OpenedT :=
   Env.OpenedT.of_agree (Env.agree_extend env h o)
     (fun _ _ hv => Ctx.insert_ne_some hv (fun he => by cases he)) hop
@@ -436,12 +436,12 @@ theorem Env.CollapseOpt.diaPush {d : ℕ} (hag : Env.CollapseAgree h env₁ env�
   slots := ho.slots.diaIn _
 
 theorem Env.CollapseOpt.extend {d d' : ℕ} (ho : Env.CollapseOpt h d env₁ env₂) {r : Root}
-    (hr : Γ₁.RootFresh r) (hr₂ : Γ₂ (.root r) = none) {T : VarType}
+    (hr : Γ₁.RootFresh r) (hr₂ : Γ₂.RootFresh r) {T : VarType}
     (hs' : (Γ₂.insert r T).SlotsFrom d') (o : M.frame.Dom T w) :
     Env.CollapseOpt (h.insert hr T) d' (env₁.extend r o) (env₂.extend r o) where
-  zero y X hy hk := (ho.zero y X hy hk).trans
+  zero y X hy hk := (ho.zero y X (Ctx.insert_wit_some hy) hk).trans
     (Env.witT_agree (Env.agree_extend env₂ hr₂ o) _ _).symm
-  succ y X hy k' hk := ho.succ y X hy k' hk
+  succ y X hy k' hk := ho.succ y X (Ctx.insert_wit_some hy) k' hk
   opened := ho.opened.extend hr₂ o
   slots := hs'
 
@@ -1011,11 +1011,11 @@ theorem sat_collapse : ∀ {k : ℕ} {Γ₁ Γ₂ : Ctx} {h : Ctx.Collapses k Γ
       imp_congr (sat_collapse hs hag φ ho) (sat_collapse hs hag ψ ho)
   | _, _, _, _, _, _, _, _, hs, hag, .all _ φ, ho =>
       forall_congr' fun o => sat_collapse (hs.insert _) (hag.extend (hs.rootFresh le_rfl) o) φ
-        fun hO => (ho hO).extend (hs.rootFresh le_rfl) ((ho hO).slots.rootFresh le_rfl).root
+        fun hO => (ho hO).extend (hs.rootFresh le_rfl) ((ho hO).slots.rootFresh le_rfl).rf
           ((ho hO).slots.insert _) o
   | _, _, _, _, _, _, _, _, hs, hag, .ex _ φ, ho =>
       exists_congr fun o => sat_collapse (hs.insert _) (hag.extend (hs.rootFresh le_rfl) o) φ
-        fun hO => (ho hO).extend (hs.rootFresh le_rfl) ((ho hO).slots.rootFresh le_rfl).root
+        fun hO => (ho hO).extend (hs.rootFresh le_rfl) ((ho hO).slots.rootFresh le_rfl).rf
           ((ho hO).slots.insert _) o
   | _, _, _, _, _, _, _, _, hs, hag, .box φ, ho =>
       forall_congr' fun w' => forall_congr' fun c =>

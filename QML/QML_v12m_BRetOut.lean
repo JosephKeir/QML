@@ -73,7 +73,7 @@ theorem WFF.instantiate_pairFst [ModalSys.NoOpt] {c : Ann Z} (u : Term σ V Z c)
     (χ : WFF σ (V.insert (.bnd 0) (.VTypeProd A Z)) 1) {a : Ann A} (s : Term σ V A a) :
     WFF.instantiate Ctx.NoSlots.slots s (WFF.bodyRepl
       (Term.pair (Term.eta (.root (.bnd 0)) A (Ctx.ref_insert_root _ _ _))
-        (Term.mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := V)).root A) u)) χ) =
+        (Term.mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := V)).rf A) u)) χ) =
       WFF.instantiate Ctx.NoSlots.slots (Term.pair s u) χ := by
   rw [WFF.instantiate_bodyRepl]
   exact WFF.instantiate_congr_sig _ (sig_pair
@@ -84,7 +84,7 @@ omit [ModalSys.NoFour] in
 theorem WFF.instantiate_pairSnd [ModalSys.NoOpt] {c : Ann A} (u : Term σ V A c)
     (χ : WFF σ (V.insert (.bnd 0) (.VTypeProd A Z)) 1) {a : Ann Z} (s : Term σ V Z a) :
     WFF.instantiate Ctx.NoSlots.slots s (WFF.bodyRepl
-      (Term.pair (Term.mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := V)).root Z) u)
+      (Term.pair (Term.mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := V)).rf Z) u)
         (Term.eta (.root (.bnd 0)) Z (Ctx.ref_insert_root _ _ _))) χ) =
       WFF.instantiate Ctx.NoSlots.slots (Term.pair u s) χ := by
   rw [WFF.instantiate_bodyRepl]

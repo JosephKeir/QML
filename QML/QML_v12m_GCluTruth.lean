@@ -44,7 +44,7 @@ theorem cind_eq_of_diaFree (hX : CluFlags) {s : GW hF M₀} {A : VarType} (hA : 
   have hK' : i' ≤ max i i' := le_max_right _ _
   have key := hrel _ hK hK' (eqRec A
     (Term.eta (.root (.bnd 0)) A (Ctx.ref_insert_root _ (.bnd 0) A))
-    (Term.mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := (gw hM₀ s).ctx (max i i'))).root A)
+    (Term.mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := (gw hM₀ s).ctx (max i i'))).rf A)
       (Term.mono ((gw hM₀ s).le hK') u')))
   rw [WFF.instantiate_eqRec_slot hA, WFF.instantiate_eqRec_slot hA] at key
   have h0 : (eqRec A (Term.mono ((gw hM₀ s).le hK') u') (Term.mono ((gw hM₀ s).le hK') u') :
@@ -101,7 +101,7 @@ theorem mem_back_of_sat_diaFreeC (hX : CluFlags) (hS : ModalSys.BStrong = true) 
   refine hns fun hR => ?_
   set og := Model.interp (ccanonEnv hM₀ hX s j) g
   obtain ⟨i₁, e, hΦ, r, hr⟩ := OutLeg.ret_of_sat_agree
-    (Model.Env.agree_extend (ccanonEnv hM₀ hX s i) hc.root og) hS O _ _ hR
+    (Model.Env.agree_extend (ccanonEnv hM₀ hX s i) hc.rf og) hS O _ _ hR
   have hslot : ((ccanonEnv hM₀ hX s i).extend (.free _) og).ref (.root (.free _))
       (Ctx.ref_insert_root _ (.free (glat s i).length) A) = og :=
     Model.Env.extend_root _ (.free _) og (Ctx.ref_insert_root _ _ A)
@@ -110,7 +110,7 @@ theorem mem_back_of_sat_diaFreeC (hX : CluFlags) (hS : ModalSys.BStrong = true) 
       (Ctx.ref_insert_root O.view (.bnd 0) (.VTypeBox A)) = e :=
     Model.Env.extend_root _ (.bnd 0) e (Ctx.ref_insert_root O.view (.bnd 0) (.VTypeBox A))
   rw [Model.sat_eqRec, Model.interp_castAnn,
-    Model.interp_mono (Model.Env.agree_extend _ (OutLeg.slotsFrom Ctx.NoSlots.slots O).root _),
+    Model.interp_mono (Model.Env.agree_extend _ (OutLeg.slotsFrom Ctx.NoSlots.slots O).rf _),
     Model.interp_eta, hslot0] at hΦ
   rw [hΦ, Model.box_beta] at hr
   obtain ⟨r', hr'⟩ := hrt i₁
@@ -119,7 +119,7 @@ theorem mem_back_of_sat_diaFreeC (hX : CluFlags) (hS : ModalSys.BStrong = true) 
   have h₁ := hind hr
   have h₂ := hind hr'
   rw [Model.sat_eqRec, Model.interp_castAnn, Term.weaken,
-    Model.interp_mono (Model.Env.agree_extend _ hc.root _), Model.interp_eta, hslot]
+    Model.interp_mono (Model.Env.agree_extend _ hc.rf _), Model.interp_eta, hslot]
   exact h₁.symm.trans h₂
 
 /-- ⭐⭐**`Back`, truth ⇒ membership, row 1** (`BData.mem_back_of_sat_nec`).  At a `◇`-free content,

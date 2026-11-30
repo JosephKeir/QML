@@ -215,7 +215,7 @@ theorem atRoot_ref (hy : B.witT y = some X) (hc : B.RootFresh (.free c))
         exact h
       have hr : r ≠ .free c := fun he => by subst he; rw [hc.ty _ rfl] at h₁; cases h₁
       rw [VarSymb.rePre_of_not (fun he => by cases he), Ctx.ref_nonproj _ rfl,
-        Ctx.insert_ne_of_fresh (fun he => hr (by cases he; rfl)) (hc.ty _ rfl)]
+        Ctx.insert_ne_of_fresh (fun he => hr (by cases he; rfl)) hc]
       exact h₁
   | .step u s, T, h => by
       by_cases hs : s.isStruct = true
@@ -233,7 +233,7 @@ theorem atRoot_ref (hy : B.witT y = some X) (hc : B.RootFresh (.free c))
           have hp : ¬ VarSymb.HasPre (.step y .at) u := fun hp =>
             by rw [hpre (.step u s) (Or.inr hp)] at h; cases h
           rw [VarSymb.rePre_step_ne he, VarSymb.rePre_of_not hp, Ctx.ref_step_nonproj _ _ hs,
-            Ctx.insert_ne_of_fresh (fun he' => by cases he') (hc.ty _ rfl)]
+            Ctx.insert_ne_of_fresh (fun he' => by cases he') hc]
           exact h
 
 theorem atRoot_ref' (hy : B.witT y = some X) (hc : B.RootFresh (.free c))
@@ -247,7 +247,7 @@ theorem atRoot_ref' (hy : B.witT y = some X) (hc : B.RootFresh (.free c))
         cases h
         rw [VarSymb.rePre_self, Ctx.ref_step_nonproj _ _ (by decide), Ctx.optInT_content hy]
       · rw [Ctx.ref_nonproj _ rfl, Ctx.insert_ne_of_fresh (fun he => hr (by cases he; rfl))
-          (hc.ty _ rfl)] at h
+          hc] at h
         rw [VarSymb.rePre_of_not (fun he => hr (by cases he; rfl)), Ctx.ref_nonproj _ rfl,
           Ctx.optInT_ne (fun he => by cases he)]
         exact h
@@ -260,7 +260,7 @@ theorem atRoot_ref' (hy : B.witT y = some X) (hc : B.RootFresh (.free c))
         rw [atRoot_ref' hy hc hpre u hU]
         exact hUT
       · rw [Ctx.ref_step_nonproj _ _ hs,
-          Ctx.insert_ne_of_fresh (fun he => by cases he) (hc.ty _ rfl)] at h
+          Ctx.insert_ne_of_fresh (fun he => by cases he) hc] at h
         have hrt : u.rt ≠ .free c := fun he => by
           rw [hc.ty (.step u s) he] at h; cases h
         have hne : VarSymb.step u s ≠ .step y .at := fun he => by
@@ -595,7 +595,7 @@ noncomputable def renChain [ModalSys.NoArrowWit] : (l : List Entry) → (L : Lis
         simpa [VarSymb.hasLvl] using hasLvl_optInTs l L h.1 (Ctx.witT_spec hX).2.2
       let P := pairAtRoot σ hX hc (hpre_optInTs l L h.1 (List.nodup_cons.mp hnd).1) hk
       let R := renChain (.decl h.2.choose :: l) L (List.nodup_cons.mp hnd).2
-        (h.1.mono (Ctx.le_insert ((ctxOfE_fresh le_rfl).ty _ rfl) _))
+        (h.1.mono (Ctx.le_insert ((ctxOfE_fresh le_rfl)) _))
       letI := presentedOptInTs' (ctxOfE l) L
       let P' : Pair σ (((ctxOfE l).optInTs L).optInT y).boxIn
           ((ctxOfE (.decl h.2.choose :: l)).optInTs L).boxIn := (congrArg Ctx.boxIn heq) ▸ P
@@ -673,7 +673,7 @@ noncomputable def ognf [ModalSys.NoArrowWit]
       ⟨.insertFree N.core u T, ⟨N.fresh, hu'⟩, N.L, by
           change e.denote.insert (.free u) T = (N.core.denote.insert (.free u) T).optInTs N.L
           rw [N.eq, Ctx.insert_optInTs_comm hu' T N.eff],
-        N.eff.mono (Ctx.le_insert (hu'.ty _ rfl) T), N.nta.insertG _ _, .decl T :: N.l,
+        N.eff.mono (Ctx.le_insert hu' T), N.nta.insertG _ _, .decl T :: N.l,
         N.ch.insertRoot T u N.l.length hu' (ctxOfE_fresh le_rfl) (fun _ => N.nta) N.tgt,
         tgtNTA_insertRoot T N.ch u N.l.length hu' (ctxOfE_fresh le_rfl) (fun _ => N.nta) N.tgt⟩
   | .boxIn e, h, hv =>

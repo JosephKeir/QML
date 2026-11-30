@@ -105,7 +105,9 @@ theorem readsName {Γ : Ctx} (hfree : Γ.NoTopAt) {x : VarSymb} {A : VarType}
     (hx : Γ.ref x = some (.VTypeDia A)) {c : ℕ} (hc : Γ.RootFresh (.free c)) :
     Ctx.ReadsNames (nameAt x c) 0 (Γ.optInT x) (Γ.insert (.free c) A) := by
   have hxT := Ctx.witT_of hT hO hx
-  refine Ctx.ReadsNames.of_raw (fun v T hlp hv => ?_) (fun y X hy => hy) (fun _ y n hyn => ?_)
+  refine Ctx.ReadsNames.of_raw (fun v T hlp hv => ?_)
+    (fun y X hy => (Ctx.le_insert hc A).wit _ _ hy)
+    (fun _ y n hyn => ?_)
   · by_cases hvx : v = .step x .at
     · subst hvx
       rw [Ctx.optInT_content hxT] at hv
@@ -198,7 +200,7 @@ theorem instantiate_optNameT {Γ Γ' : Ctx} [Γ.NoSlots] [Γ'.NoSlots] (h : Γ.L
   have hc := (Subst.coh_single ((Ctx.NoSlots.slots (Γ := Γ')).rootFresh le_rfl)
     (Ctx.Le.refl Γ') (T := X) (e := .tm t) rfl).restrict (h.insert (.bnd 0) X)
   have hyI : (Γ.insert (.bnd 0) X).witT y = some X :=
-    (Ctx.le_insert Ctx.NoSlots.slots.root X).witT hy
+    (Ctx.le_insert Ctx.NoSlots.slots.rf X).witT hy
   have hat₀ : (Subst.single (.bnd 0) (.tm t)).at y = .ren y := Subst.single_at_ne hne
   have hθz := Subst.ok_optInT hθ (y := y) (z := y) hyI (by rw [hat₀]; rfl)
   have hcz : Subst.Coh (Subst.singleIdx (.bnd 0) (.tm t)) ((Γ.insert (.bnd 0) X).optInT y)

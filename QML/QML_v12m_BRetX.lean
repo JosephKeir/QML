@@ -74,10 +74,10 @@ theorem liftBodyX_eq_instantiate {lv cls clt : List VarType} (hs : cls <:+ lv) {
     liftBodyX hs himgt hx hcx Φ = WFF.instantiate Ctx.NoSlots.slots
       (Term.boxtm (Term.mono (ctxOf_le_of_suffix hs).boxIn (tupT cls).2))
       (WFF.subst (VarSymb.shiftSlot (arrowXIdx imgt x cx) 0 0)
-        ((arrowXS σ (ctxOf lv) imgt x cx).under 0 0 _ (Ctx.NoSlots.slots (Γ := ctxOf lv)).root)
-        (Subst.ok_under (ok_arrowXS himgt hx hcx) _ (Ctx.NoSlots.slots (Γ := ctxOf lv)).root)
+        ((arrowXS σ (ctxOf lv) imgt x cx).under 0 0 _ (Ctx.NoSlots.slots (Γ := ctxOf lv)).rf)
+        (Subst.ok_under (ok_arrowXS himgt hx hcx) _ (Ctx.NoSlots.slots (Γ := ctxOf lv)).rf)
         (Subst.coh_under (ok_arrowXS himgt hx hcx) (coh_arrowXS himgt hx hcx)
-          Ctx.NoSlots.slots _ (Ctx.NoSlots.slots (Γ := ctxOf lv)).root)
+          Ctx.NoSlots.slots _ (Ctx.NoSlots.slots (Γ := ctxOf lv)).rf)
         ((Ctx.NoSlots.slots (Γ := (ctxOf clt).diaIn x)).insert _)
         ((Ctx.NoSlots.slots (Γ := ctxOf lv)).insert _) Φ) := by
   unfold WFF.instantiate WFF.substRoot liftBodyX
@@ -115,8 +115,8 @@ omit [ModalSys.NoFour] in
 /-- A formula as a body that does not use its bound slot. -/
 def WFF.slotUp {Γ : Ctx} (hs : Γ.SlotsFrom 0) (T : VarType) (ψ : WFF σ Γ 0) :
     WFF σ (Γ.insert (.bnd 0) T) 1 :=
-  WFF.subst id (Subst.idS σ (Γ.insert (.bnd 0) T)) (Subst.ok_idS_le (Ctx.le_insert hs.root T))
-    (Subst.coh_idS_le (Ctx.le_insert hs.root T)) hs (hs.insert T) ψ
+  WFF.subst id (Subst.idS σ (Γ.insert (.bnd 0) T)) (Subst.ok_idS_le (Ctx.le_insert hs.rf T))
+    (Subst.coh_idS_le (Ctx.le_insert hs.rf T)) hs (hs.insert T) ψ
 
 omit [ModalSys.NoFour] in
 /-- Substituting into a body that does not use its slot substitutes into the formula. -/
@@ -124,10 +124,10 @@ theorem WFF.subst_slotUp {ι : VarSymb → VarSymb} {Γ Δ : Ctx} {d : ℕ} (hs 
     {T : VarType} (θ : Subst σ Δ) (hθ : Subst.Ok (Γ.insert (.bnd 0) T) θ)
     (hc : Subst.Coh ι (Γ.insert (.bnd 0) T) θ) (hΔ : Δ.SlotsFrom d) (ψ : WFF σ Γ 0) :
     WFF.subst ι θ hθ hc (hs.insert T) hΔ (WFF.slotUp hs T ψ) =
-      WFF.subst ι θ (hθ.restrict (Ctx.le_insert hs.root T))
-        (hc.restrict (Ctx.le_insert hs.root T)) hs hΔ ψ :=
-  WFF.subst_comp (Subst.idS σ _) θ θ _ _ hθ hc (hθ.restrict (Ctx.le_insert hs.root T))
-    (hc.restrict (Ctx.le_insert hs.root T)) hs (hs.insert T) hΔ
+      WFF.subst ι θ (hθ.restrict (Ctx.le_insert hs.rf T))
+        (hc.restrict (Ctx.le_insert hs.rf T)) hs hΔ ψ :=
+  WFF.subst_comp (Subst.idS σ _) θ θ _ _ hθ hc (hθ.restrict (Ctx.le_insert hs.rf T))
+    (hc.restrict (Ctx.le_insert hs.rf T)) hs (hs.insert T) hΔ
     (Subst.sim_of (hwit := fun _ _ _ _ => by wit_refl) fun v _ hlp _ => by
       change SubE.Sim _ _ (θ.at v)
       rw [Subst.at_nonproj θ hlp]
@@ -140,10 +140,10 @@ theorem WFF.openFree_mono_slotUp {Γ Γ' : Ctx} {T : VarType} (h : Γ.Le Γ') (u
     (hu : Γ'.RootFresh (.free u)) (hs : Γ.SlotsFrom 0) (hs' : Γ'.SlotsFrom 0)
     (ψ : WFF σ Γ 0) :
     WFF.openFree u hu hs' (WFF.mono (h.insert (.bnd 0) T) (WFF.slotUp hs T ψ)) =
-      WFF.weaken hu.root T (WFF.mono h ψ) := by
+      WFF.weaken hu.rf T (WFF.mono h ψ) := by
   unfold WFF.openFree WFF.weaken
   rw [WFF.subst_mono _ _ _ _ (hs.insert T), WFF.subst_slotUp,
-    WFF.subst_ren ((h.trans (Ctx.le_insert hu.root T))) _ _ _ _ _
+    WFF.subst_ren ((h.trans (Ctx.le_insert hu.rf T))) _ _ _ _ _
       (Subst.at_ren_of fun v U hlp hv => by
         have hvr : v ≠ .root (.bnd 0) := fun e => by
           subst e
@@ -153,7 +153,7 @@ theorem WFF.openFree_mono_slotUp {Γ Γ' : Ctx} {T : VarType} (h : Γ.Le Γ') (u
         change ((Subst.idRen Γ') v).mono _ = _
         rw [← Subst.at_nonproj (Subst.idRen Γ') hlp, Subst.at_idRen]
         rfl) ψ (fun _ _ _ _ => rfl)
-      (_hr := Subst.renHomes_of_id (h.trans (Ctx.le_insert hu.root T)) fun _ => HEq.rfl),
+      (_hr := Subst.renHomes_of_id (h.trans (Ctx.le_insert hu.rf T)) fun _ => HEq.rfl),
     WFF.mono_mono]
 
 /-- A witness body that does not use the bound object, read at the child: the arrow's reading. -/
@@ -294,7 +294,7 @@ theorem WFF.instantiate_unitBodyW_holeSnd {Γ : Ctx} [Γ.NoSlots] (hS : ModalSys
   unfold WFF.instantiate WFF.substRoot
   refine WFF.retS_congr hS _ (sig_pair ?_ ?_) ?_
   · rw [← Term.mono_mono (Ctx.le_boxIn_diaIn Γ x)
-      (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ.diaIn x)).root _)]
+      (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ.diaIn x)).rf _)]
     exact Term.subst_single_mono_sig t _
   · exact Term.subst_single_mono_sig t u
   · rw [WFF.subst_holeAt]
@@ -337,7 +337,7 @@ def Proof.ret_unitW_base {Γ : Ctx} [Γ.Presented] {Δ : List (WFF σ Γ 0)}
     Proof.imp_elim (Proof.ofSubset (fun _ h => by simp at h)
       (Proof.imp_intro (Proof.K_dia x hx (Δ₁ := []) (Δ₂ := []) q))) hdn
   refine Proof.ret_new hS hB (.pos x hx) _ _ (Ctx.Presented.fresh_bound _ le_rfl) hd ?_
-  have hle := Ctx.le_insert (Ctx.Presented.fresh_bound (Γ := Γ) _ le_rfl).root .VTypeOne
+  have hle := Ctx.le_insert (Ctx.Presented.fresh_bound (Γ := Γ) _ le_rfl).rf .VTypeOne
   have hx' : ∃ X', (Γ.insert (.free (Ctx.Presented.bound Γ)) .VTypeOne).ref x =
       some (.VTypeDia X') := hx.imp fun _ hX => hle.ref hX
   have r₁ : Proof σ (Γ.insert (.free (Ctx.Presented.bound Γ)) .VTypeOne)

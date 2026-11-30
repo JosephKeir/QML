@@ -66,7 +66,7 @@ abbrev genCtx : Ctx := (Γ₁.insert (.free c) T).insert (.free (genU (Γ₁ := 
 
 include hc in
 theorem genCtx_le : Γ₁.Le (genCtx (Γ₁ := Γ₁) c T) :=
-  (Ctx.le_insert hc.root T).trans (Ctx.le_insert (genU_fresh (Γ₁ := Γ₁) c T).root T)
+  (Ctx.le_insert hc.rf T).trans (Ctx.le_insert (genU_fresh (Γ₁ := Γ₁) c T).rf T)
 
 /-- ⭐**The renaming**: `c` to `u`, every other address to itself. -/
 def genS : Subst σ (genCtx (Γ₁ := Γ₁) c T) :=
@@ -102,10 +102,10 @@ def WFF.genV (φ : WFF σ (Γ₁.insert (.free c) T) 0) :
 /-- A hypothesis that does not mention `c` is renamed to itself. -/
 theorem WFF.genS_weaken (δ : WFF σ Γ₁ 0) :
     WFF.subst (genIdx c T) (genS c T) (genS_ok c T hc) (genS_coh c T hc) Ctx.NoSlots.slots
-        Ctx.NoSlots.slots (WFF.weaken hc.root T δ) =
-      WFF.weaken (genU_fresh (Γ₁ := Γ₁) c T).root T (WFF.weaken hc.root T δ) := by
+        Ctx.NoSlots.slots (WFF.weaken hc.rf T δ) =
+      WFF.weaken (genU_fresh (Γ₁ := Γ₁) c T).rf T (WFF.weaken hc.rf T δ) := by
   have hs₁ : Γ₁.SlotsFrom 0 := (Ctx.NoSlots.slots (Γ := Γ₁.insert (.free c) T)).of_le
-    (Ctx.le_insert hc.root T)
+    (Ctx.le_insert hc.rf T)
   unfold WFF.weaken
   rw [WFF.subst_mono _ _ _ _ hs₁, WFF.mono_mono]
   refine WFF.subst_ren (genCtx_le c T hc) _ _ _ _ _ (fun v U hv => ?_) δ (fun _ _ _ _ => rfl)
@@ -152,8 +152,8 @@ end
 def Proof.genVar {Γ₁ : Ctx} (c : ℕ) (T : VarType) (hc : Γ₁.RootFresh (.free c))
     [(Γ₁.insert (.free c) T).Presented] {Δ₁ : List (WFF σ Γ₁ 0)}
     {φ : WFF σ (Γ₁.insert (.free c) T) 0}
-    (p : Proof σ (Γ₁.insert (.free c) T) (Δ₁.map (WFF.weaken hc.root T)) φ) :
-    Proof σ (Γ₁.insert (.free c) T) (Δ₁.map (WFF.weaken hc.root T))
+    (p : Proof σ (Γ₁.insert (.free c) T) (Δ₁.map (WFF.weaken hc.rf T)) φ) :
+    Proof σ (Γ₁.insert (.free c) T) (Δ₁.map (WFF.weaken hc.rf T))
       (.all T (WFF.genV c T hc φ)) :=
   Proof.all_intro _ T (genU_fresh c T)
     (Proof.castHyps
@@ -161,7 +161,7 @@ def Proof.genVar {Γ₁ : Ctx} (c : ℕ) (T : VarType) (hc : Γ₁.RootFresh (.f
         rw [List.map_map, List.map_map]
         exact List.map_congr_left fun δ _ => WFF.genS_weaken c T hc δ)
       (Proof.subst p (genS c T) (genS_ok c T hc) (genS_coh c T hc) Ctx.NoSlots.slots
-        fun hU => Subst.upOK_of_idHome (Ctx.le_insert (genU_fresh c T).root T) rfl hU HEq.rfl
+        fun hU => Subst.upOK_of_idHome (Ctx.le_insert (genU_fresh c T).rf T) rfl hU HEq.rfl
           (Subst.linkedSub_of_idHome hU HEq.rfl (fun h _ => h) id
             (fun hl hh => Ctx.Presented.homeBox hl hh)
             fun _ _ v _ _ hv => by

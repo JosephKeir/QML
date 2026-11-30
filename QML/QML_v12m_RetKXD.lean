@@ -51,9 +51,9 @@ def kPsiXD {Γ : Ctx} [Γ.NoSlots] {x : VarSymb} {X A C Xe : VarType}
     (Term.pair
       (Term.pair
         (Term.mono ((Ctx.le_boxIn_diaIn Γ x).trans
-          (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ.diaIn x)).root _)) sb)
+          (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ.diaIn x)).rf _)) sb)
         (Term.eta (x.step .dia) X
-          ((Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ.diaIn x)).root _).ref
+          ((Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ.diaIn x)).rf _).ref
             (Ctx.ref_diaIn_of hX))))
       (Term.eta (.root (.bnd 0)) _ (Ctx.ref_insert_root _ (.bnd 0) _)))
     θΨ
@@ -73,13 +73,13 @@ def kThetaWD (hS : ModalSys.BStrong = true) {A C X Xe : VarType}
       (Term.pair
         (Term.pair
           (Term.eta (VarSymb.step (.step (.root (.bnd 0)) .snd) .fst).inner A
-            ((Ctx.le_insert (((Ctx.slotsFrom_empty.insert _).diaIn _).root)
+            ((Ctx.le_insert (((Ctx.slotsFrom_empty.insert _).diaIn _).rf)
               (RShape.wit (.box C) Xe).ty).ref
               ((Ctx.le_boxIn_diaIn _ _).ref (Ctx.ref_inner (Ctx.ref_fst_of (Ctx.ref_snd_of
                 (Ctx.ref_insert_root Ctx.empty (.bnd 0)
                   (.VTypeProd (.VTypeProd C Xe) (RShape.wit (.box A) X).ty))))))))
           (Term.eta (.step (.step (.step (.root (.bnd 0)) .snd) .snd) .dia) X
-            ((Ctx.le_insert (((Ctx.slotsFrom_empty.insert _).diaIn _).root)
+            ((Ctx.le_insert (((Ctx.slotsFrom_empty.insert _).diaIn _).rf)
               (RShape.wit (.box C) Xe).ty).ref (Ctx.ref_diaIn_of kThetaW_ref))))
         (Term.eta (.root (.bnd 1)) (RShape.wit (.box C) Xe).ty (Ctx.ref_insert_root _ (.bnd 1) _)))
       θΨ))
@@ -97,9 +97,9 @@ theorem holeAt_kThetaWD {Δ : Ctx} {d : ℕ} (hs : Δ.SlotsFrom d) (hS : ModalSy
       WFF.neg (WFF.retxS hS v ⟨X, hv⟩ (.wit (.box C) Xe) w (WFF.holeAt ((hs.diaIn v).insert _)
         (Term.pair
           (Term.pair (Term.mono ((Ctx.le_boxIn_diaIn Δ v).trans
-              (Ctx.le_insert (hs.diaIn v).root _)) s)
+              (Ctx.le_insert (hs.diaIn v).rf _)) s)
             (Term.eta (v.step .dia) X
-              ((Ctx.le_insert (hs.diaIn v).root _).ref (Ctx.ref_diaIn_of hv))))
+              ((Ctx.le_insert (hs.diaIn v).rf _).ref (Ctx.ref_diaIn_of hv))))
           (Term.eta (.root (.bnd d)) _ (Ctx.ref_insert_root _ (.bnd d) _)))
         θΨ)) := by
   unfold WFF.holeAt kThetaWD
@@ -131,7 +131,7 @@ theorem holeAt_kThetaWD {Δ : Ctx} {d : ℕ} (hs : Δ.SlotsFrom d) (hS : ModalSy
   · exact Term.subst_eta_tm _ _ _ _ _ _ w (by rw [Subst.at_proj _ _ rfl, h0]; rfl)
   · rw [WFF.subst_holeAt]
     refine WFF.holeAt_congr _ (sig_pair (sig_pair ?_ ?_) ?_) θΨ
-    · refine (Term.subst_eta_tm _ _ _ _ _ _ (Term.mono (Ctx.le_insert (hs.diaIn v).root _)
+    · refine (Term.subst_eta_tm _ _ _ _ _ _ (Term.mono (Ctx.le_insert (hs.diaIn v).rf _)
         (Term.mono (Ctx.le_boxIn_diaIn Δ v) s)) ?_).trans ?_
       · rw [Subst.at_under_ne _ _ _ (by rw [VarSymb.inner_rt]; exact fun h => by cases h),
           Subst.dia_eq_box_mono (Δ₁ := Ctx.empty.insert (.bnd 0) _) _ _ v _ _
@@ -141,7 +141,7 @@ theorem holeAt_kThetaWD {Δ : Ctx} {d : ℕ} (hs : Δ.SlotsFrom d) (hS : ModalSy
             rw [Subst.at_proj _ _ rfl, Subst.at_proj _ _ rfl, h0]; rfl)]
         rfl
       · exact congrArg (Sigma.mk _) (by rw [Term.mono_mono])
-    · refine (Term.subst_eta_tm _ _ _ _ _ _ (Term.mono (Ctx.le_insert (hs.diaIn v).root _)
+    · refine (Term.subst_eta_tm _ _ _ _ _ _ (Term.mono (Ctx.le_insert (hs.diaIn v).rf _)
         (Term.eta (v.step .dia) X (Ctx.ref_diaIn_of hv))) ?_).trans ?_
       · rw [Subst.at_under_ne _ _ _ (fun h => by cases h), Subst.at_nonproj _ rfl]
         dsimp only [Subst.dia]
@@ -188,8 +188,8 @@ theorem openFree_kPsiXD {a : Ann A} (sb : Term σ Γ.boxIn A a)
       (.VTypeProd (.VTypeProd A X) (RShape.wit (.box C) Xe).ty)) 1) :
     WFF.openFree u hu Ctx.NoSlots.slots (kPsiXD hX sb θΨ) =
       WFF.holeRead (Term.pair
-        (Term.pair (Term.mono (Ctx.le_insert hu.root _) (Term.mono (Ctx.le_boxIn_diaIn Γ x) sb))
-          (Term.mono (Ctx.le_insert hu.root _) (Term.eta (x.step .dia) X (Ctx.ref_diaIn_of hX))))
+        (Term.pair (Term.mono (Ctx.le_insert hu.rf _) (Term.mono (Ctx.le_boxIn_diaIn Γ x) sb))
+          (Term.mono (Ctx.le_insert hu.rf _) (Term.eta (x.step .dia) X (Ctx.ref_diaIn_of hX))))
         (Term.eta (.root (.free u)) (RShape.wit (.box C) Xe).ty (Ctx.ref_insert_root _ _ _)))
         θΨ := by
   unfold kPsiXD WFF.openFree
@@ -198,7 +198,7 @@ theorem openFree_kPsiXD {a : Ann A} (sb : Term σ Γ.boxIn A a)
   · rw [← Term.mono_mono]
     exact subst_toFree_mono_sig hu (Term.mono (Ctx.le_boxIn_diaIn Γ x) sb)
   · refine (Term.subst_eta_renAt _ _ _ _ _ _ _
-      ((Ctx.le_insert hu.root _).ref (Ctx.ref_diaIn_of hX)) ?_).trans
+      ((Ctx.le_insert hu.rf _).ref (Ctx.ref_diaIn_of hX)) ?_).trans
       (congrArg (Sigma.mk _) (Term.mono_eta _ _ _ _).symm)
     rw [Subst.at_nonproj _ rfl, Subst.toFree_ne _ _ _ _ (fun h => by cases h)]
     rfl
@@ -216,8 +216,8 @@ theorem openFree_unitBodyWD_kThetaWD (hS : ModalSys.BStrong = true) {a : Ann A}
         (Term.eta (x.step .dia) X (Ctx.ref_diaIn_of hX)) (kThetaWD hS θΨ)) =
       WFF.retxS hS (.step (.root (.free u)) .snd)
         ⟨Xe, Ctx.ref_snd_of (Ctx.ref_insert_root _ _ _)⟩ (.wit (.box A) X)
-        (Term.pair (Term.mono (Ctx.le_insert hu.root _) (Term.mono (Ctx.le_boxIn_diaIn Γ x) sb))
-          (Term.mono (Ctx.le_insert hu.root _) (Term.eta (x.step .dia) X (Ctx.ref_diaIn_of hX))))
+        (Term.pair (Term.mono (Ctx.le_insert hu.rf _) (Term.mono (Ctx.le_boxIn_diaIn Γ x) sb))
+          (Term.mono (Ctx.le_insert hu.rf _) (Term.eta (x.step .dia) X (Ctx.ref_diaIn_of hX))))
         (WFF.neg (WFF.unitBodyWD (Γ := (Γ.diaIn x).insert (.free u) (RShape.wit (.box C) Xe).ty)
           hS
           (Term.eta (VarSymb.step (.root (.free u)) .fst).inner C
@@ -228,15 +228,15 @@ theorem openFree_unitBodyWD_kThetaWD (hS : ModalSys.BStrong = true) {a : Ann A}
   have hu0 := Ctx.ref_insert_root (Γ.diaIn x) (.bnd 0) (RShape.wit (.box C) Xe).ty
   have hsnd := Ctx.ref_snd_of hu0
   have hθ := Subst.ok_toFree (σ := σ) (d := 0) (Subst.ok_idRen (Δ := Γ.diaIn x))
-    (RShape.wit (.box C) Xe).ty hu.root
+    (RShape.wit (.box C) Xe).ty hu.rf
   have hc := Subst.coh_toFree (σ := σ) (d := 0) (Subst.ok_idRen (Δ := Γ.diaIn x))
-    Subst.coh_idRen (Ctx.NoSlots.slots (Γ := Γ.diaIn x)) (RShape.wit (.box C) Xe).ty hu.root
+    Subst.coh_idRen (Ctx.NoSlots.slots (Γ := Γ.diaIn x)) (RShape.wit (.box C) Xe).ty hu.rf
   have h0 : ((Subst.idRen (σ := σ) (Γ.diaIn x)).toFree 0 u (RShape.wit (.box C) Xe).ty
-      hu.root).at (.root (.bnd 0)) = .ren (.root (.free u)) := by
+      hu.rf).at (.root (.bnd 0)) = .ren (.root (.free u)) := by
     rw [Subst.at_nonproj _ rfl]
     exact Subst.toFree_root _ _ _ _ _
   have hw : (((Subst.idRen (σ := σ) (Γ.diaIn x)).toFree 0 u (RShape.wit (.box C) Xe).ty
-      hu.root).at (.step (.root (.bnd 0)) .snd)).idxAlong [] = .step (.root (.free u)) .snd := by
+      hu.rf).at (.step (.root (.bnd 0)) .snd)).idxAlong [] = .step (.root (.free u)) .snd := by
     rw [Subst.at_proj _ _ rfl, h0]
     rfl
   have hsl := ((Ctx.NoSlots.slots (Γ := Γ.diaIn x)).insertFree u
@@ -255,10 +255,10 @@ theorem openFree_unitBodyWD_kThetaWD (hS : ModalSys.BStrong = true) {a : Ann A}
       (.step (.root (.free u)) .snd))) (.bnd 0) (RShape.wit (.box A) X).ty
   refine (WFF.holeAt_congr _ (sig_pair (sig_pair
     (Term.subst_eta_renAt _ _ _ C _ (VarSymb.step (.root (.free u)) .fst).inner _
-      ((Ctx.le_insert hsl.root (RShape.wit (.box A) X).ty).ref ((Ctx.le_boxIn_diaIn _ _).ref
+      ((Ctx.le_insert hsl.rf (RShape.wit (.box A) X).ty).ref ((Ctx.le_boxIn_diaIn _ _).ref
         (Ctx.ref_inner (Ctx.ref_fst_of hT)))) ?_)
     (Term.subst_eta_renAt _ _ _ Xe _ (.step (.step (.root (.free u)) .snd) .dia) _
-      ((Ctx.le_insert hsl.root (RShape.wit (.box A) X).ty).ref
+      ((Ctx.le_insert hsl.rf (RShape.wit (.box A) X).ty).ref
         (Ctx.ref_diaIn_of (Ctx.ref_snd_of hT))) ?_))
     (Term.subst_eta_renAt _ _ _ _ _ (.root (.bnd 0)) _ (Ctx.ref_insert_root _ (.bnd 0) _)
       (Subst.under_at_slot _ (0 + 1) 0 _ _))) _).trans ?_
@@ -362,14 +362,14 @@ def kThetaWDC (hS : ModalSys.BStrong = true) {A C X Xe : VarType} (co : List (Li
       (Term.pair
         (Term.pair
           (Term.eta (VarSymb.step (.step (.root (.bnd 0)) .snd) .fst).inner A
-            ((Ctx.le_insert (((Ctx.slotsFrom_empty.insert _).diaIn _).root)
+            ((Ctx.le_insert (((Ctx.slotsFrom_empty.insert _).diaIn _).rf)
               (RShape.wit (.box C) Xe).ty).ref
               ((Ctx.le_boxIn_diaIn _ _).ref (Ctx.ref_inner (Ctx.ref_fst_of (Ctx.ref_snd_of
                 (Ctx.ref_insert_root Ctx.empty (.bnd 0)
                   (.VTypeProd (.VTypeProd (C.compsFlat co) Xe)
                     (RShape.wit (.box A) X).ty))))))))
           (Term.eta (.step (.step (.step (.root (.bnd 0)) .snd) .snd) .dia) X
-            ((Ctx.le_insert (((Ctx.slotsFrom_empty.insert _).diaIn _).root)
+            ((Ctx.le_insert (((Ctx.slotsFrom_empty.insert _).diaIn _).rf)
               (RShape.wit (.box C) Xe).ty).ref
               (Ctx.ref_diaIn_of (Ctx.ref_snd_of (Ctx.ref_snd_of (Ctx.ref_insert_root _ _ _)))))))
         (Term.eta (.root (.bnd 1)) (RShape.wit (.box C) Xe).ty (Ctx.ref_insert_root _ (.bnd 1) _)))
@@ -388,9 +388,9 @@ theorem holeAt_kThetaWDC {Δ : Ctx} {d : ℕ} (hs : Δ.SlotsFrom d) (hS : ModalS
         (WFF.holeAt ((hs.diaIn v).insert _)
         (Term.pair
           (Term.pair (Term.mono ((Ctx.le_boxIn_diaIn Δ v).trans
-              (Ctx.le_insert (hs.diaIn v).root _)) s)
+              (Ctx.le_insert (hs.diaIn v).rf _)) s)
             (Term.eta (v.step .dia) X
-              ((Ctx.le_insert (hs.diaIn v).root _).ref (Ctx.ref_diaIn_of hv))))
+              ((Ctx.le_insert (hs.diaIn v).rf _).ref (Ctx.ref_diaIn_of hv))))
           (Term.eta (.root (.bnd d)) _ (Ctx.ref_insert_root _ (.bnd d) _)))
         θΨ)) := by
   unfold WFF.holeAt kThetaWDC
@@ -423,7 +423,7 @@ theorem holeAt_kThetaWDC {Δ : Ctx} {d : ℕ} (hs : Δ.SlotsFrom d) (hS : ModalS
   · exact Term.subst_eta_tm _ _ _ _ _ _ w (by rw [Subst.at_proj _ _ rfl, h0]; rfl)
   · rw [WFF.subst_holeAt]
     refine WFF.holeAt_congr _ (sig_pair (sig_pair ?_ ?_) ?_) θΨ
-    · refine (Term.subst_eta_tm _ _ _ _ _ _ (Term.mono (Ctx.le_insert (hs.diaIn v).root _)
+    · refine (Term.subst_eta_tm _ _ _ _ _ _ (Term.mono (Ctx.le_insert (hs.diaIn v).rf _)
         (Term.mono (Ctx.le_boxIn_diaIn Δ v) s)) ?_).trans ?_
       · rw [Subst.at_under_ne _ _ _ (by rw [VarSymb.inner_rt]; exact fun h => by cases h),
           Subst.dia_eq_box_mono (Δ₁ := Ctx.empty.insert (.bnd 0) _) _ _ v _ _
@@ -434,7 +434,7 @@ theorem holeAt_kThetaWDC {Δ : Ctx} {d : ℕ} (hs : Δ.SlotsFrom d) (hS : ModalS
             rw [Subst.at_proj _ _ rfl, Subst.at_proj _ _ rfl, h0]; rfl)]
         rfl
       · exact congrArg (Sigma.mk _) (by rw [Term.mono_mono])
-    · refine (Term.subst_eta_tm _ _ _ _ _ _ (Term.mono (Ctx.le_insert (hs.diaIn v).root _)
+    · refine (Term.subst_eta_tm _ _ _ _ _ _ (Term.mono (Ctx.le_insert (hs.diaIn v).rf _)
         (Term.eta (v.step .dia) X (Ctx.ref_diaIn_of hv))) ?_).trans ?_
       · rw [Subst.at_under_ne _ _ _ (fun h => by cases h), Subst.at_nonproj _ rfl]
         dsimp only [Subst.dia]
@@ -484,8 +484,8 @@ theorem openFree_unitBodyWDC_kThetaWDC (hS : ModalSys.BStrong = true) (co : List
         (kThetaWDC hS co ho θΨ)) =
       WFF.retxS hS (.step (.root (.free u)) .snd)
         ⟨Xe, Ctx.ref_snd_of (Ctx.ref_insert_root _ _ _)⟩ (.wit (.box A) X)
-        (Term.pair (Term.mono (Ctx.le_insert hu.root _) (Term.mono (Ctx.le_boxIn_diaIn Γ x) sb))
-          (Term.mono (Ctx.le_insert hu.root _) (Term.eta (x.step .dia) X (Ctx.ref_diaIn_of hX))))
+        (Term.pair (Term.mono (Ctx.le_insert hu.rf _) (Term.mono (Ctx.le_boxIn_diaIn Γ x) sb))
+          (Term.mono (Ctx.le_insert hu.rf _) (Term.eta (x.step .dia) X (Ctx.ref_diaIn_of hX))))
         (WFF.neg (WFF.unitBodyWDC (Γ := (Γ.diaIn x).insert (.free u) (RShape.wit (.box C) Xe).ty)
           hS [] (Or.inl rfl)
           (Term.eta (VarSymb.step (.root (.free u)) .fst).inner C
@@ -496,15 +496,15 @@ theorem openFree_unitBodyWDC_kThetaWDC (hS : ModalSys.BStrong = true) (co : List
   have hu0 := Ctx.ref_insert_root (Γ.diaIn x) (.bnd 0) (RShape.wit (.box C) Xe).ty
   have hsnd := Ctx.ref_snd_of hu0
   have hθ := Subst.ok_toFree (σ := σ) (d := 0) (Subst.ok_idRen (Δ := Γ.diaIn x))
-    (RShape.wit (.box C) Xe).ty hu.root
+    (RShape.wit (.box C) Xe).ty hu.rf
   have hc := Subst.coh_toFree (σ := σ) (d := 0) (Subst.ok_idRen (Δ := Γ.diaIn x))
-    Subst.coh_idRen (Ctx.NoSlots.slots (Γ := Γ.diaIn x)) (RShape.wit (.box C) Xe).ty hu.root
+    Subst.coh_idRen (Ctx.NoSlots.slots (Γ := Γ.diaIn x)) (RShape.wit (.box C) Xe).ty hu.rf
   have h0 : ((Subst.idRen (σ := σ) (Γ.diaIn x)).toFree 0 u (RShape.wit (.box C) Xe).ty
-      hu.root).at (.root (.bnd 0)) = .ren (.root (.free u)) := by
+      hu.rf).at (.root (.bnd 0)) = .ren (.root (.free u)) := by
     rw [Subst.at_nonproj _ rfl]
     exact Subst.toFree_root _ _ _ _ _
   have hw : (((Subst.idRen (σ := σ) (Γ.diaIn x)).toFree 0 u (RShape.wit (.box C) Xe).ty
-      hu.root).at (.step (.root (.bnd 0)) .snd)).idxAlong [] = .step (.root (.free u)) .snd := by
+      hu.rf).at (.step (.root (.bnd 0)) .snd)).idxAlong [] = .step (.root (.free u)) .snd := by
     rw [Subst.at_proj _ _ rfl, h0]
     rfl
   have hsl := ((Ctx.NoSlots.slots (Γ := Γ.diaIn x)).insertFree u
@@ -523,10 +523,10 @@ theorem openFree_unitBodyWDC_kThetaWDC (hS : ModalSys.BStrong = true) (co : List
       (.step (.root (.free u)) .snd))) (.bnd 0) (RShape.wit (.box A) X).ty
   refine (WFF.holeAt_congr _ (sig_pair (sig_pair
     (Term.subst_compsSlot _ _ (Ctx.ref_fst_of hT)
-      ((Ctx.le_boxIn_diaIn _ _).trans (Ctx.le_insert hsl.root (RShape.wit (.box A) X).ty)) _ _ _
+      ((Ctx.le_boxIn_diaIn _ _).trans (Ctx.le_insert hsl.rf (RShape.wit (.box A) X).ty)) _ _ _
       (fun q _ hq hr => ?_) co ho)
     (Term.subst_eta_renAt _ _ _ Xe _ (.step (.step (.root (.free u)) .snd) .dia) _
-      ((Ctx.le_insert hsl.root (RShape.wit (.box A) X).ty).ref
+      ((Ctx.le_insert hsl.rf (RShape.wit (.box A) X).ty).ref
         (Ctx.ref_diaIn_of (Ctx.ref_snd_of hT))) ?_))
     (Term.subst_eta_renAt _ _ _ _ _ (.root (.bnd 0)) _ (Ctx.ref_insert_root _ (.bnd 0) _)
       (Subst.under_at_slot _ (0 + 1) 0 _ _))) _).trans ?_

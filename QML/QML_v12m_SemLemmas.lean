@@ -146,7 +146,7 @@ theorem Env.boxPush_witAgree {Γ Γ' : Ctx} {h : Γ.Le Γ'} {w : M.frame.W} {env
 theorem Env.extend_witAgree {Γ Γ' : Ctx} {h : Γ.Le Γ'} {w : M.frame.W} {env : M.Env Γ w}
     {env' : M.Env Γ' w} (hw : Env.WitAgree h env env') (r : Root) {T : VarType}
     (o : M.frame.Dom T w) : Env.WitAgree (h.insert r T) (env.extend r o) (env'.extend r o) :=
-  fun y X hy => hw y X hy
+  fun y X hy => hw y X (Ctx.insert_wit_some hy)
 
 theorem Env.diaPush_witAgree {Γ Γ' : Ctx} {h : Γ.Le Γ'} {w : M.frame.W} {env : M.Env Γ w}
     {env' : M.Env Γ' w} (hag : Env.Agree h env env') {x : VarSymb} {X : VarType}
@@ -566,11 +566,11 @@ theorem sat_monoK : ∀ {Γ Γ' : Ctx} {h : Γ.Le Γ'} {d : ℕ} {w : M.frame.W}
       imp_congr (sat_monoK k hag φ (le_trans (le_max_left _ _) hk) hw hu)
         (sat_monoK k hag ψ (le_trans (le_max_right _ _) hk) hw hu)
   | _, _, _, d, _, _, _, k, hag, .all _ φ, hk, hw, hu =>
-      forall_congr' fun o => sat_monoK k (Env.extend_agree hag (.bnd d) o) φ hk hw
-        (Env.extend_upAgreeK hu (.bnd d) o)
+      forall_congr' fun o => sat_monoK k (Env.extend_agree hag (.bnd d) o) φ hk
+        (fun hO => Env.extend_witAgree (hw hO) _ o) (Env.extend_upAgreeK hu (.bnd d) o)
   | _, _, _, d, _, _, _, k, hag, .ex _ φ, hk, hw, hu =>
-      exists_congr fun o => sat_monoK k (Env.extend_agree hag (.bnd d) o) φ hk hw
-        (Env.extend_upAgreeK hu (.bnd d) o)
+      exists_congr fun o => sat_monoK k (Env.extend_agree hag (.bnd d) o) φ hk
+        (fun hO => Env.extend_witAgree (hw hO) _ o) (Env.extend_upAgreeK hu (.bnd d) o)
   | _, _, _, _, _, _, _, k, hag, .box φ, hk, hw, hu =>
       forall_congr' fun w' => forall_congr' fun c =>
         sat_monoK (k + 1) (Env.boxPush_agree hag w' (c := c) (c' := c)) φ
@@ -665,7 +665,8 @@ theorem sat_monoK : ∀ {Γ Γ' : Ctx} {h : Γ.Le Γ'} {d : ℕ} {w : M.frame.W}
       exists_congr fun a => exists_congr fun c => exists_congr fun e =>
         and_congr (sat_monoK (k + 1)
           (Env.extend_agree (Env.boxPush_agree hag a (c := c) (c' := c)) (.bnd d) e) Φ
-          (Nat.sub_le_iff_le_add.mp hk) (fun _ => Env.boxPush_witAgree hag a (c := c) (c' := c))
+          (Nat.sub_le_iff_le_add.mp hk) (fun _ => Env.extend_witAgree
+            (Env.boxPush_witAgree hag a (c := c) (c' := c)) _ e)
           (Env.extend_upAgreeK (Env.boxPush_upAgreeK hag hw hu a (c := c)) (.bnd d) e))
           (by rw [interp_mono hag t])
   | _, _, h, d, _, env, env', k, hag, .retxS hB y hy S t Φ, hk, hw, hu => by
@@ -684,7 +685,7 @@ theorem sat_monoK : ∀ {Γ Γ' : Ctx} {h : Γ.Le Γ'} {d : ℕ} {w : M.frame.W}
         · exact (sat_monoK (k + 1)
             (Env.extend_agree (Env.diaPush_agree hag hy₀ ⟨a.1, _⟩ a.2 (c := c) (c' := c))
               (.bnd d) e) Φ hk'
-            (fun _ => Env.diaPush_witAgree hag hy₀ _ _ (c := c) (c' := c))
+            (fun _ => Env.extend_witAgree (Env.diaPush_witAgree hag hy₀ _ _ (c := c) (c' := c)) _ e)
             (Env.extend_upAgreeK (Env.diaPush_upAgreeK hag hw hu hy₀ _ _)
               (.bnd d) e)).mp hsat
         · rw [interp_mono hag t] at hr
@@ -694,7 +695,7 @@ theorem sat_monoK : ∀ {Γ Γ' : Ctx} {h : Γ.Le Γ'} {d : ℕ} {w : M.frame.W}
         refine ⟨Y, h.ref hr', ⟨a.1, by rw [← href]; exact a.2⟩, c, e,
           (sat_monoK (k + 1)
             (Env.extend_agree (Env.diaPush_agree hag hr' a _ (c := c) (c' := c)) (.bnd d) e) Φ hk'
-            (fun _ => Env.diaPush_witAgree hag hr' _ _ (c := c) (c' := c))
+            (fun _ => Env.extend_witAgree (Env.diaPush_witAgree hag hr' _ _ (c := c) (c' := c)) _ e)
             (Env.extend_upAgreeK (Env.diaPush_upAgreeK hag hw hu hr' a _ (c := c))
               (.bnd d) e)).mpr hsat,
           ?_⟩
@@ -705,7 +706,8 @@ theorem sat_monoK : ∀ {Γ Γ' : Ctx} {h : Γ.Le Γ'} {d : ℕ} {w : M.frame.W}
         rw [interp_mono hag t]
         exact sat_monoK (k + 1)
           (Env.extend_agree (Env.boxPush_agree hag a (c := c) (c' := c)) (.bnd d) _) Φ
-          (Nat.sub_le_iff_le_add.mp hk) (fun _ => Env.boxPush_witAgree hag a (c := c) (c' := c))
+          (Nat.sub_le_iff_le_add.mp hk) (fun _ => Env.extend_witAgree
+            (Env.boxPush_witAgree hag a (c := c) (c' := c)) _ _)
           (Env.extend_upAgreeK (Env.boxPush_upAgreeK hag hw hu a (c := c)) (.bnd d) _)
   | _, _, h, d, _, env, env', k, hag, .linkx hV hF y hy t Φ, hk, hw, hu => by
       have hk' : Φ.upReach ≤ k + 1 := Nat.sub_le_iff_le_add.mp hk
@@ -724,7 +726,8 @@ theorem sat_monoK : ∀ {Γ Γ' : Ctx} {h : Γ.Le Γ'} {d : ℕ} {w : M.frame.W}
         exact (sat_monoK (k + 1)
           (Env.extend_agree (Env.diaPush_agree hag hy₀ ⟨a.1, _⟩ a.2 (c := c) (c' := c))
             (.bnd d) _) Φ hk'
-          (fun _ => Env.diaPush_witAgree hag hy₀ _ _ (c := c) (c' := c))
+          (fun _ => Env.extend_witAgree (Env.diaPush_witAgree hag hy₀ _ _ (c := c) (c' := c)) _
+            (M.sideOf hV _ (interp env t) a.1))
           (Env.extend_upAgreeK (Env.diaPush_upAgreeK hag hw hu hy₀ _ _)
             (.bnd d) _)).mp hsat
       · rintro ⟨Y, hr', a, c, hsat⟩
@@ -733,7 +736,8 @@ theorem sat_monoK : ∀ {Γ Γ' : Ctx} {h : Γ.Le Γ'} {d : ℕ} {w : M.frame.W}
         rw [interp_mono hag t]
         exact (sat_monoK (k + 1)
           (Env.extend_agree (Env.diaPush_agree hag hr' a _ (c := c) (c' := c)) (.bnd d) _) Φ
-          hk' (fun _ => Env.diaPush_witAgree hag hr' _ _ (c := c) (c' := c))
+          hk' (fun _ => Env.extend_witAgree
+            (Env.diaPush_witAgree hag hr' _ _ (c := c) (c' := c)) _ _)
           (Env.extend_upAgreeK (Env.diaPush_upAgreeK hag hw hu hr' a _ (c := c))
             (.bnd d) _)).mpr hsat
 

@@ -24,7 +24,19 @@ theorem substEnv_set_tm {Γ Δ : Ctx} {w : M.frame.W} (θ : Subst σ Δ) (hθ : 
     {a : Ann T} (g : Term σ Δ T a) :
     substEnv (θ.set r (.tm g)) (Subst.ok_set hθ rfl) (hnp.insert r T) env =
       (substEnv θ hθ hnp env).extend r (interp env g) := by
-  refine Env.ext' (fun v U hv => ?_) fun _ _ _ => rfl
+  refine Env.ext' (fun v U hv => ?_) fun y X hy => ?_
+  swap
+  · have hrt : y.rt ≠ r := Ctx.insert_wit_rt hy
+    have he : (Γ.insert r T) (.step y .dia) = Γ (.step y .dia) :=
+      Ctx.insert_ne_rt (v := .step y .dia) hrt
+    change substWitF (θ.set r (.tm g)) (Subst.ok_set hθ rfl) env y X hy =
+      substWitF θ hθ env y X (Ctx.insert_wit_some hy)
+    unfold substWitF
+    by_cases hv : Γ (.step y .dia) = some X
+    · rw [dif_pos (he.trans hv), dif_pos hv]
+      rfl
+    · rw [dif_neg (by rw [he]; exact hv), dif_neg hv]
+      rfl
   by_cases hvr : v = .root r
   · subst hvr
     have hTU : T = U := by simpa [Ctx.insert] using hv

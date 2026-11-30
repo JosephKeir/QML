@@ -54,7 +54,7 @@ theorem CtxExpr.normT : ∀ e : CtxExpr, e.Fresh → ∃ (e' : CtxExpr) (L : Lis
         · have h₁ := hu.wit y hy
           rwa [heq, Ctx.optInTs_wit] at h₁
       refine ⟨.insertFree e' u T, L, ⟨hf', hu'⟩, Ctx.NoTopAt.insert' hna _ _,
-        heff.mono (Ctx.le_insert (hu' _ rfl) T), ?_⟩
+        heff.mono (Ctx.le_insert hu' T), ?_⟩
       change e.denote.insert (.free u) T = (e'.denote.insert (.free u) T).optInTs L
       rw [heq, Ctx.insert_optInTs_comm hu' T heff]
   | .boxIn e, hf => ⟨.boxIn e, [], hf, Ctx.noTopAt_boxIn _, trivial, rfl⟩

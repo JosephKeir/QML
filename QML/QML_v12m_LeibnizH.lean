@@ -1065,10 +1065,10 @@ def Proof.substEqH {σ : Signature} (hO : ModalSys.Opt = true) : {Γ : Ctx} → 
   | _, d, _, _, hΓ, .all T ψ => fun Δ _ θ₁ θ₂ hθ₁ hθ₂ hc₁ hc₂ E hrel =>
       have hu : Δ.RootFresh (.free (Ctx.Presented.bound Δ)) :=
         Ctx.Presented.fresh_bound _ le_rfl
-      have ih := Proof.substEqH hO (hΓ.insert T) ψ _ (θ₁.toFree d _ T hu.root)
-        (θ₂.toFree d _ T hu.root) (Subst.ok_toFree hθ₁ T hu.root) (Subst.ok_toFree hθ₂ T hu.root)
-        (Subst.coh_toFree hθ₁ hc₁ hΓ T hu.root) (Subst.coh_toFree hθ₂ hc₂ hΓ T hu.root)
-        (E.map (WFF.weaken hu.root T)) (Subst.eqRelH_toFree hrel T hu.root)
+      have ih := Proof.substEqH hO (hΓ.insert T) ψ _ (θ₁.toFree d _ T hu.rf)
+        (θ₂.toFree d _ T hu.rf) (Subst.ok_toFree hθ₁ T hu.rf) (Subst.ok_toFree hθ₂ T hu.rf)
+        (Subst.coh_toFree hθ₁ hc₁ hΓ T hu.rf) (Subst.coh_toFree hθ₂ hc₂ hΓ T hu.rf)
+        (E.map (WFF.weaken hu.rf T)) (Subst.eqRelH_toFree hrel T hu.rf)
       have elim₁ := Proof.conv
         (WFF.instantiate_toFree θ₁ hθ₁ hc₁ hΓ Ctx.NoSlots.slots _ hu T Ctx.NoSlots.slots ψ)
         (Proof.all_elim T (Term.eta (.root (.free _)) T (Ctx.ref_insert_root Δ _ T))
@@ -1088,10 +1088,10 @@ def Proof.substEqH {σ : Signature} (hO : ModalSys.Opt = true) : {Γ : Ctx} → 
   | _, d, _, _, hΓ, .ex T ψ => fun Δ _ θ₁ θ₂ hθ₁ hθ₂ hc₁ hc₂ E hrel =>
       have hu : Δ.RootFresh (.free (Ctx.Presented.bound Δ)) :=
         Ctx.Presented.fresh_bound _ le_rfl
-      have ih := Proof.substEqH hO (hΓ.insert T) ψ _ (θ₁.toFree d _ T hu.root)
-        (θ₂.toFree d _ T hu.root) (Subst.ok_toFree hθ₁ T hu.root) (Subst.ok_toFree hθ₂ T hu.root)
-        (Subst.coh_toFree hθ₁ hc₁ hΓ T hu.root) (Subst.coh_toFree hθ₂ hc₂ hΓ T hu.root)
-        (E.map (WFF.weaken hu.root T)) (Subst.eqRelH_toFree hrel T hu.root)
+      have ih := Proof.substEqH hO (hΓ.insert T) ψ _ (θ₁.toFree d _ T hu.rf)
+        (θ₂.toFree d _ T hu.rf) (Subst.ok_toFree hθ₁ T hu.rf) (Subst.ok_toFree hθ₂ T hu.rf)
+        (Subst.coh_toFree hθ₁ hc₁ hΓ T hu.rf) (Subst.coh_toFree hθ₂ hc₂ hΓ T hu.rf)
+        (E.map (WFF.weaken hu.rf T)) (Subst.eqRelH_toFree hrel T hu.rf)
       (Proof.ex_elim _ T hu
           (Proof.conv (congrArg (WFF.ex T)
             (WFF.bindFree_toFree θ₁ hθ₁ hc₁ hΓ Ctx.NoSlots.slots _ hu T ψ).symm)
@@ -1180,7 +1180,7 @@ theorem Term.subst_single_mono_slot {T U : VarType} {a : Ann T} (u : Term σ Γ 
     (⟨_, Term.subst (Subst.singleIdx (.bnd 0) (.tm u)) (Subst.single (.bnd 0) (.tm u))
         (Subst.ok_single (Ctx.Le.refl Γ) rfl)
         (Subst.coh_single (Ctx.NoSlots.slots.rootFresh le_rfl) (Ctx.Le.refl Γ) rfl)
-        (Term.mono (Ctx.le_insert Ctx.NoSlots.slots.root T) t)⟩ : Σ c, Term σ Γ U c) = ⟨b, t⟩ := by
+        (Term.mono (Ctx.le_insert Ctx.NoSlots.slots.rf T) t)⟩ : Σ c, Term σ Γ U c) = ⟨b, t⟩ := by
   rw [Term.subst_mono, Term.subst_ren (Ctx.Le.refl Γ) _ _ _
     (fun v _ hv => Subst.single_at_ne (Ctx.NoSlots.ref_bnd0 hv)) t, Term.mono_refl]
 
@@ -1188,12 +1188,12 @@ theorem Term.subst_single_mono_slot {T U : VarType} {a : Ann T} (u : Term σ Γ 
 abbrev eqHHoleL (hO : ModalSys.Opt = true) (T : VarType) {b : Ann T} (t : Term σ Γ T b) :
     WFF σ (Γ.insert (.bnd 0) T) 1 :=
   eqH hO T (Term.eta (.root (.bnd 0)) T (Ctx.ref_insert_root Γ _ T))
-    (Term.mono (Ctx.le_insert Ctx.NoSlots.slots.root T) t)
+    (Term.mono (Ctx.le_insert Ctx.NoSlots.slots.rf T) t)
 
 /-- The hole on the right of `≡`. -/
 abbrev eqHHoleR (hO : ModalSys.Opt = true) (T : VarType) {b : Ann T} (t : Term σ Γ T b) :
     WFF σ (Γ.insert (.bnd 0) T) 1 :=
-  eqH hO T (Term.mono (Ctx.le_insert Ctx.NoSlots.slots.root T) t)
+  eqH hO T (Term.mono (Ctx.le_insert Ctx.NoSlots.slots.rf T) t)
     (Term.eta (.root (.bnd 0)) T (Ctx.ref_insert_root Γ _ T))
 
 theorem instantiate_eqHHoleL (hO : ModalSys.Opt = true) (T : VarType) {a b : Ann T}

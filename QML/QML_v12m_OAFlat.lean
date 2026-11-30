@@ -308,7 +308,7 @@ noncomputable def renChainA : (l : List Entry) → (L : List VarSymb) → L.Nodu
       let R := renChainA (.decl (h _ List.mem_cons_self).choose :: l) L
         (List.nodup_cons.mp hnd).2
         (fun z hz => (h z (List.mem_cons_of_mem _ hz)).imp fun Z hZ =>
-          (Ctx.le_insert ((ctxOfE_fresh le_rfl).ty _ rfl) _).wit z Z hZ)
+          (Ctx.le_insert ((ctxOfE_fresh le_rfl)) _).wit z Z hZ)
       letI := Ctx.presentedOptIns (Γ := (ctxOfE l)) L
       let P' : Pair σ (((ctxOfE l).optIns L).optIn (.root (.free u))).boxIn
           ((ctxOfE (.decl (h _ List.mem_cons_self).choose :: l)).optIns L).boxIn :=
@@ -380,7 +380,7 @@ noncomputable def oanf (hF : ModalSys.Four = true) (hO : ModalSys.Opt = true)
       ⟨.insertFree N.core u T, ⟨N.fresh, hu'⟩, N.L, by
           change e.denote.insert (.free u) T = (N.core.denote.insert (.free u) T).optIns N.L
           rw [N.eq, Ctx.insert_optIns_comm],
-        N.eff.mono (Ctx.le_insert (hu'.ty _ rfl) T), N.nta.insertG _ _, .decl T :: N.l,
+        N.eff.mono (Ctx.le_insert hu' T), N.nta.insertG _ _, .decl T :: N.l,
         N.ch.insertRoot T u N.l.length hu' (ctxOfE_fresh le_rfl) (fun _ => N.nta) N.tgt,
         tgtNTA_insertRoot T N.ch u N.l.length hu' (ctxOfE_fresh le_rfl) (fun _ => N.nta) N.tgt⟩
   | .witAt e u X, h, hv =>

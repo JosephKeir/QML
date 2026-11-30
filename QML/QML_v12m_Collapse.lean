@@ -380,12 +380,14 @@ theorem Collapses.insert {k : ℕ} {Γ₁ Γ₂ : Ctx} (h : Collapses k Γ₁ Γ
     (hr : Γ₁.RootFresh r) (T : VarType) : Collapses k (Γ₁.insert r T) (Γ₂.insert r T) := by
   refine Collapses.of_raw h.hT ?_ fun y X hy => ?_
   swap
-  · change Γ₁.wit y = some X at hy
-    have hrt : y.rt ≠ r := fun he => by rw [hr.wit y he] at hy; cases hy
+  · have hrt : y.rt ≠ r := Ctx.insert_wit_rt hy
+    replace hy := Ctx.insert_wit_some hy
     obtain ⟨h₀, hs⟩ := h.wit y X hy
-    refine ⟨fun hk => ?_, hs⟩
-    obtain ⟨hT, hO, hy'⟩ := witT_spec (h₀ hk)
-    exact witT_of hT hO (by rw [ref_insert_ne T hrt]; exact hy')
+    refine ⟨fun hk => ?_, fun k' hk => ?_⟩
+    · obtain ⟨hT, hO, hy'⟩ := witT_spec (h₀ hk)
+      exact witT_of hT hO (by rw [ref_insert_ne T hrt]; exact hy')
+    · rw [Ctx.insert_wit_ne (by rwa [VarSymb.collapse_rt])]
+      exact hs k' hk
   intro v U hlp hv
   by_cases hvr : v = .root r
   · subst hvr

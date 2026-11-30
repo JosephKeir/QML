@@ -57,7 +57,7 @@ theorem Ctx.shifts_loop (hF : ModalSys.Four = true) (Γ : Ctx) [Γ.NoSlots] (T :
 def WFF.loopHat {Γ : Ctx} [Γ.NoSlots] (hF : ModalSys.Four = true) (hT : T.tup = true)
     (φ : WFF σ (Γ.boxIn.insert (.bnd 0) T) 1) : WFF σ (Γ.boxIn.insert (.bnd 0) T).boxIn 1 :=
   have hle : Γ.boxIn.boxIn.Le (Γ.boxIn.insert (.bnd 0) T).boxIn :=
-    (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ.boxIn)).root T).boxIn
+    (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ.boxIn)).rf T).boxIn
   have hfr := (Ctx.NoSlots.slots (Γ := Γ.boxIn.boxIn)).rootFresh (le_refl 0)
   WFF.subst (Subst.singleIdx (.bnd 0) (.tm (Term.keepOf hF T hT (.root (.bnd 0))
       (Ctx.ref_insert_root Γ.boxIn (.bnd 0) T))))
@@ -77,7 +77,7 @@ abbrev Term.keptSlotX (hF : ModalSys.Four = true) (hT : T.tup = true) (Γ : Ctx)
 /-- The `□` view sits under the body's context along `x`. -/
 theorem Ctx.le_boxIn_body (Γ : Ctx) [Γ.NoSlots] (x : VarSymb) (T : VarType) :
     Γ.boxIn.Le ((Γ.diaIn x).insert (.bnd 0) T) :=
-  (Ctx.le_boxIn_diaIn Γ x).trans (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ.diaIn x)).root T)
+  (Ctx.le_boxIn_diaIn Γ x).trans (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ.diaIn x)).rf T)
 
 theorem Ctx.shifts_loopX (hF : ModalSys.Four = true) (Γ : Ctx) [Γ.NoSlots] (x : VarSymb)
     (T : VarType) :

@@ -36,16 +36,16 @@ theorem _root_.V12M.Term.realiseAtA_boxtm {Γ : Ctx} [hp : Γ.Presented] [ModalS
       (⟨_, Term.collapse (Ctx.collapses_boxIn_self hT Γ) W⟩ : Σ d, Term σ Γ T d) =
         ⟨_, Term.realiseAtA hT x hcA t₀
           (Term.collapse (Ctx.collapses_boxIn_self hT (Γ.diaIn x)) s)⟩ := by
-  have h₀ : Γ.boxIn (.root (.bnd 0)) = none := (Ctx.NoSlots.slots (Γ := Γ.boxIn)).root
+  have h₀ : Γ.boxIn.RootFresh (.bnd 0) := (Ctx.NoSlots.slots (Γ := Γ.boxIn)).rf
   have hrf : Γ.boxIn.RootFresh (.bnd 0) := (Ctx.NoSlots.slots (Γ := Γ.boxIn)).rootFresh (le_refl 0)
   refine ⟨_, _, rfl, ?_⟩
   have hok := Subst.ok_single (σ := σ) (r := .bnd 0) (Ctx.Le.refl Γ) (e := .tm t₀) (T := A) rfl
   have hcoh := Subst.coh_single (σ := σ) ((Ctx.NoSlots.slots (Γ := Γ)).rootFresh (le_refl 0))
     (Ctx.Le.refl Γ) (e := .tm t₀) (T := A) rfl
   have hokA := Subst.ok_diaAbsA (σ := σ) hcA (hp.not_below hcA rfl)
-    ((Ctx.NoSlots.slots (Γ := Γ.boxIn)).root)
+    ((Ctx.NoSlots.slots (Γ := Γ.boxIn)).rf)
   have hcohA := Subst.coh_diaAbsA (σ := σ) hcA (hp.not_below hcA rfl)
-    hp.viewFresh ((Ctx.NoSlots.slots (Γ := Γ.boxIn)).root)
+    hp.viewFresh ((Ctx.NoSlots.slots (Γ := Γ.boxIn)).rf)
   have hcol : ∀ {a a' : Ann T} {u : Term σ (Γ.boxIn.insert (.bnd 0) A) T a}
       {u' : Term σ (Γ.boxIn.insert (.bnd 0) A) T a'},
       (⟨a, u⟩ : Σ d, Term σ _ T d) = ⟨a', u'⟩ →
@@ -600,7 +600,7 @@ theorem WFF.instantiate_backAt_slot {Γ : Ctx} [Γ.NoSlots] (hS : ModalSys.BStro
     WFF.instantiate (d := 0) Ctx.NoSlots.slots u
         (WFF.back hS .nec (Term.eta (.root (.bnd 0)) (.VTypeBox (.VTypeBox A))
             (Ctx.ref_insert_root Γ (.bnd 0) (.VTypeBox (.VTypeBox A))))
-          (Term.mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ)).root _) t)) =
+          (Term.mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ)).rf _) t)) =
       WFF.back hS .nec u t := by
   rw [WFF.instantiate, WFF.substRoot]
   refine WFF.back_congr hS .nec ?_ ?_
@@ -619,7 +619,7 @@ abbrev WFF.backEx {Γ : Ctx} [Γ.NoSlots] (hS : ModalSys.BStrong = true) {A : Va
   .ex (.VTypeBox (.VTypeBox A)) (WFF.back hS .nec
     (Term.eta (.root (.bnd 0)) (.VTypeBox (.VTypeBox A))
       (Ctx.ref_insert_root Γ (.bnd 0) (.VTypeBox (.VTypeBox A))))
-    (Term.mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ)).root _) t))
+    (Term.mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ)).rf _) t))
 
 omit [ModalSys.NoFour] in
 /-- ⭐`◇⊤ ⊢ ∃c:□□A. Back c t`, from `B_strong` by `∃`-introduction at its fresh carrier. -/
@@ -631,7 +631,7 @@ def Proof.backEx {Γ : Ctx} [Γ.NoSlots] {Δ : List (WFF σ Γ 0)} (hS : ModalSy
     (Term.eta (.root (.free c)) _ (Ctx.ref_insert_root Γ (.free c) _)) ?_
   refine Proof.conv ?_ (Proof.lookup List.mem_cons_self)
   refine Eq.symm ((congrArg (WFF.instantiate _ _) ?_).trans
-    (WFF.instantiate_backAt_slot hS (Term.weaken hc.root _ t) _))
+    (WFF.instantiate_backAt_slot hS (Term.weaken hc.rf _ t) _))
   refine WFF.back_congr' hS .nec (Term.mono_eta _ _ _ _) ?_
   simp only [Term.weaken, Term.mono_mono]
 

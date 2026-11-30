@@ -51,7 +51,7 @@ inductive GSub {Γ₀ : Ctx} (E : List (WFF σ Γ₀ 0)) : (Γ : Ctx) → WFF σ
       {φ : WFF σ (Γ.insert (.free u) T) 0} :
       GSub E Γ (.ex T (WFF.bindFree u hu Ctx.NoSlots.slots T φ)) → GSub E (Γ.insert (.free u) T) φ
   | weaken {Γ : Ctx} {u : ℕ} {T : VarType} (hu : Γ.RootFresh (.free u)) {δ : WFF σ Γ 0} :
-      GSub E Γ δ → GSub E (Γ.insert (.free u) T) (WFF.weaken hu.root T δ)
+      GSub E Γ δ → GSub E (Γ.insert (.free u) T) (WFF.weaken hu.rf T δ)
   | box {Γ : Ctx} {φ : WFF σ Γ.boxIn 0} : GSub E Γ (WFF.box (Γ := Γ) φ) → GSub E Γ.boxIn φ
   | box_dia {Γ : Ctx} {φ : WFF σ Γ.boxIn 0} (x : VarSymb) :
       GSub E Γ (WFF.box (Γ := Γ) φ) → GSub E (Γ.diaIn x) (WFF.mono (Ctx.le_boxIn_diaIn Γ x) φ)
@@ -295,14 +295,14 @@ inductive GKS (σ : Signature) (P : (Γ : Ctx) → WFF σ Γ 0 → Prop) :
   | allR {n : ℕ} {Γ : Ctx} [Γ.NoSlots] {Δ Θ : List (WFF σ Γ 0)} (hS : SeqIn P Γ Δ Θ) (u : ℕ)
       (T : VarType) (hu : Γ.RootFresh (.free u)) {φ : WFF σ (Γ.insert (.free u) T) 0} :
       .all T (WFF.bindFree u hu Ctx.NoSlots.slots T φ) ∈ Θ →
-      GKS σ P n (Γ.insert (.free u) T) (Δ.map (WFF.weaken hu.root T))
-        (φ :: Θ.map (WFF.weaken hu.root T)) →
+      GKS σ P n (Γ.insert (.free u) T) (Δ.map (WFF.weaken hu.rf T))
+        (φ :: Θ.map (WFF.weaken hu.rf T)) →
       GKS σ P (n + 1) Γ Δ Θ
   | exL {n : ℕ} {Γ : Ctx} [Γ.NoSlots] {Δ Θ : List (WFF σ Γ 0)} (hS : SeqIn P Γ Δ Θ) (u : ℕ)
       (T : VarType) (hu : Γ.RootFresh (.free u)) {φ : WFF σ (Γ.insert (.free u) T) 0} :
       .ex T (WFF.bindFree u hu Ctx.NoSlots.slots T φ) ∈ Δ →
-      GKS σ P n (Γ.insert (.free u) T) (φ :: Δ.map (WFF.weaken hu.root T))
-        (Θ.map (WFF.weaken hu.root T)) →
+      GKS σ P n (Γ.insert (.free u) T) (φ :: Δ.map (WFF.weaken hu.rf T))
+        (Θ.map (WFF.weaken hu.rf T)) →
       GKS σ P (n + 1) Γ Δ Θ
   | exR {n : ℕ} {Γ : Ctx} [Γ.NoSlots] {Δ Θ : List (WFF σ Γ 0)} (hS : SeqIn P Γ Δ Θ)
       (T : VarType) {φ : WFF σ (Γ.insert (.bnd 0) T) 1} {a : Ann T} (t : Term σ Γ T a) :

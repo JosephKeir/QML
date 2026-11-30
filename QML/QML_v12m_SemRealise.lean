@@ -106,7 +106,7 @@ theorem sat_ret_keep {Γ : Ctx} [Γ.NoSlots] {w : M.frame.W} (env : M.Env Γ w)
     have e₁ := interp_eta_slot (σ := σ) (T := N.ty) (O.push env i) d
       (Ctx.ref_insert_root O.view (.bnd 0) N.ty)
     have e₂ := (interp_mono (Env.agree_extend (O.push env i)
-      (Ctx.NoSlots.slots (Γ := O.view)).root d) (Term.mono O.le_view
+      (Ctx.NoSlots.slots (Γ := O.view)).rf d) (Term.mono O.le_view
         (Term.keptDia hF hx bd).2)).trans (interp_mono (OutLeg.agree_push env O i) _)
     exact congrArg₂ (fun u v => ((u, v) : M.frame.Dom (RShape.wit N A).ty (O.acc env i).1)) e₁ e₂
   rw [hv] at hΦ

@@ -21,7 +21,7 @@ namespace Subst
 variable {σ : Signature} {Δ : Ctx}
 
 theorem ren_under {Γ : Ctx} {θ : Subst σ Δ} (hid : ∀ v T, Γ.ref v = some T → θ.at v = .ren v)
-    {d : ℕ} (T : VarType) (h : Δ (.root (.bnd d)) = none) :
+    {d : ℕ} (T : VarType) (h : Δ.RootFresh (.bnd d)) :
     ∀ v U, (Γ.insert (.bnd d) T).ref v = some U → (θ.under d d T h).at v = .ren v :=
   at_ren_of fun v U hlp hv => by
     by_cases hvr : v = .root (.bnd d)
@@ -50,10 +50,10 @@ theorem renW_dia {Γ : Ctx} {θ : Subst σ Δ} (hid : ∀ v T, Γ.ref v = some T
   rfl
 
 theorem renW_under {Γ : Ctx} {θ : Subst σ Δ} (hw : RenW Γ θ) {d : ℕ} (T : VarType)
-    (h : Δ (.root (.bnd d)) = none) : RenW (Γ.insert (.bnd d) T) (θ.under d d T h) :=
+    (h : Δ.RootFresh (.bnd d)) : RenW (Γ.insert (.bnd d) T) (θ.under d d T h) :=
   fun hO y X hy => by
     change (θ.wit y).mono (Ctx.le_insert h T) = _
-    rw [hw hO y X hy]
+    rw [hw hO y X (Ctx.insert_wit_some hy)]
     rfl
 
 theorem renW_optIn {Γ : Ctx} {θ : Subst σ Δ} (hw : RenW Γ θ) (y : VarSymb) :
@@ -235,10 +235,10 @@ theorem WFF.subst_ren {σ : Signature} : {ι : VarSymb → VarSymb} → {Γ Δ :
         (WFF.subst_ren (_hTF := hTF) (_hr := hr) hle θ hθ hc hΓ hΔ hid ψ hw)
   | _, _, _, _, hle, θ, hθ, hc, hΓ, hΔ, hid, .all T φ, hw, hTF, hr =>
       congrArg (WFF.all T) (WFF.subst_ren (_hTF := hTF) (_hr := hr) (hle.insert _ T) _ _ _ _ _
-        (Subst.ren_under hid T hΔ.root) φ (Subst.renW_under hw T hΔ.root))
+        (Subst.ren_under hid T hΔ.rf) φ (Subst.renW_under hw T hΔ.rf))
   | _, _, _, _, hle, θ, hθ, hc, hΓ, hΔ, hid, .ex T φ, hw, hTF, hr =>
       congrArg (WFF.ex T) (WFF.subst_ren (_hTF := hTF) (_hr := hr) (hle.insert _ T) _ _ _ _ _
-        (Subst.ren_under hid T hΔ.root) φ (Subst.renW_under hw T hΔ.root))
+        (Subst.ren_under hid T hΔ.rf) φ (Subst.renW_under hw T hΔ.rf))
   | _, _, _, _, hle, θ, hθ, hc, hΓ, hΔ, hid, .box φ, hw, hTF, hr =>
       congrArg WFF.box (WFF.subst_ren (_hTF := hTF) (_hr := Subst.renHomes_box hid hw hr)
           hle.boxIn θ.box _ _ _ _ (Subst.ren_box hid) φ
@@ -339,17 +339,17 @@ theorem WFF.subst_ren {σ : Signature} : {ι : VarSymb → VarSymb} → {Γ Δ :
       WFF.retS_congr hB S (Term.subst_ren hle θ hθ hc hid t)
         (WFF.subst_ren (_hTF := hTF) (_hr := Subst.renHomes_box hid hw hr)
             (hle.boxIn.insert _ _) _ _ _ _ _
-          (Subst.ren_under (Subst.ren_box hid) _ hΔ.boxIn.root) Φ
-          (Subst.renW_under (Subst.renW_box hid) _ hΔ.boxIn.root))
+          (Subst.ren_under (Subst.ren_box hid) _ hΔ.boxIn.rf) Φ
+          (Subst.renW_under (Subst.renW_box hid) _ hΔ.boxIn.rf))
   | ι, Γ, Δ, d, hle, θ, hθ, hc, hΓ, hΔ, hid, .retxS hB y hy S t Φ, hw, hTF, hr => by
       have key : ∀ (z : VarSymb) (_hz : y = z) (P : ∃ Y, Δ.ref z = some (.VTypeDia Y))
           (hΔz : (Δ.diaIn z).SlotsFrom d)
           (p : Subst.Ok ((Γ.diaIn y).insert (.bnd d) S.ty)
-            ((θ.dia y z).under d d _ hΔz.root))
+            ((θ.dia y z).under d d _ hΔz.rf))
           (q : Subst.Coh (VarSymb.shiftSlot ι d d) ((Γ.diaIn y).insert (.bnd d) S.ty)
-            ((θ.dia y z).under d d _ hΔz.root)),
+            ((θ.dia y z).under d d _ hΔz.rf)),
           WFF.retxS hB z P S (Term.subst ι θ hθ hc t)
-              (WFF.subst (VarSymb.shiftSlot ι d d) ((θ.dia y z).under d d _ hΔz.root) p q
+              (WFF.subst (VarSymb.shiftSlot ι d d) ((θ.dia y z).under d d _ hΔz.rf) p q
                 ((hΓ.diaIn y).insert _) (hΔz.insert _) Φ) =
             WFF.mono hle (WFF.retxS hB y hy S t Φ) := by
         intro z hz P hΔz p q
@@ -357,24 +357,24 @@ theorem WFF.subst_ren {σ : Signature} : {ι : VarSymb → VarSymb} → {Γ Δ :
         exact WFF.retxS_congr hB y _ S (Term.subst_ren hle θ hθ hc hid t)
           (WFF.subst_ren (_hTF := hTF) (_hr := Subst.renHomes_dia hid hw hr y y)
               ((hle.diaIn y).insert _ _) _ p q _ _
-            (Subst.ren_under (Subst.ren_dia hid y) _ hΔz.root) Φ
-            (Subst.renW_under (Subst.renW_dia hid y) _ hΔz.root))
+            (Subst.ren_under (Subst.ren_dia hid y) _ hΔz.rf) Φ
+            (Subst.renW_under (Subst.renW_dia hid y) _ hΔz.rf))
       exact key (ι y) (Subst.idx_ren hc hid hy).symm _ (hΔ.diaIn _) _ _
   | _, _, _, _, hle, θ, hθ, hc, hΓ, hΔ, hid, .link hV hF t Φ, hw, hTF, hr =>
       WFF.link_congr hV hF (Term.subst_ren hle θ hθ hc hid t)
         (WFF.subst_ren (_hTF := hTF) (_hr := Subst.renHomes_box hid hw hr)
             (hle.boxIn.insert _ _) _ _ _ _ _
-          (Subst.ren_under (Subst.ren_box hid) _ hΔ.boxIn.root) Φ
-          (Subst.renW_under (Subst.renW_box hid) _ hΔ.boxIn.root))
+          (Subst.ren_under (Subst.ren_box hid) _ hΔ.boxIn.rf) Φ
+          (Subst.renW_under (Subst.renW_box hid) _ hΔ.boxIn.rf))
   | ι, Γ, Δ, d, hle, θ, hθ, hc, hΓ, hΔ, hid, .linkx hV hF y hy (D := D) t Φ, hw, hTF, hr => by
       have key : ∀ (z : VarSymb) (_hz : y = z) (P : ∃ Y, Δ.ref z = some (.VTypeDia Y))
           (hΔz : (Δ.diaIn z).SlotsFrom d)
           (p : Subst.Ok ((Γ.diaIn y).insert (.bnd d) D.ty)
-            ((θ.dia y z).under d d _ hΔz.root))
+            ((θ.dia y z).under d d _ hΔz.rf))
           (q : Subst.Coh (VarSymb.shiftSlot ι d d) ((Γ.diaIn y).insert (.bnd d) D.ty)
-            ((θ.dia y z).under d d _ hΔz.root)),
+            ((θ.dia y z).under d d _ hΔz.rf)),
           WFF.linkx hV hF z P (Term.subst ι θ hθ hc t)
-              (WFF.subst (VarSymb.shiftSlot ι d d) ((θ.dia y z).under d d _ hΔz.root) p q
+              (WFF.subst (VarSymb.shiftSlot ι d d) ((θ.dia y z).under d d _ hΔz.rf) p q
                 ((hΓ.diaIn y).insert _) (hΔz.insert _) Φ) =
             WFF.mono hle (WFF.linkx hV hF y hy t Φ) := by
         intro z hz P hΔz p q
@@ -382,8 +382,8 @@ theorem WFF.subst_ren {σ : Signature} : {ι : VarSymb → VarSymb} → {Γ Δ :
         exact WFF.linkx_congr hV hF y _ (Term.subst_ren hle θ hθ hc hid t)
           (WFF.subst_ren (_hTF := hTF) (_hr := Subst.renHomes_dia hid hw hr y y)
               ((hle.diaIn y).insert _ _) _ p q _ _
-            (Subst.ren_under (Subst.ren_dia hid y) _ hΔz.root) Φ
-            (Subst.renW_under (Subst.renW_dia hid y) _ hΔz.root))
+            (Subst.ren_under (Subst.ren_dia hid y) _ hΔz.rf) Φ
+            (Subst.renW_under (Subst.renW_dia hid y) _ hΔz.rf))
       exact key (ι y) (Subst.idx_ren hc hid hy).symm _ (hΔ.diaIn _) _ _
 
 section Open
@@ -393,15 +393,15 @@ variable {σ : Signature} {Γ : Ctx} {T : VarType}
 /-- The body of a quantifier opened at a fresh free variable. -/
 def WFF.openFree (u : ℕ) (hu : Γ.RootFresh (.free u)) (hs : Γ.SlotsFrom 0)
     (ψ : WFF σ (Γ.insert (.bnd 0) T) 1) : WFF σ (Γ.insert (.free u) T) 0 :=
-  WFF.subst (VarSymb.slotToFree id 0 u) ((Subst.idRen Γ).toFree 0 u T hu.root)
-    (Subst.ok_toFree Subst.ok_idRen T hu.root)
-    (Subst.coh_toFree Subst.ok_idRen Subst.coh_idRen hs T hu.root) (hs.insert T)
+  WFF.subst (VarSymb.slotToFree id 0 u) ((Subst.idRen Γ).toFree 0 u T hu.rf)
+    (Subst.ok_toFree Subst.ok_idRen T hu.rf)
+    (Subst.coh_toFree Subst.ok_idRen Subst.coh_idRen hs T hu.rf) (hs.insert T)
     (hs.insertFree u T) ψ
 
 theorem idRen_under_ren (hs : Γ.SlotsFrom 0) :
     ∀ v U, (Γ.insert (.bnd 0) T).ref v = some U →
-      ((Subst.idRen (σ := σ) Γ).under 0 0 T hs.root).at v = .ren v :=
-  Subst.ren_under (fun v _ _ => Subst.at_idRen v) T hs.root
+      ((Subst.idRen (σ := σ) Γ).under 0 0 T hs.rf).at v = .ren v :=
+  Subst.ren_under (fun v _ _ => Subst.at_idRen v) T hs.rf
 
 /-- ⭐Binding the variable back gives the body. -/
 theorem WFF.bindFree_openFree (u : ℕ) (hu : Γ.RootFresh (.free u)) (hs : Γ.SlotsFrom 0)
@@ -409,18 +409,18 @@ theorem WFF.bindFree_openFree (u : ℕ) (hu : Γ.RootFresh (.free u)) (hs : Γ.S
     WFF.bindFree u hu hs T (WFF.openFree u hu hs ψ) = ψ :=
   (WFF.bindFree_toFree (Subst.idRen Γ) Subst.ok_idRen Subst.coh_idRen hs hs u hu T ψ).trans
     ((WFF.subst_ren (Ctx.Le.refl _) _ _ _ _ _ (idRen_under_ren hs) ψ
-      (Subst.renW_under (fun _ _ _ _ => rfl) T hs.root)).trans
+      (Subst.renW_under (fun _ _ _ _ => rfl) T hs.rf)).trans
       (WFF.mono_refl _ ψ))
 
 /-- ⭐The opened body is the instantiation at the η-expanded variable. -/
 theorem WFF.instantiate_eta_openFree (u : ℕ) (hu : Γ.RootFresh (.free u)) (hs : Γ.SlotsFrom 0)
     (hs' : (Γ.insert (.free u) T).SlotsFrom 0) (ψ : WFF σ (Γ.insert (.bnd 0) T) 1) :
     WFF.instantiate hs' (Term.eta (.root (.free u)) T (Ctx.ref_insert_root Γ _ T))
-        (WFF.mono ((Ctx.le_insert hu.root T).insert (.bnd 0) T) ψ) =
+        (WFF.mono ((Ctx.le_insert hu.rf T).insert (.bnd 0) T) ψ) =
       WFF.openFree u hu hs ψ := by
   have h := WFF.instantiate_toFree (Subst.idRen Γ) Subst.ok_idRen Subst.coh_idRen hs hs u hu T hs' ψ
   rw [WFF.subst_ren (Ctx.Le.refl _) _ _ _ _ _ (idRen_under_ren hs) ψ
-    (Subst.renW_under (fun _ _ _ _ => rfl) T hs.root), WFF.mono_mono] at h
+    (Subst.renW_under (fun _ _ _ _ => rfl) T hs.rf), WFF.mono_mono] at h
   exact h
 
 /-- Opening commutes with negation. -/
@@ -447,7 +447,7 @@ theorem WFF.openFree_bindFree (u : ℕ) (hu : Γ.RootFresh (.free u)) (hs : Γ.S
       (.root (.free u))).comp _ _ _)
     rw [show Subst.single (σ := σ) (Δ := Γ.insert (.bnd 0) T) (.free u) (.ren (.root (.bnd 0)))
       (.root (.free u)) = .ren (.root (.bnd 0)) from if_pos rfl]
-    change SubE.Sim U _ (((Subst.idRen Γ).toFree 0 u T hu.root) (.root (.bnd 0)))
+    change SubE.Sim U _ (((Subst.idRen Γ).toFree 0 u T hu.rf) (.root (.bnd 0)))
     rw [Subst.toFree_slot]
     exact .refl _
   · have hv' : Γ v = some U := Ctx.insert_ne_some hv hvr
@@ -458,10 +458,10 @@ theorem WFF.openFree_bindFree (u : ℕ) (hu : Γ.RootFresh (.free u)) (hs : Γ.S
       _ _ _)
     rw [show Subst.single (σ := σ) (Δ := Γ.insert (.bnd 0) T) (.free u) (.ren (.root (.bnd 0)))
       v = .ren v from if_neg hvr]
-    change SubE.Sim U _ (((Subst.idRen Γ).toFree 0 u T hu.root).at v)
+    change SubE.Sim U _ (((Subst.idRen Γ).toFree 0 u T hu.rf).at v)
     rw [Subst.at_nonproj _ hlp,
-      show (Subst.idRen (σ := σ) Γ).toFree 0 u T hu.root v =
-        ((Subst.idRen Γ) v).mono (Ctx.le_insert hu.root T) from if_neg hvb]
+      show (Subst.idRen (σ := σ) Γ).toFree 0 u T hu.rf v =
+        ((Subst.idRen Γ) v).mono (Ctx.le_insert hu.rf T) from if_neg hvb]
     exact .refl _
 
 end Open

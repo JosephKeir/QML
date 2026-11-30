@@ -81,7 +81,7 @@ theorem WFF.bodyRepl_pack_bodySplit {A B : VarType}
     · rw [Term.mono_eta]
   · by_cases h0 : v = .root (.bnd 0)
     · subst h0
-      obtain rfl : T = .VTypeBox A := by simpa [Ctx.insert] using hv.symm
+      obtain rfl : T = .VTypeBox A := by simpa [Ctx.insert, VarSymb.rt] using hv.symm
       dsimp only [Subst.comp]
       rw [Subst.set_ne _ _ (fun h => by cases h), Subst.set_root,
         Subst.set_ne _ _ (fun h => by cases h), Subst.set_root]
@@ -153,16 +153,16 @@ def Proof.ret_ext {Γ : Ctx} [Γ.NoSlots] (hS : ModalSys.BStrong = true) (O : Ou
     (c : ℕ) (hc : Γ.RootFresh (.free c)) {Δ : List (WFF σ Γ 0)} {φ : WFF σ Γ 0}
     (p : Proof σ Γ Δ (O.ret hS t (WFF.ex (.VTypeBox B) Φ)))
     (q : Proof σ (Γ.insert (.free c) B)
-      ((O.mono (Ctx.le_insert hc.root B)).ret hS
-          (Term.pair (Term.weaken hc.root B t)
+      ((O.mono (Ctx.le_insert hc.rf B)).ret hS
+          (Term.pair (Term.weaken hc.rf B t)
             (Term.eta (.root (.free c)) B (Ctx.ref_insert_root Γ (.free c) B)))
-          (WFF.mono ((O.le_view_mono (Ctx.le_insert hc.root B)).insert (.bnd 0) _) (WFF.bodySplit
+          (WFF.mono ((O.le_view_mono (Ctx.le_insert hc.rf B)).insert (.bnd 0) _) (WFF.bodySplit
             (Term.boxFst (Ctx.ref_insert_root O.view (.bnd 0) (.VTypeBox (.VTypeProd A B))))
             (Term.boxSnd (Ctx.ref_insert_root O.view (.bnd 0) (.VTypeBox (.VTypeProd A B))))
             Φ)) ::
-        Δ.map (WFF.weaken hc.root B))
-      (φ.weaken hc.root B)) : Proof σ Γ Δ φ :=
-  have hle := O.le_view_mono (Ctx.le_insert hc.root B)
+        Δ.map (WFF.weaken hc.rf B))
+      (φ.weaken hc.rf B)) : Proof σ Γ Δ φ :=
+  have hle := O.le_view_mono (Ctx.le_insert hc.rf B)
   Proof.ret_extS hS O (S := .box A) t Φ c hc p
     (Proof.imp_elim (Proof.ofSubset (fun _ hx => List.mem_cons_of_mem _ hx) (Proof.imp_intro q))
       (Proof.conv (OutLeg.retS_congr hS _ (.box (.VTypeProd A B))

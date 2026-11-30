@@ -39,7 +39,7 @@ theorem pairCtx2_slots : (pairCtx2 A T).SlotsFrom 2 :=
 
 theorem pairCtx2_ref_hole :
     (pairCtx2 A T).ref (.root (.bnd 0)) = some (.VTypeProd A A) :=
-  (Ctx.le_insert (Ctx.slotsFrom_empty.insert (.VTypeProd A A)).root T).ref
+  (Ctx.le_insert (Ctx.slotsFrom_empty.insert (.VTypeProd A A)).rf T).ref
     (Ctx.ref_insert_root _ _ _)
 
 theorem pairCtx2_ref_tail : (pairCtx2 A T).ref (.root (.bnd 1)) = some T :=
@@ -65,7 +65,7 @@ def tailK (H : WFF σ (Ctx.empty.insert (.bnd 0) (.VTypeProd A T)) 1) :
 def tailAt {Γ : Ctx} [Γ.NoSlots] {a : Ann A} (v : Term σ Γ A a)
     (H : WFF σ (Ctx.empty.insert (.bnd 0) (.VTypeProd A T)) 1) : WFF σ (Γ.insert (.bnd 0) T) 1 :=
   WFF.holeAt ((Ctx.NoSlots.slots (Γ := Γ)).insert T)
-    (Term.pair (Term.mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ)).root T) v)
+    (Term.pair (Term.mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ)).rf T) v)
       (Term.eta (.root (.bnd 0)) T (Ctx.ref_insert_root Γ (.bnd 0) T))) H
 
 /-- A side, substituted: the pair's component goes to its entry, the tail to its address. -/
@@ -90,10 +90,10 @@ theorem holeAt_tailK {Γ : Ctx} [Γ.NoSlots] {a b : Ann A} (v : Term σ Γ A a) 
   unfold WFF.holeAt tailK tailAt
   simp only [WFF.subst]
   rw [subst_tailSide (s := .fst) (u := Term.mono (Ctx.le_insert
-      (Ctx.NoSlots.slots (Γ := Γ)).root T) v) (z := .root (.bnd 0))
+      (Ctx.NoSlots.slots (Γ := Γ)).rf T) v) (z := .root (.bnd 0))
       (hz' := Ctx.ref_insert_root Γ (.bnd 0) T),
     subst_tailSide (s := .snd) (u := Term.mono (Ctx.le_insert
-      (Ctx.NoSlots.slots (Γ := Γ)).root T) w) (z := .root (.bnd 0))
+      (Ctx.NoSlots.slots (Γ := Γ)).rf T) w) (z := .root (.bnd 0))
       (hz' := Ctx.ref_insert_root Γ (.bnd 0) T)]
   all_goals rfl
 
@@ -104,7 +104,7 @@ theorem subst_single_mono_tm {Γ : Ctx} [Γ.NoSlots] {U : VarType} {c : Ann U}
         (Subst.ok_single (Ctx.Le.refl Γ) rfl)
         (Subst.coh_single ((Ctx.NoSlots.slots (Γ := Γ)).rootFresh (le_refl 0))
           (Ctx.Le.refl Γ) rfl)
-        (Term.mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ)).root U) s)⟩ :
+        (Term.mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ)).rf U) s)⟩ :
       Σ c', Term σ Γ B c') = ⟨b, s⟩ := by
   rw [Term.subst_mono]
   exact (Term.subst_ren (Ctx.Le.refl _) _ _ _ (fun _ _ hv => Subst.single_at_ne
@@ -142,7 +142,7 @@ def tailψ {Γ : Ctx} [Γ.NoSlots] {a : Ann A} (t : Term σ Γ A a)
     (H : WFF σ (Ctx.empty.insert (.bnd 0) (.VTypeProd A T)) 1) : WFF σ (Γ.insert (.bnd 0) A) 1 :=
   WFF.holeAt ((Ctx.NoSlots.slots (Γ := Γ)).insert A)
     (Term.pair (Term.eta (.root (.bnd 0)) A (Ctx.ref_insert_root Γ (.bnd 0) A))
-      (Term.mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ)).root A) t)) (tailK H)
+      (Term.mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ)).rf A) t)) (tailK H)
 
 /-- The tail formula, weakened and instantiated: `K` at the value and `t`. -/
 theorem instantiate_tailψ {Γ Γ' : Ctx} [Γ.NoSlots] [Γ'.NoSlots] (h : Γ.Le Γ') {a : Ann A}
@@ -159,9 +159,9 @@ theorem instantiate_tailψ {Γ Γ' : Ctx} [Γ.NoSlots] [Γ'.NoSlots] (h : Γ.Le 
     exact Term.subst_eta_tm _ _ _ A _ _ s
       (Subst.single_self _ _)
   · rw [Term.mono_mono]
-    have e : Term.mono ((Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ)).root A).trans
+    have e : Term.mono ((Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ)).rf A).trans
         (h.insert (.bnd 0) A)) t =
-        Term.mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ')).root A) (Term.mono h t) := by
+        Term.mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ')).rf A) (Term.mono h t) := by
       rw [Term.mono_mono]
     rw [e]
     exact subst_single_mono_tm s (Term.mono h t)

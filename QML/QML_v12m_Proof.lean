@@ -67,7 +67,7 @@ def RShape.keepL {σ : Signature} {Γ : Ctx} [Γ.NoSlots] (hF : ModalSys.Four = 
     (bd : Term σ (Γ.diaIn x) A a) :
     Σ b, Term σ (O.view.insert (.bnd 0) N.ty) (RShape.wit N A).ty b :=
   ⟨_, Term.pair (Term.eta (.root (.bnd 0)) N.ty (Ctx.ref_insert_root O.view (.bnd 0) N.ty))
-    (Term.mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := O.view)).root N.ty)
+    (Term.mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := O.view)).rf N.ty)
       (Term.mono O.le_view (Term.keptDia hF hx bd).2))⟩
 
 /-- `O.dia φ(c.keep)`: `φ`'s slot read at the fresh object `c`, kept, along the leg — the
@@ -75,12 +75,12 @@ def RShape.keepL {σ : Signature} {Γ : Ctx} [Γ.NoSlots] (hF : ModalSys.Four = 
 def WFF.liftRead {σ : Signature} {Γ : Ctx} [Γ.NoSlots] (hF : ModalSys.Four = true) {T : VarType}
     (hl : T.liftable = true) (O : OutLeg Γ) {c : ℕ} (hc : Γ.RootFresh (.free c))
     (φ : WFF σ (O.view.insert (.bnd 0) T) 1) : WFF σ (Γ.insert (.free c) T) 0 :=
-  (O.mono (Ctx.le_insert hc.root T)).dia
+  (O.mono (Ctx.le_insert hc.rf T)).dia
     (WFF.instantiate (OutLeg.slotsFrom ((Ctx.NoSlots.slots (Γ := Γ)).insertFree c T) _)
       (Term.eta (.step (.root (.free c)) .keep) T
-        ((O.mono (Ctx.le_insert hc.root T)).le_view.ref (Ctx.ref_keep_of' hF
+        ((O.mono (Ctx.le_insert hc.rf T)).le_view.ref (Ctx.ref_keep_of' hF
           (Ctx.ref_insert_root Γ (.free c) T) (VarType.keepable_of_liftable hl))))
-      (WFF.mono ((O.le_view_mono (Ctx.le_insert hc.root T)).insert (.bnd 0) T) φ))
+      (WFF.mono ((O.le_view_mono (Ctx.le_insert hc.rf T)).insert (.bnd 0) T) φ))
 
 /-- ⭐`◇ ◇⁰_u φ`: into an accessible world in the extent of `u`, then into the view of its witness
     there — the witnessed modality factored (`Proof.dia_opt`, `Proof.opt_dia`; docs §12.18).  The
@@ -151,7 +151,7 @@ theorem WFF.realHyp_opt {σ : Signature} {Γ : Ctx} (hT : ModalSys.T = true)
 /-- `⇑`'s view from a `□` view grows with its home: a fresh root at home is a name there too
     (`Proof.up_name`). -/
 theorem Ctx.le_up_boxIn_insert {Γ : Ctx} (hU : ModalSys.upOn = true) {r : Root}
-    (hr : Γ (.root r) = none) (A : VarType) : Γ.boxIn.up.Le (Γ.insert r A).boxIn.up :=
+    (hr : Γ.RootFresh r) (A : VarType) : Γ.boxIn.up.Le (Γ.insert r A).boxIn.up :=
   ((Ctx.le_insert hr A).boxIn).up hU
 
 /-- A root of the home is visible, as itself, in `⇑`'s view from its `□` view. -/
@@ -166,7 +166,7 @@ abbrev WFF.posUp {σ : Signature} {Γ : Ctx} (hU : ModalSys.upOn = true)
 /-- ⭐**(N)'s hypothesis**: `◇⇑(ψ ∧ b ≡ z°)`, at home with the fresh root `z : A` added; `ψ` and
     `b` weakened into the new up view, where `z` is the root itself (docs §12.68, 3c). -/
 abbrev WFF.upNamed {σ : Signature} {Γ : Ctx} (hU : ModalSys.upOn = true) (u : ℕ)
-    (hu : Γ (.root (.free u)) = none) {A : VarType} {a : Ann A} (b : Term σ Γ.boxIn.up A a)
+    (hu : Γ.RootFresh (.free u)) {A : VarType} {a : Ann A} (b : Term σ Γ.boxIn.up A a)
     (ψ : WFF σ Γ.boxIn.up 0) : WFF σ (Γ.insert (.free u) A) 0 :=
   WFF.posUp hU (.and (WFF.mono (Ctx.le_up_boxIn_insert hU hu A) ψ)
     (eqH (ModalSys.Opt_of_upOn hU) A (Term.mono (Ctx.le_up_boxIn_insert hU hu A) b)
@@ -272,21 +272,22 @@ theorem Ctx.insertSlots_linked (X : Ctx) (d : ℕ) :
   | _ :: Bs => Ctx.insertSlots_linked X d Bs
 
 omit [ModalSys] in
-theorem Ctx.insertSlots_wit (X : Ctx) (d : ℕ) :
-    ∀ Bs : List VarType, (X.insertSlots d Bs).wit = X.wit
-  | [] => rfl
-  | _ :: Bs => Ctx.insertSlots_wit X d Bs
-
-omit [ModalSys] in
 theorem Ctx.SlotsFrom.insertSlots {X : Ctx} {d : ℕ} (h : X.SlotsFrom d) :
     ∀ Bs : List VarType, (X.insertSlots d Bs).SlotsFrom (d + Bs.length)
   | [] => h
   | _ :: Bs => (h.insertSlots Bs).insert _
 
+omit [ModalSys] in
+theorem Ctx.insertSlots_wit {X : Ctx} {d : ℕ} (h : X.SlotsFrom d) :
+    ∀ Bs : List VarType, (X.insertSlots d Bs).wit = X.wit
+  | [] => rfl
+  | _ :: Bs => (funext fun y => Ctx.insert_wit_of_fresh (h.insertSlots Bs).rf y).trans
+      (Ctx.insertSlots_wit h Bs)
+
 theorem Ctx.le_insertSlots {X : Ctx} {d : ℕ} (h : X.SlotsFrom d) :
     ∀ Bs : List VarType, X.Le (X.insertSlots d Bs)
   | [] => Ctx.Le.refl X
-  | _ :: Bs => (Ctx.le_insertSlots h Bs).trans (Ctx.le_insert (h.insertSlots Bs).root _)
+  | _ :: Bs => (Ctx.le_insertSlots h Bs).trans (Ctx.le_insert (h.insertSlots Bs).rf _)
 
 theorem Ctx.Le.insertSlots {X Y : Ctx} (hle : X.Le Y) (d : ℕ) :
     ∀ Bs : List VarType, (X.insertSlots d Bs).Le (Y.insertSlots d Bs)
@@ -312,7 +313,7 @@ def WFF.loopHomeEx {σ : Signature} {G X : Ctx} (hO : ModalSys.Opt = true)
       WFF.loopHomeEx hO hS hX ps (.ex (.VTypeBox B) (.and
         (eqH hO (.VTypeBox B) (Term.eta (.root (.bnd (0 + Bs.length))) _
             (Ctx.ref_insert_root _ _ _))
-          (Term.mono ((Ctx.le_insertSlots hX _).trans (Ctx.le_insert (hX.insertSlots _).root _))
+          (Term.mono ((Ctx.le_insertSlots hX _).trans (Ctx.le_insert (hX.insertSlots _).rf _))
             (Term.subst VarSymb.upShift (Subst.shiftS X) (Subst.ok_shiftS hS)
               (Subst.coh_shiftS hS) (Term.boxtm t))))
         φ))
@@ -349,7 +350,7 @@ inductive Proof (σ : Signature) : (Γ : Ctx) → List (WFF σ Γ 0) → WFF σ 
   | weak_ctx {Γ : Ctx} {Δ : List (WFF σ Γ 0)} {φ : WFF σ Γ 0} (u : ℕ) (T : VarType)
       (hu : Γ.RootFresh (.free u)) :
       Proof σ Γ Δ φ →
-      Proof σ (Γ.insert (.free u) T) (Δ.map (WFF.weaken hu.root T)) (φ.weaken hu.root T)
+      Proof σ (Γ.insert (.free u) T) (Δ.map (WFF.weaken hu.rf T)) (φ.weaken hu.rf T)
   -- Conjunction
   | and_intro {Γ : Ctx} {Δ : List (WFF σ Γ 0)} {φ ψ : WFF σ Γ 0} :
       Proof σ Γ Δ φ → Proof σ Γ Δ ψ → Proof σ Γ Δ (φ.and ψ)
@@ -378,7 +379,7 @@ inductive Proof (σ : Signature) : (Γ : Ctx) → List (WFF σ Γ 0) → WFF σ 
   -- ⭐Universal quantifier: the eigenvariable `u` is free in the subproof and bound to the slot.
   | all_intro {Γ : Ctx} [Γ.NoSlots] {Δ : List (WFF σ Γ 0)} (u : ℕ) (T : VarType)
       (hu : Γ.RootFresh (.free u)) {φ : WFF σ (Γ.insert (.free u) T) 0} :
-      Proof σ (Γ.insert (.free u) T) (Δ.map (WFF.weaken hu.root T)) φ →
+      Proof σ (Γ.insert (.free u) T) (Δ.map (WFF.weaken hu.rf T)) φ →
       Proof σ Γ Δ (.all T (WFF.bindFree u hu Ctx.NoSlots.slots T φ))
   -- Elimination substitutes a term of any annotation for the slot.
   | all_elim {Γ : Ctx} [Γ.NoSlots] {Δ : List (WFF σ Γ 0)} (T : VarType)
@@ -391,7 +392,7 @@ inductive Proof (σ : Signature) : (Γ : Ctx) → List (WFF σ Γ 0) → WFF σ 
   | ex_elim {Γ : Ctx} [Γ.NoSlots] {Δ : List (WFF σ Γ 0)} (u : ℕ) (T : VarType)
       (hu : Γ.RootFresh (.free u)) {φ : WFF σ (Γ.insert (.free u) T) 0} {ψ : WFF σ Γ 0} :
       Proof σ Γ Δ (.ex T (WFF.bindFree u hu Ctx.NoSlots.slots T φ)) →
-      Proof σ (Γ.insert (.free u) T) (φ :: Δ.map (WFF.weaken hu.root T)) (ψ.weaken hu.root T) →
+      Proof σ (Γ.insert (.free u) T) (φ :: Δ.map (WFF.weaken hu.rf T)) (ψ.weaken hu.rf T) →
       Proof σ Γ Δ ψ
   -- ⭐Equality, primitive only at base type (compound equality is `eqRec`).
   | eq_intro {Γ : Ctx} {Δ : List (WFF σ Γ 0)} (t : Term σ Γ .Var .var) : Proof σ Γ Δ (.eq t t)
@@ -561,11 +562,11 @@ inductive Proof (σ : Signature) : (Γ : Ctx) → List (WFF σ Γ 0) → WFF σ 
       Proof σ Γ Δ (O.linkDia hV hN t (.ex (.VTypeBox B) (WFF.linkHoleN hV hN
         (((OutLeg.slotsFrom Ctx.NoSlots.slots O).insert _).insert _) (.root (.bnd 1))
         (Ctx.ref_insert_root _ _ _)
-        (Term.mono (Ctx.le_insert ((OutLeg.slotsFrom Ctx.NoSlots.slots O).insert _).root _)
+        (Term.mono (Ctx.le_insert ((OutLeg.slotsFrom Ctx.NoSlots.slots O).insert _).rf _)
           (Term.eta (.root (.bnd 0)) D.ty (Ctx.ref_insert_root _ _ _))) χ))) →
       Proof σ Γ Δ (.ex (.VTypeBox B) (WFF.linkHoleN hV hN (Ctx.NoSlots.slots.insert _)
         (.root (.bnd 0)) (Ctx.ref_insert_root _ _ _)
-        (Term.mono (Ctx.le_insert Ctx.NoSlots.slots.root _) t) χ))
+        (Term.mono (Ctx.le_insert Ctx.NoSlots.slots.rf _) t) χ))
   /-- ⭐**U with objects, without 4** (`WFF.fiveReflL`): every reached world is reflexive, with
       a loop that names the values of its necessary objects and fixes its possible ones.  A
       closed formula: with 4 it is `five_refl`, whose hat reads objects kept; without 4 nothing is
@@ -653,8 +654,8 @@ inductive Proof (σ : Signature) : (Γ : Ctx) → List (WFF σ Γ 0) → WFF σ 
       {ψ : WFF σ Γ 0} :
       Proof σ Γ Δ (O.dia (WFF.ex T φ)) →
       Proof σ (Γ.insert (.free c) T)
-        (WFF.liftRead hF (VarType.liftable_of_R hl) O hc φ :: Δ.map (WFF.weaken hc.root T))
-        (ψ.weaken hc.root T) →
+        (WFF.liftRead hF (VarType.liftable_of_R hl) O hc φ :: Δ.map (WFF.weaken hc.rf T))
+        (ψ.weaken hc.rf T) →
       Proof σ Γ Δ ψ
   -- Strong T
   /-- ⭐**Every object has a possible object realised here**, as an `∃`-elimination: the witness
@@ -676,9 +677,9 @@ inductive Proof (σ : Signature) : (Γ : Ctx) → List (WFF σ Γ 0) → WFF σ 
       {Δ : List (WFF σ Γ 0)} {φ : WFF σ Γ 0} :
       Proof σ (Γ.insert (.free c) (.VTypeDia A))
         (WFF.realHyp hT (.root (.free c)) (Ctx.ref_insert_root Γ (.free c) (.VTypeDia A))
-            (Term.weaken hc.root (.VTypeDia A) t) ::
-          Δ.map (WFF.weaken hc.root (.VTypeDia A)))
-          (φ.weaken hc.root (.VTypeDia A)) →
+            (Term.weaken hc.rf (.VTypeDia A) t) ::
+          Δ.map (WFF.weaken hc.rf (.VTypeDia A)))
+          (φ.weaken hc.rf (.VTypeDia A)) →
       Proof σ Γ Δ φ
   /-- ⭐**Strong T, the necessary-object form (NecT)**: every object is the value here of a
       necessary object, as an `∃`-elimination like `T_dia`: the fresh `c : □A` and the single
@@ -689,9 +690,9 @@ inductive Proof (σ : Signature) : (Γ : Ctx) → List (WFF σ Γ 0) → WFF σ 
       {Δ : List (WFF σ Γ 0)} {φ : WFF σ Γ 0} :
       Proof σ (Γ.insert (.free c) (.VTypeBox A))
         (WFF.necHyp hT hO (.root (.free c)) (Ctx.ref_insert_root Γ (.free c) (.VTypeBox A))
-            (Term.weaken hc.root (.VTypeBox A) t) ::
-          Δ.map (WFF.weaken hc.root (.VTypeBox A)))
-          (φ.weaken hc.root (.VTypeBox A)) →
+            (Term.weaken hc.rf (.VTypeBox A) t) ::
+          Δ.map (WFF.weaken hc.rf (.VTypeBox A)))
+          (φ.weaken hc.rf (.VTypeBox A)) →
       Proof σ Γ Δ φ
   -- Strong T, inwards: the realisation predicate
   /-- ⭐**Elimination**: if the possible object `◇_x`-with-content-`bd` is realised here by `t`, then
@@ -897,13 +898,13 @@ inductive Proof (σ : Signature) : (Γ : Ctx) → List (WFF σ Γ 0) → WFF σ 
       (hc : Γ.RootFresh (.free c)) {Δ : List (WFF σ Γ 0)} :
       Proof σ Γ Δ (O.dia .top) →
       Proof σ (Γ.insert (.free c) A)
-        ((O.mono (Ctx.le_insert hc.root A)).ret hS
+        ((O.mono (Ctx.le_insert hc.rf A)).ret hS
             (Term.eta (.root (.free c)) A (Ctx.ref_insert_root Γ (.free c) A))
-            (WFF.mono ((O.le_view_mono (Ctx.le_insert hc.root A)).insert (.bnd 0) _)
+            (WFF.mono ((O.le_view_mono (Ctx.le_insert hc.rf A)).insert (.bnd 0) _)
               (WFF.backRetBody (OutLeg.slotsFrom Ctx.NoSlots.slots O) hA bd)) ::
-          Δ.map (WFF.weaken hc.root A))
+          Δ.map (WFF.weaken hc.rf A))
         (eqRec A (Term.eta (.root (.free c)) A (Ctx.ref_insert_root Γ (.free c) A))
-          (Term.castAnn hA (Term.weaken hc.root A t))) →
+          (Term.castAnn hA (Term.weaken hc.rf A t))) →
       Proof σ Γ Δ (O.back hS bd t)
   /-- ⭐**Every object comes back** (row 1), as an `∃`-elimination like `T_dia`: wherever there is
       a way out, a fresh carrier `c : □□A` comes back as `t`.  Its validity is
@@ -915,9 +916,9 @@ inductive Proof (σ : Signature) : (Γ : Ctx) → List (WFF σ Γ 0) → WFF σ 
       Proof σ (Γ.insert (.free c) (.VTypeBox (.VTypeBox A)))
         (WFF.back hS .nec (Term.eta (.root (.free c)) _
             (Ctx.ref_insert_root Γ (.free c) (.VTypeBox (.VTypeBox A))))
-            (Term.weaken hc.root _ t) ::
-          Δ.map (WFF.weaken hc.root (.VTypeBox (.VTypeBox A))))
-        (φ.weaken hc.root (.VTypeBox (.VTypeBox A))) →
+            (Term.weaken hc.rf _ t) ::
+          Δ.map (WFF.weaken hc.rf (.VTypeBox (.VTypeBox A))))
+        (φ.weaken hc.rf (.VTypeBox (.VTypeBox A))) →
       Proof σ Γ Δ φ
   -- Strong B: the returning possibility `◇[d ↦ t] Φ(d)` (`WFF.ret`, docs §11.14).  Its body binds
   -- one necessary object `d : □A` of the far world; several items are packed into one by pairing.
@@ -929,11 +930,11 @@ inductive Proof (σ : Signature) : (Γ : Ctx) → List (WFF σ Γ 0) → WFF σ 
       (c : ℕ) (hc : Γ.RootFresh (.free c)) {Δ : List (WFF σ Γ 0)} {φ : WFF σ Γ 0} :
       Proof σ Γ Δ (O.dia (WFF.ex (.VTypeBox A) Φ)) →
       Proof σ (Γ.insert (.free c) A)
-        ((O.mono (Ctx.le_insert hc.root A)).ret hS
+        ((O.mono (Ctx.le_insert hc.rf A)).ret hS
             (Term.eta (.root (.free c)) A (Ctx.ref_insert_root Γ (.free c) A))
-            (WFF.mono ((O.le_view_mono (Ctx.le_insert hc.root A)).insert (.bnd 0) _) Φ) ::
-          Δ.map (WFF.weaken hc.root A))
-        (φ.weaken hc.root A) →
+            (WFF.mono ((O.le_view_mono (Ctx.le_insert hc.rf A)).insert (.bnd 0) _) Φ) ::
+          Δ.map (WFF.weaken hc.rf A))
+        (φ.weaken hc.rf A) →
       Proof σ Γ Δ φ
   /-- ⭐**A companion, at any shape** (existence, extension form): if the returning possibility's
       object has a necessary companion `b` with `Φ(d, b)`, then for a fresh `c` the pair `⟨d, b⟩`
@@ -944,13 +945,13 @@ inductive Proof (σ : Signature) : (Γ : Ctx) → List (WFF σ Γ 0) → WFF σ 
       (c : ℕ) (hc : Γ.RootFresh (.free c)) {Δ : List (WFF σ Γ 0)} {φ : WFF σ Γ 0} :
       Proof σ Γ Δ (O.retS hS S t (WFF.ex (.VTypeBox B) Φ)) →
       Proof σ (Γ.insert (.free c) B)
-        ((O.mono (Ctx.le_insert hc.root B)).retS hS (S.ext B)
-            (S.extTm (Term.weaken hc.root B t)
+        ((O.mono (Ctx.le_insert hc.rf B)).retS hS (S.ext B)
+            (S.extTm (Term.weaken hc.rf B t)
               (Term.eta (.root (.free c)) B (Ctx.ref_insert_root Γ (.free c) B))).2
-            (WFF.mono ((O.le_view_mono (Ctx.le_insert hc.root B)).insert (.bnd 0) _)
+            (WFF.mono ((O.le_view_mono (Ctx.le_insert hc.rf B)).insert (.bnd 0) _)
               (WFF.bodySplit (S.extL O.view B).2 (S.extR O.view B).2 Φ)) ::
-          Δ.map (WFF.weaken hc.root B))
-        (φ.weaken hc.root B) →
+          Δ.map (WFF.weaken hc.rf B))
+        (φ.weaken hc.rf B) →
       Proof σ Γ Δ φ
   /-- ⭐**Naming a companion's return** (docs §11.21): the necessary object at the path `p` into
       the bound object's value here comes back too, as something; name it by a fresh root.  An
@@ -964,13 +965,13 @@ inductive Proof (σ : Signature) : (Γ : Ctx) → List (WFF σ Γ 0) → WFF σ 
       (c : ℕ) (hc : Γ.RootFresh (.free c)) {Δ : List (WFF σ Γ 0)} {φ : WFF σ Γ 0} :
       Proof σ Γ Δ (O.retS hS (S.withNec (.boxC A cs h)) t Φ) →
       Proof σ (Γ.insert (.free c) ((A.compAt p).getD .VTypeOne))
-        ((O.mono (Ctx.le_insert hc.root _)).retS hS (S.withNec (.boxC A (p :: cs) h'))
-            (RShape.compTm A cs h p h' S (Term.weaken hc.root _ t)
+        ((O.mono (Ctx.le_insert hc.rf _)).retS hS (S.withNec (.boxC A (p :: cs) h'))
+            (RShape.compTm A cs h p h' S (Term.weaken hc.rf _ t)
               (Term.eta (.root (.free c)) _ (Ctx.ref_insert_root Γ (.free c) _))).2
-            (WFF.mono ((O.le_view_mono (Ctx.le_insert hc.root _)).insert (.bnd 0) _)
+            (WFF.mono ((O.le_view_mono (Ctx.le_insert hc.rf _)).insert (.bnd 0) _)
               (WFF.bodyRepl (RShape.compL O.view A cs h p h' S).2 Φ)) ::
-          Δ.map (WFF.weaken hc.root _))
-        (φ.weaken hc.root _) →
+          Δ.map (WFF.weaken hc.rf _))
+        (φ.weaken hc.rf _) →
       Proof σ Γ Δ φ
   /-- ⭐**Counit**: what is necessary of the object out there holds of the value it comes back
       as. -/
@@ -994,7 +995,7 @@ inductive Proof (σ : Signature) : (Γ : Ctx) → List (WFF σ Γ 0) → WFF σ 
         ((Ctx.NoSlots.slots (Γ := O.view)).insert (.VTypeBox A)).boxIn
         (Term.pair (Term.eta (VarSymb.root (.bnd 0)).inner A
             (Ctx.ref_inner (Ctx.ref_insert_root O.view (.bnd 0) (.VTypeBox A))))
-          (Term.mono ((Ctx.le_insert (Ctx.NoSlots.slots (Γ := O.view)).root (.VTypeBox A)).boxIn)
+          (Term.mono ((Ctx.le_insert (Ctx.NoSlots.slots (Γ := O.view)).rf (.VTypeBox A)).boxIn)
             bd)) ψ))) →
       Proof σ Γ Δ (O.back hS bd t) →
       Proof σ Γ Δ (WFF.holeRead (Term.pair y t) ψ)
@@ -1256,7 +1257,7 @@ inductive Proof (σ : Signature) : (Γ : Ctx) → List (WFF σ Γ 0) → WFF σ 
       (b : Term σ Γ.boxIn.up A a) (ψ : WFF σ Γ.boxIn.up 0) {χ : WFF σ Γ 0} :
       Proof σ Γ Δ (WFF.posUp hU ψ) →
       Proof σ (Γ.insert (.free u) A)
-        (WFF.upNamed hU u hu.root b ψ :: Δ.map (WFF.weaken hu.root A)) (χ.weaken hu.root A) →
+        (WFF.upNamed hU u hu.rf b ψ :: Δ.map (WFF.weaken hu.rf A)) (χ.weaken hu.rf A) →
       Proof σ Γ Δ χ
   /-- ⭐**A back witness is a home witness** ((N◇), docs §12.72): what a successor reads back home
       as an optional object — a back witness `q` of `⇑`'s view, with a content term `c` in its

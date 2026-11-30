@@ -48,7 +48,8 @@ theorem og_witAgree_ins {l : List Entry} {Γ' : Ctx} {r : Root} {A : VarType}
     (h : ((ctxOfE l).insert r A).Le Γ') {M : Model σ} {w : M.frame.W}
     (env : M.Env ((ctxOfE l).insert r A) w) (env' : M.Env Γ' w) :
     Model.Env.WitAgree h env env' :=
-  fun y X hy => absurd (show (ctxOfE l).wit y = some X from hy) (by rw [ctxOfE_noWit]; exact nofun)
+  fun y X hy => absurd (show (ctxOfE l).wit y = some X from Ctx.insert_wit_some hy)
+    (by rw [ctxOfE_noWit]; exact nofun)
 
 
 /-! ## The canonical environments -/

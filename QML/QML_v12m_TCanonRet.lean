@@ -32,7 +32,7 @@ theorem WFF.subst_realHyp_single (hT : ModalSys.T = true) (hO : ModalSys.Opt = t
         (Subst.ok_single h rfl) (Subst.coh_single hc₀ h rfl)
         ((Ctx.NoSlots.slots (Γ := Γ)).insertFree c₀ (.VTypeDia A)) Ctx.NoSlots.slots
         (WFF.realHyp hT (.root (.free c₀)) (Ctx.ref_insert_root Γ (.free c₀) (.VTypeDia A))
-          (Term.weaken hc₀.root (.VTypeDia A) t)) =
+          (Term.weaken hc₀.rf (.VTypeDia A) t)) =
       WFF.realHyp hT (.root (.free c)) hc (Term.mono h t) := by
   rw [WFF.realHyp_opt hT hO, WFF.realHyp_opt hT hO]
   set e : SubE σ Γ' := .tm (Term.eta (.root (.free c)) (.VTypeDia A) hc)
@@ -78,7 +78,7 @@ theorem WFF.subst_realHyp_single (hT : ModalSys.T = true) (hO : ModalSys.Opt = t
   rw [Term.subst_mono, Term.weaken, Term.subst_mono]
   refine (Term.subst_ren (h.trans (Ctx.le_optInT _ (.root (.free c)))) _ _ _
     (fun v T hv => ?_) t).trans ?_
-  · rw [Subst.at_optInT_of hcθ hwΓ hidx v T ((Ctx.le_insert hc₀.root _).ref hv),
+  · rw [Subst.at_optInT_of hcθ hwΓ hidx v T ((Ctx.le_insert hc₀.rf _).ref hv),
       Subst.single_at_ne (Ctx.ref_rt_ne hc₀ hv)]
     rfl
   · rw [Term.mono_mono]
@@ -123,7 +123,7 @@ theorem exists_realHyp (hT : ModalSys.T = true) (hTS : ModalSys.TStrongW = true)
   set c₀ := names N₀ (w.depth + 1) 0
   set R := WFF.realHyp hT (.root (.free c₀))
     (Ctx.ref_insert_root (w.L.ctx i) (.free c₀) (.VTypeDia A))
-    (Term.weaken hc₀.root (.VTypeDia A) t)
+    (Term.weaken hc₀.rf (.VTypeDia A) t)
   have hE : (⟨i, .ex (.VTypeDia A) (WFF.bindFree c₀ hc₀ Ctx.NoSlots.slots (.VTypeDia A) R)⟩ :
       w.L.sys.Sentence σ) ∈ w.T :=
     World.mem_of_provable (Δ := []) (fun _ h => by simp at h)
@@ -247,7 +247,7 @@ theorem WFF.subst_necHyp_single (hT : ModalSys.T = true) (hO : ModalSys.Opt = tr
         (Subst.ok_single h rfl) (Subst.coh_single hc₀ h rfl)
         ((Ctx.NoSlots.slots (Γ := Γ)).insertFree c₀ (.VTypeBox A)) Ctx.NoSlots.slots
         (WFF.necHyp hT hO (.root (.free c₀)) (Ctx.ref_insert_root Γ (.free c₀) (.VTypeBox A))
-          (Term.weaken hc₀.root (.VTypeBox A) t)) =
+          (Term.weaken hc₀.rf (.VTypeBox A) t)) =
       WFF.necHyp hT hO (.root (.free c)) hc (Term.mono h t) := by
   set e : SubE σ Γ' := .tm (Term.eta (.root (.free c)) (.VTypeBox A) hc)
   have hθ : Subst.Ok (Γ.insert (.free c₀) (.VTypeBox A)) (Subst.single (.free c₀) e) :=
@@ -294,7 +294,7 @@ theorem exists_necHyp (hT : ModalSys.T = true) (hTS : ModalSys.TStrong = true)
   set c₀ := names N₀ (w.depth + 1) 0
   set R := WFF.necHyp hT hO (.root (.free c₀))
     (Ctx.ref_insert_root (w.L.ctx i) (.free c₀) (.VTypeBox A))
-    (Term.weaken hc₀.root (.VTypeBox A) t)
+    (Term.weaken hc₀.rf (.VTypeBox A) t)
   have hE : (⟨i, .ex (.VTypeBox A) (WFF.bindFree c₀ hc₀ Ctx.NoSlots.slots (.VTypeBox A) R)⟩ :
       w.L.sys.Sentence σ) ∈ w.T :=
     World.mem_of_provable (Δ := []) (fun _ h => by simp at h)

@@ -743,45 +743,13 @@ def VarSymb.lastAt : VarSymb → Bool
   | .step _ .at => true
   | _ => false
 
-/-- An identity content below the root `r`, reached from it without a level step: what
-    rebinding `r` changes the type of (`Ctx.insert` hides it). -/
-def VarSymb.atBelow (r : Root) (v : VarSymb) : Bool :=
-  v.lastAt && decide (v.rt = r) && decide (Step.levels v.path = 0)
-
-/-- Rebinding the root `r` leaves the type of an address that leaves the root by a level step,
-    or has another root, as it was. -/
-theorem VarSymb.refAll_congr {f g : VarSymb → Option VarType} {r : Root}
-    (hfg : ∀ v, v ≠ .root r → v.atBelow r = false → f v = g v) :
-    ∀ y : VarSymb, ¬ (y.rt = r ∧ Step.levels y.path = 0) → y.refAll f = y.refAll g
-  | .root r', h => by
-      have hne : VarSymb.root r' ≠ .root r := fun he => h ⟨by cases he; rfl, rfl⟩
-      exact hfg _ hne rfl
+/-- What an address refers to depends only on the declarations at its root. -/
+theorem VarSymb.refAll_congr_rt {f g : VarSymb → Option VarType} :
+    ∀ (y : VarSymb), (∀ v, v.rt = y.rt → f v = g v) → y.refAll f = y.refAll g
+  | .root _, h => h _ rfl
   | .step v s, h => by
-      by_cases hs : s.isStruct = true
-      · have hv : ¬ (v.rt = r ∧ Step.levels v.path = 0) := fun ⟨h₁, h₂⟩ => h ⟨h₁, by
-          simp only [VarSymb.path, Step.levels_append, h₂, Step.levels,
-            Step.isProj_of_isStruct hs, if_true]⟩
-        simp only [VarSymb.refAll, if_pos hs, VarSymb.refAll_congr hfg v hv]
-      · simp only [VarSymb.refAll, if_neg hs]
-        refine hfg _ (fun he => by cases he) ?_
-        cases s with
-        | «at» =>
-            simp only [VarSymb.atBelow, VarSymb.lastAt, Bool.true_and, Bool.and_eq_false_iff,
-              decide_eq_false_iff_not]
-            by_cases hr : v.rt = r
-            · right
-              intro hl
-              exact h ⟨hr, by simpa [VarSymb.path, Step.levels_append, Step.levels,
-                Step.isProj] using hl⟩
-            · left
-              exact hr
-        | fst => exact absurd rfl hs
-        | snd => exact absurd rfl hs
-        | here => exact absurd rfl hs
-        | box => rfl
-        | dia => rfl
-        | keep => rfl
-        | up _ _ => rfl
+      simp only [VarSymb.refAll]
+      rw [VarSymb.refAll_congr_rt v h, h _ rfl]
 
 /-- Declaring more keeps what an address reaches. -/
 theorem VarSymb.refAll_mono {f g : VarSymb → Option VarType}
@@ -796,12 +764,6 @@ theorem VarSymb.refAll_mono {f g : VarSymb → Option VarType}
         | some U => rw [hv] at hy; rw [VarSymb.refAll_mono h v hv]; exact hy
       · simp only [VarSymb.refAll, if_neg hs] at hy ⊢
         exact h _ _ hy
-
-@[simp] theorem VarSymb.atBelow_root (r r' : Root) : (VarSymb.root r').atBelow r = false := rfl
-
-theorem VarSymb.atBelow_rt {r : Root} {v : VarSymb} (h : v.atBelow r = true) : v.rt = r := by
-  simp only [VarSymb.atBelow, Bool.and_eq_true, decide_eq_true_eq] at h
-  exact h.1.2
 
 /-! ## Contexts: declarations and freshness -/
 
@@ -849,83 +811,50 @@ instance : Coe (VarSymb → Option VarType) Ctx :=
 
 namespace Ctx
 
-/-- Declare a root.  The witnesses stay; the identity contents below `r` reached without a level
-    step are hidden, since rebinding `r` changes their possible object (`Ctx.at_coh`).  Below a
-    fresh root there are none (`Ctx.insert_ne_of_fresh`). -/
+/-- ⭐**Declare a root** `r : T`.  Every other address and every witness at `r` is hidden: the root
+    is rebound, so nothing below it survives (docs §12.78 4).  Below a fresh root there is nothing
+    to hide (`Ctx.insert_ne_of_fresh`, `Ctx.le_insert`).  The hiding is what keeps an insert at a
+    root already in use harmless: no identity content changes its possible object (`Ctx.at_coh`),
+    and no item of the new root has a declared extension (up-freshness, `Ctx.UpFresh`). -/
 def insert (Γ : Ctx) (r : Root) (T : VarType) : Ctx where
-  ty := fun v => if v = .root r then some T else if v.atBelow r then none else Γ v
+  ty := fun v => if v = .root r then some T else if v.rt = r then none else Γ v
   home := Γ.home
   linked := Γ.linked
-  wit := Γ.wit
+  wit := fun y => if y.rt = r then none else Γ.wit y
   wit_dia y X h := by
+    split_ifs at h with hy
+    have hd : (VarSymb.step y .dia).rt ≠ r := hy
     simp only [if_neg (show VarSymb.step y .dia ≠ .root r from fun he => by cases he),
-      show (VarSymb.step y .dia).atBelow r = false from rfl, Bool.false_eq_true, if_false]
+      if_neg hd]
     exact Γ.wit_dia y X h
   at_coh y U h := by
     simp only [if_neg (show VarSymb.step y .at ≠ .root r from fun he => by cases he)] at h
     split_ifs at h with hb
-    have hy : ¬ (y.rt = r ∧ Step.levels y.path = 0) := fun ⟨h₁, h₂⟩ => hb (by
-      simp [VarSymb.atBelow, VarSymb.lastAt, VarSymb.rt, h₁, VarSymb.path, Step.levels_append,
-        h₂, Step.levels, Step.isProj])
-    rw [VarSymb.refAll_congr (g := Γ.ty) (r := r) (fun v hv hb' => by
-      simp only [if_neg hv, hb', Bool.false_eq_true, if_false]) y hy]
+    have hy : y.rt ≠ r := hb
+    rw [VarSymb.refAll_congr_rt y (g := Γ.ty) fun v hv => by
+      rw [if_neg (fun he => hy (by rw [← hv, he]; rfl)), if_neg (by rw [hv]; exact hy)]]
     exact Γ.at_coh y U h
 
 theorem insert_apply (Γ : Ctx) (r : Root) (T : VarType) (v : VarSymb) :
-    Γ.insert r T v = if v = .root r then some T else if v.atBelow r then none else Γ v := rfl
+    Γ.insert r T v = if v = .root r then some T else if v.rt = r then none else Γ v := rfl
 
-/-- Below a root undeclared in `Γ`, no identity content is reached without a level step. -/
-theorem refAll_none_below {Γ : Ctx} {r : Root} (hr : Γ (.root r) = none) :
-    ∀ y : VarSymb, y.rt = r → Step.levels y.path = 0 → y.refAll Γ.ty = none
-  | .root r', h, _ => by cases h; exact hr
-  | .step v s, h, hl => by
-      have hl' : Step.levels v.path = 0 ∧ s.isProj = true := by
-        simp only [VarSymb.path, Step.levels_append] at hl
-        change Step.levels v.path + ((if s.isProj then 0 else 1) + 0) = 0 at hl
-        by_cases hs : s.isProj = true
-        · rw [if_pos hs] at hl
-          exact ⟨by omega, hs⟩
-        · rw [if_neg hs] at hl
-          omega
-      have ih := refAll_none_below hr v h hl'.1
-      by_cases hs : s.isStruct = true
-      · simp only [VarSymb.refAll, if_pos hs, ih, Option.bind_none]
-      · simp only [VarSymb.refAll, if_neg hs]
-        have hat : s = .at := by
-          cases s <;> first | rfl | exact absurd rfl hs | cases hl'.2
-        subst hat
-        cases hU : Γ (.step v .at) with
-        | none => rfl
-        | some U => rw [Γ.at_coh v U hU] at ih; cases ih
+theorem insert_wit (Γ : Ctx) (r : Root) (T : VarType) (y : VarSymb) :
+    (Γ.insert r T).wit y = if y.rt = r then none else Γ.wit y := rfl
 
-/-- An identity content `insert r` hides is undeclared when `r` is fresh. -/
-theorem atBelow_none {Γ : Ctx} {r : Root} (hr : Γ (.root r) = none) {v : VarSymb}
-    (hb : v.atBelow r = true) : Γ v = none := by
-  match v, hb with
-  | .step y .at, hb =>
-      simp only [VarSymb.atBelow, VarSymb.lastAt, Bool.true_and, Bool.and_eq_true,
-        decide_eq_true_eq] at hb
-      cases hU : Γ (.step y .at) with
-      | none => rfl
-      | some U =>
-          have := Γ.at_coh y U hU
-          rw [refAll_none_below hr y hb.1 (by
-            simpa [VarSymb.path, Step.levels_append, Step.levels, Step.isProj] using hb.2)] at this
-          cases this
+/-- Under another root, `insert` changes nothing. -/
+theorem insert_ne_rt {Γ : Ctx} {r : Root} {T : VarType} {v : VarSymb} (h : v.rt ≠ r) :
+    Γ.insert r T v = Γ v := by
+  rw [insert_apply, if_neg (fun he => h (by subst he; rfl)), if_neg h]
 
-/-- Off the root, `insert` changes nothing but hidden identity contents (`v.lastAt` rules them
-    out, by `rfl` for any address with a known last step). -/
-theorem insert_ne {Γ : Ctx} {r : Root} {T : VarType} {v : VarSymb} (h : v ≠ .root r)
-    (ha : v.lastAt = false := by rfl) : Γ.insert r T v = Γ v := by
-  rw [insert_apply, if_neg h, if_neg (by simp [VarSymb.atBelow, ha])]
+/-- Under another root, `insert` keeps the witnesses. -/
+theorem insert_wit_ne {Γ : Ctx} {r : Root} {T : VarType} {y : VarSymb} (h : y.rt ≠ r) :
+    (Γ.insert r T).wit y = Γ.wit y := by
+  rw [insert_wit, if_neg h]
 
-/-- Below a fresh root, `insert` changes nothing off the root. -/
-theorem insert_ne_of_fresh {Γ : Ctx} {r : Root} {T : VarType} {v : VarSymb} (h : v ≠ .root r)
-    (hr : Γ (.root r) = none) : Γ.insert r T v = Γ v := by
-  rw [insert_apply, if_neg h]
-  split_ifs with hb
-  · exact (atBelow_none hr hb).symm
-  · rfl
+/-- Below the root, `insert` hides every other address. -/
+theorem insert_below {Γ : Ctx} {r : Root} {T : VarType} {v : VarSymb} (h : v ≠ .root r)
+    (hv : v.rt = r) : Γ.insert r T v = none := by
+  rw [insert_apply, if_neg h, if_pos hv]
 
 /-- What `insert` declares off the root, `Γ` declared. -/
 theorem insert_ne_some {Γ : Ctx} {r : Root} {T U : VarType} {v : VarSymb}
@@ -934,24 +863,31 @@ theorem insert_ne_some {Γ : Ctx} {r : Root} {T U : VarType} {v : VarSymb}
   split_ifs at hv
   exact hv
 
-/-- What `insert` declares off the root is not hidden. -/
-theorem insert_ne_atBelow {Γ : Ctx} {r : Root} {T U : VarType} {v : VarSymb}
-    (hv : Γ.insert r T v = some U) (h : v ≠ .root r) : v.atBelow r = false := by
+/-- A witness after `insert` was a witness before, under another root. -/
+theorem insert_wit_some {Γ : Ctx} {r : Root} {T X : VarType} {y : VarSymb}
+    (h : (Γ.insert r T).wit y = some X) : Γ.wit y = some X := by
+  rw [insert_wit] at h
+  split_ifs at h
+  exact h
+
+theorem insert_wit_rt {Γ : Ctx} {r : Root} {T X : VarType} {y : VarSymb}
+    (h : (Γ.insert r T).wit y = some X) : y.rt ≠ r := by
+  rw [insert_wit] at h
+  split_ifs at h with hb
+  exact hb
+
+/-- What `insert` declares off the root lies under another root. -/
+theorem insert_rt_ne {Γ : Ctx} {r : Root} {T U : VarType} {v : VarSymb}
+    (hv : Γ.insert r T v = some U) (h : v ≠ .root r) : v.rt ≠ r := by
   rw [insert_apply, if_neg h] at hv
   split_ifs at hv with hb
-  exact Bool.eq_false_iff.mpr hb
+  exact hb
 
-/-- What `Γ` declares off the root and `insert` does not hide, `insert` declares. -/
-theorem insert_some {Γ : Ctx} {r : Root} {T U : VarType} {v : VarSymb} (h : v ≠ .root r)
-    (hb : v.atBelow r = false) (hv : Γ v = some U) : Γ.insert r T v = some U := by
-  rw [insert_apply, if_neg h, if_neg (by simp [hb])]
+/-- What `Γ` declares under another root, `insert` declares. -/
+theorem insert_some {Γ : Ctx} {r : Root} {T U : VarType} {v : VarSymb} (h : v.rt ≠ r)
+    (hv : Γ v = some U) : Γ.insert r T v = some U := by
+  rw [insert_ne_rt h]
   exact hv
-
-/-- Under another root, `insert` changes nothing. -/
-theorem insert_ne_rt {Γ : Ctx} {r : Root} {T : VarType} {v : VarSymb} (h : v.rt ≠ r) :
-    Γ.insert r T v = Γ v := by
-  rw [insert_apply, if_neg (fun he => h (by subst he; rfl)),
-    if_neg (by simp [VarSymb.atBelow, h])]
 
 /-- A home and its ancestors included in another chain, level by level: declarations,
     witnesses, and where a level has a home its push flag (`⇑`, docs §12.65, §12.77). -/
@@ -1080,22 +1016,12 @@ theorem Le.trans {Γ Γ' Γ'' : Ctx} (h₁ : Γ.Le Γ') (h₂ : Γ'.Le Γ'') : �
 
 theorem Le.insert {Γ Γ' : Ctx} (h : Γ.Le Γ') (r : Root) (T : VarType) :
     (Γ.insert r T).Le (Γ'.insert r T) := by
-  refine ⟨fun v U hv => ?_, fun y X hy => h.wit y X hy, h.home⟩
-  simp only [Ctx.insert] at hv ⊢
-  split_ifs at hv ⊢ <;> first | exact hv | exact h v U hv
-
-/-- Weakening by a fresh root. -/
-theorem le_insert {Γ : Ctx} {r : Root} (hr : Γ (.root r) = none) (T : VarType) :
-    Γ.Le (Γ.insert r T) := by
-  refine ⟨fun v U hv => ?_, fun y X hy => hy, fun _ => Ctx.HomeRel.refl _⟩
-  simp only [Ctx.insert]
-  split_ifs with h hb
-  · subst h
-    rw [hr] at hv
-    cases hv
-  · rw [atBelow_none hr hb] at hv
-    cases hv
-  · exact hv
+  refine ⟨fun v U hv => ?_, fun y X hy => ?_, h.home⟩
+  · simp only [Ctx.insert] at hv ⊢
+    split_ifs at hv ⊢ <;> first | exact hv | exact h v U hv
+  · simp only [Ctx.insert] at hy ⊢
+    split_ifs at hy ⊢
+    exact h.wit y X hy
 
 end
 
@@ -1113,24 +1039,32 @@ theorem SlotsFrom.root {Γ : Ctx} {d : ℕ} (h : Γ.SlotsFrom d) : Γ (.root (.b
 
 theorem SlotsFrom.insert {Γ : Ctx} {d : ℕ} (h : Γ.SlotsFrom d) (T : VarType) :
     (Γ.insert (.bnd d) T).SlotsFrom (d + 1) := by
-  refine ⟨fun v n hv hn => ?_, fun y n hy hn => h.wit y n hy (by omega)⟩
-  simp only [Ctx.insert]
-  split_ifs with hvr
-  · subst hvr
-    cases hv
-    omega
-  · rfl
-  · exact h v n hv (by omega)
+  refine ⟨fun v n hv hn => ?_, fun y n hy hn => ?_⟩
+  · simp only [Ctx.insert]
+    split_ifs with hvr
+    · subst hvr
+      cases hv
+      omega
+    · rfl
+    · exact h v n hv (by omega)
+  · simp only [Ctx.insert]
+    split_ifs
+    · rfl
+    · exact h.wit y n hy (by omega)
 
 theorem SlotsFrom.insertFree {Γ : Ctx} {d : ℕ} (h : Γ.SlotsFrom d) (u : ℕ) (T : VarType) :
     (Γ.insert (.free u) T).SlotsFrom d := by
-  refine ⟨fun v n hv hn => ?_, h.wit⟩
-  simp only [Ctx.insert]
-  split_ifs with hvr
-  · subst hvr
-    cases hv
-  · rfl
-  · exact h v n hv hn
+  refine ⟨fun v n hv hn => ?_, fun y n hy hn => ?_⟩
+  · simp only [Ctx.insert]
+    split_ifs with hvr
+    · subst hvr
+      cases hv
+    · rfl
+    · exact h v n hv hn
+  · simp only [Ctx.insert]
+    split_ifs
+    · rfl
+    · exact h.wit y n hy hn
 
 /-- Every address with root `r` is hidden. -/
 structure RootFresh (Γ : Ctx) (r : Root) : Prop where
@@ -1146,17 +1080,74 @@ theorem RootFresh.root {Γ : Ctx} {r : Root} (h : Γ.RootFresh r) : Γ (.root r)
 
 theorem RootFresh.insert_ne {Γ : Ctx} {r r' : Root} (h : Γ.RootFresh r) (hne : r' ≠ r)
     (T : VarType) : (Γ.insert r' T).RootFresh r := by
-  refine ⟨fun v hv => ?_, h.wit⟩
-  simp only [Ctx.insert]
-  split_ifs with hvr
-  · subst hvr
-    exact absurd hv hne
-  · rfl
-  · exact h v hv
+  refine ⟨fun v hv => ?_, fun y hy => ?_⟩
+  · simp only [Ctx.insert]
+    split_ifs with hvr
+    · subst hvr
+      exact absurd hv hne
+    · rfl
+    · exact h v hv
+  · simp only [Ctx.insert]
+    split_ifs
+    · rfl
+    · exact h.wit y hy
 
 theorem SlotsFrom.rootFresh {Γ : Ctx} {d n : ℕ} (h : Γ.SlotsFrom d) (hn : d ≤ n) :
     Γ.RootFresh (.bnd n) :=
   ⟨fun v hv => h v n hv hn, fun y hy => h.wit y n hy hn⟩
+
+/-- The fresh root a slot condition gives (`le_insert`'s hypothesis). -/
+theorem SlotsFrom.rf {Γ : Ctx} {d : ℕ} (h : Γ.SlotsFrom d) : Γ.RootFresh (.bnd d) :=
+  h.rootFresh le_rfl
+
+/-- A fresh root, as `le_insert` takes it (so that `h.rf` reads alike for both). -/
+theorem RootFresh.rf {Γ : Ctx} {r : Root} (h : Γ.RootFresh r) : Γ.RootFresh r := h
+
+/-- Below a fresh root, `insert` changes nothing off the root. -/
+theorem insert_ne_of_fresh {Γ : Ctx} {r : Root} {T : VarType} {v : VarSymb} (h : v ≠ .root r)
+    (hr : Γ.RootFresh r) : Γ.insert r T v = Γ v := by
+  rw [insert_apply, if_neg h]
+  split_ifs with hb
+  · exact (hr v hb).symm
+  · rfl
+
+/-- Below a fresh root, `insert` keeps the witnesses. -/
+theorem insert_wit_of_fresh {Γ : Ctx} {r : Root} {T : VarType} (hr : Γ.RootFresh r)
+    (y : VarSymb) : (Γ.insert r T).wit y = Γ.wit y := by
+  rw [insert_wit]
+  split_ifs with hb
+  · exact (hr.wit y hb).symm
+  · rfl
+
+/-- A fresh root stays fresh in a smaller context. -/
+theorem RootFresh.of_le [ModalSys] {Γ Γ' : Ctx} {r : Root} (hle : Γ.Le Γ')
+    (h : Γ'.RootFresh r) : Γ.RootFresh r := by
+  refine ⟨fun v hv => ?_, fun y hy => ?_⟩
+  · cases hΓ : Γ v with
+    | none => rfl
+    | some T =>
+        have := hle v T hΓ
+        rw [h v hv] at this
+        cases this
+  · cases hΓ : Γ.wit y with
+    | none => rfl
+    | some X =>
+        have := hle.wit y X hΓ
+        rw [h.wit y hy] at this
+        cases this
+
+/-- ⭐**Weakening by a fresh root.** -/
+theorem le_insert [ModalSys] {Γ : Ctx} {r : Root} (hr : Γ.RootFresh r) (T : VarType) :
+    Γ.Le (Γ.insert r T) := by
+  refine ⟨fun v U hv => ?_, fun y X hy => ?_, fun _ => Ctx.HomeRel.refl _⟩
+  · by_cases h : v = .root r
+    · subst h
+      rw [hr.root] at hv
+      cases hv
+    · rw [insert_ne_of_fresh h hr]
+      exact hv
+  · rw [insert_wit_of_fresh hr]
+    exact hy
 
 /-- The empty context. -/
 def empty : Ctx := { ty := fun _ => none }
@@ -1178,10 +1169,12 @@ instance {Γ : Ctx} [h : Γ.NoSlots] {u : ℕ} {T : VarType} : (Γ.insert (.free
 
 theorem insert_swap_le [ModalSys] {Γ : Ctx} {r r' : Root} (hne : r ≠ r') (T T' : VarType) :
     ((Γ.insert r T).insert r' T').Le ((Γ.insert r' T').insert r T) := by
-  refine ⟨fun v U hv => ?_, fun _ _ hy => hy, fun _ => Ctx.HomeRel.refl _⟩
-  simp only [Ctx.insert] at hv ⊢
-  by_cases h₁ : v = .root r' <;> by_cases h₂ : v = .root r <;>
-    by_cases h₃ : v.atBelow r = true <;> by_cases h₄ : v.atBelow r' = true <;> simp_all
+  refine ⟨fun v U hv => ?_, fun y X hy => ?_, fun _ => Ctx.HomeRel.refl _⟩
+  · simp only [Ctx.insert] at hv ⊢
+    by_cases h₁ : v = .root r' <;> by_cases h₂ : v = .root r <;>
+      by_cases h₃ : v.rt = r <;> by_cases h₄ : v.rt = r' <;> simp_all [VarSymb.rt]
+  · simp only [Ctx.insert] at hy ⊢
+    by_cases h₃ : y.rt = r <;> by_cases h₄ : y.rt = r' <;> simp_all
 
 end Ctx
 
@@ -1719,23 +1712,22 @@ theorem boxIn_noWit [ModalSys.NoArrowWit] (Γ : Ctx) (y : VarSymb) : Γ.boxIn.wi
       rw [ModalSys.NoArrowWit.noArrowWit hO] at hk
       cases hk
 
-omit [ModalSys] in
-/-- Declaring a root keeps the witnesses. -/
-theorem insert_wit (Γ : Ctx) (r : Root) (T : VarType) (y : VarSymb) :
-    (Γ.insert r T).wit y = Γ.wit y := rfl
-
 /-- With no arrow witnesses, a `◇` view has no witness. -/
 theorem diaIn_noWit [ModalSys.NoArrowWit] (Γ : Ctx) (x y : VarSymb) : (Γ.diaIn x).wit y = none :=
   boxIn_noWit Γ y
 
 /-- `h : Γ.wit y = some X` is absurd: `Γ` has no witnesses, or is a view with no arrow
     witnesses (`ModalSys.NoArrowWit`).  Fails cleanly otherwise (no `nomatch`). -/
-macro "nowit_at " h:ident : tactic => `(tactic| first
-  | (cases $h:ident; done)
-  | (rw [V12M.Ctx.boxIn_noWit] at $h:ident; cases $h:ident; done)
-  | (rw [V12M.Ctx.diaIn_noWit] at $h:ident; cases $h:ident; done)
-  | (simp only [V12M.Ctx.insert_wit, V12M.Ctx.diaIn_noWit,
-      V12M.Ctx.boxIn_noWit, reduceCtorEq] at $h:ident; done))
+syntax "nowit_at " ident : tactic
+
+macro_rules
+  | `(tactic| nowit_at $h:ident) => `(tactic| first
+    | (cases $h:ident; done)
+    | (rw [V12M.Ctx.boxIn_noWit] at $h:ident; cases $h:ident; done)
+    | (rw [V12M.Ctx.diaIn_noWit] at $h:ident; cases $h:ident; done)
+    | (simp only [V12M.Ctx.insert_wit, V12M.Ctx.diaIn_noWit,
+        V12M.Ctx.boxIn_noWit, reduceCtorEq, ite_self] at $h:ident; done)
+    | (replace $h:ident := V12M.Ctx.insert_wit_some $h:ident; nowit_at $h:ident))
 
 /-- A witness of the `□` view, `keepOpt` off by default (`Ctx.boxIn_wit`). -/
 theorem boxIn_wit_mk {Γ : Ctx} {y : VarSymb} {X : VarType} (hO : ModalSys.Opt = true)

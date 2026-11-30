@@ -458,7 +458,7 @@ theorem diaIn_casesA (hxA : Γ.ref x = some (.VTypeDia A))
 /-- ⭐Well-typedness of the generalised abstraction. -/
 theorem ok_diaAbsA (hxA : Γ.ref x = some (.VTypeDia A))
     (hnb : ∀ p : List Step, Γ.ref ((VarSymb.step x .dia).ext p) = none)
-    (h₀ : Γ.boxIn (.root (.bnd 0)) = none) (_hO : ModalSys.Opt = false := by opt_off) :
+    (h₀ : Γ.boxIn.RootFresh (.bnd 0)) (_hO : ModalSys.Opt = false := by opt_off) :
     Ok (Γ.diaIn x) (diaAbsA σ (Γ.boxIn.insert (.bnd 0) A) x) := by
   refine ⟨fun v T hlp hv => ?_, by wit_triv⟩
   rcases diaIn_casesA (σ := σ) hxA hnb hv with ⟨rfl, rfl⟩ | ⟨_, hb, hen, _⟩
@@ -475,7 +475,7 @@ theorem ok_diaAbsA (hxA : Γ.ref x = some (.VTypeDia A))
     of the view.  That is the whole of what the naming discipline buys here. -/
 theorem coh_diaAbsA (hxA : Γ.ref x = some (.VTypeDia A))
     (hnb : ∀ p : List Step, Γ.ref ((VarSymb.step x .dia).ext p) = none)
-    (hvf : Γ.ViewFresh) (h₀ : Γ.boxIn (.root (.bnd 0)) = none)
+    (hvf : Γ.ViewFresh) (h₀ : Γ.boxIn.RootFresh (.bnd 0))
     (_hO : ModalSys.Opt = false := by opt_off) :
     Coh (VarSymb.absAddr x 0) (Γ.diaIn x) (diaAbsA σ (Γ.boxIn.insert (.bnd 0) A) x) := by
   refine coh_of (ok_diaAbsA hxA hnb h₀) ?_
@@ -528,9 +528,9 @@ def WFF.diaAbsA {σ : Signature} {Γ : Ctx} [hp : Γ.Presented] (x : VarSymb) {A
     (_hO : ModalSys.Opt = false := by opt_off) :
     WFF σ (Γ.boxIn.insert (.bnd 0) A) 1 :=
   WFF.subst (VarSymb.absAddr x 0) (Subst.diaAbsA σ (Γ.boxIn.insert (.bnd 0) A) x)
-    (Subst.ok_diaAbsA hxA (hp.not_below hxA rfl) ((Ctx.NoSlots.slots (Γ := Γ.boxIn)).root))
+    (Subst.ok_diaAbsA hxA (hp.not_below hxA rfl) ((Ctx.NoSlots.slots (Γ := Γ.boxIn)).rf))
     (Subst.coh_diaAbsA hxA (hp.not_below hxA rfl) hp.viewFresh
-      ((Ctx.NoSlots.slots (Γ := Γ.boxIn)).root))
+      ((Ctx.NoSlots.slots (Γ := Γ.boxIn)).rf))
     Ctx.NoSlots.slots ((Ctx.NoSlots.slots (Γ := Γ.boxIn)).insert A) χ
 
 /-- ⭐The same abstraction on a term of the view. -/
@@ -539,9 +539,9 @@ def Term.diaAbsA {σ : Signature} {Γ : Ctx} [hp : Γ.Presented] (x : VarSymb) {
     (t : Term σ (Γ.diaIn x) T b) (_hO : ModalSys.Opt = false := by opt_off) :
     Term σ (Γ.boxIn.insert (.bnd 0) A) T (b.mapIdx (VarSymb.absAddr x 0)) :=
   Term.subst (VarSymb.absAddr x 0) (Subst.diaAbsA σ (Γ.boxIn.insert (.bnd 0) A) x)
-    (Subst.ok_diaAbsA hxA (hp.not_below hxA rfl) ((Ctx.NoSlots.slots (Γ := Γ.boxIn)).root))
+    (Subst.ok_diaAbsA hxA (hp.not_below hxA rfl) ((Ctx.NoSlots.slots (Γ := Γ.boxIn)).rf))
     (Subst.coh_diaAbsA hxA (hp.not_below hxA rfl) hp.viewFresh
-      ((Ctx.NoSlots.slots (Γ := Γ.boxIn)).root)) t
+      ((Ctx.NoSlots.slots (Γ := Γ.boxIn)).rf)) t
 
 /-- Abstracting and then reading back is the identity substitution, at an arbitrary address. -/
 theorem Subst.sim_diaAbsA_viewRead {σ : Signature} {Γ : Ctx} {x : VarSymb} {A : VarType}
@@ -583,7 +583,7 @@ theorem WFF.viewReadAtA_diaAbsA {σ : Signature} {Γ : Ctx} [hp : Γ.Presented] 
     {A : VarType} (hxA : Γ.ref x = some (.VTypeDia A)) (χ : WFF σ (Γ.diaIn x) 0)
     (_hO : ModalSys.Opt = false := by opt_off) :
     WFF.viewReadAtA x hxA (WFF.diaAbsA x hxA χ) = χ := by
-  have h₀ : Γ.boxIn (.root (.bnd 0)) = none := (Ctx.NoSlots.slots (Γ := Γ.boxIn)).root
+  have h₀ : Γ.boxIn.RootFresh (.bnd 0) := (Ctx.NoSlots.slots (Γ := Γ.boxIn)).rf
   refine (WFF.subst_comp _ _ (Subst.idS σ _)
     (Subst.ok_diaAbsA hxA (hp.not_below hxA rfl) h₀)
     (Subst.coh_diaAbsA hxA (hp.not_below hxA rfl) hp.viewFresh h₀) _ _
@@ -623,7 +623,7 @@ theorem VarSymb.absAddr_dia_self (x : VarSymb) :
 theorem Subst.isRen_diaAbsA {σ : Signature} {Γ : Ctx} {x : VarSymb} {A : VarType}
     (hxA : Γ.ref x = some (.VTypeDia A))
     (hnb : ∀ p : List Step, Γ.ref ((VarSymb.step x .dia).ext p) = none)
-    (hvf : Γ.ViewFresh) (h₀ : Γ.boxIn (.root (.bnd 0)) = none)
+    (hvf : Γ.ViewFresh) (h₀ : Γ.boxIn.RootFresh (.bnd 0))
     (_hO : ModalSys.Opt = false := by opt_off) :
     Subst.IsRen (VarSymb.absAddr x 0) (Γ.diaIn x)
       (Subst.diaAbsA σ (Γ.boxIn.insert (.bnd 0) A) x) := by
@@ -643,7 +643,7 @@ theorem Term.realiseAtA_eta {σ : Signature} {Γ : Ctx} [hp : Γ.Presented] [Mod
     (t₀ : Term σ Γ A a₀) :
     (⟨_, Term.realiseAtA hT x hxA t₀ (Term.eta (.step x .dia) A (Ctx.ref_diaIn_of hxA))⟩ :
       Σ b, Term σ Γ A b) = ⟨a₀, t₀⟩ := by
-  have h₀ : Γ.boxIn (.root (.bnd 0)) = none := (Ctx.NoSlots.slots (Γ := Γ.boxIn)).root
+  have h₀ : Γ.boxIn.RootFresh (.bnd 0) := (Ctx.NoSlots.slots (Γ := Γ.boxIn)).rf
   have habs : (⟨_, Term.diaAbsA x hxA
         (Term.eta (.step x .dia) A (Ctx.ref_diaIn_of hxA))⟩ :
       Σ b, Term σ (Γ.boxIn.insert (.bnd 0) A) A b) =
@@ -734,7 +734,7 @@ theorem Term.realiseAtA_mono_boxIn {σ : Signature} {Γ : Ctx} [Γ.Presented] [M
     (⟨_, Term.realiseAtA hT x hcA t₀
         (Term.mono (Ctx.le_boxIn_diaIn Γ x) s)⟩ : Σ d, Term σ Γ T d) =
       ⟨_, Term.collapse (Ctx.collapses_boxIn_self hT Γ) s⟩ := by
-  have h₀ : Γ.boxIn (.root (.bnd 0)) = none := (Ctx.NoSlots.slots (Γ := Γ.boxIn)).root
+  have h₀ : Γ.boxIn.RootFresh (.bnd 0) := (Ctx.NoSlots.slots (Γ := Γ.boxIn)).rf
   have hrf : Γ.boxIn.RootFresh (.bnd 0) := (Ctx.NoSlots.slots (Γ := Γ.boxIn)).rootFresh (le_refl 0)
   -- abstraction is a weakening here
   have habs : (⟨_, Term.diaAbsA x hcA (Term.mono (Ctx.le_boxIn_diaIn Γ x) s)⟩ :
@@ -749,7 +749,7 @@ theorem Term.realiseAtA_mono_boxIn {σ : Signature} {Γ : Ctx} [Γ.Presented] [M
   -- and then reading here is collapsing
   refine (Term.hereRead_sigma hT t₀ habs).trans ?_
   have hl₂ : Γ.Le (Γ.insert (.bnd 0) A) :=
-    Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ)).root A
+    Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ)).rf A
   simp only [Term.hereRead]
   rw [Term.collapse_mono (Ctx.collapses_boxIn_self hT Γ)
     ((Ctx.collapses_boxIn_self hT Γ).insert hrf A) (Ctx.le_insert h₀ A) hl₂ s, Term.subst_mono]

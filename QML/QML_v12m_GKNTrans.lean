@@ -344,10 +344,10 @@ theorem dia_or (x : VarSymb) (hx : ∃ X, Γ.ref x = some (.VTypeDia X))
 theorem ex_self [Γ.NoSlots] {u : ℕ} (hu : Γ.RootFresh (.free u)) (T : VarType)
     {L : List (WFF σ (Γ.insert (.free u) T) 0)} {B : WFF σ (Γ.insert (.free u) T) 0}
     (q : Provable L B) :
-    Provable L ((WFF.ex T (WFF.bindFree u hu Ctx.NoSlots.slots T B)).weaken hu.root T) := by
+    Provable L ((WFF.ex T (WFF.bindFree u hu Ctx.NoSlots.slots T B)).weaken hu.rf T) := by
   obtain ⟨q⟩ := q
   exact ⟨Proof.ex_intro T (Term.eta (.root (.free u)) T (Ctx.ref_insert_root Γ _ T))
-    (φ := WFF.mono ((Ctx.le_insert hu.root T).insert (.bnd 0) T)
+    (φ := WFF.mono ((Ctx.le_insert hu.rf T).insert (.bnd 0) T)
       (WFF.bindFree u hu Ctx.NoSlots.slots T B))
     (Proof.conv ((WFF.openFree_bindFree u hu _ B).symm.trans
       (WFF.instantiate_eta_openFree u hu _ _ _).symm) q)⟩
@@ -355,12 +355,12 @@ theorem ex_self [Γ.NoSlots] {u : ℕ} (hu : Γ.RootFresh (.free u)) (T : VarTyp
 /-- ⭐`∃` is monotone and distributes over `∨`, with side hypotheses. -/
 theorem ex_or [Γ.NoSlots] {u : ℕ} (hu : Γ.RootFresh (.free u)) (T : VarType)
     {H : List (WFF σ Γ 0)} {A B₁ B₂ : WFF σ (Γ.insert (.free u) T) 0}
-    (p : Provable (A :: H.map (WFF.weaken hu.root T)) (B₁.or B₂)) :
+    (p : Provable (A :: H.map (WFF.weaken hu.rf T)) (B₁.or B₂)) :
     Provable (.ex T (WFF.bindFree u hu Ctx.NoSlots.slots T A) :: H)
       ((WFF.ex T (WFF.bindFree u hu Ctx.NoSlots.slots T B₁)).or
         (WFF.ex T (WFF.bindFree u hu Ctx.NoSlots.slots T B₂))) := by
   obtain ⟨q⟩ := or_cases (H := A :: (WFF.ex T (WFF.bindFree u hu Ctx.NoSlots.slots T A) ::
-      H).map (WFF.weaken hu.root T)) (sub (by lsub) p)
+      H).map (WFF.weaken hu.rf T)) (sub (by lsub) p)
     (orl _ (ex_self hu T (lk List.mem_cons_self)))
     (orr _ (ex_self hu T (lk List.mem_cons_self)))
   exact ⟨Proof.ex_elim u T hu (Proof.lookup List.mem_cons_self) q⟩
@@ -382,7 +382,7 @@ theorem BOK.slots : ∀ {V : Ctx} {L : List (Root × VarType)}, BOK V L → (V.i
 
 theorem BOK.le : ∀ {V : Ctx} {L : List (Root × VarType)}, BOK V L → V.Le (V.inserts L)
   | _, [], _ => Ctx.Le.refl _
-  | _, b :: _, ⟨_, hfr, h⟩ => (BOK.le h).trans (Ctx.le_insert hfr.root b.2)
+  | _, b :: _, ⟨_, hfr, h⟩ => (BOK.le h).trans (Ctx.le_insert hfr.rf b.2)
 
 /-- ⭐**Binding the births is monotone and distributes over `∨`**, with side hypotheses. -/
 theorem closeB_or : ∀ {V : Ctx} {L : List (Root × VarType)} (hL : BOK V L)
@@ -421,8 +421,8 @@ theorem closeB_bot : ∀ {V : Ctx} {L : List (Root × VarType)} (hL : BOK V L)
       rw [closeB_cons hfr hL'.slots]
       refine closeB_bot hL' ?_
       have p' : Provable (A :: (WFF.ex T (WFF.bindFree u hfr Ctx.NoSlots.slots T A) ::
-          H.map (WFF.mono hL'.le)).map (WFF.weaken hfr.root T)) .bot := by
-        have p₁ : Provable (A :: (H.map (WFF.mono hL'.le)).map (WFF.weaken hfr.root T)) .bot := by
+          H.map (WFF.mono hL'.le)).map (WFF.weaken hfr.rf T)) .bot := by
+        have p₁ : Provable (A :: (H.map (WFF.mono hL'.le)).map (WFF.weaken hfr.rf T)) .bot := by
           refine (congrArg (fun H' => Provable (A :: H') .bot) ?_).mp p
           rw [List.map_map]
           refine List.map_congr_left fun ψ _ => ?_
@@ -510,7 +510,7 @@ theorem opt_ex [Γ.NoSlots] (hO : ModalSys.Opt = true) (κ : WitKind) (y : VarSy
   set B₀ := WFF.optx hO κ y hy' (WFF.mono hc A) with hB₀
   set X := (WFF.ex T (WFF.bindFree u hu Ctx.NoSlots.slots T B₀) : WFF σ Γ 0) with hX
   have hop : ((Γ.optInK κ y).insert (.free u) T).Opened κ y :=
-    (Ctx.opened_self hX₀).mono (Ctx.le_insert hu₁.root T)
+    (Ctx.opened_self hX₀).mono (Ctx.le_insert hu₁.rf T)
   have hB : Provable [A] (WFF.mono (hle.insert (.free u) T) B₀) := by
     have r := Proof.opt_reopen hO κ y hop (Proof.lookup (Δ := [A]) List.mem_cons_self)
     refine (congrArg (Provable [A]) ?_).mp ⟨r⟩
@@ -521,13 +521,13 @@ theorem opt_ex [Γ.NoSlots] (hO : ModalSys.Opt = true) (κ : WitKind) (y : VarSy
       (WFF.mono (hle.insert (.free u) T) B₀)) := by
     change WFF.ex T (WFF.mono (hle.insert (.bnd 0) T) _) = _
     rw [WFF.mono_bindFree hle hu hu₁ Ctx.NoSlots.slots Ctx.NoSlots.slots T B₀]
-  have hXw : Provable [A] ((WFF.mono hle X).weaken hu₁.root T) := by
+  have hXw : Provable [A] ((WFF.mono hle X).weaken hu₁.rf T) := by
     rw [hmX]
     exact ex_self hu₁ T hB
   refine byContra (sub (by lsub) (opt_bot' hO κ y hy (H := [X.neg]) ?_))
   obtain ⟨q⟩ : Provable (A :: ([WFF.ex T (WFF.bindFree u hu₁ Ctx.NoSlots.slots T A),
-      WFF.mono hle X.neg]).map (WFF.weaken hu₁.root T)) .bot :=
-    contra (φ := (WFF.mono hle X).weaken hu₁.root T)
+      WFF.mono hle X.neg]).map (WFF.weaken hu₁.rf T)) .bot :=
+    contra (φ := (WFF.mono hle X).weaken hu₁.rf T)
       (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self)) (sub (by lsub) hXw)
   exact ⟨Proof.ex_elim u T hu₁ (ψ := .bot) (Proof.lookup List.mem_cons_self) q⟩
 
@@ -588,7 +588,7 @@ theorem closeO_ex : ∀ {P : Ctx} {L : List (WitKind × VarSymb)} (_ : P.OptsEff
       have huQ : (P.optInsK L).RootFresh (.free u) :=
         Ctx.RootFresh.of_le (Ctx.le_optInK _ κ y) hu₁
       have hyQ : ∃ X, ((P.optInsK L).insert (.free u) T).witK κ y = some X :=
-        hy.imp fun _ h => (Ctx.le_insert huQ.root T).witK h
+        hy.imp fun _ h => (Ctx.le_insert huQ.rf T).witK h
       have hc₁ := Ctx.insert_optInK_le huQ T κ y
       have hcL := Ctx.insert_optInsK_le hu T L
       have s₁ := opt_ex hO κ y hy T huQ hu₁ hyQ hc₁ A

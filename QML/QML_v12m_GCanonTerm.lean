@@ -79,12 +79,12 @@ noncomputable def grealC {t : GW hF M₀} {y : VarSymb} (hr : (gw hM₀ t).Reali
       (Subst.ok_diaAbsA (hr.data.hdeclOf _ (hy.imp fun _ h => (gle hM₀ t (le_max_left _ _)).ref h))
         ((inferInstance : (ctxOfE (glat t (max j hr.data.i₀))).Presented).not_below
           (hr.data.hdeclOf _ (hy.imp fun _ h => (gle hM₀ t (le_max_left _ _)).ref h)) rfl)
-        ((Ctx.NoSlots.slots (Γ := (ctxOfE (glat t (max j hr.data.i₀))).boxIn)).root))
+        ((Ctx.NoSlots.slots (Γ := (ctxOfE (glat t (max j hr.data.i₀))).boxIn)).rf))
       (Subst.coh_diaAbsA (hr.data.hdeclOf _ (hy.imp fun _ h => (gle hM₀ t (le_max_left _ _)).ref h))
         ((inferInstance : (ctxOfE (glat t (max j hr.data.i₀))).Presented).not_below
           (hr.data.hdeclOf _ (hy.imp fun _ h => (gle hM₀ t (le_max_left _ _)).ref h)) rfl)
         (inferInstance : (ctxOfE (glat t (max j hr.data.i₀))).Presented).viewFresh
-        ((Ctx.NoSlots.slots (Γ := (ctxOfE (glat t (max j hr.data.i₀))).boxIn)).root))
+        ((Ctx.NoSlots.slots (Γ := (ctxOfE (glat t (max j hr.data.i₀))).boxIn)).rf))
       (.col ((Ctx.collapses_boxIn_self hr.data.hT (ctxOfE (glat t (max j hr.data.i₀)))).insert
           ((Ctx.NoSlots.slots (Γ := (ctxOfE (glat t (max j hr.data.i₀))).boxIn)).rootFresh
             (le_refl 0)) hr.data.A)

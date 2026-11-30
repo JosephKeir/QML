@@ -142,15 +142,15 @@ theorem grealise_one (hF : ModalSys.Four = true) {Γ : Ctx} [Γ.Presented]
     (hle : (Γs.insert (.free ns) A).Le Γ) {N : Set (WFF σ Γt 0)} (hN : Theory.IsMCS N)
     {k : Option VarSymb} (hk : KDecl Γs k) {f : VarSymb → LEnt σ}
     (hf : EntOk (Γs.kView k) Γt f)
-    (htr : GTransfer M Γs ((Ctx.le_insert hns.root A).trans hle) k hk N f hf)
+    (htr : GTransfer M Γs ((Ctx.le_insert hns.rf A).trans hle) k hk N f hf)
     {ψ : WFF σ ((Γs.insert (.free ns) A).kView k) 0}
-    (hψ : WFF.mono hle (kBox k (kDecl_mono (Ctx.le_insert hns.root A) hk) ψ) ∈ M) :
-    Theory.Consistent (WFF.mono (Ctx.le_insert hnt.root A.gc) '' N ∪
+    (hψ : WFF.mono hle (kBox k (kDecl_mono (Ctx.le_insert hns.rf A) hk) ψ) ∈ M) :
+    Theory.Consistent (WFF.mono (Ctx.le_insert hnt.rf A.gc) '' N ∪
       {gextArrow hF hns hnt hk hf ψ}) := by
   have hko := kOld_of_kDeclC hns hk
-  have hk' := kDecl_mono (Ctx.le_insert hns.root A) hk
+  have hk' := kDecl_mono (Ctx.le_insert hns.rf A) hk
   -- `□_k ψ` gives `□_k ∃y. ψ̃(y)`, about the older variables only.
-  have hex : WFF.mono ((Ctx.le_insert hns.root A).trans hle)
+  have hex : WFF.mono ((Ctx.le_insert hns.rf A).trans hle)
       (kBox k hk (.ex A.gc (gabs hF k A Γs ns hko ψ))) ∈ M := by
     refine hM.closed ⟨[WFF.mono hle (kBox k hk' ψ)], fun x hx => by
       rw [List.mem_singleton.mp hx]; exact hψ, ?_⟩
@@ -160,11 +160,11 @@ theorem grealise_one (hF : ModalSys.Four = true) {Γ : Ctx} [Γ.Presented]
           (gtup hF (.root (.free ns)) A (Ctx.ref_insert_root Γs (.free ns) A)))
         (Proof.conv (instantiate_gtup_gabs hF k A Γs ns hns hko ψ).symm
           (Proof.lookup List.mem_cons_self)))⟩
-    have e : WFF.mono (Ctx.le_insert hns.root A)
+    have e : WFF.mono (Ctx.le_insert hns.rf A)
         (kBox k hk (.ex A.gc (gabs hF k A Γs ns hko ψ))) =
         kBox k hk' (.ex A.gc (WFF.mono (gabsCtx_le k A hns) (gabs hF k A Γs ns hko ψ))) :=
       mono_kBox _ k hk _
-    rw [← WFF.mono_mono (Ctx.le_insert hns.root A) hle, e]
+    rw [← WFF.mono_mono (Ctx.le_insert hns.rf A) hle, e]
     exact h
   -- The transfer puts the existential into the target, and its witness realises `ψ`.
   have hN' := htr _ hex
@@ -188,16 +188,16 @@ theorem grealise_consistent (hF : ModalSys.Four = true) {Γ : Ctx} [Γ.Presented
     (hle : (Γs.insert (.free ns) A).Le Γ) {N : Set (WFF σ Γt 0)} (hN : Theory.IsMCS N)
     {k : Option VarSymb} (hk : KDecl Γs k) {f : VarSymb → LEnt σ}
     (hf : EntOk (Γs.kView k) Γt f)
-    (htr : GTransfer M Γs ((Ctx.le_insert hns.root A).trans hle) k hk N f hf) :
-    Theory.Consistent (WFF.mono (Ctx.le_insert hnt.root A.gc) '' N ∪
-      {φ | ∃ ψ, WFF.mono hle (kBox k (kDecl_mono (Ctx.le_insert hns.root A) hk) ψ) ∈ M ∧
+    (htr : GTransfer M Γs ((Ctx.le_insert hns.rf A).trans hle) k hk N f hf) :
+    Theory.Consistent (WFF.mono (Ctx.le_insert hnt.rf A.gc) '' N ∪
+      {φ | ∃ ψ, WFF.mono hle (kBox k (kDecl_mono (Ctx.le_insert hns.rf A) hk) ψ) ∈ M ∧
         φ = gextArrow hF hns hnt hk hf ψ}) := by
   rintro ⟨L, hL, p⟩
   obtain ⟨ψ, hψ, hder⟩ := list_reduce
-    (fun ψ => WFF.mono hle (kBox k (kDecl_mono (Ctx.le_insert hns.root A) hk) ψ) ∈ M)
+    (fun ψ => WFF.mono hle (kBox k (kDecl_mono (Ctx.le_insert hns.rf A) hk) ψ) ∈ M)
     (kBox_top_mem hM hle _) (fun h₁ h₂ => kBox_and_mem hM hle _ h₁ h₂)
     (gextArrow hF hns hnt hk hf) (fun _ _ => rfl)
-    (WFF.mono (Ctx.le_insert hnt.root A.gc) '' N) L (fun δ hδ => (hL δ hδ).imp id id)
+    (WFF.mono (Ctx.le_insert hnt.rf A.gc) '' N) L (fun δ hδ => (hL δ hδ).imp id id)
   exact grealise_one hF hM hns hnt hle hN hk hf htr hψ (derives_of_derives hder p)
 
 end GArrow

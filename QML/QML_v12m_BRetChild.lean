@@ -104,7 +104,7 @@ def retPullS (hT : ModalSys.T = false) (σ : Signature) (l : List VarType) (A : 
     | .root (.free 0) => .tm (Term.boxtm (Term.eta (.step (VarSymb.root (.free l.length)).inner
         .snd) A ((pullCtx_ref_c V l A).trans (congrArg some (bc_box_noT hT A)))))
     | .root (.free (r + 1)) =>
-        if h : r < l.length then .tm (Term.mono (hV.trans (Ctx.le_insert hu.root _))
+        if h : r < l.length then .tm (Term.mono (hV.trans (Ctx.le_insert hu.rf _))
           (tup (.root (.free r)) (rootTy l r) (by
             rw [Ctx.ref_nonproj _ rfl]; exact ctxOf_root_lt h)))
         else if r = l.length then e else .hide
@@ -126,7 +126,7 @@ variable (hT : ModalSys.T = false) (l : List VarType) (A : VarType) {V : Ctx}
 
 theorem retPull_succ {r : ℕ} (h : r < l.length) :
     retPullS hT σ l A hV hu e (.root (.free (r + 1))) = .tm (Term.mono
-      (hV.trans (Ctx.le_insert hu.root _)) (tup (.root (.free r)) (rootTy l r) (by
+      (hV.trans (Ctx.le_insert hu.rf _)) (tup (.root (.free r)) (rootTy l r) (by
           rw [Ctx.ref_nonproj _ rfl]; exact ctxOf_root_lt h))) :=
   dif_pos h
 
@@ -190,7 +190,7 @@ theorem coh_retPullS_of {kl : List VarType}
 theorem at_retPull_tup : ∀ {u : VarSymb} {U : VarType} (hu' : (ctxOf l).ref u = some U) (r : ℕ),
     u.rt = .free r →
       (retPullS hT σ l A hV hu e).at ((VarSymb.root (.free (r + 1))).ext (encPath u.path)) =
-        .tm (Term.mono (hV.trans (Ctx.le_insert hu.root _)) (tup u U hu'))
+        .tm (Term.mono (hV.trans (Ctx.le_insert hu.rf _)) (tup u U hu'))
   | .root (.free r'), U, hu', r, hrt => by
       change Root.free r' = Root.free r at hrt
       cases hrt
@@ -219,7 +219,7 @@ theorem at_retPull_tup : ∀ {u : VarSymb} {U : VarType} (hu' : (ctxOf l).ref u 
 /-- An item of the parent's `□` view, sent along the child's arrow and pulled back, is itself. -/
 theorem at_retPull_item {w : VarSymb} {T : VarType} (hw : (ctxOf l).ref w = some (.VTypeBox T)) :
     (retPullS hT σ l A hV hu e).at (itemAt (imgRoot Nat.succ w.rt) w) =
-      .tm (Term.eta (.step w .box) T ((hV.trans (Ctx.le_insert hu.root _)).ref
+      .tm (Term.eta (.step w .box) T ((hV.trans (Ctx.le_insert hu.rf _)).ref
         (Ctx.ref_boxIn_of ModalSys.FourOff.keepOnly hw))) := by
   obtain ⟨r, hr, _, _⟩ := ref_rt hw
   rw [hr]

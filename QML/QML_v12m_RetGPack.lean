@@ -135,11 +135,11 @@ abbrev viewTup (hF : ModalSys.Four = true) (l : List Entry) :
 theorem holeAt_gtup_gpack (hF : ModalSys.Four = true) {l : List Entry} {U : VarType} {Δ : Ctx}
     [Δ.NoSlots] (h : (ctxOfE l).boxIn.Le Δ) (Φ : WFF σ ((ctxOfE l).boxIn.insert (.bnd 0) U) 1) :
     WFF.holeAt ((Ctx.NoSlots.slots (Γ := Δ)).insert U)
-      (Term.pair (Term.mono (h.trans (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Δ)).root U))
+      (Term.pair (Term.mono (h.trans (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Δ)).rf U))
           (viewTup (σ := σ) hF l).2)
         (Term.eta (.root (.bnd 0)) U (Ctx.ref_insert_root Δ (.bnd 0) U)))
       (gpack l U hF Φ) = WFF.mono (h.insert (.bnd 0) U) Φ := by
-  have hle := h.trans (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Δ)).root U)
+  have hle := h.trans (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Δ)).rf U)
   unfold WFF.holeAt gpack
   refine (WFF.subst_comp _ _ (Subst.idS σ _) _ _ _ _ (Subst.ok_idS_le (h.insert (.bnd 0) U))
     (Subst.coh_idS_le (h.insert (.bnd 0) U)) _ _ _ ?_ Φ).trans
@@ -249,7 +249,7 @@ theorem WFF.collapse_holeAt {k : ℕ} {Γ Γ' : Ctx} {d : ℕ} (D : Ctx.Collapse
   unfold WFF.holeAt
   refine WFF.collapse_subst (Ctx.collapses_hole D.hT k A) D _ _ _ _ _ _ _ _ _ _
     (Subst.corr_of (Subst.ok_single (e := .tm t) (Ctx.empty_le Γ) rfl) ?_) ψ
-    (fun _ => Subst.CorrW.of_noWit fun _ => rfl)
+    (fun _ => Subst.CorrW.of_noWit fun y => (Ctx.insert_wit _ _ _ y).trans (ite_self none))
   intro v T _ hv
   by_cases hvr : v = .root (.bnd 0)
   · subst hvr
@@ -276,7 +276,7 @@ theorem WFF.instantiate_holeAt_mono {Ω : Ctx} [Ω.NoSlots] {B : VarType} {b₀ 
     (b : Term σ Ω B b₀) {H : VarType} {u₀ : Ann H} (u : Term σ Ω H u₀)
     (Θ : WFF σ (Ctx.empty.insert (.bnd 0) H) 1) :
     WFF.instantiate Ctx.NoSlots.slots b (WFF.holeAt ((Ctx.NoSlots.slots (Γ := Ω)).insert B)
-      (Term.mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Ω)).root B) u) Θ) =
+      (Term.mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Ω)).rf B) u) Θ) =
       WFF.holeAt Ctx.NoSlots.slots u Θ := by
   unfold WFF.instantiate WFF.substRoot
   rw [WFF.subst_holeAt]
@@ -294,7 +294,7 @@ variable {Γ : Ctx} [Γ.NoSlots] {H : VarType} {s₀ : Ann H}
 def keepRead (hF : ModalSys.Four = true) (X : VarType) (s : Term σ Γ.boxIn H s₀)
     (Θ : WFF σ (Ctx.empty.insert (.bnd 0) H) 1) : WFF σ (Γ.boxIn.boxIn.insert (.bnd 0) X) 1 :=
   WFF.holeAt ((Ctx.NoSlots.slots (Γ := Γ.boxIn.boxIn)).insert X)
-    (Term.mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ.boxIn.boxIn)).root X)
+    (Term.mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ.boxIn.boxIn)).rf X)
       (Term.shift (Ctx.shifts_boxIn_boxIn hF Γ) s))
     (WFF.shift (Ctx.shifts_hole hF 0 H) (Ctx.slotsFrom_empty.insert H) Θ)
 
@@ -318,8 +318,8 @@ theorem WFF.hereRead_keepRead (hT : ModalSys.T = true) (hF : ModalSys.Four = tru
     {t₀ : Ann X} (t : Term σ Γ.boxIn X t₀) (s : Term σ Γ.boxIn H s₀)
     (Θ : WFF σ (Ctx.empty.insert (.bnd 0) H) 1) :
     WFF.hereRead hT t (keepRead hF X s Θ) = WFF.holeAt Ctx.NoSlots.slots s Θ := by
-  have hr := (Ctx.NoSlots.slots (Γ := Γ.boxIn.boxIn)).root
-  have hr' := (Ctx.NoSlots.slots (Γ := Γ.boxIn)).root
+  have hr := (Ctx.NoSlots.slots (Γ := Γ.boxIn.boxIn)).rf
+  have hr' := (Ctx.NoSlots.slots (Γ := Γ.boxIn)).rf
   unfold WFF.hereRead keepRead
   rw [WFF.collapse_holeAt _ _ (Ctx.NoSlots.slots.insert X),
     WFF.collapse_shift_same _ _ (Ctx.Le.refl _) (Ctx.shiftCollapseId_hole 0 H), WFF.mono_refl,

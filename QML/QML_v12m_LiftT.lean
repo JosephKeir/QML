@@ -167,7 +167,7 @@ theorem corr_keepOf (hT : ModalSys.T = true) (hF : ModalSys.Four = true)
       (Subst.single (.bnd 0) (.tm (Term.eta (.root (.free c)) T
         (Ctx.ref_insert_root Ξ (.free c) T)))) := by
   have hr := (Ctx.NoSlots.slots (Γ := Ξ.boxIn)).rootFresh (le_refl 0)
-  refine Subst.corr_of (Subst.ok_single (Ctx.le_insert hc.root T).boxIn rfl) ?_
+  refine Subst.corr_of (Subst.ok_single (Ctx.le_insert hc.rf T).boxIn rfl) ?_
   intro v U hlp hv
   by_cases hvr : v = .root (.bnd 0)
   · subst hvr
@@ -191,10 +191,10 @@ theorem WFF.collapse_read (hT : ModalSys.T = true) (hF : ModalSys.Four = true)
     WFF.collapse (Ctx.collapses_boxIn_self hT (Ξ.insert (.free c) T)) Ctx.NoSlots.slots
       (WFF.instantiate Ctx.NoSlots.slots
         (Term.keepOf hF T ht (.root (.free c)) (Ctx.ref_insert_root Ξ (.free c) T))
-        (WFF.mono ((Ctx.le_insert hc.root T).boxIn.insert (.bnd 0) T) Ψ)) =
+        (WFF.mono ((Ctx.le_insert hc.rf T).boxIn.insert (.bnd 0) T) Ψ)) =
     WFF.instantiate Ctx.NoSlots.slots
       (Term.eta (.root (.free c)) T (Ctx.ref_insert_root Ξ (.free c) T))
-      (WFF.mono ((Ctx.le_insert hc.root T).insert (.bnd 0) T)
+      (WFF.mono ((Ctx.le_insert hc.rf T).insert (.bnd 0) T)
         (WFF.collapse ((Ctx.collapses_boxIn_self hT Ξ).insert
           ((Ctx.NoSlots.slots (Γ := Ξ.boxIn)).rootFresh (le_refl 0)) T)
           ((Ctx.NoSlots.slots (Γ := Ξ.boxIn)).insert T) Ψ)) := by
@@ -204,12 +204,12 @@ theorem WFF.collapse_read (hT : ModalSys.T = true) (hF : ModalSys.Four = true)
     (Ctx.collapses_boxIn_self hT (Ξ.insert (.free c) T))
     (Subst.single (σ := σ) (.bnd 0) (.tm (Term.keepOf hF T ht (.root (.free c))
       (Ctx.ref_insert_root Ξ (.free c) T))))
-    (Subst.ok_single (Ctx.le_insert hc.root T).boxIn rfl)
-    (Subst.coh_single hr (Ctx.le_insert hc.root T).boxIn rfl)
+    (Subst.ok_single (Ctx.le_insert hc.rf T).boxIn rfl)
+    (Subst.coh_single hr (Ctx.le_insert hc.rf T).boxIn rfl)
     (Subst.single (.bnd 0) (.tm (Term.eta (.root (.free c)) T
       (Ctx.ref_insert_root Ξ (.free c) T))))
-    (Subst.ok_single (Ctx.le_insert hc.root T) rfl)
-    (Subst.coh_single hr' (Ctx.le_insert hc.root T) rfl)
+    (Subst.ok_single (Ctx.le_insert hc.rf T) rfl)
+    (Subst.coh_single hr' (Ctx.le_insert hc.rf T) rfl)
     ((Ctx.NoSlots.slots (Γ := Ξ.boxIn)).insert T) ((Ctx.NoSlots.slots (Γ := Ξ)).insert T)
     Ctx.NoSlots.slots Ctx.NoSlots.slots (corr_keepOf hT hF hk ht hc) Ψ
     (fun hO => absurd hO (by rw [ModalSys.KeepOff.noOpt_of_TFour hT hF]; decide))
@@ -242,9 +242,9 @@ theorem WFF.shift_loopHat [ModalSys.NoOpt] (hF : ModalSys.Four = true) (hk : T.k
   have C : Ctx.Shifts 1 (Γ.boxIn.boxIn.insert (.bnd 0) T) (Γ.boxIn.boxIn.boxIn.insert (.bnd 0) T) :=
     (Ctx.shifts_boxIn_boxIn hF Γ).boxIn.insert hr₂ T
   have hle : Γ.boxIn.boxIn.Le (Γ.boxIn.insert (.bnd 0) T).boxIn :=
-    (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ.boxIn)).root T).boxIn
+    (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ.boxIn)).rf T).boxIn
   have hle' : Γ.boxIn.boxIn.boxIn.Le (Γ.boxIn.boxIn.insert (.bnd 0) T).boxIn :=
-    (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ.boxIn.boxIn)).root T).boxIn
+    (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ.boxIn.boxIn)).rf T).boxIn
   have hcr : Subst.ShiftCorr (Γ.boxIn.boxIn.insert (.bnd 0) T) (Ctx.shifts_loop hF Γ T).boxIn
       (Subst.single (σ := σ) (.bnd 0) (.tm (Term.keepOf hF T ht (.root (.bnd 0))
         (Ctx.ref_insert_root Γ.boxIn (.bnd 0) T))))
@@ -319,7 +319,7 @@ def Proof.far_nec (hT : ModalSys.T = true) (hF : ModalSys.Four = true)
         Ctx.NoSlots.slots
         (WFF.instantiate Ctx.NoSlots.slots
           (Term.keepOf hF T ht (.root (.free c)) (Ctx.ref_insert_root Γ.boxIn (.free c) T))
-          (WFF.mono ((Ctx.le_insert hc.root T).boxIn.insert (.bnd 0) T)
+          (WFF.mono ((Ctx.le_insert hc.rf T).boxIn.insert (.bnd 0) T)
             (WFF.shift (Ctx.shifts_loop hF Γ T) ((Ctx.NoSlots.slots (Γ := Γ.boxIn)).insert T)
               φ.neg))))).neg) := by
   have hr := (Ctx.NoSlots.slots (Γ := Γ.boxIn.boxIn)).rootFresh (le_refl 0)
@@ -344,7 +344,7 @@ def Proof.far_ex [ModalSys.NoOpt] (hT : ModalSys.T = true) (hF : ModalSys.Four =
     Proof σ Γ.boxIn [WFF.ex T φ]
       (.box (WFF.shift (Ctx.shifts_boxIn_boxIn hF Γ) Ctx.NoSlots.slots
         (WFF.ex T (WFF.liftBody hF ht φ)))) := by
-  have hle := Ctx.le_insert hc.root T
+  have hle := Ctx.le_insert hc.rf T
   have hk' := Term.kept_keepOf (σ := σ) hF hk ht (K := Γ.boxIn.insert (.free c) T)
     (.root (.free c)) (Ctx.ref_insert_root Γ.boxIn (.free c) T)
   have eS : WFF.shift (Ctx.shifts_loop hF Γ T) ((Ctx.NoSlots.slots (Γ := Γ.boxIn)).insert T)
@@ -356,7 +356,7 @@ def Proof.far_ex [ModalSys.NoOpt] (hT : ModalSys.T = true) (hF : ModalSys.Four =
         Ctx.NoSlots.slots
         (WFF.instantiate Ctx.NoSlots.slots
           (Term.keepOf hF T ht (.root (.free c)) (Ctx.ref_insert_root Γ.boxIn (.free c) T))
-          (WFF.mono ((Ctx.le_insert hc.root T).boxIn.insert (.bnd 0) T)
+          (WFF.mono ((Ctx.le_insert hc.rf T).boxIn.insert (.bnd 0) T)
             (WFF.shift (Ctx.shifts_loop hF Γ T) ((Ctx.NoSlots.slots (Γ := Γ.boxIn)).insert T)
               φ.neg))))).neg]
       (WFF.ex T (WFF.mono (hle.boxIn.insert (.bnd 0) T)
@@ -396,7 +396,7 @@ theorem WFF.liftRead_nec [ModalSys.NoOpt] (hT : ModalSys.T = true) (hF : ModalSy
         ((Ctx.NoSlots.slots (Γ := Γ.boxIn)).rootFresh (le_refl 0)) T)
         ((Ctx.NoSlots.slots (Γ := Γ.boxIn)).insert T) (WFF.liftBody hF ht φ)) := by
   have hk := VarType.keepable_of_liftable hl
-  have hle := Ctx.le_insert hc.root T
+  have hle := Ctx.le_insert hc.rf T
   have hk' := Term.kept_keepOf (σ := σ) hF hk ht (K := Γ.insert (.free c) T)
     (.root (.free c)) (Ctx.ref_insert_root Γ (.free c) T)
   have e₁ := WFF.collapse_read hT hF hk ht hc (WFF.liftBody hF ht φ)
@@ -425,8 +425,8 @@ def Proof.keep_lift_T [ModalSys.NoOpt] (hT : ModalSys.T = true) (hF : ModalSys.F
     (hc : Γ.RootFresh (.free c)) {ψ : WFF σ Γ 0}
     (p : Proof σ Γ Δ ((OutLeg.nec : OutLeg Γ).dia (WFF.ex T φ)))
     (q : Proof σ (Γ.insert (.free c) T)
-      (WFF.liftRead hF hl (.nec : OutLeg Γ) hc φ :: Δ.map (WFF.weaken hc.root T))
-      (ψ.weaken hc.root T)) :
+      (WFF.liftRead hF hl (.nec : OutLeg Γ) hc φ :: Δ.map (WFF.weaken hc.rf T))
+      (ψ.weaken hc.rf T)) :
     Proof σ Γ Δ ψ := by
   refine Proof.ex_elim c T hc (φ := WFF.liftRead hF hl (.nec : OutLeg Γ) hc φ) ?_ q
   rw [WFF.liftRead_nec hT hF hl ht φ hc, WFF.bindFree_openFree]
@@ -617,9 +617,9 @@ theorem WFF.viewBody_readAt {A : WFF σ (Γ.boxIn.insert (.bnd 0) (.VTypeProd X 
     (hx : Γ.ref x = some (.VTypeDia X)) :
     WFF.viewBody ⟨X, hx⟩ (Term.eta (.step x .dia) X (Ctx.ref_diaIn_of hx)) A =
       WFF.readAt (Λ := Γ.boxIn) ((Ctx.le_boxIn_diaIn Γ x).trans
-          (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ.diaIn x)).root T))
+          (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ.diaIn x)).rf T))
         ((Ctx.NoSlots.slots (Γ := Γ.diaIn x)).insert T)
-        (Term.pair (Term.mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ.diaIn x)).root T)
+        (Term.pair (Term.mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ.diaIn x)).rf T)
             (Term.eta (.step x .dia) X (Ctx.ref_diaIn_of hx)))
           (Term.eta (.root (.bnd 0)) T (Ctx.ref_insert_root (Γ.diaIn x) (.bnd 0) T))) A := by
   unfold WFF.viewBody WFF.bodyRepl WFF.readAt
@@ -654,9 +654,9 @@ theorem WFF.read_body [ModalSys.NoOpt] (hx : Γ.ref x = some (.VTypeDia X))
       (Subst.single (σ := σ) (.bnd 0) (.tm t)) := Subst.coh_single hr h rfl
   have hs₁ := (Ctx.NoSlots.slots (Γ := Γ.diaIn x)).insert T
   have key := WFF.subst_readAt (Λ := Γ.boxIn) (Ω₂ := Ω) ((Ctx.le_boxIn_diaIn Γ x).trans
-      (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ.diaIn x)).root T))
+      (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ.diaIn x)).rf T))
     ((Ctx.le_boxIn_diaIn Γ x).trans h) hs₁ Ctx.NoSlots.slots
-    (Term.pair (Term.mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ.diaIn x)).root T)
+    (Term.pair (Term.mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ.diaIn x)).rf T)
         (Term.eta (.step x .dia) X (Ctx.ref_diaIn_of hx)))
       (Term.eta (.root (.bnd 0)) T (Ctx.ref_insert_root (Γ.diaIn x) (.bnd 0) T)))
     (WFF.bodyAbsA x hx φ) (Subst.single (.bnd 0) (.tm t)) hO hC
@@ -676,7 +676,7 @@ def WFF.liftPos [ModalSys.NoOpt] (hF : ModalSys.Four = true) (hk : T.keepable = 
     (hx : Γ.ref x = some (.VTypeDia X)) (φ : WFF σ ((Γ.diaIn x).insert (.bnd 0) T) 1) :
     WFF σ (Γ.boxIn.insert (.bnd 0) T) 1 :=
   have hV : Γ.boxIn.Le (Γ.boxIn.insert (.bnd 0) T) :=
-    Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ.boxIn)).root T
+    Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ.boxIn)).rf T
   have hk₀ : Γ.boxIn.ref (.step x .keep) = some (.VTypeDia X) := Ctx.ref_keep_of' hF hx rfl
   .dia (.step x .keep) ⟨X, hV.ref hk₀⟩
     (WFF.readAt (Λ := Γ.boxIn.boxIn) (hV.boxIn.trans (Ctx.le_boxIn_diaIn _ _))
@@ -709,7 +709,7 @@ theorem WFF.read_liftPos [ModalSys.NoOpt] (hF : ModalSys.Four = true) (hk : T.ke
       (Subst.single (σ := σ) (.bnd 0) (.tm (Term.eta w T hw))).at v = .ren v :=
     fun _ _ hv => Subst.single_at_ne (Ctx.ref_rt_ne hr hv)
   have hk₀ : Γ.boxIn.ref (.step x .keep) = some (.VTypeDia X) := Ctx.ref_keep_of' hF hx rfl
-  have hV : Γ.boxIn.Le (Γ.boxIn.insert (.bnd 0) T) := Ctx.le_insert hr.root T
+  have hV : Γ.boxIn.Le (Γ.boxIn.insert (.bnd 0) T) := Ctx.le_insert hr.rf T
   have hι : Subst.singleIdx (.bnd 0) (.tm (Term.eta (σ := σ) w T hw)) (.step x .keep) =
       .step x .keep := if_neg (Ctx.ref_rt_ne hr hk₀)
   have hxI : ∃ Y, (Γ.boxIn.insert (.bnd 0) T).ref (.step x .keep) = some (.VTypeDia Y) :=
@@ -771,11 +771,11 @@ def WFF.liftψ [ModalSys.NoOpt] (hF : ModalSys.Four = true) (hk : T.keepable = t
     (hc : (Γ.diaIn x).RootFresh (.free c)) :
     WFF σ ((posK Γ x T c).boxIn.insert (.bnd 0) X) 1 :=
   WFF.readAt (Λ := Γ.boxIn.boxIn)
-    (((Ctx.le_boxIn_diaIn Γ x).trans (Ctx.le_insert hc.root T)).boxIn.trans
-      (Ctx.le_insert (Ctx.NoSlots.slots (Γ := (posK Γ x T c).boxIn)).root X))
+    (((Ctx.le_boxIn_diaIn Γ x).trans (Ctx.le_insert hc.rf T)).boxIn.trans
+      (Ctx.le_insert (Ctx.NoSlots.slots (Γ := (posK Γ x T c).boxIn)).rf X))
     ((Ctx.NoSlots.slots (Γ := (posK Γ x T c).boxIn)).insert X)
     (Term.pair (Term.eta (.root (.bnd 0)) X (Ctx.ref_insert_root _ (.bnd 0) X))
-      (Term.mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := (posK Γ x T c).boxIn)).root X)
+      (Term.mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := (posK Γ x T c).boxIn)).rf X)
         (Term.eta (.step (.root (.free c)) .keep) T
           (Ctx.ref_keep_of' hF (Ctx.ref_insert_root (Γ.diaIn x) (.free c) T) hk))))
     (WFF.liftS hF hx φ)
@@ -785,7 +785,7 @@ theorem WFF.hereRead_liftψ [ModalSys.NoOpt] (hT : ModalSys.T = true) (hF : Moda
     (hk : T.keepable = true) (hx : Γ.ref x = some (.VTypeDia X))
     (φ : WFF σ ((Γ.diaIn x).insert (.bnd 0) T) 1) {c : ℕ}
     (hc : (Γ.diaIn x).RootFresh (.free c)) :
-    WFF.hereRead hT (Term.mono (Ctx.le_insert hc.root T)
+    WFF.hereRead hT (Term.mono (Ctx.le_insert hc.rf T)
         (Term.eta (.step x .dia) X (Ctx.ref_diaIn_of hx))) (WFF.liftψ hF hk hx φ hc) =
       WFF.openFree c hc Ctx.NoSlots.slots φ := by
   have hrV := (Ctx.NoSlots.slots (Γ := Γ.boxIn.boxIn)).rootFresh (le_refl 0)
@@ -798,12 +798,12 @@ theorem WFF.hereRead_liftψ [ModalSys.NoOpt] (hT : ModalSys.T = true) (hF : Moda
       ((Ctx.NoSlots.slots (Γ := Γ.boxIn)).insert _)
       ((Ctx.NoSlots.slots (Γ := Γ.boxIn.boxIn)).insert _) (WFF.bodyAbsA x hx φ)
     rwa [WFF.mono_refl] at this
-  have hK := Ctx.le_insert hc.root T
+  have hK := Ctx.le_insert hc.rf T
   have hVK : Γ.boxIn.Le (posK Γ x T c) := (Ctx.le_boxIn_diaIn Γ x).trans hK
   have hr' := (Ctx.NoSlots.slots (Γ := posK Γ x T c)).rootFresh (le_refl 0)
   have hrB := (Ctx.NoSlots.slots (Γ := (posK Γ x T c).boxIn)).rootFresh (le_refl 0)
-  have hins := Ctx.le_insert hr'.root X
-  have hinsB := Ctx.le_insert hrB.root X
+  have hins := Ctx.le_insert hr'.rf X
+  have hinsB := Ctx.le_insert hrB.rf X
   have hle : Γ.boxIn.boxIn.Le ((posK Γ x T c).boxIn.insert (.bnd 0) X) := hVK.boxIn.trans hinsB
   have hO : Subst.Ok ((posK Γ x T c).insert (.bnd 0) X) (Subst.single (σ := σ) (.bnd 0) (.tm
       (Term.mono hK (Term.eta (.step x .dia) X (Ctx.ref_diaIn_of hx))))) :=
@@ -845,18 +845,18 @@ theorem WFF.viewRead_liftψ [ModalSys.NoOpt] (hF : ModalSys.Four = true) (hk : T
     (hx : Γ.ref x = some (.VTypeDia X)) (φ : WFF σ ((Γ.diaIn x).insert (.bnd 0) T) 1) {c : ℕ}
     (hc : (Γ.diaIn x).RootFresh (.free c)) :
     WFF.viewReadTm (x := .step x .keep)
-        (Term.mono (((Ctx.le_boxIn_diaIn Γ x).trans (Ctx.le_insert hc.root T)).diaIn _)
+        (Term.mono (((Ctx.le_boxIn_diaIn Γ x).trans (Ctx.le_insert hc.rf T)).diaIn _)
           (Term.bdK (σ := σ) hF hx)) (WFF.liftψ hF hk hx φ hc) =
       WFF.readAt (Λ := Γ.boxIn.boxIn) (((Ctx.le_boxIn_diaIn Γ x).trans
-          (Ctx.le_insert hc.root T)).boxIn.trans (Ctx.le_boxIn_diaIn _ _)) Ctx.NoSlots.slots
+          (Ctx.le_insert hc.rf T)).boxIn.trans (Ctx.le_boxIn_diaIn _ _)) Ctx.NoSlots.slots
         (Term.pair (Term.mono (((Ctx.le_boxIn_diaIn Γ x).trans
-            (Ctx.le_insert hc.root T)).diaIn _) (Term.bdK hF hx))
+            (Ctx.le_insert hc.rf T)).diaIn _) (Term.bdK hF hx))
           (Term.mono (Ctx.le_boxIn_diaIn _ _) (Term.eta (.step (.root (.free c)) .keep) T
             (Ctx.ref_keep_of' hF (Ctx.ref_insert_root (Γ.diaIn x) (.free c) T) hk))))
         (WFF.liftS hF hx φ) := by
-  have hVK : Γ.boxIn.Le (posK Γ x T c) := (Ctx.le_boxIn_diaIn Γ x).trans (Ctx.le_insert hc.root T)
+  have hVK : Γ.boxIn.Le (posK Γ x T c) := (Ctx.le_boxIn_diaIn Γ x).trans (Ctx.le_insert hc.rf T)
   have hrB := (Ctx.NoSlots.slots (Γ := (posK Γ x T c).boxIn)).rootFresh (le_refl 0)
-  have hinsB := Ctx.le_insert hrB.root X
+  have hinsB := Ctx.le_insert hrB.rf X
   have hl := Ctx.le_boxIn_diaIn (posK Γ x T c) (.step x .keep)
   have hO : Subst.Ok ((posK Γ x T c).boxIn.insert (.bnd 0) X)
       (Subst.single (σ := σ) (.bnd 0) (.tm (Term.mono (hVK.diaIn _) (Term.bdK hF hx)))) :=
@@ -883,17 +883,17 @@ def Proof.far_pos [ModalSys.NoOpt]
     Proof σ (posK Γ x T c)
       [WFF.openFree c hc Ctx.NoSlots.slots φ,
         WFF.here hT (Term.diatm (.step x .keep)
-            ⟨X, ((Ctx.le_boxIn_diaIn Γ x).trans (Ctx.le_insert hc.root T)).ref
+            ⟨X, ((Ctx.le_boxIn_diaIn Γ x).trans (Ctx.le_insert hc.rf T)).ref
               (Ctx.ref_keep_of' hF hx rfl)⟩
-            (Term.mono (((Ctx.le_boxIn_diaIn Γ x).trans (Ctx.le_insert hc.root T)).diaIn _)
+            (Term.mono (((Ctx.le_boxIn_diaIn Γ x).trans (Ctx.le_insert hc.rf T)).diaIn _)
               (Term.bdK hF hx)))
-          (Term.mono (Ctx.le_insert hc.root T)
+          (Term.mono (Ctx.le_insert hc.rf T)
             (Term.eta (.step x .dia) X (Ctx.ref_diaIn_of hx)))]
       (WFF.instantiate Ctx.NoSlots.slots
         (Term.eta (.root (.free c)) T (Ctx.ref_insert_root (Γ.diaIn x) (.free c) T))
-        (WFF.mono (((Ctx.le_boxIn_diaIn Γ x).trans (Ctx.le_insert hc.root T)).insert (.bnd 0) T)
+        (WFF.mono (((Ctx.le_boxIn_diaIn Γ x).trans (Ctx.le_insert hc.rf T)).insert (.bnd 0) T)
           (WFF.liftPos hF hk hx φ))) := by
-  rw [WFF.read_liftPos hF hk hx φ ((Ctx.le_boxIn_diaIn Γ x).trans (Ctx.le_insert hc.root T))]
+  rw [WFF.read_liftPos hF hk hx φ ((Ctx.le_boxIn_diaIn Γ x).trans (Ctx.le_insert hc.rf T))]
   rw [← WFF.viewRead_liftψ hF hk hx φ hc]
   refine Proof.here_intro hT (.step x .keep) _ _ _ _
     (Proof.lookup (List.mem_cons_of_mem _ List.mem_cons_self)) ?_
@@ -957,22 +957,22 @@ def Proof.pos_view [ModalSys.NoOpt]
     (hc : (Γ.diaIn x).RootFresh (.free c)) :
     Proof σ (Γ.diaIn x) [WFF.ex T φ, WFF.hereK hT hF hx]
       (WFF.mono (Ctx.le_boxIn_diaIn Γ x) (WFF.ex T (WFF.liftPos hF hk hx φ))) := by
-  have e : WFF.weaken hc.root T (WFF.mono (Ctx.le_boxIn_diaIn Γ x)
+  have e : WFF.weaken hc.rf T (WFF.mono (Ctx.le_boxIn_diaIn Γ x)
       (WFF.ex T (WFF.liftPos hF hk hx φ))) =
-      WFF.ex T (WFF.mono (((Ctx.le_boxIn_diaIn Γ x).trans (Ctx.le_insert hc.root T)).insert
+      WFF.ex T (WFF.mono (((Ctx.le_boxIn_diaIn Γ x).trans (Ctx.le_insert hc.rf T)).insert
         (.bnd 0) T) (WFF.liftPos hF hk hx φ)) := by
     unfold WFF.weaken
     rw [WFF.mono_mono]
     rfl
   have eH : WFF.here hT (Term.diatm (.step x .keep)
-        ⟨X, ((Ctx.le_boxIn_diaIn Γ x).trans (Ctx.le_insert hc.root T)).ref
+        ⟨X, ((Ctx.le_boxIn_diaIn Γ x).trans (Ctx.le_insert hc.rf T)).ref
           (Ctx.ref_keep_of' hF hx rfl)⟩
-        (Term.mono (((Ctx.le_boxIn_diaIn Γ x).trans (Ctx.le_insert hc.root T)).diaIn _)
+        (Term.mono (((Ctx.le_boxIn_diaIn Γ x).trans (Ctx.le_insert hc.rf T)).diaIn _)
           (Term.bdK hF hx)))
-      (Term.mono (Ctx.le_insert hc.root T) (Term.eta (.step x .dia) X (Ctx.ref_diaIn_of hx))) =
-      WFF.weaken hc.root T (WFF.hereK (σ := σ) hT hF hx) :=
+      (Term.mono (Ctx.le_insert hc.rf T) (Term.eta (.step x .dia) X (Ctx.ref_diaIn_of hx))) =
+      WFF.weaken hc.rf T (WFF.hereK (σ := σ) hT hF hx) :=
     WFF.here_congr hT (congrArg (Sigma.mk _) (Term.mono_mono (Ctx.le_boxIn_diaIn Γ x)
-      (Ctx.le_insert hc.root T) (Term.diatm (.step x .keep) (Ctx.exists_keep_dia hF ⟨X, hx⟩)
+      (Ctx.le_insert hc.rf T) (Term.diatm (.step x .keep) (Ctx.exists_keep_dia hF ⟨X, hx⟩)
         (Term.bdK (σ := σ) hF hx))).symm) rfl
   refine Proof.ex_elim c T hc (φ := WFF.openFree c hc Ctx.NoSlots.slots φ)
     (Proof.conv (congrArg (WFF.ex T)
@@ -1020,15 +1020,15 @@ theorem WFF.shift_read_body [ModalSys.NoOpt] (hF : ModalSys.Four = true) (hk : T
     (hw' : (Γ.insert (.free c) T).boxIn.ref (.step (.root (.free c)) .keep) = some T) :
     WFF.shift (Ctx.shifts_diaIn_keep hF (Γ.insert (.free c) T) x) Ctx.NoSlots.slots
         (WFF.instantiate Ctx.NoSlots.slots (Term.eta (.step (.root (.free c)) .keep) T hw)
-          (WFF.mono (((Ctx.le_insert hc.root T).diaIn x).insert (.bnd 0) T) φ)) =
+          (WFF.mono (((Ctx.le_insert hc.rf T).diaIn x).insert (.bnd 0) T) φ)) =
       WFF.readAt (Λ := Γ.boxIn.boxIn)
-        ((Ctx.le_insert hc.root T).boxIn.boxIn.trans (Ctx.le_boxIn_diaIn _ _)) Ctx.NoSlots.slots
-        (Term.pair (Term.mono ((Ctx.le_insert hc.root T).boxIn.diaIn _) (Term.bdK hF hx))
+        ((Ctx.le_insert hc.rf T).boxIn.boxIn.trans (Ctx.le_boxIn_diaIn _ _)) Ctx.NoSlots.slots
+        (Term.pair (Term.mono ((Ctx.le_insert hc.rf T).boxIn.diaIn _) (Term.bdK hF hx))
           (Term.mono (Ctx.le_boxIn_diaIn _ _)
             (Term.eta (.step (.step (.root (.free c)) .keep) .keep) T
               (Ctx.ref_keep_of' hF hw' hk))))
         (WFF.liftS hF hx φ) := by
-  have h := Ctx.le_insert hc.root T
+  have h := Ctx.le_insert hc.rf T
   rw [WFF.read_body hx φ (h.diaIn x)]
   unfold WFF.liftS
   refine (WFF.shift_readAt (Ctx.shifts_boxIn_boxIn hF Γ)
@@ -1050,11 +1050,11 @@ def Proof.keep_lift_posT [ModalSys.NoOpt] (hT : ModalSys.T = true) (hF : ModalSy
     (hc : Γ.RootFresh (.free c)) {ψ : WFF σ Γ 0}
     (p : Proof σ Γ Δ (.dia x hx' (WFF.ex T φ)))
     (q : Proof σ (Γ.insert (.free c) T)
-      (WFF.liftRead hF hl (.pos x hx') hc φ :: Δ.map (WFF.weaken hc.root T))
-      (ψ.weaken hc.root T)) :
+      (WFF.liftRead hF hl (.pos x hx') hc φ :: Δ.map (WFF.weaken hc.rf T))
+      (ψ.weaken hc.rf T)) :
     Proof σ Γ Δ ψ := by
   have hk := VarType.keepable_of_liftable hl
-  have h := Ctx.le_insert hc.root T
+  have h := Ctx.le_insert hc.rf T
   have hw' : (Γ.insert (.free c) T).boxIn.ref (.step (.root (.free c)) .keep) = some T :=
     Ctx.ref_keep_of' hF (Ctx.ref_insert_root Γ (.free c) T) hk
   have hw := (Ctx.le_boxIn_diaIn (Γ.insert (.free c) T) x).ref hw'

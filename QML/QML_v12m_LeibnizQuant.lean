@@ -168,21 +168,21 @@ theorem WFF.bindFree_toFree {σ : Signature} {ι : VarSymb → VarSymb} {Γ Δ :
     (θ : Subst σ Δ) (hθ : Subst.Ok Γ θ) (hc : Subst.Coh ι Γ θ) (hΓ : Γ.SlotsFrom d)
     (hΔ : Δ.SlotsFrom 0) (u : ℕ) (hu : Δ.RootFresh (.free u)) (T : VarType)
     (ψ : WFF σ (Γ.insert (.bnd d) T) (d + 1)) :
-    WFF.bindFree u hu hΔ T (WFF.subst (VarSymb.slotToFree ι d u) (θ.toFree d u T hu.root)
-        (Subst.ok_toFree hθ T hu.root) (Subst.coh_toFree hθ hc hΓ T hu.root) (hΓ.insert T)
+    WFF.bindFree u hu hΔ T (WFF.subst (VarSymb.slotToFree ι d u) (θ.toFree d u T hu.rf)
+        (Subst.ok_toFree hθ T hu.rf) (Subst.coh_toFree hθ hc hΓ T hu.rf) (hΓ.insert T)
         (hΔ.insertFree u T) ψ) =
-      WFF.subst (VarSymb.shiftSlot ι d 0) (θ.under d 0 T hΔ.root) (Subst.ok_under hθ T hΔ.root)
-        (Subst.coh_under hθ hc hΓ T hΔ.root) (hΓ.insert T) (hΔ.insert T) ψ := by
-  have hle : Δ.Le (Δ.insert (.bnd 0) T) := Ctx.le_insert hΔ.root T
+      WFF.subst (VarSymb.shiftSlot ι d 0) (θ.under d 0 T hΔ.rf) (Subst.ok_under hθ T hΔ.rf)
+        (Subst.coh_under hθ hc hΓ T hΔ.rf) (hΓ.insert T) (hΔ.insert T) ψ := by
+  have hle : Δ.Le (Δ.insert (.bnd 0) T) := Ctx.le_insert hΔ.rf T
   have hw : (Δ.insert (.bnd 0) T).ref (.root (.bnd 0)) = some T := Ctx.ref_insert_root Δ _ T
   refine WFF.subst_comp _ (Subst.single (.free u) (.ren (.root (.bnd 0)))) _ _ _
     (Subst.ok_single (σ := σ) hle hw) (Subst.coh_single hu hle hw) _ _ _ _ _ ?_ ψ
     (Subst.simHomes_comp_id _ _ (fun hU => hc.home hU) rfl (fun _ => HEq.rfl) fun _ => HEq.rfl)
   refine Subst.sim_of ?_ fun hO y X hy => ?_
   swap
-  · change Γ.wit y = some X at hy
+  · replace hy := Ctx.insert_wit_some hy
     refine Eq.mpr (congrArg (WitE.Sim X _) (WitE.comp_mono (Subst.idRen Δ) Subst.ok_idRen
-      Subst.coh_idRen hO (Ctx.le_insert hu.root T) hle
+      Subst.coh_idRen hO (Ctx.le_insert hu.rf T) hle
       (Subst.single (Δ := Δ.insert (.bnd 0) T) (.free u) (.ren (.root (.bnd 0))))
       (Subst.ok_single (σ := σ) hle hw) (Subst.coh_single hu hle hw)
       (fun w _ hw' => by
@@ -194,18 +194,18 @@ theorem WFF.bindFree_toFree {σ : Signature} {ι : VarSymb → VarSymb} {Γ Δ :
   intro v U hlp hv
   by_cases hvr : v = .root (.bnd d)
   · subst hvr
-    rw [show θ.under d 0 T hΔ.root (.root (.bnd d)) = .ren (.root (.bnd 0)) from if_pos rfl]
-    change SubE.Sim U _ ((θ.toFree d u T hu.root (.root (.bnd d))).comp _ _ _)
-    rw [show θ.toFree d u T hu.root (.root (.bnd d)) = .ren (.root (.free u)) from if_pos rfl]
+    rw [show θ.under d 0 T hΔ.rf (.root (.bnd d)) = .ren (.root (.bnd 0)) from if_pos rfl]
+    change SubE.Sim U _ ((θ.toFree d u T hu.rf (.root (.bnd d))).comp _ _ _)
+    rw [show θ.toFree d u T hu.rf (.root (.bnd d)) = .ren (.root (.free u)) from if_pos rfl]
     change SubE.Sim U _ (Subst.single (.free u) (.ren (.root (.bnd 0))) (.root (.free u)))
     rw [show Subst.single (σ := σ) (Δ := Δ.insert (.bnd 0) T) (.free u)
       (.ren (.root (.bnd 0))) (.root (.free u)) = .ren (.root (.bnd 0)) from if_pos rfl]
     exact .refl _
   · have hv' : Γ v = some U := Ctx.insert_ne_some hv hvr
-    rw [show θ.under d 0 T hΔ.root v = (θ v).mono (Ctx.le_insert hΔ.root T) from if_neg hvr]
-    change SubE.Sim U _ ((θ.toFree d u T hu.root v).comp _ _ _)
-    rw [show θ.toFree d u T hu.root v = (θ v).mono (Ctx.le_insert hu.root T) from if_neg hvr,
-      SubE.comp_mono (Subst.idRen Δ) Subst.ok_idRen Subst.coh_idRen (Ctx.le_insert hu.root T)
+    rw [show θ.under d 0 T hΔ.rf v = (θ v).mono (Ctx.le_insert hΔ.rf T) from if_neg hvr]
+    change SubE.Sim U _ ((θ.toFree d u T hu.rf v).comp _ _ _)
+    rw [show θ.toFree d u T hu.rf v = (θ v).mono (Ctx.le_insert hu.rf T) from if_neg hvr,
+      SubE.comp_mono (Subst.idRen Δ) Subst.ok_idRen Subst.coh_idRen (Ctx.le_insert hu.rf T)
         hle _ _ _
         (fun w _ hw' => by
           rw [Subst.single_at_ne (Ctx.ref_rt_ne hu hw'), Subst.at_idRen]
@@ -220,23 +220,23 @@ theorem WFF.instantiate_toFree {σ : Signature} {ι : VarSymb → VarSymb} {Γ �
     (hΔ : Δ.SlotsFrom 0) (u : ℕ) (hu : Δ.RootFresh (.free u)) (T : VarType)
     (hs : (Δ.insert (.free u) T).SlotsFrom 0) (ψ : WFF σ (Γ.insert (.bnd d) T) (d + 1)) :
     WFF.instantiate hs (Term.eta (.root (.free u)) T (Ctx.ref_insert_root Δ _ T))
-        (WFF.mono ((Ctx.le_insert hu.root T).insert (.bnd 0) T)
-          (WFF.subst (VarSymb.shiftSlot ι d 0) (θ.under d 0 T hΔ.root)
-            (Subst.ok_under hθ T hΔ.root) (Subst.coh_under hθ hc hΓ T hΔ.root) (hΓ.insert T)
+        (WFF.mono ((Ctx.le_insert hu.rf T).insert (.bnd 0) T)
+          (WFF.subst (VarSymb.shiftSlot ι d 0) (θ.under d 0 T hΔ.rf)
+            (Subst.ok_under hθ T hΔ.rf) (Subst.coh_under hθ hc hΓ T hΔ.rf) (hΓ.insert T)
             (hΔ.insert T) ψ)) =
-      WFF.subst (VarSymb.slotToFree ι d u) (θ.toFree d u T hu.root)
-        (Subst.ok_toFree hθ T hu.root) (Subst.coh_toFree hθ hc hΓ T hu.root) (hΓ.insert T)
+      WFF.subst (VarSymb.slotToFree ι d u) (θ.toFree d u T hu.rf)
+        (Subst.ok_toFree hθ T hu.rf) (Subst.coh_toFree hθ hc hΓ T hu.rf) (hΓ.insert T)
         (hΔ.insertFree u T) ψ := by
   have hle : (Δ.insert (.bnd 0) T).Le ((Δ.insert (.free u) T).insert (.bnd 0) T) :=
-    (Ctx.le_insert hu.root T).insert (.bnd 0) T
+    (Ctx.le_insert hu.rf T).insert (.bnd 0) T
   refine (WFF.subst_mono hle _ _ _ (hΔ.insert T) (hs.insert T) hs _).trans ?_
   refine WFF.subst_comp _ _ _ _ _ _ _ _ _ _ _ _ ?_ ψ
     (Subst.simHomes_comp_id _ _ (fun hU => hc.home hU) rfl (fun _ => HEq.rfl) fun _ => HEq.rfl)
   refine Subst.sim_of ?_ fun hO y X hy => ?_
   swap
-  · change Γ.wit y = some X at hy
+  · replace hy := Ctx.insert_wit_some hy
     refine Eq.mpr (congrArg (WitE.Sim X _) (WitE.comp_mono (Subst.idRen Δ) Subst.ok_idRen
-      Subst.coh_idRen hO (Ctx.le_insert hΔ.root T) (Ctx.le_insert hu.root T)
+      Subst.coh_idRen hO (Ctx.le_insert hΔ.rf T) (Ctx.le_insert hu.rf T)
       (Subst.single (.bnd 0) (.tm (Term.eta (σ := σ) (.root (.free u)) T
         (Ctx.ref_insert_root Δ _ T))))
       (Subst.Ok.restrict (Subst.ok_single (Ctx.Le.refl _) rfl) hle)
@@ -252,11 +252,11 @@ theorem WFF.instantiate_toFree {σ : Signature} {ι : VarSymb → VarSymb} {Γ �
   · subst hvr
     have hTU : T = U := by simpa [Ctx.insert] using hv
     subst hTU
-    rw [show θ.toFree d u T hu.root (.root (.bnd d)) = .ren (.root (.free u)) from
-      if_pos (e := (θ (.root (.bnd d))).mono (Ctx.le_insert hu.root T)) rfl]
-    change SubE.Sim T _ ((θ.under d 0 T hΔ.root (.root (.bnd d))).comp _ _ _)
-    rw [show θ.under d 0 T hΔ.root (.root (.bnd d)) = .ren (.root (.bnd 0)) from
-      if_pos (e := (θ (.root (.bnd d))).mono (Ctx.le_insert hΔ.root T)) rfl]
+    rw [show θ.toFree d u T hu.rf (.root (.bnd d)) = .ren (.root (.free u)) from
+      if_pos (e := (θ (.root (.bnd d))).mono (Ctx.le_insert hu.rf T)) rfl]
+    change SubE.Sim T _ ((θ.under d 0 T hΔ.rf (.root (.bnd d))).comp _ _ _)
+    rw [show θ.under d 0 T hΔ.rf (.root (.bnd d)) = .ren (.root (.bnd 0)) from
+      if_pos (e := (θ (.root (.bnd d))).mono (Ctx.le_insert hΔ.rf T)) rfl]
     change SubE.Sim T _ (Subst.single (.bnd 0)
       (.tm (Term.eta (σ := σ) (.root (.free u)) T (Ctx.ref_insert_root Δ _ T))) (.root (.bnd 0)))
     rw [show Subst.single (.bnd 0)
@@ -268,11 +268,11 @@ theorem WFF.instantiate_toFree {σ : Signature} {ι : VarSymb → VarSymb} {Γ �
         (e := SubE.ren (.root (.bnd 0))) rfl]
     exact .ren_eta _ _
   · have hv' : Γ v = some U := Ctx.insert_ne_some hv hvr
-    rw [show θ.toFree d u T hu.root v = (θ v).mono (Ctx.le_insert hu.root T) from if_neg hvr]
-    change SubE.Sim U _ ((θ.under d 0 T hΔ.root v).comp _ _ _)
-    rw [show θ.under d 0 T hΔ.root v = (θ v).mono (Ctx.le_insert hΔ.root T) from if_neg hvr,
-      SubE.comp_mono (Subst.idRen Δ) Subst.ok_idRen Subst.coh_idRen (Ctx.le_insert hΔ.root T)
-        (Ctx.le_insert hu.root T) _ _ _
+    rw [show θ.toFree d u T hu.rf v = (θ v).mono (Ctx.le_insert hu.rf T) from if_neg hvr]
+    change SubE.Sim U _ ((θ.under d 0 T hΔ.rf v).comp _ _ _)
+    rw [show θ.under d 0 T hΔ.rf v = (θ v).mono (Ctx.le_insert hΔ.rf T) from if_neg hvr,
+      SubE.comp_mono (Subst.idRen Δ) Subst.ok_idRen Subst.coh_idRen (Ctx.le_insert hΔ.rf T)
+        (Ctx.le_insert hu.rf T) _ _ _
         (fun w _ hw' => by
           rw [Subst.single_at_ne (Ctx.ref_rt_ne (hΔ.rootFresh le_rfl) hw'), Subst.at_idRen]
           rfl)

@@ -64,7 +64,7 @@ include hX in
 /-- The content root goes to `x.dia`. -/
 theorem okRef_dia :
     (SubE.ren (.step x .dia) : SubE σ (pullCtx ((ctxOf l).diaIn x) l A)).OkRef X :=
-  (Ctx.le_insert (pullCtxX_fresh l x).root _).ref (Ctx.ref_diaIn_of hX)
+  (Ctx.le_insert (pullCtxX_fresh l x).rf _).ref (Ctx.ref_diaIn_of hX)
 
 include hX in
 theorem ok_retPullSX :

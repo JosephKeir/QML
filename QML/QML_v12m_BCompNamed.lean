@@ -116,9 +116,9 @@ theorem instantiate_compSlot_mono [ModalSys.NoOpt]
     z).trans ?_
   refine OutLeg.retS_congr (O := O.mono hle) hS _ ?_ rfl
   have e₁ : (⟨_, Term.mono (hle.insert (.bnd 0) ((A.compAt p).getD .VTypeOne))
-      (Term.mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ)).root _) V)⟩ :
+      (Term.mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ)).rf _) V)⟩ :
       Σ e, Term σ (Γ'.insert (.bnd 0) ((A.compAt p).getD .VTypeOne)) _ e) =
-      ⟨_, Term.mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ')).root _) (Term.mono hle V)⟩ := by
+      ⟨_, Term.mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ')).rf _) (Term.mono hle V)⟩ := by
     rw [Term.mono_mono, Term.mono_mono]
   have e₂ := congrArg (Sigma.mk _) (Term.mono_eta (σ := σ)
     (hle.insert (.bnd 0) ((A.compAt p).getD .VTypeOne)) (.root (.bnd 0))
@@ -153,12 +153,12 @@ theorem BWorld.ret_comp_named [ModalSys.NoOpt] (w : BWorld σ) {i : ℕ} (O : Ou
     refine ⟨j, hij, c, z, ?_⟩
     rw [instantiate_compSlot_mono] at hz
     exact hz
-  · rw [instantiate_compSlot_mono hS p h' (Ctx.le_insert hu.root _)]
-    exact congrArg (fun φ => (O.mono (Ctx.le_insert hu.root _)).retS hS
+  · rw [instantiate_compSlot_mono hS p h' (Ctx.le_insert hu.rf _)]
+    exact congrArg (fun φ => (O.mono (Ctx.le_insert hu.rf _)).retS hS
       (.nec (.boxC A (p :: cs) h'))
-      (Term.pair (Term.mono (Ctx.le_insert hu.root _) V)
+      (Term.pair (Term.mono (Ctx.le_insert hu.rf _) V)
         (Term.eta (.root (.free (Ctx.Presented.bound (w.ctx i)))) _ (Ctx.ref_insert_root _ _ _)))
-      (WFF.mono ((OutLeg.le_view_mono (Ctx.le_insert hu.root _) O).insert (.bnd 0) _) φ))
+      (WFF.mono ((OutLeg.le_view_mono (Ctx.le_insert hu.rf _) O).insert (.bnd 0) _) φ))
       (WFF.bodyRepl_eta' Φ)
 
 end CompNamed
@@ -229,9 +229,9 @@ def compSlotW (O : OutLeg Γ) {a : Ann (A.compsFlat cs)} {b : Ann X}
     (Φ : WFF σ (O.view.insert (.bnd 0) (RShape.wit (.box A) X).ty) 1) :
     WFF σ (Γ.insert (.bnd 0) ((A.compAt p).getD .VTypeOne)) 1 :=
   WFF.bodyRepl (Term.pair
-      (Term.pair (Term.mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ)).root _) V)
+      (Term.pair (Term.mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ)).rf _) V)
         (Term.eta (.root (.bnd 0)) ((A.compAt p).getD .VTypeOne) (Ctx.ref_insert_root _ _ _)))
-      (Term.mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ)).root _) t))
+      (Term.mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ)).rf _) t))
     (O.retSlot hS (.wit (.boxC A (p :: cs) h') X) Φ)
 
 omit [ModalSys.NoFour] in
@@ -252,17 +252,17 @@ theorem instantiate_compSlotW_mono [ModalSys.NoOpt]
     z).trans ?_
   refine OutLeg.retS_congr (O := O.mono hle) hS _ ?_ rfl
   have e₁ : (⟨_, Term.mono (hle.insert (.bnd 0) ((A.compAt p).getD .VTypeOne))
-      (Term.mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ)).root _) V)⟩ :
+      (Term.mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ)).rf _) V)⟩ :
       Σ e, Term σ (Γ'.insert (.bnd 0) ((A.compAt p).getD .VTypeOne)) _ e) =
-      ⟨_, Term.mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ')).root _) (Term.mono hle V)⟩ := by
+      ⟨_, Term.mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ')).rf _) (Term.mono hle V)⟩ := by
     rw [Term.mono_mono, Term.mono_mono]
   have e₂ := congrArg (Sigma.mk _) (Term.mono_eta (σ := σ)
     (hle.insert (.bnd 0) ((A.compAt p).getD .VTypeOne)) (.root (.bnd 0))
     ((A.compAt p).getD .VTypeOne) (Ctx.ref_insert_root _ _ _))
   have e₃ : (⟨_, Term.mono (hle.insert (.bnd 0) ((A.compAt p).getD .VTypeOne))
-      (Term.mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ)).root _) t)⟩ :
+      (Term.mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ)).rf _) t)⟩ :
       Σ e, Term σ (Γ'.insert (.bnd 0) ((A.compAt p).getD .VTypeOne)) _ e) =
-      ⟨_, Term.mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ')).root _) (Term.mono hle t)⟩ := by
+      ⟨_, Term.mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ')).rf _) (Term.mono hle t)⟩ := by
     rw [Term.mono_mono, Term.mono_mono]
   exact (sig_subst _ _ _ (sig_pair (sig_pair e₁ e₂) e₃)).trans
     (sig_pair (sig_pair (Term.subst_single_mono_sig z (Term.mono hle V))
@@ -296,9 +296,9 @@ theorem BWorld.ret_comp_namedW [ModalSys.NoOpt] (w : BWorld σ) {i : ℕ} (O : O
     refine ⟨j, hij, c, z, ?_⟩
     rw [instantiate_compSlotW_mono] at hz
     exact hz
-  · rw [instantiate_compSlotW_mono hS p h' (Ctx.le_insert hu.root _)]
+  · rw [instantiate_compSlotW_mono hS p h' (Ctx.le_insert hu.rf _)]
     exact OutLeg.retS_congr hS _ _ (compTm_wit (M := .boxC A cs h) p h'
-      (Term.mono (Ctx.le_insert hu.root _) V) (Term.mono (Ctx.le_insert hu.root _) t) _)
+      (Term.mono (Ctx.le_insert hu.rf _) V) (Term.mono (Ctx.le_insert hu.rf _) t) _)
       (congrArg (WFF.mono _) (WFF.bodyRepl_eta' Φ))
 
 end CompNamedW

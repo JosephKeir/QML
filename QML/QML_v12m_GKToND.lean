@@ -201,19 +201,19 @@ theorem toND [ModalSys.KeepOff] {n : ℕ} {Γ : Ctx} {Δ Θ : List (WFF σ Γ 0)
       rw [List.mem_singleton.mp he]
       exact (lk (List.mem_append_left _ h)).map (.all_elim T t)
   | @allR _ _ _ Δ Θ u T hu φ h _ ih =>
-      have e : (Θ.map (WFF.weaken hu.root T)).map WFF.neg =
-          (Θ.map WFF.neg).map (WFF.weaken hu.root T) := by
+      have e : (Θ.map (WFF.weaken hu.rf T)).map WFF.neg =
+          (Θ.map WFF.neg).map (WFF.weaken hu.rf T) := by
         rw [List.map_map, List.map_map]; rfl
       rw [List.map_cons, e] at ih
-      have ih' := byContra (sub (L' := φ.neg :: (Δ ++ Θ.map WFF.neg).map (WFF.weaken hu.root T))
+      have ih' := byContra (sub (L' := φ.neg :: (Δ ++ Θ.map WFF.neg).map (WFF.weaken hu.rf T))
         (by rw [List.map_append]; lsub) ih)
       exact contra (List.mem_append_right _ (List.mem_map_of_mem h)) (ih'.map (.all_intro u T hu))
   | @exL _ _ _ Δ Θ u T hu φ h _ ih =>
-      have e : (Θ.map (WFF.weaken hu.root T)).map WFF.neg =
-          (Θ.map WFF.neg).map (WFF.weaken hu.root T) := by
+      have e : (Θ.map (WFF.weaken hu.rf T)).map WFF.neg =
+          (Θ.map WFF.neg).map (WFF.weaken hu.rf T) := by
         rw [List.map_map, List.map_map]; rfl
       rw [e] at ih
-      obtain ⟨q⟩ := sub (L' := φ :: (Δ ++ Θ.map WFF.neg).map (WFF.weaken hu.root T))
+      obtain ⟨q⟩ := sub (L' := φ :: (Δ ++ Θ.map WFF.neg).map (WFF.weaken hu.rf T))
         (by rw [List.map_append]; lsub) ih
       obtain ⟨r⟩ := lk (L := Δ ++ Θ.map WFF.neg) (List.mem_append_left _ h)
       exact ⟨.ex_elim u T hu r q⟩

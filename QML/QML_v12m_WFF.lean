@@ -606,7 +606,7 @@ def WFF.mono {σ : Signature} : {Γ Γ' : Ctx} → {d : ℕ} → Γ.Le Γ' → W
   | _, _, _, h, .up hU hh φ => .up hU (h.home_isSome hU hh) (WFF.mono (h.up hU) φ)
 
 /-- Weakening by a fresh root. -/
-def WFF.weaken {σ : Signature} {Γ : Ctx} {d : ℕ} {r : Root} (hr : Γ (.root r) = none)
+def WFF.weaken {σ : Signature} {Γ : Ctx} {d : ℕ} {r : Root} (hr : Γ.RootFresh r)
     (T : VarType) (φ : WFF σ Γ d) : WFF σ (Γ.insert r T) d :=
   WFF.mono (Ctx.le_insert hr T) φ
 

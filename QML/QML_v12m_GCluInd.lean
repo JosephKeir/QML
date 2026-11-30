@@ -155,8 +155,8 @@ theorem cindInvariant_inv :
     hat₀.resolve_left (by rw [ModalSys.NoOpt.noOpt]; decide)
   have hθ := crepSubst_ok hM₀ hX env hfin
   have hc := crepSubst_coh hM₀ hX env hfin hd hat
-  have h0 : (ctxOfE (glat s (crepSup hM₀ hX env hfin))) (.root (.bnd 0)) = none :=
-    (Ctx.NoSlots.slots (Γ := ctxOfE (glat s (crepSup hM₀ hX env hfin)))).root
+  have h0 : (ctxOfE (glat s (crepSup hM₀ hX env hfin))).RootFresh (.bnd 0) :=
+    (Ctx.NoSlots.slots (Γ := ctxOfE (glat s (crepSup hM₀ hX env hfin)))).rf
   let φ' : WFF σ ((ctxOfE (glat s (crepSup hM₀ hX env hfin))).insert (.bnd 0) A) 1 :=
     WFF.subst (VarSymb.shiftSlot (crepIdx hM₀ hX env hfin) 0 0)
       ((crepSubst hM₀ hX env hfin).under 0 0 A h0) (Subst.ok_under hθ A h0)

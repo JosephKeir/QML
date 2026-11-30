@@ -196,14 +196,14 @@ inductive GK (σ : Signature) : ℕ → (Γ : Ctx) → List (WFF σ Γ 0) → Li
   | allR {n : ℕ} {Γ : Ctx} [Γ.NoSlots] {Δ Θ : List (WFF σ Γ 0)} (u : ℕ) (T : VarType)
       (hu : Γ.RootFresh (.free u)) {φ : WFF σ (Γ.insert (.free u) T) 0} :
       .all T (WFF.bindFree u hu Ctx.NoSlots.slots T φ) ∈ Θ →
-      GK σ n (Γ.insert (.free u) T) (Δ.map (WFF.weaken hu.root T))
-        (φ :: Θ.map (WFF.weaken hu.root T)) →
+      GK σ n (Γ.insert (.free u) T) (Δ.map (WFF.weaken hu.rf T))
+        (φ :: Θ.map (WFF.weaken hu.rf T)) →
       GK σ (n + 1) Γ Δ Θ
   | exL {n : ℕ} {Γ : Ctx} [Γ.NoSlots] {Δ Θ : List (WFF σ Γ 0)} (u : ℕ) (T : VarType)
       (hu : Γ.RootFresh (.free u)) {φ : WFF σ (Γ.insert (.free u) T) 0} :
       .ex T (WFF.bindFree u hu Ctx.NoSlots.slots T φ) ∈ Δ →
-      GK σ n (Γ.insert (.free u) T) (φ :: Δ.map (WFF.weaken hu.root T))
-        (Θ.map (WFF.weaken hu.root T)) →
+      GK σ n (Γ.insert (.free u) T) (φ :: Δ.map (WFF.weaken hu.rf T))
+        (Θ.map (WFF.weaken hu.rf T)) →
       GK σ (n + 1) Γ Δ Θ
   | exR {n : ℕ} {Γ : Ctx} [Γ.NoSlots] {Δ Θ : List (WFF σ Γ 0)} (T : VarType)
       {φ : WFF σ (Γ.insert (.bnd 0) T) 1} {a : Ann T} (t : Term σ Γ T a) :

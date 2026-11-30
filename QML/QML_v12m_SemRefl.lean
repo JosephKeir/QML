@@ -170,10 +170,10 @@ theorem sat_fiveRefl_nec (hF : ModalSys.Four = true) (hV : ModalSys.Five = true)
     M.frame.side_self_unit hF hV a b
   have hrV := (Ctx.NoSlots.slots (Γ := Γ.boxIn)).rootFresh (le_refl 0)
   have hrV₂ := (Ctx.NoSlots.slots (Γ := Γ.boxIn.boxIn)).rootFresh (le_refl 0)
-  have hle := Ctx.le_insert hrV.root T
+  have hle := Ctx.le_insert hrV.rf T
   have hag : Env.Agree hle (env.boxPush ⟨v, ⟨a⟩⟩) ((env.boxPush ⟨v, ⟨a⟩⟩).extend (.bnd 0) k) := by
     have := Env.agree_restrict hle ((env.boxPush ⟨v, ⟨a⟩⟩).extend (.bnd 0) k)
-    rwa [Env.restrict_extend _ hrV.root k] at this
+    rwa [Env.restrict_extend _ hrV.rf k] at this
   have h₁ := (sat_singleAt hle.boxIn hrV₂ ((Ctx.NoSlots.slots (Γ := Γ.boxIn.boxIn)).insert T)
     ((Ctx.NoSlots.slots (Γ := Γ.boxIn)).insert T).boxIn (Ctx.noProjLast_boxIn _)
     (((env.boxPush ⟨v, ⟨a⟩⟩).extend (.bnd 0) k).boxPush ⟨v, ⟨M.frame.side hV a a⟩⟩)
@@ -215,14 +215,14 @@ theorem sat_fiveRefl_pos (hF : ModalSys.Four = true) (hV : ModalSys.Five = true)
   have hrk : Γ.boxIn.ref (.step x .keep) = some (.VTypeDia X) :=
     Ctx.ref_keep_of' hF hr VarType.keepable_dia
   have hrU := (Ctx.NoSlots.slots (Γ := Γ.diaIn x)).rootFresh (le_refl 0)
-  have hleU := Ctx.le_insert hrU.root T
+  have hleU := Ctx.le_insert hrU.rf T
   have hL := Ctx.le_boxIn_body Γ x T
   have hrk' := hL.ref hrk
   -- The body's environment, and its `□` part.
   have hag₁ : Env.Agree hleU (env.diaPush x hr ⟨⟨v, ⟨a⟩⟩, ham⟩)
       ((env.diaPush x hr ⟨⟨v, ⟨a⟩⟩, ham⟩).extend (.bnd 0) k) := by
     have := Env.agree_restrict hleU ((env.diaPush x hr ⟨⟨v, ⟨a⟩⟩, ham⟩).extend (.bnd 0) k)
-    rwa [Env.restrict_extend _ hrU.root k] at this
+    rwa [Env.restrict_extend _ hrU.rf k] at this
   have hag₀ : Env.Agree hL (env.boxPush ⟨v, ⟨a⟩⟩)
       ((env.diaPush x hr ⟨⟨v, ⟨a⟩⟩, ham⟩).extend (.bnd 0) k) := fun u U hv =>
     (Env.agree_boxIn_diaIn env hr ⟨⟨v, ⟨a⟩⟩, ham⟩ u U hv).trans (hag₁ u U _)

@@ -143,10 +143,11 @@ theorem preRead_dia {k : ℕ} {Γ : Ctx} {Ψ Ψ' : Subst σ Δ} (hΨ' : Ok Γ Ψ
 theorem preRead_under {k : ℕ} {Γ : Ctx} {Ψ Ψ' : Subst σ Δ} (hp : PreRead ν k Γ Ψ Ψ') {d d' : ℕ}
     (hΓ : Γ.SlotsFrom d) (hn : ∀ y n, ν y = some n → n.rt ≠ .bnd d)
     (hdom : ∀ y n, ν y = some n → y.rt ≠ .bnd d) (T : VarType)
-    (h : Δ (.root (.bnd d')) = none) :
+    (h : Δ.RootFresh (.bnd d')) :
     PreRead ν k (Γ.insert (.bnd d) T) (Ψ.under d d' T h) (Ψ'.under d d' T h) := by
-  refine preRead_of (hlands := fun hO y X hy => (WitE.isWit_mono _ _).trans (hp.lands hO y X hy))
-    ?_ (fun hO y X hy => (hp.wit hO y X hy).mono (Ctx.le_insert h T))
+  refine preRead_of (hlands := fun hO y X hy =>
+      (WitE.isWit_mono _ _).trans (hp.lands hO y X (Ctx.insert_wit_some hy)))
+    ?_ (fun hO y X hy => (hp.wit hO y X (Ctx.insert_wit_some hy)).mono (Ctx.le_insert h T))
     (fun h0 y n X hyn hy => ?_)
   · intro v U hlp hv
     by_cases hvr : v = .root (.bnd d)
@@ -380,19 +381,19 @@ theorem WFF.subst_readNames (hν : ∀ y n, ν y = some n → ∀ e, n.rt ≠ .b
   | _, _, _, _, _, _, d, d', h, hΓ, hΓ₂, Ψ, hΨ, hc, Ψ', hΨ', hc', hΔ, hp, .all T φ =>
       congrArg (WFF.all T) (WFF.subst_readNames hν hdom
         (h.insert (hΓ.rootFresh le_rfl) (fun y n hy => hν y n hy d) T) (hΓ.insert T)
-        (hΓ₂.insert T) (Ψ.under d d' T hΔ.root) (Subst.ok_under hΨ T hΔ.root)
-        (Subst.coh_under hΨ hc hΓ₂ T hΔ.root) (Ψ'.under d d' T hΔ.root)
-        (Subst.ok_under hΨ' T hΔ.root) (Subst.coh_under hΨ' hc' hΓ T hΔ.root) (hΔ.insert T)
+        (hΓ₂.insert T) (Ψ.under d d' T hΔ.rf) (Subst.ok_under hΨ T hΔ.rf)
+        (Subst.coh_under hΨ hc hΓ₂ T hΔ.rf) (Ψ'.under d d' T hΔ.rf)
+        (Subst.ok_under hΨ' T hΔ.rf) (Subst.coh_under hΨ' hc' hΓ T hΔ.rf) (hΔ.insert T)
         (Subst.preRead_under hp hΓ (fun y n hy => hν y n hy d) (fun y n hy => hdom y n hy d) T
-          hΔ.root) φ)
+          hΔ.rf) φ)
   | _, _, _, _, _, _, d, d', h, hΓ, hΓ₂, Ψ, hΨ, hc, Ψ', hΨ', hc', hΔ, hp, .ex T φ =>
       congrArg (WFF.ex T) (WFF.subst_readNames hν hdom
         (h.insert (hΓ.rootFresh le_rfl) (fun y n hy => hν y n hy d) T) (hΓ.insert T)
-        (hΓ₂.insert T) (Ψ.under d d' T hΔ.root) (Subst.ok_under hΨ T hΔ.root)
-        (Subst.coh_under hΨ hc hΓ₂ T hΔ.root) (Ψ'.under d d' T hΔ.root)
-        (Subst.ok_under hΨ' T hΔ.root) (Subst.coh_under hΨ' hc' hΓ T hΔ.root) (hΔ.insert T)
+        (hΓ₂.insert T) (Ψ.under d d' T hΔ.rf) (Subst.ok_under hΨ T hΔ.rf)
+        (Subst.coh_under hΨ hc hΓ₂ T hΔ.rf) (Ψ'.under d d' T hΔ.rf)
+        (Subst.ok_under hΨ' T hΔ.rf) (Subst.coh_under hΨ' hc' hΓ T hΔ.rf) (hΔ.insert T)
         (Subst.preRead_under hp hΓ (fun y n hy => hν y n hy d) (fun y n hy => hdom y n hy d) T
-          hΔ.root) φ)
+          hΔ.rf) φ)
   | _, _, _, _, _, _, _, _, h, hΓ, hΓ₂, Ψ, hΨ, hc, Ψ', hΨ', hc', hΔ, hp, .box φ =>
       congrArg WFF.box (WFF.subst_readNames hν hdom h.boxIn hΓ.boxIn hΓ₂.boxIn Ψ.box
         (Subst.ok_box hΨ) (Subst.coh_box hΨ hc) Ψ'.box (Subst.ok_box hΨ') (Subst.coh_box hΨ' hc')
@@ -492,13 +493,13 @@ theorem WFF.subst_readNames (hν : ∀ y n, ν y = some n → ∀ e, n.rt ≠ .b
       WFF.retS_congr hB S (Term.subst_readNames h Ψ hΨ hc Ψ' hΨ' hc' hp t)
         (WFF.subst_readNames hν hdom (h.boxIn.insert (hΓ.boxIn.rootFresh le_rfl)
           (fun y n hy => hν y n hy d) _) (hΓ.boxIn.insert _)
-          (hΓ₂.boxIn.insert _) (Ψ.box.under d d' _ hΔ.boxIn.root)
-          (Subst.ok_under (Subst.ok_box hΨ) _ hΔ.boxIn.root)
-          (Subst.coh_under (Subst.ok_box hΨ) (Subst.coh_box hΨ hc) hΓ₂.boxIn _ hΔ.boxIn.root)
-          (Ψ'.box.under d d' _ hΔ.boxIn.root) (Subst.ok_under (Subst.ok_box hΨ') _ hΔ.boxIn.root)
-          (Subst.coh_under (Subst.ok_box hΨ') (Subst.coh_box hΨ' hc') hΓ.boxIn _ hΔ.boxIn.root)
+          (hΓ₂.boxIn.insert _) (Ψ.box.under d d' _ hΔ.boxIn.rf)
+          (Subst.ok_under (Subst.ok_box hΨ) _ hΔ.boxIn.rf)
+          (Subst.coh_under (Subst.ok_box hΨ) (Subst.coh_box hΨ hc) hΓ₂.boxIn _ hΔ.boxIn.rf)
+          (Ψ'.box.under d d' _ hΔ.boxIn.rf) (Subst.ok_under (Subst.ok_box hΨ') _ hΔ.boxIn.rf)
+          (Subst.coh_under (Subst.ok_box hΨ') (Subst.coh_box hΨ' hc') hΓ.boxIn _ hΔ.boxIn.rf)
           (hΔ.boxIn.insert _) (Subst.preRead_under (Subst.preRead_box hΨ' hp) hΓ.boxIn
-            (fun y n hy => hν y n hy d) (fun y n hy => hdom y n hy d) _ hΔ.boxIn.root) Φ)
+            (fun y n hy => hν y n hy d) (fun y n hy => hdom y n hy d) _ hΔ.boxIn.rf) Φ)
   | k, ι, ι', Γ, Γ₂, Δ, d, d', h, hΓ, hΓ₂, Ψ, hΨ, hc, Ψ', hΨ', hc', hΔ, hp,
       .retxS hB y hy S t Φ => by
       have hw : (Ψ.at (y.readNames ν k)).idxAlong [] = ι (y.readNames ν k) :=
@@ -510,23 +511,23 @@ theorem WFF.subst_readNames (hν : ∀ y n, ν y = some n → ∀ e, n.rt ≠ .b
           (hwz : (Ψ.at (y.readNames ν k)).idxAlong [] = z)
           (P : ∃ Y, Δ.ref z = some (.VTypeDia Y)) (hΔz : (Δ.diaIn z).SlotsFrom d')
           (p : Subst.Ok ((Γ₂.diaIn (y.readNames ν k)).insert (.bnd d) S.ty)
-            ((Ψ.dia (y.readNames ν k) z).under d d' _ hΔz.root))
+            ((Ψ.dia (y.readNames ν k) z).under d d' _ hΔz.rf))
           (q : Subst.Coh (VarSymb.shiftSlot ι d d')
             ((Γ₂.diaIn (y.readNames ν k)).insert (.bnd d) S.ty)
-            ((Ψ.dia (y.readNames ν k) z).under d d' _ hΔz.root))
+            ((Ψ.dia (y.readNames ν k) z).under d d' _ hΔz.rf))
           (P' : ∃ Y, Δ.ref z' = some (.VTypeDia Y)) (hΔz' : (Δ.diaIn z').SlotsFrom d')
           (p' : Subst.Ok ((Γ.diaIn y).insert (.bnd d) S.ty)
-            ((Ψ'.dia y z').under d d' _ hΔz'.root))
+            ((Ψ'.dia y z').under d d' _ hΔz'.rf))
           (q' : Subst.Coh (VarSymb.shiftSlot ι' d d') ((Γ.diaIn y).insert (.bnd d) S.ty)
-            ((Ψ'.dia y z').under d d' _ hΔz'.root)),
+            ((Ψ'.dia y z').under d d' _ hΔz'.rf)),
           (WFF.retxS hB z P S (Term.subst ι Ψ hΨ hc (Term.readNames h t))
               (WFF.subst (VarSymb.shiftSlot ι d d')
-                ((Ψ.dia (y.readNames ν k) z).under d d' _ hΔz.root)
+                ((Ψ.dia (y.readNames ν k) z).under d d' _ hΔz.rf)
                 p q ((hΓ₂.diaIn (y.readNames ν k)).insert _) (hΔz.insert _)
                 (WFF.readNames hν ((h.diaIn y).insert ((hΓ.diaIn y).rootFresh le_rfl)
                   (fun y n hy => hν y n hy d) _) ((hΓ.diaIn y).insert _) Φ)) : WFF σ Δ d') =
             WFF.retxS hB z' P' S (Term.subst ι' Ψ' hΨ' hc' t)
-              (WFF.subst (VarSymb.shiftSlot ι' d d') ((Ψ'.dia y z').under d d' _ hΔz'.root)
+              (WFF.subst (VarSymb.shiftSlot ι' d d') ((Ψ'.dia y z').under d d' _ hΔz'.rf)
                 p' q' ((hΓ.diaIn y).insert _) (hΔz'.insert _) Φ) := by
         intro z z' hz hwz P hΔz p q P' hΔz' p' q'
         subst hz
@@ -535,19 +536,19 @@ theorem WFF.subst_readNames (hν : ∀ y n, ν y = some n → ∀ e, n.rt ≠ .b
             (fun y n hy => hν y n hy d) _)
             ((hΓ.diaIn y).insert _) ((hΓ₂.diaIn (y.readNames ν k)).insert _) _ p q _ p' q'
             (hΔz.insert _) (Subst.preRead_under (Subst.preRead_dia hΨ' hp hwz) (hΓ.diaIn y)
-              (fun y n hy => hν y n hy d) (fun y n hy => hdom y n hy d) _ hΔz.root) Φ)
+              (fun y n hy => hν y n hy d) (fun y n hy => hdom y n hy d) _ hΔz.rf) Φ)
       exact key _ _ hι hw _ (hΔ.diaIn _) _ _ _ (hΔ.diaIn _) _ _
   | _, _, _, _, _, _, d, d', h, hΓ, hΓ₂, Ψ, hΨ, hc, Ψ', hΨ', hc', hΔ, hp, .link hV hF t Φ =>
       WFF.link_congr hV hF (Term.subst_readNames h Ψ hΨ hc Ψ' hΨ' hc' hp t)
         (WFF.subst_readNames hν hdom (h.boxIn.insert (hΓ.boxIn.rootFresh le_rfl)
           (fun y n hy => hν y n hy d) _) (hΓ.boxIn.insert _)
-          (hΓ₂.boxIn.insert _) (Ψ.box.under d d' _ hΔ.boxIn.root)
-          (Subst.ok_under (Subst.ok_box hΨ) _ hΔ.boxIn.root)
-          (Subst.coh_under (Subst.ok_box hΨ) (Subst.coh_box hΨ hc) hΓ₂.boxIn _ hΔ.boxIn.root)
-          (Ψ'.box.under d d' _ hΔ.boxIn.root) (Subst.ok_under (Subst.ok_box hΨ') _ hΔ.boxIn.root)
-          (Subst.coh_under (Subst.ok_box hΨ') (Subst.coh_box hΨ' hc') hΓ.boxIn _ hΔ.boxIn.root)
+          (hΓ₂.boxIn.insert _) (Ψ.box.under d d' _ hΔ.boxIn.rf)
+          (Subst.ok_under (Subst.ok_box hΨ) _ hΔ.boxIn.rf)
+          (Subst.coh_under (Subst.ok_box hΨ) (Subst.coh_box hΨ hc) hΓ₂.boxIn _ hΔ.boxIn.rf)
+          (Ψ'.box.under d d' _ hΔ.boxIn.rf) (Subst.ok_under (Subst.ok_box hΨ') _ hΔ.boxIn.rf)
+          (Subst.coh_under (Subst.ok_box hΨ') (Subst.coh_box hΨ' hc') hΓ.boxIn _ hΔ.boxIn.rf)
           (hΔ.boxIn.insert _) (Subst.preRead_under (Subst.preRead_box hΨ' hp) hΓ.boxIn
-            (fun y n hy => hν y n hy d) (fun y n hy => hdom y n hy d) _ hΔ.boxIn.root) Φ)
+            (fun y n hy => hν y n hy d) (fun y n hy => hdom y n hy d) _ hΔ.boxIn.rf) Φ)
   | k, ι, ι', Γ, Γ₂, Δ, d, d', h, hΓ, hΓ₂, Ψ, hΨ, hc, Ψ', hΨ', hc', hΔ, hp,
       .linkx hV hF y hy (D := D) t Φ => by
       have hw : (Ψ.at (y.readNames ν k)).idxAlong [] = ι (y.readNames ν k) :=
@@ -559,23 +560,23 @@ theorem WFF.subst_readNames (hν : ∀ y n, ν y = some n → ∀ e, n.rt ≠ .b
           (hwz : (Ψ.at (y.readNames ν k)).idxAlong [] = z)
           (P : ∃ Y, Δ.ref z = some (.VTypeDia Y)) (hΔz : (Δ.diaIn z).SlotsFrom d')
           (p : Subst.Ok ((Γ₂.diaIn (y.readNames ν k)).insert (.bnd d) D.ty)
-            ((Ψ.dia (y.readNames ν k) z).under d d' _ hΔz.root))
+            ((Ψ.dia (y.readNames ν k) z).under d d' _ hΔz.rf))
           (q : Subst.Coh (VarSymb.shiftSlot ι d d')
             ((Γ₂.diaIn (y.readNames ν k)).insert (.bnd d) D.ty)
-            ((Ψ.dia (y.readNames ν k) z).under d d' _ hΔz.root))
+            ((Ψ.dia (y.readNames ν k) z).under d d' _ hΔz.rf))
           (P' : ∃ Y, Δ.ref z' = some (.VTypeDia Y)) (hΔz' : (Δ.diaIn z').SlotsFrom d')
           (p' : Subst.Ok ((Γ.diaIn y).insert (.bnd d) D.ty)
-            ((Ψ'.dia y z').under d d' _ hΔz'.root))
+            ((Ψ'.dia y z').under d d' _ hΔz'.rf))
           (q' : Subst.Coh (VarSymb.shiftSlot ι' d d') ((Γ.diaIn y).insert (.bnd d) D.ty)
-            ((Ψ'.dia y z').under d d' _ hΔz'.root)),
+            ((Ψ'.dia y z').under d d' _ hΔz'.rf)),
           (WFF.linkx hV hF z P (Term.subst ι Ψ hΨ hc (Term.readNames h t))
               (WFF.subst (VarSymb.shiftSlot ι d d')
-                ((Ψ.dia (y.readNames ν k) z).under d d' _ hΔz.root)
+                ((Ψ.dia (y.readNames ν k) z).under d d' _ hΔz.rf)
                 p q ((hΓ₂.diaIn (y.readNames ν k)).insert _) (hΔz.insert _)
                 (WFF.readNames hν ((h.diaIn y).insert ((hΓ.diaIn y).rootFresh le_rfl)
                   (fun y n hy => hν y n hy d) _) ((hΓ.diaIn y).insert _) Φ)) : WFF σ Δ d') =
             WFF.linkx hV hF z' P' (Term.subst ι' Ψ' hΨ' hc' t)
-              (WFF.subst (VarSymb.shiftSlot ι' d d') ((Ψ'.dia y z').under d d' _ hΔz'.root)
+              (WFF.subst (VarSymb.shiftSlot ι' d d') ((Ψ'.dia y z').under d d' _ hΔz'.rf)
                 p' q' ((hΓ.diaIn y).insert _) (hΔz'.insert _) Φ) := by
         intro z z' hz hwz P hΔz p q P' hΔz' p' q'
         subst hz
@@ -584,7 +585,7 @@ theorem WFF.subst_readNames (hν : ∀ y n, ν y = some n → ∀ e, n.rt ≠ .b
             (fun y n hy => hν y n hy d) _)
             ((hΓ.diaIn y).insert _) ((hΓ₂.diaIn (y.readNames ν k)).insert _) _ p q _ p' q'
             (hΔz.insert _) (Subst.preRead_under (Subst.preRead_dia hΨ' hp hwz) (hΓ.diaIn y)
-              (fun y n hy => hν y n hy d) (fun y n hy => hdom y n hy d) _ hΔz.root) Φ)
+              (fun y n hy => hν y n hy d) (fun y n hy => hdom y n hy d) _ hΔz.rf) Φ)
       exact key _ _ hι hw _ (hΔ.diaIn _) _ _ _ (hΔ.diaIn _) _ _
 
 end SubstReadNames

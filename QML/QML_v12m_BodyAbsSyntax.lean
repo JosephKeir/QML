@@ -79,7 +79,7 @@ theorem ok_bodyAbsA [ModalSys.NoOpt] (hxA : Γ.ref x = some (.VTypeDia A))
     (hnb : ∀ p : List Step, Γ.ref ((VarSymb.step x .dia).ext p) = none) :
     Ok ((Γ.diaIn x).insert (.bnd 0) T)
       (bodyAbsA σ (Γ.boxIn.insert (.bnd 0) (.VTypeProd A T)) x) := by
-  have h₀ : Γ.boxIn (.root (.bnd 0)) = none := (Ctx.NoSlots.slots (Γ := Γ.boxIn)).root
+  have h₀ : Γ.boxIn.RootFresh (.bnd 0) := (Ctx.NoSlots.slots (Γ := Γ.boxIn)).rf
   refine ⟨fun v U hlp hv => ?_, by wit_triv⟩
   by_cases hvr : v = .root (.bnd 0)
   · subst hvr

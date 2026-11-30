@@ -118,7 +118,7 @@ theorem realise_type {Γ : Ctx} [Γ.NoSlots] {S : Set (WFF σ Γ 0)} (hS : WFF.S
     (hp : ∀ Δ : List (WFF σ (Γ.insert (.bnd 0) A) 1), (∀ χ ∈ Δ, χ ∈ p) →
       ∃ Θ : List (WFF σ Γ 0), (∀ ψ ∈ Θ, ψ ∈ S) ∧ Provable Θ (.ex A (WFF.conjL Δ)))
     (u : ℕ) (hu : Γ.RootFresh (.free u)) :
-    WFF.SetConsistent (WFF.weaken hu.root A '' S ∪
+    WFF.SetConsistent (WFF.weaken hu.rf A '' S ∪
       WFF.openFree u hu Ctx.NoSlots.slots '' p) := by
   intro Λ hΛ q
   -- Split the hypotheses into the weakened members of `S` and the instances of `p`.
@@ -126,7 +126,7 @@ theorem realise_type {Γ : Ctx} [Γ.NoSlots] {S : Set (WFF σ Γ 0)} (hS : WFF.S
   obtain ⟨Θ₁, hΘ₁, ⟨q₁⟩⟩ := hp Δ hΔ
   -- In the context with `u`: the conjunction of the instances, with `Θ₀`, derives `⊥` …
   have q₂ : Provable (WFF.openFree u hu Ctx.NoSlots.slots (WFF.conjL Δ) ::
-      (Θ₀ ++ Θ₁).map (WFF.weaken hu.root A)) .bot := by
+      (Θ₀ ++ Θ₁).map (WFF.weaken hu.rf A)) .bot := by
     refine Provable.of_all (fun x hx => ?_) (Provable.mono hsplit q)
     rcases List.mem_append.mp hx with hx | hx
     · exact Provable.of_mem (List.mem_cons_of_mem _

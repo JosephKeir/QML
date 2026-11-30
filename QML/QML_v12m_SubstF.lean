@@ -50,13 +50,13 @@ def WFF.subst {σ : Signature} : (ι : VarSymb → VarSymb) → {Γ Δ : Ctx} �
       .imp (WFF.subst ι θ hθ hc hΓ hΔ (_sΓ := sΓ) (_sΔ := sΔ) (_fΔ := fΔ) φ)
         (WFF.subst ι θ hθ hc hΓ hΔ (_sΓ := sΓ) (_sΔ := sΔ) (_fΔ := fΔ) ψ)
   | ι, _, _, d, d', θ, hθ, hc, hΓ, hΔ, sΓ, sΔ, _, .all T φ =>
-      .all T (WFF.subst (VarSymb.shiftSlot ι d d') (θ.under d d' T hΔ.root)
-        (Subst.ok_under hθ T hΔ.root) (Subst.coh_under hθ hc hΓ T hΔ.root)
+      .all T (WFF.subst (VarSymb.shiftSlot ι d d') (θ.under d d' T hΔ.rf)
+        (Subst.ok_under hθ T hΔ.rf) (Subst.coh_under hθ hc hΓ T hΔ.rf)
         (hΓ.insert T) (hΔ.insert T) (_sΓ := ⟨fun hU => (sΓ.slots hU).insert _ T⟩)
         (_sΔ := ⟨fun hU => (sΔ.slots hU).insert _ T⟩) φ)
   | ι, _, _, d, d', θ, hθ, hc, hΓ, hΔ, sΓ, sΔ, _, .ex T φ =>
-      .ex T (WFF.subst (VarSymb.shiftSlot ι d d') (θ.under d d' T hΔ.root)
-        (Subst.ok_under hθ T hΔ.root) (Subst.coh_under hθ hc hΓ T hΔ.root)
+      .ex T (WFF.subst (VarSymb.shiftSlot ι d d') (θ.under d d' T hΔ.rf)
+        (Subst.ok_under hθ T hΔ.rf) (Subst.coh_under hθ hc hΓ T hΔ.rf)
         (hΓ.insert T) (hΔ.insert T) (_sΓ := ⟨fun hU => (sΓ.slots hU).insert _ T⟩)
         (_sΔ := ⟨fun hU => (sΔ.slots hU).insert _ T⟩) φ)
   | ι, _, _, _, _, θ, hθ, hc, hΓ, hΔ, sΓ, sΔ, fΔ, .box φ =>
@@ -77,9 +77,9 @@ def WFF.subst {σ : Signature} : (ι : VarSymb → VarSymb) → {Γ Δ : Ctx} �
       .back hB L (Term.subst ι θ hθ hc s) (Term.subst ι θ hθ hc t)
   | ι, _, _, d, d', θ, hθ, hc, hΓ, hΔ, sΓ, sΔ, _, .retS hB S t Φ =>
       .retS hB S (Term.subst ι θ hθ hc t)
-        (WFF.subst (VarSymb.shiftSlot ι d d') (θ.box.under d d' _ hΔ.boxIn.root)
-          (Subst.ok_under (Subst.ok_box hθ) _ hΔ.boxIn.root)
-          (Subst.coh_under (Subst.ok_box hθ) (Subst.coh_box hθ hc) hΓ.boxIn _ hΔ.boxIn.root)
+        (WFF.subst (VarSymb.shiftSlot ι d d') (θ.box.under d d' _ hΔ.boxIn.rf)
+          (Subst.ok_under (Subst.ok_box hθ) _ hΔ.boxIn.rf)
+          (Subst.coh_under (Subst.ok_box hθ) (Subst.coh_box hθ hc) hΓ.boxIn _ hΔ.boxIn.rf)
           (hΓ.boxIn.insert _) (hΔ.boxIn.insert _)
           (_sΓ := ⟨fun hU => (Ctx.HomeSlots.boxIn hΓ (sΓ.slots hU)).insert _ _⟩)
           (_sΔ := ⟨fun hU => (Ctx.HomeSlots.boxIn hΔ (sΔ.slots hU)).insert _ _⟩) Φ)
@@ -87,18 +87,18 @@ def WFF.subst {σ : Signature} : (ι : VarSymb → VarSymb) → {Γ Δ : Ctx} �
       have hw : (θ.at y).idxAlong [] = ι y := hy.elim fun _ hY => hc y _ hY [] (by up_free)
       .retxS hB (ι y) (hy.elim fun _ hY => SubE.ref_witness (Subst.okRef_at hθ hY) hw) S
         (Term.subst ι θ hθ hc t)
-        (WFF.subst (VarSymb.shiftSlot ι d d') ((θ.dia y (ι y)).under d d' _ (hΔ.diaIn (ι y)).root)
-          (Subst.ok_under (Subst.ok_dia hθ hy hw) _ (hΔ.diaIn (ι y)).root)
+        (WFF.subst (VarSymb.shiftSlot ι d d') ((θ.dia y (ι y)).under d d' _ (hΔ.diaIn (ι y)).rf)
+          (Subst.ok_under (Subst.ok_dia hθ hy hw) _ (hΔ.diaIn (ι y)).rf)
           (Subst.coh_under (Subst.ok_dia hθ hy hw) (Subst.coh_dia hθ hc hy) (hΓ.diaIn y) _
-            (hΔ.diaIn (ι y)).root)
+            (hΔ.diaIn (ι y)).rf)
           ((hΓ.diaIn y).insert _) ((hΔ.diaIn (ι y)).insert _)
           (_sΓ := ⟨fun hU => (Ctx.HomeSlots.diaIn hΓ (sΓ.slots hU) y).insert _ _⟩)
           (_sΔ := ⟨fun hU => (Ctx.HomeSlots.diaIn hΔ (sΔ.slots hU) (ι y)).insert _ _⟩) Φ)
   | ι, _, _, d, d', θ, hθ, hc, hΓ, hΔ, sΓ, sΔ, _, .link hV hF t Φ =>
       .link hV hF (Term.subst ι θ hθ hc t)
-        (WFF.subst (VarSymb.shiftSlot ι d d') (θ.box.under d d' _ hΔ.boxIn.root)
-          (Subst.ok_under (Subst.ok_box hθ) _ hΔ.boxIn.root)
-          (Subst.coh_under (Subst.ok_box hθ) (Subst.coh_box hθ hc) hΓ.boxIn _ hΔ.boxIn.root)
+        (WFF.subst (VarSymb.shiftSlot ι d d') (θ.box.under d d' _ hΔ.boxIn.rf)
+          (Subst.ok_under (Subst.ok_box hθ) _ hΔ.boxIn.rf)
+          (Subst.coh_under (Subst.ok_box hθ) (Subst.coh_box hθ hc) hΓ.boxIn _ hΔ.boxIn.rf)
           (hΓ.boxIn.insert _) (hΔ.boxIn.insert _)
           (_sΓ := ⟨fun hU => (Ctx.HomeSlots.boxIn hΓ (sΓ.slots hU)).insert _ _⟩)
           (_sΔ := ⟨fun hU => (Ctx.HomeSlots.boxIn hΔ (sΔ.slots hU)).insert _ _⟩) Φ)
@@ -106,10 +106,10 @@ def WFF.subst {σ : Signature} : (ι : VarSymb → VarSymb) → {Γ Δ : Ctx} �
       have hw : (θ.at y).idxAlong [] = ι y := hy.elim fun _ hY => hc y _ hY [] (by up_free)
       .linkx hV hF (ι y) (hy.elim fun _ hY => SubE.ref_witness (Subst.okRef_at hθ hY) hw)
         (Term.subst ι θ hθ hc t)
-        (WFF.subst (VarSymb.shiftSlot ι d d') ((θ.dia y (ι y)).under d d' _ (hΔ.diaIn (ι y)).root)
-          (Subst.ok_under (Subst.ok_dia hθ hy hw) _ (hΔ.diaIn (ι y)).root)
+        (WFF.subst (VarSymb.shiftSlot ι d d') ((θ.dia y (ι y)).under d d' _ (hΔ.diaIn (ι y)).rf)
+          (Subst.ok_under (Subst.ok_dia hθ hy hw) _ (hΔ.diaIn (ι y)).rf)
           (Subst.coh_under (Subst.ok_dia hθ hy hw) (Subst.coh_dia hθ hc hy) (hΓ.diaIn y) _
-            (hΔ.diaIn (ι y)).root)
+            (hΔ.diaIn (ι y)).rf)
           ((hΓ.diaIn y).insert _) ((hΔ.diaIn (ι y)).insert _)
           (_sΓ := ⟨fun hU => (Ctx.HomeSlots.diaIn hΓ (sΓ.slots hU) y).insert _ _⟩)
           (_sΔ := ⟨fun hU => (Ctx.HomeSlots.diaIn hΔ (sΔ.slots hU) (ι y)).insert _ _⟩) Φ)
@@ -207,7 +207,7 @@ instance noOptVal_dia (θ : Subst σ Δ) (x ιx : VarSymb) : (θ.dia x ιx).NoOp
   ⟨fun _ => WitE.noOpt_mono _ (SubE.toWit_noOpt _)⟩
 
 instance noOptVal_under (θ : Subst σ Δ) [hθ : θ.NoOptVal] (d d' : ℕ) (T : VarType)
-    (h : Δ (.root (.bnd d')) = none) : (θ.under d d' T h).NoOptVal :=
+    (h : Δ.RootFresh (.bnd d')) : (θ.under d d' T h).NoOptVal :=
   ⟨fun y => WitE.noOpt_mono _ (hθ.noOpt y)⟩
 
 instance noOptVal_optIn (θ : Subst σ Δ) [hθ : θ.NoOptVal] (y z : VarSymb) :
@@ -249,7 +249,7 @@ def singleIdx (r : Root) (e : SubE σ Δ) : VarSymb → VarSymb :=
 
 theorem ok_single {Γ : Ctx} {r : Root} {T : VarType} {e : SubE σ Δ} (hle : Γ.Le Δ)
     (he : e.OkRef T) : Ok (Γ.insert r T) (single r e) := by
-  refine ⟨fun v U hlp hv => ?_, fun _ y X hy => hle.wit y X hy⟩
+  refine ⟨fun v U hlp hv => ?_, fun _ y X hy => hle.wit y X (Ctx.insert_wit_some hy)⟩
   by_cases hvr : v = .root r
   · subst hvr
     have hTU : T = U := by simpa [Ctx.insert] using hv
@@ -424,7 +424,7 @@ theorem coh_single {Γ : Ctx} {r : Root} {T : VarType} {e : SubE σ Δ} (hr : Γ
   rotate_left
   · intro _ y X hy p _ _
     have hrt : y.rt ≠ r := fun he' => by
-      change Γ.wit y = some X at hy
+      replace hy := Ctx.insert_wit_some hy
       rw [hr.wit y he'] at hy; cases hy
     change y.ext p = if (y.ext p).rt = r then _ else y.ext p
     rw [VarSymb.ext_rt, if_neg hrt]
@@ -437,7 +437,7 @@ theorem coh_single {Γ : Ctx} {r : Root} {T : VarType} {e : SubE σ Δ} (hr : Γ
   · intro _ y X z hy hyd hz _
     have hz' : y = z := hz
     subst hz'
-    change Γ.wit y = some X at hy
+    replace hy := Ctx.insert_wit_some hy
     replace hyd := Ctx.insert_ne_some hyd (fun he => by cases he)
     exact ⟨X, hle.wit y X hy, hle.ty _ _ hyd⟩
   intro v U hlp hv p _
@@ -520,7 +520,7 @@ def WFF.renameRoot {σ : Signature} {Γ Δ : Ctx} {d d' : ℕ} (r : Root) {T : V
 def WFF.bindFree {σ : Signature} {Γ : Ctx} {d : ℕ} (u : ℕ) (hu : Γ.RootFresh (.free u))
     (hs : Γ.SlotsFrom d) (T : VarType) (φ : WFF σ (Γ.insert (.free u) T) d) :
     WFF σ (Γ.insert (.bnd d) T) (d + 1) :=
-  WFF.renameRoot (.free u) hu (Ctx.le_insert hs.root T) (.root (.bnd d))
+  WFF.renameRoot (.free u) hu (Ctx.le_insert hs.rf T) (.root (.bnd d))
     (Ctx.ref_insert_root Γ _ T) (hs.insertFree u T) (hs.insert T) φ
 
 /-- ⭐Pair elimination: the components `u₁`, `u₂` become `z.fst`, `z.snd`. -/
@@ -534,7 +534,7 @@ def WFF.bindPair {σ : Signature} {Γ : Ctx} {d : ℕ} (u₁ u₂ z : ℕ) (hu :
   -- `u₂ ↦ z.snd`, over `Γ, u₁ : A`
   have φ₁ : WFF σ ((Γ.insert (.free u₁) A).insert (.free z) (.VTypeProd A B)) d :=
     WFF.renameRoot (.free u₂) (hu₂.insert_ne hne₁₂ A)
-      (Ctx.le_insert (hzf.insert_ne hne_z₁.symm A).root _) (.step (.root (.free z)) .snd)
+      (Ctx.le_insert (hzf.insert_ne hne_z₁.symm A).rf _) (.step (.root (.free z)) .snd)
       (Ctx.ref_insert_snd _ _ A B) ((hs.insertFree u₁ A).insertFree u₂ B)
       ((hs.insertFree u₁ A).insertFree z _) φ
   -- reorder, then `u₁ ↦ z.fst`, over `Γ, z : A × B`

@@ -201,7 +201,7 @@ abbrev eigenS (φ : WFF σ (Γ.insert (.free u) T) 0) : WFF σ Γ 0 :=
     Ctx.NoSlots.slots Ctx.NoSlots.slots φ
 
 /-- `u ↦ t` undoes weakening by `u`. -/
-theorem eigenS_weaken (δ : WFF σ Γ 0) : eigenS hu t (WFF.weaken hu.root T δ) = δ := by
+theorem eigenS_weaken (δ : WFF σ Γ 0) : eigenS hu t (WFF.weaken hu.rf T δ) = δ := by
   have hs : Γ.SlotsFrom 0 := Ctx.NoSlots.slots
   unfold eigenS WFF.weaken
   rw [WFF.subst_mono _ _ _ _ hs]
@@ -217,7 +217,7 @@ theorem eigenS_body (φ : WFF σ (Γ.insert (.free u) T) 0) :
   rw [WFF.mono_refl] at e
   exact e.symm
 
-theorem eigenS_comp_weaken : eigenS hu t ∘ WFF.weaken hu.root T = id :=
+theorem eigenS_comp_weaken : eigenS hu t ∘ WFF.weaken hu.rf T = id :=
   funext fun δ => eigenS_weaken hu t δ
 
 end Eigen
@@ -228,8 +228,8 @@ namespace GK
 theorem instEigenR {n : ℕ} {Γ : Ctx} [Γ.Presented] {u : ℕ} (hu : Γ.RootFresh (.free u))
     {T : VarType} {a : Ann T} (t : Term σ Γ T a) {Δ Θ : List (WFF σ Γ 0)}
     {φ : WFF σ (Γ.insert (.free u) T) 0}
-    (p : GK σ n (Γ.insert (.free u) T) (Δ.map (WFF.weaken hu.root T))
-      (φ :: Θ.map (WFF.weaken hu.root T))) :
+    (p : GK σ n (Γ.insert (.free u) T) (Δ.map (WFF.weaken hu.rf T))
+      (φ :: Θ.map (WFF.weaken hu.rf T))) :
     GK σ n Γ Δ (WFF.instantiate Ctx.NoSlots.slots t (WFF.bindFree u hu Ctx.NoSlots.slots T φ) :: Θ)
     := by
   have q := p.subst (Subst.single (.free u) (.tm t)) (Subst.ok_single (Ctx.Le.refl Γ) rfl)
@@ -244,8 +244,8 @@ theorem instEigenR {n : ℕ} {Γ : Ctx} [Γ.Presented] {u : ℕ} (hu : Γ.RootFr
 theorem instEigenL {n : ℕ} {Γ : Ctx} [Γ.Presented] {u : ℕ} (hu : Γ.RootFresh (.free u))
     {T : VarType} {a : Ann T} (t : Term σ Γ T a) {Δ Θ : List (WFF σ Γ 0)}
     {φ : WFF σ (Γ.insert (.free u) T) 0}
-    (p : GK σ n (Γ.insert (.free u) T) (φ :: Δ.map (WFF.weaken hu.root T))
-      (Θ.map (WFF.weaken hu.root T))) :
+    (p : GK σ n (Γ.insert (.free u) T) (φ :: Δ.map (WFF.weaken hu.rf T))
+      (Θ.map (WFF.weaken hu.rf T))) :
     GK σ n Γ (WFF.instantiate Ctx.NoSlots.slots t (WFF.bindFree u hu Ctx.NoSlots.slots T φ) :: Δ) Θ
     := by
   have q := p.subst (Subst.single (.free u) (.tm t)) (Subst.ok_single (Ctx.Le.refl Γ) rfl)
@@ -259,9 +259,9 @@ theorem instEigenL {n : ℕ} {Γ : Ctx} [Γ.Presented] {u : ℕ} (hu : Γ.RootFr
 /-- Weakening by an eigenvariable's declaration. -/
 theorem weakenCtx {n : ℕ} {Γ : Ctx} [Γ.Presented] {u : ℕ} (hu : Γ.RootFresh (.free u))
     (T : VarType) {Δ Θ : List (WFF σ Γ 0)} (p : GK σ n Γ Δ Θ) :
-    GK σ n (Γ.insert (.free u) T) (Δ.map (WFF.weaken hu.root T)) (Θ.map (WFF.weaken hu.root T)) :=
+    GK σ n (Γ.insert (.free u) T) (Δ.map (WFF.weaken hu.rf T)) (Θ.map (WFF.weaken hu.rf T)) :=
   haveI := Ctx.Presented.insertFree inferInstance u hu T
-  p.monoCtx (Ctx.le_insert hu.root T)
+  p.monoCtx (Ctx.le_insert hu.rf T)
 
 /-- Two derivations at a common height. -/
 theorem both {k₁ k₂ : ℕ} {Γ₁ Γ₂ : Ctx} {Δ₁ Θ₁ : List (WFF σ Γ₁ 0)} {Δ₂ Θ₂ : List (WFF σ Γ₂ 0)}
@@ -408,8 +408,8 @@ inductive LeftPrin (σ : Signature) {Γ : Ctx} :
       m' < m →
       GK σ m' (Γ.insert (.free u) T)
         (φ :: (WFF.ex T (WFF.bindFree u hu Ctx.NoSlots.slots T φ) :: Δ).map
-          (WFF.weaken hu.root T))
-        (Θ.map (WFF.weaken hu.root T)) →
+          (WFF.weaken hu.rf T))
+        (Θ.map (WFF.weaken hu.rf T)) →
       LeftPrin σ (.ex T (WFF.bindFree u hu Ctx.NoSlots.slots T φ)) m Δ Θ
   | box [Γ.NoSlots] {φ : WFF σ Γ.boxIn 0} (φ' : WFF σ Γ.boxIn 0) (Δ₂ : List (WFF σ Γ.boxIn 0))
       (L₂ : List (WFF σ Γ 0)) {m m' : ℕ} {Δ Θ : List (WFF σ Γ 0)} :
@@ -534,8 +534,8 @@ theorem permRight {w s : ℕ} (ih : CutIH σ w s) {Γ : Ctx} [Γ.Presented] (A :
         exact .inl ⟨_, .allL T t h e⟩
   | @allR _ _ _ _ _ u T hu φ h r =>
       haveI := Ctx.Presented.insertFree inferInstance u hu T
-      obtain ⟨k, e⟩ := ih (WFF.weaken hu.root T A) (Δ := Δ.map (WFF.weaken hu.root T))
-        (Θ := φ :: Θ.map (WFF.weaken hu.root T))
+      obtain ⟨k, e⟩ := ih (WFF.weaken hu.rf T A) (Δ := Δ.map (WFF.weaken hu.rf T))
+        (Θ := φ :: Θ.map (WFF.weaken hu.rf T))
         (.inr ⟨(WFF.weight_mono _ A).trans hw, by omega⟩)
         ((weakenCtx hu T d₁).weaken (fun _ h => h) (by lsub)) r
       exact .inl ⟨_, .allR u T hu h e⟩
@@ -543,8 +543,8 @@ theorem permRight {w s : ℕ} (ih : CutIH σ w s) {Γ : Ctx} [Γ.Presented] (A :
       rcases List.mem_cons.mp h with he | h
       · subst he; exact .inr (.ex u T hu (Nat.lt_succ_self _) r)
       · haveI := Ctx.Presented.insertFree inferInstance u hu T
-        obtain ⟨k, e⟩ := ih (WFF.weaken hu.root T A)
-          (Δ := φ :: Δ.map (WFF.weaken hu.root T)) (Θ := Θ.map (WFF.weaken hu.root T))
+        obtain ⟨k, e⟩ := ih (WFF.weaken hu.rf T A)
+          (Δ := φ :: Δ.map (WFF.weaken hu.rf T)) (Θ := Θ.map (WFF.weaken hu.rf T))
           (.inr ⟨(WFF.weight_mono _ A).trans hw, by omega⟩)
           ((weakenCtx hu T d₁).weaken (by lsub) (fun _ h => h)) (r.weaken (by lsub) (fun _ h => h))
         exact .inl ⟨_, .exL u T hu h e⟩
@@ -1326,15 +1326,15 @@ theorem cut_step [ModalSys.TOpt] {w s : ℕ} (ih : CutIH σ w s) {Γ : Ctx} [Γ.
             exact ih _ (Δ := Δ) (Θ := Θ)
               (.inl (by rw [WFF.weight_instantiate, ← hw]; simp only [WFF.weight]; omega)) e₂ e₁
       · haveI := Ctx.Presented.insertFree inferInstance u hu T
-        obtain ⟨k, e⟩ := ih (WFF.weaken hu.root T A) (Δ := Δ.map (WFF.weaken hu.root T))
-          (Θ := φ :: Θ.map (WFF.weaken hu.root T))
+        obtain ⟨k, e⟩ := ih (WFF.weaken hu.rf T A) (Δ := Δ.map (WFF.weaken hu.rf T))
+          (Θ := φ :: Θ.map (WFF.weaken hu.rf T))
           (.inr ⟨(WFF.weight_mono _ A).trans hw, by omega⟩)
           (p.weaken (fun _ h => h) (by lsub)) ((weakenCtx hu T d₂).weaken (by lsub) (by lsub))
         exact ⟨_, .allR u T hu h e⟩
   | @exL _ _ _ _ _ u T hu φ h p =>
       haveI := Ctx.Presented.insertFree inferInstance u hu T
-      obtain ⟨k, e⟩ := ih (WFF.weaken hu.root T A) (Δ := φ :: Δ.map (WFF.weaken hu.root T))
-        (Θ := Θ.map (WFF.weaken hu.root T))
+      obtain ⟨k, e⟩ := ih (WFF.weaken hu.rf T A) (Δ := φ :: Δ.map (WFF.weaken hu.rf T))
+        (Θ := Θ.map (WFF.weaken hu.rf T))
         (.inr ⟨(WFF.weight_mono _ A).trans hw, by omega⟩)
         (p.weaken (fun _ h => h) (by lsub)) ((weakenCtx hu T d₂).weaken (by lsub) (fun _ h => h))
       exact ⟨_, .exL u T hu h e⟩

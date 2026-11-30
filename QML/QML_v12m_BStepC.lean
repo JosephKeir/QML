@@ -202,15 +202,15 @@ theorem retExtS_consistent {Γ : Ctx} [Γ.Presented] {M : Set (WFF σ Γ 0)}
     (Φ : WFF σ ((O.view.insert (.bnd 0) S.ty).insert (.bnd 1) (.VTypeBox B)) 2)
     (hex : Theory.Derives M (O.retS hS S t (WFF.ex (.VTypeBox B) Φ))) {u : ℕ}
     (hu : Γ.RootFresh (.free u)) :
-    Theory.Consistent (WFF.mono (Ctx.le_insert hu.root B) '' M ∪
-      {(O.mono (Ctx.le_insert hu.root B)).retS hS (S.ext B)
-        (S.extTm (Term.weaken hu.root B t)
+    Theory.Consistent (WFF.mono (Ctx.le_insert hu.rf B) '' M ∪
+      {(O.mono (Ctx.le_insert hu.rf B)).retS hS (S.ext B)
+        (S.extTm (Term.weaken hu.rf B t)
           (Term.eta (.root (.free u)) B (Ctx.ref_insert_root Γ (.free u) B))).2
-        (WFF.mono ((O.le_view_mono (Ctx.le_insert hu.root B)).insert (.bnd 0) _)
+        (WFF.mono ((O.le_view_mono (Ctx.le_insert hu.rf B)).insert (.bnd 0) _)
           (WFF.bodySplit (S.extL O.view B).2 (S.extR O.view B).2 Φ))}) := by
   rintro ⟨Δ, hΔ, p⟩
   obtain ⟨Δ₀, h₀, h₁⟩ := exists_hyps_cons_map (P := fun x => x ∈ M)
-    (fun x => WFF.mono (Ctx.le_insert hu.root B) x) _ Δ
+    (fun x => WFF.mono (Ctx.le_insert hu.rf B) x) _ Δ
     (fun δ hδ => by
       rcases hΔ δ hδ with ⟨x, hx, rfl⟩ | h
       · exact Or.inr ⟨x, hx, rfl⟩
@@ -236,15 +236,15 @@ theorem compS_consistent {Γ : Ctx} [Γ.Presented] {M : Set (WFF σ Γ 0)}
     (Φ : WFF σ (O.view.insert (.bnd 0) (S.withNec (.boxC A cs h)).ty) 1)
     (hex : Theory.Derives M (O.retS hS (S.withNec (.boxC A cs h)) t Φ)) {u : ℕ}
     (hu : Γ.RootFresh (.free u)) :
-    Theory.Consistent (WFF.mono (Ctx.le_insert hu.root ((A.compAt p).getD .VTypeOne)) '' M ∪
-      {(O.mono (Ctx.le_insert hu.root _)).retS hS (S.withNec (.boxC A (p :: cs) h'))
-        (RShape.compTm A cs h p h' S (Term.weaken hu.root _ t)
+    Theory.Consistent (WFF.mono (Ctx.le_insert hu.rf ((A.compAt p).getD .VTypeOne)) '' M ∪
+      {(O.mono (Ctx.le_insert hu.rf _)).retS hS (S.withNec (.boxC A (p :: cs) h'))
+        (RShape.compTm A cs h p h' S (Term.weaken hu.rf _ t)
           (Term.eta (.root (.free u)) _ (Ctx.ref_insert_root Γ (.free u) _))).2
-        (WFF.mono ((O.le_view_mono (Ctx.le_insert hu.root _)).insert (.bnd 0) _)
+        (WFF.mono ((O.le_view_mono (Ctx.le_insert hu.rf _)).insert (.bnd 0) _)
           (WFF.bodyRepl (RShape.compL O.view A cs h p h' S).2 Φ))}) := by
   rintro ⟨Δ, hΔ, p'⟩
   obtain ⟨Δ₀, h₀, h₁⟩ := exists_hyps_cons_map (P := fun x => x ∈ M)
-    (fun x => WFF.mono (Ctx.le_insert hu.root ((A.compAt p).getD .VTypeOne)) x) _ Δ
+    (fun x => WFF.mono (Ctx.le_insert hu.rf ((A.compAt p).getD .VTypeOne)) x) _ Δ
     (fun δ hδ => by
       rcases hΔ δ hδ with ⟨x, hx, rfl⟩ | h
       · exact Or.inr ⟨x, hx, rfl⟩
@@ -420,7 +420,7 @@ def midTermB (hs : cls <:+ lv) (B : VarType) :
     Σ a, Term σ ((ctxOf lv).insert (.bnd 0) (.VTypeBox B)) (.VTypeBox (.VTypeProd (bcT cls) B))
       a :=
   ⟨_, .boxtm (.pair
-    (Term.mono ((Ctx.le_insert (Ctx.NoSlots.slots (Γ := ctxOf lv)).root _).boxIn)
+    (Term.mono ((Ctx.le_insert (Ctx.NoSlots.slots (Γ := ctxOf lv)).rf _).boxIn)
       (Term.mono (ctxOf_le_of_suffix hs).boxIn (tupT cls).2))
     (Term.eta (VarSymb.root (.bnd 0)).inner B
       (Ctx.ref_inner (Ctx.ref_insert_root _ (.bnd 0) _))))⟩
@@ -428,7 +428,7 @@ def midTermB (hs : cls <:+ lv) (B : VarType) :
 /-- The middle substitution for a new slot of type `□B`. -/
 abbrev midSB (hs : cls <:+ lv) (B : VarType) (imgt : ℕ → ℕ) :
     Subst σ ((ctxOf lv).insert (.bnd 0) (.VTypeBox B)) :=
-  ((arrowS σ (ctxOf lv) imgt).mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := ctxOf lv)).root _)).set
+  ((arrowS σ (ctxOf lv) imgt).mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := ctxOf lv)).rf _)).set
     (.bnd 0) (.tm (midTermB hs B).2)
 
 theorem ok_midSB (hs : cls <:+ lv) {imgt : ℕ → ℕ} (himgt : ImgOk clt (ctxOf lv) imgt) :
@@ -457,7 +457,7 @@ theorem liftBody_ex_pairUp_memB {M : Set (WFF σ (ctxOf lv) 0)} (hM : Theory.IsM
   refine Proof.ex_intro _ (Term.boxtm w) (Proof.conv ?_ (Proof.lookup List.mem_cons_self))
   refine Eq.symm ?_
   unfold WFF.instantiate WFF.substRoot WFF.pairUp
-  have hfr : (ctxOf lv) (.root (.bnd 0)) = none := (Ctx.NoSlots.slots (Γ := ctxOf lv)).root
+  have hfr : (ctxOf lv).RootFresh (.bnd 0) := (Ctx.NoSlots.slots (Γ := ctxOf lv)).rf
   have simA : Subst.Sim ((ctxOf clt).boxIn.insert (.bnd 0) (.VTypeBox (.VTypeProd (bcT cls) B)))
       (midSB (σ := σ) hs B imgt)
       (((Subst.idS σ (((ctxOf clt).boxIn.insert (.bnd 0) (.VTypeBox (bcT cls))).insert
@@ -497,7 +497,7 @@ theorem liftBody_ex_pairUp_memB {M : Set (WFF σ (ctxOf lv) 0)} (hM : Theory.IsM
     · obtain ⟨u, rfl, hu⟩ := body_itemT hv hvr
       dsimp only [Subst.comp]
       rw [show midSB (σ := σ) hs B imgt (.step u .box) =
-        SubE.mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := ctxOf lv)).root _)
+        SubE.mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := ctxOf lv)).rf _)
           (arrowS σ (ctxOf lv) imgt (.step u .box)) from Subst.set_ne _ _ hvr,
         Subst.set_ne _ _ hvr]
       dsimp only [Subst.idS, SubE.comp]
@@ -545,7 +545,7 @@ theorem liftBody_ex_pairUp_memB {M : Set (WFF σ (ctxOf lv) 0)} (hM : Theory.IsM
     obtain ⟨r, hr, _, _⟩ := ref_rt hu
     dsimp only [Subst.comp]
     rw [show midSB (σ := σ) hs B imgt (.step u .box) =
-      SubE.mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := ctxOf lv)).root _)
+      SubE.mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := ctxOf lv)).rf _)
         (arrowS σ (ctxOf lv) imgt (.step u .box)) from Subst.set_ne _ _ hvr,
       Subst.set_ne _ _ hvr]
     change SubE.Sim U (.ren (itemImg imgt u)) ((Subst.single _ _).at (itemImg imgt u))
@@ -751,7 +751,7 @@ theorem stepQ_sub (cl : List VarType) (A : VarType) :
 def stepV₁ : Σ c, Term σ (ctxOf (A.bcB false :: lt))
     ((RShape.nec (tupShape ModalSys.T rfl cl)).ext (A.bcB false)).flat c :=
   (RShape.nec (tupShape ModalSys.T rfl cl)).extTm
-    (Term.weaken (ctxOf_fresh (l := lt) le_rfl).root (A.bcB false)
+    (Term.weaken (ctxOf_fresh (l := lt) le_rfl).rf (A.bcB false)
       (tupCompsImg cl img himg _ (VarType.compOk_compsAllB _ rfl _)).2)
     (Term.eta (.root (.free lt.length)) (A.bcB false) (ctxOf_ref_new _ _))
 
@@ -863,7 +863,7 @@ theorem compsS_consistent_leg [ModalSys.NoOpt]
 /-- A fresh root's value, substituted into a body over older roots' `□` view, renames every
     variable of the body to itself. -/
 theorem single_box_under_ren {l lt : List VarType} {Δ : Ctx} (hl : l.length ≤ lt.length)
-    {e : SubE σ Δ} {T : VarType} (h : Δ.boxIn (.root (.bnd 0)) = none) :
+    {e : SubE σ Δ} {T : VarType} (h : Δ.boxIn.RootFresh (.bnd 0)) :
     ∀ (v : VarSymb) (U : VarType), ((ctxOf l).boxIn.insert (.bnd 0) T).ref v = some U →
       (((Subst.single (.free lt.length) e).box).under 0 0 T h).at v = .ren v
   | .root r, U, hv => by
@@ -871,9 +871,8 @@ theorem single_box_under_ren {l lt : List VarType} {Δ : Ctx} (hl : l.length ≤
       · subst hr
         exact Subst.under_at_slot _ 0 0 T h
       · exfalso
-        change (if VarSymb.root r = .root (.bnd 0) then _ else (ctxOf l).boxIn (.root r)) = _
-          at hv
-        rw [if_neg (fun he => hr (by cases he; rfl))] at hv
+        change ((ctxOf l).boxIn.insert (.bnd 0) T) (.root r) = _ at hv
+        rw [Ctx.insert_ne_rt (v := .root r) hr] at hv
         cases hv
   | .step w s, U, hv => by
       by_cases hs : s.isStruct = true
@@ -911,7 +910,7 @@ theorem single_box_under_ren {l lt : List VarType} {Δ : Ctx} (hl : l.length ≤
 /-- A fresh root's value, substituted into a body over older roots' `◇_y` view, renames every
     variable of the body to itself. -/
 theorem single_dia_under_ren {l lt : List VarType} (hl : l.length ≤ lt.length) {Δ : Ctx}
-    {e : SubE σ Δ} {T : VarType} {y : VarSymb} (h : (Δ.diaIn y) (.root (.bnd 0)) = none) :
+    {e : SubE σ Δ} {T : VarType} {y : VarSymb} (h : (Δ.diaIn y).RootFresh (.bnd 0)) :
     ∀ (v : VarSymb) (U : VarType), (((ctxOf l).diaIn y).insert (.bnd 0) T).ref v = some U →
       (((Subst.single (.free lt.length) e).dia y y).under 0 0 T h).at v = .ren v
   | .root r, U, hv => by
@@ -919,9 +918,8 @@ theorem single_dia_under_ren {l lt : List VarType} (hl : l.length ≤ lt.length)
       · subst hr
         exact Subst.under_at_slot _ 0 0 T h
       · exfalso
-        change (if VarSymb.root r = .root (.bnd 0) then _ else (ctxOf l).diaIn y (.root r)) = _
-          at hv
-        rw [if_neg (fun he => hr (by cases he; rfl))] at hv
+        change (((ctxOf l).diaIn y).insert (.bnd 0) T) (.root r) = _ at hv
+        rw [Ctx.insert_ne_rt (v := .root r) hr] at hv
         cases hv
   | .step w s, U, hv => by
       by_cases hs : s.isStruct = true
@@ -2098,7 +2096,7 @@ theorem stepV₅_eq :
       (compsFst ((bcT (A :: cl)).compsAllB ModalSys.T) ++ [.fst]) =
       some ⟨_, _, Term.mono (legQ_le (l := A.bcB false :: lt)
         (VarType.VTypeProd (bcT cl) (A.bcB false)) (stepQ A))
-        (Term.weaken (ctxOf_fresh (l := lt) le_rfl).root (A.bcB false)
+        (Term.weaken (ctxOf_fresh (l := lt) le_rfl).rf (A.bcB false)
           (tupImgT cl img himg).2)⟩ := by
     refine (getP_holeRead _ _ _).trans ?_
     refine (tupCG_read_main (σ := σ) (bcT cl) A ModalSys.T rfl _).trans ?_
@@ -2159,7 +2157,7 @@ theorem stepV₅_eq :
           (compsIdx ((bcT (A :: cl)).compsAllB ModalSys.T) (.fst :: q)) =
           some ⟨_, _, Term.mono (legQ_le (l := A.bcB false :: lt)
             (VarType.VTypeProd (bcT cl) (A.bcB false)) (stepQ A))
-            (Term.weaken (ctxOf_fresh (l := lt) le_rfl).root (A.bcB false)
+            (Term.weaken (ctxOf_fresh (l := lt) le_rfl).rf (A.bcB false)
               (Term.subst (arrowIdx img) (arrowS σ (ctxOf lt) img) (ok_arrowS himg)
                 (coh_arrowS himg) (compVal (tupT cl).2 q hc).2))⟩ := by
         refine (getP_holeRead _ _ _).trans ?_
@@ -2258,13 +2256,13 @@ theorem subst_single_retS {lt bigl : List VarType} (hle : (ctxOf lt).Le (ctxOf b
           (P : ∃ Y, (ctxOf bigl).ref z = some (.VTypeDia Y))
           (hΔz : ((ctxOf bigl).diaIn z).SlotsFrom 0)
           (p : Subst.Ok (((ctxOf (B :: lt)).diaIn y).insert (.bnd 0) S.ty)
-            (((Subst.single (.free lt.length) e).dia y z).under 0 0 _ hΔz.root))
+            (((Subst.single (.free lt.length) e).dia y z).under 0 0 _ hΔz.rf))
           (q : Subst.Coh (VarSymb.shiftSlot (Subst.singleIdx (.free lt.length) e) 0 0)
             (((ctxOf (B :: lt)).diaIn y).insert (.bnd 0) S.ty)
-            (((Subst.single (.free lt.length) e).dia y z).under 0 0 _ hΔz.root)),
+            (((Subst.single (.free lt.length) e).dia y z).under 0 0 _ hΔz.rf)),
           WFF.retxS hS z P S (Term.subst _ _ hθ hc t)
               (WFF.subst (VarSymb.shiftSlot (Subst.singleIdx (.free lt.length) e) 0 0)
-                (((Subst.single (.free lt.length) e).dia y z).under 0 0 _ hΔz.root) p q
+                (((Subst.single (.free lt.length) e).dia y z).under 0 0 _ hΔz.rf) p q
                 (((Ctx.NoSlots.slots (Γ := ctxOf (B :: lt))).diaIn y).insert _) (hΔz.insert _)
                 (WFF.mono ((hV.trans (OutLeg.le_view_mono (ctxOf_le_append [B] lt)
                   (.pos y hy))).insert (.bnd 0) _) Φ)) =
@@ -2580,10 +2578,10 @@ theorem liftBody_unitBodyC {lv cls clt : List VarType} (hs : cls <:+ lv) {imgt :
     exact .refl _
   · rw [WFF.subst_holeAt]
     refine (WFF.holeAt_packC2 _ _ _ (P' := Term.mono (((ctxOf_le_of_suffix hs).boxIn).trans
-      (Ctx.le_insert (Ctx.NoSlots.slots (Γ := (ctxOf lv).boxIn)).root _)) (tupT cls).2)
+      (Ctx.le_insert (Ctx.NoSlots.slots (Γ := (ctxOf lv).boxIn)).rf _)) (tupT cls).2)
       ((getP_subst _ _ _ _ _ (compsSlot_read_fst _ _ _ _)).trans (some_of_sig ?_)) Φ).trans ?_
     · refine (Term.subst_eta_tm _ _ _ _ _ _
-        (Term.mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := (ctxOf lv).boxIn)).root _)
+        (Term.mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := (ctxOf lv).boxIn)).rf _)
           (Term.mono (ctxOf_le_of_suffix hs).boxIn (tupT cls).2)) ?_).trans ?_
       · rw [Subst.at_under_ne _ _ _ (by rw [VarSymb.inner_rt]; exact fun h => by cases h),
           Subst.box_at_inner_boxtm _ (by

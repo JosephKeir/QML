@@ -112,10 +112,10 @@ theorem eq_of_ind (hM : M.IndInvariant) {Γ : Ctx} [Γ.NoSlots] (hfin : Γ.Tame)
   have hr : Γ.RootFresh (.bnd 0) := (Ctx.NoSlots.slots (Γ := Γ)).rootFresh (le_refl 0)
   let φ : WFF σ (Γ.insert (.bnd 0) A) 1 :=
     eqRec A (Term.eta (.root (.bnd 0)) A (Ctx.ref_insert_root Γ (.bnd 0) A))
-      (Term.mono (Ctx.le_insert hr.root A) t)
+      (Term.mono (Ctx.le_insert hr.rf A) t)
   have key : ∀ o : M.frame.Dom A w, M.sat (env.extend (.bnd 0) o) φ ↔ o = interp env t := by
     intro o
-    have hag : Env.Agree (Ctx.le_insert hr.root A) env (env.extend (.bnd 0) o) := by
+    have hag : Env.Agree (Ctx.le_insert hr.rf A) env (env.extend (.bnd 0) o) := by
       intro v U hv
       have hne : v ≠ .root (.bnd 0) := fun hvr => by rw [hvr, hr.root] at hv; cases hv
       simp only [Env.extend, dif_neg hne]
@@ -235,9 +235,9 @@ theorem sat_back_eta_extend (hS : ModalSys.BStrong = true) {Γ : Ctx} {w : M.fra
     (c : M.frame.Dom (.VTypeBox (.VTypeBox A)) w) {a : Ann A} (t : Term σ Γ A a) :
     M.sat (env.extend r c) (WFF.back hS .nec
         (Term.eta (.root r) _ (Ctx.ref_insert_root Γ r (.VTypeBox (.VTypeBox A))))
-        (Term.weaken hr.root _ t) : WFF σ (Γ.insert r (.VTypeBox (.VTypeBox A))) 0) ↔
+        (Term.weaken hr.rf _ t) : WFF σ (Γ.insert r (.VTypeBox (.VTypeBox A))) 0) ↔
       M.Backs .nec (A := A) c (interp env t) := by
-  have hag : Env.Agree (Ctx.le_insert hr.root (.VTypeBox (.VTypeBox A))) env (env.extend r c) := by
+  have hag : Env.Agree (Ctx.le_insert hr.rf (.VTypeBox (.VTypeBox A))) env (env.extend r c) := by
     intro v U hv
     have hne : v ≠ .root r := fun hvr => by rw [hvr, hr.root] at hv; cases hv
     simp only [Env.extend, dif_neg hne]
@@ -256,7 +256,7 @@ theorem sat_back_ex (hS : ModalSys.BStrong = true) {Γ : Ctx} {w : M.frame.W} (e
     M.sat env (WFF.ex (.VTypeBox (.VTypeBox A))
       (WFF.back hS .nec
         (Term.eta (.root (.bnd 0)) _ (Ctx.ref_insert_root Γ (.bnd 0) (.VTypeBox (.VTypeBox A))))
-        (Term.weaken hr.root _ t)) : WFF σ Γ 0) := by
+        (Term.weaken hr.rf _ t)) : WFF σ Γ 0) := by
   obtain ⟨c₀, hc⟩ := M.backRet_exists hS hne (interp env t)
   let c : M.frame.Dom (.VTypeBox (.VTypeBox A)) w := c₀
   exact ⟨c, (sat_back_eta_extend hS env (.bnd 0) hr c t).mpr hc⟩
@@ -697,7 +697,7 @@ theorem substEnv_hole {Γ : Ctx} {w : M.frame.W} (env : M.Env Γ w) {A : VarType
       (noProjLast_hole A) env = (Env.empty w).extend (.bnd 0) (interp env t) := by
   refine Env.ext' (fun v U hv => ?_) (fun _ _ hy => ?_)
   swap
-  · cases hy
+  · cases Ctx.insert_wit_some hy
   by_cases hvr : v = .root (.bnd 0)
   · subst hvr
     have hTU : A = U := by simpa [Ctx.insert] using hv
@@ -857,7 +857,7 @@ theorem sat_hereRead {Γ : Ctx} [Γ.NoSlots] (hT : ModalSys.T = true) (hnp : Γ.
       ((Env.collapseAgree_self hT env).extend
         ((Ctx.NoSlots.slots (Γ := Γ.boxIn)).rootFresh (le_refl 0)) (interp env t)) ψ
       fun hO => (Env.collapseOpt_self hT env (hop hT hO) Ctx.NoSlots.slots).extend
-        ((Ctx.NoSlots.slots (Γ := Γ.boxIn)).rootFresh (le_refl 0)) Ctx.NoSlots.slots.root
+        ((Ctx.NoSlots.slots (Γ := Γ.boxIn)).rootFresh (le_refl 0)) Ctx.NoSlots.slots.rf
         ((Ctx.NoSlots.slots (Γ := Γ)).insert A) _)
 
 end Model
@@ -1010,12 +1010,12 @@ theorem sat_ret_fresh (hS : ModalSys.BStrong = true) (O : OutLeg Γ) {A : VarTyp
     (o : M.frame.Dom A w) (i : O.Arr env) (e : M.frame.Dom (.VTypeBox A) (O.acc env i).1)
     (hΦ : M.sat ((O.push env i).extend (.bnd 0) e) Φ) (r : M.frame.R (O.acc env i).1 w)
     (hr : M.Ind (M.necEval (e : M.frame.Nec A (O.acc env i).1) ⟨w, ⟨r⟩⟩) o) :
-    M.sat (env.extend (.free c) o) ((O.mono (Ctx.le_insert hc.root A)).ret hS
+    M.sat (env.extend (.free c) o) ((O.mono (Ctx.le_insert hc.rf A)).ret hS
       (Term.eta (.root (.free c)) A (Ctx.ref_insert_root Γ (.free c) A))
-      (WFF.mono ((O.le_view_mono (Ctx.le_insert hc.root A)).insert (.bnd 0) _) Φ)) := by
+      (WFF.mono ((O.le_view_mono (Ctx.le_insert hc.rf A)).insert (.bnd 0) _) Φ)) := by
   have hslot : (env.extend (.free c) o).ref (.root (.free c)) (Ctx.ref_insert_root Γ (.free c) A) =
       o := Env.extend_root env (.free c) o (Ctx.ref_insert_root Γ (.free c) A)
-  refine OutLeg.sat_ret_agree (Env.agree_extend env hc.root o) hS O _ Φ i e hΦ r ?_
+  refine OutLeg.sat_ret_agree (Env.agree_extend env hc.rf o) hS O _ Φ i e hΦ r ?_
   change M.Ind _ (interp (env.extend (.free c) o) (Term.eta _ _ _))
   rw [interp_eta, hslot]
   exact hr
@@ -1033,7 +1033,7 @@ theorem sat_backRetBody (hs : Γ.SlotsFrom 0) (O : OutLeg Γ) {A : VarType}
     Env.extend_root (O.push env i) (.bnd 0) (interp (O.push env i) (Term.boxtm bd))
       (Ctx.ref_insert_root O.view (.bnd 0) (.VTypeBox A))
   rw [sat_eqRec, interp_castAnn,
-    interp_mono (Env.agree_extend _ (OutLeg.slotsFrom hs O).root _), interp_eta, hslot]
+    interp_mono (Env.agree_extend _ (OutLeg.slotsFrom hs O).rf _), interp_eta, hslot]
 
 /-- ⭐**`back_ret` is sound**: every arrow of the out leg has a way home (weak B), along which
     the carrier's object returns some value; that value is one of the returning possibility's, so
@@ -1043,13 +1043,13 @@ theorem sat_back_ret (hS : ModalSys.BStrong = true) (hB : ModalSys.B = true) (O 
     {a : Ann A} (t : Term σ Γ A a) (c : ℕ) (hc : Γ.RootFresh (.free c))
     (hne : M.sat env (O.dia (.top : WFF σ O.view 0)))
     (hret : ∀ o : M.frame.Dom A w,
-      M.sat (env.extend (.free c) o) ((O.mono (Ctx.le_insert hc.root A)).ret hS
+      M.sat (env.extend (.free c) o) ((O.mono (Ctx.le_insert hc.rf A)).ret hS
         (Term.eta (.root (.free c)) A (Ctx.ref_insert_root Γ (.free c) A))
-        (WFF.mono ((O.le_view_mono (Ctx.le_insert hc.root A)).insert (.bnd 0) _)
+        (WFF.mono ((O.le_view_mono (Ctx.le_insert hc.rf A)).insert (.bnd 0) _)
           (WFF.backRetBody (OutLeg.slotsFrom Ctx.NoSlots.slots O) hA bd))) →
       M.sat (env.extend (.free c) o) (eqRec A
         (Term.eta (.root (.free c)) A (Ctx.ref_insert_root Γ (.free c) A))
-        (Term.castAnn hA (Term.weaken hc.root A t)) : WFF σ (Γ.insert (.free c) A) 0)) :
+        (Term.castAnn hA (Term.weaken hc.rf A t)) : WFF σ (Γ.insert (.free c) A) 0)) :
     M.sat env (O.back hS bd t : WFF σ Γ 0) := by
   rw [OutLeg.sat_back]
   refine OutLeg.ret_of_roundTrip hS env O hA bd ⟨?_, fun i => ?_⟩
@@ -1067,7 +1067,7 @@ theorem sat_back_ret (hS : ModalSys.BStrong = true) (hB : ModalSys.B = true) (O 
         interp ((O.push env i).boxPush ⟨w, ⟨r⟩⟩) bd :=
       Env.extend_root env (.free c)
         (interp ((O.push env i).boxPush ⟨w, ⟨r⟩⟩) bd) (Ctx.ref_insert_root Γ (.free c) A)
-    rw [sat_eqRec, interp_castAnn, Term.weaken, interp_mono (Env.agree_extend env hc.root _),
+    rw [sat_eqRec, interp_castAnn, Term.weaken, interp_mono (Env.agree_extend env hc.rf _),
       interp_eta, hslot] at h
     change M.Ind (interp ((O.push env i).boxPush ⟨w, ⟨r⟩⟩) bd) _
     rw [h]
@@ -1102,7 +1102,7 @@ theorem sat_ret_counitC (hS : ModalSys.BStrong = true) (O : OutLeg Γ) {A C : Va
       ((Ctx.NoSlots.slots (Γ := O.view)).insert (.VTypeBox A)).boxIn
       (Term.pair (Term.eta (VarSymb.root (.bnd 0)).inner A
           (Ctx.ref_inner (Ctx.ref_insert_root O.view (.bnd 0) (.VTypeBox A))))
-        (Term.mono ((Ctx.le_insert (Ctx.NoSlots.slots (Γ := O.view)).root (.VTypeBox A)).boxIn)
+        (Term.mono ((Ctx.le_insert (Ctx.NoSlots.slots (Γ := O.view)).rf (.VTypeBox A)).boxIn)
           bd)) ψ)) : WFF σ Γ 0))
     (hb : M.sat env (O.back hS bd t : WFF σ Γ 0)) :
     M.holeSat ψ ((interp env y, interp env t) : M.frame.Dom (.VTypeProd A C) w) := by
@@ -1111,14 +1111,14 @@ theorem sat_ret_counitC (hS : ModalSys.BStrong = true) (O : OutLeg Γ) {A C : Va
   obtain ⟨r', hr'⟩ := hall i
   obtain rfl : r' = r := @Subsingleton.elim _ (M.frame.homeUnique hS) r' r
   have hag := Env.boxPush_agree (Env.agree_extend (O.push env i)
-    (Ctx.NoSlots.slots (Γ := O.view)).root e) ⟨w, ⟨r'⟩⟩ (c := M.frame.someBack _)
+    (Ctx.NoSlots.slots (Γ := O.view)).rf e) ⟨w, ⟨r'⟩⟩ (c := M.frame.someBack _)
     (c' := M.frame.someBack _)
   have hb' := (sat_holeAt _ _ _ ψ).mp (hbox ⟨w, ⟨r'⟩⟩ (M.frame.someBack _))
   change M.holeSat ψ ((interp (((O.push env i).extend (.bnd 0) e).boxPush ⟨w, ⟨r'⟩⟩)
       (Term.eta (VarSymb.root (.bnd 0)).inner A
         (Ctx.ref_inner (Ctx.ref_insert_root O.view (.bnd 0) (.VTypeBox A)))),
     interp (((O.push env i).extend (.bnd 0) e).boxPush ⟨w, ⟨r'⟩⟩)
-      (Term.mono ((Ctx.le_insert (Ctx.NoSlots.slots (Γ := O.view)).root (.VTypeBox A)).boxIn)
+      (Term.mono ((Ctx.le_insert (Ctx.NoSlots.slots (Γ := O.view)).rf (.VTypeBox A)).boxIn)
         bd)) : M.frame.Dom (.VTypeProd A C) w) at hb'
   rw [interp_eta, Env.ref_inner _ _ (Ctx.ref_insert_root O.view (.bnd 0) (.VTypeBox A)),
     show ((O.push env i).extend (.bnd 0) e).ref (.root (.bnd 0))
@@ -1397,7 +1397,7 @@ theorem sat_ret_unitC (hS : ModalSys.BStrong = true) (O : OutLeg Γ) {C A : VarT
   refine ⟨⟨w, ⟨r⟩⟩, M.frame.someBack _, interp env (Term.boxtm sb), ?_, (O.acc env i).2.down, ?_⟩
   · rw [sat_holeAt]
     have hag := Env.agree_extend (((env.boxPush (O.acc env i)).extend (.bnd 0) e).boxPush ⟨w, ⟨r⟩⟩)
-      ((Ctx.NoSlots.slots (Γ := Γ.boxIn)).insert (.VTypeBox C)).boxIn.root
+      ((Ctx.NoSlots.slots (Γ := Γ.boxIn)).insert (.VTypeBox C)).boxIn.rf
       (interp env (Term.boxtm sb))
     change M.holeSat θ (interp _ _, interp _ _)
     rw [interp_eta,
@@ -1414,7 +1414,7 @@ theorem sat_ret_unitC (hS : ModalSys.BStrong = true) (O : OutLeg Γ) {C A : VarT
       (M.Ind_refl _))).mpr hθ
   · dsimp only [ComesBack, NComesBack]
     rw [interp_mono
-        (Env.agree_extend (env.boxPush (O.acc env i)) (Ctx.NoSlots.slots (Γ := Γ.boxIn)).root e)]
+        (Env.agree_extend (env.boxPush (O.acc env i)) (Ctx.NoSlots.slots (Γ := Γ.boxIn)).rf e)]
     exact compsBack_compsVal env sb (O.acc env i) cs h
 
 omit [Γ.NoSlots] in
@@ -1477,11 +1477,11 @@ theorem sat_viewBody_here [ModalSys.NoOpt] (hT : ModalSys.T = true) {x : VarSymb
   unfold WFF.viewBody
   rw [sat_bodyRepl (Ctx.noProjLast_diaIn Γ x)]
   have hpair : interp (en.extend (.bnd 0) e)
-      (Term.pair (Term.mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ.diaIn x)).root T) bd)
+      (Term.pair (Term.mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ.diaIn x)).rf T) bd)
         (Term.eta (.root (.bnd 0)) T (Ctx.ref_insert_root (Γ.diaIn x) (.bnd 0) T))) =
       ((interp en bd, e) : M.frame.Dom (.VTypeProd X T) w) := by
     change (interp _ (Term.mono _ bd), interp _ (Term.eta _ _ _)) = _
-    rw [interp_mono (Env.agree_extend en (Ctx.NoSlots.slots (Γ := Γ.diaIn x)).root e),
+    rw [interp_mono (Env.agree_extend en (Ctx.NoSlots.slots (Γ := Γ.diaIn x)).rf e),
       interp_eta]
     exact congrArg _ (Env.extend_root _ _ _ _)
   rw [hpair]
@@ -2595,14 +2595,14 @@ theorem sat_ret_extS (hS : ModalSys.BStrong = true) (O : OutLeg Γ) {S : RShape}
     (hΦ : M.sat (((O.push env i).extend (.bnd 0) d).extend (.bnd 1) b) Φ)
     (r : M.frame.R (O.acc env i).1 w) (hr : M.ComesBack S d r (interp env t)) :
     M.sat (env.extend (.free c) (M.necEval (b : M.frame.Nec B (O.acc env i).1) ⟨w, ⟨r⟩⟩))
-      ((O.mono (Ctx.le_insert hc.root B)).retS hS (S.ext B)
-        (S.extTm (Term.weaken hc.root B t)
+      ((O.mono (Ctx.le_insert hc.rf B)).retS hS (S.ext B)
+        (S.extTm (Term.weaken hc.rf B t)
           (Term.eta (.root (.free c)) B (Ctx.ref_insert_root Γ (.free c) B))).2
-        (WFF.mono ((O.le_view_mono (Ctx.le_insert hc.root B)).insert (.bnd 0) _)
+        (WFF.mono ((O.le_view_mono (Ctx.le_insert hc.rf B)).insert (.bnd 0) _)
           (WFF.bodySplit (S.extL O.view B).2 (S.extR O.view B).2 Φ))) := by
   haveI : ModalSys.NoOpt := ⟨by opt_off⟩
   set o := M.necEval (b : M.frame.Nec B (O.acc env i).1) ⟨w, ⟨r⟩⟩
-  have hag := Env.agree_extend env hc.root o
+  have hag := Env.agree_extend env hc.rf o
   have hslot : (env.extend (.free c) o).ref (.root (.free c)) (Ctx.ref_insert_root Γ (.free c) B) =
       o := Env.extend_root env (.free c) o (Ctx.ref_insert_root Γ (.free c) B)
   have hcv : M.Ind (M.necEval (b : M.frame.Nec B (O.acc env i).1) ⟨w, ⟨r⟩⟩)
@@ -2635,7 +2635,7 @@ theorem sat_ret_extS (hS : ModalSys.BStrong = true) (O : OutLeg Γ) {S : RShape}
           interp_eta_slot_snd (A := .VTypeProd N.ty (.VTypeBox B)) (B := .VTypeDia X),
           interp_eta_slot_fst_snd (A := N.ty) (B := .VTypeBox B) (C := .VTypeDia X)]
         exact hΦ
-      · have hv : interp (env.extend (.free c) o) ((RShape.wit N X).extTm (Term.weaken hc.root B t)
+      · have hv : interp (env.extend (.free c) o) ((RShape.wit N X).extTm (Term.weaken hc.rf B t)
             (Term.eta (.root (.free c)) B (Ctx.ref_insert_root Γ (.free c) B))).2 =
             (((interp env t).1, interp (env.extend (.free c) o)
               (Term.eta (.root (.free c)) B (Ctx.ref_insert_root Γ (.free c) B))),
@@ -2644,7 +2644,7 @@ theorem sat_ret_extS (hS : ModalSys.BStrong = true) (O : OutLeg Γ) {S : RShape}
           rw [interp_holeRead (hnp.insert (.free c) B), ip]
           unfold holeVal
           rw [ip, ip, interp_eta_slot_fst_fst, interp_eta_slot_snd, interp_eta_slot_fst_snd]
-          have hw : interp (env.extend (.free c) o) (Term.weaken hc.root B t) = interp env t :=
+          have hw : interp (env.extend (.free c) o) (Term.weaken hc.rf B t) = interp env t :=
             interp_mono hag t
           rw [hw]
         rw [hv]
@@ -2663,10 +2663,10 @@ theorem sat_ret_compS (hS : ModalSys.BStrong = true) (O : OutLeg Γ) (S : RShape
     (hr : M.ComesBack (S.withNec (.boxC A cs h)) d r (interp env t)) :
     ∃ o : M.frame.Dom ((A.compAt p).getD .VTypeOne) w,
       M.sat (env.extend (.free c) o)
-        ((O.mono (Ctx.le_insert hc.root _)).retS hS (S.withNec (.boxC A (p :: cs) h'))
-          (RShape.compTm A cs h p h' S (Term.weaken hc.root _ t)
+        ((O.mono (Ctx.le_insert hc.rf _)).retS hS (S.withNec (.boxC A (p :: cs) h'))
+          (RShape.compTm A cs h p h' S (Term.weaken hc.rf _ t)
             (Term.eta (.root (.free c)) _ (Ctx.ref_insert_root Γ (.free c) _))).2
-          (WFF.mono ((O.le_view_mono (Ctx.le_insert hc.root _)).insert (.bnd 0) _)
+          (WFF.mono ((O.le_view_mono (Ctx.le_insert hc.rf _)).insert (.bnd 0) _)
             (WFF.bodyRepl (RShape.compL O.view A cs h p h' S).2 Φ))) := by
   haveI : ModalSys.NoOpt := ⟨by opt_off⟩
   have hT := (h'.resolve_left (List.cons_ne_nil _ _)).1
@@ -2677,7 +2677,7 @@ theorem sat_ret_compS (hS : ModalSys.BStrong = true) (O : OutLeg Γ) (S : RShape
   | nec N =>
       refine ⟨M.compRead hT (.VTypeBox A) (.here :: p) d r, ?_⟩
       set o := M.compRead hT (.VTypeBox A) (.here :: p) d r
-      have hag := Env.agree_extend env hc.root o
+      have hag := Env.agree_extend env hc.rf o
       have hslot : (env.extend (.free c) o).ref (.root (.free c))
           (Ctx.ref_insert_root Γ (.free c) _) = o := Env.extend_root env (.free c) o _
       refine OutLeg.sat_retS_agree hag hS O _ _ _ i d ?_ r ?_
@@ -2698,7 +2698,7 @@ theorem sat_ret_compS (hS : ModalSys.BStrong = true) (O : OutLeg Γ) (S : RShape
   | wit N X =>
       refine ⟨M.compRead hT (.VTypeBox A) (.here :: p) d.1 r, ?_⟩
       set o := M.compRead hT (.VTypeBox A) (.here :: p) d.1 r
-      have hag := Env.agree_extend env hc.root o
+      have hag := Env.agree_extend env hc.rf o
       have hslot : (env.extend (.free c) o).ref (.root (.free c))
           (Ctx.ref_insert_root Γ (.free c) _) = o := Env.extend_root env (.free c) o _
       refine OutLeg.sat_retS_agree hag hS O _ _ _ i d ?_ r ?_
@@ -2707,7 +2707,7 @@ theorem sat_ret_compS (hS : ModalSys.BStrong = true) (O : OutLeg Γ) (S : RShape
         convert hΦ using 2
         exact interp_eta_slot _ _ _
       · have hv : interp (env.extend (.free c) o) (RShape.compTm A cs h p h' (.wit N X)
-            (Term.weaken hc.root _ t)
+            (Term.weaken hc.rf _ t)
             (Term.eta (.root (.free c)) _ (Ctx.ref_insert_root Γ (.free c) _))).2 =
             (((interp env t).1, o), (interp env t).2) := by
           dsimp only [RShape.compTm]
@@ -2716,7 +2716,7 @@ theorem sat_ret_compS (hS : ModalSys.BStrong = true) (O : OutLeg Γ) (S : RShape
           rw [ip, ip]
           erw [interp_eta_slot_fst_fst, interp_eta_slot_snd, interp_eta_slot_fst_snd]
           rw [interp_eta, hslot]
-          have hw : interp (env.extend (.free c) o) (Term.weaken hc.root _ t) = interp env t :=
+          have hw : interp (env.extend (.free c) o) (Term.weaken hc.rf _ t) = interp env t :=
             interp_mono hag t
           dsimp only
           exact congrArg (fun z => ((z.1, o), z.2)) hw
@@ -2931,7 +2931,7 @@ theorem sat_ret_unitWC (hS : ModalSys.BStrong = true) {x : VarSymb}
   · rw [sat_holeAt]
     have hag := Env.agree_extend (T := (RShape.wit (.boxC A cs hcs) X).ty)
       (((env.diaPush x h a).extend (.bnd 0) e).boxPush ⟨w, ⟨r⟩⟩)
-      ((Ctx.NoSlots.slots (Γ := Γ.diaIn x)).insert (.VTypeBox C)).boxIn.root val
+      ((Ctx.NoSlots.slots (Γ := Γ.diaIn x)).insert (.VTypeBox C)).boxIn.rf val
     change M.holeSat θ (interp _ _, interp _ _)
     erw [interp_eta]
     rw [show ((((env.diaPush x h a).extend (.bnd 0) e).boxPush ⟨w, ⟨r⟩⟩).extend
@@ -2947,9 +2947,9 @@ theorem sat_ret_unitWC (hS : ModalSys.BStrong = true) {x : VarSymb}
   · change M.compsBack A cs (interp env (Term.boxtm sb)) a.1.2.down
       (interp _ (Term.mono _ (compsVal sb cs hcs).2))
     rw [← Term.mono_mono (Ctx.le_boxIn_diaIn Γ x)
-        (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ.diaIn x)).root (.VTypeBox C)),
+        (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ.diaIn x)).rf (.VTypeBox C)),
       interp_mono (Env.agree_extend (env.diaPush x h a)
-        (Ctx.NoSlots.slots (Γ := Γ.diaIn x)).root e),
+        (Ctx.NoSlots.slots (Γ := Γ.diaIn x)).rf e),
       interp_mono (Env.diaPush_boxIn env h a)]
     exact compsBack_compsVal env sb a.1 cs hcs
   · change ∃ hm : _ ∈ (M.posEval (interp env (Term.diatm x hx u))).1,
@@ -2958,7 +2958,7 @@ theorem sat_ret_unitWC (hS : ModalSys.BStrong = true) {x : VarSymb}
     rw [dia_beta env hx h u]
     refine ⟨a.2, ?_⟩
     rw [interp_mono (Env.agree_extend (env.diaPush x h a)
-      (Ctx.NoSlots.slots (Γ := Γ.diaIn x)).root e)]
+      (Ctx.NoSlots.slots (Γ := Γ.diaIn x)).rf e)]
     exact M.Ind_refl _
 
 include hM in
@@ -2996,7 +2996,7 @@ theorem sat_unitBodyDC_at (hS : ModalSys.BStrong = true) {C X A : VarType}
   refine ⟨X, hsnd, bb, M.frame.someBack _, interp env (Term.boxtm sb), ?_, ac.2.down, ?_⟩
   · rw [sat_holeAt]
     have hag := Env.agree_extend (env₁.diaPush (.step (.root (.bnd 0)) .snd) hsnd bb)
-      ((((Ctx.NoSlots.slots (Γ := Γ.boxIn)).insert _).diaIn _).root)
+      ((((Ctx.NoSlots.slots (Γ := Γ.boxIn)).insert _).diaIn _).rf)
       (interp env (Term.boxtm sb))
     have hf : ((Γ.boxIn.insert (.bnd 0) (RShape.wit (.box C) X).ty).diaIn
         (.step (.root (.bnd 0)) .snd)).ref (VarSymb.step (.root (.bnd 0)) .fst).inner = some C :=
@@ -3016,7 +3016,7 @@ theorem sat_unitBodyDC_at (hS : ModalSys.BStrong = true) {C X A : VarType}
         (c' := M.frame.someBack _)).trans hag) co ho _ hr1'
     exact (holeSat_ind hM θ (hM.pair (hM.pair hslot hr2) (M.Ind_refl _))).mpr hθ
   · dsimp only [ComesBack, NComesBack]
-    rw [interp_mono (Env.agree_extend (env.boxPush ac) (Ctx.NoSlots.slots (Γ := Γ.boxIn)).root e)]
+    rw [interp_mono (Env.agree_extend (env.boxPush ac) (Ctx.NoSlots.slots (Γ := Γ.boxIn)).rf e)]
     exact compsBack_compsVal env sb ac cs hcs
 
 include hM in
@@ -3086,7 +3086,7 @@ theorem sat_ret_unitWDC (hS : ModalSys.BStrong = true) {x : VarSymb}
   refine ⟨Xe, hsnd, bb, M.frame.someBack _, val, ?_, a.1.2.down, ?_, ?_⟩
   · rw [sat_holeAt]
     have hag := Env.agree_extend (env₁.diaPush (.step (.root (.bnd 0)) .snd) hsnd bb)
-      ((((Ctx.NoSlots.slots (Γ := Γ.diaIn x)).insert _).diaIn _).root) val
+      ((((Ctx.NoSlots.slots (Γ := Γ.diaIn x)).insert _).diaIn _).rf) val
     have hf : (((Γ.diaIn x).insert (.bnd 0) (RShape.wit (.box C) Xe).ty).diaIn
         (.step (.root (.bnd 0)) .snd)).ref (VarSymb.step (.root (.bnd 0)) .fst).inner = some C :=
       (Ctx.le_boxIn_diaIn _ _).ref (Ctx.ref_inner (Ctx.ref_fst_of hu))
@@ -3109,9 +3109,9 @@ theorem sat_ret_unitWDC (hS : ModalSys.BStrong = true) {x : VarSymb}
   · change M.compsBack A cs (interp env (Term.boxtm sb)) a.1.2.down
       (interp env₁ (Term.mono _ (compsVal sb cs hcs).2))
     rw [← Term.mono_mono (Ctx.le_boxIn_diaIn Γ x)
-        (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ.diaIn x)).root _),
+        (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ.diaIn x)).rf _),
       interp_mono (Env.agree_extend (env.diaPush x h a)
-        (Ctx.NoSlots.slots (Γ := Γ.diaIn x)).root e),
+        (Ctx.NoSlots.slots (Γ := Γ.diaIn x)).rf e),
       interp_mono (Env.diaPush_boxIn env h a)]
     exact compsBack_compsVal env sb a.1 cs hcs
   · change ∃ hm : _ ∈ (M.posEval (interp env (Term.diatm x hx u))).1,
@@ -3120,7 +3120,7 @@ theorem sat_ret_unitWDC (hS : ModalSys.BStrong = true) {x : VarSymb}
     rw [dia_beta env hx h u]
     refine ⟨a.2, ?_⟩
     rw [interp_mono (Env.agree_extend (env.diaPush x h a)
-      (Ctx.NoSlots.slots (Γ := Γ.diaIn x)).root e)]
+      (Ctx.NoSlots.slots (Γ := Γ.diaIn x)).rf e)]
     exact M.Ind_refl _
 
 include hM in

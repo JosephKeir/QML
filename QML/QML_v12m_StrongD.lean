@@ -34,7 +34,7 @@ def WFF.diaHoleRead {Γ : Ctx} [Γ.NoSlots] (A : VarType) (ψ : WFF σ (Γ.boxIn
     (hk : ModalSys.keepOpt = false := by keepopt_off) :
     WFF σ ((Γ.insert (.bnd 0) (.VTypeDia A)).diaIn (.root (.bnd 0))) 1 :=
   WFF.renameRoot (.bnd 0) ((Ctx.NoSlots.slots (Γ := Γ.boxIn)).rootFresh (le_refl 0))
-    ((Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ)).root (.VTypeDia A)).boxIn.trans
+    ((Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ)).rf (.VTypeDia A)).boxIn.trans
       (Ctx.le_boxIn_diaIn _ (.root (.bnd 0))))
     (.step (.root (.bnd 0)) .dia)
     (Ctx.ref_diaIn_of (Ctx.ref_insert_root Γ (.bnd 0) (.VTypeDia A)) hk)
@@ -175,7 +175,7 @@ def Proof.D_schema (hDS : ModalSys.DStrongW = true) {Γ : Ctx} [Γ.NoSlots] {A :
     exact e ▸ Proof.D_ex hDS
   · -- At the witness: put `u`'s value on it, and carry the premise into its view.
     have hle : Γ.Le (Γ.insert (.free z) (.VTypeDia .VTypeOne)) :=
-      Ctx.le_insert hz.root (.VTypeDia .VTypeOne)
+      Ctx.le_insert hz.rf (.VTypeDia .VTypeOne)
     refine Proof.ex_intro (.VTypeDia A) (Term.diatm (.root (.free z)) hzd (Term.eta u.inner A
       ((hle.boxIn.trans (Ctx.le_boxIn_diaIn _ _)).ref (Ctx.ref_inner hu)))) ?_
     rw [WFF.instantiate_exDia hle hu (.root (.free z)) hzd ψ]

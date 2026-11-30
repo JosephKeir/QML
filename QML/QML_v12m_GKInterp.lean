@@ -752,29 +752,29 @@ theorem itp_diaL [Γ.NoSlots] {Δ Θ : List (WFF σ Γ 0)} (x : VarSymb)
 theorem itp_allR [Γ.NoSlots] {Δ Θ : List (WFF σ Γ 0)} (u : ℕ) (T : VarType)
     (hu : Γ.RootFresh (.free u)) {φ : WFF σ (Γ.insert (.free u) T) 0}
     (h : .all T (WFF.bindFree u hu Ctx.NoSlots.slots T φ) ∈ Θ₁)
-    (ih : Interp (Γ.insert (.free u) T) (Δ.map (WFF.weaken hu.root T))
-      (φ :: Θ.map (WFF.weaken hu.root T)))
+    (ih : Interp (Γ.insert (.free u) T) (Δ.map (WFF.weaken hu.rf T))
+      (φ :: Θ.map (WFF.weaken hu.rf T)))
     (hΔ : Δ ⊆ Δ₁ ++ Δ₂) (hΘ : Θ ⊆ Θ₁ ++ Θ₂) : ∃ χ, Itp Γ Δ₁ Θ₁ Δ₂ Θ₂ χ := by
-  obtain ⟨χ', ⟨ka, a⟩, ⟨_, b⟩, hl⟩ := ih _ _ (φ :: Θ₁.map (WFF.weaken hu.root T)) _
+  obtain ⟨χ', ⟨ka, a⟩, ⟨_, b⟩, hl⟩ := ih _ _ (φ :: Θ₁.map (WFF.weaken hu.rf T)) _
     (cover_map _ hΔ) (cover_cons (cover_map _ hΘ))
   have e : WFF.instantiate Ctx.NoSlots.slots (Term.eta (.root (.free u)) T
-      (Ctx.ref_insert_root Γ _ T)) (WFF.mono ((Ctx.le_insert hu.root T).insert (.bnd 0) T)
+      (Ctx.ref_insert_root Γ _ T)) (WFF.mono ((Ctx.le_insert hu.rf T).insert (.bnd 0) T)
         (WFF.bindFree u hu Ctx.NoSlots.slots T χ')) = χ' := by
     rw [WFF.instantiate_eta_openFree _ hu Ctx.NoSlots.slots Ctx.NoSlots.slots,
       WFF.openFree_bindFree]
-  have p : GK σ ka (Γ.insert (.free u) T) (Δ₁.map (WFF.weaken hu.root T))
+  have p : GK σ ka (Γ.insert (.free u) T) (Δ₁.map (WFF.weaken hu.rf T))
       (WFF.instantiate Ctx.NoSlots.slots (Term.eta (.root (.free u)) T
-        (Ctx.ref_insert_root Γ _ T)) (WFF.mono ((Ctx.le_insert hu.root T).insert (.bnd 0) T)
+        (Ctx.ref_insert_root Γ _ T)) (WFF.mono ((Ctx.le_insert hu.rf T).insert (.bnd 0) T)
           (WFF.bindFree u hu Ctx.NoSlots.slots T χ')) ::
         φ :: (WFF.ex T (WFF.bindFree u hu Ctx.NoSlots.slots T χ') :: Θ₁).map
-          (WFF.weaken hu.root T)) := by
+          (WFF.weaken hu.rf T)) := by
     rw [e]
     exact a.weaken (fun _ h => h) (by lsub)
   refine ⟨.ex T (WFF.bindFree u hu Ctx.NoSlots.slots T χ'), ⟨_, .allR u T hu
       (List.mem_cons_of_mem _ h) (.exR T _ (List.mem_cons_of_mem _ List.mem_cons_self) p)⟩,
     ⟨_, .exL u T hu List.mem_cons_self (b.weaken (by lsub) (fun _ h => h))⟩, fun r ho => ?_⟩
   · have ho' : χ'.Occ r := (WFF.occ_bindFree r u hu _ T χ').mp ho
-    have hw : ∀ (δ : WFF σ Γ 0) r, (WFF.weaken hu.root T δ).Occ r → δ.Occ r :=
+    have hw : ∀ (δ : WFF σ Γ 0) r, (WFF.weaken hu.rf T δ).Occ r → δ.Occ r :=
       fun δ r ho => (WFF.occ_mono r _ δ).mp ho
     refine ⟨LangLe.append (LangLe.map hw (L' := Δ₁ ++ Θ₁) (by lsub))
         (LangLe.cons (fun r ho => Lang.mem (List.mem_append_right _ h)
@@ -785,29 +785,29 @@ theorem itp_allR [Γ.NoSlots] {Δ Θ : List (WFF σ Γ 0)} (u : ℕ) (T : VarTyp
 theorem itp_exL [Γ.NoSlots] {Δ Θ : List (WFF σ Γ 0)} (u : ℕ) (T : VarType)
     (hu : Γ.RootFresh (.free u)) {φ : WFF σ (Γ.insert (.free u) T) 0}
     (h : .ex T (WFF.bindFree u hu Ctx.NoSlots.slots T φ) ∈ Δ₁)
-    (ih : Interp (Γ.insert (.free u) T) (φ :: Δ.map (WFF.weaken hu.root T))
-      (Θ.map (WFF.weaken hu.root T)))
+    (ih : Interp (Γ.insert (.free u) T) (φ :: Δ.map (WFF.weaken hu.rf T))
+      (Θ.map (WFF.weaken hu.rf T)))
     (hΔ : Δ ⊆ Δ₁ ++ Δ₂) (hΘ : Θ ⊆ Θ₁ ++ Θ₂) : ∃ χ, Itp Γ Δ₁ Θ₁ Δ₂ Θ₂ χ := by
-  obtain ⟨χ', ⟨ka, a⟩, ⟨_, b⟩, hl⟩ := ih (φ :: Δ₁.map (WFF.weaken hu.root T)) _ _ _
+  obtain ⟨χ', ⟨ka, a⟩, ⟨_, b⟩, hl⟩ := ih (φ :: Δ₁.map (WFF.weaken hu.rf T)) _ _ _
     (cover_cons (cover_map _ hΔ)) (cover_map _ hΘ)
   have e : WFF.instantiate Ctx.NoSlots.slots (Term.eta (.root (.free u)) T
-      (Ctx.ref_insert_root Γ _ T)) (WFF.mono ((Ctx.le_insert hu.root T).insert (.bnd 0) T)
+      (Ctx.ref_insert_root Γ _ T)) (WFF.mono ((Ctx.le_insert hu.rf T).insert (.bnd 0) T)
         (WFF.bindFree u hu Ctx.NoSlots.slots T χ')) = χ' := by
     rw [WFF.instantiate_eta_openFree _ hu Ctx.NoSlots.slots Ctx.NoSlots.slots,
       WFF.openFree_bindFree]
-  have p : GK σ ka (Γ.insert (.free u) T) (φ :: Δ₁.map (WFF.weaken hu.root T))
+  have p : GK σ ka (Γ.insert (.free u) T) (φ :: Δ₁.map (WFF.weaken hu.rf T))
       (WFF.instantiate Ctx.NoSlots.slots (Term.eta (.root (.free u)) T
-        (Ctx.ref_insert_root Γ _ T)) (WFF.mono ((Ctx.le_insert hu.root T).insert (.bnd 0) T)
+        (Ctx.ref_insert_root Γ _ T)) (WFF.mono ((Ctx.le_insert hu.rf T).insert (.bnd 0) T)
           (WFF.bindFree u hu Ctx.NoSlots.slots T χ')) ::
         (WFF.ex T (WFF.bindFree u hu Ctx.NoSlots.slots T χ') :: Θ₁).map
-          (WFF.weaken hu.root T)) := by
+          (WFF.weaken hu.rf T)) := by
     rw [e]
     exact a.weaken (fun _ h => h) (by lsub)
   refine ⟨.ex T (WFF.bindFree u hu Ctx.NoSlots.slots T χ'), ⟨_, .exL u T hu h
       (.exR T _ List.mem_cons_self p)⟩,
     ⟨_, .exL u T hu List.mem_cons_self (b.weaken (by lsub) (fun _ h => h))⟩, fun r ho => ?_⟩
   · have ho' : χ'.Occ r := (WFF.occ_bindFree r u hu _ T χ').mp ho
-    have hw : ∀ (δ : WFF σ Γ 0) r, (WFF.weaken hu.root T δ).Occ r → δ.Occ r :=
+    have hw : ∀ (δ : WFF σ Γ 0) r, (WFF.weaken hu.rf T δ).Occ r → δ.Occ r :=
       fun δ r ho => (WFF.occ_mono r _ δ).mp ho
     refine ⟨LangLe.append (LangLe.cons (fun r ho => Lang.mem (List.mem_append_left _ h)
           ((WFF.occ_bindFree r u hu _ T φ).mpr ho)) (LangLe.map hw (L' := Δ₁ ++ Θ₁) (by lsub)))

@@ -97,8 +97,8 @@ theorem WFF.instantiate_subst_under [ModalSys.NoOpt] {ι : VarSymb → VarSymb} 
     (θ : Subst σ Γ) (hθ : Subst.Ok Γ₁ θ) (hc : Subst.Coh ι Γ₁ θ) (hΓ₁ : Γ₁.SlotsFrom d)
     (hΓ : Γ.SlotsFrom 0) {T : VarType} {a : Ann T} (t : Term σ Γ T a)
     (χ : WFF σ (Γ₁.insert (.bnd d) T) (d + 1)) :
-    WFF.instantiate hΓ t (WFF.subst (VarSymb.shiftSlot ι d 0) (θ.under d 0 T hΓ.root)
-        (Subst.ok_under hθ T hΓ.root) (Subst.coh_under hθ hc hΓ₁ T hΓ.root) (hΓ₁.insert T)
+    WFF.instantiate hΓ t (WFF.subst (VarSymb.shiftSlot ι d 0) (θ.under d 0 T hΓ.rf)
+        (Subst.ok_under hθ T hΓ.rf) (Subst.coh_under hθ hc hΓ₁ T hΓ.rf) (hΓ₁.insert T)
         (hΓ.insert T) χ) =
       WFF.subst (Subst.setIdx ι (.bnd d) (.tm t)) (θ.set (.bnd d) (.tm t))
         (Subst.ok_set hθ rfl) (Subst.coh_set hθ hc (hΓ₁.rootFresh le_rfl) rfl) (hΓ₁.insert T) hΓ
@@ -111,13 +111,13 @@ theorem WFF.instantiate_subst_under [ModalSys.NoOpt] {ι : VarSymb → VarSymb} 
   rw [Subst.comp_apply]
   by_cases hvr : v = .root (.bnd d)
   · subst hvr
-    rw [Subst.set_root, show θ.under d 0 T hΓ.root (.root (.bnd d)) = .ren (.root (.bnd 0))
+    rw [Subst.set_root, show θ.under d 0 T hΓ.rf (.root (.bnd d)) = .ren (.root (.bnd 0))
       from by slot_rfl, SubE.comp_ren, Subst.at_single_root]
     exact .refl _
   · have hv' : Γ₁ v = some U := Ctx.insert_ne_some hv hvr
     rw [Subst.set_ne _ _ hvr,
-      show θ.under d 0 T hΓ.root v = (θ v).mono (Ctx.le_insert hΓ.root T) from if_neg hvr,
-      SubE.comp_mono (Subst.idRen Γ) Subst.ok_idRen Subst.coh_idRen (Ctx.le_insert hΓ.root T)
+      show θ.under d 0 T hΓ.rf v = (θ v).mono (Ctx.le_insert hΓ.rf T) from if_neg hvr,
+      SubE.comp_mono (Subst.idRen Γ) Subst.ok_idRen Subst.coh_idRen (Ctx.le_insert hΓ.rf T)
         (Ctx.Le.refl Γ) _ _ _
         (fun w _ hw' => by
           rw [Subst.single_at_ne (Ctx.ref_rt_ne hrΓ hw'), Subst.at_idRen]
@@ -363,24 +363,24 @@ theorem ex_eigen [Γ.NoSlots] {u : ℕ} {T : VarType} (hu : Γ.RootFresh (.free 
 
 theorem weaken {δ : WFF σ Γ 0} (h : SharpSub E Γ δ) :
     ∀ {u : ℕ} {T : VarType} (hu : Γ.RootFresh (.free u)),
-      SharpSub E (Γ.insert (.free u) T) (WFF.weaken hu.root T δ) := by
+      SharpSub E (Γ.insert (.free u) T) (WFF.weaken hu.rf T δ) := by
   induction h with
   | inst hψ hχ θ hθ hc hΓ₁ hΓ he =>
       intro u T hu
       subst he
-      exact .inst hψ hχ (θ.mono (Ctx.le_insert hu.root T)) _ _ hΓ₁ (hΓ.insertFree u T)
+      exact .inst hψ hχ (θ.mono (Ctx.le_insert hu.rf T)) _ _ hΓ₁ (hΓ.insertFree u T)
         (WFF.mono_subst _ θ hθ hc hΓ₁ hΓ _ _)
   | refl_eq t he =>
       intro u T hu
       subst he
-      exact .refl_eq (Term.mono (Ctx.le_insert hu.root T) t) rfl
+      exact .refl_eq (Term.mono (Ctx.le_insert hu.rf T) t) rfl
   | @repl _ φ Q hQ t s _ _ he ih₁ ih₂ =>
       intro u T hu
       subst he
       have e := fun (r : Term σ _ .Var .var) =>
-        WFF.mono_instantiate (Ctx.le_insert hu.root T) Ctx.NoSlots.slots Ctx.NoSlots.slots r Q
-      refine .repl hQ.mono (Term.mono (Ctx.le_insert hu.root T) t)
-        (Term.mono (Ctx.le_insert hu.root T) s) (ih₁ hu) ?_ (e s)
+        WFF.mono_instantiate (Ctx.le_insert hu.rf T) Ctx.NoSlots.slots Ctx.NoSlots.slots r Q
+      refine .repl hQ.mono (Term.mono (Ctx.le_insert hu.rf T) t)
+        (Term.mono (Ctx.le_insert hu.rf T) s) (ih₁ hu) ?_ (e s)
       rw [← e t]
       exact ih₂ hu
 

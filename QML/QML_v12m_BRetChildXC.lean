@@ -109,7 +109,7 @@ variable (l : List VarType) (A : VarType) {x : VarSymb} {X : VarType}
 include hX in
 theorem okRef_diaC :
     (SubE.ren (.step x .dia) : SubE σ (pullCtxC ((ctxOf l).diaIn x) l A)).OkRef X :=
-  (Ctx.le_insert (pullCtxX_fresh l x).root _).ref (Ctx.ref_diaIn_of hX)
+  (Ctx.le_insert (pullCtxX_fresh l x).rf _).ref (Ctx.ref_diaIn_of hX)
 
 include hX in
 theorem ok_retPullCX :
@@ -143,7 +143,7 @@ theorem subst_retPullC_liftBodyXR
     rw [Subst.set_ne _ _ hvr]
     have hv' : (((ctxOf l).diaIn x).insert (.bnd 0) (.VTypeBox (bcT [.VTypeBox A]))) v =
         some T :=
-      Ctx.insert_some hvr (Ctx.insert_ne_atBelow hv hvr) (Ctx.insert_ne_some hv hvr)
+      Ctx.insert_some (Ctx.insert_rt_ne hv hvr) (Ctx.insert_ne_some hv hvr)
     rcases bodyX_item hv' hvr with ⟨w, rfl, hw⟩ | ⟨rfl, _⟩
     · change SubE.Sim T (((Subst.idRen _) (.step w .box)).mono _)
         ((retPullC σ l A (Ctx.le_boxIn_diaIn _ x) (pullCtxX_fresh l x)
@@ -387,7 +387,7 @@ theorem liftBodyXR_unitBodyWC_thetaG (hS : ModalSys.BStrong = true) (l : List Va
   · rw [WFF.subst_holeAt]
     refine (WFF.holeAt_congr _ (sig_pair
       (Term.subst_compsSlot _ _ (rclX_born_ref l A X)
-        (Ctx.le_insert (Ctx.NoSlots.slots (Γ := (ctxOf (X :: rcl l A)).boxIn)).root _) _ _ _
+        (Ctx.le_insert (Ctx.NoSlots.slots (Γ := (ctxOf (X :: rcl l A)).boxIn)).rf _) _ _ _
         (fun q _ hq _ => ?_) _ _)
       (Term.subst_eta_renAt _ _ _ _ _ (.root (.bnd 0)) _ (Ctx.ref_insert_root _ (.bnd 0) _)
         (Subst.under_at_slot _ (0 + 1) 0 _ _))) _).trans ?_
@@ -404,10 +404,10 @@ theorem liftBodyXR_unitBodyWC_thetaG (hS : ModalSys.BStrong = true) (l : List Va
         ((sig_holeAt (Term.holeAt_pair_fst _ _) _).trans ?_)
       rw [compsSlot_home (rclX_born_ref l A X) _ (born_ref A)
         ((ctxOf_le_of_suffix (rclX_suffix l A X)).boxIn.trans
-          (Ctx.le_insert (Ctx.NoSlots.slots (Γ := (ctxOf (X :: rcl l A)).boxIn)).root _))]
+          (Ctx.le_insert (Ctx.NoSlots.slots (Γ := (ctxOf (X :: rcl l A)).boxIn)).rf _))]
       refine (sig_holeAt (mono_compsSlot (born_ref A) (Ctx.Le.refl _)
         ((ctxOf_le_of_suffix (rclX_suffix l A X)).boxIn.trans
-          (Ctx.le_insert (Ctx.NoSlots.slots (Γ := (ctxOf (X :: rcl l A)).boxIn)).root _))
+          (Ctx.le_insert (Ctx.NoSlots.slots (Γ := (ctxOf (X :: rcl l A)).boxIn)).rf _))
         (bornComps A) (bornComps_ok A)).symm _).trans ?_
       refine (Term.mono_holeAt_sig _ _ _).symm.trans ?_
       exact sig_mono _ (holeAt_compsSlot_arrT A)

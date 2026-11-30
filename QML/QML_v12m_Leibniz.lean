@@ -150,26 +150,26 @@ namespace Subst
 variable {σ : Signature} {Δ : Ctx}
 
 /-- Under a binder, with the slot sent to the free root `u` instead of a target slot. -/
-def toFree (θ : Subst σ Δ) (d u : ℕ) (T : VarType) (h : Δ (.root (.free u)) = none) :
+def toFree (θ : Subst σ Δ) (d u : ℕ) (T : VarType) (h : Δ.RootFresh (.free u)) :
     Subst σ (Δ.insert (.free u) T) where
   ty v := if v = .root (.bnd d) then .ren (.root (.free u)) else (θ v).mono (Ctx.le_insert h T)
   wit y := (θ.wit y).mono (Ctx.le_insert h T)
   home := θ.home
 
 instance noOptVal_toFree (θ : Subst σ Δ) [hθ : θ.NoOptVal] (d u : ℕ) (T : VarType)
-    (h : Δ (.root (.free u)) = none) : (θ.toFree d u T h).NoOptVal :=
+    (h : Δ.RootFresh (.free u)) : (θ.toFree d u T h).NoOptVal :=
   ⟨fun y => WitE.noOpt_mono _ (hθ.noOpt y)⟩
 
-theorem toFree_slot (θ : Subst σ Δ) (d u : ℕ) (T : VarType) (h : Δ (.root (.free u)) = none) :
+theorem toFree_slot (θ : Subst σ Δ) (d u : ℕ) (T : VarType) (h : Δ.RootFresh (.free u)) :
     θ.toFree d u T h (.root (.bnd d)) = .ren (.root (.free u)) :=
   if_pos (e := (θ (.root (.bnd d))).mono (Ctx.le_insert h T)) rfl
 
 macro_rules | `(tactic| slot_rfl) => `(tactic| exact Subst.toFree_slot _ _ _ _ _)
 
 theorem ok_toFree {Γ : Ctx} {θ : Subst σ Δ} (hθ : Ok Γ θ) {d u : ℕ} (T : VarType)
-    (h : Δ (.root (.free u)) = none) : Ok (Γ.insert (.bnd d) T) (θ.toFree d u T h) := by
+    (h : Δ.RootFresh (.free u)) : Ok (Γ.insert (.bnd d) T) (θ.toFree d u T h) := by
   refine ⟨fun v U hlp hv => ?_, fun hO y X hy =>
-    WitE.okW_mono (Ctx.le_insert h T) (hθ.wit hO y X hy)⟩
+    WitE.okW_mono (Ctx.le_insert h T) (hθ.wit hO y X (Ctx.insert_wit_some hy))⟩
   by_cases hvr : v = .root (.bnd d)
   · subst hvr
     have hTU : T = U := by simpa [Ctx.insert] using hv
@@ -180,7 +180,7 @@ theorem ok_toFree {Γ : Ctx} {θ : Subst σ Δ} (hθ : Ok Γ θ) {d u : ℕ} (T 
     rw [show θ.toFree d u T h v = (θ v).mono (Ctx.le_insert h T) from if_neg hvr]
     exact SubE.okRef_mono _ (hθ v U hlp hv')
 
-theorem at_toFree_ne (θ : Subst σ Δ) {d u : ℕ} (T : VarType) (h : Δ (.root (.free u)) = none) :
+theorem at_toFree_ne (θ : Subst σ Δ) {d u : ℕ} (T : VarType) (h : Δ.RootFresh (.free u)) :
     ∀ {v : VarSymb}, v.rt ≠ .bnd d → (θ.toFree d u T h).at v = (θ.at v).mono (Ctx.le_insert h T)
   | .root r, hv => by
       change (if VarSymb.root r = .root (.bnd d) then _ else _) = _
@@ -195,7 +195,7 @@ theorem at_toFree_ne (θ : Subst σ Δ) {d u : ℕ} (T : VarType) (h : Δ (.root
 
 theorem coh_toFree {ι : VarSymb → VarSymb} {Γ : Ctx} {θ : Subst σ Δ} (hθ : Ok Γ θ)
     (hc : Coh ι Γ θ) {d u : ℕ} (hΓ : Γ.SlotsFrom d) (T : VarType)
-    (h : Δ (.root (.free u)) = none) :
+    (h : Δ.RootFresh (.free u)) :
     Coh (VarSymb.slotToFree ι d u) (Γ.insert (.bnd d) T) (θ.toFree d u T h) := by
   have hT' : ∀ {y : VarSymb} {X : VarType}, (Γ.insert (.bnd d) T).witT y = some X →
       (Γ.insert (.bnd d) T) (.step y .at) = some X →
@@ -222,15 +222,15 @@ theorem coh_toFree {ι : VarSymb → VarSymb} {Γ : Ctx} {θ : Subst σ Δ} (hθ
   rotate_left
   · intro hO y X hy p hp _
     have hrt : y.rt ≠ .bnd d := fun he => by
-      change Γ.wit y = some X at hy
+      replace hy := Ctx.insert_wit_some hy
       rw [hΓ.wit y d he le_rfl] at hy; cases hy
-    change Γ.wit y = some X at hy
+    replace hy := Ctx.insert_wit_some hy
     change ((θ.wit y).mono (Ctx.le_insert h T)).idxAlong p =
       if (y.ext p).rt = .bnd d then _ else ι (y.ext p)
     rw [WitE.idxAlong_mono, VarSymb.ext_rt, if_neg hrt]
     exact hc.wit hO y X hy p (by rw [← WitE.lands_mono (Ctx.le_insert h T)]; exact hp) (by up_free)
   · intro hO y X z hy hyd hz
-    change Γ.wit y = some X at hy
+    replace hy := Ctx.insert_wit_some hy
     have hne : VarSymb.step y .dia ≠ .root (.bnd d) := fun he => by cases he
     replace hyd := Ctx.insert_ne_some hyd hne
     change ((θ.wit y).mono (Ctx.le_insert h T)).idxAlong [] = z at hz
@@ -241,14 +241,14 @@ theorem coh_toFree {ι : VarSymb → VarSymb} {Γ : Ctx} {θ : Subst σ Δ} (hθ
       ← WitE.optBody_mono, ← hc.opened hO y X z hy hyd hz]
     simp only [SubE.mono_mono]
   · intro hO y X z hy hyd hz hwt
-    change Γ.wit y = some X at hy
+    replace hy := Ctx.insert_wit_some hy
     have hne : VarSymb.step y .dia ≠ .root (.bnd d) := fun he => by cases he
     replace hyd := Ctx.insert_ne_some hyd hne
     change ((θ.wit y).mono (Ctx.le_insert h T)).idxAlong [] = z at hz
     rw [WitE.idxAlong_mono] at hz
     obtain ⟨Z, hZ, hZd⟩ := hc.openedTo hO y X z hy hyd hz (by
       rw [← WitE.isWit_mono (Ctx.le_insert h T)]; exact hwt)
-    exact ⟨Z, hZ, (Ctx.le_insert h T).ty _ _ hZd⟩
+    exact ⟨Z, (Ctx.le_insert h T).wit _ _ hZ, (Ctx.le_insert h T).ty _ _ hZd⟩
   intro v U hlp hv p _
   by_cases hvr : v = .root (.bnd d)
   · subst hvr

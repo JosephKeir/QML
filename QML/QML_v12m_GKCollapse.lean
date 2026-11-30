@@ -31,7 +31,7 @@ theorem Subst.CorrW.single {k : ℕ} {Λ Ω Ω' : Ctx} {r : Root} {T : VarType}
       intro y X hy z hzi
       have hz : y = z := hzi
       subst hz
-      refine ⟨rfl, rfl, rfl, X, hle.wit y X hy, ?_⟩
+      refine ⟨rfl, rfl, rfl, X, hle.wit y X (Ctx.insert_wit_some hy), ?_⟩
       change SubE.Sim X (SubE.ren (.step (y.collapse k) .dia))
         (SubE.ren ((VarSymb.step y .dia).collapse (k + 1)))
       rw [VarSymb.collapse_level_succ rfl]
@@ -89,8 +89,8 @@ theorem WFF.collapse_bindFree {k : ℕ} {Γ₁ Γ₂ : Ctx} [Γ₁.NoSlots] [Γ�
       WFF.bindFree u hu' Ctx.NoSlots.slots T
         (WFF.collapse (C.insert hu T) ((Ctx.NoSlots.slots (Γ := Γ₁)).insertFree u T) φ) :=
   WFF.collapse_single C (C.insert ((Ctx.NoSlots.slots (Γ := Γ₁)).rootFresh le_rfl) T) hu hu'
-    (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ₁)).root T)
-    (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ₂)).root T)
+    (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ₁)).rf T)
+    (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ₂)).rf T)
     (e := .ren (.root (.bnd 0))) (Ctx.ref_insert_root Γ₁ (.bnd 0) T) _ _ _ _ φ
 
 /-! ## Collapses at two levels commute -/
@@ -267,11 +267,11 @@ theorem map_collapse_mono {k : ℕ} {Γ₁ Γ₂ Γ₁' Γ₂' : Ctx} [Γ₁.NoS
 theorem map_collapse_weaken {k : ℕ} {Γ₁ Γ₂ : Ctx} [Γ₁.NoSlots] (C : Ctx.Collapses k Γ₁ Γ₂)
     {r : Root} (hr₁ : Γ₁.RootFresh r) (hr₂ : Γ₂.RootFresh r) (T : VarType)
     (hs : (Γ₁.insert r T).SlotsFrom 0) (L : List (WFF σ Γ₁ 0)) :
-    (L.map (WFF.weaken hr₁.root T)).map (WFF.collapse (C.insert hr₁ T) hs) =
-      (L.map (WFF.collapse C Ctx.NoSlots.slots)).map (WFF.weaken hr₂.root T) := by
+    (L.map (WFF.weaken hr₁.rf T)).map (WFF.collapse (C.insert hr₁ T) hs) =
+      (L.map (WFF.collapse C Ctx.NoSlots.slots)).map (WFF.weaken hr₂.rf T) := by
   rw [List.map_map, List.map_map]
   exact List.map_congr_left fun δ _ =>
-    WFF.collapse_mono C (C.insert hr₁ T) (Ctx.le_insert hr₁.root T) (Ctx.le_insert hr₂.root T)
+    WFF.collapse_mono C (C.insert hr₁ T) (Ctx.le_insert hr₁.rf T) (Ctx.le_insert hr₂.rf T)
       _ _ δ
 
 /-- Collapsing the folds of the conclusions, one view in, is folding the collapsed conclusions
@@ -302,7 +302,7 @@ namespace GK
 theorem eigenRename {Γ : Ctx} [Γ.Presented] {u u' : ℕ} {T : VarType}
     (hu : Γ.RootFresh (.free u)) (hu' : Γ.RootFresh (.free u')) :
     ∃ R : WFF σ (Γ.insert (.free u) T) 0 → WFF σ (Γ.insert (.free u') T) 0,
-      (∀ δ : WFF σ Γ 0, R (WFF.weaken hu.root T δ) = WFF.weaken hu'.root T δ) ∧
+      (∀ δ : WFF σ Γ 0, R (WFF.weaken hu.rf T δ) = WFF.weaken hu'.rf T δ) ∧
       (∀ φ, WFF.bindFree u' hu' Ctx.NoSlots.slots T (R φ) =
         WFF.bindFree u hu Ctx.NoSlots.slots T φ) ∧
       ∀ {n : ℕ} {Δ' Θ' : List (WFF σ (Γ.insert (.free u) T) 0)},
@@ -314,13 +314,13 @@ theorem eigenRename {Γ : Ctx} [Γ.Presented] {u u' : ℕ} {T : VarType}
       Ctx.NoSlots.slots ψ = ψ := fun ψ =>
     (WFF.subst_ren (Ctx.Le.refl Γ) _ _ _ hΓ _ (fun v _ _ => Subst.at_idRen v) ψ
       (fun _ _ _ _ => rfl)).trans (WFF.mono_refl _ ψ)
-  refine ⟨WFF.subst _ ((Subst.idRen Γ).rename u u' T hu'.root)
-      (Subst.ok_rename Subst.ok_idRen T hu'.root)
-      (Subst.coh_rename Subst.ok_idRen Subst.coh_idRen hu T hu'.root) (hΓ.insertFree u T)
+  refine ⟨WFF.subst _ ((Subst.idRen Γ).rename u u' T hu'.rf)
+      (Subst.ok_rename Subst.ok_idRen T hu'.rf)
+      (Subst.coh_rename Subst.ok_idRen Subst.coh_idRen hu T hu'.rf) (hΓ.insertFree u T)
       Ctx.NoSlots.slots, fun δ => ?_, fun φ => ?_,
-    fun p => p.subst ((Subst.idRen Γ).rename u u' T hu'.root)
-      (Subst.ok_rename Subst.ok_idRen T hu'.root)
-      (Subst.coh_rename Subst.ok_idRen Subst.coh_idRen hu T hu'.root) (hΓ.insertFree u T)⟩
+    fun p => p.subst ((Subst.idRen Γ).rename u u' T hu'.rf)
+      (Subst.ok_rename Subst.ok_idRen T hu'.rf)
+      (Subst.coh_rename Subst.ok_idRen Subst.coh_idRen hu T hu'.rf) (hΓ.insertFree u T)⟩
   · exact (WFF.subst_weaken_rename (Subst.idRen Γ) Subst.ok_idRen Subst.coh_idRen hΓ hΓ hu hu'
       T δ).trans (congrArg _ (key δ))
   · have e := (congrArg (WFF.all T) (WFF.subst_bindFree (Subst.idRen Γ) Subst.ok_idRen
@@ -372,7 +372,7 @@ theorem collapseD [ModalSys.TOpt] (_hT : ModalSys.T = true) (hO : ModalSys.Opt =
       haveI := Ctx.Presented.insertFree inferInstance b hb₂ T
       have p' := hRd p
       rw [List.map_cons, List.map_map, List.map_map,
-        show R ∘ WFF.weaken hu.root T = WFF.weaken hb₁.root T from funext hRw] at p'
+        show R ∘ WFF.weaken hu.rf T = WFF.weaken hb₁.rf T from funext hRw] at p'
       have q := ih _ (Nat.lt_succ_self _) (C.insert hb₁ T) p'
       rw [List.map_cons, map_collapse_weaken C hb₁ hb₂ T, map_collapse_weaken C hb₁ hb₂ T] at q
       refine .allR b T hb₂ ?_ q
@@ -389,7 +389,7 @@ theorem collapseD [ModalSys.TOpt] (_hT : ModalSys.T = true) (hO : ModalSys.Opt =
       haveI := Ctx.Presented.insertFree inferInstance b hb₂ T
       have p' := hRd p
       rw [List.map_cons, List.map_map, List.map_map,
-        show R ∘ WFF.weaken hu.root T = WFF.weaken hb₁.root T from funext hRw] at p'
+        show R ∘ WFF.weaken hu.rf T = WFF.weaken hb₁.rf T from funext hRw] at p'
       have q := ih _ (Nat.lt_succ_self _) (C.insert hb₁ T) p'
       rw [List.map_cons, map_collapse_weaken C hb₁ hb₂ T, map_collapse_weaken C hb₁ hb₂ T] at q
       refine .exL b T hb₂ ?_ q

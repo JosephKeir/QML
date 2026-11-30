@@ -111,7 +111,7 @@ def retPullD (hT : ModalSys.T = false) (σ : Signature) (l : List VarType) (A X 
           ((pullCtxD_ref_c l A X).trans (congrArg some (bc_box_noT hT A)))))
     | .root (.free 1) => .ren (.step (.root (.free l.length)) .snd)
     | .root (.free (r + 2)) =>
-        if h : r < l.length then .tm (Term.mono (Ctx.le_insert (pullCtx_fresh l).root _)
+        if h : r < l.length then .tm (Term.mono (Ctx.le_insert (pullCtx_fresh l).rf _)
           (tup (.root (.free r)) (rootTy l r) (by
             rw [Ctx.ref_nonproj _ rfl]; exact ctxOf_root_lt h)))
         else .hide
@@ -131,7 +131,7 @@ variable (hT : ModalSys.T = false) (l : List VarType) (A X : VarType)
 
 theorem retPullD_add {r : ℕ} (h : r < l.length) :
     retPullD hT σ l A X (.root (.free (r + 2))) = .tm (Term.mono
-      (Ctx.le_insert (pullCtx_fresh l).root _) (tup (.root (.free r)) (rootTy l r) (by
+      (Ctx.le_insert (pullCtx_fresh l).rf _) (tup (.root (.free r)) (rootTy l r) (by
           rw [Ctx.ref_nonproj _ rfl]; exact ctxOf_root_lt h))) :=
   dif_pos h
 
@@ -170,7 +170,7 @@ theorem coh_retPullD :
 theorem at_retPullD_tup : ∀ {u : VarSymb} {U : VarType} (hu : (ctxOf l).ref u = some U) (r : ℕ),
     u.rt = .free r →
       (retPullD hT σ l A X).at ((VarSymb.root (.free (r + 2))).ext (encPath u.path)) =
-        .tm (Term.mono (Ctx.le_insert (pullCtx_fresh l).root _) (tup u U hu))
+        .tm (Term.mono (Ctx.le_insert (pullCtx_fresh l).rf _) (tup u U hu))
   | .root (.free r'), U, hu, r, hrt => by
       change Root.free r' = Root.free r at hrt
       cases hrt
@@ -199,7 +199,7 @@ theorem at_retPullD_tup : ∀ {u : VarSymb} {U : VarType} (hu : (ctxOf l).ref u 
 /-- An item of the parent's `□` view, sent along the child's arrow and pulled back, is itself. -/
 theorem at_retPullD_item {w : VarSymb} {T : VarType} (hw : (ctxOf l).ref w = some (.VTypeBox T)) :
     (retPullD hT σ l A X).at (itemAt (imgRoot (· + 2) w.rt) w) =
-      .tm (Term.eta (.step w .box) T ((Ctx.le_insert (pullCtx_fresh l).root _).ref
+      .tm (Term.eta (.step w .box) T ((Ctx.le_insert (pullCtx_fresh l).rf _).ref
         (Ctx.ref_boxIn_of ModalSys.FourOff.keepOnly hw))) := by
   obtain ⟨r, hr, _, _⟩ := ref_rt hw
   rw [hr]

@@ -165,7 +165,7 @@ theorem sat_linkHoleN {Γ : Ctx} {d : ℕ} (hs : Γ.SlotsFrom d) {w : M.frame.W}
   refine (forall_back_off).trans (forall_congr' fun c => ?_)
   rw [sat_holeAt]
   change M.holeSat χ (interp _ (Term.mono _ _), interp _ (Term.eta _ _ _)) ↔ _
-  rw [interp_mono (Env.agree_extend _ hs.boxIn.root _), interp_eta, interp_eta,
+  rw [interp_mono (Env.agree_extend _ hs.boxIn.rf _), interp_eta, interp_eta,
     Env.ref_inner _ c hn, Env.ref_extend_root]
 
 /-- ⭐`Proof.five_gatherL` is sound: the premise's arrow `a` and object `n`; the law gathers `n`
@@ -179,17 +179,17 @@ theorem sat_fiveGatherL (hM : M.IndInvariant) (hS : ModalSys.shaped = false)
     (H : M.sat env (O.linkDia hV hN t (.ex (.VTypeBox B) (WFF.linkHoleN hV hN
       (((OutLeg.slotsFrom Ctx.NoSlots.slots O).insert _).insert _) (.root (.bnd 1))
       (Ctx.ref_insert_root _ _ _)
-      (Term.mono (Ctx.le_insert ((OutLeg.slotsFrom Ctx.NoSlots.slots O).insert _).root _)
+      (Term.mono (Ctx.le_insert ((OutLeg.slotsFrom Ctx.NoSlots.slots O).insert _).rf _)
         (Term.eta (.root (.bnd 0)) D.ty (Ctx.ref_insert_root _ _ _))) χ)))) :
     M.sat env (.ex (.VTypeBox B) (WFF.linkHoleN hV hN (Ctx.NoSlots.slots.insert _)
       (.root (.bnd 0)) (Ctx.ref_insert_root _ _ _)
-      (Term.mono (Ctx.le_insert Ctx.NoSlots.slots.root _) t) χ)) := by
+      (Term.mono (Ctx.le_insert Ctx.NoSlots.slots.rf _) t) χ)) := by
   -- The body at the premise's arrow, read off as the object `n` and its values.
   have body : ∀ {Γ' : Ctx} (hs' : Γ'.SlotsFrom 0) {v : M.frame.W} (e : M.Env Γ' v)
       (x : M.frame.Dom D.ty v),
       M.sat (e.extend (.bnd 0) x) (.ex (.VTypeBox B) (WFF.linkHoleN hV hN
         ((hs'.insert _).insert _) (.root (.bnd 1)) (Ctx.ref_insert_root _ _ _)
-        (Term.mono (Ctx.le_insert (hs'.insert _).root _)
+        (Term.mono (Ctx.le_insert (hs'.insert _).rf _)
           (Term.eta (.root (.bnd 0)) D.ty (Ctx.ref_insert_root _ _ _))) χ)) →
       ∃ n : M.frame.Nec B v, ∀ c : M.frame.Acc v,
         M.holeSat χ (M.necEval n c, M.sideOf hV D x c) := by
@@ -197,7 +197,7 @@ theorem sat_fiveGatherL (hM : M.IndInvariant) (hS : ModalSys.shaped = false)
     rw [sat_linkHoleN] at hn
     refine ⟨n, fun c => ?_⟩
     have h := hn c
-    rwa [Env.ref_extend_root, interp_mono (Env.agree_extend _ (hs'.insert _).root _), interp_eta,
+    rwa [Env.ref_extend_root, interp_mono (Env.agree_extend _ (hs'.insert _).rf _), interp_eta,
       Env.ref_extend_root] at h
   have key : ∃ (a : M.frame.Acc w) (n : M.frame.Nec B a.1), ∀ c : M.frame.Acc a.1,
       M.holeSat χ (M.necEval n c, M.sideOf hV D (M.sideOf hV D (interp env t) a) c) := by
@@ -216,7 +216,7 @@ theorem sat_fiveGatherL (hM : M.IndInvariant) (hS : ModalSys.shaped = false)
   obtain ⟨a', n, hn⟩ := key
   obtain ⟨m, hm⟩ := M.necSide_exists hV h5 a' n
   refine ⟨m, (sat_linkHoleN _ _ _ _ _ _ _ _).mpr fun b => ?_⟩
-  rw [Env.ref_extend_root, interp_mono (Env.agree_extend _ Ctx.NoSlots.slots.root _)]
+  rw [Env.ref_extend_root, interp_mono (Env.agree_extend _ Ctx.NoSlots.slots.rf _)]
   refine (holeSat_ind hM χ (hM.pair (hm b) (M.Ind_refl _))).mpr ?_
   exact (holeSat_ind hM χ (hM.pair (M.Ind_refl _) (sideOf_side hV hN hM hS D _ a' b))).mp
     (hn (M.frame.sideAcc hV a' b))

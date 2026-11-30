@@ -48,7 +48,8 @@ theorem instantiate_optName {Γ Γ' : Ctx} [Γ.NoSlots] [Γ'.NoSlots] (h : Γ.Le
     rfl).restrict (h.insert (.bnd 0) X)
   have hc := (Subst.coh_single ((Ctx.NoSlots.slots (Γ := Γ')).rootFresh le_rfl)
     (Ctx.Le.refl Γ') (T := X) (e := .tm t) rfl).restrict (h.insert (.bnd 0) X)
-  have hyI : (Γ.insert (.bnd 0) X).wit y = some X := hy
+  have hyI : (Γ.insert (.bnd 0) X).wit y = some X :=
+    (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ)).rf X).wit _ _ hy
   have hθz := Subst.ok_optIn hθ hO (y := y) (z := y) (X := X) hyI
     (rfl : (WitE.ren y : WitE σ Γ').idxAlong [] = y) rfl
   have hcz : Subst.Coh (Subst.singleIdx (.bnd 0) (.tm t)) ((Γ.insert (.bnd 0) X).optIn y)

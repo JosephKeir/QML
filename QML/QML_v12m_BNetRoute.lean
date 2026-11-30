@@ -33,8 +33,8 @@ def routeFormula (y : Term σ (ctxOf l) S.flat a)
     WFF σ (ctxOf (.VTypeDia .VTypeOne :: l)) 0 :=
   WFF.retxS hS (.root (.free l.length))
     ⟨.VTypeOne, Ctx.ref_insert_root (ctxOf l) (.free l.length) _⟩ S
-    (Term.weaken (ctxOf_fresh (l := l) le_rfl).root _ y)
-    (WFF.mono (((Ctx.le_insert (ctxOf_fresh (l := l) le_rfl).root _).boxIn.trans
+    (Term.weaken (ctxOf_fresh (l := l) le_rfl).rf _ y)
+    (WFF.mono (((Ctx.le_insert (ctxOf_fresh (l := l) le_rfl).rf _).boxIn.trans
       (Ctx.le_boxIn_diaIn _ (.root (.free l.length)))).insert (.bnd 0) S.ty) Φ)
 
 /-- ⭐**Naming the route is consistent**: a refutation of the theory with the route formula is,

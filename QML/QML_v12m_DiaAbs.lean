@@ -51,7 +51,7 @@ def WFF.viewRead {σ : Signature} {Γ : Ctx} [Γ.NoSlots] (c : ℕ) (hc : Γ.Roo
     (hk : ModalSys.keepOpt = false := by keepopt_off) :
     WFF σ ((Γ.insert (.free c) (.VTypeDia A)).diaIn (.root (.free c))) 0 :=
   WFF.renameRoot (.bnd 0) ((Ctx.NoSlots.slots (Γ := Γ.boxIn)).rootFresh (le_refl 0))
-    ((Ctx.le_insert hc.root (.VTypeDia A)).boxIn.trans
+    ((Ctx.le_insert hc.rf (.VTypeDia A)).boxIn.trans
       (Ctx.le_boxIn_diaIn _ (.root (.free c))))
     (.step (.root (.free c)) .dia)
     (Ctx.ref_diaIn_of (Ctx.ref_insert_root Γ (.free c) (.VTypeDia A)) hk)
@@ -102,7 +102,7 @@ theorem ref_insert_dia {Γ : Ctx} {c : ℕ} (_hc : Γ.RootFresh (.free c)) (A : 
   | step u s ih =>
       intro T h
       have hstep : (Γ.insert (.free c) (.VTypeDia A)) (.step u s) = Γ (.step u s) :=
-        Ctx.insert_ne_of_fresh (fun he => by cases he) _hc.root
+        Ctx.insert_ne_of_fresh (fun he => by cases he) _hc.rf
       by_cases hs : s.isStruct = true
       · rw [Ctx.ref_step_proj _ _ hs] at h
         cases hU : (Γ.insert (.free c) (.VTypeDia A)).ref u with
@@ -269,7 +269,7 @@ theorem diaIn_cases (hcA : Γ.ref (.root (.free c)) = some (.VTypeDia A))
 
 theorem ok_diaAbs (hcA : Γ.ref (.root (.free c)) = some (.VTypeDia A))
     (hfr : ∀ v : VarSymb, v.rt = .free c → v ≠ .root (.free c) → Γ v = none)
-    (h₀ : Γ.boxIn (.root (.bnd 0)) = none) (_hO : ModalSys.Opt = false := by opt_off) :
+    (h₀ : Γ.boxIn.RootFresh (.bnd 0)) (_hO : ModalSys.Opt = false := by opt_off) :
     Ok (Γ.diaIn (.root (.free c)))
       (diaAbs σ (Γ.boxIn.insert (.bnd 0) A) c) := by
   refine ⟨fun v T hlp hv => ?_, by wit_triv⟩
@@ -284,7 +284,7 @@ theorem ok_diaAbs (hcA : Γ.ref (.root (.free c)) = some (.VTypeDia A))
 
 theorem coh_diaAbs (hcA : Γ.ref (.root (.free c)) = some (.VTypeDia A))
     (hfr : ∀ v : VarSymb, v.rt = .free c → v ≠ .root (.free c) → Γ v = none)
-    (h₀ : Γ.boxIn (.root (.bnd 0)) = none) (_hO : ModalSys.Opt = false := by opt_off) :
+    (h₀ : Γ.boxIn.RootFresh (.bnd 0)) (_hO : ModalSys.Opt = false := by opt_off) :
     Coh (diaAbsIdx c) (Γ.diaIn (.root (.free c)))
       (diaAbs σ (Γ.boxIn.insert (.bnd 0) A) c) := by
   refine coh_of (ok_diaAbs hcA hfr h₀) ?_
@@ -308,8 +308,8 @@ def WFF.diaAbs {σ : Signature} {Γ : Ctx} [Γ.NoSlots] (c : ℕ) {A : VarType}
     (χ : WFF σ (Γ.diaIn (.root (.free c))) 0) (_hO : ModalSys.Opt = false := by opt_off) :
     WFF σ (Γ.boxIn.insert (.bnd 0) A) 1 :=
   WFF.subst (Subst.diaAbsIdx c) (Subst.diaAbs σ (Γ.boxIn.insert (.bnd 0) A) c)
-    (Subst.ok_diaAbs hcA hfr ((Ctx.NoSlots.slots (Γ := Γ.boxIn)).root))
-    (Subst.coh_diaAbs hcA hfr ((Ctx.NoSlots.slots (Γ := Γ.boxIn)).root))
+    (Subst.ok_diaAbs hcA hfr ((Ctx.NoSlots.slots (Γ := Γ.boxIn)).rf))
+    (Subst.coh_diaAbs hcA hfr ((Ctx.NoSlots.slots (Γ := Γ.boxIn)).rf))
     Ctx.NoSlots.slots ((Ctx.NoSlots.slots (Γ := Γ.boxIn)).insert A) χ
 
 /-- ⭐The same abstraction on a term of the view. -/
@@ -320,8 +320,8 @@ def Term.diaAbs {σ : Signature} {Γ : Ctx} [Γ.NoSlots] (c : ℕ) {A : VarType}
     (_hO : ModalSys.Opt = false := by opt_off) :
     Term σ (Γ.boxIn.insert (.bnd 0) A) T (b.mapIdx (Subst.diaAbsIdx c)) :=
   Term.subst (Subst.diaAbsIdx c) (Subst.diaAbs σ (Γ.boxIn.insert (.bnd 0) A) c)
-    (Subst.ok_diaAbs hcA hfr ((Ctx.NoSlots.slots (Γ := Γ.boxIn)).root))
-    (Subst.coh_diaAbs hcA hfr ((Ctx.NoSlots.slots (Γ := Γ.boxIn)).root)) t
+    (Subst.ok_diaAbs hcA hfr ((Ctx.NoSlots.slots (Γ := Γ.boxIn)).rf))
+    (Subst.coh_diaAbs hcA hfr ((Ctx.NoSlots.slots (Γ := Γ.boxIn)).rf)) t
 
 /-- ⭐A term of a `□` view with a hole, read here with `t₀` in the hole: the term counterpart of
     `WFF.hereRead`. -/
@@ -380,7 +380,7 @@ abbrev WFF.hereAt {σ : Signature} {Γ : Ctx} {d : ℕ} (hT : ModalSys.T = true)
 abbrev WFF.hereEx {σ : Signature} {Γ : Ctx} [Γ.NoSlots] (hT : ModalSys.T = true) {B : VarType}
     {b : Ann (.VTypeDia B)} (s : Term σ Γ (.VTypeDia B) b)
     (hO : ModalSys.Opt = false := by opt_off) : WFF σ Γ 0 :=
-  .ex B (WFF.here hT (Term.mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ)).root B) s)
+  .ex B (WFF.here hT (Term.mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ)).rf B) s)
     (Term.eta (.root (.bnd 0)) B (Ctx.ref_insert_root Γ (.bnd 0) B)))
 
 /-! ## Weakening -/
@@ -505,7 +505,7 @@ theorem Term.realiseAt_mono_boxIn {σ : Signature} {Γ : Ctx} [Γ.NoSlots] [Moda
     (⟨_, Term.realiseAt hT c hcA hfr t₀
         (Term.mono (Ctx.le_boxIn_diaIn Γ (.root (.free c))) s)⟩ : Σ d, Term σ Γ T d) =
       ⟨_, Term.collapse (Ctx.collapses_boxIn_self hT Γ) s⟩ := by
-  have h₀ : Γ.boxIn (.root (.bnd 0)) = none := (Ctx.NoSlots.slots (Γ := Γ.boxIn)).root
+  have h₀ : Γ.boxIn.RootFresh (.bnd 0) := (Ctx.NoSlots.slots (Γ := Γ.boxIn)).rf
   have hrf : Γ.boxIn.RootFresh (.bnd 0) := (Ctx.NoSlots.slots (Γ := Γ.boxIn)).rootFresh (le_refl 0)
   -- abstraction is a weakening here
   have habs : (⟨_, Term.diaAbs c hcA hfr (Term.mono (Ctx.le_boxIn_diaIn Γ (.root (.free c))) s)⟩ :
@@ -520,7 +520,7 @@ theorem Term.realiseAt_mono_boxIn {σ : Signature} {Γ : Ctx} [Γ.NoSlots] [Moda
   -- and then reading here is collapsing
   refine (Term.hereRead_sigma hT t₀ habs).trans ?_
   have hl₂ : Γ.Le (Γ.insert (.bnd 0) A) :=
-    Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ)).root A
+    Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ)).rf A
   simp only [Term.hereRead]
   rw [Term.collapse_mono (Ctx.collapses_boxIn_self hT Γ)
     ((Ctx.collapses_boxIn_self hT Γ).insert hrf A) (Ctx.le_insert h₀ A) hl₂ s, Term.subst_mono]
@@ -733,7 +733,7 @@ theorem WFF.viewReadAt_diaAbs {σ : Signature} {Γ : Ctx} [Γ.NoSlots] (c : ℕ)
     (hfr : ∀ v : VarSymb, v.rt = .free c → v ≠ .root (.free c) → Γ v = none)
     (χ : WFF σ (Γ.diaIn (.root (.free c))) 0) (_hO : ModalSys.Opt = false := by opt_off) :
     WFF.viewReadAt c hcA (WFF.diaAbs c hcA hfr χ) = χ := by
-  have h₀ : Γ.boxIn (.root (.bnd 0)) = none := (Ctx.NoSlots.slots (Γ := Γ.boxIn)).root
+  have h₀ : Γ.boxIn.RootFresh (.bnd 0) := (Ctx.NoSlots.slots (Γ := Γ.boxIn)).rf
   refine (WFF.subst_comp _ _ (Subst.idS σ _) (Subst.ok_diaAbs hcA hfr h₀)
     (Subst.coh_diaAbs hcA hfr h₀) _ _
     Subst.ok_idS Subst.coh_idS Ctx.NoSlots.slots ((Ctx.NoSlots.slots (Γ := Γ.boxIn)).insert A)

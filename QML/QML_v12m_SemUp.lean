@@ -244,6 +244,24 @@ theorem Env.hup_diaPush {Γ : Ctx} {w : M.frame.W} (env : M.Env Γ w) (hnp : Γ.
   fun hU => ⟨Ctx.HomesNPL.diaIn hnp (hup hU).1 x,
     Env.stackOT_boxPush env hop w'.1 hU (hup hU).2.1, env.linked_diaPush x hr w' c hU⟩
 
+/-- Declaring a root keeps a view linked: its items are its home's objects as before. -/
+theorem Env.Linked.extend {Γ : Ctx} {w : M.frame.W} {env : M.Env Γ w}
+    {hU : ModalSys.upOn = true} (h : env.Linked hU) (r : Root) {T : VarType}
+    (o : M.frame.Dom T w) : (env.extend r o).Linked hU := by
+  intro hl H hH d s hs
+  obtain ⟨a, ha⟩ := h hl H hH d s hs
+  refine ⟨a, fun u A hu hv => ?_⟩
+  have hne : VarSymb.step u .box ≠ .root r := fun he => by cases he
+  rw [Env.extend_ne env r o hv hne (Ctx.insert_ne_some hv hne)]
+  exact ha u A hu (Ctx.insert_ne_some hv hne)
+
+theorem Env.hup_extend {Γ : Ctx} {w : M.frame.W} {env : M.Env Γ w}
+    (hup : ∀ hU : ModalSys.upOn = true, Γ.HomesNPL ∧ StackOT (env.up hU) ∧ env.Linked hU)
+    (r : Root) {T : VarType} (o : M.frame.Dom T w) :
+    ∀ hU : ModalSys.upOn = true, (Γ.insert r T).HomesNPL ∧ StackOT ((env.extend r o).up hU) ∧
+      (env.extend r o).Linked hU :=
+  fun hU => ⟨(hup hU).1, (hup hU).2.1, (hup hU).2.2.extend r o⟩
+
 /-- Restricting a stack to the same homes is the stack, heterogeneously. -/
 theorem Frame.Stack.restrict_heq {σ : Signature} {F : Frame.{u, v} σ} {o o' : Option Ctx}
     (h : match o with | none => True | some H => Ctx.HomeIncl H o') (e : o = o') {w : F.W}

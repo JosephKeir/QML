@@ -32,7 +32,7 @@ theorem WFF.diaAbsA_viewReadAtA [ModalSys.NoOpt]
     {Γ : Ctx} [hp : Γ.Presented] (x : VarSymb) {A : VarType}
     (hxA : Γ.ref x = some (.VTypeDia A)) (ψ : WFF σ (Γ.boxIn.insert (.bnd 0) A) 1) :
     WFF.diaAbsA x hxA (WFF.viewReadAtA x hxA ψ) = ψ := by
-  have h₀ : Γ.boxIn (.root (.bnd 0)) = none := (Ctx.NoSlots.slots (Γ := Γ.boxIn)).root
+  have h₀ : Γ.boxIn.RootFresh (.bnd 0) := (Ctx.NoSlots.slots (Γ := Γ.boxIn)).rf
   unfold WFF.diaAbsA WFF.viewReadAtA WFF.renameRoot
   refine (WFF.subst_comp _ _ (Subst.idS σ _) _ _ _ _ Subst.ok_idS Subst.coh_idS _ _ _ ?_ ψ).trans
     (WFF.subst_id Subst.ok_idS Subst.coh_idS _ ψ)
@@ -68,7 +68,7 @@ theorem WFF.subst_diaAbsA [ModalSys.NoOpt]
     (hxA : Γ.ref x = some (.VTypeDia A)) (hxA' : Δ.ref (ι x) = some (.VTypeDia A))
     (hren : θ.at x = .ren (ι x)) (χ : WFF σ (Γ.diaIn x) 0) :
     WFF.subst (VarSymb.shiftSlot ι 0 0)
-        (θ.box.under 0 0 A (Ctx.NoSlots.slots (Γ := Δ).boxIn.root))
+        (θ.box.under 0 0 A (Ctx.NoSlots.slots (Γ := Δ).boxIn.rf))
         (Subst.ok_under (Subst.ok_box hθ) A _)
         (Subst.coh_under (Subst.ok_box hθ) (Subst.coh_box hθ hc)
           (Ctx.NoSlots.slots (Γ := Γ)).boxIn A _)

@@ -142,8 +142,9 @@ theorem vis_slotCtx {A : VarType} {l : List VarType} {v : VarSymb} {T : VarType}
     exact (Option.some.inj hv').symm
 
 theorem ctxOf_insert_wit (l : List VarType) (r : Root) (A : VarType) (y : VarSymb) :
-    ((ctxOf l).insert r A).wit y = none :=
-  ctxOf_wit l y
+    ((ctxOf l).insert r A).wit y = none := by
+  rw [Ctx.insert_wit, ctxOf_wit l y]
+  exact ite_self none
 
 theorem ok_packRootsS (A : VarType) (l : List VarType) :
     Subst.Ok ((ctxOf l).insert (.bnd 0) A) (packRootsS σ A l) := by

@@ -87,7 +87,7 @@ theorem noTopAt_off [ModalSys.NoOpt] {Δ : Ctx} : ModalSys.Opt = true → Δ.NoT
 theorem _root_.V12M.CtxExpr.noWit [ModalSys.NoArrowWit] :
     ∀ (e : CtxExpr), e.Fresh → ∀ (y : VarSymb) (X : VarType), e.denote.wit y = some X → False
   | .empty, _, _, _, h => by cases h
-  | .insertFree e _ _, hf, y, X, h => CtxExpr.noWit e hf.1 y X h
+  | .insertFree e _ _, hf, y, X, h => CtxExpr.noWit e hf.1 y X (Ctx.insert_wit_some h)
   | .boxIn e, _, y, X, h => by
       change e.denote.boxIn.wit y = some X at h
       rw [Ctx.boxIn_noWit] at h
@@ -250,7 +250,8 @@ theorem ok_extS {Γ Δ Δ' : Ctx} {θ : Subst σ Δ} (hθ : Subst.Ok Γ θ)
     (hle : Δ.Le Δ') {u v : ℕ} {T : VarType} (hfr : Γ.RootFresh (.free u))
     (hv : Δ'.ref (.root (.free v)) = some T) :
     Subst.Ok (Γ.insert (.free u) T) (extS θ hle u v) := by
-  refine ⟨fun w U hlp hw => ?_, fun hO y X hy => WitE.okW_mono hle (hθ.wit hO y X hy)⟩
+  refine ⟨fun w U hlp hw => ?_,
+    fun hO y X hy => WitE.okW_mono hle (hθ.wit hO y X (Ctx.insert_wit_some hy))⟩
   simp only [Ctx.insert] at hw
   by_cases hwu : w = .root (.free u)
   · subst hwu
@@ -287,15 +288,16 @@ theorem coh_extS
     (fun hO y X hy p hl _ => by
       change ((θ.mono hle).wit y).idxAlong p = extIdx ι u v (y.ext p)
       simp only [extIdx]
-      rw [if_neg (by rw [VarSymb.ext_rt]; exact wit_rt_ne_of_fresh hfr hy)]
-      exact hcm.wit hO y X hy p hl (by up_free))
+      rw [if_neg (by rw [VarSymb.ext_rt]; exact wit_rt_ne_of_fresh hfr (Ctx.insert_wit_some hy))]
+      exact hcm.wit hO y X (Ctx.insert_wit_some hy) p hl (by up_free))
     (fun hO y X z hy hyd hz => by
       change (extS θ hle u v (.step y .dia)).mono _ = ((θ.mono hle).wit y).optBody z
       simp only [extS]
       rw [if_neg (show (VarSymb.step y .dia).rt ≠ .free u from
-        wit_rt_ne_of_fresh (y := y) hfr hy)]
-      exact hcm.opened hO y X z hy (hdia hy hyd) hz)
-    (fun hO y X z hy hyd hz hwt => hcm.openedTo hO y X z hy (hdia hy hyd) hz hwt)
+        wit_rt_ne_of_fresh (y := y) hfr (Ctx.insert_wit_some hy))]
+      exact hcm.opened hO y X z (Ctx.insert_wit_some hy) (hdia (Ctx.insert_wit_some hy) hyd) hz)
+    (fun hO y X z hy hyd hz hwt => hcm.openedTo hO y X z (Ctx.insert_wit_some hy)
+      (hdia (Ctx.insert_wit_some hy) hyd) hz hwt)
     (fun y X _ hy hv _ => (hΓt (Ctx.witT_spec hy).2.1 y X
       (Ctx.insert_ne_some hv (fun he => by cases he))).elim)
     (fun y X _ hy hv _ => (hΓt (Ctx.witT_spec hy).2.1 y X
@@ -325,10 +327,10 @@ theorem coh_extS
 theorem simId_extS
     {Γ : Ctx} {θ : Subst σ Γ} {u : ℕ} {T : VarType} (hfr : Γ.RootFresh (.free u))
     (h : Subst.Sim Γ θ (Subst.idS σ Γ)) :
-    Subst.Sim (Γ.insert (.free u) T) (extS θ (Ctx.le_insert hfr.root T) u u)
+    Subst.Sim (Γ.insert (.free u) T) (extS θ (Ctx.le_insert hfr.rf T) u u)
       (Subst.idS σ (Γ.insert (.free u) T)) := by
   refine Subst.sim_of (hwit := fun hO y X hy =>
-    (h.wit hO y X hy).mono (Ctx.le_insert hfr.root T)) ?_
+    (h.wit hO y X (Ctx.insert_wit_some hy)).mono (Ctx.le_insert hfr.rf T)) ?_
   intro w U hlp hw
   simp only [Ctx.insert] at hw
   by_cases hwu : w = .root (.free u)
@@ -343,7 +345,7 @@ theorem simId_extS
     rw [if_neg hrt]
     have hs := h w U ((Ctx.ref_nonproj Γ hlp).trans hw)
     rw [Subst.at_idS, Subst.at_nonproj θ hlp] at hs
-    exact hs.mono (Ctx.le_insert hfr.root T)
+    exact hs.mono (Ctx.le_insert hfr.rf T)
 
 
 theorem ref_insert_root (Γ : Ctx) (r : Root) (T : VarType) :
@@ -364,23 +366,23 @@ theorem sim_extS
     {u v : ℕ} {T : VarType} (hu : Γ.RootFresh (.free u)) (hv : Δ.RootFresh (.free v))
     (hΔt : ModalSys.Opt = true → Δ.NoTopAt)
     (hsim : Subst.Sim Γ θ₃ (θ.comp θ' hθ' hc')) :
-    Subst.Sim (Γ.insert (.free u) T) (extS θ₃ (Ctx.le_insert hu.root T) u u)
-      ((extS θ (Ctx.le_insert hv.root T) u v).comp
-        (extS θ' (Ctx.le_insert hu.root T) v u)
-        (ok_extS hθ' (Ctx.le_insert hu.root T) hv (ref_insert_root Γ (.free u) T))
-        (coh_extS hθ' hc' (Ctx.le_insert hu.root T) hv (ref_insert_root Γ (.free u) T)
+    Subst.Sim (Γ.insert (.free u) T) (extS θ₃ (Ctx.le_insert hu.rf T) u u)
+      ((extS θ (Ctx.le_insert hv.rf T) u v).comp
+        (extS θ' (Ctx.le_insert hu.rf T) v u)
+        (ok_extS hθ' (Ctx.le_insert hu.rf T) hv (ref_insert_root Γ (.free u) T))
+        (coh_extS hθ' hc' (Ctx.le_insert hu.rf T) hv (ref_insert_root Γ (.free u) T)
           hΔt)) := by
   have heq : ∀ (y : VarSymb) (U : VarType), Δ.ref y = some U →
-      (extS θ' (Ctx.le_insert hu.root T) v u).at y = (θ'.at y).mono (Ctx.le_insert hu.root T) :=
+      (extS θ' (Ctx.le_insert hu.rf T) v u).at y = (θ'.at y).mono (Ctx.le_insert hu.rf T) :=
     fun y U hy => at_extS_of_ne (rt_ne_of_fresh hv hy)
-  have hlu := Ctx.le_insert hu.root T
-  have hlv := Ctx.le_insert hv.root T
+  have hlu := Ctx.le_insert hu.rf T
+  have hlv := Ctx.le_insert hv.rf T
   refine Subst.sim_of (hwit := fun hO y X hy => by
     change WitE.Sim X ((θ₃.wit y).mono hlu)
       (((θ.wit y).mono hlv).comp (extS θ' hlu v u) _ _)
     rw [WitE.comp_mono θ' hθ' hc' hO hlv hlu _ _ _ heq (fun _ _ _ => rfl)
-      (hθ.wit hO y X hy)]
-    exact (hsim.wit hO y X hy).mono hlu) ?_
+      (hθ.wit hO y X (Ctx.insert_wit_some hy))]
+    exact (hsim.wit hO y X (Ctx.insert_wit_some hy)).mono hlu) ?_
   intro w U hlp hw
   simp only [Ctx.insert] at hw
   by_cases hwu : w = .root (.free u)
@@ -419,9 +421,9 @@ def Pair.insertRoot (P : Pair σ Γ Δ) {u v : ℕ} {T : VarType}
   ι := extIdx P.ι u v
   ι' := extIdx P.ι' v u
   ι₃ := extIdx P.ι₃ u u
-  θ := extS P.θ (Ctx.le_insert hv.root T) u v
-  θ' := extS P.θ' (Ctx.le_insert hu.root T) v u
-  θ₃ := extS P.θ₃ (Ctx.le_insert hu.root T) u u
+  θ := extS P.θ (Ctx.le_insert hv.rf T) u v
+  θ' := extS P.θ' (Ctx.le_insert hu.rf T) v u
+  θ₃ := extS P.θ₃ (Ctx.le_insert hu.rf T) u u
   hθ := ok_extS P.hθ _ hu (ref_insert_root Δ (.free v) T)
   hc := coh_extS P.hθ P.hc _ hu (ref_insert_root Δ (.free v) T) hΓt
   hθ' := ok_extS P.hθ' _ hv (ref_insert_root Γ (.free u) T)
@@ -434,21 +436,21 @@ def Pair.insertRoot (P : Pair σ Γ Δ) {u v : ℕ} {T : VarType}
     have h := P.simH hU
     change (match (Γ.insert (.free u) T).home with
       | none => True
-      | some G => Subst.SimHomesC G ((extS P.θ₃ (Ctx.le_insert hu.root T) u u).home hU)
+      | some G => Subst.SimHomesC G ((extS P.θ₃ (Ctx.le_insert hu.rf T) u u).home hU)
           (Subst.compStack (Δ.insert (.free v) T).home
-            ((extS P.θ (Ctx.le_insert hv.root T) u v).home hU)
-            ((extS P.θ' (Ctx.le_insert hu.root T) v u).home hU)))
-    rw [eq_of_heq (extS_home P.θ₃ (Ctx.le_insert hu.root T) u u rfl hU),
-      eq_of_heq (extS_home P.θ (Ctx.le_insert hv.root T) u v rfl hU),
-      eq_of_heq (extS_home P.θ' (Ctx.le_insert hu.root T) v u rfl hU)]
+            ((extS P.θ (Ctx.le_insert hv.rf T) u v).home hU)
+            ((extS P.θ' (Ctx.le_insert hu.rf T) v u).home hU)))
+    rw [eq_of_heq (extS_home P.θ₃ (Ctx.le_insert hu.rf T) u u rfl hU),
+      eq_of_heq (extS_home P.θ (Ctx.le_insert hv.rf T) u v rfl hU),
+      eq_of_heq (extS_home P.θ' (Ctx.le_insert hu.rf T) v u rfl hU)]
     exact h
   simIdH := fun hU => by
     have h := P.simIdH hU
     change (match (Γ.insert (.free u) T).home with
       | none => True
-      | some G => Subst.SimHomesC G ((extS P.θ₃ (Ctx.le_insert hu.root T) u u).home hU)
+      | some G => Subst.SimHomesC G ((extS P.θ₃ (Ctx.le_insert hu.rf T) u u).home hU)
           ((Subst.idS σ Γ).home hU))
-    rw [eq_of_heq (extS_home P.θ₃ (Ctx.le_insert hu.root T) u u rfl hU)]
+    rw [eq_of_heq (extS_home P.θ₃ (Ctx.le_insert hu.rf T) u u rfl hU)]
     exact h
 
 

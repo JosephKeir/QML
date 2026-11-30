@@ -264,7 +264,7 @@ theorem sim_dia_mono {Γ : Ctx} (θ : Subst σ Δ) (h : Δ.Le Δ') (x ιx : VarS
   | .step _ .here => cases hv
 
 theorem sim_under_mono {Γ : Ctx} (θ : Subst σ Δ) (h : Δ.Le Δ') {d d' : ℕ} (T : VarType)
-    (h₀ : Δ (.root (.bnd d')) = none) (h₁ : Δ' (.root (.bnd d')) = none) :
+    (h₀ : Δ.RootFresh (.bnd d')) (h₁ : Δ'.RootFresh (.bnd d')) :
     Sim (Γ.insert (.bnd d) T) ((θ.under d d' T h₀).mono (h.insert _ T))
       ((θ.mono h).under d d' T h₁) := by
   refine sim_of ?_ fun _ y X _ => by
@@ -521,12 +521,12 @@ theorem WFF.subst_mono {σ : Signature} : {ι : VarSymb → VarSymb} → {Γ Γ'
       congrArg₂ WFF.imp (WFF.subst_mono h θ hθ hc hΓ hΓ' hΔ φ)
         (WFF.subst_mono h θ hθ hc hΓ hΓ' hΔ ψ)
   | _, _, _, _, d, d', h, θ, hθ, hc, hΓ, hΓ', hΔ, .all T φ =>
-      congrArg (WFF.all T) (WFF.subst_mono (h.insert _ T) (θ.under d d' T hΔ.root)
-        (Subst.ok_under hθ T hΔ.root) (Subst.coh_under hθ hc hΓ' T hΔ.root)
+      congrArg (WFF.all T) (WFF.subst_mono (h.insert _ T) (θ.under d d' T hΔ.rf)
+        (Subst.ok_under hθ T hΔ.rf) (Subst.coh_under hθ hc hΓ' T hΔ.rf)
         (hΓ.insert T) (hΓ'.insert T) (hΔ.insert T) φ)
   | _, _, _, _, d, d', h, θ, hθ, hc, hΓ, hΓ', hΔ, .ex T φ =>
-      congrArg (WFF.ex T) (WFF.subst_mono (h.insert _ T) (θ.under d d' T hΔ.root)
-        (Subst.ok_under hθ T hΔ.root) (Subst.coh_under hθ hc hΓ' T hΔ.root)
+      congrArg (WFF.ex T) (WFF.subst_mono (h.insert _ T) (θ.under d d' T hΔ.rf)
+        (Subst.ok_under hθ T hΔ.rf) (Subst.coh_under hθ hc hΓ' T hΔ.rf)
         (hΓ.insert T) (hΓ'.insert T) (hΔ.insert T) φ)
   | _, _, _, _, _, _, h, θ, hθ, hc, hΓ, hΓ', hΔ, .box φ =>
       congrArg WFF.box (WFF.subst_mono h.boxIn θ.box (Subst.ok_box hθ) (Subst.coh_box hθ hc)
@@ -612,35 +612,35 @@ theorem WFF.subst_mono {σ : Signature} : {ι : VarSymb → VarSymb} → {Γ Γ'
       WFF.back_congr' hB L (Term.subst_mono h θ hθ hc s) (Term.subst_mono h θ hθ hc t)
   | _, _, _, _, d, d', h, θ, hθ, hc, hΓ, hΓ', hΔ, .retS hB S t Φ =>
       WFF.retS_congr' hB S (Term.subst_mono h θ hθ hc t)
-        (WFF.subst_mono (h.boxIn.insert _ _) (θ.box.under d d' _ hΔ.boxIn.root)
-          (Subst.ok_under (Subst.ok_box hθ) _ hΔ.boxIn.root)
-          (Subst.coh_under (Subst.ok_box hθ) (Subst.coh_box hθ hc) hΓ'.boxIn _ hΔ.boxIn.root)
+        (WFF.subst_mono (h.boxIn.insert _ _) (θ.box.under d d' _ hΔ.boxIn.rf)
+          (Subst.ok_under (Subst.ok_box hθ) _ hΔ.boxIn.rf)
+          (Subst.coh_under (Subst.ok_box hθ) (Subst.coh_box hθ hc) hΓ'.boxIn _ hΔ.boxIn.rf)
           (hΓ.boxIn.insert _) (hΓ'.boxIn.insert _) (hΔ.boxIn.insert _) Φ)
   | ι, _, Γ', _, d, d', h, θ, hθ, hc, hΓ, hΓ', hΔ, .retxS hB y hy S t Φ =>
       have hy' : ∃ Y, Γ'.ref y = some (.VTypeDia Y) := hy.imp fun _ hY => h.ref hY
       have hw : (θ.at y).idxAlong [] = ι y := hy'.elim fun _ hY => hc y _ hY [] (by up_free)
       WFF.retxS_congr' hB _ _ S (Term.subst_mono h θ hθ hc t)
         (WFF.subst_mono ((h.diaIn y).insert _ _)
-          ((θ.dia y (ι y)).under d d' _ (hΔ.diaIn (ι y)).root)
-          (Subst.ok_under (Subst.ok_dia hθ hy' hw) _ (hΔ.diaIn (ι y)).root)
+          ((θ.dia y (ι y)).under d d' _ (hΔ.diaIn (ι y)).rf)
+          (Subst.ok_under (Subst.ok_dia hθ hy' hw) _ (hΔ.diaIn (ι y)).rf)
           (Subst.coh_under (Subst.ok_dia hθ hy' hw) (Subst.coh_dia hθ hc hy') (hΓ'.diaIn y) _
-            (hΔ.diaIn (ι y)).root)
+            (hΔ.diaIn (ι y)).rf)
           ((hΓ.diaIn y).insert _) ((hΓ'.diaIn y).insert _) ((hΔ.diaIn (ι y)).insert _) Φ)
   | _, _, _, _, d, d', h, θ, hθ, hc, hΓ, hΓ', hΔ, .link hV hF t Φ =>
       WFF.link_congr' hV hF (Term.subst_mono h θ hθ hc t)
-        (WFF.subst_mono (h.boxIn.insert _ _) (θ.box.under d d' _ hΔ.boxIn.root)
-          (Subst.ok_under (Subst.ok_box hθ) _ hΔ.boxIn.root)
-          (Subst.coh_under (Subst.ok_box hθ) (Subst.coh_box hθ hc) hΓ'.boxIn _ hΔ.boxIn.root)
+        (WFF.subst_mono (h.boxIn.insert _ _) (θ.box.under d d' _ hΔ.boxIn.rf)
+          (Subst.ok_under (Subst.ok_box hθ) _ hΔ.boxIn.rf)
+          (Subst.coh_under (Subst.ok_box hθ) (Subst.coh_box hθ hc) hΓ'.boxIn _ hΔ.boxIn.rf)
           (hΓ.boxIn.insert _) (hΓ'.boxIn.insert _) (hΔ.boxIn.insert _) Φ)
   | ι, _, Γ', _, d, d', h, θ, hθ, hc, hΓ, hΓ', hΔ, .linkx hV hF y hy t Φ =>
       have hy' : ∃ Y, Γ'.ref y = some (.VTypeDia Y) := hy.imp fun _ hY => h.ref hY
       have hw : (θ.at y).idxAlong [] = ι y := hy'.elim fun _ hY => hc y _ hY [] (by up_free)
       WFF.linkx_congr' hV hF _ _ (Term.subst_mono h θ hθ hc t)
         (WFF.subst_mono ((h.diaIn y).insert _ _)
-          ((θ.dia y (ι y)).under d d' _ (hΔ.diaIn (ι y)).root)
-          (Subst.ok_under (Subst.ok_dia hθ hy' hw) _ (hΔ.diaIn (ι y)).root)
+          ((θ.dia y (ι y)).under d d' _ (hΔ.diaIn (ι y)).rf)
+          (Subst.ok_under (Subst.ok_dia hθ hy' hw) _ (hΔ.diaIn (ι y)).rf)
           (Subst.coh_under (Subst.ok_dia hθ hy' hw) (Subst.coh_dia hθ hc hy') (hΓ'.diaIn y) _
-            (hΔ.diaIn (ι y)).root)
+            (hΔ.diaIn (ι y)).rf)
           ((hΓ.diaIn y).insert _) ((hΓ'.diaIn y).insert _) ((hΔ.diaIn (ι y)).insert _) Φ)
 
 /-! ## Weakening through `⇑`'s images (docs §12.67, 3g part 7) -/
@@ -813,20 +813,20 @@ theorem WFF.mono_subst {σ : Signature} : {ι : VarSymb → VarSymb} → {Γ Δ 
         (WFF.mono_subst h θ hθ hc hΓ hΔ hΔ' ψ)
   | ι, _, _, _, d, d', h, θ, hθ, hc, hΓ, hΔ, hΔ', .all T φ => by
       change WFF.all T (WFF.mono (h.insert _ T) (WFF.subst (VarSymb.shiftSlot ι d d')
-        (θ.under d d' T hΔ.root) (Subst.ok_under hθ T hΔ.root)
-        (Subst.coh_under hθ hc hΓ T hΔ.root) (hΓ.insert T) (hΔ.insert T) φ)) = _
-      rw [WFF.mono_subst (h.insert _ T) (θ.under d d' T hΔ.root) (Subst.ok_under hθ T hΔ.root)
-        (Subst.coh_under hθ hc hΓ T hΔ.root) (hΓ.insert T) (hΔ.insert T) (hΔ'.insert T) φ]
+        (θ.under d d' T hΔ.rf) (Subst.ok_under hθ T hΔ.rf)
+        (Subst.coh_under hθ hc hΓ T hΔ.rf) (hΓ.insert T) (hΔ.insert T) φ)) = _
+      rw [WFF.mono_subst (h.insert _ T) (θ.under d d' T hΔ.rf) (Subst.ok_under hθ T hΔ.rf)
+        (Subst.coh_under hθ hc hΓ T hΔ.rf) (hΓ.insert T) (hΔ.insert T) (hΔ'.insert T) φ]
       exact congrArg (WFF.all T) (WFF.subst_congr _ _ _ _ _ _ _ _
-        (Subst.sim_under_mono θ h T hΔ.root hΔ'.root) φ)
+        (Subst.sim_under_mono θ h T hΔ.rf hΔ'.rf) φ)
   | ι, _, _, _, d, d', h, θ, hθ, hc, hΓ, hΔ, hΔ', .ex T φ => by
       change WFF.ex T (WFF.mono (h.insert _ T) (WFF.subst (VarSymb.shiftSlot ι d d')
-        (θ.under d d' T hΔ.root) (Subst.ok_under hθ T hΔ.root)
-        (Subst.coh_under hθ hc hΓ T hΔ.root) (hΓ.insert T) (hΔ.insert T) φ)) = _
-      rw [WFF.mono_subst (h.insert _ T) (θ.under d d' T hΔ.root) (Subst.ok_under hθ T hΔ.root)
-        (Subst.coh_under hθ hc hΓ T hΔ.root) (hΓ.insert T) (hΔ.insert T) (hΔ'.insert T) φ]
+        (θ.under d d' T hΔ.rf) (Subst.ok_under hθ T hΔ.rf)
+        (Subst.coh_under hθ hc hΓ T hΔ.rf) (hΓ.insert T) (hΔ.insert T) φ)) = _
+      rw [WFF.mono_subst (h.insert _ T) (θ.under d d' T hΔ.rf) (Subst.ok_under hθ T hΔ.rf)
+        (Subst.coh_under hθ hc hΓ T hΔ.rf) (hΓ.insert T) (hΔ.insert T) (hΔ'.insert T) φ]
       exact congrArg (WFF.ex T) (WFF.subst_congr _ _ _ _ _ _ _ _
-        (Subst.sim_under_mono θ h T hΔ.root hΔ'.root) φ)
+        (Subst.sim_under_mono θ h T hΔ.rf hΔ'.rf) φ)
   | ι, _, _, _, _, _, h, θ, hθ, hc, hΓ, hΔ, hΔ', .box φ => by
       change WFF.box (WFF.mono h.boxIn (WFF.subst ι θ.box (Subst.ok_box hθ)
         (Subst.coh_box hθ hc) hΓ.boxIn hΔ.boxIn φ)) = _
@@ -952,27 +952,27 @@ theorem WFF.mono_subst {σ : Signature} : {ι : VarSymb → VarSymb} → {Γ Δ 
   | ι, _, _, _, d, d', h, θ, hθ, hc, hΓ, hΔ, hΔ', .retS hB S t Φ => by
       change WFF.retS hB S (Term.mono h (Term.subst ι θ hθ hc t))
         (WFF.mono (h.boxIn.insert _ _) (WFF.subst (VarSymb.shiftSlot ι d d')
-          (θ.box.under d d' _ hΔ.boxIn.root) (Subst.ok_under (Subst.ok_box hθ) _ hΔ.boxIn.root)
-          (Subst.coh_under (Subst.ok_box hθ) (Subst.coh_box hθ hc) hΓ.boxIn _ hΔ.boxIn.root)
+          (θ.box.under d d' _ hΔ.boxIn.rf) (Subst.ok_under (Subst.ok_box hθ) _ hΔ.boxIn.rf)
+          (Subst.coh_under (Subst.ok_box hθ) (Subst.coh_box hθ hc) hΓ.boxIn _ hΔ.boxIn.rf)
           (hΓ.boxIn.insert _) (hΔ.boxIn.insert _) Φ)) = _
-      rw [WFF.mono_subst (h.boxIn.insert _ _) (θ.box.under d d' _ hΔ.boxIn.root)
-        (Subst.ok_under (Subst.ok_box hθ) _ hΔ.boxIn.root)
-        (Subst.coh_under (Subst.ok_box hθ) (Subst.coh_box hθ hc) hΓ.boxIn _ hΔ.boxIn.root)
+      rw [WFF.mono_subst (h.boxIn.insert _ _) (θ.box.under d d' _ hΔ.boxIn.rf)
+        (Subst.ok_under (Subst.ok_box hθ) _ hΔ.boxIn.rf)
+        (Subst.coh_under (Subst.ok_box hθ) (Subst.coh_box hθ hc) hΓ.boxIn _ hΔ.boxIn.rf)
         (hΓ.boxIn.insert _) (hΔ.boxIn.insert _) (hΔ'.boxIn.insert _) Φ]
       refine WFF.retS_congr' hB S (Term.mono_subst h θ hθ hc t) ?_
       have hok := Subst.ok_mono (Subst.ok_box hθ) h.boxIn
       have hcoh := Subst.coh_mono (Subst.coh_box hθ hc) h.boxIn
-      refine (WFF.subst_congr _ ((θ.box.mono h.boxIn).under d d' _ hΔ'.boxIn.root) _
-        (Subst.ok_under hok _ hΔ'.boxIn.root) _ (Subst.coh_under hok hcoh hΓ.boxIn _ hΔ'.boxIn.root)
-        _ _ (Subst.sim_under_mono θ.box h.boxIn _ hΔ.boxIn.root hΔ'.boxIn.root) Φ).trans ?_
+      refine (WFF.subst_congr _ ((θ.box.mono h.boxIn).under d d' _ hΔ'.boxIn.rf) _
+        (Subst.ok_under hok _ hΔ'.boxIn.rf) _ (Subst.coh_under hok hcoh hΓ.boxIn _ hΔ'.boxIn.rf)
+        _ _ (Subst.sim_under_mono θ.box h.boxIn _ hΔ.boxIn.rf hΔ'.boxIn.rf) Φ).trans ?_
       exact WFF.subst_congr _ _ _ _ _ _ _ _
-        (Subst.sim_under (Subst.sim_box_mono θ h) _ hΔ'.boxIn.root) Φ
+        (Subst.sim_under (Subst.sim_box_mono θ h) _ hΔ'.boxIn.rf) Φ
   | ι, _, _, _, d, d', h, θ, hθ, hc, hΓ, hΔ, hΔ', .retxS hB y hy S t Φ => by
       have hw : (θ.at y).idxAlong [] = ι y := hy.elim fun _ hY => hc y _ hY [] (by up_free)
       have hok₀ := Subst.ok_dia hθ hy hw
       have hc₀ := Subst.coh_dia hθ hc hy
-      have hr := (hΔ.diaIn (ι y)).root
-      have hr' := (hΔ'.diaIn (ι y)).root
+      have hr := (hΔ.diaIn (ι y)).rf
+      have hr' := (hΔ'.diaIn (ι y)).rf
       change WFF.retxS hB (ι y) _ S (Term.mono h (Term.subst ι θ hθ hc t))
         (WFF.mono ((h.diaIn (ι y)).insert _ _) (WFF.subst (VarSymb.shiftSlot ι d d')
           ((θ.dia y (ι y)).under d d' _ hr) (Subst.ok_under hok₀ _ hr)
@@ -992,27 +992,27 @@ theorem WFF.mono_subst {σ : Signature} : {ι : VarSymb → VarSymb} → {Γ Δ 
   | ι, _, _, _, d, d', h, θ, hθ, hc, hΓ, hΔ, hΔ', .link hV hF t Φ => by
       change WFF.link hV hF (Term.mono h (Term.subst ι θ hθ hc t))
         (WFF.mono (h.boxIn.insert _ _) (WFF.subst (VarSymb.shiftSlot ι d d')
-          (θ.box.under d d' _ hΔ.boxIn.root) (Subst.ok_under (Subst.ok_box hθ) _ hΔ.boxIn.root)
-          (Subst.coh_under (Subst.ok_box hθ) (Subst.coh_box hθ hc) hΓ.boxIn _ hΔ.boxIn.root)
+          (θ.box.under d d' _ hΔ.boxIn.rf) (Subst.ok_under (Subst.ok_box hθ) _ hΔ.boxIn.rf)
+          (Subst.coh_under (Subst.ok_box hθ) (Subst.coh_box hθ hc) hΓ.boxIn _ hΔ.boxIn.rf)
           (hΓ.boxIn.insert _) (hΔ.boxIn.insert _) Φ)) = _
-      rw [WFF.mono_subst (h.boxIn.insert _ _) (θ.box.under d d' _ hΔ.boxIn.root)
-        (Subst.ok_under (Subst.ok_box hθ) _ hΔ.boxIn.root)
-        (Subst.coh_under (Subst.ok_box hθ) (Subst.coh_box hθ hc) hΓ.boxIn _ hΔ.boxIn.root)
+      rw [WFF.mono_subst (h.boxIn.insert _ _) (θ.box.under d d' _ hΔ.boxIn.rf)
+        (Subst.ok_under (Subst.ok_box hθ) _ hΔ.boxIn.rf)
+        (Subst.coh_under (Subst.ok_box hθ) (Subst.coh_box hθ hc) hΓ.boxIn _ hΔ.boxIn.rf)
         (hΓ.boxIn.insert _) (hΔ.boxIn.insert _) (hΔ'.boxIn.insert _) Φ]
       refine WFF.link_congr' hV hF (Term.mono_subst h θ hθ hc t) ?_
       have hok := Subst.ok_mono (Subst.ok_box hθ) h.boxIn
       have hcoh := Subst.coh_mono (Subst.coh_box hθ hc) h.boxIn
-      refine (WFF.subst_congr _ ((θ.box.mono h.boxIn).under d d' _ hΔ'.boxIn.root) _
-        (Subst.ok_under hok _ hΔ'.boxIn.root) _ (Subst.coh_under hok hcoh hΓ.boxIn _ hΔ'.boxIn.root)
-        _ _ (Subst.sim_under_mono θ.box h.boxIn _ hΔ.boxIn.root hΔ'.boxIn.root) Φ).trans ?_
+      refine (WFF.subst_congr _ ((θ.box.mono h.boxIn).under d d' _ hΔ'.boxIn.rf) _
+        (Subst.ok_under hok _ hΔ'.boxIn.rf) _ (Subst.coh_under hok hcoh hΓ.boxIn _ hΔ'.boxIn.rf)
+        _ _ (Subst.sim_under_mono θ.box h.boxIn _ hΔ.boxIn.rf hΔ'.boxIn.rf) Φ).trans ?_
       exact WFF.subst_congr _ _ _ _ _ _ _ _
-        (Subst.sim_under (Subst.sim_box_mono θ h) _ hΔ'.boxIn.root) Φ
+        (Subst.sim_under (Subst.sim_box_mono θ h) _ hΔ'.boxIn.rf) Φ
   | ι, _, _, _, d, d', h, θ, hθ, hc, hΓ, hΔ, hΔ', .linkx hV hF y hy t Φ => by
       have hw : (θ.at y).idxAlong [] = ι y := hy.elim fun _ hY => hc y _ hY [] (by up_free)
       have hok₀ := Subst.ok_dia hθ hy hw
       have hc₀ := Subst.coh_dia hθ hc hy
-      have hr := (hΔ.diaIn (ι y)).root
-      have hr' := (hΔ'.diaIn (ι y)).root
+      have hr := (hΔ.diaIn (ι y)).rf
+      have hr' := (hΔ'.diaIn (ι y)).rf
       change WFF.linkx hV hF (ι y) _ (Term.mono h (Term.subst ι θ hθ hc t))
         (WFF.mono ((h.diaIn (ι y)).insert _ _) (WFF.subst (VarSymb.shiftSlot ι d d')
           ((θ.dia y (ι y)).under d d' _ hr) (Subst.ok_under hok₀ _ hr)

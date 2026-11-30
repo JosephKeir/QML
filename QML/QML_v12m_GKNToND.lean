@@ -109,7 +109,7 @@ theorem not_all {Γ : Ctx} [Γ.NoSlots] {v : ℕ} (hv : Γ.RootFresh (.free v)) 
     Provable H (.ex T (WFF.bindFree v hv Ctx.NoSlots.slots T φ.neg)) := by
   refine byContra ?_
   have q : Provable (((WFF.ex T (WFF.bindFree v hv Ctx.NoSlots.slots T φ.neg)).neg :: H).map
-      (WFF.weaken hv.root T)) φ :=
+      (WFF.weaken hv.rf T)) φ :=
     byContra (contra (List.mem_cons_of_mem _ List.mem_cons_self)
       (ex_self hv T (lk List.mem_cons_self)))
   obtain ⟨q⟩ := q
@@ -1065,14 +1065,14 @@ theorem ExistKind.prov_ax {Γ : Ctx} [Γ.NoSlots] {T : VarType} (k : ExistKind �
       exact ⟨Proof.D_ex hDS⟩
   | real hT hS hO A t =>
       obtain ⟨p⟩ := ex_self hu (.VTypeDia A)
-        (L := (ExistKind.real hT hS hO A t).hyp u hu :: H.map (WFF.weaken hu.root _))
+        (L := (ExistKind.real hT hS hO A t).hyp u hu :: H.map (WFF.weaken hu.rf _))
         (lk List.mem_cons_self)
       refine ⟨Proof.T_dia hT hS A t u hu ?_⟩
       rw [WFF.realHyp_opt hT hO]
       exact p
   | nec hT hS hO A t =>
       obtain ⟨p⟩ := ex_self hu (.VTypeBox A)
-        (L := (ExistKind.nec hT hS hO A t).hyp u hu :: H.map (WFF.weaken hu.root _))
+        (L := (ExistKind.nec hT hS hO A t).hyp u hu :: H.map (WFF.weaken hu.rf _))
         (lk List.mem_cons_self)
       exact ⟨Proof.T_nec hT hS hO A t u hu p⟩
 
@@ -1495,7 +1495,7 @@ theorem toND [Γ₀.Presented] {n : ℕ} {D : Tree} {Δ Θ : Seq σ Γ₀ D} (p 
             change (WFF.mono _ (WFF.mono hle φ)).neg = _
             rw [WFF.mono_mono]
           have e₃ : WFF.mono (Ctx.le_of_eq e₀) (WFF.mono (hk τ) (tr D Δ Θ (d - τ.length) τ)) =
-              WFF.weaken hfr.root T (WFF.mono hA (tr D Δ Θ (d - τ.length) τ)) := by
+              WFF.weaken hfr.rf T (WFF.mono hA (tr D Δ Θ (d - τ.length) τ)) := by
             unfold WFF.weaken
             rw [WFF.mono_mono, WFF.mono_mono]
           rw [List.map_cons, List.map_cons, List.map_nil, e₂, e₃] at q₂
@@ -1572,7 +1572,7 @@ theorem toND [Γ₀.Presented] {n : ℕ} {D : Tree} {Δ Θ : Seq σ Γ₀ D} (p 
               WFF.mono (hA.insert (.free v) T) φ := by
             rw [WFF.mono_mono]
           have e₃ : WFF.mono (Ctx.le_of_eq e₀) (WFF.mono (hk τ) (tr D Δ Θ (d - τ.length) τ)) =
-              WFF.weaken hfr.root T (WFF.mono hA (tr D Δ Θ (d - τ.length) τ)) := by
+              WFF.weaken hfr.rf T (WFF.mono hA (tr D Δ Θ (d - τ.length) τ)) := by
             unfold WFF.weaken
             rw [WFF.mono_mono, WFF.mono_mono]
           rw [List.map_cons, List.map_cons, List.map_nil, e₂, e₃] at q₂

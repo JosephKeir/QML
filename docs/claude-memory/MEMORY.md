@@ -33,4 +33,4 @@
 - [QML: metatheory priorities](feedback_qml_metatheory_priorities.md) — soundness+completeness non-negotiable; cut/Craig desirable not dealbreakers; ⇑ in the language, ⇓ allowed if it buys them; no world names in syntax; Craig failing in strong forms is fine
 - [QML: one context map, nodes store contexts](feedback_qml_one_context_map.md) — contexts stay functions; one fixed map to entry lists where lists are needed; no marks/parity encodings; clean-up phase after the main work
 - [QML: one clean-up list](feedback_qml_cleanup_record.md) — every deferred clean-up job goes in docs/v12-cleanup.md, with a pointer
-- [QML: proof-writing files stay constructive](feedback_qml_syntax_computable.md) — no noncomputable / Classical.choice in the import closure of files used to write object-language proofs; classical OK in metatheory and semantics
+- [QML: proof-writing files stay constructive](feedback_qml_syntax_computable.md) — no noncomputable / Classical.choice in the import closure of files used to write object-language proofs; classical OK in metatheory and semantics, and in parts slated for discard if documented (cleanup entry + known list)

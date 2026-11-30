@@ -103,7 +103,8 @@ theorem sat_loopRT_at {ty wit : VarSymb → Option VarType} {wd ac} {H : Ctx} {l
   dsimp only
   refine (sat_instantiate _ (Ctx.noProjLast_upFrom (Ctx.homeNPL_iff.mp hnpH).1) _ _ _
     (hT₀ _)).mpr ?_
-  refine (sat_mono_closed rfl (fun _ => rfl) _ _ _ _ ?_ ρ).mp h₁
+  refine (sat_mono_closed rfl (fun y => (Ctx.insert_wit _ _ _ y).trans (ite_self none)) _ _ _ _
+    ?_ ρ).mp h₁
   intro v T hv
   have hvr : v = .root (.bnd 1) := by
     by_contra hne
@@ -211,9 +212,9 @@ theorem sat_loopEx_transfer {G X Y H : Ctx} (hO : ModalSys.Opt = true) (hU : Mod
       refine sat_loopEx_transfer hO hU hS hX hY hYh hle hnpH Eh EL D sD hEL hpar ps _ _ ?_ h
       intro eh eL hag hup hsl ⟨o, h₁, h₂⟩
       have agE : Env.Agree ((Ctx.le_insertSlots hX _).trans
-          (Ctx.le_insert (hX.insertSlots Bs).root (.VTypeBox B))) Eh
+          (Ctx.le_insert (hX.insertSlots Bs).rf (.VTypeBox B))) Eh
           (eh.extend _ o) := fun v T hv =>
-        (hag v T hv).trans (Env.agree_extend eh (hX.insertSlots _).root o v T _)
+        (hag v T hv).trans (Env.agree_extend eh (hX.insertSlots _).rf o v T _)
       refine ⟨o, ⟨?_, hφ (eh.extend _ o) (eL.extend _ o) agE hup ?_ h₂⟩⟩
       · have ho := (sat_homeEq _ hO _ _).mp h₁
         rw [show (eh.extend _ o).ref (.root (.bnd _)) _ = o from Env.extend_root _ _ _ _,
@@ -285,7 +286,8 @@ theorem sat_loopP {Γ : Ctx} [Γ.NoSlots] [Γ.HomeSlotsI 0] (hU : ModalSys.upOn 
   · -- the home fact: closed over the slots, and the slots agree
     intro eh eL _ _ hsl h
     exact (sat_mono_closed ((Ctx.insertSlots_home _ 0 _).trans rfl)
-      (fun y => by rw [Ctx.insertSlots_wit]; rfl) _ _ eh eL hsl ψ).mp h
+      (fun y => by rw [Ctx.insertSlots_wit (Ctx.NoSlots.slots (Γ := Ctx.empty))]; rfl) _ _ eh eL
+      hsl ψ).mp h
 
 end Model
 

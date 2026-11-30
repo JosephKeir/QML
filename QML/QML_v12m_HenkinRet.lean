@@ -42,10 +42,10 @@ theorem WFF.hereAt_transport {σ : Signature} {Γ Γ' Δ : Ctx} [ModalSys.NoOpt]
     (hle : (Γ.insert (.free c) (.VTypeDia A)).Le Δ) :
     WFF.mono hle (WFF.hereAt hT (.root (.free c))
         (Ctx.ref_insert_root Γ (.free c) (.VTypeDia A))
-        (Term.weaken hc.root (.VTypeDia A) t) : WFF σ (Γ.insert (.free c) (.VTypeDia A)) 0) =
+        (Term.weaken hc.rf (.VTypeDia A) t) : WFF σ (Γ.insert (.free c) (.VTypeDia A)) 0) =
       WFF.mono (Ctx.le_of_eq hΔ) (WFF.hereAt hT (.root (.free c'))
         (Ctx.ref_insert_root Γ' (.free c') (.VTypeDia A))
-        (Term.weaken hc'.root (.VTypeDia A) ht)) := by
+        (Term.weaken hc'.rf (.VTypeDia A) ht)) := by
   subst hΓ
   subst hcc
   subst hΔ
@@ -134,7 +134,7 @@ theorem hereAt_mem_retSet [ModalSys.NoOpt] (hT : ModalSys.T = true) {n : ℕ} (h
           (.free (L.ρ (L.chain S₀ n).l.length))
           (.VTypeDia (L.termQ (σ := σ) n).2.1))
         (Term.weaken (L.ctxL_fresh (l := (L.chain S₀ n).l)
-              (n := (L.chain S₀ n).l.length) le_rfl).root
+              (n := (L.chain S₀ n).l.length) le_rfl).rf
           (.VTypeDia (L.termQ (σ := σ) n).2.1)
           (Term.mono (L.ctxL_base_le hm (L.chain S₀ n).l) (retTerm hret)))⟩ :
       (L.pre (.VTypeDia (L.termQ (σ := σ) n).2.1 :: (L.chain S₀ n).l)).Sentence σ) ∈
@@ -207,7 +207,7 @@ theorem hhere_of_isRet [ModalSys.NoOpt] (hT : ModalSys.T = true) (hTS : ModalSys
         (WFF.hereAt hT (.root (.free (L.ρ n)))
           (Ctx.ref_insert_root ((L.final S₀).ctx (m, n)) (.free (L.ρ n))
             (.VTypeDia (L.termQ (σ := σ) n).2.1))
-          (Term.weaken ((L.final S₀).fresh_ctx (m := m) (j := n) (n := n) le_rfl).root
+          (Term.weaken ((L.final S₀).fresh_ctx (m := m) (j := n) (n := n) le_rfl).rf
             (.VTypeDia (L.termQ (σ := σ) n).2.1)
             (Term.mono ((L.final S₀).ctx_le (Prod.mk_le_mk.mpr ⟨hm, le_rfl⟩))
               (Term.mono (Ctx.le_of_eq (ctxL_eq_final S₀ (decM n) n))

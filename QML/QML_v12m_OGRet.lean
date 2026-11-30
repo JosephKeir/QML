@@ -84,7 +84,7 @@ theorem og_exists_realHyp (hT : ModalSys.T = true) (hO : ModalSys.Opt = true)
   set c₀ := (glat s i).length
   set R := WFF.realHyp hT (.root (.free c₀))
     (Ctx.ref_insert_root (ctxOfE (glat s i)) (.free c₀) (.VTypeDia A))
-    (Term.weaken hc₀.root (.VTypeDia A) t)
+    (Term.weaken hc₀.rf (.VTypeDia A) t)
   have hE : (.ex (.VTypeDia A) (WFF.bindFree c₀ hc₀ Ctx.NoSlots.slots (.VTypeDia A) R) :
       WFF σ (ctxOfE (glat s i)) 0) ∈ (gw hM₀ s).M i :=
     BWorld.mem_of_provable (Δ := []) (fun _ h => by simp at h)
@@ -111,7 +111,7 @@ theorem og_exists_necHyp (hT : ModalSys.T = true) (hO : ModalSys.Opt = true)
   set c₀ := (glat s i).length
   set R := WFF.necHyp hT hO (.root (.free c₀))
     (Ctx.ref_insert_root (ctxOfE (glat s i)) (.free c₀) (.VTypeBox A))
-    (Term.weaken hc₀.root (.VTypeBox A) t)
+    (Term.weaken hc₀.rf (.VTypeBox A) t)
   have hE : (.ex (.VTypeBox A) (WFF.bindFree c₀ hc₀ Ctx.NoSlots.slots (.VTypeBox A) R) :
       WFF σ (ctxOfE (glat s i)) 0) ∈ (gw hM₀ s).M i :=
     BWorld.mem_of_provable (Δ := []) (fun _ h => by simp at h)

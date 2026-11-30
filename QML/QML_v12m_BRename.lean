@@ -216,10 +216,10 @@ theorem mem_of_decl : ∀ (ds : List (ℕ × VarType)) {r : ℕ} {R : VarType},
     Ctx.ofDecls ds (.root (.free r)) = some R → r ∈ ds.map Prod.fst
   | [], _, _, h => by simp [Ctx.ofDecls, Ctx.empty] at h
   | (u, U) :: ds, r, R, h => by
-      simp only [Ctx.ofDecls, Ctx.insert, VarSymb.root.injEq, Root.free.injEq] at h
+      simp only [Ctx.ofDecls, Ctx.insert, VarSymb.rt, VarSymb.root.injEq, Root.free.injEq] at h
       by_cases hr : r = u
       · exact hr ▸ List.mem_cons_self
-      · rw [if_neg hr] at h
+      · simp only [if_neg hr] at h
         exact List.mem_cons_of_mem _ (mem_of_decl ds h)
 
 omit [ModalSys] [ModalSys.NoFour] in
@@ -228,12 +228,12 @@ theorem renOf_lt : ∀ (ds : List (ℕ × VarType)) {r : ℕ} {R : VarType},
     Ctx.ofDecls ds (.root (.free r)) = some R → renOf ds r < ds.length
   | [], _, _, h => by simp [Ctx.ofDecls, Ctx.empty] at h
   | (u, U) :: ds, r, R, h => by
-      simp only [Ctx.ofDecls, Ctx.insert, VarSymb.root.injEq, Root.free.injEq] at h
+      simp only [Ctx.ofDecls, Ctx.insert, VarSymb.rt, VarSymb.root.injEq, Root.free.injEq] at h
       simp only [renOf, List.length_cons]
       by_cases hr : r = u
       · rw [if_pos hr]
         omega
-      · rw [if_neg hr] at h ⊢
+      · simp only [if_neg hr] at h ⊢
         have := renOf_lt ds h
         omega
 
@@ -244,16 +244,16 @@ theorem ctxOf_renOf : ∀ (ds : List (ℕ × VarType)) {r : ℕ} {R : VarType},
       ctxOf (ds.map Prod.snd) (.root (.free (renOf ds r))) = some R
   | [], _, _, h => by simp [Ctx.ofDecls, Ctx.empty] at h
   | (u, U) :: ds, r, R, h => by
-      simp only [Ctx.ofDecls, Ctx.insert, VarSymb.root.injEq, Root.free.injEq] at h
-      simp only [renOf, List.map_cons, ctxOf_cons, Ctx.insert, List.length_map,
+      simp only [Ctx.ofDecls, Ctx.insert, VarSymb.rt, VarSymb.root.injEq, Root.free.injEq] at h
+      simp only [renOf, List.map_cons, ctxOf_cons, Ctx.insert, VarSymb.rt, List.length_map,
         VarSymb.root.injEq, Root.free.injEq]
       by_cases hr : r = u
       · rw [if_pos hr] at h ⊢
         rw [if_pos rfl]
         exact h
-      · rw [if_neg hr] at h ⊢
+      · simp only [if_neg hr] at h ⊢
         have hlt := renOf_lt ds h
-        rw [if_neg (by omega : ¬ renOf ds r = ds.length)]
+        simp only [if_neg (by omega : ¬ renOf ds r = ds.length)]
         exact ctxOf_renOf ds h
 
 omit [ModalSys] [ModalSys.NoFour] in
@@ -262,14 +262,14 @@ theorem invOf_renOf : ∀ (ds : List (ℕ × VarType)) {r : ℕ} {R : VarType},
     Ctx.ofDecls ds (.root (.free r)) = some R → invOf ds (renOf ds r) = r
   | [], _, _, h => by simp [Ctx.ofDecls, Ctx.empty] at h
   | (u, U) :: ds, r, R, h => by
-      simp only [Ctx.ofDecls, Ctx.insert, VarSymb.root.injEq, Root.free.injEq] at h
+      simp only [Ctx.ofDecls, Ctx.insert, VarSymb.rt, VarSymb.root.injEq, Root.free.injEq] at h
       simp only [renOf, invOf]
       by_cases hr : r = u
       · rw [if_pos hr] at h ⊢
         rw [if_pos rfl, hr]
-      · rw [if_neg hr] at h ⊢
+      · simp only [if_neg hr] at h ⊢
         have hlt := renOf_lt ds h
-        rw [if_neg (by omega : ¬ renOf ds r = ds.length)]
+        simp only [if_neg (by omega : ¬ renOf ds r = ds.length)]
         exact invOf_renOf ds h
 
 omit [ModalSys.NoFour] in
@@ -279,17 +279,18 @@ theorem ofDecls_invOf : ∀ (ds : List (ℕ × VarType)), (ds.map Prod.fst).Nodu
       Ctx.ofDecls ds (.root (.free (invOf ds r))) = some R
   | [], _, _, _, h => by simp [ctxOf, ctxOfW, Ctx.empty] at h
   | (u, U) :: ds, hnd, r, R, h => by
-      simp only [List.map_cons, ctxOf_cons, Ctx.insert, List.length_map, VarSymb.root.injEq,
+      simp only [List.map_cons, ctxOf_cons, Ctx.insert, VarSymb.rt, List.length_map,
+        VarSymb.root.injEq,
         Root.free.injEq] at h
-      simp only [invOf, Ctx.ofDecls, Ctx.insert, VarSymb.root.injEq, Root.free.injEq]
+      simp only [invOf, Ctx.ofDecls, Ctx.insert, VarSymb.rt, VarSymb.root.injEq, Root.free.injEq]
       simp only [List.map_cons, List.nodup_cons] at hnd
       by_cases hlen : r = ds.length
       · rw [if_pos hlen] at h ⊢
         rw [if_pos rfl]
         exact h
-      · rw [if_neg hlen] at h ⊢
+      · simp only [if_neg hlen] at h ⊢
         have hd := ofDecls_invOf ds hnd.2 h
-        rw [if_neg (fun hu : invOf ds r = u => hnd.1 (hu ▸ mem_of_decl ds hd))]
+        simp only [if_neg (fun hu : invOf ds r = u => hnd.1 (hu ▸ mem_of_decl ds hd))]
         exact hd
 
 

@@ -337,7 +337,9 @@ theorem Shifts.diaIn {k : ℕ} {Γ₁ Γ₂ : Ctx} (h : Shifts k Γ₁ Γ₂) (x
 
 theorem Shifts.insert {k : ℕ} {Γ₁ Γ₂ : Ctx} (h : Shifts k Γ₁ Γ₂) {r : Root}
     (hr : Γ₁.RootFresh r) (T : VarType) : Shifts k (Γ₁.insert r T) (Γ₂.insert r T) := by
-  refine Shifts.of_raw h.hF ?_ fun y X hy => h.wit y X hy
+  refine Shifts.of_raw h.hF ?_ fun y X hy => by
+    rw [Ctx.insert_wit_ne (by rw [VarSymb.shiftW_rt]; exact Ctx.insert_wit_rt hy)]
+    exact h.wit y X (Ctx.insert_wit_some hy)
   intro v U hlp hv
   by_cases hvr : v = .root r
   · subst hvr

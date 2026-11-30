@@ -101,7 +101,7 @@ theorem oacanonEnv_witAgree_ins (s : GW hF M₀) {i j : ℕ} (hij : i ≤ j) (r 
     {A : VarType} (o : (oaframe hF hwa hM₀).Dom A s) (o' : (oaframe hF hwa hM₀).Dom A s) :
     Model.Env.WitAgree (((gw hM₀ s).le hij).insert r A) ((oacanonEnv hwa hM₀ s i).extend r o)
       ((oacanonEnv hwa hM₀ s j).extend r o') :=
-  fun y X hy => oacanonEnv_witAgree s hij y X hy
+  fun y X hy => oacanonEnv_witAgree s hij y X (Ctx.insert_wit_some hy)
 
 /-- A denotable object is the value of a term at a later stage. -/
 theorem oainterp_lift {A : VarType} {s : GW hF M₀} {i i' : ℕ} {a : Ann A}

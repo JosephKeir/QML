@@ -40,7 +40,7 @@ theorem WFF.holeAt_pair_inst {Δ : Ctx} [Δ.NoSlots] {Y U : VarType} {p : Ann Y}
     (G : WFF σ (Ctx.empty.insert (.bnd 0) (.VTypeProd Y U)) 1) :
     WFF.holeAt Ctx.NoSlots.slots (Term.pair P X) G =
       WFF.instantiate Ctx.NoSlots.slots X (WFF.holeAt ((Ctx.NoSlots.slots (Γ := Δ)).insert U)
-        (Term.pair (Term.mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Δ)).root U) P)
+        (Term.pair (Term.mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Δ)).rf U) P)
           (Term.eta (.root (.bnd 0)) U (Ctx.ref_insert_root Δ (.bnd 0) U))) G) := by
   unfold WFF.instantiate WFF.substRoot WFF.holeAt
   refine (WFF.subst_comp _ _ _ _ _ _ _ _ _ _ _ _ ?_ G).symm
@@ -123,10 +123,10 @@ theorem holeAt_tupT_pack2_repl {l : List VarType} {U T : VarType} {V : Ctx} [V.N
     (h : (ctxOf l).boxIn.Le V) {x : Ann U} (X : Term σ (V.insert (.bnd 0) T) U x)
     (Φ : WFF σ ((ctxOf l).boxIn.insert (.bnd 0) U) 1) :
     WFF.holeAt ((Ctx.NoSlots.slots (Γ := V)).insert T)
-      (Term.pair (Term.mono (h.trans (Ctx.le_insert (Ctx.NoSlots.slots (Γ := V)).root T))
+      (Term.pair (Term.mono (h.trans (Ctx.le_insert (Ctx.NoSlots.slots (Γ := V)).rf T))
           (tupT l).2) X)
       (pack2 l U Φ) = WFF.bodyRepl X (WFF.mono (h.insert (.bnd 0) U) Φ) := by
-  have hle := h.trans (Ctx.le_insert (Ctx.NoSlots.slots (Γ := V)).root T)
+  have hle := h.trans (Ctx.le_insert (Ctx.NoSlots.slots (Γ := V)).rf T)
   unfold WFF.holeAt pack2 WFF.bodyRepl
   rw [WFF.subst_mono]
   refine WFF.subst_comp _ _ _ _ _ _ _ _ _ _ _ _ ?_ Φ
@@ -321,7 +321,7 @@ def tailBody {cls : List VarType} {A U : VarType} {b : Ann A}
     (H : WFF σ (Ctx.empty.insert (.bnd 0) (.VTypeProd A U)) 1) :
     WFF σ ((ctxOf cls).boxIn.insert (.bnd 0) A) 1 :=
   WFF.holeAt ((Ctx.NoSlots.slots (Γ := (ctxOf cls).boxIn)).insert A)
-    (Term.pair (Term.mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := (ctxOf cls).boxIn)).root A) bdk)
+    (Term.pair (Term.mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := (ctxOf cls).boxIn)).rf A) bdk)
       (Term.eta (.root (.bnd 0)) A (Ctx.ref_insert_root _ (.bnd 0) A)))
     (tailK H)
 
@@ -447,24 +447,24 @@ theorem holeAt_tupT_pack2X_repl {l : List VarType} {x : VarSymb} {X U T : VarTyp
       (Term.pair
         (Term.pair
           (Term.mono (((Ctx.le_boxIn_diaIn _ x).trans h).trans
-            (Ctx.le_insert (Ctx.NoSlots.slots (Γ := V)).root T)) (tupT l).2)
+            (Ctx.le_insert (Ctx.NoSlots.slots (Γ := V)).rf T)) (tupT l).2)
           (Term.eta (x.step .dia) X
-            ((h.trans (Ctx.le_insert (Ctx.NoSlots.slots (Γ := V)).root T)).ref
+            ((h.trans (Ctx.le_insert (Ctx.NoSlots.slots (Γ := V)).rf T)).ref
               (Ctx.ref_diaIn_of hx))))
         Y)
       (pack2X U hx Φ) = WFF.bodyRepl Y (WFF.mono (h.insert (.bnd 0) U) Φ) := by
   have hle := ((Ctx.le_boxIn_diaIn _ x).trans h).trans
-    (Ctx.le_insert (Ctx.NoSlots.slots (Γ := V)).root T)
+    (Ctx.le_insert (Ctx.NoSlots.slots (Γ := V)).rf T)
   unfold WFF.holeAt pack2X WFF.bodyRepl
   rw [WFF.subst_mono]
   refine WFF.subst_comp _ _ _ _ _ _ _ _ _ _ _ _ ?_ Φ
   refine Subst.sim_of (hwit := fun _ _ _ _ => by wit_refl) fun v S hlp hv => ?_
   have h0 : (Subst.single (σ := σ) (Δ := V.insert (.bnd 0) T) (.bnd 0)
       (.tm (Term.pair (Term.pair (Term.mono hle (tupT l).2)
-          (Term.eta (x.step .dia) X ((h.trans (Ctx.le_insert (Ctx.NoSlots.slots (Γ := V)).root
+          (Term.eta (x.step .dia) X ((h.trans (Ctx.le_insert (Ctx.NoSlots.slots (Γ := V)).rf
             T)).ref (Ctx.ref_diaIn_of hx)))) Y))).at (.root (.bnd 0)) =
       .tm (Term.pair (Term.pair (Term.mono hle (tupT l).2)
-          (Term.eta (x.step .dia) X ((h.trans (Ctx.le_insert (Ctx.NoSlots.slots (Γ := V)).root
+          (Term.eta (x.step .dia) X ((h.trans (Ctx.le_insert (Ctx.NoSlots.slots (Γ := V)).rf
             T)).ref (Ctx.ref_diaIn_of hx)))) Y) := by
     change Subst.single _ _ (.root (.bnd 0)) = _
     exact Subst.single_self _ _
@@ -490,7 +490,7 @@ theorem holeAt_tupT_pack2X_repl {l : List VarType} {x : VarSymb} {X U T : VarTyp
         (tupPath l r)).ext (encPath u.path ++ itemTail)))
       have hb : (Subst.single (σ := σ) (Δ := V.insert (.bnd 0) T) (.bnd 0)
           (.tm (Term.pair (Term.pair (Term.mono hle (tupT l).2)
-              (Term.eta (x.step .dia) X ((h.trans (Ctx.le_insert (Ctx.NoSlots.slots (Γ := V)).root
+              (Term.eta (x.step .dia) X ((h.trans (Ctx.le_insert (Ctx.NoSlots.slots (Γ := V)).rf
                 T)).ref (Ctx.ref_diaIn_of hx)))) Y))).at
             ((VarSymb.step (.root (.bnd 0)) .fst).step .fst) = .tm (Term.mono hle (tupT l).2) := by
         rw [Subst.at_proj _ _ rfl, Subst.at_proj _ _ rfl, h0]

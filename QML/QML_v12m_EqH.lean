@@ -106,6 +106,8 @@ def opt_name {σ : Signature} (hO : ModalSys.Opt = true) {Γ : Ctx} [Γ.NoSlots]
   have hne : ¬ y.rt = .bnd 0 := fun h => by
     rw [(Ctx.NoSlots.slots (Γ := Γ)).wit y 0 h le_rfl] at hy
     cases hy
+  have hyI : (Γ.insert (.bnd 0) X).wit y = some X :=
+    (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ)).rf X).wit _ _ hy
   have key : WFF.instantiate Ctx.NoSlots.slots (Term.eta (σ := σ) (.step y .dia) X h₀)
       (WFF.mono ((Ctx.le_optIn Γ y).insert (.bnd 0) X) (WFF.optName hO hy)) =
       .optx hO .arrow y (hre.imp fun _ h => h.1)
@@ -122,12 +124,12 @@ def opt_name {σ : Signature} (hO : ModalSys.Opt = true) {Γ : Ctx} [Γ.NoSlots]
       (Ctx.Le.refl (Γ.optIn y)) (T := X)
       (e := .tm (Term.eta (σ := σ) (.step y .dia) X h₀)) rfl).restrict
         ((Ctx.le_optIn Γ y).insert (.bnd 0) X)
-    have hθz := Subst.ok_optIn hθ hO (y := y) (z := y) (X := X) hy
+    have hθz := Subst.ok_optIn hθ hO (y := y) (z := y) (X := X) hyI
       (rfl : (WitE.ren y : WitE σ (Γ.optIn y)).idxAlong [] = y) rfl
     have hcz : Subst.Coh (Subst.singleIdx (.bnd 0) (.tm (Term.eta (σ := σ) (.step y .dia) X h₀)))
         ((Γ.insert (.bnd 0) X).optIn y)
         ((Subst.single (.bnd 0) (.tm (Term.eta (σ := σ) (.step y .dia) X h₀))).optIn y y) := by
-      have := Subst.coh_optIn hθ hc hO (y := y) hy rfl
+      have := Subst.coh_optIn hθ hc hO (y := y) hyI rfl
       rwa [hz] at this
     have hat : ((Subst.single (.bnd 0) (.tm (Term.eta (σ := σ) (.step y .dia) X h₀))).optIn
         y y).at (.step y .dia) = .ren (.step y .dia) := by
@@ -140,7 +142,7 @@ def opt_name {σ : Signature} (hO : ModalSys.Opt = true) {Γ : Ctx} [Γ.NoSlots]
         y y) (.root (.bnd 0)) = _
       rw [Subst.optIn_ne _ _ (fun h => by cases h), Subst.single_root]
       rfl
-    rw [WFF.subst_optx_eq (Γ := Γ.insert (.bnd 0) X) (Δ := Γ.optIn y) _ _ _ _ _ hO y ⟨X, hy⟩ _
+    rw [WFF.subst_optx_eq (Γ := Γ.insert (.bnd 0) X) (Δ := Γ.optIn y) _ _ _ _ _ hO y ⟨X, hyI⟩ _
         hz ⟨X, hy⟩ hθz hcz rfl, WFF.subst_eqH,
       eqH_congr hO (Term.subst_eta_renAt _ _ _ X _ _ _
           (Ctx.ref_optIn_content (Γ := Γ.optIn y) hy) hat)

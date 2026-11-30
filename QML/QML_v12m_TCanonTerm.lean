@@ -29,22 +29,24 @@ set_option linter.unusedSectionVars false
 variable [ModalSys] [ModalSys.NoFourO]
 
 omit [ModalSys] in
-/-- Stages add only roots: a step address other than an identity content reads as in the
-    base. -/
-theorem Ctx.stage_step {B : Ctx} {τ : ℕ → VarType} {ρ : ℕ → ℕ} :
-    ∀ (k : ℕ) (v : VarSymb) (s : Step), s ≠ .at → B.stage τ ρ k (.step v s) = B (.step v s)
-  | 0, _, _, _ => rfl
-  | k + 1, v, s, hs => by
+/-- Stages add only fresh roots: a step address reads as in the base. -/
+theorem Ctx.stage_step {B : Ctx} {τ : ℕ → VarType} {ρ : ℕ → ℕ} (hρ : Function.Injective ρ)
+    (hB : ∀ n, B.RootFresh (.free (ρ n))) :
+    ∀ (k : ℕ) (v : VarSymb) (s : Step), B.stage τ ρ k (.step v s) = B (.step v s)
+  | 0, _, _ => rfl
+  | k + 1, v, s => by
       change (Ctx.insert (B.stage τ ρ k) (.free (ρ k)) (τ k)) (.step v s) = _
-      rw [Ctx.insert_ne (fun h => by cases h) (by cases s <;> first | rfl | exact absurd rfl hs)]
-      exact Ctx.stage_step k v s hs
+      rw [Ctx.insert_ne_of_fresh (fun h => by cases h) (Ctx.stage_fresh hρ hB le_rfl)]
+      exact Ctx.stage_step hρ hB k v s
 
 omit [ModalSys] in
 /-- Stages keep the witnesses. -/
-theorem Ctx.stage_wit {B : Ctx} {τ : ℕ → VarType} {ρ : ℕ → ℕ} :
+theorem Ctx.stage_wit {B : Ctx} {τ : ℕ → VarType} {ρ : ℕ → ℕ} (hρ : Function.Injective ρ)
+    (hB : ∀ n, B.RootFresh (.free (ρ n))) :
     ∀ (k : ℕ) (y : VarSymb), (B.stage τ ρ k).wit y = B.wit y
   | 0, _ => rfl
-  | k + 1, y => Ctx.stage_wit k y
+  | k + 1, y => (Ctx.insert_wit_of_fresh (Ctx.stage_fresh hρ hB le_rfl) y).trans
+      (Ctx.stage_wit hρ hB k y)
 
 namespace OCanon
 
@@ -52,13 +54,13 @@ open Canon
 
 variable {σ : Signature} {N₀ : ℕ}
 
-theorem ctx_step (w : World σ N₀) (i : ℕ × ℕ) (v : VarSymb) {s : Step} (hs : s ≠ .at) :
+theorem ctx_step (w : World σ N₀) (i : ℕ × ℕ) (v : VarSymb) {s : Step} (_hs : s ≠ .at) :
     w.L.ctx i (.step v s) = w.L.base i.1 (.step v s) :=
-  Ctx.stage_step _ v s hs
+  Ctx.stage_step w.L.ρ_inj (w.L.fresh i.1) _ v s
 
 theorem ctx_wit (w : World σ N₀) (i : ℕ × ℕ) (y : VarSymb) :
     (w.L.ctx i).wit y = (w.L.base i.1).wit y :=
-  Ctx.stage_wit _ y
+  Ctx.stage_wit w.L.ρ_inj (w.L.fresh i.1) _ y
 
 /-- ⭐**Declared at one stage, declared at all**, in a world deciding its witnesses. -/
 theorem DecidesO.ctx_stable {hO : ModalSys.Opt = true} {w : World σ N₀} (hdec : DecidesO hO w)

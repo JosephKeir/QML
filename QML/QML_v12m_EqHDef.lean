@@ -780,10 +780,11 @@ theorem Ctx.ref_optIn_content {Γ : Ctx} {y : VarSymb} {X : VarType} (hy : Γ.wi
   (Ctx.ref_nonproj _ rfl).trans (Ctx.optIn_content hy)
 
 /-- `◇⁰_y (y.dia ≡ e)`, `e` the slot: the witness `y` is present, with content `e`. -/
-abbrev WFF.optName {σ : Signature} {Γ : Ctx} (hO : ModalSys.Opt = true) {y : VarSymb}
-    {X : VarType} (hy : Γ.wit y = some X) : WFF σ (Γ.insert (.bnd 0) X) 1 :=
-  WFF.optx hO .arrow y ⟨X, hy⟩ (eqH hO X
-    (Term.eta (.step y .dia) X (Ctx.ref_optIn_content (Γ := Γ.insert (.bnd 0) X) hy))
+abbrev WFF.optName {σ : Signature} {Γ : Ctx} [Γ.NoSlots] (hO : ModalSys.Opt = true)
+    {y : VarSymb} {X : VarType} (hy : Γ.wit y = some X) : WFF σ (Γ.insert (.bnd 0) X) 1 :=
+  WFF.optx hO .arrow y ⟨X, (Ctx.le_insert Ctx.NoSlots.slots.rf X).wit _ _ hy⟩ (eqH hO X
+    (Term.eta (.step y .dia) X (Ctx.ref_optIn_content (Γ := Γ.insert (.bnd 0) X)
+      ((Ctx.le_insert Ctx.NoSlots.slots.rf X).wit _ _ hy)))
     (Term.eta (.root (.bnd 0)) X
       ((Ctx.le_optIn _ y).ref (Ctx.ref_insert_root Γ (.bnd 0) X))))
 

@@ -182,7 +182,7 @@ theorem Sim.restrict {Γ Δ Δ' : Ctx} {θ θ' : Subst σ Δ'} (h : Sim Δ θ θ
     (hle : Γ.Le Δ) : Sim Γ θ θ' :=
   { ty := fun v T hv => h v T (hle.ref hv), wit := fun hO y X hy => h.wit hO y X (hle.wit y X hy) }
 
-theorem sim_under_idS (d : ℕ) (T : VarType) (h : Δ (.root (.bnd d)) = none) :
+theorem sim_under_idS (d : ℕ) (T : VarType) (h : Δ.RootFresh (.bnd d)) :
     Sim (Δ.insert (.bnd d) T) ((idS σ Δ).under d d T h) (idS σ (Δ.insert (.bnd d) T)) := by
   refine sim_of ?_ fun _ _ _ _ => .refl _
   intro v U _ _
@@ -347,13 +347,13 @@ theorem WFF.subst_id {σ : Signature} : {Δ : Ctx} → {d : ℕ} → (hθ : Subs
       refine congrArg (WFF.all T) ?_
       refine (WFF.subst_congr _ (Subst.idS σ (Δ.insert (.bnd d) T)) _ Subst.ok_idS _
         Subst.coh_idS (hΔ.insert T) (hΔ.insert T)
-        (Subst.sim_under_idS d T hΔ.root) φ).trans ?_
+        (Subst.sim_under_idS d T hΔ.rf) φ).trans ?_
       exact WFF.subst_id (_hTF := hTF) Subst.ok_idS Subst.coh_idS (hΔ.insert T) φ
   | Δ, d, _, _, hΔ, .ex T φ, hTF => by
       refine congrArg (WFF.ex T) ?_
       refine (WFF.subst_congr _ (Subst.idS σ (Δ.insert (.bnd d) T)) _ Subst.ok_idS _
         Subst.coh_idS (hΔ.insert T) (hΔ.insert T)
-        (Subst.sim_under_idS d T hΔ.root) φ).trans ?_
+        (Subst.sim_under_idS d T hΔ.rf) φ).trans ?_
       exact WFF.subst_id (_hTF := hTF) Subst.ok_idS Subst.coh_idS (hΔ.insert T) φ
   | Δ, _, _, _, hΔ, .box φ, hTF => by
       refine congrArg WFF.box ?_
@@ -430,17 +430,17 @@ theorem WFF.subst_id {σ : Signature} : {Δ : Ctx} → {d : ℕ} → (hθ : Subs
   | Δ, d, hθ, hc, hΔ, .retS hB S t Φ, hTF => by
       refine WFF.retS_congr hB S ((Term.subst_idS_mono (Ctx.Le.refl Δ) hθ hc t).trans
         (congrArg (Sigma.mk _) (Term.mono_refl _ t))) ?_
-      refine (WFF.subst_congr _ ((Subst.idS σ Δ.boxIn).under d d _ hΔ.boxIn.root) _
-        (Subst.ok_under Subst.ok_idS _ hΔ.boxIn.root) _
-        (Subst.coh_under Subst.ok_idS Subst.coh_idS hΔ.boxIn _ hΔ.boxIn.root)
+      refine (WFF.subst_congr _ ((Subst.idS σ Δ.boxIn).under d d _ hΔ.boxIn.rf) _
+        (Subst.ok_under Subst.ok_idS _ hΔ.boxIn.rf) _
+        (Subst.coh_under Subst.ok_idS Subst.coh_idS hΔ.boxIn _ hΔ.boxIn.rf)
         (hΔ.boxIn.insert _) (hΔ.boxIn.insert _)
-        (Subst.sim_under Subst.sim_box_idS _ hΔ.boxIn.root) Φ).trans ?_
+        (Subst.sim_under Subst.sim_box_idS _ hΔ.boxIn.rf) Φ).trans ?_
       refine (WFF.subst_congr _ (Subst.idS σ (Δ.boxIn.insert (.bnd d) _)) _ Subst.ok_idS _
         Subst.coh_idS (hΔ.boxIn.insert _) (hΔ.boxIn.insert _)
-        (Subst.sim_under_idS d _ hΔ.boxIn.root) Φ).trans ?_
+        (Subst.sim_under_idS d _ hΔ.boxIn.rf) Φ).trans ?_
       exact WFF.subst_id (_hTF := hTF) Subst.ok_idS Subst.coh_idS (hΔ.boxIn.insert _) Φ
   | Δ, d, hθ, hc, hΔ, .retxS hB y _ S t Φ, hTF => by
-      have hr := (hΔ.diaIn y).root
+      have hr := (hΔ.diaIn y).rf
       refine WFF.retxS_congr hB y _ S ((Term.subst_idS_mono (Ctx.Le.refl Δ) hθ hc t).trans
         (congrArg (Sigma.mk _) (Term.mono_refl _ t))) ?_
       refine (WFF.subst_congr _ ((Subst.idS σ (Δ.diaIn y)).under d d _ hr) _
@@ -455,17 +455,17 @@ theorem WFF.subst_id {σ : Signature} : {Δ : Ctx} → {d : ℕ} → (hθ : Subs
   | Δ, d, hθ, hc, hΔ, .link hV hF t Φ, hTF => by
       refine WFF.link_congr hV hF ((Term.subst_idS_mono (Ctx.Le.refl Δ) hθ hc t).trans
         (congrArg (Sigma.mk _) (Term.mono_refl _ t))) ?_
-      refine (WFF.subst_congr _ ((Subst.idS σ Δ.boxIn).under d d _ hΔ.boxIn.root) _
-        (Subst.ok_under Subst.ok_idS _ hΔ.boxIn.root) _
-        (Subst.coh_under Subst.ok_idS Subst.coh_idS hΔ.boxIn _ hΔ.boxIn.root)
+      refine (WFF.subst_congr _ ((Subst.idS σ Δ.boxIn).under d d _ hΔ.boxIn.rf) _
+        (Subst.ok_under Subst.ok_idS _ hΔ.boxIn.rf) _
+        (Subst.coh_under Subst.ok_idS Subst.coh_idS hΔ.boxIn _ hΔ.boxIn.rf)
         (hΔ.boxIn.insert _) (hΔ.boxIn.insert _)
-        (Subst.sim_under Subst.sim_box_idS _ hΔ.boxIn.root) Φ).trans ?_
+        (Subst.sim_under Subst.sim_box_idS _ hΔ.boxIn.rf) Φ).trans ?_
       refine (WFF.subst_congr _ (Subst.idS σ (Δ.boxIn.insert (.bnd d) _)) _ Subst.ok_idS _
         Subst.coh_idS (hΔ.boxIn.insert _) (hΔ.boxIn.insert _)
-        (Subst.sim_under_idS d _ hΔ.boxIn.root) Φ).trans ?_
+        (Subst.sim_under_idS d _ hΔ.boxIn.rf) Φ).trans ?_
       exact WFF.subst_id (_hTF := hTF) Subst.ok_idS Subst.coh_idS (hΔ.boxIn.insert _) Φ
   | Δ, d, hθ, hc, hΔ, .linkx hV hF y _ t Φ, hTF => by
-      have hr := (hΔ.diaIn y).root
+      have hr := (hΔ.diaIn y).rf
       refine WFF.linkx_congr hV hF y _ ((Term.subst_idS_mono (Ctx.Le.refl Δ) hθ hc t).trans
         (congrArg (Sigma.mk _) (Term.mono_refl _ t))) ?_
       refine (WFF.subst_congr _ ((Subst.idS σ (Δ.diaIn y)).under d d _ hr) _

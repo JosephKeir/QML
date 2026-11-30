@@ -185,10 +185,10 @@ theorem subst {n : ℕ} {Γ : Ctx} {Δ Θ : List (WFF σ Γ 0)} (p : GK σ n Γ 
       have hu' : Γ'.RootFresh (.free (Ctx.Presented.bound Γ')) :=
         Ctx.Presented.fresh_bound _ le_rfl
       have ih' := ih (Γ' := Γ'.insert (.free (Ctx.Presented.bound Γ')) T)
-        (θ.rename u _ T hu'.root) (Subst.ok_rename hθ T hu'.root)
-        (Subst.coh_rename hθ hc hu T hu'.root) (hΓ.insertFree u T)
-      have hf : (_ ∘ WFF.weaken hu.root T) =
-          WFF.weaken hu'.root T ∘ WFF.subst ι θ hθ hc hΓ hΓ' :=
+        (θ.rename u _ T hu'.rf) (Subst.ok_rename hθ T hu'.rf)
+        (Subst.coh_rename hθ hc hu T hu'.rf) (hΓ.insertFree u T)
+      have hf : (_ ∘ WFF.weaken hu.rf T) =
+          WFF.weaken hu'.rf T ∘ WFF.subst ι θ hθ hc hΓ hΓ' :=
         funext fun ψ => WFF.subst_weaken_rename θ hθ hc hΓ hΓ' hu hu' T ψ
       rw [List.map_cons, List.map_map, List.map_map, hf, ← List.map_map, ← List.map_map] at ih'
       refine .allR _ T hu' ?_ ih'
@@ -200,10 +200,10 @@ theorem subst {n : ℕ} {Γ : Ctx} {Δ Θ : List (WFF σ Γ 0)} (p : GK σ n Γ 
       have hu' : Γ'.RootFresh (.free (Ctx.Presented.bound Γ')) :=
         Ctx.Presented.fresh_bound _ le_rfl
       have ih' := ih (Γ' := Γ'.insert (.free (Ctx.Presented.bound Γ')) T)
-        (θ.rename u _ T hu'.root) (Subst.ok_rename hθ T hu'.root)
-        (Subst.coh_rename hθ hc hu T hu'.root) (hΓ.insertFree u T)
-      have hf : (_ ∘ WFF.weaken hu.root T) =
-          WFF.weaken hu'.root T ∘ WFF.subst ι θ hθ hc hΓ hΓ' :=
+        (θ.rename u _ T hu'.rf) (Subst.ok_rename hθ T hu'.rf)
+        (Subst.coh_rename hθ hc hu T hu'.rf) (hΓ.insertFree u T)
+      have hf : (_ ∘ WFF.weaken hu.rf T) =
+          WFF.weaken hu'.rf T ∘ WFF.subst ι θ hθ hc hΓ hΓ' :=
         funext fun ψ => WFF.subst_weaken_rename θ hθ hc hΓ hΓ' hu hu' T ψ
       rw [List.map_cons, List.map_map, List.map_map, hf, ← List.map_map, ← List.map_map] at ih'
       refine .exL _ T hu' ?_ ih'

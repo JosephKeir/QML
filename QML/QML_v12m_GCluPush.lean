@@ -760,7 +760,7 @@ theorem chere_truth (hX : CluFlags) (hT : ModalSys.T = true) {s : GW hF M₀} {i
         (gw hM₀ s).M (max (max i hr.data.i₀) (max u.i u'.i)) := by
       have key := hrel _ huK hu'K (WFF.here hT
         (Term.mono (Ctx.le_insert (Ctx.NoSlots.slots
-          (Γ := ctxOfE (glat s (max (max i hr.data.i₀) (max u.i u'.i))))).root A)
+          (Γ := ctxOfE (glat s (max (max i hr.data.i₀) (max u.i u'.i))))).rf A)
           (Term.mono (gle hM₀ s hiK) (Term.diatm x hx bd)))
         (Term.eta (.root (.bnd 0)) A (Ctx.ref_insert_root _ (.bnd 0) A)))
       rw [WFF.instantiate_here_slot, WFF.instantiate_here_slot] at key

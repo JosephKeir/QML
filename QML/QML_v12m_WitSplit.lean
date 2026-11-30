@@ -229,27 +229,27 @@ noncomputable abbrev WFF.atVal {c : ℕ} (hc : Γ.RootFresh (.free c)) (hy : Γ.
     (hcf : Γ.ContentFree y) (ψ : WFF σ Γ 0) : WFF σ (Γ.insert (.free c) X) 0 :=
   WFF.subst (Subst.setWitIdx y (.val (Term.freeEta (σ := σ) c X)))
     (Subst.setWit _ y (.val (Term.freeEta c X)))
-    (Subst.ok_setWit (Ctx.le_insert hc.root X) hy rfl)
-    (Subst.coh_setWit (Ctx.le_insert hc.root X) hy hcf rfl fun h => (h : False).elim)
+    (Subst.ok_setWit (Ctx.le_insert hc.rf X) hy rfl)
+    (Subst.coh_setWit (Ctx.le_insert hc.rf X) hy hcf rfl fun h => (h : False).elim)
     Ctx.NoSlots.slots (Ctx.NoSlots.slots.insertFree c X) ψ
 
 /-- `◇⁰_y (y.dia ≡ c)` over `Γ + c`. -/
 abbrev WFF.witIsFree (hO : ModalSys.Opt = true) {c : ℕ} (hc : Γ.RootFresh (.free c))
     (hy : Γ.wit y = some X) : WFF σ (Γ.insert (.free c) X) 0 :=
-  witIs hO X ⟨X, (Ctx.le_insert hc.root X).wit _ _ hy⟩
-    (Term.eta (.step y .dia) X (Ctx.ref_optIn_content ((Ctx.le_insert hc.root X).wit _ _ hy)))
+  witIs hO X ⟨X, (Ctx.le_insert hc.rf X).wit _ _ hy⟩
+    (Term.eta (.step y .dia) X (Ctx.ref_optIn_content ((Ctx.le_insert hc.rf X).wit _ _ hy)))
     (Term.freeEta c X)
 
 /-- ⭐**Read at a named value, given the name**: over a fresh `c`,
     `ψ, ◇⁰_y (y.dia ≡ c) ⊢ ψ[c/y]`, and back. -/
 noncomputable def Proof.witValIff (hO : ModalSys.Opt = true) {c : ℕ} (hc : Γ.RootFresh (.free c))
     (hy : Γ.wit y = some X) (hcf : Γ.ContentFree y) (ψ : WFF σ Γ 0) :
-    Proof σ (Γ.insert (.free c) X) [WFF.mono (Ctx.le_insert hc.root X) ψ,
+    Proof σ (Γ.insert (.free c) X) [WFF.mono (Ctx.le_insert hc.rf X) ψ,
         WFF.witIsFree hO hc hy] (WFF.atVal hc hy hcf ψ) ×
       Proof σ (Γ.insert (.free c) X) [WFF.atVal hc hy hcf ψ, WFF.witIsFree hO hc hy]
-        (WFF.mono (Ctx.le_insert hc.root X) ψ) := by
+        (WFF.mono (Ctx.le_insert hc.rf X) ψ) := by
   haveI : (Γ.insert (.free c) X).Presented := Ctx.Presented.insertFree inferInstance c hc X
-  have hle := Ctx.le_insert hc.root X
+  have hle := Ctx.le_insert hc.rf X
   have hrel : Subst.EqRelH hO [WFF.witIsFree hO hc hy] Γ
       (Subst.setWit _ y (WitE.etaAt (hle.wit _ _ hy)))
       (Subst.setWit _ y (.val (Term.freeEta (σ := σ) c X))) := by
@@ -290,27 +290,27 @@ theorem WFF.openFree_optName (hO : ModalSys.Opt = true) {c : ℕ} (hc : Γ.RootF
     cases hy
   have hι : VarSymb.slotToFree id 0 c y = y := if_neg hne
   have hyb : (Γ.insert (.bnd 0) X).wit y = some X :=
-    (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ)).root X).wit _ _ hy
-  have hyc : (Γ.insert (.free c) X).wit y = some X := (Ctx.le_insert hc.root X).wit _ _ hy
-  have hθ := Subst.ok_toFree (Subst.ok_idRen (σ := σ) (Δ := Γ)) (d := 0) X hc.root
+    (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ)).rf X).wit _ _ hy
+  have hyc : (Γ.insert (.free c) X).wit y = some X := (Ctx.le_insert hc.rf X).wit _ _ hy
+  have hθ := Subst.ok_toFree (Subst.ok_idRen (σ := σ) (Δ := Γ)) (d := 0) X hc.rf
   have hcθ := Subst.coh_toFree (Subst.ok_idRen (σ := σ) (Δ := Γ)) Subst.coh_idRen
-    (Ctx.NoSlots.slots (Γ := Γ)) X hc.root
-  have hwt : (((Subst.idRen (σ := σ) Γ).toFree 0 c X hc.root).wit y).isWit = true := rfl
+    (Ctx.NoSlots.slots (Γ := Γ)) X hc.rf
+  have hwt : (((Subst.idRen (σ := σ) Γ).toFree 0 c X hc.rf).wit y).isWit = true := rfl
   have hok' := Subst.ok_optIn hθ hO hyb (z := y) rfl hwt
   have hcoh' : Subst.Coh (VarSymb.slotToFree id 0 c) ((Γ.insert (.bnd 0) X).optIn y)
-      (((Subst.idRen (σ := σ) Γ).toFree 0 c X hc.root).optIn y y) := by
+      (((Subst.idRen (σ := σ) Γ).toFree 0 c X hc.rf).optIn y y) := by
     have := Subst.coh_optIn hθ hcθ hO hyb hwt
     rwa [hι] at this
   unfold WFF.openFree WFF.optName
   rw [WFF.subst_optx_eq _ hθ hcθ _ _ hO y _ _ hι ⟨X, hyc⟩ hok' hcoh' hwt, WFF.subst_eqH]
   refine congrArg (WFF.optx hO .arrow y ⟨X, hyc⟩) (eqH_sig hO ?_ ?_)
   · refine Term.subst_eta_renAt _ hok' hcoh' X (.step y .dia) (.step y .dia) _ _ ?_
-    change ((Subst.idRen (σ := σ) Γ).toFree 0 c X hc.root).optIn y y (.step y .dia) = _
+    change ((Subst.idRen (σ := σ) Γ).toFree 0 c X hc.rf).optIn y y (.step y .dia) = _
     rw [Subst.optIn_content]
     rfl
   · refine (Term.subst_eta_renAt _ hok' hcoh' X (.root (.bnd 0)) (.root (.free c)) _
       ((Ctx.le_optIn _ y).ref (Ctx.ref_insert_root Γ (.free c) X)) ?_).trans ?_
-    · change ((Subst.idRen (σ := σ) Γ).toFree 0 c X hc.root).optIn y y (.root (.bnd 0)) = _
+    · change ((Subst.idRen (σ := σ) Γ).toFree 0 c X hc.rf).optIn y y (.root (.bnd 0)) = _
       rw [Subst.optIn_ne _ _ (fun h => by cases h), Subst.toFree_slot]
       rfl
     · exact congrArg (Sigma.mk _) (Term.mono_eta _ _ _ _).symm

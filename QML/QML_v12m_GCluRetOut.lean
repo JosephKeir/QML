@@ -45,7 +45,7 @@ theorem WFF.subst_instantiate_ren
       WFF.instantiate hs' u' (WFF.mono (hV.insert (.bnd 0) T) Φ) := by
   rw [WFF.subst_instantiate, WFF.subst_mono (hl.insert (.bnd 0) T) _ _ _
     ((Ctx.NoSlots.slots (Γ := V)).insert T),
-    WFF.subst_ren (hV.insert (.bnd 0) T) _ _ _ _ _ (Subst.ren_under hid T hs'.root) Φ]
+    WFF.subst_ren (hV.insert (.bnd 0) T) _ _ _ _ _ (Subst.ren_under hid T hs'.rf) Φ]
   exact WFF.instantiate_congr_sig _ hu _
 
 /-- ⭐What `Proof.ret_lift` says, of a term in place of its fresh variable. -/
@@ -92,14 +92,14 @@ theorem WFF.subst_lifted
     cases O with
     | nec =>
         refine (OutLeg.subst_dia θ hθ hc' _ _ .nec _).trans (congrArg (OutLeg.nec).dia ?_)
-        exact WFF.subst_instantiate_ren (Ctx.le_insert hc.root _).boxIn h.boxIn θ.box _ _ _ _
+        exact WFF.subst_instantiate_ren (Ctx.le_insert hc.rf _).boxIn h.boxIn θ.box _ _ _ _
           (Subst.ren_box hid) _ _
           ((OutLeg.subst_mono_le_view θ hθ hc' .nec _).trans (sig_mono _ hu)) Φ
     | pos y hy =>
         have hιy : Subst.singleIdx (.free c) (.tm (Term.boxtm b)) y = y :=
           if_neg (Ctx.ref_rt_ne hc hy.choose_spec)
         have hy₁ : ∃ Y, (Γ.insert (.free c) (.VTypeBox A)).ref y = some (.VTypeDia Y) :=
-          hy.imp fun _ e => (Ctx.le_insert hc.root _).ref e
+          hy.imp fun _ e => (Ctx.le_insert hc.rf _).ref e
         have hθy : Subst.Ok ((Γ.insert (.free c) (.VTypeBox A)).diaIn y) (θ.dia y y) :=
           Subst.ok_dia hθ hy₁ ((hy₁.elim fun _ hY => hc' y _ hY [] (by up_free)).trans hιy)
         have hcy : Subst.Coh (Subst.singleIdx (.free c) (.tm (Term.boxtm b)))
@@ -108,7 +108,7 @@ theorem WFF.subst_lifted
           rwa [hιy] at this
         refine (WFF.subst_dia θ hθ hc' _ _ hy₁ y hιy (hy.imp fun _ e => h.ref e) hθy hcy
           ((Ctx.NoSlots.slots (Γ := Γ')).diaIn y) _).trans (congrArg (WFF.dia y _) ?_)
-        exact WFF.subst_instantiate_ren ((Ctx.le_insert hc.root _).diaIn y) (h.diaIn y) (θ.dia y y)
+        exact WFF.subst_instantiate_ren ((Ctx.le_insert hc.rf _).diaIn y) (h.diaIn y) (θ.dia y y)
           _ _ _ _ (Subst.ren_dia hid y)
           _ _ ((Term.subst_diaIn_mono θ hθ hc' y y hθy hcy _).trans (sig_mono _ hu)) Φ
 

@@ -339,7 +339,7 @@ def Proof.retN_packed [ModalSys.NoOpt] (hS : ModalSys.BStrong = true) (hT : Moda
       (Term.mono ((Ctx.empty_le O.view).insert (.bnd 0) _) (NShape.packMap (σ := σ) N).obj.2)
       (WFF.packedBody hS hF Φ))) := by
     refine Proof.ret_monoS (S := .nec N) hS O t Φ _ H (Proof.leg_all O _ _ u hu ?_)
-    have hV := Ctx.le_insert hu.root N.ty
+    have hV := Ctx.le_insert hu.rf N.ty
     have h₀ := Ctx.ref_insert_root O.view (.free u) N.ty
     have hP := NShape.holeAt_packObj (σ := σ) N _ h₀
     rw [← WFF.instantiate_eta_openFree u hu Ctx.NoSlots.slots Ctx.NoSlots.slots
@@ -363,8 +363,8 @@ def Proof.retN_lift [ModalSys.NoOpt] (hS : ModalSys.BStrong = true) (hT : ModalS
     (c : ℕ) (hc : Γ.RootFresh (.free c)) (hc₁ : Γ.RootFresh (.free (c + 1)))
     (hc₂ : Γ.RootFresh (.free (c + 2))) (p : Proof σ Γ Δ (O.retS hS (.nec N) t Φ))
     (q : Proof σ (Γ.insert (.free c) (.VTypeBox N.flat))
-      (WFF.lifted hS hF O t (WFF.packedBody hS hF Φ) c hc :: Δ.map (WFF.weaken hc.root _))
-      (φ.weaken hc.root _)) :
+      (WFF.lifted hS hF O t (WFF.packedBody hS hF Φ) c hc :: Δ.map (WFF.weaken hc.rf _))
+      (φ.weaken hc.rf _)) :
     Proof σ Γ Δ φ :=
   Proof.ret_lift hS hT hF O t _ c hc hc₁ hc₂
     (Proof.retN_packed hS hT hF O N t Φ (c + 1) (OutLeg.rootFresh hc₁ O) p) q

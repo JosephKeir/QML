@@ -118,7 +118,7 @@ theorem lem [ModalSys.GKBase] [Γ.Presented] (φ : WFF σ Γ 0) : Der σ Γ Δ (
 
 theorem all_intro [Γ.NoSlots] (u : ℕ) (T : VarType) (hu : Γ.RootFresh (.free u))
     {φ : WFF σ (Γ.insert (.free u) T) 0}
-    (h : Der σ (Γ.insert (.free u) T) (Δ.map (WFF.weaken hu.root T)) φ) :
+    (h : Der σ (Γ.insert (.free u) T) (Δ.map (WFF.weaken hu.rf T)) φ) :
     Der σ Γ Δ (.all T (WFF.bindFree u hu Ctx.NoSlots.slots T φ)) := by
   obtain ⟨n, p⟩ := h
   exact ⟨_, .allR u T hu List.mem_cons_self (p.weaken (fun _ h => h) (by lsub))⟩
@@ -141,8 +141,8 @@ theorem ex_intro [Γ.NoSlots] (T : VarType) {φ : WFF σ (Γ.insert (.bnd 0) T) 
 theorem ex_elim [ModalSys.TOpt] [Γ.Presented] (u : ℕ) (T : VarType) (hu : Γ.RootFresh (.free u))
     {φ : WFF σ (Γ.insert (.free u) T) 0} {ψ : WFF σ Γ 0}
     (h : Der σ Γ Δ (.ex T (WFF.bindFree u hu Ctx.NoSlots.slots T φ)))
-    (h' : Der σ (Γ.insert (.free u) T) (φ :: Δ.map (WFF.weaken hu.root T))
-      (WFF.weaken hu.root T ψ)) : Der σ Γ Δ ψ := by
+    (h' : Der σ (Γ.insert (.free u) T) (φ :: Δ.map (WFF.weaken hu.rf T))
+      (WFF.weaken hu.rf T ψ)) : Der σ Γ Δ ψ := by
   refine cut h ?_
   obtain ⟨n, p⟩ := h'
   exact ⟨_, .exL u T hu List.mem_cons_self (p.weaken (by lsub) (fun _ h => h))⟩
@@ -438,13 +438,13 @@ theorem ofProof [ModalSys.GKBase] {Γ : Ctx} {Δ : List (WFF σ Γ 0)} {φ : WFF
     tauto
   case weak_ctx Γ Δ φ u T hu p ih =>
     intro Γ' _ ι θ _ hθ hc hΓ
-    have hle := Ctx.le_insert hu.root T
+    have hle := Ctx.le_insert hu.rf T
     have hΓ₀ := hΓ.of_le hle
     have key : ∀ ψ : WFF σ Γ 0, WFF.subst ι θ hθ hc hΓ Ctx.NoSlots.slots
-        (WFF.weaken hu.root T ψ) = WFF.subst ι θ (hθ.restrict hle) (hc.restrict hle) hΓ₀
+        (WFF.weaken hu.rf T ψ) = WFF.subst ι θ (hθ.restrict hle) (hc.restrict hle) hΓ₀
           Ctx.NoSlots.slots ψ :=
       fun ψ => WFF.subst_mono hle θ hθ hc hΓ₀ hΓ Ctx.NoSlots.slots ψ
-    rw [List.map_map, show (WFF.subst ι θ hθ hc hΓ Ctx.NoSlots.slots ∘ WFF.weaken hu.root T) =
+    rw [List.map_map, show (WFF.subst ι θ hθ hc hΓ Ctx.NoSlots.slots ∘ WFF.weaken hu.rf T) =
       WFF.subst ι θ (hθ.restrict hle) (hc.restrict hle) hΓ₀ Ctx.NoSlots.slots from funext key,
       key]
     exact ih θ (hθ.restrict hle) (hc.restrict hle) hΓ₀
@@ -486,10 +486,10 @@ theorem ofProof [ModalSys.GKBase] {Γ : Ctx} {Δ : List (WFF σ Γ 0)} {φ : WFF
     have hΓ' : Γ'.SlotsFrom 0 := Ctx.NoSlots.slots
     have hu' : Γ'.RootFresh (.free (Ctx.Presented.bound Γ')) := Ctx.Presented.fresh_bound _ le_rfl
     have ih' := ih (Γ' := Γ'.insert (.free (Ctx.Presented.bound Γ')) T)
-      (θ.rename u _ T hu'.root) (Subst.ok_rename hθ T hu'.root)
-      (Subst.coh_rename hθ hc hu T hu'.root) (hΓ.insertFree u T)
-    have hf : (_ ∘ WFF.weaken hu.root T) =
-        WFF.weaken hu'.root T ∘ WFF.subst ι θ hθ hc hΓ hΓ' :=
+      (θ.rename u _ T hu'.rf) (Subst.ok_rename hθ T hu'.rf)
+      (Subst.coh_rename hθ hc hu T hu'.rf) (hΓ.insertFree u T)
+    have hf : (_ ∘ WFF.weaken hu.rf T) =
+        WFF.weaken hu'.rf T ∘ WFF.subst ι θ hθ hc hΓ hΓ' :=
       funext fun ψ => WFF.subst_weaken_rename θ hθ hc hΓ hΓ' hu hu' T ψ
     rw [List.map_map, hf, ← List.map_map] at ih'
     have := Der.all_intro _ T hu' ih'
@@ -510,10 +510,10 @@ theorem ofProof [ModalSys.GKBase] {Γ : Ctx} {Δ : List (WFF σ Γ 0)} {φ : WFF
     have hu' : Γ'.RootFresh (.free (Ctx.Presented.bound Γ')) := Ctx.Presented.fresh_bound _ le_rfl
     have ihp' := ihp θ hθ hc hΓ
     have ihq' := ihq (Γ' := Γ'.insert (.free (Ctx.Presented.bound Γ')) T)
-      (θ.rename u _ T hu'.root) (Subst.ok_rename hθ T hu'.root)
-      (Subst.coh_rename hθ hc hu T hu'.root) (hΓ.insertFree u T)
-    have hf : (_ ∘ WFF.weaken hu.root T) =
-        WFF.weaken hu'.root T ∘ WFF.subst ι θ hθ hc hΓ hΓ' :=
+      (θ.rename u _ T hu'.rf) (Subst.ok_rename hθ T hu'.rf)
+      (Subst.coh_rename hθ hc hu T hu'.rf) (hΓ.insertFree u T)
+    have hf : (_ ∘ WFF.weaken hu.rf T) =
+        WFF.weaken hu'.rf T ∘ WFF.subst ι θ hθ hc hΓ hΓ' :=
       funext fun ψ => WFF.subst_weaken_rename θ hθ hc hΓ hΓ' hu hu' T ψ
     rw [List.map_cons, List.map_map, hf, ← List.map_map,
       WFF.subst_weaken_rename θ hθ hc hΓ hΓ' hu hu' T ψ] at ihq'

@@ -1140,7 +1140,7 @@ def dia (θ : Subst σ Δ) (x ιx : VarSymb) : Subst σ (Δ.diaIn ιx) where
   home hU := SubstStack.push (some ⟨θ.ty, θ.wit⟩) (θ.home hU)
 
 /-- Under a binder: the source slot goes to the target slot; everything else is weakened. -/
-def under (θ : Subst σ Δ) (d d' : ℕ) (T : VarType) (h : Δ (.root (.bnd d')) = none) :
+def under (θ : Subst σ Δ) (d d' : ℕ) (T : VarType) (h : Δ.RootFresh (.bnd d')) :
     Subst σ (Δ.insert (.bnd d') T) where
   ty v := if v = .root (.bnd d) then .ren (.root (.bnd d')) else (θ v).mono (Ctx.le_insert h T)
   wit y := (θ.wit y).mono (Ctx.le_insert h T)
@@ -1535,14 +1535,14 @@ theorem coh_dia {ι : VarSymb → VarSymb} {Γ : Ctx} {θ : Subst σ Δ} (hθ : 
   ⟨cohL_dia hθ hc.toCohL hx, homesFit_dia hθ hc x (ι x)⟩
 
 /-- The slot goes to the target slot. -/
-theorem under_slot (θ : Subst σ Δ) (d d' : ℕ) (T : VarType) (h : Δ (.root (.bnd d')) = none) :
+theorem under_slot (θ : Subst σ Δ) (d d' : ℕ) (T : VarType) (h : Δ.RootFresh (.bnd d')) :
     θ.under d d' T h (.root (.bnd d)) = .ren (.root (.bnd d')) :=
   if_pos (e := (θ (.root (.bnd d))).mono (Ctx.le_insert h T)) rfl
 
 theorem ok_under {Γ : Ctx} {θ : Subst σ Δ} (hθ : Ok Γ θ) {d d' : ℕ} (T : VarType)
-    (h : Δ (.root (.bnd d')) = none) : Ok (Γ.insert (.bnd d) T) (θ.under d d' T h) := by
+    (h : Δ.RootFresh (.bnd d')) : Ok (Γ.insert (.bnd d) T) (θ.under d d' T h) := by
   refine ⟨fun v U hlp hv => ?_, fun hO y X hy =>
-    WitE.okW_mono (Ctx.le_insert h T) (hθ.wit hO y X hy)⟩
+    WitE.okW_mono (Ctx.le_insert h T) (hθ.wit hO y X (Ctx.insert_wit_some hy))⟩
   by_cases hvr : v = .root (.bnd d)
   · subst hvr
     have hTU : T = U := by simpa [Ctx.insert] using hv
@@ -1554,7 +1554,7 @@ theorem ok_under {Γ : Ctx} {θ : Subst σ Δ} (hθ : Ok Γ θ) {d d' : ℕ} (T 
     exact SubE.okRef_mono _ (hθ v U hlp hv')
 
 theorem at_under_ne (θ : Subst σ Δ) {d d' : ℕ} (T : VarType)
-    (h : Δ (.root (.bnd d')) = none) :
+    (h : Δ.RootFresh (.bnd d')) :
     ∀ {v : VarSymb}, v.rt ≠ .bnd d → (θ.under d d' T h).at v = (θ.at v).mono (Ctx.le_insert h T)
   | .root r, hv => by
       change (if VarSymb.root r = .root (.bnd d) then _ else _) = _
@@ -1569,7 +1569,7 @@ theorem at_under_ne (θ : Subst σ Δ) {d d' : ℕ} (T : VarType)
 
 theorem coh_under {ι : VarSymb → VarSymb} {Γ : Ctx} {θ : Subst σ Δ} (hθ : Ok Γ θ)
     (hc : Coh ι Γ θ) {d d' : ℕ} (hΓ : Γ.SlotsFrom d) (T : VarType)
-    (h : Δ (.root (.bnd d')) = none) :
+    (h : Δ.RootFresh (.bnd d')) :
     Coh (VarSymb.shiftSlot ι d d') (Γ.insert (.bnd d) T) (θ.under d d' T h) := by
   have hT' : ∀ {y : VarSymb} {X : VarType}, (Γ.insert (.bnd d) T).witT y = some X →
       (Γ.insert (.bnd d) T) (.step y .at) = some X →
@@ -1595,16 +1595,16 @@ theorem coh_under {ι : VarSymb → VarSymb} {Γ : Ctx} {θ : Subst σ Δ} (hθ 
   rotate_left
   · intro hO y X hy p hp _
     have hrt : y.rt ≠ .bnd d := fun he => by
-      change Γ.wit y = some X at hy
+      replace hy := Ctx.insert_wit_some hy
       rw [hΓ.wit y d he le_rfl] at hy; cases hy
-    change Γ.wit y = some X at hy
+    replace hy := Ctx.insert_wit_some hy
     change ((θ.wit y).mono (Ctx.le_insert h T)).idxAlong p =
       if (y.ext p).rt = .bnd d then _ else ι (y.ext p)
     rw [WitE.idxAlong_mono, VarSymb.ext_rt, if_neg hrt]
     exact hc.wit hO y X hy p (by
       rw [← WitE.lands_mono (Ctx.le_insert h T)]; exact hp) (by up_free)
   · intro hO y X z hy hyd hz
-    change Γ.wit y = some X at hy
+    replace hy := Ctx.insert_wit_some hy
     have hne : VarSymb.step y .dia ≠ .root (.bnd d) := fun he => by cases he
     replace hyd := Ctx.insert_ne_some hyd hne
     change ((θ.wit y).mono (Ctx.le_insert h T)).idxAlong [] = z at hz
@@ -1615,7 +1615,7 @@ theorem coh_under {ι : VarSymb → VarSymb} {Γ : Ctx} {θ : Subst σ Δ} (hθ 
       ← WitE.optBody_mono, ← hc.opened hO y X z hy hyd hz]
     simp only [SubE.mono_mono]
   · intro hO y X z hy hyd hz hwt
-    change Γ.wit y = some X at hy
+    replace hy := Ctx.insert_wit_some hy
     have hne : VarSymb.step y .dia ≠ .root (.bnd d) := fun he => by cases he
     replace hyd := Ctx.insert_ne_some hyd hne
     change ((θ.wit y).mono (Ctx.le_insert h T)).idxAlong [] = z at hz
@@ -1623,7 +1623,7 @@ theorem coh_under {ι : VarSymb → VarSymb} {Γ : Ctx} {θ : Subst σ Δ} (hθ 
     rw [WitE.idxAlong_mono] at hz
     rw [WitE.isWit_mono] at hwt
     obtain ⟨Z, hZ, hZd⟩ := hc.openedTo hO y X z hy hyd hz hwt
-    exact ⟨Z, hZ, (Ctx.le_insert h T).ty _ _ hZd⟩
+    exact ⟨Z, (Ctx.le_insert h T).wit _ _ hZ, (Ctx.le_insert h T).ty _ _ hZd⟩
   intro v U hlp hv p _
   by_cases hvr : v = .root (.bnd d)
   · subst hvr

@@ -516,7 +516,7 @@ theorem sat_here_name {hO : ModalSys.Opt = false} (hx : ∃ Y, Γ.ref x = some (
     exact hm
   have hr : Γ.RootFresh (.bnd 0) := (Ctx.NoSlots.slots (Γ := Γ)).rootFresh (le_refl 0)
   refine ⟨(M.posEval (interp env (Term.diatm x hx bd))).2 ⟨M.frame.reflAcc hT w, hm'⟩, ?_⟩
-  have hag : Env.Agree (Ctx.le_insert hr.root B) env
+  have hag : Env.Agree (Ctx.le_insert hr.rf B) env
       (env.extend (.bnd 0) ((M.posEval (interp env (Term.diatm x hx bd))).2
         ⟨M.frame.reflAcc hT w, hm'⟩)) := by
     intro v U hv
@@ -612,7 +612,7 @@ theorem sat_viewReadTm (hM : M.IndInvariant) (hop : env.OpenedT) (h : Γ.ref x =
       ((Ctx.NoSlots.slots (Γ := Γ.boxIn)).rootFresh (le_refl 0))
       (interp (env.diaPush x h ⟨M.frame.reflAcc hT w, hmem⟩) bd)) ψ
     fun _ => (Env.collapseOpt_self hT env hop Ctx.NoSlots.slots).extend
-      ((Ctx.NoSlots.slots (Γ := Γ.boxIn)).rootFresh (le_refl 0)) Ctx.NoSlots.slots.root
+      ((Ctx.NoSlots.slots (Γ := Γ.boxIn)).rootFresh (le_refl 0)) Ctx.NoSlots.slots.rf
       ((Ctx.NoSlots.slots (Γ := Γ)).insert A) _).symm.trans ?_
   refine (hM.inv hfin hnp env _ _ _ hval).trans ?_
   exact (sat_instantiate env hnp Ctx.NoSlots.slots t _ fun _ _ => hop).symm
@@ -669,7 +669,7 @@ theorem sat_here_beta {hO : ModalSys.Opt = false} (hM : M.IndInvariant)
   rw [interp_viewReadTm hT env h bd s hmem, interp_hereRead hT env hnp t s]
   -- The atom `Here(new subject, s read with the hole)`, with the hole filled by `o`.
   have hr : Γ.RootFresh (.bnd 0) := (Ctx.NoSlots.slots (Γ := Γ)).rootFresh (le_refl 0)
-  let S := Term.mono (Ctx.le_insert hr.root A) (Term.diatm x hx (Term.viewReadTm bd s))
+  let S := Term.mono (Ctx.le_insert hr.rf A) (Term.diatm x hx (Term.viewReadTm bd s))
   let Φ : WFF σ (Γ.insert (.bnd 0) A) 1 :=
     WFF.here hT S (Term.collapse ((Ctx.collapses_boxIn_self hT Γ).insert
       ((Ctx.NoSlots.slots (Γ := Γ.boxIn)).rootFresh (le_refl 0)) A) s)
@@ -678,7 +678,7 @@ theorem sat_here_beta {hO : ModalSys.Opt = false} (hM : M.IndInvariant)
           (interp (env.diaPush x h ⟨M.frame.reflAcc hT w, hmem⟩) bd)) s)
         (interp ((env.boxPush (M.frame.reflAcc hT w)).extend (.bnd 0) o) s) := by
     intro o
-    have hag : Env.Agree (Ctx.le_insert hr.root A) env (env.extend (.bnd 0) o) := by
+    have hag : Env.Agree (Ctx.le_insert hr.rf A) env (env.extend (.bnd 0) o) := by
       intro v U hv
       have hne : v ≠ .root (.bnd 0) := fun hvr => by rw [hvr, hr.root] at hv; cases hv
       simp only [Env.extend, dif_neg hne]
@@ -751,9 +751,9 @@ theorem sat_hereAt_extend {hO : ModalSys.Opt = false} {A : VarType} (r : Root)
     (hr : Γ.RootFresh r) (p : M.frame.Dom (.VTypeDia A) w) {a : Ann A} (t : Term σ Γ A a) :
     M.sat (env.extend r p) (WFF.hereAt hT (.root r)
         (Ctx.ref_insert_root Γ r (.VTypeDia A))
-        (Term.weaken hr.root (.VTypeDia A) t) : WFF σ (Γ.insert r (.VTypeDia A)) 0) ↔
+        (Term.weaken hr.rf (.VTypeDia A) t) : WFF σ (Γ.insert r (.VTypeDia A)) 0) ↔
       Realised hT p (interp env t) := by
-  have hag : Env.Agree (Ctx.le_insert hr.root (.VTypeDia A)) env (env.extend r p) := by
+  have hag : Env.Agree (Ctx.le_insert hr.rf (.VTypeDia A)) env (env.extend r p) := by
     intro v U hv
     have hne : v ≠ .root r := fun hvr => by rw [hvr, hr.root] at hv; cases hv
     simp only [Env.extend, dif_neg hne]
@@ -771,7 +771,7 @@ theorem sat_here_ex {hO : ModalSys.Opt = false} (hS : ModalSys.TStrongW = true) 
     (t : Term σ Γ A a) (hr : Γ.RootFresh (.bnd 0)) :
     M.sat env (WFF.ex (.VTypeDia A)
       (WFF.hereAt hT (.root (.bnd 0)) (Ctx.ref_insert_root Γ (.bnd 0) (.VTypeDia A))
-        (Term.weaken hr.root (.VTypeDia A) t)) : WFF σ Γ 0) := by
+        (Term.weaken hr.rf (.VTypeDia A) t)) : WFF σ Γ 0) := by
   obtain ⟨p, hm, hcon⟩ := M.posRet_exists hT hS (interp env t)
   exact ⟨p, (sat_hereAt_extend hT env (hO := hO) (.bnd 0) hr p t).mpr ⟨hm, hcon⟩⟩
 

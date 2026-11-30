@@ -41,7 +41,7 @@ abbrev midSWDB (hs : cls <:+ lv) (hx : (ctxOf cls).ref x = some (.VTypeDia X)) (
     (imgt : ℕ → ℕ) (e : VarSymb) (cxv : ℕ) :
     Subst σ ((ctxOf lv).insert (.bnd 0) (.VTypeBox (A.bcB false))) :=
   ((arrowXS σ (ctxOf lv) imgt e cxv).mono
-    (Ctx.le_insert (Ctx.NoSlots.slots (Γ := ctxOf lv)).root _)).set (.bnd 0)
+    (Ctx.le_insert (Ctx.NoSlots.slots (Γ := ctxOf lv)).rf _)).set (.bnd 0)
     (.tm (midTermWB hs hx A).2)
 
 theorem ok_midSWDB (hs : cls <:+ lv) (hx : (ctxOf cls).ref x = some (.VTypeDia X))
@@ -90,7 +90,7 @@ theorem liftBodyWD_ex_pairUpS_memB {M : Set (WFF σ (ctxOf lv) 0)} (hM : Theory.
   refine Proof.ex_intro _ (Term.boxtm w) (Proof.conv ?_ (Proof.lookup List.mem_cons_self))
   refine Eq.symm ?_
   unfold WFF.instantiate WFF.substRoot WFF.pairUpS
-  have hfr : (ctxOf lv) (.root (.bnd 0)) = none := (Ctx.NoSlots.slots (Γ := ctxOf lv)).root
+  have hfr : (ctxOf lv).RootFresh (.bnd 0) := (Ctx.NoSlots.slots (Γ := ctxOf lv)).rf
   rw [WFF.subst_comp _ _ (midSWDB hs hx A imgt e cxv) _ _ _ _ (ok_midSWDB hs hx himgt he hcxv)
     (coh_midSWDB hs hx himgt he hcxv) _ _ _ ?simA]
   case simA =>
@@ -123,7 +123,7 @@ theorem liftBodyWD_ex_pairUpS_memB {M : Set (WFF σ (ctxOf lv) 0)} (hM : Theory.
         (Term.subst_eta_tm _ _ _ _ _ _ _ (by rw [Subst.at_proj _ _ rfl, h0]; rfl))) _
     · dsimp only [Subst.comp]
       rw [show midSWDB (σ := σ) hs hx A imgt e cxv v =
-        SubE.mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := ctxOf lv)).root _)
+        SubE.mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := ctxOf lv)).rf _)
           (arrowXS σ (ctxOf lv) imgt e cxv v) from Subst.set_ne _ _ hvr,
         Subst.set_ne _ _ hvr]
       dsimp only [Subst.idS, SubE.comp]
@@ -160,7 +160,7 @@ theorem liftBodyWD_ex_pairUpS_memB {M : Set (WFF σ (ctxOf lv) 0)} (hM : Theory.
         (hX := VarType.compOk_compsAllB _ rfl _) (hY := Or.inl rfl) _ _) rfl)
   · dsimp only [Subst.comp]
     rw [show midSWDB (σ := σ) hs hx A imgt e cxv v =
-      SubE.mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := ctxOf lv)).root _)
+      SubE.mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := ctxOf lv)).rf _)
         (arrowXS σ (ctxOf lv) imgt e cxv v) from Subst.set_ne _ _ hvr,
       Subst.set_ne _ _ hvr]
     rcases bodyXT_item hv hvr with ⟨u, rfl, hu⟩ | ⟨rfl, _⟩
@@ -441,10 +441,10 @@ theorem liftBodyWD_unitBodyWDC {lv cls clt : List VarType} (hs : cls <:+ lv) {im
   · rw [WFF.subst_holeAt]
     refine (WFF.holeAt_packC2X _ hx _ _ _ (P' := Term.mono
       (((Ctx.le_boxIn_diaIn _ x).trans (hle.diaIn x)).trans
-        (Ctx.le_insert (Ctx.NoSlots.slots (Γ := (ctxOf lv).diaIn x)).root _)) (tupT cls).2)
+        (Ctx.le_insert (Ctx.NoSlots.slots (Γ := (ctxOf lv).diaIn x)).rf _)) (tupT cls).2)
       ((getP_subst _ _ _ _ _ (compsSlot_read_fst _ _ _ _)).trans (some_of_sig ?_)) Φ).trans ?_
     · refine (Term.subst_eta_tm _ _ _ _ _ _
-        (Term.mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := (ctxOf lv).diaIn x)).root _)
+        (Term.mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := (ctxOf lv).diaIn x)).rf _)
           (Term.mono (Ctx.le_boxIn_diaIn _ x) (Term.mono hle.boxIn (tupT cls).2))) ?_).trans ?_
       · rw [Subst.at_under_ne _ _ _ (by rw [VarSymb.inner_rt]; exact fun h => by cases h),
           Subst.dia_eq_box_mono (Δ₁ := ((ctxOf clt).diaIn e).insert (.bnd 0) _) _ _ x _ _
@@ -454,7 +454,7 @@ theorem liftBodyWD_unitBodyWDC {lv cls clt : List VarType} (hs : cls <:+ lv) {im
     · refine (WFF.holeAt_congr _ (sig_pair (sig_pair rfl ?_) ?_) _).trans
         (holeAt_tupT_pack2X (hle.diaIn x) hx Φ)
       · refine (Term.subst_eta_tm _ _ _ _ _ _
-          (Term.mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := (ctxOf lv).diaIn x)).root _)
+          (Term.mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := (ctxOf lv).diaIn x)).rf _)
             (Term.eta (x.step .dia) X (Ctx.ref_diaIn_of (hle.ref hx)))) ?_).trans ?_
         · rw [Subst.at_under_ne _ _ _ (fun h => by cases h), Subst.at_nonproj _ rfl]
           dsimp only [Subst.dia]

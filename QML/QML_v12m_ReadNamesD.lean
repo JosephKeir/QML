@@ -230,13 +230,12 @@ theorem ReadsNamesD.insert {k : ℕ} {Γ₁ Γ₂ : Ctx} (h : ReadsNamesD ν k �
       have hrt : v.rt ≠ r := fun he => by rw [hr v he] at hv'; cases hv'
       rw [ref_insert_ne T (VarSymb.readNamesD_rt_ne hn v hrt)]
       exact h v U ((Ctx.ref_nonproj Γ₁ hlp).trans hv')
-  · change Γ₁.wit y = some X at hy
-    have hrt : y.rt ≠ r := fun he => by rw [hr.wit y he] at hy; cases hy
-    change Γ₂.wit _ = some X
-    exact h.wit y X hy
+  · rw [Ctx.insert_wit_ne (VarSymb.readNamesDW_rt_ne hn y (Ctx.insert_wit_rt hy))]
+    exact h.wit y X (Ctx.insert_wit_some hy)
   · obtain ⟨X, hX, hn'⟩ := h.named h0 y n hyn
     have hrt : y.rt ≠ r := fun he => by rw [hr.wit y he] at hX; cases hX
-    exact ⟨X, hX, by rw [ref_insert_ne T (hn y n hyn)]; exact hn'⟩
+    exact ⟨X, by rw [Ctx.insert_wit_ne hrt]; exact hX,
+      by rw [ref_insert_ne T (hn y n hyn)]; exact hn'⟩
 
 /-- ⭐Into the view of a witness along the arrow: its content is renamed to its name at level 0
     when it has one, and otherwise to the renamed witness's content. -/

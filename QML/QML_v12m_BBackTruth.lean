@@ -34,12 +34,12 @@ variable {σ : Signature} {Γ : Ctx} [Γ.NoSlots]
 def WFF.backRetImp (hS : ModalSys.BStrong = true) (O : OutLeg Γ) {A : VarType}
     (hA : A.diaFree = true) {a₀ : Ann A} (bd : Term σ O.view.boxIn A a₀) {a : Ann A}
     (t : Term σ Γ A a) (c : ℕ) (hc : Γ.RootFresh (.free c)) : WFF σ (Γ.insert (.free c) A) 0 :=
-  .imp ((O.mono (Ctx.le_insert hc.root A)).ret hS
+  .imp ((O.mono (Ctx.le_insert hc.rf A)).ret hS
       (Term.eta (.root (.free c)) A (Ctx.ref_insert_root Γ (.free c) A))
-      (WFF.mono ((O.le_view_mono (Ctx.le_insert hc.root A)).insert (.bnd 0) _)
+      (WFF.mono ((O.le_view_mono (Ctx.le_insert hc.rf A)).insert (.bnd 0) _)
         (WFF.backRetBody (OutLeg.slotsFrom Ctx.NoSlots.slots O) hA bd)))
     (eqRec A (Term.eta (.root (.free c)) A (Ctx.ref_insert_root Γ (.free c) A))
-      (Term.castAnn hA (Term.weaken hc.root A t)))
+      (Term.castAnn hA (Term.weaken hc.rf A t)))
 
 /-- `back_ret`'s premise as a universal: every value the carrier's object comes back as along
     the leg is `t`. -/
@@ -58,7 +58,7 @@ def Proof.back_of_all (hS : ModalSys.BStrong = true) (hB : ModalSys.B = true) (O
     (Proof.lookup (List.mem_cons_of_mem _ List.mem_cons_self)) ?_
   refine Proof.imp_elim (Proof.conv ?_ (Proof.all_elim A
     (Term.eta (.root (.free c)) A (Ctx.ref_insert_root Γ (.free c) A))
-    (φ := WFF.mono ((Ctx.le_insert hc.root A).insert (.bnd 0) A)
+    (φ := WFF.mono ((Ctx.le_insert hc.rf A).insert (.bnd 0) A)
       (WFF.bindFree c hc Ctx.NoSlots.slots A (WFF.backRetImp hS O hA bd t c hc)))
     (Proof.lookup (List.mem_cons_of_mem _ List.mem_cons_self))))
     (Proof.lookup List.mem_cons_self)
@@ -447,7 +447,7 @@ theorem ind_eq_of_diaFree {s : B.W} {A : VarType} (hA : A.diaFree = true)
   have hK' : i' ≤ max i i' := le_max_right _ _
   have key := hrel _ hK hK' (eqRec A
     (Term.eta (.root (.bnd 0)) A (Ctx.ref_insert_root _ (.bnd 0) A))
-    (Term.mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := (B.w s).ctx (max i i'))).root A)
+    (Term.mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := (B.w s).ctx (max i i'))).rf A)
       (Term.mono ((B.w s).le hK') u')))
   rw [WFF.instantiate_eqRec_slot hA, WFF.instantiate_eqRec_slot hA] at key
   have h0 : (eqRec A (Term.mono ((B.w s).le hK') u') (Term.mono ((B.w s).le hK') u') :
@@ -528,7 +528,7 @@ theorem mem_back_of_sat_diaFree (hS : ModalSys.BStrong = true) (hB : ModalSys.B 
   refine hns fun hR => ?_
   set og := Model.interp (B.canonEnv s j) g
   obtain ⟨i₁, e, hΦ, r, hr⟩ := OutLeg.ret_of_sat_agree
-    (Model.Env.agree_extend (B.canonEnv s i) hc.root og) hS O _ _ hR
+    (Model.Env.agree_extend (B.canonEnv s i) hc.rf og) hS O _ _ hR
   have hslot : ((B.canonEnv s i).extend (.free _) og).ref (.root (.free _))
       (Ctx.ref_insert_root _ (.free (Ctx.Presented.bound ((B.w s).ctx i))) A) = og :=
     Model.Env.extend_root _ (.free _) og (Ctx.ref_insert_root _ _ A)
@@ -538,7 +538,7 @@ theorem mem_back_of_sat_diaFree (hS : ModalSys.BStrong = true) (hB : ModalSys.B 
       (Ctx.ref_insert_root O.view (.bnd 0) (.VTypeBox A)) = e :=
     Model.Env.extend_root _ (.bnd 0) e (Ctx.ref_insert_root O.view (.bnd 0) (.VTypeBox A))
   rw [Model.sat_eqRec, Model.interp_castAnn,
-    Model.interp_mono (Model.Env.agree_extend _ (OutLeg.slotsFrom Ctx.NoSlots.slots O).root _),
+    Model.interp_mono (Model.Env.agree_extend _ (OutLeg.slotsFrom Ctx.NoSlots.slots O).rf _),
     Model.interp_eta, hslot0] at hΦ
   rw [hΦ, Model.box_beta] at hr
   obtain ⟨r', hr'⟩ := hrt i₁
@@ -547,7 +547,7 @@ theorem mem_back_of_sat_diaFree (hS : ModalSys.BStrong = true) (hB : ModalSys.B 
   have h₁ := hind hr
   have h₂ := hind hr'
   rw [Model.sat_eqRec, Model.interp_castAnn, Term.weaken,
-    Model.interp_mono (Model.Env.agree_extend _ hc.root _), Model.interp_eta, hslot]
+    Model.interp_mono (Model.Env.agree_extend _ hc.rf _), Model.interp_eta, hslot]
   exact h₁.symm.trans h₂
 
 /-- ⭐**A plain leg is no witness's extent**: wherever there is an arrow there is an unlabelled

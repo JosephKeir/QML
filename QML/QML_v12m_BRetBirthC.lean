@@ -72,7 +72,7 @@ def Proof.ret_unit_baseC {Γ : Ctx} [Γ.Presented] {Δ : List (WFF σ Γ 0)}
       (Proof.ofSubset (fun x hx => by rw [List.mem_singleton.mp hx]; exact List.mem_cons_self)
         (Proof.K_box q)))
   refine Proof.ret_new hS hB .nec _ _ (Ctx.Presented.fresh_bound _ le_rfl) hd ?_
-  have hle := Ctx.le_insert (Ctx.Presented.fresh_bound (Γ := Γ) _ le_rfl).root .VTypeOne
+  have hle := Ctx.le_insert (Ctx.Presented.fresh_bound (Γ := Γ) _ le_rfl).rf .VTypeOne
   have r₁ : Proof σ (Γ.insert (.free (Ctx.Presented.bound Γ)) .VTypeOne)
       [WFF.ret hS (Term.eta (.root (.free (Ctx.Presented.bound Γ))) _ (Ctx.ref_insert_root _ _ _))
         (WFF.mono (hle.boxIn.insert (.bnd 0) _)
@@ -187,7 +187,7 @@ theorem WFF.instantiate_unitBodyWC_holeSnd {Γ : Ctx} [Γ.NoSlots] (hS : ModalSy
   unfold WFF.instantiate WFF.substRoot
   refine WFF.retS_congr hS _ (sig_pair ?_ ?_) ?_
   · rw [← Term.mono_mono (Ctx.le_boxIn_diaIn Γ x)
-      (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ.diaIn x)).root _)]
+      (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ.diaIn x)).rf _)]
     exact Term.subst_single_mono_sig t _
   · exact Term.subst_single_mono_sig t u
   · rw [WFF.subst_holeAt]
@@ -230,7 +230,7 @@ def Proof.ret_unitW_baseC {Γ : Ctx} [Γ.Presented] {Δ : List (WFF σ Γ 0)}
     Proof.imp_elim (Proof.ofSubset (fun _ h => by simp at h)
       (Proof.imp_intro (Proof.K_dia x hx (Δ₁ := []) (Δ₂ := []) q))) hdn
   refine Proof.ret_new hS hB (.pos x hx) _ _ (Ctx.Presented.fresh_bound _ le_rfl) hd ?_
-  have hle := Ctx.le_insert (Ctx.Presented.fresh_bound (Γ := Γ) _ le_rfl).root .VTypeOne
+  have hle := Ctx.le_insert (Ctx.Presented.fresh_bound (Γ := Γ) _ le_rfl).rf .VTypeOne
   have hx' : ∃ X', (Γ.insert (.free (Ctx.Presented.bound Γ)) .VTypeOne).ref x =
       some (.VTypeDia X') := hx.imp fun _ hX => hle.ref hX
   have r₁ : Proof σ (Γ.insert (.free (Ctx.Presented.bound Γ)) .VTypeOne)

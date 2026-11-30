@@ -118,9 +118,9 @@ theorem Term.collapse_viewReadTm {σ : Signature} (hO : ModalSys.Opt = true)
     `Here (η y) e` with `Opt` on. -/
 abbrev WFF.optNameT {σ : Signature} {Γ : Ctx} [Γ.NoSlots] (hO : ModalSys.Opt = true)
     {y : VarSymb} {X : VarType} (hy : Γ.witT y = some X) : WFF σ (Γ.insert (.bnd 0) X) 1 :=
-  WFF.optx hO .ident y ⟨X, (Ctx.le_insert Ctx.NoSlots.slots.root X).witT hy⟩ (eqH hO X
+  WFF.optx hO .ident y ⟨X, (Ctx.le_insert Ctx.NoSlots.slots.rf X).witT hy⟩ (eqH hO X
     (Term.eta (.step y .at) X
-      (Ctx.ref_optInT_content ((Ctx.le_insert Ctx.NoSlots.slots.root X).witT hy)))
+      (Ctx.ref_optInT_content ((Ctx.le_insert Ctx.NoSlots.slots.rf X).witT hy)))
     (Term.eta (.root (.bnd 0)) X
       ((Ctx.le_optInT _ y).ref (Ctx.ref_insert_root Γ (.bnd 0) X))))
 
@@ -299,7 +299,7 @@ def eqH_readCong {A B : VarType} {a a' : Ann A} {b : Ann B} (u : Term σ Γ A a)
         (Subst.coh_single (Ctx.NoSlots.slots.rootFresh le_rfl) (Ctx.Le.refl Γ) rfl) s)) := by
   have inst : ∀ {c : Ann A} (w : Term σ Γ A c),
       WFF.instantiate Ctx.NoSlots.slots w
-          (eqH hO B (Term.mono (Ctx.le_insert Ctx.NoSlots.slots.root A)
+          (eqH hO B (Term.mono (Ctx.le_insert Ctx.NoSlots.slots.rf A)
             (Term.subst (Subst.singleIdx (.bnd 0) (.tm u)) (Subst.single (.bnd 0) (.tm u))
               (Subst.ok_single (Ctx.Le.refl Γ) rfl)
               (Subst.coh_single (Ctx.NoSlots.slots.rootFresh le_rfl) (Ctx.Le.refl Γ) rfl) s))
@@ -386,7 +386,7 @@ def opt_nameT [Γ.NoSlots] {y : VarSymb} {X : VarType} (hy : Γ.witT y = some X)
       (e := .tm (Term.eta (σ := σ) (.step y .at) X h₀)) rfl).restrict
         ((Ctx.le_optInT Γ y).insert (.bnd 0) X)
     have hyI : (Γ.insert (.bnd 0) X).witT y = some X :=
-      (Ctx.le_insert Ctx.NoSlots.slots.root X).witT hy
+      (Ctx.le_insert Ctx.NoSlots.slots.rf X).witT hy
     have hat₀ : (Subst.single (.bnd 0) (.tm (Term.eta (σ := σ) (.step y .at) X h₀))).at y =
         .ren y := Subst.single_at_ne hne
     have hθz := Subst.ok_optInT hθ (y := y) (z := y) hyI (by rw [hat₀]; rfl)

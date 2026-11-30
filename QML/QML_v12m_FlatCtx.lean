@@ -33,14 +33,6 @@ instance (k : ℕ) (r : Root) : Decidable (r.Below k) := by
 theorem Root.Below.mono {k k' : ℕ} (h : k ≤ k') : ∀ {r : Root}, r.Below k → r.Below k'
   | .free _, hr => Nat.lt_of_lt_of_le hr h
 
-/-- What an address refers to depends only on the declarations at its root. -/
-theorem VarSymb.refAll_congr_rt {f g : VarSymb → Option VarType} :
-    ∀ (y : VarSymb), (∀ v, v.rt = y.rt → f v = g v) → y.refAll f = y.refAll g
-  | .root _, h => h _ rfl
-  | .step v s, h => by
-      simp only [VarSymb.refAll]
-      rw [VarSymb.refAll_congr_rt v h, h _ rfl]
-
 variable [ModalSys]
 
 /-- ⭐**The initial part of a context**: its declarations and witnesses at the free roots below `k`.
@@ -81,9 +73,8 @@ instance (priority := low) Ctx.Flat.noSlots {Γ : Ctx} [hf : Γ.Flat] : Γ.NoSlo
 /-- Declaring a free root keeps a context flat. -/
 instance Ctx.Flat.insertFree {Γ : Ctx} [hf : Γ.Flat] (n : ℕ) (A : VarType) :
     (Γ.insert (.free n) A).Flat := by
-  refine ⟨fun v T h => ?_, hf.wit, hf.home⟩
-  change (if v = .root (.free n) then some A else if v.atBelow (.free n) then none else Γ v) =
-    some T at h
+  refine ⟨fun v T h => ?_, fun y X h => hf.wit y X (Ctx.insert_wit_some h), hf.home⟩
+  rw [Ctx.insert_apply] at h
   split_ifs at h with h₁
   · exact ⟨n, h₁⟩
   · exact hf.ty _ _ h
@@ -200,16 +191,16 @@ theorem RootFresh.upTo_ge (h : k ≤ k') (Γ : Ctx) : (Γ.upTo k).RootFresh (.fr
 /-- Declaring at a root at or above `k` leaves the initial part below `k`. -/
 theorem upTo_insert_ge {m : ℕ} (hm : k ≤ m) (Γ : Ctx) (A : VarType) :
     (Γ.insert (.free m) A).upTo k = Γ.upTo k := by
-  refine Ctx.ext' (funext fun v => ?_) rfl
-  change (if v.rt.Below k then Γ.insert (.free m) A v else none) =
-    if v.rt.Below k then Γ v else none
-  split_ifs with hb
-  · rw [insert_apply, if_neg (fun he => by rw [he] at hb; exact absurd hb (Nat.not_lt.mpr hm)),
-      if_neg (fun hab => by
-        simp only [VarSymb.atBelow, Bool.and_eq_true, decide_eq_true_eq] at hab
-        rw [hab.1.2] at hb
-        exact absurd hb (Nat.not_lt.mpr hm))]
-  · rfl
+  refine Ctx.ext' (funext fun v => ?_) (funext fun y => ?_)
+  · change (if v.rt.Below k then Γ.insert (.free m) A v else none) =
+      if v.rt.Below k then Γ v else none
+    split_ifs with hb
+    · rw [insert_ne_rt (fun he => by rw [he] at hb; exact absurd hb (Nat.not_lt.mpr hm))]
+    · rfl
+  · rw [upTo_wit, upTo_wit]
+    split_ifs with hb
+    · rw [insert_wit_ne (fun he => by rw [he] at hb; exact absurd hb (Nat.not_lt.mpr hm))]
+    · rfl
 
 theorem upTo_addWit_ge {m : ℕ} (hm : k ≤ m) (Γ : Ctx) (X : VarType) :
     (Γ.addWit m X).upTo k = Γ.upTo k := by
@@ -236,15 +227,16 @@ theorem upTo_succ_decl (hf : Γ.Flat) {A : VarType} (h : Γ (.root (.free k)) = 
       | some T =>
           obtain ⟨r, rfl⟩ := hf.ty v T hΓ
           have hrk : r ≠ k := fun he => hv (by rw [he])
-          have hab : (VarSymb.root (.free r)).atBelow (.free k) = false := rfl
-          rw [hab, if_neg Bool.false_ne_true]
+          have hab : (VarSymb.root (.free r)).rt ≠ .free k := fun he => hrk (by cases he; rfl)
+          rw [if_neg hab]
           change (if r < k + 1 then some T else none) = if r < k then some T else none
           by_cases hlt : r < k
           · rw [if_pos (Nat.lt_succ_of_lt hlt), if_pos hlt]
           · rw [if_neg (by omega), if_neg hlt]
       | none =>
           split_ifs <;> rfl
-  · change (if y.rt.Below (k + 1) then Γ.wit y else none) =
+  · rw [insert_wit_of_fresh (RootFresh.upTo_ge le_rfl Γ) y]
+    change (if y.rt.Below (k + 1) then Γ.wit y else none) =
       if y.rt.Below k then Γ.wit y else none
     cases hΓ : Γ.wit y with
     | some X =>

@@ -228,7 +228,7 @@ theorem levels_zero_of_insert {Γ : Ctx} {r : Root} {T : VarType} (hr : Γ.RootF
           simp only [Ctx.ref, if_neg hs] at hv
           exact hv
         rw [show (Γ.insert r T) (.step u s) = Γ (.step u s) from
-          Ctx.insert_ne_of_fresh (fun hcon => by cases hcon) hr.root, hr _ hrt] at hraw
+          Ctx.insert_ne_of_fresh (fun hcon => by cases hcon) hr.rf, hr _ hrt] at hraw
         cases hraw
 
 /-- Declaring a fresh root: that root starts at depth zero and the rest is unchanged. -/
@@ -260,14 +260,10 @@ theorem witDepth_empty (d : Root → ℕ) : WitDepth d Ctx.empty := fun _ _ h =>
 
 omit [ModalSys] in
 theorem witDepth_insert {d : Root → ℕ} {Γ : Ctx} (h : WitDepth d Γ) {r : Root}
-    (hr : Γ.RootFresh r) (T : VarType) : WitDepth (Function.update d r 0) (Γ.insert r T) := by
+    (_hr : Γ.RootFresh r) (T : VarType) : WitDepth (Function.update d r 0) (Γ.insert r T) := by
   intro y X hy
-  have hrt : y.rt ≠ r := fun he => by
-    change Γ.wit y = some X at hy
-    rw [hr.wit y he] at hy
-    cases hy
-  rw [Function.update_of_ne hrt]
-  exact h y X hy
+  rw [Function.update_of_ne (Ctx.insert_wit_rt hy)]
+  exact h y X (Ctx.insert_wit_some hy)
 
 theorem witDepth_boxIn {d : Root → ℕ} {Γ : Ctx} (h : LevelDepth d Γ) :
     WitDepth (fun r => d r + 1) Γ.boxIn := by

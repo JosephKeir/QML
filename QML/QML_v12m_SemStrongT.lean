@@ -38,7 +38,7 @@ theorem Env.diaPush_ret {Γ : Ctx} {w : M.frame.W} (env : M.Env Γ w) {c : ℕ}
     (hmem : (⟨w, ⟨h⟩⟩ : M.frame.Acc w) ∈
       (M.posEval ((env.extend (.free c) p).ref (.root (.free c)) hr)).1)
     {b b' : M.frame.Back ⟨w, ⟨h⟩⟩} :
-    Env.Agree ((Ctx.le_insert hc.root (.VTypeDia A)).boxIn.trans
+    Env.Agree ((Ctx.le_insert hc.rf (.VTypeDia A)).boxIn.trans
         (Ctx.le_boxIn_diaIn _ (.root (.free c))))
       (env.boxPush ⟨w, ⟨h⟩⟩ b)
       ((env.extend (.free c) p).diaPush (.root (.free c)) hr ⟨⟨w, ⟨h⟩⟩, hmem⟩ b') := by
@@ -109,7 +109,7 @@ theorem sat_ret [ModalSys.NoOpt] (hT : ModalSys.T = true) {Γ : Ctx} [Γ.NoSlots
     change (M.posEval (env'.ref (.root (.free c)) hrc)).2 ⟨M.frame.reflAcc hT w, hmem'⟩ = _
     rw [posEval_snd_congr hpe ⟨M.frame.reflAcc hT w, hmem'⟩ hmem]
     exact hcont
-  have henvs : Env.restrict ((Ctx.le_insert hc.root (.VTypeDia A)).boxIn.trans
+  have henvs : Env.restrict ((Ctx.le_insert hc.rf (.VTypeDia A)).boxIn.trans
         (Ctx.le_boxIn_diaIn _ (.root (.free c))))
       (env'.diaPush (.root (.free c)) hrc ⟨M.frame.reflAcc hT w, hmem'⟩) =
         env.boxPush (M.frame.reflAcc hT w) := by
@@ -137,14 +137,16 @@ theorem Env.extend_swap_agree {Γ : Ctx} {w : M.frame.W} (env : M.Env Γ w) {r r
     rw [Env.extend_root, Env.extend_ne _ _ _ _ hne' (by simp [Ctx.insert]), Env.extend_root]
   · by_cases h₂ : v = .root r
     · subst h₂
-      have hU : T = U := by simpa [Ctx.insert, hne'.symm] using hv
+      have hU : T = U := by
+        rw [Ctx.insert_ne_rt (v := .root r) hne, Ctx.insert_apply, if_pos rfl] at hv
+        exact Option.some.inj hv
       subst hU
       rw [Env.extend_ne _ _ _ _ hne'.symm (by simp [Ctx.insert]), Env.extend_root,
         Env.extend_root]
     · have hv' : Γ v = some U := Ctx.insert_ne_some (Ctx.insert_ne_some hv h₁) h₂
       rw [Env.extend_ne _ _ _ _ h₁ (Ctx.insert_ne_some hv h₁),
         Env.extend_ne _ _ _ _ h₂ hv',
-        Env.extend_ne _ _ _ _ h₂ (Ctx.insert_some h₁ (Ctx.insert_ne_atBelow hv h₁) hv'),
+        Env.extend_ne _ _ _ _ h₂ (Ctx.insert_some (Ctx.insert_rt_ne hv h₁) hv'),
         Env.extend_ne _ _ _ _ h₁ hv']
 
 /-- ⭐At the world where the witness is realised, a hole formula read in the `◇` view holds exactly
@@ -174,7 +176,7 @@ theorem sat_viewRead_ret [ModalSys.NoOpt] (hT : ModalSys.T = true) {Γ : Ctx} [�
       ⟨M.frame.reflAcc hT w, hmem'⟩ = _
     rw [posEval_snd_congr hpe ⟨M.frame.reflAcc hT w, hmem'⟩ hmem]
     exact hcont
-  have henvs : Env.restrict ((Ctx.le_insert hc.root (.VTypeDia A)).boxIn.trans
+  have henvs : Env.restrict ((Ctx.le_insert hc.rf (.VTypeDia A)).boxIn.trans
         (Ctx.le_boxIn_diaIn _ (.root (.free c))))
       ((env.extend (.free c) p).diaPush (.root (.free c)) hrc ⟨M.frame.reflAcc hT w, hmem'⟩) =
       env.boxPush (M.frame.reflAcc hT w) := by
@@ -212,7 +214,7 @@ theorem Env.substEnv_diaAbs [ModalSys.NoOpt] (hT : ModalSys.T = true) {Γ : Ctx}
     (hcont : (M.posEval (env.ref (.root (.free c)) hcA)).2 ⟨M.frame.reflAcc hT w, hmem⟩ =
       interp env t₀) :
     substEnv (Subst.diaAbs σ (Γ.boxIn.insert (.bnd 0) A) c)
-        (Subst.ok_diaAbs hcA hfr ((Ctx.NoSlots.slots (Γ := Γ.boxIn)).root))
+        (Subst.ok_diaAbs hcA hfr ((Ctx.NoSlots.slots (Γ := Γ.boxIn)).rf))
         (Ctx.noProjLast_diaIn Γ (.root (.free c)))
         ((env.boxPush (M.frame.reflAcc hT w)).extend (.bnd 0) (interp env t₀)) =
       env.diaPush (.root (.free c)) hcA ⟨M.frame.reflAcc hT w, hmem⟩ := by
@@ -229,7 +231,7 @@ theorem Env.substEnv_diaAbs [ModalSys.NoOpt] (hT : ModalSys.T = true) {Γ : Ctx}
       (by simp [Ctx.insert])).trans ?_
     exact hcont.symm
   · have hbr : (Γ.boxIn.insert (.bnd 0) A) v = some T :=
-      (Ctx.insert_ne_of_fresh (hroot (.bnd 0)) rfl).trans hb
+      (Ctx.insert_ne_of_fresh (hroot (.bnd 0)) (Ctx.NoSlots.slots (Γ := Γ.boxIn)).rf).trans hb
     refine (entryVal_congr _ (hen (Γ.boxIn.insert (.bnd 0) A)) _
       ((Ctx.ref_nonproj _ (Ctx.noProjLast_diaIn Γ (.root (.free c)) v T hv)).trans hbr)).trans ?_
     refine (Env.ref_of_nonproj _ (Ctx.noProjLast_diaIn Γ (.root (.free c)) v T hv) _ hbr).trans ?_

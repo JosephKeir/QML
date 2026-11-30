@@ -205,7 +205,7 @@ theorem Tame.insert {Γ : Ctx} (h : Γ.Tame) {r : Root} (hr : Γ.RootFresh r) (T
     (Γ.insert r T).Tame :=
   ⟨h.1.insert r T, h.2.1.elim fun _ ⟨hd, hw⟩ =>
     ⟨_, Ctx.levelDepth_insert hd hr T, Ctx.witDepth_insert hw hr T⟩,
-    h.2.2.imp id fun hn u => (Ctx.insert_ne_of_fresh (fun he => by cases he) hr.root).trans (hn u)⟩
+    h.2.2.imp id fun hn u => (Ctx.insert_ne_of_fresh (fun he => by cases he) hr.rf).trans (hn u)⟩
 
 theorem Tame.boxIn {Γ : Ctx} (h : Γ.Tame) : Γ.boxIn.Tame :=
   ⟨h.1.boxIn, h.2.1.elim fun _ ⟨hd, _⟩ => ⟨_, Ctx.levelDepth_boxIn hd, Ctx.witDepth_boxIn hd⟩,

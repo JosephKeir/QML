@@ -136,7 +136,7 @@ mutual
 end
 
 /-- Weakening by a fresh root. -/
-def Term.weaken {σ : Signature} {Γ : Ctx} {r : Root} (hr : Γ (.root r) = none) (T : VarType)
+def Term.weaken {σ : Signature} {Γ : Ctx} {r : Root} (hr : Γ.RootFresh r) (T : VarType)
     {S : VarType} {a : Ann S} (t : Term σ Γ S a) : Term σ (Γ.insert r T) S a :=
   Term.mono (Ctx.le_insert hr T) t
 

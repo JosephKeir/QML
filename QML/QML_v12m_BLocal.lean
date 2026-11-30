@@ -45,11 +45,11 @@ theorem Derives.trans {Γ : Ctx} {S S' : Set (WFF σ Γ 0)} (h : ∀ ψ ∈ S', 
 theorem henkin_consistent {Γ : Ctx} [Γ.Presented] {M : Set (WFF σ Γ 0)}
     (hM : Theory.Consistent M) {A : VarType} {ψ : WFF σ (Γ.insert (.bnd 0) A) 1}
     (hex : Theory.Derives M (.ex A ψ)) {u : ℕ} (hu : Γ.RootFresh (.free u)) :
-    Theory.Consistent (WFF.mono (Ctx.le_insert hu.root A) '' M ∪
+    Theory.Consistent (WFF.mono (Ctx.le_insert hu.rf A) '' M ∪
       {WFF.openFree u hu Ctx.NoSlots.slots ψ}) := by
   rintro ⟨Δ, hΔ, p⟩
   obtain ⟨Δ₀, h₀, h₁⟩ := exists_hyps_cons_map (P := fun x => x ∈ M)
-    (fun x => WFF.mono (Ctx.le_insert hu.root A) x) (WFF.openFree u hu Ctx.NoSlots.slots ψ) Δ
+    (fun x => WFF.mono (Ctx.le_insert hu.rf A) x) (WFF.openFree u hu Ctx.NoSlots.slots ψ) Δ
     (fun δ hδ => by
       rcases hΔ δ hδ with ⟨x, hx, rfl⟩ | h
       · exact Or.inr ⟨x, hx, rfl⟩

@@ -156,8 +156,8 @@ theorem WFF.mono_viewRead {Γ Γ' : Ctx} [Γ.NoSlots] [Γ'.NoSlots] (h : Γ.Le �
   unfold WFF.viewRead WFF.renameRoot
   rw [WFF.mono_subst, WFF.subst_mono]
   refine WFF.subst_congr _ _ _ _ _ _ _ _ ?_ ψ (Subst.SimHomes.mono_id _ (fun hU =>
-    ⟨fun _ => rfl, Ctx.HomeIncl.some_iff.mpr ⟨(Ctx.le_insert hc.root (.VTypeDia A)).ty,
-      (Ctx.le_insert hc.root (.VTypeDia A)).wit, (Ctx.le_insert hc.root (.VTypeDia A)).home hU⟩⟩)
+    ⟨fun _ => rfl, Ctx.HomeIncl.some_iff.mpr ⟨(Ctx.le_insert hc.rf (.VTypeDia A)).ty,
+      (Ctx.le_insert hc.rf (.VTypeDia A)).wit, (Ctx.le_insert hc.rf (.VTypeDia A)).home hU⟩⟩)
     (fun _ => rfl) fun _ => rfl)
   refine Subst.sim_of (hwit := fun _ _ _ _ => by wit_refl) ?_
   intro v U _ _
@@ -206,9 +206,9 @@ theorem WFF.mono_hereAt {Γ Γ' : Ctx} (hT : ModalSys.T = true) {hO : ModalSys.O
     (hc' : Γ'.RootFresh (.free c)) :
     WFF.mono (h.insert (.free c) (.VTypeDia A))
         (WFF.hereAt hT (.root (.free c)) (Ctx.ref_insert_root Γ (.free c) (.VTypeDia A))
-          (Term.weaken hc.root (.VTypeDia A) t) : WFF σ (Γ.insert (.free c) (.VTypeDia A)) 0) =
+          (Term.weaken hc.rf (.VTypeDia A) t) : WFF σ (Γ.insert (.free c) (.VTypeDia A)) 0) =
       WFF.hereAt hT (.root (.free c)) (Ctx.ref_insert_root Γ' (.free c) (.VTypeDia A))
-        (Term.weaken hc'.root (.VTypeDia A) (Term.mono h t)) := by
+        (Term.weaken hc'.rf (.VTypeDia A) (Term.mono h t)) := by
   refine WFF.here_congr' hT (Term.mono_eta _ _ _ _) ?_
   simp only [Term.weaken]
   rw [Term.mono_mono, Term.mono_mono]

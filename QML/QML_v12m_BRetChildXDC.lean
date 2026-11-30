@@ -115,7 +115,7 @@ def retPullXDC (σ : Signature) (l : List VarType) (A Xe : VarType)
     | .root (.free 0) => .ren (.step (.root (.free l.length)) .fst)
     | .root (.free 1) => .ren (.step (.root (.free l.length)) .snd)
     | .root (.free (r + 2)) =>
-        if h : r < l.length then .tm (Term.mono (hV.trans (Ctx.le_insert hu.root _))
+        if h : r < l.length then .tm (Term.mono (hV.trans (Ctx.le_insert hu.rf _))
           (tup (.root (.free r)) (rootTy l r) (by
             rw [Ctx.ref_nonproj _ rfl]; exact ctxOf_root_lt h)))
         else if r = l.length then ex else .hide
@@ -137,7 +137,7 @@ variable (l : List VarType) (A Xe : VarType) {V : Ctx}
 
 theorem retPullXDC_add {r : ℕ} (h : r < l.length) :
     retPullXDC σ l A Xe hV hu ex (.root (.free (r + 2))) = .tm (Term.mono
-      (hV.trans (Ctx.le_insert hu.root _)) (tup (.root (.free r)) (rootTy l r) (by
+      (hV.trans (Ctx.le_insert hu.rf _)) (tup (.root (.free r)) (rootTy l r) (by
           rw [Ctx.ref_nonproj _ rfl]; exact ctxOf_root_lt h))) :=
   dif_pos h
 
@@ -199,7 +199,7 @@ theorem coh_retPullXDC_of {kl : List VarType}
 theorem at_retPullXDC_tup : ∀ {u : VarSymb} {U : VarType} (hu' : (ctxOf l).ref u = some U)
     (r : ℕ), u.rt = .free r →
       (retPullXDC σ l A Xe hV hu ex).at ((VarSymb.root (.free (r + 2))).ext (encPath u.path)) =
-        .tm (Term.mono (hV.trans (Ctx.le_insert hu.root _)) (tup u U hu'))
+        .tm (Term.mono (hV.trans (Ctx.le_insert hu.rf _)) (tup u U hu'))
   | .root (.free r'), U, hu', r, hrt => by
       change Root.free r' = Root.free r at hrt
       cases hrt
@@ -229,7 +229,7 @@ theorem at_retPullXDC_tup : ∀ {u : VarSymb} {U : VarType} (hu' : (ctxOf l).ref
 theorem at_retPullXDC_item {w : VarSymb} {T : VarType}
     (hw : (ctxOf l).ref w = some (.VTypeBox T)) :
     (retPullXDC σ l A Xe hV hu ex).at (itemAt (imgRoot (· + 2) w.rt) w) =
-      .tm (Term.eta (.step w .box) T ((hV.trans (Ctx.le_insert hu.root _)).ref
+      .tm (Term.eta (.step w .box) T ((hV.trans (Ctx.le_insert hu.rf _)).ref
         (Ctx.ref_boxIn_of ModalSys.FourOff.keepOnly hw))) := by
   obtain ⟨r, hr, _, _⟩ := ref_rt hw
   rw [hr]
@@ -261,7 +261,7 @@ include hX in
 /-- The content root goes to `x.dia`. -/
 theorem okRef_diaXDC :
     (SubE.ren (.step x .dia) : SubE σ (pullCtxXDC ((ctxOf l).diaIn x) l A Xe)).OkRef X :=
-  (Ctx.le_insert (pullCtxX_fresh l x).root _).ref (Ctx.ref_diaIn_of hX)
+  (Ctx.le_insert (pullCtxX_fresh l x).rf _).ref (Ctx.ref_diaIn_of hX)
 
 include hX in
 theorem ok_retPullXDCX :
@@ -299,7 +299,7 @@ theorem subst_retPullXDC_liftBodyXDR
     dsimp only [Subst.comp]
     rw [Subst.set_ne _ _ hvr]
     have hv' : bodyCtxWD (bclD A Xe) l x Xe v = some T :=
-      Ctx.insert_some hvr (Ctx.insert_ne_atBelow hv hvr) (Ctx.insert_ne_some hv hvr)
+      Ctx.insert_some (Ctx.insert_rt_ne hv hvr) (Ctx.insert_ne_some hv hvr)
     rcases bodyWD_item hv' hvr with ⟨w, rfl, hw⟩ | ⟨rfl, _⟩
     · change SubE.Sim T (((Subst.idRen _) (.step w .box)).mono _)
         ((retPullXDC σ l A Xe (Ctx.le_boxIn_diaIn _ x) (pullCtxX_fresh l x)
@@ -471,7 +471,7 @@ theorem liftBodyXDR_unitBodyWDC_thetaD (hS : ModalSys.BStrong = true) (l : List 
       (((ctxOf (X :: rclD l A Xe)).diaIn (.root (.free 1))).insert (.bnd 0)
         (RShape.wit (.box (bcT l)) X).ty) :=
     (Ctx.le_boxIn_diaIn _ _).trans (Ctx.le_insert
-      (Ctx.NoSlots.slots (Γ := (ctxOf (X :: rclD l A Xe)).diaIn (.root (.free 1)))).root _)
+      (Ctx.NoSlots.slots (Γ := (ctxOf (X :: rclD l A Xe)).diaIn (.root (.free 1)))).rf _)
   unfold liftBodyXDR WFF.unitBodyWDC
   rw [WFF.subst_retxS_at _ _ _ _ _ _ _ _ _ _ _ (.root (.free 1)) rfl ⟨Xe, rclXD_e l A X Xe⟩
     ((Ctx.NoSlots.slots (Γ := ctxOf (X :: rclD l A Xe))).diaIn _) (Subst.ok_dia hθ ⟨Xe, hsnd⟩ hw)
@@ -496,7 +496,7 @@ theorem liftBodyXDR_unitBodyWDC_thetaD (hS : ModalSys.BStrong = true) (l : List 
         (bornComps A) ?_ _ _ (fun _ hp => hp))
       ((Term.subst_eta_tm _ _ _ _ _ _
         (Term.mono (Ctx.le_insert
-          (Ctx.NoSlots.slots (Γ := (ctxOf (X :: rclD l A Xe)).diaIn (.root (.free 1)))).root _)
+          (Ctx.NoSlots.slots (Γ := (ctxOf (X :: rclD l A Xe)).diaIn (.root (.free 1)))).rf _)
           (Term.eta ((VarSymb.root (.free 1)).step .dia) Xe
             (Ctx.ref_diaIn_of (rclXD_e l A X Xe)))) ?_).trans
         (congrArg (Sigma.mk _) (Term.mono_eta _ _ _ _))))
@@ -552,7 +552,7 @@ theorem liftBodyXDR_unitBodyWDC_thetaD (hS : ModalSys.BStrong = true) (l : List 
         (ctxOf_le_append [.VTypeDia Xe] [.VTypeBox A]).boxIn.trans
           (((Ctx.le_boxIn_diaIn _ _).trans (hle.diaIn (.root (.free 1)))).trans
             (Ctx.le_insert (Ctx.NoSlots.slots
-              (Γ := (ctxOf (X :: rclD l A Xe)).diaIn (.root (.free 1)))).root _))
+              (Γ := (ctxOf (X :: rclD l A Xe)).diaIn (.root (.free 1)))).rf _))
       rw [compsSlot_home (rclXD_c l A X Xe) _ (born_ref A) hB]
       refine (sig_holeAt (mono_compsSlot (born_ref A) (Ctx.Le.refl _) hB (bornComps A)
         (bornComps_ok A)).symm _).trans ?_

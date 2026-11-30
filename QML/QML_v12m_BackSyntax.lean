@@ -48,7 +48,7 @@ theorem set_ne (θ : Subst σ Δ) {r : Root} (e : SubE σ Δ) {v : VarSymb} (h :
 
 theorem ok_set {Γ : Ctx} {θ : Subst σ Δ} (hθ : Ok Γ θ) {r : Root} {T : VarType}
     {e : SubE σ Δ} (he : e.OkRef T) : Ok (Γ.insert r T) (θ.set r e) := by
-  refine ⟨fun v U hlp hv => ?_, fun hO y X hy => hθ.wit hO y X hy⟩
+  refine ⟨fun v U hlp hv => ?_, fun hO y X hy => hθ.wit hO y X (Ctx.insert_wit_some hy)⟩
   by_cases hvr : v = .root r
   · subst hvr
     have hTU : T = U := by simpa [Ctx.insert] using hv
@@ -97,19 +97,19 @@ theorem coh_set {ι : VarSymb → VarSymb} {Γ : Ctx} {θ : Subst σ Δ} (hθ : 
       exact hc.openedToT y X z hy' hyd' hz)
   rotate_left
   · intro hO y X hy p hp _
-    change Γ.wit y = some X at hy
+    replace hy := Ctx.insert_wit_some hy
     have hrt : y.rt ≠ r := fun he' => by rw [hr.wit y he'] at hy; cases hy
     change (θ.wit y).idxAlong p = if (y.ext p).rt = r then _ else ι (y.ext p)
     rw [VarSymb.ext_rt, if_neg hrt]
     exact hc.wit hO y X hy p hp (by up_free)
   · intro hO y X z hy hyd hz
-    change Γ.wit y = some X at hy
+    replace hy := Ctx.insert_wit_some hy
     have hne : VarSymb.step y .dia ≠ .root r := fun he' => by cases he'
     replace hyd := Ctx.insert_ne_some hyd hne
     rw [set_ne _ _ hne]
     exact hc.opened hO y X z hy hyd hz
   · intro hO y X z hy hyd hz
-    change Γ.wit y = some X at hy
+    replace hy := Ctx.insert_wit_some hy
     have hne : VarSymb.step y .dia ≠ .root r := fun he' => by cases he'
     replace hyd := Ctx.insert_ne_some hyd hne
     exact hc.openedTo hO y X z hy hyd hz
@@ -468,11 +468,12 @@ theorem Ctx.ref_insert_one {r : Root} {R : VarType} : ∀ (u : VarSymb) {U : Var
     (Ctx.empty.insert r R).ref u = some U →
       u.rt = r ∧ (∀ s ∈ u.path, s.isStruct = true) ∧ R.walk u.path = some U
   | .root r', U, h => by
-      change (if VarSymb.root r' = .root r then some R else Ctx.empty (.root r')) = some U at h
+      change Ctx.empty.insert r R (.root r') = some U at h
+      rw [Ctx.insert_apply] at h
       split_ifs at h with he
       · cases he
         exact ⟨rfl, fun _ hs => absurd hs List.not_mem_nil, h⟩
-      · cases h
+      all_goals cases h
   | .step v s, U, h => by
       simp only [Ctx.ref] at h
       split_ifs at h with hs
@@ -1020,12 +1021,12 @@ def WFF.unitBody {σ : Signature} {Γ : Ctx} [Γ.NoSlots] (hS : ModalSys.BStrong
     {C A : VarType} {a₀ : Ann A} (sb : Term σ Γ.boxIn A a₀)
     (θ : WFF σ (Ctx.empty.insert (.bnd 0) (.VTypeProd C (.VTypeBox A))) 1) :
     WFF σ (Γ.boxIn.insert (.bnd 0) (.VTypeBox C)) 1 :=
-  WFF.ret hS (Term.mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ.boxIn)).root (.VTypeBox C)) sb)
+  WFF.ret hS (Term.mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ.boxIn)).rf (.VTypeBox C)) sb)
     (WFF.holeAt (((Ctx.NoSlots.slots (Γ := Γ.boxIn)).insert (.VTypeBox C)).boxIn.insert
         (.VTypeBox A))
       (Term.pair
         (Term.eta (VarSymb.root (.bnd 0)).inner C
-          ((Ctx.le_insert ((Ctx.NoSlots.slots (Γ := Γ.boxIn)).insert (.VTypeBox C)).boxIn.root
+          ((Ctx.le_insert ((Ctx.NoSlots.slots (Γ := Γ.boxIn)).insert (.VTypeBox C)).boxIn.rf
             (.VTypeBox A)).ref
             (Ctx.ref_inner (Ctx.ref_insert_root Γ.boxIn (.bnd 0) (.VTypeBox C)))))
         (Term.eta (.root (.bnd 1)) (.VTypeBox A) (Ctx.ref_insert_root _ (.bnd 1) _)))
@@ -1051,13 +1052,13 @@ def WFF.unitBodyC {σ : Signature} {Γ : Ctx} [Γ.NoSlots] (hS : ModalSys.BStron
     (θ : WFF σ (Ctx.empty.insert (.bnd 0) (.VTypeProd (C.compsFlat co) (.VTypeBox A))) 1) :
     WFF σ (Γ.boxIn.insert (.bnd 0) (.VTypeBox C)) 1 :=
   WFF.retS hS (.nec (.boxC A cs h))
-    (Term.mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ.boxIn)).root (.VTypeBox C))
+    (Term.mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ.boxIn)).rf (.VTypeBox C))
       (compsVal sb cs h).2)
     (WFF.holeAt (((Ctx.NoSlots.slots (Γ := Γ.boxIn)).insert (.VTypeBox C)).boxIn.insert
         (.VTypeBox A))
       (Term.pair
         (compsSlot (Ctx.ref_insert_root Γ.boxIn (.bnd 0) (.VTypeBox C))
-          (Ctx.le_insert ((Ctx.NoSlots.slots (Γ := Γ.boxIn)).insert (.VTypeBox C)).boxIn.root
+          (Ctx.le_insert ((Ctx.NoSlots.slots (Γ := Γ.boxIn)).insert (.VTypeBox C)).boxIn.rf
             (.VTypeBox A)) co ho).2
         (Term.eta (.root (.bnd 1)) (.VTypeBox A) (Ctx.ref_insert_root _ (.bnd 1) _)))
       θ)
@@ -1079,12 +1080,12 @@ def WFF.unitBodyW {σ : Signature} {Γ : Ctx} [Γ.NoSlots] (hS : ModalSys.BStron
   WFF.retS hS (.wit (.box A) X)
     (Term.pair
       (Term.mono ((Ctx.le_boxIn_diaIn Γ x).trans
-        (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ.diaIn x)).root (.VTypeBox C))) sb)
-      (Term.mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ.diaIn x)).root (.VTypeBox C)) u))
+        (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ.diaIn x)).rf (.VTypeBox C))) sb)
+      (Term.mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ.diaIn x)).rf (.VTypeBox C)) u))
     (WFF.holeAt (((Ctx.NoSlots.slots (Γ := Γ.diaIn x)).insert (.VTypeBox C)).boxIn.insert _)
       (Term.pair
         (Term.eta (VarSymb.root (.bnd 0)).inner C
-          ((Ctx.le_insert ((Ctx.NoSlots.slots (Γ := Γ.diaIn x)).insert (.VTypeBox C)).boxIn.root
+          ((Ctx.le_insert ((Ctx.NoSlots.slots (Γ := Γ.diaIn x)).insert (.VTypeBox C)).boxIn.rf
             (RShape.wit (.box A) X).ty).ref
             (Ctx.ref_inner (Ctx.ref_insert_root (Γ.diaIn x) (.bnd 0) (.VTypeBox C)))))
         (Term.eta (.root (.bnd 1)) _ (Ctx.ref_insert_root _ (.bnd 1) _)))
@@ -1101,13 +1102,13 @@ def WFF.unitBodyWC {σ : Signature} {Γ : Ctx} [Γ.NoSlots] (hS : ModalSys.BStro
   WFF.retS hS (.wit (.boxC A cs h) X)
     (Term.pair
       (Term.mono ((Ctx.le_boxIn_diaIn Γ x).trans
-        (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ.diaIn x)).root (.VTypeBox C)))
+        (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ.diaIn x)).rf (.VTypeBox C)))
         (compsVal sb cs h).2)
-      (Term.mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ.diaIn x)).root (.VTypeBox C)) u))
+      (Term.mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ.diaIn x)).rf (.VTypeBox C)) u))
     (WFF.holeAt (((Ctx.NoSlots.slots (Γ := Γ.diaIn x)).insert (.VTypeBox C)).boxIn.insert _)
       (Term.pair
         (compsSlot (Ctx.ref_insert_root (Γ.diaIn x) (.bnd 0) (.VTypeBox C))
-          (Ctx.le_insert ((Ctx.NoSlots.slots (Γ := Γ.diaIn x)).insert (.VTypeBox C)).boxIn.root
+          (Ctx.le_insert ((Ctx.NoSlots.slots (Γ := Γ.diaIn x)).insert (.VTypeBox C)).boxIn.rf
             (RShape.wit (.box A) X).ty) co ho).2
         (Term.eta (.root (.bnd 1)) _ (Ctx.ref_insert_root _ (.bnd 1) _)))
       θ)
@@ -1126,16 +1127,16 @@ def WFF.unitBodyD {σ : Signature} {Γ : Ctx} [Γ.NoSlots] (hS : ModalSys.BStron
     (θ : WFF σ (Ctx.empty.insert (.bnd 0) (.VTypeProd (.VTypeProd C X) (.VTypeBox A))) 1) :
     WFF σ (Γ.boxIn.insert (.bnd 0) (RShape.wit (.box C) X).ty) 1 :=
   WFF.retxS hS (.step (.root (.bnd 0)) .snd) ⟨X, Ctx.ref_snd_of (Ctx.ref_insert_root _ _ _)⟩
-    (.box A) (Term.mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ.boxIn)).root _) sb)
+    (.box A) (Term.mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ.boxIn)).rf _) sb)
     (WFF.holeAt ((((Ctx.NoSlots.slots (Γ := Γ.boxIn)).insert _).diaIn _).insert (.VTypeBox A))
       (Term.pair
         (Term.pair
           (Term.eta (VarSymb.step (.root (.bnd 0)) .fst).inner C
-            ((Ctx.le_insert ((((Ctx.NoSlots.slots (Γ := Γ.boxIn)).insert _).diaIn _).root)
+            ((Ctx.le_insert ((((Ctx.NoSlots.slots (Γ := Γ.boxIn)).insert _).diaIn _).rf)
               (.VTypeBox A)).ref ((Ctx.le_boxIn_diaIn _ _).ref
                 (Ctx.ref_inner (Ctx.ref_fst_of (Ctx.ref_insert_root _ _ _))))))
           (Term.eta (VarSymb.step (.step (.root (.bnd 0)) .snd) .dia) X
-            ((Ctx.le_insert ((((Ctx.NoSlots.slots (Γ := Γ.boxIn)).insert _).diaIn _).root)
+            ((Ctx.le_insert ((((Ctx.NoSlots.slots (Γ := Γ.boxIn)).insert _).diaIn _).rf)
               (.VTypeBox A)).ref (Ctx.ref_diaIn_of (Ctx.ref_snd_of (Ctx.ref_insert_root _ _ _))))))
         (Term.eta (.root (.bnd 1)) (.VTypeBox A) (Ctx.ref_insert_root _ (.bnd 1) _)))
       θ)
@@ -1149,16 +1150,16 @@ def WFF.unitBodyDC {σ : Signature} {Γ : Ctx} [Γ.NoSlots] (hS : ModalSys.BStro
     WFF σ (Γ.boxIn.insert (.bnd 0) (RShape.wit (.box C) X).ty) 1 :=
   WFF.retxS hS (.step (.root (.bnd 0)) .snd) ⟨X, Ctx.ref_snd_of (Ctx.ref_insert_root _ _ _)⟩
     (.nec (.boxC A cs h))
-    (Term.mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ.boxIn)).root _) (compsVal sb cs h).2)
+    (Term.mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ.boxIn)).rf _) (compsVal sb cs h).2)
     (WFF.holeAt ((((Ctx.NoSlots.slots (Γ := Γ.boxIn)).insert _).diaIn _).insert (.VTypeBox A))
       (Term.pair
         (Term.pair
           (compsSlot (Ctx.ref_fst_of (Ctx.ref_insert_root _ _ _))
             ((Ctx.le_boxIn_diaIn _ _).trans
-              (Ctx.le_insert ((((Ctx.NoSlots.slots (Γ := Γ.boxIn)).insert _).diaIn _).root)
+              (Ctx.le_insert ((((Ctx.NoSlots.slots (Γ := Γ.boxIn)).insert _).diaIn _).rf)
                 (.VTypeBox A))) co ho).2
           (Term.eta (VarSymb.step (.step (.root (.bnd 0)) .snd) .dia) X
-            ((Ctx.le_insert ((((Ctx.NoSlots.slots (Γ := Γ.boxIn)).insert _).diaIn _).root)
+            ((Ctx.le_insert ((((Ctx.NoSlots.slots (Γ := Γ.boxIn)).insert _).diaIn _).rf)
               (.VTypeBox A)).ref (Ctx.ref_diaIn_of (Ctx.ref_snd_of (Ctx.ref_insert_root _ _ _))))))
         (Term.eta (.root (.bnd 1)) (.VTypeBox A) (Ctx.ref_insert_root _ (.bnd 1) _)))
       θ)
@@ -1177,17 +1178,17 @@ def WFF.unitBodyWD {σ : Signature} {Γ : Ctx} [Γ.NoSlots] (hS : ModalSys.BStro
     (.wit (.box A) X)
     (Term.pair
       (Term.mono ((Ctx.le_boxIn_diaIn Γ x).trans
-        (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ.diaIn x)).root _)) sb)
-      (Term.mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ.diaIn x)).root _) u))
+        (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ.diaIn x)).rf _)) sb)
+      (Term.mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ.diaIn x)).rf _) u))
     (WFF.holeAt ((((Ctx.NoSlots.slots (Γ := Γ.diaIn x)).insert _).diaIn _).insert _)
       (Term.pair
         (Term.pair
           (Term.eta (VarSymb.step (.root (.bnd 0)) .fst).inner C
-            ((Ctx.le_insert ((((Ctx.NoSlots.slots (Γ := Γ.diaIn x)).insert _).diaIn _).root)
+            ((Ctx.le_insert ((((Ctx.NoSlots.slots (Γ := Γ.diaIn x)).insert _).diaIn _).rf)
               _).ref ((Ctx.le_boxIn_diaIn _ _).ref
                 (Ctx.ref_inner (Ctx.ref_fst_of (Ctx.ref_insert_root _ _ _))))))
           (Term.eta (VarSymb.step (.step (.root (.bnd 0)) .snd) .dia) Xe
-            ((Ctx.le_insert ((((Ctx.NoSlots.slots (Γ := Γ.diaIn x)).insert _).diaIn _).root)
+            ((Ctx.le_insert ((((Ctx.NoSlots.slots (Γ := Γ.diaIn x)).insert _).diaIn _).rf)
               _).ref (Ctx.ref_diaIn_of (Ctx.ref_snd_of (Ctx.ref_insert_root _ _ _))))))
         (Term.eta (.root (.bnd 1)) _ (Ctx.ref_insert_root _ (.bnd 1) _)))
       θ)
@@ -1204,17 +1205,17 @@ def WFF.unitBodyWDC {σ : Signature} {Γ : Ctx} [Γ.NoSlots] (hS : ModalSys.BStr
     (.wit (.boxC A cs h) X)
     (Term.pair
       (Term.mono ((Ctx.le_boxIn_diaIn Γ x).trans
-        (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ.diaIn x)).root _)) (compsVal sb cs h).2)
-      (Term.mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ.diaIn x)).root _) u))
+        (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ.diaIn x)).rf _)) (compsVal sb cs h).2)
+      (Term.mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ.diaIn x)).rf _) u))
     (WFF.holeAt ((((Ctx.NoSlots.slots (Γ := Γ.diaIn x)).insert _).diaIn _).insert _)
       (Term.pair
         (Term.pair
           (compsSlot (Ctx.ref_fst_of (Ctx.ref_insert_root _ _ _))
             ((Ctx.le_boxIn_diaIn _ _).trans
-              (Ctx.le_insert ((((Ctx.NoSlots.slots (Γ := Γ.diaIn x)).insert _).diaIn _).root)
+              (Ctx.le_insert ((((Ctx.NoSlots.slots (Γ := Γ.diaIn x)).insert _).diaIn _).rf)
                 _)) co ho).2
           (Term.eta (VarSymb.step (.step (.root (.bnd 0)) .snd) .dia) Xe
-            ((Ctx.le_insert ((((Ctx.NoSlots.slots (Γ := Γ.diaIn x)).insert _).diaIn _).root)
+            ((Ctx.le_insert ((((Ctx.NoSlots.slots (Γ := Γ.diaIn x)).insert _).diaIn _).rf)
               _).ref (Ctx.ref_diaIn_of (Ctx.ref_snd_of (Ctx.ref_insert_root _ _ _))))))
         (Term.eta (.root (.bnd 1)) _ (Ctx.ref_insert_root _ (.bnd 1) _)))
       θ)
@@ -1225,7 +1226,7 @@ def WFF.backRetBody {σ : Signature} {V : Ctx} (hs : V.SlotsFrom 0) {A : VarType
     (hA : A.diaFree = true) {a₀ : Ann A} (bd : Term σ V.boxIn A a₀) :
     WFF σ (V.insert (.bnd 0) (.VTypeBox A)) 1 :=
   eqRec (.VTypeBox A) (Term.eta (.root (.bnd 0)) (.VTypeBox A) (Ctx.ref_insert_root V (.bnd 0) _))
-    (Term.castAnn (A := .VTypeBox A) hA (Term.mono (Ctx.le_insert hs.root _) (Term.boxtm bd)))
+    (Term.castAnn (A := .VTypeBox A) hA (Term.mono (Ctx.le_insert hs.rf _) (Term.boxtm bd)))
 
 /-- The **counit of a possible part**'s body, for `◇[⟨d, e⟩ ↦ y]` with `e ⇝ y.2`:
     `□_e ψ(⟨d.box, e.dia⟩)` — what holds along all of `e`'s arrows, at its content there. -/
@@ -1260,7 +1261,7 @@ section Body
 variable {σ : Signature} {V : Ctx} [V.NoSlots]
 
 theorem body_le (T : VarType) : V.Le (V.insert (.bnd 0) T) :=
-  Ctx.le_insert (Ctx.NoSlots.slots (Γ := V)).root T
+  Ctx.le_insert (Ctx.NoSlots.slots (Γ := V)).rf T
 
 /-- ⭐**Replacing the bound item** by a term over a new one: a body about `e : □B` becomes a body
     about `d : □A`, with `e := X(d)`.  What β moves a returning possibility by (`Proof.ret_beta`);
@@ -1503,10 +1504,10 @@ theorem subst_retS {d d' : ℕ} (hΓ : Γ.SlotsFrom d) (hΔ : Δ.SlotsFrom d')
     WFF.subst ι θ hθ hc hΓ hΔ (O.retS hS S t Φ) =
       (O.subst θ hθ hc).retS hS S (Term.subst ι θ hθ hc t)
         (WFF.subst (VarSymb.shiftSlot ι d d')
-          ((O.viewSubst θ hθ hc).under d d' _ (slotsFrom hΔ (O.subst θ hθ hc)).root)
-          (Subst.ok_under (O.viewOk θ hθ hc) _ (slotsFrom hΔ (O.subst θ hθ hc)).root)
+          ((O.viewSubst θ hθ hc).under d d' _ (slotsFrom hΔ (O.subst θ hθ hc)).rf)
+          (Subst.ok_under (O.viewOk θ hθ hc) _ (slotsFrom hΔ (O.subst θ hθ hc)).rf)
           (Subst.coh_under (O.viewOk θ hθ hc) (O.viewCoh θ hθ hc) (slotsFrom hΓ O) _
-            (slotsFrom hΔ (O.subst θ hθ hc)).root)
+            (slotsFrom hΔ (O.subst θ hθ hc)).rf)
           ((slotsFrom hΓ O).insert _) ((slotsFrom hΔ (O.subst θ hθ hc)).insert _) Φ)
   | .nec, _, _, _, _ => rfl
   | .pos _ _, _, _, _, _ => rfl
@@ -1518,10 +1519,10 @@ theorem subst_ret {d d' : ℕ} (hΓ : Γ.SlotsFrom d) (hΔ : Δ.SlotsFrom d')
     WFF.subst ι θ hθ hc hΓ hΔ (O.ret hS t Φ) =
       (O.subst θ hθ hc).ret hS (Term.subst ι θ hθ hc t)
         (WFF.subst (VarSymb.shiftSlot ι d d')
-          ((O.viewSubst θ hθ hc).under d d' _ (slotsFrom hΔ (O.subst θ hθ hc)).root)
-          (Subst.ok_under (O.viewOk θ hθ hc) _ (slotsFrom hΔ (O.subst θ hθ hc)).root)
+          ((O.viewSubst θ hθ hc).under d d' _ (slotsFrom hΔ (O.subst θ hθ hc)).rf)
+          (Subst.ok_under (O.viewOk θ hθ hc) _ (slotsFrom hΔ (O.subst θ hθ hc)).rf)
           (Subst.coh_under (O.viewOk θ hθ hc) (O.viewCoh θ hθ hc) (slotsFrom hΓ O) _
-            (slotsFrom hΔ (O.subst θ hθ hc)).root)
+            (slotsFrom hΔ (O.subst θ hθ hc)).rf)
           ((slotsFrom hΓ O).insert _) ((slotsFrom hΔ (O.subst θ hθ hc)).insert _) Φ)
   | .nec, _, _, _, _ => rfl
   | .pos _ _, _, _, _, _ => rfl
@@ -1539,7 +1540,7 @@ def WFF.viewBody {σ : Signature} {Γ : Ctx} [Γ.NoSlots] {x : VarSymb}
     (bd : Term σ (Γ.diaIn x) X a) (χ : WFF σ (Γ.boxIn.insert (.bnd 0) (.VTypeProd X T)) 1) :
     WFF σ ((Γ.diaIn x).insert (.bnd 0) T) 1 :=
   WFF.bodyRepl
-    (Term.pair (Term.mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ.diaIn x)).root T) bd)
+    (Term.pair (Term.mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ.diaIn x)).rf T) bd)
       (Term.eta (.root (.bnd 0)) T (Ctx.ref_insert_root (Γ.diaIn x) (.bnd 0) T)))
     ((OutLeg.pos x hx : OutLeg Γ).lift χ)
 

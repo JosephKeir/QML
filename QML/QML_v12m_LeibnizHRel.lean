@@ -526,10 +526,10 @@ theorem eqRelH_box [Δ.NoSlots] {Γ : Ctx} {θ θ' : Subst σ Δ} (h : EqRelH hO
   · exact (h.ty y _ (Ctx.boxIn_wit.mp hy).2.2).toWit
 
 theorem eqRelH_toFree {Γ : Ctx} {θ θ' : Subst σ Δ} (h : EqRelH hO E Γ θ θ') {d u : ℕ}
-    (T : VarType) (hh : Δ (.root (.free u)) = none) :
+    (T : VarType) (hh : Δ.RootFresh (.free u)) :
     EqRelH hO (E.map (WFF.mono (Ctx.le_insert hh T))) (Γ.insert (.bnd d) T) (θ.toFree d u T hh)
       (θ'.toFree d u T hh) := by
-  refine eqRelH_of ?_ fun y X hy => (h.wit y X hy).mono _
+  refine eqRelH_of ?_ fun y X hy => (h.wit y X (Ctx.insert_wit_some hy)).mono _
   intro v U hlp hv
   by_cases hvr : v = .root (.bnd d)
   · rw [show θ.toFree d u T hh v = .ren (.root (.free u)) from if_pos hvr,

@@ -33,7 +33,7 @@ theorem Ctx.stage_base_le {B B' : Ctx} (h : B.Le B') (τ : ℕ → VarType) (ρ 
 
 theorem Ctx.stage_le_succ {B : Ctx} {τ : ℕ → VarType} {ρ : ℕ → ℕ} (hρ : Function.Injective ρ)
     (hB : ∀ n, B.RootFresh (.free (ρ n))) (j : ℕ) : (B.stage τ ρ j).Le (B.stage τ ρ (j + 1)) :=
-  Ctx.le_insert (Ctx.stage_fresh hρ hB le_rfl).root _
+  Ctx.le_insert (Ctx.stage_fresh hρ hB le_rfl).rf _
 
 theorem Ctx.stage_le_of_le {B : Ctx} {τ : ℕ → VarType} {ρ : ℕ → ℕ} (hρ : Function.Injective ρ)
     (hB : ∀ n, B.RootFresh (.free (ρ n))) {j j' : ℕ} (h : j ≤ j') :
@@ -115,7 +115,7 @@ theorem fresh_ctx {m j n : ℕ} (h : j ≤ n) : (L.ctx (m, j)).RootFresh (.free 
   Ctx.stage_fresh L.ρ_inj (L.fresh m) h
 
 theorem ctx_le_succ (m j : ℕ) : (L.ctx (m, j)).Le (L.ctx (m, j + 1)) :=
-  Ctx.le_insert (L.fresh_ctx le_rfl).root _
+  Ctx.le_insert (L.fresh_ctx le_rfl).rf _
 
 theorem base_le_ctx (m j : ℕ) : (L.base m).Le (L.ctx (m, j)) :=
   L.ctx_le (i := (m, 0)) ⟨le_rfl, Nat.zero_le j⟩

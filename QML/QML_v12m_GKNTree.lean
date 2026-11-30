@@ -414,9 +414,9 @@ theorem ctxAt_addBirth {Γ₀ : Ctx} {r : Root} (hf : D.Fresh Γ₀ r) (σ : Lab
       simp only [ctxAt]
       rw [birthsAt_addBirth, opensAt_addBirth]
       split
-      · have h0 := (hf.at []).root
+      · have h0 := (hf.at []).rf
         simp only [ctxAt] at h0
-        exact Ctx.Le.optInsK (Ctx.le_insert (Ctx.none_of_le (Ctx.le_optInsK _ _) h0) T) _
+        exact Ctx.Le.optInsK (Ctx.le_insert (Ctx.RootFresh.of_le (Ctx.le_optInsK _ _) h0) T) _
       · exact Ctx.Le.refl _
   | k :: τ => by
       simp only [ctxAt]
@@ -432,9 +432,9 @@ theorem ctxAt_addBirth {Γ₀ : Ctx} {r : Root} (hf : D.Fresh Γ₀ r) (σ : Lab
           simp at this
         refine Ctx.Le.optInsK ((Ctx.Le.inserts hv _).trans (Ctx.le_insert ?_ T)) _
         rw [ctxAt_addBirth_off τ hoff]
-        have h0 := (hf.at (k :: τ)).root
+        have h0 := (hf.at (k :: τ)).rf
         simp only [ctxAt] at h0
-        exact Ctx.none_of_le (Ctx.le_optInsK _ _) h0
+        exact Ctx.RootFresh.of_le (Ctx.le_optInsK _ _) h0
       · exact Ctx.Le.optInsK (Ctx.Le.inserts hv _) _
 
 /-- ⭐The node of a new birth: its context is the old one with the birth (the birth commutes with
@@ -555,9 +555,9 @@ theorem preAt_addBirth {Γ₀ : Ctx} {r : Root} (hf : D.Fresh Γ₀ r) (σ : Lab
       simp only [preAt]
       rw [birthsAt_addBirth]
       split
-      · have h0 := (hf.at []).root
+      · have h0 := (hf.at []).rf
         simp only [ctxAt] at h0
-        exact Ctx.le_insert (Ctx.none_of_le (Ctx.le_optInsK _ _) h0) T
+        exact Ctx.le_insert (Ctx.RootFresh.of_le (Ctx.le_optInsK _ _) h0) T
       · exact Ctx.Le.refl _
   | k :: τ => by
       simp only [preAt]
@@ -573,9 +573,9 @@ theorem preAt_addBirth {Γ₀ : Ctx} {r : Root} (hf : D.Fresh Γ₀ r) (σ : Lab
           simp at this
         refine (Ctx.Le.inserts hv _).trans (Ctx.le_insert ?_ T)
         rw [ctxAt_addBirth_off τ hoff]
-        have h0 := (hf.at (k :: τ)).root
+        have h0 := (hf.at (k :: τ)).rf
         simp only [ctxAt] at h0
-        exact Ctx.none_of_le (Ctx.le_optInsK _ _) h0
+        exact Ctx.RootFresh.of_le (Ctx.le_optInsK _ _) h0
       · exact Ctx.Le.inserts hv _
 
 theorem preAt_addOpen {Γ₀ : Ctx} (σ : Lab) (κ : WitKind) (y : VarSymb) :
@@ -685,7 +685,7 @@ theorem _root_.V12M.Ctx.le_inserts {Γ : Ctx} :
       obtain ⟨hb, hp⟩ := List.pairwise_cons.mp hp
       refine (Ctx.le_inserts L hp fun b' hm => hf b' (List.mem_cons_of_mem _ hm)).trans
         (Ctx.le_insert ?_ b.2)
-      exact ((hf b List.mem_cons_self).inserts L fun b' hm => (hb b' hm).symm).root
+      exact (hf b List.mem_cons_self).inserts L fun b' hm => (hb b' hm).symm
 
 theorem birthsAt_pairwise {Γ₀ : Ctx} (h : D.OK Γ₀) (τ : Lab) :
     (D.birthsAt τ).Pairwise (fun b b' => b.1 ≠ b'.1) := by
@@ -805,13 +805,12 @@ theorem _root_.V12M.Ctx.inserts_root {Γ : Ctx} :
       rcases List.mem_cons.mp hb with rfl | hb
       · simp [Ctx.insert]
       · have hne : b'.1 ≠ b.1 := hb' b hb
-        simp only [Ctx.insert, VarSymb.atBelow_root]
-        rw [if_neg (fun he => hne (VarSymb.root.inj he).symm)]
+        rw [Ctx.insert_ne_rt (v := .root b.1) (fun he => hne he.symm)]
         exact Ctx.inserts_root hp hb
 
 theorem _root_.V12M.Ctx.insert_le_of {Δ Ξ : Ctx} (h : Δ.Le Ξ) {r : Root} {T : VarType}
     (hr : Ξ (.root r) = some T) : (Δ.insert r T).Le Ξ := by
-  refine ⟨fun v U hv => ?_, fun y X hy => h.wit y X hy, h.home⟩
+  refine ⟨fun v U hv => ?_, fun y X hy => h.wit y X (Ctx.insert_wit_some hy), h.home⟩
   simp only [Ctx.insert] at hv
   split_ifs at hv with h₁ h₂
   · subst h₁
@@ -883,16 +882,37 @@ theorem view_le_view {D D' : Tree} {σ σ' : Lab} {Γ Γ' : Ctx} (h : Γ.Le Γ')
               rw [view_dia hD, view_dia he']
               exact h.diaIn x
 
-theorem _root_.V12M.Ctx.inserts_wit (Γ : Ctx) :
-    ∀ L : List (Root × VarType), (Γ.inserts L).wit = Γ.wit
-  | [] => rfl
-  | _ :: L => Ctx.inserts_wit Γ L
+/-- Declarations at fresh roots keep the witnesses. -/
+theorem _root_.V12M.Ctx.inserts_wit {Γ : Ctx} :
+    ∀ L : List (Root × VarType), (∀ b ∈ L, Γ.RootFresh b.1) → (Γ.inserts L).wit = Γ.wit
+  | [], _ => rfl
+  | b :: L, hf => funext fun y => by
+      change ((Γ.inserts L).insert b.1 b.2).wit y = Γ.wit y
+      rw [Ctx.insert_wit, Ctx.inserts_wit L fun b' hb' => hf b' (List.mem_cons_of_mem _ hb')]
+      split_ifs with hy
+      · exact ((hf b List.mem_cons_self).wit y hy).symm
+      · rfl
 
-/-- A node's witnesses are its edge's view's: births and openings keep them. -/
-theorem ctxAt_wit {Γ₀ : Ctx} (D : Tree) (k : ℕ) (τ : Lab) :
+/-- A witness after declarations was one before. -/
+theorem _root_.V12M.Ctx.inserts_wit_some {Γ : Ctx} {y : VarSymb} {X : VarType} :
+    ∀ {L : List (Root × VarType)}, (Γ.inserts L).wit y = some X → Γ.wit y = some X
+  | [], h => h
+  | _ :: _, h => Ctx.inserts_wit_some (Ctx.insert_wit_some h)
+
+/-- A node's witnesses are its edge's view's: births (fresh there, `Tree.view_fresh`) and openings
+    keep them. -/
+theorem ctxAt_wit {Γ₀ : Ctx} {D : Tree} (h : D.OK Γ₀) (k : ℕ) (τ : Lab) :
     (D.ctxAt Γ₀ (k :: τ)).wit = (D.view (k :: τ) (D.ctxAt Γ₀ τ)).wit := by
   simp only [ctxAt]
-  rw [Ctx.optInsK_wit, Ctx.inserts_wit]
+  rw [Ctx.optInsK_wit, Ctx.inserts_wit _ fun b hm => view_fresh h k τ hm]
+
+/-- A node's witness is one of its edge's view. -/
+theorem ctxAt_wit_some {Γ₀ : Ctx} {D : Tree} {k : ℕ} {τ : Lab} {y : VarSymb} {X : VarType}
+    (hy : (D.ctxAt Γ₀ (k :: τ)).wit y = some X) :
+    (D.view (k :: τ) (D.ctxAt Γ₀ τ)).wit y = some X := by
+  simp only [ctxAt] at hy
+  rw [Ctx.optInsK_wit] at hy
+  exact Ctx.inserts_wit_some hy
 
 theorem _root_.V12M.Ctx.optInsK_le_of {Ξ : Ctx} :
     ∀ (L : List (WitKind × VarSymb)) {Γ : Ctx}, Γ.Le Ξ → (∀ o ∈ L, Ξ.Opened o.1 o.2) →
@@ -960,7 +980,7 @@ theorem ctx_le_of_map {Γ₀ : Ctx} {D D' : Tree} (g : Lab → ℕ → ℕ) (hok
   | j :: ν => by
       have ih := ctx_le_of_map g hok hedge hbirth hopen ν
       have hv : (D.view (j :: ν) (D.ctxAt Γ₀ ν)).Le (D'.ctxAt Γ₀ (lmap g (j :: ν))) :=
-        view_le_of ih (view_le_ctxAt hok (g ν j) (lmap g ν)) (ctxAt_wit D' (g ν j) (lmap g ν))
+        view_le_of ih (view_le_ctxAt hok (g ν j) (lmap g ν)) (ctxAt_wit hok (g ν j) (lmap g ν))
           (hedge (j :: ν))
       simp only [ctxAt]
       exact Ctx.optInsK_le_of _
@@ -977,7 +997,7 @@ theorem diaIn_le_fit {Γ₀ : Ctx} {D : Tree} (h : D.OK Γ₀) {k : ℕ} {τ : L
     unfold view edge
     simp
   rw [← hv]
-  refine view_le_of (Ctx.Le.refl _) (view_le_ctxAt h k τ) (ctxAt_wit D k τ) fun e₀ h₀ => ?_
+  refine view_le_of (Ctx.Le.refl _) (view_le_ctxAt h k τ) (ctxAt_wit h k τ) fun e₀ h₀ => ?_
   have : e₀ = .dia x := by
     unfold edge at h₀
     simpa using h₀.symm

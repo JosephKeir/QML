@@ -517,11 +517,11 @@ end Pack2
 theorem holeAt_tupT_pack2 [ModalSys.NoFour] {l : List VarType} {U : VarType} {Δ : Ctx}
     [Δ.NoSlots] (h : (ctxOf l).boxIn.Le Δ) (Φ : WFF σ ((ctxOf l).boxIn.insert (.bnd 0) U) 1) :
     WFF.holeAt ((Ctx.NoSlots.slots (Γ := Δ)).insert U)
-      (Term.pair (Term.mono (h.trans (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Δ)).root U))
+      (Term.pair (Term.mono (h.trans (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Δ)).rf U))
           (tupT l).2)
         (Term.eta (.root (.bnd 0)) U (Ctx.ref_insert_root Δ (.bnd 0) U)))
       (pack2 l U Φ) = WFF.mono (h.insert (.bnd 0) U) Φ := by
-  have hle := h.trans (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Δ)).root U)
+  have hle := h.trans (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Δ)).rf U)
   unfold WFF.holeAt pack2
   refine (WFF.subst_comp _ _ (Subst.idS σ _) _ _ _ _ (Subst.ok_idS_le (h.insert (.bnd 0) U))
     (Subst.coh_idS_le (h.insert (.bnd 0) U)) _ _ _ ?_ Φ).trans

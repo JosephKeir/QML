@@ -299,9 +299,9 @@ def retExtAtom {Γ : Ctx} [Γ.NoSlots] (hS : ModalSys.BStrong = true) {A B : Var
     (Φ : WFF σ ((Γ.boxIn.insert (.bnd 0) (.VTypeBox A)).insert (.bnd 1) (.VTypeBox B)) 2)
     (c : ℕ) (hc : Γ.RootFresh (.free c)) : WFF σ (Γ.insert (.free c) B) 0 :=
   WFF.ret hS
-    (Term.pair (Term.weaken hc.root B t)
+    (Term.pair (Term.weaken hc.rf B t)
       (Term.eta (.root (.free c)) B (Ctx.ref_insert_root Γ (.free c) B)))
-    (WFF.mono ((Ctx.le_insert hc.root B).boxIn.insert (.bnd 0) _) (WFF.bodySplit
+    (WFF.mono ((Ctx.le_insert hc.rf B).boxIn.insert (.bnd 0) _) (WFF.bodySplit
       (Term.boxFst (Ctx.ref_insert_root Γ.boxIn (.bnd 0) (.VTypeBox (.VTypeProd A B))))
       (Term.boxSnd (Ctx.ref_insert_root Γ.boxIn (.bnd 0) (.VTypeBox (.VTypeProd A B))))
       Φ))
@@ -315,11 +315,11 @@ theorem retExt_consistent {Γ : Ctx} [Γ.Presented] {M : Set (WFF σ Γ 0)}
     (Φ : WFF σ ((Γ.boxIn.insert (.bnd 0) (.VTypeBox A)).insert (.bnd 1) (.VTypeBox B)) 2)
     (hex : Theory.Derives M (WFF.ret hS t (WFF.ex (.VTypeBox B) Φ))) {u : ℕ}
     (hu : Γ.RootFresh (.free u)) :
-    Theory.Consistent (WFF.mono (Ctx.le_insert hu.root B) '' M ∪
+    Theory.Consistent (WFF.mono (Ctx.le_insert hu.rf B) '' M ∪
       {retExtAtom hS t Φ u hu}) := by
   rintro ⟨Δ, hΔ, p⟩
   obtain ⟨Δ₀, h₀, h₁⟩ := exists_hyps_cons_map (P := fun x => x ∈ M)
-    (fun x => WFF.mono (Ctx.le_insert hu.root B) x) (retExtAtom hS t Φ u hu) Δ
+    (fun x => WFF.mono (Ctx.le_insert hu.rf B) x) (retExtAtom hS t Φ u hu) Δ
     (fun δ hδ => by
       rcases hΔ δ hδ with ⟨x, hx, rfl⟩ | h
       · exact Or.inr ⟨x, hx, rfl⟩
@@ -361,7 +361,7 @@ abbrev newItem (hs' : (A :: cls) <:+ lv) :
 def midTerm (hs : cls <:+ lv) (A : VarType) :
     Σ a, Term σ ((ctxOf lv).insert (.bnd 0) (.VTypeBox A.bc)) (.VTypeBox (bcT (A :: cls))) a :=
   ⟨_, .boxtm (.pair
-    (Term.mono ((Ctx.le_insert (Ctx.NoSlots.slots (Γ := ctxOf lv)).root _).boxIn)
+    (Term.mono ((Ctx.le_insert (Ctx.NoSlots.slots (Γ := ctxOf lv)).rf _).boxIn)
       (Term.mono (ctxOf_le_of_suffix hs).boxIn (tupT cls).2))
     (Term.eta (VarSymb.root (.bnd 0)).inner A.bc
       (Ctx.ref_inner (Ctx.ref_insert_root _ (.bnd 0) _))))⟩
@@ -370,7 +370,7 @@ def midTerm (hs : cls <:+ lv) (A : VarType) :
     set to `midTerm`. -/
 abbrev midS (hs : cls <:+ lv) (A : VarType) (imgt : ℕ → ℕ) :
     Subst σ ((ctxOf lv).insert (.bnd 0) (.VTypeBox A.bc)) :=
-  ((arrowS σ (ctxOf lv) imgt).mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := ctxOf lv)).root _)).set
+  ((arrowS σ (ctxOf lv) imgt).mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := ctxOf lv)).rf _)).set
     (.bnd 0) (.tm (midTerm hs A).2)
 
 theorem ok_midS (hs : cls <:+ lv) {imgt : ℕ → ℕ} (himgt : ImgOk clt (ctxOf lv) imgt) :
@@ -403,7 +403,7 @@ theorem liftBody_ex_pairUp_mem {M : Set (WFF σ (ctxOf lv) 0)} (hM : Theory.IsMC
   refine Proof.ex_intro _ (newItem hs') (Proof.conv ?_ (Proof.lookup List.mem_cons_self))
   refine Eq.symm ?_
   unfold WFF.instantiate WFF.substRoot WFF.pairUp
-  have hfr : (ctxOf lv) (.root (.bnd 0)) = none := (Ctx.NoSlots.slots (Γ := ctxOf lv)).root
+  have hfr : (ctxOf lv).RootFresh (.bnd 0) := (Ctx.NoSlots.slots (Γ := ctxOf lv)).rf
   -- Step A: the split, then the reverse arrow under the `∃`, is the middle substitution.
   have simA : Subst.Sim (bodyCtx (A :: cls) clt) (midS (σ := σ) hs A imgt)
       (((Subst.idS σ (((ctxOf clt).boxIn.insert (.bnd 0) (.VTypeBox (bcT cls))).insert
@@ -443,7 +443,7 @@ theorem liftBody_ex_pairUp_mem {M : Set (WFF σ (ctxOf lv) 0)} (hM : Theory.IsMC
     · obtain ⟨u, rfl, hu⟩ := body_item hlp hv hvr
       dsimp only [Subst.comp]
       rw [show midS (σ := σ) hs A imgt (.step u .box) =
-        SubE.mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := ctxOf lv)).root _)
+        SubE.mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := ctxOf lv)).rf _)
           (arrowS σ (ctxOf lv) imgt (.step u .box)) from Subst.set_ne _ _ hvr,
         Subst.set_ne _ _ hvr]
       dsimp only [Subst.idS, SubE.comp]
@@ -490,7 +490,7 @@ theorem liftBody_ex_pairUp_mem {M : Set (WFF σ (ctxOf lv) 0)} (hM : Theory.IsMC
     obtain ⟨r, hr, _, _⟩ := ref_rt hu
     dsimp only [Subst.comp]
     rw [show midS (σ := σ) hs A imgt (.step u .box) =
-      SubE.mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := ctxOf lv)).root _)
+      SubE.mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := ctxOf lv)).rf _)
         (arrowS σ (ctxOf lv) imgt (.step u .box)) from Subst.set_ne _ _ hvr,
       Subst.set_ne _ _ hvr]
     change SubE.Sim U (.ren (itemImg imgt u)) ((Subst.single _ _).at (itemImg imgt u))
@@ -554,7 +554,7 @@ theorem tupImgT_ext {A : VarType} {cl lt : List VarType} {img : ℕ → ℕ}
     (himg : ImgOk cl (ctxOf lt) img)
     (himg' : ImgOk (A :: cl) (ctxOf (A.bc :: lt)) (extImg img cl.length lt.length)) :
     tupImgT (σ := σ) (A :: cl) (extImg img cl.length lt.length) himg' =
-      ⟨_, Term.pair (Term.weaken (ctxOf_fresh (l := lt) le_rfl).root A.bc (tupImgT cl img himg).2)
+      ⟨_, Term.pair (Term.weaken (ctxOf_fresh (l := lt) le_rfl).rf A.bc (tupImgT cl img himg).2)
         (Term.eta (.root (.free lt.length)) A.bc
           (Ctx.ref_insert_root (ctxOf lt) (.free lt.length) A.bc))⟩ := by
   refine sig_pair ?_ (eta_root_congr (by simp [extImg]) _ _)
@@ -763,7 +763,7 @@ theorem liftBody_unitBody {lv cls clt : List VarType} (hs : cls <:+ lv) {imgt : 
     refine (WFF.holeAt_congr _ ?_ _).trans (holeAt_tupT_pack2 (ctxOf_le_of_suffix hs).boxIn Φ)
     refine sig_pair ?_ ?_
     · refine (Term.subst_eta_tm _ _ _ _ _ _
-        (Term.mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := (ctxOf lv).boxIn)).root _)
+        (Term.mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := (ctxOf lv).boxIn)).rf _)
           (Term.mono (ctxOf_le_of_suffix hs).boxIn (tupT cls).2)) ?_).trans ?_
       · rw [Subst.at_under_ne _ _ _ (by rw [VarSymb.inner_rt]; exact fun h => by cases h),
           Subst.box_at_inner_boxtm _ (by
@@ -842,10 +842,10 @@ theorem liftBody_eq_instantiate {lv cls clt : List VarType} (hs : cls <:+ lv) {i
     liftBody hs himgt Φ = WFF.instantiate Ctx.NoSlots.slots
       (Term.boxtm (Term.mono (ctxOf_le_of_suffix hs).boxIn (tupT cls).2))
       (WFF.subst (VarSymb.shiftSlot (arrowIdx imgt) 0 0)
-        ((arrowS σ (ctxOf lv) imgt).under 0 0 _ (Ctx.NoSlots.slots (Γ := ctxOf lv)).root)
-        (Subst.ok_under (ok_arrowS himgt) _ (Ctx.NoSlots.slots (Γ := ctxOf lv)).root)
+        ((arrowS σ (ctxOf lv) imgt).under 0 0 _ (Ctx.NoSlots.slots (Γ := ctxOf lv)).rf)
+        (Subst.ok_under (ok_arrowS himgt) _ (Ctx.NoSlots.slots (Γ := ctxOf lv)).rf)
         (Subst.coh_under (ok_arrowS himgt) (coh_arrowS himgt) Ctx.NoSlots.slots _
-          (Ctx.NoSlots.slots (Γ := ctxOf lv)).root)
+          (Ctx.NoSlots.slots (Γ := ctxOf lv)).rf)
         ((Ctx.NoSlots.slots (Γ := (ctxOf clt).boxIn)).insert _)
         ((Ctx.NoSlots.slots (Γ := ctxOf lv)).insert _) Φ) := by
   unfold WFF.instantiate WFF.substRoot liftBody
@@ -986,7 +986,7 @@ def Proof.ret_unit_base {Γ : Ctx} [Γ.Presented] {Δ : List (WFF σ Γ 0)}
       (Proof.ofSubset (fun x hx => by rw [List.mem_singleton.mp hx]; exact List.mem_cons_self)
         (Proof.K_box q)))
   refine Proof.ret_new hS hB .nec _ _ (Ctx.Presented.fresh_bound _ le_rfl) hd ?_
-  have hle := Ctx.le_insert (Ctx.Presented.fresh_bound (Γ := Γ) _ le_rfl).root .VTypeOne
+  have hle := Ctx.le_insert (Ctx.Presented.fresh_bound (Γ := Γ) _ le_rfl).rf .VTypeOne
   have r₁ : Proof σ (Γ.insert (.free (Ctx.Presented.bound Γ)) .VTypeOne)
       [WFF.ret hS (Term.eta (.root (.free (Ctx.Presented.bound Γ))) _ (Ctx.ref_insert_root _ _ _))
         (WFF.mono (hle.boxIn.insert (.bnd 0) _)

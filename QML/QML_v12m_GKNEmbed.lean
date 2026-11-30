@@ -381,21 +381,21 @@ theorem GK.toGKN [ModalSys.GKBase] (hF : ModalSys.Four = false) {Γ₀ : Ctx}
       have hc₀ : Subst.Coh id Γ θ₀ := Subst.coh_idRen.restrict h
       haveI : ((D.ctxAt Γ₀ τ).insert (.free u') T).Presented :=
         (Tree.presentedAt h0 hok τ).insertFree u' hfτ T
-      have q' := q.subst (θ₀.rename u u' T hfτ.root) (Subst.ok_rename hθ₀ T hfτ.root)
-        (Subst.coh_rename hθ₀ hc₀ hu T hfτ.root) (hsΓ.insertFree u T)
+      have q' := q.subst (θ₀.rename u u' T hfτ.rf) (Subst.ok_rename hθ₀ T hfτ.rf)
+        (Subst.coh_rename hθ₀ hc₀ hu T hfτ.rf) (hsΓ.insertFree u T)
       have hren : ∀ ψ : WFF σ Γ 0, WFF.subst id θ₀ hθ₀ hc₀ hsΓ hsτ ψ = WFF.mono h ψ :=
         fun ψ => WFF.subst_ren h θ₀ hθ₀ hc₀ hsΓ hsτ (fun v _ _ => Subst.at_idRen v) ψ
           (fun _ _ _ _ => rfl)
-      set φ'' := WFF.subst (VarSymb.renameIdx id u u') (θ₀.rename u u' T hfτ.root)
-        (Subst.ok_rename hθ₀ T hfτ.root) (Subst.coh_rename hθ₀ hc₀ hu T hfτ.root)
+      set φ'' := WFF.subst (VarSymb.renameIdx id u u') (θ₀.rename u u' T hfτ.rf)
+        (Subst.ok_rename hθ₀ T hfτ.rf) (Subst.coh_rename hθ₀ hc₀ hu T hfτ.rf)
         (hsΓ.insertFree u T) (hsτ.insertFree u' T) φ
       have hk := Tree.ctxAt_addBirth hu' τ T
       have hleI := Tree.insert_le_addBirth (D := D) (Γ₀ := Γ₀) hu' τ T
       have hside : ∀ (L : List (WFF σ Γ 0)) (L' : Seq σ Γ₀ D),
           (∀ ψ ∈ L, (⟨τ, WFF.mono h ψ⟩ : LF σ Γ₀ D) ∈ L') →
-          ∀ x ∈ (L.map (WFF.weaken hu.root T)).map (WFF.subst (VarSymb.renameIdx id u u')
-            (θ₀.rename u u' T hfτ.root) (Subst.ok_rename hθ₀ T hfτ.root)
-            (Subst.coh_rename hθ₀ hc₀ hu T hfτ.root) (hsΓ.insertFree u T) Ctx.NoSlots.slots),
+          ∀ x ∈ (L.map (WFF.weaken hu.rf T)).map (WFF.subst (VarSymb.renameIdx id u u')
+            (θ₀.rename u u' T hfτ.rf) (Subst.ok_rename hθ₀ T hfτ.rf)
+            (Subst.coh_rename hθ₀ hc₀ hu T hfτ.rf) (hsΓ.insertFree u T) Ctx.NoSlots.slots),
             (⟨τ, WFF.mono hleI x⟩ : LF σ Γ₀ (D.addBirth τ (.free u') T)) ∈ Seq.mono hk L' := by
         intro L L' hL x hx
         obtain ⟨y, hy, rfl⟩ := List.mem_map.mp hx
@@ -428,21 +428,21 @@ theorem GK.toGKN [ModalSys.GKBase] (hF : ModalSys.Four = false) {Γ₀ : Ctx}
       have hc₀ : Subst.Coh id Γ θ₀ := Subst.coh_idRen.restrict h
       haveI : ((D.ctxAt Γ₀ τ).insert (.free u') T).Presented :=
         (Tree.presentedAt h0 hok τ).insertFree u' hfτ T
-      have q' := q.subst (θ₀.rename u u' T hfτ.root) (Subst.ok_rename hθ₀ T hfτ.root)
-        (Subst.coh_rename hθ₀ hc₀ hu T hfτ.root) (hsΓ.insertFree u T)
+      have q' := q.subst (θ₀.rename u u' T hfτ.rf) (Subst.ok_rename hθ₀ T hfτ.rf)
+        (Subst.coh_rename hθ₀ hc₀ hu T hfτ.rf) (hsΓ.insertFree u T)
       have hren : ∀ ψ : WFF σ Γ 0, WFF.subst id θ₀ hθ₀ hc₀ hsΓ hsτ ψ = WFF.mono h ψ :=
         fun ψ => WFF.subst_ren h θ₀ hθ₀ hc₀ hsΓ hsτ (fun v _ _ => Subst.at_idRen v) ψ
           (fun _ _ _ _ => rfl)
-      set φ'' := WFF.subst (VarSymb.renameIdx id u u') (θ₀.rename u u' T hfτ.root)
-        (Subst.ok_rename hθ₀ T hfτ.root) (Subst.coh_rename hθ₀ hc₀ hu T hfτ.root)
+      set φ'' := WFF.subst (VarSymb.renameIdx id u u') (θ₀.rename u u' T hfτ.rf)
+        (Subst.ok_rename hθ₀ T hfτ.rf) (Subst.coh_rename hθ₀ hc₀ hu T hfτ.rf)
         (hsΓ.insertFree u T) (hsτ.insertFree u' T) φ
       have hk := Tree.ctxAt_addBirth hu' τ T
       have hleI := Tree.insert_le_addBirth (D := D) (Γ₀ := Γ₀) hu' τ T
       have hside : ∀ (L : List (WFF σ Γ 0)) (L' : Seq σ Γ₀ D),
           (∀ ψ ∈ L, (⟨τ, WFF.mono h ψ⟩ : LF σ Γ₀ D) ∈ L') →
-          ∀ x ∈ (L.map (WFF.weaken hu.root T)).map (WFF.subst (VarSymb.renameIdx id u u')
-            (θ₀.rename u u' T hfτ.root) (Subst.ok_rename hθ₀ T hfτ.root)
-            (Subst.coh_rename hθ₀ hc₀ hu T hfτ.root) (hsΓ.insertFree u T) Ctx.NoSlots.slots),
+          ∀ x ∈ (L.map (WFF.weaken hu.rf T)).map (WFF.subst (VarSymb.renameIdx id u u')
+            (θ₀.rename u u' T hfτ.rf) (Subst.ok_rename hθ₀ T hfτ.rf)
+            (Subst.coh_rename hθ₀ hc₀ hu T hfτ.rf) (hsΓ.insertFree u T) Ctx.NoSlots.slots),
             (⟨τ, WFF.mono hleI x⟩ : LF σ Γ₀ (D.addBirth τ (.free u') T)) ∈ Seq.mono hk L' := by
         intro L L' hL x hx
         obtain ⟨y, hy, rfl⟩ := List.mem_map.mp hx

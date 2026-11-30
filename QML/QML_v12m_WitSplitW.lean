@@ -30,7 +30,7 @@ theorem Ctx.ContentFree.insert {Γ : Ctx} {y : VarSymb} (h : Γ.ContentFree y) {
   · rcases hw with ⟨T, hT⟩ | hw
     · rw [Ctx.ref_insert_ne Y hwc] at hT
       exact h w (.inl ⟨T, hT⟩) p q he
-    · exact h w (.inr hw) p q he
+    · exact h w (.inr ⟨hw.1.imp fun _ h => Ctx.insert_wit_some h, hw.2⟩) p q he
 
 /-- The witnesses of a list, each with its content free of other declarations. -/
 def Ctx.WitsOK (Γ : Ctx) (W : List (VarSymb × VarType)) : Prop :=
@@ -41,7 +41,7 @@ theorem Ctx.WitsOK.tail {Γ : Ctx} {yY : VarSymb × VarType} {W : List (VarSymb 
 
 theorem Ctx.WitsOK.insert {Γ : Ctx} {W : List (VarSymb × VarType)} (h : Γ.WitsOK W) {c : ℕ}
     (hc : Γ.RootFresh (.free c)) (Y : VarType) : (Γ.insert (.free c) Y).WitsOK W :=
-  fun z hz => ⟨(Ctx.le_insert hc.root Y).wit _ _ (h z hz).1,
+  fun z hz => ⟨(Ctx.le_insert hc.rf Y).wit _ _ (h z hz).1,
     (h z hz).2.insert hc (h z hz).1 Y⟩
 
 /-- ⭐**The case split over a list of witnesses.** -/
@@ -205,7 +205,7 @@ theorem Subst.SimOff.updWit {Δ : Ctx} {Γ : Ctx} {S : Set VarSymb} {θ θ' : Su
 
 theorem Subst.SimOff.rename {Δ : Ctx} {Γ : Ctx} {S : Set VarSymb} {θ θ' : Subst σ Δ}
     (h : Subst.SimOff Γ S θ θ') {u u' : ℕ} (T : VarType)
-    (hu' : Δ (.root (.free u')) = none) :
+    (hu' : Δ.RootFresh (.free u')) :
     Subst.SimOff (Γ.insert (.free u) T) S (θ.rename u u' T hu') (θ'.rename u u' T hu') := by
   refine ⟨Subst.simT_of fun v U hl hv => ?_, fun hO y X hy hyS => ?_,
     fun hU => h.2.2.mono (Ctx.le_insert hu' T) hU⟩
@@ -220,7 +220,7 @@ theorem Subst.SimOff.rename {Δ : Ctx} {Γ : Ctx} {S : Set VarSymb} {θ θ' : Su
       have e := h.1 v U ((Ctx.ref_nonproj Γ hl).trans hv')
       rw [Subst.at_nonproj θ hl, Subst.at_nonproj θ' hl] at e
       exact e.mono _
-  · exact (h.2.1 hO y X hy hyS).mono _
+  · exact (h.2.1 hO y X (Ctx.insert_wit_some hy) hyS).mono _
 
 theorem WFF.Indep.ex_bindFree {Γ : Ctx} [Γ.NoSlots] {S : Set VarSymb} {u : ℕ}
     (hu : Γ.RootFresh (.free u)) {T : VarType} {φ : WFF σ (Γ.insert (.free u) T) 0}
@@ -233,7 +233,7 @@ theorem WFF.Indep.ex_bindFree {Γ : Ctx} [Γ.NoSlots] {S : Set VarSymb} {u : ℕ
   rw [WFF.subst_bindFree θ hθ hc hΓ Ctx.NoSlots.slots hu hu' T φ,
     WFF.subst_bindFree θ' hθ' hc' hΓ Ctx.NoSlots.slots hu hu' T φ]
   exact congrArg (fun χ => WFF.ex T (WFF.bindFree _ hu' Ctx.NoSlots.slots T χ))
-    (h _ _ _ _ _ _ _ _ _ _ (hs.rename T hu'.root))
+    (h _ _ _ _ _ _ _ _ _ _ (hs.rename T hu'.rf))
 
 theorem WFF.Indep.atAbsent {Γ : Ctx} [Γ.Presented] {S : Set VarSymb} {y : VarSymb}
     {X : VarType} (hy : Γ.wit y = some X) (hcf : Γ.ContentFree y) {χ : WFF σ Γ 0}
@@ -252,13 +252,13 @@ theorem WFF.Indep.atVal {Γ : Ctx} [Γ.Presented] {S : Set VarSymb} {c : ℕ}
     (WFF.atVal hc hy hcf χ).Indep (insert y S) := by
   intro Δ _ ι ι' θ θ' hθ hθ' hc₁ hc₁' hΓ hs
   unfold WFF.atVal
-  rw [WFF.subst_setWit_comp (Ctx.le_insert hc.root X) θ hθ hc₁ hy hcf
+  rw [WFF.subst_setWit_comp (Ctx.le_insert hc.rf X) θ hθ hc₁ hy hcf
       (fun _ hw => Ctx.landsFree_of_contentFree hcf hw) (e := .val (Term.freeEta c X)) rfl rfl
       Ctx.NoSlots.slots,
-    WFF.subst_setWit_comp (Ctx.le_insert hc.root X) θ' hθ' hc₁' hy hcf
+    WFF.subst_setWit_comp (Ctx.le_insert hc.rf X) θ' hθ' hc₁' hy hcf
       (fun _ hw => Ctx.landsFree_of_contentFree hcf hw) (e := .val (Term.freeEta c X)) rfl rfl
       Ctx.NoSlots.slots]
-  refine h _ _ _ _ _ _ _ _ _ _ ((hs.restrict (Ctx.le_insert hc.root X)).updWit fun _ _ => ?_)
+  refine h _ _ _ _ _ _ _ _ _ _ ((hs.restrict (Ctx.le_insert hc.rf X)).updWit fun _ _ => ?_)
   change WitE.Sim _ (.val (Term.subst _ θ hθ hc₁ _)) (.val (Term.subst _ θ' hθ' hc₁' _))
   rw [WitE.val_eq_of_sig (Term.subst_congr θ θ' hθ hθ' hc₁ hc₁' hs.1 (Term.freeEta c X))]
   exact .refl _

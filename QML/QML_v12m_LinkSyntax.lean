@@ -43,7 +43,7 @@ def WFF.linkHoleN {Γ : Ctx} {d : ℕ} (hs : Γ.SlotsFrom d) {B : VarType} (n : 
     (hn : Γ.ref n = some (.VTypeBox B)) {D : DShape} {a : Ann D.ty} (t : Term σ Γ D.ty a)
     (χ : WFF σ (Ctx.empty.insert (.bnd 0) (.VTypeProd B D.ty)) 1) : WFF σ Γ d :=
   .link hV hN t (WFF.holeAt (hs.boxIn.insert _)
-    (.pair (Term.mono (Ctx.le_insert hs.boxIn.root _) (Term.eta n.inner B (Ctx.ref_inner hn)))
+    (.pair (Term.mono (Ctx.le_insert hs.boxIn.rf _) (Term.eta n.inner B (Ctx.ref_inner hn)))
       (Term.eta (.root (.bnd d)) D.ty (Ctx.ref_insert_root _ _ _))) χ)
 
 /-- ⭐**U with objects, without 4** (docs, "K5 and KD5: U and the gather without 4"), closed:
@@ -57,12 +57,12 @@ def WFF.fiveReflL {B : VarType} {D : DShape}
   have h₂ := h₁.insert D.ty
   .box (.all (.VTypeBox B) (.all D.ty (.imp
     (WFF.linkHoleN hV hN h₂ (.root (.bnd 0))
-      ((Ctx.le_insert h₁.root D.ty).ref (Ctx.ref_insert_root _ _ _))
+      ((Ctx.le_insert h₁.rf D.ty).ref (Ctx.ref_insert_root _ _ _))
       (Term.eta (.root (.bnd 1)) D.ty (Ctx.ref_insert_root _ _ _)) χ)
     (.ex B (WFF.holeAt (h₂.insert B)
       (.pair (Term.eta (.root (.bnd 2)) B (Ctx.ref_insert_root _ _ _))
         (Term.eta (.root (.bnd 1)) D.ty
-          ((Ctx.le_insert h₂.root B).ref (Ctx.ref_insert_root _ _ _)))) χ)))))
+          ((Ctx.le_insert h₂.rf B).ref (Ctx.ref_insert_root _ _ _)))) χ)))))
 
 namespace OutLeg
 
@@ -95,22 +95,6 @@ def WFF.linkxBox {Γ : Ctx} {d : ℕ} (y : VarSymb) (hy : ∃ Y, Γ.ref y = some
     {D : DShape} {a : Ann D.ty} (t : Term σ Γ D.ty a)
     (Φ : WFF σ ((Γ.diaIn y).insert (.bnd d) D.ty) (d + 1)) : WFF σ Γ d :=
   WFF.neg (.linkx hV hN y hy t (WFF.neg Φ))
-
-theorem Ctx.RootFresh.of_le {Γ Γ' : Ctx} {r : Root} (hle : Γ.Le Γ') (h : Γ'.RootFresh r) :
-    Γ.RootFresh r := by
-  refine ⟨fun v hv => ?_, fun y hy => ?_⟩
-  · cases hΓ : Γ v with
-    | none => rfl
-    | some T =>
-        have := hle v T hΓ
-        rw [h v hv] at this
-        cases this
-  · cases hΓ : Γ.wit y with
-    | none => rfl
-    | some X =>
-        have := hle.wit y X hΓ
-        rw [h.wit y hy] at this
-        cases this
 
 /-! ## Maps of tuples
 

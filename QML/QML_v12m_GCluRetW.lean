@@ -84,7 +84,7 @@ theorem WFF.subst_liftedW
         (Term.keptDia hF hx bd).2⟩ :=
     sig_pair (Term.subst_eta_tm _ _ _ _ _ _ _ hk₁) (Term.subst_eta_tm _ _ _ _ _ _ _ hk₂)
   have hw : ∀ {T : VarType} {e : Ann T} (u : Term σ Γ T e),
-      (⟨_, Term.subst _ θ hθ hc' (Term.weaken hc.root _ u)⟩ : Σ e', Term σ Γ' T e') =
+      (⟨_, Term.subst _ θ hθ hc' (Term.weaken hc.rf _ u)⟩ : Σ e', Term σ Γ' T e') =
         ⟨_, Term.mono h u⟩ := fun u => by
     unfold Term.weaken
     rw [Term.subst_mono]
@@ -95,7 +95,7 @@ theorem WFF.subst_liftedW
   · cases O with
     | nec =>
         refine (OutLeg.subst_dia θ hθ hc' _ _ .nec _).trans (congrArg (OutLeg.nec).dia ?_)
-        exact WFF.subst_instantiate_ren (Ctx.le_insert hc.root _).boxIn h.boxIn θ.box _ _ _ _
+        exact WFF.subst_instantiate_ren (Ctx.le_insert hc.rf _).boxIn h.boxIn θ.box _ _ _ _
           (Subst.ren_box hid) _ _
           ((OutLeg.subst_mono_le_view θ hθ hc' .nec _).trans (sig_mono _ hu)) Ψ
     | pos y hy =>
@@ -103,7 +103,7 @@ theorem WFF.subst_liftedW
             (.tm (Term.pair (Term.boxtm b) (Term.diatm x hx bd))) y = y :=
           if_neg (Ctx.ref_rt_ne hc hy.choose_spec)
         have hy₁ : ∃ Y, (Γ.insert (.free c) (wTy F X)).ref y = some (.VTypeDia Y) :=
-          hy.imp fun _ e => (Ctx.le_insert hc.root _).ref e
+          hy.imp fun _ e => (Ctx.le_insert hc.rf _).ref e
         have hθy : Subst.Ok ((Γ.insert (.free c) (wTy F X)).diaIn y) (θ.dia y y) :=
           Subst.ok_dia hθ hy₁ ((hy₁.elim fun _ hY => hc' y _ hY [] (by up_free)).trans hιy)
         have hcy : Subst.Coh (Subst.singleIdx (.free c)
@@ -113,7 +113,7 @@ theorem WFF.subst_liftedW
           rwa [hιy] at this
         refine (WFF.subst_dia θ hθ hc' _ _ hy₁ y hιy (hy.imp fun _ e => h.ref e) hθy hcy
           ((Ctx.NoSlots.slots (Γ := Γ')).diaIn y) _).trans (congrArg (WFF.dia y _) ?_)
-        exact WFF.subst_instantiate_ren ((Ctx.le_insert hc.root _).diaIn y) (h.diaIn y) (θ.dia y y)
+        exact WFF.subst_instantiate_ren ((Ctx.le_insert hc.rf _).diaIn y) (h.diaIn y) (θ.dia y y)
           _ _ _ _ (Subst.ren_dia hid y)
           _ _ ((Term.subst_diaIn_mono θ hθ hc' y y hθy hcy _).trans (sig_mono _ hu)) Ψ
 
@@ -236,7 +236,7 @@ theorem interp_keepL {Γ : Ctx} [Γ.NoSlots] {w : M.frame.W} (env : M.Env Γ w)
   have e₁ := interp_eta_slot (σ := σ) (T := N.ty) (O.push env i) d
     (Ctx.ref_insert_root O.view (.bnd 0) N.ty)
   have e₂ := (interp_mono (Env.agree_extend (O.push env i)
-    (Ctx.NoSlots.slots (Γ := O.view)).root d) (Term.mono O.le_view
+    (Ctx.NoSlots.slots (Γ := O.view)).rf d) (Term.mono O.le_view
       (Term.keptDia hF hx bd).2)).trans (interp_mono (OutLeg.agree_push env O i) _)
   exact congrArg₂ (fun u v => ((u, v) : M.frame.Dom (RShape.wit N A).ty (O.acc env i).1)) e₁ e₂
 

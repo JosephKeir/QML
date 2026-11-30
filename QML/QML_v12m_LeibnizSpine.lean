@@ -85,7 +85,7 @@ section Holes
 
 variable {σ : Signature} {Δ : Ctx} [Δ.NoSlots]
 
-abbrev holeLe : Δ.Le (Δ.insert (.bnd 0) .Var) := Ctx.le_insert Ctx.NoSlots.slots.root .Var
+abbrev holeLe : Δ.Le (Δ.insert (.bnd 0) .Var) := Ctx.le_insert Ctx.NoSlots.slots.rf .Var
 
 /-- The hole: the slot `bnd 0`. -/
 def hole : Term σ (Δ.insert (.bnd 0) .Var) .Var .var :=

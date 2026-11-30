@@ -572,7 +572,7 @@ noncomputable def liftPar [ModalSys.NoArrowWit]
     (hF : ModalSys.Four = true) (tp tk : GNodeSt σ) (k : Option VarSymb)
     (f : VarSymb → LEnt σ) {T : VarType} {a : Ann T} (t : Term σ (ctxOfE tk.l) T a)
     (hl : T.liftable = true) : GNodeSt σ :=
-  ⟨.decl T :: tp.l, complete (WFF.weaken (ctxOfE_fresh (l := tp.l) le_rfl).root T '' tp.M ∪
+  ⟨.decl T :: tp.l, complete (WFF.weaken (ctxOfE_fresh (l := tp.l) le_rfl).rf T '' tp.M ∪
     liftSeedE hF tp tk k f t hl)⟩
 
 /-- The child grown by the lifted root's residual. -/
@@ -599,7 +599,7 @@ theorem lift_ok [ModalSys.NoArrowWit] (hF : ModalSys.Four = true) {tp tk : GNode
     ext φ
     exact ⟨fun ⟨_, _, h⟩ => h, fun h => ⟨hk, hf, h⟩⟩
   obtain ⟨hS₁, hmcs₁⟩ := complete_spec (show Theory.Consistent
-    (WFF.weaken (ctxOfE_fresh (l := tp.l) le_rfl).root T '' tp.M ∪ liftSeedE hF tp tk k f t hl) by
+    (WFF.weaken (ctxOfE_fresh (l := tp.l) le_rfl).rf T '' tp.M ∪ liftSeedE hF tp tk k f t hl) by
       rw [hseed]
       exact glift_consistent hF hl hp ht hk hf htr t hax)
   have hreal := gliftRealise_consistent hF hl ht hk hf t (M' := (liftPar hF tp tk k f t hl).M)
@@ -738,7 +738,7 @@ noncomputable def liftSeedEW (hF : ModalSys.Four = true) (tp tk : GNodeSt σ)
 noncomputable def liftParW (hF : ModalSys.Four = true) (tp tk : GNodeSt σ)
     (f : VarSymb → LEnt σ) (fw : VarSymb → ℕ) {T : VarType} {a : Ann T}
     (t : Term σ (ctxOfE tk.l) T a) (hl : T.liftable = true) : GNodeSt σ :=
-  ⟨.decl T :: tp.l, complete (WFF.weaken (ctxOfE_fresh (l := tp.l) le_rfl).root T '' tp.M ∪
+  ⟨.decl T :: tp.l, complete (WFF.weaken (ctxOfE_fresh (l := tp.l) le_rfl).rf T '' tp.M ∪
     liftSeedEW hF tp tk f fw t hl)⟩
 
 /-- What the lifted root puts into the child, with arrow witnesses. -/
@@ -779,7 +779,7 @@ theorem lift_okW (hF : ModalSys.Four = true) (hwa : ModalSys.arrowWit = true)
         ext φ
         exact ⟨fun ⟨_, _, h⟩ => h, fun h => ⟨hf, hw, h⟩⟩
       obtain ⟨hS₁, hmcs₁⟩ := complete_spec (show Theory.Consistent
-          (WFF.weaken (ctxOfE_fresh (l := tp.l) le_rfl).root T '' tp.M ∪
+          (WFF.weaken (ctxOfE_fresh (l := tp.l) le_rfl).rf T '' tp.M ∪
             liftSeedEW hF tp tk f fw t hl) by
         rw [hseed]
         exact glift_consistentW hF hO hl hp ht hf hw htr t)

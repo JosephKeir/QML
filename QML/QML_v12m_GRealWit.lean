@@ -139,12 +139,12 @@ theorem subst_gext_gabsW (hF : ModalSys.Four = true) {A : VarType} {Γs Γt : Ct
     WFF.subst (eIdxW (gextF f A ns nt) fw)
         (eSWA σ (Γt.insert (.free nt) A.gc) (gextF f A ns nt) fw ns)
         (ok_eSWA (itemOk_gextF hF hnt (kOld_none ns) hf kindOk_none)
-          (fun y X hy => (Ctx.le_insert hnt.root A.gc).wit _ _ (hw y X hy)))
+          (fun y X hy => (Ctx.le_insert hnt.rf A.gc).wit _ _ (hw y X hy)))
         (coh_eSWA (itemOk_gextF hF hnt (kOld_none ns) hf kindOk_none)
-          (fun y X hy => (Ctx.le_insert hnt.root A.gc).wit _ _ (hw y X hy)))
+          (fun y X hy => (Ctx.le_insert hnt.rf A.gc).wit _ _ (hw y X hy)))
         Ctx.NoSlots.slots Ctx.NoSlots.slots ψ =
       WFF.subst (VarSymb.slotToFree (eIdxW f fw) 0 nt)
-        ((eSW σ Γt f fw).toFree 0 nt A.gc hnt.root)
+        ((eSW σ Γt f fw).toFree 0 nt A.gc hnt.rf)
         (Subst.ok_toFree (ok_eSW hf hw) A.gc _)
         (Subst.coh_toFree (ok_eSW hf hw) (coh_eSW hf hw) Ctx.NoSlots.slots A.gc _)
         (gabsCtx_slots none A Γs) Ctx.NoSlots.slots (gabsW hF A Γs ns ψ) := by
@@ -169,7 +169,7 @@ theorem subst_gext_gabsW (hF : ModalSys.Four = true) {A : VarType} {Γs Γt : Ct
     change SubE.Sim T _ ((Subst.toFree _ 0 nt A.gc _).at
       ((VarSymb.root (.bnd 0)).ext (gPath A u.path s)))
     have hat := at_toFree_reroot (eSW σ Γt f fw) nt A.gc
-      hnt.root ((VarSymb.root (.bnd 0)).ext (gPath A u.path s))
+      hnt.rf ((VarSymb.root (.bnd 0)).ext (gPath A u.path s))
       (by rw [VarSymb.ext_path]; exact ppath_gPath A u.path s)
     rw [VarSymb.reroot_eq, VarSymb.reroot_eq, VarSymb.ext_path,
       show (VarSymb.root (.bnd 0)).path = [] from rfl, List.nil_append] at hat
@@ -209,11 +209,11 @@ noncomputable abbrev gextArrowW (hF : ModalSys.Four = true) (hO : ModalSys.Opt =
   WFF.subst (Subst.buildIdx σ (eIdxW (gextF f A ns nt) fw) Rr hRf)
     (Subst.buildR (eSWA σ _ (gextF f A ns nt) fw ns) Rr hRf)
     (Subst.ok_buildR hO hk (ok_eSWA (itemOk_gextF hF hnt (kOld_none ns) hf kindOk_none)
-      (witOkE_le hw (Ctx.le_insert hnt.root A.gc))) Rr hRf (realOK hRw))
+      (witOkE_le hw (Ctx.le_insert hnt.rf A.gc))) Rr hRf (realOK hRw))
     (Subst.coh_buildR hO hk (ok_eSWA (itemOk_gextF hF hnt (kOld_none ns) hf kindOk_none)
-      (witOkE_le hw (Ctx.le_insert hnt.root A.gc)))
+      (witOkE_le hw (Ctx.le_insert hnt.rf A.gc)))
       (coh_eSWA (itemOk_gextF hF hnt (kOld_none ns) hf kindOk_none)
-        (witOkE_le hw (Ctx.le_insert hnt.root A.gc))) Rr hRf (realOK hRw))
+        (witOkE_le hw (Ctx.le_insert hnt.rf A.gc))) Rr hRf (realOK hRw))
     Ctx.NoSlots.slots ((Ctx.NoSlots.slots (Γ := Γt.insert (.free nt) A.gc)).addWits Rr) ψ
 
 theorem WFF.split_congr {Γ : Ctx} [Γ.Presented] {W W' : List (VarSymb × VarType)} (e : W = W')
@@ -229,18 +229,18 @@ theorem grealise_oneW (hF : ModalSys.Four = true) (hO : ModalSys.Opt = true)
     [Γt.Flat] {ns nt : ℕ} (hns : Γs.RootFresh (.free ns)) (hnt : Γt.RootFresh (.free nt))
     (hle : (Γs.insert (.free ns) A).Le Γ) {N : Set (WFF σ Γt 0)} (hN : Theory.IsMCS N)
     {f : VarSymb → LEnt σ} (hf : EntOk Γs.boxIn Γt f) {fw : VarSymb → ℕ} (hw : WitOkE Γs Γt fw)
-    (htr : GTransferW M Γs ((Ctx.le_insert hns.root A).trans hle) N f fw hf hw)
+    (htr : GTransferW M Γs ((Ctx.le_insert hns.rf A).trans hle) N f fw hf hw)
     {Rr : WitReal} (hRw : WitReal.wits Rr = rWits ns A)
     (hRf : Rr.Fresh (Γt.insert (.free nt) A.gc))
     {ψ : WFF σ (Γs.insert (.free ns) A).boxIn 0}
     (hψ : WFF.mono hle (WFF.box (Γ := Γs.insert (.free ns) A) ψ) ∈ M) :
-    Theory.Consistent (WFF.mono ((Ctx.le_insert hnt.root A.gc).trans
+    Theory.Consistent (WFF.mono ((Ctx.le_insert hnt.rf A.gc).trans
         (Ctx.le_addWits _ Rr hRf)) '' N ∪ {gextArrowW hF hO hk hnt hf hw hRw hRf ψ}) := by
   letI : (Γs.insert (.free ns) A).Presented := Ctx.Presented.insertFree inferInstance ns hns A
   letI : (Γt.insert (.free nt) A.gc).Presented := Ctx.Presented.insertFree inferInstance nt hnt _
   let χ := WFF.split _ (rWits ns A) (rWits_ok A) ψ
   -- `□ψ` gives `□∃y. ψ̃(y)` for the split, about the older roots only.
-  have hex : WFF.mono ((Ctx.le_insert hns.root A).trans hle)
+  have hex : WFF.mono ((Ctx.le_insert hns.rf A).trans hle)
       (WFF.box (Γ := Γs) (.ex A.gc (gabsW hF A Γs ns χ))) ∈ M := by
     refine hM.closed ⟨[WFF.mono hle (WFF.box ψ)], fun x hx => by
       rw [List.mem_singleton.mp hx]; exact hψ, ?_⟩
@@ -250,7 +250,7 @@ theorem grealise_oneW (hF : ModalSys.Four = true) (hO : ModalSys.Opt = true)
           (gtup hF (.root (.free ns)) A (Ctx.ref_insert_root Γs (.free ns) A)))
         (Proof.conv (instantiate_gtup_gabsW_split hF A Γs ns hns ψ).symm
           (Proof.split _ hO (rWits ns A) (rWits_ok A) ψ)))⟩
-    rw [← WFF.mono_mono (Ctx.le_insert hns.root A) hle]
+    rw [← WFF.mono_mono (Ctx.le_insert hns.rf A) hle]
     exact h
   -- The transfer, and the Henkin witness at `nt`.
   have hN' := htr _ hex
@@ -264,25 +264,25 @@ theorem grealise_oneW (hF : ModalSys.Four = true) (hO : ModalSys.Opt = true)
   -- A refutation with the witness roots reads them away (`Proof.realWits`).
   rintro ⟨Δ, hΔ, ⟨p⟩⟩
   obtain ⟨Δ₀, h₀, h₁⟩ := exists_hyps_cons_map (P := fun x => x ∈ N)
-    (WFF.mono ((Ctx.le_insert hnt.root A.gc).trans (Ctx.le_addWits _ Rr hRf)))
+    (WFF.mono ((Ctx.le_insert hnt.rf A.gc).trans (Ctx.le_addWits _ Rr hRf)))
     (gextArrowW hF hO hk hnt hf hw hRw hRf ψ) Δ (fun δ hδ => by
       rcases hΔ δ hδ with ⟨x, hx, rfl⟩ | h
       · exact .inr ⟨x, hx, rfl⟩
       · exact .inl (Set.mem_singleton_iff.mp h))
   have p₁ := Proof.ofSubset h₁ p
-  have eN : Δ₀.map (WFF.mono ((Ctx.le_insert hnt.root A.gc).trans (Ctx.le_addWits _ Rr hRf))) =
-      (Δ₀.map (WFF.mono (Ctx.le_insert hnt.root A.gc))).map
+  have eN : Δ₀.map (WFF.mono ((Ctx.le_insert hnt.rf A.gc).trans (Ctx.le_addWits _ Rr hRf))) =
+      (Δ₀.map (WFF.mono (Ctx.le_insert hnt.rf A.gc))).map
         (WFF.mono (Ctx.le_addWits _ Rr hRf)) := by
     rw [List.map_map]
     exact List.map_congr_left fun φ _ => (WFF.mono_mono _ _ φ).symm
   have p₂ := Proof.realWits hO hk Rr hRf (realOK hRw) _
     (ok_eSWA (itemOk_gextF hF hnt (kOld_none ns) hf kindOk_none)
-      (witOkE_le hw (Ctx.le_insert hnt.root A.gc)))
+      (witOkE_le hw (Ctx.le_insert hnt.rf A.gc)))
     (coh_eSWA (itemOk_gextF hF hnt (kOld_none ns) hf kindOk_none)
-      (witOkE_le hw (Ctx.le_insert hnt.root A.gc)))
+      (witOkE_le hw (Ctx.le_insert hnt.rf A.gc)))
     (noTm_eSWA _ _ _ _) _ ψ (Proof.castHyps (congrArg (_ :: ·) eN) p₁)
   rw [WFF.split_congr hRw _ (rWits_ok A)] at p₂
-  refine hc ⟨_ :: Δ₀.map (WFF.mono (Ctx.le_insert hnt.root A.gc)), fun x hx => ?_, ⟨p₂⟩⟩
+  refine hc ⟨_ :: Δ₀.map (WFF.mono (Ctx.le_insert hnt.rf A.gc)), fun x hx => ?_, ⟨p₂⟩⟩
   rcases List.mem_cons.mp hx with rfl | hx
   · exact .inr (Set.mem_singleton _)
   · obtain ⟨x₀, hx₀, rfl⟩ := List.mem_map.mp hx
@@ -297,10 +297,10 @@ theorem grealise_consistentW (hF : ModalSys.Four = true) (hO : ModalSys.Opt = tr
     [Γt.Flat] {ns nt : ℕ} (hns : Γs.RootFresh (.free ns)) (hnt : Γt.RootFresh (.free nt))
     (hle : (Γs.insert (.free ns) A).Le Γ) {N : Set (WFF σ Γt 0)} (hN : Theory.IsMCS N)
     {f : VarSymb → LEnt σ} (hf : EntOk Γs.boxIn Γt f) {fw : VarSymb → ℕ} (hw : WitOkE Γs Γt fw)
-    (htr : GTransferW M Γs ((Ctx.le_insert hns.root A).trans hle) N f fw hf hw)
+    (htr : GTransferW M Γs ((Ctx.le_insert hns.rf A).trans hle) N f fw hf hw)
     {Rr : WitReal} (hRw : WitReal.wits Rr = rWits ns A)
     (hRf : Rr.Fresh (Γt.insert (.free nt) A.gc)) :
-    Theory.Consistent (WFF.mono ((Ctx.le_insert hnt.root A.gc).trans
+    Theory.Consistent (WFF.mono ((Ctx.le_insert hnt.rf A.gc).trans
         (Ctx.le_addWits _ Rr hRf)) '' N ∪
       {φ | ∃ ψ, WFF.mono hle (WFF.box (Γ := Γs.insert (.free ns) A) ψ) ∈ M ∧
         φ = gextArrowW hF hO hk hnt hf hw hRw hRf ψ}) := by
@@ -309,7 +309,7 @@ theorem grealise_consistentW (hF : ModalSys.Four = true) (hO : ModalSys.Opt = tr
     (fun ψ => WFF.mono hle (WFF.box (Γ := Γs.insert (.free ns) A) ψ) ∈ M)
     (kBox_top_mem hM hle (kDecl_none _)) (fun h₁ h₂ => kBox_and_mem hM hle (kDecl_none _) h₁ h₂)
     (gextArrowW hF hO hk hnt hf hw hRw hRf) (fun _ _ => rfl)
-    (WFF.mono ((Ctx.le_insert hnt.root A.gc).trans (Ctx.le_addWits _ Rr hRf)) '' N) L
+    (WFF.mono ((Ctx.le_insert hnt.rf A.gc).trans (Ctx.le_addWits _ Rr hRf)) '' N) L
     (fun δ hδ => (hL δ hδ).imp id id)
   exact grealise_oneW hF hO hk hM hns hnt hle hN hf hw htr hRw hRf hψ (derives_of_derives hder p)
 

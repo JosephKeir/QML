@@ -189,7 +189,7 @@ theorem WFF.mono_diaAbsA [ModalSys.NoOpt] {Γ Γ' : Ctx} [Γ.Presented] [Γ'.Pre
 theorem Subst.shiftCorr_diaAbsA_keep [ModalSys.NoOpt] (hF : ModalSys.Four = true) {Γ : Ctx}
     {x : VarSymb} {A : VarType} (hxA : Γ.ref x = some (.VTypeDia A))
     (hnb : ∀ p : List Step, Γ.ref ((VarSymb.step x .dia).ext p) = none)
-    (h₀ : Γ.boxIn (.root (.bnd 0)) = none) (hrf : Γ.boxIn.RootFresh (.bnd 0)) :
+    (h₀ : Γ.boxIn.RootFresh (.bnd 0)) (hrf : Γ.boxIn.RootFresh (.bnd 0)) :
     Subst.ShiftCorr (Γ.diaIn x) ((Ctx.shifts_boxIn_boxIn hF Γ).insert hrf A)
       (Subst.diaAbsA σ (Γ.boxIn.insert (.bnd 0) A) x)
       (Subst.diaAbsA σ (Γ.boxIn.boxIn.insert (.bnd 0) A) (.step x .keep)) := by
@@ -240,7 +240,7 @@ theorem WFF.realiseAtA_shift_keep [ModalSys.NoOpt]
   have hk₀ : Γ.boxIn.ref (.step x .keep) = some (.VTypeDia X) :=
     Ctx.ref_keep_of' hF hx VarType.keepable_dia
   have hle₀ : Γ.boxIn.Le Δ := (Ctx.le_boxIn_diaIn Γ x).trans hle
-  have h₀ : Γ.boxIn (.root (.bnd 0)) = none := (Ctx.NoSlots.slots (Γ := Γ.boxIn)).root
+  have h₀ : Γ.boxIn.RootFresh (.bnd 0) := (Ctx.NoSlots.slots (Γ := Γ.boxIn)).rf
   have hrf : Γ.boxIn.RootFresh (.bnd 0) :=
     (Ctx.NoSlots.slots (Γ := Γ.boxIn)).rootFresh (le_refl 0)
   have hrf₂ : Γ.boxIn.boxIn.RootFresh (.bnd 0) :=

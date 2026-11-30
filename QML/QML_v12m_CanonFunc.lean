@@ -167,7 +167,7 @@ theorem Subst.diaAbsIdx_dia_self (c : ℕ) :
 theorem Subst.isRen_diaAbs [ModalSys.NoOpt] {σ : Signature} {Γ : Ctx} {c : ℕ} {A : VarType}
     (hcA : Γ.ref (.root (.free c)) = some (.VTypeDia A))
     (hfr : ∀ v : VarSymb, v.rt = .free c → v ≠ .root (.free c) → Γ v = none)
-    (h₀ : Γ.boxIn (.root (.bnd 0)) = none) :
+    (h₀ : Γ.boxIn.RootFresh (.bnd 0)) :
     Subst.IsRen (Subst.diaAbsIdx c) (Γ.diaIn (.root (.free c)))
       (Subst.diaAbs σ (Γ.boxIn.insert (.bnd 0) A) c) := by
   refine Subst.isRen_of (Subst.coh_diaAbs hcA hfr h₀) ?_
@@ -188,7 +188,7 @@ theorem Term.realiseAt_eta {σ : Signature} {Γ : Ctx} [Γ.NoSlots] [ModalSys.No
     (⟨_, Term.realiseAt hT c hcA hfr t₀
         (Term.eta (.step (.root (.free c)) .dia) A (Ctx.ref_diaIn_of hcA))⟩ :
       Σ b, Term σ Γ A b) = ⟨a₀, t₀⟩ := by
-  have h₀ : Γ.boxIn (.root (.bnd 0)) = none := (Ctx.NoSlots.slots (Γ := Γ.boxIn)).root
+  have h₀ : Γ.boxIn.RootFresh (.bnd 0) := (Ctx.NoSlots.slots (Γ := Γ.boxIn)).rf
   have hrf : Γ.boxIn.RootFresh (.bnd 0) := (Ctx.NoSlots.slots (Γ := Γ.boxIn)).rootFresh (le_refl 0)
   -- the abstraction sends the witness content's η-expansion to the hole's
   have habs : (⟨_, Term.diaAbs c hcA hfr

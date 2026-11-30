@@ -585,7 +585,7 @@ theorem corr_dia (hθ : Ok Γ θ) (hcr : Corr Γ D θ θ') {x ιx : VarSymb}
   | .step _ .here => cases hv
 
 theorem corr_under (hθ : Ok Γ θ) (hcr : Corr Γ D θ θ') {d d' : ℕ} (hΓ : Γ.SlotsFrom d)
-    (T : VarType) (h : Δ (.root (.bnd d')) = none) (h' : Δ' (.root (.bnd d')) = none)
+    (T : VarType) (h : Δ.RootFresh (.bnd d')) (h' : Δ'.RootFresh (.bnd d'))
     (hr : Δ.RootFresh (.bnd d')) :
     Corr (Γ.insert (.bnd d) T) (D.insert hr T) (θ.under d d' T h) (θ'.under d d' T h') := by
   refine corr_of (ok_under hθ T h) ?_
@@ -694,10 +694,11 @@ theorem CorrW.dia (hθ : Ok Γ θ) (hcr : Corr Γ D θ θ') (x ιx : VarSymb) :
     (fun _ _ _ _ _ => rfl)
 
 theorem CorrW.under (hcw : CorrW Γ D θ θ') {d d' : ℕ} (hΓ : Γ.SlotsFrom d) (T : VarType)
-    (h : Δ (.root (.bnd d')) = none) (h' : Δ' (.root (.bnd d')) = none)
+    (h : Δ.RootFresh (.bnd d')) (h' : Δ'.RootFresh (.bnd d'))
     (hr : Δ.RootFresh (.bnd d')) :
     CorrW (Γ.insert (.bnd d) T) (D.insert hr T) (θ.under d d' T h) (θ'.under d d' T h') :=
-  CorrW.transfer (Ctx.le_insert h T) (Ctx.le_insert h' T) hcw (fun _ => rfl) (fun _ => rfl)
+  CorrW.transfer (Ctx.le_insert h T) (Ctx.le_insert h' T) hcw
+    (fun y => Ctx.insert_wit_of_fresh hΓ.rf y) (fun _ => rfl)
     (fun _ y X hy => at_under_ne θ' T h' (fun he => by
       rw [hΓ.wit y d he le_rfl] at hy
       cases hy))
@@ -834,10 +835,10 @@ theorem CorrW.single_zero {Λ Ω Ω' : Ctx} {r : Root} {T : VarType} {D : Ctx.Co
   have hz : y = z := hzi
   subst hz
   have hrt : y.rt ≠ r := fun he => by
-    change Λ.wit y = some X at hy
+    replace hy := Ctx.insert_wit_some hy
     rw [hr.wit y he] at hy
     cases hy
-  refine ⟨rfl, by rw [at_single_of_rt_ne hrt]; rfl, X, hle.wit y X hy, ?_⟩
+  refine ⟨rfl, by rw [at_single_of_rt_ne hrt]; rfl, X, hle.wit y X (Ctx.insert_wit_some hy), ?_⟩
   rw [at_single_of_rt_ne hrt]
   change SubE.Sim X (SubE.ren (.step y .at)) (SubE.ren ((VarSymb.step y .dia).collapse 0))
   rw [VarSymb.collapse_dia_zero_opt hO]
@@ -977,23 +978,23 @@ theorem WFF.collapse_subst : {k : ℕ} → {ι ι' : VarSymb → VarSymb} → {�
   | _, _, _, _, _, _, _, d, d', C, D, θ, hθ, hc, θ', hθ', hc', hΓ, hΓ', hΔ, hΔ', hcr,
       .all T φ, hcw =>
       congrArg (WFF.all T) (WFF.collapse_subst (C.insert (hΓ.rootFresh le_rfl) T)
-        (D.insert (hΔ.rootFresh le_rfl) T) (θ.under d d' T hΔ.root)
-        (Subst.ok_under hθ T hΔ.root) (Subst.coh_under hθ hc hΓ T hΔ.root)
-        (θ'.under d d' T hΔ'.root) (Subst.ok_under hθ' T hΔ'.root)
-        (Subst.coh_under hθ' hc' hΓ' T hΔ'.root) (hΓ.insert T) (hΓ'.insert T) (hΔ.insert T)
+        (D.insert (hΔ.rootFresh le_rfl) T) (θ.under d d' T hΔ.rf)
+        (Subst.ok_under hθ T hΔ.rf) (Subst.coh_under hθ hc hΓ T hΔ.rf)
+        (θ'.under d d' T hΔ'.rf) (Subst.ok_under hθ' T hΔ'.rf)
+        (Subst.coh_under hθ' hc' hΓ' T hΔ'.rf) (hΓ.insert T) (hΓ'.insert T) (hΔ.insert T)
         (hΔ'.insert T)
-        (Subst.corr_under hθ hcr hΓ T hΔ.root hΔ'.root (hΔ.rootFresh le_rfl)) φ
-        fun hO => (hcw hO).under hΓ T hΔ.root hΔ'.root (hΔ.rootFresh le_rfl))
+        (Subst.corr_under hθ hcr hΓ T hΔ.rf hΔ'.rf (hΔ.rootFresh le_rfl)) φ
+        fun hO => (hcw hO).under hΓ T hΔ.rf hΔ'.rf (hΔ.rootFresh le_rfl))
   | _, _, _, _, _, _, _, d, d', C, D, θ, hθ, hc, θ', hθ', hc', hΓ, hΓ', hΔ, hΔ', hcr,
       .ex T φ, hcw =>
       congrArg (WFF.ex T) (WFF.collapse_subst (C.insert (hΓ.rootFresh le_rfl) T)
-        (D.insert (hΔ.rootFresh le_rfl) T) (θ.under d d' T hΔ.root)
-        (Subst.ok_under hθ T hΔ.root) (Subst.coh_under hθ hc hΓ T hΔ.root)
-        (θ'.under d d' T hΔ'.root) (Subst.ok_under hθ' T hΔ'.root)
-        (Subst.coh_under hθ' hc' hΓ' T hΔ'.root) (hΓ.insert T) (hΓ'.insert T) (hΔ.insert T)
+        (D.insert (hΔ.rootFresh le_rfl) T) (θ.under d d' T hΔ.rf)
+        (Subst.ok_under hθ T hΔ.rf) (Subst.coh_under hθ hc hΓ T hΔ.rf)
+        (θ'.under d d' T hΔ'.rf) (Subst.ok_under hθ' T hΔ'.rf)
+        (Subst.coh_under hθ' hc' hΓ' T hΔ'.rf) (hΓ.insert T) (hΓ'.insert T) (hΔ.insert T)
         (hΔ'.insert T)
-        (Subst.corr_under hθ hcr hΓ T hΔ.root hΔ'.root (hΔ.rootFresh le_rfl)) φ
-        fun hO => (hcw hO).under hΓ T hΔ.root hΔ'.root (hΔ.rootFresh le_rfl))
+        (Subst.corr_under hθ hcr hΓ T hΔ.rf hΔ'.rf (hΔ.rootFresh le_rfl)) φ
+        fun hO => (hcw hO).under hΓ T hΔ.rf hΔ'.rf (hΔ.rootFresh le_rfl))
   | _, _, _, _, _, _, _, _, _, C, D, θ, hθ, hc, θ', hθ', hc', hΓ, hΓ', hΔ, hΔ', hcr,
       .box φ, hcw =>
       congrArg WFF.box (WFF.collapse_subst C.boxIn D.boxIn θ.box (Subst.ok_box hθ)
@@ -1126,14 +1127,14 @@ theorem WFF.collapse_subst : {k : ℕ} → {ι ι' : VarSymb → VarSymb} → {�
       .retS hB S t Φ, _ =>
       WFF.retS_congr hB S (Term.collapse_subst C D θ hθ hc θ' hθ' hc' hcr t)
         (WFF.collapse_subst (C.boxIn.insert (hΓ.boxIn.rootFresh le_rfl) _)
-          (D.boxIn.insert (hΔ.boxIn.rootFresh le_rfl) _) (θ.box.under d d' _ hΔ.boxIn.root)
-          (Subst.ok_under (Subst.ok_box hθ) _ hΔ.boxIn.root)
-          (Subst.coh_under (Subst.ok_box hθ) (Subst.coh_box hθ hc) hΓ.boxIn _ hΔ.boxIn.root)
-          (θ'.box.under d d' _ hΔ'.boxIn.root) (Subst.ok_under (Subst.ok_box hθ') _ hΔ'.boxIn.root)
-          (Subst.coh_under (Subst.ok_box hθ') (Subst.coh_box hθ' hc') hΓ'.boxIn _ hΔ'.boxIn.root)
+          (D.boxIn.insert (hΔ.boxIn.rootFresh le_rfl) _) (θ.box.under d d' _ hΔ.boxIn.rf)
+          (Subst.ok_under (Subst.ok_box hθ) _ hΔ.boxIn.rf)
+          (Subst.coh_under (Subst.ok_box hθ) (Subst.coh_box hθ hc) hΓ.boxIn _ hΔ.boxIn.rf)
+          (θ'.box.under d d' _ hΔ'.boxIn.rf) (Subst.ok_under (Subst.ok_box hθ') _ hΔ'.boxIn.rf)
+          (Subst.coh_under (Subst.ok_box hθ') (Subst.coh_box hθ' hc') hΓ'.boxIn _ hΔ'.boxIn.rf)
           (hΓ.boxIn.insert _) (hΓ'.boxIn.insert _) (hΔ.boxIn.insert _) (hΔ'.boxIn.insert _)
-          (Subst.corr_under (Subst.ok_box hθ) (Subst.corr_box hθ hcr) hΓ.boxIn _ hΔ.boxIn.root
-            hΔ'.boxIn.root (hΔ.boxIn.rootFresh le_rfl)) Φ)
+          (Subst.corr_under (Subst.ok_box hθ) (Subst.corr_box hθ hcr) hΓ.boxIn _ hΔ.boxIn.rf
+            hΔ'.boxIn.rf (hΔ.boxIn.rootFresh le_rfl)) Φ)
   | k, ι, ι', Γ, Γ', Δ, Δ', d, d', C, D, θ, hθ, hc, θ', hθ', hc', hΓ, hΓ', hΔ, hΔ', hcr,
       .retxS hB y hy S t Φ, _ => by
       have hw : (θ.at y).idxAlong [] = ι y := hy.elim fun _ hY => hc y _ hY [] (by up_free)
@@ -1144,18 +1145,18 @@ theorem WFF.collapse_subst : {k : ℕ} → {ι ι' : VarSymb → VarSymb} → {�
         exact h₁.symm.trans h₂
       have hw' : (θ'.at (y.collapse k)).idxAlong [] = (ι y).collapse k :=
         hy.elim fun _ hY => (hc' _ _ (C y _ hY) [] (by up_free)).trans hwι
-      have hr := (hΔ.diaIn (ι y)).root
+      have hr := (hΔ.diaIn (ι y)).rf
       have key : ∀ (z : VarSymb) (_hz : z = (ι y).collapse k)
           (P : ∃ Y, Δ'.ref z = some (.VTypeDia Y)) (hΔz : (Δ'.diaIn z).SlotsFrom d')
           (p : Subst.Ok ((Γ'.diaIn (y.collapse k)).insert (.bnd d) S.ty)
-            ((θ'.dia (y.collapse k) z).under d d' _ hΔz.root))
+            ((θ'.dia (y.collapse k) z).under d d' _ hΔz.rf))
           (q : Subst.Coh (VarSymb.shiftSlot ι' d d')
             ((Γ'.diaIn (y.collapse k)).insert (.bnd d) S.ty)
-            ((θ'.dia (y.collapse k) z).under d d' _ hΔz.root)),
+            ((θ'.dia (y.collapse k) z).under d d' _ hΔz.rf)),
           WFF.collapse D hΔ (WFF.subst ι θ hθ hc hΓ hΔ (.retxS hB y hy S t Φ)) =
             .retxS hB z P S (Term.subst ι' θ' hθ' hc' (Term.collapse C t))
               (WFF.subst (VarSymb.shiftSlot ι' d d')
-                ((θ'.dia (y.collapse k) z).under d d' _ hΔz.root) p q
+                ((θ'.dia (y.collapse k) z).under d d' _ hΔz.rf) p q
                 ((hΓ'.diaIn (y.collapse k)).insert _) (hΔz.insert _)
                 (WFF.collapse ((C.diaIn y).insert ((hΓ.diaIn y).rootFresh le_rfl) _)
                   ((hΓ.diaIn y).insert _) Φ)) := by
@@ -1169,20 +1170,20 @@ theorem WFF.collapse_subst : {k : ℕ} → {ι ι' : VarSymb → VarSymb} → {�
             _ p q ((hΓ.diaIn y).insert _) ((hΓ'.diaIn (y.collapse k)).insert _)
             ((hΔ.diaIn (ι y)).insert _) (hΔz.insert _)
             (Subst.corr_under (Subst.ok_dia hθ hy hw) (Subst.corr_dia hθ hcr hy hw hw')
-              (hΓ.diaIn y) _ hr hΔz.root ((hΔ.diaIn (ι y)).rootFresh le_rfl)) Φ)
+              (hΓ.diaIn y) _ hr hΔz.rf ((hΔ.diaIn (ι y)).rootFresh le_rfl)) Φ)
       exact key _ hwι _ (hΔ'.diaIn _) _ _
   | _, _, _, _, _, _, _, d, d', C, D, θ, hθ, hc, θ', hθ', hc', hΓ, hΓ', hΔ, hΔ', hcr,
       .link hV hF t Φ, _ =>
       WFF.link_congr hV hF (Term.collapse_subst C D θ hθ hc θ' hθ' hc' hcr t)
         (WFF.collapse_subst (C.boxIn.insert (hΓ.boxIn.rootFresh le_rfl) _)
-          (D.boxIn.insert (hΔ.boxIn.rootFresh le_rfl) _) (θ.box.under d d' _ hΔ.boxIn.root)
-          (Subst.ok_under (Subst.ok_box hθ) _ hΔ.boxIn.root)
-          (Subst.coh_under (Subst.ok_box hθ) (Subst.coh_box hθ hc) hΓ.boxIn _ hΔ.boxIn.root)
-          (θ'.box.under d d' _ hΔ'.boxIn.root) (Subst.ok_under (Subst.ok_box hθ') _ hΔ'.boxIn.root)
-          (Subst.coh_under (Subst.ok_box hθ') (Subst.coh_box hθ' hc') hΓ'.boxIn _ hΔ'.boxIn.root)
+          (D.boxIn.insert (hΔ.boxIn.rootFresh le_rfl) _) (θ.box.under d d' _ hΔ.boxIn.rf)
+          (Subst.ok_under (Subst.ok_box hθ) _ hΔ.boxIn.rf)
+          (Subst.coh_under (Subst.ok_box hθ) (Subst.coh_box hθ hc) hΓ.boxIn _ hΔ.boxIn.rf)
+          (θ'.box.under d d' _ hΔ'.boxIn.rf) (Subst.ok_under (Subst.ok_box hθ') _ hΔ'.boxIn.rf)
+          (Subst.coh_under (Subst.ok_box hθ') (Subst.coh_box hθ' hc') hΓ'.boxIn _ hΔ'.boxIn.rf)
           (hΓ.boxIn.insert _) (hΓ'.boxIn.insert _) (hΔ.boxIn.insert _) (hΔ'.boxIn.insert _)
-          (Subst.corr_under (Subst.ok_box hθ) (Subst.corr_box hθ hcr) hΓ.boxIn _ hΔ.boxIn.root
-            hΔ'.boxIn.root (hΔ.boxIn.rootFresh le_rfl)) Φ)
+          (Subst.corr_under (Subst.ok_box hθ) (Subst.corr_box hθ hcr) hΓ.boxIn _ hΔ.boxIn.rf
+            hΔ'.boxIn.rf (hΔ.boxIn.rootFresh le_rfl)) Φ)
   | k, ι, ι', Γ, Γ', Δ, Δ', d, d', C, D, θ, hθ, hc, θ', hθ', hc', hΓ, hΓ', hΔ, hΔ', hcr,
       .linkx hV hF y hy (D := Ds) t Φ, _ => by
       have hw : (θ.at y).idxAlong [] = ι y := hy.elim fun _ hY => hc y _ hY [] (by up_free)
@@ -1193,18 +1194,18 @@ theorem WFF.collapse_subst : {k : ℕ} → {ι ι' : VarSymb → VarSymb} → {�
         exact h₁.symm.trans h₂
       have hw' : (θ'.at (y.collapse k)).idxAlong [] = (ι y).collapse k :=
         hy.elim fun _ hY => (hc' _ _ (C y _ hY) [] (by up_free)).trans hwι
-      have hr := (hΔ.diaIn (ι y)).root
+      have hr := (hΔ.diaIn (ι y)).rf
       have key : ∀ (z : VarSymb) (_hz : z = (ι y).collapse k)
           (P : ∃ Y, Δ'.ref z = some (.VTypeDia Y)) (hΔz : (Δ'.diaIn z).SlotsFrom d')
           (p : Subst.Ok ((Γ'.diaIn (y.collapse k)).insert (.bnd d) Ds.ty)
-            ((θ'.dia (y.collapse k) z).under d d' _ hΔz.root))
+            ((θ'.dia (y.collapse k) z).under d d' _ hΔz.rf))
           (q : Subst.Coh (VarSymb.shiftSlot ι' d d')
             ((Γ'.diaIn (y.collapse k)).insert (.bnd d) Ds.ty)
-            ((θ'.dia (y.collapse k) z).under d d' _ hΔz.root)),
+            ((θ'.dia (y.collapse k) z).under d d' _ hΔz.rf)),
           WFF.collapse D hΔ (WFF.subst ι θ hθ hc hΓ hΔ (.linkx hV hF y hy t Φ)) =
             .linkx hV hF z P (Term.subst ι' θ' hθ' hc' (Term.collapse C t))
               (WFF.subst (VarSymb.shiftSlot ι' d d')
-                ((θ'.dia (y.collapse k) z).under d d' _ hΔz.root) p q
+                ((θ'.dia (y.collapse k) z).under d d' _ hΔz.rf) p q
                 ((hΓ'.diaIn (y.collapse k)).insert _) (hΔz.insert _)
                 (WFF.collapse ((C.diaIn y).insert ((hΓ.diaIn y).rootFresh le_rfl) _)
                   ((hΓ.diaIn y).insert _) Φ)) := by
@@ -1218,7 +1219,7 @@ theorem WFF.collapse_subst : {k : ℕ} → {ι ι' : VarSymb → VarSymb} → {�
             _ p q ((hΓ.diaIn y).insert _) ((hΓ'.diaIn (y.collapse k)).insert _)
             ((hΔ.diaIn (ι y)).insert _) (hΔz.insert _)
             (Subst.corr_under (Subst.ok_dia hθ hy hw) (Subst.corr_dia hθ hcr hy hw hw')
-              (hΓ.diaIn y) _ hr hΔz.root ((hΔ.diaIn (ι y)).rootFresh le_rfl)) Φ)
+              (hΓ.diaIn y) _ hr hΔz.rf ((hΔ.diaIn (ι y)).rootFresh le_rfl)) Φ)
       exact key _ hwι _ (hΔ'.diaIn _) _ _
 
 end CollapseSubst

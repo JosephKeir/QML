@@ -122,12 +122,12 @@ theorem Ctx.stage_ref_root {B : Ctx} {τ : ℕ → VarType} (ρ : ℕ → ℕ) (
     (hB : ∀ n, B.RootFresh (.free (ρ n))) {k : ℕ} :
     ∀ {j : ℕ}, k < j → (B.stage τ ρ j).ref (.root (.free (ρ k))) = some (τ k)
   | j + 1, h => by
-      change (if (VarSymb.root (.free (ρ k))) = .root (.free (ρ j)) then some (τ j)
-        else (B.stage τ ρ j) (.root (.free (ρ k)))) = _
+      change (B.stage τ ρ j).insert (.free (ρ j)) (τ j) (.root (.free (ρ k))) = _
       by_cases hkj : k = j
       · subst hkj
-        rw [if_pos rfl]
-      · rw [if_neg (fun he => hkj (hρ (Root.free.inj (VarSymb.root.inj he))))]
+        rw [Ctx.insert_apply, if_pos rfl]
+      · rw [Ctx.insert_ne_rt (v := .root (.free (ρ k)))
+          (fun he => hkj (hρ (Root.free.inj he)))]
         exact Ctx.stage_ref_root ρ hρ hB (by omega)
 
 omit [ModalSys] in

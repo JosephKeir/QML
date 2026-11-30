@@ -180,7 +180,7 @@ theorem sim_dia_of_agree {Γ₀ : Ctx} {θ₁ θ₂ : Subst σ Δ}
     address declared there, and no witness, has the slot's root. -/
 theorem coh_under_occ
     {ι : VarSymb → VarSymb} {Γ : Ctx} {θ : Subst σ Δ} (hθ : Ok Γ θ)
-    (hc : Coh ι Γ θ) {d d' : ℕ} (T : VarType) (h : Δ (.root (.bnd d')) = none)
+    (hc : Coh ι Γ θ) {d d' : ℕ} (T : VarType) (h : Δ.RootFresh (.bnd d'))
     (hrt : ∀ v U, Γ v = some U → v ≠ .root (.bnd d) → v.rt ≠ .bnd d)
     (hwrt : ∀ y X, Γ.wit y = some X → y.rt ≠ .bnd d) :
     Coh (VarSymb.shiftSlot ι d d') (Γ.insert (.bnd d) T) (θ.under d d' T h) := by
@@ -203,13 +203,13 @@ theorem coh_under_occ
       exact openedToT_of_mono (Ctx.le_insert h T) hc.toCohL hy' hyd' (at_under_ne θ T h hrt') hz)
   rotate_left
   · intro hO y X hy p hp _
-    change Γ.wit y = some X at hy
+    replace hy := Ctx.insert_wit_some hy
     change ((θ.wit y).mono (Ctx.le_insert h T)).idxAlong p =
       if (y.ext p).rt = .bnd d then _ else ι (y.ext p)
     rw [WitE.idxAlong_mono, VarSymb.ext_rt, if_neg (hwrt y X hy)]
     exact hc.wit hO y X hy p (by rw [← WitE.lands_mono (Ctx.le_insert h T)]; exact hp) (by up_free)
   · intro hO y X z hy hyd hz
-    change Γ.wit y = some X at hy
+    replace hy := Ctx.insert_wit_some hy
     have hne : VarSymb.step y .dia ≠ .root (.bnd d) := fun he => by cases he
     replace hyd := Ctx.insert_ne_some hyd hne
     change ((θ.wit y).mono (Ctx.le_insert h T)).idxAlong [] = z at hz
@@ -220,14 +220,14 @@ theorem coh_under_occ
       ← WitE.optBody_mono, ← hc.opened hO y X z hy hyd hz]
     simp only [SubE.mono_mono]
   · intro hO y X z hy hyd hz hwt
-    change Γ.wit y = some X at hy
+    replace hy := Ctx.insert_wit_some hy
     have hne : VarSymb.step y .dia ≠ .root (.bnd d) := fun he => by cases he
     replace hyd := Ctx.insert_ne_some hyd hne
     change ((θ.wit y).mono (Ctx.le_insert h T)).idxAlong [] = z at hz
     rw [WitE.idxAlong_mono] at hz
     obtain ⟨Z, hZ, hZd⟩ := hc.openedTo hO y X z hy hyd hz (by
       rw [← WitE.isWit_mono (Ctx.le_insert h T)]; exact hwt)
-    exact ⟨Z, hZ, (Ctx.le_insert h T).ty _ _ hZd⟩
+    exact ⟨Z, (Ctx.le_insert h T).wit _ _ hZ, (Ctx.le_insert h T).ty _ _ hZd⟩
   intro v U hlp hv p _
   by_cases hvr : v = .root (.bnd d)
   · subst hvr
@@ -300,12 +300,14 @@ theorem SlotOnly.ne_rt (h : SlotOnly Γ₀) :
   fun v U hv hne he => by rw [h.2.1 v he hne] at hv; cases hv
 
 theorem SlotOnly.le (h : SlotOnly Γ₀) : Γ₀.Le (Γ₀.insert (.bnd 0) .Var) := by
-  refine ⟨fun v T hv => ?_, fun _ _ h => h, fun _ => Ctx.HomeRel.refl _⟩
-  rw [Ctx.insert_apply]
-  split_ifs with hvr hb
-  · subst hvr; rw [h.1] at hv; exact hv
-  · rw [h.2.1 v (VarSymb.atBelow_rt hb) hvr] at hv; cases hv
-  · exact hv
+  refine ⟨fun v T hv => ?_, fun y X hy => ?_, fun _ => Ctx.HomeRel.refl _⟩
+  · rw [Ctx.insert_apply]
+    split_ifs with hvr hb
+    · subst hvr; rw [h.1] at hv; exact hv
+    · rw [h.2.1 v hb hvr] at hv; cases hv
+    · exact hv
+  · rw [Ctx.insert_wit, if_neg (h.wit_rt y X hy)]
+    exact hy
 
 omit [ModalSys] in
 /-- A witness's view keeps the slot alone: the content's root is the witness's. -/
@@ -337,15 +339,16 @@ omit [ModalSys] in
 /-- A quantifier's slot keeps the base slot alone. -/
 theorem SlotOnly.insert (h : SlotOnly Γ₀) {d : ℕ} (hd : d ≠ 0) (T : VarType) :
     SlotOnly (Γ₀.insert (.bnd d) T) := by
-  refine ⟨?_, fun v hv hne => ?_, h.2.2⟩
-  · change (if VarSymb.root (.bnd 0) = .root (.bnd d) then some T else _) = _
-    rw [if_neg (fun he => hd (by cases he; rfl))]
+  refine ⟨?_, fun v hv hne => ?_, fun y hy => ?_⟩
+  · rw [Ctx.insert_ne_rt (v := .root (.bnd 0)) (fun he => hd (by cases he; rfl))]
     exact h.1
   · show (Γ₀.insert (.bnd d) T) v = none
     rw [Ctx.insert_apply, if_neg (fun he => by subst he; cases hv; exact hd rfl)]
     split_ifs
     · rfl
     · exact h.2.1 v hv hne
+  · rw [Ctx.insert_wit, if_neg (by rw [hy]; exact fun he => hd (by cases he; rfl))]
+    exact h.2.2 y hy
 
 end Slot
 
@@ -357,7 +360,7 @@ variable {Γ₀ Γ : Ctx} [Γ.NoSlots] {d : ℕ} {ι : VarSymb → VarSymb}
 
 /-- `θ` with the slot made the hole: the slot to itself, everything else as `θ` weakened. -/
 abbrev holeS (θ : Subst σ Γ) : Subst σ (Γ.insert (.bnd 0) .Var) :=
-  θ.under 0 0 .Var (Ctx.NoSlots.slots (Γ := Γ)).root
+  θ.under 0 0 .Var (Ctx.NoSlots.slots (Γ := Γ)).rf
 
 theorem holeS_ok {θ : Subst σ Γ} (hθ : Subst.Ok Γ₀ θ) (hS : SlotOnly Γ₀) :
     Subst.Ok Γ₀ (holeS θ) :=
@@ -390,7 +393,7 @@ theorem instantiate_hole
   refine Subst.sim_of ?_ fun hO y X hy => ?_
   swap
   · refine Eq.mpr (congrArg (WitE.Sim X _) (WitE.comp_mono (Subst.idRen Γ) Subst.ok_idRen
-      Subst.coh_idRen hO (Ctx.le_insert hrΓ.root .Var) (Ctx.Le.refl Γ)
+      Subst.coh_idRen hO (Ctx.le_insert hrΓ.rf .Var) (Ctx.Le.refl Γ)
       (Subst.single (.bnd 0) (.tm t)) (Subst.ok_single (Ctx.Le.refl Γ) rfl)
       (Subst.coh_single hrΓ (Ctx.Le.refl Γ) rfl)
       (fun w _ hw' => by
@@ -406,8 +409,8 @@ theorem instantiate_hole
     rw [show holeS θ₁ (.root (.bnd 0)) = .ren (.root (.bnd 0)) from by slot_rfl, SubE.comp_ren,
       Subst.at_single_root, h₀]
     exact .refl _
-  · rw [show holeS θ₁ v = (θ₁ v).mono (Ctx.le_insert hrΓ.root .Var) from if_neg hvr,
-      SubE.comp_mono (Subst.idRen Γ) Subst.ok_idRen Subst.coh_idRen (Ctx.le_insert hrΓ.root .Var)
+  · rw [show holeS θ₁ v = (θ₁ v).mono (Ctx.le_insert hrΓ.rf .Var) from if_neg hvr,
+      SubE.comp_mono (Subst.idRen Γ) Subst.ok_idRen Subst.coh_idRen (Ctx.le_insert hrΓ.rf .Var)
         (Ctx.Le.refl Γ) _ _ _
         (fun w _ hw' => by
           rw [Subst.single_at_ne (Ctx.ref_rt_ne hrΓ hw'), Subst.at_idRen]
@@ -467,11 +470,11 @@ theorem ident_aux : ∀ (w : ℕ) {Γ : Ctx} [Γ.Presented] (φ : WFF σ Γ 0) {
           simp only [WFF.weight] at hw
           have hu : Γ.RootFresh (.free (Ctx.Presented.bound Γ)) :=
             Ctx.Presented.fresh_bound _ le_rfl
-          have hm : WFF.all T (WFF.mono ((Ctx.le_insert hu.root T).insert (.bnd 0) T) ψ) ∈
-              Δ.map (WFF.weaken hu.root T) := List.mem_map_of_mem hΔ
+          have hm : WFF.all T (WFF.mono ((Ctx.le_insert hu.rf T).insert (.bnd 0) T) ψ) ∈
+              Δ.map (WFF.weaken hu.rf T) := List.mem_map_of_mem hΔ
           obtain ⟨n, e⟩ := ident_aux w (WFF.openFree _ hu Ctx.NoSlots.slots ψ)
-            (Δ := WFF.openFree _ hu Ctx.NoSlots.slots ψ :: Δ.map (WFF.weaken hu.root T))
-            (Θ := WFF.openFree _ hu Ctx.NoSlots.slots ψ :: Θ.map (WFF.weaken hu.root T))
+            (Δ := WFF.openFree _ hu Ctx.NoSlots.slots ψ :: Δ.map (WFF.weaken hu.rf T))
+            (Θ := WFF.openFree _ hu Ctx.NoSlots.slots ψ :: Θ.map (WFF.weaken hu.rf T))
             (by unfold WFF.openFree; rw [WFF.weight_subst]; omega)
             List.mem_cons_self List.mem_cons_self
           rw [← WFF.instantiate_eta_openFree _ hu Ctx.NoSlots.slots Ctx.NoSlots.slots ψ] at e
@@ -483,11 +486,11 @@ theorem ident_aux : ∀ (w : ℕ) {Γ : Ctx} [Γ.Presented] (φ : WFF σ Γ 0) {
           simp only [WFF.weight] at hw
           have hu : Γ.RootFresh (.free (Ctx.Presented.bound Γ)) :=
             Ctx.Presented.fresh_bound _ le_rfl
-          have hm : WFF.ex T (WFF.mono ((Ctx.le_insert hu.root T).insert (.bnd 0) T) ψ) ∈
-              Θ.map (WFF.weaken hu.root T) := List.mem_map_of_mem hΘ
+          have hm : WFF.ex T (WFF.mono ((Ctx.le_insert hu.rf T).insert (.bnd 0) T) ψ) ∈
+              Θ.map (WFF.weaken hu.rf T) := List.mem_map_of_mem hΘ
           obtain ⟨n, e⟩ := ident_aux w (WFF.openFree _ hu Ctx.NoSlots.slots ψ)
-            (Δ := WFF.openFree _ hu Ctx.NoSlots.slots ψ :: Δ.map (WFF.weaken hu.root T))
-            (Θ := WFF.openFree _ hu Ctx.NoSlots.slots ψ :: Θ.map (WFF.weaken hu.root T))
+            (Δ := WFF.openFree _ hu Ctx.NoSlots.slots ψ :: Δ.map (WFF.weaken hu.rf T))
+            (Θ := WFF.openFree _ hu Ctx.NoSlots.slots ψ :: Θ.map (WFF.weaken hu.rf T))
             (by unfold WFF.openFree; rw [WFF.weight_subst]; omega)
             List.mem_cons_self List.mem_cons_self
           rw [← WFF.instantiate_eta_openFree _ hu Ctx.NoSlots.slots Ctx.NoSlots.slots ψ] at e
@@ -627,32 +630,32 @@ theorem replaceGen {Γ₀ : Ctx} {d : ℕ} (φ : WFF σ Γ₀ d) :
       have hΓ : Γ.SlotsFrom 0 := Ctx.NoSlots.slots
       have hu : Γ.RootFresh (.free (Ctx.Presented.bound Γ)) := Ctx.Presented.fresh_bound _ le_rfl
       have hd0 : (VarSymb.root (.bnd 0)) ≠ .root (.bnd d) := fun he => hd (by cases he; rfl)
-      obtain ⟨n, e⟩ := ih (θ₁.toFree d _ T hu.root) (θ₂.toFree d _ T hu.root)
-        (Subst.ok_toFree hθ₁ T hu.root) (Subst.ok_toFree hθ₂ T hu.root)
-        (Subst.coh_toFree hθ₁ hc₁ hΓ₀ T hu.root) (Subst.coh_toFree hθ₂ hc₂ hΓ₀ T hu.root)
+      obtain ⟨n, e⟩ := ih (θ₁.toFree d _ T hu.rf) (θ₂.toFree d _ T hu.rf)
+        (Subst.ok_toFree hθ₁ T hu.rf) (Subst.ok_toFree hθ₂ T hu.rf)
+        (Subst.coh_toFree hθ₁ hc₁ hΓ₀ T hu.rf) (Subst.coh_toFree hθ₂ hc₂ hΓ₀ T hu.rf)
         (hΓ₀.insert T) (hS.insert hd T)
-        (t := Term.mono (Ctx.le_insert hu.root T) t) (s := Term.mono (Ctx.le_insert hu.root T) s)
-        (by rw [show θ₁.toFree d _ T hu.root (.root (.bnd 0)) =
-          (θ₁ (.root (.bnd 0))).mono (Ctx.le_insert hu.root T) from if_neg hd0, h₁]; rfl)
-        (by rw [show θ₂.toFree d _ T hu.root (.root (.bnd 0)) =
-          (θ₂ (.root (.bnd 0))).mono (Ctx.le_insert hu.root T) from if_neg hd0, h₂]; rfl)
+        (t := Term.mono (Ctx.le_insert hu.rf T) t) (s := Term.mono (Ctx.le_insert hu.rf T) s)
+        (by rw [show θ₁.toFree d _ T hu.rf (.root (.bnd 0)) =
+          (θ₁ (.root (.bnd 0))).mono (Ctx.le_insert hu.rf T) from if_neg hd0, h₁]; rfl)
+        (by rw [show θ₂.toFree d _ T hu.rf (.root (.bnd 0)) =
+          (θ₂ (.root (.bnd 0))).mono (Ctx.le_insert hu.rf T) from if_neg hd0, h₂]; rfl)
         (fun v hv => by
           by_cases hvd : v = .root (.bnd d)
-          · rw [show θ₁.toFree d _ T hu.root v = _ from if_pos hvd,
-              show θ₂.toFree d _ T hu.root v = _ from if_pos hvd]
-          · rw [show θ₁.toFree d _ T hu.root v = (θ₁ v).mono (Ctx.le_insert hu.root T)
-              from if_neg hvd, show θ₂.toFree d _ T hu.root v = (θ₂ v).mono
-                (Ctx.le_insert hu.root T) from if_neg hvd, hag v hv])
+          · rw [show θ₁.toFree d _ T hu.rf v = _ from if_pos hvd,
+              show θ₂.toFree d _ T hu.rf v = _ from if_pos hvd]
+          · rw [show θ₁.toFree d _ T hu.rf v = (θ₁ v).mono (Ctx.le_insert hu.rf T)
+              from if_neg hvd, show θ₂.toFree d _ T hu.rf v = (θ₂ v).mono
+                (Ctx.le_insert hu.rf T) from if_neg hvd, hag v hv])
         (fun y => by
-          change (θ₁.wit y).mono (Ctx.le_insert hu.root T) =
-            (θ₂.wit y).mono (Ctx.le_insert hu.root T)
+          change (θ₁.wit y).mono (Ctx.le_insert hu.rf T) =
+            (θ₂.wit y).mono (Ctx.le_insert hu.rf T)
           rw [hagw y])
-        (Δ := WFF.subst (VarSymb.slotToFree ι d _) (θ₁.toFree d _ T hu.root)
-          (Subst.ok_toFree hθ₁ T hu.root) (Subst.coh_toFree hθ₁ hc₁ hΓ₀ T hu.root)
-          (hΓ₀.insert T) (hΓ.insertFree _ T) ψ :: Δ.map (WFF.weaken hu.root T))
-        (Θ := WFF.subst (VarSymb.slotToFree ι d _) (θ₂.toFree d _ T hu.root)
-          (Subst.ok_toFree hθ₂ T hu.root) (Subst.coh_toFree hθ₂ hc₂ hΓ₀ T hu.root)
-          (hΓ₀.insert T) (hΓ.insertFree _ T) ψ :: Θ.map (WFF.weaken hu.root T))
+        (Δ := WFF.subst (VarSymb.slotToFree ι d _) (θ₁.toFree d _ T hu.rf)
+          (Subst.ok_toFree hθ₁ T hu.rf) (Subst.coh_toFree hθ₁ hc₁ hΓ₀ T hu.rf)
+          (hΓ₀.insert T) (hΓ.insertFree _ T) ψ :: Δ.map (WFF.weaken hu.rf T))
+        (Θ := WFF.subst (VarSymb.slotToFree ι d _) (θ₂.toFree d _ T hu.rf)
+          (Subst.ok_toFree hθ₂ T hu.rf) (Subst.coh_toFree hθ₂ hc₂ hΓ₀ T hu.rf)
+          (hΓ₀.insert T) (hΓ.insertFree _ T) ψ :: Θ.map (WFF.weaken hu.rf T))
         (List.mem_cons_of_mem _ (List.mem_map_of_mem hts))
         (List.mem_cons_of_mem _ (List.mem_map_of_mem hst)) List.mem_cons_self List.mem_cons_self
       rw [← WFF.instantiate_toFree θ₁ hθ₁ hc₁ hΓ₀ hΓ _ hu T Ctx.NoSlots.slots ψ] at e
@@ -668,32 +671,32 @@ theorem replaceGen {Γ₀ : Ctx} {d : ℕ} (φ : WFF σ Γ₀ d) :
       have hΓ : Γ.SlotsFrom 0 := Ctx.NoSlots.slots
       have hu : Γ.RootFresh (.free (Ctx.Presented.bound Γ)) := Ctx.Presented.fresh_bound _ le_rfl
       have hd0 : (VarSymb.root (.bnd 0)) ≠ .root (.bnd d) := fun he => hd (by cases he; rfl)
-      obtain ⟨n, e⟩ := ih (θ₁.toFree d _ T hu.root) (θ₂.toFree d _ T hu.root)
-        (Subst.ok_toFree hθ₁ T hu.root) (Subst.ok_toFree hθ₂ T hu.root)
-        (Subst.coh_toFree hθ₁ hc₁ hΓ₀ T hu.root) (Subst.coh_toFree hθ₂ hc₂ hΓ₀ T hu.root)
+      obtain ⟨n, e⟩ := ih (θ₁.toFree d _ T hu.rf) (θ₂.toFree d _ T hu.rf)
+        (Subst.ok_toFree hθ₁ T hu.rf) (Subst.ok_toFree hθ₂ T hu.rf)
+        (Subst.coh_toFree hθ₁ hc₁ hΓ₀ T hu.rf) (Subst.coh_toFree hθ₂ hc₂ hΓ₀ T hu.rf)
         (hΓ₀.insert T) (hS.insert hd T)
-        (t := Term.mono (Ctx.le_insert hu.root T) t) (s := Term.mono (Ctx.le_insert hu.root T) s)
-        (by rw [show θ₁.toFree d _ T hu.root (.root (.bnd 0)) =
-          (θ₁ (.root (.bnd 0))).mono (Ctx.le_insert hu.root T) from if_neg hd0, h₁]; rfl)
-        (by rw [show θ₂.toFree d _ T hu.root (.root (.bnd 0)) =
-          (θ₂ (.root (.bnd 0))).mono (Ctx.le_insert hu.root T) from if_neg hd0, h₂]; rfl)
+        (t := Term.mono (Ctx.le_insert hu.rf T) t) (s := Term.mono (Ctx.le_insert hu.rf T) s)
+        (by rw [show θ₁.toFree d _ T hu.rf (.root (.bnd 0)) =
+          (θ₁ (.root (.bnd 0))).mono (Ctx.le_insert hu.rf T) from if_neg hd0, h₁]; rfl)
+        (by rw [show θ₂.toFree d _ T hu.rf (.root (.bnd 0)) =
+          (θ₂ (.root (.bnd 0))).mono (Ctx.le_insert hu.rf T) from if_neg hd0, h₂]; rfl)
         (fun v hv => by
           by_cases hvd : v = .root (.bnd d)
-          · rw [show θ₁.toFree d _ T hu.root v = _ from if_pos hvd,
-              show θ₂.toFree d _ T hu.root v = _ from if_pos hvd]
-          · rw [show θ₁.toFree d _ T hu.root v = (θ₁ v).mono (Ctx.le_insert hu.root T)
-              from if_neg hvd, show θ₂.toFree d _ T hu.root v = (θ₂ v).mono
-                (Ctx.le_insert hu.root T) from if_neg hvd, hag v hv])
+          · rw [show θ₁.toFree d _ T hu.rf v = _ from if_pos hvd,
+              show θ₂.toFree d _ T hu.rf v = _ from if_pos hvd]
+          · rw [show θ₁.toFree d _ T hu.rf v = (θ₁ v).mono (Ctx.le_insert hu.rf T)
+              from if_neg hvd, show θ₂.toFree d _ T hu.rf v = (θ₂ v).mono
+                (Ctx.le_insert hu.rf T) from if_neg hvd, hag v hv])
         (fun y => by
-          change (θ₁.wit y).mono (Ctx.le_insert hu.root T) =
-            (θ₂.wit y).mono (Ctx.le_insert hu.root T)
+          change (θ₁.wit y).mono (Ctx.le_insert hu.rf T) =
+            (θ₂.wit y).mono (Ctx.le_insert hu.rf T)
           rw [hagw y])
-        (Δ := WFF.subst (VarSymb.slotToFree ι d _) (θ₁.toFree d _ T hu.root)
-          (Subst.ok_toFree hθ₁ T hu.root) (Subst.coh_toFree hθ₁ hc₁ hΓ₀ T hu.root)
-          (hΓ₀.insert T) (hΓ.insertFree _ T) ψ :: Δ.map (WFF.weaken hu.root T))
-        (Θ := WFF.subst (VarSymb.slotToFree ι d _) (θ₂.toFree d _ T hu.root)
-          (Subst.ok_toFree hθ₂ T hu.root) (Subst.coh_toFree hθ₂ hc₂ hΓ₀ T hu.root)
-          (hΓ₀.insert T) (hΓ.insertFree _ T) ψ :: Θ.map (WFF.weaken hu.root T))
+        (Δ := WFF.subst (VarSymb.slotToFree ι d _) (θ₁.toFree d _ T hu.rf)
+          (Subst.ok_toFree hθ₁ T hu.rf) (Subst.coh_toFree hθ₁ hc₁ hΓ₀ T hu.rf)
+          (hΓ₀.insert T) (hΓ.insertFree _ T) ψ :: Δ.map (WFF.weaken hu.rf T))
+        (Θ := WFF.subst (VarSymb.slotToFree ι d _) (θ₂.toFree d _ T hu.rf)
+          (Subst.ok_toFree hθ₂ T hu.rf) (Subst.coh_toFree hθ₂ hc₂ hΓ₀ T hu.rf)
+          (hΓ₀.insert T) (hΓ.insertFree _ T) ψ :: Θ.map (WFF.weaken hu.rf T))
         (List.mem_cons_of_mem _ (List.mem_map_of_mem hts))
         (List.mem_cons_of_mem _ (List.mem_map_of_mem hst)) List.mem_cons_self List.mem_cons_self
       rw [← WFF.instantiate_toFree θ₂ hθ₂ hc₂ hΓ₀ hΓ _ hu T Ctx.NoSlots.slots ψ] at e
@@ -816,8 +819,8 @@ theorem replace {Γ : Ctx} [Γ.Presented] (φ : WFF σ (Γ.insert (.bnd 0) .Var)
   have hr : Γ.RootFresh (.bnd 0) := (Ctx.NoSlots.slots (Γ := Γ)).rootFresh le_rfl
   have hS : SlotOnly (Γ.insert (.bnd 0) .Var) :=
     ⟨Ctx.ref_insert_root _ _ _, fun v hv hne => by
-      rw [Ctx.insert_ne_of_fresh hne hr.root]
-      exact hr.ty v hv, hr.wit⟩
+      rw [Ctx.insert_ne_of_fresh hne hr.rf]
+      exact hr.ty v hv, fun y hy => by rw [Ctx.insert_wit, if_pos hy]⟩
   exact replaceGen φ (Subst.single (.bnd 0) (.tm t)) (Subst.single (.bnd 0) (.tm s))
     (Subst.ok_single (Ctx.Le.refl Γ) rfl) (Subst.ok_single (Ctx.Le.refl Γ) rfl)
     (Subst.coh_single hr (Ctx.Le.refl Γ) rfl)

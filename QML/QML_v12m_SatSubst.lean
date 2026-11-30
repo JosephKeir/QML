@@ -224,18 +224,20 @@ theorem substEnv_optVal {ι : VarSymb → VarSymb} {Γ Δ : Ctx} {w : M.frame.W}
 
 theorem substEnv_under {Γ Δ : Ctx} {w : M.frame.W} (θ : Subst σ Δ) (hθ : Subst.Ok Γ θ)
     (hnp : Γ.NoProjLast) (env : M.Env Δ w) {d d' : ℕ} (T : VarType)
-    (h : Δ (.root (.bnd d')) = none) (o : M.frame.Dom T w) :
+    (h : Δ.RootFresh (.bnd d')) (o : M.frame.Dom T w) :
     substEnv (θ.under d d' T h) (Subst.ok_under hθ T h) (hnp.insert (.bnd d) T)
         (env.extend (.bnd d') o) =
       (substEnv θ hθ hnp env).extend (.bnd d) o := by
   refine Env.ext_val (fun v U hv => ?_) (fun y X hy hn => ?_) (fun _ => rfl)
   swap
-  · have hn' : Γ (.step y .dia) ≠ some X := by
-      rwa [Ctx.insert_ne (fun he => by cases he)] at hn
+  · have hrt : y.rt ≠ .bnd d := Ctx.insert_wit_rt hy
+    have hn' : Γ (.step y .dia) ≠ some X := by
+      rwa [Ctx.insert_ne_rt (v := .step y .dia) (Γ := Γ) hrt] at hn
     rw [substEnv_wit_substWit _ _ _ _ hy hn]
-    change _ = (substEnv θ hθ hnp env).wit y X hy
-    rw [substEnv_wit_substWit θ hθ hnp env hy hn']
-    exact substWit_mono (Env.agree_extend env h o) (fun _ _ _ => rfl) (fun _ => rfl) _ _
+    change _ = (substEnv θ hθ hnp env).wit y X (Ctx.insert_wit_some hy)
+    rw [substEnv_wit_substWit θ hθ hnp env (Ctx.insert_wit_some hy) hn']
+    exact substWit_mono (Env.agree_extend env h o) (fun _ _ _ => rfl)
+      (fun y => Ctx.insert_wit_of_fresh h y) _ _
   by_cases hvr : v = .root (.bnd d)
   · subst hvr
     have hTU : T = U := by simpa [Ctx.insert] using hv
@@ -429,21 +431,21 @@ theorem sat_substG : ∀ {ι : VarSymb → VarSymb} {Γ Δ : Ctx} {d d' : ℕ} (
   | _, _, _, d, d', θ, hθ, hc, hΓ, hΔ, sΓ, sΔ, _, hnp, _, env, .all T φ, hop, hTF, hg, hnpH, hnpΔ =>
       forall_congr' fun o =>
         (sat_substG (_sΓ := ⟨fun hU => (sΓ.slots hU).insert _ T⟩)
-          (_sΔ := ⟨fun hU => (sΔ.slots hU).insert _ T⟩) (θ.under d d' T hΔ.root)
-          (Subst.ok_under hθ T hΔ.root) (Subst.coh_under hθ hc hΓ T hΔ.root) (hΓ.insert T)
+          (_sΔ := ⟨fun hU => (sΔ.slots hU).insert _ T⟩) (θ.under d d' T hΔ.rf)
+          (Subst.ok_under hθ T hΔ.rf) (Subst.coh_under hθ hc hΓ T hΔ.rf) (hΓ.insert T)
           (hΔ.insert T) (hnp.insert (.bnd d) T) (env.extend (.bnd d') o) φ
-          (fun hT hO => (hop hT hO).extend hΔ.root o) hTF hg hnpH
+          (fun hT hO => (hop hT hO).extend hΔ.rf o) hTF hg hnpH
           (fun hU => ⟨(hnpΔ hU).1.insert (.bnd d') T, (hnpΔ hU).2⟩)).trans
-        (iff_of_eq (congrArg (fun e => M.sat e φ) (substEnv_under θ hθ hnp env T hΔ.root o)))
+        (iff_of_eq (congrArg (fun e => M.sat e φ) (substEnv_under θ hθ hnp env T hΔ.rf o)))
   | _, _, _, d, d', θ, hθ, hc, hΓ, hΔ, sΓ, sΔ, _, hnp, _, env, .ex T φ, hop, hTF, hg, hnpH, hnpΔ =>
       exists_congr fun o =>
         (sat_substG (_sΓ := ⟨fun hU => (sΓ.slots hU).insert _ T⟩)
-          (_sΔ := ⟨fun hU => (sΔ.slots hU).insert _ T⟩) (θ.under d d' T hΔ.root)
-          (Subst.ok_under hθ T hΔ.root) (Subst.coh_under hθ hc hΓ T hΔ.root) (hΓ.insert T)
+          (_sΔ := ⟨fun hU => (sΔ.slots hU).insert _ T⟩) (θ.under d d' T hΔ.rf)
+          (Subst.ok_under hθ T hΔ.rf) (Subst.coh_under hθ hc hΓ T hΔ.rf) (hΓ.insert T)
           (hΔ.insert T) (hnp.insert (.bnd d) T) (env.extend (.bnd d') o) φ
-          (fun hT hO => (hop hT hO).extend hΔ.root o) hTF hg hnpH
+          (fun hT hO => (hop hT hO).extend hΔ.rf o) hTF hg hnpH
           (fun hU => ⟨(hnpΔ hU).1.insert (.bnd d') T, (hnpΔ hU).2⟩)).trans
-        (iff_of_eq (congrArg (fun e => M.sat e φ) (substEnv_under θ hθ hnp env T hΔ.root o)))
+        (iff_of_eq (congrArg (fun e => M.sat e φ) (substEnv_under θ hθ hnp env T hΔ.rf o)))
   | _, Γ, _, _, _, θ, hθ, hc, hΓ, hΔ, sΓ, sΔ, fΔ, hnp, _, env, .box φ, _, hTF, hg, hnpH, hnpΔ =>
       forall_congr' fun w' => forall_congr' fun c =>
         (sat_substG (_sΓ := ⟨fun hU => Ctx.HomeSlots.boxIn hΓ (sΓ.slots hU)⟩)
@@ -636,20 +638,20 @@ theorem sat_substG : ∀ {ι : VarSymb → VarSymb} {Γ Δ : Ctx} {d d' : ℕ} (
               (_hnpH := fun hU => Ctx.HomesNPL.boxIn hnp (hnpH hU))
               (_hnpΔ := fun hU => ⟨(Ctx.noProjLast_boxIn _).insert (.bnd d') _,
                 Ctx.HomesNPL.boxIn (hnpΔ hU).1 (hnpΔ hU).2⟩)
-              (θ.box.under d d' _ hΔ.boxIn.root)
-              (Subst.ok_under (Subst.ok_box hθ) _ hΔ.boxIn.root)
-              (Subst.coh_under (Subst.ok_box hθ) (Subst.coh_box hθ hc) hΓ.boxIn _ hΔ.boxIn.root)
+              (θ.box.under d d' _ hΔ.boxIn.rf)
+              (Subst.ok_under (Subst.ok_box hθ) _ hΔ.boxIn.rf)
+              (Subst.coh_under (Subst.ok_box hθ) (Subst.coh_box hθ hc) hΓ.boxIn _ hΔ.boxIn.rf)
               (hΓ.boxIn.insert _) (hΔ.boxIn.insert _) ((Ctx.noProjLast_boxIn Γ).insert (.bnd d) _)
               ((env.boxPush a c).extend (.bnd d') e) Φ).trans
             (iff_of_eq (congrArg (fun en => M.sat en Φ)
               ((substEnv_under θ.box (Subst.ok_box hθ) (Ctx.noProjLast_boxIn Γ) (env.boxPush a c)
-                  _ hΔ.boxIn.root e).trans
+                  _ hΔ.boxIn.rf e).trans
                 (congrArg (fun en => Env.extend en (.bnd d) e) (substEnv_box θ hθ hnp env a))))))
           (by rw [interp_subst θ hθ hc hnp env t])
   | ι, Γ, _, d, d', θ, hθ, hc, hΓ, hΔ, sΓ, sΔ, _, hnp, _, env, .retxS hB y hy S t Φ, _, hTF,
       hg, hnpH, hnpΔ => by
       have hw : (θ.at y).idxAlong [] = ι y := hy.elim fun _ hY => hc y _ hY [] (by up_free)
-      have hr₀ := (hΔ.diaIn (ι y)).root
+      have hr₀ := (hΔ.diaIn (ι y)).rf
       constructor
       · rintro ⟨Y, hr₁, a, c, e, hsat, hr⟩
         obtain ⟨X, hrX⟩ := hy
@@ -711,19 +713,19 @@ theorem sat_substG : ∀ {ι : VarSymb → VarSymb} {Γ Δ : Ctx} {d d' : ℕ} (
             (_hnpH := fun hU => Ctx.HomesNPL.boxIn hnp (hnpH hU))
               (_hnpΔ := fun hU => ⟨(Ctx.noProjLast_boxIn _).insert (.bnd d') _,
                 Ctx.HomesNPL.boxIn (hnpΔ hU).1 (hnpΔ hU).2⟩)
-            (θ.box.under d d' _ hΔ.boxIn.root)
-            (Subst.ok_under (Subst.ok_box hθ) _ hΔ.boxIn.root)
-            (Subst.coh_under (Subst.ok_box hθ) (Subst.coh_box hθ hc) hΓ.boxIn _ hΔ.boxIn.root)
+            (θ.box.under d d' _ hΔ.boxIn.rf)
+            (Subst.ok_under (Subst.ok_box hθ) _ hΔ.boxIn.rf)
+            (Subst.coh_under (Subst.ok_box hθ) (Subst.coh_box hθ hc) hΓ.boxIn _ hΔ.boxIn.rf)
             (hΓ.boxIn.insert _) (hΔ.boxIn.insert _) ((Ctx.noProjLast_boxIn Γ).insert (.bnd d) _)
             ((env.boxPush a c).extend (.bnd d') _) Φ).trans
           (iff_of_eq (congrArg (fun en => M.sat en Φ)
             ((substEnv_under θ.box (Subst.ok_box hθ) (Ctx.noProjLast_boxIn Γ) (env.boxPush a c)
-                _ hΔ.boxIn.root _).trans
+                _ hΔ.boxIn.rf _).trans
               (congrArg (fun en => Env.extend en (.bnd d) _) (substEnv_box θ hθ hnp env a)))))
   | ι, Γ, _, d, d', θ, hθ, hc, hΓ, hΔ, sΓ, sΔ, _, hnp, _, env, .linkx hV hF y hy t Φ, _, hTF,
       hg, hnpH, hnpΔ => by
       have hw : (θ.at y).idxAlong [] = ι y := hy.elim fun _ hY => hc y _ hY [] (by up_free)
-      have hr₀ := (hΔ.diaIn (ι y)).root
+      have hr₀ := (hΔ.diaIn (ι y)).rf
       constructor
       · rintro ⟨Y, hr₁, a, c, hsat⟩
         obtain ⟨X, hrX⟩ := hy

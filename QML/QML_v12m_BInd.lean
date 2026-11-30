@@ -155,8 +155,8 @@ theorem indInvariant_inv : ∀ {Γ : Ctx} [Γ.NoSlots], Γ.Tame → Γ.NoProjLas
     hat₀.resolve_left (by rw [ModalSys.NoOpt.noOpt]; decide)
   have hθ := repSubst_ok env hfin
   have hc := repSubst_coh env hfin hd hat
-  have h0 : ((B.w s).ctx (repSup env hfin)) (.root (.bnd 0)) = none :=
-    (Ctx.NoSlots.slots (Γ := (B.w s).ctx (repSup env hfin))).root
+  have h0 : ((B.w s).ctx (repSup env hfin)).RootFresh (.bnd 0) :=
+    (Ctx.NoSlots.slots (Γ := (B.w s).ctx (repSup env hfin))).rf
   let φ' : WFF σ (((B.w s).ctx (repSup env hfin)).insert (.bnd 0) A) 1 :=
     WFF.subst (VarSymb.shiftSlot (repIdx env hfin) 0 0)
       ((repSubst env hfin).under 0 0 A h0) (Subst.ok_under hθ A h0)

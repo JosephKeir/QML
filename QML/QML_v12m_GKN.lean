@@ -98,10 +98,10 @@ def ExistKind.hyp {Γ : Ctx} : {T : VarType} → ExistKind σ Γ T → (c : ℕ)
         ⟨A, Ctx.witT_of hT hO (Ctx.ref_insert_root Γ (.free c) (.VTypeDia A))⟩
         (eqH hO A (Term.eta (.step (.root (.free c)) .at) A (Ctx.ref_optInT_content
           (Ctx.witT_of hT hO (Ctx.ref_insert_root Γ (.free c) (.VTypeDia A)))))
-          (Term.mono (Ctx.le_optInT _ _) (Term.weaken hc.root (.VTypeDia A) t)))
+          (Term.mono (Ctx.le_optInT _ _) (Term.weaken hc.rf (.VTypeDia A) t)))
   | _, .nec hT _ hO A t, c, hc =>
       WFF.necHyp hT hO (.root (.free c)) (Ctx.ref_insert_root Γ (.free c) (.VTypeBox A))
-        (Term.weaken hc.root (.VTypeBox A) t)
+        (Term.weaken hc.rf (.VTypeBox A) t)
 
 /-- A kind weakened into a larger context. -/
 def ExistKind.mono {Γ Γ' : Ctx} (h : Γ.Le Γ') : {T : VarType} → ExistKind σ Γ T →
@@ -131,25 +131,25 @@ theorem ExistKind.subst_hyp {ι : VarSymb → VarSymb} {Γ Δ : Ctx} (θ : Subst
     (hθ : Subst.Ok Γ θ) (hc : Subst.Coh ι Γ θ) (hΓ : Γ.SlotsFrom 0) (hΔ : Δ.SlotsFrom 0)
     {u u' : ℕ} (hu : Γ.RootFresh (.free u)) (hu' : Δ.RootFresh (.free u')) {T : VarType}
     (k : ExistKind σ Γ T) :
-    WFF.subst (Subst.renameTmIdx σ ι u u' T hu'.root) (θ.renameTm u u' T hu'.root)
-        (Subst.ok_renameTm hθ T hu'.root) (Subst.coh_renameTm hθ hc hu T hu'.root)
+    WFF.subst (Subst.renameTmIdx σ ι u u' T hu'.rf) (θ.renameTm u u' T hu'.rf)
+        (Subst.ok_renameTm hθ T hu'.rf) (Subst.coh_renameTm hθ hc hu T hu'.rf)
         (hΓ.insertFree u T) (hΔ.insertFree u' T) (k.hyp u hu) =
       (k.subst θ hθ hc).hyp u' hu' := by
   cases k with
   | poss hDS =>
-      have hidx : ((θ.renameTm u u' (.VTypeDia .VTypeOne) hu'.root).at
+      have hidx : ((θ.renameTm u u' (.VTypeDia .VTypeOne) hu'.rf).at
           (.root (.free u))).idxAlong [] = .root (.free u') := by
         rw [Subst.at_renameTm_root]
         rfl
-      exact WFF.dia_top_congr ((Subst.coh_renameTm hθ hc hu (.VTypeDia .VTypeOne) hu'.root _ _
+      exact WFF.dia_top_congr ((Subst.coh_renameTm hθ hc hu (.VTypeDia .VTypeOne) hu'.rf _ _
         (Ctx.ref_insert_root Γ (.free u) _) [] (by up_free)).symm.trans hidx) _ _
   | real hT hS hO A t =>
       rw [show (ExistKind.real hT hS hO A t).hyp u hu = WFF.realHyp hT (.root (.free u))
-          (Ctx.ref_insert_root Γ (.free u) (.VTypeDia A)) (Term.weaken hu.root (.VTypeDia A) t)
+          (Ctx.ref_insert_root Γ (.free u) (.VTypeDia A)) (Term.weaken hu.rf (.VTypeDia A) t)
           from (WFF.realHyp_opt hT hO _ _ _).symm,
         show ((ExistKind.real hT hS hO A t).subst θ hθ hc).hyp u' hu' = WFF.realHyp hT
           (.root (.free u')) (Ctx.ref_insert_root Δ (.free u') (.VTypeDia A))
-          (Term.weaken hu'.root (.VTypeDia A) (Term.subst ι θ hθ hc t))
+          (Term.weaken hu'.rf (.VTypeDia A) (Term.subst ι θ hθ hc t))
           from (WFF.realHyp_opt hT hO _ _ _).symm]
       exact WFF.subst_realHyp_renameTm hT θ hθ hc hΓ hΔ hu hu' t
   | nec hT hS hO A t => exact WFF.subst_necHyp_renameTm hT hO θ hθ hc hΓ hΔ hu hu' t
@@ -180,13 +180,13 @@ theorem ExistKind.collapse_hyp {j : ℕ} {Γ₁ Γ₂ : Ctx} (h : Ctx.Collapses 
         ((Term.collapse_eta _ _ A _).trans rfl) ?_)
       unfold Term.weaken
       rw [Term.mono_mono, Term.collapse_mono h ((h.insert hc₁ _).optInT hw) _
-        ((Ctx.le_insert hc₂.root (.VTypeDia A)).trans (Ctx.le_optInT _ _)), Term.mono_mono]
+        ((Ctx.le_insert hc₂.rf (.VTypeDia A)).trans (Ctx.le_optInT _ _)), Term.mono_mono]
   | nec hT hS hO A t =>
       change WFF.collapse (h.insert hc₁ _) (hs.insertFree c _) (eqH hO A _ _) = _
       rw [WFF.collapse_eqH]
       refine eqH_congr hO ((Term.collapse_eta _ _ A _).trans rfl) ?_
       unfold Term.weaken
-      rw [Term.collapse_mono h (h.insert hc₁ _) _ (Ctx.le_insert hc₂.root (.VTypeBox A))]
+      rw [Term.collapse_mono h (h.insert hc₁ _) _ (Ctx.le_insert hc₂.rf (.VTypeBox A))]
 
 /-- The hypothesis commutes with weakening. -/
 theorem ExistKind.hyp_mono {Γ Γ' : Ctx} (h : Γ.Le Γ') {T : VarType} (k : ExistKind σ Γ T)

@@ -1047,7 +1047,7 @@ theorem _root_.V12M.SubE.keptAt_comp (hk : ModalSys.keepOpt = true) {θ₂ : Sub
   exact key _ _ hι _ _ _
 
 theorem under_eq_mono (θ₂ : Subst σ Δ₂) {d₁ d₂ : ℕ} (hΔ₁ : Δ₁.SlotsFrom d₁) (T : VarType)
-    (h : Δ₂ (.root (.bnd d₂)) = none) :
+    (h : Δ₂.RootFresh (.bnd d₂)) :
     ∀ v U, Δ₁.ref v = some U →
       (θ₂.under d₁ d₂ T h).at v = (θ₂.at v).mono (Ctx.le_insert h T) :=
   at_eq_mono_of _ fun v U _ hv => by
@@ -1223,14 +1223,14 @@ theorem sim_dia_comp {θ₁ : Subst σ Δ₁} {θ₂ θ₃ : Subst σ Δ₂} (h�
 
 theorem sim_under_comp {θ₁ : Subst σ Δ₁} {θ₂ θ₃ : Subst σ Δ₂} (hθ₁ : Ok Γ θ₁) (hθ₂ : Ok Δ₁ θ₂)
     (hc₂ : Coh ι₂ Δ₁ θ₂) (hs : Sim Γ θ₃ (θ₁.comp θ₂ hθ₂ hc₂)) {d d₁ d₂ : ℕ}
-    (hΔ₁ : Δ₁.SlotsFrom d₁) (T : VarType) (h₁ : Δ₁ (.root (.bnd d₁)) = none)
-    (h₂ : Δ₂ (.root (.bnd d₂)) = none) :
+    (hΔ₁ : Δ₁.SlotsFrom d₁) (T : VarType) (h₁ : Δ₁.RootFresh (.bnd d₁))
+    (h₂ : Δ₂.RootFresh (.bnd d₂)) :
     Sim (Γ.insert (.bnd d) T) (θ₃.under d d₂ T h₂)
       ((θ₁.under d d₁ T h₁).comp (θ₂.under d₁ d₂ T h₂) (ok_under hθ₂ T h₂)
         (coh_under hθ₂ hc₂ hΔ₁ T h₂)) := by
   refine sim_of ?_ fun hO y X hy => ?_
   swap
-  · change Γ.wit y = some X at hy
+  · replace hy := Ctx.insert_wit_some hy
     change WitE.Sim X ((θ₃.wit y).mono (Ctx.le_insert h₂ T))
       (((θ₁.wit y).mono (Ctx.le_insert h₁ T)).comp (θ₂.under d₁ d₂ T h₂) (ok_under hθ₂ T h₂)
         (coh_under hθ₂ hc₂ hΔ₁ T h₂))
@@ -2777,20 +2777,20 @@ theorem WFF.subst_comp {σ : Signature} : {ι₁ ι₂ ι₃ : VarSymb → VarSy
         (WFF.subst_comp (_hsh := hsh) θ₁ θ₂ θ₃ hθ₁ hc₁ hθ₂ hc₂ hθ₃ hc₃ hΓ hΔ₁ hΔ₂ hs ψ)
   | _, _, _, _, _, _, d, d₁, d₂, θ₁, θ₂, θ₃, hθ₁, hc₁, hθ₂, hc₂, hθ₃, hc₃, hΓ, hΔ₁, hΔ₂, hs,
       .all T φ, hsh =>
-      congrArg (WFF.all T) (WFF.subst_comp (_hsh := hsh) (θ₁.under d d₁ T hΔ₁.root)
-        (θ₂.under d₁ d₂ T hΔ₂.root) (θ₃.under d d₂ T hΔ₂.root) (Subst.ok_under hθ₁ T hΔ₁.root)
-        (Subst.coh_under hθ₁ hc₁ hΓ T hΔ₁.root) (Subst.ok_under hθ₂ T hΔ₂.root)
-        (Subst.coh_under hθ₂ hc₂ hΔ₁ T hΔ₂.root) (Subst.ok_under hθ₃ T hΔ₂.root)
-        (Subst.coh_under hθ₃ hc₃ hΓ T hΔ₂.root) (hΓ.insert T) (hΔ₁.insert T) (hΔ₂.insert T)
-        (Subst.sim_under_comp hθ₁ hθ₂ hc₂ hs hΔ₁ T hΔ₁.root hΔ₂.root) φ)
+      congrArg (WFF.all T) (WFF.subst_comp (_hsh := hsh) (θ₁.under d d₁ T hΔ₁.rf)
+        (θ₂.under d₁ d₂ T hΔ₂.rf) (θ₃.under d d₂ T hΔ₂.rf) (Subst.ok_under hθ₁ T hΔ₁.rf)
+        (Subst.coh_under hθ₁ hc₁ hΓ T hΔ₁.rf) (Subst.ok_under hθ₂ T hΔ₂.rf)
+        (Subst.coh_under hθ₂ hc₂ hΔ₁ T hΔ₂.rf) (Subst.ok_under hθ₃ T hΔ₂.rf)
+        (Subst.coh_under hθ₃ hc₃ hΓ T hΔ₂.rf) (hΓ.insert T) (hΔ₁.insert T) (hΔ₂.insert T)
+        (Subst.sim_under_comp hθ₁ hθ₂ hc₂ hs hΔ₁ T hΔ₁.rf hΔ₂.rf) φ)
   | _, _, _, _, _, _, d, d₁, d₂, θ₁, θ₂, θ₃, hθ₁, hc₁, hθ₂, hc₂, hθ₃, hc₃, hΓ, hΔ₁, hΔ₂, hs,
       .ex T φ, hsh =>
-      congrArg (WFF.ex T) (WFF.subst_comp (_hsh := hsh) (θ₁.under d d₁ T hΔ₁.root)
-        (θ₂.under d₁ d₂ T hΔ₂.root) (θ₃.under d d₂ T hΔ₂.root) (Subst.ok_under hθ₁ T hΔ₁.root)
-        (Subst.coh_under hθ₁ hc₁ hΓ T hΔ₁.root) (Subst.ok_under hθ₂ T hΔ₂.root)
-        (Subst.coh_under hθ₂ hc₂ hΔ₁ T hΔ₂.root) (Subst.ok_under hθ₃ T hΔ₂.root)
-        (Subst.coh_under hθ₃ hc₃ hΓ T hΔ₂.root) (hΓ.insert T) (hΔ₁.insert T) (hΔ₂.insert T)
-        (Subst.sim_under_comp hθ₁ hθ₂ hc₂ hs hΔ₁ T hΔ₁.root hΔ₂.root) φ)
+      congrArg (WFF.ex T) (WFF.subst_comp (_hsh := hsh) (θ₁.under d d₁ T hΔ₁.rf)
+        (θ₂.under d₁ d₂ T hΔ₂.rf) (θ₃.under d d₂ T hΔ₂.rf) (Subst.ok_under hθ₁ T hΔ₁.rf)
+        (Subst.coh_under hθ₁ hc₁ hΓ T hΔ₁.rf) (Subst.ok_under hθ₂ T hΔ₂.rf)
+        (Subst.coh_under hθ₂ hc₂ hΔ₁ T hΔ₂.rf) (Subst.ok_under hθ₃ T hΔ₂.rf)
+        (Subst.coh_under hθ₃ hc₃ hΓ T hΔ₂.rf) (hΓ.insert T) (hΔ₁.insert T) (hΔ₂.insert T)
+        (Subst.sim_under_comp hθ₁ hθ₂ hc₂ hs hΔ₁ T hΔ₁.rf hΔ₂.rf) φ)
   | _, _, _, _, _, _, _, _, _, θ₁, θ₂, θ₃, hθ₁, hc₁, hθ₂, hc₂, hθ₃, hc₃, hΓ, hΔ₁, hΔ₂, hs,
       .box φ, hsh =>
       congrArg WFF.box (WFF.subst_comp (_hsh := Subst.simHomes_box_comp hθ₂ hc₂ hs hsh)
@@ -2927,16 +2927,16 @@ theorem WFF.subst_comp {σ : Signature} : {ι₁ ι₂ ι₃ : VarSymb → VarSy
       .retS hB S t Φ, hsh =>
       WFF.retS_congr hB S (Term.subst_comp_sig θ₁ θ₂ θ₃ hθ₁ hc₁ hθ₂ hc₂ hθ₃ hc₃ hs t)
         (WFF.subst_comp (_hsh := Subst.simHomes_box_comp hθ₂ hc₂ hs hsh)
-            (θ₁.box.under d d₁ _ hΔ₁.boxIn.root) (θ₂.box.under d₁ d₂ _ hΔ₂.boxIn.root)
-          (θ₃.box.under d d₂ _ hΔ₂.boxIn.root) (Subst.ok_under (Subst.ok_box hθ₁) _ hΔ₁.boxIn.root)
-          (Subst.coh_under (Subst.ok_box hθ₁) (Subst.coh_box hθ₁ hc₁) hΓ.boxIn _ hΔ₁.boxIn.root)
-          (Subst.ok_under (Subst.ok_box hθ₂) _ hΔ₂.boxIn.root)
-          (Subst.coh_under (Subst.ok_box hθ₂) (Subst.coh_box hθ₂ hc₂) hΔ₁.boxIn _ hΔ₂.boxIn.root)
-          (Subst.ok_under (Subst.ok_box hθ₃) _ hΔ₂.boxIn.root)
-          (Subst.coh_under (Subst.ok_box hθ₃) (Subst.coh_box hθ₃ hc₃) hΓ.boxIn _ hΔ₂.boxIn.root)
+            (θ₁.box.under d d₁ _ hΔ₁.boxIn.rf) (θ₂.box.under d₁ d₂ _ hΔ₂.boxIn.rf)
+          (θ₃.box.under d d₂ _ hΔ₂.boxIn.rf) (Subst.ok_under (Subst.ok_box hθ₁) _ hΔ₁.boxIn.rf)
+          (Subst.coh_under (Subst.ok_box hθ₁) (Subst.coh_box hθ₁ hc₁) hΓ.boxIn _ hΔ₁.boxIn.rf)
+          (Subst.ok_under (Subst.ok_box hθ₂) _ hΔ₂.boxIn.rf)
+          (Subst.coh_under (Subst.ok_box hθ₂) (Subst.coh_box hθ₂ hc₂) hΔ₁.boxIn _ hΔ₂.boxIn.rf)
+          (Subst.ok_under (Subst.ok_box hθ₃) _ hΔ₂.boxIn.rf)
+          (Subst.coh_under (Subst.ok_box hθ₃) (Subst.coh_box hθ₃ hc₃) hΓ.boxIn _ hΔ₂.boxIn.rf)
           (hΓ.boxIn.insert _) (hΔ₁.boxIn.insert _) (hΔ₂.boxIn.insert _)
           (Subst.sim_under_comp (Subst.ok_box hθ₁) (Subst.ok_box hθ₂) (Subst.coh_box hθ₂ hc₂)
-            (Subst.sim_box_comp hθ₁ hθ₂ hc₂ hs) hΔ₁.boxIn _ hΔ₁.boxIn.root hΔ₂.boxIn.root) Φ)
+            (Subst.sim_box_comp hθ₁ hθ₂ hc₂ hs) hΔ₁.boxIn _ hΔ₁.boxIn.rf hΔ₂.boxIn.rf) Φ)
   | ι₁, ι₂, ι₃, Γ, Δ₁, Δ₂, d, d₁, d₂, θ₁, θ₂, θ₃, hθ₁, hc₁, hθ₂, hc₂, hθ₃, hc₃, hΓ, hΔ₁, hΔ₂,
       hs, .retxS hB y hy S t Φ, hsh => by
       have hw₁ : (θ₁.at y).idxAlong [] = ι₁ y := hy.elim fun _ hY => hc₁ y _ hY [] (by up_free)
@@ -2947,16 +2947,16 @@ theorem WFF.subst_comp {σ : Signature} : {ι₁ ι₂ ι₃ : VarSymb → VarSy
       have hι : ι₃ y = ι₂ (ι₁ y) := Subst.idx_comp hθ₁ hc₁ hθ₂ hc₂ hc₃ hs hy
       have hw₃ : (θ₃.at y).idxAlong [] = ι₂ (ι₁ y) :=
         (hy.elim fun _ hY => hc₃ y _ hY [] (by up_free)).trans hι
-      have hr₁ := (hΔ₁.diaIn (ι₁ y)).root
+      have hr₁ := (hΔ₁.diaIn (ι₁ y)).rf
       have key : ∀ (z : VarSymb) (_hz : z = ι₂ (ι₁ y)) (P : ∃ Y, Δ₂.ref z = some (.VTypeDia Y))
           (hΔz : (Δ₂.diaIn z).SlotsFrom d₂)
           (p : Subst.Ok ((Γ.diaIn y).insert (.bnd d) S.ty)
-            ((θ₃.dia y z).under d d₂ _ hΔz.root))
+            ((θ₃.dia y z).under d d₂ _ hΔz.rf))
           (q : Subst.Coh (VarSymb.shiftSlot ι₃ d d₂) ((Γ.diaIn y).insert (.bnd d) S.ty)
-            ((θ₃.dia y z).under d d₂ _ hΔz.root)),
+            ((θ₃.dia y z).under d d₂ _ hΔz.rf)),
           WFF.subst ι₂ θ₂ hθ₂ hc₂ hΔ₁ hΔ₂ (WFF.subst ι₁ θ₁ hθ₁ hc₁ hΓ hΔ₁ (.retxS hB y hy S t Φ)) =
             .retxS hB z P S (Term.subst ι₃ θ₃ hθ₃ hc₃ t)
-              (WFF.subst (VarSymb.shiftSlot ι₃ d d₂) ((θ₃.dia y z).under d d₂ _ hΔz.root) p q
+              (WFF.subst (VarSymb.shiftSlot ι₃ d d₂) ((θ₃.dia y z).under d d₂ _ hΔz.rf) p q
                 ((hΓ.diaIn y).insert _) (hΔz.insert _) Φ) := by
         intro z hz P hΔz p q
         subst hz
@@ -2965,32 +2965,32 @@ theorem WFF.subst_comp {σ : Signature} : {ι₁ ι₂ ι₃ : VarSymb → VarSy
           (WFF.subst_comp (_hsh := Subst.simHomes_dia_comp hθ₂ hc₂ hs hsh y (ι₁ y) (ι₂ (ι₁ y))
               (Subst.ok_dia hθ₂ hy₁ hw₂) (Subst.coh_dia hθ₂ hc₂ hy₁))
             ((θ₁.dia y (ι₁ y)).under d d₁ _ hr₁)
-            ((θ₂.dia (ι₁ y) (ι₂ (ι₁ y))).under d₁ d₂ _ hΔz.root) _
+            ((θ₂.dia (ι₁ y) (ι₂ (ι₁ y))).under d₁ d₂ _ hΔz.rf) _
             (Subst.ok_under (Subst.ok_dia hθ₁ hy hw₁) _ hr₁)
             (Subst.coh_under (Subst.ok_dia hθ₁ hy hw₁) (Subst.coh_dia hθ₁ hc₁ hy) (hΓ.diaIn y) _
               hr₁)
-            (Subst.ok_under (Subst.ok_dia hθ₂ hy₁ hw₂) _ hΔz.root)
+            (Subst.ok_under (Subst.ok_dia hθ₂ hy₁ hw₂) _ hΔz.rf)
             (Subst.coh_under (Subst.ok_dia hθ₂ hy₁ hw₂) (Subst.coh_dia hθ₂ hc₂ hy₁)
-              (hΔ₁.diaIn (ι₁ y)) _ hΔz.root)
+              (hΔ₁.diaIn (ι₁ y)) _ hΔz.rf)
             p q ((hΓ.diaIn y).insert _) ((hΔ₁.diaIn (ι₁ y)).insert _) (hΔz.insert _)
             (Subst.sim_under_comp (Subst.ok_dia hθ₁ hy hw₁) (Subst.ok_dia hθ₂ hy₁ hw₂)
               (Subst.coh_dia hθ₂ hc₂ hy₁) (Subst.sim_dia_comp hθ₁ hc₁ hθ₂ hc₂ hs hy hy₁ hw₂ hw₃)
-              (hΔ₁.diaIn (ι₁ y)) _ hr₁ hΔz.root) Φ)
+              (hΔ₁.diaIn (ι₁ y)) _ hr₁ hΔz.rf) Φ)
       exact key (ι₃ y) hι _ (hΔ₂.diaIn _) _ _
   | _, _, _, _, _, _, d, d₁, d₂, θ₁, θ₂, θ₃, hθ₁, hc₁, hθ₂, hc₂, hθ₃, hc₃, hΓ, hΔ₁, hΔ₂, hs,
       .link hV hF t Φ, hsh =>
       WFF.link_congr hV hF (Term.subst_comp_sig θ₁ θ₂ θ₃ hθ₁ hc₁ hθ₂ hc₂ hθ₃ hc₃ hs t)
         (WFF.subst_comp (_hsh := Subst.simHomes_box_comp hθ₂ hc₂ hs hsh)
-            (θ₁.box.under d d₁ _ hΔ₁.boxIn.root) (θ₂.box.under d₁ d₂ _ hΔ₂.boxIn.root)
-          (θ₃.box.under d d₂ _ hΔ₂.boxIn.root) (Subst.ok_under (Subst.ok_box hθ₁) _ hΔ₁.boxIn.root)
-          (Subst.coh_under (Subst.ok_box hθ₁) (Subst.coh_box hθ₁ hc₁) hΓ.boxIn _ hΔ₁.boxIn.root)
-          (Subst.ok_under (Subst.ok_box hθ₂) _ hΔ₂.boxIn.root)
-          (Subst.coh_under (Subst.ok_box hθ₂) (Subst.coh_box hθ₂ hc₂) hΔ₁.boxIn _ hΔ₂.boxIn.root)
-          (Subst.ok_under (Subst.ok_box hθ₃) _ hΔ₂.boxIn.root)
-          (Subst.coh_under (Subst.ok_box hθ₃) (Subst.coh_box hθ₃ hc₃) hΓ.boxIn _ hΔ₂.boxIn.root)
+            (θ₁.box.under d d₁ _ hΔ₁.boxIn.rf) (θ₂.box.under d₁ d₂ _ hΔ₂.boxIn.rf)
+          (θ₃.box.under d d₂ _ hΔ₂.boxIn.rf) (Subst.ok_under (Subst.ok_box hθ₁) _ hΔ₁.boxIn.rf)
+          (Subst.coh_under (Subst.ok_box hθ₁) (Subst.coh_box hθ₁ hc₁) hΓ.boxIn _ hΔ₁.boxIn.rf)
+          (Subst.ok_under (Subst.ok_box hθ₂) _ hΔ₂.boxIn.rf)
+          (Subst.coh_under (Subst.ok_box hθ₂) (Subst.coh_box hθ₂ hc₂) hΔ₁.boxIn _ hΔ₂.boxIn.rf)
+          (Subst.ok_under (Subst.ok_box hθ₃) _ hΔ₂.boxIn.rf)
+          (Subst.coh_under (Subst.ok_box hθ₃) (Subst.coh_box hθ₃ hc₃) hΓ.boxIn _ hΔ₂.boxIn.rf)
           (hΓ.boxIn.insert _) (hΔ₁.boxIn.insert _) (hΔ₂.boxIn.insert _)
           (Subst.sim_under_comp (Subst.ok_box hθ₁) (Subst.ok_box hθ₂) (Subst.coh_box hθ₂ hc₂)
-            (Subst.sim_box_comp hθ₁ hθ₂ hc₂ hs) hΔ₁.boxIn _ hΔ₁.boxIn.root hΔ₂.boxIn.root) Φ)
+            (Subst.sim_box_comp hθ₁ hθ₂ hc₂ hs) hΔ₁.boxIn _ hΔ₁.boxIn.rf hΔ₂.boxIn.rf) Φ)
   | ι₁, ι₂, ι₃, Γ, Δ₁, Δ₂, d, d₁, d₂, θ₁, θ₂, θ₃, hθ₁, hc₁, hθ₂, hc₂, hθ₃, hc₃, hΓ, hΔ₁, hΔ₂,
       hs, .linkx hV hF y hy (D := D) t Φ, hsh => by
       have hw₁ : (θ₁.at y).idxAlong [] = ι₁ y := hy.elim fun _ hY => hc₁ y _ hY [] (by up_free)
@@ -3001,16 +3001,16 @@ theorem WFF.subst_comp {σ : Signature} : {ι₁ ι₂ ι₃ : VarSymb → VarSy
       have hι : ι₃ y = ι₂ (ι₁ y) := Subst.idx_comp hθ₁ hc₁ hθ₂ hc₂ hc₃ hs hy
       have hw₃ : (θ₃.at y).idxAlong [] = ι₂ (ι₁ y) :=
         (hy.elim fun _ hY => hc₃ y _ hY [] (by up_free)).trans hι
-      have hr₁ := (hΔ₁.diaIn (ι₁ y)).root
+      have hr₁ := (hΔ₁.diaIn (ι₁ y)).rf
       have key : ∀ (z : VarSymb) (_hz : z = ι₂ (ι₁ y)) (P : ∃ Y, Δ₂.ref z = some (.VTypeDia Y))
           (hΔz : (Δ₂.diaIn z).SlotsFrom d₂)
           (p : Subst.Ok ((Γ.diaIn y).insert (.bnd d) D.ty)
-            ((θ₃.dia y z).under d d₂ _ hΔz.root))
+            ((θ₃.dia y z).under d d₂ _ hΔz.rf))
           (q : Subst.Coh (VarSymb.shiftSlot ι₃ d d₂) ((Γ.diaIn y).insert (.bnd d) D.ty)
-            ((θ₃.dia y z).under d d₂ _ hΔz.root)),
+            ((θ₃.dia y z).under d d₂ _ hΔz.rf)),
           WFF.subst ι₂ θ₂ hθ₂ hc₂ hΔ₁ hΔ₂ (WFF.subst ι₁ θ₁ hθ₁ hc₁ hΓ hΔ₁ (.linkx hV hF y hy t Φ)) =
             .linkx hV hF z P (Term.subst ι₃ θ₃ hθ₃ hc₃ t)
-              (WFF.subst (VarSymb.shiftSlot ι₃ d d₂) ((θ₃.dia y z).under d d₂ _ hΔz.root) p q
+              (WFF.subst (VarSymb.shiftSlot ι₃ d d₂) ((θ₃.dia y z).under d d₂ _ hΔz.rf) p q
                 ((hΓ.diaIn y).insert _) (hΔz.insert _) Φ) := by
         intro z hz P hΔz p q
         subst hz
@@ -3019,17 +3019,17 @@ theorem WFF.subst_comp {σ : Signature} : {ι₁ ι₂ ι₃ : VarSymb → VarSy
           (WFF.subst_comp (_hsh := Subst.simHomes_dia_comp hθ₂ hc₂ hs hsh y (ι₁ y) (ι₂ (ι₁ y))
               (Subst.ok_dia hθ₂ hy₁ hw₂) (Subst.coh_dia hθ₂ hc₂ hy₁))
             ((θ₁.dia y (ι₁ y)).under d d₁ _ hr₁)
-            ((θ₂.dia (ι₁ y) (ι₂ (ι₁ y))).under d₁ d₂ _ hΔz.root) _
+            ((θ₂.dia (ι₁ y) (ι₂ (ι₁ y))).under d₁ d₂ _ hΔz.rf) _
             (Subst.ok_under (Subst.ok_dia hθ₁ hy hw₁) _ hr₁)
             (Subst.coh_under (Subst.ok_dia hθ₁ hy hw₁) (Subst.coh_dia hθ₁ hc₁ hy) (hΓ.diaIn y) _
               hr₁)
-            (Subst.ok_under (Subst.ok_dia hθ₂ hy₁ hw₂) _ hΔz.root)
+            (Subst.ok_under (Subst.ok_dia hθ₂ hy₁ hw₂) _ hΔz.rf)
             (Subst.coh_under (Subst.ok_dia hθ₂ hy₁ hw₂) (Subst.coh_dia hθ₂ hc₂ hy₁)
-              (hΔ₁.diaIn (ι₁ y)) _ hΔz.root)
+              (hΔ₁.diaIn (ι₁ y)) _ hΔz.rf)
             p q ((hΓ.diaIn y).insert _) ((hΔ₁.diaIn (ι₁ y)).insert _) (hΔz.insert _)
             (Subst.sim_under_comp (Subst.ok_dia hθ₁ hy hw₁) (Subst.ok_dia hθ₂ hy₁ hw₂)
               (Subst.coh_dia hθ₂ hc₂ hy₁) (Subst.sim_dia_comp hθ₁ hc₁ hθ₂ hc₂ hs hy hy₁ hw₂ hw₃)
-              (hΔ₁.diaIn (ι₁ y)) _ hr₁ hΔz.root) Φ)
+              (hΔ₁.diaIn (ι₁ y)) _ hr₁ hΔz.rf) Φ)
       exact key (ι₃ y) hι _ (hΔ₂.diaIn _) _ _
 
 end V12M

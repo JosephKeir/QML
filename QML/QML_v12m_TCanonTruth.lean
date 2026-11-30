@@ -267,7 +267,8 @@ theorem truth_ltO : ∀ (n : ℕ) (w : World σ N₀), DecidesO hO w → StagesN
             obtain ⟨i', hi, a, t, hmem⟩ := w.allW hnot
             have hs₁ := (Model.sat_mono (Model.Env.extend_agree (canonEnvO_le hO w₀ w hi) (.bnd 0)
               (Model.interp (canonEnvO hO w₀ w i') t)) ψ
-              (fun _ => canonEnvO_le_wit hO w₀ hdec hi)).mpr (hsat _)
+              (fun _ => Model.Env.extend_witAgree (canonEnvO_le_wit hO w₀ hdec hi) _ _)).mpr
+                (hsat _)
             have hs₂ := (Model.sat_instantiate (canonEnvO hO w₀ w i') (w.noProjLast i')
               Ctx.NoSlots.slots t _
               (fun _ _ => canonEnvO_openedT hO w₀ hna _)).mpr hs₁
@@ -298,7 +299,7 @@ theorem truth_ltO : ∀ (n : ℕ) (w : World σ N₀), DecidesO hO w → StagesN
               (fun _ _ => canonEnvO_openedT hO w₀ hna _)).mp hs
             rw [ho] at hs₁
             exact (Model.sat_mono (Model.Env.extend_agree (canonEnvO_le hO w₀ w hK) (.bnd 0) o)
-              ψ (fun _ => canonEnvO_le_wit hO w₀ hdec hK)).mp hs₁
+              ψ (fun _ => Model.Env.extend_witAgree (canonEnvO_le_wit hO w₀ hdec hK) _ _)).mp hs₁
       | ex A ψ =>
           have hψ : ψ.size < n := by simp only [WFF.size] at hφ; omega
           change (∃ o : (modelT hO w₀).frame.Dom A w,
@@ -314,7 +315,8 @@ theorem truth_ltO : ∀ (n : ℕ) (w : World σ N₀), DecidesO hO w → StagesN
                   ((rdenO_congr t' w _ i' _ _).trans ht')) _ _).trans
                   (toDomO_fromDomO hO w₀ A w o))
             have hs₁ := (Model.sat_mono (Model.Env.extend_agree (canonEnvO_le hO w₀ w hK) (.bnd 0)
-              o) ψ (fun _ => canonEnvO_le_wit hO w₀ hdec hK)).mpr hsat
+              o) ψ
+              (fun _ => Model.Env.extend_witAgree (canonEnvO_le_wit hO w₀ hdec hK) _ _)).mpr hsat
             rw [← ho] at hs₁
             have hs₂ := (Model.sat_instantiate (canonEnvO hO w₀ w (i ⊔ i')) (w.noProjLast _)
               Ctx.NoSlots.slots (w.liftT hK' t') _
@@ -337,7 +339,7 @@ theorem truth_ltO : ∀ (n : ℕ) (w : World σ N₀), DecidesO hO w → StagesN
               Ctx.NoSlots.slots t _
               (fun _ _ => canonEnvO_openedT hO w₀ hna _)).mp hs
             exact (Model.sat_mono (Model.Env.extend_agree (canonEnvO_le hO w₀ w hi) (.bnd 0) _)
-              ψ (fun _ => canonEnvO_le_wit hO w₀ hdec hi)).mp hs₁
+              ψ (fun _ => Model.Env.extend_witAgree (canonEnvO_le_wit hO w₀ hdec hi) _ _)).mp hs₁
       | box χ =>
           have hχs : χ.size < n := by simp only [WFF.size] at hφ; omega
           rw [Model.sat_box_off _ _]

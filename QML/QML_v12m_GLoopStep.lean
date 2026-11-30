@@ -529,7 +529,7 @@ theorem comp_single_mono {Δ' : Ctx} [Δ'.NoSlots] (h : Δ.Le Δ') {b₀ : Ann Y
 
 omit [Δ.NoSlots] in
 /-- Away from the slot, the substitution under a binder is the substitution, weakened. -/
-theorem Subst.under_ne (θ : Subst σ Δ) (d d' : ℕ) (T : VarType) (h : Δ (.root (.bnd d')) = none)
+theorem Subst.under_ne (θ : Subst σ Δ) (d d' : ℕ) (T : VarType) (h : Δ.RootFresh (.bnd d'))
     {v : VarSymb} (hv : v ≠ .root (.bnd d)) :
     θ.under d d' T h v = (θ v).mono (Ctx.le_insert h T) :=
   if_neg hv
@@ -540,7 +540,7 @@ theorem WFF.instantiate_subst_under {ι : VarSymb → VarSymb} (θ : Subst σ Δ
     (B : WFF σ (V.insert (.bnd 0) T) 1)
     (hw : ModalSys.Opt = true → ∀ y X, V.wit y = some X → False := by nowit_triv) :
     WFF.instantiate Ctx.NoSlots.slots t
-      (WFF.subst (VarSymb.shiftSlot ι 0 0) (θ.under 0 0 T (Ctx.NoSlots.slots (Γ := Δ)).root)
+      (WFF.subst (VarSymb.shiftSlot ι 0 0) (θ.under 0 0 T (Ctx.NoSlots.slots (Γ := Δ)).rf)
         (Subst.ok_under hθ T _) (Subst.coh_under hθ hc Ctx.NoSlots.slots T _)
         ((Ctx.NoSlots.slots (Γ := V)).insert T) ((Ctx.NoSlots.slots (Γ := Δ)).insert T) B) =
       WFF.subst (Subst.setIdx ι (.bnd 0) (.tm t)) (θ.set (.bnd 0) (.tm t))
@@ -548,7 +548,7 @@ theorem WFF.instantiate_subst_under {ι : VarSymb → VarSymb} (θ : Subst σ Δ
           ((Ctx.NoSlots.slots (Γ := V)).rootFresh (le_refl 0)) rfl)
         ((Ctx.NoSlots.slots (Γ := V)).insert T) Ctx.NoSlots.slots B := by
   refine WFF.subst_comp _ _ _ _ _ _ _ _ _ _ _ _ ?_ B (by up_triv)
-  refine Subst.sim_of (hwit := fun hO y X h => (hw hO y X h).elim) ?_
+  refine Subst.sim_of (hwit := fun hO y X h => (hw hO y X (Ctx.insert_wit_some h)).elim) ?_
   intro v U hl hv
   by_cases hvr : v = .root (.bnd 0)
   · subst hvr
@@ -632,7 +632,7 @@ theorem WFF.instantiate_mono_pairSet {Δ' : Ctx} [Δ'.NoSlots] (h : Δ.Le Δ')
   have hfr := (Ctx.NoSlots.slots (Γ := Δ)).rootFresh (le_refl 0)
   refine (WFF.subst_mono _ _ _ _ _ _ _ _).trans
     (WFF.subst_comp _ _ _ _ _ _ _ _ _ _ _ _ ?_ ρ (by up_triv))
-  refine Subst.sim_of (hwit := fun hO y X h => (hw hO y X h).elim) ?_
+  refine Subst.sim_of (hwit := fun hO y X h => (hw hO y X (Ctx.insert_wit_some h)).elim) ?_
   intro v U hl hv
   by_cases hvr : v = .root (.bnd 0)
   · subst hvr

@@ -34,7 +34,7 @@ theorem Env.substEnv_diaAbsA [ModalSys.NoOpt] (hT : ModalSys.T = true) {Γ : Ctx
       interp env t₀) :
     substEnv (Subst.diaAbsA σ (Γ.boxIn.insert (.bnd 0) A) x)
         (Subst.ok_diaAbsA hcA (Ctx.Presented.not_below inferInstance hcA rfl)
-          ((Ctx.NoSlots.slots (Γ := Γ.boxIn)).root))
+          ((Ctx.NoSlots.slots (Γ := Γ.boxIn)).rf))
         (Ctx.noProjLast_diaIn Γ x)
         ((env.boxPush (M.frame.reflAcc hT w)).extend (.bnd 0) (interp env t₀)) =
       env.diaPush x hcA ⟨M.frame.reflAcc hT w, hmem⟩ := by
@@ -51,7 +51,7 @@ theorem Env.substEnv_diaAbsA [ModalSys.NoOpt] (hT : ModalSys.T = true) {Γ : Ctx
       (by simp [Ctx.insert])).trans ?_
     exact hcont.symm
   · have hbr : (Γ.boxIn.insert (.bnd 0) A) v = some T :=
-      (Ctx.insert_ne_of_fresh (hroot (.bnd 0)) rfl).trans hb
+      (Ctx.insert_ne_of_fresh (hroot (.bnd 0)) (Ctx.NoSlots.slots (Γ := Γ.boxIn)).rf).trans hb
     refine (entryVal_congr _ (hen (Γ.boxIn.insert (.bnd 0) A)) _
       ((Ctx.ref_nonproj _ (Ctx.noProjLast_diaIn Γ x v T hv)).trans hbr)).trans ?_
     refine (Env.ref_of_nonproj _ (Ctx.noProjLast_diaIn Γ x v T hv) _ hbr).trans ?_

@@ -115,7 +115,7 @@ theorem WFF.instantiate_hereAt_slot {σ : Signature} {Γ : Ctx} [Γ.NoSlots]
     WFF.instantiate (d := 0) Ctx.NoSlots.slots u
         (WFF.here hT
           (Term.eta (.root (.bnd 0)) (.VTypeDia A) (Ctx.ref_insert_root Γ (.bnd 0) (.VTypeDia A)))
-          (Term.mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ)).root (.VTypeDia A)) t)) =
+          (Term.mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ)).rf (.VTypeDia A)) t)) =
       WFF.here hT u t := by
   rw [WFF.instantiate, WFF.substRoot]
   refine WFF.here_congr hT ?_ ?_
@@ -133,7 +133,7 @@ abbrev WFF.retEx {σ : Signature} {Γ : Ctx} [Γ.NoSlots] (hT : ModalSys.T = tru
     {a : Ann A} (t : Term σ Γ A a) (hO : ModalSys.Opt = false := by opt_off) : WFF σ Γ 0 :=
   .ex (.VTypeDia A) (WFF.here hT
     (Term.eta (.root (.bnd 0)) (.VTypeDia A) (Ctx.ref_insert_root Γ (.bnd 0) (.VTypeDia A)))
-    (Term.mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ)).root (.VTypeDia A)) t))
+    (Term.mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ)).rf (.VTypeDia A)) t))
 
 /-- ⭐**Strong T, as a theorem**: `⊢ ∃y:◇A. Here y t`.  `T_dia` at a fresh root `c` leaves
     `Here c t ⊢ ∃y:◇A. Here y t`, which is `∃`-introduction at `c`.  So a theory with Henkin
@@ -148,7 +148,7 @@ def Proof.retEx [ModalSys.NoOpt] {σ : Signature} {Γ : Ctx} [Γ.NoSlots] {Δ : 
     (Term.eta (.root (.free c)) (.VTypeDia A) (Ctx.ref_insert_root Γ (.free c) (.VTypeDia A))) ?_
   refine Proof.conv ?_ (Proof.lookup List.mem_cons_self)
   refine Eq.symm ((congrArg (WFF.instantiate _ _) ?_).trans
-    (WFF.instantiate_hereAt_slot hT (Term.weaken hc.root (.VTypeDia A) t) _))
+    (WFF.instantiate_hereAt_slot hT (Term.weaken hc.rf (.VTypeDia A) t) _))
   refine WFF.here_congr' hT (Term.mono_eta _ _ _ _) ?_
   simp only [Term.weaken, Term.mono_mono]
 

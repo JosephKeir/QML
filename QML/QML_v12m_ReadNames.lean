@@ -246,10 +246,8 @@ theorem ReadsNames.insert {k : ℕ} {Γ₁ Γ₂ : Ctx} (h : ReadsNames ν k Γ�
       have hrt : v.rt ≠ r := fun he => by rw [hr v he] at hv'; cases hv'
       rw [ref_insert_ne T (VarSymb.readNames_rt_ne hn v hrt)]
       exact h v U ((Ctx.ref_nonproj Γ₁ hlp).trans hv')
-  · change Γ₁.wit y = some X at hy
-    have hrt : y.rt ≠ r := fun he => by rw [hr.wit y he] at hy; cases hy
-    change Γ₂.wit _ = some X
-    exact h.wit y X hy
+  · rw [Ctx.insert_wit_ne (VarSymb.readNamesW_rt_ne hn y (Ctx.insert_wit_rt hy))]
+    exact h.wit y X (Ctx.insert_wit_some hy)
   · obtain ⟨X, hX, hn'⟩ := h.named h0 y n hyn
     have hrt : y.rt ≠ r := fun he => by
       rw [Ctx.ref_none_of_rootFresh hr y he] at hX; cases hX

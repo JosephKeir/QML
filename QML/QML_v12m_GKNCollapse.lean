@@ -257,7 +257,7 @@ theorem ctx (cs : CSetup Γ₀ τ k g S S') (hS : S.OK Γ₀) (hW : S.WitOK Γ�
           have hv : (S.view (j :: ρ) (S.ctxAt Γ₀ ρ)).Le (S'.ctxAt Γ₀ (cmap τ k g (j :: ρ))) := by
             rw [e₁]
             exact Tree.view_le_of hL (Tree.view_le_ctxAt cs.ok (g ρ j) (cmap τ k g ρ))
-              (Tree.ctxAt_wit S' (g ρ j) (cmap τ k g ρ)) fun e he => by
+              (Tree.ctxAt_wit cs.ok (g ρ j) (cmap τ k g ρ)) fun e he => by
                 obtain ⟨e', he', hf⟩ := cs.edge_off _ e he hoff
                 rw [e₁] at he' hf
                 exact ⟨e', he', hf⟩

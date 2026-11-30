@@ -90,14 +90,14 @@ theorem subst_alias_mono_tm {a : Ann A} (t : Term σ (ctxOf l) A a) {B : VarType
 theorem subst_alias_mono_under {a : Ann A} (t : Term σ (ctxOf l) A a)
     (ψ : WFF σ ((ctxOf l).insert (.bnd 0) A) 1) :
     WFF.subst (VarSymb.shiftSlot (Subst.singleIdx (.free l.length) (.tm t)) 0 0)
-      ((aliasS t).under 0 0 A (Ctx.NoSlots.slots (Γ := ctxOf l)).root)
+      ((aliasS t).under 0 0 A (Ctx.NoSlots.slots (Γ := ctxOf l)).rf)
       (Subst.ok_under (ok_aliasS t) A _) (Subst.coh_under (ok_aliasS t) (coh_aliasS t)
         Ctx.NoSlots.slots A _)
       (Ctx.NoSlots.slots.insert A) (Ctx.NoSlots.slots.insert A)
       (WFF.mono ((aliasLe A l).insert (.bnd 0) A) ψ) = ψ := by
   rw [WFF.subst_mono _ _ _ _ (Ctx.NoSlots.slots.insert A),
     WFF.subst_ren (Ctx.Le.refl _) _ _ _ _ _
-      (Subst.ren_under (aliasS_at_old t) A (Ctx.NoSlots.slots (Γ := ctxOf l)).root) ψ
+      (Subst.ren_under (aliasS_at_old t) A (Ctx.NoSlots.slots (Γ := ctxOf l)).rf) ψ
       (fun _ _ _ _ => rfl),
     WFF.mono_refl]
 

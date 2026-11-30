@@ -247,7 +247,7 @@ theorem ctx (ds : DSetup Γ₀ τ k i k' g S S') (hS : S.OK Γ₀) :
               (S'.ctxAt Γ₀ (dmap τ k i k' g (j :: ρ))) := by
             rw [e₁]
             exact Tree.view_le_of hL (Tree.view_le_ctxAt ds.ok (g ρ j) (dmap τ k i k' g ρ))
-              (Tree.ctxAt_wit S' (g ρ j) (dmap τ k i k' g ρ)) fun e he => by
+              (Tree.ctxAt_wit ds.ok (g ρ j) (dmap τ k i k' g ρ)) fun e he => by
                 obtain ⟨e', he', hf⟩ := ds.edge_off _ e he hoff
                 rw [e₁] at he' hf
                 exact ⟨e', he', hf⟩
@@ -495,7 +495,7 @@ theorem _root_.V12M.Subst.ShiftCorrW.single {σ : Signature} {k : ℕ} {Λ Ω Ω
   intro y X hy z hzi
   have hz : y = z := hzi
   subst hz
-  refine ⟨rfl, rfl, rfl, X, hle.wit y X hy, ?_⟩
+  refine ⟨rfl, rfl, rfl, X, hle.wit y X (Ctx.insert_wit_some hy), ?_⟩
   change SubE.Sim X (SubE.ren (.step (y.shiftW k) .dia))
     (SubE.ren ((VarSymb.step y .dia).shift k))
   rw [VarSymb.shift_dia_shiftW]
@@ -552,8 +552,8 @@ theorem _root_.V12M.WFF.shift_bindFree {σ : Signature} {k : ℕ} {Γ₁ Γ₂ :
       WFF.bindFree u hu' Ctx.NoSlots.slots T
         (WFF.shift (C.insert hu T) ((Ctx.NoSlots.slots (Γ := Γ₁)).insertFree u T) φ) :=
   WFF.shift_single C (C.insert ((Ctx.NoSlots.slots (Γ := Γ₁)).rootFresh le_rfl) T) hu hu'
-    (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ₁)).root T)
-    (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ₂)).root T)
+    (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ₁)).rf T)
+    (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ₂)).rf T)
     (e := .ren (.root (.bnd 0))) (Ctx.ref_insert_root Γ₁ (.bnd 0) T) _ _ _ _ φ
 
 theorem _root_.V12M.WFF.shift_level {σ : Signature} {k k' : ℕ} {Γ₁ Γ₂ : Ctx} {d : ℕ}

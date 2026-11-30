@@ -39,7 +39,7 @@ variable [ModalSys.KeepOff]
 
 /-- Renaming a root and replacing it by the new root's η-expansion agree. -/
 theorem Subst.sim_rename_renameTm {σ : Signature} {Γ Δ : Ctx} (θ : Subst σ Δ) (u u' : ℕ)
-    (T : VarType) (h : Δ (.root (.free u')) = none) :
+    (T : VarType) (h : Δ.RootFresh (.free u')) :
     Subst.Sim (Γ.insert (.free u) T) (θ.rename u u' T h) (θ.renameTm u u' T h) :=
   Subst.sim_of (hwit := fun _ _ _ _ => .refl _) fun v U _ hv => by
     by_cases hvr : v = .root (.free u)
@@ -186,7 +186,7 @@ theorem _root_.V12M.Subst.mono_wit {Δ Δ' : Ctx} (θ : Subst σ Δ) (h : Δ.Le 
     (θ.mono h).wit y = (θ.wit y).mono h := rfl
 
 theorem _root_.V12M.Subst.rename_wit {Δ : Ctx} (θ : Subst σ Δ) (u u' : ℕ) (T : VarType)
-    (h : Δ (.root (.free u')) = none) (y : VarSymb) :
+    (h : Δ.RootFresh (.free u')) (y : VarSymb) :
     (θ.rename u u' T h).wit y = (θ.wit y).mono (Ctx.le_insert h T) := rfl
 
 theorem _root_.V12M.Subst.optIn_wit {Δ : Ctx} (θ : Subst σ Δ) (x z y : VarSymb) :
@@ -565,7 +565,7 @@ theorem rootsRen_okCoh {Δ Γ : Ctx} {θ : Subst σ Δ} {er : Root → SubE σ �
     (hL : ∀ b ∈ L, (er b.1).OkRef b.2 ∧ ∀ p, (er b.1).idxAlong p = ι ((VarSymb.root b.1).ext p))
     (hfr : ∀ b ∈ L, Γ.RootFresh b.1) :
     Subst.Ok (Γ.inserts L) (θ.rootsRen er) ∧ Subst.Coh ι (Γ.inserts L) (θ.rootsRen er) := by
-  have hwit : (Γ.inserts L).wit = Γ.wit := Ctx.inserts_wit Γ L
+  have hwit : (Γ.inserts L).wit = Γ.wit := Ctx.inserts_wit L hfr
   have hstep : ∀ w s U, (Γ.inserts L) (.step w s) = some U → Γ (.step w s) = some U := by
     intro w s U hv
     rcases Ctx.inserts_cases hv with ⟨b, _, he, _⟩ | hv
@@ -792,7 +792,7 @@ theorem SubSetup.fam_dia_wit (hs : SubSetup Γ₀ S S' ι E N) {k : ℕ} {ρ : L
 theorem _root_.V12M.GKN.Tree.wit_child_opt {Γ₀ : Ctx} {D : Tree} {k : ℕ} {ρ : Lab} {y : VarSymb}
     {X : VarType} (hy : (D.ctxAt Γ₀ (k :: ρ)).wit y = some X) :
     ModalSys.Opt = true ∧ (D.ctxAt Γ₀ ρ).ref y = some (.VTypeDia X) := by
-  rw [Tree.ctxAt_wit] at hy
+  replace hy := Tree.ctxAt_wit_some hy
   unfold Tree.view at hy
   split at hy <;> exact ⟨(Ctx.boxIn_wit.mp hy).1, (Ctx.boxIn_wit.mp hy).2.2⟩
 
@@ -1044,7 +1044,7 @@ theorem SubSetup.fam_agree {S₁ S₁' S₂ S₂' : Tree} {ι₁ ι₂ : VarSymb
                 rw [Subst.box_eq_mono_of (hle ρ) hat _ U hl hv, SubE.mono_mono, SubE.mono_mono]
         · have hy' : (S₁.ctxAt Γ₀ ρ).boxIn.wit y = some X := by
             simp only [Tree.preAt] at hy
-            rw [Ctx.inserts_wit] at hy
+            replace hy := Ctx.inserts_wit_some hy
             unfold Tree.view at hy
             split at hy <;> exact hy
           obtain ⟨_, -, hr⟩ := Ctx.boxIn_wit.mp hy'
@@ -1618,12 +1618,12 @@ theorem subst [Γ₀.Presented] {n : ℕ} {D : Tree} {Δ Θ : Seq σ Γ₀ D}
       have hc := (hs.okCoh τ).2
       have hle' := Tree.insert_le_addBirth (D := S') (Γ₀ := Γ₀) hv' τ T'
       have hsim : Subst.Sim ((D.ctxAt Γ₀ τ).insert (.free v) T') (hs₂.Fam τ)
-          (((hs.Fam τ).rename v v' T' hfτ'.root).mono hle') := by
+          (((hs.Fam τ).rename v v' T' hfτ'.rf).mono hle') := by
         refine Subst.sim_mono_of hle' (fun w U hl hw => ?_) (fun y X hy => by
           rw [(hs.fam_agree hs₂ (fun _ => True) (fun _ _ _ => trivial) hk' (fun _ _ _ => rfl)
             (fun _ _ _ => rfl) (hs.rootE_addBirth hv hv' τ T')
             (fun ρ _ => Tree.preAt_addBirth hv τ T' ρ) (fun _ _ _ h => h) τ
-            trivial).2 y X hy, Subst.rename_wit]
+            trivial).2 y X (Ctx.insert_wit_some hy), Subst.rename_wit]
           simp only [WitE.mono_mono])
         by_cases hw0 : w = .root (.free v)
         · subst hw0
@@ -1640,8 +1640,8 @@ theorem subst [Γ₀.Presented] {n : ℕ} {D : Tree} {Δ Θ : Seq σ Γ₀ D}
               (fun _ _ _ => rfl) (hs.rootE_addBirth hv hv' τ T')
               (fun ρ _ => Tree.preAt_addBirth hv τ T' ρ) (fun _ _ _ h => h) τ trivial).1 w U hl hw']
       have e₁ : hs₂.lf ⟨τ, WFF.mono hle φ⟩ = ⟨τ, WFF.mono hle' (WFF.subst
-          (VarSymb.renameIdx ι v v') ((hs.Fam τ).rename v v' T' hfτ'.root)
-          (Subst.ok_rename hθ T' hfτ'.root) (Subst.coh_rename hθ hc hfτ T' hfτ'.root)
+          (VarSymb.renameIdx ι v v') ((hs.Fam τ).rename v v' T' hfτ'.rf)
+          (Subst.ok_rename hθ T' hfτ'.rf) (Subst.coh_rename hθ hc hfτ T' hfτ'.rf)
           (hsτ.insertFree v T') (hsτ'.insertFree v' T') φ)⟩ :=
         congrArg (Sigma.mk τ) (WFF.subst_mono_eq hle hle' _ _ _ (hs₂.Fam τ) _ _
           (hsτ.insertFree v T') (Tree.ctxAt_slots hs.h0 hs₂.okS τ) (hsτ'.insertFree v' T')
@@ -1669,12 +1669,12 @@ theorem subst [Γ₀.Presented] {n : ℕ} {D : Tree} {Δ Θ : Seq σ Γ₀ D}
       have hc := (hs.okCoh τ).2
       have hle' := Tree.insert_le_addBirth (D := S') (Γ₀ := Γ₀) hv' τ T'
       have hsim : Subst.Sim ((D.ctxAt Γ₀ τ).insert (.free v) T') (hs₂.Fam τ)
-          (((hs.Fam τ).rename v v' T' hfτ'.root).mono hle') := by
+          (((hs.Fam τ).rename v v' T' hfτ'.rf).mono hle') := by
         refine Subst.sim_mono_of hle' (fun w U hl hw => ?_) (fun y X hy => by
           rw [(hs.fam_agree hs₂ (fun _ => True) (fun _ _ _ => trivial) hk' (fun _ _ _ => rfl)
             (fun _ _ _ => rfl) (hs.rootE_addBirth hv hv' τ T')
             (fun ρ _ => Tree.preAt_addBirth hv τ T' ρ) (fun _ _ _ h => h) τ
-            trivial).2 y X hy, Subst.rename_wit]
+            trivial).2 y X (Ctx.insert_wit_some hy), Subst.rename_wit]
           simp only [WitE.mono_mono])
         by_cases hw0 : w = .root (.free v)
         · subst hw0
@@ -1691,8 +1691,8 @@ theorem subst [Γ₀.Presented] {n : ℕ} {D : Tree} {Δ Θ : Seq σ Γ₀ D}
               (fun _ _ _ => rfl) (hs.rootE_addBirth hv hv' τ T')
               (fun ρ _ => Tree.preAt_addBirth hv τ T' ρ) (fun _ _ _ h => h) τ trivial).1 w U hl hw']
       have e₁ : hs₂.lf ⟨τ, WFF.mono hle φ⟩ = ⟨τ, WFF.mono hle' (WFF.subst
-          (VarSymb.renameIdx ι v v') ((hs.Fam τ).rename v v' T' hfτ'.root)
-          (Subst.ok_rename hθ T' hfτ'.root) (Subst.coh_rename hθ hc hfτ T' hfτ'.root)
+          (VarSymb.renameIdx ι v v') ((hs.Fam τ).rename v v' T' hfτ'.rf)
+          (Subst.ok_rename hθ T' hfτ'.rf) (Subst.coh_rename hθ hc hfτ T' hfτ'.rf)
           (hsτ.insertFree v T') (hsτ'.insertFree v' T') φ)⟩ :=
         congrArg (Sigma.mk τ) (WFF.subst_mono_eq hle hle' _ _ _ (hs₂.Fam τ) _ _
           (hsτ.insertFree v T') (Tree.ctxAt_slots hs.h0 hs₂.okS τ) (hsτ'.insertFree v' T')
@@ -1709,12 +1709,12 @@ theorem subst [Γ₀.Presented] {n : ℕ} {D : Tree} {Δ Θ : Seq σ Γ₀ D}
       have hsτ' := Tree.ctxAt_slots hs.h0 hs.ok τ
       have hθ := (hs.okCoh τ).1
       have hc := (hs.okCoh τ).2
-      have e₂ : WFF.subst (VarSymb.renameIdx ι v v') ((hs.Fam τ).rename v v' T' hfτ'.root)
-          (Subst.ok_rename hθ T' hfτ'.root) (Subst.coh_rename hθ hc hfτ T' hfτ'.root)
+      have e₂ : WFF.subst (VarSymb.renameIdx ι v v') ((hs.Fam τ).rename v v' T' hfτ'.rf)
+          (Subst.ok_rename hθ T' hfτ'.rf) (Subst.coh_rename hθ hc hfτ T' hfτ'.rf)
           (hsτ.insertFree v T') (hsτ'.insertFree v' T') (k.hyp v hfτ) =
           (k.subst (hs.Fam τ) hθ hc).hyp v' hfτ' :=
-        (WFF.subst_congr _ _ _ (Subst.ok_renameTm hθ T' hfτ'.root) _
-          (Subst.coh_renameTm hθ hc hfτ T' hfτ'.root) _ _
+        (WFF.subst_congr _ _ _ (Subst.ok_renameTm hθ T' hfτ'.rf) _
+          (Subst.coh_renameTm hθ hc hfτ T' hfτ'.rf) _ _
           (Subst.sim_rename_renameTm _ _ _ _ _) _).trans
           (ExistKind.subst_hyp (hs.Fam τ) hθ hc hsτ hsτ' hfτ hfτ' k)
       have e₁ : hs.lf ⟨τ, .ex T' (WFF.bindFree v hfτ hsτ T' (k.hyp v hfτ))⟩ =
@@ -2572,7 +2572,7 @@ theorem lf_unbind_new {D : Tree} (hok : D.OK Γ₀) (hW : D.WitOK Γ₀) (h0 : �
     refine Subst.sim_mono_of _ (fun v U hl hv => ?_) (fun y X hy => ?_)
     swap
     · rw [(SubSetup.unbind hok hW h0 hu τ₀ T t).wit_ren D (fun _ _ => rfl) hren.1 hren.2.1 hok
-        (fun ρ' => rfl) hren.2.2 τ₀ y X hy]
+        (fun ρ' => rfl) hren.2.2 τ₀ y X (Ctx.insert_wit_some hy)]
       rfl
     by_cases hvr : v = .root (.free u)
     · subst hvr

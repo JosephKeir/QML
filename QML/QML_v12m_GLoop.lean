@@ -259,7 +259,7 @@ variable {V : Ctx} [V.NoSlots] {X Y : VarType}
 abbrev twoCtx (V : Ctx) (X Y : VarType) : Ctx := (V.insert (.bnd 0) X).insert (.bnd 1) Y
 
 theorem two_le_one : (V.insert (.bnd 0) X).Le (twoCtx V X Y) :=
-  Ctx.le_insert ((Ctx.NoSlots.slots (Γ := V)).insert X).root Y
+  Ctx.le_insert ((Ctx.NoSlots.slots (Γ := V)).insert X).rf Y
 
 theorem two_le : V.Le (twoCtx V X Y) := (body_le X).trans two_le_one
 
@@ -409,7 +409,7 @@ theorem WFF.subst_loopHat {Γ Γ₁ : Ctx} [Γ.NoSlots] [Γ₁.NoSlots] (hF : Mo
         (WFF.loopHat hF hT φ) =
       WFF.instantiate Ctx.NoSlots.slots k (WFF.mono (hle.insert (.bnd 0) T) φ) := by
   have hL : Γ.boxIn.boxIn.Le (Γ.boxIn.insert (.bnd 0) T).boxIn :=
-    (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ.boxIn)).root T).boxIn
+    (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ.boxIn)).rf T).boxIn
   have hfr₁ := (Ctx.NoSlots.slots (Γ := Γ.boxIn)).rootFresh (le_refl 0)
   have hfr₂ := (Ctx.NoSlots.slots (Γ := Γ.boxIn.boxIn)).rootFresh (le_refl 0)
   have hO : Subst.Ok Γ.boxIn.boxIn θ.box := (Subst.ok_box hθ).restrict hL

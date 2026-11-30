@@ -255,7 +255,7 @@ theorem CtxExpr.declOK_witOK (hTF : ModalSys.T = true ∨ ModalSys.Four = false)
   | .empty, _, _ => ⟨fun _ _ h => (by cases h), fun _ _ h => (by cases h)⟩
   | .insertFree e u T, hf, _ =>
       ⟨(CtxExpr.declOK_witOK hTF e hf.1).1.insert (.free u) T,
-        (CtxExpr.declOK_witOK hTF e hf.1).2⟩
+        fun y X h => (CtxExpr.declOK_witOK hTF e hf.1).2 y X (Ctx.insert_wit_some h)⟩
   | .boxIn e, hf, _ => ⟨(CtxExpr.declOK_witOK hTF e hf).1.boxIn_of hTF,
       (CtxExpr.declOK_witOK hTF e hf).1.witOK_boxIn⟩
   | .diaIn e x, hf, _ => ⟨(CtxExpr.declOK_witOK hTF e hf).1.diaIn_of hTF x,

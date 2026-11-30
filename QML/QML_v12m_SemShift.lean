@@ -223,7 +223,7 @@ theorem Env.ShiftAgree.diaPush (hag : Env.ShiftAgree h env₁ env₂) {x : VarSy
 theorem Env.ShiftAgree.extend (hag : Env.ShiftAgree h env₁ env₂) {r : Root}
     (hr : Γ₁.RootFresh r) {T : VarType} (o : M.frame.Dom T w) :
     Env.ShiftAgree (h.insert hr T) (env₁.extend r o) (env₂.extend r o) := by
-  refine Env.ShiftAgree.of_raw ?_ fun hO y X hy => hag.wit hO y X hy
+  refine Env.ShiftAgree.of_raw ?_ fun hO y X hy => hag.wit hO y X (Ctx.insert_wit_some hy)
   intro v U hlp hv
   by_cases hvr : v = .root r
   · subst hvr

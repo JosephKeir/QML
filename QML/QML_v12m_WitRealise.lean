@@ -132,7 +132,7 @@ theorem Ctx.WitFree.insert {Γ : Ctx} {y : VarSymb} (h : Γ.WitFree y) {c : ℕ}
   · rcases hw with ⟨T, hT⟩ | hw
     · rw [Ctx.ref_insert_ne Y hwc] at hT
       exact h w (.inl ⟨T, hT⟩) p q hq he
-    · exact h w (.inr hw) p q hq he
+    · exact h w (.inr ⟨hw.1.imp fun _ h => Ctx.insert_wit_some h, hw.2⟩) p q hq he
 
 /-- The realisation's witnesses are witnesses of `Γ`, each free of other declarations. -/
 def WitReal.OK (Γ : Ctx) (R : WitReal) : Prop :=
@@ -143,7 +143,7 @@ theorem WitReal.OK.tail {Γ : Ctx} {t : VarSymb × VarType × ℕ} {R : WitReal}
 
 theorem WitReal.OK.insert {Γ : Ctx} {R : WitReal} (h : R.OK Γ) {c : ℕ}
     (hc : Γ.RootFresh (.free c)) (Y : VarType) : R.OK (Γ.insert (.free c) Y) :=
-  fun t ht => ⟨(Ctx.le_insert hc.root Y).wit _ _ (h t ht).1, (h t ht).2.insert hc (h t ht).1 Y⟩
+  fun t ht => ⟨(Ctx.le_insert hc.rf Y).wit _ _ (h t ht).1, (h t ht).2.insert hc (h t ht).1 Y⟩
 
 theorem WitReal.OK.witsOK {Γ : Ctx} {R : WitReal} (h : R.OK Γ) : Γ.WitsOK (WitReal.wits R) := by
   intro yY hm
@@ -377,7 +377,7 @@ noncomputable def Proof.realWits (hO : ModalSys.Opt = true) (hk : ModalSys.keepO
         generalize Ctx.Presented.bound (Δ.addWits ((y, Y, u) :: R)) = e at he'
         have he := he'.of_le (Ctx.le_addWits Δ _ hR)
         have hR' := hR.insert (Ctx.RootFresh.ne_addWits hO hk _ hR he') Y
-        have h₀ := Ctx.le_insert he.root Y
+        have h₀ := Ctx.le_insert he.rf Y
         letI : (Δ.insert (.free e) Y).Presented := Ctx.Presented.insertFree inferInstance _ he Y
         letI := Ctx.addWitsPres (Δ.insert (.free e) Y) _ hR'
         letI := Ctx.addWitsPres (Δ.insert (.free e) Y) R hR'.tail
@@ -420,38 +420,38 @@ noncomputable def Proof.realWits (hO : ModalSys.Opt = true) (hk : ModalSys.keepO
           (Ctx.landsFree_of_contentFree hcf rfl) Ctx.NoSlots.slots
           ((Ctx.NoSlots.slots (Γ := Δ.insert (.free e) Y)).addWits R) ψ
         -- the same as reading the parent's witness at `c`, then translating with `c ↦ e`
-        have hθP := Subst.ok_rename hθ₀ Y he.root (u := Ctx.Presented.bound Γ)
-        have hcP := Subst.coh_rename hθ₀ hc₀ hc Y he.root
-        have hNTP : (θ₀.rename (Ctx.Presented.bound Γ) e Y he.root).NoTm := hNT.mono h₀
+        have hθP := Subst.ok_rename hθ₀ Y he.rf (u := Ctx.Presented.bound Γ)
+        have hcP := Subst.coh_rename hθ₀ hc₀ hc Y he.rf
+        have hNTP : (θ₀.rename (Ctx.Presented.bound Γ) e Y he.rf).NoTm := hNT.mono h₀
         have hokP := hok.tail.insert hc Y
         have hBP := Subst.ok_buildR hO hk hθP R hR'.tail hokP
         have hcBP := Subst.coh_buildR hO hk hθP hcP R hR'.tail hokP
-        have e₂ := WFF.subst_setWit_comp (Ctx.le_insert hc.root Y)
-          (Subst.buildR (θ₀.rename (Ctx.Presented.bound Γ) e Y he.root) R hR'.tail) hBP hcBP hy
+        have e₂ := WFF.subst_setWit_comp (Ctx.le_insert hc.rf Y)
+          (Subst.buildR (θ₀.rename (Ctx.Presented.bound Γ) e Y he.rf) R hR'.tail) hBP hcBP hy
           hcf (fun _ hw => Ctx.landsFree_of_contentFree hcf hw)
           (e := .val (Term.freeEta (σ := σ) (Γ := Γ) _ Y)) rfl rfl Ctx.NoSlots.slots
           Ctx.NoSlots.slots ((Ctx.NoSlots.slots (Γ := Δ.insert (.free e) Y)).addWits R) ψ
-        have hat : (Subst.buildR (θ₀.rename (Ctx.Presented.bound Γ) e Y he.root) R hR'.tail).at
+        have hat : (Subst.buildR (θ₀.rename (Ctx.Presented.bound Γ) e Y he.rf) R hR'.tail).at
             (.root (.free (Ctx.Presented.bound Γ))) = .ren (.root (.free e)) := by
           rw [Subst.at_buildR]
-          change SubE.mono _ (θ₀.rename _ e Y he.root (.root (.free _))) = _
+          change SubE.mono _ (θ₀.rename _ e Y he.rf (.root (.free _))) = _
           rw [Subst.rename_root]
           rfl
         have hs := Term.subst_eta_renAt _ hBP hcBP Y (.root (.free (Ctx.Presented.bound Γ)))
           (.root (.free e)) (Ctx.ref_insert_root Γ _ Y) hwt hat
         have q₂ : Proof σ ((Δ.insert (.free e) Y).addWits R)
             (WFF.subst (Subst.buildIdx σ (VarSymb.renameIdx ι₀ (Ctx.Presented.bound Γ) e) R
-              hR'.tail) (Subst.buildR (θ₀.rename (Ctx.Presented.bound Γ) e Y he.root) R hR'.tail)
+              hR'.tail) (Subst.buildR (θ₀.rename (Ctx.Presented.bound Γ) e Y he.rf) R hR'.tail)
               hBP hcBP Ctx.NoSlots.slots ((Ctx.NoSlots.slots (Γ := Δ.insert (.free e) Y)).addWits R)
               (WFF.atVal hc hy hcf ψ) ::
               (N.map (WFF.mono h₀)).map (WFF.mono (Ctx.le_addWits _ R hR'.tail))) .bot := by
           refine Proof.castHyps (congrArg (· :: _) (e₁.trans (Eq.trans ?_ e₂.symm))) q₁
           refine WFF.subst_congr _ _ _ _ _ _ _ _
-            (((Subst.sim_buildR_congr (Subst.sim_rename_mono hc Y he.root) R
+            (((Subst.sim_buildR_congr (Subst.sim_rename_mono hc Y he.rf) R
               hR'.tail).symm).updWit' y fun _ _ => ?_) ψ
             (Subst.SimHomes.of_eq fun hU => eq_of_heq
               ((Subst.buildR_home _ R hR'.tail hU).trans
-                (Subst.buildR_home (θ₀.rename (Ctx.Presented.bound Γ) e Y he.root) R hR'.tail
+                (Subst.buildR_home (θ₀.rename (Ctx.Presented.bound Γ) e Y he.rf) R hR'.tail
                   hU).symm))
           change WitE.Sim _ _ (.val (Term.subst _ _ hBP hcBP (Term.freeEta _ Y)))
           rw [WitE.val_eq_of_sig hs]

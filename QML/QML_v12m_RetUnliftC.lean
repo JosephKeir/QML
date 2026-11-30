@@ -194,11 +194,11 @@ def Proof.ret_comp_value [ModalSys.NoOpt] (hS : ModalSys.BStrong = true) (hT : M
   have B₀ : Proof σ Γ Δ (O.back hS (compBd hF O k).2 (Term.boxtm k)) :=
     Proof.conv (OutLeg.back_congr hS O rfl (Term.collapse_boxtm_shift hT hF k))
       (Proof.back_keep hS hT hF O (Term.boxtm (Term.shift (Ctx.shifts_boxIn_boxIn hF Γ) k)) hne)
-  have hL := Ctx.le_insert hc.root (compTy A q)
+  have hL := Ctx.le_insert hc.rf (compTy A q)
   refine Proof.ret_compS hS O (.nec (.boxC A cs h)) q h' V Ψ c hc p ?_
   have wk : ∀ {H : WFF σ (Γ.insert (.free c) (compTy A q)) 0} {φ : WFF σ Γ 0}, Proof σ Γ Δ φ →
       Proof σ (Γ.insert (.free c) (compTy A q))
-        (H :: Δ.map (WFF.weaken hc.root (compTy A q))) (φ.weaken hc.root (compTy A q)) :=
+        (H :: Δ.map (WFF.weaken hc.rf (compTy A q))) (φ.weaken hc.rf (compTy A q)) :=
     fun p => Proof.ofSubset (fun _ hx => List.mem_cons_of_mem _ hx) (Proof.weak_ctx c _ hc p)
   refine Proof.conv (OutLeg.mono_retS hL hS O (.nec (.boxC A (q :: cs) h')) (Term.pair V u) Ψ).symm
     (Proof.ret_comp_swap hS hT hF (O.mono hL) q h' (Term.mono hL V)
@@ -253,7 +253,7 @@ def Proof.tie_flip (hS : ModalSys.BStrong = true) (hT : ModalSys.T = true)
   have h₁ := Proof.conv (WFF.holeAt_backDup hS hF Ctx.NoSlots.slots x (Term.eta _ C hk))
     (Proof.lookup (Δ := [_]) List.mem_cons_self)
   let φ := WFF.holeAt ((Ctx.NoSlots.slots (Γ := Ω.boxIn)).insert C)
-    (Term.pair (Term.mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Ω.boxIn)).root C)
+    (Term.pair (Term.mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Ω.boxIn)).rf C)
         (Term.boxtm (Term.shift (Ctx.shifts_boxIn_boxIn hF Ω) x)))
       (Term.eta (.root (.bnd 0)) C (Ctx.ref_insert_root Ω.boxIn (.bnd 0) C)))
     (WFF.backDupL (σ := σ) hS hF C)
@@ -371,7 +371,7 @@ def WFF.tieHole (hS : ModalSys.BStrong = true) (hF : ModalSys.Four = true) (N : 
     WFF σ (V.insert (.bnd 0) N.ty) 1 :=
   WFF.holeAt ((Ctx.NoSlots.slots (Γ := V)).insert _)
     (Term.pair (Term.eta (.root (.bnd 0)) N.ty (Ctx.ref_insert_root V (.bnd 0) N.ty))
-      (Term.mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := V)).root N.ty) P))
+      (Term.mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := V)).rf N.ty) P))
     (WFF.packTies hS hF N)
 
 theorem WFF.instantiate_tieHole (hS : ModalSys.BStrong = true) (hF : ModalSys.Four = true)
@@ -408,7 +408,7 @@ theorem instantiate_counitBodyC {A C : VarType} {s₀ : Ann A} (s : Term σ V.bo
   refine congrArg WFF.box ((WFF.subst_holeAt _ _ _ _ _ _ ψ).trans (WFF.holeAt_congr _
     (sig_pair (Term.subst_eta_tm _ _ _ _ _ _ s (Subst.box_at_inner_boxtm _ hat)) ?_) ψ))
   exact Eq.trans (Term.subst_single_box_mono (Ctx.Le.refl V)
-    (Ctx.le_insert (Ctx.NoSlots.slots (Γ := V)).root (.VTypeBox A)) (.tm (Term.boxtm s))
+    (Ctx.le_insert (Ctx.NoSlots.slots (Γ := V)).rf (.VTypeBox A)) (.tm (Term.boxtm s))
     (Subst.ok_single (Ctx.Le.refl V) rfl)
     (Subst.coh_single ((Ctx.NoSlots.slots (Γ := V)).rootFresh (le_refl 0)) (Ctx.Le.refl V) rfl)
     ((Ctx.NoSlots.slots (Γ := V)).rootFresh (le_refl 0)) bd)
@@ -426,7 +426,7 @@ omit [Γ.NoSlots] in
 /-- The view with a fresh object, as the `□` view extends into it. -/
 theorem le_freeView (O : OutLeg Γ) {u : ℕ} (hu : O.view.RootFresh (.free u)) (T : VarType) :
     Γ.boxIn.Le (O.view.insert (.free u) T) :=
-  O.le_view.trans (Ctx.le_insert hu.root T)
+  O.le_view.trans (Ctx.le_insert hu.rf T)
 
 /-- ⭐The object's tie at one companion gives `compTie`, at the fresh object of `Ctx.insert`. -/
 def Proof.compTie_of [ModalSys.NoOpt] (hS : ModalSys.BStrong = true) (hT : ModalSys.T = true)
@@ -443,7 +443,7 @@ def Proof.compTie_of [ModalSys.NoOpt] (hS : ModalSys.BStrong = true) (hT : Modal
             rfl))) (WFF.backDup hS hF _)))) :
     Proof σ (O.view.insert (.free u) (.VTypeBox A)) Δ (WFF.openFree u hu Ctx.NoSlots.slots
       (WFF.compTie hS hF q cs h' (compBd hF O k).2)) := by
-  have hV := Ctx.le_insert hu.root (.VTypeBox A)
+  have hV := Ctx.le_insert hu.rf (.VTypeBox A)
   have h₀ := Ctx.ref_insert_root O.view (.free u) (.VTypeBox A)
   let x := Term.mono (le_freeView O hu (.VTypeBox A)).boxIn
     (Term.shift (Ctx.shifts_boxIn_boxIn hF Γ) k)
@@ -570,7 +570,7 @@ def Proof.retC_unlift [ModalSys.NoOpt] (hS : ModalSys.BStrong = true) (hT : Moda
     refine Proof.conv (congrArg O.dia ?_) hd
     refine (WFF.instantiate_packedBody_boxC hS hF h Φ s).trans ?_
     exact congrArg (WFF.and _) (WFF.instantiate_tieHole hS hF (.boxC A cs h) _ _).symm
-  have hV := Ctx.le_insert hu.root (.VTypeBox A)
+  have hV := Ctx.le_insert hu.rf (.VTypeBox A)
   have ht : Proof σ (O.view.insert (.free u) (.VTypeBox A)) [WFF.openFree u hu Ctx.NoSlots.slots Ψ]
       (WFF.cTiesAt hS hF Ctx.NoSlots.slots (.root (.free u))
         (Ctx.ref_insert_root O.view (.free u) (.VTypeBox A)) cs h
@@ -707,7 +707,7 @@ def Proof.back_kept (hS : ModalSys.BStrong = true) (hT : ModalSys.T = true)
     Proof.conv (OutLeg.back_congr hS .nec (congrArg (Sigma.mk _) (Term.mono_refl _ _)) rfl)
       (Proof.back_keep hS hT hF .nec n (Proof.dia_top hT))
   let φ := WFF.holeAt ((Ctx.NoSlots.slots (Γ := Γ)).insert A)
-    (Term.pair (Term.mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ)).root A) (Term.boxtm n))
+    (Term.pair (Term.mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ)).rf A) (Term.boxtm n))
       (Term.eta (.root (.bnd 0)) A (Ctx.ref_insert_root Γ (.bnd 0) A)))
     (WFF.backDupL (σ := σ) hS hF A)
   have eφ : ∀ {b : Ann A} (u : Term σ Γ A b), WFF.instantiate Ctx.NoSlots.slots u φ =

@@ -374,7 +374,7 @@ theorem imgOk_ext {A : VarType} {ls lt : List VarType} {img : ℕ → ℕ}
 
 /-- A renaming entry at the slot, projected along a path, renames the projected address. -/
 theorem at_toFree_reroot {Δ : Ctx} (θ : Subst σ Δ) (z : ℕ) (T : VarType)
-    (h : Δ (.root (.free z)) = none) :
+    (h : Δ.RootFresh (.free z)) :
     ∀ u : VarSymb, PPath u.path →
       (θ.toFree 0 z T h).at (u.reroot (.bnd 0)) = .ren (u.reroot (.free z))
   | .root _, _ => by
@@ -400,7 +400,7 @@ theorem subst_arrow_abs [ModalSys.FourOff] {A : VarType} {ls lt : List VarType} 
         (ok_arrowS (imgOk_ext himg)) (coh_arrowS (imgOk_ext himg)) Ctx.NoSlots.slots
         Ctx.NoSlots.slots ψ =
       WFF.subst (VarSymb.slotToFree (arrowIdx img) 0 lt.length)
-        ((arrowS σ (ctxOf lt) img).toFree 0 lt.length A.bc (ctxOf_fresh le_rfl).root)
+        ((arrowS σ (ctxOf lt) img).toFree 0 lt.length A.bc (ctxOf_fresh le_rfl).rf)
         (Subst.ok_toFree (ok_arrowS himg) A.bc _)
         (Subst.coh_toFree (ok_arrowS himg) (coh_arrowS himg) Ctx.NoSlots.slots A.bc _)
         (absCtx_slots A ls) Ctx.NoSlots.slots (abs A ls ψ) := by
@@ -415,7 +415,7 @@ theorem subst_arrow_abs [ModalSys.FourOff] {A : VarType} {ls lt : List VarType} 
   split_ifs with hrt
   · change SubE.Sim T _ ((Subst.toFree _ 0 lt.length A.bc _).at (itemAt (.bnd 0) u))
     have hat := at_toFree_reroot (arrowS σ (ctxOf lt) img) lt.length A.bc
-      (ctxOf_fresh le_rfl).root (itemAt (.bnd 0) u) (itemAt_ppath hup _)
+      (ctxOf_fresh le_rfl).rf (itemAt (.bnd 0) u) (itemAt_ppath hup _)
     rw [itemAt_reroot, itemAt_reroot] at hat
     rw [hat, hrt]
     change SubE.Sim T (.ren (itemAt (.free (if ls.length = ls.length then _ else _)) u)) _

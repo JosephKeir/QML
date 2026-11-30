@@ -259,7 +259,7 @@ theorem subst_arrowX_abs [ModalSys.FourOff] {A : VarType} {ls lt : List VarType}
           ((ctxOf_le_append [A.bc] lt).ref hcx))
         Ctx.NoSlots.slots Ctx.NoSlots.slots ψ =
       WFF.subst (VarSymb.slotToFree (arrowXIdx img x cx) 0 lt.length)
-        ((arrowXS σ (ctxOf lt) img x cx).toFree 0 lt.length A.bc (ctxOf_fresh le_rfl).root)
+        ((arrowXS σ (ctxOf lt) img x cx).toFree 0 lt.length A.bc (ctxOf_fresh le_rfl).rf)
         (Subst.ok_toFree (ok_arrowXS himg hx hcx) A.bc _)
         (Subst.coh_toFree (ok_arrowXS himg hx hcx) (coh_arrowXS himg hx hcx) Ctx.NoSlots.slots
           A.bc _)
@@ -275,7 +275,7 @@ theorem subst_arrowX_abs [ModalSys.FourOff] {A : VarType} {ls lt : List VarType}
     split_ifs with hrt
     · change SubE.Sim T _ ((Subst.toFree _ 0 lt.length A.bc _).at (itemAt (.bnd 0) u))
       have hat := at_toFree_reroot (arrowXS σ (ctxOf lt) img x cx) lt.length A.bc
-        (ctxOf_fresh le_rfl).root (itemAt (.bnd 0) u) (itemAt_ppath hup _)
+        (ctxOf_fresh le_rfl).rf (itemAt (.bnd 0) u) (itemAt_ppath hup _)
       rw [itemAt_reroot, itemAt_reroot] at hat
       rw [hat, hrt]
       change SubE.Sim T (.ren (itemAt (.free (if ls.length = ls.length then _ else _)) u)) _

@@ -142,7 +142,7 @@ theorem Term.subst_keepOf (hF : ModalSys.Four = true) {ι : VarSymb → VarSymb}
 
 /-- `□` of a binder's substitution is `□□` of the substitution, weakened. -/
 theorem Subst.box_under_eq {Γ Δ : Ctx} (θ : Subst σ Δ) (hΓ : Γ.SlotsFrom 0)
-    (h : Δ (.root (.bnd 0)) = none) {v : VarSymb} {U : VarType} (hv : Γ.boxIn v = some U) :
+    (h : Δ.RootFresh (.bnd 0)) {v : VarSymb} {U : VarType} (hv : Γ.boxIn v = some U) :
     (θ.under 0 0 T h).box v = (θ.box v).mono (Ctx.le_insert h T).boxIn := by
   match v with
   | .step u .box =>
@@ -162,45 +162,45 @@ theorem WFF.subst_loopHat_under (hF : ModalSys.Four = true) (hT : T.tup = true)
     {ι : VarSymb → VarSymb} {Γ Δ : Ctx} [Γ.NoSlots] [Δ.NoSlots] (θ : Subst σ Δ)
     (hθ : Subst.Ok Γ θ) (hc : Subst.Coh ι Γ θ) (hΓ : Γ.SlotsFrom 0) (hΔ : Δ.SlotsFrom 0)
     (φ : WFF σ (Γ.boxIn.insert (.bnd 0) T) 1) (_hOff : ModalSys.Opt = false := by opt_off) :
-    WFF.subst (VarSymb.shiftSlot ι 0 0) (θ.box.under 0 0 T hΔ.boxIn.root).box
-        (Subst.ok_box (Subst.ok_under (Subst.ok_box hθ) T hΔ.boxIn.root))
-        (Subst.coh_box (Subst.ok_under (Subst.ok_box hθ) T hΔ.boxIn.root)
-          (Subst.coh_under (Subst.ok_box hθ) (Subst.coh_box hθ hc) hΓ.boxIn T hΔ.boxIn.root))
+    WFF.subst (VarSymb.shiftSlot ι 0 0) (θ.box.under 0 0 T hΔ.boxIn.rf).box
+        (Subst.ok_box (Subst.ok_under (Subst.ok_box hθ) T hΔ.boxIn.rf))
+        (Subst.coh_box (Subst.ok_under (Subst.ok_box hθ) T hΔ.boxIn.rf)
+          (Subst.coh_under (Subst.ok_box hθ) (Subst.coh_box hθ hc) hΓ.boxIn T hΔ.boxIn.rf))
         (hΓ.boxIn.insert T).boxIn (hΔ.boxIn.insert T).boxIn (WFF.loopHat hF hT φ) =
-      WFF.loopHat hF hT (WFF.subst (VarSymb.shiftSlot ι 0 0) (θ.box.under 0 0 T hΔ.boxIn.root)
-        (Subst.ok_under (Subst.ok_box hθ) T hΔ.boxIn.root)
-        (Subst.coh_under (Subst.ok_box hθ) (Subst.coh_box hθ hc) hΓ.boxIn T hΔ.boxIn.root)
+      WFF.loopHat hF hT (WFF.subst (VarSymb.shiftSlot ι 0 0) (θ.box.under 0 0 T hΔ.boxIn.rf)
+        (Subst.ok_under (Subst.ok_box hθ) T hΔ.boxIn.rf)
+        (Subst.coh_under (Subst.ok_box hθ) (Subst.coh_box hθ hc) hΓ.boxIn T hΔ.boxIn.rf)
         (hΓ.boxIn.insert T) (hΔ.boxIn.insert T) φ) := by
   have hb := Subst.ok_box hθ
   have hcb := Subst.coh_box hθ hc
   have hr₂ := hΔ.boxIn.boxIn.rootFresh (le_refl 0)
-  have hle' := (Ctx.le_insert hΔ.boxIn.root T).boxIn
-  have hO := Subst.ok_under (d := 0) hb T hΔ.boxIn.root
-  have hC := Subst.coh_under hb hcb hΓ.boxIn T hΔ.boxIn.root
+  have hle' := (Ctx.le_insert hΔ.boxIn.rf T).boxIn
+  have hO := Subst.ok_under (d := 0) hb T hΔ.boxIn.rf
+  have hC := Subst.coh_under hb hcb hΓ.boxIn T hΔ.boxIn.rf
   unfold WFF.loopHat
   refine WFF.subst_hatGen (Ctx.shifts_boxIn_boxIn hF Γ) (Ctx.shifts_boxIn_boxIn hF Δ)
     Ctx.NoSlots.slots Ctx.NoSlots.slots Ctx.NoSlots.slots Ctx.NoSlots.slots _ _
-    (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ.boxIn)).root T).boxIn hle' _ _ _ hO hC
-    (θ.box.box.under 0 0 T hΔ.boxIn.boxIn.root)
-    (Subst.ok_under (Subst.ok_box hb) T hΔ.boxIn.boxIn.root)
+    (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ.boxIn)).rf T).boxIn hle' _ _ _ hO hC
+    (θ.box.box.under 0 0 T hΔ.boxIn.boxIn.rf)
+    (Subst.ok_under (Subst.ok_box hb) T hΔ.boxIn.boxIn.rf)
     (Subst.coh_under (Subst.ok_box hb) (Subst.coh_box hb hcb) hΓ.boxIn.boxIn T
-      hΔ.boxIn.boxIn.root)
-    (Subst.shiftCorr_under hb (Subst.shiftCorr_box_box hF hθ) hΓ.boxIn T hΔ.boxIn.root
-      hΔ.boxIn.boxIn.root (hΔ.boxIn.rootFresh (le_refl 0))) _ _ _ ?_
+      hΔ.boxIn.boxIn.rf)
+    (Subst.shiftCorr_under hb (Subst.shiftCorr_box_box hF hθ) hΓ.boxIn T hΔ.boxIn.rf
+      hΔ.boxIn.boxIn.rf (hΔ.boxIn.rootFresh (le_refl 0))) _ _ _ ?_
     (Subst.under_slot _ _ _ _ _) ?_ φ
-  · refine (Term.subst_keepOf hF (θ.box.under 0 0 T hΔ.boxIn.root) _ _ _ (Ctx.Le.refl _)
+  · refine (Term.subst_keepOf hF (θ.box.under 0 0 T hΔ.boxIn.rf) _ _ _ (Ctx.Le.refl _)
       (fun p U hp _ _ => ?_) T hT _ _ (Ctx.ref_insert_root _ _ T) (if_pos rfl)).trans
       (congrArg (Sigma.mk _) (Term.mono_refl _ _))
     rw [Subst.at_nonproj _ rfl]
-    change ((θ.box.under 0 0 T hΔ.boxIn.root).at p).keepE = _
+    change ((θ.box.under 0 0 T hΔ.boxIn.rf).at p).keepE = _
     rw [hp]
     rfl
   · intro v U hl hv
     have hne : v ≠ .root (.bnd 0) := fun e => by
       subst e
       cases hv
-    rw [Subst.box_under_eq θ.box hΓ.boxIn hΔ.boxIn.root hv,
-      show θ.box.box.under 0 0 T hΔ.boxIn.boxIn.root v = (θ.box.box v).mono _ from if_neg hne]
+    rw [Subst.box_under_eq θ.box hΓ.boxIn hΔ.boxIn.rf hv,
+      show θ.box.box.under 0 0 T hΔ.boxIn.boxIn.rf v = (θ.box.box v).mono _ from if_neg hne]
     exact SubE.comp_mono_fix _ _ _ _ _
       (fun w W hw => Subst.single_at_ne (Ctx.ref_rt_ne hr₂ hw)) _
       (Subst.ok_box hb v U hl hv)
@@ -213,7 +213,7 @@ theorem SubE.mono_mono' {Ω₁ Ω₂ Ω₃ : Ctx} (l : Ω₁.Le Ω₂) (l' : Ω�
 
 /-- Along `x`, the body's substitution on the `□` view is `□`'s, weakened. -/
 theorem Subst.under_dia_box {Γ Δ : Ctx} [Γ.NoSlots] [Δ.NoSlots] (θ : Subst σ Δ)
-    (hΓ : Γ.SlotsFrom 0) (x y : VarSymb) (h : (Δ.diaIn y) (.root (.bnd 0)) = none)
+    (hΓ : Γ.SlotsFrom 0) (x y : VarSymb) (h : (Δ.diaIn y).RootFresh (.bnd 0))
     {u : VarSymb} {U : VarType} (hu : Γ.boxIn.ref u = some U) :
     ((θ.dia x y).under 0 0 T h).at u = (θ.box.at u).mono (Ctx.le_boxIn_body Δ y T) := by
   rw [Subst.under_eq_mono (θ.dia x y) (hΓ.diaIn x) T h u U ((Ctx.le_boxIn_diaIn Γ x).ref hu),
@@ -226,24 +226,24 @@ theorem WFF.subst_loopHatX_under (hF : ModalSys.Four = true) (hT : T.tup = true)
     {x : VarSymb} (hx : ∃ X, Γ.ref x = some (.VTypeDia X))
     (φ : WFF σ ((Γ.diaIn x).insert (.bnd 0) T) 1)
     (hθy : Subst.Ok (((Γ.diaIn x).insert (.bnd 0) T).diaIn (.step x .keep))
-      (((θ.dia x (ι x)).under 0 0 T (hΔ.diaIn (ι x)).root).dia (.step x .keep)
+      (((θ.dia x (ι x)).under 0 0 T (hΔ.diaIn (ι x)).rf).dia (.step x .keep)
         (.step (ι x) .keep)))
     (hcy : Subst.Coh (VarSymb.shiftSlot ι 0 0)
       (((Γ.diaIn x).insert (.bnd 0) T).diaIn (.step x .keep))
-      (((θ.dia x (ι x)).under 0 0 T (hΔ.diaIn (ι x)).root).dia (.step x .keep)
+      (((θ.dia x (ι x)).under 0 0 T (hΔ.diaIn (ι x)).rf).dia (.step x .keep)
         (.step (ι x) .keep)))
     (hO : Subst.Ok ((Γ.diaIn x).insert (.bnd 0) T)
-      ((θ.dia x (ι x)).under 0 0 T (hΔ.diaIn (ι x)).root))
+      ((θ.dia x (ι x)).under 0 0 T (hΔ.diaIn (ι x)).rf))
     (hC : Subst.Coh (VarSymb.shiftSlot ι 0 0) ((Γ.diaIn x).insert (.bnd 0) T)
-      ((θ.dia x (ι x)).under 0 0 T (hΔ.diaIn (ι x)).root))
+      ((θ.dia x (ι x)).under 0 0 T (hΔ.diaIn (ι x)).rf))
     (_hOff : ModalSys.Opt = false := by opt_off) :
     WFF.subst (VarSymb.shiftSlot ι 0 0)
-        (((θ.dia x (ι x)).under 0 0 T (hΔ.diaIn (ι x)).root).dia (.step x .keep)
+        (((θ.dia x (ι x)).under 0 0 T (hΔ.diaIn (ι x)).rf).dia (.step x .keep)
           (.step (ι x) .keep)) hθy hcy
         ((hΓ.diaIn x).insert T |>.diaIn _) ((hΔ.diaIn (ι x)).insert T |>.diaIn _)
         (WFF.loopHatX hF hT x φ) =
       WFF.loopHatX hF hT (ι x) (WFF.subst (VarSymb.shiftSlot ι 0 0)
-        ((θ.dia x (ι x)).under 0 0 T (hΔ.diaIn (ι x)).root) hO hC
+        ((θ.dia x (ι x)).under 0 0 T (hΔ.diaIn (ι x)).rf) hO hC
         ((hΓ.diaIn x).insert T) ((hΔ.diaIn (ι x)).insert T) φ) := by
   have hw : (θ.at x).idxAlong [] = ι x := hx.elim fun _ hX => hc x _ hX [] (by up_free)
   have hb := Subst.ok_box hθ
@@ -266,34 +266,34 @@ theorem WFF.subst_loopHatX_under (hF : ModalSys.Four = true) (hT : T.tup = true)
   refine WFF.subst_hatGen (Ctx.shifts_diaIn_keep hF Γ x) (Ctx.shifts_diaIn_keep hF Δ (ι x))
     Ctx.NoSlots.slots Ctx.NoSlots.slots Ctx.NoSlots.slots Ctx.NoSlots.slots _ _
     ((Ctx.le_boxIn_body Γ x T).diaIn _) hle' _ _ _ hO hC
-    ((θ.box.dia (.step x .keep) (.step (ι x) .keep)).under 0 0 T hs.root)
-    (Subst.ok_under hOd T hs.root) (Subst.coh_under hOd hCd hsG T hs.root)
+    ((θ.box.dia (.step x .keep) (.step (ι x) .keep)).under 0 0 T hs.rf)
+    (Subst.ok_under hOd T hs.rf) (Subst.coh_under hOd hCd hsG T hs.rf)
     (Subst.shiftCorr_under (Subst.ok_dia hθ hx hw) (Subst.shiftCorr_dia_keep hF hθ hx hw)
-      (hΓ.diaIn x) T (hΔ.diaIn (ι x)).root hs.root ((hΔ.diaIn (ι x)).rootFresh (le_refl 0)))
+      (hΓ.diaIn x) T (hΔ.diaIn (ι x)).rf hs.rf ((hΔ.diaIn (ι x)).rootFresh (le_refl 0)))
     _ _ _ ?_ (Subst.under_slot _ _ _ _ _) ?_ φ
-  · have hroot : ((θ.dia x (ι x)).under 0 0 T (hΔ.diaIn (ι x)).root).at (.root (.bnd 0)) =
+  · have hroot : ((θ.dia x (ι x)).under 0 0 T (hΔ.diaIn (ι x)).rf).at (.root (.bnd 0)) =
         .ren (.root (.bnd 0)) := by
       rw [Subst.at_nonproj _ rfl]
       exact Subst.under_slot _ _ _ _ _
     rw [Term.subst_mono]
-    refine Term.subst_keepOf hF ((θ.dia x (ι x)).under 0 0 T (hΔ.diaIn (ι x)).root) _ _ _
+    refine Term.subst_keepOf hF ((θ.dia x (ι x)).under 0 0 T (hΔ.diaIn (ι x)).rf) _ _ _
       (Ctx.le_boxIn_diaIn _ _) (fun p U hp hv hkU => ?_) T hT _ _ _ hroot
     rw [Subst.dia_eq_box_mono (Δ₁ := (Γ.diaIn x).insert (.bnd 0) T) _ _ _ (.step p .keep) U
       (Ctx.ref_keep_of' hF hv hkU), Subst.at_nonproj _ rfl]
-    change (((θ.dia x (ι x)).under 0 0 T (hΔ.diaIn (ι x)).root).at p).keepE.mono _ = _
+    change (((θ.dia x (ι x)).under 0 0 T (hΔ.diaIn (ι x)).rf).at p).keepE.mono _ = _
     rw [hp]
     rfl
   · intro v U hl hv
     have hne : v ≠ .root (.bnd 0) := fun e => by
       subst e
       cases hv
-    have e₁ : (((θ.dia x (ι x)).under 0 0 T (hΔ.diaIn (ι x)).root).dia (.step x .keep)
+    have e₁ : (((θ.dia x (ι x)).under 0 0 T (hΔ.diaIn (ι x)).rf).dia (.step x .keep)
         (.step (ι x) .keep)) v =
         ((θ.box.dia (.step x .keep) (.step (ι x) .keep)) v).mono hle' := by
       match v with
       | .step u .dia =>
           change (if u = .step x .keep then
-              (((θ.dia x (ι x)).under 0 0 T (hΔ.diaIn (ι x)).root).at (.step x .keep)).diaBody
+              (((θ.dia x (ι x)).under 0 0 T (hΔ.diaIn (ι x)).rf).at (.step x .keep)).diaBody
                 (.step (ι x) .keep) else .hide) =
             (if u = .step x .keep then
               (θ.box.at (.step x .keep)).diaBody (.step (ι x) .keep) else .hide).mono _
@@ -303,12 +303,12 @@ theorem WFF.subst_loopHatX_under (hF : ModalSys.Four = true) (hT : T.tup = true)
           · rw [if_neg hu, if_neg hu]
             rfl
       | .step u .box =>
-          change (((θ.dia x (ι x)).under 0 0 T (hΔ.diaIn (ι x)).root).at u).unbox.mono _ =
+          change (((θ.dia x (ι x)).under 0 0 T (hΔ.diaIn (ι x)).rf).at u).unbox.mono _ =
             ((θ.box.at u).unbox.mono _).mono _
           rw [Subst.under_dia_box θ hΓ x (ι x) _ (Ctx.boxIn_step_box (Γ := Γ.boxIn) hv),
             SubE.unbox_mono, SubE.mono_mono', SubE.mono_mono']
       | .step u .keep =>
-          change (((θ.dia x (ι x)).under 0 0 T (hΔ.diaIn (ι x)).root).at u).keepE.mono _ =
+          change (((θ.dia x (ι x)).under 0 0 T (hΔ.diaIn (ι x)).rf).at u).keepE.mono _ =
             ((θ.box.at u).keepE.mono _).mono _
           rw [Subst.under_dia_box θ hΓ x (ι x) _ (Ctx.boxIn_keep (Γ := Γ.boxIn) hv).2.1,
             SubE.keepE_mono, SubE.mono_mono', SubE.mono_mono']
@@ -319,7 +319,7 @@ theorem WFF.subst_loopHatX_under (hF : ModalSys.Four = true) (hT : T.tup = true)
       | .step _ .fst => cases hv
       | .step _ .snd => cases hv
       | .step _ .here => cases hv
-    rw [e₁, show (θ.box.dia (.step x .keep) (.step (ι x) .keep)).under 0 0 T hs.root v =
+    rw [e₁, show (θ.box.dia (.step x .keep) (.step (ι x) .keep)).under 0 0 T hs.rf v =
       ((θ.box.dia (.step x .keep) (.step (ι x) .keep)) v).mono _ from if_neg hne]
     exact SubE.comp_mono_fix _ _ _ _ _
       (fun w W hw => Subst.single_at_ne (Ctx.ref_rt_ne hrB hw)) _ (hOd v U hl hv)
