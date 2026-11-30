@@ -44,6 +44,9 @@ class ModalSys.GKSys [ModalSys] : Prop extends ModalSys.GKBase, ModalSys.NoOpt
 instance ModalSys.GKBase.toTOpt [ModalSys] [ModalSys.GKBase] : ModalSys.TOpt :=
   ⟨ModalSys.GKBase.tOpt, ModalSys.GKBase.noFour⟩
 
+instance ModalSys.GKBase.toNoBO [ModalSys] [ModalSys.GKBase] : ModalSys.NoBO :=
+  ⟨ModalSys.GKBase.noB⟩
+
 /-- With `Opt` off, T is off. -/
 instance ModalSys.GKSys.toNoT [ModalSys] [ModalSys.GKSys] : ModalSys.NoT := by
   refine ⟨?_⟩

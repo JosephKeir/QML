@@ -319,14 +319,16 @@ theorem ModalSys.upOn_absurd_Four [ModalSys] (hU : ModalSys.upOn = true)
   rw [ModalSys.noFour_of_upOn hU] at hF; cases hF
 
 /-- **`⇑` is off here by scope**: dismiss a `WFF.up` case by its gate `h`, through `Opt` being
-    off (`opt_off`), B being off, or T or 4 being on (`ModalSys.optStage`; docs §12.68, 4-0).
-    Never through `ModalSys.upOn_false`, so it stays valid when the gate opens. -/
+    off (`opt_off`), B being off, T or 4 being on (`ModalSys.optStage`; docs §12.68, 4-0), or no
+    arrow witnesses (`ModalSys.NoArrowWit`).  Never through `ModalSys.upOn_false`, so it stays
+    valid when the gate opens. -/
 macro "up_scope" h:term : tactic => `(tactic| first
   | exact absurd $h (ModalSys.upOn_ne_of_noOpt (by opt_off))
   | exact absurd $h (ModalSys.upOn_ne_of_noB
       (by first | assumption | exact ModalSys.NoB.noB | exact ModalSys.NoBO.noB))
   | (exfalso; apply ModalSys.upOn_absurd_T $h; assumption)
-  | (exfalso; apply ModalSys.upOn_absurd_Four $h; assumption))
+  | (exfalso; apply ModalSys.upOn_absurd_Four $h; assumption)
+  | exact (ModalSys.NoArrowWit.upOn_absurd $h).elim)
 
 /-- With `⇑` in force T and 4 are off (`ModalSys.optStage`, after step 4-0). -/
 macro "tf_off" : tactic =>
