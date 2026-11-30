@@ -31,7 +31,7 @@ variable {Γ : Ctx} {w : M.frame.W} (env : M.Env Γ w) {u : ℕ} (hu : Γ.RootFr
 /-- ⭐**Declare a witness root with an optional value** (`Ctx.addWit`): the objects, the stack and
     the other witnesses as they were, the root `free u` with `P`. -/
 def Env.addWit : M.Env (Γ.addWit u X) w where
-  val := env.val
+  val v T h := env.val v T (Ctx.addWit_ty_some h)
   wit y Y h :=
     if hy : y = .root (.free u) then
       cast (congrArg (fun T => Part (M.frame.Dom T w))
@@ -42,12 +42,23 @@ def Env.addWit : M.Env (Γ.addWit u X) w where
   opened z Z hz hv := by
     have hzr : z ≠ .root (.free u) := fun he => by
       subst he
-      cases (hv.symm.trans (hu.ty _ rfl))
+      have h₀ := Ctx.addWit_ty_some hv
+      rw [hu.ty _ rfl] at h₀
+      cases h₀
     obtain ⟨hd, he⟩ :=
-      env.opened z Z ((Ctx.addWit_wit hz).resolve_right fun h' => hzr h'.1) hv
+      env.opened z Z ((Ctx.addWit_wit hz).resolve_right fun h' => hzr h'.1) (Ctx.addWit_ty_some hv)
     simp only [dif_neg hzr]
     exact ⟨hd, he⟩
   up := env.up
+
+/-- Soundness's home hypothesis through a witness root: the objects are as they were. -/
+theorem Env.hup_addWit
+    (hup : ∀ hU : ModalSys.upOn = true, Γ.HomesNPL ∧ StackOT (env.up hU) ∧ env.Linked hU) :
+    ∀ hU : ModalSys.upOn = true, (Γ.addWit u X).HomesNPL ∧
+      StackOT ((env.addWit hu X P).up hU) ∧ (env.addWit hu X P).Linked hU :=
+  fun hU => ⟨(hup hU).1, (hup hU).2.1, fun hl H hH d s hs => by
+    obtain ⟨a, ha⟩ := (hup hU).2.2 hl H hH d s hs
+    exact ⟨a, fun u' A hu' hv => ha u' A hu' (Ctx.addWit_ty_some hv)⟩⟩
 
 theorem Env.addWit_wit_self (h : (Γ.addWit u X).wit (.root (.free u)) = some X) :
     (env.addWit hu X P).wit (.root (.free u)) X h = P := by

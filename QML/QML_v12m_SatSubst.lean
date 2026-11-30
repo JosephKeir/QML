@@ -389,12 +389,12 @@ theorem relSat_subst {ι : VarSymb → VarSymb} {Γ Δ : Ctx} (θ : Subst σ Δ)
       exact relSat_subst θ hθ hc hnp env ρ _
 
 /-- ⭐**Substitution lemma** for formulas, in general: over `WFF.subst`'s `⇑` conditions
-    (`Ctx.HomeSlotsI`, `Ctx.UpFreshI`), and with `⇑` in force given T and 4 off (`WFF.subst`'s junk
+    (the slot conditions' `homes` and `fresh`), and with `⇑` in force given T and 4 off
+    (`WFF.subst`'s junk
     there), a target stack whose present homes are genuine (`StackGen`), and source homes with no
     projection last (`Ctx.HomesNPL`). -/
 theorem sat_substG : ∀ {ι : VarSymb → VarSymb} {Γ Δ : Ctx} {d d' : ℕ} (θ : Subst σ Δ)
     (hθ : Subst.Ok Γ θ) (hc : Subst.Coh ι Γ θ) (hΓ : Γ.SlotsFrom d) (hΔ : Δ.SlotsFrom d')
-    [_sΓ : Γ.HomeSlotsI d] [_sΔ : Δ.HomeSlotsI d'] [_fΔ : Δ.UpFreshI]
     (hnp : Γ.NoProjLast) {w : M.frame.W} (env : M.Env Δ w) (φ : WFF σ Γ d)
     (_hop : ModalSys.T = true → ModalSys.Opt = true → env.OpenedT := by witT_off)
     (_hTF : ModalSys.upOn = true → ModalSys.T = false ∧ ModalSys.Four = false)
@@ -402,62 +402,58 @@ theorem sat_substG : ∀ {ι : VarSymb → VarSymb} {Γ Δ : Ctx} {d d' : ℕ} (
     (_hnpH : ModalSys.upOn = true → Γ.HomesNPL)
     (_hnpΔ : ModalSys.upOn = true → Δ.NoProjLast ∧ Δ.HomesNPL),
     M.sat env (WFF.subst ι θ hθ hc hΓ hΔ φ) ↔ M.sat (substEnv θ hθ hnp env) φ
-  | _, _, _, _, _, θ, hθ, hc, _, _, _, _, _, hnp, _, env, .atom ρ, _, _, _, _, _ =>
+  | _, _, _, _, _, θ, hθ, hc, _, _, hnp, _, env, .atom ρ, _, _, _, _, _ =>
       relSat_subst θ hθ hc hnp env ρ Fin.elim0
-  | _, _, _, _, _, θ, hθ, hc, _, _, _, _, _, hnp, _, env, .eq t s, _, _, _, _, _ => by
+  | _, _, _, _, _, θ, hθ, hc, _, _, hnp, _, env, .eq t s, _, _, _, _, _ => by
       change interp env (Term.subst _ θ hθ hc t) = interp env (Term.subst _ θ hθ hc s) ↔ _
       rw [interp_subst θ hθ hc hnp env t, interp_subst θ hθ hc hnp env s]
       exact Iff.rfl
-  | _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, .top, _, _, _, _, _ => Iff.rfl
-  | _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, .bot, _, _, _, _, _ => Iff.rfl
-  | _, _, _, _, _, θ, hθ, hc, hΓ, hΔ, sΓ, sΔ, fΔ, hnp, _, env, .and φ ψ, hop, hTF, hg, hnpH, hnpΔ =>
+  | _, _, _, _, _, _, _, _, _, _, _, _, _, .top, _, _, _, _, _ => Iff.rfl
+  | _, _, _, _, _, _, _, _, _, _, _, _, _, .bot, _, _, _, _, _ => Iff.rfl
+  | _, _, _, _, _, θ, hθ, hc, hΓ, hΔ, hnp, _, env, .and φ ψ, hop, hTF, hg, hnpH, hnpΔ =>
       and_congr
-        (sat_substG (_sΓ := sΓ) (_sΔ := sΔ) (_fΔ := fΔ) θ hθ hc hΓ hΔ
+        (sat_substG θ hθ hc hΓ hΔ
           hnp env φ hop hTF hg hnpH hnpΔ)
-        (sat_substG (_sΓ := sΓ) (_sΔ := sΔ) (_fΔ := fΔ) θ hθ hc hΓ hΔ
+        (sat_substG θ hθ hc hΓ hΔ
           hnp env ψ hop hTF hg hnpH hnpΔ)
-  | _, _, _, _, _, θ, hθ, hc, hΓ, hΔ, sΓ, sΔ, fΔ, hnp, _, env, .or φ ψ, hop, hTF, hg, hnpH, hnpΔ =>
+  | _, _, _, _, _, θ, hθ, hc, hΓ, hΔ, hnp, _, env, .or φ ψ, hop, hTF, hg, hnpH, hnpΔ =>
       or_congr
-        (sat_substG (_sΓ := sΓ) (_sΔ := sΔ) (_fΔ := fΔ) θ hθ hc hΓ hΔ
+        (sat_substG θ hθ hc hΓ hΔ
           hnp env φ hop hTF hg hnpH hnpΔ)
-        (sat_substG (_sΓ := sΓ) (_sΔ := sΔ) (_fΔ := fΔ) θ hθ hc hΓ hΔ
+        (sat_substG θ hθ hc hΓ hΔ
           hnp env ψ hop hTF hg hnpH hnpΔ)
-  | _, _, _, _, _, θ, hθ, hc, hΓ, hΔ, sΓ, sΔ, fΔ, hnp, _, env, .imp φ ψ, hop, hTF, hg, hnpH, hnpΔ =>
+  | _, _, _, _, _, θ, hθ, hc, hΓ, hΔ, hnp, _, env, .imp φ ψ, hop, hTF, hg, hnpH, hnpΔ =>
       imp_congr
-        (sat_substG (_sΓ := sΓ) (_sΔ := sΔ) (_fΔ := fΔ) θ hθ hc hΓ hΔ
+        (sat_substG θ hθ hc hΓ hΔ
           hnp env φ hop hTF hg hnpH hnpΔ)
-        (sat_substG (_sΓ := sΓ) (_sΔ := sΔ) (_fΔ := fΔ) θ hθ hc hΓ hΔ
+        (sat_substG θ hθ hc hΓ hΔ
           hnp env ψ hop hTF hg hnpH hnpΔ)
-  | _, _, _, d, d', θ, hθ, hc, hΓ, hΔ, sΓ, sΔ, _, hnp, _, env, .all T φ, hop, hTF, hg, hnpH, hnpΔ =>
+  | _, _, _, d, d', θ, hθ, hc, hΓ, hΔ, hnp, _, env, .all T φ, hop, hTF, hg, hnpH, hnpΔ =>
       forall_congr' fun o =>
-        (sat_substG (_sΓ := ⟨fun hU => (sΓ.slots hU).insert _ T⟩)
-          (_sΔ := ⟨fun hU => (sΔ.slots hU).insert _ T⟩) (θ.under d d' T hΔ.rf)
+        (sat_substG (θ.under d d' T hΔ.rf)
           (Subst.ok_under hθ T hΔ.rf) (Subst.coh_under hθ hc hΓ T hΔ.rf) (hΓ.insert T)
           (hΔ.insert T) (hnp.insert (.bnd d) T) (env.extend (.bnd d') o) φ
           (fun hT hO => (hop hT hO).extend hΔ.rf o) hTF hg hnpH
           (fun hU => ⟨(hnpΔ hU).1.insert (.bnd d') T, (hnpΔ hU).2⟩)).trans
         (iff_of_eq (congrArg (fun e => M.sat e φ) (substEnv_under θ hθ hnp env T hΔ.rf o)))
-  | _, _, _, d, d', θ, hθ, hc, hΓ, hΔ, sΓ, sΔ, _, hnp, _, env, .ex T φ, hop, hTF, hg, hnpH, hnpΔ =>
+  | _, _, _, d, d', θ, hθ, hc, hΓ, hΔ, hnp, _, env, .ex T φ, hop, hTF, hg, hnpH, hnpΔ =>
       exists_congr fun o =>
-        (sat_substG (_sΓ := ⟨fun hU => (sΓ.slots hU).insert _ T⟩)
-          (_sΔ := ⟨fun hU => (sΔ.slots hU).insert _ T⟩) (θ.under d d' T hΔ.rf)
+        (sat_substG (θ.under d d' T hΔ.rf)
           (Subst.ok_under hθ T hΔ.rf) (Subst.coh_under hθ hc hΓ T hΔ.rf) (hΓ.insert T)
           (hΔ.insert T) (hnp.insert (.bnd d) T) (env.extend (.bnd d') o) φ
           (fun hT hO => (hop hT hO).extend hΔ.rf o) hTF hg hnpH
           (fun hU => ⟨(hnpΔ hU).1.insert (.bnd d') T, (hnpΔ hU).2⟩)).trans
         (iff_of_eq (congrArg (fun e => M.sat e φ) (substEnv_under θ hθ hnp env T hΔ.rf o)))
-  | _, Γ, _, _, _, θ, hθ, hc, hΓ, hΔ, sΓ, sΔ, fΔ, hnp, _, env, .box φ, _, hTF, hg, hnpH, hnpΔ =>
+  | _, Γ, _, _, _, θ, hθ, hc, hΓ, hΔ, hnp, _, env, .box φ, _, hTF, hg, hnpH, hnpΔ =>
       forall_congr' fun w' => forall_congr' fun c =>
-        (sat_substG (_sΓ := ⟨fun hU => Ctx.HomeSlots.boxIn hΓ (sΓ.slots hU)⟩)
-          (_sΔ := ⟨fun hU => Ctx.HomeSlots.boxIn hΔ (sΔ.slots hU)⟩)
-          (_fΔ := ⟨fun hU hF => (fΔ.fresh hU hF).boxIn hF⟩) θ.box (Subst.ok_box hθ)
+        (sat_substG θ.box (Subst.ok_box hθ)
           (Subst.coh_box hθ hc) hΓ.boxIn hΔ.boxIn (Ctx.noProjLast_boxIn Γ) (env.boxPush w' c) φ
           (fun _ _ => env.openedT_boxPush w') hTF
           (fun hU => Env.stackGen_boxPush env w' hU (hg hU))
           (fun hU => Ctx.HomesNPL.boxIn hnp (hnpH hU))
           (fun hU => ⟨Ctx.noProjLast_boxIn _, Ctx.HomesNPL.boxIn (hnpΔ hU).1 (hnpΔ hU).2⟩)).trans
         (iff_of_eq (congrArg (fun e => M.sat e φ) (substEnv_box θ hθ hnp env w')))
-  | ι, Γ, _, _, _, θ, hθ, hc, hΓ, hΔ, sΓ, sΔ, fΔ, hnp, _, env, .dia x hx φ, _,
+  | ι, Γ, _, _, _, θ, hθ, hc, hΓ, hΔ, hnp, _, env, .dia x hx φ, _,
       hTF, hg, hnpH, hnpΔ => by
       have hw : (θ.at x).idxAlong [] = ι x := hx.elim fun _ hX => hc x _ hX [] (by up_free)
       constructor
@@ -468,9 +464,7 @@ theorem sat_substG : ∀ {ι : VarSymb → VarSymb} {Γ Δ : Ctx} {d d' : ℕ} (
           rw [substEnv_ref θ hθ hnp env x hr, entryVal_dia_ext env _ hw hr₁]
         refine ⟨X, hr, ⟨w'.1, hE ▸ w'.2⟩, c, ?_⟩
         rw [← substEnv_dia θ hθ hnp env ⟨X, hr⟩ hr hr₁ hw w' _]
-        exact (sat_substG (_sΓ := ⟨fun hU => Ctx.HomeSlots.diaIn hΓ (sΓ.slots hU) x⟩)
-          (_sΔ := ⟨fun hU => Ctx.HomeSlots.diaIn hΔ (sΔ.slots hU) (ι x)⟩)
-          (_fΔ := ⟨fun hU hF => (fΔ.fresh hU hF).diaIn hF (ι x)⟩) (θ.dia x (ι x))
+        exact (sat_substG (θ.dia x (ι x))
           (Subst.ok_dia hθ ⟨X, hr⟩ hw) (Subst.coh_dia hθ hc ⟨X, hr⟩) (hΓ.diaIn x)
           (hΔ.diaIn (ι x)) (Ctx.noProjLast_diaIn Γ x) (env.diaPush (ι x) hr₁ w' c) φ
           (fun _ _ => env.openedT_diaPush _ _ _) hTF
@@ -484,9 +478,7 @@ theorem sat_substG : ∀ {ι : VarSymb → VarSymb} {Γ Δ : Ctx} {d d' : ℕ} (
             (M.posEval ((substEnv θ hθ hnp env).ref x hr)).1 := by
           rw [substEnv_ref θ hθ hnp env x hr, entryVal_dia_ext env _ hw hr₁]
         refine ⟨Y, hr₁, ⟨w₂.1, hE.symm ▸ w₂.2⟩, c, ?_⟩
-        refine (sat_substG (_sΓ := ⟨fun hU => Ctx.HomeSlots.diaIn hΓ (sΓ.slots hU) x⟩)
-          (_sΔ := ⟨fun hU => Ctx.HomeSlots.diaIn hΔ (sΔ.slots hU) (ι x)⟩)
-          (_fΔ := ⟨fun hU hF => (fΔ.fresh hU hF).diaIn hF (ι x)⟩) (θ.dia x (ι x))
+        refine (sat_substG (θ.dia x (ι x))
           (Subst.ok_dia hθ hx hw) (Subst.coh_dia hθ hc hx) (hΓ.diaIn x) (hΔ.diaIn (ι x))
           (Ctx.noProjLast_diaIn Γ x) (env.diaPush (ι x) hr₁ ⟨w₂.1, hE.symm ▸ w₂.2⟩ c) φ
           (fun _ _ => env.openedT_diaPush _ _ _) hTF
@@ -496,7 +488,7 @@ theorem sat_substG : ∀ {ι : VarSymb → VarSymb} {Γ Δ : Ctx} {d d' : ℕ} (
             Ctx.HomesNPL.diaIn (hnpΔ hU).1 (hnpΔ hU).2 (ι x)⟩)).mpr ?_
         rw [substEnv_dia θ hθ hnp env hx hr hr₁ hw ⟨w₂.1, hE.symm ▸ w₂.2⟩ w₂.2]
         exact hsat
-  | ι, Γ, Δ, _, _, θ, hθ, hc, hΓ, hΔ, sΓ, sΔ, fΔ, hnp, _, env, .optx hO .arrow y hy φ, hop,
+  | ι, Γ, Δ, _, _, θ, hθ, hc, hΓ, hΔ, hnp, _, env, .optx hO .arrow y hy φ, hop,
       hTF, hg, hnpH, hnpΔ => by
       obtain ⟨X, hX⟩ := hy
       by_cases hwt : (θ.wit y).isWit = false
@@ -505,7 +497,7 @@ theorem sat_substG : ∀ {ι : VarSymb → VarSymb} {Γ Δ : Ctx} {d d' : ℕ} (
           have hsw := (substEnv_wit θ hθ hc hnp env hO hX (hθ.wit hO y X hX)).trans
             (witVal_val env (hθ.wit hO y X hX) hv)
           have hd : ((substEnv θ hθ hnp env).wit y X hX).Dom := by rw [hsw]; trivial
-          rw [sat_substG (_sΓ := ⟨fun hU => (sΓ.slots hU).optIn y⟩) (_sΔ := sΔ) (_fΔ := fΔ)
+          rw [sat_substG
             (θ.optVal y) (Subst.ok_optVal hθ hO hX hv) (Subst.coh_optVal hθ hc hO hX hv)
             (hΓ.optIn y) hΔ (hnp.optIn y) env φ hop hTF hg hnpH hnpΔ,
             substEnv_optVal θ hθ hc hnp env hO hX hv hd]
@@ -539,8 +531,7 @@ theorem sat_substG : ∀ {ι : VarSymb → VarSymb} {Γ Δ : Ctx} {d d' : ℕ} (
         subst hZZ
         refine ⟨X, hX, hdom.mpr hd, ?_⟩
         rw [← substEnv_optIn θ hθ hc hnp env hO hX hw hwt hZ hd (hdom.mpr hd)]
-        exact (sat_substG (_sΓ := ⟨fun hU => (sΓ.slots hU).optIn y⟩)
-          (_sΔ := ⟨fun hU => (sΔ.slots hU).optIn (ι y)⟩) (θ.optIn y (ι y))
+        exact (sat_substG (θ.optIn y (ι y))
           (Subst.ok_optIn hθ hO hX hw hwt) (Subst.coh_optIn hθ hc hO hX hwt) (hΓ.optIn y)
           (hΔ.optIn (ι y)) (hnp.optIn y) (env.optPush (ι y) hZ hd) φ
           (fun hT hO' => (hop hT hO').optPush hZ hd) hTF hg hnpH
@@ -549,8 +540,7 @@ theorem sat_substG : ∀ {ι : VarSymb → VarSymb} {Γ Δ : Ctx} {d d' : ℕ} (
         have hXX : X = X' := Option.some.inj (hX.symm.trans hX')
         subst hXX
         refine ⟨Z, hZ, hdom.mp hd', ?_⟩
-        refine (sat_substG (_sΓ := ⟨fun hU => (sΓ.slots hU).optIn y⟩)
-          (_sΔ := ⟨fun hU => (sΔ.slots hU).optIn (ι y)⟩) (θ.optIn y (ι y))
+        refine (sat_substG (θ.optIn y (ι y))
           (Subst.ok_optIn hθ hO hX hw hwt) (Subst.coh_optIn hθ hc hO hX hwt) (hΓ.optIn y)
           (hΔ.optIn (ι y)) (hnp.optIn y) (env.optPush (ι y) hZ (hdom.mp hd')) φ
           (fun hT hO' => (hop hT hO').optPush hZ _) hTF hg hnpH
@@ -559,7 +549,7 @@ theorem sat_substG : ∀ {ι : VarSymb → VarSymb} {Γ Δ : Ctx} {d d' : ℕ} (
         exact hsat
   /- ⭐**`⇑`** (docs §12.67, 3d): one level out by `θ.up` (`sat_subst_up`), or both false where
      the substitution's home level is absent. -/
-  | ι, Γ, Δ, _, _, θ, hθ, hc, hΓ, hΔ, sΓ, sΔ, fΔ, hnp, _, env, .up hU hh φ, _, hTF, hg,
+  | ι, Γ, Δ, _, _, θ, hθ, hc, hΓ, hΔ, hnp, _, env, .up hU hh φ, _, hTF, hg,
       hnpH, hnpΔ => by
       obtain ⟨hT, hF⟩ := hTF hU
       simp only [WFF.subst, dif_pos (show ModalSys.T = false ∧ ModalSys.Four = false from
@@ -569,19 +559,18 @@ theorem sat_substG : ∀ {ι : VarSymb → VarSymb} {Γ Δ : Ctx} {d d' : ℕ} (
         obtain ⟨⟨_, hl', hlc⟩, hrest, -⟩ := Subst.up_data hc hU hh hl
         rw [sat_up, sat_up]
         exact sat_subst_up θ hθ hc hnp (hnpH hU) (hnpΔ hU).2.homeD env hU hh hF
-          (fΔ.fresh hU hF).self (hg hU) hl
+          (hΔ.fresh hU).self.upFresh (hg hU) hl
           (Subst.ok_up hθ hl' hlc) φ _ fun E hE =>
-            sat_substG (_sΓ := ⟨fun _ => (sΓ.slots hU).up⟩) (_sΔ := ⟨fun _ => (sΔ.slots hU).up⟩)
-              (_fΔ := ⟨fun _ _ => (fΔ.fresh hU hF).up⟩)
-              (θ.up Γ hU hF (fΔ.fresh hU hF).self l) (Subst.ok_up hθ hl' hlc)
-              (Subst.coh_up hθ hT hl' hlc hrest) (hΓ.up (sΓ.slots hU)) (hΔ.up (sΔ.slots hU))
+            sat_substG
+              (θ.up Γ hU hF (hΔ.fresh hU).self.upFresh l) (Subst.ok_up hθ hl' hlc)
+              (Subst.coh_up hθ hT hl' hlc hrest) (hΓ.up (hΓ.homes hU)) (hΔ.up (hΔ.homes hU))
               (Ctx.noProjLast_upFrom (hnpH hU).homeD) E φ
               (fun hT' _ => absurd hT' (by rw [hT]; decide)) hTF hE (fun _ => (hnpH hU).up)
               (fun _ => ⟨Ctx.noProjLast_upFrom (hnpΔ hU).2.homeD, (hnpΔ hU).2.up⟩)
       · rename_i hl
         rw [sat_up, substEnv_upView_none θ hθ hnp env hU hl]
         exact Iff.rfl
-  | ι, Γ, Δ, _, _, θ, hθ, hc, hΓ, hΔ, sΓ, sΔ, _, hnp, _, env, .optx hO .ident y hy φ, hop,
+  | ι, Γ, Δ, _, _, θ, hθ, hc, hΓ, hΔ, hnp, _, env, .optx hO .ident y hy φ, hop,
       hTF, hg, hnpH, hnpΔ => by
       obtain ⟨X, hX⟩ := hy
       obtain ⟨hT, -, hr⟩ := Ctx.witT_spec hX
@@ -601,8 +590,7 @@ theorem sat_substG : ∀ {ι : VarSymb → VarSymb} {Γ Δ : Ctx} {d d' : ℕ} (
         obtain rfl : Z = Z' := Option.some.inj (hZ.symm.trans hZ')
         refine ⟨X, hX, hdom.mpr hd, ?_⟩
         rw [← substEnv_optInT θ hθ hnp env hop' hX hw hZ hd (hdom.mpr hd)]
-        exact (sat_substG (_sΓ := ⟨fun hU => (sΓ.slots hU).optInT y⟩)
-          (_sΔ := ⟨fun hU => (sΔ.slots hU).optInT (ι y)⟩) (θ.optInT y (ι y))
+        exact (sat_substG (θ.optInT y (ι y))
           (Subst.ok_optInT hθ hX hw) (Subst.coh_optInT hθ hc hX) (hΓ.optInT y)
           (hΔ.optInT (ι y)) (hnp.optInT y) (env.optPushT (ι y) hZ hd) φ
           (fun _ _ => hop'.optPushT hZ hd) hTF hg hnpH
@@ -610,30 +598,28 @@ theorem sat_substG : ∀ {ι : VarSymb → VarSymb} {Γ Δ : Ctx} {d d' : ℕ} (
       · rintro ⟨X', hX', hd', hsat⟩
         obtain rfl : X = X' := Option.some.inj (hX.symm.trans hX')
         refine ⟨Z, hZ, hdom.mp hd', ?_⟩
-        refine (sat_substG (_sΓ := ⟨fun hU => (sΓ.slots hU).optInT y⟩)
-          (_sΔ := ⟨fun hU => (sΔ.slots hU).optInT (ι y)⟩) (θ.optInT y (ι y))
+        refine (sat_substG (θ.optInT y (ι y))
           (Subst.ok_optInT hθ hX hw) (Subst.coh_optInT hθ hc hX) (hΓ.optInT y)
           (hΔ.optInT (ι y)) (hnp.optInT y) (env.optPushT (ι y) hZ (hdom.mp hd')) φ
           (fun _ _ => hop'.optPushT hZ _) hTF hg hnpH
           (fun hU => ⟨(hnpΔ hU).1.optInT (ι y), (hnpΔ hU).2⟩)).mpr ?_
         rw [substEnv_optInT θ hθ hnp env hop' hX hw hZ (hdom.mp hd') hd']
         exact hsat
-  | _, _, _, _, _, θ, hθ, hc, _, _, _, _, _, hnp, _, env, .here hT s t _, _, _, _, _, _ => by
+  | _, _, _, _, _, θ, hθ, hc, _, _, hnp, _, env, .here hT s t _, _, _, _, _, _ => by
       change Model.Realised hT (interp env (Term.subst _ θ hθ hc s))
         (interp env (Term.subst _ θ hθ hc t)) ↔ _
       rw [interp_subst θ hθ hc hnp env s, interp_subst θ hθ hc hnp env t]
       exact Iff.rfl
-  | _, _, _, _, _, θ, hθ, hc, _, _, _, _, _, hnp, _, env, .back hB L s t, _, _, _, _, _ => by
+  | _, _, _, _, _, θ, hθ, hc, _, _, hnp, _, env, .back hB L s t, _, _, _, _, _ => by
       change Model.Backs L (interp env (Term.subst _ θ hθ hc s))
         (interp env (Term.subst _ θ hθ hc t)) ↔ _
       rw [interp_subst θ hθ hc hnp env s, interp_subst θ hθ hc hnp env t]
       exact Iff.rfl
-  | _, Γ, _, d, d', θ, hθ, hc, hΓ, hΔ, sΓ, sΔ, _, hnp, _, env, .retS hB S t Φ, _, hTF, hg,
+  | _, Γ, _, d, d', θ, hθ, hc, hΓ, hΔ, hnp, _, env, .retS hB S t Φ, _, hTF, hg,
       hnpH, hnpΔ =>
       exists_congr fun a => exists_congr fun c => exists_congr fun e =>
         and_congr
-          ((sat_substG (_sΓ := ⟨fun hU => (Ctx.HomeSlots.boxIn hΓ (sΓ.slots hU)).insert _ _⟩)
-              (_sΔ := ⟨fun hU => (Ctx.HomeSlots.boxIn hΔ (sΔ.slots hU)).insert _ _⟩)
+          ((sat_substG
               (_hTF := hTF) (_hg := fun hU => Env.stackGen_boxPush env a hU (hg hU))
               (_hnpH := fun hU => Ctx.HomesNPL.boxIn hnp (hnpH hU))
               (_hnpΔ := fun hU => ⟨(Ctx.noProjLast_boxIn _).insert (.bnd d') _,
@@ -648,7 +634,7 @@ theorem sat_substG : ∀ {ι : VarSymb → VarSymb} {Γ Δ : Ctx} {d d' : ℕ} (
                   _ hΔ.boxIn.rf e).trans
                 (congrArg (fun en => Env.extend en (.bnd d) e) (substEnv_box θ hθ hnp env a))))))
           (by rw [interp_subst θ hθ hc hnp env t])
-  | ι, Γ, _, d, d', θ, hθ, hc, hΓ, hΔ, sΓ, sΔ, _, hnp, _, env, .retxS hB y hy S t Φ, _, hTF,
+  | ι, Γ, _, d, d', θ, hθ, hc, hΓ, hΔ, hnp, _, env, .retxS hB y hy S t Φ, _, hTF,
       hg, hnpH, hnpΔ => by
       have hw : (θ.at y).idxAlong [] = ι y := hy.elim fun _ hY => hc y _ hY [] (by up_free)
       have hr₀ := (hΔ.diaIn (ι y)).rf
@@ -663,8 +649,6 @@ theorem sat_substG : ∀ {ι : VarSymb → VarSymb} {Γ Δ : Ctx} {d d' : ℕ} (
             ← substEnv_under (θ.dia y (ι y)) (Subst.ok_dia hθ ⟨X, hrX⟩ hw)
               (Ctx.noProjLast_diaIn Γ y) (env.diaPush (ι y) hr₁ a c) _ hr₀ e]
           exact (sat_substG
-            (_sΓ := ⟨fun hU => (Ctx.HomeSlots.diaIn hΓ (sΓ.slots hU) y).insert _ _⟩)
-            (_sΔ := ⟨fun hU => (Ctx.HomeSlots.diaIn hΔ (sΔ.slots hU) (ι y)).insert _ _⟩)
             (_hTF := hTF) (_hg := fun hU => Env.stackGen_boxPush env a.1 hU (hg hU))
             (_hnpH := fun hU => Ctx.HomesNPL.diaIn hnp (hnpH hU) y)
             (_hnpΔ := fun hU => ⟨(Ctx.noProjLast_diaIn _ (ι y)).insert (.bnd d') _,
@@ -685,8 +669,6 @@ theorem sat_substG : ∀ {ι : VarSymb → VarSymb} {Γ Δ : Ctx} {d d' : ℕ} (
           rw [substEnv_ref θ hθ hnp env y hrX, entryVal_dia_ext env _ hw hr₁]
         refine ⟨Y, hr₁, ⟨a.1, hE.symm ▸ a.2⟩, c, e, ?_, ?_⟩
         · refine (sat_substG
-            (_sΓ := ⟨fun hU => (Ctx.HomeSlots.diaIn hΓ (sΓ.slots hU) y).insert _ _⟩)
-            (_sΔ := ⟨fun hU => (Ctx.HomeSlots.diaIn hΔ (sΔ.slots hU) (ι y)).insert _ _⟩)
             (_hTF := hTF) (_hg := fun hU => Env.stackGen_boxPush env a.1 hU (hg hU))
             (_hnpH := fun hU => Ctx.HomesNPL.diaIn hnp (hnpH hU) y)
             (_hnpΔ := fun hU => ⟨(Ctx.noProjLast_diaIn _ (ι y)).insert (.bnd d') _,
@@ -703,12 +685,11 @@ theorem sat_substG : ∀ {ι : VarSymb → VarSymb} {Γ Δ : Ctx} {d d' : ℕ} (
           exact hsat
         · rw [interp_subst θ hθ hc hnp env t]
           exact hr
-  | _, Γ, _, d, d', θ, hθ, hc, hΓ, hΔ, sΓ, sΔ, _, hnp, _, env, .link hV hF t Φ, _, hTF, hg,
+  | _, Γ, _, d, d', θ, hθ, hc, hΓ, hΔ, hnp, _, env, .link hV hF t Φ, _, hTF, hg,
       hnpH, hnpΔ =>
       forall_congr' fun a => forall_congr' fun c => by
         rw [interp_subst θ hθ hc hnp env t]
-        exact (sat_substG (_sΓ := ⟨fun hU => (Ctx.HomeSlots.boxIn hΓ (sΓ.slots hU)).insert _ _⟩)
-            (_sΔ := ⟨fun hU => (Ctx.HomeSlots.boxIn hΔ (sΔ.slots hU)).insert _ _⟩)
+        exact (sat_substG
             (_hTF := hTF) (_hg := fun hU => Env.stackGen_boxPush env a hU (hg hU))
             (_hnpH := fun hU => Ctx.HomesNPL.boxIn hnp (hnpH hU))
               (_hnpΔ := fun hU => ⟨(Ctx.noProjLast_boxIn _).insert (.bnd d') _,
@@ -722,7 +703,7 @@ theorem sat_substG : ∀ {ι : VarSymb → VarSymb} {Γ Δ : Ctx} {d d' : ℕ} (
             ((substEnv_under θ.box (Subst.ok_box hθ) (Ctx.noProjLast_boxIn Γ) (env.boxPush a c)
                 _ hΔ.boxIn.rf _).trans
               (congrArg (fun en => Env.extend en (.bnd d) _) (substEnv_box θ hθ hnp env a)))))
-  | ι, Γ, _, d, d', θ, hθ, hc, hΓ, hΔ, sΓ, sΔ, _, hnp, _, env, .linkx hV hF y hy t Φ, _, hTF,
+  | ι, Γ, _, d, d', θ, hθ, hc, hΓ, hΔ, hnp, _, env, .linkx hV hF y hy t Φ, _, hTF,
       hg, hnpH, hnpΔ => by
       have hw : (θ.at y).idxAlong [] = ι y := hy.elim fun _ hY => hc y _ hY [] (by up_free)
       have hr₀ := (hΔ.diaIn (ι y)).rf
@@ -735,8 +716,6 @@ theorem sat_substG : ∀ {ι : VarSymb → VarSymb} {Γ Δ : Ctx} {d d' : ℕ} (
         refine ⟨X, hrX, ⟨a.1, hE ▸ a.2⟩, c, ?_⟩
         rw [interp_subst θ hθ hc hnp env t] at hsat
         have h₁ := (sat_substG
-          (_sΓ := ⟨fun hU => (Ctx.HomeSlots.diaIn hΓ (sΓ.slots hU) y).insert _ _⟩)
-          (_sΔ := ⟨fun hU => (Ctx.HomeSlots.diaIn hΔ (sΔ.slots hU) (ι y)).insert _ _⟩)
           (_hTF := hTF) (_hg := fun hU => Env.stackGen_boxPush env a.1 hU (hg hU))
           (_hnpH := fun hU => Ctx.HomesNPL.diaIn hnp (hnpH hU) y)
             (_hnpΔ := fun hU => ⟨(Ctx.noProjLast_diaIn _ (ι y)).insert (.bnd d') _,
@@ -760,8 +739,6 @@ theorem sat_substG : ∀ {ι : VarSymb → VarSymb} {Γ Δ : Ctx} {d d' : ℕ} (
         refine ⟨Y, hr₁, ⟨a.1, hE.symm ▸ a.2⟩, c, ?_⟩
         rw [interp_subst θ hθ hc hnp env t]
         refine (sat_substG
-          (_sΓ := ⟨fun hU => (Ctx.HomeSlots.diaIn hΓ (sΓ.slots hU) y).insert _ _⟩)
-          (_sΔ := ⟨fun hU => (Ctx.HomeSlots.diaIn hΔ (sΔ.slots hU) (ι y)).insert _ _⟩)
           (_hTF := hTF) (_hg := fun hU => Env.stackGen_boxPush env a.1 hU (hg hU))
           (_hnpH := fun hU => Ctx.HomesNPL.diaIn hnp (hnpH hU) y)
             (_hnpΔ := fun hU => ⟨(Ctx.noProjLast_diaIn _ (ι y)).insert (.bnd d') _,

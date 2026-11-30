@@ -171,11 +171,10 @@ theorem WFF.subst_mono_fix {ι : VarSymb → VarSymb} {C Γ Δ : Ctx} {d : ℕ} 
   rw [WFF.subst_id] at e
   exact e
 
-omit [ModalSys] in
 /-- The slots of `Ctx.empty.insertSlots` are its only declarations. -/
 theorem Ctx.empty_insertSlots_slots (Bs : List VarType) :
     (Ctx.empty.insertSlots 0 Bs).SlotsFrom (0 + Bs.length) :=
-  Ctx.SlotsFrom.insertSlots ⟨fun _ _ _ _ => rfl, fun _ _ _ _ => rfl⟩ Bs
+  Ctx.SlotsFrom.insertSlots (Ctx.SlotsFrom.empty _) Bs
 
 /-- ⭐**The home side under substitution**: each parameter's equation goes to its image's, by the
     shift's naturality, given that `θ` one level out is the home level `l` (`hat`). -/

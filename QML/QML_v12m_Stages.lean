@@ -147,7 +147,6 @@ theorem Ctx.stage_only_root {B : Ctx} {τ : ℕ → VarType} (ρ : ℕ → ℕ) 
         subst he
         exact hne (congrArg (fun r => VarSymb.root (Root.free r)) (Root.free.inj hv))
 
-omit [ModalSys] in
 theorem Ctx.stage_slots {B : Ctx} {τ : ℕ → VarType} {ρ : ℕ → ℕ} (hB : B.SlotsFrom 0) :
     ∀ k, (B.stage τ ρ k).SlotsFrom 0
   | 0 => hB

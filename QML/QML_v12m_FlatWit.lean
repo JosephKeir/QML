@@ -57,7 +57,8 @@ theorem ok_addWS {Γ Δ Δ' : Ctx} {θ : Subst σ Δ} (hθ : Subst.Ok Γ θ) (hl
     {u v : ℕ} {X : VarType} (hfr : Γ.RootFresh (.free u))
     (hv : Δ'.wit (.root (.free v)) = some X) :
     Subst.Ok (Γ.addWit u X) (addWS θ hle u v) := by
-  refine ⟨fun w U hlp hw => SubE.okRef_mono hle (hθ w U hlp hw), fun hO y Y hy => ?_⟩
+  refine ⟨fun w U hlp hw => SubE.okRef_mono hle (hθ w U hlp (Ctx.addWit_ty_some hw)),
+    fun hO y Y hy => ?_⟩
   rcases addWit_wit_cases hfr hy with ⟨rfl, rfl⟩ | ⟨hne, h⟩
   · rw [addWS_wit_self]
     exact hv
@@ -74,10 +75,10 @@ theorem coh_addWS {ι : VarSymb → VarSymb} {Γ Δ Δ' : Ctx} {θ : Subst σ Δ
     (fun hO y Y hy p hl _ => ?_)
     (fun hO y Y z hy hyd hz => ?_)
     (fun hO y Y z hy hyd hz hwt => ?_)
-    (fun y Y _ hy hv _ => (hΓt (Ctx.witT_spec hy).2.1 y Y hv).elim)
-    (fun y Y _ hy hv _ => (hΓt (Ctx.witT_spec hy).2.1 y Y hv).elim)
+    (fun y Y _ hy hv _ => (hΓt (Ctx.witT_spec hy).2.1 y Y (Ctx.addWit_ty_some hv)).elim)
+    (fun y Y _ hy hv _ => (hΓt (Ctx.witT_spec hy).2.1 y Y (Ctx.addWit_ty_some hv)).elim)
   · intro w U hlp hw p _
-    change Γ w = some U at hw
+    replace hw := Ctx.addWit_ty_some hw
     have hrt : (w.ext p).rt ≠ .free u := by
       rw [VarSymb.ext_rt]
       exact fun he => by rw [hfr w he] at hw; cases hw
@@ -96,15 +97,13 @@ theorem coh_addWS {ι : VarSymb → VarSymb} {Γ Δ Δ' : Ctx} {θ : Subst σ Δ
       rw [if_neg (by rw [VarSymb.ext_rt]; exact wit_rt_ne_of_fresh hfr h)]
       exact hcm.wit hO y Y h p hl (by up_free)
   · rcases addWit_wit_cases hfr hy with ⟨rfl, rfl⟩ | ⟨hne, h⟩
-    · exact absurd (show Γ (.step (.root (.free u)) .dia) = some Y from hyd)
-        (by rw [hfr _ rfl]; exact nofun)
+    · exact absurd (Ctx.addWit_ty_some hyd) (by rw [hfr _ rfl]; exact nofun)
     · rw [addWS_wit_ne θ hle hne] at hz ⊢
-      exact hcm.opened hO y Y z h hyd hz
+      exact hcm.opened hO y Y z h (Ctx.addWit_ty_some hyd) hz
   · rcases addWit_wit_cases hfr hy with ⟨rfl, rfl⟩ | ⟨hne, h⟩
-    · exact absurd (show Γ (.step (.root (.free u)) .dia) = some Y from hyd)
-        (by rw [hfr _ rfl]; exact nofun)
+    · exact absurd (Ctx.addWit_ty_some hyd) (by rw [hfr _ rfl]; exact nofun)
     · rw [addWS_wit_ne θ hle hne] at hz hwt
-      exact hcm.openedTo hO y Y z h hyd hz hwt
+      exact hcm.openedTo hO y Y z h (Ctx.addWit_ty_some hyd) hz hwt
 
 /-- The extension of a substitution similar to the identity is similar to the identity. -/
 theorem simId_addWS {Γ : Ctx} {θ : Subst σ Γ} {u : ℕ} {X : VarType}
@@ -112,7 +111,7 @@ theorem simId_addWS {Γ : Ctx} {θ : Subst σ Γ} {u : ℕ} {X : VarType}
     Subst.Sim (Γ.addWit u X) (addWS θ (Ctx.le_addWit hfr X) u u)
       (Subst.idS σ (Γ.addWit u X)) := by
   refine Subst.sim_of (fun w U hlp hw => ?_) fun hO y Y hy => ?_
-  · have hs := h w U ((Ctx.ref_nonproj Γ hlp).trans hw)
+  · have hs := h w U ((Ctx.ref_nonproj Γ hlp).trans (Ctx.addWit_ty_some hw))
     rw [Subst.at_idS, Subst.at_nonproj θ hlp] at hs
     exact hs.mono (Ctx.le_addWit hfr X)
   · rcases addWit_wit_cases hfr hy with ⟨rfl, rfl⟩ | ⟨hne, h'⟩
@@ -142,12 +141,12 @@ theorem sim_addWS {Γ Δ : Ctx} {ι' : VarSymb → VarSymb} {θ : Subst σ Δ} {
   have hweq : ∀ z Z, Δ.wit z = some Z → (addWS θ' hlu v u).wit z = (θ'.wit z).mono hlu :=
     fun z Z hz => addWS_wit_ne θ' hlu (fun he => by subst he; rw [hv.wit _ rfl] at hz; cases hz)
   refine Subst.sim_of (fun w U hlp hw => ?_) fun hO y Y hy => ?_
-  · have hwr : Γ.ref w = some U := (Ctx.ref_nonproj Γ hlp).trans hw
+  · have hwr : Γ.ref w = some U := (Ctx.ref_nonproj Γ hlp).trans (Ctx.addWit_ty_some hw)
     have hs := hsim w U hwr
     rw [Subst.at_nonproj _ hlp, Subst.at_comp hθ θ' hθ' hc' hwr,
       Subst.at_nonproj θ hlp] at hs
     change SubE.Sim U ((θ₃ w).mono hlu) (SubE.comp (addWS θ' hlu v u) _ _ ((θ w).mono hlv))
-    rw [SubE.comp_mono θ' hθ' hc' hlv hlu _ _ _ heq (hθ w U hlp hw)]
+    rw [SubE.comp_mono θ' hθ' hc' hlv hlu _ _ _ heq (hθ w U hlp (Ctx.addWit_ty_some hw))]
     exact hs.mono hlu
   · rcases addWit_wit_cases hu hy with ⟨rfl, rfl⟩ | ⟨hne, h⟩
     · change WitE.Sim Y ((addWS θ₃ hlu u u).wit _)
@@ -211,12 +210,12 @@ def Pair.addWit (P : Pair σ Γ Δ) {u v : ℕ} {X : VarType}
 theorem addWit_wit_self (hO : ModalSys.Opt = true) (hk : ModalSys.keepOpt = false) {Γ : Ctx}
     {u : ℕ} (hfr : Γ.RootFresh (.free u)) (X : VarType) :
     (Γ.addWit u X).wit (.root (.free u)) = some X :=
-  if_pos ⟨hO, hk, rfl, hfr _ rfl⟩
+  Ctx.addWit_wit_of hO hk hfr
 
 /-- Declaring a witness declares no identity reading. -/
 theorem noTopAt_addWit {Γ : Ctx} (u : ℕ) (X : VarType) (h : ModalSys.Opt = true → Γ.NoTopAt) :
     ModalSys.Opt = true → (Γ.addWit u X).NoTopAt :=
-  fun hO w T hv => h hO w T hv
+  fun hO w T hv => h hO w T (Ctx.addWit_ty_some hv)
 
 /-- ⭐**A chain extended by a declared witness**: extend every link.  The endpoints' names are
     given; each intermediate context uses its own presentation's fresh name. -/

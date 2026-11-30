@@ -30,26 +30,34 @@ instance Ctx.Presented.instAddWit {Γ : Ctx} [h : Γ.Presented] {X : VarType} :
   h.witAt _ (Ctx.Presented.fresh_bound _ le_rfl) X
 
 /-- The fresh witness root is declared only with arrow witnesses in force, at its own type. -/
-theorem Ctx.addWit_wit_root {Γ : Ctx} {u : ℕ} {X Y : VarType} (hu : Γ.RootFresh (.free u))
+theorem Ctx.addWit_wit_root {Γ : Ctx} {u : ℕ} {X Y : VarType} (_hu : Γ.RootFresh (.free u))
     (h : (Γ.addWit u X).wit (.root (.free u)) = some Y) :
     ModalSys.Opt = true ∧ ModalSys.keepOpt = false ∧ Y = X := by
   change (if _ then _ else _) = _ at h
-  split_ifs at h with hc
-  · exact ⟨hc.1, hc.2.1, (Option.some.inj h).symm⟩
-  · rw [hu.wit _ rfl] at h
-    cases h
+  split_ifs at h with h₁ hc
+  all_goals first
+    | exact ⟨hc.1, hc.2.1, (Option.some.inj h).symm⟩
+    | cases h
+    | exact absurd rfl h₁
 
-theorem Ctx.addWit_witT (Γ : Ctx) (u : ℕ) (X : VarType) (y : VarSymb) :
-    (Γ.addWit u X).witT y = Γ.witT y := by
+theorem Ctx.addWit_witT {Γ : Ctx} {u : ℕ} (hu : Γ.RootFresh (.free u)) (X : VarType)
+    (y : VarSymb) : (Γ.addWit u X).witT y = Γ.witT y := by
   unfold Ctx.witT
-  rw [Ctx.addWit_ref]
+  rw [Ctx.addWit_ref hu]
+
+/-- An identity witness after the declaration was one before. -/
+theorem Ctx.addWit_witT_some {Γ : Ctx} {u : ℕ} {X Y : VarType} {y : VarSymb}
+    (h : (Γ.addWit u X).witT y = some Y) : Γ.witT y = some Y := by
+  obtain ⟨hT, hO, hr⟩ := Ctx.witT_spec h
+  exact Ctx.witT_of hT hO (Ctx.addWit_ref_some hr)
 
 theorem Ctx.UpFresh.addWit {Δ : Ctx} (h : Δ.UpFresh) (u : ℕ) (X : VarType) :
     (Δ.addWit u X).UpFresh := by
   intro Y t q T hY hq hT
-  rw [Ctx.addWit_ref] at hT
-  refine h Y t q T ?_ hq hT
-  cases t <;> first | exact (hY : False).elim | simpa only [Ctx.ItemAt, Ctx.addWit_ref] using hY
+  refine h Y t q T ?_ hq (Ctx.addWit_ref_some hT)
+  cases t <;> first
+    | exact (hY : False).elim
+    | (obtain ⟨A, hA⟩ := hY; exact ⟨A, Ctx.addWit_ref_some hA⟩)
 
 theorem Ctx.UpFreshH.addWit {Δ : Ctx} (h : Δ.UpFreshH) (u : ℕ) (X : VarType) :
     (Δ.addWit u X).UpFreshH :=
@@ -88,7 +96,7 @@ theorem at_setW (θ : Subst σ Δ) (y : VarSymb) (e : WitE σ Δ) : ∀ v, (θ.s
 theorem ok_setW {Γ : Ctx} {θ : Subst σ Δ} (hθ : Ok Γ θ) {u : ℕ} (hu : Γ.RootFresh (.free u))
     {X : VarType} {e : WitE σ Δ} (he : ModalSys.Opt = true → ModalSys.keepOpt = false → e.OkW X) :
     Ok (Γ.addWit u X) (θ.setW (.root (.free u)) e) := by
-  refine ⟨fun v T hlp hv => hθ v T hlp hv, fun hO y Y hy => ?_⟩
+  refine ⟨fun v T hlp hv => hθ v T hlp (Ctx.addWit_ty_some hv), fun hO y Y hy => ?_⟩
   by_cases h : y = .root (.free u)
   · subst h
     obtain ⟨-, hk, rfl⟩ := Ctx.addWit_wit_root hu hy
@@ -105,7 +113,7 @@ theorem coh_setW {ι : VarSymb → VarSymb} {Γ : Ctx} {θ : Subst σ Δ} (hθ :
       y ≠ .root (.free u) := fun {y} {Y} hyd he' => by
     subst he'
     have h₀ := hu.ty (.step (.root (.free u)) .dia) rfl
-    change Γ _ = some Y at hyd
+    replace hyd := Ctx.addWit_ty_some hyd
     rw [h₀] at hyd
     cases hyd
   have hw : ∀ {y : VarSymb} {Y : VarType}, (Γ.addWit u X).wit y = some Y →
@@ -116,7 +124,7 @@ theorem coh_setW {ι : VarSymb → VarSymb} {Γ : Ctx} {θ : Subst σ Δ} (hθ :
     (hopen := fun hO y Y z hy hyd hz => ?_) (hopenTo := fun hO y Y z hy hyd hz hwt => ?_)
     (hopenT := fun y Y z hy hyd hz => ?_) (hopenToT := fun y Y z hy hyd hz => ?_)
     (hhome := HomesFit.of_home_eq hc.home rfl fun _ => rfl)
-  · have hv' : Γ v = some T := hv
+  · have hv' : Γ v = some T := Ctx.addWit_ty_some hv
     have hrt : v.rt ≠ .free u := fun he' => by rw [hu.ty v he'] at hv'; cases hv'
     change (θ v).idxAlong p = if (v.ext p).rt = .free u then _ else ι (v.ext p)
     rw [VarSymb.ext_rt, if_neg hrt]
@@ -137,16 +145,16 @@ theorem coh_setW {ι : VarSymb → VarSymb} {Γ : Ctx} {θ : Subst σ Δ} (hθ :
       exact hc.wit hO y Y hy' p hp hup
   · have h := hne hyd
     rw [setW_wit_ne _ _ h] at hz ⊢
-    exact hc.opened hO y Y z (hw hy h) hyd hz
+    exact hc.opened hO y Y z (hw hy h) (Ctx.addWit_ty_some hyd) hz
   · have h := hne hyd
     rw [setW_wit_ne _ _ h] at hz hwt
-    exact hc.openedTo hO y Y z (hw hy h) hyd hz hwt
-  · rw [Ctx.addWit_witT] at hy
+    exact hc.openedTo hO y Y z (hw hy h) (Ctx.addWit_ty_some hyd) hz hwt
+  · replace hy := Ctx.addWit_witT_some hy
     rw [at_setW] at hz ⊢
-    exact hc.openedT y Y z hy hyd hz
-  · rw [Ctx.addWit_witT] at hy
+    exact hc.openedT y Y z hy (Ctx.addWit_ty_some hyd) hz
+  · replace hy := Ctx.addWit_witT_some hy
     rw [at_setW] at hz
-    exact hc.openedToT y Y z hy hyd hz
+    exact hc.openedToT y Y z hy (Ctx.addWit_ty_some hyd) hz
 
 /-! ## Opening a witness, weakened -/
 

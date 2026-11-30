@@ -64,7 +64,8 @@ theorem at_fillWit (u : ℕ) (e : WitE σ Δ) : ∀ v, (fillWit Δ u e).at v = .
 
 theorem ok_fillWit {u : ℕ} {X : VarType} (hu : Δ.RootFresh (.free u)) {e : WitE σ Δ}
     (he : e.OkW X) : Ok (Δ.addWit u X) (fillWit Δ u e) := by
-  refine ⟨fun v T hlp hv => (ok_idRen (σ := σ) (Δ := Δ)).ty v T hlp hv, fun _ y Y hy => ?_⟩
+  refine ⟨fun v T hlp hv => (ok_idRen (σ := σ) (Δ := Δ)).ty v T hlp (Ctx.addWit_ty_some hv),
+    fun _ y Y hy => ?_⟩
   rcases Ctx.addWit_wit_cases hu hy with ⟨rfl, rfl⟩ | ⟨hne, -, hy'⟩
   · rw [fillWit_wit_self]
     exact he
@@ -76,13 +77,14 @@ theorem coh_fillWit {u : ℕ} {X : VarType} (hu : Δ.RootFresh (.free u)) {e : W
   have hnd : ∀ {y : VarSymb} {Y : VarType}, (Δ.addWit u X) (.step y .dia) = some Y →
       y ≠ .root (.free u) := fun {y} {Y} hyd he' => by
     subst he'
-    change Δ.ty _ = some Y at hyd
+    replace hyd := Ctx.addWit_ty_some hyd
     rw [hu.ty _ rfl] at hyd
     cases hyd
   refine coh_of (ok_fillWit hu he) (fun v T hlp hv p _ => ?_) (fun _ y Y hy p _ _ => ?_)
     (fun _ y Y z hy hyd hz => ?_) (fun _ y Y z hy hyd hz _ => ?_)
     (fun y Y z _ _ hz => ?_) (fun y Y z hy hyd hz => ?_)
-  · have hrt : v.rt ≠ .free u := Ctx.ref_rt_ne hu ((Ctx.ref_nonproj Δ hlp).trans hv)
+  · have hrt : v.rt ≠ .free u :=
+      Ctx.ref_rt_ne hu ((Ctx.ref_nonproj Δ hlp).trans (Ctx.addWit_ty_some hv))
     change v.ext p = if (v.ext p).rt = .free u then _ else v.ext p
     rw [VarSymb.ext_rt, if_neg hrt]
   · rcases Ctx.addWit_wit_cases hu hy with ⟨rfl, -⟩ | ⟨hne, hrt, -⟩
@@ -105,7 +107,7 @@ theorem coh_fillWit {u : ℕ} {X : VarType} (hu : Δ.RootFresh (.free u)) {e : W
     subst hz'
     rcases Ctx.addWit_wit_cases hu hy with ⟨he', -⟩ | ⟨-, -, hy'⟩
     · exact absurd he' hne
-    · exact ⟨Y, hy', hyd⟩
+    · exact ⟨Y, hy', (Ctx.addWit_ty_some hyd)⟩
   · rw [at_fillWit] at hz ⊢
     have hz' : y = z := hz
     subst hz'
@@ -113,8 +115,8 @@ theorem coh_fillWit {u : ℕ} {X : VarType} (hu : Δ.RootFresh (.free u)) {e : W
   · rw [at_fillWit] at hz
     have hz' : y = z := hz
     subst hz'
-    rw [Ctx.addWit_witT] at hy
-    exact ⟨Y, hy, hyd⟩
+    replace hy := Ctx.addWit_witT_some hy
+    exact ⟨Y, hy, (Ctx.addWit_ty_some hyd)⟩
 
 end Subst
 

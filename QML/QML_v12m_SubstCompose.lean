@@ -573,7 +573,7 @@ theorem WFF.subst_mono {σ : Signature} : {ι : VarSymb → VarSymb} → {Γ Γ'
             rw [WFF.subst_up_of _ _ _ _ _ hU _ _ hTF.1 hTF.2 hl,
               WFF.subst_up_of _ _ _ _ _ hU hh φ hTF.1 hTF.2 hl]
             refine congrArg (WFF.up hU _) ((WFF.subst_mono (h.up hU) _ _ _
-              (hΓ.up (Ctx.HomeSlotsI.slots hU)) _ _ φ).trans ?_)
+              (hΓ.up (hΓ.homes hU)) _ _ φ).trans ?_)
             refine WFF.subst_congr (θ.up Γ' hU hTF.2 _ l) (θ.up Γ hU hTF.2 _ l) _ _ _ _ _ _
               (Subst.sim_of (fun _ _ _ _ => .refl _) (fun hO y X hy => ?_)) φ
               (Subst.SimHomes.of_eq fun _ => rfl)
@@ -889,8 +889,8 @@ theorem WFF.mono_subst {σ : Signature} : {ι : VarSymb → VarSymb} → {Γ Δ 
             rw [WFF.subst_up_of _ _ _ _ _ hU hh φ hTF.1 hTF.2 hl,
               WFF.subst_up_of _ _ _ _ _ hU hh φ hTF.1 hTF.2 hl']
             refine congrArg (WFF.up hU _) ((WFF.mono_subst (h.up hU) _ _ _
-              (hΓ.up (Ctx.HomeSlotsI.slots hU)) (hΔ.up (Ctx.HomeSlotsI.slots hU))
-              (hΔ'.up (Ctx.HomeSlotsI.slots hU)) φ).trans ?_)
+              (hΓ.up (hΓ.homes hU)) (hΔ.up (hΔ.homes hU))
+              (hΔ'.up (hΔ'.homes hU)) φ).trans ?_)
             refine WFF.subst_congr ((θ.up Γ hU hTF.2 _ l).mono (h.up hU))
               ((θ.mono h).up Γ hU hTF.2 _ (l.mono hle)) _ _ _ _ _ _
               (Subst.sim_of (fun v T _ hv => ?_) (fun hO y X hy => ?_)) φ

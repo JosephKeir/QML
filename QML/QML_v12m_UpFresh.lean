@@ -1,5 +1,4 @@
-import QML.QML_v12m_Shift
-import QML.QML_v12m_ViewFresh
+import QML.QML_v12m_HomeSlots
 
 /-!
 # QML v12m — up-freshness, `ret`'s well-formedness (docs §12.67, 3c)

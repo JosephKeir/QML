@@ -377,8 +377,8 @@ theorem keepInj_gextF (hF : ModalSys.Four = true) {cl : List Entry} {k : Option 
 theorem keepInj_wit {cl : List Entry} {k : Option VarSymb} {f : VarSymb → LEnt σ} {X : VarType}
     (hkk : KindOk k) (hold : KeepInj cl k f) : KeepInj (.wit X :: cl) k f :=
   fun v v' U U' z hv hv' => hold v v' U U' z
-    ((Ctx.kView_addWit_ty (ctxOfE cl) cl.length X k hkk _).symm.trans hv)
-    ((Ctx.kView_addWit_ty (ctxOfE cl) cl.length X k hkk _).symm.trans hv')
+    ((Ctx.kView_addWit_ty (ctxOfE_fresh le_rfl) X k hkk _).symm.trans hv)
+    ((Ctx.kView_addWit_ty (ctxOfE_fresh le_rfl) X k hkk _).symm.trans hv')
 
 /-- ⭐Committing the next entry keeps names unique. -/
 theorem keepInj_grealMap (hF : ModalSys.Four = true) {ts tt : GNodeSt σ} {cl : List Entry}

@@ -82,20 +82,36 @@ theorem Ctx.optIn_optInTs_comm {Γ : Ctx} (z : VarSymb) :
     `y.at`, the declaration only the witness at its root. -/
 theorem Ctx.addWit_optInT_comm (Γ : Ctx) (u : ℕ) (X : VarType) (y : VarSymb) :
     (Γ.optInT y).addWit u X = (Γ.addWit u X).optInT y := by
-  have hw : (Γ.addWit u X).witT y = Γ.witT y := by
-    unfold Ctx.witT; rw [Ctx.addWit_ref]
-  refine Ctx.ext' (funext fun v => ?_) (funext fun z => ?_)
-  · change Γ.optInTTy y v = (Γ.addWit u X).optInTTy y v
-    unfold Ctx.optInTTy
-    rw [hw]
+  refine Ctx.ext' (funext fun v => ?_) rfl
+  change (if v.rt = .free u then none else Γ.optInTTy y v) = (Γ.addWit u X).optInTTy y v
+  unfold Ctx.optInTTy
+  by_cases hv : v = .step y .at
+  · subst hv
+    simp only [↓reduceIte]
+    by_cases hy : y.rt = .free u
+    · rw [if_pos (show (VarSymb.step y .at).rt = .free u from hy)]
+      have hr : (Γ.addWit u X).ref y = none :=
+        Ctx.ref_none_of_rootFresh (fun _ hw => if_pos hw) y hy
+      have hw : (Γ.addWit u X).witT y = none := by
+        unfold Ctx.witT
+        rw [hr]
+        split_ifs <;> rfl
+      rw [hw]
+      change none = Γ.addWit u X (.step y .at)
+      exact (if_pos (show (VarSymb.step y .at).rt = .free u from hy)).symm
+    · rw [if_neg (show ¬ (VarSymb.step y .at).rt = .free u from hy)]
+      have hw : (Γ.addWit u X).witT y = Γ.witT y := by
+        unfold Ctx.witT
+        rw [Ctx.addWit_ref_ne X hy]
+      rw [hw]
+      cases Γ.witT y with
+      | some _ => rfl
+      | none =>
+          change Γ (.step y .at) = Γ.addWit u X (.step y .at)
+          exact (Ctx.addWit_ty_ne (Γ := Γ) (X := X)
+            (show (VarSymb.step y .at).rt ≠ .free u from hy)).symm
+  · rw [if_neg hv, if_neg hv]
     rfl
-  · have hd : Γ.optInTTy y (.step z .dia) = Γ.ty (.step z .dia) := by
-      unfold Ctx.optInTTy
-      exact if_neg (show VarSymb.step z .dia ≠ .step y .at from fun h => by cases h)
-    change (if _ ∧ _ ∧ z = _ ∧ Γ.optInTTy y (.step z .dia) = none then _ else _) =
-      (if _ ∧ _ ∧ z = _ ∧ Γ.ty (.step z .dia) = none then _ else _)
-    simp only [hd]
-    try rfl
 
 theorem Ctx.addWit_optInTs_comm (Γ : Ctx) (u : ℕ) (X : VarType) :
     ∀ L : List VarSymb, (Γ.optInTs L).addWit u X = (Γ.addWit u X).optInTs L

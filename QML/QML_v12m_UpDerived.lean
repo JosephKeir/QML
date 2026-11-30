@@ -161,14 +161,14 @@ def up_neg_out {Γ : Ctx} (hU : ModalSys.upOn = true) (χ : WFF σ Γ.boxIn.up 0
     (.imp_elim (hyp₂ χ χ.neg) (hyp₁ χ χ.neg))))
 
 /-- `φ°`: a formula at `Γ` read back from `Γ`'s `□` view (U2's shift). -/
-abbrev homeRead {Γ : Ctx} [Γ.NoSlots] [Γ.HomeSlotsI 0] [Γ.UpFreshI]
+abbrev homeRead {Γ : Ctx} [Γ.NoSlots]
     (hU : ModalSys.upOn = true) (φ : WFF σ Γ 0) : WFF σ Γ.boxIn.up 0 :=
   WFF.subst VarSymb.upShift (Subst.homeShift Γ) Subst.ok_homeShift Subst.coh_homeShift
     Ctx.NoSlots.slots (Ctx.slotsFrom_boxIn_up hU) φ
 
 /-- ⭐**U3, the return** (docs §12.66): what is possible back here, read from a successor, holds:
     `◇⇑ψ° ⊢ ψ`, `◇` being `¬□¬`.  From U2 on `¬ψ` and `⇑`'s self-duality. -/
-def up_return {Γ : Ctx} [Γ.NoSlots] [Γ.HomeSlotsI 0] [Γ.UpFreshI]
+def up_return {Γ : Ctx} [Γ.NoSlots]
     (hU : ModalSys.upOn = true) (hT : ModalSys.T = false) (hF : ModalSys.Four = false)
     (ψ : WFF σ Γ 0) :
     Proof σ Γ [(WFF.box (WFF.up hU rfl (homeRead hU ψ)).neg).neg] ψ :=
@@ -177,17 +177,17 @@ def up_return {Γ : Ctx} [Γ.NoSlots] [Γ.HomeSlotsI 0] [Γ.UpFreshI]
     (.bot_elim ψ (.imp_elim (hyp₂ ψ.neg _) (.exch [] [] (.weak _ hbox))))
 
 /-- `ret` of a closed formula is the formula read back home: both substitutions fix it. -/
-theorem retS_closed {Γ : Ctx} [Γ.NoSlots] [Γ.HomeSlotsI 0] [fΓ : Γ.UpFreshI]
+theorem retS_closed {Γ : Ctx} [Γ.NoSlots]
     (hU : ModalSys.upOn = true) (hF : ModalSys.Four = false) (ψ : WFF σ Ctx.empty 0) :
     WFF.subst (Subst.retIdx Γ.boxIn) (Subst.retS Γ.boxIn.up) (Subst.ok_retS_box hU hF)
-        (Subst.coh_retS_box hU hF ((Ctx.UpFreshI.fresh (Δ := Γ.boxIn) hU hF).self))
+        (Subst.coh_retS_box hU hF ((Ctx.NoSlots.upFreshH (Γ := Γ.boxIn) hU).self))
         Ctx.NoSlots.slots (Ctx.slotsFrom_up' hU) (ψ.closed Γ.boxIn.boxIn) =
       homeRead hU (ψ.closed Γ) :=
   (WFF.subst_mono_empty _ (Ctx.empty_le _) _ _ _ _ _ ψ).trans
     (WFF.subst_mono_empty _ (Ctx.empty_le _) _ _ _ _ _ ψ).symm
 
 /-- B1 at a closed formula, from the `□` view: `□ψ ⊢ ⇑ψ°`. -/
-def B_up_closed {Γ : Ctx} [Γ.NoSlots] [Γ.HomeSlotsI 0] [Γ.UpFreshI]
+def B_up_closed {Γ : Ctx} [Γ.NoSlots]
     (hU : ModalSys.upOn = true) (hT : ModalSys.T = false) (hF : ModalSys.Four = false)
     (ψ : WFF σ Ctx.empty 0) :
     Proof σ Γ.boxIn [.box (ψ.closed Γ.boxIn.boxIn)] (WFF.up hU rfl (homeRead hU (ψ.closed Γ))) :=
@@ -196,7 +196,7 @@ def B_up_closed {Γ : Ctx} [Γ.NoSlots] [Γ.HomeSlotsI 0] [Γ.UpFreshI]
 
 /-- ⭐**Weak B's `◇□ψ ⊢ ψ`, derived** (docs §12.66 item 4), for closed `ψ`: B1 in the `□` view
     gives `□ψ ⊢ ⇑ψ°`, so `◇□ψ ⊢ ◇⇑ψ°` by K, and U3 returns `ψ`. -/
-def B_dia_up {Γ : Ctx} [Γ.NoSlots] [Γ.HomeSlotsI 0] [Γ.UpFreshI]
+def B_dia_up {Γ : Ctx} [Γ.NoSlots]
     (hU : ModalSys.upOn = true) (hT : ModalSys.T = false) (hF : ModalSys.Four = false)
     (ψ : WFF σ Ctx.empty 0) :
     Proof σ Γ [WFF.diaBox (ψ.closed _)] (ψ.closed Γ) :=
@@ -210,7 +210,7 @@ def B_dia_up {Γ : Ctx} [Γ.NoSlots] [Γ.HomeSlotsI 0] [Γ.UpFreshI]
 
 /-- ⭐**Weak B's `ψ ⊢ □◇ψ`, derived** (docs §12.66 item 4), for closed `ψ`: U2 gives `ψ ⊢ □⇑ψ°`,
     and B1's dual `⇑ψ° ⊢ ◇ψ` (B1 on `¬ψ` against `⇑`'s self-duality) goes under the `□`. -/
-def B_box_up {Γ : Ctx} [Γ.NoSlots] [Γ.HomeSlotsI 0] [Γ.UpFreshI]
+def B_box_up {Γ : Ctx} [Γ.NoSlots]
     (hU : ModalSys.upOn = true) (hT : ModalSys.T = false) (hF : ModalSys.Four = false)
     (ψ : WFF σ Ctx.empty 0) :
     Proof σ Γ [ψ.closed Γ] (.box (WFF.box (Γ := Γ.boxIn) (ψ.closed _).neg).neg) :=

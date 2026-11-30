@@ -58,7 +58,7 @@ class Ctx.Flat (Γ : Ctx) : Prop where
 
 /-- A flat context has no slots. -/
 instance (priority := low) Ctx.Flat.noSlots {Γ : Ctx} [hf : Γ.Flat] : Γ.NoSlots := by
-  refine ⟨⟨fun v n hv _ => ?_, fun y n hy _ => ?_⟩⟩
+  refine ⟨(.ofSlots ⟨fun v n hv _ => ?_, fun y n hy _ => ?_⟩)⟩
   · cases hc : Γ v with
     | none => rfl
     | some T =>
@@ -82,7 +82,7 @@ instance Ctx.Flat.insertFree {Γ : Ctx} [hf : Γ.Flat] (n : ℕ) (A : VarType) :
 /-- Making a free root a witness keeps a context flat. -/
 instance Ctx.Flat.addWit {Γ : Ctx} [hf : Γ.Flat] (n : ℕ) (X : VarType) :
     (Γ.addWit n X).Flat := by
-  refine ⟨hf.ty, fun y Y h => ?_, hf.home⟩
+  refine ⟨fun v T h => hf.ty v T (Ctx.addWit_ty_some h), fun y Y h => ?_, hf.home⟩
   rcases Ctx.addWit_wit h with h | ⟨rfl, -⟩
   · exact hf.wit _ _ h
   · exact ⟨n, rfl⟩
@@ -204,7 +204,11 @@ theorem upTo_insert_ge {m : ℕ} (hm : k ≤ m) (Γ : Ctx) (A : VarType) :
 
 theorem upTo_addWit_ge {m : ℕ} (hm : k ≤ m) (Γ : Ctx) (X : VarType) :
     (Γ.addWit m X).upTo k = Γ.upTo k := by
-  refine Ctx.ext' rfl (funext fun y => ?_)
+  refine Ctx.ext' (funext fun v => ?_) (funext fun y => ?_)
+  · change (if v.rt.Below k then Γ.addWit m X v else none) = if v.rt.Below k then Γ v else none
+    split_ifs with hb
+    · exact Ctx.addWit_ty_ne fun he => by rw [he] at hb; exact absurd hb (Nat.not_lt.mpr hm)
+    · rfl
   change (if y.rt.Below k then (Γ.addWit m X).wit y else none) =
     if y.rt.Below k then Γ.wit y else none
   split_ifs with hb
@@ -282,13 +286,19 @@ theorem upTo_succ_none (hf : Γ.Flat) (h : Γ (.root (.free k)) = none)
 theorem upTo_succ_wit (hf : Γ.Flat) (hO : ModalSys.Opt = true) (hk : ModalSys.keepOpt = false)
     {X : VarType} (h : Γ.wit (.root (.free k)) = some X) (hd : Γ (.root (.free k)) = none) :
     Γ.upTo (k + 1) = (Γ.upTo k).addWit k X := by
-  refine Ctx.ext' (funext fun v => upTo_succ_ty_none hf.ty hd v) (funext fun y => ?_)
+  refine Ctx.ext' (funext fun v => (upTo_succ_ty_none hf.ty hd v).trans
+    (congrFun (Ctx.addWit_ty_of_fresh (Ctx.RootFresh.upTo_ge le_rfl Γ) X) v).symm)
+    (funext fun y => ?_)
   · by_cases hy : y = .root (.free k)
     · subst hy
       rw [Ctx.addWit_wit_of hO hk (Ctx.RootFresh.upTo_ge le_rfl Γ)]
       exact (if_pos (show (Root.free k).Below (k + 1) from Nat.lt_succ_self k)).trans h
-    · have hne : ((Γ.upTo k).addWit k X).wit y = (Γ.upTo k).wit y :=
-        if_neg fun hc => hy hc.2.2.1
+    · have hne : ((Γ.upTo k).addWit k X).wit y = (Γ.upTo k).wit y := by
+        by_cases hrt : y.rt = .free k
+        · change (if y.rt = .free k then (if _ ∧ _ ∧ y = _ then _ else none) else _) = _
+          rw [if_pos hrt, if_neg (fun hc => hy hc.2.2),
+            (Ctx.RootFresh.upTo_ge le_rfl Γ).wit y hrt]
+        · exact Ctx.addWit_wit_ne X hrt
       rw [hne, upTo_wit, upTo_wit]
       cases hΓ : Γ.wit y with
       | none => split_ifs <;> rfl

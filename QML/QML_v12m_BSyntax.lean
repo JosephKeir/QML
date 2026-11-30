@@ -248,7 +248,7 @@ theorem ctxOfW_decl : ∀ {l : List VarType} {v : VarSymb} {T : VarType}, ctxOfW
         · obtain ⟨r, hr, hW, hlt⟩ := ctxOfW_decl h
           exact ⟨r, hr, hW, by simp only [List.length_cons]; omega⟩
       · rw [ctxOfW_cons_wit hw] at h
-        obtain ⟨r, hr, hW, hlt⟩ := ctxOfW_decl (l := l) h
+        obtain ⟨r, hr, hW, hlt⟩ := ctxOfW_decl (l := l) (Ctx.addWit_ty_some h)
         exact ⟨r, hr, hW, by simp only [List.length_cons]; omega⟩
 
 theorem ctxOfW_root : ∀ (l : List VarType) (r : ℕ),
@@ -276,12 +276,13 @@ theorem ctxOfW_root : ∀ (l : List VarType) (r : ℕ),
               rw [if_neg (by omega)]
           · rfl
       · rw [ctxOfW_cons_wit hw]
-        change ctxOfW W l (.root (.free r)) = _
-        rw [ctxOfW_root l r]
         by_cases hr : r = l.length
         · subst hr
-          rw [hw]; rfl
-        · cases W r
+          rw [Ctx.addWit_apply, if_pos (show (VarSymb.root (.free l.length)).rt = .free l.length
+            from rfl), hw]; rfl
+        · rw [Ctx.addWit_ty_ne (v := .root (.free r)) (fun he => hr (Root.free.inj he)),
+            ctxOfW_root l r]
+          cases W r
           · by_cases hlt : r < l.length
             · simp only [cond_false, List.reverse_cons]
               rw [List.getElem?_append_left (by rw [List.length_reverse]; exact hlt)]
@@ -317,15 +318,12 @@ theorem ctxOfW_wit_spec : ∀ {l : List VarType} {y : VarSymb} {X : VarType},
             cases hr
           exact ⟨hO, hk, r, rfl, hW, by rw [← old r hlt]; exact hr⟩
         · change (if _ then _ else _) = _ at h
-          split_ifs at h with hc
+          split_ifs at h with h₁ hc
           · refine ⟨hc.1, hc.2.1, l.length, rfl, hw, ?_⟩
             rw [List.reverse_cons, List.getElem?_append_right (Nat.le_of_eq List.length_reverse),
               List.length_reverse, Nat.sub_self]
             rfl
-          · obtain ⟨hO, hk, r, hr, -, hl⟩ := ctxOfW_wit_spec (l := l) h
-            cases hr
-            rw [List.getElem?_eq_none (Nat.le_of_eq List.length_reverse)] at hl
-            cases hl
+          all_goals first | cases h | exact absurd rfl h₁
 
 theorem ctxOfW_fresh {l : List VarType} {n : ℕ} (h : l.length ≤ n) :
     (ctxOfW W l).RootFresh (.free n) := by

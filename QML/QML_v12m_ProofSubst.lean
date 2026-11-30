@@ -106,7 +106,7 @@ theorem SubE.comp_ren {σ : Signature} {ι₂ : VarSymb → VarSymb} {Δ₁ Δ�
 
 theorem Ctx.SlotsFrom.of_le {Γ Γ₁ : Ctx} {d : ℕ} (h : Γ.Le Γ₁) (hs : Γ₁.SlotsFrom d) :
     Γ.SlotsFrom d := by
-  refine ⟨fun v n hv hn => ?_, fun y n hy hn => ?_⟩
+  refine (.ofSlots ⟨fun v n hv hn => ?_, fun y n hy hn => ?_⟩)
   · cases hΓ : Γ v with
     | none => rfl
     | some T =>
@@ -327,7 +327,7 @@ theorem WFF.subst_mono_empty {ι : VarSymb → VarSymb} {Γ Δ : Ctx} {d : ℕ}
     (hc : Subst.Coh ι Γ θ) (hΓ : Γ.SlotsFrom d) (hΔ : Δ.SlotsFrom d)
     (φ : WFF σ Ctx.empty d) :
     WFF.subst ι θ hθ hc hΓ hΔ (WFF.mono h φ) = WFF.mono h' φ := by
-  have hE : Ctx.empty.SlotsFrom d := ⟨fun _ _ _ _ => rfl, fun _ _ _ _ => rfl⟩
+  have hE : Ctx.empty.SlotsFrom d := (Ctx.SlotsFrom.empty _)
   have e := WFF.subst_mono_eq h h' (Subst.idS σ Ctx.empty) Subst.ok_idS Subst.coh_idS θ hθ hc
     hE hΓ hE hΔ ⟨fun v _ hv => (by rw [Ctx.ref_empty] at hv; cases hv),
       fun _ _ _ h => (by cases h)⟩ φ
@@ -3886,7 +3886,7 @@ theorem WFF.subst_upNamedW {σ : Signature} {ι : VarSymb → VarSymb} {Γ Δ : 
 /-- ⭐**The round-trip clause under substitution** (docs §12.76): it mentions only its own bound
     object and a closed formula, so substitution into the `□` view sends it to itself. -/
 theorem WFF.subst_loopRT {σ : Signature} {ι : VarSymb → VarSymb} {Γ Δ : Ctx} [Γ.NoSlots]
-    [Γ.HomeSlotsI 0] [Δ.NoSlots] [Δ.HomeSlotsI 0] [Δ.UpFreshI] (θ : Subst σ Δ)
+    [Δ.NoSlots] (θ : Subst σ Δ)
     (hθ : Subst.Ok Γ θ) (hc : Subst.Coh ι Γ θ) (hU : ModalSys.upOn = true)
     (hT : ModalSys.T = false) (hF : ModalSys.Four = false) (hh : Γ.home.isSome = true)
     (hh' : Δ.home.isSome = true) (hp : Subst.HomesPresent Γ θ hU) (A : VarType)
@@ -3902,7 +3902,7 @@ theorem WFF.subst_loopRT {σ : Signature} {ι : VarSymb → VarSymb} {Γ Δ : Ct
   · refine (WFF.subst_up_of θ₁.box _ _ _ _ hU rfl _ hT hF hl₁).trans
       (congrArg (WFF.up hU _) ?_)
     rw [WFF.subst_instantiate, WFF.subst_mono_slot _ _ _ _ _ _ _
-      (Ctx.SlotsFrom.insert ⟨fun _ _ _ _ => rfl, fun _ _ _ _ => rfl⟩ A)
+      (Ctx.SlotsFrom.insert (Ctx.SlotsFrom.empty _) A)
       (Subst.under_slot _ _ _ _ _)]
     refine WFF.instantiate_congr_sig _ (Term.subst_eta_renAt _ _ _ A _ _ _ _ ?_) _
     rw [Subst.at_nonproj _ rfl, Subst.up_ty_back, Subst.at_nonproj _ rfl]
@@ -3916,7 +3916,8 @@ theorem WFF.subst_loopRT {σ : Signature} {ι : VarSymb → VarSymb} {Γ Δ : Ct
     refine (WFF.subst_up_of θ₁ _ _ _ _ hU rfl _ hT hF hl₂).trans (congrArg (WFF.up hU _) ?_)
     obtain ⟨l, hl⟩ := hp.topD hh
     have hl' : ((θ₁.up (Γ.boxIn.insert (.bnd 0) (.VTypeBox (.VTypeBox A))) hU hF
-        (Ctx.UpFreshI.fresh hU hF).self ⟨θ.ty, θ.wit⟩).home hU).topD = some l := by
+        (((Ctx.NoSlots.slots (Γ := Δ)).boxIn.insert (.VTypeBox (.VTypeBox A))).fresh
+          hU).self.upFresh ⟨θ.ty, θ.wit⟩).home hU).topD = some l := by
       change (SubstStack.push (some ⟨θ.ty, θ.wit⟩) (θ.home hU)).rest.topD = some l
       rw [SubstStack.rest_push]
       exact hl
@@ -3925,7 +3926,7 @@ theorem WFF.subst_loopRT {σ : Signature} {ι : VarSymb → VarSymb} {Γ Δ : Ct
       hl').trans
       (congrArg (WFF.up hU _) ?_)
     rw [WFF.subst_instantiate, WFF.subst_mono_slot _ _ _ _ _ _ _
-      (Ctx.SlotsFrom.insert ⟨fun _ _ _ _ => rfl, fun _ _ _ _ => rfl⟩ A)
+      (Ctx.SlotsFrom.insert (Ctx.SlotsFrom.empty _) A)
       (Subst.under_slot _ _ _ _ _)]
     refine WFF.instantiate_congr_sig _ (Term.subst_eta_renAt _ _ _ A _ _ _ _ ?_) _
     rw [Subst.at_nonproj _ rfl, Subst.up_ty_back, Subst.at_nonproj _ rfl, Subst.up_ty_back,
@@ -4155,7 +4156,7 @@ def Proof.subst {σ : Signature} : {Γ : Ctx} → {Δs : List (WFF σ Γ 0)} →
         (Subst.coh_rename hθ hc hu T hu'.rf) (hΓ.insertFree u T)
         fun hU => (hup hU).transfer rfl rfl
           (Subst.mono_home_self θ (Ctx.le_insert hu'.rf T) rfl hU)
-          (Ctx.UpFreshI.fresh hU (hup hU).F) (Ctx.le_insert hu'.rf T)
+          (Ctx.NoSlots.upFreshH hU) (Ctx.le_insert hu'.rf T)
           (fun _ _ _ hv => Subst.rename_ne θ _ _ _ (fun he => by subst he; cases hv))
       Proof.conv (congrArg (WFF.all T) (WFF.subst_bindFree θ hθ hc hΓ hΓ' hu hu' T φ).symm)
         (Proof.all_intro _ T hu'
@@ -4181,7 +4182,7 @@ def Proof.subst {σ : Signature} : {Γ : Ctx} → {Δs : List (WFF σ Γ 0)} →
         (Subst.coh_rename hθ hc hu T hu'.rf) (hΓ.insertFree u T)
         fun hU => (hup hU).transfer rfl rfl
           (Subst.mono_home_self θ (Ctx.le_insert hu'.rf T) rfl hU)
-          (Ctx.UpFreshI.fresh hU (hup hU).F) (Ctx.le_insert hu'.rf T)
+          (Ctx.NoSlots.upFreshH hU) (Ctx.le_insert hu'.rf T)
           (fun _ _ _ hv => Subst.rename_ne θ _ _ _ (fun he => by subst he; cases hv))
       Proof.ex_elim _ T hu'
         (φ := WFF.subst (VarSymb.renameIdx ι u _) (θ.rename u _ T hu'.rf)
@@ -4230,14 +4231,15 @@ def Proof.subst {σ : Signature} : {Γ : Ctx} → {Δs : List (WFF σ Γ 0)} →
           rfl)
         (Proof.K_box (Γ := Γ')
           (Proof.subst p θ.box (Subst.ok_box hθ) (Subst.coh_box hθ hc) hΓ.boxIn
-            (fun hU => ⟨(hup hU).T, (hup hU).F, Ctx.HomeSlots.boxIn hΓ (hup hU).slots,
+            (fun hU => ⟨(hup hU).T, (hup hU).F, Ctx.HomeSlots.boxIn hΓ.toSlotsAt (hup hU).slots,
               (hup hU).fresh.boxIn (hup hU).F, (hup hU).present.box, Subst.linkedSub_box θ hU⟩)))
   | _, _, _, @Proof.K_dia _ _ _ x hx Δ₁ Δ₂ φ ψ p, Γ', _, ι, θ, hθ, hc, hΓ, hup =>
       have hw : (θ.at x).idxAlong [] = ι x := hx.elim fun _ hX => hc x _ hX [] (by up_free)
       have hwx : ∃ X, Γ'.ref (ι x) = some (.VTypeDia X) :=
         hx.elim fun _ hX => SubE.ref_witness (Subst.okRef_at hθ hX) hw
       have ih := Proof.subst p (θ.dia x (ι x)) (Subst.ok_dia hθ hx hw) (Subst.coh_dia hθ hc hx)
-        (hΓ.diaIn x) (fun hU => ⟨(hup hU).T, (hup hU).F, Ctx.HomeSlots.diaIn hΓ (hup hU).slots x,
+        (hΓ.diaIn x) (fun hU => ⟨(hup hU).T, (hup hU).F, Ctx.HomeSlots.diaIn hΓ.toSlotsAt (hup
+            hU).slots x,
           (hup hU).fresh.diaIn (hup hU).F (ι x), (hup hU).present.dia x (ι x),
           Subst.linkedSub_dia θ x (ι x) hU⟩)
       Proof.castHyps
@@ -4271,7 +4273,7 @@ def Proof.subst {σ : Signature} : {Γ : Ctx} → {Δs : List (WFF σ Γ 0)} →
           Subst.ok_optIn hθ hO hX (hc.wit hO y X hX [] (WitE.lands_nil hwt) (by up_free)) hwt
         have hcy := hy.elim fun _ hX => Subst.coh_optIn hθ hc hO hX hwt
         have ih := Proof.subst p (θ.optIn y (ι y)) hθy hcy (hΓ.optIn y)
-          fun hU => (hup hU).transfer rfl rfl HEq.rfl (Ctx.UpFreshI.fresh hU (hup hU).F)
+          fun hU => (hup hU).transfer rfl rfl HEq.rfl (Ctx.NoSlots.upFreshH hU)
             (Ctx.le_optIn _ _)
             (fun _ _ _ hv => Subst.optIn_ne θ _ (fun he => by subst he; cases hv))
         Proof.conv (WFF.subst_optx_wit _ _ _ _ _ _ hO y hy φ hwt).symm
@@ -4339,7 +4341,7 @@ def Proof.subst {σ : Signature} : {Γ : Ctx} → {Δs : List (WFF σ Γ 0)} →
         Subst.ok_optInT hθ hX (hc y _ (Ctx.witT_spec hX).2.2 [] (by up_free))
       have hcy := hy.elim fun _ hX => Subst.coh_optInT hθ hc hX
       have ih := Proof.subst p (θ.optInT y (ι y)) hθy hcy (hΓ.optInT y)
-        fun hU => (hup hU).transfer rfl rfl HEq.rfl (Ctx.UpFreshI.fresh hU (hup hU).F)
+        fun hU => (hup hU).transfer rfl rfl HEq.rfl (Ctx.NoSlots.upFreshH hU)
           (Ctx.le_optInT _ _)
           (fun _ _ _ hv => Subst.optInT_ne θ _ (fun he => by subst he; cases hv))
       Proof.castHyps
@@ -5422,7 +5424,7 @@ def Proof.subst {σ : Signature} : {Γ : Ctx} → {Δs : List (WFF σ Γ 0)} →
           obtain ⟨l, h⟩ := hu.present.topD hh
           rw [hl] at h
           cases h)
-  | _, _, _, @Proof.loop _ _ Γ _ _ _ Δ hU hT hF hh ψ ρs Θ φ p q, Γ', _, ι, θ, hθ, hc, hΓ, hup =>
+  | _, _, _, @Proof.loop _ _ Γ _ Δ hU hT hF hh ψ ρs Θ φ p q, Γ', _, ι, θ, hθ, hc, hΓ, hup =>
       have hu := hup hU
       have hfr : Γ'.boxIn.UpFresh := (hu.fresh.boxIn hu.F).self
       have hlb : (θ.box.home hU).topD = some ⟨θ.ty, θ.wit⟩ := SubstStack.top_push _ _
@@ -5448,14 +5450,15 @@ def Proof.subst {σ : Signature} : {Γ : Ctx} → {Δs : List (WFF σ Γ 0)} →
                       (WFF.subst_mono_empty _ _ _ _ _ _ _ ψ) (List.map_congr_left fun ρ _ =>
                         WFF.subst_loopRT θ hθ hc hU hT hF hh hh' hu.present ρ.1 ρ.2)) rfl)
                   (Proof.subst q θ.box (Subst.ok_box hθ) (Subst.coh_box hθ hc) hΓ.boxIn
-                    (fun hU => ⟨(hup hU).T, (hup hU).F, Ctx.HomeSlots.boxIn hΓ (hup hU).slots,
+                    (fun hU => ⟨(hup hU).T, (hup hU).F, Ctx.HomeSlots.boxIn hΓ.toSlotsAt (hup
+                        hU).slots,
                       (hup hU).fresh.boxIn (hup hU).F, (hup hU).present.box,
                       Subst.linkedSub_box θ hU⟩)))))
       | none => False.elim (by
           obtain ⟨l, h⟩ := hu.present.topD hh
           rw [hl] at h
           cases h)
-  | _, _, _, @Proof.loopP _ _ Γ _ _ _ Δ hU hT hF hh hlk hle Bs ps ψ ρs Θ φ p q, Γ', _, ι, θ, hθ,
+  | _, _, _, @Proof.loopP _ _ Γ _ Δ hU hT hF hh hlk hle Bs ps ψ ρs Θ φ p q, Γ', _, ι, θ, hθ,
       hc, hΓ, hup =>
       have hu := hup hU
       have hO := ModalSys.Opt_of_upOn hU
@@ -5505,14 +5508,15 @@ def Proof.subst {σ : Signature} : {Γ : Ctx} → {Δs : List (WFF σ Γ 0)} →
                       (List.map_congr_left fun ρ _ =>
                         WFF.subst_loopRT θ hθ hc hU hT hF hh hd.2.2 hu.present ρ.1 ρ.2)) rfl)
                   (Proof.subst q θ.box (Subst.ok_box hθ) (Subst.coh_box hθ hc) hΓ.boxIn
-                    (fun hU => ⟨(hup hU).T, (hup hU).F, Ctx.HomeSlots.boxIn hΓ (hup hU).slots,
+                    (fun hU => ⟨(hup hU).T, (hup hU).F, Ctx.HomeSlots.boxIn hΓ.toSlotsAt (hup
+                        hU).slots,
                       (hup hU).fresh.boxIn (hup hU).F, (hup hU).present.box,
                       Subst.linkedSub_box θ hU⟩)))))
       | none => False.elim (by
           obtain ⟨l, h⟩ := hu.present.topD hh
           rw [hl] at h
           cases h)
-  | _, _, _, @Proof.up_home _ _ Γ _ _ _ Δ hU hT hF φ p, Γ', _, ι, θ, hθ, hc, hΓ, hup =>
+  | _, _, _, @Proof.up_home _ _ Γ _ Δ hU hT hF φ p, Γ', _, ι, θ, hθ, hc, hΓ, hup =>
       have hu := hup hU
       have hfr : Γ'.boxIn.UpFresh := (hu.fresh.boxIn hu.F).self
       have hl : (θ.box.home hU).topD = some ⟨θ.ty, θ.wit⟩ := SubstStack.top_push _ _
@@ -5529,13 +5533,13 @@ def Proof.subst {σ : Signature} : {Γ : Ctx} → {Δs : List (WFF σ Γ 0)} →
         Ctx.Presented.fresh_bound _ le_rfl
       have hfr : Γ'.boxIn.UpFresh := (hu₀.fresh.boxIn hu₀.F).self
       have hfr' : (Γ'.insert (.free (Ctx.Presented.bound Γ')) A).boxIn.UpFresh :=
-        (Ctx.UpFreshI.fresh hU hu₀.F).self
+        (Ctx.NoSlots.upFreshH hU).self
       have ihq := Proof.subst q (Γ' := Γ'.insert (.free (Ctx.Presented.bound Γ')) A)
         (θ.rename u _ A hu'.rf) (Subst.ok_rename hθ A hu'.rf)
         (Subst.coh_rename hθ hc hu A hu'.rf) (hΓ.insertFree u A)
         fun hU' => (hup hU').transfer rfl rfl
           (Subst.mono_home_self θ (Ctx.le_insert hu'.rf A) rfl hU')
-          (Ctx.UpFreshI.fresh hU' (hup hU').F) (Ctx.le_insert hu'.rf A)
+          (Ctx.NoSlots.upFreshH hU') (Ctx.le_insert hu'.rf A)
           (fun _ _ _ hv => Subst.rename_ne θ _ _ _ (fun he => by subst he; cases hv))
       Proof.up_name hU _ hu'
         (Term.subst _ (θ.upBox Γ hU hu₀.F hfr) (Subst.ok_upBox θ hθ hc hU hu₀.F hfr)
@@ -5593,7 +5597,7 @@ def Proof.subst {σ : Signature} : {Γ : Ctx} → {Δs : List (WFF σ Γ 0)} →
                 (List.map_congr_left fun χ' _ =>
                   WFF.subst_mono_renameW θ hθ hc hΓ hΓ' hu hu' X χ'))
             ihr))
-  | _, _, _, @Proof.B_up _ _ Γ _ _ fΓ Δ hU hT hF hh χ hχ p, Γ', _, ι, θ, hθ, hc, hΓ, hup =>
+  | _, _, _, @Proof.B_up _ _ Γ _ Δ hU hT hF hh χ hχ p, Γ', _, ι, θ, hθ, hc, hΓ, hup =>
       have hu := hup hU
       match hl : (θ.home hU).topD with
       | some l =>
@@ -5604,7 +5608,8 @@ def Proof.subst {σ : Signature} : {Γ : Ctx} → {Δs : List (WFF σ Γ 0)} →
               (Subst.coh_box hθ hc) hΓ.boxIn Ctx.NoSlots.slots χ).trans hχ.le)
           Proof.conv
             ((WFF.subst_up_of θ hθ hc hΓ Ctx.NoSlots.slots hU hh _ hT hF hl).trans
-              (congrArg (WFF.up hU _) (WFF.subst_retS_up θ hθ hc hU hF hT (fΓ.fresh hU hF).self
+              (congrArg (WFF.up hU _) (WFF.subst_retS_up θ hθ hc hU hF hT
+                (Ctx.NoSlots.upFreshH (Γ := Γ) hU).self
                 hu.fresh.self l _ _ _ _ _ _ χ))).symm
             (Proof.B_up hU hT hF hD.2.2 hχ' (Proof.subst p θ hθ hc hΓ hup))
       | none => False.elim (by
@@ -5614,8 +5619,8 @@ def Proof.subst {σ : Signature} : {Γ : Ctx} → {Δs : List (WFF σ Γ 0)} →
 
 omit [ModalSys] in
 /-- A context included in one with no slot from `d` has none. -/
-theorem Ctx.SlotsFrom.of_incl {G H : Ctx} {d : ℕ} (hv : ∀ v T, G v = some T → H v = some T)
-    (hw : ∀ y X, G.wit y = some X → H.wit y = some X) (hs : H.SlotsFrom d) : G.SlotsFrom d := by
+theorem Ctx.SlotsAt.of_incl {G H : Ctx} {d : ℕ} (hv : ∀ v T, G v = some T → H v = some T)
+    (hw : ∀ y X, G.wit y = some X → H.wit y = some X) (hs : H.SlotsAt d) : G.SlotsAt d := by
   refine ⟨fun v n hr hn => ?_, fun y n hr hn => ?_⟩
   · cases hG : G v with
     | none => rfl
@@ -5630,15 +5635,19 @@ theorem Ctx.SlotsFrom.of_incl {G H : Ctx} {d : ℕ} (hv : ∀ v T, G v = some T 
         rw [hs.wit y n hr hn] at h₁
         cases h₁
 
+theorem Ctx.SlotsFrom.of_incl {G H : Ctx} {d : ℕ} (hv : ∀ v T, G v = some T → H v = some T)
+    (hw : ∀ y X, G.wit y = some X → H.wit y = some X) (hs : H.SlotsFrom d) : G.SlotsFrom d :=
+  .ofSlots (Ctx.SlotsAt.of_incl hv hw hs.toSlotsAt)
+
 omit [ModalSys] in
 /-- Homes included in a chain with no slot from `d` have none. -/
 theorem Ctx.slots_of_homeIncl {d : ℕ} : (G H : Ctx) → Ctx.HomeIncl G (some H) →
-    H.SlotsFrom d → H.HomeSlots d → G.SlotsFrom d ∧ G.HomeSlots d
-  | ⟨_, _, _, _, none, _⟩, _, hg, hs, _ => ⟨Ctx.SlotsFrom.of_incl hg.1 hg.2.1 hs, trivial⟩
+    H.SlotsAt d → H.HomeSlots d → G.SlotsAt d ∧ G.HomeSlots d
+  | ⟨_, _, _, _, none, _⟩, _, hg, hs, _ => ⟨Ctx.SlotsAt.of_incl hg.1 hg.2.1 hs, trivial⟩
   | ⟨_, _, _, _, some _, _⟩, ⟨_, _, _, _, none, _⟩, hg, _, _ =>
       (Ctx.HomeIncl.none_false _ (Ctx.HomeIncl.some_iff.mp hg).2.2.2).elim
   | ⟨_, _, _, _, some G₀, _⟩, ⟨_, _, _, _, some H₀, _⟩, hg, hs, hh =>
-      ⟨Ctx.SlotsFrom.of_incl hg.1 hg.2.1 hs,
+      ⟨Ctx.SlotsAt.of_incl hg.1 hg.2.1 hs,
         Ctx.slots_of_homeIncl G₀ H₀ (Ctx.HomeIncl.some_iff.mp hg).2.2.2 hh.1 hh.2⟩
 termination_by structural G => G
 
@@ -5690,13 +5699,13 @@ theorem Subst.upOK_idRen_parts {σ : Signature} {Γ Γ' : Ctx} [hp : Γ'.Present
         · intro hr; exact Subst.presentC_id G H hr
 
 /-- ⭐**Weakening meets `Proof.subst`'s `⇑` conditions**: the identity renaming into a presented
-    context, from any context included in it (the target's freshness from its `Ctx.UpFreshI`,
+    context, from any context included in it (the target's freshness from its slot condition,
     linkage from the inclusion keeping the flag). -/
 theorem Subst.upOK_idRen {σ : Signature} {Γ Γ' : Ctx} [Γ'.Presented] (h : Γ.Le Γ')
     (hU : ModalSys.upOn = true) : Subst.UpOK Γ (Subst.idRen (σ := σ) Γ') hU :=
   have hF := ModalSys.noFour_of_upOn hU
   have u := Subst.upOK_idRen_parts (σ := σ) h hU
-  ⟨ModalSys.noT_of_upOn hU, hF, u.1, Ctx.UpFreshI.fresh hU hF, u.2,
+  ⟨ModalSys.noT_of_upOn hU, hF, u.1, Ctx.NoSlots.upFreshH hU, u.2,
     Subst.linkedSub_idRen hU (h.link hU) (h.home_isSome hU)⟩
 
 /-- `Proof.subst`'s `⇑` conditions for a substitution with the identity's homes into a presented
@@ -5709,16 +5718,16 @@ theorem Subst.upOK_of_idHome {σ : Signature} {Γ Γ₀ Γ' : Ctx} [Γ'.Presente
   have u := Subst.upOK_idRen_parts (σ := σ) h hU
   ⟨ModalSys.noT_of_upOn hU, ModalSys.noFour_of_upOn hU,
     Ctx.HomeSlots.mk fun _ hH => u.1.of_home (eΓ ▸ hH),
-    Ctx.UpFreshI.fresh hU (ModalSys.noFour_of_upOn hU),
+    Ctx.NoSlots.upFreshH hU,
     Subst.HomesPresent.of_heq eΓ rfl eθ u.2, hlk⟩
 
 /-- `Proof.subst`'s `⇑` conditions from a source with no home (the target's freshness from its
-    `Ctx.UpFreshI`). -/
-theorem Subst.upOK_of_home_none {σ : Signature} {Γ Δ : Ctx} [Δ.UpFreshI] {θ : Subst σ Δ}
+    slot condition). -/
+theorem Subst.upOK_of_home_none {σ : Signature} {Γ Δ : Ctx} [Δ.NoSlots] {θ : Subst σ Δ}
     (h : Γ.home = none) (hU : ModalSys.upOn = true) : Subst.UpOK Γ θ hU := by
   refine ⟨ModalSys.noT_of_upOn hU, ModalSys.noFour_of_upOn hU,
     Ctx.HomeSlots.mk fun _ hH => (by rw [h] at hH; cases hH),
-    Ctx.UpFreshI.fresh hU (ModalSys.noFour_of_upOn hU), ?_, Subst.linkedSub_of_home_none h⟩
+    Ctx.NoSlots.upFreshH hU, ?_, Subst.linkedSub_of_home_none h⟩
   unfold Subst.HomesPresent
   rw [h]
   trivial

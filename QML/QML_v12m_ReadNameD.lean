@@ -49,7 +49,6 @@ namespace TCanon
 
 variable {σ : Signature} (hO : ModalSys.Opt = true)
 
-omit [ModalSys] in
 theorem nameAt_domD {Γ : Ctx} [Γ.NoSlots] {x : VarSymb} {X : VarType}
     (hx : Γ.wit x = some X) {c : ℕ} :
     ∀ y n, nameAt x c y = some n → ∀ e, y.rt ≠ .bnd e := by

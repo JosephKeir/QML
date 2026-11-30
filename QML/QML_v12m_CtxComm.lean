@@ -1,4 +1,4 @@
-import QML.QML_v12m_Symbols
+import QML.QML_v12m_SlotsFresh
 
 /-!
 # QML v12m — contexts: extensionality, and a declaration commuting with an opening

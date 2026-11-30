@@ -296,7 +296,11 @@ theorem ctxOf_fin : ∀ l : List Entry, (ctxOfE l).Fin
       ext v
       simp [Ctx.empty]
   | .decl A :: l => (ctxOf_fin l).insert _ A
-  | .wit _ :: l => ctxOf_fin l
+  | .wit _ :: l => (ctxOf_fin l).subset fun v hv => by
+      obtain ⟨T, hT⟩ := Option.isSome_iff_exists.mp hv
+      change ((ctxOfE l) v).isSome
+      rw [Ctx.addWit_ty_some hT]
+      rfl
 
 /-- A world's language grows with its stages. -/
 theorem glat_suffix (hM₀ : Theory.IsMCS M₀) (s : GW hF M₀) {i i' : ℕ} (h : i ≤ i') :

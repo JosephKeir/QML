@@ -432,7 +432,7 @@ theorem substEnv_homeShift {Γ : Ctx} {w₁ : M.frame.W} (env' : M.Env Γ.boxIn 
 
 /-- ⭐**Home is home** (U2), semantically: `⇑φ°` holds at every successor exactly when `φ` holds
     here. -/
-theorem sat_up_home {Γ : Ctx} [Γ.NoSlots] [sΓ : Γ.HomeSlotsI 0] [fΓ : Γ.UpFreshI]
+theorem sat_up_home {Γ : Ctx} [Γ.NoSlots]
     (hU : ModalSys.upOn = true) (hT : ModalSys.T = false) (hF : ModalSys.Four = false)
     {w : M.frame.W} (env : M.Env Γ w) (hnp : Γ.NoProjLast)
     (hup : Γ.HomesNPL ∧ StackOT (env.up hU)) (w' : M.frame.Acc w) {c : M.frame.Back w'}
@@ -444,9 +444,7 @@ theorem sat_up_home {Γ : Ctx} [Γ.NoSlots] [sΓ : Γ.HomeSlotsI 0] [fΓ : Γ.Up
   change M.satUpOf ((env.boxPush w' c).upPair
     (Frame.Stack.push (env.boxHome w' (c hU)) (env.up hU))) _ ↔ _
   rw [Env.upPair_push, satUpOf_some]
-  refine (sat_substG
-    (_sΔ := ⟨fun _ => Ctx.HomeSlots.up (Ctx.HomeSlots.boxIn Ctx.NoSlots.slots (sΓ.slots hU))⟩)
-    (_fΔ := ⟨fun _ _ => ((fΓ.fresh hU hF).boxIn hF).up⟩) (Subst.homeShift Γ) Subst.ok_homeShift
+  refine (sat_substG (Subst.homeShift Γ) Subst.ok_homeShift
     Subst.coh_homeShift Ctx.NoSlots.slots (Ctx.slotsFrom_boxIn_up hU) hnp _ φ
     (fun hT' _ => absurd hT' (by rw [hT]; decide)) (fun _ => ⟨hT, hF⟩)
     (fun _ => stackGen_of_stackOT _ hup.2) (fun _ => hup.1)

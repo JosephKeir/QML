@@ -81,7 +81,7 @@ theorem CtxExpr.noProjLastH : ∀ e : CtxExpr,
       Ctx.OnHomes.of_home_eq (Γ := e.denote) rfl (CtxExpr.noProjLastH e).2⟩
   | .optIn e .ident y => ⟨(CtxExpr.noProjLastH e).1.optInT y,
       Ctx.OnHomes.of_home_eq (Γ := e.denote) rfl (CtxExpr.noProjLastH e).2⟩
-  | .witAt e _ _ => ⟨(CtxExpr.noProjLastH e).1,
+  | .witAt e _ _ => ⟨fun v T hv => (CtxExpr.noProjLastH e).1 v T (Ctx.addWit_ty_some hv),
       Ctx.OnHomes.of_home_eq (Γ := e.denote) rfl (CtxExpr.noProjLastH e).2⟩
   | .up e => ⟨Ctx.noProjLast_upFrom ((CtxExpr.noProjLastH e).2.homeD
         (fun _ _ h => by simp [Ctx.empty] at h)), (CtxExpr.noProjLastH e).2.up⟩

@@ -211,9 +211,9 @@ abbrev Ctx.loopBody (Γ : Ctx) (A : VarType) : Ctx :=
 theorem Ctx.loopBody_slots {Γ : Ctx} [Γ.NoSlots] (A : VarType) : (Γ.loopBody A).SlotsFrom 1 :=
   Ctx.NoSlots.slots.boxIn.insert _
 
-theorem Ctx.loopBody_homeSlots {Γ : Ctx} [Γ.NoSlots] [sΓ : Γ.HomeSlotsI 0]
+theorem Ctx.loopBody_homeSlots {Γ : Ctx} [Γ.NoSlots]
     (hU : ModalSys.upOn = true) (A : VarType) : (Γ.loopBody A).HomeSlots 1 :=
-  (Ctx.HomeSlots.boxIn Ctx.NoSlots.slots (sΓ.slots hU)).insert _ _
+  (Ctx.HomeSlots.boxIn Ctx.NoSlots.slots.toSlotsAt (Ctx.NoSlots.homes hU)).insert _ _
 
 theorem Ctx.loopBody_ref (Γ : Ctx) (A : VarType) :
     (Γ.loopBody A).ref (.root (.bnd 0)) = some (.VTypeBox (.VTypeBox A)) :=
@@ -239,13 +239,13 @@ abbrev Term.loopBack {σ : Signature} {Γ : Ctx} (hU : ModalSys.upOn = true) (A 
 /-- ⭐**The round-trip clause** (docs §12.76): `∀n:□□A.(□⇑ρ(n.box.back) → ⇑⇑ρ(n.back.back))`, for
     a closed `ρ` with one slot.  At the loop successor (the home entered back from here) it holds:
     `n`'s round trip through here is what `□⇑ρ(n.box.back)` reads at the pair into here. -/
-def WFF.loopRT {σ : Signature} {Γ : Ctx} [Γ.NoSlots] [Γ.HomeSlotsI 0]
+def WFF.loopRT {σ : Signature} {Γ : Ctx} [Γ.NoSlots]
     (hU : ModalSys.upOn = true) (hh : Γ.home.isSome = true) (A : VarType)
     (ρ : WFF σ (Ctx.empty.insert (.bnd 1) A) 2) : WFF σ Γ.boxIn 0 :=
   .all (.VTypeBox (.VTypeBox A)) (.imp
     (.box (.up hU rfl (WFF.instantiate
       ((Ctx.loopBody_slots A).boxIn.up
-        (Ctx.HomeSlots.boxIn (Ctx.loopBody_slots A) (Ctx.loopBody_homeSlots hU A)))
+        (Ctx.HomeSlots.boxIn (Ctx.loopBody_slots A).toSlotsAt (Ctx.loopBody_homeSlots hU A)))
       (Term.loopFwd hU A) (ρ.mono ((Ctx.empty_le _).insert _ _)))))
     (.up hU rfl (.up hU hh (WFF.instantiate
       (((Ctx.loopBody_slots A).up (Ctx.loopBody_homeSlots hU A)).up
@@ -271,13 +271,11 @@ theorem Ctx.insertSlots_linked (X : Ctx) (d : ℕ) :
   | [] => rfl
   | _ :: Bs => Ctx.insertSlots_linked X d Bs
 
-omit [ModalSys] in
 theorem Ctx.SlotsFrom.insertSlots {X : Ctx} {d : ℕ} (h : X.SlotsFrom d) :
     ∀ Bs : List VarType, (X.insertSlots d Bs).SlotsFrom (d + Bs.length)
   | [] => h
   | _ :: Bs => (h.insertSlots Bs).insert _
 
-omit [ModalSys] in
 theorem Ctx.insertSlots_wit {X : Ctx} {d : ℕ} (h : X.SlotsFrom d) :
     ∀ Bs : List VarType, (X.insertSlots d Bs).wit = X.wit
   | [] => rfl
@@ -1231,8 +1229,8 @@ inductive Proof (σ : Signature) : (Γ : Ctx) → List (WFF σ Γ 0) → WFF σ 
   /-- ⭐**Home is home** (U2, docs §12.66): what holds here holds back here from every successor,
       `φ°` being `φ` one level out (`Subst.homeShift`).  Without T and 4 for now: substitution
       through `⇑` is junk there (docs §12.67, 3c).  The context conditions are `WFF.subst`'s
-      (`Ctx.HomeSlotsI`, `Ctx.UpFreshI`), found by instance search. -/
-  | up_home {Γ : Ctx} [Γ.NoSlots] [Γ.HomeSlotsI 0] [Γ.UpFreshI] {Δ : List (WFF σ Γ 0)}
+      (`Ctx.SlotsFrom.homes`, `.fresh`), carried by `Ctx.NoSlots`. -/
+  | up_home {Γ : Ctx} [Γ.NoSlots] {Δ : List (WFF σ Γ 0)}
       (hU : ModalSys.upOn = true) (hT : ModalSys.T = false) (hF : ModalSys.Four = false)
       {φ : WFF σ Γ 0} :
       Proof σ Γ Δ φ → Proof σ Γ Δ (.box (.up hU rfl (WFF.subst VarSymb.upShift
@@ -1242,11 +1240,12 @@ inductive Proof (σ : Signature) : (Γ : Ctx) → List (WFF σ Γ 0) → WFF σ 
       home: `□χ ⊢ ⇑ret(χ)`, for up-local `χ` (every `⇑` in it returns inside it).  `ret` sends an
       item `u.box` to `u`'s back entry and a witness to its back witness (`Subst.retS`).  Without
       T and 4 for now. -/
-  | B_up {Γ : Ctx} [Γ.NoSlots] [Γ.HomeSlotsI 0] [fΓ : Γ.UpFreshI] {Δ : List (WFF σ Γ 0)}
+  | B_up {Γ : Ctx} [Γ.NoSlots] {Δ : List (WFF σ Γ 0)}
       (hU : ModalSys.upOn = true) (hT : ModalSys.T = false) (hF : ModalSys.Four = false)
       (hh : Γ.home.isSome = true) {χ : WFF σ Γ.boxIn 0} (hχ : χ.upReach = 0) :
       Proof σ Γ Δ (.box χ) → Proof σ Γ Δ (.up hU hh (WFF.subst (Subst.retIdx Γ)
-        (Subst.retS Γ.up) (Subst.ok_retS_box hU hF) (Subst.coh_retS_box hU hF (fΓ.fresh hU hF).self)
+        (Subst.retS Γ.up) (Subst.ok_retS_box hU hF)
+        (Subst.coh_retS_box hU hF (Ctx.NoSlots.upFreshH (Γ := Γ) hU).self)
         Ctx.NoSlots.slots (Ctx.slotsFrom_up' hU) χ))
   /-- ⭐**A round-trip value is a home object** ((N), docs §12.68, 3b-3d): what a successor reads
       back home, `b` in `⇑`'s view, is one of the home's own objects `z`.  The natural-deduction
@@ -1276,7 +1275,7 @@ inductive Proof (σ : Signature) : (Γ : Ctx) → List (WFF σ Γ 0) → WFF σ 
       arrows, is a successor.  There hold the `□`-hypotheses `Θ`, the home's closed fact `ψ`, and
       every round-trip clause `RT(ρ)`; what it says of here, `⇑φ°`, holds here.  §12.74's (Inv)
       as a rule, so that one successor carries every clause it needs. -/
-  | loop {Γ : Ctx} [Γ.NoSlots] [Γ.HomeSlotsI 0] [Γ.UpFreshI] {Δ : List (WFF σ Γ 0)}
+  | loop {Γ : Ctx} [Γ.NoSlots] {Δ : List (WFF σ Γ 0)}
       (hU : ModalSys.upOn = true) (hT : ModalSys.T = false) (hF : ModalSys.Four = false)
       (hh : Γ.home.isSome = true) (ψ : WFF σ Ctx.empty 0)
       (ρs : List (Σ A : VarType, WFF σ (Ctx.empty.insert (.bnd 1) A) 2))
@@ -1291,7 +1290,7 @@ inductive Proof (σ : Signature) : (Γ : Ctx) → List (WFF σ Γ 0) → WFF σ 
       `□` view it contains, the loop successor also has copies `ō` of home terms `tᵢ = boxtm sᵢ`:
       `oᵢ.back ≡ sᵢ°` (read back here, the copy is the term's value here), and the home fact
       `ψ(ȳ)` about the terms holds of the copies. -/
-  | loopP {Γ : Ctx} [Γ.NoSlots] [Γ.HomeSlotsI 0] [Γ.UpFreshI] {Δ : List (WFF σ Γ 0)}
+  | loopP {Γ : Ctx} [Γ.NoSlots] {Δ : List (WFF σ Γ 0)}
       (hU : ModalSys.upOn = true) (hT : ModalSys.T = false) (hF : ModalSys.Four = false)
       (hh : Γ.home.isSome = true) (hlk : Γ.linked = true) (hle : Γ.homeD.boxIn.Le Γ)
       {Bs : List VarType} (ps : TermList σ Γ.homeD.boxIn Bs)

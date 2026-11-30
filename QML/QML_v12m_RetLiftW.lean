@@ -140,7 +140,6 @@ abbrev wSlotTy : VarType := .VTypeProd (.VTypeBox (wPackTy F X)) (.VTypeDia X)
 /-- The ties' hole. -/
 abbrev wCtx : Ctx := Ctx.empty.insert (.bnd 0) (wSlotTy F X)
 
-omit [ModalSys] in
 theorem wCtx_slots : (wCtx F X).SlotsFrom 1 := Ctx.slotsFrom_empty.insert _
 
 theorem w_p : (wCtx F X).ref (.step (.root (.bnd 0)) .fst) =

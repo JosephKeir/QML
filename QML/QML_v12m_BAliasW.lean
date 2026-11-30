@@ -33,7 +33,6 @@ variable {A T : VarType}
 abbrev pairCtx2 (A T : VarType) : Ctx :=
   (Ctx.empty.insert (.bnd 0) (.VTypeProd A A)).insert (.bnd 1) T
 
-omit [ModalSys] in
 theorem pairCtx2_slots : (pairCtx2 A T).SlotsFrom 2 :=
   (Ctx.slotsFrom_empty.insert _).insert T
 

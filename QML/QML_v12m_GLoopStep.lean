@@ -1000,7 +1000,7 @@ theorem keepFix_gloopF {A : VarType} {cl : List Entry} {f : VarSymb → LEnt σ}
 /-- A witness root has no kept items. -/
 theorem keepFix_wit {X : VarType} {cl : List Entry} {f : VarSymb → LEnt σ}
     (hkf : KeepFix cl f) : KeepFix (.wit X :: cl) f := fun v U hv =>
-  hkf v U ((Ctx.kView_addWit_ty (ctxOfE cl) cl.length X none kindOk_none _).symm.trans hv)
+  hkf v U ((Ctx.kView_addWit_ty (ctxOfE_fresh le_rfl) X none kindOk_none _).symm.trans hv)
 
 /-- ⭐One step along the root's self-edge. -/
 theorem gloopStep_ok (hF : ModalSys.Four = true) (hV : ModalSys.Five = true)

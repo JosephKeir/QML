@@ -1025,20 +1025,21 @@ theorem Le.insert {Γ Γ' : Ctx} (h : Γ.Le Γ') (r : Root) (T : VarType) :
 
 end
 
-/-- No slot at or above `d` is visible, as an address or as a witness. -/
-structure SlotsFrom (Γ : Ctx) (d : ℕ) : Prop where
+/-- No slot at or above `d` is visible, as an address or as a witness: the slot fields of
+    `Ctx.SlotsAt` (`QML_v12m_SlotsFresh`), which adds `⇑`'s invariants. -/
+structure SlotsAt (Γ : Ctx) (d : ℕ) : Prop where
   ty : ∀ v n, v.rt = .bnd n → d ≤ n → Γ v = none
   wit : ∀ y n, y.rt = .bnd n → d ≤ n → Γ.wit y = none
 
 instance {Γ : Ctx} {d : ℕ} :
-    CoeFun (Γ.SlotsFrom d) (fun _ => ∀ v n, v.rt = .bnd n → d ≤ n → Γ v = none) :=
-  ⟨SlotsFrom.ty⟩
+    CoeFun (Γ.SlotsAt d) (fun _ => ∀ v n, v.rt = .bnd n → d ≤ n → Γ v = none) :=
+  ⟨SlotsAt.ty⟩
 
-theorem SlotsFrom.root {Γ : Ctx} {d : ℕ} (h : Γ.SlotsFrom d) : Γ (.root (.bnd d)) = none :=
+theorem SlotsAt.root {Γ : Ctx} {d : ℕ} (h : Γ.SlotsAt d) : Γ (.root (.bnd d)) = none :=
   h _ d rfl le_rfl
 
-theorem SlotsFrom.insert {Γ : Ctx} {d : ℕ} (h : Γ.SlotsFrom d) (T : VarType) :
-    (Γ.insert (.bnd d) T).SlotsFrom (d + 1) := by
+theorem SlotsAt.insert {Γ : Ctx} {d : ℕ} (h : Γ.SlotsAt d) (T : VarType) :
+    (Γ.insert (.bnd d) T).SlotsAt (d + 1) := by
   refine ⟨fun v n hv hn => ?_, fun y n hy hn => ?_⟩
   · simp only [Ctx.insert]
     split_ifs with hvr
@@ -1052,8 +1053,8 @@ theorem SlotsFrom.insert {Γ : Ctx} {d : ℕ} (h : Γ.SlotsFrom d) (T : VarType)
     · rfl
     · exact h.wit y n hy (by omega)
 
-theorem SlotsFrom.insertFree {Γ : Ctx} {d : ℕ} (h : Γ.SlotsFrom d) (u : ℕ) (T : VarType) :
-    (Γ.insert (.free u) T).SlotsFrom d := by
+theorem SlotsAt.insertFree {Γ : Ctx} {d : ℕ} (h : Γ.SlotsAt d) (u : ℕ) (T : VarType) :
+    (Γ.insert (.free u) T).SlotsAt d := by
   refine ⟨fun v n hv hn => ?_, fun y n hy hn => ?_⟩
   · simp only [Ctx.insert]
     split_ifs with hvr
@@ -1092,12 +1093,12 @@ theorem RootFresh.insert_ne {Γ : Ctx} {r r' : Root} (h : Γ.RootFresh r) (hne :
     · rfl
     · exact h.wit y hy
 
-theorem SlotsFrom.rootFresh {Γ : Ctx} {d n : ℕ} (h : Γ.SlotsFrom d) (hn : d ≤ n) :
+theorem SlotsAt.rootFresh {Γ : Ctx} {d n : ℕ} (h : Γ.SlotsAt d) (hn : d ≤ n) :
     Γ.RootFresh (.bnd n) :=
   ⟨fun v hv => h v n hv hn, fun y hy => h.wit y n hy hn⟩
 
 /-- The fresh root a slot condition gives (`le_insert`'s hypothesis). -/
-theorem SlotsFrom.rf {Γ : Ctx} {d : ℕ} (h : Γ.SlotsFrom d) : Γ.RootFresh (.bnd d) :=
+theorem SlotsAt.rf {Γ : Ctx} {d : ℕ} (h : Γ.SlotsAt d) : Γ.RootFresh (.bnd d) :=
   h.rootFresh le_rfl
 
 /-- A fresh root, as `le_insert` takes it (so that `h.rf` reads alike for both). -/
@@ -1157,15 +1158,6 @@ theorem RootFresh.empty (r : Root) : Ctx.empty.RootFresh r := ⟨fun _ _ => rfl,
 /-- The empty context is below every context: closed formulas weaken anywhere. -/
 theorem empty_le [ModalSys] (Γ : Ctx) : Ctx.empty.Le Γ :=
   ⟨fun _ _ h => (nomatch h), fun _ _ h => (nomatch h), fun _ => trivial⟩
-
-/-- No quantifier slot is visible: the contexts proofs live in.  Found by instance search. -/
-class NoSlots (Γ : Ctx) : Prop where
-  slots : Γ.SlotsFrom 0
-
-instance : Ctx.empty.NoSlots := ⟨⟨fun _ _ _ _ => rfl, fun _ _ _ _ => rfl⟩⟩
-
-instance {Γ : Ctx} [h : Γ.NoSlots] {u : ℕ} {T : VarType} : (Γ.insert (.free u) T).NoSlots :=
-  ⟨h.slots.insertFree u T⟩
 
 theorem insert_swap_le [ModalSys] {Γ : Ctx} {r r' : Root} (hne : r ≠ r') (T T' : VarType) :
     ((Γ.insert r T).insert r' T').Le ((Γ.insert r' T').insert r T) := by
@@ -1681,6 +1673,29 @@ theorem Le.ref {Γ Γ' : Ctx} (h : Γ.Le Γ') :
         | some U => rw [hU] at hv; rw [ih hU]; exact hv
       · exact h _ _ hv
 
+/-- A context reaches what it declares along projections: fewer declarations reach less. -/
+theorem ref_of_ty {Γ Γ' : Ctx} (h : ∀ v T, Γ v = some T → Γ' v = some T) :
+    ∀ {v : VarSymb} {T : VarType}, Γ.ref v = some T → Γ'.ref v = some T := by
+  intro v
+  induction v with
+  | root r => intro T hv; exact h _ _ hv
+  | step v s ih =>
+      intro T hv
+      simp only [Ctx.ref] at hv ⊢
+      split_ifs at hv ⊢ with hs
+      · cases hU : Γ.ref v with
+        | none => rw [hU] at hv; cases hv
+        | some U => rw [hU] at hv; rw [ih hU]; exact hv
+      · exact h _ _ hv
+
+/-- What a context reaches at an address depends only on the declarations at its root. -/
+theorem ref_congr_rt {Γ Γ' : Ctx} :
+    ∀ (v : VarSymb), (∀ w, w.rt = v.rt → Γ w = Γ' w) → Γ.ref v = Γ'.ref v
+  | .root _, h => h _ rfl
+  | .step v s, h => by
+      simp only [Ctx.ref]
+      rw [ref_congr_rt v h, h _ rfl]
+
 /-- The witnesses of a `□` view: the reachable possible objects, with `Opt` on and `keepOpt`
     off (under T and 4 the view's handle on `y` is `y.keep`). -/
 theorem boxIn_wit {Γ : Ctx} {y : VarSymb} {X : VarType} :
@@ -1786,7 +1801,7 @@ theorem le_boxIn_diaIn (Γ : Ctx) (x : VarSymb) : Γ.boxIn.Le (Γ.diaIn x) := by
   | .step _ .dia => cases hv
   | .step _ .here => cases hv
 
-theorem SlotsFrom.boxIn {Γ : Ctx} {d : ℕ} (h : Γ.SlotsFrom d) : Γ.boxIn.SlotsFrom d := by
+theorem SlotsAt.boxIn {Γ : Ctx} {d : ℕ} (h : Γ.SlotsAt d) : Γ.boxIn.SlotsAt d := by
   refine ⟨fun v n hv hn => ?_, fun y n hy hn => ?_⟩
   swap
   · rcases hw : Γ.boxIn.wit y with _ | X
@@ -1807,8 +1822,8 @@ theorem SlotsFrom.boxIn {Γ : Ctx} {d : ℕ} (h : Γ.SlotsFrom d) : Γ.boxIn.Slo
   | .step _ .at => rfl
   | .step _ (.up _ _) => rfl
 
-theorem SlotsFrom.diaIn {Γ : Ctx} {d : ℕ} (h : Γ.SlotsFrom d) (x : VarSymb) :
-    (Γ.diaIn x).SlotsFrom d := by
+theorem SlotsAt.diaIn {Γ : Ctx} {d : ℕ} (h : Γ.SlotsAt d) (x : VarSymb) :
+    (Γ.diaIn x).SlotsAt d := by
   refine ⟨fun v n hv hn => ?_, (h.boxIn).wit⟩
   have hfresh : ∀ w, w.rt = .bnd n → Γ w = none := fun w hw => h w n hw hn
   match v with
@@ -1871,9 +1886,6 @@ theorem RootFresh.diaIn {Γ : Ctx} {r : Root} (h : Γ.RootFresh r) (x : VarSymb)
   | .step _ .here => rfl
   | .step _ (.up _ _) => rfl
 
-instance {Γ : Ctx} [h : Γ.NoSlots] : Γ.boxIn.NoSlots := ⟨h.slots.boxIn⟩
-
-instance {Γ : Ctx} [h : Γ.NoSlots] {x : VarSymb} : (Γ.diaIn x).NoSlots := ⟨h.slots.diaIn x⟩
 
 /-! ### The view of a witness (branch `wip/in-atom`, docs §12.16) -/
 
@@ -1967,8 +1979,8 @@ theorem Le.optIn {Γ Γ' : Ctx} (h : Γ.Le Γ') (y : VarSymb) : (Γ.optIn y).Le 
     exact h _ _ hv
 
 omit [ModalSys] in
-theorem SlotsFrom.optIn {Γ : Ctx} {d : ℕ} (h : Γ.SlotsFrom d) (y : VarSymb) :
-    (Γ.optIn y).SlotsFrom d := by
+theorem SlotsAt.optIn {Γ : Ctx} {d : ℕ} (h : Γ.SlotsAt d) (y : VarSymb) :
+    (Γ.optIn y).SlotsAt d := by
   refine ⟨fun v n hv hn => ?_, h.wit⟩
   by_cases hc : v = .step y .dia
   · subst hc
@@ -1979,7 +1991,6 @@ theorem SlotsFrom.optIn {Γ : Ctx} {d : ℕ} (h : Γ.SlotsFrom d) (y : VarSymb) 
   · rw [optIn_ne hc]
     exact h v n hv hn
 
-instance {Γ : Ctx} [h : Γ.NoSlots] {y : VarSymb} : (Γ.optIn y).NoSlots := ⟨h.slots.optIn y⟩
 
 /-- ⭐The `◇_z` view sits inside the view of the witness `z` in the `□` view (with `Opt` on): a
     `diatm z b`'s body is a body there too, so substitution carries it over unchanged. -/
@@ -2259,8 +2270,8 @@ theorem Le.optInT {Γ Γ' : Ctx} (h : Γ.Le Γ') (y : VarSymb) : (Γ.optInT y).L
   · rw [optInT_ne hc] at hv ⊢
     exact h _ _ hv
 
-theorem SlotsFrom.optInT {Γ : Ctx} {d : ℕ} (h : Γ.SlotsFrom d) (y : VarSymb) :
-    (Γ.optInT y).SlotsFrom d := by
+theorem SlotsAt.optInT {Γ : Ctx} {d : ℕ} (h : Γ.SlotsAt d) (y : VarSymb) :
+    (Γ.optInT y).SlotsAt d := by
   refine ⟨fun v n hv hn => ?_, h.wit⟩
   by_cases hc : v = .step y .at
   · subst hc
@@ -2276,7 +2287,6 @@ theorem SlotsFrom.optInT {Γ : Ctx} {d : ℕ} (h : Γ.SlotsFrom d) (y : VarSymb)
   · rw [optInT_ne hc]
     exact h v n hv hn
 
-instance {Γ : Ctx} [h : Γ.NoSlots] {y : VarSymb} : (Γ.optInT y).NoSlots := ⟨h.slots.optInT y⟩
 
 theorem RootFresh.optInT {Γ : Ctx} {r : Root} (h : Γ.RootFresh r) (y : VarSymb) :
     (Γ.optInT y).RootFresh r := by
@@ -2337,13 +2347,11 @@ theorem Le.optInK {Γ Γ' : Ctx} (h : Γ.Le Γ') : ∀ (k : WitKind) (y : VarSym
   | .arrow, y => h.optIn y
   | .ident, y => h.optInT y
 
-theorem SlotsFrom.optInK {Γ : Ctx} {d : ℕ} (h : Γ.SlotsFrom d) :
-    ∀ (k : WitKind) (y : VarSymb), (Γ.optInK k y).SlotsFrom d
+theorem SlotsAt.optInK {Γ : Ctx} {d : ℕ} (h : Γ.SlotsAt d) :
+    ∀ (k : WitKind) (y : VarSymb), (Γ.optInK k y).SlotsAt d
   | .arrow, y => h.optIn y
   | .ident, y => h.optInT y
 
-instance {Γ : Ctx} [h : Γ.NoSlots] {k : WitKind} {y : VarSymb} : (Γ.optInK k y).NoSlots :=
-  ⟨h.slots.optInK k y⟩
 
 theorem RootFresh.optInK {Γ : Ctx} {r : Root} (h : Γ.RootFresh r) :
     ∀ (k : WitKind) (y : VarSymb), (Γ.optInK k y).RootFresh r

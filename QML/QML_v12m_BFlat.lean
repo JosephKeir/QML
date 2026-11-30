@@ -102,10 +102,12 @@ theorem _root_.V12M.CtxExpr.noWit [ModalSys.NoArrowWit] :
       exact CtxExpr.noWit e hf y X h
   | .witAt e u Z, hf, y, X, h => by
       change (e.denote.addWit u Z).wit y = some X at h
-      rw [show (e.denote.addWit u Z).wit = e.denote.wit from Ctx.addWit_off u Z fun hc => by
-        have := ModalSys.NoArrowWit.noArrowWit hc.1
-        rw [hc.2] at this; cases this] at h
-      exact CtxExpr.noWit e hf.1 y X h
+      change (if _ then _ else _) = some X at h
+      split_ifs at h with h₁ h₂
+      all_goals first
+        | (have := ModalSys.NoArrowWit.noArrowWit h₂.1; rw [h₂.2.1] at this; cases this)
+        | cases h
+        | exact CtxExpr.noWit e hf.1 y X h
   | .up _, hf, _, _, _ => (ModalSys.NoArrowWit.upOn_absurd hf.2).elim
 
 theorem _root_.V12M.Ctx.Presented.noWit [ModalSys.NoArrowWit] (Γ : Ctx) [h : Γ.Presented] :

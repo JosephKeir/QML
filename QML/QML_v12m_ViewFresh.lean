@@ -353,7 +353,7 @@ theorem levelDepth_addWit {d : Root → ℕ} {Γ : Ctx} (h : LevelDepth d Γ) {u
     (hu : Γ.RootFresh (.free u)) (X : VarType) :
     LevelDepth (Function.update d (.free u) 1) (Γ.addWit u X) := by
   intro v S hv
-  rw [Ctx.addWit_ref] at hv
+  rw [Ctx.addWit_ref hu] at hv
   have hrt : v.rt ≠ .free u := fun he => by
     rw [Ctx.ref_none_of_rootFresh hu.ty v he] at hv; cases hv
   rw [Function.update_of_ne hrt]

@@ -395,7 +395,7 @@ noncomputable def oanf (hF : ModalSys.Four = true) (hO : ModalSys.Opt = true)
         fun y hy => (N.eff y hy).imp fun Z hZ => by
           change (N.core.denote.addWit u X).wit y = some Z
           rw [Ctx.addWit_wit_ne X (hne y hy)]; exact hZ,
-        fun w T hw => N.nta w T hw, .wit X :: N.l,
+        fun w T hw => N.nta w T (Ctx.addWit_ty_some hw), .wit X :: N.l,
         N.ch.addWit hO hk X u N.l.length hu' (ctxOfE_fresh le_rfl) (fun _ => N.nta) N.tgt,
         Chain.tgtNTA_addWit hO hk X N.ch u N.l.length hu' (ctxOfE_fresh le_rfl) (fun _ => N.nta)
           N.tgt⟩

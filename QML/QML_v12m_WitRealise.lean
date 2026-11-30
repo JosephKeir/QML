@@ -89,7 +89,12 @@ theorem Ctx.Le.addWits {Δ Δ' : Ctx} (hle : Δ.Le Δ') :
   | [], _, _ => hle
   | (_, Y, u) :: R, hR, hR' => by
       have ih := Ctx.Le.addWits hle R hR.tail hR'.tail
-      refine ⟨fun v T hv => ih v T hv, fun z Z hz => ?_, ih.home⟩
+      refine ⟨fun v T hv => ?_, fun z Z hz => ?_, ih.home⟩
+      · change ((Δ'.addWits R).addWit u Y) v = some T
+        change ((Δ.addWits R).addWit u Y) v = some T at hv
+        by_cases h₁ : v.rt = .free u
+        · rw [Ctx.addWit_apply, if_pos h₁] at hv; cases hv
+        · rw [Ctx.addWit_ty_ne h₁] at hv ⊢; exact ih v T hv
       change ((Δ'.addWits R).addWit u Y).wit z = some Z
       change ((Δ.addWits R).addWit u Y).wit z = some Z at hz
       rcases Ctx.addWit_wit hz with hz | ⟨rfl, rfl⟩
@@ -100,10 +105,8 @@ theorem Ctx.Le.addWits {Δ Δ' : Ctx} (hle : Δ.Le Δ') :
           exact ih.wit z Z hz
       · change (if _ then _ else _) = _
         change (if _ then _ else _) = _ at hz
-        split_ifs at hz with hc
-        · rw [if_pos ⟨hc.1, hc.2.1, rfl, hR'.head.ty _ rfl⟩]
-        · rw [hR.head.wit _ rfl] at hz
-          cases hz
+        rw [if_pos (show (VarSymb.root (.free u)).rt = .free u from rfl)] at hz ⊢
+        exact hz
 
 /-! ## The witnesses' side conditions -/
 

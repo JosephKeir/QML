@@ -4,7 +4,7 @@ import QML.QML_v12m_Symbols
 # QML v12m — the homes of a context: slots (docs §12.67)
 
 `Ctx.homeD` (the home a context's up view is entered from), and `Ctx.HomeSlots`: no home has a
-slot from `d`, so `⇑`'s view has none either (`Ctx.SlotsFrom.up`).  Upstream of `Presented`, whose
+slot from `d`, so `⇑`'s view has none either (`Ctx.SlotsAt.up`).  Upstream of `Presented`, whose
 up views need it.
 -/
 
@@ -25,16 +25,16 @@ namespace Ctx
 
 omit [ModalSys] in
 /-- ⭐**No slot from `d` at any home** (docs §12.67, 3c): a home's slots are bound outside, so
-    `⇑`'s view has none from `d` either (`SlotsFrom.up`).  What `WFF.subst` carries alongside
-    `SlotsFrom` while `⇑` is in force. -/
+    `⇑`'s view has none from `d` either (`SlotsAt.up`).  What `WFF.subst` carries alongside
+    `SlotsAt` while `⇑` is in force. -/
 def HomeSlots : Ctx → ℕ → Prop
   | ⟨_, _, _, _, none, _⟩, _ => True
-  | ⟨_, _, _, _, some H, _⟩, d => H.SlotsFrom d ∧ HomeSlots H d
+  | ⟨_, _, _, _, some H, _⟩, d => H.SlotsAt d ∧ HomeSlots H d
 termination_by structural Γ => Γ
 
 omit [ModalSys] in
 theorem HomeSlots.of_home {Γ H : Ctx} {d : ℕ} (h : Γ.HomeSlots d) (hH : Γ.home = some H) :
-    H.SlotsFrom d ∧ H.HomeSlots d := by
+    H.SlotsAt d ∧ H.HomeSlots d := by
   rcases Γ with ⟨_, _, _, _, _ | H', _⟩
   · cases hH
   · cases hH
@@ -42,14 +42,14 @@ theorem HomeSlots.of_home {Γ H : Ctx} {d : ℕ} (h : Γ.HomeSlots d) (hH : Γ.h
 
 omit [ModalSys] in
 theorem HomeSlots.mk {Γ : Ctx} {d : ℕ}
-    (h : ∀ H, Γ.home = some H → H.SlotsFrom d ∧ H.HomeSlots d) : Γ.HomeSlots d := by
+    (h : ∀ H, Γ.home = some H → H.SlotsAt d ∧ H.HomeSlots d) : Γ.HomeSlots d := by
   rcases Γ with ⟨_, _, _, _, _ | H', _⟩
   · trivial
   · exact h H' rfl
 
 omit [ModalSys] in
-theorem SlotsFrom.mono' {Γ : Ctx} {d e : ℕ} (h : Γ.SlotsFrom d) (hde : d ≤ e) :
-    Γ.SlotsFrom e :=
+theorem SlotsAt.mono' {Γ : Ctx} {d e : ℕ} (h : Γ.SlotsAt d) (hde : d ≤ e) :
+    Γ.SlotsAt e :=
   ⟨fun v n hv hn => h v n hv (le_trans hde hn), fun y n hy hn => h.wit y n hy (le_trans hde hn)⟩
 
 omit [ModalSys] in
@@ -57,11 +57,11 @@ theorem HomeSlots.mono : ∀ (Γ : Ctx) {d e : ℕ}, Γ.HomeSlots d → d ≤ e 
   | ⟨_, _, _, _, none, _⟩, _, _, _, _ => trivial
   | ⟨_, _, _, _, some H, _⟩, _, _, h, hde => ⟨h.1.mono' hde, HomeSlots.mono H h.2 hde⟩
 
-theorem HomeSlots.boxIn {Γ : Ctx} {d : ℕ} (hs : Γ.SlotsFrom d) (h : Γ.HomeSlots d) :
+theorem HomeSlots.boxIn {Γ : Ctx} {d : ℕ} (hs : Γ.SlotsAt d) (h : Γ.HomeSlots d) :
     Γ.boxIn.HomeSlots d :=
   HomeSlots.mk fun H hH => by cases hH; exact ⟨hs, h⟩
 
-theorem HomeSlots.diaIn {Γ : Ctx} {d : ℕ} (hs : Γ.SlotsFrom d) (h : Γ.HomeSlots d)
+theorem HomeSlots.diaIn {Γ : Ctx} {d : ℕ} (hs : Γ.SlotsAt d) (h : Γ.HomeSlots d)
     (x : VarSymb) : (Γ.diaIn x).HomeSlots d :=
   HomeSlots.mk fun H hH => by cases hH; exact ⟨hs, h⟩
 
@@ -100,16 +100,16 @@ theorem rt_upShift : ∀ v : VarSymb, v.upShift.rt = v.rt
   | .step v _ => rt_upShift v
 
 /-- ⭐**`⇑`'s view has no slot from `d`** where the context and its home have none. -/
-theorem SlotsFrom.up {Γ : Ctx} {d : ℕ} (hs : Γ.SlotsFrom d) (h : Γ.HomeSlots d) :
-    Γ.up.SlotsFrom d := by
-  have hG : Γ.homeD.SlotsFrom d := by
+theorem SlotsAt.up {Γ : Ctx} {d : ℕ} (hs : Γ.SlotsAt d) (h : Γ.HomeSlots d) :
+    Γ.up.SlotsAt d := by
+  have hG : Γ.homeD.SlotsAt d := by
     cases hG : Γ.home with
     | none =>
-        change (Γ.home.getD Ctx.empty).SlotsFrom d
+        change (Γ.home.getD Ctx.empty).SlotsAt d
         rw [hG]
         exact ⟨fun _ _ _ _ => rfl, fun _ _ _ _ => rfl⟩
     | some G =>
-        change (Γ.home.getD Ctx.empty).SlotsFrom d
+        change (Γ.home.getD Ctx.empty).SlotsAt d
         rw [hG]
         exact (h.of_home hG).1
   refine ⟨fun v n hv hn => ?_, fun y n hy hn => ?_⟩

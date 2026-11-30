@@ -94,7 +94,6 @@ variable (A : VarType)
 /-- The hole's own context. -/
 abbrev tieCtx : Ctx := Ctx.empty.insert (.bnd 0) (tieTy A)
 
-omit [ModalSys] in
 theorem tieCtx_slots : (tieCtx A).SlotsFrom 1 := Ctx.slotsFrom_empty.insert _
 
 theorem tie_fst : (tieCtx A).ref (.step (.root (.bnd 0)) .fst) = some (.VTypeBox A) :=

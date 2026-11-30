@@ -77,7 +77,8 @@ theorem CtxExpr.normT : ∀ e : CtxExpr, e.Fresh → ∃ (e' : CtxExpr) (L : Lis
               cases h₁
         · have h₁ := hu.wit y hy
           rwa [heq, Ctx.optInTs_wit] at h₁
-      refine ⟨.witAt e' u X, L, ⟨hf', hu'⟩, hna, heff.mono (Ctx.le_addWit hu' X), ?_⟩
+      refine ⟨.witAt e' u X, L, ⟨hf', hu'⟩, fun v T hv => hna v T (Ctx.addWit_ty_some hv),
+        heff.mono (Ctx.le_addWit hu' X), ?_⟩
       change e.denote.addWit u X = (e'.denote.addWit u X).optInTs L
       rw [heq, Ctx.addWit_optInTs_comm]
   | .optIn e .ident y, hf => by

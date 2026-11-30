@@ -153,9 +153,8 @@ def Term.holeRead {σ : Signature} {Γ : Ctx} [Γ.NoSlots] {A : VarType} {a : An
 `Φ`.  Several items are packed into one by pairing; the operations below move between the packed
 and unpacked forms, by substitutions of the body's slots. -/
 
-omit [ModalSys] in
 theorem Ctx.slotsFrom_empty : Ctx.empty.SlotsFrom 0 :=
-  ⟨fun _ _ _ _ => rfl, fun _ _ _ _ => rfl⟩
+  (Ctx.SlotsFrom.empty _)
 
 /-- A hole formula read at **any** binder depth, with `t` in the hole: a substitution from the
     hole's own context, so no weakening and no slot bookkeeping.  Inside a returning

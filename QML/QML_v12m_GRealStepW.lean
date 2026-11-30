@@ -21,18 +21,20 @@ variable [ModalSys]
 
 /-! ## Witness roots commute -/
 
-theorem Ctx.addWit_ty (Γ : Ctx) (u : ℕ) (X : VarType) : (Γ.addWit u X).ty = Γ.ty := rfl
-
 theorem Ctx.addWit_wit_eq (Γ : Ctx) (u : ℕ) (X : VarType) (z : VarSymb) :
-    (Γ.addWit u X).wit z = if ModalSys.Opt = true ∧ ModalSys.keepOpt = false ∧
-      z = .root (.free u) ∧ Γ.ty (.step z .dia) = none then some X else Γ.wit z := rfl
+    (Γ.addWit u X).wit z = if z.rt = .free u then
+      (if ModalSys.Opt = true ∧ ModalSys.keepOpt = false ∧ z = .root (.free u) then some X
+        else none)
+    else Γ.wit z := rfl
 
 /-- ⭐Witness roots at different roots commute. -/
 theorem Ctx.addWit_comm (Γ : Ctx) {u u' : ℕ} (h : u ≠ u') (X X' : VarType) :
     (Γ.addWit u X).addWit u' X' = (Γ.addWit u' X').addWit u X := by
-  refine Ctx.ext' rfl (funext fun z => ?_)
-  simp only [Ctx.addWit_wit_eq, Ctx.addWit_ty]
-  by_cases h₁ : z = .root (.free u) <;> by_cases h₂ : z = .root (.free u') <;> simp_all
+  refine Ctx.ext' (funext fun v => ?_) (funext fun z => ?_)
+  · simp only [Ctx.addWit_apply]
+    by_cases h₁ : v.rt = .free u <;> by_cases h₂ : v.rt = .free u' <;> simp_all
+  · simp only [Ctx.addWit_wit_eq]
+    by_cases h₁ : z.rt = .free u <;> by_cases h₂ : z.rt = .free u' <;> simp_all
 
 namespace GArrow
 

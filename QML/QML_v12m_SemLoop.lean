@@ -73,7 +73,7 @@ theorem Env.upView_boxPush {Γ : Ctx} {w : M.frame.W} (env : M.Env Γ w)
     `r` and back along any arrow in `a`: an object's round trip through here is what its values
     read at the pair `(a, r)` give. -/
 theorem sat_loopRT_at {ty wit : VarSymb → Option VarType} {wd ac} {H : Ctx} {lk : Bool}
-    [Ctx.NoSlots ⟨ty, wit, wd, ac, some H, lk⟩] [Ctx.HomeSlotsI ⟨ty, wit, wd, ac, some H, lk⟩ 0]
+    [Ctx.NoSlots ⟨ty, wit, wd, ac, some H, lk⟩]
     (hU : ModalSys.upOn = true) (hh : (⟨ty, wit, wd, ac, some H, lk⟩ : Ctx).home.isSome = true)
     {w : M.frame.W} (env : M.Env ⟨ty, wit, wd, ac, some H, lk⟩ w) (hnpH : H.HomeNPL)
     (d : M.frame.HomeData H w) (s₀ : M.frame.Stack H.home d.w₀)
@@ -124,7 +124,7 @@ theorem sat_loopRT_at {ty wit : VarSymb → Option VarType} {wd ac} {H : Ctx} {l
 /-- ⭐**The loop successor** (docs §12.76): at a context with a genuine home, the home entered back
     from here along the stack's arrow back `r` (and back along its arrow in `a`) satisfies the
     home's closed facts and every round-trip clause. -/
-theorem sat_loop {Γ : Ctx} [Γ.NoSlots] [Γ.HomeSlotsI 0] (hU : ModalSys.upOn = true)
+theorem sat_loop {Γ : Ctx} [Γ.NoSlots] (hU : ModalSys.upOn = true)
     (hh : Γ.home.isSome = true) {w : M.frame.W} (env : M.Env Γ w) (hnp : Γ.NoProjLast)
     (hup : Γ.HomesNPL ∧ StackOT (env.up hU)) (ψ : WFF σ Ctx.empty 0)
     (hψ : M.sat env (.up hU hh (ψ.mono (Ctx.empty_le _)))) :
@@ -242,7 +242,7 @@ theorem sat_loopEx_transfer {G X Y H : Ctx} (hO : ModalSys.Opt = true) (hU : Mod
 /-- ⭐**The loop successor, with home parameters** (docs §12.77): at a linked view, the loop push
     along the stack's arrow back `r` and the linked arrow in `a` satisfies the copies' existential
     and every round-trip clause. -/
-theorem sat_loopP {Γ : Ctx} [Γ.NoSlots] [Γ.HomeSlotsI 0] (hU : ModalSys.upOn = true)
+theorem sat_loopP {Γ : Ctx} [Γ.NoSlots] (hU : ModalSys.upOn = true)
     (hh : Γ.home.isSome = true) (hlk : Γ.linked = true) (hle : Γ.homeD.boxIn.Le Γ)
     {w : M.frame.W} (env : M.Env Γ w) (hnp : Γ.NoProjLast)
     (hup : Γ.HomesNPL ∧ StackOT (env.up hU) ∧ env.Linked hU)

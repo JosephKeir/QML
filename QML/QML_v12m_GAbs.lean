@@ -113,28 +113,70 @@ theorem kView_step_congr {Γ Γ' : Ctx} {u : VarSymb} (h : Γ.ref u = Γ'.ref u)
 
 
 /-- ⭐**A view does not see the context's own witnesses**: it reads declarations only. -/
-theorem kView_addWit_ty (Γ : Ctx) (n : ℕ) (X : VarType) (k : Option VarSymb)
-    (hk : KindOk k) : ∀ v, (Γ.addWit n X).kView k v = Γ.kView k v
+theorem kView_addWit_ty {Γ : Ctx} {n : ℕ} (hn : Γ.RootFresh (.free n)) (X : VarType)
+    (k : Option VarSymb) (hk : KindOk k) : ∀ v, (Γ.addWit n X).kView k v = Γ.kView k v
   | .root _ => by cases k <;> rfl
-  | .step u s => kView_step_congr (Ctx.addWit_ref Γ n X u) k s hk
+  | .step u s => kView_step_congr (Ctx.addWit_ref hn X u) k s hk
 
+/-- A view reads its context only through what it reaches: reaching less, it declares less. -/
+theorem kView_ty_of_ref {Γ Γ' : Ctx}
+    (href : ∀ {u : VarSymb} {T : VarType}, Γ.ref u = some T → Γ'.ref u = some T) :
+    ∀ (k : Option VarSymb) (v : VarSymb) (T : VarType), Γ.kView k v = some T →
+      Γ'.kView k v = some T := by
+  have hb : ∀ (v : VarSymb) (T : VarType), Γ.boxIn v = some T → Γ'.boxIn v = some T := by
+    intro v T hv
+    match v with
+    | .step u .box =>
+        obtain ⟨hk, hu⟩ := boxIn_box hv
+        exact boxIn_box_of hk (href hu)
+    | .step u .keep =>
+        obtain ⟨hF, hu, hk⟩ := boxIn_keep hv
+        exact boxIn_keep_of' hF (href hu) hk
+    | .root _ => cases hv
+    | .step _ .fst => cases hv
+    | .step _ .snd => cases hv
+    | .step _ .dia => cases hv
+    | .step _ .here => cases hv
+    | .step _ .at => cases hv
+    | .step _ (.up _ _) => cases hv
+  intro k v T hv
+  cases k with
+  | none => exact hb v T hv
+  | some x =>
+      match v with
+      | .step u .dia =>
+          obtain ⟨hk, rfl, hx⟩ := diaIn_dia hv
+          change (if ModalSys.keepOpt = false ∧ u = u then
+            (match Γ'.ref u with | some (.VTypeDia X) => some X | _ => none) else none) = some T
+          rw [if_pos ⟨hk, rfl⟩, href hx]
+      | .step u .at =>
+          obtain ⟨hk, rfl, hx⟩ := diaIn_at hv
+          change (if ModalSys.keepOpt = true ∧ VarSymb.step x .keep = .step x .keep then
+            (match Γ'.ref x with | some (.VTypeDia X) => some X | _ => none) else none) = some T
+          rw [if_pos ⟨hk, rfl⟩, href hx]
+      | .step u .box => exact hb (.step u .box) T hv
+      | .step u .keep => exact hb (.step u .keep) T hv
+      | .root _ => cases hv
+      | .step _ .fst => cases hv
+      | .step _ .snd => cases hv
+      | .step _ .here => cases hv
+      | .step _ (.up _ _) => cases hv
 
-theorem kView_addWit_wit (Γ : Ctx) (n : ℕ) (X : VarType) (k : Option VarSymb) (y : VarSymb) :
-    ((Γ.addWit n X).kView k).wit y = (Γ.kView k).wit y := by
+/-- A view's witnesses are read off what the context reaches. -/
+theorem kView_wit_of_ref {Γ Γ' : Ctx}
+    (href : ∀ {u : VarSymb} {T : VarType}, Γ.ref u = some T → Γ'.ref u = some T)
+    (k : Option VarSymb) (y : VarSymb) (Y : VarType) (h : (Γ.kView k).wit y = some Y) :
+    (Γ'.kView k).wit y = some Y := by
   cases k <;>
-  · change (if _ then (match (Γ.addWit n X).ref y with
-      | some (.VTypeDia X) => some X
-      | _ => none) else none) = (if _ then (match Γ.ref y with
-      | some (.VTypeDia X) => some X
-      | _ => none) else none)
-    rw [Ctx.addWit_ref]
+  · obtain ⟨hO, hk, hu⟩ := boxIn_wit.mp h
+    exact boxIn_wit.mpr ⟨hO, hk, href hu⟩
 
-
-/-- The view of a context with a witness root is no larger than the context's. -/
-theorem Le.kView_addWit (Γ : Ctx) (n : ℕ) (X : VarType) (k : Option VarSymb) (hk : KindOk k) :
+/-- The view of a context with a witness root is no larger than the context's: the declaration
+    only hides, and adds a witness no view sees. -/
+theorem Le.kView_addWit (Γ : Ctx) (n : ℕ) (X : VarType) (k : Option VarSymb) (_hk : KindOk k) :
     ((Γ.addWit n X).kView k).Le (Γ.kView k) :=
-  ⟨fun v T h => by rwa [kView_addWit_ty Γ n X k hk] at h,
-    fun y Y h => by rwa [kView_addWit_wit] at h,
+  ⟨kView_ty_of_ref Ctx.addWit_ref_some k,
+    kView_wit_of_ref Ctx.addWit_ref_some k,
     fun hU => by up_off hU⟩
 
 end Ctx

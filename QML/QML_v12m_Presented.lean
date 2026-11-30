@@ -1,4 +1,4 @@
-import QML.QML_v12m_HomeSlots
+import QML.QML_v12m_SlotsFresh
 
 /-!
 # QML v12m — presented contexts
@@ -63,66 +63,186 @@ def CtxExpr.ofDecls : List (ℕ × VarType) → CtxExpr
 variable [ModalSys]
 
 /-- ⭐**Declare a witness at the root `free u`**, with arrow witnesses in force (`Opt` on,
-    `keepOpt` off) and no content declared there; otherwise nothing changes. -/
+    `keepOpt` off); otherwise only the hiding.  As `Ctx.insert` does, it hides every address and
+    every other witness at its root (docs §12.78 5), so that a declaration at a root already in
+    use keeps up-freshness. -/
 def Ctx.addWit (Γ : Ctx) (u : ℕ) (X : VarType) : Ctx where
-  ty := Γ.ty
+  ty := fun v => if v.rt = .free u then none else Γ v
   home := Γ.home
   linked := Γ.linked
-  wit z := if ModalSys.Opt = true ∧ ModalSys.keepOpt = false ∧ z = .root (.free u) ∧
-      Γ.ty (.step z .dia) = none then some X else Γ.wit z
+  wit z := if z.rt = .free u then
+      (if ModalSys.Opt = true ∧ ModalSys.keepOpt = false ∧ z = .root (.free u) then some X
+        else none)
+    else Γ.wit z
   wit_dia z Z hz := by
-    split_ifs at hz with h
-    · exact .inl h.2.2.2
-    · exact Γ.wit_dia z Z hz
-  at_coh := Γ.at_coh
+    by_cases h₁ : z.rt = .free u
+    · exact .inl (if_pos (show (VarSymb.step z .dia).rt = .free u from h₁))
+    · rw [if_neg h₁] at hz
+      rw [if_neg (show ¬ (VarSymb.step z .dia).rt = .free u from h₁)]
+      exact Γ.wit_dia z Z hz
+  at_coh y U h := by
+    split_ifs at h with hb
+    have hy : y.rt ≠ .free u := hb
+    rw [VarSymb.refAll_congr_rt y (g := Γ.ty) fun v hv => by rw [if_neg (by rw [hv]; exact hy)]]
+    exact Γ.at_coh y U h
+
+theorem Ctx.addWit_apply (Γ : Ctx) (u : ℕ) (X : VarType) (v : VarSymb) :
+    Γ.addWit u X v = if v.rt = .free u then none else Γ v := rfl
+
+theorem Ctx.addWit_ty_ne {Γ : Ctx} {u : ℕ} {X : VarType} {v : VarSymb} (hv : v.rt ≠ .free u) :
+    Γ.addWit u X v = Γ v := if_neg hv
+
+/-- What the declaration declares, `Γ` declared. -/
+theorem Ctx.addWit_ty_some {Γ : Ctx} {u : ℕ} {X T : VarType} {v : VarSymb}
+    (hv : Γ.addWit u X v = some T) : Γ v = some T := by
+  rw [Ctx.addWit_apply] at hv
+  split_ifs at hv
+  exact hv
+
+/-- At a fresh root the declaration declares what `Γ` does. -/
+theorem Ctx.addWit_ty_of_fresh {Γ : Ctx} {u : ℕ} (hu : Γ.RootFresh (.free u)) (X : VarType) :
+    (Γ.addWit u X).ty = Γ.ty :=
+  funext fun v => by
+    change (if v.rt = .free u then none else Γ v) = Γ v
+    split_ifs with h
+    · exact (hu v h).symm
+    · rfl
 
 theorem Ctx.addWit_wit {Γ : Ctx} {u : ℕ} {z : VarSymb} {X Z : VarType}
     (h : (Γ.addWit u X).wit z = some Z) :
     Γ.wit z = some Z ∨ (z = .root (.free u) ∧ Z = X) := by
   change (if _ then _ else _) = _ at h
-  split_ifs at h with hc
-  · exact .inr ⟨hc.2.2.1, (Option.some.inj h).symm⟩
+  split_ifs at h with h₁ hc
+  · exact .inr ⟨hc.2.2, (Option.some.inj h).symm⟩
   · exact .inl h
 
 theorem Ctx.addWit_wit_of {Γ : Ctx} {u : ℕ} {X : VarType} (hO : ModalSys.Opt = true)
-    (hk : ModalSys.keepOpt = false) (hu : Γ.RootFresh (.free u)) :
-    (Γ.addWit u X).wit (.root (.free u)) = some X :=
-  if_pos ⟨hO, hk, rfl, hu.ty _ rfl⟩
+    (hk : ModalSys.keepOpt = false) (_hu : Γ.RootFresh (.free u)) :
+    (Γ.addWit u X).wit (.root (.free u)) = some X := by
+  change (if _ then _ else _) = _
+  rw [if_pos (show (VarSymb.root (.free u)).rt = .free u from rfl), if_pos ⟨hO, hk, rfl⟩]
 
 theorem Ctx.addWit_wit_ne {Γ : Ctx} {u : ℕ} {z : VarSymb} (X : VarType)
     (hz : z.rt ≠ .free u) : (Γ.addWit u X).wit z = Γ.wit z :=
-  if_neg fun h => hz (by rw [h.2.2.1]; rfl)
+  if_neg hz
 
-theorem Ctx.addWit_ref (Γ : Ctx) (u : ℕ) (X : VarType) :
-    ∀ v : VarSymb, (Γ.addWit u X).ref v = Γ.ref v
-  | .root _ => rfl
-  | .step v s => by
-      simp only [Ctx.ref, Ctx.addWit_ref Γ u X v]
-      rfl
+theorem Ctx.addWit_ref_ne {Γ : Ctx} {u : ℕ} (X : VarType) {v : VarSymb} (hv : v.rt ≠ .free u) :
+    (Γ.addWit u X).ref v = Γ.ref v :=
+  Ctx.ref_congr_rt v fun w hw => Ctx.addWit_ty_ne (by rw [hw]; exact hv)
 
-/-- Without arrow witnesses in force the declaration does nothing. -/
-theorem Ctx.addWit_off {Γ : Ctx} (u : ℕ) (X : VarType)
+theorem Ctx.addWit_ref_some {Γ : Ctx} {u : ℕ} {X T : VarType} {v : VarSymb}
+    (hv : (Γ.addWit u X).ref v = some T) : Γ.ref v = some T :=
+  Ctx.ref_of_ty (fun _ _ h => Ctx.addWit_ty_some h) hv
+
+theorem Ctx.addWit_ref {Γ : Ctx} {u : ℕ} (hu : Γ.RootFresh (.free u)) (X : VarType)
+    (v : VarSymb) : (Γ.addWit u X).ref v = Γ.ref v := by
+  have h := Ctx.addWit_ty_of_fresh hu X
+  induction v with
+  | root r => exact congrFun h _
+  | step v s ih =>
+      simp only [Ctx.ref, ih]
+      rw [show (Γ.addWit u X).ty = Γ.ty from h]
+
+/-- Without arrow witnesses in force the declaration adds no witness. -/
+theorem Ctx.addWit_off {Γ : Ctx} {u : ℕ} (hu : Γ.RootFresh (.free u)) (X : VarType)
     (h : ¬ (ModalSys.Opt = true ∧ ModalSys.keepOpt = false)) : (Γ.addWit u X).wit = Γ.wit :=
-  funext fun _ => if_neg fun hc => h ⟨hc.1, hc.2.1⟩
+  funext fun z => by
+    change (if _ then _ else _) = _
+    split_ifs with h₁ h₂
+    · exact absurd ⟨h₂.1, h₂.2.1⟩ h
+    · exact (hu.wit z h₁).symm
+    · rfl
 
 theorem Ctx.le_addWit {Γ : Ctx} {u : ℕ} (hu : Γ.RootFresh (.free u)) (X : VarType) :
     Γ.Le (Γ.addWit u X) := by
-  refine ⟨fun _ _ hv => hv, fun y Y hy => ?_, fun _ => Ctx.HomeRel.refl _⟩
-  by_cases hrt : y.rt = .free u
-  · rw [hu.wit y hrt] at hy; cases hy
-  · rw [Ctx.addWit_wit_ne X hrt]; exact hy
+  refine ⟨fun v T hv => ?_, fun y Y hy => ?_, fun _ => Ctx.HomeRel.refl _⟩
+  · rw [Ctx.addWit_ty_of_fresh hu X]; exact hv
+  · by_cases hrt : y.rt = .free u
+    · rw [hu.wit y hrt] at hy; cases hy
+    · rw [Ctx.addWit_wit_ne X hrt]; exact hy
 
 theorem Ctx.RootFresh.addWit {Γ : Ctx} {r : Root} (h : Γ.RootFresh r) {u : ℕ}
     (hne : r ≠ .free u) (X : VarType) : (Γ.addWit u X).RootFresh r := by
-  refine ⟨h.ty, fun z hz => ?_⟩
-  rw [Ctx.addWit_wit_ne X (by rw [hz]; exact hne)]
-  exact h.wit z hz
+  refine ⟨fun v hv => ?_, fun z hz => ?_⟩
+  · rw [Ctx.addWit_ty_ne (by rw [hv]; exact hne)]
+    exact h v hv
+  · rw [Ctx.addWit_wit_ne X (by rw [hz]; exact hne)]
+    exact h.wit z hz
+
+/-- Away from its root a witness root's declaration completes as the context does. -/
+theorem Ctx.fullTy_addWit_ne {Γ : Ctx} {u : ℕ} (X : VarType) {v : VarSymb}
+    (hv : v.rt ≠ .free u) : (Γ.addWit u X).fullTy v = Γ.fullTy v := by
+  by_cases hd : ∃ z, v = .step z .dia
+  · obtain ⟨z, rfl⟩ := hd
+    rw [Ctx.fullTy_dia, Ctx.fullTy_dia, Ctx.addWit_wit_ne (z := z) X hv, Ctx.addWit_ty_ne hv]
+  · rw [Ctx.fullTy_ne fun z he => hd ⟨z, he⟩, Ctx.fullTy_ne fun z he => hd ⟨z, he⟩,
+      Ctx.addWit_ty_ne hv]
+
+/-- At its root a witness root's completion declares only the witness's content. -/
+theorem Ctx.fullTy_addWit_at {Γ : Ctx} {u : ℕ} {X T : VarType} {v : VarSymb}
+    (hv : v.rt = .free u) (h : (Γ.addWit u X).fullTy v = some T) :
+    v = .step (.root (.free u)) .dia := by
+  by_cases hd : ∃ z, v = .step z .dia
+  · obtain ⟨z, rfl⟩ := hd
+    rw [Ctx.fullTy_dia] at h
+    have hz : z.rt = .free u := hv
+    change (match (if z.rt = .free u then
+        (if ModalSys.Opt = true ∧ ModalSys.keepOpt = false ∧ z = .root (.free u) then some X
+          else none) else Γ.wit z) with
+      | some X => some X | none => Γ.addWit u X (.step z .dia)) = some T at h
+    rw [if_pos hz] at h
+    split_ifs at h with hc
+    · rw [hc.2.2]
+    · rw [Ctx.addWit_apply, if_pos hv] at h
+      cases h
+  · rw [Ctx.fullTy_ne fun z he => hd ⟨z, he⟩, Ctx.addWit_apply, if_pos hv] at h
+    cases h
+
+/-- ⭐**A witness root keeps the invariant**, fresh or not: its root is hidden but for the
+    witness's content, which extends no item and has no declared extension. -/
+theorem Ctx.UpFreshW.addWit {Γ : Ctx} (h : Γ.UpFreshW) (u : ℕ) (X : VarType) :
+    (Γ.addWit u X).UpFreshW := by
+  have hdecl : ∀ {v : VarSymb} {T : VarType}, (Γ.addWit u X).full.ref v = some T →
+      v.rt = .free u → ∃ π, v = (VarSymb.step (.root (.free u)) .dia).ext π ∧
+        ∀ s ∈ π, s.isStruct = true := by
+    intro v T hT hv
+    obtain ⟨d, U, hd, π, rfl, -, hπ⟩ := Ctx.ref_decomp _ v hT
+    have hdr : d.rt = .free u := by rw [VarSymb.ext_rt] at hv; exact hv
+    exact ⟨π, by rw [Ctx.fullTy_addWit_at hdr hd], hπ⟩
+  intro Y t q T hY hq hT
+  by_cases hYr : Y.rt = .free u
+  · obtain ⟨A, hA⟩ := hY.ref
+    obtain ⟨π, hYπ, hπ⟩ := hdecl hA hYr
+    obtain ⟨ρ, hρ, hρs⟩ := hdecl hT (by rw [VarSymb.ext_rt]; exact hYr)
+    rw [hYπ] at hρ
+    have hp := congrArg VarSymb.path hρ
+    simp only [VarSymb.ext_path, VarSymb.path, List.nil_append,
+      List.cons_append, List.append_assoc, List.cons.injEq, true_and] at hp
+    have := hρs t (by rw [← hp]; simp)
+    rcases hY.step with rfl | rfl <;> cases this
+  · have hcongr : ∀ w : VarSymb, w.rt = Y.rt → (Γ.addWit u X).full w = Γ.full w := fun w hw =>
+      Ctx.fullTy_addWit_ne X (by rw [hw]; exact hYr)
+    have hY' : Γ.full.ItemAt Y t := by
+      cases t <;> first
+        | exact (hY : False).elim
+        | (obtain ⟨A, hA⟩ := hY; exact ⟨A, (Ctx.ref_congr_rt Y hcongr).symm.trans hA⟩)
+    refine h Y t q T hY' hq ((Ctx.ref_congr_rt _ fun w hw => hcongr w ?_).symm.trans hT)
+    rw [hw, VarSymb.ext_rt]
+    rfl
+
+theorem Ctx.UpFreshWH.addWit {Γ : Ctx} (h : Γ.UpFreshWH) (u : ℕ) (X : VarType) :
+    (Γ.addWit u X).UpFreshWH :=
+  Ctx.UpFreshWH.mk (h.self.addWit u X) fun _ hH => h.home hH
 
 theorem Ctx.SlotsFrom.addWit {Γ : Ctx} {d : ℕ} (h : Γ.SlotsFrom d) (u : ℕ)
     (X : VarType) : (Γ.addWit u X).SlotsFrom d := by
-  refine ⟨h.ty, fun z n hz hn => ?_⟩
-  rw [Ctx.addWit_wit_ne X (by rw [hz]; exact fun he => by cases he)]
-  exact h.wit z n hz hn
+  refine ⟨fun v n hv hn => ?_, fun z n hz hn => ?_,
+    fun hU => Ctx.HomeSlots.mk fun _ hH => (h.homes hU).of_home hH,
+    fun hU => (h.fresh hU).addWit u X⟩
+  · rw [Ctx.addWit_ty_ne (by rw [hv]; exact fun he => by cases he)]
+    exact h v n hv hn
+  · rw [Ctx.addWit_wit_ne X (by rw [hz]; exact fun he => by cases he)]
+    exact h.wit z n hz hn
 
 namespace CtxExpr
 
@@ -172,11 +292,11 @@ theorem fresh_of_bound (e : CtxExpr) (n : ℕ) (h : e.freeBound ≤ n) :
 
 /-- No slot, at the context or at any home above it. -/
 theorem slotsH : ∀ (e : CtxExpr), e.denote.SlotsFrom 0 ∧ e.denote.HomeSlots 0
-  | .empty => ⟨⟨fun _ _ _ _ => rfl, fun _ _ _ _ => rfl⟩, trivial⟩
+  | .empty => ⟨(Ctx.SlotsFrom.empty _), trivial⟩
   | .insertFree e u T =>
       ⟨(slotsH e).1.insertFree u T, Ctx.HomeSlots.mk fun _ hH => (slotsH e).2.of_home hH⟩
-  | .boxIn e => ⟨(slotsH e).1.boxIn, Ctx.HomeSlots.boxIn (slotsH e).1 (slotsH e).2⟩
-  | .diaIn e x => ⟨(slotsH e).1.diaIn x, Ctx.HomeSlots.diaIn (slotsH e).1 (slotsH e).2 x⟩
+  | .boxIn e => ⟨(slotsH e).1.boxIn, Ctx.HomeSlots.boxIn (slotsH e).1.toSlotsAt (slotsH e).2⟩
+  | .diaIn e x => ⟨(slotsH e).1.diaIn x, Ctx.HomeSlots.diaIn (slotsH e).1.toSlotsAt (slotsH e).2 x⟩
   | .optIn e k y => ⟨(slotsH e).1.optInK k y, Ctx.HomeSlots.mk fun _ hH =>
       (slotsH e).2.of_home ((Ctx.optInK_home k y).symm.trans hH)⟩
   | .witAt e u X =>
@@ -245,8 +365,10 @@ theorem wit_noneH (hO : ModalSys.Opt = false) : ∀ e : CtxExpr,
       (wit_noneH hO e).2.of_home_eq (Ctx.optInK_home k y')⟩
   | .witAt e _ _ => ⟨fun y => by
         change (if _ then _ else _) = none
-        rw [if_neg (fun h => by rw [hO] at h; cases h.1)]
-        exact (wit_noneH hO e).1 y,
+        split_ifs with h₁ h₂
+        · rw [hO] at h₂; cases h₂.1
+        · rfl
+        · exact (wit_noneH hO e).1 y,
       Ctx.OnHomes.of_home_eq (Γ := e.denote) rfl (wit_noneH hO e).2⟩
   | .up e => ⟨fun y => Ctx.upFrom_wit_none (fun h => by rw [hO] at h; cases h.2)
         ((wit_noneH hO e).2.homeD (fun _ => rfl)) y, (wit_noneH hO e).2.up⟩

@@ -25185,3 +25185,74 @@ GK/GKN, 5's loop, the B flattening, three frames, the three inclusions) and the 
   only that the new context's witnesses be old ones; `Ctx.RootFresh.of_le` moved to `Symbols`;
   `nowit_at` looks through inserts.  No rule gained a side condition; `Proof.upNamed`'s
   hypothesis is `RootFresh`, as the rule's own already was.  Strict build: see the commit.
+
+**5. (C+) step 2 on paper: the invariant and every former** *(2026-11-30; user: "commit and then
+do step 2")*.
+* *The completion* `Δ.full`: `Δ` with every same-layer content a former could still declare,
+  declared — `y.dia : X` for each witness (`wit y = some X`) and `y.at : X` for each identity
+  witness (`witT y = some X`, T with `Opt`).  Consistent by `wit_dia` and `at_coh` (what is
+  declared there already has that type), computable (a `match` on the last step), so it is a
+  `Ctx` like `optIn` for all witnesses at once.  `Δ.optIn y` and `Δ.optInT y` sit between `Δ` and
+  `Δ.full` and have the same completion.
+* *The invariant* `Ctx.UpFreshW Δ := Δ.full.UpFresh`, with `UpFreshWH` at every home.  `UpFresh`
+  is antitone in declarations (fewer declarations: fewer items and fewer extensions), so
+  `UpFreshW` gives `UpFresh` at `Δ`, `Δ.optIn y` and `Δ.optInT y`: every target `WFF.subst`
+  recurses into.  It contains "no witness is a declared `◇`-address" (§12.78 2): otherwise
+  `y.dia` extends the item `y`.
+* *Per former* (4 off throughout; the field is gated on `Four = false`):
+  - `empty`, and any context declaring only roots with witnesses at other roots: up-fresh, since
+    nothing declared extends an item (roots extend nothing; a witness content `r.dia` would need
+    `r` declared at `◇`).  Covers `ctxOfW`, `ctxOfE`, `Flat` (given that disjointness: `Flat`
+    gains it as a field, kept by its three instances).
+  - `insert r T` (step 1's hiding): `(Δ.insert r T).full = Δ.full.insert r T`; the new root's
+    items have only hidden extensions, and nothing old extends them (other roots).
+  - `addWit u X`: must hide its root as `insert` does (step 2a); then `full` adds `(free u).dia`
+    and nothing at `free u` is declared or an item.
+  - `boxIn`, `diaIn x`: `full` declares `u.box` (`u : □A` in `Γ`) and `y.dia` (`y : ◇X` in `Γ`,
+    the witnesses), plus `x.dia`; under T, `witT` adds `y'.at` for `◇`-addresses `y'` reached in
+    the view (`u.box.π`), which extend no item of the view (`u` is not reached there).  Every
+    reached address is an item of `Γ` followed by projections: `UpFresh.of_items` from `Γ`'s
+    up-freshness (`Γ.full` ⊇ `Γ`).
+  - `optIn y`, `optInT y`: same completion.
+  - `upFrom H`: `full` adds the shifted home completion and `(x.up back 0).dia` for back
+    witnesses (`x : ◇X` in `Γ`).  As `UpFresh.upFrom`, plus: a back witness's content extends no
+    back entry's item (back entries are the `□`-addresses, back witnesses the `◇`-addresses), and
+    nothing declared extends it.  From `H.full`'s up-freshness.
+  - `upTo` (prefix of a flat context): fewer declarations; antitone.
+* *Where it lives.*  `SlotsFrom` becomes: the slot fields as now (renamed base `SlotsAt`), the
+  homes' slots (`HomeSlots`, over `SlotsAt`), and `fresh : Four = false → UpFreshWH`.  Its
+  constructors need `UpFresh`'s propagation lemmas (`ref_decomp`, `of_items`, `upFrom`), so
+  `HomeSlots`, the `UpFresh` core and `full` move into a module directly after `Symbols`, with
+  `SlotsFrom`, `NoSlots` and their instances.  Then `HomeSlotsI`/`UpFreshI` and their 2 632 uses
+  go.
+* *Order:* 2a `addWit` hides its root; 2b the module move (no change of content); 2c `full`,
+  `UpFreshW`, the per-former lemmas; 2d the new `SlotsFrom` and the classes deleted.
+* *Built (2026-11-30, uncommitted, strict green):* **2a** `addWit` hides its root (`addWit_apply`,
+  `addWit_ty_ne/_some/_of_fresh`, `addWit_ref` with freshness, `addWit_ref_ne/_some`,
+  `Ctx.ref_of_ty`, `Ctx.ref_congr_rt`; `Le.kView_addWit` freshness-free via `kView_ty_of_ref`;
+  `Env.addWit` through the hiding, `Env.hup_addWit`).  **2b** `UpFresh` imports only `HomeSlots`;
+  the slot-only structure is `Ctx.SlotsAt` (in `Symbols`, with `HomeSlots` over it); the new module
+  `QML_v12m_SlotsFresh` has `Ctx.fullTy`/`full`, `UpFreshW`/`UpFreshWH`, the new `Ctx.SlotsFrom`
+  (slot fields plus `homes`, `fresh`, gated on `upOn`, defaulting to the `⇑`-off dismissal;
+  `SlotsFrom.ofSlots` builds one from `SlotsAt`), its constructors, and `NoSlots` with its instances.
+  Old two-field constructions became `.ofSlots ⟨…⟩` (scripted).  Next: 2c, the per-former lemmas.
+* *2c built (2026-11-30, uncommitted, full build green):* the completion keeps only witness
+  contents (`⇑` is in force only with T and 4 off, `ModalSys.noT_of_upOn`, so there are no identity
+  contents), and `fresh` is gated on `upOn` alone.  Per former: `UpFresh.of_ty` (antitone),
+  `UpFresh.insert`/`UpFreshW.insert` (any root), `UpFreshW.optIn`, `UpFreshWH.optInT` (T off),
+  `UpFresh.of_decl` with `full_boxIn_decl`/`full_diaIn_decl` (`UpFreshW.boxIn`, `.diaIn`, 4 off),
+  `UpFreshW.upFrom` (`full_upFrom_cases`, `full_upFrom_ref_upShift`, `full_upFrom_back`: a back
+  address is a back entry's or a back witness's, never both), `UpFreshWH.up`, `UpFreshWH.empty`,
+  `Ctx.UpFreshW.addWit` (in `Presented`).  `SlotsFrom`'s constructors now prove `homes` and
+  `fresh` outright; `SlotsFrom.empty`.  Still on the `⇑`-off default (to fix before the gate
+  opens): `Ctx.Flat.noSlots` (needs "witness roots are not declared" in `Flat`),
+  `SlotsFrom.of_le` and `SlotsFrom.of_incl` (`ProofSubst`).  Next: 2d, `WFF.subst` reads the
+  invariants from `SlotsFrom` and `HomeSlotsI`/`UpFreshI` go.
+* *2d built (2026-11-30, uncommitted, strict green):* `HomeSlotsI` and `UpFreshI` are deleted.
+  `WFF.subst`'s `⇑` case reads `hΓ.homes hU`, `hΔ.homes hU` and `(hΔ.fresh hU).self.upFresh`;
+  the recursion passes only the slot conditions.  Rules and lemmas over a `[Γ.NoSlots]` context
+  use `Ctx.NoSlots.homes` and `Ctx.NoSlots.upFreshH`; `Subst.upOK_of_home_none` takes
+  `[Δ.NoSlots]`.  The case split on content addresses is decided constructively
+  (`VarSymb.decDia`).  **What 4-0 still holds:** the `⇑`-off defaults of `Flat.noSlots`,
+  `SlotsFrom.of_le`, `SlotsFrom.of_incl` and the remaining `ofSlots` constructions, and the
+  `upOn_false`/`up_off` dismissals (about 100 sites, §12.78 1); then the gate.

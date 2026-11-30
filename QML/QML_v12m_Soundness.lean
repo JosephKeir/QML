@@ -300,13 +300,13 @@ macro "up_on_off" : tactic => `(tactic| exact ModalSys.upOn_eq_false_of_noOpt (b
 
 /-- ⭐**B's transfer** (B1), semantically: at a genuine home, an up-local `χ` true at every
     successor is true, read back through `ret`, at home. -/
-theorem sat_B_up {M : Model.{u, v} σ} {Γ : Ctx} [Γ.NoSlots] [sΓ : Γ.HomeSlotsI 0] [fΓ : Γ.UpFreshI]
+theorem sat_B_up {M : Model.{u, v} σ} {Γ : Ctx} [Γ.NoSlots]
     (hU : ModalSys.upOn = true) (hT : ModalSys.T = false) (hF : ModalSys.Four = false)
     (hh : Γ.home.isSome = true) {w : M.frame.W} (env : M.Env Γ w) (hnp : Γ.NoProjLast)
     (hup : Γ.HomesNPL ∧ StackOT (env.up hU)) (χ : WFF σ Γ.boxIn 0) (hχ : χ.upReach = 0)
     (hbox : M.sat env (.box χ)) :
     M.sat env (.up hU hh (WFF.subst (Subst.retIdx Γ) (Subst.retS Γ.up)
-      (Subst.ok_retS_box hU hF) (Subst.coh_retS_box hU hF (fΓ.fresh hU hF).self)
+      (Subst.ok_retS_box hU hF) (Subst.coh_retS_box hU hF (Ctx.NoSlots.upFreshH (Γ := Γ) hU).self)
       Ctx.NoSlots.slots (Ctx.slotsFrom_up' hU) χ)) := by
   rcases Γ with ⟨ty, wit, wd, ac, _ | H, lk⟩
   · cases hh
@@ -316,10 +316,7 @@ theorem sat_B_up {M : Model.{u, v} σ} {Γ : Ctx} [Γ.NoSlots] [sΓ : Γ.HomeSlo
   change M.satUpOf (env.upPair (env.up hU)) _
   rw [e, Env.upPair_push, satUpOf_some]
   have hnpH : H.HomeNPL := hup.1
-  refine (sat_substG
-    (_sΓ := ⟨fun _ => Ctx.HomeSlots.boxIn Ctx.NoSlots.slots (sΓ.slots hU)⟩)
-    (_sΔ := ⟨fun _ => Ctx.HomeSlots.up (sΓ.slots hU)⟩)
-    (_fΔ := ⟨fun _ _ => (fΓ.fresh hU hF).up⟩) _ _ _ _ _ (Ctx.noProjLast_boxIn _) _ χ
+  refine (sat_substG _ _ _ _ _ (Ctx.noProjLast_boxIn _) _ χ
     (fun hT' _ => absurd hT' (by rw [hT]; decide)) (fun _ => ⟨hT, hF⟩)
     (fun _ => stackGen_of_stackOT _ hrest) (fun _ => Ctx.HomesNPL.boxIn hnp hup.1)
     (fun _ => ⟨Ctx.noProjLast_upFrom (Ctx.homeNPL_iff.mp hnpH).1,
@@ -953,12 +950,12 @@ theorem soundness_up {Γ : Ctx} {Δ : List (WFF σ Γ 0)} {φ : WFF σ Γ 0} (p 
       cases env.upView hU with
       | some P => exact id
       | none => exact False.elim
-  | @up_home Γ _ _ _ Δ hU hT hF φ p ih =>
+  | @up_home Γ _ Δ hU hT hF φ p ih =>
       intro M hM w env hfin hnp hop hup hΔ
       have hφ := ih M hM env hfin hnp hop hup hΔ
       intro w' c
       exact (sat_up_home hU hT hF env hnp ⟨(hup hU).1, (hup hU).2.1⟩ w' φ).mpr hφ
-  | @B_up Γ _ _ _ Δ hU hT hF hh χ hχ p ih =>
+  | @B_up Γ _ Δ hU hT hF hh χ hχ p ih =>
       intro M hM w env hfin hnp hop hup hΔ
       exact sat_B_up hU hT hF hh env hnp ⟨(hup hU).1, (hup hU).2.1⟩ χ hχ
         (ih M hM env hfin hnp hop hup hΔ)
@@ -974,12 +971,14 @@ theorem soundness_up {Γ : Ctx} {Δ : List (WFF σ Γ 0)} {φ : WFF σ Γ 0} (p 
       intro M hM w env hfin hnp hop hup hΔ
       obtain ⟨P, hP⟩ := sat_up_nameW hU env hu q hq c ψ (ihp M hM env hfin hnp hop hup hΔ)
       exact (sat_weakenW env hu X P χ).mp
-        (ihr M hM (env.addWit hu X P) (fun h => absurd hU (by rw [h]; decide)) hnp
-          (Env.openedT_off _ fun h => by rw [ModalSys.noT_of_upOn hU] at h; cases h.1) hup
+        (ihr M hM (env.addWit hu X P) (fun h => absurd hU (by rw [h]; decide))
+          (fun v T hv => hnp v T (Ctx.addWit_ty_some hv))
+          (Env.openedT_off _ fun h => by rw [ModalSys.noT_of_upOn hU] at h; cases h.1)
+          (Env.hup_addWit env hu X P hup)
           (hyps_cons hP (fun χ' hχ' => by
           obtain ⟨χ'', hχ'', rfl⟩ := List.mem_map.mp hχ'
           exact (sat_weakenW env hu X P χ'').mpr (hΔ χ'' hχ''))))
-  | @loop Γ _ _ _ Δ hU hT hF hh ψ ρs Θ φ p q ihp ihq =>
+  | @loop Γ _ Δ hU hT hF hh ψ ρs Θ φ p q ihp ihq =>
       intro M hM w env hfin hnp hop hup hΔ
       have hψ := ihp M hM env hfin hnp hop hup fun χ hχ => hΔ χ (List.mem_append_left _ hχ)
       obtain ⟨w', c, hψL, hRT⟩ := sat_loop hU hh env hnp ⟨(hup hU).1, (hup hU).2.1⟩ ψ hψ
@@ -993,7 +992,7 @@ theorem soundness_up {Γ : Ctx} {Δ : List (WFF σ Γ 0)} {φ : WFF σ Γ 0} (p 
       · obtain ⟨ρ, -, rfl⟩ := List.mem_map.mp hχ
         exact hRT ρ.1 ρ.2
       · exact hΔ _ (List.mem_append_right _ (List.mem_map.mpr ⟨χ, hχ, rfl⟩)) w' c
-  | @loopP Γ _ _ _ Δ hU hT hF hh hlk hle Bs ps ψ ρs Θ φ p q ihp ihq =>
+  | @loopP Γ _ Δ hU hT hF hh hlk hle Bs ps ψ ρs Θ φ p q ihp ihq =>
       intro M hM w env hfin hnp hop hup hΔ
       have hψ := ihp M hM env hfin hnp hop hup fun χ hχ => hΔ χ (List.mem_append_left _ hχ)
       obtain ⟨w', c, hψL, hRT⟩ := sat_loopP hU hh hlk hle env hnp (hup hU) ps ψ hψ

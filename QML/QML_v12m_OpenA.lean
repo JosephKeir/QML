@@ -37,25 +37,13 @@ theorem Ctx.insert_optIns_comm (Γ : Ctx) (r : Root) (T : VarType) :
 theorem Ctx.addWit_optIn_comm (Γ : Ctx) (u : ℕ) (X : VarType) {y : VarSymb}
     (hy : y.rt ≠ .free u) : (Γ.optIn y).addWit u X = (Γ.addWit u X).optIn y := by
   have hw : (Γ.addWit u X).wit y = Γ.wit y := Ctx.addWit_wit_ne X hy
-  refine Ctx.ext' (funext fun v => ?_) (funext fun z => ?_)
-  · change (if v = .step y .dia then (match Γ.wit y with | some X => some X | none => Γ v)
-        else Γ v) =
-      (if v = .step y .dia then (match (Γ.addWit u X).wit y with | some X => some X | none => Γ v)
-        else Γ v)
-    rw [hw]
-  · by_cases hz : z = .root (.free u)
-    · subst hz
-      have hne : VarSymb.step (.root (.free u)) .dia ≠ .step y .dia := fun he => by
-        cases he
-        exact hy rfl
-      change (if _ ∧ _ ∧ _ ∧ (Γ.optIn y).ty (.step (.root (.free u)) .dia) = none then _
-          else _) = (if _ ∧ _ ∧ _ ∧ Γ.ty (.step (.root (.free u)) .dia) = none then _ else _)
-      rw [show (Γ.optIn y).ty (.step (.root (.free u)) .dia) = Γ.ty (.step (.root (.free u)) .dia)
-        from if_neg hne]
-      rfl
-    · change (if _ ∧ _ ∧ z = _ ∧ _ then _ else _) = (if _ ∧ _ ∧ z = _ ∧ _ then _ else _)
-      rw [if_neg (fun h => hz h.2.2.1), if_neg (fun h => hz h.2.2.1)]
-      rfl
+  refine Ctx.ext' (funext fun v => ?_) rfl
+  change (if v.rt = .free u then none else Γ.optIn y v) = (Γ.addWit u X).optIn y v
+  rw [Ctx.optIn_apply, Ctx.optIn_apply, hw]
+  by_cases hrt : v.rt = .free u
+  · have hv : v ≠ .step y .dia := fun he => hy (by rw [← hrt, he]; rfl)
+    rw [if_pos hrt, if_neg hv, Ctx.addWit_apply, if_pos hrt]
+  · rw [if_neg hrt, Ctx.addWit_ty_ne hrt]
 
 theorem Ctx.addWit_optIns_comm (Γ : Ctx) (u : ℕ) (X : VarType) :
     ∀ L : List VarSymb, (∀ y ∈ L, y.rt ≠ .free u) →

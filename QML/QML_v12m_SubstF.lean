@@ -11,79 +11,52 @@ namespace V12M
 
 variable [ModalSys]
 
-/-- ⭐**`⇑`'s context conditions on `WFF.subst`** (docs §12.67, 3c): no home of the context has a
-    slot from `d` (`Ctx.HomeSlots`, so that `⇑`'s view has none either).  A class so that partial
-    applications of `WFF.subst` keep their type; the low-priority instance dismisses it while `⇑`
-    is off. -/
-class Ctx.HomeSlotsI (Γ : Ctx) (d : ℕ) : Prop where
-  slots : ModalSys.upOn = true → Γ.HomeSlots d
-
-/-- The target is up-fresh at every home, without 4 (`Ctx.UpFreshH`, what `ret` needs). -/
-class Ctx.UpFreshI (Δ : Ctx) : Prop where
-  fresh : ModalSys.upOn = true → ModalSys.Four = false → Δ.UpFreshH
-
-instance (priority := low) Ctx.HomeSlotsI.off {Γ : Ctx} {d : ℕ} : Γ.HomeSlotsI d :=
-  ⟨fun hU => by up_off hU⟩
-
-instance (priority := low) Ctx.UpFreshI.off {Δ : Ctx} : Δ.UpFreshI :=
-  ⟨fun hU => by up_off hU⟩
-
-/-- ⭐Substitution in formulas.  With `⇑` in force it also carries that no home of the source or
-    the target has a slot from `d`, `d'`, and, without 4, that the target is up-fresh at every home
-    (`Ctx.HomeSlotsI`, `Ctx.UpFreshI`). -/
+/-- ⭐Substitution in formulas.  `⇑`'s case reads its conditions off the slot conditions: no home of
+    the source or the target has a slot (`SlotsFrom.homes`), and the target is up-fresh with its
+    contents at every home (`SlotsFrom.fresh`, docs §12.78). -/
 def WFF.subst {σ : Signature} : (ι : VarSymb → VarSymb) → {Γ Δ : Ctx} → {d d' : ℕ} →
     (θ : Subst σ Δ) → Subst.Ok Γ θ → Subst.Coh ι Γ θ → Γ.SlotsFrom d → Δ.SlotsFrom d' →
-    [_sΓ : Γ.HomeSlotsI d] → [_sΔ : Δ.HomeSlotsI d'] → [_fΔ : Δ.UpFreshI] →
     WFF σ Γ d → WFF σ Δ d'
-  | ι, _, _, _, _, θ, hθ, hc, _, _, _, _, _, .atom ρ => .atom (Rel.subst ι θ hθ hc ρ)
-  | ι, _, _, _, _, θ, hθ, hc, _, _, _, _, _, .eq t s =>
+  | ι, _, _, _, _, θ, hθ, hc, _, _, .atom ρ => .atom (Rel.subst ι θ hθ hc ρ)
+  | ι, _, _, _, _, θ, hθ, hc, _, _, .eq t s =>
       .eq (Term.subst ι θ hθ hc t) (Term.subst ι θ hθ hc s)
-  | _, _, _, _, _, _, _, _, _, _, _, _, _, .top => .top
-  | _, _, _, _, _, _, _, _, _, _, _, _, _, .bot => .bot
-  | ι, _, _, _, _, θ, hθ, hc, hΓ, hΔ, sΓ, sΔ, fΔ, .and φ ψ =>
-      .and (WFF.subst ι θ hθ hc hΓ hΔ (_sΓ := sΓ) (_sΔ := sΔ) (_fΔ := fΔ) φ)
-        (WFF.subst ι θ hθ hc hΓ hΔ (_sΓ := sΓ) (_sΔ := sΔ) (_fΔ := fΔ) ψ)
-  | ι, _, _, _, _, θ, hθ, hc, hΓ, hΔ, sΓ, sΔ, fΔ, .or φ ψ =>
-      .or (WFF.subst ι θ hθ hc hΓ hΔ (_sΓ := sΓ) (_sΔ := sΔ) (_fΔ := fΔ) φ)
-        (WFF.subst ι θ hθ hc hΓ hΔ (_sΓ := sΓ) (_sΔ := sΔ) (_fΔ := fΔ) ψ)
-  | ι, _, _, _, _, θ, hθ, hc, hΓ, hΔ, sΓ, sΔ, fΔ, .imp φ ψ =>
-      .imp (WFF.subst ι θ hθ hc hΓ hΔ (_sΓ := sΓ) (_sΔ := sΔ) (_fΔ := fΔ) φ)
-        (WFF.subst ι θ hθ hc hΓ hΔ (_sΓ := sΓ) (_sΔ := sΔ) (_fΔ := fΔ) ψ)
-  | ι, _, _, d, d', θ, hθ, hc, hΓ, hΔ, sΓ, sΔ, _, .all T φ =>
+  | _, _, _, _, _, _, _, _, _, _, .top => .top
+  | _, _, _, _, _, _, _, _, _, _, .bot => .bot
+  | ι, _, _, _, _, θ, hθ, hc, hΓ, hΔ, .and φ ψ =>
+      .and (WFF.subst ι θ hθ hc hΓ hΔ φ)
+        (WFF.subst ι θ hθ hc hΓ hΔ ψ)
+  | ι, _, _, _, _, θ, hθ, hc, hΓ, hΔ, .or φ ψ =>
+      .or (WFF.subst ι θ hθ hc hΓ hΔ φ)
+        (WFF.subst ι θ hθ hc hΓ hΔ ψ)
+  | ι, _, _, _, _, θ, hθ, hc, hΓ, hΔ, .imp φ ψ =>
+      .imp (WFF.subst ι θ hθ hc hΓ hΔ φ)
+        (WFF.subst ι θ hθ hc hΓ hΔ ψ)
+  | ι, _, _, d, d', θ, hθ, hc, hΓ, hΔ, .all T φ =>
       .all T (WFF.subst (VarSymb.shiftSlot ι d d') (θ.under d d' T hΔ.rf)
         (Subst.ok_under hθ T hΔ.rf) (Subst.coh_under hθ hc hΓ T hΔ.rf)
-        (hΓ.insert T) (hΔ.insert T) (_sΓ := ⟨fun hU => (sΓ.slots hU).insert _ T⟩)
-        (_sΔ := ⟨fun hU => (sΔ.slots hU).insert _ T⟩) φ)
-  | ι, _, _, d, d', θ, hθ, hc, hΓ, hΔ, sΓ, sΔ, _, .ex T φ =>
+        (hΓ.insert T) (hΔ.insert T) φ)
+  | ι, _, _, d, d', θ, hθ, hc, hΓ, hΔ, .ex T φ =>
       .ex T (WFF.subst (VarSymb.shiftSlot ι d d') (θ.under d d' T hΔ.rf)
         (Subst.ok_under hθ T hΔ.rf) (Subst.coh_under hθ hc hΓ T hΔ.rf)
-        (hΓ.insert T) (hΔ.insert T) (_sΓ := ⟨fun hU => (sΓ.slots hU).insert _ T⟩)
-        (_sΔ := ⟨fun hU => (sΔ.slots hU).insert _ T⟩) φ)
-  | ι, _, _, _, _, θ, hθ, hc, hΓ, hΔ, sΓ, sΔ, fΔ, .box φ =>
-      .box (WFF.subst ι θ.box (Subst.ok_box hθ) (Subst.coh_box hθ hc) hΓ.boxIn hΔ.boxIn
-        (_sΓ := ⟨fun hU => Ctx.HomeSlots.boxIn hΓ (sΓ.slots hU)⟩)
-        (_sΔ := ⟨fun hU => Ctx.HomeSlots.boxIn hΔ (sΔ.slots hU)⟩)
-        (_fΔ := ⟨fun hU hF => (fΔ.fresh hU hF).boxIn hF⟩) φ)
-  | ι, _, _, _, _, θ, hθ, hc, hΓ, hΔ, sΓ, sΔ, fΔ, .dia x hx φ =>
+        (hΓ.insert T) (hΔ.insert T) φ)
+  | ι, _, _, _, _, θ, hθ, hc, hΓ, hΔ, .box φ =>
+      .box (WFF.subst ι θ.box (Subst.ok_box hθ) (Subst.coh_box hθ hc) hΓ.boxIn hΔ.boxIn φ)
+  | ι, _, _, _, _, θ, hθ, hc, hΓ, hΔ, .dia x hx φ =>
       have hw : (θ.at x).idxAlong [] = ι x := hx.elim fun _ hX => hc x _ hX [] (by up_free)
       .dia (ι x) (hx.elim fun _ hX => SubE.ref_witness (Subst.okRef_at hθ hX) hw)
         (WFF.subst ι (θ.dia x (ι x)) (Subst.ok_dia hθ hx hw) (Subst.coh_dia hθ hc hx)
-          (hΓ.diaIn x) (hΔ.diaIn (ι x)) (_sΓ := ⟨fun hU => Ctx.HomeSlots.diaIn hΓ (sΓ.slots hU) x⟩)
-          (_sΔ := ⟨fun hU => Ctx.HomeSlots.diaIn hΔ (sΔ.slots hU) (ι x)⟩)
-          (_fΔ := ⟨fun hU hF => (fΔ.fresh hU hF).diaIn hF (ι x)⟩) φ)
-  | ι, _, _, _, _, θ, hθ, hc, _, _, _, _, _, .here hT s t hO =>
+          (hΓ.diaIn x) (hΔ.diaIn (ι x)) φ)
+  | ι, _, _, _, _, θ, hθ, hc, _, _, .here hT s t hO =>
       .here hT (Term.subst ι θ hθ hc s) (Term.subst ι θ hθ hc t)
-  | ι, _, _, _, _, θ, hθ, hc, _, _, _, _, _, .back hB L s t =>
+  | ι, _, _, _, _, θ, hθ, hc, _, _, .back hB L s t =>
       .back hB L (Term.subst ι θ hθ hc s) (Term.subst ι θ hθ hc t)
-  | ι, _, _, d, d', θ, hθ, hc, hΓ, hΔ, sΓ, sΔ, _, .retS hB S t Φ =>
+  | ι, _, _, d, d', θ, hθ, hc, hΓ, hΔ, .retS hB S t Φ =>
       .retS hB S (Term.subst ι θ hθ hc t)
         (WFF.subst (VarSymb.shiftSlot ι d d') (θ.box.under d d' _ hΔ.boxIn.rf)
           (Subst.ok_under (Subst.ok_box hθ) _ hΔ.boxIn.rf)
           (Subst.coh_under (Subst.ok_box hθ) (Subst.coh_box hθ hc) hΓ.boxIn _ hΔ.boxIn.rf)
-          (hΓ.boxIn.insert _) (hΔ.boxIn.insert _)
-          (_sΓ := ⟨fun hU => (Ctx.HomeSlots.boxIn hΓ (sΓ.slots hU)).insert _ _⟩)
-          (_sΔ := ⟨fun hU => (Ctx.HomeSlots.boxIn hΔ (sΔ.slots hU)).insert _ _⟩) Φ)
-  | ι, _, _, d, d', θ, hθ, hc, hΓ, hΔ, sΓ, sΔ, _, .retxS hB y hy S t Φ =>
+          (hΓ.boxIn.insert _) (hΔ.boxIn.insert _) Φ)
+  | ι, _, _, d, d', θ, hθ, hc, hΓ, hΔ, .retxS hB y hy S t Φ =>
       have hw : (θ.at y).idxAlong [] = ι y := hy.elim fun _ hY => hc y _ hY [] (by up_free)
       .retxS hB (ι y) (hy.elim fun _ hY => SubE.ref_witness (Subst.okRef_at hθ hY) hw) S
         (Term.subst ι θ hθ hc t)
@@ -91,18 +64,14 @@ def WFF.subst {σ : Signature} : (ι : VarSymb → VarSymb) → {Γ Δ : Ctx} �
           (Subst.ok_under (Subst.ok_dia hθ hy hw) _ (hΔ.diaIn (ι y)).rf)
           (Subst.coh_under (Subst.ok_dia hθ hy hw) (Subst.coh_dia hθ hc hy) (hΓ.diaIn y) _
             (hΔ.diaIn (ι y)).rf)
-          ((hΓ.diaIn y).insert _) ((hΔ.diaIn (ι y)).insert _)
-          (_sΓ := ⟨fun hU => (Ctx.HomeSlots.diaIn hΓ (sΓ.slots hU) y).insert _ _⟩)
-          (_sΔ := ⟨fun hU => (Ctx.HomeSlots.diaIn hΔ (sΔ.slots hU) (ι y)).insert _ _⟩) Φ)
-  | ι, _, _, d, d', θ, hθ, hc, hΓ, hΔ, sΓ, sΔ, _, .link hV hF t Φ =>
+          ((hΓ.diaIn y).insert _) ((hΔ.diaIn (ι y)).insert _) Φ)
+  | ι, _, _, d, d', θ, hθ, hc, hΓ, hΔ, .link hV hF t Φ =>
       .link hV hF (Term.subst ι θ hθ hc t)
         (WFF.subst (VarSymb.shiftSlot ι d d') (θ.box.under d d' _ hΔ.boxIn.rf)
           (Subst.ok_under (Subst.ok_box hθ) _ hΔ.boxIn.rf)
           (Subst.coh_under (Subst.ok_box hθ) (Subst.coh_box hθ hc) hΓ.boxIn _ hΔ.boxIn.rf)
-          (hΓ.boxIn.insert _) (hΔ.boxIn.insert _)
-          (_sΓ := ⟨fun hU => (Ctx.HomeSlots.boxIn hΓ (sΓ.slots hU)).insert _ _⟩)
-          (_sΔ := ⟨fun hU => (Ctx.HomeSlots.boxIn hΔ (sΔ.slots hU)).insert _ _⟩) Φ)
-  | ι, _, _, d, d', θ, hθ, hc, hΓ, hΔ, sΓ, sΔ, _, .linkx hV hF y hy t Φ =>
+          (hΓ.boxIn.insert _) (hΔ.boxIn.insert _) Φ)
+  | ι, _, _, d, d', θ, hθ, hc, hΓ, hΔ, .linkx hV hF y hy t Φ =>
       have hw : (θ.at y).idxAlong [] = ι y := hy.elim fun _ hY => hc y _ hY [] (by up_free)
       .linkx hV hF (ι y) (hy.elim fun _ hY => SubE.ref_witness (Subst.okRef_at hθ hY) hw)
         (Term.subst ι θ hθ hc t)
@@ -110,10 +79,8 @@ def WFF.subst {σ : Signature} : (ι : VarSymb → VarSymb) → {Γ Δ : Ctx} �
           (Subst.ok_under (Subst.ok_dia hθ hy hw) _ (hΔ.diaIn (ι y)).rf)
           (Subst.coh_under (Subst.ok_dia hθ hy hw) (Subst.coh_dia hθ hc hy) (hΓ.diaIn y) _
             (hΔ.diaIn (ι y)).rf)
-          ((hΓ.diaIn y).insert _) ((hΔ.diaIn (ι y)).insert _)
-          (_sΓ := ⟨fun hU => (Ctx.HomeSlots.diaIn hΓ (sΓ.slots hU) y).insert _ _⟩)
-          (_sΔ := ⟨fun hU => (Ctx.HomeSlots.diaIn hΔ (sΔ.slots hU) (ι y)).insert _ _⟩) Φ)
-  | ι, _, _, _, _, θ, hθ, hc, hΓ, hΔ, sΓ, sΔ, fΔ, .optx hO .arrow y hy φ =>
+          ((hΓ.diaIn y).insert _) ((hΔ.diaIn (ι y)).insert _) Φ)
+  | ι, _, _, _, _, θ, hθ, hc, hΓ, hΔ, .optx hO .arrow y hy φ =>
       if hwt : (θ.wit y).isWit = true then
         .optx hO .arrow (ι y)
           (hy.elim fun X hX => WitE.wit_of (hθ.wit hO y X hX) hwt
@@ -121,33 +88,28 @@ def WFF.subst {σ : Signature} : (ι : VarSymb → VarSymb) → {Γ Δ : Ctx} �
           (WFF.subst ι (θ.optIn y (ι y))
             (hy.elim fun X hX => Subst.ok_optIn hθ hO hX
               (hc.wit hO y X hX [] (WitE.lands_nil hwt) (by up_free)) hwt)
-            (hy.elim fun _ hX => Subst.coh_optIn hθ hc hO hX hwt) (hΓ.optIn y) (hΔ.optIn (ι y))
-            (_sΓ := ⟨fun hU => (sΓ.slots hU).optIn y⟩)
-            (_sΔ := ⟨fun hU => (sΔ.slots hU).optIn (ι y)⟩) φ)
+            (hy.elim fun _ hX => Subst.coh_optIn hθ hc hO hX hwt) (hΓ.optIn y) (hΔ.optIn (ι y)) φ)
       else if hv : (θ.wit y).isVal = true then
         WFF.subst ι (θ.optVal y) (hy.elim fun _ hX => Subst.ok_optVal hθ hO hX hv)
-          (hy.elim fun _ hX => Subst.coh_optVal hθ hc hO hX hv) (hΓ.optIn y) hΔ
-          (_sΓ := ⟨fun hU => (sΓ.slots hU).optIn y⟩) (_sΔ := sΔ) (_fΔ := fΔ) φ
+          (hy.elim fun _ hX => Subst.coh_optVal hθ hc hO hX hv) (hΓ.optIn y) hΔ φ
       else .bot
   /- ⭐**`⇑`** (docs §12.67, 3c): with the substitution's home level present, substitute into
      `⇑`'s view by `Subst.up`; with it absent (`ret`'s levels), or under T or 4, junk. -/
-  | ι, Γ, Δ, _, _, θ, hθ, hc, hΓ, hΔ, sΓ, sΔ, fΔ, .up hU hh φ =>
+  | ι, Γ, Δ, _, _, θ, hθ, hc, hΓ, hΔ, .up hU hh φ =>
       if hTF : ModalSys.T = false ∧ ModalSys.Four = false then
         match hl : (θ.home hU).topD with
         | some l =>
             have hD := Subst.up_data hc hU hh hl
             .up hU hD.2.2 (WFF.subst (Subst.upIdx θ Γ l)
-              (θ.up Γ hU hTF.2 (fΔ.fresh hU hTF.2).self l)
+              (θ.up Γ hU hTF.2 (hΔ.fresh hU).self.upFresh l)
               (by obtain ⟨⟨_, hl', hlc⟩, -⟩ := hD; exact Subst.ok_up hθ hl' hlc)
               (by
                 obtain ⟨⟨_, hl', hlc⟩, hrest, -⟩ := hD
                 exact Subst.coh_up hθ hTF.1 hl' hlc hrest)
-              (hΓ.up (sΓ.slots hU)) (hΔ.up (sΔ.slots hU))
-              (_sΓ := ⟨fun _ => (sΓ.slots hU).up⟩) (_sΔ := ⟨fun _ => (sΔ.slots hU).up⟩)
-              (_fΔ := ⟨fun _ _ => (fΔ.fresh hU hTF.2).up⟩) φ)
+              (hΓ.up (hΓ.homes hU)) (hΔ.up (hΔ.homes hU)) φ)
         | none => .bot
       else .bot
-  | ι, _, _, _, _, θ, hθ, hc, hΓ, hΔ, sΓ, sΔ, _, .optx hO .ident y hy φ =>
+  | ι, _, _, _, _, θ, hθ, hc, hΓ, hΔ, .optx hO .ident y hy φ =>
       .optx hO .ident (ι y)
         (hy.elim fun X hX => by
           obtain ⟨hT, hO', hr⟩ := Ctx.witT_spec hX
@@ -156,9 +118,7 @@ def WFF.subst {σ : Signature} : (ι : VarSymb → VarSymb) → {Γ Δ : Ctx} �
         (WFF.subst ι (θ.optInT y (ι y))
           (hy.elim fun X hX => Subst.ok_optInT hθ hX (hc y _ (Ctx.witT_spec hX).2.2 []
               (by up_free)))
-          (hy.elim fun _ hX => Subst.coh_optInT hθ hc hX) (hΓ.optInT y) (hΔ.optInT (ι y))
-          (_sΓ := ⟨fun hU => (sΓ.slots hU).optInT y⟩)
-          (_sΔ := ⟨fun hU => (sΔ.slots hU).optInT (ι y)⟩) φ)
+          (hy.elim fun _ hX => Subst.coh_optInT hθ hc hX) (hΓ.optInT y) (hΔ.optInT (ι y)) φ)
 
 /-! ## Substituting one root -/
 
@@ -631,15 +591,15 @@ theorem coh_homeShift {Γ : Ctx} : Coh VarSymb.upShift Γ (homeShift (σ := σ) 
 end Subst
 
 /-- The `□` view's up view has no slot from 0, where the context and its homes have none. -/
-theorem Ctx.slotsFrom_boxIn_up {Γ : Ctx} [Γ.NoSlots] [sΓ : Γ.HomeSlotsI 0]
+theorem Ctx.slotsFrom_boxIn_up {Γ : Ctx} [Γ.NoSlots]
     (hU : ModalSys.upOn = true) : Γ.boxIn.up.SlotsFrom 0 :=
-  Ctx.NoSlots.slots.boxIn.up (Ctx.HomeSlots.boxIn Ctx.NoSlots.slots (sΓ.slots hU))
+  Ctx.NoSlots.slots.boxIn.up (Ctx.NoSlots.slots.boxIn.homes hU)
 
 
 /-- The up view has no slot from 0, where the context and its homes have none. -/
-theorem Ctx.slotsFrom_up' {Γ : Ctx} [Γ.NoSlots] [sΓ : Γ.HomeSlotsI 0]
+theorem Ctx.slotsFrom_up' {Γ : Ctx} [Γ.NoSlots]
     (hU : ModalSys.upOn = true) : Γ.up.SlotsFrom 0 :=
-  Ctx.NoSlots.slots.up (sΓ.slots hU)
+  Ctx.NoSlots.slots.up (Ctx.NoSlots.slots.homes hU)
 
 /-! ## `⇑` through substitution: the equation, and present homes (docs §12.67, 3g) -/
 
@@ -647,18 +607,17 @@ theorem Ctx.slotsFrom_up' {Γ : Ctx} [Γ.NoSlots] [sΓ : Γ.HomeSlotsI 0]
     `⇑`'s view by `θ.up`. -/
 theorem WFF.subst_up_of {σ : Signature} {ι : VarSymb → VarSymb} {Γ Δ : Ctx} {d d' : ℕ}
     (θ : Subst σ Δ) (hθ : Subst.Ok Γ θ) (hc : Subst.Coh ι Γ θ) (hΓ : Γ.SlotsFrom d)
-    (hΔ : Δ.SlotsFrom d') [sΓ : Γ.HomeSlotsI d] [sΔ : Δ.HomeSlotsI d'] [fΔ : Δ.UpFreshI]
+    (hΔ : Δ.SlotsFrom d')
     (hU : ModalSys.upOn = true) (hh : Γ.home.isSome = true) (φ : WFF σ Γ.up d)
     (hT : ModalSys.T = false) (hF : ModalSys.Four = false) {l : SubstLevel σ Δ.homeD}
     (hl : (θ.home hU).topD = some l) :
     WFF.subst ι θ hθ hc hΓ hΔ (.up hU hh φ) =
       .up hU (Subst.up_data hc hU hh hl).2.2 (WFF.subst (Subst.upIdx θ Γ l)
-        (θ.up Γ hU hF (fΔ.fresh hU hF).self l)
+        (θ.up Γ hU hF (hΔ.fresh hU).self.upFresh l)
         (by obtain ⟨⟨_, hl', hlc⟩, -⟩ := Subst.up_data hc hU hh hl; exact Subst.ok_up hθ hl' hlc)
         (by obtain ⟨⟨_, hl', hlc⟩, hrest, -⟩ := Subst.up_data hc hU hh hl
             exact Subst.coh_up hθ hT hl' hlc hrest)
-        (hΓ.up (sΓ.slots hU)) (hΔ.up (sΔ.slots hU)) (_sΓ := ⟨fun _ => (sΓ.slots hU).up⟩)
-        (_sΔ := ⟨fun _ => (sΔ.slots hU).up⟩) (_fΔ := ⟨fun _ _ => (fΔ.fresh hU hF).up⟩) φ) := by
+        (hΓ.up (hΓ.homes hU)) (hΔ.up (hΔ.homes hU)) φ) := by
   simp only [WFF.subst, dif_pos (show ModalSys.T = false ∧ ModalSys.Four = false from ⟨hT, hF⟩)]
   split
   · rename_i l' hl'
@@ -672,7 +631,7 @@ theorem WFF.subst_up_of {σ : Signature} {ι : VarSymb → VarSymb} {Γ Δ : Ctx
 /-- `WFF.subst` through `⇑` with the home level absent is junk. -/
 theorem WFF.subst_up_none {σ : Signature} {ι : VarSymb → VarSymb} {Γ Δ : Ctx} {d d' : ℕ}
     (θ : Subst σ Δ) (hθ : Subst.Ok Γ θ) (hc : Subst.Coh ι Γ θ) (hΓ : Γ.SlotsFrom d)
-    (hΔ : Δ.SlotsFrom d') [Γ.HomeSlotsI d] [Δ.HomeSlotsI d'] [Δ.UpFreshI]
+    (hΔ : Δ.SlotsFrom d')
     (hU : ModalSys.upOn = true) (hh : Γ.home.isSome = true) (φ : WFF σ Γ.up d)
     (hl : (θ.home hU).topD = none) : WFF.subst ι θ hθ hc hΓ hΔ (.up hU hh φ) = .bot := by
   simp only [WFF.subst]
@@ -687,7 +646,7 @@ theorem WFF.subst_up_none {σ : Signature} {ι : VarSymb → VarSymb} {Γ Δ : C
 /-- `WFF.subst` through `⇑` under T or 4 is junk (docs §12.67, 3c). -/
 theorem WFF.subst_up_TF {σ : Signature} {ι : VarSymb → VarSymb} {Γ Δ : Ctx} {d d' : ℕ}
     (θ : Subst σ Δ) (hθ : Subst.Ok Γ θ) (hc : Subst.Coh ι Γ θ) (hΓ : Γ.SlotsFrom d)
-    (hΔ : Δ.SlotsFrom d') [Γ.HomeSlotsI d] [Δ.HomeSlotsI d'] [Δ.UpFreshI]
+    (hΔ : Δ.SlotsFrom d')
     (hU : ModalSys.upOn = true) (hh : Γ.home.isSome = true) (φ : WFF σ Γ.up d)
     (hTF : ¬ (ModalSys.T = false ∧ ModalSys.Four = false)) :
     WFF.subst ι θ hθ hc hΓ hΔ (.up hU hh φ) = .bot := by

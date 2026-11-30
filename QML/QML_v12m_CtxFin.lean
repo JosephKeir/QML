@@ -1,4 +1,6 @@
 import QML.QML_v12m_UpFresh
+import QML.QML_v12m_ViewFresh
+import QML.QML_v12m_Shift
 import Mathlib.Data.Set.Finite.List
 
 /-!
@@ -161,7 +163,11 @@ theorem CtxExpr.finH : ∀ e : CtxExpr, e.denote.Fin ∧ Ctx.OnHomes Ctx.Fin e.d
       Ctx.OnHomes.of_home_eq (Γ := e.denote) rfl (CtxExpr.finH e).2⟩
   | .optIn e .ident y => ⟨(CtxExpr.finH e).1.optInT y,
       Ctx.OnHomes.of_home_eq (Γ := e.denote) rfl (CtxExpr.finH e).2⟩
-  | .witAt e _ _ => ⟨(CtxExpr.finH e).1,
+  | .witAt e _ _ => ⟨(CtxExpr.finH e).1.subset fun v hv => by
+        obtain ⟨T, hT⟩ := Option.isSome_iff_exists.mp hv
+        change (e.denote v).isSome
+        rw [Ctx.addWit_ty_some hT]
+        rfl,
       Ctx.OnHomes.of_home_eq (Γ := e.denote) rfl (CtxExpr.finH e).2⟩
   | .up e => ⟨(CtxExpr.finH e).1.upFrom ((CtxExpr.finH e).2.homeD Ctx.Fin.empty),
       (CtxExpr.finH e).2.up⟩
@@ -282,7 +288,12 @@ theorem CtxExpr.at_none (hO : ModalSys.Opt = false) :
             rw [(Ctx.witT_spec h').2.1] at hO; cases hO
         rw [Ctx.optInT_content_none hw]; exact CtxExpr.at_none hO e hf u
       · rw [Ctx.optInT_ne hc]; exact CtxExpr.at_none hO e hf u
-  | .witAt e _ _, hf, u => CtxExpr.at_none hO e hf.1 u
+  | .witAt e _ _, hf, u => by
+      change (e.denote.addWit _ _) (.step u .at) = none
+      rw [Ctx.addWit_apply]
+      split_ifs
+      · rfl
+      · exact CtxExpr.at_none hO e hf.1 u
   | .up _, hf, _ => absurd hf.2 (by rw [ModalSys.upOn_eq_false_of_noOpt hO]; decide)
 
 /-- Every presentation has `Ctx.AtOK`. -/
