@@ -1,7 +1,6 @@
-import QML.QML_v12m_BRet
-import QML.QML_v12m_BDia
-import QML.QML_v12m_CanonFunc
-import QML.QML_v12m_CanonInterch
+import QML.QML_v12m_BRetSyntax
+import QML.QML_v12m_GFuncTerm
+import QML.QML_v12m_RetMono
 
 /-!
 # QML v12m — strong B on S5: lifting a returning possibility

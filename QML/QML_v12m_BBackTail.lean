@@ -87,15 +87,6 @@ theorem Subst.at_set_of_rt_ne {Δ : Ctx} (θ : Subst σ Δ) {r : Root} (E : SubE
 
 /-! ## The counit with a carrier, at the plain leg -/
 
-/-- `ret_counitC`'s body over a leg's view `V`: necessarily, `ψ` of the object and the carrier. -/
-def counitBodyC {V : Ctx} [V.NoSlots] {A C : VarType} {c₀ : Ann C}
-    (bd : Term σ V.boxIn C c₀) (ψ : WFF σ (Ctx.empty.insert (.bnd 0) (.VTypeProd A C)) 1) :
-    WFF σ (V.insert (.bnd 0) (.VTypeBox A)) 1 :=
-  WFF.box (WFF.holeAt ((Ctx.NoSlots.slots (Γ := V)).insert (.VTypeBox A)).boxIn
-    (Term.pair (Term.eta (VarSymb.root (.bnd 0)).inner A
-        (Ctx.ref_inner (Ctx.ref_insert_root V (.bnd 0) (.VTypeBox A))))
-      (Term.mono ((Ctx.le_insert (Ctx.NoSlots.slots (Γ := V)).root (.VTypeBox A)).boxIn)
-        bd)) ψ)
 
 /-- The counit's body read at the source: `ψ` of the committed roots' items and the carrier's
     image along the reverse arrow, necessarily. -/

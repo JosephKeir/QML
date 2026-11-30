@@ -66,29 +66,6 @@ def RetInv (hS : ModalSys.BStrong = true) (tv tw : NodeSt σ) (cls : List VarTyp
       WFF.ret hS (tupImgT cls imgs himgs).2
         (WFF.mono ((ctxOf_le_of_suffix ht).boxIn.insert (.bnd 0) _) Φ) ∈ tw.M
 
-omit [ModalSys.NoFour] in
-/-- Replacing a body's slot by its own η-expansion leaves it alone. -/
-theorem WFF.bodyRepl_eta [ModalSys.NoOpt]
-    {V : Ctx} [V.NoSlots] {A : VarType} (Φ : WFF σ (V.insert (.bnd 0) A) 1) :
-    WFF.bodyRepl (Term.mono ((Ctx.empty_le V).insert (.bnd 0) A)
-      (Term.eta (.root (.bnd 0)) A (Ctx.ref_insert_root _ _ _))) Φ = Φ := by
-  unfold WFF.bodyRepl
-  refine (WFF.subst_congr _ (Subst.idS σ _) _ (Subst.ok_idS_le (Ctx.Le.refl _)) _
-    (Subst.coh_idS_le (Ctx.Le.refl _)) _ _ ?_ Φ).trans
-    ((WFF.subst_ren (Ctx.Le.refl _) _ _ _ _ _ (fun v _ _ => Subst.at_idS v) Φ).trans
-      (WFF.mono_refl _ Φ))
-  refine Subst.sim_of (hwit := fun _ _ _ _ => by wit_refl) fun v T _ hv => ?_
-  by_cases hvr : v = .root (.bnd 0)
-  · subst hvr
-    obtain rfl : T = A := by
-      rw [Ctx.insert_apply, if_pos rfl] at hv
-      exact (Option.some.inj hv).symm
-    change SubE.Sim _ (((Subst.idS σ _).set (.bnd 0) _) (.root (.bnd 0))) (.ren _)
-    rw [Subst.set_root, Term.mono_eta]
-    exact .eta_ren _ _
-  · change SubE.Sim T (((Subst.idS σ _).set (.bnd 0) _) v) (.ren v)
-    rw [Subst.set_ne _ _ hvr]
-    exact .refl _
 
 /-! ## The invariant with the tuple's companions (T)
 
@@ -364,98 +341,6 @@ section Pair
 
 variable {V : Ctx} [V.NoSlots]
 
-omit [ModalSys.NoFour] in
-/-- The view with two slots for a paired item's components. -/
-theorem pair_le (X Y : VarType) :
-    V.Le ((V.insert (.bnd 0) (.VTypeBox X)).insert (.bnd 1) (.VTypeBox Y)) :=
-  (body_le _).trans (Ctx.le_insert (((Ctx.NoSlots.slots (Γ := V)).insert _).root) _)
-
-/-- The paired item from its two components: `□⟨d₀.box, d₁.box⟩`. -/
-def pairItem (X Y : VarType) :
-    Term σ ((V.insert (.bnd 0) (.VTypeBox X)).insert (.bnd 1) (.VTypeBox Y))
-      (.VTypeBox (.VTypeProd X Y))
-      (.box (.prod (Ann.eta (VarSymb.root (.bnd 0)).inner X)
-        (Ann.eta (VarSymb.root (.bnd 1)).inner Y))) :=
-  .boxtm (.pair
-    (Term.eta (VarSymb.root (.bnd 0)).inner X (Ctx.ref_inner
-      ((Ctx.le_insert (((Ctx.NoSlots.slots (Γ := V)).insert _).root) _).ref
-        (Ctx.ref_insert_root V (.bnd 0) (.VTypeBox X)))))
-    (Term.eta (VarSymb.root (.bnd 1)).inner Y
-      (Ctx.ref_inner (Ctx.ref_insert_root _ (.bnd 1) (.VTypeBox Y)))))
-
-/-- ⭐A body about a paired item, as a body about its two components. -/
-def WFF.pairUp {X Y : VarType} (Φ : WFF σ (V.insert (.bnd 0) (.VTypeBox (.VTypeProd X Y))) 1) :
-    WFF σ ((V.insert (.bnd 0) (.VTypeBox X)).insert (.bnd 1) (.VTypeBox Y)) 2 :=
-  WFF.subst (Subst.setIdx id (.bnd 0) (.tm (pairItem X Y)))
-    ((Subst.idS σ _).set (.bnd 0) (.tm (pairItem X Y)))
-    (Subst.ok_set (Subst.ok_idS_le (pair_le X Y)) rfl)
-    (Subst.coh_set (Subst.ok_idS_le (pair_le X Y)) (Subst.coh_idS_le (pair_le X Y))
-      ((Ctx.NoSlots.slots (Γ := V)).rootFresh (le_refl 0)) rfl)
-    ((Ctx.NoSlots.slots (Γ := V)).insert _) (((Ctx.NoSlots.slots (Γ := V)).insert _).insert _) Φ
-
-omit [ModalSys.NoFour] in
-/-- The paired item, substituted by an entry sending its components to `w`'s components: the
-    η-expansion of `w`. -/
-theorem sim_pairItem {X Y : VarType} {Δ : Ctx} {ι : VarSymb → VarSymb} (θ : Subst σ Δ)
-    (hθ : Subst.Ok ((V.insert (.bnd 0) (.VTypeBox X)).insert (.bnd 1) (.VTypeBox Y)) θ)
-    (hc : Subst.Coh ι ((V.insert (.bnd 0) (.VTypeBox X)).insert (.bnd 1) (.VTypeBox Y)) θ)
-    {w : VarSymb} (hw : Δ.ref w = some (.VTypeBox (.VTypeProd X Y)))
-    (h0 : θ.at (.root (.bnd 0)) = .tm (Term.boxFst hw))
-    (h1 : θ.at (.root (.bnd 1)) = .tm (Term.boxSnd hw)) :
-    SubE.Sim (.VTypeBox (.VTypeProd X Y)) (.ren w)
-      (.tm (Term.subst ι θ hθ hc (pairItem (σ := σ) (V := V) X Y))) := by
-  have e : (⟨_, Term.subst ι θ hθ hc (pairItem (σ := σ) (V := V) X Y)⟩ :
-      Σ b, Term σ Δ (.VTypeBox (.VTypeProd X Y)) b) = ⟨_, Term.eta w _ hw⟩ :=
-    sig_boxtm (sig_pair
-      (Term.subst_eta_tm _ _ _ _ _ _ _ (Subst.box_at_inner_boxtm _ h0))
-      (Term.subst_eta_tm _ _ _ _ _ _ _ (Subst.box_at_inner_boxtm _ h1)))
-  rw [SubE.tm_sigma e]
-  exact .ren_eta _ hw
-
-omit [ModalSys.NoFour] in
-/-- ⭐Splitting the paired item into its components undoes `pairUp`: the composite sends the slot
-    to its own η-expansion. -/
-theorem WFF.bodySplit_pairUp {X Y : VarType}
-    (Φ : WFF σ (V.insert (.bnd 0) (.VTypeBox (.VTypeProd X Y))) 1) :
-    WFF.bodySplit (Term.boxFst (Ctx.ref_insert_root V (.bnd 0) (.VTypeBox (.VTypeProd X Y))))
-      (Term.boxSnd (Ctx.ref_insert_root V (.bnd 0) (.VTypeBox (.VTypeProd X Y))))
-      (WFF.pairUp Φ) = Φ := by
-  unfold WFF.bodySplit WFF.pairUp
-  refine (WFF.subst_comp _ _ (Subst.idS σ _) _ _ _ _ Subst.ok_idS Subst.coh_idS _ _ _ ?_ Φ).trans
-    (WFF.subst_id _ _ _ Φ)
-  refine Subst.sim_of (hwit := fun _ _ _ _ => by wit_refl) fun v U hlp hv => ?_
-  have hb1 : v ≠ .root (.bnd 1) → v ≠ .root (.bnd 0) →
-      (((Subst.idS σ (V.insert (.bnd 0) (.VTypeBox (.VTypeProd X Y)))).set (.bnd 0)
-        (.tm (Term.boxFst (Ctx.ref_insert_root V (.bnd 0) (.VTypeBox (.VTypeProd X Y)))))).set
-        (.bnd 1) (.tm (Term.boxSnd (Ctx.ref_insert_root V (.bnd 0)
-          (.VTypeBox (.VTypeProd X Y)))))) v = .ren v := fun h₁ h₀ => by
-    rw [Subst.set_ne _ _ h₁, Subst.set_ne _ _ h₀]
-    rfl
-  by_cases hvr : v = .root (.bnd 0)
-  · subst hvr
-    obtain rfl : U = .VTypeBox (.VTypeProd X Y) := by
-      rw [Ctx.insert_apply, if_pos rfl] at hv
-      exact (Option.some.inj hv).symm
-    change SubE.Sim _ (.ren (.root (.bnd 0)))
-      ((((Subst.idS σ _).set (.bnd 0) (.tm (pairItem X Y))) (.root (.bnd 0))).comp _ _ _)
-    rw [Subst.set_root]
-    refine sim_pairItem _ _ _ (Ctx.ref_insert_root V (.bnd 0) _) ?_ ?_
-    · change (Subst.set _ _ _) (.root (.bnd 0)) = _
-      rw [Subst.set_ne _ _ (fun h => by cases h), Subst.set_root]
-    · change (Subst.set _ _ _) (.root (.bnd 1)) = _
-      rw [Subst.set_root]
-  · have hv' : V v = some U := by
-      exact Ctx.insert_ne_some hv hvr
-    have hv1 : v ≠ .root (.bnd 1) := fun h => by
-      subst h
-      rw [((Ctx.NoSlots.slots (Γ := V)).rootFresh (Nat.zero_le 1)).root] at hv'
-      cases hv'
-    change SubE.Sim U (.ren v)
-      ((((Subst.idS σ _).set (.bnd 0) (.tm (pairItem X Y))) v).comp _ _ _)
-    rw [Subst.set_ne _ _ hvr]
-    change SubE.Sim U (.ren v) ((Subst.set _ _ _).at v)
-    rw [Subst.at_nonproj _ hlp, hb1 hv1 hvr]
-    exact .refl _
 
 end Pair
 

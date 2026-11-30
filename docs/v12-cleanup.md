@@ -184,8 +184,8 @@ with `⇑`/B, §12.61-12.62), K5/KD5 and the single-lift flags (`docs/claude-mem
     `Ctx.FlatOK.presentedUpTo` (FlatCtx).
   - *Scope (user, 2026-11-29):* the files imported for writing object-language proofs; classical
     reasoning is allowed in metatheory and semantics.  Made concrete as `QML_v12m_ProofLib`
-    (`Proof`, `ProofSubst`, `ProofAdmissible`, `UpDerived`, `Eq`, `LeibnizProof`, `RetDerived`),
-    checked by `qbuild.py --strict` (`scripts/choice_check.lean`, which lists offenders in its
+    (`Proof`, `ProofSubst`, `ProofAdmissible`, `UpDerived`, `Eq`, `LeibnizProof`, `RetDerived`,
+    and the derived-rule families below), checked by `qbuild.py --strict` (`scripts/choice_check.lean`, which lists offenders in its
     import closure).
   - *Done with it:* the import edges `Stages → Theory` (dropped) and `UpFresh → CtxFin`
     (`ref_decomp` and its helpers moved into `UpFresh`); `Provable` split out of `Theory` into
@@ -218,10 +218,22 @@ with `⇑`/B, §12.61-12.62), K5/KD5 and the single-lift flags (`docs/claude-mem
     import it directly (`GK`: CanonWorld, GKNTree, GKShift, SubstIter; `CanonWorld`: Completeness,
     SubstRealise, ReadName; `RetLift`: GLoopStep; `BodyAbs`: GKShift, HereOpt; `RetLiftW`: GCluBack;
     `GLoopStep`: GLift; `Completeness`: GPathW, GPathA).
-  - *Still outside:* the `RetLift` family
-    (`RetLift`, `RetLiftN`, `RetLiftW`, `RetUnlift`, `RetUnliftC`), whose derivations build terms with
-    `GFunc` (defined in `Model.lean`) and `Canon.Spine`/`applyG` (in `CanonFunc`): syntax living in
-    semantic and canonical-model files, to move below them.
+  - *Group 2 joined (2026-11-30):* the `RetLift` family (`RetLift`, `RetLiftN`, `RetLiftW`,
+    `RetUnlift`, `RetUnliftC`).  Moves: `GFunc` out of `Model` into `QML_v12m_GFunc`; `Canon.applyG`,
+    `varTerm`, `Spine.ofFn` and their substitution lemmas out of `CanonFunc` into
+    `QML_v12m_GFuncTerm`, with `GCanonAlg`'s `applyG_keep_eta`; into `BRetSyntax`: `BRet`'s pairing
+    group (`pairItem`, `WFF.pairUp`, …) and `bodyRepl_eta`, `CanonInterch`'s
+    `instantiate_bodyRepl`, `BRetW`'s hole terms on pairs, `pairUpS` and `packW`, `BRetChildC`'s
+    `at_compsFst_compsSlot`, `BRetTruth`'s slot formulas (`retSlot`, `retxSlot`), `BCompNamed`'s
+    `OutLeg.retSlot`/`compSlot`, `BBackTail`'s `counitBodyC`, `BItems`'s `NShape.packTy`, `BStepC`'s
+    `bodyRepl_eta'`.  Split at their semantics: `RetLiftN`'s `Model` lemmas into
+    `QML_v12m_RetLiftNSem`, `RetUnliftC`'s `BWorld.back_here_rel` into `QML_v12m_RetUnliftCSem`; both
+    imported by `GCluModel`, with `GCanonLift` (which `RetLiftW` had brought in).  Also into
+    `BRetSyntax`: `BRetOutC`'s `NShape.packComps`/`packOk`/`packed` and `unpackG` (`packG` stays,
+    with the canonical model).  `WFF.instantiate_retxSlot` used `hyS.choose_spec` in its proof
+    (`obtain` on a copy instead).  Scanning pitfall: `needs.py` stops at the library's closure *as
+    built*, so a module that a library file still imports (here `BRetOutC`, through the old
+    `RetLiftN`) hides what a later file takes from it; rescan after narrowing imports.
   - *Metatheory, classical by nature:* `Theory` (Lindenbaum by Zorn), `Henkin*`, `StageSys`,
     `Countable`, the B networks (`BNet*`, `BFair*`, `BRet*`, `BStep*`), `CtxFin`'s `Set.Finite`.
 

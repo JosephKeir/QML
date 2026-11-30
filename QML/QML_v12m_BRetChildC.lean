@@ -410,19 +410,6 @@ theorem VarType.CompOk.ref_mem {Γ : Ctx} {u : VarSymb} {A : VarType} {cs : List
   exact Ctx.ref_compAt hT q (Ctx.ref_here_of hT hu) hC
 
 omit [ModalSys.NoFour] in
-/-- A substitution holding a value with companions at `v` holds the object's own contents along
-    the first components. -/
-theorem at_compsFst_compsSlot {Δ₀ Δ' : Ctx} (θ : Subst σ Δ') {u : VarSymb} {C : VarType}
-    (hu : Δ₀.ref u = some (.VTypeBox C)) (hle : Δ₀.boxIn.Le Δ') :
-    ∀ (cs : List (List Step)) (h : C.CompOk cs) (v : VarSymb),
-      θ.at v = .tm (compsSlot (σ := σ) hu hle cs h).2 →
-      θ.at (v.ext (compsFst cs)) = .tm (Term.eta u.inner C (hle.ref (Ctx.ref_inner hu)))
-  | [], _, _, hv => hv
-  | _ :: ps, h, v, hv => by
-      change θ.at ((VarSymb.step v .fst).ext (compsFst ps)) = _
-      exact at_compsFst_compsSlot θ hu hle ps h.tail _ (by rw [Subst.at_proj θ v rfl, hv]; rfl)
-
-omit [ModalSys.NoFour] in
 /-- … and each companion's contents at its index. -/
 theorem at_compsIdx_compsSlot {Δ₀ Δ' : Ctx} (θ : Subst σ Δ') {u : VarSymb} {C : VarType}
     (hu : Δ₀.ref u = some (.VTypeBox C)) (hle : Δ₀.boxIn.Le Δ') :

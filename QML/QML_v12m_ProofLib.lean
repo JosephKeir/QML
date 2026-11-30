@@ -12,6 +12,11 @@ import QML.QML_v12m_BPack
 import QML.QML_v12m_RouteDerived
 import QML.QML_v12m_LiftB
 import QML.QML_v12m_RetGPack
+import QML.QML_v12m_RetLift
+import QML.QML_v12m_RetLiftN
+import QML.QML_v12m_RetLiftW
+import QML.QML_v12m_RetUnlift
+import QML.QML_v12m_RetUnliftC
 
 /-!
 # QML v12m — the proof library
@@ -22,8 +27,9 @@ weakening (`ProofSubst`), the admissible and derived rules (`ProofAdmissible`, `
 (`AbsRules`), U with objects (`LoopHat`), B's bodies and packings (`BAbs`, `BPack`), and strong
 B's returning possibility: its K-laws, forgetting a witness and naming the route (`RetK`,
 `RetKX`, `RetKD`, `RetKXD`, `RetForget`, `RouteDerived`, over `BRetSyntax`), 4's lifts from 5
-(`LiftT`, `LiftB`, over the `G*` view files and `GLoop`) and closing a body over the `□` view's
-tuple (`RetGPack`).
+(`LiftT`, `LiftB`, over the `G*` view files and `GLoop`), closing a body over the `□` view's
+tuple (`RetGPack`), and lifting and unlifting a returning possibility at every shape on S5
+(`RetLift`, `RetLiftN`, `RetLiftW`, `RetUnlift`, `RetUnliftC`, over `GFuncTerm`).
 
 Its import closure is **computable and free of `Classical.choice`** (user, 2026-11-29):
 `scripts/qbuild.py --strict` checks it (`scripts/choice_check.lean`).  Classical reasoning belongs

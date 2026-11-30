@@ -50,18 +50,6 @@ theorem compBack_of_ind (hT : ModalSys.T = true) : ∀ (A : VarType) (p : List S
 
 end Model
 
-/-- The companions of a necessary shape's items packed into one `□` (`NShape.packTy`): each item's
-    own, under the steps to it. -/
-def NShape.packComps : NShape → List (List Step)
-  | .boxC _ cs _ => cs
-  | .prod R S => pairComps R.packComps S.packComps
-
-theorem NShape.packOk : (N : NShape) → N.packTy.CompOk N.packComps
-  | .boxC _ _ h => h
-  | .prod R S => VarType.compOk_pairComps R.packOk S.packOk
-
-/-- A necessary shape packed into one `□` with companions. -/
-abbrev NShape.packed (N : NShape) : NShape := .boxC N.packTy N.packComps N.packOk
 
 namespace BArrow
 
@@ -76,12 +64,6 @@ def packG : (N : NShape) → ShapeMap σ N N.packed
   | .prod R S => .comp (.pair (.comp (.fst R S) (packG R)) (.comp (.snd R S) (packG S)))
       (.packCC R.packTy S.packTy R.packComps S.packComps R.packOk S.packOk)
 
-/-- ⭐The **unpacking map with companions**: each half with its companions (`fstC`, `sndC`). -/
-def unpackG : (N : NShape) → ShapeMap σ N.packed N
-  | .boxC A cs h => .id (.boxC A cs h)
-  | .prod R S => .pair
-      (.comp (.fstC R.packTy S.packTy R.packComps S.packComps R.packOk S.packOk) (unpackG R))
-      (.comp (.sndC R.packTy S.packTy R.packComps S.packComps R.packOk S.packOk) (unpackG S))
 
 omit [ModalSys.NoFour] in
 /-- ⭐**Packing then unpacking is the identity** on objects of a necessary shape (any T). -/

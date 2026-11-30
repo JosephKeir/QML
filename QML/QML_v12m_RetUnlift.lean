@@ -1,5 +1,4 @@
 import QML.QML_v12m_RetLiftW
-import QML.QML_v12m_BCompNamed
 
 /-!
 # QML v12m — strong B on S5: unlifting a returning possibility

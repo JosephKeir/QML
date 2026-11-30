@@ -18,11 +18,6 @@ namespace V12M
 
 variable [ModalSys]
 
-/-- The contents of a necessary shape's items packed into one `□`: their types, paired as the
-    shape pairs them. -/
-def NShape.packTy : NShape → VarType
-  | .boxC A _ _ => A
-  | .prod R S => .VTypeProd R.packTy S.packTy
 
 namespace BArrow
 

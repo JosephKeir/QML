@@ -664,15 +664,6 @@ theorem WFF.bodySplit_mono_pairUp_packCC {V V' : Ctx} [V.NoSlots] [V'.NoSlots] (
 
 /-! ## Bodies after naming companions, at a necessary shape -/
 
-omit [ModalSys.NoFour] in
-/-- Re-reading the slot through its own η-expansion is no change. -/
-theorem WFF.bodyRepl_eta' [ModalSys.NoOpt] {V : Ctx} [V.NoSlots] {T : VarType} (Φ : WFF σ (V.insert
-  (.bnd 0) T) 1) :
-    WFF.bodyRepl (Term.eta (.root (.bnd 0)) T (Ctx.ref_insert_root V (.bnd 0) T)) Φ = Φ := by
-  have e := Term.mono_eta (σ := σ) ((Ctx.empty_le V).insert (.bnd 0) T) (.root (.bnd 0)) T
-    (Ctx.ref_insert_root _ _ _)
-  rw [← e]
-  exact WFF.bodyRepl_eta Φ
 
 omit [ModalSys.NoFour] in
 theorem legQ_view_le (A : VarType) {l : List VarType} (O : OutLeg (ctxOf l)) :

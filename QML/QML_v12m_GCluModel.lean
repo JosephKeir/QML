@@ -1,6 +1,9 @@
 import QML.QML_v12m_GCluFunc
 import QML.QML_v12m_RetUnliftC
 import QML.QML_v12m_BCanonModel
+import QML.QML_v12m_RetUnliftCSem
+import QML.QML_v12m_RetLiftNSem
+import QML.QML_v12m_GCanonLift
 
 /-!
 # QML v12m — 5 on the growing tree: the cluster model

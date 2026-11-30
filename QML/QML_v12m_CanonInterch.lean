@@ -335,29 +335,6 @@ A model proper needs `Ind` preserved by hole terms and by pairing.  The canonica
 interchangeability, and that is a congruence for any term over a slot: the test formula for
 `X(s)` is the test formula with its slot replaced by `X` (`WFF.bodyRepl`), instantiated at `s`. -/
 
-/-- ⭐**Filling a replaced slot** is filling the original slot with the replacement, filled. -/
-theorem WFF.instantiate_bodyRepl [ModalSys.NoOpt]
-    {σ : Signature} {V : Ctx} [V.NoSlots] {A B : VarType}
-    {b : Ann B} (X : Term σ (V.insert (.bnd 0) A) B b) (φ : WFF σ (V.insert (.bnd 0) B) 1)
-    {a : Ann A} (t : Term σ V A a) :
-    WFF.instantiate Ctx.NoSlots.slots t (WFF.bodyRepl X φ) =
-      WFF.instantiate Ctx.NoSlots.slots (Term.subst (Subst.singleIdx (.bnd 0) (.tm t))
-        (Subst.single (.bnd 0) (.tm t)) (Subst.ok_single (Ctx.Le.refl V) rfl)
-        (Subst.coh_single ((Ctx.NoSlots.slots (Γ := V)).rootFresh (le_refl 0)) (Ctx.Le.refl V)
-          rfl) X) φ := by
-  unfold WFF.bodyRepl WFF.instantiate WFF.substRoot
-  refine WFF.subst_comp _ _ _ _ _ _ _ _ _ _ _ _
-    (Subst.sim_of (hwit := fun _ _ _ _ => by wit_refl) fun v U hlp hv => ?_) φ
-  rw [Subst.comp_apply]
-  by_cases hvr : v = .root (.bnd 0)
-  · subst hvr
-    rw [Subst.set_root, Subst.single_self]
-    exact .refl _
-  · rw [Subst.set_ne _ _ hvr, show (Subst.idS σ (V.insert (.bnd 0) A) v) = .ren v from rfl,
-      SubE.comp_ren, Subst.at_nonproj _ hlp]
-    change SubE.Sim U (if v = .root (.bnd 0) then _ else _) (if v = .root (.bnd 0) then _ else _)
-    rw [if_neg hvr, if_neg hvr]
-    exact .refl _
 
 namespace Canon
 

@@ -81,23 +81,6 @@ theorem WFF.mono_retxSlot {Γ Γ' : Ctx} [Γ.NoSlots] [Γ'.NoSlots] (h : Γ.Le �
   · dsimp only [Subst.mono_apply, Subst.under]; rw [if_neg hvr, if_neg hvr]
     exact .refl _
 
-/-! ## The slot formula along a leg -/
-
-/-- The slot formula of a returning possibility along a leg: `WFF.retSlot` or `WFF.retxSlot`. -/
-def _root_.V12M.OutLeg.retSlot {Γ : Ctx} [Γ.NoSlots] (hS : ModalSys.BStrong = true) :
-    (O : OutLeg Γ) → (S : RShape) → WFF σ (O.view.insert (.bnd 0) S.ty) 1 →
-      WFF σ (Γ.insert (.bnd 0) S.flat) 1
-  | .nec, S, Φ => WFF.retSlot hS S Φ
-  | .pos y hy, S, Φ => WFF.retxSlot hS y hy S Φ
-
-omit [ModalSys.NoFour] in
-theorem _root_.V12M.OutLeg.instantiate_retSlot {Γ : Ctx} [Γ.NoSlots]
-    (hS : ModalSys.BStrong = true) :
-    (O : OutLeg Γ) → (S : RShape) → (Φ : WFF σ (O.view.insert (.bnd 0) S.ty) 1) →
-    {a : Ann S.flat} → (z : Term σ Γ S.flat a) →
-    WFF.instantiate Ctx.NoSlots.slots z (O.retSlot hS S Φ) = O.retS hS S z Φ
-  | .nec, S, Φ, _, z => WFF.instantiate_retSlot hS S Φ z
-  | .pos y hy, S, Φ, _, z => WFF.instantiate_retxSlot hS y hy S Φ z
 
 omit [ModalSys.NoFour] in
 theorem _root_.V12M.OutLeg.mono_retSlot {Γ Γ' : Ctx} [Γ.NoSlots] [Γ'.NoSlots] (h : Γ.Le Γ')
@@ -108,32 +91,12 @@ theorem _root_.V12M.OutLeg.mono_retSlot {Γ Γ' : Ctx} [Γ.NoSlots] [Γ'.NoSlots
   | .nec, S, Φ => WFF.mono_retSlot h hS S Φ
   | .pos y hy, S, Φ => WFF.mono_retxSlot h hS y hy S Φ
 
-omit [ModalSys.NoFour] in
-/-- Instantiating a slot formula along a leg whose value was replaced. -/
-theorem _root_.V12M.OutLeg.instantiate_compSlot [ModalSys.NoOpt]
-    {Γ : Ctx} [Γ.NoSlots] (hS : ModalSys.BStrong = true)
-    (O : OutLeg Γ) (S : RShape) {C : VarType} {b : Ann S.flat}
-    (X : Term σ (Γ.insert (.bnd 0) C) S.flat b) (Φ : WFF σ (O.view.insert (.bnd 0) S.ty) 1)
-    {c : Ann C} (z : Term σ Γ C c) :
-    WFF.instantiate Ctx.NoSlots.slots z (WFF.bodyRepl X (O.retSlot hS S Φ)) =
-      O.retS hS S (Term.subst (Subst.singleIdx (.bnd 0) (.tm z)) (Subst.single (.bnd 0) (.tm z))
-        (Subst.ok_single (Ctx.Le.refl Γ) rfl)
-        (Subst.coh_single ((Ctx.NoSlots.slots (Γ := Γ)).rootFresh (le_refl 0)) (Ctx.Le.refl Γ)
-          rfl) X) Φ :=
-  (WFF.instantiate_bodyRepl X _ z).trans (OutLeg.instantiate_retSlot hS O S Φ _)
 
 section CompNamed
 
 variable {Γ : Ctx} [Γ.NoSlots] (hS : ModalSys.BStrong = true) {A : VarType}
   {cs : List (List Step)} {h : A.CompOk cs} (p : List Step) (h' : A.CompOk (p :: cs))
 
-/-- ⭐The slot formula `◇^{boxC A (p :: cs)}[d ↦ ⟨V, z⟩] Φ(d)` along a leg, with `z` the slot. -/
-def compSlot (O : OutLeg Γ) {a : Ann (A.compsFlat cs)} (V : Term σ Γ (A.compsFlat cs) a)
-    (Φ : WFF σ (O.view.insert (.bnd 0) (.VTypeBox A)) 1) :
-    WFF σ (Γ.insert (.bnd 0) ((A.compAt p).getD .VTypeOne)) 1 :=
-  WFF.bodyRepl (Term.pair (Term.mono (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ)).root _) V)
-      (Term.eta (.root (.bnd 0)) ((A.compAt p).getD .VTypeOne) (Ctx.ref_insert_root _ _ _)))
-    (O.retSlot hS (.nec (.boxC A (p :: cs) h')) Φ)
 
 omit [ModalSys.NoFour] in
 /-- ⭐The slot formula, weakened and instantiated: the returning possibility at one more

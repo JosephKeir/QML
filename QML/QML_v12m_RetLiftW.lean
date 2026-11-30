@@ -1,5 +1,4 @@
 import QML.QML_v12m_RetLiftN
-import QML.QML_v12m_GCanonLift
 
 /-!
 # QML v12m — strong B on S5: lifting a witnessed returning possibility
