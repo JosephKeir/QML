@@ -10,8 +10,8 @@ from `d` is visible (the fields of `Ctx.SlotsAt`), and, with `⇑` in force, the
 * `fresh`: the context and every home are up-fresh with every witness's content declared
   (`Ctx.UpFreshWH`, over the completion `Ctx.full`); `⇑` is in force only with T and 4 off.
 
-Both are gated on `ModalSys.upOn` and default to the `⇑`-off dismissal, so a construction while
-the gate is closed states only the slots.  `Ctx.NoSlots` and its instances live here too.
+Both are gated on `ModalSys.upOn` and proved for real by every construction (no default
+dismissal).  `Ctx.NoSlots` and its instances live here too.
 -/
 
 namespace V12M
@@ -547,23 +547,65 @@ theorem UpFreshWH.up {Δ : Ctx} (h : Δ.UpFreshWH) : Δ.up.UpFreshWH := by
   | none => exact UpFreshWH.empty.upFrom
   | some H => exact (h.home hH).upFrom
 
+/-! ## Smaller contexts -/
+
+omit [ModalSys] in
+/-- More declarations and witnesses, more in the completion. -/
+theorem fullTy_mono {Γ Γ' : Ctx} (hty : ∀ v T, Γ v = some T → Γ' v = some T)
+    (hwit : ∀ y X, Γ.wit y = some X → Γ'.wit y = some X) :
+    ∀ v U, Γ.fullTy v = some U → Γ'.fullTy v = some U := by
+  intro v U hv
+  by_cases hd : ∃ z, v = .step z .dia
+  · obtain ⟨z, rfl⟩ := hd
+    rw [fullTy_dia] at hv ⊢
+    cases hw : Γ.wit z with
+    | some X =>
+        rw [hw] at hv
+        rw [hwit z X hw]
+        exact hv
+    | none =>
+        rw [hw] at hv
+        have h₁ := fullTy_le Γ' _ (hty _ _ hv)
+        rw [fullTy_dia] at h₁
+        exact h₁
+  · rw [fullTy_ne fun z he => hd ⟨z, he⟩] at hv ⊢
+    exact hty v U hv
+
+theorem UpFreshW.of_incl {Γ Γ' : Ctx} (hty : ∀ v T, Γ v = some T → Γ' v = some T)
+    (hwit : ∀ y X, Γ.wit y = some X → Γ'.wit y = some X) (h : Γ'.UpFreshW) : Γ.UpFreshW :=
+  UpFresh.of_ty (Δ' := Γ'.full) (fullTy_mono hty hwit) h
+
+/-- Homes included in a chain with the invariant have it. -/
+theorem UpFreshWH.of_homeIncl : (G H : Ctx) → HomeIncl G (some H) → H.UpFreshWH →
+    G.UpFreshWH
+  | ⟨_, _, _, _, none, _⟩, _, hg, h => UpFreshW.of_incl hg.1 hg.2.1 h.self
+  | ⟨_, _, _, _, some _, _⟩, ⟨_, _, _, _, none, _⟩, hg, _ =>
+      (HomeIncl.none_false _ (HomeIncl.some_iff.mp hg).2.2.2).elim
+  | ⟨_, _, _, _, some G₀, _⟩, ⟨_, _, _, _, some H₀, _⟩, hg, h =>
+      ⟨UpFreshW.of_incl hg.1 hg.2.1 h.1,
+        UpFreshWH.of_homeIncl G₀ H₀ (HomeIncl.some_iff.mp hg).2.2.2 h.2⟩
+termination_by structural G => G
+
+/-- ⭐**A smaller context keeps the invariant** (its homes included level by level). -/
+theorem UpFreshWH.of_le {Γ Γ' : Ctx} (h : Γ.Le Γ') (hU : ModalSys.upOn = true)
+    (h' : Γ'.UpFreshWH) : Γ.UpFreshWH := by
+  have hr := h.home hU
+  rcases Γ with ⟨ty, wit, wd, ac, _ | H, lk⟩
+  · exact UpFreshW.of_incl h.ty h.wit h'.self
+  · rcases Γ' with ⟨ty', wit', wd', ac', _ | H', lk'⟩
+    · exact (HomeIncl.none_false _ hr.2).elim
+    · exact ⟨UpFreshW.of_incl h.ty h.wit h'.self, UpFreshWH.of_homeIncl H H' hr.2 h'.2⟩
+
 /-! ## The slot condition -/
 
 /-- ⭐**No slot at or above `d` is visible**, as an address or as a witness; with `⇑` in force
     also none at any home (`homes`), and the context and its homes are up-fresh with their
-    contents (`fresh`).  The gated fields default to the `⇑`-off dismissal. -/
+    contents (`fresh`). -/
 structure SlotsFrom (Γ : Ctx) (d : ℕ) : Prop where
   ty : ∀ v n, v.rt = .bnd n → d ≤ n → Γ v = none
   wit : ∀ y n, y.rt = .bnd n → d ≤ n → Γ.wit y = none
-  homes : ModalSys.upOn = true → Γ.HomeSlots d := by intro hU; up_off hU
-  fresh : ModalSys.upOn = true → Γ.UpFreshWH := by intro hU; up_off hU
-
-/-- The slot condition from its slot fields, the gated fields by default dismissed with `⇑` off. -/
-theorem SlotsFrom.ofSlots {Γ : Ctx} {d : ℕ} (h : Γ.SlotsAt d)
-    (homes : ModalSys.upOn = true → Γ.HomeSlots d := by intro hU; up_off hU)
-    (fresh : ModalSys.upOn = true → Γ.UpFreshWH := by intro hU; up_off hU) :
-    Γ.SlotsFrom d :=
-  ⟨h.ty, h.wit, homes, fresh⟩
+  homes : ModalSys.upOn = true → Γ.HomeSlots d
+  fresh : ModalSys.upOn = true → Γ.UpFreshWH
 
 instance {Γ : Ctx} {d : ℕ} :
     CoeFun (Γ.SlotsFrom d) (fun _ => ∀ v n, v.rt = .bnd n → d ≤ n → Γ v = none) :=

@@ -104,21 +104,52 @@ theorem SubE.comp_ren {σ : Signature} {ι₂ : VarSymb → VarSymb} {Δ₁ Δ�
     (SubE.ren w : SubE σ Δ₁).comp θ₂ hθ₂ hc₂ = θ₂.at w :=
   rfl
 
-theorem Ctx.SlotsFrom.of_le {Γ Γ₁ : Ctx} {d : ℕ} (h : Γ.Le Γ₁) (hs : Γ₁.SlotsFrom d) :
-    Γ.SlotsFrom d := by
-  refine (.ofSlots ⟨fun v n hv hn => ?_, fun y n hy hn => ?_⟩)
-  · cases hΓ : Γ v with
+omit [ModalSys] in
+/-- A context included in one with no slot from `d` has none. -/
+theorem Ctx.SlotsAt.of_incl {G H : Ctx} {d : ℕ} (hv : ∀ v T, G v = some T → H v = some T)
+    (hw : ∀ y X, G.wit y = some X → H.wit y = some X) (hs : H.SlotsAt d) : G.SlotsAt d := by
+  refine ⟨fun v n hr hn => ?_, fun y n hr hn => ?_⟩
+  · cases hG : G v with
     | none => rfl
     | some T =>
-        have h₁ := h v T hΓ
-        rw [hs v n hv hn] at h₁
+        have h₁ := hv v T hG
+        rw [hs v n hr hn] at h₁
         cases h₁
-  · cases hΓ : Γ.wit y with
+  · cases hG : G.wit y with
     | none => rfl
     | some X =>
-        have h₁ := h.wit y X hΓ
-        rw [hs.wit y n hy hn] at h₁
+        have h₁ := hw y X hG
+        rw [hs.wit y n hr hn] at h₁
         cases h₁
+
+omit [ModalSys] in
+/-- Homes included in a chain with no slot from `d` have none. -/
+theorem Ctx.slots_of_homeIncl {d : ℕ} : (G H : Ctx) → Ctx.HomeIncl G (some H) →
+    H.SlotsAt d → H.HomeSlots d → G.SlotsAt d ∧ G.HomeSlots d
+  | ⟨_, _, _, _, none, _⟩, _, hg, hs, _ => ⟨Ctx.SlotsAt.of_incl hg.1 hg.2.1 hs, trivial⟩
+  | ⟨_, _, _, _, some _, _⟩, ⟨_, _, _, _, none, _⟩, hg, _, _ =>
+      (Ctx.HomeIncl.none_false _ (Ctx.HomeIncl.some_iff.mp hg).2.2.2).elim
+  | ⟨_, _, _, _, some G₀, _⟩, ⟨_, _, _, _, some H₀, _⟩, hg, hs, hh =>
+      ⟨Ctx.SlotsAt.of_incl hg.1 hg.2.1 hs,
+        Ctx.slots_of_homeIncl G₀ H₀ (Ctx.HomeIncl.some_iff.mp hg).2.2.2 hh.1 hh.2⟩
+termination_by structural G => G
+
+/-- ⭐**A smaller context has no more slots**, at itself and its homes, and keeps the
+    invariant: its homes are included level by level in the larger one's. -/
+theorem Ctx.SlotsFrom.of_le {Γ Γ₁ : Ctx} {d : ℕ} (h : Γ.Le Γ₁) (hs : Γ₁.SlotsFrom d) :
+    Γ.SlotsFrom d := by
+  refine ⟨(Ctx.SlotsAt.of_incl h.ty h.wit hs.toSlotsAt).ty,
+    (Ctx.SlotsAt.of_incl h.ty h.wit hs.toSlotsAt).wit, fun hU => ?_,
+    fun hU => (hs.fresh hU).of_le h hU⟩
+  refine Ctx.HomeSlots.mk fun G hG => ?_
+  have hr := (h.home hU).incl
+  rw [hG] at hr
+  cases hH : Γ₁.home with
+  | none => rw [hH] at hr; exact (Ctx.HomeIncl.none_false _ hr).elim
+  | some H =>
+      rw [hH] at hr
+      obtain ⟨h₁, h₂⟩ := (hs.homes hU).of_home hH
+      exact Ctx.slots_of_homeIncl G H hr h₁ h₂
 
 /-- Rename the root `free u` to `free u'`. -/
 def VarSymb.renameIdx (ι : VarSymb → VarSymb) (u u' : ℕ) : VarSymb → VarSymb :=
@@ -5616,40 +5647,6 @@ def Proof.subst {σ : Signature} : {Γ : Ctx} → {Δs : List (WFF σ Γ 0)} →
           obtain ⟨l, h⟩ := hu.present.topD hh
           rw [hl] at h
           cases h)
-
-omit [ModalSys] in
-/-- A context included in one with no slot from `d` has none. -/
-theorem Ctx.SlotsAt.of_incl {G H : Ctx} {d : ℕ} (hv : ∀ v T, G v = some T → H v = some T)
-    (hw : ∀ y X, G.wit y = some X → H.wit y = some X) (hs : H.SlotsAt d) : G.SlotsAt d := by
-  refine ⟨fun v n hr hn => ?_, fun y n hr hn => ?_⟩
-  · cases hG : G v with
-    | none => rfl
-    | some T =>
-        have h₁ := hv v T hG
-        rw [hs v n hr hn] at h₁
-        cases h₁
-  · cases hG : G.wit y with
-    | none => rfl
-    | some X =>
-        have h₁ := hw y X hG
-        rw [hs.wit y n hr hn] at h₁
-        cases h₁
-
-theorem Ctx.SlotsFrom.of_incl {G H : Ctx} {d : ℕ} (hv : ∀ v T, G v = some T → H v = some T)
-    (hw : ∀ y X, G.wit y = some X → H.wit y = some X) (hs : H.SlotsFrom d) : G.SlotsFrom d :=
-  .ofSlots (Ctx.SlotsAt.of_incl hv hw hs.toSlotsAt)
-
-omit [ModalSys] in
-/-- Homes included in a chain with no slot from `d` have none. -/
-theorem Ctx.slots_of_homeIncl {d : ℕ} : (G H : Ctx) → Ctx.HomeIncl G (some H) →
-    H.SlotsAt d → H.HomeSlots d → G.SlotsAt d ∧ G.HomeSlots d
-  | ⟨_, _, _, _, none, _⟩, _, hg, hs, _ => ⟨Ctx.SlotsAt.of_incl hg.1 hg.2.1 hs, trivial⟩
-  | ⟨_, _, _, _, some _, _⟩, ⟨_, _, _, _, none, _⟩, hg, _, _ =>
-      (Ctx.HomeIncl.none_false _ (Ctx.HomeIncl.some_iff.mp hg).2.2.2).elim
-  | ⟨_, _, _, _, some G₀, _⟩, ⟨_, _, _, _, some H₀, _⟩, hg, hs, hh =>
-      ⟨Ctx.SlotsAt.of_incl hg.1 hg.2.1 hs,
-        Ctx.slots_of_homeIncl G₀ H₀ (Ctx.HomeIncl.some_iff.mp hg).2.2.2 hh.1 hh.2⟩
-termination_by structural G => G
 
 /-- The identity's homes are present over included homes. -/
 theorem Subst.presentC_id {σ : Signature} : (G H : Ctx) → Ctx.HomeIncl G (some H) →

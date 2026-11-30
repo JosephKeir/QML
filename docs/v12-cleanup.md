@@ -73,7 +73,9 @@ with `⇑`/B, §12.61-12.62), K5/KD5 and the single-lift flags (`docs/claude-mem
   `coh_under`, `coh_optIn`, `coh_optVal`, `coh_optInT`, `Subst.coh_up`, and `shiftS`/`retS`
   with no level present).  The rest go when
   `upOn_false` goes.
-* **`WFF.subst`'s instance arguments** (§12.67 3c): `Ctx.HomeSlotsI` twice and the target's
+* ~~**`WFF.subst`'s instance arguments**~~ *(done 2026-11-30, §12.78 5: the classes are gone;
+  `Ctx.SlotsFrom` carries `homes` and `fresh` with no defaults, every construction proves them,
+  `Ctx.Flat.noSlots` by `Ctx.Flat.upFreshWH`)* (§12.67 3c): `Ctx.HomeSlotsI` twice and the target's
   `Ctx.UpFreshI`, with low-priority instances through `upOn_false` (`HomeSlotsI.off`,
   `UpFreshI.off`).  Every caller outside `WFF.subst` uses the defaults,
   and inside it freshness is defaulted under binders, `◇⁰` and `◇⁰ᵀ` (the target gains a root or a

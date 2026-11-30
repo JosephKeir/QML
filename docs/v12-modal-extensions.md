@@ -25256,3 +25256,10 @@ do step 2")*.
   (`VarSymb.decDia`).  **What 4-0 still holds:** the `⇑`-off defaults of `Flat.noSlots`,
   `SlotsFrom.of_le`, `SlotsFrom.of_incl` and the remaining `ofSlots` constructions, and the
   `upOn_false`/`up_off` dismissals (about 100 sites, §12.78 1); then the gate.
+* *Defaults gone (2026-11-30, uncommitted, full build green):* `Ctx.Flat` gains `excl` (no root
+  both declared and a witness; `FlatOK`'s field moved down), kept by `insertFree`, `addWit`,
+  `ctxOfW_flat`; `Ctx.Flat.upFreshWH` (`Flat.full_decl`: the completion declares roots and witness
+  roots' contents only) gives `Flat.noSlots` real `homes` and `fresh`.  `SlotsFrom.of_le` proves
+  both (`UpFreshWH.of_le`, `of_homeIncl`); `SlotsFrom.of_incl` was unused and is deleted.  The
+  fields `homes` and `fresh` have **no default** any more and `SlotsFrom.ofSlots` is deleted.
+  Left in 4-0: the `upOn_false`/`up_off` dismissals; then the gate.

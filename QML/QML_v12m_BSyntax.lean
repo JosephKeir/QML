@@ -372,6 +372,16 @@ end CtxOfW
 instance ctxOfW_flat {W : ℕ → Bool} (l : List VarType) : (ctxOfW W l).Flat :=
   ⟨fun _ _ h => by obtain ⟨r, hr, -⟩ := ctxOfW_decl h; exact ⟨r, hr⟩,
     fun _ _ h => by obtain ⟨-, -, r, hr, -⟩ := ctxOfW_wit_spec h; exact ⟨r, hr⟩,
+    (fun _ _ h => by
+      obtain ⟨-, -, r, rfl, hW, -⟩ := ctxOfW_wit_spec h
+      cases hc : ctxOfW W l (.root (.free r)) with
+      | none => rfl
+      | some T =>
+          obtain ⟨r', he, hW', -⟩ := ctxOfW_decl hc
+          simp only [VarSymb.root.injEq, Root.free.injEq] at he
+          subst he
+          rw [hW] at hW'
+          cases hW'),
     ctxOfW_home W l⟩
 
 theorem ctxOfW_upTo_length {W : ℕ → Bool} (l : List VarType) :

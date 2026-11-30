@@ -49,16 +49,76 @@ def Ctx.upTo (Γ : Ctx) (k : ℕ) : Ctx where
     rw [VarSymb.refAll_congr_rt y (g := Γ.ty) fun v hv => by rw [if_pos (by rw [hv]; exact hb)]]
     exact Γ.at_coh y T h
 
-/-- A **flat** context: declarations and witnesses at free roots only, and no home (a root
-    context: `⇑` reads nothing above it, docs §12.65). -/
+/-- A **flat** context: declarations and witnesses at free roots only, no root both declared and
+    a witness, and no home (a root context: `⇑` reads nothing above it, docs §12.65). -/
 class Ctx.Flat (Γ : Ctx) : Prop where
   ty : ∀ v T, Γ v = some T → ∃ r, v = .root (.free r)
   wit : ∀ y X, Γ.wit y = some X → ∃ r, y = .root (.free r)
+  excl : ∀ y X, Γ.wit y = some X → Γ y = none
   home : Γ.home = none
+
+/-- What a flat context's completion declares: roots, and the contents of witness roots. -/
+theorem Ctx.Flat.full_decl {Γ : Ctx} (hf : Γ.Flat) {v : VarSymb} {U : VarType}
+    (h : Γ.full v = some U) : (∃ r, v = .root (.free r)) ∨
+      ∃ r X, v = .step (.root (.free r)) .dia ∧ Γ.wit (.root (.free r)) = some X := by
+  change Γ.fullTy v = some U at h
+  rcases v with r | ⟨v, s⟩
+  · exact .inl (hf.ty _ _ h)
+  · cases s
+    case dia =>
+      rw [Ctx.fullTy_dia] at h
+      cases hw : Γ.wit v with
+      | none => rw [hw] at h; exact .inl (hf.ty _ _ h)
+      | some X =>
+          obtain ⟨r, rfl⟩ := hf.wit _ _ hw
+          exact .inr ⟨r, X, rfl, hw⟩
+    all_goals exact .inl (hf.ty _ _ h)
+
+/-- ⭐**A flat context is up-fresh**: the only items behind a step that its completion declares
+    are witness roots' contents, and no witness root is declared, so none is a possible object. -/
+theorem Ctx.Flat.upFreshWH {Γ : Ctx} (hf : Γ.Flat) : Γ.UpFreshWH := by
+  refine Ctx.UpFreshWH.mk (fun Y t q T hY _ hT => ?_) fun _ h => by rw [hf.home] at h; cases h
+  obtain ⟨d, U, hd, π, he, -, hπ⟩ := Ctx.ref_decomp _ _ hT
+  have ht : t.isStruct = false := by rcases hY.step with rfl | rfl <;> rfl
+  rcases VarSymb.ext_eq_step_ext he with ⟨α₁, α₂, rfl, -⟩ | ⟨β, rfl⟩
+  · have := hπ t (by simp)
+    rw [ht] at this
+    cases this
+  rw [VarSymb.ext_append] at he
+  have hd' : (VarSymb.step Y t).ext β = d := by
+    refine VarSymb.eq_of_rt_path ?_ ?_
+    · have := congrArg VarSymb.rt he
+      simp only [VarSymb.ext_rt] at this ⊢
+      exact this
+    · have := congrArg VarSymb.path he
+      rw [VarSymb.ext_path ((VarSymb.step Y t).ext β), VarSymb.ext_path d] at this
+      exact List.append_cancel_right this
+  subst hd'
+  rcases hf.full_decl hd with ⟨r, hr⟩ | ⟨r, X, hr, hw⟩
+  · have := congrArg VarSymb.path hr
+    simp [VarSymb.ext_path, VarSymb.path] at this
+  · have hp : Y.path ++ t :: β = [Step.dia] := by
+      have := congrArg VarSymb.path hr
+      rw [VarSymb.ext_path] at this
+      simpa [VarSymb.path] using this
+    have hrt := congrArg VarSymb.rt hr
+    rw [VarSymb.ext_rt] at hrt
+    obtain ⟨hY0, hβ⟩ | ⟨-, hβ⟩ := List.append_eq_singleton_iff.mp hp
+    swap
+    · cases hβ
+    obtain ⟨rfl, rfl⟩ := List.cons_eq_cons.mp hβ
+    have hY' : Y = .root (.free r) := VarSymb.eq_of_rt_path hrt (by rw [hY0]; rfl)
+    subst hY'
+    obtain ⟨Z, hZ⟩ := hY
+    change Γ.fullTy (.root (.free r)) = some _ at hZ
+    rw [show Γ.fullTy (.root (.free r)) = Γ (.root (.free r)) from rfl, hf.excl _ _ hw] at hZ
+    cases hZ
 
 /-- A flat context has no slots. -/
 instance (priority := low) Ctx.Flat.noSlots {Γ : Ctx} [hf : Γ.Flat] : Γ.NoSlots := by
-  refine ⟨(.ofSlots ⟨fun v n hv _ => ?_, fun y n hy _ => ?_⟩)⟩
+  refine ⟨⟨fun v n hv _ => ?_, fun y n hy _ => ?_, fun _ => ?_, fun _ => hf.upFreshWH⟩⟩
+  rotate_right
+  · exact Ctx.HomeSlots.mk fun _ h => by rw [hf.home] at h; cases h
   · cases hc : Γ v with
     | none => rfl
     | some T =>
@@ -73,19 +133,30 @@ instance (priority := low) Ctx.Flat.noSlots {Γ : Ctx} [hf : Γ.Flat] : Γ.NoSlo
 /-- Declaring a free root keeps a context flat. -/
 instance Ctx.Flat.insertFree {Γ : Ctx} [hf : Γ.Flat] (n : ℕ) (A : VarType) :
     (Γ.insert (.free n) A).Flat := by
-  refine ⟨fun v T h => ?_, fun y X h => hf.wit y X (Ctx.insert_wit_some h), hf.home⟩
-  rw [Ctx.insert_apply] at h
-  split_ifs at h with h₁
-  · exact ⟨n, h₁⟩
-  · exact hf.ty _ _ h
+  refine ⟨fun v T h => ?_, fun y X h => hf.wit y X (Ctx.insert_wit_some h), fun y X h => ?_,
+    hf.home⟩
+  · rw [Ctx.insert_apply] at h
+    split_ifs at h with h₁
+    · exact ⟨n, h₁⟩
+    · exact hf.ty _ _ h
+  · have hrt := Ctx.insert_wit_rt h
+    rw [Ctx.insert_ne_rt hrt]
+    exact hf.excl _ _ (Ctx.insert_wit_some h)
 
 /-- Making a free root a witness keeps a context flat. -/
 instance Ctx.Flat.addWit {Γ : Ctx} [hf : Γ.Flat] (n : ℕ) (X : VarType) :
     (Γ.addWit n X).Flat := by
-  refine ⟨fun v T h => hf.ty v T (Ctx.addWit_ty_some h), fun y Y h => ?_, hf.home⟩
-  rcases Ctx.addWit_wit h with h | ⟨rfl, -⟩
-  · exact hf.wit _ _ h
-  · exact ⟨n, rfl⟩
+  refine ⟨fun v T h => hf.ty v T (Ctx.addWit_ty_some h), fun y Y h => ?_, fun y Y h => ?_,
+    hf.home⟩
+  · rcases Ctx.addWit_wit h with h | ⟨rfl, -⟩
+    · exact hf.wit _ _ h
+    · exact ⟨n, rfl⟩
+  · rw [Ctx.addWit_apply]
+    split_ifs with hr
+    · rfl
+    · rcases Ctx.addWit_wit h with h | ⟨rfl, -⟩
+      · exact hf.excl _ _ h
+      · exact absurd rfl hr
 
 namespace Ctx
 
@@ -321,7 +392,6 @@ theorem upTo_zero (Γ : Ctx) : Γ.upTo 0 = Ctx.empty :=
 /-- A flat context **fit for presentation**: no root both declared and a witness, and witnesses
     only where arrow witnesses are in force. -/
 structure FlatOK (Γ : Ctx) : Prop extends Γ.Flat where
-  excl : ∀ r, Γ.wit (.root (.free r)) ≠ none → Γ (.root (.free r)) = none
   regime : ∀ y X, Γ.wit y = some X → ModalSys.Opt = true ∧ ModalSys.keepOpt = false
 
 /-- ⭐**Every initial part of a flat context is presented**, root by root: a declared root by
@@ -339,7 +409,7 @@ def FlatOK.presentedUpTo (hf : Γ.FlatOK) : ∀ k, (Γ.upTo k).Presented
       | some _ =>
           have hreg := hf.regime _ _ hw
           (upTo_succ_wit hf.toFlat hreg.1 hreg.2 hw
-              (hf.excl k fun h => by rw [hw] at h; cases h)).symm ▸
+              (hf.excl _ _ hw)).symm ▸
             (FlatOK.presentedUpTo hf k).witAt k (RootFresh.upTo_ge le_rfl Γ) _
 
 /-- ⭐**A flat context with nothing at or above `n` is presented.** -/
