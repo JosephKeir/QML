@@ -26169,3 +26169,33 @@ building).**
 * Each keeps `Good`, as B's do, with the growth lemmas (`OBFwdData.grow_tgt`/`grow_src`/`wit`).
 * Open for D: which `◇`-obligations the network serves.  The birth needs up-local `φ`; `⇑`-parts
   come through the normal form's links (§12.82 3).
+
+### 12.86 OB's network operations *(2026-12-01; user: "commit and keep going")*
+
+**1. Built (`QML_v12m_OBOps`), each preserving `OBNetSt.Good`.**
+* `setSt`: a node grows conservatively, and every edge at it grows along
+  (`OBFwdData.grow_tgt`/`grow_src`).  `setFwd`/`setBack`: an edge recommitted.
+* ⭐`obrealStep_ok`: commit the source's next entry along an edge.  A declaration is committed by
+  its fresh realisation at `A.bc` with its witnesses (`obrealise_consistentR`), a witness entry by
+  nothing (`OBFwdData.wit`).
+* ⭐`Good.realF` / ⭐`Good.realB`: the step along a forward edge (into the child) and along a back
+  edge (into the parent).  They are the same lemma, as in B: the converse of a `□`-arrow is one.
+* ⭐`Good.henk`: a Henkin witness at a node (G's `henk_growE`).  The obligation's existential is
+  read by `exBody`, which avoids B's long case enumeration.
+* ⭐`Good.newChild`, ⭐`Good.mkChild`: a new `□`-child for a failing **up-local** `□ψ`, by
+  `obBirth` (the back edge from weak B).  The obligation is read by `boxBody`.
+* `OBOps` replaces `OBBirth` in `qbuild.py`'s `TOP`.  About 450 lines, no new rule.
+
+**2. What the network serves, and what is left to D.**
+* `mkChild` serves only up-local `□`-obligations.
+* A `◇_x` obligation goes through `◇⁰_x` and a `□`-child, as in OA (§12.80).  Not yet wired:
+  that needs `◇⁰`'s witness side at the child, which is OA's `diaOpt` route.
+* `□`-obligations with escaping `⇑` go through the normal form's links (§12.82).
+* So the fair chain and the limit can be built now for the up-local fragment.  D then adds the
+  link commitments, and E's truth lemma reads every formula through the normal form.
+
+**3. Next: the fair chain and the limit** (`BFair`, `BNetMono`, `BNetInj`, `BNetChain`,
+`BLimitPre`, `BLimit`, `BDecode`: about 2.5k lines in B).  The chain enumerates obligations (a
+node, an entry list, a formula) and applies `realF`/`realB`/`henk`/`mkChild` fairly.  The limit
+gives `BData`'s worlds and arrows.  The `◇⁰` witness side and D's links are to be scoped against
+it.
