@@ -26199,3 +26199,27 @@ building).**
 node, an entry list, a formula) and applies `realF`/`realB`/`henk`/`mkChild` fairly.  The limit
 gives `BData`'s worlds and arrows.  The `◇⁰` witness side and D's links are to be scoped against
 it.
+
+### 12.87 OB's fair chain *(2026-12-01; user: "yes, do that")*
+
+**1. Built (`QML_v12m_OBChain`, `QML_v12m_OBFair`), about 680 lines, no new rule.**
+* `OBNetSt.Ext`: one network extends another.  Live nodes stay live, every theory grows
+  conservatively, and every edge's committed list, map and witness map grow along.  `Ext` is
+  proved for every operation (`Ext.setSt` … `Ext.mkChild`), and `Ext.refl`/`Ext.trans`.
+* `Op`: a Henkin obligation, a `□`-obligation, a forward step and a back step.  `applyOp`
+  applies an `Op` at a live node, and does nothing elsewhere.  The schedule `obsched` enumerates
+  `Op`s, each infinitely often (`obsched_after`; it reuses GFair's `OblE` and countable `Entry`).
+  `obnet M₀ n` is the chain from the root's MCS: `good_obnet`, `ext_obnet`.
+* ⭐Fairness (`OBFair`), B's `FairChain` properties:
+  `obnet_fwd_total`/`obnet_back_total` (every entry is eventually committed along both edges),
+  `obnet_henk_ex`/`obnet_henk_negAll` (Henkin witnesses), and `obnet_child_box` (every failing
+  **up-local** `□ψ` eventually gets a child refuting `ψ`, with the child's state, edge, map and
+  witness map stated).
+* `OBFair` replaces `OBOps` in `qbuild.py`'s `TOP`.
+
+**2. Next: the limit (step E).**  B's limit is about 5.5k lines (`BNet*`, `BLimit*`,
+`BDecode*`).  Much of it is about strong B's `Ret` (`BNetRet*`, `BLimitRet`) and doesn't apply,
+since OB is weak B.  The gap to close is `BData`: its arrows carry img-based `arrowS` edges with
+full transfer, while OB's carry `eSW` witness maps with up-local transfer.  So the next scope
+decides between generalising `BData` (witness maps, transfer only for up-local formulas) and a
+parallel `OBData`, before the limit is built.
