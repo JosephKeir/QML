@@ -173,6 +173,28 @@ abbrev WFF.upNamed {σ : Signature} {Γ : Ctx} (hU : ModalSys.upOn = true) (u : 
       (Term.eta (.root (.free u)) A
         ((Ctx.ref_up_boxIn_root _ _).trans (Ctx.ref_insert_root _ _ _)))))
 
+/-- ⭐**`◇∃n.Φ`**: some successor has an object `n : B` satisfying `Φ` (docs §12.81 6). -/
+abbrev WFF.posEx {σ : Signature} {Γ : Ctx} (B : VarType)
+    (Φ : WFF σ (Γ.boxIn.insert (.bnd 0) B) 1) : WFF σ Γ 0 :=
+  (WFF.box (WFF.all B Φ.neg)).neg
+
+/-- A root of the home is visible, as itself, in `⇑`'s view from a `□` view with a bound
+    successor object. -/
+theorem Ctx.ref_up_boxIn_insert_root (Γ : Ctx) (B : VarType) (r : Root) :
+    (Γ.boxIn.insert (.bnd 0) B).up.ref (.root r) = Γ.ref (.root r) := rfl
+
+/-- ⭐**(N_b)'s hypothesis**: `◇∃n.(Φ ∧ ⇑(b ≡ z°))`, at home with the fresh root `z : A` added;
+    `Φ` and `b` weakened, `z` the root itself in the new up view (docs §12.81 6). -/
+abbrev WFF.upNamedB {σ : Signature} {Γ : Ctx} (hU : ModalSys.upOn = true) (u : ℕ)
+    (hu : Γ.RootFresh (.free u)) {A : VarType} (B : VarType)
+    (Φ : WFF σ (Γ.boxIn.insert (.bnd 0) B) 1) {a : Ann A}
+    (b : Term σ (Γ.boxIn.insert (.bnd 0) B).up A a) : WFF σ (Γ.insert (.free u) A) 0 :=
+  WFF.posEx B (.and (WFF.mono (((Ctx.le_insert hu A).boxIn).insert (.bnd 0) B) Φ)
+    (.up hU rfl (eqH (ModalSys.Opt_of_upOn hU) A
+      (Term.mono ((((Ctx.le_insert hu A).boxIn).insert (.bnd 0) B).up hU) b)
+      (Term.eta (.root (.free u)) A
+        ((Ctx.ref_up_boxIn_insert_root _ _ _).trans (Ctx.ref_insert_root _ _ _))))))
+
 /-- `⇑`'s view from a `□` view grows with its home: a fresh witness root at home is a witness there
     too (`Proof.up_nameW`). -/
 theorem Ctx.le_up_boxIn_addWit {Γ : Ctx} (hU : ModalSys.upOn = true) {u : ℕ}
@@ -1257,6 +1279,19 @@ inductive Proof (σ : Signature) : (Γ : Ctx) → List (WFF σ Γ 0) → WFF σ 
       Proof σ Γ Δ (WFF.posUp hU ψ) →
       Proof σ (Γ.insert (.free u) A)
         (WFF.upNamed hU u hu.rf b ψ :: Δ.map (WFF.weaken hu.rf A)) (χ.weaken hu.rf A) →
+      Proof σ Γ Δ χ
+  /-- ⭐**A round-trip value is a home object, for any successor object** ((N_b), docs §12.81 6):
+      where some successor has an object `n` with `Φ`, its round trip `b` (a term of `⇑`'s view,
+      `n` in scope) is one of the home's objects `z`.  (N) generalised from items to objects bound
+      at the successor: the ND face of `GKN`-B's births of a child's objects, derived in a focused
+      stacked ND (§12.81 7).  In `ex_elim`'s shape: `z` is a fresh root. -/
+  | up_nameB {Γ : Ctx} [Γ.NoSlots] {Δ : List (WFF σ Γ 0)} (hU : ModalSys.upOn = true)
+      (u : ℕ) (hu : Γ.RootFresh (.free u)) {A : VarType} (B : VarType)
+      (Φ : WFF σ (Γ.boxIn.insert (.bnd 0) B) 1) {a : Ann A}
+      (b : Term σ (Γ.boxIn.insert (.bnd 0) B).up A a) {χ : WFF σ Γ 0} :
+      Proof σ Γ Δ (WFF.posEx B Φ) →
+      Proof σ (Γ.insert (.free u) A)
+        (WFF.upNamedB hU u hu B Φ b :: Δ.map (WFF.weaken hu.rf A)) (χ.weaken hu.rf A) →
       Proof σ Γ Δ χ
   /-- ⭐**A back witness is a home witness** ((N◇), docs §12.72): what a successor reads back home
       as an optional object — a back witness `q` of `⇑`'s view, with a content term `c` in its

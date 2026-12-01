@@ -11,10 +11,18 @@ with `⇑`/B, §12.61-12.62), K5/KD5 and the single-lift flags (`docs/claude-mem
 
 ## 1. The end-state language and contexts (decided directions)
 
+* **The flat ND's stand-ins for a stacked calculus** (§12.81 7).  `up_name` (N), `up_nameW` (N◇),
+  (N_b) when built, and probably `loop`/`loopP`, give the flat ND the reach a focused stacked ND
+  (one branch of `GKN`) has structurally: after `⇑`, the layer it came from stays in the
+  stack.  If the layer redesign adopts focused stacks, re-derive them there and retire them as
+  rules.
+
 * **The `OB*` network beside B's** (stage 4 step A, §12.80; user, 2026-12-01).  Weak B with
   `◇⁰` gets its own copy of weak B's network files on entry lists (`ctxOfE`), because `NetSt` is
   shared with strong B (about 1 850 `ctxOf` sites).  Both feed `BData`.  Unify them at the layer
   redesign (which retires both), or by making `NetSt` generic over the node language.
+  OB's realisation layer is parallel too (§12.81 10, (R2)): B's `tup`/`abs`/`extArrow` on entry
+  lists with G's witness handling, beside G's 4-specific `gtup`/`gabs`/`gextArrow`.
 
 * **One map between contexts and lists** (§12.57, "the context design"; user 2026-11-19):
   - contexts stay functions, with one fixed map to entry lists used wherever a list is needed;

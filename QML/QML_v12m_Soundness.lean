@@ -986,6 +986,14 @@ theorem soundness_up {Γ : Ctx} {Δ : List (WFF σ Γ 0)} {φ : WFF σ Γ 0} (p 
           (hop.extend hu.rf o) (Env.hup_extend hup _ _) (hyps_cons ho (fun χ' hχ' => by
           obtain ⟨χ'', hχ'', rfl⟩ := List.mem_map.mp hχ'
           exact (sat_weaken env hu.rf o χ'').mpr (hΔ χ'' hχ''))))
+  | @up_nameB Γ _ Δ hU u hu A B Φ a b χ p q ihp ihq =>
+      intro M hM w env hfin hnp hop hup hΔ
+      obtain ⟨o, ho⟩ := sat_up_nameB hU env hu.rf B Φ b (ihp M hM env hfin hnp hop hup hΔ)
+      exact (sat_weaken env hu.rf o χ).mp
+        (ihq M hM (env.extend (.free u) o) (fun h => (hfin h).insert hu A) (hnp.insert _ A)
+          (hop.extend hu.rf o) (Env.hup_extend hup _ _) (hyps_cons ho (fun χ' hχ' => by
+          obtain ⟨χ'', hχ'', rfl⟩ := List.mem_map.mp hχ'
+          exact (sat_weaken env hu.rf o χ'').mpr (hΔ χ'' hχ''))))
   | @up_nameW Γ _ Δ hU u hu X Y q hq hb a c ψ χ p r ihp ihr =>
       intro M hM w env hfin hnp hop hup hΔ
       obtain ⟨P, hP⟩ := sat_up_nameW hU env hu q hq c ψ (ihp M hM env hfin hnp hop hup hΔ)

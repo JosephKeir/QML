@@ -25648,3 +25648,286 @@ Next: B's paper pass, i.e. which witness machinery is 4-free, and what the back 
   * **back realisation with witness entries**, the one part without a precedent: B's
     `backType_extend` with back witnesses, which (N◇) names.
 * Next: B's paper pass on these three, then D's (O4)/(O5).
+
+### 12.81 Stage 4 step B, the paper pass: realisation, and where `⇑`'s facts live *(2026-12-01, paper against the code; user: "commit, then do B's paper pass")*
+
+**1. Realisation is one step for both edges.**
+* In B's network the back realisation is not special.  `realB` is the same `realStep` as
+  `realF`, run along the back edge (`BNetOps`): under B the converse of a `□`-arrow is a
+  `□`-arrow, and realising a root along any `□`-arrow is `realise_consistent` (`K_box`,
+  Henkin, the transfer).
+* B's own logic enters only at a child's birth: the back edge's transfer of **closed** formulas
+  (`closed_back`: `◇□ψ ⊢ ψ`).
+* So with witnesses, OB needs:
+  * **one** realisation lemma for a `□`-edge with witness entries (G's `GRealStepW` without kept
+    items), used in both directions;
+  * the child's birth with a witness block, including `closed_back`.
+* §12.80's "back realisation with back witnesses, no precedent" is therefore not a separate
+  piece.  The back witnesses are the witness entries the generic step makes at the parent, and
+  (N◇) is needed only where loop points read them (D's (O5)).
+
+**2. ⚠ `⇑` breaks the edges' transfer into flat node languages.**
+* An edge's transfer translates `ψ` (over the source's `□` view) into the target's language.
+  Node languages are flat (`ctxOfE l`, no home), so a `⇑` in `ψ` returning to the source meets an
+  absent home level, and `WFF.subst` sends it to `⊥`.
+* So the transfer as stated is inconsistent with `⇑`: `θ ∈ T_p` gives `□⇑θ° ∈ T_p` (U2), and the
+  transfer would put `⊥` into `T_k`.  It must be restricted to up-local `ψ` (B1's form), and
+  then `⇑`'s facts about the parent have to live somewhere else.
+* §12.68 2's tree-point argument ("`⇑ψ ∈ T_v ⟺ ψ ∈ T_w`") presumes they live in the child's own
+  theory, i.e. a child's language has its creation parent as home.
+
+**3. Options.**
+* **(H1) Node languages with a home** (the creation parent; the root has none).
+  * Forward edges translate `⇑` exactly (the home level is the identity on the parent), and
+    tree points read `T_k` directly (§12.68 2, no new rule).  Back edges are up-local (B1);
+    loop points are D's.
+  * Presentation, two variants:
+    * (H1a) box towers: a child's language is the parent's `□` view plus its own roots, with
+      items as names (§12.69 3; precedent: M1/M2's view languages, `OCanonView`);
+    * (H1b) flat layers over a home: G/B's roots, with items committed to fresh roots, plus a
+      home pointer.  This needs a new presentation former (a layer of roots over a home).
+  * New in both: **home growth**.  When a parent's language grows, every descendant's home grows.
+    The network then has to carry their theories along the inclusion and re-complete them.  The
+    new `⇑`-formulas are decided by the parent (U2 and self-duality), so the completion is
+    forced, but the network must propagate it down the tree.  The node state also changes
+    shape: a node's context depends on its ancestors' entries.
+* **(H2) Flat node languages, `⇑` by a normal form** (§12.68 4 (i), made reachable by (N)).
+  * Transfers are up-local only, and the network stays B's and G's shape (GNodeSt, entry lists,
+    reused as is).
+  * At a point, a formula's escaping `⇑`s are made binder-free by (N): a round-trip value is
+    named by a home object (`y.back ≡ z°`), and the back edge's commitment gives that object.
+    Binder-free escaping parts are rigid and pull out (`□(⇑ψ ∨ θ) ⊣⊢ ψ ∨ □θ`).
+  * So a point's theory is decided by the node theories and the commitments.
+  * New: a syntactic normal-form theorem through every former.  Its laws with binders are
+    unchecked beyond (N)'s reduction.  It is a reusable proof-theoretic result (it is §12.66
+    item 3's anticipation).
+* **(H3) Flat node languages, with point theories composed inside the truth lemma** (no normal
+  form).  Showing that the composite is maximal consistent is a new argument with no precedent.
+  Not recommended.
+
+**4. Assessment.**
+* (H1) is what §12.68 2 and the (S2)(ii) path-indexed truth lemma presume.  Its cost is
+  structural: node contexts depend on ancestors, and home growth propagates.
+* (H2) keeps the network simple and moves all of `⇑` into one syntactic theorem plus the truth
+  lemma's decomposition.  Its risk is the normal form's binder cases.
+* Both feed D: loop points are composites in either.
+* Recommended: a short paper check of (H2)'s normal form at the binder cases, since (N) may make
+  it routine.  If it closes, take (H2), the smaller build on proven network shapes.  Otherwise
+  take (H1a), whose presentations already exist.
+
+**5. Intrinsic, or an artefact of flat syntax? (user, 2026-12-01: semantically, environments at
+worlds are flat; a stacked context is a path through worlds, picking up their environments.)**
+* *Intrinsic.*  The semantics already has the user's picture.  An environment at a view is the
+  world's own values plus a stack of levels, each a home world with its values and the back maps
+  linking it to the level above (`Frame.Env`, `HomeData`).  That is a path with a flat
+  environment per world and links between neighbours.
+* The canonical model has to mirror it: one flat theory per world (its own names), and the links
+  as the edges' commitments (images, back-images; with (N), equalities `y.back ≡ z°`).  A
+  stacked formula at a path is then decided by the theories along the path and the links.  What
+  must be confronted, under any syntax, is the truth lemma for such formulas.
+* (H1) does not fit that picture.  It stores the parent's facts in the child's theory, i.e. a
+  theory per (world, creation parent), so an environment would carry its home.  It would also
+  still need composition at loop points, where the home is a different world.
+* (H2) and (H3) do fit it: flat theories, with layered truth computed along the path.  (H2) makes
+  the computation syntactic (a normal form whose pieces are single-layer formulas joined by
+  named links); (H3) would do it semantically inside the truth lemma.
+* *The layer redesign* changes the cost, not the need.  With layers explicit in the syntax,
+  formulas and substitutions decompose by layer by construction, so (H2)'s normal form is
+  likely shorter there.  The obligation itself, that per-world flat theories plus the links
+  decide layered formulas, is the same.
+* So (H1) is dropped, and the H2 paper check is the next step.
+
+**6. The (H2) paper check: the normal form at the binder cases (2026-12-01, user: "do the paper
+check").  Verdict: it closes, but only with (N) generalised from items to objects bound at the
+successor.**
+* *Shape of the normal form.*  At a flat world `w`, any formula's escaping `⇑`s (under `□`/`◇`)
+  are brought to two kinds of piece:
+  * rigid home parts `⇑θ(z̄°)`, mentioning home names only, which pull out to `w`
+    (`□(⇑ψ ∨ θ) ⊣⊢ ψ ∨ □θ`);
+  * **link atoms** `⇑(b ≡ z°)`, "`b`'s round-trip value is the home object `z`".
+  * The tool is (N): name the round-trip value by a home object `z` (∃ at `w`), replace it by `z°`
+    inside `⇑` (Leibniz, now built through `⇑`), then pull the rigid rest out.  For example,
+    `◇∃n.(P(n) ∧ ⇑Q(n.back)) ⊣⊢ ∃z.(Q(z) ∧ ◇∃n.(P(n) ∧ ⇑(n.back ≡ z°)))`, and dually for `□`.
+* *Items: closes with the present rules.*  For `b` the back entry of an item (`u.box.back`) or a
+  home name, `up_name` applies as built (`b : Term σ Γ.boxIn.up`).
+* *⚠ Objects bound at the successor: does not close with the present rules.*
+  * In `◇∃n.(P(n) ∧ ⇑Q(n.back))`, `n` is bound below the `◇`, so `n.back` is not a term of
+    `Γ.boxIn.up`, and `up_name` cannot name it.
+  * Moving `∃n` out to an item would need possible existence of necessary objects (varying
+    domains: invalid).
+  * The derivation stalls exactly where §12.68 3b's (RT) did ("not for a variable bound inside
+    the up view").
+  * The loop rules point the other way: (Loop) relates home objects to loop objects, while this
+    needs successor objects related to home objects.
+  * Probably underivable: in a tower reading where only items' round trips land in the home's
+    domain, `up_name` stays sound and the bound form fails.  This is a sketch, not checked.
+* *The generalisation, (N_b)*: `◇∃n̄.(φ(n̄) ∧ ⇑ψ(b(n̄))) ⊢ ∃z.◇∃n̄.(φ(n̄) ∧ ⇑(ψ ∧ b ≡ z°))`, for `b`
+  any term of `⇑`'s view of the successor's context with the block `n̄`.
+  * *Valid in every model*: back maps land in the home's domain (`HomeData.back`), for any
+    successor object.
+  * *It is what `GKN`-B's births need* (§12.68 3c): the reading binds `∃z.(…◇∃m.(…⇑(m.back h ≡
+    z)))` with `m` **bound at the child**, so the ND face of births is (N_b), not item-only (N).
+  * *Form*: `up_name` with its premise's successor context extended by a block of binders
+    (`posUp` over `∃n̄.(φ ∧ ⇑ψ)`).  (N◇) likewise, for bound witnesses.
+  * *Cost*: as `up_name` (rule, soundness, `Proof.subst` case), with the binder block on top:
+    roughly 600–1 200 lines.  `up_name` becomes its instance with an empty block.
+* *Using the normal form in the canonical model (sketch)*:
+  * A link atom is decided by the back commitment: `⇑(c.back ≡ z°)` holds at `(v from w)` iff
+    `t_c ≡ z ∈ T_w`.
+  * A child made for `◇∃n.(φ ∧ ⇑(n.back ≡ z°))` cannot state the link in its flat language.  So
+    the seed carries its flat consequences, `{◇¬θ(c) : ¬θ(z) ∈ T_w}`.  They follow from the link by
+    U2 (`⇑¬θ(z°)`), Leibniz under `⇑`, and B1's dual (`⇑¬θ(c.back) ⊢ ◇¬θ(c)`).  So at birth the
+    back commitment `c ↦ z` meets B's transfer.
+  * Nested `⇑⇑`: the normal form applies layer by layer.  Unchecked in detail; with D's loop
+    points.
+* *Against (H1)*: (H1) needs no new rule at tree points, since the child's theory holds
+  `⇑Q(c.back)`.  But it does not fit flat environments, and it still needs composition at loop
+  points.
+* *Decision for the user*: (H2) with (N_b), a generalisation of an existing rule that is valid
+  in every model and is the ND face of a structural `GKN` rule (as LEM is of a multi-succedent
+  sequent).  Recommended.
+
+**7. Would a stacked-context ND need (N_b)? (user, 2026-12-01; rules mirroring `GKN`'s
+structural rules are fine.)**  No: there it is derivable.
+* In a stacked ND (a path with a focus, one branch of `GKN`, §12.68 3d), `◇`-elimination at `w`
+  opens a layer `u` above `w`, with `P(n) ∧ ⇑Q(n.back)` for a fresh `n` at `u`.
+  `⇑`-elimination moves the focus down to `w` **keeping `u`**, so `n.back` is a term at `w` and
+  `Q(n.back)` holds there.
+* `∃`-intro at `w` with `z := n.back` gives `∃z.(Q(z) ∧ ◇∃n.(P(n) ∧ ⇑(n.back ≡ z°)))`.  The `◇`
+  part is reintroduced from `u` with `⇑(n.back ≡ n.back)`.
+* The `◇`-elimination then closes, since the conclusion no longer mentions `n`.  The "birth" is
+  just `∃`-intro at the parent over a term naming an upper layer's object.
+* The flat ND loses this because `⇑` pops the layer it came from: `u`'s names are gone at `w`.
+  (N), (N_b), and BF⇑/(RT) are the flat calculus's stand-ins for that reach.  So are (Inv) and
+  (Loop), very likely: `□`-elimination at `w` into the child the focus came from is `GKN`'s `□L`.
+* So (N_b) fits the user's rule: an ND rule mirroring a `GKN` structural rule.  If the layer
+  redesign adopts focused stacks, (N), (N_b) and probably the loop rules become derived; that is
+  recorded in `docs/v12-cleanup.md`.
+
+**8. Decided (user, 2026-12-01).**
+* (H2), with (N_b) built first.
+* For the clean-up the user leans towards adopting the focused stacked ND.  Meanwhile the flat ND
+  may gain any rule that is derived in the stacked ND or in `GKN`.
+
+**9. (N_b) built (2026-12-01, uncommitted; strict build pending at the time of writing).**
+* *Rule* (`QML_v12m_Proof`):
+  * `Proof.up_nameB`: from `◇∃n:B.Φ` (`WFF.posEx`) and a derivation of `χ` from
+    `◇∃n.(Φ ∧ ⇑(b ≡ z°))` (`WFF.upNamedB`, `z` a fresh home root), conclude `χ`;
+  * `b` is any term of `⇑`'s view of the successor's context with `n`;
+  * also `Ctx.ref_up_boxIn_insert_root`.
+  * A block of binders is one variable of product type.  `up_name` is the instance with
+    `Φ = ⇑ψ` and `n : 𝟙`; it can be retired once derived (clean-up list).
+* *Sound* (`QML_v12m_SemUpName`):
+  * ⭐`sat_up_nameB`: take the successor and its object, and let `z` be `b`'s value there;
+  * the up view's environment is unchanged by the root added at home
+    (`Env.upEnvOf_boxPushB_extend_agree`/`_witAgree`/`_upAgree`);
+  * plus the soundness case.
+* *Closed under substitution* (`QML_v12m_ProofSubst`):
+  * `Subst.upBoxB` (`(θ.box.under 0 0 B _).up` at `θ`'s level, `ok_`/`coh_upBoxB`),
+    `Subst.sim_box_under_rename`, ⭐`Subst.sim_up_boxB_rename`, `WFF.posEx_inj`,
+    ⭐`WFF.subst_upNamedB`;
+  * the `Φ` part is the weakened premise's equation (`WFF.subst_weaken_rename`), read off
+    through `posEx`'s constructors;
+  * then `Proof.subst`'s case.
+
+**10. OB's realisation layer: where 4 enters G's, and the decision (2026-12-01).**
+* (N_b) is complete: the strict build is clean (62 targets, 0 sorry, 0 choice).  It is
+  uncommitted.
+* *Where 4 enters G's realisation with witnesses.*  It is not peripheral.
+  * `gtup hF` (a root's tuple of items in the `□` view; under 4 it includes the kept items),
+    `gabs hF` (abstracting a root out of a formula) and `gextArrow hF` all carry it.
+  * So do the consistency lemmas over them: `GLocal.grealise_one`/`_consistent`,
+    `GRealWit.grealise_oneW`/`_consistentW`, `GRealStepW.grealise_consistentR`/`grealSetW`,
+    `GItems`' item maps, and `GEntries.itemOk_gextF`.
+* B's counterparts (`tup`, `abs`, `extArrow`, `realise_one`/`_consistent`; `BAbs`, `BLocal`) are
+  4-free, but over root lists without witnesses (`ctxOf`, arrows by root images).
+* *Options for OB's realisation step (one lemma, both edges):*
+  * (R1) Generalise G's layer over 4: `gtup`, `gabs`, `gextArrow` and the `grealise_*` lemmas
+    take the 4 flag as data, with no kept components when 4 is off.  One layer then serves G,
+    OG, OA and OB.  Principled, but it edits G's verified files, whose dependants are many.
+  * (R2) A parallel no-4 layer for OB: B's `tup`/`abs`/`extArrow` lifted to entry lists, with
+    G's witness handling (`eSW`, `realR`, `buildR`) reused.  This matches the parallel-network
+    decision and leaves G untouched, but it duplicates a layer, so it would need a clean-up
+    entry.
+  * (R3) Generalise B's layer instead (`tup`/`abs` over entry lists with witnesses), and derive
+    OB's step from it.  Strong B's files use B's layer, so it touches them too.
+* Recommended: (R2), as with the network: the layer redesign retires all of them, and it keeps
+  the verified G and B files fixed.  But (R1) is the principled choice if the redesign is far
+  off.  Left for the user.
+* *Decided (user, 2026-12-01): (R2)*, a parallel no-4 realisation layer for OB.
+
+### 12.82 Stage 4 step D, the paper pass: commitments under (H2) *(2026-12-01, paper; user: "let's do the paper pass first")*
+
+**1. What (H2) changes.**  World theories are flat; layered truth is computed along the path.
+After the normal form (§12.81 6), every escaping `⇑` is a rigid part (pulled out to the world)
+or a **link atom** `⇑(b ≡ z°)` relating an object of a successor to an object of the world, i.e.
+an edge's commitment.  Link atoms relate *adjacent* worlds only: a chain across two levels is
+named level by level by (N_b), so `⇑⇑(o.back.back ≡ z°°)` becomes `∃y` at the middle level with
+two adjacent links.
+* So the canonical construction's obligations are all **edge obligations**: an edge's commitments
+  (images and back-images) must satisfy the link constraints in its two worlds' theories.
+* Edges come in symmetric pairs (forward `w → x`, back `x → w`, both `□`-edges), so each argument
+  below holds with the roles swapped.
+* Loop points need **no theories of their own**: a loop point is a successor via a back edge,
+  and its formulas reduce, as every point's do, to the two worlds' flat theories and the edge's
+  links.  This replaces §12.74's per-point obligations.
+
+**2. Universal link constraints: closed with the present rules.**
+* A constraint of the form `□∀n.(L(n) → ¬⇑(n.back ≡ z°)) ∈ T_w` restricts the back-images of a
+  successor's existing objects: for `c` with `L(c) ∈ T_x`, `t_c ≢ z`.
+* The joint type (B1's type of `t_c`, plus these inequalities) is consistent with `T_w`.  Suppose
+  `T_w ⊢ ∀t.(⋀χᵢ(t) → ⋁ t ≡ zⱼ)`.
+  * `T_w` contains `◇∃n.(⋀□χᵢ(n) ∧ ⋀Lⱼ(n))`, by reflecting the edge's up-local transfer, since
+    `x` has such an object.
+  * The constraints turn this into `◇∃n.(⋀□χᵢ(n) ∧ ⋀¬⇑(n.back ≡ zⱼ°))`.
+  * B1 at the successor gives `⇑χᵢ(n.back)`, and U2 gives `⇑∀t.(⋀χᵢ(t) → ⋁ t ≡ zⱼ°)`.
+  * So `⋁⇑(n.back ≡ zⱼ°)`, by self-duality: a contradiction.  No new rule.
+
+**3. Existential link constraints through a forward edge: closed.**
+* A constraint `□∃m.(Q(m) ∧ ⇑(m.back ≡ z°)) ∈ T_w` asks every successor for an object whose
+  back value is `z`.
+* At a child `k`, the seed takes a fresh `c` with `Q(c)` and the link's flat consequences
+  `{◇¬θ(c) : ¬θ(z) ∈ T_w}`, by U2, Leibniz under `⇑`, and B1's dual (§12.81 6).  The back
+  commitment `c ↦ z` then meets B's transfer.  No new rule.
+
+**4. ⚠ Existential link constraints through a back edge: the crux.**
+* The successor in question is `w` itself, as the parent of `x` (the loop point).  At `x`:
+  `□∃m.(Q(m) ∧ ⇑(m.back ≡ y°))`, with `Θ(y) ∈ T_x`.
+* The edge then needs a **new object `o` of `w`** with `Q(o)` whose forward image is `y`: at `w`,
+  `o.box ↦ y`.
+* Its consistency at `w` is the principle
+  `(Loop_b)  ◇∃y.(Θ(y) ∧ □∃m.(Q(m) ∧ ⇑(m.back ≡ y°)))  ⊢  ∃o.(Q(o) ∧ ◇∃y.(Θ(y) ∧ o.box ≡ y))`.
+  * In words: if a successor `x` has every successor offering an object whose round trip is
+    `y`, then the home, being one of `x`'s successors, has one, and its image at `x` is `y`.
+  * It is a plain local sequent at `w` (`o : □B`; no stacked context).
+* *Valid* in every B model: take `x`'s successor `w` along the converse arrow; `m`'s value along
+  the arrow in is its back value, `y`.
+* *Not reachable with B1*: B1 transfers only up-local `□χ`, and here
+  `χ = ∃m.(Q(m) ∧ ⇑(m.back ≡ y°))` escapes `x`'s view.
+* *Not obviously from the loop rules*:
+  * `loop` and `loopP` conclude facts about `x` (`⇑φ°`) from reasoning at the loop successor, and
+    carry home objects to loop copies;
+  * this needs the converse, a loop object as an object of the home, with its link to `x`.
+  * The same identification §12.74 4 found missing, in the other direction.
+* *Structural in `GKN`-B*: `□L` along the converse edge applies `x`'s `□∃m.(…)` at the parent node
+  itself, and `⇑` from there to `x` reads `m.back` as `m.box` at `x`.  In a focused stacked ND
+  it is `□`-elimination into the layer below.  So by the user's rule (§12.81 8) it is a fair
+  stand-in rule for the flat ND.
+* *Expected underivable* by the same reach argument as (N_b): the flat ND cannot apply `x`'s `□`
+  to the home.  Not checked by a countermodel.
+
+**5. Witnesses (O5).**  The same pattern with possible objects: links `⇑(q ≡ u°)` on back
+witnesses ((N◇)), universal ones as in 2, existential ones through forward edges as in 3, and
+through back edges a `◇`-object form of (Loop_b).  Checked at the level of this sketch only.
+
+**6. Verdict and decisions.**
+* The depth question (O4) reduces to adjacent links.  Universal links and forward existentials
+  close with the present rules.
+* **Existentials through back edges need (Loop_b)** (and its witness form): valid, local, and a
+  `GKN`-B structural rule's ND face.
+* Decisions for the user:
+  * (D1) Add (Loop_b) (and the `◇`-object form) as a stand-in rule.
+  * (D2) First check whether (Loop_b) subsumes `loop`/`loopP` (Inv)/(Loop).  It looks stronger and
+    more local; if it does, the canonical model needs only (N), (N_b), (Loop_b) and the B rules,
+    and the loop rules can be retired at the clean-up.
+* Recommended: (D1) with the (D2) check alongside.
