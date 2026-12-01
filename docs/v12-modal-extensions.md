@@ -26483,3 +26483,18 @@ lines.
 * Clean-up: OA's arrow-name reading could move to the same route, retiring `ReadNamesD`'s arrow
   kind.  `ReadsNames` (identity witnesses, T) stays: a substitution must send `x.at` to the
   image's identity content (`Subst.Coh.openedT`), the reason `ReadNames` was built.
+
+**4. E2-0 built (2026-12-01, `QML_v12m_OBName`, about 200 lines, no new rule).**
+* ⭐`WFF.size_subst_le`: substitution never enlarges, with `⇑` on and optional values allowed.
+  `⇑` goes to `⇑` or `⊥` (`subst_up_of`/`_none`/`_TF`), and the three `◇⁰` readings
+  (`subst_optx_wit`/`_val`/`_absent`) are each no larger.
+* `WFF.atValT`, `WFF.witIsT` and ⭐`Proof.witValIffT`: `witValIff` at a declared term `t`, the
+  same `substEqH` proof.  `Proof.substEqH` has a real `⇑` case (4-0, §12.79), and nothing on
+  the path assumes `⇑` off.
+* `WFF.readValT` (`χ[y.dia := t]`), ⭐`WFF.atValT_optx` (`(◇⁰_y χ)[t/y]` is it),
+  ⭐`WFF.size_readValT_lt`, and `Proof.opt_readValT`/`readValT_opt`: the two directions of the
+  `◇⁰` truth case, given the name sentence `WFF.witIsT`.  That is literally `TCanon.nameSentD`,
+  which `BWorld.ArrName` supplies (its fields don't depend on `⇑`).
+* Deferred to E2: the term-level reading (`Term.subst` by `(setWit y (.val t)).optVal y`) and its
+  lemmas, stated where `OBDom`/`OBTerm` need them.
+* `OBName` joins `qbuild.py`'s `TOP`.  Next: E1, `OBData` and the limit.
