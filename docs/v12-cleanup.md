@@ -24,7 +24,9 @@ with `⇑`/B, §12.61-12.62), K5/KD5 and the single-lift flags (`docs/claude-mem
   shared with strong B (about 1 850 `ctxOf` sites).  Both feed `BData`.  Unify them at the layer
   redesign (which retires both), or by making `NetSt` generic over the node language.
   OB's realisation layer is parallel too (§12.81 10, (R2)): B's `tup`/`abs`/`extArrow` on entry
-  lists with G's witness handling, beside G's 4-specific `gtup`/`gabs`/`gextArrow`.
+  lists with G's witness handling, beside G's 4-specific `gtup`/`gabs`/`gextArrow`.  The realisation layer (§12.84) is duplicated too: `OBAbs`, `OBRealise`, `OBRealStep` restate
+  G's `GAbs`/`GAbsWit`/`GRealWit`/`GRealStepW` without kept items, over B's `bc` types and
+  `ctxOfD` sources (R2, user 2026-12-01).  One layer over a 4 flag (R1) would serve both.
 
 * **One map between contexts and lists** (§12.57, "the context design"; user 2026-11-19):
   - contexts stay functions, with one fixed map to entry lists used wherever a list is needed;

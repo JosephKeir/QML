@@ -26030,3 +26030,87 @@ conclusion re-picks `(a, r)`.
   the `Proof.subst` case (`QML_v12m_ProofSubst`).
 * Open: the `◇`-object (witness) form (5).  Build it when the canonical model's witness
   obligations reach it, or alongside, as for (N◇).
+
+### 12.84 R2, OB's no-4 realisation layer: the inventory *(2026-12-01, against the code; user: "go on to R2 now")*
+
+**1. Where 4 really enters G's layer.**
+* *4-free, reused as is*:
+  * the witness split and its reading-away: `WFF.split`, `Proof.split`, `rWits`, `rWits_ok`,
+    `Proof.realWits`, `Subst.buildR`, `realOK`;
+  * the generic item substitution with absent new witnesses (`itemSW`, `absR`, their `Ok`/`Coh`
+    proofs up to the item typing), `eSW`/`eSWA`, `WitOkE`, `realR`, `gextW`;
+  * the witness blocks (`Entry.witsO`, `witsOf`).
+* *4 enters through the item map only.*  G's abstraction sends the new root's items to
+  `gPath` positions in `A.gc` (contents and kept object): `itemOk_gabsF` (via `ref_gItem hF`),
+  `at_gPath_gtupB hF`, `gtup hF`, `itemOk_gextF hF`.
+  * B's counterparts are 4-free: `itemAt (.bnd 0) u` in `A.bc`, `tupB`, `at_single_item`,
+    `subst_arrow_abs`.  But they are stated over `ctxOf` lists, without witnesses.
+* *⚠ Correction to §12.80*: `GEntry` is not fully 4-free.  `Entry.gc`, `childE` and `realE` give a
+  parent's root its image at `A.gc`, 4's type.  OB's images are at `A.bc`, so OB needs its own
+  `Entry.bc`, `childEB` and `realEB`.  Their positional lemmas are the same proofs.
+
+**2. ⚠ The edges' transfer is up-local** (§12.81 2, now in code).
+* `GTransferW` transfers every `ψ` with `□ψ ∈ M`.  Under `⇑`, U2 puts `□⇑θ°` into every theory,
+  and its translation into a flat node language is `⊥`.
+* So OB's edge transfer is `OBTransferW`, `GTransferW` restricted to `ψ.upReach = 0`, and
+  `OBNetSt`'s edges use it in place of `FwdData` (§12.80's skeleton is revised).
+* The realisation step must then stay in up-local formulas.  The abstraction and the split
+  preserve `upReach` (`WFF.upReach_subst`, plus a split lemma), and conjunctions of up-local
+  formulas are up-local.
+
+**3. Files.**
+* `OBAbs`: a new root's abstraction over a flat context, with witnesses:
+  * `obAbsF` (B's `itemAt (.bnd 0) u`), its typing;
+  * `obabsW` (G's `itemSW` with it);
+  * `instantiate_tup_obabsW_split` (B's `at_single_item` over flat contexts, G's split argument);
+  * `upReach_obabsW`.
+* `OBRealise`:
+  * the entry map extended by the new root (`obextF`) and its typing;
+  * `subst_obext_obabsW` (G's `subst_gext_gabsW` with B's `subst_arrow_abs`);
+  * `OBTransferW`, `obextArrowW`;
+  * ⭐`obrealise_consistentW` (G's `grealise_consistentW` without keeps, up-local).
+* `OBEntry`: `Entry.bc`, `childEB`, `realEB` and the positional lemmas the step needs.
+* `OBRealStep`: the step at the child's list (G's `GRealStepW` without keeps):
+  * `ctxOfE_realEB`, the cast of the translation;
+  * ⭐`obrealise_consistentR`.
+* Then `OBNet`'s edges on `OBTransferW` (`OBFwdData`), which ends R2.
+* After R2: the child's birth with a witness block, including `closed_back` (G's `GChildWit`
+  plus B's `BChild`), then the operations.
+* Estimate: 1.5k–2.5k lines, all on precedents.
+
+**4. ⚠ An OB edge's source is the committed declarations, not the committed context (found
+building).**
+* G commits a witness entry by moving a formula of `(Γ.addWit n X).boxIn` down to `Γ.boxIn`
+  (`Ctx.Le.kView_addWit`, `GTransferW.addWit`).  That needs `⇑` off: under `⇑` `Ctx.Le` compares
+  homes, and the view's home `Γ.addWit n X` has a witness root that `Γ` lacks.
+* No view sees a context's own witness roots (`boxIn.wit` is `boxWit`, read from declarations).
+  So an OB edge's transfer is stated over `ctxOfD cl`: the committed entries' declared roots at
+  their positions, witness entries skipped (`QML_v12m_OBDecl`).
+  * Committing a witness entry changes nothing (`ctxOfD (.wit X :: cl) = ctxOfD cl` by `rfl`,
+    `OBFwdData.wit`), and committing a declaration is an insert (also `rfl`).
+  * `ctxOfD cl ≤ ctxOfE l` for a suffix (`ctxOfD_le_of_suffix`): both are flat, so homes agree.
+* The realisation lemmas are generic in a flat presented source, so they are unchanged.  The step
+  at the child's list restates G's two block lemmas for this source (`witOkE_obextW`,
+  `sim_buildR_eSWD`).
+
+**5. R2 built (2026-12-01, uncommitted).**
+* `QML_v12m_OBAbs`:
+  * `obAbsF`, `itemOk_obAbsF`, `obabsW` (with `ok_`/`coh_obItemSW`), `upReach_obabsW`;
+  * `at_single_tupC`, `at_single_itemC`;
+  * `instantiate_tup_obabsW`, ⭐`instantiate_tup_obabsW_split`.
+* `QML_v12m_OBRealise`:
+  * ⭐`WFF.upReach_split`, `obextF`, `itemOk_obextF`, `boxIn_old`;
+  * ⭐`subst_obext_obabsW`, ⭐`OBTransferW`, `obextArrowW`;
+  * `obrealise_oneW`, ⭐`obrealise_consistentW`.
+* `QML_v12m_OBDecl`: `ctxOfD`, `ctxOfD_fresh`, the `Flat`/`Presented` instances,
+  `ctxOfD_le_ctxOfE`, `ctxOfD_le_of_suffix`.
+* `QML_v12m_OBRealStep`: `realEB`, `ctxOfE_realEB`, `entOk_obextR`, `witOkE_obextW`,
+  `sim_buildR_eSWD`, `obextArrowW_cast`, `obextR`, `obrealSetW`, ⭐`obrealise_consistentR`.
+* `QML_v12m_OBNet` (revised): `OBTransferW.mono_tgt`/`mono_src`, ⭐`OBFwdData` (with
+  `grow_tgt`, `grow_src`, ⭐`wit`), and `OBNetSt` on it.
+  * The `kind` field is gone: every OB edge is a `□`-edge.
+  * `OBNet` joins `qbuild.py`'s `TOP`.
+* About 900 lines.  No new rule, and G's and B's files are untouched.
+* Next: the child's birth with a witness block, including `closed_back` (G's `GChildWit` with
+  B's `BChild`, at `A.bc` via `childEB`); then the operations (`newChild`, `realF`, `realB`,
+  Henkin).
