@@ -26498,3 +26498,36 @@ lines.
 * Deferred to E2: the term-level reading (`Term.subst` by `(setWit y (.val t)).optVal y`) and its
   lemmas, stated where `OBDom`/`OBTerm` need them.
 * `OBName` joins `qbuild.py`'s `TOP`.  Next: E1, `OBData` and the limit.
+
+### 12.91 E1 built: `OBData` and OB's limit *(2026-12-01; user: "commit and start E1")*
+
+**1. The descent (`QML_v12m_OBDescend`).**
+* `ctxOfD l` and `ctxOfE l` declare the same addresses (`ctxOfD_apply`: `addWit` at a fresh root
+  declares nothing), so their `□` views have the same items and witnesses
+  (`ctxOfD_boxIn_apply`, `ctxOfD_boxIn_wit`) and differ only in their homes.
+* ⭐`descD`: an up-local formula of the full view, moved down along the homeless identity
+  (`pullRen`, `renFitsDE`).  ⭐`mono_descD`: weakening back gives it again (`mono_subst`,
+  `subst_congrK 0`, `subst_id`), §12.85's argument as §12.88 4 planned.
+* `EntOk.ofD`, `WitOkE.ofD`, and ⭐`OBTransferW.full`: an OB edge transfers the up-local
+  necessities of any committed suffix's full `□` view.
+
+**2. `OBData` (`QML_v12m_OBData`).**  §12.88 2 (P): `W`, `actual`, `w : W → BWorld σ`, symmetric
+`R`, `stg`/`stg_mono`, item and witness maps `f`/`fw` with `entOk`/`witOk` on the full `□` view,
+up-local `tr` and `ex`.  It has no labels and no strong-B, T, 4 or 5 fields.
+
+**3. The limit (`QML_v12m_OBLimit`).**
+* As `BLimit` with `GLimit`'s maps.  Worlds are the born nodes (`OBW`), with stages the rounds from
+  birth (`obw`), the Henkin properties from `obnet_henk_ex`/`_negAll`.  Arrows are the tree's edges
+  both ways (`OBR`).
+* The committed maps `obfmapL`/`obfwitL`/`obbmapL`/`obbwitL` and the stage `oblstg` (from
+  `obnet_fwd_total`/`_back_total`).
+* ⭐`obarrow_at`: a forward and a back edge are both `OBFwdData` from source to target, so one
+  lemma serves every arrow; `obentOk`, `obwitOk`, ⭐`obtr` (through `OBTransferW.full`), ⭐`obex`
+  (from `obnet_child_box`, with `sim_eSW_mono_congr`).
+* ⭐`obdata hU h₀ : OBData σ`.  `OBLimit` replaces `OBFair` in `qbuild.py`'s `TOP`.
+* About 690 lines in the three files, no new rule.
+
+**4. Next: E2, the model on `OBData`** (§12.89 1, after OA's `OADom`/`OAFunc`/`OATerm`/`OAModel`):
+raw objects along single arrows, possible objects by witness-root presence, the content read by
+substitution (`WFF.readValT`'s term version), the symmetric relational frame.  The root world's
+stage 0 being `M₀` is stated with E4.
