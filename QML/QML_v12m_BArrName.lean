@@ -143,17 +143,18 @@ theorem ArrName.declName {w : BWorld σ} {x : VarSymb} (d : ArrName hO w x) {j :
 /-- ⭐**A body of `x`'s arrow view read at the name**, at a stage past the name: its content
     `x.dia` to the name. -/
 noncomputable def ArrName.readAt {w : BWorld σ} {x : VarSymb} (d : ArrName hO w x) {j : ℕ}
-    (hj : d.i₀ ≤ j) {A : VarType} {a : Ann A} (t : Term σ ((w.ctx j).optIn x) A a) :
+    (hj : d.i₀ ≤ j) {A : VarType} {a : Ann A} (t : Term σ ((w.ctx j).optIn x) A a)
+    (hU : ModalSys.upOn = false := by up_false) :
     Σ b : Ann A, Term σ (w.ctx j) A b :=
   ⟨_, Term.readNamesD (TCanon.readsNameInD (Ctx.Flat.noTopDia (BWorld.flat _ _)) (d.decl hj)
-      (d.declName hj)) t⟩
+      (d.declName hj) hU) t⟩
 
 /-- `ArrName.readAt` commutes with raising the stage. -/
 theorem ArrName.readAt_mono {w : BWorld σ} {x : VarSymb} (d : ArrName hO w x) {j k : ℕ}
     (hj : d.i₀ ≤ j) (hk : d.i₀ ≤ k) (hjk : j ≤ k) {A : VarType} {a : Ann A}
-    (t : Term σ ((w.ctx j).optIn x) A a) :
-    Term.mono (w.le hjk) (d.readAt hj t).2 =
-      (d.readAt hk (Term.mono ((w.le hjk).optIn x) t)).2 :=
+    (t : Term σ ((w.ctx j).optIn x) A a) (hU : ModalSys.upOn = false := by up_false) :
+    Term.mono (w.le hjk) (d.readAt hj t hU).2 =
+      (d.readAt hk (Term.mono ((w.le hjk).optIn x) t) hU).2 :=
   (Term.readNamesD_mono _ _ ((w.le hjk).optIn x) (w.le hjk) t).symm
 
 end BWorld

@@ -845,7 +845,8 @@ def WFF.pairUpS (S : RShape) (B : VarType) {T : VarType} {g : Ann T}
 omit [ModalSys.NoFour] in
 /-- ⭐Splitting the companion step undoes `pairUpS` up to `G`: the split body is the body with `G`
     in its slot — `ret_map`'s premise. -/
-theorem WFF.bodySplit_mono_pairUpS {V' : Ctx} [V'.NoSlots] (h : V.Le V') (S : RShape)
+theorem WFF.bodySplit_mono_pairUpS [ModalSys.UpOff]
+    {V' : Ctx} [V'.NoSlots] (h : V.Le V') (S : RShape)
     (B : VarType) {T : VarType} {g : Ann T}
     (G : Term σ (Ctx.empty.insert (.bnd 0) (S.ext B).ty) T g) (Φ : WFF σ (V.insert (.bnd 0) T) 1) :
     WFF.bodySplit (S.extL V' B).2 (S.extR V' B).2

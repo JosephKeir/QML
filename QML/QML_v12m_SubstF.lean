@@ -652,6 +652,23 @@ theorem WFF.subst_up_TF {σ : Signature} {ι : VarSymb → VarSymb} {Γ Δ : Ctx
     WFF.subst ι θ hθ hc hΓ hΔ (.up hU hh φ) = .bot := by
   simp only [WFF.subst, dif_neg hTF]
 
+/-- ⭐`WFF.subst` sends `⇑` to `⇑` or to junk `⊥`, never to another former. -/
+theorem WFF.subst_up_shape {σ : Signature} {ι : VarSymb → VarSymb} {Γ Δ : Ctx} {d d' : ℕ}
+    (θ : Subst σ Δ) (hθ : Subst.Ok Γ θ) (hc : Subst.Coh ι Γ θ) (hΓ : Γ.SlotsFrom d)
+    (hΔ : Δ.SlotsFrom d')
+    (hU : ModalSys.upOn = true) (hh : Γ.home.isSome = true) (φ : WFF σ Γ.up d) :
+    (∃ hh' ψ, WFF.subst ι θ hθ hc hΓ hΔ (.up hU hh φ) = .up hU hh' ψ) ∨
+      WFF.subst ι θ hθ hc hΓ hΔ (.up hU hh φ) = .bot := by
+  cases hT : ModalSys.T
+  · cases hF : ModalSys.Four
+    · cases hl : (θ.home hU).topD with
+      | none => exact .inr (WFF.subst_up_none θ hθ hc hΓ hΔ hU hh φ hl)
+      | some l => exact .inl ⟨_, _, WFF.subst_up_of θ hθ hc hΓ hΔ hU hh φ hT hF hl⟩
+    · exact .inr (WFF.subst_up_TF θ hθ hc hΓ hΔ hU hh φ
+        fun h => Bool.noConfusion (hF.symm.trans h.2))
+  · exact .inr (WFF.subst_up_TF θ hθ hc hΓ hΔ hU hh φ
+      fun h => Bool.noConfusion (hT.symm.trans h.1))
+
 namespace Subst
 
 variable {σ : Signature} {Δ : Ctx}

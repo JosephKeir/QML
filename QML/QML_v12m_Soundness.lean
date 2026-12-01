@@ -60,6 +60,7 @@ theorem sat_diaOpt {M : Model.{u, v} σ} (hO : ModalSys.Opt = true) {Γ : Ctx} {
           (WFF.mono (Ctx.le_diaIn_optInT hk Γ u) φ) ↔ M.sat (env.diaPush u hr ⟨a, hm⟩) φ :=
       fun a hm hd => sat_mono ((Env.agree_optPushT_diaPush env hk hr ⟨a, hm⟩ hb hd
         (hW a)).flip _) φ (fun _ _ _ hy => absurd (Ctx.boxIn_wit.mp hy).2.1 (by rw [hk]; decide))
+        fun _ => (Frame.Stack.restrict_self _ _ _).symm
     rw [WFF.diaOpt_ident hO hk u hu φ]
     constructor
     · intro h
@@ -87,11 +88,12 @@ theorem sat_diaOpt {M : Model.{u, v} σ} (hO : ModalSys.Opt = true) {Γ : Ctx} {
       obtain ⟨X, hX, hd, hφ⟩ := hw
       have hr := (Ctx.boxIn_wit.mp hX).2.2
       exact ⟨X, hr, ⟨w', hd⟩, c, (sat_mono (Env.diaPush_agree_optPush env hO hr ⟨w', hd⟩
-        (c := c) (c' := c) hk') φ fun _ _ _ _ => rfl).mp hφ⟩
+        (c := c) (c' := c) hk') φ (fun _ _ _ _ => rfl)
+        fun _ => (Frame.Stack.restrict_self _ _ _).symm).mp hφ⟩
     · rintro ⟨X, hr, w', c, hφ⟩ hb
       exact hb w'.1 c ⟨X, Ctx.boxIn_wit.mpr ⟨hO, hk', hr⟩, w'.2,
         (sat_mono (Env.diaPush_agree_optPush env hO hr w' (c := c) (c' := c) hk') φ
-          fun _ _ _ _ => rfl).mpr hφ⟩
+          (fun _ _ _ _ => rfl) fun _ => (Frame.Stack.restrict_self _ _ _).symm).mpr hφ⟩
 
 /-- Pair elimination's formulas hold in one environment exactly when their premises hold in
     another (the components read by projection). -/
@@ -99,7 +101,9 @@ theorem sat_bindPair {M : Model.{u, v} σ} {Γ : Ctx} {d : ℕ} {w : M.frame.W} 
     (u₁ u₂ z : ℕ) (hu : u₁ ≠ u₂) (hz₁ : z ≠ u₁) (hu₁ : Γ.RootFresh (.free u₁))
     (hu₂ : Γ.RootFresh (.free u₂)) (hzf : Γ.RootFresh (.free z)) (hs : Γ.SlotsFrom d)
     (A B : VarType) (envZ : M.Env (Γ.insert (.free z) (.VTypeProd A B)) w)
-    (hop : envZ.OpenedT) :
+    (hop : envZ.OpenedT)
+    (hot : ∀ hU : ModalSys.upOn = true, Model.StackOT (envZ.up hU) := by up_triv)
+    (hnpH : ModalSys.upOn = true → Γ.HomesNPL := by up_triv) :
     ∃ E : M.Env ((Γ.insert (.free u₁) A).insert (.free u₂) B) w, E.OpenedT ∧
       (∀ hU : ModalSys.upOn = true, Model.StackOT (envZ.up hU) → Model.StackOT (E.up hU)) ∧
       (∀ hU : ModalSys.upOn = true, envZ.Linked hU → E.Linked hU) ∧
@@ -125,12 +129,18 @@ theorem sat_bindPair {M : Model.{u, v} σ} {Γ : Ctx} {d : ℕ} {w : M.frame.W} 
           (Env.linked_restrict _ rfl rfl envZ h)))), fun φ => ?_⟩
   exact (sat_renameRoot envZ (hnp.insert _ _) (.free u₁) (hu₁.insert_ne hne_z₁ _) (Ctx.Le.refl _)
       (.step (.root (.free z)) .fst) (Ctx.ref_insert_fst _ _ A B)
-      ((hs.insertFree z _).insertFree u₁ A) (hs.insertFree z _) _ fun _ _ => hop).trans
-    ((sat_mono (env := E₁') (Env.agree_restrict _ E₁) _ fun _ _ _ _ => rfl).trans
+      ((hs.insertFree z _).insertFree u₁ A) (hs.insertFree z _) _ (fun _ _ => hop)
+      (fun hU => stackGen_of_stackOT _ (hot hU)) hnpH
+      fun hU => ⟨hnp.insert _ _, hnpH hU⟩).trans
+    ((sat_mono (env := E₁') (Env.agree_restrict _ E₁) _ (fun _ _ _ _ => rfl)
+      (Env.upAgree_restrict _ E₁)).trans
       (sat_renameRoot E₁' (hnp.insert _ A) (.free u₂) (hu₂.insert_ne hne₁₂ A)
         (Ctx.le_insert (hzf.insert_ne hne_z₁.symm A).rf _) (.step (.root (.free z)) .snd)
         (Ctx.ref_insert_snd _ _ A B) ((hs.insertFree u₁ A).insertFree u₂ B)
-        ((hs.insertFree u₁ A).insertFree z _) φ fun _ _ => hop₁))
+        ((hs.insertFree u₁ A).insertFree z _) φ (fun _ _ => hop₁)
+        (fun hU => stackGen_of_stackOT _ (Model.stackOT_restrict _ _
+          (Model.stackOT_restrict _ _ (hot hU))))
+        hnpH fun hU => ⟨(hnp.insert _ _).insert _ _, hnpH hU⟩))
 
 /-- ⭐**Strong T's hypothesis holds of a possible object realised here by `t`**, in both forms: the
     `Here` atom with `Opt` off; with `Opt` on the identity view `◇⁰ᵀ_c (c.at ≡ t)`, where `Ind`
@@ -191,8 +201,10 @@ theorem sat_closed {M : Model.{u, v} σ} {Γ Γ' : Ctx} {w : M.frame.W} (env : M
     (env' : M.Env Γ' w) {d : ℕ} (ψ : WFF σ Ctx.empty d) :
     M.sat env (ψ.closed Γ) ↔ M.sat env' (ψ.closed Γ') :=
   have e₀ : M.Env Ctx.empty w := Env.empty w
-  (sat_mono (env := e₀) (fun _ _ h => nomatch h) ψ (fun _ _ _ h => (nomatch h))).trans
-    (sat_mono (env := e₀) (fun _ _ h => nomatch h) ψ (fun _ _ _ h => (nomatch h))).symm
+  (sat_mono (env := e₀) (fun _ _ h => nomatch h) ψ (fun _ _ _ h => (nomatch h))
+    fun _ => rfl).trans
+    (sat_mono (env := e₀) (fun _ _ h => nomatch h) ψ (fun _ _ _ h => (nomatch h))
+      fun _ => rfl).symm
 
 /-- ⭐**`here_keep` is valid** (T + 4): at a member `b` of `x`'s extent along `a`, `x` kept
     there has the identity in its extent, since `a ; refl = a` (`trans_refl`), and its content
@@ -398,24 +410,28 @@ theorem soundness_up {Γ : Ctx} {Δ : List (WFF σ Γ 0)} {φ : WFF σ Γ 0} (p 
       exact Classical.em (M.sat env φ)
   | @all_intro Γ _ Δ u T hu φ p ih =>
       intro M hM w env hfin hnp hop hup hΔ o
-      exact (sat_bindFree env hnp u hu Ctx.NoSlots.slots T o φ fun _ _ => hop).mpr
+      exact (sat_bindFree env hnp u hu Ctx.NoSlots.slots T o φ (fun _ _ => hop)
+          (fun hU => stackGen_of_stackOT _ (hup hU).2.1) fun hU => (hup hU).1).mpr
         (ih M hM (env.extend (.free u) o) (fun h => (hfin h).insert hu T) (hnp.insert _ T)
           (hop.extend hu.rf o) (Env.hup_extend hup _ _) (fun ψ hψ => by
           obtain ⟨χ, hχ, rfl⟩ := List.mem_map.mp hψ
           exact (sat_weaken env hu.rf o χ).mpr (hΔ χ hχ)))
   | @all_elim Γ _ Δ T φ a t p ih =>
       intro M hM w env hfin hnp hop hup hΔ
-      exact (sat_instantiate env hnp Ctx.NoSlots.slots t φ fun _ _ => hop).mpr
+      exact (sat_instantiate env hnp Ctx.NoSlots.slots t φ (fun _ _ => hop)
+          (fun hU => stackGen_of_stackOT _ (hup hU).2.1) fun hU => (hup hU).1).mpr
         (ih M hM env hfin hnp hop hup hΔ (interp env t))
   | @ex_intro Γ _ Δ T φ a t p ih =>
       intro M hM w env hfin hnp hop hup hΔ
       exact ⟨interp env t,
-        (sat_instantiate env hnp Ctx.NoSlots.slots t φ fun _ _ => hop).mp
+        (sat_instantiate env hnp Ctx.NoSlots.slots t φ (fun _ _ => hop)
+          (fun hU => stackGen_of_stackOT _ (hup hU).2.1) fun hU => (hup hU).1).mp
           (ih M hM env hfin hnp hop hup hΔ)⟩
   | @ex_elim Γ _ Δ u T hu φ ψ p q ihp ihq =>
       intro M hM w env hfin hnp hop hup hΔ
       obtain ⟨o, ho⟩ := ihp M hM env hfin hnp hop hup hΔ
-      have h₁ := (sat_bindFree env hnp u hu Ctx.NoSlots.slots T o φ fun _ _ => hop).mp ho
+      have h₁ := (sat_bindFree env hnp u hu Ctx.NoSlots.slots T o φ (fun _ _ => hop)
+          (fun hU => stackGen_of_stackOT _ (hup hU).2.1) fun hU => (hup hU).1).mp ho
       exact (sat_weaken env hu.rf o ψ).mp
         (ihq M hM (env.extend (.free u) o) (fun h => (hfin h).insert hu T) (hnp.insert _ T)
           (hop.extend hu.rf o) (Env.hup_extend hup _ _) (hyps_cons h₁ (fun χ hχ => by
@@ -427,15 +443,18 @@ theorem soundness_up {Γ : Ctx} {Δ : List (WFF σ Γ 0)} {φ : WFF σ Γ 0} (p 
   | @eq_elim Γ _ Δ φ t s p q ihp ihq =>
       intro M hM w env hfin hnp hop hup hΔ
       have he : interp env t = interp env s := ihp M hM env hfin hnp hop hup hΔ
-      refine (sat_instantiate env hnp Ctx.NoSlots.slots s φ fun _ _ => hop).mpr ?_
+      refine (sat_instantiate env hnp Ctx.NoSlots.slots s φ (fun _ _ => hop)
+          (fun hU => stackGen_of_stackOT _ (hup hU).2.1) fun hU => (hup hU).1).mpr ?_
       rw [← he]
-      exact (sat_instantiate env hnp Ctx.NoSlots.slots t φ fun _ _ => hop).mp
+      exact (sat_instantiate env hnp Ctx.NoSlots.slots t φ (fun _ _ => hop)
+          (fun hU => stackGen_of_stackOT _ (hup hU).2.1) fun hU => (hup hU).1).mp
         (ihq M hM env hfin hnp hop hup hΔ)
   | @pair_elim Γ _ A B u₁ u₂ z hu hz₁ hu₁ hu₂ hzf Δ φ p ih =>
       intro M hM w env hfin hnp hop hup hΔ
       have hnpΓ := hnp.of_insert hzf.rf
       obtain ⟨E, hEo, hEs, hEl, hE⟩ :=
         sat_bindPair hnpΓ u₁ u₂ z hu hz₁ hu₁ hu₂ hzf Ctx.NoSlots.slots A B env hop
+          (fun hU => (hup hU).2.1) (fun hU => (hup hU).1)
       have hfinΓ := fun h => (hfin h).mono (Ctx.le_insert hzf.rf _)
       exact (hE φ).mpr (ih M hM E (fun h => ((hfinΓ h).insert hu₁ A).insert
         (hu₂.insert_ne (fun h => hu (Root.free.inj h)) A) B) ((hnpΓ.insert _ A).insert _ B) hEo

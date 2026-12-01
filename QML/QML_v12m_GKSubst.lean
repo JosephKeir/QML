@@ -105,7 +105,9 @@ theorem subst_optDia (hO : ModalSys.Opt = true) (hk : ModalSys.keepOpt = false)
         (hy'.elim fun _ hX => Subst.NoOptVal.isWit hθ hO' hX)]
       rfl
     · rfl
-  case up hU _ _ => up_off hU
+  case up hU hh φ =>
+    rcases WFF.subst_up_shape θ hθ hc hΓ Ctx.NoSlots.slots hU hh φ with ⟨_, _, e⟩ | e <;>
+      rw [e] <;> rfl
   all_goals rfl
 
 theorem subst_kp4 (L : List (WFF σ Γ 0)) :

@@ -1151,7 +1151,7 @@ theorem SubSetup.lf_mk (hs : SubSetup Γ₀ S S' ι E N) (ρ : Lab) (φ : WFF σ
 
 /-- ⭐**Substitution commutes with weakening as the tree grows**, for a side on the agreeing
     nodes. -/
-theorem SubSetup.lf_mono {S₁ S₁' S₂ S₂' : Tree} {ι₁ ι₂ : VarSymb → VarSymb}
+theorem SubSetup.lf_mono [ModalSys.UpOff] {S₁ S₁' S₂ S₂' : Tree} {ι₁ ι₂ : VarSymb → VarSymb}
     {E₁ : (ρ : Lab) → Root → SubE σ (S₁'.ctxAt Γ₀ ρ)}
     {E₂ : (ρ : Lab) → Root → SubE σ (S₂'.ctxAt Γ₀ ρ)} {N₁ N₂ : List Lab}
     (hs₁ : SubSetup Γ₀ S₁ S₁' ι₁ E₁ N₁) (hs₂ : SubSetup Γ₀ S₂ S₂' ι₂ E₂ N₂)
@@ -1537,7 +1537,7 @@ theorem SubSetup.sim_addOpen {D : Tree} (hs : SubSetup Γ₀ D S' ι E N) (hO : 
 /-- ⭐**Tree substitution**, height-preserving: a derivation over the source tree goes to one of
     the substituted tree sequent over the target tree, each rule to itself, every eigenvariable
     renamed to a name fresh for the target. -/
-theorem subst [Γ₀.Presented] {n : ℕ} {D : Tree} {Δ Θ : Seq σ Γ₀ D}
+theorem subst [ModalSys.UpOff] [Γ₀.Presented] {n : ℕ} {D : Tree} {Δ Θ : Seq σ Γ₀ D}
     (p : GKN σ Γ₀ n D Δ Θ) :
     ∀ {S' : Tree} {ι : VarSymb → VarSymb} {E : (ρ : Lab) → Root → SubE σ (S'.ctxAt Γ₀ ρ)}
       {N : List Lab} (hs : SubSetup Γ₀ D S' ι E N), Pop N Δ Θ →
@@ -2391,7 +2391,8 @@ theorem SubSetup.weaken {D : Tree} (hok : D.OK Γ₀) (hW : D.WitOK Γ₀) (h0 :
   opens ρ o ho := (hok.opened ρ o ho).mono (Tree.ctxAt_addBirth hv τ T ρ)
   opensT o ho := Or.inl ⟨o, ho, rfl⟩
 
-theorem SubSetup.lf_weaken {D : Tree} (hok : D.OK Γ₀) (hW : D.WitOK Γ₀) (h0 : Γ₀.SlotsFrom 0)
+theorem SubSetup.lf_weaken [ModalSys.UpOff]
+    {D : Tree} (hok : D.OK Γ₀) (hW : D.WitOK Γ₀) (h0 : Γ₀.SlotsFrom 0)
     {v : ℕ} (hv : D.Fresh Γ₀ (.free v)) (τ : Lab) (T : VarType) (L : Seq σ Γ₀ D) :
     L.map (SubSetup.weaken hok hW h0 hv τ T).lf = Seq.mono (Tree.ctxAt_addBirth hv τ T) L := by
   refine List.map_congr_left fun p _ => ?_
@@ -2408,7 +2409,7 @@ theorem SubSetup.lf_weaken {D : Tree} (hok : D.OK Γ₀) (hW : D.WitOK Γ₀) (h
 
 /-- ⭐**Weakening by a birth** of a tree-fresh name at a node carrying a formula, height kept
     (eigenvariables renamed as needed). -/
-theorem weakenBirth [Γ₀.Presented] {n : ℕ} {D : Tree} (hok : D.OK Γ₀)
+theorem weakenBirth [ModalSys.UpOff] [Γ₀.Presented] {n : ℕ} {D : Tree} (hok : D.OK Γ₀)
     (hW : D.WitOK Γ₀)
     {Δ Θ : Seq σ Γ₀ D} (p : GKN σ Γ₀ n D Δ Θ) {v : ℕ} (hv : D.Fresh Γ₀ (.free v)) (τ : Lab)
     (T : VarType) (hτ : (∃ q ∈ Δ, q.1 = τ) ∨ (∃ q ∈ Θ, q.1 = τ)) :
@@ -2533,7 +2534,8 @@ theorem unbind_ren {D : Tree} (hok : D.OK Γ₀) (hW : D.WitOK Γ₀) (h0 : Γ�
     rw [if_neg ((hu.at ρ).rt_ne hX)]
 
 /-- Unbinding leaves a side over the tree without the birth alone. -/
-theorem lf_unbind {D : Tree} (hok : D.OK Γ₀) (hW : D.WitOK Γ₀) (h0 : Γ₀.SlotsFrom 0)
+theorem lf_unbind [ModalSys.UpOff]
+    {D : Tree} (hok : D.OK Γ₀) (hW : D.WitOK Γ₀) (h0 : Γ₀.SlotsFrom 0)
     (hu : D.Fresh Γ₀ (.free u)) (t : Term σ (D.ctxAt Γ₀ τ₀) T a) (L : Seq σ Γ₀ D) :
     (Seq.mono (Tree.ctxAt_addBirth hu τ₀ T) L).map (SubSetup.unbind hok hW h0 hu τ₀ T t).lf =
       L := by
@@ -2555,7 +2557,8 @@ theorem lf_unbind {D : Tree} (hok : D.OK Γ₀) (hW : D.WitOK Γ₀) (h0 : Γ₀
     WFF.mono_refl]
 
 /-- Unbinding the eigenvariable's formula is instantiating its binding. -/
-theorem lf_unbind_new {D : Tree} (hok : D.OK Γ₀) (hW : D.WitOK Γ₀) (h0 : Γ₀.SlotsFrom 0)
+theorem lf_unbind_new [ModalSys.UpOff]
+    {D : Tree} (hok : D.OK Γ₀) (hW : D.WitOK Γ₀) (h0 : Γ₀.SlotsFrom 0)
     (hsτ : (D.ctxAt Γ₀ τ₀).SlotsFrom 0) (hu : D.Fresh Γ₀ (.free u))
     {φ : WFF σ ((D.ctxAt Γ₀ τ₀).insert (.free u) T) 0}
     (hle : ((D.ctxAt Γ₀ τ₀).insert (.free u) T).Le ((D.addBirth τ₀ (.free u) T).ctxAt Γ₀ τ₀))
@@ -2600,7 +2603,7 @@ theorem lf_unbind_new {D : Tree} (hok : D.OK Γ₀) (hW : D.WitOK Γ₀) (h0 : �
 /-- ⭐**Cut's quantifier instance, `∀`**: from an `allR` premise over the tree with the
     eigenvariable `u` born at `τ₀`, the instance at any term of `τ₀`, over the tree without the
     birth, of the same height. -/
-theorem instance_allR [Γ₀.Presented] {n : ℕ} {D : Tree} (hok : D.OK Γ₀)
+theorem instance_allR [ModalSys.UpOff] [Γ₀.Presented] {n : ℕ} {D : Tree} (hok : D.OK Γ₀)
     (hW : D.WitOK Γ₀)
     {Δ Θ : Seq σ Γ₀ D} (τ₀ : Lab) (hsτ : (D.ctxAt Γ₀ τ₀).SlotsFrom 0)
     {u : ℕ} (T : VarType) (hu : D.Fresh Γ₀ (.free u))
@@ -2619,7 +2622,7 @@ theorem instance_allR [Γ₀.Presented] {n : ℕ} {D : Tree} (hok : D.OK Γ₀)
   exact q
 
 /-- ⭐**Cut's quantifier instance, `∃`**: as `instance_allR`, from an `exL` premise. -/
-theorem instance_exL [Γ₀.Presented] {n : ℕ} {D : Tree} (hok : D.OK Γ₀)
+theorem instance_exL [ModalSys.UpOff] [Γ₀.Presented] {n : ℕ} {D : Tree} (hok : D.OK Γ₀)
     (hW : D.WitOK Γ₀)
     {Δ Θ : Seq σ Γ₀ D} (τ₀ : Lab) (hsτ : (D.ctxAt Γ₀ τ₀).SlotsFrom 0)
     {u : ℕ} (T : VarType) (hu : D.Fresh Γ₀ (.free u))

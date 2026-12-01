@@ -57,7 +57,7 @@ def Flat.comp {Γ Δ E : Ctx} (F : Flat σ Γ Δ) (G : Flat σ Δ E) : Flat σ �
     rw [F.bot, G.bot]
 
 /-- ⭐A substitution with an inverse that cancels it is a translation. -/
-noncomputable def Flat.ofPair {Γ Δ : Ctx} [Γ.Presented] [Δ.NoSlots]
+noncomputable def Flat.ofPair [ModalSys.UpOff] {Γ Δ : Ctx} [Γ.Presented] [Δ.NoSlots]
   (hnp : Γ.NoProjLast) (hΔ : ModalSys.Opt = true → Δ.NoTopAt)
     {ι ι' : VarSymb → VarSymb} (θ : Subst σ Δ) (θ' : Subst σ Γ) (hθ : Subst.Ok Γ θ)
     (hc : Subst.Coh ι Γ θ) (hθ' : Subst.Ok Δ θ') (hc' : Subst.Coh ι' Δ θ')
@@ -184,7 +184,7 @@ theorem Pair.cancel [Γ.NoSlots] [Δ.NoSlots] (P : Pair σ Γ Δ) (φ : WFF σ �
   exact WFF.subst_id _ _ _ φ
 
 /-- A pair is a translation. -/
-noncomputable def Pair.toFlat
+noncomputable def Pair.toFlat [ModalSys.UpOff]
     [Γ.Presented] [Δ.NoSlots] (P : Pair σ Γ Δ) (hnp : Γ.NoProjLast)
     (hΔ : ModalSys.Opt = true → Δ.NoTopAt)
     (hup : ∀ hU : ModalSys.upOn = true, Subst.UpOK Δ P.θ' hU := by upok_triv) :
@@ -709,7 +709,7 @@ theorem Chain.tgtNTA_off [ModalSys.NoOpt] : ∀ {Γ Δ : Ctx} (C : Chain σ Γ �
   | _, _, .cons _ _ C => ⟨noTopAt_off, Chain.tgtNTA_off C⟩
 
 /-- ⭐A chain is a translation: compose the links. -/
-noncomputable def Chain.toFlat :
+noncomputable def Chain.toFlat [ModalSys.UpOff] :
     {Γ Δ : Ctx} → (C : Chain σ Γ Δ) → C.TgtNTA → Flat σ Γ Δ
   | _, _, .nil hΓ, h =>
       letI := hΓ

@@ -184,7 +184,7 @@ theorem boxIn_empty (v : VarSymb) : Ctx.empty.boxIn v = none := by
   | .step _ .here => rfl
   | .step _ .at => rfl
 
-theorem boxIn_empty_le : Ctx.empty.boxIn.Le Ctx.empty :=
+theorem boxIn_empty_le [ModalSys.UpOff] : Ctx.empty.boxIn.Le Ctx.empty :=
   ⟨fun v T h => (by
     rw [boxIn_empty v] at h
     cases h),
@@ -192,7 +192,7 @@ theorem boxIn_empty_le : Ctx.empty.boxIn.Le Ctx.empty :=
     fun hU => by up_off hU⟩
 
 /-- A formula of the empty context's view is closed. -/
-theorem eq_closed_boxIn_empty (ψ : WFF σ Ctx.empty.boxIn 0) :
+theorem eq_closed_boxIn_empty [ModalSys.UpOff] (ψ : WFF σ Ctx.empty.boxIn 0) :
     ψ = (WFF.mono boxIn_empty_le ψ).closed _ := by
   rw [WFF.closed, WFF.mono_mono, WFF.mono_refl]
 
@@ -237,7 +237,7 @@ theorem Transfer.closed [ModalSys.FourOff] {Γ : Ctx} {M : Set (WFF σ Γ 0)} {l
   rwa [WFF.closed, WFF.subst_mono_empty _ (Ctx.empty_le _)] at h
 
 /-- Closed transfer gives the transfer of an arrow with nothing yet given an image. -/
-theorem Transfer.of_closed [ModalSys.FourOff] {Γ : Ctx} {M : Set (WFF σ Γ 0)}
+theorem Transfer.of_closed [ModalSys.UpOff] [ModalSys.FourOff] {Γ : Ctx} {M : Set (WFF σ Γ 0)}
     {hle : (ctxOf []).Le Γ} {Δ : Ctx} [Δ.NoSlots] {N : Set (WFF σ Δ 0)} {img : ℕ → ℕ}
     (himg : ImgOk [] Δ img) (h : CTransfer M N) : Transfer M [] hle N img himg := by
   intro ψ hψ

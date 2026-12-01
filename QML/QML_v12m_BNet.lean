@@ -62,7 +62,7 @@ theorem WFF.subst_eq_of_eq {ι : VarSymb → VarSymb} {Γ Δ : Ctx} {d d' : ℕ}
   subst e
   rfl
 
-theorem arrowS_mono {Δ Δ' : Ctx} (h : Δ.Le Δ') (img : ℕ → ℕ) :
+theorem arrowS_mono [ModalSys.UpOff] {Δ Δ' : Ctx} (h : Δ.Le Δ') (img : ℕ → ℕ) :
     (arrowS σ Δ img).mono h = arrowS σ Δ' img := by
   refine Subst.ext' (fun v => ?_) (fun _ => rfl)
   match v with
@@ -76,7 +76,8 @@ theorem arrowS_mono {Δ Δ' : Ctx} (h : Δ.Le Δ') (img : ℕ → ℕ) :
   | .step _ (.up _ _) => rfl
   | .step _ .at => rfl
 
-theorem arrowXS_mono {Δ Δ' : Ctx} (h : Δ.Le Δ') (img : ℕ → ℕ) (x : VarSymb) (cx : ℕ) :
+theorem arrowXS_mono [ModalSys.UpOff]
+    {Δ Δ' : Ctx} (h : Δ.Le Δ') (img : ℕ → ℕ) (x : VarSymb) (cx : ℕ) :
     (arrowXS σ Δ img x cx).mono h = arrowXS σ Δ' img x cx := by
   refine Subst.ext' (fun v => ?_) (fun _ => rfl)
   match v with

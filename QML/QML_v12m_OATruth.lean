@@ -331,6 +331,7 @@ theorem oa_arrowCase (n : ℕ) (t : GW hF M₀)
     (χ : WFF σ ((ctxOfE (glat t i)).optIn y) 0) (hχ : χ.size < n) :
     (oamodel hF hwa hM₀).sat (oacanonEnv hwa hM₀ t i) (.optx (oaO hwa) .arrow y hy χ) ↔
       .optx (oaO hwa) .arrow y hy χ ∈ (gw hM₀ t).M i := by
+  haveI := ModalSys.UpOff.ofFour hF
   have hO := oaO hwa
   obtain ⟨X, hyX⟩ := hy
   change (ctxOfE (glat t i)).wit y = some X at hyX
@@ -445,6 +446,7 @@ theorem oatruth_lt :
     ((oamodel hF hwa hM₀).sat (oacanonEnv hwa hM₀ s i) φ ↔ φ ∈ (gw hM₀ s).M i)
   | 0, _, _, _, h => absurd h (Nat.not_lt_zero _)
   | n + 1, s, i, φ, hφ => by
+      haveI := ModalSys.UpOff.ofFour hF
       cases φ with
       | atom ρ =>
           change Model.relSat (oacanonEnv hwa hM₀ s i) ρ Fin.elim0 ↔ _

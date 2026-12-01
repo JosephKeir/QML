@@ -59,9 +59,10 @@ theorem nameAt_domD {Γ : Ctx} [Γ.NoSlots] {x : VarSymb} {X : VarType}
 
 /-- ⭐Reading `x`'s view at a fresh root is well typed. -/
 theorem readsNameD {Γ : Ctx} (hfree : Γ.NoTopDia) {x : VarSymb} {A : VarType}
-    (hx : Γ.wit x = some A) {c : ℕ} (hc : Γ.RootFresh (.free c)) :
+    (hx : Γ.wit x = some A) {c : ℕ} (hc : Γ.RootFresh (.free c))
+    (hU : ModalSys.upOn = false := by up_false) :
     Ctx.ReadsNamesD (nameAt x c) 0 (Γ.optIn x) (Γ.insert (.free c) A) := by
-  refine Ctx.ReadsNamesD.of_raw (fun v T hlp hv => ?_)
+  refine Ctx.ReadsNamesD.of_raw (hU := hU) (fun v T hlp hv => ?_)
     (fun y X hy => (Ctx.le_insert hc A).wit _ _ hy) (fun _ y n hyn => ?_)
   · by_cases hvx : v = .step x .dia
     · subst hvx
@@ -80,12 +81,13 @@ theorem readsNameD {Γ : Ctx} (hfree : Γ.NoTopDia) {x : VarSymb} {A : VarType}
 /-- ⭐**The round trip**: `x`'s view read at a fresh root, bound to the slot, and filled with
     `x.dia` in the view, is the formula again. -/
 theorem roundTripD {Γ : Ctx} [Γ.Presented] (hfree : Γ.NoTopDia) {x : VarSymb} {A : VarType}
-    (hx : Γ.wit x = some A) {c : ℕ} (hc : Γ.RootFresh (.free c)) (χ : WFF σ (Γ.optIn x) 0) :
+    (hx : Γ.wit x = some A) {c : ℕ} (hc : Γ.RootFresh (.free c)) (χ : WFF σ (Γ.optIn x) 0)
+    (hU : ModalSys.upOn = false := by up_false) :
     WFF.instantiate Ctx.NoSlots.slots
         (Term.eta (.step x .dia) A (Ctx.ref_optIn_content hx))
         (WFF.mono ((Ctx.le_optIn Γ x).insert (.bnd 0) A)
           (WFF.bindFree c hc Ctx.NoSlots.slots A
-            (WFF.readNamesD nameAt_rt (readsNameD hfree hx hc) Ctx.NoSlots.slots χ))) =
+            (WFF.readNamesD nameAt_rt (readsNameD hfree hx hc hU) Ctx.NoSlots.slots χ))) =
       χ := by
   have hΓx : (Γ.optIn x).SlotsFrom 0 := Ctx.NoSlots.slots
   rw [WFF.instantiate_bindFree (Ctx.le_optIn Γ x) c hc]
@@ -115,7 +117,7 @@ theorem roundTripD {Γ : Ctx} [Γ.Presented] (hfree : Γ.NoTopDia) {x : VarSymb}
         (SubE.ren (.step y .dia))
       rw [Term.mono_eta]
       exact .eta_ren _ _
-  refine (WFF.subst_readNamesD nameAt_rt (nameAt_domD hx) (readsNameD hfree hx hc) hΓx
+  refine (WFF.subst_readNamesD nameAt_rt (nameAt_domD hx) (readsNameD hfree hx hc hU) hΓx
     ((Ctx.NoSlots.slots (Γ := Γ)).insertFree c A) _ _ _ (Subst.idRen _) Subst.ok_idRen
     Subst.coh_idRen hΓx hp χ).trans ?_
   exact (WFF.subst_ren (Ctx.Le.refl _) _ _ _ hΓx _ (fun v _ _ => Subst.at_idRen v) χ
@@ -125,9 +127,10 @@ theorem roundTripD {Γ : Ctx} [Γ.Presented] (hfree : Γ.NoTopDia) {x : VarSymb}
     content type. -/
 abbrev readSlotD {Γ : Ctx} [Γ.NoSlots] (hfree : Γ.NoTopDia) {x : VarSymb} {A : VarType}
     (hx : Γ.wit x = some A) {c : ℕ} (hc : Γ.RootFresh (.free c))
-    (χ : WFF σ (Γ.optIn x) 0) : WFF σ (Γ.insert (.bnd 0) A) 1 :=
+    (χ : WFF σ (Γ.optIn x) 0) (hU : ModalSys.upOn = false := by up_false) :
+    WFF σ (Γ.insert (.bnd 0) A) 1 :=
   WFF.bindFree c hc Ctx.NoSlots.slots A
-    (WFF.readNamesD nameAt_rt (readsNameD hfree hx hc) Ctx.NoSlots.slots χ)
+    (WFF.readNamesD nameAt_rt (readsNameD hfree hx hc hU) Ctx.NoSlots.slots χ)
 
 /-- `◇⁰_x (x.dia ≡ t)`: `x` is present along the arrow in, its content `≡` to `t`. -/
 abbrev nameSentD {Γ : Ctx} {x : VarSymb} {A : VarType} (hx : Γ.wit x = some A)
@@ -140,18 +143,19 @@ abbrev nameSentD {Γ : Ctx} {x : VarSymb} {A : VarType} (hx : Γ.wit x = some A)
     `◇⁰_x (x.dia ≡ t), ◇⁰_x χ ⊢ Φ(t)`. -/
 def opt_namedD {Γ : Ctx} [Γ.Presented] (hfree : Γ.NoTopDia) {x : VarSymb} {A : VarType}
     (hx : Γ.wit x = some A) {c : ℕ} (hc : Γ.RootFresh (.free c))
-    (χ : WFF σ (Γ.optIn x) 0) {a : Ann A} (t : Term σ Γ A a) :
+    (χ : WFF σ (Γ.optIn x) 0) {a : Ann A} (t : Term σ Γ A a)
+    (hU : ModalSys.upOn = false := by up_false) :
     Proof σ Γ [nameSentD hO hx t, .optx hO .arrow x ⟨A, hx⟩ χ]
-      (WFF.instantiate Ctx.NoSlots.slots t (readSlotD hfree hx hc χ)) := by
+      (WFF.instantiate Ctx.NoSlots.slots t (readSlotD hfree hx hc χ hU)) := by
   have hy : ∃ X, Γ.witK .arrow x = some X := ⟨A, hx⟩
   have inner : Proof σ (Γ.optIn x)
       [(eqH hO A (Term.eta (.step x .dia) A (Ctx.ref_optIn_content hx))
         (Term.mono (Ctx.le_optIn Γ x) t)).and χ]
       (WFF.mono (Ctx.le_optIn Γ x)
-        (WFF.instantiate Ctx.NoSlots.slots t (readSlotD hfree hx hc χ))) :=
+        (WFF.instantiate Ctx.NoSlots.slots t (readSlotD hfree hx hc χ hU))) :=
     Proof.conv (WFF.mono_instantiate (Ctx.le_optIn Γ x) _ Ctx.NoSlots.slots t _).symm
       (Proof.leibnizH hO A (.and_elim_l (Proof.lookup List.mem_cons_self))
-        (Proof.conv (roundTripD hfree hx hc χ).symm
+        (Proof.conv (roundTripD hfree hx hc χ hU).symm
           (.and_elim_r (Proof.lookup List.mem_cons_self))))
   have k := Proof.K_opt hO .arrow x hy (Δ₁ := []) (Δ₂ := []) inner
   have f := Proof.opt_fun hO .arrow x hy
@@ -164,14 +168,15 @@ def opt_namedD {Γ : Ctx} [Γ.Presented] (hfree : Γ.NoTopDia) {x : VarSymb} {A 
     `◇⁰_x (x.dia ≡ t), Φ(t) ⊢ ◇⁰_x χ`. -/
 def named_optD {Γ : Ctx} [Γ.Presented] (hfree : Γ.NoTopDia) {x : VarSymb} {A : VarType}
     (hx : Γ.wit x = some A) {c : ℕ} (hc : Γ.RootFresh (.free c))
-    (χ : WFF σ (Γ.optIn x) 0) {a : Ann A} (t : Term σ Γ A a) :
+    (χ : WFF σ (Γ.optIn x) 0) {a : Ann A} (t : Term σ Γ A a)
+    (hU : ModalSys.upOn = false := by up_false) :
     Proof σ Γ [nameSentD hO hx t,
-        WFF.instantiate Ctx.NoSlots.slots t (readSlotD hfree hx hc χ)]
+        WFF.instantiate Ctx.NoSlots.slots t (readSlotD hfree hx hc χ hU)]
       (.optx hO .arrow x ⟨A, hx⟩ χ) := by
   have hy : ∃ X, Γ.witK .arrow x = some X := ⟨A, hx⟩
   refine Proof.K_opt hO .arrow x hy (Δ₂ := [])
-    (Δ₁ := [WFF.instantiate Ctx.NoSlots.slots t (readSlotD hfree hx hc χ)]) ?_
-  refine Proof.conv (roundTripD hfree hx hc χ)
+    (Δ₁ := [WFF.instantiate Ctx.NoSlots.slots t (readSlotD hfree hx hc χ hU)]) ?_
+  refine Proof.conv (roundTripD hfree hx hc χ hU)
     (Proof.leibnizH hO A (Proof.eqH_symm hO A (Proof.lookup List.mem_cons_self))
       (Proof.conv (WFF.mono_instantiate (Ctx.le_optIn Γ x) _ Ctx.NoSlots.slots t _)
         (Proof.lookup (List.mem_cons_of_mem _ List.mem_cons_self))))
@@ -179,9 +184,11 @@ def named_optD {Γ : Ctx} [Γ.Presented] (hfree : Γ.NoTopDia) {x : VarSymb} {A 
 /-- ⭐Reading `x`'s view at a name **already declared** in the context (a Henkin root): the target
     is the context itself. -/
 theorem readsNameInD {Γ : Ctx} (hfree : Γ.NoTopDia) {x : VarSymb} {A : VarType}
-    (hx : Γ.wit x = some A) {c : ℕ} (hc : Γ.ref (.root (.free c)) = some A) :
+    (hx : Γ.wit x = some A) {c : ℕ} (hc : Γ.ref (.root (.free c)) = some A)
+    (hU : ModalSys.upOn = false := by up_false) :
     Ctx.ReadsNamesD (nameAt x c) 0 (Γ.optIn x) Γ := by
-  refine Ctx.ReadsNamesD.of_raw (fun v T hlp hv => ?_) (fun y X hy => hy) (fun _ y n hyn => ?_)
+  refine Ctx.ReadsNamesD.of_raw (hU := hU) (fun v T hlp hv => ?_) (fun y X hy => hy)
+    (fun _ y n hyn => ?_)
   · by_cases hvx : v = .step x .dia
     · subst hvx
       rw [Ctx.optIn_content hx] at hv

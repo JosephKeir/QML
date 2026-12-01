@@ -382,7 +382,7 @@ abbrev holeF (θ₁ : Subst σ Γ) (hθ₁ : Subst.Ok Γ₀ θ₁) (hc₁ : Subs
 
 /-- ⭐Filling the hole with `t` substitutes along any `θ` sending the slot to `t` and agreeing with
     `θ₁` elsewhere. -/
-theorem instantiate_hole
+theorem instantiate_hole [ModalSys.UpOff]
     (θ₁ θ : Subst σ Γ) (hθ₁ : Subst.Ok Γ₀ θ₁) (hc₁ : Subst.Coh ι Γ₀ θ₁)
     (hθ : Subst.Ok Γ₀ θ) (hc : Subst.Coh ι Γ₀ θ) (hΓ₀ : Γ₀.SlotsFrom d) (hS : SlotOnly Γ₀)
     {t : Term σ Γ .Var .var} (h₀ : θ (.root (.bnd 0)) = .tm t)

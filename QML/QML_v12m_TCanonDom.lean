@@ -584,7 +584,8 @@ theorem selfTerm_applyG {w : World σ N₀} {x : VarSymb} (hs : SelfIn hO w x) {
 
 /-- ⭐A necessary body moved into a `◇_x` view and read at the world itself denotes its collapse:
     reading at the name leaves it alone (it has no `at` step). -/
-theorem rdenO_selfTerm_boxIn {w : World σ N₀} {x : VarSymb} (hs : SelfIn hO w x) {Γ : Ctx}
+theorem rdenO_selfTerm_boxIn [ModalSys.UpOff]
+    {w : World σ N₀} {x : VarSymb} (hs : SelfIn hO w x) {Γ : Ctx}
     {i : ℕ × ℕ} (e : Γ.Le (w.L.ctx i)) (hx : ∃ X, Γ.ref x = some (.VTypeDia X)) {A : VarType}
     {a : Ann A} (b : Term σ Γ.boxIn A a) :
     rdenO hO w (i ⊔ hs.name.i₀) (Ctx.Le.refl _)
@@ -613,7 +614,7 @@ theorem rdenO_selfTerm_boxIn {w : World σ N₀} {x : VarSymb} (hs : SelfIn hO w
   exact (rdenO_sig (Term.readNames_noAt R₀ e' hna _)).trans (rdenO_mono' _ _ _ _ _ _ _)
 
 /-- ⭐**Applying a map to a term is evaluating it on the denotation.** -/
-theorem rdenO_applyG :
+theorem rdenO_applyG [ModalSys.UpOff] :
     ∀ {A B : VarType} (g : GFunc σ A B) {Γ : Ctx} {a : Ann A} (t : Term σ Γ A a)
       (w : World σ N₀) (i : ℕ × ℕ) (e : Γ.Le (w.L.ctx i)),
     rdenO hO w i e (applyG g t).2 = rawEvalO hO g w (rdenO hO w i e t)
@@ -686,7 +687,7 @@ theorem rdenO_applyG :
       (ModalSys.NoFourO.absurd hF).elim
 
 /-- ⭐Definable objects are closed under the function algebra. -/
-theorem definableO_rawEval {A B : VarType} (g : GFunc σ A B) {w : World σ N₀}
+theorem definableO_rawEval [ModalSys.UpOff] {A B : VarType} (g : GFunc σ A B) {w : World σ N₀}
     {o : RDomO hO A w} (h : DefinableO hO A w o) : DefinableO hO B w (rawEvalO hO g w o) := by
   obtain ⟨i, a, t, rfl⟩ := h
   exact ⟨i, _, (applyG g t).2, rdenO_applyG g t w i _⟩

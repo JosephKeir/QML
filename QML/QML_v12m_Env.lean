@@ -153,6 +153,24 @@ def Frame.Stack.restrict {σ : Signature} {F : Frame.{u, v} σ} :
   | some _, none, h, _, _ => (Ctx.HomeIncl.none_false _ h).elim
   | some H, some H', h, _, s => Frame.StackC.restrict H H' h s
 
+/-- Restricting a stack to the same homes changes nothing. -/
+theorem Frame.StackC.restrict_self {σ : Signature} {F : Frame.{u, v} σ} :
+    (H : Ctx) → (h : Ctx.HomeIncl H (some H)) → {w : F.W} → (s : F.StackC H w) →
+      Frame.StackC.restrict H H h s = s
+  | ⟨_, _, _, _, none, _⟩, _, _, s => by
+      rcases s with _ | ⟨d, ⟨⟩⟩ <;> rfl
+  | ⟨_, _, _, _, some H₀, _⟩, h, _, s => by
+      rcases s with _ | ⟨d, s₀⟩
+      · rfl
+      · simp only [Frame.StackC.restrict, Frame.StackC.restrict_self H₀ h.2.2.2 s₀]
+        rfl
+
+theorem Frame.Stack.restrict_self {σ : Signature} {F : Frame.{u, v} σ} :
+    (o : Option Ctx) → (h : match o with | none => True | some H => Ctx.HomeIncl H o) →
+      {w : F.W} → (s : F.Stack o w) → Frame.Stack.restrict (o := o) (o' := o) h s = s
+  | none, _, _, _ => rfl
+  | some H, h, _, s => Frame.StackC.restrict_self H h s
+
 /-- Restricting a pushed stack restricts the pushed data and the rest. -/
 theorem Frame.Stack.restrict_push {σ : Signature} {F : Frame.{u, v} σ} {H H' : Ctx}
     (hH : Ctx.HomeIncl H (some H')) {w : F.W} (d : F.HomeData H' w) (s : F.Stack H'.home d.w₀) :

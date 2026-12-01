@@ -261,7 +261,8 @@ theorem pTrA_mono :
 
 /-! ## Formulas along a path -/
 
-theorem size_pTrWA : ∀ (s t : GW hF M₀) (P : List ℕ) (h : t.1 = nodeOf s.1 P) (hP : PathOk P)
+theorem size_pTrWA [ModalSys.UpOff]
+    : ∀ (s t : GW hF M₀) (P : List ℕ) (h : t.1 = nodeOf s.1 P) (hP : PathOk P)
     (i : ℕ) (φ : WFF σ (ctxOfE (glat s i)).boxIn 0),
     (pTrWA hwa hM₀ s t P h hP i φ).size = φ.size
   | _, _, [], _, hP, _, _ => absurd rfl (hP.ne_nil_of_arrowWit hF hwa)
@@ -296,7 +297,8 @@ theorem pTrWA_neg : ∀ (s t : GW hF M₀) (P : List ℕ) (h : t.1 = nodeOf s.1 
       pTrWA_neg (stepW s c (born_step h)) t (c' :: P) h pathOk_cons _ _
 
 /-- ⭐**The translation of an arrow witness's formula is one**, its body of the same size. -/
-theorem pTrWA_arrow : ∀ (s t : GW hF M₀) (P : List ℕ) (h : t.1 = nodeOf s.1 P) (hP : PathOk P)
+theorem pTrWA_arrow [ModalSys.UpOff]
+    : ∀ (s t : GW hF M₀) (P : List ℕ) (h : t.1 = nodeOf s.1 P) (hP : PathOk P)
     (i : ℕ) (hO : ModalSys.Opt = true) (y : VarSymb)
     (hy : ∃ X, (ctxOfE (glat s i)).boxIn.witK .arrow y = some X)
     (ψ : WFF σ ((ctxOfE (glat s i)).boxIn.optIn y) 0),

@@ -63,10 +63,11 @@ def WFF.Occ (r : σ.RelSyms) : {Γ : Ctx} → {d : ℕ} → WFF σ Γ d → Prop
   | _, _, .link _ _ _ Φ => Φ.Occ r
   | _, _, .linkx _ _ _ _ _ Φ => Φ.Occ r
   | _, _, .optx _ _ _ _ φ => φ.Occ r
-  | _, _, .up hU _ _ => by up_off hU
+  | _, _, .up _ _ φ => φ.Occ r
 
 /-- Substitution keeps the relation symbols. -/
-theorem WFF.occ_subst (r : σ.RelSyms) : ∀ {ι : VarSymb → VarSymb} {Γ Δ : Ctx} {d d' : ℕ}
+theorem WFF.occ_subst (r : σ.RelSyms) [ModalSys.UpOff]
+    : ∀ {ι : VarSymb → VarSymb} {Γ Δ : Ctx} {d d' : ℕ}
     (θ : Subst σ Δ) [θ.NoOptVal] (hθ : Subst.Ok Γ θ) (hc : Subst.Coh ι Γ θ) (hΓ : Γ.SlotsFrom d)
     (hΔ : Δ.SlotsFrom d') (φ : WFF σ Γ d), (WFF.subst ι θ hθ hc hΓ hΔ φ).Occ r ↔ φ.Occ r
   | _, _, _, _, _, θ, _, hθ, hc, _, _, .atom ρ => by
@@ -106,7 +107,7 @@ theorem WFF.occ_subst (r : σ.RelSyms) : ∀ {ι : VarSymb → VarSymb} {Γ Δ :
       rw [WFF.subst_optx_wit _ θ hθ _ _ _ hO y hy φ
         (hy.elim fun _ hX => Subst.NoOptVal.isWit hθ hO hX)]
       simp only [WFF.Occ]; rw [WFF.occ_subst r _ _ _ _ _ φ]
-  | _, _, _, _, _, _, _, _, _, _, _, .up hU _ _ => by up_off hU
+  | _, _, _, _, _, _, _, _, _, _, _, .up hU _ _ => (ModalSys.UpOff.absurd hU).elim
   | _, _, _, _, _, _, _, _, _, _, _, .optx _ .ident _ _ φ => by
       simp only [WFF.subst, WFF.Occ]; rw [WFF.occ_subst r _ _ _ _ _ φ]
 
@@ -136,14 +137,16 @@ theorem WFF.occ_mono (r : σ.RelSyms) : ∀ {Γ Γ' : Ctx} {d : ℕ} (h : Γ.Le 
   | _, _, _, _, .link _ _ _ Φ => by simp only [WFF.mono, WFF.Occ]; rw [WFF.occ_mono r _ Φ]
   | _, _, _, _, .linkx _ _ _ _ _ Φ => by simp only [WFF.mono, WFF.Occ]; rw [WFF.occ_mono r _ Φ]
   | _, _, _, _, .optx _ _ _ _ φ => by simp only [WFF.mono, WFF.Occ]; rw [WFF.occ_mono r _ φ]
-  | _, _, _, _, .up hU _ _ => by up_off hU
+  | _, _, _, _, .up _ _ φ => by simp only [WFF.mono, WFF.Occ]; rw [WFF.occ_mono r _ φ]
 
-theorem WFF.occ_instantiate (r : σ.RelSyms) {Γ : Ctx} {d : ℕ} (hs : Γ.SlotsFrom d) {T : VarType}
+theorem WFF.occ_instantiate [ModalSys.UpOff]
+    (r : σ.RelSyms) {Γ : Ctx} {d : ℕ} (hs : Γ.SlotsFrom d) {T : VarType}
     {a : Ann T} (t : Term σ Γ T a) (φ : WFF σ (Γ.insert (.bnd d) T) (d + 1)) :
     (WFF.instantiate hs t φ).Occ r ↔ φ.Occ r :=
   WFF.occ_subst r _ _ _ _ _ φ
 
-theorem WFF.occ_bindFree (r : σ.RelSyms) {Γ : Ctx} {d : ℕ} (u : ℕ) (hu : Γ.RootFresh (.free u))
+theorem WFF.occ_bindFree [ModalSys.UpOff]
+    (r : σ.RelSyms) {Γ : Ctx} {d : ℕ} (u : ℕ) (hu : Γ.RootFresh (.free u))
     (hs : Γ.SlotsFrom d) (T : VarType) (φ : WFF σ (Γ.insert (.free u) T) d) :
     (WFF.bindFree u hu hs T φ).Occ r ↔ φ.Occ r := by
   unfold WFF.bindFree WFF.renameRoot
@@ -488,7 +491,7 @@ theorem itp_impL {Δ Θ : List (WFF σ Γ 0)} {φ ψ : WFF σ Γ 0} (h : φ.imp 
   · exact ⟨L₁ r (l₁ r ho).1, (l₁ r ho).2⟩
   · exact ⟨L₂ r (l₂ r ho).1, (l₂ r ho).2⟩
 
-theorem itp_allL [Γ.NoSlots] {Δ Θ : List (WFF σ Γ 0)} (T : VarType)
+theorem itp_allL [ModalSys.UpOff] [Γ.NoSlots] {Δ Θ : List (WFF σ Γ 0)} (T : VarType)
     {φ : WFF σ (Γ.insert (.bnd 0) T) 1} {a : Ann T} (t : Term σ Γ T a) (h : .all T φ ∈ Δ₁)
     (ih : Interp Γ (WFF.instantiate Ctx.NoSlots.slots t φ :: Δ) Θ) (hΔ : Δ ⊆ Δ₁ ++ Δ₂)
     (hΘ : Θ ⊆ Θ₁ ++ Θ₂) : ∃ χ, Itp Γ Δ₁ Θ₁ Δ₂ Θ₂ χ := by
@@ -497,7 +500,7 @@ theorem itp_allL [Γ.NoSlots] {Δ Θ : List (WFF σ Γ 0)} (T : VarType)
   exact langLe_cons_mem (List.mem_append_left _ h)
     (fun r ho => (WFF.occ_instantiate r _ t φ).mp ho) (LangLe.sub fun _ h => h) r (hl r ho).1
 
-theorem itp_exR [Γ.NoSlots] {Δ Θ : List (WFF σ Γ 0)} (T : VarType)
+theorem itp_exR [ModalSys.UpOff] [Γ.NoSlots] {Δ Θ : List (WFF σ Γ 0)} (T : VarType)
     {φ : WFF σ (Γ.insert (.bnd 0) T) 1} {a : Ann T} (t : Term σ Γ T a) (h : .ex T φ ∈ Θ₁)
     (ih : Interp Γ Δ (WFF.instantiate Ctx.NoSlots.slots t φ :: Θ)) (hΔ : Δ ⊆ Δ₁ ++ Δ₂)
     (hΘ : Θ ⊆ Θ₁ ++ Θ₂) : ∃ χ, Itp Γ Δ₁ Θ₁ Δ₂ Θ₂ χ := by
@@ -515,7 +518,8 @@ theorem itp_ref {Δ Θ : List (WFF σ Γ 0)} (t : Term σ Γ .Var .var) (ih : In
     ⟨LangLe.cons (a := .eq t t) (fun _ ho => False.elim ho) (LangLe.sub fun _ h => h) r
       (hl r ho).1, (hl r ho).2⟩⟩
 
-theorem itp_repl [Γ.NoSlots] {Δ Θ : List (WFF σ Γ 0)} {Q : WFF σ (Γ.insert (.bnd 0) .Var) 1}
+theorem itp_repl [ModalSys.UpOff]
+    [Γ.NoSlots] {Δ Θ : List (WFF σ Γ 0)} {Q : WFF σ (Γ.insert (.bnd 0) .Var) 1}
     (hQ : Q.IsAtom) (t s : Term σ Γ .Var .var) (h₁ : .eq t s ∈ Δ)
     (h₂ : WFF.instantiate Ctx.NoSlots.slots t Q ∈ Δ₁)
     (ih : Interp Γ (WFF.instantiate Ctx.NoSlots.slots s Q :: Δ) Θ) (hΔ : Δ ⊆ Δ₁ ++ Δ₂)
@@ -749,7 +753,7 @@ theorem itp_diaL [Γ.NoSlots] {Δ Θ : List (WFF σ Γ 0)} (x : VarSymb)
       · exact Lang.mem (List.mem_append_right _ (hD d hd)) hod
       · exact hm hB filter_sub (.inr hd) hod
 
-theorem itp_allR [Γ.NoSlots] {Δ Θ : List (WFF σ Γ 0)} (u : ℕ) (T : VarType)
+theorem itp_allR [ModalSys.UpOff] [Γ.NoSlots] {Δ Θ : List (WFF σ Γ 0)} (u : ℕ) (T : VarType)
     (hu : Γ.RootFresh (.free u)) {φ : WFF σ (Γ.insert (.free u) T) 0}
     (h : .all T (WFF.bindFree u hu Ctx.NoSlots.slots T φ) ∈ Θ₁)
     (ih : Interp (Γ.insert (.free u) T) (Δ.map (WFF.weaken hu.rf T))
@@ -782,7 +786,7 @@ theorem itp_allR [Γ.NoSlots] {Δ Θ : List (WFF σ Γ 0)} (u : ℕ) (T : VarTyp
       LangLe.append (LangLe.map hw (L' := Δ₂ ++ Θ₂) (by lsub)) (LangLe.map hw (by lsub)) r
         (hl r ho').2⟩
 
-theorem itp_exL [Γ.NoSlots] {Δ Θ : List (WFF σ Γ 0)} (u : ℕ) (T : VarType)
+theorem itp_exL [ModalSys.UpOff] [Γ.NoSlots] {Δ Θ : List (WFF σ Γ 0)} (u : ℕ) (T : VarType)
     (hu : Γ.RootFresh (.free u)) {φ : WFF σ (Γ.insert (.free u) T) 0}
     (h : .ex T (WFF.bindFree u hu Ctx.NoSlots.slots T φ) ∈ Δ₁)
     (ih : Interp (Γ.insert (.free u) T) (φ :: Δ.map (WFF.weaken hu.rf T))
@@ -885,7 +889,8 @@ theorem itp_diaT [Γ.NoSlots] {Δ Θ : List (WFF σ Γ 0)} (hT : ModalSys.T = tr
 /-! ## The induction -/
 
 /-- ⭐**Interpolation for GK**: every split of a derivable sequent has an interpolant. -/
-theorem interp {n : ℕ} {Δ Θ : List (WFF σ Γ 0)} (d : GK σ n Γ Δ Θ) : Interp Γ Δ Θ := by
+theorem interp [ModalSys.UpOff]
+    {n : ℕ} {Δ Θ : List (WFF σ Γ 0)} (d : GK σ n Γ Δ Θ) : Interp Γ Δ Θ := by
   induction d with
   | ax P hP h₁ h₂ =>
       intro Δ₁ Δ₂ Θ₁ Θ₂ hΔ hΘ
@@ -1032,7 +1037,7 @@ theorem craig [ModalSys.GKBase] [Γ.Presented] {φ ψ : WFF σ Γ 0} (p : Provab
     and every relation symbol of `χ` in both.  With the witness views the interpolant of a view
     leaves as `◇⁰_y χ'` (`itp_optL`).  Over a presented context every ND-provable entailment of
     `ModalSys.GKBase` is GK-derivable (`GK.Der.ofProof`), which gives `GK.craig`. -/
-theorem craig_of_der [ModalSys.KeepOff] {φ ψ : WFF σ Γ 0} (h : Der σ Γ [φ] ψ) :
+theorem craig_of_der [ModalSys.UpOff] [ModalSys.KeepOff] {φ ψ : WFF σ Γ 0} (h : Der σ Γ [φ] ψ) :
     ∃ χ : WFF σ Γ 0, Provable [φ] χ ∧ Provable [χ] ψ ∧ ∀ r, χ.Occ r → φ.Occ r ∧ ψ.Occ r := by
   obtain ⟨n, d⟩ := h
   obtain ⟨χ, ⟨_, a⟩, ⟨_, b⟩, hl⟩ := interp d [φ] [] [] [ψ] (by simp) (by simp)

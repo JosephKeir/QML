@@ -285,7 +285,7 @@ structure RenOutA (l : List Entry) (L : List VarSymb) where
 
 /-- ⭐**The openings of a world language renamed to fresh roots, outermost first, under `□`**
     (`pairAtRootA`; a world language's witnesses are roots). -/
-noncomputable def renChainA : (l : List Entry) → (L : List VarSymb) → L.Nodup →
+noncomputable def renChainA [ModalSys.UpOff] : (l : List Entry) → (L : List VarSymb) → L.Nodup →
     (ctxOfE l).OptEffA L → RenOutA (σ := σ) l L
   | l, [], _, _ => ⟨l, .nil (show (ctxOfE l).boxIn.Presented from inferInstance),
       fun _ => Ctx.noTopAt_boxIn _⟩
@@ -341,7 +341,7 @@ structure OANF (e : CtxExpr) where
 
 /-- ⭐**A `□` view of a presentation, flattened**: the core's chain pushed under its openings, the
     images renamed to roots under `□`, then the tree's `□`-child edge with witnesses. -/
-noncomputable def boxChainA (hF : ModalSys.Four = true) (hO : ModalSys.Opt = true)
+noncomputable def boxChainA [ModalSys.UpOff] (hF : ModalSys.Four = true) (hO : ModalSys.Opt = true)
     {e : CtxExpr} (N : OANF (σ := σ) e) :
     Σ l : List Entry, {C : Chain σ e.denote.boxIn (ctxOfE l) // C.TgtNTA} :=
   letI : N.core.denote.Presented := ⟨N.core, N.fresh, rfl⟩
@@ -369,7 +369,7 @@ theorem OANF.rootFresh {e : CtxExpr} (N : OANF (σ := σ) e) {u : ℕ}
     rwa [N.eq, Ctx.optIns_wit] at h₁
 
 /-- ⭐**Every well-formed presentation has a normal form** (4 with arrow witnesses). -/
-noncomputable def oanf (hF : ModalSys.Four = true) (hO : ModalSys.Opt = true)
+noncomputable def oanf [ModalSys.UpOff] (hF : ModalSys.Four = true) (hO : ModalSys.Opt = true)
     (hk : ModalSys.keepOpt = false) : (e : CtxExpr) → e.Fresh → e.Views → OANF (σ := σ) e
   | .empty, _, _ => ⟨.empty, trivial, [], rfl, (fun _ h => nomatch h), (fun _ _ h => by cases h),
       [], .nil ⟨.empty, trivial, rfl⟩, (fun _ _ _ h => by cases h)⟩
@@ -435,7 +435,7 @@ noncomputable def oanf (hF : ModalSys.Four = true) (hO : ModalSys.Opt = true)
 variable [Countable σ.FuncSyms] [Countable σ.RelSyms]
 
 /-- Completeness at a core: its chain is a translation into a world language. -/
-theorem complete_coreA (hF : ModalSys.Four = true) (hwa : ModalSys.arrowWit = true)
+theorem complete_coreA [ModalSys.UpOff] (hF : ModalSys.Four = true) (hwa : ModalSys.arrowWit = true)
     {Γ : Ctx} [Γ.Presented] (hna : Γ.NoTopAt) {l : List Entry}
     (C : Chain σ Γ (ctxOfE l)) (hC : C.TgtNTA) {Δ : List (WFF σ Γ 0)} {φ : WFF σ Γ 0}
     (hval : ValidO Δ φ) : Provable Δ φ := by
@@ -447,7 +447,8 @@ theorem complete_coreA (hF : ModalSys.Four = true) (hwa : ModalSys.arrowWit = tr
     fun ψ hψ => (F.sat e ψ).mp (hΔ _ (List.mem_map_of_mem hψ))
 
 /-- Completeness over the openings of a core, by route 2's reduction, one opening at a time. -/
-theorem complete_openingsA (hF : ModalSys.Four = true) (hwa : ModalSys.arrowWit = true)
+theorem complete_openingsA [ModalSys.UpOff]
+    (hF : ModalSys.Four = true) (hwa : ModalSys.arrowWit = true)
     {Γ : Ctx} [Γ.Presented] (hna : Γ.NoTopAt) {l : List Entry}
     (C : Chain σ Γ (ctxOfE l)) (hC : C.TgtNTA) : ∀ (L : List VarSymb), Γ.OptEffA L →
       ∀ {Δ : List (WFF σ (Γ.optIns L) 0)} {φ : WFF σ (Γ.optIns L) 0},
@@ -467,6 +468,7 @@ theorem complete_openingsA (hF : ModalSys.Four = true) (hwa : ModalSys.arrowWit 
 theorem completenessOA_presented (hF : ModalSys.Four = true) (hwa : ModalSys.arrowWit = true)
     (e : CtxExpr) (he : e.Wf) {Δ : List (WFF σ e.denote 0)} {φ : WFF σ e.denote 0}
     (hval : ValidO Δ φ) : Provable Δ φ := by
+  haveI := ModalSys.UpOff.ofFour hF
   have hO := oaO hwa
   have hk := (ModalSys.arrowWit_iff.mp hwa).2
   let N := oanf (σ := σ) hF hO hk e he.1 he.2
@@ -509,7 +511,8 @@ theorem model_existenceOA_ctxOf (hF : ModalSys.Four = true) (hwa : ModalSys.arro
     fun ψ hψ => (Model.sat_mono hag ψ (fun _ => hwag)).mp ((htruth _).mpr (hmem₀ ψ (hSM hψ)))⟩
 
 /-- Model existence over the openings of a core: its chain, then route 2 for sets. -/
-theorem model_existence_openingsA (hF : ModalSys.Four = true) (hwa : ModalSys.arrowWit = true)
+theorem model_existence_openingsA [ModalSys.UpOff]
+    (hF : ModalSys.Four = true) (hwa : ModalSys.arrowWit = true)
     {Γ : Ctx} [Γ.Presented] (hna : Γ.NoTopAt) {l : List Entry}
     (C : Chain σ Γ (ctxOfE l)) (hC : C.TgtNTA) : ∀ (L : List VarSymb), Γ.OptEffA L →
       ∀ S : Set (WFF σ (Γ.optIns L) 0), WFF.SetConsistent S → WFF.SetSatisfiableO S
@@ -529,7 +532,8 @@ theorem model_existence_openingsA (hF : ModalSys.Four = true) (hwa : ModalSys.ar
         hS
 
 /-- ⭐**Model existence for K4 and KD4 with `◇⁰`** in every well-formed presented context. -/
-theorem model_existenceOA (hF : ModalSys.Four = true) (hwa : ModalSys.arrowWit = true)
+theorem model_existenceOA [ModalSys.UpOff]
+    (hF : ModalSys.Four = true) (hwa : ModalSys.arrowWit = true)
     (e : CtxExpr) (he : e.Wf) {S : Set (WFF σ e.denote 0)}
     (hS : WFF.SetConsistent S) : WFF.SetSatisfiableO S := by
   have hO := oaO hwa
@@ -550,6 +554,7 @@ theorem strong_completenessOA (hF : ModalSys.Four = true) (hwa : ModalSys.arrowW
     (hval : ∀ (M : Model.{0, 0} σ), M.IndInvariant → ∀ {w : M.frame.W} (env : M.Env e.denote w),
       env.OpenedT → (∀ ψ ∈ S, M.sat env ψ) → M.sat env φ) :
     ∃ Δ : List (WFF σ e.denote 0), (∀ ψ ∈ Δ, ψ ∈ S) ∧ Provable Δ φ := by
+  haveI := ModalSys.UpOff.ofFour hF
   by_contra hno
   have hcons : WFF.SetConsistent (insert φ.neg S) := by
     intro Δ hΔ p
@@ -572,6 +577,7 @@ theorem compactnessOA (hF : ModalSys.Four = true) (hwa : ModalSys.arrowWit = tru
       ∃ (M : Model.{u, v} σ) (_ : M.IndInvariant) (w : M.frame.W) (env : M.Env e.denote w),
         env.OpenedT ∧ ∀ ψ ∈ Δ, M.sat env ψ) :
     WFF.SetSatisfiableO S := by
+  haveI := ModalSys.UpOff.ofFour hF
   letI : e.denote.Presented := ⟨e, he.1, rfl⟩
   refine model_existenceOA hF hwa e he fun Δ hΔ ⟨p⟩ => ?_
   obtain ⟨M, hM, w, env, hop, hsat⟩ := hfin Δ hΔ

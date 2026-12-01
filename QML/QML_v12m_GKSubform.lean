@@ -95,44 +95,7 @@ inductive GSub {Γ₀ : Ctx} (E : List (WFF σ Γ₀ 0)) : (Γ : Ctx) → WFF σ
 
 /-! ## Subformulas are no heavier -/
 
-/-- Weakening keeps the weight, in any context. -/
-theorem WFF.weight_mono' : ∀ {Γ Γ' : Ctx} {d : ℕ} (h : Γ.Le Γ') (φ : WFF σ Γ d),
-    (WFF.mono h φ).weight = φ.weight
-  | _, _, _, _, .atom _ => rfl
-  | _, _, _, _, .eq _ _ => rfl
-  | _, _, _, _, .top => rfl
-  | _, _, _, _, .bot => rfl
-  | _, _, _, h, .and φ ψ => by
-      simp only [WFF.mono, WFF.weight]; rw [WFF.weight_mono' h φ, WFF.weight_mono' h ψ]
-  | _, _, _, h, .or φ ψ => by
-      simp only [WFF.mono, WFF.weight]; rw [WFF.weight_mono' h φ, WFF.weight_mono' h ψ]
-  | _, _, _, h, .imp φ ψ => by
-      simp only [WFF.mono, WFF.weight]; rw [WFF.weight_mono' h φ, WFF.weight_mono' h ψ]
-  | _, _, _, h, .all T φ => by
-      simp only [WFF.mono, WFF.weight]; rw [WFF.weight_mono' _ φ]
-  | _, _, _, h, .ex T φ => by
-      simp only [WFF.mono, WFF.weight]; rw [WFF.weight_mono' _ φ]
-  | _, _, _, h, .box φ => by
-      simp only [WFF.mono, WFF.weight]; rw [WFF.weight_mono' _ φ]
-  | _, _, _, h, .dia x hx φ => by
-      simp only [WFF.mono, WFF.weight]; rw [WFF.weight_mono' _ φ]
-  | _, _, _, _, .here _ _ _ _ => rfl
-  | _, _, _, _, .back _ _ _ _ => rfl
-  | _, _, _, h, .retS _ _ _ Φ => by
-      simp only [WFF.mono, WFF.weight]; rw [WFF.weight_mono' _ Φ]
-  | _, _, _, h, .retxS _ _ _ _ _ Φ => by
-      simp only [WFF.mono, WFF.weight]; rw [WFF.weight_mono' _ Φ]
-  | _, _, _, h, .link _ _ _ Φ => by
-      simp only [WFF.mono, WFF.weight]; rw [WFF.weight_mono' _ Φ]
-  | _, _, _, h, .linkx _ _ _ _ _ Φ => by
-      simp only [WFF.mono, WFF.weight]; rw [WFF.weight_mono' _ Φ]
-  | _, _, _, _, .optx _ .arrow _ _ φ => by
-      simp only [WFF.mono, WFF.weight]; rw [WFF.weight_mono' _ φ]
-  | _, _, _, _, .up hU _ _ => by up_off hU
-  | _, _, _, _, .optx _ .ident _ _ φ => by
-      simp only [WFF.mono, WFF.weight]; rw [WFF.weight_mono' _ φ]
-
-theorem WFF.weight_bindFree {Γ : Ctx} {d : ℕ} (u : ℕ) (hu : Γ.RootFresh (.free u))
+theorem WFF.weight_bindFree [ModalSys.UpOff] {Γ : Ctx} {d : ℕ} (u : ℕ) (hu : Γ.RootFresh (.free u))
     (hs : Γ.SlotsFrom d) (T : VarType) (φ : WFF σ (Γ.insert (.free u) T) d) :
     (WFF.bindFree u hu hs T φ).weight = φ.weight := by
   unfold WFF.bindFree WFF.renameRoot
@@ -140,7 +103,7 @@ theorem WFF.weight_bindFree {Γ : Ctx} {d : ℕ} (u : ℕ) (hu : Γ.RootFresh (.
 
 /-- ⭐**Subformulas are no heavier**: every member of `GSub E` is an atom or no heavier than a
     formula of `E`. -/
-theorem GSub.weight_le {Γ₀ : Ctx} {E : List (WFF σ Γ₀ 0)} {Γ : Ctx} {φ : WFF σ Γ 0}
+theorem GSub.weight_le [ModalSys.UpOff] {Γ₀ : Ctx} {E : List (WFF σ Γ₀ 0)} {Γ : Ctx} {φ : WFF σ Γ 0}
     (h : GSub E Γ φ) : φ.IsAtom ∨ ∃ ψ ∈ E, φ.weight ≤ ψ.weight := by
   induction h with
   | mem h => exact .inr ⟨_, h, le_rfl⟩

@@ -44,7 +44,8 @@ theorem indInvariantT : (modelT hO w₀).IndInvariant :=
 
 /-- ⭐**The name sentence is true**: at a stage past the name, `y` is realised at the world itself
     with its content `≡` to the name. -/
-theorem sat_nameSent {w : World σ N₀} {y : VarSymb} (hs : SelfIn hO w y) {j : ℕ × ℕ}
+theorem sat_nameSent [ModalSys.UpOff]
+    {w : World σ N₀} {y : VarSymb} (hs : SelfIn hO w y) {j : ℕ × ℕ}
     (hj : hs.name.i₀ ≤ j) :
     (modelT hO w₀).sat (canonEnvO hO w₀ w j)
       (TCanon.nameSent hs.1 hO (hs.decl hj)
@@ -67,7 +68,7 @@ theorem sat_nameSent {w : World σ N₀} {y : VarSymb} (hs : SelfIn hO w y) {j :
   rfl
 
 /-- ⭐**The identity case of the truth lemma**, given the truth lemma below a size bound. -/
-theorem identCase (n : ℕ) {w : World σ N₀} (hna : StagesNoAt w)
+theorem identCase [ModalSys.UpOff] (n : ℕ) {w : World σ N₀} (hna : StagesNoAt w)
     (IH : ∀ (i : ℕ × ℕ) (φ : WFF σ (w.L.ctx i) 0), φ.size < n →
       ((modelT hO w₀).sat (canonEnvO hO w₀ w i) φ ↔ (⟨i, φ⟩ : w.L.sys.Sentence σ) ∈ w.T))
     (hwit : ∀ {i j : ℕ × ℕ} (hij : i ≤ j),
@@ -217,7 +218,7 @@ theorem optIn_le_of_declared {Γ : Ctx} {y : VarSymb} {X : VarType} (hy : Γ.wit
     exact hd
 
 /-- ⭐**The truth lemma, below a size bound.** -/
-theorem truth_ltO : ∀ (n : ℕ) (w : World σ N₀), DecidesO hO w → StagesNoAt w →
+theorem truth_ltO [ModalSys.UpOff] : ∀ (n : ℕ) (w : World σ N₀), DecidesO hO w → StagesNoAt w →
     ∀ (i : ℕ × ℕ)
     (φ : WFF σ (w.L.ctx i) 0), φ.size < n →
     ((modelT hO w₀).sat (canonEnvO hO w₀ w i) φ ↔ (⟨i, φ⟩ : w.L.sys.Sentence σ) ∈ w.T)

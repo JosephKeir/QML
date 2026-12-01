@@ -101,6 +101,11 @@ with `⇑`/B, §12.61-12.62), K5/KD5 and the single-lift flags (`docs/claude-mem
   with homes go through `sat_substG` (soundness carries the hypotheses as invariants: `StackOT`
   implies `StackGen`, `HomesNPL`).  Also: the `Env.ext'`/`Env.ext_val` stack defaults in the
   files that build substituted environments outside `SemSubst`/`SatSubst` (`BFlat` and the like).
+  *Progress (2026-12-01, §12.78 6):* the instantiation lemmas (`sat_substRoot`,
+  `sat_instantiate`, `sat_renameRoot`, `sat_bindFree`, `sat_holeAt`) go through `sat_substG` and
+  take the conditions as defaulted arguments; soundness, `sat_bindPair` and `sat_loopRT_at` pass
+  them.  The defaults still dismiss by scope at `⇑`-off callers; the wrapper itself remains for
+  the rest.
 * **`Ctx.NoProjLast` as a structural invariant** (user, 2026-11-24).  No context that arises
   declares an address ending in a projection (`fst`, `snd`, `here`): presented contexts declare
   roots, and the views declare `n.box`, `n.keep`, `x.dia`, `x.at`, back entries.  It is carried as
@@ -167,6 +172,20 @@ with `⇑`/B, §12.61-12.62), K5/KD5 and the single-lift flags (`docs/claude-mem
   first.  When B with `Opt` is admitted, the B-with-`Opt` files need real clauses (stages 2-4).
   Every other file needs its dismissal by scope (`opt_off`, or no B), which `up_off` tries
   second.
+  *Progress (2026-12-01, §12.78 6):* `up_scope` also reads `NoArrowWit` and the scope a
+  structure in context carries (`Collapses`: T, `Shifts`: 4, `ReadsNames`/`ReadsNamesD`: `noUp`);
+  generic recursions got real `⇑` cases (`mono_mono`, `mono_refl`, `size_mono`, `weight_mono'`,
+  `Occ`, `occ_mono`, `conjPath`, `usubst`).
+* **`ModalSys.UpOff`, a staging scope** (§12.78 6).  For lemmas stated only for the `⇑`-free
+  language: `WFF.size_subst`, `WFF.weight_subst`, `WFF.occ_subst` (their `⇑` case would need the
+  substitution's home levels present and free of values, a hypothesis like `NoOptVal` for the whole
+  stack) and what is built on them (GK's and `GKN`'s cut, interpolation, the OA truth lemma).
+  Instances from `NoBO`, `NoOpt`, `NoArrowWit`; `UpOff.ofFour`/`ofT` for a flag in hand
+  (`haveI`); a low-priority `UpOff.fallback` through `upOn_false` until the gate opens.  The
+  fallback goes with `upOn_false`; for B with `Opt`, the three lemmas get their real form (presence
+  of home levels) when a completeness proof needs it.
+  *After the pass (2026-12-01):* nothing resolves `UpOff` through the fallback any more; it can
+  be deleted with `upOn_false`.
 
 * **The syntax computable and free of `Classical.choice`** (user, 2026-11-29: "the syntax-only
   files [should] have no noncomputable parts and not depend on classical.choice"; fine in the

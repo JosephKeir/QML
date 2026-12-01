@@ -309,9 +309,11 @@ theorem subst_readName (hT : ModalSys.T = true) (hO : ModalSys.Opt = true) {Γ :
 
 /-- Reading at a name declared in the context itself. -/
 theorem readsSelf {Γ : Ctx} (hfree : Γ.NoTopAt) {x : VarSymb} {A : VarType}
-    (hx : Γ.ref x = some (.VTypeDia A)) {d : ℕ} (hd : Γ.ref (.root (.free d)) = some A) :
+    (hx : Γ.ref x = some (.VTypeDia A)) {d : ℕ} (hd : Γ.ref (.root (.free d)) = some A)
+    (hU : ModalSys.upOn = false := by up_false) :
     Ctx.ReadsNames (nameAt x d) 0 Γ Γ := by
-  refine Ctx.ReadsNames.of_raw (fun v T hlp hv => ?_) (fun y X hy => hy) (fun _ y n hyn => ?_)
+  refine Ctx.ReadsNames.of_raw (hU := hU) (fun v T hlp hv => ?_) (fun y X hy => hy)
+    (fun _ y n hyn => ?_)
   · rw [VarSymb.readNames_raw hfree hlp hv, Ctx.ref_nonproj Γ hlp]
     exact hv
   · obtain ⟨rfl, rfl⟩ := nameAt_eq hyn

@@ -242,7 +242,7 @@ theorem interp_eta {Γ : Ctx} {w : M.frame.W} (env : M.Env Γ w) :
 /-- The environment of the empty context. -/
 def Env.empty (w : M.frame.W) : M.Env Ctx.empty w :=
   { val := fun _ _ h => (nomatch h), wit := fun _ _ h => (nomatch h)
-    opened := fun _ _ h => (nomatch h) }
+    opened := fun _ _ h => (nomatch h), up := fun _ => PUnit.unit }
 
 /-- A hole term's value at an object: a term closed apart from its hole, evaluated with the object
     in the hole. -/
@@ -781,9 +781,11 @@ end
 theorem sat_congr_val {Γ : Ctx} {d : ℕ} {w : M.frame.W} {e₁ e₂ : M.Env Γ w}
     (hv : ∀ v T (h : Γ v = some T), e₁ v T h = e₂ v T h) (φ : WFF σ Γ d)
     (hw : ModalSys.Opt = true → ∀ y X (h : Γ.wit y = some X), e₁.wit y X h = e₂.wit y X h := by
-      wit_triv) :
+      wit_triv)
+    (hu : ∀ hU, e₁.up hU = e₂.up hU := by first | (intro _; rfl) | up_triv) :
     M.sat e₁ φ ↔ M.sat e₂ φ := by
   have h := sat_mono (h := Ctx.Le.refl Γ) (env := e₁) (env' := e₂) hv φ hw
+    fun hU => (hu hU).trans (Frame.Stack.restrict_self Γ.home _ (e₂.up hU)).symm
   rw [WFF.mono_refl] at h
   exact h.symm
 

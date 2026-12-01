@@ -745,7 +745,8 @@ theorem sat_monoK : ∀ {Γ Γ' : Ctx} {h : Γ.Le Γ'} {d : ℕ} {w : M.frame.W}
 theorem sat_mono {Γ Γ' : Ctx} {h : Γ.Le Γ'} {d : ℕ} {w : M.frame.W} {env : M.Env Γ w}
     {env' : M.Env Γ' w} (hag : Env.Agree h env env') (φ : WFF σ Γ d)
     (_hw : ModalSys.Opt = true → Env.WitAgree h env env' := by wit_triv)
-    (_hu : Env.UpAgree h env env' := by up_triv) :
+    (_hu : Env.UpAgree h env env' := by
+      first | (intro _; exact (Frame.Stack.restrict_self _ _ _).symm) | up_triv) :
     M.sat env' (WFF.mono h φ) ↔ M.sat env φ :=
   sat_monoK φ.upReach hag φ le_rfl _hw (_hu.toK _)
 

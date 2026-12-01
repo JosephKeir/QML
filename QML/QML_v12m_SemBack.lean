@@ -269,7 +269,8 @@ theorem interp_holeRead {Γ : Ctx} [Γ.NoSlots] (hnp : Γ.NoProjLast) {w : M.fra
     (s : Term σ (Ctx.empty.insert (.bnd 0) A) B b) :
     interp env (Term.holeRead t s) = M.holeVal s (interp env t) := by
   simp only [Term.holeRead]
-  rw [interp_subst _ _ _ (hnp.insert (.bnd 0) A) env, substEnv_single_tm env hnp (.bnd 0) t,
+  rw [interp_subst _ _ _ (hnp.insert (.bnd 0) A) env,
+    interp_congr_val (substEnv_single_tm_val env hnp (.bnd 0) t),
     interp_mono (Env.extend_agree (h := Ctx.empty_le Γ) (env := Env.empty w) (env' := env)
       (fun _ _ h => nomatch h) (.bnd 0) (interp env t))]
   rfl
@@ -695,7 +696,7 @@ theorem substEnv_hole {Γ : Ctx} {w : M.frame.W} (env : M.Env Γ w) {A : VarType
     (t : Term σ Γ A a) :
     substEnv (Subst.single (.bnd 0) (.tm t)) (Subst.ok_single (Ctx.empty_le Γ) rfl)
       (noProjLast_hole A) env = (Env.empty w).extend (.bnd 0) (interp env t) := by
-  refine Env.ext' (fun v U hv => ?_) (fun _ _ hy => ?_)
+  refine Env.ext' (fun v U hv => ?_) (fun _ _ hy => ?_) (fun _ => rfl)
   swap
   · cases Ctx.insert_wit_some hy
   by_cases hvr : v = .root (.bnd 0)
@@ -711,10 +712,13 @@ theorem substEnv_hole {Γ : Ctx} {w : M.frame.W} (env : M.Env Γ w) {A : VarType
 /-- A hole formula read at any depth says the same of the value in its hole. -/
 theorem sat_holeAt {Γ : Ctx} {d : ℕ} (hs : Γ.SlotsFrom d) {w : M.frame.W} (env : M.Env Γ w)
     {A : VarType} {a : Ann A} (t : Term σ Γ A a) (ψ : WFF σ (Ctx.empty.insert (.bnd 0) A) 1)
-    (hop : ModalSys.T = true → ModalSys.Opt = true → env.OpenedT := by witT_off) :
+    (hop : ModalSys.T = true → ModalSys.Opt = true → env.OpenedT := by witT_off)
+    (hg : ∀ hU : ModalSys.upOn = true, StackGen (env.up hU) := by up_triv)
+    (hnpΔ : ModalSys.upOn = true → Γ.NoProjLast ∧ Γ.HomesNPL := by up_triv) :
     M.sat env (WFF.holeAt hs t ψ) ↔ M.holeSat ψ (interp env t) := by
   unfold WFF.holeAt
-  rw [sat_subst _ _ _ _ _ (noProjLast_hole A) env ψ hop, substEnv_hole env t]
+  rw [sat_substG _ _ _ _ _ (noProjLast_hole A) env ψ hop (by tf_off) hg (fun _ => trivial) hnpΔ,
+    substEnv_hole env t]
   rfl
 
 /-- A hole term read at any depth is its value at the value in its hole. -/
@@ -986,12 +990,13 @@ theorem sat_ret_agree {Γ' : Ctx} {h : Γ.Le Γ'} {w : M.frame.W} {env : M.Env �
 theorem sat_lift {d : ℕ} {w : M.frame.W} (env : M.Env Γ w) :
     (O : OutLeg Γ) → (i : O.Arr env) → {T : VarType} → (o : M.frame.Dom T (O.acc env i).1) →
     (φ : WFF σ (Γ.boxIn.insert (.bnd d) T) (d + 1)) →
+    (hU : ModalSys.upOn = false := by up_false) →
     (M.sat ((O.push env i).extend (.bnd d) o) (O.lift φ) ↔
       M.sat ((env.boxPush (O.acc env i)).extend (.bnd d) o) φ)
-  | .nec, _, _, _, _ => Iff.rfl
-  | .pos y hy, i, _, o, φ =>
+  | .nec, _, _, _, _, _ => Iff.rfl
+  | .pos y hy, i, _, o, φ, hU =>
       Model.sat_mono (Model.Env.extend_agree (agree_push env (.pos y hy) i) (.bnd d) o) φ
-        fun _ _ _ _ => rfl
+        (fun _ _ _ _ => rfl) fun hU' => absurd hU' (by rw [hU]; decide)
 
 end OutLeg
 

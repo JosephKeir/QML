@@ -32,7 +32,8 @@ theorem Env.ref_extend_root {Γ : Ctx} {w : M.frame.W} (env : M.Env Γ w) (r : R
     the content there. -/
 theorem sat_sideDia {Γ : Ctx} {d : ℕ} (hs : Γ.SlotsFrom d) {A : VarType}
     (χ : WFF σ (Ctx.empty.insert (.bnd 0) A) 1) {v : M.frame.W} (env : M.Env Γ.boxIn v)
-    (o : M.frame.Pos A v) (hk : ModalSys.keepOpt = false := by keepopt_off) :
+    (o : M.frame.Pos A v) (hk : ModalSys.keepOpt = false := by keepopt_off)
+    (hU : ModalSys.upOn = false := by up_false) :
     M.sat (env.extend (.bnd d) (show M.frame.Dom (.VTypeDia A) v from o)) (WFF.sideDia hs χ hk) ↔
       ∃ c : (M.posEval o).1, M.holeSat χ ((M.posEval o).2 c) := by
   constructor
@@ -42,14 +43,18 @@ theorem sat_sideDia {Γ : Ctx} {d : ℕ} (hs : Γ.SlotsFrom d) {A : VarType}
       cases h
       rfl
     have hr := Env.ref_extend_root env (.bnd d) (show M.frame.Dom (.VTypeDia A) v from o)
-    rw [sat_holeAt (hop := fun _ _ => Env.openedT_diaPush _ _ _ _), interp_eta, Env.ref_dia] at H
+    rw [sat_holeAt (hop := fun _ _ => Env.openedT_diaPush _ _ _ _)
+      (hg := fun hU' => absurd hU' (by rw [hU]; decide))
+      (hnpΔ := fun hU' => absurd hU' (by rw [hU]; decide)), interp_eta, Env.ref_dia] at H
     revert c H
     rw [hr]
     exact fun c _ H => ⟨c, H⟩
   · rintro ⟨c, H⟩
     have hr := Env.ref_extend_root env (.bnd d) (show M.frame.Dom (.VTypeDia A) v from o)
     refine ⟨A, Ctx.ref_insert_root _ _ _, ⟨c.1, by rw [hr]; exact c.2⟩, M.frame.someBack _, ?_⟩
-    rw [sat_holeAt (hop := fun _ _ => Env.openedT_diaPush _ _ _ _), interp_eta, Env.ref_dia]
+    rw [sat_holeAt (hop := fun _ _ => Env.openedT_diaPush _ _ _ _)
+      (hg := fun hU' => absurd hU' (by rw [hU]; decide))
+      (hnpΔ := fun hU' => absurd hU' (by rw [hU]; decide)), interp_eta, Env.ref_dia]
     convert H using 4
     rw [hr]
 

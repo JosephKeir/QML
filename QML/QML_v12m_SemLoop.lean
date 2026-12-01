@@ -79,8 +79,9 @@ theorem sat_loopRT_at {ty wit : VarSymb → Option VarType} {wd ac} {H : Ctx} {l
     (d : M.frame.HomeData H w) (s₀ : M.frame.Stack H.home d.w₀)
     (e : env.up hU = Frame.Stack.push d s₀) (a : M.frame.R d.w₀ w) (r : M.frame.R w d.w₀)
     (hback : ∀ {A : VarType} (n : M.frame.Dom (.VTypeBox A) w),
-      d.back n = M.necEval n ⟨d.w₀, ⟨r⟩⟩) (A : VarType)
-    (ρ : WFF σ (Ctx.empty.insert (.bnd 1) A) 2) :
+      d.back n = M.necEval n ⟨d.w₀, ⟨r⟩⟩)
+    (hnpΓ : (⟨ty, wit, wd, ac, some H, lk⟩ : Ctx).NoProjLast) (hgen : StackGen (env.up hU))
+    (A : VarType) (ρ : WFF σ (Ctx.empty.insert (.bnd 1) A) 2) :
     M.sat (env.boxPush ⟨d.w₀, ⟨r⟩⟩ fun _ => a) (WFF.loopRT hU hh A ρ) := by
   intro n hl
   have hT₀ : ∀ {Δ : Ctx} {v : M.frame.W} (en : M.Env Δ v), ModalSys.T = true →
@@ -92,7 +93,10 @@ theorem sat_loopRT_at {ty wit : VarSymb → Option VarType} {wd ac} {H : Ctx} {l
   set V := Ln.upEnvOf (env.boxHome ⟨d.w₀, ⟨r⟩⟩ a) (env.up hU) with hV
   have h₁ := hl ⟨w, ⟨a⟩⟩ (fun _ => r)
   rw [sat_up_of_view _ hU rfl _ (Env.upView_boxPush _ hU _ _),
-    sat_instantiate _ (Ctx.noProjLast_upFrom hnpC) _ _ _ (hT₀ _)] at h₁
+    sat_instantiate _ (Ctx.noProjLast_upFrom hnpC) _ _ _ (hT₀ _)
+      (fun _ => Env.stackGen_boxPush env ⟨d.w₀, ⟨r⟩⟩ (c := fun _ => a) hU hgen)
+      (fun _ => Ctx.HomesNPL.upFrom (Ctx.homeNPL_iff.mpr ⟨hnpC, Ctx.HomesNPL.boxIn hnpΓ hnpH⟩))]
+      at h₁
   rw [sat_up_of_view Ln hU rfl _ (P := ⟨w, V⟩) (by
       change Env.upPair _ (Frame.Stack.push (env.boxHome ⟨d.w₀, ⟨r⟩⟩ a) (env.up hU)) = _
       exact Env.upPair_push _ _ _)]
@@ -102,7 +106,8 @@ theorem sat_loopRT_at {ty wit : VarSymb → Option VarType} {wd ac} {H : Ctx} {l
       exact Env.upPair_push _ _ _)]
   dsimp only
   refine (sat_instantiate _ (Ctx.noProjLast_upFrom (Ctx.homeNPL_iff.mp hnpH).1) _ _ _
-    (hT₀ _)).mpr ?_
+    (hT₀ _) (fun _ => ((stackGen_push d s₀).mp (e ▸ hgen)).2)
+    (fun _ => Ctx.HomesNPL.upFrom hnpH)).mpr ?_
   refine (sat_mono_closed rfl (fun y => (Ctx.insert_wit _ _ _ y).trans (ite_self none)) _ _ _ _
     ?_ ρ).mp h₁
   intro v T hv
@@ -143,7 +148,7 @@ theorem sat_loop {Γ : Ctx} [Γ.NoSlots] (hU : ModalSys.upOn = true)
   · rw [sat_up_of_view env hU hh _ hP] at hψ
     exact (sat_mono_closed rfl (fun _ => rfl) (Ctx.empty_le _) (Ctx.empty_le _)
       (env.upEnvOf d s₀) (env.boxPush ⟨d.w₀, ⟨r⟩⟩ fun _ => a) (fun _ _ h => nomatch h) ψ).mp hψ
-  · exact sat_loopRT_at hU hh env hnpH d s₀ e a r hback
+  · exact sat_loopRT_at hU hh env hnpH d s₀ e a r hback hnp (stackGen_of_stackOT _ hup.2)
 
 /-! ## The loop with home parameters (docs §12.77) -/
 
@@ -264,7 +269,8 @@ theorem sat_loopP {Γ : Ctx} [Γ.NoSlots] (hU : ModalSys.upOn = true)
   have hP : env.upView hU = some ⟨d.w₀, env.upEnvOf d s₀⟩ := by
     change env.upPair (env.up hU) = _
     rw [e, Env.upPair_push]
-  refine ⟨⟨d.w₀, ⟨r⟩⟩, fun _ => a, ?_, fun A ρ => sat_loopRT_at hU hh env hnpH d s₀ e a r hback A ρ⟩
+  refine ⟨⟨d.w₀, ⟨r⟩⟩, fun _ => a, ?_, fun A ρ =>
+    sat_loopRT_at hU hh env hnpH d s₀ e a r hback hnp (stackGen_of_stackOT _ hup.2.1) A ρ⟩
   rw [sat_up_of_view env hU hh _ hP] at hψ
   refine sat_loopEx_transfer (ModalSys.Opt_of_upOn hU) hU _ _ _ rfl hle hnp
     (env.upEnvOf d s₀) _ _ _ HEq.rfl ?_ ps _ _ ?_ hψ

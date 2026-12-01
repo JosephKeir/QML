@@ -33,7 +33,8 @@ variable [ModalSys] {σ : Signature}
 /-! ## Weight under substitution -/
 
 /-- ⭐Substitution keeps the weight: terms do not count. -/
-theorem WFF.weight_subst : ∀ {ι : VarSymb → VarSymb} {Γ Δ : Ctx} {d d' : ℕ} (θ : Subst σ Δ)
+theorem WFF.weight_subst [ModalSys.UpOff]
+    : ∀ {ι : VarSymb → VarSymb} {Γ Δ : Ctx} {d d' : ℕ} (θ : Subst σ Δ)
     [θ.NoOptVal] (hθ : Subst.Ok Γ θ) (hc : Subst.Coh ι Γ θ) (hΓ : Γ.SlotsFrom d)
     (hΔ : Δ.SlotsFrom d')
     (φ : WFF σ Γ d), (WFF.subst ι θ hθ hc hΓ hΔ φ).weight = φ.weight
@@ -81,23 +82,59 @@ theorem WFF.weight_subst : ∀ {ι : VarSymb → VarSymb} {Γ Δ : Ctx} {d d' : 
         (hy.elim fun _ hX => Subst.NoOptVal.isWit hθ hO hX)]
       simp only [WFF.weight]
       rw [WFF.weight_subst _ _ _ _ _ φ]
-  | _, _, _, _, _, _, _, _, _, _, _, .up hU _ _ => by up_off hU
+  | _, _, _, _, _, _, _, _, _, _, _, .up hU _ _ => (ModalSys.UpOff.absurd hU).elim
   | _, _, _, _, _, _, _, _, _, _, _, .optx _ .ident _ _ φ => by
       simp only [WFF.subst, WFF.weight]
       rw [WFF.weight_subst _ _ _ _ _ φ]
 
-theorem WFF.weight_instantiate {Γ : Ctx} {d : ℕ} (hs : Γ.SlotsFrom d) {T : VarType} {a : Ann T}
+theorem WFF.weight_instantiate [ModalSys.UpOff]
+    {Γ : Ctx} {d : ℕ} (hs : Γ.SlotsFrom d) {T : VarType} {a : Ann T}
     (t : Term σ Γ T a) (φ : WFF σ (Γ.insert (.bnd d) T) (d + 1)) :
     (WFF.instantiate hs t φ).weight = φ.weight :=
   WFF.weight_subst _ _ _ _ _ φ
 
+/-- Weakening keeps the weight, in any context. -/
+theorem WFF.weight_mono' : ∀ {Γ Γ' : Ctx} {d : ℕ} (h : Γ.Le Γ') (φ : WFF σ Γ d),
+    (WFF.mono h φ).weight = φ.weight
+  | _, _, _, _, .atom _ => rfl
+  | _, _, _, _, .eq _ _ => rfl
+  | _, _, _, _, .top => rfl
+  | _, _, _, _, .bot => rfl
+  | _, _, _, h, .and φ ψ => by
+      simp only [WFF.mono, WFF.weight]; rw [WFF.weight_mono' h φ, WFF.weight_mono' h ψ]
+  | _, _, _, h, .or φ ψ => by
+      simp only [WFF.mono, WFF.weight]; rw [WFF.weight_mono' h φ, WFF.weight_mono' h ψ]
+  | _, _, _, h, .imp φ ψ => by
+      simp only [WFF.mono, WFF.weight]; rw [WFF.weight_mono' h φ, WFF.weight_mono' h ψ]
+  | _, _, _, h, .all T φ => by
+      simp only [WFF.mono, WFF.weight]; rw [WFF.weight_mono' _ φ]
+  | _, _, _, h, .ex T φ => by
+      simp only [WFF.mono, WFF.weight]; rw [WFF.weight_mono' _ φ]
+  | _, _, _, h, .box φ => by
+      simp only [WFF.mono, WFF.weight]; rw [WFF.weight_mono' _ φ]
+  | _, _, _, h, .dia x hx φ => by
+      simp only [WFF.mono, WFF.weight]; rw [WFF.weight_mono' _ φ]
+  | _, _, _, _, .here _ _ _ _ => rfl
+  | _, _, _, _, .back _ _ _ _ => rfl
+  | _, _, _, h, .retS _ _ _ Φ => by
+      simp only [WFF.mono, WFF.weight]; rw [WFF.weight_mono' _ Φ]
+  | _, _, _, h, .retxS _ _ _ _ _ Φ => by
+      simp only [WFF.mono, WFF.weight]; rw [WFF.weight_mono' _ Φ]
+  | _, _, _, h, .link _ _ _ Φ => by
+      simp only [WFF.mono, WFF.weight]; rw [WFF.weight_mono' _ Φ]
+  | _, _, _, h, .linkx _ _ _ _ _ Φ => by
+      simp only [WFF.mono, WFF.weight]; rw [WFF.weight_mono' _ Φ]
+  | _, _, _, _, .optx _ .arrow _ _ φ => by
+      simp only [WFF.mono, WFF.weight]; rw [WFF.weight_mono' _ φ]
+  | _, _, _, _, .up _ _ φ => by
+      simp only [WFF.mono, WFF.weight]; rw [WFF.weight_mono' _ φ]
+  | _, _, _, _, .optx _ .ident _ _ φ => by
+      simp only [WFF.mono, WFF.weight]; rw [WFF.weight_mono' _ φ]
+
 /-- Weakening keeps the weight. -/
 theorem WFF.weight_mono {Γ Γ' : Ctx} [Γ'.NoSlots] (h : Γ.Le Γ') (φ : WFF σ Γ 0) :
-    (WFF.mono h φ).weight = φ.weight := by
-  rw [← WFF.subst_ren h (Subst.idRen Γ') (Subst.ok_idRen.restrict h) (Subst.coh_idRen.restrict h)
-    ((Ctx.NoSlots.slots (Γ := Γ')).of_le h) Ctx.NoSlots.slots (fun v _ _ => Subst.at_idRen v) φ
-    (fun _ _ _ _ => rfl)]
-  exact WFF.weight_subst _ _ _ _ _ φ
+    (WFF.mono h φ).weight = φ.weight :=
+  WFF.weight_mono' h φ
 
 theorem WFF.IsAtom.instantiate {Γ : Ctx} {d : ℕ} {hs : Γ.SlotsFrom d} {T : VarType} {a : Ann T}
     {t : Term σ Γ T a} {P : WFF σ (Γ.insert (.bnd d) T) (d + 1)} (hP : P.IsAtom) :
@@ -289,12 +326,12 @@ structure Into (σ : Signature) (Γ V : Ctx) where
 def Into.self (Γ : Ctx) : Into σ Γ Γ.boxIn :=
   ⟨id, fun _ => rfl, fun p => by rw [List.map_id, List.map_id]; exact p⟩
 
-def Into.dia (Γ : Ctx) [Γ.Presented] (x : VarSymb) : Into σ Γ (Γ.diaIn x) :=
+def Into.dia [ModalSys.UpOff] (Γ : Ctx) [Γ.Presented] (x : VarSymb) : Into σ Γ (Γ.diaIn x) :=
   ⟨WFF.mono (Ctx.le_boxIn_diaIn Γ x), WFF.weight_mono _, fun p => p.monoCtx _⟩
 
 theorem Into.self_M (Γ : Ctx) : (Into.self (σ := σ) Γ).M = id := rfl
 
-theorem Into.dia_M (Γ : Ctx) [Γ.Presented] (x : VarSymb) :
+theorem Into.dia_M [ModalSys.UpOff] (Γ : Ctx) [Γ.Presented] (x : VarSymb) :
     (Into.dia (σ := σ) Γ x).M = WFF.mono (Ctx.le_boxIn_diaIn Γ x) := rfl
 
 /-- List inclusions between rearrangements with copies, optionally through one inclusion. -/
@@ -465,7 +502,8 @@ theorem split_boxes {Γ : Ctx} {A : WFF σ Γ 0} {Δ : List (WFF σ Γ 0)}
 /-- ⭐**The cut moves up the right derivation** until the cut formula is principal there.  The
     cut formula is not an atom (those are settled at the left derivation's axioms) and not `⊥`
     (never principal on the right). -/
-theorem permRight {w s : ℕ} (ih : CutIH σ w s) {Γ : Ctx} [Γ.Presented] (A : WFF σ Γ 0) {n m : ℕ}
+theorem permRight [ModalSys.UpOff]
+    {w s : ℕ} (ih : CutIH σ w s) {Γ : Ctx} [Γ.Presented] (A : WFF σ Γ 0) {n m : ℕ}
     {Δ Θ : List (WFF σ Γ 0)} (hw : A.weight = w) (hs : n + m = s) (hA : ¬ A.IsAtom)
     (hb : A ≠ .bot) (d₁ : GK σ n Γ Δ (A :: Θ)) (d₂ : GK σ m Γ (A :: Δ) Θ) :
     (∃ k, GK σ k Γ Δ Θ) ∨ LeftPrin σ A m Δ Θ := by
@@ -683,7 +721,8 @@ theorem boxCut [ModalSys.TOpt] {w s : ℕ} (ih : CutIH σ w s) {Γ V : Ctx} [Γ.
 /-- ⭐**A `◇_y θ`'s copy `◇_{y.keep}(shift θ)` cut out of a premise** in the view `V`, against the
     right conclusion re-derived inside the `□` view (its premise shifted into the `◇_{y.keep}`
     view, then `◇_xL` there).  Without 4 there is no copy. -/
-theorem copyCut [ModalSys.TOpt] {w s : ℕ} (ih : CutIH σ w s) {Γ V : Ctx} [Γ.Presented] [V.Presented]
+theorem copyCut [ModalSys.UpOff]
+    [ModalSys.TOpt] {w s : ℕ} (ih : CutIH σ w s) {Γ V : Ctx} [Γ.Presented] [V.Presented]
     (I : Into σ Γ V) {y : VarSymb} {hy : ∃ Y, Γ.ref y = some (.VTypeDia Y)}
     {θ : WFF σ (Γ.diaIn y) 0} (hw : (WFF.dia y hy θ).weight = w) {n' m' : ℕ}
     (hs : n' + (m' + 1) < s) {Δ₂ : List (WFF σ Γ.boxIn 0)} {Θ₂ : List (WFF σ (Γ.diaIn y) 0)}
@@ -939,7 +978,8 @@ theorem diaTPrin [ModalSys.TOpt] {w s : ℕ} (ih : CutIH σ w s) {Γ : Ctx} [Γ.
         rw [← hw]; simp only [WFF.diaId, WFF.weight, WFF.weight_collapse]; omega)) e₁ e₇
 
 /-- `□φ` principal in a left `□R`: the right derivation's rule boxes `φ`. -/
-theorem boxPrin [ModalSys.TOpt] {w s : ℕ} (ih : CutIH σ w s) {Γ : Ctx} [Γ.Presented]
+theorem boxPrin [ModalSys.UpOff]
+    [ModalSys.TOpt] {w s : ℕ} (ih : CutIH σ w s) {Γ : Ctx} [Γ.Presented]
     {φ : WFF σ Γ.boxIn 0}
     {n' m : ℕ} {Δ Θ : List (WFF σ Γ 0)} (hw : (WFF.box (Γ := Γ) φ).weight = w)
     (hs : n' + 1 + m = s) {Δ₁ : List (WFF σ Γ.boxIn 0)} {L₁ : List (WFF σ Γ 0)}
@@ -1023,7 +1063,8 @@ theorem dia_hL {Γ : Ctx} {y : VarSymb} {hy : ∃ Y, Γ.ref y = some (.VTypeDia 
     · exact h₄' h
 
 /-- `◇_y θ` from a left `□R`'s copies, principal in a right `◇_yL`. -/
-theorem diaPrinBoxR [ModalSys.TOpt] {w s : ℕ} (ih : CutIH σ w s) {Γ : Ctx} [Γ.Presented]
+theorem diaPrinBoxR [ModalSys.UpOff]
+    [ModalSys.TOpt] {w s : ℕ} (ih : CutIH σ w s) {Γ : Ctx} [Γ.Presented]
     {y : VarSymb}
     {hy : ∃ Y, Γ.ref y = some (.VTypeDia Y)} {θ : WFF σ (Γ.diaIn y) 0} {n' m : ℕ}
     {Δ Θ : List (WFF σ Γ 0)} (hw : (WFF.dia y hy θ).weight = w) (hs : n' + 1 + m = s)
@@ -1048,7 +1089,8 @@ theorem diaPrinBoxR [ModalSys.TOpt] {w s : ℕ} (ih : CutIH σ w s) {Γ : Ctx} [
       exact ⟨_, .boxR h₁ hb (dia_hL h₃' h₄') (e.weaken (by lsub4) (by lsub4))⟩
 
 /-- `◇_y θ` from a left `serial`'s copies, principal in a right `◇_yL`. -/
-theorem diaPrinSerial [ModalSys.TOpt] {w s : ℕ} (ih : CutIH σ w s) {Γ : Ctx} [Γ.Presented]
+theorem diaPrinSerial [ModalSys.UpOff]
+    [ModalSys.TOpt] {w s : ℕ} (ih : CutIH σ w s) {Γ : Ctx} [Γ.Presented]
     {y : VarSymb}
     {hy : ∃ Y, Γ.ref y = some (.VTypeDia Y)} {θ : WFF σ (Γ.diaIn y) 0} {n' m : ℕ}
     {Δ Θ : List (WFF σ Γ 0)} (hw : (WFF.dia y hy θ).weight = w) (hs : n' + 1 + m = s)
@@ -1068,7 +1110,8 @@ theorem diaPrinSerial [ModalSys.TOpt] {w s : ℕ} (ih : CutIH σ w s) {Γ : Ctx}
 
 /-- `◇_y θ` from a left `◇_xL` (its copies, or `x = y` and `θ` among its conclusions), principal
     in a right `◇_yL`: the copy is cut first, then `θ`. -/
-theorem diaPrinDiaL [ModalSys.TOpt] {w s : ℕ} (ih : CutIH σ w s) {Γ : Ctx} [Γ.Presented]
+theorem diaPrinDiaL [ModalSys.UpOff]
+    [ModalSys.TOpt] {w s : ℕ} (ih : CutIH σ w s) {Γ : Ctx} [Γ.Presented]
     {y : VarSymb}
     {hy : ∃ Y, Γ.ref y = some (.VTypeDia Y)} {θ : WFF σ (Γ.diaIn y) 0} {n' m : ℕ}
     {Δ Θ : List (WFF σ Γ 0)} (hw : (WFF.dia y hy θ).weight = w) (hs : n' + 1 + m = s)
@@ -1123,7 +1166,8 @@ theorem diaPrinDiaL [ModalSys.TOpt] {w s : ℕ} (ih : CutIH σ w s) {Γ : Ctx} [
       exact ⟨_, .diaL x hx h₁ hb hΘf (dia_hL h₃' h₄') e⟩
 
 /-- A left `□R`: `□φ` principal, or a `◇` copy, or the cut vanishes. -/
-theorem leftBoxR [ModalSys.TOpt] {w s : ℕ} (ih : CutIH σ w s) {Γ : Ctx} [Γ.Presented]
+theorem leftBoxR [ModalSys.UpOff]
+    [ModalSys.TOpt] {w s : ℕ} (ih : CutIH σ w s) {Γ : Ctx} [Γ.Presented]
     (A : WFF σ Γ 0)
     {n' m : ℕ} {Δ Θ : List (WFF σ Γ 0)} (hw : A.weight = w) (hs : n' + 1 + m = s)
     (D₁ : GK σ (n' + 1) Γ Δ (A :: Θ)) (d₂ : GK σ m Γ (A :: Δ) Θ)
@@ -1148,7 +1192,8 @@ theorem leftBoxR [ModalSys.TOpt] {w s : ℕ} (ih : CutIH σ w s) {Γ : Ctx} [Γ.
       · exact diaPrinBoxR ih hw hs h₁' h₂ h₃ p lp
 
 /-- A left `serial`: a `◇` copy, or the cut vanishes. -/
-theorem leftSerial [ModalSys.TOpt] {w s : ℕ} (ih : CutIH σ w s) {Γ : Ctx} [Γ.Presented]
+theorem leftSerial [ModalSys.UpOff]
+    [ModalSys.TOpt] {w s : ℕ} (ih : CutIH σ w s) {Γ : Ctx} [Γ.Presented]
     (A : WFF σ Γ 0)
     {n' m : ℕ} {Δ Θ : List (WFF σ Γ 0)} (hw : A.weight = w) (hs : n' + 1 + m = s)
     (D₁ : GK σ (n' + 1) Γ Δ (A :: Θ)) (d₂ : GK σ m Γ (A :: Δ) Θ) (hD : ModalSys.D = true)
@@ -1164,7 +1209,8 @@ theorem leftSerial [ModalSys.TOpt] {w s : ℕ} (ih : CutIH σ w s) {Γ : Ctx} [�
     · exact diaPrinSerial ih hw hs hD h₂ h₃ p lp
 
 /-- A left `◇_xL`: the cut formula among its conclusions or copies, or the cut vanishes. -/
-theorem leftDiaL [ModalSys.TOpt] {w s : ℕ} (ih : CutIH σ w s) {Γ : Ctx} [Γ.Presented]
+theorem leftDiaL [ModalSys.UpOff]
+    [ModalSys.TOpt] {w s : ℕ} (ih : CutIH σ w s) {Γ : Ctx} [Γ.Presented]
     (A : WFF σ Γ 0)
     {n' m : ℕ} {Δ Θ : List (WFF σ Γ 0)} (hw : A.weight = w) (hs : n' + 1 + m = s)
     (D₁ : GK σ (n' + 1) Γ Δ (A :: Θ)) (d₂ : GK σ m Γ (A :: Δ) Θ)
@@ -1195,7 +1241,8 @@ theorem leftDiaL [ModalSys.TOpt] {w s : ℕ} (ih : CutIH σ w s) {Γ : Ctx} [Γ.
     · exact diaPrinDiaL ih hw hs x hx h₁ h₂ h₃ h₄ p lp
 
 /-- ⭐**One step of cut elimination**, given the induction hypothesis. -/
-theorem cut_step [ModalSys.TOpt] {w s : ℕ} (ih : CutIH σ w s) {Γ : Ctx} [Γ.Presented]
+theorem cut_step [ModalSys.UpOff]
+    [ModalSys.TOpt] {w s : ℕ} (ih : CutIH σ w s) {Γ : Ctx} [Γ.Presented]
     (A : WFF σ Γ 0)
     {n m : ℕ} {Δ Θ : List (WFF σ Γ 0)} (hw : A.weight = w) (hs : n + m = s)
     (d₁ : GK σ n Γ Δ (A :: Θ)) (d₂ : GK σ m Γ (A :: Δ) Θ) : ∃ k, GK σ k Γ Δ Θ := by
@@ -1421,7 +1468,7 @@ theorem cut_step [ModalSys.TOpt] {w s : ℕ} (ih : CutIH σ w s) {Γ : Ctx} [Γ.
         exact ⟨_, .diaT hT hO x hx h e⟩
 
 /-- The induction, on the weight and then on the sum of the heights. -/
-theorem cutIH_all [ModalSys.TOpt] : ∀ w s, CutIH σ w s := by
+theorem cutIH_all [ModalSys.UpOff] [ModalSys.TOpt] : ∀ w s, CutIH σ w s := by
   intro w
   induction w using Nat.strong_induction_on with
   | _ w ihw =>
@@ -1436,13 +1483,13 @@ theorem cutIH_all [ModalSys.TOpt] : ∀ w s, CutIH σ w s := by
 /-- ⭐**Cut is admissible** in GK: from `Δ ⇒ A, Θ` and `A, Δ ⇒ Θ`, `Δ ⇒ Θ`, over any presented
     context, in every system where T comes with `Opt` (`ModalSys.TOpt`): T's principal
     reductions collapse a derivation (`GK.collapseD`, docs §12.35). -/
-theorem cut [ModalSys.TOpt] {Γ : Ctx} [Γ.Presented] (A : WFF σ Γ 0) {n m : ℕ}
+theorem cut [ModalSys.UpOff] [ModalSys.TOpt] {Γ : Ctx} [Γ.Presented] (A : WFF σ Γ 0) {n m : ℕ}
     {Δ Θ : List (WFF σ Γ 0)}
     (d₁ : GK σ n Γ Δ (A :: Θ)) (d₂ : GK σ m Γ (A :: Δ) Θ) : ∃ k, GK σ k Γ Δ Θ :=
   cut_step (cutIH_all _ _) A rfl rfl d₁ d₂
 
 /-- Cut with separate contexts: from `Δ₁ ⇒ A, Θ₁` and `A, Δ₂ ⇒ Θ₂`, `Δ₁, Δ₂ ⇒ Θ₁, Θ₂`. -/
-theorem cut' [ModalSys.TOpt] {Γ : Ctx} [Γ.Presented] (A : WFF σ Γ 0) {n m : ℕ}
+theorem cut' [ModalSys.UpOff] [ModalSys.TOpt] {Γ : Ctx} [Γ.Presented] (A : WFF σ Γ 0) {n m : ℕ}
     {Δ₁ Θ₁ Δ₂ Θ₂ : List (WFF σ Γ 0)} (d₁ : GK σ n Γ Δ₁ (A :: Θ₁)) (d₂ : GK σ m Γ (A :: Δ₂) Θ₂) :
     ∃ k, GK σ k Γ (Δ₁ ++ Δ₂) (Θ₁ ++ Θ₂) :=
   cut A (d₁.weaken (by lsub) (by lsub)) (d₂.weaken (by lsub) (by lsub))

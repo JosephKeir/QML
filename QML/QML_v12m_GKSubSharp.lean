@@ -191,7 +191,10 @@ theorem and_l {φ ψ : WFF σ Γ 0} (h : SharpSub E Γ (φ.and ψ)) : SharpSub E
         (hΔ := hΓ)
       rw [e] at he; cases he
     · simp only [WFF.subst] at he; cases he
-  all_goals first | (simp only [WFF.subst] at he; cases he) | up_off ‹ModalSys.upOn = true›
+  case up hU hh φ =>
+    rcases WFF.subst_up_shape θ hθ hc hΓ₁ hΓ hU hh φ with ⟨_, _, e⟩ | e <;> rw [e] at he <;>
+      cases he
+  all_goals (simp only [WFF.subst] at he; cases he)
 
 theorem and_r {φ ψ : WFF σ Γ 0} (h : SharpSub E Γ (φ.and ψ)) : SharpSub E Γ ψ := by
   obtain ⟨ψ₀, hψ₀, Γ₁, d₁, χ, hχ, ι, θ, hN, hθ, hc, hΓ₁, hΓ, he⟩ :=
@@ -207,7 +210,10 @@ theorem and_r {φ ψ : WFF σ Γ 0} (h : SharpSub E Γ (φ.and ψ)) : SharpSub E
         (hΔ := hΓ)
       rw [e] at he; cases he
     · simp only [WFF.subst] at he; cases he
-  all_goals first | (simp only [WFF.subst] at he; cases he) | up_off ‹ModalSys.upOn = true›
+  case up hU hh φ =>
+    rcases WFF.subst_up_shape θ hθ hc hΓ₁ hΓ hU hh φ with ⟨_, _, e⟩ | e <;> rw [e] at he <;>
+      cases he
+  all_goals (simp only [WFF.subst] at he; cases he)
 
 theorem or_l {φ ψ : WFF σ Γ 0} (h : SharpSub E Γ (φ.or ψ)) : SharpSub E Γ φ := by
   obtain ⟨ψ₀, hψ₀, Γ₁, d₁, χ, hχ, ι, θ, hN, hθ, hc, hΓ₁, hΓ, he⟩ :=
@@ -223,7 +229,10 @@ theorem or_l {φ ψ : WFF σ Γ 0} (h : SharpSub E Γ (φ.or ψ)) : SharpSub E �
         (hΔ := hΓ)
       rw [e] at he; cases he
     · simp only [WFF.subst] at he; cases he
-  all_goals first | (simp only [WFF.subst] at he; cases he) | up_off ‹ModalSys.upOn = true›
+  case up hU hh φ =>
+    rcases WFF.subst_up_shape θ hθ hc hΓ₁ hΓ hU hh φ with ⟨_, _, e⟩ | e <;> rw [e] at he <;>
+      cases he
+  all_goals (simp only [WFF.subst] at he; cases he)
 
 theorem or_r {φ ψ : WFF σ Γ 0} (h : SharpSub E Γ (φ.or ψ)) : SharpSub E Γ ψ := by
   obtain ⟨ψ₀, hψ₀, Γ₁, d₁, χ, hχ, ι, θ, hN, hθ, hc, hΓ₁, hΓ, he⟩ :=
@@ -239,7 +248,10 @@ theorem or_r {φ ψ : WFF σ Γ 0} (h : SharpSub E Γ (φ.or ψ)) : SharpSub E �
         (hΔ := hΓ)
       rw [e] at he; cases he
     · simp only [WFF.subst] at he; cases he
-  all_goals first | (simp only [WFF.subst] at he; cases he) | up_off ‹ModalSys.upOn = true›
+  case up hU hh φ =>
+    rcases WFF.subst_up_shape θ hθ hc hΓ₁ hΓ hU hh φ with ⟨_, _, e⟩ | e <;> rw [e] at he <;>
+      cases he
+  all_goals (simp only [WFF.subst] at he; cases he)
 
 theorem imp_l {φ ψ : WFF σ Γ 0} (h : SharpSub E Γ (φ.imp ψ)) : SharpSub E Γ φ := by
   obtain ⟨ψ₀, hψ₀, Γ₁, d₁, χ, hχ, ι, θ, hN, hθ, hc, hΓ₁, hΓ, he⟩ :=
@@ -255,7 +267,10 @@ theorem imp_l {φ ψ : WFF σ Γ 0} (h : SharpSub E Γ (φ.imp ψ)) : SharpSub E
         (hΔ := hΓ)
       rw [e] at he; cases he
     · simp only [WFF.subst] at he; cases he
-  all_goals first | (simp only [WFF.subst] at he; cases he) | up_off ‹ModalSys.upOn = true›
+  case up hU hh φ =>
+    rcases WFF.subst_up_shape θ hθ hc hΓ₁ hΓ hU hh φ with ⟨_, _, e⟩ | e <;> rw [e] at he <;>
+      cases he
+  all_goals (simp only [WFF.subst] at he; cases he)
 
 theorem imp_r {φ ψ : WFF σ Γ 0} (h : SharpSub E Γ (φ.imp ψ)) : SharpSub E Γ ψ := by
   obtain ⟨ψ₀, hψ₀, Γ₁, d₁, χ, hχ, ι, θ, hN, hθ, hc, hΓ₁, hΓ, he⟩ :=
@@ -271,7 +286,10 @@ theorem imp_r {φ ψ : WFF σ Γ 0} (h : SharpSub E Γ (φ.imp ψ)) : SharpSub E
         (hΔ := hΓ)
       rw [e] at he; cases he
     · simp only [WFF.subst] at he; cases he
-  all_goals first | (simp only [WFF.subst] at he; cases he) | up_off ‹ModalSys.upOn = true›
+  case up hU hh φ =>
+    rcases WFF.subst_up_shape θ hθ hc hΓ₁ hΓ hU hh φ with ⟨_, _, e⟩ | e <;> rw [e] at he <;>
+      cases he
+  all_goals (simp only [WFF.subst] at he; cases he)
 
 theorem all_inst [ModalSys.NoOpt]
     [Γ.NoSlots] {T : VarType} {φ : WFF σ (Γ.insert (.bnd 0) T) 1} {a : Ann T}
@@ -292,7 +310,10 @@ theorem all_inst [ModalSys.NoOpt]
         (hΔ := hΓ)
       rw [e] at he; cases he
     · simp only [WFF.subst] at he; cases he
-  all_goals first | (simp only [WFF.subst] at he; cases he) | up_off ‹ModalSys.upOn = true›
+  case up hU hh φ =>
+    rcases WFF.subst_up_shape θ hθ hc hΓ₁ hΓ hU hh φ with ⟨_, _, e⟩ | e <;> rw [e] at he <;>
+      cases he
+  all_goals (simp only [WFF.subst] at he; cases he)
 
 theorem ex_inst [ModalSys.NoOpt]
     [Γ.NoSlots] {T : VarType} {φ : WFF σ (Γ.insert (.bnd 0) T) 1} {a : Ann T}
@@ -313,7 +334,10 @@ theorem ex_inst [ModalSys.NoOpt]
         (hΔ := hΓ)
       rw [e] at he; cases he
     · simp only [WFF.subst] at he; cases he
-  all_goals first | (simp only [WFF.subst] at he; cases he) | up_off ‹ModalSys.upOn = true›
+  case up hU hh φ =>
+    rcases WFF.subst_up_shape θ hθ hc hΓ₁ hΓ hU hh φ with ⟨_, _, e⟩ | e <;> rw [e] at he <;>
+      cases he
+  all_goals (simp only [WFF.subst] at he; cases he)
 
 theorem all_eigen [Γ.NoSlots] {u : ℕ} {T : VarType} (hu : Γ.RootFresh (.free u))
     {φ : WFF σ (Γ.insert (.free u) T) 0}
@@ -336,7 +360,10 @@ theorem all_eigen [Γ.NoSlots] {u : ℕ} {T : VarType} (hu : Γ.RootFresh (.free
         (hΔ := hΓ)
       rw [e] at he; cases he
     · simp only [WFF.subst] at he; cases he
-  all_goals first | (simp only [WFF.subst] at he; cases he) | up_off ‹ModalSys.upOn = true›
+  case up hU hh φ =>
+    rcases WFF.subst_up_shape θ hθ hc hΓ₁ hΓ hU hh φ with ⟨_, _, e⟩ | e <;> rw [e] at he <;>
+      cases he
+  all_goals (simp only [WFF.subst] at he; cases he)
 
 theorem ex_eigen [Γ.NoSlots] {u : ℕ} {T : VarType} (hu : Γ.RootFresh (.free u))
     {φ : WFF σ (Γ.insert (.free u) T) 0}
@@ -359,7 +386,10 @@ theorem ex_eigen [Γ.NoSlots] {u : ℕ} {T : VarType} (hu : Γ.RootFresh (.free 
         (hΔ := hΓ)
       rw [e] at he; cases he
     · simp only [WFF.subst] at he; cases he
-  all_goals first | (simp only [WFF.subst] at he; cases he) | up_off ‹ModalSys.upOn = true›
+  case up hU hh φ =>
+    rcases WFF.subst_up_shape θ hθ hc hΓ₁ hΓ hU hh φ with ⟨_, _, e⟩ | e <;> rw [e] at he <;>
+      cases he
+  all_goals (simp only [WFF.subst] at he; cases he)
 
 theorem weaken {δ : WFF σ Γ 0} (h : SharpSub E Γ δ) :
     ∀ {u : ℕ} {T : VarType} (hu : Γ.RootFresh (.free u)),
@@ -421,7 +451,10 @@ theorem box {φ : WFF σ Γ.boxIn 0} (h : SharpSub E Γ (WFF.box (Γ := Γ) φ))
         (hΔ := hΓ)
       rw [e] at he; cases he
     · simp only [WFF.subst] at he; cases he
-  all_goals first | (simp only [WFF.subst] at he; cases he) | up_off ‹ModalSys.upOn = true›
+  case up hU hh φ =>
+    rcases WFF.subst_up_shape θ hθ hc hΓ₁ hΓ hU hh φ with ⟨_, _, e⟩ | e <;> rw [e] at he <;>
+      cases he
+  all_goals (simp only [WFF.subst] at he; cases he)
 
 theorem box_dia {φ : WFF σ Γ.boxIn 0} (x : VarSymb) (h : SharpSub E Γ (WFF.box (Γ := Γ) φ)) :
     SharpSub E (Γ.diaIn x) (WFF.mono (Ctx.le_boxIn_diaIn Γ x) φ) := by
@@ -439,7 +472,10 @@ theorem box_dia {φ : WFF σ Γ.boxIn 0} (x : VarSymb) (h : SharpSub E Γ (WFF.b
         (hΔ := hΓ)
       rw [e] at he; cases he
     · simp only [WFF.subst] at he; cases he
-  all_goals first | (simp only [WFF.subst] at he; cases he) | up_off ‹ModalSys.upOn = true›
+  case up hU hh φ =>
+    rcases WFF.subst_up_shape θ hθ hc hΓ₁ hΓ hU hh φ with ⟨_, _, e⟩ | e <;> rw [e] at he <;>
+      cases he
+  all_goals (simp only [WFF.subst] at he; cases he)
 
 theorem dia {x : VarSymb} {hx : ∃ X, Γ.ref x = some (.VTypeDia X)} {φ : WFF σ (Γ.diaIn x) 0}
     (h : SharpSub E Γ (.dia x hx φ)) : SharpSub E (Γ.diaIn x) φ := by
@@ -458,7 +494,10 @@ theorem dia {x : VarSymb} {hx : ∃ X, Γ.ref x = some (.VTypeDia X)} {φ : WFF 
         (hΔ := hΓ)
       rw [e] at he; cases he
     · simp only [WFF.subst] at he; cases he
-  all_goals first | (simp only [WFF.subst] at he; cases he) | up_off ‹ModalSys.upOn = true›
+  case up hU hh φ =>
+    rcases WFF.subst_up_shape θ hθ hc hΓ₁ hΓ hU hh φ with ⟨_, _, e⟩ | e <;> rw [e] at he <;>
+      cases he
+  all_goals (simp only [WFF.subst] at he; cases he)
 
 theorem box_keep [Γ.NoSlots] (hF : ModalSys.Four = true) {φ : WFF σ Γ.boxIn 0}
     (h : SharpSub E Γ (WFF.box (Γ := Γ) φ)) :
@@ -482,7 +521,10 @@ theorem box_keep [Γ.NoSlots] (hF : ModalSys.Four = true) {φ : WFF σ Γ.boxIn 
         (hΔ := hΓ)
       rw [e] at he; cases he
     · simp only [WFF.subst] at he; cases he
-  all_goals first | (simp only [WFF.subst] at he; cases he) | up_off ‹ModalSys.upOn = true›
+  case up hU hh φ =>
+    rcases WFF.subst_up_shape θ hθ hc hΓ₁ hΓ hU hh φ with ⟨_, _, e⟩ | e <;> rw [e] at he <;>
+      cases he
+  all_goals (simp only [WFF.subst] at he; cases he)
 
 theorem dia_keep [Γ.NoSlots] (hF : ModalSys.Four = true) {y : VarSymb}
     {hy : ∃ Y, Γ.ref y = some (.VTypeDia Y)} {φ : WFF σ (Γ.diaIn y) 0}
@@ -522,7 +564,10 @@ theorem dia_keep [Γ.NoSlots] (hF : ModalSys.Four = true) {y : VarSymb}
         (hΔ := hΓ)
       rw [e] at he; cases he
     · simp only [WFF.subst] at he; cases he
-  all_goals first | (simp only [WFF.subst] at he; cases he) | up_off ‹ModalSys.upOn = true›
+  case up hU hh φ =>
+    rcases WFF.subst_up_shape θ hθ hc hΓ₁ hΓ hU hh φ with ⟨_, _, e⟩ | e <;> rw [e] at he <;>
+      cases he
+  all_goals (simp only [WFF.subst] at he; cases he)
 
 end SharpSub
 

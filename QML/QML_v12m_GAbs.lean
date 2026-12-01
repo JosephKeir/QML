@@ -173,11 +173,12 @@ theorem kView_wit_of_ref {Γ Γ' : Ctx}
 
 /-- The view of a context with a witness root is no larger than the context's: the declaration
     only hides, and adds a witness no view sees. -/
-theorem Le.kView_addWit (Γ : Ctx) (n : ℕ) (X : VarType) (k : Option VarSymb) (_hk : KindOk k) :
+theorem Le.kView_addWit (Γ : Ctx) (n : ℕ) (X : VarType) (k : Option VarSymb) (_hk : KindOk k)
+    (hU : ModalSys.upOn = false := by up_false) :
     ((Γ.addWit n X).kView k).Le (Γ.kView k) :=
   ⟨kView_ty_of_ref Ctx.addWit_ref_some k,
     kView_wit_of_ref Ctx.addWit_ref_some k,
-    fun hU => by up_off hU⟩
+    fun hU' => absurd hU' (by rw [hU]; decide)⟩
 
 end Ctx
 

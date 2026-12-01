@@ -233,8 +233,9 @@ theorem oaden_dkeep : ∀ (P : List ℕ) (s v : GW hF M₀) (_ : v.1 = nodeOf s.
 /-- Applying a definable map commutes with reading at an arrow name. -/
 theorem ArrName.readAt_applyG (hnT : ModalSys.T = false) {w : BWorld σ} {x : VarSymb}
     (d : BWorld.ArrName (oaO hwa) w x) {j : ℕ} (hj : d.i₀ ≤ j) {A B : VarType}
-    (g : GFunc σ A B) {a : Ann A} (t : Term σ ((w.ctx j).optIn x) A a) :
-    d.readAt hj (Canon.applyG g t).2 = Canon.applyG g (d.readAt hj t).2 := by
+    (g : GFunc σ A B) {a : Ann A} (t : Term σ ((w.ctx j).optIn x) A a)
+    (hU : ModalSys.upOn = false := by up_false) :
+    d.readAt hj (Canon.applyG g t).2 hU = Canon.applyG g (d.readAt hj t hU).2 := by
   simp only [BWorld.ArrName.readAt]
   rw [applyG_readNamesD (oaO hwa) hnT]
 

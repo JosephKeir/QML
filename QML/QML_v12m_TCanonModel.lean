@@ -221,7 +221,7 @@ theorem posEvalO_injective {A : VarType} {w : World σ N₀} :
   exact congrArg (Sigma.mk E) (funext fun w' => toDomO_inj hO w₀ (congrFun hc' w'))
 
 /-- The function algebra on the carriers.  `extract` reads the self arrow. -/
-noncomputable def opsO : (frameO hO w₀).Ops where
+noncomputable def opsO [ModalSys.UpOff] : (frameO hO w₀).Ops where
   necMap g n := ⟨rawEvalO hO (.boxMap g) _ n.1, definableO_rawEval (.boxMap g) n.2⟩
   necPair a b := ⟨rawEvalO hO (.boxPair _ _) _
       ((a.1, b.1) : RDomO hO (.VTypeProd (.VTypeBox _) (.VTypeBox _)) _),
@@ -238,7 +238,8 @@ noncomputable def opsO : (frameO hO w₀).Ops where
   posSide hV := (ModalSys.opt_absurd hO (ModalSys.noOpt_of_Five hV)).elim
 
 /-- ⭐Evaluating a map on a frame object is evaluating it on the raw object. -/
-theorem eval_toDomO : ∀ {A B : VarType} (g : GFunc σ A B) (w : World σ N₀) (o : RDomO hO A w)
+theorem eval_toDomO [ModalSys.UpOff]
+    : ∀ {A B : VarType} (g : GFunc σ A B) (w : World σ N₀) (o : RDomO hO A w)
     (h : DefinableO hO A w o),
     GFunc.eval (opsO hO w₀) g w (toDomO hO w₀ A w o h) =
       toDomO hO w₀ B w (rawEvalO hO g w o) (definableO_rawEval g h)
@@ -275,7 +276,7 @@ def rootKeepO (hF : ModalSys.Four = true) {w : (frameO hO w₀).W} (_ : PEmpty.{
 /-- ⭐**The canonical model with `Opt` on, T included.**  Shapes, `Ret` and the 4/5 operations
     are off with the flags that need them; `Ind` is equality; strong T holds in both forms
     (`posRet_rden`, `necRet_rden`). -/
-noncomputable def modelT : Model.{0, 0} σ where
+noncomputable def modelT [ModalSys.UpOff] : Model.{0, 0} σ where
   frame := frameO hO w₀
   relInterp r w args := canonRel w r args
   necEval := necEvalO hO w₀

@@ -318,17 +318,25 @@ theorem ModalSys.upOn_absurd_Four [ModalSys] (hU : ModalSys.upOn = true)
     (hF : ModalSys.Four = true) : False := by
   rw [ModalSys.noFour_of_upOn hU] at hF; cases hF
 
+set_option hygiene false in
 /-- **`⇑` is off here by scope**: dismiss a `WFF.up` case by its gate `h`, through `Opt` being
-    off (`opt_off`), B being off, T or 4 being on (`ModalSys.optStage`; docs §12.68, 4-0), or no
-    arrow witnesses (`ModalSys.NoArrowWit`).  Never through `ModalSys.upOn_false`, so it stays
-    valid when the gate opens. -/
+    off (`opt_off`), B being off, T or 4 being on (`ModalSys.optStage`; docs §12.68, 4-0), no
+    arrow witnesses (`ModalSys.NoArrowWit`), or a structure in context that carries one of these
+    (`Ctx.Collapses`: T; `Ctx.Shifts`: 4; `Ctx.ReadsNames`, `Ctx.ReadsNamesD`: their `noUp`), or
+    a local `ModalSys.UpOff` (an argument or section variable, never the global fallback).
+    Never through `ModalSys.upOn_false`, so it stays valid when the gate opens. -/
 macro "up_scope" h:term : tactic => `(tactic| first
   | exact absurd $h (ModalSys.upOn_ne_of_noOpt (by opt_off))
   | exact absurd $h (ModalSys.upOn_ne_of_noB
       (by first | assumption | exact ModalSys.NoB.noB | exact ModalSys.NoBO.noB))
   | (exfalso; apply ModalSys.upOn_absurd_T $h; assumption)
   | (exfalso; apply ModalSys.upOn_absurd_Four $h; assumption)
-  | exact (ModalSys.NoArrowWit.upOn_absurd $h).elim)
+  | exact (ModalSys.NoArrowWit.upOn_absurd $h).elim
+  | (exfalso; apply ModalSys.upOn_absurd_T $h; exact (‹V12M.Ctx.Collapses _ _ _›).hT)
+  | (exfalso; apply ModalSys.upOn_absurd_Four $h; exact (‹V12M.Ctx.Shifts _ _ _›).hF)
+  | exact absurd $h (by rw [(‹V12M.Ctx.ReadsNames _ _ _ _›).noUp]; decide)
+  | exact absurd $h (by rw [(‹V12M.Ctx.ReadsNamesD _ _ _ _›).noUp]; decide)
+  | exact (@ModalSys.UpOff.absurd _ ‹ModalSys.UpOff› $h).elim)
 
 /-- With `⇑` in force T and 4 are off (`ModalSys.optStage`, after step 4-0). -/
 macro "tf_off" : tactic =>
@@ -460,6 +468,38 @@ theorem ModalSys.NoArrowWit.upOn_absurd [ModalSys] [ModalSys.NoArrowWit]
     (hU : ModalSys.upOn = true) : False :=
   ModalSys.upOn_absurd_T hU (ModalSys.keepOnly_flags (ModalSys.keepOpt_flags
     (ModalSys.NoArrowWit.noArrowWit (ModalSys.Opt_of_upOn hU))).1).1
+
+/-- **`⇑` is off: a scope assumption** for lemmas stated only for the `⇑`-free language, whose
+    `⇑` case would need the substitution's home levels present and free of values (the sizes,
+    weights and occurrences of a substitution: `WFF.size_subst`, `WFF.weight_subst`,
+    `WFF.occ_subst`; docs §12.78).  Instances from the scope classes (B off, `Opt` off, no arrow
+    witnesses); the fallback through `ModalSys.upOn_false` goes when the gate opens. -/
+class ModalSys.UpOff [ModalSys] : Prop where
+  upOff : ModalSys.upOn = false
+
+instance ModalSys.UpOff.ofNoBO [ModalSys] [ModalSys.NoBO] : ModalSys.UpOff :=
+  ⟨Bool.eq_false_iff.mpr (ModalSys.upOn_ne_of_noB ModalSys.NoBO.noB)⟩
+
+instance ModalSys.UpOff.ofNoOpt [ModalSys] [ModalSys.NoOpt] : ModalSys.UpOff :=
+  ⟨ModalSys.upOn_eq_false_of_noOpt ModalSys.NoOpt.noOpt⟩
+
+instance ModalSys.UpOff.ofNoArrowWit [ModalSys] [ModalSys.NoArrowWit] : ModalSys.UpOff :=
+  ⟨Bool.eq_false_iff.mpr ModalSys.NoArrowWit.upOn_absurd⟩
+
+/-- Until step 4-0 opens the gate (docs §12.78): `⇑` is off everywhere. -/
+instance (priority := 10) ModalSys.UpOff.fallback [ModalSys] : ModalSys.UpOff :=
+  ⟨ModalSys.upOn_false⟩
+
+theorem ModalSys.UpOff.absurd [ModalSys] [ModalSys.UpOff] (hU : ModalSys.upOn = true) : False := by
+  rw [ModalSys.UpOff.upOff] at hU; cases hU
+
+/-- The scope from a flag in hand (for `haveI`): 4 on. -/
+theorem ModalSys.UpOff.ofFour [ModalSys] (hF : ModalSys.Four = true) : ModalSys.UpOff :=
+  ⟨Bool.eq_false_iff.mpr fun hU => ModalSys.upOn_absurd_Four hU hF⟩
+
+/-- The scope from a flag in hand (for `haveI`): T on. -/
+theorem ModalSys.UpOff.ofT [ModalSys] (hT : ModalSys.T = true) : ModalSys.UpOff :=
+  ⟨Bool.eq_false_iff.mpr fun hU => ModalSys.upOn_absurd_T hU hT⟩
 
 /-- `keepOpt` is off: `Opt` off (`opt_off`), T off, 4 off, or `keepOnly` off in context.  The
     default for constructions without T and 4 together, or without `Opt`. -/

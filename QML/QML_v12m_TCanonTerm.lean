@@ -97,7 +97,7 @@ noncomputable def canonVal (w : World σ N₀) (i : ℕ × ℕ) (v : VarSymb) (T
 
 /-- ⭐**The canonical environment**: every visible address denotes its η-expansion, and a witness
     is present exactly when its content is declared, with that content as its value. -/
-noncomputable def canonEnvO (w : World σ N₀) (i : ℕ × ℕ) :
+noncomputable def canonEnvO [ModalSys.UpOff] (w : World σ N₀) (i : ℕ × ℕ) :
     (modelT hO w₀).Env (w.L.ctx i) w where
   val := canonVal hO w₀ w i
   wit y X _ := ⟨w.L.ctx i (.step y .dia) = some X, fun hv => canonVal hO w₀ w i _ X hv⟩
@@ -105,7 +105,7 @@ noncomputable def canonEnvO (w : World σ N₀) (i : ℕ × ℕ) :
 
 /-- Every reachable address reads as its η-expansion.  Under T the `here` projection of a necessary
     address is its value at the self arrow, its η-expansion collapsed. -/
-theorem canonEnvO_ref (w : World σ N₀) (i : ℕ × ℕ) :
+theorem canonEnvO_ref [ModalSys.UpOff] (w : World σ N₀) (i : ℕ × ℕ) :
     ∀ (v : VarSymb) {T : VarType} (h : (w.L.ctx i).ref v = some T),
       (canonEnvO hO w₀ w i).ref v h =
         toDomO hO w₀ T w (rdenO hO w i (Ctx.Le.refl _) (Term.eta v T h)) (definableO_rden _ _)
@@ -151,26 +151,28 @@ theorem canonEnvO_ref (w : World σ N₀) (i : ℕ × ℕ) :
         rfl
 
 /-- The extent of a canonical possible address is its extent in the tree. -/
-theorem canonEnvO_extent (w : World σ N₀) (i : ℕ × ℕ) {x : VarSymb} {X : VarType}
+theorem canonEnvO_extent [ModalSys.UpOff] (w : World σ N₀) (i : ℕ × ℕ) {x : VarSymb} {X : VarType}
     (hr : (w.L.ctx i).ref x = some (.VTypeDia X)) :
     ((modelT hO w₀).posEval ((canonEnvO hO w₀ w i).ref x hr)).1 = extentO w x := by
   rw [canonEnvO_ref]
   rfl
 
 /-- The canonical environment at a later stage agrees with the one at an earlier stage. -/
-theorem canonEnvO_le (w : World σ N₀) {i j : ℕ × ℕ} (hij : i ≤ j) :
+theorem canonEnvO_le [ModalSys.UpOff] (w : World σ N₀) {i j : ℕ × ℕ} (hij : i ≤ j) :
     Model.Env.Agree (w.L.ctx_le hij) (canonEnvO hO w₀ w i) (canonEnvO hO w₀ w j) :=
   fun _ _ _ => toDomO_congr hO w₀ (rdenO_eta_le hO (w.L.ctx_le hij) _ _ _ _ _ _) _ _
 
 /-- … and, in a world deciding its witnesses, in witnesses. -/
-theorem canonEnvO_le_wit {w : World σ N₀} (hdec : DecidesO hO w) {i j : ℕ × ℕ} (hij : i ≤ j) :
+theorem canonEnvO_le_wit [ModalSys.UpOff]
+    {w : World σ N₀} (hdec : DecidesO hO w) {i j : ℕ × ℕ} (hij : i ≤ j) :
     Model.Env.WitAgree (w.L.ctx_le hij) (canonEnvO hO w₀ w i) (canonEnvO hO w₀ w j) := by
   intro y X hy
   refine Part.ext' ⟨fun h => w.L.ctx_le hij _ _ h, fun h => hdec.ctx_stable hy h⟩
     fun _ _ => toDomO_congr hO w₀ (rdenO_eta_le hO (w.L.ctx_le hij) _ _ _ _ _ _) _ _
 
 /-- Pushing the canonical environment into `□` at a child agrees with the child's. -/
-theorem boxPush_agree_canonO (w : World σ N₀) (i : ℕ × ℕ) (a : SuccO hO w) (ha : AccO hO w a.1) :
+theorem boxPush_agree_canonO [ModalSys.UpOff]
+    (w : World σ N₀) (i : ℕ × ℕ) (a : SuccO hO w) (ha : AccO hO w a.1) :
     Model.Env.Agree (ha.boxIn_le i) ((canonEnvO hO w₀ w i).boxPush a)
       (canonEnvO hO w₀ a.1 (childStage i)) := by
   intro v T hv
@@ -194,7 +196,7 @@ theorem boxPush_agree_canonO (w : World σ N₀) (i : ℕ × ℕ) (a : SuccO hO 
 
 /-- ⭐**A witness read along the arrow to a child is present exactly when the child opened it**,
     with its content there. -/
-theorem boxPush_witAgree_canonO (w : World σ N₀) (i : ℕ × ℕ) (a : SuccO hO w)
+theorem boxPush_witAgree_canonO [ModalSys.UpOff] (w : World σ N₀) (i : ℕ × ℕ) (a : SuccO hO w)
     (ha : AccO hO w a.1) :
     Model.Env.WitAgree (ha.boxIn_le i) ((canonEnvO hO w₀ w i).boxPush a)
       (canonEnvO hO w₀ a.1 (childStage i)) := by
@@ -216,7 +218,8 @@ theorem boxPush_witAgree_canonO (w : World σ N₀) (i : ℕ × ℕ) (a : SuccO 
 
 /-- Pushing the canonical environment into `◇_x` at a child that opened `x` agrees with the
     child's. -/
-theorem diaPush_agree_canonO (w : World σ N₀) (i : ℕ × ℕ) {x : VarSymb} {X : VarType}
+theorem diaPush_agree_canonO [ModalSys.UpOff]
+    (w : World σ N₀) (i : ℕ × ℕ) {x : VarSymb} {X : VarType}
     (hr : (w.L.ctx i).ref x = some (.VTypeDia X))
     (a : ((modelT hO w₀).posEval ((canonEnvO hO w₀ w i).ref x hr)).1)
     (hw : a.1 ∈ extentO w x) (hd : a.1.1.depth - w.depth ≠ 0) :
@@ -267,14 +270,15 @@ theorem sig_readNames {ν : VarSymb → Option VarSymb} {k : ℕ} {Γ₁ Γ₂ :
 
 /-- A canonical environment of a world declaring no identity reading respects its identity
     contents, vacuously. -/
-theorem canonEnvO_openedT {w : World σ N₀} (hna : StagesNoAt w) (i : ℕ × ℕ) :
+theorem canonEnvO_openedT [ModalSys.UpOff] {w : World σ N₀} (hna : StagesNoAt w) (i : ℕ × ℕ) :
     (canonEnvO hO w₀ w i).OpenedT :=
   fun z _ _ hv => (hna i z _ hv).elim
 
 /-- ⭐**A witness realised at the world itself has there the value of its identity name.**  The
     content of its η-expansion at the self arrow is the η-expansion collapsed (`x.dia` to `x.at`)
     and read at the name (`x.at` to the name). -/
-theorem canon_selfContent {w : World σ N₀} {x : VarSymb} (hs : SelfIn hO w x) {j : ℕ × ℕ}
+theorem canon_selfContent [ModalSys.UpOff]
+    {w : World σ N₀} {x : VarSymb} (hs : SelfIn hO w x) {j : ℕ × ℕ}
     (hj : hs.name.i₀ ≤ j)
     (hm : SuccO.selfArr hs.1 w ∈
       ((modelT hO w₀).posEval ((canonEnvO hO w₀ w j).ref x (hs.decl hj))).1) :
@@ -305,7 +309,7 @@ theorem canon_selfContent {w : World σ N₀} {x : VarSymb} (hs : SelfIn hO w x)
     the stage declares no identity reading, so the canonical environment respects its identity
     contents), read at the name (`interp_readNames`; the name's value is the content,
     `canon_selfContent`), and apply the truth lemma there. -/
-theorem interp_dia_selfO {w : World σ N₀} {A : VarType}
+theorem interp_dia_selfO [ModalSys.UpOff] {w : World σ N₀} {A : VarType}
     (IH : ∀ {Γ' : Ctx} {b : Ann A} (s : Term σ Γ' A b) {k : ℕ × ℕ} {e' : Γ'.Le (w.L.ctx k)}
       {env' : (modelT hO w₀).Env Γ' w}, Model.Env.Agree e' env' (canonEnvO hO w₀ w k) →
       Model.interp env' s = toDomO hO w₀ A w (rdenO hO w k e' s) (definableO_rden e' s))
@@ -374,7 +378,7 @@ theorem interp_dia_selfO {w : World σ N₀} {A : VarType}
 /-! ## The truth lemma for terms -/
 
 mutual
-  theorem interpFunc_canonO : ∀ {Γ : Ctx} {n : ℕ} (g : Func σ Γ n) {w : World σ N₀}
+  theorem interpFunc_canonO [ModalSys.UpOff] : ∀ {Γ : Ctx} {n : ℕ} (g : Func σ Γ n) {w : World σ N₀}
       {i : ℕ × ℕ} {e : Γ.Le (w.L.ctx i)} {env : (modelT hO w₀).Env Γ w},
       Model.Env.Agree e env (canonEnvO hO w₀ w i) →
       ∀ (args : Fin n → w.D) (ts : Fin n → Term σ Γ .Var .var),
@@ -400,7 +404,8 @@ mutual
       all_goals omega
 
   /-- The truth lemma for base terms. -/
-  theorem interp_canon_baseO : ∀ {Γ : Ctx} (t : Term σ Γ .Var .var) {w : World σ N₀}
+  theorem interp_canon_baseO [ModalSys.UpOff] :
+      ∀ {Γ : Ctx} (t : Term σ Γ .Var .var) {w : World σ N₀}
       {i : ℕ × ℕ} {e : Γ.Le (w.L.ctx i)} {env : (modelT hO w₀).Env Γ w},
       Model.Env.Agree e env (canonEnvO hO w₀ w i) →
       Model.interp env t = toDomO hO w₀ .Var w (rdenO hO w i e t) (definableO_rden e t)
@@ -419,7 +424,7 @@ end
 
 /-- ⭐**The truth lemma for terms**: in an environment agreeing with the canonical one, a term's
     value is its denotation — at the self arrow too. -/
-theorem interp_canonO : ∀ {Γ : Ctx} {A : VarType} {a : Ann A} (t : Term σ Γ A a)
+theorem interp_canonO [ModalSys.UpOff] : ∀ {Γ : Ctx} {A : VarType} {a : Ann A} (t : Term σ Γ A a)
     {w : World σ N₀} {i : ℕ × ℕ} {e : Γ.Le (w.L.ctx i)} {env : (modelT hO w₀).Env Γ w},
     Model.Env.Agree e env (canonEnvO hO w₀ w i) →
     Model.interp env t = toDomO hO w₀ A w (rdenO hO w i e t) (definableO_rden e t)

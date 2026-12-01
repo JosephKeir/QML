@@ -359,7 +359,8 @@ theorem liftBody_eq_liftBodyAt {lv cls clt : List VarType} (hs : cls <:+ lv) {im
 omit [ModalSys.NoFour] in
 /-- ⭐**A body read at a re-read slot**, for any substitution of the view: re-reading the slot
     through a hole term `O`, then setting the slot to `X`, is setting it to `O(X)`. -/
-theorem subst_set_bodyRepl {V Δ : Ctx} [V.NoSlots] {ι : VarSymb → VarSymb} (α : Subst σ Δ)
+theorem subst_set_bodyRepl [ModalSys.UpOff]
+    {V Δ : Ctx} [V.NoSlots] {ι : VarSymb → VarSymb} (α : Subst σ Δ)
     (hα : Subst.Ok V α) (hcα : Subst.Coh ι V α) (hΔ : Δ.SlotsFrom 0) {Z Z' : VarType}
     {x : Ann Z} (X : Term σ Δ Z x) {o : Ann Z'}
     (O : Term σ (Ctx.empty.insert (.bnd 0) Z) Z' o)
@@ -603,7 +604,8 @@ theorem liftBody_ex_flat_mem {lv cl clt : List VarType} {A : VarType}
 omit [ModalSys.NoFour] in
 /-- ⭐Splitting a weakened paired body along a product slot is re-reading the weakened body
     through `packCC`'s object: both put `□⟨d₀.inner, d₁.inner⟩` in the slot. -/
-theorem WFF.bodySplit_mono_pairUp_packCC {V V' : Ctx} [V.NoSlots] [V'.NoSlots] (h : V.Le V')
+theorem WFF.bodySplit_mono_pairUp_packCC [ModalSys.UpOff]
+    {V V' : Ctx} [V.NoSlots] [V'.NoSlots] (h : V.Le V')
     {X Y : VarType} {csX : List (List Step)} {hX : X.CompOk csX}
     (Ψ : WFF σ (V.insert (.bnd 0) (.VTypeBox (.VTypeProd X Y))) 1) :
     WFF.bodySplit

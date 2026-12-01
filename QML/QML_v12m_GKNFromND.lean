@@ -42,6 +42,9 @@ instance ModalSys.GKNBase.ofGKBase [ModalSys.GKBase] : ModalSys.GKNBase where
   noFive := ModalSys.GKBase.noFive
   noFiveStrong := ModalSys.GKBase.noFiveStrong
 
+instance ModalSys.GKNBase.toNoBO [ModalSys.GKNBase] : ModalSys.NoBO :=
+  ⟨ModalSys.GKNBase.noB⟩
+
 variable [ModalSys.KeepOff] [ModalSys.GKNBase]
 
 namespace GKN
@@ -50,7 +53,7 @@ variable {σ : Signature} {Γ₀ : Ctx}
 
 /-! ## Identity -/
 
-theorem ident_aux [Γ₀.Presented] : ∀ (w : ℕ) {D : Tree}, D.OK Γ₀ → ∀ {τ : Lab}
+theorem ident_aux [ModalSys.UpOff] [Γ₀.Presented] : ∀ (w : ℕ) {D : Tree}, D.OK Γ₀ → ∀ {τ : Lab}
     (φ : WFF σ (D.ctxAt Γ₀ τ) 0) {Δ Θ : Seq σ Γ₀ D}, φ.weight < w →
     ⟨τ, φ⟩ ∈ Δ → ⟨τ, φ⟩ ∈ Θ → ∃ n, GKN σ Γ₀ n D Δ Θ
   | 0, _, _, _, _, _, _, hw, _, _ => absurd hw (Nat.not_lt_zero _)
@@ -217,7 +220,7 @@ theorem ident_aux [Γ₀.Presented] : ∀ (w : ℕ) {D : Tree}, D.OK Γ₀ → �
       | linkx hV _ _ _ _ _ => exact absurd hV (by rw [ModalSys.GKNBase.noFive]; decide)
 
 /-- ⭐**Identity at any node**: `φ ⇒ φ` for every formula. -/
-theorem ident [Γ₀.Presented] {D : Tree} (hok : D.OK Γ₀) {τ : Lab}
+theorem ident [ModalSys.UpOff] [Γ₀.Presented] {D : Tree} (hok : D.OK Γ₀) {τ : Lab}
     (φ : WFF σ (D.ctxAt Γ₀ τ) 0) {Δ Θ : Seq σ Γ₀ D} (hΔ : ⟨τ, φ⟩ ∈ Δ) (hΘ : ⟨τ, φ⟩ ∈ Θ) :
     ∃ n, GKN σ Γ₀ n D Δ Θ :=
   ident_aux _ hok φ (Nat.lt_succ_self _) hΔ hΘ
@@ -237,7 +240,7 @@ theorem mem_mono_mono {D D' : Tree} (hk : ∀ ρ, (D.ctxAt Γ₀ ρ).Le (D'.ctxA
 /-- ⭐**Replacement at a node, for two substitutions** agreeing everywhere but at the slot
     `bnd 0`, sent to `t` and to `s`, into a context included in the node's: `GK.replaceGen`
     in the tree.  In the modal views the slot is invisible, and those formulas are `GKN.ident`. -/
-theorem replaceGen [Γ₀.Presented] {Γ₁ : Ctx} {d : ℕ} (φ : WFF σ Γ₁ d) :
+theorem replaceGen [ModalSys.UpOff] [Γ₀.Presented] {Γ₁ : Ctx} {d : ℕ} (φ : WFF σ Γ₁ d) :
     ∀ {Γ : Ctx} [Γ.NoSlots] {D : Tree}, D.OK Γ₀ → ∀ {τ : Lab} (h : Γ.Le (D.ctxAt Γ₀ τ))
       {ι : VarSymb → VarSymb} (θ₁ θ₂ : Subst σ Γ) [θ₁.NoOptVal]
       (hθ₁ : Subst.Ok Γ₁ θ₁) (hθ₂ : Subst.Ok Γ₁ θ₂) (hc₁ : Subst.Coh ι Γ₁ θ₁)
@@ -849,7 +852,7 @@ theorem reopenAt (hO : ModalSys.Opt = true) {Γ' : Ctx} {D : Tree} {τ : Lab}
 
 /-- ⭐**The bridge `◇◇⁰_u θ ⊢ ◇_u θ` at a node**: against the cut formula, `impL`, `boxR` into a
     new `□`-child, `impR` there, and `foldR` into it. -/
-theorem oDiaR [Γ₀.Presented] (hO : ModalSys.Opt = true) {D : Tree} (hok : D.OK Γ₀)
+theorem oDiaR [ModalSys.UpOff] [Γ₀.Presented] (hO : ModalSys.Opt = true) {D : Tree} (hok : D.OK Γ₀)
     (hW : D.WitOK Γ₀) {τ : Lab} (u : VarSymb)
     (hu : ∃ X, (D.ctxAt Γ₀ τ).ref u = some (.VTypeDia X)) (θ : WFF σ ((D.ctxAt Γ₀ τ).diaIn u) 0)
     {Δ Θ : Seq σ Γ₀ D} (hm : (⟨τ, .dia u hu θ⟩ : LF σ Γ₀ D) ∈ Θ)
@@ -889,7 +892,7 @@ theorem oDiaR [Γ₀.Presented] (hO : ModalSys.Opt = true) {D : Tree} (hok : D.O
 
 /-- ⭐**The bridge `◇_u θ ⊢ ◇◇⁰_u θ` at a node**: against the cut formula, `impR`, `diaL` into a
     new `◇_u`-child, the boxed negated fold moved in (`boxL`), `impL` and `reopenR` there. -/
-theorem oDiaL [Γ₀.Presented] (hO : ModalSys.Opt = true) {D : Tree} (hok : D.OK Γ₀)
+theorem oDiaL [ModalSys.UpOff] [Γ₀.Presented] (hO : ModalSys.Opt = true) {D : Tree} (hok : D.OK Γ₀)
     (hW : D.WitOK Γ₀) {τ : Lab} (u : VarSymb)
     (hu : ∃ X, (D.ctxAt Γ₀ τ).ref u = some (.VTypeDia X)) (θ : WFF σ ((D.ctxAt Γ₀ τ).diaIn u) 0)
     {Δ Θ : Seq σ Γ₀ D}
@@ -936,7 +939,8 @@ theorem oDiaL [Γ₀.Presented] (hO : ModalSys.Opt = true) {D : Tree} (hok : D.O
 
 /-- Weak 4's `four_box` at a node: against the cut formula `□φ`, `boxR` twice and `boxL` along
     the two new edges. -/
-theorem fourBoxAt [Γ₀.Presented] (hF : ModalSys.Four = true) {D : Tree} (hok : D.OK Γ₀)
+theorem fourBoxAt [ModalSys.UpOff]
+    [Γ₀.Presented] (hF : ModalSys.Four = true) {D : Tree} (hok : D.OK Γ₀)
     (hW : D.WitOK Γ₀) {τ : Lab} (hs : (D.ctxAt Γ₀ τ).SlotsFrom 0)
     (φ : WFF σ (D.ctxAt Γ₀ τ).boxIn 0) {Δ Θ : Seq σ Γ₀ D}
     (hm : (⟨τ, .box (.box (WFF.shift (Ctx.shifts_boxIn_boxIn hF _) hs.boxIn φ))⟩ :
@@ -992,7 +996,8 @@ theorem fourBoxAt [Γ₀.Presented] (hF : ModalSys.Four = true) {D : Tree} (hok 
 
 /-- Weak 4's `four_dia` at a node: against the cut formula `□_x φ`, `impL`, `boxR`, `impR` and
     `diaL` below it, and `diaR` along the two new edges. -/
-theorem fourDiaAt [Γ₀.Presented] (hF : ModalSys.Four = true) {D : Tree} (hok : D.OK Γ₀)
+theorem fourDiaAt [ModalSys.UpOff]
+    [Γ₀.Presented] (hF : ModalSys.Four = true) {D : Tree} (hok : D.OK Γ₀)
     (hW : D.WitOK Γ₀) {τ : Lab} (hs : (D.ctxAt Γ₀ τ).SlotsFrom 0) (x : VarSymb)
     (hx : ∃ X, (D.ctxAt Γ₀ τ).ref x = some (.VTypeDia X))
     (φ : WFF σ ((D.ctxAt Γ₀ τ).diaIn x) 0) {Δ Θ : Seq σ Γ₀ D}
@@ -1090,7 +1095,7 @@ open Classical in
     `Γ`, read along a substitution into a context included in a node's, is derivable in every
     tree sequent with the images of `Δ` on the left at the node and the image of `φ` on the
     right there. -/
-theorem ofProofAt [Γ₀.Presented] {Γ : Ctx} {Δ : List (WFF σ Γ 0)} {φ : WFF σ Γ 0}
+theorem ofProofAt [ModalSys.UpOff] [Γ₀.Presented] {Γ : Ctx} {Δ : List (WFF σ Γ 0)} {φ : WFF σ Γ 0}
     (p : Proof σ Γ Δ φ) :
     ∀ {Γ' : Ctx} [Γ'.NoSlots] {ι : VarSymb → VarSymb} (θ : Subst σ Γ') [θ.NoOptVal]
       (hθ : Subst.Ok Γ θ) (hc : Subst.Coh ι Γ θ) (hΓ : Γ.SlotsFrom 0) {D : Tree},

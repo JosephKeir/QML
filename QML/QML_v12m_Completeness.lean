@@ -99,12 +99,13 @@ theorem WFF.size_mono {σ : Signature} : ∀ {Γ Γ' : Ctx} {d : ℕ} (h : Γ.Le
   | _, _, _, h, .linkx _ _ y _ _ Φ =>
       congrArg (· + 1) (WFF.size_mono ((h.diaIn y).insert _ _) Φ)
   | _, _, _, h, .optx _ .arrow y _ φ => congrArg (· + 1) (WFF.size_mono (h.optIn y) φ)
-  | _, _, _, _, .up hU _ _ => by up_off hU
+  | _, _, _, h, .up hU _ φ => congrArg (· + 1) (WFF.size_mono (h.up hU) φ)
   | _, _, _, h, .optx _ .ident y _ φ => congrArg (· + 1) (WFF.size_mono (h.optInT y) φ)
 
 -- `hno` is named so that callers can supply the instance (`hno := ⟨…⟩`).
 set_option linter.unusedVariables false in
-theorem WFF.size_subst {σ : Signature} : ∀ {ι : VarSymb → VarSymb} {Γ Δ : Ctx} {d d' : ℕ}
+theorem WFF.size_subst {σ : Signature} [ModalSys.UpOff]
+    : ∀ {ι : VarSymb → VarSymb} {Γ Δ : Ctx} {d d' : ℕ}
     (θ : Subst σ Δ) [hno : θ.NoOptVal] (hθ : Subst.Ok Γ θ) (hc : Subst.Coh ι Γ θ)
     (hΓ : Γ.SlotsFrom d) (hΔ : Δ.SlotsFrom d') (φ : WFF σ Γ d),
     (WFF.subst ι θ hθ hc hΓ hΔ φ).size = φ.size
@@ -136,11 +137,12 @@ theorem WFF.size_subst {σ : Signature} : ∀ {ι : VarSymb → VarSymb} {Γ Δ 
       rw [WFF.subst_optx_wit _ _ _ _ _ _ hO y hy φ
         (hy.elim fun _ hX => Subst.NoOptVal.isWit hθ hO hX)]
       exact congrArg (· + 1) (WFF.size_subst _ _ _ _ _ φ)
-  | _, _, _, _, _, _, _, _, _, _, _, .up hU _ _ => by up_off hU
+  | _, _, _, _, _, _, _, _, _, _, _, .up hU _ _ => (ModalSys.UpOff.absurd hU).elim
   | _, _, _, _, _, _, _, _, _, _, _, .optx _ .ident _ _ φ =>
       congrArg (· + 1) (WFF.size_subst _ _ _ _ _ φ)
 
-theorem WFF.size_instantiate {σ : Signature} {Γ : Ctx} {d : ℕ} (hs : Γ.SlotsFrom d) {T : VarType}
+theorem WFF.size_instantiate {σ : Signature} [ModalSys.UpOff] {Γ : Ctx} {d : ℕ} (hs : Γ.SlotsFrom d)
+    {T : VarType}
     {a : Ann T} (t : Term σ Γ T a) (φ : WFF σ (Γ.insert (.bnd d) T) (d + 1)) :
     (WFF.instantiate hs t φ).size = φ.size :=
   WFF.size_subst _ _ _ _ _ φ
@@ -211,7 +213,8 @@ theorem WFF.size_diaAbs [ModalSys.NoOpt] {σ : Signature} {Γ : Ctx} [Γ.NoSlots
     (χ : WFF σ (Γ.diaIn (.root (.free c))) 0) : (WFF.diaAbs c hcA hfr χ).size = χ.size :=
   WFF.size_subst _ _ _ _ _ χ
 
-theorem WFF.size_hereRead {σ : Signature} {Γ : Ctx} [Γ.NoSlots] (hT : ModalSys.T = true)
+theorem WFF.size_hereRead [ModalSys.UpOff]
+    {σ : Signature} {Γ : Ctx} [Γ.NoSlots] (hT : ModalSys.T = true)
     {A : VarType} {a : Ann A} (t : Term σ Γ A a) (ψ : WFF σ (Γ.boxIn.insert (.bnd 0) A) 1) :
     (WFF.hereRead hT t ψ).size = ψ.size :=
   (WFF.size_instantiate _ _ _).trans (WFF.size_collapse _ _ ψ)

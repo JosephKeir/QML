@@ -202,7 +202,7 @@ variable (σ) in
     `(B.insert c X).boxIn` by the renamings `w.dia ↦ c`, `c ↦ w.dia` of their items and witnesses.
     A `□` view declares no arrow content and does not see `w`, so nothing ties the renamed items
     to the witness. -/
-noncomputable def pairAtRootA (hw : B.wit (.root (.free u)) = some X)
+noncomputable def pairAtRootA [ModalSys.UpOff] (hw : B.wit (.root (.free u)) = some X)
     (hc : B.RootFresh (.free c)) (hpre : ∀ v, VarSymb.HasPre (wdia u) v → B v = none)
     (hu0 : B (.root (.free u)) = none) :
     Pair σ (B.optIn (.root (.free u))).boxIn (B.insert (.free c) X).boxIn where

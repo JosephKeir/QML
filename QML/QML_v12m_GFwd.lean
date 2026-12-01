@@ -174,20 +174,22 @@ theorem GTransferW.mono_src {Γ Γ' : Ctx} (h : Γ.Le Γ') {M : Set (WFF σ Γ 0
 /-- A witness map fitting a view fits it with a witness root of the source added (no view sees
     a context's own witness roots). -/
 theorem WitOkE.addWit {Γs Γt : Ctx} {fw : VarSymb → ℕ} (hw : WitOkE Γs Γt fw) (n : ℕ)
-    (X : VarType) : WitOkE (Γs.addWit n X) Γt fw := fun y Y hy =>
-  hw y Y ((Ctx.Le.kView_addWit Γs n X none kindOk_none).wit y Y hy)
+    (X : VarType) (hU : ModalSys.upOn = false := by up_false) :
+    WitOkE (Γs.addWit n X) Γt fw := fun y Y hy =>
+  hw y Y ((Ctx.Le.kView_addWit Γs n X none kindOk_none hU).wit y Y hy)
 
 /-- ⭐**Committing a witness root keeps the transfer with witnesses.** -/
 theorem GTransferW.addWit {Γ : Ctx} {M : Set (WFF σ Γ 0)} {Γs : Ctx} [Γs.Flat] {n : ℕ}
     {X : VarType} (hn : Γs.RootFresh (.free n)) {hle : (Γs.addWit n X).Le Γ} {Γt : Ctx}
     [Γt.Flat] {N : Set (WFF σ Γt 0)} {f : VarSymb → LEnt σ} {fw : VarSymb → ℕ}
     {hf : EntOk Γs.boxIn Γt f} {hw : WitOkE Γs Γt fw}
-    (htr : GTransferW M Γs ((Ctx.le_addWit hn X).trans hle) N f fw hf hw) :
+    (htr : GTransferW M Γs ((Ctx.le_addWit hn X).trans hle) N f fw hf hw)
+    (hU : ModalSys.upOn = false := by up_false) :
     GTransferW M (Γs.addWit n X) hle N f fw
-      (hf.of_le (Ctx.Le.kView_addWit Γs n X none kindOk_none)) (hw.addWit n X) := by
+      (hf.of_le (Ctx.Le.kView_addWit Γs n X none kindOk_none hU)) (hw.addWit n X hU) := by
   intro ψ' hψ'
   have h₁ : (Γs.kView none).Le ((Γs.addWit n X).kView none) := (Ctx.le_addWit hn X).kView none
-  have h₂ := Ctx.Le.kView_addWit Γs n X none kindOk_none
+  have h₂ := Ctx.Le.kView_addWit Γs n X none kindOk_none hU
   have e₁ : WFF.mono h₁ (WFF.mono h₂ ψ') = ψ' := by
     rw [WFF.mono_mono]
     exact WFF.mono_refl _ _
@@ -318,15 +320,16 @@ theorem FwdData.grow_src {tp tp' tk : GNodeSt σ} {k : Option VarSymb} {cl : Lis
 /-- ⭐**An edge commits a witness entry by nothing.** -/
 theorem FwdData.wit {tp tk : GNodeSt σ} {k : Option VarSymb} {cl : List Entry}
     {f : VarSymb → LEnt σ} {fw : VarSymb → ℕ} {X : VarType} (h : FwdData tp tk k cl f fw)
-    (hsuf : (.wit X :: cl) <:+ tp.l) : FwdData tp tk k (.wit X :: cl) f fw := by
+    (hsuf : (.wit X :: cl) <:+ tp.l) (hU : ModalSys.upOn = false := by up_false) :
+    FwdData tp tk k (.wit X :: cl) f fw := by
   obtain ⟨_, hk, hf, htr⟩ := h
   have hn : (ctxOfE cl).RootFresh (.free cl.length) := ctxOfE_fresh le_rfl
   refine ⟨hsuf, kDecl_mono (Ctx.le_addWit hn X) hk,
-    hf.of_le (Ctx.Le.kView_addWit _ _ X k hk.kind), ?_⟩
+    hf.of_le (Ctx.Le.kView_addWit _ _ X k hk.kind hU), ?_⟩
   cases k with
   | none =>
       obtain ⟨hw, htr⟩ := htr
-      exact ⟨hw.addWit _ X, GTransferW.addWit (hle := ctxOfE_le_of_suffix hsuf) hn htr⟩
+      exact ⟨hw.addWit _ X hU, GTransferW.addWit (hle := ctxOfE_le_of_suffix hsuf) hn htr hU⟩
   | some x =>
       obtain ⟨ha, htr⟩ := htr
       haveI := ModalSys.noArrowWit_of ha

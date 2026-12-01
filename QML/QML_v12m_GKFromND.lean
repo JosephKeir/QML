@@ -44,7 +44,7 @@ theorem weaken {Δ' : List (WFF σ Γ 0)} {φ : WFF σ Γ 0} (h : Der σ Γ Δ �
     Der σ Γ Δ' φ :=
   let ⟨n, p⟩ := h; ⟨n, p.weaken hs (fun _ h => h)⟩
 
-theorem cut [ModalSys.TOpt] [Γ.Presented] {A φ : WFF σ Γ 0} (h₁ : Der σ Γ Δ A)
+theorem cut [ModalSys.UpOff] [ModalSys.TOpt] [Γ.Presented] {A φ : WFF σ Γ 0} (h₁ : Der σ Γ Δ A)
     (h₂ : Der σ Γ (A :: Δ) φ) :
     Der σ Γ Δ φ := by
   obtain ⟨n, p⟩ := h₁
@@ -84,7 +84,8 @@ theorem or_intro_r (φ : WFF σ Γ 0) {ψ : WFF σ Γ 0} (h : Der σ Γ Δ ψ) :
   obtain ⟨n, p⟩ := h
   exact ⟨_, .orR List.mem_cons_self (p.weaken (fun _ h => h) (by lsub))⟩
 
-theorem or_elim [ModalSys.TOpt] [Γ.Presented] {φ ψ χ : WFF σ Γ 0} (h : Der σ Γ Δ (φ.or ψ))
+theorem or_elim [ModalSys.UpOff]
+    [ModalSys.TOpt] [Γ.Presented] {φ ψ χ : WFF σ Γ 0} (h : Der σ Γ Δ (φ.or ψ))
     (h₁ : Der σ Γ (φ :: Δ) χ) (h₂ : Der σ Γ (ψ :: Δ) χ) : Der σ Γ Δ χ := by
   refine cut h ?_
   obtain ⟨n, p⟩ := h₁
@@ -108,7 +109,8 @@ theorem imp_elim [ModalSys.GKBase] [Γ.Presented] {φ ψ : WFF σ Γ 0} (h : Der
 
 theorem top_intro : Der σ Γ Δ .top := ⟨0, .topR List.mem_cons_self⟩
 
-theorem bot_elim [ModalSys.TOpt] [Γ.Presented] (φ : WFF σ Γ 0) (h : Der σ Γ Δ .bot) : Der σ Γ Δ φ :=
+theorem bot_elim [ModalSys.UpOff]
+    [ModalSys.TOpt] [Γ.Presented] (φ : WFF σ Γ 0) (h : Der σ Γ Δ .bot) : Der σ Γ Δ φ :=
   cut h ⟨0, .botL List.mem_cons_self⟩
 
 theorem lem [ModalSys.GKBase] [Γ.Presented] (φ : WFF σ Γ 0) : Der σ Γ Δ (φ.or φ.neg) := by
@@ -138,7 +140,8 @@ theorem ex_intro [Γ.NoSlots] (T : VarType) {φ : WFF σ (Γ.insert (.bnd 0) T) 
   obtain ⟨n, p⟩ := h
   exact ⟨_, .exR T t List.mem_cons_self (p.weaken (fun _ h => h) (by lsub))⟩
 
-theorem ex_elim [ModalSys.TOpt] [Γ.Presented] (u : ℕ) (T : VarType) (hu : Γ.RootFresh (.free u))
+theorem ex_elim [ModalSys.UpOff]
+    [ModalSys.TOpt] [Γ.Presented] (u : ℕ) (T : VarType) (hu : Γ.RootFresh (.free u))
     {φ : WFF σ (Γ.insert (.free u) T) 0} {ψ : WFF σ Γ 0}
     (h : Der σ Γ Δ (.ex T (WFF.bindFree u hu Ctx.NoSlots.slots T φ)))
     (h' : Der σ (Γ.insert (.free u) T) (φ :: Δ.map (WFF.weaken hu.rf T))
@@ -167,14 +170,16 @@ theorem K_box [Γ.NoSlots] {Δ₁ : List (WFF σ Γ.boxIn 0)} {φ : WFF σ Γ.bo
     (List.nil_subset _) (p.weaken (fun _ h => List.mem_append_left _ h)
       (fun a ha => by rw [kp4_nil]; exact ha))⟩
 
-theorem dia_bot [ModalSys.TOpt] (x : VarSymb) (hx : ∃ X, Γ.ref x = some (.VTypeDia X)) [Γ.Presented]
+theorem dia_bot [ModalSys.UpOff]
+    [ModalSys.TOpt] (x : VarSymb) (hx : ∃ X, Γ.ref x = some (.VTypeDia X)) [Γ.Presented]
     (h : Der σ Γ Δ (.dia x hx .bot)) : Der σ Γ Δ .bot :=
   cut h ⟨_, .diaL x hx (ψ := .bot) (Δ₁ := []) (Θ₁ := []) (L := []) List.mem_cons_self
     (fun _ h => absurd h List.not_mem_nil) (fun _ h => absurd h List.not_mem_nil)
     (List.nil_subset _) (.botL (n := 0) List.mem_cons_self)⟩
 
 /-- Weak D: `□⊥ ⇒` by `serial`. -/
-theorem D_box [ModalSys.TOpt] [Γ.Presented] (hD : ModalSys.D = true) (h : Der σ Γ Δ (.box .bot)) :
+theorem D_box [ModalSys.UpOff]
+    [ModalSys.TOpt] [Γ.Presented] (hD : ModalSys.D = true) (h : Der σ Γ Δ (.box .bot)) :
     Der σ Γ Δ .bot :=
   cut h ⟨_, .serial hD (Δ₁ := [.bot]) (L := [])
     (fun χ hχ => by rw [List.mem_singleton.mp hχ]; exact List.mem_cons_self) (List.nil_subset _)
@@ -315,7 +320,8 @@ theorem K_opt (hO : ModalSys.Opt = true) (κ : WitKind) (y : VarSymb)
       simp only [List.map_cons, List.map_append, List.mem_cons, List.mem_append] at ha ⊢
       tauto) (by lsub)))⟩
 
-theorem opt_bot [ModalSys.TOpt] [Γ.Presented] (hO : ModalSys.Opt = true) (κ : WitKind) (y : VarSymb)
+theorem opt_bot [ModalSys.UpOff]
+    [ModalSys.TOpt] [Γ.Presented] (hO : ModalSys.Opt = true) (κ : WitKind) (y : VarSymb)
     (hy : ∃ X, Γ.witK κ y = some X) (h : Der σ Γ Δ (.optx hO κ y hy .bot)) :
     Der σ Γ Δ .bot :=
   cut h ⟨_, .optL hO κ y hy List.mem_cons_self (.botL (n := 0) List.mem_cons_self)⟩

@@ -304,7 +304,7 @@ theorem noFour_of_T (hT : ModalSys.T = true) : ModalSys.Four = false := by
     cases hT
 
 /-- A fold weighs one more than its body. -/
-theorem weight_fold (hO : ModalSys.Opt = true) {Γ : Ctx} [Γ.NoSlots] (x : VarSymb)
+theorem weight_fold [ModalSys.UpOff] (hO : ModalSys.Opt = true) {Γ : Ctx} [Γ.NoSlots] (x : VarSymb)
     (hx : ∃ X, Γ.ref x = some (.VTypeDia X)) (θ : WFF σ (Γ.diaIn x) 0)
     (hk : ModalSys.keepOpt = false := by keepopt_off) :
     (WFF.fold hO x hx θ hk).weight = θ.weight + 1 := by
@@ -409,7 +409,8 @@ set_option maxHeartbeats 2000000 in
 -- One case per rule of `GKN`, each weakening and rearranging sides (`wk`'s `tauto`): long, not
 -- stuck.
 /-- ⭐**The cut moves up the left derivation** until the cut formula is principal there. -/
-theorem permLeft {w s : ℕ} (ih : CutIH σ Γ₀ w s) {D : Tree} (hok : D.OK Γ₀) (hW : D.WitOK Γ₀)
+theorem permLeft [ModalSys.UpOff]
+    {w s : ℕ} (ih : CutIH σ Γ₀ w s) {D : Tree} (hok : D.OK Γ₀) (hW : D.WitOK Γ₀)
     (τ : Lab) (A : WFF σ (D.ctxAt Γ₀ τ) 0) {n m : ℕ} {Δ Θ : Seq σ Γ₀ D}
     (hw : A.weight = w) (hs : n + m = s)
     (p : GKN σ Γ₀ n D Δ (⟨τ, A⟩ :: Θ)) (q : GKN σ Γ₀ m D (⟨τ, A⟩ :: Δ) Θ) :
@@ -615,7 +616,8 @@ set_option maxHeartbeats 2000000 in
 -- stuck.
 /-- ⭐**The cut moves up the right derivation** until the cut formula is principal there.  The
     cut formula is not an atom (those are settled at the left derivation's axioms). -/
-theorem permRight {w s : ℕ} (ih : CutIH σ Γ₀ w s) {D : Tree} (hok : D.OK Γ₀) (hW : D.WitOK Γ₀)
+theorem permRight [ModalSys.UpOff]
+    {w s : ℕ} (ih : CutIH σ Γ₀ w s) {D : Tree} (hok : D.OK Γ₀) (hW : D.WitOK Γ₀)
     (τ : Lab) (A : WFF σ (D.ctxAt Γ₀ τ) 0) {n m : ℕ} {Δ Θ : Seq σ Γ₀ D}
     (hw : A.weight = w) (hs : n + m = s) (hA : ¬ A.IsAtom)
     (p : GKN σ Γ₀ n D Δ (⟨τ, A⟩ :: Θ)) (q : GKN σ Γ₀ m D (⟨τ, A⟩ :: Δ) Θ) :
@@ -828,7 +830,8 @@ set_option maxHeartbeats 2000000 in
 /-- ⭐**`boxR` against `TL`** (T, docs §12.50 item (v)): cut `□φ` out of `boxR`'s premise over
     the grown tree, collapse the new child onto `τ` (`GKN.collapse`), cut `□φ` out of `TL`'s
     premise, then cut the lighter collapsed formula. -/
-theorem boxTPrin {w s : ℕ} (ih : CutIH σ Γ₀ w s) {D : Tree} (hok : D.OK Γ₀) (hW : D.WitOK Γ₀)
+theorem boxTPrin [ModalSys.UpOff]
+    {w s : ℕ} (ih : CutIH σ Γ₀ w s) {D : Tree} (hok : D.OK Γ₀) (hW : D.WitOK Γ₀)
     {τ : Lab} {k : ℕ} {φ : WFF σ (D.ctxAt Γ₀ τ).boxIn 0} {n n' m m' : ℕ} {Δ Θ : Seq σ Γ₀ D}
     (hw : (WFF.box (Γ := D.ctxAt Γ₀ τ) φ).weight = w) (hs : n + m = s) (hn : n' < n)
     (hm : m' < m) (p : GKN σ Γ₀ n D Δ (⟨τ, WFF.box (Γ := D.ctxAt Γ₀ τ) φ⟩ :: Θ))
@@ -892,7 +895,8 @@ set_option maxHeartbeats 2000000 in
     the grown tree, collapse the new child onto `x`'s identity view at `τ` (`GKN.collapse`, `x`
     opened there) and open it by `optL`; cut `◇_x φ` out of `diaT`'s premise, then cut the
     lighter identity reading. -/
-theorem diaTPrin {w s : ℕ} (ih : CutIH σ Γ₀ w s) {D : Tree} (hok : D.OK Γ₀) (hW : D.WitOK Γ₀)
+theorem diaTPrin [ModalSys.UpOff]
+    {w s : ℕ} (ih : CutIH σ Γ₀ w s) {D : Tree} (hok : D.OK Γ₀) (hW : D.WitOK Γ₀)
     {τ : Lab} {k : ℕ} {n n' m m' : ℕ} {Δ Θ : Seq σ Γ₀ D} (hT : ModalSys.T = true)
     (hO : ModalSys.Opt = true) (hsτ : (D.ctxAt Γ₀ τ).SlotsFrom 0) (x : VarSymb)
     (hx : ∃ X, (D.ctxAt Γ₀ τ).ref x = some (.VTypeDia X)) {φ : WFF σ ((D.ctxAt Γ₀ τ).diaIn x) 0}
@@ -972,7 +976,8 @@ set_option maxHeartbeats 10000000 in
 -- Each connective's reduction is several cuts with rearranged sides (`wk`'s `tauto`): long, not
 -- stuck.
 /-- ⭐**One step of cut elimination.** -/
-theorem cut_step {w s : ℕ} (ih : CutIH σ Γ₀ w s) {D : Tree} (hok : D.OK Γ₀) (hW : D.WitOK Γ₀)
+theorem cut_step [ModalSys.UpOff]
+    {w s : ℕ} (ih : CutIH σ Γ₀ w s) {D : Tree} (hok : D.OK Γ₀) (hW : D.WitOK Γ₀)
     (τ : Lab) (A : WFF σ (D.ctxAt Γ₀ τ) 0) {n m : ℕ} {Δ Θ : Seq σ Γ₀ D}
     (hw : A.weight = w) (hs : n + m = s)
     (p : GKN σ Γ₀ n D Δ (⟨τ, A⟩ :: Θ)) (q : GKN σ Γ₀ m D (⟨τ, A⟩ :: Δ) Θ) :
@@ -1297,7 +1302,7 @@ theorem cut_step {w s : ℕ} (ih : CutIH σ Γ₀ w s) {D : Tree} (hok : D.OK Γ
       | @dia k _ _ _ _ m' _ _ hv hle hm q₁ =>
       exact diaTPrin ih hok hW hT hO hsτ x hx hw hs hn hm p q p₁ hv hle q₁
 
-theorem cutIH_all : ∀ w s, CutIH σ Γ₀ w s := by
+theorem cutIH_all [ModalSys.UpOff] : ∀ w s, CutIH σ Γ₀ w s := by
   intro w
   induction w using Nat.strong_induction_on with
   | _ w ihw =>
@@ -1311,7 +1316,8 @@ theorem cutIH_all : ∀ w s, CutIH σ Γ₀ w s := by
 
 /-- ⭐**Cut is admissible in `GKN`** (K, KD, KT and KDT), at any node of any tree with the
     invariants, over a presented context. -/
-theorem cut {n m : ℕ} {D : Tree} (hok : D.OK Γ₀) (hW : D.WitOK Γ₀) {Δ Θ : Seq σ Γ₀ D}
+theorem cut [ModalSys.UpOff]
+    {n m : ℕ} {D : Tree} (hok : D.OK Γ₀) (hW : D.WitOK Γ₀) {Δ Θ : Seq σ Γ₀ D}
     (τ : Lab) (A : WFF σ (D.ctxAt Γ₀ τ) 0) (p : GKN σ Γ₀ n D Δ (⟨τ, A⟩ :: Θ))
     (q : GKN σ Γ₀ m D (⟨τ, A⟩ :: Δ) Θ) : ∃ k, GKN σ Γ₀ k D Δ Θ :=
   cutIH_all (A.weight + 1) 0 hok hW τ A (.inl (Nat.lt_succ_self _)) p q

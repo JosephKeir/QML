@@ -193,8 +193,7 @@ theorem grealWit_old {ts tt : GNodeSt σ} {cl : List Entry} {fw : VarSymb → �
 
 /-! ## Each operation extends -/
 
-theorem Ext.realF
-    (hF : ModalSys.Four = true) {N : GNetSt σ} (hN : N.Good) {k : Node}
+theorem Ext.realF (hF : ModalSys.Four = true) {N : GNetSt σ} (hN : N.Good) {k : Node}
     (hk : N.Live k) : Ext N (N.realF hF k) := by
   match k with
   | [] =>
@@ -268,7 +267,7 @@ theorem Ext.henk {N : GNetSt σ} (hN : N.Good) {s : Node} (hs : N.Live s) (o : O
     | .imp (.linkx _ _ _ _ _ _) _ => exact Ext.refl N
     | .imp (.optx _ _ _ _ _) _ => exact Ext.refl N
     | .imp (.up _ _ _) _ => exact Ext.refl N
-    | .up hU _ _ => up_off hU
+    | .up _ _ _ => exact Ext.refl N
     | .imp (.all _ _) (.atom _) => exact Ext.refl N
     | .imp (.all _ _) (.eq _ _) => exact Ext.refl N
     | .imp (.all _ _) .top => exact Ext.refl N
@@ -344,7 +343,7 @@ theorem Ext.mkChild (hF : ModalSys.Four = true) {N : GNetSt σ} {s : Node} (hs :
     | .link _ _ _ _ => exact Ext.refl N
     | .linkx _ _ _ _ _ _ => exact Ext.refl N
     | .optx _ _ _ _ _ => exact Ext.refl N
-    | .up hU _ _ => up_off hU
+    | .up _ _ _ => exact Ext.refl N
   · exact Ext.refl N
 
 /-! ## Catching up, then lifting -/
@@ -760,8 +759,7 @@ noncomputable def applyOp
   | .inr (.inr (.inl k)) => if N.Live k then N.realF hF k else N
   | .inr (.inr (.inr (k, n))) => if N.Live k then (N.catchUp hF k).lift hF k n else N
 
-theorem Good.applyOp
-    (hF : ModalSys.Four = true) {N : GNetSt σ} (hN : N.Good) (o : GOp σ) :
+theorem Good.applyOp (hF : ModalSys.Four = true) {N : GNetSt σ} (hN : N.Good) (o : GOp σ) :
     (N.applyOp hF o).Good := by
   rcases o with ⟨s, o⟩ | ⟨s, o⟩ | k | ⟨k, n⟩
   · simp only [GNetSt.applyOp]
@@ -782,8 +780,7 @@ theorem Good.applyOp
       exact h₁.lift hF h₂ n
     · exact hN
 
-theorem Ext.applyOp
-    (hF : ModalSys.Four = true) {N : GNetSt σ} (hN : N.Good) (o : GOp σ) :
+theorem Ext.applyOp (hF : ModalSys.Four = true) {N : GNetSt σ} (hN : N.Good) (o : GOp σ) :
     Ext N (N.applyOp hF o) := by
   rcases o with ⟨s, o⟩ | ⟨s, o⟩ | k | ⟨k, n⟩
   · simp only [GNetSt.applyOp]
