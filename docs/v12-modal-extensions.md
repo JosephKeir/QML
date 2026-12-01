@@ -26223,3 +26223,200 @@ since OB is weak B.  The gap to close is `BData`: its arrows carry img-based `ar
 full transfer, while OB's carry `eSW` witness maps with up-local transfer.  So the next scope
 decides between generalising `BData` (witness maps, transfer only for up-local formulas) and a
 parallel `OBData`, before the limit is built.
+
+### 12.88 Step E, the scope: OB's limit, model and truth lemma *(2026-12-01, against the code; user: "commit and scope it")*
+
+**1. ⚠ OB can't produce `BData` (correcting §12.80, "A's route").**  §12.80 expected the OB
+network to produce the same `BData`, so B's model layer could be reused.  It can't, for three
+reasons:
+* *Arrows.*  `BData`'s arrows are root-index maps (`img`, translated by `arrowS`).  OB's carry an
+  item map and a **witness map** (`eSW`), which `◇⁰` needs, as in OA.
+* *Transfer.*  `BData.tr` and `BData.ex` cover every `ψ`.  OB's cover up-local `ψ` only (§12.84
+  2): an escaping `⇑` reads `⊥` in a flat language.
+* *Possible objects.*  `BData` gives `◇_x`'s extent by labels (`lb`, `cx`, `kd`, `exX`,
+  `lb_trX`), with `unl`/`sep` for strong B's `back` case.  With `◇⁰` on, `◇_x χ` goes through
+  the bridge `¬□¬◇⁰_{boxWit x} χ` (`diaOpt_arrow`), as in OA.  The extent is then the arrows whose
+  witness map sends `x`'s slot to a **present** witness root (`BWorld.ArrPres`).  So OB has no
+  labels and no `◇_x` children.
+  * This also settles §12.86 2's "not yet wired": the network has nothing to wire.  The
+    obligation is a failing `□¬◇⁰_{boxWit x} χ`, which is up-local when `χ` is, and `mkChild`
+    already serves it.
+
+**2. Three routes for the interface.**
+* *(G) Generalise `BData` in place* (witness maps, gated transfer, labels optional).
+  * `arrowS`/`img` appear about 400 times in B's model files.  About 290 of those are in strong
+    B's (`BRet*`, `BBack*`), which keep `◇⁰` off.
+  * So most of the churn is in code `◇⁰` never reaches (the reason A went parallel).
+* *(D) No interface*: OA's model built straight on OB's limit, as OG/OA are on G's tree.
+  * Smallest.  But nothing else could reuse it.
+* *(P) A parallel `OBData`* (recommended).  `BData`'s role, in OA's shape:
+  * `W`, `actual`, `w : W → BWorld σ`;
+  * `R`, symmetric (weak B, `Frame.symm`);
+  * `stg`, `stg_mono`;
+  * per arrow and stage, an item map and a witness map with `EntOk`/`WitOkE` on the **full**
+    world language's `□` view;
+  * `tr` and `ex` for up-local `ψ`.
+  * There is no `irrefl` (T is off), and none of `lb`/`cx`/`kd`/`exX`/`unl`/`sep`/`lab`/`backRel`.
+    It has about a fifth of `BData`'s fields.
+  * Precedent: `BData`, which K5's network reused (principled over minimal).
+  * D's link commitments become further fields, and a later network with `◇⁰` (5's family
+    at the end state) could produce it.
+
+**3. ⚠ The first truth lemma is for `⇑`-free formulas, not up-local ones.**
+* The up-local formulas are not closed under subformulas: `□⇑θ` is up-local, its body is not.
+  Its truth case needs the walk and the links, which is D.
+* The `⇑`-free formulas are closed under subformulas, and every one is up-local.  So the network
+  as built serves all their obligations:
+  * `□`: `tr`/`ex`;
+  * `◇_x`: through the bridge;
+  * `◇⁰`: OA's `oa_arrowCase` at present witness roots, by `BWorld.ArrName`, which is already
+    stated for every `BWorld`;
+  * `∀`/`∃`: the Henkin properties;
+  * strong D: OA's `oaposSerial`.
+* Theories stay maximal consistent in the full language, `⇑` included.  Only the truth lemma is
+  restricted.
+* The milestone: **weak B with `◇⁰` (T and 4 off, D either way) complete for `⇑`-free
+  conclusions**, at world languages and then at root presentations.
+* D then adds the links, and step E's second half is the walk-indexed truth lemma for every
+  formula (§12.80 E).  That half also supplies the canonical model that (Loop_b)'s witness form
+  waits for (§12.83).
+
+**4. Two technical points, each with a precedent.**
+* *Descent between `□` views.*  The network's transfer is over the committed declarations'
+  view `(ctxOfD l).boxIn`.  The truth lemma meets `□ψ` over the full language `(ctxOfE l).boxIn`.
+  * The items agree, since no view sees a node's own witness roots (§12.84 4).  The homes
+    differ.
+  * Descend by substituting along a homeless identity, then `subst_comp`, `subst_congrK 0` and
+    `subst_id` give back `ψ` for up-local `ψ`.  This is §12.85's pull-back argument
+    (`subst_obpull_childW`).
+  * Plus `EntOk`/`WitOkE` moved from the D view to the E view, by ref equality.
+  * About 150–300 lines.
+* *Homes in the model.*  Under `⇑`, pushing an environment into `□` records the way back.  A
+  world's canonical environment (flat language) has no stack.  The two agree on up-local formulas
+  by `sat_monoK`, the semantic counterpart of `subst_congrK`.
+  * The model needs nothing for weak B beyond `Frame.symm` (existence only; `Frame.Back`).
+  * The canonical frame is relational, so the arrow back is the converse edge.
+
+**5. The pieces and sizes.**
+* **E1. `OBData` and the limit** (`OBLimit`, `OBDecode`, after `BLimitPre`/`BLimit`/`BDecode`):
+  * worlds are the live nodes, stage `i` the chain index;
+  * arrows are the forward and back edges;
+  * `stg` from `obnet_fwd_total`/`obnet_back_total`;
+  * the maps' agreement across stages from `Ext`;
+  * `tr` from `FwdOk`/`BackOk` via the descent;
+  * `ex` from `obnet_child_box`;
+  * `BWorld`'s `exW`/`allW` from `obnet_henk_ex`/`obnet_henk_negAll`.
+  * About 1k–1.5k lines.
+* **E2. The model on `OBData`** (`OBDom`, `OBFunc`, `OBTerm`, `OBModel`, after OA's four files):
+  * arrows are single edges, so OA's paths shrink to one step;
+  * there is no `dup`/`keep` (4 off) and no `OALift`;
+  * the frame is symmetric.
+  * About 1k–1.5k lines.
+* **E3. The truth lemma for `⇑`-free formulas** (`OBTruth`, after `OATruth`): `⇑`'s case is
+  vacuous; the other cases are OA's.  About 600–900 lines.
+* **E4. Completeness for `⇑`-free conclusions** (`OBCompleteness`), at world languages, then at
+  root presentations (after `OAFlat`/`BFlat`; views stay the recorded gap, §12.80 E).  About
+  400–700 lines.
+* Total about 3k–4.5k lines, no new rule expected.  The risk is low and the precedents are B's
+  limit and OA's model.  E2 is the part to check on paper first: OA's arrow witness lives on one
+  path, while an OB world's witness roots come from several arrows (its birth block and every
+  child's back edge).  OA's `awt s t P x` already indexes by path, so this is expected to carry
+  over with the edge in the path's place.
+
+**6. Strong B on this design** (user, 2026-12-01: "we will eventually want strong B as an option
+too").  Strong B is stage 5 of §12.65's plan.  §12.70 items 15–16 checked it under (α′), and
+both checks passed.
+* *Its laws are formulas under `⇑`*, with no `Back`/`Ret` primitive:
+  * row 1 is `∀x:A.(◇⊤ → ∃c:□□A. □⇑(c.box.back ≡ x))`, `Back`'s surjectivity (§12.45);
+  * rows 3–4 are `∀x:A.□∃p:◇A.⇑◇⁰_{p.back}(p.here ≡ x)`, which is `Model.posBack_exists`.
+* *Network.*  Both laws are `□`-obligations whose bodies have an escaping `⇑`, so they are D's
+  link commitments (§12.82).  Rows 3–4 also need back witnesses, which the back edges' witness
+  maps (`bwit`) carry.
+  * The old strong-B network (`BNetRet*`, `BLimitRet`, the `back_*` coherence rules) has no
+    counterpart: its work becomes `⇑`'s truth case.
+* *`OBData`.*  Strong B adds no fields of its own; it uses D's link fields.
+  * `BData`'s `lab`, `unl`, `sep`, `backRel` and `backRelX` exist because "the world we came
+    from" could not be expressed without `⇑`.  This is a further reason for route (P) over (G).
+* *Model.*  `Model`'s strong-B fields (`Ret`, `backRet_exists`, `posBack_exists`) are supplied
+  from the theory through the truth lemma, as OG/OA supply strong T, D and 4 (`og_posRet_rden`,
+  `oaposSerial`, `oa_keepLift`).  `Ret` is defined as the round-trip relation.  In E2 they are
+  vacuous (`optStage`: `BStrong` is off under `⇑`).
+* *Order.*
+  * The `⇑`-free milestone is for weak B only: a strong-B countermodel must satisfy laws that
+    mention `⇑`.  So strong B needs E's second half, the walk-indexed truth lemma.
+  * ⚠ **D's paper pass takes strong B's two laws as test cases.**  Row 1 commits a back-edge
+    equation about a value that reaches the child only later, along the forward edge: the
+    fix-then-extend pattern (§12.68 4).  Testing it in D avoids redoing the link format at
+    stage 5.
+* *End state.*  When the `Opt` flag dissolves, strong B moves onto OB.  B's strong route through
+  `BData` is then superseded (clean-up list).
+
+### 12.89 E2 on paper: OA's model on `OBData` *(2026-12-01, paper against the code; user: "start with the paper check of E2")*
+
+**Verdict: the model carries over, except for one missing piece: reading an arrow witness's view
+at a name through `⇑`.**  That piece is needed even for the `⇑`-free milestone.
+
+**1. What carries over unchanged, or nearly.**
+* *Witness roots from several arrows.*
+  * An OB world's witness roots come from its birth block (the forward edge in) and from every
+    child's back edge (`realB`'s `realEB`).
+  * OA's notions are per world and per root: `BWorld.ArrPres` (presence, `◇⁰_x ⊤`) and
+    `BWorld.ArrName` (a Henkin name for the content) are stated once for every `BWorld`.  Which
+    arrow made a root never enters.
+  * So `awt s t P x` becomes the edge's witness map at `x`: `fwit` forward, `bwit` back.
+    `OAMem` becomes presence of that root.
+  * Two arrows, or two witnesses on one arrow, sharing a root would be harmless.  The syntax
+    identifies them too, and the truth lemma is about translations.  Each realisation adds fresh
+    roots anyway.
+* *Raw objects and denotations* (`OADom`, `OAFunc`): as OA's, with an arrow a single edge.
+  `pTrA`/`pTrXA` lose their recursion, and `oaden_dup`/`oakeep`/`OALift` go (4 is off).
+* *Frame*: relational and symmetric (`Frame.symm`; `Back` is the converse edge, §12.88 4).  `serial`
+  under D comes from `ex` at `⊥`; there are no T, 4 or 5 fields.  *Model*: OA's, with `Ind`
+  equality, no shapes, no `Ret`, and strong D through the bridge (`oaposSerial`).
+* *The `□` case*: `Model.sat_substG` is already general under `⇑`.  The target is a flat world
+  language, so its stack is trivial.  The pushed environment's stack is irrelevant to a
+  `⇑`-free body (`sat_monoK` at `k = 0`, with `Le.refl`).
+* *`WFF.size_subst`* takes `[ModalSys.UpOff]`.  The truth lemma needs only `≤`, so it takes a
+  `≤` version: substitution sends `⇑` to `⇑` or `⊥`, never larger.  Or a `⇑`-free version.
+  Small either way.
+
+**2. ⚠ The missing piece: name reading through `⇑`.**
+* OA's `◇⁰` case (`oa_arrowCase`) reads `x`'s view `Γ.optIn x` at the name `c` (`x.dia ↦ c`).
+  It uses `TCanon.opt_namedD`/`named_optD`, `roundTripD` and `ArrName.readAt`, built on
+  `Ctx.ReadsNamesD`.
+* `ReadsNamesD` has a field `noUp : upOn = false`, a scope assumption "until B with `Opt` reads
+  names" (§12.78 6, clean-up list).  So under OB no reading can even be built, whatever `χ` is:
+  `WFF.readNamesD`'s `⇑` clause is `absurd` by `noUp`.
+* What a real `⇑` case needs:
+  * *Addresses.*  `VarSymb.readNamesD` counts every non-projection step as one level down.  But
+    `Step.up k i` is a level step going **up**, with a de Bruijn index (Symbols: "the entry of
+    kind `k` made from `n` by the up view `i` levels out").  So an address like `x.dia.box.up
+    back 0` (the back value of a `□`-content's box value, one view up) must be read with the
+    inner part one level deeper.  The clause is new, not just a missing case.
+  * *Contexts.*  `ReadsNamesD ν k Γ₁ Γ₂` gains a home clause.  At `k + 1` the homes are read at
+    `k`; at `0` the homes are untouched, since nothing above the content is named.  Then
+    `ReadsNamesD.up` gives the up views.
+  * *Formulas.*  `WFF.readNamesD`'s `⇑` clause: `⇑` of the body read in the up views.
+  * *The round trip* (`roundTripD`, through `WFF.subst_readNamesD`/`PreReadD`): its `⇑` case
+    composes the reading with a substitution that has homes.  This is the delicate part.
+    Precedents: `Subst`'s homes (stage 0/3) and `WFF.subst_comp`'s `⇑` case (`c9fb264`).
+  * *Then* `noUp` goes from `ReadsNamesD`.  `ArrName.readAt`, `readAt_applyG`, `readsNameD`,
+    `opt_namedD`/`named_optD` and the `TCanon` name lemmas lose their `hU`.
+* About 60 dismissal sites across `ReadNamesD`, `ReadNamesSubstD`, `SemReadNamesD`,
+  `ReadNamesDFunc`, `ReadNameD`, `BArrName` and OA's model files.  Estimate 500–1000 lines.
+* *Why not stage it `⇑`-free.*  The reading is a total recursion over formulas, so a "`⇑`-free
+  only" reading would need a new restricted notion and would be redone for E's second half.
+  There, `◇⁰_x χ` with `⇑` under a `□` in `χ` reaches `x.dia` from one level in, so the real
+  case is needed anyway.  This follows "principled over minimal" and the clean-up entry.
+* `ReadsNames` (identity witnesses, under T) has the same `noUp`.  OB has T off and doesn't need
+  it; it is recorded for KTB with `◇⁰`.
+
+**3. Revised plan for E.**
+* **E2-0: name reading through `⇑`**, first, with its own paper pass:
+  * the address clause and its de Bruijn bookkeeping;
+  * `ReadsNamesD`'s homes;
+  * `subst_readNamesD`'s `⇑` case, checked against the round trip.
+* Then E1 (`OBData`, the limit), E2 (model), E3 (truth, `⇑`-free) and E4 (completeness), as
+  §12.88 5.
+* Total now about 3.5k–5.5k lines.  E2 itself is lower risk than §12.88 thought.  The risk moved
+  to E2-0's round trip, which has a precedent.

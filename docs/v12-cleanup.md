@@ -21,7 +21,10 @@ with `⇑`/B, §12.61-12.62), K5/KD5 and the single-lift flags (`docs/claude-mem
 
 * **The `OB*` network beside B's** (stage 4 step A, §12.80; user, 2026-12-01).  Weak B with
   `◇⁰` gets its own copy of weak B's network files on entry lists (`ctxOfE`), because `NetSt` is
-  shared with strong B (about 1 850 `ctxOf` sites).  Both feed `BData`.  Unify them at the layer
+  shared with strong B (about 1 850 `ctxOf` sites).  B's network feeds `BData`; OB's will
+  feed its own `OBData` (§12.88: witness maps, up-local transfer, no labels).  When the `Opt`
+  flag dissolves, strong B moves onto OB (§12.88 6), and `BData` with B's model layer is
+  superseded.  Unify them at the layer
   redesign (which retires both), or by making `NetSt` generic over the node language.
   OB's realisation layer is parallel too (§12.81 10, (R2)): B's `tup`/`abs`/`extArrow` on entry
   lists with G's witness handling, beside G's 4-specific `gtup`/`gabs`/`gextArrow`.  The realisation layer (§12.84) is duplicated too: `OBAbs`, `OBRealise`, `OBRealStep` restate
