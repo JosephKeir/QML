@@ -26531,3 +26531,26 @@ up-local `tr` and `ex`.  It has no labels and no strong-B, T, 4 or 5 fields.
 raw objects along single arrows, possible objects by witness-root presence, the content read by
 substitution (`WFF.readValT`'s term version), the symmetric relational frame.  The root world's
 stage 0 being `M₀` is stated with E4.
+
+### 12.92 E2, the model on `OBData`: objects, algebra and model built *(2026-12-01; user: "commit and start E2")*
+
+**1. Built** (about 1101 lines, no new rule), OA's model with single arrows and the content read by
+substitution:
+* `QML_v12m_OBDom`:
+  * `Ctx.Flat.contentFree`: in a flat context nothing else reaches a witness's content;
+  * ⭐`readS` (`setWit x (.val c)`, `optVal`; §12.90), `readS_mono`;
+  * `obTr`, `obTrX` (single-arrow `pTrA`/`pTrXA`) with `_mono`;
+  * `OBRDom`, `OBMem` (presence of the arrow's witness root `obawt`), `obContent`, ⭐`obden`,
+    `obden_mono`, ⭐`obden_congr`, `OBDefinable`.
+* `QML_v12m_OBFunc`: the algebra lemmas; ⭐`readS_optIn_mono` (a world's own term read at the name
+  is itself, `at_nameSub_optVal`: a flat language never reaches `x.dia`), ⭐`obContent_box`,
+  `obrawEval` (no `extract`/`dup`/`dkeep`: T and 4 off), ⭐`obden_applyG`.
+* `QML_v12m_OBModel`: ⭐`obframe` (relational on `D.R`, `symm` from `OBData.symm`, `obserial`
+  from `ex` at `⊥`), carriers, `obops`, `obeval_toDom`, ⭐`obposSerial` (strong D through the
+  bridge, `obawt_wit`), ⭐`obmodel`.
+* `OBModel` replaces `OBLimit`/`OBName` in `qbuild.py`'s `TOP`.
+
+**2. Left in E2: `OBTerm`** (OA's `OATerm`): the canonical environment at a world (every address
+its η-expansion's denotation, every witness root present exactly when `ArrPres`, with its name's
+denotation), agreement through `□`/`◇_x` pushes along an arrow, and `interp` of a term.  Then E3,
+the truth lemma for `⇑`-free formulas.
