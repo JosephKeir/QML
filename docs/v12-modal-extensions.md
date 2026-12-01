@@ -25475,3 +25475,176 @@ casts, and `shiftS` has absent homes, which make a shifted `⇑` formula junk.  
     `ModalSys.OptSys` already provides (it extends `NoBO`).
 * Next: stage 4 (§12.68), weak B complete with `⇑` and `◇⁰`.
 
+
+### 12.80 Stage 4, the build plan *(2026-12-01; user: "commit and start on stage 4")*
+
+**Where it stands.**
+* Rules: all in place and sound, with no further rule expected:
+  * (N) `up_name` and (N◇) `up_nameW`;
+  * (Inv) `loop` and (Loop) `loopP` (linked views, §12.77);
+  * U2 `up_home` and B1 `B_up`.
+* The gate is open (`78f6e00`).
+* Decided: (S1) the base is `BArrow`; (S2) the truth lemma is path-indexed, (ii); (L1) linked
+  views now.
+* What exists: weak B is complete without `◇⁰` and without `⇑`.
+  * Languages are root lists `ctxOf l`, and the truth lemma assumes `NoOpt` (`BTruth`).
+  * The pipeline is about 11.5k lines without strong B's files: `BSyntax`, `BLocal`, `BChild`,
+    `BDia`, `BNet*`, `BFair`, `BLimitPre`, `BLimit`, `BCanonWorld`, `BCanonDom`, `BCanonFunc`,
+    `BCanonModel`, `BCanonTerm`, `BLeaf`, `BHere`, `BTruth`, `BInd`, `BDecode`, `BCompleteness`,
+    `BRename`, `BFlat`.
+  * Strong B keeps `Opt` off (`optStage`), so its files are untouched.
+
+**The steps.**  Each follows a precedent, and each is preceded by its own paper pass.
+* **A. B on entry lists**, mechanical, with weak B still complete without `◇⁰`.
+  * Nodes store contexts `ctxOfE` (entries, `GEntry`), not `ctxOf`.
+  * Witness entries are committed by nothing; the scope is "no arrow witnesses", as for G.
+  * Precedent: 4c-i steps 1–2 (`4c0bc50`; G and OG on entry lists, `GNodeSt`).
+  * Size: a few thousand lines of edits.
+* **B. Witness entries along B's arrows, both ways.**
+  * Optional witness entries (`WitE.absent`/`val`), fresh witnesses and the case split, as
+    4c-i step 3 did for G.
+  * New for B: converse arrows carry **back witnesses**, read by (N◇).  The commitment of a
+    witness along a converse arrow is the witness half of §12.68 3a.
+  * Paper pass first: does `GEdgeWit`'s (A)–(C) carry over edge by edge, with the converse as
+    one more edge kind?
+* **C. `⇑` in the truth lemma, tree points.**
+  * The canonical environment gains its stack: the walk.
+  * `⇑`'s truth case is the back-image (§12.68 2, no new rule).
+  * `BTruth`'s induction gains the `⇑` case; `HomeGenuine`/`Linked` hold by construction
+    (`□`/`◇_x` views set the flag).
+* **D. Loop points and the commitments' types.**
+  * An edge's back commitment `e` must satisfy the round-trip facts as well: §12.68 3a's
+    schema `Ax_e`, consistent by (N)/BF⇑, with (Loop) for home parameters (§12.74 4).
+  * The chain's `realB` step takes the joint type, and later Lindenbaum steps extend
+    `T_v ∪ Ax_e`.
+  * Paper pass first: the fix-then-extend check of §12.68 4 at the walk's depth, using (Inv)
+    and (Loop) as §12.74 sketches.  This is the step with real risk.
+* **E. The limit, the model, the path-indexed truth lemma, completeness.**
+  * Points are walks, and the loop point's world is the home's (§12.74 1).
+  * Then completeness at world languages, then at every presented context **without a home**
+    (root presentations, flattened as `BFlat` does).
+  * Presented `□`, `◇_x` and `⇑` views stay a recorded gap for B with `◇⁰` (§12.71 9, option
+    (0)).  At the layer redesign they become a corollary of root completeness, through U2′ and
+    unboxing.  Every other system keeps view completeness, because `⇑` is off there.
+* **F. Dispatch.** B with `◇⁰` (T and 4 off; D either way) joins `OptSys`/`CubeComplete`.
+
+**Order and size.**
+* A is mechanical and low-risk.  B and C follow precedents.  D is the open part, and its paper
+  pass decides E's shape.
+* Total: likely 10k–20k lines, the largest piece of the programme since 5.
+* Recommended start: A's paper inventory (every `ctxOf` site in the weak-B pipeline, and how
+  `GEntry` replaced it in G), then A.  D's paper pass can run alongside, since it decides
+  whether anything else is needed.
+
+**A's inventory (2026-12-01).**  Counted sites (`ctxOf`):
+* The network: `BLocal` 11, `BChild` 17, `BDia` 63, `BNet` 12, `BNetStep` 16, `BNetOps` 3,
+  `BNetChild` 3, `BNetChain` 6, `BNetMono` 1, `BNetInj` 6, `BFair` 33, `BLimitPre` 10,
+  `BLimit` 17, `BDecode` 4.  About 200 sites.
+* The front end: `BCompleteness` 13, `BRename` 20, `BFlat` 30.
+* None in the model and truth layer.  `BCanonWorld`, `BCanonDom`, `BCanonFunc`, `BCanonModel`,
+  `BCanonTerm`, `BHere`, `BTruth` and `BInd` work over `BWorld.ctx i` (any presented context).
+  `◇⁰` reaches them only through `BTruth`'s `optx` case, which `NoOpt` dismisses today.  So
+  steps B–C touch the model layer in a few places, and A does not touch it at all.
+* `BSyntax` already has `ctxOfE` and `ctxOfW`, built for G.  A reuses them and adds nothing to
+  the syntax.
+* Precedent: G and OG went through the same move in 4c-i step 2.  That pass touched about 50
+  files (`GEntry`, `GNodeSt`) and is the template.
+
+**A's route (user, 2026-12-01): a parallel network.**  `NetSt`/`NodeSt` are shared with strong B,
+whose files have about 1 850 `ctxOf` sites.  Strong B keeps `◇⁰` off, so an in-place move would
+mostly churn files `◇⁰` never reaches.
+* So weak B's network files only (about 4.5k lines: `BLocal`, `BChild`, `BDia`, `BNet*`,
+  `BFair`, `BLimitPre`, `BLimit`, `BDecode`) are copied onto entry lists (`ctxOfE`), as a new
+  `OB*` family.
+* It produces the same `BData`, so the model and truth layer (`BCanon*`, `BLeaf`, `BHere`,
+  `BTruth`, `BInd`) is reused.  Strong B is untouched.
+* Precedents: OG/OA beside G, and the parallel `eSW` path layer.
+* Recorded in `docs/v12-cleanup.md`; the layer redesign retires both networks.
+
+**A's design (2026-12-01, paper against the code).**
+* *Reuse G's 4-free edge layer.*
+  * `GFwd`, `GEntry` and `GEdgeWit` use no 4 (no `hF`): `GNodeSt` (entries and theory),
+    `GGrows`, `FwdData`/`FwdDataE` (committed entries `cl`, item map `f : VarSymb → LEnt σ`,
+    witness map `fw`, transfer `GTransferK`), and `childE`/`realE` with their positional lemmas.
+  * Only G's realisation-step consistency (`GItems`, `GRealStepW`) reads 4 (keeps).
+* *OB's network is B's shape on G's nodes and edges.*
+  * Per child, two edges: forward `p → k` and **back `k → p`, both `□`-edges** (kind `none`), each
+    `(cl, f, fw)`.
+  * With `◇⁰` on, a `◇_x` obligation is met by a `□`-child and `x`'s witness root
+    (`◇_x φ ⊣⊢ ◇◇⁰_x φ`, `diaOpt`), as in OA.  So OB needs no `◇_x`-children and none of
+    `BDia`'s witness arrows.
+  * Without `◇⁰` (step A's scope), `◇_x`-children stay as in B (edge kind `some x`), so that A
+    reproduces weak B exactly.
+* *Operations*, as `BNetOps`/`BNetChild`:
+  * `newChild` (`childE`: the parent's entries at their `gc` images, then the witness block);
+  * `realF` (`realE` at the child);
+  * `realB` (`realE` at the parent: the back-image of the child's root, with its witness
+    entries);
+  * Henkin witnesses (a new declaration).
+* *Consistency*:
+  * forward steps: B's `BLocal`/`BNetStep` lemmas restated over `ctxOfE`;
+  * back steps: B's back-type consistency (`backType_extend`), likewise.
+  * With witnesses, both directions need the no-4 analogue of `GRealStepW`, which is step B's
+    work.
+* *A's scope*: `NoArrowWit`.  With no witness entries made (`witsOf_off`), edges are
+  `FwdDataE`.  A's end is weak-B completeness again, now through OB and into the same `BData`:
+  a green baseline that B extends.
+* *Files*:
+  * `OBNet` (node state, network, `Good`);
+  * `OBStep` (forward and back realisation on entries, from `BNetStep`/`BLocal`);
+  * `OBChild` and `OBOps` (from `BNetChild`/`BNetOps`/`BChild`);
+  * `OBDia` (the `◇_x`-children, `NoArrowWit` only);
+  * `OBMono`, `OBInj`, `OBChain`, `OBFair`, `OBLimitPre`, `OBLimit`, `OBDecode`;
+  * `OBCompleteness` (bridging to the `BData` theorems).
+
+**D's paper pass, framing (2026-12-01).**  Its task is to state the OB chain's commitment types
+exactly and check that each is consistent with the present rules.  The obligations, and what is
+already checked:
+* *(O1) Forward commitments `p → k`* (`realF`, `newChild`).  The type is the transfer along the
+  edge.  `χ` may contain `⇑`s returning to `p`, and the edge's home level is `p`'s, so `K_box`
+  carries them.  A child seeded from its parent gets its `⇑`-facts by U2 and `K_box` (§12.69 3).
+  No new obligation: B's `forward_extend` argument, with `⇑` inside.  ✓
+* *(O2) Back commitments `k → p`* (`realB`).  The type is B1's: up-local `χ` only (`B_up`), as
+  §12.68 3 says.  Escaping `⇑`s are not translated into `p`; the path-indexed truth lemma reads
+  them at the loop point.  ✓ (as weak B)
+* *(O3) Round-trip values*: the forward image `e` (along `p → k`) of a back-image `t_c`.
+  * Besides `p`'s necessities about `t_c`, `e` must satisfy `k`'s round-trip facts, the schema
+    `Ax_e = {∀d̄. (□⇑[y ← c] ψ(y, d̄) → ψ(e, d̄))}`, added once in `∀`-closed form, so that
+    later constants of `k` are instances (fix-then-extend).
+  * Its consistency at commitment time is checked on paper with BF⇑, which (N) gives (§12.68
+    3a–3c).  ✓ on paper; the Lean derivation of BF⇑ from (N) is still to do.
+* *(O4) Deeper walks*: loop points of loop points.
+  * Closed shapes go through (Inv) (`Proof.loop`) and home parameters through (Loop)
+    (`Proof.loopP`), checked at the level of formulas to depth 3, with an induction sketched
+    (§12.74 3–4).
+  * Open: the same at the level of commitments, i.e. which schema each (Inv)/(Loop) instance
+    becomes, and that the schemas of different depths are consistent together.
+* *(O5) Witnesses*: back witnesses along back edges, named by (N◇), and their round trips.  Not
+  checked separately (§12.74 5).
+* D's paper pass proper is (O4) and (O5), plus writing (O3) as the lemma statements the build
+  will use.
+
+**A merged into B (user, 2026-12-01).**  A standalone A would restate weak B's network lemmas over
+entry lists without witnesses, only for step B to supersede them all.  G needed that step because
+it moved in place; the parallel OB network does not.  So OB is built directly with witness
+entries, reusing G's 4-free witness layer and taking B's lemmas as templates.  Built so far:
+`QML_v12m_OBNet.lean` (`OBNetSt`, `Good`: forward and back edges in `GArrow.FwdData`'s form).
+Next: B's paper pass, i.e. which witness machinery is 4-free, and what the back edge adds.
+
+**B's inputs (scan, 2026-12-01).**
+* *4-free and reusable as is*: `GEntry` (`childE`, `realE`, the witness blocks and their
+  positions), `GFwd` (`GNodeSt`, `FwdData`), `GEdgeWit` (`eSW`).
+* *Built under 4* (`hF` throughout: every G edge carries kept items): `GEntries`, `GLocal`,
+  `GItems`, `GRealWit`, `GRealStepW`, `GChildWit`, `GLiftW`, `GViewA`, and OA's model and truth
+  files.  These are templates for OB: OB's versions drop the kept items, which makes them
+  simpler.
+* *M1/M2's trees* (`OCanon*`, `TCanon*`, 4 off) handle `◇⁰` with views (a child's language is
+  its parent's `□` view with present witnesses opened), not entry lists.  Their reasoning for
+  witnesses without 4 transfers (`Proof.unopen`, conservativity of opening), but their code does
+  not.
+* So B's work is new code on known patterns:
+  * OB's child consistency with a witness block (G's `childSeedW`, without keeps);
+  * forward realisation with witness entries (G's `GRealStepW`, without keeps);
+  * **back realisation with witness entries**, the one part without a precedent: B's
+    `backType_extend` with back witnesses, which (N◇) names.
+* Next: B's paper pass on these three, then D's (O4)/(O5).

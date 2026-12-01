@@ -11,6 +11,11 @@ with `⇑`/B, §12.61-12.62), K5/KD5 and the single-lift flags (`docs/claude-mem
 
 ## 1. The end-state language and contexts (decided directions)
 
+* **The `OB*` network beside B's** (stage 4 step A, §12.80; user, 2026-12-01).  Weak B with
+  `◇⁰` gets its own copy of weak B's network files on entry lists (`ctxOfE`), because `NetSt` is
+  shared with strong B (about 1 850 `ctxOf` sites).  Both feed `BData`.  Unify them at the layer
+  redesign (which retires both), or by making `NetSt` generic over the node language.
+
 * **One map between contexts and lists** (§12.57, "the context design"; user 2026-11-19):
   - contexts stay functions, with one fixed map to entry lists used wherever a list is needed;
   - it replaces the parallel list forms (`CtxExpr` histories, flat `List VarType` languages,
