@@ -26114,3 +26114,58 @@ building).**
 * Next: the child's birth with a witness block, including `closed_back` (G's `GChildWit` with
   B's `BChild`, at `A.bc` via `childEB`); then the operations (`newChild`, `realF`, `realB`,
   Henkin).
+
+### 12.85 OB's child birth with a witness block, and substitution of bounded reach *(2026-12-01; user: "commit and continue")*
+
+**1. ⚠ What `⇑` changes in the birth: pulling back.**
+* B's and G's existence lemma pulls a refutation in the child back to the parent's `□` view and
+  needs "child map, then pull back" to be the identity.  Under `⇑` that composite has **no home**:
+  it passes through the child's flat language.  The identity has one, so `WFF.subst_comp` cannot
+  compare them.
+* Up-local formulas never read the home, and only they reach a child anyway (a `⇑` escaping into a
+  flat language reads `⊥`).  So the lemma is stated for up-local `φ` and up-local necessities.
+  The pull-back is the identity on those, by a new tool.
+
+**2. New tool: substitution of bounded reach (`QML_v12m_SubstCongrK`).**
+* `SimHomesK k Γ θ θ'` asks two substitutions' homes to agree on the first `k` levels only
+  (`SimHomesCK`).
+* ⭐`WFF.subst_congrK`: two substitutions with agreeing entries substitute a formula with
+  `φ.upReach ≤ k` alike, given `SimHomesK k`.  It is `subst_congr` with the reach threaded
+  through: `□`/`◇`/`ret`/`link` add a level, `⇑` uses one up.
+  * Supporting lemmas: `simHomesK_push`/`_box`/`_dia`, `SimHomesK.top`/`absent`/`absent'`,
+    `Subst.sim_upK`, `simHomesK_up`, `SimHomes.toK`.
+* At `k = 0` it says an up-local formula is substituted alike by substitutions that agree on
+  entries, **whatever their homes**.
+* This is the syntactic counterpart of `sat_monoK` (`SemLemmas`).  It is reusable wherever
+  up-local formulas pass through flat languages, e.g. D's normal form.
+
+**3. The birth (`QML_v12m_OBChild`, `QML_v12m_OBBirth`).**
+* A child's entries: `childEB l = witsOf l ++ l.map Entry.bc`.  Parent roots are at B's `bc`
+  types (a witness root at `𝟙`), then G's witness block.  Its positional lemmas are G's, restated:
+  `childEB_root_lt`, `childEB_wit`, `birthWit_witB`, `childWit_casesB`.
+* The child's map is `obChildF` (B's identity arrow, `itemAt u.rt u`) with `birthWit` on
+  witnesses: ⭐`obChildArrowW`.
+* The pull-back is `obPullSW`: roots to B's tuples (`tup`), witness roots to their possible
+  addresses (G's `pullWit`).  Its `ok_`/`coh_` lemmas are ported.  `sim_obchild_pullW` compares it
+  with an identity that has **no home** (`(idS).pullRen id id`).  Then ⭐`subst_obpull_childW`:
+  `WFF.subst_comp` to that identity, then `subst_congrK 0` to the real identity, then `subst_id`.
+* ⭐`obchild_consistentW`: the existence lemma for up-local `φ`.
+* ⭐`obBirth`: the completed seed (`obSeed`) is maximal consistent and holds `φ`'s image.
+  * Forward edge: commits all of the parent's entries (`obFwd_of_seed`, weakening the source
+    `ctxOfE l` to `ctxOfD l`).
+  * Back edge: commits nothing yet, from weak B's base case.  `cTransfer_of_seed`, then B's
+    `closed_back` (reused unchanged), then ⭐`obFwdData_of_closed`.
+    * Under `⇑`, a formula of `Ctx.empty`'s `□` view is not literally closed (the view has a
+      home).  An up-local one is substituted alike by every substitution (`emptyBox_subst_eq`,
+      `subst_congrK 0` again), so it is its reading in `Ctx.empty` (`mono_emptyBox`).
+* `OBBirth` replaces `OBNet` in `qbuild.py`'s `TOP`.
+* About 900 lines, no new rule.
+
+**4. Next.**
+* The network operations, from `BNetOps`/`BNetChild`:
+  * `newChild` (by `obBirth`);
+  * `realF`/`realB`, both by `obrealise_consistentR` (§12.84), at the child and at the parent;
+  * Henkin witnesses.
+* Each keeps `Good`, as B's do, with the growth lemmas (`OBFwdData.grow_tgt`/`grow_src`/`wit`).
+* Open for D: which `◇`-obligations the network serves.  The birth needs up-local `φ`; `⇑`-parts
+  come through the normal form's links (§12.82 3).
