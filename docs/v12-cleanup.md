@@ -11,11 +11,13 @@ with `⇑`/B, §12.61-12.62), K5/KD5 and the single-lift flags (`docs/claude-mem
 
 ## 1. The end-state language and contexts (decided directions)
 
-* **The flat ND's stand-ins for a stacked calculus** (§12.81 7).  `up_name` (N), `up_nameW` (N◇),
-  (N_b) when built, and probably `loop`/`loopP`, give the flat ND the reach a focused stacked ND
-  (one branch of `GKN`) has structurally: after `⇑`, the layer it came from stays in the
-  stack.  If the layer redesign adopts focused stacks, re-derive them there and retire them as
-  rules.
+* **The flat ND's stand-ins for a stacked calculus** (§12.81 7, §12.83).  `up_name` (N),
+  `up_nameW` (N◇), `up_nameB` (N_b), `loop_b` (Loop_b) and `loop`/`loopP` give the flat ND the
+  reach a focused stacked ND (one branch of `GKN`) has structurally: after `⇑`, the layer it came
+  from stays in the stack, and the loop successor *is* the parent node.  If the layer redesign
+  adopts focused stacks, re-derive them there and retire them as rules.  `WFF.plug` (a closed
+  formula plugged through a one-entry substitution) goes with `loop_b`; the loop rules' `ρ` could
+  use it too.
 
 * **The `OB*` network beside B's** (stage 4 step A, §12.80; user, 2026-12-01).  Weak B with
   `◇⁰` gets its own copy of weak B's network files on entry lists (`ctxOfE`), because `NetSt` is

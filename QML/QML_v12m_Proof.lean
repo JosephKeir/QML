@@ -274,6 +274,93 @@ def WFF.loopRT {σ : Signature} {Γ : Ctx} [Γ.NoSlots]
         (Ctx.loopBody_homeSlots hU A).up)
       (Term.loopBack hU A) (ρ.mono ((Ctx.empty_le _).insert _ _))))))
 
+/-! ### (Loop_b): the loop successor's objects are the home's (docs §12.82–83) -/
+
+/-- ⭐**A closed formula with one slot, plugged** with a term of any context, at any level: the
+    one-entry substitution out of `Ctx.empty.insert (.bnd 0) T`. -/
+def WFF.plug {σ : Signature} {Δ : Ctx} {d : ℕ} (hΔ : Δ.SlotsFrom d) {T : VarType} {a : Ann T}
+    (s : Term σ Δ T a) (Q : WFF σ (Ctx.empty.insert (.bnd 0) T) 1) : WFF σ Δ d :=
+  WFF.subst (Subst.singleIdx (.bnd 0) (.tm s)) (Subst.single (.bnd 0) (.tm s))
+    (Subst.ok_single (Ctx.empty_le Δ) rfl)
+    (Subst.coh_single (Ctx.SlotsFrom.empty 0).rf (Ctx.empty_le Δ) rfl)
+    ((Ctx.SlotsFrom.empty 0).insert T) hΔ Q
+
+/-- (Loop_b)'s successor view: the `□` view with an object `y : B'` and the parameter `c : □C`
+    bound. -/
+abbrev Ctx.loopBX (Γ : Ctx) (B' C : VarType) : Ctx :=
+  (Γ.boxIn.insert (.bnd 0) B').insert (.bnd 1) (.VTypeBox C)
+
+/-- The loop successor's view: the successor's `□` view with `m : □B` bound. -/
+abbrev Ctx.loopBL (Γ : Ctx) (B' C B : VarType) : Ctx :=
+  (Γ.loopBX B' C).boxIn.insert (.bnd 2) (.VTypeBox B)
+
+theorem Ctx.loopBX_slots {Γ : Ctx} [Γ.NoSlots] (B' C : VarType) : (Γ.loopBX B' C).SlotsFrom 2 :=
+  (Ctx.NoSlots.slots.boxIn.insert B').insert _
+
+theorem Ctx.loopBL_slots {Γ : Ctx} [Γ.NoSlots] (B' C B : VarType) :
+    (Γ.loopBL B' C B).SlotsFrom 3 :=
+  (Ctx.loopBX_slots B' C).boxIn.insert _
+
+/-- (Loop_b)'s object type: the home object `o : □B` and the parameter's value `z : C`. -/
+abbrev VarType.loopB (B C : VarType) : VarType := .VTypeProd (.VTypeBox B) C
+
+/-- ⭐**(Loop_b)'s premise**: `◇∃y∃c.(Θ ∧ □∃m.(Q(m, c.box) ∧ ⇑(m.back ≡ s°)))`.  At the
+    successor every successor has an object `m` with the closed `Q` of it and the parameter's
+    value there, whose value back at the successor is `s`. -/
+def WFF.loopBPre {σ : Signature} {Γ : Ctx} [Γ.NoSlots] (hU : ModalSys.upOn = true)
+    (B' C B : VarType) (Θ : WFF σ (Γ.loopBX B' C) 2) {as : Ann B}
+    (s : Term σ (Γ.loopBX B' C) B as)
+    (Q : WFF σ (Ctx.empty.insert (.bnd 0) (VarType.loopB B C)) 1) :
+    WFF σ Γ 0 :=
+  (WFF.box (WFF.all B' (WFF.all (.VTypeBox C) (WFF.and Θ (WFF.box (WFF.ex (.VTypeBox B)
+    (WFF.and
+      (WFF.plug (Ctx.loopBL_slots B' C B) (Term.pair
+        (Term.eta (.root (.bnd 2)) (.VTypeBox B) (Ctx.ref_insert_root _ _ _))
+        (Term.mono (Ctx.le_insert (Ctx.loopBX_slots B' C).boxIn.rf (.VTypeBox B))
+          (Term.eta (.step (.root (.bnd 1)) .box) C
+            (Ctx.ref_boxIn_of (ModalSys.keepOnly_false_of_upOn hU)
+              (Ctx.ref_insert_root _ _ _))))) Q)
+      (WFF.up hU rfl (eqH (ModalSys.Opt_of_upOn hU) B
+        (Term.eta (.step (.root (.bnd 2)) (.up .back 0)) B
+          (Subst.up_ref_back hU (Ctx.ref_insert_root _ _ _)))
+        (Term.subst VarSymb.upShift (Subst.shiftS (Γ.loopBL B' C B).up)
+          (Subst.ok_shiftS (Subst.ShiftFits.upFrom _ _))
+          (Subst.coh_shiftS (Subst.ShiftFits.upFrom _ _)) s))))))).neg))).neg
+
+/-- A root of the home is visible, as itself, in `⇑`'s view from (Loop_b)'s successor view. -/
+theorem Ctx.ref_up_loopBX_root (Γ : Ctx) (B' C : VarType) (r : Root) :
+    (Γ.loopBX B' C).up.ref (.root r) = Γ.ref (.root r) := rfl
+
+/-- (Loop_b)'s successor view grows with its home. -/
+theorem Ctx.le_loopBX_insert {Γ : Ctx} {u : ℕ} (hu : Γ.RootFresh (.free u)) (T B' C : VarType) :
+    (Γ.loopBX B' C).Le ((Γ.insert (.free u) T).loopBX B' C) :=
+  (((Ctx.le_insert hu T).boxIn).insert (.bnd 0) B').insert (.bnd 1) _
+
+/-- ⭐**(Loop_b)'s hypothesis**: the fresh root `p = (o, z)`, with `Q(o, z)` and
+    `◇∃y∃c.(Θ ∧ ⇑(c.back ≡ z°) ∧ o.box ≡ s)`: the loop successor's object is the home object `o`,
+    whose value at the successor is `s`, and the parameter's value there is `c`'s back value. -/
+def WFF.loopBHyp {σ : Signature} {Γ : Ctx} [Γ.NoSlots] (hU : ModalSys.upOn = true) (u : ℕ)
+    (hu : Γ.RootFresh (.free u)) (B' C B : VarType) (Θ : WFF σ (Γ.loopBX B' C) 2) {as : Ann B}
+    (s : Term σ (Γ.loopBX B' C) B as)
+    (Q : WFF σ (Ctx.empty.insert (.bnd 0) (VarType.loopB B C)) 1) :
+    WFF σ (Γ.insert (.free u) (VarType.loopB B C)) 0 :=
+  have hp : (Γ.insert (.free u) (VarType.loopB B C)).ref (.root (.free u)) =
+      some (VarType.loopB B C) := Ctx.ref_insert_root _ _ _
+  have hle := Ctx.le_loopBX_insert hu (VarType.loopB B C) B' C
+  .and (WFF.plug (Ctx.NoSlots.slots.insertFree u _) (Term.eta (.root (.free u)) _ hp) Q)
+    (WFF.box (WFF.all B' (WFF.all (.VTypeBox C) (WFF.and (WFF.mono hle Θ) (WFF.and
+      (WFF.up hU rfl (eqH (ModalSys.Opt_of_upOn hU) C
+        (Term.eta (.step (.root (.bnd 1)) (.up .back 0)) C
+          (Subst.up_ref_back hU (Ctx.ref_insert_root _ _ _)))
+        (Term.eta (.step (.root (.free u)) .snd) C
+          (Ctx.ref_snd_of ((Ctx.ref_up_loopBX_root _ B' C _).trans hp)))))
+      (eqH (ModalSys.Opt_of_upOn hU) B
+        (Term.mono ((Ctx.le_insert (Ctx.NoSlots.slots.insertFree u _).boxIn.rf B').trans
+            (Ctx.le_insert ((Ctx.NoSlots.slots.insertFree u _).boxIn.insert B').rf _))
+          (Term.eta (.step (.step (.root (.free u)) .fst) .box) B
+            (Ctx.ref_boxIn_of (ModalSys.keepOnly_false_of_upOn hU) (Ctx.ref_fst_of hp))))
+        (Term.mono hle s)))).neg))).neg
+
 /-! ### The loop rule's parameters (docs §12.77) -/
 
 /-- Slots `d, …, d + k - 1` of types `□Bᵢ`, the list's head the highest. -/
@@ -1292,6 +1379,22 @@ inductive Proof (σ : Signature) : (Γ : Ctx) → List (WFF σ Γ 0) → WFF σ 
       Proof σ Γ Δ (WFF.posEx B Φ) →
       Proof σ (Γ.insert (.free u) A)
         (WFF.upNamedB hU u hu B Φ b :: Δ.map (WFF.weaken hu.rf A)) (χ.weaken hu.rf A) →
+      Proof σ Γ Δ χ
+  /-- ⭐**The loop successor's objects are the home's** ((Loop_b), docs §12.82–83): where some
+      successor `x` has, at every successor, an object `m` with `Q(m, c.box)` whose value back at
+      `x` is `s`, the home (one of `x`'s successors under B) has one: a home object `o` with
+      `Q(o, z)`, where `z` is the parameter `c`'s back value, and `o`'s value at `x` is `s`.  `Q`
+      is closed, read with a pair `(o, z)`; `c` is bound at `x` (a tuple bundles several).  The ND
+      face of `GKN`-B's `□L` along the converse edge, derived in a focused stacked ND (§12.81 8); a
+      stand-in until the clean-up.  In `ex_elim`'s shape: `p = (o, z)` is a fresh root. -/
+  | loop_b {Γ : Ctx} [Γ.NoSlots] {Δ : List (WFF σ Γ 0)} (hU : ModalSys.upOn = true)
+      (u : ℕ) (hu : Γ.RootFresh (.free u)) (B' C B : VarType) (Θ : WFF σ (Γ.loopBX B' C) 2)
+      {as : Ann B} (s : Term σ (Γ.loopBX B' C) B as)
+      (Q : WFF σ (Ctx.empty.insert (.bnd 0) (VarType.loopB B C)) 1) {χ : WFF σ Γ 0} :
+      Proof σ Γ Δ (WFF.loopBPre hU B' C B Θ s Q) →
+      Proof σ (Γ.insert (.free u) (VarType.loopB B C))
+        (WFF.loopBHyp hU u hu B' C B Θ s Q :: Δ.map (WFF.weaken hu.rf _))
+        (χ.weaken hu.rf _) →
       Proof σ Γ Δ χ
   /-- ⭐**A back witness is a home witness** ((N◇), docs §12.72): what a successor reads back home
       as an optional object — a back witness `q` of `⇑`'s view, with a content term `c` in its

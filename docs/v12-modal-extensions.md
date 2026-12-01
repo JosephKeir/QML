@@ -25931,3 +25931,102 @@ through back edges a `◇`-object form of (Loop_b).  Checked at the level of thi
     more local; if it does, the canonical model needs only (N), (N_b), (Loop_b) and the B rules,
     and the loop rules can be retired at the clean-up.
 * Recommended: (D1) with the (D2) check alongside.
+
+### 12.83 (D2): (Loop_b) against the loop rules *(2026-12-01, paper; user: "do both D1 and D2")*
+
+**1. The semantics, checked.**  `□` ranges over pairs (arrow out, arrow back) and `◇` over some
+pair (`Frame.Back`, §12.70 (α′)).  A context with a home records its stack's pair: home `h`,
+arrow in `a : h → x`, arrow back `r : x → h`, and back entries are read along `r`
+(`sat_loop`'s `hback`).  The loop successor `L` is the push along `(r, a)`: the world `h`,
+entered from `x`.  (Loop_b) (§12.82 4) is valid with **no involution**: pick the premise's pair
+`(a, r)`, then `x`'s `□` at the pair `(r, a)` gives `m` at `h` with `m` along `a` = `y`, and the
+conclusion re-picks `(a, r)`.
+
+**2. Neither subsumes the other: they are the two halves of "L is h".**
+* `loop` and `loopP` carry the home to `L`:
+  * `h`'s closed facts and `h`'s (`□`-typed) terms, as copies, hold at `L`;
+  * RT puts `x` among `L`'s successors (round trips).
+  * This is B's `φ → □◇φ` with objects: totality, `h`'s objects appear at `L`.
+* (Loop_b) carries `L` to `h`: `L`'s objects are `h`'s, with their forward images.  This is
+  `◇□φ → φ` with objects: surjectivity.
+* Propositionally the two are contrapositives of one another.  With objects they are not: the
+  contrapositive of (Loop_b) needs a universal over all of `L`'s objects, and `loopP` gives
+  only existential copies of chosen home terms.
+
+**3. Closed (Loop_b) is derivable.**  Suppose `Q` (the successor object's type) is closed and `Θ`
+(`x`'s facts) has no `⇑`, though it may mention `h`'s items.
+* Suppose, for a contradiction, `U := ∀o.(Q(o) → □∀y.(Θ(y) → o.box ≢ y))` at `h`.
+* Inside the `◇`, at `x`: `Θ(y)`, the `□∃m.(…)`, and `⇑U°` by U2.
+* `loop`, or `loopP` with `h`'s items as parameters, carries `U` to `L`.  There, `□` gives `m`
+  with `Q(m)` and `⇑(m.back ≡ y°)`.
+* `U` at `m` gives `□∀y'.(Θ(y') → m.box ≢ y')`, which is up-local.  So B1 *at `L`* (whose home
+  is `x`) gives `⇑∀y'.(Θ(y') → m.back ≢ y')`.
+* With `⇑Θ(y°)` (U2 at `x`) and the link, this gives `⇑⊥`.
+* So §12.82's (Loop_b), as sketched there (`Q(o)` re-read at `h`, so closed), **needs no new
+  rule**.
+
+**4. What the canonical model needs is the parametrised form, and that is not derivable.**
+* At the back edge `x → h` the obligation's `Q` mentions `x`'s objects `u` (as `u.box` at `L`).
+  At `h` these are their back values, named by links `⇑(u.back ≡ z°)` ((N_b)).
+* `Θ` (`x`'s type) carries those links, so it has `⇑`.
+* The derivation of 3 then breaks at two places, both of the form "x's back values are `L`'s
+  items" (`u.box` at `L` = `u` along `r` = `u.back`, valid by `hback`):
+  * **(i) Home side with back entries.**  The universal `U(z̄)` reaches `x` as `⇑U(ū.back)`
+    (U2, Leibniz).  The loop rules carry closed facts and `□`-view terms, not back entries, so
+    `U(ū.box)` at `L` is out of reach.
+  * **(ii) B1 at the loop successor with escaping links.**  `U`'s body has links
+    `⇑(u'.back ≡ u.box°)` that escape to `L`.  B1 needs up-local `χ`.  At the loop successor
+    the escape is harmless: `L`'s successor `x` returns to `L = h` along `r`, which is `x`'s own
+    `⇑`, and `L`'s item `u.box` is `x`'s `u.back`.
+* RT is an instance of (ii): `□⇑ρ(n.box.back) → ⇑⇑ρ(n.back.back)` is B1 at `L` applied to
+  `⇑ρ(n.box.back)`.
+* Blocks (several linked successor objects in one obligation) need no list machinery.  One object
+  of a product type suffices: `M := boxtm⟨m̄.box⟩`, B1 gives `⇑(M.back ≡ ⟨m̄.back⟩)`, and at
+  `h` the closed `∃m̄.(o ≡ boxtm⟨m̄.box⟩ ∧ Q(m̄))` splits it again.
+
+**5. Two designs.**
+* **(A) (Loop_b) with a parameter, as a stand-in at `h`.**
+  * Premise: `◇∃y.(Θ(y) ∧ ⇑(c.back ≡ z°) ∧ □∃m.(Q(m, c.box) ∧ ⇑(m.back ≡ s°)))`.
+  * Conclusion: `∃o.(Q(o, z) ∧ ◇∃y.(Θ(y) ∧ ⇑(c.back ≡ z°) ∧ o.box ≡ s))`.
+  * Here `c` is an entry of `x`'s view of type `□C` (a tuple bundles several), `z` an `h`-term,
+    `s` an `x`-term, and `Q` closed with two slots.  In (N_b)'s `ex_elim` shape, `o` is a fresh
+    root.
+  * Local at `h` and self-contained, with one rule plus its `◇`-object form.
+  * Its substitution closure is like (N_b)'s, plus the slot bookkeeping for `Q`'s two slots.
+  * `loop`/`loopP`/RT stay as they are.
+* **(B) Complete the loop rules instead: "L is h, read through x".**  Two extensions, each with
+  an existing rule as precedent:
+  * (B-in): the home side of `loop`/`loopP` may use `x`'s back entries, read at `L` as `L`'s
+    items (`u.back ↦ u.box`).
+  * (B-out): B1 at the loop successor, its substitution `ret` at `L` with home part `ret` at `x`
+    (`u.box ↦ u.back`).  It replaces the RT clauses, which are an instance.
+  * (Loop_b) in every form is then derived (3, with (i) and (ii) supplied).
+  * Open point: (B-out) under binders at `L`.  The home part of the substitution has no image
+    for `L`'s bound objects, though escaping parts never mention them (a partial home, like
+    Leibniz's `HomeRel.restrict`).  This is not yet checked.
+* **Recommendation: (A).**
+  * Both are stand-ins that a focused stacked ND makes structural (there `L` *is* the parent
+    node), and the user leans to that at the clean-up, so the redesign in (B) would be
+    discarded.
+  * (A) follows (N_b)'s proven path, and (B) has an open point.
+  * (B) is the more principled flat-ND design if the flat ND were to stay.
+
+**6. Built (A), the object form** *(2026-12-01; user: "let's do A since it's easier")*.
+* `Proof.loop_b`, in `ex_elim`'s shape:
+  * premise `WFF.loopBPre`: `◇∃y∃c.(Θ ∧ □∃m.(Q(m, c.box) ∧ ⇑(m.back ≡ s°)))`;
+  * hypothesis `WFF.loopBHyp`, at a fresh root `p : □B × C`:
+    `Q(p) ∧ ◇∃y∃c.(Θ ∧ ⇑(c.back ≡ p.snd°) ∧ p.fst.box ≡ s)`.
+* Shape decisions:
+  * The parameter `c : □C` is its own binder at `x` (bound after `y`), so substitution keeps it a
+    variable.  A tuple bundles several.
+  * The parameter's value is not given in the premise: the hypothesis names it (`p.snd`), and a
+    link `⇑(c.back ≡ z°)` already in `Θ` identifies it with `z` (`◇⇑φ° ⊢ φ` for a home-shifted
+    `φ`, from U2).
+  * `Q` is closed with one slot of the pair type, plugged at both depths by `WFF.plug`.  This is
+    a one-entry substitution out of `Ctx.empty.insert (.bnd 0) T`, so it works at any level.
+  * Several linked successor objects use one object of a product type (4 above).
+* Sound: `sat_loopB` (`QML_v12m_SemLoopB`), with `sat_plug_congr`.
+* Closed under substitution: `WFF.subst_plug`, `WFF.subst_loopBPre`, `WFF.subst_loopBHyp` and
+  the `Proof.subst` case (`QML_v12m_ProofSubst`).
+* Open: the `◇`-object (witness) form (5).  Build it when the canonical model's witness
+  obligations reach it, or alongside, as for (N◇).
