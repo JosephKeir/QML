@@ -224,6 +224,10 @@ with `⇑`/B, §12.61-12.62), K5/KD5 and the single-lift flags (`docs/claude-mem
     `Subst.comp` loses its `home` field and its `noncomputable`.  Remove the `known` list then.
     *If the redesign is dropped:* `compO` takes the level's fit as an argument and `compStack` passes
     `HomesFitC`'s along (about 40 sites: SubstTwice, UpComm, LeibnizQuant, BFlat, FlatWit).
+    Since 2026-12-01 `LeibnizUp`'s Lift lemmas (`WFF.subst_shiftH_up`, `WFF.upConjs_subst`,
+    `HomeRelC.liftK`, `HomeRel.box`, `HomeRel.weaken`) also depend on the family, through
+    `WFF.subst_comp` and `subst_retS_up`.  These are `Prop` facts only, so `Proof.substEqH`'s
+    data does not depend on the family (§12.79).
   - *Derived-rule families joined (2026-11-29):* `StrongD`, `AbsRules`, `LoopHat`, `BAbs`, `BPack`
     (as they were, `absIdx`/`abs` made computable), and strong B's returning possibility (`RetK`,
     `RetKX`, `RetKD`, `RetKXD`, `RetForget`, `RouteDerived`): the 27 syntactic declarations they

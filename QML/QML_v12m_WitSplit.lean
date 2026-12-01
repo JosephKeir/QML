@@ -215,7 +215,7 @@ noncomputable def Proof.witAbsentIff (hO : ModalSys.Opt = true) (hy : Γ.wit y =
     (Subst.ok_setWit (Ctx.Le.refl Γ) hy (e := .absent) trivial)
     (Subst.coh_setWit (Ctx.Le.refl Γ) hy hcf (WitE.okW_etaAt hy) (WitE.idx_etaAt hy))
     (Subst.coh_setWit (Ctx.Le.refl Γ) hy hcf (e := .absent) trivial fun h => (h : False).elim)
-    _ hrel
+    _ ⟨hrel, HomeRel.of_home_eq fun _ => rfl⟩
   rw [WFF.subst_setWit_eta (Ctx.Le.refl Γ) hy hcf, WFF.mono_refl] at k
   exact k
 
@@ -267,7 +267,7 @@ noncomputable def Proof.witValIff (hO : ModalSys.Opt = true) {c : ℕ} (hc : Γ.
     (Subst.ok_setWit hle hy (e := .val (Term.freeEta c X)) rfl)
     (Subst.coh_setWit hle hy hcf (WitE.okW_etaAt _) (WitE.idx_etaAt _))
     (Subst.coh_setWit hle hy hcf (e := .val (Term.freeEta c X)) rfl fun h => (h : False).elim)
-    _ hrel
+    _ ⟨hrel, HomeRel.of_home_eq fun _ => rfl⟩
   rw [WFF.subst_setWit_eta hle hy hcf] at k
   exact k
 

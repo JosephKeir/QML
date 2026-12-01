@@ -25296,7 +25296,8 @@ two scans) found 107; the work went in the order: scope in a structure, real `�
     proof library's equality reasoning (`eqH_symm`, `eqH_trans`, `HereOpt`, `WitSplit`), which
     only uses `⇑`-free equations, so it was reverted.  Options: a paper check of Leibniz through
     `⇑` (the view sees the current layer's terms as back images: `E ⊢ ⇑(back t ≡ back s)` from
-    B's rules?), or Leibniz stated for `⇑`-free formulas (a new notion).
+    B's rules?), or Leibniz stated for `⇑`-free formulas (a new notion).  **Paper check done,
+    §12.79: derivable, no new rule; BUILT (`Proof.upCaseH`).**
   - `noT_of_upOn`/`noFour_of_upOn`: re-proved from `optStage` when the gate opens.
 * *The semantics, done by the recorded plan* (clean-up §2, "the public `sat_subst` wrapper"):
   `sat_substRoot`, `sat_instantiate`, `sat_renameRoot`, `sat_bindFree`, `sat_holeAt` call
@@ -25312,3 +25313,148 @@ two scans) found 107; the work went in the order: scope in a structure, real `�
 * **After this pass (2026-12-01, uncommitted):** the scan finds only `Proof.substEqH` (Leibniz
   through `⇑`, open above), `noT_of_upOn`/`noFour_of_upOn` (the gate), and `UpOff.fallback`, which
   nothing uses any more.  So the gate can open once Leibniz is decided.
+
+### 12.79 Leibniz through `⇑`: the paper check *(2026-12-01, paper against the code; user: "commit, then try the Leibniz paper check", then "if the check looks good then start on the Leibniz work")*
+
+**Verdict: passes.  No new rule.**  `Proof.substEqH`'s `⇑` case is derivable with `up_K`, `up_home`
+(U2) and `B_up` (B1).  The commutations it needs exist: `WFF.subst_eqH`, `WFF.subst_witEq`,
+`WFF.subst_homeShift`, `WFF.subst_retS_up` and `SubE.comp_retS_toWit`.  Missing are only small
+lemmas: `eqHSat` under substitution (from `subst_eqH`), conjuncts under substitution, and the fact
+that `eqH` formulas contain no `⇑` (`upReach = 0`).  It is valid semantically: `⇑` reads the
+world on the stack, and B's back images of `≡` objects are `≡` there.
+
+**Where the `⇑` case bites.**  `θ.box` (and `θ.dia`) push `θ`'s own level as the home, so in
+`□⇑ψ` the substitution reaching `ψ` is `θ` again, read through `θ.box.up`.  `⇑`'s view `Γ.up` has
+two kinds of entry:
+* *shifted* entries `v°` (`v` from the home `Γ.homeD`), with values `(l.ty v)°` from the home level
+  `l`;
+* *back* entries `n.(up back 0)` for `n : □A` of `Γ` itself, with values `(θ.at n).backUp`
+  (`ret s` for `boxtm s`).  Back witnesses `x.(up back 0)`, for `x : ◇X`, get `toBackWit`.
+
+So the relation Leibniz carries must reach every level of the stack.
+
+**The relation.**  Hypotheses for the home levels are `⇑`-formulas of the current list, read off
+in the way `boxConjs` reads boxes:
+* `upConjs : WFF σ Δ 0 → List (WFF σ Δ.up 0)`, with `⇑χ ↦ [χ]`, `□c ↦ (ret c).conjuncts` when
+  `c.upReach = 0`, and everything else `↦ []`.  Write `E^ := E.flatMap upConjs`.
+* Every `χ ∈ E^` has `E ⊢ ⇑χ`: by lookup, or by `B_up` followed by `up_K` with `∧`-elimination.
+* `R(E, Γ, θ₁, θ₂) := EqRelH E Γ θ₁ θ₂ ∧ HomeRel(E, Γ, θ₁, θ₂)`.  `HomeRel` holds vacuously when
+  `⇑` is off.  When it is on, it asks three things:
+  * the home tops of `θ₁` and `θ₂` are both present or both absent;
+  * the *shifted* entries of `θ₁.up` and `θ₂.up` are `EqH E^` (entries and witnesses);
+  * `HomeRel(E^, Γ.up, θ₁.up, θ₂.up)` holds, by recursion on the home depth.
+* `HomeRel` depends only on the substitutions' homes, so it holds outright when
+  `θ₁.home = θ₂.home`.  That covers `leibnizH`'s `Subst.single`, whose homes are the identity's.
+* **Back lemma:** `EqRelH E Γ θ` makes the *back* entries of `θ.up` `EqH E^`.  Take `EqH (□A)`:
+  * `.box`: `□c ∈ E` for each `c ∈ eqHSat A t s`, so `ret c ∈ E^`, and `eqHSat A (ret t) (ret s)`
+    follows by `eqH_of_sat`;
+  * `.mem`: `□ eqH A t' s' ∈ E` gives the conjuncts of `eqH A (ret t') (ret s')`;
+  * `◇X`'s `.mem`: `□witEq ∈ E` gives `ret witEq = witEq` of the back witnesses (`comp_retS_toWit`).
+
+  So `EqRelH E^ Γ.up θ.up` is `HomeRel`'s shifted part plus the Back lemma.  The `⇑` case's
+  inductive hypothesis needs `R(E^, Γ.up, θ.up)`, which `R(E, Γ, θ)` supplies.
+
+**The cases.**
+* *`⇑`:* when the tops are absent, both sides are `⊥`.  Otherwise use the inductive hypothesis at
+  `Γ.up` with `E^`, then `up_K`, then discharge each `⇑χ`.
+* *`□`:* the hypotheses become `E_□ := E.flatMap boxConjs ++ E.map (⇑ ·°)`.  The added ones are
+  discharged by `up_home` (`χ ⊢ □⇑χ°`).
+  * The shifted part at `Γ.boxIn.up` is `θ`'s own entries shifted.  Their relation is
+    `EqRelH E Γ θ` moved along `homeShift`, since `E° ⊆ E_□^` (`subst_eqH`, `subst_witEq`,
+    `eqHSat` under substitution).  Opened witnesses (`witOpened`) follow from the wit entries
+    through `CohL.opened` (`opened_shape`: content `s` and body `b` agree, and no `.absent`
+    occurs).
+  * The deeper levels come from **Lift**.  Take `HomeRel(E, G, θ)`, a `G'` and `θ'` with the
+    same homes as `G` and `θ`, and `E'^ ⊇ (E^)^ρ`, where `ρ : Δ.up → Δ'.up` has the identity's
+    homes and fixes the shifted vocabulary.  Then `HomeRel(E', G', θ')` holds.  The invariant
+    passes to `ρ.up` through `subst_up_of`, `subst_retS_up` and conjuncts, so Lift recurses.
+    The box case uses `ρ = (homeShift Δ).up`.  The double-back entries at depth 2 and below come
+    from the Back lemma applied one level up.
+* *`◇_x`:* as `□`, mono'd into the `◇` view (`K_dia` boxes `E_□`, including `⇑χ°`).
+* *`◇⁰` (`optIn`, `optVal`), `∀`/`∃` (`toFree`), `SubstEqHAt.mono`:* these keep the home.  `HomeRel`
+  goes by Lift with a weakening `ρ` (or the identity), or by restriction.
+* *Identity kind (`optInT`, `diaCaseHT`):* these need `keepOpt`, hence T.  With `⇑` on, T is off,
+  so the `HomeRel` part is vacuous.
+
+**Cost:** roughly 1.2k–2k lines.  In order of work:
+* (L1) `upConjs` and its discharge;
+* (L2) `EqH` moved along a substitution (`eqHSat_subst`, `witNone`/`witIs` under substitution);
+* (L3) the Back lemma;
+* (L4) `HomeRel`, `of_home_eq`, restriction and Lift;
+* (L5) the case lemmas (box, dia, the `optCaseH` branches, `toFree`), with `E_□` replacing
+  `E.flatMap boxConjs`;
+* (L6) the `⇑` case, and `SubstEqHAt` on `R`.
+
+`leibnizH`'s statement is unchanged, so its users (`HereOpt`, `ReadName(D)`, `WitSplit`) are
+untouched.  The risk is in L5's `optCaseH` branches, which are many but routine, and in the
+opened-witness transport.  Neither has a rule-level risk.
+
+**Building it (2026-12-01).**  L1–L3 are built in `QML_v12m_LeibnizUp.lean` (uncommitted).
+* L1: `WFF.retB`, `WFF.upConjs` and `Proof.upConjAll`/`Proof.upStep`.  `□ψ` gives `ret c` for each
+  up-local conjunct `c` of `ψ` (as `boxConjs`), discharged by `box_mono` and `B_up`.
+* L2: `SubE.EqH.comp` and `WitE.EqH.comp`, which ask only for the up-local hypotheses that `≡`
+  uses (`upReach_eqH`, `upReach_eqHSat`, `upReach_witEq`, …), with `eqHSat_subst`,
+  `subst_witNone` and `subst_witIs`.
+* L3: `SubE.EqH.backUp` and `SubE.EqH.toBackWit` are the `□`-view relation (`EqH.unbox`,
+  `EqH.toWit`) moved along `ret`, with `backUp = unbox ⨾ ret` and `toBackWit = toWit ⨾ ret`
+  (`comp_retS_toWit`).
+
+*L4 refined (dependent types).*  Comparing `θ.home` with `θ'.home` for different targets needs
+casts, and `shiftS` has absent homes, which make a shifted `⇑` formula junk.  So:
+* `HomeRelG G o X L st₁ st₂` is indexed by the source's home `G`, the target's home `o` (the
+  stacks are `SubstStack σ o`), an up-view `X` holding the shifted home (`ShiftFits`,
+  `X.home = (o.getD ∅).home`) and a list `L` at `X`.  At each level it says:
+  * the tops agree;
+  * some `F` at the home has `EqRelH F` of the two levels (the home's own vocabulary, no shift);
+  * `F` shifted by `shiftH X` (`shiftS` with the identity's homes; `homeShift Γ` is
+    `shiftH Γ.boxIn.up`) lies in `L`;
+  * the same holds one level out, with `X.up` and `L^`.
+* `R(E,Γ,θ) := EqRelH E Γ θ ∧ ∀ hU, HomeRelG Γ.home Δ.home Δ.up E^ θ₁.home θ₂.home`.  The `⇑`
+  case then needs no cast: the recursive part is literally `R`'s part at `Γ.up`.
+* Lift along a substitution `κ : X → X'` with the identity's homes (`□`/`◇`: `κ = (homeShift Δ).up`)
+  and along a weakening `X ≤ X'` (`∀`/`∃`, `◇⁰`, the `◇` view).  Lift needs every member of
+  `L` (not only the up-local ones) to reach `L'`, since a `⇑χ` member is not up-local.
+* Opened witnesses: `witOpened = upShiftW` at a coherent level (`CohL.opened`), so the shifted
+  witnesses are `comp shiftH` as well.
+* **Built so far (2026-12-01, uncommitted; `QML_v12m_LeibnizUp.lean`, strict build clean):**
+  * L1–L3 as above.
+  * L4 core:
+    * `Subst.shiftH` (`ok_`/`coh_shiftH`, `homeShift_eq_shiftH`), with `SubE.comp_shiftH` and
+      `WitE.comp_shiftH`;
+    * `Subst.witOpened_eq_upShiftW`, `Ctx.SlotsFrom.homeD`, `ShiftFits.upNext`;
+    * `HomeRelTop`, `HomeRelC` (structural on the source's home), `HomeRel` and
+      `Subst.EqRelHS`;
+    * **`Subst.EqRelHS.up`, the `⇑` step**: the relation one level out, for both entries and
+      witnesses (back ones by L3, shifted ones from `HomeRelTop`).
+* **Next:**
+  * Lift along `κ = (homeShift Δ).up`, through `WFF.subst_comp`.  It needs:
+    * `Sim` of the composite with `shiftH`, and `SimHomes` (`simHomes_comp_idL`);
+    * `upConjs` commuting with `κ`, through `subst_up_of`, `subst_retS_up` and conjuncts under
+      a witness-preserving substitution.
+  * Lift along weakenings.
+  * The box (`E_□ := boxConjs E ++ ⇑(E°)`), dia, `optIn`/`optVal`, `toFree` and restriction
+    cases.
+  * Rewire `SubstEqHAt` to `EqRelHS` and add the `⇑` case (`Proof.upStep`).
+* **Leibniz through `⇑` BUILT (2026-12-01, uncommitted).**  `Proof.substEqH`'s `⇑` case is real
+  (`Proof.upCaseH`), and `SubstEqHAt` carries `Subst.EqRelHS`.
+  * In `QML_v12m_LeibnizUp.lean`:
+    * Lift: `HomeRelC.liftK`, with `WFF.subst_shiftH_up` through `WFF.subst_comp`, and
+      `WFF.upConjs_subst` through `subst_up_of`, `subst_retS_up` and `WFF.conjuncts_subst`;
+      also `Subst.up_at_shift_of_id`, `Subst.up_ren` and `HomeRelC.of_none`.
+    * The views: `WFF.boxHyps` (`boxConjs ++ homeUps`, the latter discharged by `up_home` in
+      `Proof.boxedHyp`/`boxedWithH`), `HomeRel.box`, `HomeRel.weaken` (Lift along `idRen`,
+      homes by `Subst.mono_home_self`), `HomeRelC.refl`/`HomeRel.of_home_eq` and
+      `HomeRel.restrict`.
+    * `Subst.EqRelHS.box`/`toFree`/`optIn`/`optVal`/`optIn₂`/`optInVal`/`dia`/`dia₂`, and
+      `of_T` for the identity kind (vacuous: `⇑` excludes T).
+  * `LeibnizH`:
+    * the `□`/`◇` cases use `WFF.boxHyps E` in place of `E.flatMap boxConjs`;
+    * `leibnizH` and `WitSplit` pass `HomeRel.of_home_eq`, since a single substitution has the
+      identity's homes;
+    * `leibnizH`'s statement is unchanged.
+  * `Classical.choice`: the Lift lemmas use `WFF.subst_comp`, `subst_homeShift` and
+    `subst_retS_up`, which depend on it through the `noncomputable` `compO` family (on the known
+    list, as `Proof.subst` already does).
+    * Only `Prop` facts depend on it; no `Proof` data does.
+    * It is cleared when `compO` is made proof-carrying (clean-up list, "The syntax
+      computable").
