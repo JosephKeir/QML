@@ -184,8 +184,10 @@ with `⇑`/B, §12.61-12.62), K5/KD5 and the single-lift flags (`docs/claude-mem
   (`haveI`); a low-priority `UpOff.fallback` through `upOn_false` until the gate opens.  The
   fallback goes with `upOn_false`; for B with `Opt`, the three lemmas get their real form (presence
   of home levels) when a completeness proof needs it.
-  *After the pass (2026-12-01):* nothing resolves `UpOff` through the fallback any more; it can
-  be deleted with `upOn_false`.
+  *After the pass (2026-12-01):* nothing resolves `UpOff` through the fallback any more.
+  *Gate opened (2026-12-01):* `UpOff.fallback` and `upOn_false` are deleted, so every `UpOff` now
+  comes from a real scope.  What remains of this entry: the three lemmas' real form for B with
+  `Opt`.
 
 * **The syntax computable and free of `Classical.choice`** (user, 2026-11-29: "the syntax-only
   files [should] have no noncomputable parts and not depend on classical.choice"; fine in the

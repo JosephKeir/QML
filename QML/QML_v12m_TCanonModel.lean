@@ -20,7 +20,7 @@ set_option linter.unusedSectionVars false
 -- `NoFourO` is a scope assumption (4 off with `Opt`, until 4c), asked of every declaration
 set_option linter.unusedSectionVars false
 
-variable [ModalSys] [ModalSys.NoFourO]
+variable [ModalSys] [ModalSys.NoFourO] [ModalSys.NoBO]
 
 namespace OCanon
 
@@ -111,7 +111,7 @@ noncomputable def frameO (w₀ : World σ N₀) : Frame.{0, 0} σ where
   trans_assoc := fun hF => (ModalSys.NoFourO.absurd hF).elim
   actual := w₀
   serial := fun hD w => (exists_succT hO hD w).imp fun _ ha => ⟨Or.inl ha⟩
-  symm := fun hB => (ModalSys.opt_absurd hO (ModalSys.noOpt_of_B hB)).elim
+  symm := fun hB => absurd hB (by rw [ModalSys.NoBO.noB]; exact Bool.false_ne_true)
   homeUnique := fun _ => ⟨fun _ _ => rfl⟩
   side := fun hV => (ModalSys.opt_absurd hO (ModalSys.noOpt_of_Five hV)).elim
   side_inj := fun hV => (ModalSys.opt_absurd hO (ModalSys.noOpt_of_Five hV)).elim

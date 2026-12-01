@@ -26,7 +26,7 @@ set_option linter.unusedSectionVars false
 -- `NoFourO` is a scope assumption (4 off with `Opt`, until 4c), asked of every declaration
 set_option linter.unusedSectionVars false
 
-variable [ModalSys] [ModalSys.NoFourO]
+variable [ModalSys] [ModalSys.NoFourO] [ModalSys.NoBO]
 
 omit [ModalSys] in
 /-- Stages add only fresh roots: a step address reads as in the base. -/

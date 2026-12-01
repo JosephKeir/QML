@@ -86,9 +86,9 @@ class ModalSys where
       for K and D first (M1), then T (M2); 4, B (weak and strong) and 5 each read it in their own
       milestone (docs §12.10), and this field loses a disjunct with each.  Meanwhile their syntax
       may assume `Opt` off.  4 reads it, with and without T (docs §12.53, 4b: under T and 4 the
-      `keepOnly` notation, `ModalSys.keepOpt`).  Weak B will read it with T and 4 off (`⇑`'s stage
-      4, docs §12.68, step 4-0: the disjunct `B` becomes `B && (T || Four)`). -/
-  optStage : Opt = true → (B || BStrong || Five) = false := by decide
+      `keepOnly` notation, `ModalSys.keepOpt`).  Weak B reads it with T and 4 off (`⇑`, docs
+      §12.68; the gate opened at step 4-0, §12.78–§12.79). -/
+  optStage : Opt = true → ((B && (T || Four)) || BStrong || Five) = false := by decide
   /-- ⭐Strong T, the **necessary-object form** (NecT, `docs/v12-modal-extensions.md` §12.36):
       every object is the value here (`u.here`) of a necessary object, `Proof.T_nec`.  Needs weak
       T and `Opt` (the rule states `u.here ≡ t`, and `≡` exists at every type only with `Opt` on),
@@ -100,24 +100,19 @@ def ModalSys.K : ModalSys :=
   ⟨false, false, false, false, false, false, false, false, false, false, false, false, false,
     by decide, false⟩
 
-/-- With B on, `Opt` is off (for now: `ModalSys.optStage`; goes at step 4-0, docs §12.68). -/
-theorem ModalSys.noOpt_of_B [ModalSys] (h : ModalSys.B = true) :
+/-- With B and T on, `Opt` is off (`ModalSys.optStage`). -/
+theorem ModalSys.noOpt_of_BT [ModalSys] (h : ModalSys.B = true) (hT : ModalSys.T = true) :
     ModalSys.Opt = false := by
   cases hO : ModalSys.Opt
   · rfl
-  · have := ModalSys.optStage hO; simp [h] at this
+  · have := ModalSys.optStage hO; simp [h, hT] at this
 
-/-- With B and T on, `Opt` is off (`ModalSys.optStage`).  For now by B alone; after step 4-0
-    (docs §12.68) the hypothesis on T is what excludes `Opt`. -/
-theorem ModalSys.noOpt_of_BT [ModalSys] (h : ModalSys.B = true) (_hT : ModalSys.T = true) :
-    ModalSys.Opt = false :=
-  ModalSys.noOpt_of_B h
-
-/-- With B and 4 on, `Opt` is off (`ModalSys.optStage`).  For now by B alone; after step 4-0 the
-    hypothesis on 4 is what excludes `Opt`. -/
+/-- With B and 4 on, `Opt` is off (`ModalSys.optStage`). -/
 theorem ModalSys.noOpt_of_BFour [ModalSys] (h : ModalSys.B = true)
-    (_hF : ModalSys.Four = true) : ModalSys.Opt = false :=
-  ModalSys.noOpt_of_B h
+    (hF : ModalSys.Four = true) : ModalSys.Opt = false := by
+  cases hO : ModalSys.Opt
+  · rfl
+  · have := ModalSys.optStage hO; simp [h, hF] at this
 
 /-- With strong B on, `Opt` is off (for now: `ModalSys.optStage`). -/
 theorem ModalSys.noOpt_of_BStrong [ModalSys] (h : ModalSys.BStrong = true) :
@@ -165,7 +160,6 @@ class ModalSys.NoOpt [ModalSys] : Prop where
 macro "opt_off" : tactic => `(tactic| first
   | assumption
   | exact ModalSys.NoOpt.noOpt
-  | exact ModalSys.noOpt_of_B ‹_›
   | exact ModalSys.noOpt_of_BT ‹_› ‹_›
   | exact ModalSys.noOpt_of_BFour ‹_› ‹_›
   | exact ModalSys.noOpt_of_BStrong ‹_›
@@ -207,9 +201,9 @@ class ModalSys.NoB [ModalSys] : Prop extends ModalSys.NoOpt where
   hubFiveS : ModalSys.hubFlags = true → ModalSys.FiveStrong = true → ModalSys.FourStrong = true
 
 /-- **Scope: B off, `Opt` free**: what the `◇⁰` constructions without B (M1's and M2's trees,
-    the growing tree with `◇⁰`, `OCanon*`, `TCanon*`, `OG*`, `OA*`) are built for.  Until step
-    4-0 it follows from `Opt` (`ModalSys.optStage`); after it, B with `Opt` is admitted and these
-    constructions ask for it (docs §12.68, "Clean-up: the soundness wrapper"). -/
+    the growing tree with `◇⁰`, `OCanon*`, `TCanon*`, `OG*`, `OA*`) are built for.  Since step
+    4-0 opened the gate, B with `Opt` is admitted (T and 4 off), so these constructions ask for it
+    (docs §12.68, "Clean-up: the soundness wrapper"). -/
 class ModalSys.NoBO [ModalSys] : Prop where
   noB : ModalSys.B = false
 
@@ -286,13 +280,6 @@ theorem ModalSys.Opt_of_upOn [ModalSys] (h : ModalSys.upOn = true) : ModalSys.Op
   simp only [ModalSys.upOn, Bool.and_eq_true] at h
   exact h.2
 
-/-- **For now `⇑` is off everywhere**: `Opt` excludes B (`ModalSys.optStage`).  Step 4-0 (docs
-    §12.68) removes it; its uses are the `⇑` entries of `docs/v12-cleanup.md`. -/
-theorem ModalSys.upOn_false [ModalSys] : ModalSys.upOn = false := by
-  cases hB : ModalSys.B
-  · simp [ModalSys.upOn, hB]
-  · simp [ModalSys.upOn, ModalSys.noOpt_of_B hB]
-
 theorem ModalSys.upOn_ne_of_noOpt [ModalSys] (hO : ModalSys.Opt = false) :
     ModalSys.upOn ≠ true := by
   simp [ModalSys.upOn, hO]
@@ -301,14 +288,21 @@ theorem ModalSys.upOn_ne_of_noB [ModalSys] (hB : ModalSys.B = false) :
     ModalSys.upOn ≠ true := by
   simp [ModalSys.upOn, hB]
 
-/-- `⇑` is in force only with T off (for now: `ModalSys.optStage`). -/
-theorem ModalSys.noT_of_upOn [ModalSys] (hU : ModalSys.upOn = true) : ModalSys.T = false := by
-  rw [ModalSys.upOn_false] at hU; cases hU
+/-- `⇑` (B with `Opt`) is in force only with T and 4 off (`ModalSys.optStage`). -/
+theorem ModalSys.noTF_of_upOn [ModalSys] (hU : ModalSys.upOn = true) :
+    ModalSys.T = false ∧ ModalSys.Four = false := by
+  have := ModalSys.optStage (ModalSys.Opt_of_upOn hU)
+  simp only [ModalSys.B_of_upOn hU, Bool.true_and, Bool.or_eq_false_iff] at this
+  exact this.1.1
 
-/-- `⇑` is in force only with 4 off (for now: `ModalSys.optStage`). -/
+/-- `⇑` is in force only with T off (`ModalSys.optStage`). -/
+theorem ModalSys.noT_of_upOn [ModalSys] (hU : ModalSys.upOn = true) : ModalSys.T = false :=
+  (ModalSys.noTF_of_upOn hU).1
+
+/-- `⇑` is in force only with 4 off (`ModalSys.optStage`). -/
 theorem ModalSys.noFour_of_upOn [ModalSys] (hU : ModalSys.upOn = true) :
-    ModalSys.Four = false := by
-  rw [ModalSys.upOn_false] at hU; cases hU
+    ModalSys.Four = false :=
+  (ModalSys.noTF_of_upOn hU).2
 
 theorem ModalSys.upOn_absurd_T [ModalSys] (hU : ModalSys.upOn = true)
     (hT : ModalSys.T = true) : False := by
@@ -352,11 +346,9 @@ macro "renhomes_triv" : tactic => `(tactic| first
   | (apply V12M.Subst.renHomes_of_id <;> first | assumption | exact fun _ => HEq.rfl)
   | (intro hU; up_scope hU))
 
-/-- **`⇑` is off**: by scope (`up_scope`), or, until step 4-0 (docs §12.68), by
-    `ModalSys.upOn_false`.  Its remaining uses are the `⇑` entries of `docs/v12-cleanup.md`. -/
-macro "up_off" h:term : tactic => `(tactic| first
-  | up_scope $h
-  | exact absurd $h (by rw [ModalSys.upOn_false]; decide))
+/-- **`⇑` is off**, by scope (`up_scope`).  (Until step 4-0 it could also fall back on `⇑` being
+    off everywhere; the gate is open now, docs §12.78–§12.79.) -/
+macro "up_off" h:term : tactic => `(tactic| up_scope $h)
 
 /-- A clause gated by `⇑` with nothing to check while it is off (`up_off`). -/
 macro "up_triv" : tactic => `(tactic| (intro hU; up_off hU))
@@ -473,7 +465,7 @@ theorem ModalSys.NoArrowWit.upOn_absurd [ModalSys] [ModalSys.NoArrowWit]
     `⇑` case would need the substitution's home levels present and free of values (the sizes,
     weights and occurrences of a substitution: `WFF.size_subst`, `WFF.weight_subst`,
     `WFF.occ_subst`; docs §12.78).  Instances from the scope classes (B off, `Opt` off, no arrow
-    witnesses); the fallback through `ModalSys.upOn_false` goes when the gate opens. -/
+    witnesses). -/
 class ModalSys.UpOff [ModalSys] : Prop where
   upOff : ModalSys.upOn = false
 
@@ -485,10 +477,6 @@ instance ModalSys.UpOff.ofNoOpt [ModalSys] [ModalSys.NoOpt] : ModalSys.UpOff :=
 
 instance ModalSys.UpOff.ofNoArrowWit [ModalSys] [ModalSys.NoArrowWit] : ModalSys.UpOff :=
   ⟨Bool.eq_false_iff.mpr ModalSys.NoArrowWit.upOn_absurd⟩
-
-/-- Until step 4-0 opens the gate (docs §12.78): `⇑` is off everywhere. -/
-instance (priority := 10) ModalSys.UpOff.fallback [ModalSys] : ModalSys.UpOff :=
-  ⟨ModalSys.upOn_false⟩
 
 theorem ModalSys.UpOff.absurd [ModalSys] [ModalSys.UpOff] (hU : ModalSys.upOn = true) : False := by
   rw [ModalSys.UpOff.upOff] at hU; cases hU

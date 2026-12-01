@@ -25458,3 +25458,20 @@ casts, and `shiftS` has absent homes, which make a shifted `⇑` formula junk.  
     * Only `Prop` facts depend on it; no `Proof` data does.
     * It is cleared when `compO` is made proof-carrying (clean-up list, "The syntax
       computable").
+
+**Step 4-0 done: the gate is open (2026-12-01, uncommitted, strict build clean).**
+* `ModalSys.optStage` is `Opt = true → ((B && (T || Four)) || BStrong || Five) = false`.  Weak B
+  with `◇⁰` is admitted when T and 4 are off, and `upOn` (`B && Opt`) can now be true.
+* Deleted:
+  * `ModalSys.upOn_false`;
+  * `ModalSys.UpOff.fallback`;
+  * `ModalSys.noOpt_of_B`, which no longer holds;
+  * the `up_off` tactic's last resort (`up_off` is now `up_scope`).
+* `noT_of_upOn`/`noFour_of_upOn` come from `optStage`, through `noTF_of_upOn`, as do
+  `noOpt_of_BT`/`noOpt_of_BFour`.
+* Cascade, three files (a fourth, `TCanonTerm`, takes the new scope):
+  * the symmetry field of `oaframe` and `ogframe` excludes B through 4 (`noOpt_of_BFour`);
+  * `TCanonModel` and `TCanonTerm` (M2's T tree) take `[ModalSys.NoBO]`, which
+    `ModalSys.OptSys` already provides (it extends `NoBO`).
+* Next: stage 4 (§12.68), weak B complete with `⇑` and `◇⁰`.
+
