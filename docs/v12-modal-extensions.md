@@ -26554,3 +26554,20 @@ substitution:
 its η-expansion's denotation, every witness root present exactly when `ArrPres`, with its name's
 denotation), agreement through `□`/`◇_x` pushes along an arrow, and `interp` of a term.  Then E3,
 the truth lemma for `⇑`-free formulas.
+
+**3. E2 complete: `OBTerm` built** (2026-12-01; user: "commit and go on to OBTerm"; about 410
+lines, no new rule).
+* The translation steps are substitution chains (`GTr.sub`): `obtrC` (an arrow's `eSW`),
+  `obtrXC` (its witness view), `obrdC` (the name read by `readS`'s substitution, in place of OA's
+  `GTr.rdD`, which needs `⇑` off).  `obTr_app`, `obTrX_app`, `obContent_eq` are `rfl`.
+* `OBAgree`, `obagree_of_raw`; ⭐`obagree_boxPush` and ⭐`obagree_diaPush` hold **for any arrow
+  back** `c`: agreement reads values only, and the arrow back enters only the stack (`Env.boxPush`'s
+  `up`), which is `⇑`'s.
+* ⭐`interp_obtr` (the truth lemma for terms); ⭐`obcanonEnv` with `obcanonWit` (presence by
+  `ArrPres`, content the name's denotation) and the empty stack `Frame.Stack.absentAll` (a flat
+  language has no home); `interp_obcanon`.
+* `OBTerm` replaces `OBModel` in `qbuild.py`'s `TOP`.
+* Next: E3, the truth lemma for `⇑`-free formulas (OA's `OATruth`): the `□` case through
+  `obagree_boxPush` and `D.tr`/`D.ex` (up-local, over the full `□` view); the `◇⁰` case
+  through `Proof.opt_readValT`/`readValT_opt` (§12.90) at present witness roots; `◇_x` through
+  the bridge; the `⇑` case excluded by the fragment.
