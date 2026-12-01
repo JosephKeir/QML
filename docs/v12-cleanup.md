@@ -314,6 +314,12 @@ with `⇑`/B, §12.61-12.62), K5/KD5 and the single-lift flags (`docs/claude-mem
 
 ## 4. Duplicates to merge (canonical models and readings)
 
+* **Arrow-name reading: substitution versus `readNamesD`** (§12.90).  OB reads an arrow
+  witness's view at its name by substitution with an optional value (`WitE.val`,
+  `Proof.witValIff`), which works under `⇑`.  OA/OG still use `ReadNamesD` (with `noUp`).  Move
+  them to the substitution route and retire `ReadNamesD`'s arrow kind; `ReadNames` (identity
+  witnesses) stays, for `Subst.Coh.openedT`.
+
 * `og_nameSent_mono` = M2's `OCanon.nameSent_mono`; `og_sig_readNames` = `sig_readNames`;
   `og_absurd`; `ogw` = `gw` (§12.56, §12.59).
 * `BWorld.mem_pres`/`mem_imp_or_l` repeat M2's `World` versions (§12.59).

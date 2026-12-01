@@ -26420,3 +26420,66 @@ at a name through `⇑`.**  That piece is needed even for the `⇑`-free milesto
   §12.88 5.
 * Total now about 3.5k–5.5k lines.  E2 itself is lower risk than §12.88 thought.  The risk moved
   to E2-0's round trip, which has a precedent.
+
+### 12.90 E2-0 on paper: name reading through `⇑` *(2026-12-01, paper against the code; user: "commit and start E2-0's paper pass")*
+
+**Verdict: don't give `readNamesD` a `⇑` case.  Read at the name by substitution with an
+optional value instead.**  That route already works under `⇑`, and E2-0 shrinks to about 200–400
+lines.
+
+**1. ⚠ `readNamesD`'s level count is ambiguous under `⇑`.**
+* `VarSymb.readNamesD ν k` locates the named content by counting level steps after a `dia` step.
+  With `⇑` that count is not determined by the address.
+* `Γ.up`'s back entries `z.up back 0` are back **values** (`z : □A`, `backTy`) and back
+  **witnesses** (`z : ◇X`, `backWit`), with the same step.  Take a view `Γ₁` at level `k`:
+  * *Value case.*  If `n : □◇X` in `Γ₁`, then `n.up back 0 : ◇X` is a `◇`-item of `Γ₁.up` (level
+    `k−1`).  Its `◇` view `(Γ₁.up).diaIn (n.up back 0)` is at level `k`, with content
+    `(n.up back 0).dia`.  So the content is at level `k`, and its prefix `n` is at `k`.
+  * *Witness case.*  If `x' : ◇X` in `Γ₁`, then `x'.up back 0` is a witness of `Γ₁.up` itself.
+    Its `◇⁰` view `(Γ₁.up).optIn (x'.up back 0)` stays at level `k−1`, with content
+    `(x'.up back 0).dia`.  So the content is at level `k−1`, and its prefix `x'` is at `k`.
+  * The same shape `(z.up back 0).dia` thus has its prefix one level below its content in the
+    second case and at the content's level in the first.  No counting rule on addresses alone
+    gets both right.
+* Why: a back witness's arrow in is the arrow **back**, which comes from a deeper world.  So
+  "one out along the arrow in" is not "one level up the nesting", which the level count
+  assumes.  Substitution never had this problem, because it is directed by the context
+  (`θ.diaIn`, `θ.optIn`, `Subst.up` = the home's substitution plus the entries' images).
+* So a real `⇑` case means a context-directed reading: the reading carried per view, with homes,
+  as `Subst` is.  That is a redesign of the ~1.8k-line reading layer.  Alternatively, a separate
+  step kind for back witnesses (count −2) would touch ~170 `.up .back` sites in the committed
+  `⇑` substitution files.
+
+**2. The route instead: substitution with an optional value (§12.57 (V)).**
+* `WitE.val t` exists, and `WFF.subst` already reads it: at `θ.wit y = .val t`,
+  `◇⁰_y χ ↦ χ[y.dia := t]` (`WFF.subst_optx_val`, "modal β with no witness left").  Its `⇑` case
+  is the substitution's own, which works under `⇑` (§12.67 3c–3d).
+* ⭐`Proof.witValIff` (`QML_v12m_WitSplit`) is exactly the reading's proof-theoretic content:
+  `ψ, ◇⁰_y (y.dia ≡ c) ⊢ ψ[c/y]` and back, via `Proof.substEqH` with `Subst.setWit y (.val c)`.
+  * It is on OB's proven path: R2's realisation (`obrealise_consistentW`, through G's split)
+    uses it **under `⇑`**, and is built.
+  * Its side condition `Ctx.ContentFree Γ y` holds at a world language: flat, so only roots are
+    declared, and witnesses are roots.
+* The truth lemma's `◇⁰` case, with `ψ := ◇⁰_y χ`:
+  * absent witness: both sides false, as OA;
+  * present witness with name `c` (`BWorld.ArrName`): `ψ[c/y] = χ[y.dia := c]`
+    (`subst_optx_val`), over the world language, smaller than `ψ`, so the induction hypothesis
+    applies;
+  * `witValIff` gives membership, and its soundness gives truth (OA's "semantic side by
+    soundness").
+* Denotations (E2's `OBDom`/`OBTerm`): a possible term's content along an arrow is its
+  translation into the end's arrow view, then `Term.subst` by `(setWit y (.val c)).optVal y` in
+  place of `ArrName.readAt`.  Its lemmas (stage raising, `applyG`, a term free of the content
+  denotes itself) are substitution facts: `Term.subst_mono`, the composition lemmas, `applyG`
+  under substitution.
+
+**3. E2-0 now.**
+* `Proof.witValIffT`: `witValIff` at a **declared** name `t` (a Henkin root of a later stage),
+  the same `substEqH` proof with `WitE.EqH.val` at `t`.  Or `witValIff` with the fresh root
+  substituted away.
+* The content reading by substitution and its term lemmas, for `OBDom`/`OBTerm`.
+* `WFF.size_subst_le` under `⇑`: substitution never enlarges, and the `val` case drops a `◇⁰`.
+* About 200–400 lines.  No change to the reading layer, and OA is untouched.
+* Clean-up: OA's arrow-name reading could move to the same route, retiring `ReadNamesD`'s arrow
+  kind.  `ReadsNames` (identity witnesses, T) stays: a substitution must send `x.at` to the
+  image's identity content (`Subst.Coh.openedT`), the reason `ReadNames` was built.
