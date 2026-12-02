@@ -106,6 +106,16 @@ and nothing further up, since no `□`/`◇` is left.
   extended layer `j`.  So the stored data is the bottom plus each layer's own additions.  Everything
   else (items, contents, projected hypotheses, and with `⇑` the deposits of §1.3) is computed.  The
   additions are positional (layer `j`), never named worlds (D4).
+* *How `→`-intro and `∀`-intro work* (user, 2026-12-02).  Their premise is the conclusion's
+  stack with **one addition at the focus `i`**: a hypothesis `φ`, or a fresh root `x`.  Nothing is
+  recomputed by a step.  Every layer's context is a function of the stored additions, evaluated
+  when a formula is typed, so the addition shows up wherever it should:
+  * upwards: `φ = □χ` projects `χ` into an open layer `i+1` (sound: that layer is a successor of
+    `i`'s world); `x : □A` has items `x.box` there;
+  * downwards: `x : □A` at `i` has a deposit `x.back` at `i−1`.
+  
+  A formula typed against the conclusion's stack is weakened along the inclusion of contexts into
+  the premise's, as `WFF.mono` does now.
 * *Consequences.*
   * "Presented contexts are the real ones" becomes structural: a context is its bottom plus
     per-layer additions.  `Ctx.Presented`, `CtxExpr`, the flattenings (`BFlat`/`OAFlat`/`OBFlat`)
@@ -173,9 +183,19 @@ and nothing further up, since no `□`/`◇` is left.
   * **`⇑`-elimination / introduction**: the focus moves between adjacent open layers, the stack
     unchanged (§12.81 7's focused form: the layer left stays open, so its names stay usable as
     deposits).
-  * **D**: open a new layer above the current top with no additions (its context is the computed
-    one, so the `□`-bodies of the layer below are there): from `S, h+1 ⊢ χ @ i` infer
-    `S, h ⊢ χ @ i`.  Seriality is exactly "a successor may be opened".
+  * **D**: from `S, h+1 ⊢ χ @ i` infer `S, h ⊢ χ @ i` (`i ≤ h`; the premise's top layer has no
+    additions).
+    * Read upwards, it opens a new layer above the top (its context the computed one, so the
+      `□`-bodies of the layer below are there).
+    * Read downwards, it **closes the top layer without adding a `□`**: the layer's existence was
+      an assumption, and seriality discharges it.
+    * Example, `□φ, □¬φ ⊢ ⊥` (i.e. `□φ ⊢ ◇φ`):
+      1. at height 1, `φ` and `¬φ` are hypotheses at layer 1, so `⊥ @ 1`;
+      2. global `⊥` gives `⊥ @ 0`, still at height 1, a K-valid judgment (the stack presupposes
+         a successor);
+      3. D closes layer 1, giving `□φ, □¬φ ⊢ ⊥ @ 0` at height 0.
+      
+      Without D, the only way to close a layer is `□`-introduction, which yields `□⊥`.
   * *A modal body never sees layers kept above the focus.*  The body of `□φ` at focus `i` lives in
     the stack truncated to `i` plus a fresh layer `i+1`.  A layer kept at `i+1` (by `⇑`) is not in
     the body's context, so the new layer cannot clash with it.
@@ -347,6 +367,160 @@ v12m's flat ND has 106 rules (`QML_v12m_Proof.lean`).  Each is sorted into one o
 * (d) Strong B's two laws as cross-level rules: soundness, and whether the 34 `Back`/`Ret` rules'
   uses in completeness are covered (the `Opt`-off cube keeps them in v12m).
 * (e) Soundness of the global `⊥` and of the open-layer bookkeeping (§1.4).
+
+**3.5 (a) `◇⁰` against the witness kinds: passes, with one rule pair for every witness.**
+* *Where a layer's witnesses come from.*  Three sources, all "a possible content at this layer's
+  world":
+  * the contents `y.dia : ?A` of `◇`-typed `y` one layer down (v12m's arrow kind);
+  * the back witnesses `x.back : ?X` of `◇`-typed `x` one layer up, while it is open (§1.5 (iii));
+  * witness roots declared at the layer (additions; v12m's `witAt`).
+  
+  `◇⁰`-intro/elim (3.1) treat them alike: the edit makes the witness present at the focus.
+* *Derived:*
+  * `K_opt`: eliminate `◇⁰_y ψ`, read each `□⁰_y δ` as `δ` under the opening (else
+    `◇⁰_y ¬δ` by intro), keep the layer's other hypotheses, then intro.
+  * `opt_bot`: elim to `⊥`.
+  * `opt_reopen`: idempotence of the edit.
+* *T's identity kind* (`◇⁰ᵀ`, `optInT`, `y.at`) is **not** a second primitive.  It is `◇⁰` at
+  T's identity layer: open a layer along the reflexive arrow (T's edge, §1.5 (vii)), and there
+  `y.dia` is `y` read along `refl`.  Its relocation back down is `y.at`.  Under T and 4
+  (`keepOpt`), 4's `keep` items inside the identity layer give v12m's `x.keep.at`.
+* *Witness naming: one new primitive, the witness form of `∃`-elimination.*
+  * *Rule.*  From `S + (u : ?X a fresh witness root at layer i; hypothesis witEq(u, q)) ⊢ χ @ i`
+    infer `S ⊢ χ @ i`, where `q` is any witness at layer `i` of content type `X` and `χ` does not
+    mention `u`.  (`witEq(u, q)`: the two are present together, with `≡` contents, the formula
+    `Leibniz` already uses.)
+  * *Why it is needed.*  Objects are named by `∃z.(z ≡ b)`, a theorem, then `∃`-elimination.
+    Witnesses cannot be quantified (§12.73), so the theorem cannot be stated; the rule bundles the
+    two steps ("let `u` be `q`").
+  * *When it is used.*  A witness that depends on a layer kept above the focus, e.g. a back witness
+    `x.back` of an `x : ◇X` in the open layer `i+1`, is not visible inside a modal body at `i`
+    (§1.4).  Naming it `u`, a witness root of layer `i` itself, lets it go under `□`, and through
+    `⇑` back to `i` from inside.  This is how (N◇) is derived.
+  * *Sound*: a witness root is a free declaration; interpret `u`'s content as `q`'s (present
+    exactly when `q` is, with the same value).  Then `witEq(u, q)` holds, and `χ` does not mention
+    `u`.
+  * It also serves the presentations' witness roots (v12m's `witAt`).
+
+**3.6 (b) The derived rules: sketches.**  Primitives used:
+* `□`-intro/elim, `⇑`-intro/elim, global `⊥` (3.1);
+* `∃`, `≡` and Leibniz;
+* the `◇⁰` pair and witness naming (3.5);
+* for B, two rules of B's edge (below).
+
+The derivations:
+* *`K_box`*: `□`-intro; the `□`-hypotheses' bodies are in the new layer's computed context.
+* *`K_dia`*: unfold `◇_x = ¬□¬◇⁰_x`.  Refute `□¬◇⁰_x φ` against `◇_x ψ` by proving `□¬◇⁰_x ψ`.
+  * `□`-intro; at the new layer `◇⁰`-elim on `◇⁰_x ψ`, with `□_x Δ₂ = □□⁰_x Δ₂` projected and
+    read under the opening, and `Δ₁` projected.
+  * The given derivation, then `◇⁰`-intro: `◇⁰_x φ` against the projected `¬◇⁰_x φ`.
+* *`dia_bot`*: `□`-intro of `¬◇⁰_x ⊥` by `◇⁰`-elim to `⊥`.
+* *`dia_opt`, `opt_dia`*: definitional.
+* *`up_K`*: `⇑`-elim each hypothesis, the given derivation one layer down (`⇑`'s view *is* the
+  layer below with the layer left open, so its deposits are there), then `⇑`-intro.
+* *`up_bot`*: `⇑`-elim, global `⊥`.
+* *`up_neg`*: `lem` one layer down; `⇑`-intro on each side.
+* *U2 (`up_home`)*: `□`-intro, then `⇑`-intro of the hypothesis `ψ` from the layer below.
+  `ψ°` is `ψ` (absolute layers).
+* *(N) (`up_name`)*: refute `□¬⇑ψ` against `◇⇑ψ`.
+  * `□`-intro; assume `⇑ψ`; `⇑`-elim (the new layer stays open, so `b` is a term one layer down);
+    name `b` by `∃z.(z ≡ b)`.
+  * Rebuild `◇(⇑ψ ∧ ⇑(b ≡ z°))` by `□`-elim of its negation into the still-open layer, where
+    `⇑ψ` and `⇑(b ≡ z°)` (by `⇑`-intro) hold.
+  * The given derivation then gives `χ`.
+* *(N_b) (`up_nameB`)*: as (N), with `∃`-elim of the successor's `n` first.
+* *(N◇) (`up_nameW`)*: witness naming (3.5).
+
+*B's edge: two primitives* (B, §1.5 (vii)):
+* **B-open**: with `h ≥ 1`, open above the top `h` a layer `≡(h−1)`, the home again along the
+  arrow pair reversed.  Sound under weak B: every arrow has its way back.
+* **Identification**: the layer `≡(h−1)` and the layer `h−1` are one world.  Its names and facts
+  move between them, swapping `box` and `back` relative to layer `h`:
+  * roots of `≡(h−1)` become roots of `h−1`;
+  * items `u.box` (for `u` at `h`) become the deposits `u.back`;
+  * deposits `m.back` at `h` (for `m` at `≡(h−1)`) become items `m.box`.
+  
+  A formula whose `⇑` escapes from `≡(h−1)` return to `h`, as `⇑` at `h−1` cannot, moves only
+  through those deposit/item swaps.
+
+With these:
+* *B1 (`B_up`)*: `□χ` at `h`; B-open `≡(h−1)`; `□`-elim; identification down (up-local `χ`, so
+  items become back values: `ret χ`); `⇑`-intro.
+* *`B_dia`* (`◇□ψ ⊢ ψ`, closed): refute with `¬ψ`.
+  * `□`-intro; assume `□ψ`; B-open `≡h`; `□`-elim gives `ψ` there.
+  * Identification: closed `ψ` at `h`, against `¬ψ`.
+* *`loop`*: B-open `≡(h−1)` at focus `h`.  `Θ` projects, the home's facts hold by
+  identification, and the round-trip clauses are the identification's swaps.  Derive `⇑φ` there,
+  then `⇑`-elim to `h`.
+* *`loopP`*: as `loop`; home terms are available by identification, so no copies are needed.
+* *`loop_b`*: inside the refutation of the `◇`:
+  * open `x`, B-open `≡h`, `□`-elim, `∃`-elim `m`;
+  * identification moves `m` to a home object `o`, and `⇑(m.back ≡ y°)` to `o.box ≡ y`.
+* *`D_box`* (D): D-open, `□`-elim of `⊥`, global `⊥`.
+
+**3.8 B's edge, precisely.**
+* *Semantics it rests on*: (α′) (§12.70 15).  Under B, `□` at `w` ranges over **every** pair of an
+  arrow out `b : w → v` and an arrow back `c : v → w`.  So for the path's pair `(aₕ, rₕ)` into
+  `wₕ`, the reversed pair `(rₕ, aₕ)` is a pair out of `wₕ`, with no involution needed.
+* **B-open.**  With `h ≥ 1`, open above the top a layer `ℓ ≡ (h−1)`: the world `wₕ₋₁` along
+  `(rₕ, aₕ)`.  The stack records the identification (an edge kind with a back-pointer, §12.71 5).
+  Read downwards, it closes such a layer without adding `□`, as D does; sound because every path
+  has this extension.
+* **Its context** has two parts.
+  * As a `□`-successor of layer `h`: the computed context, i.e. items `u.box` (= `u` along `rₕ`),
+    contents `y.dia`, and the `□`-bodies of `h`'s hypotheses.
+  * As the world `wₕ₋₁` itself: layer `h−1`'s names and hypotheses, visible as they are.
+  * The two meet in **aliases**: `u.box` and the deposit `u.back` (both `u` along `rₕ`), and
+    `y.dia` and the back witness `y.back`.  These are equations of the context (`≡`, and
+    `witEq`), true by construction.
+* *`⇑` from `ℓ`* goes to layer `h` (its home on the stack), not to `h−2`.  So a formula at `ℓ`
+  whose `⇑` escapes to `h` is not a formula of layer `h−1`, and that is the point of having the
+  layer.
+* **B-merge.**  The additions made at `ℓ` (roots, hypotheses) may be moved to layer `h−1`.
+  * Roots are renamed `m ↦ o`, a fresh root of `h−1`, everywhere in the judgment.
+  * Deposits `m.back` at layer `h` (`m` along `r` of `ℓ`'s pair, which is `aₕ`) become the items
+    `o.box`: `box` and `back` swap.
+  * Hypotheses at `ℓ` without escaping `⇑` move to `h−1` renamed.  Those with escapes stay, or
+    are first brought down to `h` by `⇑`-elimination.
+  * Sound: `ℓ`'s world is `wₕ₋₁` and its objects are `wₕ₋₁`'s, and the renaming preserves every
+    value (`m.back = m` along `aₕ = (o).box`).
+  * This is the step `loop_b` needs (§3.6).
+* So B adds three things to the core:
+  * an identified edge kind, with its alias equations;
+  * B-open, whose downward reading closes such a layer;
+  * B-merge.
+  
+  (§3.7's "identification" is B's context, with the aliases, plus B-merge.)
+
+**3.9 Soundness of the primitives (sketch).**
+* *The judgment's meaning*: `S, h ⊢ φ @ i` holds when, in every model, every path of length `h`
+  (with the edge kinds' constraints), and every environment along it satisfying all hypotheses at
+  all open layers, `φ` holds at layer `i`.
+* *Global `⊥`*: if `⊥` is derivable at some layer, no such environment exists.
+* *`⇑`-intro/elim*: `⇑φ` at `i ≥ 1` is `φ` at `i−1` on the same path.
+* *`□`-elim*: `□φ` at `wᵢ` covers the path's own pair into `wᵢ₊₁` (any pair, (α′)).
+* *`□`-intro*: the premise covers every extension by a pair, and the new layer's hypotheses (the
+  `□`-bodies) hold for every pair.
+* *D*: every path extends by one pair (seriality, with a way back under B).
+* *B-open*: every path extends by its reversed pair.
+* *B-merge*: by value preservation (3.8).
+* *`◇⁰`*: as v12m's `K_opt` (same world, content present).
+* *Witness naming*: by free witness roots (3.5).
+* *`→`/`∀`/`∃` and the rest*: layer-local, as now.
+* Remaining for the formal proof: the environment's definition along an identified layer
+  (aliases as definitional equalities of values), and weakening.
+
+**3.7 What (a) and (b) leave.**
+* The primitives are settled at 11 for K, `◇⁰` and `⇑` (for B "identification" is made precise in
+  3.8 as the identified edge kind with aliases, plus B-merge):
+  * `□`-intro/elim, `⇑`-intro/elim, global `⊥`, `◇⁰`-intro/elim, witness naming;
+  * D-open (D);
+  * B-open and identification (B).
+* The 20 derived rules all go through.  The B ones rest entirely on B-open and identification.
+* *To check next:*
+  * the identification's relocation precisely: which formulas move, and its soundness;
+  * soundness of global `⊥`, `⇑`-intro at `h ≥ 1`, D-open and B-open;
+  * then (c) T, 4 and 5's edges and (d) strong B.
 
 ---
 
