@@ -27027,3 +27027,55 @@ are the chain's bookkeeping and the truth lemma's edge level.
 * **Decision before building**: (L1), the new `Ctx.withHome`.  Recommended, since it is the
   user's induced environment literally (the child's environment with the parent as home), and it
   needs no renaming anywhere.
+
+### 12.102 D-b′ pieces 1–3 built; the commitments are `≡` (`eqH`) *(2026-12-02; user: "Ok go ahead")*
+
+**1. Built (uncommitted; strict build clean, 65 targets, `OBEdgeAbs` in `TOP`).**
+* *Piece 1* (`QML_v12m_OBEdge`):
+  * ⭐`Ctx.withHome` (`linked := false`), `ref_withHome`, `up_withHome`;
+  * ⭐`Ctx.le_withHome`: the child's own language sits inside the edge's;
+  * ⭐`Ctx.Le.withHome`: growth at either end is inclusion;
+  * `withHome.noSlots`, `slotsFrom_withHome_up`;
+  * ⭐`WFF.homeUp`: `⇑ψ°`, a home formula read from an edge (`Subst.shiftH`).
+  * `withHome` commutes with `insert` and `addWit` definitionally, so the entry-by-entry lemmas
+    apply unchanged.
+* *Piece 2* (`QML_v12m_OBEdgeTr`):
+  * ⭐`homesFit_eSW_withHome`: the identity's homes fit, since the committed part is included in
+    the parent;
+  * ⭐`edgeTr`: OB's `eSW` into the edge, `⇑` kept, for every formula;
+  * ⭐`edgeTr_upLocal`: on up-local formulas it is OB's translation weakened, by `subst_congrK 0`.
+* *Piece 3, its substitution* (`QML_v12m_OBEdgeAbs`):
+  * `etup`/`epath`, the tuple of the child's declared roots, and ⭐`ref_epath`;
+  * ⭐`edgeKap`, built entry by entry with `Subst.set`/`setW`, as BFlat flattens;
+  * ⭐`ok_edgeKap`, ⭐`coh_edgeKap`;
+  * ⭐`edgeRead` and ⭐`edgePoss`: `◇∃t.κφ`, (Refl)'s formula, through `WFF.bindFree` and `WFF.posEx`.
+
+**2. The commitments: `eqH`, as §12.101 had them (a wrong turn, corrected by the user).**
+* A first draft of this section claimed that the commitments could not be equalities, because
+  `≡` was "not available at `◇`-types".  That was wrong: it checked `eqRec`, the one-annotation
+  equality.
+* With `Opt` on, `≡` is `eqH` (`QML_v12m_EqHDef`), heterogeneous: at `◇A` it relates two possible
+  objects with different witnesses (present together, `≡` contents, along every arrow).  Leibniz
+  for it is `EqRelH`/`SubE.EqH` (`QML_v12m_LeibnizHRel`), through `⇑` (`QML_v12m_LeibnizUp`).
+* So (Refl) is §12.101's form, with `eqH` for the commitments:
+  `◇∃t.(κφ ∧ ⋀_{u ∈ fcl} u.box ≡ f(u)(t))`.
+  * `κ` sends every declared child root to its component of the tuple (`edgeKap` with `pd := none`).
+  * The K transfer is `κ ∘ edgeTr` followed by one Leibniz step (`EqRelH`) with the commitments.
+* No reverse map for declared roots is needed in the network: the forward item maps suffice.
+* **Witness roots are the exception.**  They can be neither bound (§12.73) nor equated before they
+  are in the target, so `κ` must send a child witness root to the parent's witness it realises
+  (`pw`, the inverse of the edge's witness map `fw`), or to `absent`.  That needs `fw` injective
+  on the parent's box-view witnesses (each realised at a fresh root, as `rWits` does; to be
+  checked as a network invariant in D-b″), or the inverse recorded.
+* `edgeKap`'s pull-back option `pd` is then unused.  Either drop it or keep it as a shortcut for
+  realised roots (no Leibniz step); dropping it is simpler.
+
+**3. Next: piece 4 (the edge type) and piece 5 (its consequences).**
+* *Piece 4*: `T_e` complete, with (Refl) through `edgePoss` for every finite conjunction.
+* *Piece 5*:
+  * the K transfer, given `Compat`: `κ ∘ eSW` agrees with the weakening on the committed part's
+    view, by `subst_comp`;
+  * `⇑`-agreement, by U2 through the K transfer, then `up_neg` at the edge;
+  * `T_y ⊆ T_e` and the up-local agreement;
+  * closure through `κ`, by `Proof.subst` into the presented `H.boxIn.insert (.free c)`, then
+    `ex_elim` and K at the parent.
