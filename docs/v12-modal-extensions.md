@@ -26685,3 +26685,23 @@ half is a port with no new idea.
   root presentations (`CtxExpr.Root`: no `boxIn`/`diaIn`/`up`).
 * `complete_coreOB`, `complete_openingsOB` (with `complete_optIn` for `⇑`-free), ⭐
   `completenessOB_presented` for every root presentation, `⇑`-free sequents.
+
+### 12.97 E4 complete: every root presentation *(2026-12-02; user: "Yes try it")*
+
+* `QML_v12m_OBFlat` (about 294 lines, no new rule), as §12.96 planned:
+  * `CtxExpr.Root`: `empty`, `insertFree`, `witAt`, arrow `optIn` only.
+  * ⭐`OBArrow.Flat.ofPairH`, `BArrow.Pair.toFlatH`, `BArrow.Chain.toFlatH`: B's translations
+    between **homeless** contexts, `UpOff` replaced by `Subst.upOK_of_home_none` and E3's
+    home-none stack lemmas; `Chain.toFlatH_upCount` (they keep formulas `⇑`-free).
+  * `Chain.Homeless`, `Chain.homeless_insertRoot`, `Chain.homeless_addWit`.
+  * ⭐`obnf`: OA's normal form at root presentations (`OANF`, paired with its chain's
+    homelessness).
+  * `complete_optInU` (route 2 for `⇑`-free sequents), `complete_coreOB`,
+    `complete_openingsOB`, ⭐`completenessOB_presented`: with `⇑` in force (weak B with `◇⁰`;
+    T, 4, 5, strong B off; D either way), a `⇑`-free sequent valid at a well-formed root
+    presentation is provable.
+* `OBFlat` replaces `OBCompleteness` in `qbuild.py`'s `TOP`.
+* **Where stage 4 stands.**  E (first half) is done: weak B with `◇⁰` and `⇑` is complete for
+  `⇑`-free sequents at every root presentation.  Left: D (links; strong B's laws as test cases,
+  §12.88 6), then E's second half (the walk-indexed truth lemma for every formula, (Loop_b)'s
+  witness form); presented views stay the recorded gap (§12.80 E); F (dispatch).
