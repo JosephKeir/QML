@@ -50,6 +50,10 @@ User decisions, 2026-12-02, unless marked otherwise.
 * **(D10) `GKN` stays the cut-free calculus (Q3)**, for cut, Craig and interpolation, with
   translations between the stacked ND and `GKN` as there are now between the flat ND and `GKN`.
 * **(D11) Names (Q4):** namespace `V13`, files `QML/QML_v13_*`, a fresh `qbuild` target list.
+* **(D12) Strong laws are per-arrow surjectivity** (Q6, Q7; §3.10–3.11).  Each is a cross-layer
+  `∃`-elimination of "an object over there is the image of a fresh object over here, along this
+  kind of arrow".  Strong B is per arrow.  The uniform carrier law is per-arrow strong B plus
+  comprehension, filed with Barcan.  Strong D is existence.
 * **(D7) Clean-up folded in where the rework touches it** (`docs/v12-cleanup.md`; §6 below).  The
   aim is files that are as clean and well organised as possible.
 * **(D8) Semantics unchanged** (§12.71 11): frames with arrow pairs, environments along paths,
@@ -588,7 +592,7 @@ pair built from existing arrows is always a pair the rules may use.
 | T, weak (`T_dia`) | identity | `y : ◇A ↦ y.at` | present contents at `j` |
 | 4 (`keep_lift`) | `□`, `k = j+1` | `o : □A ↦ o.keep` | necessary objects at `j+1` |
 | 4, weak | `□` | `x : ◇A ↦ x.keep` | possible objects at `j+1` |
-| B | back, `j+1 → j` | `m : □A ↦ m.back` | objects at `j` (given an open successor) |
+| B | back, `j+1 → j` (the identified layer's arrow in) | `m : □A ↦ m.back` | objects at `j`, per pair (3.11) |
 | 5 (`five_gatherL`) | side, `h−1 → ℓ` | `o ↦ o.side` | the side layer's objects (to check with K5) |
 
 * *Direction decides expressibility, not the rule form.*
@@ -599,16 +603,77 @@ pair built from existing arrows is always a pair the rules may use.
     layer.  It would need `⇓`, which the language does not have (`feedback_qml_metatheory_
     priorities`).  So the rule form is not a convenience but the only form.
   * The rule form is uniform across all three.
-* *Strong B's existing laws* (§12.88 6) are the uniform versions, with one carrier at home serving
-  every pair:
-  * rows 1–2, `∀x.(◇⊤ → ∃c:□□A.□⇑(c.box.back ≡ x))`;
-  * rows 3–4, `∀x.□∃p:◇A.⇑◇⁰_{p.back}(p.here ≡ x)`.
-  
-  Whether the per-layer lift above is equivalent to them, or only to a weaker per-successor form,
-  is (d)'s question.
+* *Strong B's existing laws* (§12.88 6): rows 1–2 are the uniform version (one carrier at home),
+  rows 3–4 per arrow.  Settled in 3.11: the per-arrow form is the right one, and the uniform form
+  adds comprehension.
 * *Strong D* (`D_ex`, a possible object with a nonempty extent) is existence rather than
   surjectivity, but it has the same shape: `∃`-elimination of a fresh `y : ◇A` at `j` whose content
   is present at a D-opened layer `j+1`.
+
+**3.11 (d) Strong B, and the right form of every strong law (2026-12-02, paper; user: "is this
+the *right* strong form?").**
+
+*The pattern, read off v12m's own flag definitions* (`ModalSys`, `QML_v12m_Symbols`).
+* Each weak axiom adds a **kind of arrow**: T `refl`, 4 composites, B ways back, 5 sides.  D adds
+  existence only.
+* Each strong axiom says the **item map along that kind of arrow is surjective**: for necessary
+  objects (`XStrong`), or for possible objects, with contents (`XStrongW`).
+
+| Flag | v12m's definition | Per arrow? |
+|---|---|---|
+| `TStrong` | every object is `u.here` of a necessary `u` | yes (per world) |
+| `TStrongW` | every object is a possible object's content here | yes |
+| `FourStrong` | along any arrow, every necessary object at the target is the `keep` of one at the source | yes |
+| `FourStrongW` | the same for possible objects | yes |
+| `FiveStrong` | along any arrow, every necessary object at the target, read along the sides, is one at the source | yes |
+| `BStrongW` | along any arrow, some possible object at the source has the arrow in its extent, with any given content at the target | yes |
+| `BStrong` | "every object is the **constant** round trip of some carrier" (one carrier at home for every pair) | **no** |
+| `DStrongW` | some possible object has a nonempty extent | existence, as D is |
+
+*So `BStrong` is the odd one out, and it is not the right strong form.*
+* Its row 1, `∀x.(◇⊤ → ∃c:□□A.□⇑(c.box.back ≡ x))`, chooses **one carrier at home** for every
+  pair.
+* The per-arrow law is weaker: **every object at the home is the value along the way back of
+  some necessary object at the successor**, i.e. `∀x.□∃m:□A.⇑(m.back ≡ x°)`, per pair.
+* Row 1 is the per-arrow law plus **comprehension**, twice:
+  * across the ways back `r`: one `m` with `m` along `r` equal to `x` for every `r`;
+  * across the ways out `b`: one `c` with `c.box = m_b` at every successor.
+  
+  Each moves an `∃` out of a `□`.  That is the Barcan/comprehension family, which the standing
+  decision keeps out of the cube (memory `feedback_qml_cube_vs_barcan`).  Rows 1 and 2 (the two
+  "legs") also collapse: a per-arrow law covers every arrow, so legs are not needed.
+* **Proposed strong B, the cross-layer `∃`-elimination of 3.10**: at an open successor `j+1` and
+  for any `x` at `j`, a fresh `m : □A` at `j+1` with `m.back ≡ x`.  As a formula at home,
+  `∀x.□∃m:□A.⇑(m.back ≡ x°)` (downward, so expressible with `⇑`).
+* *The same law seen from B's identified layer* (3.8): the way back is the arrow into
+  `ℓ ≡ j`, and `m.back` is the item `m.box` there.  So strong B is **"the item map along a way
+  back is onto"**, exactly the pattern, with the identified layer as the target.
+  * Under B every arrow is a way back for some pair ((α′): `r : v → w` has some `a : w → v`, and
+    `(a, r)` is a pair).  So strong B says the necessary objects of an arrow's source cover its
+    target.  This is memory `project_qml_b_domains_split`'s "□-BF".
+* *Strong B, witnessed* (`BStrongW`): per arrow already.  At an open successor, for any `x` at
+  `j`, a fresh `p : ◇A` at `j+1` whose back witness at `j` is present with content `≡ x`.  As a
+  formula: `∀x.□∃p:◇A.⇑◇⁰_{p.back}(p.back's content ≡ x)`.  §3.10's earlier `p.here` wording
+  was a T-ism, now corrected.
+* *What drops out*: the 34 `Back`/`Ret` rules existed to name and manipulate uniform carriers and
+  returning possibilities.  With the per-arrow law there are no carriers to name.  The `Opt`-off
+  cube keeps them in v12m.
+
+*Every strong law is then one rule shape*: `∃`-elimination of "an object over there is the image
+of a fresh object over here along this kind of arrow".
+* T, 4, 5: upward or within a layer.  The rule is the only form for 4 and 5.
+* B: downward, also a formula through `⇑`.
+* D: existence.
+
+*Completeness side.*  A per-arrow law is a **realisation obligation per edge and object**: for
+each edge and each home object `x`, a successor object with back value `x`.  The edge theories of
+§12.100–12.104 (realisations with pull-backs) discharge exactly such obligations.  The uniform
+form needed carriers at home, and the 34-rule apparatus, instead.
+
+*Questions for the user.*
+* ~~Q6~~ **Decided (user, 2026-12-02):** per-arrow strong B.  The uniform row-1 law is recorded as
+  per-arrow strong B plus comprehension, kept apart from the cube with Barcan.
+* ~~Q7~~ **Decided:** D's strong form stays existence (`DStrongW`).
 
 **What is left: the K5/KD5 gap, sharpened.**
 * *The calculus side is now clean*: side layers and side items replace links, with no extra
