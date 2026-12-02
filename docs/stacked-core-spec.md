@@ -65,7 +65,7 @@ User decisions, 2026-12-02, unless marked otherwise.
   * roots and bound slots introduced while it was the focus;
   * witness declarations;
   * `◇⁰` openings;
-  * deposits (values frozen into it when a layer above was popped).
+  * deposits: back values of the open layers above it, computed (§1.4).
 * Each edge `ℓⱼ₋₁ → ℓⱼ` has a kind: `□` for K; the identity for T; the back view for B (an
   identification with `ℓⱼ₋₂`, §12.71 5); later 5's and the strong forms' deposit kinds.
 * The visible context at the focus is computed:
@@ -163,20 +163,37 @@ and nothing further up, since no `□`/`◇` is left.
   * the height `h` (layers `0 … h` open);
   * the focus `i ≤ h`.
   Contexts are computed; nothing else is stored.
-* *The modal rules in this form* (the user's picture: `□`-introduction closes a layer):
-  * **`□`-introduction**: from `S|≤i + fresh, i+1 ⊢ φ @ i+1` infer `S, h ⊢ □φ @ i`.  The premise
-    opens layer `i+1` fresh, as its computed context, and closes it in the conclusion.  Any open
-    layers above `i` in the conclusion are not in the premise.
+* *The modal rules in this form* (user, 2026-12-02: `□`-introduction closes the **top** layer):
+  * **`□`-introduction**: from `S, h+1 ⊢ φ @ h+1` infer `S, h ⊢ □φ @ h`.
+    * It closes the top layer and puts the conclusion one layer down, at the new top, with a `□`
+      added.
+    * The premise's layer `h+1` is opened with its computed context (no additions), so at the
+      start of the subderivation it is fresh.
   * **`□`-elimination**: from `□φ @ i` infer `φ @ i+1`, provided `i+1 ≤ h` (the layer is open).
   * **`⇑`-elimination / introduction**: the focus moves between adjacent open layers, the stack
-    unchanged (§12.81 7's focused form: the layer left is kept, so its names stay usable as
+    unchanged (§12.81 7's focused form: the layer left stays open, so its names stay usable as
     deposits).
-  * **D**: open a layer without closing it, i.e. from `S + fresh, h+1 ⊢ χ @ i` infer `S, h ⊢ χ @ i`.
-    Seriality is exactly "a successor may be opened".
+  * **D**: open a new layer above the current top with no additions (its context is the computed
+    one, so the `□`-bodies of the layer below are there): from `S, h+1 ⊢ χ @ i` infer
+    `S, h ⊢ χ @ i`.  Seriality is exactly "a successor may be opened".
+  * *A modal body never sees layers kept above the focus.*  The body of `□φ` at focus `i` lives in
+    the stack truncated to `i` plus a fresh layer `i+1`.  A layer kept at `i+1` (by `⇑`) is not in
+    the body's context, so the new layer cannot clash with it.
+  * *Carrying a deposit under a modality.*  A deposit `n.back` (with `n` in the kept layer) is a
+    term at layer `i`, but not inside a modal body there.  To use it under `□`, name it: `∃z.(z ≡
+    n.back)` by `∃`-intro and `≡`-reflexivity, then `∃`-elimination gives a fresh layer-`i` root
+    `z` with `z ≡ n.back`.  `z` goes under `□` freely, and Leibniz for `≡` moves facts across.
+    This is the stacked form of (N) and (N_b), from ordinary rules.
+  * *Proving `□ψ` with the focus below the top* is then ordinary: `ψ`'s body mentions only names
+    of the truncated stack (roots such as `z`), so `□`-introduction runs on that stack, and the
+    result is weakened by the layers kept above.  No layer is ever replaced while something
+    refers to it.
 * *`◇` and its elimination are derived* (`◇ := ¬□¬`; D2).  Only `□`-introduction and D open
   layers.  Joint possibility stays confined to pairing: two `◇`s cannot share a layer, because
   each is unpacked through its own `□`-introduction.
-* *Deposits* (§1.5 (iv)) are frozen when `□`-introduction's premise drops layers above the focus.
+* *Deposits stay computed addresses* (`n.back`), valid while their layer is open, and never
+  inside modal bodies (above).  Since `□`-introduction only closes the top layer, no deposit is
+  ever left dangling.  This supersedes §1.5 (iv)'s frozen declarations.
 
 **1.5 The checks.**
 * **(i) The focus with layers kept above it.**
@@ -193,19 +210,11 @@ and nothing further up, since no `□`/`◇` is left.
     `backWit`).
   * `n : □A` at `j+1` gives a back value `n.back : A` at `j` (§1.3).
   * Nothing else has a back value (a successor's plain object need not exist at home).
-* **(iv) ⚠ Deposits must be frozen when their layer is replaced (a finding).**
-  * A deposit `n.back` names a layer-`j` object through a root `n` of the kept layer `j+1`.  If a
-    fresh layer `j+1` is then started (§1.4), the new layer's roots reuse layer `j+1`'s numbering,
-    so `n.back` becomes ambiguous.  Semantically it is still a perfectly good layer-`j` object.
-  * Fix, as §12.71 3 has it: **deposits are layer-`j` declarations**, each with a link to its
-    source while that layer is kept (`d = n.back`).
-    * Moving the focus down by `⇑` declares them.
-    * Replacing the layer above turns them into plain declarations (values frozen).
-    * Re-entering the kept layer reads the link.
-  * The environment stores a deposit's value at layer `j`; while the source is kept, the link is
-    an equation `sat` must respect.
-  * Cost: one declaration kind with an optional link.  It replaces v12m's back entries and their
-    de Bruijn indices.
+* **(iv) Deposits (revised).**  A first version found that a deposit `n.back` became ambiguous
+  when a fresh layer replaced `n`'s.  With `□`-introduction closing only the top layer (§1.4), no
+  layer is replaced while something below refers to it, and modal bodies never see kept layers.
+  Deposits stay computed addresses.  A deposit is carried under a modality by naming it
+  (`∃`-elim with `z ≡ n.back`).  v12m's back entries and their de Bruijn indices still go.
 * **(v) Relocation is shift plus weakening.**
   * Using a derived rule, proved at a stack `S`, at the focus of a stack `S′` below which `S` sits:
     shift every root's layer by `|S′|` (a total renaming), then weaken by `S′`'s items.
@@ -217,11 +226,11 @@ and nothing further up, since no `□`/`◇` is left.
     `wᵢ` (`aᵢ : wᵢ₋₁ → wᵢ`, `rᵢ` back), and per layer the values of its own declarations,
     deposits included.
   * Items are computed: `u.box ↦ val(u)` along `aⱼ`.  Contents are partial, along `aⱼ`.  Back
-    values: `n.back ↦ val(n)` along `rⱼ₊₁` (while kept; frozen otherwise).
+    values: `n.back ↦ val(n)` along `rⱼ₊₁`, for the open layer `j+1`.
   * `sat` at focus `j`:
     * connectives and quantifiers at layer `j`;
-    * `□φ`: for every arrow pair out of `wⱼ`, `φ` at a fresh layer `j+1` (layers above `j`
-      replaced, deposits frozen);
+    * `□φ`: for every arrow pair out of `wⱼ`, `φ` at a fresh layer `j+1` of the path truncated to
+      `j` (the body never mentions layers kept above `j`, §1.4);
     * `◇⁰_y φ`: `y` present, `φ` with its content;
     * `⇑φ`: `φ` at focus `j−1`, layer `j` kept.
   * This is v12m's semantics (§12.71 11) re-indexed, with `HomeData` and stacks replaced by the
@@ -261,27 +270,83 @@ each with its formulas.
 
 ## 3. The rules: kept, derived, cross-level
 
-v12m's flat ND has 110 rules (`QML_v12m_Proof.lean`).  First sorting (to be checked rule by rule):
-* **Kept, as layer-local rules:** structural rules; connectives; `∀`/`∃`; `=` at `Var`
-  (`eq_intro`, `eq_elim`; Leibniz for `≡` is a theorem); `pair_elim`; `lem`.
-* **Kept as the modal core:** `□`-introduction and elimination (push/pop of a layer, replacing
-  `K_box`); `◇⁰` (`K_opt`, `opt_bot`, `opt_reopen`); `⇑` (focus down, replacing `up_K`, `up_bot`,
-  `up_neg`).
-* **Derived (dropped):**
-  * `K_dia`, `dia_bot`, `dia_opt`, `opt_dia` (D2);
-  * the flat stand-ins `up_name`, `up_nameW`, `up_nameB`, `loop`, `loopP`, `loop_b` (focused
-    stacks; §12.81 7, §12.82 4);
-  * `up_home` (U2: weakening into a layer above);
-  * `B_up` (B1: the back view's identification).
-* **Axioms as edge kinds and cross-level rules** (D3), one per flag:
-  * T: identity edge (`T_box`, `T_dia`, `T_nec`, and the `Here` family become reading along the
-    identity edge);
-  * D: `D_box`, `D_ex`;
-  * 4: composite edges (`four_box`, `four_dia`; `keep_lift` as a cross-level rule);
-  * B: the back-view edge (`B_dia`; strong B's `Back`/`Ret` family as cross-level rules on the
-    back edge);
-  * 5: side deposits (`five_*`, the link family as cross-level rules).
-* *To do:* the per-rule table, with each derived rule's derivation sketched in the stacked ND.
+v12m's flat ND has 106 rules (`QML_v12m_Proof.lean`).  Each is sorted into one of four kinds:
+* **P**: primitive in V13;
+* **D**: derived in the stacked ND (sketch given);
+* **E**: an edge kind or cross-level rule of one axiom (D3);
+* **X**: gone, because its former or relation is gone; its content is restated where shown.
+
+**3.1 The modal core (K, `◇⁰`, `⇑`): the new primitives.**
+* **P `□`-intro, `□`-elim** (§1.4): close the top layer, the conclusion one layer down with `□`
+  added; move a formula into an open layer.
+* **P `⇑`-intro, `⇑`-elim**: the focus up or down one open layer, the stack unchanged.
+* **P `⊥` is global**: `⊥` at any open layer gives anything at any open layer, since all layers
+  lie on one path.
+* **P `◇⁰`-intro, `◇⁰`-elim: an edit of the current layer** (user, 2026-12-02).
+  * `◇⁰_y φ` says "`y` is present at this layer's world, and `φ` of its content": a same-world
+    existential over the possible content.
+  * *Elimination*: from `◇⁰_y φ`, in a subderivation the current layer is **edited**: `y`
+    becomes present (its content `y.dia` declared at its type instead of `?A`) and `φ` holds.
+    The layers above are recomputed from the edited layer (so `y.dia : □B` brings items
+    `y.dia.box` one layer up).  Conclude any `χ` not mentioning `y.dia`.
+  * *Introduction*: where `y` is present (opened) at the focus, `φ` gives `◇⁰_y φ`.
+  * Opening an already-present `y` changes nothing (`opt_reopen`, now idempotence of the edit).
+  * The K-rule form (`K_opt`: from `ψ, Δ₂, Δ₁ ⊢ φ` with `y` opened, `◇⁰_y ψ, □⁰_y Δ₂, Δ₁ ⊢ ◇⁰_y φ`)
+    is derived from these, as is `opt_bot`.
+  * Unlike `□`, the edit stays at the same world, so the layer's other hypotheses stay (`K_opt`'s
+    `Δ₁`).
+* **P `D`** (D only): open a new layer above the top, with no additions (§1.4).
+
+**3.2 The flat ND's rules, sorted.**
+
+| Rules | Kind | Note |
+|---|---|---|
+| `ax`, `weak`, `contr`, `exch`, `weak_ctx` | P | layer-aware: hypotheses at open layers; `weak_ctx` is an addition at a layer |
+| `and_*`, `or_*`, `imp_*`, `top_intro`, `bot_elim`, `lem` | P | layer-local; `bot_elim` becomes global `⊥` |
+| `all_intro`, `all_elim`, `ex_intro`, `ex_elim` | P | layer-local; eigenvariables are additions at the focus |
+| `eq_intro`, `eq_elim`, `pair_elim` | P | `=` at `Var`; `≡` and its Leibniz stay theorems (D6) |
+| `K_box` | D | `□`-intro after `□`-elim of each hypothesis |
+| `K_dia`, `dia_bot` | D | `◇_x := ◇◇⁰_x` (D2): `□`-intro plus the `◇⁰` rules |
+| `dia_opt`, `opt_dia` | D | definitional (D2) |
+| `K_opt`, `opt_bot`, `opt_reopen` | D | from `◇⁰`-intro/elim (to confirm with 3.1) |
+| `up_K` | D | `⇑`-elim on each hypothesis, derive one layer down, `⇑`-intro |
+| `up_bot` | D | `⇑`-elim, then global `⊥` |
+| `up_neg` | D | `lem` one layer down, `⇑`-intro on each side (`⇑` has one home: the layer below) |
+| `up_home` (U2) | D | `□`-intro, then `⇑`-intro of the hypothesis one layer down; `φ°` is now literally `φ` (absolute layers, §1.3) |
+| `up_name` (N), `up_nameB` (N_b), `up_nameW` (N◇) | D | focused `⇑` keeps the layer, so its objects' back values are terms one layer down (§12.81 7) |
+| `B_up` (B1) | D (B) | B's identified layer: `□χ` at `j+1` puts `χ` at `j+2 ≡ j`; up-local `χ` reads there with `u.box` as `u.back` |
+| `loop`, `loopP`, `loop_b` | D (B) | converse `□`-elim into the identified layer; its names are the home's, so no copies are needed (§12.106 1) |
+| `B_dia` | D (B) | `◇□ψ`: inside the `□`-intro, converse `□`-elim to `≡ j`; closed `ψ` relocates down |
+| `D_box` | E (D) | the open-a-layer rule (3.1) |
+| `D_ex` | E (strong D) | existence of a possible object with a nonempty extent; cross-level |
+| `T_box` | E (T) | identity edge: `□φ` at `j` gives `φ` at `j`, items read along the reflexive arrow (collapse as one relocation) |
+| `T_dia`, `T_nec` | E (strong T) | cross-level along the identity edge; T's identity witness kind (`◇⁰ᵀ`, `y.at`) is `◇⁰` along that edge |
+| `here_elim`, `here_intro`, `here_beta`, `here_name`, `here_subst`, `here_eq`, `here_keep` | X | `Here` is `Opt`-off only; with `◇⁰` it is the identity view and its rules are derived (§12.25, §12.32) |
+| `four_box`, `four_dia` | E (4) | 4's projection: the layer above also gets the `□`-hypotheses, and `keep` items (§1.5 (vii)) |
+| `keep_lift` | E (strong 4) | cross-level: an object at `j+1` is the kept image of one at `j` |
+| `five_box`, `five_dia`, `five_refl` | E (5 with 4) | restated with `◇ := ¬□¬`; cross-level along 5's edge (to check) |
+| `five_diaL`, `five_dia_backL`, `five_boxL`, `five_gatherL`, `five_reflL`, `link_K`, `linkx_K`, `link_map`, `link_comap`, `link_oneI`, `link_oneE` | X → E (5 without 4) | links are gone; their content becomes side deposits.  **Design open: the K5/KD5 gap** |
+| `back_*` (11, with `back_hereX`), `B_strong`, `ret_*` (22, with `ret_bridge`) | X | `Back`/`Ret` are primitive relations of the `Opt`-off era.  Strong B with `◇⁰` is two `⇑`-laws (§12.88 6), as E (strong B) cross-level rules: rows 1–2 `∀x.(◇⊤ → ∃c:□□A.□⇑(c.box.back ≡ x))`, rows 3–4 `∀x.□∃p:◇A.⇑◇⁰_{p.back}(p.here ≡ x)` |
+
+**3.3 Counts.**
+* Of 106 rules, 23 stay primitive (layer-aware: the propositional, quantifier and equality rules),
+  joined by the eight modal primitives of 3.1.
+* 20 are derived.
+* 11 become edge kinds or cross-level rules of single axioms.
+* 52 go with their formers: `Here` (7), `Back`/`Ret` (34), and the links with their K5 rules (11).
+  The K5 rules' content returns as side deposits once designed.
+* The strong forms reduce to a few cross-level rules each.
+
+**3.4 Checks this table leaves.**
+* (a) The `◇⁰` primitives of 3.1 against `K_opt`, `opt_bot` and `opt_reopen`, and against the
+  arrow/identity witness kinds.
+* (b) Each D's derivation in full: U2, B1, (N), (N_b), (N◇), `loop`, `loopP`, `loop_b`, `B_dia`
+  are the ones that carry the stacked ND's point.
+* (c) The edge kinds' rules: T's relocation, 4's projection with `keep`, B's identification,
+  5's side deposits and the K5/KD5 design.
+* (d) Strong B's two laws as cross-level rules: soundness, and whether the 34 `Back`/`Ret` rules'
+  uses in completeness are covered (the `Opt`-off cube keeps them in v12m).
+* (e) Soundness of the global `⊥` and of the open-layer bookkeeping (§1.4).
 
 ---
 
