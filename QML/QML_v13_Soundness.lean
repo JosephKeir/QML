@@ -1,12 +1,15 @@
 import QML.QML_v13_SatSubst
 import QML.QML_v13_Proof
+import QML.QML_v13_Full
 
 /-!
 # QML v13 — soundness of the stacked natural deduction (S0)
 
-⭐`Proof.sound`: in a model proper (`Model.Full`), every environment that fits the judgment's
-stack and satisfies its hypotheses satisfies its conclusion (K's edges).  The hypotheses' contexts
-lie within the stack (`HypsIn`), which every rule keeps, since stacks only grow from a conclusion
+⭐`Proof.sound`: in a structure where every term has a value (`Model.Full`), every environment
+that fits the judgment's stack and satisfies its hypotheses satisfies its conclusion (K's edges).
+Every model is such a structure (`Model.full`), so ⭐`Proof.sound_model` needs no assumption.
+The hypotheses' contexts lie within the stack (`HypsIn`), which every rule keeps, since stacks
+only grow from a conclusion
 to its premises.
 
 The modal cases rest on agreement (`QML_v13_SatAgree`):
@@ -226,5 +229,12 @@ theorem Proof.sound [ModalSys.KEdges] (hM : M.Full) {Γ : Ctx} {H : List (Hyp σ
         (fun h hm => (sat_agree h.2 (agree (hin h hm))).mp (hH h hm))
       rw [sat_mono] at h2
       exact (sat_agree χ (agree (Stack.Le.refl _))).mpr h2
+
+/-- ⭐**Soundness for models**: every model satisfies, in every fitting environment satisfying
+    the hypotheses, what the stacked ND proves (K's edges). -/
+theorem Proof.sound_model [ModalSys.KEdges] (M : Model.{u} σ) {Γ : Ctx} {H : List (Hyp σ)}
+    {φ : WFF σ Γ 0} (p : Proof σ Γ H φ) :
+    ∀ η : Env M, η.Fits Γ.layers → HypsIn H Γ.layers → (∀ h ∈ H, sat η h.2) → sat η φ :=
+  p.sound M.full
 
 end V13

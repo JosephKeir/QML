@@ -5,10 +5,11 @@ import QML.QML_v13_WFF
 # QML v13 — values of terms and satisfaction
 
 Spec §5.6, D15.  A term's value is an object (`Frame.Obj`, with its world and type), or none
-(`Term.interp`); a model proper is one where every term has one in a fitting environment
-(`Model.Full`, Henkin's condition).  Values are untyped data like environments, so environments
-that agree give equal values, with no transport between worlds; that they have the term's type at
-the focus's world is a theorem.  At the modal formers:
+(`Term.interp`).  `Model.Full` says every term has one in every fitting environment; every model
+has this property (`Model.full`, by compiling to combinators, `QML_v13_Full`).  Values are
+untyped data like environments, so environments that agree give equal values, with no transport
+between worlds; that they have the term's type at the focus's world is a theorem.  At the modal
+formers:
 * `boxtm t` is a necessary object whose value at each successor `v` is `t`'s value on the path
   extended by `v`;
 * `diatm x t` is a possible object with `x`'s extent whose content at each `v` of it is `t`'s
@@ -96,8 +97,8 @@ def Rel.interp (η : Env M) : {Γ : Ctx} → {n : ℕ} → Rel σ Γ n → Optio
         ((Term.interp η t).bind (Frame.Obj.as P.1 .Var)).map fun d =>
           ⟨P.1, fun args => P.2 (Fin.cons d args)⟩
 
-/-- ⭐**A model proper**: every term has a value in every fitting environment (Henkin's
-    condition; it replaces v12m's operation algebra, spec D15). -/
+/-- ⭐**Every term has a value** in every fitting environment (Henkin's condition).  Soundness is
+    proved for every structure with it; every model has it (`Model.full`, spec D15). -/
 def Model.Full (M : Model.{u} σ) : Prop :=
   ∀ (Γ : Ctx) (T : VarType) (t : Term σ Γ T) (η : Env M), η.Fits Γ.layers →
     (Term.interp η t).isSome

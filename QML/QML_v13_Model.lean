@@ -4,8 +4,12 @@ import QML.QML_v13_Ctx
 # QML v13 — frames, models and environments
 
 Spec §5.6, D13, D15.  Relational frames; carriers as in v12m, without shapes, `Ind` or root
-possibilities, and without the operation algebra (`GFunc`, `Ops`): a model proper is one in which
-every term has a value (Henkin's condition, `Model.Full` in `QML_v13_Sat`).
+possibilities.  A model interprets the **combinators** (`Comb`, v12m's `GFunc` for K): the free
+algebra over the function symbols with the modal formers `boxMap G`, `diaMap G`, `boxPair`,
+`boxUnit` and `strength`.  It gives each one an operation on the carriers (`Frame.Ops`) with its
+evaluation law, and its evaluation is injective: an object *is* its values.  Combinators evaluate
+homomorphically (`Comb.eval`).  The definition mentions no terms; that every term has a value
+(`Model.Full`) is a theorem, by compiling terms to combinators.
 
 **Environments** (spec P5) are untyped data: a world for every layer (`Env.world`) and, for every
 root, its object if it has one (`Env.root`).  An object (`Frame.Obj`) carries its world and type.
@@ -70,11 +74,66 @@ theorem Obj.as_mk {F : Frame.{u} σ} {w : F.W} {T : VarType} (x : F.Dom T w) :
 
 end Frame
 
+/-! ## Combinators -/
+
+/-- ⭐**The combinators** (K's fragment of v12m's `GFunc`): the maps a model must be closed under.
+    Projections, pairing, the unit and the function symbols act at a world; the modal formers
+    act on necessary and possible objects.  `□` and `◇` act on maps (there are no function
+    types), so `boxMap G` and `diaMap G` are generators for every combinator `G`. -/
+inductive Comb (σ : Signature) : VarType → VarType → Type where
+  | id (A : VarType) : Comb σ A A
+  | comp {A B C : VarType} : Comb σ B C → Comb σ A B → Comb σ A C
+  | fst {A B : VarType} : Comb σ (.VTypeProd A B) A
+  | snd {A B : VarType} : Comb σ (.VTypeProd A B) B
+  | pair {A B C : VarType} : Comb σ A B → Comb σ A C → Comb σ A (.VTypeProd B C)
+  | unit (A : VarType) : Comb σ A .VTypeOne
+  | func {A : VarType} (f : σ.FuncSyms) : (Fin (σ.funcArity f) → Comb σ A .Var) → Comb σ A .Var
+  /-- A map applied inside a necessary object. -/
+  | boxMap {A B : VarType} : Comb σ A B → Comb σ (.VTypeBox A) (.VTypeBox B)
+  /-- Two necessary objects make a necessary pair. -/
+  | boxPair (A B : VarType) :
+      Comb σ (.VTypeProd (.VTypeBox A) (.VTypeBox B)) (.VTypeBox (.VTypeProd A B))
+  /-- The necessary unit. -/
+  | boxUnit : Comb σ .VTypeOne (.VTypeBox .VTypeOne)
+  /-- A map applied inside a possible object. -/
+  | diaMap {A B : VarType} : Comb σ A B → Comb σ (.VTypeDia A) (.VTypeDia B)
+  /-- A necessary object rides along inside a possible one. -/
+  | strength (A B : VarType) :
+      Comb σ (.VTypeProd (.VTypeBox A) (.VTypeDia B)) (.VTypeDia (.VTypeProd A B))
+
+/-- ⭐**The operations a model interprets the modal generators by.** -/
+structure Frame.Ops (F : Frame.{u} σ) where
+  necMap : {A B : VarType} → {w : F.W} → Comb σ A B → F.Nec A w → F.Nec B w
+  necPair : {A B : VarType} → {w : F.W} → F.Nec A w → F.Nec B w → F.Nec (.VTypeProd A B) w
+  necUnit : {w : F.W} → F.Nec .VTypeOne w
+  posMap : {A B : VarType} → {w : F.W} → Comb σ A B → F.Pos A w → F.Pos B w
+  posStrength : {A B : VarType} → {w : F.W} → F.Nec A w → F.Pos B w →
+    F.Pos (.VTypeProd A B) w
+
+/-- ⭐**Combinators evaluate homomorphically**, at a world. -/
+def Comb.eval (F : Frame.{u} σ) (ops : F.Ops) :
+    {A B : VarType} → Comb σ A B → (w : F.W) → F.Dom A w → F.Dom B w
+  | _, _, .id _, _, x => x
+  | _, _, .comp g h, w, x => Comb.eval F ops g w (Comb.eval F ops h w x)
+  | _, _, .fst (A := A) (B := B), w, x => (x : F.Dom A w × F.Dom B w).1
+  | _, _, .snd (A := A) (B := B), w, x => (x : F.Dom A w × F.Dom B w).2
+  | _, _, .pair g h, w, x =>
+      ((Comb.eval F ops g w x, Comb.eval F ops h w x) : F.Dom _ w × F.Dom _ w)
+  | _, _, .unit _, _, _ => PUnit.unit
+  | _, _, .func f gs, w, x => F.funcInterp f w fun i => Comb.eval F ops (gs i) w x
+  | _, _, .boxMap g, _, x => ops.necMap g x
+  | _, _, .boxPair A B, w, x =>
+      ops.necPair (x : F.Nec A w × F.Nec B w).1 (x : F.Nec A w × F.Nec B w).2
+  | _, _, .boxUnit, _, _ => ops.necUnit
+  | _, _, .diaMap g, _, x => ops.posMap g x
+  | _, _, .strength A B, w, x =>
+      ops.posStrength (x : F.Nec A w × F.Pos B w).1 (x : F.Nec A w × F.Pos B w).2
+
 /-! ## Models -/
 
-/-- ⭐**A model**: a frame, the relations, and what necessary and possible objects deliver: a
-    necessary object a value at every successor, a possible one an extent (a set of successors)
-    and a value at each world of it. -/
+/-- ⭐**A model**: a frame, the relations, what necessary and possible objects deliver (a
+    necessary object a value at every successor, a possible one an extent and a value at each
+    world of it), **injectively**, and the combinators' operations with their laws. -/
 structure Model (σ : Signature) where
   frame : Frame.{u} σ
   relInterp : (r : σ.RelSyms) → (w : frame.W) → (Fin (σ.relArity r) → frame.D w) → Prop
@@ -85,6 +144,30 @@ structure Model (σ : Signature) where
     frame.R w v
   posVal : {A : VarType} → {w : frame.W} → (p : frame.Pos A w) → (v : frame.W) → posExt p v →
     frame.Dom A v
+  /-- A necessary object is its values. -/
+  nec_inj : ∀ {A : VarType} {w : frame.W} {n m : frame.Nec A w},
+    (∀ v (hv : frame.R w v), necEval n v hv = necEval m v hv) → n = m
+  /-- A possible object is its extent and its values. -/
+  pos_inj : ∀ {A : VarType} {w : frame.W} {p q : frame.Pos A w},
+    (∀ v, posExt p v ↔ posExt q v) → (∀ v hp hq, posVal p v hp = posVal q v hq) → p = q
+  ops : frame.Ops
+  necMap_eval : ∀ {A B : VarType} {w : frame.W} (G : Comb σ A B) (n : frame.Nec A w) (v : frame.W)
+    (hv : frame.R w v), necEval (ops.necMap G n) v hv = Comb.eval frame ops G v (necEval n v hv)
+  necPair_eval : ∀ {A B : VarType} {w : frame.W} (a : frame.Nec A w) (b : frame.Nec B w)
+    (v : frame.W) (hv : frame.R w v),
+    necEval (ops.necPair a b) v hv = ((necEval a v hv, necEval b v hv) : frame.Dom A v × _)
+  posMap_ext : ∀ {A B : VarType} {w : frame.W} (G : Comb σ A B) (p : frame.Pos A w) (v : frame.W),
+    posExt (ops.posMap G p) v ↔ posExt p v
+  posMap_val : ∀ {A B : VarType} {w : frame.W} (G : Comb σ A B) (p : frame.Pos A w) (v : frame.W)
+    (hv : posExt (ops.posMap G p) v),
+    posVal (ops.posMap G p) v hv = Comb.eval frame ops G v (posVal p v ((posMap_ext G p v).mp hv))
+  posStrength_ext : ∀ {A B : VarType} {w : frame.W} (n : frame.Nec A w) (p : frame.Pos B w)
+    (v : frame.W), posExt (ops.posStrength n p) v ↔ posExt p v
+  posStrength_val : ∀ {A B : VarType} {w : frame.W} (n : frame.Nec A w) (p : frame.Pos B w)
+    (v : frame.W) (hv : posExt (ops.posStrength n p) v),
+    posVal (ops.posStrength n p) v hv =
+      ((necEval n v (posExt_R p ((posStrength_ext n p v).mp hv)),
+        posVal p v ((posStrength_ext n p v).mp hv)) : frame.Dom A v × frame.Dom B v)
 
 namespace Model
 

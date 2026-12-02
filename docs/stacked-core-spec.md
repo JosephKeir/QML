@@ -106,8 +106,9 @@ User decisions, 2026-12-02, unless marked otherwise.
     evaluation the operations are fixed by their laws: a closure condition, as a total `fᴹ` is
     in FOL.  The term-to-object map is *not* injective: terms with the same values denote the
     same object.
-  * *`Model.Full` is a metatheorem* (`Model.full`, to build): every model gives every term a
-    value in every fitting environment, proved by compiling terms to combinators.  A `□`-body at
+  * *`Model.Full` is a metatheorem* (`Model.full`, built in `QML_v13_Full`): every model gives
+    every term a value in every fitting environment, proved by compiling terms to combinators.
+    A `□`-body at
     layer f+1 reads layer f only through its exit points (the layer-f addresses whose next step
     is `box`, or `dia` for the `diatm`'s own `x`), so the support is those exit points.
     Compilation is paid for once, here, and not in every substitution proof as in v12m.
