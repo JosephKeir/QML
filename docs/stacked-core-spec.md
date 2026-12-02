@@ -50,6 +50,30 @@ User decisions, 2026-12-02, unless marked otherwise.
 * **(D10) `GKN` stays the cut-free calculus (Q3)**, for cut, Craig and interpolation, with
   translations between the stacked ND and `GKN` as there are now between the flat ND and `GKN`.
 * **(D11) Names (Q4):** namespace `V13`, files `QML/QML_v13_*`, a fresh `qbuild` target list.
+* **(D13) Relational semantics only** (user, 2026-12-02: "if we don't need to build the arrow
+  semantics then we shouldn't").
+  * *Frames* are `R : W → W → Prop`.  A necessary object is a function on successors; a possible
+    object's extent is a set of successors; an environment along a stack is a path of related
+    worlds.  No arrow data.
+  * *Why nothing is lost*: v12m's completeness theorems are already relational.  They are stated
+    over `Model.{0, 0}`, whose arrows are `Prop` (§3.3's 2026-10-23 correction).  The
+    arrow-indexed `Frame` only widened what soundness covers.  It also brought arrow laws
+    (`trans_assoc`, `side_side`, `side a (a ; c) = c`, …) that relational frames meet by proof
+    irrelevance.
+  * *What simplifies*:
+    * the frame and its laws;
+    * (α′) is moot, since the way back is unique;
+    * B-open's pair is just `R wₕ wₕ₋₁`;
+    * items depend on worlds, not routes;
+    * environments carry no arrows, so no universe bump (§12.71 7's `Env` risk).
+  * *What to watch*: where two routes of a stack reach one world (T's identity layer with B or 4;
+    B with 4; 5's side arrows against composites), relational frames make the routes' values
+    agree.  So the calculus must derive those **coherence laws** or state them, as identifications
+    of layers.  v12m faced the same (`side_loop`, `five_refl`, the loop rules) because its
+    theorems were relational too.  Each system's paper check (§4.8) states them.
+  * *Canonical models*: arrows become edges of a relation, at most one per ordered pair, each
+    carrying its theory where §4.4 needs one.  A construction that would make two edges between
+    one pair must merge them, which is where the coherence laws are used.
 * **(D12) Strong laws are per-arrow surjectivity** (Q6, Q7; §3.10–3.11).  Each is a cross-layer
   `∃`-elimination of "an object over there is the image of a fresh object over here, along this
   kind of arrow".  Strong B is per arrow.  The uniform carrier law is per-arrow strong B plus
@@ -151,7 +175,8 @@ and nothing further up, since no `□`/`◇` is left.
     **uniform** shift of every root's layer: a total renaming, never a partial one.
 * *Typing.*  `ref` along the steps, as `Ctx.ref` now, with `back` typed like `box` in reverse
   (`n : □A` at `j+1` gives `n.back : A` at `j`), and witness back values (`◇`-typed, B's back
-  witnesses) like `dia`.
+  witnesses) like `dia`.  `back` steps exist **only under B** (they read along the way back);
+  `⇑` itself is in every system (§4.2).
 * *Stored data* (§1.2): the bottom's declarations and each layer's own additions, i.e. a list of
   per-layer declaration lists, newest layer last.  Every visible address is checked against it by
   `ref`.
@@ -463,9 +488,9 @@ With these:
 * *`D_box`* (D): D-open, `□`-elim of `⊥`, global `⊥`.
 
 **3.8 B's edge, precisely.**
-* *Semantics it rests on*: (α′) (§12.70 15).  Under B, `□` at `w` ranges over **every** pair of an
-  arrow out `b : w → v` and an arrow back `c : v → w`.  So for the path's pair `(aₕ, rₕ)` into
-  `wₕ`, the reversed pair `(rₕ, aₕ)` is a pair out of `wₕ`, with no involution needed.
+* *Semantics it rests on*: relational frames (D13).  Under B, `wₕ R wₕ₋₁` whenever `wₕ₋₁ R wₕ`, and
+  the way back is unique, so B-open's layer is just the related world `wₕ₋₁`.  (Under v12m's arrow
+  frames this needed (α′), §12.70 15.)
 * **B-open.**  With `h ≥ 1`, open above the top a layer `ℓ ≡ (h−1)`: the world `wₕ₋₁` along
   `(rₕ, aₕ)`.  The stack records the identification (an edge kind with a back-pointer, §12.71 5).
   Read downwards, it closes such a layer without adding `□`, as D does; sound because every path
@@ -698,13 +723,108 @@ form needed carriers at home, and the 34-rule apparatus, instead.
 
 ---
 
-## 4. The canonical model's shape (from §12.100–12.106)
+## 4. The canonical model's shape (first pass, 2026-12-02)
 
-* World theories at single-layer contexts.
-* Edge theories at two-layer contexts: B's forward edge at `[p, k]` and its back edge at
-  `[p, k, ≡p]` (§12.106 1).  One calculus, so no conservativity question.
-* Carried over from the OB work as ideas, not code: (Refl), the K transfer by pull-backs,
-  `⇑`-agreement, the births and realisations.
+**4.1 What completeness is stated for.**
+* *Root judgments*: `S, 0 ⊢ φ @ 0`, a bottom layer with its additions, one layer open.  Every
+  context is presented by construction (§1.2), so this is "every presented context" with no
+  flattening.
+* *Every judgment reduces to a root one*, by derived rules:
+  * open layers above the focus are packed into `◇∃(their additions)`;
+  * deposits the conclusion mentions are first named (`∃z.(z ≡ n.back)`, §1.4);
+  * a focus above `0` is brought down by `⇑`/`□`-introduction.
+
+  So v12m's recorded gap, completeness at presented views with `⇑` (cleanup §1), closes as a
+  corollary, as §12.71 3 predicted.  *To check*: that the packing is an equivalence at every
+  judgment shape.
+
+**4.2 `⇑` in every system; back values only under B.**
+* In V13 `⇑` is in the language of every system (D9).  `⇑φ` at layer `j` is `φ` at `wⱼ₋₁`, the
+  world the path came from, and needs no arrow back.
+* **Deposits** (`n.back`, back witnesses) read along the way back, so they exist **only under B**.
+* So without B a formula's `⇑`-parts mention only names of lower layers: they are **rigid**, and
+  they pull out of `□`/`◇` by U2 and self-duality (`□(⇑ψ ∨ θ) ⊣⊢ ψ ∨ □θ`).
+* Consequence: **without B, world theories suffice**, and the truth lemma's `□` case reduces to
+  world theories plus rigid home facts.
+
+**4.3 The canonical frame: a network with one kind of arrow per axiom.**
+* *Nodes*: worlds, each with a maximal consistent theory in its flat language (its own roots and
+  witness roots), as in G/OB now.
+* *Arrows*: the tree's `□` arrows (children, made for `◇`-obligations), plus, per axiom:
+
+| Axiom | Arrows added | Item map to realise |
+|---|---|---|
+| T | a loop at each node | `here` |
+| 4 | composites (the tree's paths) | `keep` |
+| B | a way back for each arrow | `back` |
+| 5 | a side arrow between any two children of a node | `side` |
+
+* *Strong laws* (D12): one realisation obligation per arrow and object, discharged by the chain
+  with pull-backs (§12.104's pattern: a realised root reads as its preimage's tuple).
+* *Weak laws* without objects (D, and B's frame condition): the arrows exist.
+
+**4.4 Arrow theories: where mixed information lives.**
+* A formula at a two-layer stack `[p, k]` may relate the layers.  Under B, back values of `k`'s
+  objects can appear inside `p`'s formulas through `⇑`, under quantifier alternation (§12.99 3).
+  Such facts are about **the arrow**, not about either world, so they need a theory of their own.
+* *Which arrows need one*: exactly those along which a back value is read.
+  * **B**: each tree arrow with its way back.  Its theory lives at the identified stack
+    `[p, k, ≡p]`, which contains `[p, k]` (focus at `k`) and the way back (focus at `≡p`).  One
+    theory per pair, so coherence is built in (§12.106 1).
+  * **5 with B** (KB5 and S5 with `◇⁰`): each side arrow, at its stack `[p, k₁, k₂ side]`.
+  * Without B, none (4.2).
+* *Invariants*, carried over from D-b′ (§12.100–12.104), now in one calculus:
+  * (Refl): every finite part of an arrow theory is possible at its source;
+  * the K transfer;
+  * `⇑`-agreement;
+  * the endpoints' world theories included.
+
+  The conservativity question of §12.106 2 is gone: world theories and arrow theories are
+  theories of one calculus at nested contexts.
+
+**4.5 The truth lemma along paths: a gluing lemma (the main new metatheorem).**
+* Truth is evaluated along paths of any length.  A formula at focus `i` can reach down by `⇑`
+  and up by deposits.
+* *Gluing lemma (to prove)*: a formula at a path is decided by the arrow theories of the path's
+  consecutive arrows.
+* The tool is naming: a deposit two layers up (`m.back.back`) is named at the middle layer
+  (`∃y.(y ≡ m.back)`), so every cross-layer dependency becomes adjacent.
+* This is §12.100 6's NF₁, now inside the calculus: naming is ordinary `∃`/`≡`, not stand-in
+  rules.
+* *Risk*: moderate.  It is the stacked form of an argument already checked on paper for single
+  edges.
+
+**4.6 The chain.**
+* G/OB's fair chain, with arrow theories stored per arrow:
+  * births: the `◇`-successor type, from any formula;
+  * realisations with pull-backs;
+  * re-completion when either end grows;
+  * Henkin steps at nodes and at arrows;
+  * one realisation step per strong-law obligation.
+* §12.105 2's routine part, without the conservativity problem.
+
+**4.7 ⚠ The open question: 5 without 4 (K5, KD5).**
+* A side arrow `k₁ → k₂` (both children of `p`) is a genuine third world entered from `k₁`.
+* Under B its arrow theory lives at `[p, k₁, k₂ side]`.  Without B, the side item map still has to
+  be realised, as a commitment.
+* The side layer cannot be identified with `k₂` on the stack (that would need a world name).  So
+  the network must choose, for each ordered pair of children, a side commitment consistent with:
+  * both world theories;
+  * both tree arrows' information (`[p, k₁]`, `[p, k₂]`);
+  * the euclidean structure: every pair, at once.
+* That is a joint amalgamation over all pairs of siblings.  K45 avoids it, because the side arrows
+  are composites inside a cluster.
+* *Proposed*: a separate paper check after S0.  The calculus is settled (§3.10), so only the
+  model is open, and the rest of the cube does not wait on it.
+
+**4.8 Order.**
+1. S0 (K with `◇⁰` and `⇑`): no deposits (no B), so world theories plus rigid pull-out.  The
+   deciding prototype.
+2. T, D, 4 (projections, loops, `keep`).
+3. B: arrow theories at identified stacks, and the gluing lemma.
+4. Strong laws, as realisation steps.
+5. 5 with 4 (cluster); then the K5/KD5 paper check.
+6. `GKN` and the translations (D10).
 
 ---
 
