@@ -21,14 +21,13 @@ mutual
     | _, .eval f t => .eval (Func.mono h f) (Term.mono h t)
 
   /-- ⭐**Weakening of terms.** -/
-  def Term.mono {Γ Γ' : Ctx} (h : Γ.Le Γ') : {T : VarType} → {a : Ann T} → Term σ Γ T a →
-      Term σ Γ' T a
-    | _, _, .var v hv => .var v (h.ty hv)
-    | _, _, .func f => .func (Func.mono h f)
-    | _, _, .unit => .unit
-    | _, _, .pair t s => .pair (Term.mono h t) (Term.mono h s)
-    | _, _, .boxtm t => .boxtm (Term.mono h.push t)
-    | _, _, .diatm x hx t => .diatm x (hx.imp fun _ hX => h.ty hX) (Term.mono (h.push.openW _) t)
+  def Term.mono {Γ Γ' : Ctx} (h : Γ.Le Γ') : {T : VarType} → Term σ Γ T → Term σ Γ' T
+    | _, .var v hv => .var v (h.ty hv)
+    | _, .func f => .func (Func.mono h f)
+    | _, .unit => .unit
+    | _, .pair t s => .pair (Term.mono h t) (Term.mono h s)
+    | _, .boxtm t => .boxtm (Term.mono h.push t)
+    | _, .diatm x hx t => .diatm x (hx.imp fun _ hX => h.ty hX) (Term.mono (h.push.openW _) t)
 end
 
 /-- Weakening of relation applications. -/

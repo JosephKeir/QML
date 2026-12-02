@@ -17,12 +17,12 @@ variable [ModalSys]
 /-- Relation symbols applied to some of their arguments. -/
 inductive Rel (σ : Signature) : Ctx → ℕ → Type where
   | R {Γ : Ctx} {n : ℕ} (r : {r : σ.RelSyms // σ.relArity r = n}) : Rel σ Γ n
-  | eval {Γ : Ctx} {n : ℕ} : Rel σ Γ (n + 1) → Term σ Γ .Var .var → Rel σ Γ n
+  | eval {Γ : Ctx} {n : ℕ} : Rel σ Γ (n + 1) → Term σ Γ .Var → Rel σ Γ n
 
 /-- ⭐**Formulas** at a context, with `d` binders in scope. -/
 inductive WFF (σ : Signature) : Ctx → ℕ → Type where
   | atom {Γ : Ctx} {d : ℕ} : Rel σ Γ 0 → WFF σ Γ d
-  | eq {Γ : Ctx} {d : ℕ} : Term σ Γ .Var .var → Term σ Γ .Var .var → WFF σ Γ d
+  | eq {Γ : Ctx} {d : ℕ} : Term σ Γ .Var → Term σ Γ .Var → WFF σ Γ d
   | top {Γ : Ctx} {d : ℕ} : WFF σ Γ d
   | bot {Γ : Ctx} {d : ℕ} : WFF σ Γ d
   | and {Γ : Ctx} {d : ℕ} : WFF σ Γ d → WFF σ Γ d → WFF σ Γ d

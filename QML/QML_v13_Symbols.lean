@@ -1,7 +1,7 @@
 import Mathlib.Tactic
 
 /-!
-# QML v13 — symbols: modal systems, signatures, types, names, addresses, annotations
+# QML v13 — symbols: modal systems, signatures, types, names, addresses
 
 V13 is the stacked core (`docs/stacked-core-spec.md`): the extended language, with possible
 objects (`◇⁰`) and `⇑` in every system, and a stacked natural deduction as its calculus.  This
@@ -9,7 +9,8 @@ file holds what every other file uses.
 
 * `ModalSys`: the axioms in force, every flag off being K.  The `Opt` flag of v12m is gone:
   possible objects are always there (spec D6).
-* `Signature`, `VarType`, `Ann`: as in v12m.
+* `Signature`, `VarType`: as in v12m.  Annotations are gone (spec D14): with `≡` a
+  definition, nothing reads a term's witnesses off its type.
 * **Names** (spec §1.3, §5.2): a root records the **layer** it was added at, counted from the
   bottom, and a name within it: `free n` (positional in the layer's list of entries) or `bnd d`
   (a bound slot, locally nameless, `d` the binder depth).
@@ -82,14 +83,6 @@ inductive VarType where
   | VTypeBox (A : VarType)
   | VTypeDia (A : VarType)
 deriving DecidableEq
-
-/-- `◇`-free types: annotations at them are unique (`Ann.eq_of_diaFree`). -/
-def VarType.diaFree : VarType → Bool
-  | .Var => true
-  | .VTypeOne => true
-  | .VTypeProd A B => A.diaFree && B.diaFree
-  | .VTypeBox A => A.diaFree
-  | .VTypeDia _ => false
 
 /-! ## Names and addresses -/
 
@@ -220,27 +213,25 @@ def VarType.step : VarType → Step → Option VarType
   | .VTypeDia A, .side => if ModalSys.Five then some A else none
   | _, _ => none
 
-/-! ## Annotations -/
+/-- ⭐**Only K's edges** (spec §6 S0): no axiom adds a step.  A temporary scope for the S0 files
+    (`docs/v12-cleanup.md`): each edge kind lifts it with its own β-rule for terms (T's collapse,
+    4's `keep`, B's way back, 5's side). -/
+class ModalSys.KEdges : Prop where
+  t_off : ModalSys.T = false
+  four_off : ModalSys.Four = false
+  b_off : ModalSys.B = false
+  five_off : ModalSys.Five = false
 
-/-- ⭐**Annotations**: which witness each possible-object component of a term is built from (as in
-    v12m: substitution moves them, and `≡` compares terms over possibly different witnesses). -/
-inductive Ann : VarType → Type where
-  | var : Ann .Var
-  | one : Ann .VTypeOne
-  | prod {A B : VarType} (a : Ann A) (b : Ann B) : Ann (.VTypeProd A B)
-  | box {A : VarType} (a : Ann A) : Ann (.VTypeBox A)
-  | dia {A : VarType} (i : VarSymb) (a : Ann A) : Ann (.VTypeDia A)
-deriving DecidableEq
+/-- Under K's edges only the projections, `box` and `dia` type. -/
+theorem VarType.step_kEdges [ModalSys.KEdges] {U T : VarType} {s : Step} (h : U.step s = some T) :
+    s = .fst ∨ s = .snd ∨ s = .box ∨ s = .dia := by
+  cases s <;> cases U <;>
+    simp_all [VarType.step, ModalSys.KEdges.t_off, ModalSys.KEdges.four_off,
+      ModalSys.KEdges.b_off, ModalSys.KEdges.five_off]
 
-omit [ModalSys] in
-/-- At a `◇`-free type the annotation is unique. -/
-theorem Ann.eq_of_diaFree : {T : VarType} → T.diaFree = true → ∀ a a' : Ann T, a = a'
-  | .Var, _, .var, .var => rfl
-  | .VTypeOne, _, .one, .one => rfl
-  | .VTypeProd _ _, h, .prod a b, .prod a' b' => by
-      simp only [VarType.diaFree, Bool.and_eq_true] at h
-      rw [Ann.eq_of_diaFree h.1 a a', Ann.eq_of_diaFree h.2 b b']
-  | .VTypeBox A, h, .box a, .box a' => congrArg Ann.box (Ann.eq_of_diaFree (T := A) h a a')
-  | .VTypeDia _, h, _, _ => absurd h (by simp [VarType.diaFree])
+/-- Under K's edges a typed step never goes down. -/
+theorem VarType.levels_kEdges [ModalSys.KEdges] {U T : VarType} {s : Step}
+    (h : U.step s = some T) : 0 ≤ s.levels := by
+  rcases VarType.step_kEdges h with rfl | rfl | rfl | rfl <;> decide
 
 end V13
