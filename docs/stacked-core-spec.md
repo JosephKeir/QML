@@ -31,8 +31,9 @@ User decisions, 2026-12-02, unless marked otherwise.
   * That syntax is a literal stack of layers, each a variable context with its formulas.
   * Every layer is computed from the one below: the items of its `□`-typed variables, the
     possible contents of its `◇`-typed ones, and the bodies of its `□`-hypotheses (§1.2).
-  * The axiom rule may start with the focus at any layer of such a context.
-  * So Lean stores the bottom (and whatever a derivation adds at a layer), never the whole tower.
+  * The axiom rule may take the focus at any **open** layer of such a context (§1.4: the judgment
+    records how many layers are open).
+  * So Lean stores the bottom, each open layer's additions and the height, never the whole tower.
 * **(D6) Uniform formers** (standing, memory `project_qml_opt_end_state`): `□`, `◇⁰`, `⇑`,
   `∀`/`∃`, `=` at `Var` only, atoms and connectives.
   * `≡` at every other type stays a **definition** (`eqH`, as now), proved to satisfy Leibniz
@@ -88,6 +89,7 @@ and nothing further up, since no `□`/`◇` is left.
   `u : □A`, and a possible content `y.dia : ?A` (present or absent at a given successor) for each
   possible object `y : ◇A`, i.e. its arrow witness.  A `Var` (or `𝟙`) contributes nothing.  This is
   v12m's `Ctx.boxIn`, which already computes exactly this (`boxIn`, `boxWit`).
+* *Layers count from the bottom*: layer `j+1` sits on top of layer `j`.
 * *Hypotheses (Q5, settled).*  The layer above holds **exactly the bodies of the `□`-hypotheses**,
   as in K's `Γ^□`, and nothing else.
   * With `◇_x := ◇◇⁰_x` and `□_x := □□⁰_x` unfolded, every modal hypothesis that projects is
@@ -96,9 +98,9 @@ and nothing further up, since no `□`/`◇` is left.
   * Non-`□` hypotheses are not erased: they stay at their own layer.  From above they are reached
     through `⇑` (U2, `ψ ⊢ □⇑ψ°`, is derived: a layer's hypotheses are available at the focus below
     it).
-* *Focus.*  The axiom rule (hypothesis use) may take the focus at any layer of the computed
-  tower.  `□`-elimination is moving a hypothesis up a layer; `□`-introduction is deriving at the
-  layer above with only the projected hypotheses.
+* *Focus.*  The axiom rule (hypothesis use) may take the focus at any open layer of the computed
+  tower (§1.4).  `□`-elimination moves a formula up into an open layer; `□`-introduction derives
+  at a freshly opened layer with only the projected hypotheses, then closes it.
 * *What a derivation adds.*  `∀`-introduction, `∃`-elimination and `→`-introduction at a layer `j`
   add declarations or hypotheses **at `j`**, and the layers above `j` are recomputed from the
   extended layer `j`.  So the stored data is the bottom plus each layer's own additions.  Everything
@@ -144,20 +146,98 @@ and nothing further up, since no `□`/`◇` is left.
   `SubstStack`.
 * *Weakening*: layer-wise inclusion of the additions.
 
-**Still to check on paper:**
-* (i) the focus with layers kept above it, as data and in the rules (§12.81 7's focused `⇑`).
-  The judgment has **one conclusion, at the focus**.  Layers above the focus store only their
-  context: declarations and hypotheses.  They matter in two ways: their declarations supply
-  deposits (`n.back`) at the focus, and their hypotheses become usable again when a rule moves the
-  focus back up within the same subderivation.  They come from `◇`-elimination's eigen-successor,
-  or from moving down by `⇑`-elimination inside a `□`-introduction.  (`GKN`'s nodes carry
-  succedents too; the stacked ND is one branch with a single conclusion.)
-* (ii) `◇⁰` openings: same layer, `y.dia` declared in place;
-* (iii) witness back values;
-* (iv) the uniform shift and where derived rules need it;
-* (v) environments: a path of worlds with arrows and back arrows, one per layer, and `sat` at a
-  focus;
-* (vi) the edge kinds for T, 4, B and 5 as extra steps or identifications, layer by layer.
+**1.4 Judgments: open layers, height and focus (user, 2026-12-02; revised).**
+* *Layers count from the bottom*: layer 0 is the bottom (the world the derivation is about), and
+  layer `j+1` sits on top of layer `j` (a successor of its world).
+* *Computed contexts.*  Every layer's context (declarations and hypotheses) is computed bottom-up
+  from the bottom and the additions made at lower layers (§1.2).  The tower of computed contexts is
+  "maximal" for free: it exists at every height, empty beyond the modal depth.
+* *But a judgment must record which layers are **open**: its **height**.*
+  * A computed layer above the height is only a context in waiting (what `□`-introduction would
+    open), not a world the derivation may reason in.
+  * Without this, `K` becomes unsound.  From `□⊥` at layer 0, `□`-elimination would give `⊥` at
+    the computed layer 1, then (with `⊥ ⊢ ⇑⊥` and `⇑`-elimination) `⊥` at layer 0: `□⊥ ⊢ ⊥`, which
+    is D's axiom, invalid in K (no successor need exist).
+* *The judgment* `S, h ⊢ φ @ i` stores:
+  * the bottom and the additions at each open layer (`S`: a list of per-layer additions);
+  * the height `h` (layers `0 … h` open);
+  * the focus `i ≤ h`.
+  Contexts are computed; nothing else is stored.
+* *The modal rules in this form* (the user's picture: `□`-introduction closes a layer):
+  * **`□`-introduction**: from `S|≤i + fresh, i+1 ⊢ φ @ i+1` infer `S, h ⊢ □φ @ i`.  The premise
+    opens layer `i+1` fresh, as its computed context, and closes it in the conclusion.  Any open
+    layers above `i` in the conclusion are not in the premise.
+  * **`□`-elimination**: from `□φ @ i` infer `φ @ i+1`, provided `i+1 ≤ h` (the layer is open).
+  * **`⇑`-elimination / introduction**: the focus moves between adjacent open layers, the stack
+    unchanged (§12.81 7's focused form: the layer left is kept, so its names stay usable as
+    deposits).
+  * **D**: open a layer without closing it, i.e. from `S + fresh, h+1 ⊢ χ @ i` infer `S, h ⊢ χ @ i`.
+    Seriality is exactly "a successor may be opened".
+* *`◇` and its elimination are derived* (`◇ := ¬□¬`; D2).  Only `□`-introduction and D open
+  layers.  Joint possibility stays confined to pairing: two `◇`s cannot share a layer, because
+  each is unpacked through its own `□`-introduction.
+* *Deposits* (§1.5 (iv)) are frozen when `□`-introduction's premise drops layers above the focus.
+
+**1.5 The checks.**
+* **(i) The focus with layers kept above it.**
+  * One conclusion, at the focus.  Layers above it store contexts only (§1.3 (i)).
+  * `⇑` keeps them; `□`-introduction's premise replaces them (§1.4).
+* **(ii) `◇⁰` openings are layer-local additions.**
+  * A witness at layer `j` is a possible content: `y.dia : ?A` for `y : ◇A` at `j−1`, or a witness
+    root declared at `j`.
+  * `◇⁰_y φ` evaluates `φ` at layer `j` with `y.dia : A` present: an addition at `j`, from which
+    the layers above are recomputed.  So `◇⁰` then `□` gives items `y.dia.box` at `j+1`, as now.
+  * Nothing projects upward from a witness itself (it speaks of layer `j`'s world only).
+* **(iii) Witness back values mirror `dia`.**
+  * `x : ◇X` at `j+1` gives a back witness `x.back : ?X` at `j` (B's back witness, v12m
+    `backWit`).
+  * `n : □A` at `j+1` gives a back value `n.back : A` at `j` (§1.3).
+  * Nothing else has a back value (a successor's plain object need not exist at home).
+* **(iv) ⚠ Deposits must be frozen when their layer is replaced (a finding).**
+  * A deposit `n.back` names a layer-`j` object through a root `n` of the kept layer `j+1`.  If a
+    fresh layer `j+1` is then started (§1.4), the new layer's roots reuse layer `j+1`'s numbering,
+    so `n.back` becomes ambiguous.  Semantically it is still a perfectly good layer-`j` object.
+  * Fix, as §12.71 3 has it: **deposits are layer-`j` declarations**, each with a link to its
+    source while that layer is kept (`d = n.back`).
+    * Moving the focus down by `⇑` declares them.
+    * Replacing the layer above turns them into plain declarations (values frozen).
+    * Re-entering the kept layer reads the link.
+  * The environment stores a deposit's value at layer `j`; while the source is kept, the link is
+    an equation `sat` must respect.
+  * Cost: one declaration kind with an optional link.  It replaces v12m's back entries and their
+    de Bruijn indices.
+* **(v) Relocation is shift plus weakening.**
+  * Using a derived rule, proved at a stack `S`, at the focus of a stack `S′` below which `S` sits:
+    shift every root's layer by `|S′|` (a total renaming), then weaken by `S′`'s items.
+  * Needed wherever a lemma is applied away from where it was proved; it is the stacked form of
+    necessitation.
+  * Substitution never relocates (it acts per layer).
+* **(vi) Environments and `sat`.**
+  * An environment along a stack is a path of worlds `w₀ … wₙ`, an arrow pair `(aᵢ, rᵢ)` into each
+    `wᵢ` (`aᵢ : wᵢ₋₁ → wᵢ`, `rᵢ` back), and per layer the values of its own declarations,
+    deposits included.
+  * Items are computed: `u.box ↦ val(u)` along `aⱼ`.  Contents are partial, along `aⱼ`.  Back
+    values: `n.back ↦ val(n)` along `rⱼ₊₁` (while kept; frozen otherwise).
+  * `sat` at focus `j`:
+    * connectives and quantifiers at layer `j`;
+    * `□φ`: for every arrow pair out of `wⱼ`, `φ` at a fresh layer `j+1` (layers above `j`
+      replaced, deposits frozen);
+    * `◇⁰_y φ`: `y` present, `φ` with its content;
+    * `⇑φ`: `φ` at focus `j−1`, layer `j` kept.
+  * This is v12m's semantics (§12.71 11) re-indexed, with `HomeData` and stacks replaced by the
+    path.
+* **(vii) Edge kinds (first pass; the axioms' own checks follow).**
+  * **K**: a `□` edge; the layer above gets the `□`-bodies (§1.2).
+  * **T**: the identity edge.  Cross-level rule: `□φ` at `j` gives `φ` at `j` with `u.box` read as
+    `u` along the reflexive arrow (v12m's collapse), as one relocation.
+  * **4**: the layer above also gets the `□`-hypotheses themselves (K4's `Γ^□ ∪ □Γ^□`), and
+    `u : □A` gives `u.keep : □A` up there.  Strong 4's lifts are cross-level rules (D3).
+  * **B**: the back-view edge.  Layer `j+2` may be **identified** with layer `j`: same world, same
+    names, arrow pair reversed, its home layer `j+1`.  Converse `□`-elimination is `□φ` at `j+1`
+    giving `φ` at that identified layer.  It cannot be relocated down to `j`, because `φ`'s `⇑`
+    must return to `j+1` (§12.106 1).  The stack stays a list with one back-pointer.
+  * **5**: side deposits (values carried to a sibling), with the K5/KD5 gap still undesigned
+    (§12.64; memory `project_qml_possible_gaps`).
 
 ---
 
