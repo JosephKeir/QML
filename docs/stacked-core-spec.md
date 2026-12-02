@@ -1168,6 +1168,109 @@ and focus.
 * *Expected next*: T and 4 need arrows beyond parent to child (4.3), so their layers must be read
   along a loop or a composite.
 
+**5.13 One modal step and layer maps, for the whole cube (2026-12-02; D16, adopted by the user after the
+check of B in 5.14).**  Planned so that T, 4 and D share every construction, and B and 5 reuse them.
+
+* *The idea.*  An axiom adds arrows between worlds of the path, and nothing else.  So the only
+  question an object can be asked is "what are you at that layer?", when there is an arrow there.
+* ⭐*One step for necessary objects, one for possible ones.*  `box` and `dia` carry how many layers up
+  they read: `x.box d : A` for `x : □A` at layer `i`, living at layer `i + d`, and `x.dia d` likewise.
+  They are typed when the stack has an arrow from layer `i` to layer `i + d`:
+
+  | `d` | arrow | replaces |
+  |---|---|---|
+  | 1 | always | `box`, `dia` |
+  | 0 | T | `here`, `at` |
+  | ≥ 2 | 4 | `keep` (below) |
+
+  * `keep` is then not a step.  `x.keep` at the next layer is `boxtm (x.box 2)`.  For possible objects,
+    `diatm x t` may be built on an `x` of any layer with an arrow to the new one.
+  * *The semantics is already this.*  `Model.stepObj` reads an object at the world of the target
+    layer, if that world is accessible; it never looks at which step was used.
+* ⭐*Layer maps.*  Moving a formula or term along an arrow reads `□`'s fresh layer `i+1` as layer
+  `i+d`, with the layers above it moved along: `ρ(l) = l` for `l ≤ i`, and `l - 1 + d` above.
+  * A step from layer `a` to layer `b` becomes one from `ρ a` to `ρ b`.
+  * `⇑` at layer `l` becomes `⇑ⁿ` with `n = ρ(l) - ρ(l-1)`.  So an escaping `⇑ψ` becomes `ψ` under T
+    and `⇑ⁿψ` under 4: both are the same rule.
+  * Roots keep their names, and merged layers cannot clash: slots are numbered by binder depth.
+  * *Checked in Lean (scratch)*, for every combination of T and 4: `ρ` is monotone, sends arrows to
+    arrows, and passes under `□` unchanged.
+* *What each axiom then is*: the set of allowed `d`.  `□`-elimination is one rule: from `□φ` at layer
+  `i`, `φ` read at any open layer `i + d` with an arrow.  `□`-introduction is unchanged.
+* *Substitution*: the step `box d` into `boxtm t` is `t` moved by `ρ`.  Moving is a renaming, defined
+  before substitution, so there is no circularity.  This is v12m's collapse (T) and `keepE` (4) as one
+  operation.
+* *Completeness*: worlds, the Henkin construction and children stay as they are (§5.12).  Accessibility
+  is the tree order the axioms ask for: children, with T also the world itself, with 4 also all
+  descendants.  A descendant's stack contains its ancestor's, so it names the ancestor's objects by
+  `x.box d`: still nothing to choose.  `□φ` at `w` gives `φ` read at each such world by the one
+  elimination rule; the converse needs only children.
+  * The truth lemma's measure must count `⇑` second (moving may add `⇑`s, but no other former).
+  * So one proof should give K, D, T, K4, KD4 and S4.
+* *The models' closure conditions* (D15) gain two generators: reading a necessary object here (T), and
+  a necessary (or possible) object as a necessary one of kept objects (4).
+* ⚠ *B and 5.*  §5.11's naming problem has a cause: deposits live on layers that `□` drops.  The same
+  idea removes deposits.
+  * The way back opens a layer **on top**, marked as the same world as layer `k` (3.8's identified
+    layer).  Nothing it reads is ever dropped, and `n.box 1` there is the old `n.back`.
+  * A name of layer `k` is read there by a step that changes only the layer.  That move is a monotone
+    layer map too (checked).
+  * The arrows of a stack are then computed from its marks.  For 5 the marked layer is a sibling.
+  * ⇑'s body would live on that marked layer under B, so that a formula can mention the successor's
+    objects back home.  *Not checked beyond this sketch*: the rules for closing and merging the marked
+    layer, and strong B.
+* *Cost*: the change touches the files that mention `box`/`dia` steps, mostly substitution, its
+  composition laws, the semantics of substitution, Leibniz's address facts and the canonical objects.
+  New: layer maps and their laws.  Estimate 1.5k–3k lines changed or added.  `KEdges` splits: the
+  lemmas that only need "steps never go down" keep working for T and 4.
+
+**5.14 The check of B and 5 against 5.13 (2026-12-02, paper).**  Question: do numbered steps survive, or
+would B force them to be undone?  *They survive.*  B and 5 add marks to layers, and change `⇑`'s body.
+
+* *Marked layers.*  A layer `ℓ` on top may be marked `≡ j`: the same world as the earlier layer `j`.
+  `⇑`'s way back from `k+1` is a layer `ℓ ≡ k` on top of `k+1`.  Nothing is ever read from a layer that
+  `□` drops, so no deposits, and 1.4's and 3.8's `back` steps go.
+* *Arrows are computed from the stack*: the neighbours `m-1 → m`, read between worlds (layers up to
+  marks), closed under the system's axioms.  For unmarked stacks this is 5.13's table.
+* ⚠ *Two names for one object, and the cure.*  With `ℓ ≡ k` and `x : □Var` at `k-1`, both `x.box 1` at
+  `k` and `x.box 3` at `ℓ` would name `x`'s value at that world.  Two conventions leave one name each:
+  1. *`box d` goes to the lowest layer of its world at or above `x`'s own layer.*  So `x.box 3` is not
+     typed here, but `n.box 1` is, for `n` at `k+1`: the old `n.back`.
+  2. *A step `same`, at `Var` only*, reads an object of `k` at `ℓ`.  At other types nothing is needed:
+     `x : □A` of layer `k` is `boxtm (x.box …)` at `ℓ`, as with `keep`.
+
+  Without marks every world has one layer, and both conventions are empty.  So T and 4 are unaffected.
+* *The naming problem is solved* (5.11's ⚠).  `n.box 1 : □B` at `ℓ` is a term of `ℓ`, and `z : □B` of layer
+  `k` is one there too.  `z ≡ n.box 1` is a formula of `ℓ` at every type, and `□` inside it keeps every
+  layer it needs.
+* *Rules* (each sound by one fact: moving along a layer map keeps truth):
+  * **open/close**: above the top `h`, a layer `ℓ ≡ j` may be opened and closed again when there is an
+    arrow from `h` to `j` (B), as D opens a new one;
+  * **transport**: `ψ` at `j` and `ψ` moved to `ℓ` are interchangeable;
+  * **`□`-elimination** is 5.13's one rule, into any open layer with an arrow;
+  * **naming**: for a term `t` at `ℓ ≡ k`, a fresh root `z` at layer `k` with `z ≡ t` at `ℓ`.  This replaces
+    B-merge (3.8) and v12m's (N), (N◇) and (N_b).  It is primitive: `∃`-introduction gives a name at
+    `ℓ`, not at `k`.
+* *`φ ⊢ □◇φ`* (`φ` without names of its layer): at `k+1` assume `□¬φ`; open `ℓ ≡ k`; `□`-elimination gives
+  `¬φ` at `ℓ`, transport gives `φ` there; `⊥`, close.  ✓
+* *Strong B* (Q6's per-arrow law): for `t : A` at `ℓ ≡ k`, a fresh `m : □A` at `k+1` with `m.box 1 ≡ t` at `ℓ`.
+  It is the common shape of every strong law, with a formula of `ℓ` as its hypothesis.  ✓
+* *5*: a side layer `ℓ` on top of `h`, unmarked, with arrows from `h` and from `h-1`.  Then `side` is
+  `box 2` from `h-1`.  5-`□`-introduction closes `ℓ` with the conclusion at `h-1`, by a layer map
+  (`h ↦ ℓ`).  ✓
+* *`⇑`'s body under B* is on the marked layer, so that a formula can mention the successor's objects back
+  home.  Without B it stays at the layer below, as now: the two agree there by transport.  So the code
+  should reach `⇑`'s body through one function of the context, to be changed in one place.
+* *Substitution*: `boxtm t` for `n` at `k+1`, read at `ℓ`: `t` already lives on `[…, k+1, fresh]`, and `ℓ` is
+  that fresh layer.  B needs no new collapse.  Moving an address must re-find the lowest layer of each
+  world it passes (convention 1): a function on addresses.
+* *Not covered*: completeness for B (arrow theories, 4.4) and for 5 without 4 (4.7).
+
+**D17 (2026-12-02): a possible object is built on a witness.**  `diatm y t`, with `y` a witness of the next layer
+and `t` a term there with `y` opened, instead of `diatm x t` with `y = x.dia`.  Under 4 the possible object
+may be of any lower layer, and only its witness at the next layer matters.  Substitution then treats
+`diatm` exactly as `◇⁰`: both follow the witness's image.
+
 ## 6. Order of work (§12.71 8, revised)
 
 1. **This specification**, through §1.3, §3's table, the edge kinds for T, D, 4, B, 5 (with the
