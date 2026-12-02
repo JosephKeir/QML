@@ -1,11 +1,13 @@
 import QML.QML_v13_EqH
-import QML.QML_v13_Restrict
+import QML.QML_v13_SubstComp
 
 /-!
 # QML v13 — derived rules used by Leibniz
 
 * `Proof.addHyps`: more hypotheses (admissible: membership is all a proof uses);
 * `Proof.box_elim_top`: `□`-elimination into `□`'s own body, at a context whose focus is its top;
+* ⭐`Proof.localise`: facts at any layers up to the focus, used on a smaller stack.  Each is carried
+  to the focus there as `⇑ⁿφ` (`WFF.raise`), discharged as an implication, weakened and applied;
 * instantiation of the newest slot at simple formulas (`Term.subst_inst_mono`,
   `Term.subst_inst_slot`), and with them `Proof.eq_symm` and `Proof.eq_trans` at base type.
 -/
@@ -84,6 +86,143 @@ def box_elim_top [ModalSys.KEdges] {Γ : Ctx} {H : List (Hyp σ)}
   cast (by simp only [WFF.mono_mono, WFF.mono_self]) q
 
 end Proof
+
+theorem Ctx.leAt {L L' : Stack} {j k : ℕ} (hj : j < L.length) (hk : k < L'.length) (e : j = k)
+    (hL : L.Le L') : Ctx.Le ⟨L, j, hj⟩ ⟨L', k, hk⟩ := ⟨e, hL⟩
+
+namespace Proof
+
+/-- A context's focus, rewritten by an equation. -/
+def refocus [ModalSys.KEdges] {L : Stack} {j k : ℕ} {hj : j < L.length} {hk : k < L.length}
+    (e : j = k) {H : List (Hyp σ)} {φ : WFF σ ⟨L, j, hj⟩ 0} (p : Proof σ ⟨L, j, hj⟩ H φ) :
+    Proof σ ⟨L, k, hk⟩ H (φ.mono (Ctx.leAt hj hk e (Stack.Le.refl _))) := by
+  subst e
+  exact cast (WFF.mono_self _ _).symm p
+
+end Proof
+
+/-! ## A formula of a lower layer, at the focus -/
+
+/-- ⭐**`⇑ⁿφ`**: a formula of layer `j`, as one of layer `k = j + n`. -/
+def WFF.raise : (n : ℕ) → {L : Stack} → {j k : ℕ} → (hj : j < L.length) → (hk : k < L.length) →
+    j + n = k → WFF σ ⟨L, j, hj⟩ 0 → WFF σ ⟨L, k, hk⟩ 0
+  | 0, _, _, _, hj, hk, e, φ => φ.mono (Ctx.leAt hj hk e (Stack.Le.refl _))
+  | n + 1, _, _, k, hj, hk, e, φ =>
+      .up (by change 0 < k; omega) (WFF.raise n hj (Nat.lt_of_le_of_lt (Nat.sub_le _ 1) hk)
+        (by omega) φ)
+
+theorem WFF.raise_mono : ∀ (n : ℕ) {L L' : Stack} {j k : ℕ} (hj : j < L.length)
+    (hk : k < L.length) (hj' : j < L'.length) (hk' : k < L'.length) (e : j + n = k)
+    (hle : L.Le L') (φ : WFF σ ⟨L, j, hj⟩ 0),
+    WFF.mono (Ctx.leAt hk hk' rfl hle) (WFF.raise n hj hk e φ) =
+      WFF.raise n hj' hk' e (WFF.mono (Ctx.leAt hj hj' rfl hle) φ)
+  | 0, _, _, _, _, _, _, _, _, _, _, _ => by
+      simp only [WFF.raise, WFF.mono_mono]
+  | n + 1, _, _, _, _, hj, _, hj', _, _, hle, φ => by
+      simp only [WFF.raise, WFF.mono]
+      exact congrArg _ (WFF.raise_mono n hj _ hj' _ _ hle φ)
+
+namespace Proof
+
+/-- `⇑`-introduction, `n` times. -/
+def raise_intro [ModalSys.KEdges] : (n : ℕ) → {L : Stack} → {j k : ℕ} → {hj : j < L.length} →
+    {hk : k < L.length} → (e : j + n = k) → {H : List (Hyp σ)} → {φ : WFF σ ⟨L, j, hj⟩ 0} →
+    Proof σ ⟨L, j, hj⟩ H φ → Proof σ ⟨L, k, hk⟩ H (WFF.raise n hj hk e φ)
+  | 0, _, _, _, _, _, e, _, _, p => refocus e p
+  | n + 1, _, _, _, _, _, _, _, _, p => .up_intro _ (raise_intro n _ p)
+
+/-- `⇑`-elimination, `n` times. -/
+def raise_elim [ModalSys.KEdges] : (n : ℕ) → {L : Stack} → {j k : ℕ} → {hj : j < L.length} →
+    {hk : k < L.length} → (e : j + n = k) → {H : List (Hyp σ)} → {φ : WFF σ ⟨L, j, hj⟩ 0} →
+    Proof σ ⟨L, k, hk⟩ H (WFF.raise n hj hk e φ) → Proof σ ⟨L, j, hj⟩ H φ
+  | 0, _, _, _, _, _, e, _, _, p =>
+      cast (by rw [WFF.raise, WFF.mono_mono, WFF.mono_self]) (refocus e.symm p)
+  | n + 1, _, _, _, _, _, _, _, _, p => raise_elim n _ (.up_elim _ p)
+
+end Proof
+
+/-! ## Facts carried to a smaller stack -/
+
+theorem Hyp.le_grow (x : Hyp σ) {L : Stack} (hx : x.1.layers.Le L) :
+    x.1.Le ⟨L, x.1.focus, Nat.lt_of_lt_of_le x.1.wf hx.length⟩ := ⟨rfl, hx⟩
+
+/-- A hypothesis weakened to a larger stack, its layer kept. -/
+def Hyp.grow (x : Hyp σ) {L : Stack} (hx : x.1.layers.Le L) :
+    WFF σ ⟨L, x.1.focus, Nat.lt_of_lt_of_le x.1.wf hx.length⟩ 0 :=
+  x.2.mono (x.le_grow hx)
+
+/-- A proof of every member of `E`, at its own layer of the stack `L`. -/
+def Supply [ModalSys.KEdges] (E : List (Hyp σ)) (L : Stack) (H : List (Hyp σ)) : Type :=
+  ∀ (i : ℕ) (x : Hyp σ), E[i]? = some x → (hx : x.1.layers.Le L) →
+    Proof σ ⟨L, x.1.focus, Nat.lt_of_lt_of_le x.1.wf hx.length⟩ H (x.grow hx)
+
+/-- The members of `E` lie at the layers of `Γ` up to its focus. -/
+def HypsBelow (E : List (Hyp σ)) (Γ : Ctx) : Prop :=
+  ∀ x ∈ E, x.1.layers.Le Γ.layers ∧ x.1.focus ≤ Γ.focus
+
+/-- A formula of a layer up to the focus, carried to the focus. -/
+def Hyp.carry (Γ : Ctx) (x : Hyp σ) (hx : x.1.layers.Le Γ.layers ∧ x.1.focus ≤ Γ.focus) :
+    WFF σ Γ 0 :=
+  WFF.raise (Γ.focus - x.1.focus) (Nat.lt_of_lt_of_le x.1.wf hx.1.length) Γ.wf (by omega)
+    (x.grow hx.1)
+
+theorem Hyp.carry_mono {Γ₀ Γ : Ctx} (hle : Γ₀.Le Γ) (x : Hyp σ)
+    (hx : x.1.layers.Le Γ₀.layers ∧ x.1.focus ≤ Γ₀.focus)
+    (hx' : x.1.layers.Le Γ.layers ∧ x.1.focus ≤ Γ.focus) :
+    WFF.mono hle (Hyp.carry Γ₀ x hx) = Hyp.carry Γ x hx' := by
+  obtain ⟨L₀, k, hk⟩ := Γ₀
+  obtain ⟨L, k', hk'⟩ := Γ
+  obtain ⟨e, hL⟩ := hle
+  dsimp only at e hL
+  subst e
+  refine (WFF.raise_mono _ _ _ (Nat.lt_of_lt_of_le x.1.wf hx'.1.length) _ _ hL _).trans ?_
+  unfold Hyp.carry Hyp.grow
+  rw [WFF.mono_mono]
+
+/-- `E`, every member carried to the focus. -/
+def Hyp.carryAll (Γ : Ctx) : (E : List (Hyp σ)) → HypsBelow E Γ → List (Hyp σ)
+  | [], _ => []
+  | x :: E, h => ⟨Γ, Hyp.carry Γ x (h x List.mem_cons_self)⟩ ::
+      Hyp.carryAll Γ E fun y hy => h y (List.mem_cons_of_mem _ hy)
+
+theorem Hyp.mem_carryAll {Γ : Ctx} : ∀ {E : List (Hyp σ)} (h : HypsBelow E Γ) {i : ℕ} {x : Hyp σ}
+    (_ : E[i]? = some x) (hx : x.1.layers.Le Γ.layers ∧ x.1.focus ≤ Γ.focus),
+    ⟨Γ, Hyp.carry Γ x hx⟩ ∈ Hyp.carryAll Γ E h
+  | [], _, _, _, hi, _ => by cases hi
+  | _ :: _, _, 0, _, hi, _ => by
+      cases hi
+      exact List.mem_cons_self
+  | _ :: _, h, _ + 1, _, hi, hx => List.mem_cons_of_mem _
+      (Hyp.mem_carryAll (fun y hy => h y (List.mem_cons_of_mem _ hy)) hi hx)
+
+theorem Hyp.carryAll_in {Γ : Ctx} : ∀ {E : List (Hyp σ)} (h : HypsBelow E Γ),
+    HypsIn (Hyp.carryAll Γ E h) Γ.layers
+  | [], _ => fun _ hx => by cases hx
+  | _ :: _, _ => fun y hy => by
+      rcases List.mem_cons.mp hy with rfl | hy
+      · exact Stack.Le.refl _
+      · exact Hyp.carryAll_in _ y hy
+
+/-- ⭐**Facts carried to a smaller stack**: what follows there from the facts of `E`, each carried
+    to the focus, holds here, where every fact has a proof.  Each is discharged there as an
+    implication, weakened and applied, so no hypothesis of this context is used there. -/
+def Proof.localise [ModalSys.KEdges] {Γ₀ Γ : Ctx} (hle : Γ₀.Le Γ) {H : List (Hyp σ)} :
+    (E : List (Hyp σ)) → (h : HypsBelow E Γ₀) → Supply E Γ.layers H → {θ : WFF σ Γ₀ 0} →
+    Proof σ Γ₀ (Hyp.carryAll Γ₀ E h) θ → Proof σ Γ H (θ.mono hle)
+  | [], _, _, _, p => .weak hle (fun _ h => by cases h) (fun _ h => by cases h) p
+  | x :: E, h, S, _, p =>
+      have hx := h x List.mem_cons_self
+      have s := S 0 x rfl (hx.1.trans hle.layers)
+      .imp_elim (Proof.localise hle E _ (fun i y hi => S (i + 1) y hi) (.imp_intro p))
+        (Proof.cast (Hyp.carry_mono hle x hx ⟨hx.1.trans hle.layers, hle.focus ▸ hx.2⟩).symm
+          (Proof.raise_intro _ _ s))
+
+/-- The proof of a carried fact, from its carried form. -/
+def Proof.uncarry [ModalSys.KEdges] {Γ : Ctx} {H : List (Hyp σ)} {x : Hyp σ}
+    (hx : x.1.layers.Le Γ.layers ∧ x.1.focus ≤ Γ.focus) (p : Proof σ Γ H (Hyp.carry Γ x hx)) :
+    Proof σ ⟨Γ.layers, x.1.focus, Nat.lt_of_lt_of_le x.1.wf hx.1.length⟩ H
+      (x.grow hx.1) :=
+  Proof.raise_elim _ _ p
 
 /-! ## Instantiating the newest slot -/
 

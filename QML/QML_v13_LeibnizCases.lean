@@ -4,14 +4,13 @@ import QML.QML_v13_LeibnizCong
 # QML v13 — Leibniz: the induction's statement and its plain cases
 
 Spec §5.11.  `LeibAt`: two related substitutions (`SubstRel`) send a formula to formulas that imply
-each other, both ways, at every **top-focused** target (the focus is the stack's top layer, so
-every hypothesis lies within the layers up to the focus, as `□`-introduction needs).  Here:
-* top-focused contexts, and related substitutions under each former (`SubstRel.push`, `extend`,
-  `openAt`, `take`);
+each other, both ways, at every target, given a proof of each fact they rest on (`Supply`).  Here:
+* related substitutions under each former (`SubstRel.push`, `extend`, `openAt`);
 * `diaFact`: a possible object's `≡`, read one layer up;
-* the cases of atoms and `=` (congruence), the connectives, `□` (`□`-elimination into its body,
-  then `□`-introduction), and `∀`, `∃` (the binder equation, the slot sent to the fresh root on
-  both sides).
+* the cases of atoms and `=` (congruence), the connectives, and `∀`, `∃` (the binder equation, the
+  slot sent to the fresh root on both sides);
+* ⭐`□`: its body lives on the layers up to the focus, whatever the system, so the implication is
+  proved there, from the facts recorded on those layers, and brought back (`Proof.localise`).
 
 The cases `◇⁰` and `⇑`, the recursion and Leibniz itself are in `QML_v13_Leibniz`.
 -/
@@ -22,7 +21,7 @@ set_option linter.unusedSectionVars false
 
 variable [ModalSys] {σ : Signature}
 
-/-! ## Contexts whose focus is the top -/
+/-! ## Contexts and hypotheses -/
 
 theorem Ctx.Wf.push [ModalSys.KEdges] {Δ : Ctx} (hw : Δ.Wf) : Δ.push.Wf :=
   ⟨hw.1.push _, hw.2.push Δ.wf⟩
@@ -31,50 +30,15 @@ theorem Ctx.Wf.openW {Δ : Ctx} (hw : Δ.Wf) {z : VarSymb} (hz : ∃ X, Δ.wit z
     (Δ.openW z).Wf :=
   ⟨hw.1.openAt _ _, hz.elim fun _ h => hw.2.openAt (Ctx.wit_iff.mp h).2⟩
 
-theorem Stack.BndBelow.take {L : Stack} {d : ℕ} (h : L.BndBelow d) (k : ℕ) :
-    Stack.BndBelow (L.take k) d :=
-  fun ℓ hℓ p hp => h ℓ (List.mem_of_mem_take hℓ) p hp
-
-theorem Stack.OpenOk.take [ModalSys.KEdges] {L : Stack} (h : L.OpenOk) (k : ℕ) :
-    Stack.OpenOk (L.take k) := by
-  intro y hy
-  unfold Stack.isOpened at hy
-  have hs : (Stack.layerAt (L.take k) y.layer).isSome := by
-    cases hl : Stack.layerAt (L.take k) y.layer with
-    | none => rw [hl] at hy; cases hy
-    | some _ => rfl
-  obtain ⟨h0, hk⟩ := Stack.lt_of_layerAt_take hs
-  rw [Stack.layerAt_take' h0 hk] at hy
-  obtain ⟨X, hX⟩ := h y hy
-  refine ⟨X, ?_⟩
-  have e : k = (k - 1) + 1 := by omega
-  rw [e]
-  exact Stack.wit_take hX (by omega)
-
-theorem Ctx.Wf.trunc [ModalSys.KEdges] {Δ : Ctx} (hw : Δ.Wf) : Δ.trunc.Wf :=
-  ⟨hw.1.take _, hw.2.take _⟩
-
-/-- The focus is the stack's top layer. -/
-abbrev Ctx.Top (Δ : Ctx) : Prop := Δ.focus + 1 = Δ.layers.length
-
-theorem Ctx.top_push (Δ : Ctx) : Δ.push.Top := by
-  change Δ.focus + 1 + 1 = _
-  rw [Ctx.push_layers, Ctx.length_push_aux]
-
-theorem Ctx.top_trunc (Δ : Ctx) : Δ.trunc.Top := by
+theorem Ctx.top_trunc (Δ : Ctx) : Δ.trunc.focus + 1 = Δ.trunc.layers.length := by
   have := Δ.wf
   change Δ.focus + 1 = (Δ.layers.take (Δ.focus + 1)).length
   rw [List.length_take]; omega
 
-theorem Ctx.Top.modifyFocus {Δ : Ctx} (h : Δ.Top) (g : Layer → Layer) : (Δ.modifyFocus g).Top := by
-  change Δ.focus + 1 = (Stack.modifyAt g Δ.layers Δ.focus).length
-  rw [Stack.length_modifyAt]; exact h
-
-theorem Ctx.Top.le_push {Δ : Ctx} (h : Δ.Top) : Δ.layers.Le Δ.push.layers := by
-  have hl : Δ.layers = Δ.layers.take (Δ.focus + 1) := by rw [h, List.take_length]
-  rw [Ctx.push_layers]
-  conv => lhs; rw [hl]
-  exact Stack.Le.of_prefix (List.prefix_append _ _)
+theorem Stack.leTo_take {L : Stack} {j k : ℕ} (h : j < k) : Stack.LeTo L (L.take k) j := by
+  unfold Stack.LeTo
+  rw [List.take_take, Nat.min_eq_left (by omega)]
+  exact Stack.Le.refl _
 
 theorem HypsIn.mono {E : List (Hyp σ)} {L L' : Stack} (h : HypsIn E L) (hle : L.Le L') :
     HypsIn E L' :=
@@ -86,6 +50,79 @@ theorem HypsIn.cons {E : List (Hyp σ)} {L : Stack} (h : HypsIn E L) {x : Hyp σ
   rcases List.mem_cons.mp hy with rfl | hy
   · exact hx
   · exact h y hy
+
+/-! ## Supplies -/
+
+namespace Supply
+
+variable [ModalSys.KEdges] {E H : List (Hyp σ)} {L : Stack}
+
+/-- The proofs, in a larger stack. -/
+def mono (S : Supply E L H) {L' : Stack} (hle : L.Le L') (hE : HypsIn E L) (hin : HypsIn H L) :
+    Supply E L' H := fun i x hi hx' =>
+  have hx := hE x (List.mem_of_getElem? hi)
+  Proof.cast (WFF.mono_mono x.2 (x.le_grow hx)
+      (Ctx.leAt (Nat.lt_of_lt_of_le x.1.wf hx.length) (Nat.lt_of_lt_of_le x.1.wf hx'.length) rfl
+        hle))
+    (Proof.weakTo _ hin (S i x hi hx))
+
+/-- The proofs, under more hypotheses. -/
+def sub (S : Supply E L H) {H' : List (Hyp σ)} (hs : ∀ x ∈ H, x ∈ H') : Supply E L H' :=
+  fun i x hi hx => Proof.addHyps (S i x hi hx) hs
+
+/-- One more fact, with its proof. -/
+def cons (S : Supply E L H) (x : Hyp σ)
+    (p : (hx : x.1.layers.Le L) →
+      Proof σ ⟨L, x.1.focus, Nat.lt_of_lt_of_le x.1.wf hx.length⟩ H (x.grow hx)) :
+    Supply (x :: E) L H
+  | 0, _, hi, hx => by
+      cases hi
+      exact p hx
+  | i + 1, y, hi, hx => S i y hi hx
+
+end Supply
+
+/-- A fact as it is under `□`: kept if it lives on the layers up to the focus, else forgotten. -/
+def Hyp.keep (Δ : Ctx) (x : Hyp σ) : Hyp σ :=
+  if x.1.layers.length ≤ Δ.focus + 1 then x else ⟨Δ.trunc, .top⟩
+
+theorem HypsIn.keep {E : List (Hyp σ)} {Δ : Ctx} (h : HypsIn E Δ.layers) :
+    HypsBelow (E.map (Hyp.keep Δ)) Δ.trunc := by
+  intro x hx
+  obtain ⟨y, hy, rfl⟩ := List.mem_map.mp hx
+  unfold Hyp.keep
+  split
+  · rename_i hl
+    refine ⟨?_, Nat.le_of_lt_succ (Nat.lt_of_lt_of_le y.1.wf hl)⟩
+    have := (h y hy).take (Δ.focus + 1)
+    rwa [List.take_of_length_le hl] at this
+  · exact ⟨Stack.Le.refl _, Nat.le_refl _⟩
+
+theorem Hyp.keep_get {E : List (Hyp σ)} {Δ : Ctx} {i : ℕ} {x : Hyp σ} (hi : E[i]? = some x)
+    (hl : x.1.layers.length ≤ Δ.focus + 1) : (E.map (Hyp.keep Δ))[i]? = some x := by
+  rw [List.getElem?_map, hi]
+  exact congrArg some (if_pos hl)
+
+/-- The kept facts' proofs. -/
+def Supply.keep [ModalSys.KEdges] {E H : List (Hyp σ)} {L : Stack} (S : Supply E L H) (Δ : Ctx) :
+    Supply (E.map (Hyp.keep Δ)) L H := fun i x hi hx => by
+  cases hy : E[i]? with
+  | none =>
+      rw [List.getElem?_map, hy] at hi
+      exact False.elim (by cases hi)
+  | some y =>
+      rw [List.getElem?_map, hy] at hi
+      have e : Hyp.keep Δ y = x := Option.some.inj hi
+      exact if hl : y.1.layers.length ≤ Δ.focus + 1 then by
+        have e' : Hyp.keep Δ y = y := if_pos hl
+        rw [e'] at e
+        subst e
+        exact S i y hy hx
+      else by
+        have e' : Hyp.keep Δ y = ⟨Δ.trunc, .top⟩ := if_neg hl
+        rw [e'] at e
+        subst e
+        exact .top_intro
 
 /-! ## Related substitutions under the formers -/
 
@@ -102,10 +139,14 @@ variable [ModalSys.KEdges] {E : List (Hyp σ)} {L' : Stack} {θ₁ θ₂ : Subst
 
 /-- Into `□`: both stacks truncated at the focus, a fresh layer on top. -/
 def push (R : SubstRel E L' θ₁ θ₂ L) (hθ₁ : θ₁.Ok L L') {f : ℕ} (hf : f < L.length)
-    (hf' : f < L'.length) :
-    SubstRel E (L'.take (f + 1) ++ [Layer.empty]) θ₁ θ₂ (L.take (f + 1) ++ [Layer.empty]) where
+    (hf' : f < L'.length) {E₂ : List (Hyp σ)}
+    (hE : ∀ (i : ℕ) (x : Hyp σ), E[i]? = some x → x.1.layers.length ≤ f + 1 →
+      E₂[i]? = some x) :
+    SubstRel E₂ (L'.take (f + 1) ++ [Layer.empty]) θ₁ θ₂ (L.take (f + 1) ++ [Layer.empty]) where
   decl r U hd :=
-    (R.decl r U (Stack.decl_push hf hd).2).target (Stack.leTo_push (Stack.decl_push hf hd).1 hf')
+    have hl := (Stack.decl_push hf hd).1
+    (R.decl r U (Stack.decl_push hf hd).2).move (Stack.leTo_push hl hf') id
+      fun i x hi hx => hE i x hi (by omega)
   wroot r X hw := R.wroot r X (Stack.wit_root_push hf hw).2
   opened y X ho hw :=
     have h := Stack.isOpened_push hf ho
@@ -115,7 +156,8 @@ def push (R : SubstRel E L' θ₁ θ₂ L) (hθ₁ : θ₁.Ok L L') {f : ℕ} (h
         (Stack.wit_take hX' h.1)
       rw [hw] at h2
       cases h2
-      exact hX')).target (Stack.leTo_push (by omega) hf')
+      exact hX')).move (Stack.leTo_push (by omega) hf') id
+      fun i x hi hx => hE i x hi (by have := h.1; omega)
 
 /-- Under a binder at the focus, the slot sent to the same entry on both sides. -/
 def extend (R : SubstRel E L' θ₁ θ₂ L) (hθ₁ : θ₁.Ok L L') {d : ℕ} (hs : L.BndBelow d)
@@ -123,11 +165,11 @@ def extend (R : SubstRel E L' θ₁ θ₂ L) (hθ₁ : θ₁.Ok L L') {d : ℕ} 
     SubstRel E L'' (θ₁.extend f d e) (θ₂.extend f d e) (L.bindAt f d T) where
   decl r U hd :=
     if hr : r = ⟨f, .bnd d⟩ then
-      EqFact.refl (by simp only [Subst.extend, hr, if_true])
+      .refl (by simp only [Subst.extend, hr, if_true])
     else by
       rw [Stack.decl_bindAt_ne hr] at hd
       simp only [Subst.extend, if_neg hr]
-      exact (R.decl r U hd).target (hle.leTo _)
+      exact (R.decl r U hd).move (hle.leTo _) id fun _ _ h _ => h
   wroot r X hw := by
     rw [Stack.wit_root_bindAt] at hw
     have hr : r ≠ ⟨f, .bnd d⟩ := by rintro rfl; simp [Stack.wit] at hw
@@ -144,16 +186,16 @@ def extend (R : SubstRel E L' θ₁ θ₂ L) (hθ₁ : θ₁.Ok L L') {d : ℕ} 
     have e₂ : (θ₂.extend f d e).at y = θ₂.at y :=
       Subst.at_congr y (by simp only [Subst.extend, if_neg hrt])
     rw [e₁, e₂]
-    exact (R.opened y X ho hw').target (hle.leTo _)
+    exact (R.opened y X ho hw').move (hle.leTo _) id fun _ _ h _ => h
 
 /-- Into `◇⁰_y`: the source opens `y`, whose fact is given; the target and the hypotheses grow. -/
 def openAt (R : SubstRel E L' θ₁ θ₂ L) (hθ₁ : θ₁.Ok L L') {L'' : Stack} (hle : L'.Le L'')
-    {E₂ : List (Hyp σ)} (hE : ∀ h ∈ E, h ∈ E₂) {f : ℕ} {y : VarSymb} (hyl : y.layer = f)
-    {X : VarType} (hy : L.wit y = some X) (F : EqFact E₂ L'' f X (θ₁.at y) (θ₂.at y)) :
+    {E₂ : List (Hyp σ)} (g : ℕ → ℕ)
+    (hE : ∀ i x, E[i]? = some x → E₂[g i]? = some x) {f : ℕ} {y : VarSymb} (hyl : y.layer = f)
+    {X : VarType} (hy : L.wit y = some X) (F : EntRel E₂ L'' f X (θ₁.at y) (θ₂.at y)) :
     SubstRel E₂ L'' θ₁ θ₂ (L.openAt f y) where
   decl r U hd :=
-    ((R.decl r U (by rwa [Stack.decl_openAt] at hd)).target (hle.leTo _)).hyps
-      (HypsUpTo.of_sub hE _)
+    (R.decl r U (by rwa [Stack.decl_openAt] at hd)).move (hle.leTo _) g fun i x h _ => hE i x h
   wroot r X hw := R.wroot r X (by rwa [Stack.wit_root_openAt] at hw)
   opened y' X' ho hw :=
     if hyy : y' = y then by
@@ -175,27 +217,7 @@ def openAt (R : SubstRel E L' θ₁ θ₂ L) (hθ₁ : θ₁.Ok L L') {L'' : Sta
       have hw' : L.wit y' = some X' := by
         obtain ⟨X'', hX'', -⟩ := hθ₁.opened y' ho'
         exact Stack.wit_eq_of_le (Stack.le_openAt L f y) hX'' hw
-      exact ((R.opened y' X' ho' hw').target (hle.leTo _)).hyps (HypsUpTo.of_sub hE _)
-
-/-- Into the layers below `k`: the hypotheses of the layers left behind dropped. -/
-def take (R : SubstRel E L' θ₁ θ₂ L) (k : ℕ) {E₂ : List (Hyp σ)}
-    (hE : ∀ h ∈ E, h.1.layers.length ≤ k → h ∈ E₂) :
-    SubstRel E₂ (L'.take k) θ₁ θ₂ (L.take k) where
-  decl r U hd :=
-    have hk := Stack.decl_take_lt hd
-    ((R.decl r U (by rwa [Stack.decl_take hk] at hd)).target (Stack.leTo_take hk)).hyps
-      fun h hm hl => hE h hm (by omega)
-  wroot r X hw := R.wroot r X (Stack.wit_root_take_lt hw).2
-  opened y X ho hw :=
-    have hs : (Stack.layerAt (L.take k) y.layer).isSome := by
-      unfold Stack.isOpened at ho
-      cases hl : Stack.layerAt (L.take k) y.layer with
-      | none => rw [hl] at ho; cases ho
-      | some _ => rfl
-    have hk := Stack.lt_of_layerAt_take hs
-    ((R.opened y X (by unfold Stack.isOpened at ho ⊢; rwa [Stack.layerAt_take' hk.1 hk.2] at ho)
-      ((Stack.take_le L k).wit y hw)).target (Stack.leTo_take hk.2)).hyps
-      fun h hm hl => hE h hm (by omega)
+      exact (R.opened y' X' ho' hw').move (hle.leTo _) g fun i x h _ => hE i x h
 
 end SubstRel
 
@@ -293,10 +315,9 @@ theorem Ctx.le_open₂' (Δ : Ctx) (z₁ z₂ : VarSymb) : (Δ.openW z₂).Le (�
   (Δ.le_openW z₁).openW z₂
 
 /-- ⭐**`◇`'s fact, read one layer up**: if either content is present, both are, and `≡`. -/
-def diaFact [ModalSys.KEdges] {E : List (Hyp σ)} {L' : Stack} {j : ℕ} {A : VarType}
-    {e₁ e₂ : SubE σ} (F : EqFact E L' j (.VTypeDia A) e₁ e₂)
-    (hf₁ : e₁.Fits L' j (.VTypeDia A)) (hf₂ : e₂.Fits L' j (.VTypeDia A)) (Δ : Ctx)
-    (hj : Δ.focus = j + 1) (hin : HypsIn E Δ.layers) (hR : Stack.LeTo L' Δ.layers j)
+def diaFact [ModalSys.KEdges] {H : List (Hyp σ)} {Δ : Ctx} {j : ℕ} {A : VarType} {e₁ e₂ : SubE σ}
+    (F : EqFact H Δ.layers j (.VTypeDia A) e₁ e₂) (m₁ : e₁.Fits Δ.layers j (.VTypeDia A))
+    (m₂ : e₂.Fits Δ.layers j (.VTypeDia A)) (hj : Δ.focus = j + 1)
     (hz₁ : ∃ Z, Δ.wit (.step e₁.dIdx .dia) = some Z)
     (hz₂ : ∃ Z, Δ.wit (.step e₂.dIdx .dia) = some Z)
     (hz₂' : ∃ Z, (Δ.openW (.step e₁.dIdx .dia)).wit (.step e₂.dIdx .dia) = some Z)
@@ -304,14 +325,12 @@ def diaFact [ModalSys.KEdges] {E : List (Hyp σ)} {L' : Stack} {j : ℕ} {A : Va
       Δ.focus A)
     (k₂ : (e₂.proj .dia).Fits (Δ.open₂ (.step e₁.dIdx .dia) (.step e₂.dIdx .dia)).layers
       Δ.focus A) :
-    Proof σ Δ E (.imp (.or (.optx _ hz₁ .top) (.optx _ hz₂ .top))
+    Proof σ Δ H (.imp (.or (.optx _ hz₁ .top) (.optx _ hz₂ .top))
       (.optx _ hz₁ (.optx _ hz₂' (WFF.eqH A
         ((e₁.proj .dia).toTerm (Δ.open₂ (.step e₁.dIdx .dia) (.step e₂.dIdx .dia)) A k₁)
         ((e₂.proj .dia).toTerm (Δ.open₂ (.step e₁.dIdx .dia) (.step e₂.dIdx .dia)) A k₂))))) :=
   have hjl : j + 1 < Δ.layers.length := hj ▸ Δ.wf
   have hj' : j < Δ.layers.length := by omega
-  have m₁ := hf₁.mono hR
-  have m₂ := hf₂.mono hR
   have hp : j + 1 < (Ctx.push ⟨Δ.layers, j, hj'⟩).layers.length := by
     simp only [Ctx.push, List.length_append, List.length_take, List.length_singleton]; omega
   have hx₁ : ∃ X, (⟨Δ.layers, j, hj'⟩ : Ctx).ty e₁.dIdx = some (.VTypeDia X) := by
@@ -320,39 +339,36 @@ def diaFact [ModalSys.KEdges] {E : List (Hyp σ)} {L' : Stack} {j : ℕ} {A : Va
   have hx₂ : ∃ X, (⟨Δ.layers, j, hj'⟩ : Ctx).ty e₂.dIdx = some (.VTypeDia X) := by
     obtain ⟨X, hl, hr⟩ := m₂.dIdx
     exact ⟨X, Ctx.ty_iff.mpr ⟨hl, (Stack.take_le _ _).ref _ hr⟩⟩
-  have q₁ := (m₁.mono (Stack.leTo_push le_rfl hj')).proj_dia hp
-  have q₂ := (m₂.mono (Stack.leTo_push le_rfl hj')).proj_dia hp
-  have w₁ := (m₁.mono (Stack.leTo_push le_rfl hj')).wIdx_dia
-  have w₂ := (m₂.mono (Stack.leTo_push le_rfl hj')).wIdx_dia
+  have n₁ := m₁.mono (Stack.leTo_push le_rfl hj')
+  have n₂ := m₂.mono (Stack.leTo_push le_rfl hj')
   have r₁ : (e₁.proj .dia).Fits (Ctx.push ⟨Δ.layers, j, hj'⟩ |>.openW (.step e₁.dIdx .dia)).layers
       (j + 1) A := by
-    have := q₁.fits_openAt w₁.2 hp
-    rwa [w₁.1] at this
+    have := (n₁.proj_dia hp).fits_openAt n₁.wIdx_dia.2 hp
+    rwa [n₁.wIdx_dia.1] at this
   have r₂ : (e₂.proj .dia).Fits (Ctx.push ⟨Δ.layers, j, hj'⟩ |>.openW (.step e₂.dIdx .dia)).layers
       (j + 1) A := by
-    have := q₂.fits_openAt w₂.2 hp
-    rwa [w₂.1] at this
-  have p := F Δ.layers hj' E (fun _ h _ => h) hin hR m₁ m₂
-  have p' : Proof σ ⟨Δ.layers, j, hj'⟩ E (WFF.eqH (.VTypeDia A)
+    have := (n₂.proj_dia hp).fits_openAt n₂.wIdx_dia.2 hp
+    rwa [n₂.wIdx_dia.1] at this
+  have p : Proof σ ⟨Δ.layers, j, hj'⟩ H (WFF.eqH (.VTypeDia A)
       (.diatm e₁.dIdx hx₁ ((e₁.proj .dia).toTerm _ A r₁))
       (.diatm e₂.dIdx hx₂ ((e₂.proj .dia).toTerm _ A r₂))) :=
-    Proof.cast (by rw [SubE.toTerm_dia e₁ m₁ hx₁ r₁, SubE.toTerm_dia e₂ m₂ hx₂ r₂]) p
-  have hle : (Ctx.raise ⟨Δ.layers, j, hj'⟩ hjl).Le Δ := ⟨hj.symm, Stack.Le.refl _⟩
+    Proof.cast (by rw [SubE.toTerm_dia e₁ m₁ hx₁ r₁, SubE.toTerm_dia e₂ m₂ hx₂ r₂]) (F hj' m₁ m₂)
   Proof.cast (by
       simp only [WFF.mono, WFF.eqH_mono, Term.mono_mono]
       rw [SubE.toTerm_mono _ _ _ _ k₁, SubE.toTerm_mono _ _ _ _ k₂])
-    (Proof.weakTo hle hin (Proof.box_elim hjl p'))
+    (Proof.refocus (hk := Δ.wf) hj.symm (Proof.box_elim hjl p))
 
 /-! ## The induction's statement -/
 
 /-- ⭐**Leibniz at a formula**: related substitutions send it to formulas that imply each other,
-    both ways, at every top-focused judgment target. -/
+    both ways, at every judgment target, given the proofs of their facts. -/
 def LeibAt [ModalSys.KEdges] {Γ : Ctx} {d : ℕ} (hs : Γ.layers.BndBelow d) (φ : WFF σ Γ d) : Type :=
   ∀ (θ₁ θ₂ : Subst σ) (Δ : Ctx) (hf : Γ.focus = Δ.focus) (hθ₁ : θ₁.Ok Γ.layers Δ.layers)
-    (hθ₂ : θ₂.Ok Γ.layers Δ.layers) (hw : Δ.Wf), Δ.Top → (E : List (Hyp σ)) →
-    HypsIn E Δ.layers → SubstRel E Δ.layers θ₁ θ₂ Γ.layers →
-    Proof σ Δ E (.imp (WFF.subst θ₁ hf hθ₁ hs hw.1 φ) (WFF.subst θ₂ hf hθ₂ hs hw.1 φ)) ×
-    Proof σ Δ E (.imp (WFF.subst θ₂ hf hθ₂ hs hw.1 φ) (WFF.subst θ₁ hf hθ₁ hs hw.1 φ))
+    (hθ₂ : θ₂.Ok Γ.layers Δ.layers) (hw : Δ.Wf) (E H : List (Hyp σ)),
+    HypsIn E Δ.layers → HypsIn H Δ.layers → SubstRel E Δ.layers θ₁ θ₂ Γ.layers →
+    Supply E Δ.layers H →
+    Proof σ Δ H (.imp (WFF.subst θ₁ hf hθ₁ hs hw.1 φ) (WFF.subst θ₂ hf hθ₂ hs hw.1 φ)) ×
+    Proof σ Δ H (.imp (WFF.subst θ₂ hf hθ₂ hs hw.1 φ) (WFF.subst θ₁ hf hθ₁ hs hw.1 φ))
 
 namespace LeibAt
 
@@ -367,75 +383,90 @@ abbrev hyp1 {Δ : Ctx} {H : List (Hyp σ)} {x : Hyp σ} {φ : WFF σ Δ 0} :
     Proof σ Δ (x :: ⟨Δ, φ⟩ :: H) φ :=
   Proof.hyp (List.mem_cons_of_mem _ List.mem_cons_self)
 
-def atom (ρ : Rel σ Γ 0) : LeibAt hs (.atom ρ) := fun _ _ _ hf hθ₁ hθ₂ hw _ _ hin R =>
-  have heq := Proof.termEq hf hθ₁ hθ₂ hw hin R
+def atom (ρ : Rel σ Γ 0) : LeibAt hs (.atom ρ) := fun _ _ _ hf hθ₁ hθ₂ hw _ _ _ _ R S =>
+  have heq := Proof.termEq hf hθ₁ hθ₂ hw R S
   (.imp_intro (Proof.relCong hf hθ₁ hθ₂ hw heq ρ .nil),
     .imp_intro (Proof.relCong hf hθ₂ hθ₁ hw (fun u => Proof.eq_symm hw (heq u)) ρ .nil))
 
-def eq (s t : Term σ Γ .Var) : LeibAt hs (.eq s t) := fun _ _ _ hf hθ₁ hθ₂ hw _ _ hin R =>
-  have heq := Proof.termEq hf hθ₁ hθ₂ hw hin R
+def eq (s t : Term σ Γ .Var) : LeibAt hs (.eq s t) := fun _ _ _ hf hθ₁ hθ₂ hw _ _ _ _ R S =>
+  have heq := Proof.termEq hf hθ₁ hθ₂ hw R S
   (.imp_intro (Proof.eq_trans hw (Proof.eq_symm hw (Proof.lift (heq s)))
       (Proof.eq_trans hw hyp0 (Proof.lift (heq t)))),
     .imp_intro (Proof.eq_trans hw (Proof.lift (heq s))
       (Proof.eq_trans hw hyp0 (Proof.eq_symm hw (Proof.lift (heq t))))))
 
-def top : LeibAt hs (.top : WFF σ Γ d) := fun _ _ _ _ _ _ _ _ _ _ _ =>
+def top : LeibAt hs (.top : WFF σ Γ d) := fun _ _ _ _ _ _ _ _ _ _ _ _ _ =>
   (.imp_intro .top_intro, .imp_intro .top_intro)
 
-def bot : LeibAt hs (.bot : WFF σ Γ d) := fun _ _ _ _ _ _ _ _ _ _ _ =>
+def bot : LeibAt hs (.bot : WFF σ Γ d) := fun _ _ _ _ _ _ _ _ _ _ _ _ _ =>
   (.imp_intro hyp0, .imp_intro hyp0)
 
 def and {φ ψ : WFF σ Γ d} (ih₁ : LeibAt hs φ) (ih₂ : LeibAt hs ψ) : LeibAt hs (.and φ ψ) :=
-  fun θ₁ θ₂ Δ hf hθ₁ hθ₂ hw ht E hin R =>
-    have p := ih₁ θ₁ θ₂ Δ hf hθ₁ hθ₂ hw ht E hin R
-    have q := ih₂ θ₁ θ₂ Δ hf hθ₁ hθ₂ hw ht E hin R
+  fun θ₁ θ₂ Δ hf hθ₁ hθ₂ hw E H hE hin R S =>
+    have p := ih₁ θ₁ θ₂ Δ hf hθ₁ hθ₂ hw E H hE hin R S
+    have q := ih₂ θ₁ θ₂ Δ hf hθ₁ hθ₂ hw E H hE hin R S
     (.imp_intro (.and_intro (.imp_elim (Proof.lift p.1) (.and_elim1 hyp0))
         (.imp_elim (Proof.lift q.1) (.and_elim2 hyp0))),
       .imp_intro (.and_intro (.imp_elim (Proof.lift p.2) (.and_elim1 hyp0))
         (.imp_elim (Proof.lift q.2) (.and_elim2 hyp0))))
 
 def or {φ ψ : WFF σ Γ d} (ih₁ : LeibAt hs φ) (ih₂ : LeibAt hs ψ) : LeibAt hs (.or φ ψ) :=
-  fun θ₁ θ₂ Δ hf hθ₁ hθ₂ hw ht E hin R =>
-    have p := ih₁ θ₁ θ₂ Δ hf hθ₁ hθ₂ hw ht E hin R
-    have q := ih₂ θ₁ θ₂ Δ hf hθ₁ hθ₂ hw ht E hin R
+  fun θ₁ θ₂ Δ hf hθ₁ hθ₂ hw E H hE hin R S =>
+    have p := ih₁ θ₁ θ₂ Δ hf hθ₁ hθ₂ hw E H hE hin R S
+    have q := ih₂ θ₁ θ₂ Δ hf hθ₁ hθ₂ hw E H hE hin R S
     (.imp_intro (.or_elim hyp0 (.or_intro1 _ (.imp_elim (Proof.lift (Proof.lift p.1)) hyp0))
         (.or_intro2 _ (.imp_elim (Proof.lift (Proof.lift q.1)) hyp0))),
       .imp_intro (.or_elim hyp0 (.or_intro1 _ (.imp_elim (Proof.lift (Proof.lift p.2)) hyp0))
         (.or_intro2 _ (.imp_elim (Proof.lift (Proof.lift q.2)) hyp0))))
 
 def imp {φ ψ : WFF σ Γ d} (ih₁ : LeibAt hs φ) (ih₂ : LeibAt hs ψ) : LeibAt hs (.imp φ ψ) :=
-  fun θ₁ θ₂ Δ hf hθ₁ hθ₂ hw ht E hin R =>
-    have p := ih₁ θ₁ θ₂ Δ hf hθ₁ hθ₂ hw ht E hin R
-    have q := ih₂ θ₁ θ₂ Δ hf hθ₁ hθ₂ hw ht E hin R
+  fun θ₁ θ₂ Δ hf hθ₁ hθ₂ hw E H hE hin R S =>
+    have p := ih₁ θ₁ θ₂ Δ hf hθ₁ hθ₂ hw E H hE hin R S
+    have q := ih₂ θ₁ θ₂ Δ hf hθ₁ hθ₂ hw E H hE hin R S
     (.imp_intro (.imp_intro (.imp_elim (Proof.lift (Proof.lift q.1))
         (.imp_elim hyp1 (.imp_elim (Proof.lift (Proof.lift p.2)) hyp0)))),
       .imp_intro (.imp_intro (.imp_elim (Proof.lift (Proof.lift q.2))
         (.imp_elim hyp1 (.imp_elim (Proof.lift (Proof.lift p.1)) hyp0)))))
 
-/-- The related substitutions in `□`'s body. -/
-def relPush {E : List (Hyp σ)} {θ₁ θ₂ : Subst σ} {Δ : Ctx} (hf : Γ.focus = Δ.focus)
-    (hθ₁ : θ₁.Ok Γ.layers Δ.layers) (R : SubstRel E Δ.layers θ₁ θ₂ Γ.layers) :
-    SubstRel E Δ.push.layers θ₁ θ₂ Γ.push.layers := by
-  have R' := R.push hθ₁ Γ.wf (f := Γ.focus) (hf ▸ Δ.wf)
-  rwa [show Δ.push.layers = Δ.layers.take (Γ.focus + 1) ++ [Layer.empty] by rw [hf]; rfl]
-
+/-- ⭐`□`, at any focus: proved on the layers up to the focus, from the facts recorded there, and
+    brought back. -/
 def box {ψ : WFF σ Γ.push d} (ih : LeibAt (hs.push _) ψ) : LeibAt hs (.box ψ) :=
-  fun θ₁ θ₂ Δ hf hθ₁ hθ₂ hw ht E hin R =>
+  fun θ₁ θ₂ Δ hf hθ₁ hθ₂ hw E H hE _ R S =>
+    have hb := hE.keep
+    have hpre : Δ.trunc.layers.Le Δ.push.layers := Stack.Le.of_prefix (List.prefix_append _ _)
+    have hk : Δ.focus < Δ.push.layers.length := by
+      rw [Ctx.push_layers, Ctx.length_push_aux]; omega
+    have hin₀ := Hyp.carryAll_in hb
+    have S₀ : Supply (E.map (Hyp.keep Δ)) Δ.push.layers (Hyp.carryAll Δ.trunc _ hb) :=
+      fun i x hi hx =>
+        have hm := hb x (List.mem_of_getElem? hi)
+        have hle : Δ.trunc.Le ⟨Δ.push.layers, Δ.focus, hk⟩ := ⟨rfl, hpre⟩
+        Proof.uncarry (Γ := ⟨Δ.push.layers, Δ.focus, hk⟩) ⟨hx, hm.2⟩
+          (Proof.cast (Hyp.carry_mono hle x hm _) (.ax (Hyp.mem_carryAll hb hi hm) hle))
+    have R₀ : SubstRel (E.map (Hyp.keep Δ)) Δ.push.layers θ₁ θ₂ Γ.push.layers := by
+      have R' := R.push hθ₁ Γ.wf (f := Γ.focus) (hf ▸ Δ.wf) (E₂ := E.map (Hyp.keep Δ))
+        fun i x hi hl => Hyp.keep_get hi (hf ▸ hl)
+      rwa [show Δ.push.layers = Δ.layers.take (Γ.focus + 1) ++ [Layer.empty] by rw [hf]; rfl]
     have p := ih θ₁ θ₂ Δ.push (by simp only [Ctx.push, hf]) (hθ₁.ctxPush hf) (hθ₂.ctxPush hf)
-      hw.push Δ.top_push E (hin.mono ht.le_push) (relPush hf hθ₁ R)
-    (.imp_intro (.box_intro ht (.imp_elim (Proof.lift p.1)
-        (Proof.box_elim_top ht (hin.cons (Stack.Le.refl _)) hyp0))),
-      .imp_intro (.box_intro ht (.imp_elim (Proof.lift p.2)
-        (Proof.box_elim_top ht (hin.cons (Stack.Le.refl _)) hyp0))))
+      hw.push _ _ (fun x hx => (hb x hx).1.trans hpre) (hin₀.mono hpre) R₀ S₀
+    have back : ∀ {a b : WFF σ Δ.push 0}, Proof σ Δ.push (Hyp.carryAll Δ.trunc _ hb) (.imp a b) →
+        Proof σ Δ H (.imp (.box a) (.box b)) := fun {a b} q =>
+      Proof.cast (by simp only [WFF.mono, WFF.mono_mono, WFF.mono_self])
+        (Proof.localise Δ.trunc_le _ hb (S.keep Δ)
+          (θ := .imp (.box (a.mono Δ.push_le_trunc)) (.box (b.mono Δ.push_le_trunc)))
+          (.imp_intro (.box_intro Δ.top_trunc (.imp_elim
+            (Proof.lift (Proof.weakTo Δ.push_le_trunc (hin₀.mono hpre) q))
+            (Proof.box_elim_top Δ.top_trunc (hin₀.cons (Stack.Le.refl _)) hyp0)))))
+    (back p.1, back p.2)
 
 def all {T : VarType} {φ : WFF σ (Γ.bind d T) (d + 1)} (ih : LeibAt (hs.bindAt _ T) φ) :
     LeibAt hs (.all T φ) :=
-  fun θ₁ θ₂ Δ hf hθ₁ hθ₂ hw ht E hin R =>
+  fun θ₁ θ₂ Δ hf hθ₁ hθ₂ hw E H hE hin R S =>
     have hle := Δ.le_addEntry (.decl T)
     have p := ih (θ₁.freshUnder Δ Γ.focus d T) (θ₂.freshUnder Δ Γ.focus d T)
       (Δ.addEntry (.decl T)) hf (hθ₁.freshUnder hf hs T) (hθ₂.freshUnder hf hs T)
-      (hw.addEntry _) (ht.modifyFocus _) E (hin.mono hle.layers)
-      (R.extend hθ₁ hs hle.layers Γ.focus T (SubE.fresh Δ T))
+      (hw.addEntry _) E H (hE.mono hle.layers) (hin.mono hle.layers)
+      (R.extend hθ₁ hs hle.layers Γ.focus T (SubE.fresh Δ T)) (S.mono hle.layers hE hin)
     have e₁ := WFF.instFresh_subst hf hθ₁ hw hs φ
     have e₂ := WFF.instFresh_subst hf hθ₂ hw hs φ
     (.imp_intro (.all_intro hw (Proof.cast e₂.symm (.imp_elim (Proof.lift p.1)
@@ -445,12 +476,12 @@ def all {T : VarType} {φ : WFF σ (Γ.bind d T) (d + 1)} (ih : LeibAt (hs.bindA
 
 def ex {T : VarType} {φ : WFF σ (Γ.bind d T) (d + 1)} (ih : LeibAt (hs.bindAt _ T) φ) :
     LeibAt hs (.ex T φ) :=
-  fun θ₁ θ₂ Δ hf hθ₁ hθ₂ hw ht E hin R =>
+  fun θ₁ θ₂ Δ hf hθ₁ hθ₂ hw E H hE hin R S =>
     have hle := Δ.le_addEntry (.decl T)
     have p := ih (θ₁.freshUnder Δ Γ.focus d T) (θ₂.freshUnder Δ Γ.focus d T)
       (Δ.addEntry (.decl T)) hf (hθ₁.freshUnder hf hs T) (hθ₂.freshUnder hf hs T)
-      (hw.addEntry _) (ht.modifyFocus _) E (hin.mono hle.layers)
-      (R.extend hθ₁ hs hle.layers Γ.focus T (SubE.fresh Δ T))
+      (hw.addEntry _) E H (hE.mono hle.layers) (hin.mono hle.layers)
+      (R.extend hθ₁ hs hle.layers Γ.focus T (SubE.fresh Δ T)) (S.mono hle.layers hE hin)
     have e₁ := WFF.instFresh_subst hf hθ₁ hw hs φ
     have e₂ := WFF.instFresh_subst hf hθ₂ hw hs φ
     (.imp_intro (.ex_elim hw hyp0 (.ex_intro (hw.addEntry _) _ (Proof.cast e₂.symm

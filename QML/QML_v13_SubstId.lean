@@ -217,4 +217,60 @@ theorem WFF.mono_subst [ModalSys.KEdges] {Γ : Ctx} {d : ℕ} (φ : WFF σ Γ d)
       congr 1
       exact ih _ h.down _ _ _ _ _ _ _
 
+/-! ## Weakening both sides, and restricted terms -/
+
+mutual
+  theorem Func.subst_mono_both [ModalSys.KEdges] (θ : Subst σ) {Γ Γ' Δ Δ' : Ctx}
+      (hA : Γ.Le Γ') (hB : Δ.Le Δ') (hf : Γ.focus = Δ.focus) (hθ : θ.Ok Γ.layers Δ.layers)
+      (hf' : Γ'.focus = Δ'.focus) (hθ' : θ.Ok Γ'.layers Δ'.layers) :
+      {n : ℕ} → (g : Func σ Γ n) →
+        Func.mono hB (Func.subst θ hf hθ g) = Func.subst θ hf' hθ' (Func.mono hA g)
+    | _, .F _ => rfl
+    | _, .eval g t => by
+        simp only [Func.mono, Func.subst, Func.subst_mono_both θ hA hB hf hθ hf' hθ' g,
+          Term.subst_mono_both θ hA hB hf hθ hf' hθ' t]
+
+  /-- ⭐**Substituting, then weakening the target, is substituting the weakened term** (both
+      sides grown alike). -/
+  theorem Term.subst_mono_both [ModalSys.KEdges] (θ : Subst σ) {Γ Γ' Δ Δ' : Ctx}
+      (hA : Γ.Le Γ') (hB : Δ.Le Δ') (hf : Γ.focus = Δ.focus) (hθ : θ.Ok Γ.layers Δ.layers)
+      (hf' : Γ'.focus = Δ'.focus) (hθ' : θ.Ok Γ'.layers Δ'.layers) :
+      {T : VarType} → (t : Term σ Γ T) →
+        Term.mono hB (Term.subst θ hf hθ t) = Term.subst θ hf' hθ' (Term.mono hA t)
+    | _, .var v hv => SubE.mono_toVar hB _ _ _
+    | _, .func f => by
+        simp only [Term.subst, Term.mono, Func.subst_mono_both θ hA hB hf hθ hf' hθ' f]
+    | _, .unit => rfl
+    | _, .pair s t => by
+        simp only [Term.subst, Term.mono, Term.subst_mono_both θ hA hB hf hθ hf' hθ' s,
+          Term.subst_mono_both θ hA hB hf hθ hf' hθ' t]
+    | _, .boxtm t => by
+        simp only [Term.subst, Term.mono]
+        congr 1
+        exact Term.subst_mono_both θ hA.push hB.push _ _ _ _ t
+    | _, .diatm x hx t => by
+        simp only [Term.subst, Term.mono]
+        congr 1
+        exact Term.subst_mono_both θ (hA.push.openW _) (hB.push.openW _) _ _ _ _ t
+end
+
+mutual
+  theorem Func.restrict_mono [ModalSys.KEdges] {Γ : Ctx} :
+      {n : ℕ} → (g : Func σ Γ n) → Func.mono Γ.trunc_le (Func.restrict g) = g
+    | _, .F _ => rfl
+    | _, .eval g t => by
+        simp only [Func.restrict, Func.mono, Func.restrict_mono g, Term.restrict_mono t]
+
+  /-- A restricted term, weakened back, is the term. -/
+  theorem Term.restrict_mono [ModalSys.KEdges] {Γ : Ctx} :
+      {T : VarType} → (t : Term σ Γ T) → Term.mono Γ.trunc_le (Term.restrict t) = t
+    | _, .var _ _ => rfl
+    | _, .func f => by simp only [Term.restrict, Term.mono, Func.restrict_mono f]
+    | _, .unit => rfl
+    | _, .pair s t => by
+        simp only [Term.restrict, Term.mono, Term.restrict_mono s, Term.restrict_mono t]
+    | _, .boxtm t => by simp only [Term.restrict, Term.mono, Term.mono_mono, Term.mono_self]
+    | _, .diatm x hx t => by simp only [Term.restrict, Term.mono, Term.mono_mono, Term.mono_self]
+end
+
 end V13

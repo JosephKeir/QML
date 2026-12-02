@@ -1110,24 +1110,33 @@ A fresh `qbuild` target list.  `≡` and Leibniz come next, then completeness.
   * **The binder equation** (`WFF.instFresh_subst`): instantiating at the fresh root after
     substituting under a binder is substituting with the slot sent to the fresh root.
 * ⭐*Leibniz done* (2026-12-02): `Proof.leibniz`, from `t ≡ s` and `φ[t]`, `φ[s]`, at every type and
-  every judgment context, then `Proof.eqH_symm` and `Proof.eqH_trans` from it.  About 2000 lines,
+  every judgment context, then `Proof.eqH_symm` and `Proof.eqH_trans` from it.  About 1800 lines,
   no new rule, choice-free.  How it differs from the plan above:
-  * **Top-focused targets.** The induction (`LeibAt`) runs where the focus is the top layer, so
-    every hypothesis may be used under `□`.  Leibniz at any `Γ` is proved at `Γ.trunc` as an
-    implication and weakened.
-  * **Formulas restrict, judgments do not** (`WFF.restrict`, K's edges).  A layer above the focus
-    says that a successor exists, so without D a judgment cannot lose it.  A formula never reads
-    it.  The `⇑` case restricts its body to the truncated contexts and drops the hypotheses of
-    the layer left behind.  So the recursion is on the formula's size.
-  * **Facts, not hypotheses** (`EqFact`, `SubstRel`).  A fact is a proof of `≡` between two
-    entries' terms (`SubE.toTerm`) at every context reached later.  Facts for components and `□`'s
-    values are derived from the root's (`addrFact`), so v12m's lists of `≡` hypotheses
-    (`eqHSat`, `boxConjs`) are not needed.
+  * ⭐**Truncation at `□`, nowhere else.** `□χ`'s body lives on the layers up to the focus (plus the
+    fresh one) by definition, in every system.  So the `□` case proves `□χ₁ → □χ₂` on those layers
+    and brings it back, and `⇑` is just one layer down and the induction hypothesis.  (A first
+    version, be4123f, truncated at `⇑` instead.  That needed *every* formula to ignore the layers
+    above its focus, which B's way back makes false.)
+  * **Facts apart from hypotheses.** The relation (`SubstRel E`) lists the `≡` facts in `E`, each
+    recorded on the layers it needs.  A `Supply` gives their proofs at the current stack.  v12m's
+    `eqHSat` and `boxConjs` are not needed: facts at components and `□`'s values are derived from
+    the root's, one elimination per step (`addrFact`).
+  * **Facts into `□`** (`Proof.localise`).  A fact recorded on the kept layers becomes a hypothesis
+    there at the focus, as `⇑ⁿ` of itself, and its implication is discharged on return.  Facts that
+    need a higher layer are forgotten (`Hyp.keep`); nothing under `□` can mention them.
+  * **Across the cube** (expected, not built): what changes is `≡`'s elimination along each edge
+    (`here`, `keep`, `back`, `side`) in `addrFact`.  `≡` at `◇` is a `□` formula, so it uses the same
+    eliminations.  `⇑`, `□`, `◇⁰` and the binders stay as they are.
   * **`◇⁰` at a possible object's content**: `w`'s fact at `◇`, read one layer up (`diaFact`),
     opens both witnesses at once, and one induction hypothesis serves both directions.
   * **Symmetry is a consequence**, not an input: the induction proves both directions together.
-  * *Files*: `QML_v13_Restrict`, `Derived`, `LeibnizRel`, `LeibnizCong`, `LeibnizCases`,
+  * *Files*: `QML_v13_Derived`, `LeibnizRel`, `LeibnizCong`, `LeibnizCases`,
     `Leibniz`, `EqHSubst` (`Term.subst_eta`, `WFF.subst_eqH`, symmetry, transitivity).
+
+* ⚠ *To check for B* (2026-12-02): §1.4 names a deposit by `∃z(z ≡ n.back)`.  At a type `□A` or
+  `◇A` the deposit has no term there: η-expansion puts `n.back.box` inside a `□`, where `n`'s layer
+  is not visible.  So the derivation seems to work only at types without `□` or `◇`.  v12m had
+  primitive naming rules here ((N), (N◇)); V13 may need one.  Leibniz does not depend on it.
 
 ## 6. Order of work (§12.71 8, revised)
 
