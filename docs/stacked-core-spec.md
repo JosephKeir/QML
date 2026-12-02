@@ -1138,6 +1138,36 @@ A fresh `qbuild` target list.  `≡` and Leibniz come next, then completeness.
   is not visible.  So the derivation seems to work only at types without `□` or `◇`.  v12m had
   primitive naming rules here ((N), (N◇)); V13 may need one.  Leibniz does not depend on it.
 
+**5.12 ⭐⭐Completeness for S0 (2026-12-02).** K, with or without D, with `◇⁰` and `⇑`, over a countable
+signature, at **every** judgment (`Ctx.Wf`: no slots, every opening a witness), whatever its stack
+and focus.
+* *Theorems* (`QML_v13_Completeness`): `exists_model`, `strong_completeness`, `completeness`,
+  `proves_iff` (with soundness), `compactness`.  About 3550 lines in ten files, with no new rule.
+* ⭐*Worlds are stacks.*  A world (`World`) is a growing sequence of stacks with a complete Henkin
+  theory of its top layer.  Its stack contains its ancestors' layers, so a child already names its
+  parent's objects: a parent's `x : □A` is the child's `x.box`.  Nothing has to be chosen, so there is
+  no staged network, no commitment and no realisation step, which v12's flat world languages needed.
+  (§4's network is not used for S0.)
+* *Cut* (`Proof.cutAll`, `QML_v13_Cut`): what follows from provable hypotheses is provable, for
+  hypotheses recorded at any layer of any smaller stack.  `weak` is the only case with content, by
+  `Proof.localise`.  Everything about theories rests on it (`Holds.cut`).
+* *Henkin* (`QML_v13_Henkin`): one layer is completed at a time, those below growing and those above
+  kept as they are.  A consistent existential gets a fresh name, and a consistent `◇⁰_y φ` opens `y`.
+  A judgment's layers are completed from the bottom, each giving a child of the world before
+  (`exists_over`), so judgments with several layers need no packing into root judgments (4.1).
+* *Children* (`QML_v13_Child`): `□φ` holds at a world just when `φ` holds at every child;
+  `◇⁰_y φ` just when `y` is opened and `φ` holds; `⇑ψ` at a child just when `ψ` holds at the parent.
+* *Objects* (`QML_v13_CanonObj`, `CanonModel`): terms up to provable `≡`.  A necessary object delivers
+  its body, read in the child's language.  A possible object is present where its witness is opened.
+  Injectivity holds because `≡` at `□` and at `◇` is a `□` formula.  Combinators act on terms.
+* *Truth* (`QML_v13_Truth`): `Over.truth`, by induction on the formula's size.
+* *What is K's* (`KEdges`):
+  * a child adds one layer, and no other arrow exists;
+  * `WFF.restrict` at `⇑`: a formula of the parent mentions nothing above it.  Under B it may, and
+    arrow theories (4.4) are what replaces this.
+* *Expected next*: T and 4 need arrows beyond parent to child (4.3), so their layers must be read
+  along a loop or a composite.
+
 ## 6. Order of work (§12.71 8, revised)
 
 1. **This specification**, through §1.3, §3's table, the edge kinds for T, D, 4, B, 5 (with the
@@ -1145,8 +1175,8 @@ A fresh `qbuild` target list.  `≡` and Leibniz come next, then completeness.
    arguments.
 2. **S0, the deciding prototype:** K with `◇⁰` and `⇑`.  Syntax, semantics, substitution, and
    soundness.  Stop if it is not simpler than v12m.
-3. Completeness for S0 (porting the OG/OA canonical trees), then T and 4, B, the strong forms,
-   and 5.
+3. Completeness for S0 (**done**, §5.12: worlds as stacks, not a port of the OG/OA trees), then T and
+   4, B, the strong forms, and 5.
 4. `GKN` for the extended language, with translations to and from the stacked ND (D10).
 
 ---

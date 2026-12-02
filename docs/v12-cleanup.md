@@ -69,6 +69,9 @@ with `⇑`/B, §12.61-12.62), K5/KD5 and the single-lift flags (`docs/claude-mem
   under B), and 5's side.
   Leibniz assumes it (`QML_v13_Derived`, `Leibniz*`, `EqHSubst`).  In the induction itself,
   `addrFact` and `LeibAt.optxStep` are where the steps are K's.
+  Completeness (`QML_v13_World` to `QML_v13_Completeness`) assumes it as well: children are the only
+  arrows, and `WFF.restrict` (`QML_v13_Restrict`) says that no formula reads a layer above its own,
+  which B's way back makes false.
   The semantics and soundness files assume it too: `Env.Fits.get`, `Env.get_agree`, `sat_agree`,
   `Term.interp_some`, `Subst.env_get`, `sat_subst`, `Proof` and `Proof.sound`.  `Model.stepObj`
   computes K's steps only.
