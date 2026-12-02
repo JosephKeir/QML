@@ -27136,3 +27136,47 @@ are the chain's bookkeeping and the truth lemma's edge level.
   it keeps Leibniz out of every edge-to-parent argument.
 * `eqH` stays available if a commitment ever is not a realisation.
 * This reverses §12.102 2's "drop `pd`", for cost rather than correctness.  Left for the user.
+
+### 12.104 D-b′ complete: pull-backs, the K transfer and `⇑`-agreement *(2026-12-02; user: "commit and go back to pull-backs")*
+
+**Built (uncommitted; strict build clean: 65 targets, 0 sorry, 0 choice; `OBEdgeUp` in `TOP`).**
+* *Pull-backs reinstated, generically.*
+  * `edgeKap` takes any declared-root entries `ed`, with `PullOk.decl` asking that each has its
+    root's type.
+  * ⭐`kPull hc L pd`: a child root realising the parent's root `ns : A` (`pd n = some (ns, A)`)
+    reads as `ns`'s tuple (`tup`, weakened past the tuple's root); any other as its component.
+* `QML_v12m_OBEdgeKT`:
+  * `edgeKap_root`, `edgeKap_wit_root`: the reading at a child's root;
+  * ⭐`at_ext_of_tupB_mono`: a pulled-back tuple read along a path is the tuple there (B's
+    `proj_tupB_mono`);
+  * ⭐`Realises`: what an edge provides.  Fields:
+    * `pd_ty`: the pull-backs' types;
+    * `item`: every committed item goes to its realisation's component (OB's `obextF`);
+    * `wit_back`: the witness pull-back inverts the witness map;
+    * `pw_ok`: the witness pull-back lands on witnesses of the parent's view;
+    * `Realises.pullOk`;
+  * ⭐`sim_edge_read`, `simHomes_edge_read`: out along the edge and back is the weakening, up to
+    η, entry by entry and in the homes;
+  * `subst_idRen_kTgt`;
+  * ⭐`edgeRead_edgeTr`: an edge translation read back is the formula weakened (`subst_comp`);
+  * ⭐⭐`EdgeType.kTransfer`: `□χ ∈ Mx ⇒ edgeTr χ ∈ Me`, for every `χ` of the committed part's view
+    with the parent as home, `⇑`s included.  No Leibniz step and no commitments.
+* `QML_v12m_OBEdgeUp`:
+  * `homeSrc`: U2's `⇑ψ°` at the edge's source;
+  * ⭐`mono_homeSrc`: weakened into the parent's view it is U2's formula;
+  * ⭐`edgeTr_homeSrc`: translated along the edge it is `WFF.homeUp`;
+  * ⭐⭐`EdgeType.homeUp_iff`: `⇑ψ° ∈ Me ⟺ ψ ∈ Mx`, forwards by U2 and the K transfer,
+    backwards by `up_K`/`up_bot`;
+  * ⭐`child_iff`: where the child's theory sits inside the edge's, they agree on the child's own
+    formulas.
+
+**What D-b′ leaves to D-b″ (the chain).**
+* Each edge stores `(Me, pd, pw)` with `EdgeType` and `Realises`, and `My ⊆ Me`.
+* Every chain step keeps them:
+  * birth: the seed's completion relative to (Refl);
+  * realF/realB: a new realisation pair, pull-back recorded, `Realises.item` by `obextF`;
+  * growth at either end: re-completion, consistent by §12.100 3's argument, which now has
+    `kTransfer`'s pattern;
+  * edge Henkin steps.
+* Open in D-b″: whether `fw` is injective on box-view witnesses (for `wit_back`), and the joint
+  realisation at a pair (§12.100 6), still the risk point.

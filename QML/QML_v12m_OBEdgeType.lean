@@ -36,12 +36,12 @@ def Proof.ofEConj {Γ : Ctx} {E : List (WFF σ Γ 0)} :
   | _ :: _, p => .cons (.and_elim_l p) (Proof.ofEConj (.and_elim_r p))
 
 /-- The reading keeps the parent's homes, the identity's. -/
-theorem edgeKap_home (H : Ctx) (c : ℕ) (L : List Entry) (pw : ℕ → Option VarSymb) :
-    ∀ (l : List Entry) (hU : ModalSys.upOn = true),
-      (edgeKap (σ := σ) H c L pw l).home hU = SubstStack.id σ (kTgt H c L).home
+theorem edgeKap_home (H : Ctx) (c : ℕ) (L : List Entry) (ed : ℕ → SubE σ (kTgt H c L))
+    (pw : ℕ → Option VarSymb) : ∀ (l : List Entry) (hU : ModalSys.upOn = true),
+      (edgeKap H c L ed pw l).home hU = SubstStack.id σ (kTgt H c L).home
   | [], _ => rfl
-  | .decl _ :: l, hU => edgeKap_home H c L pw l hU
-  | .wit _ :: l, hU => edgeKap_home H c L pw l hU
+  | .decl _ :: l, hU => edgeKap_home H c L ed pw l hU
+  | .wit _ :: l, hU => edgeKap_home H c L ed pw l hU
 
 theorem ctxOfE_linked (l : List Entry) : (ctxOfE l).linked = false := by
   rw [ctxOfE_eq]
@@ -49,22 +49,24 @@ theorem ctxOfE_linked (l : List Entry) : (ctxOfE l).linked = false := by
 
 /-- ⭐**`Proof.subst`'s `⇑` conditions hold for the reading**: the parent is home on both sides,
     every level present. -/
-theorem upOK_edgeKap {H : Ctx} [H.NoSlots] {c : ℕ} {L : List Entry} {pw : ℕ → Option VarSymb}
+theorem upOK_edgeKap {H : Ctx} [H.NoSlots] {c : ℕ} {L : List Entry}
+    {ed : ℕ → SubE σ (kTgt H c L)} {pw : ℕ → Option VarSymb}
     (hU : ModalSys.upOn = true) :
-    Subst.UpOK ((ctxOfE L).withHome H) (edgeKap (σ := σ) H c L pw L) hU where
+    Subst.UpOK ((ctxOfE L).withHome H) (edgeKap H c L ed pw L) hU where
   T := ModalSys.noT_of_upOn hU
   F := ModalSys.noFour_of_upOn hU
   slots := Ctx.withHome_slotsFrom.homes hU
   fresh := Ctx.NoSlots.upFreshH hU
   present := by
-    change Subst.PresentC H ((edgeKap H c L pw L).home hU)
+    change Subst.PresentC H ((edgeKap H c L ed pw L).home hU)
     rw [edgeKap_home]
     exact Subst.presentC_id H H (Ctx.HomeIncl.refl H)
   linked := Subst.linkedSub_of_not (ctxOfE_linked L)
 
 /-- ⭐**An edge type** (§12.101 3): complete, and every finite part possible at the parent. -/
 structure EdgeType {H : Ctx} [H.NoSlots] {c : ℕ} (hc : H.boxIn.RootFresh (.free c))
-    {L : List Entry} {pw : ℕ → Option VarSymb} (hP : PullOk H L pw c)
+    {L : List Entry} {ed : ℕ → SubE σ (kTgt H c L)} {pw : ℕ → Option VarSymb}
+    (hP : PullOk H L c ed pw)
     (C : WFF σ (kTgt H c L) 0) (Mx : Set (WFF σ H 0))
     (Me : Set (WFF σ ((ctxOfE L).withHome H) 0)) : Prop where
   compl : ∀ φ, φ ∈ Me ∨ φ.neg ∈ Me
@@ -74,7 +76,8 @@ structure EdgeType {H : Ctx} [H.NoSlots] {c : ℕ} (hc : H.boxIn.RootFresh (.fre
 section
 
 variable {H : Ctx} [H.Presented] {c : ℕ} {hc : H.boxIn.RootFresh (.free c)} {L : List Entry}
-  {pw : ℕ → Option VarSymb} {hP : PullOk H L pw c} {C : WFF σ (kTgt H c L) 0}
+  {ed : ℕ → SubE σ (kTgt H c L)} {pw : ℕ → Option VarSymb}
+  {hP : PullOk H L c ed pw} {C : WFF σ (kTgt H c L) 0}
   {Mx : Set (WFF σ H 0)} {Me : Set (WFF σ ((ctxOfE L).withHome H) 0)}
 
 /-- ⭐**What the edge proves is impossible at the parent**: a derivation of `⊥` from `Δ` at the
@@ -86,7 +89,7 @@ noncomputable def Proof.edgeRefute (hU : ModalSys.upOn = true)
       (WFF.bindFree c hc Ctx.NoSlots.slots (etup L) (C.and (edgeRead hP (eConj Δ)))).neg)) :=
   letI : (kTgt H c L).Presented := Ctx.Presented.insertFree inferInstance c hc (etup L)
   have p₁ : Proof σ _ [eConj Δ] .bot := Proof.dischargeAll p (Proof.ofEConj (Proof.ax _))
-  have p₂ := Proof.subst p₁ (edgeKap H c L pw L) (ok_edgeKap hP L (List.suffix_refl L))
+  have p₂ := Proof.subst p₁ (edgeKap H c L ed pw L) (ok_edgeKap hP L (List.suffix_refl L))
     (coh_edgeKap hP L (List.suffix_refl L)) Ctx.NoSlots.slots (fun hU' => upOK_edgeKap hU')
   have p₃ : Proof σ (kTgt H c L) [] (C.and (edgeRead hP (eConj Δ))).neg :=
     .imp_intro (Proof.dischargeAll p₂ (.cons (.and_elim_r (.ax _)) .nil))
