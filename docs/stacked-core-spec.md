@@ -510,6 +510,115 @@ With these:
 * Remaining for the formal proof: the environment's definition along an identified layer
   (aliases as definitional equalities of values), and weakening.
 
+**3.10 (c) The edges for T, 4 and 5, and the strong forms (2026-12-02, paper).**
+
+*A frame axiom gives arrows between worlds of the path; each becomes a way to open a layer, or a
+projection, plus aliases.*  Under (α′), `□` at `w` covers every pair (arrow out, arrow back), so a
+pair built from existing arrows is always a pair the rules may use.
+
+**T: the identity layer.**
+* *T-open*: above the top `h`, open `ℓ ≡ h`, the world `wₕ` along the pair `(refl, refl)`.
+* *Context*: as a `□`-successor of `h`, the computed context: items `u.box` (= `u` along `refl`,
+  "`u` here"), contents `y.dia` (= `y` along `refl`), and the `□`-bodies of `h`'s hypotheses.
+* *Relocation is total here* (unlike B, 3.8), because `ℓ`'s home is `h` itself, the same world,
+  and the back arrow is `refl`:
+  * items `u.box` become `u.here` at `h`;
+  * contents `y.dia` become the identity witness `y.at` at `h`;
+  * an escaping `⇑ψ` at `ℓ` becomes `ψ` at `h`;
+  * `ℓ`'s roots become roots of `h`.
+  
+  So T needs no merge rule: a single **T-collapse** moves any judgment at `ℓ` down to `h`.
+* *Derived*:
+  * `T_box` (`□φ ⊢ φ`): T-open, `□`-elim, collapse; it is v12m's collapse as one relocation.
+  * The identity witness kind `◇⁰ᵀ` (3.5): `◇⁰` at `ℓ`, collapsed.
+* *Address steps it adds*: `here` (`u : □A` gives `u.here : A`) and `at` (`y : ◇A` gives a witness
+  content `y.at : ?A`), both level-preserving, as in v12m.
+
+**4: a projection two layers up, and `keep`.**
+* Transitivity: every successor of `wₕ` is a successor of `wₕ₋₁` (by the composite arrow).
+* *Projection*: under 4, layer `h`'s computed context also contains, for each `□`-hypothesis `□χ`
+  of layer `h−1`, the `□`-hypothesis `□χ⁺` at `h` (K4's `Γ^□ ∪ □Γ^□`).  `χ⁺` reads `h−1`'s
+  objects along the composite: `u.box ↦ u.keep.box`.
+* *Address step*: `u : □A` at `h−1` gives `u.keep : □A` at `h` (the necessary object restricted
+  along `aₕ`), and likewise `x.keep : ◇A` for possible objects.  Its items at `h+1` are `u` along
+  the composite.
+* *Derived*: `four_box` (`□φ ⊢ □□φ⁺`) and `four_dia` are the projection read as rules.
+
+**5: side layers.**
+* Euclidean: for `aₕ : wₕ₋₁ → wₕ` and any `b : wₕ₋₁ → v` there is `s : wₕ → v`.  So every successor
+  of `wₕ₋₁` is a successor of `wₕ`.
+* *5-open*: above the top `h ≥ 1`, open a **side layer** `ℓ`: a successor `v` of `wₕ₋₁` (along
+  `b`), entered from `h` (along `s`, with a way back under (α′)).  Its home on the stack is `h`.
+* *Context*: the computed context **from both** layers:
+  * as a successor of `h`: items `u.box` of `h`'s objects (along `s`), and `h`'s `□`-bodies;
+  * as a successor of `h−1`: **side items** `u.side` of `h−1`'s objects (along `b`), and `h−1`'s
+    `□`-bodies.
+  * No alias relates `u.box.box` (along `aₕ` then `s`) to `u.side` (along `b`): in arrow frames
+    `s ∘ aₕ` need not be `b`.  They are two names for possibly different objects, and that is
+    fine.
+* *5-`□`-introduction*: from `S + side layer ℓ, h+1 ⊢ φ @ ℓ` infer `S, h ⊢ □φ' @ h−1`.
+  * `φ` may mention only `ℓ`'s own names and `h−1`'s side items, not `h`'s items, which mean
+    nothing at `h−1`'s other successors.  `φ'` renames side items to `□`-items one layer up.
+  * `φ`'s derivation may use `h`'s hypotheses (projected along `s`): every successor of `wₕ₋₁` is a
+    successor of `wₕ`.
+  * The focus `h` stays open in the conclusion: it was the vantage point, not a closed layer.
+* *Derived*:
+  * `five_box` (`◇□φ ⊢ □φ`): open the `◇`'s successor `h` with `□φ`, 5-open a side layer, `□`-elim
+    gives `φ` there, 5-`□`-intro.
+  * `five_dia` (`◇_x φ ⊢ □◇_x φ`): the same through `◇⁰`, the possible object `x` read by its side
+    content.
+* **The links go.**  v12m's K5 links (`□[d ↦ t] φ`, "with `d` the value `t` moved across") are
+  exactly side items: a lower layer's object read at a side layer.  So the 11 link and K5 rules
+  (`five_*L`, `link_*`) reduce to side items, 5-open and 5-`□`-intro.  No new former is needed.
+
+**The strong forms: surjectivity, as `∃`-elimination across layers (D3; user, 2026-12-02).**
+* *The schema.*  Every strong form says that an **item map along an edge is surjective**: every
+  object of the right type over there is the image of an object over here.
+* For an edge `e` from layer `j` to layer `k`, with item map `img_e`, the rule is `∃`-elimination
+  of the cross-layer existential `∃o:R @ j. img_e(o) ≡ n @ k`:
+  > from `S + (a fresh root o : R at layer j; img_e(o) ≡ n at layer k) ⊢ χ @ i` infer
+  > `S ⊢ χ @ i` (`χ` not mentioning `o`; `n` a term at `k` of the liftable type).
+* The existential relates two layers, so in general it is not a formula of either.  The rule
+  bundles its introduction (true by the axiom) with its elimination, as witness naming does for
+  witnesses (3.5).
+
+| Strong form | Edge `j → k` | `img_e` | Surjective onto |
+|---|---|---|---|
+| T (`T_nec`) | identity, `k = j` | `o : □A ↦ o.here` | objects `x : A` at `j` |
+| T, weak (`T_dia`) | identity | `y : ◇A ↦ y.at` | present contents at `j` |
+| 4 (`keep_lift`) | `□`, `k = j+1` | `o : □A ↦ o.keep` | necessary objects at `j+1` |
+| 4, weak | `□` | `x : ◇A ↦ x.keep` | possible objects at `j+1` |
+| B | back, `j+1 → j` | `m : □A ↦ m.back` | objects at `j` (given an open successor) |
+| 5 (`five_gatherL`) | side, `h−1 → ℓ` | `o ↦ o.side` | the side layer's objects (to check with K5) |
+
+* *Direction decides expressibility, not the rule form.*
+  * Within a layer (T), the existential is a formula: `∀x∃o:□A.(o.here ≡ x)`.
+  * Downwards (B: the preimage at the upper layer, related to the lower one by a deposit), it is
+    a formula at the upper layer through `⇑`: `□∃m:□A.⇑(m.back ≡ x°)`.
+  * Upwards (4, 5: the preimage at the lower layer of an upper object), it is a formula of no
+    layer.  It would need `⇓`, which the language does not have (`feedback_qml_metatheory_
+    priorities`).  So the rule form is not a convenience but the only form.
+  * The rule form is uniform across all three.
+* *Strong B's existing laws* (§12.88 6) are the uniform versions, with one carrier at home serving
+  every pair:
+  * rows 1–2, `∀x.(◇⊤ → ∃c:□□A.□⇑(c.box.back ≡ x))`;
+  * rows 3–4, `∀x.□∃p:◇A.⇑◇⁰_{p.back}(p.here ≡ x)`.
+  
+  Whether the per-layer lift above is equivalent to them, or only to a weaker per-successor form,
+  is (d)'s question.
+* *Strong D* (`D_ex`, a possible object with a nonempty extent) is existence rather than
+  surjectivity, but it has the same shape: `∃`-elimination of a fresh `y : ◇A` at `j` whose content
+  is present at a D-opened layer `j+1`.
+
+**What is left: the K5/KD5 gap, sharpened.**
+* *The calculus side is now clean*: side layers and side items replace links, with no extra
+  former.  That was half of what made 5 without 4 hard in v12m (§12.64; memory
+  `project_qml_possible_gaps`).
+* *Still open*: the canonical model for 5 without 4.  The cluster model of K45 uses 4 (composite
+  arrows inside a cluster); without 4, the side arrows `s` are not composites, so the network
+  must realise side items as their own commitments.  That is a completeness question, for the
+  canonical-model part of the spec (§4), not a calculus question.
+
 **3.7 What (a) and (b) leave.**
 * The primitives are settled at 11 for K, `◇⁰` and `⇑` (for B "identification" is made precise in
   3.8 as the identified edge kind with aliases, plus B-merge):
