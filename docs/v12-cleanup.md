@@ -67,6 +67,9 @@ with `⇑`/B, §12.61-12.62), K5/KD5 and the single-lift flags (`docs/claude-mem
   Each edge kind removes it with its own β for terms: T's collapse for `here`/`at`, 4's `keep`
   (`keepE`), B's way back (a deposit is never truncation-safe, so `Term.restrict` becomes partial
   under B), and 5's side.
+  The semantics and soundness files assume it too: `Env.Fits.get`, `Env.get_agree`, `sat_agree`,
+  `Term.interp_some`, `Subst.env_get`, `sat_subst`, `Proof` and `Proof.sound`.  `Model.stepObj`
+  computes K's steps only.
 
 * **`Ctx.linked`, the push flag** (§12.70 19 (a), §12.75; user, 2026-11-28: (L1), linked views now
   on the flat design).  A sixth `Ctx` field: `boxIn`/`diaIn` set it, `upFrom` and `upTo` leave it

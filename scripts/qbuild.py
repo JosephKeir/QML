@@ -1,14 +1,15 @@
-"""Compact build report for the v12m files.
+"""Compact build report for the v12m and v13 files.
 
 Usage (from the repo directory):
-    python scripts/qbuild.py                  # the v12m top modules
+    python scripts/qbuild.py                  # the v12m and v13 top modules
     python scripts/qbuild.py SemBack Proof    # short names, or full QML.QML_v12m_X
+    python scripts/qbuild.py 13/Soundness     # a v13 module (QML.QML_v13_Soundness)
     python scripts/qbuild.py -n 30 SemBack    # keep up to 30 lines per message
     python scripts/qbuild.py --strict         # also fail on a sorry or a long line (CI)
 
-Prints each error, and each warning from a v12m file, cut to a few lines; skips the noisy
-legacy files and CRLF-only `Leibniz` warnings; then reports v12m `sorry`s, lines over 100
-characters, and one summary line.
+Prints each error, and each warning from a v12m or v13 file, cut to a few lines; skips the
+noisy legacy files and CRLF-only `Leibniz` warnings; then reports v12m and v13 `sorry`s, lines
+over 100 characters, and one summary line.
 """
 import glob
 import io
@@ -17,12 +18,18 @@ import subprocess
 import sys
 
 TOP = ["ProofLib", "BCompactness", "Compactness", "StrongD", "LeibnizProof", "ArrowCheck", "BFairS", "BAliasW", "BDecodeLimit", "RetForget", "BLimitRet", "BBackTail", "BBackTruth", "BBackLimit", "BRetTruth", "BRetTruthW", "BRetOut", "BTruthS", "BRetCongr", "GFlat", "GLaws", "NoBComplete", "GCluCompleteness", "CubeComplete", "RetLift", "RetLiftN", "RetLiftW", "RetGPack", "RetUnlift", "RetUnliftC", "GLoopLimit", "GHubLimit", "Cone", "ProofAdmissible", "SemAdmissible", "GKCut", "GKToND", "GKSubform", "GKSubSharp", "GKInterp", "FineExample", "HereOpt", "SemEqH", "TCanonKTAll", "GKNFromND", "OptComplete", "ReadNamesDFunc", "SemReadNamesD", "FlatCtx", "GEntry", "FreshWit", "WitSplit", "GEdgeWit", "GChildWit", "WitRead", "WitSplitW", "GAbsWit", "WitRealise", "GRealWit", "GRealStepW", "OAFlat", "UpDerived", "OBOps", "OBFlat", "OBEdgeUp"]
+# The stacked core (docs/stacked-core-spec.md), as `13/` short names.
+TOP13 = ["13/Soundness"]
 NOISE = ("✔", "⣿", "info:", "trace:", "Note: This linter")
 HEAD = re.compile(r"^(error|warning): ")
 
 
 def module(name):
-    return name if name.startswith("QML.") else "QML.QML_v12m_" + name
+    if name.startswith("QML."):
+        return name
+    if name.startswith("13/"):
+        return "QML.QML_v13_" + name[3:]
+    return "QML.QML_v12m_" + name
 
 
 def main(argv):
@@ -32,7 +39,7 @@ def main(argv):
     argv = [a for a in argv if a != "--strict"]
     if argv[:1] == ["-n"]:
         keep, argv = int(argv[1]), argv[2:]
-    mods = [module(m) for m in (argv or TOP)]
+    mods = [module(m) for m in (argv or TOP + TOP13)]
     proc = subprocess.run(["lake", "build", *mods], capture_output=True, text=True,
                           encoding="utf-8", errors="replace")
     lines = (proc.stdout + proc.stderr).splitlines()
@@ -53,7 +60,8 @@ def main(argv):
     shown = 0
     for m in msgs:
         head = m[0]
-        if head.startswith("warning:") and ("QML_v12m_" not in head or "Leibniz.lean" in head):
+        ours = "QML_v12m_" in head or "QML_v13_" in head
+        if head.startswith("warning:") and (not ours or "Leibniz.lean" in head):
             continue
         if "Lean exited with code" in head or head == "error: build failed":
             continue
@@ -63,7 +71,7 @@ def main(argv):
             print(f"  ... ({len(m) - keep} more lines)")
 
     sorries, longs = [], []
-    for path in sorted(glob.glob("QML/QML_v12m_*.lean")):
+    for path in sorted(glob.glob("QML/QML_v12m_*.lean") + glob.glob("QML/QML_v13_*.lean")):
         text = io.open(path, encoding="utf-8", newline="").read()
         for i, l in enumerate(text.splitlines(), 1):
             if re.search(r"\bsorry\b", l) and not l.lstrip().startswith("--"):
@@ -75,15 +83,17 @@ def main(argv):
     for s in longs:
         print("long line:", s)
     # The proof library stays computable and free of `Classical.choice` (user, 2026-11-29):
-    # `scripts/choice_check.lean` lists offenders in `QML_v12m_ProofLib`'s import closure.
+    # `scripts/choice_check.lean` lists offenders in `QML_v12m_ProofLib`'s import closure, and
+    # `scripts/choice_check13.lean` in `QML_v13_Proof`'s.
     choice = []
     if strict and proc.returncode == 0:
-        chk = subprocess.run(["lake", "env", "lean", "scripts/choice_check.lean"],
-                             capture_output=True, text=True, encoding="utf-8", errors="replace")
-        out = (chk.stdout + chk.stderr).splitlines()
-        choice = [l for l in out if l.startswith(("CHOICE ", "NONCOMPUTABLE "))]
-        if not any(l.startswith(("CHOICE-OK", "CHOICE-FAIL")) for l in out):
-            choice.append("choice check did not run: " + " | ".join(out[:3]))
+        for script in ("scripts/choice_check.lean", "scripts/choice_check13.lean"):
+            chk = subprocess.run(["lake", "env", "lean", script], capture_output=True, text=True,
+                                 encoding="utf-8", errors="replace")
+            out = (chk.stdout + chk.stderr).splitlines()
+            choice += [l for l in out if l.startswith(("CHOICE ", "NONCOMPUTABLE "))]
+            if not any(l.startswith(("CHOICE-OK", "CHOICE-FAIL")) for l in out):
+                choice.append(script + " did not run: " + " | ".join(out[:3]))
         for l in choice[:keep * 4]:
             print("choice:", l)
         if len(choice) > keep * 4:

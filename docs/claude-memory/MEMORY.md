@@ -37,3 +37,4 @@
 - [QML: flat-ND stand-in rules OK](feedback_qml_flat_nd_stand_ins.md) — add flat-ND rules that focused stacked ND/GKN would derive ((N), (N◇), (N_b), loop rules); user leans to stacked ND at clean-up
 - [QML: check scope classes vs flags](feedback_qml_vacuous_assumptions.md) — FourOff ⊇ NoOpt contradicted upOn; OB network layer was vacuous; trace class parents / try `example … : False` before building
 - [QML: ≡ at ◇-types is eqH](feedback_qml_eqh_at_dia.md) — with Opt on, heterogeneous eqH (Leibniz EqRelH, through ⇑) equates possible objects; eqRec is one-annotation only; check eqH before saying "can't equate"
+- [QML: simplify as we go](feedback_qml_simplify_as_we_go.md) — V13: look for machinery made redundant (like D14 annotations) and drop it, recorded as a spec decision

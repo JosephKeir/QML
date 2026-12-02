@@ -1,0 +1,145 @@
+import QML.QML_v13_Subst
+
+/-!
+# QML v13 — the stacked natural deduction (S0: K with `◇⁰` and `⇑`)
+
+Spec §1.4, §3.1, §5.5.  A judgment `Proof σ Γ H φ` has the open layers `Γ.layers`, the focus
+`Γ.focus`, the conclusion `φ` at the focus, and hypotheses `H`, each **with its own context**
+(`Hyp`): a hypothesis is a formula at some layer, and it holds or not in an environment whatever
+the focus.  So moving the focus (`⇑`, `□`-elimination, global `⊥`) leaves `H` alone, and `ax` takes
+a hypothesis at any context included in the current one.  Exchange, contraction and weakening of
+hypotheses are admissible (membership), not rules.
+
+The modal primitives (spec §3.1):
+* `box_intro` closes the **top** layer: the conclusion one layer down, with `□` added;
+* `box_elim` moves a `□`-body into the open layer above;
+* `up_intro`, `up_elim` move the focus one layer down or up;
+* `bot_elim` is global: `⊥` at any open layer gives anything at any other;
+* `optx_intro`, `optx_elim`: `◇⁰` is an edit of the focus's layer (the witness opened);
+* `D_open` (D): a fresh layer above the top.
+
+Contexts in judgments carry no slots and only witness openings (`Ctx.Wf`), which the quantifier
+rules need for instantiation.
+-/
+
+namespace V13
+
+set_option linter.unusedSectionVars false
+
+variable [ModalSys] {σ : Signature}
+
+/-- ⭐**A hypothesis**: a formula with its own context. -/
+abbrev Hyp (σ : Signature) := Σ Γ : Ctx, WFF σ Γ 0
+
+/-- The focus one layer up, the stack unchanged. -/
+def Ctx.raise (Γ : Ctx) (h : Γ.focus + 1 < Γ.layers.length) : Ctx := ⟨Γ.layers, Γ.focus + 1, h⟩
+
+/-- A fresh layer above the top, the focus unchanged. -/
+def Ctx.extendTop (Γ : Ctx) : Ctx :=
+  ⟨Γ.layers ++ [Layer.empty], Γ.focus, by
+    have := Γ.wf; simp only [List.length_append, List.length_singleton]; omega⟩
+
+theorem Ctx.push_le_raise (Γ : Ctx) (h : Γ.focus + 1 < Γ.layers.length) :
+    Γ.push.Le (Γ.raise h) :=
+  ⟨rfl, Stack.Le.append_empty (Stack.take_le _ _)
+    (by change _ < Γ.layers.length; rw [List.length_take]; omega)⟩
+
+theorem Ctx.le_openW (Γ : Ctx) (y : VarSymb) : Γ.Le (Γ.openW y) :=
+  ⟨rfl, Stack.le_openAt _ _ _⟩
+
+theorem Ctx.openW_le {Γ : Ctx} {y : VarSymb} (ho : Γ.layers.isOpened Γ.focus y = true) :
+    (Γ.openW y).Le Γ := by
+  refine ⟨rfl, Stack.Le.of_getElem? (by rw [Ctx.openW_layers, Stack.length_openAt])
+    fun i ℓ hi => ?_⟩
+  rw [Ctx.openW_layers, Stack.openAt, Stack.getElem?_modifyAt] at hi
+  split_ifs at hi with he
+  · subst he
+    cases hℓ : Γ.layers[Γ.focus]? with
+    | none => rw [hℓ] at hi; cases hi
+    | some ℓ₀ =>
+        rw [hℓ] at hi
+        cases hi
+        refine ⟨ℓ₀, rfl, List.prefix_refl _, fun _ _ h => h, fun z hz => ?_⟩
+        simp only [Layer.openF, List.mem_append, List.mem_singleton] at hz
+        rcases hz with hz | rfl
+        · exact hz
+        · unfold Stack.isOpened at ho
+          rw [Stack.layerAt_natCast, hℓ] at ho
+          exact of_decide_eq_true ho
+  · exact ⟨ℓ, hi, Layer.Le.refl ℓ⟩
+
+theorem Ctx.le_extendTop (Γ : Ctx) : Γ.Le Γ.extendTop :=
+  ⟨rfl, Stack.Le.of_prefix (List.prefix_append _ _)⟩
+
+/-- ⭐**The stacked natural deduction** (S0: K's edges, with `◇⁰` and `⇑`). -/
+inductive Proof [ModalSys.KEdges] (σ : Signature) : (Γ : Ctx) → List (Hyp σ) → WFF σ Γ 0 → Type
+    where
+  /-- A hypothesis, at any context included in the current one. -/
+  | ax {Γ Γ' : Ctx} {H : List (Hyp σ)} {ψ : WFF σ Γ' 0} (hm : ⟨Γ', ψ⟩ ∈ H) (h : Γ'.Le Γ) :
+      Proof σ Γ H (ψ.mono h)
+  | top_intro {Γ : Ctx} {H : List (Hyp σ)} : Proof σ Γ H .top
+  /-- ⭐**`⊥` is global**: at any open layer it gives anything at any other. -/
+  | bot_elim {Γ Γ' : Ctx} {H : List (Hyp σ)} (hl : Γ'.layers = Γ.layers) (φ : WFF σ Γ 0) :
+      Proof σ Γ' H .bot → Proof σ Γ H φ
+  | and_intro {Γ : Ctx} {H : List (Hyp σ)} {φ ψ : WFF σ Γ 0} :
+      Proof σ Γ H φ → Proof σ Γ H ψ → Proof σ Γ H (φ.and ψ)
+  | and_elim1 {Γ : Ctx} {H : List (Hyp σ)} {φ ψ : WFF σ Γ 0} :
+      Proof σ Γ H (φ.and ψ) → Proof σ Γ H φ
+  | and_elim2 {Γ : Ctx} {H : List (Hyp σ)} {φ ψ : WFF σ Γ 0} :
+      Proof σ Γ H (φ.and ψ) → Proof σ Γ H ψ
+  | or_intro1 {Γ : Ctx} {H : List (Hyp σ)} {φ : WFF σ Γ 0} (ψ : WFF σ Γ 0) :
+      Proof σ Γ H φ → Proof σ Γ H (φ.or ψ)
+  | or_intro2 {Γ : Ctx} {H : List (Hyp σ)} (φ : WFF σ Γ 0) {ψ : WFF σ Γ 0} :
+      Proof σ Γ H ψ → Proof σ Γ H (φ.or ψ)
+  | or_elim {Γ : Ctx} {H : List (Hyp σ)} {φ ψ χ : WFF σ Γ 0} :
+      Proof σ Γ H (φ.or ψ) → Proof σ Γ (⟨Γ, φ⟩ :: H) χ → Proof σ Γ (⟨Γ, ψ⟩ :: H) χ →
+      Proof σ Γ H χ
+  | imp_intro {Γ : Ctx} {H : List (Hyp σ)} {φ ψ : WFF σ Γ 0} :
+      Proof σ Γ (⟨Γ, φ⟩ :: H) ψ → Proof σ Γ H (φ.imp ψ)
+  | imp_elim {Γ : Ctx} {H : List (Hyp σ)} {φ ψ : WFF σ Γ 0} :
+      Proof σ Γ H (φ.imp ψ) → Proof σ Γ H φ → Proof σ Γ H ψ
+  | lem {Γ : Ctx} {H : List (Hyp σ)} (φ : WFF σ Γ 0) : Proof σ Γ H (φ.or φ.neg)
+  /-- `∀`-introduction: the slot opened at the next free root of the focus. -/
+  | all_intro {Γ : Ctx} {H : List (Hyp σ)} (hw : Γ.Wf) {T : VarType}
+      {φ : WFF σ (Γ.bind 0 T) 1} :
+      Proof σ (Γ.addEntry (.decl T)) H (WFF.instFree hw.2 hw.1 φ) → Proof σ Γ H (.all T φ)
+  | all_elim {Γ : Ctx} {H : List (Hyp σ)} (hw : Γ.Wf) {T : VarType} {φ : WFF σ (Γ.bind 0 T) 1}
+      (t : Term σ Γ T) : Proof σ Γ H (.all T φ) → Proof σ Γ H (WFF.inst hw.2 hw.1 φ t)
+  | ex_intro {Γ : Ctx} {H : List (Hyp σ)} (hw : Γ.Wf) {T : VarType} {φ : WFF σ (Γ.bind 0 T) 1}
+      (t : Term σ Γ T) : Proof σ Γ H (WFF.inst hw.2 hw.1 φ t) → Proof σ Γ H (.ex T φ)
+  | ex_elim {Γ : Ctx} {H : List (Hyp σ)} (hw : Γ.Wf) {T : VarType} {φ : WFF σ (Γ.bind 0 T) 1}
+      {χ : WFF σ Γ 0} :
+      Proof σ Γ H (.ex T φ) →
+      Proof σ (Γ.addEntry (.decl T)) (⟨_, WFF.instFree hw.2 hw.1 φ⟩ :: H)
+        (χ.mono (Γ.le_addEntry _)) →
+      Proof σ Γ H χ
+  | eq_intro {Γ : Ctx} {H : List (Hyp σ)} (t : Term σ Γ .Var) : Proof σ Γ H (.eq t t)
+  | eq_elim {Γ : Ctx} {H : List (Hyp σ)} (hw : Γ.Wf) {φ : WFF σ (Γ.bind 0 .Var) 1}
+      (s t : Term σ Γ .Var) :
+      Proof σ Γ H (.eq s t) → Proof σ Γ H (WFF.inst hw.2 hw.1 φ s) →
+      Proof σ Γ H (WFF.inst hw.2 hw.1 φ t)
+  /-- ⭐**`□`-introduction closes the top layer.** -/
+  | box_intro {Γ : Ctx} {H : List (Hyp σ)} (htop : Γ.focus + 1 = Γ.layers.length)
+      {φ : WFF σ Γ.push 0} : Proof σ Γ.push H φ → Proof σ Γ H (.box φ)
+  /-- ⭐**`□`-elimination into the open layer above.** -/
+  | box_elim {Γ : Ctx} {H : List (Hyp σ)} (h : Γ.focus + 1 < Γ.layers.length)
+      {φ : WFF σ Γ.push 0} :
+      Proof σ Γ H (.box φ) → Proof σ (Γ.raise h) H (φ.mono (Γ.push_le_raise h))
+  | up_intro {Γ : Ctx} {H : List (Hyp σ)} (hh : 0 < Γ.focus) {φ : WFF σ Γ.down 0} :
+      Proof σ Γ.down H φ → Proof σ Γ H (.up hh φ)
+  | up_elim {Γ : Ctx} {H : List (Hyp σ)} (hh : 0 < Γ.focus) {φ : WFF σ Γ.down 0} :
+      Proof σ Γ H (.up hh φ) → Proof σ Γ.down H φ
+  /-- `◇⁰`-introduction where the witness is already opened. -/
+  | optx_intro {Γ : Ctx} {H : List (Hyp σ)} {y : VarSymb} (hy : ∃ X, Γ.wit y = some X)
+      (ho : Γ.layers.isOpened Γ.focus y = true) {φ : WFF σ (Γ.openW y) 0} :
+      Proof σ Γ H (φ.mono (Ctx.openW_le ho)) → Proof σ Γ H (.optx y hy φ)
+  /-- ⭐**`◇⁰`-elimination: the focus's layer edited**, the witness opened. -/
+  | optx_elim {Γ : Ctx} {H : List (Hyp σ)} {y : VarSymb} {hy : ∃ X, Γ.wit y = some X}
+      {φ : WFF σ (Γ.openW y) 0} {χ : WFF σ Γ 0} :
+      Proof σ Γ H (.optx y hy φ) → Proof σ (Γ.openW y) (⟨_, φ⟩ :: H) (χ.mono (Γ.le_openW y)) →
+      Proof σ Γ H χ
+  /-- D: a fresh layer above the top. -/
+  | D_open {Γ : Ctx} {H : List (Hyp σ)} (hD : ModalSys.D = true) {χ : WFF σ Γ 0} :
+      Proof σ Γ.extendTop H (χ.mono Γ.le_extendTop) → Proof σ Γ H χ
+
+end V13

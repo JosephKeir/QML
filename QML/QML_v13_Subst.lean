@@ -132,7 +132,7 @@ namespace SubE
 def Fits (L : Stack) (j : ℕ) : SubE σ → VarType → Prop
   | .ren w, T => w.layer = j ∧ Stack.ref (L.take (j + 1)) w = some T
   | .tm Δ₀ U _, T => U = T ∧ Δ₀.At L j
-  | .body _ Δ₀ U _, T => U = T ∧ Δ₀.At L j
+  | .body z Δ₀ U _, T => U = T ∧ Δ₀.At L j ∧ ∃ Z, Stack.ref (L.take (j + 1)) z = some Z
   | _, _ => False
 
 /-- ⭐**An entry fits a witness** with content type `X` at layer `j`: a witness of the target, a
@@ -183,7 +183,9 @@ theorem SubE.Fits.mono {e : SubE σ} {L L' : Stack} {j : ℕ} {T : VarType} (h :
   cases e with
   | ren w => exact ⟨h.1, hR.ref w h.2⟩
   | tm _ _ _ => exact ⟨h.1, h.2.mono hR⟩
-  | body _ _ _ _ => exact ⟨h.1, h.2.mono hR⟩
+  | body _ _ _ _ =>
+      obtain ⟨h1, h2, Z, hZ⟩ := h
+      exact ⟨h1, h2.mono hR, Z, hR.ref _ hZ⟩
   | hide => exact h.elim
   | absent => exact h.elim
 
@@ -234,7 +236,7 @@ theorem SubE.Fits.proj_fst {e : SubE σ} {L : Stack} {j : ℕ} {A B : VarType}
       cases t with
       | pair a _ => exact ⟨rfl, hA⟩
   | body _ Δ₀ U t =>
-      obtain ⟨rfl, hA⟩ := h
+      obtain ⟨rfl, hA, -⟩ := h
       cases t with
       | pair a _ => exact ⟨rfl, hA⟩
   | hide => exact h.elim
@@ -253,7 +255,7 @@ theorem SubE.Fits.proj_snd {e : SubE σ} {L : Stack} {j : ℕ} {A B : VarType}
       cases t with
       | pair _ b => exact ⟨rfl, hA⟩
   | body _ Δ₀ U t =>
-      obtain ⟨rfl, hA⟩ := h
+      obtain ⟨rfl, hA, -⟩ := h
       cases t with
       | pair _ b => exact ⟨rfl, hA⟩
   | hide => exact h.elim
@@ -283,7 +285,7 @@ theorem SubE.Fits.proj_box {e : SubE σ} {L : Stack} {j : ℕ} {A : VarType}
       cases t with
       | boxtm t => exact ⟨rfl, hA.push hj⟩
   | body _ Δ₀ U t =>
-      obtain ⟨rfl, hA⟩ := h
+      obtain ⟨rfl, hA, -⟩ := h
       cases t with
       | boxtm t => exact ⟨rfl, hA.push hj⟩
   | hide => exact h.elim
@@ -318,7 +320,7 @@ theorem SubE.Fits.proj_dia {e : SubE σ} {L : Stack} {j : ℕ} {A : VarType}
           obtain ⟨h1, h2⟩ := hA.diaWit hj hX
           exact ⟨rfl, by exact_mod_cast h1, ⟨X, h2⟩, (hA.push hj).openW _⟩
   | body _ Δ₀ U t =>
-      obtain ⟨rfl, hA⟩ := h
+      obtain ⟨rfl, hA, -⟩ := h
       cases t with
       | diatm x hx t =>
           obtain ⟨X, hX⟩ := hx
@@ -341,7 +343,7 @@ theorem SubE.Fits.dIdx {e : SubE σ} {L : Stack} {j : ℕ} {A : VarType}
           obtain ⟨hxl, hxr⟩ := Ctx.ty_iff.mp hX
           exact ⟨X, by rw [← hA.1]; exact hxl, hA.2.ref x hxr⟩
   | body _ Δ₀ U t =>
-      obtain ⟨rfl, hA⟩ := h
+      obtain ⟨rfl, hA, -⟩ := h
       cases t with
       | diatm x hx t =>
           obtain ⟨X, hX⟩ := hx
@@ -361,7 +363,7 @@ theorem SubE.Fits.wIdx_dia {e : SubE σ} {L : Stack} {j : ℕ} {A : VarType}
       cases t with
       | diatm x hx t => exact ⟨rfl, rfl⟩
   | body _ Δ₀ U t =>
-      obtain ⟨rfl, -⟩ := h
+      obtain ⟨rfl, -, -⟩ := h
       cases t with
       | diatm x hx t => exact ⟨rfl, rfl⟩
   | hide => exact h.elim
@@ -378,12 +380,80 @@ theorem SubE.FitsW.fits_openAt {e : SubE σ} {L : Stack} {j : ℕ} {X : VarType}
       refine Stack.ref_of_wit ((Stack.le_openAt _ j z).wit z h.2) ?_
       rw [h.1]
       exact Stack.isOpened_openAt_self (by rw [List.length_take]; omega) z
-  | body z Δ₀ U t => exact ⟨h.1, h.2.2.2⟩
+  | body z Δ₀ U t =>
+      obtain ⟨h1, hzl, ⟨Z, hZ⟩, h4⟩ := h
+      refine ⟨h1, h4, Z, ?_⟩
+      rw [Stack.take_openAt L (Nat.lt_succ_self j)]
+      refine Stack.ref_of_wit ((Stack.le_openAt _ j z).wit z hZ) ?_
+      rw [hzl]
+      exact Stack.isOpened_openAt_self (by rw [List.length_take]; omega) z
   | tm _ _ _ => cases hw
   | hide => cases hw
   | absent => cases hw
 
 /-! ## Fitting substitutions -/
+
+/-! ## Truncated stacks -/
+
+theorem Stack.getElem?_push {L : Stack} {f j : ℕ} (hf : f < L.length) :
+    (L.take (f + 1) ++ [Layer.empty])[j]? =
+      if j ≤ f then L[j]? else if j = f + 1 then some Layer.empty else none := by
+  have hl : (L.take (f + 1)).length = f + 1 := by rw [List.length_take]; omega
+  split_ifs with h1 h2
+  · rw [List.getElem?_append_left (by omega), List.getElem?_take_of_lt (by omega)]
+  · rw [List.getElem?_append_right (by omega), hl, h2, Nat.sub_self]; rfl
+  · rw [List.getElem?_append_right (by omega), hl]
+    exact List.getElem?_eq_none (by simp only [List.length_singleton]; omega)
+
+theorem Stack.decl_push {L : Stack} {f : ℕ} (hf : f < L.length) {r : Root} {T : VarType}
+    (h : Stack.decl (L.take (f + 1) ++ [Layer.empty]) r = some T) :
+    r.layer ≤ f ∧ L.decl r = some T := by
+  obtain ⟨j, n | d⟩ := r
+  · simp only [Stack.decl] at h
+    rw [Stack.getElem?_push hf] at h
+    by_cases h1 : j ≤ f
+    · rw [if_pos h1] at h; exact ⟨h1, h⟩
+    · rw [if_neg h1] at h
+      by_cases h2 : j = f + 1
+      · rw [if_pos h2] at h; simp [Layer.empty] at h
+      · rw [if_neg h2] at h; cases h
+  · simp only [Stack.decl] at h
+    rw [Stack.getElem?_push hf] at h
+    by_cases h1 : j ≤ f
+    · rw [if_pos h1] at h; exact ⟨h1, h⟩
+    · rw [if_neg h1] at h
+      by_cases h2 : j = f + 1
+      · rw [if_pos h2] at h; simp [Layer.empty] at h
+      · rw [if_neg h2] at h; cases h
+
+theorem Stack.wit_root_push {L : Stack} {f : ℕ} (hf : f < L.length) {r : Root} {X : VarType}
+    (h : Stack.wit (L.take (f + 1) ++ [Layer.empty]) (.root r) = some X) :
+    r.layer ≤ f ∧ L.wit (.root r) = some X := by
+  obtain ⟨j, n | d⟩ := r
+  · simp only [Stack.wit] at h
+    rw [Stack.getElem?_push hf] at h
+    by_cases h1 : j ≤ f
+    · rw [if_pos h1] at h; exact ⟨h1, h⟩
+    · rw [if_neg h1] at h
+      by_cases h2 : j = f + 1
+      · rw [if_pos h2] at h; simp [Layer.empty] at h
+      · rw [if_neg h2] at h; cases h
+  · simp [Stack.wit] at h
+
+theorem Stack.isOpened_push {L : Stack} {f : ℕ} (hf : f < L.length) {m : ℤ} {y : VarSymb}
+    (h : Stack.isOpened (L.take (f + 1) ++ [Layer.empty]) m y = true) :
+    m ≤ f ∧ L.isOpened m y = true := by
+  unfold Stack.isOpened Stack.layerAt at h ⊢
+  by_cases h0 : 0 ≤ m
+  · rw [if_pos h0] at h ⊢
+    rw [Stack.getElem?_push hf] at h
+    by_cases h1 : m.toNat ≤ f
+    · rw [if_pos h1] at h; exact ⟨by omega, h⟩
+    · rw [if_neg h1] at h
+      by_cases h2 : m.toNat = f + 1
+      · rw [if_pos h2] at h; simp [Layer.empty] at h
+      · rw [if_neg h2] at h; cases h
+  · rw [if_neg h0] at h; cases h
 
 namespace Subst
 
@@ -462,66 +532,6 @@ theorem Ok.fits [ModalSys.KEdges] {θ : Subst σ} {L L' : Stack} (h : θ.Ok L L'
           exact hf.proj_dia (by simp only [Step.levels] at hl'; omega)
 
 /-! ### Through the formers -/
-
-theorem Stack.getElem?_push {L : Stack} {f j : ℕ} (hf : f < L.length) :
-    (L.take (f + 1) ++ [Layer.empty])[j]? =
-      if j ≤ f then L[j]? else if j = f + 1 then some Layer.empty else none := by
-  have hl : (L.take (f + 1)).length = f + 1 := by rw [List.length_take]; omega
-  split_ifs with h1 h2
-  · rw [List.getElem?_append_left (by omega), List.getElem?_take_of_lt (by omega)]
-  · rw [List.getElem?_append_right (by omega), hl, h2, Nat.sub_self]; rfl
-  · rw [List.getElem?_append_right (by omega), hl]
-    exact List.getElem?_eq_none (by simp only [List.length_singleton]; omega)
-
-theorem Stack.decl_push {L : Stack} {f : ℕ} (hf : f < L.length) {r : Root} {T : VarType}
-    (h : Stack.decl (L.take (f + 1) ++ [Layer.empty]) r = some T) :
-    r.layer ≤ f ∧ L.decl r = some T := by
-  obtain ⟨j, n | d⟩ := r
-  · simp only [Stack.decl] at h
-    rw [Stack.getElem?_push hf] at h
-    by_cases h1 : j ≤ f
-    · rw [if_pos h1] at h; exact ⟨h1, h⟩
-    · rw [if_neg h1] at h
-      by_cases h2 : j = f + 1
-      · rw [if_pos h2] at h; simp [Layer.empty] at h
-      · rw [if_neg h2] at h; cases h
-  · simp only [Stack.decl] at h
-    rw [Stack.getElem?_push hf] at h
-    by_cases h1 : j ≤ f
-    · rw [if_pos h1] at h; exact ⟨h1, h⟩
-    · rw [if_neg h1] at h
-      by_cases h2 : j = f + 1
-      · rw [if_pos h2] at h; simp [Layer.empty] at h
-      · rw [if_neg h2] at h; cases h
-
-theorem Stack.wit_root_push {L : Stack} {f : ℕ} (hf : f < L.length) {r : Root} {X : VarType}
-    (h : Stack.wit (L.take (f + 1) ++ [Layer.empty]) (.root r) = some X) :
-    r.layer ≤ f ∧ L.wit (.root r) = some X := by
-  obtain ⟨j, n | d⟩ := r
-  · simp only [Stack.wit] at h
-    rw [Stack.getElem?_push hf] at h
-    by_cases h1 : j ≤ f
-    · rw [if_pos h1] at h; exact ⟨h1, h⟩
-    · rw [if_neg h1] at h
-      by_cases h2 : j = f + 1
-      · rw [if_pos h2] at h; simp [Layer.empty] at h
-      · rw [if_neg h2] at h; cases h
-  · simp [Stack.wit] at h
-
-theorem Stack.isOpened_push {L : Stack} {f : ℕ} (hf : f < L.length) {m : ℤ} {y : VarSymb}
-    (h : Stack.isOpened (L.take (f + 1) ++ [Layer.empty]) m y = true) :
-    m ≤ f ∧ L.isOpened m y = true := by
-  unfold Stack.isOpened Stack.layerAt at h ⊢
-  by_cases h0 : 0 ≤ m
-  · rw [if_pos h0] at h ⊢
-    rw [Stack.getElem?_push hf] at h
-    by_cases h1 : m.toNat ≤ f
-    · rw [if_pos h1] at h; exact ⟨by omega, h⟩
-    · rw [if_neg h1] at h
-      by_cases h2 : m.toNat = f + 1
-      · rw [if_pos h2] at h; simp [Layer.empty] at h
-      · rw [if_neg h2] at h; cases h
-  · rw [if_neg h0] at h; cases h
 
 /-- ⭐**Into `□`**: the same entries fit the truncated stacks (K's edges). -/
 theorem Ok.push [ModalSys.KEdges] {θ : Subst σ} {L L' : Stack} (h : θ.Ok L L') {f : ℕ}
@@ -655,7 +665,7 @@ def SubE.toVar (Δ : Ctx) : (e : SubE σ) → e.Fits Δ.layers Δ.focus .Var →
       | _, t, ⟨rfl, hA⟩ => Term.mono ⟨hA.1, hA.2.trans (Stack.take_le _ _)⟩ t
   | .body _ _ U t, h =>
       match U, t, h with
-      | _, t, ⟨rfl, hA⟩ => Term.mono ⟨hA.1, hA.2.trans (Stack.take_le _ _)⟩ t
+      | _, t, ⟨rfl, hA, _⟩ => Term.mono ⟨hA.1, hA.2.trans (Stack.take_le _ _)⟩ t
   | .hide, h => h.elim
   | .absent, h => h.elim
 
@@ -829,7 +839,7 @@ theorem Stack.OpenOk.bindAt {L : Stack} (h : L.OpenOk) {d : ℕ} (hs : L.BndBelo
 theorem Stack.OpenOk.push [ModalSys.KEdges] {L : Stack} (h : L.OpenOk) {f : ℕ}
     (hf : f < L.length) : Stack.OpenOk (L.take (f + 1) ++ [Layer.empty]) := by
   intro y ho
-  obtain ⟨hm, ho⟩ := Subst.Stack.isOpened_push hf ho
+  obtain ⟨hm, ho⟩ := Stack.isOpened_push hf ho
   obtain ⟨X, hX⟩ := h y ho
   exact ⟨X, (Stack.Le.of_prefix (List.prefix_append _ _)).wit y (Stack.wit_take hX hm)⟩
 
@@ -860,6 +870,9 @@ theorem Ctx.decl_addEntry (Γ : Ctx) (T : VarType) :
   rw [Ctx.addEntry_layers]
   simp only [Stack.decl, Stack.getElem?_modifyAt, if_true, List.getElem?_eq_getElem Γ.wf,
     Option.map_some, Ctx.nextName, List.getElem?_concat_length]
+
+/-- A judgment context: no slots, and every opening a witness. -/
+def Ctx.Wf (Γ : Ctx) : Prop := Γ.layers.BndBelow 0 ∧ Γ.layers.OpenOk
 
 namespace Subst
 

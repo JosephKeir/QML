@@ -83,6 +83,47 @@ User decisions, 2026-12-02, unless marked otherwise.
     an opened one" is the entry's context being included in the target, checked by `Ok`.
   * A term's witnesses can still be read off the term itself (`diatm x …` names `x`), should `≡`
     want them.
+* **(D15) Untyped environments; models by combinators, `Full` a metatheorem** (2026-12-02;
+  revised the same day with the user).
+  * *Environments are data*: a world per layer and, per root, an object carrying its world and
+    type (`Frame.Obj`).  Items and contents are computed step by step (`Env.get`).  So `□`'s
+    truncation and `⇑` need no transport between worlds, and typing is a theorem
+    (`Env.Fits.get`, `Term.interp_some`).  Term values are objects too (`Term.interp`), so
+    agreeing environments give literally equal values.
+  * *Models* (user: "I do like the combinator version better").  A model has:
+    * the frame and carriers;
+    * `funcInterp` and `relInterp`;
+    * **injective** evaluation of necessary and possible objects (as in v12 and v12m: an object
+      *is* its values, which is what makes ≡ mean identity);
+    * an interpretation of each **combinator** (v12m's `GFunc`, K fragment: `id`, `comp`, `fst`,
+      `snd`, tupling, `unit`, `func f`, `boxMap G`, `diaMap G`, `boxPair`, `boxUnit`,
+      `strength`), with its evaluation law.
+
+    No terms, contexts or binders appear in the definition.  `□` and `◇` act on maps (there are
+    no function types), so `boxMap G` and `diaMap G` are indexed by combinators: the signature
+    of generators is inductively generated, like an infinite many-sorted FOL signature.  `◇`
+    does not distribute over pairing, so no finite set of generators suffices.  With injective
+    evaluation the operations are fixed by their laws: a closure condition, as a total `fᴹ` is
+    in FOL.  The term-to-object map is *not* injective: terms with the same values denote the
+    same object.
+  * *`Model.Full` is a metatheorem* (`Model.full`, to build): every model gives every term a
+    value in every fitting environment, proved by compiling terms to combinators.  A `□`-body at
+    layer f+1 reads layer f only through its exit points (the layer-f addresses whose next step
+    is `box`, or `dia` for the `diatm`'s own `x`), so the support is those exit points.
+    Compilation is paid for once, here, and not in every substitution proof as in v12m.
+  * *Soundness*: `Proof.sound` assumes `M.Full`, so it holds for the larger class of `Full`
+    structures (injective or not); for models, `Model.full` discharges the assumption.
+  * *Equivalence* (paper check, 2026-12-02): for a fixed signature, a structure is `Full` iff it
+    carries combinator operations.
+    * ⇐: compilation, as above.
+    * ⇒: every combinator is term-definable, by η-expansion (pairs of components, `boxtm` of the
+      value one up, `diatm x` of the content) and substitution (composition; the modal β in
+      `Subst.at` takes the projections).  Each operation is the value of a term with its
+      arguments as free roots, and the laws follow from `Term.interp_subst`.
+    * The converse is optional; to build only if wanted.
+  * *Nonempty carriers*, the analogue of FOL's 0-ary generators: `boxUnit` makes `Nec 𝟙 w`
+    inhabited at every world.  `Pos` carriers may be empty, since every `diatm` needs a possible
+    object to build on.
 * **(D12) Strong laws are per-arrow surjectivity** (Q6, Q7; §3.10–3.11).  Each is a cross-layer
   `∃`-elimination of "an object over there is the image of a fresh object over here, along this
   kind of arrow".  Strong B is per arrow.  The uniform carrier law is per-arrow strong B plus
@@ -886,7 +927,9 @@ layers (§4.2).  The types are chosen to take the later edge kinds without chang
 * Defined: `◇`, `◇_x`, `□_x`, `□⁰`, `≡`.
 * Gone from v12m: `dia`, `here`, `back`, `retS`, `retxS`, `link`, `linkx` (§3).
 
-**5.5 Judgments.**
+**5.5 Judgments** (as built, `QML_v13_Proof`: hypotheses carry their own context, so `ax` is
+membership plus inclusion, and exchange, contraction and weakening of hypotheses are admissible).
+
 * `Proof σ (L : List Layer) (H : Hyps L) (i : ℕ) (φ : WFF σ ⟨L, i⟩ 0)`.
   * `L` is the open layers, so the height is `L.length − 1`.
   * `i` is the focus.
@@ -904,7 +947,7 @@ layers (§4.2).  The types are chosen to take the later edge kinds without chang
   * `◇⁰`-intro/elim: the opening at the focus;
   * witness naming.
 
-**5.6 Semantics (relational, D13).**
+**5.6 Semantics (relational, D13; as built with D15, `QML_v13_Model`, `QML_v13_Sat`).**
 * *Frame*: `W`, `R : W → W → Prop`, an actual world.
 * *Carriers* as v12m's, without shapes, `Ind` or root possibilities (cleanup §1, "no shapes, no
   `Ind`"):

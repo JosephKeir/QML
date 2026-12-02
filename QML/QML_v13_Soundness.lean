@@ -1,0 +1,230 @@
+import QML.QML_v13_SatSubst
+import QML.QML_v13_Proof
+
+/-!
+# QML v13 — soundness of the stacked natural deduction (S0)
+
+⭐`Proof.sound`: in a model proper (`Model.Full`), every environment that fits the judgment's
+stack and satisfies its hypotheses satisfies its conclusion (K's edges).  The hypotheses' contexts
+lie within the stack (`HypsIn`), which every rule keeps, since stacks only grow from a conclusion
+to its premises.
+
+The modal cases rest on agreement (`QML_v13_SatAgree`):
+* `□`-introduction: the pushed environment keeps every hypothesis, since they lie at or below
+  the top;
+* `□`-elimination: the open layer's world is a successor, and `□`'s environment at it reads as
+  the environment itself (`Env.Agree.push_self`);
+* the eigenvariable rules: a fresh root is read by no hypothesis;
+* D: seriality gives a successor of the top world.
+-/
+
+namespace V13
+
+universe u
+
+set_option linter.unusedSectionVars false
+
+variable [ModalSys] {σ : Signature} {M : Model.{u} σ}
+
+/-- The hypotheses' contexts lie within the stack. -/
+def HypsIn (H : List (Hyp σ)) (L : Stack) : Prop := ∀ h ∈ H, h.1.layers.Le L
+
+/-- Agreement below a layer gives agreement on every context focused at or below it. -/
+theorem Env.Agree.of_below {Γ' : Ctx} {f : ℕ} {η η' : Env M} (hfoc : Γ'.focus ≤ f)
+    (hw : ∀ i, i ≤ f → η.world i = η'.world i)
+    (hr : ∀ r : Root, r.layer ≤ f → η.root r = η'.root r) : Env.Agree Γ' η η' :=
+  ⟨fun i hi => hw i (le_trans hi hfoc), fun r hl _ => hr r (le_trans hl hfoc)⟩
+
+/-- Setting a root no context's root is changes nothing it reads. -/
+theorem Env.Agree.set_fresh {Γ' : Ctx} {η : Env M} {r₀ : Root} (o : M.frame.Obj)
+    (hr₀ : ∀ U, Γ'.layers.decl r₀ ≠ some U ∧ Γ'.layers.wit (.root r₀) ≠ some U) :
+    Env.Agree Γ' η (η.set r₀ o) := by
+  refine ⟨fun _ _ => rfl, fun r _ ⟨U, hU⟩ => ?_⟩
+  have hne : r ≠ r₀ := by
+    rintro rfl
+    rcases hU with hU | hU
+    · exact (hr₀ U).1 hU
+    · exact (hr₀ U).2 hU
+  simp only [Env.set, if_neg hne]
+
+/-- Setting the same root on both sides keeps an agreement. -/
+theorem Env.Agree.set_both {Γ' : Ctx} {η η' : Env M} (h : Env.Agree Γ' η η') (r : Root)
+    (o : M.frame.Obj) : Env.Agree Γ' (η.set r o) (η'.set r o) := by
+  refine ⟨h.world, fun r' hl ht => ?_⟩
+  simp only [Env.set]
+  split_ifs
+  · rfl
+  · exact h.root r' hl ht
+
+/-- The next free root of the focus is no root of a context within the stack. -/
+theorem Ctx.nextName_fresh_le {Γ Γ' : Ctx} (hle : Γ'.layers.Le Γ.layers) (U : VarType) :
+    Γ'.layers.decl ⟨Γ.focus, .free Γ.nextName⟩ ≠ some U ∧
+      Γ'.layers.wit (.root ⟨Γ.focus, .free Γ.nextName⟩) ≠ some U :=
+  ⟨fun h => (Γ.nextName_fresh (U := U)).1 (hle.decl h),
+    fun h => (Γ.nextName_fresh (U := U)).2 (hle.wit _ h)⟩
+
+/-- Nor of a binder's body over the context. -/
+theorem Ctx.nextName_fresh_bind (Γ : Ctx) (T : VarType) (U : VarType) :
+    (Γ.bind 0 T).layers.decl ⟨Γ.focus, .free Γ.nextName⟩ ≠ some U ∧
+      (Γ.bind 0 T).layers.wit (.root ⟨Γ.focus, .free Γ.nextName⟩) ≠ some U := by
+  rw [Ctx.bind_layers, Stack.decl_bindAt_ne (by intro h; cases h), Stack.wit_root_bindAt]
+  exact Γ.nextName_fresh
+
+/-- A fresh root's environment keeps every hypothesis within the stack. -/
+theorem hyps_set_fresh [ModalSys.KEdges] {H : List (Hyp σ)} {Γ : Ctx} (hin : HypsIn H Γ.layers)
+    {η : Env M}
+    (hH : ∀ h ∈ H, sat η h.2) (o : M.frame.Obj) :
+    ∀ h ∈ H, sat (η.set ⟨Γ.focus, .free Γ.nextName⟩ o) h.2 := fun h hm =>
+  (sat_agree h.2 (Env.Agree.set_fresh o (Ctx.nextName_fresh_le (hin h hm)))).mp (hH h hm)
+
+/-- ⭐**Soundness** (S0: K's edges, with `◇⁰` and `⇑`). -/
+theorem Proof.sound [ModalSys.KEdges] (hM : M.Full) {Γ : Ctx} {H : List (Hyp σ)}
+    {φ : WFF σ Γ 0} (p : Proof σ Γ H φ) :
+    ∀ η : Env M, η.Fits Γ.layers → HypsIn H Γ.layers → (∀ h ∈ H, sat η h.2) → sat η φ := by
+  induction p with
+  | ax hm h =>
+      intro η _ _ hH
+      exact (sat_mono _ h η).mpr (hH _ hm)
+  | top_intro => intros; trivial
+  | bot_elim hl φ _ ih =>
+      intro η hη hin hH
+      exact (ih η (hl ▸ hη) (hl ▸ hin) hH).elim
+  | and_intro _ _ ih₁ ih₂ =>
+      intro η hη hin hH
+      exact ⟨ih₁ η hη hin hH, ih₂ η hη hin hH⟩
+  | and_elim1 _ ih => intro η hη hin hH; exact (ih η hη hin hH).1
+  | and_elim2 _ ih => intro η hη hin hH; exact (ih η hη hin hH).2
+  | or_intro1 ψ _ ih => intro η hη hin hH; exact Or.inl (ih η hη hin hH)
+  | or_intro2 φ _ ih => intro η hη hin hH; exact Or.inr (ih η hη hin hH)
+  | @or_elim Γ H φ ψ χ _ _ _ ih ih₁ ih₂ =>
+      intro η hη hin hH
+      have hin' : ∀ (ξ : WFF σ Γ 0), HypsIn (⟨Γ, ξ⟩ :: H) Γ.layers := fun ξ h hm => by
+        rcases List.mem_cons.mp hm with rfl | hm
+        · exact Stack.Le.refl _
+        · exact hin h hm
+      rcases ih η hη hin hH with h | h
+      · exact ih₁ η hη (hin' φ) fun h' hm => by
+          rcases List.mem_cons.mp hm with rfl | hm
+          · exact h
+          · exact hH h' hm
+      · exact ih₂ η hη (hin' ψ) fun h' hm => by
+          rcases List.mem_cons.mp hm with rfl | hm
+          · exact h
+          · exact hH h' hm
+  | @imp_intro Γ H φ ψ _ ih =>
+      intro η hη hin hH hφ
+      refine ih η hη (fun h hm => ?_) fun h hm => ?_
+      · rcases List.mem_cons.mp hm with rfl | hm
+        · exact Stack.Le.refl _
+        · exact hin h hm
+      · rcases List.mem_cons.mp hm with rfl | hm
+        · exact hφ
+        · exact hH h hm
+  | imp_elim _ _ ih₁ ih₂ =>
+      intro η hη hin hH
+      exact ih₁ η hη hin hH (ih₂ η hη hin hH)
+  | lem φ =>
+      intro η _ _ _
+      exact Classical.em _
+  | @all_intro Γ H hw T φ _ ih =>
+      intro η hη hin hH x
+      set η' := η.set ⟨Γ.focus, .free Γ.nextName⟩ ⟨_, T, x⟩
+      have hη' : η'.Fits (Γ.addEntry (.decl T)).layers := hη.addEntry hw.2 x
+      have h1 := ih η' hη' (fun h hm => (hin h hm).trans (Γ.le_addEntry _).layers)
+        (hyps_set_fresh hin hH _)
+      rw [sat_instFree hM hη' hw φ (o := ⟨_, T, x⟩) (by simp [η', Env.set])] at h1
+      refine (sat_agree φ ?_).mpr h1
+      exact (Env.Agree.set_fresh _ (Γ.nextName_fresh_bind T)).set_both _ _
+  | @all_elim Γ H hw T φ t _ ih =>
+      intro η hη hin hH
+      obtain ⟨x, hx⟩ := Term.interp_typed hM hη t
+      exact (sat_inst hM hη hw φ t hx).mpr (ih η hη hin hH x)
+  | @ex_intro Γ H hw T φ t _ ih =>
+      intro η hη hin hH
+      obtain ⟨x, hx⟩ := Term.interp_typed hM hη t
+      exact ⟨x, (sat_inst hM hη hw φ t hx).mp (ih η hη hin hH)⟩
+  | @ex_elim Γ H hw T φ χ _ _ ih₁ ih₂ =>
+      intro η hη hin hH
+      obtain ⟨x, hx⟩ := ih₁ η hη hin hH
+      set η' := η.set ⟨Γ.focus, .free Γ.nextName⟩ ⟨_, T, x⟩
+      have hη' : η'.Fits (Γ.addEntry (.decl T)).layers := hη.addEntry hw.2 x
+      have hφ : sat η' (WFF.instFree hw.2 hw.1 φ) := by
+        rw [sat_instFree hM hη' hw φ (o := ⟨_, T, x⟩) (by simp [η', Env.set])]
+        exact (sat_agree φ ((Env.Agree.set_fresh _ (Γ.nextName_fresh_bind T)).set_both _ _)).mp hx
+      have h2 := ih₂ η' hη' (fun h hm => by
+          rcases List.mem_cons.mp hm with rfl | hm
+          · exact Stack.Le.refl _
+          · exact (hin h hm).trans (Γ.le_addEntry _).layers)
+        (fun h hm => by
+          rcases List.mem_cons.mp hm with rfl | hm
+          · exact hφ
+          · exact hyps_set_fresh hin hH _ h hm)
+      rw [sat_mono] at h2
+      exact (sat_agree χ (Env.Agree.set_fresh _ (Ctx.nextName_fresh_le (Stack.Le.refl _)))).mpr h2
+  | eq_intro t =>
+      intro η hη _ _
+      obtain ⟨x, hx⟩ := Term.interp_typed hM hη t
+      exact ⟨_, hx, hx⟩
+  | @eq_elim Γ H hw φ s t _ _ ih₁ ih₂ =>
+      intro η hη hin hH
+      obtain ⟨o, hs, ht⟩ := ih₁ η hη hin hH
+      exact (sat_inst hM hη hw φ t ht).mpr ((sat_inst hM hη hw φ s hs).mp (ih₂ η hη hin hH))
+  | @box_intro Γ H htop φ _ ih =>
+      intro η hη hin hH v hv
+      have htake : Γ.layers.take (Γ.focus + 1) = Γ.layers := List.take_of_length_le (by omega)
+      have hpush : (η.push Γ.focus v).Fits Γ.push.layers := by
+        rw [Ctx.push_layers]; exact hη.push Γ.wf hv
+      have hle : Γ.layers.Le Γ.push.layers := by
+        rw [Ctx.push_layers, htake]; exact Stack.Le.of_prefix (List.prefix_append _ _)
+      refine ih _ hpush (fun h hm => (hin h hm).trans hle) fun h hm => ?_
+      have hf : h.1.focus ≤ Γ.focus := by
+        have := h.1.wf; have := (hin h hm).length; omega
+      refine (sat_agree h.2 (Env.Agree.of_below hf (fun i hi => ?_) fun r hr => ?_)).mp (hH h hm)
+      · simp only [Env.push, if_pos hi]
+      · simp only [Env.push, if_pos hr]
+  | @box_elim Γ H h φ _ ih =>
+      intro η hη hin hH
+      rw [sat_mono]
+      have hR := hη.rel Γ.focus h
+      exact (sat_agree φ (Env.Agree.push_self Γ η)).mp (ih η hη hin hH _ hR)
+  | up_intro hh _ ih => intro η hη hin hH; exact ih η hη hin hH
+  | up_elim hh _ ih => intro η hη hin hH; exact ih η hη hin hH
+  | @optx_intro Γ H y hy ho φ _ ih =>
+      intro η hη hin hH
+      obtain ⟨X, hX⟩ := hy
+      obtain ⟨hl, -⟩ := Ctx.wit_iff.mp hX
+      refine ⟨hη.opened y (by rw [hl]; exact ho), ?_⟩
+      exact (sat_mono φ _ η).mp (ih η hη hin hH)
+  | @optx_elim Γ H y hy φ χ _ _ ih₁ ih₂ =>
+      intro η hη hin hH
+      obtain ⟨hy', hφ⟩ := ih₁ η hη hin hH
+      have hη' : η.Fits (Γ.openW y).layers := by
+        rw [Ctx.openW_layers]; exact hη.openAt hy' _
+      have h2 := ih₂ η hη' (fun h hm => by
+          rcases List.mem_cons.mp hm with rfl | hm
+          · exact Stack.Le.refl _
+          · exact (hin h hm).trans (Γ.le_openW y).layers)
+        (fun h hm => by
+          rcases List.mem_cons.mp hm with rfl | hm
+          · exact hφ
+          · exact hH h hm)
+      exact (sat_mono χ _ η).mp h2
+  | @D_open Γ H hD χ _ ih =>
+      intro η hη hin hH
+      have hpos := Γ.wf
+      obtain ⟨v, hv⟩ := M.frame.serial hD (η.world (Γ.layers.length - 1))
+      have hext : (η.push (Γ.layers.length - 1) v).Fits Γ.extendTop.layers :=
+        hη.extendTop (by omega) hv
+      have hle : Γ.layers.Le Γ.extendTop.layers := Stack.Le.of_prefix (List.prefix_append _ _)
+      have agree : ∀ {Γ' : Ctx}, Γ'.layers.Le Γ.layers →
+          Env.Agree Γ' η (η.push (Γ.layers.length - 1) v) := fun {Γ'} hl' => by
+        have := Γ'.wf; have := hl'.length
+        exact Env.Agree.of_below (f := Γ.layers.length - 1) (by omega)
+          (fun i hi => by simp only [Env.push, if_pos hi])
+          (fun r hr => by simp only [Env.push, if_pos hr])
+      have h2 := ih _ hext (fun h hm => (hin h hm).trans hle)
+        (fun h hm => (sat_agree h.2 (agree (hin h hm))).mp (hH h hm))
+      rw [sat_mono] at h2
+      exact (sat_agree χ (agree (Stack.Le.refl _))).mpr h2
+
+end V13
