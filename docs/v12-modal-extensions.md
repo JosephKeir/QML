@@ -26958,3 +26958,72 @@ larger language, still under (Refl).
 The semantics, the rules and the kind of canonical model stay as they are: worlds are nodes with
 flat theories, arrows come from item maps, and the model is `obmodel` on `OBData`.  The edge theories
 are the chain's bookkeeping and the truth lemma's edge level.
+
+### 12.101 D-b′ on paper: the edge language *(2026-12-02, against the code; user: "Yes please", to start D-b′)*
+
+**1. The naming problem.**
+* §12.100 2's edge language, `x`'s `□` view plus `y`'s roots inserted at level 1, does not work as
+  stated.  An item `u.box` has `u`'s root (`VarSymb.rt`), so inserting a `y`-root `.free m` hides
+  `x`'s item `(.free m).box` (`Ctx.insert`), and Henkin freshness fails the same way.
+* Node languages are positional (`ctxOfE`: roots `.free 0 … .free (|l|-1)`, growing), so no fixed
+  choice of `y`-names avoids `x`'s.  `.bnd` roots are binder slots (`WFF.all`).
+* M1/M2 avoided this with depth-indexed name supplies (`names N₀ d`).  OB's node languages cannot
+  adopt that without rebuilding G's and B's networks.
+
+**2. Two ways out.**
+* **(L1) the child's language with the parent as home.**
+  * `L_e := (ctxOfE l_y).withHome (ctxOfE l_x)`: `y`'s declarations and witnesses, `home := x`'s
+    context, `linked := false` (a new `Ctx` former, ~30 lines).
+  * There are no items.  `x`'s home names live only inside `⇑` (`upFrom` shifts them, `upShift`),
+    so they never meet `y`'s roots.  The `y`-objects' back values are `upFrom`'s back entries
+    (`backTy`), as at any view.
+  * `x`'s forward images stay in the edge's item map (`f`, `fw`), as now.
+* **(L2) `x`'s view with renamed roots** (`x` even, `y` odd).  This needs renaming substitutions
+  at the home level as well as at level 1, on every translation.  More machinery, no gain.
+
+**3. (L1) in detail.**
+* *`T_y` sits inside `T_e` by weakening*: `(ctxOfE l_y).Le L_e` (`HomeRel` asks nothing of a
+  homeless context).  The up-local part comes back by the homeless identity, as `descD` and
+  `mono_descD` do now, and `Model.sat_upLocal` covers the semantics.
+* *Growth is inclusion in both components*: `Le Γ Γ' → Le H H' → Le (Γ.withHome H) (Γ'.withHome H')`.
+* *The parent's facts*: `ψ ∈ T_x` reads as `⇑ψ°`, with `°` `upShift`'s weakening from `ctxOfE l_x`
+  into `L_e.up` (U2's `°`).
+* *The induced environment* is `y`'s canonical environment with the stack `(x`'s environment, the
+  back arrow`)`.  An item's value at the push is its commitment's value at `y`, so the push and
+  `L_e`'s environment agree through the item map.
+* *(Refl), precisely*: `κ` abstracts `L_e` into `x`'s view.
+  * `y`'s roots go to one bound tuple (OB's `absR`/`instantiate_tup_obabsW`, now keeping the
+    home, which is `x`'s on both sides, so the identity's stack).
+  * `y`'s witness roots that are images of `x`'s box-view witnesses go back to those witnesses
+    (`fw`); the others go to `absent` (`WitE.absent`, as `gabs` does).  There are no quantifiers
+    over witnesses (§12.73).
+  * The commitments enter as equalities.  For every finite `Φ ⊆ T_e`:
+    `◇∃ȳ.(κ⋀Φ ∧ ⋀_{u ∈ fcl} u.box ≡ f(u)(ȳ)) ∈ T_x`.
+* *`T_e` as a complete `◇`-type, with no calculus at `L_e`.*
+  * `T_e` is complete (`φ` or `¬φ`) and finitely `◇`-possible in the sense of (Refl).
+  * Closure follows through `κ`: if `κ` of `Φ ⊢ φ` holds at `x`'s view, then `φ ∈ T_e`.
+  * So no rule is ever applied at a `withHome` context, and nothing about the calculus at `L_e`
+    (soundness, `linked`, U2′) needs checking.
+* *The K transfer, through the item map with the home kept*: `□χ ∈ T_x ⇒ χ^f ∈ T_e`.  It is
+  OB's `eSW` translation with the identity's stack in place of `homeless`, valid for every `χ`, not
+  just up-local ones.  The proof: (Refl) with `¬χ^f`, then Leibniz through `⇑` with the
+  commitment equalities gives `◇¬χ`.
+
+**4. D-b′'s pieces and sizes.**
+
+| Piece | Content | Lines |
+|---|---|---|
+| 1 | `Ctx.withHome`, its `Le` lemmas, the up view (`upFrom` with `x` as home), `°` into it | 150–300 |
+| 2 | The item map with the home kept (`eSW` with the identity's stack), and its `Ok`/`Coh` | 200–400 |
+| 3 | `κ`, abstraction with the home kept (OB's tuple abstraction plus the witness handling, without `homeless`) | 300–600 |
+| 4 | The edge type: completeness, (Refl), closure through `κ` | 100–200 |
+| 5 | Its consequences: the K transfer, `⇑`-agreement, `T_y ⊆ T_e` and the up-local agreement | 300–500 |
+| | **Total** | **1k–2k** |
+
+* The upper end of §12.100's 1k–1.5k for the edge language; (Refl) and its consequences were
+  counted in D-b″ there.
+* Risk: piece 3, where the witnesses go.  The precedents are `gabs`'s absent witnesses and
+  `Split_W`.
+* **Decision before building**: (L1), the new `Ctx.withHome`.  Recommended, since it is the
+  user's induced environment literally (the child's environment with the parent as home), and it
+  needs no renaming anywhere.
