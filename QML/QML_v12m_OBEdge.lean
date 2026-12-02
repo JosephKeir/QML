@@ -26,15 +26,16 @@ variable [ModalSys]
 
 namespace Ctx
 
-/-- ⭐**An edge's language** (docs §12.101): `Γ`'s declarations and witnesses, entered from the
-    home `H`; not flagged. -/
+/-- ⭐**`Γ` entered from the home `H`** (docs §12.101): `Γ`'s declarations, witnesses and flag.  An
+    edge's language is a child's (unflagged) language with the parent as home; a committed part's
+    `□` view with the whole parent as home is the source of an edge's translation. -/
 def withHome (Γ H : Ctx) : Ctx where
   ty := Γ.ty
   wit := Γ.wit
   wit_dia := Γ.wit_dia
   at_coh := Γ.at_coh
   home := some H
-  linked := false
+  linked := Γ.linked
 
 omit [ModalSys] in
 @[simp] theorem withHome_apply (Γ H : Ctx) (v : VarSymb) : Γ.withHome H v = Γ v := rfl
@@ -46,7 +47,7 @@ omit [ModalSys] in
 theorem withHome_home (Γ H : Ctx) : (Γ.withHome H).home = some H := rfl
 
 omit [ModalSys] in
-theorem withHome_linked (Γ H : Ctx) : (Γ.withHome H).linked = false := rfl
+theorem withHome_linked (Γ H : Ctx) : (Γ.withHome H).linked = Γ.linked := rfl
 
 theorem ref_withHome (Γ H : Ctx) (v : VarSymb) : (Γ.withHome H).ref v = Γ.ref v :=
   ref_congr_rt v fun _ _ => rfl
@@ -73,12 +74,36 @@ theorem le_withHome {Γ : Ctx} (hΓ : Γ.home = none) (H : Ctx) : Γ.Le (Γ.with
     trivial
 
 /-- ⭐**Growth at either end is inclusion.** -/
-theorem Le.withHome {Γ Γ' H H' : Ctx} (h : Γ.Le Γ') (hH : H.Le H') :
-    (Γ.withHome H).Le (Γ'.withHome H') where
+theorem Le.withHome {Γ Γ' H H' : Ctx} (h : Γ.Le Γ') (hl : Γ.linked = true → Γ'.linked = true)
+    (hH : H.Le H') : (Γ.withHome H).Le (Γ'.withHome H') where
   ty := h.ty
   wit := h.wit
-  home hU := ⟨fun hl => absurd (show false = true from hl) (by decide),
-    HomeIncl.some_iff.mpr ⟨hH.ty, hH.wit, hH.home hU⟩⟩
+  home hU := ⟨hl, HomeIncl.some_iff.mpr ⟨hH.ty, hH.wit, hH.home hU⟩⟩
+
+/-- A view sits inside itself entered from a larger home. -/
+theorem le_boxIn_withHome {Γ H : Ctx} (h : Γ.Le H) : Γ.boxIn.Le (Γ.boxIn.withHome H) where
+  ty _ _ hv := hv
+  wit _ _ hy := hy
+  home hU := ⟨id, HomeIncl.some_iff.mpr ⟨h.ty, h.wit, h.home hU⟩⟩
+
+/-- ⭐**The committed part's view, with the whole parent as home, sits inside the parent's view.** -/
+theorem boxIn_withHome_le {Γ H : Ctx} (h : Γ.Le H) : (Γ.boxIn.withHome H).Le H.boxIn where
+  ty := h.boxIn.ty
+  wit := h.boxIn.wit
+  home _ := ⟨fun _ => rfl, HomeIncl.refl H⟩
+
+theorem cohL_withHome {σ : Signature} {Δ : Ctx} {ι : VarSymb → VarSymb} {Γ H : Ctx}
+    {θ : Subst σ Δ} (h : Subst.CohL ι Γ θ) : Subst.CohL ι (Γ.withHome H) θ where
+  ty v T hv := h.ty v T ((ref_withHome Γ H v).symm.trans hv)
+  wit := h.wit
+  opened := h.opened
+  openedTo := h.openedTo
+  openedT y X z hy := h.openedT y X z (by
+    unfold Ctx.witT at hy ⊢
+    rwa [ref_withHome] at hy)
+  openedToT y X z hy := h.openedToT y X z (by
+    unfold Ctx.witT at hy ⊢
+    rwa [ref_withHome] at hy)
 
 /-- No slot at an edge, where neither end has one. -/
 theorem withHome_slotsFrom {Γ H : Ctx} [hΓ : Γ.NoSlots] [hH : H.NoSlots] :

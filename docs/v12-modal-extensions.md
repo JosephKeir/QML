@@ -27079,3 +27079,60 @@ are the chain's bookkeeping and the truth lemma's edge level.
   * `T_y ⊆ T_e` and the up-local agreement;
   * closure through `κ`, by `Proof.subst` into the presented `H.boxIn.insert (.free c)`, then
     `ex_elim` and K at the parent.
+
+### 12.103 Piece 4 built; the K transfer, and what `eqH` costs there *(2026-12-02; user: "commit and carry on with pieces 4-5")*
+
+**1. Built (uncommitted; `OBEdgeType` in `TOP`, clean).**
+* `edgeKap` without the pull-back `pd` (every declared child root to its tuple component).
+* `withHome` now copies the context's own flag, so `Γs.boxIn ≤ Γs.boxIn.withHome H ≤ H.boxIn`
+  (`le_boxIn_withHome`, `boxIn_withHome_le`).  `cohL_withHome`.
+* The edge's translation now starts from `Γs.boxIn.withHome H`: the committed part's items, the
+  whole parent as home, which is what U2's `⇑ψ°` needs (`ok_edge`, `coh_edge`, `edgeTr`,
+  `edgeTr_upLocal`).
+* `edgePoss hc hP C φ = ◇∃t.(C ∧ κφ)`.
+* `QML_v12m_OBEdgeType`:
+  * `eConj`, `Proof.ofEConj`;
+  * `edgeKap_home`;
+  * ⭐`upOK_edgeKap`: `Proof.subst`'s `⇑` conditions for the reading;
+  * ⭐`EdgeType`: complete, plus (Refl);
+  * ⭐`Proof.edgeRefute`: a derivation of `⊥` at the edge makes `□∀t.¬(C ∧ κ⋀Δ)` a theorem of
+    the parent;
+  * ⭐`EdgeType.consistent`, ⭐`EdgeType.isMCS`.
+
+**2. The K transfer under `eqH` commitments: a Leibniz step with renaming entries.**
+* `κ ∘ eSW` sends an item `u.box` to `κ(g u.box)`, a component of the tuple (a renaming entry);
+  the weakening sends it to itself (a renaming entry).
+* Leibniz for `≡` (`Proof.substEqH`, `EqRelH`) relates substitutions entry by entry through
+  `SubE.EqH`, whose `≡` cases need **term** entries (`mem`, `box`).  Two renamings are related only
+  when they are equal (`same`).
+* `SubE.Sim` relates a renaming to its η-expansion, but there is no Leibniz through `Sim`.  An
+  η-expanded substitution needs its own index map (`Ann.idxAt_eta` holds only along paths to a
+  `◇`-type).
+* So the `eqH` route needs one of:
+  * (A1) an η-bridge: `EqRelH` up to `Sim`, η-expanded substitutions with their index maps;
+  * (A2) a multi-root abstraction: all committed roots' items into one slot, as OB's one-root
+    `obabsW`/`instantiate_tup_obabsW` do, with the home kept.  Then single-variable `leibnizH`
+    applies, with `tup` of the items `≡` its image.
+* Either is about 400–700 lines of new generic machinery.  Every later consistency argument that
+  reads an edge back at the parent (the realisations in D-b″) goes through it again.
+
+**3. The pull-back route, compared.**
+* With `κ` sending a child root `nt` that realises a parent root `ns` to `tup ns` (the dropped
+  `pd`), `κ ∘ eSW` is the weakening up to η: an item `u.box` of `ns` goes to `g u.box`, a component
+  of `nt`, and then to the matching projection of `tup ns`, which is `u.box`'s η-expansion
+  (`proj_tupB`, `at_item_of_tupB`).
+* So the K transfer is `subst_comp` plus `subst_congr` with `Sim`: no Leibniz, no commitments
+  `C`, about 150–300 lines.  The same holds at every realisation in D-b″.
+* *Cost*: the network records, per edge, which child root realises which parent root.
+  * OB's steps already pair them: `obextF f ns nt` at a realisation; the birth's block.
+  * The item map of a committed root is then exactly "`ns`'s items to `nt`'s components", a
+    structural invariant of how edges are made.
+* *Not covered*: a child root committed to a term that is not a realisation's component (none in
+  OB as built, to be checked).
+
+**4. Recommendation.**
+* Reinstate the pull-back (route (B)), with the realisation pairing recorded per edge in D-b″.
+* It reuses the proven `tup`/`at_item_of_tupB` path (precedent: B's `instantiate_tup_abs`), and
+  it keeps Leibniz out of every edge-to-parent argument.
+* `eqH` stays available if a commitment ever is not a realisation.
+* This reverses §12.102 2's "drop `pd`", for cost rather than correctness.  Left for the user.

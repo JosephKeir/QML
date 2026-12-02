@@ -7,10 +7,8 @@ D-b′ piece 3 (docs §12.101 3, §12.102).  (Refl) asks that every finite part 
 possible at the parent.  That needs the edge's language read in the parent's `□` view:
 ⭐`edgeKap`, a substitution from `(ctxOfE l).withHome H` (the child `l` with the parent `H` as
 home) into `H.boxIn` with one fresh root `c` holding a tuple of the child's roots (`etup`).
-* A child root the edge **pulls back** (`pd`, a term of the parent's view: a realised parent
-  root's items, B's `tup`) goes to that term.  Commitments cannot be equalities, since `≡` is not
-  available at `◇`-types (§12.102).
-* Every other child root goes to its component of `c` (`epath`), to be closed by `∃`.
+* Every declared child root goes to its component of `c` (`epath`), to be closed by `∃`; the
+  edge's commitments to the parent's items are stated beside it with `≡` (`eqH`, §12.102).
 * A child witness root goes to a witness of the parent's view (`pw`) or, if it has none, is
   absent (`WitE.absent`; there are no quantifiers over witnesses, §12.73).
 * The home is the parent's on both sides, so the substitution keeps it (the identity's stack).
@@ -87,15 +85,9 @@ theorem ref_epath (L : List Entry) : ∀ {n : ℕ} {T : VarType},
 /-- The target: the parent's view and the tuple's root. -/
 abbrev kTgt (H : Ctx) (c : ℕ) (L : List Entry) : Ctx := H.boxIn.insert (.free c) (etup L)
 
-/-- A pulled-back term: a term of the parent's view. -/
-abbrev PullT (σ : Signature) (H : Ctx) : Type := Σ (T : VarType) (a : Ann T), Term σ H.boxIn T a
-
-/-- The entry of a declared root: its pulled-back term, or its component of the tuple. -/
-noncomputable def kDecl {H : Ctx} {c : ℕ} (hc : H.boxIn.RootFresh (.free c)) (L : List Entry)
-    (pd : ℕ → Option (PullT σ H)) (n : ℕ) : SubE σ (kTgt H c L) :=
-  match pd n with
-  | some ⟨_, _, t⟩ => .tm (Term.mono (Ctx.le_insert hc.rf (etup L)) t)
-  | none => .ren ((VarSymb.root (.free c)).ext (epath L n))
+/-- The entry of a declared root: its component of the tuple. -/
+def kDecl (H : Ctx) (c : ℕ) (L : List Entry) (n : ℕ) : SubE σ (kTgt H c L) :=
+  .ren ((VarSymb.root (.free c)).ext (epath L n))
 
 /-- The entry of a witness root: a witness of the parent's view, or absent. -/
 def kWit {H : Ctx} {c : ℕ} {L : List Entry} (pw : ℕ → Option VarSymb) (n : ℕ) :
@@ -110,28 +102,24 @@ def kBase (H : Ctx) (c : ℕ) (L : List Entry) : Subst σ (kTgt H c L) where
 
 /-- ⭐**An edge's formula read in the parent's view**, along the child's entries `l` (a suffix of
     the list `L` whose roots make up the tuple). -/
-noncomputable def edgeKap {H : Ctx} {c : ℕ} (hc : H.boxIn.RootFresh (.free c)) (L : List Entry)
-    (pd : ℕ → Option (PullT σ H)) (pw : ℕ → Option VarSymb) : List Entry → Subst σ (kTgt H c L)
+def edgeKap (H : Ctx) (c : ℕ) (L : List Entry) (pw : ℕ → Option VarSymb) :
+    List Entry → Subst σ (kTgt H c L)
   | [] => kBase H c L
-  | .decl _ :: l => (edgeKap hc L pd pw l).set (.free l.length) (kDecl hc L pd l.length)
-  | .wit _ :: l => (edgeKap hc L pd pw l).setW (.root (.free l.length)) (kWit pw l.length)
+  | .decl _ :: l => (edgeKap H c L pw l).set (.free l.length) (kDecl H c L l.length)
+  | .wit _ :: l => (edgeKap H c L pw l).setW (.root (.free l.length)) (kWit pw l.length)
 
 /-- Its index map. -/
-noncomputable def edgeKapIdx {H : Ctx} {c : ℕ} (hc : H.boxIn.RootFresh (.free c))
-    (L : List Entry) (pd : ℕ → Option (PullT σ H)) (pw : ℕ → Option VarSymb) :
+def edgeKapIdx (H : Ctx) (c : ℕ) (L : List Entry) (pw : ℕ → Option VarSymb) :
     List Entry → VarSymb → VarSymb
   | [] => id
-  | .decl _ :: l => Subst.setIdx (edgeKapIdx hc L pd pw l) (.free l.length)
-      (kDecl hc L pd l.length)
-  | .wit _ :: l => Subst.setWIdx (edgeKapIdx hc L pd pw l) l.length
+  | .decl _ :: l => Subst.setIdx (edgeKapIdx H c L pw l) (.free l.length)
+      (kDecl (σ := σ) H c L l.length)
+  | .wit _ :: l => Subst.setWIdx (edgeKapIdx H c L pw l) l.length
       (kWit (σ := σ) (H := H) (c := c) (L := L) pw l.length)
 
-/-- ⭐**What the pull-backs must satisfy**: a pulled-back term has its root's type, and a
-    pulled-back witness is a witness of the parent's view with the same content, off the tuple's
-    root. -/
-structure PullOk (H : Ctx) (L : List Entry) (pd : ℕ → Option (PullT σ H))
-    (pw : ℕ → Option VarSymb) (c : ℕ) : Prop where
-  decl : ∀ n T, (ctxOfE L) (.root (.free n)) = some T → ∀ p, pd n = some p → p.1 = T
+/-- ⭐**What the witness pull-back must satisfy**: a child witness root goes to a witness of the
+    parent's view with the same content, off the tuple's root. -/
+structure PullOk (H : Ctx) (L : List Entry) (pw : ℕ → Option VarSymb) (c : ℕ) : Prop where
   wit : ∀ n X y, (ctxOfE L).wit (.root (.free n)) = some X → pw n = some y →
     H.boxIn.wit y = some X ∧ y.rt ≠ .free c
 
@@ -149,20 +137,12 @@ theorem addWit_wit_self (hO : ModalSys.Opt = true) (hk : ModalSys.keepOpt = fals
   rw [if_pos (show (VarSymb.root (Root.free u)).rt = Root.free u from rfl),
     if_pos ⟨hO, hk, rfl⟩]
 
-theorem okRef_kDecl {H : Ctx} {c : ℕ} (hc : H.boxIn.RootFresh (.free c)) {L : List Entry}
-    {pd : ℕ → Option (PullT σ H)} {pw : ℕ → Option VarSymb} (hP : PullOk H L pd pw c) {n : ℕ}
-    {T : VarType} (hn : (ctxOfE L) (.root (.free n)) = some T) :
-    (kDecl hc L pd n).OkRef T := by
-  unfold kDecl
-  cases hp : pd n with
-  | some p =>
-      obtain ⟨T', a, t⟩ := p
-      exact hP.decl n T hn _ hp
-  | none =>
-      exact ref_epath L hn (Ctx.ref_insert_root _ _ _)
+theorem okRef_kDecl (H : Ctx) (c : ℕ) {L : List Entry} {n : ℕ} {T : VarType}
+    (hn : (ctxOfE L) (.root (.free n)) = some T) : (kDecl (σ := σ) H c L n).OkRef T :=
+  ref_epath L hn (Ctx.ref_insert_root _ _ _)
 
-theorem okW_kWit {H : Ctx} {c : ℕ} {L : List Entry} {pd : ℕ → Option (PullT σ H)}
-    {pw : ℕ → Option VarSymb} (hP : PullOk H L pd pw c) {n : ℕ} {X : VarType}
+theorem okW_kWit {H : Ctx} {c : ℕ} {L : List Entry}
+    {pw : ℕ → Option VarSymb} (hP : PullOk H L pw c) {n : ℕ} {X : VarType}
     (hn : (ctxOfE L).wit (.root (.free n)) = some X) :
     (kWit (σ := σ) (H := H) (c := c) (L := L) pw n).OkW X := by
   unfold kWit
@@ -192,51 +172,51 @@ theorem coh_kBase (H : Ctx) (c : ℕ) (L : List Entry) :
     (hhome := Subst.homesFit_id rfl fun _ => HEq.rfl)
 
 /-- ⭐**The reading fits**, along every suffix of the tuple's list. -/
-theorem ok_edgeKap {H : Ctx} {c : ℕ} (hc : H.boxIn.RootFresh (.free c)) {L : List Entry}
-    {pd : ℕ → Option (PullT σ H)} {pw : ℕ → Option VarSymb} (hP : PullOk H L pd pw c) :
-    ∀ l, l <:+ L → Subst.Ok ((ctxOfE l).withHome H) (edgeKap hc L pd pw l)
+theorem ok_edgeKap {H : Ctx} {c : ℕ} {L : List Entry}
+    {pw : ℕ → Option VarSymb} (hP : PullOk H L pw c) :
+    ∀ l, l <:+ L → Subst.Ok ((ctxOfE l).withHome H) (edgeKap (σ := σ) H c L pw l)
   | [], _ => ok_kBase H c L
   | .decl A :: l, hs =>
-      Subst.ok_set (ok_edgeKap hc hP l ((List.suffix_cons _ l).trans hs))
-        (okRef_kDecl hc hP ((ctxOfE_le_of_suffix hs).ty _ _ (ctxOfE_decl_self A l)))
+      Subst.ok_set (ok_edgeKap hP l ((List.suffix_cons _ l).trans hs))
+        (okRef_kDecl H c ((ctxOfE_le_of_suffix hs).ty _ _ (ctxOfE_decl_self A l)))
   | .wit _ :: l, hs =>
-      Subst.ok_setW (ok_edgeKap hc hP l ((List.suffix_cons _ l).trans hs))
+      Subst.ok_setW (ok_edgeKap hP l ((List.suffix_cons _ l).trans hs))
         (withHome_rootFresh (ctxOfE_fresh le_rfl))
         (fun hO hk => okW_kWit hP ((ctxOfE_le_of_suffix hs).wit _ _ (addWit_wit_self hO hk _ _ _)))
 
 /-- ⭐**The reading coheres** with its index map. -/
-theorem coh_edgeKap {H : Ctx} {c : ℕ} (hc : H.boxIn.RootFresh (.free c)) {L : List Entry}
-    {pd : ℕ → Option (PullT σ H)} {pw : ℕ → Option VarSymb} (hP : PullOk H L pd pw c) :
+theorem coh_edgeKap {H : Ctx} {c : ℕ} {L : List Entry}
+    {pw : ℕ → Option VarSymb} (hP : PullOk H L pw c) :
     ∀ l, l <:+ L →
-      Subst.Coh (edgeKapIdx hc L pd pw l) ((ctxOfE l).withHome H) (edgeKap hc L pd pw l)
+      Subst.Coh (edgeKapIdx (σ := σ) H c L pw l) ((ctxOfE l).withHome H)
+        (edgeKap (σ := σ) H c L pw l)
   | [], _ => coh_kBase H c L
   | .decl A :: l, hs =>
       have hl := (List.suffix_cons _ l).trans hs
-      Subst.coh_set (ok_edgeKap hc hP l hl) (coh_edgeKap hc hP l hl)
+      Subst.coh_set (ok_edgeKap hP l hl) (coh_edgeKap hP l hl)
         (withHome_rootFresh (ctxOfE_fresh le_rfl))
-        (okRef_kDecl hc hP ((ctxOfE_le_of_suffix hs).ty _ _ (ctxOfE_decl_self A l)))
+        (okRef_kDecl H c ((ctxOfE_le_of_suffix hs).ty _ _ (ctxOfE_decl_self A l)))
   | .wit _ :: l, hs =>
       have hl := (List.suffix_cons _ l).trans hs
-      Subst.coh_setW (ok_edgeKap hc hP l hl) (coh_edgeKap hc hP l hl)
+      Subst.coh_setW (ok_edgeKap hP l hl) (coh_edgeKap hP l hl)
         (withHome_rootFresh (ctxOfE_fresh le_rfl))
         (fun hO hk => okW_kWit hP ((ctxOfE_le_of_suffix hs).wit _ _ (addWit_wit_self hO hk _ _ _)))
 
 /-! ## The reading, and possibility at the parent -/
 
 /-- ⭐**An edge's formula read in the parent's view**, its tuple at the root `c`. -/
-noncomputable def edgeRead {H : Ctx} [H.NoSlots] {c : ℕ} (hc : H.boxIn.RootFresh (.free c))
-    {L : List Entry} {pd : ℕ → Option (PullT σ H)} {pw : ℕ → Option VarSymb}
-    (hP : PullOk H L pd pw c) (φ : WFF σ ((ctxOfE L).withHome H) 0) : WFF σ (kTgt H c L) 0 :=
-  WFF.subst (edgeKapIdx hc L pd pw L) (edgeKap hc L pd pw L)
-    (ok_edgeKap hc hP L (List.suffix_refl L)) (coh_edgeKap hc hP L (List.suffix_refl L))
+noncomputable def edgeRead {H : Ctx} [H.NoSlots] {c : ℕ} {L : List Entry} {pw : ℕ → Option VarSymb}
+    (hP : PullOk H L pw c) (φ : WFF σ ((ctxOfE L).withHome H) 0) : WFF σ (kTgt H c L) 0 :=
+  WFF.subst (edgeKapIdx H c L pw L) (edgeKap H c L pw L)
+    (ok_edgeKap hP L (List.suffix_refl L)) (coh_edgeKap hP L (List.suffix_refl L))
     Ctx.NoSlots.slots Ctx.NoSlots.slots φ
 
 /-- ⭐**Possible at the parent** (§12.101 3, (Refl)'s formula): some successor has the child's
-    unpulled roots with `φ`, the pulled-back ones read as the parent's items: `◇∃t. κφ`. -/
+    roots, with the edge's commitments `C` and `φ`: `◇∃t.(C ∧ κφ)`. -/
 noncomputable def edgePoss {H : Ctx} [H.NoSlots] {c : ℕ} (hc : H.boxIn.RootFresh (.free c))
-    {L : List Entry} {pd : ℕ → Option (PullT σ H)} {pw : ℕ → Option VarSymb}
-    (hP : PullOk H L pd pw c) (φ : WFF σ ((ctxOfE L).withHome H) 0) : WFF σ H 0 :=
-  WFF.posEx (etup L) (WFF.bindFree c hc Ctx.NoSlots.slots (etup L) (edgeRead hc hP φ))
+    {L : List Entry} {pw : ℕ → Option VarSymb} (hP : PullOk H L pw c)
+    (C : WFF σ (kTgt H c L) 0) (φ : WFF σ ((ctxOfE L).withHome H) 0) : WFF σ H 0 :=
+  WFF.posEx (etup L) (WFF.bindFree c hc Ctx.NoSlots.slots (etup L) (C.and (edgeRead hP φ)))
 
 end OBArrow
 
