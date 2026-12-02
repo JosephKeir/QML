@@ -351,14 +351,6 @@ theorem Subst.env_push_agree [ModalSys.KEdges] {θ : Subst σ} {Γ Δ : Ctx}
   · simp only [Ctx.atL] at hr'
     simp only [if_pos (show r'.layer ≤ Δ.focus by omega)]
 
-/-- A typed root of a stack with slots below `d` is not the slot `d`. -/
-theorem Stack.BndBelow.ne_slot {L : Stack} {d : ℕ} (hs : L.BndBelow d) {r : Root}
-    (hr : ∃ T, L.decl r = some T ∨ L.wit (.root r) = some T) (k : ℕ) : r ≠ ⟨k, .bnd d⟩ := by
-  rintro rfl
-  obtain ⟨T, hT | hT⟩ := hr
-  · exact lt_irrefl d (hs.lt_of_ref (Stack.ref_of_decl hT) rfl)
-  · simp [Stack.wit] at hT
-
 /-- ⭐**Inducing under a binder, then setting the target slot, is setting the source slot.** -/
 theorem Subst.env_set_agree [ModalSys.KEdges] {θ : Subst σ} {Γ Δ : Ctx}
     (hf : Γ.focus = Δ.focus) (hθ : θ.Ok Γ.layers Δ.layers) {d d' : ℕ}
@@ -704,21 +696,6 @@ theorem sat_inst [ModalSys.KEdges] (hM : M.Full) {Γ : Ctx} {η : Env M} (hη : 
   by_cases hr : r = ⟨Γ.focus, .bnd 0⟩
   · subst hr
     simp only [Subst.env, Subst.inst, if_true, SubE.val, Term.interp_restrict, ho, Env.set]
-  · simp only [Subst.env, Subst.inst, if_neg hr, SubE.val, Env.get_root, Env.set]
-
-/-- ⭐**A binder opened at a fresh root**: the instance holds iff the body holds with the slot at
-    the root's object. -/
-theorem sat_instFree [ModalSys.KEdges] (hM : M.Full) {Γ : Ctx} {η : Env M} {T : VarType}
-    (hη : η.Fits (Γ.addEntry (.decl T)).layers) (hw : Γ.Wf)
-    (φ : WFF σ (Γ.bind 0 T) 1) {o : M.frame.Obj}
-    (ho : η.root ⟨Γ.focus, .free Γ.nextName⟩ = some o) :
-    sat η (WFF.instFree hw.2 hw.1 φ) ↔ sat (η.set ⟨Γ.focus, .bnd 0⟩ o) φ := by
-  refine (sat_subst hM φ (Δ := Γ.addEntry (.decl T)) rfl _ _ _ hη (hw.2.addEntry _)).trans
-    (sat_agree φ ⟨fun _ _ => rfl, ?_⟩)
-  intro r _ _
-  by_cases hr : r = ⟨Γ.focus, .bnd 0⟩
-  · subst hr
-    simp only [Subst.env, Subst.inst, if_true, SubE.val, Env.get_root, ho, Env.set]
   · simp only [Subst.env, Subst.inst, if_neg hr, SubE.val, Env.get_root, Env.set]
 
 end

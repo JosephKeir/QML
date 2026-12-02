@@ -798,9 +798,9 @@ def WFF.subst [ModalSys.KEdges] : (θ : Subst σ) → {Γ Δ : Ctx} → {d d' : 
 
 /-! ## Instantiation
 
-The quantifier rules substitute for the newest binder at the focus: a term (`WFF.inst`, for
-`∀`-elimination and `∃`-introduction) or the next free root (`WFF.instFree`, for `∀`-introduction
-and `∃`-elimination).  Both rest on `Stack.OpenOk`: every opening is a witness, which `◇⁰`
+The quantifier rules substitute a term for the newest binder at the focus (`WFF.inst`); for
+`∀`-introduction and `∃`-elimination the term is the η-expanded fresh root (`WFF.instFresh`,
+`QML_v13_Eta`).  Instantiation rests on `Stack.OpenOk`: every opening is a witness, which `◇⁰`
 guarantees of the contexts it builds. -/
 
 /-- ⭐**Every opening is a witness.** -/
@@ -964,17 +964,5 @@ def WFF.inst [ModalSys.KEdges] {Γ : Ctx} {d : ℕ} {T : VarType} (ho : Γ.layer
     (hs : Γ.layers.BndBelow d) (φ : WFF σ (Γ.bind d T) (d + 1)) (t : Term σ Γ T) : WFF σ Γ d :=
   WFF.subst (Subst.inst Γ.focus d (.tm Γ.trunc T t.restrict)) (Γ := Γ.bind d T) (Δ := Γ) rfl
     (Subst.Ok.inst (Stack.Le.refl _) rfl ho hs Γ.wf ⟨rfl, Γ.trunc_at⟩) (hs.bindAt _ T) hs φ
-
-/-- ⭐**A binder opened at a fresh root**: the newest binder at the focus, by the next free root of
-    the focus. -/
-def WFF.instFree [ModalSys.KEdges] {Γ : Ctx} {d : ℕ} {T : VarType} (ho : Γ.layers.OpenOk)
-    (hs : Γ.layers.BndBelow d) (φ : WFF σ (Γ.bind d T) (d + 1)) :
-    WFF σ (Γ.addEntry (.decl T)) d :=
-  WFF.subst (Subst.inst Γ.focus d (.ren (.root ⟨Γ.focus, .free Γ.nextName⟩)))
-    (Γ := Γ.bind d T) (Δ := Γ.addEntry (.decl T)) rfl
-    (Subst.Ok.inst (Γ.le_addEntry _).layers (Stack.length_modifyAt _ _ _) ho hs Γ.wf (by
-      have := Subst.fits_ren (σ := σ) (Stack.ref_of_decl (Γ.decl_addEntry T))
-      rwa [Subst.toNat_root] at this))
-    (hs.bindAt _ T) (hs.addEntry _) φ
 
 end V13

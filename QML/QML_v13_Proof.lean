@@ -1,4 +1,4 @@
-import QML.QML_v13_Subst
+import QML.QML_v13_Eta
 
 /-!
 # QML v13 — the stacked natural deduction (S0: K with `◇⁰` and `⇑`)
@@ -48,9 +48,6 @@ theorem Ctx.push_le_raise (Γ : Ctx) (h : Γ.focus + 1 < Γ.layers.length) :
     Γ.push.Le (Γ.raise h) :=
   ⟨rfl, Stack.Le.append_empty (Stack.take_le _ _)
     (by change _ < Γ.layers.length; rw [List.length_take]; omega)⟩
-
-theorem Ctx.le_openW (Γ : Ctx) (y : VarSymb) : Γ.Le (Γ.openW y) :=
-  ⟨rfl, Stack.le_openAt _ _ _⟩
 
 theorem Ctx.openW_le {Γ : Ctx} {y : VarSymb} (ho : Γ.layers.isOpened Γ.focus y = true) :
     (Γ.openW y).Le Γ := by
@@ -104,10 +101,10 @@ inductive Proof [ModalSys.KEdges] (σ : Signature) : (Γ : Ctx) → List (Hyp σ
   | imp_elim {Γ : Ctx} {H : List (Hyp σ)} {φ ψ : WFF σ Γ 0} :
       Proof σ Γ H (φ.imp ψ) → Proof σ Γ H φ → Proof σ Γ H ψ
   | lem {Γ : Ctx} {H : List (Hyp σ)} (φ : WFF σ Γ 0) : Proof σ Γ H (φ.or φ.neg)
-  /-- `∀`-introduction: the slot opened at the next free root of the focus. -/
+  /-- `∀`-introduction: the slot instantiated at the (η-expanded) next free root of the focus. -/
   | all_intro {Γ : Ctx} {H : List (Hyp σ)} (hw : Γ.Wf) {T : VarType}
       {φ : WFF σ (Γ.bind 0 T) 1} :
-      Proof σ (Γ.addEntry (.decl T)) H (WFF.instFree hw.2 hw.1 φ) → Proof σ Γ H (.all T φ)
+      Proof σ (Γ.addEntry (.decl T)) H (WFF.instFresh hw φ) → Proof σ Γ H (.all T φ)
   | all_elim {Γ : Ctx} {H : List (Hyp σ)} (hw : Γ.Wf) {T : VarType} {φ : WFF σ (Γ.bind 0 T) 1}
       (t : Term σ Γ T) : Proof σ Γ H (.all T φ) → Proof σ Γ H (WFF.inst hw.2 hw.1 φ t)
   | ex_intro {Γ : Ctx} {H : List (Hyp σ)} (hw : Γ.Wf) {T : VarType} {φ : WFF σ (Γ.bind 0 T) 1}
@@ -115,7 +112,7 @@ inductive Proof [ModalSys.KEdges] (σ : Signature) : (Γ : Ctx) → List (Hyp σ
   | ex_elim {Γ : Ctx} {H : List (Hyp σ)} (hw : Γ.Wf) {T : VarType} {φ : WFF σ (Γ.bind 0 T) 1}
       {χ : WFF σ Γ 0} :
       Proof σ Γ H (.ex T φ) →
-      Proof σ (Γ.addEntry (.decl T)) (⟨_, WFF.instFree hw.2 hw.1 φ⟩ :: H)
+      Proof σ (Γ.addEntry (.decl T)) (⟨_, WFF.instFresh hw φ⟩ :: H)
         (χ.mono (Γ.le_addEntry _)) →
       Proof σ Γ H χ
   | eq_intro {Γ : Ctx} {H : List (Hyp σ)} (t : Term σ Γ .Var) : Proof σ Γ H (.eq t t)

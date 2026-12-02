@@ -21,23 +21,6 @@ set_option linter.unusedSectionVars false
 
 variable [ModalSys] {σ : Signature}
 
-/-- A possible object's content is a witness of `□`'s body (K's edges). -/
-theorem Ctx.push_wit_dia [ModalSys.KEdges] {Γ : Ctx} {x : VarSymb} {X : VarType}
-    (hx : Γ.ty x = some (.VTypeDia X)) : Γ.push.wit (.step x .dia) = some X := by
-  obtain ⟨hl, hr⟩ := Ctx.ty_iff.mp hx
-  refine Ctx.wit_iff.mpr ⟨by
-    rw [VarSymb.layer_step, hl]; change (Γ.focus : ℤ) + 1 = ((Γ.focus + 1 : ℕ) : ℤ); omega, ?_⟩
-  refine Stack.wit_step_iff.mpr ⟨rfl, ?_, X, ?_, rfl⟩
-  · rw [hl]
-    have := Stack.layerAt_lt (L := Γ.push.layers) (j := Γ.focus + 1)
-      (by rw [Ctx.push_layers, Ctx.length_push_aux]; omega)
-    have e : (Γ.focus : ℤ) + Step.levels .dia = ((Γ.focus + 1 : ℕ) : ℤ) := by
-      change (Γ.focus : ℤ) + 1 = ((Γ.focus + 1 : ℕ) : ℤ); omega
-    rw [e]
-    exact this
-  · rw [Ctx.push_layers]
-    exact (Stack.Le.of_prefix (List.prefix_append _ _)).ref x (Stack.ref_take hr (Int.le_of_eq hl))
-
 /-- Opening one more witness keeps the earlier openings. -/
 theorem Ctx.le_openW_swap (Γ : Ctx) (a b : VarSymb) : (Γ.openW b).Le ((Γ.openW a).openW b) :=
   (Γ.le_openW a).openW b

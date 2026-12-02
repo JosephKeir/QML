@@ -33,15 +33,6 @@ theorem Env.get_push_dia_isSome {η : Env M} {f : ℕ} {e : VarSymb} (he : e.lay
     rw [hw, M.stepObj_dia_neg p hp]
     exact ⟨fun h => (by cases h), fun h => absurd h hp⟩
 
-/-- The value of a pair. -/
-theorem Term.interp_pair {η : Env M} {Γ : Ctx} {A B : VarType} {t : Term σ Γ A}
-    {s : Term σ Γ B} {w : M.frame.W} {a : M.frame.Dom A w} {b : M.frame.Dom B w}
-    (ht : Term.interp η t = some ⟨w, A, a⟩) (hs : Term.interp η s = some ⟨w, B, b⟩) :
-    Term.interp η (Term.pair t s) =
-      some ⟨w, .VTypeProd A B, ((a, b) : M.frame.Dom A w × M.frame.Dom B w)⟩ := by
-  simp only [Term.interp, ht, hs, Option.bind_some, Frame.Obj.pair, Frame.Obj.as_mk,
-    Option.map_some]
-
 /-- ⭐**`≡` means identity**: in every model, `t ≡ s` holds iff `t` and `s` have the same value. -/
 theorem sat_eqH [ModalSys.KEdges] :
     ∀ (T : VarType) {Γ : Ctx} {η : Env M}, η.Fits Γ.layers → ∀ (t s : Term σ Γ T) {d : ℕ},

@@ -132,7 +132,10 @@ theorem Proof.sound [ModalSys.KEdges] (hM : M.Full) {Γ : Ctx} {H : List (Hyp σ
       have hη' : η'.Fits (Γ.addEntry (.decl T)).layers := hη.addEntry hw.2 x
       have h1 := ih η' hη' (fun h hm => (hin h hm).trans (Γ.le_addEntry _).layers)
         (hyps_set_fresh hin hH _)
-      rw [sat_instFree hM hη' hw φ (o := ⟨_, T, x⟩) (by simp [η', Env.set])] at h1
+      have ho : Term.interp η' (Term.eta T _ (Γ.ty_addEntry T)) = some ⟨_, T, x⟩ := by
+        rw [Term.interp_eta T hη']
+        simp [η', Env.set, Env.get_root]
+      rw [WFF.instFresh, sat_inst hM hη' (hw.addEntry _) _ _ ho, sat_mono] at h1
       refine (sat_agree φ ?_).mpr h1
       exact (Env.Agree.set_fresh _ (Γ.nextName_fresh_bind T)).set_both _ _
   | @all_elim Γ H hw T φ t _ ih =>
@@ -148,8 +151,11 @@ theorem Proof.sound [ModalSys.KEdges] (hM : M.Full) {Γ : Ctx} {H : List (Hyp σ
       obtain ⟨x, hx⟩ := ih₁ η hη hin hH
       set η' := η.set ⟨Γ.focus, .free Γ.nextName⟩ ⟨_, T, x⟩
       have hη' : η'.Fits (Γ.addEntry (.decl T)).layers := hη.addEntry hw.2 x
-      have hφ : sat η' (WFF.instFree hw.2 hw.1 φ) := by
-        rw [sat_instFree hM hη' hw φ (o := ⟨_, T, x⟩) (by simp [η', Env.set])]
+      have ho : Term.interp η' (Term.eta T _ (Γ.ty_addEntry T)) = some ⟨_, T, x⟩ := by
+        rw [Term.interp_eta T hη']
+        simp [η', Env.set, Env.get_root]
+      have hφ : sat η' (WFF.instFresh hw φ) := by
+        rw [WFF.instFresh, sat_inst hM hη' (hw.addEntry _) _ _ ho, sat_mono]
         exact (sat_agree φ ((Env.Agree.set_fresh _ (Γ.nextName_fresh_bind T)).set_both _ _)).mp hx
       have h2 := ih₂ η' hη' (fun h hm => by
           rcases List.mem_cons.mp hm with rfl | hm

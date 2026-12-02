@@ -69,25 +69,6 @@ theorem Env.get_set_ne {η : Env M} {r : Root} {o : M.frame.Obj} :
 
 /-! ## Typed roots -/
 
-/-- The root of a typed address is declared or a witness root. -/
-theorem Stack.ref_rt {L : Stack} : ∀ {v : VarSymb} {T : VarType}, L.ref v = some T →
-    ∃ U, L.decl v.rt = some U ∨ L.wit (.root v.rt) = some U
-  | .root r, _, h => by
-      rcases Stack.ref_root h with hd | ⟨hw, -⟩
-      · exact ⟨_, Or.inl hd⟩
-      · exact ⟨_, Or.inr hw⟩
-  | .step u _, _, h => by
-      obtain ⟨U, hU, -⟩ := Stack.ref_step_iff.mp h
-      exact Stack.ref_rt (v := u) hU
-
-theorem Stack.wit_rt {L : Stack} {y : VarSymb} {X : VarType} (h : L.wit y = some X) :
-    ∃ U, L.decl y.rt = some U ∨ L.wit (.root y.rt) = some U := by
-  cases y with
-  | root r => exact ⟨_, Or.inr h⟩
-  | step u s =>
-      obtain ⟨-, -, A, hA, -⟩ := Stack.wit_step_iff.mp h
-      exact Stack.ref_rt (v := u) hA
-
 /-- The next free root of the focus is no root of the context. -/
 theorem Ctx.nextName_fresh (Γ : Ctx) {U : VarType} :
     Γ.layers.decl ⟨Γ.focus, .free Γ.nextName⟩ ≠ some U ∧

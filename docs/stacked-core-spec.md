@@ -1095,6 +1095,21 @@ A fresh `qbuild` target list.  `≡` and Leibniz come next, then completeness.
     and the bookkeeping of weakening equalities (`WFF.mono_mono`, `mono_self`, `eqH_mono`).
 * *Estimate*: 1.5k–3k lines.  v12m's Leibniz files total about 4–5k, but V13 has no witness
   kinds, no homes and no annotations.
+* *Progress (2026-12-02)*:
+  * **One instantiation.** `∀`-introduction and `∃`-elimination now instantiate at the
+    η-expanded fresh root (`Term.eta`, `WFF.instFresh`; `Term.interp_eta` for soundness), so
+    `WFF.inst` is the calculus's only instantiation.  `WFF.instFree` is gone, and with it one of
+    v12m's two binder composition lemmas.
+  * **Substitution facts.**
+    * `Term.subst_diatm` restates `diatm`'s case at any entry equal to `θ.at x`.
+    * `Term.subst_mono_id`: the identity on a term's roots leaves it as it was.
+    * `WFF.mono_subst`: substituting, then weakening, is substituting into the larger target.
+  * **Composition** (`QML_v13_SubstComp`): `WFF.subst_comp`, given "`κ` after `θ`" entry by entry
+    (`SubE.Comp`, `Subst.CompOn`), with `◇⁰` handled per kind of entry (`WFF.subst_optx_wit`,
+    `_val`, `_absent`).
+  * **Next**: the binder equation (`instFresh` after a substitution under the binder, from
+    `mono_subst` and `subst_comp`), `eqH_symm`, the relation between substitutions, the
+    induction, and Leibniz itself.
 
 ## 6. Order of work (§12.71 8, revised)
 

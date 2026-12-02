@@ -1046,6 +1046,33 @@ theorem Stack.BndBelow.lt_of_wit {L : Stack} {d : ℕ} (h : L.BndBelow d) {y : V
   obtain ⟨p, hp, rfl⟩ := lookup_some_mem hU
   exact h ℓ hℓ p hp
 
+/-- The root of a typed address is declared or a witness root. -/
+theorem Stack.ref_rt {L : Stack} : ∀ {v : VarSymb} {T : VarType}, L.ref v = some T →
+    ∃ U, L.decl v.rt = some U ∨ L.wit (.root v.rt) = some U
+  | .root r, _, h => by
+      rcases Stack.ref_root h with hd | ⟨hw, -⟩
+      · exact ⟨_, Or.inl hd⟩
+      · exact ⟨_, Or.inr hw⟩
+  | .step u _, _, h => by
+      obtain ⟨U, hU, -⟩ := Stack.ref_step_iff.mp h
+      exact Stack.ref_rt (v := u) hU
+
+theorem Stack.wit_rt {L : Stack} {y : VarSymb} {X : VarType} (h : L.wit y = some X) :
+    ∃ U, L.decl y.rt = some U ∨ L.wit (.root y.rt) = some U := by
+  cases y with
+  | root r => exact ⟨_, Or.inr h⟩
+  | step u s =>
+      obtain ⟨-, -, A, hA, -⟩ := Stack.wit_step_iff.mp h
+      exact Stack.ref_rt (v := u) hA
+
+/-- A typed root of a stack with slots below `d` is not the slot `d`. -/
+theorem Stack.BndBelow.ne_slot {L : Stack} {d : ℕ} (hs : L.BndBelow d) {r : Root}
+    (hr : ∃ T, L.decl r = some T ∨ L.wit (.root r) = some T) (k : ℕ) : r ≠ ⟨k, .bnd d⟩ := by
+  rintro rfl
+  obtain ⟨T, hT | hT⟩ := hr
+  · exact lt_irrefl d (hs.lt_of_ref (Stack.ref_of_decl hT) rfl)
+  · simp [Stack.wit] at hT
+
 /-! ### The formers' stacks -/
 
 theorem Ctx.push_layers (Γ : Ctx) :

@@ -1,4 +1,6 @@
 import QML.QML_v13_Proof
+import QML.QML_v13_EqH
+import QML.QML_v13_SubstComp
 
 /-!
 The V13 proof library (`QML_v13_Proof` and its imports: syntax, substitution, the stacked ND) is

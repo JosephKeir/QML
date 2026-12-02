@@ -1,4 +1,5 @@
 import QML.QML_v13_SatFits
+import QML.QML_v13_Eta
 
 /-!
 # QML v13 — every term has a value (`Model.full`)
@@ -568,5 +569,88 @@ theorem Model.full [ModalSys.KEdges] (M : Model.{u} σ) : M.Full := by
   obtain ⟨x, hx⟩ := Supp.val_some hη hS
   rw [e η hη _ x rfl hx]
   rfl
+
+/-! ## The value of an η-expansion -/
+
+/-- The value of a pair. -/
+theorem Term.interp_pair {η : Env M} {Γ : Ctx} {A B : VarType} {t : Term σ Γ A}
+    {s : Term σ Γ B} {w : M.frame.W} {a : M.frame.Dom A w} {b : M.frame.Dom B w}
+    (ht : Term.interp η t = some ⟨w, A, a⟩) (hs : Term.interp η s = some ⟨w, B, b⟩) :
+    Term.interp η (Term.pair t s) =
+      some ⟨w, .VTypeProd A B, ((a, b) : M.frame.Dom A w × M.frame.Dom B w)⟩ := by
+  simp only [Term.interp, ht, hs, Option.bind_some, Frame.Obj.pair, Frame.Obj.as_mk,
+    Option.map_some]
+
+/-- A typed address of the focus has an object of its type at the focus's world. -/
+theorem Env.Fits.get_at [ModalSys.KEdges] {η : Env M} {Γ : Ctx} (hη : η.Fits Γ.layers)
+    {w : VarSymb} {T : VarType} (h : Γ.ty w = some T) :
+    ∃ x : M.frame.Dom T (η.world Γ.focus), η.get w = some ⟨_, T, x⟩ := by
+  obtain ⟨hl, hr⟩ := Ctx.ty_iff.mp h
+  obtain ⟨x, hx⟩ := (hη.get w).1 T hr
+  obtain ⟨x', hx'⟩ := Frame.exists_obj_of_eq
+    (congrArg η.world (show w.layer.toNat = Γ.focus by rw [hl, Int.toNat_natCast])) x
+  exact ⟨x', by rw [hx, hx']⟩
+
+/-- ⭐**An η-expansion's value is its address's object.** -/
+theorem Term.interp_eta [ModalSys.KEdges] :
+    ∀ (T : VarType) {Γ : Ctx} {η : Env M}, η.Fits Γ.layers → ∀ (w : VarSymb)
+      (h : Γ.ty w = some T), Term.interp η (Term.eta T w h) = η.get w
+  | .Var, _, _, _, _, _ => rfl
+  | .VTypeOne, _, _, hη, _, h => by
+      obtain ⟨x, hx⟩ := hη.get_at h
+      rw [hx]
+      rfl
+  | .VTypeProd A B, _, η, hη, w, h => by
+      obtain ⟨x, hx⟩ := hη.get_at h
+      have h₁ : η.get (.step w .fst) = some ⟨_, A, x.1⟩ := by
+        rw [Env.get_step, hx, Option.bind_some]; rfl
+      have h₂ : η.get (.step w .snd) = some ⟨_, B, x.2⟩ := by
+        rw [Env.get_step, hx, Option.bind_some]; rfl
+      simp only [Term.eta]
+      rw [Term.interp_pair ((Term.interp_eta A hη _ _).trans h₁)
+        ((Term.interp_eta B hη _ _).trans h₂), hx]
+      rfl
+  | .VTypeBox A, Γ, η, hη, w, h => by
+      obtain ⟨n, hn⟩ := hη.get_at h
+      obtain ⟨hl, -⟩ := Ctx.ty_iff.mp h
+      have key : ∀ v (hv : M.frame.R (η.world Γ.focus) v),
+          Term.interp (η.push Γ.focus v) (Term.eta A _ (Ctx.ty_box h)) =
+            some ⟨v, A, M.necEval n v hv⟩ := by
+        intro v hv
+        have hfit : (η.push Γ.focus v).Fits Γ.push.layers := by
+          rw [Ctx.push_layers]; exact hη.push Γ.wf hv
+        rw [Term.interp_eta A hfit _ _]
+        exact Env.get_push_box hl hn hv
+      have hc : ∃ m : M.frame.Nec A (η.world Γ.focus), ∀ v (hv : M.frame.R _ v),
+          Term.interp (η.push Γ.focus v) (Term.eta A _ (Ctx.ty_box h)) =
+            some ⟨v, A, M.necEval m v hv⟩ := ⟨n, key⟩
+      simp only [Term.eta, Term.interp, Model.boxVal]
+      rw [dif_pos hc, hn]
+      congr 3
+      exact M.nec_inj fun v hv =>
+        Frame.Obj.mk_inj (Option.some.inj ((hc.choose_spec v hv).symm.trans (key v hv)))
+  | .VTypeDia A, Γ, η, hη, w, h => by
+      obtain ⟨p, hp⟩ := hη.get_at h
+      obtain ⟨hl, -⟩ := Ctx.ty_iff.mp h
+      have key : ∀ v (he : M.posExt p v),
+          Term.interp (η.push Γ.focus v) (Term.eta A _ (Ctx.ty_dia h)) =
+            some ⟨v, A, M.posVal p v he⟩ := by
+        intro v he
+        have hfit : (η.push Γ.focus v).Fits (Γ.push.openW (.step w .dia)).layers := by
+          rw [Ctx.openW_layers, Ctx.push_layers]
+          refine (hη.push Γ.wf (M.posExt_R p he)).openAt ?_ _
+          rw [Env.get_push_dia hl hp he]
+          rfl
+        rw [Term.interp_eta A hfit _ _]
+        exact Env.get_push_dia hl hp he
+      have hc : ∃ q : M.frame.Pos A (η.world Γ.focus), (∀ v, M.posExt q v ↔ M.posExt p v) ∧
+          ∀ v (hv : M.posExt q v),
+            Term.interp (η.push Γ.focus v) (Term.eta A _ (Ctx.ty_dia h)) =
+              some ⟨v, A, M.posVal q v hv⟩ := ⟨p, fun _ => Iff.rfl, key⟩
+      simp only [Term.eta, Term.interp, hp, Model.diaVal]
+      rw [dif_pos hc]
+      congr 3
+      exact M.pos_inj hc.choose_spec.1 fun v hq hp' =>
+        Frame.Obj.mk_inj (Option.some.inj ((hc.choose_spec.2 v hq).symm.trans (key v hp')))
 
 end V13
