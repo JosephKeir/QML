@@ -26571,3 +26571,31 @@ lines, no new rule).
   `obagree_boxPush` and `D.tr`/`D.ex` (up-local, over the full `□` view); the `◇⁰` case
   through `Proof.opt_readValT`/`readValT_opt` (§12.90) at present witness roots; `◇_x` through
   the bridge; the `⇑` case excluded by the fragment.
+
+### 12.93 E3 built: OB's truth lemma for `⇑`-free formulas *(2026-12-02; user: "commit and start E3")*
+
+**1. Built** (about 864 lines, no new rule):
+* `QML_v12m_UpCount`: ⭐`WFF.upCount` (the number of `⇑`s; `⇑`-free is `upCount = 0`),
+  ⭐`WFF.upReach_le_upCount` (so `⇑`-free formulas are up-local), `WFF.upCount_mono`,
+  ⭐`WFF.upCount_subst_le` (substitution sends `⇑` to `⇑` or `⊥`, never adds one).
+* `QML_v12m_OBTruth`, OA's `OATruth` on `OBData`:
+  * ⭐`obsat_boxPush`: along an arrow, with **any** arrow back, the pushed canonical environment
+    satisfies an up-local formula exactly when the target satisfies its translation.  OA proved
+    the two environments equal; under `⇑` their stacks differ, so values
+    (`val_substEnv_of_obagree`) and witnesses (`ob_posPart_edge`, `obContent_eta_edge`) are
+    matched and `Model.sat_upLocal` closes it.
+  * ⭐`ob_boxCase` through `D.tr`/`D.ex`; ⭐`ob_arrowCase` through `Proof.opt_readValT`/
+    `readValT_opt` (§12.90); `◇_x` through the bridge; `⇑` cannot occur at a flat language.
+  * ⭐`obtruth`: for `⇑`-free `φ` at a world's stage language, truth in the canonical
+    environment is membership.
+* **What the semantics needed with `⇑` on** (OA had it off): the stack side conditions of
+  `soundness`, `sat_mono`, `sat_instantiate` and `sat_subst` are discharged from `home = none`
+  at a world's flat language (`stack_eq_of_none`, `upAgree_of_home_none`,
+  `stackGen_of_home_none`, `homesNPL_of_home_none`, `Model.homesOK_of_home_none`), and
+  soundness goes through `Model.soundness_up` (tameness is asked only with `⇑` off).
+* `OBTruth` replaces `OBTerm` in `qbuild.py`'s `TOP`.
+
+**2. Next: E4, completeness for `⇑`-free conclusions** (after `OACompleteness`, then `OAFlat`/
+`BFlat`): the root world's stage 0 is `M₀` (the limit's `actual`), so a consistent set at a
+world language extends to an MCS whose canonical model satisfies its `⇑`-free members; then root
+presentations.
