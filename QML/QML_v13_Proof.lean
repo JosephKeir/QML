@@ -16,6 +16,8 @@ The modal primitives (spec §3.1):
 * `up_intro`, `up_elim` move the focus one layer down or up;
 * `bot_elim` is global: `⊥` at any open layer gives anything at any other;
 * `optx_intro`, `optx_elim`: `◇⁰` is an edit of the focus's layer (the witness opened);
+* `weak`: a derivation carries over to a larger context, with the hypotheses that lie within the
+  smaller stack (spec §5.5), so `□` can be introduced below the top;
 * `D_open` (D): a fresh layer above the top.
 
 Contexts in judgments carry no slots and only witness openings (`Ctx.Wf`), which the quantifier
@@ -33,6 +35,9 @@ abbrev Hyp (σ : Signature) := Σ Γ : Ctx, WFF σ Γ 0
 
 /-- The focus one layer up, the stack unchanged. -/
 def Ctx.raise (Γ : Ctx) (h : Γ.focus + 1 < Γ.layers.length) : Ctx := ⟨Γ.layers, Γ.focus + 1, h⟩
+
+/-- The hypotheses' contexts lie within the stack. -/
+def HypsIn (H : List (Hyp σ)) (L : Stack) : Prop := ∀ h ∈ H, h.1.layers.Le L
 
 /-- A fresh layer above the top, the focus unchanged. -/
 def Ctx.extendTop (Γ : Ctx) : Ctx :=
@@ -138,6 +143,10 @@ inductive Proof [ModalSys.KEdges] (σ : Signature) : (Γ : Ctx) → List (Hyp σ
       {φ : WFF σ (Γ.openW y) 0} {χ : WFF σ Γ 0} :
       Proof σ Γ H (.optx y hy φ) → Proof σ (Γ.openW y) (⟨_, φ⟩ :: H) (χ.mono (Γ.le_openW y)) →
       Proof σ Γ H χ
+  /-- ⭐**Weakening by a larger context** (spec §5.5: open layers above the focus, more entries):
+      the hypotheses used must lie within the smaller stack. -/
+  | weak {Γ Γ' : Ctx} {H H' : List (Hyp σ)} (h : Γ.Le Γ') (hsub : ∀ x ∈ H', x ∈ H)
+      (hin : HypsIn H' Γ.layers) {φ : WFF σ Γ 0} : Proof σ Γ H' φ → Proof σ Γ' H (φ.mono h)
   /-- D: a fresh layer above the top. -/
   | D_open {Γ : Ctx} {H : List (Hyp σ)} (hD : ModalSys.D = true) {χ : WFF σ Γ 0} :
       Proof σ Γ.extendTop H (χ.mono Γ.le_extendTop) → Proof σ Γ H χ

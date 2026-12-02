@@ -29,9 +29,6 @@ set_option linter.unusedSectionVars false
 
 variable [ModalSys] {σ : Signature} {M : Model.{u} σ}
 
-/-- The hypotheses' contexts lie within the stack. -/
-def HypsIn (H : List (Hyp σ)) (L : Stack) : Prop := ∀ h ∈ H, h.1.layers.Le L
-
 /-- Agreement below a layer gives agreement on every context focused at or below it. -/
 theorem Env.Agree.of_below {Γ' : Ctx} {f : ℕ} {η η' : Env M} (hfoc : Γ'.focus ≤ f)
     (hw : ∀ i, i ≤ f → η.world i = η'.world i)
@@ -212,6 +209,9 @@ theorem Proof.sound [ModalSys.KEdges] (hM : M.Full) {Γ : Ctx} {H : List (Hyp σ
           · exact hφ
           · exact hH h hm)
       exact (sat_mono χ _ η).mp h2
+  | weak h hsub hin _ ih =>
+      intro η hη _ hH
+      exact (sat_mono _ h η).mpr (ih η (hη.anti h.layers) hin fun x hx => hH x (hsub x hx))
   | @D_open Γ H hD χ _ ih =>
       intro η hη hin hH
       have hpos := Γ.wf

@@ -50,4 +50,86 @@ def WFF.mono : {Γ Γ' : Ctx} → Γ.Le Γ' → {d : ℕ} → WFF σ Γ d → WF
   | _, _, h, _, .optx y hy φ => .optx y (hy.imp fun _ hX => h.witF hX) (WFF.mono (h.openW y) φ)
   | _, _, h, _, .up hh φ => .up (h.focus ▸ hh) (WFF.mono h.down φ)
 
+/-! ## Weakening twice, and along a context's own inclusion -/
+
+mutual
+  theorem Func.mono_mono {Γ Γ' Γ'' : Ctx} (h₁ : Γ.Le Γ') (h₂ : Γ'.Le Γ'') :
+      {n : ℕ} → (f : Func σ Γ n) → Func.mono h₂ (Func.mono h₁ f) = Func.mono (h₁.trans h₂) f
+    | _, .F _ => rfl
+    | _, .eval f t => by
+        simp only [Func.mono, Func.mono_mono h₁ h₂ f, Term.mono_mono h₁ h₂ t]
+
+  /-- Weakening twice is weakening once. -/
+  theorem Term.mono_mono {Γ Γ' Γ'' : Ctx} (h₁ : Γ.Le Γ') (h₂ : Γ'.Le Γ'') :
+      {T : VarType} → (t : Term σ Γ T) → Term.mono h₂ (Term.mono h₁ t) = Term.mono (h₁.trans h₂) t
+    | _, .var _ _ => rfl
+    | _, .func f => by simp only [Term.mono, Func.mono_mono h₁ h₂ f]
+    | _, .unit => rfl
+    | _, .pair s t => by simp only [Term.mono, Term.mono_mono h₁ h₂ s, Term.mono_mono h₁ h₂ t]
+    | _, .boxtm t => by simp only [Term.mono, Term.mono_mono h₁.push h₂.push t]
+    | _, .diatm x hx t => by
+        simp only [Term.mono, Term.mono_mono (h₁.push.openW _) (h₂.push.openW _) t]
+end
+
+mutual
+  theorem Func.mono_self {Γ : Ctx} (h : Γ.Le Γ) :
+      {n : ℕ} → (f : Func σ Γ n) → Func.mono h f = f
+    | _, .F _ => rfl
+    | _, .eval f t => by simp only [Func.mono, Func.mono_self h f, Term.mono_self h t]
+
+  /-- Weakening along a context's inclusion in itself changes nothing. -/
+  theorem Term.mono_self {Γ : Ctx} (h : Γ.Le Γ) :
+      {T : VarType} → (t : Term σ Γ T) → Term.mono h t = t
+    | _, .var _ _ => rfl
+    | _, .func f => by simp only [Term.mono, Func.mono_self h f]
+    | _, .unit => rfl
+    | _, .pair s t => by simp only [Term.mono, Term.mono_self h s, Term.mono_self h t]
+    | _, .boxtm t => by simp only [Term.mono, Term.mono_self h.push t]
+    | _, .diatm x hx t => by simp only [Term.mono, Term.mono_self (h.push.openW _) t]
+end
+
+theorem Rel.mono_mono {Γ Γ' Γ'' : Ctx} (h₁ : Γ.Le Γ') (h₂ : Γ'.Le Γ'') :
+    {n : ℕ} → (ρ : Rel σ Γ n) → Rel.mono h₂ (Rel.mono h₁ ρ) = Rel.mono (h₁.trans h₂) ρ
+  | _, .R _ => rfl
+  | _, .eval ρ t => by simp only [Rel.mono, Rel.mono_mono h₁ h₂ ρ, Term.mono_mono h₁ h₂ t]
+
+theorem Rel.mono_self {Γ : Ctx} (h : Γ.Le Γ) :
+    {n : ℕ} → (ρ : Rel σ Γ n) → Rel.mono h ρ = ρ
+  | _, .R _ => rfl
+  | _, .eval ρ t => by simp only [Rel.mono, Rel.mono_self h ρ, Term.mono_self h t]
+
+/-- ⭐**Weakening a formula twice is weakening it once.** -/
+theorem WFF.mono_mono {Γ : Ctx} {d : ℕ} (φ : WFF σ Γ d) :
+    ∀ {Γ' Γ'' : Ctx} (h₁ : Γ.Le Γ') (h₂ : Γ'.Le Γ''),
+      WFF.mono h₂ (WFF.mono h₁ φ) = WFF.mono (h₁.trans h₂) φ := by
+  induction φ with
+  | atom ρ => intros; simp only [WFF.mono, Rel.mono_mono]
+  | eq s t => intros; simp only [WFF.mono, Term.mono_mono]
+  | top => intros; rfl
+  | bot => intros; rfl
+  | and φ ψ ihφ ihψ => intro _ _ h₁ h₂; simp only [WFF.mono, ihφ h₁ h₂, ihψ h₁ h₂]
+  | or φ ψ ihφ ihψ => intro _ _ h₁ h₂; simp only [WFF.mono, ihφ h₁ h₂, ihψ h₁ h₂]
+  | imp φ ψ ihφ ihψ => intro _ _ h₁ h₂; simp only [WFF.mono, ihφ h₁ h₂, ihψ h₁ h₂]
+  | all T φ ih => intro _ _ h₁ h₂; simp only [WFF.mono, ih]
+  | ex T φ ih => intro _ _ h₁ h₂; simp only [WFF.mono, ih]
+  | box φ ih => intro _ _ h₁ h₂; simp only [WFF.mono, ih]
+  | optx y hy φ ih => intro _ _ h₁ h₂; simp only [WFF.mono, ih]
+  | up hh φ ih => intro _ _ h₁ h₂; simp only [WFF.mono, ih]
+
+/-- Weakening a formula along its context's inclusion in itself changes nothing. -/
+theorem WFF.mono_self {Γ : Ctx} {d : ℕ} (φ : WFF σ Γ d) : ∀ (h : Γ.Le Γ), WFF.mono h φ = φ := by
+  induction φ with
+  | atom ρ => intro h; simp only [WFF.mono, Rel.mono_self]
+  | eq s t => intro h; simp only [WFF.mono, Term.mono_self]
+  | top => intro _; rfl
+  | bot => intro _; rfl
+  | and φ ψ ihφ ihψ => intro h; simp only [WFF.mono, ihφ, ihψ]
+  | or φ ψ ihφ ihψ => intro h; simp only [WFF.mono, ihφ, ihψ]
+  | imp φ ψ ihφ ihψ => intro h; simp only [WFF.mono, ihφ, ihψ]
+  | all T φ ih => intro h; simp only [WFF.mono, ih]
+  | ex T φ ih => intro h; simp only [WFF.mono, ih]
+  | box φ ih => intro h; simp only [WFF.mono, ih]
+  | optx y hy φ ih => intro h; simp only [WFF.mono, ih]
+  | up hh φ ih => intro h; simp only [WFF.mono, ih]
+
 end V13

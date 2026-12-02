@@ -1065,6 +1065,37 @@ A fresh `qbuild` target list.  `≡` and Leibniz come next, then completeness.
     world" would be too coarse.
   * Items are computed from `eₖ₋₁` along `R`.
 
+**5.11 `≡` and Leibniz (2026-12-02).**
+* *Built*:
+  * `WFF.eqH` (`QML_v13_EqH`), as v12m's: `=` at `Var`, `⊤` at `𝟙`, componentwise at products,
+    `□(t ≡ s)` at `□A`, and at `◇A` "either content present only if both are, then `≡`".
+  * `Proof.eqH_refl`, and `Proof.box_any` (`□`-introduction at any focus).
+  * `sat_eqH` (`QML_v13_SemEqH`): `t ≡ s` holds iff the values are equal.  It uses injective
+    evaluation.
+* *Calculus correction*: the rule `weak` (§5.5's "weakening by open layers above the focus", missed
+  in the first build).  Without it `□` could not be introduced below the top of the stack.  It
+  carries only the hypotheses that lie within the smaller stack, which keeps it sound.
+* *Why Leibniz must be derived proof-theoretically*: the canonical model's truth lemma needs it.
+  `∀x:□A. φ(x)` is decided per object, and an object has many naming terms.
+* *Plan* (v12m's `Proof.substEqH`, adapted):
+  * **Core lemma.** Two substitutions whose entries are provably `≡` send a formula to formulas
+    that prove each other, in both directions (so the implication case closes).  The proof is by
+    induction on the formula, with the substitutions extended under binders by the identity.
+  * **Hypotheses.** The `≡` hypotheses lie within the truncated target stack.  So `□` goes
+    through `box_any`, and `⇑` changes nothing (hypotheses are not erased by moving the focus).
+  * **Items.** An item's `≡` is derived on demand rather than stored.
+    * At `□A`, `box_elim` of `□(a ≡ b)` gives `a ≡ b` at the open layer above.
+    * At `◇A`, `◇⁰`-elimination of the `◇` clause opens both witnesses with `≡` contents, which
+      is what the `◇⁰_y` case of the induction needs.
+  * **Entries.** For the instantiation case only `ren`/`ren` (identical), `tm`/`tm` and
+    `body`/`body` pairs arise.  An address entry is η-expanded to a term (`Term.eta`: pairs,
+    `boxtm`, `diatm`), so every related pair is a pair of terms.
+  * **Base case.** At `Var`, congruence of function applications from primitive `eq_elim`.
+  * **Also needed:** `eqH_symm` (the converse direction), η-expansion with its typing and value,
+    and the bookkeeping of weakening equalities (`WFF.mono_mono`, `mono_self`, `eqH_mono`).
+* *Estimate*: 1.5k–3k lines.  v12m's Leibniz files total about 4–5k, but V13 has no witness
+  kinds, no homes and no annotations.
+
 ## 6. Order of work (§12.71 8, revised)
 
 1. **This specification**, through §1.3, §3's table, the edge kinds for T, D, 4, B, 5 (with the
