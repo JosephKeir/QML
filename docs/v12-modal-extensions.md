@@ -26767,3 +26767,194 @@ still lacks is the **construction** that uses them.  Three pieces, in dependency
 **Order and size.**  D-a, D-b, D-c; about 3.5k–7k lines in all, the largest step of stage 4.
 Recommended start: D-a's statement on paper (which formers, which normal shapes, the theory-level
 form), then its build.  D-a is pure syntax and reusable, and it fixes the shape D-b and D-c read.
+
+### 12.99 D-a on paper: the normal form's statement, and what it leaves to D-b *(2026-12-02; user: "Yes, start that")*
+
+**1. Levels and escape.**  At a world's language `Γ₀` (flat), a `□`/`◇_x` body lives at level 1
+(`Γ₀.boxIn`, `Γ₀.diaIn x`, plus binders inserted there, plus `◇⁰` openings, which copy the home).
+A `⇑` node at a level-1 context reads level 0: it **escapes**.  `⇑`s deeper down return to level
+1 or 2 first; relative to level 0 they are inside up-local subformulas (reach 0), or they are
+nested `⇑⇑` escapes, which (N_b) names one adjacent layer at a time (§12.82 1).
+
+**2. The statement.**  *Link literals*: `⇑(b ≡ z°)` and `⇑(b ≢ z°)` (self-duality), with `b` a
+back entry (of an item, `u.box.up back 0`, or of a level-1 bound object, (N_b)) and `z` a level-0
+name (a root, or a level-0 bound variable).
+* **NF**: every escaping `⇑` is a link literal.  Equivalently, a level-1 body is built by
+  `∧ ∨ ∀ ∃` (negation normal form) from up-local formulas and link literals.
+* **Theorem (theory-level)**: for every `φ` at `Γ₀` there is `φ*` in NF with `⊢ φ ↔ φ*` (as a
+  provable biconditional, so membership in an MCS transfers; no normal-form function needed).
+* **Derivation** (by induction, innermost escape first), each step a present rule:
+  * *rigid parts* (an escaping `⇑θ` with no level-1 name): case split
+    `χ(⇑θ) ↔ (⇑θ ∧ χ(⊤)) ∨ (¬⇑θ ∧ χ(⊥))`, then `□((⇑θ ∧ α) ∨ (⇑¬θ ∧ β)) ⊣⊢ (θ ∧ □α) ∨ (¬θ ∧ □β)`
+    by U2 and self-duality (one home), and the dual for `◇`;
+  * *named parts* (an escaping `⇑ψ(b̄, z̄°)` with back entries `b̄`): (N)/(N_b) name each `bᵢ` by a
+    level-0 `zᵢ` (`∃` at level 0 for `◇`, `∀`-over-failures for `□`, §12.82 2), Leibniz through
+    `⇑` turns `ψ(b̄)` into rigid `ψ(z̄°)` plus links `⇑(bᵢ ≡ zᵢ°)`, and the rigid part goes out as
+    above;
+  * nested `⇑⇑`: the same at the middle layer first, so links stay adjacent.
+* Expected size of D-a: 1k–2k lines, as planned.  Risk is in bookkeeping (binder blocks, the
+  `□` dual of naming), not in any missing rule.
+
+**3. ⚠ What NF does not do: links under level-1 quantifier alternation.**
+* NF allows, e.g., `□∀n.∃m.(R(n,m) ∧ ⇑(m.back ≡ z°))`: every successor object `n` has a partner
+  `m` whose round trip is `z`.  It cannot be simplified further: `m.back ≡ z°` is not expressible
+  in the child's flat language (`z` is a home object), and no naming moves `∃m` out past `∀n`.
+* §12.82's three cases (a universal link, an existential through a forward edge, one through a
+  back edge) are the **prenex** shapes, a single block `∃n̄`/`∀n̄` with links.  Alternation inside a
+  body was not covered there.
+* So in the canonical model a child `v` of `w` must satisfy **link obligations** coming from
+  `w`'s theory, `L` a level-1 NNF formula with links, **for objects `v` creates later**.  Flat
+  `T_v` cannot hold them, and the back commitments alone cannot either.
+* Consequence for **D-b**: each edge carries an **obligation store** of link formulas (from `w`'s
+  `□L`, for every child, and from the `◇L` a child was born for).  The chain discharges them
+  like Henkin obligations: for an `∃m` instance at a `v`-object `t`, a fresh `v`-object `s` with
+  `R(t, s)` and **back commitment chosen equal to `z`**, consistent by the link invariant;
+  universal link literals constrain later realisations (joint types).
+* Consequence for **D-c**: the `□`/`◇` case becomes a **pair truth lemma** at an edge `(w, v)`:
+  for a level-1 NNF body `L`, `L` holds at the push iff it holds in the mixed structure (`v`'s
+  definable objects, `T_v` for the up-local atoms, the back commitments for the link literals).
+  It is proved by induction on `L`, with `v`'s Henkin witnesses for `∃` and the store for the
+  pending `∃` instances.
+* This is close to (H3)'s per-edge composition (§12.81 3), but organised as obligations rather
+  than a composed theory, so maximality is not needed for the store.
+
+**4. Revised plan for D.**
+* D-a as stated (1k–2k).
+* D-b with the obligation store: the store, its discharge steps (`∃`-instances, link-respecting
+  realisation), and the link invariant re-proved for them (2.5k–4k, up from 1.5k–3k).
+* D-c as a pair truth lemma (1.5k–2.5k).
+* Total about 5k–8.5k lines.
+* **Decision for the user before building:** (a) this route (H2 with per-edge link obligations);
+  or (b) revisit (H1)'s idea in a per-edge form (each edge stores the child's theory in the
+  language **with** the parent as home, `T_{w→v}`; the truth lemma at an edge reads it directly;
+  home growth propagates along one edge only, not down the tree).  (b) trades the obligation
+  store for maximal theories per edge and a home-growth step.  Neither is checked in detail.
+  Recommended: a short paper comparison of (a) and (b) on the test formula of 3 and strong B's
+  row 1, before D-a is built, since D-a's exact shape (how much of NF the truth lemma needs)
+  depends on it.
+
+### 12.100 D: per-edge link obligations (a) or per-edge theories (b), compared *(2026-12-02, paper; user: "do the comparison"; and: "given an environment at some world, that should induce an environment at its children")*
+
+**1. The induced environment, and what it settles.**
+* Semantically the user's remark is the push: an environment at `x` and a pair (arrow out `a: x → y`,
+  arrow back `r: y → x`) induce the environment at the view `Γ_x.boxIn`: items `u.box ↦ a(u)`, a
+  stack with home `x` (its environment) and back map `r` (`Env.boxPush`, `HomeData`).  Its values
+  are `y`'s objects; it adds no objects of its own.
+* So (b)'s edge theory `T_{x→y}` is **the theory of the induced environment**.  It is per edge
+  (per arrow pair), not per (world, creation parent), so §12.81 5's objection to (H1) does not
+  apply: worlds keep flat theories; what carries a home is the induced environment, exactly as in
+  the semantics.  The edge truth lemma's statement is fixed by it:
+  `sat (push (canonEnv x) e) χ ↔ χ ∈ T_e`.
+* It cannot be *defined* from `T_x`, `T_y` and the commitments: the alternation of §12.99 3 is
+  information about which `y`-objects exist with which back values, which the chain must arrange.
+  So either the chain stores it (b), or stores the obligations that generate it (a).
+
+**2. The edge language and invariant (b).**
+* Language: `Γ_x.boxIn` with `y`'s roots inserted at level 1 (home `x`).  Precedent: M1/M2's
+  canonical children live in the parent's `□` view extended with fresh names (`OCanonChild`,
+  `bview`, `childNames`); insertion at a view keeps the home (`Ctx.ref_up_boxIn_insert_root`).
+* Invariant **(Refl)**: for every finite `Φ ⊆ T_e`, `◇∃r̄.⋀Φ ∈ T_x` (`r̄` the `y`-roots in `Φ`).  This
+  is the standard K canonical invariant, and §12.98's link invariant `Ax_e` is its special case.
+* From (Refl) and maximality, with no further invariant:
+  * K transfer: `□χ ∈ T_x ⇒ χ ∈ T_e` (else `◇¬χ ∈ T_x`);
+  * `⇑`-agreement: `⇑ψ ∈ T_e ⟺ ψ ∈ T_x` (U2 and self-duality one way, `◇⇑¬ψ ⊢ ¬ψ` the other);
+  * up-local agreement: `T_e`'s up-local part is `T_y` (both maximal, one contains the other).
+* Commitments stay stored once (OB's forward and back item maps, as now); each edge theory contains
+  both maps on names (`u.box ≡ t_u`, `⇑(n.back ≡ s_n°)`), so a pair's two edge theories agree on
+  them by construction.
+
+**3. Growth along an edge (b).**  When `x` or `y` gains names, `T_e` must be re-completed in the
+larger language, still under (Refl).
+* *Consistency of the absorption* `T_e ∪ ⇑T_x' ∪ (T_y')_up` is automatic.  A finite clash
+  `Φ, ⇑θ(z̄°), χ(r̄)` with `z̄` new at `x` and `r̄` new at `y`: generalise `r̄` at level 1 and use
+  `∃r̄.χ ∈ T_y ⊆ T_e` to get `Φ ⊢ ⇑¬θ(z̄°)`; then (Refl) gives `◇⇑¬θ(z̄°) ∈ T_x'`, so `¬θ(z̄) ∈ T_x'`.
+  The new home names are handled at `x`, where they are ordinary names, so no generalisation over
+  home names is needed.
+* *Completion under (Refl)*: Lindenbaum relative to "`◇`-possible at `T_x'`" (`◇(A∧φ) ∨ ◇(A∧¬φ)` from
+  `◇A`).  It is the standard successor-type lemma.
+* Only edges incident to the nodes a chain step changes need updating.
+
+**4. The test formula, `□∀n.∃m.(R(n,m) ∧ ⇑(m.back ≡ z°)) ∈ T_x`.**
+* *(a)*: an NNF store entry at every edge out of `x`.  For each `y`-object `t` (present and future),
+  an instance obligation `∃m.(R(t,m) ∧ link)`, discharged by a fresh `y`-root `s` with back commitment
+  `s ↦ z`.  Every other creation of a `y`-object must respect the store's universal parts.  The
+  consistency arguments all take the form "store ∪ `T_y` ∪ `⇑T_x` ∪ links is `◇`-possible at `x`",
+  which is (b)'s `T_e` without maximality.
+* *(b)*: `∀n.∃m.(…) ∈ T_e` by the K transfer.  For each `y`-term `t`, `∃m.(R(t,m) ∧ ⇑(m.back ≡ z°)) ∈ T_e`,
+  and an **edge Henkin step** gives a fresh `y`-root `s` with both conjuncts in `T_e`.  `⇑(s.back ≡
+  z°) ∈ T_e` then fixes the back commitment of `s` (realB realises a complete type that contains
+  the equality).  The chain's queue is "every level-1 `∃` of every `T_e`", uniform with node Henkin.
+
+**5. Strong B row 1, `∀x.(◇⊤ → ∃c:□□A.□⇑(c.box.back ≡ x))`.**
+* *(a)*: a universal item-link literal in the store; realB's joint type must be shown to include
+  the equality (§12.98's flagged point).
+* *(b)*: `⇑(c.box.back ≡ x°) ∈ T_e` by the K transfer, `c.box ≡ t_c ∈ T_e` by the commitment, so by
+  Leibniz `⇑(t_c.back ≡ x°) ∈ T_e`.  The back commitment of `t_c` is forced to `x` by maximality.
+  There is nothing to add.
+* Rows 3–4: both routes need (Loop_b)'s witness form, in the same place.
+
+**6. What both routes need (common, not a choice).**
+* *Not the link-literal NF.*  A leaf `⇑ψ(b̄)` under `□`/`◇` is decided by `T_x` and the commitments
+  directly (`ψ(t̄) ∈ T_x`, with `t̄` the back commitments and `WFF.size_subst_le` for the measure).  In (b)
+  the edge theory decides it outright.  So the rigid pull-out and the link-literal shape of §12.99 2
+  are not needed.
+* *Only NF₁*: every `□`/`◇` body at level ≥ 1 escapes at most one level (no `⇑⇑` reaching level 0
+  from level 2).  Then a level-1 `□χ'` is up-local, so it lies in `T_y`, and its truth at the
+  2-deep push is `y`'s (`Model.sat_upLocal`).  NF₁ is §12.99 2's naming step ((N_b) at the middle
+  level, Leibniz, U2 pull-out one level up), applied to double escapes only.  It is about
+  0.7k–1.5k lines, down from D-a's 1k–2k.
+* *Pair coherence and the loop rules.*  `T_{x→y}` constrains `r` on **all** `y`-objects and `a` on
+  `x`'s **names**; `T_{y→x}` the reverse.  So realF/realB/edge-Henkin steps must realise
+  commitments jointly for both theories of the pair.  E.g. `y`'s `□∀b.⇑(b.back ≡ n₀°)` forces
+  `a(u) = n₀`, which `x`'s realisation of `u.box` must respect.
+  * The consistency arguments are §12.82's: universals by U2/B1/(Inv)/(Loop), back existentials by
+    (Loop_b).  For example, the edge Henkin step in `T_{y→x}` for `∃b.(Q(b) ∧ ⇑(b.back ≡ n°))` makes a new
+    `x`-root `o`, and `o.box ≡ n` in `T_{x→y}` is consistent by (Loop_b), as in §12.82 4.
+  * It is the same in (a) and (b), and still D-b's risk point.  It has been checked on paper per
+    shape only.
+
+**7. Verdict.**
+* (a) **is** (b) with lazy completion: the store plus `T_y`, `⇑T_x` and the links generates `T_e`, and
+  every consistency argument in (a) is about that generated set.  What (a) saves (maximality) it
+  pays back in new machinery:
+  * an obligation tree with instance management and no precedent;
+  * a one-directional pair lemma over NNF shapes;
+  * case-by-case joint types (row 1's equalities).
+* (b) is the standard canonical pattern at the induced environment.  The pieces and their
+  precedents:
+
+  | Piece | Precedent |
+  |---|---|
+  | View languages with fresh names | M1/M2 |
+  | (Refl) | The K invariant |
+  | Lindenbaum relative to `◇`-possibility | The successor-type lemma |
+  | Edge Henkin | Node Henkin |
+  | Two-directional edge truth lemma | E3's induction with a `⇑` case |
+
+  It handles row 1 by maximality, and its edge truth lemma is the user's induced environment
+  verbatim.  New: the edge language's translations to and from `T_y` (homeless substitution, as
+  `OBTransferW`), and re-completion when either end grows.
+* **Recommended: (b).**  It follows proven paths, is principled, and matches the semantics.
+* Revised D:
+
+  | Piece | Content | Lines |
+  |---|---|---|
+  | D-a′ | NF₁ | 0.7k–1.5k |
+  | D-b′ | Edge languages and translations | 1k–1.5k |
+  | D-b″ | Edge theories in the chain: (Refl), re-completion, edge Henkin, joint realisation with the loop rules | 2.5k–4k |
+  | D-c′ | Edge truth lemma, then the world truth lemma for every formula | 1k–2k |
+  | **Total** | | **about 5k–9k**, as (a) |
+
+  The risk moves from new obligation bookkeeping to the joint realisation, which is common to
+  both routes.
+* **Suggested order:**
+  1. D-b′ and the (Refl) lemmas first: the automatic consequences of 2 and the absorption of 3,
+     at one edge, no chain.  Small, and it tests the edge language.
+  2. Then the joint-realisation paper pass at a pair (`realF` with `T_{y→x}`'s constraints).  It
+     has been checked for single shapes only, and it is the one place this comparison leaves open.
+  3. Then NF₁.
+
+**8. Decided (user, 2026-12-02): (b), per-edge theories.**  This changes only the construction.
+The semantics, the rules and the kind of canonical model stay as they are: worlds are nodes with
+flat theories, arrows come from item maps, and the model is `obmodel` on `OBData`.  The edge theories
+are the chain's bookkeeping and the truth lemma's edge level.
