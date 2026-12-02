@@ -26705,3 +26705,65 @@ half is a port with no new idea.
   `⇑`-free sequents at every root presentation.  Left: D (links; strong B's laws as test cases,
   §12.88 6), then E's second half (the walk-indexed truth lemma for every formula, (Loop_b)'s
   witness form); presented views stay the recorded gap (§12.80 E); F (dispatch).
+
+### 12.98 Step D, the build plan *(2026-12-02, paper against the code; user: "commit and start the next step")*
+
+§12.82–12.83 settled the **rules**: universal links and forward existentials close with the
+present rules, back existentials need (Loop_b) (built, object form).  What the canonical model
+still lacks is the **construction** that uses them.  Three pieces, in dependency order.
+
+**D-a. The normal form theorem (syntax, §12.81 6).**
+* Statement: at a flat world language, every formula is provably equivalent to one whose escaping
+  `⇑`s occur only as (i) rigid home parts, pulled out of `□`/`◇`
+  (`□(⇑ψ ∨ θ) ⊣⊢ ψ ∨ □θ`), or (ii) **link atoms** `⇑(b ≡ z°)` with `b` a back entry (of an item, or
+  of an object bound at the successor) and `z` a home name.
+* Tools, all built: (N)/(N_b) name round-trip values, Leibniz through `⇑` substitutes them, U2/B1
+  and self-duality pull rigid parts out.
+* Unchecked in detail: nested `⇑⇑` layer by layer (§12.81 6, last bullet); quantifiers between
+  layers (the (N_b) block form should cover them).
+* It is a statement about provable equivalence, so it can be proved and used **at the theory
+  level** (an MCS contains a formula iff it contains its normal form), with no need for a
+  computable normal-form function.  Size: likely 1k–2k lines.  **The first risk point.**
+
+**D-b. Links in the network (the edges' joint types, §12.68 3a, §12.80 D).**
+* What already exists: an OB back edge's item map **is** the back commitment: a child's item
+  `c.box` goes to a parent term, so the link atom `⇑(c.back ≡ z°)` at the child, seen from the
+  parent, holds iff that term is `≡ z` in the parent's theory.
+* What is new: the **link invariant** `Ax_e`.  For every finite set of the child's facts `θ(c̄)`
+  and the back commitments `c̄ ↦ t̄`, the parent holds `◇∃n̄.(θ(n̄) ∧ ⇑(n̄.back ≡ t̄°))`.  This is
+  what the truth lemma's "true ⇒ member" direction reads.
+* The chain's steps must keep it:
+  * **birth** (`obBirth`): the seed also carries the link's flat consequences
+    (`{◇¬θ(c) : ¬θ(z) ∈ T_w}`, §12.82 3);
+  * **realB** (`obrealise_consistentR` at the parent): the realised root's type is **joint** with
+    the links the parent imposes (equalities `r ≡ x` forced by `□⇑(c.box.back ≡ x°)`, inequalities
+    from universal links, §12.82 2);
+  * **back existentials** (a child's `□∃m.(Q(m) ∧ ⇑(m.back ≡ y°))`): a new parent object by
+    (Loop_b) (§12.82 4), a new chain operation.
+* Size: likely 1.5k–3k lines (the existing operations, re-proved with the invariant).  **The
+  second risk point**: the fix-then-extend check of §12.68 4 at the walk's depth was done on paper
+  only for single edges.
+
+**D-c. The truth lemma for every formula (E's second half).**
+* At a world: reduce by D-a; rigid parts are world formulas (E3's induction); link atoms under
+  `□`/`◇` are decided by the back commitments (D-b's edges) and, for bound objects, by `Ax_e`.
+* (Loop_b)'s witness form and (N◇)'s witness links enter here, with possible objects.
+* Size: likely 1k–2k lines on top of E3.
+
+**Strong B's laws as test cases (§12.88 6), checked against this plan.**
+* *Row 1*, `∀x.(◇⊤ → ∃c:□□A.□⇑(c.box.back ≡ x))`: at `w`, a Henkin `c`; then
+  `□⇑(c.box.back ≡ x°)` is a universal **item** link with an equality.  In D-b it is a constraint
+  on **realB**: the back image of the child's `c.box` (the forward image of `w`'s `c`) must be
+  `≡ x`, which the joint type supplies (the realised root `r` gets `r ≡ x`, consistent by U2/B1).
+  The plan covers it, provided realB's joint type includes equalities, not just inequalities.
+  This is a point to state explicitly in D-b's paper pass.
+* *Rows 3–4*, `∀x.□∃p:◇A.⇑◇⁰_{p.back}(p.here ≡ x)`: an existential through every edge for a
+  **possible** object, with a back witness.  Through forward edges it is §12.82 5's witness form of
+  3; through back edges the witness form of (Loop_b), which is still to build.  The plan covers it
+  once (Loop_b)'s witness form and (N◇)'s witness links are in D-b and D-c.
+* So neither law needs a new kind of obligation.  Row 1 sharpens D-b (equalities in the joint
+  type), and rows 3–4 fix when (Loop_b)'s witness form must be built (with D-b, not later).
+
+**Order and size.**  D-a, D-b, D-c; about 3.5k–7k lines in all, the largest step of stage 4.
+Recommended start: D-a's statement on paper (which formers, which normal shapes, the theory-level
+form), then its build.  D-a is pure syntax and reusable, and it fixes the shape D-b and D-c read.
