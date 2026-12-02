@@ -48,7 +48,7 @@ theorem ctxOfE_realEB (ns : ℕ) (A : VarType) (tl : List Entry) :
 variable {σ : Signature}
 
 /-- The grown item map types the grown view in the child. -/
-theorem entOk_obextR [ModalSys.FourOff] {A : VarType} {cl tl : List Entry}
+theorem entOk_obextR [ModalSys.FourFalse] {A : VarType} {cl tl : List Entry}
     {f : VarSymb → LEnt σ} (hf : EntOk (ctxOfD cl).boxIn (ctxOfE tl) f) :
     EntOk (ctxOfD (.decl A :: cl)).boxIn (ctxOfE (realEB A tl)) (obextF f cl.length tl.length) :=
   (itemOk_obextF (A := A) (Γs := ctxOfD cl) (ns := cl.length) (ctxOfE_fresh le_rfl) hf).le
@@ -112,7 +112,7 @@ theorem sim_buildR_eSWD {A : VarType} {cl tl : List Entry} {b : Entry} {g : VarS
 /-! ## The realisation's translation is the grown edge's -/
 
 /-- ⭐**The realisation's translation, carried to the child, is the grown edge's**. -/
-theorem obextArrowW_cast [ModalSys.FourOff] (hO : ModalSys.Opt = true)
+theorem obextArrowW_cast [ModalSys.FourFalse] (hO : ModalSys.Opt = true)
     (hk : ModalSys.keepOpt = false) {A : VarType} {cl tl : List Entry} {f : VarSymb → LEnt σ}
     (hf : EntOk (ctxOfD cl).boxIn (ctxOfE tl) f) {fw : VarSymb → ℕ}
     (hw : WitOkE (ctxOfD cl) (ctxOfE tl) fw) (ψ : WFF σ (ctxOfD (.decl A :: cl)).boxIn 0) :
@@ -141,12 +141,13 @@ theorem obextArrowW_cast [ModalSys.FourOff] (hO : ModalSys.Opt = true)
     intro Δ' e hok hcoh hΔ'
     subst e
     exact WFF.subst_congr _ _ _ _ _ _ _ _ (sim_buildR_eSWD hg).symm ψ
+      (Subst.simHomes_of_target_none ((Ctx.addWits_home _ _).trans (ctxOfE_home _)))
   exact key _ (ctxOfE_realEB cl.length A tl).symm _ _ _
 
 /-! ## The step -/
 
 /-- ⭐**The grown edge's translation** into the child `realEB A tl`. -/
-noncomputable abbrev obextR [ModalSys.FourOff] {A : VarType} {cl tl : List Entry}
+noncomputable abbrev obextR [ModalSys.FourFalse] {A : VarType} {cl tl : List Entry}
     {f : VarSymb → LEnt σ} (hf : EntOk (ctxOfD cl).boxIn (ctxOfE tl) f) {fw : VarSymb → ℕ}
     (hw : WitOkE (ctxOfD cl) (ctxOfE tl) fw) (ψ : WFF σ (ctxOfD (.decl A :: cl)).boxIn 0) :
     WFF σ (ctxOfE (realEB A tl)) 0 :=
@@ -157,7 +158,7 @@ noncomputable abbrev obextR [ModalSys.FourOff] {A : VarType} {cl tl : List Entry
 
 /-- What an OB `□`-edge puts into the child when the parent's next root, of type `A`, is realised
     with its witnesses: the grown translations of its up-local necessities about it. -/
-def obrealSetW [ModalSys.FourOff] (ts tt : GNodeSt σ) (cl : List Entry) (f : VarSymb → LEnt σ)
+def obrealSetW [ModalSys.FourFalse] (ts tt : GNodeSt σ) (cl : List Entry) (f : VarSymb → LEnt σ)
     (fw : VarSymb → ℕ) (A : VarType) : Set (WFF σ (ctxOfE (realEB A tt.l)) 0) :=
   {φ | ∃ (hle : (ctxOfD (.decl A :: cl)).Le (ctxOfE ts.l))
     (hf : EntOk (ctxOfD cl).boxIn (ctxOfE tt.l) f) (hw : WitOkE (ctxOfD cl) (ctxOfE tt.l) fw)
@@ -166,7 +167,7 @@ def obrealSetW [ModalSys.FourOff] (ts tt : GNodeSt σ) (cl : List Entry) (f : Va
 
 /-- ⭐**Realising the next root along an OB `□`-edge, at the child's list**: the grown child's
     seed is consistent (`obrealise_consistentW`, carried along `ctxOfE_realEB`). -/
-theorem obrealise_consistentR [ModalSys.FourOff] (hwa : ModalSys.arrowWit = true)
+theorem obrealise_consistentR [ModalSys.FourFalse] (hwa : ModalSys.arrowWit = true)
     {ts tt : GNodeSt σ} {cl : List Entry} {A : VarType} {f : VarSymb → LEnt σ}
     {fw : VarSymb → ℕ} (hs : Theory.IsMCS ts.M) (ht : Theory.IsMCS tt.M)
     (hle : (ctxOfD (.decl A :: cl)).Le (ctxOfE ts.l)) {hle₀ : (ctxOfD cl).Le (ctxOfE ts.l)}

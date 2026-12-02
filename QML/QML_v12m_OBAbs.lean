@@ -1,5 +1,6 @@
 import QML.QML_v12m_GAbsWit
 import QML.QML_v12m_BAbs
+import QML.QML_v12m_SubstCongrK
 
 /-!
 # QML v12m — OB's realisation layer: abstracting a new root, without 4 (docs §12.84)
@@ -23,11 +24,75 @@ set_option linter.unusedSectionVars false
 
 variable [ModalSys]
 
+/-- ⭐A case split over witnesses stays as local as the formula. -/
+theorem WFF.upReach_split {σ : Signature} : ∀ (Γ : Ctx) [Γ.Presented]
+    (W : List (VarSymb × VarType)) (hW : Γ.WitsOK W) (ψ : WFF σ Γ 0),
+    (WFF.split Γ W hW ψ).upReach ≤ ψ.upReach
+  | _, _, [], _, _ => le_rfl
+  | Γ, _, (y, Y) :: W, hW, ψ => by
+      have hc : Γ.RootFresh (.free (Ctx.Presented.bound Γ)) := Ctx.Presented.fresh_bound _ le_rfl
+      letI : (Γ.insert (.free (Ctx.Presented.bound Γ)) Y).Presented :=
+        Ctx.Presented.insertFree inferInstance _ hc Y
+      refine max_le ((WFF.upReach_split Γ W hW.tail _).trans (WFF.upReach_subst _ _ _ _ _ ψ))
+        ((WFF.upReach_subst _ _ _ _ _ _).trans ((WFF.upReach_split _ W _ _).trans
+          (WFF.upReach_subst _ _ _ _ _ ψ)))
+
 namespace OBArrow
 
 open BArrow GArrow
 
 variable {σ : Signature}
+
+/-! ## Substitutions with no home -/
+
+/-- ⭐**A substitution with its homes dropped** (docs §12.94): `⇑` escaping its source goes to `⊥`.
+    Right for a substitution whose source's home has no counterpart in the target's (an
+    abstraction moves a root out of the home level); up-local formulas do not notice
+    (`WFF.subst_congrK` at `0`). -/
+def _root_.V12M.Subst.homeless {Δ : Ctx} (θ : Subst σ Δ) : Subst σ Δ :=
+  { θ with home := fun _ => SubstStack.absent σ Δ.home }
+
+theorem _root_.V12M.Subst.at_homeless {Δ : Ctx} (θ : Subst σ Δ) :
+    ∀ v, θ.homeless.at v = θ.at v
+  | .root _ => rfl
+  | .step v s => by
+      change (if s.isStruct then (θ.homeless.at v).proj s else θ.homeless (.step v s)) =
+        (if s.isStruct then (θ.at v).proj s else θ (.step v s))
+      rw [Subst.at_homeless θ v]
+      rfl
+
+theorem _root_.V12M.Subst.ok_homeless {Γ Δ : Ctx} {θ : Subst σ Δ} (h : Subst.Ok Γ θ) :
+    Subst.Ok Γ θ.homeless :=
+  ⟨h.ty, h.wit⟩
+
+theorem _root_.V12M.Subst.coh_homeless {ι : VarSymb → VarSymb} {Γ Δ : Ctx} {θ : Subst σ Δ}
+    (h : Subst.Coh ι Γ θ) : Subst.Coh ι Γ θ.homeless :=
+  { ty := fun v T hv p hp => by rw [Subst.at_homeless]; exact h.ty v T hv p hp
+    wit := h.wit, opened := h.opened, openedTo := h.openedTo
+    openedT := fun y X z h₁ h₂ h₃ => by
+      rw [Subst.at_homeless] at h₃ ⊢
+      exact h.openedT y X z h₁ h₂ h₃
+    openedToT := fun y X z h₁ h₂ h₃ => by
+      rw [Subst.at_homeless] at h₃
+      exact h.openedToT y X z h₁ h₂ h₃
+    home := fun _ => by
+      rcases Γ with ⟨_, _, _, _, _ | G, _⟩
+      · trivial
+      · exact Subst.homesFitC_absent G _ }
+
+/-- Substitutions into a context with no home agree on homes, trivially. -/
+theorem _root_.V12M.Subst.simHomes_of_target_none {Γ Δ : Ctx} {θ θ' : Subst σ Δ}
+    (h : Δ.home = none) : Subst.SimHomes Γ θ θ' := by
+  intro hU
+  rcases Γ with ⟨_, _, _, _, _ | G, _⟩
+  · trivial
+  · change Subst.SimHomesC G (θ.home hU) (θ'.home hU)
+    generalize θ.home hU = a
+    generalize θ'.home hU = b
+    revert a b
+    rw [h]
+    intro a b
+    rcases G with ⟨_, _, _, _, _ | _, _⟩ <;> trivial
 
 /-! ## The item map -/
 
@@ -56,7 +121,7 @@ theorem obAbsCtx_le (A : VarType) {Γ : Ctx} {n : ℕ} (hn : Γ.RootFresh (.free
   ((Ctx.le_insert hn.rf A).boxIn).insert (.bnd 0) A.bc
 
 /-- ⭐The item map types the new root's `□` view in the abstracted context. -/
-theorem itemOk_obAbsF [ModalSys.FourOff] (A : VarType) (Γ : Ctx) [hf : Γ.Flat] (n : ℕ) :
+theorem itemOk_obAbsF [ModalSys.FourFalse] (A : VarType) (Γ : Ctx) [hf : Γ.Flat] (n : ℕ) :
     ItemOk (Γ.insert (.free n) A).boxIn (obAbsCtx A Γ) (obAbsF n) := by
   intro v T _ hv
   obtain ⟨u, rfl, hu⟩ := boxIn_itemC hv
@@ -72,12 +137,12 @@ theorem itemOk_obAbsF [ModalSys.FourOff] (A : VarType) (Γ : Ctx) [hf : Γ.Flat]
       rw [hr] at h
       cases h)]
     rw [Ctx.ref_insert_ne A hrt] at hu
-    exact Ctx.ref_boxIn_of ModalSys.FourOff.keepOnly hu
+    exact Ctx.ref_boxIn_of ModalSys.FourFalse.keepOnly hu
 
 /-! ## The abstraction, with witness entries -/
 
-theorem ok_obItemSW [ModalSys.FourOff] (A : VarType) (Γ : Ctx) [Γ.Flat] (n : ℕ) :
-    Subst.Ok (Γ.insert (.free n) A).boxIn (itemSW σ (obAbsCtx A Γ) (obAbsF n) n) := by
+theorem ok_obItemSW [ModalSys.FourFalse] (A : VarType) (Γ : Ctx) [Γ.Flat] (n : ℕ) :
+    Subst.Ok (Γ.insert (.free n) A).boxIn ((itemSW σ (obAbsCtx A Γ) (obAbsF n) n).homeless) := by
   refine ⟨fun v T hl hT => ?_, fun hO y X hy => ?_⟩
   · obtain ⟨u, s, rfl, -, -⟩ := boxIn_item hT
     have hs : s.isStruct = false := hl
@@ -92,10 +157,13 @@ theorem ok_obItemSW [ModalSys.FourOff] (A : VarType) (Γ : Ctx) [Γ.Flat] (n : �
       exact (Ctx.le_insert (Ctx.NoSlots.slots (Γ := Γ.boxIn)).rf _).wit _ _
         (Ctx.boxIn_wit.mpr ⟨hO', hk, hr⟩)
 
-theorem coh_obItemSW [ModalSys.FourOff] (A : VarType) (Γ : Ctx) [Γ.Flat] (n : ℕ) :
+theorem coh_obItemSW [ModalSys.FourFalse] (A : VarType) (Γ : Ctx) [Γ.Flat] (n : ℕ) :
     Subst.Coh (itemIdx (obAbsF n)) (Γ.insert (.free n) A).boxIn
-      (itemSW σ (obAbsCtx A Γ) (obAbsF n) n) := by
-  refine Subst.coh_of (ok_obItemSW A Γ n) ?_ ?_ (fun _ y X _ _ hyd _ => ?_)
+      ((itemSW σ (obAbsCtx A Γ) (obAbsF n) n).homeless) := by
+  refine Subst.coh_of (ok_obItemSW A Γ n) (hhome := fun _ => by
+    change Subst.HomesFitC (Γ.insert (.free n) A) _ (SubstStack.absent σ _)
+    exact Subst.homesFitC_absent _ _) ?_ ?_
+    (fun _ y X _ _ hyd _ => ?_)
     (fun _ y X _ _ hyd _ _ => ?_) (fun y X _ _ hyd _ => ?_) (fun y X _ _ hyd _ => ?_)
   · intro v T hv hT p _
     obtain ⟨u, s, rfl, hu, -⟩ := boxIn_item hT
@@ -129,13 +197,13 @@ theorem coh_obItemSW [ModalSys.FourOff] (A : VarType) (Γ : Ctx) [Γ.Flat] (n : 
     cases hyd
 
 /-- ⭐**The abstraction of a formula of the new root's `□` view, with witnesses**, without 4. -/
-noncomputable def obabsW [ModalSys.FourOff] (A : VarType) (Γ : Ctx) [Γ.Flat] (n : ℕ)
+noncomputable def obabsW [ModalSys.FourFalse] (A : VarType) (Γ : Ctx) [Γ.Flat] (n : ℕ)
     (ψ : WFF σ (Γ.insert (.free n) A).boxIn 0) : WFF σ (obAbsCtx A Γ) 1 :=
-  WFF.subst (itemIdx (obAbsF n)) (itemSW σ (obAbsCtx A Γ) (obAbsF n) n)
+  WFF.subst (itemIdx (obAbsF n)) ((itemSW σ (obAbsCtx A Γ) (obAbsF n) n).homeless)
     (ok_obItemSW A Γ n) (coh_obItemSW A Γ n) Ctx.NoSlots.slots (obAbsCtx_slots A Γ) ψ
 
 /-- The abstraction stays as local as the formula. -/
-theorem upReach_obabsW [ModalSys.FourOff] (A : VarType) (Γ : Ctx) [Γ.Flat] (n : ℕ)
+theorem upReach_obabsW [ModalSys.FourFalse] (A : VarType) (Γ : Ctx) [Γ.Flat] (n : ℕ)
     (ψ : WFF σ (Γ.insert (.free n) A).boxIn 0) : (obabsW A Γ n ψ).upReach ≤ ψ.upReach :=
   WFF.upReach_subst _ _ _ _ _ ψ
 
@@ -143,7 +211,7 @@ theorem upReach_obabsW [ModalSys.FourOff] (A : VarType) (Γ : Ctx) [Γ.Flat] (n 
 
 /-- Projecting the tuple entry along an encoded path from the slot reaches the tuple of the
     component (B's `at_single_tupB`, over a flat context). -/
-theorem at_single_tupC [ModalSys.FourOff] (b : Bool) (hb : ModalSys.T = b) {A : VarType}
+theorem at_single_tupC [ModalSys.FourFalse] (b : Bool) (hb : ModalSys.T = b) {A : VarType}
     {Γ : Ctx} [Γ.Flat] {n : ℕ} :
     ∀ {u : VarSymb} {U : VarType} (hu : (Γ.insert (.free n) A).ref u = some U),
       u.rt = .free n →
@@ -195,13 +263,13 @@ theorem at_single_tupC [ModalSys.FourOff] (b : Bool) (hb : ModalSys.T = b) {A : 
 
 /-- The tuple entry read at an item's image is the item (B's `at_single_item`, over a flat
     context). -/
-theorem at_single_itemC [ModalSys.FourOff] (b : Bool) (hb : ModalSys.T = b) {A : VarType}
+theorem at_single_itemC [ModalSys.FourFalse] (b : Bool) (hb : ModalSys.T = b) {A : VarType}
     {Γ : Ctx} [Γ.Flat] {n : ℕ} {u : VarSymb} {T : VarType}
     (hu : (Γ.insert (.free n) A).ref u = some (.VTypeBox T)) (hrt : u.rt = .free n) :
     (Subst.single (σ := σ) (Δ := (Γ.insert (.free n) A).boxIn) (.bnd 0)
       (.tm (tupB (.root (.free n)) A b hb (Ctx.ref_insert_root Γ (.free n) A)))).at
         (itemAt (.bnd 0) u) =
-      .tm (Term.eta (.step u .box) T (Ctx.ref_boxIn_of ModalSys.FourOff.keepOnly hu)) := by
+      .tm (Term.eta (.step u .box) T (Ctx.ref_boxIn_of ModalSys.FourFalse.keepOnly hu)) := by
   have ih := at_single_tupC (σ := σ) b hb hu hrt
   rw [itemAt, VarSymb.ext_append]
   cases b with
@@ -218,17 +286,22 @@ theorem at_single_itemC [ModalSys.FourOff] (b : Bool) (hb : ModalSys.T = b) {A :
 
 /-- ⭐A formula of the new root's view, abstracted and instantiated at the tuple of its items, is
     the formula read at the absence of the root's witnesses. -/
-theorem instantiate_tup_obabsW [ModalSys.FourOff] (A : VarType) (Γ : Ctx) [Γ.Flat] (n : ℕ)
+theorem instantiate_tup_obabsW [ModalSys.FourFalse] (A : VarType) (Γ : Ctx) [Γ.Flat] (n : ℕ)
     (hn : Γ.RootFresh (.free n)) (ψ : WFF σ (Γ.insert (.free n) A).boxIn 0) :
     WFF.instantiate Ctx.NoSlots.slots (tup (.root (.free n)) A (Ctx.ref_insert_root Γ (.free n) A))
       (WFF.mono (obAbsCtx_le A hn) (obabsW A Γ n ψ)) =
-      WFF.subst id (absR σ _ n) (ok_absR A Γ n) (coh_absR A Γ n) Ctx.NoSlots.slots
-        Ctx.NoSlots.slots ψ := by
+      WFF.subst id (absR σ _ n).homeless (Subst.ok_homeless (ok_absR A Γ n))
+        (Subst.coh_homeless (coh_absR A Γ n)) Ctx.NoSlots.slots Ctx.NoSlots.slots ψ := by
   have hs : ((Γ.insert (.free n) A).boxIn.insert (.bnd 0) A.bc).SlotsFrom 1 :=
     (Ctx.NoSlots.slots (Γ := (Γ.insert (.free n) A).boxIn)).insert A.bc
   unfold WFF.instantiate WFF.substRoot obabsW
   rw [WFF.subst_mono (obAbsCtx_le A hn) _ _ _ (obAbsCtx_slots A Γ) hs]
-  refine WFF.subst_comp _ _ (absR σ _ n) _ _ _ _ (ok_absR A Γ n) (coh_absR A Γ n) _ _ _ ?_ ψ
+  refine WFF.subst_comp _ _ (absR σ _ n).homeless _ _ _ _ (Subst.ok_homeless (ok_absR A Γ n))
+    (Subst.coh_homeless (coh_absR A Γ n)) _ _ _ ?_ ψ
+    (Subst.SimHomes.of_eq fun hU => by
+      unfold Subst.homeless Subst.comp
+      dsimp only
+      exact (Subst.compStack_absent_left _ _).symm)
   refine Subst.sim_of ?_ fun _ y X _ => ?_
   rotate_left
   · change WitE.Sim X (if y.rt = .free n then .absent else .ren y)
@@ -238,7 +311,7 @@ theorem instantiate_tup_obabsW [ModalSys.FourOff] (A : VarType) (Γ : Ctx) [Γ.F
     · exact .refl _
   intro v T hl hv
   obtain ⟨u, rfl, hu⟩ := boxIn_itemC hv
-  rw [Subst.comp_apply, show (itemSW σ (obAbsCtx A Γ) (obAbsF n) n).ty (.step u .box) =
+  rw [Subst.comp_apply, show ((itemSW σ (obAbsCtx A Γ) (obAbsF n) n).homeless).ty (.step u .box) =
     .ren (obAbsF n (.step u .box)) from rfl]
   change SubE.Sim T (.ren (.step u .box)) _
   by_cases hrt : u.rt = .free n
@@ -257,15 +330,21 @@ theorem instantiate_tup_obabsW [ModalSys.FourOff] (A : VarType) (Γ : Ctx) [Γ.F
 
 /-- ⭐**For a case split over the root's witnesses, abstracting and instantiating gives the
     formula back.** -/
-theorem instantiate_tup_obabsW_split [ModalSys.FourOff] (A : VarType) (Γ : Ctx) [Γ.Flat]
+theorem instantiate_tup_obabsW_split [ModalSys.FourFalse] (A : VarType) (Γ : Ctx) [Γ.Flat]
     [Γ.Presented] (n : ℕ) (hn : Γ.RootFresh (.free n))
-    (ψ : WFF σ (Γ.insert (.free n) A).boxIn 0) :
+    (ψ : WFF σ (Γ.insert (.free n) A).boxIn 0) (hψ : ψ.upReach = 0) :
     letI : (Γ.insert (.free n) A).Presented := Ctx.Presented.insertFree inferInstance n hn A
     WFF.instantiate Ctx.NoSlots.slots (tup (.root (.free n)) A (Ctx.ref_insert_root Γ (.free n) A))
       (WFF.mono (obAbsCtx_le A hn) (obabsW A Γ n (WFF.split _ (rWits n A) (rWits_ok A) ψ))) =
       WFF.split _ (rWits n A) (rWits_ok A) ψ := by
   letI : (Γ.insert (.free n) A).Presented := Ctx.Presented.insertFree inferInstance n hn A
-  rw [instantiate_tup_obabsW A Γ n hn]
+  have hX : (WFF.split _ (rWits n A) (rWits_ok A) ψ).upReach = 0 :=
+    Nat.le_zero.mp ((WFF.upReach_split _ _ _ ψ).trans hψ.le)
+  rw [instantiate_tup_obabsW A Γ n hn,
+    WFF.subst_congrK (absR σ _ n).homeless (absR σ _ n) (Subst.ok_homeless (ok_absR A Γ n))
+      (ok_absR A Γ n) (Subst.coh_homeless (coh_absR A Γ n)) (coh_absR A Γ n) _ _
+      (Subst.sim_of (fun _ _ _ _ => .refl _) (fun _ _ _ _ => .refl _)) 0 _ hX.le
+      (fun _ => by split <;> trivial)]
   refine (WFF.Indep.split _ _ (rWits_ok A) ∅ ψ (WFF.indep_empty ψ) _ id id _
     (Subst.idS σ _) _ Subst.ok_idS _ Subst.coh_idS _
     ⟨fun v T _ => ?_, fun _ y Y hy hyS => ?_, by simhomes_triv⟩

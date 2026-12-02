@@ -23,19 +23,6 @@ set_option linter.unusedSectionVars false
 
 variable [ModalSys]
 
-/-- ⭐A case split over witnesses stays as local as the formula. -/
-theorem WFF.upReach_split {σ : Signature} : ∀ (Γ : Ctx) [Γ.Presented]
-    (W : List (VarSymb × VarType)) (hW : Γ.WitsOK W) (ψ : WFF σ Γ 0),
-    (WFF.split Γ W hW ψ).upReach ≤ ψ.upReach
-  | _, _, [], _, _ => le_rfl
-  | Γ, _, (y, Y) :: W, hW, ψ => by
-      have hc : Γ.RootFresh (.free (Ctx.Presented.bound Γ)) := Ctx.Presented.fresh_bound _ le_rfl
-      letI : (Γ.insert (.free (Ctx.Presented.bound Γ)) Y).Presented :=
-        Ctx.Presented.insertFree inferInstance _ hc Y
-      refine max_le ((WFF.upReach_split Γ W hW.tail _).trans (WFF.upReach_subst _ _ _ _ _ ψ))
-        ((WFF.upReach_subst _ _ _ _ _ _).trans ((WFF.upReach_split _ W _ _).trans
-          (WFF.upReach_subst _ _ _ _ _ ψ)))
-
 namespace OBArrow
 
 open BArrow GArrow
@@ -58,15 +45,15 @@ theorem obextF_old {f : VarSymb → LEnt σ} {c z : ℕ} {u : VarSymb} (h : ¬ u
     (s : Step) : obextF f c z (.step u s) = f (.step u s) := if_neg h
 
 /-- An older root's item is an item of the older roots' view. -/
-theorem boxIn_old [ModalSys.FourOff] {Γs : Ctx} {ns : ℕ} {A : VarType} {u : VarSymb}
+theorem boxIn_old [ModalSys.FourFalse] {Γs : Ctx} {ns : ℕ} {A : VarType} {u : VarSymb}
     {T : VarType} (hrt : ¬ u.rt = .free ns)
     (hu : (Γs.insert (.free ns) A).ref u = some (.VTypeBox T)) :
     Γs.boxIn (.step u .box) = some T :=
   (Ctx.ref_nonproj _ rfl).symm.trans
-    (Ctx.ref_boxIn_of ModalSys.FourOff.keepOnly (by rwa [Ctx.ref_insert_ne A hrt] at hu))
+    (Ctx.ref_boxIn_of ModalSys.FourFalse.keepOnly (by rwa [Ctx.ref_insert_ne A hrt] at hu))
 
 /-- ⭐The extended entry map types the new view. -/
-theorem itemOk_obextF [ModalSys.FourOff] {A : VarType} {Γs Γt : Ctx} [Γs.Flat] {ns nt : ℕ}
+theorem itemOk_obextF [ModalSys.FourFalse] {A : VarType} {Γs Γt : Ctx} [Γs.Flat] {ns nt : ℕ}
     (hnt : Γt.RootFresh (.free nt)) {f : VarSymb → LEnt σ} (hf : EntOk Γs.boxIn Γt f) :
     EntOk (Γs.insert (.free ns) A).boxIn (Γt.insert (.free nt) A.bc) (obextF f ns nt) := by
   intro v T hl hv
@@ -83,7 +70,7 @@ theorem itemOk_obextF [ModalSys.FourOff] {A : VarType} {Γs Γt : Ctx} [Γs.Flat
 /-- ⭐**The abstraction, translated along the edge and opened at the Henkin root `nt`, is the
     base translation** (`r`'s items to `nt`'s components, `r`'s witnesses absent): G's
     `subst_gext_gabsW` with B's realisation. -/
-theorem subst_obext_obabsW [ModalSys.FourOff] {A : VarType} {Γs Γt : Ctx} [Γs.Flat] [Γt.Flat]
+theorem subst_obext_obabsW [ModalSys.FourFalse] {A : VarType} {Γs Γt : Ctx} [Γs.Flat] [Γt.Flat]
     {ns nt : ℕ} (hnt : Γt.RootFresh (.free nt)) {f : VarSymb → LEnt σ}
     (hf : EntOk Γs.boxIn Γt f) {fw : VarSymb → ℕ} (hw : WitOkE Γs Γt fw)
     (ψ : WFF σ (Γs.insert (.free ns) A).boxIn 0) :
@@ -111,7 +98,7 @@ theorem subst_obext_obabsW [ModalSys.FourOff] {A : VarType} {Γs Γt : Ctx} [Γs
   obtain ⟨u, rfl, hu⟩ := boxIn_itemC hv
   obtain ⟨hup, -⟩ := reach_ppathC (inferInstance : (Γs.insert (.free ns) A).Flat) hu
   change SubE.Sim T ((eS σ _ (obextF f ns nt)) (.step u .box)) _
-  rw [eS_item _ rfl, Subst.comp_apply, show (itemSW σ (obAbsCtx A Γs) (obAbsF ns) ns).ty
+  rw [eS_item _ rfl, Subst.comp_apply, show ((itemSW σ (obAbsCtx A Γs) (obAbsF ns) ns).homeless).ty
     (.step u .box) = .ren (obAbsF ns (.step u .box)) from rfl]
   by_cases hrt : u.rt = .free ns
   · rw [obextF_new hrt, obAbsF_new hrt]
@@ -145,7 +132,7 @@ def OBTransferW {Γ : Ctx} (M : Set (WFF σ Γ 0)) (Γs : Ctx) [Γs.Flat] (hle :
 
 /-- ⭐**The realisation's translation**: the parent's new root `ns`'s items to `nt`'s
     components, its witnesses to their roots (`Rr`), the older witnesses by `fw`. -/
-noncomputable abbrev obextArrowW [ModalSys.FourOff] (hO : ModalSys.Opt = true)
+noncomputable abbrev obextArrowW [ModalSys.FourFalse] (hO : ModalSys.Opt = true)
     (hk : ModalSys.keepOpt = false) {A : VarType} {Γs Γt : Ctx} [Γs.Flat] [Γt.Flat] {ns nt : ℕ}
     (hnt : Γt.RootFresh (.free nt)) {f : VarSymb → LEnt σ} (hf : EntOk Γs.boxIn Γt f)
     {fw : VarSymb → ℕ} (hw : WitOkE Γs Γt fw) {Rr : WitReal} (hRw : WitReal.wits Rr = rWits ns A)
@@ -162,7 +149,7 @@ noncomputable abbrev obextArrowW [ModalSys.FourOff] (hO : ModalSys.Opt = true)
     Ctx.NoSlots.slots ((Ctx.NoSlots.slots (Γ := Γt.insert (.free nt) A.bc)).addWits Rr) ψ
 
 /-- One up-local necessity of the parent about its new root is consistent with the child. -/
-theorem obrealise_oneW [ModalSys.FourOff] (hO : ModalSys.Opt = true)
+theorem obrealise_oneW [ModalSys.FourFalse] (hO : ModalSys.Opt = true)
     (hk : ModalSys.keepOpt = false) {Γ : Ctx} [Γ.Presented] {M : Set (WFF σ Γ 0)}
     (hM : Theory.IsMCS M) {A : VarType} {Γs Γt : Ctx} [Γs.Flat] [Γs.Presented] [Γt.Presented]
     [Γt.Flat] {ns nt : ℕ} (hns : Γs.RootFresh (.free ns)) (hnt : Γt.RootFresh (.free nt))
@@ -186,7 +173,7 @@ theorem obrealise_oneW [ModalSys.FourOff] (hO : ModalSys.Opt = true)
     have h := Provable.monoCtx (Δs := [WFF.box (Γ := Γs.insert (.free ns) A) ψ]) hle
       ⟨Proof.K_box (Δ := [ψ]) (Proof.ex_intro A.bc
         (tup (.root (.free ns)) A (Ctx.ref_insert_root Γs (.free ns) A))
-        (Proof.conv (instantiate_tup_obabsW_split A Γs ns hns ψ).symm
+        (Proof.conv (instantiate_tup_obabsW_split A Γs ns hns ψ hψu).symm
           (Proof.split _ hO (rWits ns A) (rWits_ok A) ψ)))⟩
     rw [← WFF.mono_mono (Ctx.le_insert hns.rf A) hle]
     exact h
@@ -230,7 +217,7 @@ theorem obrealise_oneW [ModalSys.FourOff] (hO : ModalSys.Opt = true)
 /-- ⭐**Realising the next root along an OB `□`-edge, with witnesses.**  Everything the parent
     `□`-necessitates up-locally about its committed roots and the new one is consistent with the
     child, the new root's items at a fresh `nt` and its witnesses at their roots. -/
-theorem obrealise_consistentW [ModalSys.FourOff] (hO : ModalSys.Opt = true)
+theorem obrealise_consistentW [ModalSys.FourFalse] (hO : ModalSys.Opt = true)
     (hk : ModalSys.keepOpt = false) {Γ : Ctx} [Γ.Presented] {M : Set (WFF σ Γ 0)}
     (hM : Theory.IsMCS M) {A : VarType} {Γs Γt : Ctx} [Γs.Flat] [Γs.Presented] [Γt.Presented]
     [Γt.Flat] {ns nt : ℕ} (hns : Γs.RootFresh (.free ns)) (hnt : Γt.RootFresh (.free nt))

@@ -26599,3 +26599,89 @@ lines, no new rule).
 `BFlat`): the root world's stage 0 is `M₀` (the limit's `actual`), so a consistent set at a
 world language extends to an MCS whose canonical model satisfies its `⇑`-free members; then root
 presentations.
+
+### 12.94 ⚠ Found at E4: OB's network layer is vacuous as stated *(2026-12-02, against the code)*
+
+* `ModalSys.FourOff` extends `ModalSys.WCoh`, which extends `ModalSys.NoOpt` (`Opt = false`).
+  `upOn` forces `Opt = true` (`obO`).  So every lemma taking both `[ModalSys.FourOff]` and
+  `hU : upOn = true` (or `hwa : arrowWit = true`) has **contradictory assumptions**: it
+  typechecks but says nothing about weak B with `◇⁰`.
+* Affected, since R2 (1717a2d): `OBAbs`, `OBRealise`, `OBRealStep`, `OBChild`, `OBBirth`,
+  `OBOps`, `OBChain`, `OBFair`, `OBLimit` (so `obdata` exists only under contradictory
+  assumptions).  **Not affected**: `SubstCongrK`, `OBDecl`, `OBNet`, `OBName`, `OBDescend`,
+  `OBData`, and the model and truth layer `OBDom`/`OBFunc`/`OBModel`/`OBTerm`/`OBTruth` (generic
+  over an `OBData` and `hU`), and `UpCount`.
+* What the OB files use `FourOff` for: only `keepOnly = false` (`ModalSys.FourOff.keepOnly`), which
+  follows from `Four = false` alone; and B's `BAbs` lemmas (`tupB`, `tup`, `at_item_of_tupB`,
+  `at_single_item`, `subst_arrow_abs`, …), which also use only `keepOnly`.
+* Proposed fix (mechanical): a class with `Four = false` only (no `NoOpt`), an instance from
+  `FourOff`, `BAbs` (and any other B lemma OB calls) restated under it, OB's `[ModalSys.FourOff]`
+  replaced by it, and the instance supplied from `hU` (`ModalSys.noFour_of_upOn`) where the chain
+  is used.  Lean then re-checks the whole layer with consistent assumptions; any proof that
+  secretly used `Opt = false` will fail there and is real work.
+
+**Fixed (2026-12-02; user: "do the fix and then continue E4").**
+* `ModalSys.FourFalse` (`BSyntax`): `Four = false` and nothing else, an instance from `FourOff`
+  (so B's code is unchanged), `FourFalse.keepOnly`, and `KeepOff` from it.
+* `BAbs`: the term-level lemmas (`tupB`, `tup`, `proj_tupB`, `at_item_of_tupB`, `_mono`,
+  `at_single_tupB`, `at_single_item`) and `BSyntax.boxIn_itemC` restated under `FourFalse`.
+  `ok_absS`, `coh_absS`, `abs`, `instantiate_tup_abs` and `subst_arrow_abs` **do** use
+  `Opt = false` (B's witness-free `ctxOf` abstraction) and stay under `FourOff`; OB never used
+  them.
+* The OB network files switched to `FourFalse`.  What the contradiction had hidden:
+  * **the abstraction's homes** (`OBAbs`): a substitution's default home is the identity's, which
+    does not fit a `□` view whose home declares the new root.  ⭐`Subst.homeless` (with
+    `at_homeless`, `ok_homeless`, `coh_homeless`): the abstraction `itemSW` and the identity
+    `absR` now have no home, so `⇑` escaping the view goes to `⊥`; the round trip
+    (`instantiate_tup_obabsW`) holds with homeless `absR` (composite home absent,
+    `compStack_absent_left`), and ⭐`instantiate_tup_obabsW_split` now asks the formula up-local and
+    passes to the identity by `subst_congrK 0` (§12.85's argument again).  `WFF.upReach_split`
+    moved to `OBAbs`.  The realisation's caller already had the hypothesis (`hψu`).
+  * one home condition into a node's language (`OBRealStep`): trivially true since the target has
+    no home (⭐`Subst.simHomes_of_target_none`).
+  * Nothing else: `OBRealise`, `OBChild`, `OBBirth`, `OBOps`, `OBChain`, `OBFair`, `OBLimit` build
+    unchanged under `FourFalse`.  Any lemma needing `NoOpt`/`UpOff` or a `⇑`-off default would now
+    fail to elaborate, so the layer is non-vacuous.
+
+### 12.95 E4, first half: completeness at world languages *(2026-12-02)*
+
+* `QML_v12m_OBCompleteness`: ⭐`fourFalse_of_upOn` (the chain's scope class from `upOn`, so the
+  construction is instantiated, not vacuous); ⭐⭐`exists_canonOB` (the root's first stage holds
+  `M₀`, truth for `⇑`-free formulas); ⭐`completenessOB`: with `⇑` in force (weak B with `◇⁰`; T,
+  4, 5, strong B off; D either way), a `⇑`-free sequent in a context of entries valid in every
+  model is provable; `provable_iff_validOB`.
+* No new rule.  `OBCompleteness` replaces `OBTruth` in `qbuild.py`'s `TOP`.
+* Next (E4's second half): root presentations (`OAFlat`/`BFlat`): every presented context with no
+  home, flattened to a root list.
+
+### 12.96 E4-0: the flattening's `UpOff`, for root presentations *(2026-12-02, against the code; user: "commit and try 4-0")*
+
+**Verdict: every `UpOff` on the route to root presentations is a side condition that holds
+trivially at homeless contexts, and a root presentation is homeless at every step.**  E4's second
+half is a port with no new idea.
+
+* *Where `UpOff` enters.*  Only `Flat.ofPair` (`BFlat`), and through it `Pair.toFlat`,
+  `Chain.toFlat`, `complete_coreA`, `complete_openingsA`.  (`renChainA`, `boxChainA`, the `boxIn`/
+  `diaIn` cases of `oanf`, are for **views**, which stay the recorded gap with `⇑`, §12.80 E.)
+* *What `Flat.ofPair` uses it for.*  Two default-tactic side conditions:
+  * `Proof.subst`'s `UpOK` for the inverse substitution (`upok_triv`): at a homeless source it is
+    ⭐`Subst.upOK_of_home_none` (exists, `ProofSubst`);
+  * `Model.sat_subst`'s stack conditions (`StackGen`, `HomesNPL`, the target's `NoProjLast ∧
+    HomesNPL`, `T`/4 off): at homeless contexts they are E3's `stackGen_of_home_none`,
+    `homesNPL_of_home_none`, and `noT_of_upOn`/`noFour_of_upOn`.
+* *Root presentations are homeless throughout.*  They are built by `empty`, `insertFree`, `witAt`
+  and arrow `optIn` (no `boxIn`, `diaIn`, `up`); each copies the home, so every context in the
+  normal form's chain (`Chain.insertRoot`, `Chain.addWit`, both `UpOff`-free) and its world-language
+  target has `home = none`.
+* *The openings* (`complete_optIn`, `OpenA`) take no `UpOff`; for OB they are restated with the
+  induction hypothesis for `⇑`-free sequents (`◇⁰_y ψ` is `⇑`-free when `ψ` is).
+* *The `⇑`-free restriction travels*: a flattening's `tr` is a substitution, so
+  `WFF.upCount_subst_le` keeps it.
+
+**Plan (E4, second half), about 200–400 lines:**
+* `Flat.ofPairH`/`Pair.toFlatH`/`Chain.toFlatH`: the three with `Γ.home = none`, `Δ.home = none` in
+  place of `UpOff`, the side conditions supplied by the lemmas above.
+* `obnf`: OANF's root cases (`empty`, `insertFree`, `witAt`, arrow `optIn`) as a normal form for
+  root presentations (`CtxExpr.Root`: no `boxIn`/`diaIn`/`up`).
+* `complete_coreOB`, `complete_openingsOB` (with `complete_optIn` for `⇑`-free), ⭐
+  `completenessOB_presented` for every root presentation, `⇑`-free sequents.

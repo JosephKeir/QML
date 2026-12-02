@@ -229,7 +229,7 @@ theorem Ext.newChild {N : OBNetSt σ} {s : Node} (hs : N.Live s) (t : GNodeSt σ
 
 /-! ## Each operation extends -/
 
-theorem Ext.realF [ModalSys.FourOff] (hwa : ModalSys.arrowWit = true) {N : OBNetSt σ}
+theorem Ext.realF [ModalSys.FourFalse] (hwa : ModalSys.arrowWit = true) {N : OBNetSt σ}
     (hN : N.Good) {k : Node} (hk : N.Live k) : Ext N (N.realF k) := by
   match k with
   | [] => exact Ext.refl N
@@ -243,7 +243,7 @@ theorem Ext.realF [ModalSys.FourOff] (hwa : ModalSys.arrowWit = true) {N : OBNet
         · exact obrealWit_old hy
       · exact Ext.refl N
 
-theorem Ext.realB [ModalSys.FourOff] (hwa : ModalSys.arrowWit = true) {N : OBNetSt σ}
+theorem Ext.realB [ModalSys.FourFalse] (hwa : ModalSys.arrowWit = true) {N : OBNetSt σ}
     (hN : N.Good) {k : Node} (hk : N.Live k) : Ext N (N.realB k) := by
   match k with
   | [] => exact Ext.refl N
@@ -269,7 +269,7 @@ theorem Ext.henk {N : OBNetSt σ} (hN : N.Good) {s : Node} (hs : N.Live s) (o : 
   · exact Ext.refl N
   · exact Ext.refl N
 
-theorem Ext.mkChild [ModalSys.FourOff] {N : OBNetSt σ} {s : Node} (hs : N.Live s)
+theorem Ext.mkChild [ModalSys.FourFalse] {N : OBNetSt σ} {s : Node} (hs : N.Live s)
     (o : OblE σ) : Ext N (N.mkChild s o) := by
   obtain ⟨l, φ⟩ := o
   simp only [OBNetSt.mkChild]
@@ -291,13 +291,13 @@ instance : Nonempty (Op σ) := ⟨.inr (.inr (.inl []))⟩
 
 open Classical in
 /-- Perform one operation, at a live node only. -/
-noncomputable def applyOp [ModalSys.FourOff] (N : OBNetSt σ) : Op σ → OBNetSt σ
+noncomputable def applyOp [ModalSys.FourFalse] (N : OBNetSt σ) : Op σ → OBNetSt σ
   | .inl (s, o) => if N.Live s then N.henk s o else N
   | .inr (.inl (s, o)) => if N.Live s then N.mkChild s o else N
   | .inr (.inr (.inl k)) => if N.Live k then N.realF k else N
   | .inr (.inr (.inr k)) => if N.Live k then N.realB k else N
 
-theorem Good.applyOp [ModalSys.FourOff] (hU : ModalSys.upOn = true) {N : OBNetSt σ}
+theorem Good.applyOp [ModalSys.FourFalse] (hU : ModalSys.upOn = true) {N : OBNetSt σ}
     (hN : N.Good) (o : Op σ) : (N.applyOp o).Good := by
   have hwa := arrowWit_of_upOn hU
   rcases o with ⟨s, o⟩ | ⟨s, o⟩ | k | k
@@ -318,7 +318,7 @@ theorem Good.applyOp [ModalSys.FourOff] (hU : ModalSys.upOn = true) {N : OBNetSt
     · exact hN.realB hwa h
     · exact hN
 
-theorem Ext.applyOp [ModalSys.FourOff] (hU : ModalSys.upOn = true) {N : OBNetSt σ}
+theorem Ext.applyOp [ModalSys.FourFalse] (hU : ModalSys.upOn = true) {N : OBNetSt σ}
     (hN : N.Good) (o : Op σ) : Ext N (N.applyOp o) := by
   have hwa := arrowWit_of_upOn hU
   rcases o with ⟨s, o⟩ | ⟨s, o⟩ | k | k
@@ -381,7 +381,7 @@ theorem obsched_after (o : OBNetSt.Op σ) (m : ℕ) : ∃ n, m ≤ n ∧ obsched
   refine ⟨Nat.pair e m, Nat.right_le_pair e m, ?_⟩
   simp [obsched, Nat.unpair_pair, he]
 
-variable [ModalSys.FourOff]
+variable [ModalSys.FourFalse]
 
 /-- ⭐**The chain of OB networks** from a root theory `M₀`. -/
 noncomputable def obnet {l₀ : List Entry} (M₀ : Set (WFF σ (ctxOfE l₀) 0)) : ℕ → OBNetSt σ

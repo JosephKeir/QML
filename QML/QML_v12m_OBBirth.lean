@@ -37,14 +37,14 @@ variable {σ : Signature}
 
 /-- ⭐**An OB child's seed** for `◇φ`: `φ`'s image and the images of the parent's up-local
     necessities. -/
-def obSeed [ModalSys.FourOff] (l : List Entry) (M : Set (WFF σ (ctxOfE l) 0))
+def obSeed [ModalSys.FourFalse] (l : List Entry) (M : Set (WFF σ (ctxOfE l) 0))
     (φ : WFF σ (ctxOfE l).boxIn 0) : Set (WFF σ (ctxOfE (childEB l)) 0) :=
   {obChildArrowW l φ} ∪
     {χ | ∃ ψ, ψ.upReach = 0 ∧ kBox none (kDecl_none _) ψ ∈ M ∧ χ = obChildArrowW l ψ}
 
 /-- ⭐**A theory containing the seed is a forward OB edge's target**, all of the parent's
     entries committed. -/
-theorem obFwd_of_seed [ModalSys.FourOff] (tp : GNodeSt σ) (φ : WFF σ (ctxOfE tp.l).boxIn 0)
+theorem obFwd_of_seed [ModalSys.FourFalse] (tp : GNodeSt σ) (φ : WFF σ (ctxOfE tp.l).boxIn 0)
     {N : Set (WFF σ (ctxOfE (childEB tp.l)) 0)} (hN : obSeed tp.l tp.M φ ⊆ N) :
     OBFwdData tp ⟨childEB tp.l, N⟩ tp.l (ofRen obChildF) (birthWit tp.l) := by
   have hle := ctxOfD_le_ctxOfE tp.l
@@ -55,7 +55,7 @@ theorem obFwd_of_seed [ModalSys.FourOff] (tp : GNodeSt σ) (φ : WFF σ (ctxOfE 
   rwa [WFF.subst_mono hle.boxIn _ _ _ Ctx.NoSlots.slots] at h
 
 /-- The parent's closed necessities hold at a theory containing the seed. -/
-theorem cTransfer_of_seed [ModalSys.FourOff] {l : List Entry} {M : Set (WFF σ (ctxOfE l) 0)}
+theorem cTransfer_of_seed [ModalSys.FourFalse] {l : List Entry} {M : Set (WFF σ (ctxOfE l) 0)}
     {φ : WFF σ (ctxOfE l).boxIn 0} {N : Set (WFF σ (ctxOfE (childEB l)) 0)}
     (hN : obSeed l M φ ⊆ N) : CTransfer M N := by
   intro χ hχ
@@ -136,7 +136,7 @@ theorem obFwdData_of_closed {tk tp : GNodeSt σ} (h : CTransfer tk.M tp.M)
 /-- ⭐**An OB child's birth**: for a true `◇φ`, `φ` up-local, at a node with a maximal consistent
     theory, the completed seed is maximal consistent, holds `φ`'s image, and is the target of the
     forward edge and the source of the back edge (weak B). -/
-theorem obBirth [ModalSys.FourOff] (hB : ModalSys.B = true) (hT : ModalSys.T = false)
+theorem obBirth [ModalSys.FourFalse] (hB : ModalSys.B = true) (hT : ModalSys.T = false)
     {tp : GNodeSt σ} (hp : Theory.IsMCS tp.M) {φ : WFF σ (ctxOfE tp.l).boxIn 0}
     (hφu : φ.upReach = 0) (hφ : kDia none (kDecl_none _) φ ∈ tp.M) :
     let N := complete (obSeed tp.l tp.M φ)

@@ -31,7 +31,7 @@ theorem OBNetSt.boxBody_box {Γ : Ctx} {ψ : WFF σ Γ.boxIn 0} (h : ψ.upReach 
 
 section Fair
 
-variable [Countable σ.FuncSyms] [Countable σ.RelSyms] [ModalSys.FourOff] {l₀ : List Entry}
+variable [Countable σ.FuncSyms] [Countable σ.RelSyms] [ModalSys.FourFalse] {l₀ : List Entry}
   {M₀ : Set (WFF σ (ctxOfE l₀) 0)} (hU : ModalSys.upOn = true) (h₀ : Theory.IsMCS M₀)
 
 include hU h₀

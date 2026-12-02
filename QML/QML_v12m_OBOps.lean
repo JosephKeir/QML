@@ -174,7 +174,7 @@ end OBNetSt
 /-- The target grown by committing the source's next entry: a declaration by its fresh
     realisation at `A.bc` with its witnesses (`realEB`, `obrealSetW`), a witness entry by
     nothing. -/
-noncomputable def obrealStep [ModalSys.FourOff] (ts tt : GNodeSt σ) (cl : List Entry)
+noncomputable def obrealStep [ModalSys.FourFalse] (ts tt : GNodeSt σ) (cl : List Entry)
     (f : VarSymb → LEnt σ) (fw : VarSymb → ℕ) : GNodeSt σ :=
   match nextE ts.l cl with
   | .decl A => ⟨realEB A tt.l,
@@ -196,7 +196,7 @@ def obrealWit (ts tt : GNodeSt σ) (cl : List Entry) (fw : VarSymb → ℕ) : Va
 
 /-- ⭐**One realisation step along an OB edge**: the grown target is maximal consistent, grows
     the old one, and the edge with the next entry committed is good. -/
-theorem obrealStep_ok [ModalSys.FourOff] (hwa : ModalSys.arrowWit = true) {ts tt : GNodeSt σ}
+theorem obrealStep_ok [ModalSys.FourFalse] (hwa : ModalSys.arrowWit = true) {ts tt : GNodeSt σ}
     {cl : List Entry} {f : VarSymb → LEnt σ} {fw : VarSymb → ℕ} (hs : Theory.IsMCS ts.M)
     (ht : Theory.IsMCS tt.M) (hd : OBFwdData ts tt cl f fw) (hlt : cl.length < ts.l.length) :
     Theory.IsMCS (obrealStep ts tt cl f fw).M ∧ GGrows tt (obrealStep ts tt cl f fw) ∧
@@ -224,7 +224,7 @@ variable {N : OBNetSt σ}
 /-! ## Realising forward and back -/
 
 /-- ⭐Commit the parent's next entry along the forward edge into `k`. -/
-noncomputable def realF [ModalSys.FourOff] (N : OBNetSt σ) : Node → OBNetSt σ
+noncomputable def realF [ModalSys.FourFalse] (N : OBNetSt σ) : Node → OBNetSt σ
   | [] => N
   | c :: p =>
       if (N.fcl (c :: p)).length < (N.st p).l.length then
@@ -236,7 +236,7 @@ noncomputable def realF [ModalSys.FourOff] (N : OBNetSt σ) : Node → OBNetSt �
       else N
 
 /-- ⭐Realising forward preserves the invariants. -/
-theorem Good.realF [ModalSys.FourOff] (hwa : ModalSys.arrowWit = true) (hN : N.Good)
+theorem Good.realF [ModalSys.FourFalse] (hwa : ModalSys.arrowWit = true) (hN : N.Good)
     {k : Node} (hk : N.Live k) : (N.realF k).Good := by
   match k with
   | [] => exact hN
@@ -251,7 +251,7 @@ theorem Good.realF [ModalSys.FourOff] (hwa : ModalSys.arrowWit = true) (hN : N.G
       · exact hN
 
 /-- ⭐Commit the child `k`'s next entry along its back edge into its parent. -/
-noncomputable def realB [ModalSys.FourOff] (N : OBNetSt σ) : Node → OBNetSt σ
+noncomputable def realB [ModalSys.FourFalse] (N : OBNetSt σ) : Node → OBNetSt σ
   | [] => N
   | c :: p =>
       if (N.bcl (c :: p)).length < (N.st (c :: p)).l.length then
@@ -263,7 +263,7 @@ noncomputable def realB [ModalSys.FourOff] (N : OBNetSt σ) : Node → OBNetSt �
       else N
 
 /-- ⭐Realising back preserves the invariants. -/
-theorem Good.realB [ModalSys.FourOff] (hwa : ModalSys.arrowWit = true) (hN : N.Good)
+theorem Good.realB [ModalSys.FourFalse] (hwa : ModalSys.arrowWit = true) (hN : N.Good)
     {k : Node} (hk : N.Live k) : (N.realB k).Good := by
   match k with
   | [] => exact hN
@@ -450,7 +450,7 @@ open Classical in
 /-- ⭐**A new child for a failing up-local `□ψ`** of the node `s`'s theory — given as a formula over
     an earlier list of its entries.  (A `◇_x` obligation goes through `◇⁰_x` and a `□`-child, as
     in OA, §12.80; obligations with escaping `⇑` through the normal form's links, §12.82.) -/
-noncomputable def mkChild [ModalSys.FourOff] (N : OBNetSt σ) (s : Node) :
+noncomputable def mkChild [ModalSys.FourFalse] (N : OBNetSt σ) (s : Node) :
     (Σ l : List Entry, WFF σ (ctxOfE l) 0) → OBNetSt σ
   | ⟨l, φ⟩ =>
       if h : l <:+ (N.st s).l then
@@ -463,7 +463,7 @@ noncomputable def mkChild [ModalSys.FourOff] (N : OBNetSt σ) (s : Node) :
       else N
 
 /-- ⭐**Creating a child preserves the invariants** — using weak B for the back edge. -/
-theorem Good.mkChild [ModalSys.FourOff] (hU : ModalSys.upOn = true) (hN : N.Good) {s : Node}
+theorem Good.mkChild [ModalSys.FourFalse] (hU : ModalSys.upOn = true) (hN : N.Good) {s : Node}
     (hs : N.Live s) (o : Σ l : List Entry, WFF σ (ctxOfE l) 0) : (N.mkChild s o).Good := by
   obtain ⟨l, φ⟩ := o
   simp only [OBNetSt.mkChild]

@@ -147,7 +147,7 @@ def obChildF (v : VarSymb) : VarSymb :=
   | .root _ => v
 
 /-- ⭐The child's item map types the parent's `□` view. -/
-theorem itemOk_obChildF [ModalSys.FourOff] (l : List Entry) :
+theorem itemOk_obChildF [ModalSys.FourFalse] (l : List Entry) :
     ItemOk (ctxOfE l).boxIn (ctxOfE (childEB l)) obChildF := by
   intro v T _ hv
   obtain ⟨u, rfl, hu⟩ := boxIn_itemC hv
@@ -157,7 +157,7 @@ theorem itemOk_obChildF [ModalSys.FourOff] (l : List Entry) :
   exact childEB_root_lt l hlt
 
 /-- ⭐**The child's map with its witness component**, applied to a formula of the `□` view. -/
-noncomputable abbrev obChildArrowW [ModalSys.FourOff] (l : List Entry)
+noncomputable abbrev obChildArrowW [ModalSys.FourFalse] (l : List Entry)
     (χ : WFF σ (ctxOfE l).boxIn 0) : WFF σ (ctxOfE (childEB l)) 0 :=
   WFF.subst (eIdxW (ofRen obChildF) (birthWit l))
     (eSW σ (ctxOfE (childEB l)) (ofRen obChildF) (birthWit l))
@@ -169,7 +169,7 @@ noncomputable abbrev obChildArrowW [ModalSys.FourOff] (l : List Entry)
 
 /-- ⭐**The pull-back**: each child root back to the tuple of the corresponding root's items (a
     witness root's position to `()`), each witness root back to its possible address. -/
-noncomputable def obPullSW [ModalSys.FourOff] (σ : Signature) (l : List Entry) :
+noncomputable def obPullSW [ModalSys.FourFalse] (σ : Signature) (l : List Entry) :
     Subst σ (ctxOfE l).boxIn where
   ty v := match v with
     | .root (.free r) =>
@@ -194,14 +194,14 @@ noncomputable def obPullIdxW (l : List Entry) (a : VarSymb) : VarSymb :=
         else a
     | .bnd _ => a
 
-theorem obpull_lt [ModalSys.FourOff] (l : List Entry) {r : ℕ} (h : r < l.length)
+theorem obpull_lt [ModalSys.FourFalse] (l : List Entry) {r : ℕ} (h : r < l.length)
     (hd : (ctxOfE l (.root (.free r))).isSome) :
     obPullSW σ l (.root (.free r)) =
       .tm (tup (.root (.free r)) ((ctxOfE l).rootTy r) (Ctx.ref_root_rootTy hd)) := by
   change (if r < l.length then (if h : _ then _ else _) else _) = _
   rw [if_pos h, dif_pos hd]
 
-theorem obpull_wit [ModalSys.FourOff] (l : List Entry) {r : ℕ} (h : r < l.length)
+theorem obpull_wit [ModalSys.FourFalse] (l : List Entry) {r : ℕ} (h : r < l.length)
     (hd : ctxOfE l (.root (.free r)) = none) : obPullSW σ l (.root (.free r)) = .tm .unit := by
   change (if r < l.length then (if h : _ then _ else _) else _) = _
   rw [if_pos h, dif_neg (by rw [hd]; exact Bool.false_ne_true)]
@@ -233,7 +233,7 @@ theorem obPullIdxW_old {l : List Entry} {r : ℕ} (hr : r < l.length) {a : VarSy
     rw [← Root.free.inj he] at this
     omega
 
-theorem ok_obPullSW [ModalSys.FourOff] (l : List Entry) :
+theorem ok_obPullSW [ModalSys.FourFalse] (l : List Entry) :
     Subst.Ok (ctxOfE (childEB l)) (obPullSW σ l) := by
   refine ⟨fun v T _ hv => ?_, fun _ w Y hw' => ?_⟩
   · obtain ⟨r, rfl, -⟩ := ctxOfE_decl hv
@@ -255,7 +255,7 @@ theorem ok_obPullSW [ModalSys.FourOff] (l : List Entry) :
     rw [pullWit_eq hw hy]
     exact boxIn_wit_of_dia hw hy
 
-theorem coh_obPullSW [ModalSys.FourOff] (l : List Entry) :
+theorem coh_obPullSW [ModalSys.FourFalse] (l : List Entry) :
     Subst.Coh (obPullIdxW l) (ctxOfE (childEB l)) (obPullSW σ l) := by
   refine Subst.coh_of (ok_obPullSW l) ?_ ?_ ?_ ?_
     (hopenT := fun _ _ _ _ h _ => absurd (ctxOfE_decl h) (by rintro ⟨_, e, -⟩; cases e))
@@ -286,7 +286,7 @@ theorem coh_obPullSW [ModalSys.FourOff] (l : List Entry) :
     exact absurd (ctxOfE_decl hyd) (by rintro ⟨_, e, -⟩; cases e)
 
 /-- Pulling back along an encoded projection path reaches the tuple of the component. -/
-theorem at_obpull_tup [ModalSys.FourOff] {l : List Entry} :
+theorem at_obpull_tup [ModalSys.FourFalse] {l : List Entry} :
     ∀ {u : VarSymb} {U : VarType} (hu : (ctxOfE l).ref u = some U) (r : ℕ), u.rt = .free r →
       (obPullSW σ l).at ((VarSymb.root (.free r)).ext (encPath u.path)) = .tm (tup u U hu)
   | .root (.free r'), U, hu, r, hrt => by
@@ -320,7 +320,7 @@ theorem at_obpull_tup [ModalSys.FourOff] {l : List Entry} :
 
 /-- ⭐The child's map followed by pulling back is the identity on entries, up to η — witnesses
     included. -/
-theorem sim_obchild_pullW [ModalSys.FourOff] (l : List Entry) :
+theorem sim_obchild_pullW [ModalSys.FourFalse] (l : List Entry) :
     Subst.Sim (ctxOfE l).boxIn ((Subst.idS σ (ctxOfE l).boxIn).pullRen id id)
       ((eSW σ (ctxOfE (childEB l)) (ofRen obChildF) (birthWit l)).comp
         (obPullSW σ l) (ok_obPullSW l) (coh_obPullSW l)) := by
@@ -349,7 +349,7 @@ theorem renFits_id (Γ : Ctx) : Subst.RenFits Γ Γ id id id :=
     fun _ _ _ _ _ _ => rfl, fun _ _ _ _ => rfl⟩
 
 /-- ⭐**Pulling back undoes the child's map on up-local formulas**, witnesses included. -/
-theorem subst_obpull_childW [ModalSys.FourOff] (hT : ModalSys.T = false) (l : List Entry)
+theorem subst_obpull_childW [ModalSys.FourFalse] (hT : ModalSys.T = false) (l : List Entry)
     (χ : WFF σ (ctxOfE l).boxIn 0) (hχ : χ.upReach = 0) :
     WFF.subst (obPullIdxW l) (obPullSW σ l) (ok_obPullSW l) (coh_obPullSW l)
       Ctx.NoSlots.slots Ctx.NoSlots.slots (obChildArrowW l χ) = χ := by
@@ -375,7 +375,7 @@ theorem subst_obpull_childW [ModalSys.FourOff] (hT : ModalSys.T = false) (l : Li
 
 /-- ⭐**The existence lemma for an OB `□`-child**: if `◇φ` holds, `φ` up-local, the up-local
     `□`-necessities sent along the child's map are consistent with the image of `φ`. -/
-theorem obchild_consistentW [ModalSys.FourOff] (hT : ModalSys.T = false) {l : List Entry}
+theorem obchild_consistentW [ModalSys.FourFalse] (hT : ModalSys.T = false) {l : List Entry}
     {M : Set (WFF σ (ctxOfE l) 0)} (hM : Theory.IsMCS M)
     {φ : WFF σ (ctxOfE l).boxIn 0} (hφu : φ.upReach = 0)
     (hφ : kDia none (kDecl_none _) φ ∈ M) :

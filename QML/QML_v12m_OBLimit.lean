@@ -62,7 +62,7 @@ theorem sim_eSW_mono_congr {Γ : Ctx} [Γ.Flat] {Δ Δ' : Ctx} (h : Δ.Le Δ')
       rw [haw y X hy]
       exact .refl _
 
-variable [Countable σ.FuncSyms] [Countable σ.RelSyms] [ModalSys.FourOff] {l₀ : List Entry}
+variable [Countable σ.FuncSyms] [Countable σ.RelSyms] [ModalSys.FourFalse] {l₀ : List Entry}
   (M₀ : Set (WFF σ (ctxOfE l₀) 0))
 
 /-! ## Worlds -/

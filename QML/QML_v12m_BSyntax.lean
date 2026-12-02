@@ -56,6 +56,23 @@ theorem ModalSys.NoFour.absurdFive [ModalSys.NoFour] (hV : ModalSys.Five = true)
 theorem ModalSys.FourOff.keepOnly [ModalSys.FourOff] : ModalSys.keepOnly = false := by
   simp [ModalSys.keepOnly, ModalSys.FourOff.noFour]
 
+/-- ⭐**4 off, and nothing else**: what B's abstraction (`BAbs`) and OB's network need.  Unlike
+    `FourOff` it assumes nothing about `Opt` (`FourOff` extends `WCoh`, hence `NoOpt`), so it is
+    consistent with `⇑` in force (docs §12.94). -/
+class ModalSys.FourFalse [ModalSys] : Prop where
+  noFour : ModalSys.Four = false
+
+instance (priority := low) ModalSys.FourFalse.ofFourOff [ModalSys.FourOff] :
+    ModalSys.FourFalse :=
+  ⟨ModalSys.FourOff.noFour⟩
+
+theorem ModalSys.FourFalse.keepOnly [ModalSys.FourFalse] : ModalSys.keepOnly = false := by
+  simp [ModalSys.keepOnly, ModalSys.FourFalse.noFour]
+
+instance (priority := low) ModalSys.KeepOff.ofFourFalse [ModalSys.FourFalse] :
+    ModalSys.KeepOff :=
+  ⟨ModalSys.keepOpt_false_of_noFour ModalSys.FourFalse.noFour⟩
+
 /-! ## Addresses as paths -/
 
 namespace VarSymb
@@ -1069,14 +1086,14 @@ theorem ref_itemC {Γ : Ctx} (hf : Γ.Flat) {Δ : Ctx} {z : Root} {R : VarType} 
   · rw [if_neg hT]
     simpa [VarType.bc, VarType.bcB, hT] using h
 
-theorem boxIn_itemC [ModalSys.FourOff] {Γ : Ctx} {v : VarSymb} {T : VarType}
+theorem boxIn_itemC [ModalSys.FourFalse] {Γ : Ctx} {v : VarSymb} {T : VarType}
     (h : Γ.boxIn v = some T) :
     ∃ u, v = .step u .box ∧ Γ.ref u = some (.VTypeBox T) := by
   match v with
   | .step u .box => exact ⟨u, rfl, (Ctx.boxIn_box h).2⟩
   | .step u .keep =>
       obtain ⟨hF, _⟩ := Ctx.boxIn_keep h
-      rw [ModalSys.FourOff.noFour] at hF
+      rw [ModalSys.FourFalse.noFour] at hF
       cases hF
   | .root _ => cases h
   | .step _ .fst => cases h
