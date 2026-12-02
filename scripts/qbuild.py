@@ -19,7 +19,7 @@ import sys
 
 TOP = ["ProofLib", "BCompactness", "Compactness", "StrongD", "LeibnizProof", "ArrowCheck", "BFairS", "BAliasW", "BDecodeLimit", "RetForget", "BLimitRet", "BBackTail", "BBackTruth", "BBackLimit", "BRetTruth", "BRetTruthW", "BRetOut", "BTruthS", "BRetCongr", "GFlat", "GLaws", "NoBComplete", "GCluCompleteness", "CubeComplete", "RetLift", "RetLiftN", "RetLiftW", "RetGPack", "RetUnlift", "RetUnliftC", "GLoopLimit", "GHubLimit", "Cone", "ProofAdmissible", "SemAdmissible", "GKCut", "GKToND", "GKSubform", "GKSubSharp", "GKInterp", "FineExample", "HereOpt", "SemEqH", "TCanonKTAll", "GKNFromND", "OptComplete", "ReadNamesDFunc", "SemReadNamesD", "FlatCtx", "GEntry", "FreshWit", "WitSplit", "GEdgeWit", "GChildWit", "WitRead", "WitSplitW", "GAbsWit", "WitRealise", "GRealWit", "GRealStepW", "OAFlat", "UpDerived", "OBOps", "OBFlat", "OBEdgeUp"]
 # The stacked core (docs/stacked-core-spec.md), as `13/` short names.
-TOP13 = ["13/Soundness", "13/SemEqH", "13/SubstComp"]
+TOP13 = ["13/Soundness", "13/SemEqH", "13/EqHSubst"]
 NOISE = ("✔", "⣿", "info:", "trace:", "Note: This linter")
 HEAD = re.compile(r"^(error|warning): ")
 

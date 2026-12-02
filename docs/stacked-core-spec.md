@@ -1107,9 +1107,27 @@ A fresh `qbuild` target list.  `≡` and Leibniz come next, then completeness.
   * **Composition** (`QML_v13_SubstComp`): `WFF.subst_comp`, given "`κ` after `θ`" entry by entry
     (`SubE.Comp`, `Subst.CompOn`), with `◇⁰` handled per kind of entry (`WFF.subst_optx_wit`,
     `_val`, `_absent`).
-  * **Next**: the binder equation (`instFresh` after a substitution under the binder, from
-    `mono_subst` and `subst_comp`), `eqH_symm`, the relation between substitutions, the
-    induction, and Leibniz itself.
+  * **The binder equation** (`WFF.instFresh_subst`): instantiating at the fresh root after
+    substituting under a binder is substituting with the slot sent to the fresh root.
+* ⭐*Leibniz done* (2026-12-02): `Proof.leibniz`, from `t ≡ s` and `φ[t]`, `φ[s]`, at every type and
+  every judgment context, then `Proof.eqH_symm` and `Proof.eqH_trans` from it.  About 2000 lines,
+  no new rule, choice-free.  How it differs from the plan above:
+  * **Top-focused targets.** The induction (`LeibAt`) runs where the focus is the top layer, so
+    every hypothesis may be used under `□`.  Leibniz at any `Γ` is proved at `Γ.trunc` as an
+    implication and weakened.
+  * **Formulas restrict, judgments do not** (`WFF.restrict`, K's edges).  A layer above the focus
+    says that a successor exists, so without D a judgment cannot lose it.  A formula never reads
+    it.  The `⇑` case restricts its body to the truncated contexts and drops the hypotheses of
+    the layer left behind.  So the recursion is on the formula's size.
+  * **Facts, not hypotheses** (`EqFact`, `SubstRel`).  A fact is a proof of `≡` between two
+    entries' terms (`SubE.toTerm`) at every context reached later.  Facts for components and `□`'s
+    values are derived from the root's (`addrFact`), so v12m's lists of `≡` hypotheses
+    (`eqHSat`, `boxConjs`) are not needed.
+  * **`◇⁰` at a possible object's content**: `w`'s fact at `◇`, read one layer up (`diaFact`),
+    opens both witnesses at once, and one induction hypothesis serves both directions.
+  * **Symmetry is a consequence**, not an input: the induction proves both directions together.
+  * *Files*: `QML_v13_Restrict`, `Derived`, `LeibnizRel`, `LeibnizCong`, `LeibnizCases`,
+    `Leibniz`, `EqHSubst` (`Term.subst_eta`, `WFF.subst_eqH`, symmetry, transitivity).
 
 ## 6. Order of work (§12.71 8, revised)
 

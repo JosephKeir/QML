@@ -67,6 +67,9 @@ with `⇑`/B, §12.61-12.62), K5/KD5 and the single-lift flags (`docs/claude-mem
   Each edge kind removes it with its own β for terms: T's collapse for `here`/`at`, 4's `keep`
   (`keepE`), B's way back (a deposit is never truncation-safe, so `Term.restrict` becomes partial
   under B), and 5's side.
+  Leibniz assumes it throughout (`QML_v13_Restrict`, `Derived`, `Leibniz*`, `EqHSubst`), most
+  seriously in `WFF.restrict`: no formula reads a layer above its own.  B's way back breaks that,
+  so the `⇑` case needs another argument there.
   The semantics and soundness files assume it too: `Env.Fits.get`, `Env.get_agree`, `sat_agree`,
   `Term.interp_some`, `Subst.env_get`, `sat_subst`, `Proof` and `Proof.sound`.  `Model.stepObj`
   computes K's steps only.

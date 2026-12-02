@@ -1,4 +1,5 @@
 import QML.QML_v13_SubstId
+import QML.QML_v13_Eta
 
 /-!
 # QML v13 — composing substitutions
@@ -517,5 +518,133 @@ theorem WFF.subst_comp [ModalSys.KEdges] {Γ : Ctx} {d : ℕ} (φ : WFF σ Γ d)
       simp only [WFF.subst]
       congr 1
       exact ih (Δ := Δ.down) (Ω := Ω.down) _ hθ _ hκ _ hθ' _ _ _ hc
+
+/-! ## A binder instantiated after a substitution under it -/
+
+/-- A substitution with the slot `d` at layer `j` sent to the entry `e`. -/
+def Subst.extend (θ : Subst σ) (j d : ℕ) (e : SubE σ) : Subst σ where
+  root r := if r = ⟨j, .bnd d⟩ then e else θ.root r
+
+/-- ⭐**An extended substitution fits**, into any target growing the old one. -/
+theorem Subst.Ok.extend {θ : Subst σ} {L L' L'' : Stack} (h : θ.Ok L L') (hle : L'.Le L'')
+    (hlen : L''.length = L'.length) {j d : ℕ} (hs : L.BndBelow d) (hj : j < L.length)
+    {T : VarType} {e : SubE σ} (he : e.Fits L'' j T) :
+    (θ.extend j d e).Ok (L.bindAt j d T) L'' := by
+  refine ⟨by rw [Stack.length_bindAt, hlen, h.length], fun r U hd => ?_, fun r X hw => ?_,
+    fun y hy => ?_⟩
+  · by_cases hr : r = ⟨j, .bnd d⟩
+    · subst hr
+      rw [Stack.decl_bindAt_self hj] at hd
+      cases hd
+      simp only [Subst.extend, if_true]
+      exact he
+    · rw [Stack.decl_bindAt_ne hr] at hd
+      simp only [Subst.extend, if_neg hr]
+      exact (h.decl r U hd).mono (hle.leTo _)
+  · rw [Stack.wit_root_bindAt] at hw
+    have hr : r ≠ ⟨j, .bnd d⟩ := by rintro rfl; simp [Stack.wit] at hw
+    simp only [Subst.extend, if_neg hr]
+    exact (h.wroot r X hw).mono (hle.leTo _)
+  · rw [Stack.isOpened_bindAt] at hy
+    obtain ⟨X, hX, hfit⟩ := h.opened y hy
+    have hr : θ.root y.rt = (θ.extend j d e).root y.rt := by
+      simp only [Subst.extend]
+      rw [if_neg]
+      intro he'
+      exact absurd (hs.lt_of_wit hX he') (lt_irrefl d)
+    refine ⟨X, (Stack.le_bindAt hs j T).wit y hX, ?_⟩
+    rw [← Subst.at_congr y hr]
+    exact hfit.mono (hle.leTo _)
+
+/-- A fitting substitution fits a target grown from its own. -/
+theorem Subst.Ok.target {θ : Subst σ} {L L' L'' : Stack} (h : θ.Ok L L') (hle : L'.Le L'')
+    (hlen : L''.length = L'.length) : θ.Ok L L'' :=
+  ⟨by rw [hlen, h.length], fun r T hd => (h.decl r T hd).mono (hle.leTo _),
+    fun r X hw => (h.wroot r X hw).mono (hle.leTo _), fun y hy => by
+      obtain ⟨X, hX, hfit⟩ := h.opened y hy
+      exact ⟨X, hX, hfit.mono (hle.leTo _)⟩⟩
+
+/-- An instantiation of the slot `0` is the identity on a stack without slots. -/
+theorem Subst.inst_idOn {L : Stack} (hL : L.BndBelow 0) (j : ℕ) (e : SubE σ) :
+    (Subst.inst j 0 e).IdOn L := fun r hr => by
+  simp only [Subst.inst]
+  rw [if_neg (hL.ne_slot hr j)]
+
+/-- An entry fitting a stack where `κ` is the identity is `κ` after itself. -/
+theorem SubE.comp_self_of_idOn {κ : Subst σ} {L : Stack} (hid : κ.IdOn L) {e : SubE σ} {j : ℕ}
+    {T : VarType} (hfit : e.Fits L j T ∨ e.FitsW L j T) : SubE.Comp κ e e := by
+  cases e with
+  | ren w =>
+      change SubE.ren w = κ.at w
+      rcases hfit with ⟨-, hw⟩ | ⟨-, hw⟩
+      · rw [hid.at ⟨T, Or.inl ((Stack.take_le L _).ref w hw)⟩]
+      · rw [hid.at ⟨T, Or.inr ((Stack.take_le L _).wit w hw)⟩]
+  | tm Δ₀ U t =>
+      refine ⟨rfl, fun r hr => hid r (hr.of_le ?_)⟩
+      rcases hfit with ⟨-, hA⟩ | ⟨-, hA⟩ <;> exact hA.2.trans (Stack.take_le _ _)
+  | body z Δ₀ U t =>
+      rcases hfit with ⟨-, hA, Z, hZ⟩ | ⟨-, -, ⟨Z, hZ⟩, hA⟩
+      · exact ⟨rfl, fun r hr => hid r (hr.of_le (hA.2.trans (Stack.take_le _ _))),
+          hid.at ⟨Z, Or.inl ((Stack.take_le _ _).ref z hZ)⟩⟩
+      · exact ⟨rfl, fun r hr => hid r ((hr.of_le (hA.2.trans (Stack.take_le _ _))).of_openAt),
+          hid.at ⟨Z, Or.inr ((Stack.take_le _ _).wit z hZ)⟩⟩
+  | absent => rfl
+  | hide => rfl
+
+/-- The entry `WFF.instFresh` gives its slot. -/
+abbrev SubE.fresh [ModalSys.KEdges] (Δ : Ctx) (T : VarType) : SubE σ :=
+  .tm (Δ.addEntry (.decl T)).trunc T (Term.eta T _ (Δ.ty_addEntry T)).restrict
+
+theorem SubE.fresh_fits [ModalSys.KEdges] (Δ : Ctx) (T : VarType) :
+    (SubE.fresh (σ := σ) Δ T).Fits (Δ.addEntry (.decl T)).layers Δ.focus T :=
+  ⟨rfl, (Δ.addEntry (.decl T)).trunc_at⟩
+
+/-- The substitution under a binder, its slot instantiated at the fresh root. -/
+abbrev Subst.freshUnder [ModalSys.KEdges] (θ : Subst σ) (Δ : Ctx) (j d : ℕ) (T : VarType) :
+    Subst σ :=
+  θ.extend j d (SubE.fresh Δ T)
+
+theorem Subst.Ok.freshUnder [ModalSys.KEdges] {θ : Subst σ} {Γ Δ : Ctx}
+    (hf : Γ.focus = Δ.focus) (hθ : θ.Ok Γ.layers Δ.layers) {d : ℕ} (hs : Γ.layers.BndBelow d)
+    (T : VarType) :
+    (θ.freshUnder Δ Γ.focus d T).Ok (Γ.bind d T).layers (Δ.addEntry (.decl T)).layers := by
+  rw [Ctx.bind_layers]
+  refine hθ.extend (Δ.le_addEntry _).layers (Stack.length_modifyAt _ _ _) hs Γ.wf ?_
+  rw [hf]
+  exact SubE.fresh_fits Δ T
+
+/-- ⭐**The binder equation**: instantiating at the fresh root after substituting under the binder
+    is substituting with the slot sent to the fresh root. -/
+theorem WFF.instFresh_subst [ModalSys.KEdges] {θ : Subst σ} {Γ Δ : Ctx}
+    (hf : Γ.focus = Δ.focus) (hθ : θ.Ok Γ.layers Δ.layers) (hw : Δ.Wf) {d : ℕ}
+    (hs : Γ.layers.BndBelow d) {T : VarType} (ψ : WFF σ (Γ.bind d T) (d + 1)) :
+    WFF.instFresh hw (WFF.subst (θ.under Γ.focus d 0) (Γ := Γ.bind d T) (Δ := Δ.bind 0 T) hf
+        (hθ.ctxUnder hf T hs hw.1)
+        (hs.bindAt _ T) (hw.1.bindAt _ T) ψ) =
+      WFF.subst (θ.freshUnder Δ Γ.focus d T) (Γ := Γ.bind d T) (Δ := Δ.addEntry (.decl T)) hf
+        (hθ.freshUnder hf hs T) (hs.bindAt _ T) (hw.1.addEntry _) ψ := by
+  have hw' := hw.addEntry (.decl T)
+  have hle : (Δ.bind 0 T).Le ((Δ.addEntry (.decl T)).bind 0 T) := (Δ.le_addEntry _).bind 0 T
+  have hθ'' : (θ.under Γ.focus d 0).Ok (Γ.bind d T).layers
+      ((Δ.addEntry (.decl T)).bind 0 T).layers :=
+    (hθ.target (Δ.le_addEntry _).layers (Stack.length_modifyAt _ _ _)).ctxUnder
+      (Δ := Δ.addEntry (.decl T)) hf T hs hw'.1
+  unfold WFF.instFresh WFF.inst
+  rw [WFF.mono_subst ψ _ hle _ _ _ _ hf hθ'' (hw'.1.bindAt _ T)]
+  refine WFF.subst_comp ψ _ _ _ _ _ _ _ _ _ ?_
+  intro r hr
+  by_cases hrs : r = ⟨Γ.focus, .bnd d⟩
+  · subst hrs
+    simp only [Subst.under, Subst.extend, if_true]
+    change _ = (Subst.inst _ 0 _).root _
+    simp only [Subst.inst, hf]
+    exact (if_pos rfl).symm
+  · simp only [Subst.under, Subst.extend, if_neg hrs]
+    obtain ⟨U, hU⟩ := hr
+    rw [Ctx.bind_layers, Stack.decl_bindAt_ne hrs, Stack.wit_root_bindAt] at hU
+    refine SubE.comp_self_of_idOn (Subst.inst_idOn hw.1 _ _) (j := r.layer) (T := U) ?_
+    rcases hU with hU | hU
+    · exact Or.inl (hθ.decl r U hU)
+    · exact Or.inr (hθ.wroot r U hU)
 
 end V13
