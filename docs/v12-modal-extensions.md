@@ -27299,3 +27299,91 @@ are the chain's bookkeeping and the truth lemma's edge level.
   * (b) conservativity over the flat ND, i.e. a flat form of mixed converse `□`-elimination,
     derivable or not, on §12.105 5's two test cases;
   * (c) its language at depth 2.
+
+### 12.106 The depth-2 edge calculus: the paper check, and whether to switch to the stacked core now *(2026-12-02, paper; user: "commit and do the paper check"; switching to the stacked ND refactor first is an option if large work is needed anyway and would be superseded)*
+
+**1. (a) The calculus, in the stacked core's terms (§12.71 3, 5; §12.81 7).**
+* An edge `p → k` is the context `[p, k]` (two layers, the `□` edge `a`, its back arrow `r`), with a
+  focus at either layer.
+* The rules:
+  * focus at `k`: `⇑`-elimination moves the focus to `p` **keeping** `k` (the focused form that
+    derives (N), (N_b));
+  * focus at `p`: `□`/`◇` into `k`;
+  * B's **converse** `□`-elimination: from `□χ` at focus `k`, `χ` at the loop context
+    `[p, k, ≡p]`.  Here B's identification edge (§12.71 5: "the back view as an identification
+    edge, a list with one back-pointer of fixed shape") makes the third layer `p` itself, so no
+    copies;
+  * `◇⁰` within a layer.
+* The forward edge theory is the theory at `[p, k]` (focus `k`); the back edge theory is the
+  theory at `[p, k, ≡p]` (focus on the third layer, which is `p`).  Coherence is built in: one
+  context, one set of names per layer.
+* So the depth-2 edge calculus **is** the stacked core restricted to depth 2 with B's edge kinds.
+  In (F) it does not exist.
+
+**2. (b) Conservativity over the flat ND.**
+* *At the level of rules: plausible, with one more stand-in.*
+  * Test case 1 (`□∃m.(Q(m) ∧ ⇑(m.back ≡ y°))` at `k`): `loop_b`, built.
+  * Test case 2, `□∀a∃b.(R(a,b) ∧ ⇑(b.back ≡ n₀°))` at `k` with `Θ(n₀)`, `∀c.(R(b₀,c) →
+    □¬Θ(c.box))` and `R`-facts at `p`: inconsistent (take the pair back to `p`).
+  * In the flat ND, instantiating `∀a` at `p`'s own `b₀` needs `loopP`'s copies (a home object at
+    the loop successor, with its link), and extracting `∃b` to a home object needs `loop_b`.
+  * But `loop_b`'s parameters are `k`-objects (`c.box`, read back as round trips `r(a(c))`, not
+    `c`), so it cannot say `R(b₀, ·)` of the original `b₀` in weak B.  The missing rule is
+    **`loop_b` with home parameters** (`loopP` and `loop_b` combined).
+  * Deeper alternation then goes by induction on the body, one quantifier per step at the home.
+* *At the level of theories: the real cost.*
+  * The chain must keep depth-2 edge theories consistent with flat world theories.  That needs a
+    proof that every depth-2 derivation of a single-world formula has a flat one: a syntactic
+    translation from the depth-2 calculus to the flat ND, of the kind `GKN`→ND took for K/KD/KT/K4
+    (§12.61), now for B with `⇑`, `◇⁰` and the loop.
+  * Not started; `GKN`-B is still a plan (§12.65); risk high.
+
+**3. (c) The language at depth 2.**
+* In (F) it needs:
+  * per-layer namespaces (the reverse of `withHome`);
+  * the identification layer;
+  * substitutions across two layers.
+* That is (S)'s context shape built inside (F), with `SubstStack`/`upShift` bolted on, exactly
+  the complexity §12.71 2 (ii)–(iii) diagnosed.
+
+**4. Cost of finishing weak B with `◇⁰` in (F) from here.**
+
+| Piece | Lines |
+|---|---|
+| D-b″'s routine part (§12.105 2) | 2k–3k |
+| Depth-2 contexts and their substitutions inside (F) | 2k–4k |
+| `loop_b` with home parameters (rule, soundness, closure under substitution) | 1k–2k |
+| The conservativity translation (high risk) | 4k–10k |
+| D-c and NF₁ | 2k–4k |
+| **Total** | **about 11k–23k** |
+
+* Strong B, and 5 with `◇⁰` (whose K5/KD5 gaps have no design yet), would follow.
+* In (S), the depth-2 contexts, the loop rules (derived), and the conservativity question
+  (one calculus) all disappear.  So most of these lines would be discarded.
+
+**5. Verdict: the user's criterion for switching is met.**
+* The remaining B work is large: the depth-2 calculus and its conservativity, on top of the
+  routine chain.
+* That large part is exactly what the stacked core supersedes.
+* Recommended order, which keeps "B and 5 morally finished before the refactor" at the paper level:
+  1. **(S)'s paper specification** (§12.71 8 stage 1): layers, addresses, deposits, environment,
+     substitution, and the T, D, 4, B and 5 edge kinds.  It is now extended with:
+     * the canonical model's shape: flat world theories, plus theories at depth-2 edge contexts
+       for B (§12.100 5's edge theories at `[p, k]` and `[p, k, ≡p]`);
+     * 5's deposits and the K5/KD5 gap's design question.
+     
+     This is where B and 5 get "morally finished": as checked paper arguments in the language
+     they will be built in.
+  2. **S0**: K with `◇⁰` and `⇑`, the deciding prototype (§12.71 8 stage 2).
+  3. Port, then B and 5 in (S).
+* *What carries over from the (F) work:*
+  * the semantics (unchanged, §12.71 11);
+  * the edge theories and their invariants: (Refl), the K transfer, `⇑`-agreement, pull-backs;
+  * births and realisations;
+  * the vacuity and `eqH` lessons.
+  
+  The OB edge files stay as built, as the (F) record, not extended.
+* *If the switch is not wanted now*, the cheapest (F) continuation is D-b″'s routine part plus
+  `loop_b` with home parameters, stopping before the conservativity translation.  That gives B
+  with `◇⁰` for formulas whose links have at most one quantifier alternation; it is not a
+  complete result.
