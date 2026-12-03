@@ -4,8 +4,8 @@ import QML.QML_v13_Subst
 /-!
 # QML v13 — agreement and weakening for satisfaction
 
-What a formula at a context reads of an environment (K's edges): the worlds up to the focus, and
-the objects of the context's roots at layers up to the focus.  Environments that agree there
+What a formula at a context reads of an environment (no step goes down): the worlds up to the focus,
+and the objects of the context's roots at layers up to the focus.  Environments that agree there
 (`Env.Agree`) give the same objects (`Env.get_agree`), the same values (`Term.interp_agree`) and
 the same satisfaction (`sat_agree`).  This is what `□`-introduction (the pushed environment keeps
 the hypotheses), `□`-elimination (the open layer's world is a successor) and the eigenvariable
@@ -74,8 +74,8 @@ theorem set (h : Env.Agree Γ η η') (d : ℕ) (T : VarType) (o : M.frame.Obj) 
 end Env.Agree
 
 /-- ⭐**Agreeing environments give the same objects** at the context's typed addresses up to the
-    focus (K's edges). -/
-theorem Env.get_agree [ModalSys.KEdges] {Γ : Ctx} {η η' : Env M} (h : Env.Agree Γ η η') :
+    focus. -/
+theorem Env.get_agree {Γ : Ctx} {η η' : Env M} (h : Env.Agree Γ η η') :
     ∀ v : VarSymb, (∃ T, Γ.layers.ref v = some T ∨ Γ.layers.wit v = some T) →
       v.layer ≤ Γ.focus → η.get v = η'.get v
   | .root r, ⟨T, hT⟩, hl => by
@@ -87,18 +87,15 @@ theorem Env.get_agree [ModalSys.KEdges] {Γ : Ctx} {η η' : Env M} (h : Env.Agr
         · exact Or.inr hw
       · exact Or.inr hT
   | .step u s, ⟨T, hT⟩, hl => by
-      have key : ∃ U, Γ.layers.ref u = some U ∧ 0 ≤ s.levels ∧
-          (Γ.layers.layerAt (u.layer + s.levels)).isSome := by
+      have key : ∃ U, Γ.layers.ref u = some U := by
         rcases hT with hT | hT
-        · obtain ⟨U, hU, hs, hk, -⟩ := Stack.ref_step_iff.mp hT
-          exact ⟨U, hU, VarType.levels_kEdges hs, hk⟩
-        · obtain ⟨-, hk, A, hA, hs⟩ := Stack.wit_step_iff.mp hT
-          exact ⟨_, hA, VarType.levels_kEdges hs, hk⟩
-      obtain ⟨U, hU, h0, hk⟩ := key
-      have hk' := (Stack.layerAt_isSome hk).1
-      rw [VarSymb.layer_step] at hl
-      rw [Env.get_step, Env.get_step, Env.get_agree h u ⟨U, Or.inl hU⟩ (by omega),
-        h.world _ (by rw [VarSymb.layer_step]; omega)]
+        · obtain ⟨U, hU, -⟩ := Stack.ref_step_iff.mp hT
+          exact ⟨U, hU⟩
+        · obtain ⟨-, -, A, hA, -⟩ := Stack.wit_step_iff.mp hT
+          exact ⟨_, hA⟩
+      obtain ⟨U, hU⟩ := key
+      have hl' : u.layer ≤ Γ.focus := (Nat.le_add_right _ _).trans hl
+      rw [Env.get_step, Env.get_step, Env.get_agree h u ⟨U, Or.inl hU⟩ hl', h.world _ hl]
 
 /-- Objects of a world and type, as objects. -/
 theorem Frame.forall_dom {F : Frame.{u} σ} {w : F.W} {T : VarType} {P : F.Obj → Prop} :
@@ -118,14 +115,14 @@ theorem Frame.exists_dom {F : Frame.{u} σ} {w : F.W} {T : VarType} {P : F.Obj �
 
 mutual
   /-- Agreeing environments give the same functions. -/
-  theorem Func.interp_agree [ModalSys.KEdges] {Γ : Ctx} {η η' : Env M} (h : Env.Agree Γ η η') :
+  theorem Func.interp_agree {Γ : Ctx} {η η' : Env M} (h : Env.Agree Γ η η') :
       {n : ℕ} → (g : Func σ Γ n) → Func.interp η g = Func.interp η' g
     | _, .F f => by simp only [Func.interp]; rw [h.world _ le_rfl]
     | _, .eval g t => by
         simp only [Func.interp, Func.interp_agree h g, Term.interp_agree h t]
 
   /-- ⭐**Agreeing environments give the same values.** -/
-  theorem Term.interp_agree [ModalSys.KEdges] {Γ : Ctx} {η η' : Env M}
+  theorem Term.interp_agree {Γ : Ctx} {η η' : Env M}
       (h : Env.Agree Γ η η') : {T : VarType} → (t : Term σ Γ T) → Term.interp η t = Term.interp η' t
     | _, .var v hv => by
         obtain ⟨hl, hr⟩ := Ctx.ty_iff.mp hv
@@ -142,18 +139,20 @@ mutual
         have ih : ∀ v, Term.interp (η.push Γ.focus v) t = Term.interp (η'.push Γ.focus v) t :=
           fun v => Term.interp_agree ((h.push v).openW _) t
         obtain ⟨X, hX⟩ := hx
-        obtain ⟨hl, hr⟩ := Ctx.ty_iff.mp hX
-        simp only [Term.interp, ih]
-        rw [Env.get_agree h x ⟨_, Or.inl hr⟩ (le_of_eq hl), h.world _ le_rfl]
+        obtain ⟨hl, hr⟩ := Ctx.wit_iff.mp hX
+        have hg : ∀ v, (η.push Γ.focus v).get x = (η'.push Γ.focus v).get x :=
+          fun v => Env.get_agree (h.push v) x ⟨_, Or.inr hr⟩ (le_of_eq hl)
+        simp only [Term.interp, ih, hg]
+        rw [h.world _ le_rfl]
 end
 
-theorem Rel.interp_agree [ModalSys.KEdges] {Γ : Ctx} {η η' : Env M} (h : Env.Agree Γ η η') :
+theorem Rel.interp_agree {Γ : Ctx} {η η' : Env M} (h : Env.Agree Γ η η') :
     {n : ℕ} → (ρ : Rel σ Γ n) → Rel.interp η ρ = Rel.interp η' ρ
   | _, .R r => by simp only [Rel.interp]; rw [h.world _ le_rfl]
   | _, .eval ρ t => by simp only [Rel.interp, Rel.interp_agree h ρ, Term.interp_agree h t]
 
 /-- ⭐**Agreeing environments satisfy the same formulas.** -/
-theorem sat_agree [ModalSys.KEdges] {Γ : Ctx} {d : ℕ} (φ : WFF σ Γ d) :
+theorem sat_agree {Γ : Ctx} {d : ℕ} (φ : WFF σ Γ d) :
     ∀ {η η' : Env M}, Env.Agree Γ η η' → (sat η φ ↔ sat η' φ) := by
   induction φ with
   | atom ρ => intro η η' h; simp only [sat, Rel.interp_agree h ρ]

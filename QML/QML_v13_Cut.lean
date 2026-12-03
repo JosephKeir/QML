@@ -19,17 +19,17 @@ set_option linter.unusedSectionVars false
 variable [ModalSys] {σ : Signature}
 
 /-- There is a proof. -/
-abbrev Proves [ModalSys.KEdges] (Γ : Ctx) (H : List (Hyp σ)) (φ : WFF σ Γ 0) : Prop :=
+abbrev Proves (Γ : Ctx) (H : List (Hyp σ)) (φ : WFF σ Γ 0) : Prop :=
   Nonempty (Proof σ Γ H φ)
 
 /-- Every hypothesis of `H` is provable from `H'`, at its own layer of the stack `L`. -/
-def Supplied [ModalSys.KEdges] (H : List (Hyp σ)) (L : Stack) (H' : List (Hyp σ)) : Prop :=
+def Supplied (H : List (Hyp σ)) (L : Stack) (H' : List (Hyp σ)) : Prop :=
   ∀ x ∈ H, ∃ hx : x.1.layers.Le L,
     Proves ⟨L, x.1.focus, Nat.lt_of_lt_of_le x.1.wf hx.length⟩ H' (x.grow hx)
 
 namespace Supplied
 
-variable [ModalSys.KEdges] {H H' : List (Hyp σ)} {L : Stack}
+variable {H H' : List (Hyp σ)} {L : Stack}
 
 theorem mono (S : Supplied H L H') {L' : Stack} (hle : L.Le L') (hin : HypsIn H' L) :
     Supplied H L' H' := fun x hx => by
@@ -66,7 +66,7 @@ end Supplied
 abbrev Ctx.topOf (Γ : Ctx) : Ctx := ⟨Γ.layers, Γ.layers.length - 1, by have := Γ.wf; omega⟩
 
 /-- ⭐**Cut**: what follows from provable hypotheses is provable. -/
-theorem Proof.cutAll [ModalSys.KEdges] {Γ : Ctx} {H : List (Hyp σ)} {χ : WFF σ Γ 0}
+theorem Proof.cutAll {Γ : Ctx} {H : List (Hyp σ)} {χ : WFF σ Γ 0}
     (p : Proof σ Γ H χ) : ∀ {H' : List (Hyp σ)}, HypsIn H' Γ.layers → Supplied H Γ.layers H' →
       Proves Γ H' χ := by
   induction p with
@@ -129,7 +129,7 @@ theorem Proof.cutAll [ModalSys.KEdges] {Γ : Ctx} {H : List (Hyp σ)} {χ : WFF 
         conv => lhs; rw [e]
         exact Stack.Le.of_prefix (List.prefix_append _ _)
       exact (ih (hin.mono hle) (S.mono hle hin)).map (.box_intro htop)
-  | box_elim h _ ih => exact fun hin S => (ih hin S).map (.box_elim h)
+  | box_elim hd h hs _ ih => exact fun hin S => (ih hin S).map (.box_elim hd h hs)
   | up_intro hh _ ih => exact fun hin S => (ih hin S).map (.up_intro hh)
   | up_elim hh _ ih => exact fun hin S => (ih hin S).map (.up_elim hh)
   | optx_intro hy ho _ ih => exact fun hin S => (ih hin S).map (.optx_intro hy ho)

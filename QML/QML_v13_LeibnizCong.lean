@@ -47,7 +47,7 @@ end Spine
 
 section Hole
 
-variable [ModalSys.KEdges] {Γ : Ctx} (hs : Γ.layers.BndBelow 0) (e : SubE σ)
+variable {Γ : Ctx} (hs : Γ.layers.BndBelow 0) (e : SubE σ)
   (hf : (Γ.bind 0 .Var).focus = Γ.focus)
   (hθ : (Subst.inst Γ.focus 0 e).Ok (Γ.bind 0 .Var).layers Γ.layers)
 
@@ -82,33 +82,33 @@ theorem Rel.subst_inst_fill : {n : ℕ} → (S : Spine σ Γ n) → (ρ : Rel σ
 
 end Hole
 
-theorem Term.subst_func [ModalSys.KEdges] (θ : Subst σ) {Γ Δ : Ctx} (hf : Γ.focus = Δ.focus)
+theorem Term.subst_func (θ : Subst σ) {Γ Δ : Ctx} (hf : Γ.focus = Δ.focus)
     (hθ : θ.Ok Γ.layers Δ.layers) (f : Func σ Γ 0) :
     Term.subst θ hf hθ (.func f) = .func (Func.subst θ hf hθ f) := rfl
 
 /-- The newest slot, as a base term. -/
-abbrev Term.slot [ModalSys.KEdges] (Γ : Ctx) : Term σ (Γ.bind 0 .Var) .Var :=
+abbrev Term.slot (Γ : Ctx) : Term σ (Γ.bind 0 .Var) .Var :=
   Term.var (.root ⟨Γ.focus, .bnd 0⟩) (Ctx.ty_slot Γ 0 .Var)
 
 /-- `c = S[g x]`, the hole `x` the newest slot. -/
-abbrev WFF.funcHole [ModalSys.KEdges] {Γ : Ctx} (hs : Γ.layers.BndBelow 0) (c : Term σ Γ .Var)
+abbrev WFF.funcHole {Γ : Ctx} (hs : Γ.layers.BndBelow 0) (c : Term σ Γ .Var)
     {n : ℕ} (S : Spine σ Γ n) (g : Func σ Γ (n + 1)) : WFF σ (Γ.bind 0 .Var) 1 :=
   .eq (Term.mono (Ctx.le_bind hs _) c)
     (.func ((S.mono (Ctx.le_bind hs _)).fill
       (.eval (Func.mono (Ctx.le_bind hs _) g) (Term.slot Γ))))
 
 /-- `S[ρ x]`, the hole `x` the newest slot. -/
-abbrev WFF.relHole [ModalSys.KEdges] {Γ : Ctx} (hs : Γ.layers.BndBelow 0) {n : ℕ}
+abbrev WFF.relHole {Γ : Ctx} (hs : Γ.layers.BndBelow 0) {n : ℕ}
     (S : Spine σ Γ n) (ρ : Rel σ Γ (n + 1)) : WFF σ (Γ.bind 0 .Var) 1 :=
   .atom ((S.mono (Ctx.le_bind hs _)).fillR (.eval (Rel.mono (Ctx.le_bind hs _) ρ) (Term.slot Γ)))
 
-theorem WFF.inst_funcHole [ModalSys.KEdges] {Γ : Ctx} (hw : Γ.Wf) (c : Term σ Γ .Var) {n : ℕ}
+theorem WFF.inst_funcHole {Γ : Ctx} (hw : Γ.Wf) (c : Term σ Γ .Var) {n : ℕ}
     (S : Spine σ Γ n) (g : Func σ Γ (n + 1)) (t : Term σ Γ .Var) :
     WFF.inst hw.2 hw.1 (WFF.funcHole hw.1 c S g) t = .eq c (.func (S.fill (.eval g t))) := by
   simp only [WFF.inst, WFF.subst, Term.subst_func, Func.subst_inst_fill hw.1, Func.subst,
     Term.subst_inst_slot, Term.subst_inst_mono hw.1, Func.subst_inst_mono hw.1]
 
-theorem WFF.inst_relHole [ModalSys.KEdges] {Γ : Ctx} (hw : Γ.Wf) {n : ℕ} (S : Spine σ Γ n)
+theorem WFF.inst_relHole {Γ : Ctx} (hw : Γ.Wf) {n : ℕ} (S : Spine σ Γ n)
     (ρ : Rel σ Γ (n + 1)) (t : Term σ Γ .Var) :
     WFF.inst hw.2 hw.1 (WFF.relHole hw.1 S ρ) t = .atom (S.fillR (.eval ρ t)) := by
   simp only [WFF.inst, WFF.subst, Rel.subst_inst_fill hw.1, Rel.subst, Term.subst_inst_slot,
@@ -118,7 +118,7 @@ theorem WFF.inst_relHole [ModalSys.KEdges] {Γ : Ctx} (hw : Γ.Wf) {n : ℕ} (S 
 
 section Cong
 
-variable [ModalSys.KEdges] {Γ Δ : Ctx} (hf : Γ.focus = Δ.focus) {θ₁ θ₂ : Subst σ}
+variable {Γ Δ : Ctx} (hf : Γ.focus = Δ.focus) {θ₁ θ₂ : Subst σ}
   (hθ₁ : θ₁.Ok Γ.layers Δ.layers) (hθ₂ : θ₂.Ok Γ.layers Δ.layers) (hw : Δ.Wf)
   {E H : List (Hyp σ)}
 
@@ -145,9 +145,9 @@ mutual
       {T : VarType} → (u : Term σ Γ T) → T = .Var →
       Proof σ Δ H (WFF.eqH T (Term.subst θ₁ hf hθ₁ u) (Term.subst θ₂ hf hθ₂ u))
     | _, .var v hv, _ => by
-        have F := addrFact hθ₁ hθ₂ R S v .Var (Ctx.ty_iff.mp hv).2
-        have e : v.layer.toNat = Δ.focus := by
-          rw [(Ctx.ty_iff.mp hv).1, Int.toNat_natCast, hf]
+        have F := addrFact hθ₁ hθ₂ hw.1 R S v .Var (Ctx.ty_iff.mp hv).2
+        have e : v.layer = Δ.focus := by
+          rw [(Ctx.ty_iff.mp hv).1, hf]
         rw [e] at F
         have p := F Δ.wf (hθ₁.fits_ty hf hv) (hθ₂.fits_ty hf hv)
         rw [SubE.toTerm_var, SubE.toTerm_var] at p

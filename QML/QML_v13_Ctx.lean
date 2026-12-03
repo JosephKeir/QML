@@ -61,22 +61,19 @@ def Stack.modifyAt (f : Layer → Layer) : Stack → ℕ → Stack
   | ℓ :: L, 0 => f ℓ :: L
   | ℓ :: L, i + 1 => ℓ :: Stack.modifyAt f L i
 
-/-- The layer at an integer position, if it exists. -/
-def Stack.layerAt (L : Stack) (k : ℤ) : Option Layer :=
-  if 0 ≤ k then L[k.toNat]? else none
+/-- The layer at a position, if it exists. -/
+def Stack.layerAt (L : Stack) (k : ℕ) : Option Layer :=
+  L[k]?
 
 /-- Is the witness `y` opened at layer `k`? -/
-def Stack.isOpened (L : Stack) (k : ℤ) (y : VarSymb) : Bool :=
+def Stack.isOpened (L : Stack) (k : ℕ) (y : VarSymb) : Bool :=
   match L.layerAt k with
   | some ℓ => decide (y ∈ ℓ.opened)
   | none => false
 
 /-- Steps that read a possible object's **content** (a witness, not yet a value). -/
 def Step.isContent : Step → Bool
-  | .dia => true
-  | .at => true
-  | .back => true
-  | .side => true
+  | .dia _ => true
   | _ => false
 
 /-! ## The computed lookup -/
@@ -158,29 +155,24 @@ theorem Stack.Le.getElem? {L L' : Stack} (h : L.Le L') {i : ℕ} {ℓ : Layer} (
   obtain ⟨hlt, rfl⟩ := List.getElem?_eq_some_iff.mp hi
   exact ⟨_, List.getElem?_eq_getElem (lt_of_lt_of_le hlt h.length), h.layer i hlt⟩
 
-theorem Stack.Le.layerAt {L L' : Stack} (h : L.Le L') {k : ℤ} (hk : (L.layerAt k).isSome) :
+theorem Stack.Le.layerAt {L L' : Stack} (h : L.Le L') {k : ℕ} (hk : (L.layerAt k).isSome) :
     (L'.layerAt k).isSome := by
   unfold Stack.layerAt at hk ⊢
-  by_cases h0 : 0 ≤ k
-  · rw [if_pos h0] at hk ⊢
-    obtain ⟨ℓ, hℓ⟩ := Option.isSome_iff_exists.mp hk
-    obtain ⟨ℓ', hℓ', -⟩ := h.getElem? hℓ
-    rw [hℓ']
-    rfl
-  · rw [if_neg h0] at hk
-    cases hk
+  obtain ⟨ℓ, hℓ⟩ := Option.isSome_iff_exists.mp hk
+  obtain ⟨ℓ', hℓ', -⟩ := h.getElem? hℓ
+  rw [hℓ']
+  rfl
 
-theorem Stack.Le.isOpened {L L' : Stack} (h : L.Le L') {k : ℤ} {y : VarSymb}
+theorem Stack.Le.isOpened {L L' : Stack} (h : L.Le L') {k : ℕ} {y : VarSymb}
     (hy : L.isOpened k y = true) : L'.isOpened k y = true := by
   unfold Stack.isOpened Stack.layerAt at hy ⊢
-  split_ifs at hy ⊢ with h0
-  · cases hℓ : L[k.toNat]? with
-    | none => rw [hℓ] at hy; cases hy
-    | some ℓ =>
-        rw [hℓ] at hy
-        obtain ⟨ℓ', hℓ', hle⟩ := h.getElem? hℓ
-        rw [hℓ']
-        exact decide_eq_true (hle.opened y (of_decide_eq_true hy))
+  cases hℓ : L[k]? with
+  | none => rw [hℓ] at hy; cases hy
+  | some ℓ =>
+      rw [hℓ] at hy
+      obtain ⟨ℓ', hℓ', hle⟩ := h.getElem? hℓ
+      rw [hℓ']
+      exact decide_eq_true (hle.opened y (of_decide_eq_true hy))
 
 theorem lookup_mono {l l' : List (ℕ × VarType)}
     (h : ∀ d T, l.lookup d = some T → l'.lookup d = some T) {d : ℕ} {T : VarType}
@@ -503,6 +495,12 @@ theorem Stack.Le.of_prefix {L L' : Stack} (h : L <+: L') : L.Le L' := by
 theorem Stack.take_le (L : Stack) (k : ℕ) : Stack.Le (L.take k) L :=
   Stack.Le.of_prefix (List.take_prefix k L)
 
+theorem Stack.take_le_take (L : Stack) {a b : ℕ} (h : a ≤ b) :
+    Stack.Le (L.take a) (L.take b) := by
+  have e : L.take a = (L.take b).take a := by rw [List.take_take, Nat.min_eq_left h]
+  rw [e]
+  exact Stack.take_le _ _
+
 theorem Stack.Le.take {L L' : Stack} (h : L.Le L') (k : ℕ) : Stack.Le (L.take k) (L'.take k) := by
   refine Stack.Le.of_getElem? ?_ fun i ℓ hi => ?_
   · simp only [List.length_take]; have := h.length; omega
@@ -527,29 +525,21 @@ theorem Stack.Le.append_empty {L₀ L : Stack} (h : L₀.Le L) (hl : L₀.length
     subst hi
     exact ⟨_, List.getElem?_eq_getElem hl, Layer.empty_le _⟩
 
-theorem Stack.layerAt_isSome {L : Stack} {m : ℤ} (h : (L.layerAt m).isSome) :
-    0 ≤ m ∧ m.toNat < L.length := by
-  unfold Stack.layerAt at h
-  split_ifs at h with h0
-  · obtain ⟨ℓ, hℓ⟩ := Option.isSome_iff_exists.mp h
-    exact ⟨h0, (List.getElem?_eq_some_iff.mp hℓ).1⟩
-  · cases h
+theorem Stack.layerAt_isSome {L : Stack} {m : ℕ} (h : (L.layerAt m).isSome) :
+    m < L.length := by
+  obtain ⟨ℓ, hℓ⟩ := Option.isSome_iff_exists.mp h
+  exact (List.getElem?_eq_some_iff.mp hℓ).1
 
-theorem Stack.layerAt_take {L : Stack} {k : ℕ} {m : ℤ} (hm : m ≤ k) :
+theorem Stack.layerAt_take {L : Stack} {k : ℕ} {m : ℕ} (hm : m ≤ k) :
     Stack.layerAt (L.take (k + 1)) m = L.layerAt m := by
-  unfold Stack.layerAt
-  split_ifs with h0
-  · exact List.getElem?_take_of_lt (by omega)
-  · rfl
+  exact List.getElem?_take_of_lt (by omega)
 
-theorem Stack.isOpened_take {L : Stack} {k : ℕ} {m : ℤ} (hm : m ≤ k) (y : VarSymb) :
+theorem Stack.isOpened_take {L : Stack} {k : ℕ} {m : ℕ} (hm : m ≤ k) (y : VarSymb) :
     Stack.isOpened (L.take (k + 1)) m y = L.isOpened m y := by
   unfold Stack.isOpened
   rw [Stack.layerAt_take hm]
 
-theorem Stack.layerAt_natCast (L : Stack) (j : ℕ) : L.layerAt j = L[j]? := by
-  unfold Stack.layerAt
-  rw [if_pos (Int.natCast_nonneg j), Int.toNat_natCast]
+theorem Stack.layerAt_eq (L : Stack) (j : ℕ) : L.layerAt j = L[j]? := rfl
 
 /-! ### The lookup, step by step -/
 
@@ -620,13 +610,13 @@ theorem Stack.ref_layerAt {L : Stack} : ∀ {v : VarSymb} {T : VarType}, L.ref v
     (L.layerAt v.layer).isSome
   | .root ⟨j, .free n⟩, _, h => by
       unfold Stack.ref at h
-      rw [VarSymb.layer, Stack.layerAt_natCast]
+      rw [VarSymb.layer, Stack.layerAt_eq]
       cases hℓ : L[j]? with
       | none => rw [hℓ] at h; cases h
       | some _ => rfl
   | .root ⟨j, .bnd d⟩, _, h => by
       unfold Stack.ref at h
-      rw [VarSymb.layer, Stack.layerAt_natCast]
+      rw [VarSymb.layer, Stack.layerAt_eq]
       cases hℓ : L[j]? with
       | none => rw [hℓ] at h; cases h
       | some _ => rfl
@@ -638,7 +628,7 @@ theorem Stack.wit_layerAt {L : Stack} : ∀ {y : VarSymb} {X : VarType}, L.wit y
     (L.layerAt y.layer).isSome
   | .root ⟨j, .free n⟩, _, h => by
       simp only [Stack.wit] at h
-      rw [VarSymb.layer, Stack.layerAt_natCast]
+      rw [VarSymb.layer, Stack.layerAt_eq]
       cases hℓ : L[j]? with
       | none => rw [hℓ] at h; cases h
       | some _ => rfl
@@ -651,7 +641,7 @@ theorem Stack.ref_of_wit {L : Stack} : ∀ {y : VarSymb} {X : VarType}, L.wit y 
   | .root ⟨j, .free n⟩, X, hw, ho => by
       simp only [Stack.wit] at hw
       unfold Stack.ref
-      rw [VarSymb.layer, Stack.isOpened, Stack.layerAt_natCast] at ho
+      rw [VarSymb.layer, Stack.isOpened, Stack.layerAt_eq] at ho
       cases hℓ : L[j]? with
       | none => rw [hℓ] at hw; cases hw
       | some ℓ =>
@@ -672,10 +662,10 @@ theorem Stack.ref_of_wit {L : Stack} : ∀ {y : VarSymb} {X : VarType}, L.wit y 
       obtain ⟨hc, hk, A, hA, hs⟩ := Stack.wit_step_iff.mp hw
       exact Stack.ref_step_iff.mpr ⟨_, hA, hs, hk, fun _ _ _ => ho⟩
 
-/-! ### Truncation under K's edges -/
+/-! ### Truncation -/
 
-/-- ⭐**Under K's edges an address at layer `≤ k` is read off the layers up to `k`.** -/
-theorem Stack.ref_take [ModalSys.KEdges] {L : Stack} {k : ℕ} :
+/-- ⭐**An address at layer `≤ k` is read off the layers up to `k`**: no step goes down. -/
+theorem Stack.ref_take {L : Stack} {k : ℕ} :
     ∀ {v : VarSymb} {T : VarType}, L.ref v = some T → v.layer ≤ k →
       Stack.ref (L.take (k + 1)) v = some T
   | .root ⟨j, .free n⟩, _, h, hk => by
@@ -690,13 +680,12 @@ theorem Stack.ref_take [ModalSys.KEdges] {L : Stack} {k : ℕ} :
       exact h
   | .step v s, _, h, hk => by
       obtain ⟨U, hU, hs, hl, ho⟩ := Stack.ref_step_iff.mp h
-      have h0 := VarType.levels_kEdges hs
       rw [VarSymb.layer_step] at hk
       refine Stack.ref_step_iff.mpr ⟨U, Stack.ref_take hU (by omega), hs, ?_, fun A hA hc => ?_⟩
       · rw [Stack.layerAt_take hk]; exact hl
       · rw [Stack.isOpened_take hk]; exact ho A hA hc
 
-theorem Stack.wit_take [ModalSys.KEdges] {L : Stack} {k : ℕ} :
+theorem Stack.wit_take {L : Stack} {k : ℕ} :
     ∀ {y : VarSymb} {X : VarType}, L.wit y = some X → y.layer ≤ k →
       Stack.wit (L.take (k + 1)) y = some X
   | .root ⟨j, .free n⟩, _, h, hk => by
@@ -707,7 +696,6 @@ theorem Stack.wit_take [ModalSys.KEdges] {L : Stack} {k : ℕ} :
   | .root ⟨_, .bnd _⟩, _, h, _ => by simp [Stack.wit] at h
   | .step v s, _, h, hk => by
       obtain ⟨hc, hl, A, hA, hs⟩ := Stack.wit_step_iff.mp h
-      have h0 := VarType.levels_kEdges hs
       rw [VarSymb.layer_step] at hk
       exact Stack.wit_step_iff.mpr ⟨hc, by rw [Stack.layerAt_take hk]; exact hl, A,
         Stack.ref_take hA (by omega), hs⟩
@@ -753,28 +741,27 @@ theorem Stack.take_openAt (L : Stack) {j k : ℕ} (h : j < k) (y : VarSymb) :
 theorem Stack.isOpened_openAt_self {L : Stack} {j : ℕ} (hj : j < L.length) (y : VarSymb) :
     (L.openAt j y).isOpened j y = true := by
   unfold Stack.isOpened
-  rw [Stack.layerAt_natCast, Stack.openAt, Stack.getElem?_modifyAt, if_pos rfl,
+  rw [Stack.layerAt_eq, Stack.openAt, Stack.getElem?_modifyAt, if_pos rfl,
     List.getElem?_eq_getElem hj]
   simp [Layer.openF]
 
-theorem Stack.isOpened_openAt {L : Stack} {j : ℕ} {y : VarSymb} {k : ℤ} {y' : VarSymb}
+theorem Stack.isOpened_openAt {L : Stack} {j : ℕ} {y : VarSymb} {k : ℕ} {y' : VarSymb}
     (h : (L.openAt j y).isOpened k y' = true) : (k = j ∧ y' = y) ∨ L.isOpened k y' = true := by
   unfold Stack.isOpened Stack.layerAt at h ⊢
-  split_ifs at h ⊢ with h0
-  · rw [Stack.openAt, Stack.getElem?_modifyAt] at h
-    split_ifs at h with hk
-    · cases hℓ : L[k.toNat]? with
-      | none => rw [hℓ] at h; cases h
-      | some ℓ =>
-          rw [hℓ] at h
-          simp only [Option.map_some, Layer.openF, decide_eq_true_eq, List.mem_append,
-            List.mem_singleton] at h ⊢
-          rcases h with h | h
-          · exact Or.inr h
-          · exact Or.inl ⟨by omega, h⟩
-    · exact Or.inr h
+  rw [Stack.openAt, Stack.getElem?_modifyAt] at h
+  split_ifs at h with hk
+  · cases hℓ : L[k]? with
+    | none => rw [hℓ] at h; cases h
+    | some ℓ =>
+        rw [hℓ] at h
+        simp only [Option.map_some, Layer.openF, decide_eq_true_eq, List.mem_append,
+          List.mem_singleton] at h ⊢
+        rcases h with h | h
+        · exact Or.inr h
+        · exact Or.inl ⟨hk, h⟩
+  · exact Or.inr h
 
-theorem Stack.isOpened_le_openAt {L : Stack} {j : ℕ} {y : VarSymb} {k : ℤ} {y' : VarSymb}
+theorem Stack.isOpened_le_openAt {L : Stack} {j : ℕ} {y : VarSymb} {k : ℕ} {y' : VarSymb}
     (h : L.isOpened k y' = true) : (L.openAt j y).isOpened k y' = true :=
   (Stack.le_openAt L j y).isOpened h
 
@@ -797,7 +784,7 @@ theorem Stack.ref_root {L : Stack} {r : Root} {T : VarType} (h : L.ref (.root r)
     L.decl r = some T ∨ (L.wit (.root r) = some T ∧ L.isOpened r.layer (.root r) = true) := by
   obtain ⟨j, n | d⟩ := r
   · unfold Stack.ref at h
-    simp only [Stack.decl, Stack.wit, Stack.isOpened, Stack.layerAt_natCast]
+    simp only [Stack.decl, Stack.wit, Stack.isOpened, Stack.layerAt_eq]
     cases hℓ : L[j]? with
     | none => rw [hℓ] at h; cases h
     | some ℓ =>
@@ -945,6 +932,30 @@ theorem Stack.BndBelow.push {L : Stack} {d : ℕ} (h : L.BndBelow d) (k : ℕ) :
     subst hℓ
     simp [Layer.empty] at hp
 
+/-- Every slot's depth is looked up. -/
+theorem lookup_of_mem : ∀ {l : List (ℕ × VarType)} {p : ℕ × VarType}, p ∈ l →
+    ∃ U, l.lookup p.1 = some U
+  | [], _, h => by cases h
+  | (k, b) :: l, p, h => by
+      simp only [List.lookup_cons]
+      split
+      · exact ⟨b, rfl⟩
+      · rename_i hb
+        rcases List.mem_cons.mp h with rfl | h
+        · exact Bool.noConfusion ((decide_eq_true (Eq.refl k)).symm.trans hb)
+        · exact lookup_of_mem h
+
+theorem Stack.BndBelow.anti {L L' : Stack} {d : ℕ} (h : L'.BndBelow d) (hle : L.Le L') :
+    L.BndBelow d := fun ℓ hℓ p hp => by
+  obtain ⟨i, hi⟩ := List.mem_iff_getElem?.mp hℓ
+  obtain ⟨ℓ', hℓ', hl⟩ := hle.getElem? hi
+  obtain ⟨U, hU⟩ := lookup_of_mem hp
+  obtain ⟨q, hq, e⟩ := lookup_some_mem (hl.slots _ _ hU)
+  exact e ▸ h ℓ' (List.mem_of_getElem? hℓ') q hq
+
+theorem Stack.BndBelow.take {L : Stack} {d : ℕ} (h : L.BndBelow d) {k : ℕ} :
+    Stack.BndBelow (L.take k) d := fun ℓ hℓ => h ℓ (List.mem_of_mem_take hℓ)
+
 theorem Stack.length_bindAt (L : Stack) (j d : ℕ) (T : VarType) :
     (L.bindAt j d T).length = L.length := Stack.length_modifyAt _ L j
 
@@ -998,13 +1009,11 @@ theorem Stack.wit_root_bindAt (L : Stack) (j d : ℕ) (T : VarType) (r : Root) :
     split_ifs <;> cases L[i]? <;> rfl
   · rfl
 
-theorem Stack.isOpened_bindAt (L : Stack) (j d : ℕ) (T : VarType) (k : ℤ) (y : VarSymb) :
+theorem Stack.isOpened_bindAt (L : Stack) (j d : ℕ) (T : VarType) (k : ℕ) (y : VarSymb) :
     (L.bindAt j d T).isOpened k y = L.isOpened k y := by
   unfold Stack.isOpened Stack.layerAt
-  split_ifs
-  · simp only [Stack.bindAt, Stack.getElem?_modifyAt]
-    split_ifs <;> cases L[k.toNat]? <;> rfl
-  · rfl
+  simp only [Stack.bindAt, Stack.getElem?_modifyAt]
+  split_ifs <;> cases L[k]? <;> rfl
 
 /-- The bound root of a typed address is a slot of the stack. -/
 theorem Stack.ref_bnd {L : Stack} : ∀ {v : VarSymb} {T : VarType} {k e : ℕ}, L.ref v = some T →

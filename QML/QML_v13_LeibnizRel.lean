@@ -24,20 +24,8 @@ variable [ModalSys] {σ : Signature}
 
 /-! ## Entries as terms -/
 
-/-- Weakening an η-expansion is η-expanding in the larger context. -/
-theorem Term.mono_eta [ModalSys.KEdges] :
-    ∀ (U : VarType) {Γ Γ' : Ctx} (h : Γ.Le Γ') (w : VarSymb) (hw : Γ.ty w = some U),
-      Term.mono h (Term.eta (σ := σ) U w hw) = Term.eta U w (h.ty hw)
-  | .Var, _, _, _, _, _ => rfl
-  | .VTypeOne, _, _, _, _, _ => rfl
-  | .VTypeProd A B, _, _, h, _, _ => by
-      simp only [Term.eta, Term.mono, Term.mono_eta A h, Term.mono_eta B h]
-  | .VTypeBox A, _, _, h, _, _ => by simp only [Term.eta, Term.mono, Term.mono_eta A h.push]
-  | .VTypeDia A, _, _, h, _, _ => by
-      simp only [Term.eta, Term.mono, Term.mono_eta A (h.push.openW _)]
-
 /-- ⭐**An entry as a term of the target**: an address η-expanded, a term weakened. -/
-def SubE.toTerm [ModalSys.KEdges] (Δ : Ctx) :
+def SubE.toTerm (Δ : Ctx) :
     (e : SubE σ) → (U : VarType) → e.Fits Δ.layers Δ.focus U → Term σ Δ U
   | .ren w, U, h => Term.eta U w (Ctx.ty_iff.mpr ⟨h.1, (Stack.take_le _ _).ref w h.2⟩)
   | .tm _ U' t, _, h =>
@@ -51,14 +39,14 @@ def SubE.toTerm [ModalSys.KEdges] (Δ : Ctx) :
 
 namespace SubE
 
-theorem toTerm_congr [ModalSys.KEdges] {Δ : Ctx} {e e' : SubE σ} (he : e = e') {U : VarType}
+theorem toTerm_congr {Δ : Ctx} {e e' : SubE σ} (he : e = e') {U : VarType}
     (h : e.Fits Δ.layers Δ.focus U) (h' : e'.Fits Δ.layers Δ.focus U) :
     e.toTerm Δ U h = e'.toTerm Δ U h' := by
   subst he
   rfl
 
 /-- At base type, the entry's term is its base term. -/
-theorem toTerm_var [ModalSys.KEdges] {Δ : Ctx} :
+theorem toTerm_var {Δ : Ctx} :
     ∀ (e : SubE σ) (h : e.Fits Δ.layers Δ.focus .Var), e.toTerm Δ .Var h = e.toVar Δ h
   | .ren _, _ => rfl
   | .tm _ _ _, ⟨rfl, _⟩ => rfl
@@ -66,8 +54,21 @@ theorem toTerm_var [ModalSys.KEdges] {Δ : Ctx} :
   | .hide, h => h.elim
   | .absent, h => h.elim
 
+/-- A term entry's term, in any larger target. -/
+theorem toTerm_tm {Δ₀ Δ : Ctx} {U : VarType} (t : Term σ Δ₀ U) (hle : Δ₀.Le Δ) :
+    ∀ h : (SubE.tm Δ₀ U t).Fits Δ.layers Δ.focus U, (SubE.tm Δ₀ U t).toTerm Δ U h = Term.mono hle t
+  | ⟨_, _⟩ => rfl
+
+theorem toTerm_body {Δ₀ Δ : Ctx} {U : VarType} (z : VarSymb) (t : Term σ Δ₀ U) (hle : Δ₀.Le Δ) :
+    ∀ h : (SubE.body z Δ₀ U t).Fits Δ.layers Δ.focus U,
+      (SubE.body z Δ₀ U t).toTerm Δ U h = Term.mono hle t
+  | ⟨_, _, _⟩ => rfl
+
+theorem _root_.V13.Ctx.At.le {Δ₀ Δ : Ctx} (h : Δ₀.At Δ.layers Δ.focus) : Δ₀.Le Δ :=
+  ⟨h.1, h.2.trans (Stack.take_le _ _)⟩
+
 /-- ⭐**Weakening an entry's term** is its term in the larger target. -/
-theorem toTerm_mono [ModalSys.KEdges] {Δ Δ' : Ctx} (hle : Δ.Le Δ') :
+theorem toTerm_mono {Δ Δ' : Ctx} (hle : Δ.Le Δ') :
     ∀ (e : SubE σ) (U : VarType) (h : e.Fits Δ.layers Δ.focus U)
       (h' : e.Fits Δ'.layers Δ'.focus U), Term.mono hle (e.toTerm Δ U h) = e.toTerm Δ' U h'
   | .ren _, U, _, _ => Term.mono_eta U hle _ _
@@ -77,7 +78,7 @@ theorem toTerm_mono [ModalSys.KEdges] {Δ Δ' : Ctx} (hle : Δ.Le Δ') :
   | .absent, _, h, _ => h.elim
 
 /-- A pair entry's term is the pair of its components' terms. -/
-theorem toTerm_prod [ModalSys.KEdges] {Δ : Ctx} {A B : VarType} :
+theorem toTerm_prod {Δ : Ctx} {A B : VarType} :
     ∀ (e : SubE σ) (h : e.Fits Δ.layers Δ.focus (.VTypeProd A B))
       (h₁ : (e.proj .fst).Fits Δ.layers Δ.focus A) (h₂ : (e.proj .snd).Fits Δ.layers Δ.focus B),
       e.toTerm Δ _ h = .pair ((e.proj .fst).toTerm Δ A h₁) ((e.proj .snd).toTerm Δ B h₂)
@@ -97,38 +98,109 @@ theorem toTerm_prod [ModalSys.KEdges] {Δ : Ctx} {A B : VarType} :
   | .hide, h, _, _ => h.elim
   | .absent, h, _, _ => h.elim
 
+theorem proj_boxtm {Δ₀ : Ctx} {A : VarType} (a : Term σ Δ₀.push A) {d : ℕ}
+    (hd : ModalSys.arr d = true) : SubE.projTm Δ₀ _ (.boxtm a) (.box d) =
+      .tm (Δ₀.pushN d) A (Term.move (Δ₀.push_moves_pushN hd) a) := dif_pos hd
+
+theorem proj_diatm {Δ₀ : Ctx} {A : VarType} (y : VarSymb) (hy : ∃ X, Δ₀.push.wit y = some X)
+    (a : Term σ (Δ₀.push.openW y) A) {d : ℕ} (hd : ModalSys.arr d = true) :
+    SubE.projTm Δ₀ _ (.diatm y hy a) (.dia d) = .body (y.move (dropMap Δ₀.focus d))
+      ((Δ₀.pushN d).openW (y.move (dropMap Δ₀.focus d))) A
+      (Term.move ((Δ₀.push_moves_pushN hd).openW y) a) := dif_pos hd
+
 /-- A `□` entry's term is `boxtm` of its value's term, in `□`'s body. -/
-theorem toTerm_box [ModalSys.KEdges] {Δ : Ctx} {A : VarType} :
+theorem toTerm_box {Δ : Ctx} {A : VarType} :
     ∀ (e : SubE σ) (h : e.Fits Δ.layers Δ.focus (.VTypeBox A))
-      (h' : (e.proj .box).Fits Δ.push.layers Δ.push.focus A),
-      e.toTerm Δ _ h = .boxtm ((e.proj .box).toTerm Δ.push A h')
+      (h' : (e.proj (.box 1)).Fits Δ.push.layers Δ.push.focus A),
+      e.toTerm Δ _ h = .boxtm ((e.proj (.box 1)).toTerm Δ.push A h')
   | .ren _, _, _ => rfl
-  | .tm _ _ t, ⟨rfl, _⟩, h' => by
+  | .tm Δ₀ _ t, ⟨rfl, hA⟩, h' => by
       cases t with
       | boxtm a =>
-          obtain ⟨e', _⟩ := h'
-          cases e'; rfl
-  | .body _ _ _ t, ⟨rfl, _, _⟩, h' => by
+          have e₁ := proj_boxtm a ModalSys.arr_one
+          have k : (SubE.tm (Δ₀.pushN 1) A (Term.move (Δ₀.push_moves_pushN ModalSys.arr_one) a) :
+              SubE σ).Fits Δ.push.layers Δ.push.focus A := e₁ ▸ h'
+          rw [toTerm_congr (e := (SubE.tm Δ₀ _ (Term.boxtm a)).proj (.box 1)) e₁ h' k,
+            toTerm_tm _ k.2.le, Term.move_id _ (Ctx.Le.refl _) fun l _ => dropMap_one _ l,
+            Term.mono_self]
+          rfl
+  | .body z Δ₀ _ t, ⟨rfl, hA, _⟩, h' => by
       cases t with
       | boxtm a =>
-          obtain ⟨e', _⟩ := h'
-          cases e'; rfl
+          have e₁ := proj_boxtm a ModalSys.arr_one
+          have k : (SubE.tm (Δ₀.pushN 1) A (Term.move (Δ₀.push_moves_pushN ModalSys.arr_one) a) :
+              SubE σ).Fits Δ.push.layers Δ.push.focus A := e₁ ▸ h'
+          rw [toTerm_congr (e := (SubE.body z Δ₀ _ (Term.boxtm a)).proj (.box 1)) e₁ h' k,
+            toTerm_tm _ k.2.le, Term.move_id _ (Ctx.Le.refl _) fun l _ => dropMap_one _ l,
+            Term.mono_self]
+          rfl
   | .hide, h, _ => h.elim
   | .absent, h, _ => h.elim
+
+/-- A step out of the focus, moved along `□`-elimination's map. -/
+theorem move_step_one {ρ : ℕ → ℕ} {f d : ℕ} (e : ∀ l, l ≤ f + 1 → ρ l = dropMap f d l)
+    {w : VarSymb} (hw : w.layer = f) (s : ℕ → Step)
+    (hs : ∀ k, (s k).move ρ f = s (ρ (f + k) - ρ f)) :
+    (VarSymb.step w (s 1)).move ρ = .step w (s d) := by
+  rw [VarSymb.move, hw, hs, e _ (Nat.le_refl _), e f (Nat.le_succ f), dropMap_succ,
+    dropMap_le (Nat.le_refl f), Nat.add_sub_cancel_left,
+    w.move_id fun l hl => (e l (by omega)).trans (dropMap_le (by omega))]
+
+/-- ⭐**A `□` entry's value one layer up, moved, is its value along the arrow.** -/
+theorem move_toTerm_box {Γ X : Ctx} {A : VarType} {d : ℕ} (hd : ModalSys.arr d = true)
+    {ρ : ℕ → ℕ} (hX : Γ.push.Moves ρ X) (er : ∀ l, l ≤ Γ.focus + 1 → ρ l = dropMap Γ.focus d l) :
+    ∀ (e : SubE σ) (_ : e.Fits Γ.layers Γ.focus (.VTypeBox A))
+      (q : (e.proj (.box 1)).Fits Γ.push.layers Γ.push.focus A)
+      (k : (e.proj (.box d)).Fits X.layers X.focus A),
+      Term.move hX ((e.proj (.box 1)).toTerm Γ.push A q) = (e.proj (.box d)).toTerm X A k
+  | .ren w, m, _, _ => (Term.move_eta A hX _ _).trans
+      (Term.eta_congr A (move_step_one er m.1 .box fun _ => rfl) _ _)
+  | .tm Δ₀ _ t, ⟨rfl, hA⟩, q, k => by
+      cases t with
+      | boxtm a =>
+          have e₁ := proj_boxtm a ModalSys.arr_one
+          have e₂ := proj_boxtm a hd
+          have q' : (SubE.tm (Δ₀.pushN 1) A (Term.move (Δ₀.push_moves_pushN ModalSys.arr_one) a) :
+              SubE σ).Fits Γ.push.layers Γ.push.focus A := e₁ ▸ q
+          have k' : (SubE.tm (Δ₀.pushN d) A (Term.move (Δ₀.push_moves_pushN hd) a) :
+              SubE σ).Fits X.layers X.focus A := e₂ ▸ k
+          rw [toTerm_congr (e := (SubE.tm Δ₀ _ (Term.boxtm a)).proj (.box 1)) e₁ q q',
+            toTerm_congr (e := (SubE.tm Δ₀ _ (Term.boxtm a)).proj (.box d)) e₂ k k',
+            toTerm_tm _ q'.2.le, toTerm_tm _ k'.2.le]
+          refine Term.move_square _ _ _ _ _ (fun l hl => ?_) a
+          have hl' : l ≤ Γ.focus + 1 := hA.1 ▸ hl
+          rw [dropMap_one, er l hl', hA.1]
+  | .body z Δ₀ _ t, ⟨rfl, hA, _⟩, q, k => by
+      cases t with
+      | boxtm a =>
+          have e₁ := proj_boxtm a ModalSys.arr_one
+          have e₂ := proj_boxtm a hd
+          have q' : (SubE.tm (Δ₀.pushN 1) A (Term.move (Δ₀.push_moves_pushN ModalSys.arr_one) a) :
+              SubE σ).Fits Γ.push.layers Γ.push.focus A := e₁ ▸ q
+          have k' : (SubE.tm (Δ₀.pushN d) A (Term.move (Δ₀.push_moves_pushN hd) a) :
+              SubE σ).Fits X.layers X.focus A := e₂ ▸ k
+          rw [toTerm_congr (e := (SubE.body z Δ₀ _ (Term.boxtm a)).proj (.box 1)) e₁ q q',
+            toTerm_congr (e := (SubE.body z Δ₀ _ (Term.boxtm a)).proj (.box d)) e₂ k k',
+            toTerm_tm _ q'.2.le, toTerm_tm _ k'.2.le]
+          refine Term.move_square _ _ _ _ _ (fun l hl => ?_) a
+          have hl' : l ≤ Γ.focus + 1 := hA.1 ▸ hl
+          rw [dropMap_one, er l hl', hA.1]
+  | .hide, h, _, _ => h.elim
+  | .absent, h, _, _ => h.elim
 
 end SubE
 
 /-! ## Facts -/
 
 /-- **A fact**: `≡` between two entries' terms at layer `j`, proved at the stack `L'`. -/
-def EqFact [ModalSys.KEdges] (H : List (Hyp σ)) (L' : Stack) (j : ℕ) (U : VarType)
+def EqFact (H : List (Hyp σ)) (L' : Stack) (j : ℕ) (U : VarType)
     (e₁ e₂ : SubE σ) : Type :=
   ∀ (hj : j < L'.length) (h₁ : e₁.Fits L' j U) (h₂ : e₂.Fits L' j U),
     Proof σ ⟨L', j, hj⟩ H (WFF.eqH U (e₁.toTerm ⟨L', j, hj⟩ U h₁) (e₂.toTerm ⟨L', j, hj⟩ U h₂))
 
 namespace EqFact
 
-variable [ModalSys.KEdges] {H : List (Hyp σ)} {L' : Stack} {j : ℕ} {e₁ e₂ : SubE σ}
+variable {H : List (Hyp σ)} {L' : Stack} {j : ℕ} {e₁ e₂ : SubE σ}
 
 /-- The first components: `∧`-elimination. -/
 def fst {A B : VarType} (F : EqFact H L' j (.VTypeProd A B) e₁ e₂)
@@ -152,22 +224,25 @@ def snd {A B : VarType} (F : EqFact H L' j (.VTypeProd A B) e₁ e₂)
         rfl)
       (F hj k₁ k₂))
 
-/-- `□`'s values, one layer up: `□`-elimination. -/
+/-- ⭐`□`'s values along an arrow: `□`-elimination. -/
 def box {A : VarType} (F : EqFact H L' j (.VTypeBox A) e₁ e₂)
-    (k₁ : e₁.Fits L' j (.VTypeBox A)) (k₂ : e₂.Fits L' j (.VTypeBox A)) :
-    EqFact H L' (j + 1) A (e₁.proj .box) (e₂.proj .box) := fun hj h₁ h₂ =>
-  have hj' : j < L'.length := by omega
-  have hp : j + 1 < (Ctx.push ⟨L', j, hj'⟩).layers.length := by
-    simp only [Ctx.push, List.length_append, List.length_take, List.length_singleton]; omega
-  have q₁ : (e₁.proj .box).Fits (Ctx.push ⟨L', j, hj'⟩).layers (j + 1) A :=
-    (k₁.mono (Stack.leTo_push le_rfl hj')).proj_box hp
-  have q₂ : (e₂.proj .box).Fits (Ctx.push ⟨L', j, hj'⟩).layers (j + 1) A :=
-    (k₂.mono (Stack.leTo_push le_rfl hj')).proj_box hp
+    (k₁ : e₁.Fits L' j (.VTypeBox A)) (k₂ : e₂.Fits L' j (.VTypeBox A)) (hb : L'.BndBelow 0)
+    {d : ℕ} (hd : ModalSys.arr d = true) :
+    EqFact H L' (j + d) A (e₁.proj (.box d)) (e₂.proj (.box d)) := fun hj h₁ h₂ =>
+  have hj' : j < L'.length := Nat.lt_of_le_of_lt (Nat.le_add_right j d) hj
+  have hp : j + 1 < (Ctx.push ⟨L', j, hj'⟩).layers.length := (Ctx.push ⟨L', j, hj'⟩).wf
+  have q₁ : (e₁.proj (.box 1)).Fits (Ctx.push ⟨L', j, hj'⟩).layers (j + 1) A :=
+    (k₁.mono (Stack.leTo_push le_rfl hj')).proj_box ModalSys.arr_one hp
+  have q₂ : (e₂.proj (.box 1)).Fits (Ctx.push ⟨L', j, hj'⟩).layers (j + 1) A :=
+    (k₂.mono (Stack.leTo_push le_rfl hj')).proj_box ModalSys.arr_one hp
   have p := F hj' k₁ k₂
   have p' := Proof.cast (by rw [SubE.toTerm_box e₁ k₁ q₁, SubE.toTerm_box e₂ k₂ q₂]; rfl) p
   Proof.cast (by
-      rw [WFF.eqH_mono, SubE.toTerm_mono _ _ _ _ h₁, SubE.toTerm_mono _ _ _ _ h₂]; rfl)
-    (Proof.box_elim (Γ := ⟨L', j, hj'⟩) hj p')
+      rw [WFF.eqH_move]
+      exact congrArg₂ (WFF.eqH A)
+        (SubE.move_toTerm_box hd _ (fun _ _ => rfl) e₁ k₁ q₁ h₁)
+        (SubE.move_toTerm_box hd _ (fun _ _ => rfl) e₂ k₂ q₂ h₂))
+    (Proof.box_elim (Γ := ⟨L', j, hj'⟩) hd hj hb p')
 
 end EqFact
 
@@ -175,7 +250,7 @@ end EqFact
 
 /-- ⭐**Related entries** at layer `j`: equal, or with their `≡` in `E`, recorded on the layers up
     to `j`. -/
-inductive EntRel [ModalSys.KEdges] (E : List (Hyp σ)) (L' : Stack) (j : ℕ) (U : VarType)
+inductive EntRel (E : List (Hyp σ)) (L' : Stack) (j : ℕ) (U : VarType)
     (e₁ e₂ : SubE σ) : Type where
   | refl (he : e₁ = e₂)
   | fact (i : ℕ) (X : Ctx) (hf : X.focus = j) (hX : X.layers.Le (L'.take (j + 1)))
@@ -184,7 +259,7 @@ inductive EntRel [ModalSys.KEdges] (E : List (Hyp σ)) (L' : Stack) (j : ℕ) (U
 
 namespace EntRel
 
-variable [ModalSys.KEdges] {E : List (Hyp σ)} {L' : Stack} {j : ℕ} {U : VarType}
+variable {E : List (Hyp σ)} {L' : Stack} {j : ℕ} {U : VarType}
   {e₁ e₂ : SubE σ}
 
 /-- Related entries' `≡`, proved from the supply. -/
@@ -216,29 +291,24 @@ end EntRel
 /-- ⭐**Related substitutions** from the source stack `L` to the target `L'`, with facts in `E`:
     related entries at every declared root and every opened witness, and the same entry at every
     witness root. -/
-structure SubstRel [ModalSys.KEdges] (E : List (Hyp σ)) (L' : Stack) (θ₁ θ₂ : Subst σ)
+structure SubstRel (E : List (Hyp σ)) (L' : Stack) (θ₁ θ₂ : Subst σ)
     (L : Stack) : Type where
   decl : ∀ r U, L.decl r = some U → EntRel E L' r.layer U (θ₁.root r) (θ₂.root r)
   wroot : ∀ r X, L.wit (.root r) = some X → θ₁.root r = θ₂.root r
   opened : ∀ y X, L.isOpened y.layer y = true → L.wit y = some X →
-    EntRel E L' y.layer.toNat X (θ₁.at y) (θ₂.at y)
+    EntRel E L' y.layer X (θ₁.at y) (θ₂.at y)
 
 /-! ## Facts at every address -/
 
-theorem Stack.ref_rt_layer {L : Stack} {v : VarSymb} {U : VarType} (h : L.ref v = some U) :
-    0 ≤ v.layer :=
-  (Stack.layerAt_isSome (Stack.ref_layerAt h)).1
-
 /-- ⭐**A fact at every address of the source**: by `∧`-elimination for components and
     `□`-elimination for `□`'s values, down to a root or an opened witness. -/
-def addrFact [ModalSys.KEdges] {E H : List (Hyp σ)} {L' : Stack} {θ₁ θ₂ : Subst σ} {L : Stack}
-    (hθ₁ : θ₁.Ok L L') (hθ₂ : θ₂.Ok L L') (R : SubstRel E L' θ₁ θ₂ L) (S : Supply E L' H) :
+def addrFact {E H : List (Hyp σ)} {L' : Stack} {θ₁ θ₂ : Subst σ} {L : Stack}
+    (hθ₁ : θ₁.Ok L L') (hθ₂ : θ₂.Ok L L') (hb : L'.BndBelow 0)
+    (R : SubstRel E L' θ₁ θ₂ L) (S : Supply E L' H) :
     (v : VarSymb) → (U : VarType) → L.ref v = some U →
-      EqFact H L' v.layer.toNat U (θ₁.at v) (θ₂.at v)
+      EqFact H L' v.layer U (θ₁.at v) (θ₂.at v)
   | .root r, U, hv =>
-      if hd : L.decl r = some U then by
-        rw [Subst.toNat_root]
-        exact (R.decl r U hd).toFact S
+      if hd : L.decl r = some U then (R.decl r U hd).toFact S
       else
         have hw : L.wit (.root r) = some U ∧ L.isOpened r.layer (.root r) = true :=
           (Stack.ref_root hv).resolve_left hd
@@ -254,52 +324,45 @@ def addrFact [ModalSys.KEdges] {E H : List (Hyp σ)} {L' : Stack} {θ₁ θ₂ :
             rw [hU] at hU''
             cases hU''
             exact hs
-          have F := addrFact hθ₁ hθ₂ R S w U' hU
+          have F := addrFact hθ₁ hθ₂ hb R S w U' hU
           have hf₁ := (hθ₁.fits w).1 U' hU
           have hf₂ := (hθ₂.fits w).1 U' hU
-          have h0 := Stack.ref_rt_layer hU
           cases s with
           | fst =>
               cases U' with
               | VTypeProd A B =>
                   cases hs
-                  have e : (VarSymb.step w .fst).layer.toNat = w.layer.toNat := by
-                    rw [VarSymb.layer_step]; simp [Step.levels]
-                  rw [e]
                   exact F.fst hf₁ hf₂
               | _ => exact False.elim (by cases hs)
           | snd =>
               cases U' with
               | VTypeProd A B =>
                   cases hs
-                  have e : (VarSymb.step w .snd).layer.toNat = w.layer.toNat := by
-                    rw [VarSymb.layer_step]; simp [Step.levels]
-                  rw [e]
                   exact F.snd hf₁ hf₂
               | _ => exact False.elim (by cases hs)
-          | box =>
+          | box k =>
+              have hk : ModalSys.arr k = true := by
+                rcases VarType.step_cases hs with ⟨h, _⟩ | ⟨h, _⟩ | ⟨d, h, hd, _⟩ | ⟨d, h, _⟩
+                · cases h
+                · cases h
+                · cases h
+                  exact hd
+                · cases h
               cases U' with
               | VTypeBox A =>
-                  cases hs
-                  have e : (VarSymb.step w .box).layer.toNat = w.layer.toNat + 1 := by
-                    rw [VarSymb.layer_step]; simp [Step.levels]; omega
-                  rw [e]
-                  exact F.box hf₁ hf₂
+                  obtain rfl : A = U := Option.some.inj ((VarType.step_box hk A).symm.trans hs)
+                  exact F.box hf₁ hf₂ hb hk
               | _ => exact False.elim (by cases hs)
-          | dia =>
+          | dia k =>
               cases U' with
               | VTypeDia A =>
-                  cases hs
-                  exact EntRel.toFact S <| R.opened (.step w .dia) U (by
+                  exact EntRel.toFact S <| R.opened (.step w (.dia k)) U (by
                       obtain ⟨U'', hU'', -, -, ho⟩ := hst
                       rw [hU] at hU''
                       cases hU''
-                      rw [VarSymb.layer_step]; exact ho U rfl rfl)
-                    (Stack.wit_step_iff.mpr ⟨rfl, by
-                      obtain ⟨-, -, -, hk, -⟩ := hst
-                      exact hk, U, hU, rfl⟩)
+                      rw [VarSymb.layer_step]
+                      exact ho A rfl rfl)
+                    (Stack.wit_step_iff.mpr ⟨rfl, hst.elim fun _ h => h.2.2.1, A, hU, hs⟩)
               | _ => exact False.elim (by cases hs)
-          | _ => exact False.elim (by
-              rcases VarType.step_kEdges hs with h | h | h | h <;> cases h)
 
 end V13

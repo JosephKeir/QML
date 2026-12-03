@@ -987,9 +987,7 @@ membership plus inclusion, and exchange, contraction and weakening of hypotheses
     (`Term.restrict`).
   * `WFF.instFree` takes the next free root.
   * Both need `Stack.OpenOk` (every opening is a witness), which `◇⁰` guarantees.
-* *Scope*: the heart lemma, `Ok.push` and `Term.restrict` assume K's edges
-  (`ModalSys.KEdges`).  Each edge kind lifts this with its own β for terms: T's collapse
-  (`(boxtm t).here`), 4's `keep`, B's way back, 5's side.
+* *Scope*: none (5.15).  K's scope class `KEdges` is gone: one β for terms serves K, T and 4.
 * *Relocation* (§1.5 (v)) is a uniform shift of every root's layer (not yet built).
 
 **5.8 Files (namespace `V13`).**
@@ -1000,9 +998,11 @@ membership plus inclusion, and exchange, contraction and weakening of hypotheses
 | `QML_v13_Ctx` | layers, contexts, `ref`/`wit`, formers' contexts, weakening |
 | `QML_v13_Terms` | terms |
 | `QML_v13_WFF` | formulas |
+| `QML_v13_Move` | layer maps, moving terms and formulas |
 | `QML_v13_Subst` | substitution, weakening of formulas, instantiation |
 | `QML_v13_Model` | frames, carriers, environments |
 | `QML_v13_Sat` | `sat` and its laws |
+| `QML_v13_SatMove` | moving keeps truth |
 | `QML_v13_Proof` | the stacked ND |
 | `QML_v13_Soundness` | soundness |
 
@@ -1161,12 +1161,11 @@ and focus.
   its body, read in the child's language.  A possible object is present where its witness is opened.
   Injectivity holds because `≡` at `□` and at `◇` is a `□` formula.  Combinators act on terms.
 * *Truth* (`QML_v13_Truth`): `Over.truth`, by induction on the formula's size.
-* *What is K's* (`KEdges`):
-  * a child adds one layer, and no other arrow exists;
+* *What B and 5 change* (T and 4: 5.15):
+  * a child adds one layer, and every arrow goes up the stack;
   * `WFF.restrict` at `⇑`: a formula of the parent mentions nothing above it.  Under B it may, and
     arrow theories (4.4) are what replaces this.
-* *Expected next*: T and 4 need arrows beyond parent to child (4.3), so their layers must be read
-  along a loop or a composite.
+* *Next*: T and 4, done (5.15).
 
 **5.13 One modal step and layer maps, for the whole cube (2026-12-02; D16, adopted by the user after the
 check of B in 5.14).**  Planned so that T, 4 and D share every construction, and B and 5 reuse them.
@@ -1271,6 +1270,34 @@ and `t` a term there with `y` opened, instead of `diatm x t` with `y = x.dia`.  
 may be of any lower layer, and only its witness at the next layer matters.  Substitution then treats
 `diatm` exactly as `◇⁰`: both follow the witness's image.
 
+**5.15 T and 4, as built (2026-12-03).**  D16 and D17 are implemented in every file, and ⭐**soundness,
+completeness, strong completeness and compactness hold for K, D, T, K4, D4 and S4 by one proof**, at every
+judgment, with `◇⁰` and `⇑`.  Sorry-free, and the proof library is free of choice.  Leibniz and the symmetry and
+transitivity of `≡` hold for the same systems.
+
+* *Steps and layers*: `box d` and `dia d`, with layers as natural numbers (no step goes down, so the integers
+  went).  `ModalSys.arr d` is the one place where T and 4 are read.
+* *Layer maps* (`QML_v13_Move`):
+  * `ArrMap ρ`: neighbouring layers are sent along an arrow.  That is all the condition needed: every arrow is
+    then sent along an arrow, and the condition passes through every former.
+  * `Term.move`, `WFF.move`, defined before substitution, with `⇑` becoming `⇑ⁿ`.
+  * Laws: an identity map weakens; moving commutes with weakening, `≡`, η-expansion and the combinators;
+    moving twice is moving once.  No law for moving past a substitution was needed.
+* *The calculus*: `box_elim` takes an arrow `d`.  It is the only rule that T and 4 change (derived:
+  `Proof.box_here`, `Proof.box_dup`).
+* *The semantics*: `sat_move` (moving keeps truth) is the one new fact.  It gives the rule's soundness and modal β.
+* *Models* gained four operations with their laws: `here` and `diaHere` (T), `boxDup` and `diaDup` (4).
+  `Model.full` (every term has a value) holds for every choice of flags.  `diaHere : □◇A → ◇A` was not foreseen
+  in 5.13.  It is the possible object whose content at a successor is the content, there, of the possible object
+  delivered there.
+* *Completeness*: worlds, the Henkin construction and children are untouched.  Accessibility is "`d` children on,
+  with an arrow of length `d`" (`World.Desc`, `World.Acc`).  An object is read at a descendant by moving its term.
+  The truth lemma's induction counts `⇑` second (`WFF.size`, `WFF.lead`).
+* *Against vacuity*: `Model.one` is a model for every choice of flags, so the calculus is consistent
+  (`Proof.consistent`), and `proves_iff_S4` is a concrete instance.
+* *Left*: completeness assumes B and 5 off (`ModalSys.UpArrows`), in the canonical frame only.  The flags for
+  strong axioms have no rules in V13 yet.
+
 ## 6. Order of work (§12.71 8, revised)
 
 1. **This specification**, through §1.3, §3's table, the edge kinds for T, D, 4, B, 5 (with the
@@ -1279,7 +1306,7 @@ may be of any lower layer, and only its witness at the next layer matters.  Subs
 2. **S0, the deciding prototype:** K with `◇⁰` and `⇑`.  Syntax, semantics, substitution, and
    soundness.  Stop if it is not simpler than v12m.
 3. Completeness for S0 (**done**, §5.12: worlds as stacks, not a port of the OG/OA trees), then T and
-   4, B, the strong forms, and 5.
+   4 (**done**, §5.15), the strong forms, B, and 5.
 4. `GKN` for the extended language, with translations to and from the stacked ND (D10).
 
 ---

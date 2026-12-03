@@ -55,13 +55,13 @@ abbrev boxOpt (y : VarSymb) (hy : ∃ X, Γ.wit y = some X) (φ : WFF σ (Γ.ope
 
 /-- ⭐**`◇_x φ := ◇◇⁰_{x.dia} φ`** (D2): some successor where `x`'s content is present, with `φ`
     of it.  `hy` says that `x.dia` is a witness of the layer above. -/
-abbrev diaX (x : VarSymb) (hy : ∃ X, Γ.push.wit (.step x .dia) = some X)
-    (φ : WFF σ (Γ.push.openW (.step x .dia)) d) : WFF σ Γ d :=
-  WFF.dia (WFF.optx (.step x .dia) hy φ)
+abbrev diaX (x : VarSymb) (hy : ∃ X, Γ.push.wit (.step x (.dia 1)) = some X)
+    (φ : WFF σ (Γ.push.openW (.step x (.dia 1))) d) : WFF σ Γ d :=
+  WFF.dia (WFF.optx (.step x (.dia 1)) hy φ)
 
 /-- `□_x φ := ¬◇_x¬φ`. -/
-abbrev boxX (x : VarSymb) (hy : ∃ X, Γ.push.wit (.step x .dia) = some X)
-    (φ : WFF σ (Γ.push.openW (.step x .dia)) d) : WFF σ Γ d :=
+abbrev boxX (x : VarSymb) (hy : ∃ X, Γ.push.wit (.step x (.dia 1)) = some X)
+    (φ : WFF σ (Γ.push.openW (.step x (.dia 1))) d) : WFF σ Γ d :=
   (diaX x hy φ.neg).neg
 
 end WFF

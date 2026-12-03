@@ -4,22 +4,23 @@ import QML.QML_v13_Ctx
 # QML v13 — frames, models and environments
 
 Spec §5.6, D13, D15.  Relational frames; carriers as in v12m, without shapes, `Ind` or root
-possibilities.  A model interprets the **combinators** (`Comb`, v12m's `GFunc` for K): the free
+possibilities.  A model interprets the **combinators** (`Comb`, v12m's `GFunc`): the free
 algebra over the function symbols with the modal formers `boxMap G`, `diaMap G`, `boxPair`,
-`boxUnit` and `strength`.  It gives each one an operation on the carriers (`Frame.Ops`) with its
-evaluation law, and its evaluation is injective: an object *is* its values.  Combinators evaluate
-homomorphically (`Comb.eval`).  The definition mentions no terms; that every term has a value
+`boxUnit` and `strength`; T adds `here` and `diaHere`, and 4 adds `boxDup` and `diaDup`.  It gives
+each one an operation on the carriers (`Frame.Ops`) with its evaluation law, and its evaluation is
+injective: an object *is* its values.  Combinators evaluate homomorphically (`Comb.eval`).
+The definition mentions no terms; that every term has a value
 (`Model.Full`) is a theorem, by compiling terms to combinators.
 
 **Environments** (spec P5) are untyped data: a world for every layer (`Env.world`) and, for every
 root, its object if it has one (`Env.root`).  An object (`Frame.Obj`) carries its world and type.
-Items and contents are computed step by step along `R` (`Env.get`): `u.box` is `u`'s value at the
-next layer's world, `y.dia` is `y`'s content there if that world is in its extent.  So `□` (a
+Items and contents are computed step by step along `R` (`Env.get`): `u.box d` is `u`'s value at the
+world `d` layers up, `y.dia d` is `y`'s content there if that world is in its extent.  So `□` (a
 fresh successor on the truncated path, `Env.push`) and `⇑` (nothing) need no transport between
 worlds.
 
 Typing is a theorem: in an environment that fits the context (`Env.Fits`), every typed address has
-an object of its type at its layer's world (`Env.Fits.get`, K's edges).
+an object of its type at its layer's world (`Env.Fits.get`).
 -/
 
 namespace V13
@@ -76,7 +77,7 @@ end Frame
 
 /-! ## Combinators -/
 
-/-- ⭐**The combinators** (K's fragment of v12m's `GFunc`): the maps a model must be closed under.
+/-- ⭐**The combinators** (v12m's `GFunc`): the maps a model must be closed under.
     Projections, pairing, the unit and the function symbols act at a world; the modal formers
     act on necessary and possible objects.  `□` and `◇` act on maps (there are no function
     types), so `boxMap G` and `diaMap G` are generators for every combinator `G`. -/
@@ -100,6 +101,17 @@ inductive Comb (σ : Signature) : VarType → VarType → Type where
   /-- A necessary object rides along inside a possible one. -/
   | strength (A B : VarType) :
       Comb σ (.VTypeProd (.VTypeBox A) (.VTypeDia B)) (.VTypeDia (.VTypeProd A B))
+  /-- T: a necessary object's value here. -/
+  | here (hT : ModalSys.T = true) (A : VarType) : Comb σ (.VTypeBox A) A
+  /-- T: at every successor, the content there of the possible object there. -/
+  | diaHere (hT : ModalSys.T = true) (A : VarType) :
+      Comb σ (.VTypeBox (.VTypeDia A)) (.VTypeDia A)
+  /-- 4: a necessary object, kept at every successor. -/
+  | boxDup (h4 : ModalSys.Four = true) (A : VarType) :
+      Comb σ (.VTypeBox A) (.VTypeBox (.VTypeBox A))
+  /-- 4: a possible object, kept at every successor. -/
+  | diaDup (h4 : ModalSys.Four = true) (A : VarType) :
+      Comb σ (.VTypeDia A) (.VTypeBox (.VTypeDia A))
 
 /-- ⭐**The operations a model interprets the modal generators by.** -/
 structure Frame.Ops (F : Frame.{u} σ) where
@@ -109,6 +121,10 @@ structure Frame.Ops (F : Frame.{u} σ) where
   posMap : {A B : VarType} → {w : F.W} → Comb σ A B → F.Pos A w → F.Pos B w
   posStrength : {A B : VarType} → {w : F.W} → F.Nec A w → F.Pos B w →
     F.Pos (.VTypeProd A B) w
+  necHere : ModalSys.T = true → {A : VarType} → {w : F.W} → F.Nec A w → F.Dom A w
+  posHere : ModalSys.T = true → {A : VarType} → {w : F.W} → F.Nec (.VTypeDia A) w → F.Pos A w
+  necDup : ModalSys.Four = true → {A : VarType} → {w : F.W} → F.Nec A w → F.Nec (.VTypeBox A) w
+  posDup : ModalSys.Four = true → {A : VarType} → {w : F.W} → F.Pos A w → F.Nec (.VTypeDia A) w
 
 /-- ⭐**Combinators evaluate homomorphically**, at a world. -/
 def Comb.eval (F : Frame.{u} σ) (ops : F.Ops) :
@@ -128,6 +144,10 @@ def Comb.eval (F : Frame.{u} σ) (ops : F.Ops) :
   | _, _, .diaMap g, _, x => ops.posMap g x
   | _, _, .strength A B, w, x =>
       ops.posStrength (x : F.Nec A w × F.Pos B w).1 (x : F.Nec A w × F.Pos B w).2
+  | _, _, .here hT _, _, x => ops.necHere hT x
+  | _, _, .diaHere hT _, _, x => ops.posHere hT x
+  | _, _, .boxDup h4 _, _, x => ops.necDup h4 x
+  | _, _, .diaDup h4 _, _, x => ops.posDup h4 x
 
 /-! ## Models -/
 
@@ -168,20 +188,40 @@ structure Model (σ : Signature) where
     posVal (ops.posStrength n p) v hv =
       ((necEval n v (posExt_R p ((posStrength_ext n p v).mp hv)),
         posVal p v ((posStrength_ext n p v).mp hv)) : frame.Dom A v × frame.Dom B v)
+  necHere_eval : ∀ (hT : ModalSys.T = true) {A : VarType} {w : frame.W} (n : frame.Nec A w),
+    ops.necHere hT n = necEval n w (frame.refl hT w)
+  posHere_ext : ∀ (hT : ModalSys.T = true) {A : VarType} {w : frame.W}
+    (n : frame.Nec (.VTypeDia A) w) (v : frame.W),
+    posExt (ops.posHere hT n) v ↔ ∃ hv : frame.R w v, posExt (necEval n v hv : frame.Pos A v) v
+  posHere_val : ∀ (hT : ModalSys.T = true) {A : VarType} {w : frame.W}
+    (n : frame.Nec (.VTypeDia A) w) (v : frame.W) (h : posExt (ops.posHere hT n) v)
+    (hv : frame.R w v) (h' : posExt (necEval n v hv : frame.Pos A v) v),
+    posVal (ops.posHere hT n) v h = posVal (necEval n v hv : frame.Pos A v) v h'
+  necDup_eval : ∀ (h4 : ModalSys.Four = true) {A : VarType} {w : frame.W} (n : frame.Nec A w)
+    (v : frame.W) (hv : frame.R w v) (u : frame.W) (hu : frame.R v u),
+    necEval (necEval (ops.necDup h4 n) v hv : frame.Nec A v) u hu =
+      necEval n u (frame.trans h4 hv hu)
+  posDup_ext : ∀ (h4 : ModalSys.Four = true) {A : VarType} {w : frame.W} (p : frame.Pos A w)
+    (v : frame.W) (hv : frame.R w v) (u : frame.W),
+    posExt (necEval (ops.posDup h4 p) v hv : frame.Pos A v) u ↔ frame.R v u ∧ posExt p u
+  posDup_val : ∀ (h4 : ModalSys.Four = true) {A : VarType} {w : frame.W} (p : frame.Pos A w)
+    (v : frame.W) (hv : frame.R w v) (u : frame.W)
+    (hu : posExt (necEval (ops.posDup h4 p) v hv : frame.Pos A v) u) (hu' : posExt p u),
+    posVal (necEval (ops.posDup h4 p) v hv : frame.Pos A v) u hu = posVal p u hu'
 
 namespace Model
 
 variable (M : Model.{u} σ)
 
-/-- ⭐**A step from an object** to a world `w'` (K's steps): a component, a necessary object's
+/-- ⭐**A step from an object** to a world `w'`: a component, a necessary object's
     value at `w'` (a successor), a possible object's content at `w'` (in its extent). -/
 noncomputable def stepObj (w' : M.frame.W) : M.frame.Obj → Step → Option M.frame.Obj
   | ⟨w, .VTypeProd A _, x⟩, .fst => some ⟨w, A, (x : M.frame.Dom A w × _).1⟩
   | ⟨w, .VTypeProd _ B, x⟩, .snd => some ⟨w, B, (x : _ × M.frame.Dom B w).2⟩
-  | ⟨w, .VTypeBox A, n⟩, .box => by
+  | ⟨w, .VTypeBox A, n⟩, .box _ => by
       classical
       exact if h : M.frame.R w w' then some ⟨w', A, M.necEval n w' h⟩ else none
-  | ⟨_, .VTypeDia A, p⟩, .dia => by
+  | ⟨_, .VTypeDia A, p⟩, .dia _ => by
       classical
       exact if h : M.posExt p w' then some ⟨w', A, M.posVal p w' h⟩ else none
   | _, _ => none
@@ -196,18 +236,18 @@ theorem stepObj_snd {w w' : M.frame.W} {A B : VarType} (a : M.frame.Dom A w)
     M.stepObj w' ⟨w, .VTypeProd A B, ((a, b) : M.frame.Dom A w × M.frame.Dom B w)⟩ .snd =
       some ⟨w, B, b⟩ := rfl
 
-theorem stepObj_box {w w' : M.frame.W} {A : VarType} (n : M.frame.Nec A w)
+theorem stepObj_box {d : ℕ} {w w' : M.frame.W} {A : VarType} (n : M.frame.Nec A w)
     (h : M.frame.R w w') :
-    M.stepObj w' ⟨w, .VTypeBox A, n⟩ .box = some ⟨w', A, M.necEval n w' h⟩ := by
+    M.stepObj w' ⟨w, .VTypeBox A, n⟩ (.box d) = some ⟨w', A, M.necEval n w' h⟩ := by
   simp [stepObj, h]
 
-theorem stepObj_dia_pos {w w' : M.frame.W} {A : VarType} (p : M.frame.Pos A w)
+theorem stepObj_dia_pos {d : ℕ} {w w' : M.frame.W} {A : VarType} (p : M.frame.Pos A w)
     (h : M.posExt p w') :
-    M.stepObj w' ⟨w, .VTypeDia A, p⟩ .dia = some ⟨w', A, M.posVal p w' h⟩ := by
+    M.stepObj w' ⟨w, .VTypeDia A, p⟩ (.dia d) = some ⟨w', A, M.posVal p w' h⟩ := by
   simp [stepObj, h]
 
-theorem stepObj_dia_neg {w w' : M.frame.W} {A : VarType} (p : M.frame.Pos A w)
-    (h : ¬ M.posExt p w') : M.stepObj w' ⟨w, .VTypeDia A, p⟩ .dia = none := by
+theorem stepObj_dia_neg {d : ℕ} {w w' : M.frame.W} {A : VarType} (p : M.frame.Pos A w)
+    (h : ¬ M.posExt p w') : M.stepObj w' ⟨w, .VTypeDia A, p⟩ (.dia d) = none := by
   simp [stepObj, h]
 
 end Model
@@ -228,13 +268,13 @@ variable {M : Model.{u} σ} (η : Env M)
     layer. -/
 noncomputable def get : VarSymb → Option M.frame.Obj
   | .root r => η.root r
-  | .step u s => (get u).bind fun o => M.stepObj (η.world (VarSymb.step u s).layer.toNat) o s
+  | .step u s => (get u).bind fun o => M.stepObj (η.world (VarSymb.step u s).layer) o s
 
 theorem get_root (r : Root) : η.get (.root r) = η.root r := rfl
 
 theorem get_step (u : VarSymb) (s : Step) :
     η.get (.step u s) =
-      (η.get u).bind fun o => M.stepObj (η.world (VarSymb.step u s).layer.toNat) o s := rfl
+      (η.get u).bind fun o => M.stepObj (η.world (VarSymb.step u s).layer) o s := rfl
 
 /-- ⭐**`□`'s environment**: the path truncated at `f`, extended by `v`; the roots above `f` gone. -/
 def push (f : ℕ) (v : M.frame.W) : Env M where
@@ -261,35 +301,35 @@ end Env
 
 /-! ## Typing -/
 
-/-- Steps keep addresses at nonnegative layers. -/
-theorem toNat_step_proj {u : VarSymb} {s : Step} (hs : s.levels = 0) :
-    (VarSymb.step u s).layer.toNat = u.layer.toNat := by
-  rw [VarSymb.layer_step, hs, add_zero]
-
-theorem toNat_step_up {u : VarSymb} {s : Step} (hs : s.levels = 1) (h0 : 0 ≤ u.layer) :
-    (VarSymb.step u s).layer.toNat = u.layer.toNat + 1 := by
-  rw [VarSymb.layer_step, hs]
-  omega
+/-- ⭐**The path follows every arrow**: a layer's world is related to the world `d` layers up. -/
+theorem Env.Fits.rel_arr {M : Model.{u} σ} {η : Env M} {L : Stack} (h : η.Fits L) {i d : ℕ}
+    (hd : ModalSys.arr d = true) (hi : i + d < L.length) :
+    M.frame.R (η.world i) (η.world (i + d)) := by
+  rcases ModalSys.arr_iff.mp hd with rfl | ⟨hT, rfl⟩ | ⟨h4, h2⟩
+  · exact h.rel i hi
+  · exact M.frame.refl hT _
+  · obtain ⟨k, rfl⟩ : ∃ k, d = k + 1 := ⟨d - 1, by omega⟩
+    clear h2 hd
+    induction k with
+    | zero => exact h.rel i hi
+    | succ k ih => exact M.frame.trans h4 (ih (by omega)) (h.rel (i + (k + 1)) hi)
 
 /-- ⭐**Well-typed addresses have objects of their type** at their layer's world, and witnesses
-    have a content of their type or none (K's edges). -/
-theorem Env.Fits.get [ModalSys.KEdges] {M : Model.{u} σ} {η : Env M} {L : Stack} (h : η.Fits L) :
+    have a content of their type or none. -/
+theorem Env.Fits.get {M : Model.{u} σ} {η : Env M} {L : Stack} (h : η.Fits L) :
     ∀ v : VarSymb,
-      (∀ T, L.ref v = some T → ∃ x : M.frame.Dom T (η.world v.layer.toNat),
+      (∀ T, L.ref v = some T → ∃ x : M.frame.Dom T (η.world v.layer),
         η.get v = some ⟨_, T, x⟩) ∧
       (∀ X, L.wit v = some X → η.get v = none ∨
-        ∃ x : M.frame.Dom X (η.world v.layer.toNat), η.get v = some ⟨_, X, x⟩)
+        ∃ x : M.frame.Dom X (η.world v.layer), η.get v = some ⟨_, X, x⟩)
   | .root r => by
-      have hl : (VarSymb.root r).layer.toNat = r.layer := by simp [VarSymb.layer]
       refine ⟨fun T hT => ?_, fun X hX => ?_⟩
-      · rw [hl]
-        rcases Stack.ref_root hT with hd | ⟨hw, ho⟩
+      · rcases Stack.ref_root hT with hd | ⟨hw, ho⟩
         · exact h.decl r T hd
         · obtain ⟨o, ho'⟩ := Option.isSome_iff_exists.mp (h.opened (.root r) ho)
           obtain ⟨x, rfl⟩ := h.wroot r T hw o ho'
           exact ⟨x, ho'⟩
-      · rw [hl]
-        cases ho : η.root r with
+      · cases ho : η.root r with
         | none => exact Or.inl ho
         | some o =>
             obtain ⟨x, rfl⟩ := h.wroot r X hX o ho
@@ -298,44 +338,30 @@ theorem Env.Fits.get [ModalSys.KEdges] {M : Model.{u} σ} {η : Env M} {L : Stac
       obtain ⟨ihr, -⟩ := Env.Fits.get h u
       refine ⟨fun T hT => ?_, fun X hX => ?_⟩
       · obtain ⟨U, hU, hs, hl, ho⟩ := Stack.ref_step_iff.mp hT
-        have h0 := (Stack.layerAt_isSome (Stack.ref_layerAt hU)).1
         have hl' := Stack.layerAt_isSome hl
         obtain ⟨x, hx⟩ := ihr U hU
         rw [Env.get_step, hx, Option.bind_some]
-        rcases VarType.step_kEdges hs with rfl | rfl | rfl | rfl
-        · cases U <;> simp only [VarType.step, reduceCtorEq] at hs
-          cases hs
-          rw [toNat_step_proj rfl]
-          exact ⟨x.1, rfl⟩
-        · cases U <;> simp only [VarType.step, reduceCtorEq] at hs
-          cases hs
-          rw [toNat_step_proj rfl]
-          exact ⟨x.2, rfl⟩
-        · cases U <;> simp only [VarType.step, reduceCtorEq] at hs
-          cases hs
-          rw [toNat_step_up rfl h0]
-          have hR := h.rel u.layer.toNat (by simp only [Step.levels] at hl'; omega)
-          exact ⟨_, M.stepObj_box x hR⟩
-        · cases U <;> simp only [VarType.step, reduceCtorEq] at hs
-          cases hs
-          have hsome := h.opened (.step u .dia) (ho _ rfl rfl)
+        rcases VarType.step_cases hs with ⟨rfl, _, rfl⟩ | ⟨rfl, _, rfl⟩ | ⟨d, rfl, hd, rfl⟩ |
+          ⟨d, rfl, hd, rfl⟩
+        · exact ⟨x.1, rfl⟩
+        · exact ⟨x.2, rfl⟩
+        · exact ⟨_, M.stepObj_box x (h.rel_arr hd hl')⟩
+        · have hsome := h.opened (.step u (.dia d)) (ho _ rfl rfl)
           rw [Env.get_step, hx, Option.bind_some] at hsome
-          rw [toNat_step_up rfl h0] at hsome ⊢
-          by_cases he : M.posExt x (η.world (u.layer.toNat + 1))
+          by_cases he : M.posExt x (η.world (VarSymb.step u (.dia d)).layer)
           · exact ⟨_, M.stepObj_dia_pos x he⟩
           · rw [M.stepObj_dia_neg x he] at hsome
             cases hsome
       · obtain ⟨hc, hl, A, hA, hs⟩ := Stack.wit_step_iff.mp hX
-        have h0 := (Stack.layerAt_isSome (Stack.ref_layerAt hA)).1
         obtain ⟨x, hx⟩ := ihr _ hA
         rw [Env.get_step, hx, Option.bind_some]
-        rcases VarType.step_kEdges hs with rfl | rfl | rfl | rfl
-        · cases hc
-        · cases hc
-        · cases hc
-        · cases hs
-          rw [toNat_step_up rfl h0]
-          by_cases he : M.posExt x (η.world (u.layer.toNat + 1))
+        rcases VarType.step_cases hs with ⟨rfl, _, hU⟩ | ⟨rfl, _, hU⟩ | ⟨d, rfl, hd, hU⟩ |
+          ⟨d, rfl, hd, hU⟩
+        · cases hU
+        · cases hU
+        · cases hU
+        · cases hU
+          by_cases he : M.posExt x (η.world (VarSymb.step u (.dia d)).layer)
           · exact Or.inr ⟨_, M.stepObj_dia_pos x he⟩
           · exact Or.inl (M.stepObj_dia_neg x he)
 

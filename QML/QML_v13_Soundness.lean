@@ -3,10 +3,10 @@ import QML.QML_v13_Proof
 import QML.QML_v13_Full
 
 /-!
-# QML v13 — soundness of the stacked natural deduction (S0)
+# QML v13 — soundness of the stacked natural deduction
 
 ⭐`Proof.sound`: in a structure where every term has a value (`Model.Full`), every environment
-that fits the judgment's stack and satisfies its hypotheses satisfies its conclusion (K's edges).
+that fits the judgment's stack and satisfies its hypotheses satisfies its conclusion.
 Every model is such a structure (`Model.full`), so ⭐`Proof.sound_model` needs no assumption.
 The hypotheses' contexts lie within the stack (`HypsIn`), which every rule keeps, since stacks
 only grow from a conclusion
@@ -15,10 +15,13 @@ to its premises.
 The modal cases rest on agreement (`QML_v13_SatAgree`):
 * `□`-introduction: the pushed environment keeps every hypothesis, since they lie at or below
   the top;
-* `□`-elimination: the open layer's world is a successor, and `□`'s environment at it reads as
-  the environment itself (`Env.Agree.push_self`);
+* `□`-elimination: there is an arrow to the open layer's world, and `□`'s environment at it reads as
+  the environment itself, along the rule's layer map (`Env.Agree.push_drop`, `sat_move`);
 * the eigenvariable rules: a fresh root is read by no hypothesis;
 * D: seriality gives a successor of the top world.
+
+`Model.one` is a model for every choice of axioms, so the calculus is consistent
+(`Proof.consistent`).
 -/
 
 namespace V13
@@ -71,14 +74,14 @@ theorem Ctx.nextName_fresh_bind (Γ : Ctx) (T : VarType) (U : VarType) :
   exact Γ.nextName_fresh
 
 /-- A fresh root's environment keeps every hypothesis within the stack. -/
-theorem hyps_set_fresh [ModalSys.KEdges] {H : List (Hyp σ)} {Γ : Ctx} (hin : HypsIn H Γ.layers)
+theorem hyps_set_fresh {H : List (Hyp σ)} {Γ : Ctx} (hin : HypsIn H Γ.layers)
     {η : Env M}
     (hH : ∀ h ∈ H, sat η h.2) (o : M.frame.Obj) :
     ∀ h ∈ H, sat (η.set ⟨Γ.focus, .free Γ.nextName⟩ o) h.2 := fun h hm =>
   (sat_agree h.2 (Env.Agree.set_fresh o (Ctx.nextName_fresh_le (hin h hm)))).mp (hH h hm)
 
-/-- ⭐**Soundness** (S0: K's edges, with `◇⁰` and `⇑`). -/
-theorem Proof.sound [ModalSys.KEdges] (hM : M.Full) {Γ : Ctx} {H : List (Hyp σ)}
+/-- ⭐**Soundness** (K, D, T and 4, with `◇⁰` and `⇑`). -/
+theorem Proof.sound (hM : M.Full) {Γ : Ctx} {H : List (Hyp σ)}
     {φ : WFF σ Γ 0} (p : Proof σ Γ H φ) :
     ∀ η : Env M, η.Fits Γ.layers → HypsIn H Γ.layers → (∀ h ∈ H, sat η h.2) → sat η φ := by
   induction p with
@@ -188,11 +191,10 @@ theorem Proof.sound [ModalSys.KEdges] (hM : M.Full) {Γ : Ctx} {H : List (Hyp σ
       refine (sat_agree h.2 (Env.Agree.of_below hf (fun i hi => ?_) fun r hr => ?_)).mp (hH h hm)
       · simp only [Env.push, if_pos hi]
       · simp only [Env.push, if_pos hr]
-  | @box_elim Γ H h φ _ ih =>
+  | @box_elim Γ H d hd h hs φ _ ih =>
       intro η hη hin hH
-      rw [sat_mono]
-      have hR := hη.rel Γ.focus h
-      exact (sat_agree φ (Env.Agree.push_self Γ η)).mp (ih η hη hin hH _ hR)
+      rw [sat_move]
+      exact (sat_agree φ (Env.Agree.push_drop Γ η d)).mp (ih η hη hin hH _ (hη.rel_arr hd h))
   | up_intro hh _ ih => intro η hη hin hH; exact ih η hη hin hH
   | up_elim hh _ ih => intro η hη hin hH; exact ih η hη hin hH
   | @optx_intro Γ H y hy ho φ _ ih =>
@@ -237,10 +239,89 @@ theorem Proof.sound [ModalSys.KEdges] (hM : M.Full) {Γ : Ctx} {H : List (Hyp σ
       exact (sat_agree χ (agree (Stack.Le.refl _))).mpr h2
 
 /-- ⭐**Soundness for models**: every model satisfies, in every fitting environment satisfying
-    the hypotheses, what the stacked ND proves (K's edges). -/
-theorem Proof.sound_model [ModalSys.KEdges] (M : Model.{u} σ) {Γ : Ctx} {H : List (Hyp σ)}
+    the hypotheses, what the stacked ND proves. -/
+theorem Proof.sound_model (M : Model.{u} σ) {Γ : Ctx} {H : List (Hyp σ)}
     {φ : WFF σ Γ 0} (p : Proof σ Γ H φ) :
     ∀ η : Env M, η.Fits Γ.layers → HypsIn H Γ.layers → (∀ h ∈ H, sat η h.2) → sat η φ :=
   p.sound M.full
+
+/-! ## Consistency -/
+
+/-- One reflexive world with one object of each type: a frame for every choice of axioms. -/
+def Frame.one (σ : Signature) : Frame.{0} σ where
+  W := PUnit
+  R _ _ := True
+  D _ := PUnit
+  Nec _ _ := PUnit
+  Pos _ _ := PUnit
+  funcInterp _ _ _ := PUnit.unit
+  serial _ w := ⟨w, trivial⟩
+  refl _ _ := trivial
+  trans _ := fun _ _ => trivial
+  symm _ := fun _ => trivial
+  eucl _ := fun _ _ => trivial
+
+/-- Its one object of each type. -/
+def Frame.one.pt {σ : Signature} : (A : VarType) → (w : (Frame.one σ).W) → (Frame.one σ).Dom A w
+  | .Var, _ => PUnit.unit
+  | .VTypeOne, _ => PUnit.unit
+  | .VTypeProd A B, w => (Frame.one.pt A w, Frame.one.pt B w)
+  | .VTypeBox _, _ => PUnit.unit
+  | .VTypeDia _, _ => PUnit.unit
+
+theorem Frame.one.eq {σ : Signature} : ∀ {A : VarType} {w : (Frame.one σ).W}
+    (x y : (Frame.one σ).Dom A w), x = y
+  | .Var, _, _, _ => rfl
+  | .VTypeOne, _, _, _ => rfl
+  | .VTypeProd _ _, _, x, y =>
+      Prod.ext (Frame.one.eq x.1 y.1) (Frame.one.eq x.2 y.2)
+  | .VTypeBox _, _, _, _ => rfl
+  | .VTypeDia _, _, _, _ => rfl
+
+/-- ⭐**A model for every choice of axioms.** -/
+def Model.one (σ : Signature) : Model.{0} σ where
+  frame := Frame.one σ
+  relInterp _ _ _ := True
+  necEval _ v _ := Frame.one.pt _ v
+  posExt _ _ := True
+  posExt_R _ _ _ := trivial
+  posVal _ v _ := Frame.one.pt _ v
+  nec_inj _ := rfl
+  pos_inj _ _ := rfl
+  ops :=
+    { necMap := fun _ _ => PUnit.unit
+      necPair := fun _ _ => PUnit.unit
+      necUnit := PUnit.unit
+      posMap := fun _ _ => PUnit.unit
+      posStrength := fun _ _ => PUnit.unit
+      necHere := fun _ _ w _ => Frame.one.pt _ w
+      posHere := fun _ _ _ _ => PUnit.unit
+      necDup := fun _ _ _ _ => PUnit.unit
+      posDup := fun _ _ _ _ => PUnit.unit }
+  necMap_eval _ _ _ _ := Frame.one.eq _ _
+  necPair_eval _ _ _ _ := Frame.one.eq _ _
+  posMap_ext _ _ _ := Iff.rfl
+  posMap_val _ _ _ _ := Frame.one.eq _ _
+  posStrength_ext _ _ _ := Iff.rfl
+  posStrength_val _ _ _ _ := Frame.one.eq _ _
+  necHere_eval _ _ _ _ := Frame.one.eq _ _
+  posHere_ext _ _ _ _ _ := ⟨fun _ => ⟨trivial, trivial⟩, fun _ => trivial⟩
+  posHere_val _ _ _ _ _ _ _ _ := Frame.one.eq _ _
+  necDup_eval _ _ _ _ _ _ _ _ := Frame.one.eq _ _
+  posDup_ext _ _ _ _ _ _ _ := ⟨fun _ => ⟨trivial, trivial⟩, fun _ => trivial⟩
+  posDup_val _ _ _ _ _ _ _ _ _ := Frame.one.eq _ _
+
+/-- ⭐**The calculus is consistent**, for every choice of axioms. -/
+theorem Proof.consistent : ¬ Nonempty (Proof σ (Ctx.root Layer.empty) [] .bot) := fun ⟨p⟩ => by
+  have hL : ∀ j : ℕ, [Layer.empty][j]? = some Layer.empty ∨ [Layer.empty][j]? = none
+    | 0 => Or.inl rfl
+    | _ + 1 => Or.inr rfl
+  refine p.sound_model (Model.one σ) ⟨fun _ => PUnit.unit, fun _ => none⟩
+    ⟨fun _ _ => trivial, fun r T h => ?_, fun r X h o ho => (by cases ho), fun y h => ?_⟩
+    (fun _ h => by cases h) fun _ h => by cases h
+  · obtain ⟨j, n | d⟩ := r <;> simp only [Ctx.root, Stack.decl] at h <;>
+      rcases hL j with e | e <;> rw [e] at h <;> simp [Layer.empty] at h
+  · simp only [Ctx.root, Stack.isOpened, Stack.layerAt_eq] at h
+    rcases hL y.layer with e | e <;> rw [e] at h <;> simp [Layer.empty] at h
 
 end V13

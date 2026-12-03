@@ -40,15 +40,30 @@ theorem box_eta (t : Term σ Γ (.VTypeBox A)) : t = .boxtm t.boxBody := by
   rfl
 
 def diaIdx : Term σ Γ (.VTypeDia A) → VarSymb
-  | .diatm x _ _ => x
+  | .diatm y _ _ => y
 
-theorem diaIdx_ty : (t : Term σ Γ (.VTypeDia A)) → ∃ X, Γ.ty t.diaIdx = some (.VTypeDia X)
-  | .diatm _ hx _ => hx
+theorem diaIdx_wit : (t : Term σ Γ (.VTypeDia A)) → ∃ X, Γ.push.wit t.diaIdx = some X
+  | .diatm _ hy _ => hy
 
-def diaBody : (t : Term σ Γ (.VTypeDia A)) → Term σ (Γ.push.openW (.step t.diaIdx .dia)) A
+def diaBody : (t : Term σ Γ (.VTypeDia A)) → Term σ (Γ.push.openW t.diaIdx) A
   | .diatm _ _ t => t
 
-theorem dia_eta (t : Term σ Γ (.VTypeDia A)) : t = .diatm t.diaIdx t.diaIdx_ty t.diaBody := by
+theorem dia_eta (t : Term σ Γ (.VTypeDia A)) : t = .diatm t.diaIdx t.diaIdx_wit t.diaBody := by
+  cases t
+  rfl
+
+theorem fstT_move {Γ' : Ctx} {ρ : ℕ → ℕ} (h : Γ.Moves ρ Γ') (t : Term σ Γ (.VTypeProd A B)) :
+    (Term.move h t).fstT = Term.move h t.fstT := by
+  cases t
+  rfl
+
+theorem sndT_move {Γ' : Ctx} {ρ : ℕ → ℕ} (h : Γ.Moves ρ Γ') (t : Term σ Γ (.VTypeProd A B)) :
+    (Term.move h t).sndT = Term.move h t.sndT := by
+  cases t
+  rfl
+
+theorem boxBody_move {Γ' : Ctx} {ρ : ℕ → ℕ} (h : Γ.Moves ρ Γ') (t : Term σ Γ (.VTypeBox A)) :
+    (Term.move h t).boxBody = Term.move h.push t.boxBody := by
   cases t
   rfl
 
@@ -76,6 +91,13 @@ theorem Spine.ofFn_mono {Δ Δ' : Ctx} (h : Δ.Le Δ') : ∀ {n : ℕ} (ts : Fin
   | 0, _ => rfl
   | _ + 1, ts => congrArg (Spine.cons _) (Spine.ofFn_mono h fun i => ts i.succ)
 
+theorem Spine.ofFn_move {Δ Δ' : Ctx} {ρ : ℕ → ℕ} (h : Δ.Moves ρ Δ') :
+    ∀ {n : ℕ} (ts : Fin n → Term σ Δ .Var) (g : Func σ Δ n),
+      Func.move h ((Spine.ofFn ts).fill g) =
+        (Spine.ofFn fun i => Term.move h (ts i)).fill (Func.move h g)
+  | 0, _, _ => rfl
+  | _ + 1, ts, g => Spine.ofFn_move h (fun i => ts i.succ) (.eval g (ts 0))
+
 theorem Spine.fill_mono {Δ Δ' : Ctx} (h : Δ.Le Δ') : ∀ {n : ℕ} (S : Spine σ Δ n) (g : Func σ Δ n),
     Func.mono h (S.fill g) = (S.mono h).fill (Func.mono h g)
   | _, .nil, _ => rfl
@@ -91,6 +113,11 @@ def Term.app {Γ : Ctx} (f : σ.FuncSyms) (ts : Fin (σ.funcArity f) → Term σ
     Term σ Γ .Var :=
   .func ((Spine.ofFn ts).fill (.F ⟨f, rfl⟩))
 
+theorem Term.app_move {Γ Γ' : Ctx} {ρ : ℕ → ℕ} (h : Γ.Moves ρ Γ') (f : σ.FuncSyms)
+    (ts : Fin (σ.funcArity f) → Term σ Γ .Var) :
+    Term.move h (Term.app f ts) = Term.app f fun i => Term.move h (ts i) :=
+  congrArg _ (Spine.ofFn_move h ts _)
+
 theorem Term.app_mono {Γ Γ' : Ctx} (h : Γ.Le Γ') (f : σ.FuncSyms)
     (ts : Fin (σ.funcArity f) → Term σ Γ .Var) :
     Term.mono h (Term.app f ts) = Term.app f fun i => Term.mono h (ts i) := by
@@ -98,7 +125,6 @@ theorem Term.app_mono {Γ Γ' : Ctx} (h : Γ.Le Γ') (f : σ.FuncSyms)
   rw [Term.mono, Spine.fill_mono, Spine.ofFn_mono]
   rfl
 
-variable [ModalSys.KEdges]
 
 /-- Provably equal arguments give provably equal applications. -/
 theorem Holds.func_cong {c : Chain} {S : Set (Hyp σ)} {Γ : Ctx} (hw : Γ.Wf) (hΓ : Γ.layers.In c) :
@@ -231,24 +257,31 @@ theorem funcObj_ob (f : σ.FuncSyms) {n : ℕ} (ts : Fin (σ.funcArity f) → Te
 
 end World
 
-/-- ⭐**The canonical frame.** -/
-noncomputable def cframe (σ : Signature) [Countable σ.FuncSyms] [Countable σ.RelSyms] :
+/-- ⭐**Accessibility**: a descendant with an arrow of that length (a child; with T the world itself;
+    with 4 every descendant). -/
+def World.Acc (w v : World σ) : Prop := ∃ d, ModalSys.arr d = true ∧ World.Desc d w v
+
+theorem World.Child.acc {w v : World σ} (h : w.Child v) : w.Acc v := ⟨1, ModalSys.arr_one, h.desc⟩
+
+/-- ⭐**The canonical frame** (B and 5 off). -/
+noncomputable def cframe (σ : Signature) [ModalSys.UpArrows] [Countable σ.FuncSyms]
+    [Countable σ.RelSyms] :
     Frame.{0} σ where
   W := World σ
-  R := World.Child
+  R := World.Acc
   D w := w.Obj .Var
   Nec A w := w.Obj (.VTypeBox A)
   Pos A w := w.Obj (.VTypeDia A)
   funcInterp f w d := w.funcObj f d
-  serial hD w := w.exists_child hD
-  refl h := absurd h (by rw [ModalSys.KEdges.t_off]; decide)
-  trans h := absurd h (by rw [ModalSys.KEdges.four_off]; decide)
-  symm h := absurd h (by rw [ModalSys.KEdges.b_off]; decide)
-  eucl h := absurd h (by rw [ModalSys.KEdges.five_off]; decide)
+  serial hD w := (w.exists_child hD).imp fun _ h => h.acc
+  refl hT w := ⟨0, ModalSys.arr_zero hT, .refl w⟩
+  trans h4 := fun ⟨_, hd, h⟩ ⟨_, he, h'⟩ => ⟨_, ModalSys.arr_add h4 hd he, h.trans h'⟩
+  symm h := absurd h (by rw [ModalSys.UpArrows.b_off]; decide)
+  eucl h := absurd h (by rw [ModalSys.UpArrows.five_off]; decide)
 
 namespace World
 
-variable [Countable σ.FuncSyms] [Countable σ.RelSyms] {w : World σ}
+variable [ModalSys.UpArrows] [Countable σ.FuncSyms] [Countable σ.RelSyms] {w : World σ}
 
 /-- ⭐**The object of a term** of any type. -/
 noncomputable def val (w : World σ) : (T : VarType) → {n : ℕ} → Term σ (w.ctx n) T →
@@ -285,6 +318,14 @@ theorem val_mono' (T : VarType) {n m : ℕ} {Γ : Ctx} (h : Γ.Le (w.ctx n)) (h'
     (t : Term σ Γ T) : w.val T (Term.mono h t) = w.val T (Term.mono h' t) := by
   rw [← val_mono T (Nat.le_max_left n m), ← val_mono T (Nat.le_max_right n m), Term.mono_mono,
     Term.mono_mono]
+
+/-- The same object, moved to two stages by maps that agree. -/
+theorem val_move' (T : VarType) {ρ ρ' : ℕ → ℕ} {n m : ℕ} {Γ : Ctx} (h : Γ.Moves ρ (w.ctx n))
+    (h' : Γ.Moves ρ' (w.ctx m)) (e : ∀ l, l ≤ Γ.focus → ρ l = ρ' l) (t : Term σ Γ T) :
+    w.val T (Term.move h t) = w.val T (Term.move h' t) := by
+  rw [← val_mono T (Nat.le_max_left n m), ← val_mono T (Nat.le_max_right n m), Term.mono_move,
+    Term.mono_move]
+  exact congrArg _ (Term.move_congr _ _ e t)
 
 /-- ⭐**Every object is a term's.** -/
 theorem exists_val : ∀ (T : VarType) (x : (cframe σ).Dom T w), ∃ (n : ℕ) (t : Term σ (w.ctx n) T),

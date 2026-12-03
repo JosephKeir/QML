@@ -8,6 +8,7 @@ import QML.QML_v13_SubstComp
 * `Proof.box_elim_top`: `□`-elimination into `□`'s own body, at a context whose focus is its top;
 * ⭐`Proof.localise`: facts at any layers up to the focus, used on a smaller stack.  Each is carried
   to the focus there as `⇑ⁿφ` (`WFF.raise`), discharged as an implication, weakened and applied;
+* the axioms T and 4 as rules at one focus (`Proof.box_here`, `Proof.box_dup`);
 * instantiation of the newest slot at simple formulas (`Term.subst_inst_mono`,
   `Term.subst_inst_slot`), and with them `Proof.eq_symm` and `Proof.eq_trans` at base type.
 -/
@@ -21,7 +22,7 @@ variable [ModalSys] {σ : Signature}
 /-! ## More hypotheses -/
 
 /-- ⭐**More hypotheses**: a proof uses its hypotheses only through membership. -/
-def Proof.addHyps [ModalSys.KEdges] : {Γ : Ctx} → {H H' : List (Hyp σ)} → {φ : WFF σ Γ 0} →
+def Proof.addHyps : {Γ : Ctx} → {H H' : List (Hyp σ)} → {φ : WFF σ Γ 0} →
     Proof σ Γ H φ → (∀ x ∈ H, x ∈ H') → Proof σ Γ H' φ
   | _, _, _, _, .ax hm h, hs => .ax (hs _ hm) h
   | _, _, _, _, .top_intro, _ => .top_intro
@@ -46,7 +47,7 @@ def Proof.addHyps [ModalSys.KEdges] : {Γ : Ctx} → {H H' : List (Hyp σ)} → 
   | _, _, _, _, .eq_elim hw s t p q, hs =>
       .eq_elim hw s t (Proof.addHyps p hs) (Proof.addHyps q hs)
   | _, _, _, _, .box_intro htop p, hs => .box_intro htop (Proof.addHyps p hs)
-  | _, _, _, _, .box_elim h p, hs => .box_elim h (Proof.addHyps p hs)
+  | _, _, _, _, .box_elim hd h hb p, hs => .box_elim hd h hb (Proof.addHyps p hs)
   | _, _, _, _, .up_intro hh p, hs => .up_intro hh (Proof.addHyps p hs)
   | _, _, _, _, .up_elim hh p, hs => .up_elim hh (Proof.addHyps p hs)
   | _, _, _, _, .optx_intro hy ho p, hs => .optx_intro hy ho (Proof.addHyps p hs)
@@ -58,20 +59,26 @@ def Proof.addHyps [ModalSys.KEdges] : {Γ : Ctx} → {H H' : List (Hyp σ)} → 
 namespace Proof
 
 /-- Weakening by a larger context, keeping the hypotheses. -/
-def weakTo [ModalSys.KEdges] {Γ Γ' : Ctx} {H : List (Hyp σ)} (h : Γ.Le Γ')
+def weakTo {Γ Γ' : Ctx} {H : List (Hyp σ)} (h : Γ.Le Γ')
     (hin : HypsIn H Γ.layers) {φ : WFF σ Γ 0} (p : Proof σ Γ H φ) : Proof σ Γ' H (φ.mono h) :=
   .weak h (fun _ hx => hx) hin p
 
 /-- A hypothesis at the current context. -/
-def hyp [ModalSys.KEdges] {Γ : Ctx} {H : List (Hyp σ)} {φ : WFF σ Γ 0} (hm : ⟨Γ, φ⟩ ∈ H) :
+def hyp {Γ : Ctx} {H : List (Hyp σ)} {φ : WFF σ Γ 0} (hm : ⟨Γ, φ⟩ ∈ H) :
     Proof σ Γ H φ :=
   cast (WFF.mono_self _ _) (.ax hm (Ctx.Le.refl Γ))
 
+/-- ⭐**`□`-elimination into the open layer above** (the arrow that is always there): no move. -/
+def box_elim_one {Γ : Ctx} {H : List (Hyp σ)} (h : Γ.focus + 1 < Γ.layers.length)
+    (hs : Γ.layers.BndBelow 0) {φ : WFF σ Γ.push 0} (p : Proof σ Γ H (.box φ)) :
+    Proof σ (Γ.raise 1 h) H (φ.mono (Γ.push_le_raise h)) :=
+  cast (WFF.move_id φ _ _ _ fun l _ => dropMap_one _ l) (.box_elim ModalSys.arr_one h hs p)
+
 /-- ⭐**`□`-elimination into `□`'s body**, at a context whose focus is its top: the context grown
     by `□`'s fresh layer, then the rule. -/
-def box_elim_top [ModalSys.KEdges] {Γ : Ctx} {H : List (Hyp σ)}
-    (htop : Γ.focus + 1 = Γ.layers.length) (hin : HypsIn H Γ.layers) {φ : WFF σ Γ.push 0}
-    (p : Proof σ Γ H (.box φ)) : Proof σ Γ.push H φ :=
+def box_elim_top {Γ : Ctx} {H : List (Hyp σ)}
+    (htop : Γ.focus + 1 = Γ.layers.length) (hs : Γ.layers.BndBelow 0) (hin : HypsIn H Γ.layers)
+    {φ : WFF σ Γ.push 0} (p : Proof σ Γ H (.box φ)) : Proof σ Γ.push H φ :=
   have hl : Γ.layers = Γ.layers.take (Γ.focus + 1) := by rw [htop, List.take_length]
   let Γ' : Ctx := ⟨Γ.push.layers, Γ.focus, by
     rw [Ctx.push_layers, Ctx.length_push_aux]; omega⟩
@@ -82,18 +89,15 @@ def box_elim_top [ModalSys.KEdges] {Γ : Ctx} {H : List (Hyp σ)}
   have h' : Γ'.focus + 1 < Γ'.layers.length := by
     change Γ.focus + 1 < (Γ.layers.take (Γ.focus + 1) ++ [Layer.empty]).length
     rw [Ctx.length_push_aux]; omega
-  have q := Proof.box_elim h' (weakTo hle hin p)
+  have q := box_elim_one h' (hs.push _) (weakTo hle hin p)
   cast (by simp only [WFF.mono_mono, WFF.mono_self]) q
 
 end Proof
 
-theorem Ctx.leAt {L L' : Stack} {j k : ℕ} (hj : j < L.length) (hk : k < L'.length) (e : j = k)
-    (hL : L.Le L') : Ctx.Le ⟨L, j, hj⟩ ⟨L', k, hk⟩ := ⟨e, hL⟩
-
 namespace Proof
 
 /-- A context's focus, rewritten by an equation. -/
-def refocus [ModalSys.KEdges] {L : Stack} {j k : ℕ} {hj : j < L.length} {hk : k < L.length}
+def refocus {L : Stack} {j k : ℕ} {hj : j < L.length} {hk : k < L.length}
     (e : j = k) {H : List (Hyp σ)} {φ : WFF σ ⟨L, j, hj⟩ 0} (p : Proof σ ⟨L, j, hj⟩ H φ) :
     Proof σ ⟨L, k, hk⟩ H (φ.mono (Ctx.leAt hj hk e (Stack.Le.refl _))) := by
   subst e
@@ -103,36 +107,45 @@ end Proof
 
 /-! ## A formula of a lower layer, at the focus -/
 
-/-- ⭐**`⇑ⁿφ`**: a formula of layer `j`, as one of layer `k = j + n`. -/
-def WFF.raise : (n : ℕ) → {L : Stack} → {j k : ℕ} → (hj : j < L.length) → (hk : k < L.length) →
-    j + n = k → WFF σ ⟨L, j, hj⟩ 0 → WFF σ ⟨L, k, hk⟩ 0
-  | 0, _, _, _, hj, hk, e, φ => φ.mono (Ctx.leAt hj hk e (Stack.Le.refl _))
-  | n + 1, _, _, k, hj, hk, e, φ =>
-      .up (by change 0 < k; omega) (WFF.raise n hj (Nat.lt_of_le_of_lt (Nat.sub_le _ 1) hk)
-        (by omega) φ)
-
-theorem WFF.raise_mono : ∀ (n : ℕ) {L L' : Stack} {j k : ℕ} (hj : j < L.length)
-    (hk : k < L.length) (hj' : j < L'.length) (hk' : k < L'.length) (e : j + n = k)
-    (hle : L.Le L') (φ : WFF σ ⟨L, j, hj⟩ 0),
-    WFF.mono (Ctx.leAt hk hk' rfl hle) (WFF.raise n hj hk e φ) =
-      WFF.raise n hj' hk' e (WFF.mono (Ctx.leAt hj hj' rfl hle) φ)
-  | 0, _, _, _, _, _, _, _, _, _, _, _ => by
-      simp only [WFF.raise, WFF.mono_mono]
-  | n + 1, _, _, _, _, hj, _, hj', _, _, hle, φ => by
-      simp only [WFF.raise, WFF.mono]
-      exact congrArg _ (WFF.raise_mono n hj _ hj' _ _ hle φ)
-
 namespace Proof
 
+/-- ⭐**T**: from `□φ`, `φ` here. -/
+def box_here {Γ : Ctx} (hT : ModalSys.T = true) (hs : Γ.layers.BndBelow 0) {H : List (Hyp σ)}
+    {φ : WFF σ Γ.push 0} (p : Proof σ Γ H (.box φ)) :
+    Proof σ Γ H (φ.move (Γ.push_moves_here hT) (hs.push _)) :=
+  .box_elim (ModalSys.arr_zero hT) Γ.wf hs p
+
+/-- ⭐**4**: from `□φ`, `□□φ`, with `φ`'s `⇑`s repeated. -/
+def box_dup {Γ : Ctx} (h4 : ModalSys.Four = true) (htop : Γ.focus + 1 = Γ.layers.length)
+    (hs : Γ.layers.BndBelow 0) {H : List (Hyp σ)} (hin : HypsIn H Γ.layers)
+    {φ : WFF σ Γ.push 0} (p : Proof σ Γ H (.box φ)) :
+    Proof σ Γ H (.box (.box (φ.move (Γ.push_moves_two h4) (hs.push _)))) :=
+  have hl : Γ.layers = Γ.layers.take (Γ.focus + 1) := by rw [htop, List.take_length]
+  have e₁ : Γ.layers.Le Γ.push.layers := by
+    rw [Ctx.push_layers]
+    conv => lhs; rw [hl]
+    exact Stack.Le.of_prefix (List.prefix_append _ _)
+  have t₁ : Γ.push.focus + 1 = Γ.push.layers.length := by
+    rw [Ctx.push_layers, Ctx.length_push_aux]; rfl
+  have e₂ : Γ.push.layers.Le Γ.push.push.layers := by
+    rw [Ctx.push_layers Γ.push, t₁, List.take_length]
+    exact Stack.Le.of_prefix (List.prefix_append _ _)
+  have h₂ : Γ.focus + 2 < Γ.push.push.layers.length := Γ.push.push.wf
+  let X : Ctx := ⟨Γ.push.push.layers, Γ.focus, Nat.lt_of_le_of_lt (Nat.le_add_right _ 2) h₂⟩
+  have hX : Γ.Le X := ⟨rfl, e₁.trans e₂⟩
+  have hb : X.layers.BndBelow 0 := (hs.push _).push _
+  have q := Proof.box_elim (Γ := X) (ModalSys.arr_two h4 (Nat.le_refl 2)) h₂ hb (weakTo hX hin p)
+  .box_intro htop (.box_intro t₁ (cast (WFF.move_mono φ _ _ _ _) q))
+
 /-- `⇑`-introduction, `n` times. -/
-def raise_intro [ModalSys.KEdges] : (n : ℕ) → {L : Stack} → {j k : ℕ} → {hj : j < L.length} →
+def raise_intro : (n : ℕ) → {L : Stack} → {j k : ℕ} → {hj : j < L.length} →
     {hk : k < L.length} → (e : j + n = k) → {H : List (Hyp σ)} → {φ : WFF σ ⟨L, j, hj⟩ 0} →
     Proof σ ⟨L, j, hj⟩ H φ → Proof σ ⟨L, k, hk⟩ H (WFF.raise n hj hk e φ)
   | 0, _, _, _, _, _, e, _, _, p => refocus e p
   | n + 1, _, _, _, _, _, _, _, _, p => .up_intro _ (raise_intro n _ p)
 
 /-- `⇑`-elimination, `n` times. -/
-def raise_elim [ModalSys.KEdges] : (n : ℕ) → {L : Stack} → {j k : ℕ} → {hj : j < L.length} →
+def raise_elim : (n : ℕ) → {L : Stack} → {j k : ℕ} → {hj : j < L.length} →
     {hk : k < L.length} → (e : j + n = k) → {H : List (Hyp σ)} → {φ : WFF σ ⟨L, j, hj⟩ 0} →
     Proof σ ⟨L, k, hk⟩ H (WFF.raise n hj hk e φ) → Proof σ ⟨L, j, hj⟩ H φ
   | 0, _, _, _, _, _, e, _, _, p =>
@@ -152,7 +165,7 @@ def Hyp.grow (x : Hyp σ) {L : Stack} (hx : x.1.layers.Le L) :
   x.2.mono (x.le_grow hx)
 
 /-- A proof of every member of `E`, at its own layer of the stack `L`. -/
-def Supply [ModalSys.KEdges] (E : List (Hyp σ)) (L : Stack) (H : List (Hyp σ)) : Type :=
+def Supply (E : List (Hyp σ)) (L : Stack) (H : List (Hyp σ)) : Type :=
   ∀ (i : ℕ) (x : Hyp σ), E[i]? = some x → (hx : x.1.layers.Le L) →
     Proof σ ⟨L, x.1.focus, Nat.lt_of_lt_of_le x.1.wf hx.length⟩ H (x.grow hx)
 
@@ -206,7 +219,7 @@ theorem Hyp.carryAll_in {Γ : Ctx} : ∀ {E : List (Hyp σ)} (h : HypsBelow E Γ
 /-- ⭐**Facts carried to a smaller stack**: what follows there from the facts of `E`, each carried
     to the focus, holds here, where every fact has a proof.  Each is discharged there as an
     implication, weakened and applied, so no hypothesis of this context is used there. -/
-def Proof.localise [ModalSys.KEdges] {Γ₀ Γ : Ctx} (hle : Γ₀.Le Γ) {H : List (Hyp σ)} :
+def Proof.localise {Γ₀ Γ : Ctx} (hle : Γ₀.Le Γ) {H : List (Hyp σ)} :
     (E : List (Hyp σ)) → (h : HypsBelow E Γ₀) → Supply E Γ.layers H → {θ : WFF σ Γ₀ 0} →
     Proof σ Γ₀ (Hyp.carryAll Γ₀ E h) θ → Proof σ Γ H (θ.mono hle)
   | [], _, _, _, p => .weak hle (fun _ h => by cases h) (fun _ h => by cases h) p
@@ -218,7 +231,7 @@ def Proof.localise [ModalSys.KEdges] {Γ₀ Γ : Ctx} (hle : Γ₀.Le Γ) {H : L
           (Proof.raise_intro _ _ s))
 
 /-- The proof of a carried fact, from its carried form. -/
-def Proof.uncarry [ModalSys.KEdges] {Γ : Ctx} {H : List (Hyp σ)} {x : Hyp σ}
+def Proof.uncarry {Γ : Ctx} {H : List (Hyp σ)} {x : Hyp σ}
     (hx : x.1.layers.Le Γ.layers ∧ x.1.focus ≤ Γ.focus) (p : Proof σ Γ H (Hyp.carry Γ x hx)) :
     Proof σ ⟨Γ.layers, x.1.focus, Nat.lt_of_lt_of_le x.1.wf hx.1.length⟩ H
       (x.grow hx.1) :=
@@ -236,14 +249,14 @@ theorem Ctx.ty_slot (Γ : Ctx) (d : ℕ) (T : VarType) :
   Ctx.ty_iff.mpr ⟨rfl, Stack.ref_of_decl (Stack.decl_bindAt_self Γ.wf d T)⟩
 
 /-- Instantiation leaves a weakened term of the outer context as it was. -/
-theorem Term.subst_inst_mono [ModalSys.KEdges] {Γ Γ' : Ctx} (hs : Γ.layers.BndBelow 0)
+theorem Term.subst_inst_mono {Γ Γ' : Ctx} (hs : Γ.layers.BndBelow 0)
     (e : SubE σ) (hle : Γ.Le Γ') (hf : Γ'.focus = Γ.focus)
     (hθ : (Subst.inst Γ.focus 0 e).Ok Γ'.layers Γ.layers) {U : VarType} (u : Term σ Γ U) :
     Term.subst (Subst.inst Γ.focus 0 e) hf hθ (Term.mono hle u) = u := by
   rw [Term.subst_mono_id hle (Ctx.Le.refl Γ) hf hθ (Subst.inst_idOn hs _ _), Term.mono_self]
 
 /-- Instantiation sends the slot to the term. -/
-theorem Term.subst_inst_slot [ModalSys.KEdges] {Γ : Ctx} (t : Term σ Γ .Var)
+theorem Term.subst_inst_slot {Γ : Ctx} (t : Term σ Γ .Var)
     (hf : (Γ.bind 0 .Var).focus = Γ.focus)
     (hθ : (Subst.inst Γ.focus 0 (.tm Γ.trunc .Var t.restrict)).Ok (Γ.bind 0 .Var).layers
       Γ.layers) :
@@ -257,33 +270,33 @@ theorem Term.subst_inst_slot [ModalSys.KEdges] {Γ : Ctx} (t : Term σ Γ .Var)
   exact Term.restrict_mono t
 
 /-- `x = u` with `x` the newest slot. -/
-abbrev WFF.eqSlotL [ModalSys.KEdges] {Γ : Ctx} (hs : Γ.layers.BndBelow 0) (u : Term σ Γ .Var) :
+abbrev WFF.eqSlotL {Γ : Ctx} (hs : Γ.layers.BndBelow 0) (u : Term σ Γ .Var) :
     WFF σ (Γ.bind 0 .Var) 1 :=
   .eq (Term.var (.root ⟨Γ.focus, .bnd 0⟩) (Ctx.ty_slot Γ 0 .Var)) (Term.mono (Ctx.le_bind hs _) u)
 
 /-- `u = x` with `x` the newest slot. -/
-abbrev WFF.eqSlotR [ModalSys.KEdges] {Γ : Ctx} (hs : Γ.layers.BndBelow 0) (u : Term σ Γ .Var) :
+abbrev WFF.eqSlotR {Γ : Ctx} (hs : Γ.layers.BndBelow 0) (u : Term σ Γ .Var) :
     WFF σ (Γ.bind 0 .Var) 1 :=
   .eq (Term.mono (Ctx.le_bind hs _) u) (Term.var (.root ⟨Γ.focus, .bnd 0⟩) (Ctx.ty_slot Γ 0 .Var))
 
-theorem WFF.inst_eqSlotL [ModalSys.KEdges] {Γ : Ctx} (hw : Γ.Wf) (u t : Term σ Γ .Var) :
+theorem WFF.inst_eqSlotL {Γ : Ctx} (hw : Γ.Wf) (u t : Term σ Γ .Var) :
     WFF.inst hw.2 hw.1 (WFF.eqSlotL hw.1 u) t = .eq t u := by
   simp only [WFF.inst, WFF.subst, Term.subst_inst_slot, Term.subst_inst_mono hw.1]
 
-theorem WFF.inst_eqSlotR [ModalSys.KEdges] {Γ : Ctx} (hw : Γ.Wf) (u t : Term σ Γ .Var) :
+theorem WFF.inst_eqSlotR {Γ : Ctx} (hw : Γ.Wf) (u t : Term σ Γ .Var) :
     WFF.inst hw.2 hw.1 (WFF.eqSlotR hw.1 u) t = .eq u t := by
   simp only [WFF.inst, WFF.subst, Term.subst_inst_slot, Term.subst_inst_mono hw.1]
 
 namespace Proof
 
 /-- ⭐**Symmetry of `=`.** -/
-def eq_symm [ModalSys.KEdges] {Γ : Ctx} (hw : Γ.Wf) {H : List (Hyp σ)} {a b : Term σ Γ .Var}
+def eq_symm {Γ : Ctx} (hw : Γ.Wf) {H : List (Hyp σ)} {a b : Term σ Γ .Var}
     (p : Proof σ Γ H (.eq a b)) : Proof σ Γ H (.eq b a) :=
   cast (WFF.inst_eqSlotL hw a b)
     (.eq_elim hw a b p (cast (WFF.inst_eqSlotL hw a a).symm (.eq_intro a)))
 
 /-- ⭐**Transitivity of `=`.** -/
-def eq_trans [ModalSys.KEdges] {Γ : Ctx} (hw : Γ.Wf) {H : List (Hyp σ)} {a b c : Term σ Γ .Var}
+def eq_trans {Γ : Ctx} (hw : Γ.Wf) {H : List (Hyp σ)} {a b c : Term σ Γ .Var}
     (p : Proof σ Γ H (.eq a b)) (q : Proof σ Γ H (.eq b c)) : Proof σ Γ H (.eq a c) :=
   cast (WFF.inst_eqSlotR hw a c) (.eq_elim hw b c q (cast (WFF.inst_eqSlotR hw a b).symm p))
 

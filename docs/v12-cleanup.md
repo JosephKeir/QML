@@ -57,24 +57,11 @@ with `⇑`/B, §12.61-12.62), K5/KD5 and the single-lift flags (`docs/claude-mem
 
 ## 2. Scope classes, flags and temporary hypotheses
 
-* **V13: `ModalSys.KEdges`** (stacked core S0, 2026-12-02; spec §5.7).  K's edges only.  It is
-  assumed by:
-  * `VarType.step_kEdges`;
-  * `Stack.ref_take` and `Stack.wit_take`;
-  * `Subst.Ok.fits`, `Subst.Ok.push` and `Stack.OpenOk.push`;
-  * `Term.restrict`, `Term.subst`, `WFF.subst`, `WFF.inst` and `WFF.instFree`.
-
-  Each edge kind removes it with its own β for terms: T's collapse for `here`/`at`, 4's `keep`
-  (`keepE`), B's way back (a deposit is never truncation-safe, so `Term.restrict` becomes partial
-  under B), and 5's side.
-  Leibniz assumes it (`QML_v13_Derived`, `Leibniz*`, `EqHSubst`).  In the induction itself,
-  `addrFact` and `LeibAt.optxStep` are where the steps are K's.
-  Completeness (`QML_v13_World` to `QML_v13_Completeness`) assumes it as well: children are the only
-  arrows, and `WFF.restrict` (`QML_v13_Restrict`) says that no formula reads a layer above its own,
-  which B's way back makes false.
-  The semantics and soundness files assume it too: `Env.Fits.get`, `Env.get_agree`, `sat_agree`,
-  `Term.interp_some`, `Subst.env_get`, `sat_subst`, `Proof` and `Proof.sound`.  `Model.stepObj`
-  computes K's steps only.
+* **V13: `ModalSys.UpArrows`** (2026-12-03; spec §5.15).  B and 5 off.  Only the canonical frame
+  (`QML_v13_CanonObj`) uses it, and completeness inherits it.  `KEdges`, the earlier scope, is gone.
+  Under B, `WFF.restrict` at `⇑` needs replacing too (arrow theories, spec 4.4).
+* **V13: the flags for strong axioms** (`TStrongW`, `DStrongW`, `FourStrong`, …) have no rules and no
+  frame conditions yet, so they change nothing (spec §5.15).
 
 * **`Ctx.linked`, the push flag** (§12.70 19 (a), §12.75; user, 2026-11-28: (L1), linked views now
   on the flat design).  A sixth `Ctx` field: `boxIn`/`diaIn` set it, `upFrom` and `upTo` leave it

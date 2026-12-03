@@ -14,10 +14,12 @@ file holds what every other file uses.
 * **Names** (spec §1.3, §5.2): a root records the **layer** it was added at, counted from the
   bottom, and a name within it: `free n` (positional in the layer's list of entries) or `bnd d`
   (a bound slot, locally nameless, `d` the binder depth).
-* **Addresses** (`VarSymb`): a root and steps.  Projections (`fst`, `snd`, and under T `here`, `at`)
-  stay at the layer; `box` and `dia` (and `keep` under 4) go up one layer, `back` (under B) down
-  one, `side` (under 5) up two.  An address's layer is its root's plus its steps' (`VarSymb.layer`).
-  Every step exists from the start; the flags gate which ones type (`VarType.step`).
+* **Addresses** (`VarSymb`): a root and steps.  `fst` and `snd` stay at the layer.  `box d` reads a
+  necessary object, and `dia d` a possible one, `d` layers up (spec §5.13, D16).  An address's layer
+  is its root's plus its steps' (`VarSymb.layer`), so no step goes down.
+* **Arrows** (`ModalSys.arr`): which `d` type, i.e. along which a necessary object has a value: `1`
+  always, `0` under T, `2` and more under 4.  B and 5 will compute arrows from marks on layers
+  (spec §5.14).
 -/
 
 namespace V13
@@ -28,15 +30,15 @@ namespace V13
     a kind of arrow; the strong ones say that the item map along it is onto, for necessary objects
     (`…Strong`) or possible ones (`…StrongW`) (spec D12). -/
 class ModalSys where
-  /-- T: a reflexive arrow at each world (`here`, `at`). -/
+  /-- T: a reflexive arrow at each world. -/
   T : Bool := false
   /-- D: every world has a successor. -/
   D : Bool := false
-  /-- B: a way back for each arrow (`back`). -/
+  /-- B: a way back for each arrow. -/
   B : Bool := false
-  /-- 4: composite arrows (`keep`). -/
+  /-- 4: composite arrows. -/
   Four : Bool := false
-  /-- 5: side arrows between successors of one world (`side`). -/
+  /-- 5: side arrows between successors of one world. -/
   Five : Bool := false
   /-- Strong T: every object is the value here of a necessary object. -/
   TStrong : Bool := false
@@ -99,49 +101,24 @@ structure Root where
   name : Name
 deriving DecidableEq
 
-/-- The steps of an address.  Every step exists from the start; `VarType.step` gates the ones an
-    axiom adds. -/
+/-- The steps of an address. -/
 inductive Step where
   /-- A product's first component. -/
   | fst
   /-- A product's second component. -/
   | snd
-  /-- A necessary object's value one layer up. -/
-  | box
-  /-- A possible object's content one layer up (present or absent). -/
-  | dia
-  /-- T: a necessary object's value here, along the reflexive arrow. -/
-  | here
-  /-- T: a possible object's content here, along the reflexive arrow (present or absent). -/
-  | at
-  /-- 4: a necessary or possible object kept one layer up (restricted along the arrow). -/
-  | keep
-  /-- B: a necessary object's value one layer down, along the way back; a possible object's
-      content there. -/
-  | back
-  /-- 5: a lower object read at a side layer, two layers up, along the side arrow. -/
-  | side
+  /-- A necessary object's value `d` layers up. -/
+  | box (d : ℕ)
+  /-- A possible object's content `d` layers up (present or absent). -/
+  | dia (d : ℕ)
 deriving DecidableEq
 
-/-- How many layers a step moves the address up (negative: down). -/
-def Step.levels : Step → ℤ
+/-- How many layers a step moves the address up (none goes down). -/
+def Step.levels : Step → ℕ
   | .fst => 0
   | .snd => 0
-  | .box => 1
-  | .dia => 1
-  | .here => 0
-  | .at => 0
-  | .keep => 1
-  | .back => -1
-  | .side => 2
-
-/-- Projections: steps that stay at the layer and are read off the parent's type, with no
-    declaration of their own. -/
-def Step.isProj : Step → Bool
-  | .fst => true
-  | .snd => true
-  | .here => true
-  | _ => false
+  | .box d => d
+  | .dia d => d
 
 /-- ⭐**An address**: a root and steps, innermost last. -/
 inductive VarSymb where
@@ -162,7 +139,7 @@ def path : VarSymb → List Step
   | step v s => v.path ++ [s]
 
 /-- ⭐**The layer an address lives at**: its root's, moved by its steps. -/
-def layer : VarSymb → ℤ
+def layer : VarSymb → ℕ
   | root r => r.layer
   | step v s => v.layer + s.levels
 
@@ -193,45 +170,102 @@ end VarSymb
 
 variable [ModalSys]
 
-/-- ⭐**What a step does to a type**, gated by the axioms (spec §5.2): projections, a necessary
-    object's value (`box`, and under T `here`, under B `back`, under 5 `side`), a possible
-    object's content (`dia`, and under T `at`, under B `back`, under 5 `side`), and under 4 an
-    object kept (`keep`).  Possible contents are typed at their content type; whether they are
-    present is the context's business (witnesses and openings). -/
+/-- ⭐**Arrows**: is the world `d` layers up accessible?  The next one always, the same one under T,
+    the later ones under 4. -/
+def ModalSys.arr (d : ℕ) : Bool := d == 1 || (ModalSys.T && d == 0) || (ModalSys.Four && 2 ≤ d)
+
+theorem ModalSys.arr_one : ModalSys.arr 1 = true := rfl
+
+theorem ModalSys.arr_zero (hT : ModalSys.T = true) : ModalSys.arr 0 = true := by
+  unfold ModalSys.arr
+  rw [hT]
+  rfl
+
+theorem ModalSys.arr_two (h4 : ModalSys.Four = true) {d : ℕ} (hd : 2 ≤ d) :
+    ModalSys.arr d = true := by
+  unfold ModalSys.arr
+  rw [h4, decide_eq_true hd]
+  exact Bool.or_true _
+
+theorem ModalSys.arr_iff {d : ℕ} : ModalSys.arr d = true ↔
+    d = 1 ∨ (ModalSys.T = true ∧ d = 0) ∨ (ModalSys.Four = true ∧ 2 ≤ d) := by
+  simp only [ModalSys.arr, Bool.or_eq_true, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq,
+    or_assoc]
+
+/-- Under 4 arrows compose. -/
+theorem ModalSys.arr_add (h4 : ModalSys.Four = true) {a b : ℕ} (ha : ModalSys.arr a = true)
+    (hb : ModalSys.arr b = true) : ModalSys.arr (a + b) = true := by
+  cases a with
+  | zero => rw [Nat.zero_add]; exact hb
+  | succ a =>
+      cases b with
+      | zero => exact ha
+      | succ b => exact ModalSys.arr_iff.mpr (Or.inr (Or.inr ⟨h4, by omega⟩))
+
+/-- ⭐**What a step does to a type**: a product's components, and along an arrow a necessary object's
+    value and a possible object's content.  Contents are typed at their content type; whether they
+    are present is the context's business (witnesses and openings). -/
 def VarType.step : VarType → Step → Option VarType
   | .VTypeProd A _, .fst => some A
   | .VTypeProd _ B, .snd => some B
-  | .VTypeBox A, .box => some A
-  | .VTypeDia A, .dia => some A
-  | .VTypeBox A, .here => if ModalSys.T then some A else none
-  | .VTypeDia A, .at => if ModalSys.T then some A else none
-  | .VTypeBox A, .keep => if ModalSys.Four then some (.VTypeBox A) else none
-  | .VTypeDia A, .keep => if ModalSys.Four then some (.VTypeDia A) else none
-  | .VTypeBox A, .back => if ModalSys.B then some A else none
-  | .VTypeDia A, .back => if ModalSys.B then some A else none
-  | .VTypeBox A, .side => if ModalSys.Five then some A else none
-  | .VTypeDia A, .side => if ModalSys.Five then some A else none
+  | .VTypeBox A, .box d => if ModalSys.arr d then some A else none
+  | .VTypeDia A, .dia d => if ModalSys.arr d then some A else none
   | _, _ => none
 
-/-- ⭐**Only K's edges** (spec §6 S0): no axiom adds a step.  A temporary scope for the S0 files
-    (`docs/v12-cleanup.md`): each edge kind lifts it with its own β-rule for terms (T's collapse,
-    4's `keep`, B's way back, 5's side). -/
-class ModalSys.KEdges : Prop where
-  t_off : ModalSys.T = false
-  four_off : ModalSys.Four = false
+theorem VarType.step_box_one (A : VarType) : (VarType.VTypeBox A).step (.box 1) = some A := rfl
+
+theorem VarType.step_dia_one (A : VarType) : (VarType.VTypeDia A).step (.dia 1) = some A := rfl
+
+/-- ⭐**The steps that type**: components, and a necessary object's value or a possible object's
+    content along an arrow. -/
+theorem VarType.step_cases {U T : VarType} {s : Step} (h : U.step s = some T) :
+    (s = .fst ∧ ∃ B, U = .VTypeProd T B) ∨ (s = .snd ∧ ∃ A, U = .VTypeProd A T) ∨
+      (∃ d, s = .box d ∧ ModalSys.arr d = true ∧ U = .VTypeBox T) ∨
+      (∃ d, s = .dia d ∧ ModalSys.arr d = true ∧ U = .VTypeDia T) := by
+  cases s with
+  | fst =>
+      cases U <;> simp only [VarType.step, reduceCtorEq] at h
+      cases h
+      exact Or.inl ⟨rfl, _, rfl⟩
+  | snd =>
+      cases U <;> simp only [VarType.step, reduceCtorEq] at h
+      cases h
+      exact Or.inr (Or.inl ⟨rfl, _, rfl⟩)
+  | box d =>
+      cases U <;> simp only [VarType.step, reduceCtorEq] at h
+      split_ifs at h with hd
+      cases h
+      exact Or.inr (Or.inr (Or.inl ⟨d, rfl, hd, rfl⟩))
+  | dia d =>
+      cases U <;> simp only [VarType.step, reduceCtorEq] at h
+      split_ifs at h with hd
+      cases h
+      exact Or.inr (Or.inr (Or.inr ⟨d, rfl, hd, rfl⟩))
+
+theorem VarType.step_box {d : ℕ} (hd : ModalSys.arr d = true) (A : VarType) :
+    (VarType.VTypeBox A).step (.box d) = some A := if_pos hd
+
+theorem VarType.step_dia {d : ℕ} (hd : ModalSys.arr d = true) (A : VarType) :
+    (VarType.VTypeDia A).step (.dia d) = some A := if_pos hd
+
+/-- The system T. -/
+def ModalSys.KT : ModalSys := { T := true }
+
+/-- The system K4. -/
+def ModalSys.K4 : ModalSys := { Four := true }
+
+/-- The system S4. -/
+def ModalSys.S4 : ModalSys := { T := true, Four := true }
+
+/-- ⭐**Only arrows up the stack**: B and 5 off.  A temporary scope of completeness
+    (`docs/v12-cleanup.md`); B and 5 need marks on layers (spec §5.14). -/
+class ModalSys.UpArrows : Prop where
   b_off : ModalSys.B = false
   five_off : ModalSys.Five = false
 
-/-- Under K's edges only the projections, `box` and `dia` type. -/
-theorem VarType.step_kEdges [ModalSys.KEdges] {U T : VarType} {s : Step} (h : U.step s = some T) :
-    s = .fst ∨ s = .snd ∨ s = .box ∨ s = .dia := by
-  cases s <;> cases U <;>
-    simp_all [VarType.step, ModalSys.KEdges.t_off, ModalSys.KEdges.four_off,
-      ModalSys.KEdges.b_off, ModalSys.KEdges.five_off]
-
-/-- Under K's edges a typed step never goes down. -/
-theorem VarType.levels_kEdges [ModalSys.KEdges] {U T : VarType} {s : Step}
-    (h : U.step s = some T) : 0 ≤ s.levels := by
-  rcases VarType.step_kEdges h with rfl | rfl | rfl | rfl <;> decide
+instance : @ModalSys.UpArrows .K := @ModalSys.UpArrows.mk .K rfl rfl
+instance : @ModalSys.UpArrows .KT := @ModalSys.UpArrows.mk .KT rfl rfl
+instance : @ModalSys.UpArrows .K4 := @ModalSys.UpArrows.mk .K4 rfl rfl
+instance : @ModalSys.UpArrows .S4 := @ModalSys.UpArrows.mk .S4 rfl rfl
 
 end V13

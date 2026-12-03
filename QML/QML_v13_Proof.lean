@@ -1,7 +1,7 @@
 import QML.QML_v13_Eta
 
 /-!
-# QML v13 — the stacked natural deduction (S0: K with `◇⁰` and `⇑`)
+# QML v13 — the stacked natural deduction (K, D, T, 4 with `◇⁰` and `⇑`)
 
 Spec §1.4, §3.1, §5.5.  A judgment `Proof σ Γ H φ` has the open layers `Γ.layers`, the focus
 `Γ.focus`, the conclusion `φ` at the focus, and hypotheses `H`, each **with its own context**
@@ -12,7 +12,8 @@ hypotheses are admissible (membership), not rules.
 
 The modal primitives (spec §3.1):
 * `box_intro` closes the **top** layer: the conclusion one layer down, with `□` added;
-* `box_elim` moves a `□`-body into the open layer above;
+* ⭐`box_elim` reads a `□`-body at an open layer along an arrow (spec D16): the next one always, the
+  same one under T, the later ones under 4.  It is the one rule that T and 4 change;
 * `up_intro`, `up_elim` move the focus one layer down or up;
 * `bot_elim` is global: `⊥` at any open layer gives anything at any other;
 * `optx_intro`, `optx_elim`: `◇⁰` is an edit of the focus's layer (the witness opened);
@@ -33,8 +34,9 @@ variable [ModalSys] {σ : Signature}
 /-- ⭐**A hypothesis**: a formula with its own context. -/
 abbrev Hyp (σ : Signature) := Σ Γ : Ctx, WFF σ Γ 0
 
-/-- The focus one layer up, the stack unchanged. -/
-def Ctx.raise (Γ : Ctx) (h : Γ.focus + 1 < Γ.layers.length) : Ctx := ⟨Γ.layers, Γ.focus + 1, h⟩
+/-- The focus `d` layers up, the stack unchanged. -/
+def Ctx.raise (Γ : Ctx) (d : ℕ) (h : Γ.focus + d < Γ.layers.length) : Ctx :=
+  ⟨Γ.layers, Γ.focus + d, h⟩
 
 /-- The hypotheses' contexts lie within the stack. -/
 def HypsIn (H : List (Hyp σ)) (L : Stack) : Prop := ∀ h ∈ H, h.1.layers.Le L
@@ -44,8 +46,12 @@ def Ctx.extendTop (Γ : Ctx) : Ctx :=
   ⟨Γ.layers ++ [Layer.empty], Γ.focus, by
     have := Γ.wf; simp only [List.length_append, List.length_singleton]; omega⟩
 
+theorem Ctx.push_moves_raise (Γ : Ctx) {d : ℕ} (hd : ModalSys.arr d = true)
+    (h : Γ.focus + d < Γ.layers.length) : Γ.push.Moves (dropMap Γ.focus d) (Γ.raise d h) :=
+  Ctx.push_moves hd rfl (Stack.take_le _ _)
+
 theorem Ctx.push_le_raise (Γ : Ctx) (h : Γ.focus + 1 < Γ.layers.length) :
-    Γ.push.Le (Γ.raise h) :=
+    Γ.push.Le (Γ.raise 1 h) :=
   ⟨rfl, Stack.Le.append_empty (Stack.take_le _ _)
     (by change _ < Γ.layers.length; rw [List.length_take]; omega)⟩
 
@@ -66,15 +72,15 @@ theorem Ctx.openW_le {Γ : Ctx} {y : VarSymb} (ho : Γ.layers.isOpened Γ.focus 
         rcases hz with hz | rfl
         · exact hz
         · unfold Stack.isOpened at ho
-          rw [Stack.layerAt_natCast, hℓ] at ho
+          rw [Stack.layerAt_eq, hℓ] at ho
           exact of_decide_eq_true ho
   · exact ⟨ℓ, hi, Layer.Le.refl ℓ⟩
 
 theorem Ctx.le_extendTop (Γ : Ctx) : Γ.Le Γ.extendTop :=
   ⟨rfl, Stack.Le.of_prefix (List.prefix_append _ _)⟩
 
-/-- ⭐**The stacked natural deduction** (S0: K's edges, with `◇⁰` and `⇑`). -/
-inductive Proof [ModalSys.KEdges] (σ : Signature) : (Γ : Ctx) → List (Hyp σ) → WFF σ Γ 0 → Type
+/-- ⭐**The stacked natural deduction** (K, D, T and 4, with `◇⁰` and `⇑`). -/
+inductive Proof (σ : Signature) : (Γ : Ctx) → List (Hyp σ) → WFF σ Γ 0 → Type
     where
   /-- A hypothesis, at any context included in the current one. -/
   | ax {Γ Γ' : Ctx} {H : List (Hyp σ)} {ψ : WFF σ Γ' 0} (hm : ⟨Γ', ψ⟩ ∈ H) (h : Γ'.Le Γ) :
@@ -123,10 +129,11 @@ inductive Proof [ModalSys.KEdges] (σ : Signature) : (Γ : Ctx) → List (Hyp σ
   /-- ⭐**`□`-introduction closes the top layer.** -/
   | box_intro {Γ : Ctx} {H : List (Hyp σ)} (htop : Γ.focus + 1 = Γ.layers.length)
       {φ : WFF σ Γ.push 0} : Proof σ Γ.push H φ → Proof σ Γ H (.box φ)
-  /-- ⭐**`□`-elimination into the open layer above.** -/
-  | box_elim {Γ : Ctx} {H : List (Hyp σ)} (h : Γ.focus + 1 < Γ.layers.length)
-      {φ : WFF σ Γ.push 0} :
-      Proof σ Γ H (.box φ) → Proof σ (Γ.raise h) H (φ.mono (Γ.push_le_raise h))
+  /-- ⭐**`□`-elimination along an arrow**: the body, read at an open layer `d` up. -/
+  | box_elim {Γ : Ctx} {H : List (Hyp σ)} {d : ℕ} (hd : ModalSys.arr d = true)
+      (h : Γ.focus + d < Γ.layers.length) (hs : Γ.layers.BndBelow 0) {φ : WFF σ Γ.push 0} :
+      Proof σ Γ H (.box φ) →
+      Proof σ (Γ.raise d h) H (φ.move (Γ.push_moves_raise hd h) (hs.push _))
   | up_intro {Γ : Ctx} {H : List (Hyp σ)} (hh : 0 < Γ.focus) {φ : WFF σ Γ.down 0} :
       Proof σ Γ.down H φ → Proof σ Γ H (.up hh φ)
   | up_elim {Γ : Ctx} {H : List (Hyp σ)} (hh : 0 < Γ.focus) {φ : WFF σ Γ.down 0} :

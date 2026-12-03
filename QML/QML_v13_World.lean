@@ -71,7 +71,6 @@ theorem Chain.ctx_in (c : Chain) (n : ℕ) : (c.ctx n).layers.In c := ⟨n, Stac
 
 /-! ## What holds -/
 
-variable [ModalSys.KEdges]
 
 /-- ⭐**The formula follows from the set**, at some stage of the chain. -/
 def Holds (c : Chain) (S : Set (Hyp σ)) (x : Hyp σ) : Prop :=

@@ -1,7 +1,7 @@
 import QML.QML_v13_Truth
 
 /-!
-# QML v13 — ⭐⭐completeness for S0: K, with or without D, with `◇⁰` and `⇑`
+# QML v13 — ⭐⭐completeness for K, D, T, K4, D4 and S4, with `◇⁰` and `⇑`
 
 For every judgment, whatever its stack and focus (`Ctx.Wf`: no slots, and every opening a witness),
 over a countable signature:
@@ -12,6 +12,9 @@ over a countable signature:
 * ⭐`completeness`, `proves_iff`: for lists of hypotheses, with soundness;
 * `compactness`.
 
+One proof for every choice of D, T and 4, with B and 5 off (`ModalSys.UpArrows`).  The flags for
+strong axioms have no rules here yet, and change nothing.
+
 The stack's layers are completed one at a time, from the bottom (`exists_over`): each gives a child
 of the world before, and the last world's path is the environment.
 -/
@@ -20,7 +23,8 @@ namespace V13
 
 set_option linter.unusedSectionVars false
 
-variable [ModalSys] [ModalSys.KEdges] {σ : Signature} [Countable σ.FuncSyms] [Countable σ.RelSyms]
+variable [ModalSys] [ModalSys.UpArrows] {σ : Signature} [Countable σ.FuncSyms]
+  [Countable σ.RelSyms]
 
 namespace Over
 
@@ -60,7 +64,7 @@ theorem sat_of_mem (h : Over η w) {x : Hyp σ} (hx : x ∈ w.S) (hf : x.1.focus
     have hneg := key φ.neg ((World.neg_iff (Γ := Γ.trunc) ht.symm hinT).mpr hno)
     exact w.con _ (hneg.map₂ (Holds.of_mem hx ⟨n, hn⟩) (.imp_elim (Proof.hyp List.mem_cons_self)
       (Proof.hyp (List.mem_cons_of_mem _ List.mem_cons_self))))
-  have hs := (Over.truth _ (WFF.restrict φ) (Nat.le_refl _) hu hle).mpr hr
+  have hs := (Over.truth (WFF.restrict φ) hu hle).mpr hr
   have := (sat_mono (WFF.restrict φ) Γ.trunc_le η).mpr hs
   change sat η φ
   rwa [WFF.restrict_mono] at this
@@ -220,5 +224,25 @@ theorem compactness {Γ : Ctx} (hw : Γ.Wf) {S : Set (Hyp σ)} (hS : ∀ x ∈ S
   refine ⟨cmodel σ, exists_model hw hS fun ⟨H, hH, ⟨p⟩⟩ => ?_⟩
   obtain ⟨M, η, hη, hsat⟩ := h H hH
   exact p.sound_model M η hη (fun x hx => hS x (hH x hx)) hsat
+
+end V13
+
+/-! ## S4, as an instance -/
+
+namespace V13
+
+section S4
+
+/-- The ambient system is S4. -/
+local instance : ModalSys := .S4
+
+/-- ⭐**Soundness and completeness for S4.** -/
+theorem proves_iff_S4 {σ : Signature} [Countable σ.FuncSyms] [Countable σ.RelSyms] {Γ : Ctx}
+    (hw : Γ.Wf) {H : List (Hyp σ)} (hH : HypsIn H Γ.layers) {φ : WFF σ Γ 0} :
+    Proves Γ H φ ↔ Consequence {x | x ∈ H} Γ φ :=
+  haveI : ModalSys.UpArrows := ⟨rfl, rfl⟩
+  proves_iff hw hH
+
+end S4
 
 end V13

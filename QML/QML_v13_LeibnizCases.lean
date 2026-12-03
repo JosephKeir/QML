@@ -6,7 +6,7 @@ import QML.QML_v13_LeibnizCong
 Spec §5.11.  `LeibAt`: two related substitutions (`SubstRel`) send a formula to formulas that imply
 each other, both ways, at every target, given a proof of each fact they rest on (`Supply`).  Here:
 * related substitutions under each former (`SubstRel.push`, `extend`, `openAt`);
-* `diaFact`: a possible object's `≡`, read one layer up;
+* `diaFact`: a possible object's `≡`, read along an arrow;
 * the cases of atoms and `=` (congruence), the connectives, and `∀`, `∃` (the binder equation, the
   slot sent to the fresh root on both sides);
 * ⭐`□`: its body lives on the layers up to the focus, whatever the system, so the implication is
@@ -23,7 +23,7 @@ variable [ModalSys] {σ : Signature}
 
 /-! ## Contexts and hypotheses -/
 
-theorem Ctx.Wf.push [ModalSys.KEdges] {Δ : Ctx} (hw : Δ.Wf) : Δ.push.Wf :=
+theorem Ctx.Wf.push {Δ : Ctx} (hw : Δ.Wf) : Δ.push.Wf :=
   ⟨hw.1.push _, hw.2.push Δ.wf⟩
 
 theorem Ctx.Wf.openW {Δ : Ctx} (hw : Δ.Wf) {z : VarSymb} (hz : ∃ X, Δ.wit z = some X) :
@@ -55,7 +55,7 @@ theorem HypsIn.cons {E : List (Hyp σ)} {L : Stack} (h : HypsIn E L) {x : Hyp σ
 
 namespace Supply
 
-variable [ModalSys.KEdges] {E H : List (Hyp σ)} {L : Stack}
+variable {E H : List (Hyp σ)} {L : Stack}
 
 /-- The proofs, in a larger stack. -/
 def mono (S : Supply E L H) {L' : Stack} (hle : L.Le L') (hE : HypsIn E L) (hin : HypsIn H L) :
@@ -104,7 +104,7 @@ theorem Hyp.keep_get {E : List (Hyp σ)} {Δ : Ctx} {i : ℕ} {x : Hyp σ} (hi :
   exact congrArg some (if_pos hl)
 
 /-- The kept facts' proofs. -/
-def Supply.keep [ModalSys.KEdges] {E H : List (Hyp σ)} {L : Stack} (S : Supply E L H) (Δ : Ctx) :
+def Supply.keep {E H : List (Hyp σ)} {L : Stack} (S : Supply E L H) (Δ : Ctx) :
     Supply (E.map (Hyp.keep Δ)) L H := fun i x hi hx => by
   cases hy : E[i]? with
   | none =>
@@ -135,7 +135,7 @@ theorem Stack.wit_eq_of_le {L L₂ : Stack} (hle : L.Le L₂) {y : VarSymb} {X X
 
 namespace SubstRel
 
-variable [ModalSys.KEdges] {E : List (Hyp σ)} {L' : Stack} {θ₁ θ₂ : Subst σ} {L : Stack}
+variable {E : List (Hyp σ)} {L' : Stack} {θ₁ θ₂ : Subst σ} {L : Stack}
 
 /-- Into `□`: both stacks truncated at the focus, a fresh layer on top. -/
 def push (R : SubstRel E L' θ₁ θ₂ L) (hθ₁ : θ₁.Ok L L') {f : ℕ} (hf : f < L.length)
@@ -206,7 +206,7 @@ def openAt (R : SubstRel E L' θ₁ θ₂ L) (hθ₁ : θ₁.Ok L L') {L'' : Sta
         cases this
         rfl
       subst hX
-      have e : y'.layer.toNat = f := by rw [hyl, Int.toNat_natCast]
+      have e : y'.layer = f := hyl
       rw [e]
       exact F
     else by
@@ -224,7 +224,7 @@ end SubstRel
 /-! ## Derived rules -/
 
 /-- `◇⁰_y` where `y` is already opened: its body, by `◇⁰`-elimination. -/
-def Proof.optx_out [ModalSys.KEdges] {Γ : Ctx} {H : List (Hyp σ)} {y : VarSymb}
+def Proof.optx_out {Γ : Ctx} {H : List (Hyp σ)} {y : VarSymb}
     {hy : ∃ X, Γ.wit y = some X} (ho : Γ.layers.isOpened Γ.focus y = true)
     {φ : WFF σ (Γ.openW y) 0} (p : Proof σ Γ H (.optx y hy φ)) :
     Proof σ Γ H (φ.mono (Ctx.openW_le ho)) :=
@@ -232,14 +232,14 @@ def Proof.optx_out [ModalSys.KEdges] {Γ : Ctx} {H : List (Hyp σ)} {y : VarSymb
     (Proof.hyp List.mem_cons_self))
 
 /-- ⭐A weakened `◇⁰_z` where `z` is already opened: its body. -/
-def Proof.optxOut [ModalSys.KEdges] {Δ Δ' : Ctx} {H : List (Hyp σ)} (h : Δ.Le Δ') {z : VarSymb}
+def Proof.optxOut {Δ Δ' : Ctx} {H : List (Hyp σ)} (h : Δ.Le Δ') {z : VarSymb}
     {hz : ∃ X, Δ.wit z = some X} (ho : Δ'.layers.isOpened Δ'.focus z = true)
     (h' : (Δ.openW z).Le Δ') {φ : WFF σ (Δ.openW z) 0}
     (p : Proof σ Δ' H (WFF.mono h (.optx z hz φ))) : Proof σ Δ' H (WFF.mono h' φ) :=
   Proof.cast (WFF.mono_mono φ (h.openW z) (Ctx.openW_le ho)) (Proof.optx_out ho p)
 
 /-- ⭐A weakened `◇⁰_z` where `z` is already opened, from its body. -/
-def Proof.optxIn [ModalSys.KEdges] {Δ Δ' : Ctx} {H : List (Hyp σ)} (h : Δ.Le Δ') {z : VarSymb}
+def Proof.optxIn {Δ Δ' : Ctx} {H : List (Hyp σ)} (h : Δ.Le Δ') {z : VarSymb}
     (hz : ∃ X, Δ.wit z = some X) (ho : Δ'.layers.isOpened Δ'.focus z = true)
     (h' : (Δ.openW z).Le Δ') {φ : WFF σ (Δ.openW z) 0} (p : Proof σ Δ' H (WFF.mono h' φ)) :
     Proof σ Δ' H (WFF.mono h (.optx z hz φ)) :=
@@ -247,11 +247,11 @@ def Proof.optxIn [ModalSys.KEdges] {Δ Δ' : Ctx} {H : List (Hyp σ)} (h : Δ.Le
     (Proof.cast (WFF.mono_mono φ (h.openW z) (Ctx.openW_le ho)).symm p)
 
 /-- A hypothesis list grown at its head. -/
-def Proof.lift [ModalSys.KEdges] {Γ : Ctx} {H : List (Hyp σ)} {x : Hyp σ} {φ : WFF σ Γ 0}
+def Proof.lift {Γ : Ctx} {H : List (Hyp σ)} {x : Hyp σ} {φ : WFF σ Γ 0}
     (p : Proof σ Γ H φ) : Proof σ Γ (x :: H) φ :=
   Proof.addHyps p fun _ h => List.mem_cons_of_mem _ h
 
-/-! ## `◇`'s fact, one layer up -/
+/-! ## `◇`'s fact, along an arrow -/
 
 theorem SubE.FitsW.wit_wIdx {e : SubE σ} {L : Stack} {j : ℕ} {X : VarType}
     (h : e.FitsW L j X) (hw : e.isWit = true) :
@@ -265,45 +265,116 @@ theorem SubE.FitsW.wit_wIdx {e : SubE σ} {L : Stack} {j : ℕ} {X : VarType}
   | hide => cases hw
   | absent => cases hw
 
-/-- A possible-object entry's content is a witness on its possible object's content. -/
-theorem SubE.Fits.proj_dia_shape {e : SubE σ} {L : Stack} {j : ℕ} {A : VarType}
-    (h : e.Fits L j (.VTypeDia A)) :
-    e.proj .dia = .ren (.step e.dIdx .dia) ∨
-      ∃ Δ₀ U b, e.proj .dia = .body (.step e.dIdx .dia) Δ₀ U b := by
+/-- A witness entry is an address or a body on its witness. -/
+theorem SubE.wit_shape {e : SubE σ} (hw : e.isWit = true) :
+    e = .ren e.wIdx ∨ ∃ Δ₀ U b, e = .body e.wIdx Δ₀ U b := by
   cases e with
-  | ren w => exact Or.inl rfl
-  | tm Δ₀ U t =>
-      obtain ⟨rfl, -⟩ := h
-      cases t with
-      | diatm x hx t => exact Or.inr ⟨_, _, t, rfl⟩
-  | body _ Δ₀ U t =>
-      obtain ⟨rfl, -, -⟩ := h
-      cases t with
-      | diatm x hx t => exact Or.inr ⟨_, _, t, rfl⟩
-  | hide => exact h.elim
-  | absent => exact h.elim
+  | ren z => exact Or.inl rfl
+  | body z Δ₀ U b => exact Or.inr ⟨Δ₀, U, b, rfl⟩
+  | tm _ _ _ => cases hw
+  | hide => cases hw
+  | absent => cases hw
+
+/-- The witness of a possible-object entry's content is one of the layer above. -/
+theorem SubE.Fits.dw_wit {e : SubE σ} {Γ : Ctx} {A : VarType}
+    (h : e.Fits Γ.layers Γ.focus (.VTypeDia A)) : ∃ Z, Γ.push.wit (e.dw 1) = some Z := by
+  have h' : e.Fits Γ.push.layers Γ.focus (.VTypeDia A) :=
+    h.mono (Stack.leTo_push le_rfl Γ.wf)
+  have := (h'.proj_dia ModalSys.arr_one Γ.push.wf).wit_wIdx (h'.isWit_dia ModalSys.arr_one)
+  exact this.2.imp fun _ hZ => Ctx.wit_iff.mpr ⟨this.1, hZ⟩
+
+/-- The same witness, for an entry known up to equality. -/
+theorem SubE.toTerm_diatm {Δ₀ Δ : Ctx} {A : VarType} (y : VarSymb)
+    (hy : ∃ X, Δ₀.push.wit y = some X) (a : Term σ (Δ₀.push.openW y) A) (hle : Δ₀.Le Δ)
+    {e : SubE σ} (he : e = SubE.projTm Δ₀ _ (.diatm y hy a) (.dia 1))
+    (hy' : ∃ X, Δ.push.wit e.wIdx = some X)
+    (h' : e.Fits (Δ.push.openW e.wIdx).layers (Δ.push.openW e.wIdx).focus A) :
+    Term.mono hle (.diatm y hy a) = .diatm e.wIdx hy' (e.toTerm (Δ.push.openW e.wIdx) A h') := by
+  rw [SubE.proj_diatm y hy a ModalSys.arr_one] at he
+  subst he
+  have ey : y = y.move (dropMap Δ₀.focus 1) := (y.move_id fun l _ => dropMap_one _ l).symm
+  obtain ⟨_, hA, _⟩ := id h'
+  rw [SubE.toTerm_body _ _ hA.le]
+  simp only [Term.mono]
+  refine Term.diatm_congr_wit ey _ _ ?_
+  rw [Term.mono_mono, Term.mono_move]
+  exact (Term.move_id _ _ (fun l _ => dropMap_one _ l) a).symm
 
 /-- A possible-object entry's term is `diatm` of its content's term. -/
-theorem SubE.toTerm_dia [ModalSys.KEdges] {Δ : Ctx} {A : VarType} :
+theorem SubE.toTerm_dia {Δ : Ctx} {A : VarType} :
     ∀ (e : SubE σ) (h : e.Fits Δ.layers Δ.focus (.VTypeDia A))
-      (hx : ∃ X, Δ.ty e.dIdx = some (.VTypeDia X))
-      (h' : (e.proj .dia).Fits (Δ.push.openW (.step e.dIdx .dia)).layers
-        (Δ.push.openW (.step e.dIdx .dia)).focus A),
-      e.toTerm Δ _ h =
-        .diatm e.dIdx hx ((e.proj .dia).toTerm (Δ.push.openW (.step e.dIdx .dia)) A h')
+      (hy : ∃ X, Δ.push.wit (e.dw 1) = some X)
+      (h' : (e.proj (.dia 1)).Fits (Δ.push.openW (e.dw 1)).layers
+        (Δ.push.openW (e.dw 1)).focus A),
+      e.toTerm Δ _ h = .diatm (e.dw 1) hy ((e.proj (.dia 1)).toTerm (Δ.push.openW (e.dw 1)) A h')
   | .ren _, _, _, _ => rfl
-  | .tm _ _ t, ⟨rfl, _⟩, _, h' => by
+  | .tm Δ₀ _ t, ⟨rfl, hA⟩, hy', h' => by
       cases t with
-      | diatm x hx a =>
-          obtain ⟨e', _, _⟩ := h'
-          cases e'; rfl
-  | .body _ _ _ t, ⟨rfl, _, _⟩, _, h' => by
+      | diatm y hy a => exact SubE.toTerm_diatm y hy a hA.le rfl hy' h'
+  | .body z Δ₀ _ t, ⟨rfl, hA, _⟩, hy', h' => by
       cases t with
-      | diatm x hx a =>
-          obtain ⟨e', _, _⟩ := h'
-          cases e'; rfl
+      | diatm y hy a => exact SubE.toTerm_diatm y hy a hA.le rfl hy' h'
   | .hide, h, _, _ => h.elim
   | .absent, h, _, _ => h.elim
+
+/-- ⭐**A `◇` entry's content one layer up, moved, is its content along the arrow**: its witness. -/
+theorem SubE.move_dw {Γ : Ctx} {A : VarType} {d : ℕ} (hd : ModalSys.arr d = true) :
+    ∀ (e : SubE σ) (_ : e.Fits Γ.layers Γ.focus (.VTypeDia A)),
+      (e.dw 1).move (dropMap Γ.focus d) = e.dw d
+  | .ren w, m => SubE.move_step_one (fun _ _ => rfl) m.1 .dia fun _ => rfl
+  | .tm Δ₀ _ t, ⟨rfl, hA⟩ => by
+      cases t with
+      | diatm y hy a =>
+          change (SubE.projTm Δ₀ _ (Term.diatm y hy a) (.dia 1)).wIdx.move _ =
+            (SubE.projTm Δ₀ _ (Term.diatm y hy a) (.dia d)).wIdx
+          rw [SubE.proj_diatm y hy a ModalSys.arr_one, SubE.proj_diatm y hy a hd]
+          exact (y.move_move (ArrMap.drop _ ModalSys.arr_one)).trans
+            (y.move_congr fun l _ => by rw [dropMap_one, hA.1])
+  | .body z Δ₀ _ t, ⟨rfl, hA, _⟩ => by
+      cases t with
+      | diatm y hy a =>
+          change (SubE.projTm Δ₀ _ (Term.diatm y hy a) (.dia 1)).wIdx.move _ =
+            (SubE.projTm Δ₀ _ (Term.diatm y hy a) (.dia d)).wIdx
+          rw [SubE.proj_diatm y hy a ModalSys.arr_one, SubE.proj_diatm y hy a hd]
+          exact (y.move_move (ArrMap.drop _ ModalSys.arr_one)).trans
+            (y.move_congr fun l _ => by rw [dropMap_one, hA.1])
+  | .hide, h => h.elim
+  | .absent, h => h.elim
+
+theorem SubE.move_toTerm_diatm {Γ X Δ₀ : Ctx} {A : VarType} {d : ℕ} (hd : ModalSys.arr d = true)
+    (hf : Δ₀.focus = Γ.focus) (y : VarSymb) (hy : ∃ X, Δ₀.push.wit y = some X)
+    (a : Term σ (Δ₀.push.openW y) A) {e₁ e₂ : SubE σ}
+    (h₁ : e₁ = SubE.projTm Δ₀ _ (.diatm y hy a) (.dia 1))
+    (h₂ : e₂ = SubE.projTm Δ₀ _ (.diatm y hy a) (.dia d))
+    (hX : (Γ.push.openW e₁.wIdx).Moves (dropMap Γ.focus d) X)
+    (q : e₁.Fits (Γ.push.openW e₁.wIdx).layers (Γ.push.openW e₁.wIdx).focus A)
+    (k : e₂.Fits X.layers X.focus A) : Term.move hX (e₁.toTerm _ A q) = e₂.toTerm X A k := by
+  rw [SubE.proj_diatm y hy a ModalSys.arr_one] at h₁
+  rw [SubE.proj_diatm y hy a hd] at h₂
+  subst h₁ h₂
+  obtain ⟨_, hA₁, _⟩ := id q
+  obtain ⟨_, hA₂, _⟩ := id k
+  rw [SubE.toTerm_body _ _ hA₁.le, SubE.toTerm_body _ _ hA₂.le]
+  exact Term.move_square _ _ _ _ _ (fun l _ => by rw [dropMap_one, hf]) a
+
+/-- ⭐**A `◇` entry's content one layer up, moved, is its content along the arrow**: its term. -/
+theorem SubE.move_toTerm_dia {Γ X : Ctx} {A : VarType} {d : ℕ} (hd : ModalSys.arr d = true) :
+    ∀ (e : SubE σ) (hX : (Γ.push.openW (e.dw 1)).Moves (dropMap Γ.focus d) X)
+      (_ : e.Fits Γ.layers Γ.focus (.VTypeDia A))
+      (q : (e.proj (.dia 1)).Fits (Γ.push.openW (e.dw 1)).layers (Γ.push.openW (e.dw 1)).focus A)
+      (k : (e.proj (.dia d)).Fits X.layers X.focus A),
+      Term.move hX ((e.proj (.dia 1)).toTerm (Γ.push.openW (e.dw 1)) A q) =
+        (e.proj (.dia d)).toTerm X A k
+  | .ren w, hX, m, _, _ => (Term.move_eta A hX _ _).trans
+      (Term.eta_congr A (SubE.move_step_one (fun _ _ => rfl) m.1 .dia fun _ => rfl) _ _)
+  | .tm Δ₀ _ t, hX, ⟨rfl, hA⟩, q, k => by
+      cases t with
+      | diatm y hy a => exact SubE.move_toTerm_diatm hd hA.1 y hy a rfl rfl hX q k
+  | .body z Δ₀ _ t, hX, ⟨rfl, hA, _⟩, q, k => by
+      cases t with
+      | diatm y hy a => exact SubE.move_toTerm_diatm hd hA.1 y hy a rfl rfl hX q k
+  | .hide, _, h, _, _ => h.elim
+  | .absent, _, h, _, _ => h.elim
 
 /-- The two witnesses opened, at the layer above. -/
 abbrev Ctx.open₂ (Δ : Ctx) (z₁ z₂ : VarSymb) : Ctx := (Δ.openW z₁).openW z₂
@@ -314,55 +385,55 @@ theorem Ctx.le_open₂ (Δ : Ctx) (z₁ z₂ : VarSymb) : Δ.Le (Δ.open₂ z₁
 theorem Ctx.le_open₂' (Δ : Ctx) (z₁ z₂ : VarSymb) : (Δ.openW z₂).Le (Δ.open₂ z₁ z₂) :=
   (Δ.le_openW z₁).openW z₂
 
-/-- ⭐**`◇`'s fact, read one layer up**: if either content is present, both are, and `≡`. -/
-def diaFact [ModalSys.KEdges] {H : List (Hyp σ)} {Δ : Ctx} {j : ℕ} {A : VarType} {e₁ e₂ : SubE σ}
+/-- ⭐**`◇`'s fact, read along an arrow**: if either content is present, both are, and `≡`. -/
+def diaFact {H : List (Hyp σ)} {Δ : Ctx} {j d : ℕ} {A : VarType} {e₁ e₂ : SubE σ}
     (F : EqFact H Δ.layers j (.VTypeDia A) e₁ e₂) (m₁ : e₁.Fits Δ.layers j (.VTypeDia A))
-    (m₂ : e₂.Fits Δ.layers j (.VTypeDia A)) (hj : Δ.focus = j + 1)
-    (hz₁ : ∃ Z, Δ.wit (.step e₁.dIdx .dia) = some Z)
-    (hz₂ : ∃ Z, Δ.wit (.step e₂.dIdx .dia) = some Z)
-    (hz₂' : ∃ Z, (Δ.openW (.step e₁.dIdx .dia)).wit (.step e₂.dIdx .dia) = some Z)
-    (k₁ : (e₁.proj .dia).Fits (Δ.open₂ (.step e₁.dIdx .dia) (.step e₂.dIdx .dia)).layers
-      Δ.focus A)
-    (k₂ : (e₂.proj .dia).Fits (Δ.open₂ (.step e₁.dIdx .dia) (.step e₂.dIdx .dia)).layers
-      Δ.focus A) :
+    (m₂ : e₂.Fits Δ.layers j (.VTypeDia A)) (hd : ModalSys.arr d = true) (hj : Δ.focus = j + d)
+    (hb : Δ.layers.BndBelow 0)
+    (hz₁ : ∃ Z, Δ.wit (e₁.dw d) = some Z) (hz₂ : ∃ Z, Δ.wit (e₂.dw d) = some Z)
+    (hz₂' : ∃ Z, (Δ.openW (e₁.dw d)).wit (e₂.dw d) = some Z)
+    (k₁ : (e₁.proj (.dia d)).Fits (Δ.open₂ (e₁.dw d) (e₂.dw d)).layers Δ.focus A)
+    (k₂ : (e₂.proj (.dia d)).Fits (Δ.open₂ (e₁.dw d) (e₂.dw d)).layers Δ.focus A) :
     Proof σ Δ H (.imp (.or (.optx _ hz₁ .top) (.optx _ hz₂ .top))
       (.optx _ hz₁ (.optx _ hz₂' (WFF.eqH A
-        ((e₁.proj .dia).toTerm (Δ.open₂ (.step e₁.dIdx .dia) (.step e₂.dIdx .dia)) A k₁)
-        ((e₂.proj .dia).toTerm (Δ.open₂ (.step e₁.dIdx .dia) (.step e₂.dIdx .dia)) A k₂))))) :=
-  have hjl : j + 1 < Δ.layers.length := hj ▸ Δ.wf
-  have hj' : j < Δ.layers.length := by omega
-  have hp : j + 1 < (Ctx.push ⟨Δ.layers, j, hj'⟩).layers.length := by
-    simp only [Ctx.push, List.length_append, List.length_take, List.length_singleton]; omega
-  have hx₁ : ∃ X, (⟨Δ.layers, j, hj'⟩ : Ctx).ty e₁.dIdx = some (.VTypeDia X) := by
-    obtain ⟨X, hl, hr⟩ := m₁.dIdx
-    exact ⟨X, Ctx.ty_iff.mpr ⟨hl, (Stack.take_le _ _).ref _ hr⟩⟩
-  have hx₂ : ∃ X, (⟨Δ.layers, j, hj'⟩ : Ctx).ty e₂.dIdx = some (.VTypeDia X) := by
-    obtain ⟨X, hl, hr⟩ := m₂.dIdx
-    exact ⟨X, Ctx.ty_iff.mpr ⟨hl, (Stack.take_le _ _).ref _ hr⟩⟩
+        ((e₁.proj (.dia d)).toTerm (Δ.open₂ (e₁.dw d) (e₂.dw d)) A k₁)
+        ((e₂.proj (.dia d)).toTerm (Δ.open₂ (e₁.dw d) (e₂.dw d)) A k₂))))) :=
+  have hjl : j + d < Δ.layers.length := hj ▸ Δ.wf
+  have hj' : j < Δ.layers.length := Nat.lt_of_le_of_lt (Nat.le_add_right j d) hjl
+  let Γ : Ctx := ⟨Δ.layers, j, hj'⟩
   have n₁ := m₁.mono (Stack.leTo_push le_rfl hj')
   have n₂ := m₂.mono (Stack.leTo_push le_rfl hj')
-  have r₁ : (e₁.proj .dia).Fits (Ctx.push ⟨Δ.layers, j, hj'⟩ |>.openW (.step e₁.dIdx .dia)).layers
-      (j + 1) A := by
-    have := (n₁.proj_dia hp).fits_openAt n₁.wIdx_dia.2 hp
-    rwa [n₁.wIdx_dia.1] at this
-  have r₂ : (e₂.proj .dia).Fits (Ctx.push ⟨Δ.layers, j, hj'⟩ |>.openW (.step e₂.dIdx .dia)).layers
-      (j + 1) A := by
-    have := (n₂.proj_dia hp).fits_openAt n₂.wIdx_dia.2 hp
-    rwa [n₂.wIdx_dia.1] at this
-  have p : Proof σ ⟨Δ.layers, j, hj'⟩ H (WFF.eqH (.VTypeDia A)
-      (.diatm e₁.dIdx hx₁ ((e₁.proj .dia).toTerm _ A r₁))
-      (.diatm e₂.dIdx hx₂ ((e₂.proj .dia).toTerm _ A r₂))) :=
+  have hx₁ := SubE.Fits.dw_wit (Γ := Γ) m₁
+  have hx₂ := SubE.Fits.dw_wit (Γ := Γ) m₂
+  have r₁ : (e₁.proj (.dia 1)).Fits (Γ.push.openW (e₁.dw 1)).layers (j + 1) A :=
+    (n₁.proj_dia ModalSys.arr_one Γ.push.wf).fits_openAt (n₁.isWit_dia ModalSys.arr_one) Γ.push.wf
+  have r₂ : (e₂.proj (.dia 1)).Fits (Γ.push.openW (e₂.dw 1)).layers (j + 1) A :=
+    (n₂.proj_dia ModalSys.arr_one Γ.push.wf).fits_openAt (n₂.isWit_dia ModalSys.arr_one) Γ.push.wf
+  have p : Proof σ Γ H (WFF.eqH (.VTypeDia A)
+      (.diatm (e₁.dw 1) hx₁ ((e₁.proj (.dia 1)).toTerm _ A r₁))
+      (.diatm (e₂.dw 1) hx₂ ((e₂.proj (.dia 1)).toTerm _ A r₂))) :=
     Proof.cast (by rw [SubE.toTerm_dia e₁ m₁ hx₁ r₁, SubE.toTerm_dia e₂ m₂ hx₂ r₂]) (F hj' m₁ m₂)
+  have y₁ := SubE.move_dw (Γ := Γ) hd e₁ m₁
+  have y₂ := SubE.move_dw (Γ := Γ) hd e₂ m₂
   Proof.cast (by
-      simp only [WFF.mono, WFF.eqH_mono, Term.mono_mono]
-      rw [SubE.toTerm_mono _ _ _ _ k₁, SubE.toTerm_mono _ _ _ _ k₂])
-    (Proof.refocus (hk := Δ.wf) hj.symm (Proof.box_elim hjl p))
+      simp only [WFF.move, WFF.mono]
+      refine congrArg₂ WFF.imp (congrArg₂ WFF.or (WFF.optx_congr y₁ _ _ rfl)
+        (WFF.optx_congr y₂ _ _ rfl)) (WFF.optx_congr y₁ _ _ ?_)
+      simp only [WFF.mono]
+      refine WFF.optx_congr y₂ _ _ ?_
+      rw [WFF.eqH_move, WFF.eqH_mono, WFF.eqH_mono, WFF.eqH_mono]
+      refine congrArg₂ (WFF.eqH A) ?_ ?_
+      · rw [Term.move_mono, Term.mono_move, Term.mono_move, Term.mono_move]
+        exact SubE.move_toTerm_dia hd e₁ _ m₁ r₁ k₁
+      · rw [Term.move_mono, Term.mono_move, Term.mono_move, Term.mono_move]
+        exact SubE.move_toTerm_dia hd e₂ _ m₂ r₂ k₂)
+    (Proof.refocus (hk := Δ.wf) hj.symm (Proof.box_elim (Γ := Γ) hd hjl hb p))
 
 /-! ## The induction's statement -/
 
 /-- ⭐**Leibniz at a formula**: related substitutions send it to formulas that imply each other,
     both ways, at every judgment target, given the proofs of their facts. -/
-def LeibAt [ModalSys.KEdges] {Γ : Ctx} {d : ℕ} (hs : Γ.layers.BndBelow d) (φ : WFF σ Γ d) : Type :=
+def LeibAt {Γ : Ctx} {d : ℕ} (hs : Γ.layers.BndBelow d) (φ : WFF σ Γ d) : Type :=
   ∀ (θ₁ θ₂ : Subst σ) (Δ : Ctx) (hf : Γ.focus = Δ.focus) (hθ₁ : θ₁.Ok Γ.layers Δ.layers)
     (hθ₂ : θ₂.Ok Γ.layers Δ.layers) (hw : Δ.Wf) (E H : List (Hyp σ)),
     HypsIn E Δ.layers → HypsIn H Δ.layers → SubstRel E Δ.layers θ₁ θ₂ Γ.layers →
@@ -372,7 +443,7 @@ def LeibAt [ModalSys.KEdges] {Γ : Ctx} {d : ℕ} (hs : Γ.layers.BndBelow d) (�
 
 namespace LeibAt
 
-variable [ModalSys.KEdges] {Γ : Ctx} {d : ℕ} (hs : Γ.layers.BndBelow d)
+variable {Γ : Ctx} {d : ℕ} (hs : Γ.layers.BndBelow d)
 
 /-- The first hypothesis. -/
 abbrev hyp0 {Δ : Ctx} {H : List (Hyp σ)} {φ : WFF σ Δ 0} : Proof σ Δ (⟨Δ, φ⟩ :: H) φ :=
@@ -456,7 +527,7 @@ def box {ψ : WFF σ Γ.push d} (ih : LeibAt (hs.push _) ψ) : LeibAt hs (.box �
           (θ := .imp (.box (a.mono Δ.push_le_trunc)) (.box (b.mono Δ.push_le_trunc)))
           (.imp_intro (.box_intro Δ.top_trunc (.imp_elim
             (Proof.lift (Proof.weakTo Δ.push_le_trunc (hin₀.mono hpre) q))
-            (Proof.box_elim_top Δ.top_trunc (hin₀.cons (Stack.Le.refl _)) hyp0)))))
+            (Proof.box_elim_top Δ.top_trunc hw.1.take (hin₀.cons (Stack.Le.refl _)) hyp0)))))
     (back p.1, back p.2)
 
 def all {T : VarType} {φ : WFF σ (Γ.bind d T) (d + 1)} (ih : LeibAt (hs.bindAt _ T) φ) :

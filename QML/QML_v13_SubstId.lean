@@ -3,7 +3,7 @@ import QML.QML_v13_Subst
 /-!
 # QML v13 — substitutions acting as the identity
 
-* `Term.subst_diatm`: `diatm`'s case of substitution, restated for any entry known to be `θ.at x`
+* `Term.subst_diatm`: `diatm`'s case of substitution, restated for any entry known to be `θ.at y`
   (the target witness is computed from the entry, and the body's context depends on it; stated
   this way, a proof can put a concrete entry there).
 * ⭐`Term.subst_mono_id`: a substitution sending every root of a term's context to itself leaves
@@ -16,16 +16,16 @@ set_option linter.unusedSectionVars false
 
 variable [ModalSys] {σ : Signature}
 
-/-- `diatm`'s case of substitution, at any entry equal to `θ.at x`. -/
-theorem Term.subst_diatm [ModalSys.KEdges] (θ : Subst σ) {Γ Δ : Ctx} (hf : Γ.focus = Δ.focus)
-    (hθ : θ.Ok Γ.layers Δ.layers) {A : VarType} (x : VarSymb)
-    (hx : ∃ X, Γ.ty x = some (.VTypeDia X)) (t : Term σ (Γ.push.openW (.step x .dia)) A)
-    {e : SubE σ} (he : θ.at x = e) :
-    Term.subst θ hf hθ (Term.diatm x hx t) =
-      Term.diatm e.dIdx (by have := Subst.dIdx_ty hf hθ hx; rwa [he] at this)
-        (Term.subst θ (Δ := Δ.push.openW (.step e.dIdx .dia))
+/-- `diatm`'s case of substitution, at any entry equal to `θ.at y`. -/
+theorem Term.subst_diatm (θ : Subst σ) {Γ Δ : Ctx} (hf : Γ.focus = Δ.focus)
+    (hθ : θ.Ok Γ.layers Δ.layers) {A : VarType} (y : VarSymb)
+    (hy : ∃ X, Γ.push.wit y = some X) (t : Term σ (Γ.push.openW y) A)
+    {e : SubE σ} (he : θ.at y = e) :
+    Term.subst θ hf hθ (Term.diatm y hy t) =
+      Term.diatm e.wIdx (by have := Subst.wIdx_wit hf hθ hy; rwa [he] at this)
+        (Term.subst θ (Δ := Δ.push.openW e.wIdx)
           (by simp only [Ctx.openW, Ctx.modifyFocus, Ctx.push, hf])
-          (by have := hθ.ctxDia hf hx; rwa [he] at this) t) := by
+          (by have := hθ.ctxDia hf hy; rwa [he] at this) t) := by
   subst he
   rfl
 
@@ -46,7 +46,7 @@ theorem Subst.at_eq_ren {θ : Subst σ} {L : Stack}
   · rw [Subst.at_congr (θ' := Subst.id) v (hid _ (Stack.wit_rt hT)), Subst.at_id]
 
 mutual
-  theorem Func.subst_mono_id [ModalSys.KEdges] {θ : Subst σ} {Γ₀ Γ Δ : Ctx} (h : Γ₀.Le Γ)
+  theorem Func.subst_mono_id {θ : Subst σ} {Γ₀ Γ Δ : Ctx} (h : Γ₀.Le Γ)
       (h' : Γ₀.Le Δ) (hf : Γ.focus = Δ.focus) (hθ : θ.Ok Γ.layers Δ.layers)
       (hid : ∀ r : Root, (∃ U, Γ₀.layers.decl r = some U ∨ Γ₀.layers.wit (.root r) = some U) →
         θ.root r = .ren (.root r)) :
@@ -57,7 +57,7 @@ mutual
           Term.subst_mono_id h h' hf hθ hid t]
 
   /-- ⭐**The identity on a term's roots leaves the term as it was.** -/
-  theorem Term.subst_mono_id [ModalSys.KEdges] {θ : Subst σ} {Γ₀ Γ Δ : Ctx} (h : Γ₀.Le Γ)
+  theorem Term.subst_mono_id {θ : Subst σ} {Γ₀ Γ Δ : Ctx} (h : Γ₀.Le Γ)
       (h' : Γ₀.Le Δ) (hf : Γ.focus = Δ.focus) (hθ : θ.Ok Γ.layers Δ.layers)
       (hid : ∀ r : Root, (∃ U, Γ₀.layers.decl r = some U ∨ Γ₀.layers.wit (.root r) = some U) →
         θ.root r = .ren (.root r)) :
@@ -82,8 +82,11 @@ mutual
         · exact Or.inr (Stack.wit_root_push Γ₀.wf hU).2
     | _, .diatm x hx t => by
         obtain ⟨X, hX⟩ := hx
-        have he : θ.at x = .ren x :=
-          Subst.at_eq_ren hid ⟨_, Or.inl (Ctx.ty_iff.mp hX).2⟩
+        have he : θ.at x = .ren x := Subst.at_eq_ren (L := Γ₀.push.layers)
+          (fun r ⟨U, hU⟩ => hid r ⟨U, by
+            rw [Ctx.push_layers] at hU
+            exact hU.imp (fun h => (Stack.decl_push Γ₀.wf h).2)
+              fun h => (Stack.wit_root_push Γ₀.wf h).2⟩) ⟨_, Or.inr (Ctx.wit_iff.mp hX).2⟩
         simp only [Term.mono]
         rw [Term.subst_diatm θ hf hθ x _ _ he]
         congr 1
@@ -108,7 +111,7 @@ theorem SubE.mono_toVar {Δ Δ' : Ctx} (h : Δ.Le Δ') :
   | .absent, he, _ => he.elim
 
 mutual
-  theorem Func.mono_subst [ModalSys.KEdges] (θ : Subst σ) {Γ Δ Δ' : Ctx} (h : Δ.Le Δ')
+  theorem Func.mono_subst (θ : Subst σ) {Γ Δ Δ' : Ctx} (h : Δ.Le Δ')
       (hf : Γ.focus = Δ.focus) (hθ : θ.Ok Γ.layers Δ.layers) (hf' : Γ.focus = Δ'.focus)
       (hθ' : θ.Ok Γ.layers Δ'.layers) :
       {n : ℕ} → (g : Func σ Γ n) → Func.mono h (Func.subst θ hf hθ g) = Func.subst θ hf' hθ' g
@@ -118,7 +121,7 @@ mutual
           Term.mono_subst θ h hf hθ hf' hθ' t]
 
   /-- ⭐**Substituting, then weakening, is substituting into the larger target.** -/
-  theorem Term.mono_subst [ModalSys.KEdges] (θ : Subst σ) {Γ Δ Δ' : Ctx} (h : Δ.Le Δ')
+  theorem Term.mono_subst (θ : Subst σ) {Γ Δ Δ' : Ctx} (h : Δ.Le Δ')
       (hf : Γ.focus = Δ.focus) (hθ : θ.Ok Γ.layers Δ.layers) (hf' : Γ.focus = Δ'.focus)
       (hθ' : θ.Ok Γ.layers Δ'.layers) :
       {T : VarType} → (t : Term σ Γ T) → Term.mono h (Term.subst θ hf hθ t) =
@@ -140,7 +143,7 @@ mutual
         exact Term.mono_subst θ (h.push.openW _) _ _ _ _ t
 end
 
-theorem Rel.mono_subst [ModalSys.KEdges] (θ : Subst σ) {Γ Δ Δ' : Ctx} (h : Δ.Le Δ')
+theorem Rel.mono_subst (θ : Subst σ) {Γ Δ Δ' : Ctx} (h : Δ.Le Δ')
     (hf : Γ.focus = Δ.focus) (hθ : θ.Ok Γ.layers Δ.layers) (hf' : Γ.focus = Δ'.focus)
     (hθ' : θ.Ok Γ.layers Δ'.layers) :
     {n : ℕ} → (ρ : Rel σ Γ n) → Rel.mono h (Rel.subst θ hf hθ ρ) = Rel.subst θ hf' hθ' ρ
@@ -150,7 +153,7 @@ theorem Rel.mono_subst [ModalSys.KEdges] (θ : Subst σ) {Γ Δ Δ' : Ctx} (h : 
         Term.mono_subst θ h hf hθ hf' hθ' t]
 
 /-- ⭐**Substituting a formula, then weakening, is substituting into the larger target.** -/
-theorem WFF.mono_subst [ModalSys.KEdges] {Γ : Ctx} {d : ℕ} (φ : WFF σ Γ d) :
+theorem WFF.mono_subst {Γ : Ctx} {d : ℕ} (φ : WFF σ Γ d) :
     ∀ (θ : Subst σ) {Δ Δ' : Ctx} {d' : ℕ} (h : Δ.Le Δ') (hf : Γ.focus = Δ.focus)
       (hθ : θ.Ok Γ.layers Δ.layers) (hs : Γ.layers.BndBelow d) (ht : Δ.layers.BndBelow d')
       (hf' : Γ.focus = Δ'.focus) (hθ' : θ.Ok Γ.layers Δ'.layers)
@@ -220,7 +223,7 @@ theorem WFF.mono_subst [ModalSys.KEdges] {Γ : Ctx} {d : ℕ} (φ : WFF σ Γ d)
 /-! ## Weakening both sides, and restricted terms -/
 
 mutual
-  theorem Func.subst_mono_both [ModalSys.KEdges] (θ : Subst σ) {Γ Γ' Δ Δ' : Ctx}
+  theorem Func.subst_mono_both (θ : Subst σ) {Γ Γ' Δ Δ' : Ctx}
       (hA : Γ.Le Γ') (hB : Δ.Le Δ') (hf : Γ.focus = Δ.focus) (hθ : θ.Ok Γ.layers Δ.layers)
       (hf' : Γ'.focus = Δ'.focus) (hθ' : θ.Ok Γ'.layers Δ'.layers) :
       {n : ℕ} → (g : Func σ Γ n) →
@@ -232,7 +235,7 @@ mutual
 
   /-- ⭐**Substituting, then weakening the target, is substituting the weakened term** (both
       sides grown alike). -/
-  theorem Term.subst_mono_both [ModalSys.KEdges] (θ : Subst σ) {Γ Γ' Δ Δ' : Ctx}
+  theorem Term.subst_mono_both (θ : Subst σ) {Γ Γ' Δ Δ' : Ctx}
       (hA : Γ.Le Γ') (hB : Δ.Le Δ') (hf : Γ.focus = Δ.focus) (hθ : θ.Ok Γ.layers Δ.layers)
       (hf' : Γ'.focus = Δ'.focus) (hθ' : θ.Ok Γ'.layers Δ'.layers) :
       {T : VarType} → (t : Term σ Γ T) →
@@ -255,14 +258,14 @@ mutual
 end
 
 mutual
-  theorem Func.restrict_mono [ModalSys.KEdges] {Γ : Ctx} :
+  theorem Func.restrict_mono {Γ : Ctx} :
       {n : ℕ} → (g : Func σ Γ n) → Func.mono Γ.trunc_le (Func.restrict g) = g
     | _, .F _ => rfl
     | _, .eval g t => by
         simp only [Func.restrict, Func.mono, Func.restrict_mono g, Term.restrict_mono t]
 
   /-- A restricted term, weakened back, is the term. -/
-  theorem Term.restrict_mono [ModalSys.KEdges] {Γ : Ctx} :
+  theorem Term.restrict_mono {Γ : Ctx} :
       {T : VarType} → (t : Term σ Γ T) → Term.mono Γ.trunc_le (Term.restrict t) = t
     | _, .var _ _ => rfl
     | _, .func f => by simp only [Term.restrict, Term.mono, Func.restrict_mono f]

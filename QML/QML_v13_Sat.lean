@@ -12,8 +12,8 @@ between worlds; that they have the term's type at the focus's world is a theorem
 formers:
 * `boxtm t` is a necessary object whose value at each successor `v` is `t`'s value on the path
   extended by `v`;
-* `diatm x t` is a possible object with `x`'s extent whose content at each `v` of it is `t`'s
-  value there (where `x`'s content is present).
+* `diatm y t` is a possible object present at the successors where the witness `y` is, whose content
+  at each is `t`'s value there (`Model.diaVal`).
 
 Satisfaction (`sat`): `□` quantifies successors on the pushed environment, `◇⁰_y` says `y` is
 present, `⇑` keeps the environment (the focus is the formula's own).
@@ -52,16 +52,13 @@ def Model.boxVal (A : VarType) (w : M.frame.W) (I : M.frame.W → Option M.frame
   then some ⟨w, .VTypeBox A, h.choose⟩ else none
 
 open Classical in
-/-- ⭐**A possible object from its contents**: one at `w` with the extent of the possible object
-    `ox` and the content `I v` at each world `v` of it, if there is one. -/
-def Model.diaVal (A : VarType) (w : M.frame.W) (ox : Option M.frame.Obj)
+/-- ⭐**A possible object from its contents**: one at `w` present at the successors where `E` holds,
+    with the content `I v` at each, if there is one. -/
+def Model.diaVal (A : VarType) (w : M.frame.W) (E : M.frame.W → Prop)
     (I : M.frame.W → Option M.frame.Obj) : Option M.frame.Obj :=
-  match ox with
-  | some ⟨_, .VTypeDia _, p⟩ =>
-      if h : ∃ q : M.frame.Pos A w, (∀ v, M.posExt q v ↔ M.posExt p v) ∧
-          ∀ v (hv : M.posExt q v), I v = some ⟨v, A, M.posVal q v hv⟩
-      then some ⟨w, .VTypeDia A, h.choose⟩ else none
-  | _ => none
+  if h : ∃ q : M.frame.Pos A w, (∀ v, M.posExt q v ↔ M.frame.R w v ∧ E v) ∧
+      ∀ v (hv : M.posExt q v), I v = some ⟨v, A, M.posVal q v hv⟩
+  then some ⟨w, .VTypeDia A, h.choose⟩ else none
 
 open Classical in
 mutual
@@ -84,8 +81,9 @@ mutual
         (Term.interp η s).bind fun o₁ => (Term.interp η t).bind fun o₂ => o₁.pair o₂
     | η, Γ, _, .boxtm (A := A) t =>
         Model.boxVal A (η.world Γ.focus) fun v => Term.interp (η.push Γ.focus v) t
-    | η, Γ, _, .diatm (A := A) x _ t =>
-        Model.diaVal A (η.world Γ.focus) (η.get x) fun v => Term.interp (η.push Γ.focus v) t
+    | η, Γ, _, .diatm (A := A) y _ t =>
+        Model.diaVal A (η.world Γ.focus) (fun v => ((η.push Γ.focus v).get y).isSome)
+          fun v => Term.interp (η.push Γ.focus v) t
 end
 
 /-- Relation applications: the predicate of the remaining arguments, at the focus's world. -/

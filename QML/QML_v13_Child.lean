@@ -1,12 +1,14 @@
 import QML.QML_v13_Henkin
 
 /-!
-# QML v13 — children
+# QML v13 — children and descendants
 
 `w.Child v`: the world `v` adds one layer to `w`, keeping `w`'s language and theory below it.  So
 `v` names `w`'s objects, and `□`-elimination into the new layer is all that `v` needs to respect
 `w`'s necessities (`Child.box`).
 
+* `World.Desc d w v`: `v` is a descendant, `d` children on.  Its stack has all of `w`'s layers, so
+  `□`-elimination along an arrow of length `d` reads `w`'s necessities there (`Desc.box`).
 * `World.box_iff`: `□φ` holds at `w` just when `φ` holds at every child.
 * `World.optx_iff`: `◇⁰_y φ` holds just when `y` is opened and `φ` holds.
 * `Child.up_iff`: `⇑ψ` holds at a child just when `ψ` holds at the parent.
@@ -17,7 +19,7 @@ namespace V13
 
 set_option linter.unusedSectionVars false
 
-variable [ModalSys] [ModalSys.KEdges] {σ : Signature}
+variable [ModalSys] {σ : Signature}
 
 /-- ⭐**`v` is a child of `w`.** -/
 structure World.Child (w v : World σ) : Prop where
@@ -43,20 +45,107 @@ theorem Child.push_in (h : w.Child v) {Γ : Ctx} (hf : Γ.focus = w.top)
   rw [List.length_take, v.height, h.top, hf]
   omega
 
+/-! ### Descendants -/
+
+/-- ⭐**`v` is `d` children on from `w`.** -/
+inductive Desc : ℕ → World σ → World σ → Prop where
+  | refl (w : World σ) : Desc 0 w w
+  | step {d : ℕ} {w u v : World σ} : Desc d w u → u.Child v → Desc (d + 1) w v
+
+theorem Child.desc (h : w.Child v) : Desc 1 w v := .step (.refl w) h
+
+theorem Desc.child (h : Desc 1 w v) : w.Child v := by
+  cases h with
+  | step h hc => cases h; exact hc
+
+theorem Desc.trans {d e : ℕ} {u : World σ} (h : Desc d w u) (h' : Desc e u v) :
+    Desc (d + e) w v := by
+  induction h' with
+  | refl => exact h
+  | step _ hc ih => exact .step (ih h) hc
+
+theorem Desc.top {d : ℕ} (h : Desc d w v) : v.top = w.top + d := by
+  induction h with
+  | refl => rfl
+  | step _ hc ih => rw [hc.top, ih]; rfl
+
+theorem Desc.up {d : ℕ} (h : Desc d w v) : w.toChain.Within v.toChain := by
+  induction h with
+  | refl w => exact Chain.Within.refl _
+  | step _ hc ih =>
+      intro n
+      obtain ⟨m, hm⟩ := ih n
+      obtain ⟨k, hk⟩ := hc.up m
+      exact ⟨k, hm.trans hk⟩
+
+theorem Desc.th {d : ℕ} (h : Desc d w v) : ∀ x ∈ w.S, x ∈ v.S := by
+  induction h with
+  | refl => exact fun _ h => h
+  | step _ hc ih => exact fun x hx => hc.th x (ih x hx)
+
+theorem Desc.down {d : ℕ} (h : Desc d w v) : ∀ n, ∃ m,
+    Stack.Le ((v.L n).take (w.top + 1)) (w.L m) := by
+  induction h with
+  | refl => exact fun n => ⟨n, Stack.take_le _ _⟩
+  | @step d w u v h hc ih =>
+      intro n
+      obtain ⟨m, hm⟩ := hc.down n
+      obtain ⟨k, hk⟩ := ih m
+      refine ⟨k, Stack.Le.trans ?_ hk⟩
+      have := hm.take (w.top + 1)
+      rwa [List.take_take, Nat.min_eq_left (by rw [h.top]; omega)] at this
+
+theorem Desc.holds {d : ℕ} (h : Desc d w v) {Γ : Ctx} {φ : WFF σ Γ 0} (hφ : w.Th φ) : v.Th φ :=
+  hφ.trans h.up h.th
+
+/-- A context of the world's language has no slots. -/
+theorem bnd (w : World σ) {Γ : Ctx} (hΓ : Γ.layers.In w.toChain) : Γ.layers.BndBelow 0 := by
+  obtain ⟨n, hn⟩ := hΓ
+  exact (w.wf n).1.anti hn
+
+/-- ⭐**`□`'s body over the language of `w`, read at a descendant.** -/
+theorem Desc.push_moves {d : ℕ} (h : Desc d w v) (hd : ModalSys.arr d = true) {Γ : Ctx}
+    (hf : Γ.focus = w.top) (hΓ : Γ.layers.In w.toChain) :
+    ∃ m, Γ.push.Moves (dropMap Γ.focus d) (v.ctx m) := by
+  obtain ⟨m, hm⟩ := hΓ.trans h.up
+  exact ⟨m, Ctx.push_moves hd (by rw [hf]; exact h.top) ((Stack.take_le _ _).trans hm)⟩
+
+/-- ⭐**`□` along an arrow**: a necessity of `w` holds, moved, at each descendant with an arrow. -/
+theorem Desc.box {d : ℕ} (h : Desc d w v) (hd : ModalSys.arr d = true) {Γ : Ctx}
+    (hf : Γ.focus = w.top) {φ : WFF σ Γ.push 0} (hφ : w.Th (.box φ)) {m : ℕ}
+    (hm : Γ.push.Moves (dropMap Γ.focus d) (v.ctx m)) (hs : Γ.push.layers.BndBelow 0) :
+    v.Th (φ.move hm hs) := by
+  obtain ⟨n, hn⟩ := hφ.isIn.trans h.up
+  have l : (v.ctx m).Le (v.ctx (max m n)) := v.ctx_le (Nat.le_max_left _ _)
+  have hn' : Γ.layers.Le (v.L (max m n)) := hn.trans (v.mono (Nat.le_max_right _ _))
+  have hl : Γ.focus + d < (v.L (max m n)).length := by rw [v.height, h.top, hf]; omega
+  let X : Ctx := ⟨v.L (max m n), Γ.focus, by omega⟩
+  have hX : Γ.Le X := ⟨rfl, hn'⟩
+  have h₁ : v.Th (.box (φ.mono hX.push)) := (h.holds hφ).mono hX ⟨_, Stack.Le.refl _⟩
+  have h₂ := Holds.cut (c := v.toChain) (S := v.S) (H := [⟨X, .box (φ.mono hX.push)⟩])
+    (Γ := X.raise d hl) ⟨_, Stack.Le.refl _⟩
+    (fun _ hx => by rw [List.mem_singleton.mp hx]; exact Stack.Le.refl _)
+    (fun _ hx => by rwa [List.mem_singleton.mp hx])
+    (.box_elim (Γ := X) hd hl (v.wf _).1 (Proof.hyp List.mem_cons_self))
+  have e : (X.raise d hl).Le (v.ctx (max m n)) :=
+    ⟨by change Γ.focus + d = v.top; rw [h.top, hf], Stack.Le.refl _⟩
+  have h₃ := h₂.mono e (v.ctx_in _)
+  rw [WFF.move_mono φ _ _ hs, WFF.mono_move] at h₃
+  refine Holds.of_mono l ?_
+  rw [WFF.mono_move]
+  exact h₃
+
 theorem Child.box (h : w.Child v) {Γ : Ctx} (hf : Γ.focus = w.top) {φ : WFF σ Γ.push 0}
     (hφ : w.Th (.box φ)) : v.Th φ := by
-  have hΓ := hφ.isIn
-  obtain ⟨m, hm⟩ := hΓ.trans h.up
-  have hl : Γ.focus + 1 < (v.L m).length := by rw [v.height, h.top, hf]; omega
-  let X : Ctx := ⟨v.L m, Γ.focus, by omega⟩
-  have hX : Γ.Le X := ⟨rfl, hm⟩
-  have h₁ : v.Th (.box (φ.mono hX.push)) := (h.holds hφ).mono hX ⟨m, Stack.Le.refl _⟩
-  have h₂ : Holds v.toChain v.S ⟨X.raise hl, (φ.mono hX.push).mono (X.push_le_raise hl)⟩ :=
-    Holds.cut (H := [⟨X, .box (φ.mono hX.push)⟩]) ⟨m, Stack.Le.refl _⟩
-      (fun _ hx => by rw [List.mem_singleton.mp hx]; exact Stack.Le.refl _)
-      (fun _ hx => by rwa [List.mem_singleton.mp hx]) (.box_elim hl (Proof.hyp List.mem_cons_self))
-  rw [WFF.mono_mono] at h₂
-  exact h₂.of_mono _
+  obtain ⟨m, hm⟩ := h.push_in hf hφ.isIn
+  have hle : Γ.push.Le (v.ctx m) := ⟨by change Γ.focus + 1 = v.top; rw [h.top, hf], hm⟩
+  have hs := (w.bnd hφ.isIn).push (Γ.focus + 1)
+  have k : Γ.push.Moves (dropMap Γ.focus 1) (v.ctx m) :=
+    Ctx.push_moves ModalSys.arr_one hle.focus.symm
+      ((Stack.Le.of_prefix (List.prefix_append _ _)).trans hm)
+  have := h.desc.box ModalSys.arr_one hf hφ k hs
+  rw [WFF.move_id φ k hle hs fun l _ => dropMap_one _ l] at this
+  exact this.of_mono hle
 
 /-- The base for `w`'s children: `w`'s language. -/
 def base (w : World σ) : Base where

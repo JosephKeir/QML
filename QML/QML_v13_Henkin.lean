@@ -45,23 +45,13 @@ theorem Stack.Le.append_one {A B : Stack} {a b : Layer} (h : A.Le B) (hl : A.len
         rw [hd] at hi
         exact ⟨ℓ, hi, Layer.Le.refl ℓ⟩
 
-theorem Stack.lt_of_layerAt_take {L : Stack} {k : ℕ} {m : ℤ}
-    (h : (Stack.layerAt (L.take k) m).isSome) : 0 ≤ m ∧ m.toNat < k := by
-  obtain ⟨h0, hl⟩ := Stack.layerAt_isSome h
+theorem Stack.lt_of_layerAt_take {L : Stack} {k m : ℕ}
+    (h : (Stack.layerAt (L.take k) m).isSome) : m < k := by
+  have hl := Stack.layerAt_isSome h
   rw [List.length_take] at hl
-  exact ⟨h0, by omega⟩
+  omega
 
-theorem Stack.layerAt_take' {L : Stack} {k : ℕ} {m : ℤ} (h0 : 0 ≤ m) (hm : m.toNat < k) :
-    Stack.layerAt (L.take k) m = L.layerAt m := by
-  unfold Stack.layerAt
-  rw [if_pos h0, if_pos h0]
-  exact List.getElem?_take_of_lt hm
-
-theorem Stack.BndBelow.take {L : Stack} {d : ℕ} (h : L.BndBelow d) (k : ℕ) :
-    Stack.BndBelow (L.take k) d :=
-  fun ℓ hℓ p hp => h ℓ (List.mem_of_mem_take hℓ) p hp
-
-theorem Stack.OpenOk.take [ModalSys.KEdges] {L : Stack} (h : L.OpenOk) (k : ℕ) :
+theorem Stack.OpenOk.take {L : Stack} (h : L.OpenOk) (k : ℕ) :
     Stack.OpenOk (L.take k) := by
   intro y hy
   unfold Stack.isOpened at hy
@@ -69,8 +59,8 @@ theorem Stack.OpenOk.take [ModalSys.KEdges] {L : Stack} (h : L.OpenOk) (k : ℕ)
     cases hl : Stack.layerAt (L.take k) y.layer with
     | none => rw [hl] at hy; cases hy
     | some _ => rfl
-  obtain ⟨h0, hk⟩ := Stack.lt_of_layerAt_take hs
-  rw [Stack.layerAt_take' h0 hk] at hy
+  have hk := Stack.lt_of_layerAt_take hs
+  rw [Stack.layerAt_eq, List.getElem?_take_of_lt hk] at hy
   obtain ⟨X, hX⟩ := h y hy
   refine ⟨X, ?_⟩
   have e : k = (k - 1) + 1 := by omega
@@ -138,11 +128,11 @@ theorem later_within (M : ℕ) (h : s.N ≤ M) : (s.later M h).chain.Within s.ch
     (Layer.Le.refl _) _⟩
 
 /-- A stage is good: consistent, its formulas in its language. -/
-structure Good [ModalSys.KEdges] (s : Stage B σ) : Prop where
+structure Good (s : Stage B σ) : Prop where
   con : ∀ Γ, ¬ Holds s.chain s.T ⟨Γ, .bot⟩
   inl : ∀ x ∈ s.T, x.1.layers.In s.chain
 
-variable [ModalSys.KEdges] {s}
+variable {s}
 
 theorem Good.later (hs : s.Good) (M : ℕ) (h : s.N ≤ M) : (s.later M h).Good where
   con Γ hb := hs.con Γ (hb.trans (s.later_within M h) fun _ hy => hy)
@@ -164,13 +154,6 @@ theorem Chain.exists_stage (c : Chain) : ∀ (H : List (Hyp σ)), (∀ x ∈ H, 
 
 section Steps
 
-variable [ModalSys.KEdges]
-
-theorem Term.eta_congr {Γ : Ctx} {T : VarType} {v v' : VarSymb} (e : v = v')
-    (h : Γ.ty v = some T) (h' : Γ.ty v' = some T) :
-    (Term.eta T v h : Term σ Γ T) = Term.eta T v' h' := by
-  subst e
-  rfl
 
 /-- A binder opened at the fresh name, weakened first or afterwards. -/
 theorem WFF.instFresh_mono_eq {X Y : Ctx} {T : VarType} (h : X.Le Y)
@@ -182,7 +165,7 @@ theorem WFF.instFresh_mono_eq {X Y : Ctx} {T : VarType} (h : X.Le Y)
         (Term.mono h' (Term.eta T _ (X.ty_addEntry T))) := by
   unfold WFF.instFresh
   rw [WFF.mono_mono, WFF.mono_mono, Term.mono_eta]
-  exact congrArg _ (Term.eta_congr (by rw [h.focus, hn]) _ _)
+  exact congrArg _ (Term.eta_congr T (by rw [h.focus, hn]) _ _)
 
 /-- A proof at an equal context. -/
 theorem Proves.eqCtx {Γ Γ' : Ctx} (hf : Γ.focus = Γ'.focus) (hL : Γ.layers = Γ'.layers)
@@ -431,7 +414,7 @@ theorem exists_enum (α : Type) [Countable α] [Nonempty α] :
 
 /-- ⭐**Every good stage extends to a world** over the same base: the formulas that do not mention
     the layers above, in a consistent set over the whole stack. -/
-theorem exists_world [ModalSys.KEdges] [Countable σ.FuncSyms] [Countable σ.RelSyms] {B : Base}
+theorem exists_world [Countable σ.FuncSyms] [Countable σ.RelSyms] {B : Base}
     (s : Stage B σ) (hs : s.Good) : ∃ (w : World σ) (c : Chain) (S : Set (Hyp σ)), w.top = B.k ∧
       (∀ n, ∃ m ℓ, w.L n = B.P m ++ [ℓ]) ∧ (∀ n, c.L n = w.L n ++ B.U) ∧ s.chain.Within c ∧
       (∀ x ∈ s.T, x ∈ S) ∧ (∀ x ∈ S, x.1.layers.In c) ∧ (∀ Γ, ¬ Holds c S ⟨Γ, .bot⟩) ∧
@@ -513,7 +496,7 @@ theorem exists_world [ModalSys.KEdges] [Countable σ.FuncSyms] [Countable σ.Rel
       L := fun n => (c.L n).take (B.k + 1)
       len := fun n => by rw [List.length_take, c.len]; change min (B.k + 1) (B.k + 1 + _) = _; omega
       step := fun n => (c.step n).take _
-      wf := fun n => ⟨Stack.BndBelow.take (c.wf n).1 _, Stack.OpenOk.take (c.wf n).2 _⟩ }
+      wf := fun n => ⟨Stack.BndBelow.take (c.wf n).1, Stack.OpenOk.take (c.wf n).2 _⟩ }
   have hcc : c'.Within c := fun n => ⟨n, Stack.take_le _ _⟩
   have hinl : ∀ x ∈ S, x.1.layers.In c := fun x ⟨n, hx⟩ => ((q n).2.inl x hx).trans (hin n)
   let S' : Set (Hyp σ) := {x | x ∈ S ∧ x.1.layers.In c'}
@@ -556,7 +539,7 @@ theorem exists_world [ModalSys.KEdges] [Countable σ.FuncSyms] [Countable σ.Rel
     · obtain ⟨-, h₂⟩ := hnx (q m) (e m) (by rw [hem]; exact hf) (by rw [hem]; exact hxin)
       refine ⟨m + 1, ?_⟩
       change Stack.isOpened ((c.L (m + 1)).take (B.k + 1)) B.k y = true
-      rw [Stack.isOpened_take (Int.le_refl _)]
+      rw [Stack.isOpened_take (Nat.le_refl _)]
       exact (h₂ hx).2 _ _ _ _ hem
     · exact False.elim (hsound (hup h) h')
   · change _ = (c.L n).take (B.k + 1) ++ B.U

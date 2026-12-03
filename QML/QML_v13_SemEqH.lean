@@ -18,23 +18,8 @@ set_option linter.unusedSectionVars false
 
 variable [ModalSys] {σ : Signature} {M : Model.{u} σ}
 
-/-- A possible object's content in `□`'s environment is present exactly in its extent. -/
-theorem Env.get_push_dia_isSome {η : Env M} {f : ℕ} {e : VarSymb} (he : e.layer = f)
-    {X : VarType} {p : M.frame.Pos X (η.world f)}
-    (hx : η.get e = some ⟨η.world f, .VTypeDia X, p⟩) (v : M.frame.W) :
-    ((η.push f v).get (.step e .dia)).isSome ↔ M.posExt p v := by
-  by_cases hp : M.posExt p v
-  · rw [Env.get_push_dia he hx hp]
-    exact ⟨fun _ => hp, fun _ => rfl⟩
-  · rw [Env.get_step, Env.get_push_of_some v hx (le_of_eq he), Option.bind_some]
-    have hw : (η.push f v).world (VarSymb.step e .dia).layer.toNat = v := by
-      rw [toNat_step_up rfl (by omega), he, Int.toNat_natCast]
-      exact Env.push_world_succ η f v
-    rw [hw, M.stepObj_dia_neg p hp]
-    exact ⟨fun h => (by cases h), fun h => absurd h hp⟩
-
 /-- ⭐**`≡` means identity**: in every model, `t ≡ s` holds iff `t` and `s` have the same value. -/
-theorem sat_eqH [ModalSys.KEdges] :
+theorem sat_eqH :
     ∀ (T : VarType) {Γ : Ctx} {η : Env M}, η.Fits Γ.layers → ∀ (t s : Term σ Γ T) {d : ℕ},
       sat η (WFF.eqH T t s : WFF σ Γ d) ↔ Term.interp η t = Term.interp η s
   | .Var, Γ, η, hη, t, s, d => by
@@ -90,70 +75,47 @@ theorem sat_eqH [ModalSys.KEdges] :
         have hfit : (η.push Γ.focus v).Fits Γ.push.layers := by
           rw [Ctx.push_layers]; exact hη.push Γ.wf hv
         rw [sat_eqH A hfit t s, sn v hv, sm v hv, Frame.Obj.mk_inj (Option.some.inj h)]
-  | .VTypeDia A, Γ, η, hη, .diatm x hx t, .diatm x' hx' s, d => by
-      obtain ⟨X, hX⟩ := hx
-      obtain ⟨X', hX'⟩ := hx'
-      obtain ⟨hxl, hxr⟩ := Ctx.ty_iff.mp hX
-      obtain ⟨hxl', hxr'⟩ := Ctx.ty_iff.mp hX'
-      obtain ⟨p₀, hp₀⟩ := (hη.get x).1 _ hxr
-      obtain ⟨p₀', hp₀'⟩ := (hη.get x').1 _ hxr'
-      obtain ⟨p, hp₁⟩ := Frame.exists_obj_of_eq
-        (congrArg η.world (show x.layer.toNat = Γ.focus by rw [hxl, Int.toNat_natCast])) p₀
-      obtain ⟨p', hp₁'⟩ := Frame.exists_obj_of_eq
-        (congrArg η.world (show x'.layer.toNat = Γ.focus by rw [hxl', Int.toNat_natCast])) p₀'
-      have hp : η.get x = some ⟨η.world Γ.focus, .VTypeDia X, p⟩ := by rw [hp₀, hp₁]
-      have hp' : η.get x' = some ⟨η.world Γ.focus, .VTypeDia X', p'⟩ := by rw [hp₀', hp₁']
-      obtain ⟨q, hq⟩ := Term.interp_typed M.full hη (Term.diatm x ⟨X, hX⟩ t)
-      obtain ⟨q', hq'⟩ := Term.interp_typed M.full hη (Term.diatm x' ⟨X', hX'⟩ s)
+  | .VTypeDia A, Γ, η, hη, .diatm y hy t, .diatm y' hy' s, d => by
+      obtain ⟨q, hq⟩ := Term.interp_typed M.full hη (Term.diatm y hy t)
+      obtain ⟨q', hq'⟩ := Term.interp_typed M.full hη (Term.diatm y' hy' s)
       have hq₁ := hq
       have hq₁' := hq'
-      simp only [Term.interp, hp, hp'] at hq₁ hq₁'
-      obtain ⟨_, _, _, q₀, hpe, hqo, e₁, sq⟩ := Model.diaVal_some hq₁
-      obtain ⟨_, _, _, q₀', hpe', hqo', e₂, sq'⟩ := Model.diaVal_some hq₁'
-      cases hpe
-      cases hpe'
+      simp only [Term.interp] at hq₁ hq₁'
+      obtain ⟨q₀, hqo, e₁, sq⟩ := Model.diaVal_some hq₁
+      obtain ⟨q₀', hqo', e₂, sq'⟩ := Model.diaVal_some hq₁'
       obtain rfl := Frame.Obj.mk_inj hqo
       obtain rfl := Frame.Obj.mk_inj hqo'
-      have pres : ∀ v, ((η.push Γ.focus v).get (.step x .dia)).isSome ↔ M.posExt p v :=
-        Env.get_push_dia_isSome hxl hp
-      have pres' : ∀ v, ((η.push Γ.focus v).get (.step x' .dia)).isSome ↔ M.posExt p' v :=
-        Env.get_push_dia_isSome hxl' hp'
-      have hfit : ∀ v, M.frame.R (η.world Γ.focus) v → M.posExt p v → M.posExt p' v →
-          (η.push Γ.focus v).Fits
-            ((Γ.push.openW (.step x .dia)).openW (.step x' .dia)).layers := by
-        intro v hv h₁ h₂
+      have hfit : ∀ v, M.posExt q v → M.posExt q' v →
+          (η.push Γ.focus v).Fits ((Γ.push.openW y).openW y').layers := by
+        intro v h₁ h₂
         rw [Ctx.openW_layers, Ctx.openW_layers, Ctx.push_layers]
-        exact ((hη.push Γ.wf hv).openAt ((pres v).mpr h₁) _).openAt ((pres' v).mpr h₂) _
+        exact ((hη.push Γ.wf ((e₁ v).mp h₁).1).openAt ((e₁ v).mp h₁).2 _).openAt ((e₂ v).mp h₂).2 _
       simp only [WFF.eqH, sat, and_true]
       rw [hq, hq']
       constructor
       · intro h
         congr 3
         refine M.pos_inj (fun v => ⟨fun hv => ?_, fun hv => ?_⟩) fun v hv hv' => ?_
-        · have hR := M.posExt_R p ((e₁ v).mp hv)
-          obtain ⟨-, h₂, -⟩ := h v hR (Or.inl ((pres v).mpr ((e₁ v).mp hv)))
-          exact (e₂ v).mpr ((pres' v).mp h₂)
-        · have hR := M.posExt_R p' ((e₂ v).mp hv)
-          obtain ⟨h₁, -, -⟩ := h v hR (Or.inr ((pres' v).mpr ((e₂ v).mp hv)))
-          exact (e₁ v).mpr ((pres v).mp h₁)
-        · have hR := M.posExt_R p ((e₁ v).mp hv)
-          obtain ⟨h₁, h₂, h₃⟩ := h v hR (Or.inl ((pres v).mpr ((e₁ v).mp hv)))
-          have := (sat_eqH A (hfit v hR ((pres v).mp h₁) ((pres' v).mp h₂)) _ _).mp h₃
+        · obtain ⟨hR, h₁⟩ := (e₁ v).mp hv
+          exact (e₂ v).mpr ⟨hR, (h v hR (Or.inl h₁)).2.1⟩
+        · obtain ⟨hR, h₂⟩ := (e₂ v).mp hv
+          exact (e₁ v).mpr ⟨hR, (h v hR (Or.inr h₂)).1⟩
+        · obtain ⟨hR, h₁⟩ := (e₁ v).mp hv
+          obtain ⟨-, -, h₃⟩ := h v hR (Or.inl h₁)
+          have := (sat_eqH A (hfit v hv hv') _ _).mp h₃
           rw [Term.interp_mono, Term.interp_mono, sq v hv, sq' v hv'] at this
           exact Frame.Obj.mk_inj (Option.some.inj this)
       · intro h v hv hor
         have hqq := Frame.Obj.mk_inj (Option.some.inj h)
-        have both : M.posExt p v ∧ M.posExt p' v := by
+        have both : M.posExt q v ∧ M.posExt q' v := by
           rcases hor with h₁ | h₂
-          · have := (e₁ v).mpr ((pres v).mp h₁)
-            rw [hqq] at this
-            exact ⟨(pres v).mp h₁, (e₂ v).mp this⟩
-          · have := (e₂ v).mpr ((pres' v).mp h₂)
-            rw [← hqq] at this
-            exact ⟨(e₁ v).mp this, (pres' v).mp h₂⟩
-        refine ⟨(pres v).mpr both.1, (pres' v).mpr both.2, ?_⟩
-        rw [sat_eqH A (hfit v hv both.1 both.2), Term.interp_mono, Term.interp_mono,
-          sq v ((e₁ v).mpr both.1), sq' v ((e₂ v).mpr both.2)]
+          · have := (e₁ v).mpr ⟨hv, h₁⟩
+            exact ⟨this, hqq ▸ this⟩
+          · have := (e₂ v).mpr ⟨hv, h₂⟩
+            exact ⟨hqq ▸ this, this⟩
+        refine ⟨((e₁ v).mp both.1).2, ((e₂ v).mp both.2).2, ?_⟩
+        rw [sat_eqH A (hfit v both.1 both.2), Term.interp_mono, Term.interp_mono, sq v both.1,
+          sq' v both.2]
         subst hqq
         rfl
 

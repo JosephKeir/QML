@@ -3,7 +3,7 @@ import QML.QML_v13_SatAgree
 /-!
 # QML v13 — fitting environments, and the types of values
 
-* The formers' environments fit the formers' stacks (K's edges): `□`'s push (`Env.Fits.push`), an
+* The formers' environments fit the formers' stacks: `□`'s push (`Env.Fits.push`), an
   opening (`Env.Fits.openAt`), a fresh root (`Env.Fits.addEntry`), a slot (`Env.Fits.bindAt`),
   and D's fresh layer (`Env.Fits.extendTop`).
 * A value has the term's type at the focus's world (`Term.interp_some`), and in a model proper
@@ -23,15 +23,35 @@ theorem Frame.exists_obj_of_eq {F : Frame.{u} σ} {T : VarType} {w w' : F.W} (hw
   subst hw
   exact ⟨x, rfl⟩
 
-/-! ## Objects along environment changes -/
+theorem Frame.Obj.mk_inj {F : Frame.{u} σ} {w : F.W} {T : VarType} {a b : F.Dom T w}
+    (h : (⟨w, T, a⟩ : F.Obj) = ⟨w, T, b⟩) : a = b := by
+  simp only [Sigma.mk.injEq, heq_eq_eq, true_and] at h
+  exact h
 
-/-- A step that succeeds is one of K's. -/
-theorem Model.stepObj_levels {w' : M.frame.W} {o o' : M.frame.Obj} {s : Step}
-    (h : M.stepObj w' o s = some o') : 0 ≤ s.levels := by
-  obtain ⟨w, T, x⟩ := o
-  cases s <;> first
-    | decide
-    | (cases T <;> simp [Model.stepObj] at h)
+/-- ⭐A necessary object with the given values is the value. -/
+theorem Model.boxVal_eq {A : VarType} {w : M.frame.W} {I : M.frame.W → Option M.frame.Obj}
+    (n : M.frame.Nec A w) (h : ∀ v (hv : M.frame.R w v), I v = some ⟨v, A, M.necEval n v hv⟩) :
+    M.boxVal A w I = some ⟨w, .VTypeBox A, n⟩ := by
+  have hex : ∃ n : M.frame.Nec A w, ∀ v (hv : M.frame.R w v),
+      I v = some ⟨v, A, M.necEval n v hv⟩ := ⟨n, h⟩
+  unfold Model.boxVal
+  rw [dif_pos hex, show hex.choose = n from M.nec_inj fun v hv =>
+    Frame.Obj.mk_inj (Option.some.inj ((hex.choose_spec v hv).symm.trans (h v hv)))]
+
+/-- ⭐A possible object with the given extent and contents is the value. -/
+theorem Model.diaVal_eq {A : VarType} {w : M.frame.W} {E : M.frame.W → Prop}
+    {I : M.frame.W → Option M.frame.Obj} (q : M.frame.Pos A w)
+    (he : ∀ v, M.posExt q v ↔ M.frame.R w v ∧ E v)
+    (h : ∀ v (hv : M.posExt q v), I v = some ⟨v, A, M.posVal q v hv⟩) :
+    M.diaVal A w E I = some ⟨w, .VTypeDia A, q⟩ := by
+  have hex : ∃ q : M.frame.Pos A w, (∀ v, M.posExt q v ↔ M.frame.R w v ∧ E v) ∧
+      ∀ v (hv : M.posExt q v), I v = some ⟨v, A, M.posVal q v hv⟩ := ⟨q, he, h⟩
+  unfold Model.diaVal
+  rw [dif_pos hex, show hex.choose = q from M.pos_inj
+    (fun v => (hex.choose_spec.1 v).trans (he v).symm) fun v hp hq =>
+      Frame.Obj.mk_inj (Option.some.inj ((hex.choose_spec.2 v hp).symm.trans (h v hq)))]
+
+/-! ## Objects along environment changes -/
 
 /-- ⭐**A computed object reads no layer above its own**: the push keeps it. -/
 theorem Env.get_push_of_some {η : Env M} {f : ℕ} (v : M.frame.W) :
@@ -47,11 +67,10 @@ theorem Env.get_push_of_some {η : Env M} {f : ℕ} (v : M.frame.W) :
       | none => rw [hu] at h; cases h
       | some o₀ =>
           rw [hu, Option.bind_some] at h
-          have h0 := M.stepObj_levels h
           rw [VarSymb.layer_step] at hl
           rw [Env.get_push_of_some v hu (by omega), Option.bind_some]
-          have hw : (η.push f v).world (VarSymb.step u s).layer.toNat =
-              η.world (VarSymb.step u s).layer.toNat := by
+          have hw : (η.push f v).world (VarSymb.step u s).layer =
+              η.world (VarSymb.step u s).layer := by
             simp only [Env.push]
             rw [if_pos (by rw [VarSymb.layer_step]; omega)]
           rw [hw]
@@ -266,7 +285,7 @@ end Env.Fits
 /-! ## The types of values -/
 
 mutual
-  theorem Func.interp_some [ModalSys.KEdges] {η : Env M} {Γ : Ctx} :
+  theorem Func.interp_some {η : Env M} {Γ : Ctx} :
       {n : ℕ} → (g : Func σ Γ n) → ∀ {G : M.frame.FObj n}, Func.interp η g = some G →
         G.1 = η.world Γ.focus
     | _, .F f, G, h => by simp only [Func.interp, Option.some.injEq] at h; rw [← h]
@@ -280,7 +299,7 @@ mutual
             exact Func.interp_some g hg
 
   /-- ⭐**A value has the term's type at the focus's world.** -/
-  theorem Term.interp_some [ModalSys.KEdges] {η : Env M} {Γ : Ctx} (hη : η.Fits Γ.layers) :
+  theorem Term.interp_some {η : Env M} {Γ : Ctx} (hη : η.Fits Γ.layers) :
       {T : VarType} → (t : Term σ Γ T) → ∀ {o : M.frame.Obj}, Term.interp η t = some o →
         o.1 = η.world Γ.focus ∧ o.2.1 = T
     | _, .var v hv, o, h => by
@@ -290,8 +309,8 @@ mutual
         rw [hx] at h
         cases h
         refine ⟨?_, rfl⟩
-        change η.world v.layer.toNat = η.world Γ.focus
-        rw [hl, Int.toNat_natCast]
+        change η.world v.layer = η.world Γ.focus
+        rw [hl]
     | _, .func f, o, h => by
         simp only [Term.interp] at h
         obtain ⟨G, hG, rfl⟩ := Option.map_eq_some_iff.mp h
@@ -324,15 +343,13 @@ mutual
         exact ⟨rfl, rfl⟩
     | _, .diatm x hx t, o, h => by
         simp only [Term.interp, Model.diaVal] at h
-        split at h
-        · split_ifs at h
-          cases h
-          exact ⟨rfl, rfl⟩
-        · cases h
+        split_ifs at h
+        cases h
+        exact ⟨rfl, rfl⟩
 end
 
 /-- ⭐**In a model proper, every term has a value of its type** at the focus's world. -/
-theorem Term.interp_typed [ModalSys.KEdges] (hM : M.Full) {η : Env M} {Γ : Ctx}
+theorem Term.interp_typed (hM : M.Full) {η : Env M} {Γ : Ctx}
     (hη : η.Fits Γ.layers) {T : VarType} (t : Term σ Γ T) :
     ∃ x : M.frame.Dom T (η.world Γ.focus), Term.interp η t = some ⟨_, T, x⟩ := by
   obtain ⟨⟨w, U, x⟩, ho⟩ := Option.isSome_iff_exists.mp (hM Γ T t η hη)

@@ -36,63 +36,100 @@ theorem Ctx.ty_snd {Γ : Ctx} {w : VarSymb} {A B : VarType}
   rw [show w.layer + Step.levels .snd = w.layer by simp [Step.levels]]
   exact Stack.ref_layerAt hr
 
-/-- An address of the focus is typed in `□`'s body stack (K's edges). -/
-theorem Ctx.push_ref [ModalSys.KEdges] {Γ : Ctx} {w : VarSymb} {T : VarType}
+/-- An address of the focus is typed in `□`'s body stack. -/
+theorem Ctx.push_ref {Γ : Ctx} {w : VarSymb} {T : VarType}
     (h : Γ.ty w = some T) : Γ.push.layers.ref w = some T := by
   obtain ⟨hl, hr⟩ := Ctx.ty_iff.mp h
   rw [Ctx.push_layers]
-  exact (Stack.Le.of_prefix (List.prefix_append _ _)).ref w (Stack.ref_take hr (Int.le_of_eq hl))
+  exact (Stack.Le.of_prefix (List.prefix_append _ _)).ref w (Stack.ref_take hr (Nat.le_of_eq hl))
 
-theorem Ctx.push_layer_succ (Γ : Ctx) {w : VarSymb} (hl : w.layer = Γ.focus) (s : Step)
-    (hs : s.levels = 1) : (VarSymb.step w s).layer = Γ.push.focus := by
-  rw [VarSymb.layer_step, hl, hs]
-  change (Γ.focus : ℤ) + 1 = ((Γ.focus + 1 : ℕ) : ℤ)
-  omega
+theorem Ctx.push_layerAt (Γ : Ctx) : (Γ.push.layers.layerAt (Γ.focus + 1)).isSome :=
+  Stack.layerAt_lt Γ.push.wf
 
-theorem Ctx.push_layerAt (Γ : Ctx) :
-    (Γ.push.layers.layerAt ((Γ.focus : ℤ) + 1)).isSome := by
-  have := Stack.layerAt_lt (L := Γ.push.layers) (j := Γ.focus + 1)
-    (by rw [Ctx.push_layers, Ctx.length_push_aux]; omega)
-  have e : ((Γ.focus + 1 : ℕ) : ℤ) = (Γ.focus : ℤ) + 1 := by push_cast; rfl
-  rw [e] at this
-  exact this
-
-/-- A necessary address's value, in `□`'s body (K's edges). -/
-theorem Ctx.ty_box [ModalSys.KEdges] {Γ : Ctx} {w : VarSymb} {A : VarType}
-    (h : Γ.ty w = some (.VTypeBox A)) : Γ.push.ty (.step w .box) = some A := by
+/-- A necessary address's value, in `□`'s body. -/
+theorem Ctx.ty_box {Γ : Ctx} {w : VarSymb} {A : VarType}
+    (h : Γ.ty w = some (.VTypeBox A)) : Γ.push.ty (.step w (.box 1)) = some A := by
   obtain ⟨hl, -⟩ := Ctx.ty_iff.mp h
-  refine Ctx.ty_iff.mpr ⟨Γ.push_layer_succ hl .box rfl, ?_⟩
+  refine Ctx.ty_iff.mpr ⟨by rw [VarSymb.layer_step, hl]; rfl, ?_⟩
   refine Stack.ref_step_iff.mpr ⟨_, Ctx.push_ref h, rfl, ?_, fun _ hA => by cases hA⟩
   rw [hl]
   exact Γ.push_layerAt
 
-/-- A possible object's content is a witness of `□`'s body (K's edges). -/
-theorem Ctx.push_wit_dia [ModalSys.KEdges] {Γ : Ctx} {x : VarSymb} {X : VarType}
-    (hx : Γ.ty x = some (.VTypeDia X)) : Γ.push.wit (.step x .dia) = some X := by
+/-- A possible object's content is a witness of `□`'s body. -/
+theorem Ctx.push_wit_dia {Γ : Ctx} {x : VarSymb} {X : VarType}
+    (hx : Γ.ty x = some (.VTypeDia X)) : Γ.push.wit (.step x (.dia 1)) = some X := by
   obtain ⟨hl, -⟩ := Ctx.ty_iff.mp hx
-  refine Ctx.wit_iff.mpr ⟨Γ.push_layer_succ hl .dia rfl, ?_⟩
+  refine Ctx.wit_iff.mpr ⟨by rw [VarSymb.layer_step, hl]; rfl, ?_⟩
   refine Stack.wit_step_iff.mpr ⟨rfl, ?_, X, Ctx.push_ref hx, rfl⟩
   rw [hl]
   exact Γ.push_layerAt
 
-/-- A possible address's content, in its own `◇`-body (K's edges). -/
-theorem Ctx.ty_dia [ModalSys.KEdges] {Γ : Ctx} {x : VarSymb} {X : VarType}
+/-- A possible address's content, in its own `◇`-body. -/
+theorem Ctx.ty_dia {Γ : Ctx} {x : VarSymb} {X : VarType}
     (hx : Γ.ty x = some (.VTypeDia X)) :
-    (Γ.push.openW (.step x .dia)).ty (.step x .dia) = some X := by
-  have hw := Ctx.wit_iff.mp ((Γ.push.le_openW (.step x .dia)).witF (Ctx.push_wit_dia hx))
+    (Γ.push.openW (.step x (.dia 1))).ty (.step x (.dia 1)) = some X := by
+  have hw := Ctx.wit_iff.mp ((Γ.push.le_openW (.step x (.dia 1))).witF (Ctx.push_wit_dia hx))
   refine Ctx.ty_iff.mpr ⟨hw.1, Stack.ref_of_wit hw.2 ?_⟩
   rw [hw.1, Ctx.openW_layers]
   exact Stack.isOpened_openAt_self (by
     rw [Ctx.push_layers, Ctx.length_push_aux]; change Γ.focus + 1 < Γ.focus + 2; omega) _
 
-/-- ⭐**η-expansion**: an address of the focus as a term of its type (K's edges). -/
-def Term.eta [ModalSys.KEdges] : (T : VarType) → {Γ : Ctx} → (w : VarSymb) →
+/-- ⭐**η-expansion**: an address of the focus as a term of its type. -/
+def Term.eta : (T : VarType) → {Γ : Ctx} → (w : VarSymb) →
     Γ.ty w = some T → Term σ Γ T
   | .Var, _, w, h => .var w h
   | .VTypeOne, _, _, _ => .unit
   | .VTypeProd A B, _, _, h => .pair (Term.eta A _ (Ctx.ty_fst h)) (Term.eta B _ (Ctx.ty_snd h))
   | .VTypeBox A, _, _, h => .boxtm (Term.eta A _ (Ctx.ty_box h))
-  | .VTypeDia A, _, w, h => .diatm w ⟨A, h⟩ (Term.eta A _ (Ctx.ty_dia h))
+  | .VTypeDia A, _, w, h =>
+      .diatm (.step w (.dia 1)) ⟨A, Ctx.push_wit_dia h⟩ (Term.eta A _ (Ctx.ty_dia h))
+
+/-- Weakening an η-expansion is η-expanding in the larger context. -/
+theorem Term.mono_eta :
+    ∀ (U : VarType) {Γ Γ' : Ctx} (h : Γ.Le Γ') (w : VarSymb) (hw : Γ.ty w = some U),
+      Term.mono h (Term.eta (σ := σ) U w hw) = Term.eta U w (h.ty hw)
+  | .Var, _, _, _, _, _ => rfl
+  | .VTypeOne, _, _, _, _, _ => rfl
+  | .VTypeProd A B, _, _, h, _, _ => by
+      simp only [Term.eta, Term.mono, Term.mono_eta A h, Term.mono_eta B h]
+  | .VTypeBox A, _, _, h, _, _ => by simp only [Term.eta, Term.mono, Term.mono_eta A h.push]
+  | .VTypeDia A, _, _, h, _, _ => by
+      simp only [Term.eta, Term.mono, Term.mono_eta A (h.push.openW _)]
+
+theorem Term.eta_congr (T : VarType) {Γ : Ctx} {w w' : VarSymb} (e : w = w')
+    (h : Γ.ty w = some T) (h' : Γ.ty w' = some T) :
+    (Term.eta T w h : Term σ Γ T) = Term.eta T w' h' := by
+  subst e
+  rfl
+
+/-- A step one layer up, moved with the map continued above the focus. -/
+theorem VarSymb.move_up {ρ : ℕ → ℕ} {w : VarSymb} {f : ℕ} (hw : w.layer = f) (s : ℕ → Step)
+    (hs : ∀ d, (s d).move (upMap ρ f) f = s (upMap ρ f (f + d) - upMap ρ f f)) :
+    (VarSymb.step w (s 1)).move (upMap ρ f) = .step (w.move ρ) (s 1) := by
+  rw [VarSymb.move, hw, hs, upMap_succ, upMap_le (Nat.le_refl f), Nat.add_sub_cancel_left,
+    w.move_congr fun l hl => upMap_le (hw ▸ hl)]
+
+/-- ⭐**Moving an η-expanded address** η-expands the moved address. -/
+theorem Term.move_eta {ρ : ℕ → ℕ} : ∀ (T : VarType) {Γ Γ' : Ctx} (h : Γ.Moves ρ Γ')
+    (w : VarSymb) (hw : Γ.ty w = some T),
+    Term.move h (Term.eta T w hw : Term σ Γ T) = Term.eta T (w.move ρ) (h.ty hw)
+  | .Var, _, _, _, _, _ => rfl
+  | .VTypeOne, _, _, _, _, _ => rfl
+  | .VTypeProd A B, _, _, h, w, hw => by
+      simp only [Term.eta, Term.move]
+      rw [Term.move_eta A, Term.move_eta B]
+      rfl
+  | .VTypeBox A, Γ, Γ', h, w, hw => by
+      simp only [Term.eta, Term.move]
+      rw [Term.move_eta A]
+      exact congrArg _ (Term.eta_congr A (VarSymb.move_up (Ctx.ty_iff.mp hw).1 .box
+        fun _ => rfl) _ _)
+  | .VTypeDia A, Γ, Γ', h, w, hw => by
+      simp only [Term.eta, Term.move]
+      have e := VarSymb.move_up (ρ := ρ) (Ctx.ty_iff.mp hw).1 .dia fun _ => rfl
+      refine Term.diatm_congr_wit e _ _ ?_
+      rw [Term.move_eta A, Term.mono_eta]
+      exact Term.eta_congr A e _ _
 
 /-- The next free root of the focus, after it is added, has its type. -/
 theorem Ctx.ty_addEntry (Γ : Ctx) (T : VarType) :
@@ -105,7 +142,7 @@ theorem Ctx.Wf.addEntry {Γ : Ctx} (hw : Γ.Wf) (e : Entry) : (Γ.addEntry e).Wf
 
 /-- ⭐**A binder opened at a fresh root**: the newest binder at the focus, instantiated at the
     η-expanded next free root (`∀`-introduction, `∃`-elimination). -/
-def WFF.instFresh [ModalSys.KEdges] {Γ : Ctx} {T : VarType} (hw : Γ.Wf)
+def WFF.instFresh {Γ : Ctx} {T : VarType} (hw : Γ.Wf)
     (φ : WFF σ (Γ.bind 0 T) 1) : WFF σ (Γ.addEntry (.decl T)) 0 :=
   WFF.inst (hw.addEntry (.decl T)).2 (hw.addEntry (.decl T)).1
     (WFF.mono ((Γ.le_addEntry _).bind 0 T) φ) (Term.eta T _ (Γ.ty_addEntry T))

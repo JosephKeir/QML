@@ -27,7 +27,8 @@ mutual
     | _, .unit => .unit
     | _, .pair t s => .pair (Term.mono h t) (Term.mono h s)
     | _, .boxtm t => .boxtm (Term.mono h.push t)
-    | _, .diatm x hx t => .diatm x (hx.imp fun _ hX => h.ty hX) (Term.mono (h.push.openW _) t)
+    | _, .diatm y hy t =>
+        .diatm y (hy.imp fun _ hX => h.push.witF hX) (Term.mono (h.push.openW _) t)
 end
 
 /-- Weakening of relation applications. -/

@@ -59,6 +59,32 @@ theorem Stack.RootTyped.of_le {L L' : Stack} (hle : L.Le L') {r : Root} (h : L.R
   · exact ⟨U, Or.inl (hle.decl hU)⟩
   · exact ⟨U, Or.inr (hle.wit _ hU)⟩
 
+/-- Fresh layers declare nothing. -/
+theorem Stack.RootTyped.of_append {L : Stack} {d : ℕ} {r : Root}
+    (h : Stack.RootTyped (L ++ List.replicate d Layer.empty) r) : L.RootTyped r := by
+  have key : ∀ j : ℕ, (L ++ List.replicate d Layer.empty)[j]? = L[j]? ∨
+      ∀ ℓ, (L ++ List.replicate d Layer.empty)[j]? = some ℓ → ℓ = Layer.empty := fun j => by
+    by_cases hj : j < L.length
+    · exact Or.inl (List.getElem?_append_left hj)
+    · refine Or.inr fun ℓ hℓ => ?_
+      rw [List.getElem?_append_right (Nat.le_of_not_lt hj), List.getElem?_replicate] at hℓ
+      split_ifs at hℓ
+      exact (Option.some.inj hℓ).symm
+  obtain ⟨j, n | e⟩ := r <;> obtain ⟨U, hU⟩ := h <;> refine ⟨U, ?_⟩ <;>
+    simp only [Stack.decl, Stack.wit] at hU ⊢ <;> rcases key j with hk | hk
+  · rwa [hk] at hU
+  · cases hℓ : (L ++ List.replicate d Layer.empty)[j]? with
+    | none => rw [hℓ] at hU; simp at hU
+    | some ℓ => rw [hℓ, hk ℓ hℓ] at hU; simp [Layer.empty] at hU
+  · rwa [hk] at hU
+  · cases hℓ : (L ++ List.replicate d Layer.empty)[j]? with
+    | none => rw [hℓ] at hU; simp at hU
+    | some ℓ => rw [hℓ, hk ℓ hℓ] at hU; simp [Layer.empty] at hU
+
+theorem Subst.IdOn.pushN {κ : Subst σ} {Γ : Ctx} (h : κ.IdOn Γ.layers) (d : ℕ) :
+    κ.IdOn (Γ.pushN d).layers :=
+  fun _ hr => h _ (Stack.RootTyped.of_le (Stack.take_le _ _) (Stack.RootTyped.of_append hr))
+
 theorem Subst.IdOn.push {κ : Subst σ} {Γ : Ctx} (h : κ.IdOn Γ.layers) : κ.IdOn Γ.push.layers :=
   fun r hr => h r (by rw [Ctx.push_layers] at hr; exact hr.of_push Γ.wf)
 
@@ -80,13 +106,15 @@ theorem SubE.comp_projTm {κ : Subst σ} {Δ₀ : Ctx} (hid : κ.IdOn Δ₀.laye
   split
   · exact ⟨rfl, hid⟩
   · exact ⟨rfl, hid⟩
-  · exact ⟨rfl, hid.push⟩
-  · rename_i x hx _
-    obtain ⟨X, hX⟩ := hx
-    refine ⟨rfl, hid.push.openW _, ?_⟩
-    change (κ.at x).proj .dia = _
-    rw [hid.at ⟨_, Or.inl (Ctx.ty_iff.mp hX).2⟩]
-    rfl
+  · split_ifs
+    · exact ⟨rfl, hid.pushN _⟩
+    · rfl
+  · rename_i y hy _ d
+    split_ifs with hd
+    · obtain ⟨X, hX⟩ := hy
+      exact ⟨rfl, (hid.pushN _).openW _, (hid.pushN d).at
+        ⟨_, Or.inr (Ctx.wit_iff.mp ((Δ₀.push_moves_pushN hd).witF hX)).2⟩⟩
+    · rfl
   · rfl
 
 /-- ⭐**Steps keep "`κ` after".** -/
@@ -120,7 +148,7 @@ theorem Subst.CompOn.at {κ θ θ' : Subst σ} {L : Stack} (hc : κ.CompOn θ θ
 /-! ## Base terms -/
 
 /-- ⭐**A value entry's base term, substituted, is the composed entry's.** -/
-theorem SubE.comp_toVar [ModalSys.KEdges] {κ : Subst σ} {Δ Ω : Ctx} (hf : Δ.focus = Ω.focus)
+theorem SubE.comp_toVar {κ : Subst σ} {Δ Ω : Ctx} (hf : Δ.focus = Ω.focus)
     (hκ : κ.Ok Δ.layers Ω.layers) :
     ∀ (e e' : SubE σ), SubE.Comp κ e e' → ∀ (he : e.Fits Δ.layers Δ.focus .Var)
       (he' : e'.Fits Ω.layers Ω.focus .Var),
@@ -146,42 +174,30 @@ theorem SubE.comp_toVar [ModalSys.KEdges] {κ : Subst σ} {Δ Ω : Ctx} (hf : Δ
 
 /-- `diatm` depends on its witness as a function of it. -/
 theorem Term.diatm_congr {Ω : Ctx} {A : VarType} {W₁ W₂ : VarSymb} (hw : W₁ = W₂)
-    (p₁ : ∃ X, Ω.ty W₁ = some (.VTypeDia X)) (p₂ : ∃ X, Ω.ty W₂ = some (.VTypeDia X))
-    (G : (W : VarSymb) → W = W₂ → Term σ (Ω.push.openW (.step W .dia)) A) :
+    (p₁ : ∃ X, Ω.push.wit W₁ = some X) (p₂ : ∃ X, Ω.push.wit W₂ = some X)
+    (G : (W : VarSymb) → W = W₂ → Term σ (Ω.push.openW W) A) :
     Term.diatm W₁ p₁ (G W₁ hw) = Term.diatm W₂ p₂ (G W₂ rfl) := by
   subst hw
   rfl
 
-/-- The composed possible object's witness. -/
-theorem SubE.Comp.dIdx {κ : Subst σ} {e e' : SubE σ} (h : SubE.Comp κ e e') {L : Stack} {j : ℕ}
-    {X : VarType} (he : e.Fits L j (.VTypeDia X)) : (κ.at e.dIdx).dIdx = e'.dIdx := by
+/-- The composed witness. -/
+theorem SubE.Comp.wIdx {κ : Subst σ} {e e' : SubE σ} (h : SubE.Comp κ e e')
+    (he : e.isWit = true) : (κ.at e.wIdx).wIdx = e'.wIdx := by
   cases e with
   | ren w => change e' = κ.at w at h; rw [h]; rfl
-  | tm Δ₀ U t =>
-      obtain ⟨rfl, hid⟩ := h
-      obtain ⟨rfl, -⟩ := he
-      cases t with
-      | diatm x hx b =>
-          obtain ⟨X₀, hX₀⟩ := hx
-          change (κ.at x).dIdx = x
-          rw [hid.at ⟨_, Or.inl (Ctx.ty_iff.mp hX₀).2⟩]
-          rfl
   | body z Δ₀ U t =>
-      obtain ⟨rfl, hid, -⟩ := h
-      obtain ⟨rfl, -, -⟩ := he
-      cases t with
-      | diatm x hx b =>
-          obtain ⟨X₀, hX₀⟩ := hx
-          change (κ.at x).dIdx = x
-          rw [hid.at ⟨_, Or.inl (Ctx.ty_iff.mp hX₀).2⟩]
-          rfl
-  | absent => exact he.elim
-  | hide => exact he.elim
+      obtain ⟨rfl, -, hz⟩ := h
+      change (κ.at z).wIdx = z
+      rw [hz]
+      rfl
+  | tm _ _ _ => cases he
+  | absent => cases he
+  | hide => cases he
 
 /-! ## Terms -/
 
 mutual
-  theorem Func.subst_comp [ModalSys.KEdges] {κ θ θ' : Subst σ} {Γ Δ Ω : Ctx}
+  theorem Func.subst_comp {κ θ θ' : Subst σ} {Γ Δ Ω : Ctx}
       (hf₁ : Γ.focus = Δ.focus) (hθ : θ.Ok Γ.layers Δ.layers) (hf₂ : Δ.focus = Ω.focus)
       (hκ : κ.Ok Δ.layers Ω.layers) (hf₃ : Γ.focus = Ω.focus) (hθ' : θ'.Ok Γ.layers Ω.layers)
       (hc : κ.CompOn θ θ' Γ.layers) :
@@ -193,7 +209,7 @@ mutual
         rw [Func.subst_comp hf₁ hθ hf₂ hκ hf₃ hθ' hc g, Term.subst_comp hf₁ hθ hf₂ hκ hf₃ hθ' hc t]
 
   /-- ⭐**Substituting by `θ` then `κ` is substituting by `κ` after `θ`.** -/
-  theorem Term.subst_comp [ModalSys.KEdges] {κ θ θ' : Subst σ} {Γ Δ Ω : Ctx}
+  theorem Term.subst_comp {κ θ θ' : Subst σ} {Γ Δ Ω : Ctx}
       (hf₁ : Γ.focus = Δ.focus) (hθ : θ.Ok Γ.layers Δ.layers) (hf₂ : Δ.focus = Ω.focus)
       (hκ : κ.Ok Δ.layers Ω.layers) (hf₃ : Γ.focus = Ω.focus) (hθ' : θ'.Ok Γ.layers Ω.layers)
       (hc : κ.CompOn θ θ' Γ.layers) :
@@ -213,23 +229,24 @@ mutual
         congr 1
         exact Term.subst_comp _ (hθ.ctxPush hf₁) _ (hκ.ctxPush hf₂) _ (hθ'.ctxPush hf₃)
           (fun r hr => hc r (by rw [Ctx.push_layers] at hr; exact hr.of_push Γ.wf)) t
-    | _, .diatm x hx t => by
-        obtain ⟨X, hX⟩ := hx
-        have hfit := hθ.fits_ty hf₁ hX
-        have hcx := hc.at x ⟨_, Or.inl (Ctx.ty_iff.mp hX).2⟩
-        have hw : (κ.at (θ.at x).dIdx).dIdx = (θ'.at x).dIdx := hcx.dIdx hfit
+    | _, .diatm y hy t => by
+        obtain ⟨X, hX⟩ := hy
+        have hcp : κ.CompOn θ θ' Γ.push.layers := fun r hr => hc r (by
+          rw [Ctx.push_layers] at hr; exact hr.of_push Γ.wf)
+        have hw : (κ.at (θ.at y).wIdx).wIdx = (θ'.at y).wIdx :=
+          (hcp.at y ⟨_, Or.inr (Ctx.wit_iff.mp hX).2⟩).wIdx (hθ.isWit_push hf₁ hX)
         simp only [Term.subst]
-        have hc' : κ.CompOn θ θ' (Γ.push.openW (.step x .dia)).layers := fun r hr => hc r (by
+        have hc' : κ.CompOn θ θ' (Γ.push.openW y).layers := fun r hr => hc r (by
           rw [Ctx.openW_layers, Ctx.push_layers] at hr
           exact hr.of_openAt.of_push Γ.wf)
         refine (congrArg (Term.diatm _ _) (Term.subst_comp _ _ _ _ _ ?_ hc' t)).trans
-          (Term.diatm_congr hw _ _ fun W hW => Term.subst θ' (Δ := Ω.push.openW (.step W .dia))
+          (Term.diatm_congr hw _ _ fun W hW => Term.subst θ' (Δ := Ω.push.openW W)
             (by simp only [Ctx.openW, Ctx.modifyFocus, Ctx.push, hf₃])
             (by subst hW; exact hθ'.ctxDia hf₃ ⟨X, hX⟩) t)
         · rw [hw]; exact hθ'.ctxDia hf₃ ⟨X, hX⟩
 end
 
-theorem Rel.subst_comp [ModalSys.KEdges] {κ θ θ' : Subst σ} {Γ Δ Ω : Ctx}
+theorem Rel.subst_comp {κ θ θ' : Subst σ} {Γ Δ Ω : Ctx}
     (hf₁ : Γ.focus = Δ.focus) (hθ : θ.Ok Γ.layers Δ.layers) (hf₂ : Δ.focus = Ω.focus)
     (hκ : κ.Ok Δ.layers Ω.layers) (hf₃ : Γ.focus = Ω.focus) (hθ' : θ'.Ok Γ.layers Ω.layers)
     (hc : κ.CompOn θ θ' Γ.layers) :
@@ -242,7 +259,7 @@ theorem Rel.subst_comp [ModalSys.KEdges] {κ θ θ' : Subst σ} {Γ Δ Ω : Ctx}
 /-! ## `◇⁰` by the kind of the witness's entry -/
 
 /-- `◇⁰_y` on a witness's image (a witness, or one read through a body): kept. -/
-theorem WFF.subst_optx_wit [ModalSys.KEdges] (θ : Subst σ) {Γ Δ : Ctx} {d d' : ℕ}
+theorem WFF.subst_optx_wit (θ : Subst σ) {Γ Δ : Ctx} {d d' : ℕ}
     (hf : Γ.focus = Δ.focus) (hθ : θ.Ok Γ.layers Δ.layers) (hs : Γ.layers.BndBelow d)
     (ht : Δ.layers.BndBelow d') (y : VarSymb) (hy : ∃ X, Γ.wit y = some X)
     (φ : WFF σ (Γ.openW y) d) {z : VarSymb} (hz : ∃ X, Δ.wit z = some X)
@@ -256,7 +273,7 @@ theorem WFF.subst_optx_wit [ModalSys.KEdges] (θ : Subst σ) {Γ Δ : Ctx} {d d'
     first | (cases he'; rfl) | (cases he')
 
 /-- `◇⁰_y` on a present value: dropped. -/
-theorem WFF.subst_optx_val [ModalSys.KEdges] (θ : Subst σ) {Γ Δ : Ctx} {d d' : ℕ}
+theorem WFF.subst_optx_val (θ : Subst σ) {Γ Δ : Ctx} {d d' : ℕ}
     (hf : Γ.focus = Δ.focus) (hθ : θ.Ok Γ.layers Δ.layers) (hs : Γ.layers.BndBelow d)
     (ht : Δ.layers.BndBelow d') (y : VarSymb) (hy : ∃ X, Γ.wit y = some X)
     (φ : WFF σ (Γ.openW y) d) (hθ' : θ.Ok (Γ.openW y).layers Δ.layers)
@@ -268,7 +285,7 @@ theorem WFF.subst_optx_val [ModalSys.KEdges] (θ : Subst σ) {Γ Δ : Ctx} {d d'
   split <;> rename_i he' <;> rw [he] at he' <;> cases he'
 
 /-- `◇⁰_y` on an absent value: `⊥`. -/
-theorem WFF.subst_optx_absent [ModalSys.KEdges] (θ : Subst σ) {Γ Δ : Ctx} {d d' : ℕ}
+theorem WFF.subst_optx_absent (θ : Subst σ) {Γ Δ : Ctx} {d d' : ℕ}
     (hf : Γ.focus = Δ.focus) (hθ : θ.Ok Γ.layers Δ.layers) (hs : Γ.layers.BndBelow d)
     (ht : Δ.layers.BndBelow d') (y : VarSymb) (hy : ∃ X, Γ.wit y = some X)
     (φ : WFF σ (Γ.openW y) d) (he : θ.at y = .absent) :
@@ -277,7 +294,7 @@ theorem WFF.subst_optx_absent [ModalSys.KEdges] (θ : Subst σ) {Γ Δ : Ctx} {d
   split <;> rename_i he' <;> rw [he] at he' <;> cases he'
 
 /-- Into `◇⁰_y` where `y`'s image is a given witness entry. -/
-theorem Subst.Ok.ctxOpenW_eq [ModalSys.KEdges] {θ : Subst σ} {Γ Δ : Ctx}
+theorem Subst.Ok.ctxOpenW_eq {θ : Subst σ} {Γ Δ : Ctx}
     (hθ : θ.Ok Γ.layers Δ.layers) (hf : Γ.focus = Δ.focus) {y : VarSymb} {X : VarType}
     (hy : Γ.wit y = some X) {e : SubE σ}
     (he : θ.at y = e) (hw : e.isWit = true) :
@@ -358,7 +375,7 @@ theorem Subst.CompOn.under {κ θ θ' : Subst σ} {Γ Δ : Ctx} (hf₁ : Γ.focu
     · exact SubE.Comp.under ht hc' (Or.inr (hθ.wroot r U hU)) Δ.focus d''
 
 /-- ⭐**Substituting a formula by `θ` then `κ` is substituting it by `κ` after `θ`.** -/
-theorem WFF.subst_comp [ModalSys.KEdges] {Γ : Ctx} {d : ℕ} (φ : WFF σ Γ d) :
+theorem WFF.subst_comp {Γ : Ctx} {d : ℕ} (φ : WFF σ Γ d) :
     ∀ {κ θ θ' : Subst σ} {Δ Ω : Ctx} {d' d'' : ℕ} (hf₁ : Γ.focus = Δ.focus)
       (hθ : θ.Ok Γ.layers Δ.layers) (hf₂ : Δ.focus = Ω.focus) (hκ : κ.Ok Δ.layers Ω.layers)
       (hf₃ : Γ.focus = Ω.focus) (hθ' : θ'.Ok Γ.layers Ω.layers) (hs : Γ.layers.BndBelow d)
@@ -413,7 +430,7 @@ theorem WFF.subst_comp [ModalSys.KEdges] {Γ : Ctx} {d : ℕ} (φ : WFF σ Γ d)
         hc r (by rw [Ctx.openW_layers] at hr; exact hr.of_openAt)
       have hcy := hc.at y ⟨X, Or.inr (Ctx.wit_iff.mp hX).2⟩
       have hfw := hθ.fitsW_wit hf₁ hX
-      have wit_of : ∀ {z : VarSymb} {Z : VarType}, z.layer = (Δ.focus : ℤ) →
+      have wit_of : ∀ {z : VarSymb} {Z : VarType}, z.layer = Δ.focus →
           Stack.wit (Δ.layers.take (Δ.focus + 1)) z = some Z → Δ.wit z = some Z :=
         fun hzl hz => Ctx.wit_iff.mpr ⟨hzl, (Stack.take_le _ _).wit _ hz⟩
       cases hθy : θ.at y with
@@ -592,19 +609,19 @@ theorem SubE.comp_self_of_idOn {κ : Subst σ} {L : Stack} (hid : κ.IdOn L) {e 
   | hide => rfl
 
 /-- The entry `WFF.instFresh` gives its slot. -/
-abbrev SubE.fresh [ModalSys.KEdges] (Δ : Ctx) (T : VarType) : SubE σ :=
+abbrev SubE.fresh (Δ : Ctx) (T : VarType) : SubE σ :=
   .tm (Δ.addEntry (.decl T)).trunc T (Term.eta T _ (Δ.ty_addEntry T)).restrict
 
-theorem SubE.fresh_fits [ModalSys.KEdges] (Δ : Ctx) (T : VarType) :
+theorem SubE.fresh_fits (Δ : Ctx) (T : VarType) :
     (SubE.fresh (σ := σ) Δ T).Fits (Δ.addEntry (.decl T)).layers Δ.focus T :=
   ⟨rfl, (Δ.addEntry (.decl T)).trunc_at⟩
 
 /-- The substitution under a binder, its slot instantiated at the fresh root. -/
-abbrev Subst.freshUnder [ModalSys.KEdges] (θ : Subst σ) (Δ : Ctx) (j d : ℕ) (T : VarType) :
+abbrev Subst.freshUnder (θ : Subst σ) (Δ : Ctx) (j d : ℕ) (T : VarType) :
     Subst σ :=
   θ.extend j d (SubE.fresh Δ T)
 
-theorem Subst.Ok.freshUnder [ModalSys.KEdges] {θ : Subst σ} {Γ Δ : Ctx}
+theorem Subst.Ok.freshUnder {θ : Subst σ} {Γ Δ : Ctx}
     (hf : Γ.focus = Δ.focus) (hθ : θ.Ok Γ.layers Δ.layers) {d : ℕ} (hs : Γ.layers.BndBelow d)
     (T : VarType) :
     (θ.freshUnder Δ Γ.focus d T).Ok (Γ.bind d T).layers (Δ.addEntry (.decl T)).layers := by
@@ -615,7 +632,7 @@ theorem Subst.Ok.freshUnder [ModalSys.KEdges] {θ : Subst σ} {Γ Δ : Ctx}
 
 /-- ⭐**The binder equation**: instantiating at the fresh root after substituting under the binder
     is substituting with the slot sent to the fresh root. -/
-theorem WFF.instFresh_subst [ModalSys.KEdges] {θ : Subst σ} {Γ Δ : Ctx}
+theorem WFF.instFresh_subst {θ : Subst σ} {Γ Δ : Ctx}
     (hf : Γ.focus = Δ.focus) (hθ : θ.Ok Γ.layers Δ.layers) (hw : Δ.Wf) {d : ℕ}
     (hs : Γ.layers.BndBelow d) {T : VarType} (ψ : WFF σ (Γ.bind d T) (d + 1)) :
     WFF.instFresh hw (WFF.subst (θ.under Γ.focus d 0) (Γ := Γ.bind d T) (Δ := Δ.bind 0 T) hf
