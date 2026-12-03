@@ -1321,6 +1321,75 @@ transitivity of `≡` hold for the same systems.
 * *B and 5* must keep it.  Their marked and side layers name more possible objects, so the question to ask there
   is which of them count as held here.
 
+**5.16 The strong forms of T, D and 4 (2026-12-03, paper; not built).**  D12 and 3.10 fix what they say.  This
+checks the rules, the models and completeness in the layers as built.  *It goes through*, with one rule shape, one
+axiom, and one change to the Henkin construction.
+
+* *What they say* (worlds; frames are relational):
+
+| Flag | Law | New extents (D18)? |
+|---|---|---|
+| `TStrong` | every object at `w` is the value at `w` of a necessary object of `w` | no |
+| `TStrongW` | every object at `w` is the content at `w` of a possible object of `w` | yes: one containing `w` |
+| `FourStrong` | if `w → v`, every necessary object of `v` is one of `w`, kept at `v` | no |
+| `FourStrongW` | if `w → v`, every possible object of `v` is one of `w`, kept at `v` | yes: at `w` |
+| `DStrongW` | some possible object of `w` has a nonempty extent | yes |
+
+  * D18 governs what *terms* build.  These are existence axioms, so they may go beyond it, and the last column
+    says which do.  Each is per world or per arrow, never uniform in the arrow, so none is comprehension.
+* ⭐*One rule for T and 4*, `cover`: `∃`-elimination of "`n`, at layer `i + d`, comes from a fresh `o` at layer `i`".
+  > from a proof of `χ @ i` with a fresh root `o : T` at `i` and the hypothesis `o ⇝ n @ i+d`, infer `χ @ i`.
+
+| | `d` | `o` | `n` | `o ⇝ n` |
+|---|---|---|---|---|
+| `TStrong` | 0 | `□A` | any `A` | `o.box 0 ≡ n` |
+| `TStrongW` | 0 | `◇A` | any `A` | `◇⁰_{o.dia 0}(o.dia 0 ≡ n)` |
+| `FourStrong` | 1 | `□A` | `□A` | `boxtm (o.box 2) ≡ n` |
+| `FourStrongW` | 1 | `◇A` | `◇A` | `diatm (o.dia 2) (o.dia 2) ≡ n` |
+
+  * For T it is also a formula of the layer, `∃o. o ⇝ n`.  For 4 it is a formula of no layer (3.10), so the rule is
+    the only form.
+  * Longer arrows follow: lift one layer at a time.
+  * Strong B has the same shape, with a marked layer as the target and `n` of any type (5.14).
+* *Strong D* stays a closed axiom: `∃x:◇𝟙. ◇◇⁰_{x.dia 1} ⊤`.
+* *Derived*: `DStrongW` gives D's rule (`D_open`).  `TStrongW` gives `DStrongW`: if `x`'s content is present here and
+  `□¬◇⁰_{x.dia 1} ⊤` held, T would read it here.
+* *Soundness*: one law on models per row, each read off at the rule.  No new term former, so `Comb`, `Model.full`
+  and Leibniz do not change.  `Model.one` satisfies all five laws.
+
+*Completeness.*
+* *T and D cost nothing.*  They are formulas of one layer, so every world's theory has them, and the Henkin
+  construction names the `o`.
+* *4: the difficulty.*  The law asks for a name **in the parent**.  A necessary object `n` of a child `v` must be the
+  `keep` of some object that `w` already has.  `w` cannot be given a new name for it, because `w` has other children
+  and its theory is finished.
+* ⭐*The answer: the parent already has one.*
+  1. While `v` is being built, what is known of it beyond `w`'s theory is finite: some names `r⃗`, some witnesses
+     opened, and a formula `F`.
+  2. Suppose no name `t` of `w` could be added as `keep t ≡ n`.  For each such `t`, `w` then proves
+     `□(∀r⃗. F → ¬ keep t ≡ n)`, with `□⁰` for each opened witness.
+  3. So `w` proves this for all `o : □A`.  Otherwise its Henkin property would name a counterexample.
+  4. Then it holds for a fresh `o`, and `cover` refutes `F`, which is a contradiction.
+  * This needs **packing**: the finite part of `v` as one formula of `w`.  The opened witnesses come off first, last
+    opened first, and then the names.  It needs one new tool, abstracting a free root into a slot (a substitution).
+    Substituting `t` into the packed formula is avoided by assuming `o ≡ t` and using Leibniz.
+* ⚠*What has to change: the layers of a judgment.*  They are now completed one at a time, from the bottom
+  (`exists_over`).  Under strong 4 that fails for an infinite set `S`.  `S` may say infinitely much about an object
+  `c` of layer 1, which rules out every name of layer 0 one by one, and packing needs a finite part.
+  * *Fix*: complete **all the layers of the judgment together**.  A `cover` step then adds its fresh `o` to the lower
+    layer, which is still growing, and the rule itself says this is consistent.  The worlds are the truncations.
+  * This also simplifies: `exists_over`'s induction over the layers goes, and one construction serves a judgment's
+    layers and a child's single layer.
+* *Where the law lives in the canonical frame*: accessibility is a relation between all worlds, so being a child must
+  include it: `World.Child` gains "every liftable object of `v` is the `keep` of one of `w`".  Longer arrows compose.
+* *The rest of completeness* (objects, the model, truth) does not change, beyond reading off the five laws.
+
+*Work*: `cover`, strong D, the laws and soundness, about 250 lines; completing the layers together, about 400
+changed; packing and the child's `cover` step, about 400; the canonical laws, about 150.  Order: the rules and
+soundness; T and D complete; the joint completion, which is an improvement with or without 4; then 4.
+
+*Not covered*: strong 5 and strong B, which wait for side and marked layers.
+
 ## 6. Order of work (§12.71 8, revised)
 
 1. **This specification**, through §1.3, §3's table, the edge kinds for T, D, 4, B, 5 (with the
@@ -1329,7 +1398,7 @@ transitivity of `≡` hold for the same systems.
 2. **S0, the deciding prototype:** K with `◇⁰` and `⇑`.  Syntax, semantics, substitution, and
    soundness.  Stop if it is not simpler than v12m.
 3. Completeness for S0 (**done**, §5.12: worlds as stacks, not a port of the OG/OA trees), then T and
-   4 (**done**, §5.15), the strong forms, B, and 5.
+   4 (**done**, §5.15), the strong forms of T, D and 4 (paper pass: §5.16), B, and 5.
 4. `GKN` for the extended language, with translations to and from the stacked ND (D10).
 
 ---
