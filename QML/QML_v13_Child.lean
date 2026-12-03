@@ -147,13 +147,16 @@ theorem Child.box (h : w.Child v) {Γ : Ctx} (hf : Γ.focus = w.top) {φ : WFF �
   rw [WFF.move_id φ k hle hs fun l _ => dropMap_one _ l] at this
   exact this.of_mono hle
 
-/-- The base for `w`'s children: `w`'s language. -/
+/-! ### Building a child -/
+
+/-- The base for `w`'s children: `w`'s language, and one new layer. -/
 def base (w : World σ) : Base where
   k := w.top + 1
   P := w.L
   len := w.height
-  U := []
   step := w.step
+  m := 1
+  pos := Nat.one_pos
 
 theorem push_eq (w : World σ) (n : ℕ) : (w.ctx n).push.layers = w.L n ++ [Layer.empty] := by
   rw [Ctx.push_layers]
@@ -163,7 +166,8 @@ theorem push_eq (w : World σ) (n : ℕ) : (w.ctx n).push.layers = w.L n ++ [Lay
 /-- The first stage of a child: `w`'s formulas and more. -/
 def childStage (w : World σ) (T : Set (Hyp σ)) : Stage w.base σ where
   N := 0
-  ℓ := Layer.empty
+  M := [Layer.empty]
+  hM := rfl
   T := T
   wf n _ := by
     have h := (w.ctx_wf n).push
@@ -173,8 +177,7 @@ def childStage (w : World σ) (T : Set (Hyp σ)) : Stage w.base σ where
 
 theorem within_childStage (w : World σ) (T : Set (Hyp σ)) :
     w.toChain.Within (w.childStage T).chain := fun n =>
-  ⟨n, (Stack.Le.of_prefix (List.prefix_append _ _)).trans
-    ((w.mono (show n ≤ 0 + n by omega)).append_one (by rw [w.height, w.height]) (Layer.Le.refl _))⟩
+  ⟨n, (w.mono (show n ≤ 0 + n by omega)).trans (Stack.Le.of_prefix (List.prefix_append _ _))⟩
 
 theorem childStage_L (w : World σ) (T : Set (Hyp σ)) (n : ℕ) :
     (w.childStage T).chain.L n = (w.ctx n).push.layers := by
@@ -197,23 +200,177 @@ theorem exists_push_proof (w : World σ) {T : Set (Hyp σ)} {x : Hyp σ}
 theorem childStage_inl (w : World σ) {T : Set (Hyp σ)} {x : Hyp σ} (hx : x ∈ w.S) :
     x.1.layers.In (w.childStage T).chain := (w.inl x hx).trans (w.within_childStage T)
 
+/-- The set is `w`'s formulas and finitely many more. -/
+def Finite (w : World σ) (T : Set (Hyp σ)) : Prop :=
+  ∃ F : List (Hyp σ), (∀ x ∈ F, x ∈ T) ∧ ∀ x ∈ T, x ∈ w.S ∨ x ∈ F
+
+theorem Finite.insert {T : Set (Hyp σ)} (h : w.Finite T) (x : Hyp σ) :
+    w.Finite (insert x T) := by
+  obtain ⟨F, h₁, h₂⟩ := h
+  refine ⟨x :: F, fun y hy => ?_, fun y hy => ?_⟩
+  · rcases List.mem_cons.mp hy with rfl | hy
+    · exact Or.inl rfl
+    · exact Or.inr (h₁ y hy)
+  · rcases hy with rfl | hy
+    · exact Or.inr List.mem_cons_self
+    · exact (h₂ y hy).imp_right fun h => List.mem_cons_of_mem _ h
+
+theorem Finite.self (w : World σ) : w.Finite w.S :=
+  ⟨[], fun _ h => (by cases h), fun _ h => Or.inl h⟩
+
+/-- A stage on the way to a child: a built layer, and finitely many formulas more than `w`'s. -/
+structure Partial (w : World σ) (s : Stage w.base σ) : Prop where
+  layer : ∃ ℓ : Layer, s.M = [ℓ] ∧ ℓ.Built (w.L s.N)
+  sub : ∀ x ∈ w.S, x ∈ s.T
+  fin : w.Finite s.T
+
+theorem Partial.later {s : Stage w.base σ} (hs : w.Partial s) {N : ℕ} (h : s.N ≤ N) :
+    w.Partial (s.later N h) :=
+  ⟨hs.layer.imp fun _ hℓ => ⟨hℓ.1, hℓ.2.mono (w.mono h) (by rw [w.height, w.height])⟩, hs.sub,
+    hs.fin⟩
+
+theorem Partial.add {s : Stage w.base σ} (hs : w.Partial s) (x : Hyp σ) : w.Partial (s.add x) :=
+  ⟨hs.layer, fun x hx => Or.inr (hs.sub x hx), hs.fin.insert _⟩
+
+theorem focus_eq (w : World σ) {f : ℕ} (hk : w.base.k ≤ f) (hf : f < w.base.k + w.base.m) :
+    f = w.top + 1 :=
+  Nat.le_antisymm (Nat.le_of_lt_succ hf) hk
+
+theorem modL_one (w : World σ) {s : Stage w.base σ} {ℓ : Layer} (hM : s.M = [ℓ]) (g : Layer → Layer)
+    {f : ℕ} (hf : f = w.top + 1) : s.modL g f = [g ℓ] := by
+  unfold Stage.modL
+  rw [hM, hf]
+  change Stack.modifyAt g [ℓ] (w.top + 1 - (w.top + 1)) = _
+  rw [Nat.sub_self]
+  rfl
+
+/-- ⭐**What a strong law asks of `w` for a child being built, `w` has** (`World.sat`). -/
+theorem Partial.low {s : Stage w.base σ} (h : w.Partial s) (hs : s.Good) {T U : VarType}
+    (c : Cover 1 T U) {Γ : Ctx} (n : Term σ Γ U) (hΓf : Γ.focus = w.top + 1)
+    (hΓ : Γ.layers.In s.chain) :
+    ∃ s' : Stage w.base σ, s.Ext s' ∧ s'.Good ∧ w.Partial s' ∧ s'.Covered c n := by
+  obtain ⟨⟨ℓ, hM, hℓ⟩, hsub, F, hF₁, hF₂⟩ := id h
+  obtain ⟨i, hi⟩ := hΓ
+  obtain ⟨i', hii, hFin⟩ := s.chain.exists_stage F (fun x hx => hs.inl x (hF₁ x hx)) i
+  have eL : ∀ j, s.chain.L j = w.L (s.N + j) ++ [ℓ] := fun j => by
+    change w.L (s.N + j) ++ s.M = _; rw [hM]
+  have eN : ∀ {N}, s.N ≤ N → s.chain.L (N - s.N) = w.L N ++ [ℓ] := fun h => by
+    rw [eL, Nat.add_sub_cancel' h]
+  have hF : HypsIn F (w.L (s.N + i') ++ [ℓ]) := by rwa [← eL]
+  have hΓN : Γ.Le (Ctx.ontop (w.L (s.N + i')) ℓ) :=
+    ⟨hΓf.trans (w.height _).symm, (hi.trans (s.chain.mono hii)).trans (by
+      rw [eL]; exact Stack.Le.refl _)⟩
+  have hℓ' := hℓ.mono (w.mono (Nat.le_add_right s.N i')) (by rw [w.height, w.height])
+  rcases w.sat c (s.N + i') hℓ' F hF (Term.mono hΓN n) with ⟨m, hm, H, hH, hHin, p⟩ |
+    ⟨m, hm, o, ho, hol, hno⟩
+  · -- the stage would be inconsistent
+    have hsm : s.N ≤ m := (Nat.le_add_right _ _).trans hm
+    have hle : (Ctx.ontop (w.L m) ℓ).layers.Le (s.chain.L (m - s.N)) := by
+      rw [eN hsm]; exact Stack.Le.refl _
+    refine False.elim (hs.con (Ctx.ontop (w.L m) ℓ) ⟨m - s.N, hle, H ++ F, fun y hy => ?_,
+      fun y hy => ?_, Proves.eqCtx (Γ := Ctx.ontop (w.L m) ℓ) (Γ' := ⟨s.chain.L (m - s.N), _, _⟩)
+        (φ := .bot) rfl (eN hsm).symm ⟨rfl, hle⟩ p⟩)
+    · exact (List.mem_append.mp hy).elim (fun h => hsub y (hH y h)) (hF₁ y)
+    · rcases List.mem_append.mp hy with hy | hy
+      · exact ((hHin y hy).trans (Stack.Le.of_prefix (List.prefix_append _ _))).trans hle
+      · exact (hFin y hy).trans (s.chain.mono (by omega))
+  · -- the term comes from `o`
+    have hsm : s.N ≤ m := (Nat.le_add_right _ _).trans hm
+    let s₁ := s.later m hsm
+    have eL₁ : ∀ j, s₁.chain.L j = w.L (m + j) ++ [ℓ] := fun j => by
+      change w.L (m + j) ++ s.M = _; rw [hM]
+    have hf : Γ.focus < w.base.k + w.base.m := hΓf ▸ Nat.lt_succ_self _
+    let X := s₁.at_ Γ.focus hf 0
+    have hNX : (Ctx.ontop (w.L (s.N + i')) ℓ).Le X :=
+      ⟨hΓN.focus.symm, by
+        change Stack.Le _ (s₁.chain.L 0)
+        rw [eL₁]
+        exact (Ctx.ontop_le (w.mono hm) (by rw [w.height, w.height]) (Layer.Le.refl ℓ)).layers⟩
+    have hoX : X.layers.ref o = some T := by
+      change (s₁.chain.L 0).ref o = _
+      rw [eL₁]
+      exact (Stack.Le.of_prefix (List.prefix_append _ _)).ref o ho
+    have hlX : o.layer + 1 = X.focus := (congrArg (· + 1) hol).trans hΓf.symm
+    let x : Hyp σ := ⟨X, c.says o hoX hlX (Term.mono (hΓN.trans hNX) n)⟩
+    have hx : x.1.layers.In s₁.chain := ⟨0, Stack.Le.refl _⟩
+    have h₁ := hs.later m hsm
+    have he : s.Ext (s₁.add x) := ⟨hsm, Stack.Le.refl _, fun _ h => Or.inr h⟩
+    refine ⟨s₁.add x, he, ⟨fun Δ hb => ?_, fun y hy => ?_⟩, (h.later hsm).add x,
+      hf, hΓN.trans hNX, o, hoX, hlX, Or.inl rfl⟩
+    · obtain ⟨j, hj, G, hG, hGin, ⟨p⟩⟩ := Holds.neg_of_bot (c := s₁.chain) (S := s₁.T) hx hb
+      classical
+      obtain ⟨m', hm', hin'⟩ := w.toChain.exists_stage (G.filter fun y => y ∈ w.S)
+        (fun y hy => w.inl y (of_decide_eq_true (List.mem_filter.mp hy).2)) (m + j)
+      have hXY : X.Le (Ctx.ontop (w.L m') ℓ) := ⟨hΓf.trans (w.height _).symm, by
+        change Stack.Le (s₁.chain.L 0) _
+        rw [eL₁]
+        exact (Ctx.ontop_le (w.mono (by omega)) (by rw [w.height, w.height])
+          (Layer.Le.refl ℓ)).layers⟩
+      have hjY : (⟨s₁.chain.L j, X.focus, Nat.lt_of_lt_of_le X.wf hj.length⟩ : Ctx).Le
+          (Ctx.ontop (w.L m') ℓ) := ⟨hΓf.trans (w.height _).symm, by
+        change Stack.Le (s₁.chain.L j) _
+        rw [eL₁]
+        exact (Ctx.ontop_le (w.mono hm') (by rw [w.height, w.height]) (Layer.Le.refl ℓ)).layers⟩
+      refine hno m' (by omega) (G.filter fun y => y ∈ w.S)
+        (fun y hy => of_decide_eq_true (List.mem_filter.mp hy).2) hin'
+        (hXY.layers.ref o hoX) (hlX.trans hXY.focus)
+        (Ctx.ontop_le (w.mono (by omega)) (by rw [w.height, w.height]) (Layer.Le.refl ℓ))
+        ⟨Proof.cast ?_ (Proof.addHyps (Proof.weakTo hjY hGin p) fun y hy => ?_)⟩
+      · refine (WFF.mono_mono _ _ _).trans ?_
+        change WFF.neg (WFF.mono _ (c.says o hoX hlX (Term.mono (hΓN.trans hNX) n))) = _
+        rw [c.says_mono hXY o hoX hlX _ (hXY.layers.ref o hoX) (hlX.trans hXY.focus),
+          Term.mono_mono, Term.mono_mono]
+      · by_cases hyw : y ∈ w.S
+        · exact List.mem_append_left _ (List.mem_filter.mpr ⟨hy, decide_eq_true hyw⟩)
+        · exact List.mem_append_right _ ((hF₂ y (hG y hy)).resolve_left hyw)
+    · rcases hy with rfl | hy
+      · exact hx
+      · exact h₁.inl y hy
+
+/-- ⭐**What every stage on the way to a child keeps.** -/
+def childInv (w : World σ) : Inv w.base σ where
+  ok := w.Partial
+  later _ h hs := hs.later h
+  add _ hs := hs.add _
+  named hk hf T z _ hs := by
+    obtain ⟨ℓ, hM, hℓ⟩ := hs.layer
+    exact ⟨⟨_, w.modL_one hM _ (w.focus_eq hk hf), hℓ.decl T⟩,
+      fun x hx => Or.inr (hs.sub x hx), hs.fin.insert z⟩
+  opn {s f} hk hf y hy z _ hs := by
+    obtain ⟨ℓ, hM, hℓ⟩ := hs.layer
+    refine ⟨⟨_, w.modL_one hM _ (w.focus_eq hk hf), hℓ.opn (hy.imp fun X hX => ?_)⟩,
+      fun x hx => Or.inr (hs.sub x hx), hs.fin.insert z⟩
+    have e : s.at_ f hf 0 = Ctx.ontop (w.L s.N) ℓ := Ctx.eq_of (by
+      change w.L (s.N + 0) ++ s.M = _; rw [hM]; rfl) ((w.focus_eq hk hf).trans (w.height _).symm)
+    rwa [e] at hX
+  low hs hg d T U c Γ n hk hf hd hl hΓ := by
+    have hΓf := w.focus_eq hk hf
+    obtain rfl : d = 1 := Nat.le_antisymm c.le_one (by
+      change Γ.focus - d < w.top + 1 at hl; omega)
+    exact hs.low hg c n hΓf hΓ
+
+theorem childStage_partial {T : Set (Hyp σ)} (hT : ∀ x ∈ w.S, x ∈ T) (hF : w.Finite T) :
+    w.Partial (w.childStage T) := ⟨⟨_, rfl, .empty⟩, hT, hF⟩
+
 theorem child_of_stage [Countable σ.FuncSyms] [Countable σ.RelSyms] (w : World σ)
-    {T : Set (Hyp σ)} (hT : ∀ x ∈ w.S, x ∈ T) (hs : (w.childStage T).Good) :
+    {T : Set (Hyp σ)} (hT : ∀ x ∈ w.S, x ∈ T) (hF : w.Finite T) (hs : (w.childStage T).Good) :
     ∃ v : World σ, w.Child v ∧ ∀ x ∈ T, x ∈ v.S := by
-  obtain ⟨v, c, S, htop, hL, hc, hin, hTS, hSin, -, hvS⟩ := exists_world _ hs
-  have hcv : ∀ {L : Stack}, L.In c → L.In v.toChain := fun ⟨n, hn⟩ => ⟨n, by
-    rw [hc] at hn
-    change Stack.Le _ (v.L n ++ []) at hn
-    rwa [List.append_nil] at hn⟩
+  obtain ⟨c, S, v, hL, hlen, hin, hTS, hSin, hv⟩ :=
+    exists_worlds w.childInv _ hs (childStage_partial hT hF)
+  obtain ⟨htop, hvL, hvS⟩ := hv (w.top + 1) (Nat.le_refl _) (Nat.lt_succ_self _)
+  generalize v (w.top + 1) (Nat.le_refl _) (Nat.lt_succ_self _) = v at htop hvL hvS
+  have hvc : ∀ n, v.L n = c.L n := fun n => by
+    rw [hvL, ← show (c.L n).length = w.top + 1 + 1 from hlen n, List.take_length]
+  have hcv : ∀ {L : Stack}, L.In c → L.In v.toChain := fun ⟨n, hn⟩ => ⟨n, by rwa [hvc]⟩
   have hTv : ∀ x ∈ T, x ∈ v.S := fun x hx => (hvS x).mpr ⟨hTS x hx, hcv (hSin x (hTS x hx))⟩
   refine ⟨v, ⟨htop, fun n => ?_, fun n => ?_, fun x hx => hTv x (hT x hx)⟩, hTv⟩
   · obtain ⟨m, hm⟩ := w.within_childStage T n
     obtain ⟨m', hm'⟩ := hin m
     exact hcv ⟨m', hm.trans hm'⟩
-  · obtain ⟨m, ℓ, e⟩ := hL n
+  · obtain ⟨m, M, e⟩ := hL n
     refine ⟨m, ?_⟩
-    rw [e]
-    change Stack.Le ((w.L m ++ [ℓ]).take (w.top + 1)) _
+    rw [hvc, e]
+    change Stack.Le ((w.L m ++ M).take (w.top + 1)) _
     rw [← w.height m, List.take_left']
     · exact Stack.Le.refl _
     · rfl
@@ -231,7 +388,7 @@ theorem box_iff {Γ : Ctx} (hf : Γ.focus = w.top) (hΓ : Γ.layers.In w.toChain
     rw [w.childStage_L]
     exact (Ctx.Le.push (Γ' := w.ctx n) ⟨hf, hn⟩).layers
   obtain ⟨v, hv, hT⟩ := w.child_of_stage (T := insert ⟨Γ.push, φ.neg⟩ w.S) (fun _ h => Or.inr h)
-    ⟨fun Δ hb => by
+    (.insert (.self w) _) ⟨fun Δ hb => by
       have hb' := hb.neg_of_bot hpush
       obtain ⟨n, hx, H, hH, hin, p⟩ := w.exists_push_proof hb'
       obtain ⟨m, hm⟩ := hΓ
@@ -260,7 +417,7 @@ theorem box_iff {Γ : Ctx} (hf : Γ.focus = w.top) (hΓ : Γ.layers.In w.toChain
 
 /-- ⭐**With D every world has a child.** -/
 theorem exists_child (w : World σ) (hD : ModalSys.D = true) : ∃ v, w.Child v := by
-  obtain ⟨v, hv, -⟩ := w.child_of_stage (T := w.S) (fun _ h => h) ⟨fun Δ hb => by
+  obtain ⟨v, hv, -⟩ := w.child_of_stage (T := w.S) (fun _ h => h) (.self w) ⟨fun Δ hb => by
     obtain ⟨n, hx, H, hH, hin, ⟨p⟩⟩ := w.exists_push_proof hb
     have hL : (w.ctx n).push.layers = (w.ctx n).extendTop.layers := by
       rw [w.push_eq]; rfl

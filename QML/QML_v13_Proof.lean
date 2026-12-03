@@ -1,4 +1,4 @@
-import QML.QML_v13_Eta
+import QML.QML_v13_Cover
 
 /-!
 # QML v13 — the stacked natural deduction (K, D, T, 4 with `◇⁰` and `⇑`)
@@ -19,10 +19,9 @@ The modal primitives (spec §3.1):
 * `optx_intro`, `optx_elim`: `◇⁰` is an edit of the focus's layer (the witness opened);
 * `weak`: a derivation carries over to a larger context, with the hypotheses that lie within the
   smaller stack (spec §5.5), so `□` can be introduced below the top;
-* `D_open` (D): a fresh layer above the top.
-
-Contexts in judgments carry no slots and only witness openings (`Ctx.Wf`), which the quantifier
-rules need for instantiation.
+* `D_open` (D): a fresh layer above the top;
+* ⭐`cover` (strong T, 4 and D, spec §5.16): an object of layer `i + d` comes from a fresh object
+  of layer `i`.
 -/
 
 namespace V13
@@ -78,6 +77,22 @@ theorem Ctx.openW_le {Γ : Ctx} {y : VarSymb} (ho : Γ.layers.isOpened Γ.focus 
 
 theorem Ctx.le_extendTop (Γ : Ctx) : Γ.Le Γ.extendTop :=
   ⟨rfl, Stack.Le.of_prefix (List.prefix_append _ _)⟩
+
+theorem Ctx.raise_addEntry_lt {Γ : Ctx} {d : ℕ} (h : Γ.focus + d < Γ.layers.length) (e : Entry) :
+    (Γ.addEntry e).focus + d < (Γ.addEntry e).layers.length := by
+  rw [Ctx.addEntry_layers, Stack.length_modifyAt]
+  exact h
+
+theorem Ctx.raise_le_addEntry {Γ : Ctx} {d : ℕ} (h : Γ.focus + d < Γ.layers.length) (e : Entry) :
+    (Γ.raise d h).Le ((Γ.addEntry e).raise d (Ctx.raise_addEntry_lt h e)) :=
+  ⟨rfl, (Γ.le_addEntry e).layers⟩
+
+/-- ⭐**The fact `cover` hands over**: `n` comes from the fresh root of the focus. -/
+def Cover.fact {d : ℕ} {T U : VarType} (c : Cover d T U) {Γ : Ctx}
+    (h : Γ.focus + d < Γ.layers.length) (n : Term σ (Γ.raise d h) U) :
+    WFF σ ((Γ.addEntry (.decl T)).raise d (Ctx.raise_addEntry_lt h _)) 0 :=
+  c.says (.root ⟨Γ.focus, .free Γ.nextName⟩) (Ctx.ty_iff.mp (Γ.ty_addEntry T)).2 rfl
+    (Term.mono (Ctx.raise_le_addEntry h _) n)
 
 /-- ⭐**The stacked natural deduction** (K, D, T and 4, with `◇⁰` and `⇑`). -/
 inductive Proof (σ : Signature) : (Γ : Ctx) → List (Hyp σ) → WFF σ Γ 0 → Type
@@ -154,5 +169,11 @@ inductive Proof (σ : Signature) : (Γ : Ctx) → List (Hyp σ) → WFF σ Γ 0 
   /-- D: a fresh layer above the top. -/
   | D_open {Γ : Ctx} {H : List (Hyp σ)} (hD : ModalSys.D = true) {χ : WFF σ Γ 0} :
       Proof σ Γ.extendTop H (χ.mono Γ.le_extendTop) → Proof σ Γ H χ
+  /-- ⭐**The strong laws of T, 4 and D**, as an `∃`-elimination across layers: `n`, at layer
+      `i + d`, comes from a fresh `o` at layer `i`. -/
+  | cover {Γ : Ctx} {H : List (Hyp σ)} (hw : Γ.Wf) {d : ℕ} {T U : VarType} (c : Cover d T U)
+      (h : Γ.focus + d < Γ.layers.length) (n : Term σ (Γ.raise d h) U) {χ : WFF σ Γ 0} :
+      Proof σ (Γ.addEntry (.decl T)) (⟨_, c.fact h n⟩ :: H) (χ.mono (Γ.le_addEntry _)) →
+      Proof σ Γ H χ
 
 end V13

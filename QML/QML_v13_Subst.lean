@@ -969,4 +969,73 @@ def WFF.inst {Γ : Ctx} {d : ℕ} {T : VarType} (ho : Γ.layers.OpenOk)
   WFF.subst (Subst.inst Γ.focus d (.tm Γ.trunc T t.restrict)) (Γ := Γ.bind d T) (Δ := Γ) rfl
     (Subst.Ok.inst (Stack.Le.refl _) rfl ho hs Γ.wf ⟨rfl, Γ.trunc_at⟩) (hs.bindAt _ T) hs φ
 
+/-! ## The next free root -/
+
+/-- The next free root of the focus is no root of the context. -/
+theorem Ctx.nextName_fresh (Γ : Ctx) {U : VarType} :
+    Γ.layers.decl ⟨Γ.focus, .free Γ.nextName⟩ ≠ some U ∧
+      Γ.layers.wit (.root ⟨Γ.focus, .free Γ.nextName⟩) ≠ some U := by
+  have hn : (Γ.layers[Γ.focus]'Γ.wf).entries[Γ.nextName]? = none :=
+    List.getElem?_eq_none (le_refl _)
+  constructor
+  · simp only [Stack.decl, List.getElem?_eq_getElem Γ.wf, hn]
+    exact fun h => by cases h
+  · simp only [Stack.wit, List.getElem?_eq_getElem Γ.wf, hn]
+    exact fun h => by cases h
+
+theorem Ctx.addEntry_getElem? (Γ : Ctx) (e : Entry) (i : ℕ) :
+    (Γ.addEntry e).layers[i]? =
+      if i = Γ.focus then Γ.layers[i]?.map fun ℓ => { ℓ with entries := ℓ.entries ++ [e] }
+      else Γ.layers[i]? := by
+  rw [Ctx.addEntry_layers, Stack.getElem?_modifyAt]
+
+/-- Adding an entry changes no other root's declaration. -/
+theorem Ctx.decl_addEntry_ne (Γ : Ctx) (T : VarType) {r : Root}
+    (hr : r ≠ ⟨Γ.focus, .free Γ.nextName⟩) :
+    (Γ.addEntry (.decl T)).layers.decl r = Γ.layers.decl r := by
+  obtain ⟨i, n | d⟩ := r
+  · simp only [Stack.decl, Ctx.addEntry_getElem?]
+    split_ifs with hi
+    · subst hi
+      rw [List.getElem?_eq_getElem Γ.wf]
+      simp only [Option.map_some]
+      have hn : n ≠ Γ.nextName := fun h => hr (by rw [h])
+      by_cases hlt : n < (Γ.layers[Γ.focus]'Γ.wf).entries.length
+      · rw [List.getElem?_append_left hlt]
+      · have hnl : Γ.nextName = (Γ.layers[Γ.focus]'Γ.wf).entries.length := rfl
+        rw [List.getElem?_append_right (by omega),
+          List.getElem?_eq_none (l := [Entry.decl T]) (by simp only [List.length_singleton]; omega),
+          List.getElem?_eq_none (l := (Γ.layers[Γ.focus]'Γ.wf).entries) (by omega)]
+    · rfl
+  · simp only [Stack.decl, Ctx.addEntry_getElem?]
+    split_ifs with hi
+    · subst hi
+      rw [List.getElem?_eq_getElem Γ.wf]
+      rfl
+    · rfl
+
+theorem Ctx.wit_root_addEntry_ne (Γ : Ctx) (T : VarType) {r : Root}
+    (hr : r ≠ ⟨Γ.focus, .free Γ.nextName⟩) :
+    (Γ.addEntry (.decl T)).layers.wit (.root r) = Γ.layers.wit (.root r) := by
+  obtain ⟨i, n | d⟩ := r
+  · simp only [Stack.wit, Ctx.addEntry_getElem?]
+    split_ifs with hi
+    · subst hi
+      rw [List.getElem?_eq_getElem Γ.wf]
+      simp only [Option.map_some]
+      have hn : n ≠ Γ.nextName := fun h => hr (by rw [h])
+      by_cases hlt : n < (Γ.layers[Γ.focus]'Γ.wf).entries.length
+      · rw [List.getElem?_append_left hlt]
+      · have hnl : Γ.nextName = (Γ.layers[Γ.focus]'Γ.wf).entries.length := rfl
+        rw [List.getElem?_append_right (by omega),
+          List.getElem?_eq_none (l := [Entry.decl T]) (by simp only [List.length_singleton]; omega),
+          List.getElem?_eq_none (l := (Γ.layers[Γ.focus]'Γ.wf).entries) (by omega)]
+    · rfl
+  · rfl
+
+theorem Ctx.wit_root_addEntry_self (Γ : Ctx) (T : VarType) :
+    (Γ.addEntry (.decl T)).layers.wit (.root ⟨Γ.focus, .free Γ.nextName⟩) = none := by
+  simp only [Stack.wit, Ctx.addEntry_getElem?, if_true, List.getElem?_eq_getElem Γ.wf,
+    Option.map_some, Ctx.nextName, List.getElem?_concat_length]
+
 end V13

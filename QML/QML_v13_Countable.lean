@@ -31,6 +31,15 @@ instance : Countable Ctx :=
 
 variable [ModalSys]
 
+/-- Strong D's law, as against the others. -/
+def Cover.isExt {d : ℕ} {T U : VarType} : Cover d T U → Bool
+  | .dExt _ => true
+  | _ => false
+
+instance (d : ℕ) (T U : VarType) : Countable (Cover d T U) :=
+  Function.Injective.countable (f := Cover.isExt) fun c c' h => by
+    cases c <;> cases c' <;> first | rfl | cases h
+
 /-- Codes: binary trees with natural-number tags. -/
 inductive Code where
   | leaf (n : ℕ)

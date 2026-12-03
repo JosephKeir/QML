@@ -167,5 +167,10 @@ theorem Proof.cutAll {Γ : Ctx} {H : List (Hyp σ)} {χ : WFF σ Γ 0}
       intro H' hin S
       have hle := Γ.le_extendTop.layers
       exact (ih (hin.mono hle) (S.mono hle hin)).map (.D_open hD)
+  | @cover Γ H hw d T U c h n χ _ ih =>
+      intro H' hin S
+      have hle := (Γ.le_addEntry (.decl T)).layers
+      exact (ih ((hin.mono hle).cons (Stack.Le.refl _))
+        ((S.mono hle hin).cons (Stack.Le.refl _))).map (.cover hw c h n)
 
 end V13

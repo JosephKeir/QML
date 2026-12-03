@@ -1,7 +1,7 @@
 import QML.QML_v13_Truth
 
 /-!
-# QML v13 — ⭐⭐completeness for K, D, T, K4, D4 and S4, with `◇⁰` and `⇑`
+# QML v13 — ⭐⭐completeness for K, D, T, K4, D4 and S4, weak and strong, with `◇⁰` and `⇑`
 
 For every judgment, whatever its stack and focus (`Ctx.Wf`: no slots, and every opening a witness),
 over a countable signature:
@@ -12,11 +12,11 @@ over a countable signature:
 * ⭐`completeness`, `proves_iff`: for lists of hypotheses, with soundness;
 * `compactness`.
 
-One proof for every choice of D, T and 4, with B and 5 off (`ModalSys.UpArrows`).  The flags for
-strong axioms have no rules here yet, and change nothing.
+One proof for every choice of D, T and 4, each weak or strong, with B and 5 off
+(`ModalSys.UpArrows`).
 
-The stack's layers are completed one at a time, from the bottom (`exists_over`): each gives a child
-of the world before, and the last world's path is the environment.
+The stack's layers are completed together (`exists_worlds`): each gives a world, a child of the one
+below, and this path of worlds is the environment.
 -/
 
 namespace V13
@@ -71,61 +71,25 @@ theorem sat_of_mem (h : Over η w) {x : Hyp σ} (hx : x ∈ w.S) (hf : x.1.focus
 
 end Over
 
-/-! ## The layers of a stack, one at a time -/
+/-! ## The layers of a stack together -/
 
-/-- ⭐**The rest of a stack**: over a world completing its lower layers, the layers above are
-    completed too. -/
-theorem exists_over : ∀ (U : Stack) (w : World σ) (η : CEnv σ), Over η w → ∀ (c : Chain)
-    (S : Set (Hyp σ)), (∀ n, c.L n = w.L n ++ U) →
-      (∀ x, x ∈ w.S ↔ x ∈ S ∧ x.1.layers.In w.toChain) → (∀ x ∈ S, x.1.layers.In c) →
-      (∀ Γ, ¬ Holds c S ⟨Γ, .bot⟩) →
-      ∃ (v : World σ) (η' : CEnv σ), Over η' v ∧ v.top = w.top + U.length ∧
-        c.Within v.toChain ∧ ∀ x ∈ S, x ∈ v.S
-  | [], w, η, h, c, S, hc, hw, hS, _ => by
-      have hcw : c.Within w.toChain := fun n =>
-        ⟨n, by rw [hc, List.append_nil]; exact Stack.Le.refl _⟩
-      exact ⟨w, η, h, rfl, hcw, fun x hx => (hw x).mpr ⟨hx, (hS x hx).trans hcw⟩⟩
-  | ℓ :: U, w, η, h, c, S, hc, hw, hS, hcon => by
-      let B : Base := ⟨w.top + 1, w.L, w.height, U, w.step⟩
-      let s : Stage B σ := ⟨0, ℓ, S, fun n _ => by
-        have := c.wf n
-        rwa [hc] at this⟩
-      have hL : ∀ n, s.chain.L n = c.L n := fun n => by
-        rw [hc]
-        change w.L (0 + n) ++ ℓ :: U = _
-        rw [Nat.zero_add]
-      have hsc : s.chain.Within c := fun n => ⟨n, by rw [hL]; exact Stack.Le.refl _⟩
-      have hcs : c.Within s.chain := fun n => ⟨n, by rw [hL]; exact Stack.Le.refl _⟩
-      obtain ⟨v, c', S', htop, hvL, hc', hin, hSS, hS', hcon', hv⟩ := exists_world s
-        ⟨fun Γ hb => hcon Γ (hb.trans hsc fun _ h => h), fun x hx => (hS x hx).trans hcs⟩
-      have htop' : v.top = w.top + 1 := htop
-      have hwv : w.toChain.Within v.toChain := fun n => by
-        obtain ⟨m, hm⟩ := hcs n
-        obtain ⟨m', hm'⟩ := hin m
-        refine ⟨m', ?_⟩
-        have h₁ : (w.L n).Le (c'.L m') := by
-          refine Stack.Le.trans ?_ (hm.trans hm')
-          rw [hc]
-          exact Stack.Le.of_prefix (List.prefix_append _ _)
-        have h₂ := h₁.take (w.top + 1)
-        rw [hc', List.take_append_of_le_length (by rw [v.height, htop']; omega)] at h₂
-        rw [← w.height n, List.take_length, w.height] at h₂
-        exact h₂.trans (Stack.take_le _ _)
-      have hchild : w.Child v := ⟨htop', hwv, fun n => by
-          obtain ⟨m, ℓ', e⟩ := hvL n
-          refine ⟨m, ?_⟩
-          rw [e]
-          change Stack.Le ((w.L m ++ [ℓ']).take (w.top + 1)) _
-          rw [← w.height m, List.take_left']
-          · exact Stack.Le.refl _
-          · rfl, fun x hx => (hv x).mpr ⟨hSS x ((hw x).mp hx).1, (w.inl x hx).trans hwv⟩⟩
-      obtain ⟨u, η', hu, hut, huc, huS⟩ := exists_over U v _ (h.ext hchild) c' S' hc' hv hS' hcon'
-      refine ⟨u, η', hu, by rw [hut, htop', List.length_cons]; omega, fun n => ?_,
-        fun x hx => huS x (hSS x hx)⟩
-      obtain ⟨m, hm⟩ := hcs n
-      obtain ⟨m', hm'⟩ := hin m
-      obtain ⟨m'', hm''⟩ := huc m'
-      exact ⟨m'', hm.trans (hm'.trans hm'')⟩
+/-- Nothing below the stack. -/
+def Base.bottom (m : ℕ) (hm : 0 < m) : Base where
+  k := 0
+  P _ := []
+  len _ := rfl
+  step _ := Stack.Le.refl _
+  m := m
+  pos := hm
+
+/-- With nothing below, the strong laws ask for nothing there. -/
+def Inv.bottom (m : ℕ) (hm : 0 < m) : Inv (Base.bottom m hm) σ where
+  ok _ := True
+  later _ _ _ := trivial
+  add _ _ := trivial
+  named _ _ _ _ _ _ := trivial
+  opn _ _ _ _ _ _ _ := trivial
+  low _ _ _ _ _ _ _ _ _ _ _ hl _ := absurd hl (Nat.not_lt_zero _)
 
 /-! ## The theorems -/
 
@@ -152,30 +116,50 @@ theorem exists_model {Γ : Ctx} (hw : Γ.Wf) {S : Set (Hyp σ)} (hS : ∀ x ∈ 
   have hcon' : ∀ Δ, ¬ Holds (Γ.const hw) S ⟨Δ, .bot⟩ := fun Δ hb => by
     obtain ⟨H, hH, -, p⟩ := (hb.exfalso (Γ' := Γ) ⟨0, Stack.Le.refl _⟩ .bot).const
     exact hcon ⟨H, hH, p⟩
-  obtain ⟨L, f, hf⟩ := Γ
-  cases L with
-  | nil => exact absurd hf (Nat.not_lt_zero _)
-  | cons ℓ U =>
-      let B : Base := ⟨0, fun _ => [], fun _ => rfl, U, fun _ => Stack.Le.refl _⟩
-      let s : Stage B σ := ⟨0, ℓ, S, fun _ _ => hw⟩
-      obtain ⟨w, c, S', htop, -, hc, hin, hSS, hS', hc', hwS⟩ := exists_world s
-        ⟨fun Δ hb => hcon' Δ (hb.trans (fun _ => ⟨0, Stack.Le.refl _⟩) fun _ h => h),
-          fun x hx => ⟨0, hS x hx⟩⟩
-      have htop' : w.top = 0 := htop
-      let η₀ : CEnv σ := ⟨fun _ => w, w.nameOb⟩
-      have h₀ : Over η₀ w := ⟨fun j hj => by
-          change w.top = j
-          omega, rfl, fun j hj => by omega, fun _ _ => World.named_nameOb fun _ _ => rfl⟩
-      obtain ⟨v, η, hv, hvt, hcv, hvS⟩ := exists_over U w η₀ h₀ c S' hc hwS hS' hc'
-      obtain ⟨n, hn⟩ := hin 0
-      obtain ⟨m, hm⟩ := hcv n
-      have hle : Stack.Le (ℓ :: U) (v.L m) := Stack.Le.trans (hn) hm
-      refine ⟨η, (hv.fits m).anti hle, fun x hx => hv.sat_of_mem (hvS x (hSS x hx)) ?_⟩
-      have h₁ := x.1.wf
-      have h₂ := (hS x hx).length
-      change _ ≤ (ℓ :: U).length at h₂
-      rw [List.length_cons] at h₂
-      omega
+  have hm : 0 < Γ.layers.length := Nat.lt_of_le_of_lt (Nat.zero_le _) Γ.wf
+  let s : Stage (Base.bottom Γ.layers.length hm) σ := ⟨0, Γ.layers, rfl, S, fun _ _ => hw⟩
+  obtain ⟨c, S', w, -, hlen, hin, hSS, hS', hv⟩ := exists_worlds (.bottom _ hm) s
+    ⟨fun Δ hb => hcon' Δ (hb.trans (fun _ => ⟨0, Stack.Le.refl _⟩) fun _ h => h),
+      fun x hx => ⟨0, hS x hx⟩⟩ trivial
+  have hlen' : ∀ n, (c.L n).length = Γ.layers.length := fun n => (hlen n).trans (Nat.zero_add _)
+  have hb : ∀ {f}, f < Γ.layers.length → f < 0 + Γ.layers.length := fun h => by omega
+  let W : ℕ → World σ := fun f => if h : f < Γ.layers.length then w f (Nat.zero_le _) (hb h) else
+    w 0 (Nat.zero_le _) (hb hm)
+  have hW : ∀ f, f < Γ.layers.length → (W f).top = f ∧ (∀ n, (W f).L n = (c.L n).take (f + 1)) ∧
+      ∀ x, x ∈ (W f).S ↔ x ∈ S' ∧ x.1.layers.In (W f).toChain := fun f h => by
+    have e : W f = w f (Nat.zero_le _) (hb h) := dif_pos h
+    rw [e]
+    exact hv f _ _
+  have hchild : ∀ f, f + 1 < Γ.layers.length → (W f).Child (W (f + 1)) := fun f h => by
+    obtain ⟨t₁, l₁, s₁⟩ := hW f (Nat.lt_of_succ_lt h)
+    obtain ⟨t₂, l₂, s₂⟩ := hW (f + 1) h
+    have hup : (W f).toChain.Within (W (f + 1)).toChain := fun n => ⟨n, by
+      rw [l₁, l₂]; exact Stack.take_le_take _ (Nat.le_succ _)⟩
+    refine ⟨by rw [t₁, t₂], hup, fun n => ⟨n, ?_⟩, fun x hx => (s₂ x).mpr
+      ⟨((s₁ x).mp hx).1, ((s₁ x).mp hx).2.trans hup⟩⟩
+    rw [l₁, l₂, t₁, List.take_take, Nat.min_eq_left (by omega)]
+    exact Stack.Le.refl _
+  -- the path of worlds, every name its own object
+  let η : CEnv σ := ⟨W, fun r => (W r.layer).nameOb r⟩
+  let m := Γ.layers.length - 1
+  have hml : m < Γ.layers.length := by change Γ.layers.length - 1 < _; omega
+  have htop := (hW m hml).1
+  have hη : Over η (W m) := by
+    refine ⟨fun j hj => (hW j (by omega)).1, congrArg W htop, fun j hj => hchild j (by omega),
+      fun j hj => World.named_nameOb fun r hr => ?_⟩
+    rw [(hW j (by omega)).1] at hr
+    change (W r.layer).nameOb r = _
+    rw [hr]
+  have hL : ∀ n, (W m).L n = c.L n := fun n => by
+    rw [(hW m hml).2.1, show m + 1 = (c.L n).length by rw [hlen' n]; omega, List.take_length]
+  obtain ⟨n, hn⟩ := hin 0
+  have hn' : Γ.layers.Le ((W m).L n) := by rw [hL]; exact hn
+  refine ⟨η, (hη.fits n).anti hn', fun x hx => hη.sat_of_mem (((hW m hml).2.2 x).mpr
+    ⟨hSS x hx, n, (hS x hx).trans hn'⟩) ?_⟩
+  have h₁ := x.1.wf
+  have h₂ := (hS x hx).length
+  rw [htop]
+  omega
 
 /-- ⭐**Semantic consequence** at a judgment context: in every model, in every environment that fits
     the stack. -/
@@ -244,5 +228,19 @@ theorem proves_iff_S4 {σ : Signature} [Countable σ.FuncSyms] [Countable σ.Rel
   proves_iff hw hH
 
 end S4
+
+section S4Strong
+
+/-- The ambient system is S4 with every strong law. -/
+local instance : ModalSys := .S4Strong
+
+/-- ⭐**Soundness and completeness for S4 with every strong law of T, D and 4.** -/
+theorem proves_iff_S4Strong {σ : Signature} [Countable σ.FuncSyms] [Countable σ.RelSyms] {Γ : Ctx}
+    (hw : Γ.Wf) {H : List (Hyp σ)} (hH : HypsIn H Γ.layers) {φ : WFF σ Γ 0} :
+    Proves Γ H φ ↔ Consequence {x | x ∈ H} Γ φ :=
+  haveI : ModalSys.UpArrows := ⟨rfl, rfl⟩
+  proves_iff hw hH
+
+end S4Strong
 
 end V13

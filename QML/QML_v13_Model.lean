@@ -148,7 +148,8 @@ def Comb.eval (F : Frame.{u} σ) (ops : F.Ops) :
 
 /-- ⭐**A model**: a frame, the relations, what necessary and possible objects deliver (a
     necessary object a value at every successor, a possible one an extent and a value at each
-    world of it), **injectively**, and the combinators' operations with their laws. -/
+    world of it), **injectively**, the combinators' operations with their laws, and the strong
+    axioms' laws. -/
 structure Model (σ : Signature) where
   frame : Frame.{u} σ
   relInterp : (r : σ.RelSyms) → (w : frame.W) → (Fin (σ.relArity r) → frame.D w) → Prop
@@ -196,6 +197,23 @@ structure Model (σ : Signature) where
     (v : frame.W) (hv : frame.R w v) (u : frame.W)
     (hu : posExt (necEval (ops.posDup h4 p) v hv : frame.Pos A v) u) (hu' : posExt p u),
     posVal (necEval (ops.posDup h4 p) v hv : frame.Pos A v) u hu = posVal p u hu'
+  /-- Strong T: every object is a necessary object's value here. -/
+  tBox : ∀ (hT : ModalSys.T = true) (_ : ModalSys.TStrong = true) {A : VarType} {w : frame.W}
+    (a : frame.Dom A w), ∃ n : frame.Nec A w, necEval n w (frame.refl hT w) = a
+  /-- Strong T, witnessed: every object is a possible object's content here. -/
+  tDia : ModalSys.T = true → ModalSys.TStrongW = true → ∀ {A : VarType} {w : frame.W}
+    (a : frame.Dom A w), ∃ (p : frame.Pos A w) (hp : posExt p w), posVal p w hp = a
+  /-- Strong 4: along an arrow, every necessary object at its target is one of its source, kept. -/
+  fBox : ∀ (h4 : ModalSys.Four = true) (_ : ModalSys.FourStrong = true) {A : VarType}
+    {w v : frame.W} (hv : frame.R w v) (n : frame.Nec A v), ∃ m : frame.Nec A w,
+      necEval (ops.necDup h4 m) v hv = n
+  /-- Strong 4, witnessed: the same for possible objects. -/
+  fDia : ∀ (h4 : ModalSys.Four = true) (_ : ModalSys.FourStrongW = true) {A : VarType}
+    {w v : frame.W} (hv : frame.R w v) (p : frame.Pos A v), ∃ q : frame.Pos A w,
+      necEval (ops.posDup h4 q) v hv = p
+  /-- Strong D: some possible object has a nonempty extent. -/
+  someExt : ModalSys.DStrongW = true → ∀ w : frame.W, ∃ (p : frame.Pos .VTypeOne w) (v : frame.W),
+    posExt p v
 
 namespace Model
 

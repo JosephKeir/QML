@@ -60,8 +60,9 @@ with `⇑`/B, §12.61-12.62), K5/KD5 and the single-lift flags (`docs/claude-mem
 * **V13: `ModalSys.UpArrows`** (2026-12-03; spec §5.15).  B and 5 off.  Only the canonical frame
   (`QML_v13_CanonObj`) uses it, and completeness inherits it.  `KEdges`, the earlier scope, is gone.
   Under B, `WFF.restrict` at `⇑` needs replacing too (arrow theories, spec 4.4).
-* **V13: the flags for strong axioms** (`TStrongW`, `DStrongW`, `FourStrong`, …) have no rules and no
-  frame conditions yet, so they change nothing (spec §5.15).
+* **V13: the flags for strong B and 5** (`BStrong`, `BStrongW`, `FiveStrong`) have no rules and no
+  frame conditions yet, so they change nothing.  Those of T, D and 4 do since 2026-12-03 (spec
+  §5.16, `Proof.cover`).
 
 * **`Ctx.linked`, the push flag** (§12.70 19 (a), §12.75; user, 2026-11-28: (L1), linked views now
   on the flat design).  A sixth `Ctx` field: `boxIn`/`diaIn` set it, `upFrom` and `upTo` leave it

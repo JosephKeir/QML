@@ -1,6 +1,5 @@
-import QML.QML_v13_SatSubst
 import QML.QML_v13_Proof
-import QML.QML_v13_Full
+import QML.QML_v13_SemEqH
 
 /-!
 # QML v13 — soundness of the stacked natural deduction
@@ -79,6 +78,113 @@ theorem hyps_set_fresh {H : List (Hyp σ)} {Γ : Ctx} (hin : HypsIn H Γ.layers)
     (hH : ∀ h ∈ H, sat η h.2) (o : M.frame.Obj) :
     ∀ h ∈ H, sat (η.set ⟨Γ.focus, .free Γ.nextName⟩ o) h.2 := fun h hm =>
   (sat_agree h.2 (Env.Agree.set_fresh o (Ctx.nextName_fresh_le (hin h hm)))).mp (hH h hm)
+
+/-- A necessary object kept at a later layer has the kept object for value. -/
+theorem Term.interp_keepBox {η : Env M} {Δ : Ctx} (hη : η.Fits Δ.layers) {o : VarSymb}
+    {A : VarType} {d : ℕ} (h4 : ModalSys.Four = true) (ho : Δ.layers.ref o = some (.VTypeBox A))
+    (hl : o.layer + d = Δ.focus) (hd : ModalSys.arr (d + 1) = true)
+    {m : M.frame.Nec A (η.world o.layer)} (hm : η.get o = some ⟨_, .VTypeBox A, m⟩)
+    (hR : M.frame.R (η.world o.layer) (η.world Δ.focus)) :
+    Term.interp η (Term.keepBox o ho hl hd) =
+      some ⟨_, .VTypeBox A, M.necEval (M.ops.necDup h4 m) _ hR⟩ := by
+  simp only [Term.keepBox, Term.interp]
+  refine Model.boxVal_eq _ fun v hv => ?_
+  have hfit : (η.push Δ.focus v).Fits Δ.push.layers := by
+    rw [Ctx.push_layers]; exact hη.push Δ.wf hv
+  rw [Term.interp_eta A hfit, Env.get_push_step (by
+      change o.layer + (d + 1) = Δ.focus + 1; omega) (by omega) hm,
+    M.stepObj_box m (M.frame.trans h4 hR hv), M.necDup_eval h4 m _ hR v hv]
+
+/-- A possible object kept at a later layer has the kept object for value. -/
+theorem Term.interp_keepDia {η : Env M} {Δ : Ctx} (hη : η.Fits Δ.layers) {o : VarSymb}
+    {A : VarType} {d : ℕ} (h4 : ModalSys.Four = true) (ho : Δ.layers.ref o = some (.VTypeDia A))
+    (hl : o.layer + d = Δ.focus) (hd : ModalSys.arr (d + 1) = true)
+    {q : M.frame.Pos A (η.world o.layer)} (hq : η.get o = some ⟨_, .VTypeDia A, q⟩)
+    (hR : M.frame.R (η.world o.layer) (η.world Δ.focus)) :
+    Term.interp η (Term.keepDia o ho hl hd) =
+      some ⟨_, .VTypeDia A, M.necEval (M.ops.posDup h4 q) _ hR⟩ := by
+  have hg : ∀ v, (η.push Δ.focus v).get (.step o (.dia (d + 1))) =
+      M.stepObj v ⟨_, .VTypeDia A, q⟩ (.dia (d + 1)) := fun v =>
+    Env.get_push_step (by change o.layer + (d + 1) = Δ.focus + 1; omega) (by omega) hq v
+  simp only [Term.keepDia, Term.interp]
+  refine Model.diaVal_eq (M := M) (M.necEval (M.ops.posDup h4 q) _ hR) (fun v => ?_)
+    fun v hv => ?_
+  · rw [hg, Model.stepObj_dia_isSome]
+    exact M.posDup_ext h4 q _ hR v
+  · obtain ⟨hRv, hv'⟩ := (M.posDup_ext h4 q _ hR v).mp hv
+    have hfit : (η.push Δ.focus v).Fits
+        (Δ.push.openW (.step o (.dia (d + 1)))).layers := by
+      rw [Ctx.openW_layers, Ctx.push_layers]
+      exact (hη.push Δ.wf hRv).openAt (by rw [hg, Model.stepObj_dia_isSome]; exact hv') _
+    rw [Term.interp_eta A hfit, hg, M.stepObj_dia_pos q hv', M.posDup_val h4 q _ hR v hv hv']
+
+/-- ⭐**The strong laws hold**: some object of the focus, given to the fresh root, is one that `n`
+    comes from. -/
+theorem Cover.sound {d : ℕ} {T U : VarType} (c : Cover d T U) {Γ : Ctx} (hw : Γ.layers.OpenOk)
+    (h : Γ.focus + d < Γ.layers.length) (n : Term σ (Γ.raise d h) U) {η : Env M}
+    (hη : η.Fits Γ.layers) : ∃ x : M.frame.Dom T (η.world Γ.focus),
+      sat (η.set ⟨Γ.focus, .free Γ.nextName⟩ ⟨_, T, x⟩) (c.fact h n) := by
+  obtain ⟨a, ha⟩ := Term.interp_typed M.full (Γ := Γ.raise d h) hη n
+  -- in the environment with the fresh root set, `n` has the same value
+  have key : ∀ x : M.frame.Dom T (η.world Γ.focus),
+      (η.set ⟨Γ.focus, .free Γ.nextName⟩ ⟨_, T, x⟩).Fits (Γ.addEntry (.decl T)).layers ∧
+      (η.set ⟨Γ.focus, .free Γ.nextName⟩ ⟨_, T, x⟩).get (.root ⟨Γ.focus, .free Γ.nextName⟩) =
+        some ⟨_, T, x⟩ ∧
+      Term.interp (η.set ⟨Γ.focus, .free Γ.nextName⟩ ⟨_, T, x⟩)
+        (Term.mono (Ctx.raise_le_addEntry h (.decl T)) n) = some ⟨_, U, a⟩ := fun x =>
+    ⟨hη.addEntry hw x, by simp [Env.set, Env.get_root], by
+      rw [Term.interp_mono, ← ha]
+      exact (Term.interp_agree (Env.Agree.set_fresh (Γ' := Γ.raise d h)
+        (r₀ := ⟨Γ.focus, .free Γ.nextName⟩) _
+        (Ctx.nextName_fresh_le (Γ := Γ) (Stack.Le.refl Γ.layers))) n).symm⟩
+  cases c with
+  | tBox hT hS A =>
+      obtain ⟨m, hm⟩ := M.tBox (w := η.world Γ.focus) hT hS a
+      obtain ⟨hfit, hg, hn⟩ := key m
+      refine ⟨m, (sat_eqH U (Γ := (Γ.addEntry (.decl (.VTypeBox U))).raise 0
+        (Ctx.raise_addEntry_lt h _)) hfit _ _).mpr ?_⟩
+      rw [Term.interp_eta _ hfit, hn, Env.get_step, hg, Option.bind_some, ← hm]
+      exact M.stepObj_box m (M.frame.refl hT _)
+  | tDia hT hS A =>
+      obtain ⟨p, hp, hv⟩ := M.tDia (w := η.world Γ.focus) hT hS a
+      obtain ⟨hfit, hg, hn⟩ := key p
+      have hst : (η.set ⟨Γ.focus, .free Γ.nextName⟩ ⟨η.world Γ.focus, .VTypeDia U, p⟩).get
+          (.step (.root ⟨Γ.focus, .free Γ.nextName⟩) (.dia 0)) =
+            some ⟨η.world Γ.focus, U, a⟩ := by
+        rw [Env.get_step, hg, Option.bind_some, ← hv]
+        exact M.stepObj_dia_pos p hp
+      have hs : ((η.set ⟨Γ.focus, .free Γ.nextName⟩ ⟨η.world Γ.focus, .VTypeDia U, p⟩).get
+          (.step (.root ⟨Γ.focus, .free Γ.nextName⟩) (.dia 0))).isSome := by rw [hst]; rfl
+      have hfit' := hfit.openAt hs Γ.focus
+      refine ⟨p, hs, (sat_eqH U (Γ := ((Γ.addEntry (.decl (.VTypeDia U))).raise 0
+        (Ctx.raise_addEntry_lt h _)).openW _) hfit' _ _).mpr ?_⟩
+      rw [Term.interp_mono, hn]
+      exact (Term.interp_eta U hfit' _ _).trans hst
+  | fBox h4 hS A =>
+      have hR := hη.rel Γ.focus h
+      obtain ⟨m, hm⟩ := M.fBox h4 hS hR a
+      obtain ⟨hfit, hg, hn⟩ := key m
+      refine ⟨m, (sat_eqH (.VTypeBox A) (Γ := (Γ.addEntry (.decl (.VTypeBox A))).raise 1
+        (Ctx.raise_addEntry_lt h _)) hfit _ _).mpr ?_⟩
+      rw [hn, ← hm]
+      exact Term.interp_keepBox (Δ := (Γ.addEntry (.decl (.VTypeBox A))).raise 1
+        (Ctx.raise_addEntry_lt h _)) hfit h4 _ _ _ hg hR
+  | fDia h4 hS A =>
+      have hR := hη.rel Γ.focus h
+      obtain ⟨q, hq⟩ := M.fDia h4 hS hR a
+      obtain ⟨hfit, hg, hn⟩ := key q
+      refine ⟨q, (sat_eqH (.VTypeDia A) (Γ := (Γ.addEntry (.decl (.VTypeDia A))).raise 1
+        (Ctx.raise_addEntry_lt h _)) hfit _ _).mpr ?_⟩
+      rw [hn, ← hq]
+      exact Term.interp_keepDia (Δ := (Γ.addEntry (.decl (.VTypeDia A))).raise 1
+        (Ctx.raise_addEntry_lt h _)) hfit h4 _ _ _ hg hR
+  | dExt hS =>
+      obtain ⟨p, v, hv⟩ := M.someExt hS (η.world Γ.focus)
+      obtain ⟨-, hg, -⟩ := key p
+      refine ⟨p, fun hno => hno v (M.posExt_R p hv) ⟨?_, trivial⟩⟩
+      have h1 := Env.get_push_step (f := Γ.focus) (e := .root ⟨Γ.focus, .free Γ.nextName⟩)
+        (s := .dia 1) rfl (le_refl Γ.focus) hg v
+      exact (congrArg Option.isSome h1).trans ((Model.stepObj_dia_isSome p).mpr hv)
 
 /-- ⭐**Soundness** (K, D, T and 4, with `◇⁰` and `⇑`). -/
 theorem Proof.sound (hM : M.Full) {Γ : Ctx} {H : List (Hyp σ)}
@@ -237,6 +343,19 @@ theorem Proof.sound (hM : M.Full) {Γ : Ctx} {H : List (Hyp σ)}
         (fun h hm => (sat_agree h.2 (agree (hin h hm))).mp (hH h hm))
       rw [sat_mono] at h2
       exact (sat_agree χ (agree (Stack.Le.refl _))).mpr h2
+  | @cover Γ H hw d T U c h n χ _ ih =>
+      intro η hη hin hH
+      obtain ⟨x, hx⟩ := c.sound hw.2 h n hη
+      have h2 := ih _ (hη.addEntry hw.2 x) (fun h' hm => by
+          rcases List.mem_cons.mp hm with rfl | hm
+          · exact Stack.Le.refl _
+          · exact (hin h' hm).trans (Γ.le_addEntry _).layers)
+        (fun h' hm => by
+          rcases List.mem_cons.mp hm with rfl | hm
+          · exact hx
+          · exact hyps_set_fresh hin hH _ h' hm)
+      rw [sat_mono] at h2
+      exact (sat_agree χ (Env.Agree.set_fresh _ (Ctx.nextName_fresh_le (Stack.Le.refl _)))).mpr h2
 
 /-- ⭐**Soundness for models**: every model satisfies, in every fitting environment satisfying
     the hypotheses, what the stacked ND proves. -/
@@ -303,6 +422,11 @@ def Model.one (σ : Signature) : Model.{0} σ where
   posMap_val _ _ _ _ := Frame.one.eq _ _
   posStrength_ext _ _ _ := Iff.rfl
   posStrength_val _ _ _ _ := Frame.one.eq _ _
+  tBox _ _ _ _ _ := ⟨PUnit.unit, Frame.one.eq _ _⟩
+  tDia _ _ _ _ _ := ⟨PUnit.unit, trivial, Frame.one.eq _ _⟩
+  fBox _ _ _ _ _ _ _ := ⟨PUnit.unit, Frame.one.eq _ _⟩
+  fDia _ _ _ _ _ _ _ := ⟨PUnit.unit, Frame.one.eq _ _⟩
+  someExt _ _ := ⟨PUnit.unit, PUnit.unit, trivial⟩
   necHere_eval _ _ _ _ := Frame.one.eq _ _
   necDup_eval _ _ _ _ _ _ _ _ := Frame.one.eq _ _
   posDup_ext _ _ _ _ _ _ _ := ⟨fun _ => ⟨trivial, trivial⟩, fun _ => trivial⟩

@@ -1003,10 +1003,15 @@ membership plus inclusion, and exchange, contraction and weakening of hypotheses
 | `QML_v13_Model` | frames, carriers, environments |
 | `QML_v13_Sat` | `sat` and its laws |
 | `QML_v13_SatMove` | moving keeps truth |
+| `QML_v13_Cover` | the strong laws of T, D and 4, as data (§5.16) |
 | `QML_v13_Proof` | the stacked ND |
 | `QML_v13_Soundness` | soundness |
+| `QML_v13_EqH`, `EqHRefl`, `EqHSubst`, `LeibnizCases`, … | `≡`, its laws and Leibniz |
+| `QML_v13_Pack` | abstraction, packing a finite layer, what a world is asked (§5.16) |
+| `QML_v13_World`, `Henkin`, `Child` | worlds, completing layers together, children |
+| `QML_v13_CanonObj`, `CanonOps`, `CanonModel`, `Truth`, `Completeness` | the canonical model, completeness |
 
-A fresh `qbuild` target list.  `≡` and Leibniz come next, then completeness.
+A fresh `qbuild` target list (`13/Completeness`).
 
 **5.9 Decisions (user, 2026-12-02: all confirmed).**
 * **P1** `Ctx` is layers plus a focus (5.3).
@@ -1296,7 +1301,7 @@ transitivity of `≡` hold for the same systems.
 * *Against vacuity*: `Model.one` is a model for every choice of flags, so the calculus is consistent
   (`Proof.consistent`), and `proves_iff_S4` is a concrete instance.
 * *Left*: completeness assumes B and 5 off (`ModalSys.UpArrows`), in the canonical frame only.  The flags for
-  strong axioms have no rules in V13 yet.
+  strong axioms had no rules at this point; those of T, D and 4 now do (§5.16).
 
 **D18 (user, 2026-12-03): which objects can be gathered from a family over the accessible worlds.**
 
@@ -1321,7 +1326,7 @@ transitivity of `≡` hold for the same systems.
 * *B and 5* must keep it.  Their marked and side layers name more possible objects, so the question to ask there
   is which of them count as held here.
 
-**5.16 The strong forms of T, D and 4 (2026-12-03, paper; not built).**  D12 and 3.10 fix what they say.  This
+**5.16 The strong forms of T, D and 4 (2026-12-03, paper pass; built the same day, see "As built" at the end).**  D12 and 3.10 fix what they say.  This
 checks the rules, the models and completeness in the layers as built.  *It goes through*, with one rule shape, one
 axiom, and one change to the Henkin construction.
 
@@ -1390,6 +1395,41 @@ soundness; T and D complete; the joint completion, which is an improvement with 
 
 *Not covered*: strong 5 and strong B, which wait for side and marked layers.
 
+⭐⭐**As built (2026-12-03).**  Soundness, completeness, strong completeness and compactness hold for **every choice of
+T, D and 4 and of their strong forms**, at every judgment, by the same one proof.  `proves_iff_S4Strong` is the
+instance with all of them on, and `Model.one` still shows that nothing is vacuous.  The paper pass was right about the
+rule and about packing.  Four things came out better or different.
+
+* *Strong D is a fifth row of `cover`*, not an axiom: `Cover.dExt`, with `d = 0`, `o : ◇𝟙`, and for `o ⇝ n` the
+  formula `◇◇⁰_{o.dia 1} ⊤` (`n : 𝟙` says nothing).  So the five strong laws are one rule, `Proof.cover`, over one
+  list of laws, `Cover d T U` (`QML_v13_Cover`).
+* *The laws are a property of each world* (`World.cover`), and `World.Child` did not change.  The fresh `o` is a name
+  of the world's own stack, which has all its ancestors' layers.  So "some object of the parent" is an address of the
+  child's language at the layer below, and `Child.down` types it in the parent.
+* *A world answers its children while it is being built.*  The paper pass had the finished parent find an `o` by its
+  Henkin property and then substituted it into the packed formula.  As built, the request is handled when the parent
+  is built, at its current stage: the question "may `n` of this finite child stage come from a name of mine?" is one
+  formula `∃x φ` (`exists_request`).
+  * If it is consistent, it is added with a fresh name, and that name is the answer.
+  * If not, its negation holds, and by `cover` the child stage is inconsistent already.
+  * The result is `World.sat`, and a child's construction rests on it (`World.Partial.low`).  No name of one world is
+    ever substituted for a name of another, so the step with `o ≡ t` and Leibniz was not needed.
+* *The layers of a judgment are completed together* (`exists_worlds`), and a child is the same construction with one
+  layer over a base.  `exists_over` is gone.  What a construction keeps on the way is a parameter (`Inv`): nothing for
+  a judgment; for a child, "one built layer, and finitely many formulas more than the parent's".
+
+*The canonical laws* (`QML_v13_CanonModel`): T's and D's come from `World.cover` at the world itself.  4's comes from it
+at a child, and then along any arrow one child at a time (`Desc.exists_fBox`, `Desc.exists_fDia`).
+
+*New extents*: `tDia`, `fDia` and `dExt` assert possible objects whose extents are new, as the table says.  They are
+assumptions on models (`Model.tDia`, …), never operations on terms, so D18 stands.
+
+*New tools worth knowing for B and 5*: `WFF.abs` with `Proof.abs_iff` (a free root made into a slot), `pack` (a finite
+layer packed into the layer below), and `World.sat` (a world anticipates finite requests from above).  Strong B will
+ask a world for an object of a *marked* layer, which has the same shape.
+
+*Not proved as derived rules*: that `DStrongW` gives `D_open`, and that `TStrongW` gives `DStrongW` (both above).
+
 ## 6. Order of work (§12.71 8, revised)
 
 1. **This specification**, through §1.3, §3's table, the edge kinds for T, D, 4, B, 5 (with the
@@ -1398,7 +1438,7 @@ soundness; T and D complete; the joint completion, which is an improvement with 
 2. **S0, the deciding prototype:** K with `◇⁰` and `⇑`.  Syntax, semantics, substitution, and
    soundness.  Stop if it is not simpler than v12m.
 3. Completeness for S0 (**done**, §5.12: worlds as stacks, not a port of the OG/OA trees), then T and
-   4 (**done**, §5.15), the strong forms of T, D and 4 (paper pass: §5.16), B, and 5.
+   4 (**done**, §5.15), the strong forms of T, D and 4 (**done**, §5.16), B, and 5.
 4. `GKN` for the extended language, with translations to and from the stacked ND (D10).
 
 ---

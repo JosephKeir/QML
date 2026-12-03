@@ -1,4 +1,4 @@
-import QML.QML_v13_Restrict
+import QML.QML_v13_Pack
 
 /-!
 # QML v13 — theories over growing stacks, and worlds
@@ -9,9 +9,10 @@ from the set `S` at some stage of `c`.  By cut (`Proof.cutAll`) what holds is cl
 (`Holds.cut`).
 
 ⭐A **world** of the canonical model is a chain with a consistent set of formulas that decides every
-formula of the top layer, names the witness of every existential there, and opens every witness it
-says is present.  Its stack has all the layers of its ancestors, so it names their objects: what a
-parent's necessary object is at a child is the same address, one step on.
+formula of the top layer, names the witness of every existential there, opens every witness it says
+is present, and has the objects the strong laws ask for, for itself (`World.cover`) and for its
+children (`World.sat`).  Its stack has all the layers of its ancestors, so it names their objects:
+what a parent's necessary object is at a child is the same address, one step on.
 -/
 
 namespace V13
@@ -223,7 +224,10 @@ end Holds
 /-! ## Worlds -/
 
 /-- ⭐**A world**: a chain with a set of formulas that is consistent, decides every formula of the
-    top layer, names the witness of every existential there, and opens every witness present. -/
+    top layer, names the witness of every existential there, opens every witness present, and has
+    the objects the strong laws ask for: for its own objects (`cover`), and for those of its
+    children, which are built a finite layer `ℓ` and finitely many formulas `F` at a time
+    (`sat`: unless `F` is inconsistent already, the object `n` may come from one of the world). -/
 structure World (σ : Signature) extends Chain where
   S : Set (Hyp σ)
   flat : toChain.up = 0
@@ -232,10 +236,25 @@ structure World (σ : Signature) extends Chain where
   complete : ∀ {Γ : Ctx}, Γ.focus = top → Γ.layers.In toChain → ∀ φ : WFF σ Γ 0,
     Holds toChain S ⟨Γ, φ⟩ ∨ Holds toChain S ⟨Γ, φ.neg⟩
   henkin : ∀ (n : ℕ) (T : VarType) (φ : WFF σ ((toChain.ctx n).bind 0 T) 1),
-    Holds toChain S ⟨toChain.ctx n, .ex T φ⟩ → ∃ (m : ℕ) (h : n ≤ m)
-      (t : Term σ (toChain.ctx m) T), Holds toChain S ⟨toChain.ctx m,
+    Holds toChain S ⟨toChain.ctx n, .ex T φ⟩ → ∃ (m : ℕ) (h : n ≤ m) (r : Root)
+      (hr : (toChain.ctx m).ty (.root r) = some T), Holds toChain S ⟨toChain.ctx m,
         WFF.inst (toChain.ctx_wf m).2 (toChain.ctx_wf m).1
-          (φ.mono ((toChain.ctx_le h).bind 0 T)) t⟩
+          (φ.mono ((toChain.ctx_le h).bind 0 T)) (Term.eta T _ hr)⟩
+  cover : ∀ {d : ℕ} {T U : VarType} (c : Cover d T U), d ≤ top → ∀ (n : ℕ)
+    (t : Term σ (toChain.ctx n) U), ∃ (m : ℕ) (h : n ≤ m) (o : VarSymb)
+      (ho : (toChain.L m).ref o = some T) (hl : o.layer + d = top),
+      Holds toChain S ⟨toChain.ctx m, c.says o ho hl (Term.mono (toChain.ctx_le h) t)⟩
+  sat : ∀ {T U : VarType} (c : Cover 1 T U) (N : ℕ) {ℓ : Layer}, ℓ.Built (toChain.L N) →
+    ∀ (F : List (Hyp σ)), HypsIn F (toChain.L N ++ [ℓ]) →
+    ∀ n : Term σ (Ctx.ontop (toChain.L N) ℓ) U,
+    (∃ (m : ℕ) (_ : N ≤ m) (H : List (Hyp σ)), (∀ y ∈ H, y ∈ S) ∧ HypsIn H (toChain.L m) ∧
+      Proves (Ctx.ontop (toChain.L m) ℓ) (H ++ F) .bot) ∨
+    ∃ (m : ℕ) (_ : N ≤ m) (o : VarSymb), (toChain.L m).ref o = some T ∧ o.layer = top ∧
+      ∀ (m' : ℕ), m ≤ m' → ∀ H : List (Hyp σ), (∀ y ∈ H, y ∈ S) → HypsIn H (toChain.L m') →
+        ∀ (ho : (Ctx.ontop (toChain.L m') ℓ).layers.ref o = some T)
+          (hl : o.layer + 1 = (Ctx.ontop (toChain.L m') ℓ).focus)
+          (hle : (Ctx.ontop (toChain.L N) ℓ).Le (Ctx.ontop (toChain.L m') ℓ)),
+          ¬ Proves (Ctx.ontop (toChain.L m') ℓ) (H ++ F) (.neg (c.says o ho hl (Term.mono hle n)))
   opens : ∀ {Γ : Ctx} {y : VarSymb} (hy : ∃ X, Γ.wit y = some X) (φ : WFF σ (Γ.openW y) 0),
     Γ.focus = top → Holds toChain S ⟨Γ, .optx y hy φ⟩ →
       ∃ n, (toChain.L n).isOpened top y = true

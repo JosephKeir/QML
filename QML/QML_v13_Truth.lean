@@ -82,30 +82,10 @@ theorem lower : ∀ (d : ℕ) {w : World σ}, Over η w → ∀ j, j + d = w.top
       have := hm.take (j + 1)
       rwa [List.take_take, Nat.min_eq_left (by omega)] at this
 
-theorem val_eta (u : World σ) (T : VarType) {v : VarSymb} {n m : ℕ}
-    (h : (u.ctx n).ty v = some T) (h' : (u.ctx m).ty v = some T) :
-    u.val T (Term.eta T v h) = u.val T (Term.eta T v h') := by
-  rw [← u.val_mono T (Nat.le_max_left n m), ← u.val_mono T (Nat.le_max_right n m), Term.mono_eta,
-    Term.mono_eta]
-
-/-- The same for equal addresses. -/
-theorem val_eta' (u : World σ) (T : VarType) {v v' : VarSymb} (e : v = v') {n m : ℕ}
-    (h : (u.ctx n).ty v = some T) (h' : (u.ctx m).ty v' = some T) :
-    u.val T (Term.eta T v h) = u.val T (Term.eta T v' h') := by
-  subst e
-  exact val_eta u T h h'
-
 /-- ⭐**The path is a line of descent.** -/
 theorem desc (h : Over η w) (i : ℕ) : ∀ d, i + d ≤ w.top → World.Desc d (η.wd i) (η.wd (i + d))
   | 0, _ => .refl _
   | d + 1, hd => .step (desc h i d (by omega)) (h.child (i + d) hd)
-
-/-- The ancestor's typing of an address a descendant steps from. -/
-theorem below_ty {d : ℕ} {u u' : World σ} (hc : World.Desc d u' u) {n : ℕ} {x : VarSymb}
-    {U : VarType} (hx : (u.L n).ref x = some U) (hl : x.layer = u'.top) :
-    ∃ m, (u'.ctx m).ty x = some U := by
-  obtain ⟨m, hm⟩ := hc.down n
-  exact ⟨m, Ctx.ty_iff.mpr ⟨hl, hm.ref x (Stack.ref_take hx (Nat.le_of_eq hl))⟩⟩
 
 /-- ⭐**An address has its own name's object**, and an unopened witness none. -/
 theorem get (h : Over η w) : ∀ (v : VarSymb) (j : ℕ), j ≤ w.top → v.layer = j →
@@ -136,35 +116,26 @@ theorem get (h : Over η w) : ∀ (v : VarSymb) (j : ℕ), j ≤ w.top → v.lay
           have hc := h.desc x.layer d hj
           have ha : (η.wd x.layer).Acc (η.wd (x.layer + d)) := ⟨d, hd, hc⟩
           have hlx : x.layer = (η.wd x.layer).top := (h.top _ hi).symm
-          obtain ⟨m, hx⟩ := below_ty hc hU hlx
+          obtain ⟨m, hx⟩ := hc.below_ty hU hlx
           rw [(get h x _ hi rfl).1 m _ hx, Option.bind_some]
           refine ((cmodel σ).stepObj_box _ ha).trans ?_
-          obtain ⟨M, hM⟩ := hc.push_moves hd (Γ := (η.wd x.layer).ctx m) rfl
-            ((η.wd x.layer).ctx_in m)
-          refine congrArg (fun z => some (⟨_, T, z⟩ : (cmodel σ).frame.Obj)) ?_
-          refine (World.necVal_ob hd hc ha (Term.eta (.VTypeBox T) x hx) hM).trans ?_
-          simp only [Term.eta, Term.boxBody, Term.move_eta]
-          exact val_eta' _ _ (SubE.move_step_one (fun _ _ => rfl) hlx .box fun _ => rfl) _ _
+          exact congrArg (fun z => some (⟨_, T, z⟩ : (cmodel σ).frame.Obj))
+            (World.necVal_eta hd hc ha hx hv)
         · obtain rfl : x.layer + d = j := hl
           have hi : x.layer ≤ w.top := (Nat.le_add_right _ d).trans hj
           have hc := h.desc x.layer d hj
           have hlx : x.layer = (η.wd x.layer).top := (h.top _ hi).symm
-          have ei : (VarSymb.step x (.dia 1)).move (dropMap (η.wd x.layer).top d) =
-              .step x (.dia d) := SubE.move_step_one (fun _ _ => rfl) hlx .dia fun _ => rfl
-          obtain ⟨m, hx⟩ := below_ty hc hU hlx
+          obtain ⟨m, hx⟩ := hc.below_ty hU hlx
           rw [(get h x _ hi rfl).1 m _ hx, Option.bind_some]
           have ho : (η.wd (x.layer + d)).Opened (.step x (.dia d)) := by
             refine ⟨n, ?_⟩
             rw [ht]
             exact hop _ rfl rfl
           have hp : World.posExt ((η.wd x.layer).ob (Term.eta (.VTypeDia T) x hx))
-              (η.wd (x.layer + d)) := (World.posExt_ob hd hc _).mpr (ei ▸ ho)
+              (η.wd (x.layer + d)) := (World.posExt_eta hd hc hx).mpr ho
           refine ((cmodel σ).stepObj_dia_pos _ hp).trans ?_
-          obtain ⟨M, hM⟩ := hc.open_moves hd (n := m) ((World.posExt_ob hd hc _).mp hp)
-          refine congrArg (fun z => some (⟨_, T, z⟩ : (cmodel σ).frame.Obj)) ?_
-          refine (World.posVal_ob hd hc (Term.eta (.VTypeDia T) x hx) hp hM).trans ?_
-          simp only [Term.eta, Term.diaBody, Term.move_eta]
-          exact val_eta' _ _ ei _ _
+          exact congrArg (fun z => some (⟨_, T, z⟩ : (cmodel σ).frame.Obj))
+            (World.posVal_eta hd hc hx hp hv)
       · obtain ⟨-, hw⟩ := Ctx.wit_iff.mp hX
         obtain ⟨hcs, -, A, hA, hs⟩ := Stack.wit_step_iff.mp hw
         rcases VarType.step_cases hs with ⟨rfl, _, hU⟩ | ⟨rfl, _, hU⟩ | ⟨d, rfl, hd, hU⟩ |
@@ -177,11 +148,9 @@ theorem get (h : Over η w) : ∀ (v : VarSymb) (j : ℕ), j ≤ w.top → v.lay
           have hi : x.layer ≤ w.top := (Nat.le_add_right _ d).trans hj
           have hc := h.desc x.layer d hj
           have hlx : x.layer = (η.wd x.layer).top := (h.top _ hi).symm
-          have ei : (VarSymb.step x (.dia 1)).move (dropMap (η.wd x.layer).top d) =
-              .step x (.dia d) := SubE.move_step_one (fun _ _ => rfl) hlx .dia fun _ => rfl
-          obtain ⟨m, hx⟩ := below_ty hc hA hlx
+          obtain ⟨m, hx⟩ := hc.below_ty hA hlx
           rw [Env.get_step, (get h x _ hi rfl).1 m _ hx, Option.bind_some]
-          exact (cmodel σ).stepObj_dia_neg _ fun hp => ho (ei ▸ (World.posExt_ob hd hc _).mp hp)
+          exact (cmodel σ).stepObj_dia_neg _ fun hp => ho ((World.posExt_eta hd hc hx).mp hp)
 
 /-- ⭐**A witness has an object just when it is opened.** -/
 theorem wit_isSome (h : Over η w) {y : VarSymb} {n : ℕ} {X : VarType}
@@ -276,7 +245,7 @@ theorem World.nameOb_ref (v : World σ) {r : Root} {n : ℕ} {T : VarType}
         some ⟨v, T, v.val T (Term.eta T _ h)⟩ := by
     intro U e hU
     subst e
-    rw [Over.val_eta v _ hU h]
+    rw [World.val_eta v _ hU h]
   exact key _ e h'
 
 /-- ⭐**The environment extended to a child**: its world on top, with its names. -/
@@ -578,7 +547,8 @@ def _root_.V13.Proof.ex_neg {Γ : Ctx} (hw : Γ.Wf) {H : List (Hyp σ)} {T : Var
 theorem ex_iff {n : ℕ} {T : VarType} {φ : WFF σ ((w.ctx n).bind 0 T) 1} :
     w.Th (Γ := w.ctx n) (.ex T φ) ↔ ∃ (m : ℕ) (h : n ≤ m) (t : Term σ (w.ctx m) T),
       w.Th (WFF.inst (w.ctx_wf m).2 (w.ctx_wf m).1 (φ.mono ((w.ctx_le h).bind 0 T)) t) :=
-  ⟨w.henkin n T φ, fun ⟨m, h, t, ht⟩ => Holds.of_mono (w.ctx_le h)
+  ⟨fun h => (w.henkin n T φ h).imp fun _ => .imp fun _ ⟨_, _, ht⟩ => ⟨_, ht⟩,
+    fun ⟨m, h, t, ht⟩ => Holds.of_mono (w.ctx_le h)
     (ht.map (.ex_intro (w.ctx_wf m) t (Proof.hyp List.mem_cons_self)))⟩
 
 theorem all_iff {n : ℕ} {T : VarType} {φ : WFF σ ((w.ctx n).bind 0 T) 1} :
@@ -588,9 +558,9 @@ theorem all_iff {n : ℕ} {T : VarType} {φ : WFF σ ((w.ctx n).bind 0 T) 1} :
     (.all_elim (w.ctx_wf m) t (Proof.hyp List.mem_cons_self)), fun h => ?_⟩
   by_contra hn
   have h₁ := (neg_iff (Γ := w.ctx n) rfl (w.ctx_in n)).mpr hn
-  obtain ⟨m, hm, t, ht⟩ := w.henkin n T φ.neg
+  obtain ⟨m, hm, r, hr, ht⟩ := w.henkin n T φ.neg
     (h₁.map (Proof.ex_neg (w.ctx_wf n) (Proof.hyp List.mem_cons_self)))
-  exact w.con _ (ht.map₂ (h m hm t) (.imp_elim (Proof.hyp List.mem_cons_self)
+  exact w.con _ (ht.map₂ (h m hm _) (.imp_elim (Proof.hyp List.mem_cons_self)
     (Proof.hyp (List.mem_cons_of_mem _ List.mem_cons_self))))
 
 /-- Every object is a term's, at a late stage. -/

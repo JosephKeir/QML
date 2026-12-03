@@ -1,4 +1,4 @@
-import QML.QML_v13_EqH
+import QML.QML_v13_EqHRefl
 import QML.QML_v13_SubstComp
 
 /-!
@@ -55,6 +55,8 @@ def Proof.addHyps : {Γ : Ctx} → {H H' : List (Hyp σ)} → {φ : WFF σ Γ 0}
       .optx_elim (Proof.addHyps p hs) (Proof.addHyps q (List.cons_subset_cons _ hs))
   | _, _, _, _, .weak h hsub hin p, hs => .weak h (fun x hx => hs x (hsub x hx)) hin p
   | _, _, _, _, .D_open hD p, hs => .D_open hD (Proof.addHyps p hs)
+  | _, _, _, _, .cover hw c h n p, hs =>
+      .cover hw c h n (Proof.addHyps p (List.cons_subset_cons _ hs))
 
 namespace Proof
 

@@ -263,6 +263,11 @@ def ModalSys.K4 : ModalSys := { Four := true }
 /-- The system S4. -/
 def ModalSys.S4 : ModalSys := { T := true, Four := true }
 
+/-- S4 with every strong law of T, D and 4. -/
+def ModalSys.S4Strong : ModalSys :=
+  { T := true, D := true, Four := true, TStrong := true, TStrongW := true, DStrongW := true,
+    FourStrong := true, FourStrongW := true }
+
 /-- ⭐**Only arrows up the stack**: B and 5 off.  A temporary scope of completeness
     (`docs/v12-cleanup.md`); B and 5 need marks on layers (spec §5.14). -/
 class ModalSys.UpArrows : Prop where
@@ -273,5 +278,6 @@ instance : @ModalSys.UpArrows .K := @ModalSys.UpArrows.mk .K rfl rfl
 instance : @ModalSys.UpArrows .KT := @ModalSys.UpArrows.mk .KT rfl rfl
 instance : @ModalSys.UpArrows .K4 := @ModalSys.UpArrows.mk .K4 rfl rfl
 instance : @ModalSys.UpArrows .S4 := @ModalSys.UpArrows.mk .S4 rfl rfl
+instance : @ModalSys.UpArrows .S4Strong := @ModalSys.UpArrows.mk .S4Strong rfl rfl
 
 end V13
