@@ -1228,7 +1228,7 @@ check of B in 5.14).**  Planned so that T, 4 and D share every construction, and
   New: layer maps and their laws.  Estimate 1.5k–3k lines changed or added.  `KEdges` splits: the
   lemmas that only need "steps never go down" keep working for T and 4.
 
-**5.14 The check of B and 5 against 5.13 (2026-12-02, paper).**  Question: do numbered steps survive, or
+**5.14 The check of B and 5 against 5.13 (2026-12-02, paper).**  ⚠ *Superseded by 5.17 (2026-12-03): marked layers have a flaw.*  Question: do numbered steps survive, or
 would B force them to be undone?  *They survive.*  B and 5 add marks to layers, and change `⇑`'s body.
 
 * *Marked layers.*  A layer `ℓ` on top may be marked `≡ j`: the same world as the earlier layer `j`.
@@ -1430,6 +1430,166 @@ ask a world for an object of a *marked* layer, which has the same shape.
 
 *Not proved as derived rules*: that `DStrongW` gives `D_open`, and that `TStrongW` gives `DStrongW` (both above).
 
+**5.17 B on paper, and with it 5 (2026-12-03, paper; adopted by the user, being built).**  Two findings.  5.14's marked
+layers do not work as they stand.  A simpler change to the core does, and it covers B, 5, K5/KD5 and every strong form by
+one completeness proof.
+
+*What is wrong with marked layers (5.14).*
+* ⚠ *`⇑` from a marked layer.*  Let the path be `u, w, v`, with `ℓ ≡ w` on top of `v`.
+  * If `ℓ` was opened to read `□φ` at `v`, then `⇑` inside `φ` must go to `v`.
+  * If `ℓ` was opened as the home of `v` (the body of a `⇑` at `v`), then `⇑` there must go to `u`.
+
+  So a layer's mark does not say where `⇑` goes.  It would have to be stored as well.
+* ⚠ *Completeness.*  From `ℓ ≡ w`, `□` reaches the other children of `w`.  So one formula can relate the objects of two
+  children, and a child's theory speaks only of itself and its ancestors.  This is 4.5's gluing lemma, which was never
+  proved.
+* Both have one cause.  A layer stands for two things at once: **a world**, with its names, and **a visit** to it, which
+  is what `⇑` undoes.  On a stack without B the two coincide.
+
+⭐*The proposal: a tree, and a stack that is a walk in it* (form due to the user, 2026-12-03, who does not want world
+names anywhere in the syntax, contexts included).  A first version had a set of open worlds, each named and pointing to
+its parent.  Now a context has
+1. a **tree of layers**.  Each node has its own names and openings, as a layer has now.  A node has no name: it is
+   *where it is*, the branches taken from the root (as `Tree` and `Lab` in `GKN`).
+2. a **stack**, which is a walk in the tree.  Each layer of the stack records the **move** that led to it.  The focus is where
+   the walk ends.
+
+| Move | Axiom |
+|---|---|
+| up a branch | always |
+| stay | T |
+| up several branches | 4 |
+| down | B |
+| down and up another branch (over to a sibling) | 5 |
+
+  Each system has the moves these generate.  E.g. with 5 alone, every node above the root can move to every node above the
+  root (itself included), and the root only to its children.  On a stack with upward moves only, the walk is a path from
+  the root, and everything is as now.
+
+* *Formulas do not change*: `□`, `◇⁰`, `⇑`, `∀`, `∃`, `=`, atoms, connectives.  No world names, no `@`, no `⇓`.
+  * `□φ`: `φ` after a move up a new branch.  **Nothing is dropped.**
+  * ⭐`⇑φ`: `φ` with the **last move undone**, whatever it was.  After moving down from `v` to `w`, `⇑` is back at `v`.  After moving
+    up from `u` to `w`, it is back at `u`.  This is the distinction that marked layers lacked.
+* *Names*: for `x : □A` at one node and a move from it, `x.box` along the move is `x`'s value there.  This is D16's `box d` with
+  more moves than "up `d`".  B's back value is `n.box↓`, and 5's side value is `n.box` over to a sibling.  There are no deposits,
+  no `back` steps and no `same` step, and each object of a node has the one name there.
+* *Two kinds of branch*: those a proof has opened at a node, numbered in order, as names are; and the one that a formula's own
+  `□` opens, marked by how deeply nested that `□` is, as a quantifier's slot is.  So opening more branches in a proof renames
+  nothing inside formulas.  (Truncation at `□` was the other way to get this, and is what made names disappear.)
+* *In Lean* a stack layer stores its position in the tree, and the move is read off two positions: the same data.  Below,
+  a *world* is a node of the tree, a *history* is the stack's list of positions, and `x.box[l]` is the value along the move
+  to the position `l`.
+* ⭐*Reading `□`'s body along a move* grafts its branch, with everything above it, at the target.  Checked in Lean: every edge
+  goes to an allowed move (`graft_edge`, scratch, choice-free).
+* *A gain*: whether a move is allowed follows from the shape of the tree alone.  No node stores its parent.
+* *Names belong to the node, the route to the stack* (agreed with the user, 2026-12-03).  A formula's own `□` always opens a new
+  node with an empty environment, even if a model sends it to a world visited before.  A move to a node that is already
+  open shares that node's names.  Two visits to one node differ only in what `⇑` undoes.
+* *Why a list is enough without B and 5*: every move goes up or stays, so nothing read in one branch comes from another, and
+  a branch that is left can be forgotten.  With B or 5 names pass between branches.  The walk is needed for `⇑` alone, and
+  it does not determine the tree: the hypotheses and the conclusion each have their own walk in one shared tree.
+
+*The rules.*
+* **`□`-introduction**: a fresh branch at the focus, and `φ` after moving up it.  It may be used at any focus, with any other
+  worlds open.
+* ⭐**`□`-elimination**: from `□φ` at history `h` and an allowed move from its end to `l`, `φ` at `h·l`, with `□`'s branch
+  grafted at `l`.  This is the only rule that T, B, 4 and 5 change.
+  * `⇑` needs no care: at `h·l` it goes back to `h`, where `□φ` was.  Under T and 4 it stays one `⇑` instead of `⇑ⁿ`, so
+    `WFF.raise` goes.
+* **`⇑`**: `φ` at `h` and `⇑φ` at `h·l` are interchangeable, as now.
+* **D**: a fresh world opened from any open world.
+* *Hypotheses* are usable at any longer history with the same end.  So a formula that does not look back past its own
+  world holds at one visit just when it holds at another.
+  * For a derived fact this needs excluded middle and global `⊥`, and no new rule: assume `¬φ` at the short history; it
+    holds at the long one too.
+* *Strong laws*: the one rule `cover`, now for any arrow `i → l`.
+
+| Law | Given | Fresh | With |
+|---|---|---|---|
+| T | `n : A` at `i` | `o : □A` at `i` | `o.box[i] ≡ n` at `i` |
+| B | `n : A` at `i` | `o : □A` at `l` | `o.box[i] ≡ n` at `i` |
+| 4 | `n : □A` at `l` | `o : □A` at `i` | `□_b(o.box[b] ≡ n.box[b])` at `l` |
+| 5 | `n : □A` at `l` | `o : □A` at `i` | `□_b(o.box[b] ≡ n.box[b])` at `i` |
+
+  with the witnessed rows alike, and D as now.
+
+*Examples.*
+* *B*, `φ ⊢ □◇φ` (`φ` closed): at `[w]` assume `φ`.  Open `v`.  Assume `□¬φ` at `[w,v]`.  `v → w` gives `¬φ` at `[w,v,w]`, and the
+  hypothesis gives `φ` there.  ✓
+* *5*, `◇φ ⊢ □◇φ`: open `v`, and assume `□¬φ` at `[w,v]`.  Open `x` from `w`.  `v → x` gives `¬φ` at `[w,v,x]`, so at `[w,x]`.  `□`-introduction
+  closes `x` with `v` still open: `□¬φ` at `[w]`.  ✓
+* *Strong B as a formula*, `∀x.□∃m:□A.⇑(m.box ≡ x)`: open `v`; the rule gives `m` at `v` with `m.box[w] ≡ x` at `[w]`; then
+  `⇑`-introduction and `∃`-introduction.  ✓  So `⇑` can speak of what a successor's objects are back home, as wanted.
+* *Naming* (5.11's ⚠): `∃z.(z ≡ n.box[w])` at `w` holds at every type, by `≡`-reflexivity.  At `□A` the term is
+  `boxtm (n.box[w].box[c])`, and `n`'s world is still open there.  ✓  So (N), (N◇), (N_b) and B-merge are all derived.
+
+*Terms build no new objects under B.*  A world bound by `boxtm` or `diatm` is **frozen**: arrows go into it, and none out
+of it to older worlds.  Otherwise `boxtm (y.box[c].box[w].box[c])` would be an operation no model has.
+* ⭐*Checked in Lean* (scratch, about 100 lines, no axioms used):
+  * computed arrows hold in every frame of the system;
+  * a map sending edges to arrows, and unfrozen worlds to unfrozen ones, sends arrows to arrows;
+  * `□`'s body read along any arrow is such a map;
+  * with 4 and 5 off, only the objects of `w` itself can be read in a frozen world over `w`.
+* So B adds no combinator to models.  4 keeps its two.  5 adds one for necessary objects and one for possible ones: at `w → i`, an
+  object of `i` read at the successors of `w`.
+* *D18 for B and 5*: `diatm` is built on the content, at the frozen world, of a possible object that an open world holds.
+  B changes nothing.  Under 5 that may be a sibling's, and the new object is present just where it is, among the worlds
+  accessible from here.
+
+⭐⭐*Completeness: one tree of worlds, completed all at once.*
+1. Start from the judgment's open worlds and a consistent set of formulas at them.
+2. Run through all formulas at all histories.  Add each one that is consistent, with
+   * a fresh name for `∃`, and the witness opened for `◇⁰`, as now;
+   * ⭐a **fresh world** for `¬□φ`, with `¬φ` there.  This is consistent by `□`-introduction.
+
+   Run through the strong laws too (a fresh name, by `cover`), and with D open a world from every world.
+3. The limit has infinitely many open worlds, with one complete theory of them all.  These *are* the canonical model's
+   worlds, and accessibility is the computed arrows.  So the frame conditions hold by definition.
+4. The objects of a world are the terms there, up to provable `≡`.  Every world is still being built while any other is, so
+   no law has to be anticipated: `World.sat`, packing and `World.Child` go.
+5. *Truth*: `φ` holds at a history just when it is in the theory there.  For `□φ` at `h`: an arrow to `l` gives `φ` at `h·l` by
+   `□`-elimination, and a false `□φ` has its fresh world.  There is one environment throughout (`Over` and its
+   extensions go).
+
+* Two children are never glued, because they are completed in one theory.
+* *Nothing here depends on the axioms.*  So B, 5 **without 4** (K5 and KD5, v12m's recorded gap), KB5 with strong B (the other one), and
+  every strong form are the same proof.  `ModalSys.UpArrows` goes.  This is the completeness of prefixed tableaux
+  (Fitting) and nested sequents, with names.
+
+*What changes in the code.*
+* *Rewritten*: a layer's number becomes a position in the tree; contexts get the tree and the walk; a step carries a move;
+  typing asks that the move is allowed.  This touches `Symbols` to `Subst`, the `sat` files, `Full` and `Leibniz`.
+  Their arguments stay, and several get shorter: numbered steps, `⇑ⁿ`, truncation (`Restrict`, `Hyp.keep`, `localise`
+  in Leibniz's `□` case) go.
+* *Replaced*: `Pack`, `World`, `Henkin`, `Child`, and most of `Truth` (about 3 100 lines), by one Henkin construction and a
+  short truth lemma.
+* *Estimate*: 6 000–9 000 lines touched, and a total below today's 16 000.  B and 5 are then finished, strong forms included.
+* *Order*: positions, moves, contexts and terms; moving and substitution; semantics and soundness for every
+  axiom; Leibniz; the Henkin construction and truth.
+* *For `GKN` (D10)*: its sequents are trees of nodes already, so the translations should get closer.
+
+*Risks.*
+1. The refactor's size.  Its substitution files are the delicate part.  Histories and arrows enter them only through
+   maps of worlds, which 5.13 already introduced.
+2. *Not checked*: compiling terms to combinators (`Model.full`) under 5, where a frozen world reads objects of several
+   worlds.  The Lean scratch gives which ones, and one step along an arrow at a time should suffice.
+3. *Not checked*: cut-freeness or interpolation for the new form.
+
+*Alternatives considered.*
+* *`@`, jumping to a world of the history.*  It also works.  It is excluded by the standing decision on world names, and
+  the history makes it unnecessary.
+* *Marked layers with a home stored on each.*  This amounts to a history, but keeps two names per object and the gluing
+  problem.
+* *No back values in the language* (`⇑`'s body may not mention the successor's objects).  Then `⇑ψ` under a `□` never varies, so
+  it can always be pulled out by cases, and `⇑` adds nothing to the language.  That is already so for V13 as built,
+  without B.
+
+*Questions for the user.*
+* **Q8.**  Adopt the tree with a walk as the core?  (The user prefers this form to named worlds, 2026-12-03; the go-ahead to
+  build is still open.)  It revises D5 (the stack) and 1.4 (`□`-introduction at the top only), and
+  it replaces 3.8, 4.3–4.7 and 5.14.
+* **Q9.**  Build it before anything else for B?  Recommended: B by any other route would be thrown away when 5 comes.
+
 ## 6. Order of work (§12.71 8, revised)
 
 1. **This specification**, through §1.3, §3's table, the edge kinds for T, D, 4, B, 5 (with the
@@ -1438,7 +1598,7 @@ ask a world for an object of a *marked* layer, which has the same shape.
 2. **S0, the deciding prototype:** K with `◇⁰` and `⇑`.  Syntax, semantics, substitution, and
    soundness.  Stop if it is not simpler than v12m.
 3. Completeness for S0 (**done**, §5.12: worlds as stacks, not a port of the OG/OA trees), then T and
-   4 (**done**, §5.15), the strong forms of T, D and 4 (**done**, §5.16), B, and 5.
+   4 (**done**, §5.15), the strong forms of T, D and 4 (**done**, §5.16), then B and 5 together (proposal: §5.17).
 4. `GKN` for the extended language, with translations to and from the stacked ND (D10).
 
 ---

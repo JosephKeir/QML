@@ -23,6 +23,10 @@ User, 2026-11-21 (after the strong-4 Craig test, docs §12.59): **no world names
 Craig failing is acceptable, above all in the strong forms ("effectively adding axioms, which I
 would expect to break something").
 
+User, 2026-12-03 (on the B proposal, stacked-core spec §5.17): no worlds or world names in the syntax
+**even in contexts only**.  Acceptable: a tree next to the stack, with positions in it or the moves taken
+(up a branch, down, over).
+
 **Why:** completeness is the existing result and the floor; interpolation is a goal of the Opt
 programme ([[project_qml_opt_end_state]]) but not at any price.
 
