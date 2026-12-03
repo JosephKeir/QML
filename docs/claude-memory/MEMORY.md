@@ -38,3 +38,4 @@
 - [QML: check scope classes vs flags](feedback_qml_vacuous_assumptions.md) — FourOff ⊇ NoOpt contradicted upOn; OB network layer was vacuous; trace class parents / try `example … : False` before building
 - [QML: ≡ at ◇-types is eqH](feedback_qml_eqh_at_dia.md) — with Opt on, heterogeneous eqH (Leibniz EqRelH, through ⇑) equates possible objects; eqRec is one-annotation only; check eqH before saying "can't equate"
 - [QML: simplify as we go](feedback_qml_simplify_as_we_go.md) — V13: look for machinery made redundant (like D14 annotations) and drop it, recorded as a spec decision
+- [QML: no new extents](feedback_qml_no_new_extents.md) — D18: terms redescribe contents of held possible objects, never make new extents; flag and test any new model operation against it

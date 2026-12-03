@@ -19,13 +19,13 @@ variable [ModalSys] {σ : Signature}
 /-- `diatm`'s case of substitution, at any entry equal to `θ.at y`. -/
 theorem Term.subst_diatm (θ : Subst σ) {Γ Δ : Ctx} (hf : Γ.focus = Δ.focus)
     (hθ : θ.Ok Γ.layers Δ.layers) {A : VarType} (y : VarSymb)
-    (hy : ∃ X, Γ.push.wit y = some X) (t : Term σ (Γ.push.openW y) A)
+    (hy : ∃ X, Γ.Poss y X) (t : Term σ (Γ.push.openW y) A)
     {e : SubE σ} (he : θ.at y = e) :
     Term.subst θ hf hθ (Term.diatm y hy t) =
-      Term.diatm e.wIdx (by have := Subst.wIdx_wit hf hθ hy; rwa [he] at this)
+      Term.diatm e.wIdx (by have := Subst.wIdx_poss hf hθ hy; rwa [he] at this)
         (Term.subst θ (Δ := Δ.push.openW e.wIdx)
           (by simp only [Ctx.openW, Ctx.modifyFocus, Ctx.push, hf])
-          (by have := hθ.ctxDia hf hy; rwa [he] at this) t) := by
+          (by have := hθ.ctxDia hf (hy.imp fun _ h => h.1); rwa [he] at this) t) := by
   subst he
   rfl
 
@@ -86,7 +86,7 @@ mutual
           (fun r ⟨U, hU⟩ => hid r ⟨U, by
             rw [Ctx.push_layers] at hU
             exact hU.imp (fun h => (Stack.decl_push Γ₀.wf h).2)
-              fun h => (Stack.wit_root_push Γ₀.wf h).2⟩) ⟨_, Or.inr (Ctx.wit_iff.mp hX).2⟩
+              fun h => (Stack.wit_root_push Γ₀.wf h).2⟩) ⟨_, Or.inr (Ctx.wit_iff.mp hX.1).2⟩
         simp only [Term.mono]
         rw [Term.subst_diatm θ hf hθ x _ _ he]
         congr 1

@@ -19,6 +19,13 @@ variable [ModalSys] {σ : Signature}
 
 /-! ## Combinators on terms -/
 
+/-- 4: a possible object held here is held one layer up. -/
+theorem Ctx.poss_two (h4 : ModalSys.Four = true) {Γ : Ctx} {y : VarSymb} {X : VarType}
+    (h : Γ.Poss y X) : Γ.push.Poss (y.move (dropMap Γ.focus 2)) X :=
+  ⟨(Γ.push_moves_two h4).witF h.1, by
+    rw [VarSymb.base_move (Γ.push_moves_two h4).arr, dropMap_le h.2]
+    exact h.2.trans (Nat.le_succ _)⟩
+
 /-- ⭐**A combinator applied to a term.** -/
 def Comb.tm : {A B : VarType} → Comb σ A B → {Γ : Ctx} → Term σ Γ A → Term σ Γ B
   | _, _, .id _, _, t => t
@@ -35,14 +42,10 @@ def Comb.tm : {A B : VarType} → Comb σ A B → {Γ : Ctx} → Term σ Γ A �
   | _, _, .strength _ _, Γ, t => .diatm t.sndT.diaIdx t.sndT.diaIdx_wit
       (.pair (Term.mono (Γ.push.le_openW _) t.fstT.boxBody) t.sndT.diaBody)
   | _, _, .here hT _, Γ, t => Term.move (Γ.push_moves_here hT) t.boxBody
-  | _, _, .diaHere hT _, Γ, t =>
-      .diatm (t.boxBody.diaIdx.move (dropMap Γ.push.focus 0))
-        (t.boxBody.diaIdx_wit.imp fun _ h => (Γ.push.push_moves_here hT).witF h)
-        (Term.move ((Γ.push.push_moves_here hT).openW _) t.boxBody.diaBody)
   | _, _, .boxDup h4 _, Γ, t => .boxtm (.boxtm (Term.move (Γ.push_moves_two h4) t.boxBody))
   | _, _, .diaDup h4 _, Γ, t =>
       .boxtm (.diatm (t.diaIdx.move (dropMap Γ.focus 2))
-        (t.diaIdx_wit.imp fun _ h => (Γ.push_moves_two h4).witF h)
+        (t.diaIdx_wit.imp fun _ h => Ctx.poss_two h4 h)
         (Term.move ((Γ.push_moves_two h4).openW _) t.diaBody))
 
 /-- T's map commutes with every map. -/
@@ -97,17 +100,6 @@ theorem Comb.tm_move : ∀ {A B : VarType} (G : Comb σ A B) {ρ : ℕ → ℕ} 
       refine Term.move_comm _ _ _ _ (fun l hl => ?_) a
       rw [h.focus]
       exact dropMap_zero_comm h.arr Γ.focus l hl
-  | _, _, .diaHere hT _, ρ, Γ, Γ', h, .boxtm (.diatm y hy b) => by
-      simp only [Comb.tm, Term.move, Term.boxBody, Term.diaIdx, Term.diaBody]
-      have e : ∀ l, l ≤ Γ.push.focus + 1 → upMap ρ Γ.focus (dropMap Γ.push.focus 0 l) =
-          dropMap Γ'.push.focus 0 (upMap (upMap ρ Γ.focus) Γ.push.focus l) := fun l hl => by
-        rw [h.push.focus]
-        exact dropMap_zero_comm h.push.arr Γ.push.focus l hl
-      have hl : y.layer = Γ.push.focus + 1 := hy.elim fun _ h => (Ctx.wit_iff.mp h).1
-      refine Term.diatm_congr_wit (VarSymb.move_comm (ArrMap.drop _ (ModalSys.arr_zero hT))
-        (h.push.arr.up _) y fun l h => e l (hl ▸ h)) _ _ ?_
-      rw [Term.mono_move]
-      exact Term.move_comm _ _ _ _ e b
   | _, _, .boxDup h4 _, ρ, Γ, Γ', h, .boxtm a => by
       simp only [Comb.tm, Term.move, Term.boxBody]
       refine congrArg _ (congrArg _ (Term.move_comm _ _ _ _ (fun l hl => ?_) a))
@@ -119,7 +111,7 @@ theorem Comb.tm_move : ∀ {A B : VarType} (G : Comb σ A B) {ρ : ℕ → ℕ} 
           dropMap Γ'.focus 2 (upMap ρ Γ.focus l) := fun l hl => by
         rw [h.focus]
         exact dropMap_two_comm h.arr Γ.focus l hl
-      have hl : y.layer = Γ.focus + 1 := hy.elim fun _ h => (Ctx.wit_iff.mp h).1
+      have hl : y.layer = Γ.focus + 1 := hy.elim fun _ h => (Ctx.wit_iff.mp h.1).1
       refine congrArg _ (Term.diatm_congr_wit (VarSymb.move_comm
         (ArrMap.drop _ (ModalSys.arr_two h4 (Nat.le_refl 2))) (h.arr.up _) y
         fun l h => e l (hl ▸ h)) _ _ ?_)
@@ -274,7 +266,7 @@ theorem posVal_eq {d : ℕ} (hd : ModalSys.arr d = true) (hv : Desc d w v) {A : 
       ((key ho).1.top_in rfl (v.ctx_in M))).mp (key ho).2
   simp only [Term.diaIdx, Term.diaBody]
   refine ⟨⟨fun h => (key' (Or.inl h)).1, fun h => (key (Or.inr h)).1⟩, fun {m m'} h h' => ?_⟩
-  have hyl : y.layer = w.top + 1 := hy.elim fun _ h => (Ctx.wit_iff.mp h).1
+  have hyl : y.layer = w.top + 1 := hy.elim fun _ h => (Ctx.wit_iff.mp h.1).1
   have ho : v.Opened (y.move (dropMap w.top d)) := by
     have h₀ : ((w.ctx n).push.openW y).layers.isOpened y.layer y = true := by
       rw [hyl]
@@ -416,7 +408,6 @@ noncomputable def cops (σ : Signature) [Countable σ.FuncSyms] [Countable σ.Re
   posMap G q := World.mapOb (.diaMap G) q
   posStrength {A B _} p q := World.mapOb₂ (.strength A B) p q
   necHere hT {_ w} q := World.necVal q ((cframe σ).refl hT w)
-  posHere hT {A _} q := World.mapOb (.diaHere hT A) q
   necDup h4 {A _} q := World.mapOb (.boxDup h4 A) q
   posDup h4 {A _} q := World.mapOb (.diaDup h4 A) q
 
@@ -491,44 +482,6 @@ theorem posVal_strength {A B : VarType} (p : w.Obj (.VTypeBox A)) (q : w.Obj (.V
 
 /-! ### T's and 4's -/
 
-theorem diaHere_spec (hT : ModalSys.T = true) {A : VarType} {n : ℕ}
-    (t : Term σ (w.ctx n) (.VTypeBox (.VTypeDia A))) (ha : w.Acc v) :
-    (posExt (w.ob ((Comb.diaHere hT A).tm t)) v ↔
-      posExt (w := v) (necVal (w.ob t) ha : (cframe σ).Dom (.VTypeDia A) v) v) ∧
-    ∀ (hp : posExt (w.ob ((Comb.diaHere hT A).tm t)) v)
-      (hq : posExt (w := v) (necVal (w.ob t) ha : (cframe σ).Dom (.VTypeDia A) v) v),
-      posVal _ hp = posVal (w := v) _ hq := by
-  obtain ⟨d, hd, hv⟩ := id ha
-  obtain ⟨m, hm⟩ := hv.push_moves hd (Γ := w.ctx n) rfl (w.ctx_in _)
-  have h0 := ModalSys.arr_zero hT
-  have hr : Desc 0 v v := .refl v
-  rcases t with _ | _ | _ | _ | ⟨b⟩ | _
-  rcases b with _ | _ | _ | _ | _ | ⟨y, hy, b⟩
-  have hyl : y.layer = w.top + 1 + 1 := hy.elim fun _ h => (Ctx.wit_iff.mp h).1
-  let t' : Term σ (w.ctx n) (.VTypeDia A) :=
-    (Comb.diaHere hT A).tm (Term.boxtm (Term.diatm y hy b))
-  let s : Term σ (v.ctx m) (.VTypeDia A) := Term.move hm (Term.diatm y hy b)
-  have en : necVal (w.ob (Term.boxtm (Term.diatm y hy b))) ha = v.ob s :=
-    necVal_ob hd hv ha (Term.boxtm (Term.diatm y hy b)) hm
-  have em : ∀ l, l ≤ w.top + 1 + 1 → dropMap w.top d (dropMap (w.top + 1) 0 l) =
-      dropMap v.top 0 (upMap (dropMap w.top d) (w.top + 1) l) := fun l hl => by
-    have := dropMap_zero_comm (ArrMap.drop w.top hd) (w.top + 1) l hl
-    rwa [dropMap_succ, ← hv.top] at this
-  have hi : t'.diaIdx.move (dropMap w.top d) = s.diaIdx.move (dropMap v.top 0) :=
-    VarSymb.move_comm (ArrMap.drop _ h0) ((ArrMap.drop w.top hd).up _) y fun l hl => em l (hyl ▸ hl)
-  have hiff : posExt (w.ob t') v ↔ posExt (v.ob s) v := by
-    rw [posExt_ob hd hv t', posExt_ob h0 hr s, hi]
-  refine ⟨hiff.trans (by rw [en]), fun hp hq => ?_⟩
-  obtain ⟨k, hk⟩ := hr.open_moves h0 (n := m) ((posExt_ob h0 hr s).mp (hiff.mp hp))
-  obtain ⟨k', hk'⟩ := hv.open_moves hd (n := n) ((posExt_ob hd hv t').mp hp)
-  rw [posVal_of_eq hq h0 hr en hk]
-  refine (posVal_ob hd hv t' hp hk').trans ?_
-  have e₁ := Term.move_move ((Ctx.push_moves_here hT (w.ctx n).push).openW y) hk'
-    (((Ctx.push_moves_here hT (w.ctx n).push).openW y).comp hk') (fun _ _ => rfl) b
-  have e₂ := Term.move_move (hm.push.openW y) hk ((hm.push.openW y).comp hk) (fun _ _ => rfl) b
-  exact (congrArg (v.val A) e₁).trans
-    ((v.val_move' A _ _ em b).trans (congrArg (v.val A) e₂).symm)
-
 theorem boxDup_spec (h4 : ModalSys.Four = true) {A : VarType} {n : ℕ}
     (t : Term σ (w.ctx n) (.VTypeBox A)) {u : World σ} (ha : w.Acc v) (hb : v.Acc u)
     (hc : w.Acc u) : necVal (w := v) (necVal (w.ob ((Comb.boxDup h4 A).tm t)) ha :
@@ -565,7 +518,7 @@ theorem diaDup_spec (h4 : ModalSys.Four = true) {A : VarType} {n : ℕ}
   obtain ⟨d, hd, hv⟩ := id ha
   obtain ⟨m, hm⟩ := hv.push_moves hd (Γ := w.ctx n) rfl (w.ctx_in _)
   rcases t with _ | _ | _ | _ | _ | ⟨y, hy, b⟩
-  have hyl : y.layer = w.top + 1 := hy.elim fun _ h => (Ctx.wit_iff.mp h).1
+  have hyl : y.layer = w.top + 1 := hy.elim fun _ h => (Ctx.wit_iff.mp h.1).1
   have m₂ := (w.ctx n).push_moves_two h4
   let s : Term σ (v.ctx m) (.VTypeDia A) :=
     Term.move hm ((Comb.diaDup h4 A).tm (Term.diatm y hy b)).boxBody
@@ -666,19 +619,6 @@ theorem eval_val : ∀ {A B : VarType} (G : Comb σ A B) (w : World σ) {n : ℕ
   | _, _, .here hT A, w, n, t =>
       necVal_ob (ModalSys.arr_zero hT) (.refl w) ((cframe σ).refl hT w) t
         ((w.ctx n).push_moves_here hT)
-  | _, _, .diaHere hT A, w, n, t => by
-      obtain ⟨n', t', e', e⟩ := mapOb_spec (.diaHere hT A) (w.ob t)
-      have key : w.ob ((Comb.diaHere hT A).tm t') = w.ob ((Comb.diaHere hT A).tm t) := ?_
-      · exact e.trans key
-      refine pos_ext (fun v => ?_) fun v hp hq => ?_
-      · constructor <;> intro h <;> have ha := posExt_acc h
-        · exact (diaHere_spec hT t ha).1.mpr (by rw [e']; exact (diaHere_spec hT t' ha).1.mp h)
-        · exact (diaHere_spec hT t' ha).1.mpr (by rw [← e']; exact (diaHere_spec hT t ha).1.mp h)
-      · have ha := posExt_acc hq
-        have k := (diaHere_spec hT t ha).1.mp hq
-        have k' := (diaHere_spec hT t' ha).1.mp hp
-        rw [(diaHere_spec hT t ha).2 hq k, (diaHere_spec hT t' ha).2 hp k']
-        simp only [e']
   | _, _, .boxDup h4 A, w, n, t => by
       obtain ⟨n', t', e', e⟩ := mapOb_spec (.boxDup h4 A) (w.ob t)
       have key : w.ob ((Comb.boxDup h4 A).tm t') = w.ob ((Comb.boxDup h4 A).tm t) := ?_
@@ -737,19 +677,6 @@ noncomputable def cmodel (σ : Signature) [Countable σ.FuncSyms] [Countable σ.
   posStrength_ext p q _ := World.posExt_strength p q
   posStrength_val p q _ hp := World.posVal_strength p q hp _ _
   necHere_eval _ _ _ _ := rfl
-  posHere_ext hT {A w} q v := by
-    obtain ⟨n, t, rfl, e⟩ := World.mapOb_spec (.diaHere hT A) q
-    change World.posExt (World.mapOb (.diaHere hT A) (w.ob t)) v ↔ _
-    rw [e]
-    exact ⟨fun h => ⟨World.posExt_acc h, (World.diaHere_spec hT t (World.posExt_acc h)).1.mp h⟩,
-      fun ⟨ha, h⟩ => (World.diaHere_spec hT t ha).1.mpr h⟩
-  posHere_val hT {A w} q v hp ha hq := by
-    obtain ⟨n, t, rfl, e⟩ := World.mapOb_spec (.diaHere hT A) q
-    have key : ∀ (p : w.Obj (.VTypeDia A)) (hp : World.posExt p v),
-        p = w.ob ((Comb.diaHere hT A).tm t) → World.posVal p hp = World.posVal (w := v) _ hq := by
-      rintro _ hp rfl
-      exact (World.diaHere_spec hT t ha).2 hp hq
-    exact key _ hp e
   necDup_eval h4 {A w} q v ha u hb := by
     obtain ⟨n, t, rfl, e⟩ := World.mapOb_spec (.boxDup h4 A) q
     change World.necVal (w := v) (World.necVal (World.mapOb (.boxDup h4 A) (w.ob t)) ha) hb = _

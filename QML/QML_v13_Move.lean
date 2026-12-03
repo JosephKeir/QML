@@ -182,6 +182,10 @@ theorem VarSymb.layer_move {ρ : ℕ → ℕ} (h : ArrMap ρ) :
       rw [VarSymb.move, VarSymb.layer_step, VarSymb.layer_move h v, VarSymb.layer_step,
         Step.levels_move h]
 
+theorem VarSymb.base_move {ρ : ℕ → ℕ} (h : ArrMap ρ) : ∀ v : VarSymb, (v.move ρ).base = ρ v.base
+  | .root _ => rfl
+  | .step v _ => VarSymb.layer_move h v
+
 theorem Step.move_congr {ρ ρ' : ℕ → ℕ} {l : ℕ} (s : Step)
     (e : ∀ k, k ≤ l + s.levels → ρ k = ρ' k) : s.move ρ l = s.move ρ' l := by
   cases s with
@@ -420,6 +424,13 @@ theorem push (h : Γ.Moves ρ Γ') : Γ.push.Moves (upMap ρ Γ.focus) Γ'.push 
         Nat.sub_self]
       rfl
 
+/-- A possible object held here stays held where its layer goes. -/
+theorem poss (h : Γ.Moves ρ Γ') {y : VarSymb} {X : VarType} (hy : Γ.Poss y X) :
+    Γ'.Poss (y.move (upMap ρ Γ.focus)) X :=
+  ⟨h.push.witF hy.1, by
+    rw [VarSymb.base_move (h.arr.up _), upMap_le hy.2, h.focus]
+    exact h.arr.le hy.2⟩
+
 /-- Into a change of the focus's layer. -/
 theorem modifyFocus (h : Γ.Moves ρ Γ') {f f' : Layer → Layer}
     (hf : ∀ ℓ ℓ' : Layer, Γ.layers[Γ.focus]? = some ℓ → ℓ.Moves ρ Γ.focus ℓ' →
@@ -616,7 +627,7 @@ mutual
     | _, .unit => .unit
     | _, .pair t s => .pair (Term.move h t) (Term.move h s)
     | _, .boxtm t => .boxtm (Term.move h.push t)
-    | _, .diatm y hy t => .diatm (y.move (upMap ρ Γ.focus)) (hy.imp fun _ hX => h.push.witF hX)
+    | _, .diatm y hy t => .diatm (y.move (upMap ρ Γ.focus)) (hy.imp fun _ hX => h.poss hX)
         (Term.move (h.push.openW y) t)
 end
 
@@ -631,7 +642,7 @@ theorem Ctx.openW_le_of_eq (Γ : Ctx) {y y' : VarSymb} (e : y = y') : (Γ.openW 
 
 /-- Two possible objects on the same witness. -/
 theorem Term.diatm_congr_wit {Γ : Ctx} {A : VarType} {y y' : VarSymb} (e : y = y')
-    (hy : ∃ X, Γ.push.wit y = some X) (hy' : ∃ X, Γ.push.wit y' = some X)
+    (hy : ∃ X, Γ.Poss y X) (hy' : ∃ X, Γ.Poss y' X)
     {t : Term σ (Γ.push.openW y) A} {t' : Term σ (Γ.push.openW y') A}
     (h : Term.mono (Γ.push.openW_le_of_eq e) t = t') :
     Term.diatm y hy t = .diatm y' hy' t' := by

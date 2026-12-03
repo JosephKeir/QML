@@ -88,7 +88,7 @@ mutual
         rw [h.focus]
         have e : ∀ v, (η.push (ρ Γ.focus) v).get (y.move (upMap ρ Γ.focus)) =
             ((η.pull ρ).push Γ.focus v).get y := fun v => by
-          obtain ⟨X, hX⟩ := hy
+          obtain ⟨X, hX, -⟩ := hy
           obtain ⟨hl, hr⟩ := Ctx.wit_iff.mp hX
           rw [← Env.get_pull _ (h.arr.up _)]
           exact (Env.get_agree (Env.pull_push η h.arr v) y ⟨_, Or.inr hr⟩ (le_of_eq hl)).symm

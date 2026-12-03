@@ -42,7 +42,7 @@ theorem box_eta (t : Term σ Γ (.VTypeBox A)) : t = .boxtm t.boxBody := by
 def diaIdx : Term σ Γ (.VTypeDia A) → VarSymb
   | .diatm y _ _ => y
 
-theorem diaIdx_wit : (t : Term σ Γ (.VTypeDia A)) → ∃ X, Γ.push.wit t.diaIdx = some X
+theorem diaIdx_wit : (t : Term σ Γ (.VTypeDia A)) → ∃ X, Γ.Poss t.diaIdx X
   | .diatm _ hy _ => hy
 
 def diaBody : (t : Term σ Γ (.VTypeDia A)) → Term σ (Γ.push.openW t.diaIdx) A

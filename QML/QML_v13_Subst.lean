@@ -313,7 +313,7 @@ theorem SubE.Fits.proj_dia {e : SubE σ} {L : Stack} {j d : ℕ} {A : VarType}
       cases t with
       | diatm y hy t =>
           obtain ⟨X, hX⟩ := hy
-          obtain ⟨h1, h2⟩ := hA.moveWit hd hj hX
+          obtain ⟨h1, h2⟩ := hA.moveWit hd hj hX.1
           simp only [SubE.proj, SubE.projTm, dif_pos hd]
           exact ⟨rfl, h1, ⟨X, h2⟩, (hA.pushN hj).openW _⟩
   | body _ Δ₀ U t =>
@@ -321,7 +321,7 @@ theorem SubE.Fits.proj_dia {e : SubE σ} {L : Stack} {j d : ℕ} {A : VarType}
       cases t with
       | diatm y hy t =>
           obtain ⟨X, hX⟩ := hy
-          obtain ⟨h1, h2⟩ := hA.moveWit hd hj hX
+          obtain ⟨h1, h2⟩ := hA.moveWit hd hj hX.1
           simp only [SubE.proj, SubE.projTm, dif_pos hd]
           exact ⟨rfl, h1, ⟨X, h2⟩, (hA.pushN hj).openW _⟩
   | hide => exact h.elim
@@ -344,6 +344,31 @@ theorem SubE.Fits.isWit_dia {e : SubE σ} {L : Stack} {j d : ℕ} {A : VarType}
       obtain ⟨rfl, -, -⟩ := h
       cases t with
       | diatm y hy t => simp only [SubE.proj, SubE.projTm, dif_pos hd, SubE.isWit]
+  | hide => exact h.elim
+  | absent => exact h.elim
+
+/-- The witness of a possible-object entry's content belongs to a possible object of its layer or
+    below. -/
+theorem SubE.Fits.base_dia {e : SubE σ} {L : Stack} {j d : ℕ} {A : VarType}
+    (h : e.Fits L j (.VTypeDia A)) (hd : ModalSys.arr d = true) : (e.dw d).base ≤ j := by
+  have key : ∀ {Δ₀ : Ctx} (_ : Δ₀.focus = j) (y : VarSymb) (_ : y.base ≤ Δ₀.focus),
+      (y.move (dropMap Δ₀.focus d)).base ≤ j := fun {Δ₀} hf y hy => by
+    rw [VarSymb.base_move (ArrMap.drop _ hd), dropMap_le hy, ← hf]
+    exact hy
+  cases e with
+  | ren w => exact Nat.le_of_eq h.1
+  | tm Δ₀ U t =>
+      obtain ⟨rfl, hA⟩ := h
+      cases t with
+      | diatm y hy t =>
+          simp only [SubE.dw, SubE.proj, SubE.projTm, dif_pos hd, SubE.wIdx]
+          exact key hA.1 y (hy.elim fun _ h => h.2)
+  | body _ Δ₀ U t =>
+      obtain ⟨rfl, hA, -⟩ := h
+      cases t with
+      | diatm y hy t =>
+          simp only [SubE.dw, SubE.proj, SubE.projTm, dif_pos hd, SubE.wIdx]
+          exact key hA.1 y (hy.elim fun _ h => h.2)
   | hide => exact h.elim
   | absent => exact h.elim
 
@@ -664,6 +689,21 @@ theorem Subst.wIdx_wit {θ : Subst σ} {Γ Δ : Ctx} (hf : Γ.focus = Δ.focus)
   | hide => rw [he] at hi; cases hi
   | absent => rw [he] at hi; cases hi
 
+/-- ⭐**A possible object held at the source is held at the target.** -/
+theorem Subst.wIdx_poss {θ : Subst σ} {Γ Δ : Ctx} (hf : Γ.focus = Δ.focus)
+    (hθ : θ.Ok Γ.layers Δ.layers) {y : VarSymb} (hy : ∃ X, Γ.Poss y X) :
+    ∃ X, Δ.Poss (θ.at y).wIdx X := by
+  obtain ⟨X, hX, hb⟩ := hy
+  obtain ⟨Z, hZ⟩ := Subst.wIdx_wit hf hθ ⟨X, hX⟩
+  refine ⟨Z, hZ, ?_⟩
+  obtain ⟨x, s, A, rfl, hc, hA, hs⟩ := Ctx.push_wit_step hX
+  rcases VarType.step_cases hs with ⟨rfl, _, hU⟩ | ⟨rfl, _, hU⟩ | ⟨d, rfl, hd, hU⟩ |
+    ⟨d, rfl, hd, hU⟩
+  · cases hU
+  · cases hU
+  · cases hU
+  · exact (((((hθ.ctxPush hf).fits x).1 _ hA).base_dia hd).trans hb).trans (Nat.le_of_eq hf)
+
 /-- The body of `diatm y t`: the witness opened one layer up, on both sides. -/
 theorem Subst.Ok.ctxDia {θ : Subst σ} {Γ Δ : Ctx} (hf : Γ.focus = Δ.focus)
     (hθ : θ.Ok Γ.layers Δ.layers) {y : VarSymb} (hy : ∃ X, Γ.push.wit y = some X) :
@@ -687,9 +727,9 @@ mutual
     | _, .pair s t => .pair (Term.subst θ hf hθ s) (Term.subst θ hf hθ t)
     | _, .boxtm t => .boxtm (Term.subst θ (by simp only [Ctx.push, hf]) (hθ.ctxPush hf) t)
     | _, .diatm y hy t =>
-        .diatm (θ.at y).wIdx (Subst.wIdx_wit hf hθ hy)
+        .diatm (θ.at y).wIdx (Subst.wIdx_poss hf hθ hy)
           (Term.subst θ (by simp only [Ctx.openW, Ctx.modifyFocus, Ctx.push, hf])
-            (hθ.ctxDia hf hy) t)
+            (hθ.ctxDia hf (hy.imp fun _ h => h.1)) t)
 end
 
 /-- Substitution in relation applications. -/
@@ -919,7 +959,7 @@ mutual
     | _, .pair s t => .pair (Term.restrict s) (Term.restrict t)
     | _, .boxtm t => .boxtm (Term.mono Γ.push_le_trunc t)
     | _, .diatm y hy t =>
-        .diatm y (hy.imp fun _ hX => Γ.push_le_trunc.witF hX)
+        .diatm y (hy.imp fun _ hX => ⟨Γ.push_le_trunc.witF hX.1, hX.2⟩)
           (Term.mono (Γ.push_le_trunc.openW _) t)
 end
 

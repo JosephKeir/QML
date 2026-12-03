@@ -56,16 +56,6 @@ theorem Model.boxVal_some {A : VarType} {w : M.frame.W} {I : M.frame.W → Optio
   cases h
   exact ⟨hc.choose, rfl, hc.choose_spec⟩
 
-theorem Model.diaVal_some {A : VarType} {w : M.frame.W} {E : M.frame.W → Prop}
-    {I : M.frame.W → Option M.frame.Obj} {o : M.frame.Obj} (h : M.diaVal A w E I = some o) :
-    ∃ q : M.frame.Pos A w, o = ⟨w, .VTypeDia A, q⟩ ∧
-      (∀ v, M.posExt q v ↔ M.frame.R w v ∧ E v) ∧
-      ∀ v (hv : M.posExt q v), I v = some ⟨v, A, M.posVal q v hv⟩ := by
-  unfold Model.diaVal at h
-  split_ifs at h with hc
-  cases h
-  exact ⟨hc.choose, rfl, hc.choose_spec.1, hc.choose_spec.2⟩
-
 theorem Model.boxVal_congr {A : VarType} {w : M.frame.W} {I I' : M.frame.W → Option M.frame.Obj}
     (hI : ∀ v, M.frame.R w v → I v = I' v) : M.boxVal A w I = M.boxVal A w I' := by
   unfold Model.boxVal
@@ -192,7 +182,7 @@ theorem SubE.val_projTm (hM : M.Full) {η : Env M} {L : Stack} (hη : η.Fits L)
         have hq := hq'
         simp only [Term.interp] at hq
         obtain ⟨q, hqo, hext, hspec⟩ := Model.diaVal_some hq
-        obtain ⟨X₀, hX₀⟩ := hy
+        obtain ⟨X₀, hX₀, _⟩ := hy
         obtain ⟨hyl, hyr⟩ := Ctx.wit_iff.mp hX₀
         have hR : M.frame.R _ (η.world (Δ₀.focus + d)) := hη.rel_arr hd hj
         have hg : (η.push Δ₀.focus (η.world (Δ₀.focus + d))).get y =
@@ -402,7 +392,7 @@ mutual
         rw [Term.interp_subst hM _ (hθ.ctxPush hf) hpush (hΔ.push Δ.wf) t]
         exact Term.interp_agree (Subst.env_push_agree hf hθ η v) t
     | _, .diatm y hy t => by
-        obtain ⟨X, hX⟩ := hy
+        obtain ⟨X, hX, -⟩ := hy
         have hfp : Γ.push.focus = Δ.push.focus := by simp only [Ctx.push, hf]
         have hi := hθ.isWit_push hf hX
         obtain ⟨hyl, hyr⟩ := Ctx.wit_iff.mp hX

@@ -61,7 +61,9 @@ theorem WFF.subst_eqH (θ : Subst σ) :
   | .VTypeBox A, _, _, _, _, hf, hθ, hs, ht, .boxtm t, .boxtm s => by
       simp only [WFF.eqH, WFF.subst, Term.subst]
       rw [WFF.subst_eqH θ A]
-  | .VTypeDia A, Γ, Δ, d, d', hf, hθ, hs, ht, .diatm y hy t, .diatm y' hy' s => by
+  | .VTypeDia A, Γ, Δ, d, d', hf, hθ, hs, ht, .diatm y hp₀ t, .diatm y' hp₀' s => by
+      have hy : ∃ X, Γ.push.wit y = some X := hp₀.imp fun _ h => h.1
+      have hy' : ∃ X, Γ.push.wit y' = some X := hp₀'.imp fun _ h => h.1
       have hf' : Γ.push.focus = Δ.push.focus := by simp only [Ctx.push, hf]
       have hp := hθ.ctxPush hf
       have hz := Subst.wIdx_wit hf hθ hy

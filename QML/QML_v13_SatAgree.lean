@@ -138,7 +138,7 @@ mutual
     | _, .diatm x hx t => by
         have ih : ∀ v, Term.interp (η.push Γ.focus v) t = Term.interp (η'.push Γ.focus v) t :=
           fun v => Term.interp_agree ((h.push v).openW _) t
-        obtain ⟨X, hX⟩ := hx
+        obtain ⟨X, hX, -⟩ := hx
         obtain ⟨hl, hr⟩ := Ctx.wit_iff.mp hX
         have hg : ∀ v, (η.push Γ.focus v).get x = (η'.push Γ.focus v).get x :=
           fun v => Env.get_agree (h.push v) x ⟨_, Or.inr hr⟩ (le_of_eq hl)

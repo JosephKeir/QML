@@ -82,7 +82,8 @@ def Term.eta : (T : VarType) → {Γ : Ctx} → (w : VarSymb) →
   | .VTypeProd A B, _, _, h => .pair (Term.eta A _ (Ctx.ty_fst h)) (Term.eta B _ (Ctx.ty_snd h))
   | .VTypeBox A, _, _, h => .boxtm (Term.eta A _ (Ctx.ty_box h))
   | .VTypeDia A, _, w, h =>
-      .diatm (.step w (.dia 1)) ⟨A, Ctx.push_wit_dia h⟩ (Term.eta A _ (Ctx.ty_dia h))
+      .diatm (.step w (.dia 1)) ⟨A, Ctx.push_wit_dia h, Nat.le_of_eq (Ctx.ty_iff.mp h).1⟩
+        (Term.eta A _ (Ctx.ty_dia h))
 
 /-- Weakening an η-expansion is η-expanding in the larger context. -/
 theorem Term.mono_eta :

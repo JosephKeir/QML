@@ -7,8 +7,9 @@ As v12m's terms (spec §5.1), over the stacked contexts, without annotations (sp
 * `var`: a visible address of base type (`Ctx.ty`).  Variables of other types are reached through
   their components and items (η-expansion, later).
 * `boxtm t`: a necessary object, from a term `t` of the layer above (`Ctx.push`).
-* `diatm y t`: a possible object built on a witness `y` of the layer above, from a term `t` there
-  with `y` opened (spec D17).  It is present where `y` is.
+* `diatm y t`: a possible object built on the content `y`, one layer up, of a possible object held
+  here (`Ctx.Poss`), from a term `t` there with `y` opened (spec D17).  It is present where `y` is:
+  a term redescribes contents, and never makes a new extent (D18).
 -/
 
 namespace V13
@@ -28,7 +29,7 @@ mutual
     | unit {Γ : Ctx} : Term σ Γ .VTypeOne
     | pair {Γ : Ctx} {A B : VarType} : Term σ Γ A → Term σ Γ B → Term σ Γ (.VTypeProd A B)
     | boxtm {Γ : Ctx} {A : VarType} : Term σ Γ.push A → Term σ Γ (.VTypeBox A)
-    | diatm {Γ : Ctx} {A : VarType} (y : VarSymb) (hy : ∃ X, Γ.push.wit y = some X) :
+    | diatm {Γ : Ctx} {A : VarType} (y : VarSymb) (hy : ∃ X, Γ.Poss y X) :
         Term σ (Γ.push.openW y) A → Term σ Γ (.VTypeDia A)
 end
 

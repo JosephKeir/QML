@@ -102,7 +102,7 @@ theorem proj_boxtm {Δ₀ : Ctx} {A : VarType} (a : Term σ Δ₀.push A) {d : �
     (hd : ModalSys.arr d = true) : SubE.projTm Δ₀ _ (.boxtm a) (.box d) =
       .tm (Δ₀.pushN d) A (Term.move (Δ₀.push_moves_pushN hd) a) := dif_pos hd
 
-theorem proj_diatm {Δ₀ : Ctx} {A : VarType} (y : VarSymb) (hy : ∃ X, Δ₀.push.wit y = some X)
+theorem proj_diatm {Δ₀ : Ctx} {A : VarType} (y : VarSymb) (hy : ∃ X, Δ₀.Poss y X)
     (a : Term σ (Δ₀.push.openW y) A) {d : ℕ} (hd : ModalSys.arr d = true) :
     SubE.projTm Δ₀ _ (.diatm y hy a) (.dia d) = .body (y.move (dropMap Δ₀.focus d))
       ((Δ₀.pushN d).openW (y.move (dropMap Δ₀.focus d))) A

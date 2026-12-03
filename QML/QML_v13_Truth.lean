@@ -485,10 +485,10 @@ mutual
         exact congrArg (v.val A) (Term.move_move hn.push hm hm' (fun _ _ => rfl) t).symm
     | _, .diatm (A := A) y hy t, η, w, h, ρ, n, hn => by
         have e : (η.pull ρ).world Γ.focus = w := (congrArg η.world hn.focus.symm).trans h.last
-        obtain ⟨X, hX⟩ := hy
+        obtain ⟨X, hX, hb⟩ := hy
         simp only [Term.interp]
         rw [e]
-        let q : Term σ (w.ctx n) (.VTypeDia A) := Term.move hn (.diatm y ⟨X, hX⟩ t)
+        let q : Term σ (w.ctx n) (.VTypeDia A) := Term.move hn (.diatm y ⟨X, hX, hb⟩ t)
         obtain ⟨hyl, hyr⟩ := Ctx.wit_iff.mp hX
         have iso : ∀ v, w.Acc v → ((((η.pull ρ).push Γ.focus v).get y).isSome ↔
             World.posExt (w.ob q) v) := fun v ⟨d, hd, hv⟩ => by

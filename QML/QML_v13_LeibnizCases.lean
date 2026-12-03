@@ -275,19 +275,19 @@ theorem SubE.wit_shape {e : SubE σ} (hw : e.isWit = true) :
   | hide => cases hw
   | absent => cases hw
 
-/-- The witness of a possible-object entry's content is one of the layer above. -/
+/-- The witness of a possible-object entry's content belongs to a possible object held here. -/
 theorem SubE.Fits.dw_wit {e : SubE σ} {Γ : Ctx} {A : VarType}
-    (h : e.Fits Γ.layers Γ.focus (.VTypeDia A)) : ∃ Z, Γ.push.wit (e.dw 1) = some Z := by
+    (h : e.Fits Γ.layers Γ.focus (.VTypeDia A)) : ∃ Z, Γ.Poss (e.dw 1) Z := by
   have h' : e.Fits Γ.push.layers Γ.focus (.VTypeDia A) :=
     h.mono (Stack.leTo_push le_rfl Γ.wf)
   have := (h'.proj_dia ModalSys.arr_one Γ.push.wf).wit_wIdx (h'.isWit_dia ModalSys.arr_one)
-  exact this.2.imp fun _ hZ => Ctx.wit_iff.mpr ⟨this.1, hZ⟩
+  exact this.2.imp fun _ hZ => ⟨Ctx.wit_iff.mpr ⟨this.1, hZ⟩, h.base_dia ModalSys.arr_one⟩
 
 /-- The same witness, for an entry known up to equality. -/
 theorem SubE.toTerm_diatm {Δ₀ Δ : Ctx} {A : VarType} (y : VarSymb)
-    (hy : ∃ X, Δ₀.push.wit y = some X) (a : Term σ (Δ₀.push.openW y) A) (hle : Δ₀.Le Δ)
+    (hy : ∃ X, Δ₀.Poss y X) (a : Term σ (Δ₀.push.openW y) A) (hle : Δ₀.Le Δ)
     {e : SubE σ} (he : e = SubE.projTm Δ₀ _ (.diatm y hy a) (.dia 1))
-    (hy' : ∃ X, Δ.push.wit e.wIdx = some X)
+    (hy' : ∃ X, Δ.Poss e.wIdx X)
     (h' : e.Fits (Δ.push.openW e.wIdx).layers (Δ.push.openW e.wIdx).focus A) :
     Term.mono hle (.diatm y hy a) = .diatm e.wIdx hy' (e.toTerm (Δ.push.openW e.wIdx) A h') := by
   rw [SubE.proj_diatm y hy a ModalSys.arr_one] at he
@@ -303,7 +303,7 @@ theorem SubE.toTerm_diatm {Δ₀ Δ : Ctx} {A : VarType} (y : VarSymb)
 /-- A possible-object entry's term is `diatm` of its content's term. -/
 theorem SubE.toTerm_dia {Δ : Ctx} {A : VarType} :
     ∀ (e : SubE σ) (h : e.Fits Δ.layers Δ.focus (.VTypeDia A))
-      (hy : ∃ X, Δ.push.wit (e.dw 1) = some X)
+      (hy : ∃ X, Δ.Poss (e.dw 1) X)
       (h' : (e.proj (.dia 1)).Fits (Δ.push.openW (e.dw 1)).layers
         (Δ.push.openW (e.dw 1)).focus A),
       e.toTerm Δ _ h = .diatm (e.dw 1) hy ((e.proj (.dia 1)).toTerm (Δ.push.openW (e.dw 1)) A h')
@@ -342,7 +342,7 @@ theorem SubE.move_dw {Γ : Ctx} {A : VarType} {d : ℕ} (hd : ModalSys.arr d = t
   | .absent, h => h.elim
 
 theorem SubE.move_toTerm_diatm {Γ X Δ₀ : Ctx} {A : VarType} {d : ℕ} (hd : ModalSys.arr d = true)
-    (hf : Δ₀.focus = Γ.focus) (y : VarSymb) (hy : ∃ X, Δ₀.push.wit y = some X)
+    (hf : Δ₀.focus = Γ.focus) (y : VarSymb) (hy : ∃ X, Δ₀.Poss y X)
     (a : Term σ (Δ₀.push.openW y) A) {e₁ e₂ : SubE σ}
     (h₁ : e₁ = SubE.projTm Δ₀ _ (.diatm y hy a) (.dia 1))
     (h₂ : e₂ = SubE.projTm Δ₀ _ (.diatm y hy a) (.dia d))

@@ -143,6 +143,12 @@ def layer : VarSymb → ℕ
   | root r => r.layer
   | step v s => v.layer + s.levels
 
+/-- The layer an address steps from, at its last step: for a possible content, its possible
+    object's. -/
+def base : VarSymb → ℕ
+  | root r => r.layer
+  | step v _ => v.layer
+
 /-- Extend an address by a path of steps. -/
 def ext : VarSymb → List Step → VarSymb
   | v, [] => v

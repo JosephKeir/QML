@@ -295,7 +295,6 @@ def Model.one (σ : Signature) : Model.{0} σ where
       posMap := fun _ _ => PUnit.unit
       posStrength := fun _ _ => PUnit.unit
       necHere := fun _ _ w _ => Frame.one.pt _ w
-      posHere := fun _ _ _ _ => PUnit.unit
       necDup := fun _ _ _ _ => PUnit.unit
       posDup := fun _ _ _ _ => PUnit.unit }
   necMap_eval _ _ _ _ := Frame.one.eq _ _
@@ -305,8 +304,6 @@ def Model.one (σ : Signature) : Model.{0} σ where
   posStrength_ext _ _ _ := Iff.rfl
   posStrength_val _ _ _ _ := Frame.one.eq _ _
   necHere_eval _ _ _ _ := Frame.one.eq _ _
-  posHere_ext _ _ _ _ _ := ⟨fun _ => ⟨trivial, trivial⟩, fun _ => trivial⟩
-  posHere_val _ _ _ _ _ _ _ _ := Frame.one.eq _ _
   necDup_eval _ _ _ _ _ _ _ _ := Frame.one.eq _ _
   posDup_ext _ _ _ _ _ _ _ := ⟨fun _ => ⟨trivial, trivial⟩, fun _ => trivial⟩
   posDup_val _ _ _ _ _ _ _ _ _ := Frame.one.eq _ _

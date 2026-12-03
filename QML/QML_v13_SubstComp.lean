@@ -113,7 +113,7 @@ theorem SubE.comp_projTm {κ : Subst σ} {Δ₀ : Ctx} (hid : κ.IdOn Δ₀.laye
     split_ifs with hd
     · obtain ⟨X, hX⟩ := hy
       exact ⟨rfl, (hid.pushN _).openW _, (hid.pushN d).at
-        ⟨_, Or.inr (Ctx.wit_iff.mp ((Δ₀.push_moves_pushN hd).witF hX)).2⟩⟩
+        ⟨_, Or.inr (Ctx.wit_iff.mp ((Δ₀.push_moves_pushN hd).witF hX.1)).2⟩⟩
     · rfl
   · rfl
 
@@ -174,7 +174,7 @@ theorem SubE.comp_toVar {κ : Subst σ} {Δ Ω : Ctx} (hf : Δ.focus = Ω.focus)
 
 /-- `diatm` depends on its witness as a function of it. -/
 theorem Term.diatm_congr {Ω : Ctx} {A : VarType} {W₁ W₂ : VarSymb} (hw : W₁ = W₂)
-    (p₁ : ∃ X, Ω.push.wit W₁ = some X) (p₂ : ∃ X, Ω.push.wit W₂ = some X)
+    (p₁ : ∃ X, Ω.Poss W₁ X) (p₂ : ∃ X, Ω.Poss W₂ X)
     (G : (W : VarSymb) → W = W₂ → Term σ (Ω.push.openW W) A) :
     Term.diatm W₁ p₁ (G W₁ hw) = Term.diatm W₂ p₂ (G W₂ rfl) := by
   subst hw
@@ -230,7 +230,7 @@ mutual
         exact Term.subst_comp _ (hθ.ctxPush hf₁) _ (hκ.ctxPush hf₂) _ (hθ'.ctxPush hf₃)
           (fun r hr => hc r (by rw [Ctx.push_layers] at hr; exact hr.of_push Γ.wf)) t
     | _, .diatm y hy t => by
-        obtain ⟨X, hX⟩ := hy
+        obtain ⟨X, hX, hb⟩ := hy
         have hcp : κ.CompOn θ θ' Γ.push.layers := fun r hr => hc r (by
           rw [Ctx.push_layers] at hr; exact hr.of_push Γ.wf)
         have hw : (κ.at (θ.at y).wIdx).wIdx = (θ'.at y).wIdx :=

@@ -443,6 +443,13 @@ theorem Le.push {Γ Γ' : Ctx} (h : Γ.Le Γ') : Γ.push.Le Γ'.push := by
       rw [List.getElem?_append_right (by omega), hl2, hi]
       exact ⟨ℓ, rfl, Layer.Le.refl ℓ⟩
 
+/-- ⭐**The content, one layer up, of a possible object held here** (of the focus or below): what a
+    possible object may be built on (spec D18). -/
+def Poss (Γ : Ctx) (y : VarSymb) (X : VarType) : Prop := Γ.push.wit y = some X ∧ y.base ≤ Γ.focus
+
+theorem Le.poss {Γ Γ' : Ctx} (h : Γ.Le Γ') {y : VarSymb} {X : VarType} (hy : Γ.Poss y X) :
+    Γ'.Poss y X := ⟨h.push.witF hy.1, h.focus ▸ hy.2⟩
+
 /-- Inclusion passes into `⇑`. -/
 theorem Le.down {Γ Γ' : Ctx} (h : Γ.Le Γ') : Γ.down.Le Γ'.down :=
   ⟨by simp only [Ctx.down, h.focus], h.layers⟩

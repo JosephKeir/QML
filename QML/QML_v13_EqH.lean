@@ -33,10 +33,12 @@ def WFF.eqH : (T : VarType) → {Γ : Ctx} → {d : ℕ} → Term σ Γ T → Te
   | .VTypeProd A B, _, _, .pair t₁ t₂, .pair s₁ s₂ => .and (WFF.eqH A t₁ s₁) (WFF.eqH B t₂ s₂)
   | .VTypeBox A, _, _, .boxtm t, .boxtm s => .box (WFF.eqH A t s)
   | .VTypeDia A, Γ, _, .diatm y hy t, .diatm y' hy' s =>
-      .box (.imp (.or (.optx y hy .top) (.optx y' hy' .top))
-        (.optx y hy (.optx y' (hy'.imp fun _ h => (Γ.push.le_openW _).witF h)
-          (WFF.eqH A (Term.mono ((Γ.push.openW _).le_openW _) t)
-            (Term.mono (Γ.push.le_openW_swap _ _) s)))))
+      .box (.imp (.or (.optx y (hy.imp fun _ h => h.1) .top)
+          (.optx y' (hy'.imp fun _ h => h.1) .top))
+        (.optx y (hy.imp fun _ h => h.1)
+          (.optx y' (hy'.imp fun _ h => (Γ.push.le_openW _).witF h.1)
+            (WFF.eqH A (Term.mono ((Γ.push.openW _).le_openW _) t)
+              (Term.mono (Γ.push.le_openW_swap _ _) s)))))
 
 /-- ⭐**Weakening commutes with `≡`.** -/
 theorem WFF.eqH_mono :
@@ -100,7 +102,8 @@ def eqH_refl : (T : VarType) → {Γ : Ctx} → {H : List (Hyp σ)} →
   | .VTypeProd A B, _, _, .pair t₁ t₂ => .and_intro (eqH_refl A t₁) (eqH_refl B t₂)
   | .VTypeBox A, _, _, .boxtm t => box_any (H' := []) (fun _ h => by cases h)
       (fun _ h => by cases h) (eqH_refl A t)
-  | .VTypeDia A, Γ, H, .diatm y hw t => by
+  | .VTypeDia A, Γ, H, .diatm y hy t => by
+      have hw : ∃ X, Γ.push.wit y = some X := hy.imp fun _ h => h.1
       have hw' : ∃ X, (Γ.push.openW y).wit y = some X :=
         hw.imp fun _ h => (Γ.push.le_openW _).witF h
       have hoΔ : (Γ.push.openW y).layers.isOpened

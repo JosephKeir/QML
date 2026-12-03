@@ -6,7 +6,7 @@ import QML.QML_v13_Ctx
 Spec §5.6, D13, D15.  Relational frames; carriers as in v12m, without shapes, `Ind` or root
 possibilities.  A model interprets the **combinators** (`Comb`, v12m's `GFunc`): the free
 algebra over the function symbols with the modal formers `boxMap G`, `diaMap G`, `boxPair`,
-`boxUnit` and `strength`; T adds `here` and `diaHere`, and 4 adds `boxDup` and `diaDup`.  It gives
+`boxUnit` and `strength`; T adds `here`, and 4 adds `boxDup` and `diaDup`.  It gives
 each one an operation on the carriers (`Frame.Ops`) with its evaluation law, and its evaluation is
 injective: an object *is* its values.  Combinators evaluate homomorphically (`Comb.eval`).
 The definition mentions no terms; that every term has a value
@@ -103,9 +103,6 @@ inductive Comb (σ : Signature) : VarType → VarType → Type where
       Comb σ (.VTypeProd (.VTypeBox A) (.VTypeDia B)) (.VTypeDia (.VTypeProd A B))
   /-- T: a necessary object's value here. -/
   | here (hT : ModalSys.T = true) (A : VarType) : Comb σ (.VTypeBox A) A
-  /-- T: at every successor, the content there of the possible object there. -/
-  | diaHere (hT : ModalSys.T = true) (A : VarType) :
-      Comb σ (.VTypeBox (.VTypeDia A)) (.VTypeDia A)
   /-- 4: a necessary object, kept at every successor. -/
   | boxDup (h4 : ModalSys.Four = true) (A : VarType) :
       Comb σ (.VTypeBox A) (.VTypeBox (.VTypeBox A))
@@ -122,7 +119,6 @@ structure Frame.Ops (F : Frame.{u} σ) where
   posStrength : {A B : VarType} → {w : F.W} → F.Nec A w → F.Pos B w →
     F.Pos (.VTypeProd A B) w
   necHere : ModalSys.T = true → {A : VarType} → {w : F.W} → F.Nec A w → F.Dom A w
-  posHere : ModalSys.T = true → {A : VarType} → {w : F.W} → F.Nec (.VTypeDia A) w → F.Pos A w
   necDup : ModalSys.Four = true → {A : VarType} → {w : F.W} → F.Nec A w → F.Nec (.VTypeBox A) w
   posDup : ModalSys.Four = true → {A : VarType} → {w : F.W} → F.Pos A w → F.Nec (.VTypeDia A) w
 
@@ -145,7 +141,6 @@ def Comb.eval (F : Frame.{u} σ) (ops : F.Ops) :
   | _, _, .strength A B, w, x =>
       ops.posStrength (x : F.Nec A w × F.Pos B w).1 (x : F.Nec A w × F.Pos B w).2
   | _, _, .here hT _, _, x => ops.necHere hT x
-  | _, _, .diaHere hT _, _, x => ops.posHere hT x
   | _, _, .boxDup h4 _, _, x => ops.necDup h4 x
   | _, _, .diaDup h4 _, _, x => ops.posDup h4 x
 
@@ -190,13 +185,6 @@ structure Model (σ : Signature) where
         posVal p v ((posStrength_ext n p v).mp hv)) : frame.Dom A v × frame.Dom B v)
   necHere_eval : ∀ (hT : ModalSys.T = true) {A : VarType} {w : frame.W} (n : frame.Nec A w),
     ops.necHere hT n = necEval n w (frame.refl hT w)
-  posHere_ext : ∀ (hT : ModalSys.T = true) {A : VarType} {w : frame.W}
-    (n : frame.Nec (.VTypeDia A) w) (v : frame.W),
-    posExt (ops.posHere hT n) v ↔ ∃ hv : frame.R w v, posExt (necEval n v hv : frame.Pos A v) v
-  posHere_val : ∀ (hT : ModalSys.T = true) {A : VarType} {w : frame.W}
-    (n : frame.Nec (.VTypeDia A) w) (v : frame.W) (h : posExt (ops.posHere hT n) v)
-    (hv : frame.R w v) (h' : posExt (necEval n v hv : frame.Pos A v) v),
-    posVal (ops.posHere hT n) v h = posVal (necEval n v hv : frame.Pos A v) v h'
   necDup_eval : ∀ (h4 : ModalSys.Four = true) {A : VarType} {w : frame.W} (n : frame.Nec A w)
     (v : frame.W) (hv : frame.R w v) (u : frame.W) (hu : frame.R v u),
     necEval (necEval (ops.necDup h4 n) v hv : frame.Nec A v) u hu =

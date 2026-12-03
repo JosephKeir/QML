@@ -51,6 +51,16 @@ theorem Model.diaVal_eq {A : VarType} {w : M.frame.W} {E : M.frame.W → Prop}
     (fun v => (hex.choose_spec.1 v).trans (he v).symm) fun v hp hq =>
       Frame.Obj.mk_inj (Option.some.inj ((hex.choose_spec.2 v hp).symm.trans (h v hq)))]
 
+theorem Model.diaVal_some {A : VarType} {w : M.frame.W} {E : M.frame.W → Prop}
+    {I : M.frame.W → Option M.frame.Obj} {o : M.frame.Obj} (h : M.diaVal A w E I = some o) :
+    ∃ q : M.frame.Pos A w, o = ⟨w, .VTypeDia A, q⟩ ∧
+      (∀ v, M.posExt q v ↔ M.frame.R w v ∧ E v) ∧
+      ∀ v (hv : M.posExt q v), I v = some ⟨v, A, M.posVal q v hv⟩ := by
+  unfold Model.diaVal at h
+  split_ifs at h with hc
+  cases h
+  exact ⟨hc.choose, rfl, hc.choose_spec.1, hc.choose_spec.2⟩
+
 /-! ## Objects along environment changes -/
 
 /-- ⭐**A computed object reads no layer above its own**: the push keeps it. -/

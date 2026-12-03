@@ -1265,7 +1265,7 @@ would B force them to be undone?  *They survive.*  B and 5 add marks to layers, 
   world it passes (convention 1): a function on addresses.
 * *Not covered*: completeness for B (arrow theories, 4.4) and for 5 without 4 (4.7).
 
-**D17 (2026-12-02): a possible object is built on a witness.**  `diatm y t`, with `y` a witness of the next layer
+**D17 (2026-12-02; restricted by D18, 5.15): a possible object is built on a witness.**  `diatm y t`, with `y` a witness of the next layer
 and `t` a term there with `y` opened, instead of `diatm x t` with `y = x.dia`.  Under 4 the possible object
 may be of any lower layer, and only its witness at the next layer matters.  Substitution then treats
 `diatm` exactly as `◇⁰`: both follow the witness's image.
@@ -1286,10 +1286,10 @@ transitivity of `≡` hold for the same systems.
 * *The calculus*: `box_elim` takes an arrow `d`.  It is the only rule that T and 4 change (derived:
   `Proof.box_here`, `Proof.box_dup`).
 * *The semantics*: `sat_move` (moving keeps truth) is the one new fact.  It gives the rule's soundness and modal β.
-* *Models* gained four operations with their laws: `here` and `diaHere` (T), `boxDup` and `diaDup` (4).
-  `Model.full` (every term has a value) holds for every choice of flags.  `diaHere : □◇A → ◇A` was not foreseen
-  in 5.13.  It is the possible object whose content at a successor is the content, there, of the possible object
-  delivered there.
+* *Models* gained three operations with their laws: `here` (T), `boxDup` and `diaDup` (4), as v12m's `extract`,
+  `dup` and `dkeep`.
+  `Model.full` (every term has a value) holds for every choice of flags.  A first version had a fourth, `diaHere`;
+  D18 removed it.
 * *Completeness*: worlds, the Henkin construction and children are untouched.  Accessibility is "`d` children on,
   with an arrow of length `d`" (`World.Desc`, `World.Acc`).  An object is read at a descendant by moving its term.
   The truth lemma's induction counts `⇑` second (`WFF.size`, `WFF.lead`).
@@ -1297,6 +1297,29 @@ transitivity of `≡` hold for the same systems.
   (`Proof.consistent`), and `proves_iff_S4` is a concrete instance.
 * *Left*: completeness assumes B and 5 off (`ModalSys.UpArrows`), in the canonical frame only.  The flags for
   strong axioms have no rules in V13 yet.
+
+**D18 (user, 2026-12-03): which objects can be gathered from a family over the accessible worlds.**
+
+* *Necessary objects*: gather a family when **one term names its member at an arbitrary accessible world**.
+  That is `boxtm t`.  A description ("the `F` at `v`") is not a term, so gathering by description is
+  comprehension, and stays outside the cube.
+* *Possible objects*: **redescribe contents, never make a new extent.**  A possible object that a term builds is
+  present just where one held here (of the focus or below) is present, among the worlds accessible from here.
+  Its content may be any term that uses that one's content.
+* *So*:
+  * `diaMap` and `strength` change the content and keep the extent.  4's `diaDup` keeps it, seen from a later
+    world.
+  * Two unrelated possible objects are not paired: the overlap of their extents would be new.  This is the
+    reason behind "joint possibility goes through pairing".
+  * `□◇A → ◇A` under T (present at `v` where `x(v)` is present at `v`) is not built.  D17's first version
+    allowed it, by letting a possible object be built on any witness of the next layer.  The analogy with
+    `□□A → □A` fails: a necessary object is present everywhere, so gathering one makes no extent.
+* *In the syntax*: `diatm y t` needs `Ctx.Poss`: `y` is the content, one layer up, of a possible object of the
+  focus or below.  Moving and substitution keep this (`Ctx.Moves.poss`, `Subst.wIdx_poss`).  Formulas are not
+  restricted: `◇⁰` may speak of any witness.
+* *As a theorem*: `Term.extent_held`.
+* *B and 5* must keep it.  Their marked and side layers name more possible objects, so the question to ask there
+  is which of them count as held here.
 
 ## 6. Order of work (§12.71 8, revised)
 
