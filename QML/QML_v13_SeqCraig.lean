@@ -1,5 +1,6 @@
 import QML.QML_v13_SeqCut
 import QML.QML_v13_Lower
+import QML.QML_v13_SubstEta
 
 /-!
 # QML v13 — Craig interpolation for tree sequents
@@ -1024,6 +1025,21 @@ theorem WFF.upFree_mono : {Γ Γ' : Ctx} → (h : Γ.Le Γ') → (φ : WFF σ Γ
   | _, _, h, .optx y hy φ => upFree_mono (h.openW y hy _) φ
   | _, _, _, .up _ _ => Iff.rfl
 
+theorem WFF.upFree_subst : (θ : Subst σ) → {Γ Δ : Ctx} → (h : θ.OnC Γ Δ) → (φ : WFF σ Γ) →
+    ((φ.subst θ h).UpFree ↔ φ.UpFree)
+  | _, _, _, _, .atom _ => Iff.rfl
+  | _, _, _, _, .eq _ _ => Iff.rfl
+  | _, _, _, _, .top => Iff.rfl
+  | _, _, _, _, .bot => Iff.rfl
+  | θ, _, _, h, .and φ ψ => and_congr (upFree_subst θ h φ) (upFree_subst θ h ψ)
+  | θ, _, _, h, .or φ ψ => and_congr (upFree_subst θ h φ) (upFree_subst θ h ψ)
+  | θ, _, _, h, .imp φ ψ => and_congr (upFree_subst θ h φ) (upFree_subst θ h ψ)
+  | θ, Γ, Δ, h, .all T φ => upFree_subst (θ.under Γ Δ) (h.bind T) φ
+  | θ, Γ, Δ, h, .ex T φ => upFree_subst (θ.under Γ Δ) (h.bind T) φ
+  | θ, _, _, h, .box φ => upFree_subst θ h.push φ
+  | θ, _, _, h, .optx y hy φ => upFree_subst θ (h.openW y hy _) φ
+  | _, _, _, _, .up _ _ => Iff.rfl
+
 theorem WFF.upFree_conjF {Λ : Ctx} : ∀ l : List (WFF σ Λ), (∀ φ ∈ l, φ.UpFree) →
     (WFF.conjF l).UpFree
   | [], _ => trivial
@@ -1292,6 +1308,184 @@ theorem _root_.V13.Piece.facts {E : Ctx} {x : Hyp σ} (h : Piece E x) :
   obtain ⟨q, hq, b, hb, e, -⟩ := h
   rw [e]; exact ⟨rfl, rfl, Tree.Le.refl _, rfl⟩
 
+/-! ## Folding the pieces at a changed place -/
+
+/-- ⭐**A wrap**: the pieces at the changed place, made one piece of the smaller tree that the
+    larger tree's derivations give back on either side. -/
+def Wraps (C E : Ctx) (sp : Hyp σ → Prop) : Prop :=
+  ∀ A : List (Hyp σ), (∀ x ∈ A, Piece E x ∧ sp x) → ∃ a : Hyp σ, Piece C a ∧
+    (∀ r, a.2.Occ r → ∃ x ∈ A, x.2.Occ r) ∧
+    (∀ {Δ Θ : List (Hyp σ)}, HypsIn Δ C → HypsIn Θ C →
+      Nonempty (Der σ true E (A ++ Δ) Θ) → Nonempty (Der σ true C (a :: Δ) Θ)) ∧
+    (∀ {Δ Θ : List (Hyp σ)}, HypsIn Δ E → HypsIn Θ E →
+      (∀ x ∈ A, Nonempty (Der σ true E Δ (x :: Θ))) → Nonempty (Der σ true E Δ (a :: Θ)))
+
+/-- Every piece away from the changed place lowers to the smaller tree. -/
+def Lowers (C E : Ctx) (sp : Hyp σ → Prop) : Prop :=
+  ∀ x, Piece E x → ¬ sp x → ∃ x', Piece C x' ∧ Hyp.Lowered x' x
+
+/-- ⭐⭐**The pieces folded to the smaller tree**: for clauses `D` (a disjunctive normal form) on
+    the larger tree, a multiformula on the smaller one, `⋁_d (wrap A_d ∧ ⋀ B'_d)` (`A_d` the
+    pieces of `d` at the changed place, `B'_d` the others lowered): each of its dual clauses
+    derived from a clause of `D`, each of its clauses from every transversal of `D`. -/
+theorem foldN {C E : Ctx} (hCE : C.In E) (sp : Hyp σ → Prop)
+    (hW : Wraps C E sp) (hL : Lowers C E sp) :
+    ∀ D : List (List (Hyp σ)), (∀ d ∈ D, ∀ x ∈ d, Piece E x) → ∃ N : MF σ,
+      (∀ x ∈ N.atoms, Piece C x) ∧ (∀ r, N.Occ r → ∃ d ∈ D, Hyps.Occ r d) ∧
+      (∀ {Δ Θ : List (Hyp σ)}, HypsIn Δ C → HypsIn Θ C →
+        (∀ d ∈ D, Nonempty (Der σ true E (d ++ Δ) Θ)) →
+        ∀ k ∈ N.dnf, Nonempty (Der σ true C (k ++ Δ) Θ)) ∧
+      (∀ {Δ Θ : List (Hyp σ)}, HypsIn Δ E → HypsIn Θ E →
+        (∀ S : List (Hyp σ), (∀ d ∈ D, ∃ x ∈ d, x ∈ S) → (∀ x ∈ S, ∃ d ∈ D, x ∈ d) →
+          Nonempty (Der σ true E Δ (S ++ Θ))) →
+        ∀ K ∈ N.cnf, Nonempty (Der σ true E Δ (K ++ Θ)))
+  | [], _ => ⟨.bot, fun _ h => by simp [MF.atoms] at h,
+      fun _ h => by obtain ⟨_, h, _⟩ := h; simp [MF.atoms] at h,
+      fun _ _ _ _ h => by simp [MF.dnf] at h,
+      fun _ _ h K hK => by
+        simp only [MF.cnf, List.mem_singleton] at hK
+        subst hK
+        exact h [] (fun _ h => by cases h) (fun _ h => by cases h)⟩
+  | d :: D, hD => by
+      classical
+      have hd : ∀ x ∈ d, Piece E x := hD d List.mem_cons_self
+      obtain ⟨N', pN, oN, lN, rN⟩ := foldN hCE sp hW hL D
+        fun d' h' => hD d' (List.mem_cons_of_mem _ h')
+      let A := d.filter fun x => decide (sp x)
+      let B := d.filter fun x => !decide (sp x)
+      have hAd : ∀ x ∈ A, x ∈ d ∧ sp x := fun x hx => by
+        simpa [A] using List.mem_filter.mp hx
+      have hBd : ∀ x ∈ B, x ∈ d ∧ ¬ sp x := fun x hx => by
+        simpa [B] using List.mem_filter.mp hx
+      have hdAB : d ⊆ A ++ B := fun x hx => by
+        by_cases e : sp x
+        · exact List.mem_append_left _ (List.mem_filter.mpr ⟨hx, by simp [e]⟩)
+        · exact List.mem_append_right _ (List.mem_filter.mpr ⟨hx, by simp [e]⟩)
+      obtain ⟨a, pa, oa, la, ra⟩ := hW A fun x hx => ⟨hd x (hAd x hx).1, (hAd x hx).2⟩
+      obtain ⟨B', hBB⟩ := List.exists_forall₂
+        (R := fun x' x => Piece C x' ∧ Hyp.Lowered x' x ∧ Piece E x) B fun x hx =>
+          (hL x (hd x (hBd x hx).1) (hBd x hx).2).imp fun _ h =>
+            ⟨h.1, h.2, hd x (hBd x hx).1⟩
+      have hB'C : HypsIn B' C := fun y hy => by
+        obtain ⟨_, -, h, -⟩ := hBB.memL hy; exact h.in
+      have hAE : HypsIn A E := fun x hx => (hd x (hAd x hx).1).in
+      have hBE : HypsIn B E := fun x hx => (hd x (hBd x hx).1).in
+      have hdE : HypsIn d E := fun x hx => (hd x hx).in
+      refine ⟨.or (.and (.atom a) (MF.conj B')) N', ?_, ?_, ?_, ?_⟩
+      · intro y hy
+        simp only [MF.atoms, MF.atoms_conj, List.mem_append, List.mem_singleton] at hy
+        rcases hy with (rfl | hy) | hy
+        · exact pa
+        · obtain ⟨_, -, h, -⟩ := hBB.memL hy; exact h
+        · exact pN y hy
+      · rintro r ⟨y, hy, ho⟩
+        simp only [MF.atoms, MF.atoms_conj, List.mem_append, List.mem_singleton] at hy
+        rcases hy with (rfl | hy) | hy
+        · obtain ⟨x, hx, ho⟩ := oa r ho
+          exact ⟨d, List.mem_cons_self, x, (hAd x hx).1, ho⟩
+        · obtain ⟨x, hx, -, hl, -⟩ := hBB.memL hy
+          exact ⟨d, List.mem_cons_self, x, (hBd x hx).1, (hl.occ r).mp ho⟩
+        · obtain ⟨d', hd', h⟩ := oN r ⟨y, hy, ho⟩
+          exact ⟨d', List.mem_cons_of_mem _ hd', h⟩
+      · intro Δ Θ hΔ hΘ h k hk
+        simp only [MF.dnf, MF.dnf_conj, MF.prod, List.flatMap_cons, List.flatMap_nil,
+          List.map_cons, List.map_nil, List.append_nil, List.mem_append, List.mem_cons,
+          List.not_mem_nil, or_false] at hk
+        rcases hk with rfl | hk
+        · have hΔE := HypsIn.mono hΔ hCE
+          have hΘE := HypsIn.mono hΘ hCE
+          have hB'E := HypsIn.mono hB'C hCE
+          obtain ⟨d₀⟩ := h d List.mem_cons_self
+          obtain ⟨d₁⟩ := wkn (Δ' := B ++ (A ++ Δ)) d₀
+            (fun x hx => by
+              rcases List.mem_append.mp hx with hx | hx
+              · rcases List.mem_append.mp (hdAB hx) with hx | hx <;> simp [hx]
+              · simp [hx])
+            (List.Subset.refl _) (hypsIn_append hBE (hypsIn_append hAE hΔE)) hΘE
+          obtain ⟨d₂⟩ := sameLs (C := E) hΘE (L' := B') (L := B)
+            (hBB.imp fun {y x} h => h.2.1.same (h.1.in.trans hCE) h.2.2.in)
+            hBE hB'E (hypsIn_append hAE hΔE) ⟨d₁⟩
+          obtain ⟨d₃⟩ := wkn (Δ' := A ++ (B' ++ Δ)) d₂
+            (fun z hz => by simp only [List.mem_append] at hz ⊢; tauto) (List.Subset.refl _)
+            (hypsIn_append hAE (hypsIn_append hB'E hΔE)) hΘE
+          exact la (hypsIn_append hB'C hΔ) hΘ ⟨d₃⟩
+        · exact lN hΔ hΘ (fun d' hd' => h d' (List.mem_cons_of_mem _ hd')) k hk
+      · intro Δ Θ hΔ hΘ h K hK
+        simp only [MF.cnf, MF.cnf_conj, MF.prod, List.mem_flatMap, List.mem_map] at hK
+        obtain ⟨K₁, hK₁, K₂, hK₂, rfl⟩ := hK
+        have hK₁E : HypsIn K₁ E := by
+          simp only [List.mem_append, List.mem_singleton, List.mem_map] at hK₁
+          rcases hK₁ with rfl | ⟨b', hb', rfl⟩
+          · exact HypsIn.cons (pa.in.trans hCE) fun _ h => by cases h
+          · exact HypsIn.cons ((hB'C b' hb').trans hCE) fun _ h => by cases h
+        have key : ∀ S' : List (Hyp σ), (∀ d ∈ D, ∃ x ∈ d, x ∈ S') →
+            (∀ x ∈ S', ∃ d ∈ D, x ∈ d) → Nonempty (Der σ true E Δ (S' ++ (K₁ ++ Θ))) := by
+          intro S' hS₁ hS₂
+          have hS'E : HypsIn S' E := fun x hx => by
+            obtain ⟨d', hd', hx'⟩ := hS₂ x hx
+            exact (hD d' (List.mem_cons_of_mem _ hd') x hx').in
+          have hSΘ := hypsIn_append hS'E hΘ
+          have ext : ∀ x ∈ d, Nonempty (Der σ true E Δ (x :: (S' ++ Θ))) := fun x hx =>
+            h (x :: S') (fun d' hd' => by
+                rcases List.mem_cons.mp hd' with rfl | hd'
+                · exact ⟨x, hx, List.mem_cons_self⟩
+                · obtain ⟨z, hz, hzS⟩ := hS₁ d' hd'
+                  exact ⟨z, hz, List.mem_cons_of_mem _ hzS⟩)
+              (fun z hz => by
+                rcases List.mem_cons.mp hz with rfl | hz
+                · exact ⟨d, List.mem_cons_self, hx⟩
+                · obtain ⟨d', hd', h'⟩ := hS₂ z hz
+                  exact ⟨d', List.mem_cons_of_mem _ hd', h'⟩)
+          simp only [List.mem_append, List.mem_singleton, List.mem_map] at hK₁
+          rcases hK₁ with rfl | ⟨b', hb', rfl⟩
+          · obtain ⟨d₁⟩ := ra hΔ hSΘ fun x hx => ext x (hAd x hx).1
+            exact wkn d₁ (List.Subset.refl _)
+              (fun z hz => by simp only [List.mem_append, List.mem_cons] at hz ⊢; tauto) hΔ
+              (hypsIn_append hS'E (hypsIn_append hK₁E hΘ))
+          · obtain ⟨b, hbB, -, hl, hbE⟩ := hBB.memL hb'
+            obtain ⟨d₀⟩ := ext b (hBd b hbB).1
+            obtain ⟨d₁⟩ := sameR d₀ (hl.same ((hB'C b' hb').trans hCE) hbE.in) hΔ hSΘ
+            exact wkn d₁ (List.Subset.refl _)
+              (fun z hz => by simp only [List.mem_append, List.mem_cons] at hz ⊢; tauto) hΔ
+              (hypsIn_append hS'E (hypsIn_append hK₁E hΘ))
+        obtain ⟨d₀⟩ := rN hΔ (hypsIn_append hK₁E hΘ) key K₂ hK₂
+        have hK₂E : HypsIn K₂ E := fun x hx =>
+          ((pN x (MF.mem_atoms_of_cnf hK₂ x hx)).in).trans hCE
+        exact wkn d₀ (List.Subset.refl _)
+          (fun z hz => by simp only [List.mem_append] at hz ⊢; tauto) hΔ
+          (hypsIn_append (hypsIn_append hK₁E hK₂E) hΘ)
+
+/-- ⭐⭐**An interpolant across a change of the tree**: the premise's, folded.  `R` is the rule
+    that made the change, in the first part. -/
+theorem Itp.fold {C E : Ctx} (hCE : C.In E) (sp : Hyp σ → Prop)
+    (hW : Wraps C E sp) (hLw : Lowers C E sp)
+    {Δ₁ Θ₁ Δ₁' Θ₁' Δ₂ Θ₂ : List (Hyp σ)} {M' : MF σ} (I : Itp E Δ₁' Θ₁' Δ₂ Θ₂ M')
+    (h₁' : HypsIn (Δ₁' ++ Θ₁') E) (h₂ : HypsIn (Δ₂ ++ Θ₂) C)
+    (R : ∀ K : List (Hyp σ), HypsIn K C → Der σ true E Δ₁' (K ++ Θ₁') →
+      Nonempty (Der σ true C Δ₁ (K ++ Θ₁)))
+    (hocc : ∀ r, Hyps.Occ r (Δ₁' ++ Θ₁') → Hyps.Occ r (Δ₁ ++ Θ₁)) :
+    ∃ M, Itp C Δ₁ Θ₁ Δ₂ Θ₂ M := by
+  obtain ⟨N, pN, oN, lN, rN⟩ := foldN hCE sp hW hLw M'.dnf fun d hd x hx =>
+    I.piece x (MF.mem_atoms_of_dnf hd x hx)
+  refine ⟨N, ⟨pN, fun K hK => ?_, lN (HypsIn.app_left h₂) (HypsIn.app_right h₂) I.left,
+    fun r hr => ?_⟩⟩
+  · have hKC : HypsIn K C := fun x hx => (pN x (MF.mem_atoms_of_cnf hK x hx)).in
+    obtain ⟨d⟩ := rN (HypsIn.app_left h₁') (HypsIn.app_right h₁') (fun S hS₁ hS₂ => by
+        obtain ⟨k, hk, hkS⟩ := MF.transversal M' S hS₁
+        obtain ⟨e⟩ := I.right k hk
+        have hSE : HypsIn S E := fun x hx => by
+          obtain ⟨d, hd, hx'⟩ := hS₂ x hx
+          exact (I.piece x (MF.mem_atoms_of_dnf hd x hx')).in
+        exact wkn e (List.Subset.refl _) (fun z hz => by
+            rcases List.mem_append.mp hz with hz | hz
+            · exact List.mem_append_left _ (hkS hz)
+            · exact List.mem_append_right _ hz)
+          (HypsIn.app_left h₁') (hypsIn_append hSE (HypsIn.app_right h₁'))) K hK
+    exact R K hKC d
+  · obtain ⟨d, hd, y, hy, ho⟩ := oN r hr
+    have : M'.Occ r := ⟨y, MF.mem_atoms_of_dnf hd y hy, ho⟩
+    exact ⟨hocc r (I.occ r this).1, (I.occ r this).2⟩
+
 section branch
 
 variable {C E : Ctx} {w : Pos} (hw : C.tree.Has w)
@@ -1343,203 +1537,85 @@ theorem Piece.same_leaf {S Y : Ctx} {x : Hyp σ} (hxS : x.1.In S) (hY : Y.In S)
   exact Hyp.same_moved hxS hY hp hf K₀ fun _ _ => rfl
 
 include hw in
-/-- ⭐⭐**The pieces of a new branch, pushed to its parent**: for clauses `D` (a disjunctive
-    normal form) on the tree with the new leaf, a multiformula on the tree without it, each of
-    its dual clauses derived from a clause of `D` (`◇` opens the leaf again) and each of its
-    clauses from every transversal of `D` (the leaf made by `□R` or seriality, then `□L`). -/
-theorem branchN (hB : ModalSys.B = false) (h5 : ModalSys.Five = false)
-    (hT : E.tree = C.tree.add (C.bd :: w) false) (hbd : C.bd ≤ E.bd) :
-    ∀ D : List (List (Hyp σ)), (∀ d ∈ D, ∀ x ∈ d, Piece E x) → ∃ N : MF σ,
-      (∀ x ∈ N.atoms, Piece C x) ∧ (∀ r, N.Occ r → ∃ d ∈ D, Hyps.Occ r d) ∧
-      (∀ {Δ Θ : List (Hyp σ)}, HypsIn Δ C → HypsIn Θ C →
-        (∀ d ∈ D, Nonempty (Der σ true E (d ++ Δ) Θ)) →
-        ∀ k ∈ N.dnf, Nonempty (Der σ true C (k ++ Δ) Θ)) ∧
-      (∀ {Δ Θ : List (Hyp σ)}, HypsIn Δ E → HypsIn Θ E →
-        (∀ S : List (Hyp σ), (∀ d ∈ D, ∃ x ∈ d, x ∈ S) → (∀ x ∈ S, ∃ d ∈ D, x ∈ d) →
-          Nonempty (Der σ true E Δ (S ++ Θ))) →
-        ∀ K ∈ N.cnf, Nonempty (Der σ true E Δ (K ++ Θ)))
-  | [], _ => ⟨.bot, fun _ h => by simp [MF.atoms] at h,
-      fun _ h => by obtain ⟨_, h, _⟩ := h; simp [MF.atoms] at h,
-      fun _ _ _ _ h => by simp [MF.dnf] at h,
-      fun _ _ h K hK => by
-        simp only [MF.cnf, List.mem_singleton] at hK
-        subst hK
-        exact h [] (fun _ h => by cases h) (fun _ h => by cases h)⟩
-  | d :: D, hD => by
-      classical
-      have hd : ∀ x ∈ d, Piece E x := hD d List.mem_cons_self
-      obtain ⟨N', pN, oN, lN, rN⟩ := branchN hB h5 hT hbd D
-        fun d' h' => hD d' (List.mem_cons_of_mem _ h')
-      have hL : C.tree.Le E.tree := by rw [hT]; exact Tree.le_add (C.not_has_bd w) false
-      have hsd : C.sd = E.sd := by change C.tree.nextSlot = E.tree.nextSlot; rw [hT]; rfl
-      have hCE : C.In E := ⟨hL, hsd⟩
-      let P := C.place w hw C.bd le_rfl
-      have hPC : P.In C := ⟨Tree.Le.refl _, rfl⟩
-      have hPE : P.In E := hPC.trans hCE
-      let A := d.filter fun x => decide (x.1.focus = C.bd :: w)
-      let B := d.filter fun x => !decide (x.1.focus = C.bd :: w)
-      have hAd : ∀ x ∈ A, x ∈ d ∧ x.1.focus = C.bd :: w := fun x hx => by
-        simpa [A] using List.mem_filter.mp hx
-      have hBd : ∀ x ∈ B, x ∈ d ∧ x.1.focus ≠ C.bd :: w := fun x hx => by
-        simpa [B] using List.mem_filter.mp hx
-      have hdAB : d ⊆ A ++ B := fun x hx => by
-        by_cases e : x.1.focus = C.bd :: w
-        · exact List.mem_append_left _ (List.mem_filter.mpr ⟨hx, by simp [e]⟩)
-        · exact List.mem_append_right _ (List.mem_filter.mpr ⟨hx, by simp [e]⟩)
-      have hA : ∀ x ∈ A, x.1.Moves (fun p => p) P.push := fun x hx =>
-        Piece.toLeaf hw hT (hd x (hAd x hx).1) (hAd x hx).2
-      obtain ⟨B', hBB⟩ := List.exists_forall₂
-        (R := fun x' x => Piece C x' ∧ Hyp.Lowered x' x ∧ Piece E x) B fun x hx =>
-          (Piece.lower hB h5 hT hbd (hd x (hBd x hx).1) (hBd x hx).2).imp fun _ h =>
-            ⟨h.1, h.2, hd x (hBd x hx).1⟩
-      have hB'C : HypsIn B' C := fun y hy => by
-        obtain ⟨_, -, h, -⟩ := hBB.memL hy; exact h.in
-      have hdE : HypsIn d E := fun x hx => (hd x hx).in
-      let χ : WFF σ P.push := WFF.conjF (A.pmap (fun x hx => x.2.move hx) hA)
-      have hχ : χ.UpFree := WFF.upFree_conjF _ fun φ hφ => by
-        obtain ⟨x, hx, rfl⟩ := List.mem_pmap.mp hφ
-        obtain ⟨_, _, _, _, _, hu⟩ := hd x (hAd x hx).1
-        exact (WFF.upFree_move _ _).mpr hu
-      refine ⟨.or (.and (.atom ⟨P, χ.dia⟩) (MF.conj B')) N', ?_, ?_, ?_, ?_⟩
-      · -- pieces
-        intro y hy
-        simp only [MF.atoms, MF.atoms_conj, List.mem_append, List.mem_singleton] at hy
-        rcases hy with (rfl | hy) | hy
-        · exact ⟨w, hw, C.bd, le_rfl, rfl, ⟨hχ, trivial⟩, trivial⟩
-        · obtain ⟨_, -, h, -⟩ := hBB.memL hy; exact h
-        · exact pN y hy
-      · -- relation symbols
-        rintro r ⟨y, hy, ho⟩
-        simp only [MF.atoms, MF.atoms_conj, List.mem_append, List.mem_singleton] at hy
-        rcases hy with (rfl | hy) | hy
-        · simp only [WFF.dia, WFF.neg, WFF.Occ, or_false] at ho
-          obtain ⟨φ, hφ, ho⟩ := (WFF.occ_conjF r _).mp ho
-          obtain ⟨x, hx, rfl⟩ := List.mem_pmap.mp hφ
-          exact ⟨d, List.mem_cons_self, x, (hAd x hx).1, (WFF.occ_move r _ _).mp ho⟩
-        · obtain ⟨x, hx, -, hl, -⟩ := hBB.memL hy
-          exact ⟨d, List.mem_cons_self, x, (hBd x hx).1, (hl.occ r).mp ho⟩
-        · obtain ⟨d', hd', h⟩ := oN r ⟨y, hy, ho⟩
-          exact ⟨d', List.mem_cons_of_mem _ hd', h⟩
-      · -- the second part: `◇` on the left
-        intro Δ Θ hΔ hΘ h k hk
-        simp only [MF.dnf, MF.dnf_conj, MF.prod, List.flatMap_cons, List.flatMap_nil,
-          List.map_cons, List.map_nil, List.append_nil, List.mem_append, List.mem_cons,
-          List.not_mem_nil, or_false] at hk
-        rcases hk with rfl | hk
-        · let F := (P.on C hPC).push
-          have hCF : C.In F := ⟨(P.on C hPC).toView.tree_push false, rfl⟩
-          have hEFt : E.tree.Le F.tree := by
-            change E.tree.Le (C.tree.add _ false); rw [hT]; exact Tree.Le.refl _
-          have hEFs : E.sd = F.sd := by
-            change E.tree.nextSlot = (C.tree.add _ false).nextSlot; rw [hT]; rfl
-          have hEF : E.In F := ⟨hEFt, hEFs⟩
-          have hFF : F.In F := Ctx.In.refl _
-          have hΔF := HypsIn.mono hΔ hCF
-          have hΘF := HypsIn.mono hΘ hCF
-          have hB'F := HypsIn.mono hB'C hCF
-          let Hp := (Ctx.inc_on hPC).moves.push
-          let A'' := A.pmap (fun x hx => (⟨F, (x.2.move hx).move Hp⟩ : Hyp σ)) hA
-          have hA''F : HypsIn A'' F := fun y hy => by
-            obtain ⟨_, _, rfl⟩ := List.mem_pmap.mp hy; exact hFF
-          have hAF : HypsIn A F := fun x hx => ((hd x (hAd x hx).1).in).trans hEF
-          have hBF : HypsIn B F := fun x hx => ((hd x (hBd x hx).1).in).trans hEF
-          obtain ⟨d₀⟩ := h d List.mem_cons_self
-          obtain ⟨d₁⟩ := retree (C' := F) (Δ' := A ++ (B ++ Δ)) (Θ' := Θ) d₀ hEF.tree hEF.sd
-            (hypsIn_append hdE (HypsIn.mono hΔ hCE)) (HypsIn.mono hΘ hCE)
-            (fun x hx => by
-              rcases List.mem_append.mp hx with hx | hx
-              · rw [← List.append_assoc]; exact List.mem_append_left _ (hdAB hx)
-              · simp [hx])
-            (List.Subset.refl _) (hypsIn_append hAF (hypsIn_append hBF hΔF)) hΘF
-          obtain ⟨d₂⟩ := sameLs (C := F) hΘF (L' := A'') (L := A)
-            (List.forall₂_pmap _ A hA fun x hx => by
-              obtain ⟨hp, ht, hxE⟩ := (hd x (hAd x hx).1).facts
-              exact Piece.same_leaf hw (hxE.trans hEF) hFF hp (hAd x hx).2 (hA x hx) Hp
-                (fun p => upd_id_self _ p) (by rw [ht]; exact hEF.tree) (hxE.sd.trans hEF.sd))
-            hAF hA''F (hypsIn_append hBF hΔF) ⟨d₁⟩
-          obtain ⟨d₃⟩ := wkn (Δ' := B ++ (A'' ++ Δ)) d₂
-            (fun z hz => by simp only [List.mem_append] at hz ⊢; tauto) (List.Subset.refl _)
-            (hypsIn_append hBF (hypsIn_append hA''F hΔF)) hΘF
-          obtain ⟨d₄⟩ := sameLs (C := F) hΘF (L' := B') (L := B)
-            (hBB.imp fun {y x} h => h.2.1.same (h.1.in.trans hCF) (h.2.2.in.trans hEF))
-            hBF hB'F (hypsIn_append hA''F hΔF) ⟨d₃⟩
-          obtain ⟨d₅⟩ := wkn (Δ' := A'' ++ (B' ++ Δ)) d₄
-            (fun z hz => by simp only [List.mem_append] at hz ⊢; tauto) (List.Subset.refl _)
-            (hypsIn_append hA''F (hypsIn_append hB'F hΔF)) hΘF
-          have eA : ((A.pmap (fun x hx => x.2.move hx) hA).map (WFF.move Hp)).map
-              (fun φ => (⟨F, φ⟩ : Hyp σ)) = A'' := by
-            simp only [A'', List.map_pmap]
-          obtain ⟨d₆⟩ := conjL hFF ((A.pmap (fun x hx => x.2.move hx) hA).map (WFF.move Hp))
-            (Δ := B' ++ Δ) (hypsIn_append hB'F hΔF) hΘF (by rw [eA]; exact ⟨d₅⟩)
-          have eχ : χ.move Hp = WFF.conjF ((A.pmap (fun x hx => x.2.move hx) hA).map
-              (WFF.move Hp)) := WFF.conjF_move Hp _
-          rw [← eχ] at d₆
-          obtain ⟨d₇⟩ := diaL hPC χ (hypsIn_append hB'C hΔ) hΘ d₆
-          exact ⟨d₇⟩
-        · exact lN hΔ hΘ (fun d' hd' => h d' (List.mem_cons_of_mem _ hd')) k hk
-      · -- the first part: `◇` on the right
-        intro Δ Θ hΔ hΘ h K hK
-        simp only [MF.cnf, MF.cnf_conj, MF.prod, List.mem_flatMap, List.mem_map] at hK
-        obtain ⟨K₁, hK₁, K₂, hK₂, rfl⟩ := hK
-        have hK₁E : HypsIn K₁ E := by
-          simp only [List.mem_append, List.mem_singleton, List.mem_map] at hK₁
-          rcases hK₁ with rfl | ⟨b', hb', rfl⟩
-          · exact HypsIn.cons hPE fun _ h => by cases h
-          · exact HypsIn.cons ((hB'C b' hb').trans hCE) fun _ h => by cases h
-        have key : ∀ S' : List (Hyp σ), (∀ d ∈ D, ∃ x ∈ d, x ∈ S') →
-            (∀ x ∈ S', ∃ d ∈ D, x ∈ d) → Nonempty (Der σ true E Δ (S' ++ (K₁ ++ Θ))) := by
-          intro S' hS₁ hS₂
-          have hS'E : HypsIn S' E := fun x hx => by
-            obtain ⟨d', hd', hx'⟩ := hS₂ x hx
-            exact (hD d' (List.mem_cons_of_mem _ hd') x hx').in
-          have hSΘ := hypsIn_append hS'E hΘ
-          have ext : ∀ x ∈ d, Nonempty (Der σ true E Δ (x :: (S' ++ Θ))) := fun x hx =>
-            h (x :: S') (fun d' hd' => by
-                rcases List.mem_cons.mp hd' with rfl | hd'
-                · exact ⟨x, hx, List.mem_cons_self⟩
-                · obtain ⟨z, hz, hzS⟩ := hS₁ d' hd'
-                  exact ⟨z, hz, List.mem_cons_of_mem _ hzS⟩)
-              (fun z hz => by
-                rcases List.mem_cons.mp hz with rfl | hz
-                · exact ⟨d, List.mem_cons_self, hx⟩
-                · obtain ⟨d', hd', h'⟩ := hS₂ z hz
-                  exact ⟨d', List.mem_cons_of_mem _ hd', h'⟩)
-          simp only [List.mem_append, List.mem_singleton, List.mem_map] at hK₁
-          rcases hK₁ with rfl | ⟨b', hb', rfl⟩
-          · have ha : E.tree.Arrow P.focus (C.bd :: w) := by
-              rw [hT]; exact P.toView.arrow_push false
-            let G := (P.on E hPE).go (C.bd :: w) ha
-            have hG : G.In E := ⟨Tree.Le.refl _, rfl⟩
-            let H₂ := Ctx.push_moves (Ctx.inc_on hPE) ha (E.thawed _ ha.has.2)
-            obtain ⟨d₀⟩ := conjR (C := E) hG
-              ((A.pmap (fun x hx => x.2.move hx) hA).map (WFF.move H₂)) (Θ := S' ++ Θ) hΔ hSΘ
-              (fun φ hφ => by
-                obtain ⟨φ₀, hφ₀, rfl⟩ := List.mem_map.mp hφ
-                obtain ⟨x, hx, rfl⟩ := List.mem_pmap.mp hφ₀
-                obtain ⟨hp, ht, hxE⟩ := (hd x (hAd x hx).1).facts
-                obtain ⟨d'⟩ := ext x (hAd x hx).1
-                exact sameR d' (Piece.same_leaf hw hxE hG hp (hAd x hx).2 (hA x hx) H₂
-                  (fun p => upd_id_self _ p) (by rw [ht]; exact Tree.Le.refl _) hxE.sd)
-                  hΔ hSΘ)
-            have eχ : χ.goto (Ctx.inc_on hPE) ha (E.thawed _ ha.has.2) =
-                WFF.conjF ((A.pmap (fun x hx => x.2.move hx) hA).map (WFF.move H₂)) :=
-              WFF.conjF_move H₂ _
-            rw [← eχ] at d₀
-            obtain ⟨d₁⟩ := diaR hPE ha χ hΔ hSΘ d₀
-            exact wkn d₁ (List.Subset.refl _)
-              (fun z hz => by simp only [List.mem_append, List.mem_cons] at hz ⊢; tauto) hΔ
-              (hypsIn_append hS'E (hypsIn_append hK₁E hΘ))
-          · obtain ⟨b, hbB, -, hl, hbE⟩ := hBB.memL hb'
-            obtain ⟨d₀⟩ := ext b (hBd b hbB).1
-            obtain ⟨d₁⟩ := sameR d₀ (hl.same ((hB'C b' hb').trans hCE) hbE.in) hΔ hSΘ
-            exact wkn d₁ (List.Subset.refl _)
-              (fun z hz => by simp only [List.mem_append, List.mem_cons] at hz ⊢; tauto) hΔ
-              (hypsIn_append hS'E (hypsIn_append hK₁E hΘ))
-        obtain ⟨d₀⟩ := rN hΔ (hypsIn_append hK₁E hΘ) key K₂ hK₂
-        have hK₂E : HypsIn K₂ E := fun x hx => ((pN x (MF.mem_atoms_of_cnf hK₂ x hx)).in).trans hCE
-        exact wkn d₀ (List.Subset.refl _)
-          (fun z hz => by simp only [List.mem_append] at hz ⊢; tauto) hΔ
-          (hypsIn_append (hypsIn_append hK₁E hK₂E) hΘ)
+/-- ⭐**The wrap at a new leaf**: the pieces at the leaf, conjoined in the body of `□` at the
+    parent's place, under `◇`. -/
+theorem leafWrap (hT : E.tree = C.tree.add (C.bd :: w) false) :
+    Wraps C E fun x : Hyp σ => x.1.focus = C.bd :: w := by
+  intro A hA₀
+  have hL : C.tree.Le E.tree := by rw [hT]; exact Tree.le_add (C.not_has_bd w) false
+  have hsd : C.sd = E.sd := by change C.tree.nextSlot = E.tree.nextSlot; rw [hT]; rfl
+  have hCE : C.In E := ⟨hL, hsd⟩
+  let P := C.place w hw C.bd le_rfl
+  have hPC : P.In C := ⟨Tree.Le.refl _, rfl⟩
+  have hPE : P.In E := hPC.trans hCE
+  have hA : ∀ x ∈ A, x.1.Moves (fun p => p) P.push := fun x hx =>
+    Piece.toLeaf hw hT (hA₀ x hx).1 (hA₀ x hx).2
+  have hAE : HypsIn A E := fun x hx => (hA₀ x hx).1.in
+  let χ : WFF σ P.push := WFF.conjF (A.pmap (fun x hx => x.2.move hx) hA)
+  have hχ : χ.UpFree := WFF.upFree_conjF _ fun φ hφ => by
+    obtain ⟨x, hx, rfl⟩ := List.mem_pmap.mp hφ
+    obtain ⟨_, _, _, _, _, hu⟩ := (hA₀ x hx).1
+    exact (WFF.upFree_move _ _).mpr hu
+  refine ⟨⟨P, χ.dia⟩, ⟨w, hw, C.bd, le_rfl, rfl, ⟨hχ, trivial⟩, trivial⟩, ?_, ?_, ?_⟩
+  · intro r ho
+    simp only [WFF.dia, WFF.neg, WFF.Occ, or_false] at ho
+    obtain ⟨φ, hφ, ho⟩ := (WFF.occ_conjF r _).mp ho
+    obtain ⟨x, hx, rfl⟩ := List.mem_pmap.mp hφ
+    exact ⟨x, hx, (WFF.occ_move r _ _).mp ho⟩
+  · intro Δ Θ hΔ hΘ ⟨d₀⟩
+    let F := (P.on C hPC).push
+    have hCF : C.In F := ⟨(P.on C hPC).toView.tree_push false, rfl⟩
+    have hEFt : E.tree.Le F.tree := by
+      change E.tree.Le (C.tree.add _ false); rw [hT]; exact Tree.Le.refl _
+    have hEFs : E.sd = F.sd := by
+      change E.tree.nextSlot = (C.tree.add _ false).nextSlot; rw [hT]; rfl
+    have hEF : E.In F := ⟨hEFt, hEFs⟩
+    have hFF : F.In F := Ctx.In.refl _
+    have hΔF := HypsIn.mono hΔ hCF
+    have hΘF := HypsIn.mono hΘ hCF
+    let Hp := (Ctx.inc_on hPC).moves.push
+    let A'' := A.pmap (fun x hx => (⟨F, (x.2.move hx).move Hp⟩ : Hyp σ)) hA
+    have hA''F : HypsIn A'' F := fun y hy => by
+      obtain ⟨_, _, rfl⟩ := List.mem_pmap.mp hy; exact hFF
+    have hAF : HypsIn A F := fun x hx => (hAE x hx).trans hEF
+    obtain ⟨d₁⟩ := retree (C' := F) (Δ' := A ++ Δ) (Θ' := Θ) d₀ hEF.tree hEF.sd
+      (hypsIn_append hAE (HypsIn.mono hΔ hCE)) (HypsIn.mono hΘ hCE) (List.Subset.refl _)
+      (List.Subset.refl _) (hypsIn_append hAF hΔF) hΘF
+    obtain ⟨d₂⟩ := sameLs (C := F) hΘF (L' := A'') (L := A)
+      (List.forall₂_pmap _ A hA fun x hx => by
+        obtain ⟨hp, ht, hxE⟩ := (hA₀ x hx).1.facts
+        exact Piece.same_leaf hw (hxE.trans hEF) hFF hp (hA₀ x hx).2 (hA x hx) Hp
+          (fun p => upd_id_self _ p) (by rw [ht]; exact hEF.tree) (hxE.sd.trans hEF.sd))
+      hAF hA''F hΔF ⟨d₁⟩
+    have eA : ((A.pmap (fun x hx => x.2.move hx) hA).map (WFF.move Hp)).map
+        (fun φ => (⟨F, φ⟩ : Hyp σ)) = A'' := by
+      simp only [A'', List.map_pmap]
+    obtain ⟨d₃⟩ := conjL hFF ((A.pmap (fun x hx => x.2.move hx) hA).map (WFF.move Hp))
+      (Δ := Δ) hΔF hΘF (by rw [eA]; exact ⟨d₂⟩)
+    have eχ : χ.move Hp = WFF.conjF ((A.pmap (fun x hx => x.2.move hx) hA).map
+        (WFF.move Hp)) := WFF.conjF_move Hp _
+    rw [← eχ] at d₃
+    exact diaL hPC χ hΔ hΘ d₃
+  · intro Δ Θ hΔ hΘ ext
+    have ha : E.tree.Arrow P.focus (C.bd :: w) := by
+      rw [hT]; exact P.toView.arrow_push false
+    let G := (P.on E hPE).go (C.bd :: w) ha
+    have hG : G.In E := ⟨Tree.Le.refl _, rfl⟩
+    let H₂ := Ctx.push_moves (Ctx.inc_on hPE) ha (E.thawed _ ha.has.2)
+    obtain ⟨d₀⟩ := conjR (C := E) hG
+      ((A.pmap (fun x hx => x.2.move hx) hA).map (WFF.move H₂)) (Θ := Θ) hΔ hΘ
+      (fun φ hφ => by
+        obtain ⟨φ₀, hφ₀, rfl⟩ := List.mem_map.mp hφ
+        obtain ⟨x, hx, rfl⟩ := List.mem_pmap.mp hφ₀
+        obtain ⟨hp, ht, hxE⟩ := (hA₀ x hx).1.facts
+        obtain ⟨d'⟩ := ext x hx
+        exact sameR d' (Piece.same_leaf hw hxE hG hp (hA₀ x hx).2 (hA x hx) H₂
+          (fun p => upd_id_self _ p) (by rw [ht]; exact Tree.Le.refl _) hxE.sd) hΔ hΘ)
+    have eχ : χ.goto (Ctx.inc_on hPE) ha (E.thawed _ ha.has.2) =
+        WFF.conjF ((A.pmap (fun x hx => x.2.move hx) hA).map (WFF.move H₂)) :=
+      WFF.conjF_move H₂ _
+    rw [← eχ] at d₀
+    exact diaR hPE ha χ hΔ hΘ d₀
 
 include hw in
 /-- ⭐⭐**An interpolant across a new branch**: the premise's, its pieces at the new leaf pushed to
@@ -1552,26 +1628,11 @@ theorem Itp.branch (hB : ModalSys.B = false) (h5 : ModalSys.Five = false)
       Nonempty (Der σ true C Δ₁ (K ++ Θ₁)))
     (hocc : ∀ r, Hyps.Occ r (Δ₁ ++ Θ₁') → Hyps.Occ r (Δ₁ ++ Θ₁)) :
     ∃ M, Itp C Δ₁ Θ₁ Δ₂ Θ₂ M := by
-  obtain ⟨N, pN, oN, lN, rN⟩ := branchN hw hB h5 hT hbd M'.dnf fun d hd x hx =>
-    I.piece x (MF.mem_atoms_of_dnf hd x hx)
-  refine ⟨N, ⟨pN, fun K hK => ?_, lN (HypsIn.app_left h₂) (HypsIn.app_right h₂) I.left,
-    fun r hr => ?_⟩⟩
-  · have hKC : HypsIn K C := fun x hx => (pN x (MF.mem_atoms_of_cnf hK x hx)).in
-    obtain ⟨d⟩ := rN (HypsIn.app_left h₁') (HypsIn.app_right h₁') (fun S hS₁ hS₂ => by
-        obtain ⟨k, hk, hkS⟩ := MF.transversal M' S hS₁
-        obtain ⟨e⟩ := I.right k hk
-        have hSE : HypsIn S E := fun x hx => by
-          obtain ⟨d, hd, hx'⟩ := hS₂ x hx
-          exact (I.piece x (MF.mem_atoms_of_dnf hd x hx')).in
-        exact wkn e (List.Subset.refl _) (fun z hz => by
-            rcases List.mem_append.mp hz with hz | hz
-            · exact List.mem_append_left _ (hkS hz)
-            · exact List.mem_append_right _ hz)
-          (HypsIn.app_left h₁') (hypsIn_append hSE (HypsIn.app_right h₁'))) K hK
-    exact R K hKC d
-  · obtain ⟨d, hd, y, hy, ho⟩ := oN r hr
-    have : M'.Occ r := ⟨y, MF.mem_atoms_of_dnf hd y hy, ho⟩
-    exact ⟨hocc r (I.occ r this).1, (I.occ r this).2⟩
+  classical
+  have hL : C.tree.Le E.tree := by rw [hT]; exact Tree.le_add (C.not_has_bd w) false
+  have hsd : C.sd = E.sd := by change C.tree.nextSlot = E.tree.nextSlot; rw [hT]; rfl
+  exact Itp.fold ⟨hL, hsd⟩ (fun x : Hyp σ => x.1.focus = C.bd :: w) (leafWrap hw hT)
+    (fun x hx hf => Piece.lower hB h5 hT hbd hx hf) I h₁' h₂ R hocc
 
 end branch
 
@@ -1624,6 +1685,794 @@ theorem CraigStmt.serial (hB : ModalSys.B = false) (h5 : ModalSys.Five = false)
   obtain ⟨M', I⟩ := ih Δ₁ Θ₁ Δ₂ Θ₂ sΔ sΘ (HypsIn.mono h₁ hCE) (HypsIn.mono h₂ hCE)
   exact Itp.branch hp hB h5 rfl (Nat.le_succ _) I (HypsIn.mono h₁ hCE) h₂
     (fun _ _ d => ⟨.serial hD hp d⟩) fun _ h => h
+
+end Der
+
+/-! ## New roots and opened witnesses: the place's changes -/
+
+/-- An opened witness of a local content, as a change at one place. -/
+theorem TreeDrop.openW {L : Tree} {p : Pos} (hp : L.Has p) {y : VarSymb} {X : VarType}
+    (hX : L.Wit y X) (hXl : X.Local) : TreeDrop p L (L.modify (Layer.openF y) p) := by
+  obtain ⟨ℓ₀, h₀⟩ := hp
+  refine ⟨fun q hq => by rw [Tree.at_modify, if_neg hq], ⟨ℓ₀, ℓ₀.openF y, h₀,
+    by rw [Tree.at_modify, if_pos rfl, h₀]; rfl, rfl, rfl, ⟨[], by simp [Layer.openF],
+      fun _ h => by cases h⟩, ⟨[y], rfl, fun z hz => ?_⟩⟩⟩
+  simp only [List.mem_singleton] at hz
+  subst hz
+  exact ⟨X, hX, hXl⟩
+
+/-- A new entry of a local type, as a change at one place. -/
+theorem TreeDrop.addEntry {L : Tree} {p : Pos} (hp : L.Has p) {T : VarType} (hT : T.Local) :
+    TreeDrop p L (L.modify (Layer.addE (.decl T)) p) := by
+  obtain ⟨ℓ₀, h₀⟩ := hp
+  refine ⟨fun q hq => by rw [Tree.at_modify, if_neg hq], ⟨ℓ₀, ℓ₀.addE (.decl T), h₀,
+    by rw [Tree.at_modify, if_pos rfl, h₀]; rfl, rfl, rfl, ⟨[.decl T], rfl, fun e he => ?_⟩,
+      ⟨[], by simp [Layer.addE], fun _ h => by cases h⟩⟩⟩
+  simp only [List.mem_singleton] at he
+  exact ⟨T, he, hT⟩
+
+/-- ⭐**Pieces away from a place lower past local changes there.** -/
+theorem Piece.lowerDrop {C E : Ctx} {p₀ : Pos} (hL : C.tree.Le E.tree) (hsd : C.sd = E.sd)
+    (hbd : C.bd ≤ E.bd) (hd : TreeDrop p₀ C.tree E.tree) :
+    Der.Lowers C E fun x : Hyp σ => x.1.focus = p₀ := by
+  intro x hx hf
+  obtain ⟨X, ψ⟩ := x
+  obtain ⟨q, hq, b, hb, e, hu⟩ := hx
+  dsimp only at e hf hu
+  subst e
+  change q ≠ p₀ at hf
+  have hq' : C.tree.Has q := hd.sk.has q hq
+  refine ⟨⟨C.place q hq' b (hbd.trans hb),
+    WFF.lowerDrop hL hsd hq' hq (hbd.trans hb) hb hf hd ψ hu⟩,
+    ⟨q, hq', b, hbd.trans hb, rfl, ?_⟩, ⟨Ctx.place_le hL hsd hq' hq (hbd.trans hb) hb, ?_⟩⟩
+  · dsimp only
+    rw [← WFF.upFree_mono (Ctx.place_le hL hsd hq' hq (hbd.trans hb) hb), WFF.mono_lowerDrop]
+    exact hu
+  · exact (WFF.mono_lowerDrop hL hsd hq' hq (hbd.trans hb) hb hf hd ψ hu).symm
+
+/-- ⭐Without the strong forms **`cover` never applies**. -/
+def Cover.weak_elim (hB : ModalSys.B = false) (h5 : ModalSys.Five = false)
+    (hTS : ModalSys.TStrong = false) (hTSW : ModalSys.TStrongW = false)
+    (h4S : ModalSys.FourStrong = false) (h4SW : ModalSys.FourStrongW = false)
+    (hDSW : ModalSys.DStrongW = false) {L : Tree} {p q : Pos} {T U : VarType} :
+    Cover L p q T U → False
+  | .box hs _ _ => by simp [ModalSys.onto, hTS, hB] at hs
+  | .dia hs _ _ => by simp [ModalSys.onto, hTSW, hB] at hs
+  | .liftB hs _ => by simp [ModalSys.lifts, h4S, h5] at hs
+  | .liftD hs _ => by simp [ModalSys.lifts, h4SW, h5] at hs
+  | .ext hs _ => by simp [hDSW] at hs
+
+/-- A piece moved twice, along moves that fix its positions, reads the same. -/
+theorem Hyp.same_moved₂ {S Y Z : Ctx} {x : Hyp σ} (hxS : x.1.In S) (hY : Y.In S)
+    (hp : x.1.past = []) (hf : x.1.focus = Y.focus) {ρ₁ ρ : Pos → Pos} (K : x.1.Moves ρ₁ Z)
+    (H : Z.Moves ρ Y) (hρ : ∀ p, x.1.tree.Has p → ρ (ρ₁ p) = p) (hxY : x.1.tree.Le Y.tree)
+    (hsd : x.1.sd = Y.sd) : Hyp.Same S ⟨Y, (x.2.move K).move H⟩ x := by
+  have K₀ : x.1.Moves (fun p => p) Y := Ctx.moves_of hp hxY hf hsd
+  rw [WFF.move_move x.2 K H K₀ hρ]
+  exact Hyp.same_moved hxS hY hp hf K₀ fun _ _ => rfl
+
+namespace Der
+
+/-- ⭐**The wrap at an opened witness**: the pieces at the place, conjoined with the witness open,
+    under `◇⁰`. -/
+theorem optWrap {Γ : Ctx} (hx : Γ.In C) {y : VarSymb} (hy : ∃ X, (Γ.on C hx).Wit y X) :
+    Wraps C ((Γ.on C hx).openW y hy) fun x : Hyp σ => x.1.focus = Γ.focus := by
+  intro A hA₀
+  let E := (Γ.on C hx).openW y hy
+  have hp : C.tree.Has Γ.focus := (Γ.on C hx).here
+  let P := C.place Γ.focus hp C.bd le_rfl
+  have hPC : P.In C := ⟨Tree.Le.refl _, rfl⟩
+  have hCE : C.In E := ⟨((Γ.on C hx).le_openW y hy).view.tree, ((Γ.on C hx).le_openW y hy).sd⟩
+  have hPE : P.In E := hPC.trans hCE
+  have hyP : ∃ X, P.Wit y X := hy
+  let Q := P.openW y hyP
+  have hA : ∀ x ∈ A, x.1.Moves (fun p => p) Q := fun x hx => by
+    obtain ⟨hp, ht, hxE⟩ := (hA₀ x hx).1.facts
+    exact Ctx.moves_of hp (by rw [ht]; exact Tree.Le.refl _) (hA₀ x hx).2 hxE.sd
+  have hAE : HypsIn A E := fun x hx => (hA₀ x hx).1.in
+  let χ : WFF σ Q := WFF.conjF (A.pmap (fun x hx => x.2.move hx) hA)
+  have hχ : χ.UpFree := WFF.upFree_conjF _ fun φ hφ => by
+    obtain ⟨x, hx, rfl⟩ := List.mem_pmap.mp hφ
+    obtain ⟨_, _, _, _, _, hu⟩ := (hA₀ x hx).1
+    exact (WFF.upFree_move _ _).mpr hu
+  refine ⟨⟨P, .optx y hyP χ⟩, ⟨Γ.focus, hp, C.bd, le_rfl, rfl, hχ⟩, ?_, ?_, ?_⟩
+  · intro r ho
+    obtain ⟨φ, hφ, ho⟩ := (WFF.occ_conjF r _).mp ho
+    obtain ⟨x, hx, rfl⟩ := List.mem_pmap.mp hφ
+    exact ⟨x, hx, (WFF.occ_move r _ _).mp ho⟩
+  · -- `◇⁰` on the left: the witness opened again
+    intro Δ Θ hΔ hΘ ⟨d₀⟩
+    have hy'' : ∃ X, (P.on C hPC).Wit (y.move fun p => p) X := by
+      rw [VarSymb.move_self]; exact hy
+    let F := (P.on C hPC).openW _ hy''
+    have hCF : C.In F := ⟨((P.on C hPC).le_openW _ hy'').view.tree,
+      ((P.on C hPC).le_openW _ hy'').sd⟩
+    have hEF : E.In F := ⟨by
+        change (C.tree.modify (Layer.openF y) Γ.focus).Le
+          (C.tree.modify (Layer.openF (y.move fun p => p)) Γ.focus)
+        rw [VarSymb.move_self]; exact Tree.Le.refl _,
+      by change (C.tree.modify (Layer.openF y) Γ.focus).nextSlot =
+          (C.tree.modify (Layer.openF (y.move fun p => p)) Γ.focus).nextSlot
+         rw [VarSymb.move_self]⟩
+    have hFF : F.In F := Ctx.In.refl _
+    have hΔF := HypsIn.mono hΔ hCF
+    have hΘF := HypsIn.mono hΘ hCF
+    let Hp := (Ctx.inc_on hPC).moves.openW y hyP hy''
+    let A'' := A.pmap (fun x hx => (⟨F, (x.2.move hx).move Hp⟩ : Hyp σ)) hA
+    have hA''F : HypsIn A'' F := fun y hy => by
+      obtain ⟨_, _, rfl⟩ := List.mem_pmap.mp hy; exact hFF
+    have hAF : HypsIn A F := fun x hx => (hAE x hx).trans hEF
+    obtain ⟨d₁⟩ := retree (C' := F) (Δ' := A ++ Δ) (Θ' := Θ) d₀ hEF.tree hEF.sd
+      (hypsIn_append hAE (HypsIn.mono hΔ hCE)) (HypsIn.mono hΘ hCE) (List.Subset.refl _)
+      (List.Subset.refl _) (hypsIn_append hAF hΔF) hΘF
+    obtain ⟨d₂⟩ := sameLs (C := F) hΘF (L' := A'') (L := A)
+      (List.forall₂_pmap _ A hA fun x hx => by
+        obtain ⟨hp, ht, hxE⟩ := (hA₀ x hx).1.facts
+        exact Hyp.same_moved₂ (hxE.trans hEF) hFF hp (hA₀ x hx).2 (hA x hx) Hp
+          (fun _ _ => rfl) (by rw [ht]; exact hEF.tree) (hxE.sd.trans hEF.sd))
+      hAF hA''F hΔF ⟨d₁⟩
+    have eA : ((A.pmap (fun x hx => x.2.move hx) hA).map (WFF.move Hp)).map
+        (fun φ => (⟨F, φ⟩ : Hyp σ)) = A'' := by
+      simp only [A'', List.map_pmap]
+    obtain ⟨d₃⟩ := conjL hFF ((A.pmap (fun x hx => x.2.move hx) hA).map (WFF.move Hp))
+      (Δ := Δ) hΔF hΘF (by rw [eA]; exact ⟨d₂⟩)
+    have eχ : χ.move Hp = WFF.conjF ((A.pmap (fun x hx => x.2.move hx) hA).map
+        (WFF.move Hp)) := WFF.conjF_move Hp _
+    rw [← eχ] at d₃
+    have hd₃ : HypsIn (⟨P, WFF.optx y hyP χ⟩ :: Δ) C := HypsIn.cons hPC hΔ
+    exact ⟨.optL List.mem_cons_self hPC hy''
+      (wkn d₃ (fun z hz => by simp only [List.mem_cons] at hz ⊢; tauto) (List.Subset.refl _)
+        (HypsIn.cons hFF (HypsIn.mono hd₃ hCF)) hΘF |>.some)⟩
+  · -- `◇⁰` on the right: the witness is open already
+    intro Δ Θ hΔ hΘ ext
+    obtain ⟨X₀, hX₀⟩ := id hy
+    have ey : y.pos = Γ.focus := hX₀.1
+    have hy₃ : ∃ X, (P.on E hPE).Wit (y.move fun p => p) X := by
+      rw [VarSymb.move_self]
+      exact ⟨X₀, hX₀.1, ((Γ.on C hx).toView.le_openW y hy).tree.wit hX₀.2⟩
+    have ho : (P.on E hPE).tree.Opened (y.move fun p => p) := by
+      rw [VarSymb.move_self]
+      change (C.tree.modify (Layer.openF y) Γ.focus).Opened y
+      rw [← ey]
+      exact Tree.opened_openF_self (by rw [ey]; exact hp)
+    let H₁ := (Ctx.inc_on hPE).moves.openW y hyP hy₃
+    let L₁ := Ctx.openW_le hy₃ ho
+    let G := P.on E hPE
+    have hG : G.In E := ⟨Tree.Le.refl _, rfl⟩
+    have hGΘ : HypsIn (⟨G, (χ.move H₁).mono L₁⟩ :: ⟨P, WFF.optx y hyP χ⟩ :: Θ) E :=
+      HypsIn.cons hG (HypsIn.cons hPE hΘ)
+    obtain ⟨d₀⟩ := conjR (C := E) hG
+      (((A.pmap (fun x hx => x.2.move hx) hA).map (WFF.move H₁)).map
+        (WFF.move L₁.inc.moves)) (Θ := ⟨P, WFF.optx y hyP χ⟩ :: Θ) hΔ (HypsIn.cons hPE hΘ)
+      (fun φ hφ => by
+        obtain ⟨φ₁, hφ₁, rfl⟩ := List.mem_map.mp hφ
+        obtain ⟨φ₀, hφ₀, rfl⟩ := List.mem_map.mp hφ₁
+        obtain ⟨x, hx, rfl⟩ := List.mem_pmap.mp hφ₀
+        obtain ⟨hp, ht, hxE⟩ := (hA₀ x hx).1.facts
+        have K₁ : x.1.Moves (fun p => p) ((P.on E hPE).openW _ hy₃) :=
+          Ctx.moves_of hp (by rw [ht]; exact ((P.on E hPE).le_openW _ hy₃).view.tree)
+            (hA₀ x hx).2 (hxE.sd.trans (Ctx.sd_openW _ _ _).symm)
+        rw [WFF.move_move x.2 (hA x hx) H₁ K₁ fun _ _ => rfl]
+        obtain ⟨d'⟩ := ext x hx
+        obtain ⟨d''⟩ := wkn (Θ' := x :: ⟨P, WFF.optx y hyP χ⟩ :: Θ) d' (List.Subset.refl _)
+          (fun z hz => by simp only [List.mem_cons] at hz ⊢; tauto) hΔ
+          (HypsIn.cons hxE (HypsIn.cons hPE hΘ))
+        exact sameR d'' (Hyp.same_moved₂ hxE hG hp (hA₀ x hx).2 K₁ L₁.inc.moves
+          (fun _ _ => rfl) (by rw [ht]; exact Tree.Le.refl _) hxE.sd) hΔ
+          (HypsIn.cons hPE hΘ))
+    have eχ : (χ.move H₁).mono L₁ = WFF.conjF
+        (((A.pmap (fun x hx => x.2.move hx) hA).map (WFF.move H₁)).map
+          (WFF.move L₁.inc.moves)) := by
+      rw [← WFF.wk_le, WFF.wk, WFF.conjF_move, WFF.conjF_move]
+    rw [← eχ] at d₀
+    exact ⟨.optR List.mem_cons_self hPE hy₃ ho d₀⟩
+
+/-- ⭐**`◇⁰L`** (K, D, T, 4; the opened content of a local type). -/
+theorem CraigStmt.optL {Δ Θ : List (Hyp σ)} {Γ : Ctx} {y : VarSymb} {hy : ∃ X, Γ.Wit y X}
+    {φ : WFF σ (Γ.openW y hy)} (h : ⟨Γ, .optx y hy φ⟩ ∈ Δ) (hx : Γ.In C)
+    (hy' : ∃ X, (Γ.on C hx).Wit (y.move fun p => p) X)
+    (hloc : ∀ X, (Γ.on C hx).Wit (y.move fun p => p) X → X.Local)
+    (ih : CraigStmt ((Γ.on C hx).openW _ hy')
+      (⟨_, φ.move ((Ctx.inc_on hx).moves.openW y hy hy')⟩ :: Δ) Θ) : CraigStmt C Δ Θ := by
+  classical
+  let E := (Γ.on C hx).openW _ hy'
+  have hCE : C.In E := ⟨((Γ.on C hx).le_openW _ hy').view.tree,
+    ((Γ.on C hx).le_openW _ hy').sd⟩
+  have hp : C.tree.Has Γ.focus := (Γ.on C hx).here
+  have hEE : E.In E := Ctx.In.refl _
+  obtain ⟨X, hX⟩ := hy'
+  have hd : TreeDrop Γ.focus C.tree E.tree := TreeDrop.openW hp hX.2 (hloc X hX)
+  have key : ∀ Δ₁ Θ₁ Δ₂ Θ₂ : List (Hyp σ), ⟨Γ, .optx y hy φ⟩ ∈ Δ₁ → Δ ⊆ Δ₁ ++ Δ₂ →
+      Θ ⊆ Θ₁ ++ Θ₂ → HypsIn (Δ₁ ++ Θ₁) C → HypsIn (Δ₂ ++ Θ₂) C →
+      ∃ M, Itp C Δ₁ Θ₁ Δ₂ Θ₂ M := by
+    intro Δ₁ Θ₁ Δ₂ Θ₂ hq sΔ sΘ h₁ h₂
+    have h₁' : HypsIn ((⟨_, φ.move ((Ctx.inc_on hx).moves.openW y hy ⟨X, hX⟩)⟩ :: Δ₁) ++ Θ₁) E :=
+      HypsIn.cons hEE (HypsIn.mono h₁ hCE)
+    obtain ⟨M', I⟩ := ih (⟨_, φ.move ((Ctx.inc_on hx).moves.openW y hy ⟨X, hX⟩)⟩ :: Δ₁) Θ₁ Δ₂ Θ₂
+      (fun z hz => by
+        have := @sΔ z; simp only [List.mem_append, List.mem_cons] at hz this ⊢; tauto)
+      sΘ h₁' (HypsIn.mono h₂ hCE)
+    refine Itp.fold hCE (fun x : Hyp σ => x.1.focus = Γ.focus) (optWrap hx ⟨X, hX⟩)
+      (Piece.lowerDrop hCE.tree hCE.sd le_rfl hd) I h₁' h₂
+      (fun K _ d => ⟨.optL hq hx ⟨X, hX⟩ d⟩) ?_
+    rintro r ⟨z, hz, ho⟩
+    simp only [List.mem_append, List.mem_cons] at hz
+    rcases hz with (rfl | hz) | hz
+    · exact occL hq ((WFF.occ_move r _ φ).mp ho)
+    · exact ⟨z, List.mem_append_left _ hz, ho⟩
+    · exact ⟨z, List.mem_append_right _ hz, ho⟩
+  intro Δ₁ Θ₁ Δ₂ Θ₂ sΔ sΘ h₁ h₂
+  rcases List.mem_append.mp (sΔ h) with hq | hq
+  · exact key _ _ _ _ hq sΔ sΘ h₁ h₂
+  · obtain ⟨M, I⟩ := key _ _ _ _ hq (sub_comm sΔ) (sub_comm sΘ) h₂ h₁
+    exact ⟨_, I.swap h₂ h₁⟩
+
+/-- ⭐**`cover`**, which never applies without the strong forms. -/
+theorem CraigStmt.cover (hB : ModalSys.B = false) (h5 : ModalSys.Five = false)
+    (hTS : ModalSys.TStrong = false) (hTSW : ModalSys.TStrongW = false)
+    (h4S : ModalSys.FourStrong = false) (h4SW : ModalSys.FourStrongW = false)
+    (hDSW : ModalSys.DStrongW = false) {Δ Θ : List (Hyp σ)} {p q : Pos} {T U : VarType}
+    {L : Tree} (c : Cover L p q T U) : CraigStmt C Δ Θ :=
+  (Cover.weak_elim hB h5 hTS hTSW h4S h4SW hDSW c).elim
+
+/-- ⭐**The wrap at a new root** (of the base type): the pieces at the place, conjoined with the
+    root present, the root abstracted, under `∃`. -/
+theorem exWrap {Γ : Ctx} (hx : Γ.In C) :
+    Wraps C ((Γ.on C hx).addEntry (.decl .Var)) fun x : Hyp σ => x.1.focus = Γ.focus := by
+  intro A hA₀
+  let E := (Γ.on C hx).addEntry (.decl .Var)
+  have hp : C.tree.Has Γ.focus := (Γ.on C hx).here
+  let P := C.place Γ.focus hp C.bd le_rfl
+  have hPC : P.In C := ⟨Tree.Le.refl _, rfl⟩
+  have hCE : C.In E := ⟨((Γ.on C hx).le_addEntry _).view.tree, ((Γ.on C hx).le_addEntry _).sd⟩
+  have hPE : P.In E := hPC.trans hCE
+  let F := P.addEntry (.decl .Var)
+  have hA : ∀ x ∈ A, x.1.Moves (fun p => p) F := fun x hx => by
+    obtain ⟨hp, ht, hxE⟩ := (hA₀ x hx).1.facts
+    exact Ctx.moves_of hp (by rw [ht]; exact Tree.Le.refl _) (hA₀ x hx).2 hxE.sd
+  have hAE : HypsIn A E := fun x hx => (hA₀ x hx).1.in
+  let χ : WFF σ F := WFF.conjF (A.pmap (fun x hx => x.2.move hx) hA)
+  let ψ : WFF σ (P.bind .Var) := χ.abstractFresh
+  have hχ : χ.UpFree := WFF.upFree_conjF _ fun φ hφ => by
+    obtain ⟨x, hx, rfl⟩ := List.mem_pmap.mp hφ
+    obtain ⟨_, _, _, _, _, hu⟩ := (hA₀ x hx).1
+    exact (WFF.upFree_move _ _).mpr hu
+  have eψ : ψ.instFresh = χ := WFF.instFresh_abstractFresh χ
+  refine ⟨⟨P, .ex .Var ψ⟩, ⟨Γ.focus, hp, C.bd, le_rfl, rfl,
+    (WFF.upFree_subst _ _ χ).mpr hχ⟩, ?_, ?_, ?_⟩
+  · intro r ho
+    obtain ⟨φ, hφ, ho⟩ := (WFF.occ_conjF r _).mp ((WFF.occ_subst r _ _ χ).mp ho)
+    obtain ⟨x, hx, rfl⟩ := List.mem_pmap.mp hφ
+    exact ⟨x, hx, (WFF.occ_move r _ _).mp ho⟩
+  · -- `∃` on the left: the root made again
+    intro Δ Θ hΔ hΘ ⟨d₀⟩
+    have hFF : F.In F := Ctx.In.refl _
+    have hCF : C.In F := ⟨(P.le_addEntry _).view.tree, (P.le_addEntry _).sd⟩
+    have hEF : E.In F := ⟨Tree.Le.refl _, rfl⟩
+    have hΔF := HypsIn.mono hΔ hCF
+    have hΘF := HypsIn.mono hΘ hCF
+    let A'' := A.pmap (fun x hx => (⟨F, x.2.move hx⟩ : Hyp σ)) hA
+    have hA''F : HypsIn A'' F := fun y hy => by
+      obtain ⟨_, _, rfl⟩ := List.mem_pmap.mp hy; exact hFF
+    have hAF : HypsIn A F := fun x hx => (hAE x hx).trans hEF
+    obtain ⟨d₁⟩ := retree (C' := F) (Δ' := A ++ Δ) (Θ' := Θ) d₀ hEF.tree hEF.sd
+      (hypsIn_append hAE (HypsIn.mono hΔ hCE)) (HypsIn.mono hΘ hCE) (List.Subset.refl _)
+      (List.Subset.refl _) (hypsIn_append hAF hΔF) hΘF
+    obtain ⟨d₂⟩ := sameLs (C := F) hΘF (L' := A'') (L := A)
+      (List.forall₂_pmap _ A hA fun x hx => by
+        obtain ⟨hp, ht, hxE⟩ := (hA₀ x hx).1.facts
+        exact Hyp.same_moved (hxE.trans hEF) hFF hp (hA₀ x hx).2 (hA x hx) fun _ _ => rfl)
+      hAF hA''F hΔF ⟨d₁⟩
+    have eA : (A.pmap (fun x hx => x.2.move hx) hA).map (fun φ => (⟨F, φ⟩ : Hyp σ)) = A'' := by
+      simp only [A'', List.map_pmap]
+    obtain ⟨d₃⟩ := conjL hFF (A.pmap (fun x hx => x.2.move hx) hA) (Δ := Δ) hΔF hΘF
+      (by rw [eA]; exact ⟨d₂⟩)
+    have e₁ : (ψ.move ((Ctx.inc_on hPC).moves.bind .Var)).instFresh = χ := by
+      rw [WFF.move_id ψ _ (.refl _) (fun _ _ => rfl), WFF.mono_self]; exact eψ
+    have hd : HypsIn (⟨P, WFF.ex .Var ψ⟩ :: Δ) C := HypsIn.cons hPC hΔ
+    obtain ⟨d₄⟩ := wkn (Δ' := ⟨F, χ⟩ :: ⟨P, WFF.ex .Var ψ⟩ :: Δ) d₃
+      (fun z hz => by simp only [List.mem_cons] at hz ⊢; tauto) (List.Subset.refl _)
+      (HypsIn.cons hFF (HypsIn.mono hd hCF)) hΘF
+    rw [← e₁] at d₄
+    exact ⟨.exL List.mem_cons_self hPC d₄⟩
+  · -- `∃` on the right: at the new root
+    intro Δ Θ hΔ hΘ ext
+    let G := P.on E hPE
+    have hG : G.In E := ⟨Tree.Le.refl _, rfl⟩
+    let t : Term σ G.toView .Var := Term.eta .Var _ (P.toView.ty_newRoot .Var)
+    have e₁ : (ψ.move ((Ctx.inc_on hPE).moves.bind .Var)).inst t = χ := by
+      rw [← eψ]; unfold WFF.instFresh; rw [← WFF.wk_le]
+    obtain ⟨d₀⟩ := conjR (C := E) hG (A.pmap (fun x hx => x.2.move hx) hA)
+      (Θ := ⟨P, WFF.ex .Var ψ⟩ :: Θ) hΔ (HypsIn.cons hPE hΘ)
+      (fun φ hφ => by
+        obtain ⟨x, hx, rfl⟩ := List.mem_pmap.mp hφ
+        obtain ⟨hp, ht, hxE⟩ := (hA₀ x hx).1.facts
+        obtain ⟨d'⟩ := ext x hx
+        obtain ⟨d''⟩ := wkn (Θ' := x :: ⟨P, WFF.ex .Var ψ⟩ :: Θ) d' (List.Subset.refl _)
+          (fun z hz => by simp only [List.mem_cons] at hz ⊢; tauto) hΔ
+          (HypsIn.cons hxE (HypsIn.cons hPE hΘ))
+        exact sameR d'' (Hyp.same_moved hxE hG hp (hA₀ x hx).2 (hA x hx) fun _ _ => rfl) hΔ
+          (HypsIn.cons hPE hΘ))
+    have d₀' : Der σ true E Δ (⟨G, χ⟩ :: ⟨P, WFF.ex .Var ψ⟩ :: Θ) := d₀
+    rw [← e₁] at d₀'
+    exact ⟨.exR List.mem_cons_self hPE t d₀'⟩
+
+/-- ⭐**`∀R`** (K, D, T, 4; a root of the base type). -/
+theorem CraigStmt.allR {Δ Θ : List (Hyp σ)} {Γ : Ctx} {T : VarType} {φ : WFF σ (Γ.bind T)}
+    (hT : T = .Var) (h : ⟨Γ, .all T φ⟩ ∈ Θ) (hx : Γ.In C)
+    (ih : CraigStmt ((Γ.on C hx).addEntry (.decl T)) Δ
+      (⟨_, (φ.move ((Ctx.inc_on hx).moves.bind T)).instFresh⟩ :: Θ)) : CraigStmt C Δ Θ := by
+  subst hT
+  classical
+  let E := (Γ.on C hx).addEntry (.decl .Var)
+  let φ' : Hyp σ := ⟨E, (φ.move ((Ctx.inc_on hx).moves.bind .Var)).instFresh⟩
+  have hCE : C.In E := ⟨((Γ.on C hx).le_addEntry _).view.tree, ((Γ.on C hx).le_addEntry _).sd⟩
+  have hp : C.tree.Has Γ.focus := (Γ.on C hx).here
+  have hEE : E.In E := Ctx.In.refl _
+  have hd : TreeDrop Γ.focus C.tree E.tree := TreeDrop.addEntry hp trivial
+  have key : ∀ Δ₁ Θ₁ Δ₂ Θ₂ : List (Hyp σ), ⟨Γ, .all .Var φ⟩ ∈ Θ₁ → Δ ⊆ Δ₁ ++ Δ₂ →
+      Θ ⊆ Θ₁ ++ Θ₂ → HypsIn (Δ₁ ++ Θ₁) C → HypsIn (Δ₂ ++ Θ₂) C →
+      ∃ M, Itp C Δ₁ Θ₁ Δ₂ Θ₂ M := by
+    intro Δ₁ Θ₁ Δ₂ Θ₂ hq sΔ sΘ h₁ h₂
+    have h₁' : HypsIn (Δ₁ ++ (φ' :: Θ₁)) E :=
+      hypsIn_append (HypsIn.mono (HypsIn.app_left h₁) hCE)
+        (HypsIn.cons hEE (HypsIn.mono (HypsIn.app_right h₁) hCE))
+    obtain ⟨M', I⟩ := ih Δ₁ (φ' :: Θ₁) Δ₂ Θ₂ sΔ
+      (fun z hz => by
+        have := @sΘ z; simp only [List.mem_append, List.mem_cons] at hz this ⊢; tauto)
+      h₁' (HypsIn.mono h₂ hCE)
+    refine Itp.fold hCE (fun x : Hyp σ => x.1.focus = Γ.focus) (exWrap hx)
+      (Piece.lowerDrop hCE.tree hCE.sd le_rfl hd) I h₁' h₂ (fun K hK d => ?_) ?_
+    · obtain ⟨d'⟩ := wkn (Δ' := Δ₁) (Θ' := φ' :: (K ++ Θ₁)) d (List.Subset.refl _)
+        (fun y hy => by simp only [List.mem_append, List.mem_cons] at hy ⊢; tauto)
+        (HypsIn.app_left h₁') (HypsIn.cons hEE (hypsIn_append (HypsIn.mono hK hCE)
+          (HypsIn.mono (HypsIn.app_right h₁) hCE)))
+      exact ⟨.allR (List.mem_append_right _ hq) hx d'⟩
+    · rintro r ⟨z, hz, ho⟩
+      simp only [List.mem_append, List.mem_cons] at hz
+      rcases hz with hz | rfl | hz
+      · exact ⟨z, List.mem_append_left _ hz, ho⟩
+      · exact occR hq ((WFF.occ_move r _ φ).mp ((WFF.occ_instFresh r _).mp ho))
+      · exact ⟨z, List.mem_append_right _ hz, ho⟩
+  intro Δ₁ Θ₁ Δ₂ Θ₂ sΔ sΘ h₁ h₂
+  rcases List.mem_append.mp (sΘ h) with hq | hq
+  · exact key _ _ _ _ hq sΔ sΘ h₁ h₂
+  · obtain ⟨M, I⟩ := key _ _ _ _ hq (sub_comm sΔ) (sub_comm sΘ) h₂ h₁
+    exact ⟨_, I.swap h₂ h₁⟩
+
+/-- ⭐**`∃L`** (K, D, T, 4; a root of the base type). -/
+theorem CraigStmt.exL {Δ Θ : List (Hyp σ)} {Γ : Ctx} {T : VarType} {φ : WFF σ (Γ.bind T)}
+    (hT : T = .Var) (h : ⟨Γ, .ex T φ⟩ ∈ Δ) (hx : Γ.In C)
+    (ih : CraigStmt ((Γ.on C hx).addEntry (.decl T))
+      (⟨_, (φ.move ((Ctx.inc_on hx).moves.bind T)).instFresh⟩ :: Δ) Θ) :
+    CraigStmt C Δ Θ := by
+  subst hT
+  classical
+  let E := (Γ.on C hx).addEntry (.decl .Var)
+  let φ' : Hyp σ := ⟨E, (φ.move ((Ctx.inc_on hx).moves.bind .Var)).instFresh⟩
+  have hCE : C.In E := ⟨((Γ.on C hx).le_addEntry _).view.tree, ((Γ.on C hx).le_addEntry _).sd⟩
+  have hp : C.tree.Has Γ.focus := (Γ.on C hx).here
+  have hEE : E.In E := Ctx.In.refl _
+  have hd : TreeDrop Γ.focus C.tree E.tree := TreeDrop.addEntry hp trivial
+  have key : ∀ Δ₁ Θ₁ Δ₂ Θ₂ : List (Hyp σ), ⟨Γ, .ex .Var φ⟩ ∈ Δ₁ → Δ ⊆ Δ₁ ++ Δ₂ →
+      Θ ⊆ Θ₁ ++ Θ₂ → HypsIn (Δ₁ ++ Θ₁) C → HypsIn (Δ₂ ++ Θ₂) C →
+      ∃ M, Itp C Δ₁ Θ₁ Δ₂ Θ₂ M := by
+    intro Δ₁ Θ₁ Δ₂ Θ₂ hq sΔ sΘ h₁ h₂
+    have h₁' : HypsIn ((φ' :: Δ₁) ++ Θ₁) E := HypsIn.cons hEE (HypsIn.mono h₁ hCE)
+    obtain ⟨M', I⟩ := ih (φ' :: Δ₁) Θ₁ Δ₂ Θ₂
+      (fun z hz => by
+        have := @sΔ z; simp only [List.mem_append, List.mem_cons] at hz this ⊢; tauto)
+      sΘ h₁' (HypsIn.mono h₂ hCE)
+    refine Itp.fold hCE (fun x : Hyp σ => x.1.focus = Γ.focus) (exWrap hx)
+      (Piece.lowerDrop hCE.tree hCE.sd le_rfl hd) I h₁' h₂
+      (fun K _ d => ⟨.exL hq hx d⟩) ?_
+    rintro r ⟨z, hz, ho⟩
+    simp only [List.mem_append, List.mem_cons] at hz
+    rcases hz with (rfl | hz) | hz
+    · exact occL hq ((WFF.occ_move r _ φ).mp ((WFF.occ_instFresh r _).mp ho))
+    · exact ⟨z, List.mem_append_left _ hz, ho⟩
+    · exact ⟨z, List.mem_append_right _ hz, ho⟩
+  intro Δ₁ Θ₁ Δ₂ Θ₂ sΔ sΘ h₁ h₂
+  rcases List.mem_append.mp (sΔ h) with hq | hq
+  · exact key _ _ _ _ hq sΔ sΘ h₁ h₂
+  · obtain ⟨M, I⟩ := key _ _ _ _ hq (sub_comm sΔ) (sub_comm sΘ) h₂ h₁
+    exact ⟨_, I.swap h₂ h₁⟩
+
+end Der
+
+/-! ## The fragment: binders of the base type, local entries -/
+
+/-- ⭐**Every `∀`/`∃` binds the base type.** -/
+def WFF.VarB {Γ : Ctx} : WFF σ Γ → Prop
+  | .atom _ => True
+  | .eq _ _ => True
+  | .top => True
+  | .bot => True
+  | .and φ ψ => φ.VarB ∧ ψ.VarB
+  | .or φ ψ => φ.VarB ∧ ψ.VarB
+  | .imp φ ψ => φ.VarB ∧ ψ.VarB
+  | .all T φ => T = .Var ∧ φ.VarB
+  | .ex T φ => T = .Var ∧ φ.VarB
+  | .box φ => φ.VarB
+  | .optx _ _ φ => φ.VarB
+  | .up _ φ => φ.VarB
+
+theorem WFF.varB_move : {Γ : Ctx} → {ρ : Pos → Pos} → {ν : Root → Name} →
+    {Γ' : Ctx} → (h : Γ.Moves ρ Γ' ν) → (φ : WFF σ Γ) → ((φ.move h).VarB ↔ φ.VarB)
+  | _, _, _, _, _, .atom _ => Iff.rfl
+  | _, _, _, _, _, .eq _ _ => Iff.rfl
+  | _, _, _, _, _, .top => Iff.rfl
+  | _, _, _, _, _, .bot => Iff.rfl
+  | _, _, _, _, h, .and φ ψ => and_congr (varB_move h φ) (varB_move h ψ)
+  | _, _, _, _, h, .or φ ψ => and_congr (varB_move h φ) (varB_move h ψ)
+  | _, _, _, _, h, .imp φ ψ => and_congr (varB_move h φ) (varB_move h ψ)
+  | _, _, _, _, h, .all T φ => and_congr Iff.rfl (varB_move (h.bind T) φ)
+  | _, _, _, _, h, .ex T φ => and_congr Iff.rfl (varB_move (h.bind T) φ)
+  | _, _, _, _, h, .box φ => varB_move h.push φ
+  | _, _, _, _, h, .optx y hy φ => varB_move (h.openW y hy _) φ
+  | _, _, _, _, h, .up hh φ => varB_move (h.down hh _) φ
+
+theorem WFF.varB_mono : {Γ Γ' : Ctx} → (h : Γ.Le Γ') → (φ : WFF σ Γ) →
+    ((φ.mono h).VarB ↔ φ.VarB)
+  | _, _, _, .atom _ => Iff.rfl
+  | _, _, _, .eq _ _ => Iff.rfl
+  | _, _, _, .top => Iff.rfl
+  | _, _, _, .bot => Iff.rfl
+  | _, _, h, .and φ ψ => and_congr (varB_mono h φ) (varB_mono h ψ)
+  | _, _, h, .or φ ψ => and_congr (varB_mono h φ) (varB_mono h ψ)
+  | _, _, h, .imp φ ψ => and_congr (varB_mono h φ) (varB_mono h ψ)
+  | _, _, h, .all T φ => and_congr Iff.rfl (varB_mono (h.bind T) φ)
+  | _, _, h, .ex T φ => and_congr Iff.rfl (varB_mono (h.bind T) φ)
+  | _, _, h, .box φ => varB_mono h.push φ
+  | _, _, h, .optx y hy φ => varB_mono (h.openW y hy _) φ
+  | _, _, h, .up hh φ => varB_mono (h.down hh _) φ
+
+theorem WFF.varB_subst : (θ : Subst σ) → {Γ Δ : Ctx} → (h : θ.OnC Γ Δ) → (φ : WFF σ Γ) →
+    ((φ.subst θ h).VarB ↔ φ.VarB)
+  | _, _, _, _, .atom _ => Iff.rfl
+  | _, _, _, _, .eq _ _ => Iff.rfl
+  | _, _, _, _, .top => Iff.rfl
+  | _, _, _, _, .bot => Iff.rfl
+  | θ, _, _, h, .and φ ψ => and_congr (varB_subst θ h φ) (varB_subst θ h ψ)
+  | θ, _, _, h, .or φ ψ => and_congr (varB_subst θ h φ) (varB_subst θ h ψ)
+  | θ, _, _, h, .imp φ ψ => and_congr (varB_subst θ h φ) (varB_subst θ h ψ)
+  | θ, Γ, Δ, h, .all T φ => and_congr Iff.rfl (varB_subst (θ.under Γ Δ) (h.bind T) φ)
+  | θ, Γ, Δ, h, .ex T φ => and_congr Iff.rfl (varB_subst (θ.under Γ Δ) (h.bind T) φ)
+  | θ, _, _, h, .box φ => varB_subst θ h.push φ
+  | θ, _, _, h, .optx y hy φ => varB_subst θ (h.openW y hy _) φ
+  | θ, _, _, h, .up hh φ => varB_subst θ (h.down hh _) φ
+
+theorem WFF.varB_inst {Γ : Ctx} {T : VarType} (φ : WFF σ (Γ.bind T)) (t : Term σ Γ.toView T) :
+    (φ.inst t).VarB ↔ φ.VarB := WFF.varB_subst _ _ φ
+
+theorem WFF.varB_instFresh {Γ : Ctx} {T : VarType} (φ : WFF σ (Γ.bind T)) :
+    φ.instFresh.VarB ↔ φ.VarB := (WFF.varB_inst _ _).trans (WFF.varB_mono _ φ)
+
+theorem WFF.IsAtom.varB {Γ : Ctx} {φ : WFF σ Γ} (h : φ.IsAtom) : φ.VarB := by
+  cases φ <;> first | exact trivial | exact h.elim
+
+/-- Entries of local types. -/
+def Entry.Local : Entry → Prop
+  | .decl T => T.Local
+  | .wit X => X.Local
+
+/-- ⭐**Every root of the tree has a local type.** -/
+def Tree.LocalEntries (L : Tree) : Prop := ∀ r e, L.entry r = some e → e.Local
+
+namespace Tree.LocalEntries
+
+variable {L : Tree}
+
+theorem add (h : L.LocalEntries) (p : Pos) (f : Bool) : (L.add p f).LocalEntries :=
+  fun r e he => h r e (Tree.entry_add he).2
+
+theorem openF (h : L.LocalEntries) (p : Pos) (y : VarSymb) :
+    (L.modify (Layer.openF y) p).LocalEntries :=
+  fun r e he => h r e (by rwa [Tree.entry_openF] at he)
+
+theorem addEntry {V : View} (h : V.tree.LocalEntries) :
+    (V.addEntry (.decl .Var)).tree.LocalEntries := fun r e he => by
+  by_cases hr : r = V.newRoot
+  · subst hr
+    rw [V.entry_addEntry_self] at he
+    cases he
+    exact trivial
+  · rw [View.entry_addEntry_ne hr] at he
+    exact h r e he
+
+/-- Values over local roots have local types. -/
+theorem ref (h : L.LocalEntries) : ∀ {v : VarSymb} {T : VarType}, L.Ref v T → T.Local
+  | .root r, _, hv => hv.elim (fun e => h r _ e) fun e => h r _ e.1
+  | .step _ .fst, _, ⟨_, hv⟩ => (ref h hv).1
+  | .step _ .snd, _, ⟨_, hv⟩ => (ref h hv).2
+  | .step _ (.box _), _, hv => (ref h hv.1).elim
+  | .step _ (.dia _), _, hv => (ref h hv.1).elim
+
+/-- ⭐**Witnesses over local roots have local contents.** -/
+theorem wit (h : L.LocalEntries) : ∀ {y : VarSymb} {X : VarType}, L.Wit y X → X.Local
+  | .root r, _, hy => h r _ hy
+  | .step _ (.dia _), _, hy => (ref h hy.1).elim
+  | .step _ .fst, _, hy => hy.elim
+  | .step _ .snd, _, hy => hy.elim
+  | .step _ (.box _), _, hy => hy.elim
+
+end Tree.LocalEntries
+
+namespace Der
+
+theorem varB_cons {x : Hyp σ} {L : List (Hyp σ)} (hx : x.2.VarB) (h : ∀ y ∈ L, y.2.VarB) :
+    ∀ y ∈ x :: L, y.2.VarB := fun y hy => (List.mem_cons.mp hy).elim (fun e => e ▸ hx) (h y)
+
+/-- ⭐⭐**Craig's statement for every cut-free derivation in the fragment** (K, D, T, 4, weak forms;
+    `∀`/`∃` over the base type, roots of local types): every split of its sequent has an
+    interpolant. -/
+theorem craigA (hB : ModalSys.B = false) (h5 : ModalSys.Five = false)
+    (hTS : ModalSys.TStrong = false) (hTSW : ModalSys.TStrongW = false)
+    (h4S : ModalSys.FourStrong = false) (h4SW : ModalSys.FourStrongW = false)
+    (hDSW : ModalSys.DStrongW = false) :
+    ∀ {C : Ctx} {Δ Θ : List (Hyp σ)}, Der σ false C Δ Θ → C.tree.LocalEntries →
+      (∀ x ∈ Δ, x.2.VarB) → (∀ x ∈ Θ, x.2.VarB) → CraigStmt C Δ Θ
+  | _, _, _, .ax hat hl hr e, _, _, _ => CraigStmt.ax hat hl hr e
+  | _, _, _, .botL hl, _, _, _ => CraigStmt.botL hl
+  | _, _, _, .topR hr, _, _, _ => CraigStmt.topR hr
+  | _, _, _, .andL h d, hL, hΔ, hΘ =>
+      have hv := hΔ _ h
+      CraigStmt.andL h (craigA hB h5 hTS hTSW h4S h4SW hDSW d hL
+        (varB_cons hv.1 (varB_cons hv.2 hΔ)) hΘ)
+  | _, _, _, .andR h d₁ d₂, hL, hΔ, hΘ =>
+      have hv := hΘ _ h
+      CraigStmt.andR h (craigA hB h5 hTS hTSW h4S h4SW hDSW d₁ hL hΔ (varB_cons hv.1 hΘ))
+        (craigA hB h5 hTS hTSW h4S h4SW hDSW d₂ hL hΔ (varB_cons hv.2 hΘ))
+  | _, _, _, .orL h d₁ d₂, hL, hΔ, hΘ =>
+      have hv := hΔ _ h
+      CraigStmt.orL h (craigA hB h5 hTS hTSW h4S h4SW hDSW d₁ hL (varB_cons hv.1 hΔ) hΘ)
+        (craigA hB h5 hTS hTSW h4S h4SW hDSW d₂ hL (varB_cons hv.2 hΔ) hΘ)
+  | _, _, _, .orR h d, hL, hΔ, hΘ =>
+      have hv := hΘ _ h
+      CraigStmt.orR h (craigA hB h5 hTS hTSW h4S h4SW hDSW d hL hΔ
+        (varB_cons hv.1 (varB_cons hv.2 hΘ)))
+  | _, _, _, .impL h d₁ d₂, hL, hΔ, hΘ =>
+      have hv := hΔ _ h
+      CraigStmt.impL h (craigA hB h5 hTS hTSW h4S h4SW hDSW d₁ hL hΔ (varB_cons hv.1 hΘ))
+        (craigA hB h5 hTS hTSW h4S h4SW hDSW d₂ hL (varB_cons hv.2 hΔ) hΘ)
+  | _, _, _, .impR h d, hL, hΔ, hΘ =>
+      have hv := hΘ _ h
+      CraigStmt.impR h (craigA hB h5 hTS hTSW h4S h4SW hDSW d hL (varB_cons hv.1 hΔ)
+        (varB_cons hv.2 hΘ))
+  | _, _, _, .allL h hx t d, hL, hΔ, hΘ =>
+      have hv := hΔ _ h
+      CraigStmt.allL h hx t (craigA hB h5 hTS hTSW h4S h4SW hDSW d hL
+        (varB_cons ((WFF.varB_inst _ t).mpr ((WFF.varB_move _ _).mpr hv.2)) hΔ) hΘ)
+  | _, _, _, .exR h hx t d, hL, hΔ, hΘ =>
+      have hv := hΘ _ h
+      CraigStmt.exR h hx t (craigA hB h5 hTS hTSW h4S h4SW hDSW d hL hΔ
+        (varB_cons ((WFF.varB_inst _ t).mpr ((WFF.varB_move _ _).mpr hv.2)) hΘ))
+  | C, _, _, @Der.allR _ _ _ _ Γ _ _ T φ h hx d, hL, hΔ, hΘ =>
+      have hv := hΘ _ h
+      CraigStmt.allR hv.1 h hx (craigA hB h5 hTS hTSW h4S h4SW hDSW d
+        (hv.1 ▸ Tree.LocalEntries.addEntry (V := (Γ.on C hx).toView) hL) hΔ
+        (varB_cons ((WFF.varB_instFresh _).mpr ((WFF.varB_move _ _).mpr hv.2)) hΘ))
+  | C, _, _, @Der.exL _ _ _ _ Γ _ _ T φ h hx d, hL, hΔ, hΘ =>
+      have hv := hΔ _ h
+      CraigStmt.exL hv.1 h hx (craigA hB h5 hTS hTSW h4S h4SW hDSW d
+        (hv.1 ▸ Tree.LocalEntries.addEntry (V := (Γ.on C hx).toView) hL)
+        (varB_cons ((WFF.varB_instFresh _).mpr ((WFF.varB_move _ _).mpr hv.2)) hΔ) hΘ)
+  | _, _, _, .refl hx t d, hL, hΔ, hΘ =>
+      CraigStmt.refl hx t (craigA hB h5 hTS hTSW h4S h4SW hDSW d hL
+        (varB_cons trivial hΔ) hΘ)
+  | _, _, _, .repl hx hφ s t he ha hee haa d, hL, hΔ, hΘ =>
+      CraigStmt.repl hx hφ s t he ha hee haa (craigA hB h5 hTS hTSW h4S h4SW hDSW d hL
+        (varB_cons ((WFF.varB_inst _ t).mpr hφ.varB) hΔ) hΘ)
+  | _, _, _, .boxR h hx d, hL, hΔ, hΘ =>
+      have hv := hΘ _ h
+      CraigStmt.boxR hB h5 h hx (craigA hB h5 hTS hTSW h4S h4SW hDSW d (hL.add _ _) hΔ
+        (varB_cons ((WFF.varB_move _ _).mpr hv) hΘ))
+  | _, _, _, .boxL h hx ha d, hL, hΔ, hΘ =>
+      have hv := hΔ _ h
+      CraigStmt.boxL h hx ha (craigA hB h5 hTS hTSW h4S h4SW hDSW d hL
+        (varB_cons ((WFF.varB_move _ _).mpr hv) hΔ) hΘ)
+  | _, _, _, .upL hh h d, hL, hΔ, hΘ =>
+      have hv := hΔ _ h
+      CraigStmt.upL hh h (craigA hB h5 hTS hTSW h4S h4SW hDSW d hL (varB_cons hv hΔ) hΘ)
+  | _, _, _, .upR hh h d, hL, hΔ, hΘ =>
+      have hv := hΘ _ h
+      CraigStmt.upR hh h (craigA hB h5 hTS hTSW h4S h4SW hDSW d hL hΔ (varB_cons hv hΘ))
+  | _, _, _, .optL h hx hy' d, hL, hΔ, hΘ =>
+      have hv := hΔ _ h
+      CraigStmt.optL h hx hy' (fun _ hX => hL.wit hX.2)
+        (craigA hB h5 hTS hTSW h4S h4SW hDSW d (hL.openF _ _)
+          (varB_cons ((WFF.varB_move _ _).mpr hv) hΔ) hΘ)
+  | _, _, _, .optR h hx hy' ho d, hL, hΔ, hΘ =>
+      have hv := hΘ _ h
+      CraigStmt.optR h hx hy' ho (craigA hB h5 hTS hTSW h4S h4SW hDSW d hL hΔ
+        (varB_cons ((WFF.varB_mono _ _).mpr ((WFF.varB_move _ _).mpr hv)) hΘ))
+  | _, _, _, .serial hD hp d, hL, hΔ, hΘ =>
+      CraigStmt.serial hB h5 hD hp (craigA hB h5 hTS hTSW h4S h4SW hDSW d (hL.add _ _) hΔ hΘ)
+  | _, _, _, .cover _ c _ _ _, _, _, _ => CraigStmt.cover hB h5 hTS hTSW h4S h4SW hDSW c
+  | _, _, _, .cut hk _ _ _, _, _, _ => absurd hk (by decide)
+
+end Der
+
+/-! ## At a place with nothing else: one formula -/
+
+namespace MF
+
+/-- ⭐**A multiformula as one formula**, at a context its pieces move to. -/
+def toWFF (X : Ctx) : (M : MF σ) → (∀ x ∈ M.atoms, x.1.Moves (fun p => p) X) → WFF σ X
+  | atom x, h => x.2.move (h x List.mem_cons_self)
+  | top, _ => .top
+  | bot, _ => .bot
+  | and M N, h => .and (toWFF X M fun x hx => h x (List.mem_append_left _ hx))
+      (toWFF X N fun x hx => h x (List.mem_append_right _ hx))
+  | or M N, h => .or (toWFF X M fun x hx => h x (List.mem_append_left _ hx))
+      (toWFF X N fun x hx => h x (List.mem_append_right _ hx))
+
+theorem occ_toWFF (X : Ctx) (r : σ.RelSyms) : ∀ (M : MF σ) (h), (M.toWFF X h).Occ r → M.Occ r
+  | atom x, _, ho => ⟨x, List.mem_cons_self, (WFF.occ_move r _ _).mp ho⟩
+  | top, _, ho => ho.elim
+  | bot, _, ho => ho.elim
+  | and M N, _, ho => ho.elim
+      (fun ho => let ⟨y, hy, h⟩ := occ_toWFF X r M _ ho; ⟨y, List.mem_append_left _ hy, h⟩)
+      (fun ho => let ⟨y, hy, h⟩ := occ_toWFF X r N _ ho; ⟨y, List.mem_append_right _ hy, h⟩)
+  | or M N, _, ho => ho.elim
+      (fun ho => let ⟨y, hy, h⟩ := occ_toWFF X r M _ ho; ⟨y, List.mem_append_left _ hy, h⟩)
+      (fun ho => let ⟨y, hy, h⟩ := occ_toWFF X r N _ ho; ⟨y, List.mem_append_right _ hy, h⟩)
+
+end MF
+
+namespace Der
+
+/-- ⭐**The clauses on the right make the formula on the right.** -/
+theorem toWFF_R {X : Ctx} (hX : X.In C) : ∀ (M : MF σ) (h : ∀ x ∈ M.atoms,
+      x.1.Moves (fun p => p) X), (∀ x ∈ M.atoms, x.1.In C ∧ x.1.past = [] ∧
+      x.1.focus = X.focus) → ∀ {Δ Θ : List (Hyp σ)}, HypsIn Δ C → HypsIn Θ C →
+      (∀ c ∈ M.cnf, Nonempty (Der σ true C Δ (c ++ Θ))) →
+      Nonempty (Der σ true C Δ (⟨X, M.toWFF X h⟩ :: Θ))
+  | .atom x, h, hA, Δ, Θ, hΔ, hΘ, hc => by
+      obtain ⟨d⟩ := hc [x] (by simp [MF.cnf])
+      obtain ⟨hxC, hp, hf⟩ := hA x List.mem_cons_self
+      exact sameR d (Hyp.same_moved hxC hX hp hf _ fun _ _ => rfl) hΔ hΘ
+  | .top, _, _, _, _, _, _, _ => ⟨.topR List.mem_cons_self⟩
+  | .bot, _, _, _, _, hΔ, hΘ, hc => by
+      obtain ⟨d⟩ := hc [] (by simp [MF.cnf])
+      exact wkn d (List.Subset.refl _) (fun _ h => List.mem_cons_of_mem _ h) hΔ
+        (HypsIn.cons hX hΘ)
+  | .and M N, h, hA, Δ, Θ, hΔ, hΘ, hc => by
+      have hT : HypsIn (⟨X, (MF.and M N).toWFF X h⟩ :: Θ) C := HypsIn.cons hX hΘ
+      obtain ⟨d₁⟩ := toWFF_R hX M _ (fun x hx => hA x (List.mem_append_left _ hx)) hΔ hT
+        fun c hc' => (hc c (List.mem_append_left _ hc')).elim fun d =>
+          wkn d (List.Subset.refl _) (fun z hz => by
+            simp only [List.mem_append, List.mem_cons] at hz ⊢; tauto) hΔ
+            (fun z hz => by
+              rcases List.mem_append.mp hz with hz | hz
+              · exact (hA z (MF.mem_atoms_of_cnf hc' z hz |> List.mem_append_left _)).1
+              · exact hT z hz)
+      obtain ⟨d₂⟩ := toWFF_R hX N _ (fun x hx => hA x (List.mem_append_right _ hx)) hΔ hT
+        fun c hc' => (hc c (List.mem_append_right _ hc')).elim fun d =>
+          wkn d (List.Subset.refl _) (fun z hz => by
+            simp only [List.mem_append, List.mem_cons] at hz ⊢; tauto) hΔ
+            (fun z hz => by
+              rcases List.mem_append.mp hz with hz | hz
+              · exact (hA z (MF.mem_atoms_of_cnf hc' z hz |> List.mem_append_right _)).1
+              · exact hT z hz)
+      exact ⟨.andR List.mem_cons_self d₁ d₂⟩
+  | .or M N, h, hA, Δ, Θ, hΔ, hΘ, hc => by
+      have hT : HypsIn (⟨X, (MF.or M N).toWFF X h⟩ :: Θ) C := HypsIn.cons hX hΘ
+      have hN : HypsIn (⟨X, N.toWFF X fun x hx => h x (List.mem_append_right _ hx)⟩ ::
+          ⟨X, (MF.or M N).toWFF X h⟩ :: Θ) C := HypsIn.cons hX hT
+      obtain ⟨d⟩ := toWFF_R hX M _ (fun x hx => hA x (List.mem_append_left _ hx)) hΔ hN
+        fun c hc₁ => by
+          have hcC : HypsIn c C := fun z hz =>
+            (hA z (List.mem_append_left _ (MF.mem_atoms_of_cnf hc₁ z hz))).1
+          obtain ⟨e⟩ := toWFF_R hX N _ (fun x hx => hA x (List.mem_append_right _ hx)) hΔ
+            (hypsIn_append hcC hT) fun c' hc₂ => by
+              obtain ⟨d⟩ := hc (c ++ c') (by
+                simp only [MF.cnf, MF.prod, List.mem_flatMap, List.mem_map]
+                exact ⟨c, hc₁, c', hc₂, rfl⟩)
+              have hc'C : HypsIn c' C := fun z hz =>
+                (hA z (List.mem_append_right _ (MF.mem_atoms_of_cnf hc₂ z hz))).1
+              exact wkn d (List.Subset.refl _) (fun z hz => by
+                  simp only [List.mem_append, List.mem_cons] at hz ⊢; tauto) hΔ
+                (hypsIn_append hc'C (hypsIn_append hcC hT))
+          exact wkn e (List.Subset.refl _) (fun z hz => by
+              simp only [List.mem_append, List.mem_cons] at hz ⊢; tauto) hΔ
+            (hypsIn_append hcC hN)
+      exact ⟨.orR List.mem_cons_self d⟩
+
+/-- ⭐**The dual clauses on the left make the formula on the left.** -/
+theorem toWFF_L {X : Ctx} (hX : X.In C) : ∀ (M : MF σ) (h : ∀ x ∈ M.atoms,
+      x.1.Moves (fun p => p) X), (∀ x ∈ M.atoms, x.1.In C ∧ x.1.past = [] ∧
+      x.1.focus = X.focus) → ∀ {Δ Θ : List (Hyp σ)}, HypsIn Δ C → HypsIn Θ C →
+      (∀ c ∈ M.dnf, Nonempty (Der σ true C (c ++ Δ) Θ)) →
+      Nonempty (Der σ true C (⟨X, M.toWFF X h⟩ :: Δ) Θ)
+  | .atom x, h, hA, Δ, Θ, hΔ, hΘ, hc => by
+      obtain ⟨d⟩ := hc [x] (by simp [MF.dnf])
+      obtain ⟨hxC, hp, hf⟩ := hA x List.mem_cons_self
+      exact sameL d (Hyp.same_moved hxC hX hp hf _ fun _ _ => rfl) hΔ hΘ
+  | .top, _, _, _, _, hΔ, hΘ, hc => by
+      obtain ⟨d⟩ := hc [] (by simp [MF.dnf])
+      exact wkn d (fun _ h => List.mem_cons_of_mem _ h) (List.Subset.refl _)
+        (HypsIn.cons hX hΔ) hΘ
+  | .bot, _, _, _, _, _, _, _ => ⟨.botL List.mem_cons_self⟩
+  | .or M N, h, hA, Δ, Θ, hΔ, hΘ, hc => by
+      have hD : HypsIn (⟨X, (MF.or M N).toWFF X h⟩ :: Δ) C := HypsIn.cons hX hΔ
+      obtain ⟨d₁⟩ := toWFF_L hX M _ (fun x hx => hA x (List.mem_append_left _ hx)) hD hΘ
+        fun c hc' => (hc c (List.mem_append_left _ hc')).elim fun d =>
+          wkn d (fun z hz => by
+            simp only [List.mem_append, List.mem_cons] at hz ⊢; tauto) (List.Subset.refl _)
+            (fun z hz => by
+              rcases List.mem_append.mp hz with hz | hz
+              · exact (hA z (MF.mem_atoms_of_dnf hc' z hz |> List.mem_append_left _)).1
+              · exact hD z hz) hΘ
+      obtain ⟨d₂⟩ := toWFF_L hX N _ (fun x hx => hA x (List.mem_append_right _ hx)) hD hΘ
+        fun c hc' => (hc c (List.mem_append_right _ hc')).elim fun d =>
+          wkn d (fun z hz => by
+            simp only [List.mem_append, List.mem_cons] at hz ⊢; tauto) (List.Subset.refl _)
+            (fun z hz => by
+              rcases List.mem_append.mp hz with hz | hz
+              · exact (hA z (MF.mem_atoms_of_dnf hc' z hz |> List.mem_append_right _)).1
+              · exact hD z hz) hΘ
+      exact ⟨.orL List.mem_cons_self d₁ d₂⟩
+  | .and M N, h, hA, Δ, Θ, hΔ, hΘ, hc => by
+      have hD : HypsIn (⟨X, (MF.and M N).toWFF X h⟩ :: Δ) C := HypsIn.cons hX hΔ
+      have hN : HypsIn (⟨X, N.toWFF X fun x hx => h x (List.mem_append_right _ hx)⟩ ::
+          ⟨X, (MF.and M N).toWFF X h⟩ :: Δ) C := HypsIn.cons hX hD
+      obtain ⟨d⟩ := toWFF_L hX M _ (fun x hx => hA x (List.mem_append_left _ hx)) hN hΘ
+        fun c hc₁ => by
+          have hcC : HypsIn c C := fun z hz =>
+            (hA z (List.mem_append_left _ (MF.mem_atoms_of_dnf hc₁ z hz))).1
+          obtain ⟨e⟩ := toWFF_L hX N _ (fun x hx => hA x (List.mem_append_right _ hx))
+            (hypsIn_append hcC hD) hΘ fun c' hc₂ => by
+              obtain ⟨d⟩ := hc (c ++ c') (by
+                simp only [MF.dnf, MF.prod, List.mem_flatMap, List.mem_map]
+                exact ⟨c, hc₁, c', hc₂, rfl⟩)
+              have hc'C : HypsIn c' C := fun z hz =>
+                (hA z (List.mem_append_right _ (MF.mem_atoms_of_dnf hc₂ z hz))).1
+              exact wkn d (fun z hz => by
+                  simp only [List.mem_append, List.mem_cons] at hz ⊢; tauto) (List.Subset.refl _)
+                (hypsIn_append hc'C (hypsIn_append hcC hD)) hΘ
+          exact wkn e (fun z hz => by
+              simp only [List.mem_append, List.mem_cons] at hz ⊢; tauto) (List.Subset.refl _)
+            (hypsIn_append hcC hN) hΘ
+      exact ⟨.andL List.mem_cons_self d⟩
+
+/-- ⭐⭐⭐**Craig interpolation** (K, D, T, 4 and their combinations, weak forms; `∀`/`∃` over the
+    base type, roots of local types; at a context whose tree is one place): from `φ ⇒ ψ`, a
+    formula `χ` with `φ ⇒ χ` and `χ ⇒ ψ`, cut-free, every relation symbol of `χ` in both. -/
+theorem craig (hB : ModalSys.B = false) (h5 : ModalSys.Five = false)
+    (hTS : ModalSys.TStrong = false) (hTSW : ModalSys.TStrongW = false)
+    (h4S : ModalSys.FourStrong = false) (h4SW : ModalSys.FourStrongW = false)
+    (hDSW : ModalSys.DStrongW = false) {Γ : Ctx} (hone : ∀ q, Γ.tree.Has q → q = Γ.focus)
+    (hL : Γ.tree.LocalEntries) {φ ψ : WFF σ Γ} (hφ : φ.VarB) (hψ : ψ.VarB)
+    (d : Der σ true Γ [⟨Γ, φ⟩] [⟨Γ, ψ⟩]) :
+    ∃ χ : WFF σ Γ, Nonempty (Der σ false Γ [⟨Γ, φ⟩] [⟨Γ, χ⟩]) ∧
+      Nonempty (Der σ false Γ [⟨Γ, χ⟩] [⟨Γ, ψ⟩]) ∧ ∀ r, χ.Occ r → φ.Occ r ∧ ψ.Occ r := by
+  have hΓ : Γ.In Γ := Ctx.In.refl _
+  have h1 : HypsIn [⟨Γ, φ⟩] Γ := HypsIn.cons hΓ fun _ h => by cases h
+  have h2 : HypsIn [⟨Γ, ψ⟩] Γ := HypsIn.cons hΓ fun _ h => by cases h
+  have h0 : HypsIn ([] : List (Hyp σ)) Γ := fun _ h => by cases h
+  obtain ⟨d'⟩ := cutElim d h1 h2
+  obtain ⟨M, I⟩ := craigA hB h5 hTS hTSW h4S h4SW hDSW d' hL
+    (fun x hx => by simp only [List.mem_singleton] at hx; subst hx; exact hφ)
+    (fun x hx => by simp only [List.mem_singleton] at hx; subst hx; exact hψ)
+    [⟨Γ, φ⟩] [] [] [⟨Γ, ψ⟩] (List.subset_append_left _ _) (List.subset_append_right _ _)
+    (hypsIn_append h1 h0) (hypsIn_append h0 h2)
+  have hA : ∀ x ∈ M.atoms, x.1.In Γ ∧ x.1.past = [] ∧ x.1.focus = Γ.focus := fun x hx => by
+    obtain ⟨q, hq, b, hb, e, -⟩ := I.piece x hx
+    rw [e]
+    exact ⟨⟨Tree.Le.refl _, rfl⟩, rfl, hone q hq⟩
+  have hK : ∀ x ∈ M.atoms, x.1.Moves (fun p => p) Γ := fun x hx => by
+    obtain ⟨hxΓ, hp, hf⟩ := hA x hx
+    exact Ctx.moves_of hp hxΓ.tree hf hxΓ.sd
+  refine ⟨M.toWFF Γ hK, ?_, ?_, fun r ho => ?_⟩
+  · obtain ⟨e⟩ := toWFF_R hΓ M hK hA h1 h0 fun c hc => I.right c hc
+    exact cutElim e h1 (HypsIn.cons hΓ h0)
+  · obtain ⟨e⟩ := toWFF_L hΓ M hK hA h0 h2 fun c hc => I.left c hc
+    exact cutElim e (HypsIn.cons hΓ h0) h2
+  · obtain ⟨⟨y, hy, h₁⟩, ⟨z, hz, h₂⟩⟩ := I.occ r (MF.occ_toWFF Γ r M hK ho)
+    simp only [List.append_nil, List.nil_append, List.mem_singleton] at hy hz
+    subst hy hz
+    exact ⟨h₁, h₂⟩
 
 end Der
 

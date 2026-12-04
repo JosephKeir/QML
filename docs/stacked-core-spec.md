@@ -2182,6 +2182,31 @@ ancestors, or differ only by an unused local entry or opening at another place. 
   with derived identity (`Der.sameL`/`sameR`, `Hyp.same_moved`, `Hyp.same_mono`).  `serial` needs no swap: the
   leaf is made in the first part's derivation whatever the split.
 *Next:* A5, new roots and opened witnesses (`∀R`, `∃L`, `◇⁰L`, `cover`): bind at the place.
+*A5–A6 built (2026-12-04, uncommitted; `QML_v13_SeqCraig` about 2 500 lines, new `QML_v13_SubstEta`;
+strict 72/72, no `sorry`): ⭐⭐⭐**Craig A complete.***
+* **One fold for every change of the tree.**  A4's construction generalised: `Wraps C E sp` (the pieces at the
+  changed place made one piece of the smaller tree, derivable back on either side) and `Lowers C E sp` (the
+  others lowered); ⭐`foldN`/`Itp.fold` build `⋁_d (wrap A_d ∧ ⋀ B'_d)` over the premise's DNF for any rule.
+  Wraps: `leafWrap` (`◇`, new branch), `optWrap` (`◇⁰`, opened witness: the opened tree is the same, moves
+  only), `exWrap` (`∃`, new root).  Lowering past a new root or opening: `Piece.lowerDrop` (`TreeDrop.addEntry`,
+  `TreeDrop.openW`).  `∀R`, `∃L`, `◇⁰L` need neither B nor 5 off; only the new branch does.
+* **Binding a new root** (`QML_v13_SubstEta`): ⭐`WFF.subst_etaAgree`: a substitution sending a root of the base
+  type to its own variable term is the renaming (a term entry and a renaming read alike at the base type; a
+  base-type root has no components or witnesses: `Tree.ref_varRoot`, `Tree.wit_varRoot`).  Hence
+  ⭐⭐`WFF.instFresh_abstractFresh`: the fresh root renamed to the bound slot (`WFF.abstractFresh`), the binder
+  opened at the fresh root again, is the formula.  Only for `∀`/`∃` over `Var` (products and `One`: extend
+  `subst_etaAgree` through `projTm`; recorded as open).
+* **`cover`** cannot apply with the strong flags off (`Cover.weak_elim`).
+* **A6.**  The fragment as invariants kept by every rule upward: `WFF.VarB` (every `∀`/`∃` over `Var`) on the
+  sequent, `Tree.LocalEntries` (roots of local types; witnesses then have local contents, `.wit`) on the tree.
+  ⭐⭐`Der.craigA`: every cut-free derivation in the fragment satisfies `CraigStmt` (every split has an
+  interpolant).  ⭐⭐⭐`Der.craig`: at a context whose tree is one place, from `φ ⇒ ψ` (with cut) a formula `χ`
+  with `φ ⇒ χ` and `χ ⇒ ψ` cut-free, every relation symbol of `χ` in both (`MF.toWFF`, `toWFF_R/L`).  Axioms:
+  propext, choice, Quot.sound (choice in the metatheory: `MF.transversal`, `Exists` everywhere).
+* **Open in A:** `∀`/`∃` over `One` and products; contexts with more than one place (presented contexts: their
+  interpolant is a multiformula, made one formula by folding the other places down, as A4); ND statement
+  (`Proof` ↔ `Der` exist).  *Next:* B (GK order, full language for K, D, T, 4), or the constructive cut
+  elimination.
 
 ## 6. Order of work (§12.71 8, revised)
 
