@@ -2062,7 +2062,12 @@ the newest bound slot of `Δ.bind`, `WFF.subst_subst`) gives one `repl` and `ax`
 the target (`WFF.move_subst` with identity moves).  The equation is reached by `≈` through the place with no
 route (`Ctx.lone`), so no route bookkeeping is needed; when the sides are swapped, `refl` and `repl` first turn it
 round (`replAtomP`).  `toDer`'s `eq_elim` now uses it; strict build green, no `sorry`.
-*Next:* the atomic rereading (`Der.map` with images up to `≈` at atoms), then cut admissibility.
+*Atomic rereading (2026-12-04, built).*  `QML_v13_SeqReread`, ⭐⭐`Der.rereadH`: a derivation, with hypotheses
+exchanged for their rereadings (`Hyp.Reread`: itself, or for an atom an equivalent atom), is a derivation no
+higher; corollaries `Der.rereadL`/`rereadR` (one atomic hypothesis exchanged for an equivalent one already in the
+sequent).  No inversion: a compound principal formula is its own rereading, and atoms are used only through `≈`
+(composed in `ax` and `repl`); premises on larger trees carry `≈` along (`Hyp.Equiv.mono`).  About 200 lines.
+*Next:* cut admissibility, case by case (§5.19 step 4 on paper).
 
 ## 6. Order of work (§12.71 8, revised)
 
