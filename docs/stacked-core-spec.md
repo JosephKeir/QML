@@ -2067,7 +2067,24 @@ exchanged for their rereadings (`Hyp.Reread`: itself, or for an atom an equivale
 higher; corollaries `Der.rereadL`/`rereadR` (one atomic hypothesis exchanged for an equivalent one already in the
 sequent).  No inversion: a compound principal formula is its own rereading, and atoms are used only through `≈`
 (composed in `ax` and `repl`); premises on larger trees carry `≈` along (`Hyp.Equiv.mono`).  About 200 lines.
-*Next:* cut admissibility, case by case (§5.19 step 4 on paper).
+*Cut elimination (2026-12-04, built): step 4 complete.*  `QML_v13_SeqCut` (about 1 000 lines; metatheory, uses
+`Classical.choice` for case splits).  ⭐⭐`Der.cutAdm`: a cut on any hypothesis `x` on the tree, between cut-free
+derivations, stated with **inclusions** (`Δ₁ ⊆ Δ`, `Θ₁ ⊆ x ∪ Θ`, `Δ₂ ⊆ x ∪ Δ`, `Θ₂ ⊆ Θ`, `SubX`), so weakening and
+exchange are built in; induction on `x`'s size, then on the sum of the heights (`CutStmt`).  The dispatcher reads
+the hypothesis each last rule acts on (`Der.lastR`, `Der.lastL`):
+* the left rule not acting on `x` on the right: the cut goes up the left derivation (`permR`; the right one carried
+  to a premise's larger tree by `Der.liftH`, height-preserving);
+* `x` an atom closed by `ax` on the left: the right derivation reread (`atomCase`, `Der.rereadH`);
+* the right rule not acting on `x` on the left (and `x` compound, so `repl` cannot use it: `≈` keeps atoms atoms,
+  `Hyp.Equiv.isAtom`): up the right derivation (`permL`);
+* both acting on `x` (`prinCase`): the kept copies cut first (height), then cuts on smaller formulas: `∧`, `∨`, `→`,
+  `⇑` directly; `∀`/`∃` through `Der.subst` sending the fresh root to the term (`Subst.OnC.fresh`,
+  `WFF.instFresh_subst_set`, `Hyps.Subst.fresh`); `□` through `Der.map` grafting the new branch onto `□L`'s move
+  (`Ctx.push_moves`); `◇⁰` through `Der.map` along `◇⁰L`'s opened context into the tree (`Ctx.openW_le`); `⊤` has
+  no left rule.
+⭐⭐⭐`Der.cutElim`: every derivation with cut has a cut-free one.  With `toDer` (ND into sequents with cut) and
+`toND`, **natural deduction and the cut-free tree sequents prove the same**.
+*Next:* step 5, Craig interpolation (Maehara's method on cut-free derivations), §5.19.
 
 ## 6. Order of work (§12.71 8, revised)
 
