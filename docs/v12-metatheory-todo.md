@@ -729,3 +729,37 @@ proof theory proper.  Go into `QML_v12m_ProofAdmissible.lean`.
   and `five_reflL`).  Sized like `Proof.subst`: 3 000 to 5 000 lines.
 - *Done proof-theoretically already:* **generalisation on declared variables** (item 2,
   `Proof.genVar`, `WFF.genV_inst`, for declared variables).
+
+- **V13, linear trees suffice for K, D, T and 4** (user, 2026-12-03; stacked-core spec §5.17): for judgments on one
+  path, the tree calculus is conservative over the stacked one.  Planned semantically (soundness of the tree calculus,
+  completeness of the stacked one); a syntactic pruning of proofs is the alternative.  Makes proofs by hand for those
+  systems linear.
+
+## 8. V13 (the tree core): cut elimination and interpolation *(plan, 2026-12-04)*
+
+V13 is complete for every axiom and strong form (stacked-core spec §5.17, "As built").  Cut and Craig are
+desirable, not required (feedback: soundness and completeness are non-negotiable; Craig may fail in strong
+forms).  What carries over, system by system:
+
+* **The precedent.**  v12m's `GK` gives cut elimination, the sharp subformula property and Craig
+  interpolation (`GK.craig`) for K, KD, K4 and KD4.  The copies `cp4`/`kp4` split with their originals and keep
+  their relation symbols; `serial` has interpolant `◇χ'`.  `GKN` (nested sequents) extends the cut to `◇⁰`
+  and T (`GKN.provable_iff_root`: ND ↔ cut-free GKN for K, KD, KT, KDT, K4, KD4, `◇⁰` either way).
+* **Why V13 should be closer.**  A V13 context is already a tree of nodes, like a GKN sequent (spec D10).  A
+  tree-sequent calculus would put one sequent at each position of the context's tree.  The walk matters only for
+  `⇑`, which is rigid without B (eliminable).  So for K, D, T, 4: (1) define tree sequents over `Tree`; (2)
+  translate ND ↔ sequents, after `GKNFromND` and `GKN→ND`; (3) cut along moves, after `GKN.cut`'s
+  `retarget`/`SubstIter` along paths (built there for 4 with `◇⁰`); (4) Craig per node, after `GK.craig`,
+  with `◇⁰` witnesses carried as in GKN.  Two-premise structural rules (`use`, `reroute`, `cutAt`, global
+  `⊥`) must become admissible in the sequent form; `cutAt` is the delicate one (excluded middle across the
+  tree).  Estimate: 3 000 to 5 000 lines, mostly translation.
+* **Expected to hold:** K, KD, K4, KD4, with `◇⁰` (as in GK/GKN).
+* **Expected to fail or stay open:**
+  * *T and strong T:* v12m found Craig failing for KT with `Here` at `◇`-contents (§4, 2026-11-07).  V13 has
+    no `Here`: T is a move from a position to itself and strong T a `cover` row.  The counterexample's shape
+    (identifying two contents without a link) should be rechecked for the tree, but is likely to recur.
+  * *Strong 4:* the `□Var` fragment is constant-domain QS4, so Craig should fail (Fine 1979; v12 §12.59).
+  * *B and 5:* cut for nested sequents with back and side moves is known territory propositionally.  QS5
+    with constant domains lacks Craig (Fine).  So strong 5 and S5 are expected to fail; the weak forms are open.
+* **The linear-trees metatheorem** (above, §7) would reduce K, D, T, 4 to the stacked calculus on one path.  Proved
+  semantically, it gives no proof transformation; for cut, the syntactic pruning would be the useful version.

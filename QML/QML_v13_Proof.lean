@@ -1,27 +1,23 @@
 import QML.QML_v13_Cover
 
 /-!
-# QML v13 — the stacked natural deduction (K, D, T, 4 with `◇⁰` and `⇑`)
+# QML v13 — natural deduction on trees
 
-Spec §1.4, §3.1, §5.5.  A judgment `Proof σ Γ H φ` has the open layers `Γ.layers`, the focus
-`Γ.focus`, the conclusion `φ` at the focus, and hypotheses `H`, each **with its own context**
-(`Hyp`): a hypothesis is a formula at some layer, and it holds or not in an environment whatever
-the focus.  So moving the focus (`⇑`, `□`-elimination, global `⊥`) leaves `H` alone, and `ax` takes
-a hypothesis at any context included in the current one.  Exchange, contraction and weakening of
-hypotheses are admissible (membership), not rules.
+Spec §5.17.  ⭐`Proof σ Γ H φ`: the formula `φ` at the context `Γ` (a tree, a place in it and the
+route there) from the hypotheses `H`.  Each hypothesis carries its own context, with its own place
+and route; they all speak of one tree.
 
-The modal primitives (spec §3.1):
-* `box_intro` closes the **top** layer: the conclusion one layer down, with `□` added;
-* ⭐`box_elim` reads a `□`-body at an open layer along an arrow (spec D16): the next one always, the
-  same one under T, the later ones under 4.  It is the one rule that T and 4 change;
-* `up_intro`, `up_elim` move the focus one layer down or up;
-* `bot_elim` is global: `⊥` at any open layer gives anything at any other;
-* `optx_intro`, `optx_elim`: `◇⁰` is an edit of the focus's layer (the witness opened);
-* `weak`: a derivation carries over to a larger context, with the hypotheses that lie within the
-  smaller stack (spec §5.5), so `□` can be introduced below the top;
-* `D_open` (D): a fresh layer above the top;
-* ⭐`cover` (strong T, 4 and D, spec §5.16): an object of layer `i + d` comes from a fresh object
-  of layer `i`.
+* **Layer-local rules**: connectives, quantifiers (a fresh free root, η-expanded, at the focus),
+  `=`.
+* ⭐**`□`**: `□`-introduction takes a new branch at the focus, and leaves the rest of the tree alone.
+  `□`-elimination reads `□φ`'s body at the end of **any move** from the focus (`Tree.Arrow`).  It is
+  the one rule that T, B, 4 and 5 change.
+* **`⇑`**: `φ` before a move, and `⇑φ` after it.
+* **`◇⁰`**: its introduction needs the witness opened; its elimination opens it.
+* **`⊥` is global**: it may be used at any place of the tree.
+* `D_open`: a new branch anywhere.  ⭐`cover`: the strong laws (`Cover`).
+* ⭐**`use`**: a proof may be used in a larger context, its hypotheses proved there.  It is weakening
+  and cut in one; every other rule keeps the tree or grows it.
 -/
 
 namespace V13
@@ -30,150 +26,171 @@ set_option linter.unusedSectionVars false
 
 variable [ModalSys] {σ : Signature}
 
-/-- ⭐**A hypothesis**: a formula with its own context. -/
-abbrev Hyp (σ : Signature) := Σ Γ : Ctx, WFF σ Γ 0
+/-! ## Contexts on one tree -/
 
-/-- The focus `d` layers up, the stack unchanged. -/
-def Ctx.raise (Γ : Ctx) (d : ℕ) (h : Γ.focus + d < Γ.layers.length) : Ctx :=
-  ⟨Γ.layers, Γ.focus + d, h⟩
+/-- ⭐**The tree of `Δ` is within that of `Γ`.** -/
+structure Ctx.In (Δ Γ : Ctx) : Prop where
+  tree : Δ.tree.Le Γ.tree
+  sd : Δ.sd = Γ.sd
 
-/-- The hypotheses' contexts lie within the stack. -/
-def HypsIn (H : List (Hyp σ)) (L : Stack) : Prop := ∀ h ∈ H, h.1.layers.Le L
+theorem Ctx.In.refl (Γ : Ctx) : Γ.In Γ := ⟨.refl _, rfl⟩
 
-/-- A fresh layer above the top, the focus unchanged. -/
-def Ctx.extendTop (Γ : Ctx) : Ctx :=
-  ⟨Γ.layers ++ [Layer.empty], Γ.focus, by
-    have := Γ.wf; simp only [List.length_append, List.length_singleton]; omega⟩
+theorem Ctx.In.trans {Γ Γ' Γ'' : Ctx} (h : Γ.In Γ') (h' : Γ'.In Γ'') : Γ.In Γ'' :=
+  ⟨h.tree.trans h'.tree, h.sd.trans h'.sd⟩
 
-theorem Ctx.push_moves_raise (Γ : Ctx) {d : ℕ} (hd : ModalSys.arr d = true)
-    (h : Γ.focus + d < Γ.layers.length) : Γ.push.Moves (dropMap Γ.focus d) (Γ.raise d h) :=
-  Ctx.push_moves hd rfl (Stack.take_le _ _)
+theorem Ctx.Inc.in {Γ Γ' : Ctx} (h : Γ.Inc Γ') : Γ.In Γ' := ⟨h.view.tree, h.sd⟩
 
-theorem Ctx.push_le_raise (Γ : Ctx) (h : Γ.focus + 1 < Γ.layers.length) :
-    Γ.push.Le (Γ.raise 1 h) :=
-  ⟨rfl, Stack.Le.append_empty (Stack.take_le _ _)
-    (by change _ < Γ.layers.length; rw [List.length_take]; omega)⟩
+/-- ⭐**The place and the walk of `Δ`, in the tree of `Γ`.** -/
+def Ctx.on (Δ Γ : Ctx) (h : Δ.In Γ) : Ctx where
+  tree := Γ.tree
+  bd := Γ.bd
+  focus := Δ.focus
+  good := Γ.good
+  here := h.tree.sk.has _ Δ.here
+  sd := Γ.sd
+  past := Δ.past
+  slots := Γ.slots
+  walk := Δ.walk.sk h.tree.sk
+  thawed := Γ.thawed
 
-theorem Ctx.openW_le {Γ : Ctx} {y : VarSymb} (ho : Γ.layers.isOpened Γ.focus y = true) :
-    (Γ.openW y).Le Γ := by
-  refine ⟨rfl, Stack.Le.of_getElem? (by rw [Ctx.openW_layers, Stack.length_openAt])
-    fun i ℓ hi => ?_⟩
-  rw [Ctx.openW_layers, Stack.openAt, Stack.getElem?_modifyAt] at hi
-  split_ifs at hi with he
-  · subst he
-    cases hℓ : Γ.layers[Γ.focus]? with
-    | none => rw [hℓ] at hi; cases hi
-    | some ℓ₀ =>
-        rw [hℓ] at hi
-        cases hi
-        refine ⟨ℓ₀, rfl, List.prefix_refl _, fun _ _ h => h, fun z hz => ?_⟩
-        simp only [Layer.openF, List.mem_append, List.mem_singleton] at hz
-        rcases hz with hz | rfl
-        · exact hz
-        · unfold Stack.isOpened at ho
-          rw [Stack.layerAt_eq, hℓ] at ho
-          exact of_decide_eq_true ho
-  · exact ⟨ℓ, hi, Layer.Le.refl ℓ⟩
+theorem Ctx.inc_on {Δ Γ : Ctx} (h : Δ.In Γ) : Δ.Inc (Δ.on Γ h) :=
+  ⟨⟨h.tree, rfl⟩, h.sd, List.prefix_refl _⟩
 
-theorem Ctx.le_extendTop (Γ : Ctx) : Γ.Le Γ.extendTop :=
-  ⟨rfl, Stack.Le.of_prefix (List.prefix_append _ _)⟩
+/-- A place without a walk. -/
+def Ctx.lone (Γ : Ctx) (p : Pos) (hp : Γ.tree.Has p) : Ctx where
+  toView := Γ.toView.at p hp
+  sd := Γ.sd
+  past := []
+  slots := Γ.slots
+  walk := trivial
+  thawed := Γ.thawed
 
-theorem Ctx.raise_addEntry_lt {Γ : Ctx} {d : ℕ} (h : Γ.focus + d < Γ.layers.length) (e : Entry) :
-    (Γ.addEntry e).focus + d < (Γ.addEntry e).layers.length := by
-  rw [Ctx.addEntry_layers, Stack.length_modifyAt]
-  exact h
+/-- ⭐**`□`'s body, at the end of a move to `l`.** -/
+def WFF.goto {Γ Δ : Ctx} (φ : WFF σ Γ.push) (h : Γ.Inc Δ) {l : Pos} (ha : Δ.tree.Arrow Δ.focus l)
+    (hl : Δ.tree.Free l) : WFF σ (Δ.go l ha) := φ.move (Ctx.push_moves h ha hl)
 
-theorem Ctx.raise_le_addEntry {Γ : Ctx} {d : ℕ} (h : Γ.focus + d < Γ.layers.length) (e : Entry) :
-    (Γ.raise d h).Le ((Γ.addEntry e).raise d (Ctx.raise_addEntry_lt h e)) :=
-  ⟨rfl, (Γ.le_addEntry e).layers⟩
+/-! ## Hypotheses -/
 
-/-- ⭐**The fact `cover` hands over**: `n` comes from the fresh root of the focus. -/
-def Cover.fact {d : ℕ} {T U : VarType} (c : Cover d T U) {Γ : Ctx}
-    (h : Γ.focus + d < Γ.layers.length) (n : Term σ (Γ.raise d h) U) :
-    WFF σ ((Γ.addEntry (.decl T)).raise d (Ctx.raise_addEntry_lt h _)) 0 :=
-  c.says (.root ⟨Γ.focus, .free Γ.nextName⟩) (Ctx.ty_iff.mp (Γ.ty_addEntry T)).2 rfl
-    (Term.mono (Ctx.raise_le_addEntry h _) n)
+/-- A hypothesis: a formula at its own context. -/
+abbrev Hyp (σ : Signature) : Type := Σ Γ : Ctx, WFF σ Γ
 
-/-- ⭐**The stacked natural deduction** (K, D, T and 4, with `◇⁰` and `⇑`). -/
-inductive Proof (σ : Signature) : (Γ : Ctx) → List (Hyp σ) → WFF σ Γ 0 → Type
-    where
-  /-- A hypothesis, at any context included in the current one. -/
-  | ax {Γ Γ' : Ctx} {H : List (Hyp σ)} {ψ : WFF σ Γ' 0} (hm : ⟨Γ', ψ⟩ ∈ H) (h : Γ'.Le Γ) :
-      Proof σ Γ H (ψ.mono h)
+/-- The hypotheses' trees are within the context's. -/
+def HypsIn (H : List (Hyp σ)) (Γ : Ctx) : Prop := ∀ x ∈ H, x.1.In Γ
+
+/-- ⭐**The fact that `cover` hands over**: `n` comes from the fresh root of the focus. -/
+def Cover.fact {Γ : Ctx} {q : Pos} {T U : VarType} (c : Cover Γ.tree Γ.focus q T U)
+    (hq : Γ.tree.Has q) (n : Term σ (Γ.toView.at q hq) U) : Hyp σ :=
+  have h := (Γ.le_addEntry (.decl T)).view.tree
+  ⟨(Γ.addEntry (.decl T)).lone q (h.sk.has q hq),
+    Cover.says (Γ := (Γ.addEntry (.decl T)).lone q (h.sk.has q hq)) (c.mono h) rfl
+      (.root Γ.newRoot) (Γ.toView.ty_newRoot T).2 rfl
+      (Term.mono (V := Γ.toView.at q hq) (V' := (Γ.addEntry (.decl T)).toView.at q _)
+        ⟨h, rfl, rfl⟩ n)⟩
+
+/-! ## Openings already made -/
+
+/-- Opening a witness that is opened changes nothing. -/
+theorem Ctx.openW_le {Γ : Ctx} {y : VarSymb} (hy : ∃ X, Γ.Wit y X) (ho : Γ.tree.Opened y) :
+    (Γ.openW y hy).Le Γ := by
+  refine ⟨⟨fun p ℓ hp => ?_, rfl, rfl⟩, rfl, List.prefix_refl _⟩
+  change Tree.at (Γ.tree.modify _ Γ.focus) p = _ at hp
+  rw [Tree.at_modify] at hp
+  split_ifs at hp with e
+  · subst e
+    obtain ⟨ℓ', hℓ', hm⟩ := ho
+    rw [show y.pos = Γ.focus from hy.elim fun _ h => h.1] at hℓ'
+    rw [hℓ'] at hp
+    cases hp
+    refine ⟨ℓ', hℓ', List.prefix_refl _, fun _ _ h => h, fun z hz => ?_, fun h => h⟩
+    simp only [Layer.openF, List.mem_append, List.mem_singleton] at hz
+    exact hz.elim (fun h => h) fun e => e ▸ hm
+  · exact ⟨ℓ, hp, .refl ℓ⟩
+
+/-- ⭐**A witness is opened in its own `◇⁰`'s body.** -/
+theorem Ctx.opened_openW (Γ : Ctx) (y : VarSymb) (hy : ∃ X, Γ.Wit y X) :
+    (Γ.openW y hy).tree.Opened y := by
+  change (Γ.tree.modify (Layer.openF y) Γ.focus).Opened y
+  obtain ⟨X, hp, -⟩ := id hy
+  rw [← hp]
+  exact Tree.opened_openF_self (hp ▸ Γ.here)
+
+/-! ## The calculus -/
+
+/-- ⭐**Natural deduction on trees**, for every choice of axioms.  Soundness assumes that the
+    hypotheses lie within the conclusion's tree (`HypsIn`); every rule's premises grow that tree,
+    except `use`, which checks it.  So a new branch or a new root is new for the hypotheses too. -/
+inductive Proof (σ : Signature) : (Γ : Ctx) → List (Hyp σ) → WFF σ Γ → Type where
+  /-- A hypothesis, at any context that includes its own. -/
+  | ax {Γ Γ' : Ctx} {H : List (Hyp σ)} {ψ : WFF σ Γ'} (hm : ⟨Γ', ψ⟩ ∈ H) (h : Γ'.Inc Γ) :
+      Proof σ Γ H (ψ.wk h)
+  /-- ⭐**A proof used in a larger context**, its hypotheses proved there. -/
+  | use {Γ Γ' : Ctx} {H H' : List (Hyp σ)} (h : Γ.Inc Γ') (hin : HypsIn H' Γ)
+      (S : ∀ (i : ℕ) (x : Hyp σ), H'[i]? = some x → ∀ hx : x.1.In Γ',
+        Proof σ (x.1.on Γ' hx) H (x.2.wk (Ctx.inc_on hx))) {φ : WFF σ Γ} :
+      Proof σ Γ H' φ → Proof σ Γ' H (φ.wk h)
   | top_intro {Γ : Ctx} {H : List (Hyp σ)} : Proof σ Γ H .top
-  /-- ⭐**`⊥` is global**: at any open layer it gives anything at any other. -/
-  | bot_elim {Γ Γ' : Ctx} {H : List (Hyp σ)} (hl : Γ'.layers = Γ.layers) (φ : WFF σ Γ 0) :
+  /-- ⭐**`⊥` is global**: at one place of the tree it gives anything at any other. -/
+  | bot_elim {Γ Γ' : Ctx} {H : List (Hyp σ)} (hL : Γ'.tree = Γ.tree) (φ : WFF σ Γ) :
       Proof σ Γ' H .bot → Proof σ Γ H φ
-  | and_intro {Γ : Ctx} {H : List (Hyp σ)} {φ ψ : WFF σ Γ 0} :
+  | and_intro {Γ : Ctx} {H : List (Hyp σ)} {φ ψ : WFF σ Γ} :
       Proof σ Γ H φ → Proof σ Γ H ψ → Proof σ Γ H (φ.and ψ)
-  | and_elim1 {Γ : Ctx} {H : List (Hyp σ)} {φ ψ : WFF σ Γ 0} :
+  | and_elim1 {Γ : Ctx} {H : List (Hyp σ)} {φ ψ : WFF σ Γ} :
       Proof σ Γ H (φ.and ψ) → Proof σ Γ H φ
-  | and_elim2 {Γ : Ctx} {H : List (Hyp σ)} {φ ψ : WFF σ Γ 0} :
+  | and_elim2 {Γ : Ctx} {H : List (Hyp σ)} {φ ψ : WFF σ Γ} :
       Proof σ Γ H (φ.and ψ) → Proof σ Γ H ψ
-  | or_intro1 {Γ : Ctx} {H : List (Hyp σ)} {φ : WFF σ Γ 0} (ψ : WFF σ Γ 0) :
+  | or_intro1 {Γ : Ctx} {H : List (Hyp σ)} {φ : WFF σ Γ} (ψ : WFF σ Γ) :
       Proof σ Γ H φ → Proof σ Γ H (φ.or ψ)
-  | or_intro2 {Γ : Ctx} {H : List (Hyp σ)} (φ : WFF σ Γ 0) {ψ : WFF σ Γ 0} :
+  | or_intro2 {Γ : Ctx} {H : List (Hyp σ)} (φ : WFF σ Γ) {ψ : WFF σ Γ} :
       Proof σ Γ H ψ → Proof σ Γ H (φ.or ψ)
-  | or_elim {Γ : Ctx} {H : List (Hyp σ)} {φ ψ χ : WFF σ Γ 0} :
+  | or_elim {Γ : Ctx} {H : List (Hyp σ)} {φ ψ χ : WFF σ Γ} :
       Proof σ Γ H (φ.or ψ) → Proof σ Γ (⟨Γ, φ⟩ :: H) χ → Proof σ Γ (⟨Γ, ψ⟩ :: H) χ →
       Proof σ Γ H χ
-  | imp_intro {Γ : Ctx} {H : List (Hyp σ)} {φ ψ : WFF σ Γ 0} :
+  | imp_intro {Γ : Ctx} {H : List (Hyp σ)} {φ ψ : WFF σ Γ} :
       Proof σ Γ (⟨Γ, φ⟩ :: H) ψ → Proof σ Γ H (φ.imp ψ)
-  | imp_elim {Γ : Ctx} {H : List (Hyp σ)} {φ ψ : WFF σ Γ 0} :
+  | imp_elim {Γ : Ctx} {H : List (Hyp σ)} {φ ψ : WFF σ Γ} :
       Proof σ Γ H (φ.imp ψ) → Proof σ Γ H φ → Proof σ Γ H ψ
-  | lem {Γ : Ctx} {H : List (Hyp σ)} (φ : WFF σ Γ 0) : Proof σ Γ H (φ.or φ.neg)
+  | lem {Γ : Ctx} {H : List (Hyp σ)} (φ : WFF σ Γ) : Proof σ Γ H (φ.or φ.neg)
   /-- `∀`-introduction: the slot instantiated at the (η-expanded) next free root of the focus. -/
-  | all_intro {Γ : Ctx} {H : List (Hyp σ)} (hw : Γ.Wf) {T : VarType}
-      {φ : WFF σ (Γ.bind 0 T) 1} :
-      Proof σ (Γ.addEntry (.decl T)) H (WFF.instFresh hw φ) → Proof σ Γ H (.all T φ)
-  | all_elim {Γ : Ctx} {H : List (Hyp σ)} (hw : Γ.Wf) {T : VarType} {φ : WFF σ (Γ.bind 0 T) 1}
-      (t : Term σ Γ T) : Proof σ Γ H (.all T φ) → Proof σ Γ H (WFF.inst hw.2 hw.1 φ t)
-  | ex_intro {Γ : Ctx} {H : List (Hyp σ)} (hw : Γ.Wf) {T : VarType} {φ : WFF σ (Γ.bind 0 T) 1}
-      (t : Term σ Γ T) : Proof σ Γ H (WFF.inst hw.2 hw.1 φ t) → Proof σ Γ H (.ex T φ)
-  | ex_elim {Γ : Ctx} {H : List (Hyp σ)} (hw : Γ.Wf) {T : VarType} {φ : WFF σ (Γ.bind 0 T) 1}
-      {χ : WFF σ Γ 0} :
+  | all_intro {Γ : Ctx} {H : List (Hyp σ)} {T : VarType} {φ : WFF σ (Γ.bind T)} :
+      Proof σ (Γ.addEntry (.decl T)) H φ.instFresh → Proof σ Γ H (.all T φ)
+  | all_elim {Γ : Ctx} {H : List (Hyp σ)} {T : VarType} {φ : WFF σ (Γ.bind T)}
+      (t : Term σ Γ.toView T) : Proof σ Γ H (.all T φ) → Proof σ Γ H (φ.inst t)
+  | ex_intro {Γ : Ctx} {H : List (Hyp σ)} {T : VarType} {φ : WFF σ (Γ.bind T)}
+      (t : Term σ Γ.toView T) : Proof σ Γ H (φ.inst t) → Proof σ Γ H (.ex T φ)
+  | ex_elim {Γ : Ctx} {H : List (Hyp σ)} {T : VarType} {φ : WFF σ (Γ.bind T)} {χ : WFF σ Γ} :
       Proof σ Γ H (.ex T φ) →
-      Proof σ (Γ.addEntry (.decl T)) (⟨_, WFF.instFresh hw φ⟩ :: H)
-        (χ.mono (Γ.le_addEntry _)) →
+      Proof σ (Γ.addEntry (.decl T)) (⟨_, φ.instFresh⟩ :: H) (χ.mono (Γ.le_addEntry _)) →
       Proof σ Γ H χ
-  | eq_intro {Γ : Ctx} {H : List (Hyp σ)} (t : Term σ Γ .Var) : Proof σ Γ H (.eq t t)
-  | eq_elim {Γ : Ctx} {H : List (Hyp σ)} (hw : Γ.Wf) {φ : WFF σ (Γ.bind 0 .Var) 1}
-      (s t : Term σ Γ .Var) :
-      Proof σ Γ H (.eq s t) → Proof σ Γ H (WFF.inst hw.2 hw.1 φ s) →
-      Proof σ Γ H (WFF.inst hw.2 hw.1 φ t)
-  /-- ⭐**`□`-introduction closes the top layer.** -/
-  | box_intro {Γ : Ctx} {H : List (Hyp σ)} (htop : Γ.focus + 1 = Γ.layers.length)
-      {φ : WFF σ Γ.push 0} : Proof σ Γ.push H φ → Proof σ Γ H (.box φ)
-  /-- ⭐**`□`-elimination along an arrow**: the body, read at an open layer `d` up. -/
-  | box_elim {Γ : Ctx} {H : List (Hyp σ)} {d : ℕ} (hd : ModalSys.arr d = true)
-      (h : Γ.focus + d < Γ.layers.length) (hs : Γ.layers.BndBelow 0) {φ : WFF σ Γ.push 0} :
-      Proof σ Γ H (.box φ) →
-      Proof σ (Γ.raise d h) H (φ.move (Γ.push_moves_raise hd h) (hs.push _))
-  | up_intro {Γ : Ctx} {H : List (Hyp σ)} (hh : 0 < Γ.focus) {φ : WFF σ Γ.down 0} :
-      Proof σ Γ.down H φ → Proof σ Γ H (.up hh φ)
-  | up_elim {Γ : Ctx} {H : List (Hyp σ)} (hh : 0 < Γ.focus) {φ : WFF σ Γ.down 0} :
-      Proof σ Γ H (.up hh φ) → Proof σ Γ.down H φ
+  | eq_intro {Γ : Ctx} {H : List (Hyp σ)} (t : Term σ Γ.toView .Var) : Proof σ Γ H (.eq t t)
+  | eq_elim {Γ : Ctx} {H : List (Hyp σ)} {φ : WFF σ (Γ.bind .Var)} (s t : Term σ Γ.toView .Var) :
+      Proof σ Γ H (.eq s t) → Proof σ Γ H (φ.inst s) → Proof σ Γ H (φ.inst t)
+  /-- ⭐**`□`-introduction**: up a new branch at the focus. -/
+  | box_intro {Γ : Ctx} {H : List (Hyp σ)} {φ : WFF σ Γ.push} :
+      Proof σ Γ.push H φ → Proof σ Γ H (.box φ)
+  /-- ⭐**`□`-elimination along a move.** -/
+  | box_elim {Γ : Ctx} {H : List (Hyp σ)} {l : Pos} (ha : Γ.tree.Arrow Γ.focus l)
+      {φ : WFF σ Γ.push} :
+      Proof σ Γ H (.box φ) → Proof σ (Γ.go l ha) H (φ.goto (.refl Γ) ha (Γ.thawed l ha.has.2))
+  | up_intro {Γ : Ctx} {H : List (Hyp σ)} (hh : Γ.past ≠ []) {φ : WFF σ (Γ.down hh)} :
+      Proof σ (Γ.down hh) H φ → Proof σ Γ H (.up hh φ)
+  | up_elim {Γ : Ctx} {H : List (Hyp σ)} (hh : Γ.past ≠ []) {φ : WFF σ (Γ.down hh)} :
+      Proof σ Γ H (.up hh φ) → Proof σ (Γ.down hh) H φ
   /-- `◇⁰`-introduction where the witness is already opened. -/
-  | optx_intro {Γ : Ctx} {H : List (Hyp σ)} {y : VarSymb} (hy : ∃ X, Γ.wit y = some X)
-      (ho : Γ.layers.isOpened Γ.focus y = true) {φ : WFF σ (Γ.openW y) 0} :
-      Proof σ Γ H (φ.mono (Ctx.openW_le ho)) → Proof σ Γ H (.optx y hy φ)
-  /-- ⭐**`◇⁰`-elimination: the focus's layer edited**, the witness opened. -/
-  | optx_elim {Γ : Ctx} {H : List (Hyp σ)} {y : VarSymb} {hy : ∃ X, Γ.wit y = some X}
-      {φ : WFF σ (Γ.openW y) 0} {χ : WFF σ Γ 0} :
-      Proof σ Γ H (.optx y hy φ) → Proof σ (Γ.openW y) (⟨_, φ⟩ :: H) (χ.mono (Γ.le_openW y)) →
-      Proof σ Γ H χ
-  /-- ⭐**Weakening by a larger context** (spec §5.5: open layers above the focus, more entries):
-      the hypotheses used must lie within the smaller stack. -/
-  | weak {Γ Γ' : Ctx} {H H' : List (Hyp σ)} (h : Γ.Le Γ') (hsub : ∀ x ∈ H', x ∈ H)
-      (hin : HypsIn H' Γ.layers) {φ : WFF σ Γ 0} : Proof σ Γ H' φ → Proof σ Γ' H (φ.mono h)
-  /-- D: a fresh layer above the top. -/
-  | D_open {Γ : Ctx} {H : List (Hyp σ)} (hD : ModalSys.D = true) {χ : WFF σ Γ 0} :
-      Proof σ Γ.extendTop H (χ.mono Γ.le_extendTop) → Proof σ Γ H χ
-  /-- ⭐**The strong laws of T, 4 and D**, as an `∃`-elimination across layers: `n`, at layer
-      `i + d`, comes from a fresh `o` at layer `i`. -/
-  | cover {Γ : Ctx} {H : List (Hyp σ)} (hw : Γ.Wf) {d : ℕ} {T U : VarType} (c : Cover d T U)
-      (h : Γ.focus + d < Γ.layers.length) (n : Term σ (Γ.raise d h) U) {χ : WFF σ Γ 0} :
-      Proof σ (Γ.addEntry (.decl T)) (⟨_, c.fact h n⟩ :: H) (χ.mono (Γ.le_addEntry _)) →
-      Proof σ Γ H χ
+  | optx_intro {Γ : Ctx} {H : List (Hyp σ)} {y : VarSymb} (hy : ∃ X, Γ.Wit y X)
+      (ho : Γ.tree.Opened y) {φ : WFF σ (Γ.openW y hy)} :
+      Proof σ Γ H (φ.mono (Ctx.openW_le hy ho)) → Proof σ Γ H (.optx y hy φ)
+  /-- ⭐**`◇⁰`-elimination**: the witness opened. -/
+  | optx_elim {Γ : Ctx} {H : List (Hyp σ)} {y : VarSymb} {hy : ∃ X, Γ.Wit y X}
+      {φ : WFF σ (Γ.openW y hy)} {χ : WFF σ Γ} :
+      Proof σ Γ H (.optx y hy φ) →
+      Proof σ (Γ.openW y hy) (⟨_, φ⟩ :: H) (χ.mono (Γ.le_openW y hy)) → Proof σ Γ H χ
+  /-- D: a new branch at any position. -/
+  | D_open {Γ : Ctx} {H : List (Hyp σ)} (hD : ModalSys.D = true) {p : Pos} (hp : Γ.tree.Has p)
+      {χ : WFF σ Γ} : Proof σ (Γ.grow p hp) H (χ.wk (Γ.inc_grow p hp)) → Proof σ Γ H χ
+  /-- ⭐**The strong laws**: `n`, at the end of a move from the focus, comes from a fresh `o`
+      here. -/
+  | cover {Γ : Ctx} {H : List (Hyp σ)} {q : Pos} {T U : VarType} (c : Cover Γ.tree Γ.focus q T U)
+      (hq : Γ.tree.Has q) (n : Term σ (Γ.toView.at q hq) U) {χ : WFF σ Γ} :
+      Proof σ (Γ.addEntry (.decl T)) (c.fact hq n :: H) (χ.mono (Γ.le_addEntry _)) → Proof σ Γ H χ
 
 end V13

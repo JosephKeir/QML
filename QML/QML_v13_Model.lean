@@ -1,26 +1,23 @@
-import QML.QML_v13_Ctx
+import QML.QML_v13_Cover
 
 /-!
 # QML v13 — frames, models and environments
 
-Spec §5.6, D13, D15.  Relational frames; carriers as in v12m, without shapes, `Ind` or root
-possibilities.  A model interprets the **combinators** (`Comb`, v12m's `GFunc`): the free
-algebra over the function symbols with the modal formers `boxMap G`, `diaMap G`, `boxPair`,
-`boxUnit` and `strength`; T adds `here`, and 4 adds `boxDup` and `diaDup`.  It gives
-each one an operation on the carriers (`Frame.Ops`) with its evaluation law, and its evaluation is
-injective: an object *is* its values.  Combinators evaluate homomorphically (`Comb.eval`).
-The definition mentions no terms; that every term has a value
-(`Model.Full`) is a theorem, by compiling terms to combinators.
+Spec §5.6, D13, D15, §5.17.  Relational frames; carriers as in v12m.  A model interprets the
+**combinators** (`Comb`, v12m's `GFunc`): the free algebra over the function symbols with the modal
+formers `boxMap G`, `diaMap G`, `boxPair`, `boxUnit` and `strength`; T adds `here`, and 4 adds
+`boxDup` and `diaDup`.  It gives each one an operation on the carriers (`Frame.Ops`) with its
+evaluation law, and its evaluation is injective: an object *is* its values.  5 adds two operations
+across an arrow (`necSide`, `posSide`): a necessary or possible object of a world `v` with `w → v`,
+read at `w`'s successors (all of them `v`'s too).  B adds none: what a term reads in its own branch
+comes from `w` (`View.arrow_frozen`).  The definition mentions no terms; that every term has a value
+(`Model.Full`) is a theorem.
 
-**Environments** (spec P5) are untyped data: a world for every layer (`Env.world`) and, for every
-root, its object if it has one (`Env.root`).  An object (`Frame.Obj`) carries its world and type.
-Items and contents are computed step by step along `R` (`Env.get`): `u.box d` is `u`'s value at the
-world `d` layers up, `y.dia d` is `y`'s content there if that world is in its extent.  So `□` (a
-fresh successor on the truncated path, `Env.push`) and `⇑` (nothing) need no transport between
-worlds.
+The strong laws (`Model.boxOnto`, …) hold along every arrow: B's and T's are one law.
 
-Typing is a theorem: in an environment that fits the context (`Env.Fits`), every typed address has
-an object of its type at its layer's world (`Env.Fits.get`).
+**Environments** are untyped data: a world for every position of the tree (`Env.world`) and, for
+every root, its object if it has one (`Env.root`).  Values along steps are computed (`Env.get`), and
+typing is a theorem (`Env.Fits.get`).
 -/
 
 namespace V13
@@ -121,6 +118,10 @@ structure Frame.Ops (F : Frame.{u} σ) where
   necHere : ModalSys.T = true → {A : VarType} → {w : F.W} → F.Nec A w → F.Dom A w
   necDup : ModalSys.Four = true → {A : VarType} → {w : F.W} → F.Nec A w → F.Nec (.VTypeBox A) w
   posDup : ModalSys.Four = true → {A : VarType} → {w : F.W} → F.Pos A w → F.Nec (.VTypeDia A) w
+  /-- 5: a necessary object of `v`, with `w → v`, read at `w`'s successors. -/
+  necSide : ModalSys.Five = true → {A : VarType} → {w v : F.W} → F.R w v → F.Nec A v → F.Nec A w
+  /-- 5: a possible object of `v`, with `w → v`, among `w`'s successors. -/
+  posSide : ModalSys.Five = true → {A : VarType} → {w v : F.W} → F.R w v → F.Pos A v → F.Pos A w
 
 /-- ⭐**Combinators evaluate homomorphically**, at a world. -/
 def Comb.eval (F : Frame.{u} σ) (ops : F.Ops) :
@@ -197,12 +198,21 @@ structure Model (σ : Signature) where
     (v : frame.W) (hv : frame.R w v) (u : frame.W)
     (hu : posExt (necEval (ops.posDup h4 p) v hv : frame.Pos A v) u) (hu' : posExt p u),
     posVal (necEval (ops.posDup h4 p) v hv : frame.Pos A v) u hu = posVal p u hu'
-  /-- Strong T: every object is a necessary object's value here. -/
-  tBox : ∀ (hT : ModalSys.T = true) (_ : ModalSys.TStrong = true) {A : VarType} {w : frame.W}
-    (a : frame.Dom A w), ∃ n : frame.Nec A w, necEval n w (frame.refl hT w) = a
-  /-- Strong T, witnessed: every object is a possible object's content here. -/
-  tDia : ModalSys.T = true → ModalSys.TStrongW = true → ∀ {A : VarType} {w : frame.W}
-    (a : frame.Dom A w), ∃ (p : frame.Pos A w) (hp : posExt p w), posVal p w hp = a
+  necSide_eval : ∀ (h5 : ModalSys.Five = true) {A : VarType} {w v : frame.W} (h : frame.R w v)
+    (n : frame.Nec A v) (u : frame.W) (hu : frame.R w u),
+    necEval (ops.necSide h5 h n) u hu = necEval n u (frame.eucl h5 h hu)
+  posSide_ext : ∀ (h5 : ModalSys.Five = true) {A : VarType} {w v : frame.W} (h : frame.R w v)
+    (p : frame.Pos A v) (u : frame.W), posExt (ops.posSide h5 h p) u ↔ frame.R w u ∧ posExt p u
+  posSide_val : ∀ (h5 : ModalSys.Five = true) {A : VarType} {w v : frame.W} (h : frame.R w v)
+    (p : frame.Pos A v) (u : frame.W) (hu : posExt (ops.posSide h5 h p) u) (hu' : posExt p u),
+    posVal (ops.posSide h5 h p) u hu = posVal p u hu'
+  /-- Strong T and B: along an arrow, every object at its target is a necessary object's value. -/
+  boxOnto : ∀ {w v : frame.W}, ModalSys.onto ModalSys.TStrong ModalSys.BStrong w v →
+    ∀ (h : frame.R w v) {A : VarType} (a : frame.Dom A v), ∃ n : frame.Nec A w, necEval n v h = a
+  /-- The same for possible objects' contents. -/
+  diaOnto : ∀ {w v : frame.W}, ModalSys.onto ModalSys.TStrongW ModalSys.BStrongW w v →
+    frame.R w v → ∀ {A : VarType} (a : frame.Dom A v),
+      ∃ (p : frame.Pos A w) (hp : posExt p v), posVal p v hp = a
   /-- Strong 4: along an arrow, every necessary object at its target is one of its source, kept. -/
   fBox : ∀ (h4 : ModalSys.Four = true) (_ : ModalSys.FourStrong = true) {A : VarType}
     {w v : frame.W} (hv : frame.R w v) (n : frame.Nec A v), ∃ m : frame.Nec A w,
@@ -242,17 +252,17 @@ theorem stepObj_snd {w w' : M.frame.W} {A B : VarType} (a : M.frame.Dom A w)
     M.stepObj w' ⟨w, .VTypeProd A B, ((a, b) : M.frame.Dom A w × M.frame.Dom B w)⟩ .snd =
       some ⟨w, B, b⟩ := rfl
 
-theorem stepObj_box {d : ℕ} {w w' : M.frame.W} {A : VarType} (n : M.frame.Nec A w)
+theorem stepObj_box {d : Pos} {w w' : M.frame.W} {A : VarType} (n : M.frame.Nec A w)
     (h : M.frame.R w w') :
     M.stepObj w' ⟨w, .VTypeBox A, n⟩ (.box d) = some ⟨w', A, M.necEval n w' h⟩ := by
   simp [stepObj, h]
 
-theorem stepObj_dia_pos {d : ℕ} {w w' : M.frame.W} {A : VarType} (p : M.frame.Pos A w)
+theorem stepObj_dia_pos {d : Pos} {w w' : M.frame.W} {A : VarType} (p : M.frame.Pos A w)
     (h : M.posExt p w') :
     M.stepObj w' ⟨w, .VTypeDia A, p⟩ (.dia d) = some ⟨w', A, M.posVal p w' h⟩ := by
   simp [stepObj, h]
 
-theorem stepObj_dia_neg {d : ℕ} {w w' : M.frame.W} {A : VarType} (p : M.frame.Pos A w)
+theorem stepObj_dia_neg {d : Pos} {w w' : M.frame.W} {A : VarType} (p : M.frame.Pos A w)
     (h : ¬ M.posExt p w') : M.stepObj w' ⟨w, .VTypeDia A, p⟩ (.dia d) = none := by
   simp [stepObj, h]
 
@@ -260,77 +270,70 @@ end Model
 
 /-! ## Environments -/
 
-/-- ⭐**An environment**: a world for every layer, and the objects of the roots that have one
-    (spec P5: a path of worlds, with a world-local environment at each position). -/
+/-- ⭐**An environment**: a world for every position, and the objects of the roots that have one. -/
 structure Env (M : Model.{u} σ) where
-  world : ℕ → M.frame.W
+  world : Pos → M.frame.W
   root : Root → Option M.frame.Obj
 
 namespace Env
 
 variable {M : Model.{u} σ} (η : Env M)
 
-/-- ⭐**The object at an address**, computed along its steps; a step goes to the world of its
-    layer. -/
+/-- ⭐**The object at an address**, computed along its steps; a step goes to the world of its end. -/
 noncomputable def get : VarSymb → Option M.frame.Obj
   | .root r => η.root r
-  | .step u s => (get u).bind fun o => M.stepObj (η.world (VarSymb.step u s).layer) o s
+  | .step u s => (get u).bind fun o => M.stepObj (η.world (s.to u.pos)) o s
 
 theorem get_root (r : Root) : η.get (.root r) = η.root r := rfl
 
 theorem get_step (u : VarSymb) (s : Step) :
-    η.get (.step u s) =
-      (η.get u).bind fun o => M.stepObj (η.world (VarSymb.step u s).layer) o s := rfl
+    η.get (.step u s) = (η.get u).bind fun o => M.stepObj (η.world (s.to u.pos)) o s := rfl
 
-/-- ⭐**`□`'s environment**: the path truncated at `f`, extended by `v`; the roots above `f` gone. -/
-def push (f : ℕ) (v : M.frame.W) : Env M where
-  world i := if i ≤ f then η.world i else v
-  root r := if r.layer ≤ f then η.root r else none
+/-- ⭐**A new position sent to `v`**: `□`'s environment, the new position's roots none. -/
+def push (p : Pos) (v : M.frame.W) : Env M where
+  world q := if q = p then v else η.world q
+  root r := if r.pos = p then none else η.root r
 
 /-- A root given an object (a slot by a quantifier, a fresh root). -/
 def set (r : Root) (o : M.frame.Obj) : Env M where
   world := η.world
   root r' := if r' = r then some o else η.root r'
 
-/-- ⭐**An environment fits a stack**: consecutive worlds are related, declared roots have
-    objects of their type at their layer's world, witness roots are absent or of their content
+/-- ⭐**An environment fits a tree**: going up a branch is an arrow of the frame, declared roots have
+    objects of their type at their position's world, witness roots are absent or of their content
     type there, and opened witnesses are present. -/
-structure Fits (L : Stack) : Prop where
-  rel : ∀ k, k + 1 < L.length → M.frame.R (η.world k) (η.world (k + 1))
-  decl : ∀ r T, L.decl r = some T → ∃ x : M.frame.Dom T (η.world r.layer),
+structure Fits (L : Tree) : Prop where
+  up : ∀ (p : Pos) (b : ℕ), L.Has p → L.Has (b :: p) → M.frame.R (η.world p) (η.world (b :: p))
+  decl : ∀ r T, L.entry r = some (.decl T) → ∃ x : M.frame.Dom T (η.world r.pos),
     η.root r = some ⟨_, T, x⟩
-  wroot : ∀ r X, L.wit (.root r) = some X → ∀ o, η.root r = some o →
-    ∃ x : M.frame.Dom X (η.world r.layer), o = ⟨_, X, x⟩
-  opened : ∀ y, L.isOpened y.layer y = true → (η.get y).isSome
+  wroot : ∀ r X, L.entry r = some (.wit X) → ∀ o, η.root r = some o →
+    ∃ x : M.frame.Dom X (η.world r.pos), o = ⟨_, X, x⟩
+  opened : ∀ y, L.Opened y → (η.get y).isSome
 
 end Env
 
 /-! ## Typing -/
 
-/-- ⭐**The path follows every arrow**: a layer's world is related to the world `d` layers up. -/
-theorem Env.Fits.rel_arr {M : Model.{u} σ} {η : Env M} {L : Stack} (h : η.Fits L) {i d : ℕ}
-    (hd : ModalSys.arr d = true) (hi : i + d < L.length) :
-    M.frame.R (η.world i) (η.world (i + d)) := by
-  rcases ModalSys.arr_iff.mp hd with rfl | ⟨hT, rfl⟩ | ⟨h4, h2⟩
-  · exact h.rel i hi
-  · exact M.frame.refl hT _
-  · obtain ⟨k, rfl⟩ : ∃ k, d = k + 1 := ⟨d - 1, by omega⟩
-    clear h2 hd
-    induction k with
-    | zero => exact h.rel i hi
-    | succ k ih => exact M.frame.trans h4 (ih (by omega)) (h.rel (i + (k + 1)) hi)
+/-- ⭐**Every move is an arrow of the frame.** -/
+theorem Env.Fits.arrow {M : Model.{u} σ} {η : Env M} {L : Tree} (h : η.Fits L) {p q : Pos}
+    (ha : L.Arrow p q) : M.frame.R (η.world p) (η.world q) := by
+  induction ha with
+  | up hp hb => exact h.up _ _ hp hb
+  | refl hT _ => exact M.frame.refl hT _
+  | symm hB _ _ ih => exact M.frame.symm hB ih
+  | trans h4 _ _ i₁ i₂ => exact M.frame.trans h4 i₁ i₂
+  | eucl h5 _ _ _ i₁ i₂ => exact M.frame.eucl h5 i₁ i₂
 
-/-- ⭐**Well-typed addresses have objects of their type** at their layer's world, and witnesses
+/-- ⭐**Well-typed addresses have objects of their type** at their position's world, and witnesses
     have a content of their type or none. -/
-theorem Env.Fits.get {M : Model.{u} σ} {η : Env M} {L : Stack} (h : η.Fits L) :
+theorem Env.Fits.get {M : Model.{u} σ} {η : Env M} {L : Tree} (h : η.Fits L) :
     ∀ v : VarSymb,
-      (∀ T, L.ref v = some T → ∃ x : M.frame.Dom T (η.world v.layer),
-        η.get v = some ⟨_, T, x⟩) ∧
-      (∀ X, L.wit v = some X → η.get v = none ∨
-        ∃ x : M.frame.Dom X (η.world v.layer), η.get v = some ⟨_, X, x⟩)
+      (∀ T, L.Ref v T → ∃ x : M.frame.Dom T (η.world v.pos), η.get v = some ⟨_, T, x⟩) ∧
+      (∀ X, L.Wit v X → η.get v = none ∨
+        ∃ x : M.frame.Dom X (η.world v.pos), η.get v = some ⟨_, X, x⟩)
   | .root r => by
       refine ⟨fun T hT => ?_, fun X hX => ?_⟩
-      · rcases Stack.ref_root hT with hd | ⟨hw, ho⟩
+      · rcases hT with hd | ⟨hw, ho⟩
         · exact h.decl r T hd
         · obtain ⟨o, ho'⟩ := Option.isSome_iff_exists.mp (h.opened (.root r) ho)
           obtain ⟨x, rfl⟩ := h.wroot r T hw o ho'
@@ -343,32 +346,36 @@ theorem Env.Fits.get {M : Model.{u} σ} {η : Env M} {L : Stack} (h : η.Fits L)
   | .step u s => by
       obtain ⟨ihr, -⟩ := Env.Fits.get h u
       refine ⟨fun T hT => ?_, fun X hX => ?_⟩
-      · obtain ⟨U, hU, hs, hl, ho⟩ := Stack.ref_step_iff.mp hT
-        have hl' := Stack.layerAt_isSome hl
-        obtain ⟨x, hx⟩ := ihr U hU
-        rw [Env.get_step, hx, Option.bind_some]
-        rcases VarType.step_cases hs with ⟨rfl, _, rfl⟩ | ⟨rfl, _, rfl⟩ | ⟨d, rfl, hd, rfl⟩ |
-          ⟨d, rfl, hd, rfl⟩
-        · exact ⟨x.1, rfl⟩
-        · exact ⟨x.2, rfl⟩
-        · exact ⟨_, M.stepObj_box x (h.rel_arr hd hl')⟩
-        · have hsome := h.opened (.step u (.dia d)) (ho _ rfl rfl)
-          rw [Env.get_step, hx, Option.bind_some] at hsome
-          by_cases he : M.posExt x (η.world (VarSymb.step u (.dia d)).layer)
-          · exact ⟨_, M.stepObj_dia_pos x he⟩
-          · rw [M.stepObj_dia_neg x he] at hsome
-            cases hsome
-      · obtain ⟨hc, hl, A, hA, hs⟩ := Stack.wit_step_iff.mp hX
-        obtain ⟨x, hx⟩ := ihr _ hA
-        rw [Env.get_step, hx, Option.bind_some]
-        rcases VarType.step_cases hs with ⟨rfl, _, hU⟩ | ⟨rfl, _, hU⟩ | ⟨d, rfl, hd, hU⟩ |
-          ⟨d, rfl, hd, hU⟩
-        · cases hU
-        · cases hU
-        · cases hU
-        · cases hU
-          by_cases he : M.posExt x (η.world (VarSymb.step u (.dia d)).layer)
-          · exact Or.inr ⟨_, M.stepObj_dia_pos x he⟩
-          · exact Or.inl (M.stepObj_dia_neg x he)
+      · cases s with
+        | fst =>
+            obtain ⟨B, hU⟩ := hT
+            obtain ⟨x, hx⟩ := ihr _ hU
+            rw [Env.get_step, hx, Option.bind_some]
+            exact ⟨x.1, rfl⟩
+        | snd =>
+            obtain ⟨A, hU⟩ := hT
+            obtain ⟨x, hx⟩ := ihr _ hU
+            rw [Env.get_step, hx, Option.bind_some]
+            exact ⟨x.2, rfl⟩
+        | box l =>
+            obtain ⟨x, hx⟩ := ihr _ hT.1
+            rw [Env.get_step, hx, Option.bind_some]
+            exact ⟨_, M.stepObj_box x (h.arrow hT.2)⟩
+        | dia l =>
+            obtain ⟨x, hx⟩ := ihr _ hT.1
+            have hsome := h.opened _ hT.2.2
+            rw [Env.get_step, hx, Option.bind_some] at hsome ⊢
+            by_cases he : M.posExt x (η.world l)
+            · exact ⟨_, M.stepObj_dia_pos x he⟩
+            · rw [show Step.to u.pos (.dia l) = l from rfl, M.stepObj_dia_neg x he] at hsome
+              cases hsome
+      · cases s with
+        | dia l =>
+            obtain ⟨x, hx⟩ := ihr _ hX.1
+            rw [Env.get_step, hx, Option.bind_some]
+            by_cases he : M.posExt x (η.world l)
+            · exact Or.inr ⟨_, M.stepObj_dia_pos x he⟩
+            · exact Or.inl (M.stepObj_dia_neg x he)
+        | _ => exact hX.elim
 
 end V13

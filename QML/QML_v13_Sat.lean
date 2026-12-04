@@ -15,8 +15,8 @@ formers:
 * `diatm y t` is a possible object present at the successors where the witness `y` is, whose content
   at each is `t`'s value there (`Model.diaVal`).
 
-Satisfaction (`sat`): `□` quantifies successors on the pushed environment, `◇⁰_y` says `y` is
-present, `⇑` keeps the environment (the focus is the formula's own).
+Satisfaction (`sat`): `□` sends the new branch to each successor, `◇⁰_y` says `y` is present, and
+`⇑` keeps the environment: only the focus moves, and every position has its world already.
 -/
 
 namespace V13
@@ -63,9 +63,9 @@ def Model.diaVal (A : VarType) (w : M.frame.W) (E : M.frame.W → Prop)
 open Classical in
 mutual
   /-- Function applications: the function of the remaining arguments, at the focus's world. -/
-  def Func.interp : (η : Env M) → {Γ : Ctx} → {n : ℕ} → Func σ Γ n → Option (M.frame.FObj n)
-    | η, Γ, _, .F f =>
-        some ⟨η.world Γ.focus, fun args =>
+  def Func.interp : (η : Env M) → {V : View} → {n : ℕ} → Func σ V n → Option (M.frame.FObj n)
+    | η, V, _, .F f =>
+        some ⟨η.world V.focus, fun args =>
           M.frame.funcInterp f.1 _ (fun i => args (Fin.cast f.2 i))⟩
     | η, _, _, .eval g t =>
         (Func.interp η g).bind fun G =>
@@ -73,23 +73,23 @@ mutual
             ⟨G.1, fun args => G.2 (Fin.cons d args)⟩
 
   /-- ⭐**The value of a term**, if it has one. -/
-  def Term.interp : (η : Env M) → {Γ : Ctx} → {T : VarType} → Term σ Γ T → Option M.frame.Obj
+  def Term.interp : (η : Env M) → {V : View} → {T : VarType} → Term σ V T → Option M.frame.Obj
     | η, _, _, .var v _ => η.get v
     | η, _, _, .func f => (Func.interp η f).map fun G => ⟨G.1, .Var, G.2 Fin.elim0⟩
-    | η, Γ, _, .unit => some ⟨η.world Γ.focus, .VTypeOne, PUnit.unit⟩
+    | η, V, _, .unit => some ⟨η.world V.focus, .VTypeOne, PUnit.unit⟩
     | η, _, _, .pair s t =>
         (Term.interp η s).bind fun o₁ => (Term.interp η t).bind fun o₂ => o₁.pair o₂
-    | η, Γ, _, .boxtm (A := A) t =>
-        Model.boxVal A (η.world Γ.focus) fun v => Term.interp (η.push Γ.focus v) t
-    | η, Γ, _, .diatm (A := A) y _ t =>
-        Model.diaVal A (η.world Γ.focus) (fun v => ((η.push Γ.focus v).get y).isSome)
-          fun v => Term.interp (η.push Γ.focus v) t
+    | η, V, _, .boxtm (A := A) t =>
+        Model.boxVal A (η.world V.focus) fun v => Term.interp (η.push V.new v) t
+    | η, V, _, .diatm (A := A) y _ t =>
+        Model.diaVal A (η.world V.focus) (fun v => ((η.push V.new v).get y).isSome)
+          fun v => Term.interp (η.push V.new v) t
 end
 
 /-- Relation applications: the predicate of the remaining arguments, at the focus's world. -/
-def Rel.interp (η : Env M) : {Γ : Ctx} → {n : ℕ} → Rel σ Γ n → Option (M.frame.RObj n)
-  | Γ, _, .R r =>
-      some ⟨η.world Γ.focus, fun args => M.relInterp r.1 _ (fun i => args (Fin.cast r.2 i))⟩
+def Rel.interp (η : Env M) : {V : View} → {n : ℕ} → Rel σ V n → Option (M.frame.RObj n)
+  | V, _, .R r =>
+      some ⟨η.world V.focus, fun args => M.relInterp r.1 _ (fun i => args (Fin.cast r.2 i))⟩
   | _, _, .eval ρ t =>
       (Rel.interp η ρ).bind fun P =>
         ((Term.interp η t).bind (Frame.Obj.as P.1 .Var)).map fun d =>
@@ -98,25 +98,25 @@ def Rel.interp (η : Env M) : {Γ : Ctx} → {n : ℕ} → Rel σ Γ n → Optio
 /-- ⭐**Every term has a value** in every fitting environment (Henkin's condition).  Soundness is
     proved for every structure with it; every model has it (`Model.full`, spec D15). -/
 def Model.Full (M : Model.{u} σ) : Prop :=
-  ∀ (Γ : Ctx) (T : VarType) (t : Term σ Γ T) (η : Env M), η.Fits Γ.layers →
+  ∀ (V : View) (T : VarType) (t : Term σ V T) (η : Env M), η.Fits V.tree →
     (Term.interp η t).isSome
 
 /-- ⭐**Satisfaction** at the formula's focus. -/
-def sat : (η : Env M) → {Γ : Ctx} → {d : ℕ} → WFF σ Γ d → Prop
-  | η, _, _, .atom ρ => ∃ P, Rel.interp η ρ = some P ∧ P.2 Fin.elim0
-  | η, _, _, .eq s t => ∃ o, Term.interp η s = some o ∧ Term.interp η t = some o
-  | _, _, _, .top => True
-  | _, _, _, .bot => False
-  | η, _, _, .and φ ψ => sat η φ ∧ sat η ψ
-  | η, _, _, .or φ ψ => sat η φ ∨ sat η ψ
-  | η, _, _, .imp φ ψ => sat η φ → sat η ψ
-  | η, Γ, d, .all T φ =>
-      ∀ x : M.frame.Dom T (η.world Γ.focus), sat (η.set ⟨Γ.focus, .bnd d⟩ ⟨_, T, x⟩) φ
-  | η, Γ, d, .ex T φ =>
-      ∃ x : M.frame.Dom T (η.world Γ.focus), sat (η.set ⟨Γ.focus, .bnd d⟩ ⟨_, T, x⟩) φ
-  | η, Γ, _, .box φ => ∀ v, M.frame.R (η.world Γ.focus) v → sat (η.push Γ.focus v) φ
-  | η, _, _, .optx y _ φ => (η.get y).isSome ∧ sat η φ
-  | η, _, _, .up _ φ => sat η φ
+def sat : (η : Env M) → {Γ : Ctx} → WFF σ Γ → Prop
+  | η, _, .atom ρ => ∃ P, Rel.interp η ρ = some P ∧ P.2 Fin.elim0
+  | η, _, .eq s t => ∃ o, Term.interp η s = some o ∧ Term.interp η t = some o
+  | _, _, .top => True
+  | _, _, .bot => False
+  | η, _, .and φ ψ => sat η φ ∧ sat η ψ
+  | η, _, .or φ ψ => sat η φ ∨ sat η ψ
+  | η, _, .imp φ ψ => sat η φ → sat η ψ
+  | η, Γ, .all T φ =>
+      ∀ x : M.frame.Dom T (η.world Γ.focus), sat (η.set ⟨Γ.focus, .bnd Γ.sd⟩ ⟨_, T, x⟩) φ
+  | η, Γ, .ex T φ =>
+      ∃ x : M.frame.Dom T (η.world Γ.focus), sat (η.set ⟨Γ.focus, .bnd Γ.sd⟩ ⟨_, T, x⟩) φ
+  | η, Γ, .box φ => ∀ v, M.frame.R (η.world Γ.focus) v → sat (η.push Γ.new v) φ
+  | η, _, .optx y _ φ => (η.get y).isSome ∧ sat η φ
+  | η, _, .up _ φ => sat η φ
 
 end
 

@@ -2,22 +2,19 @@ import QML.QML_v13_Proof
 import QML.QML_v13_SemEqH
 
 /-!
-# QML v13 — soundness of the stacked natural deduction
+# QML v13 — soundness of natural deduction on trees
 
-⭐`Proof.sound`: in a structure where every term has a value (`Model.Full`), every environment
-that fits the judgment's stack and satisfies its hypotheses satisfies its conclusion.
-Every model is such a structure (`Model.full`), so ⭐`Proof.sound_model` needs no assumption.
-The hypotheses' contexts lie within the stack (`HypsIn`), which every rule keeps, since stacks
-only grow from a conclusion
-to its premises.
+⭐`Proof.sound`: in a structure where every term has a value (`Model.Full`), every environment that
+fits the judgment's tree and satisfies its hypotheses satisfies its conclusion.  The hypotheses'
+trees lie within the judgment's, which every rule keeps (premises only grow the tree, and `use`
+checks it). So a new branch or a new root is read by no hypothesis.
 
-The modal cases rest on agreement (`QML_v13_SatAgree`):
-* `□`-introduction: the pushed environment keeps every hypothesis, since they lie at or below
-  the top;
-* `□`-elimination: there is an arrow to the open layer's world, and `□`'s environment at it reads as
-  the environment itself, along the rule's layer map (`Env.Agree.push_drop`, `sat_move`);
-* the eigenvariable rules: a fresh root is read by no hypothesis;
-* D: seriality gives a successor of the top world.
+* `□`-introduction: the new branch goes to any successor;
+* `□`-elimination: the move is an arrow of the frame, and `□`'s body, grafted at its end, reads as
+  the environment itself (`Env.pull_upd`, `sat_move`);
+* `use`: weakening, with the supplied proofs sound by induction;
+* the strong laws (`Cover.sound`): read off the model's laws along the move;
+* D: seriality.
 
 `Model.one` is a model for every choice of axioms, so the calculus is consistent
 (`Proof.consistent`).
@@ -31,173 +28,266 @@ set_option linter.unusedSectionVars false
 
 variable [ModalSys] {σ : Signature} {M : Model.{u} σ}
 
-/-- Agreement below a layer gives agreement on every context focused at or below it. -/
-theorem Env.Agree.of_below {Γ' : Ctx} {f : ℕ} {η η' : Env M} (hfoc : Γ'.focus ≤ f)
-    (hw : ∀ i, i ≤ f → η.world i = η'.world i)
-    (hr : ∀ r : Root, r.layer ≤ f → η.root r = η'.root r) : Env.Agree Γ' η η' :=
-  ⟨fun i hi => hw i (le_trans hi hfoc), fun r hl _ => hr r (le_trans hl hfoc)⟩
+/-! ## Values of addresses and of the strong laws' terms -/
 
-/-- Setting a root no context's root is changes nothing it reads. -/
-theorem Env.Agree.set_fresh {Γ' : Ctx} {η : Env M} {r₀ : Root} (o : M.frame.Obj)
-    (hr₀ : ∀ U, Γ'.layers.decl r₀ ≠ some U ∧ Γ'.layers.wit (.root r₀) ≠ some U) :
-    Env.Agree Γ' η (η.set r₀ o) := by
-  refine ⟨fun _ _ => rfl, fun r _ ⟨U, hU⟩ => ?_⟩
-  have hne : r ≠ r₀ := by
-    rintro rfl
-    rcases hU with hU | hU
-    · exact (hr₀ U).1 hU
-    · exact (hr₀ U).2 hU
-  simp only [Env.set, if_neg hne]
+theorem Model.stepObj_dia_isSome {v w : M.frame.W} {A : VarType} (q : M.frame.Pos A w) (l : Pos) :
+    (M.stepObj v ⟨w, .VTypeDia A, q⟩ (.dia l)).isSome ↔ M.posExt q v := by
+  by_cases h : M.posExt q v
+  · rw [M.stepObj_dia_pos q h]; exact ⟨fun _ => h, fun _ => rfl⟩
+  · rw [M.stepObj_dia_neg q h]; simp [h]
 
-/-- Setting the same root on both sides keeps an agreement. -/
-theorem Env.Agree.set_both {Γ' : Ctx} {η η' : Env M} (h : Env.Agree Γ' η η') (r : Root)
-    (o : M.frame.Obj) : Env.Agree Γ' (η.set r o) (η'.set r o) := by
-  refine ⟨h.world, fun r' hl ht => ?_⟩
-  simp only [Env.set]
-  split_ifs
-  · rfl
-  · exact h.root r' hl ht
+/-- An environment and itself pushed at a position not in the tree. -/
+theorem Env.agree_push_fresh {L : Tree} (η : Env M) {p : Pos} (hp : ¬ L.Has p) (v : M.frame.W) :
+    Env.Agree L η (η.push p v) :=
+  ⟨fun q hq => (if_neg fun e => hp (by rw [← e]; exact hq)).symm,
+    fun r hr => (if_neg fun e => hp (by rw [← e]; exact hr.has)).symm⟩
 
-/-- The next free root of the focus is no root of a context within the stack. -/
-theorem Ctx.nextName_fresh_le {Γ Γ' : Ctx} (hle : Γ'.layers.Le Γ.layers) (U : VarType) :
-    Γ'.layers.decl ⟨Γ.focus, .free Γ.nextName⟩ ≠ some U ∧
-      Γ'.layers.wit (.root ⟨Γ.focus, .free Γ.nextName⟩) ≠ some U :=
-  ⟨fun h => (Γ.nextName_fresh (U := U)).1 (hle.decl h),
-    fun h => (Γ.nextName_fresh (U := U)).2 (hle.wit _ h)⟩
+/-- An environment and itself with a root set that the tree does not type. -/
+theorem Env.agree_set_fresh {L : Tree} (η : Env M) {r₀ : Root} (hr : ¬ L.Typed r₀)
+    (o : M.frame.Obj) : Env.Agree L η (η.set r₀ o) :=
+  ⟨fun _ _ => rfl, fun r hr' => (if_neg fun e => hr (by rw [← e]; exact hr')).symm⟩
 
-/-- Nor of a binder's body over the context. -/
-theorem Ctx.nextName_fresh_bind (Γ : Ctx) (T : VarType) (U : VarType) :
-    (Γ.bind 0 T).layers.decl ⟨Γ.focus, .free Γ.nextName⟩ ≠ some U ∧
-      (Γ.bind 0 T).layers.wit (.root ⟨Γ.focus, .free Γ.nextName⟩) ≠ some U := by
-  rw [Ctx.bind_layers, Stack.decl_bindAt_ne (by intro h; cases h), Stack.wit_root_bindAt]
-  exact Γ.nextName_fresh
+theorem Env.pull_id (η : Env M) : η.pull (fun p => p) = η := rfl
 
-/-- A fresh root's environment keeps every hypothesis within the stack. -/
-theorem hyps_set_fresh {H : List (Hyp σ)} {Γ : Ctx} (hin : HypsIn H Γ.layers)
-    {η : Env M}
-    (hH : ∀ h ∈ H, sat η h.2) (o : M.frame.Obj) :
-    ∀ h ∈ H, sat (η.set ⟨Γ.focus, .free Γ.nextName⟩ o) h.2 := fun h hm =>
-  (sat_agree h.2 (Env.Agree.set_fresh o (Ctx.nextName_fresh_le (hin h hm)))).mp (hH h hm)
+theorem Env.push_self (η : Env M) (p : Pos) (v : M.frame.W) : (η.push p v).world p = v := if_pos rfl
 
-/-- A necessary object kept at a later layer has the kept object for value. -/
-theorem Term.interp_keepBox {η : Env M} {Δ : Ctx} (hη : η.Fits Δ.layers) {o : VarSymb}
-    {A : VarType} {d : ℕ} (h4 : ModalSys.Four = true) (ho : Δ.layers.ref o = some (.VTypeBox A))
-    (hl : o.layer + d = Δ.focus) (hd : ModalSys.arr (d + 1) = true)
-    {m : M.frame.Nec A (η.world o.layer)} (hm : η.get o = some ⟨_, .VTypeBox A, m⟩)
-    (hR : M.frame.R (η.world o.layer) (η.world Δ.focus)) :
-    Term.interp η (Term.keepBox o ho hl hd) =
-      some ⟨_, .VTypeBox A, M.necEval (M.ops.necDup h4 m) _ hR⟩ := by
-  simp only [Term.keepBox, Term.interp]
+/-- An address of a tree, after a position not in it is sent somewhere. -/
+theorem Env.get_push_fresh {L : Tree} (η : Env M) {p : Pos} (hp : ¬ L.Has p) (v : M.frame.W)
+    {w : VarSymb} {T : VarType} (h : L.Ref w T) : (η.push p v).get w = η.get w :=
+  (Env.get_agree_ref (Env.agree_push_fresh η hp v) h).symm
+
+/-- An address of a view, after a new branch is sent somewhere. -/
+theorem Env.get_push_old {V : View} (η : Env M) (v : M.frame.W) {w : VarSymb} {T : VarType}
+    (h : V.tree.Ref w T) : (η.push V.new v).get w = η.get w :=
+  (Env.get_agree_ref (Env.agree_push_fresh η V.not_has_new v) h).symm
+
+/-- ⭐**An η-expanded address's value is the address's object.** -/
+theorem Term.interp_eta {η : Env M} : ∀ (T : VarType) {V : View} (_ : η.Fits V.tree) (w : VarSymb)
+    (hw : V.Ty w T), Term.interp η (Term.eta (σ := σ) T w hw) = η.get w
+  | .Var, _, _, _, _ => rfl
+  | .VTypeOne, V, hη, w, hw => by
+      obtain ⟨x, hx⟩ := (hη.get w).1 _ hw.2
+      rw [hx]
+      simp only [Term.eta, Term.interp]
+      rw [← hw.1]
+      rfl
+  | .VTypeProd A B, V, hη, w, hw => by
+      obtain ⟨x, hx⟩ := (hη.get w).1 _ hw.2
+      have h₁ : η.get (.step w .fst) = some ⟨η.world w.pos, A, x.1⟩ := by
+        rw [Env.get_step, hx]; rfl
+      have h₂ : η.get (.step w .snd) = some ⟨η.world w.pos, B, x.2⟩ := by
+        rw [Env.get_step, hx]; rfl
+      simp only [Term.eta]
+      rw [Term.interp_pair ((Term.interp_eta A hη _ _).trans h₁)
+        ((Term.interp_eta B hη _ _).trans h₂), hx]
+      rfl
+  | .VTypeBox A, V, hη, w, hw => by
+      obtain ⟨n, hn⟩ := (hη.get w).1 _ hw.2
+      rw [hn]
+      simp only [Term.eta, Term.interp]
+      rw [← hw.1]
+      refine Model.boxVal_eq n fun v hv => ?_
+      rw [Term.interp_eta A (hη.push true (hw.1 ▸ hv)), Env.get_step,
+        ← Env.get_agree_ref (Env.agree_push_fresh η V.not_has_new v) hw.2, hn, Option.bind_some]
+      change M.stepObj ((η.push V.new v).world V.new) _ _ = _
+      rw [Env.push_self]
+      exact M.stepObj_box n hv
+  | .VTypeDia A, V, hη, w, hw => by
+      obtain ⟨q, hq⟩ := (hη.get w).1 _ hw.2
+      have hg : ∀ v, (η.push V.new v).get (.step w (.dia V.new)) =
+          M.stepObj v ⟨_, .VTypeDia A, q⟩ (.dia V.new) := fun v => by
+        rw [Env.get_step, ← Env.get_agree_ref (Env.agree_push_fresh η V.not_has_new v) hw.2, hq,
+          Option.bind_some]
+        change M.stepObj ((η.push V.new v).world V.new) _ _ = _
+        rw [Env.push_self]
+      rw [hq]
+      simp only [Term.eta, Term.interp]
+      rw [← hw.1]
+      refine Model.diaVal_eq q (fun v => ?_) fun v hv => ?_
+      · rw [hg, Model.stepObj_dia_isSome]
+        exact ⟨fun h => ⟨M.posExt_R q h, h⟩, fun h => h.2⟩
+      · have hs : ((η.push V.new v).get (.step w (.dia V.new))).isSome := by
+          rw [hg, Model.stepObj_dia_isSome]; exact hv
+        rw [Term.interp_eta A ((hη.push true (hw.1 ▸ M.posExt_R q hv)).openW _ hs), hg,
+          M.stepObj_dia_pos q hv]
+
+/-- ⭐**Instantiation**, semantically: the slot gets the term's value. -/
+theorem sat_inst (hM : M.Full) {Γ : Ctx} {T : VarType} {η : Env M} (hη : η.Fits Γ.tree)
+    (φ : WFF σ (Γ.bind T)) (t : Term σ Γ.toView T) {x : M.frame.Dom T (η.world Γ.focus)}
+    (ht : Term.interp η t = some ⟨_, T, x⟩) :
+    sat η (φ.inst t) ↔ sat (η.set ⟨Γ.focus, .bnd Γ.sd⟩ ⟨_, T, x⟩) φ := by
+  unfold WFF.inst
+  rw [sat_subst hM φ _ hη]
+  refine sat_agree φ ⟨fun _ _ => rfl, fun r _ => ?_⟩
+  simp only [Subst.env, Env.set, Subst.inst]
+  by_cases e : r = ⟨Γ.focus, .bnd Γ.sd⟩
+  · rw [e, Subst.set_self, if_pos rfl]
+    exact ht
+  · rw [Subst.set_ne e, if_neg e]
+    rfl
+
+/-- The value of a necessary object kept one move on (4). -/
+theorem Term.interp_keepB {η : Env M} {V : View} (hη : η.Fits V.tree) {o : VarSymb} {A : VarType}
+    (h4 : ModalSys.Four = true) (ho : V.tree.Ref o (.VTypeBox A)) (ha : V.tree.Arrow o.pos V.focus)
+    {m : M.frame.Nec A (η.world o.pos)} (hm : η.get o = some ⟨_, .VTypeBox A, m⟩) :
+    Term.interp η (Term.keepB (σ := σ) h4 o ho ha) =
+      some ⟨_, .VTypeBox A, M.necEval (M.ops.necDup h4 m) _ (hη.arrow ha)⟩ := by
+  simp only [Term.keepB, Term.interp]
   refine Model.boxVal_eq _ fun v hv => ?_
-  have hfit : (η.push Δ.focus v).Fits Δ.push.layers := by
-    rw [Ctx.push_layers]; exact hη.push Δ.wf hv
-  rw [Term.interp_eta A hfit, Env.get_push_step (by
-      change o.layer + (d + 1) = Δ.focus + 1; omega) (by omega) hm,
-    M.stepObj_box m (M.frame.trans h4 hR hv), M.necDup_eval h4 m _ hR v hv]
+  have hp := hη.push true hv
+  rw [Term.interp_eta A hp, Env.get_step,
+    ← Env.get_agree_ref (Env.agree_push_fresh η V.not_has_new v) ho, hm, Option.bind_some,
+    M.necDup_eval h4 m _ (hη.arrow ha) v hv]
+  change M.stepObj ((η.push V.new v).world V.new) _ _ = _
+  rw [Env.push_self]
+  exact M.stepObj_box m _
 
-/-- A possible object kept at a later layer has the kept object for value. -/
-theorem Term.interp_keepDia {η : Env M} {Δ : Ctx} (hη : η.Fits Δ.layers) {o : VarSymb}
-    {A : VarType} {d : ℕ} (h4 : ModalSys.Four = true) (ho : Δ.layers.ref o = some (.VTypeDia A))
-    (hl : o.layer + d = Δ.focus) (hd : ModalSys.arr (d + 1) = true)
-    {q : M.frame.Pos A (η.world o.layer)} (hq : η.get o = some ⟨_, .VTypeDia A, q⟩)
-    (hR : M.frame.R (η.world o.layer) (η.world Δ.focus)) :
-    Term.interp η (Term.keepDia o ho hl hd) =
-      some ⟨_, .VTypeDia A, M.necEval (M.ops.posDup h4 q) _ hR⟩ := by
-  have hg : ∀ v, (η.push Δ.focus v).get (.step o (.dia (d + 1))) =
-      M.stepObj v ⟨_, .VTypeDia A, q⟩ (.dia (d + 1)) := fun v =>
-    Env.get_push_step (by change o.layer + (d + 1) = Δ.focus + 1; omega) (by omega) hq v
-  simp only [Term.keepDia, Term.interp]
-  refine Model.diaVal_eq (M := M) (M.necEval (M.ops.posDup h4 q) _ hR) (fun v => ?_)
-    fun v hv => ?_
+/-- The value of a possible object kept one move on (4). -/
+theorem Term.interp_keepD {η : Env M} {V : View} (hη : η.Fits V.tree) {o : VarSymb} {A : VarType}
+    (h4 : ModalSys.Four = true) (ho : V.tree.Ref o (.VTypeDia A)) (ha : V.tree.Arrow o.pos V.focus)
+    {q : M.frame.Pos A (η.world o.pos)} (hq : η.get o = some ⟨_, .VTypeDia A, q⟩) :
+    Term.interp η (Term.keepD (σ := σ) h4 o ho ha) =
+      some ⟨_, .VTypeDia A, M.necEval (M.ops.posDup h4 q) _ (hη.arrow ha)⟩ := by
+  have hg : ∀ v, (η.push V.new v).get (.step o (.dia V.new)) =
+      M.stepObj v ⟨_, .VTypeDia A, q⟩ (.dia V.new) := fun v => by
+    rw [Env.get_step, ← Env.get_agree_ref (Env.agree_push_fresh η V.not_has_new v) ho, hq,
+      Option.bind_some]
+    change M.stepObj ((η.push V.new v).world V.new) _ _ = _
+    rw [Env.push_self]
+  simp only [Term.keepD, Term.interp]
+  refine Model.diaVal_eq (M := M) _ (fun v => ?_) fun v hv => ?_
   · rw [hg, Model.stepObj_dia_isSome]
-    exact M.posDup_ext h4 q _ hR v
-  · obtain ⟨hRv, hv'⟩ := (M.posDup_ext h4 q _ hR v).mp hv
-    have hfit : (η.push Δ.focus v).Fits
-        (Δ.push.openW (.step o (.dia (d + 1)))).layers := by
-      rw [Ctx.openW_layers, Ctx.push_layers]
-      exact (hη.push Δ.wf hRv).openAt (by rw [hg, Model.stepObj_dia_isSome]; exact hv') _
-    rw [Term.interp_eta A hfit, hg, M.stepObj_dia_pos q hv', M.posDup_val h4 q _ hR v hv hv']
+    exact M.posDup_ext h4 q _ (hη.arrow ha) v
+  · obtain ⟨hRv, hv'⟩ := (M.posDup_ext h4 q _ (hη.arrow ha) v).mp hv
+    have hs : ((η.push V.new v).get (.step o (.dia V.new))).isSome := by
+      rw [hg, Model.stepObj_dia_isSome]; exact hv'
+    rw [Term.interp_eta A ((hη.push true hRv).openW _ hs), hg, M.stepObj_dia_pos q hv',
+      M.posDup_val h4 q _ (hη.arrow ha) v hv hv']
+
+/-! ## The strong laws -/
+
+theorem ModalSys.onto.world {t b : Bool} {p q : Pos} (h : ModalSys.onto t b p q) (η : Env M) :
+    ModalSys.onto t b (η.world p) (η.world q) :=
+  h.imp_left fun h => ⟨h.1, h.2.1, congrArg η.world h.2.2⟩
 
 /-- ⭐**The strong laws hold**: some object of the focus, given to the fresh root, is one that `n`
     comes from. -/
-theorem Cover.sound {d : ℕ} {T U : VarType} (c : Cover d T U) {Γ : Ctx} (hw : Γ.layers.OpenOk)
-    (h : Γ.focus + d < Γ.layers.length) (n : Term σ (Γ.raise d h) U) {η : Env M}
-    (hη : η.Fits Γ.layers) : ∃ x : M.frame.Dom T (η.world Γ.focus),
-      sat (η.set ⟨Γ.focus, .free Γ.nextName⟩ ⟨_, T, x⟩) (c.fact h n) := by
-  obtain ⟨a, ha⟩ := Term.interp_typed M.full (Γ := Γ.raise d h) hη n
-  -- in the environment with the fresh root set, `n` has the same value
+theorem Cover.sound (hM : M.Full) {Γ : Ctx} {q : Pos} {T U : VarType}
+    (c : Cover Γ.tree Γ.focus q T U) (hq : Γ.tree.Has q) (n : Term σ (Γ.toView.at q hq) U)
+    {η : Env M} (hη : η.Fits Γ.tree) : ∃ x : M.frame.Dom T (η.world Γ.focus),
+      sat (η.set Γ.newRoot ⟨_, T, x⟩) (c.fact hq n).2 := by
+  obtain ⟨a, ha⟩ := Term.interp_typed hM (V := Γ.toView.at q hq) hη n
   have key : ∀ x : M.frame.Dom T (η.world Γ.focus),
-      (η.set ⟨Γ.focus, .free Γ.nextName⟩ ⟨_, T, x⟩).Fits (Γ.addEntry (.decl T)).layers ∧
-      (η.set ⟨Γ.focus, .free Γ.nextName⟩ ⟨_, T, x⟩).get (.root ⟨Γ.focus, .free Γ.nextName⟩) =
-        some ⟨_, T, x⟩ ∧
-      Term.interp (η.set ⟨Γ.focus, .free Γ.nextName⟩ ⟨_, T, x⟩)
-        (Term.mono (Ctx.raise_le_addEntry h (.decl T)) n) = some ⟨_, U, a⟩ := fun x =>
-    ⟨hη.addEntry hw x, by simp [Env.set, Env.get_root], by
+      (η.set Γ.newRoot ⟨_, T, x⟩).Fits (Γ.addEntry (.decl T)).tree ∧
+      (η.set Γ.newRoot ⟨_, T, x⟩).get (.root Γ.newRoot) = some ⟨_, T, x⟩ ∧
+      ∀ (V' : View) (h : (Γ.toView.at q hq).Le V'),
+        Term.interp (η.set Γ.newRoot ⟨_, T, x⟩) (Term.mono h n) = some ⟨_, U, a⟩ := fun x =>
+    ⟨hη.addEntry x, if_pos rfl, fun V' h => by
       rw [Term.interp_mono, ← ha]
-      exact (Term.interp_agree (Env.Agree.set_fresh (Γ' := Γ.raise d h)
-        (r₀ := ⟨Γ.focus, .free Γ.nextName⟩) _
-        (Ctx.nextName_fresh_le (Γ := Γ) (Stack.Le.refl Γ.layers))) n).symm⟩
+      exact (Term.interp_agree (V := Γ.toView.at q hq)
+        (Env.agree_set_fresh η Γ.not_typed_newRoot _) n).symm⟩
+  have hfit : ∀ x : M.frame.Dom T (η.world Γ.focus), (η.set Γ.newRoot ⟨_, T, x⟩).Fits
+      ((Γ.addEntry (.decl T)).lone q ((Γ.le_addEntry (.decl T)).view.tree.sk.has q hq)).tree :=
+    fun x => (key x).1
+  simp only [Cover.fact]
   cases c with
-  | tBox hT hS A =>
-      obtain ⟨m, hm⟩ := M.tBox (w := η.world Γ.focus) hT hS a
-      obtain ⟨hfit, hg, hn⟩ := key m
-      refine ⟨m, (sat_eqH U (Γ := (Γ.addEntry (.decl (.VTypeBox U))).raise 0
-        (Ctx.raise_addEntry_lt h _)) hfit _ _).mpr ?_⟩
-      rw [Term.interp_eta _ hfit, hn, Env.get_step, hg, Option.bind_some, ← hm]
-      exact M.stepObj_box m (M.frame.refl hT _)
-  | tDia hT hS A =>
-      obtain ⟨p, hp, hv⟩ := M.tDia (w := η.world Γ.focus) hT hS a
-      obtain ⟨hfit, hg, hn⟩ := key p
-      have hst : (η.set ⟨Γ.focus, .free Γ.nextName⟩ ⟨η.world Γ.focus, .VTypeDia U, p⟩).get
-          (.step (.root ⟨Γ.focus, .free Γ.nextName⟩) (.dia 0)) =
-            some ⟨η.world Γ.focus, U, a⟩ := by
+  | box hs ha' A =>
+      obtain ⟨m, hm⟩ := M.boxOnto (hs.world η) (hη.arrow ha') a
+      obtain ⟨-, hg, hn⟩ := key m
+      refine ⟨m, (sat_eqH hM U (hfit m) _ _).mpr ?_⟩
+      rw [Term.interp_eta _ (hfit m), hn, Env.get_step, hg, Option.bind_some, ← hm]
+      exact M.stepObj_box m _
+  | dia hs ha' A =>
+      obtain ⟨p, hp, hv⟩ := M.diaOnto (hs.world η) (hη.arrow ha') a
+      obtain ⟨-, hg, hn⟩ := key p
+      have hst : (η.set Γ.newRoot ⟨η.world Γ.focus, .VTypeDia U, p⟩).get
+          (.step (.root Γ.newRoot) (.dia q)) = some ⟨η.world q, U, a⟩ := by
         rw [Env.get_step, hg, Option.bind_some, ← hv]
         exact M.stepObj_dia_pos p hp
-      have hs : ((η.set ⟨Γ.focus, .free Γ.nextName⟩ ⟨η.world Γ.focus, .VTypeDia U, p⟩).get
-          (.step (.root ⟨Γ.focus, .free Γ.nextName⟩) (.dia 0))).isSome := by rw [hst]; rfl
-      have hfit' := hfit.openAt hs Γ.focus
-      refine ⟨p, hs, (sat_eqH U (Γ := ((Γ.addEntry (.decl (.VTypeDia U))).raise 0
-        (Ctx.raise_addEntry_lt h _)).openW _) hfit' _ _).mpr ?_⟩
+      have hs' : ((η.set Γ.newRoot ⟨η.world Γ.focus, .VTypeDia U, p⟩).get
+          (.step (.root Γ.newRoot) (.dia q))).isSome := by rw [hst]; rfl
+      have hf' := (hfit p).openF hs' q
+      refine ⟨p, hs', (sat_eqH hM U hf' _ _).mpr ?_⟩
       rw [Term.interp_mono, hn]
-      exact (Term.interp_eta U hfit' _ _).trans hst
-  | fBox h4 hS A =>
-      have hR := hη.rel Γ.focus h
-      obtain ⟨m, hm⟩ := M.fBox h4 hS hR a
-      obtain ⟨hfit, hg, hn⟩ := key m
-      refine ⟨m, (sat_eqH (.VTypeBox A) (Γ := (Γ.addEntry (.decl (.VTypeBox A))).raise 1
-        (Ctx.raise_addEntry_lt h _)) hfit _ _).mpr ?_⟩
+      exact (Term.interp_eta U hf' _ _).trans hst
+  | keepB h4 hs ha' A =>
+      obtain ⟨m, hm⟩ := M.fBox h4 hs (hη.arrow ha') a
+      obtain ⟨-, hg, hn⟩ := key m
+      refine ⟨m, (sat_eqH hM (.VTypeBox A) (hfit m) _ _).mpr ?_⟩
       rw [hn, ← hm]
-      exact Term.interp_keepBox (Δ := (Γ.addEntry (.decl (.VTypeBox A))).raise 1
-        (Ctx.raise_addEntry_lt h _)) hfit h4 _ _ _ hg hR
-  | fDia h4 hS A =>
-      have hR := hη.rel Γ.focus h
-      obtain ⟨q, hq⟩ := M.fDia h4 hS hR a
-      obtain ⟨hfit, hg, hn⟩ := key q
-      refine ⟨q, (sat_eqH (.VTypeDia A) (Γ := (Γ.addEntry (.decl (.VTypeDia A))).raise 1
-        (Ctx.raise_addEntry_lt h _)) hfit _ _).mpr ?_⟩
-      rw [hn, ← hq]
-      exact Term.interp_keepDia (Δ := (Γ.addEntry (.decl (.VTypeDia A))).raise 1
-        (Ctx.raise_addEntry_lt h _)) hfit h4 _ _ _ hg hR
-  | dExt hS =>
-      obtain ⟨p, v, hv⟩ := M.someExt hS (η.world Γ.focus)
+      exact Term.interp_keepB (hfit m) h4 _ _ hg
+  | keepD h4 hs ha' A =>
+      obtain ⟨p, hp⟩ := M.fDia h4 hs (hη.arrow ha') a
+      obtain ⟨-, hg, hn⟩ := key p
+      refine ⟨p, (sat_eqH hM (.VTypeDia A) (hfit p) _ _).mpr ?_⟩
+      rw [hn, ← hp]
+      exact Term.interp_keepD (hfit p) h4 _ _ hg
+  | ext hs e =>
+      obtain ⟨p, v, hv⟩ := M.someExt hs (η.world Γ.focus)
       obtain ⟨-, hg, -⟩ := key p
-      refine ⟨p, fun hno => hno v (M.posExt_R p hv) ⟨?_, trivial⟩⟩
-      have h1 := Env.get_push_step (f := Γ.focus) (e := .root ⟨Γ.focus, .free Γ.nextName⟩)
-        (s := .dia 1) rfl (le_refl Γ.focus) hg v
-      exact (congrArg Option.isSome h1).trans ((Model.stepObj_dia_isSome p).mpr hv)
+      have hR := M.posExt_R p hv
+      rw [e] at hR
+      refine ⟨p, fun hno => hno v hR ⟨?_, trivial⟩⟩
+      rw [Env.get_step, Env.get_push_fresh _ ?hp v (Γ.toView.ty_newRoot (.VTypeDia .VTypeOne)).2,
+        hg, Option.bind_some]
+      case hp => exact (Γ.addEntry (.decl (.VTypeDia .VTypeOne))).toView.not_has_bd q
+      simp only [Step.to]
+      rw [Env.push_self]
+      exact (Model.stepObj_dia_isSome p _).mpr hv
 
-/-- ⭐**Soundness** (K, D, T and 4, with `◇⁰` and `⇑`). -/
-theorem Proof.sound (hM : M.Full) {Γ : Ctx} {H : List (Hyp σ)}
-    {φ : WFF σ Γ 0} (p : Proof σ Γ H φ) :
-    ∀ η : Env M, η.Fits Γ.layers → HypsIn H Γ.layers → (∀ h ∈ H, sat η h.2) → sat η φ := by
+/-! ## Soundness -/
+
+/-- Hypotheses within a tree, in an agreeing environment. -/
+theorem hyps_agree {H : List (Hyp σ)} {L : Tree} (hin : ∀ x ∈ H, x.1.tree.Le L) {η η' : Env M}
+    (ag : Env.Agree L η η') (hH : ∀ x ∈ H, sat η x.2) : ∀ x ∈ H, sat η' x.2 := fun x hx =>
+  (sat_agree x.2 (ag.anti (hin x hx))).mp (hH x hx)
+
+theorem hyps_cons {H : List (Hyp σ)} {L L' : Tree} (hin : ∀ x ∈ H, x.1.tree.Le L) (hL : L.Le L')
+    {y : Hyp σ} (hy : y.1.tree.Le L') : ∀ x ∈ y :: H, x.1.tree.Le L' := fun x hx => by
+  rcases List.mem_cons.mp hx with rfl | hx
+  · exact hy
+  · exact (hin x hx).trans hL
+
+theorem sat_cons {H : List (Hyp σ)} {η : Env M} {y : Hyp σ} (hy : sat η y.2)
+    (hH : ∀ x ∈ H, sat η x.2) : ∀ x ∈ y :: H, sat η x.2 := fun x hx => by
+  rcases List.mem_cons.mp hx with rfl | hx
+  · exact hy
+  · exact hH x hx
+
+/-- A slot, set with or without a fresh root. -/
+theorem agree_slot_fresh (η : Env M) (Γ : Ctx) (T : VarType) (o o' : M.frame.Obj) :
+    Env.Agree (Γ.bind T).tree (η.set ⟨Γ.focus, .bnd Γ.sd⟩ o)
+      ((η.set Γ.newRoot o').set ⟨Γ.focus, .bnd Γ.sd⟩ o) := by
+  refine ⟨fun _ _ => rfl, fun r hr => ?_⟩
+  by_cases e₁ : r = ⟨Γ.focus, .bnd Γ.sd⟩
+  · simp only [Env.set, if_pos e₁]
+  · have e₂ : r ≠ Γ.newRoot := fun e =>
+      Γ.not_typed_newRoot (by rw [← e]; exact Ctx.typed_bind hr e₁)
+    simp only [Env.set, if_neg e₁, if_neg e₂]
+
+/-- A weakened formula, into a context with more branches, means what it did. -/
+theorem sat_wk {Γ Γ' : Ctx} (h : Γ.Inc Γ') (φ : WFF σ Γ) (η : Env M) :
+    sat η (φ.wk h) ↔ sat η φ := sat_move φ _ η
+
+/-- ⭐**Soundness**, for every choice of axioms. -/
+theorem Proof.sound (hM : M.Full) {Γ : Ctx} {H : List (Hyp σ)} {φ : WFF σ Γ}
+    (p : Proof σ Γ H φ) : ∀ η : Env M, η.Fits Γ.tree → (∀ x ∈ H, x.1.tree.Le Γ.tree) →
+      (∀ x ∈ H, sat η x.2) → sat η φ := by
   induction p with
   | ax hm h =>
       intro η _ _ hH
-      exact (sat_mono _ h η).mpr (hH _ hm)
+      exact (sat_wk h _ η).mpr (hH _ hm)
+  | @use Γ Γ' H H' h hin S φ _ ihS ih =>
+      intro η hη hin' hH
+      refine (sat_wk h _ η).mpr (ih η (hη.anti h.view.tree) (fun x hx => (hin x hx).tree)
+        fun x hx => ?_)
+      obtain ⟨i, hi⟩ := List.mem_iff_getElem?.mp hx
+      have hx' : x.1.In Γ' := (hin x hx).trans h.in
+      exact (sat_wk _ _ η).mp (ihS i x hi hx' η hη hin' hH)
   | top_intro => intros; trivial
-  | bot_elim hl φ _ ih =>
+  | bot_elim hL φ _ ih =>
       intro η hη hin hH
-      exact (ih η (hl ▸ hη) (hl ▸ hin) hH).elim
+      exact (ih η (hL ▸ hη) (fun x hx => hL ▸ hin x hx) hH).elim
   | and_intro _ _ ih₁ ih₂ =>
       intro η hη hin hH
       exact ⟨ih₁ η hη hin hH, ih₂ η hη hin hH⟩
@@ -205,164 +295,101 @@ theorem Proof.sound (hM : M.Full) {Γ : Ctx} {H : List (Hyp σ)}
   | and_elim2 _ ih => intro η hη hin hH; exact (ih η hη hin hH).2
   | or_intro1 ψ _ ih => intro η hη hin hH; exact Or.inl (ih η hη hin hH)
   | or_intro2 φ _ ih => intro η hη hin hH; exact Or.inr (ih η hη hin hH)
-  | @or_elim Γ H φ ψ χ _ _ _ ih ih₁ ih₂ =>
+  | or_elim _ _ _ ih ih₁ ih₂ =>
       intro η hη hin hH
-      have hin' : ∀ (ξ : WFF σ Γ 0), HypsIn (⟨Γ, ξ⟩ :: H) Γ.layers := fun ξ h hm => by
-        rcases List.mem_cons.mp hm with rfl | hm
-        · exact Stack.Le.refl _
-        · exact hin h hm
       rcases ih η hη hin hH with h | h
-      · exact ih₁ η hη (hin' φ) fun h' hm => by
-          rcases List.mem_cons.mp hm with rfl | hm
-          · exact h
-          · exact hH h' hm
-      · exact ih₂ η hη (hin' ψ) fun h' hm => by
-          rcases List.mem_cons.mp hm with rfl | hm
-          · exact h
-          · exact hH h' hm
-  | @imp_intro Γ H φ ψ _ ih =>
+      · exact ih₁ η hη (hyps_cons hin (.refl _) (.refl _)) (sat_cons h hH)
+      · exact ih₂ η hη (hyps_cons hin (.refl _) (.refl _)) (sat_cons h hH)
+  | imp_intro _ ih =>
       intro η hη hin hH hφ
-      refine ih η hη (fun h hm => ?_) fun h hm => ?_
-      · rcases List.mem_cons.mp hm with rfl | hm
-        · exact Stack.Le.refl _
-        · exact hin h hm
-      · rcases List.mem_cons.mp hm with rfl | hm
-        · exact hφ
-        · exact hH h hm
+      exact ih η hη (hyps_cons hin (.refl _) (.refl _)) (sat_cons hφ hH)
   | imp_elim _ _ ih₁ ih₂ =>
       intro η hη hin hH
       exact ih₁ η hη hin hH (ih₂ η hη hin hH)
-  | lem φ =>
-      intro η _ _ _
-      exact Classical.em _
-  | @all_intro Γ H hw T φ _ ih =>
+  | lem φ => intros; exact Classical.em _
+  | @all_intro Γ H T φ _ ih =>
       intro η hη hin hH x
-      set η' := η.set ⟨Γ.focus, .free Γ.nextName⟩ ⟨_, T, x⟩
-      have hη' : η'.Fits (Γ.addEntry (.decl T)).layers := hη.addEntry hw.2 x
-      have h1 := ih η' hη' (fun h hm => (hin h hm).trans (Γ.le_addEntry _).layers)
-        (hyps_set_fresh hin hH _)
-      have ho : Term.interp η' (Term.eta T _ (Γ.ty_addEntry T)) = some ⟨_, T, x⟩ := by
-        rw [Term.interp_eta T hη']
-        simp [η', Env.set, Env.get_root]
-      rw [WFF.instFresh, sat_inst hM hη' (hw.addEntry _) _ _ ho, sat_mono] at h1
-      refine (sat_agree φ ?_).mpr h1
-      exact (Env.Agree.set_fresh _ (Γ.nextName_fresh_bind T)).set_both _ _
-  | @all_elim Γ H hw T φ t _ ih =>
+      set η' := η.set Γ.newRoot ⟨_, T, x⟩
+      have ag := Env.agree_set_fresh η Γ.not_typed_newRoot ⟨_, T, x⟩
+      have h1 := ih η' (hη.addEntry x) (fun y hy => (hin y hy).trans (Γ.le_addEntry _).view.tree)
+        (hyps_agree hin ag hH)
+      have ho : Term.interp η' (Term.eta T _ (Γ.toView.ty_newRoot T)) = some ⟨_, T, x⟩ :=
+        (Term.interp_eta T (hη.addEntry x) _ _).trans (if_pos rfl)
+      rw [WFF.instFresh, sat_inst hM (hη.addEntry x) _ _ ho, sat_mono] at h1
+      exact (sat_agree φ (agree_slot_fresh η Γ T _ _)).mpr h1
+  | @all_elim Γ H T φ t _ ih =>
       intro η hη hin hH
       obtain ⟨x, hx⟩ := Term.interp_typed hM hη t
-      exact (sat_inst hM hη hw φ t hx).mpr (ih η hη hin hH x)
-  | @ex_intro Γ H hw T φ t _ ih =>
+      exact (sat_inst hM hη φ t hx).mpr (ih η hη hin hH x)
+  | @ex_intro Γ H T φ t _ ih =>
       intro η hη hin hH
       obtain ⟨x, hx⟩ := Term.interp_typed hM hη t
-      exact ⟨x, (sat_inst hM hη hw φ t hx).mp (ih η hη hin hH)⟩
-  | @ex_elim Γ H hw T φ χ _ _ ih₁ ih₂ =>
+      exact ⟨x, (sat_inst hM hη φ t hx).mp (ih η hη hin hH)⟩
+  | @ex_elim Γ H T φ χ _ _ ih₁ ih₂ =>
       intro η hη hin hH
       obtain ⟨x, hx⟩ := ih₁ η hη hin hH
-      set η' := η.set ⟨Γ.focus, .free Γ.nextName⟩ ⟨_, T, x⟩
-      have hη' : η'.Fits (Γ.addEntry (.decl T)).layers := hη.addEntry hw.2 x
-      have ho : Term.interp η' (Term.eta T _ (Γ.ty_addEntry T)) = some ⟨_, T, x⟩ := by
-        rw [Term.interp_eta T hη']
-        simp [η', Env.set, Env.get_root]
-      have hφ : sat η' (WFF.instFresh hw φ) := by
-        rw [WFF.instFresh, sat_inst hM hη' (hw.addEntry _) _ _ ho, sat_mono]
-        exact (sat_agree φ ((Env.Agree.set_fresh _ (Γ.nextName_fresh_bind T)).set_both _ _)).mp hx
-      have h2 := ih₂ η' hη' (fun h hm => by
-          rcases List.mem_cons.mp hm with rfl | hm
-          · exact Stack.Le.refl _
-          · exact (hin h hm).trans (Γ.le_addEntry _).layers)
-        (fun h hm => by
-          rcases List.mem_cons.mp hm with rfl | hm
-          · exact hφ
-          · exact hyps_set_fresh hin hH _ h hm)
+      set η' := η.set Γ.newRoot ⟨_, T, x⟩
+      have ag := Env.agree_set_fresh η Γ.not_typed_newRoot ⟨_, T, x⟩
+      have ho : Term.interp η' (Term.eta T _ (Γ.toView.ty_newRoot T)) = some ⟨_, T, x⟩ :=
+        (Term.interp_eta T (hη.addEntry x) _ _).trans (if_pos rfl)
+      have hφ : sat η' φ.instFresh := by
+        rw [WFF.instFresh, sat_inst hM (hη.addEntry x) _ _ ho, sat_mono]
+        exact (sat_agree φ (agree_slot_fresh η Γ T _ _)).mp hx
+      have h2 := ih₂ η' (hη.addEntry x)
+        (hyps_cons (fun y hy => (hin y hy).trans (Γ.le_addEntry _).view.tree) (.refl _) (.refl _))
+        (sat_cons hφ (hyps_agree hin ag hH))
       rw [sat_mono] at h2
-      exact (sat_agree χ (Env.Agree.set_fresh _ (Ctx.nextName_fresh_le (Stack.Le.refl _)))).mpr h2
+      exact (sat_agree χ ag).mpr h2
   | eq_intro t =>
       intro η hη _ _
       obtain ⟨x, hx⟩ := Term.interp_typed hM hη t
       exact ⟨_, hx, hx⟩
-  | @eq_elim Γ H hw φ s t _ _ ih₁ ih₂ =>
+  | @eq_elim Γ H φ s t _ _ ih₁ ih₂ =>
       intro η hη hin hH
       obtain ⟨o, hs, ht⟩ := ih₁ η hη hin hH
-      exact (sat_inst hM hη hw φ t ht).mpr ((sat_inst hM hη hw φ s hs).mp (ih₂ η hη hin hH))
-  | @box_intro Γ H htop φ _ ih =>
+      obtain ⟨x, hx⟩ := Term.interp_typed hM hη s
+      rw [hx] at hs
+      cases hs
+      exact (sat_inst hM hη φ t ht).mpr ((sat_inst hM hη φ s hx).mp (ih₂ η hη hin hH))
+  | @box_intro Γ H φ _ ih =>
       intro η hη hin hH v hv
-      have htake : Γ.layers.take (Γ.focus + 1) = Γ.layers := List.take_of_length_le (by omega)
-      have hpush : (η.push Γ.focus v).Fits Γ.push.layers := by
-        rw [Ctx.push_layers]; exact hη.push Γ.wf hv
-      have hle : Γ.layers.Le Γ.push.layers := by
-        rw [Ctx.push_layers, htake]; exact Stack.Le.of_prefix (List.prefix_append _ _)
-      refine ih _ hpush (fun h hm => (hin h hm).trans hle) fun h hm => ?_
-      have hf : h.1.focus ≤ Γ.focus := by
-        have := h.1.wf; have := (hin h hm).length; omega
-      refine (sat_agree h.2 (Env.Agree.of_below hf (fun i hi => ?_) fun r hr => ?_)).mp (hH h hm)
-      · simp only [Env.push, if_pos hi]
-      · simp only [Env.push, if_pos hr]
-  | @box_elim Γ H d hd h hs φ _ ih =>
+      exact ih _ (hη.push false hv) (fun x hx => (hin x hx).trans (Γ.toView.tree_push false))
+        (hyps_agree hin (Env.agree_push_fresh η Γ.not_has_new v) hH)
+  | @box_elim Γ H l ha φ _ ih =>
       intro η hη hin hH
+      unfold WFF.goto
       rw [sat_move]
-      exact (sat_agree φ (Env.Agree.push_drop Γ η d)).mp (ih η hη hin hH _ (hη.rel_arr hd h))
+      exact (sat_agree φ (Env.pull_upd (V := Γ.toView) η (fun p => p) false l)).mpr
+        (ih η hη hin hH _ (hη.arrow ha))
   | up_intro hh _ ih => intro η hη hin hH; exact ih η hη hin hH
   | up_elim hh _ ih => intro η hη hin hH; exact ih η hη hin hH
   | @optx_intro Γ H y hy ho φ _ ih =>
       intro η hη hin hH
-      obtain ⟨X, hX⟩ := hy
-      obtain ⟨hl, -⟩ := Ctx.wit_iff.mp hX
-      refine ⟨hη.opened y (by rw [hl]; exact ho), ?_⟩
-      exact (sat_mono φ _ η).mp (ih η hη hin hH)
+      exact ⟨hη.opened y ho, (sat_mono φ _ η).mp (ih η hη hin hH)⟩
   | @optx_elim Γ H y hy φ χ _ _ ih₁ ih₂ =>
       intro η hη hin hH
       obtain ⟨hy', hφ⟩ := ih₁ η hη hin hH
-      have hη' : η.Fits (Γ.openW y).layers := by
-        rw [Ctx.openW_layers]; exact hη.openAt hy' _
-      have h2 := ih₂ η hη' (fun h hm => by
-          rcases List.mem_cons.mp hm with rfl | hm
-          · exact Stack.Le.refl _
-          · exact (hin h hm).trans (Γ.le_openW y).layers)
-        (fun h hm => by
-          rcases List.mem_cons.mp hm with rfl | hm
-          · exact hφ
-          · exact hH h hm)
+      have h2 := ih₂ η (hη.openW hy hy')
+        (hyps_cons (fun x hx => (hin x hx).trans (Γ.le_openW y hy).view.tree) (.refl _) (.refl _))
+        (sat_cons hφ hH)
       exact (sat_mono χ _ η).mp h2
-  | weak h hsub hin _ ih =>
-      intro η hη _ hH
-      exact (sat_mono _ h η).mpr (ih η (hη.anti h.layers) hin fun x hx => hH x (hsub x hx))
-  | @D_open Γ H hD χ _ ih =>
+  | @D_open Γ H hD p hp χ _ ih =>
       intro η hη hin hH
-      have hpos := Γ.wf
-      obtain ⟨v, hv⟩ := M.frame.serial hD (η.world (Γ.layers.length - 1))
-      have hext : (η.push (Γ.layers.length - 1) v).Fits Γ.extendTop.layers :=
-        hη.extendTop (by omega) hv
-      have hle : Γ.layers.Le Γ.extendTop.layers := Stack.Le.of_prefix (List.prefix_append _ _)
-      have agree : ∀ {Γ' : Ctx}, Γ'.layers.Le Γ.layers →
-          Env.Agree Γ' η (η.push (Γ.layers.length - 1) v) := fun {Γ'} hl' => by
-        have := Γ'.wf; have := hl'.length
-        exact Env.Agree.of_below (f := Γ.layers.length - 1) (by omega)
-          (fun i hi => by simp only [Env.push, if_pos hi])
-          (fun r hr => by simp only [Env.push, if_pos hr])
-      have h2 := ih _ hext (fun h hm => (hin h hm).trans hle)
-        (fun h hm => (sat_agree h.2 (agree (hin h hm))).mp (hH h hm))
-      rw [sat_mono] at h2
-      exact (sat_agree χ (agree (Stack.Le.refl _))).mpr h2
-  | @cover Γ H hw d T U c h n χ _ ih =>
+      obtain ⟨v, hv⟩ := M.frame.serial hD (η.world p)
+      have ag := Env.agree_push_fresh η (Γ.not_has_bd p) v
+      have h2 := ih _ (hη.grow hp hv)
+        (fun x hx => (hin x hx).trans (Γ.inc_grow p hp).view.tree) (hyps_agree hin ag hH)
+      rw [sat_wk] at h2
+      exact (sat_agree χ ag).mpr h2
+  | @cover Γ H q T U c hq n χ _ ih =>
       intro η hη hin hH
-      obtain ⟨x, hx⟩ := c.sound hw.2 h n hη
-      have h2 := ih _ (hη.addEntry hw.2 x) (fun h' hm => by
-          rcases List.mem_cons.mp hm with rfl | hm
-          · exact Stack.Le.refl _
-          · exact (hin h' hm).trans (Γ.le_addEntry _).layers)
-        (fun h' hm => by
-          rcases List.mem_cons.mp hm with rfl | hm
-          · exact hx
-          · exact hyps_set_fresh hin hH _ h' hm)
+      obtain ⟨x, hx⟩ := c.sound hM hq n hη
+      have ag := Env.agree_set_fresh η Γ.not_typed_newRoot ⟨_, T, x⟩
+      have h2 := ih _ (hη.addEntry x)
+        (hyps_cons (fun y hy => (hin y hy).trans (Γ.le_addEntry _).view.tree) (.refl _) (.refl _))
+        (sat_cons hx (hyps_agree hin ag hH))
       rw [sat_mono] at h2
-      exact (sat_agree χ (Env.Agree.set_fresh _ (Ctx.nextName_fresh_le (Stack.Le.refl _)))).mpr h2
-
-/-- ⭐**Soundness for models**: every model satisfies, in every fitting environment satisfying
-    the hypotheses, what the stacked ND proves. -/
-theorem Proof.sound_model (M : Model.{u} σ) {Γ : Ctx} {H : List (Hyp σ)}
-    {φ : WFF σ Γ 0} (p : Proof σ Γ H φ) :
-    ∀ η : Env M, η.Fits Γ.layers → HypsIn H Γ.layers → (∀ h ∈ H, sat η h.2) → sat η φ :=
-  p.sound M.full
+      exact (sat_agree χ ag).mpr h2
 
 /-! ## Consistency -/
 
@@ -392,8 +419,7 @@ theorem Frame.one.eq {σ : Signature} : ∀ {A : VarType} {w : (Frame.one σ).W}
     (x y : (Frame.one σ).Dom A w), x = y
   | .Var, _, _, _ => rfl
   | .VTypeOne, _, _, _ => rfl
-  | .VTypeProd _ _, _, x, y =>
-      Prod.ext (Frame.one.eq x.1 y.1) (Frame.one.eq x.2 y.2)
+  | .VTypeProd _ _, _, x, y => Prod.ext (Frame.one.eq x.1 y.1) (Frame.one.eq x.2 y.2)
   | .VTypeBox _, _, _, _ => rfl
   | .VTypeDia _, _, _, _ => rfl
 
@@ -415,34 +441,40 @@ def Model.one (σ : Signature) : Model.{0} σ where
       posStrength := fun _ _ => PUnit.unit
       necHere := fun _ _ w _ => Frame.one.pt _ w
       necDup := fun _ _ _ _ => PUnit.unit
-      posDup := fun _ _ _ _ => PUnit.unit }
+      posDup := fun _ _ _ _ => PUnit.unit
+      necSide := fun _ _ _ _ _ _ => PUnit.unit
+      posSide := fun _ _ _ _ _ _ => PUnit.unit }
   necMap_eval _ _ _ _ := Frame.one.eq _ _
   necPair_eval _ _ _ _ := Frame.one.eq _ _
   posMap_ext _ _ _ := Iff.rfl
   posMap_val _ _ _ _ := Frame.one.eq _ _
   posStrength_ext _ _ _ := Iff.rfl
   posStrength_val _ _ _ _ := Frame.one.eq _ _
-  tBox _ _ _ _ _ := ⟨PUnit.unit, Frame.one.eq _ _⟩
-  tDia _ _ _ _ _ := ⟨PUnit.unit, trivial, Frame.one.eq _ _⟩
-  fBox _ _ _ _ _ _ _ := ⟨PUnit.unit, Frame.one.eq _ _⟩
-  fDia _ _ _ _ _ _ _ := ⟨PUnit.unit, Frame.one.eq _ _⟩
-  someExt _ _ := ⟨PUnit.unit, PUnit.unit, trivial⟩
   necHere_eval _ _ _ _ := Frame.one.eq _ _
   necDup_eval _ _ _ _ _ _ _ _ := Frame.one.eq _ _
   posDup_ext _ _ _ _ _ _ _ := ⟨fun _ => ⟨trivial, trivial⟩, fun _ => trivial⟩
   posDup_val _ _ _ _ _ _ _ _ _ := Frame.one.eq _ _
+  necSide_eval _ _ _ _ _ _ _ _ := Frame.one.eq _ _
+  posSide_ext _ _ _ _ _ _ _ := ⟨fun _ => ⟨trivial, trivial⟩, fun _ => trivial⟩
+  posSide_val _ _ _ _ _ _ _ _ _ := Frame.one.eq _ _
+  boxOnto _ _ _ _ := ⟨PUnit.unit, Frame.one.eq _ _⟩
+  diaOnto _ _ _ _ := ⟨PUnit.unit, trivial, Frame.one.eq _ _⟩
+  fBox _ _ _ _ _ _ _ := ⟨PUnit.unit, Frame.one.eq _ _⟩
+  fDia _ _ _ _ _ _ _ := ⟨PUnit.unit, Frame.one.eq _ _⟩
+  someExt _ _ := ⟨PUnit.unit, PUnit.unit, trivial⟩
 
-/-- ⭐**The calculus is consistent**, for every choice of axioms. -/
-theorem Proof.consistent : ¬ Nonempty (Proof σ (Ctx.root Layer.empty) [] .bot) := fun ⟨p⟩ => by
-  have hL : ∀ j : ℕ, [Layer.empty][j]? = some Layer.empty ∨ [Layer.empty][j]? = none
-    | 0 => Or.inl rfl
-    | _ + 1 => Or.inr rfl
-  refine p.sound_model (Model.one σ) ⟨fun _ => PUnit.unit, fun _ => none⟩
-    ⟨fun _ _ => trivial, fun r T h => ?_, fun r X h o ho => (by cases ho), fun y h => ?_⟩
+/-- ⭐**The calculus is consistent** in every structure where terms have values. -/
+theorem Proof.consistent_of (hM : (Model.one σ).Full) :
+    ¬ Nonempty (Proof σ (Ctx.root []) [] .bot) := fun ⟨p⟩ => by
+  refine p.sound hM ⟨fun _ => PUnit.unit, fun _ => none⟩
+    ⟨fun _ _ _ _ => trivial, fun r T h => ?_, fun r X h o ho => (by cases ho), fun y h => ?_⟩
     (fun _ h => by cases h) fun _ h => by cases h
-  · obtain ⟨j, n | d⟩ := r <;> simp only [Ctx.root, Stack.decl] at h <;>
-      rcases hL j with e | e <;> rw [e] at h <;> simp [Layer.empty] at h
-  · simp only [Ctx.root, Stack.isOpened, Stack.layerAt_eq] at h
-    rcases hL y.layer with e | e <;> rw [e] at h <;> simp [Layer.empty] at h
+  · obtain ⟨p, n | d⟩ := r <;> simp only [Ctx.root, Tree.entry, Tree.at] at h <;>
+      split_ifs at h <;> simp at h
+  · obtain ⟨ℓ, hℓ, hy⟩ := h
+    simp only [Ctx.root, Tree.at] at hℓ
+    split_ifs at hℓ
+    cases hℓ
+    cases hy
 
 end V13

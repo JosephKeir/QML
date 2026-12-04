@@ -1,27 +1,26 @@
-import QML.QML_v13_SatFits
-import QML.QML_v13_Eta
+import QML.QML_v13_Soundness
 
 /-!
 # QML v13 — every term has a value (`Model.full`)
 
-Spec D15.  A model interprets only the combinators; that every term has a value in every fitting
-environment is a theorem, proved by **compiling** terms to combinators (as v12m's
-`Term.compile`, but as an existence statement, `Term.compiles`).
+Spec D15, §5.17.  A model interprets only the combinators; that every term has a value in every
+fitting environment is a theorem, proved by **compiling** terms to combinators (`Term.compiles`).
 
-* A **support** (`Supp`) is a tree of references with their types; its values (`Supp.val`) form one
-  object of the product type `Supp.ty`.  A reference (`Rf`) is an address of the term's own layer,
-  or under 4 an object of a lower layer, kept there (`Model.keepObj`).
-* ⭐`Term.compiles`: every term has a support and a combinator from it to the term's type, such
-  that in every fitting environment the term's value is the combinator applied to the support's
-  values.
-* ⭐`Supp.exit`: at `boxtm t` and `diatm y t` the body's support lives one layer up.  There every
-  address is a `box d` step out of the layers below, or the opened witness `y`, followed by steps
-  that stay (`Stack.ref_body`).  So the body's support is read off necessary objects of this layer
-  (`BSupp`) and `y`'s content.
-* `boxtm t` is then `boxMap` of the body's combinator applied to the necessary tuple of those
-  objects (`BSupp.tuple`), and injectivity identifies it with the chosen value.  `diatm y t` is the
-  same with `strength` and `diaMap`, over the possible object that `y` is the content of
-  (`Supp.wit_base`).
+* ⭐**Keeping** (`Tree.Keep`): a route along which a necessary or possible object of one position is
+  read at another, with the same values at every successor.  A step is 4's duplication along a move,
+  or 5's side operation against one.  `Tree.Keep.sem`: in every fitting environment, the kept object
+  exists.
+* ⭐`View.keep_of_arrow`: whatever moves up a term's own (frozen) branch keeps its objects to the
+  focus.  B needs nothing: nothing moves back out of that branch.
+* A **support** (`Supp`) is a tree of references with their types; a reference (`Rf`) is an address
+  at the focus, or an object kept there (`Model.keepTo`).
+* ⭐`View.Body.exit`: in a term's body every address of the new branch is a necessary object's value
+  read from below, or the opened content, followed by steps that stay.  So the body's support is
+  read off necessary objects of the focus (`BSupp`) and the content.
+* `boxtm t` is `boxMap` of the body's combinator applied to the necessary tuple, and `diatm y t` the
+  same with `strength` and `diaMap`, over the possible object kept at the focus (`View.Poss.base`).
+* ⭐`Model.full`, hence soundness in every model (`Proof.sound_model`) and consistency
+  (`Proof.consistent`); and no new extents (`Term.extent_held`, D18).
 -/
 
 namespace V13
@@ -32,96 +31,313 @@ set_option linter.unusedSectionVars false
 
 variable [ModalSys] {σ : Signature} {M : Model.{u} σ}
 
-/-! ## References -/
+/-! ## Routes that keep objects -/
+
+/-- ⭐**A route keeping objects from `p` to `r`**: duplication along a move (4), or the side
+    operation against one (5). -/
+inductive Tree.Keep (L : Tree) : Pos → Pos → Prop
+  | refl (p : Pos) : Keep L p p
+  | dup (h4 : ModalSys.Four = true) {p q r : Pos} : L.Arrow p q → Keep L q r → Keep L p r
+  | side (h5 : ModalSys.Five = true) {p q r : Pos} : L.Arrow q p → Keep L q r → Keep L p r
+
+theorem Tree.Keep.sk {L L' : Tree} (h : L.Sk L') {p q : Pos} (hk : L.Keep p q) : L'.Keep p q := by
+  induction hk with
+  | refl p => exact .refl p
+  | dup h4 ha _ ih => exact .dup h4 (h.arrow ha) ih
+  | side h5 ha _ ih => exact .side h5 (h.arrow ha) ih
+
+namespace View
+
+theorem free_push_ne {V : View} {p : Pos} (h : (V.push true).tree.Free p) : p ≠ V.new := by
+  obtain ⟨ℓ, h, hf⟩ := h
+  rintro rfl
+  change Tree.at (V.tree.add V.new true) V.new = _ at h
+  rw [Tree.at_add, if_pos rfl] at h
+  cases h
+  cases hf
+
+/-- ⭐**Whatever moves up a term's own branch keeps its objects to the focus.** -/
+theorem keep_of_arrow {V : View} {p : Pos} (h : (V.push true).tree.Arrow p V.new)
+    (hp : p ≠ V.new) : V.tree.Keep p V.focus := by
+  suffices ∀ a b, (V.push true).tree.Arrow a b → b = V.new → a ≠ V.new →
+      V.tree.Keep a V.focus from this p _ h rfl hp
+  intro a b hab
+  induction hab with
+  | @up p b _ _ =>
+      intro e _
+      obtain ⟨-, rfl⟩ := List.cons.inj e
+      exact .refl _
+  | refl _ _ => intro e h; exact absurd e h
+  | symm _ _ hpq _ => intro e hq; exact absurd ((View.arrow_frozen hpq).2 e) hq
+  | @trans h4 p q r hpq _ ih₁ ih₂ =>
+      intro er hp
+      by_cases hq : q = V.new
+      · exact ih₁ hq hp
+      · exact .dup h4 ((View.arrow_frozen hpq).1 hp hq) (ih₂ er hq)
+  | @eucl h5 p q r _ hpq _ _ ih₂ =>
+      intro er hqn
+      have hp : p ≠ V.new := fun e => hqn ((View.arrow_frozen hpq).2 e)
+      exact .side h5 ((View.arrow_frozen hpq).1 hp hqn) (ih₂ er hp)
+
+/-- Staying at a term's own branch needs T. -/
+theorem T_of_arrow_new {V : View} (h : (V.push true).tree.Arrow V.new V.new) :
+    ModalSys.T = true := by
+  suffices ∀ a b, (V.push true).tree.Arrow a b → a = V.new → b = V.new → ModalSys.T = true from
+    this _ _ h rfl rfl
+  intro a b hab
+  induction hab with
+  | @up p b _ _ =>
+      intro ea eb
+      subst ea
+      exact absurd (congrArg List.length eb) (by simp)
+  | refl hT _ => intro _ _; exact hT
+  | symm _ hq _ _ => intro ea _; exact absurd ea (View.free_push_ne hq)
+  | trans _ hpq _ ih₁ _ => intro ea _; exact ih₁ ea ((View.arrow_frozen hpq).2 ea)
+  | eucl _ hq _ _ _ _ => intro ea _; exact absurd ea (View.free_push_ne hq)
+
+/-- ⭐**A route up a term's own branch, from below**, needs 4, and keeps to the focus. -/
+theorem keep_of_keep {V : View} {p : Pos} (h : (V.push true).tree.Keep p V.new) (hp : p ≠ V.new) :
+    ModalSys.Four = true ∧ V.tree.Keep p V.focus := by
+  suffices ∀ a b, (V.push true).tree.Keep a b → b = V.new → a ≠ V.new →
+      ModalSys.Four = true ∧ V.tree.Keep a V.focus from this _ _ h rfl hp
+  intro a b hab
+  induction hab with
+  | refl _ => intro e h; exact absurd e h
+  | @dup h4 p q r hpq _ ih =>
+      intro er hp
+      by_cases hq : q = V.new
+      · subst hq
+        exact ⟨h4, View.keep_of_arrow hpq hp⟩
+      · exact ⟨h4, .dup h4 ((View.arrow_frozen hpq).1 hp hq) (ih er hq).2⟩
+  | @side h5 p q r hqp _ ih =>
+      intro er hp
+      by_cases hq : q = V.new
+      · exact absurd ((View.arrow_frozen hqp).2 hq) hp
+      · obtain ⟨h4, hk⟩ := ih er hq
+        exact ⟨h4, .side h5 ((View.arrow_frozen hqp).1 hq hp) hk⟩
+
+/-- ⭐**The tree of a term's body**: a frozen branch at the focus, with only `O` opened there. -/
+structure Body (V : View) (L : Tree) (O : List VarSymb) : Prop where
+  sk : L.Sk (V.push true).tree
+  entry : ∀ r e, L.entry r = some e → (V.push true).tree.entry r = some e
+  opened : ∀ z, L.Opened z → z ∈ O ∨ (z.pos ≠ V.new ∧ V.tree.Opened z)
+  pos : ∀ z ∈ O, z.pos = V.new
+
+/-- An address of a body, off its branch, is one of the old tree. -/
+theorem Body.ref {V : View} {L : Tree} {O : List VarSymb} (hB : V.Body L O) :
+    ∀ {v : VarSymb} {T : VarType}, L.Ref v T → v.pos ≠ V.new → V.tree.Ref v T
+  | .root r, _, h, hp => by
+      have hent : ∀ {e}, L.entry r = some e → V.tree.entry r = some e := fun he =>
+        (Tree.entry_add (hB.entry _ _ he)).2
+      rcases h with h | ⟨h, ho⟩
+      · exact Or.inl (hent h)
+      · refine Or.inr ⟨hent h, ?_⟩
+        rcases hB.opened _ ho with hO | ⟨_, ho⟩
+        · exact absurd (hB.pos _ hO) hp
+        · exact ho
+  | .step _ .fst, _, h, hp => h.imp fun _ h => hB.ref h hp
+  | .step _ .snd, _, h, hp => h.imp fun _ h => hB.ref h hp
+  | .step v (.box l), _, h, hp => by
+      have ha := hB.sk.arrow h.2
+      have hv : v.pos ≠ V.new := fun e => hp ((View.arrow_frozen ha).2 e)
+      exact ⟨hB.ref h.1 hv, (View.arrow_frozen ha).1 hv hp⟩
+  | .step v (.dia l), _, h, hp => by
+      have ha := hB.sk.arrow h.2.1
+      have hv : v.pos ≠ V.new := fun e => hp ((View.arrow_frozen ha).2 e)
+      refine ⟨hB.ref h.1 hv, (View.arrow_frozen ha).1 hv hp, ?_⟩
+      rcases hB.opened _ h.2.2 with hO | ⟨_, ho⟩
+      · exact absurd (hB.pos _ hO) hp
+      · exact ho
+
+/-- `boxtm`'s body. -/
+theorem body_push (V : View) : V.Body (V.push true).tree [] where
+  sk := .refl _
+  entry _ _ h := h
+  opened _ hz := Or.inr ⟨(Tree.opened_add hz).1, (Tree.opened_add hz).2⟩
+  pos _ h := by cases h
+
+/-- `diatm`'s body. -/
+theorem body_pushW (V : View) (y : VarSymb) (hy : ∃ X, V.Poss y X) :
+    V.Body (V.pushW y hy).tree [y] where
+  sk := (Tree.sk_modify (Layer.openF y) (fun _ => rfl) _ _).2
+  entry r e h := by
+    change Tree.entry ((V.push true).tree.modify (Layer.openF y) V.new) r = _ at h
+    rw [Tree.entry_openF] at h
+    exact h
+  opened z hz := by
+    rcases Tree.opened_openF hz with rfl | hz
+    · exact Or.inl List.mem_cons_self
+    · exact Or.inr ⟨(Tree.opened_add hz).1, (Tree.opened_add hz).2⟩
+  pos z hz := by
+    obtain rfl := List.mem_singleton.mp hz
+    obtain ⟨X, hX⟩ := hy
+    exact hX.1.1
+
+end View
+
+/-! ## Kept objects -/
+
+/-- `m` at `w` keeps `n`: `w`'s successors are `n`'s world's, with the same values. -/
+def Model.KeepsN (M : Model.{u} σ) {E : VarType} {w w' : M.frame.W} (m : M.frame.Nec E w)
+    (n : M.frame.Nec E w') : Prop :=
+  ∀ u (hu : M.frame.R w u), ∃ hp : M.frame.R w' u, M.necEval m u hu = M.necEval n u hp
+
+/-- `m` at `w` keeps `q`: present at `w`'s successors where `q` is, with the same contents. -/
+def Model.KeepsP (M : Model.{u} σ) {E : VarType} {w w' : M.frame.W} (m : M.frame.Pos E w)
+    (q : M.frame.Pos E w') : Prop :=
+  (∀ u, M.posExt m u ↔ M.frame.R w u ∧ M.posExt q u) ∧
+    ∀ u hm hq, M.posVal m u hm = M.posVal q u hq
+
+noncomputable section
 
 open Classical in
-/-- ⭐**An object kept at a later world** (4): the necessary object there with the same values, the
-    possible object there with the same contents. -/
-noncomputable def Model.keepObj (M : Model.{u} σ) (w' : M.frame.W) :
-    M.frame.Obj → Option M.frame.Obj
-  | ⟨w, .VTypeBox A, n⟩ =>
-      if h : ModalSys.Four = true ∧ M.frame.R w w' then
-        some ⟨w', .VTypeBox A, M.necEval (M.ops.necDup h.1 (A := A) n) w' h.2⟩
-      else none
-  | ⟨w, .VTypeDia A, p⟩ =>
-      if h : ModalSys.Four = true ∧ M.frame.R w w' then
-        some ⟨w', .VTypeDia A, M.necEval (M.ops.posDup h.1 (A := A) p) w' h.2⟩
-      else none
+/-- ⭐**An object kept at the world `w`**: the necessary object there with the same values, the
+    possible object there with the same contents, if there is one. -/
+def Model.keepTo (M : Model.{u} σ) (w : M.frame.W) : M.frame.Obj → Option M.frame.Obj
+  | ⟨_, .VTypeBox E, n⟩ =>
+      if h : ∃ m : M.frame.Nec E w, M.KeepsN m n then some ⟨w, .VTypeBox E, h.choose⟩ else none
+  | ⟨_, .VTypeDia E, q⟩ =>
+      if h : ∃ m : M.frame.Pos E w, M.KeepsP m q then some ⟨w, .VTypeDia E, h.choose⟩ else none
   | _ => none
 
-/-- ⭐**A reference** at a layer: an address there, or a kept object of a lower layer. -/
+end
+
+theorem Model.keepTo_box {w w' : M.frame.W} {E : VarType} {n : M.frame.Nec E w'}
+    {m : M.frame.Nec E w} (hm : M.KeepsN m n) :
+    M.keepTo w ⟨w', .VTypeBox E, n⟩ = some ⟨w, .VTypeBox E, m⟩ := by
+  have hex : ∃ m : M.frame.Nec E w, M.KeepsN m n := ⟨m, hm⟩
+  have hc : hex.choose = m := M.nec_inj fun u hu => by
+    obtain ⟨_, e₁⟩ := hex.choose_spec u hu
+    obtain ⟨_, e₂⟩ := hm u hu
+    exact e₁.trans e₂.symm
+  simp only [Model.keepTo]
+  rw [dif_pos hex, hc]
+
+theorem Model.keepTo_dia {w w' : M.frame.W} {E : VarType} {q : M.frame.Pos E w'}
+    {m : M.frame.Pos E w} (hm : M.KeepsP m q) :
+    M.keepTo w ⟨w', .VTypeDia E, q⟩ = some ⟨w, .VTypeDia E, m⟩ := by
+  have hex : ∃ m : M.frame.Pos E w, M.KeepsP m q := ⟨m, hm⟩
+  have hc : hex.choose = m := M.pos_inj (fun u => (hex.choose_spec.1 u).trans (hm.1 u).symm)
+    fun u h₁ h₂ => (hex.choose_spec.2 u h₁ ((hex.choose_spec.1 u).mp h₁).2).trans
+      (hm.2 u h₂ ((hm.1 u).mp h₂).2).symm
+  simp only [Model.keepTo]
+  rw [dif_pos hex, hc]
+
+theorem Model.keepTo_box_inv {w : M.frame.W} {o : M.frame.Obj} {E : VarType}
+    {m : M.frame.Nec E w} (h : M.keepTo w o = some ⟨w, .VTypeBox E, m⟩) :
+    ∃ (w' : M.frame.W) (n : M.frame.Nec E w'), o = ⟨w', .VTypeBox E, n⟩ ∧ M.KeepsN m n := by
+  obtain ⟨w', T, n⟩ := o
+  cases T with
+  | VTypeBox E' =>
+      simp only [Model.keepTo] at h
+      by_cases hex : ∃ m : M.frame.Nec E' w, M.KeepsN m n
+      · rw [dif_pos hex] at h
+        have h' := Option.some.inj h
+        obtain rfl : E' = E := VarType.VTypeBox.inj (congrArg (fun o : M.frame.Obj => o.2.1) h')
+        refine ⟨w', n, rfl, ?_⟩
+        rw [← Frame.Obj.mk_inj h']
+        exact hex.choose_spec
+      · rw [dif_neg hex] at h
+        cases h
+  | VTypeDia E' =>
+      simp only [Model.keepTo] at h
+      by_cases hex : ∃ m : M.frame.Pos E' w, M.KeepsP m n
+      · rw [dif_pos hex] at h
+        cases congrArg (fun o : M.frame.Obj => o.2.1) (Option.some.inj h)
+      · rw [dif_neg hex] at h
+        cases h
+  | Var => cases h
+  | VTypeOne => cases h
+  | VTypeProd _ _ => cases h
+
+theorem Model.keepTo_dia_inv {w : M.frame.W} {o : M.frame.Obj} {E : VarType}
+    {m : M.frame.Pos E w} (h : M.keepTo w o = some ⟨w, .VTypeDia E, m⟩) :
+    ∃ (w' : M.frame.W) (q : M.frame.Pos E w'), o = ⟨w', .VTypeDia E, q⟩ ∧ M.KeepsP m q := by
+  obtain ⟨w', T, q⟩ := o
+  cases T with
+  | VTypeDia E' =>
+      simp only [Model.keepTo] at h
+      by_cases hex : ∃ m : M.frame.Pos E' w, M.KeepsP m q
+      · rw [dif_pos hex] at h
+        have h' := Option.some.inj h
+        obtain rfl : E' = E := VarType.VTypeDia.inj (congrArg (fun o : M.frame.Obj => o.2.1) h')
+        refine ⟨w', q, rfl, ?_⟩
+        rw [← Frame.Obj.mk_inj h']
+        exact hex.choose_spec
+      · rw [dif_neg hex] at h
+        cases h
+  | VTypeBox E' =>
+      simp only [Model.keepTo] at h
+      by_cases hex : ∃ m : M.frame.Nec E' w, M.KeepsN m q
+      · rw [dif_pos hex] at h
+        cases congrArg (fun o : M.frame.Obj => o.2.1) (Option.some.inj h)
+      · rw [dif_neg hex] at h
+        cases h
+  | Var => cases h
+  | VTypeOne => cases h
+  | VTypeProd _ _ => cases h
+
+/-- ⭐**Along a route, objects are kept**, in every fitting environment. -/
+theorem Tree.Keep.sem {L : Tree} {p f : Pos} (hk : L.Keep p f) {η : Env M} (hη : η.Fits L) :
+    (∀ u, M.frame.R (η.world f) u → M.frame.R (η.world p) u) ∧
+    (∀ {E : VarType} (n : M.frame.Nec E (η.world p)), ∃ m : M.frame.Nec E (η.world f),
+      M.KeepsN m n) ∧
+    (∀ {E : VarType} (q : M.frame.Pos E (η.world p)), ∃ m : M.frame.Pos E (η.world f),
+      M.KeepsP m q) := by
+  induction hk with
+  | refl p =>
+      exact ⟨fun _ h => h, fun n => ⟨n, fun _ hu => ⟨hu, rfl⟩⟩,
+        fun q => ⟨q, fun _ => ⟨fun h => ⟨M.posExt_R q h, h⟩, And.right⟩, fun _ _ _ => rfl⟩⟩
+  | @dup h4 p q r hpq _ ih =>
+      have hR := hη.arrow hpq
+      obtain ⟨hs, hn, hpo⟩ := ih
+      refine ⟨fun u hu => M.frame.trans h4 hR (hs u hu), fun n => ?_, fun q₀ => ?_⟩
+      · obtain ⟨m, hm⟩ := hn (M.necEval (M.ops.necDup h4 n) _ hR : M.frame.Nec _ _)
+        refine ⟨m, fun u hu => ?_⟩
+        obtain ⟨hp, e⟩ := hm u hu
+        exact ⟨M.frame.trans h4 hR hp, e.trans (M.necDup_eval h4 n _ hR u hp)⟩
+      · obtain ⟨m, he, hv⟩ := hpo (M.necEval (M.ops.posDup h4 q₀) _ hR : M.frame.Pos _ _)
+        refine ⟨m, fun u => ?_, fun u h₁ h₂ => ?_⟩
+        · rw [he u, M.posDup_ext h4 q₀ _ hR u]
+          exact ⟨fun h => ⟨h.1, h.2.2⟩, fun h => ⟨h.1, hs u h.1, h.2⟩⟩
+        · have h₃ := (he u).mp h₁
+          exact (hv u h₁ h₃.2).trans (M.posDup_val h4 q₀ _ hR u h₃.2 h₂)
+  | @side h5 p q r hqp _ ih =>
+      have hR := hη.arrow hqp
+      obtain ⟨hs, hn, hpo⟩ := ih
+      refine ⟨fun u hu => M.frame.eucl h5 hR (hs u hu), fun n => ?_, fun q₀ => ?_⟩
+      · obtain ⟨m, hm⟩ := hn (M.ops.necSide h5 hR n)
+        refine ⟨m, fun u hu => ?_⟩
+        obtain ⟨hp, e⟩ := hm u hu
+        exact ⟨M.frame.eucl h5 hR hp, e.trans (M.necSide_eval h5 hR n u hp)⟩
+      · obtain ⟨m, he, hv⟩ := hpo (M.ops.posSide h5 hR q₀)
+        refine ⟨m, fun u => ?_, fun u h₁ h₂ => ?_⟩
+        · rw [he u, M.posSide_ext h5 hR q₀ u]
+          exact ⟨fun h => ⟨h.1, h.2.2⟩, fun h => ⟨h.1, hs u h.1, h.2⟩⟩
+        · have h₃ := (he u).mp h₁
+          exact (hv u h₁ h₃.2).trans (M.posSide_val h5 hR q₀ u h₃.2 h₂)
+
+/-! ## Supports -/
+
+/-- ⭐**A reference** at the focus: an address there, or a necessary or possible object kept
+    there. -/
 inductive Rf : Type where
   | addr (a : VarSymb)
-  | kept (u : VarSymb)
+  | kept (e : VarSymb)
 
 /-- The object of a reference, at the world `w`. -/
 noncomputable def Rf.get (η : Env M) (w : M.frame.W) : Rf → Option M.frame.Obj
   | .addr a => η.get a
-  | .kept u => (η.get u).bind (M.keepObj w)
+  | .kept e => (η.get e).bind (M.keepTo w)
 
-/-- The reference has its type at layer `g` of the stack. -/
-def Rf.Typed (L : Stack) (g : ℕ) (A : VarType) : Rf → Prop
-  | .addr a => a.layer = g ∧ L.ref a = some A
-  | .kept u => ModalSys.Four = true ∧ u.layer < g ∧ g < L.length ∧ L.ref u = some A ∧
-      ∃ B, A = .VTypeBox B ∨ A = .VTypeDia B
+/-- The reference has its type at the position `f`. -/
+def Rf.Typed (L : Tree) (f : Pos) : Rf → VarType → Prop
+  | .addr a, A => a.pos = f ∧ L.Ref a A
+  | .kept e, A => L.Ref e A ∧ L.Keep e.pos f ∧ ∃ E, A = .VTypeBox E ∨ A = .VTypeDia E
 
-/-- An object of a layer up to `g`, at layer `g`. -/
-def Rf.of (e : VarSymb) (g : ℕ) : Rf := if e.layer = g then .addr e else .kept e
-
-theorem Rf.of_typed {L : Stack} {f d : ℕ} {e : VarSymb} {A : VarType} (he : L.ref e = some A)
-    (hm : ∃ B, A = .VTypeBox B ∨ A = .VTypeDia B) (hd : ModalSys.arr d = true)
-    (hl : e.layer + d = f + 1) (h1 : 1 ≤ d) (hf : f < L.length) : (Rf.of e f).Typed L f A := by
-  unfold Rf.of
-  split_ifs with h
-  · exact ⟨h, he⟩
-  · rcases ModalSys.arr_iff.mp hd with rfl | ⟨-, rfl⟩ | ⟨h4, -⟩
-    · exact absurd (by omega) h
-    · omega
-    · exact ⟨h4, by omega, hf, he, hm⟩
-
-theorem Model.keepObj_box {w w' : M.frame.W} (h4 : ModalSys.Four = true) (hR : M.frame.R w w')
-    {A : VarType} (n : M.frame.Nec A w) : M.keepObj w' ⟨w, .VTypeBox A, n⟩ =
-      some ⟨w', .VTypeBox A, M.necEval (M.ops.necDup h4 n) w' hR⟩ := by
-  unfold Model.keepObj
-  exact dif_pos ⟨h4, hR⟩
-
-theorem Model.keepObj_dia {w w' : M.frame.W} (h4 : ModalSys.Four = true) (hR : M.frame.R w w')
-    {A : VarType} (p : M.frame.Pos A w) : M.keepObj w' ⟨w, .VTypeDia A, p⟩ =
-      some ⟨w', .VTypeDia A, M.necEval (M.ops.posDup h4 p) w' hR⟩ := by
-  unfold Model.keepObj
-  exact dif_pos ⟨h4, hR⟩
-
-/-- What a kept object came from. -/
-theorem Model.keepObj_some {w' : M.frame.W} {o : M.frame.Obj} {B : VarType} {x : M.frame.Dom B w'}
-    (h : M.keepObj w' o = some ⟨w', B, x⟩) : ∃ (h4 : ModalSys.Four = true) (w : M.frame.W)
-      (hR : M.frame.R w w'),
-      (∃ (A : VarType) (n : M.frame.Nec A w) (e : B = .VTypeBox A), o = ⟨w, .VTypeBox A, n⟩ ∧
-        (e ▸ x : M.frame.Dom (.VTypeBox A) w') = M.necEval (M.ops.necDup h4 n) w' hR) ∨
-      (∃ (A : VarType) (p : M.frame.Pos A w) (e : B = .VTypeDia A), o = ⟨w, .VTypeDia A, p⟩ ∧
-        (e ▸ x : M.frame.Dom (.VTypeDia A) w') = M.necEval (M.ops.posDup h4 p) w' hR) := by
-  obtain ⟨w, T, y⟩ := o
-  cases T with
-  | VTypeBox A =>
-      unfold Model.keepObj at h
-      dsimp only at h
-      split_ifs at h with hc
-      have h' := Option.some.inj h
-      have eT : VarType.VTypeBox A = B := congrArg (fun o : M.frame.Obj => o.2.1) h'
-      subst eT
-      exact ⟨hc.1, w, hc.2, Or.inl ⟨A, y, rfl, rfl, (Frame.Obj.mk_inj h').symm⟩⟩
-  | VTypeDia A =>
-      unfold Model.keepObj at h
-      dsimp only at h
-      split_ifs at h with hc
-      have h' := Option.some.inj h
-      have eT : VarType.VTypeDia A = B := congrArg (fun o : M.frame.Obj => o.2.1) h'
-      subst eT
-      exact ⟨hc.1, w, hc.2, Or.inr ⟨A, y, rfl, rfl, (Frame.Obj.mk_inj h').symm⟩⟩
-  | Var => cases h
-  | VTypeOne => cases h
-  | VTypeProd A B => cases h
-
-/-! ## Supports -/
+theorem Rf.get_kept {η : Env M} {w : M.frame.W} {e : VarSymb} {o' : M.frame.Obj}
+    (h : (Rf.kept e).get η w = some o') : ∃ o, η.get e = some o ∧ M.keepTo w o = some o' :=
+  Option.bind_eq_some_iff.mp h
 
 /-- ⭐**A support**: the references a term reads, with their types. -/
 inductive Supp : Type where
@@ -135,11 +351,11 @@ def Supp.ty : Supp → VarType
   | .leaf _ A => A
   | .node S₁ S₂ => .VTypeProd S₁.ty S₂.ty
 
-/-- Every reference of the support has its type at layer `g` of the stack. -/
-def Supp.Typed (L : Stack) (g : ℕ) : Supp → Prop
+/-- Every reference of the support has its type at `f`. -/
+def Supp.Typed (L : Tree) (f : Pos) : Supp → Prop
   | .none => True
-  | .leaf a A => a.Typed L g A
-  | .node S₁ S₂ => S₁.Typed L g ∧ S₂.Typed L g
+  | .leaf a A => a.Typed L f A
+  | .node S₁ S₂ => S₁.Typed L f ∧ S₂.Typed L f
 
 noncomputable section
 
@@ -150,182 +366,33 @@ def Supp.val (η : Env M) (w : M.frame.W) : (S : Supp) → Option (M.frame.Dom S
   | .node S₁ S₂ => (Supp.val η w S₁).bind fun x => (Supp.val η w S₂).map fun y =>
       ((x, y) : M.frame.Dom S₁.ty w × M.frame.Dom S₂.ty w)
 
+end
+
 /-- A typed support has values in a fitting environment. -/
-theorem Supp.val_some {η : Env M} {L : Stack} (hη : η.Fits L) {g : ℕ} :
-    ∀ {S : Supp}, S.Typed L g → ∃ x, Supp.val η (η.world g) S = some x
+theorem Supp.val_some {η : Env M} {L : Tree} (hη : η.Fits L) {f : Pos} :
+    ∀ {S : Supp}, S.Typed L f → ∃ x, Supp.val η (η.world f) S = some x
   | .none, _ => ⟨_, rfl⟩
   | .leaf (.addr a) A, ⟨hl, hr⟩ => by
       subst hl
       obtain ⟨x, hx⟩ := (hη.get a).1 A hr
       exact ⟨x, by simp only [Supp.val, Rf.get, hx, Option.bind_some, Frame.Obj.as_mk]⟩
-  | .leaf (.kept u) A, ⟨h4, hl, hg, hr, B, hB⟩ => by
-      obtain ⟨x, hx⟩ := (hη.get u).1 A hr
-      have hR : M.frame.R (η.world u.layer) (η.world g) := by
-        have := hη.rel_arr (i := u.layer) (d := g - u.layer) (ModalSys.arr_iff.mpr (by
-          by_cases h : g - u.layer = 1
-          · exact Or.inl h
-          · exact Or.inr (Or.inr ⟨h4, by omega⟩))) (by omega)
-        rwa [Nat.add_sub_of_le (Nat.le_of_lt hl)] at this
-      rcases hB with rfl | rfl
-      · refine ⟨(M.necEval (M.ops.necDup h4 x) _ hR : M.frame.Dom (.VTypeBox B) _), ?_⟩
-        simp only [Supp.val, Rf.get]
-        rw [hx, Option.bind_some, Model.keepObj_box h4 hR, Option.bind_some, Frame.Obj.as_mk]
-      · refine ⟨(M.necEval (M.ops.posDup h4 x) _ hR : M.frame.Dom (.VTypeDia B) _), ?_⟩
-        simp only [Supp.val, Rf.get]
-        rw [hx, Option.bind_some, Model.keepObj_dia h4 hR, Option.bind_some, Frame.Obj.as_mk]
+  | .leaf (.kept e) A, ⟨hr, hk, E, hE⟩ => by
+      obtain ⟨x, hx⟩ := (hη.get e).1 A hr
+      obtain ⟨-, hn, hp⟩ := hk.sem hη
+      rcases hE with rfl | rfl
+      · obtain ⟨m, hm⟩ := hn x
+        refine ⟨m, ?_⟩
+        simp only [Supp.val, Rf.get, hx, Option.bind_some]
+        rw [Model.keepTo_box hm, Option.bind_some, Frame.Obj.as_mk]
+      · obtain ⟨m, hm⟩ := hp x
+        refine ⟨m, ?_⟩
+        simp only [Supp.val, Rf.get, hx, Option.bind_some]
+        rw [Model.keepTo_dia hm, Option.bind_some, Frame.Obj.as_mk]
   | .node S₁ S₂, ⟨h₁, h₂⟩ => by
       obtain ⟨x, hx⟩ := Supp.val_some hη h₁
       obtain ⟨y, hy⟩ := Supp.val_some hη h₂
       refine ⟨((x, y) : M.frame.Dom S₁.ty _ × M.frame.Dom S₂.ty _), ?_⟩
       simp only [Supp.val, hx, hy, Option.bind_some, Option.map_some]
-
-end
-
-/-! ## Paths that stay at their layer -/
-
-/-- The steps that stay and read a value: the components, and T's value here. -/
-def Step.stays : Step → Bool
-  | .fst => true
-  | .snd => true
-  | .box d => d == 0
-  | .dia _ => false
-
-/-- The type a path of staying steps reaches. -/
-def VarType.projWalk : VarType → List Step → Option VarType
-  | A, [] => some A
-  | A, s :: p => if s.stays then (A.step s).bind fun B => VarType.projWalk B p else none
-
-theorem VarType.projWalk_snoc (E : VarType) (p : List Step) (s : Step) (hs : s.stays = true) :
-    VarType.projWalk E (p ++ [s]) = (VarType.projWalk E p).bind fun U => U.step s := by
-  induction p generalizing E with
-  | nil =>
-      simp only [List.nil_append, VarType.projWalk, if_pos hs, Option.bind_some]
-      cases E.step s <;> rfl
-  | cons s₀ p ih =>
-      simp only [List.cons_append, VarType.projWalk]
-      split_ifs
-      · cases E.step s₀ with
-        | none => rfl
-        | some B => exact ih B
-      · rfl
-
-/-- ⭐**A path of staying steps is a combinator**: following it from an object applies it. -/
-theorem Comb.ofProjPath (M : Model.{u} σ) :
-    ∀ (p : List Step) {E C : VarType}, VarType.projWalk E p = some C →
-      ∃ P : Comb σ E C, ∀ (η : Env M) (b : VarSymb) (w : M.frame.W) (y : M.frame.Dom E w),
-        η.world b.layer = w → η.get b = some ⟨w, E, y⟩ →
-          η.get (b.ext p) = some ⟨w, C, Comb.eval M.frame M.ops P w y⟩
-  | [], E, C, h => by
-      simp only [VarType.projWalk, Option.some.injEq] at h
-      subst h
-      exact ⟨.id E, fun _ _ _ _ _ hb => hb⟩
-  | s :: p, E, C, h => by
-      simp only [VarType.projWalk] at h
-      split_ifs at h with hst
-      obtain ⟨B, hB, h⟩ := Option.bind_eq_some_iff.mp h
-      obtain ⟨P, hP⟩ := Comb.ofProjPath M p h
-      rcases VarType.step_cases hB with ⟨rfl, _, rfl⟩ | ⟨rfl, _, rfl⟩ | ⟨d, rfl, hd, rfl⟩ |
-        ⟨d, rfl, hd, rfl⟩
-      · refine ⟨.comp P .fst, fun η b w y hw hb => hP η (.step b .fst) w y.1 hw ?_⟩
-        rw [Env.get_step, hb, Option.bind_some]
-        rfl
-      · refine ⟨.comp P .snd, fun η b w y hw hb => hP η (.step b .snd) w y.2 hw ?_⟩
-        rw [Env.get_step, hb, Option.bind_some]
-        rfl
-      · obtain rfl : d = 0 := eq_of_beq hst
-        have hT : ModalSys.T = true := by
-          rcases ModalSys.arr_iff.mp hd with h | ⟨hT, -⟩ | ⟨-, h⟩
-          · omega
-          · exact hT
-          · omega
-        refine ⟨.comp P (.here hT B), fun η b w y hw hb =>
-          hP η (.step b (.box 0)) w (M.necEval y w (M.frame.refl hT w)) hw ?_ |>.trans ?_⟩
-        · rw [Env.get_step, hb, Option.bind_some]
-          subst hw
-          exact M.stepObj_box y (M.frame.refl hT _)
-        · simp only [Comb.eval]
-          rw [M.necHere_eval]
-      · cases hst
-
-/-! ## Bodies: where an address of the new layer comes from -/
-
-/-- The layers up to `f`, as the stack below a body. -/
-theorem Stack.take_body {L : Stack} {f : ℕ} (hf : f < L.length) (ℓ : Layer) :
-    (L.take (f + 1) ++ [ℓ]).take (f + 1) = L.take (f + 1) := by
-  rw [List.take_append_of_le_length (by rw [List.length_take]; omega), List.take_take,
-    Nat.min_self]
-
-theorem Stack.getElem?_body {L : Stack} {f : ℕ} (hf : f < L.length) (ℓ : Layer) :
-    (L.take (f + 1) ++ [ℓ])[f + 1]? = some ℓ := by
-  rw [List.getElem?_append_right (by rw [List.length_take]; omega), List.length_take,
-    Nat.min_eq_left (by omega), Nat.sub_self]
-  rfl
-
-/-- An address of the layers below a body, typed in the body's stack, is typed below. -/
-theorem Stack.ref_below_body {L : Stack} {f : ℕ} (hf : f < L.length)
-    (ℓ : Layer) {u : VarSymb} {U : VarType} (h : Stack.ref (L.take (f + 1) ++ [ℓ]) u = some U)
-    (hl : u.layer ≤ f) : L.ref u = some U := by
-  have := Stack.ref_take h hl
-  rw [Stack.take_body hf] at this
-  exact (Stack.take_le _ _).ref u this
-
-/-- ⭐**Where an address of a body's fresh layer comes from**: a `box` step out of the layers below,
-    or an opened witness, followed by steps that stay. -/
-def Stack.FromBelow (L : Stack) (f : ℕ) (O : List VarSymb) (c : VarSymb) (C : VarType) : Prop :=
-  (∃ (e : VarSymb) (d : ℕ) (p : List Step) (E : VarType),
-    c = (VarSymb.step e (.box d)).ext p ∧ ModalSys.arr d = true ∧ 1 ≤ d ∧ e.layer + d = f + 1 ∧
-      L.ref e = some (.VTypeBox E) ∧ VarType.projWalk E p = some C) ∨
-  (∃ (y : VarSymb) (p : List Step) (E : VarType), y ∈ O ∧ c = y.ext p ∧
-    Stack.ref (L.take (f + 1) ++ [{ opened := O }]) y = some E ∧ y.layer = f + 1 ∧
-      VarType.projWalk E p = some C)
-
-theorem Stack.FromBelow.stay {L : Stack} {f : ℕ} {O : List VarSymb} {u : VarSymb}
-    {U C : VarType} {s : Step} (h : L.FromBelow f O u U) (hst : s.stays = true)
-    (hs : U.step s = some C) : L.FromBelow f O (.step u s) C := by
-  have hw : ∀ {E p}, VarType.projWalk E p = some U →
-      VarType.projWalk E (p ++ [s]) = some C := fun {E p} hp => by
-    rw [VarType.projWalk_snoc E p s hst, hp]
-    exact hs
-  rcases h with ⟨e, d, p, E, rfl, hd, h1, he, hr, hp⟩ | ⟨y, p, E, hy, rfl, hr, hyl, hp⟩
-  · exact Or.inl ⟨e, d, p ++ [s], E, (VarSymb.ext_step _ p s).symm, hd, h1, he, hr, hw hp⟩
-  · exact Or.inr ⟨y, p ++ [s], E, hy, (VarSymb.ext_step _ p s).symm, hr, hyl, hw hp⟩
-
-/-- ⭐**An address of a body's fresh layer** (no entries, no slots, some openings `O`) comes from
-    below or from an opened witness. -/
-theorem Stack.ref_body {L : Stack} {f : ℕ} (hf : f < L.length) {O : List VarSymb} :
-    ∀ {c : VarSymb} {C : VarType}, Stack.ref (L.take (f + 1) ++ [{ opened := O }]) c = some C →
-      c.layer = f + 1 → L.FromBelow f O c C
-  | .root ⟨j, n⟩, C, h, hl => by
-      exfalso
-      obtain rfl : j = f + 1 := hl
-      cases n with
-      | free n =>
-          unfold Stack.ref at h
-          rw [Stack.getElem?_body hf] at h
-          simp at h
-      | bnd d =>
-          unfold Stack.ref at h
-          rw [Stack.getElem?_body hf] at h
-          simp at h
-  | .step u s, C, h, hl => by
-      obtain ⟨U, hU, hs, hk, ho⟩ := Stack.ref_step_iff.mp h
-      rw [VarSymb.layer_step] at hl
-      rcases VarType.step_cases hs with ⟨rfl, _, rfl⟩ | ⟨rfl, _, rfl⟩ | ⟨d, rfl, hd, rfl⟩ |
-        ⟨d, rfl, hd, rfl⟩
-      · exact (Stack.ref_body hf hU hl).stay rfl hs
-      · exact (Stack.ref_body hf hU hl).stay rfl hs
-      · by_cases h0 : d = 0
-        · subst h0
-          exact (Stack.ref_body hf hU hl).stay rfl hs
-        · exact Or.inl ⟨u, d, [], C, rfl, hd, Nat.one_le_iff_ne_zero.mpr h0, hl,
-            Stack.ref_below_body hf _ hU (by simp only [Step.levels] at hl; omega), rfl⟩
-      · have hop := ho _ rfl rfl
-        refine Or.inr ⟨_, [], C, ?_, rfl, h, hl, rfl⟩
-        unfold Stack.isOpened at hop
-        rw [hl, Stack.layerAt_eq, Stack.getElem?_body hf] at hop
-        exact of_decide_eq_true hop
-
-/-! ## Necessary tuples -/
 
 theorem Frame.Obj.as_some {F : Frame.{u} σ} {w : F.W} {T : VarType} {o : F.Obj}
     {x : F.Dom T w} (h : Frame.Obj.as w T o = some x) : o = ⟨w, T, x⟩ := by
@@ -363,6 +430,8 @@ theorem Supp.val_leaf_some {η : Env M} {w : M.frame.W} {a : Rf} {A : VarType}
   | some o =>
       rw [ha, Option.bind_some] at h
       rw [Frame.Obj.as_some h]
+
+/-! ## Necessary tuples -/
 
 /-- A support of necessary objects: each reference, through its map, gives an object of `□E`. -/
 inductive BSupp (σ : Signature) : Type where
@@ -410,158 +479,84 @@ theorem BSupp.tuple_eval (M : Model.{u} σ) :
       rw [M.necPair_eval, BSupp.tuple_eval M B₁, BSupp.tuple_eval M B₂]
       rfl
 
-/-! ## Reading a body's support off the layers below -/
+/-! ## A body's support, read off the focus -/
 
-theorem Env.push_world_succ (η : Env M) (f : ℕ) (v : M.frame.W) :
-    (η.push f v).world (f + 1) = v := by
-  simp only [Env.push, if_neg (Nat.not_succ_le_self f)]
+/-- ⭐**Where an address of a term's body comes from**: a necessary object's value read from below
+    (kept at the focus), or the opened content, followed by steps that stay. -/
+theorem View.Body.exit (M : Model.{u} σ) {V : View} {L : Tree} {O : List VarSymb} {X : VarType}
+    (hB : V.Body L O) (hO : ∀ y ∈ O, L.Wit y X) :
+    ∀ (c : VarSymb) {C : VarType}, L.Ref c C → c.pos = V.new →
+      ∃ (B : BSupp σ) (P : Comb σ (.VTypeProd B.uty X) C),
+        B.toSupp.Typed V.tree V.focus ∧
+        ∀ (η : Env M) (x : M.frame.Dom B.toSupp.ty (η.world V.focus)),
+          Supp.val η (η.world V.focus) B.toSupp = some x →
+          ∀ v (hv : M.frame.R (η.world V.focus) v) (z : M.frame.Dom X v),
+            (∀ y ∈ O, (η.push V.new v).get y = some ⟨v, X, z⟩) →
+            (η.push V.new v).get c = some ⟨v, C, Comb.eval M.frame M.ops P v
+              ((B.atv M x v hv, z) : M.frame.Dom B.uty v × M.frame.Dom X v)⟩
+  | .root r, _, h, hp => by
+      exfalso
+      have hent : ∃ e, L.entry r = some e := by rcases h with h | ⟨h, -⟩ <;> exact ⟨_, h⟩
+      obtain ⟨e, he⟩ := hent
+      exact (Tree.entry_add (hB.entry _ _ he)).1 hp
+  | .step u .fst, C, ⟨_, h⟩, hp => by
+      obtain ⟨B, P, hB', e⟩ := hB.exit M hO u h hp
+      refine ⟨B, .comp .fst P, hB', fun η x hx v hv z hz => ?_⟩
+      rw [Env.get_step, e η x hx v hv z hz, Option.bind_some]
+      rfl
+  | .step u .snd, C, ⟨_, h⟩, hp => by
+      obtain ⟨B, P, hB', e⟩ := hB.exit M hO u h hp
+      refine ⟨B, .comp .snd P, hB', fun η x hx v hv z hz => ?_⟩
+      rw [Env.get_step, e η x hx v hv z hz, Option.bind_some]
+      rfl
+  | .step u (.box l), C, ⟨h, ha⟩, hp => by
+      change l = V.new at hp
+      subst hp
+      have ha' := hB.sk.arrow ha
+      by_cases hu : u.pos = V.new
+      · have hT := View.T_of_arrow_new (by rw [hu] at ha'; exact ha')
+        obtain ⟨B, P, hB', e⟩ := hB.exit M hO u h hu
+        refine ⟨B, .comp (.here hT C) P, hB', fun η x hx v hv z hz => ?_⟩
+        rw [Env.get_step, e η x hx v hv z hz, Option.bind_some]
+        simp only [Step.to]
+        rw [Env.push_self, M.stepObj_box _ (M.frame.refl hT v)]
+        simp only [Comb.eval]
+        rw [M.necHere_eval]
+      · have hk := View.keep_of_arrow ha' hu
+        have hr := hB.ref h hu
+        refine ⟨.leaf (.kept u) C (.id _), .fst, ⟨hr, hk, C, Or.inl rfl⟩,
+          fun η x hx v hv z _ => ?_⟩
+        obtain ⟨o, ho, hk'⟩ := Rf.get_kept (Supp.val_leaf_some hx)
+        obtain ⟨w', n, rfl, hm⟩ := Model.keepTo_box_inv hk'
+        obtain ⟨hp, e⟩ := hm v hv
+        rw [Env.get_step, Env.get_push_old η v hr, ho, Option.bind_some]
+        simp only [Step.to]
+        rw [Env.push_self, M.stepObj_box n hp, ← e]
+        rfl
+  | .step u (.dia l), C, ⟨h, ha, ho⟩, hp => by
+      change l = V.new at hp
+      subst hp
+      rcases hB.opened _ ho with hO' | ⟨hn, -⟩
+      · obtain rfl : X = C := (hO _ hO').unique_ref ⟨h, ha, ho⟩
+        exact ⟨.none, .snd, trivial, fun η x hx v hv z hz => hz _ hO'⟩
+      · exact absurd rfl hn
 
-/-- The object at a step out of the layers below, in `□`'s environment. -/
-theorem Env.get_push_step {η : Env M} {f : ℕ} {e : VarSymb} {s : Step}
-    (hl : e.layer + s.levels = f + 1) (h1 : e.layer ≤ f) {o : M.frame.Obj} (ho : η.get e = some o)
-    (v : M.frame.W) : (η.push f v).get (.step e s) = M.stepObj v o s := by
-  rw [Env.get_step, Env.get_push_of_some v ho h1, Option.bind_some, VarSymb.layer_step, hl,
-    Env.push_world_succ]
-
-/-- The object at a `box` step out of the layer below, in `□`'s environment. -/
-theorem Env.get_push_box {η : Env M} {f : ℕ} {e : VarSymb} (he : e.layer = f) {E : VarType}
-    {x : M.frame.Nec E (η.world f)} (hx : η.get e = some ⟨η.world f, .VTypeBox E, x⟩)
-    {v : M.frame.W} (hv : M.frame.R (η.world f) v) :
-    (η.push f v).get (.step e (.box 1)) = some ⟨v, E, M.necEval x v hv⟩ := by
-  rw [Env.get_push_step (by rw [he]; rfl) (le_of_eq he) hx]
-  exact M.stepObj_box x hv
-
-/-- The object at a `dia` step out of the layer below, in `□`'s environment. -/
-theorem Env.get_push_dia {η : Env M} {f : ℕ} {e : VarSymb} (he : e.layer = f) {X : VarType}
-    {p : M.frame.Pos X (η.world f)} (hx : η.get e = some ⟨η.world f, .VTypeDia X, p⟩)
-    {v : M.frame.W} (hv : M.posExt p v) :
-    (η.push f v).get (.step e (.dia 1)) = some ⟨v, X, M.posVal p v hv⟩ := by
-  rw [Env.get_push_step (by rw [he]; rfl) (le_of_eq he) hx]
-  exact M.stepObj_dia_pos p hv
-
-/-- A possible object's step has an object exactly in its extent. -/
-theorem Model.stepObj_dia_isSome {w v : M.frame.W} {d : ℕ} {X : VarType} (p : M.frame.Pos X w) :
-    (M.stepObj v ⟨w, .VTypeDia X, p⟩ (.dia d)).isSome ↔ M.posExt p v := by
-  by_cases hp : M.posExt p v
-  · rw [M.stepObj_dia_pos p hp]
-    exact ⟨fun _ => hp, fun _ => rfl⟩
-  · rw [M.stepObj_dia_neg p hp]
-    exact ⟨fun h => (by cases h), fun h => absurd h hp⟩
-
-/-- A possible object's content in `□`'s environment is present exactly in its extent. -/
-theorem Env.get_push_dia_isSome' {η : Env M} {f : ℕ} {e : VarSymb} (he : e.layer = f)
-    {X : VarType} {p : M.frame.Pos X (η.world f)}
-    (hx : η.get e = some ⟨η.world f, .VTypeDia X, p⟩) (v : M.frame.W) :
-    M.frame.R (η.world f) v ∧ ((η.push f v).get (.step e (.dia 1))).isSome ↔ M.posExt p v := by
-  rw [Env.get_push_step (by rw [he]; rfl) (le_of_eq he) hx, Model.stepObj_dia_isSome]
-  exact ⟨fun h => h.2, fun h => ⟨M.posExt_R p h, h⟩⟩
-
-/-- ⭐**A necessary object's value one layer up**, through its reference. -/
-theorem Rf.get_box {η : Env M} {f d : ℕ} {e : VarSymb} (hl : e.layer + d = f + 1) (h1 : 1 ≤ d)
-    {E : VarType} {x : M.frame.Nec E (η.world f)}
-    (hx : (Rf.of e f).get η (η.world f) = some ⟨η.world f, .VTypeBox E, x⟩) {v : M.frame.W}
-    (hv : M.frame.R (η.world f) v) :
-    (η.push f v).get (.step e (.box d)) = some ⟨v, E, M.necEval x v hv⟩ := by
-  unfold Rf.of at hx
-  split_ifs at hx with h
-  · rw [Env.get_push_step hl (by omega) hx]
-    exact M.stepObj_box x hv
-  · obtain ⟨o, ho, hk⟩ := Option.bind_eq_some_iff.mp hx
-    obtain ⟨h4, w, hR, ⟨A, n, e', rfl, hn⟩ | ⟨A, _, e', -⟩⟩ := Model.keepObj_some hk
-    · cases e'
-      rw [Env.get_push_step hl (by omega) ho]
-      have hn' : x = M.necEval (M.ops.necDup h4 n) (η.world f) hR := hn
-      rw [M.stepObj_box n (M.frame.trans h4 hR hv), hn', M.necDup_eval h4 n _ hR v hv]
-    · cases e'
-
-/-- ⭐**A possible object's content one layer up**, through its reference. -/
-theorem Rf.get_dia {η : Env M} {f d : ℕ} {e : VarSymb} (hl : e.layer + d = f + 1) (h1 : 1 ≤ d)
-    {X : VarType} {p : M.frame.Pos X (η.world f)}
-    (hx : (Rf.of e f).get η (η.world f) = some ⟨η.world f, .VTypeDia X, p⟩) {v : M.frame.W}
-    (hv : M.frame.R (η.world f) v) :
-    (((η.push f v).get (.step e (.dia d))).isSome ↔ M.posExt p v) ∧
-      ∀ he : M.posExt p v, (η.push f v).get (.step e (.dia d)) = some ⟨v, X, M.posVal p v he⟩ := by
-  unfold Rf.of at hx
-  split_ifs at hx with h
-  · rw [Env.get_push_step hl (by omega) hx]
-    exact ⟨Model.stepObj_dia_isSome p, fun he => M.stepObj_dia_pos p he⟩
-  · obtain ⟨o, ho, hk⟩ := Option.bind_eq_some_iff.mp hx
-    obtain ⟨h4, w, hR, ⟨A, _, e', -⟩ | ⟨A, q, e', rfl, hq⟩⟩ := Model.keepObj_some hk
-    · cases e'
-    · cases e'
-      have hq' : p = M.necEval (M.ops.posDup h4 q) (η.world f) hR := hq
-      subst hq'
-      rw [Env.get_push_step hl (by omega) ho]
-      have hext := M.posDup_ext h4 q _ hR v
-      refine ⟨(Model.stepObj_dia_isSome q).trans ⟨fun h => hext.mpr ⟨hv, h⟩,
-        fun h => (hext.mp h).2⟩, fun he => ?_⟩
-      rw [M.stepObj_dia_pos q (hext.mp he).2, M.posDup_val h4 q _ hR v he]
-
-/-- ⭐**A kept object one layer up**, through its reference: kept once more. -/
-theorem Rf.get_kept (M : Model.{u} σ) {f : ℕ} {e : VarSymb} (hl : e.layer ≤ f)
-    (h4 : ModalSys.Four = true) {A : VarType} (hm : ∃ B, A = .VTypeBox B ∨ A = .VTypeDia B) :
-    ∃ K : Comb σ A (.VTypeBox A), ∀ (η : Env M) (x : M.frame.Dom A (η.world f)),
-      (Rf.of e f).get η (η.world f) = some ⟨η.world f, A, x⟩ → ∀ (v : M.frame.W)
-      (hv : M.frame.R (η.world f) v), (Rf.kept e).get (η.push f v) v =
-        some ⟨v, A, M.necEval (Comb.eval M.frame M.ops K _ x) v hv⟩ := by
-  obtain ⟨B, rfl | rfl⟩ := hm
-  · refine ⟨.boxDup h4 B, fun η x hx v hv => ?_⟩
-    unfold Rf.of at hx
-    simp only [Rf.get, Comb.eval]
-    split_ifs at hx with h
-    · rw [Env.get_push_of_some v hx hl, Option.bind_some]
-      exact Model.keepObj_box h4 hv x
-    · obtain ⟨o, ho, hk⟩ := Option.bind_eq_some_iff.mp hx
-      obtain ⟨_, w, hR, ⟨A, n, e', rfl, hn⟩ | ⟨A, _, e', -⟩⟩ := Model.keepObj_some hk
-      · cases e'
-        have hn' : x = M.necEval (M.ops.necDup h4 n) (η.world f) hR := hn
-        rw [Env.get_push_of_some v ho hl, Option.bind_some,
-          Model.keepObj_box h4 (M.frame.trans h4 hR hv)]
-        refine congrArg (fun z : M.frame.Nec B v => some (⟨v, .VTypeBox B, z⟩ : M.frame.Obj))
-          (M.nec_inj fun u hu => ?_)
-        rw [M.necDup_eval h4 n v _ u hu, M.necDup_eval h4 x v hv u hu, hn',
-          M.necDup_eval h4 n _ hR u _]
-      · cases e'
-  · refine ⟨.diaDup h4 B, fun η x hx v hv => ?_⟩
-    unfold Rf.of at hx
-    simp only [Rf.get, Comb.eval]
-    split_ifs at hx with h
-    · rw [Env.get_push_of_some v hx hl, Option.bind_some]
-      exact Model.keepObj_dia h4 hv x
-    · obtain ⟨o, ho, hk⟩ := Option.bind_eq_some_iff.mp hx
-      obtain ⟨_, w, hR, ⟨A, _, e', -⟩ | ⟨A, q, e', rfl, hq⟩⟩ := Model.keepObj_some hk
-      · cases e'
-      · cases e'
-        have hq' : x = M.necEval (M.ops.posDup h4 q) (η.world f) hR := hq
-        subst hq'
-        rw [Env.get_push_of_some v ho hl, Option.bind_some,
-          Model.keepObj_dia h4 (M.frame.trans h4 hR hv)]
-        refine congrArg (fun z : M.frame.Pos B v => some (⟨v, .VTypeDia B, z⟩ : M.frame.Obj))
-          (M.pos_inj (fun u => ?_) fun u hu hu' => ?_)
-        · rw [M.posDup_ext h4 q v _ u, M.posDup_ext h4 _ v hv u, M.posDup_ext h4 q _ hR u]
-          exact ⟨fun h => ⟨h.1, M.frame.trans h4 hv h.1, h.2⟩, fun h => ⟨h.1, h.2.2⟩⟩
-        · have h₁ := (M.posDup_ext h4 q v _ u).mp hu
-          have h₂ := (M.posDup_ext h4 _ v hv u).mp hu'
-          rw [M.posDup_val h4 q v _ u hu h₁.2, M.posDup_val h4 _ v hv u hu' h₂.2,
-            M.posDup_val h4 q _ hR u h₂.2 h₁.2]
-
-/-- ⭐**A body's support, read off the layers below**: necessary objects of the focus, and the
-    content `z` of the opened witness, if there is one. -/
-theorem Supp.exit (M : Model.{u} σ) {Γ : Ctx} {O : List VarSymb} {X : VarType}
-    (hO : ∀ y ∈ O, Stack.wit (Γ.layers.take (Γ.focus + 1) ++ [{ opened := O }]) y = some X) :
-    ∀ (S' : Supp), S'.Typed (Γ.layers.take (Γ.focus + 1) ++ [{ opened := O }]) (Γ.focus + 1) →
+/-- ⭐**A body's support, read off the focus**: necessary objects there, and the opened content. -/
+theorem View.Body.supp (M : Model.{u} σ) {V : View} {L : Tree} {O : List VarSymb} {X : VarType}
+    (hB : V.Body L O) (hO : ∀ y ∈ O, L.Wit y X) :
+    ∀ (S' : Supp), S'.Typed L V.new →
       ∃ (B : BSupp σ) (P : Comb σ (.VTypeProd B.uty X) S'.ty),
-        B.toSupp.Typed Γ.layers Γ.focus ∧
-        ∀ (η : Env M) (x : M.frame.Dom B.toSupp.ty (η.world Γ.focus)),
-          Supp.val η (η.world Γ.focus) B.toSupp = some x →
-          ∀ v (hv : M.frame.R (η.world Γ.focus) v) (z : M.frame.Dom X v),
-            (∀ y ∈ O, (η.push Γ.focus v).get y = some ⟨v, X, z⟩) →
-            Supp.val (η.push Γ.focus v) v S' = some (Comb.eval M.frame M.ops P v
+        B.toSupp.Typed V.tree V.focus ∧
+        ∀ (η : Env M) (x : M.frame.Dom B.toSupp.ty (η.world V.focus)),
+          Supp.val η (η.world V.focus) B.toSupp = some x →
+          ∀ v (hv : M.frame.R (η.world V.focus) v) (z : M.frame.Dom X v),
+            (∀ y ∈ O, (η.push V.new v).get y = some ⟨v, X, z⟩) →
+            Supp.val (η.push V.new v) v S' = some (Comb.eval M.frame M.ops P v
               ((B.atv M x v hv, z) : M.frame.Dom B.uty v × M.frame.Dom X v))
   | .none, _ => ⟨.none, .unit _, trivial, fun _ _ _ _ _ _ _ => rfl⟩
   | .node S₁ S₂, ⟨h₁, h₂⟩ => by
-      obtain ⟨B₁, P₁, hB₁, e₁⟩ := Supp.exit M hO S₁ h₁
-      obtain ⟨B₂, P₂, hB₂, e₂⟩ := Supp.exit M hO S₂ h₂
+      obtain ⟨B₁, P₁, hB₁, e₁⟩ := hB.supp M hO S₁ h₁
+      obtain ⟨B₂, P₂, hB₂, e₂⟩ := hB.supp M hO S₂ h₂
       refine ⟨.node B₁ B₂,
         .pair (.comp P₁ (.pair (.comp .fst .fst) .snd)) (.comp P₂ (.pair (.comp .snd .fst) .snd)),
         ⟨hB₁, hB₂⟩, fun η x hx v hv z hz => ?_⟩
@@ -569,98 +564,81 @@ theorem Supp.exit (M : Model.{u} σ) {Γ : Ctx} {O : List VarSymb} {X : VarType}
       simp only [Supp.val, e₁ η _ hx₁ v hv z hz, e₂ η _ hx₂ v hv z hz, Option.bind_some,
         Option.map_some]
       rfl
-  | .leaf (.addr c) C, ⟨hcl, hcr⟩ => by
-      have hf := Γ.wf
-      rcases Stack.ref_body hf hcr hcl with ⟨e, d, p, E, rfl, hd, h1, he, hr, hp⟩ |
-        ⟨y, p, E, hy, rfl, hr, hyl, hp⟩
-      · obtain ⟨P, hP⟩ := Comb.ofProjPath M p hp
-        refine ⟨.leaf (Rf.of e Γ.focus) E (.id _), .comp P .fst,
-          Rf.of_typed hr ⟨E, Or.inl rfl⟩ hd he h1 hf, fun η x hx v hv z _ => ?_⟩
-        have := hP (η.push Γ.focus v) (.step e (.box d)) v (M.necEval x v hv)
-          (by rw [VarSymb.layer_step]; exact (congrArg _ he).trans (Env.push_world_succ η _ v))
-          (Rf.get_box he h1 (Supp.val_leaf_some hx) hv)
-        simp only [Supp.val, Rf.get, this, Option.bind_some, Frame.Obj.as_mk]
-        rfl
-      · obtain ⟨P, hP⟩ := Comb.ofProjPath M p hp
-        have ho : Stack.isOpened (Γ.layers.take (Γ.focus + 1) ++ [{ opened := O }]) y.layer y =
-            true := by
-          unfold Stack.isOpened
-          rw [hyl, Stack.layerAt_eq, Stack.getElem?_body hf]
-          exact decide_eq_true hy
-        obtain rfl : E = X := Option.some.inj (hr.symm.trans (Stack.ref_of_wit (hO y hy) ho))
-        refine ⟨.none, .comp P .snd, trivial, fun η _ _ v hv z hz => ?_⟩
-        have := hP (η.push Γ.focus v) y v z
-          (by rw [hyl]; exact Env.push_world_succ η _ v) (hz y hy)
-        simp only [Supp.val, Rf.get, this, Option.bind_some, Frame.Obj.as_mk]
-        rfl
-  | .leaf (.kept u) C, ⟨h4, hl, _, hr, hm⟩ => by
-      have hf := Γ.wf
-      have hl' : u.layer ≤ Γ.focus := Nat.le_of_lt_succ hl
-      have hr' := Stack.ref_below_body hf _ hr hl'
-      obtain ⟨K, hK⟩ := Rf.get_kept M (e := u) hl' h4 hm
-      have ht : (Rf.of u Γ.focus).Typed Γ.layers Γ.focus C :=
-        Rf.of_typed (d := Γ.focus + 1 - u.layer) hr' hm (ModalSys.arr_iff.mpr (by
-          by_cases h : Γ.focus + 1 - u.layer = 1
-          · exact Or.inl h
-          · exact Or.inr (Or.inr ⟨h4, by omega⟩))) (by omega) (by omega) hf
-      refine ⟨.leaf (Rf.of u Γ.focus) C K, .fst, ht, fun η x hx v hv z _ => ?_⟩
-      have := hK η x (Supp.val_leaf_some hx) v hv
-      simp only [Supp.val, this, Option.bind_some, Frame.Obj.as_mk]
-      rfl
+  | .leaf (.addr c) C, ⟨hc, hr⟩ => by
+      obtain ⟨B, P, hB', e⟩ := hB.exit M hO c hr hc
+      refine ⟨B, P, hB', fun η x hx v hv z hz => ?_⟩
+      simp only [Supp.val, Rf.get, e η x hx v hv z hz, Option.bind_some, Frame.Obj.as_mk]
+  | .leaf (.kept c) C, ⟨hr, hk, E, hE⟩ => by
+      by_cases hc : c.pos = V.new
+      · obtain ⟨B, P, hB', e⟩ := hB.exit M hO c hr hc
+        refine ⟨B, P, hB', fun η x hx v hv z hz => ?_⟩
+        simp only [Supp.val, Rf.get, e η x hx v hv z hz, Option.bind_some]
+        rcases hE with rfl | rfl
+        · rw [Model.keepTo_box (fun _ hu => ⟨hu, rfl⟩), Option.bind_some, Frame.Obj.as_mk]
+        · rw [Model.keepTo_dia ⟨fun _ => ⟨fun h => ⟨M.posExt_R _ h, h⟩, And.right⟩,
+            fun _ _ _ => rfl⟩, Option.bind_some, Frame.Obj.as_mk]
+      · obtain ⟨h4, hk'⟩ := View.keep_of_keep (hk.sk hB.sk) hc
+        have hr' := hB.ref hr hc
+        rcases hE with rfl | rfl
+        · refine ⟨.leaf (.kept c) (.VTypeBox E) (.boxDup h4 E), .fst,
+            ⟨hr', hk', E, Or.inl rfl⟩, fun η x hx v hv z _ => ?_⟩
+          obtain ⟨o, ho, hk''⟩ := Rf.get_kept (Supp.val_leaf_some hx)
+          obtain ⟨w', n, rfl, hm⟩ := Model.keepTo_box_inv hk''
+          simp only [Supp.val, Rf.get, Env.get_push_old η v hr', ho, Option.bind_some]
+          rw [Model.keepTo_box (m := (M.necEval (M.ops.necDup h4 x) v hv : M.frame.Nec E v))
+            fun u hu => ?_, Option.bind_some, Frame.Obj.as_mk]
+          · rfl
+          · obtain ⟨hp, e⟩ := hm u (M.frame.trans h4 hv hu)
+            exact ⟨hp, (M.necDup_eval h4 x v hv u hu).trans e⟩
+        · refine ⟨.leaf (.kept c) (.VTypeDia E) (.diaDup h4 E), .fst,
+            ⟨hr', hk', E, Or.inr rfl⟩, fun η x hx v hv z _ => ?_⟩
+          obtain ⟨o, ho, hk''⟩ := Rf.get_kept (Supp.val_leaf_some hx)
+          obtain ⟨w', q, rfl, he, hval⟩ := Model.keepTo_dia_inv hk''
+          simp only [Supp.val, Rf.get, Env.get_push_old η v hr', ho, Option.bind_some]
+          rw [Model.keepTo_dia (m := (M.necEval (M.ops.posDup h4 x) v hv : M.frame.Pos E v))
+            ⟨fun u => ?_, fun u h₁ h₂ => ?_⟩, Option.bind_some, Frame.Obj.as_mk]
+          · rfl
+          · rw [M.posDup_ext h4 x v hv u, he u]
+            exact ⟨fun h => ⟨h.1, h.2.2⟩, fun h => ⟨h.1, M.frame.trans h4 hv h.1, h.2⟩⟩
+          · have h₃ := (M.posDup_ext h4 x v hv u).mp h₁
+            exact (M.posDup_val h4 x v hv u h₁ h₃.2).trans (hval u h₃.2 h₂)
 
-/-- `◇⁰`'s opening at the top of `□`'s stack. -/
-theorem Stack.openAt_body {L : Stack} {f : ℕ} (hf : f < L.length) (ℓ : Layer) (y : VarSymb) :
-    Stack.openAt (L.take (f + 1) ++ [ℓ]) (f + 1) y = L.take (f + 1) ++ [ℓ.openF y] := by
-  refine List.ext_getElem? fun i => ?_
-  rw [Stack.openAt, Stack.getElem?_modifyAt]
-  split_ifs with hi
-  · subst hi
-    rw [Stack.getElem?_body hf, Stack.getElem?_body hf]
-    rfl
-  · have hl : (L.take (f + 1)).length = f + 1 := by rw [List.length_take]; omega
-    by_cases hlt : i < f + 1
-    · rw [List.getElem?_append_left (by omega), List.getElem?_append_left (by omega)]
-    · rw [List.getElem?_append_right (by omega), List.getElem?_append_right (by omega), hl]
-      rw [List.getElem?_eq_none (by simp only [List.length_singleton]; omega),
-        List.getElem?_eq_none (by simp only [List.length_singleton]; omega)]
-
-/-- ⭐**The possible object that a term is built on**: of a layer up to the focus. -/
-theorem Supp.wit_base (M : Model.{u} σ) {Γ : Ctx} {y : VarSymb} {X : VarType}
-    (hy : Γ.Poss y X) : ∃ S : Rf, S.Typed Γ.layers Γ.focus (.VTypeDia X) ∧
-      ∀ (η : Env M) (p : M.frame.Pos X (η.world Γ.focus)),
-        Supp.val η (η.world Γ.focus) (.leaf S (.VTypeDia X)) = some p →
-          ∀ v, M.frame.R (η.world Γ.focus) v →
-            (((η.push Γ.focus v).get y).isSome ↔ M.posExt p v) ∧
-            ∀ he : M.posExt p v, (η.push Γ.focus v).get y = some ⟨v, X, M.posVal p v he⟩ := by
-  have hf := Γ.wf
-  obtain ⟨hy, hb⟩ := hy
-  have hyl := (Ctx.wit_iff.mp hy).1
-  obtain ⟨x, s, A, rfl, hc, hA, hs⟩ := Ctx.push_wit_step hy
-  rcases VarType.step_cases hs with ⟨rfl, _, hU⟩ | ⟨rfl, _, hU⟩ | ⟨d, rfl, hd, hU⟩ |
-    ⟨d, rfl, hd, hU⟩
-  · cases hU
-  · cases hU
-  · cases hU
-  · cases hU
-    have hxl : x.layer + d = Γ.focus + 1 := hyl
-    have hxf : x.layer ≤ Γ.focus := hb
-    exact ⟨Rf.of x Γ.focus, Rf.of_typed (Stack.ref_below_body hf _ hA hxf) ⟨X, Or.inr rfl⟩ hd hxl
-      (by omega) hf, fun η p hp v hv => Rf.get_dia hxl (by omega) (Supp.val_leaf_some hp) hv⟩
+/-- ⭐**The possible object that a term is built on**, kept at the focus. -/
+theorem View.Poss.base (M : Model.{u} σ) {V : View} {y : VarSymb} {X : VarType}
+    (hy : V.Poss y X) : ∃ S : Rf, S.Typed V.tree V.focus (.VTypeDia X) ∧
+      ∀ (η : Env M) (p : M.frame.Pos X (η.world V.focus)),
+        Supp.val η (η.world V.focus) (.leaf S (.VTypeDia X)) = some p →
+          ∀ v, M.frame.R (η.world V.focus) v →
+            (((η.push V.new v).get y).isSome ↔ M.posExt p v) ∧
+            ∀ he : M.posExt p v, (η.push V.new v).get y = some ⟨v, X, M.posVal p v he⟩ := by
+  obtain ⟨x, rfl, hx, hr, ha⟩ := hy.held
+  refine ⟨.kept x, ⟨hr, View.keep_of_arrow ha hx, X, Or.inr rfl⟩, fun η p hp v hv => ?_⟩
+  obtain ⟨o, ho, hk⟩ := Rf.get_kept (Supp.val_leaf_some hp)
+  obtain ⟨w', q, rfl, he, hval⟩ := Model.keepTo_dia_inv hk
+  have hget : (η.push V.new v).get (.step x (.dia V.new)) =
+      M.stepObj v ⟨w', .VTypeDia X, q⟩ (.dia V.new) := by
+    rw [Env.get_step, Env.get_push_old η v hr, ho, Option.bind_some]
+    simp only [Step.to]
+    rw [Env.push_self]
+  have hpq : M.posExt p v ↔ M.posExt q v := (he v).trans ⟨And.right, fun h => ⟨hv, h⟩⟩
+  rw [hget]
+  refine ⟨(Model.stepObj_dia_isSome q _).trans hpq.symm, fun hpe => ?_⟩
+  rw [M.stepObj_dia_pos q (hpq.mp hpe), hval v hpe (hpq.mp hpe)]
 
 /-! ## Compiling terms -/
 
 mutual
   /-- Function applications compile: a support, and the combinator of the remaining arguments. -/
-  theorem Func.compiles (M : Model.{u} σ) : ∀ {Γ : Ctx} {n : ℕ}
-      (g : Func σ Γ n), ∃ (S : Supp)
+  theorem Func.compiles (M : Model.{u} σ) : ∀ {V : View} {n : ℕ}
+      (g : Func σ V n), ∃ (S : Supp)
         (Φ : (B : VarType) → Comb σ B S.ty → (Fin n → Comb σ B .Var) → Comb σ B .Var),
-        S.Typed Γ.layers Γ.focus ∧
-        ∀ (η : Env M), η.Fits Γ.layers → ∀ (x : M.frame.Dom S.ty (η.world Γ.focus)),
-          Supp.val η (η.world Γ.focus) S = some x →
-          ∃ F : (Fin n → M.frame.D (η.world Γ.focus)) → M.frame.D (η.world Γ.focus),
+        S.Typed V.tree V.focus ∧
+        ∀ (η : Env M), η.Fits V.tree → ∀ (x : M.frame.Dom S.ty (η.world V.focus)),
+          Supp.val η (η.world V.focus) S = some x →
+          ∃ F : (Fin n → M.frame.D (η.world V.focus)) → M.frame.D (η.world V.focus),
             Func.interp η g = some ⟨_, F⟩ ∧
             ∀ (B : VarType) (k : Comb σ B S.ty) (args : Fin n → Comb σ B .Var)
-              (y : M.frame.Dom B (η.world Γ.focus)),
+              (y : M.frame.Dom B (η.world V.focus)),
               Comb.eval M.frame M.ops k _ y = x →
               Comb.eval M.frame M.ops (Φ B k args) _ y =
                 F (fun i => Comb.eval M.frame M.ops (args i) _ y)
@@ -684,18 +662,16 @@ mutual
           · simp only [Fin.cons_zero, Comb.eval, hy]
           · simp only [Fin.cons_succ]
 
-  /-- ⭐**Every term compiles**: a support of addresses at its layer, and a combinator, such that
-      in every fitting environment the term's value is the combinator applied to the support's
-      values. -/
-  theorem Term.compiles (M : Model.{u} σ) : ∀ {Γ : Ctx} {T : VarType}
-      (t : Term σ Γ T), ∃ (S : Supp) (G : Comb σ S.ty T), S.Typed Γ.layers Γ.focus ∧
-        ∀ (η : Env M), η.Fits Γ.layers → ∀ (w : M.frame.W) (x : M.frame.Dom S.ty w),
-          w = η.world Γ.focus → Supp.val η w S = some x →
+  /-- ⭐**Every term compiles**: a support at the focus, and a combinator, such that in every fitting
+      environment the term's value is the combinator applied to the support's values. -/
+  theorem Term.compiles (M : Model.{u} σ) : ∀ {V : View} {T : VarType}
+      (t : Term σ V T), ∃ (S : Supp) (G : Comb σ S.ty T), S.Typed V.tree V.focus ∧
+        ∀ (η : Env M), η.Fits V.tree → ∀ (w : M.frame.W) (x : M.frame.Dom S.ty w),
+          w = η.world V.focus → Supp.val η w S = some x →
           Term.interp η t = some ⟨w, T, Comb.eval M.frame M.ops G w x⟩
-    | Γ, _, .var v hv => by
-        obtain ⟨hl, hr⟩ := Ctx.ty_iff.mp hv
-        exact ⟨.leaf (.addr v) .Var, .id _, ⟨hl, hr⟩, fun η _ w x _ hx => Supp.val_leaf_some hx⟩
-    | Γ, _, .func f => by
+    | _, _, .var v hv =>
+        ⟨.leaf (.addr v) .Var, .id _, hv, fun _ _ _ _ _ hx => Supp.val_leaf_some hx⟩
+    | V, _, .func f => by
         obtain ⟨S, Φ, hS, e⟩ := Func.compiles M f
         refine ⟨S, Φ S.ty (.id _) Fin.elim0, hS, fun η hη w x hw hx => ?_⟩
         subst hw
@@ -704,8 +680,8 @@ mutual
         rw [hev S.ty (.id _) Fin.elim0 x rfl]
         congr 3
         exact congrArg F (funext fun i => i.elim0)
-    | Γ, _, .unit => ⟨.none, .unit _, trivial, fun η _ w x hw _ => by subst hw; rfl⟩
-    | Γ, _, .pair s t => by
+    | V, _, .unit => ⟨.none, .unit _, trivial, fun η _ w x hw _ => by subst hw; rfl⟩
+    | V, _, .pair s t => by
         obtain ⟨S₁, G₁, h₁, e₁⟩ := Term.compiles M s
         obtain ⟨S₂, G₂, h₂, e₂⟩ := Term.compiles M t
         refine ⟨.node S₁ S₂, .pair (.comp G₁ .fst) (.comp G₂ .snd), ⟨h₁, h₂⟩,
@@ -714,67 +690,58 @@ mutual
         simp only [Term.interp, e₁ η hη w _ hw hx₁, e₂ η hη w _ hw hx₂, Option.bind_some,
           Frame.Obj.pair, Frame.Obj.as_mk, Option.map_some]
         rfl
-    | Γ, _, .boxtm (A := A) s => by
+    | V, _, .boxtm (A := A) s => by
         obtain ⟨S', G', hS', e'⟩ := Term.compiles M s
-        obtain ⟨B, P, hB, hex⟩ := Supp.exit M (O := []) (X := .VTypeOne)
+        obtain ⟨B, P, hB, hex⟩ := (View.body_push V).supp M (X := .VTypeOne)
           (fun _ h => by cases h) S' hS'
         refine ⟨B.toSupp, .comp (.boxMap (.comp G' (.comp P (.pair (.id _) (.unit _))))) B.tuple,
           hB, fun η hη w x hw hx => ?_⟩
         subst hw
         set n₀ := Comb.eval M.frame M.ops
           (.comp (.boxMap (.comp G' (.comp P (.pair (.id _) (.unit _))))) B.tuple) _ x
-        have key : ∀ v (hv : M.frame.R (η.world Γ.focus) v),
-            Term.interp (η.push Γ.focus v) s = some ⟨v, A, M.necEval n₀ v hv⟩ := by
+        have key : ∀ v (hv : M.frame.R (η.world V.focus) v),
+            Term.interp (η.push V.new v) s = some ⟨v, A, M.necEval n₀ v hv⟩ := by
           intro v hv
-          have hfit : (η.push Γ.focus v).Fits Γ.push.layers := by
-            rw [Ctx.push_layers]; exact hη.push Γ.wf hv
-          rw [e' (η.push Γ.focus v) hfit v _ (Env.push_world_succ η _ v).symm
+          rw [e' (η.push V.new v) (hη.push true hv) v _ (Env.push_self η _ v).symm
             (hex η x hx v hv PUnit.unit fun _ h => by cases h)]
           simp only [n₀, Comb.eval]
           rw [M.necMap_eval, BSupp.tuple_eval]
           rfl
         simp only [Term.interp]
         exact Model.boxVal_eq n₀ key
-    | Γ, _, .diatm (A := A) y hy s => by
-        obtain ⟨X, hyp⟩ := hy
-        have hy := hyp.1
+    | V, _, .diatm (A := A) y hy s => by
+        obtain ⟨X, hyp⟩ := id hy
         obtain ⟨S', G', hS', e'⟩ := Term.compiles M s
-        obtain ⟨S₀, hS₀, hQ⟩ := Supp.wit_base M hyp
-        have hL : (Γ.push.openW y).layers =
-            Γ.layers.take (Γ.focus + 1) ++ [{ opened := [y] }] := by
-          rw [Ctx.openW_layers, Ctx.push_layers]
-          exact Stack.openAt_body Γ.wf _ y
-        obtain ⟨B, P, hB, hex⟩ := Supp.exit M (O := [y]) (X := X) (fun z hz => by
+        obtain ⟨S₀, hS₀, hQ⟩ := View.Poss.base M hyp
+        obtain ⟨B, P, hB, hex⟩ := (View.body_pushW V y hy).supp M (X := X) (fun z hz => by
           obtain rfl := List.mem_singleton.mp hz
-          rw [← hL]
-          exact (Γ.push.le_openW z).layers.wit z (Ctx.wit_iff.mp hy).2) S' (hL ▸ hS')
+          exact (View.le_openW _ z _).tree.wit hyp.1.2) S' hS'
         refine ⟨.node B.toSupp (.leaf S₀ (.VTypeDia X)),
           .comp (.diaMap (.comp G' P)) (.comp (.strength _ _) (.pair (.comp B.tuple .fst) .snd)),
           ⟨hB, hS₀⟩, fun η hη w xx hw hxx => ?_⟩
         subst hw
         obtain ⟨hxb, hxp⟩ := Supp.val_node_some hxx
         have hp := hQ η _ hxp
-        set p : M.frame.Pos X (η.world Γ.focus) := xx.2
+        set p : M.frame.Pos X (η.world V.focus) := xx.2
         set q₀ := Comb.eval M.frame M.ops
           (.comp (.diaMap (.comp G' P)) (.comp (.strength _ _) (.pair (.comp B.tuple .fst) .snd)))
           _ xx
         have hext : ∀ v, M.posExt q₀ v ↔ M.posExt p v := fun v => by
           simp only [q₀, Comb.eval]
           rw [M.posMap_ext, M.posStrength_ext]
-        have key : ∀ v (he : M.posExt p v), Term.interp (η.push Γ.focus v) s =
+        have key : ∀ v (he : M.posExt p v), Term.interp (η.push V.new v) s =
             some ⟨v, A, Comb.eval M.frame M.ops G' v (Comb.eval M.frame M.ops P v
               ((B.atv M xx.1 v (M.posExt_R p he), M.posVal p v he) :
                 M.frame.Dom B.uty v × M.frame.Dom X v))⟩ := by
           intro v he
           have hR := M.posExt_R p he
-          have hfit : (η.push Γ.focus v).Fits (Γ.push.openW y).layers := by
-            rw [Ctx.openW_layers, Ctx.push_layers]
-            exact (hη.push Γ.wf hR).openAt ((hp v hR).1.mpr he) _
-          exact e' (η.push Γ.focus v) hfit v _ (Env.push_world_succ η _ v).symm
+          have hfit : (η.push V.new v).Fits (V.pushW y hy).tree :=
+            (hη.push true hR).openW _ ((hp v hR).1.mpr he)
+          exact e' (η.push V.new v) hfit v _ (Env.push_self η _ v).symm
             (hex η xx.1 hxb v hR _ fun z hz => by
               obtain rfl := List.mem_singleton.mp hz
               exact (hp v hR).2 he)
-        have hval : ∀ v (hv : M.posExt q₀ v), Term.interp (η.push Γ.focus v) s =
+        have hval : ∀ v (hv : M.posExt q₀ v), Term.interp (η.push V.new v) s =
             some ⟨v, A, M.posVal q₀ v hv⟩ := by
           intro v hv
           rw [key v ((hext v).mp hv)]
@@ -788,114 +755,46 @@ mutual
             fun h => (hp v h.1).1.mp h.2⟩) hval
 end
 
-/-- ⭐**Every model gives every term a value** in every fitting environment: the
-    combinators make `Model.Full` a theorem. -/
+/-- ⭐**Every model gives every term a value** in every fitting environment: the combinators make
+    `Model.Full` a theorem. -/
 theorem Model.full (M : Model.{u} σ) : M.Full := by
-  intro Γ T t η hη
+  intro V T t η hη
   obtain ⟨S, G, hS, e⟩ := Term.compiles M t
   obtain ⟨x, hx⟩ := Supp.val_some hη hS
   rw [e η hη _ x rfl hx]
   rfl
 
+/-- ⭐⭐**Soundness in every model**, for every choice of axioms. -/
+theorem Proof.sound_model (M : Model.{u} σ) {Γ : Ctx} {H : List (Hyp σ)} {φ : WFF σ Γ}
+    (p : Proof σ Γ H φ) : ∀ η : Env M, η.Fits Γ.tree → (∀ x ∈ H, x.1.tree.Le Γ.tree) →
+      (∀ x ∈ H, sat η x.2) → sat η φ :=
+  p.sound M.full
+
+/-- ⭐**The calculus is consistent**, for every choice of axioms. -/
+theorem Proof.consistent : ¬ Nonempty (Proof σ (Ctx.root []) [] .bot) :=
+  Proof.consistent_of (Model.one σ).full
+
 /-- ⭐**No new extents** (spec D18): a possible object that a term denotes is present just where one
-    held here, of the focus or below, is present, among the worlds accessible from here. -/
-theorem Term.extent_held {η : Env M} {Γ : Ctx} (hη : η.Fits Γ.layers) {A : VarType}
-    (t : Term σ Γ (.VTypeDia A)) : ∃ (x : VarSymb) (X : VarType)
-      (p : M.frame.Pos X (η.world x.layer)) (q : M.frame.Pos A (η.world Γ.focus)),
-      x.layer ≤ Γ.focus ∧ Γ.layers.ref x = some (.VTypeDia X) ∧
+    held in the tree, kept at the focus, is present, among the worlds accessible from here. -/
+theorem Term.extent_held {η : Env M} {V : View} (hη : η.Fits V.tree) {A : VarType}
+    (t : Term σ V (.VTypeDia A)) : ∃ (x : VarSymb) (X : VarType)
+      (p : M.frame.Pos X (η.world x.pos)) (q : M.frame.Pos A (η.world V.focus)),
+      V.tree.Ref x (.VTypeDia X) ∧ V.tree.Keep x.pos V.focus ∧
       η.get x = some ⟨_, .VTypeDia X, p⟩ ∧ Term.interp η t = some ⟨_, .VTypeDia A, q⟩ ∧
-      ∀ v, M.posExt q v ↔ M.frame.R (η.world Γ.focus) v ∧ M.posExt p v := by
+      ∀ v, M.posExt q v ↔ M.frame.R (η.world V.focus) v ∧ M.posExt p v := by
   cases t with
   | diatm y hy s =>
       obtain ⟨q, hq⟩ := Term.interp_typed M.full hη (Term.diatm y hy s)
-      obtain ⟨X, hw, hb⟩ := id hy
-      have hyl := (Ctx.wit_iff.mp hw).1
-      obtain ⟨x, st, B, rfl, -, hB, hs⟩ := Ctx.push_wit_step hw
-      rcases VarType.step_cases hs with ⟨rfl, _, hU⟩ | ⟨rfl, _, hU⟩ | ⟨d, rfl, hd, hU⟩ |
-        ⟨d, rfl, hd, hU⟩
-      · cases hU
-      · cases hU
-      · cases hU
-      · cases hU
-        have hx := Stack.ref_below_body Γ.wf _ hB hb
-        obtain ⟨p, hp⟩ := (hη.get x).1 _ hx
-        refine ⟨x, X, p, q, hb, hx, hp, hq, fun v => ?_⟩
-        have h := hq
-        simp only [Term.interp] at h
-        obtain ⟨q', hq', he, -⟩ := Model.diaVal_some h
-        obtain rfl := Frame.Obj.mk_inj hq'
-        rw [he v, Env.get_push_step hyl hb hp, Model.stepObj_dia_isSome]
-
-/-! ## The value of an η-expansion -/
-
-/-- The value of a pair. -/
-theorem Term.interp_pair {η : Env M} {Γ : Ctx} {A B : VarType} {t : Term σ Γ A}
-    {s : Term σ Γ B} {w : M.frame.W} {a : M.frame.Dom A w} {b : M.frame.Dom B w}
-    (ht : Term.interp η t = some ⟨w, A, a⟩) (hs : Term.interp η s = some ⟨w, B, b⟩) :
-    Term.interp η (Term.pair t s) =
-      some ⟨w, .VTypeProd A B, ((a, b) : M.frame.Dom A w × M.frame.Dom B w)⟩ := by
-  simp only [Term.interp, ht, hs, Option.bind_some, Frame.Obj.pair, Frame.Obj.as_mk,
-    Option.map_some]
-
-/-- A typed address of the focus has an object of its type at the focus's world. -/
-theorem Env.Fits.get_at {η : Env M} {Γ : Ctx} (hη : η.Fits Γ.layers)
-    {w : VarSymb} {T : VarType} (h : Γ.ty w = some T) :
-    ∃ x : M.frame.Dom T (η.world Γ.focus), η.get w = some ⟨_, T, x⟩ := by
-  obtain ⟨hl, hr⟩ := Ctx.ty_iff.mp h
-  obtain ⟨x, hx⟩ := (hη.get w).1 T hr
-  obtain ⟨x', hx'⟩ := Frame.exists_obj_of_eq
-    (congrArg η.world hl) x
-  exact ⟨x', by rw [hx, hx']⟩
-
-/-- ⭐**An η-expansion's value is its address's object.** -/
-theorem Term.interp_eta :
-    ∀ (T : VarType) {Γ : Ctx} {η : Env M}, η.Fits Γ.layers → ∀ (w : VarSymb)
-      (h : Γ.ty w = some T), Term.interp η (Term.eta T w h) = η.get w
-  | .Var, _, _, _, _, _ => rfl
-  | .VTypeOne, _, _, hη, _, h => by
-      obtain ⟨x, hx⟩ := hη.get_at h
-      rw [hx]
-      rfl
-  | .VTypeProd A B, _, η, hη, w, h => by
-      obtain ⟨x, hx⟩ := hη.get_at h
-      have h₁ : η.get (.step w .fst) = some ⟨_, A, x.1⟩ := by
-        rw [Env.get_step, hx, Option.bind_some]; rfl
-      have h₂ : η.get (.step w .snd) = some ⟨_, B, x.2⟩ := by
-        rw [Env.get_step, hx, Option.bind_some]; rfl
-      simp only [Term.eta]
-      rw [Term.interp_pair ((Term.interp_eta A hη _ _).trans h₁)
-        ((Term.interp_eta B hη _ _).trans h₂), hx]
-      rfl
-  | .VTypeBox A, Γ, η, hη, w, h => by
-      obtain ⟨n, hn⟩ := hη.get_at h
-      obtain ⟨hl, -⟩ := Ctx.ty_iff.mp h
-      have key : ∀ v (hv : M.frame.R (η.world Γ.focus) v),
-          Term.interp (η.push Γ.focus v) (Term.eta A _ (Ctx.ty_box h)) =
-            some ⟨v, A, M.necEval n v hv⟩ := by
-        intro v hv
-        have hfit : (η.push Γ.focus v).Fits Γ.push.layers := by
-          rw [Ctx.push_layers]; exact hη.push Γ.wf hv
-        rw [Term.interp_eta A hfit _ _]
-        exact Env.get_push_box hl hn hv
-      simp only [Term.eta, Term.interp]
-      rw [hn]
-      exact Model.boxVal_eq n key
-  | .VTypeDia A, Γ, η, hη, w, h => by
-      obtain ⟨p, hp⟩ := hη.get_at h
-      obtain ⟨hl, -⟩ := Ctx.ty_iff.mp h
-      have key : ∀ v (he : M.posExt p v),
-          Term.interp (η.push Γ.focus v) (Term.eta A _ (Ctx.ty_dia h)) =
-            some ⟨v, A, M.posVal p v he⟩ := by
-        intro v he
-        have hfit : (η.push Γ.focus v).Fits (Γ.push.openW (.step w (.dia 1))).layers := by
-          rw [Ctx.openW_layers, Ctx.push_layers]
-          refine (hη.push Γ.wf (M.posExt_R p he)).openAt ?_ _
-          rw [Env.get_push_dia hl hp he]
-          rfl
-        rw [Term.interp_eta A hfit _ _]
-        exact Env.get_push_dia hl hp he
-      simp only [Term.eta, Term.interp]
-      rw [hp]
-      exact Model.diaVal_eq p (fun v => (Env.get_push_dia_isSome' hl hp v).symm) key
+      obtain ⟨X, hX⟩ := id hy
+      obtain ⟨x, rfl, hx, hr, ha⟩ := hX.held
+      obtain ⟨p, hp⟩ := (hη.get x).1 _ hr
+      refine ⟨x, X, p, q, hr, View.keep_of_arrow ha hx, hp, hq, fun v => ?_⟩
+      have h := hq
+      simp only [Term.interp] at h
+      obtain ⟨q', hq', he, -⟩ := Model.diaVal_some h
+      obtain rfl := Frame.Obj.mk_inj hq'
+      rw [he v, Env.get_step, Env.get_push_old η v hr, hp, Option.bind_some]
+      simp only [Step.to]
+      rw [Env.push_self, Model.stepObj_dia_isSome]
 
 end V13

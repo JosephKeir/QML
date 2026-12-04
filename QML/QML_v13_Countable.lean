@@ -1,13 +1,13 @@
-import QML.QML_v13_Proof
+import QML.QML_v13_Leibniz
 
 /-!
 # QML v13 — countably many formulas
 
 Over a signature with countably many function and relation symbols, there are countably many
-hypotheses (a context and a formula there).  Contexts are indices of every constructor, so the
-`Countable` deriving handler does not apply to formulas: as in v12, they are encoded by hand into a
-tree of natural numbers, forgetting the contexts, and the encoding is injective at each context.
-V13's contexts are finite lists, so they are countable too.
+hypotheses (a context and a formula there), terms, and requests for the strong laws.  Contexts are
+indices of every constructor, so the `Countable` deriving handler does not apply to formulas: they
+are encoded by hand into a tree of natural numbers, forgetting the contexts, and the encoding is
+injective at each context.  Contexts and views are finite data, so they are countable too.
 -/
 
 namespace V13
@@ -22,23 +22,21 @@ deriving instance Countable for VarSymb
 deriving instance Countable for Entry
 deriving instance Countable for Layer
 
-instance : Countable Ctx :=
-  Function.Injective.countable (f := fun Γ : Ctx => (Γ.layers, Γ.focus)) fun Γ Γ' h => by
-    obtain ⟨L, k, _⟩ := Γ
-    obtain ⟨L', k', _⟩ := Γ'
+variable [ModalSys]
+
+instance : Countable View :=
+  Function.Injective.countable (f := fun V : View => (V.tree, V.bd, V.focus)) fun V V' h => by
+    obtain ⟨L, b, f, _, _⟩ := V
+    obtain ⟨L', b', f', _, _⟩ := V'
     cases h
     rfl
 
-variable [ModalSys]
-
-/-- Strong D's law, as against the others. -/
-def Cover.isExt {d : ℕ} {T U : VarType} : Cover d T U → Bool
-  | .dExt _ => true
-  | _ => false
-
-instance (d : ℕ) (T U : VarType) : Countable (Cover d T U) :=
-  Function.Injective.countable (f := Cover.isExt) fun c c' h => by
-    cases c <;> cases c' <;> first | rfl | cases h
+instance : Countable Ctx :=
+  Function.Injective.countable (f := fun Γ : Ctx => (Γ.toView, Γ.sd, Γ.past)) fun Γ Γ' h => by
+    obtain ⟨V, s, P, _, _, _⟩ := Γ
+    obtain ⟨V', s', P', _, _, _⟩ := Γ'
+    cases h
+    rfl
 
 /-- Codes: binary trees with natural-number tags. -/
 inductive Code where
@@ -53,16 +51,28 @@ noncomputable def natCode {α : Type} [Countable α] : α → ℕ :=
 theorem natCode_injective {α : Type} [Countable α] : Function.Injective (natCode (α := α)) :=
   Classical.choose_spec (Countable.exists_injective_nat α)
 
+/-- The kind of a strong law. -/
+def Cover.kind {L : Tree} {p q : Pos} {T U : VarType} : Cover L p q T U → ℕ
+  | .box _ _ _ => 0
+  | .dia _ _ _ => 1
+  | .keepB _ _ _ _ => 2
+  | .keepD _ _ _ _ => 3
+  | .ext _ _ => 4
+
+instance (L : Tree) (p q : Pos) (T U : VarType) : Countable (Cover L p q T U) :=
+  Function.Injective.countable (f := Cover.kind) fun c c' h => by
+    cases c <;> cases c' <;> first | rfl | cases h
+
 section Terms
 
 variable {σ : Signature} [Countable σ.FuncSyms]
 
 mutual
-  noncomputable def Func.code : {Γ : Ctx} → {n : ℕ} → Func σ Γ n → Code
+  noncomputable def Func.code : {V : View} → {n : ℕ} → Func σ V n → Code
     | _, _, .F f => .node 0 (.leaf (natCode f.1)) (.leaf 0)
     | _, _, .eval g t => .node 1 (Func.code g) (Term.code t)
 
-  noncomputable def Term.code : {Γ : Ctx} → {T : VarType} → Term σ Γ T → Code
+  noncomputable def Term.code : {V : View} → {T : VarType} → Term σ V T → Code
     | _, _, .var v _ => .node 2 (.leaf (natCode v)) (.leaf 0)
     | _, _, .func f => .node 3 (Func.code f) (.leaf 0)
     | _, _, .unit => .node 4 (.leaf 0) (.leaf 0)
@@ -72,7 +82,7 @@ mutual
 end
 
 mutual
-  theorem Func.code_inj : {Γ : Ctx} → {n : ℕ} → (f g : Func σ Γ n) → f.code = g.code → f = g
+  theorem Func.code_inj : {V : View} → {n : ℕ} → (f g : Func σ V n) → f.code = g.code → f = g
     | _, _, .F f, .F g, h => by
         simp only [Func.code, Code.node.injEq, Code.leaf.injEq, and_true, true_and] at h
         have := natCode_injective h
@@ -84,7 +94,7 @@ mutual
         simp only [Func.code, Code.node.injEq, true_and] at h
         rw [Func.code_inj g g' h.1, Term.code_inj t t' h.2]
 
-  theorem Term.code_inj : {Γ : Ctx} → {T : VarType} → (t s : Term σ Γ T) →
+  theorem Term.code_inj : {V : View} → {T : VarType} → (t s : Term σ V T) →
       t.code = s.code → t = s
     | _, _, .var v _, .var v' _, h => by
         simp only [Term.code, Code.node.injEq, Code.leaf.injEq, and_true, true_and] at h
@@ -109,7 +119,7 @@ mutual
         rw [Term.code_inj t t' h₂]
 end
 
-instance (Γ : Ctx) (T : VarType) : Countable (Term σ Γ T) :=
+instance (V : View) (T : VarType) : Countable (Term σ V T) :=
   Function.Injective.countable (f := Term.code) (fun t s h => Term.code_inj t s h)
 
 end Terms
@@ -118,25 +128,25 @@ section Formulas
 
 variable {σ : Signature} [Countable σ.FuncSyms] [Countable σ.RelSyms]
 
-noncomputable def Rel.code : {Γ : Ctx} → {n : ℕ} → Rel σ Γ n → Code
+noncomputable def Rel.code : {V : View} → {n : ℕ} → Rel σ V n → Code
   | _, _, .R r => .node 8 (.leaf (natCode r.1)) (.leaf 0)
   | _, _, .eval ρ t => .node 9 (Rel.code ρ) (Term.code t)
 
-noncomputable def WFF.code : {Γ : Ctx} → {d : ℕ} → WFF σ Γ d → Code
-  | _, _, .atom ρ => .node 10 (Rel.code ρ) (.leaf 0)
-  | _, _, .eq t s => .node 11 (Term.code t) (Term.code s)
-  | _, _, .top => .node 12 (.leaf 0) (.leaf 0)
-  | _, _, .bot => .node 13 (.leaf 0) (.leaf 0)
-  | _, _, .and φ ψ => .node 14 (WFF.code φ) (WFF.code ψ)
-  | _, _, .or φ ψ => .node 15 (WFF.code φ) (WFF.code ψ)
-  | _, _, .imp φ ψ => .node 16 (WFF.code φ) (WFF.code ψ)
-  | _, _, .all T φ => .node 17 (.leaf (natCode T)) (WFF.code φ)
-  | _, _, .ex T φ => .node 18 (.leaf (natCode T)) (WFF.code φ)
-  | _, _, .box φ => .node 19 (WFF.code φ) (.leaf 0)
-  | _, _, .optx x _ φ => .node 20 (.leaf (natCode x)) (WFF.code φ)
-  | _, _, .up _ φ => .node 21 (WFF.code φ) (.leaf 0)
+noncomputable def WFF.code : {Γ : Ctx} → WFF σ Γ → Code
+  | _, .atom ρ => .node 10 (Rel.code ρ) (.leaf 0)
+  | _, .eq t s => .node 11 (Term.code t) (Term.code s)
+  | _, .top => .node 12 (.leaf 0) (.leaf 0)
+  | _, .bot => .node 13 (.leaf 0) (.leaf 0)
+  | _, .and φ ψ => .node 14 (WFF.code φ) (WFF.code ψ)
+  | _, .or φ ψ => .node 15 (WFF.code φ) (WFF.code ψ)
+  | _, .imp φ ψ => .node 16 (WFF.code φ) (WFF.code ψ)
+  | _, .all T φ => .node 17 (.leaf (natCode T)) (WFF.code φ)
+  | _, .ex T φ => .node 18 (.leaf (natCode T)) (WFF.code φ)
+  | _, .box φ => .node 19 (WFF.code φ) (.leaf 0)
+  | _, .optx x _ φ => .node 20 (.leaf (natCode x)) (WFF.code φ)
+  | _, .up _ φ => .node 21 (WFF.code φ) (.leaf 0)
 
-theorem Rel.code_inj : {Γ : Ctx} → {n : ℕ} → (ρ ρ' : Rel σ Γ n) → ρ.code = ρ'.code → ρ = ρ'
+theorem Rel.code_inj : {V : View} → {n : ℕ} → (ρ ρ' : Rel σ V n) → ρ.code = ρ'.code → ρ = ρ'
   | _, _, .R r, .R r', h => by
       simp only [Rel.code, Code.node.injEq, Code.leaf.injEq, and_true, true_and] at h
       congr 1
@@ -147,7 +157,7 @@ theorem Rel.code_inj : {Γ : Ctx} → {n : ℕ} → (ρ ρ' : Rel σ Γ n) → �
       simp only [Rel.code, Code.node.injEq, true_and] at h
       rw [Rel.code_inj ρ ρ' h.1, Term.code_inj t t' h.2]
 
-theorem WFF.code_inj {Γ : Ctx} {d : ℕ} (φ ψ : WFF σ Γ d) (h : φ.code = ψ.code) : φ = ψ := by
+theorem WFF.code_inj {Γ : Ctx} (φ ψ : WFF σ Γ) (h : φ.code = ψ.code) : φ = ψ := by
   revert ψ
   induction φ with
   | atom ρ =>
@@ -217,10 +227,10 @@ theorem WFF.code_inj {Γ : Ctx} {d : ℕ} (φ ψ : WFF σ Γ d) (h : φ.code = �
         and_true] at h
       rw [ih _ h]
 
-instance (Γ : Ctx) (d : ℕ) : Countable (WFF σ Γ d) :=
+instance (Γ : Ctx) : Countable (WFF σ Γ) :=
   Function.Injective.countable (f := WFF.code) (fun φ ψ h => WFF.code_inj φ ψ h)
 
-instance : Countable (Hyp σ) := inferInstanceAs (Countable (Σ Γ : Ctx, WFF σ Γ 0))
+instance : Countable (Hyp σ) := inferInstanceAs (Countable (Σ Γ : Ctx, WFF σ Γ))
 
 end Formulas
 

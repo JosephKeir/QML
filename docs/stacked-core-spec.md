@@ -1590,6 +1590,61 @@ of it to older worlds.  Otherwise `boxtm (y.box[c].box[w].box[c])` would be an o
   it replaces 3.8, 4.3–4.7 and 5.14.
 * **Q9.**  Build it before anything else for B?  Recommended: B by any other route would be thrown away when 5 comes.
 
+*Decisions while building (user, 2026-12-03).*
+* *Branches are plain numbers*: a new branch, opened by a formula's `□` or by a proof, gets the number of branches the
+  context has opened so far (`bd`), so it is new everywhere.  The earlier split into "opened by a proof" and "opened by
+  `□` at depth `d`" went.  Weakening into a context with more branches renumbers a formula's own (`Term.wk`, `WFF.wk`).
+* *The tree carries no system*: it records how places were introduced (up-a-branch edges only).  The axioms act only on
+  the computed moves (`Tree.Arrow`: up a branch, closed under T, B, 4, 5).  A term's own branch is frozen: moves go in,
+  none come out to older positions.
+* *A walk is a walk*: consecutive positions of a context's route are one allowed move apart, as a field of `Ctx`, not a
+  metatheorem, so every context a user can write is a genuine walk.  Every former keeps it (moves are monotone in the
+  tree and preserved by maps of positions; `⇑` drops the last move).  Soundness and completeness do not need it.
+* *`□`-introduction's new branch is new for the hypotheses too*: no side condition is needed.  Soundness carries the
+  invariant that the hypotheses' trees lie within the conclusion's (`Proof.sound`'s premise), so they cannot mention
+  the new branch (checked 2026-12-03 while building soundness; the eigenvariable condition proposed earlier is not
+  added).
+* *Two-premise rules* take one context, walk included.  Facts from other contexts are moved first: `use` (a larger
+  tree), `reroute` (a formula without `⇑`, another visit), `cutAt` (another place, by excluded middle and global `⊥`).
+
+⭐*Metatheorem to prove: linear trees suffice for K, D, T and 4* (user, 2026-12-03).  Without B and 5 every move goes up,
+so a walk climbs one path, and a formula at it mentions only positions on that path.  So for a judgment whose conclusion
+and hypotheses lie on one path, the tree calculus proves it just when the stacked calculus does (the tree calculus is a
+conservative extension).  In practice: for those systems one need only think about linear trees, which keeps proofs by
+hand simple.
+* *Planned route, semantic*: soundness of the tree calculus and completeness of the stacked one (already proved for K,
+  D, T, 4 and their strong forms), and the converse direction directly.
+* *Alternative, syntactic*: prune a proof by induction.  Side branches (from `□`-introduction, D, or a contradiction
+  carried by global `⊥`) become the stacked calculus's "cut the stack back to `w` and push a fresh layer".
+* Fails with B or 5: names pass between branches.
+
+*As built (2026-12-04): completeness for every axiom and strong form.*  Soundness, strong completeness, completeness
+and compactness hold for every choice of T, D, B, 4, 5 and their strong forms, by one proof, for every judgment
+context (`QML_v13_Completeness`: `exists_model`, `strong_completeness`, `completeness`, `proves_iff`, `compactness`;
+countable signature).  No rule was added; the proof library (`Proof`, `Derived`, `EqH`, `Leibniz`) stays choice-free.
+* *One infinite tree* (`Limit`, `Henkin`, `HenkinChain`).  Stages are contexts with consistent sets of hypotheses;
+  each step serves a request (a hypothesis decided, D's new branch, a strong law's fresh root), and a surjection
+  `ℕ → Req` serves every request at some stage.  `Holds g S x`: `x` follows from the limit set at some stage.  The
+  limit is consistent and complete, and has Henkin witnesses for `∃`, `◇⁰` (opened), `¬□` (a fresh branch), D and
+  each strong law (`Henk`).
+* *Canonical model* (`CanonObj` … `CanonLaws`).  Worlds are the positions of the limit tree, `R` its moves.  Objects
+  at a world are terms of any stage at that position up to provable `≡`.  A necessary object's value at `v` is its
+  body read along the move (`boxAt`).  A possible object is present at `v` when its witness, read at `v`, is
+  (`◇⁰_y ⊤`), and its content is the body there, with the witness opened (`diaAt`).  Extensionality comes from the
+  Henkin `¬□` witness (`nec_ext`, `pos_ext`).  The operations are the combinators on terms (`Comb.tm`, `eval_val`).
+  5's side operations read a body along a side move.  The strong laws are the Henkin chain's `cover` facts read as
+  equations of values.  No new model operation (D18 holds: `posSide`'s extent is the original's).
+* *Truth lemma* (`CanonEnv`, `CanonTruth`).  The canonical environment sends each position to itself and each root
+  that is a value in the limit to its address's object.  Every typed address then has its η-expansion's object
+  (`get_ref`), and a witness is present just where it is opened at some stage (`get_wit`).  A term's value, along a
+  move into a stage, is its moved term's object (`Term.interp_canon`).  `truth`: `sat (env H) φ ↔ Holds ⟨Δ, φ⟩` for
+  every context `Δ` of the limit, by induction on a size that moving and instantiating keep (`WFF.sz`).  `□`'s body
+  is read along a move to each world (`Ctx.push_moves`); `∀`/`∃` are instantiated at a term for the object or at the
+  Henkin witness; `◇⁰` opens at a stage where its witness is opened; `⇑` keeps the environment.
+* *What the tree made unnecessary*: `World`, `Child`, `Pack`, the per-layer `sat` of worlds being built and
+  `exists_over`.  B needs no machinery of its own (frozen term branches), and 5 needs only its two side operations;
+  K5 and KD5, strong forms included, are covered by the same proof.
+
 ## 6. Order of work (§12.71 8, revised)
 
 1. **This specification**, through §1.3, §3's table, the edge kinds for T, D, 4, B, 5 (with the

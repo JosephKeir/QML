@@ -3,11 +3,11 @@ import QML.QML_v13_SatAgree
 /-!
 # QML v13 — fitting environments, and the types of values
 
-* The formers' environments fit the formers' stacks: `□`'s push (`Env.Fits.push`), an
-  opening (`Env.Fits.openAt`), a fresh root (`Env.Fits.addEntry`), a slot (`Env.Fits.bindAt`),
-  and D's fresh layer (`Env.Fits.extendTop`).
-* A value has the term's type at the focus's world (`Term.interp_some`), and in a model proper
-  every term has one (`Term.interp_typed`).
+* The formers' environments fit the formers' trees: `□`'s push (`Env.Fits.push`), an opening
+  (`Env.Fits.openW`), a fresh root (`Env.Fits.addEntry`), a slot (`Env.Fits.bind`), and a new branch
+  (`Env.Fits.grow`).
+* A value has the term's type at the focus's world (`Term.interp_some`), and in a model proper every
+  term has one (`Term.interp_typed`).
 -/
 
 namespace V13
@@ -61,31 +61,6 @@ theorem Model.diaVal_some {A : VarType} {w : M.frame.W} {E : M.frame.W → Prop}
   cases h
   exact ⟨hc.choose, rfl, hc.choose_spec.1, hc.choose_spec.2⟩
 
-/-! ## Objects along environment changes -/
-
-/-- ⭐**A computed object reads no layer above its own**: the push keeps it. -/
-theorem Env.get_push_of_some {η : Env M} {f : ℕ} (v : M.frame.W) :
-    ∀ {y : VarSymb} {o : M.frame.Obj}, η.get y = some o → y.layer ≤ f →
-      (η.push f v).get y = some o
-  | .root r, o, h, hl => by
-      have hl' : r.layer ≤ f := by simp only [VarSymb.layer] at hl; omega
-      simp only [Env.get_root, Env.push, if_pos hl'] at h ⊢
-      exact h
-  | .step u s, o, h, hl => by
-      rw [Env.get_step] at h ⊢
-      cases hu : η.get u with
-      | none => rw [hu] at h; cases h
-      | some o₀ =>
-          rw [hu, Option.bind_some] at h
-          rw [VarSymb.layer_step] at hl
-          rw [Env.get_push_of_some v hu (by omega), Option.bind_some]
-          have hw : (η.push f v).world (VarSymb.step u s).layer =
-              η.world (VarSymb.step u s).layer := by
-            simp only [Env.push]
-            rw [if_pos (by rw [VarSymb.layer_step]; omega)]
-          rw [hw]
-          exact h
-
 /-- Setting a root changes nothing at an address on another root. -/
 theorem Env.get_set_ne {η : Env M} {r : Root} {o : M.frame.Obj} :
     ∀ {y : VarSymb}, y.rt ≠ r → (η.set r o).get y = η.get y
@@ -96,139 +71,140 @@ theorem Env.get_set_ne {η : Env M} {r : Root} {o : M.frame.Obj} :
       rw [Env.get_step, Env.get_step, Env.get_set_ne (y := u) h]
       rfl
 
-/-! ## Fitting the formers' stacks -/
+/-! ## Fitting the formers' trees -/
 
 namespace Env.Fits
 
 variable {η : Env M}
 
-/-- ⭐**`□`'s environment fits `□`'s stack.** -/
-theorem push {L : Stack} (h : η.Fits L) {f : ℕ} (hf : f < L.length) {v : M.frame.W}
-    (hv : M.frame.R (η.world f) v) : (η.push f v).Fits (L.take (f + 1) ++ [Layer.empty]) := by
-  have hw : ∀ i, i ≤ f → (η.push f v).world i = η.world i := fun i hi => by
-    simp only [Env.push, if_pos hi]
-  refine ⟨fun k hk => ?_, fun r T hd => ?_, fun r X hX o ho => ?_, fun y ho => ?_⟩
-  · simp only [List.length_append, List.length_take, List.length_singleton] at hk
-    rw [hw k (by omega)]
-    by_cases hk' : k + 1 ≤ f
-    · rw [hw _ hk']
-      exact h.rel k (by omega)
-    · have : k = f := by omega
-      subst this
-      simp only [Env.push, if_neg hk']
-      exact hv
-  · obtain ⟨hl, hd⟩ := Stack.decl_push hf hd
-    obtain ⟨x, hx⟩ := h.decl r T hd
-    obtain ⟨x', hx'⟩ := Frame.exists_obj_of_eq (hw _ hl).symm x
-    refine ⟨x', ?_⟩
-    change (if r.layer ≤ f then η.root r else none) = _
-    rw [if_pos hl, hx, hx']
-  · obtain ⟨hl, hX⟩ := Stack.wit_root_push hf hX
-    simp only [Env.push, if_pos hl] at ho
-    obtain ⟨x, rfl⟩ := h.wroot r X hX o ho
-    exact Frame.exists_obj_of_eq (hw _ hl).symm x
-  · obtain ⟨hm, ho⟩ := Stack.isOpened_push hf ho
-    obtain ⟨o, hy⟩ := Option.isSome_iff_exists.mp (h.opened y ho)
-    rw [Env.get_push_of_some v hy hm]
-    rfl
+/-- A fitting environment fits every included tree. -/
+theorem anti {L L' : Tree} (h : η.Fits L') (hle : L.Le L') : η.Fits L := h.pull (.of_le hle)
 
-/-- D's fresh layer: `□`'s push at the top. -/
-theorem extendTop {L : Stack} (h : η.Fits L) {f : ℕ} (hf : f + 1 = L.length) {v : M.frame.W}
-    (hv : M.frame.R (η.world f) v) : (η.push f v).Fits (L ++ [Layer.empty]) := by
-  have := h.push (f := f) (by omega) hv
-  rwa [List.take_of_length_le (by omega)] at this
+/-- ⭐**A new position, sent to a successor of its parent's world.** -/
+theorem add {L : Tree} {bd : ℕ} (hg : L.Good bd) (h : η.Fits L) {b : ℕ} {p : Pos} (hp : L.Has p)
+    (hn : ¬ L.Has (b :: p)) (hc : ∀ c, ¬ L.Has (c :: b :: p)) (f : Bool) {v : M.frame.W}
+    (hv : M.frame.R (η.world p) v) : (η.push (b :: p) v).Fits (L.add (b :: p) f) := by
+  have ag : Env.Agree L (η.push (b :: p) v) η :=
+    ⟨fun q hq => if_neg fun e => hn (by rw [← e]; exact hq),
+      fun r hr => if_neg fun e => hn (by rw [← e]; exact hr.has)⟩
+  refine ⟨fun q c hq hqc => ?_, fun r T hr => ?_, fun r X hr o ho => ?_, fun y hy => ?_⟩
+  · rcases Tree.has_add hqc with e | hqc
+    · obtain ⟨rfl, rfl⟩ := List.cons.inj e
+      rw [ag.world _ hp]
+      simp only [Env.push]
+      exact hv
+    · rcases Tree.has_add hq with rfl | hq
+      · exact absurd hqc (hc c)
+      · rw [ag.world _ hq, ag.world _ hqc]
+        exact h.up q c hq hqc
+  · obtain ⟨-, hr⟩ := Tree.entry_add hr
+    obtain ⟨x, hx⟩ := h.decl r T hr
+    obtain ⟨x', hx'⟩ := Frame.exists_obj_of_eq (ag.world _ (Tree.Typed.has ⟨_, hr⟩)).symm x
+    exact ⟨x', by rw [ag.root r ⟨_, hr⟩, hx, hx']⟩
+  · obtain ⟨-, hr⟩ := Tree.entry_add hr
+    rw [ag.root r ⟨_, hr⟩] at ho
+    obtain ⟨x, rfl⟩ := h.wroot r X hr o ho
+    exact Frame.exists_obj_of_eq (ag.world _ (Tree.Typed.has ⟨_, hr⟩)).symm x
+  · obtain ⟨-, hy⟩ := Tree.opened_add hy
+    obtain ⟨X, hX⟩ := hg.wit hy
+    rw [Env.get_agree_wit ag hX]
+    exact h.opened y hy
+
+/-- ⭐**`□`'s environment fits `□`'s tree.** -/
+theorem push {V : View} (h : η.Fits V.tree) (f : Bool) {v : M.frame.W}
+    (hv : M.frame.R (η.world V.focus) v) : (η.push V.new v).Fits (V.push f).tree :=
+  h.add V.good V.here V.not_has_new (fun _ hc => Nat.lt_irrefl _
+    (V.good.boxes _ hc _ (List.mem_cons_of_mem _ List.mem_cons_self))) f hv
+
+/-- D's new branch. -/
+theorem grow {Γ : Ctx} (h : η.Fits Γ.tree) {p : Pos} (hp : Γ.tree.Has p) {v : M.frame.W}
+    (hv : M.frame.R (η.world p) v) : (η.push (Γ.bd :: p) v).Fits (Γ.grow p hp).tree :=
+  h.add Γ.good hp (Γ.not_has_bd p) (fun _ hc => Nat.lt_irrefl _
+    (Γ.good.boxes _ hc _ (List.mem_cons_of_mem _ List.mem_cons_self))) false hv
 
 /-- An opening of a present witness keeps the fit. -/
-theorem openAt {L : Stack} (h : η.Fits L) {y : VarSymb} (hy : (η.get y).isSome) (j : ℕ) :
-    η.Fits (L.openAt j y) := by
-  refine ⟨fun k hk => h.rel k (by rwa [Stack.length_openAt] at hk), fun r T hd => ?_,
-    fun r X hX => ?_, fun y' ho => ?_⟩
-  · rw [Stack.decl_openAt] at hd; exact h.decl r T hd
-  · rw [Stack.wit_root_openAt] at hX; exact h.wroot r X hX
-  · rcases Stack.isOpened_openAt ho with ⟨-, rfl⟩ | ho
-    · exact hy
-    · exact h.opened y' ho
+theorem openW {V : View} (h : η.Fits V.tree) {y : VarSymb} (hy : ∃ X, V.Wit y X)
+    (hs : (η.get y).isSome) : η.Fits (V.openW y hy).tree := by
+  refine ⟨fun p b hp hb => h.up p b (View.has_openW hp) (View.has_openW hb), fun r T hr => ?_,
+    fun r X hr => ?_, fun z hz => ?_⟩
+  · change Tree.entry (V.tree.modify _ _) _ = _ at hr
+    rw [Tree.entry_openF] at hr
+    exact h.decl r T hr
+  · change Tree.entry (V.tree.modify _ _) _ = _ at hr
+    rw [Tree.entry_openF] at hr
+    exact h.wroot r X hr
+  · rcases Tree.opened_openF hz with rfl | hz
+    · exact hs
+    · exact h.opened z hz
 
 /-- ⭐**A fresh root with an object of its type keeps the fit.** -/
-theorem addEntry {Γ : Ctx} (h : η.Fits Γ.layers) (ho : Γ.layers.OpenOk) {T : VarType}
-    (x : M.frame.Dom T (η.world Γ.focus)) :
-    (η.set ⟨Γ.focus, .free Γ.nextName⟩ ⟨_, T, x⟩).Fits (Γ.addEntry (.decl T)).layers := by
-  set r₀ : Root := ⟨Γ.focus, .free Γ.nextName⟩
-  have hne : ∀ {y : VarSymb} {X : VarType}, Γ.layers.wit y = some X → y.rt ≠ r₀ := by
-    intro y X hy he
-    obtain ⟨U, hU⟩ := Stack.wit_rt hy
-    rw [he] at hU
-    rcases hU with hU | hU
-    · exact (Γ.nextName_fresh).1 hU
-    · exact (Γ.nextName_fresh).2 hU
-  refine ⟨fun k hk => h.rel k (by rwa [Ctx.addEntry_layers, Stack.length_modifyAt] at hk),
-    fun r U hd => ?_, fun r X hX o hr => ?_, fun y hy => ?_⟩
-  · by_cases hr : r = r₀
-    · subst hr
-      rw [Γ.decl_addEntry T] at hd
-      cases hd
-      exact ⟨x, by simp only [Env.set, if_true]; rfl⟩
-    · rw [Γ.decl_addEntry_ne T hr] at hd
-      simp only [Env.set, if_neg hr]
-      exact h.decl r U hd
-  · by_cases hr' : r = r₀
-    · subst hr'
-      rw [Γ.wit_root_addEntry_self T] at hX
-      cases hX
-    · rw [Γ.wit_root_addEntry_ne T hr'] at hX
-      simp only [Env.set, if_neg hr'] at hr
-      exact h.wroot r X hX o hr
-  · rw [Ctx.addEntry_layers,
-      Stack.isOpened_modifyAt (f := fun ℓ => { ℓ with entries := ℓ.entries ++ [Entry.decl T] })
-        (fun _ => rfl)] at hy
-    obtain ⟨X, hX⟩ := ho y hy
-    rw [Env.get_set_ne (hne hX)]
+theorem addEntry {V : View} (h : η.Fits V.tree) {T : VarType}
+    (x : M.frame.Dom T (η.world V.focus)) :
+    (η.set V.newRoot ⟨_, T, x⟩).Fits (V.addEntry (.decl T)).tree := by
+  have ag : Env.Agree V.tree (η.set V.newRoot ⟨_, T, x⟩) η :=
+    ⟨fun _ _ => rfl, fun r hr => if_neg fun e => V.not_typed_newRoot (by rw [← e]; exact hr)⟩
+  refine ⟨fun p b hp hb => h.up p b (View.addEntry_has hp) (View.addEntry_has hb),
+    fun r U hr => ?_, fun r X hr o ho => ?_, fun y hy => ?_⟩
+  · by_cases e : r = V.newRoot
+    · subst e
+      rw [V.entry_addEntry_self] at hr
+      cases hr
+      exact ⟨x, if_pos rfl⟩
+    · rw [View.entry_addEntry_ne e] at hr
+      rw [ag.root r ⟨_, hr⟩]
+      exact h.decl r U hr
+  · by_cases e : r = V.newRoot
+    · subst e
+      rw [V.entry_addEntry_self] at hr
+      cases hr
+    · rw [View.entry_addEntry_ne e] at hr
+      rw [ag.root r ⟨_, hr⟩] at ho
+      exact h.wroot r X hr o ho
+  · have hy := View.opened_addEntry hy
+    obtain ⟨X, hX⟩ := V.good.wit hy
+    rw [Env.get_agree_wit ag hX]
     exact h.opened y hy
 
 /-- A fresh slot with an object of its type keeps the fit. -/
-theorem bindAt {L : Stack} (h : η.Fits L) (ho : L.OpenOk) {d : ℕ} (hs : L.BndBelow d) (j : ℕ)
-    {T : VarType} (x : M.frame.Dom T (η.world j)) :
-    (η.set ⟨j, .bnd d⟩ ⟨_, T, x⟩).Fits (L.bindAt j d T) := by
-  refine ⟨fun k hk => h.rel k (by rwa [Stack.length_bindAt] at hk), fun r U hd => ?_,
-    fun r X hX o hr => ?_, fun y hy => ?_⟩
-  · by_cases hr : r = ⟨j, .bnd d⟩
-    · subst hr
-      by_cases hj : j < L.length
-      · rw [Stack.decl_bindAt_self hj] at hd
-        cases hd
-        exact ⟨x, by simp only [Env.set, if_true]⟩
-      · exfalso
-        simp only [Stack.decl, Stack.bindAt, Stack.getElem?_modifyAt, if_true,
-          List.getElem?_eq_none (Nat.le_of_not_lt hj), Option.map_none, Option.bind_none] at hd
-        cases hd
-    · rw [Stack.decl_bindAt_ne hr] at hd
-      simp only [Env.set, if_neg hr]
-      exact h.decl r U hd
-  · rw [Stack.wit_root_bindAt] at hX
-    have hr' : r ≠ ⟨j, .bnd d⟩ := by rintro rfl; simp [Stack.wit] at hX
-    simp only [Env.set, if_neg hr'] at hr
-    exact h.wroot r X hX o hr
-  · rw [Stack.isOpened_bindAt] at hy
-    obtain ⟨X, hX⟩ := ho y hy
-    have hne : y.rt ≠ ⟨j, .bnd d⟩ := fun he => absurd (hs.lt_of_wit hX he) (lt_irrefl d)
-    rw [Env.get_set_ne hne]
+theorem bind {Γ : Ctx} (h : η.Fits Γ.tree) {T : VarType} (x : M.frame.Dom T (η.world Γ.focus)) :
+    (η.set ⟨Γ.focus, .bnd Γ.sd⟩ ⟨_, T, x⟩).Fits (Γ.bind T).tree := by
+  have hn : ¬ Γ.tree.Typed ⟨Γ.focus, .bnd Γ.sd⟩ := fun ht => Γ.slots.ne ht Γ.focus rfl
+  have ag : Env.Agree Γ.tree (η.set ⟨Γ.focus, .bnd Γ.sd⟩ ⟨_, T, x⟩) η :=
+    ⟨fun _ _ => rfl, fun r hr => if_neg fun e => hn (by rw [← e]; exact hr)⟩
+  refine ⟨fun p b hp hb => h.up p b (Ctx.has_bind hp) (Ctx.has_bind hb),
+    fun r U hr => ?_, fun r X hr o ho => ?_, fun y hy => ?_⟩
+  · by_cases e : r = ⟨Γ.focus, .bnd Γ.sd⟩
+    · subst e
+      change Tree.entry (Γ.tree.modify _ _) _ = _ at hr
+      rw [Tree.entry_bindF_self Γ.here] at hr
+      cases hr
+      exact ⟨x, if_pos rfl⟩
+    · change Tree.entry (Γ.tree.modify _ _) _ = _ at hr
+      rw [Tree.entry_bindF_ne e] at hr
+      rw [ag.root r ⟨_, hr⟩]
+      exact h.decl r U hr
+  · by_cases e : r = ⟨Γ.focus, .bnd Γ.sd⟩
+    · subst e
+      change Tree.entry (Γ.tree.modify _ _) _ = _ at hr
+      rw [Tree.entry_bindF_self Γ.here] at hr
+      cases hr
+    · change Tree.entry (Γ.tree.modify _ _) _ = _ at hr
+      rw [Tree.entry_bindF_ne e] at hr
+      rw [ag.root r ⟨_, hr⟩] at ho
+      exact h.wroot r X hr o ho
+  · have hy := Tree.opened_bindF hy
+    obtain ⟨X, hX⟩ := Γ.good.wit hy
+    rw [Env.get_agree_wit ag hX]
     exact h.opened y hy
-
-/-- A fitting environment fits every included stack. -/
-theorem anti {L L' : Stack} (h : η.Fits L') (hle : L.Le L') : η.Fits L :=
-  ⟨fun k hk => h.rel k (lt_of_lt_of_le hk hle.length),
-    fun r T hd => h.decl r T (hle.decl hd),
-    fun r X hX => h.wroot r X (hle.wit _ hX),
-    fun y hy => h.opened y (hle.isOpened hy)⟩
 
 end Env.Fits
 
 /-! ## The types of values -/
 
 mutual
-  theorem Func.interp_some {η : Env M} {Γ : Ctx} :
-      {n : ℕ} → (g : Func σ Γ n) → ∀ {G : M.frame.FObj n}, Func.interp η g = some G →
-        G.1 = η.world Γ.focus
+  theorem Func.interp_some {η : Env M} {V : View} :
+      {n : ℕ} → (g : Func σ V n) → ∀ {G : M.frame.FObj n}, Func.interp η g = some G →
+        G.1 = η.world V.focus
     | _, .F f, G, h => by simp only [Func.interp, Option.some.injEq] at h; rw [← h]
     | _, .eval g t, G, h => by
         simp only [Func.interp] at h
@@ -240,18 +216,15 @@ mutual
             exact Func.interp_some g hg
 
   /-- ⭐**A value has the term's type at the focus's world.** -/
-  theorem Term.interp_some {η : Env M} {Γ : Ctx} (hη : η.Fits Γ.layers) :
-      {T : VarType} → (t : Term σ Γ T) → ∀ {o : M.frame.Obj}, Term.interp η t = some o →
-        o.1 = η.world Γ.focus ∧ o.2.1 = T
+  theorem Term.interp_some {η : Env M} {V : View} (hη : η.Fits V.tree) :
+      {T : VarType} → (t : Term σ V T) → ∀ {o : M.frame.Obj}, Term.interp η t = some o →
+        o.1 = η.world V.focus ∧ o.2.1 = T
     | _, .var v hv, o, h => by
-        obtain ⟨hl, hr⟩ := Ctx.ty_iff.mp hv
-        obtain ⟨x, hx⟩ := ((hη.get v).1 _ hr)
+        obtain ⟨x, hx⟩ := ((hη.get v).1 _ hv.2)
         change η.get v = some o at h
         rw [hx] at h
         cases h
-        refine ⟨?_, rfl⟩
-        change η.world v.layer = η.world Γ.focus
-        rw [hl]
+        exact ⟨congrArg η.world hv.1, rfl⟩
     | _, .func f, o, h => by
         simp only [Term.interp] at h
         obtain ⟨G, hG, rfl⟩ := Option.map_eq_some_iff.mp h
@@ -290,10 +263,9 @@ mutual
 end
 
 /-- ⭐**In a model proper, every term has a value of its type** at the focus's world. -/
-theorem Term.interp_typed (hM : M.Full) {η : Env M} {Γ : Ctx}
-    (hη : η.Fits Γ.layers) {T : VarType} (t : Term σ Γ T) :
-    ∃ x : M.frame.Dom T (η.world Γ.focus), Term.interp η t = some ⟨_, T, x⟩ := by
-  obtain ⟨⟨w, U, x⟩, ho⟩ := Option.isSome_iff_exists.mp (hM Γ T t η hη)
+theorem Term.interp_typed (hM : M.Full) {η : Env M} {V : View} (hη : η.Fits V.tree) {T : VarType}
+    (t : Term σ V T) : ∃ x : M.frame.Dom T (η.world V.focus), Term.interp η t = some ⟨_, T, x⟩ := by
+  obtain ⟨⟨w, U, x⟩, ho⟩ := Option.isSome_iff_exists.mp (hM V T t η hη)
   obtain ⟨rfl, rfl⟩ := Term.interp_some hη t ho
   exact ⟨x, ho⟩
 

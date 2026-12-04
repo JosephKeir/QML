@@ -1,25 +1,20 @@
-import QML.QML_v13_Move
+import QML.QML_v13_Eta
 
 /-!
 # QML v13 — substitution
 
-Spec §5.7.  A substitution gives an **entry** to every root of the source stack; the entries of
-items and contents are computed along the steps (`Subst.at`), with modal β at `boxtm` (`u.box` of
-`boxtm t` is `t`) and `diatm` (`u.dia` of `diatm y t` is the witness `y`, read through `t`).
+Spec §5.7, §5.17.  A substitution gives an **entry** to every root of the source; the positions
+stay. The entries of other addresses are computed along the steps (`Subst.at`), with modal β at
+`boxtm` and
+`diatm`.
 
-* **Entries carry their own context** (`SubE.tm Δ₀ T t`): weakening a substitution costs nothing,
-  and an entry is weakened only where it is used (`SubE.toVar`).
-* ⭐**The invariant** (`SubE.Fits`): the image of an address at layer `j` lives on the target's
-  layers up to `j`.  So `□`'s truncation keeps every entry (`Subst.Ok.push`), and `⇑` changes
-  nothing.  There are no substitution stacks and no homes.
-* **Witnesses** (`SubE.FitsW`) go to witnesses (`ren z`, or `body z b`: the witness `z` read
-  through `b`), or to present (`tm`) or absent (`absent`) values (spec §3.5).  `◇⁰_y` follows its
-  witness's image: it is kept for a witness, dropped for a present value, `⊥` for an absent one.
-* **`Ok`** checks the declared roots, the witness roots and the openings; `Subst.Ok.fits` gives
-  every address its fit.
-
-Modal β is one operation for every axiom (spec §5.13): the step `box d` into `boxtm t` is `t`, moved
-from the layer above to the layer `d` up (`SubE.projTm`, `Term.move`).
+* ⭐**An entry is a term with a map of positions** (`SubE.tm V T t ρ`): `t`, to be moved along `ρ`
+  into the target.  It is moved where it is used (`SubE.toTerm`), and nowhere else.  So a step into
+  `boxtm t` is `t` with its new position sent to the step's end, and weakening a substitution costs
+  nothing.
+* **Witnesses** go to witnesses: an address (`ren z`), or a possible object's content (`body z …`:
+  the witness `z`, read through a term).
+* **`Ok`** checks the roots and the openings; `Subst.Ok.fits` gives every address its fit.
 -/
 
 namespace V13
@@ -30,52 +25,40 @@ variable [ModalSys] {σ : Signature}
 
 /-! ## Entries -/
 
-/-- ⭐**An entry**: nothing (`hide`), an address of the target (`ren`), a term with its own
-    context (`tm`), a witness read through a body (`body z b`: present where `z`'s content is,
-    with content `b`), or an absent value (`absent`, for witnesses only). -/
+/-- ⭐**An entry**: nothing (`hide`), an address of the target (`ren`), a term to be moved into the
+    target (`tm`), or a witness of the target read through a term (`body`: present where `z` is,
+    with the term for content). -/
 inductive SubE (σ : Signature) : Type where
   | hide
   | ren (w : VarSymb)
-  | tm (Δ₀ : Ctx) (T : VarType) (t : Term σ Δ₀ T)
-  | body (z : VarSymb) (Δ₀ : Ctx) (T : VarType) (b : Term σ Δ₀ T)
-  | absent
+  | tm (V : View) (T : VarType) (t : Term σ V T) (ρ : Pos → Pos)
+  | body (z : VarSymb) (V : View) (T : VarType) (t : Term σ V T) (ρ : Pos → Pos)
 
 namespace SubE
 
-/-- A step into a term: components of a pair; the value of `boxtm t` `d` layers up (`t`, moved
-    there); the content of `diatm y t` `d` layers up (the witness `y`, read through `t`, both
-    moved). -/
-def projTm (Δ₀ : Ctx) : (T : VarType) → Term σ Δ₀ T → Step → SubE σ
-  | _, .pair t _, .fst => .tm Δ₀ _ t
-  | _, .pair _ t, .snd => .tm Δ₀ _ t
-  | _, .boxtm t, .box d =>
-      if hd : ModalSys.arr d = true then .tm (Δ₀.pushN d) _ (Term.move (Δ₀.push_moves_pushN hd) t)
-      else .hide
-  | _, .diatm y _ t, .dia d =>
-      if hd : ModalSys.arr d = true then
-        .body (y.move (dropMap Δ₀.focus d)) ((Δ₀.pushN d).openW (y.move (dropMap Δ₀.focus d))) _
-          (Term.move ((Δ₀.push_moves_pushN hd).openW y) t)
-      else .hide
+/-- A step into a term: components of a pair; `boxtm t`'s value at `l` (`t`, its new position sent
+    to
+    `l`); the content of `diatm y t` at `l` (the witness `y`, read through `t`, both sent there). -/
+def projTm (V : View) (ρ : Pos → Pos) : (T : VarType) → Term σ V T → Step → SubE σ
+  | _, .pair t _, .fst => .tm V _ t ρ
+  | _, .pair _ t, .snd => .tm V _ t ρ
+  | _, .boxtm t, .box l => .tm (V.push true) _ t (upd ρ V.new l)
+  | _, .diatm y hy t, .dia l =>
+      .body (y.move (upd ρ V.new l)) (V.pushW y hy) _ t (upd ρ V.new l)
   | _, _, _ => .hide
 
 /-- ⭐**A step into an entry.** -/
 def proj : SubE σ → Step → SubE σ
   | .ren w, s => .ren (.step w s)
-  | .tm Δ₀ T t, s => projTm Δ₀ T t s
-  | .body _ Δ₀ T t, s => projTm Δ₀ T t s
-  | _, _ => .hide
+  | .tm V T t ρ, s => projTm V ρ T t s
+  | .body _ V T t ρ, s => projTm V ρ T t s
+  | .hide, _ => .hide
 
 /-- The witness a witness entry lands on. -/
 def wIdx : SubE σ → VarSymb
   | .ren z => z
-  | .body z _ _ _ => z
-  | _ => .root ⟨0, .free 0⟩
-
-/-- The entry lands on a witness of the target: `◇⁰` survives. -/
-def isWit : SubE σ → Bool
-  | .ren _ => true
-  | .body _ _ _ _ => true
-  | _ => false
+  | .body z _ _ _ _ => z
+  | _ => .root ⟨[], .free 0⟩
 
 end SubE
 
@@ -93,8 +76,7 @@ def «at» (θ : Subst σ) : VarSymb → SubE σ
   | .step v s => (θ.at v).proj s
 
 /-- The entry at an address depends only on its root's. -/
-theorem at_congr {θ θ' : Subst σ} :
-    ∀ v : VarSymb, θ.root v.rt = θ'.root v.rt → θ.at v = θ'.at v
+theorem at_congr {θ θ' : Subst σ} : ∀ v : VarSymb, θ.root v.rt = θ'.root v.rt → θ.at v = θ'.at v
   | .root _, h => h
   | .step v s, h => by
       change (θ.at v).proj s = (θ'.at v).proj s
@@ -110,932 +92,504 @@ theorem at_id : ∀ v : VarSymb, (Subst.id : Subst σ).at v = .ren v
       rw [at_id v]
       rfl
 
-/-- Under a binder at layer `j`: the source slot `d` goes to the target slot `d'`. -/
-def under (θ : Subst σ) (j d d' : ℕ) : Subst σ where
-  root r := if r = ⟨j, .bnd d⟩ then .ren (.root ⟨j, .bnd d'⟩) else θ.root r
+/-- Changed at one root. -/
+def set (θ : Subst σ) (r₀ : Root) (e : SubE σ) : Subst σ where
+  root r := if r = r₀ then e else θ.root r
+
+theorem set_self (θ : Subst σ) (r₀ : Root) (e : SubE σ) : (θ.set r₀ e).root r₀ = e := if_pos rfl
+
+theorem set_ne {θ : Subst σ} {r₀ r : Root} {e : SubE σ} (h : r ≠ r₀) :
+    (θ.set r₀ e).root r = θ.root r := if_neg h
+
+theorem at_set {θ : Subst σ} {r₀ : Root} {e : SubE σ} {v : VarSymb} (h : v.rt ≠ r₀) :
+    (θ.set r₀ e).at v = θ.at v := at_congr v (set_ne h)
 
 end Subst
 
 /-! ## Fitting the target -/
 
-/-- ⭐**A context at layer `j` of a target stack**: focused at `j`, within the layers up to `j`. -/
-def Ctx.At (Δ₀ : Ctx) (L : Stack) (j : ℕ) : Prop :=
-  Δ₀.focus = j ∧ Stack.Le Δ₀.layers (L.take (j + 1))
-
-/-- The target grows at the layers up to `j`. -/
-def Stack.LeTo (L L' : Stack) (j : ℕ) : Prop := Stack.Le (L.take (j + 1)) (L'.take (j + 1))
-
 namespace SubE
 
-/-- ⭐**An entry fits a value** of type `T` at layer `j` of the target `L`: an address of the
-    layers up to `j`, or a term whose context sits at layer `j` of `L`. -/
-def Fits (L : Stack) (j : ℕ) : SubE σ → VarType → Prop
-  | .ren w, T => w.layer = j ∧ Stack.ref (L.take (j + 1)) w = some T
-  | .tm Δ₀ U _, T => U = T ∧ Δ₀.At L j
-  | .body z Δ₀ U _, T => U = T ∧ Δ₀.At L j ∧ ∃ Z, Stack.ref (L.take (j + 1)) z = some Z
-  | _, _ => False
-
-/-- ⭐**An entry fits a witness** with content type `X` at layer `j`: a witness of the target, a
-    witness read through a body whose context has it opened, a present value, or absent. -/
-def FitsW (L : Stack) (j : ℕ) : SubE σ → VarType → Prop
-  | .ren z, X => z.layer = j ∧ Stack.wit (L.take (j + 1)) z = some X
-  | .tm Δ₀ U _, X => U = X ∧ Δ₀.At L j
-  | .body z Δ₀ U _, X => U = X ∧ z.layer = j ∧ (∃ Z, Stack.wit (L.take (j + 1)) z = some Z) ∧
-      Δ₀.At (L.openAt j z) j
-  | .absent, _ => True
+/-- ⭐**An entry fits a value** of type `T` at `p`: an address there, or a term that moves there. -/
+def Fits (L : Tree) (p : Pos) : SubE σ → VarType → Prop
+  | .ren w, T => w.pos = p ∧ L.Ref w T
+  | .tm V U _ ρ, T => U = T ∧ p = ρ V.focus ∧ Tree.Moves ρ V.tree L
+  | .body z V U _ ρ, T => U = T ∧ p = ρ V.focus ∧ Tree.Moves ρ V.tree L ∧
+      (∃ Z, L.Wit z Z) ∧ L.Opened z
   | .hide, _ => False
 
-end SubE
+/-- ⭐**An entry fits a witness** with content type `X` at `p`: a witness there, possibly read
+    through a term that moves there once it is opened. -/
+def FitsW (L : Tree) (p : Pos) : SubE σ → VarType → Prop
+  | .ren z, X => z.pos = p ∧ L.Wit z X
+  | .body z V U _ ρ, X => z.pos = p ∧ (∃ Z, L.Wit z Z) ∧ U = X ∧ p = ρ V.focus ∧
+      Tree.Moves ρ V.tree (L.modify (Layer.openF z) p)
+  | _, _ => False
 
-/-! ### Growing the target -/
-
-theorem Stack.Le.leTo {L L' : Stack} (h : L.Le L') (j : ℕ) : Stack.LeTo L L' j := h.take _
-
-theorem Stack.take_push {L : Stack} {j f : ℕ} (hj : j ≤ f) (hf : f < L.length) :
-    (L.take (f + 1) ++ [Layer.empty]).take (j + 1) = L.take (j + 1) := by
-  rw [List.take_append_of_le_length (by rw [List.length_take]; omega), List.take_take,
-    Nat.min_eq_left (by omega)]
-
-theorem Stack.leTo_push {L : Stack} {j f : ℕ} (hj : j ≤ f) (hf : f < L.length) :
-    Stack.LeTo L (L.take (f + 1) ++ [Layer.empty]) j := by
-  unfold Stack.LeTo
-  rw [Stack.take_push hj hf]
-  exact Stack.Le.refl _
-
-theorem Stack.LeTo.openAt {L L' : Stack} {j : ℕ} (h : Stack.LeTo L L' j) (z : VarSymb) :
-    Stack.LeTo (L.openAt j z) (L'.openAt j z) j := by
-  unfold Stack.LeTo
-  rw [Stack.take_openAt L (Nat.lt_succ_self j), Stack.take_openAt L' (Nat.lt_succ_self j)]
-  exact Stack.Le.openAt h j z
-
-theorem Ctx.At.mono {Δ₀ : Ctx} {L L' : Stack} {j : ℕ} (h : Δ₀.At L j) (hR : Stack.LeTo L L' j) :
-    Δ₀.At L' j :=
-  ⟨h.1, h.2.trans hR⟩
-
-theorem SubE.Fits.mono {e : SubE σ} {L L' : Stack} {j : ℕ} {T : VarType} (h : e.Fits L j T)
-    (hR : Stack.LeTo L L' j) : e.Fits L' j T := by
+theorem Fits.mono {e : SubE σ} {L L' : Tree} {p : Pos} {T : VarType} (h : e.Fits L p T)
+    (hR : L.Le L') : e.Fits L' p T := by
   cases e with
-  | ren w => exact ⟨h.1, hR.ref w h.2⟩
-  | tm _ _ _ => exact ⟨h.1, h.2.mono hR⟩
-  | body _ _ _ _ =>
-      obtain ⟨h1, h2, Z, hZ⟩ := h
-      exact ⟨h1, h2.mono hR, Z, hR.ref _ hZ⟩
-  | hide => exact h.elim
-  | absent => exact h.elim
+  | ren w => exact ⟨h.1, hR.ref h.2⟩
+  | tm _ _ _ _ => exact ⟨h.1, h.2.1, h.2.2.trans_le hR⟩
+  | body _ _ _ _ _ =>
+      exact ⟨h.1, h.2.1, h.2.2.1.trans_le hR, h.2.2.2.1.imp fun _ => hR.wit, hR.opened h.2.2.2.2⟩
+  | hide => exact h
 
-theorem SubE.FitsW.mono {e : SubE σ} {L L' : Stack} {j : ℕ} {X : VarType} (h : e.FitsW L j X)
-    (hR : Stack.LeTo L L' j) : e.FitsW L' j X := by
+theorem FitsW.mono {e : SubE σ} {L L' : Tree} {p : Pos} {X : VarType} (h : e.FitsW L p X)
+    (hR : L.Le L') : e.FitsW L' p X := by
   cases e with
-  | ren z => exact ⟨h.1, hR.wit z h.2⟩
-  | tm _ _ _ => exact ⟨h.1, h.2.mono hR⟩
-  | body z _ _ _ =>
-      obtain ⟨h1, h2, ⟨Z, hZ⟩, h4⟩ := h
-      exact ⟨h1, h2, ⟨Z, hR.wit z hZ⟩, h4.mono (hR.openAt z)⟩
+  | ren z => exact ⟨h.1, hR.wit h.2⟩
+  | body z _ _ _ _ =>
+      exact ⟨h.1, h.2.1.imp fun _ => hR.wit, h.2.2.1, h.2.2.2.1,
+        h.2.2.2.2.trans_le (hR.modify (fun _ _ h => h.openF z) p)⟩
+  | tm _ _ _ _ => exact h
+  | hide => exact h
+
+/-- ⭐**Opening a witness's image**: a witness entry fits a value once its witness is opened. -/
+theorem FitsW.opened {e : SubE σ} {L : Tree} {p : Pos} {X : VarType} (h : e.FitsW L p X)
+    (hp : L.Has p) : e.Fits (L.modify (Layer.openF e.wIdx) p) p X := by
+  cases e with
+  | ren z =>
+      obtain ⟨rfl, hz⟩ := h
+      exact ⟨rfl, ((Tree.le_modify fun ℓ _ => ℓ.le_openF z).wit hz).ref (Tree.opened_openF_self hp)⟩
+  | body z _ _ _ _ =>
+      refine ⟨h.2.2.1, h.2.2.2.1, h.2.2.2.2, h.2.1.imp fun _ =>
+        (Tree.le_modify fun ℓ _ => ℓ.le_openF z).wit, ?_⟩
+      rw [← h.1]
+      exact Tree.opened_openF_self (h.2.1.elim fun _ hZ => hZ.all.pos)
+  | tm _ _ _ _ => exact h.elim
   | hide => exact h.elim
-  | absent => trivial
+
+theorem FitsW.wit {e : SubE σ} {L : Tree} {p : Pos} {X : VarType} (h : e.FitsW L p X) :
+    e.wIdx.pos = p ∧ ∃ Z, L.Wit e.wIdx Z := by
+  cases e with
+  | ren z => exact ⟨h.1, X, h.2⟩
+  | body z _ _ _ _ => exact ⟨h.1, h.2.1⟩
+  | tm _ _ _ _ => exact h.elim
+  | hide => exact h.elim
 
 /-! ### Steps into entries -/
 
-/-- Fresh layers above a context at layer `j` fit within the layers there. -/
-theorem Ctx.At.pushN {Δ₀ : Ctx} {L : Stack} {j d : ℕ} (h : Δ₀.At L j) (hj : j + d < L.length) :
-    (Δ₀.pushN d).At L (j + d) := by
-  have hl : j + d < (L.take (j + d + 1)).length := by rw [List.length_take]; omega
-  have := Ctx.pushN_le (Γ := Δ₀) (Δ := ⟨L.take (j + d + 1), j + d, hl⟩) (d := d)
-    (by rw [h.1]) ((Stack.take_le _ _).trans (h.2.trans (Stack.take_le_take L (by omega))))
-  exact ⟨this.focus, this.layers⟩
+variable {e : SubE σ} {L : Tree} {p : Pos} {A B : VarType}
 
-/-- `□`'s body context sits one layer up. -/
-theorem Ctx.At.push {Δ₀ : Ctx} {L : Stack} {j : ℕ} (h : Δ₀.At L j) (hj : j + 1 < L.length) :
-    Δ₀.push.At L (j + 1) := h.pushN hj
-
-/-- `◇⁰`'s body context opens the witness at the same layer. -/
-theorem Ctx.At.openW {Δ₀ : Ctx} {L : Stack} {j : ℕ} (h : Δ₀.At L j) (z : VarSymb) :
-    (Δ₀.openW z).At (L.openAt j z) j := by
-  refine ⟨h.1, ?_⟩
-  rw [Ctx.openW_layers, h.1, Stack.take_openAt L (Nat.lt_succ_self j)]
-  exact h.2.openAt j z
-
-theorem Stack.layerAt_lt {L : Stack} {j : ℕ} (hj : j < L.length) : (L.layerAt j).isSome := by
-  rw [Stack.layerAt_eq, List.getElem?_eq_getElem hj]
-  rfl
-
-theorem SubE.Fits.proj_fst {e : SubE σ} {L : Stack} {j : ℕ} {A B : VarType}
-    (h : e.Fits L j (.VTypeProd A B)) : (e.proj .fst).Fits L j A := by
+theorem Fits.fst (h : e.Fits L p (.VTypeProd A B)) : (e.proj .fst).Fits L p A := by
   cases e with
-  | ren w =>
-      refine ⟨by rw [VarSymb.layer_step, h.1]; rfl, Stack.ref_step_iff.mpr
-        ⟨_, h.2, rfl, ?_, fun _ hA => by cases hA⟩⟩
-      rw [show w.layer + Step.levels .fst = w.layer from by simp [Step.levels]]
-      exact Stack.ref_layerAt h.2
-  | tm Δ₀ U t =>
-      obtain ⟨rfl, hA⟩ := h
-      cases t with
-      | pair a _ => exact ⟨rfl, hA⟩
-  | body _ Δ₀ U t =>
-      obtain ⟨rfl, hA, -⟩ := h
-      cases t with
-      | pair a _ => exact ⟨rfl, hA⟩
-  | hide => exact h.elim
-  | absent => exact h.elim
+  | ren w => exact ⟨h.1, B, h.2⟩
+  | tm V U t ρ => obtain ⟨rfl, h⟩ := h; cases t; exact ⟨rfl, h⟩
+  | body z V U t ρ => obtain ⟨rfl, h₁, h₂, -⟩ := h; cases t; exact ⟨rfl, h₁, h₂⟩
+  | hide => exact h
 
-theorem SubE.Fits.proj_snd {e : SubE σ} {L : Stack} {j : ℕ} {A B : VarType}
-    (h : e.Fits L j (.VTypeProd A B)) : (e.proj .snd).Fits L j B := by
+theorem Fits.snd (h : e.Fits L p (.VTypeProd A B)) : (e.proj .snd).Fits L p B := by
   cases e with
-  | ren w =>
-      refine ⟨by rw [VarSymb.layer_step, h.1]; rfl, Stack.ref_step_iff.mpr
-        ⟨_, h.2, rfl, ?_, fun _ hA => by cases hA⟩⟩
-      rw [show w.layer + Step.levels .snd = w.layer from by simp [Step.levels]]
-      exact Stack.ref_layerAt h.2
-  | tm Δ₀ U t =>
-      obtain ⟨rfl, hA⟩ := h
-      cases t with
-      | pair _ b => exact ⟨rfl, hA⟩
-  | body _ Δ₀ U t =>
-      obtain ⟨rfl, hA, -⟩ := h
-      cases t with
-      | pair _ b => exact ⟨rfl, hA⟩
-  | hide => exact h.elim
-  | absent => exact h.elim
+  | ren w => exact ⟨h.1, A, h.2⟩
+  | tm V U t ρ => obtain ⟨rfl, h⟩ := h; cases t; exact ⟨rfl, h⟩
+  | body z V U t ρ => obtain ⟨rfl, h₁, h₂, -⟩ := h; cases t; exact ⟨rfl, h₁, h₂⟩
+  | hide => exact h
 
-/-- An address of the layers up to `j` steps up into the layers up to `j + d`. -/
-theorem Stack.ref_up {L : Stack} {j : ℕ} {w : VarSymb} {U : VarType} (d : ℕ)
-    (h : Stack.ref (L.take (j + 1)) w = some U) : Stack.ref (L.take (j + d + 1)) w = some U :=
-  (Stack.take_le_take L (by omega)).ref w h
+/-- A term's own branch, sent to the end of a move. -/
+theorem _root_.V13.Tree.Moves.push {V : View} {ρ : Pos → Pos} (h : Tree.Moves ρ V.tree L) {l : Pos}
+    (ha : L.Arrow (ρ V.focus) l) : Tree.Moves (upd ρ V.new l) (V.push true).tree L :=
+  h.add V.good V.not_has_new (fun _ hc => Nat.lt_irrefl _
+    (V.good.boxes _ hc _ (List.mem_cons_of_mem _ List.mem_cons_self))) ha fun h => by cases h
 
-theorem Stack.layerAt_up {L : Stack} {j : ℕ} (hj : j < L.length) :
-    (Stack.layerAt (L.take (j + 1)) j).isSome :=
-  Stack.layerAt_lt (by rw [List.length_take]; omega)
-
-/-- ⭐**A necessary-object entry's value along an arrow.** -/
-theorem SubE.Fits.proj_box {e : SubE σ} {L : Stack} {j d : ℕ} {A : VarType}
-    (h : e.Fits L j (.VTypeBox A)) (hd : ModalSys.arr d = true) (hj : j + d < L.length) :
-    (e.proj (.box d)).Fits L (j + d) A := by
+/-- ⭐**A necessary-object entry's value, one move away.** -/
+theorem Fits.box (h : e.Fits L p (.VTypeBox A)) {l : Pos} (ha : L.Arrow p l) :
+    (e.proj (.box l)).Fits L l A := by
   cases e with
-  | ren w =>
-      obtain ⟨rfl, hw⟩ := h
-      exact ⟨rfl, Stack.ref_step_iff.mpr ⟨_, Stack.ref_up d hw, VarType.step_box hd A,
-        Stack.layerAt_up hj, fun _ hA => by cases hA⟩⟩
-  | tm Δ₀ U t =>
-      obtain ⟨rfl, hA⟩ := h
-      cases t with
-      | boxtm t =>
-          simp only [SubE.proj, SubE.projTm, dif_pos hd]
-          exact ⟨rfl, hA.pushN hj⟩
-  | body _ Δ₀ U t =>
-      obtain ⟨rfl, hA, -⟩ := h
-      cases t with
-      | boxtm t =>
-          simp only [SubE.proj, SubE.projTm, dif_pos hd]
-          exact ⟨rfl, hA.pushN hj⟩
-  | hide => exact h.elim
-  | absent => exact h.elim
+  | ren w => exact ⟨rfl, h.2, h.1 ▸ ha⟩
+  | tm V U t ρ =>
+      obtain ⟨rfl, rfl, h⟩ := h
+      cases t
+      exact ⟨rfl, (upd_self _ _ _).symm, h.push ha⟩
+  | body z V U t ρ =>
+      obtain ⟨rfl, rfl, h, -⟩ := h
+      cases t
+      exact ⟨rfl, (upd_self _ _ _).symm, h.push ha⟩
+  | hide => exact h
 
-/-- A witness of `□`'s body, moved along an arrow, from a context at layer `j`. -/
-theorem Ctx.At.moveWit {Δ₀ : Ctx} {L : Stack} {j d : ℕ} (h : Δ₀.At L j)
-    (hd : ModalSys.arr d = true) (hj : j + d < L.length) {y : VarSymb} {X : VarType}
-    (hy : Δ₀.push.wit y = some X) : (y.move (dropMap Δ₀.focus d)).layer = j + d ∧
-      Stack.wit (L.take (j + d + 1)) (y.move (dropMap Δ₀.focus d)) = some X := by
-  obtain ⟨hl, hw⟩ := Ctx.wit_iff.mp ((Δ₀.push_moves_pushN hd).witF hy)
-  have hp := h.pushN hj
-  exact ⟨by rw [hl, hp.1], hp.2.wit _ hw⟩
-
-/-- ⭐**A possible-object entry's content along an arrow.** -/
-theorem SubE.Fits.proj_dia {e : SubE σ} {L : Stack} {j d : ℕ} {A : VarType}
-    (h : e.Fits L j (.VTypeDia A)) (hd : ModalSys.arr d = true) (hj : j + d < L.length) :
-    (e.proj (.dia d)).FitsW L (j + d) A := by
+/-- ⭐**A possible-object entry's content, one move away.** -/
+theorem Fits.dia (h : e.Fits L p (.VTypeDia A)) {l : Pos} (ha : L.Arrow p l) :
+    (e.proj (.dia l)).FitsW L l A := by
+  have key : ∀ {V : View} {ρ : Pos → Pos} (_ : Tree.Moves ρ V.tree L) (_ : p = ρ V.focus)
+      (y : VarSymb) (hy : ∃ X, V.Poss y X), (y.move (upd ρ V.new l)).pos = l ∧
+      (∃ Z, L.Wit (y.move (upd ρ V.new l)) Z) ∧ l = upd ρ V.new l (V.pushW y hy).focus ∧
+      Tree.Moves (upd ρ V.new l) (V.pushW y hy).tree
+        (L.modify (Layer.openF (y.move (upd ρ V.new l))) l) := by
+    intro V ρ h₀ e₀ y hy
+    have hm := h₀.push (e₀ ▸ ha)
+    refine ⟨?_, hy.imp fun _ h => hm.wit h.1.2, (upd_self _ _ _).symm, ?_⟩
+    · rw [y.pos_move, hy.elim fun _ h => h.1.1]
+      exact upd_self _ _ _
+    · have := hm.modify V.new (f := Layer.openF y) (f' := Layer.openF (y.move (upd ρ V.new l)))
+        (fun _ => by rfl) (fun _ => by rfl) (fun _ _ _ hm => ⟨hm.entries, hm.slots, fun z hz => by
+          simp only [Layer.openF, List.mem_append, List.mem_singleton] at hz ⊢
+          exact hz.imp (hm.opened z) fun e => by rw [e], hm.frozen⟩)
+        fun _ _ _ _ hm => ⟨hm.entries, hm.slots, fun z hz => by
+          simp only [Layer.openF, List.mem_append, List.mem_singleton]
+          exact Or.inl (hm.opened z hz), hm.frozen⟩
+      rwa [upd_self] at this
   cases e with
-  | ren w =>
-      obtain ⟨rfl, hw⟩ := h
-      exact ⟨rfl, Stack.wit_step_iff.mpr ⟨rfl, Stack.layerAt_up hj, A, Stack.ref_up d hw,
-        VarType.step_dia hd A⟩⟩
-  | tm Δ₀ U t =>
-      obtain ⟨rfl, hA⟩ := h
+  | ren w => exact ⟨rfl, h.2, h.1 ▸ ha⟩
+  | tm V U t ρ =>
+      obtain ⟨rfl, h₁, h₂⟩ := h
       cases t with
       | diatm y hy t =>
-          obtain ⟨X, hX⟩ := hy
-          obtain ⟨h1, h2⟩ := hA.moveWit hd hj hX.1
-          simp only [SubE.proj, SubE.projTm, dif_pos hd]
-          exact ⟨rfl, h1, ⟨X, h2⟩, (hA.pushN hj).openW _⟩
-  | body _ Δ₀ U t =>
-      obtain ⟨rfl, hA, -⟩ := h
+          obtain ⟨k₁, k₂, k₃, k₄⟩ := key h₂ h₁ y hy
+          exact ⟨k₁, k₂, rfl, k₃, k₄⟩
+  | body z V U t ρ =>
+      obtain ⟨rfl, h₁, h₂, -⟩ := h
       cases t with
       | diatm y hy t =>
-          obtain ⟨X, hX⟩ := hy
-          obtain ⟨h1, h2⟩ := hA.moveWit hd hj hX.1
-          simp only [SubE.proj, SubE.projTm, dif_pos hd]
-          exact ⟨rfl, h1, ⟨X, h2⟩, (hA.pushN hj).openW _⟩
+          obtain ⟨k₁, k₂, k₃, k₄⟩ := key h₂ h₁ y hy
+          exact ⟨k₁, k₂, rfl, k₃, k₄⟩
   | hide => exact h.elim
-  | absent => exact h.elim
 
-/-- The witness of a possible-object entry's content, `d` layers up. -/
-abbrev SubE.dw (e : SubE σ) (d : ℕ) : VarSymb := (e.proj (.dia d)).wIdx
-
-/-- The content of a possible-object entry lands on a witness. -/
-theorem SubE.Fits.isWit_dia {e : SubE σ} {L : Stack} {j d : ℕ} {A : VarType}
-    (h : e.Fits L j (.VTypeDia A)) (hd : ModalSys.arr d = true) :
-    (e.proj (.dia d)).isWit = true := by
+/-- The content of a possible-object entry belongs to a possible object of the target. -/
+theorem Fits.held (h : e.Fits L p (.VTypeDia A)) (l : Pos) : L.Has (e.proj (.dia l)).wIdx.base := by
+  have key : ∀ {V : View} {ρ : Pos → Pos} (_ : Tree.Moves ρ V.tree L) (y : VarSymb)
+      (_ : ∃ X, V.Poss y X), L.Has (y.move (upd ρ V.new l)).base := fun {V ρ} h y ⟨X, hy⟩ => by
+    obtain ⟨x, rfl, hx, hr, -⟩ := hy.held
+    rw [VarSymb.base_move]
+    change L.Has (upd ρ V.new l x.pos)
+    rw [upd_ne hx]
+    exact h.has hr.all.pos
   cases e with
-  | ren w => rfl
-  | tm Δ₀ U t =>
-      obtain ⟨rfl, -⟩ := h
+  | ren w => exact h.2.all.pos
+  | tm V U t ρ =>
+      obtain ⟨rfl, -, h₂⟩ := h
       cases t with
-      | diatm y hy t => simp only [SubE.proj, SubE.projTm, dif_pos hd, SubE.isWit]
-  | body _ Δ₀ U t =>
-      obtain ⟨rfl, -, -⟩ := h
+      | diatm y hy t => exact key h₂ y hy
+  | body z V U t ρ =>
+      obtain ⟨rfl, -, h₂, -⟩ := h
       cases t with
-      | diatm y hy t => simp only [SubE.proj, SubE.projTm, dif_pos hd, SubE.isWit]
+      | diatm y hy t => exact key h₂ y hy
   | hide => exact h.elim
-  | absent => exact h.elim
 
-/-- The witness of a possible-object entry's content belongs to a possible object of its layer or
-    below. -/
-theorem SubE.Fits.base_dia {e : SubE σ} {L : Stack} {j d : ℕ} {A : VarType}
-    (h : e.Fits L j (.VTypeDia A)) (hd : ModalSys.arr d = true) : (e.dw d).base ≤ j := by
-  have key : ∀ {Δ₀ : Ctx} (_ : Δ₀.focus = j) (y : VarSymb) (_ : y.base ≤ Δ₀.focus),
-      (y.move (dropMap Δ₀.focus d)).base ≤ j := fun {Δ₀} hf y hy => by
-    rw [VarSymb.base_move (ArrMap.drop _ hd), dropMap_le hy, ← hf]
-    exact hy
-  cases e with
-  | ren w => exact Nat.le_of_eq h.1
-  | tm Δ₀ U t =>
-      obtain ⟨rfl, hA⟩ := h
-      cases t with
-      | diatm y hy t =>
-          simp only [SubE.dw, SubE.proj, SubE.projTm, dif_pos hd, SubE.wIdx]
-          exact key hA.1 y (hy.elim fun _ h => h.2)
-  | body _ Δ₀ U t =>
-      obtain ⟨rfl, hA, -⟩ := h
-      cases t with
-      | diatm y hy t =>
-          simp only [SubE.dw, SubE.proj, SubE.projTm, dif_pos hd, SubE.wIdx]
-          exact key hA.1 y (hy.elim fun _ h => h.2)
-  | hide => exact h.elim
-  | absent => exact h.elim
-
-/-- ⭐**Opening a witness's image**: a witness entry fits a value once its witness is opened. -/
-theorem SubE.FitsW.fits_openAt {e : SubE σ} {L : Stack} {j : ℕ} {X : VarType}
-    (h : e.FitsW L j X) (hw : e.isWit = true) (hj : j < L.length) :
-    e.Fits (L.openAt j e.wIdx) j X := by
-  cases e with
-  | ren z =>
-      refine ⟨h.1, ?_⟩
-      rw [Stack.take_openAt L (Nat.lt_succ_self j)]
-      refine Stack.ref_of_wit ((Stack.le_openAt _ j z).wit z h.2) ?_
-      rw [h.1]
-      exact Stack.isOpened_openAt_self (by rw [List.length_take]; omega) z
-  | body z Δ₀ U t =>
-      obtain ⟨h1, hzl, ⟨Z, hZ⟩, h4⟩ := h
-      refine ⟨h1, h4, Z, ?_⟩
-      rw [Stack.take_openAt L (Nat.lt_succ_self j)]
-      refine Stack.ref_of_wit ((Stack.le_openAt _ j z).wit z hZ) ?_
-      rw [hzl]
-      exact Stack.isOpened_openAt_self (by rw [List.length_take]; omega) z
-  | tm _ _ _ => cases hw
-  | hide => cases hw
-  | absent => cases hw
+end SubE
 
 /-! ## Fitting substitutions -/
 
-/-! ## Truncated stacks -/
-
-theorem Stack.getElem?_push {L : Stack} {f j : ℕ} (hf : f < L.length) :
-    (L.take (f + 1) ++ [Layer.empty])[j]? =
-      if j ≤ f then L[j]? else if j = f + 1 then some Layer.empty else none := by
-  have hl : (L.take (f + 1)).length = f + 1 := by rw [List.length_take]; omega
-  split_ifs with h1 h2
-  · rw [List.getElem?_append_left (by omega), List.getElem?_take_of_lt (by omega)]
-  · rw [List.getElem?_append_right (by omega), hl, h2, Nat.sub_self]; rfl
-  · rw [List.getElem?_append_right (by omega), hl]
-    exact List.getElem?_eq_none (by simp only [List.length_singleton]; omega)
-
-theorem Stack.decl_push {L : Stack} {f : ℕ} (hf : f < L.length) {r : Root} {T : VarType}
-    (h : Stack.decl (L.take (f + 1) ++ [Layer.empty]) r = some T) :
-    r.layer ≤ f ∧ L.decl r = some T := by
-  obtain ⟨j, n | d⟩ := r
-  · simp only [Stack.decl] at h
-    rw [Stack.getElem?_push hf] at h
-    by_cases h1 : j ≤ f
-    · rw [if_pos h1] at h; exact ⟨h1, h⟩
-    · rw [if_neg h1] at h
-      by_cases h2 : j = f + 1
-      · rw [if_pos h2] at h; simp [Layer.empty] at h
-      · rw [if_neg h2] at h; cases h
-  · simp only [Stack.decl] at h
-    rw [Stack.getElem?_push hf] at h
-    by_cases h1 : j ≤ f
-    · rw [if_pos h1] at h; exact ⟨h1, h⟩
-    · rw [if_neg h1] at h
-      by_cases h2 : j = f + 1
-      · rw [if_pos h2] at h; simp [Layer.empty] at h
-      · rw [if_neg h2] at h; cases h
-
-theorem Stack.wit_root_push {L : Stack} {f : ℕ} (hf : f < L.length) {r : Root} {X : VarType}
-    (h : Stack.wit (L.take (f + 1) ++ [Layer.empty]) (.root r) = some X) :
-    r.layer ≤ f ∧ L.wit (.root r) = some X := by
-  obtain ⟨j, n | d⟩ := r
-  · simp only [Stack.wit] at h
-    rw [Stack.getElem?_push hf] at h
-    by_cases h1 : j ≤ f
-    · rw [if_pos h1] at h; exact ⟨h1, h⟩
-    · rw [if_neg h1] at h
-      by_cases h2 : j = f + 1
-      · rw [if_pos h2] at h; simp [Layer.empty] at h
-      · rw [if_neg h2] at h; cases h
-  · simp [Stack.wit] at h
-
-theorem Stack.isOpened_push {L : Stack} {f : ℕ} (hf : f < L.length) {m : ℕ} {y : VarSymb}
-    (h : Stack.isOpened (L.take (f + 1) ++ [Layer.empty]) m y = true) :
-    m ≤ f ∧ L.isOpened m y = true := by
-  unfold Stack.isOpened Stack.layerAt at h ⊢
-  rw [Stack.getElem?_push hf] at h
-  by_cases h1 : m ≤ f
-  · rw [if_pos h1] at h; exact ⟨h1, h⟩
-  · rw [if_neg h1] at h
-    by_cases h2 : m = f + 1
-    · rw [if_pos h2] at h; simp [Layer.empty] at h
-    · rw [if_neg h2] at h; cases h
-
 namespace Subst
 
-/-- ⭐**A substitution fits** from the source stack `L` to the target `L'`: as many layers, the
-    declared roots and the witness roots fit, and every opening is a witness whose entry fits a
-    value. -/
-structure Ok (θ : Subst σ) (L L' : Stack) : Prop where
-  length : L.length = L'.length
-  decl : ∀ r T, L.decl r = some T → (θ.root r).Fits L' r.layer T
-  wroot : ∀ r X, L.wit (.root r) = some X → (θ.root r).FitsW L' r.layer X
-  opened : ∀ y, L.isOpened y.layer y = true →
-    ∃ X, L.wit y = some X ∧ (θ.at y).Fits L' y.layer X
+/-- ⭐**A substitution fits** from the tree `L` to `L'`: the positions are there, the declared roots
+    and the witness roots fit, and every opening is a witness whose entry fits a value. -/
+structure Ok (θ : Subst σ) (L L' : Tree) : Prop where
+  sk : L.Sk L'
+  decl : ∀ r T, L.entry r = some (.decl T) → (θ.root r).Fits L' r.pos T
+  wroot : ∀ r X, L.entry r = some (.wit X) → (θ.root r).FitsW L' r.pos X
+  opened : ∀ y, L.Opened y → ∃ X, L.Wit y X ∧ (θ.at y).Fits L' y.pos X
 
 /-- ⭐**Every address fits.** -/
-theorem Ok.fits {θ : Subst σ} {L L' : Stack} (h : θ.Ok L L') :
-    ∀ v : VarSymb, (∀ T, L.ref v = some T → (θ.at v).Fits L' v.layer T) ∧
-      (∀ X, L.wit v = some X → (θ.at v).FitsW L' v.layer X)
-  | .root r => by
-      refine ⟨fun T hT => ?_, fun X hX => h.wroot r X hX⟩
-      rcases Stack.ref_root hT with hd | ⟨hw, ho⟩
+theorem Ok.fits {θ : Subst σ} {L L' : Tree} (h : θ.Ok L L') : ∀ {v : VarSymb} {T : VarType},
+    L.Ref v T → (θ.at v).Fits L' v.pos T
+  | .root r, T, hv => by
+      rcases hv with hd | ⟨hw, ho⟩
       · exact h.decl r T hd
       · obtain ⟨X, hX, hf⟩ := h.opened (.root r) ho
-        rw [hw] at hX
-        cases hX
+        cases Eq.trans (Eq.symm hw) hX
         exact hf
-  | .step u s => by
-      obtain ⟨ihr, -⟩ := Ok.fits h u
-      refine ⟨fun T hT => ?_, fun X hX => ?_⟩
-      · obtain ⟨U, hU, hs, hl, ho⟩ := Stack.ref_step_iff.mp hT
-        have hl' := Stack.layerAt_isSome hl
-        rw [h.length] at hl'
-        have hf := ihr U hU
-        rcases VarType.step_cases hs with ⟨rfl, _, rfl⟩ | ⟨rfl, _, rfl⟩ | ⟨d, rfl, hd, rfl⟩ |
-          ⟨d, rfl, hd, rfl⟩
-        · exact hf.proj_fst
-        · exact hf.proj_snd
-        · exact hf.proj_box hd hl'
-        · obtain ⟨X, hX, hf'⟩ := h.opened (.step u (.dia d)) (ho _ rfl rfl)
-          rw [Stack.wit_step_iff.mpr ⟨rfl, hl, _, hU, hs⟩] at hX
-          cases hX
-          exact hf'
-      · obtain ⟨hc, hl, A, hA, hs⟩ := Stack.wit_step_iff.mp hX
-        have hl' := Stack.layerAt_isSome hl
-        rw [h.length] at hl'
-        rcases VarType.step_cases hs with ⟨rfl, _, hU⟩ | ⟨rfl, _, hU⟩ | ⟨d, rfl, hd, hU⟩ |
-          ⟨d, rfl, hd, hU⟩
-        · cases hU
-        · cases hU
-        · cases hU
-        · cases hU
-          exact (ihr _ hA).proj_dia hd hl'
+  | .step v .fst, _, ⟨_, hv⟩ => (h.fits hv).fst
+  | .step v .snd, _, ⟨_, hv⟩ => (h.fits hv).snd
+  | .step v (.box _), _, hv => (h.fits hv.1).box (h.sk.arrow hv.2)
+  | .step v (.dia l), T, hv => by
+      obtain ⟨X, hX, hf⟩ := h.opened _ hv.2.2
+      cases hX.1.unique hv.1
+      exact hf
+
+theorem Ok.fitsW {θ : Subst σ} {L L' : Tree} (h : θ.Ok L L') : ∀ {y : VarSymb} {X : VarType},
+    L.Wit y X → (θ.at y).FitsW L' y.pos X
+  | .root r, X, hy => h.wroot r X hy
+  | .step _ (.dia _), _, hy => (h.fits hy.1).dia (h.sk.arrow hy.2)
+
+theorem Ok.mono {θ : Subst σ} {L L' L'' : Tree} (h : θ.Ok L L') (h' : L'.Le L'') : θ.Ok L L'' :=
+  ⟨h.sk.trans h'.sk, fun r T hr => (h.decl r T hr).mono h', fun r X hr => (h.wroot r X hr).mono h',
+    fun y hy => (h.opened y hy).imp fun _ h => ⟨h.1, h.2.mono h'⟩⟩
 
 /-! ### Through the formers -/
 
-/-- ⭐**Into `□`**: the same entries fit the truncated stacks. -/
-theorem Ok.push {θ : Subst σ} {L L' : Stack} (h : θ.Ok L L') {f : ℕ}
-    (hf : f < L.length) :
-    θ.Ok (L.take (f + 1) ++ [Layer.empty]) (L'.take (f + 1) ++ [Layer.empty]) := by
-  have hf' : f < L'.length := h.length ▸ hf
-  refine ⟨by simp only [List.length_append, List.length_take, List.length_singleton, h.length],
-    fun r T hd => ?_, fun r X hw => ?_, fun y ho => ?_⟩
-  · obtain ⟨hr, hd⟩ := Stack.decl_push hf hd
-    exact (h.decl r T hd).mono (Stack.leTo_push hr hf')
-  · obtain ⟨hr, hw⟩ := Stack.wit_root_push hf hw
-    exact (h.wroot r X hw).mono (Stack.leTo_push hr hf')
-  · obtain ⟨hm, ho⟩ := Stack.isOpened_push hf ho
-    obtain ⟨X, hX, hfit⟩ := h.opened y ho
-    refine ⟨X, (Stack.Le.of_prefix (List.prefix_append _ _)).wit y (Stack.wit_take hX hm), ?_⟩
-    exact hfit.mono (Stack.leTo_push hm hf')
+/-- ⭐**Into `□`.** -/
+theorem Ok.add {θ : Subst σ} {L L' : Tree} (h : θ.Ok L L') {p : Pos} (hp : ¬ L.Has p)
+    (hp' : ¬ L'.Has p) (f : Bool) : θ.Ok (L.add p f) (L'.add p f) := by
+  have hle := Tree.le_add hp' f
+  refine ⟨⟨fun q hq => ?_, fun q hq => ?_⟩, fun r T hr => (h.decl r T (Tree.entry_add hr).2).mono
+      hle,
+    fun r X hr => (h.wroot r X (Tree.entry_add hr).2).mono hle, fun y hy => ?_⟩
+  · rcases Tree.has_add hq with rfl | hq
+    · exact ⟨_, if_pos rfl⟩
+    · exact hle.sk.has q (h.sk.has q hq)
+  · obtain ⟨ℓ, hℓ, hf⟩ := hq
+    rw [Tree.at_add] at hℓ
+    split_ifs at hℓ with e
+    · exact ⟨ℓ, by rw [Tree.at_add, if_pos e]; exact hℓ, hf⟩
+    · exact hle.sk.free q (h.sk.free q ⟨ℓ, hℓ, hf⟩)
+  · exact (h.opened y (Tree.opened_add hy).2).imp fun _ h =>
+      ⟨(Tree.le_add hp f).wit h.1, h.2.mono hle⟩
 
-/-- ⭐**Into `◇⁰`**: opening the witness `y` at layer `j` of the source, with a target `L''` that
-    grows `L'` and where `y`'s entry fits a value. -/
-theorem Ok.openAt {θ : Subst σ} {L L' L'' : Stack} (h : θ.Ok L L') {y : VarSymb} {j : ℕ}
-    {X : VarType} (hy : L.wit y = some X) (hyj : y.layer = j) (hle : L'.Le L'')
-    (hlen : L''.length = L'.length) (hnew : (θ.at y).Fits L'' j X) :
-    θ.Ok (L.openAt j y) L'' := by
-  refine ⟨by rw [Stack.length_openAt, hlen, h.length], fun r T hd => ?_, fun r X' hw => ?_,
-    fun y' ho => ?_⟩
-  · rw [Stack.decl_openAt] at hd
-    exact (h.decl r T hd).mono (hle.leTo _)
-  · rw [Stack.wit_root_openAt] at hw
-    exact (h.wroot r X' hw).mono (hle.leTo _)
-  · rcases Stack.isOpened_openAt ho with ⟨-, hy'⟩ | ho
-    · rw [hy']
-      refine ⟨X, (Stack.le_openAt L j y).wit y hy, ?_⟩
-      rw [hyj]
-      simpa using hnew
-    · obtain ⟨X', hX', hfit⟩ := h.opened y' ho
-      exact ⟨X', (Stack.le_openAt L j y).wit y' hX', hfit.mono (hle.leTo _)⟩
+/-- ⭐**Into `◇⁰`**: the witness opened, and its image. -/
+theorem Ok.openF {θ : Subst σ} {L L' : Tree} (h : θ.Ok L L') {y : VarSymb} {X : VarType}
+    (hy : L.Wit y X) : θ.Ok (L.modify (Layer.openF y) y.pos)
+      (L'.modify (Layer.openF (θ.at y).wIdx) y.pos) := by
+  have hle : L'.Le (L'.modify (Layer.openF (θ.at y).wIdx) y.pos) :=
+    Tree.le_modify fun ℓ _ => ℓ.le_openF _
+  have hL : L.Le (L.modify (Layer.openF y) y.pos) := Tree.le_modify fun ℓ _ => ℓ.le_openF _
+  refine ⟨(Tree.sk_modify _ (fun _ => by rfl) _ _).2.trans (h.sk.trans hle.sk), fun r T hr => ?_,
+    fun r X hr => ?_, fun z hz => ?_⟩
+  · rw [Tree.entry_openF] at hr
+    exact (h.decl r T hr).mono hle
+  · rw [Tree.entry_openF] at hr
+    exact (h.wroot r X hr).mono hle
+  · rcases Tree.opened_openF hz with rfl | hz
+    · exact ⟨X, hL.wit hy, (h.fitsW hy).opened (h.sk.has _ hy.all.pos)⟩
+    · exact (h.opened z hz).imp fun _ h => ⟨hL.wit h.1, h.2.mono hle⟩
 
 /-- ⭐**Under a binder**: the new slot goes to the target's new slot. -/
-theorem Ok.under {θ : Subst σ} {L L' : Stack} (h : θ.Ok L L') {j d d' : ℕ} (T : VarType)
-    (hs : L.BndBelow d) (ht : L'.BndBelow d') (hj : j < L.length) :
-    (θ.under j d d').Ok (L.bindAt j d T) (L'.bindAt j d' T) := by
-  have hj' : j < L'.length := h.length ▸ hj
-  have hle := Stack.le_bindAt ht j T
-  refine ⟨by rw [Stack.length_bindAt, Stack.length_bindAt, h.length], fun r U hd => ?_,
-    fun r X hw => ?_, fun y ho => ?_⟩
-  · by_cases hr : r = ⟨j, .bnd d⟩
-    · subst hr
-      rw [Stack.decl_bindAt_self hj] at hd
-      cases hd
-      simp only [Subst.under, if_true]
-      refine ⟨rfl, Stack.ref_of_decl ?_⟩
-      rw [Stack.decl_take (Nat.lt_succ_self j)]
-      exact Stack.decl_bindAt_self hj' d' T
-    · rw [Stack.decl_bindAt_ne hr] at hd
-      simp only [Subst.under, if_neg hr]
-      exact (h.decl r U hd).mono (hle.leTo _)
-  · rw [Stack.wit_root_bindAt] at hw
-    have hr : r ≠ ⟨j, .bnd d⟩ := by rintro rfl; simp [Stack.wit] at hw
-    simp only [Subst.under, if_neg hr]
-    exact (h.wroot r X hw).mono (hle.leTo _)
-  · rw [Stack.isOpened_bindAt] at ho
-    obtain ⟨X, hX, hfit⟩ := h.opened y ho
-    have hr : θ.root y.rt = (θ.under j d d').root y.rt := by
-      simp only [Subst.under]
-      rw [if_neg]
-      intro he
-      exact absurd (hs.lt_of_wit hX he) (lt_irrefl d)
-    refine ⟨X, (Stack.le_bindAt hs j T).wit y hX, ?_⟩
-    rw [← at_congr y hr]
-    exact hfit.mono (hle.leTo _)
+theorem Ok.bindF {θ : Subst σ} {L L' : Tree} (h : θ.Ok L L') {p : Pos} (hp : L.Has p) {d d' : ℕ}
+    (hd : L.SlotsBelow d) (hd' : L'.SlotsBelow d') (T : VarType) :
+    (θ.set ⟨p, .bnd d⟩ (.ren (.root ⟨p, .bnd d'⟩))).Ok (L.modify (Layer.bindF d T) p)
+      (L'.modify (Layer.bindF d' T) p) := by
+  have hle : L'.Le (L'.modify (Layer.bindF d' T) p) :=
+    Tree.le_modify fun ℓ hℓ => Layer.le_bindF (hd' _ ℓ hℓ) T
+  have hL : L.Le (L.modify (Layer.bindF d T) p) :=
+    Tree.le_modify fun ℓ hℓ => Layer.le_bindF (hd _ ℓ hℓ) T
+  refine ⟨(Tree.sk_modify _ (fun _ => by rfl) _ _).2.trans (h.sk.trans hle.sk), fun r U hr => ?_,
+    fun r X hr => ?_, fun y hy => ?_⟩
+  · by_cases e : r = ⟨p, .bnd d⟩
+    · subst e
+      rw [Tree.entry_bindF_self hp] at hr
+      cases hr
+      rw [set_self]
+      exact ⟨rfl, Or.inl (Tree.entry_bindF_self (h.sk.has p hp) d' T)⟩
+    · rw [Tree.entry_bindF_ne e] at hr
+      rw [set_ne e]
+      exact (h.decl r U hr).mono hle
+  · by_cases e : r = ⟨p, .bnd d⟩
+    · subst e
+      rw [Tree.entry_bindF_self hp] at hr
+      cases hr
+    · rw [Tree.entry_bindF_ne e] at hr
+      rw [set_ne e]
+      exact (h.wroot r X hr).mono hle
+  · obtain ⟨X, hX, hf⟩ := h.opened y (Tree.opened_bindF hy)
+    exact ⟨X, hL.wit hX, by rw [at_set (hd.ne hX.typed p)]; exact hf.mono hle⟩
 
-/-! ### On contexts -/
+/-! ### On views and contexts -/
 
-theorem Ok.fits_ty {θ : Subst σ} {Γ Δ : Ctx} (hf : Γ.focus = Δ.focus)
-    (hθ : θ.Ok Γ.layers Δ.layers) {v : VarSymb} {T : VarType} (hv : Γ.ty v = some T) :
-    (θ.at v).Fits Δ.layers Δ.focus T := by
-  obtain ⟨hl, hr⟩ := Ctx.ty_iff.mp hv
-  have := (hθ.fits v).1 T hr
-  rwa [hl, hf] at this
+/-- ⭐**A substitution from one view to another**: at the same place. -/
+structure On (θ : Subst σ) (V W : View) : Prop where
+  focus : V.focus = W.focus
+  bd : V.bd = W.bd
+  ok : θ.Ok V.tree W.tree
 
-theorem Ok.fitsW_wit {θ : Subst σ} {Γ Δ : Ctx} (hf : Γ.focus = Δ.focus)
-    (hθ : θ.Ok Γ.layers Δ.layers) {y : VarSymb} {X : VarType} (hy : Γ.wit y = some X) :
-    (θ.at y).FitsW Δ.layers Δ.focus X := by
-  obtain ⟨hl, hr⟩ := Ctx.wit_iff.mp hy
-  have := (hθ.fits y).2 X hr
-  rwa [hl, hf] at this
+/-- ⭐**A substitution from one context to another**: by the same route. -/
+structure OnC (θ : Subst σ) (Γ Δ : Ctx) : Prop where
+  view : θ.On Γ.toView Δ.toView
+  past : Γ.past <+: Δ.past
 
-theorem Ok.ctxPush {θ : Subst σ} {Γ Δ : Ctx} (hf : Γ.focus = Δ.focus)
-    (hθ : θ.Ok Γ.layers Δ.layers) : θ.Ok Γ.push.layers Δ.push.layers := by
-  rw [Ctx.push_layers, Ctx.push_layers, ← hf]
-  exact hθ.push Γ.wf
+namespace On
 
-theorem Ok.ctxUnder {θ : Subst σ} {Γ Δ : Ctx} (hf : Γ.focus = Δ.focus)
-    (hθ : θ.Ok Γ.layers Δ.layers) {d d' : ℕ} (T : VarType) (hs : Γ.layers.BndBelow d)
-    (ht : Δ.layers.BndBelow d') :
-    (θ.under Γ.focus d d').Ok (Γ.bind d T).layers (Δ.bind d' T).layers := by
-  rw [Ctx.bind_layers, Ctx.bind_layers, ← hf]
-  exact hθ.under T hs ht Γ.wf
+variable {θ : Subst σ} {V W : View}
 
-/-- Into `◇⁰_y` where `y`'s image is a witness: the target opens it. -/
-theorem Ok.ctxOpenW {θ : Subst σ} {Γ Δ : Ctx} (hf : Γ.focus = Δ.focus)
-    (hθ : θ.Ok Γ.layers Δ.layers) {y : VarSymb} {X : VarType} (hy : Γ.wit y = some X)
-    (hw : (θ.at y).isWit = true) :
-    θ.Ok (Γ.openW y).layers (Δ.openW (θ.at y).wIdx).layers := by
-  obtain ⟨hl, hr⟩ := Ctx.wit_iff.mp hy
-  rw [Ctx.openW_layers, Ctx.openW_layers, ← hf]
-  refine hθ.openAt hr hl (Stack.le_openAt _ _ _) (Stack.length_openAt _ _ _)
-    ?_
-  have := (hθ.fitsW_wit hf hy).fits_openAt hw (by rw [← hf, ← hθ.length]; exact Γ.wf)
-  rwa [← hf] at this
+theorem new (h : θ.On V W) : V.new = W.new := by rw [View.new, h.bd, h.focus]
 
-/-- Into `◇⁰_y` where `y`'s image is a present value: the target is unchanged. -/
-theorem Ok.ctxOpenVal {θ : Subst σ} {Γ Δ : Ctx} (hf : Γ.focus = Δ.focus)
-    (hθ : θ.Ok Γ.layers Δ.layers) {y : VarSymb} {X : VarType} (hy : Γ.wit y = some X)
-    (hnew : (θ.at y).Fits Δ.layers Δ.focus X) : θ.Ok (Γ.openW y).layers Δ.layers := by
-  obtain ⟨hl, hr⟩ := Ctx.wit_iff.mp hy
-  rw [Ctx.openW_layers]
-  exact hθ.openAt hr hl (Stack.Le.refl _) rfl (by rw [hf]; exact hnew)
+theorem mono {W' : View} (h : θ.On V W) (h' : W.Le W') : θ.On V W' :=
+  ⟨h.focus.trans h'.focus, h.bd.trans h'.bd, h.ok.mono h'.tree⟩
+
+theorem fits (h : θ.On V W) {v : VarSymb} {T : VarType} (hv : V.Ty v T) :
+    (θ.at v).Fits W.tree W.focus T := by rw [← h.focus, ← hv.1]; exact h.ok.fits hv.2
+
+theorem wit (h : θ.On V W) {y : VarSymb} (hy : ∃ X, V.Wit y X) : ∃ X, W.Wit (θ.at y).wIdx X := by
+  obtain ⟨X, hp, hX⟩ := hy
+  obtain ⟨h₁, Z, hZ⟩ := (h.ok.fitsW hX).wit
+  exact ⟨Z, by rw [h₁, hp, h.focus], hZ⟩
+
+theorem push (h : θ.On V W) (f : Bool) : θ.On (V.push f) (W.push f) := by
+  refine ⟨h.new, congrArg (· + 1) h.bd, ?_⟩
+  change θ.Ok (V.tree.add V.new f) (W.tree.add W.new f)
+  rw [← h.new]
+  exact h.ok.add V.not_has_new (by rw [h.new]; exact W.not_has_new) f
+
+theorem openW (h : θ.On V W) (y : VarSymb) (hy : ∃ X, V.Wit y X)
+    (hy' : ∃ X, W.Wit (θ.at y).wIdx X) : θ.On (V.openW y hy) (W.openW (θ.at y).wIdx hy') := by
+  refine ⟨h.focus, h.bd, ?_⟩
+  change θ.Ok (V.tree.modify _ V.focus) (W.tree.modify _ W.focus)
+  obtain ⟨X, hp, hX⟩ := hy
+  rw [← h.focus, ← hp]
+  exact h.ok.openF hX
+
+/-- A possible object held at the source is held at the target. -/
+theorem poss (h : θ.On V W) {y : VarSymb} (hy : ∃ X, V.Poss y X) :
+    ∃ X, W.Poss (θ.at y).wIdx X := by
+  obtain ⟨Z, hZ⟩ := (h.push true).wit (View.Poss.wit hy)
+  refine ⟨Z, hZ, ?_⟩
+  obtain ⟨X, hy⟩ := hy
+  obtain ⟨x, rfl, -, hr, -⟩ := hy.held
+  exact W.ne_new ((h.ok.fits hr).held V.new)
+
+theorem pushW (h : θ.On V W) (y : VarSymb) (hy : ∃ X, V.Poss y X)
+    (hy' : ∃ X, W.Poss (θ.at y).wIdx X) : θ.On (V.pushW y hy) (W.pushW (θ.at y).wIdx hy') :=
+  (h.push true).openW y _ _
+
+end On
+
+namespace OnC
+
+variable {θ : Subst σ} {Γ Δ : Ctx}
+
+theorem mono {Δ' : Ctx} (h : θ.OnC Γ Δ) (h' : Δ.Le Δ') : θ.OnC Γ Δ' :=
+  ⟨h.view.mono h'.view, h.past.trans h'.past⟩
+
+theorem push (h : θ.OnC Γ Δ) : θ.OnC Γ.push Δ.push := ⟨h.view.push false, by
+  change Γ.focus :: Γ.past <+: Δ.focus :: Δ.past
+  rw [h.view.focus]
+  exact (List.prefix_cons_inj _).mpr h.past⟩
+
+theorem past_ne (h : θ.OnC Γ Δ) (hh : Γ.past ≠ []) : Δ.past ≠ [] := fun e =>
+  hh (List.prefix_nil.mp (e ▸ h.past))
+
+theorem down (h : θ.OnC Γ Δ) (hh : Γ.past ≠ []) (hh' : Δ.past ≠ []) :
+    θ.OnC (Γ.down hh) (Δ.down hh') := by
+  have key : ∀ {P P' : List Pos} (_ : P <+: P') (hP : P ≠ []) (hP' : P' ≠ []),
+      P.head hP = P'.head hP' ∧ P.tail <+: P'.tail := by
+    intro P P' h hP hP'
+    cases P with
+    | nil => exact absurd rfl hP
+    | cons a P =>
+        obtain ⟨t, rfl⟩ := h
+        exact ⟨rfl, List.prefix_append _ _⟩
+  obtain ⟨h₁, h₂⟩ := key h.past hh hh'
+  exact ⟨⟨h₁, h.view.bd, h.view.ok⟩, h₂⟩
+
+theorem openW (h : θ.OnC Γ Δ) (y : VarSymb) (hy : ∃ X, Γ.Wit y X)
+    (hy' : ∃ X, Δ.Wit (θ.at y).wIdx X) : θ.OnC (Γ.openW y hy) (Δ.openW (θ.at y).wIdx hy') :=
+  ⟨h.view.openW y hy hy', h.past⟩
+
+end OnC
+
+/-- Under a binder at the focus: the slot goes to the target's slot. -/
+def under (θ : Subst σ) (Γ Δ : Ctx) : Subst σ :=
+  θ.set ⟨Γ.focus, .bnd Γ.sd⟩ (.ren (.root ⟨Δ.focus, .bnd Δ.sd⟩))
+
+theorem OnC.bind {θ : Subst σ} {Γ Δ : Ctx} (h : θ.OnC Γ Δ) (T : VarType) :
+    (θ.under Γ Δ).OnC (Γ.bind T) (Δ.bind T) := by
+  refine ⟨⟨h.view.focus, h.view.bd, ?_⟩, h.past⟩
+  change (θ.set _ _).Ok (Γ.tree.modify _ Γ.focus) (Δ.tree.modify _ Δ.focus)
+  rw [← h.view.focus]
+  exact h.view.ok.bindF Γ.here Γ.slots Δ.slots T
 
 end Subst
 
 /-! ## Substitution in terms and formulas -/
 
-/-- ⭐**A value entry at the focus, as a base term**: the address, or the entry's term weakened
-    into the target. -/
-def SubE.toVar (Δ : Ctx) : (e : SubE σ) → e.Fits Δ.layers Δ.focus .Var → Term σ Δ .Var
-  | .ren w, h => .var w (Ctx.ty_iff.mpr ⟨h.1, (Stack.take_le _ _).ref w h.2⟩)
-  | .tm _ U t, h =>
-      match U, t, h with
-      | _, t, ⟨rfl, hA⟩ => Term.mono ⟨hA.1, hA.2.trans (Stack.take_le _ _)⟩ t
-  | .body _ _ U t, h =>
-      match U, t, h with
-      | _, t, ⟨rfl, hA, _⟩ => Term.mono ⟨hA.1, hA.2.trans (Stack.take_le _ _)⟩ t
+/-- A term at an equal type. -/
+def Term.castT {V : View} {U T : VarType} (e : U = T) (t : Term σ V U) : Term σ V T := e ▸ t
+
+/-- ⭐**A value entry, as a term**: the η-expanded address, or the entry's term moved into the
+    target. -/
+def SubE.toTerm (W : View) (T : VarType) : (e : SubE σ) → e.Fits W.tree W.focus T → Term σ W T
+  | .ren w, h => Term.eta T w h
+  | .tm _ _ t _, h => Term.castT h.1 (Term.move ⟨h.2.1, h.2.2⟩ t)
+  | .body _ _ _ t _, h => Term.castT h.1 (Term.move ⟨h.2.1, h.2.2.1⟩ t)
   | .hide, h => h.elim
-  | .absent, h => h.elim
-
-/-- A witness of the next layer is a possible object's content. -/
-theorem Ctx.push_wit_step {Γ : Ctx} {y : VarSymb} {X : VarType} (h : Γ.push.wit y = some X) :
-    ∃ x s A, y = .step x s ∧ s.isContent = true ∧ Γ.push.layers.ref x = some (.VTypeDia A) ∧
-      (VarType.VTypeDia A).step s = some X := by
-  obtain ⟨hl, hw⟩ := Ctx.wit_iff.mp h
-  cases y with
-  | root r =>
-      have h1 := (Stack.wit_root_push Γ.wf hw).1
-      have h2 : r.layer = Γ.focus + 1 := hl
-      exact False.elim (by omega)
-  | step x s =>
-      obtain ⟨hc, -, A, hA, hs⟩ := Stack.wit_step_iff.mp hw
-      exact ⟨x, s, A, rfl, hc, hA, hs⟩
-
-/-- The image of a witness of the next layer is a witness. -/
-theorem Subst.Ok.isWit_push {θ : Subst σ} {Γ Δ : Ctx} (hf : Γ.focus = Δ.focus)
-    (hθ : θ.Ok Γ.layers Δ.layers) {y : VarSymb} {X : VarType} (hy : Γ.push.wit y = some X) :
-    (θ.at y).isWit = true := by
-  obtain ⟨x, s, A, rfl, hc, hA, hs⟩ := Ctx.push_wit_step hy
-  rcases VarType.step_cases hs with ⟨rfl, _, hU⟩ | ⟨rfl, _, hU⟩ | ⟨d, rfl, hd, hU⟩ |
-    ⟨d, rfl, hd, hU⟩
-  · cases hU
-  · cases hU
-  · cases hU
-  · exact (((hθ.ctxPush hf).fits x).1 _ hA).isWit_dia hd
-
-/-- The witness a possible object's witness is sent to. -/
-theorem Subst.wIdx_wit {θ : Subst σ} {Γ Δ : Ctx} (hf : Γ.focus = Δ.focus)
-    (hθ : θ.Ok Γ.layers Δ.layers) {y : VarSymb} (hy : ∃ X, Γ.push.wit y = some X) :
-    ∃ X, Δ.push.wit (θ.at y).wIdx = some X := by
-  obtain ⟨X, hX⟩ := hy
-  have hfp : Γ.push.focus = Δ.push.focus := by simp only [Ctx.push, hf]
-  have hw := (hθ.ctxPush hf).fitsW_wit hfp hX
-  have hi := hθ.isWit_push hf hX
-  cases he : θ.at y with
-  | ren z =>
-      rw [he] at hw
-      exact ⟨X, Ctx.wit_iff.mpr ⟨hw.1, (Stack.take_le _ _).wit z hw.2⟩⟩
-  | body z _ _ _ =>
-      rw [he] at hw
-      obtain ⟨-, hzl, ⟨Z, hZ⟩, -⟩ := hw
-      exact ⟨Z, Ctx.wit_iff.mpr ⟨hzl, (Stack.take_le _ _).wit z hZ⟩⟩
-  | tm _ _ _ => rw [he] at hi; cases hi
-  | hide => rw [he] at hi; cases hi
-  | absent => rw [he] at hi; cases hi
-
-/-- ⭐**A possible object held at the source is held at the target.** -/
-theorem Subst.wIdx_poss {θ : Subst σ} {Γ Δ : Ctx} (hf : Γ.focus = Δ.focus)
-    (hθ : θ.Ok Γ.layers Δ.layers) {y : VarSymb} (hy : ∃ X, Γ.Poss y X) :
-    ∃ X, Δ.Poss (θ.at y).wIdx X := by
-  obtain ⟨X, hX, hb⟩ := hy
-  obtain ⟨Z, hZ⟩ := Subst.wIdx_wit hf hθ ⟨X, hX⟩
-  refine ⟨Z, hZ, ?_⟩
-  obtain ⟨x, s, A, rfl, hc, hA, hs⟩ := Ctx.push_wit_step hX
-  rcases VarType.step_cases hs with ⟨rfl, _, hU⟩ | ⟨rfl, _, hU⟩ | ⟨d, rfl, hd, hU⟩ |
-    ⟨d, rfl, hd, hU⟩
-  · cases hU
-  · cases hU
-  · cases hU
-  · exact (((((hθ.ctxPush hf).fits x).1 _ hA).base_dia hd).trans hb).trans (Nat.le_of_eq hf)
-
-/-- The body of `diatm y t`: the witness opened one layer up, on both sides. -/
-theorem Subst.Ok.ctxDia {θ : Subst σ} {Γ Δ : Ctx} (hf : Γ.focus = Δ.focus)
-    (hθ : θ.Ok Γ.layers Δ.layers) {y : VarSymb} (hy : ∃ X, Γ.push.wit y = some X) :
-    θ.Ok (Γ.push.openW y).layers (Δ.push.openW (θ.at y).wIdx).layers := by
-  obtain ⟨X, hX⟩ := hy
-  exact (hθ.ctxPush hf).ctxOpenW (by simp only [Ctx.push, hf]) hX (hθ.isWit_push hf hX)
 
 mutual
   /-- Substitution in function applications. -/
-  def Func.subst (θ : Subst σ) {Γ Δ : Ctx} (hf : Γ.focus = Δ.focus)
-      (hθ : θ.Ok Γ.layers Δ.layers) : {n : ℕ} → Func σ Γ n → Func σ Δ n
+  def Func.subst (θ : Subst σ) {V W : View} (h : θ.On V W) : {n : ℕ} → Func σ V n → Func σ W n
     | _, .F f => .F f
-    | _, .eval g t => .eval (Func.subst θ hf hθ g) (Term.subst θ hf hθ t)
+    | _, .eval g t => .eval (Func.subst θ h g) (Term.subst θ h t)
 
   /-- ⭐**Substitution in terms.** -/
-  def Term.subst (θ : Subst σ) {Γ Δ : Ctx} (hf : Γ.focus = Δ.focus)
-      (hθ : θ.Ok Γ.layers Δ.layers) : {T : VarType} → Term σ Γ T → Term σ Δ T
-    | _, .var v hv => (θ.at v).toVar Δ (hθ.fits_ty hf hv)
-    | _, .func f => .func (Func.subst θ hf hθ f)
+  def Term.subst (θ : Subst σ) {V W : View} (h : θ.On V W) : {T : VarType} → Term σ V T → Term σ W T
+    | _, .var v hv => (θ.at v).toTerm W .Var (h.fits hv)
+    | _, .func f => .func (Func.subst θ h f)
     | _, .unit => .unit
-    | _, .pair s t => .pair (Term.subst θ hf hθ s) (Term.subst θ hf hθ t)
-    | _, .boxtm t => .boxtm (Term.subst θ (by simp only [Ctx.push, hf]) (hθ.ctxPush hf) t)
-    | _, .diatm y hy t =>
-        .diatm (θ.at y).wIdx (Subst.wIdx_poss hf hθ hy)
-          (Term.subst θ (by simp only [Ctx.openW, Ctx.modifyFocus, Ctx.push, hf])
-            (hθ.ctxDia hf (hy.imp fun _ h => h.1)) t)
+    | _, .pair s t => .pair (Term.subst θ h s) (Term.subst θ h t)
+    | _, .boxtm t => .boxtm (Term.subst θ (h.push true) t)
+    | _, .diatm y hy t => .diatm (θ.at y).wIdx (h.poss hy) (Term.subst θ (h.pushW y hy _) t)
 end
 
 /-- Substitution in relation applications. -/
-def Rel.subst (θ : Subst σ) {Γ Δ : Ctx} (hf : Γ.focus = Δ.focus)
-    (hθ : θ.Ok Γ.layers Δ.layers) : {n : ℕ} → Rel σ Γ n → Rel σ Δ n
+def Rel.subst (θ : Subst σ) {V W : View} (h : θ.On V W) : {n : ℕ} → Rel σ V n → Rel σ W n
   | _, .R r => .R r
-  | _, .eval ρ t => .eval (Rel.subst θ hf hθ ρ) (Term.subst θ hf hθ t)
+  | _, .eval ρ t => .eval (Rel.subst θ h ρ) (Term.subst θ h t)
 
-/-- ⭐**Substitution in formulas.**  `◇⁰_y` follows `y`'s image: kept on a witness, dropped on a
-    present value, `⊥` on an absent one.  `⇑` changes nothing. -/
-def WFF.subst : (θ : Subst σ) → {Γ Δ : Ctx} → {d d' : ℕ} →
-    Γ.focus = Δ.focus → θ.Ok Γ.layers Δ.layers → Γ.layers.BndBelow d → Δ.layers.BndBelow d' →
-    WFF σ Γ d → WFF σ Δ d'
-  | θ, _, _, _, _, hf, hθ, _, _, .atom ρ => .atom (Rel.subst θ hf hθ ρ)
-  | θ, _, _, _, _, hf, hθ, _, _, .eq s t => .eq (Term.subst θ hf hθ s) (Term.subst θ hf hθ t)
-  | _, _, _, _, _, _, _, _, _, .top => .top
-  | _, _, _, _, _, _, _, _, _, .bot => .bot
-  | θ, _, _, _, _, hf, hθ, hs, ht, .and φ ψ =>
-      .and (WFF.subst θ hf hθ hs ht φ) (WFF.subst θ hf hθ hs ht ψ)
-  | θ, _, _, _, _, hf, hθ, hs, ht, .or φ ψ =>
-      .or (WFF.subst θ hf hθ hs ht φ) (WFF.subst θ hf hθ hs ht ψ)
-  | θ, _, _, _, _, hf, hθ, hs, ht, .imp φ ψ =>
-      .imp (WFF.subst θ hf hθ hs ht φ) (WFF.subst θ hf hθ hs ht ψ)
-  | θ, Γ, Δ, d, d', hf, hθ, hs, ht, .all T φ =>
-      .all T (WFF.subst (θ.under Γ.focus d d') (Γ := Γ.bind d T) (Δ := Δ.bind d' T) hf
-        (hθ.ctxUnder hf T hs ht) (hs.bindAt _ T) (ht.bindAt _ T) φ)
-  | θ, Γ, Δ, d, d', hf, hθ, hs, ht, .ex T φ =>
-      .ex T (WFF.subst (θ.under Γ.focus d d') (Γ := Γ.bind d T) (Δ := Δ.bind d' T) hf
-        (hθ.ctxUnder hf T hs ht) (hs.bindAt _ T) (ht.bindAt _ T) φ)
-  | θ, Γ, Δ, _, _, hf, hθ, hs, ht, .box φ =>
-      .box (WFF.subst θ (Γ := Γ.push) (Δ := Δ.push) (by simp only [Ctx.push, hf])
-        (hθ.ctxPush hf) (hs.push _) (ht.push _) φ)
-  | θ, Γ, Δ, _, _, hf, hθ, hs, ht, .optx y hy φ =>
-      match he : θ.at y with
-      | .ren z =>
-          have hz : ∃ X, Δ.wit z = some X := hy.elim fun X hX => by
-            have h := hθ.fitsW_wit hf hX
-            rw [he] at h
-            exact ⟨X, Ctx.wit_iff.mpr ⟨h.1, (Stack.take_le _ _).wit z h.2⟩⟩
-          have hθ' : θ.Ok (Γ.openW y).layers (Δ.openW z).layers := hy.elim fun X hX => by
-            have h := hθ.ctxOpenW hf hX (by rw [he]; rfl)
-            rw [he] at h
-            exact h
-          .optx z hz (WFF.subst θ (Γ := Γ.openW y) (Δ := Δ.openW z) hf hθ'
-            (hs.openAt _ _) (ht.openAt _ _) φ)
-      | .body z _ _ _ =>
-          have hz : ∃ X, Δ.wit z = some X := hy.elim fun X hX => by
-            have h := hθ.fitsW_wit hf hX
-            rw [he] at h
-            obtain ⟨-, hzl, ⟨Z, hZ⟩, -⟩ := h
-            exact ⟨Z, Ctx.wit_iff.mpr ⟨hzl, (Stack.take_le _ _).wit z hZ⟩⟩
-          have hθ' : θ.Ok (Γ.openW y).layers (Δ.openW z).layers := hy.elim fun X hX => by
-            have h := hθ.ctxOpenW hf hX (by rw [he]; rfl)
-            rw [he] at h
-            exact h
-          .optx z hz (WFF.subst θ (Γ := Γ.openW y) (Δ := Δ.openW z) hf hθ'
-            (hs.openAt _ _) (ht.openAt _ _) φ)
-      | .tm _ _ _ =>
-          have hθ' : θ.Ok (Γ.openW y).layers Δ.layers := hy.elim fun X hX =>
-            hθ.ctxOpenVal hf hX (by
-              have h := hθ.fitsW_wit hf hX
-              rw [he] at h ⊢
-              exact h)
-          WFF.subst θ (Γ := Γ.openW y) (Δ := Δ) hf hθ' (hs.openAt _ _) ht φ
-      | .absent => .bot
-      | .hide => False.elim (hy.elim fun X hX => by
-          have h := hθ.fitsW_wit hf hX
-          rw [he] at h
-          exact h)
-  | θ, Γ, Δ, _, _, hf, hθ, hs, ht, .up hh φ =>
-      .up (hf ▸ hh) (WFF.subst θ (Γ := Γ.down) (Δ := Δ.down) (by simp only [Ctx.down, hf]) hθ hs
-        ht φ)
+/-- ⭐**Substitution in formulas.**  `◇⁰_y` follows `y`'s image; `⇑` changes nothing. -/
+def WFF.subst : (θ : Subst σ) → {Γ Δ : Ctx} → θ.OnC Γ Δ → WFF σ Γ → WFF σ Δ
+  | θ, _, _, h, .atom ρ => .atom (Rel.subst θ h.view ρ)
+  | θ, _, _, h, .eq s t => .eq (Term.subst θ h.view s) (Term.subst θ h.view t)
+  | _, _, _, _, .top => .top
+  | _, _, _, _, .bot => .bot
+  | θ, _, _, h, .and φ ψ => .and (WFF.subst θ h φ) (WFF.subst θ h ψ)
+  | θ, _, _, h, .or φ ψ => .or (WFF.subst θ h φ) (WFF.subst θ h ψ)
+  | θ, _, _, h, .imp φ ψ => .imp (WFF.subst θ h φ) (WFF.subst θ h ψ)
+  | θ, Γ, Δ, h, .all T φ => .all T (WFF.subst (θ.under Γ Δ) (h.bind T) φ)
+  | θ, Γ, Δ, h, .ex T φ => .ex T (WFF.subst (θ.under Γ Δ) (h.bind T) φ)
+  | θ, _, _, h, .box φ => .box (WFF.subst θ h.push φ)
+  | θ, _, _, h, .optx y hy φ =>
+      .optx (θ.at y).wIdx (h.view.wit hy) (WFF.subst θ (h.openW y hy _) φ)
+  | θ, _, _, h, .up hh φ => .up (h.past_ne hh) (WFF.subst θ (h.down hh _) φ)
 
-/-! ## Instantiation
-
-The quantifier rules substitute a term for the newest binder at the focus (`WFF.inst`); for
-`∀`-introduction and `∃`-elimination the term is the η-expanded fresh root (`WFF.instFresh`,
-`QML_v13_Eta`).  Instantiation rests on `Stack.OpenOk`: every opening is a witness, which `◇⁰`
-guarantees of the contexts it builds. -/
-
-/-- ⭐**Every opening is a witness.** -/
-def Stack.OpenOk (L : Stack) : Prop :=
-  ∀ y, L.isOpened y.layer y = true → ∃ X, L.wit y = some X
-
-/-- Changing a layer without touching its openings keeps the openings. -/
-theorem Stack.isOpened_modifyAt {f : Layer → Layer} (hf : ∀ ℓ, (f ℓ).opened = ℓ.opened)
-    (L : Stack) (j : ℕ) (k : ℕ) (y : VarSymb) :
-    (Stack.modifyAt f L j).isOpened k y = L.isOpened k y := by
-  unfold Stack.isOpened Stack.layerAt
-  rw [Stack.getElem?_modifyAt]
-  split_ifs
-  · cases L[k]? with
-    | none => rfl
-    | some ℓ => simp only [Option.map_some, hf]
-  · rfl
-
-theorem Stack.OpenOk.openAt {L : Stack} (h : L.OpenOk) {y : VarSymb} {j : ℕ} {X : VarType}
-    (hy : L.wit y = some X) : (L.openAt j y).OpenOk := by
-  intro y' ho
-  rcases Stack.isOpened_openAt ho with ⟨-, rfl⟩ | ho
-  · exact ⟨X, (Stack.le_openAt L j _).wit _ hy⟩
-  · obtain ⟨X', hX'⟩ := h y' ho
-    exact ⟨X', (Stack.le_openAt L j y).wit y' hX'⟩
-
-theorem Stack.OpenOk.bindAt {L : Stack} (h : L.OpenOk) {d : ℕ} (hs : L.BndBelow d) (j : ℕ)
-    (T : VarType) : (L.bindAt j d T).OpenOk := by
-  intro y ho
-  rw [Stack.isOpened_bindAt] at ho
-  obtain ⟨X, hX⟩ := h y ho
-  exact ⟨X, (Stack.le_bindAt hs j T).wit y hX⟩
-
-theorem Stack.OpenOk.push {L : Stack} (h : L.OpenOk) {f : ℕ}
-    (hf : f < L.length) : Stack.OpenOk (L.take (f + 1) ++ [Layer.empty]) := by
-  intro y ho
-  obtain ⟨hm, ho⟩ := Stack.isOpened_push hf ho
-  obtain ⟨X, hX⟩ := h y ho
-  exact ⟨X, (Stack.Le.of_prefix (List.prefix_append _ _)).wit y (Stack.wit_take hX hm)⟩
-
-theorem Ctx.addEntry_layers (Γ : Ctx) (e : Entry) :
-    (Γ.addEntry e).layers =
-      Stack.modifyAt (fun ℓ => { ℓ with entries := ℓ.entries ++ [e] }) Γ.layers Γ.focus := rfl
-
-theorem Stack.OpenOk.addEntry {Γ : Ctx} (h : Γ.layers.OpenOk) (e : Entry) :
-    (Γ.addEntry e).layers.OpenOk := by
-  intro y ho
-  rw [Ctx.addEntry_layers,
-    Stack.isOpened_modifyAt (f := fun ℓ => { ℓ with entries := ℓ.entries ++ [e] }) (fun _ => rfl)]
-    at ho
-  obtain ⟨X, hX⟩ := h y ho
-  exact ⟨X, (Γ.le_addEntry e).layers.wit y hX⟩
-
-theorem Stack.BndBelow.addEntry {Γ : Ctx} {d : ℕ} (h : Γ.layers.BndBelow d) (e : Entry) :
-    (Γ.addEntry e).layers.BndBelow d := by
-  intro ℓ hℓ p hp
-  rw [Ctx.addEntry_layers] at hℓ
-  rcases Stack.mem_modifyAt hℓ with hℓ | ⟨ℓ₀, hℓ₀, rfl⟩
-  · exact h ℓ hℓ p hp
-  · exact h ℓ₀ hℓ₀ p hp
-
-/-- The next free root of the focus has the declared type. -/
-theorem Ctx.decl_addEntry (Γ : Ctx) (T : VarType) :
-    (Γ.addEntry (.decl T)).layers.decl ⟨Γ.focus, .free Γ.nextName⟩ = some T := by
-  rw [Ctx.addEntry_layers]
-  simp only [Stack.decl, Stack.getElem?_modifyAt, if_true, List.getElem?_eq_getElem Γ.wf,
-    Option.map_some, Ctx.nextName, List.getElem?_concat_length]
-
-/-- A judgment context: no slots, and every opening a witness. -/
-def Ctx.Wf (Γ : Ctx) : Prop := Γ.layers.BndBelow 0 ∧ Γ.layers.OpenOk
+/-! ## Instantiation -/
 
 namespace Subst
 
-/-- An address of the target fits at its own layer. -/
-theorem fits_ren {L : Stack} {v : VarSymb} {T : VarType} (hv : L.ref v = some T) :
-    (SubE.ren v : SubE σ).Fits L v.layer T :=
-  ⟨rfl, Stack.ref_take hv (Nat.le_refl _)⟩
+/-- An address of the target fits where it lives. -/
+theorem fits_ren {L : Tree} {v : VarSymb} {T : VarType} (hv : L.Ref v T) :
+    (SubE.ren v : SubE σ).Fits L v.pos T := ⟨rfl, hv⟩
 
-/-- Instantiation: the slot `d` at layer `j` goes to `e`, every other root to itself. -/
-def inst (j d : ℕ) (e : SubE σ) : Subst σ where
-  root r := if r = ⟨j, .bnd d⟩ then e else .ren (.root r)
-
-/-- ⭐**Instantiation fits**, into any target that grows the source. -/
-theorem Ok.inst {L L' : Stack} (hle : L.Le L') (hlen : L'.length = L.length)
-    (ho : L.OpenOk) {j d : ℕ} (hs : L.BndBelow d) (hj : j < L.length) {T : VarType}
-    {e : SubE σ} (he : e.Fits L' j T) : (Subst.inst j d e).Ok (L.bindAt j d T) L' := by
-  refine ⟨by rw [Stack.length_bindAt, hlen], fun r U hd => ?_, fun r X hw => ?_,
-    fun y hy => ?_⟩
-  · by_cases hr : r = ⟨j, .bnd d⟩
-    · subst hr
-      rw [Stack.decl_bindAt_self hj] at hd
-      cases hd
-      simp only [Subst.inst, if_true]
+/-- A substitution that fits a smaller tree, changed at a root that the larger one declares anew. -/
+theorem Ok.declare {θ : Subst σ} {L L₁ L' : Tree} (h : θ.Ok L L') {r₀ : Root} {T : VarType}
+    (hn : ¬ L.Typed r₀) (hL : L.Le L₁) (hs : L₁.Sk L) (h₀ : L₁.entry r₀ = some (.decl T))
+    (hr : ∀ r, r ≠ r₀ → L₁.entry r = L.entry r) (ho : ∀ y, L₁.Opened y → L.Opened y) {e : SubE σ}
+    (he : e.Fits L' r₀.pos T) : (θ.set r₀ e).Ok L₁ L' := by
+  refine ⟨hs.trans h.sk, fun r U hU => ?_, fun r X hX => ?_, fun y hy => ?_⟩
+  · by_cases e' : r = r₀
+    · subst e'
+      cases h₀.symm.trans hU
+      rw [set_self]
       exact he
-    · rw [Stack.decl_bindAt_ne hr] at hd
-      simp only [Subst.inst, if_neg hr]
-      have := fits_ren (σ := σ) (hle.ref _ (Stack.ref_of_decl hd))
-      exact this
-  · rw [Stack.wit_root_bindAt] at hw
-    have hr : r ≠ ⟨j, .bnd d⟩ := by rintro rfl; simp [Stack.wit] at hw
-    simp only [Subst.inst, if_neg hr]
-    exact ⟨rfl, Stack.wit_take (hle.wit _ hw) (Nat.le_refl _)⟩
-  · rw [Stack.isOpened_bindAt] at hy
-    obtain ⟨X, hX⟩ := ho y hy
-    have hr : (Subst.inst j d e).root y.rt = (Subst.id : Subst σ).root y.rt := by
-      simp only [Subst.inst]
-      rw [if_neg]
-      · rfl
-      · intro he'
-        exact absurd (hs.lt_of_wit hX he') (lt_irrefl d)
-    refine ⟨X, (Stack.le_bindAt hs j T).wit y hX, ?_⟩
-    rw [at_congr y hr, at_id]
-    exact fits_ren (hle.ref _ (Stack.ref_of_wit hX hy))
+    · rw [set_ne e']
+      exact h.decl r U (hr r e' ▸ hU)
+  · have e' : r ≠ r₀ := by rintro rfl; cases h₀.symm.trans hX
+    rw [set_ne e']
+    exact h.wroot r X (hr r e' ▸ hX)
+  · obtain ⟨X, hX, hf⟩ := h.opened y (ho y hy)
+    exact ⟨X, hL.wit hX, by
+      rw [at_set fun e' => hn (by rw [← e']; exact hX.typed)]; exact hf⟩
+
+theorem Ok.id {L L' : Tree} {bd : ℕ} (hg : L.Good bd) (h : L.Le L') : (Subst.id : Subst
+    σ).Ok L L' :=
+  ⟨h.sk, fun _ _ hr => ⟨rfl, Or.inl (h.entry hr)⟩, fun _ _ hr => ⟨rfl, h.entry hr⟩, fun y hy => by
+    obtain ⟨X, hX⟩ := hg.wit hy
+    exact ⟨X, hX, by rw [at_id]; exact ⟨rfl, h.ref (hX.ref hy)⟩⟩⟩
+
+/-- Instantiation: the newest slot at the focus goes to `e`, every other root to itself. -/
+def inst (Γ : Ctx) (e : SubE σ) : Subst σ := Subst.id.set ⟨Γ.focus, .bnd Γ.sd⟩ e
+
+/-- ⭐**Instantiation fits**, into any context that grows the source. -/
+theorem OnC.inst {Γ Δ : Ctx} (h : Γ.Le Δ) {T : VarType} {e : SubE σ}
+    (he : e.Fits Δ.tree Δ.focus T) : (Subst.inst Γ e).OnC (Γ.bind T) Δ := by
+  have hk := Tree.sk_modify (Layer.bindF Γ.sd T) (fun _ => by rfl) Γ.tree Γ.focus
+  refine ⟨⟨h.view.focus, h.view.bd, ?_⟩, h.past⟩
+  exact (Ok.id Γ.good h.view.tree).declare (fun ht => Γ.slots.ne ht Γ.focus rfl)
+    (Γ.toView.le_bind Γ.sd Γ.slots T).tree hk.2 (Tree.entry_bindF_self Γ.here _ _)
+    (fun r hr => Tree.entry_bindF_ne hr) (fun _ => Tree.opened_bindF)
+    (by change e.Fits _ Γ.focus T; rw [h.view.focus]; exact he)
 
 end Subst
 
-/-- ⭐**The layers up to the focus**: where a term of the focus lives. -/
-def Ctx.trunc (Γ : Ctx) : Ctx :=
-  ⟨Γ.layers.take (Γ.focus + 1), Γ.focus, by have := Γ.wf; simp only [List.length_take]; omega⟩
+/-- A term of a view, as an entry. -/
+abbrev Term.ent {V : View} {T : VarType} (t : Term σ V T) : SubE σ := .tm V T t fun p => p
 
-theorem Ctx.trunc_at (Γ : Ctx) : Γ.trunc.At Γ.layers Γ.focus := ⟨rfl, Stack.Le.refl _⟩
-
-theorem Ctx.trunc_le (Γ : Ctx) : Γ.trunc.Le Γ := ⟨rfl, Stack.take_le _ _⟩
-
-theorem Ctx.push_le_trunc (Γ : Ctx) : Γ.push.Le Γ.trunc.push := by
-  refine ⟨rfl, ?_⟩
-  change Stack.Le (Γ.layers.take (Γ.focus + 1) ++ [Layer.empty])
-    ((Γ.layers.take (Γ.focus + 1)).take (Γ.focus + 1) ++ [Layer.empty])
-  rw [List.take_take, Nat.min_self]
-  exact Stack.Le.refl _
-
-theorem Ctx.ty_trunc {Γ : Ctx} {v : VarSymb} {T : VarType}
-    (hv : Γ.ty v = some T) : Γ.trunc.ty v = some T := by
-  obtain ⟨hl, hr⟩ := Ctx.ty_iff.mp hv
-  exact Ctx.ty_iff.mpr ⟨hl, Stack.ref_take hr (Nat.le_of_eq hl)⟩
-
-mutual
-  /-- Function applications at the layers up to the focus. -/
-  def Func.restrict {Γ : Ctx} : {n : ℕ} → Func σ Γ n → Func σ Γ.trunc n
-    | _, .F f => .F f
-    | _, .eval g t => .eval (Func.restrict g) (Term.restrict t)
-
-  /-- ⭐**A term of the focus, at the layers up to the focus** (no term reads a layer
-      above its own). -/
-  def Term.restrict {Γ : Ctx} : {T : VarType} → Term σ Γ T → Term σ Γ.trunc T
-    | _, .var v hv => .var v (Ctx.ty_trunc hv)
-    | _, .func f => .func (Func.restrict f)
-    | _, .unit => .unit
-    | _, .pair s t => .pair (Term.restrict s) (Term.restrict t)
-    | _, .boxtm t => .boxtm (Term.mono Γ.push_le_trunc t)
-    | _, .diatm y hy t =>
-        .diatm y (hy.imp fun _ hX => ⟨Γ.push_le_trunc.witF hX.1, hX.2⟩)
-          (Term.mono (Γ.push_le_trunc.openW _) t)
-end
+theorem Term.ent_fits {V W : View} {T : VarType} (t : Term σ V T) (h : V.Le W) :
+    t.ent.Fits W.tree W.focus T := ⟨rfl, h.focus.symm, .of_le h.tree⟩
 
 /-- ⭐**Instantiation**: the newest binder at the focus, by a term of the focus. -/
-def WFF.inst {Γ : Ctx} {d : ℕ} {T : VarType} (ho : Γ.layers.OpenOk)
-    (hs : Γ.layers.BndBelow d) (φ : WFF σ (Γ.bind d T) (d + 1)) (t : Term σ Γ T) : WFF σ Γ d :=
-  WFF.subst (Subst.inst Γ.focus d (.tm Γ.trunc T t.restrict)) (Γ := Γ.bind d T) (Δ := Γ) rfl
-    (Subst.Ok.inst (Stack.Le.refl _) rfl ho hs Γ.wf ⟨rfl, Γ.trunc_at⟩) (hs.bindAt _ T) hs φ
+def WFF.inst {Γ : Ctx} {T : VarType} (φ : WFF σ (Γ.bind T)) (t : Term σ Γ.toView T) : WFF σ Γ :=
+  WFF.subst (Subst.inst Γ t.ent) (.inst (.refl Γ) (t.ent_fits (.refl _))) φ
 
-/-! ## The next free root -/
-
-/-- The next free root of the focus is no root of the context. -/
-theorem Ctx.nextName_fresh (Γ : Ctx) {U : VarType} :
-    Γ.layers.decl ⟨Γ.focus, .free Γ.nextName⟩ ≠ some U ∧
-      Γ.layers.wit (.root ⟨Γ.focus, .free Γ.nextName⟩) ≠ some U := by
-  have hn : (Γ.layers[Γ.focus]'Γ.wf).entries[Γ.nextName]? = none :=
-    List.getElem?_eq_none (le_refl _)
-  constructor
-  · simp only [Stack.decl, List.getElem?_eq_getElem Γ.wf, hn]
-    exact fun h => by cases h
-  · simp only [Stack.wit, List.getElem?_eq_getElem Γ.wf, hn]
-    exact fun h => by cases h
-
-theorem Ctx.addEntry_getElem? (Γ : Ctx) (e : Entry) (i : ℕ) :
-    (Γ.addEntry e).layers[i]? =
-      if i = Γ.focus then Γ.layers[i]?.map fun ℓ => { ℓ with entries := ℓ.entries ++ [e] }
-      else Γ.layers[i]? := by
-  rw [Ctx.addEntry_layers, Stack.getElem?_modifyAt]
-
-/-- Adding an entry changes no other root's declaration. -/
-theorem Ctx.decl_addEntry_ne (Γ : Ctx) (T : VarType) {r : Root}
-    (hr : r ≠ ⟨Γ.focus, .free Γ.nextName⟩) :
-    (Γ.addEntry (.decl T)).layers.decl r = Γ.layers.decl r := by
-  obtain ⟨i, n | d⟩ := r
-  · simp only [Stack.decl, Ctx.addEntry_getElem?]
-    split_ifs with hi
-    · subst hi
-      rw [List.getElem?_eq_getElem Γ.wf]
-      simp only [Option.map_some]
-      have hn : n ≠ Γ.nextName := fun h => hr (by rw [h])
-      by_cases hlt : n < (Γ.layers[Γ.focus]'Γ.wf).entries.length
-      · rw [List.getElem?_append_left hlt]
-      · have hnl : Γ.nextName = (Γ.layers[Γ.focus]'Γ.wf).entries.length := rfl
-        rw [List.getElem?_append_right (by omega),
-          List.getElem?_eq_none (l := [Entry.decl T]) (by simp only [List.length_singleton]; omega),
-          List.getElem?_eq_none (l := (Γ.layers[Γ.focus]'Γ.wf).entries) (by omega)]
-    · rfl
-  · simp only [Stack.decl, Ctx.addEntry_getElem?]
-    split_ifs with hi
-    · subst hi
-      rw [List.getElem?_eq_getElem Γ.wf]
-      rfl
-    · rfl
-
-theorem Ctx.wit_root_addEntry_ne (Γ : Ctx) (T : VarType) {r : Root}
-    (hr : r ≠ ⟨Γ.focus, .free Γ.nextName⟩) :
-    (Γ.addEntry (.decl T)).layers.wit (.root r) = Γ.layers.wit (.root r) := by
-  obtain ⟨i, n | d⟩ := r
-  · simp only [Stack.wit, Ctx.addEntry_getElem?]
-    split_ifs with hi
-    · subst hi
-      rw [List.getElem?_eq_getElem Γ.wf]
-      simp only [Option.map_some]
-      have hn : n ≠ Γ.nextName := fun h => hr (by rw [h])
-      by_cases hlt : n < (Γ.layers[Γ.focus]'Γ.wf).entries.length
-      · rw [List.getElem?_append_left hlt]
-      · have hnl : Γ.nextName = (Γ.layers[Γ.focus]'Γ.wf).entries.length := rfl
-        rw [List.getElem?_append_right (by omega),
-          List.getElem?_eq_none (l := [Entry.decl T]) (by simp only [List.length_singleton]; omega),
-          List.getElem?_eq_none (l := (Γ.layers[Γ.focus]'Γ.wf).entries) (by omega)]
-    · rfl
-  · rfl
-
-theorem Ctx.wit_root_addEntry_self (Γ : Ctx) (T : VarType) :
-    (Γ.addEntry (.decl T)).layers.wit (.root ⟨Γ.focus, .free Γ.nextName⟩) = none := by
-  simp only [Stack.wit, Ctx.addEntry_getElem?, if_true, List.getElem?_eq_getElem Γ.wf,
-    Option.map_some, Ctx.nextName, List.getElem?_concat_length]
+/-- ⭐**A binder opened at a fresh root**: instantiated at the η-expanded next free root
+    (`∀`-introduction, `∃`-elimination). -/
+def WFF.instFresh {Γ : Ctx} {T : VarType} (φ : WFF σ (Γ.bind T)) : WFF σ (Γ.addEntry (.decl T)) :=
+  WFF.inst (φ.mono ((Γ.le_addEntry _).bind T)) (Term.eta T _ (Γ.toView.ty_newRoot T))
 
 end V13
