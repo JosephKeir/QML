@@ -2,6 +2,7 @@ import QML.QML_v13_Proof
 import QML.QML_v13_EqH
 import QML.QML_v13_Derived
 import QML.QML_v13_Leibniz
+import QML.QML_v13_SeqND
 
 /-!
 The V13 proof library (`QML_v13_Proof` and its imports: syntax, substitution, the stacked ND) is

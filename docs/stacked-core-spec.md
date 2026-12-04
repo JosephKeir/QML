@@ -1766,6 +1766,18 @@ global `⊥`, `use`, `cutAt`), so the translations are nearly rule for rule:
 Total 6 500–10 000.  First risk to settle on paper before step 3: the shape of "substitution along a map of
 positions" (one combined map, or a move followed by a substitution), against `WFF.subst` and `WFF.move`.
 
+*Step 1 as built (2026-12-04).*  `QML_v13_Seq` (`Der σ C Δ Θ`, the rules of 1), `QML_v13_SeqND` (`Der.toND`: a
+derivation gives `⊥` at `C` from `Δ` and the negated `Θ`; constructive, in the proof library's choice check),
+`QML_v13_SeqSound` (`Der.sound`).  Each formula is read on the sequent's tree (`Γ.on C`); a right rule's premise
+gives its formula by reductio there (`Proof.posOn`), a left rule's new formula is cut in through `use`
+(`Proof.discharge`, `Proof.useOn`).  Two adjustments to the rule list: `refl` carries `Γ.In C`, and `◇⁰R` states its
+premise on the tree (`(φ.move …).mono (Ctx.openW_le …)`, ND's `optx_intro`).  About 450 lines.
+* *Cut* (user, 2026-12-04): one inductive `Der σ k` with a flag; `cut` needs `k = true`.  `Der σ false` is the
+  cut-free calculus, `Der σ true` the standard one; `Der.withCut` embeds the first in the second, step 4 the converse.
+* *Order revised: 1, 3, 2, 4, 5.*  ND's `use` (a proof carried into a larger tree) and `bot_elim` between contexts
+  that share a tree but not their branch count both need a derivation carried to a larger tree, which renames the
+  branches and roots the derivation creates: step 3's lemma.  So step 3 comes before step 2.
+
 ## 6. Order of work (§12.71 8, revised)
 
 1. **This specification**, through §1.3, §3's table, the edge kinds for T, D, 4, B, 5 (with the
