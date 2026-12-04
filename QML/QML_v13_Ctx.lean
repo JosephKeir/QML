@@ -13,11 +13,14 @@ The formers' contexts:
 * `□` moves up a new branch at the focus (`push`), and nothing is dropped.  The branch is numbered
   by how many the context has opened (`bd`), so it is new.  A term's own `□` freezes its layer.
 * `⇑` goes back to where the last move came from (`Ctx.down`).
-* a binder adds a slot at the focus (`bind`), named by the number of binders in scope (`sd`).
+* a binder adds a slot at the focus (`bind`), named by the next bound name (`sd`).  The next bound
+  name is **the tree's** (`Tree.nextSlot`: one more than every slot), not stored, so two contexts
+  on one tree agree on it, and α-equivalent formulas are identical (bound names are levels).
 * `◇⁰` opens a witness at the focus (`openW`).
 
-Contexts are **well formed by construction**: their branches and slots are numbered below `bd` and
-`sd`, whatever is opened is a witness of its layer, and the focus and the past are in the tree.
+Contexts are **well formed by construction**: their branches are numbered below `bd` and their slots
+below `sd`, whatever is opened is a witness of its layer, and the focus and the past are in the
+tree.
 
 **Inclusion** (`Le`): the same place in a larger tree, and for contexts possibly a longer past.
 -/
@@ -303,34 +306,88 @@ theorem Tree.Thawed.modify {L : Tree} (h : L.Thawed) {f : Layer → Layer}
     (hf : ∀ ℓ, (f ℓ).frozen = ℓ.frozen) (p : Pos) : (L.modify f p).Thawed := fun q hq =>
   (Tree.sk_modify f hf L p).1.free q (h q ((Tree.sk_modify f hf L p).2.has q hq))
 
-/-- ⭐**A context**: a view, the number of binders in scope, and the walk there: the positions
-    visited before, the last one first, each one move from the next.  Its tree has no frozen
-    layer. -/
+/-! ## The next bound name -/
+
+/-- One more than every slot's depth in a list, on top of `m`. -/
+def Layer.slotTop (ss : List (ℕ × VarType)) (m : ℕ) : ℕ := ss.foldr (fun s k => max (s.1 + 1) k) m
+
+theorem Layer.le_slotTop : ∀ (ss : List (ℕ × VarType)) (m : ℕ), m ≤ Layer.slotTop ss m
+  | [], _ => Nat.le_refl _
+  | _ :: ss, m => Nat.le_trans (Layer.le_slotTop ss m) (Nat.le_max_right _ _)
+
+theorem Layer.lt_slotTop : ∀ {ss : List (ℕ × VarType)} (m : ℕ) {s : ℕ × VarType}, s ∈ ss →
+    s.1 < Layer.slotTop ss m
+  | _ :: ss, m, s, hs => by
+      rcases List.mem_cons.mp hs with rfl | hs
+      · exact Nat.lt_of_lt_of_le (Nat.lt_succ_self _) (Nat.le_max_left _ _)
+      · exact Nat.lt_of_lt_of_le (Layer.lt_slotTop m hs) (Nat.le_max_right _ _)
+
+theorem Layer.slotTop_max : ∀ (ss : List (ℕ × VarType)) (a m : ℕ),
+    Layer.slotTop ss (max a m) = max a (Layer.slotTop ss m)
+  | [], _, _ => rfl
+  | s :: ss, a, m => by
+      change max (s.1 + 1) (Layer.slotTop ss (max a m)) = max a (max (s.1 + 1) _)
+      rw [Layer.slotTop_max ss a m, ← Nat.max_assoc, Nat.max_comm (s.1 + 1) a, Nat.max_assoc]
+      rfl
+
+/-- ⭐**The next bound name**: one more than every bound slot of the tree (`0` if there is
+    none).  A binder names its slot by it, so it is not stored: contexts on one tree agree. -/
+def Tree.nextSlot : Tree → ℕ
+  | [] => 0
+  | (_, ℓ) :: L => Layer.slotTop ℓ.slots (Tree.nextSlot L)
+
+theorem Tree.slotsBelow_nextSlot : ∀ L : Tree, L.SlotsBelow L.nextSlot
+  | [], _, _, hp, _, _ => by cases hp
+  | (q, ℓ') :: L, p, ℓ, hp, s, hs => by
+      simp only [Tree.at] at hp
+      split_ifs at hp
+      · cases hp
+        exact Layer.lt_slotTop _ hs
+      · exact Nat.lt_of_lt_of_le (Tree.slotsBelow_nextSlot L p ℓ hp s hs)
+          (Layer.le_slotTop _ _)
+
+/-- A change that keeps the slots keeps the next bound name. -/
+theorem Tree.nextSlot_modify {f : Layer → Layer} (hf : ∀ ℓ, (f ℓ).slots = ℓ.slots) :
+    ∀ (L : Tree) (p : Pos), (L.modify f p).nextSlot = L.nextSlot
+  | [], _ => rfl
+  | (q, ℓ) :: L, p => by
+      simp only [Tree.modify]
+      split_ifs
+      · simp only [Tree.nextSlot, hf]
+      · simp only [Tree.nextSlot, Tree.nextSlot_modify hf L p]
+
+/-- A binder at a position of the tree. -/
+theorem Tree.nextSlot_bindF (d : ℕ) (T : VarType) :
+    ∀ (L : Tree) (p : Pos), Tree.Has L p →
+      (L.modify (Layer.bindF d T) p).nextSlot = max (d + 1) L.nextSlot
+  | [], _, hp => by obtain ⟨_, hp⟩ := hp; cases hp
+  | (q, ℓ) :: L, p, hp => by
+      simp only [Tree.modify]
+      split_ifs with e
+      · rfl
+      · have hp' : Tree.Has L p := by
+          obtain ⟨ℓ', h⟩ := hp
+          simp only [Tree.at, if_neg e] at h
+          exact ⟨ℓ', h⟩
+        change Layer.slotTop ℓ.slots _ = max (d + 1) (Layer.slotTop ℓ.slots _)
+        rw [Tree.nextSlot_bindF d T L p hp', Layer.slotTop_max]
+
+/-- ⭐**A context**: a view, and the walk there: the positions visited before, the last one first,
+    each one move from the next.  Its tree has no frozen layer.  The next bound name is the tree's
+    (`Ctx.sd`). -/
 structure Ctx extends View where
-  sd : ℕ
   past : List Pos
-  slots : tree.SlotsBelow sd
   walk : tree.Walk focus past
   thawed : tree.Thawed
 
 namespace Ctx
 
-theorem visited (Γ : Ctx) : ∀ p ∈ Γ.past, Γ.tree.Has p := Γ.walk.has
+/-- ⭐**The next bound name**, the binders in scope: the tree's. -/
+def sd (Γ : Ctx) : ℕ := Γ.tree.nextSlot
 
-theorem slots_modify {L : Tree} {d : ℕ} (h : L.SlotsBelow d) {f : Layer → Layer} {p : Pos} {d' : ℕ}
-    (hd : d ≤ d') (hf : ∀ ℓ, ∀ s ∈ (f ℓ).slots, s ∈ ℓ.slots ∨ s.1 < d') :
-    (L.modify f p).SlotsBelow d' := fun q ℓ hq s hs => by
-  rw [Tree.at_modify] at hq
-  split_ifs at hq with e
-  · cases hℓ : L.at p with
-    | none => rw [hℓ] at hq; cases hq
-    | some ℓ₀ =>
-        rw [hℓ] at hq
-        cases hq
-        rcases hf ℓ₀ s hs with hs | hs
-        · exact Nat.lt_of_lt_of_le (h p ℓ₀ hℓ s hs) hd
-        · exact hs
-  · exact Nat.lt_of_lt_of_le (h q ℓ hq s hs) hd
+theorem slots (Γ : Ctx) : Γ.tree.SlotsBelow Γ.sd := Tree.slotsBelow_nextSlot _
+
+theorem visited (Γ : Ctx) : ∀ p ∈ Γ.past, Γ.tree.Has p := Γ.walk.has
 
 theorem walk_modify {L : Tree} {f : Layer → Layer} (hf : ∀ ℓ, (f ℓ).frozen = ℓ.frozen) {p q : Pos}
     {P : List Pos} (h : L.Walk q P) : (L.modify f p).Walk q P := h.sk (Tree.sk_modify f hf L p).1
@@ -338,62 +395,42 @@ theorem walk_modify {L : Tree} {f : Layer → Layer} (hf : ∀ ℓ, (f ℓ).froz
 /-- ⭐**`□`'s body**: up a new branch at the focus. -/
 def push (Γ : Ctx) : Ctx where
   toView := Γ.toView.push false
-  sd := Γ.sd
   past := Γ.focus :: Γ.past
-  slots := fun p ℓ hp s hs => by
-    change (Γ.tree.add _ _).at p = _ at hp
-    rw [Tree.at_add] at hp
-    split_ifs at hp
-    · cases hp; cases hs
-    · exact Γ.slots p ℓ hp s hs
   walk := ⟨Γ.toView.arrow_push false, Γ.walk.sk (Γ.toView.tree_push false).sk⟩
   thawed := Γ.thawed.add _
 
 /-- ⭐**`⇑`'s body**: back to where the last move came from. -/
 def down (Γ : Ctx) (hh : Γ.past ≠ []) : Ctx where
   toView := Γ.toView.at (Γ.past.head hh) (Γ.visited _ (List.head_mem hh))
-  sd := Γ.sd
   past := Γ.past.tail
-  slots := Γ.slots
   walk := Γ.walk.tail hh
   thawed := Γ.thawed
 
 /-- ⭐**After a move to `l`.** -/
 def go (Γ : Ctx) (l : Pos) (ha : Γ.tree.Arrow Γ.focus l) : Ctx where
   toView := Γ.toView.at l ha.has.2
-  sd := Γ.sd
   past := Γ.focus :: Γ.past
-  slots := Γ.slots
   walk := ⟨ha, Γ.walk⟩
   thawed := Γ.thawed
 
 /-- A binder's body: a slot at the focus. -/
 def bind (Γ : Ctx) (T : VarType) : Ctx where
   toView := Γ.toView.bind Γ.sd Γ.slots T
-  sd := Γ.sd + 1
   past := Γ.past
-  slots := slots_modify Γ.slots (Nat.le_succ _) fun ℓ s hs => by
-    rcases List.mem_cons.mp hs with rfl | hs
-    · exact Or.inr (Nat.lt_succ_self _)
-    · exact Or.inl hs
   walk := walk_modify (fun _ => by rfl) Γ.walk
   thawed := Γ.thawed.modify (f := Layer.bindF Γ.sd T) (fun _ => rfl) _
 
 /-- `◇⁰_y`'s body: `y` opened at the focus. -/
 def openW (Γ : Ctx) (y : VarSymb) (hy : ∃ X, Γ.Wit y X) : Ctx where
   toView := Γ.toView.openW y hy
-  sd := Γ.sd
   past := Γ.past
-  slots := slots_modify Γ.slots (Nat.le_refl _) fun _ _ hs => Or.inl hs
   walk := walk_modify (fun _ => by rfl) Γ.walk
   thawed := Γ.thawed.modify (f := Layer.openF y) (fun _ => rfl) _
 
 /-- A new entry at the focus. -/
 def addEntry (Γ : Ctx) (e : Entry) : Ctx where
   toView := Γ.toView.addEntry e
-  sd := Γ.sd
   past := Γ.past
-  slots := slots_modify Γ.slots (Nat.le_refl _) fun _ _ hs => Or.inl hs
   walk := walk_modify (fun _ => by rfl) Γ.walk
   thawed := Γ.thawed.modify (f := Layer.addE e) (fun _ => rfl) _
 
@@ -405,16 +442,20 @@ def grow (Γ : Ctx) (p : Pos) (hp : Γ.tree.Has p) : Ctx where
       · exact Nat.lt_succ_self _
       · exact Nat.lt_succ_of_lt (Γ.good.boxes p hp d hd),
     (Tree.le_add (Γ.not_has_bd p) false).sk.has _ Γ.here⟩
-  sd := Γ.sd
   past := Γ.past
-  slots := fun q ℓ hq s hs => by
-    change (Γ.tree.add _ _).at q = _ at hq
-    rw [Tree.at_add] at hq
-    split_ifs at hq
-    · cases hq; cases hs
-    · exact Γ.slots q ℓ hq s hs
   walk := Γ.walk.sk (Tree.le_add (Γ.not_has_bd p) false).sk
   thawed := Γ.thawed.add _
+
+/-! ### The next bound name through the changes -/
+
+theorem sd_bind (Γ : Ctx) (T : VarType) : (Γ.bind T).sd = Γ.sd + 1 :=
+  (Tree.nextSlot_bindF _ T _ _ Γ.here).trans (Nat.max_eq_left (Nat.le_succ _))
+
+theorem sd_openW (Γ : Ctx) (y : VarSymb) (hy : ∃ X, Γ.Wit y X) : (Γ.openW y hy).sd = Γ.sd :=
+  Tree.nextSlot_modify (f := Layer.openF y) (fun _ => rfl) Γ.tree Γ.focus
+
+theorem sd_addEntry (Γ : Ctx) (e : Entry) : (Γ.addEntry e).sd = Γ.sd :=
+  Tree.nextSlot_modify (f := Layer.addE e) (fun _ => rfl) Γ.tree Γ.focus
 
 /-! ### Inclusion -/
 
@@ -457,18 +498,18 @@ theorem Le.down {Γ Γ' : Ctx} (h : Γ.Le Γ') (hh : Γ.past ≠ []) (hh' : Γ'.
 
 /-- Inclusion passes under a binder. -/
 theorem Le.bind {Γ Γ' : Ctx} (h : Γ.Le Γ') (T : VarType) : (Γ.bind T).Le (Γ'.bind T) :=
-  ⟨h.view.bind h.sd Γ.slots Γ'.slots T, congrArg (· + 1) h.sd, h.past⟩
+  ⟨h.view.bind h.sd Γ.slots Γ'.slots T, by rw [sd_bind, sd_bind, h.sd], h.past⟩
 
 /-- Inclusion passes into `◇⁰`. -/
 theorem Le.openW {Γ Γ' : Ctx} (h : Γ.Le Γ') (y : VarSymb) (hy : ∃ X, Γ.Wit y X)
     (hy' : ∃ X, Γ'.Wit y X) : (Γ.openW y hy).Le (Γ'.openW y hy') :=
-  ⟨h.view.openW y hy hy', h.sd, h.past⟩
+  ⟨h.view.openW y hy hy', by rw [sd_openW, sd_openW, h.sd], h.past⟩
 
 theorem le_addEntry (Γ : Ctx) (e : Entry) : Γ.Le (Γ.addEntry e) :=
-  ⟨Γ.toView.le_addEntry e, rfl, List.prefix_refl _⟩
+  ⟨Γ.toView.le_addEntry e, (sd_addEntry Γ e).symm, List.prefix_refl _⟩
 
 theorem le_openW (Γ : Ctx) (y : VarSymb) (hy : ∃ X, Γ.Wit y X) : Γ.Le (Γ.openW y hy) :=
-  ⟨Γ.toView.le_openW y hy, rfl, List.prefix_refl _⟩
+  ⟨Γ.toView.le_openW y hy, (sd_openW Γ y hy).symm, List.prefix_refl _⟩
 
 /-- A context with one layer: a world's language. -/
 def root (n : List Entry) : Ctx where
@@ -486,12 +527,7 @@ def root (n : List Entry) : Ctx where
         split_ifs at hp
         cases hp; cases hy }
   here := ⟨_, if_pos rfl⟩
-  sd := 0
   past := []
-  slots := fun p ℓ hp s hs => by
-    simp only [Tree.at] at hp
-    split_ifs at hp
-    cases hp; cases hs
   walk := trivial
   thawed := fun p ⟨ℓ, hp⟩ => ⟨ℓ, hp, by
     simp only [Tree.at] at hp

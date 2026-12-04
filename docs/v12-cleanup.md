@@ -312,6 +312,13 @@ with `⇑`/B, §12.61-12.62), K5/KD5 and the single-lift flags (`docs/claude-mem
   That is needed only if a rule's premise must be a tree substitution, as strong 4's lift would
   be (§12.62).
 
+* **V13 tree sequents (`QML_v13_Seq*`, `NDSeq`).**
+  - `Proof.toDer` (NDSeq) depends on `Classical.choice`, only through `tauto` in the `subs` tactic
+    (list inclusions).  Replace it with a constructive inclusion tactic; not a priority (user,
+    2026-12-04).
+  - `Proof.toDer` is one match over 27 rules at twice the default heartbeats; split by rule group
+    if it grows.
+
 ## 4. Duplicates to merge (canonical models and readings)
 
 * **Arrow-name reading: substitution versus `readNamesD`** (§12.90).  OB reads an arrow

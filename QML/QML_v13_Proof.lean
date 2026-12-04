@@ -47,9 +47,7 @@ def Ctx.on (Δ Γ : Ctx) (h : Δ.In Γ) : Ctx where
   focus := Δ.focus
   good := Γ.good
   here := h.tree.sk.has _ Δ.here
-  sd := Γ.sd
   past := Δ.past
-  slots := Γ.slots
   walk := Δ.walk.sk h.tree.sk
   thawed := Γ.thawed
 
@@ -59,9 +57,7 @@ theorem Ctx.inc_on {Δ Γ : Ctx} (h : Δ.In Γ) : Δ.Inc (Δ.on Γ h) :=
 /-- A place without a walk. -/
 def Ctx.lone (Γ : Ctx) (p : Pos) (hp : Γ.tree.Has p) : Ctx where
   toView := Γ.toView.at p hp
-  sd := Γ.sd
   past := []
-  slots := Γ.slots
   walk := trivial
   thawed := Γ.thawed
 
@@ -92,7 +88,7 @@ def Cover.fact {Γ : Ctx} {q : Pos} {T U : VarType} (c : Cover Γ.tree Γ.focus 
 /-- Opening a witness that is opened changes nothing. -/
 theorem Ctx.openW_le {Γ : Ctx} {y : VarSymb} (hy : ∃ X, Γ.Wit y X) (ho : Γ.tree.Opened y) :
     (Γ.openW y hy).Le Γ := by
-  refine ⟨⟨fun p ℓ hp => ?_, rfl, rfl⟩, rfl, List.prefix_refl _⟩
+  refine ⟨⟨fun p ℓ hp => ?_, rfl, rfl⟩, Γ.sd_openW y hy, List.prefix_refl _⟩
   change Tree.at (Γ.tree.modify _ Γ.focus) p = _ at hp
   rw [Tree.at_modify] at hp
   split_ifs at hp with e

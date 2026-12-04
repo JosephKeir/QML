@@ -155,10 +155,9 @@ open Proof in
 def toND {k : Bool} : {C : Ctx} → {Δ Θ : List (Hyp σ)} → Der σ k C Δ Θ → HypsIn Δ C →
     HypsIn Θ C →
     Proof σ C (Δ ++ Θ.map Hyp.neg) .bot
-  | C, _, _, .ax (Γ := Γ) (φ := φ) hl h hr, _, hΘ =>
-      close (memR hr) (hΘ _ hr)
-        (Proof.cast (WFF.wk_wk h (Ctx.inc_on (hΘ _ hr)) φ).symm
-          (.ax (memL hl) (h.trans (Ctx.inc_on (hΘ _ hr)))))
+  | C, _, _, .ax (φ := φ) hl hr hx hx' h e, _, _ =>
+      close (memR hr) hx'
+        (Proof.cast ((WFF.wk_wk _ h φ).symm.trans e) (.ax (memL hl) ((Ctx.inc_on hx).trans h)))
   | C, _, _, .botL (Γ := Γ) hl, hΔ, _ =>
       .bot_elim (Γ := C) (Γ' := Γ.on C (hΔ _ hl)) rfl .bot (.ax (memL hl) (Ctx.inc_on (hΔ _ hl)))
   | _, _, _, .topR hr, _, hΘ => close (memR hr) (hΘ _ hr) .top_intro
@@ -219,12 +218,14 @@ def toND {k : Bool} : {C : Ctx} → {Δ Θ : List (Hyp σ)} → Der σ k C Δ Θ
         (toND d (HypsIn.cons hx hΔ) hΘ)
   | C, Δ, Θ, .allR (Γ := Γ) h hx d, hΔ, hΘ =>
       have hC : C.In ((Γ.on C hx).addEntry _) :=
-        ⟨((Γ.on C hx).le_addEntry _).view.tree, rfl⟩
+        ⟨((Γ.on C hx).le_addEntry _).view.tree,
+          ((Γ.on C hx).le_addEntry _).sd⟩
       have p := reR (toND d (HypsIn.mono hΔ hC) (HypsIn.cons (Ctx.In.refl _) (HypsIn.mono hΘ hC)))
       close (memR h) hx (.all_intro (posTree rfl p))
   | C, Δ, Θ, .exL (Γ := Γ) h hx d, hΔ, hΘ =>
       have hC : C.In ((Γ.on C hx).addEntry _) :=
-        ⟨((Γ.on C hx).le_addEntry _).view.tree, rfl⟩
+        ⟨((Γ.on C hx).le_addEntry _).view.tree,
+          ((Γ.on C hx).le_addEntry _).sd⟩
       .bot_elim (Γ := C) (Γ' := Γ.on C hx) rfl .bot (.ex_elim (.ax (memL h) (Ctx.inc_on hx))
         (toND d (HypsIn.cons (Ctx.In.refl _) (HypsIn.mono hΔ hC)) (HypsIn.mono hΘ hC)))
   | C, Δ, Θ, .exR (Γ := Γ) (φ := φ) h t d, hΔ, hΘ =>
@@ -233,24 +234,30 @@ def toND {k : Bool} : {C : Ctx} → {Δ Θ : List (Hyp σ)} → Der σ k C Δ Θ
       close (memR h) hx (useOn1 hx ⟨Γ, φ.inst t⟩ (Ctx.In.refl Γ) (fun _ => a)
         (.ex_intro t (Proof.hyp (List.mem_singleton_self _))))
   | C, Δ, Θ, .refl (Γ := Γ) hx t d, hΔ, hΘ =>
-      discharge ⟨Γ, .eq t t⟩ (HypsIn.cons hx (hypsIn hΔ hΘ))
+      discharge ⟨Γ.on C hx, .eq t t⟩ (HypsIn.cons (on_in Γ hx) (hypsIn hΔ hΘ))
         (fun hy => useOnSub hy [] (fun _ h => by cases h) (fun _ h => by cases h) (.eq_intro t))
-        (toND d (HypsIn.cons hx hΔ) hΘ)
-  | C, Δ, Θ, .repl (Γ := Γ) (φ := φ) s t he hs d, hΔ, hΘ =>
-      have hx : Γ.In C := hΔ _ he
-      discharge ⟨Γ, φ.inst t⟩ (HypsIn.cons hx (hypsIn hΔ hΘ))
-        (fun hy => useOnSub hy [⟨Γ, .eq s t⟩, ⟨Γ, φ.inst s⟩]
-          (fun y hm => by
-            rcases List.mem_cons.mp hm with rfl | hm
-            · exact Ctx.In.refl Γ
-            · rw [List.mem_singleton.mp hm]; exact Ctx.In.refl Γ)
-          (fun y hm => by
-            rcases List.mem_cons.mp hm with rfl | hm
-            · exact memL he
-            · rw [List.mem_singleton.mp hm]; exact memL hs)
-          (.eq_elim s t (Proof.hyp List.mem_cons_self)
-            (Proof.hyp (List.mem_cons_of_mem _ (List.mem_singleton_self _)))))
-        (toND d (HypsIn.cons hx hΔ) hΘ)
+        (toND d (HypsIn.cons (on_in Γ hx) hΔ) hΘ)
+  | C, Δ, Θ, .repl (Γ := Γ) (φ := φ) (ψ := ψ) s t he hs hx hx' h e d, hΔ, hΘ =>
+      have hin := hypsIn hΔ hΘ
+      discharge ⟨Γ, φ.inst s⟩ (HypsIn.cons hx hin)
+        (fun _ => Proof.cast ((WFF.wk_wk _ h ψ).symm.trans e)
+          (.ax (memL hs) ((Ctx.inc_on hx').trans h)))
+        (discharge ⟨Γ, φ.inst t⟩ (HypsIn.cons hx (HypsIn.cons hx hin))
+          (fun hy => useOnSub hy [⟨Γ, .eq s t⟩, ⟨Γ, φ.inst s⟩]
+            (fun y hm => by
+              rcases List.mem_cons.mp hm with rfl | hm
+              · exact Ctx.In.refl Γ
+              · rw [List.mem_singleton.mp hm]; exact Ctx.In.refl Γ)
+            (fun y hm => by
+              rcases List.mem_cons.mp hm with rfl | hm
+              · exact List.mem_cons_of_mem _ (memL he)
+              · rw [List.mem_singleton.mp hm]; exact List.mem_cons_self)
+            (.eq_elim s t (Proof.hyp List.mem_cons_self)
+              (Proof.hyp (List.mem_cons_of_mem _ (List.mem_singleton_self _)))))
+          ((toND d (HypsIn.cons hx hΔ) hΘ).addHyps fun y hy => by
+            rcases List.mem_cons.mp hy with rfl | hy
+            · exact List.mem_cons_self
+            · exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hy)))
   | C, Δ, Θ, .boxR (Γ := Γ) h hx d, hΔ, hΘ =>
       have hC : C.In (Γ.on C hx).push := ⟨(Γ.on C hx).toView.tree_push false, rfl⟩
       have p := reR (toND d (HypsIn.mono hΔ hC) (HypsIn.cons (Ctx.In.refl _) (HypsIn.mono hΘ hC)))
@@ -278,7 +285,8 @@ def toND {k : Bool} : {C : Ctx} → {Δ Θ : List (Hyp σ)} → Der σ k C Δ Θ
         (.up_intro hh (Proof.hyp (List.mem_singleton_self _))))
   | C, Δ, Θ, .optL (Γ := Γ) h hx hy' d, hΔ, hΘ =>
       have hC : C.In ((Γ.on C hx).openW _ hy') :=
-        ⟨((Γ.on C hx).le_openW _ hy').view.tree, rfl⟩
+        ⟨((Γ.on C hx).le_openW _ hy').view.tree,
+          ((Γ.on C hx).le_openW _ hy').sd⟩
       .bot_elim (Γ := C) (Γ' := Γ.on C hx) rfl .bot (.optx_elim (.ax (memL h) (Ctx.inc_on hx))
         (toND d (HypsIn.cons (Ctx.In.refl _) (HypsIn.mono hΔ hC)) (HypsIn.mono hΘ hC)))
   | C, Δ, Θ, .optR (Γ := Γ) h hx hy' ho d, hΔ, hΘ =>
@@ -288,14 +296,16 @@ def toND {k : Bool} : {C : Ctx} → {Δ Θ : List (Hyp σ)} → Der σ k C Δ Θ
       have hC : C.In (C.grow _ hp) := (Ctx.inc_grow C _ hp).in
       .D_open hD hp (toND d (HypsIn.mono hΔ hC) (HypsIn.mono hΘ hC))
   | C, Δ, Θ, .cover hp c hq n d, hΔ, hΘ =>
-      have hC : C.In ((C.lone _ hp).addEntry _) := ⟨((C.lone _ hp).le_addEntry _).view.tree, rfl⟩
+      have hC : C.In ((C.lone _ hp).addEntry _) := ⟨((C.lone _ hp).le_addEntry _).view.tree,
+          ((C.lone _ hp).le_addEntry _).sd⟩
       .bot_elim (Γ := C) (Γ' := C.lone _ hp) rfl .bot (.cover c hq n
         (toND d (HypsIn.cons ⟨Tree.Le.refl _, rfl⟩ (HypsIn.mono hΔ hC)) (HypsIn.mono hΘ hC)))
   | C, Δ, Θ, .cut (Γ := Γ) _ hx d₁ d₂, hΔ, hΘ =>
       have hin := hypsIn hΔ hΘ
-      discharge _ (HypsIn.cons hx hin)
-        (fun _ => posOn hx hin (reR (toND d₁ hΔ (HypsIn.cons hx hΘ))))
-        (toND d₂ (HypsIn.cons hx hΔ) hΘ)
+      have hx' := on_in Γ hx
+      discharge _ (HypsIn.cons hx' hin)
+        (fun _ => posOn hx' hin (reR (toND d₁ hΔ (HypsIn.cons hx' hΘ))))
+        (toND d₂ (HypsIn.cons hx' hΔ) hΘ)
 
 end Der
 

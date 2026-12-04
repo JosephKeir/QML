@@ -29,8 +29,8 @@ noncomputable section
     pulled back along its map; a content read through a term only where its witness is present. -/
 def SubE.val (η : Env M) : SubE σ → Option M.frame.Obj
   | .ren w => η.get w
-  | .tm _ _ t ρ => Term.interp (η.pull ρ) t
-  | .body z _ _ t ρ => if (η.get z).isSome then Term.interp (η.pull ρ) t else none
+  | .tm _ _ t ρ ν => Term.interp (η.pull ρ ν) t
+  | .body z _ _ t ρ ν => if (η.get z).isSome then Term.interp (η.pull ρ ν) t else none
   | .hide => none
 
 /-- ⭐**The source environment a substitution induces.** -/
@@ -76,7 +76,7 @@ theorem Model.diaVal_congr {A : VarType} {w : M.frame.W} {E E' : M.frame.W → P
 /-! ## Agreement and fitting, for entries -/
 
 theorem Env.Agree.pull {L L₀ : Tree} {η η' : Env M} (h : Env.Agree L η η') {ρ : Pos → Pos}
-    (hm : Tree.Moves ρ L₀ L) : Env.Agree L₀ (η.pull ρ) (η'.pull ρ) :=
+    {ν : Root → Name} (hm : Tree.Moves ρ L₀ L ν) : Env.Agree L₀ (η.pull ρ ν) (η'.pull ρ ν) :=
   ⟨fun _ hp => h.world _ (hm.has hp), fun _ hr => h.root _ (hr.imp fun _ => hm.entry)⟩
 
 theorem Env.Agree.openF {L : Tree} {η η' : Env M} (h : Env.Agree L η η') (z : VarSymb) (q : Pos) :
@@ -105,11 +105,11 @@ theorem SubE.val_agree {L : Tree} {η η' : Env M} (h : Env.Agree L η η') {e :
       rcases he with ⟨-, hw⟩ | ⟨-, hw⟩
       · exact Env.get_agree_ref h hw
       · exact Env.get_agree_wit h hw
-  | tm V U t ρ =>
+  | tm V U t ρ ν =>
       rcases he with ⟨-, -, hm⟩ | he
       · exact Term.interp_agree (h.pull hm) t
       · exact he.elim
-  | body z V U t ρ =>
+  | body z V U t ρ ν =>
       simp only [SubE.val]
       rcases he with ⟨-, -, hm, ⟨Z, hZ⟩, -⟩ | ⟨-, ⟨Z, hZ⟩, -, -, hm⟩
       · rw [Env.get_agree_wit h hZ, Term.interp_agree (h.pull hm) t]
@@ -129,10 +129,10 @@ theorem SubE.val_typed (hM : M.Full) {η : Env M} {L : Tree} (hη : η.Fits L) {
   | ren w =>
       obtain ⟨rfl, hw⟩ := he
       exact (hη.get w).1 T hw
-  | tm V U t ρ =>
+  | tm V U t ρ ν =>
       obtain ⟨rfl, rfl, hm⟩ := he
       exact Term.interp_typed hM (hη.pull hm) t
-  | body z V U t ρ =>
+  | body z V U t ρ ν =>
       obtain ⟨rfl, rfl, hm, -, ho⟩ := he
       simp only [SubE.val, if_pos (hη.opened z ho)]
       exact Term.interp_typed hM (hη.pull hm) t
@@ -146,7 +146,7 @@ theorem SubE.val_wit (hM : M.Full) {η : Env M} {L : Tree} (hη : η.Fits L) {e 
   | ren z =>
       obtain ⟨rfl, hz⟩ := he
       exact (hη.get z).2 X hz
-  | body z V U t ρ =>
+  | body z V U t ρ ν =>
       obtain ⟨rfl, -, rfl, he₂, hm⟩ := he
       simp only [SubE.val]
       split_ifs with hs
@@ -154,7 +154,7 @@ theorem SubE.val_wit (hM : M.Full) {η : Env M} {L : Tree} (hη : η.Fits L) {e 
         obtain ⟨x', hx'⟩ := Frame.exists_obj_of_eq (congrArg η.world he₂).symm x
         exact Or.inr ⟨x', hx.trans (congrArg some hx')⟩
       · exact Or.inl rfl
-  | tm _ _ _ _ => exact he.elim
+  | tm _ _ _ _ _ => exact he.elim
   | hide => exact he.elim
 
 /-- A witness entry has a value just when its witness is present. -/
@@ -163,7 +163,7 @@ theorem SubE.val_isSome (hM : M.Full) {η : Env M} {L : Tree} (hη : η.Fits L) 
     (SubE.val η e).isSome ↔ (η.get e.wIdx).isSome := by
   cases e with
   | ren z => rfl
-  | body z V U t ρ =>
+  | body z V U t ρ ν =>
       obtain ⟨rfl, -, rfl, -, hm⟩ := he
       simp only [SubE.val, SubE.wIdx]
       split_ifs with hs
@@ -171,16 +171,16 @@ theorem SubE.val_isSome (hM : M.Full) {η : Env M} {L : Tree} (hη : η.Fits L) 
         rw [hx, hs]
         rfl
       · simp only [Option.isSome_none, Bool.false_eq, hs]
-  | tm _ _ _ _ => exact he.elim
+  | tm _ _ _ _ _ => exact he.elim
   | hide => exact he.elim
 
 theorem SubE.toTerm_val {η : Env M} {W : View} (hη : η.Fits W.tree) {e : SubE σ}
     (he : e.Fits W.tree W.focus .Var) : Term.interp η (e.toTerm W .Var he) = SubE.val η e := by
   cases e with
   | ren w => rfl
-  | tm V U t ρ =>
+  | tm V U t ρ ν =>
       simp only [SubE.toTerm, Term.interp_castT, Term.interp_move, SubE.val]
-  | body z V U t ρ =>
+  | body z V U t ρ ν =>
       simp only [SubE.toTerm, Term.interp_castT, Term.interp_move, SubE.val,
         if_pos (hη.opened z he.2.2.2.2)]
   | hide => exact he.elim
@@ -188,8 +188,9 @@ theorem SubE.toTerm_val {η : Env M} {W : View} (hη : η.Fits W.tree) {e : SubE
 /-! ## Modal β in values -/
 
 /-- A term's new branch, sent to the end of a move. -/
-theorem Env.pull_upd {V : View} (η : Env M) (ρ : Pos → Pos) (f : Bool) (l : Pos) :
-    Env.Agree (V.push f).tree (η.pull (upd ρ V.new l)) ((η.pull ρ).push V.new (η.world l)) := by
+theorem Env.pull_upd {V : View} (η : Env M) (ρ : Pos → Pos) {ν : Root → Name} (f : Bool)
+    (l : Pos) :
+    Env.Agree (V.push f).tree (η.pull (upd ρ V.new l) ν) ((η.pull ρ ν).push V.new (η.world l)) := by
   refine ⟨fun p _ => ?_, fun r hr => ?_⟩
   · simp only [Env.pull, Env.push]
     by_cases e : p = V.new
@@ -206,7 +207,7 @@ theorem SubE.val_fst {e : SubE σ} {A B : VarType} (he : e.Fits L p (.VTypeProd 
     SubE.val η (e.proj .fst) = (SubE.val η e).bind fun o => M.stepObj (η.world p) o .fst := by
   cases e with
   | ren w => obtain ⟨rfl, -⟩ := he; rfl
-  | tm V U t ρ =>
+  | tm V U t ρ ν =>
       obtain ⟨rfl, rfl, hm⟩ := he
       cases t with
       | pair a b =>
@@ -215,7 +216,7 @@ theorem SubE.val_fst {e : SubE σ} {A B : VarType} (he : e.Fits L p (.VTypeProd 
           simp only [SubE.proj, SubE.projTm, SubE.val, Term.interp, ha, hb, Option.bind_some,
             Frame.Obj.pair, Frame.Obj.as_mk, Option.map_some]
           rfl
-  | body z V U t ρ =>
+  | body z V U t ρ ν =>
       obtain ⟨rfl, rfl, hm, -, ho⟩ := he
       cases t with
       | pair a b =>
@@ -230,7 +231,7 @@ theorem SubE.val_snd {e : SubE σ} {A B : VarType} (he : e.Fits L p (.VTypeProd 
     SubE.val η (e.proj .snd) = (SubE.val η e).bind fun o => M.stepObj (η.world p) o .snd := by
   cases e with
   | ren w => obtain ⟨rfl, -⟩ := he; rfl
-  | tm V U t ρ =>
+  | tm V U t ρ ν =>
       obtain ⟨rfl, rfl, hm⟩ := he
       cases t with
       | pair a b =>
@@ -239,7 +240,7 @@ theorem SubE.val_snd {e : SubE σ} {A B : VarType} (he : e.Fits L p (.VTypeProd 
           simp only [SubE.proj, SubE.projTm, SubE.val, Term.interp, ha, hb, Option.bind_some,
             Frame.Obj.pair, Frame.Obj.as_mk, Option.map_some]
           rfl
-  | body z V U t ρ =>
+  | body z V U t ρ ν =>
       obtain ⟨rfl, rfl, hm, -, ho⟩ := he
       cases t with
       | pair a b =>
@@ -255,11 +256,11 @@ theorem SubE.val_box {e : SubE σ} {A : VarType} (he : e.Fits L p (.VTypeBox A))
     (ha : L.Arrow p l) :
     SubE.val η (e.proj (.box l)) = (SubE.val η e).bind fun o => M.stepObj (η.world l) o (.box
         l) := by
-  have key : ∀ (V : View) (ρ : Pos → Pos) (_ : Tree.Moves ρ V.tree L) (_ : p = ρ V.focus)
-      (t' : Term σ (V.push true) A),
-      Term.interp (η.pull (upd ρ V.new l)) t' = (Term.interp (η.pull ρ) (Term.boxtm t')).bind
+  have key : ∀ (V : View) (ρ : Pos → Pos) (ν : Root → Name) (_ : Tree.Moves ρ V.tree L ν)
+      (_ : p = ρ V.focus) (t' : Term σ (V.push true) A),
+      Term.interp (η.pull (upd ρ V.new l) ν) t' = (Term.interp (η.pull ρ ν) (Term.boxtm t')).bind
         fun o => M.stepObj (η.world l) o (.box l) := by
-    rintro V ρ hm rfl t'
+    rintro V ρ ν hm rfl t'
     obtain ⟨n', hn'⟩ := Term.interp_typed hM (hη.pull hm) (Term.boxtm t')
     have hb := hn'
     simp only [Term.interp] at hb
@@ -269,16 +270,16 @@ theorem SubE.val_box {e : SubE σ} {A : VarType} (he : e.Fits L p (.VTypeBox A))
     exact Term.interp_agree (Env.pull_upd η ρ true l) t'
   cases e with
   | ren w => obtain ⟨rfl, -⟩ := he; rfl
-  | tm V U t ρ =>
+  | tm V U t ρ ν =>
       obtain ⟨rfl, h₁, hm⟩ := he
       cases t with
-      | boxtm t' => exact key V ρ hm h₁ t'
-  | body z V U t ρ =>
+      | boxtm t' => exact key V ρ ν hm h₁ t'
+  | body z V U t ρ ν =>
       obtain ⟨rfl, h₁, hm, -, ho⟩ := he
       cases t with
       | boxtm t' =>
           simp only [SubE.val, if_pos (hη.opened z ho)]
-          exact key V ρ hm h₁ t'
+          exact key V ρ ν hm h₁ t'
   | hide => exact he.elim
 
 /-- ⭐**A possible object's content, one move away**, by modal β. -/
@@ -286,19 +287,19 @@ theorem SubE.val_dia {e : SubE σ} {A : VarType} (he : e.Fits L p (.VTypeDia A))
     (ha : L.Arrow p l) :
     SubE.val η (e.proj (.dia l)) = (SubE.val η e).bind fun o => M.stepObj (η.world l) o (.dia
         l) := by
-  have key : ∀ (V : View) (ρ : Pos → Pos) (_ : Tree.Moves ρ V.tree L) (_ : p = ρ V.focus)
-      (y : VarSymb) (hy : ∃ X, V.Poss y X) (t' : Term σ (V.pushW y hy) A),
-      SubE.val η (.body (y.move (upd ρ V.new l)) (V.pushW y hy) A t' (upd ρ V.new l)) =
-        (Term.interp (η.pull ρ) (Term.diatm y hy t')).bind
+  have key : ∀ (V : View) (ρ : Pos → Pos) (ν : Root → Name) (_ : Tree.Moves ρ V.tree L ν)
+      (_ : p = ρ V.focus) (y : VarSymb) (hy : ∃ X, V.Poss y X) (t' : Term σ (V.pushW y hy) A),
+      SubE.val η (.body (y.move (upd ρ V.new l) ν) (V.pushW y hy) A t' (upd ρ V.new l) ν) =
+        (Term.interp (η.pull ρ ν) (Term.diatm y hy t')).bind
           fun o => M.stepObj (η.world l) o (.dia l) := by
-    rintro V ρ hm rfl y hy t'
+    rintro V ρ ν hm rfl y hy t'
     obtain ⟨q', hq'⟩ := Term.interp_typed hM (hη.pull hm) (Term.diatm y hy t')
     have hq := hq'
     simp only [Term.interp] at hq
     obtain ⟨q, hqo, hext, hspec⟩ := Model.diaVal_some hq
     have hR := hη.arrow ha
-    have ag := Env.pull_upd (V := V) η ρ true l
-    have hg : η.get (y.move (upd ρ V.new l)) = ((η.pull ρ).push V.new (η.world l)).get y := by
+    have ag := Env.pull_upd (V := V) η ρ (ν := ν) true l
+    have hg : η.get (y.move (upd ρ V.new l) ν) = ((η.pull ρ ν).push V.new (η.world l)).get y := by
       rw [Env.get_move]
       exact hy.elim fun _ hX => Env.get_agree_wit ag hX.1.2
     rw [hq', hqo, Option.bind_some]
@@ -312,17 +313,17 @@ theorem SubE.val_dia {e : SubE σ} {A : VarType} (he : e.Fits L p (.VTypeDia A))
       exact hp ((hext _).mpr ⟨hR, hs⟩)
   cases e with
   | ren w => obtain ⟨rfl, -⟩ := he; rfl
-  | tm V U t ρ =>
+  | tm V U t ρ ν =>
       obtain ⟨rfl, h₁, hm⟩ := he
       cases t with
-      | diatm y hy t' => exact key V ρ hm h₁ y hy t'
-  | body z V U t ρ =>
+      | diatm y hy t' => exact key V ρ ν hm h₁ y hy t'
+  | body z V U t ρ ν =>
       obtain ⟨rfl, h₁, hm, -, ho⟩ := he
       cases t with
       | diatm y hy t' =>
-          rw [show SubE.val η (.body z V _ (.diatm y hy t') ρ) =
-            Term.interp (η.pull ρ) (.diatm y hy t') from if_pos (hη.opened z ho)]
-          exact key V ρ hm h₁ y hy t'
+          rw [show SubE.val η (.body z V _ (.diatm y hy t') ρ ν) =
+            Term.interp (η.pull ρ ν) (.diatm y hy t') from if_pos (hη.opened z ho)]
+          exact key V ρ ν hm h₁ y hy t'
   | hide => exact he.elim
 
 omit hη

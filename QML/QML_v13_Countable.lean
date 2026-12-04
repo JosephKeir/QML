@@ -32,9 +32,9 @@ instance : Countable View :=
     rfl
 
 instance : Countable Ctx :=
-  Function.Injective.countable (f := fun Γ : Ctx => (Γ.toView, Γ.sd, Γ.past)) fun Γ Γ' h => by
-    obtain ⟨V, s, P, _, _, _⟩ := Γ
-    obtain ⟨V', s', P', _, _, _⟩ := Γ'
+  Function.Injective.countable (f := fun Γ : Ctx => (Γ.toView, Γ.past)) fun Γ Γ' h => by
+    obtain ⟨V, P, _, _⟩ := Γ
+    obtain ⟨V', P', _, _⟩ := Γ'
     cases h
     rfl
 

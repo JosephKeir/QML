@@ -22,20 +22,20 @@ variable [ModalSys] {σ : Signature}
 
 mutual
   /-- Moving function applications. -/
-  def Func.move {ρ : Pos → Pos} {V V' : View} (h : V.Moves ρ V') : {n :
-      ℕ} → Func σ V n → Func σ V' n
+  def Func.move {ρ : Pos → Pos} {ν : Root → Name} {V V' : View} (h : V.Moves ρ V' ν) :
+      {n : ℕ} → Func σ V n → Func σ V' n
     | _, .F f => .F f
     | _, .eval f t => .eval (Func.move h f) (Term.move h t)
 
   /-- ⭐**Moving terms.** -/
-  def Term.move {ρ : Pos → Pos} {V V' : View} (h : V.Moves ρ V') : {T : VarType} → Term σ V T →
-      Term σ V' T
-    | _, .var v hv => .var (v.move ρ) (h.ty hv)
+  def Term.move {ρ : Pos → Pos} {ν : Root → Name} {V V' : View} (h : V.Moves ρ V' ν) :
+      {T : VarType} → Term σ V T → Term σ V' T
+    | _, .var v hv => .var (v.move ρ ν) (h.ty hv)
     | _, .func f => .func (Func.move h f)
     | _, .unit => .unit
     | _, .pair t s => .pair (Term.move h t) (Term.move h s)
     | _, .boxtm t => .boxtm (Term.move (h.push fun h => h) t)
-    | _, .diatm y hy t => .diatm (y.move (upd ρ V.new V'.new)) (hy.imp fun _ => h.poss)
+    | _, .diatm y hy t => .diatm (y.move (upd ρ V.new V'.new) ν) (hy.imp fun _ => h.poss)
         (Term.move (h.pushW y hy _) t)
 end
 
@@ -56,8 +56,8 @@ theorem Term.diatm_congr {V : View} {A : VarType} {y y' : VarSymb} (e : y = y')
   rw [h]
 
 mutual
-  theorem Func.move_mono_both {ρ ρ' : Pos → Pos} {V₁ V₂ W₁ W₂ : View} (hA : V₁.Le V₂)
-      (hB : W₁.Le W₂) (h₁ : V₁.Moves ρ W₁) (h₂ : V₂.Moves ρ' W₂)
+  theorem Func.move_mono_both {ρ ρ' : Pos → Pos} {ν : Root → Name} {V₁ V₂ W₁ W₂ : View}
+      (hA : V₁.Le V₂) (hB : W₁.Le W₂) (h₁ : V₁.Moves ρ W₁ ν) (h₂ : V₂.Moves ρ' W₂ ν)
       (e : ∀ p, V₁.tree.Has p → ρ p = ρ' p) :
       {n : ℕ} → (f : Func σ V₁ n) →
         Func.mono hB (Func.move h₁ f) = Func.move h₂ (Func.mono hA f)
@@ -67,8 +67,8 @@ mutual
           Term.move_mono_both hA hB h₁ h₂ e t]
 
   /-- ⭐**Moving commutes with weakening**, and depends on where the source's positions go. -/
-  theorem Term.move_mono_both {ρ ρ' : Pos → Pos} {V₁ V₂ W₁ W₂ : View} (hA : V₁.Le V₂)
-      (hB : W₁.Le W₂) (h₁ : V₁.Moves ρ W₁) (h₂ : V₂.Moves ρ' W₂)
+  theorem Term.move_mono_both {ρ ρ' : Pos → Pos} {ν : Root → Name} {V₁ V₂ W₁ W₂ : View}
+      (hA : V₁.Le V₂) (hB : W₁.Le W₂) (h₁ : V₁.Moves ρ W₁ ν) (h₂ : V₂.Moves ρ' W₂ ν)
       (e : ∀ p, V₁.tree.Has p → ρ p = ρ' p) :
       {T : VarType} → (t : Term σ V₁ T) →
         Term.mono hB (Term.move h₁ t) = Term.move h₂ (Term.mono hA t)
@@ -91,7 +91,7 @@ mutual
             upd ρ V₁.new W₁.new p = upd ρ' V₂.new W₂.new p := fun p hp => by
           rw [← hA.new, ← hB.new]
           exact upd_agree e _ p hp
-        have ey : y.move (upd ρ V₁.new W₁.new) = y.move (upd ρ' V₂.new W₂.new) :=
+        have ey : y.move (upd ρ V₁.new W₁.new) ν = y.move (upd ρ' V₂.new W₂.new) ν :=
           VarSymb.move_congr (hy.elim fun _ h => h.1.2.all.imp e')
         simp only [Term.move, Term.mono]
         refine Term.diatm_congr ey _ _ ?_
@@ -100,18 +100,20 @@ mutual
 end
 
 mutual
-  theorem Func.move_move {ρ ρ' ρ'' : Pos → Pos} {V V' V'' : View} (h : V.Moves ρ V')
-      (h' : V'.Moves ρ' V'') (h'' : V.Moves ρ'' V'') (e : ∀ p, V.tree.Has p → ρ' (ρ p) = ρ'' p) :
+  theorem Func.move_move {ρ ρ' ρ'' : Pos → Pos} {ν : Root → Name} {V V' V'' : View}
+      (h : V.Moves ρ V' ν) (h' : V'.Moves ρ' V'') (h'' : V.Moves ρ'' V'' ν)
+      (e : ∀ p, V.tree.Has p → ρ' (ρ p) = ρ'' p) :
       {n : ℕ} → (f : Func σ V n) → Func.move h' (Func.move h f) = Func.move h'' f
     | _, .F _ => rfl
     | _, .eval f t => by
         simp only [Func.move, Func.move_move h h' h'' e f, Term.move_move h h' h'' e t]
 
-  /-- ⭐**Moving twice is moving once.** -/
-  theorem Term.move_move {ρ ρ' ρ'' : Pos → Pos} {V V' V'' : View} (h : V.Moves ρ V')
-      (h' : V'.Moves ρ' V'') (h'' : V.Moves ρ'' V'') (e : ∀ p, V.tree.Has p → ρ' (ρ p) = ρ'' p) :
+  /-- ⭐**Moving twice is moving once** (the first move may rename roots). -/
+  theorem Term.move_move {ρ ρ' ρ'' : Pos → Pos} {ν : Root → Name} {V V' V'' : View}
+      (h : V.Moves ρ V' ν) (h' : V'.Moves ρ' V'') (h'' : V.Moves ρ'' V'' ν)
+      (e : ∀ p, V.tree.Has p → ρ' (ρ p) = ρ'' p) :
       {T : VarType} → (t : Term σ V T) → Term.move h' (Term.move h t) = Term.move h'' t
-    | _, .var v hv => Term.var_congr ((v.move_move ρ ρ').trans
+    | _, .var v hv => Term.var_congr ((v.move_move' ρ ρ' ν fun r => r.name).trans
         (VarSymb.move_congr (hv.2.all.imp e))) _ _
     | _, .func f => by simp only [Term.move, Func.move_move h h' h'' e f]
     | _, .unit => rfl
@@ -122,12 +124,13 @@ mutual
         exact congrArg _ (Term.move_move _ _ _ (upd_agree₂ h.tree e _) t)
     | _, .diatm y hy t => by
         have e' := upd_agree₂ (f := true) h.tree e V''.new
-        have ey : (y.move (upd ρ V.new V'.new)).move (upd ρ' V'.new V''.new) =
-            y.move (upd ρ'' V.new V''.new) := (y.move_move _ _).trans
+        have ey : (y.move (upd ρ V.new V'.new) ν).move (upd ρ' V'.new V''.new) =
+            y.move (upd ρ'' V.new V''.new) ν := (y.move_move' _ _ _ _).trans
           (VarSymb.move_congr (hy.elim fun _ h => h.1.2.all.imp e'))
-        have hy₁ : ∃ X, V'.Poss (y.move (upd ρ V.new V'.new)) X := hy.imp fun _ => h.poss
+        have hy₁ : ∃ X, V'.Poss (y.move (upd ρ V.new V'.new) ν) X := hy.imp fun _ => h.poss
         have hy₂ := hy₁.imp fun _ => h'.poss
-        have hy₃ : ∃ X, V''.Poss (y.move (upd ρ'' V.new V''.new)) X := hy.imp fun _ => h''.poss
+        have hy₃ : ∃ X, V''.Poss (y.move (upd ρ'' V.new V''.new) ν) X :=
+          hy.imp fun _ => h''.poss
         have k := (h'.pushW _ hy₁ hy₂).trans_le
           ((V''.push true).openW_le_of_eq ey (View.Poss.wit hy₂) (View.Poss.wit hy₃))
         simp only [Term.move]
@@ -177,20 +180,23 @@ theorem Term.move_id {ρ : Pos → Pos} {V V' : View} (h : V.Moves ρ V') (h' : 
   rw [this, Term.move_le (.of_le h') h' t]
 
 /-- The same move, by two maps. -/
-theorem Term.move_congr {ρ ρ' : Pos → Pos} {V V' : View} (h : V.Moves ρ V') (h' : V.Moves ρ' V')
+theorem Term.move_congr {ρ ρ' : Pos → Pos} {ν : Root → Name} {V V' : View} (h : V.Moves ρ V' ν)
+    (h' : V.Moves ρ' V' ν)
     (e : ∀ p, V.tree.Has p → ρ p = ρ' p) {T : VarType} (t : Term σ V T) :
     Term.move h t = Term.move h' t := by
   have := Term.move_mono_both (.refl _) (.refl _) h h' e t
   rwa [Term.mono_self, Term.mono_self] at this
 
 /-- Moving, then weakening, is moving further. -/
-theorem Term.mono_move {ρ : Pos → Pos} {V V' V'' : View} (h : V.Moves ρ V') (h' : V'.Le V'')
+theorem Term.mono_move {ρ : Pos → Pos} {ν : Root → Name} {V V' V'' : View} (h : V.Moves ρ V' ν)
+    (h' : V'.Le V'')
     {T : VarType} (t : Term σ V T) :
     Term.mono h' (Term.move h t) = Term.move (h.trans_le h') t := by
   rw [Term.move_mono_both (.refl _) h' h (h.trans_le h') (fun _ _ => rfl), Term.mono_self]
 
 /-- Weakening, then moving, is moving. -/
-theorem Term.move_mono {ρ : Pos → Pos} {V₀ V V' : View} (h₀ : V₀.Le V) (h : V.Moves ρ V')
+theorem Term.move_mono {ρ : Pos → Pos} {ν : Root → Name} {V₀ V V' : View} (h₀ : V₀.Le V)
+    (h : V.Moves ρ V' ν)
     {T : VarType} (t : Term σ V₀ T) :
     Term.move h (Term.mono h₀ t) = Term.move (h.le_trans h₀) t := by
   rw [← Term.move_mono_both h₀ (.refl _) (h.le_trans h₀) h (fun _ _ => rfl), Term.mono_self]
@@ -198,28 +204,31 @@ theorem Term.move_mono {ρ : Pos → Pos} {V₀ V V' : View} (h₀ : V₀.Le V) 
 /-! ## Moving formulas -/
 
 /-- Moving relation applications. -/
-def Rel.move {ρ : Pos → Pos} {V V' : View} (h : V.Moves ρ V') : {n : ℕ} → Rel σ V n → Rel σ V' n
+def Rel.move {ρ : Pos → Pos} {ν : Root → Name} {V V' : View} (h : V.Moves ρ V' ν) :
+    {n : ℕ} → Rel σ V n → Rel σ V' n
   | _, .R r => .R r
   | _, .eval ρ t => .eval (Rel.move h ρ) (Term.move h t)
 
 /-- ⭐**Moving formulas.** -/
-def WFF.move : {Γ : Ctx} → {ρ : Pos → Pos} → {Γ' : Ctx} → Γ.Moves ρ Γ' → WFF σ Γ → WFF σ Γ'
-  | _, _, _, h, .atom r => .atom (Rel.move h.view r)
-  | _, _, _, h, .eq t s => .eq (Term.move h.view t) (Term.move h.view s)
-  | _, _, _, _, .top => .top
-  | _, _, _, _, .bot => .bot
-  | _, _, _, h, .and φ ψ => .and (WFF.move h φ) (WFF.move h ψ)
-  | _, _, _, h, .or φ ψ => .or (WFF.move h φ) (WFF.move h ψ)
-  | _, _, _, h, .imp φ ψ => .imp (WFF.move h φ) (WFF.move h ψ)
-  | _, _, _, h, .all T φ => .all T (WFF.move (h.bind T) φ)
-  | _, _, _, h, .ex T φ => .ex T (WFF.move (h.bind T) φ)
-  | _, _, _, h, .box φ => .box (WFF.move h.push φ)
-  | _, ρ, _, h, .optx y hy φ =>
-      .optx (y.move ρ) (hy.imp fun _ => h.view.wit) (WFF.move (h.openW y hy _) φ)
-  | _, _, _, h, .up hh φ => .up (h.past_ne hh) (WFF.move (h.down hh _) φ)
+def WFF.move : {Γ : Ctx} → {ρ : Pos → Pos} → {ν : Root → Name} → {Γ' : Ctx} → Γ.Moves ρ Γ' ν →
+    WFF σ Γ → WFF σ Γ'
+  | _, _, _, _, h, .atom r => .atom (Rel.move h.view r)
+  | _, _, _, _, h, .eq t s => .eq (Term.move h.view t) (Term.move h.view s)
+  | _, _, _, _, _, .top => .top
+  | _, _, _, _, _, .bot => .bot
+  | _, _, _, _, h, .and φ ψ => .and (WFF.move h φ) (WFF.move h ψ)
+  | _, _, _, _, h, .or φ ψ => .or (WFF.move h φ) (WFF.move h ψ)
+  | _, _, _, _, h, .imp φ ψ => .imp (WFF.move h φ) (WFF.move h ψ)
+  | _, _, _, _, h, .all T φ => .all T (WFF.move (h.bind T) φ)
+  | _, _, _, _, h, .ex T φ => .ex T (WFF.move (h.bind T) φ)
+  | _, _, _, _, h, .box φ => .box (WFF.move h.push φ)
+  | _, ρ, ν, _, h, .optx y hy φ =>
+      .optx (y.move ρ ν) (hy.imp fun _ => h.view.wit) (WFF.move (h.openW y hy _) φ)
+  | _, _, _, _, h, .up hh φ => .up (h.past_ne hh) (WFF.move (h.down hh _) φ)
 
-theorem Rel.move_mono_both {ρ ρ' : Pos → Pos} {V₁ V₂ W₁ W₂ : View} (hA : V₁.Le V₂) (hB : W₁.Le W₂)
-    (h₁ : V₁.Moves ρ W₁) (h₂ : V₂.Moves ρ' W₂) (e : ∀ p, V₁.tree.Has p → ρ p = ρ' p) :
+theorem Rel.move_mono_both {ρ ρ' : Pos → Pos} {ν : Root → Name} {V₁ V₂ W₁ W₂ : View}
+    (hA : V₁.Le V₂) (hB : W₁.Le W₂) (h₁ : V₁.Moves ρ W₁ ν) (h₂ : V₂.Moves ρ' W₂ ν)
+    (e : ∀ p, V₁.tree.Has p → ρ p = ρ' p) :
     {n : ℕ} → (r : Rel σ V₁ n) → Rel.mono hB (Rel.move h₁ r) = Rel.move h₂ (Rel.mono hA r)
   | _, .R _ => rfl
   | _, .eval r t => by
@@ -248,62 +257,65 @@ theorem WFF.optx_congr {Γ : Ctx} {y y' : VarSymb} (e : y = y') (hy : ∃ X, Γ.
 
 /-- ⭐**Moving commutes with weakening**, and depends on where the source's positions go. -/
 theorem WFF.move_mono_both {Γ₁ : Ctx} (φ : WFF σ Γ₁) :
-    ∀ {ρ ρ' : Pos → Pos} {Γ₂ Δ₁ Δ₂ : Ctx} (hA : Γ₁.Le Γ₂) (hB : Δ₁.Le Δ₂) (h₁ : Γ₁.Moves ρ Δ₁)
-      (h₂ : Γ₂.Moves ρ' Δ₂) (_ : ∀ p, Γ₁.tree.Has p → ρ p = ρ' p),
+    ∀ {ρ ρ' : Pos → Pos} {ν : Root → Name} {Γ₂ Δ₁ Δ₂ : Ctx} (hA : Γ₁.Le Γ₂) (hB : Δ₁.Le Δ₂)
+      (h₁ : Γ₁.Moves ρ Δ₁ ν) (h₂ : Γ₂.Moves ρ' Δ₂ ν) (_ : ∀ p, Γ₁.tree.Has p → ρ p = ρ' p),
       WFF.mono hB (WFF.move h₁ φ) = WFF.move h₂ (WFF.mono hA φ) := by
   induction φ with
   | atom r =>
-      intro ρ ρ' Γ₂ Δ₁ Δ₂ hA hB h₁ h₂ e
+      intro ρ ρ' ν Γ₂ Δ₁ Δ₂ hA hB h₁ h₂ e
       simp only [WFF.move, WFF.mono, Rel.move_mono_both hA.view hB.view h₁.view h₂.view e]
   | eq t s =>
-      intro ρ ρ' Γ₂ Δ₁ Δ₂ hA hB h₁ h₂ e
+      intro ρ ρ' ν Γ₂ Δ₁ Δ₂ hA hB h₁ h₂ e
       simp only [WFF.move, WFF.mono, Term.move_mono_both hA.view hB.view h₁.view h₂.view e]
   | top => intros; rfl
   | bot => intros; rfl
   | and φ ψ i₁ i₂ =>
-      intro ρ ρ' Γ₂ Δ₁ Δ₂ hA hB h₁ h₂ e
+      intro ρ ρ' ν Γ₂ Δ₁ Δ₂ hA hB h₁ h₂ e
       simp only [WFF.move, WFF.mono, i₁ hA hB h₁ h₂ e, i₂ hA hB h₁ h₂ e]
   | or φ ψ i₁ i₂ =>
-      intro ρ ρ' Γ₂ Δ₁ Δ₂ hA hB h₁ h₂ e
+      intro ρ ρ' ν Γ₂ Δ₁ Δ₂ hA hB h₁ h₂ e
       simp only [WFF.move, WFF.mono, i₁ hA hB h₁ h₂ e, i₂ hA hB h₁ h₂ e]
   | imp φ ψ i₁ i₂ =>
-      intro ρ ρ' Γ₂ Δ₁ Δ₂ hA hB h₁ h₂ e
+      intro ρ ρ' ν Γ₂ Δ₁ Δ₂ hA hB h₁ h₂ e
       simp only [WFF.move, WFF.mono, i₁ hA hB h₁ h₂ e, i₂ hA hB h₁ h₂ e]
   | all T φ ih =>
-      intro ρ ρ' Γ₂ Δ₁ Δ₂ hA hB h₁ h₂ e
+      intro ρ ρ' ν Γ₂ Δ₁ Δ₂ hA hB h₁ h₂ e
       simp only [WFF.move, WFF.mono]
       exact congrArg _ (ih _ _ _ _ fun p hp => e p (Ctx.has_bind hp))
   | ex T φ ih =>
-      intro ρ ρ' Γ₂ Δ₁ Δ₂ hA hB h₁ h₂ e
+      intro ρ ρ' ν Γ₂ Δ₁ Δ₂ hA hB h₁ h₂ e
       simp only [WFF.move, WFF.mono]
       exact congrArg _ (ih _ _ _ _ fun p hp => e p (Ctx.has_bind hp))
   | box φ ih =>
-      intro ρ ρ' Γ₂ Δ₁ Δ₂ hA hB h₁ h₂ e
+      intro ρ ρ' ν Γ₂ Δ₁ Δ₂ hA hB h₁ h₂ e
       simp only [WFF.move, WFF.mono]
       refine congrArg _ (ih _ _ _ _ fun p hp => ?_)
       rw [← hA.view.new, ← hB.view.new]
       exact upd_agree e _ p hp
   | optx y hy φ ih =>
-      intro ρ ρ' Γ₂ Δ₁ Δ₂ hA hB h₁ h₂ e
+      intro ρ ρ' ν Γ₂ Δ₁ Δ₂ hA hB h₁ h₂ e
       simp only [WFF.move, WFF.mono]
       refine WFF.optx_congr (VarSymb.move_congr (hy.elim fun _ h => h.2.all.imp e)) _ _ ?_
       rw [WFF.mono_mono]
       exact ih _ _ _ _ fun p hp => e p (View.has_openW (hy := hy) hp)
   | up hh φ ih =>
-      intro ρ ρ' Γ₂ Δ₁ Δ₂ hA hB h₁ h₂ e
+      intro ρ ρ' ν Γ₂ Δ₁ Δ₂ hA hB h₁ h₂ e
       simp only [WFF.move, WFF.mono]
       exact congrArg _ (ih _ _ _ _ e)
 
-theorem WFF.mono_move {Γ : Ctx} (φ : WFF σ Γ) {ρ : Pos → Pos} {Γ' Γ'' : Ctx} (h : Γ.Moves ρ Γ')
+theorem WFF.mono_move {Γ : Ctx} (φ : WFF σ Γ) {ρ : Pos → Pos} {ν : Root → Name} {Γ' Γ'' : Ctx}
+    (h : Γ.Moves ρ Γ' ν)
     (h' : Γ'.Le Γ'') : WFF.mono h' (WFF.move h φ) = WFF.move (h.trans_le h') φ := by
   rw [WFF.move_mono_both φ (.refl _) h' h (h.trans_le h') (fun _ _ => rfl), WFF.mono_self]
 
-theorem WFF.move_mono {Γ₀ : Ctx} (φ : WFF σ Γ₀) {ρ : Pos → Pos} {Γ Γ' : Ctx} (h₀ : Γ₀.Le Γ)
-    (h : Γ.Moves ρ Γ') : WFF.move h (WFF.mono h₀ φ) = WFF.move (h.le_trans h₀) φ := by
+theorem WFF.move_mono {Γ₀ : Ctx} (φ : WFF σ Γ₀) {ρ : Pos → Pos} {ν : Root → Name} {Γ Γ' : Ctx}
+    (h₀ : Γ₀.Le Γ) (h : Γ.Moves ρ Γ' ν) :
+    WFF.move h (WFF.mono h₀ φ) = WFF.move (h.le_trans h₀) φ := by
   rw [← WFF.move_mono_both φ h₀ (.refl _) (h.le_trans h₀) h (fun _ _ => rfl), WFF.mono_self]
 
-theorem WFF.move_congr {Γ : Ctx} (φ : WFF σ Γ) {ρ ρ' : Pos → Pos} {Γ' : Ctx} (h : Γ.Moves ρ Γ')
-    (h' : Γ.Moves ρ' Γ') (e : ∀ p, Γ.tree.Has p → ρ p = ρ' p) : WFF.move h φ = WFF.move h' φ := by
+theorem WFF.move_congr {Γ : Ctx} (φ : WFF σ Γ) {ρ ρ' : Pos → Pos} {ν : Root → Name} {Γ' : Ctx}
+    (h : Γ.Moves ρ Γ' ν) (h' : Γ.Moves ρ' Γ' ν) (e : ∀ p, Γ.tree.Has p → ρ p = ρ' p) :
+    WFF.move h φ = WFF.move h' φ := by
   have := WFF.move_mono_both φ (.refl _) (.refl _) h h' e
   rwa [WFF.mono_self, WFF.mono_self] at this
 

@@ -14,6 +14,9 @@ sequent's tree (`Γ.on C`), so that what it adds is new for the whole tree:
   strong laws add a new root with their fact (`cover`), each changing `C`;
 * ⭐`□L` reads `□φ` along **any move** of the tree: the moves close the edges under T, B, 4 and 5, so
   this one rule serves every axiom;
+* identity and replacement compare their hypotheses as read on the tree, and reflexivity and cut
+  put theirs there, so no rule depends on the subtree a hypothesis was written against, only on
+  its place, its route and its formula there;
 * `◇⁰R` needs its witness opened in the tree; `⇑L`, `⇑R` read the formula where the last move came
   from.
 -/
@@ -29,9 +32,11 @@ abbrev Hyp.neg (x : Hyp σ) : Hyp σ := ⟨x.1, x.2.neg⟩
 
 /-- ⭐**Derivations of tree sequents**: with `k = false` cut-free, with `k = true` with cut. -/
 inductive Der (σ : Signature) (k : Bool) : Ctx → List (Hyp σ) → List (Hyp σ) → Type where
-  /-- Identity, at a context and any context that includes it. -/
-  | ax {C Γ Γ' : Ctx} {Δ Θ : List (Hyp σ)} {φ : WFF σ Γ} (hl : ⟨Γ, φ⟩ ∈ Δ) (h : Γ.Inc Γ')
-      (hr : ⟨Γ', φ.wk h⟩ ∈ Θ) : Der σ k C Δ Θ
+  /-- ⭐**Identity**: the same formula on both sides, read on the tree at one place (the right's
+      route may be longer). -/
+  | ax {C Γ Γ' : Ctx} {Δ Θ : List (Hyp σ)} {φ : WFF σ Γ} {ψ : WFF σ Γ'} (hl : ⟨Γ, φ⟩ ∈ Δ)
+      (hr : ⟨Γ', ψ⟩ ∈ Θ) (hx : Γ.In C) (hx' : Γ'.In C) (h : (Γ.on C hx).Inc (Γ'.on C hx'))
+      (e : (φ.wk (Ctx.inc_on hx)).wk h = ψ.wk (Ctx.inc_on hx')) : Der σ k C Δ Θ
   | botL {C Γ : Ctx} {Δ Θ : List (Hyp σ)} (hl : ⟨Γ, (.bot : WFF σ Γ)⟩ ∈ Δ) : Der σ k C Δ Θ
   | topR {C Γ : Ctx} {Δ Θ : List (Hyp σ)} (hr : ⟨Γ, (.top : WFF σ Γ)⟩ ∈ Θ) : Der σ k C Δ Θ
   | andL {C Γ : Ctx} {Δ Θ : List (Hyp σ)} {φ ψ : WFF σ Γ} (h : ⟨Γ, φ.and ψ⟩ ∈ Δ) :
@@ -61,12 +66,14 @@ inductive Der (σ : Signature) (k : Bool) : Ctx → List (Hyp σ) → List (Hyp 
   | exR {C Γ : Ctx} {Δ Θ : List (Hyp σ)} {T : VarType} {φ : WFF σ (Γ.bind T)}
       (h : ⟨Γ, .ex T φ⟩ ∈ Θ) (t : Term σ Γ.toView T) :
       Der σ k C Δ (⟨Γ, φ.inst t⟩ :: Θ) → Der σ k C Δ Θ
-  /-- Reflexivity, on the left. -/
-  | refl {C Γ : Ctx} {Δ Θ : List (Hyp σ)} (hx : Γ.In C) (t : Term σ Γ.toView .Var) :
-      Der σ k C (⟨Γ, .eq t t⟩ :: Δ) Θ → Der σ k C Δ Θ
-  /-- Replacement, on the left. -/
-  | repl {C Γ : Ctx} {Δ Θ : List (Hyp σ)} {φ : WFF σ (Γ.bind .Var)} (s t : Term σ Γ.toView .Var)
-      (he : ⟨Γ, .eq s t⟩ ∈ Δ) (hs : ⟨Γ, φ.inst s⟩ ∈ Δ) :
+  /-- Reflexivity, on the left, at a place of the tree. -/
+  | refl {C Γ : Ctx} {Δ Θ : List (Hyp σ)} (hx : Γ.In C) (t : Term σ (Γ.on C hx).toView .Var) :
+      Der σ k C (⟨Γ.on C hx, .eq t t⟩ :: Δ) Θ → Der σ k C Δ Θ
+  /-- Replacement, on the left: `φ(s)` is any hypothesis that reads as it on the tree. -/
+  | repl {C Γ Γ' : Ctx} {Δ Θ : List (Hyp σ)} {φ : WFF σ (Γ.bind .Var)} {ψ : WFF σ Γ'}
+      (s t : Term σ Γ.toView .Var) (he : ⟨Γ, .eq s t⟩ ∈ Δ) (hs : ⟨Γ', ψ⟩ ∈ Δ) (hx : Γ.In C)
+      (hx' : Γ'.In C) (h : (Γ'.on C hx').Inc (Γ.on C hx))
+      (e : (ψ.wk (Ctx.inc_on hx')).wk h = (φ.inst s).wk (Ctx.inc_on hx)) :
       Der σ k C (⟨Γ, φ.inst t⟩ :: Δ) Θ → Der σ k C Δ Θ
   /-- ⭐**`□R`**: a new branch at the focus, new for the whole tree. -/
   | boxR {C Γ : Ctx} {Δ Θ : List (Hyp σ)} {φ : WFF σ Γ.push} (h : ⟨Γ, .box φ⟩ ∈ Θ)
@@ -103,13 +110,13 @@ inductive Der (σ : Signature) (k : Bool) : Ctx → List (Hyp σ) → List (Hyp 
       (c : Cover (C.lone p hp).tree p q T U) (hq : C.tree.Has q)
       (n : Term σ ((C.lone p hp).toView.at q hq) U) :
       Der σ k ((C.lone p hp).addEntry (.decl T)) (c.fact hq n :: Δ) Θ → Der σ k C Δ Θ
-  /-- ⭐**Cut**, in the calculus with cut only. -/
-  | cut {C Γ : Ctx} {Δ Θ : List (Hyp σ)} {φ : WFF σ Γ} (hk : k = true) (hx : Γ.In C) :
-      Der σ k C Δ (⟨Γ, φ⟩ :: Θ) → Der σ k C (⟨Γ, φ⟩ :: Δ) Θ → Der σ k C Δ Θ
+  /-- ⭐**Cut**, in the calculus with cut only, at a place of the tree. -/
+  | cut {C Γ : Ctx} {Δ Θ : List (Hyp σ)} (hk : k = true) (hx : Γ.In C) {φ : WFF σ (Γ.on C hx)} :
+      Der σ k C Δ (⟨Γ.on C hx, φ⟩ :: Θ) → Der σ k C (⟨Γ.on C hx, φ⟩ :: Δ) Θ → Der σ k C Δ Θ
 
 /-- ⭐**A cut-free derivation is a derivation with cut.** -/
 def Der.withCut : {C : Ctx} → {Δ Θ : List (Hyp σ)} → Der σ false C Δ Θ → Der σ true C Δ Θ
-  | _, _, _, .ax hl h hr => .ax hl h hr
+  | _, _, _, .ax hl hr hx hx' h e => .ax hl hr hx hx' h e
   | _, _, _, .botL hl => .botL hl
   | _, _, _, .topR hr => .topR hr
   | _, _, _, .andL h d => .andL h d.withCut
@@ -123,7 +130,7 @@ def Der.withCut : {C : Ctx} → {Δ Θ : List (Hyp σ)} → Der σ false C Δ Θ
   | _, _, _, .exL h hx d => .exL h hx d.withCut
   | _, _, _, .exR h t d => .exR h t d.withCut
   | _, _, _, .refl hx t d => .refl hx t d.withCut
-  | _, _, _, .repl s t he hs d => .repl s t he hs d.withCut
+  | _, _, _, .repl s t he hs hx hx' h e d => .repl s t he hs hx hx' h e d.withCut
   | _, _, _, .boxR h hx d => .boxR h hx d.withCut
   | _, _, _, .boxL h hx ha d => .boxL h hx ha d.withCut
   | _, _, _, .upL hh h d => .upL hh h d.withCut
@@ -133,5 +140,26 @@ def Der.withCut : {C : Ctx} → {Δ Θ : List (Hyp σ)} → Der σ false C Δ Θ
   | _, _, _, .serial hD hp d => .serial hD hp d.withCut
   | _, _, _, .cover hp c hq n d => .cover hp c hq n d.withCut
   | _, _, _, .cut hk _ _ _ => absurd hk (by decide)
+
+/-- Two places on the tree, when one context includes the other. -/
+theorem Ctx.Inc.on {C Γ Γ' : Ctx} (h : Γ.Inc Γ') (hx : Γ.In C) (hx' : Γ'.In C) :
+    (Γ.on C hx).Inc (Γ'.on C hx') := ⟨⟨.refl _, h.view.focus⟩, rfl, h.past⟩
+
+namespace Der
+
+variable {k : Bool} {C : Ctx} {Δ Θ : List (Hyp σ)}
+
+/-- Identity, at a context and any context that includes it. -/
+def axInc {Γ Γ' : Ctx} {φ : WFF σ Γ} (hl : ⟨Γ, φ⟩ ∈ Δ) (h : Γ.Inc Γ') (hr : ⟨Γ', φ.wk h⟩ ∈ Θ)
+    (hx' : Γ'.In C) : Der σ k C Δ Θ :=
+  .ax hl hr (h.in.trans hx') hx' (h.on _ hx') (by rw [WFF.wk_wk, WFF.wk_wk])
+
+/-- Replacement, with both premises at one context. -/
+def replSame {Γ : Ctx} {φ : WFF σ (Γ.bind .Var)} (s t : Term σ Γ.toView .Var)
+    (he : ⟨Γ, .eq s t⟩ ∈ Δ) (hs : ⟨Γ, φ.inst s⟩ ∈ Δ) (hx : Γ.In C)
+    (d : Der σ k C (⟨Γ, φ.inst t⟩ :: Δ) Θ) : Der σ k C Δ Θ :=
+  .repl s t he hs hx hx (.refl _) (WFF.wk_wk _ _ _) d
+
+end Der
 
 end V13

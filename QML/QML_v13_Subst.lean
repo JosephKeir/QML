@@ -31,33 +31,34 @@ variable [ModalSys] {σ : Signature}
 inductive SubE (σ : Signature) : Type where
   | hide
   | ren (w : VarSymb)
-  | tm (V : View) (T : VarType) (t : Term σ V T) (ρ : Pos → Pos)
-  | body (z : VarSymb) (V : View) (T : VarType) (t : Term σ V T) (ρ : Pos → Pos)
+  | tm (V : View) (T : VarType) (t : Term σ V T) (ρ : Pos → Pos) (ν : Root → Name)
+  | body (z : VarSymb) (V : View) (T : VarType) (t : Term σ V T) (ρ : Pos → Pos) (ν : Root → Name)
 
 namespace SubE
 
 /-- A step into a term: components of a pair; `boxtm t`'s value at `l` (`t`, its new position sent
     to
     `l`); the content of `diatm y t` at `l` (the witness `y`, read through `t`, both sent there). -/
-def projTm (V : View) (ρ : Pos → Pos) : (T : VarType) → Term σ V T → Step → SubE σ
-  | _, .pair t _, .fst => .tm V _ t ρ
-  | _, .pair _ t, .snd => .tm V _ t ρ
-  | _, .boxtm t, .box l => .tm (V.push true) _ t (upd ρ V.new l)
+def projTm (V : View) (ρ : Pos → Pos) (ν : Root → Name) :
+    (T : VarType) → Term σ V T → Step → SubE σ
+  | _, .pair t _, .fst => .tm V _ t ρ ν
+  | _, .pair _ t, .snd => .tm V _ t ρ ν
+  | _, .boxtm t, .box l => .tm (V.push true) _ t (upd ρ V.new l) ν
   | _, .diatm y hy t, .dia l =>
-      .body (y.move (upd ρ V.new l)) (V.pushW y hy) _ t (upd ρ V.new l)
+      .body (y.move (upd ρ V.new l) ν) (V.pushW y hy) _ t (upd ρ V.new l) ν
   | _, _, _ => .hide
 
 /-- ⭐**A step into an entry.** -/
 def proj : SubE σ → Step → SubE σ
   | .ren w, s => .ren (.step w s)
-  | .tm V T t ρ, s => projTm V ρ T t s
-  | .body _ V T t ρ, s => projTm V ρ T t s
+  | .tm V T t ρ ν, s => projTm V ρ ν T t s
+  | .body _ V T t ρ ν, s => projTm V ρ ν T t s
   | .hide, _ => .hide
 
 /-- The witness a witness entry lands on. -/
 def wIdx : SubE σ → VarSymb
   | .ren z => z
-  | .body z _ _ _ _ => z
+  | .body z _ _ _ _ _ => z
   | _ => .root ⟨[], .free 0⟩
 
 end SubE
@@ -113,8 +114,8 @@ namespace SubE
 /-- ⭐**An entry fits a value** of type `T` at `p`: an address there, or a term that moves there. -/
 def Fits (L : Tree) (p : Pos) : SubE σ → VarType → Prop
   | .ren w, T => w.pos = p ∧ L.Ref w T
-  | .tm V U _ ρ, T => U = T ∧ p = ρ V.focus ∧ Tree.Moves ρ V.tree L
-  | .body z V U _ ρ, T => U = T ∧ p = ρ V.focus ∧ Tree.Moves ρ V.tree L ∧
+  | .tm V U _ ρ ν, T => U = T ∧ p = ρ V.focus ∧ Tree.Moves ρ V.tree L ν
+  | .body z V U _ ρ ν, T => U = T ∧ p = ρ V.focus ∧ Tree.Moves ρ V.tree L ν ∧
       (∃ Z, L.Wit z Z) ∧ L.Opened z
   | .hide, _ => False
 
@@ -122,16 +123,16 @@ def Fits (L : Tree) (p : Pos) : SubE σ → VarType → Prop
     through a term that moves there once it is opened. -/
 def FitsW (L : Tree) (p : Pos) : SubE σ → VarType → Prop
   | .ren z, X => z.pos = p ∧ L.Wit z X
-  | .body z V U _ ρ, X => z.pos = p ∧ (∃ Z, L.Wit z Z) ∧ U = X ∧ p = ρ V.focus ∧
-      Tree.Moves ρ V.tree (L.modify (Layer.openF z) p)
+  | .body z V U _ ρ ν, X => z.pos = p ∧ (∃ Z, L.Wit z Z) ∧ U = X ∧ p = ρ V.focus ∧
+      Tree.Moves ρ V.tree (L.modify (Layer.openF z) p) ν
   | _, _ => False
 
 theorem Fits.mono {e : SubE σ} {L L' : Tree} {p : Pos} {T : VarType} (h : e.Fits L p T)
     (hR : L.Le L') : e.Fits L' p T := by
   cases e with
   | ren w => exact ⟨h.1, hR.ref h.2⟩
-  | tm _ _ _ _ => exact ⟨h.1, h.2.1, h.2.2.trans_le hR⟩
-  | body _ _ _ _ _ =>
+  | tm _ _ _ _ _ => exact ⟨h.1, h.2.1, h.2.2.trans_le hR⟩
+  | body _ _ _ _ _ _ =>
       exact ⟨h.1, h.2.1, h.2.2.1.trans_le hR, h.2.2.2.1.imp fun _ => hR.wit, hR.opened h.2.2.2.2⟩
   | hide => exact h
 
@@ -139,10 +140,10 @@ theorem FitsW.mono {e : SubE σ} {L L' : Tree} {p : Pos} {X : VarType} (h : e.Fi
     (hR : L.Le L') : e.FitsW L' p X := by
   cases e with
   | ren z => exact ⟨h.1, hR.wit h.2⟩
-  | body z _ _ _ _ =>
+  | body z _ _ _ _ _ =>
       exact ⟨h.1, h.2.1.imp fun _ => hR.wit, h.2.2.1, h.2.2.2.1,
         h.2.2.2.2.trans_le (hR.modify (fun _ _ h => h.openF z) p)⟩
-  | tm _ _ _ _ => exact h
+  | tm _ _ _ _ _ => exact h
   | hide => exact h
 
 /-- ⭐**Opening a witness's image**: a witness entry fits a value once its witness is opened. -/
@@ -152,20 +153,20 @@ theorem FitsW.opened {e : SubE σ} {L : Tree} {p : Pos} {X : VarType} (h : e.Fit
   | ren z =>
       obtain ⟨rfl, hz⟩ := h
       exact ⟨rfl, ((Tree.le_modify fun ℓ _ => ℓ.le_openF z).wit hz).ref (Tree.opened_openF_self hp)⟩
-  | body z _ _ _ _ =>
+  | body z _ _ _ _ _ =>
       refine ⟨h.2.2.1, h.2.2.2.1, h.2.2.2.2, h.2.1.imp fun _ =>
         (Tree.le_modify fun ℓ _ => ℓ.le_openF z).wit, ?_⟩
       rw [← h.1]
       exact Tree.opened_openF_self (h.2.1.elim fun _ hZ => hZ.all.pos)
-  | tm _ _ _ _ => exact h.elim
+  | tm _ _ _ _ _ => exact h.elim
   | hide => exact h.elim
 
 theorem FitsW.wit {e : SubE σ} {L : Tree} {p : Pos} {X : VarType} (h : e.FitsW L p X) :
     e.wIdx.pos = p ∧ ∃ Z, L.Wit e.wIdx Z := by
   cases e with
   | ren z => exact ⟨h.1, X, h.2⟩
-  | body z _ _ _ _ => exact ⟨h.1, h.2.1⟩
-  | tm _ _ _ _ => exact h.elim
+  | body z _ _ _ _ _ => exact ⟨h.1, h.2.1⟩
+  | tm _ _ _ _ _ => exact h.elim
   | hide => exact h.elim
 
 /-! ### Steps into entries -/
@@ -175,20 +176,21 @@ variable {e : SubE σ} {L : Tree} {p : Pos} {A B : VarType}
 theorem Fits.fst (h : e.Fits L p (.VTypeProd A B)) : (e.proj .fst).Fits L p A := by
   cases e with
   | ren w => exact ⟨h.1, B, h.2⟩
-  | tm V U t ρ => obtain ⟨rfl, h⟩ := h; cases t; exact ⟨rfl, h⟩
-  | body z V U t ρ => obtain ⟨rfl, h₁, h₂, -⟩ := h; cases t; exact ⟨rfl, h₁, h₂⟩
+  | tm V U t ρ ν => obtain ⟨rfl, h⟩ := h; cases t; exact ⟨rfl, h⟩
+  | body z V U t ρ ν => obtain ⟨rfl, h₁, h₂, -⟩ := h; cases t; exact ⟨rfl, h₁, h₂⟩
   | hide => exact h
 
 theorem Fits.snd (h : e.Fits L p (.VTypeProd A B)) : (e.proj .snd).Fits L p B := by
   cases e with
   | ren w => exact ⟨h.1, A, h.2⟩
-  | tm V U t ρ => obtain ⟨rfl, h⟩ := h; cases t; exact ⟨rfl, h⟩
-  | body z V U t ρ => obtain ⟨rfl, h₁, h₂, -⟩ := h; cases t; exact ⟨rfl, h₁, h₂⟩
+  | tm V U t ρ ν => obtain ⟨rfl, h⟩ := h; cases t; exact ⟨rfl, h⟩
+  | body z V U t ρ ν => obtain ⟨rfl, h₁, h₂, -⟩ := h; cases t; exact ⟨rfl, h₁, h₂⟩
   | hide => exact h
 
 /-- A term's own branch, sent to the end of a move. -/
-theorem _root_.V13.Tree.Moves.push {V : View} {ρ : Pos → Pos} (h : Tree.Moves ρ V.tree L) {l : Pos}
-    (ha : L.Arrow (ρ V.focus) l) : Tree.Moves (upd ρ V.new l) (V.push true).tree L :=
+theorem _root_.V13.Tree.Moves.push {V : View} {ρ : Pos → Pos} {ν : Root → Name}
+    (h : Tree.Moves ρ V.tree L ν) {l : Pos}
+    (ha : L.Arrow (ρ V.focus) l) : Tree.Moves (upd ρ V.new l) (V.push true).tree L ν :=
   h.add V.good V.not_has_new (fun _ hc => Nat.lt_irrefl _
     (V.good.boxes _ hc _ (List.mem_cons_of_mem _ List.mem_cons_self))) ha fun h => by cases h
 
@@ -197,11 +199,11 @@ theorem Fits.box (h : e.Fits L p (.VTypeBox A)) {l : Pos} (ha : L.Arrow p l) :
     (e.proj (.box l)).Fits L l A := by
   cases e with
   | ren w => exact ⟨rfl, h.2, h.1 ▸ ha⟩
-  | tm V U t ρ =>
+  | tm V U t ρ ν =>
       obtain ⟨rfl, rfl, h⟩ := h
       cases t
       exact ⟨rfl, (upd_self _ _ _).symm, h.push ha⟩
-  | body z V U t ρ =>
+  | body z V U t ρ ν =>
       obtain ⟨rfl, rfl, h, -⟩ := h
       cases t
       exact ⟨rfl, (upd_self _ _ _).symm, h.push ha⟩
@@ -210,17 +212,19 @@ theorem Fits.box (h : e.Fits L p (.VTypeBox A)) {l : Pos} (ha : L.Arrow p l) :
 /-- ⭐**A possible-object entry's content, one move away.** -/
 theorem Fits.dia (h : e.Fits L p (.VTypeDia A)) {l : Pos} (ha : L.Arrow p l) :
     (e.proj (.dia l)).FitsW L l A := by
-  have key : ∀ {V : View} {ρ : Pos → Pos} (_ : Tree.Moves ρ V.tree L) (_ : p = ρ V.focus)
-      (y : VarSymb) (hy : ∃ X, V.Poss y X), (y.move (upd ρ V.new l)).pos = l ∧
-      (∃ Z, L.Wit (y.move (upd ρ V.new l)) Z) ∧ l = upd ρ V.new l (V.pushW y hy).focus ∧
+  have key : ∀ {V : View} {ρ : Pos → Pos} {ν : Root → Name} (_ : Tree.Moves ρ V.tree L ν)
+      (_ : p = ρ V.focus)
+      (y : VarSymb) (hy : ∃ X, V.Poss y X), (y.move (upd ρ V.new l) ν).pos = l ∧
+      (∃ Z, L.Wit (y.move (upd ρ V.new l) ν) Z) ∧ l = upd ρ V.new l (V.pushW y hy).focus ∧
       Tree.Moves (upd ρ V.new l) (V.pushW y hy).tree
-        (L.modify (Layer.openF (y.move (upd ρ V.new l))) l) := by
-    intro V ρ h₀ e₀ y hy
+        (L.modify (Layer.openF (y.move (upd ρ V.new l) ν)) l) ν := by
+    intro V ρ ν h₀ e₀ y hy
     have hm := h₀.push (e₀ ▸ ha)
     refine ⟨?_, hy.imp fun _ h => hm.wit h.1.2, (upd_self _ _ _).symm, ?_⟩
     · rw [y.pos_move, hy.elim fun _ h => h.1.1]
       exact upd_self _ _ _
-    · have := hm.modify V.new (f := Layer.openF y) (f' := Layer.openF (y.move (upd ρ V.new l)))
+    · have := hm.modify V.new (f := Layer.openF y)
+        (f' := Layer.openF (y.move (upd ρ V.new l) ν))
         (fun _ => by rfl) (fun _ => by rfl) (fun _ _ _ hm => ⟨hm.entries, hm.slots, fun z hz => by
           simp only [Layer.openF, List.mem_append, List.mem_singleton] at hz ⊢
           exact hz.imp (hm.opened z) fun e => by rw [e], hm.frozen⟩)
@@ -230,13 +234,13 @@ theorem Fits.dia (h : e.Fits L p (.VTypeDia A)) {l : Pos} (ha : L.Arrow p l) :
       rwa [upd_self] at this
   cases e with
   | ren w => exact ⟨rfl, h.2, h.1 ▸ ha⟩
-  | tm V U t ρ =>
+  | tm V U t ρ ν =>
       obtain ⟨rfl, h₁, h₂⟩ := h
       cases t with
       | diatm y hy t =>
           obtain ⟨k₁, k₂, k₃, k₄⟩ := key h₂ h₁ y hy
           exact ⟨k₁, k₂, rfl, k₃, k₄⟩
-  | body z V U t ρ =>
+  | body z V U t ρ ν =>
       obtain ⟨rfl, h₁, h₂, -⟩ := h
       cases t with
       | diatm y hy t =>
@@ -246,8 +250,9 @@ theorem Fits.dia (h : e.Fits L p (.VTypeDia A)) {l : Pos} (ha : L.Arrow p l) :
 
 /-- The content of a possible-object entry belongs to a possible object of the target. -/
 theorem Fits.held (h : e.Fits L p (.VTypeDia A)) (l : Pos) : L.Has (e.proj (.dia l)).wIdx.base := by
-  have key : ∀ {V : View} {ρ : Pos → Pos} (_ : Tree.Moves ρ V.tree L) (y : VarSymb)
-      (_ : ∃ X, V.Poss y X), L.Has (y.move (upd ρ V.new l)).base := fun {V ρ} h y ⟨X, hy⟩ => by
+  have key : ∀ {V : View} {ρ : Pos → Pos} {ν : Root → Name} (_ : Tree.Moves ρ V.tree L ν)
+      (y : VarSymb) (_ : ∃ X, V.Poss y X), L.Has (y.move (upd ρ V.new l) ν).base :=
+      fun {V ρ ν} h y ⟨X, hy⟩ => by
     obtain ⟨x, rfl, hx, hr, -⟩ := hy.held
     rw [VarSymb.base_move]
     change L.Has (upd ρ V.new l x.pos)
@@ -255,11 +260,11 @@ theorem Fits.held (h : e.Fits L p (.VTypeDia A)) (l : Pos) : L.Has (e.proj (.dia
     exact h.has hr.all.pos
   cases e with
   | ren w => exact h.2.all.pos
-  | tm V U t ρ =>
+  | tm V U t ρ ν =>
       obtain ⟨rfl, -, h₂⟩ := h
       cases t with
       | diatm y hy t => exact key h₂ y hy
-  | body z V U t ρ =>
+  | body z V U t ρ ν =>
       obtain ⟨rfl, -, h₂, -⟩ := h
       cases t with
       | diatm y hy t => exact key h₂ y hy
@@ -487,8 +492,8 @@ def Term.castT {V : View} {U T : VarType} (e : U = T) (t : Term σ V U) : Term �
     target. -/
 def SubE.toTerm (W : View) (T : VarType) : (e : SubE σ) → e.Fits W.tree W.focus T → Term σ W T
   | .ren w, h => Term.eta T w h
-  | .tm _ _ t _, h => Term.castT h.1 (Term.move ⟨h.2.1, h.2.2⟩ t)
-  | .body _ _ _ t _, h => Term.castT h.1 (Term.move ⟨h.2.1, h.2.2.1⟩ t)
+  | .tm _ _ t _ _, h => Term.castT h.1 (Term.move ⟨h.2.1, h.2.2⟩ t)
+  | .body _ _ _ t _ _, h => Term.castT h.1 (Term.move ⟨h.2.1, h.2.2.1⟩ t)
   | .hide, h => h.elim
 
 mutual
@@ -578,7 +583,8 @@ theorem OnC.inst {Γ Δ : Ctx} (h : Γ.Le Δ) {T : VarType} {e : SubE σ}
 end Subst
 
 /-- A term of a view, as an entry. -/
-abbrev Term.ent {V : View} {T : VarType} (t : Term σ V T) : SubE σ := .tm V T t fun p => p
+abbrev Term.ent {V : View} {T : VarType} (t : Term σ V T) : SubE σ :=
+  .tm V T t (fun p => p) (fun r => r.name)
 
 theorem Term.ent_fits {V W : View} {T : VarType} (t : Term σ V T) (h : V.Le W) :
     t.ent.Fits W.tree W.focus T := ⟨rfl, h.focus.symm, .of_le h.tree⟩

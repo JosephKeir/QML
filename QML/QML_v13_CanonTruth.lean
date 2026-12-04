@@ -420,6 +420,7 @@ theorem truth_ex {Δ : Ctx} (hl : Δ.Lim g) {T : VarType} (φ : WFF σ (Δ.bind 
     obtain ⟨x₀, hx₀⟩ := fresh_obj (H := H) hl₂
     unfold WFF.instFresh at h1
     rw [sat_inst (Model.full _) (env_fits_lim hl₂) _ _ hx₀, sat_mono] at h1
+    simp only [Ctx.sd_addEntry] at h1
     exact ⟨_, (sat_bind_wk (Ctx.inc_on hx) φ _).mp h1⟩
 
 theorem truth_all {Δ : Ctx} (hl : Δ.Lim g) {T : VarType} (φ : WFF σ (Δ.bind T)) (hφ : φ.sz < k) :
@@ -437,6 +438,7 @@ theorem truth_all {Δ : Ctx} (hl : Δ.Lim g) {T : VarType} (φ : WFF σ (Δ.bind
     obtain ⟨x₀, hx₀⟩ := fresh_obj (H := H) hl₂
     unfold WFF.instFresh
     rw [sat_inst (Model.full _) (env_fits_lim hl₂) _ _ hx₀, sat_mono]
+    simp only [Ctx.sd_addEntry]
     exact (sat_bind_wk (Ctx.inc_on hx) φ _).mpr (hs _)
   · intro h x
     obtain ⟨m, hinm, t, ht⟩ := term_of_obj hin x

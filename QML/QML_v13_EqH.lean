@@ -71,17 +71,17 @@ theorem WFF.eqH_mono : ∀ (T : VarType) {Γ Γ' : Ctx} (h : Γ.Le Γ') (t s : T
       simp only [WFF.eqH, WFF.mono, Term.mono, WFF.eqH_mono A, Term.mono_mono]
 
 /-- ⭐**Moving commutes with `≡`.** -/
-theorem WFF.eqH_move : ∀ (T : VarType) {ρ : Pos → Pos} {Γ Γ' : Ctx} (h : Γ.Moves ρ Γ')
-    (t s : Term σ Γ.toView T),
+theorem WFF.eqH_move : ∀ (T : VarType) {ρ : Pos → Pos} {ν : Root → Name} {Γ Γ' : Ctx}
+    (h : Γ.Moves ρ Γ' ν) (t s : Term σ Γ.toView T),
     WFF.move h (WFF.eqH T t s) = WFF.eqH T (Term.move h.view t) (Term.move h.view s)
-  | .Var, _, _, _, _, _, _ => rfl
-  | .VTypeOne, _, _, _, _, _, _ => rfl
-  | .VTypeProd A B, _, _, _, h, .pair t₁ t₂, .pair s₁ s₂ => by
+  | .Var, _, _, _, _, _, _, _ => rfl
+  | .VTypeOne, _, _, _, _, _, _, _ => rfl
+  | .VTypeProd A B, _, _, _, _, h, .pair t₁ t₂, .pair s₁ s₂ => by
       simp only [WFF.eqH, WFF.move, Term.move, WFF.eqH_move A h, WFF.eqH_move B h]
-  | .VTypeBox A, _, _, _, h, .boxtm t, .boxtm s => by
+  | .VTypeBox A, _, _, _, _, h, .boxtm t, .boxtm s => by
       simp only [WFF.eqH, WFF.move, Term.move, WFF.eqH_move A h.push, Term.move_mono,
           Term.mono_move]
-  | .VTypeDia A, _, _, _, h, .diatm y hy t, .diatm y' hy' s => by
+  | .VTypeDia A, _, _, _, _, h, .diatm y hy t, .diatm y' hy' s => by
       simp only [WFF.eqH, WFF.move, Term.move, WFF.eqH_move A, Term.move_mono, Term.mono_move]
 
 end V13

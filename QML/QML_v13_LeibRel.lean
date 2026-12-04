@@ -37,10 +37,10 @@ theorem move_toTerm {W W' : View} {ρ : Pos → Pos} (hm : W.Moves ρ W')
   | ren w =>
       exact (Term.move_eta T hm w hf).trans
         (Term.eta_congr T (VarSymb.move_id (hf.2.all.imp fun p hp => hid p hp)) _ _)
-  | tm V U t ρ₀ =>
+  | tm V U t ρ₀ ν =>
       obtain ⟨rfl, -, h₀⟩ := hf
       exact Term.move_move _ _ _ (fun p hp => hid _ (h₀.has hp)) t
-  | body z V U t ρ₀ =>
+  | body z V U t ρ₀ ν =>
       obtain ⟨rfl, -, h₀, -⟩ := hf
       exact Term.move_move _ _ _ (fun p hp => hid _ (h₀.has hp)) t
   | hide => exact hf.elim
@@ -52,8 +52,8 @@ theorem toTerm_pair {W : View} {A B : VarType} (e : SubE σ)
         he.snd) := by
   cases e with
   | ren w => rfl
-  | tm V U t ρ => obtain ⟨rfl, _, _⟩ := he; cases t; rfl
-  | body z V U t ρ => obtain ⟨rfl, _, _, _⟩ := he; cases t; rfl
+  | tm V U t ρ ν => obtain ⟨rfl, _, _⟩ := he; cases t; rfl
+  | body z V U t ρ ν => obtain ⟨rfl, _, _, _⟩ := he; cases t; rfl
   | hide => exact he.elim
 
 /-- A `□` entry's term is `boxtm` of its value's term, up a term's own branch. -/
@@ -62,8 +62,8 @@ theorem toTerm_box {W : View} {A : VarType} (e : SubE σ) (he : e.Fits W.tree W.
     e.toTerm W _ he = .boxtm ((e.proj (.box W.new)).toTerm (W.push true) A hk) := by
   cases e with
   | ren w => rfl
-  | tm V U t ρ => obtain ⟨rfl, _, _⟩ := he; cases t; rfl
-  | body z V U t ρ => obtain ⟨rfl, _, _, _⟩ := he; cases t; rfl
+  | tm V U t ρ ν => obtain ⟨rfl, _, _⟩ := he; cases t; rfl
+  | body z V U t ρ ν => obtain ⟨rfl, _, _, _⟩ := he; cases t; rfl
   | hide => exact he.elim
 
 /-- A `◇` entry's term is `diatm` of its content's term. -/
@@ -73,8 +73,8 @@ theorem toTerm_dia {W : View} {A : VarType} (e : SubE σ) (he : e.Fits W.tree W.
     e.toTerm W _ he = .diatm _ hy ((e.proj (.dia W.new)).toTerm _ A hk) := by
   cases e with
   | ren w => rfl
-  | tm V U t ρ => obtain ⟨rfl, _, _⟩ := he; cases t; rfl
-  | body z V U t ρ => obtain ⟨rfl, _, _, _⟩ := he; cases t; rfl
+  | tm V U t ρ ν => obtain ⟨rfl, _, _⟩ := he; cases t; rfl
+  | body z V U t ρ ν => obtain ⟨rfl, _, _, _⟩ := he; cases t; rfl
   | hide => exact he.elim
 
 /-- ⭐**A `□` entry's value up a new branch, moved to `l`, is its value at `l`.** -/
@@ -93,7 +93,7 @@ theorem move_toTerm_box {W X : View} {A : VarType} {ρ : Pos → Pos} {l : Pos}
         (Term.eta_congr A ?_ _ _)
       simp only [VarSymb.move, Step.move]
       rw [VarSymb.move_id (he.2.all.imp fun p hp => hid p hp)]
-  | tm V U t ρ₀ =>
+  | tm V U t ρ₀ ν =>
       obtain ⟨rfl, -, h₀⟩ := he
       cases t with
       | boxtm a =>
@@ -101,7 +101,7 @@ theorem move_toTerm_box {W X : View} {A : VarType} {ρ : Pos → Pos} {l : Pos}
             rcases Tree.has_add hp with rfl | hp
             · rw [upd_self, upd_self]
             · rw [upd_ne (V.ne_new hp), upd_ne (V.ne_new hp), hid _ (h₀.has hp)]) a
-  | body z V U t ρ₀ =>
+  | body z V U t ρ₀ ν =>
       obtain ⟨rfl, -, h₀, -⟩ := he
       cases t with
       | boxtm a =>
@@ -121,24 +121,24 @@ theorem wIdx_move {W : View} {A : VarType} {ρ : Pos → Pos} {l : Pos}
   | ren w =>
       simp only [SubE.proj, SubE.wIdx, VarSymb.move, Step.move]
       rw [VarSymb.move_id (he.2.all.imp fun p hp => hid p hp)]
-  | tm V U t ρ₀ =>
+  | tm V U t ρ₀ ν =>
       obtain ⟨rfl, -, h₀⟩ := he
       cases t with
       | diatm y hy a =>
           simp only [SubE.proj, SubE.projTm, SubE.wIdx]
-          rw [VarSymb.move_move]
+          rw [VarSymb.move_move']
           refine VarSymb.move_congr ?_
           obtain ⟨X, hX⟩ := hy
           refine hX.1.2.all.imp fun p hp => ?_
           rcases Tree.has_add hp with rfl | hp
           · rw [upd_self, upd_self]
           · rw [upd_ne (V.ne_new hp), upd_ne (V.ne_new hp), hid _ (h₀.has hp)]
-  | body z V U t ρ₀ =>
+  | body z V U t ρ₀ ν =>
       obtain ⟨rfl, -, h₀, -⟩ := he
       cases t with
       | diatm y hy a =>
           simp only [SubE.proj, SubE.projTm, SubE.wIdx]
-          rw [VarSymb.move_move]
+          rw [VarSymb.move_move']
           refine VarSymb.move_congr ?_
           obtain ⟨X, hX⟩ := hy
           refine hX.1.2.all.imp fun p hp => ?_
@@ -164,7 +164,7 @@ theorem move_toTerm_dia {W V₁ X : View} {A : VarType} {ρ : Pos → Pos} {l : 
         (Term.eta_congr A ?_ _ _)
       simp only [VarSymb.move, Step.move]
       rw [VarSymb.move_id (he.2.all.imp fun p hp => hid p hp)]
-  | tm V U t ρ₀ =>
+  | tm V U t ρ₀ ν =>
       obtain ⟨rfl, -, h₀⟩ := he
       cases t with
       | diatm y hy₀ a =>
@@ -172,7 +172,7 @@ theorem move_toTerm_dia {W V₁ X : View} {A : VarType} {ρ : Pos → Pos} {l : 
             rcases Tree.has_add (View.has_openW hp) with rfl | hp
             · rw [upd_self, upd_self]
             · rw [upd_ne (V.ne_new hp), upd_ne (V.ne_new hp), hid _ (h₀.has hp)]) a
-  | body z V U t ρ₀ =>
+  | body z V U t ρ₀ ν =>
       obtain ⟨rfl, -, h₀, -⟩ := he
       cases t with
       | diatm y hy₀ a =>

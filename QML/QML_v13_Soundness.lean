@@ -344,7 +344,7 @@ theorem Proof.sound (hM : M.Full) {Γ : Ctx} {H : List (Hyp σ)} {φ : WFF σ Γ
         (hyps_agree hin ag hH)
       have ho : Term.interp η' (Term.eta T _ (Γ.toView.ty_newRoot T)) = some ⟨_, T, x⟩ :=
         (Term.interp_eta T (hη.addEntry x) _ _).trans (if_pos rfl)
-      rw [WFF.instFresh, sat_inst hM (hη.addEntry x) _ _ ho, sat_mono] at h1
+      rw [WFF.instFresh, sat_inst hM (hη.addEntry x) _ _ ho, sat_mono, Ctx.sd_addEntry] at h1
       exact (sat_agree φ (agree_slot_fresh η Γ T _ _)).mpr h1
   | @all_elim Γ H T φ t _ ih =>
       intro η hη hin hH
@@ -362,7 +362,7 @@ theorem Proof.sound (hM : M.Full) {Γ : Ctx} {H : List (Hyp σ)} {φ : WFF σ Γ
       have ho : Term.interp η' (Term.eta T _ (Γ.toView.ty_newRoot T)) = some ⟨_, T, x⟩ :=
         (Term.interp_eta T (hη.addEntry x) _ _).trans (if_pos rfl)
       have hφ : sat η' φ.instFresh := by
-        rw [WFF.instFresh, sat_inst hM (hη.addEntry x) _ _ ho, sat_mono]
+        rw [WFF.instFresh, sat_inst hM (hη.addEntry x) _ _ ho, sat_mono, Ctx.sd_addEntry]
         exact (sat_agree φ (agree_slot_fresh η Γ T _ _)).mp hx
       have h2 := ih₂ η' (hη.addEntry x)
         (hyps_cons (fun y hy => (hin y hy).trans (Γ.le_addEntry _).view.tree) (.refl _) (.refl _))

@@ -77,22 +77,22 @@ theorem Term.mono_eta : ∀ (T : VarType) {V V' : View} (h : V.Le V') (w : VarSy
       exact Term.eta_congr A (by rw [h.new]) _ _
 
 /-- ⭐**Moving an η-expanded address** η-expands the moved address. -/
-theorem Term.move_eta : ∀ (T : VarType) {ρ : Pos → Pos} {V V' : View} (h : V.Moves ρ V')
-    (w : VarSymb) (hw : V.Ty w T),
-    Term.move h (Term.eta T w hw : Term σ V T) = Term.eta T (w.move ρ) (h.ty hw)
-  | .Var, _, _, _, _, _, _ => rfl
-  | .VTypeOne, _, _, _, _, _, _ => rfl
-  | .VTypeProd A B, _, _, _, h, w, hw => by
+theorem Term.move_eta : ∀ (T : VarType) {ρ : Pos → Pos} {ν : Root → Name} {V V' : View}
+    (h : V.Moves ρ V' ν) (w : VarSymb) (hw : V.Ty w T),
+    Term.move h (Term.eta T w hw : Term σ V T) = Term.eta T (w.move ρ ν) (h.ty hw)
+  | .Var, _, _, _, _, _, _, _ => rfl
+  | .VTypeOne, _, _, _, _, _, _, _ => rfl
+  | .VTypeProd A B, _, _, _, _, h, w, hw => by
       simp only [Term.eta, Term.move, Term.move_eta A, Term.move_eta B]
       rfl
-  | .VTypeBox A, ρ, V, V', h, w, hw => by
+  | .VTypeBox A, ρ, ν, V, V', h, w, hw => by
       simp only [Term.eta, Term.move, Term.move_eta A]
       refine congrArg _ (Term.eta_congr A ?_ _ _)
       simp only [VarSymb.move, Step.move, upd_self]
       rw [VarSymb.move_congr (hw.2.all.imp fun p hp => upd_ne (V.ne_new hp))]
-  | .VTypeDia A, ρ, V, V', h, w, hw => by
-      have e : (VarSymb.step w (.dia V.new)).move (upd ρ V.new V'.new) =
-          .step (w.move ρ) (.dia V'.new) := by
+  | .VTypeDia A, ρ, ν, V, V', h, w, hw => by
+      have e : (VarSymb.step w (.dia V.new)).move (upd ρ V.new V'.new) ν =
+          .step (w.move ρ ν) (.dia V'.new) := by
         simp only [VarSymb.move, Step.move, upd_self]
         rw [VarSymb.move_congr (hw.2.all.imp fun p hp => upd_ne (V.ne_new hp))]
       simp only [Term.eta, Term.move, Term.move_eta A]

@@ -236,9 +236,9 @@ theorem sat_mono {Γ : Ctx} (φ : WFF σ Γ) :
 /-! ## Moving -/
 
 /-- ⭐**An environment pulled back along a map of positions.** -/
-def Env.pull (η : Env M) (ρ : Pos → Pos) : Env M where
+def Env.pull (η : Env M) (ρ : Pos → Pos) (ν : Root → Name := fun r => r.name) : Env M where
   world p := η.world (ρ p)
-  root r := η.root ⟨ρ r.pos, r.name⟩
+  root r := η.root ⟨ρ r.pos, ν r⟩
 
 theorem Model.stepObj_move (w : M.frame.W) (o : M.frame.Obj) (ρ : Pos → Pos) (s : Step) :
     M.stepObj w o (s.move ρ) = M.stepObj w o s := by
@@ -246,8 +246,8 @@ theorem Model.stepObj_move (w : M.frame.W) (o : M.frame.Obj) (ρ : Pos → Pos) 
   cases s <;> cases T <;> rfl
 
 /-- ⭐**The object at a moved address** is the address's object in the pulled-back environment. -/
-theorem Env.get_move (η : Env M) (ρ : Pos → Pos) :
-    ∀ v : VarSymb, η.get (v.move ρ) = (η.pull ρ).get v
+theorem Env.get_move (η : Env M) (ρ : Pos → Pos) {ν : Root → Name} :
+    ∀ v : VarSymb, η.get (v.move ρ ν) = (η.pull ρ ν).get v
   | .root _ => rfl
   | .step u s => by
       simp only [VarSymb.move, Env.get_step, Env.get_move η ρ u, Model.stepObj_move]
@@ -258,17 +258,19 @@ theorem Env.get_move (η : Env M) (ρ : Pos → Pos) :
       | dia l => rfl
 
 /-- ⭐**A pulled-back environment fits.** -/
-theorem Env.Fits.pull {η : Env M} {L L' : Tree} {ρ : Pos → Pos} (h : η.Fits L')
-    (hm : Tree.Moves ρ L L') : (η.pull ρ).Fits L where
+theorem Env.Fits.pull {η : Env M} {L L' : Tree} {ρ : Pos → Pos} {ν : Root → Name} (h : η.Fits L')
+    (hm : Tree.Moves ρ L L' ν) : (η.pull ρ ν).Fits L where
   up p b hp hb := h.arrow (hm.up p b hp hb)
   decl r T hr := h.decl _ T (hm.entry hr)
   wroot r X hr := h.wroot _ X (hm.entry hr)
   opened y hy := by rw [← Env.get_move]; exact h.opened _ (hm.opened hy)
 
 /-- Into `□`: a pushed environment, pulled back, is the pulled-back one, pushed. -/
-theorem Env.pull_push {V V' : View} {ρ : Pos → Pos} (h : Tree.Moves ρ V.tree V'.tree) (η : Env M)
+theorem Env.pull_push {V V' : View} {ρ : Pos → Pos} {ν : Root → Name}
+    (h : Tree.Moves ρ V.tree V'.tree ν) (η : Env M)
     (f : Bool) (l : Pos) (hl : ¬ V'.tree.Has l) (v : M.frame.W) :
-    Env.Agree (V.push f).tree ((η.push l v).pull (upd ρ V.new l)) ((η.pull ρ).push V.new v) := by
+    Env.Agree (V.push f).tree ((η.push l v).pull (upd ρ V.new l) ν)
+      ((η.pull ρ ν).push V.new v) := by
   refine ⟨fun p hp => ?_, fun r hr => ?_⟩
   · simp only [Env.pull, Env.push]
     by_cases e : p = V.new
@@ -281,17 +283,17 @@ theorem Env.pull_push {V V' : View} {ρ : Pos → Pos} (h : Tree.Moves ρ V.tree
     rw [upd_ne hn, if_neg hn, if_neg fun e' => hl (by rw [← e']; exact h.has ht.has)]
 
 mutual
-  theorem Func.interp_move {ρ : Pos → Pos} {V V' : View} (h : V.Moves ρ V') :
+  theorem Func.interp_move {ρ : Pos → Pos} {ν : Root → Name} {V V' : View} (h : V.Moves ρ V' ν) :
       ∀ (η : Env M) {n : ℕ} (g : Func σ V n), Func.interp η (Func.move h g) =
-        Func.interp (η.pull ρ) g
+        Func.interp (η.pull ρ ν) g
     | η, _, .F f => by simp only [Func.move, Func.interp, Env.pull]; rw [h.focus]
     | η, _, .eval g t => by
         simp only [Func.move, Func.interp, Func.interp_move h η g, Term.interp_move h η t]
 
   /-- ⭐**A moved term's value** is the term's value in the pulled-back environment. -/
-  theorem Term.interp_move {ρ : Pos → Pos} {V V' : View} (h : V.Moves ρ V') :
+  theorem Term.interp_move {ρ : Pos → Pos} {ν : Root → Name} {V V' : View} (h : V.Moves ρ V' ν) :
       ∀ (η : Env M) {T : VarType} (t : Term σ V T), Term.interp η (Term.move h t) =
-        Term.interp (η.pull ρ) t
+        Term.interp (η.pull ρ ν) t
     | η, _, .var v _ => Env.get_move η ρ v
     | η, _, .func f => by simp only [Term.move, Term.interp, Func.interp_move h η f]
     | η, _, .unit => by simp only [Term.move, Term.interp, Env.pull]; rw [h.focus]
@@ -299,7 +301,7 @@ mutual
         simp only [Term.move, Term.interp, Term.interp_move h η s, Term.interp_move h η t]
     | η, _, .boxtm t => by
         have ih : ∀ v, Term.interp (η.push V'.new v) (Term.move (h.push fun h => h) t) =
-            Term.interp ((η.pull ρ).push V.new v) t := fun v => by
+            Term.interp ((η.pull ρ ν).push V.new v) t := fun v => by
           rw [Term.interp_move _ (η.push V'.new v) t]
           exact Term.interp_agree (Env.pull_push h.tree η true _ V'.not_has_new v) t
         simp only [Term.move, Term.interp, ih, Env.pull]
@@ -308,71 +310,92 @@ mutual
         have ag := fun v => Env.pull_push (f := true) h.tree η V'.new V'.not_has_new v
         have ih : ∀ v, Term.interp (η.push V'.new v)
             (Term.move (h.pushW y hy (hy.imp fun _ => h.poss)) t) =
-            Term.interp ((η.pull ρ).push V.new v) t := fun v => by
+            Term.interp ((η.pull ρ ν).push V.new v) t := fun v => by
           rw [Term.interp_move _ (η.push V'.new v) t]
           exact Term.interp_agree ((ag v).openW y _) t
-        have hg : ∀ v, (η.push V'.new v).get (y.move (upd ρ V.new V'.new)) =
-            ((η.pull ρ).push V.new v).get y := fun v => by
+        have hg : ∀ v, (η.push V'.new v).get (y.move (upd ρ V.new V'.new) ν) =
+            ((η.pull ρ ν).push V.new v).get y := fun v => by
           rw [Env.get_move]
           exact hy.elim fun _ hX => Env.get_agree_wit (ag v) hX.1.2
         simp only [Term.move, Term.interp, ih, hg, Env.pull]
         rw [h.focus]
 end
 
-theorem Rel.interp_move {ρ : Pos → Pos} {V V' : View} (h : V.Moves ρ V') (η : Env M) :
-    {n : ℕ} → (r : Rel σ V n) → Rel.interp η (Rel.move h r) = Rel.interp (η.pull ρ) r
+theorem Rel.interp_move {ρ : Pos → Pos} {ν : Root → Name} {V V' : View} (h : V.Moves ρ V' ν)
+    (η : Env M) :
+    {n : ℕ} → (r : Rel σ V n) → Rel.interp η (Rel.move h r) = Rel.interp (η.pull ρ ν) r
   | _, .R r => by simp only [Rel.move, Rel.interp, Env.pull]; rw [h.focus]
   | _, .eval r t => by
       simp only [Rel.move, Rel.interp, Rel.interp_move h η r, Term.interp_move h η t]
 
+/-- A typed root renamed to a slot is that slot. -/
+theorem Tree.Moves.name_bnd {ρ : Pos → Pos} {ν : Root → Name} {L L' : Tree}
+    (h : Tree.Moves ρ L L' ν) {r : Root} (hr : L.Typed r) {d : ℕ} (e : ν r = .bnd d) :
+    r.name = .bnd d := by
+  obtain ⟨en, hen⟩ := hr
+  obtain ⟨p, n | d'⟩ := r
+  · simp only [Tree.entry] at hen
+    cases hℓ : L.at p with
+    | none => rw [hℓ] at hen; cases hen
+    | some ℓ =>
+        rw [hℓ] at hen
+        simp only [Option.bind_some] at hen
+        obtain ⟨ℓ', -, hm⟩ := h.layer p ℓ hℓ
+        obtain ⟨m, hm', -⟩ := hm.entries n en hen
+        rw [hm'] at e
+        cases e
+  · rw [h.bnd p d'] at e
+    exact e
+
 /-- Under a binder: setting the slot commutes with pulling back. -/
-theorem Env.pull_set {Γ Γ' : Ctx} {ρ : Pos → Pos} (h : Γ.Moves ρ Γ') (η : Env M) (T : VarType)
-    (o : M.frame.Obj) : Env.Agree (Γ.bind T).tree
-      ((η.set ⟨Γ'.focus, .bnd Γ'.sd⟩ o).pull ρ) ((η.pull ρ).set ⟨Γ.focus, .bnd Γ.sd⟩ o) := by
+theorem Env.pull_set {Γ Γ' : Ctx} {ρ : Pos → Pos} {ν : Root → Name} (h : Γ.Moves ρ Γ' ν)
+    (η : Env M) (T : VarType) (o : M.frame.Obj) : Env.Agree (Γ.bind T).tree
+      ((η.set ⟨Γ'.focus, .bnd Γ'.sd⟩ o).pull ρ ν) ((η.pull ρ ν).set ⟨Γ.focus, .bnd Γ.sd⟩ o) := by
   refine ⟨fun _ _ => rfl, fun r hr => ?_⟩
   simp only [Env.pull, Env.set]
   by_cases e : r = ⟨Γ.focus, .bnd Γ.sd⟩
   · subst e
-    rw [if_pos (by rw [h.view.focus, h.sd]), if_pos rfl]
+    rw [if_pos (by rw [h.view.focus, h.sd, h.view.tree.bnd]), if_pos rfl]
   · have ht := Ctx.typed_bind hr e
     rw [if_neg e, if_neg]
     intro e'
-    have hn : r.name = .bnd Γ.sd := by rw [h.sd]; exact (Root.mk.inj e').2
+    have hn : r.name = .bnd Γ.sd := by
+      rw [h.sd]; exact h.view.tree.name_bnd ht (Root.mk.inj e').2
     exact Γ.slots.ne ht r.pos (by rw [← hn])
 
 /-- ⭐**A moved formula is satisfied** just when the formula is, in the pulled-back environment. -/
-theorem sat_move {Γ : Ctx} (φ : WFF σ Γ) : ∀ {ρ : Pos → Pos} {Γ' : Ctx} (h : Γ.Moves ρ Γ')
-    (η : Env M), sat η (φ.move h) ↔ sat (η.pull ρ) φ := by
+theorem sat_move {Γ : Ctx} (φ : WFF σ Γ) : ∀ {ρ : Pos → Pos} {ν : Root → Name} {Γ' : Ctx}
+    (h : Γ.Moves ρ Γ' ν) (η : Env M), sat η (φ.move h) ↔ sat (η.pull ρ ν) φ := by
   induction φ with
-  | atom r => intro ρ Γ' h η; simp only [WFF.move, sat, Rel.interp_move h.view η r]
-  | eq s t => intro ρ Γ' h η; simp only [WFF.move, sat, Term.interp_move h.view η]
+  | atom r => intro ρ ν Γ' h η; simp only [WFF.move, sat, Rel.interp_move h.view η r]
+  | eq s t => intro ρ ν Γ' h η; simp only [WFF.move, sat, Term.interp_move h.view η]
   | top => intros; exact Iff.rfl
   | bot => intros; exact Iff.rfl
-  | and φ ψ i₁ i₂ => intro ρ Γ' h η; exact and_congr (i₁ h η) (i₂ h η)
-  | or φ ψ i₁ i₂ => intro ρ Γ' h η; exact or_congr (i₁ h η) (i₂ h η)
-  | imp φ ψ i₁ i₂ => intro ρ Γ' h η; exact imp_congr (i₁ h η) (i₂ h η)
+  | and φ ψ i₁ i₂ => intro ρ ν Γ' h η; exact and_congr (i₁ h η) (i₂ h η)
+  | or φ ψ i₁ i₂ => intro ρ ν Γ' h η; exact or_congr (i₁ h η) (i₂ h η)
+  | imp φ ψ i₁ i₂ => intro ρ ν Γ' h η; exact imp_congr (i₁ h η) (i₂ h η)
   | @all Γ T φ ih =>
-      intro ρ Γ' h η
+      intro ρ ν Γ' h η
       simp only [WFF.move, sat]
-      have e : η.world Γ'.focus = (η.pull ρ).world Γ.focus := by rw [h.view.focus]; rfl
+      have e : η.world Γ'.focus = (η.pull ρ ν).world Γ.focus := by rw [h.view.focus]; rfl
       rw [e]
       exact forall_congr' fun x => (ih (h.bind T) _).trans (sat_agree φ (Env.pull_set h η T _))
   | @ex Γ T φ ih =>
-      intro ρ Γ' h η
+      intro ρ ν Γ' h η
       simp only [WFF.move, sat]
-      have e : η.world Γ'.focus = (η.pull ρ).world Γ.focus := by rw [h.view.focus]; rfl
+      have e : η.world Γ'.focus = (η.pull ρ ν).world Γ.focus := by rw [h.view.focus]; rfl
       rw [e]
       exact exists_congr fun x => (ih (h.bind T) _).trans (sat_agree φ (Env.pull_set h η T _))
   | @box Γ φ ih =>
-      intro ρ Γ' h η
+      intro ρ ν Γ' h η
       simp only [WFF.move, sat, Env.pull]
       rw [h.view.focus]
       exact forall_congr' fun v => imp_congr_right fun _ => (ih h.push _).trans
         (sat_agree φ (Env.pull_push h.view.tree η false _ Γ'.not_has_new v))
   | optx y hy φ ih =>
-      intro ρ Γ' h η
+      intro ρ ν Γ' h η
       simp only [WFF.move, sat, Env.get_move]
       exact and_congr_right fun _ => ih _ η
-  | up hh φ ih => intro ρ Γ' h η; exact ih _ η
+  | up hh φ ih => intro ρ ν Γ' h η; exact ih _ η
 
 end V13

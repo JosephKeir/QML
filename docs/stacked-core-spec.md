@@ -134,6 +134,9 @@ User decisions, 2026-12-02, unless marked otherwise.
   that exists here.  An outward reading that would construct an object from too little data is
   rephrased as an inward map about an object that does exist.  Each strong law is the surjectivity
   of one such map.  Barcan formulas are neither sought nor excluded: they are in if they fit.
+* **(D20) The next bound name is the tree's** (user, 2026-12-04; section 5.19).  Bound names are
+  levels; the counter for the next one (`Ctx.sd`) is computed from the tree's slots, not stored,
+  so contexts on one tree agree and none claims binders it does not have.
 * **(D7) Clean-up folded in where the rework touches it** (`docs/v12-cleanup.md`; §6 below).  The
   aim is files that are as clean and well organised as possible.
 * **(D8) Semantics unchanged** (§12.71 11): frames with arrow pairs, environments along paths,
@@ -1777,6 +1780,198 @@ premise on the tree (`(φ.move …).mono (Ctx.openW_le …)`, ND's `optx_intro`)
 * *Order revised: 1, 3, 2, 4, 5.*  ND's `use` (a proof carried into a larger tree) and `bot_elim` between contexts
   that share a tree but not their branch count both need a derivation carried to a larger tree, which renames the
   branches and roots the derivation creates: step 3's lemma.  So step 3 comes before step 2.
+
+*Step 3 on paper (2026-12-04): what carrying a derivation needs.*
+* *The uses.*  (a) ND's `use` and cross-context `bot_elim` (step 2): a derivation over `C` carried to a larger
+  tree `C'`.  (b) Cut's `□` case (step 4): the fresh branch `c` grafted onto an existing `l`, its layer merged
+  into `l`'s.  (c) Cut's `∀`/`∃` cases: an eigenvariable replaced by a term.
+* *Fresh roots must be renamed, not only positions.*  A rule that adds a root (`∀R`, `∃L`, `cover`) names it by
+  its index in the layer (`addEntry` appends).  Carried to a tree whose layer there has more entries, or merged
+  into another layer (b), the root needs a new index.  Maps of positions (`Tree.Moves`) keep names
+  (`Layer.Moves`: entries a prefix), and substitutions keep positions (`Subst.On`).  Neither renames, and a move
+  followed by a substitution cannot express a merge: the intermediate layer would need both layers' entries as
+  prefixes.  Branches need no extra care: a branch is a position, and positions already move.
+* *(c) needs no renaming* if the eigenvariable's entry stays in the tree, unused: substitute at a fixed tree
+  (`Der.subst`, `Subst.On` with the same tree on both sides, so fresh items coincide), and carry the other cut
+  premise to the larger tree with (a).
+* *So the core is (a)+(b): maps of trees.*  Two designs:
+  * **(M1) Positions and entries.**  A map of trees is `ρ` on positions with an injective renaming of entries
+    per position, `ε p : ℕ → ℕ`: a root `⟨p, free n⟩` goes to `⟨ρ p, free (ε p n)⟩`, bound slots keep their
+    depth.  `Layer.Moves` asks `ℓ'.entries[ε p n] = ℓ.entries[n]` in place of the prefix.  Today's moves are
+    `ε = id` (a prefix gives that), so the existing move machinery is generalised in place, with `ε` defaulting
+    to the identity; statements about today's moves stay as they are.  Then `Der.map` carries a derivation
+    along a map of trees, extending `ρ` at each new branch and `ε` at each new root.
+  * **(M2) Global names.**  Roots named from a counter shared with branches (as `bd`), entries kept by name, not
+    position.  Then one renaming of numbers moves branches and roots alike.  It changes `Layer`, `Tree.entry`
+    and everything that reads entries, so it is the larger change.
+* *Recommendation: (M1).*  It generalises what exists (a move is a map of trees that renames nothing), merges
+  layers directly, and leaves the representation alone.  Cost, rough: generalising `MoveBase`/`Move` (about
+  1 000 lines touched), `Der.map` (1 000–1 500), `Der.subst` at a fixed tree (800–1 200).
+
+*Step 3, first part as built (2026-12-04).*  Maps of trees: `VarSymb.move ρ ν` renames a root to `⟨ρ r.pos, ν r⟩`
+(`ν` defaults to keeping the name, so a move is unchanged definitionally); `Layer.Moves ρ ν p` finds entry `n` at the
+name `ν ⟨p, n⟩` gives it (a prefix is the default case, `Layer.entries_of_prefix`); `Tree.Moves`, `View.Moves`,
+`Ctx.Moves` take `ν` with a field keeping bound slots' names; `Term.move`, `WFF.move` follow.  Every existing lemma
+holds as stated; the structural ones are general in `ν`, with `VarSymb.move_move'`, `Tree.Moves.comp'`,
+`View.Moves.comp'` for renamings in turn.  The whole v13 tree builds unchanged.
+*Found next:* the quantifier and `=` rules carry `φ.inst t`, so carrying a derivation needs moving to commute with
+instantiation, `(φ.inst t).move M = (φ.move (M.bind T)).inst (t.move M)`.  Its inductive form relates a substitution
+to a moved one entry by entry, and a term entry `SubE.tm V T t ρ` moved by a renaming map is `t` read along a map
+**with a renaming**: so the entries (`SubE.tm`, `SubE.body`) take the optional `ν` too (about 55 places in `Subst`,
+`SubstLaws`, `SatSubst`, `LeibRel`).  Then `WFF.move_subst`, `Der.map` (as `Nonempty`: hypotheses correspond
+relationally, so nothing is chosen), and `Der.subst`.
+
+*Step 3, second part as built (2026-12-04).*  Entries take `ν` (`SubE.tm V T t ρ ν`, `SubE.body z V T t ρ ν`), and
+everything downstream follows; `Term.move_move` and `Term.move_eta` allow a renaming.  New file `QML_v13_MoveSubst`:
+* `Term.move_move₂`: two maps of trees in turn are one, for **any** renamings, equal where the source has roots
+  (`ν' ⟨ρ r.pos, ν r⟩ = ν'' r` for typed `r`).  Renamings only matter at typed roots: a pushed layer is empty, so
+  the position-dependence of a composite renaming at the new branch never shows.
+* `SubE.Moved ρ ν e e'`: an entry and its image along a map of trees.  An address goes to the moved address; a
+  term entry goes to the **same term moved along some map** `(π, μ)`, the entries' own maps composing to the same
+  places and names.  It is closed under steps (`Moved.proj`, the step moved) and so holds at every address once it
+  holds at the roots (`Moved.at`); the image's term is the moved term (`Moved.toTerm`) and its witness the moved
+  witness (`Moved.wIdx`).  Literal equality of entries would fail: a composite renaming depends on positions, and
+  a step into `boxtm` updates the map at the new branch.
+* ⭐`WFF.move_subst`: moving commutes with substitution when the roots' entries correspond; ⭐`WFF.move_inst`:
+  `(φ.inst t).move M = (φ.move (M.bind T)).inst (t.move M.view)`.  About 450 lines.
+* `WFF.move_move₂`, `WFF.move_congr₂` (renamings in formulas); `View.Moves.addEntry` (a new entry on both sides,
+  the renaming extended by `View.extName` to send the new root to the new root; `Tree.Moves.congr_name`: only the
+  renaming of typed roots matters); ⭐`WFF.move_instFresh`.  About 700 lines in all.
+
+*Found for `Der.map` (2026-12-04, not built).*  A hypothesis's image is a formula moved along the map into **some**
+context `Γ₁` (`Γ.Moves ρ Γ₁ ν`, past exactly `Γ.past.map ρ`): carrying a derivation to a larger tree (use (a))
+must keep the hypotheses in their own contexts, so images cannot be one canonical context.  Every rule but two
+already reads its hypothesis on the sequent's tree (`Γ.on C`), and all images of `Γ` read the same on `C'`.  The two
+exceptions compare hypotheses' contexts literally: `ax` (`Γ.Inc Γ'`) and `repl` (both premises at one `Γ`).
+**Adopted (user, 2026-12-04), built:** state both on the tree: `ax` from `⟨Γ, φ⟩ ∈ Δ`, `⟨Γ', ψ⟩ ∈ Θ` with `(Γ.on C).Inc (Γ'.on C)` and
+`(φ.move _).wk _ = ψ.move _`; `repl` with its second premise at `Γ'`, read on `C` into `Γ`'s reading.  Today's
+forms are instances.  Not a new principle: no rule then depends on how a hypothesis's context is presented, only on
+its reading on the tree.  Without it `Der.map` fails at `ax` (images' trees are unrelated), and so does cut-free
+relocation of hypotheses (the identity axiom at atoms).
+As built: `Der.ax` takes `hx`, `hx'`, `h : (Γ.on C hx).Inc (Γ'.on C hx')` and
+`e : (φ.wk _).wk h = ψ.wk _`; `Der.repl` takes its second premise `⟨Γ', ψ⟩` with
+`h : (Γ'.on C hx').Inc (Γ.on C hx)` and `e : (ψ.wk _).wk h = (φ.inst s).wk _`.  The old forms are `Der.axInc` and
+`Der.replSame` (`Ctx.Inc.on`); `Der.toND` follows (`repl` cuts in `φ(s)` first), soundness unchanged.
+*The `cover` case* needs `Cover` and `Cover.says` along maps of trees (`ModalSys.onto`'s position conditions, and
+`eqH`, `liftB`/`liftD`, `diaX` moved): checked, see below.
+
+*`Der.map` as built (2026-12-04).*  `QML_v13_SeqMap` (in TOP13, about 630 lines; axioms `propext`, `Quot.sound`):
+⭐⭐`Der.map`: a derivation of `C ⊢ Δ ⇒ Θ`, a map of trees `C.tree → C'.tree` (`ρ`, `ν`, with `C.sd = C'.sd`) and
+images of the hypotheses (`Hyps.Moved`: each hypothesis has an image in the target lists; `Hyp.Moved ρ ν x x'`: a
+move `x.1 → x'.1`, the route exactly mapped, `x'.2 = x.2.move N`) give `Nonempty (Der σ k C' Δ' Θ')`.  The map
+grows with the derivation: `□R` sends the new branch to the image's (`upd`), `∀R`/`∃L` and `cover` the new root to
+the image's (`View.extName`), D the new branch at `p` to the one at `ρ p` (`Tree.Moves.grow`); old hypotheses keep
+their images (`Hyps.Moved.congr_pos`, `congr_name`).  `refl` and `cut` need an image of a context not in the lists:
+`Ctx.image` (place and route mapped, the image tree).  The strong laws move (`Cover.move`: `onto` only asks
+`p = q`, `lifts` asks arrows, which maps keep), and so does what they say (`Cover.says_move`, through `eqH`, `optx`,
+`liftB`/`liftD`, `diaX`); the fact's new root goes to the new root (`Cover.fact_moved`).  Tool: `WFF.move_square`
+(two routes of moves agree when their composites do).  No rule needed changing beyond `ax`/`repl`.
+*Next:* `Der.subst` at a fixed tree (cut's `∀`/`∃` case), then step 2 (ND → sequents with cut), whose `use` is
+`Der.map` along an inclusion.
+
+*Found next (2026-12-04, not built).*
+* *`Der.subst` is not at a fixed tree.*  Cut's `∀` case ends on the tree without the eigenvariable, and dropping
+  its entry renumbers every root born after it.  So `Der.subst` goes between two trees with the same positions:
+  the eigenvariable to the term, each later new root to the target's new root (`ren` entries; substitutions
+  already keep positions and may rename within a layer).  Every rule whose premise instantiates (`∀L`, `∃R`,
+  `repl`) then needs `(φ.inst t).subst θ = (φ.subst (θ.under …)).inst (t.subst θ)`: a substitution **after** one
+  with a term entry.  V13 composes substitutions only when the second leaves term entries alone (`SubE.Comp`,
+  enough for ND completeness), so a general composition law comes first: a correspondence between `θ₁`'s entries
+  and the composite's (a term entry goes to the term substituted), closed under steps, as `SubE.Moved` was for
+  moves.  Risk to check on paper: a term entry's own branch (`V.new`) may already be a position of the target
+  tree, so moving and substituting must not meet there.  Rough cost 500–900 lines, then `Der.subst` 600–900.
+* *Step 2 meets binder depth.*  ND's `bot_elim` passes `⊥` between any two contexts on one tree, even of different
+  `sd`; a sequent has one `sd` (a hypothesis is read on the tree only at the sequent's `sd`, `Ctx.In`), so a proof
+  through a context of another depth has no direct counterpart.  Every use of `bot_elim` in V13 has equal `sd`
+  to hand (`cutAt`'s one caller, `reroute` by `Le`, the Henkin stages by `hsd`), so **proposal:** add
+  `Γ'.sd = Γ.sd` to `bot_elim` (about 15 edits: `cutAt`, `Stage.absurd`, `Cons.neg`, soundness, `addHyps`).
+  Checked by an experiment that the first breakages are only these; reverted.
+  **Decided instead (user, 2026-12-04), built: the counter is the tree's (D20).**  `sd` was only the next
+  bound name (bound names are levels, as v12's `WFF σ Γ d`); stored, it let two contexts on one tree disagree
+  (e.g. `[w₀ : a, #0 | next #1]` and `[w₀ : a, #0 | next #2]`).  Now `Ctx.sd := Tree.nextSlot` (one more than
+  every slot, a fold that an empty new layer leaves alone by definition); the fields `sd` and `slots` are gone
+  (`Ctx.slots` a theorem), with `Ctx.sd_bind`, `sd_openW`, `sd_addEntry` where `rfl` no longer reaches.  No rule
+  changed; ND's `bot_elim` keeps its form, and contexts on one tree now agree on `sd` by definition.  About
+  20 edits outside `Ctx.lean`.
+
+*Step 2 as built (2026-12-04).*  `QML_v13_NDSeq` (in TOP13, about 360 lines): ⭐⭐`Proof.toDer`, an ND proof of
+`φ` at `Γ` from `H` gives `Γ ⊢ H ⇒ ⟨Γ, φ⟩` with cut; ⭐⭐`Der.nd_iff`, ND and tree sequents with cut prove the
+same (with `Der.toND`).  Introductions are right rules; eliminations a cut on the major premise and a left rule
+closed by identity.  Tools: `Der.retree` (weakening and a larger tree: `Der.map` along an inclusion),
+`Der.relabelR` (a right formula exchanged for one that reads the same on the tree: cut and identity, which is
+where the on-tree `ax` pays), `Der.cutAll` (`use`'s hypotheses cut away).  `bot_elim` needs nothing (contexts on
+one tree agree on `sd`, D20); `◇⁰E`'s opened context goes along `y.move id = y` by `Der.map`.  One match over the
+27 ND rules, at twice the default heartbeats; `Classical.choice` through `tauto` in list inclusions (metatheory,
+outside the proof library).
+
+*`Der.subst` on paper (2026-12-04).*
+* *What it is.*  Cut's `∀` case: `C₁ ⊢ Δ ⇒ ψ(c), Θ` with `c` the eigenvariable (`C₁ = (Γ.on C).addEntry`), to
+  `C ⊢ Δ ⇒ ψ(s), Θ`.  A substitution `θ` from `C₁`'s tree to `C`'s (same positions): `c ↦ s` (a term entry
+  `s.ent`, id-form), the slot entries `ren` themselves, and as the derivation grows, each later new root of the
+  source to the target's (`ren`; one index lower at `c`'s position).  Hypotheses relate as for `Der.map`:
+  `x ↦ x'` with `θ.OnC x.1 x'.1`, the same route, `x'.2 = x.2.subst θ`.
+* *Rule by rule.*  Local rules, `□R` (`Ok.add`), `◇⁰L/R` (`OnC.openW`), D (`Ok.add` at `bd :: p`, both `bd`s
+  equal), `⇑`: as `Der.map`, with `WFF.move_subst` where a rule reads on the tree (`inc_on`, `goto`, `mono`): its
+  side condition is `SubE.Moved ρ name e e` for `θ`'s entries, true when `ρ` fixes their positions (they live in
+  the base target tree; the moves fix it except at new branches, numbered at or above `bd`, so outside it).
+  `∀R/∃L`: `θ` extended at the new root (`Ok.declare`), and `instFresh` commutes as `move_instFresh` did.  `cover`:
+  `Cover` keeps its positions; `Cover.says` commutes as `says_move` did (`o` a root sent by `ren`).  `ax`/`repl`:
+  readings on the tree, as in `Der.map`.
+* *The one new law: a substitution after an instantiation.*  `∀L`, `∃R`, `repl` need
+  `(φ.inst t).subst θ = (φ.subst (θ.under Γ Δ)).inst (t.subst θ)`.  With `subst_inst` the right side is
+  `φ.subst (θ.set slot (t.subst θ).ent)`, so the law is a composition `θ ∘ inst t`.  `SubE.Comp` cannot express it
+  (its term entries are untouched by the second substitution).  New relation `SubE.CompT θ e₁ e₃` ("`e₃` is `θ`
+  after `e₁`"): `ren w ↦ θ.at w`; `hide ↦ hide`; a term entry `tm V T t ρ ν` ↦ `tm X T (t.subst θ h) ρ ν` with
+  `h : θ.On V X`, where `ρ` fixes the base target tree and `ν` keeps the names of `V`'s roots; `body z …` likewise
+  with witness `(θ.at z).wIdx`.  Only **id-form** first entries occur (`inst`, `instFresh`: `ρ = id`, `ν = name`,
+  `V` the base view), so this suffices; projections keep the form (`ρ` updated only at the term's own new
+  branches).  Laws as for `SubE.Moved`: `CompT.proj`, `CompT.at`, `CompT.wIdx`, `CompT.toTerm` (by
+  `Term.move_subst`: the use site's two moves are the fits of `e₁` and `e₃`), then `Term/WFF.subst_subst` by
+  induction, and `subst_inst'`, `subst_instFresh` as corollaries.
+* *The risk checked: the term's own branch.*  A projected term entry moves its own new branch `V.new` to the use
+  site's `l`.  `Term.move_subst` then needs `θ`'s entries not to use `V.new`.  They live in the base target tree
+  `X`, whose branches are numbered below `X.bd = V.bd` (`Good.boxes`), and `V.new = V.bd :: _` and every deeper own
+  branch contain `V.bd`: never positions of `X`.  So no clash; no new invariant.
+* *Cost.*  `CompT` and its laws 250–350 lines; `subst_subst` and corollaries 200–300; `Der.subst` 600–800 (as
+  `Der.map`, plus `Cover.says_subst`, `Ok` along `addEntry` with the renaming).  About 1 100–1 400.  No rule
+  changes; Der.subst is admissibility.
+
+*Composition law as built (2026-12-04).*  `QML_v13_SubstComp` (in TOP13, about 380 lines, axioms `propext`,
+`Quot.sound`): `SubE.Moved.refl`, `Subst.Ok.congr`, `SubE.CompT` (with the base trees `L`, `L'` as parameters) and
+its laws (`proj`, `at`, `toTerm`, `wIdx`, `set`), `Subst.CompTOn.bind`, ⭐⭐`Term/WFF.subst_subst`, ⭐⭐`WFF.subst_inst'`
+(`(φ.inst t).subst κ = (φ.subst (κ.under Γ Δ)).inst (t.subst κ)`).  As on paper; the own-branch argument is
+`hX : L'.Has q → X.tree.Has q` with `X.new = V.new` not in `X`.
+
+*Found starting `Der.subst` (2026-12-04, not built).*  The paper pass related hypotheses by `θ.OnC x.1 x'.1`, as
+`Der.map` did by moves.  `OnC` needs **equal branch counters** (`V.bd = W.bd`: a substitution keeps positions, so
+`□` must open the same branch on both sides).  That fails for `refl` and `cut`: they put a new hypothesis at
+**any** context `Γ' ⊆ C`, whose counter may be below `C`'s while its tree holds the eigenvariable; the term `s`
+that replaces it lives at a larger tree, numbered past `Γ'.bd`, so no context with `Γ'`'s counter can hold its
+image.  `Der.map` escaped this because a move does not fix the counter.  Two ways out:
+* **(R) `refl` and `cut` read on the tree**, as every other rule now does: the new hypothesis at `Γ.on C` (`refl`'s
+  term there, the cut formula there).  Then every hypothesis a derivation creates lives on its tree (counter
+  `C.bd`), and the original ones keep their image (the substitution fixes their roots, `x.2.subst θ = x.2`), so one
+  relation (`OnC`, exact) covers all.  Changes: `Seq` (two rules), `withCut`, `toND`, `Der.map` (its `refl`/`cut`
+  cases get simpler: no `Ctx.image`), `toDer` (cuts at original contexts go through `Der.map`'s originals-to-readings
+  first; `relabelR`, `cutAll`).  About 100–200 lines touched.  Old forms derivable with cut.
+* **(T) Two relations**: originals fixed (`x' = x`) or readings (`x'.2 = (x.2.wk).subst θ`), each rule case split.
+  No rule change; roughly doubles `Der.subst`'s cases (to 1 200–1 600 lines).
+**(R) adopted (user, 2026-12-04), built:** `Der.refl` takes `t` at `Γ.on C hx` and adds `⟨Γ.on C hx, t = t⟩`;
+`Der.cut` cuts a formula at `Γ.on C hx`.  `toND` and `Der.map` follow (their cases simpler); `Der.relabelR` and
+`Der.cutAll` (NDSeq) first move the original hypothesis to its reading by `Der.map` (`Hyp.Moved.on`), then cut.
+Strict build 69/69 green.
+
+*`Der.subst` as built (2026-12-04).*  `QML_v13_SeqSubst` (in TOP13, about 630 lines; axioms `propext`,
+`Quot.sound`): ⭐⭐`Der.subst`: a derivation of `C ⊢ Δ ⇒ Θ`, a substitution `θ` with `θ.Ok C.tree C'.tree`, equal
+branch counters and `sd`, and images of the hypotheses (`Hyps.Subst`: `θ.OnC x.1 x'.1`, the same route,
+`x'.2 = x.2.subst θ _`) give `Nonempty (Der σ k C' Δ' Θ')`.  Each new root of the source goes to the target's
+(`Subst.Ok.addEntry`, `θ.set newRoot (.ren newRoot')`); `refl`/`cut` place their image at `Γ.onSk C'` (the place
+and route on the target tree).  Tools: `WFF.subst_move_fix` (substitution commutes with a move fixing the
+target's entries; `subst_wk` its weakening case), `WFF.subst_instFresh`, `Cover.sk`, `Cover.says_subst`,
+`Cover.fact_subst`, `Subst.Ok.opened_wIdx` (an opened witness's image is opened).  With `WFF.subst_inst'`
+(SubstComp) this is step 3 complete: derivations carry along maps of trees and along substitutions.
+*Next:* step 4, cut elimination.  For the `∀`/`∃` case one more small lemma: a substitution that fixes a
+hypothesis's roots leaves it (`x.2.subst θ h = x.2`), so the side hypotheses are their own images.
 
 ## 6. Order of work (§12.71 8, revised)
 

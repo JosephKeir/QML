@@ -35,8 +35,8 @@ theorem SubE.mono_toTerm {W W' : View} (h : W.Le W') {T : VarType} {e e' : SubE 
   subst he
   cases e with
   | ren w => exact Term.mono_eta T h w hf
-  | tm V U t ρ => obtain ⟨rfl, _, _⟩ := hf; obtain ⟨_, _, _⟩ := hf'; exact Term.mono_move _ h t
-  | body z V U t ρ =>
+  | tm V U t ρ ν => obtain ⟨rfl, _, _⟩ := hf; obtain ⟨_, _, _⟩ := hf'; exact Term.mono_move _ h t
+  | body z V U t ρ ν =>
       obtain ⟨rfl, _, _, _⟩ := hf; obtain ⟨_, _, _, _⟩ := hf'; exact Term.mono_move _ h t
   | hide => exact hf.elim
 
@@ -174,30 +174,32 @@ theorem WFF.subst_congr {Γ : Ctx} (φ : WFF σ Γ) {θ θ' : Subst σ} {Δ : Ct
 /-! ## Leaving a term alone -/
 
 /-- ⭐**The substitution leaves the tree's roots alone**, once they are moved along `ρ`. -/
-def Subst.IdOn (θ : Subst σ) (ρ : Pos → Pos) (L : Tree) : Prop :=
-  ∀ r, L.Typed r → θ.root ⟨ρ r.pos, r.name⟩ = .ren (.root ⟨ρ r.pos, r.name⟩)
+def Subst.IdOn (θ : Subst σ) (ρ : Pos → Pos) (L : Tree) (ν : Root → Name := fun r => r.name) :
+    Prop :=
+  ∀ r, L.Typed r → θ.root ⟨ρ r.pos, ν r⟩ = .ren (.root ⟨ρ r.pos, ν r⟩)
 
-theorem Subst.IdOn.at {θ : Subst σ} {ρ : Pos → Pos} {L : Tree} (h : θ.IdOn ρ L) :
-    ∀ {v : VarSymb}, L.Typed v.rt → θ.at (v.move ρ) = .ren (v.move ρ)
+theorem Subst.IdOn.at {θ : Subst σ} {ρ : Pos → Pos} {ν : Root → Name} {L : Tree}
+    (h : θ.IdOn ρ L ν) : ∀ {v : VarSymb}, L.Typed v.rt → θ.at (v.move ρ ν) = .ren (v.move ρ ν)
   | .root r, hr => h r hr
   | .step v s, hr => by
-      change (θ.at (v.move ρ)).proj (s.move ρ) = _
+      change (θ.at (v.move ρ ν)).proj (s.move ρ) = _
       rw [Subst.IdOn.at h (v := v) hr]
       rfl
 
-theorem Subst.IdOn.push {θ : Subst σ} {ρ : Pos → Pos} {V : View} (h : θ.IdOn ρ V.tree) (f : Bool)
-    (l : Pos) : θ.IdOn (upd ρ V.new l) (V.push f).tree := fun r hr => by
+theorem Subst.IdOn.push {θ : Subst σ} {ρ : Pos → Pos} {ν : Root → Name} {V : View}
+    (h : θ.IdOn ρ V.tree ν) (f : Bool)
+    (l : Pos) : θ.IdOn (upd ρ V.new l) (V.push f).tree ν := fun r hr => by
   have ht := View.typed_push hr
   rw [upd_ne (V.ne_new ht.has)]
   exact h r ht
 
-theorem Subst.IdOn.openW {θ : Subst σ} {ρ : Pos → Pos} {V : View} (h : θ.IdOn ρ V.tree) (y :
-    VarSymb)
-    (hy : ∃ X, V.Wit y X) : θ.IdOn ρ (V.openW y hy).tree := fun r hr => h r (View.typed_openW hr)
+theorem Subst.IdOn.openW {θ : Subst σ} {ρ : Pos → Pos} {ν : Root → Name} {V : View}
+    (h : θ.IdOn ρ V.tree ν) (y : VarSymb)
+    (hy : ∃ X, V.Wit y X) : θ.IdOn ρ (V.openW y hy).tree ν := fun r hr => h r (View.typed_openW hr)
 
 mutual
-  theorem Func.subst_move_id {θ : Subst σ} {ρ : Pos → Pos} {V₀ V W : View} (h₁ : V₀.Moves ρ V)
-      (h₂ : V₀.Moves ρ W) (h : θ.On V W) (hid : θ.IdOn ρ V₀.tree) :
+  theorem Func.subst_move_id {θ : Subst σ} {ρ : Pos → Pos} {ν : Root → Name} {V₀ V W : View}
+      (h₁ : V₀.Moves ρ V ν) (h₂ : V₀.Moves ρ W ν) (h : θ.On V W) (hid : θ.IdOn ρ V₀.tree ν) :
       {n : ℕ} → (g : Func σ V₀ n) → Func.subst θ h (Func.move h₁ g) = Func.move h₂ g
     | _, .F _ => rfl
     | _, .eval g t => by
@@ -205,8 +207,8 @@ mutual
           Term.subst_move_id h₁ h₂ h hid t]
 
   /-- ⭐**A substitution that leaves a moved term's roots alone leaves the term alone.** -/
-  theorem Term.subst_move_id {θ : Subst σ} {ρ : Pos → Pos} {V₀ V W : View} (h₁ : V₀.Moves ρ V)
-      (h₂ : V₀.Moves ρ W) (h : θ.On V W) (hid : θ.IdOn ρ V₀.tree) :
+  theorem Term.subst_move_id {θ : Subst σ} {ρ : Pos → Pos} {ν : Root → Name} {V₀ V W : View}
+      (h₁ : V₀.Moves ρ V ν) (h₂ : V₀.Moves ρ W ν) (h : θ.On V W) (hid : θ.IdOn ρ V₀.tree ν) :
       {T : VarType} → (t : Term σ V₀ T) → Term.subst θ h (Term.move h₁ t) = Term.move h₂ t
     | _, .var v hv => by
         simp only [Term.move, Term.subst]
@@ -218,17 +220,17 @@ mutual
           Term.subst_move_id h₁ h₂ h hid t]
     | _, .boxtm t => by
         simp only [Term.move, Term.subst]
-        have k : (V₀.push true).Moves (upd ρ V₀.new V.new) (W.push true) := by
+        have k : (V₀.push true).Moves (upd ρ V₀.new V.new) (W.push true) ν := by
           rw [h.new]; exact h₂.push fun h => h
         rw [Term.subst_move_id _ k _ (hid.push true _) t]
         exact congrArg _ (Term.move_congr _ _ (fun p _ => by rw [h.new]) t)
     | _, .diatm y hy t => by
-        have ey : (θ.at (y.move (upd ρ V₀.new V.new))).wIdx = y.move (upd ρ V₀.new W.new) := by
+        have ey : (θ.at (y.move (upd ρ V₀.new V.new) ν)).wIdx = y.move (upd ρ V₀.new W.new) ν := by
           rw [(hid.push true V.new).at (hy.elim fun _ h => h.1.2.typed), h.new]
           rfl
-        have hy₁ : ∃ X, V.Poss (y.move (upd ρ V₀.new V.new)) X := hy.imp fun _ => h₁.poss
-        have hy₂ : ∃ X, W.Poss (y.move (upd ρ V₀.new W.new)) X := hy.imp fun _ => h₂.poss
-        have k : (V₀.pushW y hy).Moves (upd ρ V₀.new V.new) (W.pushW _ (h.poss hy₁)) :=
+        have hy₁ : ∃ X, V.Poss (y.move (upd ρ V₀.new V.new) ν) X := hy.imp fun _ => h₁.poss
+        have hy₂ : ∃ X, W.Poss (y.move (upd ρ V₀.new W.new) ν) X := hy.imp fun _ => h₂.poss
+        have k : (V₀.pushW y hy).Moves (upd ρ V₀.new V.new) (W.pushW _ (h.poss hy₁)) ν :=
           ((h₂.pushW y hy hy₂).trans_le ((W.push true).openW_le_of_eq ey.symm (View.Poss.wit hy₂)
             (View.Poss.wit (h.poss hy₁)))).congr fun p _ => by rw [h.new]
         simp only [Term.move, Term.subst]
@@ -250,8 +252,8 @@ theorem Term.subst_mono_id {θ : Subst σ} {V₀ V W : View} (h₁ : V₀.Le V) 
 /-- ⭐**`e'` is `κ` after `e`.** -/
 def SubE.Comp (κ : Subst σ) : SubE σ → SubE σ → Prop
   | .ren w, e' => e' = κ.at w
-  | .tm V T t ρ, e' => e' = .tm V T t ρ ∧ κ.IdOn ρ V.tree
-  | .body z V T t ρ, e' => e' = .body z V T t ρ ∧ κ.IdOn ρ V.tree ∧ κ.at z = .ren z
+  | .tm V T t ρ ν, e' => e' = .tm V T t ρ ν ∧ κ.IdOn ρ V.tree ν
+  | .body z V T t ρ ν, e' => e' = .body z V T t ρ ν ∧ κ.IdOn ρ V.tree ν ∧ κ.at z = .ren z
   | .hide, e' => e' = .hide
 
 /-- ⭐**`θ'` is `κ` after `θ`** on the tree's roots. -/
@@ -259,9 +261,9 @@ def Subst.CompOn (κ θ θ' : Subst σ) (L : Tree) : Prop :=
   ∀ r, L.Typed r → SubE.Comp κ (θ.root r) (θ'.root r)
 
 /-- A term's steps keep "`κ` after". -/
-theorem SubE.comp_projTm {κ : Subst σ} {V : View} {ρ : Pos → Pos} (hid : κ.IdOn ρ V.tree)
-    {T : VarType} (t : Term σ V T) (s : Step) :
-    SubE.Comp κ (SubE.projTm V ρ T t s) (SubE.projTm V ρ T t s) := by
+theorem SubE.comp_projTm {κ : Subst σ} {V : View} {ρ : Pos → Pos} {ν : Root → Name}
+    (hid : κ.IdOn ρ V.tree ν) {T : VarType} (t : Term σ V T) (s : Step) :
+    SubE.Comp κ (SubE.projTm V ρ ν T t s) (SubE.projTm V ρ ν T t s) := by
   unfold SubE.projTm
   split
   · exact ⟨rfl, hid⟩
@@ -277,8 +279,8 @@ theorem SubE.Comp.proj {κ : Subst σ} {e e' : SubE σ} (h : SubE.Comp κ e e') 
     SubE.Comp κ (e.proj s) (e'.proj s) := by
   cases e with
   | ren w => rw [show e' = κ.at w from h]; rfl
-  | tm V T t ρ => obtain ⟨rfl, hid⟩ := h; exact SubE.comp_projTm hid t s
-  | body z V T t ρ => obtain ⟨rfl, hid, -⟩ := h; exact SubE.comp_projTm hid t s
+  | tm V T t ρ ν => obtain ⟨rfl, hid⟩ := h; exact SubE.comp_projTm hid t s
+  | body z V T t ρ ν => obtain ⟨rfl, hid, -⟩ := h; exact SubE.comp_projTm hid t s
   | hide => rw [show e' = .hide from h]; rfl
 
 /-- "`κ` after", at every address. -/
@@ -293,12 +295,12 @@ theorem SubE.Comp.toTerm {κ : Subst σ} {W X : View} (hκ : κ.On W X) {e e' : 
     Term.subst κ hκ (e.toTerm W .Var he) = e'.toTerm X .Var he' := by
   cases e with
   | ren w => exact SubE.toTerm_congr (Eq.symm hc) _ _
-  | tm V U t ρ =>
+  | tm V U t ρ ν =>
       obtain ⟨rfl, hid⟩ := hc
       obtain ⟨rfl, _, _⟩ := he
       obtain ⟨_, _, _⟩ := he'
       exact Term.subst_move_id _ _ hκ hid t
-  | body z V U t ρ =>
+  | body z V U t ρ ν =>
       obtain ⟨rfl, hid, -⟩ := hc
       obtain ⟨rfl, _, _, _⟩ := he
       obtain ⟨_, _, _, _⟩ := he'
@@ -310,12 +312,12 @@ theorem SubE.Comp.wIdx {κ : Subst σ} {e e' : SubE σ} (h : SubE.Comp κ e e') 
     {X : VarType} (he : e.FitsW L p X) : (κ.at e.wIdx).wIdx = e'.wIdx := by
   cases e with
   | ren w => rw [show e' = κ.at w from h]; rfl
-  | body z V U t ρ =>
+  | body z V U t ρ ν =>
       obtain ⟨rfl, -, hz⟩ := h
       change (κ.at z).wIdx = z
       rw [hz]
       rfl
-  | tm _ _ _ _ => exact he.elim
+  | tm _ _ _ _ _ => exact he.elim
   | hide => exact he.elim
 
 mutual
@@ -367,10 +369,11 @@ theorem SubE.Comp.set {κ : Subst σ} {L : Tree} {r₀ : Root} (hn : ¬ L.Typed 
     (hc : SubE.Comp κ e e') {p : Pos} {T : VarType} (hf : e.Fits L p T ∨ e.FitsW L p T) (e₀ : SubE
         σ) :
     SubE.Comp (κ.set r₀ e₀) e e' := by
-  have idOn : ∀ {V : View} {ρ : Pos → Pos} {L' : Tree}, Tree.Moves ρ V.tree L' →
-      (∀ r, L'.Typed r → L.Typed r) → κ.IdOn ρ V.tree → (κ.set r₀ e₀).IdOn ρ V.tree :=
+  have idOn : ∀ {V : View} {ρ : Pos → Pos} {ν : Root → Name} {L' : Tree},
+      Tree.Moves ρ V.tree L' ν → (∀ r, L'.Typed r → L.Typed r) → κ.IdOn ρ V.tree ν →
+        (κ.set r₀ e₀).IdOn ρ V.tree ν :=
     fun hm hL hid r hr => by
-      have : L.Typed ⟨_, r.name⟩ := hL _ (hr.imp fun _ => hm.entry)
+      have : L.Typed ⟨_, _⟩ := hL _ (hr.imp fun _ => hm.entry)
       rw [Subst.set_ne fun e => hn (by rw [← e]; exact this)]
       exact hid r hr
   cases e with
@@ -379,10 +382,10 @@ theorem SubE.Comp.set {κ : Subst σ} {L : Tree} {r₀ : Root} (hn : ¬ L.Typed 
       refine (Subst.at_set fun e => hn ?_).symm
       rw [← e]
       exact hf.elim (fun h => h.2.typed) fun h => h.2.typed
-  | tm V U t ρ =>
+  | tm V U t ρ ν =>
       obtain ⟨rfl, hid⟩ := hc
       exact ⟨rfl, idOn (hf.elim (fun h => h.2.2) fun h => h.elim) (fun _ h => h) hid⟩
-  | body z V U t ρ =>
+  | body z V U t ρ ν =>
       obtain ⟨rfl, hid, hz⟩ := hc
       have hz' : L.Typed z.rt → (κ.set r₀ e₀).at z = .ren z := fun h => by
         rw [Subst.at_set fun e => hn (by rw [← e]; exact h)]; exact hz
@@ -480,8 +483,8 @@ theorem Subst.OnC.set {θ : Subst σ} {Γ Δ : Ctx} (h : θ.OnC Γ Δ) {T : VarT
 theorem SubE.comp_id (e : SubE σ) : SubE.Comp Subst.id e e := by
   cases e with
   | ren w => exact (Subst.at_id w).symm
-  | tm V U t ρ => exact ⟨rfl, fun _ _ => rfl⟩
-  | body z V U t ρ => exact ⟨rfl, fun _ _ => rfl, Subst.at_id z⟩
+  | tm V U t ρ ν => exact ⟨rfl, fun _ _ => rfl⟩
+  | body z V U t ρ ν => exact ⟨rfl, fun _ _ => rfl, Subst.at_id z⟩
   | hide => rfl
 
 /-- ⭐**The binder equation**: instantiating after substituting under the binder is substituting with
@@ -526,8 +529,8 @@ theorem Term.subst_eta (θ : Subst σ) : ∀ (U : VarType) {V W : View} (h : θ.
             e.toTerm W (.VTypeProd A B) he := fun e he => by
         cases e with
         | ren w => rfl
-        | tm V U t ρ => obtain ⟨rfl, _, _⟩ := he; cases t; rfl
-        | body z V U t ρ => obtain ⟨rfl, _, _, _⟩ := he; cases t; rfl
+        | tm V U t ρ ν => obtain ⟨rfl, _, _⟩ := he; cases t; rfl
+        | body z V U t ρ ν => obtain ⟨rfl, _, _, _⟩ := he; cases t; rfl
         | hide => exact he.elim
       exact key _ (h.fits hv)
   | .VTypeBox A, V, W, h, v, hv => by
@@ -540,8 +543,8 @@ theorem Term.subst_eta (θ : Subst σ) : ∀ (U : VarType) {V W : View} (h : θ.
         subst hl
         cases e with
         | ren w => rfl
-        | tm V U t ρ => obtain ⟨rfl, _, _⟩ := he; cases t; rfl
-        | body z V U t ρ => obtain ⟨rfl, _, _, _⟩ := he; cases t; rfl
+        | tm V U t ρ ν => obtain ⟨rfl, _, _⟩ := he; cases t; rfl
+        | body z V U t ρ ν => obtain ⟨rfl, _, _, _⟩ := he; cases t; rfl
         | hide => exact he.elim
       exact key _ (h.fits hv) V.new h.new _
   | .VTypeDia A, V, W, h, v, hv => by
@@ -555,8 +558,8 @@ theorem Term.subst_eta (θ : Subst σ) : ∀ (U : VarType) {V W : View} (h : θ.
         subst hl
         cases e with
         | ren w => rfl
-        | tm V U t ρ => obtain ⟨rfl, _, _⟩ := he; cases t; rfl
-        | body z V U t ρ => obtain ⟨rfl, _, _, _⟩ := he; cases t; rfl
+        | tm V U t ρ ν => obtain ⟨rfl, _, _⟩ := he; cases t; rfl
+        | body z V U t ρ ν => obtain ⟨rfl, _, _, _⟩ := he; cases t; rfl
         | hide => exact he.elim
       exact key _ (h.fits hv) V.new h.new _ _
 

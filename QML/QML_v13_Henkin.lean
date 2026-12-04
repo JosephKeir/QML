@@ -104,7 +104,7 @@ theorem in_of {C' : Ctx} (hC : D.In C') : s.C.In C' := ⟨hD ▸ hC.tree, hsd.sy
 /-- ⭐**`∃`'s witness**: a fresh root, by `∃`-elimination. -/
 def exWit {T : VarType} {ψ : WFF σ (D.bind T)} (hm : ⟨D, .ex T ψ⟩ ∈ s.T) : Stage Γ₀ σ where
   C := D.addEntry (.decl T)
-  sd := hsd.trans s.sd
+  sd := (D.sd_addEntry _).trans (hsd.trans s.sd)
   le := s.le.trans (hD ▸ (D.le_addEntry _).view.tree)
   T := insert ⟨D.addEntry (.decl T), ψ.instFresh⟩ s.T
   sub y hy := (Set.mem_insert_iff.mp hy).elim (fun e => e ▸ .refl _)
@@ -126,7 +126,7 @@ theorem ext_exWit {T : VarType} {ψ : WFF σ (D.bind T)} (hm : ⟨D, .ex T ψ⟩
 def optWit {y : VarSymb} {hy : ∃ X, D.Wit y X} {ψ : WFF σ (D.openW y hy)}
     (hm : ⟨D, .optx y hy ψ⟩ ∈ s.T) : Stage Γ₀ σ where
   C := D.openW y hy
-  sd := hsd.trans s.sd
+  sd := (D.sd_openW y hy).trans (hsd.trans s.sd)
   le := s.le.trans (hD ▸ (D.le_openW y hy).view.tree)
   T := insert ⟨D.openW y hy, ψ⟩ s.T
   sub z hz := (Set.mem_insert_iff.mp hz).elim (fun e => e ▸ .refl _)
@@ -182,11 +182,12 @@ def coverStep {p q : Pos} (hp : s.C.tree.Has p) {T U : VarType}
     (n : Term σ (s.C.toView.at q hq) U) : Stage Γ₀ σ :=
   have hle := ((s.C.lone p hp).le_addEntry (.decl T)).view.tree
   { C := (s.C.lone p hp).addEntry (.decl T)
-    sd := s.sd
+    sd := ((s.C.lone p hp).sd_addEntry _).trans s.sd
     le := s.le.trans hle
     T := insert (Cover.fact (Γ := s.C.lone p hp) c hq n) s.T
     sub := fun z hz => (Set.mem_insert_iff.mp hz).elim
-      (fun e => e ▸ ⟨.refl _, rfl⟩) fun hz => (s.sub z hz).trans ⟨hle, rfl⟩
+      (fun e => e ▸ ⟨.refl _, rfl⟩) fun hz =>
+        (s.sub z hz).trans ⟨hle, ((s.C.lone p hp).sd_addEntry _).symm⟩
     cons := Cons.of_insert ⟨.refl _, rfl⟩ fun H hH _ p' => s.absurd (D := s.C.lone p hp) rfl hH
       (.cover (Γ := s.C.lone p hp) c hq n p') }
 
