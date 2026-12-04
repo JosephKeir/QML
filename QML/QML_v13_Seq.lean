@@ -141,6 +141,33 @@ def Der.withCut : {C : Ctx} → {Δ Θ : List (Hyp σ)} → Der σ false C Δ Θ
   | _, _, _, .cover hp c hq n d => .cover hp c hq n d.withCut
   | _, _, _, .cut hk _ _ _ => absurd hk (by decide)
 
+/-- ⭐**The height of a derivation**: the longest branch of rules above an axiom. -/
+def Der.height {k : Bool} : {C : Ctx} → {Δ Θ : List (Hyp σ)} → Der σ k C Δ Θ → ℕ
+  | _, _, _, .ax _ _ _ _ _ _ => 0
+  | _, _, _, .botL _ => 0
+  | _, _, _, .topR _ => 0
+  | _, _, _, .andL _ d => d.height + 1
+  | _, _, _, .andR _ d₁ d₂ => max d₁.height d₂.height + 1
+  | _, _, _, .orL _ d₁ d₂ => max d₁.height d₂.height + 1
+  | _, _, _, .orR _ d => d.height + 1
+  | _, _, _, .impL _ d₁ d₂ => max d₁.height d₂.height + 1
+  | _, _, _, .impR _ d => d.height + 1
+  | _, _, _, .allL _ _ d => d.height + 1
+  | _, _, _, .allR _ _ d => d.height + 1
+  | _, _, _, .exL _ _ d => d.height + 1
+  | _, _, _, .exR _ _ d => d.height + 1
+  | _, _, _, .refl _ _ d => d.height + 1
+  | _, _, _, .repl _ _ _ _ _ _ _ _ d => d.height + 1
+  | _, _, _, .boxR _ _ d => d.height + 1
+  | _, _, _, .boxL _ _ _ d => d.height + 1
+  | _, _, _, .upL _ _ d => d.height + 1
+  | _, _, _, .upR _ _ d => d.height + 1
+  | _, _, _, .optL _ _ _ d => d.height + 1
+  | _, _, _, .optR _ _ _ _ d => d.height + 1
+  | _, _, _, .serial _ _ d => d.height + 1
+  | _, _, _, .cover _ _ _ _ d => d.height + 1
+  | _, _, _, .cut _ _ d₁ d₂ => max d₁.height d₂.height + 1
+
 /-- Two places on the tree, when one context includes the other. -/
 theorem Ctx.Inc.on {C Γ Γ' : Ctx} (h : Γ.Inc Γ') (hx : Γ.In C) (hx' : Γ'.In C) :
     (Γ.on C hx).Inc (Γ'.on C hx') := ⟨⟨.refl _, h.view.focus⟩, rfl, h.past⟩

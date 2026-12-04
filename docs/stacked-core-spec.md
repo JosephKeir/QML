@@ -1973,6 +1973,61 @@ target's entries; `subst_wk` its weakening case), `WFF.subst_instFresh`, `Cover.
 *Next:* step 4, cut elimination.  For the `∀`/`∃` case one more small lemma: a substitution that fixes a
 hypothesis's roots leaves it (`x.2.subst θ h = x.2`), so the side hypotheses are their own images.
 
+*Step 4 on paper: cut elimination (2026-12-04).*
+* *Statement.*  Cut admissibility: from cut-free `C ⊢ Δ ⇒ x, Θ` and `C ⊢ x, Δ ⇒ Θ`, with `x` at a reading
+  `Γ.on C`, a cut-free `C ⊢ Δ ⇒ Θ`.  Then every derivation with cut has a cut-free one, by induction on it.
+* *Measure.*  The cut formula's size (`WFF.sz`, unchanged by moves and substitutions), then the sum of the two
+  premises' heights.  The calculus is G3 with principal formulas kept, so there is no contraction rule; weakening,
+  maps of trees and substitutions must be **height-preserving** (`Der.map`, `Der.subst` return a derivation no
+  higher).  Whether `x` is principal is decided classically (metatheory).
+* *Non-principal cases.*  Permute the cut into the premise(s), carrying the other derivation to the premise's tree
+  (`Der.map` along the inclusion; the cut formula goes to its reading there).  Every rule qualifies, `cover` and D
+  included (they only add).
+* *Principal cases.*  The kept copy of `x` in the premise is cut first (height), then:
+  * `∧ ∨ →`: as usual;
+  * `∀`/`∃`: `Der.subst` with `θ = id.set c t.ent` from `(Γ.on C).addEntry` to `C`; the side hypotheses are their
+    own images (`θ` fixes their roots), the principal goes to `φ.inst t` (`subst_inst'`, `subst_instFresh`);
+    then a cut on `φ.inst t`, smaller;
+  * `□`: `Der.map` grafting the new branch `c` onto `l` (`Ctx.push_moves`), the side hypotheses fixed, the
+    principal going to `φ.goto`; then a cut on it, smaller;
+  * `◇⁰`: the witness is opened on both sides (`◇⁰R` needs it), so `◇⁰L`'s context is the tree already
+    (`Ctx.openW_le`): `Der.map` along the inclusion, then a cut on the body;
+  * `⇑`: both premises at `Γ.down`; a cut on the body.
+* *The obstacle: replacement of arbitrary formulas.*  `repl` replaces in **any** `φ`.  When the cut formula
+  `φ(s)` is `repl`'s second premise on the right, the reduction needs `φ(t)` on the right of the left premise: a
+  cut on `φ(t)`, of the **same** size, between derivations of unbounded height, so the induction fails.  This is
+  why Negri and von Plato restrict replacement to atoms: an atomic cut formula on the right is principal only in
+  `ax`, and the case closes by weakening.  **Proposal (A): `repl` on atoms** (`atom` and `eq` bodies), and
+  replacement in any formula **derivable without cut**, by induction on `φ`.  The induction is short here: a
+  variable of base type at the focus is unreachable under `□` (an address one move on is a necessary object's
+  value, a `□`-typed step) and under `⇑` (the past focus), so those bodies do not mention it; the quantifier and
+  `◇⁰` cases stay at the focus.  Needs: a lemma that substitution ignores a slot its body cannot reach.  ND's
+  `eq_elim` (step 2) then goes through the derived replacement and a cut.  **(B)** keep `repl` general: cut
+  elimination fails at this case, and there is no standard fix.
+* *Order.*  (i) `Der.height`; `Der.map`, `Der.subst` height-preserving.  (ii) The `repl` decision.  (iii) The
+  lemma that a substitution fixing a hypothesis's roots leaves it.  (iv) Cut admissibility, case by case.
+  (v) Cut elimination.  Rough size 1 500–2 500, plus 400–700 for (A)'s derived replacement.
+*Step 4, first part as built (2026-12-04).*  (i) `Der.height`; `Der.mapH`, `Der.substH` return a derivation no
+higher (`Der.map`, `Der.subst` their corollaries).  (iii) `WFF.subst_idOn` (a substitution leaving a formula's
+roots alone leaves it, up to weakening), `Subst.IdOn.under`, `Rel.subst_mono_id`, `Hyp.Subst.self`.  (ii) awaits
+the user.
+(A) adopted (user, 2026-12-04; v12's `GKN` had `ref`/`repl` on atoms, `WFF.IsAtom`).
+*Found while planning (A)'s derived replacement (2026-12-04): routes.*  v12's general replacement assumed
+`UpOff`: under `□` the variable was invisible.  With `⇑` it is not: `□⇑P(x)` returns to the variable's world.  And
+returning shows a gap in **identity**, independent of `repl`: `ax` asks the left context's route to be a prefix of the
+right's (`Inc`: the right may have visited more, further back).  So `P@(w, [v]) ⇒ P@(w, [])` (the same atom at
+`w`, reached from `v`, and not reached from anywhere) has **no cut-free derivation**, yet ND proves it
+(`Proof.reroute`: a formula proved along a longer route holds along a shorter one, through excluded middle and the
+global `⊥`), so the calculus with cut does.  Cut elimination fails as the rules stand, `repl` or not.
+* **Proposal (R2): identity along a common extension.**  `ax` closes `⟨Γ, φ⟩` on the left and `⟨Γ', ψ⟩` on the
+  right when both, read on the tree, extend to one context `Λ` (`(Γ.on C).Inc Λ`, `(Γ'.on C).Inc Λ`) where they
+  read the same.  Sound: a formula looks back only along its own route, which `Λ`'s extends.  Today's `ax` is the
+  case `Λ = Γ'.on C`; `reroute` is `Λ = Γ.on C`.  `repl` (atomic) likewise takes its two premises along
+  compatible routes, with the replaced atom placed at the shorter.
+* Cut elimination then needs, for the `ax` cases, **relocation**: a left hypothesis may be swapped for one that reads
+  the same along a common extension, height-preserving and cut-free (induction on the derivation, inverting moves:
+  a moved formula has its source's top former).  `toND` takes the new `ax` by reading both at `Λ`.
+
 ## 6. Order of work (§12.71 8, revised)
 
 1. **This specification**, through §1.3, §3's table, the edge kinds for T, D, 4, B, 5 (with the
