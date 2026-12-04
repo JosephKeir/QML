@@ -454,10 +454,10 @@ theorem boxAt_dup_eta (h4 : ModalSys.Four = true) {n m : ℕ} (hm : n ≤ m) {w 
     {h : (g.L n).Has w} (hv : (g.L m).Has v) (ha : (g.L m).Arrow w v) {A : VarType}
     {o : VarSymb} (ho : (g.cx n w h).toView.Ty o (.VTypeBox A))
     (ho' : (g.cx m v hv).toView.tree.Ref o (.VTypeBox A))
-    (ha' : (g.cx m v hv).toView.tree.Arrow o.pos (g.cx m v hv).toView.focus) :
+    (ha' : ((g.cx m v hv).toView.push true).tree.Arrow o.pos (g.cx m v hv).toView.new) :
     boxAt hm hv ha ((Comb.boxDup (σ := σ) h4 A).tm (Term.eta (.VTypeBox A) o ho)) =
-      Term.keepB h4 o ho' ha' := by
-  simp only [boxAt, Comb.tm, Term.eta, Term.boxBody, Term.keepB, Term.move, Term.move_eta]
+      Term.liftB o ho' ha' := by
+  simp only [boxAt, Comb.tm, Term.eta, Term.boxBody, Term.liftB, Term.move, Term.move_eta]
   refine congrArg Term.boxtm (Term.eta_congr A ?_ _ _)
   simp only [VarSymb.move, Step.move, upd_self]
   have hfix : ∀ p, (g.L n).Has p → p ≠ (g.cx n w h).new ∧
@@ -467,12 +467,12 @@ theorem boxAt_dup_eta (h4 : ModalSys.Four = true) {n m : ℕ} (hm : n ≤ m) {w 
   rw [move_fix ho.2 (fun p hp => upd_ne (hfix p hp).1),
     move_fix ho.2 (fun p hp => by rw [upd_ne (hfix p hp).2, upd_ne (hfix p hp).1])]
 
-/-- 4: a kept address, weakened. -/
-theorem wk_keepB (h4 : ModalSys.Four = true) {V V' : View} (hi : V.Inc V') {A : VarType}
-    {o : VarSymb} (ho : V.tree.Ref o (.VTypeBox A)) (ha : V.tree.Arrow o.pos V.focus)
-    (ho' : V'.tree.Ref o (.VTypeBox A)) (ha' : V'.tree.Arrow o.pos V'.focus) :
-    Term.wk hi (Term.keepB (σ := σ) h4 o ho ha) = Term.keepB h4 o ho' ha' := by
-  simp only [Term.wk, Term.keepB, Term.move, Term.move_eta]
+/-- An address read one move on, weakened. -/
+theorem wk_liftB {V V' : View} (hi : V.Inc V') {A : VarType}
+    {o : VarSymb} (ho : V.tree.Ref o (.VTypeBox A)) (ha : (V.push true).tree.Arrow o.pos V.new)
+    (ho' : V'.tree.Ref o (.VTypeBox A)) (ha' : (V'.push true).tree.Arrow o.pos V'.new) :
+    Term.wk hi (Term.liftB (σ := σ) o ho ha) = Term.liftB o ho' ha' := by
+  simp only [Term.wk, Term.liftB, Term.move, Term.move_eta]
   refine congrArg Term.boxtm (Term.eta_congr A ?_ _ _)
   simp only [VarSymb.move, Step.move, upd_self]
   rw [move_fix ho (fun p hp => upd_ne (V.ne_new hp))]
@@ -483,7 +483,7 @@ theorem fBox (h4 : ModalSys.Four = true) (hs : ModalSys.FourStrong = true) {A : 
       (necVal H ((cops H).necDup h4 m) hR : Obj (σ := σ) g S v.1 (.VTypeBox A)) = q := by
   obtain ⟨n₀, h₀, t, rfl⟩ := exists_ob q
   obtain ⟨n, hn, ha⟩ := hR.at_stage n₀
-  obtain ⟨k, hk, hp', hq', hf⟩ := H.cover (.keepB h4 hs ha A) ha.has.1 ha.has.2
+  obtain ⟨k, hk, hp', hq', hf⟩ := H.cover (.liftB (Or.inl ⟨h4, hs, ha⟩) A) ha.has.1 ha.has.2
     (Term.wk (Grow.cx_inc hn h₀ ha.has.2).view t)
   obtain ⟨K₀, hx, -⟩ := id hf
   have hKk : k ≤ max K₀ k := Nat.le_max_right _ _
@@ -500,11 +500,11 @@ theorem fBox (h4 : ModalSys.Four = true) (hs : ModalSys.FourStrong = true) {A : 
     eval_val (H := H) (.boxDup h4 A) w (Term.eta (.VTypeBox A) _ hty)
   rw [e, necVal_ob hR _ (le_refl _) hvK haK]
   change ob (boxAt _ hvK haK _) = _
-  rw [boxAt_dup_eta h4 _ hvK haK hty hty.2 (hty.1 ▸ haK)]
+  rw [boxAt_dup_eta h4 _ hvK haK hty hty.2 (View.arrow_on h4 (hty.1 ▸ haK) true)]
   have E := (val_eq_iff (H := H) v (.VTypeBox A)).mpr
     ((eqH_at (Δ := _) (k := max K₀ k) ⟨hin.tree, hin.sd⟩ hvK _ _ ⟨hin.tree, rfl⟩).mp hf)
   refine Eq.trans ?_ (E.trans ?_)
-  · exact congrArg (ob (S := S)) (wk_keepB h4 _ _ _ _ _).symm
+  · exact congrArg (ob (S := S)) (wk_liftB _ _ _ _ _).symm
   · change ob _ = ob t
     rw [← Term.wk_le, Term.wk_wk, Term.wk_wk, Term.wk_wk]
     exact ob_wk ((hn.trans hk).trans hKk) t
@@ -514,9 +514,9 @@ theorem boxAt_dupD_eta (h4 : ModalSys.Four = true) {n m : ℕ} (hm : n ≤ m) {w
     {h : (g.L n).Has w} (hv : (g.L m).Has v) (ha : (g.L m).Arrow w v) {A : VarType}
     {o : VarSymb} (ho : (g.cx n w h).toView.Ty o (.VTypeDia A))
     (ho' : (g.cx m v hv).toView.tree.Ref o (.VTypeDia A))
-    (ha' : (g.cx m v hv).toView.tree.Arrow o.pos (g.cx m v hv).toView.focus) :
+    (ha' : ((g.cx m v hv).toView.push true).tree.Arrow o.pos (g.cx m v hv).toView.new) :
     boxAt hm hv ha ((Comb.diaDup (σ := σ) h4 A).tm (Term.eta (.VTypeDia A) o ho)) =
-      Term.keepD h4 o ho' ha' := by
+      Term.liftD o ho' ha' := by
   have hfix : ∀ p, (g.L n).Has p → p ≠ (g.cx n w h).new ∧
       p ≠ ((g.cx n w h).toView.push true).new := fun p hp =>
     ⟨(g.cx n w h).toView.ne_new hp,
@@ -528,22 +528,22 @@ theorem boxAt_dupD_eta (h4 : ModalSys.Four = true) {n m : ℕ} (hm : n ≤ m) {w
     simp only [VarSymb.move, Step.move, upd_self]
     rw [move_fix ho.2 (fun p hp => upd_ne (hfix p hp).1),
       move_fix ho.2 (fun p hp => by rw [upd_ne (hfix p hp).2, upd_ne (hfix p hp).1])]
-  simp only [boxAt, Comb.tm, Term.eta, Term.boxBody, Term.keepD, Term.move, Term.diaIdx,
+  simp only [boxAt, Comb.tm, Term.eta, Term.boxBody, Term.liftD, Term.move, Term.diaIdx,
     Term.diaBody]
   refine Term.diatm_congr ey _ _ ?_
   rw [Term.move_eta, Term.move_eta, Term.mono_eta]
   exact Term.eta_congr A ey _ _
 
-/-- 4, witnessed: a kept address, weakened. -/
-theorem wk_keepD (h4 : ModalSys.Four = true) {V V' : View} (hi : V.Inc V') {A : VarType}
-    {o : VarSymb} (ho : V.tree.Ref o (.VTypeDia A)) (ha : V.tree.Arrow o.pos V.focus)
-    (ho' : V'.tree.Ref o (.VTypeDia A)) (ha' : V'.tree.Arrow o.pos V'.focus) :
-    Term.wk hi (Term.keepD (σ := σ) h4 o ho ha) = Term.keepD h4 o ho' ha' := by
+/-- A possible address read one move on, weakened. -/
+theorem wk_liftD {V V' : View} (hi : V.Inc V') {A : VarType}
+    {o : VarSymb} (ho : V.tree.Ref o (.VTypeDia A)) (ha : (V.push true).tree.Arrow o.pos V.new)
+    (ho' : V'.tree.Ref o (.VTypeDia A)) (ha' : (V'.push true).tree.Arrow o.pos V'.new) :
+    Term.wk hi (Term.liftD (σ := σ) o ho ha) = Term.liftD o ho' ha' := by
   have ey : (VarSymb.step o (.dia V.new)).move (upd (fun p => p) V.new V'.new) =
       .step o (.dia V'.new) := by
     simp only [VarSymb.move, Step.move, upd_self]
     rw [move_fix ho (fun p hp => upd_ne (V.ne_new hp))]
-  simp only [Term.wk, Term.keepD, Term.move]
+  simp only [Term.wk, Term.liftD, Term.move]
   refine Term.diatm_congr ey _ _ ?_
   rw [Term.move_eta, Term.mono_eta]
   exact Term.eta_congr A ey _ _
@@ -554,7 +554,7 @@ theorem fDia (h4 : ModalSys.Four = true) (hs : ModalSys.FourStrongW = true) {A :
       (necVal H ((cops H).posDup h4 m) hR : Obj (σ := σ) g S v.1 (.VTypeDia A)) = q := by
   obtain ⟨n₀, h₀, t, rfl⟩ := exists_ob q
   obtain ⟨n, hn, ha⟩ := hR.at_stage n₀
-  obtain ⟨k, hk, hp', hq', hf⟩ := H.cover (.keepD h4 hs ha A) ha.has.1 ha.has.2
+  obtain ⟨k, hk, hp', hq', hf⟩ := H.cover (.liftD (Or.inl ⟨h4, hs, ha⟩) A) ha.has.1 ha.has.2
     (Term.wk (Grow.cx_inc hn h₀ ha.has.2).view t)
   obtain ⟨K₀, hx, -⟩ := id hf
   have hKk : k ≤ max K₀ k := Nat.le_max_right _ _
@@ -571,11 +571,11 @@ theorem fDia (h4 : ModalSys.Four = true) (hs : ModalSys.FourStrongW = true) {A :
     eval_val (H := H) (.diaDup h4 A) w (Term.eta (.VTypeDia A) _ hty)
   rw [e, necVal_ob hR _ (le_refl _) hvK haK]
   change ob (boxAt _ hvK haK _) = _
-  rw [boxAt_dupD_eta h4 _ hvK haK hty hty.2 (hty.1 ▸ haK)]
+  rw [boxAt_dupD_eta h4 _ hvK haK hty hty.2 (View.arrow_on h4 (hty.1 ▸ haK) true)]
   have E := (val_eq_iff (H := H) v (.VTypeDia A)).mpr
     ((eqH_at (Δ := _) (k := max K₀ k) ⟨hin.tree, hin.sd⟩ hvK _ _ ⟨hin.tree, rfl⟩).mp hf)
   refine Eq.trans ?_ (E.trans ?_)
-  · exact congrArg (ob (S := S)) (wk_keepD h4 _ _ _ _ _).symm
+  · exact congrArg (ob (S := S)) (wk_liftD _ _ _ _ _).symm
   · change ob _ = ob t
     rw [← Term.wk_le, Term.wk_wk, Term.wk_wk, Term.wk_wk]
     exact ob_wk ((hn.trans hk).trans hKk) t
@@ -637,6 +637,160 @@ theorem someExt (H : Henk g S) (hs : ModalSys.DStrongW = true) (w : g.World) :
   rw [WFF.optx_congr (diaY_eta hty u) _ hyu rfl]
   exact hpres
 
+/-- ⭐**A possible object is present just where its witness is opened**, at some stage. -/
+theorem pres_iff_opened (H : Henk g S) {n m : ℕ} (hm : n ≤ m) {w v : Pos} {h : (g.L n).Has w}
+    (hv : (g.L m).Has v) (ha : (g.L m).Arrow w v) {A : VarType}
+    (t : Term σ (g.cx n w h).toView (.VTypeDia A)) :
+    Pres g S hm hv ha t ↔ ∃ K, (g.L K).Opened (diaY t v) := by
+  constructor
+  · intro hp
+    obtain ⟨K, -, ho⟩ := pres_opened H hm hv ha hp
+    exact ⟨K, ho⟩
+  · rintro ⟨K, ho⟩
+    have l := Nat.le_max_right K m
+    have hv' := Grow.has_up l hv
+    have ha' := arrow_of_le l ha
+    refine (pres_stage hm (hm.trans l) hv hv' ha ha' t).mpr ?_
+    exact Holds.thm (Grow.cx_lim hv') (.optx_intro (Γ := g.cx _ v hv')
+      (diaY_wit (hm.trans l) hv' ha' t) ((g.mono (Nat.le_max_left K m)).opened ho) .top_intro)
+
+/-! ## Strong 5 -/
+
+/-- A necessary address read one move on, read along a further move: the address's value there. -/
+theorem boxAt_liftB {n m : ℕ} (hm : n ≤ m) {w u : Pos} {h : (g.L n).Has w} (hu : (g.L m).Has u)
+    (ha : (g.L m).Arrow w u) {A : VarType} {o : VarSymb}
+    (ho : (g.cx n w h).toView.tree.Ref o (.VTypeBox A))
+    (har : ((g.cx n w h).toView.push true).tree.Arrow o.pos (g.cx n w h).toView.new)
+    (ho' : (g.cx m u hu).toView.Ty (.step o (.box u)) A) :
+    boxAt hm hu ha (Term.liftB (σ := σ) o ho har) = Term.eta A _ ho' := by
+  unfold boxAt
+  simp only [Term.liftB, Term.boxBody]
+  rw [Term.move_eta]
+  refine Term.eta_congr A ?_ _ _
+  change VarSymb.step (o.move _) (.box (upd _ _ u _)) = _
+  rw [upd_self, move_fix ho (fun p hp => upd_ne ((g.cx n w h).toView.ne_new hp))]
+
+/-- A possible address read one move on: its witness, read at `u`. -/
+theorem diaY_liftD {n : ℕ} {w : Pos} {h : (g.L n).Has w} {A : VarType} {o : VarSymb}
+    (ho : (g.cx n w h).toView.tree.Ref o (.VTypeDia A))
+    (har : ((g.cx n w h).toView.push true).tree.Arrow o.pos (g.cx n w h).toView.new) (u : Pos) :
+    diaY (Term.liftD (σ := σ) o ho har) u = .step o (.dia u) := by
+  change VarSymb.step (o.move _) (.dia (upd _ _ u _)) = _
+  rw [upd_self, move_fix ho (fun p hp => upd_ne ((g.cx n w h).toView.ne_new hp))]
+
+theorem diaAt_liftD {n K : ℕ} (hK : n ≤ K) {w u : Pos} {h : (g.L n).Has w}
+    (hu : (g.L K).Has u) (ha : (g.L K).Arrow w u) {A : VarType} {o : VarSymb}
+    (ho : (g.cx n w h).toView.tree.Ref o (.VTypeDia A))
+    (har : ((g.cx n w h).toView.push true).tree.Arrow o.pos (g.cx n w h).toView.new)
+    (hop : (g.L K).Opened (diaY (Term.liftD (σ := σ) o ho har) u))
+    (ho' : (g.cx K u hu).toView.Ty (.step o (.dia u)) A) :
+    diaAt hK hu ha _ hop = Term.eta A _ ho' := by
+  unfold diaAt
+  simp only [Term.liftD, Term.diaBody]
+  rw [Term.move_eta]
+  refine Term.eta_congr A ?_ _ _
+  change VarSymb.step (o.move _) (.dia (upd _ _ u _)) = _
+  rw [upd_self, move_fix ho (fun p hp => upd_ne ((g.cx n w h).toView.ne_new hp))]
+
+/-- Where a possible object is present: the worlds it reaches where its witness is opened. -/
+theorem posExt_iff_opened (H : Henk g S) {n : ℕ} {x : Pos} {h : (g.L n).Has x} {A : VarType}
+    (t : Term σ (g.cx n x h).toView (.VTypeDia A)) (u : Pos) :
+    posExt g S (v := u) (ob t) ↔ Acc g x u ∧ ∃ K, (g.L K).Opened (diaY t u) := by
+  constructor
+  · intro hp
+    obtain ⟨m, hm, ha⟩ := hp.1.at_stage n
+    exact ⟨hp.1, (pres_iff_opened H hm ha.has.2 ha t).mp ((posExt_ob t hm ha.has.2 ha).mp hp)⟩
+  · rintro ⟨hx, ho⟩
+    obtain ⟨m, hm, ha⟩ := hx.at_stage n
+    exact (posExt_ob t hm ha.has.2 ha).mpr ((pres_iff_opened H hm ha.has.2 ha t).mpr ho)
+
+theorem fSide (h5 : ModalSys.Five = true) (hs : ModalSys.FiveStrong = true) {A : VarType}
+    {w v : g.World} (hR : Acc g w.1 v.1) (q : Obj (σ := σ) g S w.1 (.VTypeBox A)) :
+    ∃ m : Obj (σ := σ) g S v.1 (.VTypeBox A), (cops H).necSide h5 hR m = q := by
+  obtain ⟨n₀, h₀, t, rfl⟩ := exists_ob q
+  obtain ⟨n, hn, ha⟩ := hR.at_stage n₀
+  obtain ⟨k, hk, hp', hq', hf⟩ := H.cover (.liftB (Or.inr ⟨h5, hs, ha⟩) A) ha.has.2 ha.has.1
+    (Term.wk (Grow.cx_inc hn h₀ ha.has.1).view t)
+  obtain ⟨K₀, hx, -⟩ := id hf
+  have hKk : k ≤ max K₀ k := Nat.le_max_right _ _
+  have hin := hx.up (Nat.le_max_left K₀ k)
+  have hvK := Grow.has_up hKk hp'
+  have hwK := Grow.has_up hKk hq'
+  have haK := arrow_of_le (hk.trans hKk) ha
+  have hty : (g.cx (max K₀ k) v.1 hvK).toView.Ty (.root ((g.C k).lone v.1 hp').newRoot)
+      (.VTypeBox A) :=
+    ⟨rfl, hin.tree.ref (((g.C k).lone v.1 hp').toView.ty_newRoot (.VTypeBox A)).2⟩
+  have har := ModalSys.lifts.arrow (Γ := g.cx (max K₀ k) w.1 hwK)
+    (f := ModalSys.FourStrong) (Or.inr ⟨h5, hs, haK⟩) rfl
+    (o := .root ((g.C k).lone v.1 hp').newRoot) rfl
+  have E := (val_eq_iff (H := H) w (.VTypeBox A)).mpr
+    ((eqH_at (Δ := _) (k := max K₀ k) ⟨hin.tree, hin.sd⟩ hwK _ _ ⟨hin.tree, rfl⟩).mp hf)
+  have e1 : ob (S := S) (Term.liftB (σ := σ) (V := (g.cx (max K₀ k) w.1 hwK).toView) _ hty.2
+      har) = ob t := by
+    refine Eq.trans ?_ (E.trans ?_)
+    · exact congrArg (ob (S := S)) (wk_liftB _ _ _ _ _).symm
+    · change ob _ = ob t
+      rw [← Term.wk_le, Term.wk_wk, Term.wk_wk, Term.wk_wk]
+      exact ob_wk ((hn.trans hk).trans hKk) t
+  refine ⟨ob (Term.eta _ _ hty), nec_ext (H := H) fun u hu => ?_⟩
+  rw [necSide_eval h5 hR _ hu, ← e1]
+  obtain ⟨K', hKK', hb⟩ := hu.at_stage (max K₀ k)
+  have hvu : (g.L K').Arrow v.1 u.1 := side_eucl h5 hKK' haK hb
+  have ty' : (g.cx K' u.1 hb.has.2).toView.Ty
+      (.step (.root ((g.C k).lone v.1 hp').newRoot) (.box u.1)) A :=
+    ⟨rfl, (g.mono hKK').ref hty.2, hvu⟩
+  rw [necVal_ob _ _ hKK' hb.has.2 hvu, necVal_ob _ _ hKK' hb.has.2 hb,
+    boxAt_eta _ _ _ hty ty', boxAt_liftB _ _ _ _ _ ty']
+
+theorem fSideD (h5 : ModalSys.Five = true) (hs : ModalSys.FiveStrongW = true) {A : VarType}
+    {w v : g.World} (hR : Acc g w.1 v.1) (q : Obj (σ := σ) g S w.1 (.VTypeDia A)) :
+    ∃ m : Obj (σ := σ) g S v.1 (.VTypeDia A), (cops H).posSide h5 hR m = q := by
+  obtain ⟨n₀, h₀, t, rfl⟩ := exists_ob q
+  obtain ⟨n, hn, ha⟩ := hR.at_stage n₀
+  obtain ⟨k, hk, hp', hq', hf⟩ := H.cover (.liftD (Or.inr ⟨h5, hs, ha⟩) A) ha.has.2 ha.has.1
+    (Term.wk (Grow.cx_inc hn h₀ ha.has.1).view t)
+  obtain ⟨K₀, hx, -⟩ := id hf
+  have hKk : k ≤ max K₀ k := Nat.le_max_right _ _
+  have hin := hx.up (Nat.le_max_left K₀ k)
+  have hvK := Grow.has_up hKk hp'
+  have hwK := Grow.has_up hKk hq'
+  have haK := arrow_of_le (hk.trans hKk) ha
+  have hty : (g.cx (max K₀ k) v.1 hvK).toView.Ty (.root ((g.C k).lone v.1 hp').newRoot)
+      (.VTypeDia A) :=
+    ⟨rfl, hin.tree.ref (((g.C k).lone v.1 hp').toView.ty_newRoot (.VTypeDia A)).2⟩
+  have har := ModalSys.lifts.arrow (Γ := g.cx (max K₀ k) w.1 hwK)
+    (f := ModalSys.FourStrongW) (Or.inr ⟨h5, hs, haK⟩) rfl
+    (o := .root ((g.C k).lone v.1 hp').newRoot) rfl
+  have E := (val_eq_iff (H := H) w (.VTypeDia A)).mpr
+    ((eqH_at (Δ := _) (k := max K₀ k) ⟨hin.tree, hin.sd⟩ hwK _ _ ⟨hin.tree, rfl⟩).mp hf)
+  have e1 : ob (S := S) (Term.liftD (σ := σ) (V := (g.cx (max K₀ k) w.1 hwK).toView) _ hty.2
+      har) = ob t := by
+    refine Eq.trans ?_ (E.trans ?_)
+    · exact congrArg (ob (S := S)) (wk_liftD _ _ _ _ _).symm
+    · change ob _ = ob t
+      rw [← Term.wk_le, Term.wk_wk, Term.wk_wk, Term.wk_wk]
+      exact ob_wk ((hn.trans hk).trans hKk) t
+  refine ⟨ob (Term.eta _ _ hty), ?_⟩
+  rw [← e1]
+  refine pos_ext (H := H) (fun u => ?_) (fun u hp hq => ?_)
+  · rw [posSide_ext h5 hR _ u, posExt_iff_opened H, posExt_iff_opened H,
+      diaY_eta, diaY_liftD]
+    exact ⟨fun ⟨hwu, _, ho⟩ => ⟨hwu, ho⟩, fun ⟨hwu, ho⟩ => ⟨hwu, (cframe H).eucl h5 hR hwu, ho⟩⟩
+  · have hpN := ((posSide_ext (H := H) h5 hR _ u).mp hp).2
+    rw [posSide_val h5 hR _ u hp hpN]
+    obtain ⟨K', -, hKK', -, -, ho⟩ := opened_stage H hpN (max K₀ k)
+    obtain ⟨K'', hK'', hwu⟩ := (posExt_acc hq).at_stage K'
+    have hm := hKK'.trans hK''
+    have hvu := side_eucl h5 hm haK hwu
+    have ho₁ : (g.L K'').Opened (.step (.root ((g.C k).lone v.1 hp').newRoot) (.dia u.1)) := by
+      rw [← diaY_eta hty u.1]; exact (g.mono hK'').opened ho
+    have ty' : (g.cx K'' u.1 hwu.has.2).toView.Ty
+        (.step (.root ((g.C k).lone v.1 hp').newRoot) (.dia u.1)) A :=
+      ⟨rfl, (g.mono hm).ref hty.2, hvu, ho₁⟩
+    rw [posVal_ob _ hpN hm hwu.has.2 hvu (by rw [diaY_eta]; exact ho₁),
+      posVal_ob _ hq hm hwu.has.2 hwu (by rw [diaY_liftD]; exact ho₁),
+      diaAt_eta hm _ _ hty _ ty', diaAt_liftD hm _ _ _ _ _ ty']
+
 /-! ## The canonical model -/
 
 variable (H) in
@@ -668,6 +822,8 @@ noncomputable def cmodel : Model.{0} σ where
   diaOnto := fun {_ _} hs hR {_} a => diaOnto hs hR a
   fBox := fun h4 hs {_ _ _} hv q => fBox h4 hs hv q
   fDia := fun h4 hs {_ _ _} hv q => fDia h4 hs hv q
+  fSide := fun h5 hs {_ _ _} hv q => fSide h5 hs hv q
+  fSideD := fun h5 hs {_ _ _} hv q => fSideD h5 hs hv q
   someExt := fun hs w => someExt H hs w
 
 end Canon

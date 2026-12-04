@@ -126,43 +126,53 @@ theorem sat_inst (hM : M.Full) {Γ : Ctx} {T : VarType} {η : Env M} (hη : η.F
   · rw [Subst.set_ne e, if_neg e]
     rfl
 
-/-- The value of a necessary object kept one move on (4). -/
-theorem Term.interp_keepB {η : Env M} {V : View} (hη : η.Fits V.tree) {o : VarSymb} {A : VarType}
-    (h4 : ModalSys.Four = true) (ho : V.tree.Ref o (.VTypeBox A)) (ha : V.tree.Arrow o.pos V.focus)
-    {m : M.frame.Nec A (η.world o.pos)} (hm : η.get o = some ⟨_, .VTypeBox A, m⟩) :
-    Term.interp η (Term.keepB (σ := σ) h4 o ho ha) =
-      some ⟨_, .VTypeBox A, M.necEval (M.ops.necDup h4 m) _ (hη.arrow ha)⟩ := by
-  simp only [Term.keepB, Term.interp]
+/-- ⭐**The value of a necessary object read one move on**: the necessary object of the focus with
+    `o`'s values. -/
+theorem Term.interp_liftB {η : Env M} {V : View} (hη : η.Fits V.tree) {o : VarSymb} {A : VarType}
+    (ho : V.tree.Ref o (.VTypeBox A)) (ha : (V.push true).tree.Arrow o.pos V.new)
+    {m : M.frame.Nec A (η.world o.pos)} (hm : η.get o = some ⟨_, .VTypeBox A, m⟩)
+    (X : M.frame.Nec A (η.world V.focus))
+    (hX : ∀ v (hv : M.frame.R (η.world V.focus) v) (h' : M.frame.R (η.world o.pos) v),
+      M.necEval X v hv = M.necEval m v h') :
+    Term.interp η (Term.liftB (σ := σ) o ho ha) = some ⟨_, .VTypeBox A, X⟩ := by
+  simp only [Term.liftB, Term.interp]
   refine Model.boxVal_eq _ fun v hv => ?_
   have hp := hη.push true hv
+  have h' : M.frame.R (η.world o.pos) v := by
+    have := hp.arrow ha
+    simp only [Env.push, if_neg (V.ne_new ho.all.pos)] at this
+    exact this
   rw [Term.interp_eta A hp, Env.get_step,
     ← Env.get_agree_ref (Env.agree_push_fresh η V.not_has_new v) ho, hm, Option.bind_some,
-    M.necDup_eval h4 m _ (hη.arrow ha) v hv]
+    hX v hv h']
   change M.stepObj ((η.push V.new v).world V.new) _ _ = _
   rw [Env.push_self]
   exact M.stepObj_box m _
 
-/-- The value of a possible object kept one move on (4). -/
-theorem Term.interp_keepD {η : Env M} {V : View} (hη : η.Fits V.tree) {o : VarSymb} {A : VarType}
-    (h4 : ModalSys.Four = true) (ho : V.tree.Ref o (.VTypeDia A)) (ha : V.tree.Arrow o.pos V.focus)
-    {q : M.frame.Pos A (η.world o.pos)} (hq : η.get o = some ⟨_, .VTypeDia A, q⟩) :
-    Term.interp η (Term.keepD (σ := σ) h4 o ho ha) =
-      some ⟨_, .VTypeDia A, M.necEval (M.ops.posDup h4 q) _ (hη.arrow ha)⟩ := by
+/-- ⭐**The value of a possible object read one move on**: the possible object of the focus with
+    `o`'s extent and contents among the focus's successors. -/
+theorem Term.interp_liftD {η : Env M} {V : View} (hη : η.Fits V.tree) {o : VarSymb} {A : VarType}
+    (ho : V.tree.Ref o (.VTypeDia A)) (ha : (V.push true).tree.Arrow o.pos V.new)
+    {q : M.frame.Pos A (η.world o.pos)} (hq : η.get o = some ⟨_, .VTypeDia A, q⟩)
+    (X : M.frame.Pos A (η.world V.focus))
+    (hXe : ∀ v, M.posExt X v ↔ M.frame.R (η.world V.focus) v ∧ M.posExt q v)
+    (hXv : ∀ v hv hv', M.posVal X v hv = M.posVal q v hv') :
+    Term.interp η (Term.liftD (σ := σ) o ho ha) = some ⟨_, .VTypeDia A, X⟩ := by
   have hg : ∀ v, (η.push V.new v).get (.step o (.dia V.new)) =
       M.stepObj v ⟨_, .VTypeDia A, q⟩ (.dia V.new) := fun v => by
     rw [Env.get_step, ← Env.get_agree_ref (Env.agree_push_fresh η V.not_has_new v) ho, hq,
       Option.bind_some]
     change M.stepObj ((η.push V.new v).world V.new) _ _ = _
     rw [Env.push_self]
-  simp only [Term.keepD, Term.interp]
+  simp only [Term.liftD, Term.interp]
   refine Model.diaVal_eq (M := M) _ (fun v => ?_) fun v hv => ?_
   · rw [hg, Model.stepObj_dia_isSome]
-    exact M.posDup_ext h4 q _ (hη.arrow ha) v
-  · obtain ⟨hRv, hv'⟩ := (M.posDup_ext h4 q _ (hη.arrow ha) v).mp hv
+    exact hXe v
+  · obtain ⟨hRv, hv'⟩ := (hXe v).mp hv
     have hs : ((η.push V.new v).get (.step o (.dia V.new))).isSome := by
       rw [hg, Model.stepObj_dia_isSome]; exact hv'
     rw [Term.interp_eta A ((hη.push true hRv).openW _ hs), hg, M.stepObj_dia_pos q hv',
-      M.posDup_val h4 q _ (hη.arrow ha) v hv hv']
+      hXv v hv hv']
 
 /-! ## The strong laws -/
 
@@ -210,18 +220,37 @@ theorem Cover.sound (hM : M.Full) {Γ : Ctx} {q : Pos} {T U : VarType}
       refine ⟨p, hs', (sat_eqH hM U hf' _ _).mpr ?_⟩
       rw [Term.interp_mono, hn]
       exact (Term.interp_eta U hf' _ _).trans hst
-  | keepB h4 hs ha' A =>
-      obtain ⟨m, hm⟩ := M.fBox h4 hs (hη.arrow ha') a
+  | liftB hs A =>
+      have key' : ∃ m : M.frame.Nec A (η.world Γ.focus), ∀ v (hv : M.frame.R (η.world q) v)
+          (h' : M.frame.R (η.world Γ.focus) v), M.necEval a v hv = M.necEval m v h' := by
+        rcases hs with ⟨h4, hs, ha'⟩ | ⟨h5, hs, ha'⟩
+        · obtain ⟨m, hm⟩ := M.fBox h4 hs (hη.arrow ha') a
+          exact ⟨m, fun v hv h' => by rw [← hm, M.necDup_eval h4 m _ (hη.arrow ha') v hv]⟩
+        · obtain ⟨m, hm⟩ := M.fSide h5 hs (hη.arrow ha') a
+          exact ⟨m, fun v hv h' => by rw [← hm, M.necSide_eval h5 (hη.arrow ha') m v hv]⟩
+      obtain ⟨m, hm⟩ := key'
       obtain ⟨-, hg, hn⟩ := key m
       refine ⟨m, (sat_eqH hM (.VTypeBox A) (hfit m) _ _).mpr ?_⟩
-      rw [hn, ← hm]
-      exact Term.interp_keepB (hfit m) h4 _ _ hg
-  | keepD h4 hs ha' A =>
-      obtain ⟨p, hp⟩ := M.fDia h4 hs (hη.arrow ha') a
+      rw [hn]
+      exact Term.interp_liftB (hfit m) _ _ hg a hm
+  | liftD hs A =>
+      have key' : ∃ p : M.frame.Pos A (η.world Γ.focus),
+          (∀ v, M.posExt a v ↔ M.frame.R (η.world q) v ∧ M.posExt p v) ∧
+          ∀ v hv hv', M.posVal a v hv = M.posVal p v hv' := by
+        rcases hs with ⟨h4, hs, ha'⟩ | ⟨h5, hs, ha'⟩
+        · obtain ⟨p, hp⟩ := M.fDia h4 hs (hη.arrow ha') a
+          refine ⟨p, fun v => ?_, fun v hv hv' => ?_⟩
+          · rw [← hp]; exact M.posDup_ext h4 p _ (hη.arrow ha') v
+          · subst hp; exact M.posDup_val h4 p _ (hη.arrow ha') v hv hv'
+        · obtain ⟨p, hp⟩ := M.fSideD h5 hs (hη.arrow ha') a
+          refine ⟨p, fun v => ?_, fun v hv hv' => ?_⟩
+          · rw [← hp]; exact M.posSide_ext h5 (hη.arrow ha') p v
+          · subst hp; exact M.posSide_val h5 (hη.arrow ha') p v hv hv'
+      obtain ⟨p, he, hv⟩ := key'
       obtain ⟨-, hg, hn⟩ := key p
       refine ⟨p, (sat_eqH hM (.VTypeDia A) (hfit p) _ _).mpr ?_⟩
-      rw [hn, ← hp]
-      exact Term.interp_keepD (hfit p) h4 _ _ hg
+      rw [hn]
+      exact Term.interp_liftD (hfit p) _ _ hg a he hv
   | ext hs e =>
       obtain ⟨p, v, hv⟩ := M.someExt hs (η.world Γ.focus)
       obtain ⟨-, hg, -⟩ := key p
@@ -461,6 +490,8 @@ def Model.one (σ : Signature) : Model.{0} σ where
   diaOnto _ _ _ _ := ⟨PUnit.unit, trivial, Frame.one.eq _ _⟩
   fBox _ _ _ _ _ _ _ := ⟨PUnit.unit, Frame.one.eq _ _⟩
   fDia _ _ _ _ _ _ _ := ⟨PUnit.unit, Frame.one.eq _ _⟩
+  fSide _ _ _ _ _ _ _ := ⟨PUnit.unit, rfl⟩
+  fSideD _ _ _ _ _ _ _ := ⟨PUnit.unit, rfl⟩
   someExt _ _ := ⟨PUnit.unit, PUnit.unit, trivial⟩
 
 /-- ⭐**The calculus is consistent** in every structure where terms have values. -/

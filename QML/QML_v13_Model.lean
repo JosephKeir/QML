@@ -221,6 +221,15 @@ structure Model (σ : Signature) where
   fDia : ∀ (h4 : ModalSys.Four = true) (_ : ModalSys.FourStrongW = true) {A : VarType}
     {w v : frame.W} (hv : frame.R w v) (p : frame.Pos A v), ∃ q : frame.Pos A w,
       necEval (ops.posDup h4 q) v hv = p
+  /-- Strong 5: along an arrow, every necessary object at its source is one of its target, read
+      along the sides. -/
+  fSide : ∀ (h5 : ModalSys.Five = true) (_ : ModalSys.FiveStrong = true) {A : VarType}
+    {w v : frame.W} (hv : frame.R w v) (m : frame.Nec A w), ∃ n : frame.Nec A v,
+      ops.necSide h5 hv n = m
+  /-- Strong 5, witnessed: the same for possible objects. -/
+  fSideD : ∀ (h5 : ModalSys.Five = true) (_ : ModalSys.FiveStrongW = true) {A : VarType}
+    {w v : frame.W} (hv : frame.R w v) (p : frame.Pos A w), ∃ q : frame.Pos A v,
+      ops.posSide h5 hv q = p
   /-- Strong D: some possible object has a nonempty extent. -/
   someExt : ModalSys.DStrongW = true → ∀ w : frame.W, ∃ (p : frame.Pos .VTypeOne w) (v : frame.W),
     posExt p v

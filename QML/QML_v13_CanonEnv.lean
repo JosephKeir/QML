@@ -163,23 +163,6 @@ theorem get_ref : ∀ (v : VarSymb) {n : ℕ} {T : VarType} (hv : (g.L n).Ref v 
       exact congrArg (fun x => some (⟨w, T, x⟩ : (cframe H).Obj))
         (congrArg (val H w T) (Term.eta_congr T (by rw [hl]) _ _))
 
-/-- ⭐**A possible object is present just where its witness is opened**, at some stage. -/
-theorem pres_iff_opened (H : Henk g S) {n m : ℕ} (hm : n ≤ m) {w v : Pos} {h : (g.L n).Has w}
-    (hv : (g.L m).Has v) (ha : (g.L m).Arrow w v) {A : VarType}
-    (t : Term σ (g.cx n w h).toView (.VTypeDia A)) :
-    Pres g S hm hv ha t ↔ ∃ K, (g.L K).Opened (diaY t v) := by
-  constructor
-  · intro hp
-    obtain ⟨K, -, ho⟩ := pres_opened H hm hv ha hp
-    exact ⟨K, ho⟩
-  · rintro ⟨K, ho⟩
-    have l := Nat.le_max_right K m
-    have hv' := Grow.has_up l hv
-    have ha' := arrow_of_le l ha
-    refine (pres_stage hm (hm.trans l) hv hv' ha ha' t).mpr ?_
-    exact Holds.thm (Grow.cx_lim hv') (.optx_intro (Γ := g.cx _ v hv')
-      (diaY_wit (hm.trans l) hv' ha' t) ((g.mono (Nat.le_max_left K m)).opened ho) .top_intro)
-
 /-- ⭐**A witness is present just where it is opened**, at some stage. -/
 theorem get_wit : ∀ (y : VarSymb) {n : ℕ} {X : VarType}, (g.L n).Wit y X →
     (((env H).get y).isSome ↔ ∃ m, (g.L m).Opened y)

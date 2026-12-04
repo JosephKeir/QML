@@ -55,8 +55,8 @@ theorem natCode_injective {α : Type} [Countable α] : Function.Injective (natCo
 def Cover.kind {L : Tree} {p q : Pos} {T U : VarType} : Cover L p q T U → ℕ
   | .box _ _ _ => 0
   | .dia _ _ _ => 1
-  | .keepB _ _ _ _ => 2
-  | .keepD _ _ _ _ => 3
+  | .liftB _ _ => 2
+  | .liftD _ _ => 3
   | .ext _ _ => 4
 
 instance (L : Tree) (p q : Pos) (T U : VarType) : Countable (Cover L p q T U) :=

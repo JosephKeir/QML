@@ -56,9 +56,11 @@ class ModalSys where
   FourStrong : Bool := false
   /-- Strong 4, witnessed: the same for possible objects. -/
   FourStrongW : Bool := false
-  /-- Strong 5: along a side arrow, every necessary object at its target is the side item of one
-      two layers down. -/
+  /-- Strong 5: along an arrow `w → v`, every necessary object at `w` is the side item of one at
+      `v` (`necSide` is onto: extension, spec D19). -/
   FiveStrong : Bool := false
+  /-- Strong 5, witnessed: the same for possible objects (`posSide` is onto). -/
+  FiveStrongW : Bool := false
 
 /-- The system K. -/
 def ModalSys.K : ModalSys := {}

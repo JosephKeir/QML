@@ -128,7 +128,12 @@ User decisions, 2026-12-02, unless marked otherwise.
 * **(D12) Strong laws are per-arrow surjectivity** (Q6, Q7; §3.10–3.11).  Each is a cross-layer
   `∃`-elimination of "an object over there is the image of a fresh object over here, along this
   kind of arrow".  Strong B is per arrow.  The uniform carrier law is per-arrow strong B plus
-  comprehension, filed with Barcan.  Strong D is existence.
+  comprehension, filed with Barcan.  Strong D is existence.  Refined by D19 (which maps).
+* **(D19) The maps come from the propositional laws, read inwards** (user, 2026-12-04; section
+  5.18).  A weak axiom gives maps on objects, read off its propositional laws towards an object
+  that exists here.  An outward reading that would construct an object from too little data is
+  rephrased as an inward map about an object that does exist.  Each strong law is the surjectivity
+  of one such map.  Barcan formulas are neither sought nor excluded: they are in if they fit.
 * **(D7) Clean-up folded in where the rework touches it** (`docs/v12-cleanup.md`; §6 below).  The
   aim is files that are as clean and well organised as possible.
 * **(D8) Semantics unchanged** (§12.71 11): frames with arrow pairs, environments along paths,
@@ -1644,6 +1649,53 @@ countable signature).  No rule was added; the proof library (`Proof`, `Derived`,
 * *What the tree made unnecessary*: `World`, `Child`, `Pack`, the per-layer `sat` of worlds being built and
   `exists_over`.  B needs no machinery of its own (frozen term branches), and 5 needs only its two side operations;
   K5 and KD5, strong forms included, are covered by the same proof.
+
+**5.18 The strong forms by inward maps; strong 5 (D19, 2026-12-04).**
+
+*How it came up.*  v12m's `FiveStrong`, the "gather", says that along `w → v` every necessary object of `v`,
+restricted to `w`'s successors, is one of `w` (under 5, `w`'s successors are all `v`'s).  In V13 a term at `w`
+writes that restriction, `boxtm (n.box[b])`: the body reads `n` along `v → b`, which 5 gives from `w → v` and
+`w → b`.  So every model has it (`necSide`, `posSide`, needed by `Model.full`), and the flag was inert.  The
+gather is a map of weak 5, the counterpart of 4's `keep`, and the strong form is its surjectivity.
+
+*The table.*  Read each law inwards, towards an object that exists here:
+
+| Axiom | Propositional law | Read inwards: the map | Its type | Strong form: onto |
+|---|---|---|---|---|
+| T | `□φ ⊢ φ` | a necessary object's value here | `□A → A` | `TStrong` |
+| T | `φ ⊢ ◇φ` (outward: a value does not determine a possible object) | a possible object present here gives its content here | `◇A → A`, where present | `TStrongW` |
+| B | `◇□φ ⊢ φ` | a necessary object of `v`, its value back at `w` | `□A → A` along the way back | `BStrong` |
+| B | `φ ⊢ □◇φ` (outward) | a possible object of `v` present at `w` gives its content | `◇A → A` along the way back | `BStrongW` |
+| 4 | `□φ ⊢ □□φ` | `keep`: a necessary object restricted to `v`'s successors | `□A → □□A` | `FourStrong` |
+| 4 | `◇◇φ ⊢ ◇φ` (outward: gluing extents from the successors is undetermined) | `keep` of a possible object here, at each successor; formula level `◇◇_{y.keep}φ → ◇_y φ` | `◇A → □◇A` | `FourStrongW` |
+| 5 | `◇□φ ⊢ □φ` | `necSide`: a necessary object of `v` restricted to `w`'s successors | `□A` at `v` `→ □A` | `FiveStrong`: extension |
+| 5 | `◇φ ⊢ □◇φ` (outward: extending to `v`'s other successors is undetermined) | `posSide`: a possible object of `v` restricted to `w`'s successors | `◇A` at `v` `→ ◇A` | `FiveStrongW`: extension |
+| D | `□φ ⊢ ◇φ`: no map (a term would make a new extent, D18) | — | — | `DStrongW`: existence |
+
+*Types are not formulas*: a type `◇A` allows an empty extent, so the type of a map (`diaDup : ◇A → □◇A`) is not
+the propositional law it reads (the formula `◇φ → □◇φ` is 5, not 4).
+
+* Laws ending in a plain `A` (T, B) give value maps; laws ending in a modal type (4, 5) give restrictions.  4
+  restricts outwards (`w` to `v`), 5 inwards (`v` to `w`); both strong forms are extension.
+* K has no law of this shape, so no strong form; "values onto along every arrow" (a Barcan formula) is not
+  excluded on principle, it has no axiom to belong to.
+* Laws that K5 derives (`□(□φ → φ)`, `□(φ → □◇φ)`) give maps at reached worlds; whether their onto forms
+  follow from the primary ones is still to check.
+* The witnessed strong 5 gives de re 5: `∀y:◇A. ◇_y φ → □∃z:◇A. ◇_z φ`.
+
+*Rules: one shape.*  Every row of `Cover` says "`n` at `q` comes from a fresh `o` at the focus `p`".  4 and 5
+now share two rows, `liftB` and `liftD`, with the fact `boxtm (o.box) ≡ n` (and the `◇` version) at `q`:
+* gated by `ModalSys.lifts`: a move `p → q` under 4 (strong 4), a move `q → p` under 5 (strong 5), as
+  `ModalSys.onto` gates T's and B's rows;
+* `o` is read one move on up a new branch (`Term.liftB`, `Term.liftD`), by transitivity under 4 and by
+  Euclideanness under 5 (`ModalSys.lifts.arrow`).
+No `⇑` is needed.  As formulas, the 5 rows read downwards (`∀m:□A. □∃o:□A. ⇑(boxtm (o.box) ≡ m)`), like strong
+B; not checked in Lean.
+
+*As built (2026-12-04).*  Flags `FiveStrong` (redefined) and `FiveStrongW` (new).  Model laws `fSide`, `fSideD`
+(`necSide`, `posSide` onto), proved in `Model.one` and the canonical model (`Canon.fSide`, `Canon.fSideD`, by
+extensionality: values and extents along every move agree).  Soundness: `Term.interp_liftB`,
+`Term.interp_liftD`.  Completeness unchanged otherwise.
 
 ## 6. Order of work (§12.71 8, revised)
 
