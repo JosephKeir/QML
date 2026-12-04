@@ -1697,6 +1697,75 @@ B; not checked in Lean.
 extensionality: values and extents along every move agree).  Soundness: `Term.interp_liftB`,
 `Term.interp_liftD`.  Completeness unchanged otherwise.
 
+**5.19 Tree sequents, cut and Craig: paper pass (2026-12-04).**  Nothing built.  v12m's `GKN` (§12.39–12.64 of
+`v12-modal-extensions.md`, about 15 000 lines) is the precedent; V13 should need much less, for the reasons in 2.
+
+*1. The calculus.*  A **tree sequent** is a context `C` (its tree is the sequent's tree) and two lists of hypotheses
+`⟨Γ, φ⟩`, each with `Γ.In C`: formulas at places of one tree, exactly ND's `Hyp`.  It holds when every environment
+fitting the tree satisfies some right formula or fails some left one, each in its own context (`sat` is already
+global).  Rules, G3-style (principal formulas kept):
+* local rules at any hypothesis's context; eigenvariables (`∀R`, `∃L`) by `addEntry` at its focus, the other
+  hypotheses moved onto the larger tree (`Ctx.on`, `WFF.wk`), as ND's `all_intro`;
+* `□R`: `□φ` on the right at `Γ` gives `φ` at `Γ.push`, a new branch (numbered by the tree's `bd`, so new
+  everywhere);
+* `□L`: `□φ` on the left at `Γ` and a move `Γ.focus → l` of the tree give `φ.goto` at `Γ.go l`.  **One rule for
+  every axiom**: the moves already close the edges under T, B, 4, 5, where `GKN` needed shifts, collapses and keeps
+  per system;
+* `◇⁰L` opens the witness in the tree; `◇⁰R` needs it opened (ND's `optx_intro`); `⇑L`, `⇑R` move to `Γ.down`;
+* D: a new branch anywhere (`D_open`); the strong laws: ND's `cover`, a left rule adding a fresh root and its fact;
+* identity on atoms at one context; `=`: reflexivity on the left and replacement on atoms.
+
+*2. Why this should be cheaper than `GKN`.*  ND is already tree-shaped (hypotheses at any place of the tree,
+global `⊥`, `use`, `cutAt`), so the translations are nearly rule for rule:
+* *sequent → ND, cut-free:* read `Δ ⇒ Θ` as `Δ, ¬Θ ⊢ ⊥` (global `⊥`).  `□R` becomes `raa` at `Γ.push` and
+  `box_intro` (the other hypotheses lie in the smaller tree, as `box_intro` wants), `□L` is `box_elim`, the
+  rest are ND's rules.  This direction first: it checks the rule list against ND.
+* *ND → sequent, with cut:* every ND rule is a sequent rule plus cuts; `use` is a cut.
+* No per-system machinery (`shiftIter`, `collapse`, `keep`, `deepen`): the arrow relation carries the system.
+
+*3. Cut elimination.*  Induction on the cut formula's size, then heights.
+* *Easy principal cases:* connectives; `◇⁰` (the witness is opened on both sides, so `◇⁰L`'s opening changes
+  nothing, `Ctx.openW_le`); `⇑`.
+* *Quantifiers:* replace the eigenvariable by the term: **derivations closed under substitution** (`WFF.subst`
+  exists, its derivation-level version does not; it is also metatheory item 3, uniform substitution).
+* *`□`:* the left premise has `φ` at a fresh branch `c`, the right uses `φ` at `l` along `p → l`.  Reduce by
+  **grafting** `c`'s subtree onto `l` in the left derivation: positions `xs ++ c ↦ xs ++ l`, a map of positions
+  (moves exist for terms and formulas, `WFF.move`).  Branch numbers created on one derivation branch are distinct,
+  so the graft does not collide with `l`'s own children.  But **roots born at `c` must be renamed** after `l`'s
+  (names are positional in a layer), so the graft is a move *and* a substitution: one lemma, derivations closed
+  under "substitution along a map of positions".  This is the main cost, as in `GKN` (`GKNSubst`, `GKNRelabel`,
+  `GKNDeepen`: about 5 000 lines there).
+* *Strong rows:* `cover` only adds a left formula with a fresh root, so cuts permute past it.  Two checks:
+  **Leibniz at modal types, cut-free** (`≡` is a defined formula; ND derives Leibniz with `box_elim` and
+  `optx_*`, and the sequent calculus must derive or admit it without cut); and **strong 4 or strong 5 with only one
+  of its two rows**: v12m's counterexamples (§12.61–62) were for lift rules that replace terms, while V13's rows are
+  `∃`-eliminations with an `≡` fact.  The first counterexample becomes cut-free if Leibniz is (it needs
+  `boxtm (d.keep) ≡ o.keep`, which the row supplies); the second (§12.62, possibilities over different witnesses)
+  must be rechecked.
+* *Alternative route, semantic:* prove cut-free completeness directly (a failed proof search gives a Hintikka
+  tree, read as a model), which gives cut admissibility without the graft lemma, and is enough for Maehara's
+  Craig.  Cost and risk: objects as terms modulo `≡` need a closure of the branch under `≡`, which cut-free search
+  does not give for free.  Recommended: the syntactic route, as `GKN` did (a proven path; and derivation-level
+  substitution is wanted anyway, item 3).
+
+*4. Craig.*  Maehara per node, as `GK.craig`.
+* *Without B and 5* (K, D, T, 4): rules can be ordered so that a node's eigenvariables precede its children's
+  use of them, so per-node interpolants bind correctly; expected to go through (`GK.craig` did K, KD, K4, KD4).
+  T: v12m's failure (§4 of the metatheory notes) was about `Here` at `◇`-contents; V13 has no `Here`, to recheck.
+* *With B:* an object born at a parent **after** a child exists and used in the child (§12.40, case 2) needs a
+  binder over both ends; `⇑` is in the language, but the binder needs to return to *that* child (`⇓`).  Case 3
+  (two children) is where a Fine-style failure would live.  Open.
+* *5, strong 4, strong 5, S5:* expected to fail in the constant-domain cells (Fine 1979; §12.59).
+
+*5. Order and size.*
+1. Tree sequents, soundness (from `sat`), sequent → ND for cut-free derivations.  1 000–1 500 lines.
+2. ND → sequent with cut.  500–800.
+3. Derivations under substitution along maps of positions (with renaming of roots): the core lemma.  2 000–3 500.
+4. Cut elimination, K/D/T/4 first, then B, 5, the strong rows.  1 500–2 500.
+5. Craig without B and 5, then the open cases.  1 500–2 500.
+Total 6 500–10 000.  First risk to settle on paper before step 3: the shape of "substitution along a map of
+positions" (one combined map, or a move followed by a substitution), against `WFF.subst` and `WFF.move`.
+
 ## 6. Order of work (§12.71 8, revised)
 
 1. **This specification**, through §1.3, §3's table, the edge kinds for T, D, 4, B, 5 (with the
