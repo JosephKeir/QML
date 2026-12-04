@@ -2163,6 +2163,25 @@ type at `p₀`), `.wit`, `.add`, `.modify`; ⭐⭐`dropSupp p₀` (a support rel
 `mono_lowerPath` / `mono_lowerDrop`: a piece at `q` carried down to the smaller tree when the trees agree on `q`'s
 ancestors, or differ only by an unused local entry or opening at another place.  Strict 70/70, no `sorry`.
 *Next:* A2, multiformula interpolants (`cnf`/`dnf`, `Itp`, the swap).
+*A2–A4 built (2026-12-04, uncommitted; `QML_v13_SeqCraig`, about 1 600 lines, in TOP13, no `sorry`).*
+* **A2, interpolants.**  `MF` (positive combinations of hypotheses), `cnf`/`dnf`, `RDer`/`LDer`, `Itp` with the
+  fields `piece` (every component a **piece**: a `⇑`-free formula at a route-free place `C.place q b` of the tree,
+  `b ≥ C.bd`), `right`, `left`, `occ` (relation symbols; `WFF.Occ`, invariant under move, mono, substitution and
+  `≈`).  ⭐`Itp.swap` (negation exchanges the parts).  Atoms are normalised to their place (`Hyp.atPlace`).
+* **A3, rules that keep the tree.**  `CraigStmt C Δ Θ` (every split on the tree has an interpolant) and one lemma
+  per rule: generic `CraigStmt.one`/`two` (principal formulas in either part, the second part by the swap),
+  axioms (`Itp.axCross`: the atom at its place), `botL`/`topR`, the connectives, `∀L`/`∃R`, `refl`, `□L`, `⇑`,
+  `◇⁰R`, and `repl` (equation and atom in different parts: the equation joins the interpolant as `s = t ∧ M`;
+  the converse by the swap).
+* **A4, a new branch** (`CraigStmt.boxR`, `CraigStmt.serial`; B and 5 off).  For the premise's `M'` on the tree
+  with the new leaf `c = C.bd :: w`: per clause `d` of `M'.dnf`, the pieces at `c` are moved to the body of `□` at
+  the parent's place (`Piece.toLeaf`) and conjoined, the others lowered (`Piece.lower`, via `lowerPath`); the
+  interpolant is `⋁_d (◇⋀A_d ∧ ⋀B'_d)` (`branchN`).  The second part derives each dual clause by `◇` on the left
+  (`diaL`: `□R` at the place); the first part each clause by `◇` on the right (`diaR`: `□L` to the leaf) and
+  ⭐`MF.transversal` (every transversal of a DNF holds a CNF clause; classical).  Pieces are reread through cut
+  with derived identity (`Der.sameL`/`sameR`, `Hyp.same_moved`, `Hyp.same_mono`).  `serial` needs no swap: the
+  leaf is made in the first part's derivation whatever the split.
+*Next:* A5, new roots and opened witnesses (`∀R`, `∃L`, `◇⁰L`, `cover`): bind at the place.
 
 ## 6. Order of work (§12.71 8, revised)
 
