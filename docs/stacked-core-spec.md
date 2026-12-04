@@ -2086,6 +2086,84 @@ the hypothesis each last rule acts on (`Der.lastR`, `Der.lastL`):
 `toND`, **natural deduction and the cut-free tree sequents prove the same**.
 *Next:* step 5, Craig interpolation (Maehara's method on cut-free derivations), §5.19.
 
+*Step 5 on paper: Craig for tree sequents (2026-12-04).*  Target as `GK.craig`: from `φ ⊢ ψ` at `Γ`, `χ` at `Γ`
+with `φ ⊢ χ`, `χ ⊢ ψ`, every relation symbol of `χ` in both (equality logical; function symbols and free variables
+unrestricted; `cover`'s facts are `≡`-formulas, so they carry no relation symbol).
+* **Interpolants are multicomponent.**  A premise's formulas sit at several places of its tree, so its interpolant
+  is a positive combination of located formulas `M ::= ⟨X, χ⟩ | M ∧ M | M ∨ M` (`X` on the tree), with
+  `Δ₁ ⇒ Θ₁ ; M` (`M` on the right: `∧` = both derivations, `∨` = both formulas) and `M ; Δ₂ ⇒ Θ₂` (dually), the
+  side derivations allowed to cut (only provability matters).  Only at the root is `M` one formula.
+* **Rules that keep the tree**: as Maehara (axioms, local connectives, `□L`, `⇑`, `◇⁰R`, `∀L`/`∃R`, `refl`, `repl`
+  with the equation crossing sides as `t = s → M'`).
+* **A new branch** (`□R`, `serial`): the components at the new leaf `c` are pushed to its parent, `◇` when the
+  principal formula is in the first part, `□` in the second, after putting `M'` in disjunctive (resp.
+  conjunctive) normal form over `c`'s components.  Sound when **no other component depends on `c`**, i.e. no
+  component's walk passes through `c`: true without B and 5 (walks go only to descendants); with B or 5 a
+  component reached back from `c` can return to it by `⇑`, and pushing it needs a way back down (`⇓`): the
+  expected failure point (spec 4, §12.40).
+* **A new root** (`∀R`, `∃L`, `cover`, and `◇⁰L`'s opened content): bind it, `∃a` (first part) or `∀a` (second),
+  over the components that mention it.  These are at the root's place, and also (1) at **children** when the root
+  has a modal type (`a.l` names its value at the child `l`), and (2) at contexts whose walk passes through the
+  place (`⇑`).  A binder over a component at an **existing** child `c` cannot be written at the parent: "at that
+  child" has no formula.  Whether it is needed depends on the derivation's order: if the eigenvariable rule comes
+  below `c`'s creation the binder goes outside (`∃a … □(… a.c …)`, fine); above it, the push of `c` meets
+  `∀c ∃a`, which needs `⇓` again.
+* **Consequences.**  (i) *Local fragment* (no `⇑`, quantifiers and possible objects only where every use of a
+  root stays at its place, systems K, D, T, 4, weak forms): Maehara on arbitrary cut-free derivations, no
+  reordering.  (ii) *Full language, K, D, T, 4*: needs derivations in **GK order** (at each node, its own rules,
+  eigenvariables included, before the rules creating its children), by permutation or by a cut-free completeness
+  proof for the ordered calculus; `⇑` is rigid there and can be eliminated first (pulled out of `□`, keeping
+  relation symbols).  (iii) *B, 5*: open, likely needs `⇓` (memory: `⇓` allowed if it buys cut/Craig).
+  (iv) *Strong forms*: `cover` binds like an eigenvariable; strong 4/5 expected to fail (Fine 1979, §12.59).
+  *Correction (user, 2026-12-04):* (iii) and (iv) are obstacles for the **naive** construction (fold per child,
+  bind per place), not evidence of failure: no counterexample is known for weak B or 5, and Fine's S5 example has
+  an interpolant in this language (possible objects, v12 metatheory notes).  The stuck steps need "at that
+  node"; a possible object `o : ◇X` is a function from successors to objects (`∃o ∀c` for `∀c ∃a`), and under B a
+  content of type `□T` reaches back to the parent, so the repair may be inside the language.  Strong 4 (its `□Var`
+  fragment is constant-domain QS4, §12.59) remains the likeliest real failure, unproved for the full language.
+  So A and B keep folding and binding as separate steps, to try a possible-object version there afterwards.
+*Decided (user, 2026-12-04): A, the local fragment, first; then B, GK order and the full language for K, D, T, 4.*
+B, 5 and the strong forms to be revisited once A and B are built (fail definitely, a clever argument, or `⇓`).
+*A on paper, the obstacle found first: strengthening.*  Formulas are typed by their context's **whole tree**, so a
+component produced high in a derivation sits on a tree with everything created there (new branches, new roots,
+opened witnesses), even where it does not use them.  At a rule that shrinks the tree (going down past `□R`,
+`serial`, `∀R`, `∃L`, `◇⁰L`), the components **away** from the new part must be re-read on the smaller tree.  This
+is neither a move (the new entries have no image) nor a substitution (`Subst.Ok` asks every root to fit).  So A
+needs one new general lemma, **strengthening**: a formula using only part of its tree is a formula on that part
+(`WFF.lower`, with a support condition: every address it uses refers into the smaller tree), the inverse of
+`WFF.mono`.  Across `□R` the branch counter also differs (`bd + 1`), so the components' own `□`-branches are
+renumbered: strengthening composed with a move.  In the local fragment the support condition holds for every
+component away from the new part (a `⇑`-free formula at `q` uses roots at `q`, steps from them, and its own
+virtual branches; with T a step to `q` itself, with 4 to descendants; never the new branch or the new root
+elsewhere).  Then interpolants: multiformulas with `cnf`/`dnf` (`M` on the right: every clause; on the left:
+every dual clause), components normalised to their position's place without a route (`C.lone q`), the
+swap by negation, and the rule cases above.
+*Plan for A.*  A1 strengthening (`Term`/`Rel`/`WFF.lower`, support predicates, `mono_lower`), and the support
+lemma for components in the local fragment.  A2 multiformulas, `cnf`/`dnf`, `Itp`, swap.  A3 the rules that keep
+the tree.  A4 the new branch (push to the parent).  A5 new roots and opened witnesses (bind).  A6 `Der.craig` at a
+root context.  Rough size: 2 500–3 500 (A1 about 800–1 200 of it).
+*Refined (user, 2026-12-04): a formula depends only on its focus's ancestors* (without B and 5 every arrow goes
+down: `Tree.Arrow.anc`), so pieces need no general strengthening, only agreement on the ancestors.
+*A1 as built so far (`QML_v13_Lower`, 320 lines, uncommitted).*  `WFF/Term/Rel.Low` (every address used is in the
+smaller tree) and ⭐`WFF.lower` with ⭐`WFF.mono_lower` (lowering undoes weakening); `Supp` (an abstract support
+relation: carries addresses and witnesses at the focus, passes into `push`, `openW`, `bind`) with
+⭐`Supp.wff_low` (every `⇑`-free formula is supported); ⭐⭐`pathSupp`: without B and 5, **agreeing on the focus's
+ancestors** (`PathAgree`) is a support relation (`Tree.Arrow.anc`, `Tree.Ref.restrict`, `Tree.Wit.restrict`).
+*Design consequence:* no separate path contexts are needed.  A piece at `q` lives at the route-free place `q` on
+its tree, with a branch counter at least the tree's (hypotheses need only `In`, which ignores the counter); going
+down a rule, it is lowered to the smaller tree with the same counter (the trees agree on `q`'s ancestors unless the
+rule's change is at an ancestor of `q`), and the counter is adjusted only when a piece is wrapped, by a move along
+the identity (moves do not fix the counter).  Remaining for A1: dropping an unused entry or opening at an
+ancestor (a second `Supp` instance), and the place-with-counter context.
+*A1 complete (2026-12-04, uncommitted; `QML_v13_Lower`, about 560 lines, in TOP13).*  Added: `VarType.Local`
+(no `□`/`◇` step leads out); `TreeDrop p₀ L₀ L` (`L` is `L₀` with entries of local type and openings of
+local-content witnesses added at `p₀`), with `TreeDrop.ref` (an address of `L` is one of `L₀`, or of a local
+type at `p₀`), `.wit`, `.add`, `.modify`; ⭐⭐`dropSupp p₀` (a support relation away from `p₀`); `Ctx.place C q b`
+(route-free place with branch counter `b ≥ C.bd`), `Ctx.place_le`; ⭐`WFF.lowerPath` / `WFF.lowerDrop` with
+`mono_lowerPath` / `mono_lowerDrop`: a piece at `q` carried down to the smaller tree when the trees agree on `q`'s
+ancestors, or differ only by an unused local entry or opening at another place.  Strict 70/70, no `sorry`.
+*Next:* A2, multiformula interpolants (`cnf`/`dnf`, `Itp`, the swap).
+
 ## 6. Order of work (§12.71 8, revised)
 
 1. **This specification**, through §1.3, §3's table, the edge kinds for T, D, 4, B, 5 (with the
