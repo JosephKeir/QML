@@ -323,6 +323,47 @@ theorem wk_image {C C' Γ Γ' Γ₁ Γ₂ : Ctx} {ρ : Pos → Pos} {ν : Root �
     _ = (ψ.move N₂).wk (Ctx.inc_on hx₂) :=
         WFF.move_square ψ _ M₂ _ _ (fun _ _ => rfl) fun _ _ => rfl
 
+/-- ⭐**Route extension, along a map of trees.** -/
+theorem _root_.V13.Hyp.Ext.map {C C' : Ctx} {ρ : Pos → Pos} {ν : Root → Name}
+    (M : Tree.Moves ρ C.tree C'.tree ν) (hsd : C.sd = C'.sd) {x y x' y' : Hyp σ}
+    (E : Hyp.Ext C x y) (hx' : x'.1.In C') (hy' : y'.1.In C') (rx : Hyp.Moved ρ ν x x')
+    (ry : Hyp.Moved ρ ν y y') : Hyp.Ext C' x' y' := by
+  obtain ⟨N₁, hp₁, e₁⟩ := rx
+  obtain ⟨N₂, hp₂, e₂⟩ := ry
+  refine ⟨hx', hy', inc_image hx' hy' E.inc N₁ hp₁ N₂ hp₂, ?_⟩
+  rw [e₁, e₂]
+  exact wk_image M hsd hx' hy' N₁ N₂ E.eq
+
+/-- The image of a hypothesis on the image tree. -/
+def _root_.V13.Hyp.img {C C' : Ctx} {ρ : Pos → Pos} {ν : Root → Name}
+    (M : Tree.Moves ρ C.tree C'.tree ν) (hsd : C.sd = C'.sd) (z : Hyp σ) (hz : z.1.In C) :
+    Hyp σ :=
+  ⟨z.1.image C' (M.le_trans hz.tree), z.2.move (Ctx.image_moves _ (hz.sd.trans hsd))⟩
+
+theorem _root_.V13.Hyp.img_in {C C' : Ctx} {ρ : Pos → Pos} {ν : Root → Name}
+    (M : Tree.Moves ρ C.tree C'.tree ν) (hsd : C.sd = C'.sd) (z : Hyp σ) (hz : z.1.In C) :
+    (Hyp.img M hsd z hz).1.In C' := Ctx.image_in (M.le_trans hz.tree)
+
+theorem _root_.V13.Hyp.img_moved {C C' : Ctx} {ρ : Pos → Pos} {ν : Root → Name}
+    (M : Tree.Moves ρ C.tree C'.tree ν) (hsd : C.sd = C'.sd) (z : Hyp σ) (hz : z.1.In C) :
+    Hyp.Moved ρ ν z (Hyp.img M hsd z hz) := ⟨_, rfl, rfl⟩
+
+/-- ⭐**Equivalence, along a map of trees.** -/
+def _root_.V13.Hyp.Equiv.map {C C' : Ctx} {ρ : Pos → Pos} {ν : Root → Name}
+    (M : Tree.Moves ρ C.tree C'.tree ν) (hsd : C.sd = C'.sd) :
+    {x y : Hyp σ} → Hyp.Equiv C x y → {x' y' : Hyp σ} → x'.1.In C' → y'.1.In C' →
+      Hyp.Moved ρ ν x x' → Hyp.Moved ρ ν y y' → Hyp.Equiv C' x' y'
+  | _, _, .ext E, _, _, hx', hy', rx, ry => .ext (E.map M hsd hx' hy' rx ry)
+  | _, _, .symm e, _, _, hx', hy', rx, ry => .symm (Hyp.Equiv.map M hsd e hy' hx' ry rx)
+  | _, _, .trans e₁ e₂, _, _, hx', hy', rx, ry =>
+      have hz := (Hyp.Equiv.ends e₁).2
+      .trans (Hyp.Equiv.map M hsd e₁ hx' (Hyp.img_in M hsd _ hz) rx (Hyp.img_moved M hsd _ hz))
+        (Hyp.Equiv.map M hsd e₂ (Hyp.img_in M hsd _ hz) hy' (Hyp.img_moved M hsd _ hz) ry)
+
+theorem _root_.V13.WFF.IsAtom.move {Γ Γ' : Ctx} {ρ : Pos → Pos} {ν : Root → Name}
+    (h : Γ.Moves ρ Γ' ν) {φ : WFF σ Γ} (hφ : φ.IsAtom) : (φ.move h).IsAtom := by
+  cases φ <;> first | exact hφ.elim | trivial
+
 /-- ⭐⭐**Derivations carry along maps of trees**: a map of the sequent's tree, and images of the
     hypotheses, give a derivation of the image sequent.  The map grows with the derivation: each
     new branch goes to a new branch of the image, each new root to a new root. -/
@@ -331,14 +372,12 @@ theorem mapH {k : Bool} : ∀ {C : Ctx} {Δ Θ : List (Hyp σ)} (d : Der σ k C 
     C.sd = C'.sd → ∀ {Δ' Θ' : List (Hyp σ)}, HypsIn Δ C → HypsIn Θ C → HypsIn Δ' C' →
     HypsIn Θ' C' → Hyps.Moved ρ ν Δ Δ' → Hyps.Moved ρ ν Θ Θ' →
     ∃ d' : Der σ k C' Δ' Θ', d'.height ≤ d.height
-  | C, Δ, Θ, .ax (Γ := Γ) (Γ' := Γ') hl hr hx hx' h e, C', ρ, ν, M, hsd, Δ', Θ', hΔ, hΘ, hΔ',
-      hΘ', rΔ, rΘ => by
-      obtain ⟨Γ₁, N₁, hp₁, hm₁⟩ := rΔ.get hl
-      obtain ⟨Γ₂, N₂, hp₂, hm₂⟩ := rΘ.get hr
-      have hx₁ : Γ₁.In C' := hΔ' _ hm₁
-      have hx₂ : Γ₂.In C' := hΘ' _ hm₂
-      exact ⟨.ax hm₁ hm₂ hx₁ hx₂ (inc_image hx₁ hx₂ h N₁ hp₁ N₂ hp₂)
-        (wk_image M hsd hx₁ hx₂ N₁ N₂ e), by simp only [Der.height]; omega⟩
+  | C, Δ, Θ, .ax hat hl hr e, C', ρ, ν, M, hsd, Δ', Θ', hΔ, hΘ, hΔ', hΘ', rΔ, rΘ => by
+      obtain ⟨x', hm₁, r₁⟩ := rΔ _ hl
+      obtain ⟨y', hm₂, r₂⟩ := rΘ _ hr
+      have hat' : x'.2.IsAtom := by obtain ⟨N, -, e⟩ := r₁; rw [e]; exact hat.move N
+      exact ⟨.ax hat' hm₁ hm₂ (e.map M hsd (hΔ' _ hm₁) (hΘ' _ hm₂) r₁ r₂),
+        by simp only [Der.height]; omega⟩
   | C, Δ, Θ, .botL hl, C', ρ, ν, M, hsd, Δ', Θ', hΔ, hΘ, hΔ', hΘ', rΔ, rΘ => by
       obtain ⟨Γ₁, N, -, hm⟩ := rΔ.get hl
       exact ⟨.botL hm, by simp only [Der.height]; omega⟩
@@ -399,22 +438,32 @@ theorem mapH {k : Bool} : ∀ {C : Ctx} {Δ Θ : List (Hyp σ)} (d : Der σ k C 
       obtain ⟨d', hd'⟩ := mapH d M hsd (HypsIn.cons hx hΔ) (HypsIn.cons hx hΘ) (HypsIn.cons hx₁ hΔ')
         (HypsIn.cons hx₁ hΘ') (rΔ.cons (.mk N hp φ)) (rΘ.cons (.mk N hp ψ))
       exact ⟨.impR hm d', by simp only [Der.height]; omega⟩
-  | C, Δ, Θ, .allL (Γ := Γ) (φ := φ) h t d, C', ρ, ν, M, hsd, Δ', Θ', hΔ, hΘ, hΔ', hΘ', rΔ,
-      rΘ => by
+  | C, Δ, Θ, .allL (Γ := Γ) (T := T) (φ := φ) h hx t d, C', ρ, ν, M, hsd, Δ', Θ', hΔ, hΘ, hΔ',
+      hΘ', rΔ, rΘ => by
       obtain ⟨Γ₁, N, hp, hm⟩ := rΔ.get h
-      have hx : Γ.In C := hΔ _ h
       have hx₁ : Γ₁.In C' := hΔ' _ hm
-      obtain ⟨d', hd'⟩ := mapH d M hsd (HypsIn.cons hx hΔ) hΘ (HypsIn.cons hx₁ hΔ') hΘ'
-        (rΔ.cons (.of N hp (WFF.move_inst N φ t).symm)) rΘ
-      exact ⟨.allL hm (t.move N.view) d', by simp only [Der.height]; omega⟩
-  | C, Δ, Θ, .exR (Γ := Γ) (φ := φ) h t d, C', ρ, ν, M, hsd, Δ', Θ', hΔ, hΘ, hΔ', hΘ', rΔ,
-      rΘ => by
+      have O := Ctx.Moves.on M hsd hx hx₁ N
+      obtain ⟨d', hd'⟩ := mapH d M hsd (HypsIn.cons (Proof.on_in Γ hx) hΔ) hΘ
+        (HypsIn.cons (Proof.on_in Γ₁ hx₁) hΔ') hΘ'
+        (rΔ.cons (.of (φ' := ((φ.move (N.bind T)).move ((Ctx.inc_on hx₁).moves.bind T)).inst
+          (t.move O.view)) O hp (by
+            rw [WFF.move_inst O]
+            exact congrArg (WFF.inst · _)
+              (WFF.move_square φ _ _ _ _ (fun _ _ => rfl) fun _ _ => rfl)))) rΘ
+      exact ⟨.allL hm hx₁ (t.move O.view) d', by simp only [Der.height]; omega⟩
+  | C, Δ, Θ, .exR (Γ := Γ) (T := T) (φ := φ) h hx t d, C', ρ, ν, M, hsd, Δ', Θ', hΔ, hΘ, hΔ',
+      hΘ', rΔ, rΘ => by
       obtain ⟨Γ₁, N, hp, hm⟩ := rΘ.get h
-      have hx : Γ.In C := hΘ _ h
       have hx₁ : Γ₁.In C' := hΘ' _ hm
-      obtain ⟨d', hd'⟩ := mapH d M hsd hΔ (HypsIn.cons hx hΘ) hΔ' (HypsIn.cons hx₁ hΘ') rΔ
-        (rΘ.cons (.of N hp (WFF.move_inst N φ t).symm))
-      exact ⟨.exR hm (t.move N.view) d', by simp only [Der.height]; omega⟩
+      have O := Ctx.Moves.on M hsd hx hx₁ N
+      obtain ⟨d', hd'⟩ := mapH d M hsd hΔ (HypsIn.cons (Proof.on_in Γ hx) hΘ) hΔ'
+        (HypsIn.cons (Proof.on_in Γ₁ hx₁) hΘ') rΔ
+        (rΘ.cons (.of (φ' := ((φ.move (N.bind T)).move ((Ctx.inc_on hx₁).moves.bind T)).inst
+          (t.move O.view)) O hp (by
+            rw [WFF.move_inst O]
+            exact congrArg (WFF.inst · _)
+              (WFF.move_square φ _ _ _ _ (fun _ _ => rfl) fun _ _ => rfl))))
+      exact ⟨.exR hm hx₁ (t.move O.view) d', by simp only [Der.height]; omega⟩
   | C, Δ, Θ, .allR (Γ := Γ) (T := T) (φ := φ) h hx d, C', ρ, ν, M, hsd, Δ', Θ', hΔ, hΘ, hΔ',
       hΘ', rΔ, rΘ => by
       obtain ⟨Γ₁, N, hp, hm⟩ := rΘ.get h
@@ -472,17 +521,19 @@ theorem mapH {k : Bool} : ∀ {C : Ctx} {Δ Θ : List (Hyp σ)} (d : Der σ k C 
       obtain ⟨d', hd'⟩ := mapH d M hsd (HypsIn.cons (Proof.on_in Γ hx) hΔ) hΘ
         (HypsIn.cons (Proof.on_in _ hx₁) hΔ') hΘ' (rΔ.cons (.mk O rfl (.eq t t))) rΘ
       exact ⟨.refl hx₁ (t.move O.view) d', by simp only [Der.height]; omega⟩
-  | C, Δ, Θ, .repl (Γ := Γ) (φ := φ) s t he hs hx hx' h e d, C', ρ, ν, M, hsd, Δ', Θ', hΔ, hΘ,
-      hΔ', hΘ', rΔ, rΘ => by
-      obtain ⟨Γ₁, N₁, hp₁, hm₁⟩ := rΔ.get he
-      obtain ⟨Γ₂, N₂, hp₂, hm₂⟩ := rΔ.get hs
-      have hx₁ : Γ₁.In C' := hΔ' _ hm₁
-      have hx₂ : Γ₂.In C' := hΔ' _ hm₂
-      have h' := inc_image hx₂ hx₁ h N₂ hp₂ N₁ hp₁
-      obtain ⟨d', hd'⟩ := mapH d M hsd (HypsIn.cons hx hΔ) hΘ (HypsIn.cons hx₁ hΔ') hΘ'
-        (rΔ.cons (.of N₁ hp₁ (WFF.move_inst N₁ φ t).symm)) rΘ
-      exact ⟨.repl (s.move N₁.view) (t.move N₁.view) hm₁ hm₂ hx₁ hx₂ h'
-        ((wk_image M hsd hx₂ hx₁ N₂ N₁ e).trans (by rw [WFF.move_inst])) d',
+  | C, Δ, Θ, @Der.repl _ _ _ _ Γ _ _ hx φ hφ s t e a he ha ee ea d, C', ρ, ν, M, hsd, Δ', Θ', hΔ,
+      hΘ, hΔ', hΘ', rΔ, rΘ => by
+      obtain ⟨e', he', re⟩ := rΔ _ he
+      obtain ⟨a', ha', ra⟩ := rΔ _ ha
+      have N := Ctx.image_moves (Γ := Γ) (C' := C') (M.le_trans hx.tree) (hx.sd.trans hsd)
+      have hx₁ := Ctx.image_in (Γ := Γ) (C' := C') (M.le_trans hx.tree)
+      have O := Ctx.Moves.on M hsd hx hx₁ N
+      have ho₁ := Proof.on_in _ hx₁
+      obtain ⟨d', hd'⟩ := mapH d M hsd (HypsIn.cons (Proof.on_in Γ hx) hΔ) hΘ
+        (HypsIn.cons ho₁ hΔ') hΘ' (rΔ.cons (.of O rfl (WFF.move_inst O φ t).symm)) rΘ
+      exact ⟨.repl hx₁ (hφ.move (O.bind .Var)) (s.move O.view) (t.move O.view) he' ha'
+        (ee.map M hsd (hΔ' _ he') ho₁ re (.mk O rfl _))
+        (ea.map M hsd (hΔ' _ ha') ho₁ ra (.of O rfl (WFF.move_inst O φ s).symm)) d',
         by simp only [Der.height]; omega⟩
   | C, Δ, Θ, .boxR (Γ := Γ) (φ := φ) h hx d, C', ρ, ν, M, hsd, Δ', Θ', hΔ, hΘ, hΔ', hΘ', rΔ,
       rΘ => by

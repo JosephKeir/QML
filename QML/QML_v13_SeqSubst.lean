@@ -350,6 +350,80 @@ theorem Hyp.Subst.self {θ : V13.Subst σ} (x : Hyp σ)
   refine ⟨h, rfl, ?_⟩
   rw [WFF.subst_idOn x.2 h (.refl _) fun r hr => hid r hr, WFF.mono_self]
 
+/-- A binder's body, substituted and read on the tree, is the reading substituted. -/
+theorem WFF.subst_bind_on {θ : V13.Subst σ} {C C' Γ Γ₁ : Ctx} (OC : θ.Ok C.tree C'.tree)
+    (hbd : C.bd = C'.bd) (h : θ.OnC Γ Γ₁) (hx : Γ.In C) (hx₁ : Γ₁.In C') {T : VarType}
+    (φ : WFF σ (Γ.bind T)) :
+    (φ.subst (θ.under Γ Γ₁) (h.bind T)).move ((Ctx.inc_on hx₁).moves.bind T) =
+      (φ.move ((Ctx.inc_on hx).moves.bind T)).subst (θ.under (Γ.on C hx) (Γ₁.on C' hx₁))
+        ((Subst.OnC.on OC hbd h hx hx₁).bind T) := by
+  have eu : θ.under (Γ.on C hx) (Γ₁.on C' hx₁) = θ.under Γ Γ₁ := by
+    unfold Subst.under
+    rw [show (Γ.on C hx).sd = Γ.sd from hx.sd.symm,
+      show (Γ₁.on C' hx₁).sd = Γ₁.sd from hx₁.sd.symm]
+    rfl
+  have hb : (θ.under Γ Γ₁).OnC ((Γ.on C hx).bind T) ((Γ₁.on C' hx₁).bind T) :=
+    eu ▸ (Subst.OnC.on OC hbd h hx hx₁).bind T
+  rw [WFF.subst_move_fix φ (h.bind T) hb _ _ (fun _ _ => rfl) _
+    (fun r hr => (h.bind T).view.ok.rootIn hr) (fun _ _ => rfl) fun _ _ => rfl]
+  exact WFF.subst_congr _ _ _ fun r _ => by rw [eu]
+
+/-- A hypothesis's image under a substitution, read on the trees. -/
+def Hyp.SubstR (θ : V13.Subst σ) (C C' : Ctx) (x x' : Hyp σ) : Prop :=
+  ∃ (hx : x.1.In C) (hx' : x'.1.In C') (H : θ.OnC (x.1.on C hx) (x'.1.on C' hx')),
+    x'.1.past = x.1.past ∧ x'.2.wk (Ctx.inc_on hx') = (x.2.wk (Ctx.inc_on hx)).subst θ H
+
+theorem Hyp.Subst.toR {θ : V13.Subst σ} {C C' : Ctx} (OC : θ.Ok C.tree C'.tree)
+    (hbd : C.bd = C'.bd) {x x' : Hyp σ} (r : Hyp.Subst θ x x') (hx : x.1.In C)
+    (hx' : x'.1.In C') : Hyp.SubstR θ C C' x x' := by
+  obtain ⟨h, hp, e⟩ := r
+  refine ⟨hx, hx', Subst.OnC.on OC hbd h hx hx', hp, ?_⟩
+  rw [e]
+  exact WFF.subst_wk _ h _ _ _
+
+/-- ⭐**Route extension, under a substitution.** -/
+theorem Hyp.Ext.subst {θ : V13.Subst σ} {C C' : Ctx} {x y x' y' : Hyp σ} (E : Hyp.Ext C x y)
+    (rx : Hyp.SubstR θ C C' x x') (ry : Hyp.SubstR θ C C' y y') : Hyp.Ext C' x' y' := by
+  obtain ⟨hx, hx', Hx, hpx, ex⟩ := rx
+  obtain ⟨hy, hy', Hy, hpy, ey⟩ := ry
+  have inc' : (x'.1.on C' hx').Inc (y'.1.on C' hy') := ⟨⟨.refl _, by
+      change x'.1.focus = y'.1.focus
+      have a : x.1.focus = x'.1.focus := Hx.view.focus
+      have b : y.1.focus = y'.1.focus := Hy.view.focus
+      rw [← a, ← b]
+      exact E.inc.view.focus⟩, rfl, by
+    change x'.1.past <+: y'.1.past
+    rw [hpx, hpy]
+    exact E.inc.past⟩
+  refine ⟨hx', hy', inc', ?_⟩
+  rw [ex, WFF.subst_wk _ Hx Hy E.inc inc', E.eq, ← ey]
+
+/-- The image of a hypothesis's reading, on the target tree. -/
+def Hyp.imgS {θ : V13.Subst σ} {C C' : Ctx} (OC : θ.Ok C.tree C'.tree) (hbd : C.bd = C'.bd)
+    (z : Hyp σ) (hz : z.1.In C) : Hyp σ :=
+  ⟨z.1.onSk C' (hz.tree.sk.trans OC.sk),
+    (z.2.wk (Ctx.inc_on hz)).subst θ (Subst.OnC.onSk OC hbd hz)⟩
+
+theorem Hyp.imgS_R {θ : V13.Subst σ} {C C' : Ctx} (OC : θ.Ok C.tree C'.tree) (hbd : C.bd = C'.bd)
+    (z : Hyp σ) (hz : z.1.In C) : Hyp.SubstR θ C C' z (Hyp.imgS OC hbd z hz) :=
+  ⟨hz, Ctx.onSk_in _ _ (hz.tree.sk.trans OC.sk), Subst.OnC.onSk OC hbd hz, rfl,
+    WFF.wk_self (Ctx.inc_on (Ctx.onSk_in z.1 C' (hz.tree.sk.trans OC.sk))) _⟩
+
+/-- ⭐**Equivalence, under a substitution.** -/
+def Hyp.Equiv.subst {θ : V13.Subst σ} {C C' : Ctx} (OC : θ.Ok C.tree C'.tree)
+    (hbd : C.bd = C'.bd) : {x y : Hyp σ} → Hyp.Equiv C x y → {x' y' : Hyp σ} →
+      Hyp.SubstR θ C C' x x' → Hyp.SubstR θ C C' y y' → Hyp.Equiv C' x' y'
+  | _, _, .ext E, _, _, rx, ry => .ext (E.subst rx ry)
+  | _, _, .symm e, _, _, rx, ry => .symm (Hyp.Equiv.subst OC hbd e ry rx)
+  | _, _, .trans e₁ e₂, _, _, rx, ry =>
+      have hz := (Hyp.Equiv.ends e₁).2
+      .trans (Hyp.Equiv.subst OC hbd e₁ rx (Hyp.imgS_R OC hbd _ hz))
+        (Hyp.Equiv.subst OC hbd e₂ (Hyp.imgS_R OC hbd _ hz) ry)
+
+theorem WFF.IsAtom.subst {θ : V13.Subst σ} {Γ Δ : Ctx} (h : θ.OnC Γ Δ) {φ : WFF σ Γ}
+    (hφ : φ.IsAtom) : (φ.subst θ h).IsAtom := by
+  cases φ <;> first | exact hφ.elim | trivial
+
 /-! ## Derivations under substitution -/
 
 namespace Der
@@ -361,25 +435,12 @@ theorem substH {k : Bool} : ∀ {C : Ctx} {Δ Θ : List (Hyp σ)} (d : Der σ k 
     ∀ {C' : Ctx} {θ : V13.Subst σ}, θ.Ok C.tree C'.tree → C.bd = C'.bd → C.sd = C'.sd →
     ∀ {Δ' Θ' : List (Hyp σ)}, HypsIn Δ C → HypsIn Θ C → HypsIn Δ' C' → HypsIn Θ' C' →
     Hyps.Subst θ Δ Δ' → Hyps.Subst θ Θ Θ' → ∃ d' : Der σ k C' Δ' Θ', d'.height ≤ d.height
-  | C, Δ, Θ, .ax (Γ := Γ) (Γ' := Γ') (φ := φ) (ψ := ψ) hl hr hx hx' h e, C', θ, OC, hbd, hsd, Δ',
-      Θ', hΔ, hΘ, hΔ', hΘ', rΔ, rΘ => by
-      obtain ⟨Γ₁, h₁, hp₁, hm₁⟩ := rΔ.get hl
-      obtain ⟨Γ₂, h₂, hp₂, hm₂⟩ := rΘ.get hr
-      have hx₁ : Γ₁.In C' := hΔ' _ hm₁
-      have hx₂ : Γ₂.In C' := hΘ' _ hm₂
-      have h' : (Γ₁.on C' hx₁).Inc (Γ₂.on C' hx₂) := ⟨⟨.refl _, by
-          change Γ₁.focus = Γ₂.focus
-          rw [← h₁.view.focus, ← h₂.view.focus]
-          exact h.view.focus⟩, rfl, by
-        change Γ₁.past <+: Γ₂.past
-        rw [hp₁, hp₂]
-        exact h.past⟩
-      have S₂ := Subst.OnC.on OC hbd h₂ hx' hx₂
-      refine ⟨.ax hm₁ hm₂ hx₁ hx₂ h' ?_, ?_⟩
-      · rw [WFF.wk_wk, WFF.subst_wk φ h₁ S₂ ((Ctx.inc_on hx).trans h) _,
-          ← WFF.wk_wk (Ctx.inc_on hx) h φ, e,
-          WFF.subst_wk ψ h₂ S₂ (Ctx.inc_on hx') (Ctx.inc_on hx₂)]
-      · simp only [Der.height]; omega
+  | C, Δ, Θ, .ax hat hl hr e, C', θ, OC, hbd, hsd, Δ', Θ', hΔ, hΘ, hΔ', hΘ', rΔ, rΘ => by
+      obtain ⟨x', hm₁, r₁⟩ := rΔ _ hl
+      obtain ⟨y', hm₂, r₂⟩ := rΘ _ hr
+      have hat' : x'.2.IsAtom := by obtain ⟨H, -, e⟩ := r₁; rw [e]; exact hat.subst H
+      exact ⟨.ax hat' hm₁ hm₂ (e.subst OC hbd (r₁.toR OC hbd (hΔ _ hl) (hΔ' _ hm₁))
+        (r₂.toR OC hbd (hΘ _ hr) (hΘ' _ hm₂))), by simp only [Der.height]; omega⟩
   | C, Δ, Θ, .botL hl, C', θ, OC, hbd, hsd, Δ', Θ', hΔ, hΘ, hΔ', hΘ', rΔ, rΘ => by
       obtain ⟨Γ₁, h, -, hm⟩ := rΔ.get hl
       exact ⟨.botL hm, by simp only [Der.height]; omega⟩
@@ -440,22 +501,28 @@ theorem substH {k : Bool} : ∀ {C : Ctx} {Δ Θ : List (Hyp σ)} (d : Der σ k 
       obtain ⟨d', hd'⟩ := substH d OC hbd hsd (HypsIn.cons hx hΔ) (HypsIn.cons hx hΘ)
         (HypsIn.cons hx₁ hΔ') (HypsIn.cons hx₁ hΘ') (rΔ.cons (.mk h hp φ)) (rΘ.cons (.mk h hp ψ))
       exact ⟨.impR hm d', by simp only [Der.height]; omega⟩
-  | C, Δ, Θ, .allL (Γ := Γ) (φ := φ) hh t d, C', θ, OC, hbd, hsd, Δ', Θ', hΔ, hΘ, hΔ', hΘ', rΔ,
-      rΘ => by
+  | C, Δ, Θ, .allL (Γ := Γ) (T := T) (φ := φ) hh hx t d, C', θ, OC, hbd, hsd, Δ', Θ', hΔ, hΘ,
+      hΔ', hΘ', rΔ, rΘ => by
       obtain ⟨Γ₁, h, hp, hm⟩ := rΔ.get hh
-      have hx : Γ.In C := hΔ _ hh
       have hx₁ : Γ₁.In C' := hΔ' _ hm
-      obtain ⟨d', hd'⟩ := substH d OC hbd hsd (HypsIn.cons hx hΔ) hΘ (HypsIn.cons hx₁ hΔ') hΘ'
-        (rΔ.cons (.of h hp (WFF.subst_inst' h φ t).symm)) rΘ
-      exact ⟨.allL hm (t.subst θ h.view) d', by simp only [Der.height]; omega⟩
-  | C, Δ, Θ, .exR (Γ := Γ) (φ := φ) hh t d, C', θ, OC, hbd, hsd, Δ', Θ', hΔ, hΘ, hΔ', hΘ', rΔ,
-      rΘ => by
+      have Hon := Subst.OnC.on OC hbd h hx hx₁
+      obtain ⟨d', hd'⟩ := substH d OC hbd hsd (HypsIn.cons (Proof.on_in Γ hx) hΔ) hΘ
+        (HypsIn.cons (Proof.on_in Γ₁ hx₁) hΔ') hΘ'
+        (rΔ.cons (.of (φ' := ((φ.subst (θ.under Γ Γ₁) (h.bind T)).move
+            ((Ctx.inc_on hx₁).moves.bind T)).inst (t.subst θ Hon.view)) Hon hp (by
+          rw [WFF.subst_inst' Hon, WFF.subst_bind_on OC hbd h hx hx₁]))) rΘ
+      exact ⟨.allL hm hx₁ (t.subst θ Hon.view) d', by simp only [Der.height]; omega⟩
+  | C, Δ, Θ, .exR (Γ := Γ) (T := T) (φ := φ) hh hx t d, C', θ, OC, hbd, hsd, Δ', Θ', hΔ, hΘ,
+      hΔ', hΘ', rΔ, rΘ => by
       obtain ⟨Γ₁, h, hp, hm⟩ := rΘ.get hh
-      have hx : Γ.In C := hΘ _ hh
       have hx₁ : Γ₁.In C' := hΘ' _ hm
-      obtain ⟨d', hd'⟩ := substH d OC hbd hsd hΔ (HypsIn.cons hx hΘ) hΔ' (HypsIn.cons hx₁ hΘ') rΔ
-        (rΘ.cons (.of h hp (WFF.subst_inst' h φ t).symm))
-      exact ⟨.exR hm (t.subst θ h.view) d', by simp only [Der.height]; omega⟩
+      have Hon := Subst.OnC.on OC hbd h hx hx₁
+      obtain ⟨d', hd'⟩ := substH d OC hbd hsd hΔ (HypsIn.cons (Proof.on_in Γ hx) hΘ) hΔ'
+        (HypsIn.cons (Proof.on_in Γ₁ hx₁) hΘ') rΔ
+        (rΘ.cons (.of (φ' := ((φ.subst (θ.under Γ Γ₁) (h.bind T)).move
+            ((Ctx.inc_on hx₁).moves.bind T)).inst (t.subst θ Hon.view)) Hon hp (by
+          rw [WFF.subst_inst' Hon, WFF.subst_bind_on OC hbd h hx hx₁])))
+      exact ⟨.exR hm hx₁ (t.subst θ Hon.view) d', by simp only [Der.height]; omega⟩
   | C, Δ, Θ, .allR (Γ := Γ) (T := T) (φ := φ) hh hx d, C', θ, OC, hbd, hsd, Δ', Θ', hΔ, hΘ, hΔ',
       hΘ', rΔ, rΘ => by
       obtain ⟨Γ₁, h, hp, hm⟩ := rΘ.get hh
@@ -538,27 +605,23 @@ theorem substH {k : Bool} : ∀ {C : Ctx} {Δ Θ : List (Hyp σ)} (d : Der σ k 
       obtain ⟨d', hd'⟩ := substH d OC hbd hsd (HypsIn.cons (Proof.on_in Γ hx) hΔ) hΘ
         (HypsIn.cons (Proof.on_in _ hI) hΔ') hΘ' (rΔ.cons (.mk HS rfl (.eq t t))) rΘ
       exact ⟨.refl hI (t.subst θ HS.view) d', by simp only [Der.height]; omega⟩
-  | C, Δ, Θ, .repl (Γ := Γ) (Γ' := Γ') (φ := φ) (ψ := ψ) s t he hs hx hx' h e d, C', θ, OC, hbd,
-      hsd, Δ', Θ', hΔ, hΘ, hΔ', hΘ', rΔ, rΘ => by
-      obtain ⟨Γ₁, h₁, hp₁, hm₁⟩ := rΔ.get he
-      obtain ⟨Γ₂, h₂, hp₂, hm₂⟩ := rΔ.get hs
-      have hx₁ : Γ₁.In C' := hΔ' _ hm₁
-      have hx₂ : Γ₂.In C' := hΔ' _ hm₂
-      have h' : (Γ₂.on C' hx₂).Inc (Γ₁.on C' hx₁) := ⟨⟨.refl _, by
-          change Γ₂.focus = Γ₁.focus
-          rw [← h₁.view.focus, ← h₂.view.focus]
-          exact h.view.focus⟩, rfl, by
-        change Γ₂.past <+: Γ₁.past
-        rw [hp₁, hp₂]
-        exact h.past⟩
-      have S₁ := Subst.OnC.on OC hbd h₁ hx hx₁
-      obtain ⟨d', hd'⟩ := substH d OC hbd hsd (HypsIn.cons hx hΔ) hΘ (HypsIn.cons hx₁ hΔ') hΘ'
-        (rΔ.cons (.of h₁ hp₁ (WFF.subst_inst' h₁ φ t).symm)) rΘ
-      refine ⟨.repl (s.subst θ h₁.view) (t.subst θ h₁.view) hm₁ hm₂ hx₁ hx₂ h' ?_ d', ?_⟩
-      · rw [← WFF.subst_inst' h₁ φ s, WFF.wk_wk,
-          WFF.subst_wk ψ h₂ S₁ ((Ctx.inc_on hx').trans h) _, ← WFF.wk_wk (Ctx.inc_on hx') h ψ, e,
-          WFF.subst_wk (φ.inst s) h₁ S₁ (Ctx.inc_on hx) (Ctx.inc_on hx₁)]
-      · simp only [Der.height]; omega
+  | C, Δ, Θ, @Der.repl _ _ _ _ Γ _ _ hx φ hφ s t e a he ha ee ea d, C', θ, OC, hbd, hsd, Δ', Θ',
+      hΔ, hΘ, hΔ', hΘ', rΔ, rΘ => by
+      obtain ⟨e', he', re⟩ := rΔ _ he
+      obtain ⟨a', ha', ra⟩ := rΔ _ ha
+      have HS := Subst.OnC.onSk (θ := θ) OC hbd hx
+      have hI := Ctx.onSk_in Γ C' (hx.tree.sk.trans OC.sk)
+      have ho := Proof.on_in Γ hx
+      obtain ⟨d', hd'⟩ := substH d OC hbd hsd (HypsIn.cons ho hΔ) hΘ
+        (HypsIn.cons (Proof.on_in _ hI) hΔ') hΘ'
+        (rΔ.cons (.of HS rfl (WFF.subst_inst' HS φ t).symm)) rΘ
+      exact ⟨.repl hI (hφ.subst _) (s.subst θ HS.view) (t.subst θ HS.view) he' ha'
+        (ee.subst OC hbd (re.toR OC hbd (hΔ _ he) (hΔ' _ he'))
+          ⟨ho, Proof.on_in _ hI, HS, rfl, (WFF.wk_self _ _).trans (by rw [WFF.wk_self]; rfl)⟩)
+        (ea.subst OC hbd (ra.toR OC hbd (hΔ _ ha) (hΔ' _ ha'))
+          ⟨ho, Proof.on_in _ hI, HS, rfl, (WFF.wk_self _ _).trans (by
+            rw [WFF.wk_self, WFF.subst_inst' HS φ s])⟩) d',
+        by simp only [Der.height]; omega⟩
   | C, Δ, Θ, .boxR (Γ := Γ) (φ := φ) hh hx d, C', θ, OC, hbd, hsd, Δ', Θ', hΔ, hΘ, hΔ', hΘ', rΔ,
       rΘ => by
       obtain ⟨Γ₁, h, hp, hm⟩ := rΘ.get hh

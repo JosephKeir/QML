@@ -1,4 +1,4 @@
-import QML.QML_v13_SeqMap
+import QML.QML_v13_SeqRepl
 
 /-!
 # QML v13 — natural deduction into tree sequents
@@ -44,11 +44,6 @@ theorem wkn {C : Ctx} {Δ Θ Δ' Θ' : List (Hyp σ)} (d : Der σ k C Δ Θ) (s�
     (sΘ : Θ ⊆ Θ') (hΔ' : HypsIn Δ' C) (hΘ' : HypsIn Θ' C) : Nonempty (Der σ k C Δ' Θ') :=
   retree d (.refl _) rfl (fun x hx => hΔ' x (sΔ hx)) (fun x hx => hΘ' x (sΘ hx)) sΔ sΘ hΔ' hΘ'
 
-/-- Identity, at one context. -/
-def axSame {C Γ : Ctx} {Δ Θ : List (Hyp σ)} {φ : WFF σ Γ} (hl : ⟨Γ, φ⟩ ∈ Δ) (hr : ⟨Γ, φ⟩ ∈ Θ)
-    (hx : Γ.In C) : Der σ k C Δ Θ :=
-  axInc hl (.refl Γ) (by rw [WFF.wk_self]; exact hr) hx
-
 /-- ⭐**A formula on the right, exchanged for one that reads the same on the tree**: a cut and
     identity. -/
 theorem relabelR {C Γ Γ' : Ctx} {Δ Θ : List (Hyp σ)} {ψ : WFF σ Γ} {ψ' : WFF σ Γ'}
@@ -63,8 +58,10 @@ theorem relabelR {C Γ Γ' : Ctx} {Δ Θ : List (Hyp σ)} {ψ : WFF σ Γ} {ψ' 
     (fun y hy => ⟨y, hy, .self y⟩)
     (Hyps.Moved.cons (.on ⟨Γ', ψ'⟩ hx') fun y hy =>
       ⟨y, List.mem_cons_of_mem _ hy, .self y⟩)
-  exact ⟨.cut rfl hx' d₁ (.ax List.mem_cons_self List.mem_cons_self ho hx h
-    (by rw [WFF.wk_wk] at e; rw [WFF.wk_wk, WFF.wk_wk]; exact e))⟩
+  exact (Der.idExt (k := true) (x := ⟨Γ'.on C hx', ψ'.wk (Ctx.inc_on hx')⟩) (y := ⟨Γ, ψ⟩)
+    (Δ := ⟨Γ'.on C hx', ψ'.wk (Ctx.inc_on hx')⟩ :: Δ) (Θ := ⟨Γ, ψ⟩ :: Θ) ⟨ho, hx, h,
+    by rw [WFF.wk_wk] at e; dsimp only; rw [WFF.wk_wk, WFF.wk_wk]; exact e⟩
+    List.mem_cons_self List.mem_cons_self).elim fun dI => ⟨.cut rfl hx' d₁ dI⟩
 
 /-- `relabelR`, for a formula weakened from the one wanted. -/
 theorem relabelR_wk {C Γ Γ' : Ctx} {Δ Θ : List (Hyp σ)} {ψ : WFF σ Γ} (g : Γ.Inc Γ')
@@ -116,7 +113,7 @@ set_option maxHeartbeats 400000 in
     `Γ ⊢ H ⇒ ⟨Γ, φ⟩`. -/
 theorem toDer : ∀ {Γ : Ctx} {H : List (Hyp σ)} {φ : WFF σ Γ}, Proof σ Γ H φ → HypsIn H Γ →
     Nonempty (Der σ true Γ H [⟨Γ, φ⟩])
-  | Γ, H, _, .ax hm h, _ => ⟨Der.axInc hm h List.mem_cons_self (.refl Γ)⟩
+  | Γ, H, _, .ax hm h, _ => Der.axInc hm h List.mem_cons_self (.refl Γ)
   | Γ', H, _, .use (Γ := Γ) (H' := H') (φ := φ) h hin S p, hH => by
       obtain ⟨d₀⟩ := toDer p hin
       have hin' : HypsIn H' Γ' := fun x hx => (hin x hx).trans h.in
@@ -162,15 +159,15 @@ theorem toDer : ∀ {Γ : Ctx} {H : List (Hyp σ)} {φ : WFF σ Γ}, Proof σ Γ
       have hx : Γ.In Γ := .refl Γ
       obtain ⟨d₁⟩ := wkn (Θ' := [⟨Γ, φ.and ψ⟩, ⟨Γ, φ⟩]) d (List.Subset.refl _) (by subs) hH
         (HypsIn.cons hx (in_one hx))
-      exact ⟨.cut rfl hx d₁ (.andL List.mem_cons_self (axSame List.mem_cons_self
-        List.mem_cons_self hx))⟩
+      exact (axSame List.mem_cons_self List.mem_cons_self hx).elim fun dI =>
+        ⟨.cut rfl hx d₁ (.andL List.mem_cons_self dI)⟩
   | Γ, H, _, .and_elim2 (φ := φ) (ψ := ψ) p, hH => by
       obtain ⟨d⟩ := toDer p hH
       have hx : Γ.In Γ := .refl Γ
       obtain ⟨d₁⟩ := wkn (Θ' := [⟨Γ, φ.and ψ⟩, ⟨Γ, ψ⟩]) d (List.Subset.refl _) (by subs) hH
         (HypsIn.cons hx (in_one hx))
-      exact ⟨.cut rfl hx d₁ (.andL List.mem_cons_self (axSame
-        (List.mem_cons_of_mem _ List.mem_cons_self) List.mem_cons_self hx))⟩
+      exact (axSame (List.mem_cons_of_mem _ List.mem_cons_self) List.mem_cons_self hx).elim
+        fun dI => ⟨.cut rfl hx d₁ (.andL List.mem_cons_self dI)⟩
   | Γ, H, _, .or_intro1 (φ := φ) ψ p, hH => by
       obtain ⟨d⟩ := toDer p hH
       have hx : Γ.In Γ := .refl Γ
@@ -209,12 +206,12 @@ theorem toDer : ∀ {Γ : Ctx} {H : List (Hyp σ)} {φ : WFF σ Γ}, Proof σ Γ
         (HypsIn.cons hx (in_one hx))
       obtain ⟨dq'⟩ := wkn (Δ' := ⟨Γ, φ.imp ψ⟩ :: H) (Θ' := [⟨Γ, φ⟩, ⟨Γ, ψ⟩]) dq (by subs)
         (by subs) (HypsIn.cons hx hH) (HypsIn.cons hx (in_one hx))
-      exact ⟨.cut rfl hx d₁ (.impL List.mem_cons_self dq'
-        (axSame List.mem_cons_self List.mem_cons_self hx))⟩
+      exact (axSame List.mem_cons_self List.mem_cons_self hx).elim fun dI =>
+        ⟨.cut rfl hx d₁ (.impL List.mem_cons_self dq' dI)⟩
   | Γ, H, _, .lem φ, hH => by
       have hx : Γ.In Γ := .refl Γ
-      exact ⟨.orR List.mem_cons_self (.impR (List.mem_cons_of_mem _ List.mem_cons_self)
-        (axSame List.mem_cons_self (List.mem_cons_of_mem _ List.mem_cons_self) hx))⟩
+      exact (axSame List.mem_cons_self (List.mem_cons_of_mem _ List.mem_cons_self) hx).elim
+        fun dI => ⟨.orR List.mem_cons_self (.impR (List.mem_cons_of_mem _ List.mem_cons_self) dI)⟩
   | Γ, H, _, .all_intro (T := T) (φ := φ) p, hH => by
       have hx : Γ.In Γ := .refl Γ
       have hC : Γ.In (Γ.addEntry (.decl T)) := (Γ.le_addEntry _).inc.in
@@ -224,19 +221,25 @@ theorem toDer : ∀ {Γ : Ctx} {H : List (Hyp σ)} {φ : WFF σ Γ}, Proof σ Γ
       obtain ⟨d'⟩ := wkn (Θ' := [⟨_, φ.instFresh⟩, ⟨Γ, .all T φ⟩]) d (List.Subset.refl _)
         (by subs) (HypsIn.mono hH hC) (HypsIn.cons (.refl _) (in_one hC))
       exact ⟨.allR List.mem_cons_self hx (by rw [e]; exact d')⟩
-  | Γ, H, _, .all_elim (φ := φ) t p, hH => by
+  | Γ, H, _, .all_elim (T := T) (φ := φ) t p, hH => by
       have hx : Γ.In Γ := .refl Γ
+      have e : φ.move ((Ctx.inc_on hx).moves.bind T) = φ :=
+        (WFF.move_id φ _ (.refl _) fun _ _ => rfl).trans (WFF.mono_self _ _)
       obtain ⟨d⟩ := toDer p hH
       obtain ⟨d₁⟩ := wkn (Θ' := [⟨Γ, .all _ φ⟩, ⟨Γ, φ.inst t⟩]) d (List.Subset.refl _) (by subs)
         hH (HypsIn.cons hx (in_one hx))
-      exact ⟨.cut rfl hx d₁ (.allL List.mem_cons_self t
-        (axSame List.mem_cons_self List.mem_cons_self hx))⟩
-  | Γ, H, _, .ex_intro (φ := φ) t p, hH => by
+      obtain ⟨dI⟩ : Nonempty (Der σ true Γ (⟨Γ, φ.inst t⟩ :: ⟨Γ, .all T φ⟩ :: H)
+          [⟨Γ, φ.inst t⟩]) :=
+        axSame List.mem_cons_self List.mem_cons_self hx
+      exact ⟨.cut rfl hx d₁ (.allL List.mem_cons_self hx t (by rw [e]; exact dI))⟩
+  | Γ, H, _, .ex_intro (T := T) (φ := φ) t p, hH => by
       have hx : Γ.In Γ := .refl Γ
+      have e : φ.move ((Ctx.inc_on hx).moves.bind T) = φ :=
+        (WFF.move_id φ _ (.refl _) fun _ _ => rfl).trans (WFF.mono_self _ _)
       obtain ⟨d⟩ := toDer p hH
       obtain ⟨d'⟩ := wkn (Θ' := [⟨Γ, φ.inst t⟩, ⟨Γ, .ex _ φ⟩]) d (List.Subset.refl _) (by subs)
         hH (HypsIn.cons hx (in_one hx))
-      exact ⟨.exR List.mem_cons_self t d'⟩
+      exact ⟨.exR List.mem_cons_self hx t (by rw [e]; exact d')⟩
   | Γ, H, _, .ex_elim (T := T) (φ := φ) (χ := χ) p q, hH => by
       have hx : Γ.In Γ := .refl Γ
       have hC : Γ.In (Γ.addEntry (.decl T)) := (Γ.le_addEntry _).inc.in
@@ -255,14 +258,15 @@ theorem toDer : ∀ {Γ : Ctx} {H : List (Hyp σ)} {φ : WFF σ Γ}, Proof σ Γ
       exact ⟨.cut rfl hx d₁ (.exL List.mem_cons_self hx (by rw [e]; exact dq₂))⟩
   | Γ, H, _, .eq_intro t, hH => by
       have hx : Γ.In Γ := .refl Γ
-      exact ⟨.refl hx t (axSame List.mem_cons_self List.mem_cons_self hx)⟩
+      exact (axSame List.mem_cons_self List.mem_cons_self hx).elim fun dI => ⟨.refl hx t dI⟩
   | Γ, H, _, .eq_elim (φ := φ) s t p q, hH => by
       have hx : Γ.In Γ := .refl Γ
       obtain ⟨dp⟩ := toDer p hH
       obtain ⟨dq⟩ := toDer q hH
-      have d₃ : Der σ true Γ (⟨Γ, φ.inst s⟩ :: ⟨Γ, .eq s t⟩ :: H) [⟨Γ, φ.inst t⟩] :=
-        .replSame s t (List.mem_cons_of_mem _ List.mem_cons_self) List.mem_cons_self hx
-          (axSame List.mem_cons_self List.mem_cons_self hx)
+      obtain ⟨d₀⟩ := Der.replGen (k := true) φ s t
+      obtain ⟨d₃⟩ := wkn (Δ' := ⟨Γ, φ.inst s⟩ :: ⟨Γ, .eq s t⟩ :: H)
+        (Θ' := [⟨Γ, φ.inst t⟩]) d₀ (by subs) (List.Subset.refl _)
+        (HypsIn.cons hx (HypsIn.cons hx hH)) (in_one hx)
       obtain ⟨dq'⟩ := wkn (Δ' := ⟨Γ, .eq s t⟩ :: H) (Θ' := [⟨Γ, φ.inst s⟩, ⟨Γ, φ.inst t⟩]) dq
         (by subs) (by subs) (HypsIn.cons hx hH) (HypsIn.cons hx (in_one hx))
       obtain ⟨dp'⟩ := wkn (Θ' := [⟨Γ, .eq s t⟩, ⟨Γ, φ.inst t⟩]) dp (List.Subset.refl _) (by subs)
@@ -284,8 +288,11 @@ theorem toDer : ∀ {Γ : Ctx} {H : List (Hyp σ)} {φ : WFF σ Γ}, Proof σ Γ
       obtain ⟨d⟩ := toDer p hH'
       obtain ⟨d₁⟩ := wkn (Θ' := [⟨Γ, .box φ⟩, ⟨Γ.go l ha, φ.goto (.refl Γ) ha
         (Γ.thawed l ha.has.2)⟩]) d (List.Subset.refl _) (by subs) hH' (HypsIn.cons hx (in_one hg))
-      have d₂ := Der.cut rfl hx d₁ (.boxL List.mem_cons_self hx ha
-        (axSame List.mem_cons_self List.mem_cons_self hg))
+      obtain ⟨dI⟩ := axSame (k := true) (C := Γ)
+        (Δ := ⟨Γ.go l ha, φ.goto (.refl Γ) ha (Γ.thawed l ha.has.2)⟩ :: ⟨Γ, .box φ⟩ :: H)
+        (Θ := [⟨Γ.go l ha, φ.goto (.refl Γ) ha (Γ.thawed l ha.has.2)⟩])
+        List.mem_cons_self List.mem_cons_self hg
+      have d₂ := Der.cut rfl hx d₁ (.boxL List.mem_cons_self hx ha dI)
       exact retree d₂ (.refl _) rfl hH' (in_one hg) (List.Subset.refl _) (List.Subset.refl _) hH
         (in_one (.refl _))
   | Γ, H, _, @Proof.up_intro _ _ _ _ hh φ p, hH => by
@@ -303,8 +310,10 @@ theorem toDer : ∀ {Γ : Ctx} {H : List (Hyp σ)} {φ : WFF σ Γ}, Proof σ Γ
       obtain ⟨d⟩ := toDer p hH'
       obtain ⟨d₁⟩ := wkn (Θ' := [⟨Γ, .up hh φ⟩, ⟨Γ.down hh, φ⟩]) d (List.Subset.refl _) (by subs)
         hH' (HypsIn.cons hx (in_one hd))
-      have d₂ := Der.cut rfl hx d₁ (.upL hh List.mem_cons_self
-        (axSame List.mem_cons_self List.mem_cons_self hd))
+      obtain ⟨dI⟩ := axSame (k := true) (C := Γ)
+        (Δ := ⟨Γ.down hh, φ⟩ :: ⟨Γ, .up hh φ⟩ :: H) (Θ := [⟨Γ.down hh, φ⟩])
+        List.mem_cons_self List.mem_cons_self hd
+      have d₂ := Der.cut rfl hx d₁ (.upL hh List.mem_cons_self dI)
       exact retree d₂ (.refl _) rfl hH' (in_one hd) (List.Subset.refl _) (List.Subset.refl _) hH
         (in_one (.refl _))
   | Γ, H, _, @Proof.optx_intro _ _ _ _ y hy ho φ p, hH => by

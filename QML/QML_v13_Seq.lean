@@ -30,13 +30,33 @@ variable [ModalSys] {σ : Signature}
 /-- A hypothesis, negated. -/
 abbrev Hyp.neg (x : Hyp σ) : Hyp σ := ⟨x.1, x.2.neg⟩
 
+/-- An atomic formula: a relation or a base-type equation. -/
+def WFF.IsAtom {Γ : Ctx} : WFF σ Γ → Prop
+  | .atom _ => True
+  | .eq _ _ => True
+  | _ => False
+
+/-- ⭐**One hypothesis along an extension of the other's route**: at one place of the tree, the
+    first's route a prefix of the second's, and the same formula read along the longer. -/
+structure Hyp.Ext (C : Ctx) (x y : Hyp σ) : Prop where
+  hx : x.1.In C
+  hy : y.1.In C
+  inc : (x.1.on C hx).Inc (y.1.on C hy)
+  eq : (x.2.wk (Ctx.inc_on hx)).wk inc = y.2.wk (Ctx.inc_on hy)
+
+/-- ⭐⭐**Two hypotheses read the same on the tree**: route extension, both ways, in turn.  A
+    formula looks back only along its own route, so equivalent hypotheses hold together. -/
+inductive Hyp.Equiv (C : Ctx) : Hyp σ → Hyp σ → Type
+  | ext {x y : Hyp σ} : Hyp.Ext C x y → Hyp.Equiv C x y
+  | symm {x y : Hyp σ} : Hyp.Equiv C x y → Hyp.Equiv C y x
+  | trans {x y z : Hyp σ} : Hyp.Equiv C x y → Hyp.Equiv C y z → Hyp.Equiv C x z
+
 /-- ⭐**Derivations of tree sequents**: with `k = false` cut-free, with `k = true` with cut. -/
 inductive Der (σ : Signature) (k : Bool) : Ctx → List (Hyp σ) → List (Hyp σ) → Type where
-  /-- ⭐**Identity**: the same formula on both sides, read on the tree at one place (the right's
-      route may be longer). -/
-  | ax {C Γ Γ' : Ctx} {Δ Θ : List (Hyp σ)} {φ : WFF σ Γ} {ψ : WFF σ Γ'} (hl : ⟨Γ, φ⟩ ∈ Δ)
-      (hr : ⟨Γ', ψ⟩ ∈ Θ) (hx : Γ.In C) (hx' : Γ'.In C) (h : (Γ.on C hx).Inc (Γ'.on C hx'))
-      (e : (φ.wk (Ctx.inc_on hx)).wk h = ψ.wk (Ctx.inc_on hx')) : Der σ k C Δ Θ
+  /-- ⭐**Identity, on atoms**: atoms on both sides that read the same on the tree, up to `≈`.
+      Identity for every formula is derived (`Der.idExt`). -/
+  | ax {C : Ctx} {Δ Θ : List (Hyp σ)} {x y : Hyp σ} (hat : x.2.IsAtom) (hl : x ∈ Δ) (hr : y ∈ Θ)
+      (h : Hyp.Equiv C x y) : Der σ k C Δ Θ
   | botL {C Γ : Ctx} {Δ Θ : List (Hyp σ)} (hl : ⟨Γ, (.bot : WFF σ Γ)⟩ ∈ Δ) : Der σ k C Δ Θ
   | topR {C Γ : Ctx} {Δ Θ : List (Hyp σ)} (hr : ⟨Γ, (.top : WFF σ Γ)⟩ ∈ Θ) : Der σ k C Δ Θ
   | andL {C Γ : Ctx} {Δ Θ : List (Hyp σ)} {φ ψ : WFF σ Γ} (h : ⟨Γ, φ.and ψ⟩ ∈ Δ) :
@@ -51,9 +71,11 @@ inductive Der (σ : Signature) (k : Bool) : Ctx → List (Hyp σ) → List (Hyp 
       Der σ k C Δ (⟨Γ, φ⟩ :: Θ) → Der σ k C (⟨Γ, ψ⟩ :: Δ) Θ → Der σ k C Δ Θ
   | impR {C Γ : Ctx} {Δ Θ : List (Hyp σ)} {φ ψ : WFF σ Γ} (h : ⟨Γ, φ.imp ψ⟩ ∈ Θ) :
       Der σ k C (⟨Γ, φ⟩ :: Δ) (⟨Γ, ψ⟩ :: Θ) → Der σ k C Δ Θ
+  /-- `∀L`, at a term of the tree. -/
   | allL {C Γ : Ctx} {Δ Θ : List (Hyp σ)} {T : VarType} {φ : WFF σ (Γ.bind T)}
-      (h : ⟨Γ, .all T φ⟩ ∈ Δ) (t : Term σ Γ.toView T) :
-      Der σ k C (⟨Γ, φ.inst t⟩ :: Δ) Θ → Der σ k C Δ Θ
+      (h : ⟨Γ, .all T φ⟩ ∈ Δ) (hx : Γ.In C) (t : Term σ (Γ.on C hx).toView T) :
+      Der σ k C (⟨Γ.on C hx, (φ.move ((Ctx.inc_on hx).moves.bind T)).inst t⟩ :: Δ) Θ →
+        Der σ k C Δ Θ
   /-- `∀R`: a new root at the focus, new for the whole tree. -/
   | allR {C Γ : Ctx} {Δ Θ : List (Hyp σ)} {T : VarType} {φ : WFF σ (Γ.bind T)}
       (h : ⟨Γ, .all T φ⟩ ∈ Θ) (hx : Γ.In C) :
@@ -63,18 +85,21 @@ inductive Der (σ : Signature) (k : Bool) : Ctx → List (Hyp σ) → List (Hyp 
       (h : ⟨Γ, .ex T φ⟩ ∈ Δ) (hx : Γ.In C) :
       Der σ k ((Γ.on C hx).addEntry (.decl T))
         (⟨_, (φ.move ((Ctx.inc_on hx).moves.bind T)).instFresh⟩ :: Δ) Θ → Der σ k C Δ Θ
+  /-- `∃R`, at a term of the tree. -/
   | exR {C Γ : Ctx} {Δ Θ : List (Hyp σ)} {T : VarType} {φ : WFF σ (Γ.bind T)}
-      (h : ⟨Γ, .ex T φ⟩ ∈ Θ) (t : Term σ Γ.toView T) :
-      Der σ k C Δ (⟨Γ, φ.inst t⟩ :: Θ) → Der σ k C Δ Θ
+      (h : ⟨Γ, .ex T φ⟩ ∈ Θ) (hx : Γ.In C) (t : Term σ (Γ.on C hx).toView T) :
+      Der σ k C Δ (⟨Γ.on C hx, (φ.move ((Ctx.inc_on hx).moves.bind T)).inst t⟩ :: Θ) →
+        Der σ k C Δ Θ
   /-- Reflexivity, on the left, at a place of the tree. -/
   | refl {C Γ : Ctx} {Δ Θ : List (Hyp σ)} (hx : Γ.In C) (t : Term σ (Γ.on C hx).toView .Var) :
       Der σ k C (⟨Γ.on C hx, .eq t t⟩ :: Δ) Θ → Der σ k C Δ Θ
-  /-- Replacement, on the left: `φ(s)` is any hypothesis that reads as it on the tree. -/
-  | repl {C Γ Γ' : Ctx} {Δ Θ : List (Hyp σ)} {φ : WFF σ (Γ.bind .Var)} {ψ : WFF σ Γ'}
-      (s t : Term σ Γ.toView .Var) (he : ⟨Γ, .eq s t⟩ ∈ Δ) (hs : ⟨Γ', ψ⟩ ∈ Δ) (hx : Γ.In C)
-      (hx' : Γ'.In C) (h : (Γ'.on C hx').Inc (Γ.on C hx))
-      (e : (ψ.wk (Ctx.inc_on hx')).wk h = (φ.inst s).wk (Ctx.inc_on hx)) :
-      Der σ k C (⟨Γ, φ.inst t⟩ :: Δ) Θ → Der σ k C Δ Θ
+  /-- ⭐**Replacement in atoms**, at a place of the tree: from hypotheses that read as `s = t` and
+      as `φ(s)` there, `φ(t)`. -/
+  | repl {C Γ : Ctx} {Δ Θ : List (Hyp σ)} (hx : Γ.In C) {φ : WFF σ ((Γ.on C hx).bind .Var)}
+      (hφ : φ.IsAtom) (s t : Term σ (Γ.on C hx).toView .Var) {e a : Hyp σ} (he : e ∈ Δ)
+      (ha : a ∈ Δ) (hee : Hyp.Equiv C e ⟨Γ.on C hx, .eq s t⟩)
+      (haa : Hyp.Equiv C a ⟨Γ.on C hx, φ.inst s⟩) :
+      Der σ k C (⟨Γ.on C hx, φ.inst t⟩ :: Δ) Θ → Der σ k C Δ Θ
   /-- ⭐**`□R`**: a new branch at the focus, new for the whole tree. -/
   | boxR {C Γ : Ctx} {Δ Θ : List (Hyp σ)} {φ : WFF σ Γ.push} (h : ⟨Γ, .box φ⟩ ∈ Θ)
       (hx : Γ.In C) :
@@ -116,7 +141,7 @@ inductive Der (σ : Signature) (k : Bool) : Ctx → List (Hyp σ) → List (Hyp 
 
 /-- ⭐**A cut-free derivation is a derivation with cut.** -/
 def Der.withCut : {C : Ctx} → {Δ Θ : List (Hyp σ)} → Der σ false C Δ Θ → Der σ true C Δ Θ
-  | _, _, _, .ax hl hr hx hx' h e => .ax hl hr hx hx' h e
+  | _, _, _, .ax hat hl hr h => .ax hat hl hr h
   | _, _, _, .botL hl => .botL hl
   | _, _, _, .topR hr => .topR hr
   | _, _, _, .andL h d => .andL h d.withCut
@@ -125,12 +150,12 @@ def Der.withCut : {C : Ctx} → {Δ Θ : List (Hyp σ)} → Der σ false C Δ Θ
   | _, _, _, .orR h d => .orR h d.withCut
   | _, _, _, .impL h d₁ d₂ => .impL h d₁.withCut d₂.withCut
   | _, _, _, .impR h d => .impR h d.withCut
-  | _, _, _, .allL h t d => .allL h t d.withCut
+  | _, _, _, .allL h hx t d => .allL h hx t d.withCut
   | _, _, _, .allR h hx d => .allR h hx d.withCut
   | _, _, _, .exL h hx d => .exL h hx d.withCut
-  | _, _, _, .exR h t d => .exR h t d.withCut
+  | _, _, _, .exR h hx t d => .exR h hx t d.withCut
   | _, _, _, .refl hx t d => .refl hx t d.withCut
-  | _, _, _, .repl s t he hs hx hx' h e d => .repl s t he hs hx hx' h e d.withCut
+  | _, _, _, .repl hx hφ s t he ha hee haa d => .repl hx hφ s t he ha hee haa d.withCut
   | _, _, _, .boxR h hx d => .boxR h hx d.withCut
   | _, _, _, .boxL h hx ha d => .boxL h hx ha d.withCut
   | _, _, _, .upL hh h d => .upL hh h d.withCut
@@ -143,7 +168,7 @@ def Der.withCut : {C : Ctx} → {Δ Θ : List (Hyp σ)} → Der σ false C Δ Θ
 
 /-- ⭐**The height of a derivation**: the longest branch of rules above an axiom. -/
 def Der.height {k : Bool} : {C : Ctx} → {Δ Θ : List (Hyp σ)} → Der σ k C Δ Θ → ℕ
-  | _, _, _, .ax _ _ _ _ _ _ => 0
+  | _, _, _, .ax _ _ _ _ => 0
   | _, _, _, .botL _ => 0
   | _, _, _, .topR _ => 0
   | _, _, _, .andL _ d => d.height + 1
@@ -152,10 +177,10 @@ def Der.height {k : Bool} : {C : Ctx} → {Δ Θ : List (Hyp σ)} → Der σ k C
   | _, _, _, .orR _ d => d.height + 1
   | _, _, _, .impL _ d₁ d₂ => max d₁.height d₂.height + 1
   | _, _, _, .impR _ d => d.height + 1
-  | _, _, _, .allL _ _ d => d.height + 1
+  | _, _, _, .allL _ _ _ d => d.height + 1
   | _, _, _, .allR _ _ d => d.height + 1
   | _, _, _, .exL _ _ d => d.height + 1
-  | _, _, _, .exR _ _ d => d.height + 1
+  | _, _, _, .exR _ _ _ d => d.height + 1
   | _, _, _, .refl _ _ d => d.height + 1
   | _, _, _, .repl _ _ _ _ _ _ _ _ d => d.height + 1
   | _, _, _, .boxR _ _ d => d.height + 1
@@ -176,16 +201,11 @@ namespace Der
 
 variable {k : Bool} {C : Ctx} {Δ Θ : List (Hyp σ)}
 
-/-- Identity, at a context and any context that includes it. -/
-def axInc {Γ Γ' : Ctx} {φ : WFF σ Γ} (hl : ⟨Γ, φ⟩ ∈ Δ) (h : Γ.Inc Γ') (hr : ⟨Γ', φ.wk h⟩ ∈ Θ)
-    (hx' : Γ'.In C) : Der σ k C Δ Θ :=
-  .ax hl hr (h.in.trans hx') hx' (h.on _ hx') (by rw [WFF.wk_wk, WFF.wk_wk])
-
-/-- Replacement, with both premises at one context. -/
-def replSame {Γ : Ctx} {φ : WFF σ (Γ.bind .Var)} (s t : Term σ Γ.toView .Var)
-    (he : ⟨Γ, .eq s t⟩ ∈ Δ) (hs : ⟨Γ, φ.inst s⟩ ∈ Δ) (hx : Γ.In C)
-    (d : Der σ k C (⟨Γ, φ.inst t⟩ :: Δ) Θ) : Der σ k C Δ Θ :=
-  .repl s t he hs hx hx (.refl _) (WFF.wk_wk _ _ _) d
+/-- The ends of an equivalence are on the tree. -/
+theorem _root_.V13.Hyp.Equiv.ends {x y : Hyp σ} : Hyp.Equiv C x y → x.1.In C ∧ y.1.In C
+  | .ext E => ⟨E.hx, E.hy⟩
+  | .symm e => (Hyp.Equiv.ends e).symm
+  | .trans e₁ e₂ => ⟨(Hyp.Equiv.ends e₁).1, (Hyp.Equiv.ends e₂).2⟩
 
 end Der
 

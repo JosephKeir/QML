@@ -2027,6 +2027,42 @@ global `⊥`), so the calculus with cut does.  Cut elimination fails as the rule
 * Cut elimination then needs, for the `ax` cases, **relocation**: a left hypothesis may be swapped for one that reads
   the same along a common extension, height-preserving and cut-free (induction on the derivation, inverting moves:
   a moved formula has its source's top former).  `toND` takes the new `ax` by reading both at `Λ`.
+*(R2) as built (2026-12-04).*  Adopted (user).  `Hyp.Ext C x y` (both on the tree, `x`'s reading included in
+`y`'s, reading the same there) and `Hyp.Equiv C` (`Type`, its closure under symmetry and transitivity: chains of
+common extensions).  `ax` takes `x ∈ Δ`, `y ∈ Θ`, `Hyp.Equiv C x y`; `repl` is atomic (`WFF.IsAtom`), with its
+equation and its atom given up to `≈` and the replaced atom at a reading `Γ.on C`; `∀L`/`∃R` take a term at
+`Γ.on C` (every rule now reads on the tree).  `toND`: `Hyp.Equiv.transfer` (an extension is `liftInc` one way and
+`reroute` the other).  `Der.map`/`Der.subst` carry `≈` (`Hyp.Equiv.map`, `Hyp.Equiv.subst`, through canonical
+images `Hyp.img`, `Hyp.imgS`).  (A temporary `sorry` in `Der.replGen` here was removed the same day: below.)
+*Identity on atoms, identity derived (2026-12-04; decision (A2), confirmed by the user).*  Inverting `≈` chains
+for every former (needed if `ax` closes any formula) means a lemma per former through symmetric and transitive
+steps, each moving to new premise contexts.  As with `repl` in (A), the G3 choice avoids it: **`ax` closes atoms
+only** (`x.2.IsAtom`, still up to `≈`), and identity for every formula is **derived, cut-free**
+(`QML_v13_SeqId`, ⭐⭐`Der.idSame`): two hypotheses **read alike** (`Hyp.Same C x y`: read on the tree, both extend
+to one place and route `Λ` of the tree where they read the same; symmetric, so `→`'s antecedent may change sides)
+are derivable from each other, by induction on the size (`WFF.sz`, moved to `QML_v13_Size`).  Each step: a moved
+formula has its source's former (`WFF.move_inv_*`), the rules' premises read alike again at `Λ` carried along
+(`Λ.down`, `(Λ.on C₁).go`, `Λ.on D`); the equations are `WFF.move_square` with identity maps throughout, plus
+`WFF.move_inst` and `Term.move_move` for the quantifiers.  Corollaries `Der.idExt`, `Der.axInc`, `Der.axSame`
+(all `Nonempty`: `Hyp.Same`'s common extension is a propositional existential).  Consequences: in cut
+elimination an `ax` cut formula is atomic, so the rereading it needs touches atoms only, which occur only through
+`≈` (in `ax`, `repl`): `Der.map` generalised to images up to `≈` at atoms, no inversion.  About 330 lines.
+*Replacement, cut-free (2026-12-04, built; the `sorry` is gone).*  The user kept natural deduction's `eq_elim`
+general (restricting it to atoms is how contingent-identity systems block substitution under `□`, and a reader could
+take the restriction for that), so replacement is a theorem of the sequent calculus: ⭐⭐`Der.replGen` (any `k`, so
+cut-free): `Γ ⊢ φ(s), s = t ⇒ φ(t)` (`QML_v13_SeqRepl`, about 780 lines).  As `Proof.leib`: two substitutions
+`θ₁`, `θ₂` agreeing off the slot, `s`/`t` there (either way round: `→` swaps the sides), every other root sent
+to an address.  ⭐The two hypotheses are kept as the substituted formula over a **virtual target** `Δ`, moved into
+the sequent's tree along one map (`ReplInv`), so every rule's step is a step of the formula: `□R`/`□L` give
+`Δ.push` (the new branch to the real one), `⇑` gives `Δ.down`, `◇⁰L`/`◇⁰R` open the same witness (its root is not
+the slot), and `∀`/`∃` open the body at a fresh root on both sides (`WFF.subst_instFresh`; the source becomes
+`φ.instFresh`, so the induction is on size).  At an atom (`Der.replAtom`): away from the slot's world the slot is
+unused (`Term.subst_away`) and `ax` closes; at it, the atom with the slot abstracted (`θ₁` with the slot sent to
+the newest bound slot of `Δ.bind`, `WFF.subst_subst`) gives one `repl` and `ax`, the slot's entry first read at
+the target (`WFF.move_subst` with identity moves).  The equation is reached by `≈` through the place with no
+route (`Ctx.lone`), so no route bookkeeping is needed; when the sides are swapped, `refl` and `repl` first turn it
+round (`replAtomP`).  `toDer`'s `eq_elim` now uses it; strict build green, no `sorry`.
+*Next:* the atomic rereading (`Der.map` with images up to `≈` at atoms), then cut admissibility.
 
 ## 6. Order of work (§12.71 8, revised)
 
