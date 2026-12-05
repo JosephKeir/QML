@@ -1,15 +1,17 @@
 import QML.QML_v13_SubstComp
 import QML.QML_v13_SeqRepl
+import QML.QML_v13_Lower
 
 /-!
-# QML v13 — a root sent to its own variable
+# QML v13 — a root sent to its own η-expansion
 
-Spec §5.19, step 5 (Craig, A5).  A substitution that sends a root of the base type to the variable
-term of an address acts as the renaming to that address (`WFF.subst_etaAgree`): a substitution's
-term entry and a renaming read the same at the base type, and a root of the base type has no
-components or witnesses.  With it, ⭐`WFF.abstractFresh`: a formula at a fresh root's context, the
-root turned into a bound slot, gives the formula back when the binder is opened at the fresh root
-(`WFF.instFresh_abstractFresh`).  Craig binds an interpolant's pieces at a new root this way.
+Spec §5.19, step 5 (Craig, A5).  A substitution that sends a root of a local type (no `□` or `◇`
+step leads out of it) to its own η-expanded term acts as the identity on it
+(`WFF.subst_etaAgree`): along every component the term entry and the renaming read the same at the
+base type, and such a root has no witnesses.  With it, ⭐`WFF.abstractFresh`: a formula at a fresh
+root's context, the root turned into a bound slot, gives the formula back when the binder is opened
+at the fresh root (`WFF.instFresh_abstractFresh`).  Craig binds an interpolant's pieces at a new
+root this way.
 -/
 
 namespace V13
@@ -18,85 +20,139 @@ set_option linter.unusedSectionVars false
 
 variable [ModalSys] {σ : Signature}
 
-/-! ## A root of the base type -/
+/-! ## A root of a local type -/
 
-/-- ⭐**An address on a root of the base type is the root itself**, of the base type. -/
-theorem Tree.ref_varRoot {L : Tree} {r₀ : Root} (he : L.entry r₀ = some (.decl .Var)) :
-    ∀ {v : VarSymb} {T : VarType}, L.Ref v T → v.rt = r₀ → v = .root r₀ ∧ T = .Var
-  | .root r, T, h, hrt => by
+/-- ⭐**An address on a root of a local type has a local type.** -/
+theorem Tree.ref_localRoot {L : Tree} {r₀ : Root} {T : VarType}
+    (he : L.entry r₀ = some (.decl T)) (hT : T.Local) :
+    ∀ {v : VarSymb} {U : VarType}, L.Ref v U → v.rt = r₀ → U.Local
+  | .root r, U, h, hrt => by
       change r = r₀ at hrt
       subst hrt
       rcases h with h | ⟨h, -⟩
       · rw [he] at h
         injection h with h
         injection h with h
-        exact ⟨rfl, h.symm⟩
+        exact h ▸ hT
       · rw [he] at h; cases h
-  | .step v .fst, _, ⟨_, h⟩, hrt => by
-      have := (Tree.ref_varRoot he h hrt).2; cases this
-  | .step v .snd, _, ⟨_, h⟩, hrt => by
-      have := (Tree.ref_varRoot he h hrt).2; cases this
-  | .step v (.box _), _, h, hrt => by
-      have := (Tree.ref_varRoot he h.1 hrt).2; cases this
-  | .step v (.dia _), _, h, hrt => by
-      have := (Tree.ref_varRoot he h.1 hrt).2; cases this
+  | .step v .fst, _, ⟨_, h⟩, hrt => (Tree.ref_localRoot he hT h hrt).1
+  | .step v .snd, _, ⟨_, h⟩, hrt => (Tree.ref_localRoot he hT h hrt).2
+  | .step v (.box _), _, h, hrt => (Tree.ref_localRoot he hT h.1 hrt).elim
+  | .step v (.dia _), _, h, hrt => (Tree.ref_localRoot he hT h.1 hrt).elim
 
-/-- ⭐**No witness lies on a root of the base type.** -/
-theorem Tree.wit_varRoot {L : Tree} {r₀ : Root} (he : L.entry r₀ = some (.decl .Var)) :
+/-- ⭐**No witness lies on a root of a local type.** -/
+theorem Tree.wit_localRoot {L : Tree} {r₀ : Root} {T : VarType}
+    (he : L.entry r₀ = some (.decl T)) (hT : T.Local) :
     ∀ {y : VarSymb} {X : VarType}, L.Wit y X → y.rt ≠ r₀
   | .root r, _, h, hrt => by
       change r = r₀ at hrt
       subst hrt
       change L.entry r = _ at h
       rw [he] at h; cases h
-  | .step v (.dia _), _, h, hrt => by
-      have := (Tree.ref_varRoot he h.1 hrt).2; cases this
+  | .step v (.dia _), _, h, hrt => (Tree.ref_localRoot he hT h.1 hrt).elim
   | .step _ .fst, _, h, _ => h.elim
   | .step _ .snd, _, h, _ => h.elim
   | .step _ (.box _), _, h, _ => h.elim
 
+/-- A substitution with the entry of a root of a local type reset. -/
+theorem Subst.Ok.resetL {θ : Subst σ} {L L' : Tree} (h : θ.Ok L L') {r₀ : Root} {T : VarType}
+    (he₀ : L.entry r₀ = some (.decl T)) (hT : T.Local) {e : SubE σ}
+    (he : e.Fits L' r₀.pos T) : (θ.set r₀ e).Ok L L' := by
+  refine ⟨h.sk, fun r U hr => ?_, fun r X hr => ?_, fun y hy => ?_⟩
+  · by_cases e' : r = r₀
+    · subst e'
+      rw [he₀] at hr
+      cases hr
+      rw [Subst.set_self]; exact he
+    · rw [Subst.set_ne e']; exact h.decl r U hr
+  · have e' : r ≠ r₀ := by rintro rfl; rw [he₀] at hr; cases hr
+    rw [Subst.set_ne e']; exact h.wroot r X hr
+  · obtain ⟨X, hw, hf⟩ := h.opened y hy
+    exact ⟨X, hw, by rw [Subst.at_set (Tree.wit_localRoot he₀ hT hw)]; exact hf⟩
+
 /-! ## Two substitutions that differ only at such a root -/
 
-/-- ⭐**`θ` renames `r₀` to `w`, `θ'` sends it to `w`'s variable term**, and they agree elsewhere;
-    `r₀` is a root of the base type. -/
+/-- ⭐**`θ` leaves `r₀` alone, `θ'` sends it to its η-expansion**, and they agree elsewhere; `r₀`
+    is a root of a local type. -/
 structure Subst.EtaAgree (θ θ' : Subst σ) (L : Tree) (r₀ : Root) : Prop where
   away : ∀ r, L.Typed r → r ≠ r₀ → θ.root r = θ'.root r
-  entry : L.entry r₀ = some (.decl .Var)
-  ren : ∃ (w : VarSymb) (V : View) (hw : V.Ty w .Var),
-    θ.root r₀ = .ren w ∧ θ'.root r₀ = (Term.var w hw : Term σ V .Var).ent
+  ren : θ.root r₀ = .ren (.root r₀)
+  eta : ∃ (T : VarType) (V : View) (hw : V.Ty (.root r₀) T), L.entry r₀ = some (.decl T) ∧
+    T.Local ∧ θ'.root r₀ = (Term.eta T (.root r₀) hw : Term σ V T).ent
 
 namespace Subst.EtaAgree
 
 variable {θ θ' : Subst σ} {r₀ : Root}
 
+theorem typed (E : θ.EtaAgree θ' L r₀) : L.Typed r₀ :=
+  let ⟨_, _, _, he, _⟩ := E.eta; ⟨_, he⟩
+
 theorem push {V : View} (E : θ.EtaAgree θ' V.tree r₀) (f : Bool) :
     θ.EtaAgree θ' (V.push f).tree r₀ :=
-  ⟨fun r hr hne => E.away r (View.typed_push hr) hne, (V.tree_push f).entry E.entry, E.ren⟩
+  ⟨fun r hr hne => E.away r (View.typed_push hr) hne, E.ren,
+    let ⟨T, U, hw, he, hT, h⟩ := E.eta; ⟨T, U, hw, (V.tree_push f).entry he, hT, h⟩⟩
 
 theorem openW {V : View} (E : θ.EtaAgree θ' V.tree r₀) (y : VarSymb) (hy : ∃ X, V.Wit y X) :
     θ.EtaAgree θ' (V.openW y hy).tree r₀ :=
-  ⟨fun r hr hne => E.away r (View.typed_openW hr) hne, by
-    change Tree.entry (V.tree.modify _ _) _ = _
-    rw [Tree.entry_openF]; exact E.entry, E.ren⟩
+  ⟨fun r hr hne => E.away r (View.typed_openW hr) hne, E.ren,
+    let ⟨T, U, hw, he, hT, h⟩ := E.eta; ⟨T, U, hw, by
+      change Tree.entry (V.tree.modify _ _) _ = _
+      rw [Tree.entry_openF]; exact he, hT, h⟩⟩
 
 theorem under {Γ Δ : Ctx} (E : θ.EtaAgree θ' Γ.tree r₀) (T : VarType) :
     (θ.under Γ Δ).EtaAgree (θ'.under Γ Δ) (Γ.bind T).tree r₀ := by
-  have hne : r₀ ≠ ⟨Γ.focus, .bnd Γ.sd⟩ := Γ.slots.ne ⟨_, E.entry⟩ Γ.focus
-  refine ⟨fun r hr hr₀ => ?_, ?_, ?_⟩
+  have hne : r₀ ≠ ⟨Γ.focus, .bnd Γ.sd⟩ := Γ.slots.ne E.typed Γ.focus
+  obtain ⟨U, V, hw, he, hU, h₂⟩ := E.eta
+  refine ⟨fun r hr hr₀ => ?_, ?_, ⟨U, V, hw, ?_, hU, ?_⟩⟩
   · unfold Subst.under
     by_cases h : r = ⟨Γ.focus, .bnd Γ.sd⟩
     · rw [h, Subst.set_self, Subst.set_self]
     · rw [Subst.set_ne h, Subst.set_ne h, E.away r (Ctx.typed_bind hr h) hr₀]
+  · unfold Subst.under; rw [Subst.set_ne hne, E.ren]
   · change Tree.entry (Γ.tree.modify _ _) _ = _
-    rw [Tree.entry_bindF_ne hne]; exact E.entry
-  · obtain ⟨w, V, hw, h₁, h₂⟩ := E.ren
-    exact ⟨w, V, hw, by unfold Subst.under; rw [Subst.set_ne hne, h₁],
-      by unfold Subst.under; rw [Subst.set_ne hne, h₂]⟩
+    rw [Tree.entry_bindF_ne hne]; exact he
+  · unfold Subst.under; rw [Subst.set_ne hne, h₂]
 
 /-- Away from `r₀`, the two agree at every address. -/
 theorem at_away (E : θ.EtaAgree θ' L r₀) {v : VarSymb} (hv : L.Typed v.rt) (hne : v.rt ≠ r₀) :
     θ.at v = θ'.at v :=
   Subst.at_congr v (E.away _ hv hne)
+
+/-- ⭐**On `r₀`, every address is left alone by `θ` and η-expanded by `θ'`.** -/
+theorem at_root (E : θ.EtaAgree θ' L r₀) : ∀ {v : VarSymb} {U : VarType}, L.Ref v U →
+    v.rt = r₀ → θ.at v = .ren v ∧
+      ∃ (V : View) (hv : V.Ty v U), θ'.at v = (Term.eta U v hv : Term σ V U).ent
+  | .root r, U, h, hrt => by
+      change r = r₀ at hrt
+      subst hrt
+      obtain ⟨T, V, hw, he, -, h₂⟩ := E.eta
+      have : U = T := by
+        rcases h with h | ⟨h, -⟩
+        · rw [he] at h; injection h with h; injection h with h; exact h.symm
+        · rw [he] at h; cases h
+      subst this
+      exact ⟨E.ren, V, hw, h₂⟩
+  | .step v .fst, U, ⟨B, h⟩, hrt => by
+      obtain ⟨h₁, V, hv, h₂⟩ := at_root E h hrt
+      refine ⟨by change (θ.at v).proj .fst = _; rw [h₁]; rfl, V, hv.fst, ?_⟩
+      change (θ'.at v).proj .fst = _
+      rw [h₂]; rfl
+  | .step v .snd, U, ⟨A, h⟩, hrt => by
+      obtain ⟨h₁, V, hv, h₂⟩ := at_root E h hrt
+      refine ⟨by change (θ.at v).proj .snd = _; rw [h₁]; rfl, V, hv.snd, ?_⟩
+      change (θ'.at v).proj .snd = _
+      rw [h₂]; rfl
+  | .step v (.box _), _, h, hrt => by
+      obtain ⟨T, _, _, he, hT, -⟩ := E.eta
+      exact (Tree.ref_localRoot he hT h.1 hrt).elim
+  | .step v (.dia _), _, h, hrt => by
+      obtain ⟨T, _, _, he, hT, -⟩ := E.eta
+      exact (Tree.ref_localRoot he hT h.1 hrt).elim
+
+/-- No witness lies on `r₀`. -/
+theorem wit_ne (E : θ.EtaAgree θ' L r₀) {y : VarSymb} {X : VarType} (hy : L.Wit y X) :
+    y.rt ≠ r₀ :=
+  let ⟨_, _, _, he, hT, _⟩ := E.eta; Tree.wit_localRoot he hT hy
 
 end Subst.EtaAgree
 
@@ -123,8 +179,7 @@ mutual
     | _, .var v hv => by
         simp only [Term.subst]
         by_cases hr : v.rt = r₀
-        · obtain ⟨rfl, -⟩ := Tree.ref_varRoot E.entry hv.2 hr
-          obtain ⟨w, U, hw, h₁, h₂⟩ := E.ren
+        · obtain ⟨h₁, U, hw, h₂⟩ := E.at_root hv.2 hr
           exact SubE.toTerm_ren_var hw h₁ h₂ _ _
         · exact SubE.toTerm_congr (E.at_away hv.2.typed hr) _ _
     | _, .func f => by simp only [Term.subst, Func.subst_etaAgree h h' E f]
@@ -136,7 +191,7 @@ mutual
         exact congrArg _ (Term.subst_etaAgree _ _ (E.push true) t)
     | _, .diatm y hy t => by
         have hne : y.rt ≠ r₀ := hy.elim fun _ hX =>
-          Tree.wit_varRoot ((V.tree_push true).entry E.entry) hX.1.2
+          (E.push true).wit_ne hX.1.2
         have ey : (θ.at y).wIdx = (θ'.at y).wIdx := by
           rw [E.at_away (hy.elim fun _ hX => View.typed_push hX.1.2.typed) hne]
         have hz : ∀ z hz', (θ.at y).wIdx = z → θ.On (V.pushW y hy) (W.pushW z hz') := by
@@ -191,7 +246,7 @@ theorem WFF.subst_etaAgree {Γ : Ctx} (φ : WFF σ Γ) : ∀ {θ θ' : Subst σ}
       exact congrArg _ (ih _ _ (E.push false))
   | optx y hy φ ih =>
       intro θ θ' Δ h h' r₀ E
-      have hne : y.rt ≠ r₀ := hy.elim fun _ hX => Tree.wit_varRoot E.entry hX.2
+      have hne : y.rt ≠ r₀ := hy.elim fun _ hX => E.wit_ne hX.2
       have ey : (θ.at y).wIdx = (θ'.at y).wIdx := by
         rw [E.at_away (hy.elim fun _ hX => hX.2.typed) hne]
       have hz : ∀ z hz', (θ.at y).wIdx = z → θ.OnC (Ctx.openW _ y hy) (Δ.openW z hz') := by
@@ -207,49 +262,48 @@ theorem WFF.subst_etaAgree {Γ : Ctx} (φ : WFF σ Γ) : ∀ {θ θ' : Subst σ}
 
 /-! ## A fresh root abstracted -/
 
-/-- The fresh root of the base type, renamed to the newest slot. -/
-theorem Subst.OnC.abstract (Γ₀ : Ctx) :
+/-- The fresh root renamed to the newest slot. -/
+theorem Subst.OnC.abstract (Γ₀ : Ctx) (T : VarType) :
     (Subst.id.set Γ₀.toView.newRoot (.ren (.root ⟨Γ₀.focus, .bnd Γ₀.sd⟩)) : Subst σ).OnC
-      (Γ₀.addEntry (.decl .Var)) (Γ₀.bind .Var) :=
-  ⟨⟨rfl, rfl, (Subst.Ok.id Γ₀.good (Γ₀.le_bindV .Var).tree).declare
+      (Γ₀.addEntry (.decl T)) (Γ₀.bind T) :=
+  ⟨⟨rfl, rfl, (Subst.Ok.id Γ₀.good (Γ₀.le_bindV T).tree).declare
     Γ₀.toView.not_typed_newRoot (Γ₀.toView.le_addEntry _).tree
-    (Tree.sk_modify (Layer.addE (.decl .Var)) (fun _ => rfl) Γ₀.tree Γ₀.focus).2
+    (Tree.sk_modify (Layer.addE (.decl T)) (fun _ => rfl) Γ₀.tree Γ₀.focus).2
     (Γ₀.toView.entry_addEntry_self _) (fun _ hr => View.entry_addEntry_ne hr)
-    (fun _ hy => View.opened_addEntry hy) (Subst.fits_ren (Γ₀.ty_slot .Var).2)⟩,
+    (fun _ hy => View.opened_addEntry hy) (Subst.fits_ren (Γ₀.ty_slot T).2)⟩,
     List.prefix_refl _⟩
 
 /-- ⭐**A formula at a fresh root's context, the root abstracted**: its body under `∀`/`∃`. -/
-def WFF.abstractFresh {Γ₀ : Ctx} (χ : WFF σ (Γ₀.addEntry (.decl .Var))) :
-    WFF σ (Γ₀.bind .Var) :=
-  χ.subst _ (Subst.OnC.abstract Γ₀)
+def WFF.abstractFresh {Γ₀ : Ctx} {T : VarType} (χ : WFF σ (Γ₀.addEntry (.decl T))) :
+    WFF σ (Γ₀.bind T) :=
+  χ.subst _ (Subst.OnC.abstract Γ₀ T)
 
-/-- ⭐⭐**Opening the abstracted binder at the fresh root gives the formula back.** -/
-theorem WFF.instFresh_abstractFresh {Γ₀ : Ctx} (χ : WFF σ (Γ₀.addEntry (.decl .Var))) :
-    χ.abstractFresh.instFresh = χ := by
-  let Γ' := Γ₀.addEntry (.decl .Var)
+/-- ⭐⭐**Opening the abstracted binder at the fresh root gives the formula back**, for a root of a
+    local type. -/
+theorem WFF.instFresh_abstractFresh {Γ₀ : Ctx} {T : VarType} (hT : T.Local)
+    (χ : WFF σ (Γ₀.addEntry (.decl T))) : χ.abstractFresh.instFresh = χ := by
+  let Γ' := Γ₀.addEntry (.decl T)
   let θa : Subst σ := Subst.id.set Γ₀.toView.newRoot (.ren (.root ⟨Γ₀.focus, .bnd Γ₀.sd⟩))
-  let t := Term.eta (σ := σ) .Var _ (Γ₀.toView.ty_newRoot .Var)
+  let t := Term.eta (σ := σ) T _ (Γ₀.toView.ty_newRoot T)
   let θc : Subst σ := Subst.id.set Γ₀.toView.newRoot t.ent
-  have hθa : θa.OnC Γ' (Γ'.bind .Var) :=
-    ⟨⟨rfl, rfl, (Subst.OnC.abstract Γ₀).view.ok.mono
-      ((Γ₀.le_addEntry (.decl .Var)).bind .Var).view.tree⟩, List.prefix_refl _⟩
-  have hκ : (Subst.inst Γ' t.ent).OnC (Γ'.bind .Var) Γ' :=
+  have hθa : θa.OnC Γ' (Γ'.bind T) :=
+    ⟨⟨rfl, rfl, (Subst.OnC.abstract Γ₀ T).view.ok.mono
+      ((Γ₀.le_addEntry (.decl T)).bind T).view.tree⟩, List.prefix_refl _⟩
+  have hκ : (Subst.inst Γ' t.ent).OnC (Γ'.bind T) Γ' :=
     .inst (.refl Γ') (t.ent_fits (.refl _))
-  have hr₀ : ∀ e, Γ'.tree.entry Γ₀.toView.newRoot = some e → e = .decl .Var := fun e h =>
-    (Option.some.inj ((Γ₀.toView.entry_addEntry_self _).symm.trans h)).symm
   have hθc : θc.OnC Γ' Γ' :=
-    ⟨⟨rfl, rfl, (Subst.Ok.id Γ'.good (Tree.Le.refl _)).reset hr₀ (t.ent_fits (.refl _))⟩,
-      List.prefix_refl _⟩
+    ⟨⟨rfl, rfl, (Subst.Ok.id Γ'.good (Tree.Le.refl _)).resetL
+      (Γ₀.toView.entry_addEntry_self _) hT (t.ent_fits (.refl _))⟩, List.prefix_refl _⟩
   have hid : (Subst.id : Subst σ).OnC Γ' Γ' :=
     ⟨⟨rfl, rfl, Subst.Ok.id Γ'.good (Tree.Le.refl _)⟩, List.prefix_refl _⟩
   unfold WFF.instFresh WFF.inst WFF.abstractFresh
   rw [WFF.mono_subst χ _ _ hθa]
-  refine (WFF.subst_subst χ hθa hκ hθc (L := (Γ'.bind .Var).tree) (L' := Γ'.tree)
+  refine (WFF.subst_subst χ hθa hκ hθc (L := (Γ'.bind T).tree) (L' := Γ'.tree)
     (Tree.Le.refl _) (fun r hr => ?_) (fun r hr => hκ.view.ok.rootIn hr)).trans ?_
   rotate_left
-  · exact (WFF.subst_etaAgree χ hid hθc ⟨fun r _ hne => (Subst.set_ne hne).symm,
-      Γ₀.toView.entry_addEntry_self _, ⟨.root Γ₀.toView.newRoot, _, Γ₀.toView.ty_newRoot .Var,
-        rfl, Subst.set_self _ _ _⟩⟩).symm.trans
+  · exact (WFF.subst_etaAgree χ hid hθc ⟨fun r _ hne => (Subst.set_ne hne).symm, rfl,
+      ⟨T, _, Γ₀.toView.ty_newRoot T, Γ₀.toView.entry_addEntry_self _, hT,
+        Subst.set_self _ _ _⟩⟩).symm.trans
       ((WFF.subst_idOn χ hid (.refl _) (fun _ _ => rfl)).trans (WFF.mono_self _ _))
   · by_cases e : r = Γ₀.toView.newRoot
     · subst e

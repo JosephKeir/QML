@@ -2207,6 +2207,29 @@ strict 72/72, no `sorry`): ⭐⭐⭐**Craig A complete.***
   interpolant is a multiformula, made one formula by folding the other places down, as A4); ND statement
   (`Proof` ↔ `Der` exist).  *Next:* B (GK order, full language for K, D, T, 4), or the constructive cut
   elimination.
+*Finishing touches (2026-12-05, uncommitted; strict 72/72, no `sorry`).*
+* **Binders over every local type** (`One`, products): `Subst.EtaAgree` now says `θ` fixes a root `r₀` of a
+  local type and `θ'` sends it to its η-expansion; ⭐`EtaAgree.at_root` follows the expansion through
+  components (`projTm` of a pair), `Tree.ref_localRoot`/`wit_localRoot` rule out `□`/`◇` steps and
+  witnesses, `Subst.Ok.resetL` generalises `reset`.  `WFF.instFresh_abstractFresh` for every local `T`;
+  `WFF.LocalB` (binders local) replaces `VarB`.
+* **ND statement**: ⭐⭐⭐`Der.craigND`: from `⊢ φ → ψ` (ND), `χ` with `⊢ φ → χ`, `⊢ χ → ψ`, symbols shared
+  (`impIntro`, `impElim` by a cut, `Der.nd_iff`).
+* ⭐⭐⭐**B and 5 included.**  As predicted, B and 5 entered only through `pathSupp`'s `Tree.Arrow.anc`, used
+  only for `□`/`◇`-step addresses.  New ⭐`SuppL` (support for formulas with local binders) and ⭐⭐`locSupp`:
+  in **every system**, agreeing at the focus is a support relation for local formulas over local roots
+  (`Tree.Ref.agree`, `Tree.Wit.agree`); `WFF.lowerLoc`.  Pieces now carry `LocalB`.  The new branch is the
+  same fold (the leaf re-made by `◇L` is the same position, so B's and 5's arrows are the same).
+  `ModalSys.WeakForms` bundles the strong flags off (`Cover.weak_elim`).  So `Der.craigA`, `Der.craig`,
+  `Der.craigND` hold for **every system of the cube, weak forms**, local fragment, one-place contexts.
+* **General contexts, on paper.**  Formula contexts come from a one-place context by `push`, `down`, `bind`,
+  `openW`, `addEntry`; the walk is every ancestor of the focus (without B/5), and every other place lies in a
+  subtree left behind by `down`.  Recipe: pieces at walk places reach the focus by `⇑ⁱ` (interpolant uses
+  `⇑`; `upL`/`upR`), off-walk subtrees fold leaf by leaf as `◇` (A4 at an *existing* leaf: part 1 by `□L`;
+  part 2 re-makes a leaf by `◇L` and maps the derivation along the swap of the two leaves, `Der.map`).
+  Wrinkle: a piece at an off-walk place may mention that place's own slots (unused by `φ`, `ψ`; terms from
+  `∀L`), so the fold needs `∃` over them too (abstraction as `exWrap`).  With B/5 the walk can go up, so
+  "walk = ancestors" needs restating.  Not built.
 
 ## 6. Order of work (§12.71 8, revised)
 

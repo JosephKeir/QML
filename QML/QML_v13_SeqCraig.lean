@@ -237,21 +237,289 @@ def Occ (r : σ.RelSyms) (M : MF σ) : Prop := Hyps.Occ r M.atoms
 
 end MF
 
+/-! ## The fragment: binders and entries of local types -/
+
+/-- ⭐**Every `∀`/`∃` binds a local type.** -/
+def WFF.LocalB {Γ : Ctx} : WFF σ Γ → Prop
+  | .atom _ => True
+  | .eq _ _ => True
+  | .top => True
+  | .bot => True
+  | .and φ ψ => φ.LocalB ∧ ψ.LocalB
+  | .or φ ψ => φ.LocalB ∧ ψ.LocalB
+  | .imp φ ψ => φ.LocalB ∧ ψ.LocalB
+  | .all T φ => T.Local ∧ φ.LocalB
+  | .ex T φ => T.Local ∧ φ.LocalB
+  | .box φ => φ.LocalB
+  | .optx _ _ φ => φ.LocalB
+  | .up _ φ => φ.LocalB
+
+theorem WFF.localB_move : {Γ : Ctx} → {ρ : Pos → Pos} → {ν : Root → Name} →
+    {Γ' : Ctx} → (h : Γ.Moves ρ Γ' ν) → (φ : WFF σ Γ) → ((φ.move h).LocalB ↔ φ.LocalB)
+  | _, _, _, _, _, .atom _ => Iff.rfl
+  | _, _, _, _, _, .eq _ _ => Iff.rfl
+  | _, _, _, _, _, .top => Iff.rfl
+  | _, _, _, _, _, .bot => Iff.rfl
+  | _, _, _, _, h, .and φ ψ => and_congr (localB_move h φ) (localB_move h ψ)
+  | _, _, _, _, h, .or φ ψ => and_congr (localB_move h φ) (localB_move h ψ)
+  | _, _, _, _, h, .imp φ ψ => and_congr (localB_move h φ) (localB_move h ψ)
+  | _, _, _, _, h, .all T φ => and_congr Iff.rfl (localB_move (h.bind T) φ)
+  | _, _, _, _, h, .ex T φ => and_congr Iff.rfl (localB_move (h.bind T) φ)
+  | _, _, _, _, h, .box φ => localB_move h.push φ
+  | _, _, _, _, h, .optx y hy φ => localB_move (h.openW y hy _) φ
+  | _, _, _, _, h, .up hh φ => localB_move (h.down hh _) φ
+
+theorem WFF.localB_mono : {Γ Γ' : Ctx} → (h : Γ.Le Γ') → (φ : WFF σ Γ) →
+    ((φ.mono h).LocalB ↔ φ.LocalB)
+  | _, _, _, .atom _ => Iff.rfl
+  | _, _, _, .eq _ _ => Iff.rfl
+  | _, _, _, .top => Iff.rfl
+  | _, _, _, .bot => Iff.rfl
+  | _, _, h, .and φ ψ => and_congr (localB_mono h φ) (localB_mono h ψ)
+  | _, _, h, .or φ ψ => and_congr (localB_mono h φ) (localB_mono h ψ)
+  | _, _, h, .imp φ ψ => and_congr (localB_mono h φ) (localB_mono h ψ)
+  | _, _, h, .all T φ => and_congr Iff.rfl (localB_mono (h.bind T) φ)
+  | _, _, h, .ex T φ => and_congr Iff.rfl (localB_mono (h.bind T) φ)
+  | _, _, h, .box φ => localB_mono h.push φ
+  | _, _, h, .optx y hy φ => localB_mono (h.openW y hy _) φ
+  | _, _, h, .up hh φ => localB_mono (h.down hh _) φ
+
+theorem WFF.localB_subst : (θ : Subst σ) → {Γ Δ : Ctx} → (h : θ.OnC Γ Δ) → (φ : WFF σ Γ) →
+    ((φ.subst θ h).LocalB ↔ φ.LocalB)
+  | _, _, _, _, .atom _ => Iff.rfl
+  | _, _, _, _, .eq _ _ => Iff.rfl
+  | _, _, _, _, .top => Iff.rfl
+  | _, _, _, _, .bot => Iff.rfl
+  | θ, _, _, h, .and φ ψ => and_congr (localB_subst θ h φ) (localB_subst θ h ψ)
+  | θ, _, _, h, .or φ ψ => and_congr (localB_subst θ h φ) (localB_subst θ h ψ)
+  | θ, _, _, h, .imp φ ψ => and_congr (localB_subst θ h φ) (localB_subst θ h ψ)
+  | θ, Γ, Δ, h, .all T φ => and_congr Iff.rfl (localB_subst (θ.under Γ Δ) (h.bind T) φ)
+  | θ, Γ, Δ, h, .ex T φ => and_congr Iff.rfl (localB_subst (θ.under Γ Δ) (h.bind T) φ)
+  | θ, _, _, h, .box φ => localB_subst θ h.push φ
+  | θ, _, _, h, .optx y hy φ => localB_subst θ (h.openW y hy _) φ
+  | θ, _, _, h, .up hh φ => localB_subst θ (h.down hh _) φ
+
+theorem WFF.localB_inst {Γ : Ctx} {T : VarType} (φ : WFF σ (Γ.bind T)) (t : Term σ Γ.toView T) :
+    (φ.inst t).LocalB ↔ φ.LocalB := WFF.localB_subst _ _ φ
+
+theorem WFF.localB_instFresh {Γ : Ctx} {T : VarType} (φ : WFF σ (Γ.bind T)) :
+    φ.instFresh.LocalB ↔ φ.LocalB := (WFF.localB_inst _ _).trans (WFF.localB_mono _ φ)
+
+theorem WFF.IsAtom.localB {Γ : Ctx} {φ : WFF σ Γ} (h : φ.IsAtom) : φ.LocalB := by
+  cases φ <;> first | exact trivial | exact h.elim
+
+/-- Entries of local types. -/
+def Entry.Local : Entry → Prop
+  | .decl T => T.Local
+  | .wit X => X.Local
+
+/-- ⭐**Every root of the tree has a local type.** -/
+def Tree.LocalEntries (L : Tree) : Prop := ∀ r e, L.entry r = some e → e.Local
+
+namespace Tree.LocalEntries
+
+variable {L : Tree}
+
+theorem add (h : L.LocalEntries) (p : Pos) (f : Bool) : (L.add p f).LocalEntries :=
+  fun r e he => h r e (Tree.entry_add he).2
+
+theorem openF (h : L.LocalEntries) (p : Pos) (y : VarSymb) :
+    (L.modify (Layer.openF y) p).LocalEntries :=
+  fun r e he => h r e (by rwa [Tree.entry_openF] at he)
+
+theorem addEntry {V : View} (h : V.tree.LocalEntries) {T : VarType} (hT : T.Local) :
+    (V.addEntry (.decl T)).tree.LocalEntries := fun r e he => by
+  by_cases hr : r = V.newRoot
+  · subst hr
+    rw [V.entry_addEntry_self] at he
+    cases he
+    exact hT
+  · rw [View.entry_addEntry_ne hr] at he
+    exact h r e he
+
+/-- Values over local roots have local types. -/
+theorem ref (h : L.LocalEntries) : ∀ {v : VarSymb} {T : VarType}, L.Ref v T → T.Local
+  | .root r, _, hv => hv.elim (fun e => h r _ e) fun e => h r _ e.1
+  | .step _ .fst, _, ⟨_, hv⟩ => (ref h hv).1
+  | .step _ .snd, _, ⟨_, hv⟩ => (ref h hv).2
+  | .step _ (.box _), _, hv => (ref h hv.1).elim
+  | .step _ (.dia _), _, hv => (ref h hv.1).elim
+
+/-- ⭐**Witnesses over local roots have local contents.** -/
+theorem wit (h : L.LocalEntries) : ∀ {y : VarSymb} {X : VarType}, L.Wit y X → X.Local
+  | .root r, _, hy => h r _ hy
+  | .step _ (.dia _), _, hy => (ref h hy.1).elim
+  | .step _ .fst, _, hy => hy.elim
+  | .step _ .snd, _, hy => hy.elim
+  | .step _ (.box _), _, hy => hy.elim
+
+end Tree.LocalEntries
+
+theorem Tree.LocalEntries.bindF {L : Tree} (h : L.LocalEntries) {p : Pos} (hp : L.Has p) (d : ℕ)
+    {T : VarType} (hT : T.Local) : (L.modify (Layer.bindF d T) p).LocalEntries := fun r e he => by
+  by_cases hr : r = ⟨p, .bnd d⟩
+  · subst hr
+    rw [Tree.entry_bindF_self hp] at he
+    cases he
+    exact hT
+  · rw [Tree.entry_bindF_ne hr] at he
+    exact h r e he
+
+/-! ## Agreement at one place, for local formulas (every system) -/
+
+theorem Tree.entry_agree {L₀ L : Tree} {r : Root} (h : L₀.at r.pos = L.at r.pos) :
+    L₀.entry r = L.entry r := by
+  obtain ⟨p, n | d⟩ := r <;> simp only [Tree.entry] <;> rw [show L₀.at p = L.at p from h]
+
+/-- ⭐**A value over a local root needs only the trees' layer at its place.** -/
+theorem Tree.Ref.agree {L₀ L : Tree} (hL : L.LocalEntries) {F : Pos} (h : L₀.at F = L.at F) :
+    ∀ {v : VarSymb} {T : VarType}, v.pos = F → L.Ref v T → L₀.Ref v T
+  | .root r, _, hv, h' => by
+      have hv' : r.pos = F := hv
+      unfold Tree.Ref
+      rw [Tree.entry_agree (hv' ▸ h)]
+      exact h'.imp id fun h' => ⟨h'.1, by
+        obtain ⟨ℓ, hℓ, hy⟩ := h'.2
+        exact ⟨ℓ, by change L₀.at r.pos = _; rw [hv', h]; rw [← hv']; exact hℓ, hy⟩⟩
+  | .step _ .fst, _, hv, ⟨B, h'⟩ => ⟨B, Tree.Ref.agree hL h hv h'⟩
+  | .step _ .snd, _, hv, ⟨A, h'⟩ => ⟨A, Tree.Ref.agree hL h hv h'⟩
+  | .step _ (.box _), _, _, h' => (hL.ref h'.1).elim
+  | .step _ (.dia _), _, _, h' => (hL.ref h'.1).elim
+
+theorem Tree.Wit.agree {L₀ L : Tree} (hL : L.LocalEntries) {F : Pos} (h : L₀.at F = L.at F) :
+    ∀ {y : VarSymb} {X : VarType}, y.pos = F → L.Wit y X → L₀.Wit y X
+  | .root r, _, hy, h' => by
+      have hy' : r.pos = F := hy
+      change L₀.entry r = _
+      rw [Tree.entry_agree (hy' ▸ h)]; exact h'
+  | .step _ (.dia _), _, _, h' => (hL.ref h'.1).elim
+  | .step _ .fst, _, _, h' => h'.elim
+  | .step _ .snd, _, _, h' => h'.elim
+  | .step _ (.box _), _, _, h' => h'.elim
+
+/-- ⭐**A support relation for formulas whose binders have local types.** -/
+structure SuppL (P : View → View → Prop) : Prop where
+  le : ∀ {V₀ V : View}, P V₀ V → V₀.Le V
+  ty : ∀ {V₀ V : View}, P V₀ V → ∀ {v : VarSymb} {T : VarType}, V.Ty v T → V₀.Ty v T
+  wit : ∀ {V₀ V : View}, P V₀ V → ∀ {y : VarSymb} {X : VarType}, V.Wit y X → V₀.Wit y X
+  push : ∀ {V₀ V : View} (f : Bool), P V₀ V → P (V₀.push f) (V.push f)
+  openW : ∀ {V₀ V : View} (y : VarSymb) (hy₀ : ∃ X, V₀.Wit y X) (hy : ∃ X, V.Wit y X),
+    P V₀ V → P (V₀.openW y hy₀) (V.openW y hy)
+  bind : ∀ {V₀ V : View} {d₀ d : ℕ}, d₀ = d → (hd₀ : V₀.tree.SlotsBelow d₀) →
+    (hd : V.tree.SlotsBelow d) → (T : VarType) → T.Local → P V₀ V →
+      P (V₀.bind d₀ hd₀ T) (V.bind d hd T)
+
+namespace SuppL
+
+variable {P : View → View → Prop}
+
+theorem poss (S : SuppL P) {V₀ V : View} (hP : P V₀ V) {y : VarSymb} (hy : ∃ X, V.Poss y X) :
+    ∃ X, V₀.Poss y X :=
+  hy.imp fun _ h => ⟨S.wit (S.push true hP) h.1, (S.le hP).new ▸ h.2⟩
+
+mutual
+  theorem func_low (S : SuppL P) {V₀ V : View} (hP : P V₀ V) :
+      {n : ℕ} → (f : Func σ V n) → Func.Low V₀ f
+    | _, .F _ => trivial
+    | _, .eval f t => ⟨func_low S hP f, term_low S hP t⟩
+
+  theorem term_low (S : SuppL P) {V₀ V : View} (hP : P V₀ V) :
+      {T : VarType} → (t : Term σ V T) → Term.Low V₀ t
+    | _, .var _ hv => (S.ty hP hv).2
+    | _, .func f => func_low S hP f
+    | _, .unit => trivial
+    | _, .pair s t => ⟨term_low S hP s, term_low S hP t⟩
+    | _, .boxtm t => term_low S (S.push true hP) t
+    | _, .diatm y hy t =>
+        ⟨S.poss hP hy, term_low S (S.openW y _ _ (S.push true hP)) t⟩
+end
+
+theorem rel_low (S : SuppL P) {V₀ V : View} (hP : P V₀ V) :
+    {n : ℕ} → (ρ : Rel σ V n) → Rel.Low V₀ ρ
+  | _, .R _ => trivial
+  | _, .eval ρ t => ⟨rel_low S hP ρ, term_low S hP t⟩
+
+/-- ⭐**Every formula without `⇑` whose binders have local types is supported.** -/
+theorem wff_low (S : SuppL P) : ∀ {Γ₀ Γ : Ctx} (φ : WFF σ Γ), φ.UpFree → φ.LocalB →
+    P Γ₀.toView Γ.toView → Γ₀.sd = Γ.sd → WFF.Low Γ₀ φ
+  | _, _, .atom ρ, _, _, hP, _ => rel_low S hP ρ
+  | _, _, .eq t s, _, _, hP, _ => ⟨term_low S hP t, term_low S hP s⟩
+  | _, _, .top, _, _, _, _ => trivial
+  | _, _, .bot, _, _, _, _ => trivial
+  | _, _, .and φ ψ, hu, hl, hP, hs =>
+      ⟨wff_low S φ hu.1 hl.1 hP hs, wff_low S ψ hu.2 hl.2 hP hs⟩
+  | _, _, .or φ ψ, hu, hl, hP, hs =>
+      ⟨wff_low S φ hu.1 hl.1 hP hs, wff_low S ψ hu.2 hl.2 hP hs⟩
+  | _, _, .imp φ ψ, hu, hl, hP, hs =>
+      ⟨wff_low S φ hu.1 hl.1 hP hs, wff_low S ψ hu.2 hl.2 hP hs⟩
+  | Γ₀, Γ, .all T φ, hu, hl, hP, hs =>
+      wff_low S φ hu hl.2 (S.bind hs Γ₀.slots Γ.slots T hl.1 hP)
+        (by rw [Ctx.sd_bind, Ctx.sd_bind, hs])
+  | Γ₀, Γ, .ex T φ, hu, hl, hP, hs =>
+      wff_low S φ hu hl.2 (S.bind hs Γ₀.slots Γ.slots T hl.1 hP)
+        (by rw [Ctx.sd_bind, Ctx.sd_bind, hs])
+  | _, _, .box φ, hu, hl, hP, hs => wff_low S φ hu hl (S.push false hP) hs
+  | _, _, .optx y hy φ, hu, hl, hP, hs =>
+      have hy₀ : ∃ X, _ := hy.imp fun _ h => S.wit hP h
+      ⟨hy₀, wff_low S φ hu hl (S.openW y hy₀ hy hP) (by rw [Ctx.sd_openW, Ctx.sd_openW, hs])⟩
+  | _, _, .up _ _, hu, _, _, _ => hu.elim
+
+end SuppL
+
+/-- ⭐**A smaller view that agrees with the larger one at the focus**, whose roots are local. -/
+def LocAgree (V₀ V : View) : Prop :=
+  V₀.Le V ∧ V₀.tree.at V.focus = V.tree.at V.focus ∧ V.tree.LocalEntries
+
+/-- ⭐⭐**In every system, agreeing at the focus is a support relation for local formulas.** -/
+theorem locSupp : SuppL LocAgree where
+  le h := h.1
+  ty h _ _ hv := ⟨hv.1.trans h.1.focus.symm, Tree.Ref.agree h.2.2 h.2.1 hv.1 hv.2⟩
+  wit h _ _ hy := ⟨hy.1.trans h.1.focus.symm, Tree.Wit.agree h.2.2 h.2.1 hy.1 hy.2⟩
+  push := fun {V₀ V} f h => ⟨h.1.push fun h => h, by
+    change Tree.at (V₀.tree.add V₀.new f) V.new = Tree.at (V.tree.add V.new f) V.new
+    rw [Tree.at_add, Tree.at_add, h.1.new, if_pos rfl, if_pos rfl], h.2.2.add _ _⟩
+  openW := fun {V₀ V} y _ _ h => ⟨h.1.openW y _ _, by
+    change Tree.at (V₀.tree.modify _ V₀.focus) V.focus = Tree.at (V.tree.modify _ V.focus) V.focus
+    rw [Tree.at_modify, Tree.at_modify, h.1.focus, if_pos rfl, if_pos rfl, h.2.1], h.2.2.openF _ _⟩
+  bind := fun {V₀ V} _ _ e _ _ T hT h => by
+    subst e
+    refine ⟨h.1.bind rfl _ _ T, ?_, h.2.2.bindF V.here _ hT⟩
+    change Tree.at (V₀.tree.modify _ V₀.focus) V.focus = Tree.at (V.tree.modify _ V.focus) V.focus
+    rw [Tree.at_modify, Tree.at_modify, h.1.focus, if_pos rfl, if_pos rfl, h.2.1]
+
+/-- ⭐**A local piece lowered to a smaller tree that agrees at its place** (every system). -/
+def WFF.lowerLoc {C C₁ : Ctx} (hL : C.tree.Le C₁.tree) (hsd : C.sd = C₁.sd) {q : Pos}
+    (hq : C.tree.Has q) (hq₁ : C₁.tree.Has q) {b : ℕ} (hb : C.bd ≤ b) (hb₁ : C₁.bd ≤ b)
+    (hag : C.tree.at q = C₁.tree.at q) (hloc : C₁.tree.LocalEntries)
+    (φ : WFF σ (C₁.place q hq₁ b hb₁)) (hu : φ.UpFree) (hl : φ.LocalB) :
+    WFF σ (C.place q hq b hb) :=
+  WFF.lower (Ctx.place_le hL hsd hq hq₁ hb hb₁) φ
+    (locSupp.wff_low φ hu hl ⟨(Ctx.place_le hL hsd hq hq₁ hb hb₁).view, hag, hloc⟩ hsd)
+
+theorem WFF.mono_lowerLoc {C C₁ : Ctx} (hL : C.tree.Le C₁.tree) (hsd : C.sd = C₁.sd) {q : Pos}
+    (hq : C.tree.Has q) (hq₁ : C₁.tree.Has q) {b : ℕ} (hb : C.bd ≤ b) (hb₁ : C₁.bd ≤ b)
+    (hag : C.tree.at q = C₁.tree.at q) (hloc : C₁.tree.LocalEntries)
+    (φ : WFF σ (C₁.place q hq₁ b hb₁)) (hu : φ.UpFree) (hl : φ.LocalB) :
+    (WFF.lowerLoc hL hsd hq hq₁ hb hb₁ hag hloc φ hu hl).mono
+      (Ctx.place_le hL hsd hq hq₁ hb hb₁) = φ :=
+  WFF.mono_lower _ φ _
+
 /-! ## Interpolants -/
 
 /-- ⭐**A piece of an interpolant**: a `⇑`-free formula at a place of the tree, with no route and a
     branch counter at least the tree's (`Ctx.place`).  Pieces are what is lowered, wrapped and
     bound on the way down. -/
 def Piece (C : Ctx) (x : Hyp σ) : Prop :=
-  ∃ (q : Pos) (hq : C.tree.Has q) (b : ℕ) (hb : C.bd ≤ b), x.1 = C.place q hq b hb ∧ x.2.UpFree
+  ∃ (q : Pos) (hq : C.tree.Has q) (b : ℕ) (hb : C.bd ≤ b), x.1 = C.place q hq b hb ∧
+    x.2.UpFree ∧ x.2.LocalB
 
 theorem Piece.in {C : Ctx} {x : Hyp σ} (h : Piece C x) : x.1.In C := by
   obtain ⟨q, hq, b, hb, e, -⟩ := h
   rw [e]; exact ⟨Tree.Le.refl _, rfl⟩
 
 theorem Piece.neg {C : Ctx} {x : Hyp σ} (h : Piece C x) : Piece C x.neg := by
-  obtain ⟨q, hq, b, hb, e, hu⟩ := h
-  exact ⟨q, hq, b, hb, e, hu, trivial⟩
+  obtain ⟨q, hq, b, hb, e, hu, hl⟩ := h
+  exact ⟨q, hq, b, hb, e, ⟨hu, trivial⟩, ⟨hl, trivial⟩⟩
 
 theorem WFF.IsAtom.upFree {Γ : Ctx} {φ : WFF σ Γ} (h : φ.IsAtom) : φ.UpFree := by
   cases φ <;> first | exact trivial | exact h.elim
@@ -617,7 +885,7 @@ theorem Itp.axCross {Δ₁ Θ₁ Δ₂ Θ₂ : List (Hyp σ)} {x y : Hyp σ} (ha
   · intro z hz
     simp only [MF.atoms, List.mem_singleton] at hz
     subst hz
-    exact ⟨_, _, _, le_rfl, rfl, hψ.upFree⟩
+    exact ⟨_, _, _, le_rfl, rfl, hψ.upFree, hψ.localB⟩
   · intro c hc
     simp only [MF.cnf, List.mem_singleton] at hc
     subst hc
@@ -867,7 +1135,7 @@ theorem CraigStmt.replCross {Δ Θ Δ₁ Θ₁ Δ₂ Θ₂ : List (Hyp σ)} {Γ 
   · intro y hy
     simp only [MF.atoms, List.cons_append, List.nil_append, List.mem_cons] at hy
     rcases hy with rfl | hy
-    · exact ⟨_, _, _, le_rfl, rfl, hψ.upFree⟩
+    · exact ⟨_, _, _, le_rfl, rfl, hψ.upFree, hψ.localB⟩
     · exact I.piece y hy
   · intro c hc
     simp only [MF.cnf, List.cons_append, List.nil_append, List.mem_cons] at hc
@@ -1039,6 +1307,12 @@ theorem WFF.upFree_subst : (θ : Subst σ) → {Γ Δ : Ctx} → (h : θ.OnC Γ 
   | θ, _, _, h, .box φ => upFree_subst θ h.push φ
   | θ, _, _, h, .optx y hy φ => upFree_subst θ (h.openW y hy _) φ
   | _, _, _, _, .up _ _ => Iff.rfl
+
+theorem WFF.localB_conjF {Λ : Ctx} : ∀ l : List (WFF σ Λ), (∀ φ ∈ l, φ.LocalB) →
+    (WFF.conjF l).LocalB
+  | [], _ => trivial
+  | φ :: l, h => ⟨h φ List.mem_cons_self, localB_conjF l fun ψ hψ => h ψ
+      (List.mem_cons_of_mem _ hψ)⟩
 
 theorem WFF.upFree_conjF {Λ : Ctx} : ∀ l : List (WFF σ Λ), (∀ φ ∈ l, φ.UpFree) →
     (WFF.conjF l).UpFree
@@ -1500,30 +1774,29 @@ theorem Piece.toLeaf (hT : E.tree = C.tree.add (C.bd :: w) false) {x : Hyp σ} (
   exact Ctx.moves_of rfl (by change E.tree.Le _; rw [hT]; exact Tree.Le.refl _) hf
     (by change E.tree.nextSlot = _; rw [hT]; rfl)
 
-/-- ⭐⭐**A piece away from the new leaf is lowered** to the tree without it (K, D, T, 4). -/
-theorem Piece.lower (hB : ModalSys.B = false) (h5 : ModalSys.Five = false)
-    (hT : E.tree = C.tree.add (C.bd :: w) false) (hbd : C.bd ≤ E.bd) {x : Hyp σ}
+/-- ⭐⭐**A piece away from the new leaf is lowered** to the tree without it (every system). -/
+theorem Piece.lower (hT : E.tree = C.tree.add (C.bd :: w) false) (hbd : C.bd ≤ E.bd)
+    (hloc : E.tree.LocalEntries) {x : Hyp σ}
     (hx : Piece E x) (hf : x.1.focus ≠ C.bd :: w) : ∃ x', Piece C x' ∧ Hyp.Lowered x' x := by
   obtain ⟨X, ψ⟩ := x
-  obtain ⟨q, hq, b, hb, e, hu⟩ := hx
-  dsimp only at e hf hu
+  obtain ⟨q, hq, b, hb, e, hu, hl⟩ := hx
+  dsimp only at e hf hu hl
   subst e
   change q ≠ C.bd :: w at hf
   have hq' : C.tree.Has q := (Tree.has_add (hT ▸ hq)).resolve_left hf
   have hL : C.tree.Le E.tree := by rw [hT]; exact Tree.le_add (C.not_has_bd w) false
   have hsd : C.sd = E.sd := by change C.tree.nextSlot = E.tree.nextSlot; rw [hT]; rfl
-  have hag : ∀ p, p <:+ q → C.tree.at p = E.tree.at p := by
-    intro p hp
-    rw [hT, Tree.at_add, if_neg]
-    rintro rfl
-    exact Nat.lt_irrefl _ (C.good.boxes q hq' C.bd (hp.subset List.mem_cons_self))
+  have hag : C.tree.at q = E.tree.at q := by rw [hT, Tree.at_add, if_neg hf]
   refine ⟨⟨C.place q hq' b (hbd.trans hb),
-    WFF.lowerPath hB h5 hL hsd hq' hq (hbd.trans hb) hb hag ψ hu⟩,
-    ⟨q, hq', b, hbd.trans hb, rfl, ?_⟩, ⟨Ctx.place_le hL hsd hq' hq (hbd.trans hb) hb, ?_⟩⟩
+    WFF.lowerLoc hL hsd hq' hq (hbd.trans hb) hb hag hloc ψ hu hl⟩,
+    ⟨q, hq', b, hbd.trans hb, rfl, ?_, ?_⟩, ⟨Ctx.place_le hL hsd hq' hq (hbd.trans hb) hb, ?_⟩⟩
   · dsimp only
-    rw [← WFF.upFree_mono (Ctx.place_le hL hsd hq' hq (hbd.trans hb) hb), WFF.mono_lowerPath]
+    rw [← WFF.upFree_mono (Ctx.place_le hL hsd hq' hq (hbd.trans hb) hb), WFF.mono_lowerLoc]
     exact hu
-  · exact (WFF.mono_lowerPath hB h5 hL hsd hq' hq (hbd.trans hb) hb hag ψ hu).symm
+  · dsimp only
+    rw [← WFF.localB_mono (Ctx.place_le hL hsd hq' hq (hbd.trans hb) hb), WFF.mono_lowerLoc]
+    exact hl
+  · exact (WFF.mono_lowerLoc hL hsd hq' hq (hbd.trans hb) hb hag hloc ψ hu hl).symm
 
 /-- A piece at the leaf, moved to the body of `□` and then along any move that fixes the leaf,
     reads the same. -/
@@ -1554,9 +1827,14 @@ theorem leafWrap (hT : E.tree = C.tree.add (C.bd :: w) false) :
   let χ : WFF σ P.push := WFF.conjF (A.pmap (fun x hx => x.2.move hx) hA)
   have hχ : χ.UpFree := WFF.upFree_conjF _ fun φ hφ => by
     obtain ⟨x, hx, rfl⟩ := List.mem_pmap.mp hφ
-    obtain ⟨_, _, _, _, _, hu⟩ := (hA₀ x hx).1
+    obtain ⟨_, _, _, _, _, hu, -⟩ := (hA₀ x hx).1
     exact (WFF.upFree_move _ _).mpr hu
-  refine ⟨⟨P, χ.dia⟩, ⟨w, hw, C.bd, le_rfl, rfl, ⟨hχ, trivial⟩, trivial⟩, ?_, ?_, ?_⟩
+  have hχl : χ.LocalB := WFF.localB_conjF _ fun φ hφ => by
+    obtain ⟨x, hx, rfl⟩ := List.mem_pmap.mp hφ
+    obtain ⟨_, _, _, _, _, -, hl⟩ := (hA₀ x hx).1
+    exact (WFF.localB_move _ _).mpr hl
+  refine ⟨⟨P, χ.dia⟩, ⟨w, hw, C.bd, le_rfl, rfl, ⟨⟨hχ, trivial⟩, trivial⟩,
+    ⟨⟨hχl, trivial⟩, trivial⟩⟩, ?_, ?_, ?_⟩
   · intro r ho
     simp only [WFF.dia, WFF.neg, WFF.Occ, or_false] at ho
     obtain ⟨φ, hφ, ho⟩ := (WFF.occ_conjF r _).mp ho
@@ -1620,8 +1898,8 @@ theorem leafWrap (hT : E.tree = C.tree.add (C.bd :: w) false) :
 include hw in
 /-- ⭐⭐**An interpolant across a new branch**: the premise's, its pieces at the new leaf pushed to
     the parent.  `R` is the rule that made the leaf, in the first part. -/
-theorem Itp.branch (hB : ModalSys.B = false) (h5 : ModalSys.Five = false)
-    (hT : E.tree = C.tree.add (C.bd :: w) false) (hbd : C.bd ≤ E.bd)
+theorem Itp.branch (hT : E.tree = C.tree.add (C.bd :: w) false) (hbd : C.bd ≤ E.bd)
+    (hloc : E.tree.LocalEntries)
     {Δ₁ Θ₁ Θ₁' Δ₂ Θ₂ : List (Hyp σ)} {M' : MF σ} (I : Itp E Δ₁ Θ₁' Δ₂ Θ₂ M')
     (h₁' : HypsIn (Δ₁ ++ Θ₁') E) (h₂ : HypsIn (Δ₂ ++ Θ₂) C)
     (R : ∀ K : List (Hyp σ), HypsIn K C → Der σ true E Δ₁ (K ++ Θ₁') →
@@ -1632,14 +1910,14 @@ theorem Itp.branch (hB : ModalSys.B = false) (h5 : ModalSys.Five = false)
   have hL : C.tree.Le E.tree := by rw [hT]; exact Tree.le_add (C.not_has_bd w) false
   have hsd : C.sd = E.sd := by change C.tree.nextSlot = E.tree.nextSlot; rw [hT]; rfl
   exact Itp.fold ⟨hL, hsd⟩ (fun x : Hyp σ => x.1.focus = C.bd :: w) (leafWrap hw hT)
-    (fun x hx hf => Piece.lower hB h5 hT hbd hx hf) I h₁' h₂ R hocc
+    (fun x hx hf => Piece.lower hT hbd hloc hx hf) I h₁' h₂ R hocc
 
 end branch
 
 /-! ### The rules that make a new branch -/
 
-/-- ⭐**`□R`** (K, D, T, 4). -/
-theorem CraigStmt.boxR (hB : ModalSys.B = false) (h5 : ModalSys.Five = false)
+/-- ⭐**`□R`** (every system; roots of local types). -/
+theorem CraigStmt.boxR (hL : C.tree.LocalEntries)
     {Δ Θ : List (Hyp σ)} {Γ : Ctx} {φ : WFF σ Γ.push} (h : ⟨Γ, .box φ⟩ ∈ Θ) (hx : Γ.In C)
     (ih : CraigStmt (Γ.on C hx).push Δ (⟨_, φ.move ((Ctx.inc_on hx).moves.push)⟩ :: Θ)) :
     CraigStmt C Δ Θ := by
@@ -1657,7 +1935,7 @@ theorem CraigStmt.boxR (hB : ModalSys.B = false) (h5 : ModalSys.Five = false)
       (fun y hy => by
         have := @sΘ y; simp only [List.mem_append, List.mem_cons] at hy this ⊢; tauto)
       h₁' (HypsIn.mono h₂ hCE)
-    refine Itp.branch hw hB h5 rfl (Nat.le_succ _) I h₁' h₂ (fun K hK d => ?_) ?_
+    refine Itp.branch hw rfl (Nat.le_succ _) (hL.add _ _) I h₁' h₂ (fun K hK d => ?_) ?_
     · obtain ⟨d'⟩ := wkn (Δ' := Δ₁)
         (Θ' := ⟨_, φ.move ((Ctx.inc_on hx).moves.push)⟩ :: (K ++ Θ₁)) d (List.Subset.refl _)
         (fun y hy => by simp only [List.mem_append, List.mem_cons] at hy ⊢; tauto)
@@ -1677,13 +1955,13 @@ theorem CraigStmt.boxR (hB : ModalSys.B = false) (h5 : ModalSys.Five = false)
     exact ⟨_, I.swap h₂ h₁⟩
 
 /-- ⭐**Seriality** (D), in the first part whatever the split. -/
-theorem CraigStmt.serial (hB : ModalSys.B = false) (h5 : ModalSys.Five = false)
+theorem CraigStmt.serial (hL : C.tree.LocalEntries)
     {Δ Θ : List (Hyp σ)} (hD : ModalSys.D = true) {p : Pos} (hp : C.tree.Has p)
     (ih : CraigStmt (C.grow p hp) Δ Θ) : CraigStmt C Δ Θ := by
   intro Δ₁ Θ₁ Δ₂ Θ₂ sΔ sΘ h₁ h₂
   have hCE : C.In (C.grow p hp) := (Ctx.inc_grow C p hp).in
   obtain ⟨M', I⟩ := ih Δ₁ Θ₁ Δ₂ Θ₂ sΔ sΘ (HypsIn.mono h₁ hCE) (HypsIn.mono h₂ hCE)
-  exact Itp.branch hp hB h5 rfl (Nat.le_succ _) I (HypsIn.mono h₁ hCE) h₂
+  exact Itp.branch hp rfl (Nat.le_succ _) (hL.add _ _) I (HypsIn.mono h₁ hCE) h₂
     (fun _ _ d => ⟨.serial hD hp d⟩) fun _ h => h
 
 end Der
@@ -1717,30 +1995,42 @@ theorem Piece.lowerDrop {C E : Ctx} {p₀ : Pos} (hL : C.tree.Le E.tree) (hsd : 
     Der.Lowers C E fun x : Hyp σ => x.1.focus = p₀ := by
   intro x hx hf
   obtain ⟨X, ψ⟩ := x
-  obtain ⟨q, hq, b, hb, e, hu⟩ := hx
-  dsimp only at e hf hu
+  obtain ⟨q, hq, b, hb, e, hu, hl⟩ := hx
+  dsimp only at e hf hu hl
   subst e
   change q ≠ p₀ at hf
   have hq' : C.tree.Has q := hd.sk.has q hq
   refine ⟨⟨C.place q hq' b (hbd.trans hb),
     WFF.lowerDrop hL hsd hq' hq (hbd.trans hb) hb hf hd ψ hu⟩,
-    ⟨q, hq', b, hbd.trans hb, rfl, ?_⟩, ⟨Ctx.place_le hL hsd hq' hq (hbd.trans hb) hb, ?_⟩⟩
+    ⟨q, hq', b, hbd.trans hb, rfl, ?_, ?_⟩, ⟨Ctx.place_le hL hsd hq' hq (hbd.trans hb) hb, ?_⟩⟩
   · dsimp only
     rw [← WFF.upFree_mono (Ctx.place_le hL hsd hq' hq (hbd.trans hb) hb), WFF.mono_lowerDrop]
     exact hu
+  · dsimp only
+    rw [← WFF.localB_mono (Ctx.place_le hL hsd hq' hq (hbd.trans hb) hb), WFF.mono_lowerDrop]
+    exact hl
   · exact (WFF.mono_lowerDrop hL hsd hq' hq (hbd.trans hb) hb hf hd ψ hu).symm
 
+/-- ⭐**Only the weak forms**: every strong law off. -/
+structure ModalSys.WeakForms : Prop where
+  tS : ModalSys.TStrong = false
+  tSW : ModalSys.TStrongW = false
+  bS : ModalSys.BStrong = false
+  bSW : ModalSys.BStrongW = false
+  fourS : ModalSys.FourStrong = false
+  fourSW : ModalSys.FourStrongW = false
+  fiveS : ModalSys.FiveStrong = false
+  fiveSW : ModalSys.FiveStrongW = false
+  dSW : ModalSys.DStrongW = false
+
 /-- ⭐Without the strong forms **`cover` never applies**. -/
-def Cover.weak_elim (hB : ModalSys.B = false) (h5 : ModalSys.Five = false)
-    (hTS : ModalSys.TStrong = false) (hTSW : ModalSys.TStrongW = false)
-    (h4S : ModalSys.FourStrong = false) (h4SW : ModalSys.FourStrongW = false)
-    (hDSW : ModalSys.DStrongW = false) {L : Tree} {p q : Pos} {T U : VarType} :
+def Cover.weak_elim (hW : ModalSys.WeakForms) {L : Tree} {p q : Pos} {T U : VarType} :
     Cover L p q T U → False
-  | .box hs _ _ => by simp [ModalSys.onto, hTS, hB] at hs
-  | .dia hs _ _ => by simp [ModalSys.onto, hTSW, hB] at hs
-  | .liftB hs _ => by simp [ModalSys.lifts, h4S, h5] at hs
-  | .liftD hs _ => by simp [ModalSys.lifts, h4SW, h5] at hs
-  | .ext hs _ => by simp [hDSW] at hs
+  | .box hs _ _ => by simp [ModalSys.onto, hW.tS, hW.bS] at hs
+  | .dia hs _ _ => by simp [ModalSys.onto, hW.tSW, hW.bSW] at hs
+  | .liftB hs _ => by simp [ModalSys.lifts, hW.fourS, hW.fiveS] at hs
+  | .liftD hs _ => by simp [ModalSys.lifts, hW.fourSW, hW.fiveSW] at hs
+  | .ext hs _ => by simp [hW.dSW] at hs
 
 /-- A piece moved twice, along moves that fix its positions, reads the same. -/
 theorem Hyp.same_moved₂ {S Y Z : Ctx} {x : Hyp σ} (hxS : x.1.In S) (hY : Y.In S)
@@ -1773,9 +2063,13 @@ theorem optWrap {Γ : Ctx} (hx : Γ.In C) {y : VarSymb} (hy : ∃ X, (Γ.on C hx
   let χ : WFF σ Q := WFF.conjF (A.pmap (fun x hx => x.2.move hx) hA)
   have hχ : χ.UpFree := WFF.upFree_conjF _ fun φ hφ => by
     obtain ⟨x, hx, rfl⟩ := List.mem_pmap.mp hφ
-    obtain ⟨_, _, _, _, _, hu⟩ := (hA₀ x hx).1
+    obtain ⟨_, _, _, _, _, hu, -⟩ := (hA₀ x hx).1
     exact (WFF.upFree_move _ _).mpr hu
-  refine ⟨⟨P, .optx y hyP χ⟩, ⟨Γ.focus, hp, C.bd, le_rfl, rfl, hχ⟩, ?_, ?_, ?_⟩
+  have hχl : χ.LocalB := WFF.localB_conjF _ fun φ hφ => by
+    obtain ⟨x, hx, rfl⟩ := List.mem_pmap.mp hφ
+    obtain ⟨_, _, _, _, _, -, hl⟩ := (hA₀ x hx).1
+    exact (WFF.localB_move _ _).mpr hl
+  refine ⟨⟨P, .optx y hyP χ⟩, ⟨Γ.focus, hp, C.bd, le_rfl, rfl, hχ, hχl⟩, ?_, ?_, ?_⟩
   · intro r ho
     obtain ⟨φ, hφ, ho⟩ := (WFF.occ_conjF r _).mp ho
     obtain ⟨x, hx, rfl⟩ := List.mem_pmap.mp hφ
@@ -1867,7 +2161,7 @@ theorem optWrap {Γ : Ctx} (hx : Γ.In C) {y : VarSymb} (hy : ∃ X, (Γ.on C hx
     rw [← eχ] at d₀
     exact ⟨.optR List.mem_cons_self hPE hy₃ ho d₀⟩
 
-/-- ⭐**`◇⁰L`** (K, D, T, 4; the opened content of a local type). -/
+/-- ⭐**`◇⁰L`** (every system; the opened content of a local type). -/
 theorem CraigStmt.optL {Δ Θ : List (Hyp σ)} {Γ : Ctx} {y : VarSymb} {hy : ∃ X, Γ.Wit y X}
     {φ : WFF σ (Γ.openW y hy)} (h : ⟨Γ, .optx y hy φ⟩ ∈ Δ) (hx : Γ.In C)
     (hy' : ∃ X, (Γ.on C hx).Wit (y.move fun p => p) X)
@@ -1908,38 +2202,39 @@ theorem CraigStmt.optL {Δ Θ : List (Hyp σ)} {Γ : Ctx} {y : VarSymb} {hy : �
     exact ⟨_, I.swap h₂ h₁⟩
 
 /-- ⭐**`cover`**, which never applies without the strong forms. -/
-theorem CraigStmt.cover (hB : ModalSys.B = false) (h5 : ModalSys.Five = false)
-    (hTS : ModalSys.TStrong = false) (hTSW : ModalSys.TStrongW = false)
-    (h4S : ModalSys.FourStrong = false) (h4SW : ModalSys.FourStrongW = false)
-    (hDSW : ModalSys.DStrongW = false) {Δ Θ : List (Hyp σ)} {p q : Pos} {T U : VarType}
-    {L : Tree} (c : Cover L p q T U) : CraigStmt C Δ Θ :=
-  (Cover.weak_elim hB h5 hTS hTSW h4S h4SW hDSW c).elim
+theorem CraigStmt.cover (hW : ModalSys.WeakForms) {Δ Θ : List (Hyp σ)} {p q : Pos}
+    {T U : VarType} {L : Tree} (c : Cover L p q T U) : CraigStmt C Δ Θ :=
+  (Cover.weak_elim hW c).elim
 
-/-- ⭐**The wrap at a new root** (of the base type): the pieces at the place, conjoined with the
+/-- ⭐**The wrap at a new root** (of a local type): the pieces at the place, conjoined with the
     root present, the root abstracted, under `∃`. -/
-theorem exWrap {Γ : Ctx} (hx : Γ.In C) :
-    Wraps C ((Γ.on C hx).addEntry (.decl .Var)) fun x : Hyp σ => x.1.focus = Γ.focus := by
+theorem exWrap {Γ : Ctx} (hx : Γ.In C) {T : VarType} (hT : T.Local) :
+    Wraps C ((Γ.on C hx).addEntry (.decl T)) fun x : Hyp σ => x.1.focus = Γ.focus := by
   intro A hA₀
-  let E := (Γ.on C hx).addEntry (.decl .Var)
+  let E := (Γ.on C hx).addEntry (.decl T)
   have hp : C.tree.Has Γ.focus := (Γ.on C hx).here
   let P := C.place Γ.focus hp C.bd le_rfl
   have hPC : P.In C := ⟨Tree.Le.refl _, rfl⟩
   have hCE : C.In E := ⟨((Γ.on C hx).le_addEntry _).view.tree, ((Γ.on C hx).le_addEntry _).sd⟩
   have hPE : P.In E := hPC.trans hCE
-  let F := P.addEntry (.decl .Var)
+  let F := P.addEntry (.decl T)
   have hA : ∀ x ∈ A, x.1.Moves (fun p => p) F := fun x hx => by
     obtain ⟨hp, ht, hxE⟩ := (hA₀ x hx).1.facts
     exact Ctx.moves_of hp (by rw [ht]; exact Tree.Le.refl _) (hA₀ x hx).2 hxE.sd
   have hAE : HypsIn A E := fun x hx => (hA₀ x hx).1.in
   let χ : WFF σ F := WFF.conjF (A.pmap (fun x hx => x.2.move hx) hA)
-  let ψ : WFF σ (P.bind .Var) := χ.abstractFresh
+  let ψ : WFF σ (P.bind T) := χ.abstractFresh
   have hχ : χ.UpFree := WFF.upFree_conjF _ fun φ hφ => by
     obtain ⟨x, hx, rfl⟩ := List.mem_pmap.mp hφ
-    obtain ⟨_, _, _, _, _, hu⟩ := (hA₀ x hx).1
+    obtain ⟨_, _, _, _, _, hu, -⟩ := (hA₀ x hx).1
     exact (WFF.upFree_move _ _).mpr hu
-  have eψ : ψ.instFresh = χ := WFF.instFresh_abstractFresh χ
-  refine ⟨⟨P, .ex .Var ψ⟩, ⟨Γ.focus, hp, C.bd, le_rfl, rfl,
-    (WFF.upFree_subst _ _ χ).mpr hχ⟩, ?_, ?_, ?_⟩
+  have hχl : χ.LocalB := WFF.localB_conjF _ fun φ hφ => by
+    obtain ⟨x, hx, rfl⟩ := List.mem_pmap.mp hφ
+    obtain ⟨_, _, _, _, _, -, hl⟩ := (hA₀ x hx).1
+    exact (WFF.localB_move _ _).mpr hl
+  have eψ : ψ.instFresh = χ := WFF.instFresh_abstractFresh hT χ
+  refine ⟨⟨P, .ex T ψ⟩, ⟨Γ.focus, hp, C.bd, le_rfl, rfl,
+    (WFF.upFree_subst _ _ χ).mpr hχ, hT, (WFF.localB_subst _ _ χ).mpr hχl⟩, ?_, ?_, ?_⟩
   · intro r ho
     obtain ⟨φ, hφ, ho⟩ := (WFF.occ_conjF r _).mp ((WFF.occ_subst r _ _ χ).mp ho)
     obtain ⟨x, hx, rfl⟩ := List.mem_pmap.mp hφ
@@ -1967,10 +2262,10 @@ theorem exWrap {Γ : Ctx} (hx : Γ.In C) :
       simp only [A'', List.map_pmap]
     obtain ⟨d₃⟩ := conjL hFF (A.pmap (fun x hx => x.2.move hx) hA) (Δ := Δ) hΔF hΘF
       (by rw [eA]; exact ⟨d₂⟩)
-    have e₁ : (ψ.move ((Ctx.inc_on hPC).moves.bind .Var)).instFresh = χ := by
+    have e₁ : (ψ.move ((Ctx.inc_on hPC).moves.bind T)).instFresh = χ := by
       rw [WFF.move_id ψ _ (.refl _) (fun _ _ => rfl), WFF.mono_self]; exact eψ
-    have hd : HypsIn (⟨P, WFF.ex .Var ψ⟩ :: Δ) C := HypsIn.cons hPC hΔ
-    obtain ⟨d₄⟩ := wkn (Δ' := ⟨F, χ⟩ :: ⟨P, WFF.ex .Var ψ⟩ :: Δ) d₃
+    have hd : HypsIn (⟨P, WFF.ex T ψ⟩ :: Δ) C := HypsIn.cons hPC hΔ
+    obtain ⟨d₄⟩ := wkn (Δ' := ⟨F, χ⟩ :: ⟨P, WFF.ex T ψ⟩ :: Δ) d₃
       (fun z hz => by simp only [List.mem_cons] at hz ⊢; tauto) (List.Subset.refl _)
       (HypsIn.cons hFF (HypsIn.mono hd hCF)) hΘF
     rw [← e₁] at d₄
@@ -1979,38 +2274,37 @@ theorem exWrap {Γ : Ctx} (hx : Γ.In C) :
     intro Δ Θ hΔ hΘ ext
     let G := P.on E hPE
     have hG : G.In E := ⟨Tree.Le.refl _, rfl⟩
-    let t : Term σ G.toView .Var := Term.eta .Var _ (P.toView.ty_newRoot .Var)
-    have e₁ : (ψ.move ((Ctx.inc_on hPE).moves.bind .Var)).inst t = χ := by
+    let t : Term σ G.toView T := Term.eta T _ (P.toView.ty_newRoot T)
+    have e₁ : (ψ.move ((Ctx.inc_on hPE).moves.bind T)).inst t = χ := by
       rw [← eψ]; unfold WFF.instFresh; rw [← WFF.wk_le]
     obtain ⟨d₀⟩ := conjR (C := E) hG (A.pmap (fun x hx => x.2.move hx) hA)
-      (Θ := ⟨P, WFF.ex .Var ψ⟩ :: Θ) hΔ (HypsIn.cons hPE hΘ)
+      (Θ := ⟨P, WFF.ex T ψ⟩ :: Θ) hΔ (HypsIn.cons hPE hΘ)
       (fun φ hφ => by
         obtain ⟨x, hx, rfl⟩ := List.mem_pmap.mp hφ
         obtain ⟨hp, ht, hxE⟩ := (hA₀ x hx).1.facts
         obtain ⟨d'⟩ := ext x hx
-        obtain ⟨d''⟩ := wkn (Θ' := x :: ⟨P, WFF.ex .Var ψ⟩ :: Θ) d' (List.Subset.refl _)
+        obtain ⟨d''⟩ := wkn (Θ' := x :: ⟨P, WFF.ex T ψ⟩ :: Θ) d' (List.Subset.refl _)
           (fun z hz => by simp only [List.mem_cons] at hz ⊢; tauto) hΔ
           (HypsIn.cons hxE (HypsIn.cons hPE hΘ))
         exact sameR d'' (Hyp.same_moved hxE hG hp (hA₀ x hx).2 (hA x hx) fun _ _ => rfl) hΔ
           (HypsIn.cons hPE hΘ))
-    have d₀' : Der σ true E Δ (⟨G, χ⟩ :: ⟨P, WFF.ex .Var ψ⟩ :: Θ) := d₀
+    have d₀' : Der σ true E Δ (⟨G, χ⟩ :: ⟨P, WFF.ex T ψ⟩ :: Θ) := d₀
     rw [← e₁] at d₀'
     exact ⟨.exR List.mem_cons_self hPE t d₀'⟩
 
-/-- ⭐**`∀R`** (K, D, T, 4; a root of the base type). -/
+/-- ⭐**`∀R`** (every system; a root of a local type). -/
 theorem CraigStmt.allR {Δ Θ : List (Hyp σ)} {Γ : Ctx} {T : VarType} {φ : WFF σ (Γ.bind T)}
-    (hT : T = .Var) (h : ⟨Γ, .all T φ⟩ ∈ Θ) (hx : Γ.In C)
+    (hT : T.Local) (h : ⟨Γ, .all T φ⟩ ∈ Θ) (hx : Γ.In C)
     (ih : CraigStmt ((Γ.on C hx).addEntry (.decl T)) Δ
       (⟨_, (φ.move ((Ctx.inc_on hx).moves.bind T)).instFresh⟩ :: Θ)) : CraigStmt C Δ Θ := by
-  subst hT
   classical
-  let E := (Γ.on C hx).addEntry (.decl .Var)
-  let φ' : Hyp σ := ⟨E, (φ.move ((Ctx.inc_on hx).moves.bind .Var)).instFresh⟩
+  let E := (Γ.on C hx).addEntry (.decl T)
+  let φ' : Hyp σ := ⟨E, (φ.move ((Ctx.inc_on hx).moves.bind T)).instFresh⟩
   have hCE : C.In E := ⟨((Γ.on C hx).le_addEntry _).view.tree, ((Γ.on C hx).le_addEntry _).sd⟩
   have hp : C.tree.Has Γ.focus := (Γ.on C hx).here
   have hEE : E.In E := Ctx.In.refl _
-  have hd : TreeDrop Γ.focus C.tree E.tree := TreeDrop.addEntry hp trivial
-  have key : ∀ Δ₁ Θ₁ Δ₂ Θ₂ : List (Hyp σ), ⟨Γ, .all .Var φ⟩ ∈ Θ₁ → Δ ⊆ Δ₁ ++ Δ₂ →
+  have hd : TreeDrop Γ.focus C.tree E.tree := TreeDrop.addEntry hp hT
+  have key : ∀ Δ₁ Θ₁ Δ₂ Θ₂ : List (Hyp σ), ⟨Γ, .all T φ⟩ ∈ Θ₁ → Δ ⊆ Δ₁ ++ Δ₂ →
       Θ ⊆ Θ₁ ++ Θ₂ → HypsIn (Δ₁ ++ Θ₁) C → HypsIn (Δ₂ ++ Θ₂) C →
       ∃ M, Itp C Δ₁ Θ₁ Δ₂ Θ₂ M := by
     intro Δ₁ Θ₁ Δ₂ Θ₂ hq sΔ sΘ h₁ h₂
@@ -2021,7 +2315,7 @@ theorem CraigStmt.allR {Δ Θ : List (Hyp σ)} {Γ : Ctx} {T : VarType} {φ : WF
       (fun z hz => by
         have := @sΘ z; simp only [List.mem_append, List.mem_cons] at hz this ⊢; tauto)
       h₁' (HypsIn.mono h₂ hCE)
-    refine Itp.fold hCE (fun x : Hyp σ => x.1.focus = Γ.focus) (exWrap hx)
+    refine Itp.fold hCE (fun x : Hyp σ => x.1.focus = Γ.focus) (exWrap hx hT)
       (Piece.lowerDrop hCE.tree hCE.sd le_rfl hd) I h₁' h₂ (fun K hK d => ?_) ?_
     · obtain ⟨d'⟩ := wkn (Δ' := Δ₁) (Θ' := φ' :: (K ++ Θ₁)) d (List.Subset.refl _)
         (fun y hy => by simp only [List.mem_append, List.mem_cons] at hy ⊢; tauto)
@@ -2040,21 +2334,20 @@ theorem CraigStmt.allR {Δ Θ : List (Hyp σ)} {Γ : Ctx} {T : VarType} {φ : WF
   · obtain ⟨M, I⟩ := key _ _ _ _ hq (sub_comm sΔ) (sub_comm sΘ) h₂ h₁
     exact ⟨_, I.swap h₂ h₁⟩
 
-/-- ⭐**`∃L`** (K, D, T, 4; a root of the base type). -/
+/-- ⭐**`∃L`** (every system; a root of a local type). -/
 theorem CraigStmt.exL {Δ Θ : List (Hyp σ)} {Γ : Ctx} {T : VarType} {φ : WFF σ (Γ.bind T)}
-    (hT : T = .Var) (h : ⟨Γ, .ex T φ⟩ ∈ Δ) (hx : Γ.In C)
+    (hT : T.Local) (h : ⟨Γ, .ex T φ⟩ ∈ Δ) (hx : Γ.In C)
     (ih : CraigStmt ((Γ.on C hx).addEntry (.decl T))
       (⟨_, (φ.move ((Ctx.inc_on hx).moves.bind T)).instFresh⟩ :: Δ) Θ) :
     CraigStmt C Δ Θ := by
-  subst hT
   classical
-  let E := (Γ.on C hx).addEntry (.decl .Var)
-  let φ' : Hyp σ := ⟨E, (φ.move ((Ctx.inc_on hx).moves.bind .Var)).instFresh⟩
+  let E := (Γ.on C hx).addEntry (.decl T)
+  let φ' : Hyp σ := ⟨E, (φ.move ((Ctx.inc_on hx).moves.bind T)).instFresh⟩
   have hCE : C.In E := ⟨((Γ.on C hx).le_addEntry _).view.tree, ((Γ.on C hx).le_addEntry _).sd⟩
   have hp : C.tree.Has Γ.focus := (Γ.on C hx).here
   have hEE : E.In E := Ctx.In.refl _
-  have hd : TreeDrop Γ.focus C.tree E.tree := TreeDrop.addEntry hp trivial
-  have key : ∀ Δ₁ Θ₁ Δ₂ Θ₂ : List (Hyp σ), ⟨Γ, .ex .Var φ⟩ ∈ Δ₁ → Δ ⊆ Δ₁ ++ Δ₂ →
+  have hd : TreeDrop Γ.focus C.tree E.tree := TreeDrop.addEntry hp hT
+  have key : ∀ Δ₁ Θ₁ Δ₂ Θ₂ : List (Hyp σ), ⟨Γ, .ex T φ⟩ ∈ Δ₁ → Δ ⊆ Δ₁ ++ Δ₂ →
       Θ ⊆ Θ₁ ++ Θ₂ → HypsIn (Δ₁ ++ Θ₁) C → HypsIn (Δ₂ ++ Θ₂) C →
       ∃ M, Itp C Δ₁ Θ₁ Δ₂ Θ₂ M := by
     intro Δ₁ Θ₁ Δ₂ Θ₂ hq sΔ sΘ h₁ h₂
@@ -2063,7 +2356,7 @@ theorem CraigStmt.exL {Δ Θ : List (Hyp σ)} {Γ : Ctx} {T : VarType} {φ : WFF
       (fun z hz => by
         have := @sΔ z; simp only [List.mem_append, List.mem_cons] at hz this ⊢; tauto)
       sΘ h₁' (HypsIn.mono h₂ hCE)
-    refine Itp.fold hCE (fun x : Hyp σ => x.1.focus = Γ.focus) (exWrap hx)
+    refine Itp.fold hCE (fun x : Hyp σ => x.1.focus = Γ.focus) (exWrap hx hT)
       (Piece.lowerDrop hCE.tree hCE.sd le_rfl hd) I h₁' h₂
       (fun K _ d => ⟨.exL hq hx d⟩) ?_
     rintro r ⟨z, hz, ho⟩
@@ -2080,215 +2373,95 @@ theorem CraigStmt.exL {Δ Θ : List (Hyp σ)} {Γ : Ctx} {T : VarType} {φ : WFF
 
 end Der
 
-/-! ## The fragment: binders of the base type, local entries -/
-
-/-- ⭐**Every `∀`/`∃` binds the base type.** -/
-def WFF.VarB {Γ : Ctx} : WFF σ Γ → Prop
-  | .atom _ => True
-  | .eq _ _ => True
-  | .top => True
-  | .bot => True
-  | .and φ ψ => φ.VarB ∧ ψ.VarB
-  | .or φ ψ => φ.VarB ∧ ψ.VarB
-  | .imp φ ψ => φ.VarB ∧ ψ.VarB
-  | .all T φ => T = .Var ∧ φ.VarB
-  | .ex T φ => T = .Var ∧ φ.VarB
-  | .box φ => φ.VarB
-  | .optx _ _ φ => φ.VarB
-  | .up _ φ => φ.VarB
-
-theorem WFF.varB_move : {Γ : Ctx} → {ρ : Pos → Pos} → {ν : Root → Name} →
-    {Γ' : Ctx} → (h : Γ.Moves ρ Γ' ν) → (φ : WFF σ Γ) → ((φ.move h).VarB ↔ φ.VarB)
-  | _, _, _, _, _, .atom _ => Iff.rfl
-  | _, _, _, _, _, .eq _ _ => Iff.rfl
-  | _, _, _, _, _, .top => Iff.rfl
-  | _, _, _, _, _, .bot => Iff.rfl
-  | _, _, _, _, h, .and φ ψ => and_congr (varB_move h φ) (varB_move h ψ)
-  | _, _, _, _, h, .or φ ψ => and_congr (varB_move h φ) (varB_move h ψ)
-  | _, _, _, _, h, .imp φ ψ => and_congr (varB_move h φ) (varB_move h ψ)
-  | _, _, _, _, h, .all T φ => and_congr Iff.rfl (varB_move (h.bind T) φ)
-  | _, _, _, _, h, .ex T φ => and_congr Iff.rfl (varB_move (h.bind T) φ)
-  | _, _, _, _, h, .box φ => varB_move h.push φ
-  | _, _, _, _, h, .optx y hy φ => varB_move (h.openW y hy _) φ
-  | _, _, _, _, h, .up hh φ => varB_move (h.down hh _) φ
-
-theorem WFF.varB_mono : {Γ Γ' : Ctx} → (h : Γ.Le Γ') → (φ : WFF σ Γ) →
-    ((φ.mono h).VarB ↔ φ.VarB)
-  | _, _, _, .atom _ => Iff.rfl
-  | _, _, _, .eq _ _ => Iff.rfl
-  | _, _, _, .top => Iff.rfl
-  | _, _, _, .bot => Iff.rfl
-  | _, _, h, .and φ ψ => and_congr (varB_mono h φ) (varB_mono h ψ)
-  | _, _, h, .or φ ψ => and_congr (varB_mono h φ) (varB_mono h ψ)
-  | _, _, h, .imp φ ψ => and_congr (varB_mono h φ) (varB_mono h ψ)
-  | _, _, h, .all T φ => and_congr Iff.rfl (varB_mono (h.bind T) φ)
-  | _, _, h, .ex T φ => and_congr Iff.rfl (varB_mono (h.bind T) φ)
-  | _, _, h, .box φ => varB_mono h.push φ
-  | _, _, h, .optx y hy φ => varB_mono (h.openW y hy _) φ
-  | _, _, h, .up hh φ => varB_mono (h.down hh _) φ
-
-theorem WFF.varB_subst : (θ : Subst σ) → {Γ Δ : Ctx} → (h : θ.OnC Γ Δ) → (φ : WFF σ Γ) →
-    ((φ.subst θ h).VarB ↔ φ.VarB)
-  | _, _, _, _, .atom _ => Iff.rfl
-  | _, _, _, _, .eq _ _ => Iff.rfl
-  | _, _, _, _, .top => Iff.rfl
-  | _, _, _, _, .bot => Iff.rfl
-  | θ, _, _, h, .and φ ψ => and_congr (varB_subst θ h φ) (varB_subst θ h ψ)
-  | θ, _, _, h, .or φ ψ => and_congr (varB_subst θ h φ) (varB_subst θ h ψ)
-  | θ, _, _, h, .imp φ ψ => and_congr (varB_subst θ h φ) (varB_subst θ h ψ)
-  | θ, Γ, Δ, h, .all T φ => and_congr Iff.rfl (varB_subst (θ.under Γ Δ) (h.bind T) φ)
-  | θ, Γ, Δ, h, .ex T φ => and_congr Iff.rfl (varB_subst (θ.under Γ Δ) (h.bind T) φ)
-  | θ, _, _, h, .box φ => varB_subst θ h.push φ
-  | θ, _, _, h, .optx y hy φ => varB_subst θ (h.openW y hy _) φ
-  | θ, _, _, h, .up hh φ => varB_subst θ (h.down hh _) φ
-
-theorem WFF.varB_inst {Γ : Ctx} {T : VarType} (φ : WFF σ (Γ.bind T)) (t : Term σ Γ.toView T) :
-    (φ.inst t).VarB ↔ φ.VarB := WFF.varB_subst _ _ φ
-
-theorem WFF.varB_instFresh {Γ : Ctx} {T : VarType} (φ : WFF σ (Γ.bind T)) :
-    φ.instFresh.VarB ↔ φ.VarB := (WFF.varB_inst _ _).trans (WFF.varB_mono _ φ)
-
-theorem WFF.IsAtom.varB {Γ : Ctx} {φ : WFF σ Γ} (h : φ.IsAtom) : φ.VarB := by
-  cases φ <;> first | exact trivial | exact h.elim
-
-/-- Entries of local types. -/
-def Entry.Local : Entry → Prop
-  | .decl T => T.Local
-  | .wit X => X.Local
-
-/-- ⭐**Every root of the tree has a local type.** -/
-def Tree.LocalEntries (L : Tree) : Prop := ∀ r e, L.entry r = some e → e.Local
-
-namespace Tree.LocalEntries
-
-variable {L : Tree}
-
-theorem add (h : L.LocalEntries) (p : Pos) (f : Bool) : (L.add p f).LocalEntries :=
-  fun r e he => h r e (Tree.entry_add he).2
-
-theorem openF (h : L.LocalEntries) (p : Pos) (y : VarSymb) :
-    (L.modify (Layer.openF y) p).LocalEntries :=
-  fun r e he => h r e (by rwa [Tree.entry_openF] at he)
-
-theorem addEntry {V : View} (h : V.tree.LocalEntries) :
-    (V.addEntry (.decl .Var)).tree.LocalEntries := fun r e he => by
-  by_cases hr : r = V.newRoot
-  · subst hr
-    rw [V.entry_addEntry_self] at he
-    cases he
-    exact trivial
-  · rw [View.entry_addEntry_ne hr] at he
-    exact h r e he
-
-/-- Values over local roots have local types. -/
-theorem ref (h : L.LocalEntries) : ∀ {v : VarSymb} {T : VarType}, L.Ref v T → T.Local
-  | .root r, _, hv => hv.elim (fun e => h r _ e) fun e => h r _ e.1
-  | .step _ .fst, _, ⟨_, hv⟩ => (ref h hv).1
-  | .step _ .snd, _, ⟨_, hv⟩ => (ref h hv).2
-  | .step _ (.box _), _, hv => (ref h hv.1).elim
-  | .step _ (.dia _), _, hv => (ref h hv.1).elim
-
-/-- ⭐**Witnesses over local roots have local contents.** -/
-theorem wit (h : L.LocalEntries) : ∀ {y : VarSymb} {X : VarType}, L.Wit y X → X.Local
-  | .root r, _, hy => h r _ hy
-  | .step _ (.dia _), _, hy => (ref h hy.1).elim
-  | .step _ .fst, _, hy => hy.elim
-  | .step _ .snd, _, hy => hy.elim
-  | .step _ (.box _), _, hy => hy.elim
-
-end Tree.LocalEntries
 
 namespace Der
 
-theorem varB_cons {x : Hyp σ} {L : List (Hyp σ)} (hx : x.2.VarB) (h : ∀ y ∈ L, y.2.VarB) :
-    ∀ y ∈ x :: L, y.2.VarB := fun y hy => (List.mem_cons.mp hy).elim (fun e => e ▸ hx) (h y)
+theorem localB_cons {x : Hyp σ} {L : List (Hyp σ)} (hx : x.2.LocalB) (h : ∀ y ∈ L, y.2.LocalB) :
+    ∀ y ∈ x :: L, y.2.LocalB := fun y hy => (List.mem_cons.mp hy).elim (fun e => e ▸ hx) (h y)
 
-/-- ⭐⭐**Craig's statement for every cut-free derivation in the fragment** (K, D, T, 4, weak forms;
-    `∀`/`∃` over the base type, roots of local types): every split of its sequent has an
-    interpolant. -/
-theorem craigA (hB : ModalSys.B = false) (h5 : ModalSys.Five = false)
-    (hTS : ModalSys.TStrong = false) (hTSW : ModalSys.TStrongW = false)
-    (h4S : ModalSys.FourStrong = false) (h4SW : ModalSys.FourStrongW = false)
-    (hDSW : ModalSys.DStrongW = false) :
+/-- ⭐⭐**Craig's statement for every cut-free derivation in the fragment** (every system of the
+    cube, weak forms; `∀`/`∃` over local types, roots of local types): every split of its
+    sequent has an interpolant. -/
+theorem craigA (hW : ModalSys.WeakForms) :
     ∀ {C : Ctx} {Δ Θ : List (Hyp σ)}, Der σ false C Δ Θ → C.tree.LocalEntries →
-      (∀ x ∈ Δ, x.2.VarB) → (∀ x ∈ Θ, x.2.VarB) → CraigStmt C Δ Θ
+      (∀ x ∈ Δ, x.2.LocalB) → (∀ x ∈ Θ, x.2.LocalB) → CraigStmt C Δ Θ
   | _, _, _, .ax hat hl hr e, _, _, _ => CraigStmt.ax hat hl hr e
   | _, _, _, .botL hl, _, _, _ => CraigStmt.botL hl
   | _, _, _, .topR hr, _, _, _ => CraigStmt.topR hr
   | _, _, _, .andL h d, hL, hΔ, hΘ =>
       have hv := hΔ _ h
-      CraigStmt.andL h (craigA hB h5 hTS hTSW h4S h4SW hDSW d hL
-        (varB_cons hv.1 (varB_cons hv.2 hΔ)) hΘ)
+      CraigStmt.andL h (craigA hW d hL
+        (localB_cons hv.1 (localB_cons hv.2 hΔ)) hΘ)
   | _, _, _, .andR h d₁ d₂, hL, hΔ, hΘ =>
       have hv := hΘ _ h
-      CraigStmt.andR h (craigA hB h5 hTS hTSW h4S h4SW hDSW d₁ hL hΔ (varB_cons hv.1 hΘ))
-        (craigA hB h5 hTS hTSW h4S h4SW hDSW d₂ hL hΔ (varB_cons hv.2 hΘ))
+      CraigStmt.andR h (craigA hW d₁ hL hΔ (localB_cons hv.1 hΘ))
+        (craigA hW d₂ hL hΔ (localB_cons hv.2 hΘ))
   | _, _, _, .orL h d₁ d₂, hL, hΔ, hΘ =>
       have hv := hΔ _ h
-      CraigStmt.orL h (craigA hB h5 hTS hTSW h4S h4SW hDSW d₁ hL (varB_cons hv.1 hΔ) hΘ)
-        (craigA hB h5 hTS hTSW h4S h4SW hDSW d₂ hL (varB_cons hv.2 hΔ) hΘ)
+      CraigStmt.orL h (craigA hW d₁ hL (localB_cons hv.1 hΔ) hΘ)
+        (craigA hW d₂ hL (localB_cons hv.2 hΔ) hΘ)
   | _, _, _, .orR h d, hL, hΔ, hΘ =>
       have hv := hΘ _ h
-      CraigStmt.orR h (craigA hB h5 hTS hTSW h4S h4SW hDSW d hL hΔ
-        (varB_cons hv.1 (varB_cons hv.2 hΘ)))
+      CraigStmt.orR h (craigA hW d hL hΔ
+        (localB_cons hv.1 (localB_cons hv.2 hΘ)))
   | _, _, _, .impL h d₁ d₂, hL, hΔ, hΘ =>
       have hv := hΔ _ h
-      CraigStmt.impL h (craigA hB h5 hTS hTSW h4S h4SW hDSW d₁ hL hΔ (varB_cons hv.1 hΘ))
-        (craigA hB h5 hTS hTSW h4S h4SW hDSW d₂ hL (varB_cons hv.2 hΔ) hΘ)
+      CraigStmt.impL h (craigA hW d₁ hL hΔ (localB_cons hv.1 hΘ))
+        (craigA hW d₂ hL (localB_cons hv.2 hΔ) hΘ)
   | _, _, _, .impR h d, hL, hΔ, hΘ =>
       have hv := hΘ _ h
-      CraigStmt.impR h (craigA hB h5 hTS hTSW h4S h4SW hDSW d hL (varB_cons hv.1 hΔ)
-        (varB_cons hv.2 hΘ))
+      CraigStmt.impR h (craigA hW d hL (localB_cons hv.1 hΔ)
+        (localB_cons hv.2 hΘ))
   | _, _, _, .allL h hx t d, hL, hΔ, hΘ =>
       have hv := hΔ _ h
-      CraigStmt.allL h hx t (craigA hB h5 hTS hTSW h4S h4SW hDSW d hL
-        (varB_cons ((WFF.varB_inst _ t).mpr ((WFF.varB_move _ _).mpr hv.2)) hΔ) hΘ)
+      CraigStmt.allL h hx t (craigA hW d hL
+        (localB_cons ((WFF.localB_inst _ t).mpr ((WFF.localB_move _ _).mpr hv.2)) hΔ) hΘ)
   | _, _, _, .exR h hx t d, hL, hΔ, hΘ =>
       have hv := hΘ _ h
-      CraigStmt.exR h hx t (craigA hB h5 hTS hTSW h4S h4SW hDSW d hL hΔ
-        (varB_cons ((WFF.varB_inst _ t).mpr ((WFF.varB_move _ _).mpr hv.2)) hΘ))
+      CraigStmt.exR h hx t (craigA hW d hL hΔ
+        (localB_cons ((WFF.localB_inst _ t).mpr ((WFF.localB_move _ _).mpr hv.2)) hΘ))
   | C, _, _, @Der.allR _ _ _ _ Γ _ _ T φ h hx d, hL, hΔ, hΘ =>
       have hv := hΘ _ h
-      CraigStmt.allR hv.1 h hx (craigA hB h5 hTS hTSW h4S h4SW hDSW d
-        (hv.1 ▸ Tree.LocalEntries.addEntry (V := (Γ.on C hx).toView) hL) hΔ
-        (varB_cons ((WFF.varB_instFresh _).mpr ((WFF.varB_move _ _).mpr hv.2)) hΘ))
+      CraigStmt.allR hv.1 h hx (craigA hW d
+        (Tree.LocalEntries.addEntry (V := (Γ.on C hx).toView) hL hv.1) hΔ
+        (localB_cons ((WFF.localB_instFresh _).mpr ((WFF.localB_move _ _).mpr hv.2)) hΘ))
   | C, _, _, @Der.exL _ _ _ _ Γ _ _ T φ h hx d, hL, hΔ, hΘ =>
       have hv := hΔ _ h
-      CraigStmt.exL hv.1 h hx (craigA hB h5 hTS hTSW h4S h4SW hDSW d
-        (hv.1 ▸ Tree.LocalEntries.addEntry (V := (Γ.on C hx).toView) hL)
-        (varB_cons ((WFF.varB_instFresh _).mpr ((WFF.varB_move _ _).mpr hv.2)) hΔ) hΘ)
+      CraigStmt.exL hv.1 h hx (craigA hW d
+        (Tree.LocalEntries.addEntry (V := (Γ.on C hx).toView) hL hv.1)
+        (localB_cons ((WFF.localB_instFresh _).mpr ((WFF.localB_move _ _).mpr hv.2)) hΔ) hΘ)
   | _, _, _, .refl hx t d, hL, hΔ, hΘ =>
-      CraigStmt.refl hx t (craigA hB h5 hTS hTSW h4S h4SW hDSW d hL
-        (varB_cons trivial hΔ) hΘ)
+      CraigStmt.refl hx t (craigA hW d hL
+        (localB_cons trivial hΔ) hΘ)
   | _, _, _, .repl hx hφ s t he ha hee haa d, hL, hΔ, hΘ =>
-      CraigStmt.repl hx hφ s t he ha hee haa (craigA hB h5 hTS hTSW h4S h4SW hDSW d hL
-        (varB_cons ((WFF.varB_inst _ t).mpr hφ.varB) hΔ) hΘ)
+      CraigStmt.repl hx hφ s t he ha hee haa (craigA hW d hL
+        (localB_cons ((WFF.localB_inst _ t).mpr hφ.localB) hΔ) hΘ)
   | _, _, _, .boxR h hx d, hL, hΔ, hΘ =>
       have hv := hΘ _ h
-      CraigStmt.boxR hB h5 h hx (craigA hB h5 hTS hTSW h4S h4SW hDSW d (hL.add _ _) hΔ
-        (varB_cons ((WFF.varB_move _ _).mpr hv) hΘ))
+      CraigStmt.boxR hL h hx (craigA hW d (hL.add _ _) hΔ
+        (localB_cons ((WFF.localB_move _ _).mpr hv) hΘ))
   | _, _, _, .boxL h hx ha d, hL, hΔ, hΘ =>
       have hv := hΔ _ h
-      CraigStmt.boxL h hx ha (craigA hB h5 hTS hTSW h4S h4SW hDSW d hL
-        (varB_cons ((WFF.varB_move _ _).mpr hv) hΔ) hΘ)
+      CraigStmt.boxL h hx ha (craigA hW d hL
+        (localB_cons ((WFF.localB_move _ _).mpr hv) hΔ) hΘ)
   | _, _, _, .upL hh h d, hL, hΔ, hΘ =>
       have hv := hΔ _ h
-      CraigStmt.upL hh h (craigA hB h5 hTS hTSW h4S h4SW hDSW d hL (varB_cons hv hΔ) hΘ)
+      CraigStmt.upL hh h (craigA hW d hL (localB_cons hv hΔ) hΘ)
   | _, _, _, .upR hh h d, hL, hΔ, hΘ =>
       have hv := hΘ _ h
-      CraigStmt.upR hh h (craigA hB h5 hTS hTSW h4S h4SW hDSW d hL hΔ (varB_cons hv hΘ))
+      CraigStmt.upR hh h (craigA hW d hL hΔ (localB_cons hv hΘ))
   | _, _, _, .optL h hx hy' d, hL, hΔ, hΘ =>
       have hv := hΔ _ h
       CraigStmt.optL h hx hy' (fun _ hX => hL.wit hX.2)
-        (craigA hB h5 hTS hTSW h4S h4SW hDSW d (hL.openF _ _)
-          (varB_cons ((WFF.varB_move _ _).mpr hv) hΔ) hΘ)
+        (craigA hW d (hL.openF _ _)
+          (localB_cons ((WFF.localB_move _ _).mpr hv) hΔ) hΘ)
   | _, _, _, .optR h hx hy' ho d, hL, hΔ, hΘ =>
       have hv := hΘ _ h
-      CraigStmt.optR h hx hy' ho (craigA hB h5 hTS hTSW h4S h4SW hDSW d hL hΔ
-        (varB_cons ((WFF.varB_mono _ _).mpr ((WFF.varB_move _ _).mpr hv)) hΘ))
+      CraigStmt.optR h hx hy' ho (craigA hW d hL hΔ
+        (localB_cons ((WFF.localB_mono _ _).mpr ((WFF.localB_move _ _).mpr hv)) hΘ))
   | _, _, _, .serial hD hp d, hL, hΔ, hΘ =>
-      CraigStmt.serial hB h5 hD hp (craigA hB h5 hTS hTSW h4S h4SW hDSW d (hL.add _ _) hΔ hΘ)
-  | _, _, _, .cover _ c _ _ _, _, _, _ => CraigStmt.cover hB h5 hTS hTSW h4S h4SW hDSW c
+      CraigStmt.serial hL hD hp (craigA hW d (hL.add _ _) hΔ hΘ)
+  | _, _, _, .cover _ c _ _ _, _, _, _ => CraigStmt.cover hW c
   | _, _, _, .cut hk _ _ _, _, _, _ => absurd hk (by decide)
 
 end Der
@@ -2436,14 +2609,11 @@ theorem toWFF_L {X : Ctx} (hX : X.In C) : ∀ (M : MF σ) (h : ∀ x ∈ M.atoms
             (hypsIn_append hcC hN) hΘ
       exact ⟨.andL List.mem_cons_self d⟩
 
-/-- ⭐⭐⭐**Craig interpolation** (K, D, T, 4 and their combinations, weak forms; `∀`/`∃` over the
-    base type, roots of local types; at a context whose tree is one place): from `φ ⇒ ψ`, a
+/-- ⭐⭐⭐**Craig interpolation** (every system of the cube, weak forms; `∀`/`∃` over local
+    types, roots of local types; at a context whose tree is one place): from `φ ⇒ ψ`, a
     formula `χ` with `φ ⇒ χ` and `χ ⇒ ψ`, cut-free, every relation symbol of `χ` in both. -/
-theorem craig (hB : ModalSys.B = false) (h5 : ModalSys.Five = false)
-    (hTS : ModalSys.TStrong = false) (hTSW : ModalSys.TStrongW = false)
-    (h4S : ModalSys.FourStrong = false) (h4SW : ModalSys.FourStrongW = false)
-    (hDSW : ModalSys.DStrongW = false) {Γ : Ctx} (hone : ∀ q, Γ.tree.Has q → q = Γ.focus)
-    (hL : Γ.tree.LocalEntries) {φ ψ : WFF σ Γ} (hφ : φ.VarB) (hψ : ψ.VarB)
+theorem craig (hW : ModalSys.WeakForms) {Γ : Ctx} (hone : ∀ q, Γ.tree.Has q → q = Γ.focus)
+    (hL : Γ.tree.LocalEntries) {φ ψ : WFF σ Γ} (hφ : φ.LocalB) (hψ : ψ.LocalB)
     (d : Der σ true Γ [⟨Γ, φ⟩] [⟨Γ, ψ⟩]) :
     ∃ χ : WFF σ Γ, Nonempty (Der σ false Γ [⟨Γ, φ⟩] [⟨Γ, χ⟩]) ∧
       Nonempty (Der σ false Γ [⟨Γ, χ⟩] [⟨Γ, ψ⟩]) ∧ ∀ r, χ.Occ r → φ.Occ r ∧ ψ.Occ r := by
@@ -2452,7 +2622,7 @@ theorem craig (hB : ModalSys.B = false) (h5 : ModalSys.Five = false)
   have h2 : HypsIn [⟨Γ, ψ⟩] Γ := HypsIn.cons hΓ fun _ h => by cases h
   have h0 : HypsIn ([] : List (Hyp σ)) Γ := fun _ h => by cases h
   obtain ⟨d'⟩ := cutElim d h1 h2
-  obtain ⟨M, I⟩ := craigA hB h5 hTS hTSW h4S h4SW hDSW d' hL
+  obtain ⟨M, I⟩ := craigA hW d' hL
     (fun x hx => by simp only [List.mem_singleton] at hx; subst hx; exact hφ)
     (fun x hx => by simp only [List.mem_singleton] at hx; subst hx; exact hψ)
     [⟨Γ, φ⟩] [] [] [⟨Γ, ψ⟩] (List.subset_append_left _ _) (List.subset_append_right _ _)
@@ -2473,6 +2643,45 @@ theorem craig (hB : ModalSys.B = false) (h5 : ModalSys.Five = false)
     simp only [List.append_nil, List.nil_append, List.mem_singleton] at hy hz
     subst hy hz
     exact ⟨h₁, h₂⟩
+
+/-! ## In natural deduction -/
+
+/-- `→` introduced on the right. -/
+theorem impIntro {k : Bool} {Γ : Ctx} {a b : WFF σ Γ} (d : Der σ k Γ [⟨Γ, a⟩] [⟨Γ, b⟩]) :
+    Nonempty (Der σ k Γ [] [⟨Γ, a.imp b⟩]) := by
+  have hΓ : Γ.In Γ := Ctx.In.refl _
+  obtain ⟨d'⟩ := wkn (Δ' := [⟨Γ, a⟩]) (Θ' := [⟨Γ, b⟩, ⟨Γ, a.imp b⟩]) d (List.Subset.refl _)
+    (fun _ h => by simp only [List.mem_cons] at h ⊢; tauto)
+    (HypsIn.cons hΓ fun _ h => by cases h) (HypsIn.cons hΓ (HypsIn.cons hΓ fun _ h => by cases h))
+  exact ⟨.impR (List.mem_singleton_self _) d'⟩
+
+/-- `→` eliminated, by a cut. -/
+theorem impElim {Γ : Ctx} {a b : WFF σ Γ} (d : Der σ true Γ [] [⟨Γ, a.imp b⟩]) :
+    Nonempty (Der σ true Γ [⟨Γ, a⟩] [⟨Γ, b⟩]) := by
+  have hΓ : Γ.In Γ := Ctx.In.refl _
+  have h0 : HypsIn ([] : List (Hyp σ)) Γ := fun _ h => by cases h
+  obtain ⟨d₁⟩ := wkn (Δ' := [⟨Γ, a⟩]) (Θ' := [⟨Γ, a.imp b⟩, ⟨Γ, b⟩]) d (List.nil_subset _)
+    (fun _ h => by simp only [List.mem_cons] at h ⊢; tauto)
+    (HypsIn.cons hΓ h0) (HypsIn.cons hΓ (HypsIn.cons hΓ h0))
+  obtain ⟨i₁⟩ := Der.axSame (k := true) (C := Γ) (Δ := [⟨Γ, a.imp b⟩, ⟨Γ, a⟩])
+    (Θ := [⟨Γ, a⟩, ⟨Γ, b⟩]) (φ := a) (by simp) (by simp) hΓ
+  obtain ⟨i₂⟩ := Der.axSame (k := true) (C := Γ) (Δ := [⟨Γ, b⟩, ⟨Γ, a.imp b⟩, ⟨Γ, a⟩])
+    (Θ := [⟨Γ, b⟩]) (φ := b) (by simp) (by simp) hΓ
+  exact ⟨.cut rfl hΓ (φ := a.imp b) d₁ (.impL List.mem_cons_self i₁ i₂)⟩
+
+/-- ⭐⭐⭐**Craig interpolation in natural deduction** (every system of the cube, weak forms;
+    `∀`/`∃` over local types, roots of local types; at a context whose tree is one place):
+    from `⊢ φ → ψ`, a formula `χ` with `⊢ φ → χ` and `⊢ χ → ψ`, every relation symbol of `χ` in
+    both. -/
+theorem craigND (hW : ModalSys.WeakForms) {Γ : Ctx} (hone : ∀ q, Γ.tree.Has q → q = Γ.focus)
+    (hL : Γ.tree.LocalEntries) {φ ψ : WFF σ Γ} (hφ : φ.LocalB) (hψ : ψ.LocalB)
+    (p : Proof σ Γ [] (φ.imp ψ)) :
+    ∃ χ : WFF σ Γ, Nonempty (Proof σ Γ [] (φ.imp χ)) ∧ Nonempty (Proof σ Γ [] (χ.imp ψ)) ∧
+      ∀ r, χ.Occ r → φ.Occ r ∧ ψ.Occ r := by
+  obtain ⟨d⟩ := Der.nd_iff.mp ⟨p⟩
+  obtain ⟨d'⟩ := impElim d
+  obtain ⟨χ, ⟨d₁⟩, ⟨d₂⟩, hocc⟩ := craig hW hone hL hφ hψ d'
+  exact ⟨χ, Der.nd_iff.mpr (impIntro d₁.withCut), Der.nd_iff.mpr (impIntro d₂.withCut), hocc⟩
 
 end Der
 
