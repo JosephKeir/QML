@@ -2230,6 +2230,33 @@ strict 72/72, no `sorry`): ⭐⭐⭐**Craig A complete.***
   Wrinkle: a piece at an off-walk place may mention that place's own slots (unused by `φ`, `ψ`; terms from
   `∀L`), so the fold needs `∃` over them too (abstraction as `exWrap`).  With B/5 the walk can go up, so
   "walk = ancestors" needs restating.  Not built.
+*Walk contexts built (2026-12-05, uncommitted; strict 72/72).*  `Ctx.downs Γ i` (`i` moves back along the
+walk), ⭐`WFF.ups` (`⇑ⁱ`), `upsR`/`upsL` (derivations through `⇑ⁱ` on either side), `MF.toWFFf` with
+`toWFFf_R/L` (a multiformula as one formula, each piece read by any transport that is derivable on both
+sides).  ⭐⭐⭐`Der.craig` and `Der.craigND` now hold at **every context whose tree is its focus and its walk**
+(`∀ q ∈ Γ.tree, q = Γ.focus ∨ q ∈ Γ.past`): every context reached from a one-place context by `push`, `bind`,
+`openW`, `addEntry` (the contexts of subformulas not under `⇑`), and in every system.  Pieces at the `i`-th
+place back are read at the focus under `⇑ⁱ`, so the interpolant may use `⇑`.
+*Off-walk subtrees: re-assessed, harder than the paper pass said.*  A context with a subtree off the walk
+(the context of a formula under `⇑`) carries that subtree as information the second part's derivation may use:
+its other branches (`□⊥` at `c` and a child of `c` close a branch), its declared roots and its bound slots
+(terms of `∀L`).  So folding only the pieces at `c` is wrong; the interpolant must **describe the subtree**:
+for each off-walk place `p`, `D_p = ∃(p's roots) ◇⁰(p's openings) (⋀ pieces at p ∧ ⋀_children ◇ D_c)`, with
+the first part deriving `D_p` from the subtree that is there (`□L`, `∃R`, `◇⁰R`) and the second part
+re-making a copy (`◇L`, `∃L`, `◇⁰L`) and carrying the derivation to it (`Der.map` along a tree isomorphism
+for places and free roots; bound slots cannot be renamed to free roots by a move, so `Der.subst` there).
+Estimate 800–1 500 lines, moderate engineering risk, no expected logical obstacle.  Value: only contexts of
+formulas under `⇑`; root and walk contexts, where theorems are stated, are covered.
+*Off-walk subtrees: the obstacle (2026-12-05).*  Planned route: cut the context down to its walk (`Γ₀`), add
+a symbol-free description `D` of the off-walk subtrees (`◇`, `∃x:T ⊤` per root type) to the first part, get
+`D ∧ φ₀ ⇒ ψ₀` at `Γ₀` semantically (an environment of `Γ₀` satisfying `D` extends to `Γ`; `sat_agree`,
+`sat_mono`, `proves_iff`), apply the walk-context theorem, weaken `χ₀` back.  **Blocked by the global slot
+counter**: `Ctx.sd = Tree.nextSlot` is a maximum over the whole tree, so when an off-walk layer has binder
+slots (`□∀x … ⇑ …`, the usual case) `Γ₀.sd < Γ.sd`; lowering, weakening and moves all need equal counters,
+and a substitution cannot drop positions (`Subst.Ok.sk`).  The syntactic route (re-make the subtree in the
+derivation) meets the same thing from the other side: `∃L` makes free roots, and a move cannot rename slots.
+Options: restrict to off-walk subtrees without slots; make the counter local (per branch or per layer), a core
+change; or a lowering that renumbers bound slots (a partial substitution that may drop positions).
 
 ## 6. Order of work (§12.71 8, revised)
 
