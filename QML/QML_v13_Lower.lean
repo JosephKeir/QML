@@ -164,7 +164,7 @@ def WFF.UpFree {Γ : Ctx} : WFF σ Γ → Prop
 
 /-- ⭐**A support relation** between a smaller view and a larger one: the addresses and witnesses at
     the focus are in the smaller tree, and the relation passes into every former's view. -/
-structure Supp (P : View → View → Prop) : Prop where
+structure LowSupp (P : View → View → Prop) : Prop where
   le : ∀ {V₀ V : View}, P V₀ V → V₀.Le V
   ty : ∀ {V₀ V : View}, P V₀ V → ∀ {v : VarSymb} {T : VarType}, V.Ty v T → V₀.Ty v T
   wit : ∀ {V₀ V : View}, P V₀ V → ∀ {y : VarSymb} {X : VarType}, V.Wit y X → V₀.Wit y X
@@ -174,22 +174,22 @@ structure Supp (P : View → View → Prop) : Prop where
   bind : ∀ {V₀ V : View} {d₀ d : ℕ}, d₀ = d → (hd₀ : V₀.tree.SlotsBelow d₀) →
     (hd : V.tree.SlotsBelow d) → (T : VarType) → P V₀ V → P (V₀.bind d₀ hd₀ T) (V.bind d hd T)
 
-namespace Supp
+namespace LowSupp
 
 variable {P : View → View → Prop}
 
-theorem poss (S : Supp P) {V₀ V : View} (hP : P V₀ V) {y : VarSymb} (hy : ∃ X, V.Poss y X) :
+theorem poss (S : LowSupp P) {V₀ V : View} (hP : P V₀ V) {y : VarSymb} (hy : ∃ X, V.Poss y X) :
     ∃ X, V₀.Poss y X :=
   hy.imp fun _ h => ⟨S.wit (S.push true hP) h.1, (S.le hP).new ▸ h.2⟩
 
 mutual
-  theorem func_low (S : Supp P) {V₀ V : View} (hP : P V₀ V) :
+  theorem func_low (S : LowSupp P) {V₀ V : View} (hP : P V₀ V) :
       {n : ℕ} → (f : Func σ V n) → Func.Low V₀ f
     | _, .F _ => trivial
     | _, .eval f t => ⟨func_low S hP f, term_low S hP t⟩
 
   /-- ⭐**Every term is supported.** -/
-  theorem term_low (S : Supp P) {V₀ V : View} (hP : P V₀ V) :
+  theorem term_low (S : LowSupp P) {V₀ V : View} (hP : P V₀ V) :
       {T : VarType} → (t : Term σ V T) → Term.Low V₀ t
     | _, .var _ hv => (S.ty hP hv).2
     | _, .func f => func_low S hP f
@@ -200,14 +200,14 @@ mutual
         ⟨S.poss hP hy, term_low S (S.openW y _ _ (S.push true hP)) t⟩
 end
 
-theorem rel_low (S : Supp P) {V₀ V : View} (hP : P V₀ V) :
+theorem rel_low (S : LowSupp P) {V₀ V : View} (hP : P V₀ V) :
     {n : ℕ} → (ρ : Rel σ V n) → Rel.Low V₀ ρ
   | _, .R _ => trivial
   | _, .eval ρ t => ⟨rel_low S hP ρ, term_low S hP t⟩
 
 /-- ⭐**Every formula without `⇑` is supported**, at contexts related by a support relation, with
     the same slot counter and route. -/
-theorem wff_low (S : Supp P) : ∀ {Γ₀ Γ : Ctx} (φ : WFF σ Γ), φ.UpFree →
+theorem wff_low (S : LowSupp P) : ∀ {Γ₀ Γ : Ctx} (φ : WFF σ Γ), φ.UpFree →
     P Γ₀.toView Γ.toView → Γ₀.sd = Γ.sd → WFF.Low Γ₀ φ
   | _, _, .atom ρ, _, hP, _ => rel_low S hP ρ
   | _, _, .eq t s, _, hP, _ => ⟨term_low S hP t, term_low S hP s⟩
@@ -226,7 +226,7 @@ theorem wff_low (S : Supp P) : ∀ {Γ₀ Γ : Ctx} (φ : WFF σ Γ), φ.UpFree 
       ⟨hy₀, wff_low S φ hu (S.openW y hy₀ hy hP) (by rw [Ctx.sd_openW, Ctx.sd_openW, hs])⟩
   | _, _, .up _ _, hu, _, _ => hu.elim
 
-end Supp
+end LowSupp
 
 /-! ## Cutting a tree down to the focus's ancestors (K, D, T, 4) -/
 
@@ -301,7 +301,7 @@ theorem PathAgree.modify {V₀ V : View} (h : PathAgree V₀ V) (f : Layer → L
 
 /-- ⭐⭐**Without B and 5, agreeing on the focus's ancestors is a support relation**: every formula
     without `⇑` lowers to a tree cut down to the focus's ancestors. -/
-theorem pathSupp (hB : ModalSys.B = false) (h5 : ModalSys.Five = false) : Supp PathAgree where
+theorem pathSupp (hB : ModalSys.B = false) (h5 : ModalSys.Five = false) : LowSupp PathAgree where
   le h := h.1
   ty h _ _ hv := ⟨hv.1.trans h.1.focus.symm,
     Tree.Ref.restrict hB h5 h.2 (by rw [hv.1]) hv.2⟩
@@ -459,7 +459,7 @@ def DropAgree (p₀ : Pos) (V₀ V : View) : Prop :=
 
 /-- ⭐⭐**Dropping entries and openings of local types at another place is a support relation**:
     every formula without `⇑` away from `p₀` lowers to the tree without them. -/
-theorem dropSupp (p₀ : Pos) : Supp (DropAgree p₀) where
+theorem dropSupp (p₀ : Pos) : LowSupp (DropAgree p₀) where
   le h := h.1
   ty h _ _ hv := ⟨hv.1.trans h.1.focus.symm,
     (h.2.2.ref hv.2).resolve_right fun ⟨hp, _⟩ => h.2.1 (hv.1.symm.trans hp)⟩

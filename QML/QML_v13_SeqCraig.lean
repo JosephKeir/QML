@@ -400,7 +400,7 @@ theorem Tree.Wit.agree {L₀ L : Tree} (hL : L.LocalEntries) {F : Pos} (h : L₀
 /-- ⭐**A support relation for formulas whose binders have local types.** -/
 structure SuppL (P : View → View → Prop) : Prop where
   le : ∀ {V₀ V : View}, P V₀ V → V₀.Le V
-  ty : ∀ {V₀ V : View}, P V₀ V → ∀ {v : VarSymb} {T : VarType}, V.Ty v T → V₀.Ty v T
+  ty : ∀ {V₀ V : View}, P V₀ V → ∀ {v : VarSymb}, V.Ty v .Var → V₀.Ty v .Var
   wit : ∀ {V₀ V : View}, P V₀ V → ∀ {y : VarSymb} {X : VarType}, V.Wit y X → V₀.Wit y X
   push : ∀ {V₀ V : View} (f : Bool), P V₀ V → P (V₀.push f) (V.push f)
   openW : ∀ {V₀ V : View} (y : VarSymb) (hy₀ : ∃ X, V₀.Wit y X) (hy : ∃ X, V.Wit y X),
@@ -473,7 +473,7 @@ def LocAgree (V₀ V : View) : Prop :=
 /-- ⭐⭐**In every system, agreeing at the focus is a support relation for local formulas.** -/
 theorem locSupp : SuppL LocAgree where
   le h := h.1
-  ty h _ _ hv := ⟨hv.1.trans h.1.focus.symm, Tree.Ref.agree h.2.2 h.2.1 hv.1 hv.2⟩
+  ty h _ hv := ⟨hv.1.trans h.1.focus.symm, Tree.Ref.agree h.2.2 h.2.1 hv.1 hv.2⟩
   wit h _ _ hy := ⟨hy.1.trans h.1.focus.symm, Tree.Wit.agree h.2.2 h.2.1 hy.1 hy.2⟩
   push := fun {V₀ V} f h => ⟨h.1.push fun h => h, by
     change Tree.at (V₀.tree.add V₀.new f) V.new = Tree.at (V.tree.add V.new f) V.new
@@ -2480,6 +2480,14 @@ def toWFFf (X : Ctx) : (M : MF σ) → (∀ x ∈ M.atoms, WFF σ X) → WFF σ 
   | or M N, f => .or (toWFFf X M fun x hx => f x (List.mem_append_left _ hx))
       (toWFFf X N fun x hx => f x (List.mem_append_right _ hx))
 
+theorem localB_toWFFf (X : Ctx) : ∀ (M : MF σ) (f : ∀ x ∈ M.atoms, WFF σ X),
+    (∀ x hx, (f x hx).LocalB) → (M.toWFFf X f).LocalB
+  | atom x, _, hf => hf x _
+  | top, _, _ => trivial
+  | bot, _, _ => trivial
+  | and M N, _, hf => ⟨localB_toWFFf X M _ fun x _ => hf x _, localB_toWFFf X N _ fun x _ => hf x _⟩
+  | or M N, _, hf => ⟨localB_toWFFf X M _ fun x _ => hf x _, localB_toWFFf X N _ fun x _ => hf x _⟩
+
 theorem occ_toWFFf (X : Ctx) (r : σ.RelSyms) : ∀ (M : MF σ) (f : ∀ x ∈ M.atoms, WFF σ X),
     (∀ x hx, (f x hx).Occ r → x.2.Occ r) → (M.toWFFf X f).Occ r → M.Occ r
   | atom x, _, hf, ho => ⟨x, List.mem_cons_self, hf x _ ho⟩
@@ -2664,6 +2672,11 @@ theorem _root_.V13.WFF.occ_ups (r : σ.RelSyms) : ∀ (Γ : Ctx) (i : ℕ) (h : 
   | _, 0, _, _ => Iff.rfl
   | Γ, i + 1, _, φ => WFF.occ_ups r (Γ.down _) i _ φ
 
+theorem _root_.V13.WFF.localB_ups : ∀ (Γ : Ctx) (i : ℕ) (h : i ≤ Γ.past.length)
+    (φ : WFF σ (Γ.downs i h)), (WFF.ups Γ i h φ).LocalB ↔ φ.LocalB
+  | _, 0, _, _ => Iff.rfl
+  | Γ, i + 1, _, φ => WFF.localB_ups (Γ.down _) i _ φ
+
 /-- ⭐**`⇑ⁱ` on the right**, from the formula `i` moves back. -/
 theorem upsR : ∀ (i : ℕ) (Γ : Ctx) (h : i ≤ Γ.past.length), Γ.In C →
     ∀ (φ : WFF σ (Γ.downs i h)) {Δ Θ : List (Hyp σ)}, HypsIn Δ C → HypsIn Θ C →
@@ -2705,7 +2718,8 @@ theorem craig (hW : ModalSys.WeakForms) {Γ : Ctx}
     (hL : Γ.tree.LocalEntries) {φ ψ : WFF σ Γ} (hφ : φ.LocalB) (hψ : ψ.LocalB)
     (d : Der σ true Γ [⟨Γ, φ⟩] [⟨Γ, ψ⟩]) :
     ∃ χ : WFF σ Γ, Nonempty (Der σ false Γ [⟨Γ, φ⟩] [⟨Γ, χ⟩]) ∧
-      Nonempty (Der σ false Γ [⟨Γ, χ⟩] [⟨Γ, ψ⟩]) ∧ ∀ r, χ.Occ r → φ.Occ r ∧ ψ.Occ r := by
+      Nonempty (Der σ false Γ [⟨Γ, χ⟩] [⟨Γ, ψ⟩]) ∧ (∀ r, χ.Occ r → φ.Occ r ∧ ψ.Occ r) ∧
+      χ.LocalB := by
   have hΓ : Γ.In Γ := Ctx.In.refl _
   have h1 : HypsIn [⟨Γ, φ⟩] Γ := HypsIn.cons hΓ fun _ h => by cases h
   have h2 : HypsIn [⟨Γ, ψ⟩] Γ := HypsIn.cons hΓ fun _ h => by cases h
@@ -2734,7 +2748,7 @@ theorem craig (hW : ModalSys.WeakForms) {Γ : Ctx}
   have hS : ∀ x (hx : x ∈ M.atoms),
       Hyp.Same Γ ⟨Γ.downs (i x hx) (hi x hx), x.2.move (hK x hx)⟩ x := fun x hx =>
     Hyp.same_moved (hxΓ x hx) (Ctx.downs_in hΓ _ _) (hp x hx) (hf x hx) _ fun _ _ => rfl
-  refine ⟨M.toWFFf Γ f, ?_, ?_, fun r ho => ?_⟩
+  refine ⟨M.toWFFf Γ f, ?_, ?_, fun r ho => ?_, MF.localB_toWFFf Γ M f fun x hx => ?_⟩
   · obtain ⟨e⟩ := toWFFf_R hΓ M f hxΓ (fun x hx Δ Θ hΔ hΘ ⟨d⟩ =>
         (sameR d (hS x hx) hΔ hΘ).elim fun d' =>
           upsR _ Γ _ hΓ _ hΔ hΘ ⟨d'⟩) h1 h0 fun c hc => I.right c hc
@@ -2748,6 +2762,8 @@ theorem craig (hW : ModalSys.WeakForms) {Γ : Ctx}
     simp only [List.append_nil, List.nil_append, List.mem_singleton] at hy hz
     subst hy hz
     exact ⟨h₁, h₂⟩
+  · obtain ⟨_, _, _, _, _, -, hl⟩ := I.piece x hx
+    exact (WFF.localB_ups _ _ _ _).mpr ((WFF.localB_move _ _).mpr hl)
 
 /-! ## In natural deduction -/
 
@@ -2783,11 +2799,11 @@ theorem craigND (hW : ModalSys.WeakForms) {Γ : Ctx}
     (hL : Γ.tree.LocalEntries) {φ ψ : WFF σ Γ} (hφ : φ.LocalB) (hψ : ψ.LocalB)
     (p : Proof σ Γ [] (φ.imp ψ)) :
     ∃ χ : WFF σ Γ, Nonempty (Proof σ Γ [] (φ.imp χ)) ∧ Nonempty (Proof σ Γ [] (χ.imp ψ)) ∧
-      ∀ r, χ.Occ r → φ.Occ r ∧ ψ.Occ r := by
+      (∀ r, χ.Occ r → φ.Occ r ∧ ψ.Occ r) ∧ χ.LocalB := by
   obtain ⟨d⟩ := Der.nd_iff.mp ⟨p⟩
   obtain ⟨d'⟩ := impElim d
-  obtain ⟨χ, ⟨d₁⟩, ⟨d₂⟩, hocc⟩ := craig hW hwalk hL hφ hψ d'
-  exact ⟨χ, Der.nd_iff.mpr (impIntro d₁.withCut), Der.nd_iff.mpr (impIntro d₂.withCut), hocc⟩
+  obtain ⟨χ, ⟨d₁⟩, ⟨d₂⟩, hocc, hl⟩ := craig hW hwalk hL hφ hψ d'
+  exact ⟨χ, Der.nd_iff.mpr (impIntro d₁.withCut), Der.nd_iff.mpr (impIntro d₂.withCut), hocc, hl⟩
 
 end Der
 

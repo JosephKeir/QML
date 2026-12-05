@@ -2257,6 +2257,28 @@ and a substitution cannot drop positions (`Subst.Ok.sk`).  The syntactic route (
 derivation) meets the same thing from the other side: `∃L` makes free roots, and a move cannot rename slots.
 Options: restrict to off-walk subtrees without slots; make the counter local (per branch or per layer), a core
 change; or a lowering that renumbers bound slots (a partial substitution that may drop positions).
+*Off-walk subtrees built (2026-12-05, uncommitted; new `QML_v13_CraigGen`, about 1 150 lines; strict 73/73, no
+`sorry`).*  User chose option 1; it came out simpler than a renumbering: **a `One`-slot is invisible** (terms
+look up only base-type addresses, and a `One` root has no components), so the counter is kept by padding.
+* `Ctx.padOne`: when the focus does not hold the deepest slot, a `One`-slot of depth `Γ.sd - 1` at the focus;
+  `exists_pad` (same places, walk and witnesses, every environment extends).  `Ctx.walkPart`: the padded tree
+  cut down to the focus and walk (same counter, `walkPart.sd`).
+* ⭐`WalkSupp` / `focusSupp` / `wff_lowW` / `WFF.lowerW`: lowering along the walk, **`⇑` included**, when the
+  larger tree adds nothing usable at the walk's places (its roots there are the smaller's or `One`-slots).
+  `SuppL.ty` narrowed to the base type.  Name clash with `QML_v13_Full`'s `Supp`: A1's renamed `LowSupp`.
+* ⭐`descAt` (an object of each root type, each child a described successor; no relation symbol) and
+  `DescSem` (what it says, `sat_descAt`); `walkDesc` at the walk part (each walk place, read back by `⇑ⁱ`, its
+  children off the walk); true wherever the whole tree fits (`sat_walkDesc_of_fits`); ⭐⭐`exists_extend`: an
+  environment of the walk part satisfying it extends to the whole tree (`extWorld`, `extRoot`, by choice).
+* ⭐⭐⭐`craigGen` (ND): from `⊢ φ → ψ` at `Γ`, `χ` with `⊢ φ → χ`, `⊢ χ → ψ`, symbols shared, `χ` local; every
+  cube system, weak forms, local fragment.  Hypotheses on `Γ`: the walk goes up branches (`UpWalk`), places off
+  the walk hang below it (`hpar`, `hcl`), witness roots on the walk — all true of contexts reached from a
+  one-place context by the formers (not yet proved as a lemma).  Countable signature (completeness).  Route:
+  `D ∧ φ₀ ⇒ ψ₀` valid at the walk part (soundness at `Γ` after extension), derivable (`proves_iff`), walk
+  Craig, `χ₀` weakened to the padding and lowered to `Γ`; both entailments by soundness and completeness.
+  `Der.craig`/`craigND` now also give `χ.LocalB`.
+*Craig A complete.*  Open: a lemma that formula contexts satisfy `craigGen`'s hypotheses; then B (modal-type
+binders, strong forms), constructive pass last.
 
 ## 6. Order of work (§12.71 8, revised)
 
