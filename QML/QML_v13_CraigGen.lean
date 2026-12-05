@@ -1045,6 +1045,141 @@ theorem exists_pad (Γ : Ctx) (hL : Γ.tree.LocalEntries) :
         rw [← Env.get_agree_wit hag hX]
         exact hη.opened y ⟨ℓ, hℓ, hm⟩
 
+/-! ## The contexts of formulas -/
+
+/-- ⭐**The contexts of formulas**: reached from a one-place context with no walk by the formers'
+    contexts — `□`'s body, `⇑`'s body, a binder's body, `◇⁰`'s body. -/
+inductive Ctx.Reach : Ctx → Prop
+  | base {Γ : Ctx} : (∀ q, Γ.tree.Has q → q = Γ.focus) → Γ.past = [] → Ctx.Reach Γ
+  | push {Γ : Ctx} : Ctx.Reach Γ → Ctx.Reach Γ.push
+  | down {Γ : Ctx} (hh : Γ.past ≠ []) : Ctx.Reach Γ → Ctx.Reach (Γ.down hh)
+  | bind {Γ : Ctx} (T : VarType) : Ctx.Reach Γ → Ctx.Reach (Γ.bind T)
+  | openW {Γ : Ctx} (y : VarSymb) (hy : ∃ X, Γ.Wit y X) : Ctx.Reach Γ →
+      Ctx.Reach (Γ.openW y hy)
+
+/-- ⭐**What `craigGen` asks of a context**: the walk goes up branches, the places off it hang below
+    it, the walk is closed under parents, and witness roots are at the walk's start. -/
+structure Ctx.CraigReady (Γ : Ctx) : Prop where
+  up : UpWalk Γ.focus Γ.past
+  par : ∀ q, Γ.tree.Has q → q ∉ Γ.focus :: Γ.past → ∃ b p, q = b :: p ∧ Γ.tree.Has p
+  cl : ∀ b p, b :: p ∈ Γ.focus :: Γ.past → Γ.tree.Has p → p ∈ Γ.focus :: Γ.past
+  wit : ∀ r X, Γ.tree.entry r = some (.wit X) → r.pos = (Γ.focus :: Γ.past).getLast (by simp)
+
+theorem UpWalk.lt : ∀ {q : Pos} {P : List Pos}, UpWalk q P → ∀ p ∈ P, p.length < q.length
+  | _, [], _, _, hp => by cases hp
+  | _, p₀ :: P, ⟨⟨b, e⟩, hu⟩, p, hp => by
+      subst e
+      rcases List.mem_cons.mp hp with rfl | hp
+      · exact Nat.lt_succ_self _
+      · exact (UpWalk.lt hu p hp).trans (Nat.lt_succ_self _)
+
+namespace Ctx.CraigReady
+
+variable {Γ : Ctx}
+
+theorem pos_mem (h : Γ.CraigReady) {r : Root} {X : VarType}
+    (he : Γ.tree.entry r = some (.wit X)) : r.pos ∈ Γ.focus :: Γ.past := by
+  rw [h.wit r X he]; exact List.getLast_mem _
+
+theorem base (h₁ : ∀ q, Γ.tree.Has q → q = Γ.focus) (h₂ : Γ.past = []) : Γ.CraigReady := by
+  refine ⟨by rw [h₂]; trivial, fun q hq hn => ?_, fun b p hb hp => ?_, fun r X he => ?_⟩
+  · exact absurd (List.mem_cons.mpr (.inl (h₁ q hq))) hn
+  · have e₁ := h₁ p hp
+    rw [h₂] at hb
+    have e₂ : b :: p = Γ.focus := List.mem_singleton.mp hb
+    have := congrArg List.length (e₂.trans e₁.symm)
+    simp at this
+  · simp only [h₂, List.getLast_singleton]
+    exact h₁ _ (Tree.Typed.has ⟨_, he⟩)
+
+theorem push (h : Γ.CraigReady) : Γ.push.CraigReady := by
+  have hW : ∀ q ∈ Γ.focus :: Γ.past, q ∈ Γ.push.focus :: Γ.push.past :=
+    fun q hq => List.mem_cons_of_mem _ hq
+  have hnew : ¬ Γ.tree.Has Γ.toView.new := Γ.toView.not_has_new
+  refine ⟨⟨⟨Γ.bd, rfl⟩, h.up⟩, fun q hq hn => ?_, fun b p hb hp => ?_, fun r X he => ?_⟩
+  · rcases Tree.has_add hq with rfl | hq
+    · exact absurd List.mem_cons_self hn
+    · obtain ⟨b, p, e, hp⟩ := h.par q hq (fun hm => hn (hW q hm))
+      exact ⟨b, p, e, (Γ.toView.tree_push false).sk.has p hp⟩
+  · change b :: p ∈ Γ.toView.new :: Γ.focus :: Γ.past at hb
+    rcases List.mem_cons.mp hb with e | hb
+    · injection e with _ e
+      subst e
+      exact List.mem_cons_of_mem _ List.mem_cons_self
+    · rcases Tree.has_add hp with e | hp
+      · have hbp : Γ.tree.Has (b :: p) := by
+          rcases List.mem_cons.mp hb with e' | hb
+          · rw [e']; exact Γ.here
+          · exact Γ.visited _ hb
+        subst e
+        exact absurd (Γ.good.boxes _ hbp Γ.bd (List.mem_cons_of_mem _ List.mem_cons_self))
+          (Nat.lt_irrefl _)
+      · exact hW _ (h.cl b p hb hp)
+  · obtain ⟨-, he⟩ := Tree.entry_add he
+    rw [h.wit r X he]
+    change _ = (Γ.toView.new :: Γ.focus :: Γ.past).getLast _
+    exact (List.getLast_cons (List.cons_ne_nil _ _)).symm
+
+theorem down (h : Γ.CraigReady) (hh : Γ.past ≠ []) : (Γ.down hh).CraigReady := by
+  have eW : (Γ.down hh).focus :: (Γ.down hh).past = Γ.past := List.cons_head_tail hh
+  obtain ⟨⟨b₀, e₀⟩, hu₀⟩ : UpWalk Γ.focus (Γ.past.head hh :: Γ.past.tail) := by
+    rw [List.cons_head_tail]; exact h.up
+  refine ⟨hu₀, fun q hq hn => ?_, fun b p hb hp => ?_, fun r X he => ?_⟩
+  · rw [eW] at hn
+    by_cases e : q = Γ.focus
+    · subst e
+      exact ⟨b₀, _, e₀, Γ.visited _ (List.head_mem hh)⟩
+    · exact h.par q hq fun hm => (List.mem_cons.mp hm).elim e hn
+  · rw [eW] at hb ⊢
+    rcases List.mem_cons.mp (h.cl b p (List.mem_cons_of_mem _ hb) hp) with e | hm
+    · subst e
+      have := UpWalk.lt h.up _ hb
+      simp at this
+    · exact hm
+  · rw [h.wit r X he]
+    simp only [eW]
+    exact List.getLast_cons hh
+
+theorem modify (h : Γ.CraigReady) {Γ' : Ctx} (hf : Γ'.focus = Γ.focus) (hp : Γ'.past = Γ.past)
+    (hs : Γ.tree.Sk Γ'.tree ∧ Γ'.tree.Sk Γ.tree)
+    (he : ∀ r X, Γ'.tree.entry r = some (.wit X) → Γ.tree.entry r = some (.wit X)) :
+    Γ'.CraigReady := by
+  refine ⟨by rw [hf, hp]; exact h.up, fun q hq hn => ?_, fun b p hb hp' => ?_, fun r X hr => ?_⟩
+  · rw [hf, hp] at hn
+    obtain ⟨b, p, e, hp'⟩ := h.par q (hs.2.has q hq) hn
+    exact ⟨b, p, e, hs.1.has p hp'⟩
+  · rw [hf, hp] at hb ⊢
+    exact h.cl b p hb (hs.2.has p hp')
+  · simp only [hf, hp]
+    exact h.wit r X (he r X hr)
+
+theorem bind (h : Γ.CraigReady) (T : VarType) : (Γ.bind T).CraigReady :=
+  h.modify rfl rfl (Tree.sk_modify (Layer.bindF Γ.sd T) (fun _ => rfl) Γ.tree Γ.focus)
+    fun r X hr => by
+    change Tree.entry (Γ.tree.modify _ _) r = _ at hr
+    by_cases e : r = ⟨Γ.focus, .bnd Γ.sd⟩
+    · subst e
+      rw [Tree.entry_bindF_self Γ.here] at hr
+      cases hr
+    · rwa [Tree.entry_bindF_ne e] at hr
+
+theorem openW (h : Γ.CraigReady) (y : VarSymb) (hy : ∃ X, Γ.Wit y X) :
+    (Γ.openW y hy).CraigReady :=
+  h.modify rfl rfl (Tree.sk_modify (Layer.openF y) (fun _ => rfl) Γ.tree Γ.focus)
+    fun r X hr => by
+    change Tree.entry (Γ.tree.modify _ _) r = _ at hr
+    rwa [Tree.entry_openF] at hr
+
+end Ctx.CraigReady
+
+/-- ⭐⭐**Every context of a formula is ready for `craigGen`.** -/
+theorem Ctx.Reach.craigReady {Γ : Ctx} : Γ.Reach → Γ.CraigReady
+  | .base h₁ h₂ => .base h₁ h₂
+  | .push h => h.craigReady.push
+  | .down hh h => h.craigReady.down hh
+  | .bind T h => h.craigReady.bind T
+  | .openW y hy h => h.craigReady.openW y hy
+
 /-! ## Craig interpolation at every context -/
 
 variable [Countable σ.FuncSyms] [Countable σ.RelSyms]
@@ -1131,5 +1266,15 @@ theorem craigGen (hW : ModalSys.WeakForms) {Γ : Ctx} (hL : Γ.tree.LocalEntries
     · exact absurd h₁ (occ_walkDesc Δ hLΔ hupΔ r)
     · rw [WFF.occ_lowerW, WFF.occ_mono] at h₁ h₂
       exact ⟨h₁, h₂⟩
+
+/-- ⭐⭐⭐**Craig interpolation at the context of any formula** (every system of the cube, weak forms;
+    `∀`/`∃` over local types, roots of local types): from `⊢ φ → ψ`, a formula `χ` with `⊢ φ → χ`
+    and `⊢ χ → ψ`, every relation symbol of `χ` in both. -/
+theorem craigReach (hW : ModalSys.WeakForms) {Γ : Ctx} (hΓ : Γ.Reach) (hL : Γ.tree.LocalEntries)
+    {φ ψ : WFF σ Γ} (hφ : φ.LocalB) (hψ : ψ.LocalB) (p : Proof σ Γ [] (φ.imp ψ)) :
+    ∃ χ : WFF σ Γ, Nonempty (Proof σ Γ [] (φ.imp χ)) ∧ Nonempty (Proof σ Γ [] (χ.imp ψ)) ∧
+      (∀ r, χ.Occ r → φ.Occ r ∧ ψ.Occ r) ∧ χ.LocalB :=
+  have h := hΓ.craigReady
+  craigGen hW hL h.up h.par h.cl (fun _ _ he => h.pos_mem he) hφ hψ p
 
 end V13

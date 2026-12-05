@@ -2277,8 +2277,17 @@ look up only base-type addresses, and a `One` root has no components), so the co
   `D ∧ φ₀ ⇒ ψ₀` valid at the walk part (soundness at `Γ` after extension), derivable (`proves_iff`), walk
   Craig, `χ₀` weakened to the padding and lowered to `Γ`; both entailments by soundness and completeness.
   `Der.craig`/`craigND` now also give `χ.LocalB`.
-*Craig A complete.*  Open: a lemma that formula contexts satisfy `craigGen`'s hypotheses; then B (modal-type
-binders, strong forms), constructive pass last.
+*Craig A complete.*  ⭐`Ctx.Reach` (contexts reached from a one-place context with no walk by `push`, `down`,
+`bind`, `openW`: the contexts of formulas) and `Ctx.CraigReady` (`craigGen`'s hypotheses, witness roots at the
+walk's start so that `down` keeps it); ⭐⭐`Ctx.Reach.craigReady`; ⭐⭐⭐`craigReach`: Craig at the context of
+any formula, hypotheses only the fragment's (`LocalEntries`, `LocalB`) and the weak forms.  Next: B
+(modal-type binders, strong forms); constructive pass last.
+*Subformula property (2026-12-05, by inspection, not formalised).*  Cut-free tree derivations have it in the
+extended sense: every formula is a subformula of the end sequent, relocated (`move`/`goto`/`mono` to a place of
+the tree) and instantiated (`inst` by a term of the place, `instFresh`), except atoms introduced by `refl`
+(`t = t`) and `repl` (the replaced atom), and, with the strong forms, `cover`'s facts (equations).  A formal
+shadow is used by Craig A (`LocalB` and `LocalEntries` kept upward through `Der.craigA`).  No subterm property:
+`∀L`/`∃R` instantiate at any term of the place.
 
 ## 6. Order of work (§12.71 8, revised)
 
