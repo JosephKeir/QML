@@ -2288,8 +2288,780 @@ the tree) and instantiated (`inst` by a term of the place, `instFresh`), except 
 (`t = t`) and `repl` (the replaced atom), and, with the strong forms, `cover`'s facts (equations).  A formal
 shadow is used by Craig A (`LocalB` and `LocalEntries` kept upward through `Der.craigA`).  No subterm property:
 `∀L`/`∃R` instantiate at any term of the place.
+*Part B on paper (2026-12-05).*  Fragment A already allows `⇑` everywhere (pieces are built from atoms and never
+contain it); its one real restriction is local types.  Part B lifts it: roots and binders of type `□A`/`◇A`.
+* **What survives.**  A piece at `q` mentions only addresses at `q`: roots at `q`, and values `x.q` of necessary
+  objects (and contents of possible objects) at places with an arrow to `q`, i.e. ancestors (K, D, T, 4).  So
+  (i) the new-branch fold is unchanged: pieces at the leaf mention ancestors' values `x.c`, which become `x.new`
+  in the body of `◇` (with 4, the grandparent's arrow to `new` exists in the body's tree too); (ii) pieces away
+  from the leaf lower by `pathSupp` (agreement on ancestors, B and 5 off), which never needed locality.
+* **What breaks: binding a new modal root.**  An eigenroot `a : □A` at `p` (from `∀R`, `∃L`; likewise an opened
+  modal witness, `◇⁰L`) has values `a.l` at descendants `l`; pieces there mention them.  If `l` was created
+  *below* the eigen rule (an existing branch when we bind going down), the binder `∃a` at `p` cannot reach the
+  piece at `l` ("at that child" is not a formula).  If the eigen rule is below every creation of a descendant of
+  `p`, the descendants' pieces are already folded into `p` (`∃a … ◇(… a.new …)`) and binding is as in A.
+* **GK order.**  So B needs cut-free derivations in which every eigen rule at `p` happens while `p` has no
+  descendants (the end sequent's own aside).  Route (B1): a permutation lemma — a rule that does not touch a new
+  branch commutes below the rule that made it (`□R`, `serial`); trees built in another order are equal up to
+  `Tree.at` (transport by `Der.map` along the identity, height-preserving).  Also needed: abstraction of a fresh
+  root of modal type (`subst_etaAgree` through `boxtm`/`diatm` η-expansions) and a drop-lowering for an entry of
+  any type at `p`, away from `p`'s descendants.  Alternatives: (B2) cut-free completeness of an ordered calculus
+  by proof search (new completeness proof); (B3) semantic Craig by amalgamation of models (uses completeness;
+  untried here).
+* **Where the language runs out.**  At a walk context, an eigenroot at a walk ancestor `p` (from `⇑∀x:□A …`) has
+  values at the focus `f` (a walk place, in the end tree, so never "created"); pieces at `f` mention `x.f`, and
+  binding `∃x` at `p` must reach `f`.  Without `⇓` this is not expressible: B at walk contexts with modal
+  binders under `⇑` is the expected failure point (or the place to add `⇓`).  Root (one-place) contexts, and walk
+  contexts without such binders, are unaffected.
+* **Plan proposed.**  B for K, D, T, 4, weak forms, at one-place contexts, by (B1): B-1 the ordered predicate and
+  the permutation lemma; B-2 modal abstraction; B-3 lowering past a modal entry; B-4 the wraps and `craigA` for
+  ordered derivations; B-5 assembly (and walk contexts without modal binders under `⇑`).
+*Decided (user, 2026-12-05): route B1; first look for a counterexample in the walk case.*
+*The walk case, a bounded search (2026-12-05).*  Setting: `p → f`, focus `f`, walk `[p]`, K, weak forms.  What
+the language can say about `p`'s necessary objects from `f`: uniform statements `⇑∀x:□A □C(x.new)` and
+`⇑∃x:□A (◇A(x.new) ∧ □C(x.new))`, and, at `f`, properties of `f`'s own objects.  What it cannot say: "`y` (an
+object at `f`) is the value at *this* world of a necessary object of `p` with property `A` at `p`" — from `p`
+there is no way back to `f` without `⇓`, and from `f` no variable reaches `p`.  So a counterexample must be an
+entailment `φ ⊨ ψ` at `f` that goes through that correlation, with the correlating facts in `φ`'s and `ψ`'s
+private vocabularies.  Every candidate tried (`□` facts at `p` flowing to `f`, `∃y` at `f`, uniform `⇑∀x□`)
+had an interpolant: facts that `p` passes to `f` about `x` pass to every successor, so `⇑∀x□…`/`∃y …` carry
+them; but `ψ` cannot state the correlation either, which makes the needed entailments hard to build.  Not
+settled: proving failure needs an invariance argument for the walk language (a bisimulation that preserves
+every formula at `f` with `⇑` but not the correlation), the analogue of Fine's argument for constant-domain
+S5.  Kept open; the proof-theoretic obstruction stands and is localised (eigenroots of modal type introduced at
+a walk ancestor through `⇑`).
+*B1 examined before building (2026-12-05).*
+* **`⇑` limits GK order too.**  An eigen formula can reach a place `p` *from a child* `c` by `⇑` (`⇑∀x:□A …` at
+  `c`, `upR`); its `∀R` at `p` then needs `c` to exist, and pieces at `c` mention `x.c`.  No reordering helps.  So
+  B1 covers formulas with no modal binder (nor modal `◇⁰` opening) under `⇑` — the same boundary as the walk
+  case.  Without that, every formula at `p` arrives from `p`'s own rules or from ancestors by `□L`, neither of
+  which needs `p`'s children, so GK order is reachable in principle.
+* **The permutation lemma is large.**  It is not a local swap: between a branch's creation and a late eigen rule
+  at `p` there are rules that use the branch and rules that produced the eigen formula; all rules not touching
+  the branch must move below its creation, recursively, with derivations re-indexed by trees built in another
+  order.  In this membership-based calculus every rule is invertible by weakening (premises contain their
+  conclusions), and an eigen rule made redundant by an earlier one is removed by substituting its root
+  (`Der.subst`).  Estimate 2 500–4 000 lines, the largest single piece so far.
+* **A cheap step on the way ("A+").**  Modal roots in the *context* (free necessary or possible objects, never
+  bound in the derivation) need no binding: branch folds carry their values (`x.c ↦ x.new` in the `◇` body),
+  lowering away from a new leaf is `pathSupp` (K, D, T, 4, no locality needed), dropping a new local root keeps
+  them (`TreeDrop` constrains only the added entries).  Only binders and eigenroots must stay local.  Expected
+  small; B and 5 still need `locSupp`'s locality.
+*The semantic route on paper (2026-12-05).*  Proposed as a general method: the Henkin chain of §5.17 run on pairs
+`(T₁, T₂)` (left and right vocabulary), the invariant being **inseparability** (no multiformula over the stage's tree,
+in the common vocabulary, with `T₁ ⊢ I` and `T₂, I ⊢ ⊥`); in the limit, two complete sets that agree on the common
+vocabulary, read as one model (each side's canonical model, merged over common roots).
+* **The steps.**  Deciding a formula: the separators of the two choices, joined by `∨`.  A new branch: no obligation for
+  the conclusion (the old separator does not mention the branch), and the fold where it does.  `cover`: the strong
+  laws, as expected (Fine).  **A Henkin witness of modal type at a position that already has descendants**, call it
+  (H): from `T₁, ψ(c) ⊢ I(c)` and `T₂, I(c) ⊢ ⊥` with `c` fresh, find a separator without `c`.  After distributing
+  (`MF.transversal`) the residue is `∃c [A(c) at p ∧ B(c.l) at l ∧ …]`, a binder over pieces at existing children.
+* **(H) cannot be avoided by order** in one `ℕ`-chain: ancestors receive new modal witnesses at every stage, after
+  their descendants exist (finishing a layer first needs `ω` steps per layer).  So (H) is the route's one real lemma,
+  and it is also the missing case of the syntactic proof (an eigen rule above a branch's creation).
+* ⚠ **(H) is false, and so is Craig at walk contexts** (K, weak forms; the same for D, T, 4).  Context `Γ`: root
+  `p`, a push to `l`, a root `y₀ : Var` at `l` (focus `l`, walk `[p]`).  Vocabularies `{P}` and `{Q}`.
+  * `φ := ⇑∃x:□Var □P(x.new) ∧ ∀z (P z → z = y₀)`,  `ψ := ⇑∀x:□Var □Q(x.new) → Q y₀`.
+  * `φ ⊨ ψ`: the witness `x` has `P (x.l)`, so `x.l = y₀`, and `Q (x.l)`.  By completeness `⊢ φ → ψ` at `Γ`.
+  * Models: `p → l`, `l`'s objects `{y₀, b}`.  `M₁`: one necessary object `c` with `c.l = y₀`, `P = {y₀}`.  `M₂`:
+    one necessary object `c'` with `c'.l = b`, `Q = {b}`.  `M₁ ⊨ φ`, `M₂ ⊨ ¬ψ`.
+  * No interpolant (pure equality): swapping `y₀ ↔ b` at `l` maps `(M₁, y₀)` to `(M₂, b)`, and in `M₂`, `y₀` and `b`
+    satisfy the same formulas at `Γ`: at `l` a formula sees `l`'s objects and its own binders, and under `⇑` it is at
+    `p`'s view, which sees no root of `l` (`Ctx.down`: `□` from there makes a new branch, not `l`).  So every
+    common-vocabulary `χ` true at `(M₁, y₀)` is true at `(M₂, y₀)`, and `φ ⊨ χ ⊨ ψ` is impossible.
+  * The interpolant it needs is "`y₀` is the value here of a necessary object of `p`": `⇑∃x:□Var ⇓(x.here = y₀)`,
+    with `⇓` returning to where `⇑` came from.  Frames: `D` adds a leaf above `l`, `T` loops, `4` closure; none lets
+    `p` see `l` itself.  Strong forms change the models (`cover` would make `y₀` a value).  **B and 5 not checked:**
+    under B, `l` has an arrow to `p`, and a necessary object at `l` of type `□□Var` has a value at `p` that is a
+    necessary object there; the user's "content of type `□T` reaches back" may give the interpolant.
+  * Same configuration as a stage of the chain: `T₁ = {∃x:□Var □P(x.new) at p, ∀z (P z → z = y₀) at l}`,
+    `T₂ = {∀x:□Var □Q(x.new) at p, ¬Q y₀ at l}` are inseparable (the same models), and the witness step separates
+    them.  So the route's invariant breaks; the semantic route is **not** general in this language.
+* **Root contexts are not touched.**  At a root context every child and its objects are bound inside `φ` or `ψ`, and
+  the correlation is then expressible with the binder outside (`∃x:□Var ◇R(x.new)`, uniqueness by a common
+  relation); every root-context attempt had an interpolant.  B1's analysis stands there (GK order, no modal binder
+  under `⇑`).
+* **The repair, if wanted: an ancestor binder.**  `∃↑x:A θ` at a walk context: a root `x` added to the layer the last
+  move came from, the focus unchanged (`⇑∃x ⇓θ`, a `⇓` only straight after a binder under `⇑`).  No world names; its
+  semantics is `exists_extend`'s environment extension (`CraigGen`).  It gives the counterexample's interpolant
+  (`∃↑x:□Var (x.here = y₀)`).  Open: whether it gives Craig in general; the remaining configuration is (H) with
+  **two** existing children (`∃c [B(c.l) at l ∧ C(c.l') at l']`), which `∃↑` at one child cannot reach.  It never
+  appears in an end context (contexts are walks), only inside a derivation or a chain.
+*Craig at the bottom of the walk (2026-12-05, paper; the user's question).*  The case the user cares about: `φ` and `ψ`
+at a context whose focus is the start of its walk (`past = []`: nothing visited before the focus, so no leading `⇑`; the
+tree may still have other nodes with their own layers).  This is the stacked core's "focus at the bottom of the
+stack", the entailments that are not inside a `□`-subproof; completeness already covers them, only Craig's statement
+is restricted.  Expected true for K, D,
+T, 4 and their combinations, weak forms, in the full language.
+* *Why the counterexample does not transfer.*  It needs an object at a **given** child shared by `φ` and `ψ`.  At the
+  bottom every child is made inside `φ` or `ψ` (by `□`/`◇`), so a binder for `p`'s objects can stand outside it
+  (`∃x:□Var ◇R(x.new)`, `∃x:□Var □∀z (R z → z = x.new)`); every attempt had an interpolant.
+* *Step 1: `⇑` can be removed at the bottom (K, D, T, 4).*  Under `⇑` a formula is at the view of the place the last
+  move came from, which sees none of the roots bound after the move (`Ctx.down`; no arrow back without B or 5).  So
+  `⇑θ` is rigid inside its move: `∀z (A ∨ ⇑θ) ↔ ∀z A ∨ ⇑θ`, `∃z (A ∧ ⇑θ) ↔ ∃z A ∧ ⇑θ` (empty domains included),
+  likewise `◇⁰`; and at the move itself `□(A ∨ ⇑θ) ↔ □A ∨ θ`, `◇_x(A ∧ ⇑θ) ↔ ◇_x A ∧ θ`.  Pulling every `⇑` out to
+  the move it undoes removes it, keeping relation symbols (`Occ`).  Proof cheaply: the equivalences semantically
+  (`sat`), then ND by completeness (`proves_iff`, countable signature, as `craigGen`).
+* *Step 2: Craig for `⇑`-free formulas at the bottom.*  B1's analysis: a formula at a place comes from its own rules,
+  from ancestors by `□L` (T: itself; 4: further ancestors), never from its children.  So cut-free derivations can be
+  put in GK order (each place's eigen rules before the rules making its children), and then a modal eigenroot is
+  bound before its place has descendants: the folds, binds and lowerings of Craig A, plus modal abstraction
+  (`subst_etaAgree` through `boxtm`/`diatm`) and dropping a modal entry.  Cost: the permutation lemma (2 500–4 000
+  lines) plus about 1 000.
+* *Not covered.*  B and 5 (`⇑` is not rigid: B's arrows reach back, and children deposit names in their parents);
+  strong forms (Fine).  Walk contexts with modal binders under `⇑`: false (above).
+*The failure is at every non-empty walk (2026-12-05, paper).*  The counterexample needs no root at all.  Walk `p → f`,
+both layers empty, K (D, T, 4 alike), vocabularies `{P, R}` and `{Q, R}`:
+* `φ := ⇑∃x:□Var □P(x.new) ∧ ∃y (∀z (P z → z = y) ∧ R y)`,  `ψ := ⇑∀x:□Var □Q(x.new) → ∃y (R y ∧ Q y)`.
+* `φ ⊨ ψ`: `x.f` is the one `P` there, so it is `R`, and `Q` by the antecedent.
+* `M₁`, `M₂`: `p` has children `f` and `g`.  `M₁`: `f = {a, b}`, `R = {a}`, one necessary object `c` with `c.f = a`,
+  `c.g = e` (`g = {e, h}`, `R = {h}`).  `M₂`: `f` the same, `c'.f = b`, `c'.g = c₀` (`g = {c₀, d}`, `R = {c₀}`),
+  `Q = {b, c₀}`.  `M₁ ⊨ φ`, `M₂ ⊨ ¬ψ`.
+* Equivalent at `f` in `{R, =}`: `f`'s own structure is the same in both, and a formula under `⇑` is at `p`, sees no
+  binder of `f`, and cannot tell `f` from `g`; `M₁` and `M₂` seen from `p` are isomorphic by swapping `f` and `g`.
+So: **Craig fails at every context whose walk is not empty** (K, D, T, 4, weak forms), with modal binders under a
+top-level `⇑`.  Formulas *at* the bottom whose `⇑` comes back from a `□`/`◇` inside them are the other case (the
+plan above).
+*B and 5 at the bottom (paper, first look).*  No counterexample known, but the K plan does not carry over: `⇑` is not
+rigid (a child's necessary objects have values at the parent), and formulas at `p` arrive from children (`□L` along
+B's arrow back), so neither step 1 nor GK order holds, and a derivation meets (H) inside.  The user's repair inside the
+language, binding at the child a `z : □□A` whose value at `p` plays the eigenroot, needs such a `z` to exist: weak B's
+domains do not give one, strong B's cover (`□`-BF) may.  So strong B may be the better case for Craig.  Open.
+*The semantic route at the bottom (2026-12-05, paper; the user's question).*  It works for K, D, T, 4 (weak forms),
+but **not on the one-tree chain**: whatever the judgment, that chain adds witnesses to a place after its children
+exist, and then needs (H).  It works on a **layered** construction, the stacked core's of §5.12/§5.15 (deleted in
+7b47c65): each world's layer is completed (a Henkin chain over its ancestors' fixed languages) before its children
+are made from it.  With `past = []` the judgment is one layer, so every world is made this way (the old `Pack`, for
+judgments of several layers, is exactly the walk case and is not needed).
+* *Separators are single formulas* at the world's layer (common vocabulary, `⇑` reaching the ancestors), Gabbay's
+  notion; no multiformulas.  Steps: decide (`χ₁ ∨ χ₂`); a witness of any type at the layer (`∃c χ(c)`: nothing
+  above the layer exists yet, so a modal `c`'s values occur only inside `□`/`◇` in `χ`); `◇⁰` opening (as `optWrap`);
+  a child from `¬□ψ` (child separated by `χ` gives `◇χ`/`□¬χ` at the parent, with `b → □⇑b` for the parent's facts).
+  T and 4 as in §5.15 (the world's own and its ancestors' necessities in the child).  `⇑` needs nothing: a child's
+  `⇑` facts are its parent's.  Strong forms: the old requests (`Stage.Good.request`, `Inv.low`) are the one step
+  to check, the expected Fine point.
+* *The limit*: on each side a complete theory of its vocabulary, one tree of worlds (children from either side's
+  `¬□`).  Objects are common: every term gets a root with `∃y. y ≡ t` (a Henkin step), and equations of roots are
+  common formulas, so both sides agree on them.  One model: each relation symbol read from its side.  Truth lemma
+  for the formulas of one side (closed under subformulas and instances at roots), by the old induction.  No
+  signature restriction needed (`Occ`).
+* *Cost*: a layered canonical model on the tree core (old World, Henkin, Child, Truth, Canon*: about 4 800 lines on
+  stacks; ported and run on pairs, 3 000–5 000), and the merge.  No permutation lemma, no `⇑` removal, no use of
+  Craig A's multiformulas.  Classical: existence, not a computed interpolant (B1 would give that).  Leaves a second
+  canonical model for K, D, T, 4 beside the tree's (clean-up item if adopted).
+*B and 5 at the bottom: what a check would be (2026-12-05, first pass).*
+* *Every route met so far breaks on B structurally*: the layered construction (children deposit objects in their
+  parent, `z.box p`, so a parent cannot be finished first), GK order (formulas reach a place from its children by
+  `□L` along B's arrow back), and the one-tree chain (it needs (H)).
+* *(H) under B.*  The counterexample stage of (H), read in B's frames: **weak B**, still inseparable (the same models,
+  made symmetric, with no necessary objects at `l`); **strong B**, separable: `∃z:□□Var ((z.box p).box l = y₀)` at
+  `l` (an address `l → p → l`, typed by `Tree.Ref`), true because the cover gives a `z` whose value at `p` is the
+  witness, and refuted by `T₂` because `z.box p` is one of `p`'s necessary objects.  So under strong B a binder at the
+  **child** replaces the parent's.  Not yet checked: (H) with **two** existing children `l, l'` (pieces at both).  In
+  K it fails (as with one); under strong B one binder at `l` reaches `l'` only by an address, not by a formula, so
+  it may fail there too.
+* *Proposed checks, in order.*  (1) Truth, weak B at the bottom: a counterexample needs a binder at one place
+  correlated with a given object at a place one move away, where neither formula names the move (the template of
+  the walk counterexample); at the bottom every such place is made inside one formula, and B's internal walks
+  (`◇ … ⇑`) are the only way back.  Either an argument that bottom judgments cannot realise the template, or a
+  counterexample.  (2) Strong B: (H) with two children.  If it holds, the one-tree chain is a method for strong B
+  (and the D/T/4 cells that come with it); if not, a construction that never meets two children is needed.
+  (3) 5 afterwards (side moves between siblings make the two-children case central).
+*Check (2) done (2026-12-05, paper): (H) with two children fails under strong B.*  Strong B (`Cover.box` with
+`ModalSys.onto … BStrong`): along **every** arrow `p → q`, every object at `q` is the value there of a necessary
+object at `p`; B's arrows go both ways, so the law covers parents from children and children from parents.
+* Stage: `p` with children `l`, `l'`, roots `y₀` at `l`, `y₁` at `l'`.  `T₁ = {∃x:□Var □P(x.new) at p,
+  ∀z (P z → z = y₀) at l, ∀z (P z → z = y₁) at l'}`, `T₂ = {∀x:□Var (◇Q(x.new) → □Q(x.new)) at p, Q y₀ at l,
+  ¬Q y₁ at l'}`.  The witness step separates: `I(c) = (c.l = y₀) at l ∧ (c.l' = y₁) at l'`.
+* Inseparable before it.  `l = {y₀, u}`, `l' = {y₁, v}`, `p = {w}`.  `M₁`: necessary objects `(y₀, y₁)` and
+  `(u, v)` (values at `l`, `l'`), `P = {y₀}`, `{y₁}`.  `M₂`: `(y₀, v)` and `(u, y₁)`, `Q = {y₀}`, `{v}`.  Higher types
+  full over these, so every cover holds (`□Var` at `l`: the maps on `{p}`; `□□Var` at `p`: all maps, so every `□Var`
+  object of a child is a value, and so on).  `σ`: identity at `l`, `y₁ ↔ v` at `l'`, is an isomorphism `M₁ ≅ M₂`,
+  sending the roots to `(y₀, v)`.  In `M₂` the automorphism swapping the two necessary objects (`y₀ ↔ u`,
+  `v ↔ y₁`) moves only `v ↔ y₁` among what a piece at `l'` can see: no root of `l` is addressable from `l'` (an
+  address starts at a root in scope; `l → p → l'` starts at a root of `l` only for types that have steps, and `y₀`
+  is `Var`).  So piece by piece `(M₂; y₀, v) ≡ (M₂; y₀, y₁)`, and `M₁ ≡ M₂` on every multiformula.
+* So strong B's binder at the child handles **one** existing child, not two: the one-tree chain is not a method for
+  strong B either.  (At the bottom the same entailment has an interpolant, `∃x:□Var (◇R₀(x.new) ∧ ◇R₁(x.new))`, when
+  the two children come from `◇` in the formulas: the failure is of the method, not yet of Craig.)
+* *Where B stands.*  Every construction met so far (layered, GK order, one-tree chain with or without the child
+  binder) needs a binding step that is false under B.  A method for B would need an order in which no place
+  receives a modal witness while two of its children hold pieces about it; B's back-flow makes such an order hard
+  to see.  Truth at the bottom (check 1) is untested.
+*Towards one method for every cube system (2026-12-05, paper; the user's hint: at the bottom the entailment is between
+facts at one world).*
+* *The hint fits every finding.*  Each counterexample pins a world by a move the formulas cannot name: a walk
+  ancestor (walk contexts), or existing children of a stage (the chains' (H)).  At the bottom every other world is made
+  inside `φ` or `ψ`, and each time the binder could stand outside.  Every method that failed works **stage by stage on
+  a tree of pinned positions**; the failures are of that, not (so far) of Craig.
+* *The method that uses only one world: amalgamation* (Robinson's joint consistency).  If `φ, ψ` have no interpolant,
+  there are pointed models `(M₁, w₁) ⊨ φ`, `(M₂, w₂) ⊨ ¬ψ` with the same common-vocabulary theory at the one world (a
+  complete common theory consistent with each; no tree, no positions).  Merge them: worlds are matched pairs, objects
+  matched pairs, each relation symbol from its side.
+  * Frames are free: every cube condition (T, D, B, 4, 5) is a universal Horn condition on `R`, kept by matched pairs
+    (D needs every world matched, which zig-zag gives).  So B and 5 cost nothing **at the level of frames**.
+  * Objects are the crux.  A matched necessary object `(x₁, x₂)` needs its values matched at **every** matched
+    successor pair, and possible objects likewise; with first-order objects the matching is a family of partial
+    isomorphisms that depends on the history, while a merged model needs one matching per world pair.  Descending
+    from the one world (K, D, T, 4) a world is first met from its parent, so its objects are matched before its
+    successors are (GK order, semantically).  Under B and 5 a world is met again from a child or a sibling, with that
+    world's objects in scope (B's deposits `z.box p`, 5's side moves), and the matching chosen at the first meeting
+    must suit them: the gluing lemma of §5.14, never proved.
+  * Strong forms: the merged cover needs, for a matched pair `(o₁, o₂)` at a successor, a matched `(x₁, x₂)` with
+    **exactly** those values: two half-types realised by one object.  Same-world covers (strong T, strong D) are
+    common theorems `∃o. o.box p ≡ n` witnessed on both sides: fine.  Covers across a move (strong 4, strong B,
+    strong 5) are Fine's mechanism: constant domains.  Literature: no constant-domain first-order modal logic between
+    K and S5 has Craig (Fine 1979; Marx–Areces 1998; Kurucz–Wolter–Zakharyaschev, KR 2023); first-order S5 fails with
+    varying domains too (Fine).  But in our richer language Fine's varying-domain S5 example has an interpolant
+    (`QML_v12m_FineExample`), so the literature bounds the standard language only.
+* *Checks proposed.*  (a) Marx–Areces' constant-domain S5 example (one variable, shared `e`) read in strong 4, strong
+  B, strong 5: look for an interpolant in our language (possible objects, modal types, `⇑`).  (b) Weak B and 5: the
+  gluing question for the amalgam, as a counterexample search: a world met twice (down and back, or by a side move)
+  where the two meetings force incompatible matchings.  (c) If (b) finds nothing, the amalgam with a history-free
+  matching chosen as the union over meetings, checked on paper for weak B.
+*Check (b) done (2026-12-05, paper): no counterexample; the obstacle located.*
+* *The user's picture holds for formulas, in every system.*  From the bottom a formula reaches other worlds only by
+  `□` (all successors) and `◇_x`/`◇⁰` (one, by its contents); B's and 5's extra arrows add more successors, still
+  generic.  The only specific return is `⇑`, to the previous world of the walk.  In derivations, too, a child is an
+  eigen-world (`□R`, `◇L`).
+* *What B and 5 add: a return brings the child's objects back.*  Under B a child's necessary object `z` has a value
+  `z.box w` at `w` (`Tree.Arrow.symm`); under 5 a body is read along a side move.  So after `◇∃z:□A (… ⇑θ(z.box w))`
+  an object of the origin depends on an object of the child.  Every such constraint is **expressible at the origin**
+  with the binder at the child, and with origin objects bound before the `◇` in scope after `⇑`
+  (`◇∃z:□Var ⇑(z.box w = u)`).  Patterns tried: deposits equal to or related with origin objects; deposits of two
+  children related (only through `w`'s `□`, so uniformly); `⇑∃x` after a deposit (the binder pulls out:
+  `∃x ◇∃z (… ⇑ρ(x, z.box w))`); 5's side reads (uniform over siblings).  Each had an interpolant.  A failure would
+  need `∀x` at the origin after the child's objects, refuted by the other side from outside the child, which the other
+  side can only do uniformly (as in K).
+* *Why the methods still fail.*  The same feature, objects of the origin depending on objects up the walk, defeats
+  every order that finishes a world before its children: the merged model (the origin's matching must later absorb
+  deposits, i.e. realise types over unboundedly many parameters), the layered construction (a deposit `z.box w` is
+  not one of `w`'s terms, and making it one needs a witness at `w` for a formula about `z`), and stacked ND (the
+  eigenvariable for `⇑∃x ρ(x, z.box w)` must be taken at `w` while `z` is in scope at `c`).  Under K, D, T, 4 `⇑` is
+  rigid and the dependence cannot arise; that is exactly why those systems have an order.  This is the known
+  varying-domain difficulty of B (Corsi–Orlandelli: symmetry forces constant domains in the canonical construction).
+* *So*: no counterexample for weak B or 5 at the bottom, and no method; a method needs a construction that grows the
+  origin and its children together (as the one-tree chain does for completeness) without meeting (H) with two
+  children.  Open.
+*Closing makes children generic (the user, 2026-12-05) — what it gives and what it does not.*
+* *True of the calculus.*  In `Proof` every branch lives only inside the premise of the rule that made it
+  (`box_intro`, `D_open`; roots by `ex_elim`, `all_intro`, `cover`; witnesses by `optx_elim`), and lifetimes nest.  A
+  judgment at the bottom ends with every branch closed, and a closed branch is generic: all that survives is `□φ`,
+  `D`'s or `◇`'s conclusion at `w`.  This is why no counterexample appears at the bottom.
+* *Not enough for rule-by-rule interpolation.*  Inside an open branch the proof goes down to `w` (`up_elim`; the branch
+  stays in the tree, off the walk) and back to that branch (`box_elim` along the arrow), and introduces eigenroots at
+  `w` while branches are open.  Under K, D, T, 4 these steps can be moved before the branch opens (`⇑` rigid).  Under
+  B they cannot when the eigen formula mentions deposits: with `c` open (`z` there), `w` reached by `up_elim`, `c₂`
+  opened from `w` (`z₂` there), `w` reached again, `∀u ∀u' ∃x ψ(x, u, u')` at `w` instantiated at `z.box w`,
+  `z₂.box w`: the eigenroot `x` needs both deposits, so it lives inside both branches' lifetimes, and pieces at `w`,
+  `c`, `c₂` mention it: the two-children configuration inside the derivation, before either branch is generic.
+  Strong B's child binder cannot help (bound at `c₂`, the inner branch, it is out of scope at `c`; bound at `c`, it
+  does not reach `c₂`).
+* *What would use it: interpolating a closed branch whole*, at the moment it becomes generic, instead of rule by rule
+  inside it.  Needs a measure that makes the closed branch's entailment smaller than the whole and a way to
+  interpolate it without looking inside: not found yet.
+*Tree interpolants (the user's idea, 2026-12-05; first sketch, to be paper-checked).*  Craig for **every** context, the
+interpolant having the target's tree: a **located prefix** (binders `∃x@q`/`∀x@q` at nodes, scoping over the whole
+tree) and a multiformula matrix (pieces at nodes, as Craig A).  On one node it is a formula; the bottom is the special
+case.  At a walk context it is genuinely a tree (the counterexample's is `∃x@p (x.l = y₀)@l`), which agrees with the
+failure there.  Induction: Maehara, rule by rule, **any rule order**.
+* *Binding is now trivial*: an eigenroot at `p` goes into the prefix at `p`, whatever children exist ((H) disappears).
+* *Everything moves to the fold* (a branch `c` closed by the rule that made it), and genericity does it: the side that
+  did not make `c` sees it only through `□`-contents, so its part of the derivation at `c` is a `□R` premise.
+  * K, D, T, 4: that side's binders at `p` never depend on `c`'s objects (`⇑` rigid; what it gets by `⇑` is uniform),
+    so the prefix reorders: `∃z@c ∀x@p` becomes `∀x ∃z` for the making side (weaker, fine) and `∃x ∀z` for the other
+    (its `x` is chosen without `z`).  Then `c`'s binders go inside, and each DNF disjunct's `c`-pieces are wrapped
+    under one `◇` (or `□`).  No permutation lemma, and `⇑`-arriving eigen formulas (B1's obstruction) need nothing.
+  * B: the other side's binder at `w` may depend on `c`'s objects, but only through their deposits `z.box w`, which
+    are `w`'s objects.  So a binder over a closed branch's object becomes a binder at `w` over its deposit plus a link,
+    `∃u@w … ◇∃z' (⇑(z'.box w = u) ∧ c-pieces(z'))` (`⇑` from the generic successor returns to `w`, where `u` is in
+    scope).  The link is all the other side can know of `c` beyond `□`-contents.  Checked on the deposit example
+    (interpolant `◇∃z:□Var ⇑∀x (E(x, z.back) → ◇R(x.new))`) and on the two-open-children shape that defeated the
+    earlier methods (`c₂`'s binder becomes `∃u@w` with a link, so it no longer has to scope from a closed node).
+  * 5: the same with side values (`z.box c'` read at a sibling) and links taken at the sibling (`◇` from `c'` reaches
+    `c`, and `⇑` returns to `c'`).  Sketched only.
+  * Strong T, strong D: same-node covers, fine.  Strong 4, B, 5: `cover` makes a parent object whose value at a child
+    is a given child object, a correlation no link states (the walk counterexample's shape): where Fine's failure
+    should appear.
+* *To check before building*: the fold lemma exactly (normal form under a located prefix; one `◇` per disjunct; prefix
+  reordering justified by which side's eigen formula mentions what); genericity as a lemma about the other side's
+  derivation part (its sequent at `c` is a `□R` premise, up to links); deposits through several moves (a child's
+  child, 4 with B, chains of links); 5.  Reuses Craig A (multiformulas, wraps, lowering); new: the located prefix.
+*Tree interpolants: the paper check (2026-12-05).*
+* *Form that works: deferred binding.*  Maehara keeps the interpolant as a multiformula `M` whose eigenroots stay
+  **free**, each recorded with its side and its eigen formula; the invariant is `L + ψ⃗ ⊨ M` and `R + θ⃗ ⊨ ¬M` (all
+  roots free, `ψ⃗`/`θ⃗` the two sides' eigen formulas), checked semantically on tree models (an embedding of the
+  tree's nodes; the final formula is turned into a proof by completeness, as `craigGen`).  A node's roots are bound
+  when the node is **closed** (its creating rule), innermost, together with the node's world (`∃` if the left made
+  it, `∀` if the right did; D's branch either way).  At the end the bottom's roots are bound.  Binding then is
+  automatically in "parent before children" order: the semantic GK order, with no permutation of the derivation.
+  * The eigen steps and every other rule: as Craig A, with no binding obligation (the root is just recorded).
+  * *Genericity is free*: the premise of the creating rule has no formula of the other side at the new node, so that
+    side's condition holds for every embedding of it.
+  * *The closing step* (leaf `c` of parent `p`): `M = ⋁_S (⋀_{k∈S} P_k ∧ C_S)` with `P_k` the pieces away from `c` and
+    `C_S` a combination of `c`'s pieces (Shannon on the `P`'s; negated pieces allowed); then
+    `∃c Q⃗_c M ≡ ⋁_S (⋀ P_k ∧ ◇(Q⃗_c C_S))`, `□` dually.  Valid when nothing still free depends on `c`: no other piece
+    and no recorded eigen formula mentions `c`'s roots or depends on where `c` is embedded.
+* *K, D, T, 4: passes.*  Roots of `c` are seen only at `c` (arrows into `c` come from ancestors, and `c` itself under T),
+  and a formula elsewhere reads `c`'s world only through `□`/`◇` over all successors.  So every close is valid, in any
+  rule order, at every context; at a walk context the result is a tree interpolant (walk nodes are never closed), at
+  the bottom a formula.  `⇑`-arriving eigen formulas need nothing.  Symbols: `WFF.Occ` concerns relation symbols only,
+  as in Craig A.
+* *B and 5: one more device, and one residual case.*  `c`'s modal roots are seen outside `c`: under B their deposits
+  `z.box p` at the parent (and, with 4, `z.box a` at ancestors); under 5 their side values at siblings, which are the
+  values of the parent term `boxtm (z.box new)` (5's side operation, typed by `Arrow.eucl`), so again a parent object.
+  *Views* (a root's deposit or lift at the parent) restore the close: introduce `u@p` for the view and keep the link at
+  `c`, `⇑(z.box p ≡ u)` (resp. `⇑(boxtm (z.box new) ≡ u)`), reached by `⇑` from `c`'s body.  Every other free root
+  then depends on `u`, not on `z`.
+  * For roots **of the side that made `c`**, the side chooses `c` and `z` itself, so it can commit to `u` first:
+    `∃u (…) ∃c ∃z (link ∧ …)`.  Valid.
+  * ⚠ For roots **of the other side** at `c` (`∀w@c` for a left-made `c`, from the right's `□∃w θ(w)`), whose view is used
+    by a root outside (`∃y@p` with eigen formula mentioning `w.box p`) whose value at `c` (`y.box c`) is used at `c`:
+    the right chooses `w` only after `c`, so cannot commit to the view first, and the close needs
+    `∃c ∀w ∃y [A(y, w.box p) at p ∧ B(y.box c, w) at c]`, a binder at `p` reaching `c` (the walk counterexample's
+    shape).  A generic-successor link (`◇∃w' (⇑(w'.box p = w.box p) ∧ B(y.new, w'))`) fails: the right's refutation
+    at `c` uses its eigen formula `θ(w)`, which `w'` need not satisfy.  The examples tried in this shape had
+    interpolants (each side's own claims about `y`'s values are uniform, `□…(y.new)`), so it is a gap in the method,
+    not known to be a gap in Craig.
+* *Summary.*  Tree interpolants with deferred binding prove Craig for K, D, T, 4 (every context, every combination,
+  weak forms; strong T and D by same-node covers) without a permutation lemma.  For B and 5 the method works except
+  for the residual case above; strong 4, B, 5 meet Fine's point at `cover`.
+*The residual case examined (2026-12-05, paper).*
+* *What is needed.*  `∃c ∀w ∃y [A(y, w.box p) at p ∧ B(y.box c) at c]`: a root `y` of `p`, chosen after the other side's
+  root `w` at `c` (through its view), read back at `c`.  Two ways to say it at `c` without a binder at `p`:
+  (a) a generic successor with a link (`◇∃w' (⇑(w'.box p = w.box p) ∧ B(y.new))`) fails when the other side's
+  refutation at `c` uses its own eigen formula for `w` (a `w'` with the same view need not satisfy it); (b) a **round
+  trip**: a root `z : □(□A)` at `c` whose value at `p` is `y`, so that `y`'s value at `c` is the address
+  `(z.box p).box c` (typed: `c → p` by B, `p → c` up).  Then the claim is `◇∀w ∃z (⇑A(z.back, w.back) ∧
+  B((z.box p).box c))`, all at `c`.
+* *Strong B closes it.*  The cover along `c → p` (`Cover.box`, B's row holds along every arrow) gives, for every
+  `y : □A` at `p`, a `z : □□A` at `c` with `z.box p ≡ y`.  So (b) is available, and the close is valid.  The cover
+  steps themselves (a root at `p` for an object at `c`, or the reverse) are named the same way.  Still to check
+  against Fine: strong B is a constant-domain law, and the standard language lacks Craig there (KWZ); the round
+  trips are exactly what that language lacks.
+* ⚠ *Weak B: a counterexample candidate* (KTB, weak forms; not yet proved).  Vocabularies `{P, B}` and `{Q, B}`:
+  * `φ := ◇∀v (P v → B v) ∧ ∀u ∃y:□Var (y.here = u ∧ □P(y.new))`;
+  * `¬ψ := □∃w:□Var Q(w.here) ∧ ∀y:□Var □∀w:□Var ((Q(w.here) ∧ ⇑(y.here = w.back)) → ¬B(y.new))`.
+  * `φ ⊨ ψ`: at `φ`'s successor `c`, `¬ψ`'s `w` with `Q(w.c)`; `φ`'s `y` through `u = w.box p` has `P`, so `B`, at
+    `c`; `¬ψ` says `¬B(y.c)`.
+  * The interpolant would say "some successor `s` where every deposit `w.box p` (`w` at `s`) has a `y` through it with
+    `B(y.s)`": `y` chosen after `s`, read at `s`.
+  * Models: `M₂ ⊨ ¬ψ`: successors `sᵢ` (infinitely many), at each a special `wᵢ` (its value `aᵢ` is the only `Q`, and
+    no other necessary object of `sᵢ` has value `aᵢ`; weak B allows that domain) with deposit `dᵢ`, all `dᵢ` distinct;
+    every `y` through `dᵢ` has `¬B(y.sᵢ)`, and `B` elsewhere; every deposit realised at every `sᵢ` by ordinary
+    objects; no `□□Var` objects that would name `y` by a round trip.  `M₁ ⊨ φ`: the same with one more successor `c`
+    of the same shape and no such `¬B`.
+  * Why no `{B, =}` formula should separate them: a successor's own structure is the same; a `y` read at `s` must be
+    bound before entering `s` (so it cannot depend on `s`'s deposits), or reached by a round trip (none); finitely
+    many `y` bound in advance cannot detect a successor free of defects, since each defect `dᵢ` sits at one `sᵢ`.
+    To prove: an invariance (bisimulation) argument for formulas with `⇑`, `T`'s stay and B's deposits.
+* *5*: by analogy (lifts `boxtm (w.box new)` for deposits), strong 5's lift law should give the round trip
+  (`y = boxtm (z.box new)`, `y`'s value at `c` is `z`'s, `c → c` by Euclideanness) and weak 5 should fail alike.
+  Not checked.
+* *If the candidate holds*: Craig at the bottom fails for weak B (and likely weak 5) in this language, while strong B
+  (and likely strong 5) supply the names; the reverse of 4, where strong forms cause the failure.
+*Strong 4: suspected, not known (2026-12-05).*  The basis is v12 §12.59: the `□Var` fragment with the `□`-lift is
+constant-domain QS4 (QK4 without T), checked on paper both ways (`τ`), where Fine 1979 and KWZ prove that the
+**standard** language lacks Craig.  Not settled: whether our extra formers (`≡` at every type, quantifiers over modal
+types, possible objects, `◇⁰`, `⇑`) give an interpolant.  New since then: in the tree-interpolant method the strong-4
+`cover` step needs a parent object whose value at a child is a given child object, with no arrow back (unlike B), so
+no round trip names it; that is an obstacle to the method, not a proof of failure.  Deciding check: take an explicit
+non-interpolable pair (Mints–Olkhovikov–Urquhart's constant-domain intuitionistic example through the Gödel
+translation into constant-domain S4, or a K4-based one), translate by `τ`, and extend the published bisimulation
+argument to our formers.
+*Strong B against Fine-type examples (2026-12-05, paper).*  Reading: an individual is a necessary object `x : □Var`
+of the world where it is bound, an atom `I(x)` at a world is `I` of `x`'s value there (`x.here` by T, `x.new`
+along a move).  Frames S5-like (T and B at least).  Strong B's cover (`Cover.box`, along every arrow, the reflexive
+one included) makes every `Var` object of a world a value of one of its own concepts, so quantifying over concepts
+is quantifying over the world's objects.
+* *Fine's example* (as reproduced by Kurucz–Wolter–Zakharyaschev): `Σ := □[(rep → ◇∀x(I x → □(rep → ¬I x))) ∧
+  (¬rep → □∃x(I x ∧ □(¬rep → I x)))]` defines `rep` implicitly from `I` in constant-domain S5, and no explicit
+  definition exists in the standard language; so `Σ(I, rep) ∧ rep ⊨ Σ(I, rep') → rep'` has no interpolant there.
+  **In our language it has one**: `χ := ◇∀x:□Var (I(x.here) → ⇑¬I(x.box w))`, "there is a successor whose objects in
+  power are all out of power **here**".  `⇑` returns to the world we came from, and B types `x.box w` there.
+  `Σ ∧ rep ⊨ χ` (take `Σ`'s successor; `rep` holds at `w`), and `χ ∧ Σ' ∧ ¬rep'` fails (`Σ'` gives at that successor a
+  concept in power there and at every `¬rep'` world, `w` among them).  No strong form is used.
+* *Marx–Areces' example* (one variable, shared `e`) only bounds the number of variables; with three it has the
+  interpolant `∃x∃y∃z (◇(e x ∧ ¬e y ∧ ¬e z) ∧ ◇(e y ∧ ¬e x ∧ ¬e z) ∧ ◇(e z ∧ ¬e x ∧ ¬e y))` (concepts at the root).
+* *What this shows.*  The standard examples fail for want of "at the world we came from" (hybrid `@`), which `⇑`
+  with B supplies.  Not a proof of Craig for strong B: our `@` is only a **stack pop** (after `⇑` the worlds visited
+  later are gone), while hybrid logic can return to any named world.  The pattern our language lacks is "bind at an
+  earlier world, then go back to a later one", e.g. `↓s … @p ∃y @s B(y)`; that is the residual case, which strong B's
+  round trips name (`(z.box p).box s`) and weak B cannot (the KTB candidate).  A Fine-type test for strong B would need
+  an entailment whose interpolant returns into a world visited after one it pops back to, beyond what round trips
+  name.  None known.
+*`⇑` on types (the user, 2026-12-05).*  An asymmetry: `□` and `◇` act on formulas and on types alike, `⇑` on formulas
+only.  The missing former is a type `⇑A`, "an object of type `A` at the world the last move came from".
+* *What it is internally*: a binder at the walk's previous layer.  A variable `x : ⇑A` at `l` (walk `p → l`) is a root
+  of `p`'s layer, bound from `l`; its value here, for `A = □B`, is the existing address `x.box l` (the step along
+  `p → l`), and `⇑φ` may mention `x` at `p`.  So: `∀`/`∃` with a target layer `past.head` (`Ctx.addEntry` there),
+  nothing else new (addresses, values, `⇑` exist).  It is the ancestor binder `∃↑` above (`∃x:⇑A φ ≡ ⇑∃x:A ⇓φ`, a
+  `⇓` only straight after a binder), but as a type, which keeps formers uniform.  No world names.
+* *What it would buy* (paper, first look):
+  * the walk counterexample gets an interpolant, `∃x:⇑(□Var) (x.box l = y₀)`: Craig at walk contexts becomes possible;
+  * weak B's residual case closes without round trips, `◇∀w ∃y:⇑(□Var) (⇑A(y, w.box p) ∧ B(y.box c))`, so the weak-KTB
+    candidate gets an interpolant;
+  * strong 4's `cover` obstacle (a parent object whose value at the child is a given child object) becomes
+    expressible, `∃o:⇑(□A) (o.box q ≡ n)`: the Fine point for strong 4 has to be rechecked;
+  * the tree-interpolant close: a parent root that depends on the closing child moves into the child's body as a
+    `⇑`-typed binder, the parent's pieces brought in by `⇑`.
+* *Still open with it*: crossing dependencies between two open siblings (`y` depends on `c`'s object and is used at
+  `c'`, with `c'` made first): `y` must be bound inside `c`'s body while `c'` holds pieces about it.  If `c'` is made
+  after `c` it closes first and its pieces become the parent's, which `⇑` then brings in; so creation order matters.
+* *Cost* (guess): a binder variant in `WFF` and `Ctx` (entry at `past.head`), `sat` (the environment extended at that
+  layer, as `exists_extend`), substitution and moves for it, ND and sequent rules, soundness, Henkin witnesses at that
+  layer (the one-tree chain already adds roots anywhere), cut elimination's new cases.
+*`⇑` types: the paper pass (2026-12-05).*
+* *(1) Definition.*  Binder-level, not a first-class type: `∀x:⇑ⁱA φ` / `∃x:⇑ⁱA φ` add a slot at the walk's `i`-th previous
+  layer (`i = 0`: today's `∀`/`∃`).  Proposal: generalise `WFF.all`/`ex` and `Ctx.bind` by a walk index rather than add
+  formers (uniform formers).  `sat`: the environment extended at that layer (`exists_extend`).  ND: intro by a fresh
+  root at that layer, elim at a term of that layer's view; sequent rules likewise; Henkin witnesses at that layer.
+  Values come from existing addresses (`x.box l` along the move).  A first-class `⇑A` (inside products, under `□`) would
+  change meaning under further moves; not needed, so not proposed.
+* *(2) Crossing siblings.*
+  * K, D, T, 4: a parent's roots never depend on a child's (no arrow from child to parent), so a close never has to
+    bind a parent root.  New: at a **walk context** the final tree interpolant becomes a formula, binders at walk
+    ancestors as `⇑ⁱ` binders and their pieces under `⇑ⁱ`.  So with `⇑` binders the method gives Craig at **every
+    formula context** for K, D, T, 4 (weak forms, strong T and D).
+  * B, 5: one child is fine (the residual case closes, `◇∀w ∃y:⇑(□Var) (⇑A(y, w.box p) ∧ B(y.box c))`).  Two children
+    are not: a parent root chosen after both (depending on objects of both, through views) and used at both,
+    `∃c ∃q ∀w@c ∀v@q ∃y@p [A(y, w.box p, v.box p) ∧ B(y.box c) ∧ C(y.box q)]`.  From `q`'s body `c` is gone (a
+    pop), and `@c` is not available.  Candidate (KTB): `φ := ◇∀v(P v → B v) ∧ ◇∀v(P v → C v) ∧ ∀u ∀u' ∃y:□Var
+    (A(y.here, u, u') ∧ □P(y.new))`; `¬ψ := □∃w Q(w.here) ∧ □∃v Q'(v.here) ∧ ∀y □∀w ((Q(w.here) ∧ B(y.new)) →
+    ⇑□∀v ((Q'(v.here) ∧ ⇑A(y.here, w.box p, v.box p)) → ¬C(y.new)))`; `φ ⊨ ψ`.  Caveat found: under B a formula can
+    reach the parent by a **move** (keeping `c` on the walk): `◇∀w ◇◇∀v ∃y:⇑□Var (⇑A(…) ∧ C(y.box q) ∧ ⇑⇑B(y.box c))`
+    works if the other side's facts hold at every world two moves out (it must refute for a generic middle world, not
+    only `p`).  With `¬ψ` holding at `p` only it is not refuted; whether another interpolant exists is open
+    (invariance proof not done).
+* *(3) Strong 4.*  One cover is now expressible (`∃o:⇑(□A) (o.keep ≡ n)`).  Crossing covers are not: `o` covering an
+  object of child `q` and used at child `c'`, `o'` covering one of `c'` and used at `q`; no creation order serves both.
+  That is where the constant-domain (Fine) failure would sit.  Not checked against an explicit example.
+* *(4) Cost* (guess): every `WFF` recursion gains the walk index on its `∀`/`∃` cases (most V13 files), `sat`, ND and
+  sequent rules, soundness, cut elimination's principal cases, completeness (witness at a walk layer): 2 000-4 000
+  lines, mostly mechanical.
+* *Verdict.*  `⇑` binders are principled and buy Craig at every formula context for K, D, T, 4 (and one-child B/5).
+  They do not settle B, 5 or strong 4: each meets a two-children crossing that needs `@` to a world popped off the
+  walk.  Craig at the bottom for K, D, T, 4 needs none of this.
+*The two-children pattern: a walk-keeping return (2026-12-05, paper; the user's questions).*
+* *Diagnosis.*  Our language revisits worlds only along the current walk, and `⇑` **pops**: after `c → p` by `⇑`, `c`
+  is gone.  The crossing needs both children live while a parent root is chosen and read at both.
+* *The analogue for B: `⟲φ`, "φ at the world the last move came from, reached by a move"* (typed when the focus has an
+  arrow to `past.head`, which B gives).  Deterministic (`⟲` is its own dual).  It differs from `⇑φ` only in the walk
+  inside `φ`: `[…, p, c, p]` instead of `[…, p]`, so `⇑` inside `φ` returns to `c`.  For `⇑`-free `φ`, `⟲φ ↔ ⇑φ`.
+  Relative, no world names; the tree core's walks already contain down moves (`Ctx.go`), so only the former is new.
+  With `⇑` binders it closes the B crossing: `χ := ◇∀w ⟲◇∀v ∃y:⇑(□Var) (⇑A(y.here, w.box p, v.box p) ∧
+  C(y.box q) ∧ ⇑⇑B(y.box c))` (walk `p, c, p, q`; `y` bound at the second `p`; `⇑⇑` back to `c`).  The left side
+  takes its `c`, `q`; the other side refutes at the **specific** `p` (no generic middle world, so the caveat goes).
+* *5 with 4* (K45, KD45, S5): siblings see each other and a child's successors are the parent's, so the crossing is
+  already expressible with `⇑` binders (walk `p, c, q'`, `y` bound by `⇑²`, `⇑` back to `c`).  *5 without 4* (K5, KD5):
+  a child's new successor is not syntactically the parent's (`y.box q'` untyped), so the crossing stays open there.
+* *Strong 4*: crossing covers need two live children with no arrow back; nothing relative reaches them.  The expected
+  Fine point.
+* *Same-tree interpolation* (the user's question): that is the form the method proves (tree interpolants over the
+  end tree, which at the bottom is one node).  It does not remove the caveat: the crossing is between nodes made inside
+  the derivation, and genericity is what bit (the middle world reached by a move from `c` is generic, so the other
+  side's facts at `p` do not reach it).  `⟲` makes that move specific.
+* *Cost of `⟲`* (guess): a former gated by an arrow to `past.head`, `sat`, ND and sequent rules (one modality, both
+  directions), soundness, the truth-lemma case, cut's principal case: 1 000-2 000 lines on top of `⇑` binders.
+*`⟲` set aside (user, 2026-12-05).*  It has no modal operator of its own: semantically `⟲φ` is `⇑φ` (same world); it
+only changes the walk.  The scheme the user works from pairs each axiom's operator with a type former: B with `⇑`, T
+with `◇⁰ᵀ` (objects: the address `x.here`, so no type needed), 4 expressible (`keep`).  Its completion is `⇑` on
+types (the binder at the previous layer).  Within that scheme the B crossing (a parent root chosen after two children,
+read at both) is not expressible: from `q`'s body `c` is popped, and the only way back is generic.  So either Craig
+fails for B there (the KTB crossing candidate, to be proved with `⇑` binders in the language), or the language needs
+more.  A **tree-pattern former** (`⟨c, q⟩ [∀w@c ∀v@q ∃y@p] (φ_p, φ_c, φ_q)`: successors `c`, `q` opened at once, a
+quantifier prefix interleaved across `p`, `c`, `q`, a body at each; `◇` is the one-node case) would close the B
+crossing and strong 4's crossing covers.  It came from an analogy between formulas and contexts (contexts are trees,
+formulas walks), **not** the user's parallel, which is between variables and formulas: it has no variable-side
+counterpart and no axiom's operator, so it is out of scheme like `⟲`.  Withdrawn (user, 2026-12-05).  Within the
+scheme, the one variable-side resource that spans several successors is a possible object (`◇A`, a partial function
+on successors); the KTB crossing proof must rule it out (weak forms give no extents that single out a world).
+*Naming possibilities (Fable's proposal, 2026-12-05; paper check).*  Every failure above needs "at that successor"
+after other choices: the successor came from a plain `◇`/`□`, whose witness is not an object.  In the
+variables–formulas parallel, plain `◇φ` (= `¬□¬φ`) is the one former without a variable side; a possible object of
+type `◇𝟙` (an extent, a set of routes) is that side.  The principle:
+```
+N:   ◇Φ  ⊢  ∃x:◇𝟙. (◇_x ⊤ ∧ □_x Φ)        (Φ at the □ body's context: home's items, ⇑ to home; parameters before x)
+```
+* *What it is.*  Not D's strong form: it makes no successor (it holds in K), it names the ones a formula says exist.
+  Weak D + N ⊢ strong D (`Cover.ext` is N at `Φ = ⊤`).  It is v12's `D_name` (§11.19) **with separation**: `D_name`
+  (`∃x. ◇_x Φ`) is useless here, since one object present everywhere satisfies it.  It is comprehension for routes:
+  every nonempty definable set of successors contains an extent.  Full models satisfy it (every set of successors is
+  an extent).  A model law on possible objects, no term former, so D18 holds.  Kept outside the cube, as Barcan is.
+* *Barcan at other types; no collapse.*  The possibilist BF at `A`, `◇∃y:A. φ(y) ⊢ ∃x:◇A. ◇_x φ(x.dia)`, is **not**
+  implied: N supplies the extent, not contents; a `◇A` object's contents are terms (`diatm O body`), i.e. values of
+  home's necessary objects, and no term chooses a witness per world.  BF at `A` = N + the `□`-cover along the arrow
+  (every object at the successor a value of a necessary object of home), which only strong T and strong B give.  So:
+  weak forms + N: no Barcan at any type but `𝟙`; strong B + N ⊢ the possibilist BF (v12's observation), which is the
+  intended reading of `◇A` (possibilia), not constant domains: `Var` objects never cross worlds, nothing makes `A`'s
+  domains equal across worlds, and no `◇A → A` holds.  N + 4 ⊢ 4's witnessed join (`◇◇φ ⊢ ◇φ ⊢ ∃z. …`), as v12
+  expected (§11.19: "every route has a name").
+* *The closing step with names* (tree interpolants, deferred binding).  The creating rule becomes: `◇Φ` (left) gives a
+  name `O` (a left eigenroot at `p`, by N), then `c` as an `O`-witness child with `Φ` there by `□_O Φ`.  At `c` the
+  left side knows `Φ` and the uniform consequences of its `p`-formulas, and its eigenroots at `c` come from formulas
+  holding at every `O`-world: **its knowledge is uniform over `O`-worlds**.  The other side's is uniform over all
+  successors.  So `c` is generic for both sides relative to `O`, and the close is
+  `∃O (◇_O ⊤ ∧ Q⃗_p [ p-pieces … □_O (Q⃗_c c-pieces) … ])`:
+  * the left's claims at `c` become `□_O` (true at every `O`-world); the right refutes at any `O`-world it chooses
+    (`◇_O ⊤`), its choices there (world, eigenroots) commuting with its other existentials;
+  * a parent root depending on a `c`-root's view (B's deposit, 5's lift, a strong-4 cover): bind the view at `p`
+    (`∀u`/`∃u`) and keep a link under `□_O` (`∀w (⇑(w.box p = u) → …)`).  For the right's roots the left's claim
+    is universal over `O`-worlds and linked objects, which its uniform knowledge supports, and the right refutes at
+    its own world and witness.  For the left's own roots, the left first commits the view `u`, then names the refined
+    set `◇∃z (⇑(z.box p = u) ∧ Φ)` by N: the interpolant mentions only the name, never `Φ` (the name hides the
+    private description, as a propositional quantifier would).
+  * Examples: weak-KTB residual, `∃O (◇_O⊤ ∧ ∀u ∃y:□Var (y.here = u ∧ □_O B(y.new)))`; two-children crossing,
+    `∃O ∃O' (◇_O⊤ ∧ ◇_O'⊤ ∧ ∀u ∀u' ∃y (A(y.here, u, u') ∧ □_O B(y.new) ∧ □_O' C(y.new)))`; crossing covers in strong
+    4 the same way (`∀o … □_O ∀n (n ≡ o.keep → …)`).
+* *So, on paper*: with N the method needs no `⇑` binders, `⟲` or tree-pattern formers at the bottom, and covers every
+  dependency met so far (K, D, T, 4, B, 5, their strong forms) by one device.  The standard-language failures (Fine,
+  KWZ) are not contradicted: N quantifies over definable sets of successors, the strength of Fitting's propositional
+  quantifiers (his S5 repair), with Henkin-style (definable) comprehension.
+* *Not covered*: walk contexts (the counterexample's object `y₀` is not visible at `p`, so no name describes it; `⇑`
+  binders would be needed there).
+* *To check next*: the closing step as a lemma (nested names, names inside names' bodies, both sides' roots
+  interleaved); N's sequent rule against cut elimination (an `∃`-introducing rule like `cover`, expected to permute);
+  completeness with N (a Henkin request per `◇Φ`, canonical extents); an explicit constant-domain example (strong 4)
+  run through.
+*Naming as a rule, and the remaining checks (2026-12-05, paper).*
+* *The rule.*  N is an `∃`-elimination, the same shape as `ex_elim`, `optx_elim` and `cover`:
+  ```
+  Γ ⊢ ◇Φ      Γ, x:◇𝟙 ⊢ (◇_x ⊤ ∧ □_x Φ) → χ          (x fresh, not in χ)
+  ──────────────────────────────────────────────  naming
+  Γ ⊢ χ
+  ```
+  Equivalently a second `□`-introduction, "a necessity is what every named possibility meets":
+  `Γ, x:◇𝟙, ◇_x ⊤ ⊢ ◇_x ψ` gives `Γ ⊢ □ψ` (so `□ψ ↔ ∀x:◇𝟙 (◇_x ⊤ → ◇_x ψ)`).  The two are interderivable
+  classically.  In the sequent calculus they are one rule: `□ψ` on the right, kept, plus a fresh `x` with
+  `◇_x ⊤, □_x ¬ψ` on the left.
+* *(b) Cut.*  The rule keeps its principal formula and only adds facts about a fresh root, like `cover`: a cut on `□ψ`
+  whose left premise ends in naming moves up into naming's premise (which still has `□ψ`), at smaller height; the fresh
+  `x` does not meet the other premise.  No new principal case.  Fine.
+* *(c) Completeness.*  One more request in the Henkin chain: a decided `¬□ψ` at `D` gets a fresh `x:◇𝟙` at `D`'s focus
+  with `◇_x ⊤ ∧ □_x ¬ψ`, consistent by the rule (as `coverStep` by `Proof.cover`).  The canonical model then satisfies
+  N's law: every object is a term, every `◇Φ` with term parameters is decided, and its name's extent is the set of
+  worlds where its witness is opened, nonempty and inside `Φ` by the truth lemma (`◇_x`/`□_x` cases exist).  Sound
+  for the models satisfying the law (full models do).  Fine.
+* *(a) The closing step: world-level yes, object-level no.*  The argument above needs the creating side's knowledge at
+  `c` to be uniform over `O`-worlds.  It is, **as long as it depends on `c` only through formulas**.  It fails when a
+  parent root depends on a child **object** with a private property and is read back at the child.  Candidate (weak
+  KTB with N), vocabularies `{ψ', B, E}` and `{θ, B, E}`:
+  * `φ := ◇⊤ ∧ ∀y:□Var □∀z:□Var ((ψ'(z.here) ∧ ⇑(y.here = z.box p)) → B(y.new)) ∧ □∀w∃z (ψ'(z.here) ∧ E(z.here, w.here))`;
+  * `¬ψ := □∃w θ(w.here) ∧ ∀y □∀w ∀z ((θ(w.here) ∧ E(z.here, w.here) ∧ ⇑(y.here = z.box p)) → ¬B(y.new)) ∧
+    ∀u ∃y:□Var (y.here = u)`;
+  * `φ ⊨ ψ` (at the successor: `θ`-witness `w`, `φ`'s `z` for it, `y` through `z`'s deposit: `B` and `¬B`).
+  * The interpolant says "some successor where every `w` has an `E`-related `z` such that **every parent object through
+    `z`'s deposit is `B` here**": `∀y` at `p` after `z`, read at `s`.  With `⇑` binders:
+    `◇⊤ ∧ □∀w ∃z (E(z.here, w.here) ∧ ∀y:⇑(□Var) (⇑(y.here = z.box p) → B(y.box s)))`.  With names alone: none found.
+    A name hides a set of **worlds**; `ψ'` is a property of **objects**, and a per-`u` name family cannot be indexed
+    from inside `s` (the walk problem again).  Strong B's round trip also gives it.
+* *Two kinds of missing variable side.*  Names are the variable side of plain `◇` (world-level); `⇑A` is the variable
+  side of `⇑` (object-level, at the previous world).  Together they cover: the world-level crossings (two children,
+  B's residual), the object-level single-child case, walk contexts.  Not covered: an object-level crossing at **two**
+  children (a parent root through private-property objects of both, read at both): `⇑A` binds from one child only, and
+  a round trip fixes the root before the other child is seen.  Hiding object properties across worlds would take
+  possible objects with chosen contents, `◇∃z:A Φ(z) ⊢ ∃x:◇A (◇_x ⊤ ∧ □_x Φ(x.dia))` (N at type `A`, i.e. the
+  possibilist Barcan formula with separation): not constant domains (as above), but the comprehension kept outside
+  the cube.  Whether the two-child object-level case is a genuine failure: unchecked.
+* *(d) Strong 4 and a constant-domain example.*  KWZ's explicit S4 example was not available (only the S5 ones, both
+  with interpolants here).  A strong-4 cover over an arbitrary root of the other side is world-level (link
+  `n ≡ o.keep` under `□_O`, the other side choosing its world, `n`, then `o`); a cover over a private-property object
+  is the object-level case.  So strong 4 sits with the open two-child object-level case, consistent with Fine.
+*Decided (user, 2026-12-05): `⇑` on variables (binders at a walk layer) is in the design; naming at every type is
+acceptable as a flag that gives Craig.*  Naming at type `A`,
+`N_A:  ◇∃z:A Φ(z) ⊢ ∃x:◇A (◇_x ⊤ ∧ □_x Φ(x.dia))`,
+**does give the possibilist Barcan formula** at `A`, `◇∃z:A φ(z) ⊢ ∃x:◇A ◇_x φ(x.dia)`: take `Φ := φ` and use
+`◇_x ⊤ ∧ □_x φ ⊢ ◇_x φ`.  It is that formula plus separation (the possible object has only `φ`-routes); the converse
+fails in general (the formula alone allows a possible object present elsewhere too).  It does **not** give the classical
+Barcan formula or `□`-BF: every object of a successor becomes the content of a possible object of home, never the value
+of a necessary one (that is the strong forms' `cover`), `Var` objects still never cross worlds, and no `◇A → A` holds.
+So: possibilist Barcan yes, constant domains no.  `N_𝟙` is the naming of worlds; with weak D it gives strong D, with 4
+the witnessed join.
+*Naming at every type: the paper check of the object-level cases (2026-12-05).*
+* *The device: lift a closed child to its parent.*  With `N_A` every choice made at a successor can be replaced by a
+  choice of a possible object at the parent, read through its contents (`x.dia`), and the successor itself by the
+  extent of such objects.  Each side makes its own choices uniform by separation (the possible object has only
+  contents satisfying that side's eigen formula, linked to earlier ones, with a fixed view), and the other side's
+  choices become universals over possible objects, which that side realises by naming its own choices.
+* *The single-child object case without `⇑` binders* (the weak-KTB candidate above):
+  `χ := ◇⊤ ∧ ∀x:◇□Var (◇_x ⊤ → ∃u ∃x':◇□Var (◇_x' ⊤ ∧ □_x' [x present ∧ E(x'.dia.here, x.dia.here) ∧
+  ⇑(x'.dia.box p = u)] ∧ ∀y:□Var (y.here = u → □_x' B(y.new))))`.
+  * Left: given a nonempty `x`, take a world `s₀` of it, its `ψ'`-object `z₀` for `x`'s content, `u := z₀`'s deposit;
+    name by `N_A` the `ψ'`-objects `E`-related to `x`'s contents with deposit `u` (nonempty, `s₀`); then every `y`
+    through `u` is `B` at every world of `x'` (the left's `p`-fact).
+  * Right: take `x :=` the name of its `θ`-witnesses (`N_A`, nonempty by `◇⊤` and `□∃w θ`); for the left's `u`, `x'`,
+    a world `s` of `x'`: `w := x`'s content (`θ`), `z := x'`'s (`E(z, w)`, deposit `u`), `y` through `u`; `χ` says
+    `B(y.s)`, the right's fact `¬B(y.s)`.
+* *The two-child object case*: the same with one pair `(x, x')` per child, views `u, u'`, and `∀y (A(y.here, u, u')
+  → □_x'_c B(y.new) ∧ □_x'_q C(y.new))`.  Everything sits at `p`: no return to either child is needed, so the
+  crossing disappears.  The left fixes each view before naming that child's objects (separation); the right picks a
+  world in each final extent.
+* *The closing step in general.*  Close `c` (made by `◇Φ`) by lifting: `c`'s world to a name `O` (`N_𝟙`), each root at
+  `c`, in derivation order, to a possible object whose extent lies inside the previous ones (the left's by `∃`,
+  with separation; the right's by `∀`), views of `c`'s roots used outside `c` (B's deposits, 5's lifts, strong 4's
+  covers `n ≡ o.keep`) to parent variables fixed inside the extents.  Pieces at `c` become `□` over the last extent,
+  read through contents.  Each side's knowledge holds at every world of the extents it chose; the other side refutes
+  at a world of its choice.  Dependencies through views and through private properties of objects are both absorbed.
+  On paper this covers every system and strong form met so far at the bottom, **without `⇑` binders**.
+* *Still needs `⇑` binders*: walk contexts (the walk's own world and its object `y₀` are not an extent's).
+* *Expressibility used*: `□_x`/`◇_x` over possible objects, contents of several present possible objects at one world
+  (`◇⁰` openings; a content is unique, so opening is deterministic), deposits of contents (`x.dia.box p`, typed by B).
+* *Not yet checked*: the lifting lemma written out (nested children, folded earlier into `c`'s pieces, lift inside
+  `c` first); that nonemptiness can always be kept (each `∃` extent is chosen inside a nonempty one, by a world the
+  side already has).
+*The lifting lemma (2026-12-05, paper, written out).*
+* *Data.*  Tree interpolants with deferred binding: for a split sequent over a tree `T`, a multiformula `M` over `T`
+  (common vocabulary) and recorded roots, each with a node, a side, and an eigen formula (its side's vocabulary,
+  mentioning only earlier roots), in a linear order.  Invariant, on tree models (nodes embedded in worlds along the
+  arrows `T` requires):
+  * (IL) if `L` holds and every `L`-root satisfies its eigen formula, then `M` (the `R`-roots arbitrary);
+  * (IR) if `R` holds and every `R`-root satisfies its eigen formula, then `¬M` (the `L`-roots arbitrary).
+  Eigen rules only record a root.  At the end (the bottom) the roots are bound in order, `∃` for `L`, `∀` for `R`;
+  each side can meet its eigen formulas in turn, since each is satisfiable given the earlier values (by its
+  derivation, and below by N).
+* *The closing step.*  A leaf `c` with parent `p`, made by side `L` from `◇Φ` at `p` through a name `O` (an `L`-root at
+  `p`, eigen formula `◇_O ⊤ ∧ □_O Φ`); in the premise `R` has no formula at `c`.  The premise's roots: `c`'s roots
+  `r₁ … r_k` (either side, each `rᵢ : Aᵢ` with eigen formula `εᵢ` at `c`), and roots elsewhere, of which those whose
+  eigen formulas mention a **view** of some `rᵢ` (a term at another node built from it: B's deposit `rᵢ.box q`, 5's
+  side value, which is a value of the parent term `boxtm (rᵢ.box new)`, B with 4's deposit at an ancestor) or which are
+  strong-4 cover roots `o` with the fact `o.keep ≡ rᵢ` at `c`.
+* *The lift.*  In the global order, replace each `rᵢ` (side `σᵢ`) by, at the same position:
+  * for each view of `rᵢ` used outside `c` (and each cover root over `rᵢ`), a root `uᵢ` of side `σᵢ` at the view's node
+    (for a side value, at `p`), committed first, with eigen formula
+    `Gᵢ → ◇(Ext_{i-1} ∧ ∃z (εᵢ(z) ∧ λᵢ(z, uᵢ)))`, where `λᵢ` is the link (`⇑(z.box p = uᵢ)`, `⇑ⁿ(z.box a = uᵢ)` up the
+    walk, `⇑(boxtm (z.box new) ≡ uᵢ)`, or `z ≡ uᵢ.keep` for a cover);
+  * a possible object `xᵢ : ◇Aᵢ` at `p`, side `σᵢ`, eigen formula
+    `Gᵢ → (◇_xᵢ ⊤ ∧ □_xᵢ (Ext_{i-1} ∧ εᵢ(xᵢ.dia) ∧ λᵢ(xᵢ.dia, uᵢ)))`, satisfiable by `N_{Aᵢ}` given the `uᵢ` above.
+  Here `x₀ := O`, `Ext_j` says `x₀ … x_j` are present (so the extents are nested), `εᵢ` reads every `r_j` as `x_j.dia`,
+  and `Gᵢ` is the conjunction of the **other side's** earlier conditions `Cond(x_j)`, with
+  `Cond(x_j) := ◇_x_j ⊤ ∧ □_x_j (Ext_{j-1} ∧ λ_j(x_j.dia, u_j))` (common vocabulary: presence, `≡`, links; no `ε`).
+  Roots that read a view now read `uᵢ`.
+* *The new matrix.*  Normal form `M ≡ ⋁_S (⋀_{k∈S} Q_k ∧ ⋀_{k∉S} ¬Q_k ∧ C_S)`, `Q_k` the pieces away from `c` (they no
+  longer mention `c`'s roots, and a formula elsewhere reads `c`'s world only through `□`/`◇` over all successors, so
+  they do not depend on where `c` is), `C_S` a combination of `c`'s pieces.  Let
+  `M'' := ⋁_S (⋀ ±Q ∧ □_x_k C_S[r_j := x_j.dia])` and `M' := H₁(H₂(… H_k(M'') …))`, with `Hᵢ(Z) := Cond(xᵢ) → Z` for an
+  `R`-root and `Cond(xᵢ) ∧ Z` for an `L`-root.
+* *(IL) for `M'`.*  If an `R`-condition fails, `M'` holds at that point (the earlier `L`-conditions hold by their eigen
+  formulas, whose guards held).  Otherwise every condition holds, and for each world `s` of `x_k`'s extent the
+  premise's (IL) applies with `c ↦ s`, `r_j ↦ x_j.dia(s)`: `s` is a successor of `p`, so every arrow `T + c` asks of `c`
+  holds (`4`, B, 5, T alike; under T `s` may be `p`); `O` is present and `Φ` holds (`□_O`); the `L`-contents satisfy
+  their `ε`; roots reading views satisfy theirs, since the links fix the views.  So `M(s)` for every `s`; the `±Q` are
+  the same at every `s`, so the same `S` works and `□_x_k C_S` holds: `M''`.
+* *(IR) for `M'`.*  If an `L`-condition fails, `M'` fails.  Otherwise the `R`-roots meet their (now unguarded)
+  conditions, the last extent is nonempty, and at any world `s` of it the premise's (IR) applies (`R` has no formula at
+  `c`, so every embedding of `c` is allowed): `¬M(s)`, so for the `S` of the true `±Q`, `¬C_S(s)`, refuting `□_x_k C_S`:
+  `¬M''`.
+* *Variants.*  A branch made by `R`: the same for `¬M`, then negate (Craig is symmetric).  A branch made by D's
+  seriality: a name from `◇⊤` (`N_𝟙`), given to either side.  Children of `c` already closed: their lifted roots are
+  roots of `c` of type `◇B` and lift again, to `◇◇B` at `p`.  A witness opened at `c`: a presence condition in `Ext`.
+  Strong B's cover from `p` into `c` (a root at `c` read off a `p`-object) is an ordinary root of `c`.
+* *Verdict.*  The lemma holds on paper for every system and strong form: no binding obligation is ever left at a
+  closed child, no `⇑` binder is needed at the bottom, and the interpolant is in the common vocabulary (eigen formulas
+  stay in the recorded data).  What it uses of the language: possible objects of every type (including `◇` of `◇`
+  types), presence and content opening, `≡` at modal types, `⇑` inside a successor back to `p` (links), and N at every
+  type (soundness: models satisfying it).  Walk contexts still need `⇑` binders for the walk's own roots at the end.
+*Which Craig (2026-12-05, for the user's decision).*
+* *(T) Tree to tree.*  Hypotheses split over a context's tree (any walk), jointly inconsistent: a **tree interpolant** on
+  the same tree (binders located at nodes, alternating, and a multiformula over the nodes), common vocabulary.  It is
+  the method's invariant, at the end with the remaining roots bound at their nodes, so it comes with the method.  No
+  language change: located binders are part of the interpolant's format, not formulas.  Needs N (all types) for B, 5
+  and the strong forms of 4, B, 5; K, D, T, 4 weak and strong T, D need nothing.
+* *(O) At the origin of a walk.*  `φ ⊢ ψ` at a context whose focus starts its walk: a **formula**.  Corollary of (T)
+  when the tree is the focus alone (presented contexts: variables at one place, the classical statement).  Same
+  flags as (T).  If the context keeps popped branches (a `Ctx.Reach` context after `⇑`), their parts must be folded:
+  their roots are free context variables, not eigenroots, so lifting does not apply; a description of the branch
+  (`craigGen`'s `descAt`, with B's deposits as `◇∃w ⇑(w.box p = u)`) is the expected route.
+* *(G) Fully general.*  `φ ⊢ ψ` at any formula context: a formula.  (T) plus turning a tree interpolant on the walk into
+  a formula at the focus, which needs `⇑` binders (the walk counterexample fails without them, even in K), plus the
+  popped-branch descriptions of (O).
+* *Recommendation.*  Build (T) as the theorem and (O) as its corollary; (G) after `⇑` binders.
+*The user (2026-12-05): (T) is the correct general statement for this logic; (G) as well if `⇑` binders give it.*
+* *(T) stated as a sequent.*  A context `C` (a tree with a walk) and a two-sided tree sequent `Γ ⊢ Δ` of formulas located
+  at `C`'s nodes, split `Γ = Γ₁ ∪ Γ₂`, `Δ = Δ₁ ∪ Δ₂`.  If it is derivable, there is a tree interpolant `I` on `C` in the
+  common vocabulary of `(Γ₁, Δ₁)` and `(Γ₂, Δ₂)` with `Γ₁ ⊢ I, Δ₁` and `I, Γ₂ ⊢ Δ₂`.  The entailment form is `Γ₂ = Δ₁ = ∅`:
+  "the located formulas `Γ₁` entail `I`, which entails one of `Δ₂`".  "Jointly inconsistent" was the refutation form
+  (`Γ₁ ∪ ¬Δ₂ ⊢ ⊥`), the same statement.  A tree interpolant: binders located at nodes (in an order, alternating),
+  then a combination of located formulas.
+* *(O)*: correction, presented contexts are structural in V13 (§1.2), so (O) needs no "presented" restriction; it is (T)
+  at a context whose tree is its focus alone.  Contexts with popped branches are covered by (T) directly.
+*`⇑` types versus `⇑` binders (the user's question, 2026-12-05).*  The design makes variables follow formulas; T and 4
+were built simplified (T's identity view became the address `x.here`, 4's composite move the step `keep`/`box d`
+instead of type formers with their own rules).  The same holds for `⇑`:
+* A type `⇑A` at `l` (reached from `p`) would have the objects of `A` at `p`, with an introduction `uptm t` (`t : A`
+  at `p`) and an elimination `x.up : A` at `p`, mirroring `boxtm` and `x.box`.  Since roots carry their layer (§1.3),
+  a variable `x : ⇑A` at `l` **is** a root of type `A` at `p`: `x.up` is that root, `uptm` is the identity, and its
+  values at `l` are the existing steps (`x.box l` for `A = □B`).  So `∀x:⇑A` simplifies to the `⇑` binder, as T's and
+  4's formers simplified to address steps.  Products split into one binder per layer.
+* *The one place it does not simplify*: `⇑` under `□`/`◇`.  `□(⇑A)` at `p` would be a family of `p`-objects indexed by
+  successors.  Under B these are deposits (`z : □□A`, `(z.box s).box p`), so they reduce to existing types; without B
+  they would be new objects (a choice of a home object per successor).  Craig does not need them.  So: `⇑` types at
+  binder level = `⇑` binders; nested `⇑` is a separate question, new only without B.
+* *Compared with T and 4 (the user's question).*  Their formers are **arrow** modalities: the object side is an address
+  step typed by `Tree.Arrow` (`box` along `refl`, which needs T; along `trans`, which needs 4; B's deposits along `symm`;
+  5's side values along `eucl`).  Unsimplified, T's type would hold objects along the reflexive arrow (= `A` itself)
+  and 4's along the composite arrow (= `keep`); switched off, the arrow is absent and the former is not typed, so it
+  adds nothing.  Nested (`□` of them) they reduce too (`□(T A) ≅ □A`).  `⇑` is the one **walk** modality: it undoes
+  the last move in every system (S0 has it with K), arrow or not.  At binder level that costs nothing (the root sits in
+  the previous layer; its values here come along the forward move).  Nested under `□` it would refer back to home
+  with no arrow to carry it, which is why it is new without B; with B the move back is an arrow and it reduces to
+  deposits.  Keeping the parallel: type nested `⇑` only along an arrow back (B), and keep binder-level `⇑` in every
+  system.
+
+**5.20 Plan: Craig for the whole cube (2026-12-05, agreed with the user; work waits on the user's go-ahead).**
+
+*Decisions in force.*
+* Target theorem **(T)**: Craig tree to tree, at every context, the interpolant a tree interpolant on the same tree
+  (§5.19, "(T) stated as a sequent").  Corollary **(O)**: at a context whose tree is its focus, a formula.  **(G)**
+  (a formula at every formula context) afterwards, with `⇑` binders.
+* **Naming at every type** (`N_A: ◇∃z:A Φ ⊢ ∃x:◇A (◇_x ⊤ ∧ □_x Φ(x.dia))`, an `∃`-elimination rule) is a flag outside the
+  cube.  It is needed for B, 5 and the strong forms of 4, B, 5; K, D, T, 4 (weak) and strong T, D need nothing.  It gives
+  the possibilist Barcan formula, not constant domains.
+* **`⇑` binders** are the binder-level form of `⇑` types (roots carry their layer).  Nested `⇑` types are not built;
+  if ever wanted, typed only along B's arrow back, where they reduce to deposits.
+* Withdrawn: B1's permutation lemma, the semantic chain route, `⟲`, tree-pattern formers, the ancestor binder as a
+  separate former (it is the `⇑` binder).
+* Kept: Craig A (`SeqCraig`, `SubstEta`, `CraigGen`), whose multiformulas, wraps and lowering are reused.
+
+*Milestone 1: (T) and (O) for K, D, T, 4 and strong T, D (no flag).*
+1. **Tree interpolants** (new file, `QML_v13_TreeItp`): the data (recorded roots with node, side, eigen formula, in
+   order; a multiformula over the tree), semantics on tree models (embeddings of nodes along arrows), invariants (IL)
+   and (IR), final binding at the end.  Reuse `MF`, pieces, `Hyp.Equiv`.  About 1 000-1 500 lines.
+2. **Maehara with deferred binding** over cut-free `Der`: every rule case; eigen rules (`∀R`, `∃L`, `◇⁰`, `cover`)
+   only record; branching rules combine as in Craig A; `⇑` rules move pieces.  Mostly an adaptation of `craigA`.
+   About 1 500-2 500.
+3. **Closing a branch without views** (K, D, T, 4): Shannon normal form over the pieces away from the branch, then `◇`
+   or `□` of the branch's part with its roots bound inside; validity because nothing outside reads the branch.
+   About 800-1 500.
+4. **Assembly**: (T) for these systems; (O) by binding at the focus, with ND proofs by completeness (`proves_iff`,
+   countable signature, as `craigGen`).  About 500-1 000.
+
+*Milestone 2: every system, with the naming flag.*
+5. **The naming rule at every type**: a `ModalSys` flag; `Proof` rule (`∃`-elimination shape, as `cover`); its
+   substitution and move cases; soundness for models satisfying the law (a `Model` field; full models do); the
+   sequent rule (`□ψ` kept, fresh `x` with `◇_x ⊤, □_x ¬ψ`) with soundness, the ND translation and its cut case (it
+   permutes, as `cover`); completeness by one more Henkin request.  Derived: weak D + N gives strong D, N + 4 gives the
+   witnessed join.  About 800-1 500.
+6. **The lifting lemma** (§5.19, written out): views and covers committed as roots, possible objects with nested
+   extents and guarded eigen formulas, the nested matrix, (IL) and (IR); variants (branches made by the right side,
+   D's branch, nested children at `◇◇` types, opened witnesses).  The riskiest step.  About 2 000-3 500.
+7. **Assembly**: (T) and (O) for every cube system and strong form, under the flag.  About 300-600.
+
+*Milestone 3: (G).*
+8. **`⇑` binders**: `WFF.all`/`ex` and `Ctx.bind` generalised by a walk index; every `WFF` recursion; `sat`; ND and
+   sequent rules; soundness; cut's principal cases; completeness (a witness at a walk layer).  About 2 000-4 000.
+9. **(G)**: a tree interpolant on the walk turned into a formula at the focus (binders by `⇑ⁱ` binders, pieces under
+   `⇑ⁱ`); popped branches by descriptions, as `craigGen`'s `descAt`.  About 1 000-2 000.
+
+*Open questions, paper only, any time.*
+* Whether Craig really fails without the flag for weak B and 5 (the KTB candidates of §5.19: invariance proofs).
+* Strong 4 with the flag against an explicit constant-domain example (Kurucz–Wolter–Zakharyaschev's S4 one).
+* Whether nested `⇑` types are wanted at all.
+* The constructive pass (cut elimination and the syntactic Craig A computable) stays last; (T)/(O)/(G) are
+  classical (semantic invariants, completeness).
 
 ## 6. Order of work (§12.71 8, revised)
+
+*Current plan for Craig: §5.20.*
 
 1. **This specification**, through §1.3, §3's table, the edge kinds for T, D, 4, B, 5 (with the
    K5/KD5 gap's design question), and §4.  B and 5 are "morally finished" here, as checked paper
