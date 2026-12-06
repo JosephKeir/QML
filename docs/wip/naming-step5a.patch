@@ -1,0 +1,307 @@
+diff --git a/QML/QML_v13_Completeness.lean b/QML/QML_v13_Completeness.lean
+index eff9bd0..0fbf345 100644
+--- a/QML/QML_v13_Completeness.lean
++++ b/QML/QML_v13_Completeness.lean
+@@ -16,10 +16,10 @@ set_option linter.unusedSectionVars false
+ 
+ variable [ModalSys] {σ : Signature}
+ 
+-/-- ⭐**Semantic consequence**: every environment of every model that fits the judgment's tree and
+-    satisfies the hypotheses satisfies the formula. -/
++/-- ⭐**Semantic consequence**: every environment of every model (with naming's law under the flag)
++    that fits the judgment's tree and satisfies the hypotheses satisfies the formula. -/
+ def Entails (S₀ : Set (Hyp σ)) (Γ : Ctx) (φ : WFF σ Γ) : Prop :=
+-  ∀ (M : Model.{0} σ) (η : Env M), η.Fits Γ.tree → (∀ x ∈ S₀, sat η x.2) → sat η φ
++  ∀ (M : Model.{0} σ), M.Names → ∀ η : Env M, η.Fits Γ.tree → (∀ x ∈ S₀, sat η x.2) → sat η φ
+ 
+ /-- ⭐**Derivability from a set**: from finitely many of its members. -/
+ def Derives (S₀ : Set (Hyp σ)) (Γ : Ctx) (φ : WFF σ Γ) : Prop :=
+@@ -29,55 +29,60 @@ def Derives (S₀ : Set (Hyp σ)) (Γ : Ctx) (φ : WFF σ Γ) : Prop :=
+ theorem Derives.entails {Γ : Ctx} {S₀ : Set (Hyp σ)} (hS : ∀ x ∈ S₀, x.1.In Γ) {φ : WFF σ Γ}
+     (h : Derives S₀ Γ φ) : Entails S₀ Γ φ := by
+   obtain ⟨H, hH, ⟨p⟩⟩ := h
+-  exact fun M η hη hsat =>
+-    p.sound_model M η hη (fun x hx => (hS x (hH x hx)).tree) fun x hx => hsat x (hH x hx)
++  exact fun M hN η hη hsat =>
++    p.sound_model M hN η hη (fun x hx => (hS x (hH x hx)).tree) fun x hx => hsat x (hH x hx)
+ 
+ variable [Countable σ.FuncSyms] [Countable σ.RelSyms]
+ 
+-/-- ⭐⭐**Model existence**: a consistent set of hypotheses has a model. -/
+-theorem exists_model {Γ : Ctx} {S₀ : Set (Hyp σ)} (hS : ∀ x ∈ S₀, x.1.In Γ) (hc : Cons Γ S₀) :
+-    ∃ (M : Model.{0} σ) (η : Env M), η.Fits Γ.tree ∧ ∀ x ∈ S₀, sat η x.2 := by
++/-- ⭐⭐**Model existence**: a consistent set of hypotheses has a model (without naming, for now:
++    the canonical model's naming law is step 5c, spec §5.20). -/
++theorem exists_model (hNf : ModalSys.Naming = false) {Γ : Ctx} {S₀ : Set (Hyp σ)}
++    (hS : ∀ x ∈ S₀, x.1.In Γ) (hc : Cons Γ S₀) :
++    ∃ (M : Model.{0} σ) (η : Env M), M.Names ∧ η.Fits Γ.tree ∧ ∀ x ∈ S₀, sat η x.2 := by
+   let s₀ : Stage Γ σ := ⟨Γ, rfl, Tree.Le.refl _, S₀, hS, hc⟩
+   obtain ⟨e, he⟩ := exists_surjective_nat (Req σ)
+   have H := henk_grow s₀ he
+-  refine ⟨Canon.cmodel H, Canon.env H, Canon.env_fits_lim (lim_chain s₀ e 0), fun x hx => ?_⟩
++  refine ⟨Canon.cmodel H, Canon.env H, Model.names_of_off hNf _,
++    Canon.env_fits_lim (lim_chain s₀ e 0), fun x hx => ?_⟩
+   have hx' := holds_of_mem s₀ e (k := 0) hx
+   exact (Canon.truth hx'.lim x.2).mpr hx'
+ 
+ /-- ⭐⭐**Strong completeness.** -/
+-theorem strong_completeness {Γ : Ctx} {S₀ : Set (Hyp σ)} (hS : ∀ x ∈ S₀, x.1.In Γ)
+-    {φ : WFF σ Γ} (h : Entails S₀ Γ φ) : Derives S₀ Γ φ := by
++theorem strong_completeness (hNf : ModalSys.Naming = false) {Γ : Ctx} {S₀ : Set (Hyp σ)}
++    (hS : ∀ x ∈ S₀, x.1.In Γ) {φ : WFF σ Γ} (h : Entails S₀ Γ φ) : Derives S₀ Γ φ := by
+   by_contra hn
+   have hc : Cons Γ (insert ⟨Γ, φ.neg⟩ S₀) :=
+     Cons.of_insert (Ctx.In.refl Γ) fun H hH _ p => hn ⟨H, hH, ⟨Proof.raa p⟩⟩
+-  obtain ⟨M, η, hη, hsat⟩ := exists_model (fun x hx => (Set.mem_insert_iff.mp hx).elim
++  obtain ⟨M, η, hN, hη, hsat⟩ := exists_model hNf (fun x hx => (Set.mem_insert_iff.mp hx).elim
+     (fun e => e ▸ Ctx.In.refl Γ) (hS x)) hc
+-  exact hsat _ (Set.mem_insert _ _) (h M η hη fun x hx => hsat x (Set.mem_insert_of_mem _ hx))
++  exact hsat _ (Set.mem_insert _ _) (h M hN η hη fun x hx => hsat x (Set.mem_insert_of_mem _ hx))
+ 
+-theorem entails_iff {Γ : Ctx} {S₀ : Set (Hyp σ)} (hS : ∀ x ∈ S₀, x.1.In Γ) {φ : WFF σ Γ} :
++theorem entails_iff (hNf : ModalSys.Naming = false) {Γ : Ctx} {S₀ : Set (Hyp σ)}
++    (hS : ∀ x ∈ S₀, x.1.In Γ) {φ : WFF σ Γ} :
+     Entails S₀ Γ φ ↔ Derives S₀ Γ φ :=
+-  ⟨strong_completeness hS, Derives.entails hS⟩
++  ⟨strong_completeness hNf hS, Derives.entails hS⟩
+ 
+ /-- ⭐⭐**Completeness.** -/
+-theorem completeness {Γ : Ctx} {φ : WFF σ Γ}
+-    (h : ∀ (M : Model.{0} σ) (η : Env M), η.Fits Γ.tree → sat η φ) :
++theorem completeness (hNf : ModalSys.Naming = false) {Γ : Ctx} {φ : WFF σ Γ}
++    (h : ∀ (M : Model.{0} σ), M.Names → ∀ η : Env M, η.Fits Γ.tree → sat η φ) :
+     Nonempty (Proof σ Γ [] φ) := by
+-  obtain ⟨H, hH, ⟨p⟩⟩ := strong_completeness (S₀ := ∅) (fun _ h => h.elim)
+-    (fun M η hη _ => h M η hη)
++  obtain ⟨H, hH, ⟨p⟩⟩ := strong_completeness hNf (S₀ := ∅) (fun _ h => h.elim)
++    (fun M hN η hη _ => h M hN η hη)
+   obtain rfl : H = [] := List.eq_nil_iff_forall_not_mem.mpr fun x hx => hH x hx
+   exact ⟨p⟩
+ 
+ /-- ⭐**Provable just when valid.** -/
+-theorem proves_iff {Γ : Ctx} {φ : WFF σ Γ} :
+-    Nonempty (Proof σ Γ [] φ) ↔ ∀ (M : Model.{0} σ) (η : Env M), η.Fits Γ.tree → sat η φ :=
+-  ⟨fun ⟨p⟩ M η hη => p.sound_model M η hη (fun _ h => by cases h) (fun _ h => by cases h),
+-    completeness⟩
++theorem proves_iff (hNf : ModalSys.Naming = false) {Γ : Ctx} {φ : WFF σ Γ} :
++    Nonempty (Proof σ Γ [] φ) ↔
++      ∀ (M : Model.{0} σ), M.Names → ∀ η : Env M, η.Fits Γ.tree → sat η φ :=
++  ⟨fun ⟨p⟩ M hN η hη => p.sound_model M hN η hη (fun _ h => by cases h) (fun _ h => by cases h),
++    completeness hNf⟩
+ 
+ /-- ⭐**Compactness.** -/
+-theorem compactness {Γ : Ctx} {S₀ : Set (Hyp σ)} (hS : ∀ x ∈ S₀, x.1.In Γ) {φ : WFF σ Γ}
++theorem compactness (hNf : ModalSys.Naming = false) {Γ : Ctx} {S₀ : Set (Hyp σ)} (hS : ∀ x ∈ S₀, x.1.In Γ) {φ : WFF σ Γ}
+     (h : Entails S₀ Γ φ) :
+     ∃ H : List (Hyp σ), (∀ x ∈ H, x ∈ S₀) ∧ Entails {x | x ∈ H} Γ φ := by
+-  obtain ⟨H, hH, hp⟩ := strong_completeness hS h
++  obtain ⟨H, hH, hp⟩ := strong_completeness hNf hS h
+   exact ⟨H, hH, Derives.entails (fun x hx => hS x (hH x hx)) ⟨H, fun _ h => h, hp⟩⟩
+ 
+ end V13
+diff --git a/QML/QML_v13_Derived.lean b/QML/QML_v13_Derived.lean
+index 232f612..b49b1ce 100644
+--- a/QML/QML_v13_Derived.lean
++++ b/QML/QML_v13_Derived.lean
+@@ -64,6 +64,8 @@ def Proof.addHyps : {Γ : Ctx} → {H H' : List (Hyp σ)} → {φ : WFF σ Γ} 
+   | _, _, _, _, .D_open hD hp p, hs => .D_open hD hp (Proof.addHyps p hs)
+   | _, _, _, _, .cover c hq n p, hs =>
+       .cover c hq n (Proof.addHyps p (List.cons_subset_cons _ hs))
++  | _, _, _, _, .name hN p q, hs =>
++      .name hN (Proof.addHyps p hs) (Proof.addHyps q (List.cons_subset_cons _ hs))
+ 
+ namespace Proof
+ 
+diff --git a/QML/QML_v13_Full.lean b/QML/QML_v13_Full.lean
+index 391ceda..5fd947b 100644
+--- a/QML/QML_v13_Full.lean
++++ b/QML/QML_v13_Full.lean
+@@ -764,15 +764,18 @@ theorem Model.full (M : Model.{u} σ) : M.Full := by
+   rw [e η hη _ x rfl hx]
+   rfl
+ 
+-/-- ⭐⭐**Soundness in every model**, for every choice of axioms. -/
+-theorem Proof.sound_model (M : Model.{u} σ) {Γ : Ctx} {H : List (Hyp σ)} {φ : WFF σ Γ}
+-    (p : Proof σ Γ H φ) : ∀ η : Env M, η.Fits Γ.tree → (∀ x ∈ H, x.1.tree.Le Γ.tree) →
+-      (∀ x ∈ H, sat η x.2) → sat η φ :=
+-  p.sound M.full
+-
+-/-- ⭐**The calculus is consistent**, for every choice of axioms. -/
+-theorem Proof.consistent : ¬ Nonempty (Proof σ (Ctx.root []) [] .bot) :=
+-  Proof.consistent_of (Model.one σ).full
++/-- ⭐⭐**Soundness in every model** (with naming's law under the flag), for every choice of
++    axioms. -/
++theorem Proof.sound_model (M : Model.{u} σ) (hN : M.Names) {Γ : Ctx} {H : List (Hyp σ)}
++    {φ : WFF σ Γ} (p : Proof σ Γ H φ) : ∀ η : Env M, η.Fits Γ.tree →
++      (∀ x ∈ H, x.1.tree.Le Γ.tree) → (∀ x ∈ H, sat η x.2) → sat η φ :=
++  p.sound M.full hN
++
++/-- ⭐**The calculus is consistent**, for every choice of axioms (without naming, for now: the
++    one-point model's naming law is a clean-up item). -/
++theorem Proof.consistent (hNf : ModalSys.Naming = false) :
++    ¬ Nonempty (Proof σ (Ctx.root []) [] .bot) :=
++  Proof.consistent_of (Model.one σ).full (Model.names_of_off hNf _)
+ 
+ /-- ⭐**No new extents** (spec D18): a possible object that a term denotes is present just where one
+     held in the tree, kept at the focus, is present, among the worlds accessible from here. -/
+diff --git a/QML/QML_v13_Proof.lean b/QML/QML_v13_Proof.lean
+index 07104a7..1c0a309 100644
+--- a/QML/QML_v13_Proof.lean
++++ b/QML/QML_v13_Proof.lean
+@@ -65,6 +65,23 @@ def Ctx.lone (Γ : Ctx) (p : Pos) (hp : Γ.tree.Has p) : Ctx where
+ def WFF.goto {Γ Δ : Ctx} (φ : WFF σ Γ.push) (h : Γ.Inc Δ) {l : Pos} (ha : Δ.tree.Arrow Δ.focus l)
+     (hl : Δ.tree.Free l) : WFF σ (Δ.go l ha) := φ.move (Ctx.push_moves h ha hl)
+ 
++/-! ## Naming -/
++
++/-- ⭐**What naming hands over** (spec §5.20, step 5): for `◇∃z:A Φ` at `Γ`, the fresh root
++    `x : ◇A` of the focus is present somewhere, and its content satisfies `Φ` wherever it is:
++    `◇_x ⊤ ∧ □_x Φ(x.dia)`. -/
++def WFF.nameFact {σ : Signature} {Γ : Ctx} {A : VarType} (Φ : WFF σ (Γ.push.bind A)) :
++    WFF σ (Γ.addEntry (.decl (.VTypeDia A))) :=
++  have hx : (Γ.addEntry (.decl (.VTypeDia A))).toView.Ty (.root Γ.toView.newRoot)
++      (.VTypeDia A) := Γ.toView.ty_newRoot _
++  have hw := hx.wit false
++  have hy : ∃ X, (Γ.addEntry (.decl (.VTypeDia A))).push.Wit
++      (.step (.root Γ.toView.newRoot) (.dia (Γ.addEntry (.decl (.VTypeDia A))).new)) X := ⟨A, hw⟩
++  .and (WFF.diaX _ hy .top)
++    (WFF.boxX _ hy ((Φ.mono (((Γ.le_addEntry _).push.trans
++      ((Γ.addEntry (.decl (.VTypeDia A))).push.le_openW _ hy)).bind A)).inst
++        (Term.eta A _ (hw.ty hy))))
++
+ /-! ## Hypotheses -/
+ 
+ /-- A hypothesis: a formula at its own context. -/
+@@ -188,5 +205,12 @@ inductive Proof (σ : Signature) : (Γ : Ctx) → List (Hyp σ) → WFF σ Γ 
+   | cover {Γ : Ctx} {H : List (Hyp σ)} {q : Pos} {T U : VarType} (c : Cover Γ.tree Γ.focus q T U)
+       (hq : Γ.tree.Has q) (n : Term σ (Γ.toView.at q hq) U) {χ : WFF σ Γ} :
+       Proof σ (Γ.addEntry (.decl T)) (c.fact hq n :: H) (χ.mono (Γ.le_addEntry _)) → Proof σ Γ H χ
++  /-- ⭐**Naming** (a flag outside the cube): a possible object whose contents are the
++      successors' `Φ`-objects. -/
++  | name {Γ : Ctx} {H : List (Hyp σ)} (hN : ModalSys.Naming = true) {A : VarType}
++      {Φ : WFF σ (Γ.push.bind A)} {χ : WFF σ Γ} :
++      Proof σ Γ H (WFF.dia (.ex A Φ)) →
++      Proof σ (Γ.addEntry (.decl (.VTypeDia A))) (⟨_, WFF.nameFact Φ⟩ :: H)
++        (χ.mono (Γ.le_addEntry _)) → Proof σ Γ H χ
+ 
+ end V13
+diff --git a/QML/QML_v13_Seq.lean b/QML/QML_v13_Seq.lean
+index d715ad8..45856a6 100644
+--- a/QML/QML_v13_Seq.lean
++++ b/QML/QML_v13_Seq.lean
+@@ -135,6 +135,13 @@ inductive Der (σ : Signature) (k : Bool) : Ctx → List (Hyp σ) → List (Hyp
+       (c : Cover (C.lone p hp).tree p q T U) (hq : C.tree.Has q)
+       (n : Term σ ((C.lone p hp).toView.at q hq) U) :
+       Der σ k ((C.lone p hp).addEntry (.decl T)) (c.fact hq n :: Δ) Θ → Der σ k C Δ Θ
++  /-- ⭐**Naming** (a flag outside the cube): the principal `◇∃z:A Φ` on the left, a new root
++      `x : ◇A` at its place with naming's fact. -/
++  | name {C Γ : Ctx} {Δ Θ : List (Hyp σ)} (hN : ModalSys.Naming = true) {A : VarType}
++      {Φ : WFF σ (Γ.push.bind A)} (h : ⟨Γ, WFF.dia (.ex A Φ)⟩ ∈ Δ) (hx : Γ.In C) :
++      Der σ k ((Γ.on C hx).addEntry (.decl (.VTypeDia A)))
++        (⟨_, WFF.nameFact (Φ.move ((Ctx.inc_on hx).moves.push.bind A))⟩ :: Δ) Θ →
++        Der σ k C Δ Θ
+   /-- ⭐**Cut**, in the calculus with cut only, at a place of the tree. -/
+   | cut {C Γ : Ctx} {Δ Θ : List (Hyp σ)} (hk : k = true) (hx : Γ.In C) {φ : WFF σ (Γ.on C hx)} :
+       Der σ k C Δ (⟨Γ.on C hx, φ⟩ :: Θ) → Der σ k C (⟨Γ.on C hx, φ⟩ :: Δ) Θ → Der σ k C Δ Θ
+@@ -164,6 +171,7 @@ def Der.withCut : {C : Ctx} → {Δ Θ : List (Hyp σ)} → Der σ false C Δ Θ
+   | _, _, _, .optR h hx hy' ho d => .optR h hx hy' ho d.withCut
+   | _, _, _, .serial hD hp d => .serial hD hp d.withCut
+   | _, _, _, .cover hp c hq n d => .cover hp c hq n d.withCut
++  | _, _, _, .name hN h hx d => .name hN h hx d.withCut
+   | _, _, _, .cut hk _ _ _ => absurd hk (by decide)
+ 
+ /-- ⭐**The height of a derivation**: the longest branch of rules above an axiom. -/
+@@ -191,6 +199,7 @@ def Der.height {k : Bool} : {C : Ctx} → {Δ Θ : List (Hyp σ)} → Der σ k C
+   | _, _, _, .optR _ _ _ _ d => d.height + 1
+   | _, _, _, .serial _ _ d => d.height + 1
+   | _, _, _, .cover _ _ _ _ d => d.height + 1
++  | _, _, _, .name _ _ _ d => d.height + 1
+   | _, _, _, .cut _ _ d₁ d₂ => max d₁.height d₂.height + 1
+ 
+ /-- Two places on the tree, when one context includes the other. -/
+diff --git a/QML/QML_v13_SeqND.lean b/QML/QML_v13_SeqND.lean
+index 37c494e..648f52c 100644
+--- a/QML/QML_v13_SeqND.lean
++++ b/QML/QML_v13_SeqND.lean
+@@ -316,6 +316,11 @@ def toND {k : Bool} : {C : Ctx} → {Δ Θ : List (Hyp σ)} → Der σ k C Δ Θ
+           ((C.lone _ hp).le_addEntry _).sd⟩
+       .bot_elim (Γ := C) (Γ' := C.lone _ hp) rfl .bot (.cover c hq n
+         (toND d (HypsIn.cons ⟨Tree.Le.refl _, rfl⟩ (HypsIn.mono hΔ hC)) (HypsIn.mono hΘ hC)))
++  | C, Δ, Θ, .name (Γ := Γ) hN h hx d, hΔ, hΘ =>
++      have hC : C.In ((Γ.on C hx).addEntry _) := ⟨((Γ.on C hx).le_addEntry _).view.tree,
++          ((Γ.on C hx).le_addEntry _).sd⟩
++      .bot_elim (Γ := C) (Γ' := Γ.on C hx) rfl .bot (.name hN (.ax (memL h) (Ctx.inc_on hx))
++        (toND d (HypsIn.cons (Ctx.In.refl _) (HypsIn.mono hΔ hC)) (HypsIn.mono hΘ hC)))
+   | C, Δ, Θ, .cut (Γ := Γ) _ hx d₁ d₂, hΔ, hΘ =>
+       have hin := hypsIn hΔ hΘ
+       have hx' := on_in Γ hx
+diff --git a/QML/QML_v13_Soundness.lean b/QML/QML_v13_Soundness.lean
+index f498454..269a790 100644
+--- a/QML/QML_v13_Soundness.lean
++++ b/QML/QML_v13_Soundness.lean
+@@ -298,8 +298,21 @@ theorem agree_slot_fresh (η : Env M) (Γ : Ctx) (T : VarType) (o o' : M.frame.O
+ theorem sat_wk {Γ Γ' : Ctx} (h : Γ.Inc Γ') (φ : WFF σ Γ) (η : Env M) :
+     sat η (φ.wk h) ↔ sat η φ := sat_move φ _ η
+ 
++/-- ⭐**Naming's law** (definable comprehension for possible objects, spec §5.20 step 5, decided
++    2026-12-06): under the flag, wherever `◇∃z:A Φ` holds some possible object makes naming's fact
++    true.  A condition on models, like `Model.Full`, but not automatic. -/
++def Model.Names (M : Model.{u} σ) : Prop :=
++  ModalSys.Naming = true → ∀ (Γ : Ctx) (A : VarType) (Φ : WFF σ (Γ.push.bind A)) (η : Env M),
++    η.Fits Γ.tree → sat η (WFF.dia (.ex A Φ)) →
++    ∃ x : M.frame.Dom (.VTypeDia A) (η.world Γ.focus),
++      sat (η.set Γ.toView.newRoot ⟨_, _, x⟩) (WFF.nameFact Φ)
++
++/-- Without the flag every model satisfies naming's law. -/
++theorem Model.names_of_off (hN : ModalSys.Naming = false) (M : Model.{u} σ) : M.Names :=
++  fun h => absurd (hN.symm.trans h) (by decide)
++
+ /-- ⭐**Soundness**, for every choice of axioms. -/
+-theorem Proof.sound (hM : M.Full) {Γ : Ctx} {H : List (Hyp σ)} {φ : WFF σ Γ}
++theorem Proof.sound (hM : M.Full) (hN : M.Names) {Γ : Ctx} {H : List (Hyp σ)} {φ : WFF σ Γ}
+     (p : Proof σ Γ H φ) : ∀ η : Env M, η.Fits Γ.tree → (∀ x ∈ H, x.1.tree.Le Γ.tree) →
+       (∀ x ∈ H, sat η x.2) → sat η φ := by
+   induction p with
+@@ -419,6 +432,15 @@ theorem Proof.sound (hM : M.Full) {Γ : Ctx} {H : List (Hyp σ)} {φ : WFF σ Γ
+         (sat_cons hx (hyps_agree hin ag hH))
+       rw [sat_mono] at h2
+       exact (sat_agree χ ag).mpr h2
++  | @name Γ H hf A Φ χ _ _ ih₁ ih₂ =>
++      intro η hη hin hH
++      obtain ⟨x, hx⟩ := hN hf Γ A Φ η hη (ih₁ η hη hin hH)
++      have ag := Env.agree_set_fresh η Γ.not_typed_newRoot ⟨_, _, x⟩
++      have h2 := ih₂ _ (hη.addEntry x)
++        (hyps_cons (fun y hy => (hin y hy).trans (Γ.le_addEntry _).view.tree) (.refl _) (.refl _))
++        (sat_cons hx (hyps_agree hin ag hH))
++      rw [sat_mono] at h2
++      exact (sat_agree χ ag).mpr h2
+ 
+ /-! ## Consistency -/
+ 
+@@ -495,9 +517,9 @@ def Model.one (σ : Signature) : Model.{0} σ where
+   someExt _ _ := ⟨PUnit.unit, PUnit.unit, trivial⟩
+ 
+ /-- ⭐**The calculus is consistent** in every structure where terms have values. -/
+-theorem Proof.consistent_of (hM : (Model.one σ).Full) :
++theorem Proof.consistent_of (hM : (Model.one σ).Full) (hN : (Model.one σ).Names) :
+     ¬ Nonempty (Proof σ (Ctx.root []) [] .bot) := fun ⟨p⟩ => by
+-  refine p.sound hM ⟨fun _ => PUnit.unit, fun _ => none⟩
++  refine p.sound hM hN ⟨fun _ => PUnit.unit, fun _ => none⟩
+     ⟨fun _ _ _ _ => trivial, fun r T h => ?_, fun r X h o ho => (by cases ho), fun y h => ?_⟩
+     (fun _ h => by cases h) fun _ h => by cases h
+   · obtain ⟨p, n | d⟩ := r <;> simp only [Ctx.root, Tree.entry, Tree.at] at h <;>
+diff --git a/QML/QML_v13_Symbols.lean b/QML/QML_v13_Symbols.lean
+index 5b0fe22..5aa98d6 100644
+--- a/QML/QML_v13_Symbols.lean
++++ b/QML/QML_v13_Symbols.lean
+@@ -61,6 +61,10 @@ class ModalSys where
+   FiveStrong : Bool := false
+   /-- Strong 5, witnessed: the same for possible objects (`posSide` is onto). -/
+   FiveStrongW : Bool := false
++  /-- Naming (outside the cube, spec §5.19-5.20): `◇∃z:A Φ ⊢ ∃x:◇A (◇_x ⊤ ∧ □_x Φ(x.dia))`, a
++      possible object whose contents are the successors' `Φ`-objects (the possibilist Barcan formula
++      with separation; comprehension for possible objects). -/
++  Naming : Bool := false
+ 
+ /-- The system K. -/
+ def ModalSys.K : ModalSys := {}

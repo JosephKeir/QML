@@ -378,6 +378,21 @@ with `⇑`/B, §12.61-12.62), K5/KD5 and the single-lift flags (`docs/claude-mem
   (C+) step 1 reads alike for `RootFresh` and `SlotsFrom` (§12.78 4): drop the `.rf` on
   `RootFresh` arguments and the lemma.
 
+* **V13 tree Craig: the tree interpolant on larger trees** (stacked-core spec §5.20, step 4 (f)).  Milestone 1
+  proves (O) only at one-node contexts without slots (`craigOne`, `craigOneND`).  Still to state and prove: (T),
+  every cut-free tree sequent has a **branch-free tree interpolant on the same tree** (binders located at its
+  nodes, pieces placed on it), K, D, T, 4 with strong T and D.  The user (2026-12-06) regards (T) as the most
+  appropriate form of Craig for this setting, so it is a gap to fill at clean-up, not optional.  What it needs:
+  `MFB.normal` gives the local form already; the conversion of each closed branch into a formula at its parent
+  (`MFB.convN` per branch) must work at a node of a larger tree, so atoms' paths must keep the slot counter when
+  the tree has slots off the path (a "slots only on ancestors" placement fact, or lowering that drops slot-free
+  layers only), and pieces at different nodes of the tree stay as located formulas.
+* **V13 tree Craig: `TreeNorm` after `□ₖ`** (stacked-core spec §5.20, "Decided: `□ₖ` without a route gate").  Once
+  the transcription along walks is built, Craig at the bottom needs neither `MFB.normal` (`QML_v13_TreeNorm`) nor
+  `TreeConv`'s branch conversion.  Leaning (2026-12-06): keep `MFB.normal` as the **elimination step** (normalise,
+  then transcribe with every index 0 gives base interpolants in K, D, T, 4; (T)'s entry above relies on it too), and
+  retire `TreeConv`'s own conversion in favour of the generalised transcription.
+
 ## 6. Small items, any time (roadmap)
 
 * Named `◇`-duals of `T_box` and `four_box`; `Actual s := ∃a. Here s a`.

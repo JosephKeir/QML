@@ -3219,6 +3219,251 @@ instead of type formers with their own rules).  The same holds for `⇑`:
    (slots off the paths; not needed for (O)); the walk contexts wait for milestone 3 (`⇑` binders).
 
 *Milestone 2: every system, with the naming flag.*
+*Step 5 on paper (2026-12-06): the naming rule's semantics.*
+* *The rule*, as an `∃`-elimination mirroring `cover`: from `◇∃z:A Φ` at `Γ` (`WFF.dia (.ex A Φ)`) and a derivation of
+  `χ` at `Γ.addEntry (.decl (◇A))` from the fact `◇_x ⊤ ∧ □_x Φ(x.dia)` (`x` the new root; `Φ` moved under `□_x`'s
+  opening and instantiated at the content address), infer `χ`.  Sequent form: the same with the principal formula
+  on the left.  Syntax, substitution and moves follow `cover`.
+* ⚠ *The law it needs is not structural.*  `N_A` asks for a possible object whose contents satisfy a **formula**.  A
+  frame law "every object of a successor is the content of a possible object present there alone" would give it, but
+  the canonical model's possible objects are term-denoted (`CanonPos`: `diatm y s`, present where the witness is),
+  and no term names a single successor, so that law fails canonically.  What the canonical model gives is the
+  **definable** law, as Henkin's condition: for every context, environment and `Φ`, `◇∃z Φ` true implies some
+  possible object with nonempty extent and `Φ`-contents (`Model.Names`, a condition on models like `Model.Full`,
+  but not automatic).  Soundness for models with `Names` is immediate.
+* ⚠ *Completeness then needs the canonical model to satisfy `Names` at every environment*, not only at the
+  canonical one (`truth` is for `env H`).  Route: every environment over the canonical model fitting a tree is the
+  canonical one pulled back along a move of positions and a substitution of terms (canonical objects are term
+  values, `term_of_obj`; worlds are positions of the limit), so `sat_move`/`sat_subst` and the truth lemma reduce
+  `Names` to the Henkin request for `◇∃z Φ` (substituted), added to the construction.  New machinery: the
+  environment lemma, the request, its consistency.  Cost (guess): step 5 from 800-1 500 to 1 500-2 500 lines.
+* *Decided (user, 2026-12-06): the definable law* (option 1 of the discussion: Henkin comprehension, `Model.Names`
+  under the flag; rejected: a structural law with singleton possible objects, which breaks the truth lemma for
+  `∀x:◇A`; postponing N behind `⇑` binders; semantic-only Craig).  The environment lemma is expected to serve
+  canonicity too (metatheory to-do §9).
+* ⚠ *Step 5a started, then paused (2026-12-06): the sequent rule breaks cut elimination.*  Built (saved as
+  `docs/wip/naming-step5a.patch`, reverted from the tree): the flag `ModalSys.Naming`, `WFF.nameFact`, the ND rule
+  `Proof.name`, `Model.Names` and soundness, completeness under a temporary `Naming = false`, the sequent rule
+  `Der.name` (principal `◇∃z:A Φ` kept on the left, a fresh `x : ◇A` with the fact) and its ND translation.
+  The plan's "its cut case permutes, as `cover`" is wrong: `cover` has no principal formula, naming has one, and
+  it is compound.  When the cut formula `◇∃zΦ = ¬□¬∃zΦ` is introduced on the left (`→R`) and principal for
+  naming on the right, the reduction gives `□¬∃zΦ, Δ ⊢ Θ` and `fact(x), Δ ⊢ Θ` (both by cuts on the same formula
+  at smaller height), and closing them needs `Δ ⊢ □¬∃zΦ, Θ` from the second: naming applied to a formula no longer
+  there, i.e. the cut again.  This is the usual failure for non-geometric axioms (Negri: rules from axioms are
+  cut-admissible when the formulas involved are atomic).  So: the tree Craig method needs cut-free derivations in
+  a calculus with naming, and syntactic cut elimination does not give them.
+  *Ways on (for the user):* (a) an analytic form of naming on tree sequents (acting on a child, a root at it and
+  the tree, not on `◇∃zΦ`); unclear that one exists, since "present only where `Φ` holds" is not local;
+  (b) **cut-free completeness** of tree sequents with naming for models with `Names` (a countermodel from a failed
+  proof search), which gives cut-free derivations semantically, for every system, and leaves `Der.tstmt`'s
+  naming case an ordinary eigen rule (eigen formula = the fact; the witness from `Names`); (c) another interpolation
+  method for the systems with naming.
+* *Analytic forms of naming tried (2026-12-06, paper, the user's questions).*
+  * *Naming at the child* (the rule acting after `◇` and `∃z` are decomposed: child `c`, root `z` at `c`, `Φ(z)` at `c`
+    on the left, a fresh `x` at the parent with the fact).  It removes the stuck case above: `Δ ⊢ □¬∃zΦ, Θ` follows
+    cut-free from `fact(x), Δ ⊢ Θ` (`□R`, `∃L`, the child rule), and the cut moves to the smaller `□¬∃zΦ`.  But its own
+    principal `Φ(z)` at `c` is arbitrary, and when it is the cut formula, discharging `x` needs every world where `x`
+    is present identified with `c`: the obstacle does not descend, it becomes "where is `x` present".
+  * *Singleton naming with a merge rule* (labelled style, atomic premises, worlds identified by a map of trees):
+    analytic in principle (Negri's geometric rules), but needs structural marks, node merging and a canonical quotient,
+    and the structural law.  Not liked (user).
+  * *Diagnosis.*  Naming makes **new extents**, which no term describes (cf. D18: terms never make new extents).
+    Cut-free derivations reason about objects only through terms and roots, so eliminating a named object in a cut
+    means saying where it is present.  Every form of naming meets this, with or without separation (plain possibilist
+    Barcan too), `N_𝟙` included.
+  * ⭐*The user (2026-12-06): a principle that does not allow cut elimination is the wrong principle.*  Naming is set
+    aside as a device for Craig.  Next: option 2, a paper check of what Craig reaches **without naming** (with
+    milestone 3's `⇑` binders), system by system, and whether the remaining cases fail genuinely.
+* *Option 2 on paper (2026-12-06): Craig at the bottom without naming, with `⇑` binders.*  The derivation's
+  multiformula (`Der.tstmt`) opens its branches nested, so a formula can follow it along **one walk**: pieces at walk
+  nodes by `⇑ⁱ`, binders there by `⇑ⁱ` binders, branches as steps from the walk's end.  A step from the end `e` stands
+  for a branch at `m` when `R(e) = R(m)`.
+  * Holds: K, D, T, K4, KD4, S4 (weak; strong T, D), since branches do not interact (milestone 1's (U)); K45, KD45,
+    KB5, S5 (all forms), since in a cluster a child's successors are the parent's (re-nesting).
+  * Fails, by the method: KB, KDB, KTB, K5, KD5 (weak); strong 4 outside clusters.  One cause: the formula must go
+    back to a specific earlier world (a child left for a sibling), and it can only open new successors or pop.
+  * *The user's diagnosis (2026-12-06).*  `⇑` **erases** the step it undoes; B's frames have a backward edge at
+    every edge, so a formula should be able to go back down **keeping** the walk, and `⇑` then reads the record
+    (`⇑³` from `p, c, p, c', p` is `c`).  Likewise 5's move is not "pop, then up" nor "down, then up" but the side route
+    itself, and 4's is a jump (which `□` already is).  This revives `⟲` (set aside 2026-12-05) on a new ground:
+    `⇑` is not B's operator (undoing a move is sound in every system), the backward move is.
+
+*Walk-keeping formers: the paper pass (2026-12-06, the user's proposal; nothing built).*  ⚠ *(1) D3, `⇣` and (9)'s open case superseded by the next note: `□ₖ`.*
+* *(1) What "down" must mean.*  Three readings, checked against cut elimination's `□` case (`□L` reads `□`'s
+  body at **any** move target `l`, grafting the new branch `c` onto `l`, `Ctx.push_moves`):
+  * (D1) *to the tree parent* (`l.tail`).  ✗ Not stable under the graft: inside the body, down from `c` goes to
+    `p`; after grafting at `l` (under B possibly `p`'s own parent, under T `p` itself) the tree parent is another node.
+  * (D2) *reverse the last move* (`⟲` of 2026-12-05).  Stable (the walk is mapped with the positions), but it
+    **oscillates**: after `p, c, g` it goes to `c`, then back to `g`.  It cannot go down two levels, so a formula
+    cannot leave a grandchild for a new child of `p` without popping the grandchild.
+  * ⭐(D3) *back down the edge the current position was reached by*: the walk's steps are **calls** (`□`'s, `◇`'s and
+    `□ˢ`'s steps; a `□`-body read along any move is still a call) and **returns** (this former); a return goes to the
+    source of the latest unmatched call and is recorded as a step.  After `p, c, g`: down to `c`, down to `p`.  Stable
+    under grafts (a call `p → c` becomes `p → l`, and its return still goes to `p`), deterministic, its own dual.
+    Agrees with (D2) when the last step is a call.  Needs one label per step in `Ctx.past` (positions alone do not
+    tell a call from a return: under B `c → p` may be a `□`-body read at the parent).
+  * Write `⇣φ` for (D3).  Typed when the focus has an arrow (`Tree.Arrow`) to the call's source: always under B
+    (`Arrow.symm` of the call), under 5 when the source is not the root (`Arrow.eucl`), under T after a stay.
+* *(2) `□ˢ`, the side route.*  `□ˢφ` at focus `e`, reached by a call from `m`: `φ` at a **new child of `m`**, the step
+  `e → q` recorded (labelled with source `m`); `◇ˢ = ¬□ˢ¬`.  Typed by 5: `m → e` and `m → q` give `e → q`
+  (`Arrow.eucl`).  `⇑` from `q` returns to `e`, so `e` stays live.
+  * Not new under B (`□ˢφ` is `⇣□φ'`, with `φ'`'s first `⇑` read as `⇑²`) or under 4 with 5 (`R(e) = R(m)`, so `□`).
+    It is new exactly in K5 and KD5, where `R(e) ⊋ R(m)` at a child of the root.
+* *(3) Semantics.*  `sat η (⇣φ) = sat η φ` (as `⇑`: the environment stays, the focus moves).  `sat η (□ˢφ)`: `φ` at
+  `η.push` of the new child for every successor of `η.world m`.  The environment's arrow `e → v` is the frame's
+  Euclidean arrow, as for 5's other moves.  Soundness is that of `⇑` and of `□`.
+* *(4) Rules.*  `⇣`: `φ` at the returned context and `⇣φ` interchangeable (ND), `⇣L`/`⇣R` (sequents), as `⇑`.  `□ˢ`:
+  `□`'s rules moved to `m`: `□ˢR` opens a fresh child of `m` with the side step; `□ˢL` reads the body along any move
+  `m → l`, with the step `e → l` (an arrow, by Euclid).  D, `cover` and every other rule unchanged.
+* *(5) Cut elimination: passes.*
+  * `⇣`: principal case, both premises at the returned context, a cut on the body (as `⇑`); no fresh name, so the
+    other cases permute.  `Der.map` and `Der.subst` carry it (the return is read off the labelled walk).
+  * `□ˢ`: principal case, `□ˢR`'s fresh child `q` of `m` against `□ˢL`'s move `m → l`: `Der.map` grafting `q`'s subtree
+    onto `l`, as `□`'s case.  The side step `e → q` is an arrow built from up-edges, so `Arrow.map` sends it to
+    `e → l`.  Labels map unchanged.  Then a cut on the body.  The other cases permute (as `□R`).
+  * Neither former makes an object (D18) or has a non-atomic side condition: no Negri-type failure.
+* *(6) Completeness: expected, one new request.*  `⇣` is `⇑`'s case.  `□ˢ` needs the Henkin request "`◇ˢψ` at `Γ` gives a
+  fresh child of `m` with `ψ` across the side step"; the chain already opens fresh worlds at any open world (`□R`,
+  D), so this is `□`'s request at another node.  Not checked in detail.
+* *(7) Variables.*  No new domains.  Each move already has its address step: B's back value along a return, 5's side
+  value along a side step (§5.17, D19); binders at walk nodes are milestone 3's `⇑ⁱ` binders.  So the pairing is
+  "move ↔ address step", not "former ↔ new type": for the user to judge against the parallel.
+* *(8) `⇑` is still needed.*  `⇣` and `□ˢ` keep nodes on the walk; only `⇑` reads back what they kept (from
+  `p, c, g, c, p, q`, `⇑³` is `g`: popping returns undoes them).  `⇑` itself is axiom-neutral (sound in K).
+* *(9) Which crossings close.*  With `⇑ⁱ` binders, `⇣` and `□ˢ` the multiformula becomes a formula **in its own
+  order**, without closing or pulling, as long as every branch it opens is a child of a node the walk can reach by
+  returns (an ancestor, along calls, of the walk's end) or a side child: walk to that node, open, go on.  Pieces and
+  binders are then always at walk nodes.
+  * *K5, KD5 (weak, strong 5): close.*  Above the root a K5 frame is a cluster: for children `c, c'` of `p`,
+    `R(c) = R(c')` is one set `C` that sees itself, `R(p) ⊆ C`, and every world reached from `c` has successors `C`
+    (Euclid; syntactically `Arrow.eucl` makes every non-root node of the tree an arrow away from every other).  So a
+    branch at a non-root node is a `□` step from any non-root walk end, and a branch at the root is a `□ˢ` step from a
+    child of the root, reached by returns (5's arrows) when the walk is deeper.  Strong 5's covers are binders at walk
+    nodes.
+  * *B (KB, KDB, KTB, any strength): the two-children crossing closes* (walk `p, c, ⇣ p, q`; `⇑²` back to `c`;
+    the KTB candidate of §5.19 gets `◇∀w ⇣◇∀v ∃y:⇑(□Var) (⇑A(…) ∧ C(y.box q) ∧ ⇑⇑B(y.box c))`), at any depth by (D3).
+    ⚠ *Open*: a branch at a node the walk has **left** for another subtree.  E.g. nodes made in the order `c` (child
+    of `p`), `g` (child of `c`), `q` (child of `p`), `h` (child of `g`): after `q` the walk end's ancestors are `p` and
+    `q`, so `h` cannot be opened without popping `q`.  Harmless when `h`'s and `q`'s world quantifiers commute (same
+    side) or when nothing chosen after `h` is read at `q`; the bad case is alternating sides with a root bound after
+    `h` (through B's deposits from `h`) and read at `q`.  Either a reordering argument (the side that is generic at
+    `h` or `q` makes its quantifier movable) or a deeper KTB counterexample.  Not decided.
+  * *Strong 4 without 5 or B*: unchanged (neither former is typed); crossing covers stay the expected Fine point.
+* *(10) Resulting picture (paper).*  Holds: K, D, T, K4, KD4, S4 (weak, strong T and D); K45, KD45, KB5, S5 (all
+  forms); K5, KD5 (all forms, needs `□ˢ` and `⇣`).  Open: KB, KDB, KTB beyond the two-children crossing (the nested
+  case above).  Expected to fail: strong 4 outside clusters.
+* *Cost* (guess): labelled walk steps in `Ctx` (every `Ctx` construction), two formers through `WFF`'s recursions,
+  `sat`, substitution and moves, ND and sequent rules, soundness, cut's two principal cases, the truth lemma's two
+  cases and one Henkin request: 2 000-3 500 lines, on top of `⇑` binders (milestone 3).
+*The open B case checked (2026-12-06, paper): it closes, with `□ₖ` instead of `⇣`.*
+* *Why `⇣` cannot.*  In the example (nodes made `c`, `g` under `c`, `q`, `h` under `g`) the formula must open `h`
+  under `g` after `q`.  The walk is `p, c, g, ⇣c, ⇣p, q`; `⇣` retraces only **unmatched** calls, and `c`'s and `g`'s were
+  matched when the walk left them, so from `q` it reaches `p` and nothing above.  Returns only go down; `g` is off the
+  call stack.  Reordering does not help in general (the quantifiers of `q` and `h` can alternate).
+* *What does: `□` at an earlier walk node, the route recorded as one step.*  `□ₖφ` at walk end `e`: `φ` at a **new child
+  of the node `k` steps back on the walk**, the walk extended by the single step `e → q`; `◇ₖ = ¬□ₖ¬`; `□₀ = □`,
+  `□₁ = □ˢ`.  Typed when the frame gives a **route** of moves from `e` to `q` (`ReflTransGen Tree.Arrow` on the
+  extended tree): under B always (the tree is connected by `Arrow.symm`); under 5 by one Euclidean arrow (every non-root
+  node is an arrow away from every child of every node); under K, D, T, 4 only for `k = 0` (no route back).  This is the
+  user's "take the side route directly", for any route: 4's move is already "up several, as one move".
+  `sat η (□ₖφ) = ∀ v, R (η.world m) v → sat (η.push q v) φ` with `m` the node `k` back: exactly `MFB.satP`'s branch.
+* ⭐*The conversion becomes a transcription.*  `MFB.conv` needs everything at the focus (`FScoped`), so milestone 1
+  had to pull pieces out of branches first (`MFB.normal`, which uses (U)).  Along a walk it needs nothing of that kind:
+  * a branch at `p` becomes `□ₖ`/`◇ₖ` with `p` the node `k` back: the **same position**, so every address in the
+    pieces stays typed as in the multiformula's tree (no re-nesting);
+  * a binder at node `n` becomes a `⇑ⁱ` binder with `n` the node `i` back (milestone 3);
+  * an atom at `n` becomes `⇑ⁱ` of it (atoms are `UpFree` and read only their node);
+  * an opening at `n` needs `◇⁰` to open a witness at a walk node, not only at the focus (`Ctx.Wit` asks
+    `y.pos = focus`).  Its reading is a global presence check (`sat` of `optx` moves nothing), so this is a typing
+    relaxation of the same kind as `⇑ⁱ` binders ("`⇑` on witnesses"), not a move.
+  * Every node the multiformula opens stays on the walk (the prefix never pops; only pieces do, inside themselves).
+    So `sat χ η ↔ M.satP η` by induction, as `sat_conv`, and `satL_P`, `satP_R` give the interpolant.  No normal
+    form, no closing, no (U): the plain reading **is** the formula.
+* *Typing check of the example*: walk `p, c, g`; `q` by `◇₂`/`□₂` from `g` (route `g → c → p → q`); `h` by `□₁` from `q`
+  (route `q → p → c → g → h`); walk `p, c, g, q, h`; from `h`, `⇑` is `q`, `⇑²` is `g`.  ✓
+* *Walk steps.*  `Tree.Walk` asks each step to be one `Tree.Arrow`.  Under 5 the new steps are arrows; under B they are
+  routes.  The only use of a step's arrow is `Tree.Walk.head_arrow` in `SatPath`, for (U) under `B = false`, so the
+  relaxation ("a step is a route", with `⇑` undoing the whole step) is cheap.  The alternative, recording the route's
+  positions, keeps arrow steps but needs `⇑` to pop a group: no simpler.
+* *Cut elimination for `□ₖ`*: as for `□ˢ` in (5) above: `□ₖR` opens a fresh child of `m`, `□ₖL` reads along any move
+  `m → l` with the step `e → l` (a route: back to `m` under B, Euclid under 5); the principal case grafts the fresh
+  child onto `l` (`Arrow.map`; routes map with their arrows).  No object made, no non-atomic side condition.
+  Completeness: `□`'s Henkin request at `m`.
+* *`⇣` is not needed* (pieces reach back by `⇑ⁱ`; branches by `□ₖ`), so the labelled walk of (D3) is dropped.  The
+  variable side of `□ₖ` is the `⇑ᵏ` binder at `□A` (a necessary object of the node `k` back): no new domain.
+* *Result (paper).*  Craig at the bottom holds for **every system with B or 5**, every strength, by transcription;
+  K, D, T, K4, KD4, S4 (weak, strong T and D) by milestone 1.  The KTB candidates of §5.19 have interpolants.  The one
+  expected failure is **strong 4 without B and 5**: its crossing covers need two live children `c`, `q` of `p`, i.e.
+  `□₁` from `c`, and K4 gives no route from `c` to `q`.
+  * Without the route gate (`□ₖ` typed always: the same semantics, a "jump" with no edge), strong 4 would very likely
+    close too.  This matches the known repair: hybrid quantified modal logic with `@` and `↓` has interpolation
+    (Areces–Blackburn–Marx 2003, from memory, to verify).  The gate is the user's principle (no moves the frame does
+    not give), and it is what leaves strong 4 out.
+* *Cost* (guess, replacing (D3)'s): `□` generalised to `□ₖ` (one index on `WFF.box`, `Ctx.push` at a walk node, route
+  steps in `Tree.Walk`), `◇⁰` at walk nodes, rules, soundness, cut's `□` case at `m`, the truth lemma's request, and
+  `conv` along walks: 1 500-3 000 lines, on top of `⇑` binders (milestone 3).  `TreeNorm` stays for K, D, T, 4.
+*Two follow-ups (2026-12-06, the user's questions).*
+* *Strong 4 with an ungated `□₁`.*  The crossing covers: children `c`, `q` of `p`; `n : □A` at `c` and `n' : □A` at `q`;
+  `cover` gives `o : □A` at `p` agreeing with `n` above `c` (eigen fact `□(o.box ≡ n.box)` at `c`) and `o'` agreeing with
+  `n'` above `q`; pieces at `q` use `o` (`o.box q`), pieces at `c` use `o'`.  Transcribed:
+  `◇∀n:□A ◇₁∀n':□A ∃o:⇑²(□A) ∃o':⇑²(□A) (Q(o.box q, n') ∧ ⇑C(o'.box c, n) ∧ ⇑²P(o, o'))`, walk `p, c, q`.  Every
+  address is typed by K4's arrows (`p → c`, `p → q`, and 4 above them); only the walk step `c → q` has no route.
+  Gated, `q` is reached by `⇑◇` (popping `c`, so `o'`, bound after `n'`, cannot reach `c`) or from `c` (`□` ranges over
+  `R(c)`, not `R(p)`).  Ungated, the same transcription works for **every** system, K..S4 included (`TreeNorm`
+  unneeded); its only gain over `⇑ᵏ□` is that `⇑` inside returns to where the formula was.  Not yet checked: an explicit
+  strong-4 pair with no gated interpolant (the Fine-type invariance proof).
+* *`◇⁰` at a walk node: no index.*  A `⇑ᵏ` binder needs `k` because it makes a new slot and must say at which layer; a
+  witness `y` is an address and names its own node (`y.pos`).  So only `Ctx.Wit`'s condition changes, from
+  `y.pos = focus` to `y.pos ∈ focus :: past`; `optx`'s reading (`(η.get y).isSome ∧ sat η φ`) and `Ctx.openW` (a mark on
+  the tree) are unchanged.  The opening must scope over the rest (not `⇑ⁱ◇⁰_y ⊤ ∧ …`) because the body's pieces read
+  `y`'s content, which is typed only where the mark is.
+*Decided (user, 2026-12-06): `□ₖ` without a route gate, and `◇⁰` at walk nodes.*  `□ₖφ`: back `k` walk steps to `m`,
+`φ` at every successor of `m` (the one taken included); as `⇑ᵏ□φ` except that `⇑` inside returns to where the formula
+was.  It is memory, not travel, so no route from the current world is asked for.  `◇⁰_y φ` with `y.pos` anywhere on the
+walk (no index).  Consequences (paper):
+* The transcription of `MFB.satP` works in **every** system: Craig at the bottom for the whole cube and every strong
+  form, strong 4 included, by one method.  No expected failures remain at the bottom.  (Fine's and KWZ's failures are
+  for the standard language; the walk's memory is what our language adds, as `@`/`↓` do for hybrid logic.)
+* ⚠ *To check while building*: (U) (`sat_agreeP`) is stated for the focus's ancestors using
+  `Tree.Walk.head_arrow`; with `□ₖ` steps a walk node need not be an ancestor of the next, so (U) becomes "ancestors of
+  walk nodes" (only atoms use it in `MFB.normal`, so milestone 1 is unaffected); `Tree.Walk`'s step condition becomes
+  "an arrow, or a `□ₖ` step to a new child of an earlier walk node".
+* `TreeNorm` (`MFB.normal`) and `TreeConv`'s branch conversion are then not needed for Craig at the bottom; whether to
+  keep them (they give `□ₖ`-free interpolants in K..S4) is a clean-up question (`docs/v12-cleanup.md` §5).
+* *Revised plan* (replaces milestone 2, which was naming, and milestone 3's items 8-9):
+  1. `⇑ⁱ` binders (item 8 as planned): 2 000-4 000.
+  2. `□ₖ`: `WFF.box` with a walk index (`□₀ = □`), `Ctx.push` at a walk node, the walk's step condition, `sat`,
+     substitution and moves, ND and sequent rules, soundness, cut's `□` case at `m`, the truth lemma's request at `m`:
+     1 500-2 500.
+  3. `◇⁰` at walk nodes (`Ctx.Wit` relaxed; every use of `y.pos = focus` rechecked): 200-500.
+  4. The transcription (`MFB.conv` along a walk, `sat_conv` with `⇑ⁱ`), and Craig at the bottom for the cube:
+     500-1 000.
+  Then (G) at walk contexts and (T) on larger trees as before.
+*Eliminability (2026-12-06, the user's question; paper).*
+* *No general elimination.*  The new devices add expressive power even in K: `□∃x:⇑(□Var) P(x.box v)` ("every
+  successor has a necessary object of here with `P` there", `x` chosen per successor) lies strictly between the base
+  formulas `∃x:□Var □P(…)` and `□∃y P(y)`.  Expected not base-definable (Cresswell/Hazen-style backward-looking
+  quantification); not proved for our base language, which already has `⇑` and modal types.
+* *What does hold.*
+  * **Conservativity, at the level of proofs**: with cut elimination and the subformula property for the extended
+    tree sequents, a cut-free derivation of a base sequent uses only base formulas and base rules (`□ₖ` steps, walk-node
+    binders and openings arise only from formulas that have them).  So base theorems need nothing new.
+  * **Trivial cases in every system**: `□ₖφ` with a body that never looks back past its own world is `⇑ᵏ□φ`; a walk-node
+    binder or opening whose scope is read only at that node can move inside `⇑ⁱ`.
+  * **Interpolants in K, D, T, 4 (weak; strong T and D)**: `MFB.normal` (milestone 1) is the elimination.  Its local
+    normal form has every branch, binder and opening at the focus, so the transcription along a walk uses only `□₀`
+    and binders and openings at the focus: a base formula.  Build the transcription as `MFB.conv` generalised to walks;
+    then milestone 1 is "normalise, then transcribe with every index 0", one code path.
+  * *For B, 5 and strong 4* whether a base interpolant always exists is the open invariance question of §5.19 (KTB
+    candidates, Fine-type examples).  Optional paper item.
+*The hybrid comparison, made precise (2026-12-06, the user's question; from memory, citations to verify).*  Nominals
+and `@` alone (`H(@)`) do not give interpolation; adding `↓` does (Areces–Blackburn–Marx; ten Cate: roughly the least
+such extension of the basic language), at the price of decidability (`H(↓)` is the bounded fragment of first-order
+logic).  The first-order repair (Areces–Blackburn–Marx, APAL 2003) uses `↓`-bound state variables, i.e. **memory of
+visited worlds, not free world names**.  Our walk is a name-free, stack-shaped version of that memory: every world on
+the walk is implicitly remembered, `⇑ⁱ`, walk-node binders, openings and `□ₖ` act at remembered worlds, and nothing
+reaches an unvisited specific world.  Decidability costs us nothing (first-order already lacks it).  The analogy
+motivates; it does not prove anything: our claims rest on the transcription argument alone.
 5. **The naming rule at every type**: a `ModalSys` flag; `Proof` rule (`∃`-elimination shape, as `cover`); its
    substitution and move cases; soundness for models satisfying the law (a `Model` field; full models do); the
    sequent rule (`□ψ` kept, fresh `x` with `◇_x ⊤, □_x ¬ψ`) with soundness, the ND translation and its cut case (it

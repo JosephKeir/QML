@@ -1660,4 +1660,20 @@ conversion without a position map (Ctx.withBd + Ctx.Inc), atoms lowered to their
 slots), craigOne / craigOne_root / craigOneND: ⭐MILESTONE 1 (O) DONE (K, D, T, 4 + strong T, D, every type,
 one-node contexts without slots).  Placed/PlacedN gained: atoms UpFree, branch label above the tree's labels.
 Next: milestone 2 (naming flag N + lifting lemma) per spec §5.20, or the branch-free (T) on larger trees.
+**2026-12-06, milestone 2 started**: (f) committed a868a82.  Step 5 paper (spec §5.20): N_A's law is not
+structural (canonical possible objects are term-denoted); USER DECIDED the definable law (Henkin comprehension,
+Model.Names under a flag); completeness needs "every env over the canonical model = canonical env moved +
+substituted" (reusable for canonicity).  Larger-tree (T) recorded as cleanup GAP; V13 to-do list in
+docs/v12-metatheory-todo.md §9.
+**Step 5a PAUSED**: naming's sequent rule (principal ◇∃zΦ, compound) breaks syntactic cut elimination (no
+reduction for →R vs naming); partial work saved as docs/wip/naming-step5a.patch and reverted.  Options for the
+user (spec §5.20): (a) analytic naming rule, (b) cut-free completeness of tree sequents for Names-models
+(proof-search countermodel), (c) another interpolation method.
 
+**2026-12-06 (later): walk-keeping formers, paper pass (spec §5.20, 'Walk-keeping formers').** Option 2 (Craig without naming) classified: K..S4, K45/KD45/KB5/S5 hold; KB/KDB/KTB/K5/KD5 weak + strong 4 fail by the method (a formula cannot return to a left child). User: ⇑ ERASES; B should go back down KEEPING the walk; 5's move is the side route; ⇑ is axiom-neutral, the backward move is B's. Pass: down must be (D3) return along the latest unmatched call (labelled walk steps; tree-parent fails the □ graft, reverse-last-move oscillates); □ˢ = new child of the call source (new only in K5/KD5). Both: sat as ⇑/□, cut principal cases as ⇑/□ (graft + Arrow.map), no new domains (address steps), ⇑ still needed. Result on paper: K5/KD5 CLOSE (cluster above root + □ˢ + returns); B's two-children crossing closes; OPEN: B's nested case (branch at a node the walk left for another subtree, alternating sides). Strong 4 outside clusters expected to fail. Cost guess 2k-3.5k on top of ⇑ binders. Awaiting user: adopt ⇣/□ˢ? check B's nested case next?
+
+**2026-12-06 (later still): the open B case checked (spec §5.20, 'The open B case checked').** ⇣ CANNOT (returns only retrace unmatched calls; a left subtree is off the call stack). What closes it: □ₖ = □ at the node k steps back on the walk, the route recorded as ONE step (□₀ = □, □₁ = □ˢ), typed by a route of frame moves (B always, 5 by Euclid, K/D/T/4 only k=0); ◇⁰ allowed to open witnesses at walk nodes (typing only); with ⇑ⁱ binders the conversion is a TRANSCRIPTION of MFB.satP (no TreeNorm/(U)). Paper result: Craig at the bottom for every system with B or 5, all strengths; K..S4 by milestone 1; only strong 4 without B/5 fails (no route c → q; ungated □ₖ = jump would likely close it, cf. Areces–Blackburn–Marx hybrid repair). ⇣ and labelled walks dropped. Cost guess 1.5k-3k on top of ⇑ binders. Awaiting user: adopt □ₖ (+ ◇⁰ at walk nodes, route steps in Tree.Walk)?
+
+**2026-12-06: DECIDED (user): □ₖ WITHOUT a route gate** (back k walk steps to m, φ at every successor of m; = ⇑ᵏ□ but ⇑ inside returns to where the formula was: memory, not travel) and ◇⁰ at any walk node (no index). On paper: Craig at the bottom for the WHOLE cube incl. strong 4, by transcribing MFB.satP. REVISED PLAN (spec §5.20 'Decided: □ₖ without a route gate'): 1 ⇑ⁱ binders, 2 □ₖ, 3 ◇⁰ at walk nodes, 4 transcription + cube Craig; then (G), (T). Checks while building: (U) restated for ancestors of walk nodes; Tree.Walk step condition. Cleanup: TreeNorm after □ₖ. Nothing built; awaiting go-ahead for step 1.
+
+**2026-12-06: eliminability (spec §5.20 'Eliminability').** No general elimination (⇑ binders add power even in K); conservativity via cut-free subformula property; in K..4 (weak, strong T/D) MFB.normal IS the elimination: build the transcription as MFB.conv generalised to walks, milestone 1 = normalise then transcribe with indices 0. Keep TreeNorm.

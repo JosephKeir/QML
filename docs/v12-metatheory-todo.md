@@ -763,3 +763,24 @@ forms).  What carries over, system by system:
     with constant domains lacks Craig (Fine).  So strong 5 and S5 are expected to fail; the weak forms are open.
 * **The linear-trees metatheorem** (above, §7) would reduce K, D, T, 4 to the stacked calculus on one path.  Proved
   semantically, it gives no proof transformation; for cut, the syntactic pruning would be the useful version.
+
+## 9. V13 metatheory list *(user, 2026-12-06)*
+
+Open for the V13 tree core (the v12m results of items 2-3 were for v12m's calculus; they do not carry over
+automatically).  Order: after the Craig milestones (stacked-core spec §5.20), unless the user says otherwise.
+
+1. **Subformula property** (cut-free tree sequents, `Der σ false`; v12m had a sharp version for `GK`, item 4b).
+2. **Uniform substitution** (item 3's statement for V13: an atom replaced by a formula using only its own
+   indices; v12m had a semantic version over the cube, `usubstCube`).
+3. **Generalisation on constants** (item 2: declared variables done in v12m; constants as nullary function
+   symbols open there, failing with T, 4, strong B for promoted `□ᵏ f`; recheck for V13).
+4. **Canonicity**: which canonical models are models of their system (the frame laws and strong laws hold in
+   the canonical model built by completeness), stated system by system.
+5. **Conservative extension results**: QML over its propositional fragment (propositional modal logic) and
+   over its non-modal fragment (first-order logic with the V13 types), and between systems where expected.
+6. **Map of the frame relations**: which weak/strong combinations of T, D, B, 4, 5 entail which others (on
+   frames and as derivable rules), including the status of the **Barcan formula** in both versions, for
+   necessary objects (`□`-BF) and for possible objects (`◇`-BF); see the memory note on B's domains (weak B
+   frame only; strong B gives `□`-BF; `BStrongW` gives `◇`-BF) and the cube-versus-Barcan decision.
+7. **Craig, the tree interpolant on larger trees**: recorded as a clean-up gap (`docs/v12-cleanup.md` §5).
+
