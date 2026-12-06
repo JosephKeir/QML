@@ -14,6 +14,9 @@ and keeps its eigen formula, which the closing step needs later.  It is read thr
 * `satR`: the first part's binders `∃x B`, the second's `∀x (e(x) → B)`;
 * `satP`: plain, `∃x B` and `∀x B`, between the two (`satL_P`, `satP_R`).
 
+An opening of a witness `y` (from `◇⁰L`) reads `◇⁰_y B` in the first part and `◇⁰_y ⊤ → B` in the
+second, the same in every reading.
+
 `TItp` holds `Δ₁ ⊢ M^L, Θ₁` and `M^R, Δ₂ ⊢ Θ₂` on the models completeness uses (`Model.{0}`).  At
 the end the plain reading is a formula (`MFB.conv`, by abstracting each bound root into its binder's
 slot), and it is the interpolant (`TItp.formula`).
@@ -37,6 +40,8 @@ inductive MFB (σ : Signature) : Type where
   | and (A B : MFB σ)
   | or (A B : MFB σ)
   | bind (r : Root) (T : VarType) (first : Bool) (e : Hyp σ) (B : MFB σ)
+  /-- An opening of the witness `y`: in the first part `◇⁰_y B`, in the second `◇⁰_y ⊤ → B`. -/
+  | opn (y : VarSymb) (first : Bool) (B : MFB σ)
 
 namespace MFB
 
@@ -48,6 +53,7 @@ def atoms : MFB σ → List (Hyp σ)
   | and A B => A.atoms ++ B.atoms
   | or A B => A.atoms ++ B.atoms
   | bind _ _ _ _ B => B.atoms
+  | opn _ _ B => B.atoms
 
 /-- The relation symbol `r` occurs in a multiformula's hypotheses. -/
 def Occ (r : σ.RelSyms) (M : MFB σ) : Prop := Hyps.Occ r M.atoms
@@ -60,6 +66,7 @@ def neg : MFB σ → MFB σ
   | and A B => or A.neg B.neg
   | or A B => and A.neg B.neg
   | bind r T f e B => bind r T (!f) e B.neg
+  | opn y f B => opn y (!f) B.neg
 
 theorem atoms_neg : ∀ M : MFB σ, M.neg.atoms = M.atoms.map Hyp.neg
   | atom _ => rfl
@@ -68,6 +75,7 @@ theorem atoms_neg : ∀ M : MFB σ, M.neg.atoms = M.atoms.map Hyp.neg
   | and A B => by simp only [neg, atoms, atoms_neg A, atoms_neg B, List.map_append]
   | or A B => by simp only [neg, atoms, atoms_neg A, atoms_neg B, List.map_append]
   | bind _ _ _ _ B => by simp only [neg, atoms, atoms_neg B]
+  | opn _ _ B => by simp only [neg, atoms, atoms_neg B]
 
 /-- The negation uses the same relation symbols. -/
 theorem occ_neg (r : σ.RelSyms) (M : MFB σ) : M.neg.Occ r ↔ M.Occ r := by
@@ -91,6 +99,8 @@ def satL : MFB σ → Env Mdl → Prop
       ∃ o : Mdl.frame.Dom T (η.world r.pos), sat (η.set r ⟨_, T, o⟩) e.2 ∧
         B.satL (η.set r ⟨_, T, o⟩)
   | bind r T false _ B, η => ∀ o : Mdl.frame.Dom T (η.world r.pos), B.satL (η.set r ⟨_, T, o⟩)
+  | opn y true B, η => (η.get y).isSome ∧ B.satL η
+  | opn y false B, η => (η.get y).isSome → B.satL η
 
 /-- ⭐**The second part's reading**: its binders restricted by their eigen formulas. -/
 def satR : MFB σ → Env Mdl → Prop
@@ -103,6 +113,8 @@ def satR : MFB σ → Env Mdl → Prop
   | bind r T false e B, η =>
       ∀ o : Mdl.frame.Dom T (η.world r.pos), sat (η.set r ⟨_, T, o⟩) e.2 →
         B.satR (η.set r ⟨_, T, o⟩)
+  | opn y true B, η => (η.get y).isSome ∧ B.satR η
+  | opn y false B, η => (η.get y).isSome → B.satR η
 
 /-- ⭐**The plain reading**: the binders as quantifiers. -/
 def satP : MFB σ → Env Mdl → Prop
@@ -113,6 +125,8 @@ def satP : MFB σ → Env Mdl → Prop
   | or A B, η => A.satP η ∨ B.satP η
   | bind r T true _ B, η => ∃ o : Mdl.frame.Dom T (η.world r.pos), B.satP (η.set r ⟨_, T, o⟩)
   | bind r T false _ B, η => ∀ o : Mdl.frame.Dom T (η.world r.pos), B.satP (η.set r ⟨_, T, o⟩)
+  | opn y true B, η => (η.get y).isSome ∧ B.satP η
+  | opn y false B, η => (η.get y).isSome → B.satP η
 
 /-- ⭐**The first part's reading gives the plain one.** -/
 theorem satL_P : ∀ (M : MFB σ) (η : Env Mdl), M.satL η → M.satP η
@@ -123,6 +137,8 @@ theorem satL_P : ∀ (M : MFB σ) (η : Env Mdl), M.satL η → M.satP η
   | or A B, η, h => h.imp (satL_P A η) (satL_P B η)
   | bind _ _ true _ B, _, ⟨o, _, h⟩ => ⟨o, satL_P B _ h⟩
   | bind _ _ false _ B, _, h => fun o => satL_P B _ (h o)
+  | opn _ true B, η, h => ⟨h.1, satL_P B η h.2⟩
+  | opn _ false B, η, h => fun hs => satL_P B η (h hs)
 
 /-- ⭐**The plain reading gives the second part's.** -/
 theorem satP_R : ∀ (M : MFB σ) (η : Env Mdl), M.satP η → M.satR η
@@ -133,6 +149,8 @@ theorem satP_R : ∀ (M : MFB σ) (η : Env Mdl), M.satP η → M.satR η
   | or A B, η, h => h.imp (satP_R A η) (satP_R B η)
   | bind _ _ true _ B, _, ⟨o, h⟩ => ⟨o, satP_R B _ h⟩
   | bind _ _ false _ B, _, h => fun o _ => satP_R B _ (h o)
+  | opn _ true B, η, h => ⟨h.1, satP_R B η h.2⟩
+  | opn _ false B, η, h => fun hs => satP_R B η (h hs)
 
 /-- ⭐**Negation exchanges the readings**: the negation's second reading is the failure of the first,
     and conversely. -/
@@ -164,6 +182,12 @@ theorem neg_sat : ∀ (M : MFB σ) (η : Env Mdl),
       · obtain ⟨o, ho⟩ := not_forall.mp h
         obtain ⟨he, hb⟩ := Classical.not_imp.mp ho
         exact ⟨o, he, (neg_sat B _).2.mpr hb⟩
+  | opn y true B, η => by
+      simp only [neg, Bool.not_true, satR, satL, (neg_sat B η).1, (neg_sat B η).2]
+      constructor <;> constructor <;> intro h <;> tauto
+  | opn y false B, η => by
+      simp only [neg, Bool.not_false, satR, satL, (neg_sat B η).1, (neg_sat B η).2]
+      constructor <;> constructor <;> intro h <;> tauto
 
 end MFB
 
@@ -484,6 +508,7 @@ def FScoped : MFB σ → Ctx → Prop
   | and A B, Y => A.FScoped Y ∧ B.FScoped Y
   | or A B, Y => A.FScoped Y ∧ B.FScoped Y
   | bind r T _ _ B, Y => r = Y.toView.newRoot ∧ B.FScoped (Y.addEntry (.decl T))
+  | opn y _ B, Y => ∃ hy : ∃ X, Y.Wit y X, B.FScoped (Y.openW y hy)
 
 /-- A hypothesis readable at the focus, moved there. -/
 theorem FScoped.moves {x : Hyp σ} {Y : Ctx} (h : (atom x).FScoped Y) :
@@ -500,6 +525,8 @@ def conv : (M : MFB σ) → (Y : Ctx) → M.FScoped Y → WFF σ Y
   | or A B, Y, h => .or (A.conv Y h.1) (B.conv Y h.2)
   | bind _ T true _ B, _, h => .ex T (B.conv _ h.2).abstractFresh
   | bind _ T false _ B, _, h => .all T (B.conv _ h.2).abstractFresh
+  | opn y true B, Y, h => .optx y h.1 (B.conv (Y.openW y h.1) h.2)
+  | opn y false B, Y, h => .imp (.optx y h.1 .top) (.optx y h.1 (B.conv (Y.openW y h.1) h.2))
 
 /-- ⭐⭐**The formula reads as the plain reading**, on an environment fitting the tree. -/
 theorem sat_conv {Mdl : Model.{0} σ} : ∀ (M : MFB σ) (Y : Ctx) (h : M.FScoped Y) (η : Env Mdl),
@@ -519,6 +546,14 @@ theorem sat_conv {Mdl : Model.{0} σ} : ∀ (M : MFB σ) (Y : Ctx) (h : M.FScope
       simp only [conv, satP]
       rw [sat_all_abstractFresh _ hη]
       exact forall_congr' fun o => sat_conv B _ hB _ (hη.addEntry o)
+  | opn y true B, Y, ⟨hy, hB⟩, η, hη => by
+      simp only [conv, satP, sat]
+      exact ⟨fun h => ⟨h.1, (sat_conv B _ hB η (hη.openW hy h.1)).mp h.2⟩,
+        fun h => ⟨h.1, (sat_conv B _ hB η (hη.openW hy h.1)).mpr h.2⟩⟩
+  | opn y false B, Y, ⟨hy, hB⟩, η, hη => by
+      simp only [conv, satP, sat]
+      exact ⟨fun h hs => (sat_conv B _ hB η (hη.openW hy hs)).mp (h ⟨hs, trivial⟩).2,
+        fun h hs => ⟨hs.1, (sat_conv B _ hB η (hη.openW hy hs.1)).mpr (h hs.1)⟩⟩
 
 /-- The formula uses only the hypotheses' relation symbols. -/
 theorem occ_conv (r : σ.RelSyms) : ∀ (M : MFB σ) (Y : Ctx) (h : M.FScoped Y),
@@ -540,6 +575,11 @@ theorem occ_conv (r : σ.RelSyms) : ∀ (M : MFB σ) (Y : Ctx) (h : M.FScoped Y)
         exact ⟨y, List.mem_append_right _ hy, hy'⟩
   | bind _ T true _ B, _, h, ho => occ_conv r B _ h.2 ((WFF.occ_subst r _ _ _).mp ho)
   | bind _ T false _ B, _, h, ho => occ_conv r B _ h.2 ((WFF.occ_subst r _ _ _).mp ho)
+  | opn _ true B, _, h, ho => occ_conv r B _ h.2 ho
+  | opn _ false B, _, h, ho => by
+      rcases ho with ho | ho
+      · exact ho.elim
+      · exact occ_conv r B _ h.2 ho
 
 end MFB
 

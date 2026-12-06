@@ -1622,3 +1622,10 @@ x.keep under keepOpt needs collapse 0 ∘ shift 0 = id on terms), then the rest 
 - 2026-12-06: 1b PAPER: ⚠ flat records + prefix binding at the end UNSOUND (empty domains; records from branches that did not happen). Proposed: MF with eigen-annotated binders at the eigen rule, read M^L / M^R (M between); flat records go. Open: converting binders to formulas at the end (substitution to slots w/ hidden unused entries, or lowering past unused modal entries). spec §5.20. Awaiting user.
 
 - 2026-12-06: M1 STEP 1b BUILT, UNCOMMITTED (QML_v13_TreeItp rewritten ~600 lines, qbuild clean): MFB with eigen-annotated binders, readings satL/satR/satP (+L→P→R, neg_sat), TItp = M + occ + halves; swap/axioms(atPlace)/inv/orComb/andComb/bindFirst/bindSecond; END via option 1: FScoped, conv (abstractFresh), sat_ex/all_abstractFresh, sat_conv, occ_conv, ⭐TItp.formula. NEXT step 2: Maehara over cut-free Der discharging semantic conditions + FScoped at the end.
+
+- **2026-12-06: Craig tree to tree, step 2 BUILT (uncommitted).** `QML_v13_TreeCraig` (~950 lines, qbuild clean,
+  in TOP13): `MFB.Placed`, `TStmt`, generic rule lemmas (oneL/oneR/twoL/twoR/zero/eigen_first), rule content by
+  soundness of one-rule derivations (`sat_left_rule`/`sat_right_rule`), every rule of cut-free `Der` but □R and
+  serial, and ⭐`Der.tstmt` given `Closing` (□R, D's branch = step 3). `◇⁰L` needed a fourth MFB former `opn y first B`
+  (added to `QML_v13_TreeItp`, all readings + conv). Spec §5.20 step 2 status. NEXT: step 3 (closing a branch
+  without views); check first whether `Closing`'s TStmt→TStmt form carries enough (maybe a stronger invariant).

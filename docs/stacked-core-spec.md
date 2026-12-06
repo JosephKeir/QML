@@ -3061,6 +3061,24 @@ instead of type formers with their own rules).  The same holds for `⇑`:
    *Next, step 2*: Maehara over cut-free `Der`, rule by rule, discharging the semantic conditions; and keeping the
    hypotheses readable (`FScoped` at the end), which with one node is the axioms' placement plus the binders'
    order.
+   *Status (2026-12-06): step 2 built* (`QML_v13_TreeCraig`, about 950 lines, `qbuild` clean, no sorry).
+   `MFB.Placed` (hypotheses on the tree with no route, binders binding the next entry of their place, openings
+   at witnesses of the tree) and `TStmt` (every split has a placed tree interpolant).  Generic lemmas carry the
+   rule content as semantic conditions: `oneL`/`oneR`/`twoL`/`twoR` (premise additions hold or fail wherever
+   the principal formula does), `zero` (reflexivity: no principal formula), `eigen_first` (a new root at any
+   context of the tree; `∃L`, `∀R`, `cover`).  Non-propositional rule content is read off one-rule derivations
+   by soundness (`sat_left_rule`, `sat_right_rule`), so no rule needs its own semantic lemma.  Rules: axioms,
+   `⊥`, `⊤`, the connectives, `⇑`, `∀L`/`∃R`, `□L`, `◇⁰R`, reflexivity, replacement (across the parts the
+   equation, read at its place, joins the interpolant, as Craig A), `∃L`/`∀R`, `cover` (the fact is the eigen
+   formula; `≡` and the laws' facts use no relation symbols, `WFF.occ_eqH`, `Cover.occ_says`), and `◇⁰L`.
+   *Decision*: `◇⁰L` changes the tree (the witness opened), so the multiformula gets a fourth former, an
+   **opening** `opn y first B` (read `◇⁰_y B` in the first part, `◇⁰_y ⊤ → B` in the second; negation swaps
+   them; at the end `◇⁰_y` and `◇⁰_y ⊤ → ◇⁰_y`), added to `QML_v13_TreeItp` with every reading, `neg_sat`,
+   `FScoped`, `conv`, `sat_conv`, `occ_conv`.  This is the "◇⁰ only records" of the plan.  ⭐`Der.tstmt`:
+   every cut-free derivation gives `TStmt`, given `Closing` (`□R` and D's branch: Craig's statement passes
+   from the premise's tree to the conclusion's), which is step 3.  ⚠ *For step 3*: `Closing` is stated as
+   "`TStmt` of the premise gives `TStmt` of the conclusion"; if closing needs more than `Placed` from the
+   premise's interpolant (e.g. which pieces lie on the new branch), `TStmt` grows that invariant first.
 2. **Maehara with deferred binding** over cut-free `Der`: every rule case; eigen rules (`∀R`, `∃L`, `◇⁰`, `cover`)
    only record; branching rules combine as in Craig A; `⇑` rules move pieces.  Mostly an adaptation of `craigA`.
    About 1 500-2 500.
