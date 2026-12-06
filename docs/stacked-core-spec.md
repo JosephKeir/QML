@@ -3026,6 +3026,13 @@ instead of type formers with their own rules).  The same holds for `⇑`:
 1. **Tree interpolants** (new file, `QML_v13_TreeItp`): the data (recorded roots with node, side, eigen formula, in
    order; a multiformula over the tree), semantics on tree models (embeddings of nodes along arrows), invariants (IL)
    and (IR), final binding at the end.  Reuse `MF`, pieces, `Hyp.Equiv`.  About 1 000-1 500 lines.
+   *Status (2026-12-06): 1a built* (`QML_v13_TreeItp`, about 400 lines): `MF.sat`, `Rec`, `TItp` (an extended
+   context `X` with `C.In X`, records, the multiformula, the two halves on `Model.{0}`), the axioms, `swap`, `inv`
+   (one-premise rules on the same tree, stated as "the premise fails wherever the conclusion does"), `orComb` and
+   `andComb`, `recordFirst`/`recordSecond`, and `Der.onTree`.  *Decision*: two premises never clash, because the
+   second is taken on the first's extended tree (`Der.onTree`, height-preserving), so the records add up with no
+   renaming; Maehara recurses on height.  *Next, 1b*: what a record promises (its side can meet its eigen formula
+   wherever its part of the conclusion fails), and the final binding at the end.
 2. **Maehara with deferred binding** over cut-free `Der`: every rule case; eigen rules (`∀R`, `∃L`, `◇⁰`, `cover`)
    only record; branching rules combine as in Craig A; `⇑` rules move pieces.  Mostly an adaptation of `craigA`.
    About 1 500-2 500.
