@@ -1643,3 +1643,16 @@ x.keep under keepOpt needs collapse 0 ∘ shift 0 = id on terms), then the rest 
   branch, box_first/boxR, serial; Closing removed; ⭐Der.tstmt gives TStmt for every cut-free Der in EVERY system.
   NEXT step 4: normal form pulling other nodes' pieces out of branch scopes (Shannon, guards π[⊥]/π[⊤], (U) lemma
   "formula off leaf c doesn't read c"), then TItp.formula at one node; (O) by completeness.
+
+**2026-12-06, tree Craig step 4 in progress** (branch wip/stacked-core; step 3 committed 886d45f).  Paper design in
+spec §5.20 "Step 4 on paper": pulls by templates in one-hole contexts (sandwiches), three issues found (sibling
+binders share names under reordering → de Bruijn shift of siblings; closed leaves in atoms' trees → placement
+only on the focus's ancestors, lowerPath at the end; branch labels → conversion through a position map).  Built,
+uncommitted, qbuild clean: QML_v13_SatPath (sat_agreeP = (U)), Placed strengthened (eigen formula facts, nothing
+below a branch), QML_v13_TreeNorm (a)-(d): PlacedN, agreeOff, Hole/monoL/transport, Sand, five templates, shift.
+Next (e): the normal form recursion; then (f) conversion by moves and (O).
+**2026-12-06, later**: step 4 (e) BUILT, uncommitted: MFB.normal (K/D/T/4) — local normal form between the
+readings, same tree, same symbols (QML_v13_TreeNorm ~2300 lines, qbuild clean).  Next (f): conversion (atoms
+lowered to their path: needs a "slots on the focus's ancestors" placement fact; branch labels through a position
+map ρ), then (O) with ND by completeness.  Spec §5.20 has the (f) paper note.
+

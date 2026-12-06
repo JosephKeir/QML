@@ -3142,6 +3142,69 @@ instead of type formers with their own rules).  The same holds for `⇑`:
 
 4. **Assembly**: (T) for these systems; (O) by binding at the focus, with ND proofs by completeness (`proves_iff`,
    countable signature, as `craigGen`).  About 500-1 000.
+   *Step 4 on paper (2026-12-06): the normal form, three issues the plan missed, and the design.*
+   * **The pulls.**  Inside a branch's body, an *outermost* piece away from its node `c` (its path from the branch
+     passes only `c`'s binders, openings and branches and the connectives: a one-hole context `K`, the branch on
+     top) comes out by one of three templates:
+     * a closed piece `S` (an atom, or a branch elsewhere whose body is already local): `K[S] ⇝ (S ∧ K[⊤]) ∨ K[⊥]`;
+     * a first-part binder at `q ≠ c`: `K[bind x D] ⇝ K[⊥] ∨ bind x K'[D]` (`K'`: below);
+     * a first-part opening: `K[opn y D] ⇝ K[⊥] ∨ opn y K[D]`.
+     Each is a **sandwich** (`satL M → satL M'`, `satR M' → satR M`, every environment).  A sandwich is invariant
+     under negation, so the second part's templates are the first's negated (`⊤`, `∧`).  Validity: what is away
+     from `c` reads only its focus's ancestors, which avoid `c`'s subtree (`sat_agreeP`, below, (U)); and where
+     `K[⊥]` fails some instance of `K` is reached, whose binder gives the existence of `x` for all instances
+     (per-object readings, step 3).  Termination: the number of formers away from `c` in the body; each template
+     replaces a branch by at most two with fewer.  Bottom-up: inner branches are made local first.
+   * ⚠ **Issue 1, names.**  Both premises of a binary rule are on the same tree, so sibling binders at one place
+     take the **same name**.  A pull puts `K`'s siblings under `x`; a later pull of a sibling binder then nests two
+     binders of one name, and `x`'s body is captured.  Some renaming is unavoidable (`□(∃x D ∨ ∃w E)` needs
+     `∃x ∃w □(D ∨ E)`).  *Design*: `K'` is `K` with its **siblings shifted**: `x`'s entry inserted at its index
+     in its layer (a de Bruijn shift: names at or above it go up one), exact by `sat_move` (a move with `ν`).
+     Rejected: unique names from 1a's extended trees (atoms then carry other premises' entries, and dropping them
+     needs usage tracking through the derivation); lazy weakening formers (renaming formers under pulls).
+   * ⚠ **Issue 2, closed leaves.**  An atom pulled out of `c` has `c` in its tree; at the end it must be read
+     where `c` is not.  *Design*: placement for the normal form (`PlacedN`) constrains atoms and eigen formulas
+     only on their **focus's ancestors** (those layers within the current tree's); `Placed` gives it, and pulled
+     pieces keep it.  At the end each atom is lowered to its path (`WFF.lowerPath`, which exists; it needs the
+     slots at ancestors, true for (O): a one-node context, all slots at the root).
+   * ⚠ **Issue 3, labels.**  A branch's label is the counter at its making; after pulls, the branches enclosing a
+     piece are its ancestors only, so the labels are not the conversion's `Y.new`.  *Design*: the conversion reads
+     the multiformula **through a map of positions** (`ρ`, updated at each branch to `Y.new`), atoms moved along it
+     after lowering; names need no map once shifted (consecutive along every nesting path).
+   * *Scope*: (O) at one-node contexts.  A branch-free (T) at larger trees needs slots off the paths handled;
+     deferred.
+   * *Order*: (a) `sat_agreeP` (K, D, T, 4: environments agreeing on the focus's ancestors satisfy the same
+     formulas; this is (U)); (b) `PlacedN` and the readings' agreement lemma; (c) one-hole contexts, the instance
+     lemma, the templates; (d) the shift (contexts, hypotheses, multiformulas, readings); (e) the normal form;
+     (f) the conversion by moves and (O).  Cost (guess): 2 500-3 500 lines.
+   *Status (2026-12-06): (a)-(d) built, uncommitted* (`qbuild` clean, no sorry).  (a) `QML_v13_SatPath`:
+   `Tree.Ref.anc`, `Env.AgreeP`, `sat_agreeP`.  `Placed` now records each binder's eigen formula (on the tree,
+   same slots, at the root's place or at a strong law's `CoverAt`) and that nothing lies below a new branch.
+   (b)-(d) `QML_v13_TreeNorm`: `PlacedN` (`Placed.toN` without B, 5 and strong 4), `Away`, `MFB.agreeOff`;
+   `Env.Off`, one-hole contexts `Hole` with `monoL`/`monoR`, `Hole.Corr` with `transportL`/`transportR`,
+   sandwiches `MFB.Sand` (`neg`, `plug`, `TItp.sand`), the five templates (`sand_closed`, `sand_opn_first`,
+   `sand_opn_second`, `sand_bind_first`, `sand_bind_second`; no instance lemma needed: a case split on the
+   piece's truth, uniform over the instances by (U)); the shift (`shiftN`, `Tree.shift`, `Ctx.shift`,
+   `Hyp.shift`, `MFB.shift`, `MFB.sat_shift`, `PlacedN.shift`, `MFB.sibOK_shift`).  *Next, (e)*: hole tree
+   accounting, siblings shifted (`Corr` from placement; needs the trees' openings typed), placement of the
+   templates' results, the decomposition at an outermost piece away from `c`, and the recursion.
+   *Status (2026-12-06): (e) built, uncommitted* (`QML_v13_TreeNorm`, about 2 300 lines; `qbuild` clean, no
+   sorry).  ⭐⭐⭐`MFB.normal` (K, D, T, 4): every multiformula placed for the normal form (on a tree whose
+   openings are typed, `Tree.OpenOK`) has a **local** one (`MFB.Loc`: each branch's body has no piece outside its
+   node's subtree) between its readings, placed on the same tree, with no new relation symbols.  Pieces:
+   `Hole.tr`/`Pl`/`placedN_plug` (placement split at a hole), `MFB.cnt` (pieces outside a set, branches not
+   entered), `Hole.decomp` (an outermost piece), `Hole.shiftSib` with `corr_shift` and `pl_shiftSib`,
+   `PlacedN.restrict`/`grow`/`congr`, `pull_step` (the five templates with their placement), `pullAll`
+   (recursion on the count).
+   *(f) on paper: the conversion.*  Two things remain between a local multiformula and a formula.
+   * Atoms carry layers off their path (closed branches beside them).  Each atom is lowered to its path
+     (`WFF.lowerPath`), which needs the path to keep the slot counter: placement gains "slots only on the focus's
+     ancestors" (true for (O): every derivation tree's slots are the one-node context's).
+   * Branch labels are the counters at their making, not the conversion's `Y.new`: the conversion reads the
+     local multiformula through a position map `ρ` (updated at each branch to `Y.new`), the lowered atoms moved
+     along it (`sat_move`); binder names need no map (the normal form keeps "next entry").
+   Then (O): `Der.tstmt` → `Placed.toN` → `MFB.normal` → conversion → one formula at the one-node context,
+   ND by completeness as in `craigGen`.  Cost (guess): 800-1 400 lines.
 
 *Milestone 2: every system, with the naming flag.*
 5. **The naming rule at every type**: a `ModalSys` flag; `Proof` rule (`∃`-elimination shape, as `cover`); its

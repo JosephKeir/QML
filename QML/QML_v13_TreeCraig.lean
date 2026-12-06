@@ -27,21 +27,31 @@ variable [ModalSys] {σ : Signature}
 
 /-! ## Placed multiformulas -/
 
+/-- A strong law's move from `p` to `q`: where `cover` may put its fact. -/
+def CoverAt (p q : Pos) : Prop := ∃ (L : Tree) (T U : VarType), Nonempty (Cover L p q T U)
+
+/-- No position of the tree lies on or below a branch numbered with the view's counter. -/
+theorem View.not_below_bd (V : View) {p q : Pos} (hq : V.tree.Has q) : ¬ (V.bd :: p) <:+ q :=
+  fun h => Nat.lt_irrefl _ (V.good.boxes q hq _ (h.subset List.mem_cons_self))
+
 namespace MFB
 
 /-- ⭐**Placed on a tree**: hypotheses on the tree with no route, binders binding the next entry of
-    their place (what is under them placed on the tree with that entry). -/
+    their place (what is under them placed on the tree with that entry; the eigen formula on that
+    tree, at the place or where a strong law's fact goes), branches new with nothing below. -/
 def Placed : MFB σ → Tree → ℕ → Prop
   | atom x, L, sd => x.1.tree.Le L ∧ x.1.sd = sd ∧ x.1.past = []
   | top, _, _ => True
   | bot, _, _ => True
   | and A B, L, sd => A.Placed L sd ∧ B.Placed L sd
   | or A B, L, sd => A.Placed L sd ∧ B.Placed L sd
-  | bind r T _ _ B, L, sd => ∃ ℓ, L.at r.pos = some ℓ ∧ r.name = .free ℓ.entries.length ∧
+  | bind r T _ e B, L, sd => ∃ ℓ, L.at r.pos = some ℓ ∧ r.name = .free ℓ.entries.length ∧
+      e.1.tree.Le (L.modify (Layer.addE (.decl T)) r.pos) ∧ e.1.sd = sd ∧
+      (e.1.focus = r.pos ∨ CoverAt r.pos e.1.focus) ∧
       B.Placed (L.modify (Layer.addE (.decl T)) r.pos) sd
   | opn y _ B, L, sd => (∃ X, L.Wit y X) ∧ B.Placed (L.modify (Layer.openF y) y.pos) sd
   | branch p c _ B, L, sd => L.Has p ∧ ¬ L.Has c ∧ (∃ b, c = b :: p) ∧
-      B.Placed (L.add c false) sd
+      (∀ q, L.Has q → ¬ c <:+ q) ∧ B.Placed (L.add c false) sd
 
 theorem Placed.neg : ∀ {M : MFB σ} {L : Tree} {sd : ℕ}, M.Placed L sd → M.neg.Placed L sd
   | atom _, _, _, h => h
@@ -49,9 +59,9 @@ theorem Placed.neg : ∀ {M : MFB σ} {L : Tree} {sd : ℕ}, M.Placed L sd → M
   | bot, _, _, _ => trivial
   | and _ _, _, _, h => ⟨h.1.neg, h.2.neg⟩
   | or _ _, _, _, h => ⟨h.1.neg, h.2.neg⟩
-  | bind _ _ _ _ _, _, _, ⟨ℓ, h₁, h₂, h₃⟩ => ⟨ℓ, h₁, h₂, h₃.neg⟩
+  | bind _ _ _ _ _, _, _, ⟨ℓ, h₁, h₂, h₃, h₄, h₅, h₆⟩ => ⟨ℓ, h₁, h₂, h₃, h₄, h₅, h₆.neg⟩
   | opn _ _ _, _, _, h => ⟨h.1, h.2.neg⟩
-  | branch _ _ _ _, _, _, h => ⟨h.1, h.2.1, h.2.2.1, h.2.2.2.neg⟩
+  | branch _ _ _ _, _, _, h => ⟨h.1, h.2.1, h.2.2.1, h.2.2.2.1, h.2.2.2.2.neg⟩
 
 end MFB
 
@@ -351,6 +361,8 @@ variable {C : Ctx}
     first-part binder of the new root. -/
 theorem eigen_first {G : Ctx} (hG : G.tree = C.tree) {T : VarType}
     {Δ Θ A B Δ₁ Θ₁ Δ₂ Θ₂ : List (Hyp σ)} {e : Hyp σ}
+    (he : e.1.tree.Le (G.addEntry (.decl T)).tree ∧ e.1.sd = C.sd ∧
+      (e.1.focus = G.focus ∨ CoverAt G.focus e.1.focus))
     (ih : TStmt (G.addEntry (.decl T)) (A ++ Δ) (B ++ Θ))
     (on : HypsIn (A ++ B) (G.addEntry (.decl T)))
     (hwit : ∀ (Mdl : Model.{0} σ) (η : Env Mdl), η.Fits C.tree → AllSat η Δ₁ →
@@ -409,9 +421,11 @@ theorem eigen_first {G : Ctx} (hG : G.tree = C.tree) {T : VarType}
   · exact allSat_set_fresh (fun y hy => t₂ y (List.mem_append_left _ hy)) hfresh _
   · exact someSat_set_fresh (fun y hy => t₂ y (List.mem_append_right _ hy)) hfresh _
   · obtain ⟨ℓ, hℓ⟩ := V.here
-    refine ⟨ℓ, hG ▸ hℓ, by change Name.free V.nextName = _; rw [View.nextName_eq hℓ], ?_⟩
-    rw [← hG, ← hsd]
-    exact hP
+    refine ⟨ℓ, hG ▸ hℓ, by change Name.free V.nextName = _; rw [View.nextName_eq hℓ], ?_, he.2.1,
+      he.2.2, ?_⟩
+    · rw [← hG]; exact he.1
+    · rw [← hG, ← hsd]
+      exact hP
 
 /-- ⭐**`∃L`**: the new root bound in the part of the principal formula, its eigen formula the
     instance. -/
@@ -444,10 +458,12 @@ theorem exL {Γ : Ctx} {Δ Θ : List (Hyp σ)} {T : VarType} {φ : WFF σ (Γ.bi
       fun _ h' => ⟨allSat_one h', not_someSat_nil⟩⟩
   intro Δ₁ Θ₁ Δ₂ Θ₂ sΔ sΘ h₁ h₂
   rcases List.mem_append.mp (sΔ h) with hm | hm
-  · exact eigen_first (C := C) (G := Γ.on C hx) rfl ih on
+  · exact eigen_first (C := C) (G := Γ.on C hx) rfl
+      ⟨Tree.Le.refl _, Ctx.sd_addEntry _ _, Or.inl rfl⟩ ih on
       (fun Mdl η hη hΔ _ => hw Mdl η hη (hΔ _ hm))
       (fun r h => ⟨_, List.mem_append_left _ hm, hocc r h⟩) sΔ sΘ h₁ h₂
-  · obtain ⟨I, hP⟩ := eigen_first (C := C) (G := Γ.on C hx) rfl ih on
+  · obtain ⟨I, hP⟩ := eigen_first (C := C) (G := Γ.on C hx) rfl
+      ⟨Tree.Le.refl _, Ctx.sd_addEntry _ _, Or.inl rfl⟩ ih on
       (fun Mdl η hη hΔ _ => hw Mdl η hη (hΔ _ hm))
       (fun r h => ⟨_, List.mem_append_left _ hm, hocc r h⟩) (sub_swap sΔ) (sub_swap sΘ) h₂ h₁
     exact ⟨I.swap, hP.neg⟩
@@ -485,10 +501,12 @@ theorem allR {Γ : Ctx} {Δ Θ : List (Hyp σ)} {T : VarType} {φ : WFF σ (Γ.b
     exact ⟨⟨o, h'⟩, fun _ h'' => ⟨allSat_nil, not_someSat_one h''⟩⟩
   intro Δ₁ Θ₁ Δ₂ Θ₂ sΔ sΘ h₁ h₂
   rcases List.mem_append.mp (sΘ h) with hm | hm
-  · exact eigen_first (C := C) (G := Γ.on C hx) rfl ih on
+  · exact eigen_first (C := C) (G := Γ.on C hx) rfl
+      ⟨Tree.Le.refl _, Ctx.sd_addEntry _ _, Or.inl rfl⟩ ih on
       (fun Mdl η hη _ hΘ => hw Mdl η hη fun h' => hΘ ⟨_, hm, h'⟩)
       (fun r h => ⟨_, List.mem_append_right _ hm, hocc r h⟩) sΔ sΘ h₁ h₂
-  · obtain ⟨I, hP⟩ := eigen_first (C := C) (G := Γ.on C hx) rfl ih on
+  · obtain ⟨I, hP⟩ := eigen_first (C := C) (G := Γ.on C hx) rfl
+      ⟨Tree.Le.refl _, Ctx.sd_addEntry _ _, Or.inl rfl⟩ ih on
       (fun Mdl η hη _ hΘ => hw Mdl η hη fun h' => hΘ ⟨_, hm, h'⟩)
       (fun r h => ⟨_, List.mem_append_right _ hm, hocc r h⟩) (sub_swap sΔ)
       (sub_swap sΘ) h₂ h₁
@@ -804,7 +822,8 @@ theorem cover {p q : Pos} {T U : VarType} (hp : C.tree.Has p)
     (n : Term σ ((C.lone p hp).toView.at q hq) U)
     (ih : TStmt ((C.lone p hp).addEntry (.decl T)) (c.fact hq n :: Δ) Θ) : TStmt C Δ Θ :=
   fun _ _ _ _ sΔ sΘ h₁ h₂ =>
-    eigen_first (C := C) (G := C.lone p hp) rfl (A := [c.fact hq n]) (B := []) ih
+    eigen_first (C := C) (G := C.lone p hp) rfl (A := [c.fact hq n]) (B := [])
+      ⟨Tree.Le.refl _, Ctx.sd_addEntry _ _, Or.inr ⟨_, _, _, ⟨c⟩⟩⟩ ih
       (hypsIn_one ⟨Tree.Le.refl _, rfl⟩)
       (fun Mdl _ hη _ _ => by
         obtain ⟨o, ho⟩ := Cover.sound Mdl.full c hq n hη
@@ -926,7 +945,7 @@ theorem box_first {Γ : Ctx} {φ : WFF σ Γ.push} (hx : Γ.In C) {Δ Θ Δ₁ �
   have t₁ : ∀ y ∈ Δ₁ ++ Θ₁, y.1.tree.Le C.tree := fun y hy => (h₁ y hy).tree
   have t₂ : ∀ y ∈ Δ₂ ++ Θ₂, y.1.tree.Le C.tree := fun y hy => (h₂ y hy).tree
   refine ⟨⟨.branch Γ.focus V.new true I.M, fun r ho => ?_, fun Mdl η hη hΔ => ?_,
-    fun Mdl η hη hΔ hM => ?_⟩, V.here, hfresh, ⟨_, rfl⟩, hP⟩
+    fun Mdl η hη hΔ hM => ?_⟩, V.here, hfresh, ⟨_, rfl⟩, fun q hq => V.not_below_bd hq, hP⟩
   · obtain ⟨o₁, o₂⟩ := I.occ r ho
     refine ⟨?_, o₂⟩
     obtain ⟨z, hz, hz'⟩ := o₁
@@ -981,7 +1000,8 @@ theorem serial {Δ Θ : List (Hyp σ)} (hD : ModalSys.D = true) {p : Pos} (hp : 
   have t₁ : ∀ y ∈ Δ₁ ++ Θ₁, y.1.tree.Le C.tree := fun y hy => (h₁ y hy).tree
   have t₂ : ∀ y ∈ Δ₂ ++ Θ₂, y.1.tree.Le C.tree := fun y hy => (h₂ y hy).tree
   refine ⟨⟨.branch p (C.bd :: p) true I.M, fun r ho => I.occ r ho, fun Mdl η hη hΔ => ?_,
-    fun Mdl η hη hΔ hM => ?_⟩, hp, hfresh, ⟨_, rfl⟩, hP⟩
+    fun Mdl η hη hΔ hM => ?_⟩, hp, hfresh, ⟨_, rfl⟩, fun q hq => C.toView.not_below_bd hq,
+    hP⟩
   · obtain ⟨v, hR⟩ := Mdl.frame.serial hD (η.world p)
     have ag := Env.agree_push_fresh η hfresh v
     rcases I.right Mdl _ (hη.grow (Γ := C) hp hR)
