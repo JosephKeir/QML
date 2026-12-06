@@ -1629,3 +1629,17 @@ x.keep under keepOpt needs collapse 0 ∘ shift 0 = id on terms), then the rest 
   serial, and ⭐`Der.tstmt` given `Closing` (□R, D's branch = step 3). `◇⁰L` needed a fourth MFB former `opn y first B`
   (added to `QML_v13_TreeItp`, all readings + conv). Spec §5.20 step 2 status. NEXT: step 3 (closing a branch
   without views); check first whether `Closing`'s TStmt→TStmt form carries enough (maybe a stronger invariant).
+
+- **2026-12-06: step 2 committed d454c9d. Step 3 PAPER PASS (spec §5.20 "Step 3 on paper"):** `Closing` (TStmt→TStmt) is
+  NOT provable: binders made at other nodes during a branch's lifetime sit inside its scope; reordering needs
+  per-object knowledge. FORCED: (A) per-object readings (own binder: some object satisfies e, every such works; TItp =
+  P1 ⊨ sL M, P2 ⊨ sL M.neg); (B) branch = binder of worlds (closing trivial for every system); conversion pulls
+  non-c pieces out (Shannon on atoms, binders with guards π[⊥]/π[⊤]), needs (U) "formula off leaf c doesn't read c"
+  (K/D/T/4; fails under B by deposits). OPEN: conversion at the close (i) or at the end (ii, recommended). Awaiting user.
+
+- **2026-12-06: STEP 3 BUILT (uncommitted; user chose (ii) conversion at the end).** TreeItp: per-object own-binder
+  readings (satL first-part binder = ∃e ∧ ∀(e→B); satR second-part = ∀¬e ∨ ∃(e∧B)), bindFirst witness condition
+  split (exists + every), MFB.branch (◇ owner/□ other, FScoped/conv when body is node-local). TreeCraig: Placed
+  branch, box_first/boxR, serial; Closing removed; ⭐Der.tstmt gives TStmt for every cut-free Der in EVERY system.
+  NEXT step 4: normal form pulling other nodes' pieces out of branch scopes (Shannon, guards π[⊥]/π[⊤], (U) lemma
+  "formula off leaf c doesn't read c"), then TItp.formula at one node; (O) by completeness.

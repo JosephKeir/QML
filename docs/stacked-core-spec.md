@@ -3085,6 +3085,61 @@ instead of type formers with their own rules).  The same holds for `⇑`:
 3. **Closing a branch without views** (K, D, T, 4): Shannon normal form over the pieces away from the branch, then `◇`
    or `□` of the branch's part with its roots bound inside; validity because nothing outside reads the branch.
    About 800-1 500.
+   *Step 3 on paper (2026-12-06): the risk recorded at step 2 is real; two changes are forced, one choice is open.*
+   * **`Closing` as stated is not provable.**  Binders keep the scope of the rule that made them (1b), so an eigen rule
+     at the parent `p` (or at any node other than the new leaf `c`) inside `□R`'s premise leaves its binder *inside*
+     the branch's scope: `◇_c (∀x@p …)` for the side that made `c`.  A formula needs `∀x ◇(…)`.  Read off the
+     premise's interpolant alone that is `∃v ∀o → ∀o ∃v`, fine for the first part, but the second part needs
+     `¬Θ₂ ∧ Δ₂ → ∃o ∀v ¬B(o, v)` from `∀v ∃o (e(o) ∧ ¬B(o, v))`: the order of `∃o` and `∀v` is wrong, and nothing in a
+     `TItp` (one witness per binder) fixes it.  So `TStmt → TStmt` is Craig for the conclusion over again.
+   * **Forced change A: per-object readings** (the free-root invariant of the paper check, kept under scoped binders).
+     In its own part a binder reads "some object satisfies its eigen formula, and **every** such object works":
+     `sL(bind x own e B) = (∃o e(o)) ∧ ∀o (e(o) → sL B)`, `sL(bind x other e B) = ∀o sL B`; one reading, the other part
+     read through negation: `TItp` becomes `Δ₁, ¬Θ₁ ⊨ sL M` and `Δ₂, ¬Θ₂ ⊨ sL M.neg`.  The plain reading still lies
+     between (`sL M → satP M → ¬ sL M.neg`), so `TItp.formula` stands.  Everything built carries over: the eigen
+     rules give the per-object fact directly (the premise's interpolant works at every object satisfying the eigen
+     formula, since the eigen formula is exactly what the premise adds), so `bindFirst`'s witness condition splits
+     into "some object satisfies `e`" and "every such object makes the premise's part fail".  With it the reorder is
+     valid when **(U)** the moved binder's eigen formula and domain do not read `c` (its world or roots): `x`'s
+     existence is read off one instance of the branch and holds at all.  (U) is the K, D, T, 4 condition (roots of
+     `c` are seen only at `c`; formulas elsewhere read `c` only through `□`/`◇` over all successors); under B it
+     fails exactly through deposits, matching §5.19.
+   * **Forced change B: a branch is a binder of worlds.**  Closing is then trivial semantically, for **every** system:
+     the owner reads `∃v (R w v ∧ B)`, the other part `∀v (R w v → B)` (no eigen formula needed).  All the work moves
+     to the conversion into a formula: pieces away from `c` inside `c`'s scope (atoms and binders at `p`, at
+     ancestors, at open siblings, openings) are pulled out:
+     * atoms by Shannon (`π[M] ≡ (A ∧ π[M[A:=⊤]]) ∨ (¬A ∧ π[M[A:=⊥]])`, `A` uniform over the scope `π`);
+     * binders by the pull with a **guard**: for `x` owned by the first part, `π[bind x B]` becomes
+       `π[⊥] ∨ bind x π[B]`, dually `π[⊤] ∧ bind x π[B]` (`π[⊥]`: the scope has no instance, e.g. `□⊥`, `□∀z ⊥`;
+       a formula at `p` with no relation symbols).  Checked on paper in both readings: if `π[⊥]` fails some
+       instance exists, (U) moves `x`'s existence out of it, and monotonicity moves the rest; the other reading is
+       monotonicity alone.
+     * a binder inside a connective under the scope moves out of the connective first (`(bind x B) ∨ D` to
+       `D ∨ bind x (B ∨ D)`, dually), duplicating `D`; the measure is the number of non-`c` formers under `c`'s scope.
+     When only `c`'s pieces are left under its scope, the scope is one formula at `p` (`◇` or `□` of `conv`), an
+     atom placed at `p`.
+   * **Also needed**: (U) formally, a lemma that a formula at a context whose focus and walk avoid the leaf `c` does
+     not read `c` (an agreement lemma "off a leaf"; `sat_agree` needs agreement on the whole tree, and
+     `CraigGen`'s lowering covers local types only).
+   * **Open choice: where the conversion happens.**  (i) At the close, as planned: `TStmt` keeps placed multiformulas
+     on the current tree, and step 3 is the normal form.  (ii) At the end: a branch former in `MFB`, `Closing`
+     becomes a few lines for every system, and the normal form is part of step 4's conversion (with (U) as its
+     side condition, which is where weak B's failure would show).  (ii) separates what is valid everywhere (the
+     tree interpolant with branch formers, for all of the cube) from what needs K, D, T, 4 (turning it into a
+     formula), and milestone 2 reuses its closing unchanged.  Recommended: (ii).
+   * *Cost* (guess): A, 300-500 lines (a rewrite of the readings in `TreeItp`, local edits in `TreeCraig`); B's former
+     and closing, 200-400; the normal form with guards and (U), 1 500-2 500.
+   * *Decided (the user, 2026-12-06)*: (ii), the conversion at the end.
+   *Status (2026-12-06): step 3 built* (`qbuild` clean, no sorry).  (A) per-object readings in `TreeItp`: only the
+   own-binder clauses changed (`satL` of a first-part binder, `satR` of a second-part one, `neg_sat` redone);
+   `bindFirst`'s witness condition is now "some object satisfies `e`, and every such object makes the premise's part
+   fail", which `∃L`, `∀R` and `cover` give at once.  (B) `MFB.branch p c first B` (`◇` for its owner, `□` for the
+   other; `FScoped` when the body is the node's alone, converted to `◇`/`□`, with `sat_conv` and `occ_conv`);
+   `Placed` for it; `TStmt.box_first`/`boxR` and `TStmt.serial` close a branch in every system.  The `Closing`
+   hypothesis is gone: ⭐`Der.tstmt` gives `TStmt` for every cut-free derivation, in every system.  What is valid only
+   for K, D, T, 4 is now concentrated in step 4: the normal form that moves other nodes' pieces out of a branch's
+   scope (Shannon, guards, (U)), before `TItp.formula`.
+
 4. **Assembly**: (T) for these systems; (O) by binding at the focus, with ND proofs by completeness (`proves_iff`,
    countable signature, as `craigGen`).  About 500-1 000.
 

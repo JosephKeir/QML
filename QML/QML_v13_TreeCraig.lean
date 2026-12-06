@@ -3,10 +3,10 @@ import QML.QML_v13_TreeItp
 /-!
 # QML v13 — Craig tree to tree, rule by rule
 
-Spec §5.20, milestone 1, step 2.  Craig's statement for a tree sequent (`TStmt`): every split has a
-tree interpolant whose hypotheses, binders and openings are **placed** (`MFB.Placed`: hypotheses
-with no route on the tree, each binder binding the next entry of its place, each opening a witness
-of the tree), so that at the end, on one node, the interpolant is readable at the focus.
+Spec §5.20, milestone 1, steps 2-3.  Craig's statement for a tree sequent (`TStmt`): every split
+has a tree interpolant whose hypotheses, binders, openings and branches are **placed**
+(`MFB.Placed`: hypotheses with no route on the tree, each binder binding the next entry of its
+place, each opening a witness of the tree, each branch a new child of its parent).
 
 Each rule's content is semantic: what its premise adds holds or fails wherever its principal
 formula does (`TStmt.oneL`, `oneR`, `twoL`, `twoR`; `zero` for reflexivity), read off small
@@ -14,8 +14,9 @@ derivations by soundness where the rule is not propositional (`sat_left_rule`, `
 the eigen rules `∃L`, `∀R` and `cover` bind their new root (`eigen_first`, the laws giving
 `cover`'s witness), `◇⁰L` opens its witness in the interpolant (`opt_first`), and replacement
 across the parts adds the equation (`replCross`).  A principal formula in the second part is
-handled by swapping the split.  ⭐`Der.tstmt`: every cut-free derivation gives Craig's statement,
-given the two rules that close a branch (`Closing`: `□R` and D's branch, step 3).
+handled by swapping the split.  `□R` and D's branch close their branch as a branch of the
+multiformula (`box_first`, `serial`), valid in every system; turning branches into formulas is left
+to the end.  ⭐`Der.tstmt`: every cut-free derivation gives Craig's statement.
 -/
 
 namespace V13
@@ -39,6 +40,8 @@ def Placed : MFB σ → Tree → ℕ → Prop
   | bind r T _ _ B, L, sd => ∃ ℓ, L.at r.pos = some ℓ ∧ r.name = .free ℓ.entries.length ∧
       B.Placed (L.modify (Layer.addE (.decl T)) r.pos) sd
   | opn y _ B, L, sd => (∃ X, L.Wit y X) ∧ B.Placed (L.modify (Layer.openF y) y.pos) sd
+  | branch p c _ B, L, sd => L.Has p ∧ ¬ L.Has c ∧ (∃ b, c = b :: p) ∧
+      B.Placed (L.add c false) sd
 
 theorem Placed.neg : ∀ {M : MFB σ} {L : Tree} {sd : ℕ}, M.Placed L sd → M.neg.Placed L sd
   | atom _, _, _, h => h
@@ -48,6 +51,7 @@ theorem Placed.neg : ∀ {M : MFB σ} {L : Tree} {sd : ℕ}, M.Placed L sd → M
   | or _ _, _, _, h => ⟨h.1.neg, h.2.neg⟩
   | bind _ _ _ _ _, _, _, ⟨ℓ, h₁, h₂, h₃⟩ => ⟨ℓ, h₁, h₂, h₃.neg⟩
   | opn _ _ _, _, _, h => ⟨h.1, h.2.neg⟩
+  | branch _ _ _ _, _, _, h => ⟨h.1, h.2.1, h.2.2.1, h.2.2.2.neg⟩
 
 end MFB
 
@@ -275,174 +279,6 @@ theorem twoR {Δ Θ A₁ B₁ A₂ B₂ : List (Hyp σ)} {x : Hyp σ} (hxΘ : x 
 
 end TStmt
 
-/-! ## Eigen rules -/
-
-/-- ⭐**A fresh root instantiated**, semantically: the slot gets the fresh root's object. -/
-theorem sat_instFresh {Mdl : Model.{0} σ} {Γ : Ctx} {T : VarType} (φ : WFF σ (Γ.bind T))
-    {η : Env Mdl} (hη : η.Fits Γ.tree) (x : Mdl.frame.Dom T (η.world Γ.focus)) :
-    sat (η.set Γ.toView.newRoot ⟨_, T, x⟩) φ.instFresh ↔
-      sat (η.set ⟨Γ.focus, .bnd Γ.sd⟩ ⟨_, T, x⟩) φ := by
-  have ho : Term.interp (η.set Γ.toView.newRoot ⟨_, T, x⟩)
-      (Term.eta T _ (Γ.toView.ty_newRoot T)) = some ⟨_, T, x⟩ :=
-    (Term.interp_eta T (hη.addEntry x) _ _).trans (if_pos rfl)
-  rw [WFF.instFresh, sat_inst (Model.full _) (hη.addEntry x) _ _ ho, sat_mono, Ctx.sd_addEntry]
-  exact (sat_agree φ (agree_slot_fresh η Γ T _ _)).symm
-
-/-- A formula at a context of the tree reads the same at its place on the tree. -/
-theorem sat_on {Mdl : Model.{0} σ} {C Γ : Ctx} (hx : Γ.In C) (φ : WFF σ Γ) (η : Env Mdl) :
-    sat η (φ.wk (Ctx.inc_on hx)) ↔ sat η φ := sat_wk _ φ η
-
-namespace TStmt
-
-variable {C : Ctx}
-
-/-- The principal formula of an eigen rule in the first part: the premise's interpolant under a
-    first-part binder of the new root. -/
-theorem eigen_first {G : Ctx} (hG : G.tree = C.tree) {T : VarType}
-    {Δ Θ A B Δ₁ Θ₁ Δ₂ Θ₂ : List (Hyp σ)} {e : Hyp σ}
-    (ih : TStmt (G.addEntry (.decl T)) (A ++ Δ) (B ++ Θ))
-    (on : HypsIn (A ++ B) (G.addEntry (.decl T)))
-    (hwit : ∀ (Mdl : Model.{0} σ) (η : Env Mdl), η.Fits C.tree → AllSat η Δ₁ →
-      ¬ SomeSat η Θ₁ → ∃ o : Mdl.frame.Dom T (η.world G.focus),
-        sat (η.set G.toView.newRoot ⟨_, T, o⟩) e.2 ∧
-        AllSat (η.set G.toView.newRoot ⟨_, T, o⟩) A ∧
-        ¬ SomeSat (η.set G.toView.newRoot ⟨_, T, o⟩) B)
-    (hocc : ∀ r, Hyps.Occ r (A ++ B) → Hyps.Occ r (Δ₁ ++ Θ₁)) (sΔ : Δ ⊆ Δ₁ ++ Δ₂)
-    (sΘ : Θ ⊆ Θ₁ ++ Θ₂) (h₁ : HypsIn (Δ₁ ++ Θ₁) C) (h₂ : HypsIn (Δ₂ ++ Θ₂) C) :
-    ∃ I : TItp C Δ₁ Θ₁ Δ₂ Θ₂, I.M.Placed C.tree C.sd := by
-  set C' := G.addEntry (.decl T)
-  set V := G.toView
-  have hsd : C'.sd = C.sd := (Ctx.sd_addEntry _ _).trans (by
-    change G.tree.nextSlot = C.tree.nextSlot
-    rw [hG])
-  have hle : C.tree.Le C'.tree := by
-    have := (G.le_addEntry (.decl T)).view.tree
-    rwa [hG] at this
-  have hinC : ∀ y : Hyp σ, y.1.In C → y.1.In C' := fun y hy => ⟨hy.tree.trans hle,
-    hy.sd.trans hsd.symm⟩
-  have hfresh : ¬ C.tree.Typed V.newRoot := by
-    rw [← hG]; exact V.not_typed_newRoot
-  obtain ⟨I, hP⟩ := ih (A ++ Δ₁) (B ++ Θ₁) Δ₂ Θ₂
-    (fun y hy => by
-      rcases List.mem_append.mp hy with hy | hy
-      · exact List.mem_append_left _ (List.mem_append_left _ hy)
-      · rcases List.mem_append.mp (sΔ hy) with h | h
-        · exact List.mem_append_left _ (List.mem_append_right _ h)
-        · exact List.mem_append_right _ h)
-    (fun y hy => by
-      rcases List.mem_append.mp hy with hy | hy
-      · exact List.mem_append_left _ (List.mem_append_left _ hy)
-      · rcases List.mem_append.mp (sΘ hy) with h | h
-        · exact List.mem_append_left _ (List.mem_append_right _ h)
-        · exact List.mem_append_right _ h)
-    (fun y hy => by
-      simp only [List.mem_append] at hy
-      rcases hy with (hy | hy) | hy | hy
-      · exact on y (List.mem_append_left _ hy)
-      · exact hinC y (h₁ y (List.mem_append_left _ hy))
-      · exact on y (List.mem_append_right _ hy)
-      · exact hinC y (h₁ y (List.mem_append_right _ hy)))
-    (fun y hy => hinC y (h₂ y hy))
-  have t₁ : ∀ y ∈ Δ₁ ++ Θ₁, y.1.tree.Le C.tree := fun y hy => (h₁ y hy).tree
-  have t₂ : ∀ y ∈ Δ₂ ++ Θ₂, y.1.tree.Le C.tree := fun y hy => (h₂ y hy).tree
-  refine ⟨I.bindFirst V.newRoot T e
-    (fun Mdl η o hη => (show η.Fits G.tree from hG ▸ hη).addEntry (V := V) o)
-    (fun Mdl η hη hΔ hΘ => ?_) (fun Mdl η o hη => ⟨?_, ?_⟩) (occ_addG hocc), ?_⟩
-  · obtain ⟨o, he, hA, hB⟩ := hwit Mdl η hη hΔ hΘ
-    refine ⟨o, he, hA.append ((allSat_set_fresh (fun y hy => t₁ y (List.mem_append_left _ hy))
-      hfresh _).mp hΔ), not_someSat_append hB fun h => hΘ ?_⟩
-    exact (someSat_set_fresh (fun y hy => t₁ y (List.mem_append_right _ hy)) hfresh _).mpr h
-  · exact allSat_set_fresh (fun y hy => t₂ y (List.mem_append_left _ hy)) hfresh _
-  · exact someSat_set_fresh (fun y hy => t₂ y (List.mem_append_right _ hy)) hfresh _
-  · obtain ⟨ℓ, hℓ⟩ := V.here
-    refine ⟨ℓ, hG ▸ hℓ, by change Name.free V.nextName = _; rw [View.nextName_eq hℓ], ?_⟩
-    rw [← hG, ← hsd]
-    exact hP
-
-/-- ⭐**`∃L`**: the new root bound in the part of the principal formula, its eigen formula the
-    instance. -/
-theorem exL {Γ : Ctx} {Δ Θ : List (Hyp σ)} {T : VarType} {φ : WFF σ (Γ.bind T)}
-    (h : ⟨Γ, .ex T φ⟩ ∈ Δ) (hx : Γ.In C)
-    (ih : TStmt ((Γ.on C hx).addEntry (.decl T))
-      ([⟨_, (φ.move ((Ctx.inc_on hx).moves.bind T)).instFresh⟩] ++ Δ) ([] ++ Θ)) :
-    TStmt C Δ Θ := by
-  set a : Hyp σ :=
-    ⟨(Γ.on C hx).addEntry (.decl T), (φ.move ((Ctx.inc_on hx).moves.bind T)).instFresh⟩ with ha
-  have on : HypsIn ([a] ++ []) ((Γ.on C hx).addEntry (.decl T)) := fun y hy => by
-    simp only [List.append_nil, List.mem_singleton] at hy
-    rw [hy]; exact .refl _
-  have hocc : ∀ r, Hyps.Occ r ([a] ++ []) → (⟨Γ, .ex T φ⟩ : Hyp σ).2.Occ r := by
-    rintro r ⟨y, hy, ho⟩
-    simp only [List.append_nil, List.mem_singleton] at hy
-    subst hy
-    rw [ha] at ho
-    exact (WFF.occ_move r _ φ).mp ((WFF.occ_instFresh r _).mp ho)
-  have hw : ∀ (Mdl : Model.{0} σ) (η : Env Mdl), η.Fits C.tree → sat η (WFF.ex T φ) →
-      ∃ o : Mdl.frame.Dom T (η.world Γ.focus),
-        sat (η.set (Γ.on C hx).toView.newRoot ⟨_, T, o⟩) a.2 ∧
-        AllSat (η.set (Γ.on C hx).toView.newRoot ⟨_, T, o⟩) [a] ∧
-        ¬ SomeSat (η.set (Γ.on C hx).toView.newRoot ⟨_, T, o⟩) [] := by
-    intro Mdl η hη hs
-    obtain ⟨o, ho⟩ := (sat_on hx (WFF.ex T φ) η).mpr hs
-    have h' : sat (η.set (Γ.on C hx).toView.newRoot ⟨_, T, o⟩) a.2 :=
-      (sat_instFresh (Γ := Γ.on C hx) _ hη o).mpr ho
-    refine ⟨o, h', fun y hy => ?_, fun ⟨_, hy, _⟩ => by cases hy⟩
-    rw [List.mem_singleton.mp hy]; exact h'
-  intro Δ₁ Θ₁ Δ₂ Θ₂ sΔ sΘ h₁ h₂
-  rcases List.mem_append.mp (sΔ h) with hm | hm
-  · exact eigen_first (C := C) (G := Γ.on C hx) rfl ih on
-      (fun Mdl η hη hΔ _ => hw Mdl η hη (hΔ _ hm))
-      (fun r h => ⟨_, List.mem_append_left _ hm, hocc r h⟩) sΔ sΘ h₁ h₂
-  · obtain ⟨I, hP⟩ := eigen_first (C := C) (G := Γ.on C hx) rfl ih on
-      (fun Mdl η hη hΔ _ => hw Mdl η hη (hΔ _ hm))
-      (fun r h => ⟨_, List.mem_append_left _ hm, hocc r h⟩) (sub_swap sΔ) (sub_swap sΘ) h₂ h₁
-    exact ⟨I.swap, hP.neg⟩
-
-/-- ⭐**`∀R`**: the new root bound in the part of the principal formula, its eigen formula the
-    failing instance. -/
-theorem allR {Γ : Ctx} {Δ Θ : List (Hyp σ)} {T : VarType} {φ : WFF σ (Γ.bind T)}
-    (h : ⟨Γ, .all T φ⟩ ∈ Θ) (hx : Γ.In C)
-    (ih : TStmt ((Γ.on C hx).addEntry (.decl T))
-      ([] ++ Δ) ([⟨_, (φ.move ((Ctx.inc_on hx).moves.bind T)).instFresh⟩] ++ Θ)) :
-    TStmt C Δ Θ := by
-  set b : Hyp σ :=
-    ⟨(Γ.on C hx).addEntry (.decl T), (φ.move ((Ctx.inc_on hx).moves.bind T)).instFresh⟩ with hb
-  have on : HypsIn ([] ++ [b]) ((Γ.on C hx).addEntry (.decl T)) := fun y hy => by
-    simp only [List.nil_append, List.mem_singleton] at hy
-    rw [hy]; exact .refl _
-  have hocc : ∀ r, Hyps.Occ r ([] ++ [b]) → (⟨Γ, .all T φ⟩ : Hyp σ).2.Occ r := by
-    rintro r ⟨y, hy, ho⟩
-    simp only [List.nil_append, List.mem_singleton] at hy
-    subst hy
-    rw [hb] at ho
-    exact (WFF.occ_move r _ φ).mp ((WFF.occ_instFresh r _).mp ho)
-  have hw : ∀ (Mdl : Model.{0} σ) (η : Env Mdl), η.Fits C.tree → ¬ sat η (WFF.all T φ) →
-      ∃ o : Mdl.frame.Dom T (η.world Γ.focus),
-        sat (η.set (Γ.on C hx).toView.newRoot ⟨_, T, o⟩) b.neg.2 ∧
-        AllSat (η.set (Γ.on C hx).toView.newRoot ⟨_, T, o⟩) [] ∧
-        ¬ SomeSat (η.set (Γ.on C hx).toView.newRoot ⟨_, T, o⟩) [b] := by
-    intro Mdl η hη hs
-    have hs' : ¬ sat η ((WFF.all T φ).wk (Ctx.inc_on hx)) := fun h' => hs ((sat_on hx _ η).mp h')
-    obtain ⟨o, ho⟩ := not_forall.mp hs'
-    have h' : ¬ sat (η.set (Γ.on C hx).toView.newRoot ⟨_, T, o⟩) b.2 := fun h' =>
-      ho ((sat_instFresh (Γ := Γ.on C hx) _ hη o).mp h')
-    refine ⟨o, h', ⟨fun _ hy => (by cases hy), ?_⟩⟩
-    rintro ⟨y, hy, hs⟩
-    rw [List.mem_singleton.mp hy] at hs
-    exact h' hs
-  intro Δ₁ Θ₁ Δ₂ Θ₂ sΔ sΘ h₁ h₂
-  rcases List.mem_append.mp (sΘ h) with hm | hm
-  · exact eigen_first (C := C) (G := Γ.on C hx) rfl ih on
-      (fun Mdl η hη _ hΘ => hw Mdl η hη fun h' => hΘ ⟨_, hm, h'⟩)
-      (fun r h => ⟨_, List.mem_append_right _ hm, hocc r h⟩) sΔ sΘ h₁ h₂
-  · obtain ⟨I, hP⟩ := eigen_first (C := C) (G := Γ.on C hx) rfl ih on
-      (fun Mdl η hη _ hΘ => hw Mdl η hη fun h' => hΘ ⟨_, hm, h'⟩)
-      (fun r h => ⟨_, List.mem_append_right _ hm, hocc r h⟩) (sub_swap sΔ)
-      (sub_swap sΘ) h₂ h₁
-    exact ⟨I.swap, hP.neg⟩
-
-end TStmt
-
 /-! ## Small lists -/
 
 section Small
@@ -489,6 +325,177 @@ theorem hypsIn_two {C : Ctx} (ha : a.1.In C) (hb : b.1.In C) : HypsIn [a, b] C :
   · rw [List.mem_singleton.mp hy]; exact hb
 
 end Small
+
+/-! ## Eigen rules -/
+
+/-- ⭐**A fresh root instantiated**, semantically: the slot gets the fresh root's object. -/
+theorem sat_instFresh {Mdl : Model.{0} σ} {Γ : Ctx} {T : VarType} (φ : WFF σ (Γ.bind T))
+    {η : Env Mdl} (hη : η.Fits Γ.tree) (x : Mdl.frame.Dom T (η.world Γ.focus)) :
+    sat (η.set Γ.toView.newRoot ⟨_, T, x⟩) φ.instFresh ↔
+      sat (η.set ⟨Γ.focus, .bnd Γ.sd⟩ ⟨_, T, x⟩) φ := by
+  have ho : Term.interp (η.set Γ.toView.newRoot ⟨_, T, x⟩)
+      (Term.eta T _ (Γ.toView.ty_newRoot T)) = some ⟨_, T, x⟩ :=
+    (Term.interp_eta T (hη.addEntry x) _ _).trans (if_pos rfl)
+  rw [WFF.instFresh, sat_inst (Model.full _) (hη.addEntry x) _ _ ho, sat_mono, Ctx.sd_addEntry]
+  exact (sat_agree φ (agree_slot_fresh η Γ T _ _)).symm
+
+/-- A formula at a context of the tree reads the same at its place on the tree. -/
+theorem sat_on {Mdl : Model.{0} σ} {C Γ : Ctx} (hx : Γ.In C) (φ : WFF σ Γ) (η : Env Mdl) :
+    sat η (φ.wk (Ctx.inc_on hx)) ↔ sat η φ := sat_wk _ φ η
+
+namespace TStmt
+
+variable {C : Ctx}
+
+/-- The principal formula of an eigen rule in the first part: the premise's interpolant under a
+    first-part binder of the new root. -/
+theorem eigen_first {G : Ctx} (hG : G.tree = C.tree) {T : VarType}
+    {Δ Θ A B Δ₁ Θ₁ Δ₂ Θ₂ : List (Hyp σ)} {e : Hyp σ}
+    (ih : TStmt (G.addEntry (.decl T)) (A ++ Δ) (B ++ Θ))
+    (on : HypsIn (A ++ B) (G.addEntry (.decl T)))
+    (hwit : ∀ (Mdl : Model.{0} σ) (η : Env Mdl), η.Fits C.tree → AllSat η Δ₁ →
+      ¬ SomeSat η Θ₁ → (∃ o : Mdl.frame.Dom T (η.world G.focus),
+        sat (η.set G.toView.newRoot ⟨_, T, o⟩) e.2) ∧
+        ∀ o : Mdl.frame.Dom T (η.world G.focus), sat (η.set G.toView.newRoot ⟨_, T, o⟩) e.2 →
+          AllSat (η.set G.toView.newRoot ⟨_, T, o⟩) A ∧
+          ¬ SomeSat (η.set G.toView.newRoot ⟨_, T, o⟩) B)
+    (hocc : ∀ r, Hyps.Occ r (A ++ B) → Hyps.Occ r (Δ₁ ++ Θ₁)) (sΔ : Δ ⊆ Δ₁ ++ Δ₂)
+    (sΘ : Θ ⊆ Θ₁ ++ Θ₂) (h₁ : HypsIn (Δ₁ ++ Θ₁) C) (h₂ : HypsIn (Δ₂ ++ Θ₂) C) :
+    ∃ I : TItp C Δ₁ Θ₁ Δ₂ Θ₂, I.M.Placed C.tree C.sd := by
+  set C' := G.addEntry (.decl T)
+  set V := G.toView
+  have hsd : C'.sd = C.sd := (Ctx.sd_addEntry _ _).trans (by
+    change G.tree.nextSlot = C.tree.nextSlot
+    rw [hG])
+  have hle : C.tree.Le C'.tree := by
+    have := (G.le_addEntry (.decl T)).view.tree
+    rwa [hG] at this
+  have hinC : ∀ y : Hyp σ, y.1.In C → y.1.In C' := fun y hy => ⟨hy.tree.trans hle,
+    hy.sd.trans hsd.symm⟩
+  have hfresh : ¬ C.tree.Typed V.newRoot := by
+    rw [← hG]; exact V.not_typed_newRoot
+  obtain ⟨I, hP⟩ := ih (A ++ Δ₁) (B ++ Θ₁) Δ₂ Θ₂
+    (fun y hy => by
+      rcases List.mem_append.mp hy with hy | hy
+      · exact List.mem_append_left _ (List.mem_append_left _ hy)
+      · rcases List.mem_append.mp (sΔ hy) with h | h
+        · exact List.mem_append_left _ (List.mem_append_right _ h)
+        · exact List.mem_append_right _ h)
+    (fun y hy => by
+      rcases List.mem_append.mp hy with hy | hy
+      · exact List.mem_append_left _ (List.mem_append_left _ hy)
+      · rcases List.mem_append.mp (sΘ hy) with h | h
+        · exact List.mem_append_left _ (List.mem_append_right _ h)
+        · exact List.mem_append_right _ h)
+    (fun y hy => by
+      simp only [List.mem_append] at hy
+      rcases hy with (hy | hy) | hy | hy
+      · exact on y (List.mem_append_left _ hy)
+      · exact hinC y (h₁ y (List.mem_append_left _ hy))
+      · exact on y (List.mem_append_right _ hy)
+      · exact hinC y (h₁ y (List.mem_append_right _ hy)))
+    (fun y hy => hinC y (h₂ y hy))
+  have t₁ : ∀ y ∈ Δ₁ ++ Θ₁, y.1.tree.Le C.tree := fun y hy => (h₁ y hy).tree
+  have t₂ : ∀ y ∈ Δ₂ ++ Θ₂, y.1.tree.Le C.tree := fun y hy => (h₂ y hy).tree
+  refine ⟨I.bindFirst V.newRoot T e
+    (fun Mdl η o hη => (show η.Fits G.tree from hG ▸ hη).addEntry (V := V) o)
+    (fun Mdl η hη hΔ hΘ => ?_) (fun Mdl η o hη => ⟨?_, ?_⟩) (occ_addG hocc), ?_⟩
+  · obtain ⟨hex, hall⟩ := hwit Mdl η hη hΔ hΘ
+    refine ⟨hex, fun o he => ?_⟩
+    obtain ⟨hA, hB⟩ := hall o he
+    refine ⟨hA.append ((allSat_set_fresh (fun y hy => t₁ y (List.mem_append_left _ hy))
+      hfresh _).mp hΔ), not_someSat_append hB fun h => hΘ ?_⟩
+    exact (someSat_set_fresh (fun y hy => t₁ y (List.mem_append_right _ hy)) hfresh _).mpr h
+  · exact allSat_set_fresh (fun y hy => t₂ y (List.mem_append_left _ hy)) hfresh _
+  · exact someSat_set_fresh (fun y hy => t₂ y (List.mem_append_right _ hy)) hfresh _
+  · obtain ⟨ℓ, hℓ⟩ := V.here
+    refine ⟨ℓ, hG ▸ hℓ, by change Name.free V.nextName = _; rw [View.nextName_eq hℓ], ?_⟩
+    rw [← hG, ← hsd]
+    exact hP
+
+/-- ⭐**`∃L`**: the new root bound in the part of the principal formula, its eigen formula the
+    instance. -/
+theorem exL {Γ : Ctx} {Δ Θ : List (Hyp σ)} {T : VarType} {φ : WFF σ (Γ.bind T)}
+    (h : ⟨Γ, .ex T φ⟩ ∈ Δ) (hx : Γ.In C)
+    (ih : TStmt ((Γ.on C hx).addEntry (.decl T))
+      ([⟨_, (φ.move ((Ctx.inc_on hx).moves.bind T)).instFresh⟩] ++ Δ) ([] ++ Θ)) :
+    TStmt C Δ Θ := by
+  set a : Hyp σ :=
+    ⟨(Γ.on C hx).addEntry (.decl T), (φ.move ((Ctx.inc_on hx).moves.bind T)).instFresh⟩ with ha
+  have on : HypsIn ([a] ++ []) ((Γ.on C hx).addEntry (.decl T)) := fun y hy => by
+    simp only [List.append_nil, List.mem_singleton] at hy
+    rw [hy]; exact .refl _
+  have hocc : ∀ r, Hyps.Occ r ([a] ++ []) → (⟨Γ, .ex T φ⟩ : Hyp σ).2.Occ r := by
+    rintro r ⟨y, hy, ho⟩
+    simp only [List.append_nil, List.mem_singleton] at hy
+    subst hy
+    rw [ha] at ho
+    exact (WFF.occ_move r _ φ).mp ((WFF.occ_instFresh r _).mp ho)
+  have hw : ∀ (Mdl : Model.{0} σ) (η : Env Mdl), η.Fits C.tree → sat η (WFF.ex T φ) →
+      (∃ o : Mdl.frame.Dom T (η.world Γ.focus),
+        sat (η.set (Γ.on C hx).toView.newRoot ⟨_, T, o⟩) a.2) ∧
+        ∀ o : Mdl.frame.Dom T (η.world Γ.focus),
+          sat (η.set (Γ.on C hx).toView.newRoot ⟨_, T, o⟩) a.2 →
+          AllSat (η.set (Γ.on C hx).toView.newRoot ⟨_, T, o⟩) [a] ∧
+          ¬ SomeSat (η.set (Γ.on C hx).toView.newRoot ⟨_, T, o⟩) [] := by
+    intro Mdl η hη hs
+    obtain ⟨o, ho⟩ := (sat_on hx (WFF.ex T φ) η).mpr hs
+    exact ⟨⟨o, (sat_instFresh (Γ := Γ.on C hx) _ hη o).mpr ho⟩,
+      fun _ h' => ⟨allSat_one h', not_someSat_nil⟩⟩
+  intro Δ₁ Θ₁ Δ₂ Θ₂ sΔ sΘ h₁ h₂
+  rcases List.mem_append.mp (sΔ h) with hm | hm
+  · exact eigen_first (C := C) (G := Γ.on C hx) rfl ih on
+      (fun Mdl η hη hΔ _ => hw Mdl η hη (hΔ _ hm))
+      (fun r h => ⟨_, List.mem_append_left _ hm, hocc r h⟩) sΔ sΘ h₁ h₂
+  · obtain ⟨I, hP⟩ := eigen_first (C := C) (G := Γ.on C hx) rfl ih on
+      (fun Mdl η hη hΔ _ => hw Mdl η hη (hΔ _ hm))
+      (fun r h => ⟨_, List.mem_append_left _ hm, hocc r h⟩) (sub_swap sΔ) (sub_swap sΘ) h₂ h₁
+    exact ⟨I.swap, hP.neg⟩
+
+/-- ⭐**`∀R`**: the new root bound in the part of the principal formula, its eigen formula the
+    failing instance. -/
+theorem allR {Γ : Ctx} {Δ Θ : List (Hyp σ)} {T : VarType} {φ : WFF σ (Γ.bind T)}
+    (h : ⟨Γ, .all T φ⟩ ∈ Θ) (hx : Γ.In C)
+    (ih : TStmt ((Γ.on C hx).addEntry (.decl T))
+      ([] ++ Δ) ([⟨_, (φ.move ((Ctx.inc_on hx).moves.bind T)).instFresh⟩] ++ Θ)) :
+    TStmt C Δ Θ := by
+  set b : Hyp σ :=
+    ⟨(Γ.on C hx).addEntry (.decl T), (φ.move ((Ctx.inc_on hx).moves.bind T)).instFresh⟩ with hb
+  have on : HypsIn ([] ++ [b]) ((Γ.on C hx).addEntry (.decl T)) := fun y hy => by
+    simp only [List.nil_append, List.mem_singleton] at hy
+    rw [hy]; exact .refl _
+  have hocc : ∀ r, Hyps.Occ r ([] ++ [b]) → (⟨Γ, .all T φ⟩ : Hyp σ).2.Occ r := by
+    rintro r ⟨y, hy, ho⟩
+    simp only [List.nil_append, List.mem_singleton] at hy
+    subst hy
+    rw [hb] at ho
+    exact (WFF.occ_move r _ φ).mp ((WFF.occ_instFresh r _).mp ho)
+  have hw : ∀ (Mdl : Model.{0} σ) (η : Env Mdl), η.Fits C.tree → ¬ sat η (WFF.all T φ) →
+      (∃ o : Mdl.frame.Dom T (η.world Γ.focus),
+        sat (η.set (Γ.on C hx).toView.newRoot ⟨_, T, o⟩) b.neg.2) ∧
+        ∀ o : Mdl.frame.Dom T (η.world Γ.focus),
+          sat (η.set (Γ.on C hx).toView.newRoot ⟨_, T, o⟩) b.neg.2 →
+          AllSat (η.set (Γ.on C hx).toView.newRoot ⟨_, T, o⟩) [] ∧
+          ¬ SomeSat (η.set (Γ.on C hx).toView.newRoot ⟨_, T, o⟩) [b] := by
+    intro Mdl η hη hs
+    have hs' : ¬ sat η ((WFF.all T φ).wk (Ctx.inc_on hx)) := fun h' => hs ((sat_on hx _ η).mp h')
+    obtain ⟨o, ho⟩ := not_forall.mp hs'
+    have h' : ¬ sat (η.set (Γ.on C hx).toView.newRoot ⟨_, T, o⟩) b.2 := fun h' =>
+      ho ((sat_instFresh (Γ := Γ.on C hx) _ hη o).mp h')
+    exact ⟨⟨o, h'⟩, fun _ h'' => ⟨allSat_nil, not_someSat_one h''⟩⟩
+  intro Δ₁ Θ₁ Δ₂ Θ₂ sΔ sΘ h₁ h₂
+  rcases List.mem_append.mp (sΘ h) with hm | hm
+  · exact eigen_first (C := C) (G := Γ.on C hx) rfl ih on
+      (fun Mdl η hη _ hΘ => hw Mdl η hη fun h' => hΘ ⟨_, hm, h'⟩)
+      (fun r h => ⟨_, List.mem_append_right _ hm, hocc r h⟩) sΔ sΘ h₁ h₂
+  · obtain ⟨I, hP⟩ := eigen_first (C := C) (G := Γ.on C hx) rfl ih on
+      (fun Mdl η hη _ hΘ => hw Mdl η hη fun h' => hΘ ⟨_, hm, h'⟩)
+      (fun r h => ⟨_, List.mem_append_right _ hm, hocc r h⟩) (sub_swap sΔ)
+      (sub_swap sΘ) h₂ h₁
+    exact ⟨I.swap, hP.neg⟩
+
+end TStmt
+
 
 /-! ## Rule content by soundness -/
 
@@ -801,7 +808,7 @@ theorem cover {p q : Pos} {T U : VarType} (hp : C.tree.Has p)
       (hypsIn_one ⟨Tree.Le.refl _, rfl⟩)
       (fun Mdl _ hη _ _ => by
         obtain ⟨o, ho⟩ := Cover.sound Mdl.full c hq n hη
-        exact ⟨o, ho, allSat_one ho, not_someSat_nil⟩)
+        exact ⟨⟨o, ho⟩, fun _ h' => ⟨allSat_one h', not_someSat_nil⟩⟩)
       (fun r h => (Cover.occ_fact r c hq n (occ_one h)).elim) sΔ sΘ h₁ h₂
 
 /-! ## Openings -/
@@ -874,6 +881,119 @@ theorem optL {y : VarSymb} {hy : ∃ X, Γ.Wit y X} {φ : WFF σ (Γ.openW y hy)
   · obtain ⟨I, hP⟩ := opt_first hx hy' hm ih (sub_swap sΔ) (sub_swap sΘ) h₂ h₁
     exact ⟨I.swap, hP.neg⟩
 
+/-! ## Closing a branch -/
+
+section Agree
+
+variable {Mdl : Model.{0} σ} {η η' : Env Mdl}
+
+theorem allSat_agree {L : Tree} (ag : Env.Agree L η η') {H : List (Hyp σ)}
+    (hH : ∀ y ∈ H, y.1.tree.Le L) : AllSat η H ↔ AllSat η' H :=
+  ⟨fun h y hy => (sat_agree y.2 (ag.anti (hH y hy))).mp (h y hy),
+    fun h y hy => (sat_agree y.2 (ag.anti (hH y hy))).mpr (h y hy)⟩
+
+theorem someSat_agree {L : Tree} (ag : Env.Agree L η η') {H : List (Hyp σ)}
+    (hH : ∀ y ∈ H, y.1.tree.Le L) : SomeSat η H ↔ SomeSat η' H :=
+  ⟨fun ⟨y, hy, h⟩ => ⟨y, hy, (sat_agree y.2 (ag.anti (hH y hy))).mp h⟩,
+    fun ⟨y, hy, h⟩ => ⟨y, hy, (sat_agree y.2 (ag.anti (hH y hy))).mpr h⟩⟩
+
+end Agree
+
+/-- ⭐**`□R` with its principal formula in the first part**: the premise's interpolant under the
+    new branch, a first-part (`◇`) branch. -/
+theorem box_first {Γ : Ctx} {φ : WFF σ Γ.push} (hx : Γ.In C) {Δ Θ Δ₁ Θ₁ Δ₂ Θ₂ : List (Hyp σ)}
+    (h : ⟨Γ, .box φ⟩ ∈ Θ₁)
+    (ih : TStmt (Γ.on C hx).push Δ (⟨_, φ.move ((Ctx.inc_on hx).moves.push)⟩ :: Θ))
+    (sΔ : Δ ⊆ Δ₁ ++ Δ₂) (sΘ : Θ ⊆ Θ₁ ++ Θ₂) (h₁ : HypsIn (Δ₁ ++ Θ₁) C)
+    (h₂ : HypsIn (Δ₂ ++ Θ₂) C) : ∃ I : TItp C Δ₁ Θ₁ Δ₂ Θ₂, I.M.Placed C.tree C.sd := by
+  set V := (Γ.on C hx).toView
+  have hC : C.In (Γ.on C hx).push := ⟨V.tree_push false, rfl⟩
+  obtain ⟨I, hP⟩ := ih Δ₁ (⟨_, φ.move ((Ctx.inc_on hx).moves.push)⟩ :: Θ₁) Δ₂ Θ₂ sΔ
+    (fun z hz => by
+      rcases List.mem_cons.mp hz with rfl | hz
+      · exact List.mem_append_left _ List.mem_cons_self
+      · rcases List.mem_append.mp (sΘ hz) with h' | h'
+        · exact List.mem_append_left _ (List.mem_cons_of_mem _ h')
+        · exact List.mem_append_right _ h')
+    (fun z hz => by
+      rcases List.mem_append.mp hz with hz | hz
+      · exact (h₁ z (List.mem_append_left _ hz)).trans hC
+      · rcases List.mem_cons.mp hz with rfl | hz
+        · exact Ctx.In.refl _
+        · exact (h₁ z (List.mem_append_right _ hz)).trans hC)
+    (fun z hz => (h₂ z hz).trans hC)
+  have hfresh : ¬ C.tree.Has V.new := V.not_has_new
+  have t₁ : ∀ y ∈ Δ₁ ++ Θ₁, y.1.tree.Le C.tree := fun y hy => (h₁ y hy).tree
+  have t₂ : ∀ y ∈ Δ₂ ++ Θ₂, y.1.tree.Le C.tree := fun y hy => (h₂ y hy).tree
+  refine ⟨⟨.branch Γ.focus V.new true I.M, fun r ho => ?_, fun Mdl η hη hΔ => ?_,
+    fun Mdl η hη hΔ hM => ?_⟩, V.here, hfresh, ⟨_, rfl⟩, hP⟩
+  · obtain ⟨o₁, o₂⟩ := I.occ r ho
+    refine ⟨?_, o₂⟩
+    obtain ⟨z, hz, hz'⟩ := o₁
+    rcases List.mem_append.mp hz with hz | hz
+    · exact ⟨z, List.mem_append_left _ hz, hz'⟩
+    · rcases List.mem_cons.mp hz with rfl | hz
+      · exact ⟨_, List.mem_append_right _ h, (WFF.occ_move r _ φ).mp hz'⟩
+      · exact ⟨z, List.mem_append_right _ hz, hz'⟩
+  · by_cases hΘ : SomeSat η Θ₁
+    · exact Or.inl hΘ
+    · have hb : ¬ ∀ v, Mdl.frame.R (η.world Γ.focus) v →
+          sat (η.push V.new v) (φ.move ((Ctx.inc_on hx).moves.push)) := fun hs =>
+        hΘ ⟨_, h, (sat_on hx (WFF.box φ) η).mp hs⟩
+      obtain ⟨v, hv⟩ := not_forall.mp hb
+      obtain ⟨hR, hφ⟩ := Classical.not_imp.mp hv
+      have ag := Env.agree_push_fresh η hfresh v
+      have hη' : (η.push V.new v).Fits (Γ.on C hx).push.tree := hη.push (V := V) false hR
+      rcases I.right Mdl _ hη'
+          ((allSat_agree ag fun y hy => t₁ y (List.mem_append_left _ hy)).mp hΔ) with h' | h'
+      · obtain ⟨z, hz, hs⟩ := h'
+        rcases List.mem_cons.mp hz with rfl | hz
+        · exact absurd hs hφ
+        · exact Or.inl ⟨z, hz,
+            (sat_agree z.2 (ag.anti (t₁ z (List.mem_append_right _ hz)))).mpr hs⟩
+      · exact Or.inr ⟨v, hR, h'⟩
+  · obtain ⟨v, hR, hM'⟩ := hM
+    have ag := Env.agree_push_fresh η hfresh v
+    have hη' : (η.push V.new v).Fits (Γ.on C hx).push.tree := hη.push (V := V) false hR
+    obtain ⟨z, hz, hs⟩ := I.left Mdl _ hη'
+      ((allSat_agree ag fun y hy => t₂ y (List.mem_append_left _ hy)).mp hΔ) hM'
+    exact ⟨z, hz, (sat_agree z.2 (ag.anti (t₂ z (List.mem_append_right _ hz)))).mpr hs⟩
+
+/-- ⭐**`□R`**: the new branch closed in the part of the principal formula. -/
+theorem boxR {Γ : Ctx} {Δ Θ : List (Hyp σ)} {φ : WFF σ Γ.push} (h : ⟨Γ, .box φ⟩ ∈ Θ)
+    (hx : Γ.In C)
+    (ih : TStmt (Γ.on C hx).push Δ (⟨_, φ.move ((Ctx.inc_on hx).moves.push)⟩ :: Θ)) :
+    TStmt C Δ Θ := by
+  intro Δ₁ Θ₁ Δ₂ Θ₂ sΔ sΘ h₁ h₂
+  rcases List.mem_append.mp (sΘ h) with hm | hm
+  · exact box_first hx hm ih sΔ sΘ h₁ h₂
+  · obtain ⟨I, hP⟩ := box_first hx hm ih (sub_swap sΔ) (sub_swap sΘ) h₂ h₁
+    exact ⟨I.swap, hP.neg⟩
+
+/-- ⭐**D's new branch**: closed in the first part, whose `◇` the frame's seriality makes true. -/
+theorem serial {Δ Θ : List (Hyp σ)} (hD : ModalSys.D = true) {p : Pos} (hp : C.tree.Has p)
+    (ih : TStmt (C.grow p hp) Δ Θ) : TStmt C Δ Θ := by
+  intro Δ₁ Θ₁ Δ₂ Θ₂ sΔ sΘ h₁ h₂
+  have hC : C.In (C.grow p hp) := (Ctx.inc_grow C p hp).in
+  obtain ⟨I, hP⟩ := ih Δ₁ Θ₁ Δ₂ Θ₂ sΔ sΘ (fun z hz => (h₁ z hz).trans hC)
+    (fun z hz => (h₂ z hz).trans hC)
+  have hfresh : ¬ C.tree.Has (C.bd :: p) := C.not_has_bd p
+  have t₁ : ∀ y ∈ Δ₁ ++ Θ₁, y.1.tree.Le C.tree := fun y hy => (h₁ y hy).tree
+  have t₂ : ∀ y ∈ Δ₂ ++ Θ₂, y.1.tree.Le C.tree := fun y hy => (h₂ y hy).tree
+  refine ⟨⟨.branch p (C.bd :: p) true I.M, fun r ho => I.occ r ho, fun Mdl η hη hΔ => ?_,
+    fun Mdl η hη hΔ hM => ?_⟩, hp, hfresh, ⟨_, rfl⟩, hP⟩
+  · obtain ⟨v, hR⟩ := Mdl.frame.serial hD (η.world p)
+    have ag := Env.agree_push_fresh η hfresh v
+    rcases I.right Mdl _ (hη.grow (Γ := C) hp hR)
+        ((allSat_agree ag fun y hy => t₁ y (List.mem_append_left _ hy)).mp hΔ) with h' | h'
+    · exact Or.inl ((someSat_agree ag fun y hy => t₁ y (List.mem_append_right _ hy)).mpr h')
+    · exact Or.inr ⟨v, hR, h'⟩
+  · obtain ⟨v, hR, hM'⟩ := hM
+    have ag := Env.agree_push_fresh η hfresh v
+    exact (someSat_agree ag fun y hy => t₂ y (List.mem_append_right _ hy)).mpr
+      (I.left Mdl _ (hη.grow (Γ := C) hp hR)
+        ((allSat_agree ag fun y hy => t₂ y (List.mem_append_left _ hy)).mp hΔ) hM')
+
 end TStmt
 
 /-! ## Maehara over cut-free derivations -/
@@ -881,84 +1001,75 @@ end TStmt
 theorem hcons {C : Ctx} {H : List (Hyp σ)} {x : Hyp σ} (hx : x.1.In C) (hH : HypsIn H C) :
     HypsIn (x :: H) C := fun y hy => (List.mem_cons.mp hy).elim (fun e => e ▸ hx) (hH y)
 
-/-- ⭐**What closing a branch must supply** (step 3): Craig's statement passes down `□R` and D's
-    new branch. -/
-structure Closing (σ : Signature) : Prop where
-  box : ∀ {C Γ : Ctx} {Δ Θ : List (Hyp σ)} {φ : WFF σ Γ.push}, ⟨Γ, .box φ⟩ ∈ Θ →
-    ∀ hx : Γ.In C, HypsIn Δ C → HypsIn Θ C →
-    TStmt (Γ.on C hx).push Δ (⟨_, φ.move ((Ctx.inc_on hx).moves.push)⟩ :: Θ) → TStmt C Δ Θ
-  serial : ∀ {C : Ctx} {Δ Θ : List (Hyp σ)}, ModalSys.D = true → ∀ {p : Pos}
-    (hp : C.tree.Has p), HypsIn Δ C → HypsIn Θ C → TStmt (C.grow p hp) Δ Θ → TStmt C Δ Θ
-
-/-- ⭐⭐**Maehara, rule by rule**: a cut-free derivation gives Craig's statement for its sequent,
-    given the two rules that close a branch. -/
-theorem Der.tstmt (cl : Closing σ) : {C : Ctx} → {Δ Θ : List (Hyp σ)} → Der σ false C Δ Θ →
+/-- ⭐⭐**Maehara, rule by rule**: a cut-free derivation gives Craig's statement for its sequent: a
+    placed tree interpolant for every split, in every system. -/
+theorem Der.tstmt : {C : Ctx} → {Δ Θ : List (Hyp σ)} → Der σ false C Δ Θ →
     HypsIn Δ C → HypsIn Θ C → TStmt C Δ Θ
   | _, _, _, .ax hat hl hr e, _, _ => TStmt.ax hat hl hr e
   | _, _, _, .botL hl, _, _ => TStmt.botL hl
   | _, _, _, .topR hr, _, _ => TStmt.topR hr
   | C, _, _, .andL (Γ := Γ) h d, hΔ, hΘ =>
       have hx : Γ.In C := hΔ _ h
-      TStmt.andL hx h (Der.tstmt cl d (hcons hx (hcons hx hΔ)) hΘ)
+      TStmt.andL hx h (Der.tstmt d (hcons hx (hcons hx hΔ)) hΘ)
   | C, _, _, .andR (Γ := Γ) h d₁ d₂, hΔ, hΘ =>
       have hx : Γ.In C := hΘ _ h
-      TStmt.andR hx h (Der.tstmt cl d₁ hΔ (hcons hx hΘ)) (Der.tstmt cl d₂ hΔ (hcons hx hΘ))
+      TStmt.andR hx h (Der.tstmt d₁ hΔ (hcons hx hΘ)) (Der.tstmt d₂ hΔ (hcons hx hΘ))
   | C, _, _, .orL (Γ := Γ) h d₁ d₂, hΔ, hΘ =>
       have hx : Γ.In C := hΔ _ h
-      TStmt.orL hx h (Der.tstmt cl d₁ (hcons hx hΔ) hΘ) (Der.tstmt cl d₂ (hcons hx hΔ) hΘ)
+      TStmt.orL hx h (Der.tstmt d₁ (hcons hx hΔ) hΘ) (Der.tstmt d₂ (hcons hx hΔ) hΘ)
   | C, _, _, .orR (Γ := Γ) h d, hΔ, hΘ =>
       have hx : Γ.In C := hΘ _ h
-      TStmt.orR hx h (Der.tstmt cl d hΔ (hcons hx (hcons hx hΘ)))
+      TStmt.orR hx h (Der.tstmt d hΔ (hcons hx (hcons hx hΘ)))
   | C, _, _, .impL (Γ := Γ) h d₁ d₂, hΔ, hΘ =>
       have hx : Γ.In C := hΔ _ h
-      TStmt.impL hx h (Der.tstmt cl d₁ hΔ (hcons hx hΘ)) (Der.tstmt cl d₂ (hcons hx hΔ) hΘ)
+      TStmt.impL hx h (Der.tstmt d₁ hΔ (hcons hx hΘ)) (Der.tstmt d₂ (hcons hx hΔ) hΘ)
   | C, _, _, .impR (Γ := Γ) h d, hΔ, hΘ =>
       have hx : Γ.In C := hΘ _ h
-      TStmt.impR hx h (Der.tstmt cl d (hcons hx hΔ) (hcons hx hΘ))
+      TStmt.impR hx h (Der.tstmt d (hcons hx hΔ) (hcons hx hΘ))
   | C, _, _, .allL (Γ := Γ) h hx t d, hΔ, hΘ =>
-      TStmt.allL h hx t (Der.tstmt cl d (hcons (Proof.on_in Γ hx) hΔ) hΘ)
+      TStmt.allL h hx t (Der.tstmt d (hcons (Proof.on_in Γ hx) hΔ) hΘ)
   | C, _, _, .allR (Γ := Γ) h hx d, hΔ, hΘ =>
       have hC : C.In ((Γ.on C hx).addEntry _) :=
         ⟨((Γ.on C hx).le_addEntry _).view.tree, ((Γ.on C hx).le_addEntry _).sd⟩
-      TStmt.allR h hx (Der.tstmt cl d (HypsIn.mono hΔ hC)
+      TStmt.allR h hx (Der.tstmt d (HypsIn.mono hΔ hC)
         (hcons (Ctx.In.refl _) (HypsIn.mono hΘ hC)))
   | C, _, _, .exL (Γ := Γ) h hx d, hΔ, hΘ =>
       have hC : C.In ((Γ.on C hx).addEntry _) :=
         ⟨((Γ.on C hx).le_addEntry _).view.tree, ((Γ.on C hx).le_addEntry _).sd⟩
-      TStmt.exL h hx (Der.tstmt cl d (hcons (Ctx.In.refl _) (HypsIn.mono hΔ hC))
+      TStmt.exL h hx (Der.tstmt d (hcons (Ctx.In.refl _) (HypsIn.mono hΔ hC))
         (HypsIn.mono hΘ hC))
   | C, _, _, .exR (Γ := Γ) h hx t d, hΔ, hΘ =>
-      TStmt.exR h hx t (Der.tstmt cl d hΔ (hcons (Proof.on_in Γ hx) hΘ))
+      TStmt.exR h hx t (Der.tstmt d hΔ (hcons (Proof.on_in Γ hx) hΘ))
   | C, _, _, .refl (Γ := Γ) hx t d, hΔ, hΘ =>
-      TStmt.refl hx t (Der.tstmt cl d (hcons (Proof.on_in Γ hx) hΔ) hΘ)
+      TStmt.refl hx t (Der.tstmt d (hcons (Proof.on_in Γ hx) hΔ) hΘ)
   | C, _, _, .repl (Γ := Γ) hx hφ s t he ha hee haa d, hΔ, hΘ =>
-      TStmt.repl hx hφ s t he ha hee haa (Der.tstmt cl d (hcons (Proof.on_in Γ hx) hΔ) hΘ)
+      TStmt.repl hx hφ s t he ha hee haa (Der.tstmt d (hcons (Proof.on_in Γ hx) hΔ) hΘ)
   | C, _, _, .boxR (Γ := Γ) h hx d, hΔ, hΘ =>
       have hC : C.In (Γ.on C hx).push := ⟨(Γ.on C hx).toView.tree_push false, rfl⟩
-      cl.box h hx hΔ hΘ (Der.tstmt cl d (HypsIn.mono hΔ hC)
+      TStmt.boxR h hx (Der.tstmt d (HypsIn.mono hΔ hC)
         (hcons (Ctx.In.refl _) (HypsIn.mono hΘ hC)))
   | C, _, _, .boxL (Γ := Γ) h hx ha d, hΔ, hΘ =>
-      TStmt.boxL h hx ha (Der.tstmt cl d (hcons ⟨Tree.Le.refl _, rfl⟩ hΔ) hΘ)
+      TStmt.boxL h hx ha (Der.tstmt d (hcons ⟨Tree.Le.refl _, rfl⟩ hΔ) hΘ)
   | C, _, _, .upL (Γ := Γ) hh h d, hΔ, hΘ =>
       have hx : Γ.In C := hΔ _ h
-      TStmt.upL hx hh h (Der.tstmt cl d (hcons (x := ⟨Γ.down hh, _⟩) ⟨hx.tree, hx.sd⟩ hΔ) hΘ)
+      TStmt.upL hx hh h (Der.tstmt d (hcons (x := ⟨Γ.down hh, _⟩) ⟨hx.tree, hx.sd⟩ hΔ) hΘ)
   | C, _, _, .upR (Γ := Γ) hh h d, hΔ, hΘ =>
       have hx : Γ.In C := hΘ _ h
-      TStmt.upR hx hh h (Der.tstmt cl d hΔ (hcons (x := ⟨Γ.down hh, _⟩) ⟨hx.tree, hx.sd⟩ hΘ))
+      TStmt.upR hx hh h (Der.tstmt d hΔ (hcons (x := ⟨Γ.down hh, _⟩) ⟨hx.tree, hx.sd⟩ hΘ))
   | C, _, _, .optL (Γ := Γ) h hx hy' d, hΔ, hΘ =>
       have hC : C.In ((Γ.on C hx).openW _ hy') :=
         ⟨((Γ.on C hx).le_openW _ hy').view.tree, ((Γ.on C hx).le_openW _ hy').sd⟩
-      TStmt.optL h hx hy' (Der.tstmt cl d (hcons (Ctx.In.refl _) (HypsIn.mono hΔ hC))
+      TStmt.optL h hx hy' (Der.tstmt d (hcons (Ctx.In.refl _) (HypsIn.mono hΔ hC))
         (HypsIn.mono hΘ hC))
   | C, _, _, .optR (Γ := Γ) h hx hy' ho d, hΔ, hΘ =>
-      TStmt.optR h hx hy' ho (Der.tstmt cl d hΔ (hcons (Proof.on_in Γ hx) hΘ))
+      TStmt.optR h hx hy' ho (Der.tstmt d hΔ (hcons (Proof.on_in Γ hx) hΘ))
   | C, _, _, .serial hD hp d, hΔ, hΘ =>
       have hC : C.In (C.grow _ hp) := (Ctx.inc_grow C _ hp).in
-      cl.serial hD hp hΔ hΘ (Der.tstmt cl d (HypsIn.mono hΔ hC) (HypsIn.mono hΘ hC))
+      TStmt.serial hD hp (Der.tstmt d (HypsIn.mono hΔ hC) (HypsIn.mono hΘ hC))
   | C, _, _, .cover hp c hq n d, hΔ, hΘ =>
       have hC : C.In ((C.lone _ hp).addEntry _) :=
         ⟨((C.lone _ hp).le_addEntry _).view.tree, ((C.lone _ hp).le_addEntry _).sd⟩
-      TStmt.cover hp c hq n (Der.tstmt cl d (hcons ⟨Tree.Le.refl _, rfl⟩ (HypsIn.mono hΔ hC))
+      TStmt.cover hp c hq n (Der.tstmt d (hcons ⟨Tree.Le.refl _, rfl⟩ (HypsIn.mono hΔ hC))
         (HypsIn.mono hΘ hC))
   | _, _, _, .cut hk _ _ _, _, _ => absurd hk (by decide)
 

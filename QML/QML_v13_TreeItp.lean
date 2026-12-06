@@ -4,22 +4,27 @@ import QML.QML_v13_SeqSound
 /-!
 # QML v13 — tree interpolants
 
-Spec §5.19-§5.20, milestone 1, steps 1a-1b.  Craig **tree to tree**: a split `Δ₁ ; Θ₁ | Δ₂ ; Θ₂` of
-a tree sequent on `C` has an interpolant on the same tree.
+Spec §5.19-§5.20, milestone 1, steps 1-3.  Craig **tree to tree**: a split `Δ₁ ; Θ₁ | Δ₂ ; Θ₂`
+of a tree sequent on `C` has an interpolant on the same tree.
 
 The interpolant is a multiformula with **binders annotated by their eigen formulas** (`MFB`): an
 eigen rule binds its root at once (scopes stay those of the rules, so empty domains do no harm),
-and keeps its eigen formula, which the closing step needs later.  It is read three ways:
-* `satL`: the first part's binders `∃x (e(x) ∧ B)`, the second's `∀x B`;
-* `satR`: the first part's binders `∃x B`, the second's `∀x (e(x) → B)`;
+and keeps its eigen formula.  In its own part a binder is read **per object**: some object
+satisfies the eigen formula, and every such object works (step 3: this is what lets the
+conversion at the end move binders out of a branch's scope).  Three readings:
+* `satL`: the first part's binders `∃x e(x) ∧ ∀x (e(x) → B)`, the second's `∀x B`;
+* `satR`: the first part's binders `∃x B`, the second's `(∀x ¬e(x)) ∨ ∃x (e(x) ∧ B)`, the failure
+  of the negation's `satL` (`neg_sat`);
 * `satP`: plain, `∃x B` and `∀x B`, between the two (`satL_P`, `satP_R`).
 
 An opening of a witness `y` (from `◇⁰L`) reads `◇⁰_y B` in the first part and `◇⁰_y ⊤ → B` in the
-second, the same in every reading.
+second; a closed **branch** (from `□R`, or D's branch) reads `◇` in its owner's part and `□` in the
+other's, the same in every reading.
 
 `TItp` holds `Δ₁ ⊢ M^L, Θ₁` and `M^R, Δ₂ ⊢ Θ₂` on the models completeness uses (`Model.{0}`).  At
 the end the plain reading is a formula (`MFB.conv`, by abstracting each bound root into its binder's
-slot), and it is the interpolant (`TItp.formula`).
+slot, a branch whose body is its node's alone as `◇`/`□`), and it is the interpolant
+(`TItp.formula`).  Pieces of other nodes inside a branch's scope are moved out first (step 4).
 -/
 
 namespace V13
@@ -42,6 +47,9 @@ inductive MFB (σ : Signature) : Type where
   | bind (r : Root) (T : VarType) (first : Bool) (e : Hyp σ) (B : MFB σ)
   /-- An opening of the witness `y`: in the first part `◇⁰_y B`, in the second `◇⁰_y ⊤ → B`. -/
   | opn (y : VarSymb) (first : Bool) (B : MFB σ)
+  /-- A closed branch: the world at `c`, a new child of `p`; in its owner's part `◇`, in the
+      other's `□`. -/
+  | branch (p c : Pos) (first : Bool) (B : MFB σ)
 
 namespace MFB
 
@@ -54,6 +62,7 @@ def atoms : MFB σ → List (Hyp σ)
   | or A B => A.atoms ++ B.atoms
   | bind _ _ _ _ B => B.atoms
   | opn _ _ B => B.atoms
+  | branch _ _ _ B => B.atoms
 
 /-- The relation symbol `r` occurs in a multiformula's hypotheses. -/
 def Occ (r : σ.RelSyms) (M : MFB σ) : Prop := Hyps.Occ r M.atoms
@@ -67,6 +76,7 @@ def neg : MFB σ → MFB σ
   | or A B => and A.neg B.neg
   | bind r T f e B => bind r T (!f) e B.neg
   | opn y f B => opn y (!f) B.neg
+  | branch p c f B => branch p c (!f) B.neg
 
 theorem atoms_neg : ∀ M : MFB σ, M.neg.atoms = M.atoms.map Hyp.neg
   | atom _ => rfl
@@ -76,6 +86,7 @@ theorem atoms_neg : ∀ M : MFB σ, M.neg.atoms = M.atoms.map Hyp.neg
   | or A B => by simp only [neg, atoms, atoms_neg A, atoms_neg B, List.map_append]
   | bind _ _ _ _ B => by simp only [neg, atoms, atoms_neg B]
   | opn _ _ B => by simp only [neg, atoms, atoms_neg B]
+  | branch _ _ _ B => by simp only [neg, atoms, atoms_neg B]
 
 /-- The negation uses the same relation symbols. -/
 theorem occ_neg (r : σ.RelSyms) (M : MFB σ) : M.neg.Occ r ↔ M.Occ r := by
@@ -96,11 +107,14 @@ def satL : MFB σ → Env Mdl → Prop
   | and A B, η => A.satL η ∧ B.satL η
   | or A B, η => A.satL η ∨ B.satL η
   | bind r T true e B, η =>
-      ∃ o : Mdl.frame.Dom T (η.world r.pos), sat (η.set r ⟨_, T, o⟩) e.2 ∧
-        B.satL (η.set r ⟨_, T, o⟩)
+      (∃ o : Mdl.frame.Dom T (η.world r.pos), sat (η.set r ⟨_, T, o⟩) e.2) ∧
+        ∀ o : Mdl.frame.Dom T (η.world r.pos), sat (η.set r ⟨_, T, o⟩) e.2 →
+          B.satL (η.set r ⟨_, T, o⟩)
   | bind r T false _ B, η => ∀ o : Mdl.frame.Dom T (η.world r.pos), B.satL (η.set r ⟨_, T, o⟩)
   | opn y true B, η => (η.get y).isSome ∧ B.satL η
   | opn y false B, η => (η.get y).isSome → B.satL η
+  | branch p c true B, η => ∃ v, Mdl.frame.R (η.world p) v ∧ B.satL (η.push c v)
+  | branch p c false B, η => ∀ v, Mdl.frame.R (η.world p) v → B.satL (η.push c v)
 
 /-- ⭐**The second part's reading**: its binders restricted by their eigen formulas. -/
 def satR : MFB σ → Env Mdl → Prop
@@ -111,10 +125,13 @@ def satR : MFB σ → Env Mdl → Prop
   | or A B, η => A.satR η ∨ B.satR η
   | bind r T true _ B, η => ∃ o : Mdl.frame.Dom T (η.world r.pos), B.satR (η.set r ⟨_, T, o⟩)
   | bind r T false e B, η =>
-      ∀ o : Mdl.frame.Dom T (η.world r.pos), sat (η.set r ⟨_, T, o⟩) e.2 →
-        B.satR (η.set r ⟨_, T, o⟩)
+      (∀ o : Mdl.frame.Dom T (η.world r.pos), ¬ sat (η.set r ⟨_, T, o⟩) e.2) ∨
+        ∃ o : Mdl.frame.Dom T (η.world r.pos), sat (η.set r ⟨_, T, o⟩) e.2 ∧
+          B.satR (η.set r ⟨_, T, o⟩)
   | opn y true B, η => (η.get y).isSome ∧ B.satR η
   | opn y false B, η => (η.get y).isSome → B.satR η
+  | branch p c true B, η => ∃ v, Mdl.frame.R (η.world p) v ∧ B.satR (η.push c v)
+  | branch p c false B, η => ∀ v, Mdl.frame.R (η.world p) v → B.satR (η.push c v)
 
 /-- ⭐**The plain reading**: the binders as quantifiers. -/
 def satP : MFB σ → Env Mdl → Prop
@@ -127,6 +144,8 @@ def satP : MFB σ → Env Mdl → Prop
   | bind r T false _ B, η => ∀ o : Mdl.frame.Dom T (η.world r.pos), B.satP (η.set r ⟨_, T, o⟩)
   | opn y true B, η => (η.get y).isSome ∧ B.satP η
   | opn y false B, η => (η.get y).isSome → B.satP η
+  | branch p c true B, η => ∃ v, Mdl.frame.R (η.world p) v ∧ B.satP (η.push c v)
+  | branch p c false B, η => ∀ v, Mdl.frame.R (η.world p) v → B.satP (η.push c v)
 
 /-- ⭐**The first part's reading gives the plain one.** -/
 theorem satL_P : ∀ (M : MFB σ) (η : Env Mdl), M.satL η → M.satP η
@@ -135,10 +154,12 @@ theorem satL_P : ∀ (M : MFB σ) (η : Env Mdl), M.satL η → M.satP η
   | bot, _, h => h
   | and A B, η, h => ⟨satL_P A η h.1, satL_P B η h.2⟩
   | or A B, η, h => h.imp (satL_P A η) (satL_P B η)
-  | bind _ _ true _ B, _, ⟨o, _, h⟩ => ⟨o, satL_P B _ h⟩
+  | bind _ _ true _ B, _, ⟨⟨o, he⟩, h⟩ => ⟨o, satL_P B _ (h o he)⟩
   | bind _ _ false _ B, _, h => fun o => satL_P B _ (h o)
   | opn _ true B, η, h => ⟨h.1, satL_P B η h.2⟩
   | opn _ false B, η, h => fun hs => satL_P B η (h hs)
+  | branch _ _ true B, _, ⟨v, hv, h⟩ => ⟨v, hv, satL_P B _ h⟩
+  | branch _ _ false B, _, h => fun v hv => satL_P B _ (h v hv)
 
 /-- ⭐**The plain reading gives the second part's.** -/
 theorem satP_R : ∀ (M : MFB σ) (η : Env Mdl), M.satP η → M.satR η
@@ -148,9 +169,15 @@ theorem satP_R : ∀ (M : MFB σ) (η : Env Mdl), M.satP η → M.satR η
   | and A B, η, h => ⟨satP_R A η h.1, satP_R B η h.2⟩
   | or A B, η, h => h.imp (satP_R A η) (satP_R B η)
   | bind _ _ true _ B, _, ⟨o, h⟩ => ⟨o, satP_R B _ h⟩
-  | bind _ _ false _ B, _, h => fun o _ => satP_R B _ (h o)
+  | bind r T false e B, η, h => by
+      by_cases hex : ∃ o : Mdl.frame.Dom T (η.world r.pos), sat (η.set r ⟨_, T, o⟩) e.2
+      · obtain ⟨o, he⟩ := hex
+        exact Or.inr ⟨o, he, satP_R B _ (h o)⟩
+      · exact Or.inl fun o he => hex ⟨o, he⟩
   | opn _ true B, η, h => ⟨h.1, satP_R B η h.2⟩
   | opn _ false B, η, h => fun hs => satP_R B η (h hs)
+  | branch _ _ true B, _, ⟨v, hv, h⟩ => ⟨v, hv, satP_R B _ h⟩
+  | branch _ _ false B, _, h => fun v hv => satP_R B _ (h v hv)
 
 /-- ⭐**Negation exchanges the readings**: the negation's second reading is the failure of the first,
     and conversely. -/
@@ -168,26 +195,53 @@ theorem neg_sat : ∀ (M : MFB σ) (η : Env Mdl),
         (neg_sat B η).2]
       constructor <;> tauto
   | bind r T true e B, η => by
-      simp only [neg, Bool.not_true, satR, satL]
-      exact ⟨⟨fun h ⟨o, he, hB⟩ => (neg_sat B _).1.mp (h o he) hB,
-        fun h o he => (neg_sat B _).1.mpr fun hB => h ⟨o, he, hB⟩⟩,
-        ⟨fun h ⟨o, hB⟩ => (neg_sat B _).2.mp (h o) hB,
-          fun h o => (neg_sat B _).2.mpr fun hB => h ⟨o, hB⟩⟩⟩
+      have h₁ := fun η' => (neg_sat B η').1
+      have h₂ := fun η' => (neg_sat B η').2
+      simp only [neg, Bool.not_true, satR, satL, h₁, h₂]
+      refine ⟨⟨?_, fun h => ?_⟩, ⟨fun h ⟨o, hR⟩ => h o hR, fun h o hR => h ⟨o, hR⟩⟩⟩
+      · rintro (h | ⟨o, he, hL⟩) ⟨⟨o', he'⟩, hall⟩
+        · exact h o' he'
+        · exact hL (hall o he)
+      · by_cases hex : ∃ o : Mdl.frame.Dom T (η.world r.pos), sat (η.set r ⟨_, T, o⟩) e.2
+        · refine Or.inr ?_
+          by_contra hn
+          exact h ⟨hex, fun o he => by_contra fun hL => hn ⟨o, he, hL⟩⟩
+        · exact Or.inl fun o he => hex ⟨o, he⟩
   | bind r T false e B, η => by
-      simp only [neg, Bool.not_false, satR, satL]
-      refine ⟨⟨fun ⟨o, hB⟩ h => (neg_sat B _).1.mp hB (h o), fun h => ?_⟩,
-        ⟨fun ⟨o, he, hB⟩ h => (neg_sat B _).2.mp hB (h o he), fun h => ?_⟩⟩
+      have h₁ := fun η' => (neg_sat B η').1
+      have h₂ := fun η' => (neg_sat B η').2
+      simp only [neg, Bool.not_false, satR, satL, h₁, h₂]
+      refine ⟨⟨fun ⟨o, hB⟩ h => hB (h o), fun h => ?_⟩, ⟨?_, fun h => ?_⟩⟩
       · obtain ⟨o, ho⟩ := not_forall.mp h
-        exact ⟨o, (neg_sat B _).1.mpr ho⟩
-      · obtain ⟨o, ho⟩ := not_forall.mp h
-        obtain ⟨he, hb⟩ := Classical.not_imp.mp ho
-        exact ⟨o, he, (neg_sat B _).2.mpr hb⟩
+        exact ⟨o, ho⟩
+      · rintro ⟨⟨o, he⟩, hall⟩ (h | ⟨o', he', hR⟩)
+        · exact h o he
+        · exact hall o' he' hR
+      · refine ⟨?_, fun o he hR => h (Or.inr ⟨o, he, hR⟩)⟩
+        by_contra hn
+        exact h (Or.inl fun o he => hn ⟨o, he⟩)
   | opn y true B, η => by
       simp only [neg, Bool.not_true, satR, satL, (neg_sat B η).1, (neg_sat B η).2]
       constructor <;> constructor <;> intro h <;> tauto
   | opn y false B, η => by
       simp only [neg, Bool.not_false, satR, satL, (neg_sat B η).1, (neg_sat B η).2]
       constructor <;> constructor <;> intro h <;> tauto
+  | branch p c true B, η => by
+      have h₁ := fun η' => (neg_sat B η').1
+      have h₂ := fun η' => (neg_sat B η').2
+      simp only [neg, Bool.not_true, satR, satL, h₁, h₂]
+      exact ⟨⟨fun h ⟨v, hv, hB⟩ => h v hv hB, fun h v hv hB => h ⟨v, hv, hB⟩⟩,
+        ⟨fun h ⟨v, hv, hB⟩ => h v hv hB, fun h v hv hB => h ⟨v, hv, hB⟩⟩⟩
+  | branch p c false B, η => by
+      have h₁ := fun η' => (neg_sat B η').1
+      have h₂ := fun η' => (neg_sat B η').2
+      simp only [neg, Bool.not_false, satR, satL, h₁, h₂]
+      refine ⟨⟨fun ⟨v, hv, hB⟩ h => hB (h v hv), fun h => ?_⟩,
+        ⟨fun ⟨v, hv, hB⟩ h => hB (h v hv), fun h => ?_⟩⟩
+      · by_contra hn
+        exact h fun v hv => by_contra fun hB => hn ⟨v, hv, hB⟩
+      · by_contra hn
+        exact h fun v hv => by_contra fun hB => hn ⟨v, hv, hB⟩
 
 end MFB
 
@@ -414,8 +468,9 @@ def bindFirst {C' : Ctx} (I : TItp C' A₁ B₁ Δ₂ Θ₂) (r : Root) (T : Var
     (hfit : ∀ (Mdl : Model.{0} σ) (η : Env Mdl) (o : Mdl.frame.Dom T (η.world r.pos)),
       η.Fits C.tree → (η.set r ⟨_, T, o⟩).Fits C'.tree)
     (h₁ : ∀ (Mdl : Model.{0} σ) (η : Env Mdl), η.Fits C.tree → AllSat η Δ₁ → ¬ SomeSat η Θ₁ →
-      ∃ o : Mdl.frame.Dom T (η.world r.pos), sat (η.set r ⟨_, T, o⟩) e.2 ∧
-        AllSat (η.set r ⟨_, T, o⟩) A₁ ∧ ¬ SomeSat (η.set r ⟨_, T, o⟩) B₁)
+      (∃ o : Mdl.frame.Dom T (η.world r.pos), sat (η.set r ⟨_, T, o⟩) e.2) ∧
+        ∀ o : Mdl.frame.Dom T (η.world r.pos), sat (η.set r ⟨_, T, o⟩) e.2 →
+          AllSat (η.set r ⟨_, T, o⟩) A₁ ∧ ¬ SomeSat (η.set r ⟨_, T, o⟩) B₁)
     (h₂ : ∀ (Mdl : Model.{0} σ) (η : Env Mdl) (o : Mdl.frame.Dom T (η.world r.pos)),
       η.Fits C.tree → (AllSat η Δ₂ ↔ AllSat (η.set r ⟨_, T, o⟩) Δ₂) ∧
         (SomeSat η Θ₂ ↔ SomeSat (η.set r ⟨_, T, o⟩) Θ₂))
@@ -425,8 +480,9 @@ def bindFirst {C' : Ctx} (I : TItp C' A₁ B₁ Δ₂ Θ₂) (r : Root) (T : Var
   right Mdl η hη hΔ := by
     by_cases hΘ : SomeSat η Θ₁
     · exact Or.inl hΘ
-    · obtain ⟨o, he, hA, hB⟩ := h₁ Mdl η hη hΔ hΘ
-      exact Or.inr ⟨o, he, (I.right Mdl _ (hfit Mdl η o hη) hA).resolve_left hB⟩
+    · obtain ⟨hex, hall⟩ := h₁ Mdl η hη hΔ hΘ
+      exact Or.inr ⟨hex, fun o he => (I.right Mdl _ (hfit Mdl η o hη) (hall o he).1).resolve_left
+        (hall o he).2⟩
   left Mdl η hη hΔ hM := by
     obtain ⟨o, hM⟩ := hM
     have hs := h₂ Mdl η o hη
@@ -437,8 +493,9 @@ def bindSecond {C' : Ctx} (I : TItp C' Δ₁ Θ₁ A₂ B₂) (r : Root) (T : Va
     (hfit : ∀ (Mdl : Model.{0} σ) (η : Env Mdl) (o : Mdl.frame.Dom T (η.world r.pos)),
       η.Fits C.tree → (η.set r ⟨_, T, o⟩).Fits C'.tree)
     (h₂ : ∀ (Mdl : Model.{0} σ) (η : Env Mdl), η.Fits C.tree → AllSat η Δ₂ → ¬ SomeSat η Θ₂ →
-      ∃ o : Mdl.frame.Dom T (η.world r.pos), sat (η.set r ⟨_, T, o⟩) e.2 ∧
-        AllSat (η.set r ⟨_, T, o⟩) A₂ ∧ ¬ SomeSat (η.set r ⟨_, T, o⟩) B₂)
+      (∃ o : Mdl.frame.Dom T (η.world r.pos), sat (η.set r ⟨_, T, o⟩) e.2) ∧
+        ∀ o : Mdl.frame.Dom T (η.world r.pos), sat (η.set r ⟨_, T, o⟩) e.2 →
+          AllSat (η.set r ⟨_, T, o⟩) A₂ ∧ ¬ SomeSat (η.set r ⟨_, T, o⟩) B₂)
     (h₁ : ∀ (Mdl : Model.{0} σ) (η : Env Mdl) (o : Mdl.frame.Dom T (η.world r.pos)),
       η.Fits C.tree → (AllSat η Δ₁ ↔ AllSat (η.set r ⟨_, T, o⟩) Δ₁) ∧
         (SomeSat η Θ₁ ↔ SomeSat (η.set r ⟨_, T, o⟩) Θ₁))
@@ -509,6 +566,7 @@ def FScoped : MFB σ → Ctx → Prop
   | or A B, Y => A.FScoped Y ∧ B.FScoped Y
   | bind r T _ _ B, Y => r = Y.toView.newRoot ∧ B.FScoped (Y.addEntry (.decl T))
   | opn y _ B, Y => ∃ hy : ∃ X, Y.Wit y X, B.FScoped (Y.openW y hy)
+  | branch p c _ B, Y => p = Y.focus ∧ c = Y.new ∧ B.FScoped Y.push
 
 /-- A hypothesis readable at the focus, moved there. -/
 theorem FScoped.moves {x : Hyp σ} {Y : Ctx} (h : (atom x).FScoped Y) :
@@ -527,6 +585,8 @@ def conv : (M : MFB σ) → (Y : Ctx) → M.FScoped Y → WFF σ Y
   | bind _ T false _ B, _, h => .all T (B.conv _ h.2).abstractFresh
   | opn y true B, Y, h => .optx y h.1 (B.conv (Y.openW y h.1) h.2)
   | opn y false B, Y, h => .imp (.optx y h.1 .top) (.optx y h.1 (B.conv (Y.openW y h.1) h.2))
+  | branch _ _ true B, Y, h => WFF.dia (B.conv Y.push h.2.2)
+  | branch _ _ false B, Y, h => .box (B.conv Y.push h.2.2)
 
 /-- ⭐⭐**The formula reads as the plain reading**, on an environment fitting the tree. -/
 theorem sat_conv {Mdl : Model.{0} σ} : ∀ (M : MFB σ) (Y : Ctx) (h : M.FScoped Y) (η : Env Mdl),
@@ -554,6 +614,20 @@ theorem sat_conv {Mdl : Model.{0} σ} : ∀ (M : MFB σ) (Y : Ctx) (h : M.FScope
       simp only [conv, satP, sat]
       exact ⟨fun h hs => (sat_conv B _ hB η (hη.openW hy hs)).mp (h ⟨hs, trivial⟩).2,
         fun h hs => ⟨hs.1, (sat_conv B _ hB η (hη.openW hy hs.1)).mpr (h hs.1)⟩⟩
+  | branch _ _ true B, Y, ⟨rfl, rfl, hB⟩, η, hη => by
+      have ih : ∀ v, Mdl.frame.R (η.world Y.focus) v →
+          (sat (η.push Y.new v) (B.conv Y.push hB) ↔ B.satP (η.push Y.new v)) :=
+        fun v hv => sat_conv B _ hB _ (hη.push false hv)
+      simp only [conv, satP, sat]
+      constructor
+      · intro h
+        by_contra hn
+        exact h fun v hv hs => hn ⟨v, hv, (ih v hv).mp hs⟩
+      · rintro ⟨v, hv, hs⟩ h
+        exact h v hv ((ih v hv).mpr hs)
+  | branch _ _ false B, Y, ⟨rfl, rfl, hB⟩, η, hη => by
+      simp only [conv, satP, sat]
+      exact forall_congr' fun v => forall_congr' fun hv => sat_conv B _ hB _ (hη.push false hv)
 
 /-- The formula uses only the hypotheses' relation symbols. -/
 theorem occ_conv (r : σ.RelSyms) : ∀ (M : MFB σ) (Y : Ctx) (h : M.FScoped Y),
@@ -580,6 +654,12 @@ theorem occ_conv (r : σ.RelSyms) : ∀ (M : MFB σ) (Y : Ctx) (h : M.FScoped Y)
       rcases ho with ho | ho
       · exact ho.elim
       · exact occ_conv r B _ h.2 ho
+  | branch _ _ true B, _, h, ho => by
+      rcases ho with ((ho | ho) | ho)
+      · exact occ_conv r B _ h.2.2 ho
+      · exact ho.elim
+      · exact ho.elim
+  | branch _ _ false B, _, h, ho => occ_conv r B _ h.2.2 ho
 
 end MFB
 
