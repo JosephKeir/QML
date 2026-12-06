@@ -3033,6 +3033,34 @@ instead of type formers with their own rules).  The same holds for `⇑`:
    second is taken on the first's extended tree (`Der.onTree`, height-preserving), so the records add up with no
    renaming; Maehara recurses on height.  *Next, 1b*: what a record promises (its side can meet its eigen formula
    wherever its part of the conclusion fails), and the final binding at the end.
+   ⚠ *1b on paper (2026-12-06): flat records cannot be bound as a prefix at the end.*  Domains may be empty (V13's
+   `Frame.Dom` has no nonemptiness; `craigGen` handles it explicitly), and a record from a branch that "did not
+   happen" (the left premise of `orComb` when only the right one fails) may have an unsatisfiable eigen formula.
+   Then `∃x (M₁ ∨ M₂)` is false where `M₂` is true, so the prefix at the end is unsound; binders must keep the
+   scope of the rule that made them, as in Craig A.  *Proposed fix*: the multiformula gets **binders annotated with
+   their eigen formula** (`ex r e B`, `all r e B`), placed at the eigen rule, and the invariant reads it two ways:
+   `M^L` (the first part's binders `∃x (e(x) ∧ B)`, the second's `∀x B`) for `Δ₁ ⊢ M^L, Θ₁`, and `M^R` (the first's
+   `∃x B`, the second's `∀x (e(x) → B)`) for `M^R, Δ₂ ⊢ Θ₂`.  The plain reading `M` lies between
+   (`M^L → M → M^R`), so it is the interpolant; the annotations keep the uniformity the closing step needs.  Flat
+   records go.  *Still open*: turning a binder into a formula at the end needs the bound root to be readable in a
+   context where it is the last entry, while atoms live in larger trees; either a substitution into the target
+   context sending the bound roots to slots (unbound later entries hidden), or lowering past unused entries of any
+   type (Craig A's lowering covers local types only).
+   *Status (2026-12-06): 1b built* (`QML_v13_TreeItp` rewritten, about 600 lines, `qbuild` clean).  `MFB`: hypotheses,
+   `∧`, `∨`, and `bind r T first e B` (a root of a type, its part, its eigen formula).  Readings `satL`, `satR`,
+   `satP` with `satL_P`, `satP_R`, and `neg_sat` (negation exchanges them).  `TItp` is now just the multiformula, its
+   symbols and the two halves (no extended context, no record list).  Rebuilt on it: `swap`, the axioms (the crossing
+   atom read at its place with no route, `Hyp.atPlace`), `inv`, `orComb`/`andComb` (both premises on the same
+   tree), and `bindFirst`/`bindSecond` (the eigen rule's content as three semantic conditions: fitting, a witness
+   where the part fails, and the other part not seeing the root).  *The end, option 1*: `MFB.FScoped` (hypotheses at
+   the focus with no route, each binder binding the fresh root), `MFB.conv` (hypotheses moved to the focus, binders
+   as `∃`/`∀` over `WFF.abstractFresh`), `sat_ex_abstractFresh`/`sat_all_abstractFresh` (the substitution lemma
+   plus agreement), `MFB.sat_conv` (the formula reads as `satP`), `MFB.occ_conv`, and ⭐`TItp.formula`: a tree
+   interpolant readable at the focus is one formula with `Δ₁ ⊢ χ, Θ₁` and `χ, Δ₂ ⊢ Θ₂`.  No lowering was needed: a
+   binder's body is read in the context with its root as the newest entry, which is where the eigen rule put it.
+   *Next, step 2*: Maehara over cut-free `Der`, rule by rule, discharging the semantic conditions; and keeping the
+   hypotheses readable (`FScoped` at the end), which with one node is the axioms' placement plus the binders'
+   order.
 2. **Maehara with deferred binding** over cut-free `Der`: every rule case; eigen rules (`∀R`, `∃L`, `◇⁰`, `cover`)
    only record; branching rules combine as in Craig A; `⇑` rules move pieces.  Mostly an adaptation of `craigA`.
    About 1 500-2 500.

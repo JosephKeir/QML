@@ -4,20 +4,19 @@ import QML.QML_v13_SeqSound
 /-!
 # QML v13 — tree interpolants
 
-Spec §5.19-§5.20, milestone 1, step 1.  Craig **tree to tree**: a split `Δ₁ ; Θ₁ | Δ₂ ; Θ₂` of a
-tree sequent on `C` has an interpolant on the same tree.  Binding is **deferred**: an eigenroot is
-not bound at its rule but *recorded* (`Rec`), with the part it belongs to and its eigen formula,
-and the interpolant lives on `C`'s tree extended by the recorded roots (the tree of `TItp.X`).  A
-recorded root is bound when its node is closed, or at the end.
+Spec §5.19-§5.20, milestone 1, steps 1a-1b.  Craig **tree to tree**: a split `Δ₁ ; Θ₁ | Δ₂ ; Θ₂` of
+a tree sequent on `C` has an interpolant on the same tree.
 
-The two halves are semantic, on the models completeness uses (`Model.{0}`):
-* `TItp.right`: the first part's hypotheses and its recorded eigen formulas give one of its
-  conclusions or the interpolant (`Δ₁ ⊢ M, Θ₁`);
-* `TItp.left`: the interpolant, the second part's hypotheses and its recorded eigen formulas give
-  one of its conclusions (`M, Δ₂ ⊢ Θ₂`).
+The interpolant is a multiformula with **binders annotated by their eigen formulas** (`MFB`): an
+eigen rule binds its root at once (scopes stay those of the rules, so empty domains do no harm),
+and keeps its eigen formula, which the closing step needs later.  It is read three ways:
+* `satL`: the first part's binders `∃x (e(x) ∧ B)`, the second's `∀x B`;
+* `satR`: the first part's binders `∃x B`, the second's `∀x (e(x) → B)`;
+* `satP`: plain, `∃x B` and `∀x B`, between the two (`satL_P`, `satP_R`).
 
-This file: the truth of a multiformula, the data, the axioms, swapping the parts (by negation),
-and one-premise rules on the same tree.
+`TItp` holds `Δ₁ ⊢ M^L, Θ₁` and `M^R, Δ₂ ⊢ Θ₂` on the models completeness uses (`Model.{0}`).  At
+the end the plain reading is a formula (`MFB.conv`, by abstracting each bound root into its binder's
+slot), and it is the interpolant (`TItp.formula`).
 -/
 
 namespace V13
@@ -26,32 +25,52 @@ set_option linter.unusedSectionVars false
 
 variable [ModalSys] {σ : Signature}
 
-/-! ## The truth of a multiformula -/
+/-! ## Multiformulas with annotated binders -/
 
-namespace MF
+/-- ⭐**A multiformula with binders**: hypotheses combined by `∧`, `∨`, and binders of a root of a
+    type, belonging to the first part (`∃`) or the second (`∀`), with the eigen formula of the rule
+    that made it. -/
+inductive MFB (σ : Signature) : Type where
+  | atom (x : Hyp σ)
+  | top
+  | bot
+  | and (A B : MFB σ)
+  | or (A B : MFB σ)
+  | bind (r : Root) (T : VarType) (first : Bool) (e : Hyp σ) (B : MFB σ)
 
-/-- ⭐**A multiformula is true** in an environment: its hypotheses read there. -/
-def sat {Mdl : Model.{0} σ} (η : Env Mdl) : MF σ → Prop
-  | atom x => V13.sat η x.2
-  | top => True
-  | bot => False
-  | and A B => A.sat η ∧ B.sat η
-  | or A B => A.sat η ∨ B.sat η
+namespace MFB
 
-/-- ⭐**The negation is true just when the multiformula is not.** -/
-theorem sat_neg {Mdl : Model.{0} σ} (η : Env Mdl) : ∀ A : MF σ, A.neg.sat η ↔ ¬ A.sat η
-  | atom _ => Iff.rfl
-  | top => by simp only [neg, sat, not_true]
-  | bot => by simp only [neg, sat, not_false_eq_true]
-  | and A B => by
-      simp only [neg, sat, sat_neg η A, sat_neg η B]
-      tauto
-  | or A B => by
-      simp only [neg, sat, sat_neg η A, sat_neg η B]
-      tauto
+/-- Its hypotheses (eigen formulas aside). -/
+def atoms : MFB σ → List (Hyp σ)
+  | atom x => [x]
+  | top => []
+  | bot => []
+  | and A B => A.atoms ++ B.atoms
+  | or A B => A.atoms ++ B.atoms
+  | bind _ _ _ _ B => B.atoms
+
+/-- The relation symbol `r` occurs in a multiformula's hypotheses. -/
+def Occ (r : σ.RelSyms) (M : MFB σ) : Prop := Hyps.Occ r M.atoms
+
+/-- Its negation: the dual, each hypothesis negated, each binder passed to the other part. -/
+def neg : MFB σ → MFB σ
+  | atom x => atom x.neg
+  | top => bot
+  | bot => top
+  | and A B => or A.neg B.neg
+  | or A B => and A.neg B.neg
+  | bind r T f e B => bind r T (!f) e B.neg
+
+theorem atoms_neg : ∀ M : MFB σ, M.neg.atoms = M.atoms.map Hyp.neg
+  | atom _ => rfl
+  | top => rfl
+  | bot => rfl
+  | and A B => by simp only [neg, atoms, atoms_neg A, atoms_neg B, List.map_append]
+  | or A B => by simp only [neg, atoms, atoms_neg A, atoms_neg B, List.map_append]
+  | bind _ _ _ _ B => by simp only [neg, atoms, atoms_neg B]
 
 /-- The negation uses the same relation symbols. -/
-theorem occ_neg (r : σ.RelSyms) (A : MF σ) : A.neg.Occ r ↔ A.Occ r := by
+theorem occ_neg (r : σ.RelSyms) (M : MFB σ) : M.neg.Occ r ↔ M.Occ r := by
   simp only [Occ, Hyps.Occ, atoms_neg, List.mem_map]
   constructor
   · rintro ⟨_, ⟨y, hy, rfl⟩, ho⟩
@@ -59,20 +78,96 @@ theorem occ_neg (r : σ.RelSyms) (A : MF σ) : A.neg.Occ r ↔ A.Occ r := by
   · rintro ⟨y, hy, ho⟩
     exact ⟨_, ⟨y, hy, rfl⟩, by simpa [Hyp.neg, WFF.Occ] using ho⟩
 
-end MF
+variable {Mdl : Model.{0} σ}
+
+/-- ⭐**The first part's reading**: its binders witnessed by their eigen formulas. -/
+def satL : MFB σ → Env Mdl → Prop
+  | atom x, η => sat η x.2
+  | top, _ => True
+  | bot, _ => False
+  | and A B, η => A.satL η ∧ B.satL η
+  | or A B, η => A.satL η ∨ B.satL η
+  | bind r T true e B, η =>
+      ∃ o : Mdl.frame.Dom T (η.world r.pos), sat (η.set r ⟨_, T, o⟩) e.2 ∧
+        B.satL (η.set r ⟨_, T, o⟩)
+  | bind r T false _ B, η => ∀ o : Mdl.frame.Dom T (η.world r.pos), B.satL (η.set r ⟨_, T, o⟩)
+
+/-- ⭐**The second part's reading**: its binders restricted by their eigen formulas. -/
+def satR : MFB σ → Env Mdl → Prop
+  | atom x, η => sat η x.2
+  | top, _ => True
+  | bot, _ => False
+  | and A B, η => A.satR η ∧ B.satR η
+  | or A B, η => A.satR η ∨ B.satR η
+  | bind r T true _ B, η => ∃ o : Mdl.frame.Dom T (η.world r.pos), B.satR (η.set r ⟨_, T, o⟩)
+  | bind r T false e B, η =>
+      ∀ o : Mdl.frame.Dom T (η.world r.pos), sat (η.set r ⟨_, T, o⟩) e.2 →
+        B.satR (η.set r ⟨_, T, o⟩)
+
+/-- ⭐**The plain reading**: the binders as quantifiers. -/
+def satP : MFB σ → Env Mdl → Prop
+  | atom x, η => sat η x.2
+  | top, _ => True
+  | bot, _ => False
+  | and A B, η => A.satP η ∧ B.satP η
+  | or A B, η => A.satP η ∨ B.satP η
+  | bind r T true _ B, η => ∃ o : Mdl.frame.Dom T (η.world r.pos), B.satP (η.set r ⟨_, T, o⟩)
+  | bind r T false _ B, η => ∀ o : Mdl.frame.Dom T (η.world r.pos), B.satP (η.set r ⟨_, T, o⟩)
+
+/-- ⭐**The first part's reading gives the plain one.** -/
+theorem satL_P : ∀ (M : MFB σ) (η : Env Mdl), M.satL η → M.satP η
+  | atom _, _, h => h
+  | top, _, h => h
+  | bot, _, h => h
+  | and A B, η, h => ⟨satL_P A η h.1, satL_P B η h.2⟩
+  | or A B, η, h => h.imp (satL_P A η) (satL_P B η)
+  | bind _ _ true _ B, _, ⟨o, _, h⟩ => ⟨o, satL_P B _ h⟩
+  | bind _ _ false _ B, _, h => fun o => satL_P B _ (h o)
+
+/-- ⭐**The plain reading gives the second part's.** -/
+theorem satP_R : ∀ (M : MFB σ) (η : Env Mdl), M.satP η → M.satR η
+  | atom _, _, h => h
+  | top, _, h => h
+  | bot, _, h => h
+  | and A B, η, h => ⟨satP_R A η h.1, satP_R B η h.2⟩
+  | or A B, η, h => h.imp (satP_R A η) (satP_R B η)
+  | bind _ _ true _ B, _, ⟨o, h⟩ => ⟨o, satP_R B _ h⟩
+  | bind _ _ false _ B, _, h => fun o _ => satP_R B _ (h o)
+
+/-- ⭐**Negation exchanges the readings**: the negation's second reading is the failure of the first,
+    and conversely. -/
+theorem neg_sat : ∀ (M : MFB σ) (η : Env Mdl),
+    (M.neg.satR η ↔ ¬ M.satL η) ∧ (M.neg.satL η ↔ ¬ M.satR η)
+  | atom _, _ => ⟨Iff.rfl, Iff.rfl⟩
+  | top, _ => ⟨by simp [neg, satR, satL], by simp [neg, satR, satL]⟩
+  | bot, _ => ⟨by simp [neg, satR, satL], by simp [neg, satR, satL]⟩
+  | and A B, η => by
+      simp only [neg, satR, satL, (neg_sat A η).1, (neg_sat B η).1, (neg_sat A η).2,
+        (neg_sat B η).2]
+      constructor <;> tauto
+  | or A B, η => by
+      simp only [neg, satR, satL, (neg_sat A η).1, (neg_sat B η).1, (neg_sat A η).2,
+        (neg_sat B η).2]
+      constructor <;> tauto
+  | bind r T true e B, η => by
+      simp only [neg, Bool.not_true, satR, satL]
+      exact ⟨⟨fun h ⟨o, he, hB⟩ => (neg_sat B _).1.mp (h o he) hB,
+        fun h o he => (neg_sat B _).1.mpr fun hB => h ⟨o, he, hB⟩⟩,
+        ⟨fun h ⟨o, hB⟩ => (neg_sat B _).2.mp (h o) hB,
+          fun h o => (neg_sat B _).2.mpr fun hB => h ⟨o, hB⟩⟩⟩
+  | bind r T false e B, η => by
+      simp only [neg, Bool.not_false, satR, satL]
+      refine ⟨⟨fun ⟨o, hB⟩ h => (neg_sat B _).1.mp hB (h o), fun h => ?_⟩,
+        ⟨fun ⟨o, he, hB⟩ h => (neg_sat B _).2.mp hB (h o he), fun h => ?_⟩⟩
+      · obtain ⟨o, ho⟩ := not_forall.mp h
+        exact ⟨o, (neg_sat B _).1.mpr ho⟩
+      · obtain ⟨o, ho⟩ := not_forall.mp h
+        obtain ⟨he, hb⟩ := Classical.not_imp.mp ho
+        exact ⟨o, he, (neg_sat B _).2.mpr hb⟩
+
+end MFB
 
 /-! ## The data -/
-
-/-- ⭐**A recorded eigenroot**: the root, its type, the part it belongs to (`true`: the first), and
-    its eigen formula. -/
-structure Rec (σ : Signature) where
-  root : Root
-  ty : VarType
-  first : Bool
-  eig : Hyp σ
-
-/-- The record seen from the other part. -/
-def Rec.flip (r : Rec σ) : Rec σ := { r with first := !r.first }
 
 /-- Every hypothesis of a list is true. -/
 def AllSat {Mdl : Model.{0} σ} (η : Env Mdl) (H : List (Hyp σ)) : Prop := ∀ x ∈ H, sat η x.2
@@ -80,76 +175,40 @@ def AllSat {Mdl : Model.{0} σ} (η : Env Mdl) (H : List (Hyp σ)) : Prop := ∀
 /-- One hypothesis of a list is true. -/
 def SomeSat {Mdl : Model.{0} σ} (η : Env Mdl) (H : List (Hyp σ)) : Prop := ∃ x ∈ H, sat η x.2
 
-/-- The recorded eigen formulas of one part are true. -/
-def RecSat {Mdl : Model.{0} σ} (η : Env Mdl) (R : List (Rec σ)) (b : Bool) : Prop :=
-  ∀ r ∈ R, r.first = b → sat η r.eig.2
-
-theorem RecSat.flip {Mdl : Model.{0} σ} {η : Env Mdl} {R : List (Rec σ)} {b : Bool} :
-    RecSat η (R.map Rec.flip) b ↔ RecSat η R (!b) := by
-  constructor
-  · intro h r hr hb
-    exact h r.flip (List.mem_map_of_mem hr) (by simp [Rec.flip, hb])
-  · intro h r hr hb
-    obtain ⟨r', hr', rfl⟩ := List.mem_map.mp hr
-    exact h r' hr' (by simp only [Rec.flip] at hb; rw [← hb, Bool.not_not])
-
-/-- ⭐⭐**A tree interpolant** of the split `Δ₁ ; Θ₁ | Δ₂ ; Θ₂` on `C`'s tree, with deferred binding:
-    the tree extended by the recorded roots, the records, and a multiformula on it.  Its pieces lie
-    in the extended tree, its relation symbols are common, and the two halves hold. -/
+/-- ⭐⭐**A tree interpolant** of the split `Δ₁ ; Θ₁ | Δ₂ ; Θ₂` on `C`'s tree: a multiformula with
+    annotated binders, its relation symbols common, with `Δ₁ ⊢ M^L, Θ₁` and `M^R, Δ₂ ⊢ Θ₂`. -/
 structure TItp (C : Ctx) (Δ₁ Θ₁ Δ₂ Θ₂ : List (Hyp σ)) where
-  /-- A context on the extended tree. -/
-  X : Ctx
-  inX : C.In X
-  recs : List (Rec σ)
-  M : MF σ
-  piece : ∀ x ∈ M.atoms, x.1.In X
+  M : MFB σ
   occ : ∀ r, M.Occ r → Hyps.Occ r (Δ₁ ++ Θ₁) ∧ Hyps.Occ r (Δ₂ ++ Θ₂)
-  /-- `Δ₁ ⊢ M, Θ₁`, the first part's eigen formulas assumed. -/
-  right : ∀ (Mdl : Model.{0} σ) (η : Env Mdl), η.Fits X.tree → AllSat η Δ₁ →
-    RecSat η recs true → SomeSat η Θ₁ ∨ M.sat η
-  /-- `M, Δ₂ ⊢ Θ₂`, the second part's eigen formulas assumed. -/
-  left : ∀ (Mdl : Model.{0} σ) (η : Env Mdl), η.Fits X.tree → AllSat η Δ₂ →
-    RecSat η recs false → M.sat η → SomeSat η Θ₂
+  right : ∀ (Mdl : Model.{0} σ) (η : Env Mdl), η.Fits C.tree → AllSat η Δ₁ →
+    SomeSat η Θ₁ ∨ M.satL η
+  left : ∀ (Mdl : Model.{0} σ) (η : Env Mdl), η.Fits C.tree → AllSat η Δ₂ → M.satR η →
+    SomeSat η Θ₂
 
 namespace TItp
 
 variable {C : Ctx} {Δ₁ Θ₁ Δ₂ Θ₂ : List (Hyp σ)}
 
-/-- ⭐**Swapping the parts**: the negated multiformula, each record seen from the other part. -/
+/-- ⭐**Swapping the parts**: the negated multiformula. -/
 def swap (I : TItp C Δ₁ Θ₁ Δ₂ Θ₂) : TItp C Δ₂ Θ₂ Δ₁ Θ₁ where
-  X := I.X
-  inX := I.inX
-  recs := I.recs.map Rec.flip
   M := I.M.neg
-  piece x hx := by
-    rw [MF.atoms_neg] at hx
-    obtain ⟨y, hy, rfl⟩ := List.mem_map.mp hx
-    exact I.piece y hy
-  occ r ho := (I.occ r ((MF.occ_neg r I.M).mp ho)).symm
-  right Mdl η hη h₂ hr := by
-    by_cases hM : I.M.sat η
-    · exact Or.inl (I.left Mdl η hη h₂ (RecSat.flip.mp hr) hM)
-    · exact Or.inr ((MF.sat_neg η I.M).mpr hM)
-  left Mdl η hη h₁ hr hn := by
-    rcases I.right Mdl η hη h₁ (RecSat.flip.mp hr) with h | h
+  occ r ho := (I.occ r ((MFB.occ_neg r I.M).mp ho)).symm
+  right Mdl η hη h₂ := by
+    by_cases hM : I.M.satR η
+    · exact Or.inl (I.left Mdl η hη h₂ hM)
+    · exact Or.inr ((MFB.neg_sat I.M η).2.mpr hM)
+  left Mdl η hη h₁ hn := by
+    rcases I.right Mdl η hη h₁ with h | h
     · exact h
-    · exact absurd h ((MF.sat_neg η I.M).mp hn)
+    · exact absurd h ((MFB.neg_sat I.M η).1.mp hn)
 
-/-- An interpolant with nothing recorded, on `C`'s own tree. -/
-def plain (M : MF σ) (piece : ∀ x ∈ M.atoms, x.1.In C)
-    (occ : ∀ r, M.Occ r → Hyps.Occ r (Δ₁ ++ Θ₁) ∧ Hyps.Occ r (Δ₂ ++ Θ₂))
+/-- An interpolant given with its readings. -/
+def plain (M : MFB σ) (occ : ∀ r, M.Occ r → Hyps.Occ r (Δ₁ ++ Θ₁) ∧ Hyps.Occ r (Δ₂ ++ Θ₂))
     (right : ∀ (Mdl : Model.{0} σ) (η : Env Mdl), η.Fits C.tree → AllSat η Δ₁ →
-      SomeSat η Θ₁ ∨ M.sat η)
-    (left : ∀ (Mdl : Model.{0} σ) (η : Env Mdl), η.Fits C.tree → AllSat η Δ₂ → M.sat η →
-      SomeSat η Θ₂) : TItp C Δ₁ Θ₁ Δ₂ Θ₂ where
-  X := C
-  inX := .refl _
-  recs := []
-  M := M
-  piece := piece
-  occ := occ
-  right Mdl η hη h₁ _ := right Mdl η hη h₁
-  left Mdl η hη h₂ _ hM := left Mdl η hη h₂ hM
+      SomeSat η Θ₁ ∨ M.satL η)
+    (left : ∀ (Mdl : Model.{0} σ) (η : Env Mdl), η.Fits C.tree → AllSat η Δ₂ → M.satR η →
+      SomeSat η Θ₂) : TItp C Δ₁ Θ₁ Δ₂ Θ₂ :=
+  ⟨M, occ, right, left⟩
 
 end TItp
 
@@ -174,7 +233,7 @@ variable {C : Ctx} {Δ₁ Θ₁ Δ₂ Θ₂ : List (Hyp σ)}
 /-- The axiom within the first part: `⊥`. -/
 def axFirst {x y : Hyp σ} (hat : x.2.IsAtom) (hl : x ∈ Δ₁) (hr : y ∈ Θ₁) (e : Hyp.Equiv C x y)
     (h₁ : HypsIn (Δ₁ ++ Θ₁) C) : TItp C Δ₁ Θ₁ Δ₂ Θ₂ :=
-  plain .bot (fun _ h => by cases h) (fun _ ⟨_, h, _⟩ => by cases h)
+  plain .bot (fun _ ⟨_, h, _⟩ => by cases h)
     (fun _ η hη hΔ => Or.inl ⟨y, hr, e.sat_of hat (h₁ x (List.mem_append_left _ hl))
       (h₁ y (List.mem_append_right _ hr)) hη (hΔ x hl)⟩)
     (fun _ _ _ _ h => h.elim)
@@ -182,48 +241,56 @@ def axFirst {x y : Hyp σ} (hat : x.2.IsAtom) (hl : x ∈ Δ₁) (hr : y ∈ Θ�
 /-- The axiom within the second part: `⊤`. -/
 def axSecond {x y : Hyp σ} (hat : x.2.IsAtom) (hl : x ∈ Δ₂) (hr : y ∈ Θ₂) (e : Hyp.Equiv C x y)
     (h₂ : HypsIn (Δ₂ ++ Θ₂) C) : TItp C Δ₁ Θ₁ Δ₂ Θ₂ :=
-  plain .top (fun _ h => by cases h) (fun _ ⟨_, h, _⟩ => by cases h)
+  plain .top (fun _ ⟨_, h, _⟩ => by cases h)
     (fun _ _ _ _ => Or.inr trivial)
     (fun _ η hη hΔ _ => ⟨y, hr, e.sat_of hat (h₂ x (List.mem_append_left _ hl))
       (h₂ y (List.mem_append_right _ hr)) hη (hΔ x hl)⟩)
 
-/-- ⭐**The axiom across, left atom first**: the atom itself. -/
-def axCross {x y : Hyp σ} (hat : x.2.IsAtom) (hl : x ∈ Δ₁) (hr : y ∈ Θ₂) (e : Hyp.Equiv C x y)
+/-- ⭐**The axiom across, left atom first**: the atom, read at its place with no route
+    (`Hyp.atPlace`), so that it can be read at the end. -/
+noncomputable def axCross {x y : Hyp σ} (hat : x.2.IsAtom) (hl : x ∈ Δ₁) (hr : y ∈ Θ₂)
+    (e : Hyp.Equiv C x y)
     (h₁ : HypsIn (Δ₁ ++ Θ₁) C) (h₂ : HypsIn (Δ₂ ++ Θ₂) C) : TItp C Δ₁ Θ₁ Δ₂ Θ₂ :=
-  plain (.atom x)
-    (fun z hz => by
-      rw [List.mem_singleton.mp hz]; exact h₁ x (List.mem_append_left _ hl))
+  have hx : x.1.In C := h₁ x (List.mem_append_left _ hl)
+  have hy : y.1.In C := h₂ y (List.mem_append_right _ hr)
+  have hp := Hyp.atPlace hat hx
+  have hP : (C.place x.1.focus (hx.tree.sk.has _ x.1.here) C.bd le_rfl).In C :=
+    ⟨Tree.Le.refl _, rfl⟩
+  plain (.atom ⟨_, hp.choose⟩)
     (fun r ⟨z, hz, ho⟩ => by
       rw [List.mem_singleton.mp hz] at ho
-      exact ⟨⟨x, List.mem_append_left _ hl, ho⟩,
-        ⟨y, List.mem_append_right _ hr, (e.occ r).mp ho⟩⟩)
-    (fun _ η _ hΔ => Or.inr (hΔ x hl))
-    (fun _ η hη _ hM => ⟨y, hr, e.sat_of hat (h₁ x (List.mem_append_left _ hl))
-      (h₂ y (List.mem_append_right _ hr)) hη hM⟩)
+      have ex := (Classical.choice hp.choose_spec.2).occ r
+      exact ⟨⟨x, List.mem_append_left _ hl, ex.mp ho⟩,
+        ⟨y, List.mem_append_right _ hr, (e.occ r).mp (ex.mp ho)⟩⟩)
+    (fun _ η hη hΔ => Or.inr ((Classical.choice hp.choose_spec.2).symm.sat_of hat hx hP hη
+      (hΔ x hl)))
+    (fun _ η hη _ hM => ⟨y, hr, e.sat_of hat hx hy hη
+      ((Classical.choice hp.choose_spec.2).sat_of hp.choose_spec.1 hP hx hη hM)⟩)
 
-/-- ⭐**The axiom across, left atom second**: the negation of the right atom. -/
-def axCross' {x y : Hyp σ} (hat : x.2.IsAtom) (hl : x ∈ Δ₂) (hr : y ∈ Θ₁) (e : Hyp.Equiv C x y)
+/-- ⭐**The axiom across, left atom second**: the first case, swapped. -/
+noncomputable def axCross' {x y : Hyp σ} (hat : x.2.IsAtom) (hl : x ∈ Δ₂) (hr : y ∈ Θ₁)
+    (e : Hyp.Equiv C x y)
     (h₁ : HypsIn (Δ₁ ++ Θ₁) C) (h₂ : HypsIn (Δ₂ ++ Θ₂) C) : TItp C Δ₁ Θ₁ Δ₂ Θ₂ :=
   (axCross (Δ₁ := Δ₂) (Θ₁ := Θ₂) (Δ₂ := Δ₁) (Θ₂ := Θ₁) hat hl hr e h₂ h₁).swap
 
 /-- `⊥` on the left of the first part. -/
 def botFirst {Γ : Ctx} (hl : ⟨Γ, (.bot : WFF σ Γ)⟩ ∈ Δ₁) : TItp C Δ₁ Θ₁ Δ₂ Θ₂ :=
-  plain .bot (fun _ h => by cases h) (fun _ ⟨_, h, _⟩ => by cases h)
+  plain .bot (fun _ ⟨_, h, _⟩ => by cases h)
     (fun _ _ _ hΔ => (hΔ _ hl).elim) (fun _ _ _ _ h => h.elim)
 
 /-- `⊥` on the left of the second part. -/
 def botSecond {Γ : Ctx} (hl : ⟨Γ, (.bot : WFF σ Γ)⟩ ∈ Δ₂) : TItp C Δ₁ Θ₁ Δ₂ Θ₂ :=
-  plain .top (fun _ h => by cases h) (fun _ ⟨_, h, _⟩ => by cases h)
+  plain .top (fun _ ⟨_, h, _⟩ => by cases h)
     (fun _ _ _ _ => Or.inr trivial) (fun _ _ _ hΔ _ => (hΔ _ hl).elim)
 
 /-- `⊤` on the right of the first part. -/
 def topFirst {Γ : Ctx} (hr : ⟨Γ, (.top : WFF σ Γ)⟩ ∈ Θ₁) : TItp C Δ₁ Θ₁ Δ₂ Θ₂ :=
-  plain .bot (fun _ h => by cases h) (fun _ ⟨_, h, _⟩ => by cases h)
+  plain .bot (fun _ ⟨_, h, _⟩ => by cases h)
     (fun _ _ _ _ => Or.inl ⟨_, hr, trivial⟩) (fun _ _ _ _ h => h.elim)
 
 /-- `⊤` on the right of the second part. -/
 def topSecond {Γ : Ctx} (hr : ⟨Γ, (.top : WFF σ Γ)⟩ ∈ Θ₂) : TItp C Δ₁ Θ₁ Δ₂ Θ₂ :=
-  plain .top (fun _ h => by cases h) (fun _ ⟨_, h, _⟩ => by cases h)
+  plain .top (fun _ ⟨_, h, _⟩ => by cases h)
     (fun _ _ _ _ => Or.inr trivial) (fun _ _ _ _ _ => ⟨_, hr, trivial⟩)
 
 /-! ## One-premise rules on the same tree -/
@@ -237,21 +304,17 @@ def inv {Δ₁' Θ₁' Δ₂' Θ₂' : List (Hyp σ)} (I : TItp C Δ₁' Θ₁' 
       AllSat η Δ₂' ∧ ¬ SomeSat η Θ₂')
     (o₁ : ∀ r, Hyps.Occ r (Δ₁' ++ Θ₁') → Hyps.Occ r (Δ₁ ++ Θ₁))
     (o₂ : ∀ r, Hyps.Occ r (Δ₂' ++ Θ₂') → Hyps.Occ r (Δ₂ ++ Θ₂)) : TItp C Δ₁ Θ₁ Δ₂ Θ₂ where
-  X := I.X
-  inX := I.inX
-  recs := I.recs
   M := I.M
-  piece := I.piece
   occ r ho := ⟨o₁ r (I.occ r ho).1, o₂ r (I.occ r ho).2⟩
-  right Mdl η hη hΔ hr := by
+  right Mdl η hη hΔ := by
     by_cases hΘ : SomeSat η Θ₁
     · exact Or.inl hΘ
-    · obtain ⟨hΔ', hΘ'⟩ := h₁ Mdl η (hη.anti I.inX.tree) hΔ hΘ
-      exact Or.inr ((I.right Mdl η hη hΔ' hr).resolve_left hΘ')
-  left Mdl η hη hΔ hr hM := by
+    · obtain ⟨hΔ', hΘ'⟩ := h₁ Mdl η hη hΔ hΘ
+      exact Or.inr ((I.right Mdl η hη hΔ').resolve_left hΘ')
+  left Mdl η hη hΔ hM := by
     by_contra hΘ
-    obtain ⟨hΔ', hΘ'⟩ := h₂ Mdl η (hη.anti I.inX.tree) hΔ hΘ
-    exact hΘ' (I.left Mdl η hη hΔ' hr hM)
+    obtain ⟨hΔ', hΘ'⟩ := h₂ Mdl η hη hΔ hΘ
+    exact hΘ' (I.left Mdl η hη hΔ' hM)
 
 /-! ## Two premises -/
 
@@ -259,9 +322,8 @@ variable {A₁ B₁ A₂ B₂ A₁' B₁' A₂' B₂' : List (Hyp σ)}
 
 /-- ⭐**Two premises, the principal formula in the first part** (`∨` of the interpolants): where the
     conclusion's first part fails, one premise's does; where its second part fails, both premises'
-    do.  The second premise is taken on the first's extended tree, so their records do not clash. -/
-def orComb {C₂ : Ctx} (I₁ : TItp C A₁ B₁ A₂ B₂) (I₂ : TItp C₂ A₁' B₁' A₂' B₂')
-    (h12 : I₁.X.In C₂)
+    do. -/
+def orComb (I₁ : TItp C A₁ B₁ A₂ B₂) (I₂ : TItp C A₁' B₁' A₂' B₂')
     (h₁ : ∀ (Mdl : Model.{0} σ) (η : Env Mdl), η.Fits C.tree → AllSat η Δ₁ → ¬ SomeSat η Θ₁ →
       (AllSat η A₁ ∧ ¬ SomeSat η B₁) ∨ (AllSat η A₁' ∧ ¬ SomeSat η B₁'))
     (h₂ : ∀ (Mdl : Model.{0} σ) (η : Env Mdl), η.Fits C.tree → AllSat η Δ₂ → ¬ SomeSat η Θ₂ →
@@ -269,42 +331,28 @@ def orComb {C₂ : Ctx} (I₁ : TItp C A₁ B₁ A₂ B₂) (I₂ : TItp C₂ A�
     (o₁ : ∀ r, Hyps.Occ r (A₁ ++ B₁) ∨ Hyps.Occ r (A₁' ++ B₁') → Hyps.Occ r (Δ₁ ++ Θ₁))
     (o₂ : ∀ r, Hyps.Occ r (A₂ ++ B₂) ∨ Hyps.Occ r (A₂' ++ B₂') → Hyps.Occ r (Δ₂ ++ Θ₂)) :
     TItp C Δ₁ Θ₁ Δ₂ Θ₂ where
-  X := I₂.X
-  inX := (I₁.inX.trans h12).trans I₂.inX
-  recs := I₂.recs ++ I₁.recs
   M := .or I₁.M I₂.M
-  piece x hx := by
-    rcases List.mem_append.mp hx with hx | hx
-    · exact (I₁.piece x hx).trans (h12.trans I₂.inX)
-    · exact I₂.piece x hx
   occ r ho := by
     rcases List.mem_append.mp ho.choose_spec.1 with hx | hx
     · have := I₁.occ r ⟨_, hx, ho.choose_spec.2⟩
       exact ⟨o₁ r (.inl this.1), o₂ r (.inl this.2)⟩
     · have := I₂.occ r ⟨_, hx, ho.choose_spec.2⟩
       exact ⟨o₁ r (.inr this.1), o₂ r (.inr this.2)⟩
-  right Mdl η hη hΔ hr := by
-    have hη₁ : η.Fits I₁.X.tree := hη.anti (h12.tree.trans I₂.inX.tree)
-    have hC : η.Fits C.tree := hη₁.anti I₁.inX.tree
-    have hr₁ : RecSat η I₁.recs true := fun r hr' => hr r (List.mem_append_right _ hr')
-    have hr₂ : RecSat η I₂.recs true := fun r hr' => hr r (List.mem_append_left _ hr')
+  right Mdl η hη hΔ := by
     by_cases hΘ : SomeSat η Θ₁
     · exact Or.inl hΘ
-    · rcases h₁ Mdl η hC hΔ hΘ with ⟨hA, hB⟩ | ⟨hA, hB⟩
-      · exact Or.inr (Or.inl ((I₁.right Mdl η hη₁ hA hr₁).resolve_left hB))
-      · exact Or.inr (Or.inr ((I₂.right Mdl η hη hA hr₂).resolve_left hB))
-  left Mdl η hη hΔ hr hM := by
-    have hη₁ : η.Fits I₁.X.tree := hη.anti (h12.tree.trans I₂.inX.tree)
-    have hC : η.Fits C.tree := hη₁.anti I₁.inX.tree
+    · rcases h₁ Mdl η hη hΔ hΘ with ⟨hA, hB⟩ | ⟨hA, hB⟩
+      · exact Or.inr (Or.inl ((I₁.right Mdl η hη hA).resolve_left hB))
+      · exact Or.inr (Or.inr ((I₂.right Mdl η hη hA).resolve_left hB))
+  left Mdl η hη hΔ hM := by
     by_contra hΘ
-    obtain ⟨⟨hA, hB⟩, ⟨hA', hB'⟩⟩ := h₂ Mdl η hC hΔ hΘ
+    obtain ⟨⟨hA, hB⟩, ⟨hA', hB'⟩⟩ := h₂ Mdl η hη hΔ hΘ
     rcases hM with hM | hM
-    · exact hB (I₁.left Mdl η hη₁ hA (fun r hr' => hr r (List.mem_append_right _ hr')) hM)
-    · exact hB' (I₂.left Mdl η hη hA' (fun r hr' => hr r (List.mem_append_left _ hr')) hM)
+    · exact hB (I₁.left Mdl η hη hA hM)
+    · exact hB' (I₂.left Mdl η hη hA' hM)
 
 /-- ⭐**Two premises, the principal formula in the second part** (`∧` of the interpolants). -/
-def andComb {C₂ : Ctx} (I₁ : TItp C A₁ B₁ A₂ B₂) (I₂ : TItp C₂ A₁' B₁' A₂' B₂')
-    (h12 : I₁.X.In C₂)
+def andComb (I₁ : TItp C A₁ B₁ A₂ B₂) (I₂ : TItp C A₁' B₁' A₂' B₂')
     (h₁ : ∀ (Mdl : Model.{0} σ) (η : Env Mdl), η.Fits C.tree → AllSat η Δ₁ → ¬ SomeSat η Θ₁ →
       (AllSat η A₁ ∧ ¬ SomeSat η B₁) ∧ (AllSat η A₁' ∧ ¬ SomeSat η B₁'))
     (h₂ : ∀ (Mdl : Model.{0} σ) (η : Env Mdl), η.Fits C.tree → AllSat η Δ₂ → ¬ SomeSat η Θ₂ →
@@ -312,73 +360,204 @@ def andComb {C₂ : Ctx} (I₁ : TItp C A₁ B₁ A₂ B₂) (I₂ : TItp C₂ A
     (o₁ : ∀ r, Hyps.Occ r (A₁ ++ B₁) ∨ Hyps.Occ r (A₁' ++ B₁') → Hyps.Occ r (Δ₁ ++ Θ₁))
     (o₂ : ∀ r, Hyps.Occ r (A₂ ++ B₂) ∨ Hyps.Occ r (A₂' ++ B₂') → Hyps.Occ r (Δ₂ ++ Θ₂)) :
     TItp C Δ₁ Θ₁ Δ₂ Θ₂ where
-  X := I₂.X
-  inX := (I₁.inX.trans h12).trans I₂.inX
-  recs := I₂.recs ++ I₁.recs
   M := .and I₁.M I₂.M
-  piece x hx := by
-    rcases List.mem_append.mp hx with hx | hx
-    · exact (I₁.piece x hx).trans (h12.trans I₂.inX)
-    · exact I₂.piece x hx
   occ r ho := by
     rcases List.mem_append.mp ho.choose_spec.1 with hx | hx
     · have := I₁.occ r ⟨_, hx, ho.choose_spec.2⟩
       exact ⟨o₁ r (.inl this.1), o₂ r (.inl this.2)⟩
     · have := I₂.occ r ⟨_, hx, ho.choose_spec.2⟩
       exact ⟨o₁ r (.inr this.1), o₂ r (.inr this.2)⟩
-  right Mdl η hη hΔ hr := by
-    have hη₁ : η.Fits I₁.X.tree := hη.anti (h12.tree.trans I₂.inX.tree)
-    have hC : η.Fits C.tree := hη₁.anti I₁.inX.tree
+  right Mdl η hη hΔ := by
     by_cases hΘ : SomeSat η Θ₁
     · exact Or.inl hΘ
-    · obtain ⟨⟨hA, hB⟩, ⟨hA', hB'⟩⟩ := h₁ Mdl η hC hΔ hΘ
-      exact Or.inr ⟨(I₁.right Mdl η hη₁ hA (fun r hr' => hr r (List.mem_append_right _ hr'))
-        ).resolve_left hB,
-        (I₂.right Mdl η hη hA' (fun r hr' => hr r (List.mem_append_left _ hr'))).resolve_left hB'⟩
-  left Mdl η hη hΔ hr hM := by
-    have hη₁ : η.Fits I₁.X.tree := hη.anti (h12.tree.trans I₂.inX.tree)
-    have hC : η.Fits C.tree := hη₁.anti I₁.inX.tree
+    · obtain ⟨⟨hA, hB⟩, ⟨hA', hB'⟩⟩ := h₁ Mdl η hη hΔ hΘ
+      exact Or.inr ⟨(I₁.right Mdl η hη hA).resolve_left hB,
+        (I₂.right Mdl η hη hA').resolve_left hB'⟩
+  left Mdl η hη hΔ hM := by
     by_contra hΘ
-    rcases h₂ Mdl η hC hΔ hΘ with ⟨hA, hB⟩ | ⟨hA, hB⟩
-    · exact hB (I₁.left Mdl η hη₁ hA (fun r hr' => hr r (List.mem_append_right _ hr')) hM.1)
-    · exact hB (I₂.left Mdl η hη hA (fun r hr' => hr r (List.mem_append_left _ hr')) hM.2)
+    rcases h₂ Mdl η hη hΔ hΘ with ⟨hA, hB⟩ | ⟨hA, hB⟩
+    · exact hB (I₁.left Mdl η hη hA hM.1)
+    · exact hB (I₂.left Mdl η hη hA hM.2)
 
-/-! ## Recording an eigenroot -/
+/-! ## Eigen rules: binding at once -/
 
-/-- ⭐**An eigen rule in the first part**: its root and eigen formula recorded, the premise's
-    interpolant kept.  Where the conclusion's first part fails and the eigen formula holds, the
-    premise's first part fails. -/
-def recordFirst {C' : Ctx} {A₁ B₁ : List (Hyp σ)} (I : TItp C' A₁ B₁ Δ₂ Θ₂) (hC : C.In C')
-    (r : Root) (T : VarType) (e : Hyp σ)
-    (h₁ : ∀ (Mdl : Model.{0} σ) (η : Env Mdl), η.Fits C'.tree → AllSat η Δ₁ → sat η e.2 →
-      ¬ SomeSat η Θ₁ → AllSat η A₁ ∧ ¬ SomeSat η B₁)
+/-- ⭐**An eigen rule in the first part**: the premise's interpolant under a first-part binder of
+    the new root, annotated with the eigen formula.  The rule's content is three semantic facts: an
+    environment of the conclusion's tree, the new root set to any object of its type, fits the
+    premise's; where the conclusion's first part fails, some object satisfies the eigen formula and
+    makes the premise's first part fail; and the second part does not see the new root. -/
+def bindFirst {C' : Ctx} (I : TItp C' A₁ B₁ Δ₂ Θ₂) (r : Root) (T : VarType) (e : Hyp σ)
+    (hfit : ∀ (Mdl : Model.{0} σ) (η : Env Mdl) (o : Mdl.frame.Dom T (η.world r.pos)),
+      η.Fits C.tree → (η.set r ⟨_, T, o⟩).Fits C'.tree)
+    (h₁ : ∀ (Mdl : Model.{0} σ) (η : Env Mdl), η.Fits C.tree → AllSat η Δ₁ → ¬ SomeSat η Θ₁ →
+      ∃ o : Mdl.frame.Dom T (η.world r.pos), sat (η.set r ⟨_, T, o⟩) e.2 ∧
+        AllSat (η.set r ⟨_, T, o⟩) A₁ ∧ ¬ SomeSat (η.set r ⟨_, T, o⟩) B₁)
+    (h₂ : ∀ (Mdl : Model.{0} σ) (η : Env Mdl) (o : Mdl.frame.Dom T (η.world r.pos)),
+      η.Fits C.tree → (AllSat η Δ₂ ↔ AllSat (η.set r ⟨_, T, o⟩) Δ₂) ∧
+        (SomeSat η Θ₂ ↔ SomeSat (η.set r ⟨_, T, o⟩) Θ₂))
     (o₁ : ∀ r, Hyps.Occ r (A₁ ++ B₁) → Hyps.Occ r (Δ₁ ++ Θ₁)) : TItp C Δ₁ Θ₁ Δ₂ Θ₂ where
-  X := I.X
-  inX := hC.trans I.inX
-  recs := I.recs ++ [⟨r, T, true, e⟩]
-  M := I.M
-  piece := I.piece
-  occ r ho := ⟨o₁ r (I.occ r ho).1, (I.occ r ho).2⟩
-  right Mdl η hη hΔ hr := by
+  M := .bind r T true e I.M
+  occ r' ho := ⟨o₁ r' (I.occ r' ho).1, (I.occ r' ho).2⟩
+  right Mdl η hη hΔ := by
     by_cases hΘ : SomeSat η Θ₁
     · exact Or.inl hΘ
-    · have he : sat η e.2 :=
-        hr ⟨r, T, true, e⟩ (List.mem_append_right _ (List.mem_singleton_self _)) rfl
-      obtain ⟨hA, hB⟩ := h₁ Mdl η (hη.anti I.inX.tree) hΔ he hΘ
-      exact Or.inr ((I.right Mdl η hη hA fun r' hr' => hr r' (List.mem_append_left _ hr')
-        ).resolve_left hB)
-  left Mdl η hη hΔ hr hM :=
-    I.left Mdl η hη hΔ (fun r' hr' => hr r' (List.mem_append_left _ hr')) hM
+    · obtain ⟨o, he, hA, hB⟩ := h₁ Mdl η hη hΔ hΘ
+      exact Or.inr ⟨o, he, (I.right Mdl _ (hfit Mdl η o hη) hA).resolve_left hB⟩
+  left Mdl η hη hΔ hM := by
+    obtain ⟨o, hM⟩ := hM
+    have hs := h₂ Mdl η o hη
+    exact hs.2.mpr (I.left Mdl _ (hfit Mdl η o hη) (hs.1.mp hΔ) hM)
 
 /-- ⭐**An eigen rule in the second part**: the first-part case seen through the swap. -/
-def recordSecond {C' : Ctx} {A₂ B₂ : List (Hyp σ)} (I : TItp C' Δ₁ Θ₁ A₂ B₂) (hC : C.In C')
-    (r : Root) (T : VarType) (e : Hyp σ)
-    (h₂ : ∀ (Mdl : Model.{0} σ) (η : Env Mdl), η.Fits C'.tree → AllSat η Δ₂ → sat η e.2 →
-      ¬ SomeSat η Θ₂ → AllSat η A₂ ∧ ¬ SomeSat η B₂)
+def bindSecond {C' : Ctx} (I : TItp C' Δ₁ Θ₁ A₂ B₂) (r : Root) (T : VarType) (e : Hyp σ)
+    (hfit : ∀ (Mdl : Model.{0} σ) (η : Env Mdl) (o : Mdl.frame.Dom T (η.world r.pos)),
+      η.Fits C.tree → (η.set r ⟨_, T, o⟩).Fits C'.tree)
+    (h₂ : ∀ (Mdl : Model.{0} σ) (η : Env Mdl), η.Fits C.tree → AllSat η Δ₂ → ¬ SomeSat η Θ₂ →
+      ∃ o : Mdl.frame.Dom T (η.world r.pos), sat (η.set r ⟨_, T, o⟩) e.2 ∧
+        AllSat (η.set r ⟨_, T, o⟩) A₂ ∧ ¬ SomeSat (η.set r ⟨_, T, o⟩) B₂)
+    (h₁ : ∀ (Mdl : Model.{0} σ) (η : Env Mdl) (o : Mdl.frame.Dom T (η.world r.pos)),
+      η.Fits C.tree → (AllSat η Δ₁ ↔ AllSat (η.set r ⟨_, T, o⟩) Δ₁) ∧
+        (SomeSat η Θ₁ ↔ SomeSat (η.set r ⟨_, T, o⟩) Θ₁))
     (o₂ : ∀ r, Hyps.Occ r (A₂ ++ B₂) → Hyps.Occ r (Δ₂ ++ Θ₂)) : TItp C Δ₁ Θ₁ Δ₂ Θ₂ :=
-  (recordFirst (Δ₁ := Δ₂) (Θ₁ := Θ₂) I.swap hC r T e h₂ o₂).swap
+  (bindFirst (Δ₁ := Δ₂) (Θ₁ := Θ₂) (Δ₂ := Δ₁) (Θ₂ := Θ₁) I.swap r T e hfit h₂ h₁ o₂).swap
 
 end TItp
+
+/-! ## The end: the plain reading as a formula -/
+
+/-- The slot a binder at `Y` uses is no root of `Y` with a fresh entry. -/
+theorem slot_not_typed {Y : Ctx} {T : VarType} {r : Root}
+    (hr : (Y.addEntry (.decl T)).tree.Typed r) : r ≠ ⟨Y.focus, .bnd Y.sd⟩ := by
+  intro e
+  subst e
+  have ht : (Y.addEntry (.decl T)).tree.Typed
+      ⟨(Y.addEntry (.decl T)).focus, .bnd (Y.addEntry (.decl T)).sd⟩ := by
+    rw [Ctx.sd_addEntry]; exact hr
+  exact (Y.addEntry (.decl T)).slots.ne ht _ rfl
+
+/-- The abstraction's source environment agrees with the fresh root set. -/
+theorem abstract_agree {Mdl : Model.{0} σ} {Y : Ctx} {T : VarType} (η : Env Mdl)
+    (o : Mdl.frame.Dom T (η.world Y.focus)) :
+    Env.Agree (Y.addEntry (.decl T)).tree
+      ((Subst.id.set Y.toView.newRoot (.ren (.root ⟨Y.focus, .bnd Y.sd⟩)) : Subst σ).env
+        (η.set ⟨Y.focus, .bnd Y.sd⟩ ⟨_, T, o⟩))
+      (η.set Y.toView.newRoot ⟨_, T, o⟩) := by
+  refine ⟨fun _ _ => rfl, fun r hr => ?_⟩
+  have hslot := slot_not_typed hr
+  by_cases h : r = Y.toView.newRoot
+  · subst h
+    simp [Subst.env, Subst.set_self, SubE.val, Env.get_root, Env.set]
+  · simp [Subst.env, Subst.set_ne h, Subst.id, SubE.val, Env.get_root, Env.set, h, hslot]
+
+/-- ⭐**Binding a fresh root**: the existential over its abstracted slot says that some object of
+    the type, put at the fresh root, satisfies the formula. -/
+theorem sat_ex_abstractFresh {Mdl : Model.{0} σ} {Y : Ctx} {T : VarType}
+    (χ : WFF σ (Y.addEntry (.decl T))) {η : Env Mdl} (hη : η.Fits Y.tree) :
+    sat η (WFF.ex T χ.abstractFresh) ↔
+      ∃ o : Mdl.frame.Dom T (η.world Y.focus), sat (η.set Y.toView.newRoot ⟨_, T, o⟩) χ := by
+  simp only [sat]
+  refine exists_congr fun o => ?_
+  unfold WFF.abstractFresh
+  rw [sat_subst (Model.full _) χ _ (hη.bind o)]
+  exact sat_agree χ (abstract_agree η o)
+
+/-- ⭐**Binding a fresh root universally.** -/
+theorem sat_all_abstractFresh {Mdl : Model.{0} σ} {Y : Ctx} {T : VarType}
+    (χ : WFF σ (Y.addEntry (.decl T))) {η : Env Mdl} (hη : η.Fits Y.tree) :
+    sat η (WFF.all T χ.abstractFresh) ↔
+      ∀ o : Mdl.frame.Dom T (η.world Y.focus), sat (η.set Y.toView.newRoot ⟨_, T, o⟩) χ := by
+  simp only [sat]
+  refine forall_congr' fun o => ?_
+  unfold WFF.abstractFresh
+  rw [sat_subst (Model.full _) χ _ (hη.bind o)]
+  exact sat_agree χ (abstract_agree η o)
+
+namespace MFB
+
+/-- ⭐**Readable at the focus of `Y`**: every hypothesis at `Y`'s focus with no route on a tree
+    within `Y`'s, every binder binding `Y`'s fresh root (and what is under it readable one entry
+    on). -/
+def FScoped : MFB σ → Ctx → Prop
+  | atom x, Y => x.1.tree.Le Y.tree ∧ x.1.sd = Y.sd ∧ x.1.focus = Y.focus ∧ x.1.past = []
+  | top, _ => True
+  | bot, _ => True
+  | and A B, Y => A.FScoped Y ∧ B.FScoped Y
+  | or A B, Y => A.FScoped Y ∧ B.FScoped Y
+  | bind r T _ _ B, Y => r = Y.toView.newRoot ∧ B.FScoped (Y.addEntry (.decl T))
+
+/-- A hypothesis readable at the focus, moved there. -/
+theorem FScoped.moves {x : Hyp σ} {Y : Ctx} (h : (atom x).FScoped Y) :
+    x.1.Moves (fun p => p) Y :=
+  ⟨⟨h.2.2.1.symm, .of_le h.1⟩, h.2.1, by rw [h.2.2.2]; exact List.nil_prefix⟩
+
+/-- ⭐**The plain reading as one formula** at `Y`: hypotheses moved to the focus, binders as
+    quantifiers over their abstracted roots. -/
+def conv : (M : MFB σ) → (Y : Ctx) → M.FScoped Y → WFF σ Y
+  | atom x, _, h => x.2.move (FScoped.moves h)
+  | top, _, _ => .top
+  | bot, _, _ => .bot
+  | and A B, Y, h => .and (A.conv Y h.1) (B.conv Y h.2)
+  | or A B, Y, h => .or (A.conv Y h.1) (B.conv Y h.2)
+  | bind _ T true _ B, _, h => .ex T (B.conv _ h.2).abstractFresh
+  | bind _ T false _ B, _, h => .all T (B.conv _ h.2).abstractFresh
+
+/-- ⭐⭐**The formula reads as the plain reading**, on an environment fitting the tree. -/
+theorem sat_conv {Mdl : Model.{0} σ} : ∀ (M : MFB σ) (Y : Ctx) (h : M.FScoped Y) (η : Env Mdl),
+    η.Fits Y.tree → (sat η (M.conv Y h) ↔ M.satP η)
+  | atom x, _, h, η, _ => sat_move x.2 (FScoped.moves h) η
+  | top, _, _, _, _ => Iff.rfl
+  | bot, _, _, _, _ => Iff.rfl
+  | and A B, Y, h, η, hη => and_congr (sat_conv A Y h.1 η hη) (sat_conv B Y h.2 η hη)
+  | or A B, Y, h, η, hη => or_congr (sat_conv A Y h.1 η hη) (sat_conv B Y h.2 η hη)
+  | bind r T true _ B, Y, h, η, hη => by
+      obtain ⟨rfl, hB⟩ := h
+      simp only [conv, satP]
+      rw [sat_ex_abstractFresh _ hη]
+      exact exists_congr fun o => sat_conv B _ hB _ (hη.addEntry o)
+  | bind r T false _ B, Y, h, η, hη => by
+      obtain ⟨rfl, hB⟩ := h
+      simp only [conv, satP]
+      rw [sat_all_abstractFresh _ hη]
+      exact forall_congr' fun o => sat_conv B _ hB _ (hη.addEntry o)
+
+/-- The formula uses only the hypotheses' relation symbols. -/
+theorem occ_conv (r : σ.RelSyms) : ∀ (M : MFB σ) (Y : Ctx) (h : M.FScoped Y),
+    (M.conv Y h).Occ r → M.Occ r
+  | atom x, _, h, ho => ⟨x, List.mem_singleton_self _, (WFF.occ_move r _ _).mp ho⟩
+  | top, _, _, ho => ho.elim
+  | bot, _, _, ho => ho.elim
+  | and A B, Y, h, ho => by
+      rcases ho with ho | ho
+      · obtain ⟨y, hy, hy'⟩ := occ_conv r A Y h.1 ho
+        exact ⟨y, List.mem_append_left _ hy, hy'⟩
+      · obtain ⟨y, hy, hy'⟩ := occ_conv r B Y h.2 ho
+        exact ⟨y, List.mem_append_right _ hy, hy'⟩
+  | or A B, Y, h, ho => by
+      rcases ho with ho | ho
+      · obtain ⟨y, hy, hy'⟩ := occ_conv r A Y h.1 ho
+        exact ⟨y, List.mem_append_left _ hy, hy'⟩
+      · obtain ⟨y, hy, hy'⟩ := occ_conv r B Y h.2 ho
+        exact ⟨y, List.mem_append_right _ hy, hy'⟩
+  | bind _ T true _ B, _, h, ho => occ_conv r B _ h.2 ((WFF.occ_subst r _ _ _).mp ho)
+  | bind _ T false _ B, _, h, ho => occ_conv r B _ h.2 ((WFF.occ_subst r _ _ _).mp ho)
+
+end MFB
+
+/-- ⭐⭐**Craig at the end**: a tree interpolant readable at the focus is one formula there, with
+    the common relation symbols, implied by the first part (`Δ₁ ⊢ χ, Θ₁`) and implying the second
+    (`χ, Δ₂ ⊢ Θ₂`). -/
+theorem TItp.formula {C : Ctx} {Δ₁ Θ₁ Δ₂ Θ₂ : List (Hyp σ)} (I : TItp C Δ₁ Θ₁ Δ₂ Θ₂)
+    (h : I.M.FScoped C) :
+    ∃ χ : WFF σ C, (∀ r, χ.Occ r → Hyps.Occ r (Δ₁ ++ Θ₁) ∧ Hyps.Occ r (Δ₂ ++ Θ₂)) ∧
+      (∀ (Mdl : Model.{0} σ) (η : Env Mdl), η.Fits C.tree → AllSat η Δ₁ →
+        SomeSat η Θ₁ ∨ sat η χ) ∧
+      (∀ (Mdl : Model.{0} σ) (η : Env Mdl), η.Fits C.tree → AllSat η Δ₂ → sat η χ →
+        SomeSat η Θ₂) :=
+  ⟨I.M.conv C h, fun r ho => I.occ r (MFB.occ_conv r I.M C h ho),
+    fun Mdl η hη hΔ => (I.right Mdl η hη hΔ).imp_right fun hM =>
+      (MFB.sat_conv I.M C h η hη).mpr (MFB.satL_P I.M η hM),
+    fun Mdl η hη hΔ hχ =>
+      I.left Mdl η hη hΔ (MFB.satP_R I.M η ((MFB.sat_conv I.M C h η hη).mp hχ))⟩
 
 /-! ## Derivations on a larger tree -/
 
