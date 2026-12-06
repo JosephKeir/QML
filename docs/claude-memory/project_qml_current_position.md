@@ -1655,4 +1655,9 @@ Next (e): the normal form recursion; then (f) conversion by moves and (O).
 readings, same tree, same symbols (QML_v13_TreeNorm ~2300 lines, qbuild clean).  Next (f): conversion (atoms
 lowered to their path: needs a "slots on the focus's ancestors" placement fact; branch labels through a position
 map ρ), then (O) with ND by completeness.  Spec §5.20 has the (f) paper note.
+**2026-12-06, end of step 4**: (a)-(e) committed d47fb7a.  (f) BUILT, uncommitted: QML_v13_TreeConv —
+conversion without a position map (Ctx.withBd + Ctx.Inc), atoms lowered to their path (contexts with no
+slots), craigOne / craigOne_root / craigOneND: ⭐MILESTONE 1 (O) DONE (K, D, T, 4 + strong T, D, every type,
+one-node contexts without slots).  Placed/PlacedN gained: atoms UpFree, branch label above the tree's labels.
+Next: milestone 2 (naming flag N + lifting lemma) per spec §5.20, or the branch-free (T) on larger trees.
 

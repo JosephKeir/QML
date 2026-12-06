@@ -121,12 +121,19 @@ theorem CoverAt.eq (hB : ModalSys.B = false) (h5 : ModalSys.Five = false)
 
 /-! ## Placement for the normal form -/
 
+/-- A branch's label is above every label of a smaller tree. -/
+theorem labels_mono {L L' : Tree} {c p : Pos}
+    (h : ∃ b, c = b :: p ∧ ∀ q, L.Has q → ∀ d ∈ q, d < b) (hs : ∀ q, L'.Has q → L.Has q) :
+    ∃ b, c = b :: p ∧ ∀ q, L'.Has q → ∀ d ∈ q, d < b :=
+  h.imp fun _ h => ⟨h.1, fun q hq => h.2 q (hs q hq)⟩
+
 namespace MFB
 
 /-- ⭐**Placed for the normal form**: as `Placed`, but hypotheses and eigen formulas only within the
     tree on their focus's ancestors, and eigen formulas at their root's place. -/
 def PlacedN : MFB σ → Tree → ℕ → Prop
-  | atom x, L, sd => L.Has x.1.focus ∧ x.1.sd = sd ∧ x.1.past = [] ∧ x.1.tree.PathLe L x.1.focus
+  | atom x, L, sd => L.Has x.1.focus ∧ x.1.sd = sd ∧ x.1.past = [] ∧
+      x.1.tree.PathLe L x.1.focus ∧ x.2.UpFree
   | top, _, _ => True
   | bot, _, _ => True
   | and A B, L, sd => A.PlacedN L sd ∧ B.PlacedN L sd
@@ -135,11 +142,12 @@ def PlacedN : MFB σ → Tree → ℕ → Prop
       e.1.focus = r.pos ∧ e.1.tree.PathLe (L.modify (Layer.addE (.decl T)) r.pos) r.pos ∧
       B.PlacedN (L.modify (Layer.addE (.decl T)) r.pos) sd
   | opn y _ B, L, sd => (∃ X, L.Wit y X) ∧ B.PlacedN (L.modify (Layer.openF y) y.pos) sd
-  | branch p c _ B, L, sd => L.Has p ∧ ¬ L.Has c ∧ (∃ b, c = b :: p) ∧
+  | branch p c _ B, L, sd => L.Has p ∧ ¬ L.Has c ∧
+      (∃ b, c = b :: p ∧ ∀ q, L.Has q → ∀ d ∈ q, d < b) ∧
       (∀ q, L.Has q → ¬ c <:+ q) ∧ B.PlacedN (L.add c false) sd
 
 theorem PlacedN.neg : ∀ {M : MFB σ} {L : Tree} {sd : ℕ}, M.PlacedN L sd → M.neg.PlacedN L sd
-  | atom _, _, _, h => h
+  | atom _, _, _, h => ⟨h.1, h.2.1, h.2.2.1, h.2.2.2.1, h.2.2.2.2, trivial⟩
   | top, _, _, _ => trivial
   | bot, _, _, _ => trivial
   | and _ _, _, _, h => ⟨h.1.neg, h.2.neg⟩
@@ -152,7 +160,7 @@ theorem PlacedN.neg : ∀ {M : MFB σ} {L : Tree} {sd : ℕ}, M.PlacedN L sd →
 theorem Placed.toN (hB : ModalSys.B = false) (h5 : ModalSys.Five = false)
     (h4s : ModalSys.FourStrong = false) (h4w : ModalSys.FourStrongW = false) :
     ∀ {M : MFB σ} {L : Tree} {sd : ℕ}, M.Placed L sd → M.PlacedN L sd
-  | atom x, _, _, h => ⟨h.1.sk.has _ x.1.here, h.2.1, h.2.2, h.1.pathLe _⟩
+  | atom x, _, _, h => ⟨h.1.sk.has _ x.1.here, h.2.1, h.2.2.1, h.1.pathLe _, h.2.2.2⟩
   | top, _, _, _ => trivial
   | bot, _, _, _ => trivial
   | and _ _, _, _, h => ⟨Placed.toN hB h5 h4s h4w h.1, Placed.toN hB h5 h4s h4w h.2⟩
@@ -256,7 +264,7 @@ theorem MFB.agreeOff {D : Pos → Prop} (hD : ∀ a q : Pos, a <:+ q → D a →
       Env.AgreeOff D L η η' →
       (M.satL η ↔ M.satL η') ∧ (M.satR η ↔ M.satR η') ∧ (M.satP η ↔ M.satP η')
   | .atom x, _, _, _, _, hP, hA, h => by
-      have := sat_agreeP hB h5 x.2 ((h.toP hD hA).ofPathLe hP.2.2.2)
+      have := sat_agreeP hB h5 x.2 ((h.toP hD hA).ofPathLe hP.2.2.2.1)
       exact ⟨this, this, this⟩
   | .top, _, _, _, _, _, _, _ => ⟨Iff.rfl, Iff.rfl, Iff.rfl⟩
   | .bot, _, _, _, _, _, _, _ => ⟨Iff.rfl, Iff.rfl, Iff.rfl⟩
@@ -1068,7 +1076,8 @@ end Tree.Eqv
 /-- ⭐**Placement depends only on the layers.** -/
 theorem MFB.PlacedN.congr : ∀ {M : MFB σ} {L L' : Tree} {sd : ℕ}, L.Eqv L' → M.PlacedN L sd →
     M.PlacedN L' sd
-  | .atom _, _, _, _, hE, h => ⟨hE.le.sk.has _ h.1, h.2.1, h.2.2.1, hE.pathLe h.2.2.2⟩
+  | .atom _, _, _, _, hE, h =>
+      ⟨hE.le.sk.has _ h.1, h.2.1, h.2.2.1, hE.pathLe h.2.2.2.1, h.2.2.2.2⟩
   | .top, _, _, _, _, _ => trivial
   | .bot, _, _, _, _, _ => trivial
   | .and _ _, _, _, _, hE, h => ⟨PlacedN.congr hE h.1, PlacedN.congr hE h.2⟩
@@ -1078,7 +1087,8 @@ theorem MFB.PlacedN.congr : ∀ {M : MFB σ} {L L' : Tree} {sd : ℕ}, L.Eqv L' 
   | .opn _ _ _, _, _, _, hE, h =>
       ⟨h.1.imp fun _ h => hE.le.wit h, PlacedN.congr (hE.modify _ _) h.2⟩
   | .branch _ _ _ _, _, _, _, hE, h =>
-      ⟨hE.le.sk.has _ h.1, fun h' => h.2.1 (hE.symm.le.sk.has _ h'), h.2.2.1,
+      ⟨hE.le.sk.has _ h.1, fun h' => h.2.1 (hE.symm.le.sk.has _ h'),
+        labels_mono h.2.2.1 fun _ hq => hE.symm.le.sk.has _ hq,
         fun q hq => h.2.2.2.1 q (hE.symm.le.sk.has _ hq), PlacedN.congr (hE.add _ _) h.2.2.2.2⟩
 
 /-! ## The shift keeps the placement -/
@@ -1139,11 +1149,11 @@ theorem MFB.PlacedN.shift : ∀ {M : MFB σ} {L : Tree} {sd : ℕ}, L.Has q →
     (M.shift q n e).PlacedN (L.shift q n e) sd
   | .atom x, L, _, _, _, h => by
       refine ⟨Tree.has_shift.mpr h.1, (Tree.nextSlot_shift _).trans h.2.1, h.2.2.1,
-        fun p hp ℓ' hℓ' => ?_⟩
+        fun p hp ℓ' hℓ' => ?_, (WFF.upFree_move _ _).mpr h.2.2.2.2⟩
       change (x.1.tree.shift q n e).at p = _ at hℓ'
       rw [Tree.at_shift, Option.map_eq_some_iff] at hℓ'
       obtain ⟨ℓ, hℓ, rfl⟩ := hℓ'
-      obtain ⟨ℓ₁, hℓ₁, hle⟩ := h.2.2.2 p hp ℓ hℓ
+      obtain ⟨ℓ₁, hℓ₁, hle⟩ := h.2.2.2.1 p hp ℓ hℓ
       exact ⟨_, by rw [Tree.at_shift, hℓ₁]; rfl, hle.shiftAt⟩
   | .top, _, _, _, _, _ => trivial
   | .bot, _, _, _, _, _ => trivial
@@ -1196,7 +1206,8 @@ theorem MFB.PlacedN.shift : ∀ {M : MFB σ} {L : Tree} {sd : ℕ}, L.Has q →
       · exact hn ℓ' h'
   | .branch p c _ B, L, _, hq, hn, h => by
       have hc : c ≠ q := fun e' => h.2.1 (e' ▸ hq)
-      refine ⟨Tree.has_shift.mpr h.1, fun h' => h.2.1 (Tree.has_shift.mp h'), h.2.2.1,
+      refine ⟨Tree.has_shift.mpr h.1, fun h' => h.2.1 (Tree.has_shift.mp h'),
+        labels_mono h.2.2.1 fun q' hq' => Tree.has_shift.mp hq',
         fun q' hq' => h.2.2.2.1 q' (Tree.has_shift.mp hq'), PlacedN.congr
           (Tree.shift_add c hc) (PlacedN.shift ((Tree.le_add h.2.1 false).sk.has _ hq)
             (fun ℓ' h' => ?_) h.2.2.2.2)⟩
@@ -1284,7 +1295,8 @@ def Pl : Hole σ → Tree → ℕ → Prop
       e.1.focus = r.pos ∧ e.1.tree.PathLe (L.modify (Layer.addE (.decl T)) r.pos) r.pos) ∧
       K.Pl (L.modify (Layer.addE (.decl T)) r.pos) sd
   | opn y _ K, L, sd => (∃ X, L.Wit y X) ∧ K.Pl (L.modify (Layer.openF y) y.pos) sd
-  | branch p c _ K, L, sd => (L.Has p ∧ ¬ L.Has c ∧ (∃ b, c = b :: p) ∧
+  | branch p c _ K, L, sd => (L.Has p ∧ ¬ L.Has c ∧
+      (∃ b, c = b :: p ∧ ∀ q, L.Has q → ∀ d ∈ q, d < b) ∧
       ∀ q, L.Has q → ¬ c <:+ q) ∧ K.Pl (L.add c false) sd
 
 /-- ⭐**Placement splits at the hole.** -/
@@ -1612,9 +1624,9 @@ theorem MFB.PlacedN.grow : ∀ {M : MFB σ} {L L' : Tree} {sd : ℕ}, L.Grow L' 
     M.PlacedN L' sd
   | .atom _, _, _, _, hG, h =>
       ⟨hG.le.sk.has _ h.1, h.2.1, h.2.2.1, fun p hp ℓ hℓ => by
-        obtain ⟨ℓ₁, h₁, hl⟩ := h.2.2.2 p hp ℓ hℓ
+        obtain ⟨ℓ₁, h₁, hl⟩ := h.2.2.2.1 p hp ℓ hℓ
         obtain ⟨ℓ₂, h₂, hl'⟩ := hG.le p ℓ₁ h₁
-        exact ⟨ℓ₂, h₂, hl.trans hl'⟩⟩
+        exact ⟨ℓ₂, h₂, hl.trans hl'⟩, h.2.2.2.2⟩
   | .top, _, _, _, _, _ => trivial
   | .bot, _, _, _, _, _ => trivial
   | .and _ _, _, _, _, hG, h => ⟨PlacedN.grow hG h.1, PlacedN.grow hG h.2⟩
@@ -1634,7 +1646,7 @@ theorem MFB.PlacedN.grow : ∀ {M : MFB σ} {L L' : Tree} {sd : ℕ}, L.Grow L' 
       ⟨h.1.imp fun _ h => hG.le.wit h, PlacedN.grow (hG.modify (f := Layer.openF y)
         (fun _ _ h _ => h.openF y) (fun _ => rfl) (fun _ _ h => h) _) h.2⟩
   | .branch _ c b _, _, _, _, hG, h =>
-      ⟨hG.le.sk.has _ h.1, fun h' => h.2.1 (hG.has _ h'), h.2.2.1,
+      ⟨hG.le.sk.has _ h.1, fun h' => h.2.1 (hG.has _ h'), labels_mono h.2.2.1 hG.has,
         fun q hq => h.2.2.2.1 q (hG.has q hq), PlacedN.grow (hG.add c h.2.1 false) h.2.2.2.2⟩
 
 section restrict
@@ -1649,7 +1661,7 @@ theorem MFB.PlacedN.restrict {D : Pos → Prop} (hD : ∀ a q : Pos, a <:+ q →
       (∀ p, ¬ D p → L.at p = L₁.at p) → (∀ p, L.Has p → L₁.Has p) → M.PlacedN L sd
   | .atom x, _, _, _, h, hA, hag, _ =>
       ⟨by rw [Tree.Has, hag _ hA]; exact h.1, h.2.1, h.2.2.1, fun p hp ℓ hℓ => by
-        rw [hag p fun hd => hA (hD p _ hp hd)]; exact h.2.2.2 p hp ℓ hℓ⟩
+        rw [hag p fun hd => hA (hD p _ hp hd)]; exact h.2.2.2.1 p hp ℓ hℓ, h.2.2.2.2⟩
   | .top, _, _, _, _, _, _, _ => trivial
   | .bot, _, _, _, _, _, _, _ => trivial
   | .and _ _, _, _, _, h, hA, hag, hs =>
@@ -1679,7 +1691,8 @@ theorem MFB.PlacedN.restrict {D : Pos → Prop} (hD : ∀ a q : Pos, a <:+ q →
   | .branch p c _ _, L, L₁, _, h, hA, hag, hs => by
       have hag' : ∀ q, ¬ D q → (L.add c false).at q = (L₁.add c false).at q := fun q hq => by
         simp only [Tree.at_add, hag q hq]
-      exact ⟨by rw [Tree.Has, hag _ hA.1]; exact h.1, fun h' => h.2.1 (hs c h'), h.2.2.1,
+      exact ⟨by rw [Tree.Has, hag _ hA.1]; exact h.1, fun h' => h.2.1 (hs c h'),
+        labels_mono h.2.2.1 hs,
         fun q hq => h.2.2.2.1 q (hs q hq), PlacedN.restrict hD h.2.2.2.2 hA.2.2 hag'
           fun q hq => by
             rcases Tree.has_add hq with rfl | hq
@@ -1943,8 +1956,8 @@ theorem Hole.pl_shiftSib (T : VarType) (hq : ¬ D q) : ∀ (K : Hole σ) {L : Tr
       have hne : c ≠ q := fun e' => hq (e' ▸ hK.1)
       have hm : ∀ q', (L.modify (Layer.addE (.decl T)) q).Has q' ↔ L.Has q' :=
         fun q' => Tree.has_modify (f := Layer.addE (.decl T)) fun _ => rfl
-      exact ⟨⟨(hm p).mpr h₁, fun h' => h₂ ((hm c).mp h'), h₃,
-        fun q' hq' => h₄ q' ((hm q').mp hq')⟩,
+      exact ⟨⟨(hm p).mpr h₁, fun h' => h₂ ((hm c).mp h'),
+        labels_mono h₃ fun q' hq' => (hm q').mp hq', fun q' hq' => h₄ q' ((hm q').mp hq')⟩,
         Hole.Pl.congr (Tree.Eqv.add_modify L _ false hne)
           (Hole.pl_shiftSib T hq K hK.2 hK' (hO.add h₂ false)
             (by rw [Tree.at_add_ne (Ne.symm hne)]; exact hℓ))⟩
@@ -2096,7 +2109,7 @@ theorem MFB.away_of_loc {D : Pos → Prop} : ∀ (M : MFB σ) {L : Tree} {sd : �
   | .branch p c _ B, _, _, a, hP, hL, h0, hD => by
       simp only [MFB.cnt] at h0
       split_ifs at h0 with e
-      obtain ⟨b, rfl⟩ := hP.2.2.1
+      obtain ⟨b, rfl, -⟩ := hP.2.2.1
       have hc : a <:+ b :: p := e.trans (List.suffix_cons _ _)
       exact ⟨hD _ e, hD _ hc, away_of_loc B hP.2.2.2.2 hL.2 hL.1
         fun q hq => hD q (hc.trans hq)⟩
@@ -2190,7 +2203,7 @@ theorem pull_step (p c : Pos) (f : Bool) (B : MFB σ) (hB0 : 0 < B.cnt (MFB.Sub 
   | atom x => exact closed hOut
   | branch p' c' f' B' =>
       have hc' : ¬ MFB.Sub c c' := fun hcc => by
-        obtain ⟨b', rfl⟩ := hPP.2.2.1
+        obtain ⟨b', rfl, -⟩ := hPP.2.2.1
         rcases List.suffix_cons_iff.mp hcc with e | e
         · exact hPP.2.1 (e ▸ hcH)
         · exact hOut e
@@ -2220,7 +2233,8 @@ theorem pull_step (p c : Pos) (f : Bool) (B : MFB σ) (hB0 : 0 < B.cnt (MFB.Sub 
         fun q' => Tree.has_modify (f := Layer.addE (.decl T)) fun _ => rfl
       have hPl' : (MFB.branch p c f (K'.plug D')).PlacedN
           (L.modify (Layer.addE (.decl T)) q) sd := by
-        refine ⟨(hm p).mpr h₁, fun h => h₂ ((hm c).mp h), h₃, fun q' hq' => h₄ q' ((hm q').mp hq'),
+        refine ⟨(hm p).mpr h₁, fun h => h₂ ((hm c).mp h),
+          labels_mono h₃ fun q' hq' => (hm q').mp hq', fun q' hq' => h₄ q' ((hm q').mp hq'),
           (Hole.placedN_plug K' _ sd D').mpr ⟨?_, ?_⟩⟩
         · exact Hole.Pl.congr (Tree.Eqv.add_modify L _ false hcq)
             (Hole.pl_shiftSib T hxD K hK hKP (hO.add h₂ false)
@@ -2266,7 +2280,8 @@ theorem pull_step (p c : Pos) (f : Bool) (B : MFB σ) (hB0 : 0 < B.cnt (MFB.Sub 
       have hm : ∀ q', (L.modify (Layer.openF y) y.pos).Has q' ↔ L.Has q' :=
         fun q' => Tree.has_modify (f := Layer.openF y) fun _ => rfl
       have hPl' : (MFB.branch p c f (K.plug D')).PlacedN (L.modify (Layer.openF y) y.pos) sd :=
-        ⟨(hm p).mpr h₁, fun h => h₂ ((hm c).mp h), h₃, fun q' hq' => h₄ q' ((hm q').mp hq'),
+        ⟨(hm p).mpr h₁, fun h => h₂ ((hm c).mp h),
+          labels_mono h₃ fun q' hq' => (hm q').mp hq', fun q' hq' => h₄ q' ((hm q').mp hq'),
           (Hole.placedN_plug K _ sd D').mpr ⟨Hole.Pl.congr (Tree.Eqv.add_modify L _ false hcy)
             (Hole.Pl.grow (Tree.Grow.openF (L.add c false) y y.pos) hKP),
             MFB.PlacedN.congr ((Hole.tr_modify (Layer.openF y) hyD K _ hK).symm.trans

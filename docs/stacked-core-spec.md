@@ -3205,6 +3205,18 @@ instead of type formers with their own rules).  The same holds for `⇑`:
      along it (`sat_move`); binder names need no map (the normal form keeps "next entry").
    Then (O): `Der.tstmt` → `Placed.toN` → `MFB.normal` → conversion → one formula at the one-node context,
    ND by completeness as in `craigGen`.  Cost (guess): 800-1 400 lines.
+   *(f) as built (2026-12-06, uncommitted; `qbuild` clean, no sorry).*  Simpler than the paper note: **no map of
+   positions**.  `Ctx.Inc` lets a formula pass between contexts differing only in their branch counter, so a
+   branch converts at the context whose counter is its own label (`Ctx.withBd`); placement records that a
+   branch's label is above every label of its tree (`Placed`, `PlacedN`), and that atoms have no `⇑`.  The slot
+   question disappears at contexts with **no slots** (`sd = 0`, e.g. world languages): every tree then has none,
+   so an atom's path (`Ctx.pathOf`, `WFF.toPath` by `pathSupp`) keeps the counter.  `QML_v13_TreeConv` (about
+   450 lines): `MFB.FS` (readable at a context), `MFB.convN`, `sat_convN`, `occ_convN`, `MFB.toFS` (a local
+   placed multiformula is readable at a one-node context), ⭐⭐⭐`craigOne` (K, D, T, 4 with strong T and D, every
+   type: a cut-free derivation at a one-node context with no slots, split in two, has an interpolant formula
+   there), `craigOne_root` (world languages), ⭐⭐⭐`craigOneND` (natural deduction, by cut elimination and
+   completeness).  **Milestone 1's (O) is done.**  Left of milestone 1: a branch-free (T) on larger trees
+   (slots off the paths; not needed for (O)); the walk contexts wait for milestone 3 (`⇑` binders).
 
 *Milestone 2: every system, with the naming flag.*
 5. **The naming rule at every type**: a `ModalSys` flag; `Proof` rule (`∃`-elimination shape, as `cover`); its

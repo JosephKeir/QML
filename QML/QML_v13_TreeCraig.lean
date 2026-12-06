@@ -40,7 +40,7 @@ namespace MFB
     their place (what is under them placed on the tree with that entry; the eigen formula on that
     tree, at the place or where a strong law's fact goes), branches new with nothing below. -/
 def Placed : MFB σ → Tree → ℕ → Prop
-  | atom x, L, sd => x.1.tree.Le L ∧ x.1.sd = sd ∧ x.1.past = []
+  | atom x, L, sd => x.1.tree.Le L ∧ x.1.sd = sd ∧ x.1.past = [] ∧ x.2.UpFree
   | top, _, _ => True
   | bot, _, _ => True
   | and A B, L, sd => A.Placed L sd ∧ B.Placed L sd
@@ -50,11 +50,12 @@ def Placed : MFB σ → Tree → ℕ → Prop
       (e.1.focus = r.pos ∨ CoverAt r.pos e.1.focus) ∧
       B.Placed (L.modify (Layer.addE (.decl T)) r.pos) sd
   | opn y _ B, L, sd => (∃ X, L.Wit y X) ∧ B.Placed (L.modify (Layer.openF y) y.pos) sd
-  | branch p c _ B, L, sd => L.Has p ∧ ¬ L.Has c ∧ (∃ b, c = b :: p) ∧
+  | branch p c _ B, L, sd => L.Has p ∧ ¬ L.Has c ∧
+      (∃ b, c = b :: p ∧ ∀ q, L.Has q → ∀ d ∈ q, d < b) ∧
       (∀ q, L.Has q → ¬ c <:+ q) ∧ B.Placed (L.add c false) sd
 
 theorem Placed.neg : ∀ {M : MFB σ} {L : Tree} {sd : ℕ}, M.Placed L sd → M.neg.Placed L sd
-  | atom _, _, _, h => h
+  | atom _, _, _, h => ⟨h.1, h.2.1, h.2.2.1, h.2.2.2, trivial⟩
   | top, _, _, _ => trivial
   | bot, _, _, _ => trivial
   | and _ _, _, _, h => ⟨h.1.neg, h.2.neg⟩
@@ -586,8 +587,10 @@ theorem ax {Δ Θ : List (Hyp σ)} {x y : Hyp σ} (hat : x.2.IsAtom) (hl : x ∈
   rcases List.mem_append.mp (sΔ hl) with hl | hl <;>
     rcases List.mem_append.mp (sΘ hr) with hr | hr
   · exact ⟨TItp.axFirst hat hl hr e h₁, trivial⟩
-  · exact ⟨TItp.axCross hat hl hr e h₁ h₂, Tree.Le.refl _, rfl, rfl⟩
-  · exact ⟨TItp.axCross' hat hl hr e h₁ h₂, Tree.Le.refl _, rfl, rfl⟩
+  · exact ⟨TItp.axCross hat hl hr e h₁ h₂, Tree.Le.refl _, rfl, rfl,
+      (Hyp.atPlace hat (h₁ x (List.mem_append_left _ hl))).choose_spec.1.upFree⟩
+  · exact ⟨TItp.axCross' hat hl hr e h₁ h₂, Tree.Le.refl _, rfl, rfl,
+      (Hyp.atPlace hat (h₂ x (List.mem_append_left _ hl))).choose_spec.1.upFree, trivial⟩
   · exact ⟨TItp.axSecond hat hl hr e h₂, trivial⟩
 
 theorem botL {Γ : Ctx} {Δ Θ : List (Hyp σ)} (hl : ⟨Γ, (.bot : WFF σ Γ)⟩ ∈ Δ) :
@@ -754,7 +757,7 @@ theorem replCross (hx : Γ.In C) {φ : WFF σ ((Γ.on C hx).bind .Var)} (hφ : �
   have hPl : (⟨_, ψ⟩ : Hyp σ).1.In C := ⟨Tree.Le.refl _, rfl⟩
   have hatE : e.2.IsAtom := (Hyp.Equiv.isAtom hee).mpr trivial
   refine ⟨⟨.and (.atom ⟨_, ψ⟩) I.M, fun r hr => ?_, fun Mdl η hη hΔ => ?_,
-    fun Mdl η hη hΔ hM => ?_⟩, ⟨Tree.Le.refl _, rfl, rfl⟩, hP⟩
+    fun Mdl η hη hΔ hM => ?_⟩, ⟨Tree.Le.refl _, rfl, rfl, hψ.upFree⟩, hP⟩
   · obtain ⟨y, hy, hoc⟩ := hr
     rcases List.mem_append.mp hy with hy | hy
     · rw [List.mem_singleton.mp hy] at hoc
@@ -945,7 +948,8 @@ theorem box_first {Γ : Ctx} {φ : WFF σ Γ.push} (hx : Γ.In C) {Δ Θ Δ₁ �
   have t₁ : ∀ y ∈ Δ₁ ++ Θ₁, y.1.tree.Le C.tree := fun y hy => (h₁ y hy).tree
   have t₂ : ∀ y ∈ Δ₂ ++ Θ₂, y.1.tree.Le C.tree := fun y hy => (h₂ y hy).tree
   refine ⟨⟨.branch Γ.focus V.new true I.M, fun r ho => ?_, fun Mdl η hη hΔ => ?_,
-    fun Mdl η hη hΔ hM => ?_⟩, V.here, hfresh, ⟨_, rfl⟩, fun q hq => V.not_below_bd hq, hP⟩
+    fun Mdl η hη hΔ hM => ?_⟩, V.here, hfresh, ⟨_, rfl, fun q hq => V.good.boxes q hq⟩,
+    fun q hq => V.not_below_bd hq, hP⟩
   · obtain ⟨o₁, o₂⟩ := I.occ r ho
     refine ⟨?_, o₂⟩
     obtain ⟨z, hz, hz'⟩ := o₁
@@ -1000,8 +1004,8 @@ theorem serial {Δ Θ : List (Hyp σ)} (hD : ModalSys.D = true) {p : Pos} (hp : 
   have t₁ : ∀ y ∈ Δ₁ ++ Θ₁, y.1.tree.Le C.tree := fun y hy => (h₁ y hy).tree
   have t₂ : ∀ y ∈ Δ₂ ++ Θ₂, y.1.tree.Le C.tree := fun y hy => (h₂ y hy).tree
   refine ⟨⟨.branch p (C.bd :: p) true I.M, fun r ho => I.occ r ho, fun Mdl η hη hΔ => ?_,
-    fun Mdl η hη hΔ hM => ?_⟩, hp, hfresh, ⟨_, rfl⟩, fun q hq => C.toView.not_below_bd hq,
-    hP⟩
+    fun Mdl η hη hΔ hM => ?_⟩, hp, hfresh, ⟨_, rfl, fun q hq => C.good.boxes q hq⟩,
+    fun q hq => C.toView.not_below_bd hq, hP⟩
   · obtain ⟨v, hR⟩ := Mdl.frame.serial hD (η.world p)
     have ag := Env.agree_push_fresh η hfresh v
     rcases I.right Mdl _ (hη.grow (Γ := C) hp hR)
