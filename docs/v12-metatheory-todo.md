@@ -783,4 +783,16 @@ automatically).  Order: after the Craig milestones (stacked-core spec §5.20), u
    necessary objects (`□`-BF) and for possible objects (`◇`-BF); see the memory note on B's domains (weak B
    frame only; strong B gives `□`-BF; `BStrongW` gives `◇`-BF) and the cube-versus-Barcan decision.
 7. **Craig, the tree interpolant on larger trees**: recorded as a clean-up gap (`docs/v12-cleanup.md` §5).
-
+8. **Root theorems package** *(user, 2026-12-07; not a priority: after the system's final shape and its main
+   results)*.  Everything stated at the root (a one-node context, empty walk) in the base language, the larger
+   trees, walks, `⇑`, `∀ⁱ`/`∃ⁱ`, `□ₖ` and openings appearing only inside proofs:
+   * **Propositional fragment = ordinary propositional modal logic**, system by system (K, D, T, KB, …, S5):
+     root theorems coincide with the standard logic (propositional truth reads only whether arrows exist; strong
+     forms concern objects), and Craig at the root holds in plain `□`/`◇` in every system (eliminability of `⇑`
+     and `□ₖ` by case splits; matches Fitting–Kuznets).  Overlaps item 5.
+   * **First-order K, D, T, 4 (strong T and D)**: completeness and compactness at the root are proved; Craig at
+     the root is `craigOne_root` given "binders here".  Missing: a closure lemma (inputs free of `⇑` and `◇⁰` give
+     derivations and interpolants free of them; `◇⁰` to be checked against `◇_x` taken as primitive, since V13
+     defines `◇_x := ◇◇⁰_{x.dia}`).
+   * **Where the root does not suffice** (first-order): B and 5 without 4, and strong 4, need `∃ⁱ`/`□ₖ` in
+     interpolants; completeness still holds at the root.
