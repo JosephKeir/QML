@@ -45,8 +45,10 @@ def WFF.mono : {Γ Γ' : Ctx} → Γ.Le Γ' → WFF σ Γ → WFF σ Γ'
   | _, _, h, .and φ ψ => .and (WFF.mono h φ) (WFF.mono h ψ)
   | _, _, h, .or φ ψ => .or (WFF.mono h φ) (WFF.mono h ψ)
   | _, _, h, .imp φ ψ => .imp (WFF.mono h φ) (WFF.mono h ψ)
-  | _, _, h, .all T φ => .all T (WFF.mono (h.bind T) φ)
-  | _, _, h, .ex T φ => .ex T (WFF.mono (h.bind T) φ)
+  | _, _, h, .allAt i hi T φ =>
+      .allAt i (hi.trans h.past.length_le) T (WFF.mono (h.bindAt hi T) φ)
+  | _, _, h, .exAt i hi T φ =>
+      .exAt i (hi.trans h.past.length_le) T (WFF.mono (h.bindAt hi T) φ)
   | _, _, h, .box φ => .box (WFF.mono h.push φ)
   | _, _, h, .optx y hy φ =>
       .optx y (hy.imp fun _ => h.view.wit) (WFF.mono (h.openW y hy _) φ)
@@ -113,8 +115,8 @@ theorem WFF.mono_mono {Γ : Ctx} (φ : WFF σ Γ) :
   | and φ ψ ihφ ihψ => intro _ _ h₁ h₂; simp only [WFF.mono, ihφ h₁ h₂, ihψ h₁ h₂]
   | or φ ψ ihφ ihψ => intro _ _ h₁ h₂; simp only [WFF.mono, ihφ h₁ h₂, ihψ h₁ h₂]
   | imp φ ψ ihφ ihψ => intro _ _ h₁ h₂; simp only [WFF.mono, ihφ h₁ h₂, ihψ h₁ h₂]
-  | all T φ ih => intro _ _ h₁ h₂; simp only [WFF.mono, ih]
-  | ex T φ ih => intro _ _ h₁ h₂; simp only [WFF.mono, ih]
+  | allAt i hi T φ ih => intro _ _ h₁ h₂; simp only [WFF.mono, ih]
+  | exAt i hi T φ ih => intro _ _ h₁ h₂; simp only [WFF.mono, ih]
   | box φ ih => intro _ _ h₁ h₂; simp only [WFF.mono, ih]
   | optx y hy φ ih => intro _ _ h₁ h₂; simp only [WFF.mono, ih]
   | up hh φ ih => intro _ _ h₁ h₂; simp only [WFF.mono, ih]
@@ -129,8 +131,8 @@ theorem WFF.mono_self {Γ : Ctx} (φ : WFF σ Γ) : ∀ (h : Γ.Le Γ), WFF.mono
   | and φ ψ ihφ ihψ => intro h; simp only [WFF.mono, ihφ, ihψ]
   | or φ ψ ihφ ihψ => intro h; simp only [WFF.mono, ihφ, ihψ]
   | imp φ ψ ihφ ihψ => intro h; simp only [WFF.mono, ihφ, ihψ]
-  | all T φ ih => intro h; simp only [WFF.mono, ih]
-  | ex T φ ih => intro h; simp only [WFF.mono, ih]
+  | allAt i hi T φ ih => intro h; simp only [WFF.mono, ih]
+  | exAt i hi T φ ih => intro h; simp only [WFF.mono, ih]
   | box φ ih => intro h; simp only [WFF.mono, ih]
   | optx y hy φ ih => intro h; simp only [WFF.mono, ih]
   | up hh φ ih => intro h; simp only [WFF.mono, ih]

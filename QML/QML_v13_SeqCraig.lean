@@ -35,8 +35,8 @@ def WFF.Occ (r : σ.RelSyms) {Γ : Ctx} : WFF σ Γ → Prop
   | .and φ ψ => φ.Occ r ∨ ψ.Occ r
   | .or φ ψ => φ.Occ r ∨ ψ.Occ r
   | .imp φ ψ => φ.Occ r ∨ ψ.Occ r
-  | .all _ φ => φ.Occ r
-  | .ex _ φ => φ.Occ r
+  | .allAt _ _ _ φ => φ.Occ r
+  | .exAt _ _ _ φ => φ.Occ r
   | .box φ => φ.Occ r
   | .optx _ _ φ => φ.Occ r
   | .up _ φ => φ.Occ r
@@ -67,8 +67,8 @@ theorem WFF.occ_move (r : σ.RelSyms) : {Γ : Ctx} → {ρ : Pos → Pos} → {�
   | _, _, _, _, h, .and φ ψ => or_congr (occ_move r h φ) (occ_move r h ψ)
   | _, _, _, _, h, .or φ ψ => or_congr (occ_move r h φ) (occ_move r h ψ)
   | _, _, _, _, h, .imp φ ψ => or_congr (occ_move r h φ) (occ_move r h ψ)
-  | _, _, _, _, h, .all T φ => occ_move r (h.bind T) φ
-  | _, _, _, _, h, .ex T φ => occ_move r (h.bind T) φ
+  | _, _, _, _, h, .allAt _ hi T φ => occ_move r (h.bindAt hi T) φ
+  | _, _, _, _, h, .exAt _ hi T φ => occ_move r (h.bindAt hi T) φ
   | _, _, _, _, h, .box φ => occ_move r h.push φ
   | _, _, _, _, h, .optx y hy φ => occ_move r (h.openW y hy _) φ
   | _, _, _, _, h, .up hh φ => occ_move r (h.down hh _) φ
@@ -82,8 +82,8 @@ theorem WFF.occ_mono (r : σ.RelSyms) : {Γ Γ' : Ctx} → (h : Γ.Le Γ') → (
   | _, _, h, .and φ ψ => or_congr (occ_mono r h φ) (occ_mono r h ψ)
   | _, _, h, .or φ ψ => or_congr (occ_mono r h φ) (occ_mono r h ψ)
   | _, _, h, .imp φ ψ => or_congr (occ_mono r h φ) (occ_mono r h ψ)
-  | _, _, h, .all T φ => occ_mono r (h.bind T) φ
-  | _, _, h, .ex T φ => occ_mono r (h.bind T) φ
+  | _, _, h, .allAt _ hi T φ => occ_mono r (h.bindAt hi T) φ
+  | _, _, h, .exAt _ hi T φ => occ_mono r (h.bindAt hi T) φ
   | _, _, h, .box φ => occ_mono r h.push φ
   | _, _, h, .optx y hy φ => occ_mono r (h.openW y hy _) φ
   | _, _, h, .up hh φ => occ_mono r (h.down hh _) φ
@@ -97,8 +97,10 @@ theorem WFF.occ_subst (r : σ.RelSyms) : (θ : Subst σ) → {Γ Δ : Ctx} → (
   | θ, _, _, h, .and φ ψ => or_congr (occ_subst r θ h φ) (occ_subst r θ h ψ)
   | θ, _, _, h, .or φ ψ => or_congr (occ_subst r θ h φ) (occ_subst r θ h ψ)
   | θ, _, _, h, .imp φ ψ => or_congr (occ_subst r θ h φ) (occ_subst r θ h ψ)
-  | θ, Γ, Δ, h, .all T φ => occ_subst r (θ.under Γ Δ) (h.bind T) φ
-  | θ, Γ, Δ, h, .ex T φ => occ_subst r (θ.under Γ Δ) (h.bind T) φ
+  | θ, Γ, Δ, h, .allAt i hi T φ =>
+      occ_subst r (θ.underAt Γ Δ i) (h.bindAt hi T) φ
+  | θ, Γ, Δ, h, .exAt i hi T φ =>
+      occ_subst r (θ.underAt Γ Δ i) (h.bindAt hi T) φ
   | θ, _, _, h, .box φ => occ_subst r θ h.push φ
   | θ, _, _, h, .optx y hy φ => occ_subst r θ (h.openW y hy _) φ
   | θ, _, _, h, .up hh φ => occ_subst r θ (h.down hh _) φ
@@ -109,6 +111,14 @@ theorem WFF.occ_inst (r : σ.RelSyms) {Γ : Ctx} {T : VarType} (φ : WFF σ (Γ.
 theorem WFF.occ_instFresh (r : σ.RelSyms) {Γ : Ctx} {T : VarType} (φ : WFF σ (Γ.bind T)) :
     φ.instFresh.Occ r ↔ φ.Occ r :=
   (WFF.occ_inst r _ _).trans (WFF.occ_mono r _ φ)
+
+theorem WFF.occ_instAt (r : σ.RelSyms) {Γ : Ctx} {i : ℕ} {T : VarType}
+    (φ : WFF σ (Γ.bindAt i T)) (t : Term σ (Γ.nodeView i) T) :
+    (φ.instAt t).Occ r ↔ φ.Occ r := WFF.occ_subst r _ _ φ
+
+theorem WFF.occ_instFreshAt (r : σ.RelSyms) {Γ : Ctx} {i : ℕ} {T : VarType}
+    (φ : WFF σ (Γ.bindAt i T)) : φ.instFreshAt.Occ r ↔ φ.Occ r :=
+  (WFF.occ_instAt r _ _).trans (WFF.occ_mono r _ φ)
 
 /-- ⭐**Hypotheses that read the same use the same relation symbols.** -/
 theorem Hyp.Equiv.occ {C : Ctx} (r : σ.RelSyms) {x y : Hyp σ} :
@@ -239,7 +249,8 @@ end MF
 
 /-! ## The fragment: binders and entries of local types -/
 
-/-- ⭐**Every `∀`/`∃` binds a local type.** -/
+/-- ⭐**Every `∀`/`∃` binds a local type, here** (Craig A's fragment: no binder at an earlier walk
+    node, spec §5.20 D3). -/
 def WFF.LocalB {Γ : Ctx} : WFF σ Γ → Prop
   | .atom _ => True
   | .eq _ _ => True
@@ -248,8 +259,8 @@ def WFF.LocalB {Γ : Ctx} : WFF σ Γ → Prop
   | .and φ ψ => φ.LocalB ∧ ψ.LocalB
   | .or φ ψ => φ.LocalB ∧ ψ.LocalB
   | .imp φ ψ => φ.LocalB ∧ ψ.LocalB
-  | .all T φ => T.Local ∧ φ.LocalB
-  | .ex T φ => T.Local ∧ φ.LocalB
+  | .allAt i _ T φ => i = 0 ∧ T.Local ∧ φ.LocalB
+  | .exAt i _ T φ => i = 0 ∧ T.Local ∧ φ.LocalB
   | .box φ => φ.LocalB
   | .optx _ _ φ => φ.LocalB
   | .up _ φ => φ.LocalB
@@ -263,8 +274,10 @@ theorem WFF.localB_move : {Γ : Ctx} → {ρ : Pos → Pos} → {ν : Root → N
   | _, _, _, _, h, .and φ ψ => and_congr (localB_move h φ) (localB_move h ψ)
   | _, _, _, _, h, .or φ ψ => and_congr (localB_move h φ) (localB_move h ψ)
   | _, _, _, _, h, .imp φ ψ => and_congr (localB_move h φ) (localB_move h ψ)
-  | _, _, _, _, h, .all T φ => and_congr Iff.rfl (localB_move (h.bind T) φ)
-  | _, _, _, _, h, .ex T φ => and_congr Iff.rfl (localB_move (h.bind T) φ)
+  | _, _, _, _, h, .allAt _ hi T φ =>
+      and_congr Iff.rfl (and_congr Iff.rfl (localB_move (h.bindAt hi T) φ))
+  | _, _, _, _, h, .exAt _ hi T φ =>
+      and_congr Iff.rfl (and_congr Iff.rfl (localB_move (h.bindAt hi T) φ))
   | _, _, _, _, h, .box φ => localB_move h.push φ
   | _, _, _, _, h, .optx y hy φ => localB_move (h.openW y hy _) φ
   | _, _, _, _, h, .up hh φ => localB_move (h.down hh _) φ
@@ -278,8 +291,10 @@ theorem WFF.localB_mono : {Γ Γ' : Ctx} → (h : Γ.Le Γ') → (φ : WFF σ Γ
   | _, _, h, .and φ ψ => and_congr (localB_mono h φ) (localB_mono h ψ)
   | _, _, h, .or φ ψ => and_congr (localB_mono h φ) (localB_mono h ψ)
   | _, _, h, .imp φ ψ => and_congr (localB_mono h φ) (localB_mono h ψ)
-  | _, _, h, .all T φ => and_congr Iff.rfl (localB_mono (h.bind T) φ)
-  | _, _, h, .ex T φ => and_congr Iff.rfl (localB_mono (h.bind T) φ)
+  | _, _, h, .allAt _ hi T φ =>
+      and_congr Iff.rfl (and_congr Iff.rfl (localB_mono (h.bindAt hi T) φ))
+  | _, _, h, .exAt _ hi T φ =>
+      and_congr Iff.rfl (and_congr Iff.rfl (localB_mono (h.bindAt hi T) φ))
   | _, _, h, .box φ => localB_mono h.push φ
   | _, _, h, .optx y hy φ => localB_mono (h.openW y hy _) φ
   | _, _, h, .up hh φ => localB_mono (h.down hh _) φ
@@ -293,8 +308,12 @@ theorem WFF.localB_subst : (θ : Subst σ) → {Γ Δ : Ctx} → (h : θ.OnC Γ 
   | θ, _, _, h, .and φ ψ => and_congr (localB_subst θ h φ) (localB_subst θ h ψ)
   | θ, _, _, h, .or φ ψ => and_congr (localB_subst θ h φ) (localB_subst θ h ψ)
   | θ, _, _, h, .imp φ ψ => and_congr (localB_subst θ h φ) (localB_subst θ h ψ)
-  | θ, Γ, Δ, h, .all T φ => and_congr Iff.rfl (localB_subst (θ.under Γ Δ) (h.bind T) φ)
-  | θ, Γ, Δ, h, .ex T φ => and_congr Iff.rfl (localB_subst (θ.under Γ Δ) (h.bind T) φ)
+  | θ, Γ, Δ, h, .allAt i hi T φ =>
+      and_congr Iff.rfl
+        (and_congr Iff.rfl (localB_subst (θ.underAt Γ Δ i) (h.bindAt hi T) φ))
+  | θ, Γ, Δ, h, .exAt i hi T φ =>
+      and_congr Iff.rfl
+        (and_congr Iff.rfl (localB_subst (θ.underAt Γ Δ i) (h.bindAt hi T) φ))
   | θ, _, _, h, .box φ => localB_subst θ h.push φ
   | θ, _, _, h, .optx y hy φ => localB_subst θ (h.openW y hy _) φ
   | θ, _, _, h, .up hh φ => localB_subst θ (h.down hh _) φ
@@ -452,12 +471,14 @@ theorem wff_low (S : SuppL P) : ∀ {Γ₀ Γ : Ctx} (φ : WFF σ Γ), φ.UpFree
       ⟨wff_low S φ hu.1 hl.1 hP hs, wff_low S ψ hu.2 hl.2 hP hs⟩
   | _, _, .imp φ ψ, hu, hl, hP, hs =>
       ⟨wff_low S φ hu.1 hl.1 hP hs, wff_low S ψ hu.2 hl.2 hP hs⟩
-  | Γ₀, Γ, .all T φ, hu, hl, hP, hs =>
-      wff_low S φ hu hl.2 (S.bind hs Γ₀.slots Γ.slots T hl.1 hP)
-        (by rw [Ctx.sd_bind, Ctx.sd_bind, hs])
-  | Γ₀, Γ, .ex T φ, hu, hl, hP, hs =>
-      wff_low S φ hu hl.2 (S.bind hs Γ₀.slots Γ.slots T hl.1 hP)
-        (by rw [Ctx.sd_bind, Ctx.sd_bind, hs])
+  | Γ₀, Γ, .allAt 0 _ T φ, hu, hl, hP, hs =>
+      ⟨Nat.zero_le _, wff_low S φ hu.2 hl.2.2 (S.bind hs Γ₀.slots Γ.slots T hl.2.1 hP)
+        (by rw [Ctx.sd_bindAt, Ctx.sd_bindAt, hs])⟩
+  | _, _, .allAt (_ + 1) _ _ _, hu, _, _, _ => absurd hu.1 (Nat.succ_ne_zero _)
+  | Γ₀, Γ, .exAt 0 _ T φ, hu, hl, hP, hs =>
+      ⟨Nat.zero_le _, wff_low S φ hu.2 hl.2.2 (S.bind hs Γ₀.slots Γ.slots T hl.2.1 hP)
+        (by rw [Ctx.sd_bindAt, Ctx.sd_bindAt, hs])⟩
+  | _, _, .exAt (_ + 1) _ _ _, hu, _, _, _ => absurd hu.1 (Nat.succ_ne_zero _)
   | _, _, .box φ, hu, hl, hP, hs => wff_low S φ hu hl (S.push false hP) hs
   | _, _, .optx y hy φ, hu, hl, hP, hs =>
       have hy₀ : ∃ X, _ := hy.imp fun _ h => S.wit hP h
@@ -1272,8 +1293,8 @@ theorem WFF.upFree_move : {Γ : Ctx} → {ρ : Pos → Pos} → {ν : Root → N
   | _, _, _, _, h, .and φ ψ => and_congr (upFree_move h φ) (upFree_move h ψ)
   | _, _, _, _, h, .or φ ψ => and_congr (upFree_move h φ) (upFree_move h ψ)
   | _, _, _, _, h, .imp φ ψ => and_congr (upFree_move h φ) (upFree_move h ψ)
-  | _, _, _, _, h, .all T φ => upFree_move (h.bind T) φ
-  | _, _, _, _, h, .ex T φ => upFree_move (h.bind T) φ
+  | _, _, _, _, h, .allAt _ hi T φ => and_congr Iff.rfl (upFree_move (h.bindAt hi T) φ)
+  | _, _, _, _, h, .exAt _ hi T φ => and_congr Iff.rfl (upFree_move (h.bindAt hi T) φ)
   | _, _, _, _, h, .box φ => upFree_move h.push φ
   | _, _, _, _, h, .optx y hy φ => upFree_move (h.openW y hy _) φ
   | _, _, _, _, _, .up _ _ => Iff.rfl
@@ -1287,8 +1308,8 @@ theorem WFF.upFree_mono : {Γ Γ' : Ctx} → (h : Γ.Le Γ') → (φ : WFF σ Γ
   | _, _, h, .and φ ψ => and_congr (upFree_mono h φ) (upFree_mono h ψ)
   | _, _, h, .or φ ψ => and_congr (upFree_mono h φ) (upFree_mono h ψ)
   | _, _, h, .imp φ ψ => and_congr (upFree_mono h φ) (upFree_mono h ψ)
-  | _, _, h, .all T φ => upFree_mono (h.bind T) φ
-  | _, _, h, .ex T φ => upFree_mono (h.bind T) φ
+  | _, _, h, .allAt _ hi T φ => and_congr Iff.rfl (upFree_mono (h.bindAt hi T) φ)
+  | _, _, h, .exAt _ hi T φ => and_congr Iff.rfl (upFree_mono (h.bindAt hi T) φ)
   | _, _, h, .box φ => upFree_mono h.push φ
   | _, _, h, .optx y hy φ => upFree_mono (h.openW y hy _) φ
   | _, _, _, .up _ _ => Iff.rfl
@@ -1302,8 +1323,10 @@ theorem WFF.upFree_subst : (θ : Subst σ) → {Γ Δ : Ctx} → (h : θ.OnC Γ 
   | θ, _, _, h, .and φ ψ => and_congr (upFree_subst θ h φ) (upFree_subst θ h ψ)
   | θ, _, _, h, .or φ ψ => and_congr (upFree_subst θ h φ) (upFree_subst θ h ψ)
   | θ, _, _, h, .imp φ ψ => and_congr (upFree_subst θ h φ) (upFree_subst θ h ψ)
-  | θ, Γ, Δ, h, .all T φ => upFree_subst (θ.under Γ Δ) (h.bind T) φ
-  | θ, Γ, Δ, h, .ex T φ => upFree_subst (θ.under Γ Δ) (h.bind T) φ
+  | θ, Γ, Δ, h, .allAt i hi T φ =>
+      and_congr Iff.rfl (upFree_subst (θ.underAt Γ Δ i) (h.bindAt hi T) φ)
+  | θ, Γ, Δ, h, .exAt i hi T φ =>
+      and_congr Iff.rfl (upFree_subst (θ.underAt Γ Δ i) (h.bindAt hi T) φ)
   | θ, _, _, h, .box φ => upFree_subst θ h.push φ
   | θ, _, _, h, .optx y hy φ => upFree_subst θ (h.openW y hy _) φ
   | _, _, _, _, .up _ _ => Iff.rfl
@@ -2234,7 +2257,8 @@ theorem exWrap {Γ : Ctx} (hx : Γ.In C) {T : VarType} (hT : T.Local) :
     exact (WFF.localB_move _ _).mpr hl
   have eψ : ψ.instFresh = χ := WFF.instFresh_abstractFresh hT χ
   refine ⟨⟨P, .ex T ψ⟩, ⟨Γ.focus, hp, C.bd, le_rfl, rfl,
-    (WFF.upFree_subst _ _ χ).mpr hχ, hT, (WFF.localB_subst _ _ χ).mpr hχl⟩, ?_, ?_, ?_⟩
+    ⟨rfl, (WFF.upFree_subst _ _ χ).mpr hχ⟩, rfl, hT, (WFF.localB_subst _ _ χ).mpr hχl⟩,
+    ?_, ?_, ?_⟩
   · intro r ho
     obtain ⟨φ, hφ, ho⟩ := (WFF.occ_conjF r _).mp ((WFF.occ_subst r _ _ χ).mp ho)
     obtain ⟨x, hx, rfl⟩ := List.mem_pmap.mp hφ
@@ -2412,24 +2436,32 @@ theorem craigA (hW : ModalSys.WeakForms) :
       have hv := hΘ _ h
       CraigStmt.impR h (craigA hW d hL (localB_cons hv.1 hΔ)
         (localB_cons hv.2 hΘ))
-  | _, _, _, .allL h hx t d, hL, hΔ, hΘ =>
+  | _, _, _, @Der.allL _ _ _ _ _ _ _ 0 _ _ _ h hx t d, hL, hΔ, hΘ =>
       have hv := hΔ _ h
       CraigStmt.allL h hx t (craigA hW d hL
-        (localB_cons ((WFF.localB_inst _ t).mpr ((WFF.localB_move _ _).mpr hv.2)) hΔ) hΘ)
-  | _, _, _, .exR h hx t d, hL, hΔ, hΘ =>
+        (localB_cons ((WFF.localB_inst _ t).mpr ((WFF.localB_move _ _).mpr hv.2.2)) hΔ) hΘ)
+  | _, _, _, @Der.allL _ _ _ _ _ _ _ (_ + 1) _ _ _ h _ _ _, _, hΔ, _ =>
+      absurd (hΔ _ h).1 (Nat.succ_ne_zero _)
+  | _, _, _, @Der.exR _ _ _ _ _ _ _ 0 _ _ _ h hx t d, hL, hΔ, hΘ =>
       have hv := hΘ _ h
       CraigStmt.exR h hx t (craigA hW d hL hΔ
-        (localB_cons ((WFF.localB_inst _ t).mpr ((WFF.localB_move _ _).mpr hv.2)) hΘ))
-  | C, _, _, @Der.allR _ _ _ _ Γ _ _ T φ h hx d, hL, hΔ, hΘ =>
+        (localB_cons ((WFF.localB_inst _ t).mpr ((WFF.localB_move _ _).mpr hv.2.2)) hΘ))
+  | _, _, _, @Der.exR _ _ _ _ _ _ _ (_ + 1) _ _ _ h _ _ _, _, _, hΘ =>
+      absurd (hΘ _ h).1 (Nat.succ_ne_zero _)
+  | C, _, _, @Der.allR _ _ _ _ Γ _ _ 0 _ T φ h hx d, hL, hΔ, hΘ =>
       have hv := hΘ _ h
-      CraigStmt.allR hv.1 h hx (craigA hW d
-        (Tree.LocalEntries.addEntry (V := (Γ.on C hx).toView) hL hv.1) hΔ
-        (localB_cons ((WFF.localB_instFresh _).mpr ((WFF.localB_move _ _).mpr hv.2)) hΘ))
-  | C, _, _, @Der.exL _ _ _ _ Γ _ _ T φ h hx d, hL, hΔ, hΘ =>
+      CraigStmt.allR hv.2.1 h hx (craigA hW d
+        (Tree.LocalEntries.addEntry (V := (Γ.on C hx).toView) hL hv.2.1) hΔ
+        (localB_cons ((WFF.localB_instFresh _).mpr ((WFF.localB_move _ _).mpr hv.2.2)) hΘ))
+  | _, _, _, @Der.allR _ _ _ _ _ _ _ (_ + 1) _ _ _ h _ _, _, _, hΘ =>
+      absurd (hΘ _ h).1 (Nat.succ_ne_zero _)
+  | C, _, _, @Der.exL _ _ _ _ Γ _ _ 0 _ T φ h hx d, hL, hΔ, hΘ =>
       have hv := hΔ _ h
-      CraigStmt.exL hv.1 h hx (craigA hW d
-        (Tree.LocalEntries.addEntry (V := (Γ.on C hx).toView) hL hv.1)
-        (localB_cons ((WFF.localB_instFresh _).mpr ((WFF.localB_move _ _).mpr hv.2)) hΔ) hΘ)
+      CraigStmt.exL hv.2.1 h hx (craigA hW d
+        (Tree.LocalEntries.addEntry (V := (Γ.on C hx).toView) hL hv.2.1)
+        (localB_cons ((WFF.localB_instFresh _).mpr ((WFF.localB_move _ _).mpr hv.2.2)) hΔ) hΘ)
+  | _, _, _, @Der.exL _ _ _ _ _ _ _ (_ + 1) _ _ _ h _ _, _, hΔ, _ =>
+      absurd (hΔ _ h).1 (Nat.succ_ne_zero _)
   | _, _, _, .refl hx t d, hL, hΔ, hΘ =>
       CraigStmt.refl hx t (craigA hW d hL
         (localB_cons trivial hΔ) hΘ)

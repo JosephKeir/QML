@@ -297,6 +297,30 @@ theorem Subst.under_in {κ : Subst σ} {L L' : Tree} {Δ Ω : Ctx} (hLΔ : L.Le 
   rw [Subst.set_ne fun e => Δ.slots.ne (hLΔ.typed hr) Δ.focus e]
   exact hin r hr
 
+/-- "`κ` after" passes under a binder at a walk node. -/
+theorem Subst.CompTOn.bindAt {κ θ θ' : Subst σ} {L L' : Tree} {Γ Δ Ω : Ctx} (hθ : θ.OnC Γ Δ)
+    (hLΔ : L.Le Δ.tree) (hc : κ.CompTOn θ θ' L L' Γ.tree) {i : ℕ} (hi : i ≤ Γ.past.length)
+    (T : VarType) :
+    (κ.underAt Δ Ω i).CompTOn (θ.underAt Γ Δ i) (θ'.underAt Γ Ω i) L L' (Γ.bindAt i T).tree :=
+  fun r hr => by
+  by_cases h : r = ⟨Γ.node i, .bnd Γ.sd⟩
+  · unfold Subst.underAt
+    rw [h, Subst.set_self, ← hθ.node hi, Subst.set_self]
+    exact .ren _ (Subst.set_self _ _ _).symm
+  · have ht := Ctx.typed_bindAt hr h
+    unfold Subst.underAt
+    rw [Subst.set_ne h, Subst.set_ne h]
+    obtain ⟨U, hU⟩ := hθ.view.ok.typed ht
+    exact (hc r ht).set (fun ht => Δ.slots.ne ht (Δ.node i) rfl) hLΔ hU _
+
+/-- `κ`'s entries stay in the base target, under a binder at a walk node. -/
+theorem Subst.underAt_in {κ : Subst σ} {L L' : Tree} {Δ Ω : Ctx} (hLΔ : L.Le Δ.tree) (i : ℕ)
+    (hin : ∀ r, L.Typed r → (κ.root r).In L') :
+    ∀ r, L.Typed r → ((κ.underAt Δ Ω i).root r).In L' := fun r hr => by
+  unfold Subst.underAt
+  rw [Subst.set_ne fun e => Δ.slots.ne (hLΔ.typed hr) (Δ.node i) e]
+  exact hin r hr
+
 /-- ⭐⭐**Substituting a formula by `θ` then `κ` is substituting it by `κ` after `θ`**, term
     entries included. -/
 theorem WFF.subst_subst {Γ : Ctx} (φ : WFF σ Γ) : ∀ {κ θ θ' : Subst σ} {L L' : Tree} {Δ Ω : Ctx}
@@ -321,16 +345,16 @@ theorem WFF.subst_subst {Γ : Ctx} (φ : WFF σ Γ) : ∀ {κ θ θ' : Subst σ}
   | imp φ ψ i₁ i₂ =>
       intro κ θ θ' L L' Δ Ω hθ hκ hθ' hLΔ hc hin
       simp only [WFF.subst, i₁ hθ hκ hθ' hLΔ hc hin, i₂ hθ hκ hθ' hLΔ hc hin]
-  | all T φ ih =>
+  | allAt i hi T φ ih =>
       intro κ θ θ' L L' Δ Ω hθ hκ hθ' hLΔ hc hin
       simp only [WFF.subst]
-      exact congrArg _ (ih _ _ _ (hLΔ.trans (Δ.toView.le_bind Δ.sd Δ.slots T).tree)
-        (hc.bind hθ hLΔ T) (Subst.under_in hLΔ hin))
-  | ex T φ ih =>
+      exact congrArg _ (ih _ _ _ (hLΔ.trans (Δ.toView.le_bindAt (Δ.node i) Δ.sd Δ.slots T).tree)
+        (hc.bindAt hθ hLΔ hi T) (Subst.underAt_in hLΔ i hin))
+  | exAt i hi T φ ih =>
       intro κ θ θ' L L' Δ Ω hθ hκ hθ' hLΔ hc hin
       simp only [WFF.subst]
-      exact congrArg _ (ih _ _ _ (hLΔ.trans (Δ.toView.le_bind Δ.sd Δ.slots T).tree)
-        (hc.bind hθ hLΔ T) (Subst.under_in hLΔ hin))
+      exact congrArg _ (ih _ _ _ (hLΔ.trans (Δ.toView.le_bindAt (Δ.node i) Δ.sd Δ.slots T).tree)
+        (hc.bindAt hθ hLΔ hi T) (Subst.underAt_in hLΔ i hin))
   | box φ ih =>
       intro κ θ θ' L L' Δ Ω hθ hκ hθ' hLΔ hc hin
       simp only [WFF.subst]
@@ -370,6 +394,25 @@ theorem WFF.subst_inst' {κ : Subst σ} {Γ Δ : Ctx} (h : κ.OnC Γ Δ) {T : Va
   by_cases hs : r = ⟨Γ.focus, .bnd Γ.sd⟩
   · rw [hs, Subst.set_self, Subst.set_self]
     exact .tm t h.view (fun _ _ => rfl) (fun r hr => ⟨hr, rfl⟩) fun _ h => h
+  · rw [Subst.set_ne hs, Subst.set_ne hs]
+    exact .ren _ rfl
+
+/-- ⭐⭐**Instantiation at a walk node commutes with substitution.** -/
+theorem WFF.subst_instAt' {κ : Subst σ} {Γ Δ : Ctx} (h : κ.OnC Γ Δ) {i : ℕ}
+    (hi : i ≤ Γ.past.length) {T : VarType} (φ : WFF σ (Γ.bindAt i T))
+    (t : Term σ (Γ.toView.at (Γ.node i) (Γ.has_node i)) T) :
+    WFF.subst κ h (φ.instAt t) =
+      (WFF.subst (κ.underAt Γ Δ i) (h.bindAt hi T) φ).instAt (Term.subst κ (h.atNode hi) t) := by
+  have e := WFF.subst_instAt h (Ctx.Le.refl Δ) hi φ (Term.subst κ (h.atNode hi) t)
+  rw [WFF.mono_self] at e
+  rw [e]
+  unfold WFF.instAt
+  refine WFF.subst_subst φ _ h _ (L := Γ.tree) (L' := Δ.tree) (.refl _) (fun r hr => ?_)
+    fun r hr => h.view.ok.rootIn hr
+  unfold Subst.instAt
+  by_cases hs : r = ⟨Γ.node i, .bnd Γ.sd⟩
+  · rw [hs, Subst.set_self, Subst.set_self]
+    exact .tm t (h.atNode hi) (fun _ _ => rfl) (fun r hr => ⟨hr, rfl⟩) fun _ h => h
   · rw [Subst.set_ne hs, Subst.set_ne hs]
     exact .ren _ rfl
 

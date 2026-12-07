@@ -49,7 +49,7 @@ variable {Γ₀ : Ctx} (s : Stage Γ₀ σ)
 /-- The witness an added formula asks for. -/
 noncomputable def witPos {D : Ctx} (hD : D.tree = s.C.tree) (hsd : D.sd = s.C.sd) :
     (φ : WFF σ D) → ⟨D, φ⟩ ∈ s.T → Stage Γ₀ σ
-  | .ex _ _, hm => s.exWit hD hsd hm
+  | .exAt _ _ _ _, hm => s.exWit hD hsd hm
   | .optx _ _ _, hm => s.optWit hD hsd hm
   | _, _ => s
 
@@ -61,7 +61,7 @@ noncomputable def witNeg {D : Ctx} (hD : D.tree = s.C.tree) (hsd : D.sd = s.C.sd
 
 theorem ext_witPos {D : Ctx} (hD : D.tree = s.C.tree) (hsd : D.sd = s.C.sd) :
     ∀ (φ : WFF σ D) (hm : ⟨D, φ⟩ ∈ s.T), s.Ext (s.witPos hD hsd φ hm)
-  | .ex _ _, hm => s.ext_exWit hD hsd hm
+  | .exAt _ _ _ _, hm => s.ext_exWit hD hsd hm
   | .optx _ _ _, hm => s.ext_optWit hD hsd hm
   | .atom _, _ => .refl _
   | .eq _ _, _ => .refl _
@@ -70,7 +70,7 @@ theorem ext_witPos {D : Ctx} (hD : D.tree = s.C.tree) (hsd : D.sd = s.C.sd) :
   | .and _ _, _ => .refl _
   | .or _ _, _ => .refl _
   | .imp _ _, _ => .refl _
-  | .all _ _, _ => .refl _
+  | .allAt _ _ _ _, _ => .refl _
   | .box _, _ => .refl _
   | .up _ _, _ => .refl _
 
@@ -84,8 +84,8 @@ theorem ext_witNeg {D : Ctx} (hD : D.tree = s.C.tree) (hsd : D.sd = s.C.sd) :
   | .and _ _, _ => .refl _
   | .or _ _, _ => .refl _
   | .imp _ _, _ => .refl _
-  | .all _ _, _ => .refl _
-  | .ex _ _, _ => .refl _
+  | .allAt _ _ _ _, _ => .refl _
+  | .exAt _ _ _ _, _ => .refl _
   | .optx _ _ _, _ => .refl _
   | .up _ _, _ => .refl _
 
@@ -279,12 +279,13 @@ theorem complete : Complete (grow s₀ e) (Sinf s₀ e) := by
     exact Or.inr ((Holds.wk_iff (Ctx.inc_on hx) (lim_on s₀ e hx)).mp (holds_of_mem s₀ e hm))
 
 /-- ⭐**`∃` has a witness**: a fresh root of a stage. -/
-theorem henk_ex {Δ : Ctx} {T : VarType} {ψ : WFF σ (Δ.bind T)}
-    (h : Holds (grow s₀ e) (Sinf s₀ e) ⟨Δ, .ex T ψ⟩) :
+theorem henk_ex {Δ : Ctx} {i : ℕ} {hi : i ≤ Δ.past.length} {T : VarType}
+    {ψ : WFF σ (Δ.bindAt i T)} (h : Holds (grow s₀ e) (Sinf s₀ e) ⟨Δ, .exAt i hi T ψ⟩) :
     ∃ k, ∃ hx : Δ.In (chain s₀ e k).C, Holds (grow s₀ e) (Sinf s₀ e)
-      ⟨(Δ.on _ hx).addEntry (.decl T), (ψ.move ((Ctx.inc_on hx).moves.bind T)).instFresh⟩ := by
+      ⟨(Δ.on _ hx).addEntryAt i (.decl T),
+        (ψ.move ((Ctx.inc_on hx).moves.bindAt hi T)).instFreshAt⟩ := by
   obtain ⟨n, hn, -⟩ := id h
-  obtain ⟨k, hx, hk⟩ := decided s₀ e he (x := ⟨Δ, .ex T ψ⟩) hn
+  obtain ⟨k, hx, hk⟩ := decided s₀ e he (x := ⟨Δ, .exAt i hi T ψ⟩) hn
   have hc := pos_of_holds s₀ e hx h
   refine ⟨k, hx, holds_of_mem s₀ e (k := k + 1) ?_⟩
   rw [hk]

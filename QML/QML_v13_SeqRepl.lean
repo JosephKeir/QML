@@ -481,158 +481,183 @@ theorem replAux {k : Bool} {Γ₀ : Ctx} (s t : Term σ Γ₀.toView .Var) : ∀
             (R := ⟨X₂.down hh₂, (φ.subst θ₂ (h₂.down hh hhΔ)).move (N₂.down hhΔ hh₂)⟩ :: R)
             hsz I' P (List.mem_cons_of_mem _ he) List.mem_cons_self List.mem_cons_self
           exact ⟨.upR hh₂ hr (.upL hh₁ hl d)⟩
-      | all T φ =>
-          have hsz : φ.instFresh.sz < n := by
-            rw [WFF.sz_instFresh]; simp only [WFF.sz] at hn; omega
+      | allAt m hm T φ =>
+          have hsz : φ.instFreshAt.sz < n := by
+            rw [WFF.sz_instFreshAt]; simp only [WFF.sz] at hn; omega
           have hX₁ := I.in₁
           have hX₂ := I.in₂
+          have hmΔ : m ≤ Δ.past.length := hm.trans h₁.past.length_le
+          have hmX₁ : m ≤ X₁.past.length := hmΔ.trans N₁.length_le
+          have hmX₂ : m ≤ X₂.past.length := hmΔ.trans N₂.length_le
           have K₀ := P.moves h₁ I.slot
           have K₂ := N₂.toOn hX₂
-          let D := (X₂.on C hX₂).addEntry (.decl T)
+          let D := (X₂.on C hX₂).addEntryAt m (.decl T)
           have hCD : C.In D :=
-            ⟨((X₂.on C hX₂).le_addEntry _).view.tree, ((X₂.on C hX₂).le_addEntry _).sd⟩
+            ⟨((X₂.on C hX₂).le_addEntryAt m _).view.tree, ((X₂.on C hX₂).le_addEntryAt m _).sd⟩
           have hxD : X₁.In D := hX₁.trans hCD
-          have N₂' := K₂.addEntry (.decl T)
-          have N₁' : (Δ.addEntry (.decl T)).Moves ρ (X₁.on D hxD)
-              (Δ.toView.extName (X₂.on C hX₂).toView ν) :=
+          have N₂' := K₂.addEntryAt hmΔ (.decl T)
+          have N₁' : (Δ.addEntryAt m (.decl T)).Moves ρ (X₁.on D hxD)
+              ((Δ.nodeView m).extName ((X₂.on C hX₂).nodeView m) ν) :=
             ⟨⟨N₁.view.focus, N₂'.view.tree⟩, N₂'.sd, I.p₁ ▸ List.prefix_refl _⟩
-          have hsl : Γ₀.slot ≠ Ξ.toView.newRoot := fun e =>
-            Ξ.toView.not_typed_newRoot (e ▸ ⟨_, I.slot⟩)
-          have h₁' : (θ₁.set Ξ.toView.newRoot (.ren (.root Δ.toView.newRoot))).OnC
-              (Ξ.addEntry (.decl T)) (Δ.addEntry (.decl T)) :=
-            ⟨⟨h₁.view.focus, h₁.view.bd, Subst.Ok.addEntry (V := Ξ.toView) (V' := Δ.toView)
-              h₁.view.ok h₁.view.focus T⟩, h₁.past⟩
-          have h₂' : (θ₂.set Ξ.toView.newRoot (.ren (.root Δ.toView.newRoot))).OnC
-              (Ξ.addEntry (.decl T)) (Δ.addEntry (.decl T)) :=
-            ⟨⟨h₂.view.focus, h₂.view.bd, Subst.Ok.addEntry (V := Ξ.toView) (V' := Δ.toView)
-              h₂.view.ok h₂.view.focus T⟩, h₂.past⟩
-          let τ : Term σ (X₁.on D hxD).toView T :=
-            Term.move N₁'.view (Term.eta T _ (Δ.toView.ty_newRoot T))
-          have eL : (((φ.subst _ (h₁.bind T)).move (N₁.bind T)).move
-              ((Ctx.inc_on hxD).moves.bind T)).inst τ = (φ.instFresh.subst _ h₁').move N₁' := by
-            rw [WFF.subst_instFresh h₁ φ h₁']
-            unfold WFF.instFresh
-            rw [WFF.move_inst, WFF.move_mono]
+          have hsl : Γ₀.slot ≠ (Ξ.nodeView m).newRoot := fun e =>
+            (Ξ.nodeView m).not_typed_newRoot (e ▸ ⟨_, I.slot⟩)
+          have h₁' : (θ₁.set (Ξ.nodeView m).newRoot (.ren (.root (Δ.nodeView m).newRoot))).OnC
+              (Ξ.addEntryAt m (.decl T)) (Δ.addEntryAt m (.decl T)) :=
+            ⟨⟨h₁.view.focus, h₁.view.bd,
+              Subst.Ok.addEntry (V := Ξ.nodeView m) (V' := Δ.nodeView m)
+              h₁.view.ok (h₁.node hm) T⟩, h₁.past⟩
+          have h₂' : (θ₂.set (Ξ.nodeView m).newRoot (.ren (.root (Δ.nodeView m).newRoot))).OnC
+              (Ξ.addEntryAt m (.decl T)) (Δ.addEntryAt m (.decl T)) :=
+            ⟨⟨h₂.view.focus, h₂.view.bd,
+              Subst.Ok.addEntry (V := Ξ.nodeView m) (V' := Δ.nodeView m)
+              h₂.view.ok (h₂.node hm) T⟩, h₂.past⟩
+          let τ : Term σ ((X₁.on D hxD).toView.at ((X₁.on D hxD).node m)
+              ((X₁.on D hxD).has_node m)) T :=
+            Term.move (N₁'.atNode hmΔ) (Ctx.freshTm Δ m T)
+          have eL : (((φ.subst _ (h₁.bindAt hm T)).move (N₁.bindAt hmΔ T)).move
+              ((Ctx.inc_on hxD).moves.bindAt hmX₁ T)).instAt τ =
+              (φ.instFreshAt.subst _ h₁').move N₁' := by
+            rw [WFF.subst_instFreshAt h₁ hm φ h₁']
+            unfold WFF.instFreshAt
+            rw [WFF.move_instAt (Γ := Δ.addEntryAt m (.decl T)) N₁' hmΔ _ (Ctx.freshTm Δ m T),
+              WFF.move_mono]
             congr 1
-            refine (WFF.move_move₂ _ (N₁.bind T) ((Ctx.inc_on hxD).moves.bind T)
-              ((N₁.toOn hxD).bind T) (fun _ _ => rfl) fun _ _ => rfl).trans ?_
+            refine (WFF.move_move₂ _ (N₁.bindAt hmΔ T) ((Ctx.inc_on hxD).moves.bindAt hmX₁ T)
+              ((N₁.toOn hxD).bindAt hmΔ T) (fun _ _ => rfl) fun _ _ => rfl).trans ?_
             exact WFF.move_congr₂ _ _ _ (fun _ _ => rfl) fun r hr =>
-              (if_neg (Ctx.ne_newRoot_of_bind hr)).symm
-          have eR : (((φ.subst _ (h₂.bind T)).move (N₂.bind T)).move
-              ((Ctx.inc_on hX₂).moves.bind T)).instFresh = (φ.instFresh.subst _ h₂').move N₂' := by
-            rw [WFF.subst_instFresh h₂ φ h₂', WFF.move_instFresh K₂]
-            exact congrArg WFF.instFresh
+              (if_neg (Ctx.ne_newRoot_of_bindAt hr)).symm
+          have eR : (((φ.subst _ (h₂.bindAt hm T)).move (N₂.bindAt hmΔ T)).move
+              ((Ctx.inc_on hX₂).moves.bindAt hmX₂ T)).instFreshAt =
+              (φ.instFreshAt.subst _ h₂').move N₂' := by
+            rw [WFF.subst_instFreshAt h₂ hm φ h₂', WFF.move_instFreshAt K₂ hmΔ]
+            exact congrArg WFF.instFreshAt
               (WFF.move_move₂ _ _ _ _ (fun _ _ => rfl) fun _ _ => rfl)
-          have I' : ReplInv Γ₀ (Ξ.addEntry (.decl T)) (Δ.addEntry (.decl T)) D (X₁.on D hxD) D
-              (θ₁.set Ξ.toView.newRoot (.ren (.root Δ.toView.newRoot)))
-              (θ₂.set Ξ.toView.newRoot (.ren (.root Δ.toView.newRoot))) ρ
-              (Δ.toView.extName (X₂.on C hX₂).toView ν) :=
+          have I' : ReplInv Γ₀ (Ξ.addEntryAt m (.decl T)) (Δ.addEntryAt m (.decl T)) D
+              (X₁.on D hxD) D
+              (θ₁.set (Ξ.nodeView m).newRoot (.ren (.root (Δ.nodeView m).newRoot)))
+              (θ₂.set (Ξ.nodeView m).newRoot (.ren (.root (Δ.nodeView m).newRoot))) ρ
+              ((Δ.nodeView m).extName ((X₂.on C hX₂).nodeView m) ν) :=
             ⟨fun r e => by
-                by_cases e' : r = Ξ.toView.newRoot
+                by_cases e' : r = (Ξ.nodeView m).newRoot
                 · rw [e', Subst.set_self, Subst.set_self]
                 · rw [Subst.set_ne e', Subst.set_ne e', I.agree r e],
               fun r hr e => by
-                by_cases e' : r = Ξ.toView.newRoot
+                by_cases e' : r = (Ξ.nodeView m).newRoot
                 · exact ⟨_, by rw [e', Subst.set_self]⟩
                 · rw [Subst.set_ne e']
                   refine I.ren r ?_ e
                   obtain ⟨x, hx⟩ := hr
-                  exact ⟨x, (View.entry_addEntry_ne (V := Ξ.toView) (e := .decl T) e').symm.trans
+                  exact ⟨x, (View.entry_addEntry_ne (V := Ξ.nodeView m) (e := .decl T)
+                    e').symm.trans
                     hx⟩,
-              (View.entry_addEntry_ne (V := Ξ.toView) (e := .decl T) hsl).trans I.slot,
+              (View.entry_addEntry_ne (V := Ξ.nodeView m) (e := .decl T) hsl).trans I.slot,
               I.hρ, fun r hr => by
                 obtain ⟨x, hx⟩ := hr
-                exact (View.extName_of_typed (V := Δ.toView) ⟨x, K₀.entry hx⟩).trans
+                exact (View.extName_of_typed (V := (Δ.nodeView m)) ⟨x, K₀.entry hx⟩).trans
                   (I.hν r ⟨x, hx⟩),
               I.hΓ.trans hCD, Proof.on_in _ hxD, Ctx.In.refl _, I.p₁, I.p₂⟩
-          have P' : ReplPair s t (θ₁.set Ξ.toView.newRoot (.ren (.root Δ.toView.newRoot)))
-              (θ₂.set Ξ.toView.newRoot (.ren (.root Δ.toView.newRoot))) := by
+          have P' : ReplPair s t
+              (θ₁.set (Ξ.nodeView m).newRoot (.ren (.root (Δ.nodeView m).newRoot)))
+              (θ₂.set (Ξ.nodeView m).newRoot (.ren (.root (Δ.nodeView m).newRoot))) := by
             unfold ReplPair; rw [Subst.set_ne hsl, Subst.set_ne hsl]; exact P
-          obtain ⟨d⟩ := replAux s t n φ.instFresh h₁' h₂' N₁' N₂'
-            (L := ⟨X₁.on D hxD, (φ.instFresh.subst _ h₁').move N₁'⟩ :: L)
-            (R := ⟨D, (φ.instFresh.subst _ h₂').move N₂'⟩ :: R) hsz I' P'
+          obtain ⟨d⟩ := replAux s t n φ.instFreshAt h₁' h₂' N₁' N₂'
+            (L := ⟨X₁.on D hxD, (φ.instFreshAt.subst _ h₁').move N₁'⟩ :: L)
+            (R := ⟨D, (φ.instFreshAt.subst _ h₂').move N₂'⟩ :: R) hsz I' P'
             (List.mem_cons_of_mem _ he) List.mem_cons_self List.mem_cons_self
-          have d₁ : Der σ k D (⟨X₁.on D hxD, (((φ.subst _ (h₁.bind T)).move (N₁.bind T)).move
-              ((Ctx.inc_on hxD).moves.bind T)).inst τ⟩ :: L)
-              (⟨D, (((φ.subst _ (h₂.bind T)).move (N₂.bind T)).move
-                ((Ctx.inc_on hX₂).moves.bind T)).instFresh⟩ :: R) := by
+          have d₁ : Der σ k D (⟨X₁.on D hxD,
+              (((φ.subst _ (h₁.bindAt hm T)).move (N₁.bindAt hmΔ T)).move
+              ((Ctx.inc_on hxD).moves.bindAt hmX₁ T)).instAt τ⟩ :: L)
+              (⟨D, (((φ.subst _ (h₂.bindAt hm T)).move (N₂.bindAt hmΔ T)).move
+                ((Ctx.inc_on hX₂).moves.bindAt hmX₂ T)).instFreshAt⟩ :: R) := by
             rw [eL, eR]; exact d
           exact ⟨.allR hr hX₂ (.allL hl hxD τ d₁)⟩
-      | ex T φ =>
-          have hsz : φ.instFresh.sz < n := by
-            rw [WFF.sz_instFresh]; simp only [WFF.sz] at hn; omega
+      | exAt m hm T φ =>
+          have hsz : φ.instFreshAt.sz < n := by
+            rw [WFF.sz_instFreshAt]; simp only [WFF.sz] at hn; omega
           have hX₁ := I.in₁
           have hX₂ := I.in₂
+          have hmΔ : m ≤ Δ.past.length := hm.trans h₁.past.length_le
+          have hmX₁ : m ≤ X₁.past.length := hmΔ.trans N₁.length_le
+          have hmX₂ : m ≤ X₂.past.length := hmΔ.trans N₂.length_le
           have K₀ := P.moves h₁ I.slot
           have K₁ := N₁.toOn hX₁
-          let D := (X₁.on C hX₁).addEntry (.decl T)
+          let D := (X₁.on C hX₁).addEntryAt m (.decl T)
           have hCD : C.In D :=
-            ⟨((X₁.on C hX₁).le_addEntry _).view.tree, ((X₁.on C hX₁).le_addEntry _).sd⟩
+            ⟨((X₁.on C hX₁).le_addEntryAt m _).view.tree, ((X₁.on C hX₁).le_addEntryAt m _).sd⟩
           have hyD : X₂.In D := hX₂.trans hCD
-          have N₁' := K₁.addEntry (.decl T)
-          have N₂' : (Δ.addEntry (.decl T)).Moves ρ (X₂.on D hyD)
-              (Δ.toView.extName (X₁.on C hX₁).toView ν) :=
+          have N₁' := K₁.addEntryAt hmΔ (.decl T)
+          have N₂' : (Δ.addEntryAt m (.decl T)).Moves ρ (X₂.on D hyD)
+              ((Δ.nodeView m).extName ((X₁.on C hX₁).nodeView m) ν) :=
             ⟨⟨N₂.view.focus, N₁'.view.tree⟩, N₁'.sd, I.p₂ ▸ List.prefix_refl _⟩
-          have hsl : Γ₀.slot ≠ Ξ.toView.newRoot := fun e =>
-            Ξ.toView.not_typed_newRoot (e ▸ ⟨_, I.slot⟩)
-          have h₁' : (θ₁.set Ξ.toView.newRoot (.ren (.root Δ.toView.newRoot))).OnC
-              (Ξ.addEntry (.decl T)) (Δ.addEntry (.decl T)) :=
-            ⟨⟨h₁.view.focus, h₁.view.bd, Subst.Ok.addEntry (V := Ξ.toView) (V' := Δ.toView)
-              h₁.view.ok h₁.view.focus T⟩, h₁.past⟩
-          have h₂' : (θ₂.set Ξ.toView.newRoot (.ren (.root Δ.toView.newRoot))).OnC
-              (Ξ.addEntry (.decl T)) (Δ.addEntry (.decl T)) :=
-            ⟨⟨h₂.view.focus, h₂.view.bd, Subst.Ok.addEntry (V := Ξ.toView) (V' := Δ.toView)
-              h₂.view.ok h₂.view.focus T⟩, h₂.past⟩
-          let τ : Term σ (X₂.on D hyD).toView T :=
-            Term.move N₂'.view (Term.eta T _ (Δ.toView.ty_newRoot T))
-          have eL : (((φ.subst _ (h₁.bind T)).move (N₁.bind T)).move
-              ((Ctx.inc_on hX₁).moves.bind T)).instFresh = (φ.instFresh.subst _ h₁').move N₁' := by
-            rw [WFF.subst_instFresh h₁ φ h₁', WFF.move_instFresh K₁]
-            exact congrArg WFF.instFresh
+          have hsl : Γ₀.slot ≠ (Ξ.nodeView m).newRoot := fun e =>
+            (Ξ.nodeView m).not_typed_newRoot (e ▸ ⟨_, I.slot⟩)
+          have h₁' : (θ₁.set (Ξ.nodeView m).newRoot (.ren (.root (Δ.nodeView m).newRoot))).OnC
+              (Ξ.addEntryAt m (.decl T)) (Δ.addEntryAt m (.decl T)) :=
+            ⟨⟨h₁.view.focus, h₁.view.bd,
+              Subst.Ok.addEntry (V := Ξ.nodeView m) (V' := Δ.nodeView m)
+              h₁.view.ok (h₁.node hm) T⟩, h₁.past⟩
+          have h₂' : (θ₂.set (Ξ.nodeView m).newRoot (.ren (.root (Δ.nodeView m).newRoot))).OnC
+              (Ξ.addEntryAt m (.decl T)) (Δ.addEntryAt m (.decl T)) :=
+            ⟨⟨h₂.view.focus, h₂.view.bd,
+              Subst.Ok.addEntry (V := Ξ.nodeView m) (V' := Δ.nodeView m)
+              h₂.view.ok (h₂.node hm) T⟩, h₂.past⟩
+          let τ : Term σ ((X₂.on D hyD).toView.at ((X₂.on D hyD).node m)
+              ((X₂.on D hyD).has_node m)) T :=
+            Term.move (N₂'.atNode hmΔ) (Ctx.freshTm Δ m T)
+          have eL : (((φ.subst _ (h₁.bindAt hm T)).move (N₁.bindAt hmΔ T)).move
+              ((Ctx.inc_on hX₁).moves.bindAt hmX₁ T)).instFreshAt =
+              (φ.instFreshAt.subst _ h₁').move N₁' := by
+            rw [WFF.subst_instFreshAt h₁ hm φ h₁', WFF.move_instFreshAt K₁ hmΔ]
+            exact congrArg WFF.instFreshAt
               (WFF.move_move₂ _ _ _ _ (fun _ _ => rfl) fun _ _ => rfl)
-          have eR : (((φ.subst _ (h₂.bind T)).move (N₂.bind T)).move
-              ((Ctx.inc_on hyD).moves.bind T)).inst τ = (φ.instFresh.subst _ h₂').move N₂' := by
-            rw [WFF.subst_instFresh h₂ φ h₂']
-            unfold WFF.instFresh
-            rw [WFF.move_inst, WFF.move_mono]
+          have eR : (((φ.subst _ (h₂.bindAt hm T)).move (N₂.bindAt hmΔ T)).move
+              ((Ctx.inc_on hyD).moves.bindAt hmX₂ T)).instAt τ =
+              (φ.instFreshAt.subst _ h₂').move N₂' := by
+            rw [WFF.subst_instFreshAt h₂ hm φ h₂']
+            unfold WFF.instFreshAt
+            rw [WFF.move_instAt (Γ := Δ.addEntryAt m (.decl T)) N₂' hmΔ _ (Ctx.freshTm Δ m T),
+              WFF.move_mono]
             congr 1
-            refine (WFF.move_move₂ _ (N₂.bind T) ((Ctx.inc_on hyD).moves.bind T)
-              ((N₂.toOn hyD).bind T) (fun _ _ => rfl) fun _ _ => rfl).trans ?_
+            refine (WFF.move_move₂ _ (N₂.bindAt hmΔ T) ((Ctx.inc_on hyD).moves.bindAt hmX₂ T)
+              ((N₂.toOn hyD).bindAt hmΔ T) (fun _ _ => rfl) fun _ _ => rfl).trans ?_
             exact WFF.move_congr₂ _ _ _ (fun _ _ => rfl) fun r hr =>
-              (if_neg (Ctx.ne_newRoot_of_bind hr)).symm
-          have I' : ReplInv Γ₀ (Ξ.addEntry (.decl T)) (Δ.addEntry (.decl T)) D D (X₂.on D hyD)
-              (θ₁.set Ξ.toView.newRoot (.ren (.root Δ.toView.newRoot)))
-              (θ₂.set Ξ.toView.newRoot (.ren (.root Δ.toView.newRoot))) ρ
-              (Δ.toView.extName (X₁.on C hX₁).toView ν) :=
+              (if_neg (Ctx.ne_newRoot_of_bindAt hr)).symm
+          have I' : ReplInv Γ₀ (Ξ.addEntryAt m (.decl T)) (Δ.addEntryAt m (.decl T)) D D
+              (X₂.on D hyD)
+              (θ₁.set (Ξ.nodeView m).newRoot (.ren (.root (Δ.nodeView m).newRoot)))
+              (θ₂.set (Ξ.nodeView m).newRoot (.ren (.root (Δ.nodeView m).newRoot))) ρ
+              ((Δ.nodeView m).extName ((X₁.on C hX₁).nodeView m) ν) :=
             ⟨fun r e => by
-                by_cases e' : r = Ξ.toView.newRoot
+                by_cases e' : r = (Ξ.nodeView m).newRoot
                 · rw [e', Subst.set_self, Subst.set_self]
                 · rw [Subst.set_ne e', Subst.set_ne e', I.agree r e],
               fun r hr e => by
-                by_cases e' : r = Ξ.toView.newRoot
+                by_cases e' : r = (Ξ.nodeView m).newRoot
                 · exact ⟨_, by rw [e', Subst.set_self]⟩
                 · rw [Subst.set_ne e']
                   refine I.ren r ?_ e
                   obtain ⟨x, hx⟩ := hr
-                  exact ⟨x, (View.entry_addEntry_ne (V := Ξ.toView) (e := .decl T) e').symm.trans
+                  exact ⟨x, (View.entry_addEntry_ne (V := Ξ.nodeView m) (e := .decl T)
+                    e').symm.trans
                     hx⟩,
-              (View.entry_addEntry_ne (V := Ξ.toView) (e := .decl T) hsl).trans I.slot,
+              (View.entry_addEntry_ne (V := Ξ.nodeView m) (e := .decl T) hsl).trans I.slot,
               I.hρ, fun r hr => by
                 obtain ⟨x, hx⟩ := hr
-                exact (View.extName_of_typed (V := Δ.toView) ⟨x, K₀.entry hx⟩).trans
+                exact (View.extName_of_typed (V := (Δ.nodeView m)) ⟨x, K₀.entry hx⟩).trans
                   (I.hν r ⟨x, hx⟩),
               I.hΓ.trans hCD, Ctx.In.refl _, Proof.on_in _ hyD, I.p₁, I.p₂⟩
-          have P' : ReplPair s t (θ₁.set Ξ.toView.newRoot (.ren (.root Δ.toView.newRoot)))
-              (θ₂.set Ξ.toView.newRoot (.ren (.root Δ.toView.newRoot))) := by
+          have P' : ReplPair s t
+              (θ₁.set (Ξ.nodeView m).newRoot (.ren (.root (Δ.nodeView m).newRoot)))
+              (θ₂.set (Ξ.nodeView m).newRoot (.ren (.root (Δ.nodeView m).newRoot))) := by
             unfold ReplPair; rw [Subst.set_ne hsl, Subst.set_ne hsl]; exact P
-          obtain ⟨d⟩ := replAux s t n φ.instFresh h₁' h₂' N₁' N₂'
-            (L := ⟨D, (φ.instFresh.subst _ h₁').move N₁'⟩ :: L)
-            (R := ⟨X₂.on D hyD, (φ.instFresh.subst _ h₂').move N₂'⟩ :: R) hsz I' P'
+          obtain ⟨d⟩ := replAux s t n φ.instFreshAt h₁' h₂' N₁' N₂'
+            (L := ⟨D, (φ.instFreshAt.subst _ h₁').move N₁'⟩ :: L)
+            (R := ⟨X₂.on D hyD, (φ.instFreshAt.subst _ h₂').move N₂'⟩ :: R) hsz I' P'
             (List.mem_cons_of_mem _ he) List.mem_cons_self List.mem_cons_self
-          have d₁ : Der σ k D (⟨D, (((φ.subst _ (h₁.bind T)).move (N₁.bind T)).move
-              ((Ctx.inc_on hX₁).moves.bind T)).instFresh⟩ :: L)
-              (⟨X₂.on D hyD, (((φ.subst _ (h₂.bind T)).move (N₂.bind T)).move
-                ((Ctx.inc_on hyD).moves.bind T)).inst τ⟩ :: R) := by
+          have d₁ : Der σ k D (⟨D, (((φ.subst _ (h₁.bindAt hm T)).move (N₁.bindAt hmΔ T)).move
+              ((Ctx.inc_on hX₁).moves.bindAt hmX₁ T)).instFreshAt⟩ :: L)
+              (⟨X₂.on D hyD, (((φ.subst _ (h₂.bindAt hm T)).move (N₂.bindAt hmΔ T)).move
+                ((Ctx.inc_on hyD).moves.bindAt hmX₂ T)).instAt τ⟩ :: R) := by
             rw [eL, eR]; exact d
           exact ⟨.exL hl hX₁ (.exR hr hyD τ d₁)⟩
       | box φ =>

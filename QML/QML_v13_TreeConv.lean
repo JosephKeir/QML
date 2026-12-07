@@ -372,20 +372,22 @@ theorem Ctx.openOK (Γ : Ctx) : Γ.tree.OpenOK := fun p ℓ h y hy =>
   (Γ.good.opened p ℓ h y hy).2.elim fun _ hX => hX.typed
 
 /-- ⭐⭐⭐**Craig at one node** (K, D, T, 4, with strong T and D): a cut-free derivation at a
-    context with one node and no slots, split in two, has an interpolant **formula** there, with
-    the common relation symbols. -/
+    context with one node and no slots, its formulas binding here (`BHyps`: no `∀ⁱ`/`∃ⁱ` at an
+    earlier walk node), split in two, has an interpolant **formula** there, with the common relation
+    symbols. -/
 theorem craigOne (hB : ModalSys.B = false) (h5 : ModalSys.Five = false)
     (h4s : ModalSys.FourStrong = false) (h4w : ModalSys.FourStrongW = false) {C : Ctx}
     (h1 : ∀ q, C.tree.Has q → q = C.focus) (h0 : C.sd = 0)
     {Δ Θ Δ₁ Θ₁ Δ₂ Θ₂ : List (Hyp σ)} (d : Der σ false C Δ Θ) (hΔ : HypsIn Δ C)
-    (hΘ : HypsIn Θ C) (sΔ : Δ ⊆ Δ₁ ++ Δ₂) (sΘ : Θ ⊆ Θ₁ ++ Θ₂) (h₁ : HypsIn (Δ₁ ++ Θ₁) C)
-    (h₂ : HypsIn (Δ₂ ++ Θ₂) C) :
+    (hΘ : HypsIn Θ C) (hbΔ : BHyps Δ) (hbΘ : BHyps Θ) (sΔ : Δ ⊆ Δ₁ ++ Δ₂) (sΘ : Θ ⊆ Θ₁ ++ Θ₂)
+    (h₁ : HypsIn (Δ₁ ++ Θ₁) C) (h₂ : HypsIn (Δ₂ ++ Θ₂) C) :
     ∃ χ : WFF σ C, (∀ r, χ.Occ r → Hyps.Occ r (Δ₁ ++ Θ₁) ∧ Hyps.Occ r (Δ₂ ++ Θ₂)) ∧
       (∀ (Mdl : Model.{0} σ) (η : Env Mdl), η.Fits C.tree → AllSat η Δ₁ →
         SomeSat η Θ₁ ∨ sat η χ) ∧
       (∀ (Mdl : Model.{0} σ) (η : Env Mdl), η.Fits C.tree → AllSat η Δ₂ → sat η χ →
         SomeSat η Θ₂) := by
-  obtain ⟨I, hP⟩ := Der.tstmt d hΔ hΘ Δ₁ Θ₁ Δ₂ Θ₂ sΔ sΘ h₁ h₂
+  obtain ⟨I, hP⟩ :=
+    Der.tstmt (w := false) d hΔ hΘ (fun _ => ⟨hbΔ, hbΘ⟩) Δ₁ Θ₁ Δ₂ Θ₂ sΔ sΘ h₁ h₂
   obtain ⟨N, hS, hPN, hL, hO⟩ :=
     MFB.normal hB h5 I.M (MFB.Placed.toN hB h5 h4s h4w hP) C.openOK
   have hFS : N.FS C := MFB.toFS N hPN hL
@@ -401,7 +403,8 @@ theorem craigOne (hB : ModalSys.B = false) (h5 : ModalSys.Five = false)
 theorem craigOne_root (hB : ModalSys.B = false) (h5 : ModalSys.Five = false)
     (h4s : ModalSys.FourStrong = false) (h4w : ModalSys.FourStrongW = false) (n : List Entry)
     {Δ Θ Δ₁ Θ₁ Δ₂ Θ₂ : List (Hyp σ)} (d : Der σ false (Ctx.root n) Δ Θ)
-    (hΔ : HypsIn Δ (Ctx.root n)) (hΘ : HypsIn Θ (Ctx.root n)) (sΔ : Δ ⊆ Δ₁ ++ Δ₂)
+    (hΔ : HypsIn Δ (Ctx.root n)) (hΘ : HypsIn Θ (Ctx.root n)) (hbΔ : BHyps Δ) (hbΘ : BHyps Θ)
+    (sΔ : Δ ⊆ Δ₁ ++ Δ₂)
     (sΘ : Θ ⊆ Θ₁ ++ Θ₂) (h₁ : HypsIn (Δ₁ ++ Θ₁) (Ctx.root n))
     (h₂ : HypsIn (Δ₂ ++ Θ₂) (Ctx.root n)) :
     ∃ χ : WFF σ (Ctx.root n), (∀ r, χ.Occ r → Hyps.Occ r (Δ₁ ++ Θ₁) ∧ Hyps.Occ r (Δ₂ ++ Θ₂)) ∧
@@ -412,17 +415,17 @@ theorem craigOne_root (hB : ModalSys.B = false) (h5 : ModalSys.Five = false)
   craigOne hB h5 h4s h4w (fun q ⟨ℓ, hq⟩ => by
       change (if q = [] then some _ else none) = some ℓ at hq
       split_ifs at hq with e
-      · exact e) rfl d hΔ hΘ sΔ sΘ h₁ h₂
+      · exact e) rfl d hΔ hΘ hbΔ hbΘ sΔ sΘ h₁ h₂
 
 variable [Countable σ.FuncSyms] [Countable σ.RelSyms]
 
 /-- ⭐⭐⭐**Craig interpolation in natural deduction at one node** (K, D, T, 4, with strong T and
-    D; every type): from `⊢ φ → ψ` at a context with one node and no slots, a formula `χ` there
-    with `⊢ φ → χ` and `⊢ χ → ψ`, every relation symbol of `χ` in both. -/
+    D; every type): from `⊢ φ → ψ` at a context with one node and no slots, `φ` and `ψ` binding
+    here, a formula `χ` there with `⊢ φ → χ` and `⊢ χ → ψ`, every relation symbol of `χ` in both. -/
 theorem craigOneND (hB : ModalSys.B = false) (h5 : ModalSys.Five = false)
     (h4s : ModalSys.FourStrong = false) (h4w : ModalSys.FourStrongW = false) {C : Ctx}
     (h1 : ∀ q, C.tree.Has q → q = C.focus) (h0 : C.sd = 0) {φ ψ : WFF σ C}
-    (p : Proof σ C [] (φ.imp ψ)) :
+    (hφb : φ.BindsHere) (hψb : ψ.BindsHere) (p : Proof σ C [] (φ.imp ψ)) :
     ∃ χ : WFF σ C, Nonempty (Proof σ C [] (φ.imp χ)) ∧ Nonempty (Proof σ C [] (χ.imp ψ)) ∧
       ∀ r, χ.Occ r → φ.Occ r ∧ ψ.Occ r := by
   have hC : C.In C := Ctx.In.refl _
@@ -432,7 +435,10 @@ theorem craigOneND (hB : ModalSys.B = false) (h5 : ModalSys.Five = false)
   obtain ⟨d'⟩ := Der.impElim d
   obtain ⟨d''⟩ := Der.cutElim d' hφ hψ
   obtain ⟨χ, hocc, hR, hL⟩ := craigOne hB h5 h4s h4w h1 h0 (Δ₁ := [⟨C, φ⟩]) (Θ₁ := [])
-    (Δ₂ := []) (Θ₂ := [⟨C, ψ⟩]) d'' hφ hψ (by simp) (by simp) (by simpa using hφ)
+    (Δ₂ := []) (Θ₂ := [⟨C, ψ⟩]) d'' hφ hψ
+    (fun x hx => by rw [List.mem_singleton.mp hx]; exact hφb)
+    (fun x hx => by rw [List.mem_singleton.mp hx]; exact hψb) (by simp) (by simp)
+    (by simpa using hφ)
     (by simpa using hψ)
   refine ⟨χ, proves_iff.mpr fun M η hη hs => ?_, proves_iff.mpr fun M η hη hs => ?_,
     fun r ho => ?_⟩

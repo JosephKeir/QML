@@ -140,8 +140,8 @@ noncomputable def WFF.code : {Γ : Ctx} → WFF σ Γ → Code
   | _, .and φ ψ => .node 14 (WFF.code φ) (WFF.code ψ)
   | _, .or φ ψ => .node 15 (WFF.code φ) (WFF.code ψ)
   | _, .imp φ ψ => .node 16 (WFF.code φ) (WFF.code ψ)
-  | _, .all T φ => .node 17 (.leaf (natCode T)) (WFF.code φ)
-  | _, .ex T φ => .node 18 (.leaf (natCode T)) (WFF.code φ)
+  | _, .allAt i _ T φ => .node 17 (.node 22 (.leaf i) (.leaf (natCode T))) (WFF.code φ)
+  | _, .exAt i _ T φ => .node 18 (.node 22 (.leaf i) (.leaf (natCode T))) (WFF.code φ)
   | _, .box φ => .node 19 (WFF.code φ) (.leaf 0)
   | _, .optx x _ φ => .node 20 (.leaf (natCode x)) (WFF.code φ)
   | _, .up _ φ => .node 21 (WFF.code φ) (.leaf 0)
@@ -195,18 +195,18 @@ theorem WFF.code_inj {Γ : Ctx} (φ ψ : WFF σ Γ) (h : φ.code = ψ.code) : φ
       cases ψ <;> simp only [WFF.code, Code.node.injEq, Nat.reduceEqDiff, false_and,
         true_and] at h
       rw [ih₁ _ h.1, ih₂ _ h.2]
-  | all T φ ih =>
+  | allAt i hi T φ ih =>
       intro ψ h
       cases ψ <;> simp only [WFF.code, Code.node.injEq, Code.leaf.injEq, Nat.reduceEqDiff,
         false_and, true_and] at h
-      obtain ⟨h₁, h₂⟩ := h
+      obtain ⟨⟨rfl, h₁⟩, h₂⟩ := h
       cases natCode_injective h₁
       rw [ih _ h₂]
-  | ex T φ ih =>
+  | exAt i hi T φ ih =>
       intro ψ h
       cases ψ <;> simp only [WFF.code, Code.node.injEq, Code.leaf.injEq, Nat.reduceEqDiff,
         false_and, true_and] at h
-      obtain ⟨h₁, h₂⟩ := h
+      obtain ⟨⟨rfl, h₁⟩, h₂⟩ := h
       cases natCode_injective h₁
       rw [ih _ h₂]
   | box φ ih =>

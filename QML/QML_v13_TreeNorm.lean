@@ -159,14 +159,15 @@ theorem PlacedN.neg : ∀ {M : MFB σ} {L : Tree} {sd : ℕ}, M.PlacedN L sd →
 /-- ⭐**`Placed` gives the normal form's placement**, when the strong laws keep their place. -/
 theorem Placed.toN (hB : ModalSys.B = false) (h5 : ModalSys.Five = false)
     (h4s : ModalSys.FourStrong = false) (h4w : ModalSys.FourStrongW = false) :
-    ∀ {M : MFB σ} {L : Tree} {sd : ℕ}, M.Placed L sd → M.PlacedN L sd
+    ∀ {M : MFB σ} {L : Tree} {sd : ℕ}, M.Placed false L sd → M.PlacedN L sd
   | atom x, _, _, h => ⟨h.1.sk.has _ x.1.here, h.2.1, h.2.2.1, h.1.pathLe _, h.2.2.2⟩
   | top, _, _, _ => trivial
   | bot, _, _, _ => trivial
   | and _ _, _, _, h => ⟨Placed.toN hB h5 h4s h4w h.1, Placed.toN hB h5 h4s h4w h.2⟩
   | or _ _, _, _, h => ⟨Placed.toN hB h5 h4s h4w h.1, Placed.toN hB h5 h4s h4w h.2⟩
   | bind _ _ _ _ _, _, _, ⟨ℓ, h₁, h₂, h₃, _, h₅, h₆⟩ =>
-      ⟨ℓ, h₁, h₂, h₅.elim id fun h => (CoverAt.eq hB h5 h4s h4w h).symm, h₃.pathLe _,
+      ⟨ℓ, h₁, h₂, h₅.elim id fun h => h.elim (fun h => (CoverAt.eq hB h5 h4s h4w h).symm)
+        fun h => absurd h.1 (by decide), h₃.pathLe _,
         Placed.toN hB h5 h4s h4w h₆⟩
   | opn _ _ _, _, _, h => ⟨h.1, Placed.toN hB h5 h4s h4w h.2⟩
   | branch _ _ _ _, _, _, h =>

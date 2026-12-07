@@ -47,11 +47,11 @@ def Proof.addHyps : {Γ : Ctx} → {H H' : List (Hyp σ)} → {φ : WFF σ Γ} �
   | _, _, _, _, .imp_intro p, hs => .imp_intro (Proof.addHyps p (List.cons_subset_cons _ hs))
   | _, _, _, _, .imp_elim p q, hs => .imp_elim (Proof.addHyps p hs) (Proof.addHyps q hs)
   | _, _, _, _, .lem φ, _ => .lem φ
-  | _, _, _, _, .all_intro p, hs => .all_intro (Proof.addHyps p hs)
-  | _, _, _, _, .all_elim t p, hs => .all_elim t (Proof.addHyps p hs)
-  | _, _, _, _, .ex_intro t p, hs => .ex_intro t (Proof.addHyps p hs)
-  | _, _, _, _, .ex_elim p q, hs =>
-      .ex_elim (Proof.addHyps p hs) (Proof.addHyps q (List.cons_subset_cons _ hs))
+  | _, _, _, _, .all_introAt p, hs => .all_introAt (Proof.addHyps p hs)
+  | _, _, _, _, .all_elimAt t p, hs => .all_elimAt t (Proof.addHyps p hs)
+  | _, _, _, _, .ex_introAt t p, hs => .ex_introAt t (Proof.addHyps p hs)
+  | _, _, _, _, .ex_elimAt p q, hs =>
+      .ex_elimAt (Proof.addHyps p hs) (Proof.addHyps q (List.cons_subset_cons _ hs))
   | _, _, _, _, .eq_intro t, _ => .eq_intro t
   | _, _, _, _, .eq_elim s t p q, hs => .eq_elim s t (Proof.addHyps p hs) (Proof.addHyps q hs)
   | _, _, _, _, .box_intro p, hs => .box_intro (Proof.addHyps p hs)

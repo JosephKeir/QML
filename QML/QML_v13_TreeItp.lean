@@ -536,7 +536,7 @@ theorem sat_ex_abstractFresh {Mdl : Model.{0} σ} {Y : Ctx} {T : VarType}
     (χ : WFF σ (Y.addEntry (.decl T))) {η : Env Mdl} (hη : η.Fits Y.tree) :
     sat η (WFF.ex T χ.abstractFresh) ↔
       ∃ o : Mdl.frame.Dom T (η.world Y.focus), sat (η.set Y.toView.newRoot ⟨_, T, o⟩) χ := by
-  simp only [sat]
+  simp only [sat, Ctx.node_zero]
   refine exists_congr fun o => ?_
   unfold WFF.abstractFresh
   rw [sat_subst (Model.full _) χ _ (hη.bind o)]
@@ -547,7 +547,7 @@ theorem sat_all_abstractFresh {Mdl : Model.{0} σ} {Y : Ctx} {T : VarType}
     (χ : WFF σ (Y.addEntry (.decl T))) {η : Env Mdl} (hη : η.Fits Y.tree) :
     sat η (WFF.all T χ.abstractFresh) ↔
       ∀ o : Mdl.frame.Dom T (η.world Y.focus), sat (η.set Y.toView.newRoot ⟨_, T, o⟩) χ := by
-  simp only [sat]
+  simp only [sat, Ctx.node_zero]
   refine forall_congr' fun o => ?_
   unfold WFF.abstractFresh
   rw [sat_subst (Model.full _) χ _ (hη.bind o)]

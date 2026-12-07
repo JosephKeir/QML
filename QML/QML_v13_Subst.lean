@@ -481,6 +481,31 @@ theorem OnC.bind {θ : Subst σ} {Γ Δ : Ctx} (h : θ.OnC Γ Δ) (T : VarType) 
   rw [← h.view.focus]
   exact h.view.ok.bindF Γ.here Γ.slots Δ.slots T
 
+/-- A walk node is the same in the target, within the walk. -/
+theorem OnC.node {θ : Subst σ} {Γ Δ : Ctx} (h : θ.OnC Γ Δ) {i : ℕ} (hi : i ≤ Γ.past.length) :
+    Γ.node i = Δ.node i := by
+  unfold Ctx.node
+  rw [h.view.focus]
+  exact Ctx.getD_of_prefix ((List.prefix_cons_inj _).mpr h.past) (Nat.lt_succ_of_le hi) _ _
+
+/-- A substitution between contexts, between the views at a walk node. -/
+theorem OnC.atNode {θ : Subst σ} {Γ Δ : Ctx} (h : θ.OnC Γ Δ) {i : ℕ} (hi : i ≤ Γ.past.length) :
+    θ.On (Γ.toView.at (Γ.node i) (Γ.has_node i)) (Δ.toView.at (Δ.node i) (Δ.has_node i)) :=
+  ⟨h.node hi, h.view.bd, h.view.ok⟩
+
+/-- Under a binder at the walk's node `i`: the slot goes to the target's slot. -/
+def underAt (θ : Subst σ) (Γ Δ : Ctx) (i : ℕ) : Subst σ :=
+  θ.set ⟨Γ.node i, .bnd Γ.sd⟩ (.ren (.root ⟨Δ.node i, .bnd Δ.sd⟩))
+
+theorem underAt_zero (θ : Subst σ) (Γ Δ : Ctx) : θ.underAt Γ Δ 0 = θ.under Γ Δ := rfl
+
+theorem OnC.bindAt {θ : Subst σ} {Γ Δ : Ctx} (h : θ.OnC Γ Δ) {i : ℕ} (hi : i ≤ Γ.past.length)
+    (T : VarType) : (θ.underAt Γ Δ i).OnC (Γ.bindAt i T) (Δ.bindAt i T) := by
+  refine ⟨⟨h.view.focus, h.view.bd, ?_⟩, h.past⟩
+  change (θ.set _ _).Ok (Γ.tree.modify _ (Γ.node i)) (Δ.tree.modify _ (Δ.node i))
+  rw [← h.node hi]
+  exact h.view.ok.bindF (Γ.has_node i) Γ.slots Δ.slots T
+
 end Subst
 
 /-! ## Substitution in terms and formulas -/
@@ -526,8 +551,10 @@ def WFF.subst : (θ : Subst σ) → {Γ Δ : Ctx} → θ.OnC Γ Δ → WFF σ Γ
   | θ, _, _, h, .and φ ψ => .and (WFF.subst θ h φ) (WFF.subst θ h ψ)
   | θ, _, _, h, .or φ ψ => .or (WFF.subst θ h φ) (WFF.subst θ h ψ)
   | θ, _, _, h, .imp φ ψ => .imp (WFF.subst θ h φ) (WFF.subst θ h ψ)
-  | θ, Γ, Δ, h, .all T φ => .all T (WFF.subst (θ.under Γ Δ) (h.bind T) φ)
-  | θ, Γ, Δ, h, .ex T φ => .ex T (WFF.subst (θ.under Γ Δ) (h.bind T) φ)
+  | θ, Γ, Δ, h, .allAt i hi T φ =>
+      .allAt i (hi.trans h.past.length_le) T (WFF.subst (θ.underAt Γ Δ i) (h.bindAt hi T) φ)
+  | θ, Γ, Δ, h, .exAt i hi T φ =>
+      .exAt i (hi.trans h.past.length_le) T (WFF.subst (θ.underAt Γ Δ i) (h.bindAt hi T) φ)
   | θ, _, _, h, .box φ => .box (WFF.subst θ h.push φ)
   | θ, _, _, h, .optx y hy φ =>
       .optx (θ.at y).wIdx (h.view.wit hy) (WFF.subst θ (h.openW y hy _) φ)
@@ -580,6 +607,21 @@ theorem OnC.inst {Γ Δ : Ctx} (h : Γ.Le Δ) {T : VarType} {e : SubE σ}
     (fun r hr => Tree.entry_bindF_ne hr) (fun _ => Tree.opened_bindF)
     (by change e.Fits _ Γ.focus T; rw [h.view.focus]; exact he)
 
+/-- Instantiation at the walk's node `i`: the newest slot there goes to `e`. -/
+def instAt (Γ : Ctx) (i : ℕ) (e : SubE σ) : Subst σ := Subst.id.set ⟨Γ.node i, .bnd Γ.sd⟩ e
+
+theorem instAt_zero (Γ : Ctx) (e : SubE σ) : Subst.instAt Γ 0 e = Subst.inst Γ e := rfl
+
+/-- ⭐**Instantiation at a walk node fits**, into any context that grows the source. -/
+theorem OnC.instAt {Γ Δ : Ctx} (h : Γ.Le Δ) {i : ℕ} {T : VarType} {e : SubE σ}
+    (he : e.Fits Δ.tree (Γ.node i) T) : (Subst.instAt Γ i e).OnC (Γ.bindAt i T) Δ := by
+  have hk := Tree.sk_modify (Layer.bindF Γ.sd T) (fun _ => by rfl) Γ.tree (Γ.node i)
+  refine ⟨⟨h.view.focus, h.view.bd, ?_⟩, h.past⟩
+  exact (Ok.id Γ.good h.view.tree).declare (fun ht => Γ.slots.ne ht (Γ.node i) rfl)
+    (Γ.toView.le_bindAt (Γ.node i) Γ.sd Γ.slots T).tree hk.2
+    (Tree.entry_bindF_self (Γ.has_node i) _ _) (fun r hr => Tree.entry_bindF_ne hr)
+    (fun _ => Tree.opened_bindF) he
+
 end Subst
 
 /-- A term of a view, as an entry. -/
@@ -597,5 +639,24 @@ def WFF.inst {Γ : Ctx} {T : VarType} (φ : WFF σ (Γ.bind T)) (t : Term σ Γ.
     (`∀`-introduction, `∃`-elimination). -/
 def WFF.instFresh {Γ : Ctx} {T : VarType} (φ : WFF σ (Γ.bind T)) : WFF σ (Γ.addEntry (.decl T)) :=
   WFF.inst (φ.mono ((Γ.le_addEntry _).bind T)) (Term.eta T _ (Γ.toView.ty_newRoot T))
+
+/-- ⭐**The fresh root of a walk node**, η-expanded, as a term of that node's view in the context
+    with the root added. -/
+abbrev Ctx.freshTm (Γ : Ctx) (i : ℕ) (T : VarType) :
+    Term σ ((Γ.addEntryAt i (.decl T)).toView.at ((Γ.addEntryAt i (.decl T)).node i)
+      ((Γ.addEntryAt i (.decl T)).has_node i)) T :=
+  Term.eta T _ ((Γ.toView.at (Γ.node i) (Γ.has_node i)).ty_newRoot T)
+
+/-- ⭐**Instantiation at a walk node**: the newest binder at the walk's node `i`, by a term of
+    that node's view. -/
+def WFF.instAt {Γ : Ctx} {i : ℕ} {T : VarType} (φ : WFF σ (Γ.bindAt i T))
+    (t : Term σ (Γ.toView.at (Γ.node i) (Γ.has_node i)) T) : WFF σ Γ :=
+  WFF.subst (Subst.instAt Γ i t.ent) (.instAt (.refl Γ) (t.ent_fits (.refl _))) φ
+
+/-- ⭐**A walk-node binder opened at a fresh root of that node** (`∀ⁱ`-introduction,
+    `∃ⁱ`-elimination). -/
+def WFF.instFreshAt {Γ : Ctx} {i : ℕ} {T : VarType} (φ : WFF σ (Γ.bindAt i T)) :
+    WFF σ (Γ.addEntryAt i (.decl T)) :=
+  WFF.instAt (φ.mono ((Γ.le_addEntryAt i _).bindAtN rfl T)) (Ctx.freshTm Γ i T)
 
 end V13

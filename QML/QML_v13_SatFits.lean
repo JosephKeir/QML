@@ -197,6 +197,38 @@ theorem bind {Γ : Ctx} (h : η.Fits Γ.tree) {T : VarType} (x : M.frame.Dom T (
     rw [Env.get_agree_wit ag hX]
     exact h.opened y hy
 
+theorem bindAt {Γ : Ctx} (h : η.Fits Γ.tree) (i : ℕ) {T : VarType}
+    (x : M.frame.Dom T (η.world (Γ.node i))) :
+    (η.set ⟨Γ.node i, .bnd Γ.sd⟩ ⟨_, T, x⟩).Fits (Γ.bindAt i T).tree := by
+  have hn : ¬ Γ.tree.Typed ⟨Γ.node i, .bnd Γ.sd⟩ := fun ht => Γ.slots.ne ht (Γ.node i) rfl
+  have ag : Env.Agree Γ.tree (η.set ⟨Γ.node i, .bnd Γ.sd⟩ ⟨_, T, x⟩) η :=
+    ⟨fun _ _ => rfl, fun r hr => if_neg fun e => hn (by rw [← e]; exact hr)⟩
+  refine ⟨fun p b hp hb => h.up p b (Ctx.has_bindAt hp) (Ctx.has_bindAt hb),
+    fun r U hr => ?_, fun r X hr o ho => ?_, fun y hy => ?_⟩
+  · by_cases e : r = ⟨Γ.node i, .bnd Γ.sd⟩
+    · subst e
+      change Tree.entry (Γ.tree.modify _ _) _ = _ at hr
+      rw [Tree.entry_bindF_self (Γ.has_node i)] at hr
+      cases hr
+      exact ⟨x, if_pos rfl⟩
+    · change Tree.entry (Γ.tree.modify _ _) _ = _ at hr
+      rw [Tree.entry_bindF_ne e] at hr
+      rw [ag.root r ⟨_, hr⟩]
+      exact h.decl r U hr
+  · by_cases e : r = ⟨Γ.node i, .bnd Γ.sd⟩
+    · subst e
+      change Tree.entry (Γ.tree.modify _ _) _ = _ at hr
+      rw [Tree.entry_bindF_self (Γ.has_node i)] at hr
+      cases hr
+    · change Tree.entry (Γ.tree.modify _ _) _ = _ at hr
+      rw [Tree.entry_bindF_ne e] at hr
+      rw [ag.root r ⟨_, hr⟩] at ho
+      exact h.wroot r X hr o ho
+  · have hy := Tree.opened_bindF hy
+    obtain ⟨X, hX⟩ := Γ.good.wit hy
+    rw [Env.get_agree_wit ag hX]
+    exact h.opened y hy
+
 end Env.Fits
 
 /-! ## The types of values -/

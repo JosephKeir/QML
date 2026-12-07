@@ -219,8 +219,8 @@ def WFF.move : {Γ : Ctx} → {ρ : Pos → Pos} → {ν : Root → Name} → {�
   | _, _, _, _, h, .and φ ψ => .and (WFF.move h φ) (WFF.move h ψ)
   | _, _, _, _, h, .or φ ψ => .or (WFF.move h φ) (WFF.move h ψ)
   | _, _, _, _, h, .imp φ ψ => .imp (WFF.move h φ) (WFF.move h ψ)
-  | _, _, _, _, h, .all T φ => .all T (WFF.move (h.bind T) φ)
-  | _, _, _, _, h, .ex T φ => .ex T (WFF.move (h.bind T) φ)
+  | _, _, _, _, h, .allAt i hi T φ => .allAt i (hi.trans h.length_le) T (WFF.move (h.bindAt hi T) φ)
+  | _, _, _, _, h, .exAt i hi T φ => .exAt i (hi.trans h.length_le) T (WFF.move (h.bindAt hi T) φ)
   | _, _, _, _, h, .box φ => .box (WFF.move h.push φ)
   | _, ρ, ν, _, h, .optx y hy φ =>
       .optx (y.move ρ ν) (hy.imp fun _ => h.view.wit) (WFF.move (h.openW y hy _) φ)
@@ -278,14 +278,14 @@ theorem WFF.move_mono_both {Γ₁ : Ctx} (φ : WFF σ Γ₁) :
   | imp φ ψ i₁ i₂ =>
       intro ρ ρ' ν Γ₂ Δ₁ Δ₂ hA hB h₁ h₂ e
       simp only [WFF.move, WFF.mono, i₁ hA hB h₁ h₂ e, i₂ hA hB h₁ h₂ e]
-  | all T φ ih =>
+  | allAt i hi T φ ih =>
       intro ρ ρ' ν Γ₂ Δ₁ Δ₂ hA hB h₁ h₂ e
       simp only [WFF.move, WFF.mono]
-      exact congrArg _ (ih _ _ _ _ fun p hp => e p (Ctx.has_bind hp))
-  | ex T φ ih =>
+      exact congrArg _ (ih _ _ _ _ fun p hp => e p (Ctx.has_bindAt hp))
+  | exAt i hi T φ ih =>
       intro ρ ρ' ν Γ₂ Δ₁ Δ₂ hA hB h₁ h₂ e
       simp only [WFF.move, WFF.mono]
-      exact congrArg _ (ih _ _ _ _ fun p hp => e p (Ctx.has_bind hp))
+      exact congrArg _ (ih _ _ _ _ fun p hp => e p (Ctx.has_bindAt hp))
   | box φ ih =>
       intro ρ ρ' ν Γ₂ Δ₁ Δ₂ hA hB h₁ h₂ e
       simp only [WFF.move, WFF.mono]
@@ -341,14 +341,14 @@ theorem WFF.move_move {Γ : Ctx} (φ : WFF σ Γ) : ∀ {ρ ρ' ρ'' : Pos → P
   | imp φ ψ i₁ i₂ =>
       intro ρ ρ' ρ'' Γ' Γ'' h h' h'' e
       simp only [WFF.move, i₁ h h' h'' e, i₂ h h' h'' e]
-  | all T φ ih =>
+  | allAt i hi T φ ih =>
       intro ρ ρ' ρ'' Γ' Γ'' h h' h'' e
       simp only [WFF.move]
-      exact congrArg _ (ih _ _ _ fun p hp => e p (Ctx.has_bind hp))
-  | ex T φ ih =>
+      exact congrArg _ (ih _ _ _ fun p hp => e p (Ctx.has_bindAt hp))
+  | exAt i hi T φ ih =>
       intro ρ ρ' ρ'' Γ' Γ'' h h' h'' e
       simp only [WFF.move]
-      exact congrArg _ (ih _ _ _ fun p hp => e p (Ctx.has_bind hp))
+      exact congrArg _ (ih _ _ _ fun p hp => e p (Ctx.has_bindAt hp))
   | box φ ih =>
       intro ρ ρ' ρ'' Γ' Γ'' h h' h'' e
       simp only [WFF.move]
@@ -380,14 +380,14 @@ theorem WFF.move_id {Γ : Ctx} (φ : WFF σ Γ) : ∀ {ρ : Pos → Pos} {Γ' : 
   | and φ ψ i₁ i₂ => intro ρ Γ' h h' e; simp only [WFF.move, WFF.mono, i₁ h h' e, i₂ h h' e]
   | or φ ψ i₁ i₂ => intro ρ Γ' h h' e; simp only [WFF.move, WFF.mono, i₁ h h' e, i₂ h h' e]
   | imp φ ψ i₁ i₂ => intro ρ Γ' h h' e; simp only [WFF.move, WFF.mono, i₁ h h' e, i₂ h h' e]
-  | all T φ ih =>
+  | allAt i hi T φ ih =>
       intro ρ Γ' h h' e
       simp only [WFF.move, WFF.mono]
-      exact congrArg _ (ih _ _ fun p hp => e p (Ctx.has_bind hp))
-  | ex T φ ih =>
+      exact congrArg _ (ih _ _ fun p hp => e p (Ctx.has_bindAt hp))
+  | exAt i hi T φ ih =>
       intro ρ Γ' h h' e
       simp only [WFF.move, WFF.mono]
-      exact congrArg _ (ih _ _ fun p hp => e p (Ctx.has_bind hp))
+      exact congrArg _ (ih _ _ fun p hp => e p (Ctx.has_bindAt hp))
   | box φ ih =>
       intro ρ Γ' h h' e
       simp only [WFF.move, WFF.mono]

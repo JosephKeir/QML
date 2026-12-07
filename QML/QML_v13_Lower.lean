@@ -46,8 +46,8 @@ def WFF.Low (Γ₀ : Ctx) {Γ : Ctx} : WFF σ Γ → Prop
   | .and φ ψ => WFF.Low Γ₀ φ ∧ WFF.Low Γ₀ ψ
   | .or φ ψ => WFF.Low Γ₀ φ ∧ WFF.Low Γ₀ ψ
   | .imp φ ψ => WFF.Low Γ₀ φ ∧ WFF.Low Γ₀ ψ
-  | .all T φ => WFF.Low (Γ₀.bind T) φ
-  | .ex T φ => WFF.Low (Γ₀.bind T) φ
+  | .allAt i _ T φ => ∃ _ : i ≤ Γ₀.past.length, WFF.Low (Γ₀.bindAt i T) φ
+  | .exAt i _ T φ => ∃ _ : i ≤ Γ₀.past.length, WFF.Low (Γ₀.bindAt i T) φ
   | .box φ => WFF.Low Γ₀.push φ
   | .optx y _ φ => ∃ hy₀ : (∃ X, Γ₀.Wit y X), WFF.Low (Γ₀.openW y hy₀) φ
   | .up _ φ => ∃ hh₀ : Γ₀.past ≠ [], WFF.Low (Γ₀.down hh₀) φ
@@ -85,8 +85,8 @@ def WFF.lower : {Γ₀ Γ : Ctx} → Γ₀.Le Γ → (φ : WFF σ Γ) → WFF.Lo
   | _, _, h, .and φ ψ, hl => .and (WFF.lower h φ hl.1) (WFF.lower h ψ hl.2)
   | _, _, h, .or φ ψ, hl => .or (WFF.lower h φ hl.1) (WFF.lower h ψ hl.2)
   | _, _, h, .imp φ ψ, hl => .imp (WFF.lower h φ hl.1) (WFF.lower h ψ hl.2)
-  | _, _, h, .all T φ, hl => .all T (WFF.lower (h.bind T) φ hl)
-  | _, _, h, .ex T φ, hl => .ex T (WFF.lower (h.bind T) φ hl)
+  | _, _, h, .allAt i _ T φ, hl => .allAt i hl.1 T (WFF.lower (h.bindAt hl.1 T) φ hl.2)
+  | _, _, h, .exAt i _ T φ, hl => .exAt i hl.1 T (WFF.lower (h.bindAt hl.1 T) φ hl.2)
   | _, _, h, .box φ, hl => .box (WFF.lower h.push φ hl)
   | _, _, h, .optx y hy φ, hl => .optx y hl.1 (WFF.lower (h.openW y hl.1 hy) φ hl.2)
   | _, _, h, .up hh φ, hl => .up hl.1 (WFF.lower (h.down hl.1 hh) φ hl.2)
@@ -135,8 +135,10 @@ theorem WFF.mono_lower : {Γ₀ Γ : Ctx} → (h : Γ₀.Le Γ) → (φ : WFF σ
       simp only [WFF.lower, WFF.mono, WFF.mono_lower h φ hl.1, WFF.mono_lower h ψ hl.2]
   | _, _, h, .imp φ ψ, hl => by
       simp only [WFF.lower, WFF.mono, WFF.mono_lower h φ hl.1, WFF.mono_lower h ψ hl.2]
-  | _, _, h, .all T φ, hl => by simp only [WFF.lower, WFF.mono, WFF.mono_lower (h.bind T) φ hl]
-  | _, _, h, .ex T φ, hl => by simp only [WFF.lower, WFF.mono, WFF.mono_lower (h.bind T) φ hl]
+  | _, _, h, .allAt i _ T φ, hl => by
+      simp only [WFF.lower, WFF.mono, WFF.mono_lower (h.bindAt hl.1 T) φ hl.2]
+  | _, _, h, .exAt i _ T φ, hl => by
+      simp only [WFF.lower, WFF.mono, WFF.mono_lower (h.bindAt hl.1 T) φ hl.2]
   | _, _, h, .box φ, hl => by simp only [WFF.lower, WFF.mono, WFF.mono_lower h.push φ hl]
   | _, _, h, .optx y hy φ, hl => by
       simp only [WFF.lower, WFF.mono]
@@ -147,7 +149,7 @@ theorem WFF.mono_lower : {Γ₀ Γ : Ctx} → (h : Γ₀.Le Γ) → (φ : WFF σ
 
 /-! ## When every address is there -/
 
-/-- No `⇑`. -/
+/-- No `⇑`, and every binder here: nothing looks back past the formula's own world. -/
 def WFF.UpFree {Γ : Ctx} : WFF σ Γ → Prop
   | .atom _ => True
   | .eq _ _ => True
@@ -156,8 +158,8 @@ def WFF.UpFree {Γ : Ctx} : WFF σ Γ → Prop
   | .and φ ψ => WFF.UpFree φ ∧ WFF.UpFree ψ
   | .or φ ψ => WFF.UpFree φ ∧ WFF.UpFree ψ
   | .imp φ ψ => WFF.UpFree φ ∧ WFF.UpFree ψ
-  | .all _ φ => WFF.UpFree φ
-  | .ex _ φ => WFF.UpFree φ
+  | .allAt i _ _ φ => i = 0 ∧ WFF.UpFree φ
+  | .exAt i _ _ φ => i = 0 ∧ WFF.UpFree φ
   | .box φ => WFF.UpFree φ
   | .optx _ _ φ => WFF.UpFree φ
   | .up _ _ => False
@@ -216,10 +218,14 @@ theorem wff_low (S : LowSupp P) : ∀ {Γ₀ Γ : Ctx} (φ : WFF σ Γ), φ.UpFr
   | _, _, .and φ ψ, hu, hP, hs => ⟨wff_low S φ hu.1 hP hs, wff_low S ψ hu.2 hP hs⟩
   | _, _, .or φ ψ, hu, hP, hs => ⟨wff_low S φ hu.1 hP hs, wff_low S ψ hu.2 hP hs⟩
   | _, _, .imp φ ψ, hu, hP, hs => ⟨wff_low S φ hu.1 hP hs, wff_low S ψ hu.2 hP hs⟩
-  | Γ₀, Γ, .all T φ, hu, hP, hs => wff_low S φ hu (S.bind hs Γ₀.slots Γ.slots T hP)
-      (by rw [Ctx.sd_bind, Ctx.sd_bind, hs])
-  | Γ₀, Γ, .ex T φ, hu, hP, hs => wff_low S φ hu (S.bind hs Γ₀.slots Γ.slots T hP)
-      (by rw [Ctx.sd_bind, Ctx.sd_bind, hs])
+  | Γ₀, Γ, .allAt 0 _ T φ, hu, hP, hs =>
+      ⟨Nat.zero_le _, wff_low S φ hu.2 (S.bind hs Γ₀.slots Γ.slots T hP)
+        (by rw [Ctx.sd_bindAt, Ctx.sd_bindAt, hs])⟩
+  | _, _, .allAt (_ + 1) _ _ _, hu, _, _ => absurd hu.1 (Nat.succ_ne_zero _)
+  | Γ₀, Γ, .exAt 0 _ T φ, hu, hP, hs =>
+      ⟨Nat.zero_le _, wff_low S φ hu.2 (S.bind hs Γ₀.slots Γ.slots T hP)
+        (by rw [Ctx.sd_bindAt, Ctx.sd_bindAt, hs])⟩
+  | _, _, .exAt (_ + 1) _ _ _, hu, _, _ => absurd hu.1 (Nat.succ_ne_zero _)
   | _, _, .box φ, hu, hP, hs => wff_low S φ hu (S.push false hP) hs
   | _, _, .optx y hy φ, hu, hP, hs =>
       have hy₀ : ∃ X, _ := hy.imp fun _ h => S.wit hP h

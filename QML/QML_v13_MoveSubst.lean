@@ -358,6 +358,36 @@ theorem Ctx.Moves.slot {π : Pos → Pos} {μ : Root → Name} {Γ Γ' : Ctx} (N
     (⟨π Γ.focus, μ ⟨Γ.focus, .bnd Γ.sd⟩⟩ : Root) = ⟨Γ'.focus, .bnd Γ'.sd⟩ := by
   rw [N.view.tree.bnd, N.sd, ← N.view.focus]
 
+/-- A typed root's image is no new slot of the target. -/
+theorem Ctx.Moves.ne_slotAt {π : Pos → Pos} {μ : Root → Name} {Γ Γ' : Ctx}
+    (N : Γ.Moves π Γ' μ) {r : Root} (ht : Γ.tree.Typed r) (q : Pos) :
+    (⟨π r.pos, μ r⟩ : Root) ≠ ⟨q, .bnd Γ'.sd⟩ :=
+  ht.elim fun _ he => Γ'.slots.ne ⟨_, N.view.tree.entry he⟩ _
+
+/-- The source's new slot at a walk node goes to the target's. -/
+theorem Ctx.Moves.slotAt {π : Pos → Pos} {μ : Root → Name} {Γ Γ' : Ctx} (N : Γ.Moves π Γ' μ)
+    {i : ℕ} (hi : i ≤ Γ.past.length) :
+    (⟨π (Γ.node i), μ ⟨Γ.node i, .bnd Γ.sd⟩⟩ : Root) = ⟨Γ'.node i, .bnd Γ'.sd⟩ := by
+  rw [N.view.tree.bnd, N.sd, N.node hi]
+
+/-- Corresponding entries under a binder at a walk node: the new slots correspond. -/
+theorem Subst.OnC.moved_underAt {π ρ : Pos → Pos} {μ ν : Root → Name} {Γ Δ Γ' Δ' : Ctx}
+    (h : θ.OnC Γ Δ) (N : Γ.Moves π Γ' μ) (M : Δ.Moves ρ Δ' ν)
+    (hr : ∀ r, Γ.tree.Typed r → SubE.Moved ρ ν (θ.root r) (θ'.root ⟨π r.pos, μ r⟩))
+    {i : ℕ} (hi : i ≤ Γ.past.length) (T : VarType) : ∀ r, (Γ.bindAt i T).tree.Typed r →
+      SubE.Moved ρ ν ((θ.underAt Γ Δ i).root r) ((θ'.underAt Γ' Δ' i).root ⟨π r.pos, μ r⟩) := by
+  intro r hr'
+  simp only [Subst.underAt]
+  by_cases e₀ : r = ⟨Γ.node i, .bnd Γ.sd⟩
+  · subst e₀
+    rw [Subst.set_self, N.slotAt hi, Subst.set_self]
+    refine .ren _ ?_
+    simp only [VarSymb.move]
+    rw [M.view.tree.bnd, M.sd, M.node (hi.trans h.past.length_le)]
+  · have ht := Ctx.typed_bindAt hr' e₀
+    rw [Subst.set_ne e₀, Subst.set_ne (N.ne_slotAt ht _)]
+    exact hr r ht
+
 /-- Corresponding entries under a binder: the new slots correspond. -/
 theorem Subst.OnC.moved_under {π ρ : Pos → Pos} {μ ν : Root → Name} {Γ Δ Γ' Δ' : Ctx}
     (N : Γ.Moves π Γ' μ) (M : Δ.Moves ρ Δ' ν)
@@ -402,16 +432,18 @@ theorem WFF.move_subst {Γ : Ctx} (φ : WFF σ Γ) : ∀ {θ θ' : Subst σ} {Δ
   | imp φ ψ i₁ i₂ =>
       intro θ θ' Δ Γ' Δ' π ρ μ ν h h' N M e hr
       simp only [WFF.move, WFF.subst, i₁ h h' N M e hr, i₂ h h' N M e hr]
-  | all T φ ih =>
+  | allAt i hi T φ ih =>
       intro θ θ' Δ Γ' Δ' π ρ μ ν h h' N M e hr
       simp only [WFF.move, WFF.subst]
-      exact congrArg _ (ih (h.bind T) (h'.bind T) (N.bind T) (M.bind T)
-        (fun p hp => e p (Ctx.has_bind hp)) (Subst.OnC.moved_under N M hr T))
-  | ex T φ ih =>
+      exact congrArg _ (ih (h.bindAt hi T) (h'.bindAt (hi.trans N.length_le) T) (N.bindAt hi T)
+        (M.bindAt (hi.trans h.past.length_le) T)
+        (fun p hp => e p (Ctx.has_bindAt hp)) (Subst.OnC.moved_underAt h N M hr hi T))
+  | exAt i hi T φ ih =>
       intro θ θ' Δ Γ' Δ' π ρ μ ν h h' N M e hr
       simp only [WFF.move, WFF.subst]
-      exact congrArg _ (ih (h.bind T) (h'.bind T) (N.bind T) (M.bind T)
-        (fun p hp => e p (Ctx.has_bind hp)) (Subst.OnC.moved_under N M hr T))
+      exact congrArg _ (ih (h.bindAt hi T) (h'.bindAt (hi.trans N.length_le) T) (N.bindAt hi T)
+        (M.bindAt (hi.trans h.past.length_le) T)
+        (fun p hp => e p (Ctx.has_bindAt hp)) (Subst.OnC.moved_underAt h N M hr hi T))
   | box φ ih =>
       intro θ θ' Δ Γ' Δ' π ρ μ ν h h' N M e hr
       simp only [WFF.move, WFF.subst]
@@ -449,6 +481,26 @@ theorem WFF.move_inst {Γ Γ' : Ctx} {ρ : Pos → Pos} {ν : Root → Name} (M 
   · rw [Subst.set_ne e₀, Subst.set_ne (M.ne_slot (Ctx.typed_bind hr e₀))]
     exact .ren _ rfl
 
+/-- A moved context's walk node, as a view, moves to the image's. -/
+theorem Ctx.Moves.atNode {ρ : Pos → Pos} {ν : Root → Name} {Γ Γ' : Ctx} (M : Γ.Moves ρ Γ' ν)
+    {i : ℕ} (hi : i ≤ Γ.past.length) :
+    (Γ.toView.at (Γ.node i) (Γ.has_node i)).Moves ρ (Γ'.toView.at (Γ'.node i) (Γ'.has_node i)) ν :=
+  ⟨(M.node hi).symm, M.view.tree⟩
+
+/-- ⭐**Moving commutes with instantiation at a walk node.** -/
+theorem WFF.move_instAt {Γ Γ' : Ctx} {ρ : Pos → Pos} {ν : Root → Name} (M : Γ.Moves ρ Γ' ν)
+    {i : ℕ} (hi : i ≤ Γ.past.length) {T : VarType} (φ : WFF σ (Γ.bindAt i T))
+    (t : Term σ (Γ.toView.at (Γ.node i) (Γ.has_node i)) T) :
+    WFF.move M (φ.instAt t) = (φ.move (M.bindAt hi T)).instAt (t.move (M.atNode hi)) := by
+  refine WFF.move_subst φ _ _ (M.bindAt hi T) M (fun _ _ => rfl) fun r hr => ?_
+  simp only [Subst.instAt]
+  by_cases e₀ : r = ⟨Γ.node i, .bnd Γ.sd⟩
+  · subst e₀
+    rw [Subst.set_self, M.slotAt hi, Subst.set_self]
+    exact .tm t _ (fun _ _ => rfl) (fun _ _ => rfl)
+  · rw [Subst.set_ne e₀, Subst.set_ne (M.ne_slotAt (Ctx.typed_bindAt hr e₀) _)]
+    exact .ren _ rfl
+
 theorem Rel.move_move₂ {ρ ρ' ρ'' : Pos → Pos} {ν ν' ν'' : Root → Name} {V V' V'' : View}
     (h : V.Moves ρ V' ν) (h' : V'.Moves ρ' V'' ν') (h'' : V.Moves ρ'' V'' ν'')
     (e : ∀ p, V.tree.Has p → ρ' (ρ p) = ρ'' p)
@@ -457,6 +509,16 @@ theorem Rel.move_move₂ {ρ ρ' ρ'' : Pos → Pos} {ν ν' ν'' : Root → Nam
   | _, .R _ => rfl
   | _, .eval r t => by
       simp only [Rel.move, Rel.move_move₂ h h' h'' e en r, Term.move_move₂ h h' h'' e en t]
+
+/-- Renamings agree at the new slot of a binder at a walk node. -/
+theorem Ctx.Moves.name_agree_bindAt {ρ ρ' ρ'' : Pos → Pos} {ν ν' ν'' : Root → Name}
+    {Γ Γ' Γ'' : Ctx} (h : Γ.Moves ρ Γ' ν) (h' : Γ'.Moves ρ' Γ'' ν') (h'' : Γ.Moves ρ'' Γ'' ν'')
+    (en : ∀ r, Γ.tree.Typed r → ν' ⟨ρ r.pos, ν r⟩ = ν'' r) (i : ℕ) (T : VarType) :
+    ∀ r, (Γ.bindAt i T).tree.Typed r → ν' ⟨ρ r.pos, ν r⟩ = ν'' r := by
+  rintro ⟨p, n | d⟩ hr
+  · exact en _ (Ctx.typed_bindAt hr (by simp))
+  · change ν' ⟨ρ p, ν ⟨p, .bnd d⟩⟩ = ν'' ⟨p, .bnd d⟩
+    rw [h.view.tree.bnd, h'.view.tree.bnd, h''.view.tree.bnd]
 
 /-- Renamings agree at the new slot of a binder, since bound slots keep their names. -/
 theorem Ctx.Moves.name_agree_bind {ρ ρ' ρ'' : Pos → Pos} {ν ν' ν'' : Root → Name}
@@ -493,16 +555,16 @@ theorem WFF.move_move₂ {Γ : Ctx} (φ : WFF σ Γ) : ∀ {ρ ρ' ρ'' : Pos �
   | imp φ ψ i₁ i₂ =>
       intro ρ ρ' ρ'' ν ν' ν'' Γ' Γ'' h h' h'' e en
       simp only [WFF.move, i₁ h h' h'' e en, i₂ h h' h'' e en]
-  | all T φ ih =>
+  | allAt i hi T φ ih =>
       intro ρ ρ' ρ'' ν ν' ν'' Γ' Γ'' h h' h'' e en
       simp only [WFF.move]
-      exact congrArg _ (ih _ _ _ (fun p hp => e p (Ctx.has_bind hp))
-        (h.name_agree_bind h' h'' en T))
-  | ex T φ ih =>
+      exact congrArg _ (ih _ _ _ (fun p hp => e p (Ctx.has_bindAt hp))
+        (h.name_agree_bindAt h' h'' en i T))
+  | exAt i hi T φ ih =>
       intro ρ ρ' ρ'' ν ν' ν'' Γ' Γ'' h h' h'' e en
       simp only [WFF.move]
-      exact congrArg _ (ih _ _ _ (fun p hp => e p (Ctx.has_bind hp))
-        (h.name_agree_bind h' h'' en T))
+      exact congrArg _ (ih _ _ _ (fun p hp => e p (Ctx.has_bindAt hp))
+        (h.name_agree_bindAt h' h'' en i T))
   | box φ ih =>
       intro ρ ρ' ρ'' ν ν' ν'' Γ' Γ'' h h' h'' e en
       simp only [WFF.move]
@@ -644,6 +706,41 @@ theorem WFF.move_instFresh {Γ Γ' : Ctx} {ρ : Pos → Pos} {ν : Root → Name
     change VarSymb.root ⟨ρ Γ.focus, Γ.toView.extName Γ'.toView ν Γ.toView.newRoot⟩ =
       VarSymb.root Γ'.toView.newRoot
     rw [View.extName, if_pos rfl, ← M.view.focus]
+
+/-- ⭐**A new entry at a walk node on both sides**: the new root goes to the new root. -/
+theorem Ctx.Moves.addEntryAt {ρ : Pos → Pos} {ν : Root → Name} {Γ Γ' : Ctx}
+    (h : Γ.Moves ρ Γ' ν) {i : ℕ} (hi : i ≤ Γ.past.length) (e : Entry) :
+    (Γ.addEntryAt i e).Moves ρ (Γ'.addEntryAt i e)
+      ((Γ.toView.at (Γ.node i) (Γ.has_node i)).extName
+        (Γ'.toView.at (Γ'.node i) (Γ'.has_node i)) ν) :=
+  ⟨⟨h.view.focus, ((h.atNode hi).addEntry e).tree⟩,
+    by rw [Ctx.sd_addEntryAt, Ctx.sd_addEntryAt, h.sd], h.past⟩
+
+/-- The new root of a walk node is not a root of a binder's context there. -/
+theorem Ctx.ne_newRoot_of_bindAt {Γ : Ctx} {i : ℕ} {T : VarType} {r : Root}
+    (hr : (Γ.bindAt i T).tree.Typed r) : r ≠ (Γ.toView.at (Γ.node i) (Γ.has_node i)).newRoot := by
+  rintro rfl
+  exact (Γ.toView.at (Γ.node i) (Γ.has_node i)).not_typed_newRoot
+    (Ctx.typed_bindAt hr fun e => by injection e with _ e; cases e)
+
+/-- ⭐**Moving commutes with opening a walk-node binder at a fresh root.** -/
+theorem WFF.move_instFreshAt {Γ Γ' : Ctx} {ρ : Pos → Pos} {ν : Root → Name}
+    (M : Γ.Moves ρ Γ' ν) {i : ℕ} (hi : i ≤ Γ.past.length) {T : VarType}
+    (φ : WFF σ (Γ.bindAt i T)) :
+    WFF.move (M.addEntryAt hi (.decl T)) φ.instFreshAt = (φ.move (M.bindAt hi T)).instFreshAt := by
+  unfold WFF.instFreshAt
+  refine (WFF.move_instAt (M.addEntryAt hi (.decl T)) hi _ _).trans ?_
+  rw [WFF.move_mono, WFF.mono_move, Term.move_eta]
+  congr 1
+  · refine WFF.move_congr₂ φ _ _ (fun _ _ => rfl) fun r hr => ?_
+    exact if_neg (Ctx.ne_newRoot_of_bindAt hr)
+  · refine Term.eta_congr T ?_ _ _
+    change VarSymb.root ⟨ρ (Γ.node i), (Γ.toView.at (Γ.node i) (Γ.has_node i)).extName
+        (Γ'.toView.at (Γ'.node i) (Γ'.has_node i)) ν
+          (Γ.toView.at (Γ.node i) (Γ.has_node i)).newRoot⟩ =
+      VarSymb.root (Γ'.toView.at (Γ'.node i) (Γ'.has_node i)).newRoot
+    rw [View.extName, if_pos rfl, M.node hi]
+    rfl
 
 /-- Only the renaming of the source's roots matters, in terms. -/
 theorem Term.move_congr₂ {V V' : View} {ρ ρ' : Pos → Pos} {ν ν' : Root → Name}

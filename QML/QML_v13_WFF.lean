@@ -3,8 +3,9 @@ import QML.QML_v13_Terms
 /-!
 # QML v13 — formulas
 
-The uniform formers (spec §2.1, §5.4, D2, D6): atoms, `=` at `Var`, the connectives, `∀`/`∃`
-(locally nameless: the slot's name is the number of binders in scope), `□` (up a new branch,
+The uniform formers (spec §2.1, §5.4, D2, D6): atoms, `=` at `Var`, the connectives, `∀ⁱ`/`∃ⁱ`
+(locally nameless: the slot's name is the number of binders in scope; the slot at the walk's node
+`i` steps back, spec §5.20), `□` (up a new branch,
 `Ctx.push`), `◇⁰_y` (the witness `y` opened at the focus, `Ctx.openW`) and `⇑` (the last move
 undone,
 `Ctx.down`).
@@ -30,8 +31,12 @@ inductive WFF (σ : Signature) : Ctx → Type where
   | and {Γ : Ctx} : WFF σ Γ → WFF σ Γ → WFF σ Γ
   | or {Γ : Ctx} : WFF σ Γ → WFF σ Γ → WFF σ Γ
   | imp {Γ : Ctx} : WFF σ Γ → WFF σ Γ → WFF σ Γ
-  | all {Γ : Ctx} (T : VarType) : WFF σ (Γ.bind T) → WFF σ Γ
-  | ex {Γ : Ctx} (T : VarType) : WFF σ (Γ.bind T) → WFF σ Γ
+  /-- `∀ⁱx:A φ`: every object of type `A` at the walk's node `i` steps back (`i = 0`: here). -/
+  | allAt {Γ : Ctx} (i : ℕ) (hi : i ≤ Γ.past.length) (T : VarType) :
+      WFF σ (Γ.bindAt i T) → WFF σ Γ
+  /-- `∃ⁱx:A φ`: some object of type `A` at the walk's node `i` steps back. -/
+  | exAt {Γ : Ctx} (i : ℕ) (hi : i ≤ Γ.past.length) (T : VarType) :
+      WFF σ (Γ.bindAt i T) → WFF σ Γ
   /-- `□φ`: `φ` at every successor, up a new branch. -/
   | box {Γ : Ctx} : WFF σ Γ.push → WFF σ Γ
   /-- `◇⁰_y φ`: the witness `y` is present here, and `φ` holds with its content. -/
@@ -42,6 +47,12 @@ inductive WFF (σ : Signature) : Ctx → Type where
 namespace WFF
 
 variable {σ : Signature} {Γ : Ctx}
+
+/-- `∀x:A φ`: the binder here (`∀⁰`). -/
+abbrev all (T : VarType) (φ : WFF σ (Γ.bind T)) : WFF σ Γ := .allAt 0 (Nat.zero_le _) T φ
+
+/-- `∃x:A φ`: the binder here (`∃⁰`). -/
+abbrev ex (T : VarType) (φ : WFF σ (Γ.bind T)) : WFF σ Γ := .exAt 0 (Nat.zero_le _) T φ
 
 /-- Negation. -/
 abbrev neg (φ : WFF σ Γ) : WFF σ Γ := .imp φ .bot

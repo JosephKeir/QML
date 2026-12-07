@@ -3464,6 +3464,65 @@ visited worlds, not free world names**.  Our walk is a name-free, stack-shaped v
 the walk is implicitly remembered, `⇑ⁱ`, walk-node binders, openings and `□ₖ` act at remembered worlds, and nothing
 reaches an unvisited specific world.  Decidability costs us nothing (first-order already lacks it).  The analogy
 motivates; it does not prove anything: our claims rest on the transcription argument alone.
+*Step 1 on paper: `⇑ⁱ` binders (2026-12-06).*  Nothing built.
+* *Form.*  `∀x:⇑ⁱA φ`, `∃x:⇑ⁱA φ` at `Γ`, for `i ≤ Γ.past.length`: a slot in the layer of the walk's node `i` back
+  (`Γ.node i = (Γ.focus :: Γ.past)[i]`), the focus and walk unchanged.  `i = 0` is today's binder.  Indexed by the walk,
+  not by position: moves, grafts, `Ctx.on` and longer histories (`Ctx.Inc`: `past` a prefix, older entries added
+  behind) keep walk indices, so no reindexing anywhere; under `⇑`/`□` a binder's index is relative to its own context.
+* *Context.*  `Ctx.bindAt i` = `View.bind` at `Γ.node i` instead of the focus, with the global slot counter `Γ.sd`
+  (slots are numbered tree-wide, `Tree.nextSlot_bindF` already takes any position); `Ctx.addEntryAt i` likewise.  The
+  layer is thawed (formula contexts have no frozen layer).
+* *Use of the variable.*  Terms at the focus reach it only through addresses ending at the focus (`View.Ty`): `x.box e`
+  along an arrow `q → e` when there is one, or directly inside `⇑ⁱ` (focus `q`).  With ungated `□ₖ` (step 2) there may
+  be no arrow; then only `⇑ⁱ` reads it.  No new typing rule.
+* *`sat`*: `∀ o : Dom T (η.world q), sat (η.set ⟨q, .bnd Γ.sd⟩ o) φ` (and `∃`), `q = Γ.node i`.
+* *Rules.*  ND: `all_intro`/`ex_elim` with a fresh root at `q` (`addEntryAt i`, `instFreshAt`); `all_elim`/`ex_intro`
+  with a term of `q`'s view (`Term σ (Γ.toView.at q _) T`, as `cover`'s `n`); `Subst.inst` generalised to the slot at
+  `q` (`SubE.Fits` already takes the position).  Sequents: `∀R`/`∃L` eigen at `q`, `∀L`/`∃R` with a term of `q`'s view.
+  `eq_elim` stays at `i = 0`.
+* *Soundness*: `exists_extend` at `q`.  *Cut*: the principal `∀`/`∃` case is `Der.subst` sending the fresh root at `q`
+  to the term (the same lemma, with `q` for the focus).  *Completeness*: the Henkin request for `∃x:⇑ⁱA φ` adds its
+  witness root at `q`; the one-tree chain adds roots anywhere; the truth lemma's `∀` case reads `q`'s canonical terms.
+* *Sanity law*, derivable: `∃x:⇑A ⇑φ(x) ↔ ⇑∃x:A φ(x)` (and `∀`).  (←) by `up_elim`, `ex_elim` at `Γ.down` and global
+  `⊥`, then `up_intro` and `ex_intro` at node 1 with the new root.  Not a definition: `□∃x:⇑A φ` has no `⇑`-form.
+* *Existing Craig files.*  `TreeCraig`'s `Placed` binds an eigenroot at the hypothesis's focus (`e.1.focus = r.pos ∨
+  CoverAt …`): **generalise** to "`r.pos` on the eigen hypothesis's walk", since the transcription (step 4) uses
+  `Der.tstmt` on the extended language.  Milestone 1 (`TreeNorm`, `TreeConv`, `craigOne`), Craig A (`SeqCraig`,
+  `Lower`) and `CraigGen`: **restrict** to base formulas (`WFF.Base`: every binder at index 0, later every `□` at
+  index 0 and every opening at the focus), with a lemma that a cut-free derivation of a base sequent has only base
+  hypotheses (subformula property, instances of base formulas are base).  Cheap, and they are superseded or
+  eliminations anyway.
+* *Order.*  1a `Ctx.bindAt`/`addEntryAt` and their `Le`/`Inc`/`Moves` lemmas; 1b the constructors and every `WFF`
+  recursion (mono, wk, move, goto, subst, size, symbols, countable), unchanged at `i = 0`; 1c `sat` and its lemmas
+  (agree, move, subst, mono), soundness; 1d ND rules; 1e sequent rules, both translations, `Der.map`/`Der.subst`,
+  derived identity, cut; 1f completeness; 1g `WFF.Base`, the subformula lemma, restrictions, `Placed` generalised;
+  1h the sanity law and the K example as tests.
+* *Decisions wanted.*  (D1) generalise `WFF.all`/`ex` by the index (uniform formers; about 200 match sites, mechanical)
+  rather than add constructors: recommended.  (D2) index `i` with `i ≤ past.length` rather than a position: recommended.
+  (D3) restrict the older Craig files by `WFF.Base` rather than extend them: recommended.
+* *Cost*: 2 000-4 000 lines (as planned), most of it 1b-1e.
+* *Decided (user, 2026-12-06).*  Notation **`∀ⁱx:A φ`, `∃ⁱx:A φ`**: the index on the quantifier, which ranges over
+  objects of type `A` at the world `i` steps back down the walk (no type `⇑ⁱA`: it could not be first-class, being
+  relative to the walk).  Indexed formers are then those acting at an earlier walk node: `∀ⁱ`, `∃ⁱ`, `□ₖ`; `◇⁰` needs
+  no index (its witness names its node).  D1-D3 as recommended.  Earlier notes' `∃x:⇑(□Var)` reads `∃¹x:□Var`.
+*Step 1 as built (2026-12-07, uncommitted; strict 77/77, no `sorry`, no choice).*
+* *Contexts*: `Ctx.node i` (the walk's node `i` back), `View.bindAt`/`addEntryAt` at a position, `Ctx.bindAt i`,
+  `Ctx.addEntryAt i`, `Ctx.nodeView i`; `Ctx.bind`/`addEntry` stay their own definitions, equal to index 0 by `rfl`
+  (`bindAt_zero`), so existing rewrites keep working.  Node lemmas under `Le`, `Inc`, `Moves`, `OnC`, `⇑`, `□`.
+* *Formulas*: constructors `WFF.allAt i hi T φ`, `exAt` (`hi : i ≤ past.length`); `WFF.all`/`ex` are index-0
+  abbreviations, so construction sites are unchanged; every recursion generalised (mono, move, subst and its
+  laws, size, countable coding, symbols).  `sat` quantifies over `Γ.node i`'s domain.
+* *Proofs*: ND constructors `all_introAt`, `all_elimAt`, `ex_introAt`, `ex_elimAt` (old names index-0
+  abbreviations), with `WFF.instAt`, `instFreshAt` (through `Ctx.freshTm`, a term in canonical form).  Sequent rules
+  generalised in place (index implicit).  Leibniz, soundness, the Henkin witness at the node, the truth lemma,
+  `Der.map`, `Der.subst`, derived identity and replacement, both translations and cut elimination all cover them.
+* *Craig files (D3)*: Craig A's fragment `LocalB` and `Lower`'s `UpFree` now ask index 0, so `SeqCraig`/`CraigGen`
+  are restricted as decided.  `TreeCraig`: `Placed` and `TStmt` take a flag `w`; an eigenroot may sit on its eigen
+  hypothesis's walk when `w = true`; `Der.tstmt` proves `w = false` when every hypothesis binds here
+  (`WFF.BindsHere`, kept by every rule's premises: the subformula-style lemma).  Milestone 1 (`craigOne`,
+  `craigOneND`) now assumes its formulas bind here; `TStmt.of_tree` moves a statement between contexts on one tree.
+* *(U)* (`sat_agreeP`) holds with walk-node binders (`Ctx.node_anc`: walk nodes are ancestors in K, D, T, 4).
+* *Not yet*: 1h, the sanity law `∃¹x:A ⇑φ(x) ↔ ⇑∃x:A φ(x)` as an ND test.
 5. **The naming rule at every type**: a `ModalSys` flag; `Proof` rule (`∃`-elimination shape, as `cover`); its
    substitution and move cases; soundness for models satisfying the law (a `Model` field; full models do); the
    sequent rule (`□ψ` kept, fresh `x` with `◇_x ⊤, □_x ¬ψ`) with soundness, the ND translation and its cut case (it

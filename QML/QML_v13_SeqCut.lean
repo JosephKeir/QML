@@ -58,8 +58,10 @@ def Der.lastR {k : Bool} : {C : Ctx} → {Δ Θ : List (Hyp σ)} → Der σ k C 
   | _, _, _, .andR (Γ := Γ) (φ := φ) (ψ := ψ) _ _ _ => some ⟨Γ, φ.and ψ⟩
   | _, _, _, .orR (Γ := Γ) (φ := φ) (ψ := ψ) _ _ => some ⟨Γ, φ.or ψ⟩
   | _, _, _, .impR (Γ := Γ) (φ := φ) (ψ := ψ) _ _ => some ⟨Γ, φ.imp ψ⟩
-  | _, _, _, .allR (Γ := Γ) (T := T) (φ := φ) _ _ _ => some ⟨Γ, .all T φ⟩
-  | _, _, _, .exR (Γ := Γ) (T := T) (φ := φ) _ _ _ _ => some ⟨Γ, .ex T φ⟩
+  | _, _, _, .allR (Γ := Γ) (i := i) (hi := hi) (T := T) (φ := φ) _ _ _ =>
+      some ⟨Γ, .allAt i hi T φ⟩
+  | _, _, _, .exR (Γ := Γ) (i := i) (hi := hi) (T := T) (φ := φ) _ _ _ _ =>
+      some ⟨Γ, .exAt i hi T φ⟩
   | _, _, _, .boxR (Γ := Γ) (φ := φ) _ _ _ => some ⟨Γ, .box φ⟩
   | _, _, _, @Der.upR _ _ _ _ Γ _ _ hh φ _ _ => some ⟨Γ, .up hh φ⟩
   | _, _, _, .optR (Γ := Γ) (y := y) (hy := hy) (φ := φ) _ _ _ _ _ => some ⟨Γ, .optx y hy φ⟩
@@ -72,8 +74,10 @@ def Der.lastL {k : Bool} : {C : Ctx} → {Δ Θ : List (Hyp σ)} → Der σ k C 
   | _, _, _, .andL (Γ := Γ) (φ := φ) (ψ := ψ) _ _ => some ⟨Γ, φ.and ψ⟩
   | _, _, _, .orL (Γ := Γ) (φ := φ) (ψ := ψ) _ _ _ => some ⟨Γ, φ.or ψ⟩
   | _, _, _, .impL (Γ := Γ) (φ := φ) (ψ := ψ) _ _ _ => some ⟨Γ, φ.imp ψ⟩
-  | _, _, _, .allL (Γ := Γ) (T := T) (φ := φ) _ _ _ _ => some ⟨Γ, .all T φ⟩
-  | _, _, _, .exL (Γ := Γ) (T := T) (φ := φ) _ _ _ => some ⟨Γ, .ex T φ⟩
+  | _, _, _, .allL (Γ := Γ) (i := i) (hi := hi) (T := T) (φ := φ) _ _ _ _ =>
+      some ⟨Γ, .allAt i hi T φ⟩
+  | _, _, _, .exL (Γ := Γ) (i := i) (hi := hi) (T := T) (φ := φ) _ _ _ =>
+      some ⟨Γ, .exAt i hi T φ⟩
   | _, _, _, .boxL (Γ := Γ) (φ := φ) _ _ _ _ => some ⟨Γ, .box φ⟩
   | _, _, _, @Der.upL _ _ _ _ Γ _ _ hh φ _ _ => some ⟨Γ, .up hh φ⟩
   | _, _, _, .optL (Γ := Γ) (y := y) (hy := hy) (φ := φ) _ _ _ _ => some ⟨Γ, .optx y hy φ⟩
@@ -127,6 +131,44 @@ theorem WFF.instFresh_subst_set {Γ₀ : Ctx} {T : VarType} (ψ : WFF σ (Γ₀.
     have h₀ : ((Subst.id.set Γ₀.toView.newRoot t.ent).under (Γ₀.addEntry (.decl T)) Γ₀).OnC
         (Γ₀.bind T) (Γ₀.bind T) :=
       ⟨⟨rfl, rfl, (Subst.Ok.id (Γ₀.bind T).good (.refl _)).congr fun r hr => (hid r hr).symm⟩,
+        List.prefix_refl _⟩
+    rw [← WFF.subst_mono_both ψ _ (.refl _) h₀ _ fun _ _ => rfl, WFF.mono_self,
+      WFF.subst_idOn ψ h₀ (.refl _) (fun r hr => hid r hr), WFF.mono_self]
+  · rw [Term.subst_eta]
+    exact (SubE.toTerm_congr (Subst.set_self _ _ _) _ (t.ent_fits (.refl _))).trans
+      ((Term.move_le _ (.refl _) t).trans (Term.mono_self _ t))
+
+/-- The fresh root of a walk node sent to a term there, the rest fixed. -/
+theorem Subst.OnC.freshAt {Γ₀ : Ctx} {i : ℕ} {T : VarType} (t : Term σ (Γ₀.nodeView i) T) :
+    (Subst.id.set (Γ₀.nodeView i).newRoot t.ent).OnC (Γ₀.addEntryAt i (.decl T)) Γ₀ :=
+  ⟨⟨rfl, rfl, (Subst.Ok.id Γ₀.good (Tree.Le.refl _)).declare (Γ₀.nodeView i).not_typed_newRoot
+    ((Γ₀.nodeView i).le_addEntry _).tree
+    (Tree.sk_modify (Layer.addE (.decl T)) (fun _ => rfl) Γ₀.tree (Γ₀.node i)).2
+    ((Γ₀.nodeView i).entry_addEntry_self _)
+    (fun _ hr => View.entry_addEntry_ne (V := Γ₀.nodeView i) hr)
+    (fun _ hy => View.opened_addEntry (V := Γ₀.nodeView i) hy) (t.ent_fits (.refl _))⟩,
+    List.prefix_refl _⟩
+
+/-- ⭐**A walk-node binder opened at the fresh root, the root then sent to `t`, is the binder
+    instantiated at `t`.** -/
+theorem WFF.instFreshAt_subst_set {Γ₀ : Ctx} {i : ℕ} (hi : i ≤ Γ₀.past.length) {T : VarType}
+    (ψ : WFF σ (Γ₀.bindAt i T)) (t : Term σ (Γ₀.nodeView i) T)
+    (h : (Subst.id.set (Γ₀.nodeView i).newRoot t.ent).OnC (Γ₀.addEntryAt i (.decl T)) Γ₀) :
+    ψ.instFreshAt.subst _ h = ψ.instAt t := by
+  unfold WFF.instFreshAt
+  rw [WFF.subst_instAt' (Γ := Γ₀.addEntryAt i (.decl T)) h hi]
+  congr 1
+  · have hid : ∀ r, (Γ₀.bindAt i T).tree.Typed r →
+        ((Subst.id.set (Γ₀.nodeView i).newRoot t.ent).underAt (Γ₀.addEntryAt i (.decl T)) Γ₀
+          i).root r = .ren (.root r) := fun r hr => by
+      unfold Subst.underAt
+      rw [Ctx.sd_addEntryAt, Ctx.node_addEntryAt]
+      by_cases e : r = ⟨Γ₀.node i, .bnd Γ₀.sd⟩
+      · rw [e]; exact Subst.set_self _ _ _
+      · rw [Subst.set_ne e, Subst.set_ne (Ctx.ne_newRoot_of_bindAt hr)]; rfl
+    have h₀ : ((Subst.id.set (Γ₀.nodeView i).newRoot t.ent).underAt (Γ₀.addEntryAt i (.decl T))
+        Γ₀ i).OnC (Γ₀.bindAt i T) (Γ₀.bindAt i T) :=
+      ⟨⟨rfl, rfl, (Subst.Ok.id (Γ₀.bindAt i T).good (.refl _)).congr fun r hr => (hid r hr).symm⟩,
         List.prefix_refl _⟩
     rw [← WFF.subst_mono_both ψ _ (.refl _) h₀ _ fun _ _ => rfl, WFF.mono_self,
       WFF.subst_idOn ψ h₀ (.refl _) (fun r hr => hid r hr), WFF.mono_self]
@@ -217,33 +259,33 @@ theorem permR {x : Hyp σ} {m : ℕ} (ih : ∀ m' < m, CutStmt x m') {C : Ctx}
         (HypsIn.cons hy hΔ) (HypsIn.cons hy hΘ) (List.cons_subset_cons _ s₁) (t₁.cons _)
         (s₂.mono (List.subset_cons_self _ _)) (t₂.trans (List.subset_cons_self _ _))
       exact ⟨.impR h' e⟩
-  | @allL _ Γ _ _ T φ h hx' t d =>
+  | @allL _ Γ _ _ i hi T φ h hx' t d =>
       obtain ⟨e⟩ := ih _ (by simp only [Der.height] at hm; omega) d d₂ le_rfl hx
-        (Δ := ⟨Γ.on C hx', (φ.move ((Ctx.inc_on hx').moves.bind T)).inst t⟩ :: Δ)
+        (Δ := ⟨Γ.on C hx', (φ.move ((Ctx.inc_on hx').moves.bindAt hi T)).instAt t⟩ :: Δ)
         (HypsIn.cons (Proof.on_in _ hx') hΔ) hΘ (List.cons_subset_cons _ s₁) t₁
         (s₂.mono (List.subset_cons_self _ _)) t₂
       exact ⟨.allL (s₁ h) hx' t e⟩
-  | @allR _ Γ _ _ T φ h hx' d =>
+  | @allR _ Γ _ _ i hi T φ h hx' d =>
       have h' := t₁.mem h (ne rfl)
-      have hC : C.In ((Γ.on C hx').addEntry (.decl T)) :=
-        ⟨((Γ.on C hx').le_addEntry _).view.tree, ((Γ.on C hx').le_addEntry _).sd⟩
+      have hC : C.In ((Γ.on C hx').addEntryAt i (.decl T)) :=
+        ⟨((Γ.on C hx').le_addEntryAt i _).view.tree, ((Γ.on C hx').le_addEntryAt i _).sd⟩
       obtain ⟨d₂', hd₂⟩ := liftH d₂ hC hΔ₂ hΘ₂
       obtain ⟨e⟩ := ih _ (by simp only [Der.height] at hm; omega) d d₂' le_rfl (hx.trans hC)
         (HypsIn.mono hΔ hC) (HypsIn.cons (Ctx.In.refl _) (HypsIn.mono hΘ hC)) s₁ (t₁.cons _) s₂
         (t₂.trans (List.subset_cons_self _ _))
       exact ⟨.allR h' hx' e⟩
-  | @exL _ Γ _ _ T φ h hx' d =>
-      have hC : C.In ((Γ.on C hx').addEntry (.decl T)) :=
-        ⟨((Γ.on C hx').le_addEntry _).view.tree, ((Γ.on C hx').le_addEntry _).sd⟩
+  | @exL _ Γ _ _ i hi T φ h hx' d =>
+      have hC : C.In ((Γ.on C hx').addEntryAt i (.decl T)) :=
+        ⟨((Γ.on C hx').le_addEntryAt i _).view.tree, ((Γ.on C hx').le_addEntryAt i _).sd⟩
       obtain ⟨d₂', hd₂⟩ := liftH d₂ hC hΔ₂ hΘ₂
       obtain ⟨e⟩ := ih _ (by simp only [Der.height] at hm; omega) d d₂' le_rfl (hx.trans hC)
         (HypsIn.cons (Ctx.In.refl _) (HypsIn.mono hΔ hC)) (HypsIn.mono hΘ hC)
         (List.cons_subset_cons _ s₁) t₁ (s₂.mono (List.subset_cons_self _ _)) t₂
       exact ⟨.exL (s₁ h) hx' e⟩
-  | @exR _ Γ _ _ T φ h hx' t d =>
+  | @exR _ Γ _ _ i hi T φ h hx' t d =>
       have h' := t₁.mem h (ne rfl)
       obtain ⟨e⟩ := ih _ (by simp only [Der.height] at hm; omega) d d₂ le_rfl hx hΔ
-        (Θ := ⟨Γ.on C hx', (φ.move ((Ctx.inc_on hx').moves.bind T)).inst t⟩ :: Θ)
+        (Θ := ⟨Γ.on C hx', (φ.move ((Ctx.inc_on hx').moves.bindAt hi T)).instAt t⟩ :: Θ)
         (HypsIn.cons (Proof.on_in _ hx') hΘ) s₁ (t₁.cons _) s₂
         (t₂.trans (List.subset_cons_self _ _))
       exact ⟨.exR h' hx' t e⟩
@@ -383,32 +425,32 @@ theorem permL {x : Hyp σ} {m : ℕ} (ih : ∀ m' < m, CutStmt x m') {C : Ctx}
         (HypsIn.cons hy hΔ) (HypsIn.cons hy hΘ) (s₁.trans (sd _)) (t₁.mono (ss _)) (s₂.cons _)
         (List.cons_subset_cons _ t₂)
       exact ⟨.impR (t₂ h) e⟩
-  | @allL _ Γ _ _ T φ h hx' t d =>
+  | @allL _ Γ _ _ i hi T φ h hx' t d =>
       have h' := s₂.mem h (ne rfl)
       obtain ⟨e⟩ := ih _ (by simp only [Der.height] at hm; omega) d₁ d le_rfl hx
-        (Δ := ⟨Γ.on C hx', (φ.move ((Ctx.inc_on hx').moves.bind T)).inst t⟩ :: Δ)
+        (Δ := ⟨Γ.on C hx', (φ.move ((Ctx.inc_on hx').moves.bindAt hi T)).instAt t⟩ :: Δ)
         (HypsIn.cons (Proof.on_in _ hx') hΔ) hΘ (s₁.trans (sd _)) t₁ (s₂.cons _) t₂
       exact ⟨.allL h' hx' t e⟩
-  | @allR _ Γ _ _ T φ h hx' d =>
-      have hC : C.In ((Γ.on C hx').addEntry (.decl T)) :=
-        ⟨((Γ.on C hx').le_addEntry _).view.tree, ((Γ.on C hx').le_addEntry _).sd⟩
+  | @allR _ Γ _ _ i hi T φ h hx' d =>
+      have hC : C.In ((Γ.on C hx').addEntryAt i (.decl T)) :=
+        ⟨((Γ.on C hx').le_addEntryAt i _).view.tree, ((Γ.on C hx').le_addEntryAt i _).sd⟩
       obtain ⟨d₁', hd₁⟩ := liftH d₁ hC hΔ₁ hΘ₁
       obtain ⟨e⟩ := ih _ (by simp only [Der.height] at hm; omega) d₁' d le_rfl (hx.trans hC)
         (HypsIn.mono hΔ hC) (HypsIn.cons (Ctx.In.refl _) (HypsIn.mono hΘ hC)) s₁ (t₁.mono (ss _)) s₂
         (List.cons_subset_cons _ t₂)
       exact ⟨.allR (t₂ h) hx' e⟩
-  | @exL _ Γ _ _ T φ h hx' d =>
+  | @exL _ Γ _ _ i hi T φ h hx' d =>
       have h' := s₂.mem h (ne rfl)
-      have hC : C.In ((Γ.on C hx').addEntry (.decl T)) :=
-        ⟨((Γ.on C hx').le_addEntry _).view.tree, ((Γ.on C hx').le_addEntry _).sd⟩
+      have hC : C.In ((Γ.on C hx').addEntryAt i (.decl T)) :=
+        ⟨((Γ.on C hx').le_addEntryAt i _).view.tree, ((Γ.on C hx').le_addEntryAt i _).sd⟩
       obtain ⟨d₁', hd₁⟩ := liftH d₁ hC hΔ₁ hΘ₁
       obtain ⟨e⟩ := ih _ (by simp only [Der.height] at hm; omega) d₁' d le_rfl (hx.trans hC)
         (HypsIn.cons (Ctx.In.refl _) (HypsIn.mono hΔ hC)) (HypsIn.mono hΘ hC)
         (s₁.trans (sd _)) t₁ (s₂.cons _) t₂
       exact ⟨.exL h' hx' e⟩
-  | @exR _ Γ _ _ T φ h hx' t d =>
+  | @exR _ Γ _ _ i hi T φ h hx' t d =>
       obtain ⟨e⟩ := ih _ (by simp only [Der.height] at hm; omega) d₁ d le_rfl hx hΔ
-        (Θ := ⟨Γ.on C hx', (φ.move ((Ctx.inc_on hx').moves.bind T)).inst t⟩ :: Θ)
+        (Θ := ⟨Γ.on C hx', (φ.move ((Ctx.inc_on hx').moves.bindAt hi T)).instAt t⟩ :: Θ)
         (HypsIn.cons (Proof.on_in _ hx') hΘ) s₁ (t₁.mono (ss _)) s₂ (List.cons_subset_cons _ t₂)
       exact ⟨.exR (t₂ h) hx' t e⟩
   | @refl _ Γ _ _ hx' t d =>
@@ -586,69 +628,83 @@ theorem Hyps.Subst.fresh {C Γ : Ctx} (hx : Γ.In C) {e : SubE σ} {L : List (Hy
       (by obtain ⟨z, hz⟩ := hr; exact e' ▸ ⟨z, (hL y hy).tree.entry hz⟩)
     rw [Subst.set_ne hne]; rfl⟩
 
-theorem prinAll {Γ : Ctx} {T : VarType} {φ : WFF σ (Γ.bind T)}
-    (ihx : ∀ m' < m, CutStmt ⟨Γ, .all T φ⟩ m')
-    (ihs : ∀ y : Hyp σ, y.2.sz < (WFF.all T φ).sz → ∀ m, CutStmt y m)
-    (h : ⟨Γ, .all T φ⟩ ∈ Θ₁) (hx₁ : Γ.In C)
-    (a : Der σ false ((Γ.on C hx₁).addEntry (.decl T)) Δ₁
-      (⟨_, (φ.move ((Ctx.inc_on hx₁).moves.bind T)).instFresh⟩ :: Θ₁))
-    (h' : ⟨Γ, .all T φ⟩ ∈ Δ₂) (hx₂ : Γ.In C) (t : Term σ (Γ.on C hx₂).toView T)
-    (c : Der σ false C (⟨Γ.on C hx₂, (φ.move ((Ctx.inc_on hx₂).moves.bind T)).inst t⟩ :: Δ₂) Θ₂)
+theorem Hyps.Subst.freshAt {C Γ : Ctx} (hx : Γ.In C) (i : ℕ) {e : SubE σ} {L : List (Hyp σ)}
+    (hL : HypsIn L C) : Hyps.Subst (Subst.id.set ((Γ.on C hx).nodeView i).newRoot e) L L :=
+  fun y hy => ⟨y, hy, Hyp.Subst.self y fun r hr => by
+    have hne : r ≠ ((Γ.on C hx).nodeView i).newRoot := fun e' =>
+      ((Γ.on C hx).nodeView i).not_typed_newRoot
+        (by obtain ⟨z, hz⟩ := hr; exact e' ▸ ⟨z, (hL y hy).tree.entry hz⟩)
+    rw [Subst.set_ne hne]; rfl⟩
+
+theorem prinAll {Γ : Ctx} {i : ℕ} {hi : i ≤ Γ.past.length} {T : VarType}
+    {φ : WFF σ (Γ.bindAt i T)}
+    (ihx : ∀ m' < m, CutStmt ⟨Γ, .allAt i hi T φ⟩ m')
+    (ihs : ∀ y : Hyp σ, y.2.sz < (WFF.allAt i hi T φ).sz → ∀ m, CutStmt y m)
+    (h : ⟨Γ, .allAt i hi T φ⟩ ∈ Θ₁) (hx₁ : Γ.In C)
+    (a : Der σ false ((Γ.on C hx₁).addEntryAt i (.decl T)) Δ₁
+      (⟨_, (φ.move ((Ctx.inc_on hx₁).moves.bindAt hi T)).instFreshAt⟩ :: Θ₁))
+    (h' : ⟨Γ, .allAt i hi T φ⟩ ∈ Δ₂) (hx₂ : Γ.In C) (t : Term σ ((Γ.on C hx₂).nodeView i) T)
+    (c : Der σ false C
+      (⟨Γ.on C hx₂, (φ.move ((Ctx.inc_on hx₂).moves.bindAt hi T)).instAt t⟩ :: Δ₂) Θ₂)
     (hm : (Der.allR h hx₁ a).height + (Der.allL h' hx₂ t c).height ≤ m)
-    (hΔ : HypsIn Δ C) (hΘ : HypsIn Θ C) (s₁ : Δ₁ ⊆ Δ) (t₁ : SubX ⟨Γ, .all T φ⟩ Θ₁ Θ)
-    (s₂ : SubX ⟨Γ, .all T φ⟩ Δ₂ Δ) (t₂ : Θ₂ ⊆ Θ) : Nonempty (Der σ false C Δ Θ) := by
+    (hΔ : HypsIn Δ C) (hΘ : HypsIn Θ C) (s₁ : Δ₁ ⊆ Δ) (t₁ : SubX ⟨Γ, .allAt i hi T φ⟩ Θ₁ Θ)
+    (s₂ : SubX ⟨Γ, .allAt i hi T φ⟩ Δ₂ Δ) (t₂ : Θ₂ ⊆ Θ) : Nonempty (Der σ false C Δ Θ) := by
   have hΔ₂ : HypsIn Δ₂ C := s₂.hypsIn hx₁ hΔ
   have hΘ₂ : HypsIn Θ₂ C := fun y hy => hΘ y (t₂ hy)
-  have hC : C.In ((Γ.on C hx₁).addEntry (.decl T)) :=
-    ⟨((Γ.on C hx₁).le_addEntry _).view.tree, ((Γ.on C hx₁).le_addEntry _).sd⟩
+  have hC : C.In ((Γ.on C hx₁).addEntryAt i (.decl T)) :=
+    ⟨((Γ.on C hx₁).le_addEntryAt i _).view.tree, ((Γ.on C hx₁).le_addEntryAt i _).sd⟩
   have ho := Proof.on_in Γ hx₂
   obtain ⟨d₂', hd⟩ := liftH (Der.allL h' hx₂ t c) hC hΔ₂ hΘ₂
   obtain ⟨e⟩ := ihx _ (by simp only [Der.height] at hm hd ⊢; omega) a d₂' le_rfl (hx₁.trans hC)
-    (HypsIn.mono hΔ hC) (Θ := ⟨_, (φ.move ((Ctx.inc_on hx₁).moves.bind T)).instFresh⟩ :: Θ)
+    (HypsIn.mono hΔ hC) (Θ := ⟨_, (φ.move ((Ctx.inc_on hx₁).moves.bindAt hi T)).instFreshAt⟩ :: Θ)
     (HypsIn.cons (Ctx.In.refl _) (HypsIn.mono hΘ hC)) s₁ (t₁.cons _) s₂
     (t₂.trans (List.subset_cons_self _ _))
   obtain ⟨f⟩ := ihx _ (by simp only [Der.height] at hm ⊢; omega) (Der.allR h hx₁ a) c le_rfl hx₁
-    (Δ := ⟨Γ.on C hx₂, (φ.move ((Ctx.inc_on hx₂).moves.bind T)).inst t⟩ :: Δ)
+    (Δ := ⟨Γ.on C hx₂, (φ.move ((Ctx.inc_on hx₂).moves.bindAt hi T)).instAt t⟩ :: Δ)
     (HypsIn.cons ho hΔ) hΘ (s₁.trans (List.subset_cons_self _ _)) t₁ (s₂.cons _) t₂
-  obtain ⟨e', -⟩ := substH (C' := C) e (Subst.OnC.fresh (Γ₀ := Γ.on C hx₁) t).view.ok rfl
-    (Ctx.sd_addEntry _ _) (HypsIn.mono hΔ hC) (HypsIn.cons (Ctx.In.refl _) (HypsIn.mono hΘ hC))
-    hΔ (HypsIn.cons ho hΘ) (Hyps.Subst.fresh hx₁ hΔ)
-    (Hyps.Subst.cons (.of (Subst.OnC.fresh (Γ₀ := Γ.on C hx₁) t) rfl
-      (WFF.instFresh_subst_set _ t _).symm) (Hyps.Subst.fresh hx₁ hΘ))
-  exact ihs _ (by simp only [WFF.sz_inst, WFF.sz_move, WFF.sz]; omega) _ e' f le_rfl ho hΔ hΘ
+  obtain ⟨e', -⟩ := substH (C' := C) e (Subst.OnC.freshAt (Γ₀ := Γ.on C hx₁) (i := i) t).view.ok rfl
+    (Ctx.sd_addEntryAt _ _ _) (HypsIn.mono hΔ hC) (HypsIn.cons (Ctx.In.refl _) (HypsIn.mono hΘ hC))
+    hΔ (HypsIn.cons ho hΘ) (Hyps.Subst.freshAt hx₁ i hΔ)
+    (Hyps.Subst.cons (.of (Subst.OnC.freshAt (Γ₀ := Γ.on C hx₁) (i := i) t) rfl
+      (WFF.instFreshAt_subst_set (Γ₀ := Γ.on C hx₁) hi _ t _).symm)
+      (Hyps.Subst.freshAt hx₁ i hΘ))
+  exact ihs _ (by simp only [WFF.sz_instAt, WFF.sz_move, WFF.sz]; omega) _ e' f le_rfl ho hΔ hΘ
     (List.Subset.refl _) SubX.head SubX.head (List.Subset.refl _)
 
-theorem prinEx {Γ : Ctx} {T : VarType} {φ : WFF σ (Γ.bind T)}
-    (ihx : ∀ m' < m, CutStmt ⟨Γ, .ex T φ⟩ m')
-    (ihs : ∀ y : Hyp σ, y.2.sz < (WFF.ex T φ).sz → ∀ m, CutStmt y m)
-    (h : ⟨Γ, .ex T φ⟩ ∈ Θ₁) (hx₁ : Γ.In C) (t : Term σ (Γ.on C hx₁).toView T)
-    (a : Der σ false C Δ₁ (⟨Γ.on C hx₁, (φ.move ((Ctx.inc_on hx₁).moves.bind T)).inst t⟩ :: Θ₁))
-    (h' : ⟨Γ, .ex T φ⟩ ∈ Δ₂) (hx₂ : Γ.In C)
-    (c : Der σ false ((Γ.on C hx₂).addEntry (.decl T))
-      (⟨_, (φ.move ((Ctx.inc_on hx₂).moves.bind T)).instFresh⟩ :: Δ₂) Θ₂)
+theorem prinEx {Γ : Ctx} {i : ℕ} {hi : i ≤ Γ.past.length} {T : VarType}
+    {φ : WFF σ (Γ.bindAt i T)}
+    (ihx : ∀ m' < m, CutStmt ⟨Γ, .exAt i hi T φ⟩ m')
+    (ihs : ∀ y : Hyp σ, y.2.sz < (WFF.exAt i hi T φ).sz → ∀ m, CutStmt y m)
+    (h : ⟨Γ, .exAt i hi T φ⟩ ∈ Θ₁) (hx₁ : Γ.In C) (t : Term σ ((Γ.on C hx₁).nodeView i) T)
+    (a : Der σ false C Δ₁
+      (⟨Γ.on C hx₁, (φ.move ((Ctx.inc_on hx₁).moves.bindAt hi T)).instAt t⟩ :: Θ₁))
+    (h' : ⟨Γ, .exAt i hi T φ⟩ ∈ Δ₂) (hx₂ : Γ.In C)
+    (c : Der σ false ((Γ.on C hx₂).addEntryAt i (.decl T))
+      (⟨_, (φ.move ((Ctx.inc_on hx₂).moves.bindAt hi T)).instFreshAt⟩ :: Δ₂) Θ₂)
     (hm : (Der.exR h hx₁ t a).height + (Der.exL h' hx₂ c).height ≤ m)
-    (hΔ : HypsIn Δ C) (hΘ : HypsIn Θ C) (s₁ : Δ₁ ⊆ Δ) (t₁ : SubX ⟨Γ, .ex T φ⟩ Θ₁ Θ)
-    (s₂ : SubX ⟨Γ, .ex T φ⟩ Δ₂ Δ) (t₂ : Θ₂ ⊆ Θ) : Nonempty (Der σ false C Δ Θ) := by
+    (hΔ : HypsIn Δ C) (hΘ : HypsIn Θ C) (s₁ : Δ₁ ⊆ Δ) (t₁ : SubX ⟨Γ, .exAt i hi T φ⟩ Θ₁ Θ)
+    (s₂ : SubX ⟨Γ, .exAt i hi T φ⟩ Δ₂ Δ) (t₂ : Θ₂ ⊆ Θ) : Nonempty (Der σ false C Δ Θ) := by
   have hΔ₁ : HypsIn Δ₁ C := fun y hy => hΔ y (s₁ hy)
   have hΘ₁ : HypsIn Θ₁ C := t₁.hypsIn hx₁ hΘ
-  have hC : C.In ((Γ.on C hx₂).addEntry (.decl T)) :=
-    ⟨((Γ.on C hx₂).le_addEntry _).view.tree, ((Γ.on C hx₂).le_addEntry _).sd⟩
+  have hC : C.In ((Γ.on C hx₂).addEntryAt i (.decl T)) :=
+    ⟨((Γ.on C hx₂).le_addEntryAt i _).view.tree, ((Γ.on C hx₂).le_addEntryAt i _).sd⟩
   have ho := Proof.on_in Γ hx₁
   obtain ⟨d₁', hd⟩ := liftH (Der.exR h hx₁ t a) hC hΔ₁ hΘ₁
   obtain ⟨e⟩ := ihx _ (by simp only [Der.height] at hm ⊢; omega) a (Der.exL h' hx₂ c) le_rfl hx₁
-    hΔ (Θ := ⟨Γ.on C hx₁, (φ.move ((Ctx.inc_on hx₁).moves.bind T)).inst t⟩ :: Θ)
+    hΔ (Θ := ⟨Γ.on C hx₁, (φ.move ((Ctx.inc_on hx₁).moves.bindAt hi T)).instAt t⟩ :: Θ)
     (HypsIn.cons ho hΘ) s₁ (t₁.cons _) s₂ (t₂.trans (List.subset_cons_self _ _))
   obtain ⟨f⟩ := ihx _ (by simp only [Der.height] at hm hd ⊢; omega) d₁' c le_rfl (hx₁.trans hC)
-    (Δ := ⟨_, (φ.move ((Ctx.inc_on hx₂).moves.bind T)).instFresh⟩ :: Δ)
+    (Δ := ⟨_, (φ.move ((Ctx.inc_on hx₂).moves.bindAt hi T)).instFreshAt⟩ :: Δ)
     (HypsIn.cons (Ctx.In.refl _) (HypsIn.mono hΔ hC)) (HypsIn.mono hΘ hC)
     (s₁.trans (List.subset_cons_self _ _)) t₁ (s₂.cons _) t₂
-  obtain ⟨f', -⟩ := substH (C' := C) f (Subst.OnC.fresh (Γ₀ := Γ.on C hx₂) t).view.ok rfl
-    (Ctx.sd_addEntry _ _) (HypsIn.cons (Ctx.In.refl _) (HypsIn.mono hΔ hC)) (HypsIn.mono hΘ hC)
+  obtain ⟨f', -⟩ := substH (C' := C) f (Subst.OnC.freshAt (Γ₀ := Γ.on C hx₂) (i := i) t).view.ok rfl
+    (Ctx.sd_addEntryAt _ _ _) (HypsIn.cons (Ctx.In.refl _) (HypsIn.mono hΔ hC)) (HypsIn.mono hΘ hC)
     (HypsIn.cons ho hΔ) hΘ
-    (Hyps.Subst.cons (.of (Subst.OnC.fresh (Γ₀ := Γ.on C hx₂) t) rfl
-      (WFF.instFresh_subst_set _ t _).symm) (Hyps.Subst.fresh hx₂ hΔ))
-    (Hyps.Subst.fresh hx₂ hΘ)
-  exact ihs _ (by simp only [WFF.sz_inst, WFF.sz_move, WFF.sz]; omega) _ e f' le_rfl ho hΔ hΘ
+    (Hyps.Subst.cons (.of (Subst.OnC.freshAt (Γ₀ := Γ.on C hx₂) (i := i) t) rfl
+      (WFF.instFreshAt_subst_set (Γ₀ := Γ.on C hx₂) hi _ t _).symm)
+      (Hyps.Subst.freshAt hx₂ i hΔ))
+    (Hyps.Subst.freshAt hx₂ i hΘ)
+  exact ihs _ (by simp only [WFF.sz_instAt, WFF.sz_move, WFF.sz]; omega) _ e f' le_rfl ho hΔ hΘ
     (List.Subset.refl _) SubX.head SubX.head (List.Subset.refl _)
 
 /-- Every hypothesis its own image, along the identity. -/
@@ -937,14 +993,14 @@ theorem cutElim : ∀ {C : Ctx} {Δ Θ : List (Hyp σ)}, Der σ true C Δ Θ →
       (cutElim d (HypsIn.cons hy hΔ) (HypsIn.cons hy hΘ)).map (.impR h)
   | _, _, _, .allL h hx t d, hΔ, hΘ =>
       (cutElim d (HypsIn.cons (Proof.on_in _ hx) hΔ) hΘ).map (.allL h hx t)
-  | C, _, _, @Der.allR _ _ _ _ Γ _ _ T _ h hx d, hΔ, hΘ =>
-      have hC : C.In ((Γ.on C hx).addEntry (.decl T)) :=
-        ⟨((Γ.on C hx).le_addEntry _).view.tree, ((Γ.on C hx).le_addEntry _).sd⟩
+  | C, _, _, @Der.allR _ _ _ _ Γ _ _ i _ T _ h hx d, hΔ, hΘ =>
+      have hC : C.In ((Γ.on C hx).addEntryAt i (.decl T)) :=
+        ⟨((Γ.on C hx).le_addEntryAt i _).view.tree, ((Γ.on C hx).le_addEntryAt i _).sd⟩
       (cutElim d (HypsIn.mono hΔ hC) (HypsIn.cons (Ctx.In.refl _) (HypsIn.mono hΘ hC))).map
         (.allR h hx)
-  | C, _, _, @Der.exL _ _ _ _ Γ _ _ T _ h hx d, hΔ, hΘ =>
-      have hC : C.In ((Γ.on C hx).addEntry (.decl T)) :=
-        ⟨((Γ.on C hx).le_addEntry _).view.tree, ((Γ.on C hx).le_addEntry _).sd⟩
+  | C, _, _, @Der.exL _ _ _ _ Γ _ _ i _ T _ h hx d, hΔ, hΘ =>
+      have hC : C.In ((Γ.on C hx).addEntryAt i (.decl T)) :=
+        ⟨((Γ.on C hx).le_addEntryAt i _).view.tree, ((Γ.on C hx).le_addEntryAt i _).sd⟩
       (cutElim d (HypsIn.cons (Ctx.In.refl _) (HypsIn.mono hΔ hC)) (HypsIn.mono hΘ hC)).map
         (.exL h hx)
   | _, _, _, .exR h hx t d, hΔ, hΘ =>

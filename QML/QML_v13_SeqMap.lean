@@ -438,78 +438,88 @@ theorem mapH {k : Bool} : ∀ {C : Ctx} {Δ Θ : List (Hyp σ)} (d : Der σ k C 
       obtain ⟨d', hd'⟩ := mapH d M hsd (HypsIn.cons hx hΔ) (HypsIn.cons hx hΘ) (HypsIn.cons hx₁ hΔ')
         (HypsIn.cons hx₁ hΘ') (rΔ.cons (.mk N hp φ)) (rΘ.cons (.mk N hp ψ))
       exact ⟨.impR hm d', by simp only [Der.height]; omega⟩
-  | C, Δ, Θ, .allL (Γ := Γ) (T := T) (φ := φ) h hx t d, C', ρ, ν, M, hsd, Δ', Θ', hΔ, hΘ, hΔ',
+  | C, Δ, Θ, .allL (Γ := Γ) (i := i) (hi := hi) (T := T) (φ := φ) h hx t d, C', ρ, ν, M, hsd,
+      Δ', Θ', hΔ, hΘ, hΔ',
       hΘ', rΔ, rΘ => by
       obtain ⟨Γ₁, N, hp, hm⟩ := rΔ.get h
       have hx₁ : Γ₁.In C' := hΔ' _ hm
       have O := Ctx.Moves.on M hsd hx hx₁ N
       obtain ⟨d', hd'⟩ := mapH d M hsd (HypsIn.cons (Proof.on_in Γ hx) hΔ) hΘ
         (HypsIn.cons (Proof.on_in Γ₁ hx₁) hΔ') hΘ'
-        (rΔ.cons (.of (φ' := ((φ.move (N.bind T)).move ((Ctx.inc_on hx₁).moves.bind T)).inst
-          (t.move O.view)) O hp (by
-            rw [WFF.move_inst O]
-            exact congrArg (WFF.inst · _)
+        (rΔ.cons (.of (φ' := ((φ.move (N.bindAt hi T)).move
+          ((Ctx.inc_on hx₁).moves.bindAt (hi.trans N.length_le) T)).instAt
+            (t.move (O.atNode hi))) O hp (by
+            rw [WFF.move_instAt O hi]
+            exact congrArg (WFF.instAt · _)
               (WFF.move_square φ _ _ _ _ (fun _ _ => rfl) fun _ _ => rfl)))) rΘ
-      exact ⟨.allL hm hx₁ (t.move O.view) d', by simp only [Der.height]; omega⟩
-  | C, Δ, Θ, .exR (Γ := Γ) (T := T) (φ := φ) h hx t d, C', ρ, ν, M, hsd, Δ', Θ', hΔ, hΘ, hΔ',
+      exact ⟨.allL hm hx₁ (t.move (O.atNode hi)) d', by simp only [Der.height]; omega⟩
+  | C, Δ, Θ, .exR (Γ := Γ) (i := i) (hi := hi) (T := T) (φ := φ) h hx t d, C', ρ, ν, M, hsd,
+      Δ', Θ', hΔ, hΘ, hΔ',
       hΘ', rΔ, rΘ => by
       obtain ⟨Γ₁, N, hp, hm⟩ := rΘ.get h
       have hx₁ : Γ₁.In C' := hΘ' _ hm
       have O := Ctx.Moves.on M hsd hx hx₁ N
       obtain ⟨d', hd'⟩ := mapH d M hsd hΔ (HypsIn.cons (Proof.on_in Γ hx) hΘ) hΔ'
         (HypsIn.cons (Proof.on_in Γ₁ hx₁) hΘ') rΔ
-        (rΘ.cons (.of (φ' := ((φ.move (N.bind T)).move ((Ctx.inc_on hx₁).moves.bind T)).inst
-          (t.move O.view)) O hp (by
-            rw [WFF.move_inst O]
-            exact congrArg (WFF.inst · _)
+        (rΘ.cons (.of (φ' := ((φ.move (N.bindAt hi T)).move
+          ((Ctx.inc_on hx₁).moves.bindAt (hi.trans N.length_le) T)).instAt
+            (t.move (O.atNode hi))) O hp (by
+            rw [WFF.move_instAt O hi]
+            exact congrArg (WFF.instAt · _)
               (WFF.move_square φ _ _ _ _ (fun _ _ => rfl) fun _ _ => rfl))))
-      exact ⟨.exR hm hx₁ (t.move O.view) d', by simp only [Der.height]; omega⟩
-  | C, Δ, Θ, .allR (Γ := Γ) (T := T) (φ := φ) h hx d, C', ρ, ν, M, hsd, Δ', Θ', hΔ, hΘ, hΔ',
+      exact ⟨.exR hm hx₁ (t.move (O.atNode hi)) d', by simp only [Der.height]; omega⟩
+  | C, Δ, Θ, .allR (Γ := Γ) (i := i) (hi := hi) (T := T) (φ := φ) h hx d, C', ρ, ν, M, hsd,
+      Δ', Θ', hΔ, hΘ, hΔ',
       hΘ', rΔ, rΘ => by
       obtain ⟨Γ₁, N, hp, hm⟩ := rΘ.get h
       have hx₁ : Γ₁.In C' := hΘ' _ hm
       have O := Ctx.Moves.on M hsd hx hx₁ N
-      have O₁ := O.addEntry (.decl T)
-      have hC : C.In ((Γ.on C hx).addEntry (.decl T)) :=
-        ⟨((Γ.on C hx).le_addEntry _).view.tree,
-          ((Γ.on C hx).le_addEntry _).sd⟩
-      have hC' : C'.In ((Γ₁.on C' hx₁).addEntry (.decl T)) :=
-        ⟨((Γ₁.on C' hx₁).le_addEntry _).view.tree,
-          ((Γ₁.on C' hx₁).le_addEntry _).sd⟩
+      have O₁ := O.addEntryAt hi (.decl T)
+      have hC : C.In ((Γ.on C hx).addEntryAt i (.decl T)) :=
+        ⟨((Γ.on C hx).le_addEntryAt i _).view.tree,
+          ((Γ.on C hx).le_addEntryAt i _).sd⟩
+      have hC' : C'.In ((Γ₁.on C' hx₁).addEntryAt i (.decl T)) :=
+        ⟨((Γ₁.on C' hx₁).le_addEntryAt i _).view.tree,
+          ((Γ₁.on C' hx₁).le_addEntryAt i _).sd⟩
       have en : ∀ r, C.tree.Typed r →
-          ν r = (Γ.on C hx).toView.extName (Γ₁.on C' hx₁).toView ν r := fun r hr =>
-        (View.extName_of_typed (V := (Γ.on C hx).toView) hr).symm
+          ν r = ((Γ.on C hx).toView.at ((Γ.on C hx).node i) ((Γ.on C hx).has_node i)).extName
+            ((Γ₁.on C' hx₁).toView.at ((Γ₁.on C' hx₁).node i) ((Γ₁.on C' hx₁).has_node i)) ν r :=
+        fun r hr => (View.extName_of_typed
+          (V := (Γ.on C hx).toView.at ((Γ.on C hx).node i) ((Γ.on C hx).has_node i)) hr).symm
       obtain ⟨d', hd'⟩ := mapH d O₁.view.tree O₁.sd (HypsIn.mono hΔ hC)
         (HypsIn.cons (Ctx.In.refl _) (HypsIn.mono hΘ hC)) (HypsIn.mono hΔ' hC')
         (HypsIn.cons (Ctx.In.refl _) (HypsIn.mono hΘ' hC'))
         (rΔ.congr_name hΔ en O₁.view.tree.bnd)
-        (Hyps.Moved.cons (.of (φ' := ((φ.move (N.bind T)).move
-            ((Ctx.inc_on hx₁).moves.bind T)).instFresh) O₁ hp (by
-          rw [WFF.move_instFresh O]
+        (Hyps.Moved.cons (.of (φ' := ((φ.move (N.bindAt hi T)).move
+            ((Ctx.inc_on hx₁).moves.bindAt (hi.trans N.length_le) T)).instFreshAt) O₁ hp (by
+          rw [WFF.move_instFreshAt O hi]
           exact congrArg _ (WFF.move_square φ _ _ _ _ (fun _ _ => rfl) fun _ _ => rfl)))
           (rΘ.congr_name hΘ en O₁.view.tree.bnd))
       exact ⟨.allR hm hx₁ d', by simp only [Der.height]; omega⟩
-  | C, Δ, Θ, .exL (Γ := Γ) (T := T) (φ := φ) h hx d, C', ρ, ν, M, hsd, Δ', Θ', hΔ, hΘ, hΔ',
+  | C, Δ, Θ, .exL (Γ := Γ) (i := i) (hi := hi) (T := T) (φ := φ) h hx d, C', ρ, ν, M, hsd,
+      Δ', Θ', hΔ, hΘ, hΔ',
       hΘ', rΔ, rΘ => by
       obtain ⟨Γ₁, N, hp, hm⟩ := rΔ.get h
       have hx₁ : Γ₁.In C' := hΔ' _ hm
       have O := Ctx.Moves.on M hsd hx hx₁ N
-      have O₁ := O.addEntry (.decl T)
-      have hC : C.In ((Γ.on C hx).addEntry (.decl T)) :=
-        ⟨((Γ.on C hx).le_addEntry _).view.tree,
-          ((Γ.on C hx).le_addEntry _).sd⟩
-      have hC' : C'.In ((Γ₁.on C' hx₁).addEntry (.decl T)) :=
-        ⟨((Γ₁.on C' hx₁).le_addEntry _).view.tree,
-          ((Γ₁.on C' hx₁).le_addEntry _).sd⟩
+      have O₁ := O.addEntryAt hi (.decl T)
+      have hC : C.In ((Γ.on C hx).addEntryAt i (.decl T)) :=
+        ⟨((Γ.on C hx).le_addEntryAt i _).view.tree,
+          ((Γ.on C hx).le_addEntryAt i _).sd⟩
+      have hC' : C'.In ((Γ₁.on C' hx₁).addEntryAt i (.decl T)) :=
+        ⟨((Γ₁.on C' hx₁).le_addEntryAt i _).view.tree,
+          ((Γ₁.on C' hx₁).le_addEntryAt i _).sd⟩
       have en : ∀ r, C.tree.Typed r →
-          ν r = (Γ.on C hx).toView.extName (Γ₁.on C' hx₁).toView ν r := fun r hr =>
-        (View.extName_of_typed (V := (Γ.on C hx).toView) hr).symm
+          ν r = ((Γ.on C hx).toView.at ((Γ.on C hx).node i) ((Γ.on C hx).has_node i)).extName
+            ((Γ₁.on C' hx₁).toView.at ((Γ₁.on C' hx₁).node i) ((Γ₁.on C' hx₁).has_node i)) ν r :=
+        fun r hr => (View.extName_of_typed
+          (V := (Γ.on C hx).toView.at ((Γ.on C hx).node i) ((Γ.on C hx).has_node i)) hr).symm
       obtain ⟨d', hd'⟩ := mapH d O₁.view.tree O₁.sd
         (HypsIn.cons (Ctx.In.refl _) (HypsIn.mono hΔ hC)) (HypsIn.mono hΘ hC)
         (HypsIn.cons (Ctx.In.refl _) (HypsIn.mono hΔ' hC')) (HypsIn.mono hΘ' hC')
-        (Hyps.Moved.cons (.of (φ' := ((φ.move (N.bind T)).move
-            ((Ctx.inc_on hx₁).moves.bind T)).instFresh) O₁ hp (by
-          rw [WFF.move_instFresh O]
+        (Hyps.Moved.cons (.of (φ' := ((φ.move (N.bindAt hi T)).move
+            ((Ctx.inc_on hx₁).moves.bindAt (hi.trans N.length_le) T)).instFreshAt) O₁ hp (by
+          rw [WFF.move_instFreshAt O hi]
           exact congrArg _ (WFF.move_square φ _ _ _ _ (fun _ _ => rfl) fun _ _ => rfl)))
           (rΔ.congr_name hΔ en O₁.view.tree.bnd))
         (rΘ.congr_name hΘ en O₁.view.tree.bnd)

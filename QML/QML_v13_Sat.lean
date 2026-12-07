@@ -110,10 +110,10 @@ def sat : (η : Env M) → {Γ : Ctx} → WFF σ Γ → Prop
   | η, _, .and φ ψ => sat η φ ∧ sat η ψ
   | η, _, .or φ ψ => sat η φ ∨ sat η ψ
   | η, _, .imp φ ψ => sat η φ → sat η ψ
-  | η, Γ, .all T φ =>
-      ∀ x : M.frame.Dom T (η.world Γ.focus), sat (η.set ⟨Γ.focus, .bnd Γ.sd⟩ ⟨_, T, x⟩) φ
-  | η, Γ, .ex T φ =>
-      ∃ x : M.frame.Dom T (η.world Γ.focus), sat (η.set ⟨Γ.focus, .bnd Γ.sd⟩ ⟨_, T, x⟩) φ
+  | η, Γ, .allAt i _ T φ =>
+      ∀ x : M.frame.Dom T (η.world (Γ.node i)), sat (η.set ⟨Γ.node i, .bnd Γ.sd⟩ ⟨_, T, x⟩) φ
+  | η, Γ, .exAt i _ T φ =>
+      ∃ x : M.frame.Dom T (η.world (Γ.node i)), sat (η.set ⟨Γ.node i, .bnd Γ.sd⟩ ⟨_, T, x⟩) φ
   | η, Γ, .box φ => ∀ v, M.frame.R (η.world Γ.focus) v → sat (η.push Γ.new v) φ
   | η, _, .optx y _ φ => (η.get y).isSome ∧ sat η φ
   | η, _, .up _ φ => sat η φ

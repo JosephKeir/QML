@@ -126,6 +126,22 @@ theorem sat_inst (hM : M.Full) {Γ : Ctx} {T : VarType} {η : Env M} (hη : η.F
   · rw [Subst.set_ne e, if_neg e]
     rfl
 
+/-- ⭐**Instantiation at a walk node**, semantically: the slot gets the term's value. -/
+theorem sat_instAt (hM : M.Full) {Γ : Ctx} {i : ℕ} {T : VarType} {η : Env M}
+    (hη : η.Fits Γ.tree) (φ : WFF σ (Γ.bindAt i T))
+    (t : Term σ (Γ.toView.at (Γ.node i) (Γ.has_node i)) T) {x : M.frame.Dom T (η.world (Γ.node i))}
+    (ht : Term.interp η t = some ⟨_, T, x⟩) :
+    sat η (φ.instAt t) ↔ sat (η.set ⟨Γ.node i, .bnd Γ.sd⟩ ⟨_, T, x⟩) φ := by
+  unfold WFF.instAt
+  rw [sat_subst hM φ _ hη]
+  refine sat_agree φ ⟨fun _ _ => rfl, fun r _ => ?_⟩
+  simp only [Subst.env, Env.set, Subst.instAt]
+  by_cases e : r = ⟨Γ.node i, .bnd Γ.sd⟩
+  · rw [e, Subst.set_self, if_pos rfl]
+    exact ht
+  · rw [Subst.set_ne e, if_neg e]
+    rfl
+
 /-- ⭐**The value of a necessary object read one move on**: the necessary object of the focus with
     `o`'s values. -/
 theorem Term.interp_liftB {η : Env M} {V : View} (hη : η.Fits V.tree) {o : VarSymb} {A : VarType}
@@ -294,6 +310,18 @@ theorem agree_slot_fresh (η : Env M) (Γ : Ctx) (T : VarType) (o o' : M.frame.O
       Γ.not_typed_newRoot (by rw [← e]; exact Ctx.typed_bind hr e₁)
     simp only [Env.set, if_neg e₁, if_neg e₂]
 
+/-- A walk-node slot, set with or without a fresh root of that node. -/
+theorem agree_slot_freshAt (η : Env M) (Γ : Ctx) (i : ℕ) (T : VarType) (o o' : M.frame.Obj) :
+    Env.Agree (Γ.bindAt i T).tree (η.set ⟨Γ.node i, .bnd Γ.sd⟩ o)
+      ((η.set (Γ.toView.at (Γ.node i) (Γ.has_node i)).newRoot o').set ⟨Γ.node i, .bnd Γ.sd⟩ o) := by
+  refine ⟨fun _ _ => rfl, fun r hr => ?_⟩
+  by_cases e₁ : r = ⟨Γ.node i, .bnd Γ.sd⟩
+  · simp only [Env.set, if_pos e₁]
+  · have e₂ : r ≠ (Γ.toView.at (Γ.node i) (Γ.has_node i)).newRoot := fun e =>
+      (Γ.toView.at (Γ.node i) (Γ.has_node i)).not_typed_newRoot
+        (by rw [← e]; exact Ctx.typed_bindAt hr e₁)
+    simp only [Env.set, if_neg e₁, if_neg e₂]
+
 /-- A weakened formula, into a context with more branches, means what it did. -/
 theorem sat_wk {Γ Γ' : Ctx} (h : Γ.Inc Γ') (φ : WFF σ Γ) (η : Env M) :
     sat η (φ.wk h) ↔ sat η φ := sat_move φ _ η
@@ -336,36 +364,45 @@ theorem Proof.sound (hM : M.Full) {Γ : Ctx} {H : List (Hyp σ)} {φ : WFF σ Γ
       intro η hη hin hH
       exact ih₁ η hη hin hH (ih₂ η hη hin hH)
   | lem φ => intros; exact Classical.em _
-  | @all_intro Γ H T φ _ ih =>
+  | @all_introAt Γ H i hi T φ _ ih =>
       intro η hη hin hH x
-      set η' := η.set Γ.newRoot ⟨_, T, x⟩
-      have ag := Env.agree_set_fresh η Γ.not_typed_newRoot ⟨_, T, x⟩
-      have h1 := ih η' (hη.addEntry x) (fun y hy => (hin y hy).trans (Γ.le_addEntry _).view.tree)
+      have hq := Γ.has_node i
+      have ag := Env.agree_set_fresh η (Γ.toView.at (Γ.node i) hq).not_typed_newRoot ⟨_, T, x⟩
+      have hη' : (η.set (Γ.toView.at (Γ.node i) hq).newRoot ⟨_, T, x⟩).Fits
+          (Γ.addEntryAt i (.decl T)).tree := hη.addEntry (V := Γ.toView.at (Γ.node i) hq) x
+      have h1 := ih _ hη' (fun y hy => (hin y hy).trans (Γ.le_addEntryAt i _).view.tree)
         (hyps_agree hin ag hH)
-      have ho : Term.interp η' (Term.eta T _ (Γ.toView.ty_newRoot T)) = some ⟨_, T, x⟩ :=
-        (Term.interp_eta T (hη.addEntry x) _ _).trans (if_pos rfl)
-      rw [WFF.instFresh, sat_inst hM (hη.addEntry x) _ _ ho, sat_mono, Ctx.sd_addEntry] at h1
-      exact (sat_agree φ (agree_slot_fresh η Γ T _ _)).mpr h1
-  | @all_elim Γ H T φ t _ ih =>
+      have ho : Term.interp (η.set (Γ.toView.at (Γ.node i) hq).newRoot ⟨_, T, x⟩)
+          (Term.eta T _ ((Γ.toView.at (Γ.node i) hq).ty_newRoot T)) = some ⟨_, T, x⟩ :=
+        (Term.interp_eta (V := (Γ.toView.at (Γ.node i) hq).addEntry (.decl T)) T hη' _
+          ((Γ.toView.at (Γ.node i) hq).ty_newRoot T)).trans (if_pos rfl)
+      rw [WFF.instFreshAt, sat_instAt hM hη' _ _ ho, sat_mono, Ctx.sd_addEntryAt] at h1
+      exact (sat_agree φ (agree_slot_freshAt η Γ i T _ _)).mpr h1
+  | @all_elimAt Γ H i hi T φ t _ ih =>
       intro η hη hin hH
-      obtain ⟨x, hx⟩ := Term.interp_typed hM hη t
-      exact (sat_inst hM hη φ t hx).mpr (ih η hη hin hH x)
-  | @ex_intro Γ H T φ t _ ih =>
+      obtain ⟨x, hx⟩ := Term.interp_typed (V := Γ.toView.at (Γ.node i) (Γ.has_node i)) hM hη t
+      exact (sat_instAt hM hη φ t hx).mpr (ih η hη hin hH x)
+  | @ex_introAt Γ H i hi T φ t _ ih =>
       intro η hη hin hH
-      obtain ⟨x, hx⟩ := Term.interp_typed hM hη t
-      exact ⟨x, (sat_inst hM hη φ t hx).mp (ih η hη hin hH)⟩
-  | @ex_elim Γ H T φ χ _ _ ih₁ ih₂ =>
+      obtain ⟨x, hx⟩ := Term.interp_typed (V := Γ.toView.at (Γ.node i) (Γ.has_node i)) hM hη t
+      exact ⟨x, (sat_instAt hM hη φ t hx).mp (ih η hη hin hH)⟩
+  | @ex_elimAt Γ H i hi T φ χ _ _ ih₁ ih₂ =>
       intro η hη hin hH
       obtain ⟨x, hx⟩ := ih₁ η hη hin hH
-      set η' := η.set Γ.newRoot ⟨_, T, x⟩
-      have ag := Env.agree_set_fresh η Γ.not_typed_newRoot ⟨_, T, x⟩
-      have ho : Term.interp η' (Term.eta T _ (Γ.toView.ty_newRoot T)) = some ⟨_, T, x⟩ :=
-        (Term.interp_eta T (hη.addEntry x) _ _).trans (if_pos rfl)
-      have hφ : sat η' φ.instFresh := by
-        rw [WFF.instFresh, sat_inst hM (hη.addEntry x) _ _ ho, sat_mono, Ctx.sd_addEntry]
-        exact (sat_agree φ (agree_slot_fresh η Γ T _ _)).mp hx
-      have h2 := ih₂ η' (hη.addEntry x)
-        (hyps_cons (fun y hy => (hin y hy).trans (Γ.le_addEntry _).view.tree) (.refl _) (.refl _))
+      have hq := Γ.has_node i
+      have ag := Env.agree_set_fresh η (Γ.toView.at (Γ.node i) hq).not_typed_newRoot ⟨_, T, x⟩
+      have hη' : (η.set (Γ.toView.at (Γ.node i) hq).newRoot ⟨_, T, x⟩).Fits
+          (Γ.addEntryAt i (.decl T)).tree := hη.addEntry (V := Γ.toView.at (Γ.node i) hq) x
+      have ho : Term.interp (η.set (Γ.toView.at (Γ.node i) hq).newRoot ⟨_, T, x⟩)
+          (Term.eta T _ ((Γ.toView.at (Γ.node i) hq).ty_newRoot T)) = some ⟨_, T, x⟩ :=
+        (Term.interp_eta (V := (Γ.toView.at (Γ.node i) hq).addEntry (.decl T)) T hη' _
+          ((Γ.toView.at (Γ.node i) hq).ty_newRoot T)).trans (if_pos rfl)
+      have hφ : sat (η.set (Γ.toView.at (Γ.node i) hq).newRoot ⟨_, T, x⟩) φ.instFreshAt := by
+        rw [WFF.instFreshAt, sat_instAt hM hη' _ _ ho, sat_mono, Ctx.sd_addEntryAt]
+        exact (sat_agree φ (agree_slot_freshAt η Γ i T _ _)).mp hx
+      have h2 := ih₂ _ hη'
+        (hyps_cons (fun y hy => (hin y hy).trans (Γ.le_addEntryAt i _).view.tree) (.refl _)
+          (.refl _))
         (sat_cons hφ (hyps_agree hin ag hH))
       rw [sat_mono] at h2
       exact (sat_agree χ ag).mpr h2

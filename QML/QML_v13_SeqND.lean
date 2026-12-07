@@ -242,24 +242,24 @@ def toND {k : Bool} : {C : Ctx} → {Δ Θ : List (Hyp σ)} → Der σ k C Δ Θ
   | C, Δ, Θ, .allL (Γ := Γ) (T := T) (φ := φ) h hx t d, hΔ, hΘ =>
       discharge _ (HypsIn.cons (on_in Γ hx) (hypsIn hΔ hΘ))
         (fun _ => Proof.cast (WFF.wk_self _ _).symm
-          (.all_elim t (.ax (memL h) (Ctx.inc_on hx))))
+          (.all_elimAt t (.ax (memL h) (Ctx.inc_on hx))))
         (toND d (HypsIn.cons (on_in Γ hx) hΔ) hΘ)
   | C, Δ, Θ, .allR (Γ := Γ) h hx d, hΔ, hΘ =>
-      have hC : C.In ((Γ.on C hx).addEntry _) :=
-        ⟨((Γ.on C hx).le_addEntry _).view.tree,
-          ((Γ.on C hx).le_addEntry _).sd⟩
+      have hC : C.In ((Γ.on C hx).addEntryAt _ _) :=
+        ⟨((Γ.on C hx).le_addEntryAt _ _).view.tree,
+          ((Γ.on C hx).le_addEntryAt _ _).sd⟩
       have p := reR (toND d (HypsIn.mono hΔ hC) (HypsIn.cons (Ctx.In.refl _) (HypsIn.mono hΘ hC)))
-      close (memR h) hx (.all_intro (posTree rfl p))
+      close (memR h) hx (.all_introAt (posTree rfl p))
   | C, Δ, Θ, .exL (Γ := Γ) h hx d, hΔ, hΘ =>
-      have hC : C.In ((Γ.on C hx).addEntry _) :=
-        ⟨((Γ.on C hx).le_addEntry _).view.tree,
-          ((Γ.on C hx).le_addEntry _).sd⟩
-      .bot_elim (Γ := C) (Γ' := Γ.on C hx) rfl .bot (.ex_elim (.ax (memL h) (Ctx.inc_on hx))
+      have hC : C.In ((Γ.on C hx).addEntryAt _ _) :=
+        ⟨((Γ.on C hx).le_addEntryAt _ _).view.tree,
+          ((Γ.on C hx).le_addEntryAt _ _).sd⟩
+      .bot_elim (Γ := C) (Γ' := Γ.on C hx) rfl .bot (.ex_elimAt (.ax (memL h) (Ctx.inc_on hx))
         (toND d (HypsIn.cons (Ctx.In.refl _) (HypsIn.mono hΔ hC)) (HypsIn.mono hΘ hC)))
   | C, Δ, Θ, .exR (Γ := Γ) (φ := φ) h hx t d, hΔ, hΘ =>
       have a := posOn (on_in Γ hx) (hypsIn hΔ hΘ)
         (reR (toND d hΔ (HypsIn.cons (on_in Γ hx) hΘ)))
-      close (memR h) hx (.ex_intro t (Proof.cast (WFF.wk_self _ _) a))
+      close (memR h) hx (.ex_introAt t (Proof.cast (WFF.wk_self _ _) a))
   | C, Δ, Θ, .refl (Γ := Γ) hx t d, hΔ, hΘ =>
       discharge ⟨Γ.on C hx, .eq t t⟩ (HypsIn.cons (on_in Γ hx) (hypsIn hΔ hΘ))
         (fun hy => useOnSub hy [] (fun _ h => by cases h) (fun _ h => by cases h) (.eq_intro t))

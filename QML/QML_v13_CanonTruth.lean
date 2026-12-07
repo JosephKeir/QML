@@ -17,16 +17,18 @@ set_option linter.unusedSectionVars false
 
 variable [ModalSys] {σ : Signature}
 
-/-- `¬∀φ ⊢ ∃¬φ`. -/
-def Proof.ex_neg_of_not_all {Γ : Ctx} {T : VarType} (φ : WFF σ (Γ.bind T)) :
-    Proof σ Γ [⟨Γ, (WFF.all T φ).neg⟩] (.ex T φ.neg) := by
-  have inc := (Γ.le_addEntry (.decl T)).inc
-  have e : φ.move (inc.moves.bind T) = φ.mono ((Γ.le_addEntry (.decl T)).bind T) :=
+/-- `¬∀ⁱφ ⊢ ∃ⁱ¬φ`. -/
+def Proof.ex_neg_of_not_all {Γ : Ctx} {i : ℕ} (hi : i ≤ Γ.past.length) {T : VarType}
+    (φ : WFF σ (Γ.bindAt i T)) :
+    Proof σ Γ [⟨Γ, (WFF.allAt i hi T φ).neg⟩] (.exAt i hi T φ.neg) := by
+  have inc := (Γ.le_addEntryAt i (.decl T)).inc
+  have e : φ.move (inc.moves.bindAt hi T) =
+      φ.mono ((Γ.le_addEntryAt i (.decl T)).bindAtN rfl T) :=
     WFF.move_id φ _ _ fun _ _ => rfl
   refine Proof.raa (.imp_elim (Proof.hyp (List.mem_cons_of_mem _ List.mem_cons_self))
-    (.all_intro (Proof.raa (.imp_elim (.ax (List.mem_cons_of_mem _ List.mem_cons_self) inc)
-      (.ex_intro (Term.eta T _ (Γ.toView.ty_newRoot T)) ?_)))))
-  change Proof σ _ _ (WFF.inst (φ.move (inc.moves.bind T)) _).neg
+    (.all_introAt (Proof.raa (.imp_elim (.ax (List.mem_cons_of_mem _ List.mem_cons_self) inc)
+      (.ex_introAt (Term.eta T _ ((Γ.toView.at (Γ.node i) (Γ.has_node i)).ty_newRoot T)) ?_)))))
+  change Proof σ _ _ (WFF.instAt (φ.move (inc.moves.bindAt hi T)) _).neg
   rw [e]
   exact Proof.hyp List.mem_cons_self
 
@@ -288,11 +290,11 @@ theorem truth_box {Δ : Ctx} (hl : Δ.Lim g) (φ : WFF σ Δ.push) (hφ : φ.sz 
 
 omit ih in
 /-- A binder's body, weakened: the slot keeps its object. -/
-theorem sat_bind_wk {Δ Δ' : Ctx} (inc : Δ.Inc Δ') {T : VarType} (φ : WFF σ (Δ.bind T))
-    (o : (cframe H).Obj) :
-    sat ((env H).set ⟨Δ'.focus, .bnd Δ'.sd⟩ o) (φ.move (inc.moves.bind T)) ↔
-      sat ((env H).set ⟨Δ.focus, .bnd Δ.sd⟩ o) φ :=
-  (sat_move φ _ _).trans (sat_agree φ (Env.pull_set inc.moves (env H) T o))
+theorem sat_bind_wk {Δ Δ' : Ctx} (inc : Δ.Inc Δ') {i : ℕ} (hi : i ≤ Δ.past.length) {T : VarType}
+    (φ : WFF σ (Δ.bindAt i T)) (o : (cframe H).Obj) :
+    sat ((env H).set ⟨Δ'.node i, .bnd Δ'.sd⟩ o) (φ.move (inc.moves.bindAt hi T)) ↔
+      sat ((env H).set ⟨Δ.node i, .bnd Δ.sd⟩ o) φ :=
+  (sat_move φ _ _).trans (sat_agree φ (Env.pull_setAt inc.moves hi (env H) T o))
 
 omit ih in
 /-- An object of the focus's world is a term's value, at a later stage. -/
@@ -318,65 +320,82 @@ theorem term_of_obj {Δ : Ctx} {n : ℕ} (hin : Δ.In (g.C n)) {T : VarType}
       (val_wk _ T l t₀))
 
 omit ih in
-/-- A fresh root's object. -/
-theorem fresh_obj {Δ : Ctx} {T : VarType} (hl : (Δ.addEntry (.decl T)).Lim g) :
-    ∃ x : (cframe H).Dom T (wd g Δ.focus),
-      Term.interp (env H) (Term.eta (σ := σ) T _ (Δ.toView.ty_newRoot T) :
-        Term σ (Δ.addEntry (.decl T)).toView T) = some ⟨wd g Δ.focus, T, x⟩ := by
-  obtain ⟨K, hinK⟩ := Lim.in_stage hl
-  have hf : (g.L K).Has Δ.focus := hinK.tree.sk.has _ (Δ.addEntry (.decl T)).here
-  have M : (Δ.addEntry (.decl T)).toView.Moves (fun p => p)
-      (g.cx K (wd g Δ.focus).1 (wd_has hf)).toView := ⟨wd_pos hf, .of_le hinK.tree⟩
-  exact ⟨_, Term.interp_canon (H := H) _ (w := wd g Δ.focus) M⟩
+/-- An object of a walk node's world is a term's value there, at a later stage. -/
+theorem term_of_objAt {Δ : Ctx} {n : ℕ} (hin : Δ.In (g.C n)) (i : ℕ) {T : VarType}
+    (x : (cframe H).Dom T (wd g (Δ.node i))) :
+    ∃ m, ∃ hinm : Δ.In (g.C m),
+      ∃ t : Term σ ((Δ.on (g.C m) hinm).toView.at ((Δ.on (g.C m) hinm).node i)
+        ((Δ.on (g.C m) hinm).has_node i)) T,
+      Term.interp (env H) t = some ⟨wd g (Δ.node i), T, x⟩ := by
+  obtain ⟨m, hinm, t, ht⟩ :=
+    term_of_obj (H := H) (Δ := Δ.lone (Δ.node i) (Δ.has_node i)) ⟨hin.tree, hin.sd⟩ x
+  exact ⟨m, ⟨hinm.tree, hinm.sd⟩, t, ht⟩
 
-theorem truth_ex {Δ : Ctx} (hl : Δ.Lim g) {T : VarType} (φ : WFF σ (Δ.bind T)) (hφ : φ.sz < k) :
-    sat (env H) (.ex T φ) ↔ Holds g S ⟨Δ, .ex T φ⟩ := by
+omit ih in
+/-- A fresh root's object, at a walk node. -/
+theorem fresh_obj {Δ : Ctx} {i : ℕ} {T : VarType} (hl : (Δ.addEntryAt i (.decl T)).Lim g) :
+    ∃ x : (cframe H).Dom T (wd g (Δ.node i)),
+      Term.interp (env H) (Term.eta (σ := σ) T _
+          ((Δ.toView.at (Δ.node i) (Δ.has_node i)).ty_newRoot T) :
+        Term σ ((Δ.toView.at (Δ.node i) (Δ.has_node i)).addEntry (.decl T)) T) =
+        some ⟨wd g (Δ.node i), T, x⟩ := by
+  obtain ⟨K, hinK⟩ := Lim.in_stage hl
+  have hf : (g.L K).Has (Δ.node i) := hinK.tree.sk.has _ ((Δ.addEntryAt i (.decl T)).has_node i)
+  have M : ((Δ.toView.at (Δ.node i) (Δ.has_node i)).addEntry (.decl T)).Moves (fun p => p)
+      (g.cx K (wd g (Δ.node i)).1 (wd_has hf)).toView := ⟨wd_pos hf, .of_le hinK.tree⟩
+  exact ⟨_, Term.interp_canon (H := H) _ (w := wd g (Δ.node i)) M⟩
+
+theorem truth_ex {Δ : Ctx} (hl : Δ.Lim g) {i : ℕ} (hi : i ≤ Δ.past.length) {T : VarType}
+    (φ : WFF σ (Δ.bindAt i T)) (hφ : φ.sz < k) :
+    sat (env H) (.exAt i hi T φ) ↔ Holds g S ⟨Δ, .exAt i hi T φ⟩ := by
   obtain ⟨n, hin⟩ := Lim.in_stage hl
   constructor
   · rintro ⟨x, hx⟩
-    obtain ⟨m, hinm, t, ht⟩ := term_of_obj hin x
+    obtain ⟨m, hinm, t, ht⟩ := term_of_objAt hin i x
     have inc := Ctx.inc_on hinm
     rw [← Holds.wk_iff inc (lim_on hinm)]
-    have h1 := (sat_bind_wk inc φ _).mpr hx
-    have h2 := (sat_inst (Model.full _) (Γ := Δ.on (g.C m) hinm) (env_fits m)
-      (φ.move (inc.moves.bind T)) t ht).mpr h1
-    have h3 := (ih _ (by rw [WFF.sz_inst, WFF.sz_move]; exact hφ) (lim_on hinm)).mp h2
-    exact h3.map (.ex_intro t (Proof.hyp List.mem_cons_self))
+    have h1 := (sat_bind_wk inc hi φ _).mpr hx
+    have h2 := (sat_instAt (Model.full _) (Γ := Δ.on (g.C m) hinm) (env_fits m)
+      (φ.move (inc.moves.bindAt hi T)) t ht).mpr h1
+    have h3 := (ih _ (by rw [WFF.sz_instAt, WFF.sz_move]; exact hφ) (lim_on hinm)).mp h2
+    exact h3.map (.ex_introAt t (Proof.hyp List.mem_cons_self))
   · intro h
     obtain ⟨k', hx, hk⟩ := H.ex h
     have hl₂ := hk.lim
-    have h1 := (ih _ (by rw [WFF.sz_instFresh, WFF.sz_move]; exact hφ) hl₂).mpr hk
+    have h1 := (ih _ (by rw [WFF.sz_instFreshAt, WFF.sz_move]; exact hφ) hl₂).mpr hk
     obtain ⟨x₀, hx₀⟩ := fresh_obj (H := H) hl₂
-    unfold WFF.instFresh at h1
-    rw [sat_inst (Model.full _) (env_fits_lim hl₂) _ _ hx₀, sat_mono] at h1
-    simp only [Ctx.sd_addEntry] at h1
-    exact ⟨_, (sat_bind_wk (Ctx.inc_on hx) φ _).mp h1⟩
+    unfold WFF.instFreshAt at h1
+    rw [sat_instAt (Model.full _) (env_fits_lim hl₂) _ _ hx₀, sat_mono] at h1
+    simp only [Ctx.sd_addEntryAt] at h1
+    exact ⟨_, (sat_bind_wk (Ctx.inc_on hx) hi φ _).mp h1⟩
 
-theorem truth_all {Δ : Ctx} (hl : Δ.Lim g) {T : VarType} (φ : WFF σ (Δ.bind T)) (hφ : φ.sz < k) :
-    sat (env H) (.all T φ) ↔ Holds g S ⟨Δ, .all T φ⟩ := by
+theorem truth_all {Δ : Ctx} (hl : Δ.Lim g) {i : ℕ} (hi : i ≤ Δ.past.length) {T : VarType}
+    (φ : WFF σ (Δ.bindAt i T)) (hφ : φ.sz < k) :
+    sat (env H) (.allAt i hi T φ) ↔ Holds g S ⟨Δ, .allAt i hi T φ⟩ := by
   obtain ⟨n, hin⟩ := Lim.in_stage hl
   constructor
   · intro hs
     by_contra hn
-    have hneg : Holds g S ⟨Δ, (WFF.all T φ).neg⟩ := (H.comp Δ hl _).resolve_left hn
-    obtain ⟨k', hx, hk⟩ := H.ex (hneg.map (Proof.ex_neg_of_not_all φ))
+    have hneg : Holds g S ⟨Δ, (WFF.allAt i hi T φ).neg⟩ := (H.comp Δ hl _).resolve_left hn
+    obtain ⟨k', hx, hk⟩ := H.ex (hneg.map (Proof.ex_neg_of_not_all hi φ))
     have hl₂ := hk.lim
-    have hk' : Holds g S ⟨_, ((φ.move ((Ctx.inc_on hx).moves.bind T)).instFresh).neg⟩ := hk
+    have hk' : Holds g S
+        ⟨_, ((φ.move ((Ctx.inc_on hx).moves.bindAt hi T)).instFreshAt).neg⟩ := hk
     refine (Holds.neg_iff H.cons H.comp hl₂).mp hk' ((ih _ (by
-      rw [WFF.sz_instFresh, WFF.sz_move]; exact hφ) hl₂).mp ?_)
+      rw [WFF.sz_instFreshAt, WFF.sz_move]; exact hφ) hl₂).mp ?_)
     obtain ⟨x₀, hx₀⟩ := fresh_obj (H := H) hl₂
-    unfold WFF.instFresh
-    rw [sat_inst (Model.full _) (env_fits_lim hl₂) _ _ hx₀, sat_mono]
-    simp only [Ctx.sd_addEntry]
-    exact (sat_bind_wk (Ctx.inc_on hx) φ _).mpr (hs _)
+    unfold WFF.instFreshAt
+    rw [sat_instAt (Model.full _) (env_fits_lim hl₂) _ _ hx₀, sat_mono]
+    simp only [Ctx.sd_addEntryAt]
+    exact (sat_bind_wk (Ctx.inc_on hx) hi φ _).mpr (hs _)
   · intro h x
-    obtain ⟨m, hinm, t, ht⟩ := term_of_obj hin x
+    obtain ⟨m, hinm, t, ht⟩ := term_of_objAt hin i x
     have inc := Ctx.inc_on hinm
     have h2 := ((Holds.wk_iff inc (lim_on hinm)).mpr h).map
-      (.all_elim t (Proof.hyp List.mem_cons_self))
-    have h3 := (ih _ (by rw [WFF.sz_inst, WFF.sz_move]; exact hφ) (lim_on hinm)).mpr h2
-    rw [sat_inst (Model.full _) (Γ := Δ.on (g.C m) hinm) (env_fits m) _ t ht] at h3
-    exact (sat_bind_wk inc φ _).mp h3
+      (.all_elimAt t (Proof.hyp List.mem_cons_self))
+    have h3 := (ih _ (by rw [WFF.sz_instAt, WFF.sz_move]; exact hφ) (lim_on hinm)).mpr h2
+    rw [sat_instAt (Model.full _) (Γ := Δ.on (g.C m) hinm) (env_fits m) _ t ht] at h3
+    exact (sat_bind_wk inc hi φ _).mp h3
 
 end Step
 
@@ -405,12 +424,12 @@ theorem truth_lt : ∀ (k : ℕ) {Δ : Ctx} (φ : WFF σ Δ), φ.sz < k → Δ.L
           simp only [WFF.sz] at hφ
           change (sat _ φ → sat _ ψ) ↔ _
           rw [Holds.imp_iff H.cons H.comp hl, ih φ (by omega) hl, ih ψ (by omega) hl]
-      | all T φ =>
+      | allAt i hi T φ =>
           simp only [WFF.sz] at hφ
-          exact truth_all k ih hl φ (by omega)
-      | ex T φ =>
+          exact truth_all k ih hl hi φ (by omega)
+      | exAt i hi T φ =>
           simp only [WFF.sz] at hφ
-          exact truth_ex k ih hl φ (by omega)
+          exact truth_ex k ih hl hi φ (by omega)
       | box φ =>
           simp only [WFF.sz] at hφ
           exact truth_box k ih hl φ (by omega)

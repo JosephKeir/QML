@@ -62,6 +62,26 @@ theorem Tree.Wit.anc {L : Tree} : ∀ {y : VarSymb} {X : VarType}, L.Wit y X →
   | .step _ .snd, _, h => h.elim
   | .step _ (.box _), _, h => h.elim
 
+/-- The places a walk passed through are ancestors of where it ends (K, D, T, 4). -/
+theorem Tree.Walk.anc {L : Tree} : ∀ {q : Pos} {P : List Pos}, L.Walk q P → ∀ p ∈ P, p <:+ q
+  | _, [], _, _, hp => by cases hp
+  | _, _ :: _, hw, p', hp' => by
+      have h₁ := Tree.Arrow.anc hB h5 hw.1
+      rcases List.mem_cons.mp hp' with rfl | hp'
+      · exact h₁
+      · exact (Tree.Walk.anc hw.2 p' hp').trans h₁
+
+/-- ⭐**Every walk node is an ancestor of the focus** (K, D, T, 4). -/
+theorem Ctx.node_anc (Γ : Ctx) (i : ℕ) : Γ.node i <:+ Γ.focus := by
+  unfold Ctx.node
+  rw [List.getD_eq_getElem?_getD]
+  cases h : (Γ.focus :: Γ.past)[i]? with
+  | none => exact List.suffix_refl _
+  | some p =>
+      rcases List.mem_cons.mp (List.mem_of_getElem? h) with rfl | hp
+      · exact List.suffix_refl _
+      · exact Tree.Walk.anc hB h5 Γ.walk p hp
+
 end anc
 
 /-- The last move of a walk ends at its place. -/
@@ -131,6 +151,16 @@ theorem set {Γ : Ctx} (h : Env.AgreeP Γ.tree Γ.focus η η') (T : VarType) (o
   split_ifs with e
   · rfl
   · exact h.root r hr (Ctx.typed_bind hL e)
+
+theorem setAt {Γ : Ctx} (h : Env.AgreeP Γ.tree Γ.focus η η') (i : ℕ) (T : VarType)
+    (o : M.frame.Obj) :
+    Env.AgreeP (Γ.bindAt i T).tree (Γ.bindAt i T).focus (η.set ⟨Γ.node i, .bnd Γ.sd⟩ o)
+      (η'.set ⟨Γ.node i, .bnd Γ.sd⟩ o) := by
+  refine ⟨fun p hp hL => h.world p hp (Ctx.has_bindAt hL), fun r hr hL => ?_⟩
+  simp only [Env.set]
+  split_ifs with e
+  · rfl
+  · exact h.root r hr (Ctx.typed_bindAt hL e)
 
 end Env.AgreeP
 
@@ -209,20 +239,22 @@ theorem sat_agreeP {Γ : Ctx} (φ : WFF σ Γ) :
   | and φ ψ ihφ ihψ => intro η η' h; exact and_congr (ihφ h) (ihψ h)
   | or φ ψ ihφ ihψ => intro η η' h; exact or_congr (ihφ h) (ihψ h)
   | imp φ ψ ihφ ihψ => intro η η' h; exact imp_congr (ihφ h) (ihψ h)
-  | @all Γ T φ ih =>
+  | @allAt Γ i hi T φ ih =>
       intro η η' h
       simp only [sat]
-      rw [Frame.forall_dom (P := fun o => sat (η.set ⟨Γ.focus, .bnd Γ.sd⟩ o) φ),
-        Frame.forall_dom (P := fun o => sat (η'.set ⟨Γ.focus, .bnd Γ.sd⟩ o) φ),
-        h.world _ (List.suffix_refl _) Γ.here]
-      exact forall_congr' fun o => imp_congr_right fun _ => imp_congr_right fun _ => ih (h.set T o)
-  | @ex Γ T φ ih =>
+      rw [Frame.forall_dom (P := fun o => sat (η.set ⟨Γ.node i, .bnd Γ.sd⟩ o) φ),
+        Frame.forall_dom (P := fun o => sat (η'.set ⟨Γ.node i, .bnd Γ.sd⟩ o) φ),
+        h.world _ (Ctx.node_anc hB h5 Γ i) (Γ.has_node i)]
+      exact forall_congr' fun o => imp_congr_right fun _ => imp_congr_right fun _ =>
+        ih (h.setAt i T o)
+  | @exAt Γ i hi T φ ih =>
       intro η η' h
       simp only [sat]
-      rw [Frame.exists_dom (P := fun o => sat (η.set ⟨Γ.focus, .bnd Γ.sd⟩ o) φ),
-        Frame.exists_dom (P := fun o => sat (η'.set ⟨Γ.focus, .bnd Γ.sd⟩ o) φ),
-        h.world _ (List.suffix_refl _) Γ.here]
-      exact exists_congr fun o => and_congr_right fun _ => and_congr_right fun _ => ih (h.set T o)
+      rw [Frame.exists_dom (P := fun o => sat (η.set ⟨Γ.node i, .bnd Γ.sd⟩ o) φ),
+        Frame.exists_dom (P := fun o => sat (η'.set ⟨Γ.node i, .bnd Γ.sd⟩ o) φ),
+        h.world _ (Ctx.node_anc hB h5 Γ i) (Γ.has_node i)]
+      exact exists_congr fun o => and_congr_right fun _ => and_congr_right fun _ =>
+        ih (h.setAt i T o)
   | @box Γ φ ih =>
       intro η η' h
       simp only [sat]

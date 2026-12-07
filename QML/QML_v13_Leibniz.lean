@@ -142,6 +142,33 @@ def bind {Γ : Ctx} (R : SubstRel E θ₁ θ₂ Γ.tree) (T : VarType) (e : SubE
     rw [Subst.at_set hrs, Subst.at_set hrs]
     exact R.opened y X ho' hw'
 
+/-- Under a binder at a walk node: the new slot sent to the same entry on both sides. -/
+def bindAt {Γ : Ctx} (R : SubstRel E θ₁ θ₂ Γ.tree) (i : ℕ) (T : VarType) (e : SubE σ) :
+    SubstRel E (θ₁.set ⟨Γ.node i, .bnd Γ.sd⟩ e) (θ₂.set ⟨Γ.node i, .bnd Γ.sd⟩ e)
+      (Γ.bindAt i T).tree where
+  decl r U hr :=
+    if hrs : r = ⟨Γ.node i, .bnd Γ.sd⟩ then .refl (by rw [hrs, Subst.set_self, Subst.set_self])
+    else by
+      rw [Subst.set_ne hrs, Subst.set_ne hrs]
+      change Tree.entry (Γ.tree.modify _ _) _ = _ at hr
+      exact R.decl r U (by rwa [Tree.entry_bindF_ne hrs] at hr)
+  wroot r X hr := by
+    change Tree.entry (Γ.tree.modify _ _) _ = _ at hr
+    have hrs : r ≠ ⟨Γ.node i, .bnd Γ.sd⟩ := by
+      rintro rfl
+      rw [Tree.entry_bindF_self (Γ.has_node i)] at hr
+      cases hr
+    rw [Subst.set_ne hrs, Subst.set_ne hrs]
+    exact R.wroot r X (by rwa [Tree.entry_bindF_ne hrs] at hr)
+  opened y X ho hw := by
+    have ho' := Tree.opened_bindF ho
+    have hw' : Γ.tree.Wit y X := by
+      obtain ⟨X', hX'⟩ := Γ.good.wit ho'
+      exact hX'.back (Γ.toView.le_bindAt (Γ.node i) Γ.sd Γ.slots T).tree hw
+    have hrs : y.rt ≠ ⟨Γ.node i, .bnd Γ.sd⟩ := Γ.slots.ne hw'.typed (Γ.node i)
+    rw [Subst.at_set hrs, Subst.at_set hrs]
+    exact R.opened y X ho' hw'
+
 end SubstRel
 
 /-! ## `◇`'s fact along a move -/
@@ -319,34 +346,44 @@ def box {ψ : WFF σ Γ.push} (ih : LeibAt ψ) : LeibAt (.box ψ) :=
         (Proof.box_up (hin.cons (Ctx.In.refl Δ)) hyp0)))
     (back p.1, back p.2)
 
-def all {T : VarType} {φ : WFF σ (Γ.bind T)} (ih : LeibAt φ) : LeibAt (.all T φ) :=
+def allAt {i : ℕ} {hi : i ≤ Γ.past.length} {T : VarType} {φ : WFF σ (Γ.bindAt i T)}
+    (ih : LeibAt φ) : LeibAt (.allAt i hi T φ) :=
   fun θ₁ θ₂ Δ h₁ h₂ E H hE hin R S =>
-    have hle := Δ.le_addEntry (.decl T)
-    have k₁ := (h₁.mono hle).set ((Term.eta T _ (Δ.toView.ty_newRoot T)).ent_fits (.refl _))
-    have k₂ := (h₂.mono hle).set ((Term.eta T _ (Δ.toView.ty_newRoot T)).ent_fits (.refl _))
+    have hle := Δ.le_addEntryAt i (.decl T)
+    have k₁ := (h₁.mono hle).setAt hi
+      ((Term.eta T _ ((Δ.toView.at (Δ.node i) (Δ.has_node i)).ty_newRoot T)).ent_fits (.refl _))
+    have k₂ := (h₂.mono hle).setAt hi
+      ((Term.eta T _ ((Δ.toView.at (Δ.node i) (Δ.has_node i)).ty_newRoot T)).ent_fits (.refl _))
     have p := ih _ _ _ k₁ k₂ E H (hE.mono hle.inc.in) (hin.mono hle.inc.in)
-      (R.bind T _) (S.mono hle.inc.in hE hin)
-    have e₁ := WFF.subst_inst h₁ hle φ (Term.eta T _ (Δ.toView.ty_newRoot T))
-    have e₂ := WFF.subst_inst h₂ hle φ (Term.eta T _ (Δ.toView.ty_newRoot T))
-    (.imp_intro (.all_intro (Proof.cast e₂.symm (.imp_elim (Proof.lift p.1)
-        (Proof.cast e₁ (.all_elim _ (Proof.cast (WFF.wk_le hle _)
+      (R.bindAt i T _) (S.mono hle.inc.in hE hin)
+    have e₁ := WFF.subst_instAt h₁ hle hi φ
+      (Term.eta T _ ((Δ.toView.at (Δ.node i) (Δ.has_node i)).ty_newRoot T))
+    have e₂ := WFF.subst_instAt h₂ hle hi φ
+      (Term.eta T _ ((Δ.toView.at (Δ.node i) (Δ.has_node i)).ty_newRoot T))
+    (.imp_intro (.all_introAt (Proof.cast e₂.symm (.imp_elim (Proof.lift p.1)
+        (Proof.cast e₁ (.all_elimAt _ (Proof.cast (WFF.wk_le hle _)
           (.ax List.mem_cons_self hle.inc))))))),
-      .imp_intro (.all_intro (Proof.cast e₁.symm (.imp_elim (Proof.lift p.2)
-        (Proof.cast e₂ (.all_elim _ (Proof.cast (WFF.wk_le hle _)
+      .imp_intro (.all_introAt (Proof.cast e₁.symm (.imp_elim (Proof.lift p.2)
+        (Proof.cast e₂ (.all_elimAt _ (Proof.cast (WFF.wk_le hle _)
           (.ax List.mem_cons_self hle.inc))))))))
 
-def ex {T : VarType} {φ : WFF σ (Γ.bind T)} (ih : LeibAt φ) : LeibAt (.ex T φ) :=
+def exAt {i : ℕ} {hi : i ≤ Γ.past.length} {T : VarType} {φ : WFF σ (Γ.bindAt i T)}
+    (ih : LeibAt φ) : LeibAt (.exAt i hi T φ) :=
   fun θ₁ θ₂ Δ h₁ h₂ E H hE hin R S =>
-    have hle := Δ.le_addEntry (.decl T)
-    have k₁ := (h₁.mono hle).set ((Term.eta T _ (Δ.toView.ty_newRoot T)).ent_fits (.refl _))
-    have k₂ := (h₂.mono hle).set ((Term.eta T _ (Δ.toView.ty_newRoot T)).ent_fits (.refl _))
+    have hle := Δ.le_addEntryAt i (.decl T)
+    have k₁ := (h₁.mono hle).setAt hi
+      ((Term.eta T _ ((Δ.toView.at (Δ.node i) (Δ.has_node i)).ty_newRoot T)).ent_fits (.refl _))
+    have k₂ := (h₂.mono hle).setAt hi
+      ((Term.eta T _ ((Δ.toView.at (Δ.node i) (Δ.has_node i)).ty_newRoot T)).ent_fits (.refl _))
     have p := ih _ _ _ k₁ k₂ E H (hE.mono hle.inc.in) (hin.mono hle.inc.in)
-      (R.bind T _) (S.mono hle.inc.in hE hin)
-    have e₁ := WFF.subst_inst h₁ hle φ (Term.eta T _ (Δ.toView.ty_newRoot T))
-    have e₂ := WFF.subst_inst h₂ hle φ (Term.eta T _ (Δ.toView.ty_newRoot T))
-    (.imp_intro (.ex_elim hyp0 (.ex_intro _ (Proof.cast e₂.symm
+      (R.bindAt i T _) (S.mono hle.inc.in hE hin)
+    have e₁ := WFF.subst_instAt h₁ hle hi φ
+      (Term.eta T _ ((Δ.toView.at (Δ.node i) (Δ.has_node i)).ty_newRoot T))
+    have e₂ := WFF.subst_instAt h₂ hle hi φ
+      (Term.eta T _ ((Δ.toView.at (Δ.node i) (Δ.has_node i)).ty_newRoot T))
+    (.imp_intro (.ex_elimAt hyp0 (.ex_introAt _ (Proof.cast e₂.symm
         (.imp_elim (Proof.lift (Proof.lift p.1)) (Proof.cast e₁ hyp0))))),
-      .imp_intro (.ex_elim hyp0 (.ex_intro _ (Proof.cast e₁.symm
+      .imp_intro (.ex_elimAt hyp0 (.ex_introAt _ (Proof.cast e₁.symm
         (.imp_elim (Proof.lift (Proof.lift p.2)) (Proof.cast e₂ hyp0))))))
 
 /-- ⭐`⇑`: the same tree, one move back. -/
@@ -482,8 +519,8 @@ def Proof.leib : {Γ : Ctx} → (φ : WFF σ Γ) → LeibAt φ
   | _, .and φ ψ => .and (Proof.leib φ) (Proof.leib ψ)
   | _, .or φ ψ => .or (Proof.leib φ) (Proof.leib ψ)
   | _, .imp φ ψ => .imp (Proof.leib φ) (Proof.leib ψ)
-  | _, .all _ φ => .all (Proof.leib φ)
-  | _, .ex _ φ => .ex (Proof.leib φ)
+  | _, .allAt _ _ _ φ => .allAt (Proof.leib φ)
+  | _, .exAt _ _ _ φ => .exAt (Proof.leib φ)
   | _, .box φ => .box (Proof.leib φ)
   | _, .optx (.root r) hy φ => .optxRoot r hy (Proof.leib φ)
   | _, .optx (.step w s) hy φ => .optxStep w s hy (Proof.leib φ)

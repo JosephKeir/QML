@@ -68,6 +68,15 @@ theorem set {Γ : Ctx} (h : Env.Agree Γ.tree η η') (T : VarType) (o : M.frame
   · rfl
   · exact h.root r (Ctx.typed_bind hr e)
 
+theorem setAt {Γ : Ctx} (h : Env.Agree Γ.tree η η') (i : ℕ) (T : VarType) (o : M.frame.Obj) :
+    Env.Agree (Γ.bindAt i T).tree (η.set ⟨Γ.node i, .bnd Γ.sd⟩ o)
+      (η'.set ⟨Γ.node i, .bnd Γ.sd⟩ o) := by
+  refine ⟨fun p hp => h.world p (Ctx.has_bindAt hp), fun r hr => ?_⟩
+  simp only [Env.set]
+  split_ifs with e
+  · rfl
+  · exact h.root r (Ctx.typed_bindAt hr e)
+
 end Env.Agree
 
 /-- ⭐**Agreeing environments give the same objects.** -/
@@ -143,20 +152,22 @@ theorem sat_agree {Γ : Ctx} (φ : WFF σ Γ) :
   | and φ ψ ihφ ihψ => intro η η' h; exact and_congr (ihφ h) (ihψ h)
   | or φ ψ ihφ ihψ => intro η η' h; exact or_congr (ihφ h) (ihψ h)
   | imp φ ψ ihφ ihψ => intro η η' h; exact imp_congr (ihφ h) (ihψ h)
-  | @all Γ T φ ih =>
+  | @allAt Γ i hi T φ ih =>
       intro η η' h
       simp only [sat]
-      rw [Frame.forall_dom (P := fun o => sat (η.set ⟨Γ.focus, .bnd Γ.sd⟩ o) φ),
-        Frame.forall_dom (P := fun o => sat (η'.set ⟨Γ.focus, .bnd Γ.sd⟩ o) φ),
-        h.world _ Γ.here]
-      exact forall_congr' fun o => imp_congr_right fun _ => imp_congr_right fun _ => ih (h.set T o)
-  | @ex Γ T φ ih =>
+      rw [Frame.forall_dom (P := fun o => sat (η.set ⟨Γ.node i, .bnd Γ.sd⟩ o) φ),
+        Frame.forall_dom (P := fun o => sat (η'.set ⟨Γ.node i, .bnd Γ.sd⟩ o) φ),
+        h.world _ (Γ.has_node i)]
+      exact forall_congr' fun o => imp_congr_right fun _ => imp_congr_right fun _ =>
+        ih (h.setAt i T o)
+  | @exAt Γ i hi T φ ih =>
       intro η η' h
       simp only [sat]
-      rw [Frame.exists_dom (P := fun o => sat (η.set ⟨Γ.focus, .bnd Γ.sd⟩ o) φ),
-        Frame.exists_dom (P := fun o => sat (η'.set ⟨Γ.focus, .bnd Γ.sd⟩ o) φ),
-        h.world _ Γ.here]
-      exact exists_congr fun o => and_congr_right fun _ => and_congr_right fun _ => ih (h.set T o)
+      rw [Frame.exists_dom (P := fun o => sat (η.set ⟨Γ.node i, .bnd Γ.sd⟩ o) φ),
+        Frame.exists_dom (P := fun o => sat (η'.set ⟨Γ.node i, .bnd Γ.sd⟩ o) φ),
+        h.world _ (Γ.has_node i)]
+      exact exists_congr fun o => and_congr_right fun _ => and_congr_right fun _ =>
+        ih (h.setAt i T o)
   | @box Γ φ ih =>
       intro η η' h
       simp only [sat]
@@ -218,14 +229,14 @@ theorem sat_mono {Γ : Ctx} (φ : WFF σ Γ) :
   | and φ ψ ihφ ihψ => intro Γ' h η; exact and_congr (ihφ _ η) (ihψ _ η)
   | or φ ψ ihφ ihψ => intro Γ' h η; exact or_congr (ihφ _ η) (ihψ _ η)
   | imp φ ψ ihφ ihψ => intro Γ' h η; exact imp_congr (ihφ _ η) (ihψ _ η)
-  | all T φ ih =>
+  | allAt i hi T φ ih =>
       intro Γ' h η
       simp only [WFF.mono, sat, ih]
-      rw [h.view.focus, h.sd]
-  | ex T φ ih =>
+      rw [h.node hi, h.sd]
+  | exAt i hi T φ ih =>
       intro Γ' h η
       simp only [WFF.mono, sat, ih]
-      rw [h.view.focus, h.sd]
+      rw [h.node hi, h.sd]
   | box φ ih =>
       intro Γ' h η
       simp only [WFF.mono, sat, ih]
@@ -363,6 +374,22 @@ theorem Env.pull_set {Γ Γ' : Ctx} {ρ : Pos → Pos} {ν : Root → Name} (h :
       rw [h.sd]; exact h.view.tree.name_bnd ht (Root.mk.inj e').2
     exact Γ.slots.ne ht r.pos (by rw [← hn])
 
+theorem Env.pull_setAt {Γ Γ' : Ctx} {ρ : Pos → Pos} {ν : Root → Name} (h : Γ.Moves ρ Γ' ν)
+    {i : ℕ} (hi : i ≤ Γ.past.length) (η : Env M) (T : VarType) (o : M.frame.Obj) :
+    Env.Agree (Γ.bindAt i T).tree ((η.set ⟨Γ'.node i, .bnd Γ'.sd⟩ o).pull ρ ν)
+      ((η.pull ρ ν).set ⟨Γ.node i, .bnd Γ.sd⟩ o) := by
+  refine ⟨fun _ _ => rfl, fun r hr => ?_⟩
+  simp only [Env.pull, Env.set]
+  by_cases e : r = ⟨Γ.node i, .bnd Γ.sd⟩
+  · subst e
+    rw [if_pos (by rw [← h.node hi, h.sd, h.view.tree.bnd]), if_pos rfl]
+  · have ht := Ctx.typed_bindAt hr e
+    rw [if_neg e, if_neg]
+    intro e'
+    have hn : r.name = .bnd Γ.sd := by
+      rw [h.sd]; exact h.view.tree.name_bnd ht (Root.mk.inj e').2
+    exact Γ.slots.ne ht r.pos (by rw [← hn])
+
 /-- ⭐**A moved formula is satisfied** just when the formula is, in the pulled-back environment. -/
 theorem sat_move {Γ : Ctx} (φ : WFF σ Γ) : ∀ {ρ : Pos → Pos} {ν : Root → Name} {Γ' : Ctx}
     (h : Γ.Moves ρ Γ' ν) (η : Env M), sat η (φ.move h) ↔ sat (η.pull ρ ν) φ := by
@@ -374,18 +401,20 @@ theorem sat_move {Γ : Ctx} (φ : WFF σ Γ) : ∀ {ρ : Pos → Pos} {ν : Root
   | and φ ψ i₁ i₂ => intro ρ ν Γ' h η; exact and_congr (i₁ h η) (i₂ h η)
   | or φ ψ i₁ i₂ => intro ρ ν Γ' h η; exact or_congr (i₁ h η) (i₂ h η)
   | imp φ ψ i₁ i₂ => intro ρ ν Γ' h η; exact imp_congr (i₁ h η) (i₂ h η)
-  | @all Γ T φ ih =>
+  | @allAt Γ i hi T φ ih =>
       intro ρ ν Γ' h η
       simp only [WFF.move, sat]
-      have e : η.world Γ'.focus = (η.pull ρ ν).world Γ.focus := by rw [h.view.focus]; rfl
+      have e : η.world (Γ'.node i) = (η.pull ρ ν).world (Γ.node i) := by rw [← h.node hi]; rfl
       rw [e]
-      exact forall_congr' fun x => (ih (h.bind T) _).trans (sat_agree φ (Env.pull_set h η T _))
-  | @ex Γ T φ ih =>
+      exact forall_congr' fun x => (ih (h.bindAt hi T) _).trans
+        (sat_agree φ (Env.pull_setAt h hi η T _))
+  | @exAt Γ i hi T φ ih =>
       intro ρ ν Γ' h η
       simp only [WFF.move, sat]
-      have e : η.world Γ'.focus = (η.pull ρ ν).world Γ.focus := by rw [h.view.focus]; rfl
+      have e : η.world (Γ'.node i) = (η.pull ρ ν).world (Γ.node i) := by rw [← h.node hi]; rfl
       rw [e]
-      exact exists_congr fun x => (ih (h.bind T) _).trans (sat_agree φ (Env.pull_set h η T _))
+      exact exists_congr fun x => (ih (h.bindAt hi T) _).trans
+        (sat_agree φ (Env.pull_setAt h hi η T _))
   | @box Γ φ ih =>
       intro ρ ν Γ' h η
       simp only [WFF.move, sat, Env.pull]

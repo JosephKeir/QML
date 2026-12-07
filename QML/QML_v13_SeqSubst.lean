@@ -89,10 +89,30 @@ theorem WFF.subst_instFresh {θ : Subst σ} {Γ Δ : Ctx} (h : θ.OnC Γ Δ) {T 
   · refine (WFF.subst_mono_both ψ _ _ (h.bind T) (h₁.bind T) fun r hr => ?_).symm
     unfold Subst.under
     rw [Ctx.sd_addEntry, Ctx.sd_addEntry]
-    dsimp only [Ctx.addEntry, View.addEntry]
+    dsimp only [Ctx.addEntry, View.addEntry, View.addEntryAt]
     by_cases hs : r = ⟨Γ.focus, .bnd Γ.sd⟩
     · rw [hs, Subst.set_self, Subst.set_self]
     · rw [Subst.set_ne hs, Subst.set_ne hs, Subst.set_ne (Ctx.ne_newRoot_of_bind hr)]
+  · rw [Term.subst_eta]
+    exact SubE.toTerm_congr (Subst.set_self _ _ _) _ _
+
+/-- ⭐**Opening a walk-node binder at a fresh root commutes with substitution**, when the new root
+    goes to the new root. -/
+theorem WFF.subst_instFreshAt {θ : Subst σ} {Γ Δ : Ctx} (h : θ.OnC Γ Δ) {i : ℕ}
+    (hi : i ≤ Γ.past.length) {T : VarType} (ψ : WFF σ (Γ.bindAt i T))
+    (h₁ : (θ.set (Γ.toView.at (Γ.node i) (Γ.has_node i)).newRoot
+      (.ren (.root (Δ.toView.at (Δ.node i) (Δ.has_node i)).newRoot))).OnC
+        (Γ.addEntryAt i (.decl T)) (Δ.addEntryAt i (.decl T))) :
+    WFF.subst _ h₁ ψ.instFreshAt = (WFF.subst (θ.underAt Γ Δ i) (h.bindAt hi T) ψ).instFreshAt := by
+  unfold WFF.instFreshAt
+  rw [WFF.subst_instAt' (Γ := Γ.addEntryAt i (.decl T)) _ hi]
+  congr 1
+  · refine (WFF.subst_mono_both ψ _ _ (h.bindAt hi T) (h₁.bindAt hi T) fun r hr => ?_).symm
+    unfold Subst.underAt
+    rw [Ctx.sd_addEntryAt, Ctx.sd_addEntryAt, Ctx.node_addEntryAt, Ctx.node_addEntryAt]
+    by_cases hs : r = ⟨Γ.node i, .bnd Γ.sd⟩
+    · rw [hs, Subst.set_self, Subst.set_self]
+    · rw [Subst.set_ne hs, Subst.set_ne hs, Subst.set_ne (Ctx.ne_newRoot_of_bindAt hr)]
   · rw [Term.subst_eta]
     exact SubE.toTerm_congr (Subst.set_self _ _ _) _ _
 
@@ -285,6 +305,16 @@ theorem Subst.IdOn.under {θ : Subst σ} {Γ Δ : Ctx} (hid : θ.IdOn (fun p => 
   · rw [Subst.set_ne hs]
     exact hid r (Ctx.typed_bind hr hs)
 
+theorem Subst.IdOn.underAt {θ : Subst σ} {Γ Δ : Ctx} (hid : θ.IdOn (fun p => p) Γ.tree)
+    (hL : Γ.Le Δ) {i : ℕ} (hi : i ≤ Γ.past.length) (T : VarType) :
+    (θ.underAt Γ Δ i).IdOn (fun p => p) (Γ.bindAt i T).tree := fun r hr => by
+  change (θ.underAt Γ Δ i).root r = .ren (.root r)
+  unfold Subst.underAt
+  by_cases hs : r = ⟨Γ.node i, .bnd Γ.sd⟩
+  · rw [hs, Subst.set_self, ← hL.node hi, ← hL.sd]
+  · rw [Subst.set_ne hs]
+    exact hid r (Ctx.typed_bindAt hr hs)
+
 /-- ⭐**A substitution that leaves a formula's roots alone leaves the formula alone.** -/
 theorem WFF.subst_idOn {Γ : Ctx} (φ : WFF σ Γ) : ∀ {θ : Subst σ} {Δ : Ctx} (h : θ.OnC Γ Δ)
     (hL : Γ.Le Δ), θ.IdOn (fun p => p) Γ.tree → WFF.subst θ h φ = φ.mono hL := by
@@ -311,14 +341,14 @@ theorem WFF.subst_idOn {Γ : Ctx} (φ : WFF σ Γ) : ∀ {θ : Subst σ} {Δ : C
   | imp φ ψ i₁ i₂ =>
       intro θ Δ h hL hid
       simp only [WFF.subst, WFF.mono, i₁ h hL hid, i₂ h hL hid]
-  | all T φ ih =>
+  | allAt i hi T φ ih =>
       intro θ Δ h hL hid
       simp only [WFF.subst, WFF.mono]
-      exact congrArg _ (ih _ (hL.bind T) (hid.under hL T))
-  | ex T φ ih =>
+      exact congrArg _ (ih _ (hL.bindAt hi T) (hid.underAt hL hi T))
+  | exAt i hi T φ ih =>
       intro θ Δ h hL hid
       simp only [WFF.subst, WFF.mono]
-      exact congrArg _ (ih _ (hL.bind T) (hid.under hL T))
+      exact congrArg _ (ih _ (hL.bindAt hi T) (hid.underAt hL hi T))
   | box φ ih =>
       intro θ Δ h hL hid
       simp only [WFF.subst, WFF.mono]
@@ -366,6 +396,25 @@ theorem WFF.subst_bind_on {θ : V13.Subst σ} {C C' Γ Γ₁ : Ctx} (OC : θ.Ok 
     eu ▸ (Subst.OnC.on OC hbd h hx hx₁).bind T
   rw [WFF.subst_move_fix φ (h.bind T) hb _ _ (fun _ _ => rfl) _
     (fun r hr => (h.bind T).view.ok.rootIn hr) (fun _ _ => rfl) fun _ _ => rfl]
+  exact WFF.subst_congr _ _ _ fun r _ => by rw [eu]
+
+theorem WFF.subst_bindAt_on {θ : V13.Subst σ} {C C' Γ Γ₁ : Ctx} (OC : θ.Ok C.tree C'.tree)
+    (hbd : C.bd = C'.bd) (h : θ.OnC Γ Γ₁) (hx : Γ.In C) (hx₁ : Γ₁.In C') {i : ℕ}
+    (hi : i ≤ Γ.past.length) {T : VarType} (φ : WFF σ (Γ.bindAt i T)) :
+    (φ.subst (θ.underAt Γ Γ₁ i) (h.bindAt hi T)).move
+        ((Ctx.inc_on hx₁).moves.bindAt (hi.trans h.past.length_le) T) =
+      (φ.move ((Ctx.inc_on hx).moves.bindAt hi T)).subst
+        (θ.underAt (Γ.on C hx) (Γ₁.on C' hx₁) i)
+        ((Subst.OnC.on OC hbd h hx hx₁).bindAt hi T) := by
+  have eu : θ.underAt (Γ.on C hx) (Γ₁.on C' hx₁) i = θ.underAt Γ Γ₁ i := by
+    unfold Subst.underAt
+    rw [show (Γ.on C hx).sd = Γ.sd from hx.sd.symm,
+      show (Γ₁.on C' hx₁).sd = Γ₁.sd from hx₁.sd.symm]
+    rfl
+  have hb : (θ.underAt Γ Γ₁ i).OnC ((Γ.on C hx).bindAt i T) ((Γ₁.on C' hx₁).bindAt i T) :=
+    eu ▸ (Subst.OnC.on OC hbd h hx hx₁).bindAt hi T
+  rw [WFF.subst_move_fix φ (h.bindAt hi T) hb _ _ (fun _ _ => rfl) _
+    (fun r hr => (h.bindAt hi T).view.ok.rootIn hr) (fun _ _ => rfl) fun _ _ => rfl]
   exact WFF.subst_congr _ _ _ fun r _ => by rw [eu]
 
 /-- A hypothesis's image under a substitution, read on the trees. -/
@@ -501,100 +550,100 @@ theorem substH {k : Bool} : ∀ {C : Ctx} {Δ Θ : List (Hyp σ)} (d : Der σ k 
       obtain ⟨d', hd'⟩ := substH d OC hbd hsd (HypsIn.cons hx hΔ) (HypsIn.cons hx hΘ)
         (HypsIn.cons hx₁ hΔ') (HypsIn.cons hx₁ hΘ') (rΔ.cons (.mk h hp φ)) (rΘ.cons (.mk h hp ψ))
       exact ⟨.impR hm d', by simp only [Der.height]; omega⟩
-  | C, Δ, Θ, .allL (Γ := Γ) (T := T) (φ := φ) hh hx t d, C', θ, OC, hbd, hsd, Δ', Θ', hΔ, hΘ,
-      hΔ', hΘ', rΔ, rΘ => by
+  | C, Δ, Θ, .allL (Γ := Γ) (i := i) (hi := hi) (T := T) (φ := φ) hh hx t d, C', θ, OC, hbd,
+      hsd, Δ', Θ', hΔ, hΘ, hΔ', hΘ', rΔ, rΘ => by
       obtain ⟨Γ₁, h, hp, hm⟩ := rΔ.get hh
       have hx₁ : Γ₁.In C' := hΔ' _ hm
       have Hon := Subst.OnC.on OC hbd h hx hx₁
       obtain ⟨d', hd'⟩ := substH d OC hbd hsd (HypsIn.cons (Proof.on_in Γ hx) hΔ) hΘ
         (HypsIn.cons (Proof.on_in Γ₁ hx₁) hΔ') hΘ'
-        (rΔ.cons (.of (φ' := ((φ.subst (θ.under Γ Γ₁) (h.bind T)).move
-            ((Ctx.inc_on hx₁).moves.bind T)).inst (t.subst θ Hon.view)) Hon hp (by
-          rw [WFF.subst_inst' Hon, WFF.subst_bind_on OC hbd h hx hx₁]))) rΘ
-      exact ⟨.allL hm hx₁ (t.subst θ Hon.view) d', by simp only [Der.height]; omega⟩
-  | C, Δ, Θ, .exR (Γ := Γ) (T := T) (φ := φ) hh hx t d, C', θ, OC, hbd, hsd, Δ', Θ', hΔ, hΘ,
-      hΔ', hΘ', rΔ, rΘ => by
+        (rΔ.cons (.of (φ' := ((φ.subst (θ.underAt Γ Γ₁ i) (h.bindAt hi T)).move
+            ((Ctx.inc_on hx₁).moves.bindAt (hi.trans h.past.length_le) T)).instAt
+              (t.subst θ (Hon.atNode hi))) Hon hp (by
+          rw [WFF.subst_instAt' Hon hi, WFF.subst_bindAt_on OC hbd h hx hx₁ hi]))) rΘ
+      exact ⟨.allL hm hx₁ (t.subst θ (Hon.atNode hi)) d', by simp only [Der.height]; omega⟩
+  | C, Δ, Θ, .exR (Γ := Γ) (i := i) (hi := hi) (T := T) (φ := φ) hh hx t d, C', θ, OC, hbd,
+      hsd, Δ', Θ', hΔ, hΘ, hΔ', hΘ', rΔ, rΘ => by
       obtain ⟨Γ₁, h, hp, hm⟩ := rΘ.get hh
       have hx₁ : Γ₁.In C' := hΘ' _ hm
       have Hon := Subst.OnC.on OC hbd h hx hx₁
       obtain ⟨d', hd'⟩ := substH d OC hbd hsd hΔ (HypsIn.cons (Proof.on_in Γ hx) hΘ) hΔ'
         (HypsIn.cons (Proof.on_in Γ₁ hx₁) hΘ') rΔ
-        (rΘ.cons (.of (φ' := ((φ.subst (θ.under Γ Γ₁) (h.bind T)).move
-            ((Ctx.inc_on hx₁).moves.bind T)).inst (t.subst θ Hon.view)) Hon hp (by
-          rw [WFF.subst_inst' Hon, WFF.subst_bind_on OC hbd h hx hx₁])))
-      exact ⟨.exR hm hx₁ (t.subst θ Hon.view) d', by simp only [Der.height]; omega⟩
-  | C, Δ, Θ, .allR (Γ := Γ) (T := T) (φ := φ) hh hx d, C', θ, OC, hbd, hsd, Δ', Θ', hΔ, hΘ, hΔ',
-      hΘ', rΔ, rΘ => by
+        (rΘ.cons (.of (φ' := ((φ.subst (θ.underAt Γ Γ₁ i) (h.bindAt hi T)).move
+            ((Ctx.inc_on hx₁).moves.bindAt (hi.trans h.past.length_le) T)).instAt
+              (t.subst θ (Hon.atNode hi))) Hon hp (by
+          rw [WFF.subst_instAt' Hon hi, WFF.subst_bindAt_on OC hbd h hx hx₁ hi])))
+      exact ⟨.exR hm hx₁ (t.subst θ (Hon.atNode hi)) d', by simp only [Der.height]; omega⟩
+  | C, Δ, Θ, .allR (Γ := Γ) (i := i) (hi := hi) (T := T) (φ := φ) hh hx d, C', θ, OC, hbd,
+      hsd, Δ', Θ', hΔ, hΘ, hΔ', hΘ', rΔ, rΘ => by
       obtain ⟨Γ₁, h, hp, hm⟩ := rΘ.get hh
       have hx₁ : Γ₁.In C' := hΘ' _ hm
       have Hon := Subst.OnC.on OC hbd h hx hx₁
-      have O₁ := Subst.Ok.addEntry (V := (Γ.on C hx).toView) (V' := (Γ₁.on C' hx₁).toView) OC
-        h.view.focus T
-      have H₁ : (θ.set (Γ.on C hx).toView.newRoot (.ren (.root (Γ₁.on C' hx₁).toView.newRoot))).OnC
-          ((Γ.on C hx).addEntry (.decl T)) ((Γ₁.on C' hx₁).addEntry (.decl T)) :=
+      have O₁ := Subst.Ok.addEntry
+        (V := (Γ.on C hx).toView.at ((Γ.on C hx).node i) ((Γ.on C hx).has_node i))
+        (V' := (Γ₁.on C' hx₁).toView.at ((Γ₁.on C' hx₁).node i) ((Γ₁.on C' hx₁).has_node i)) OC
+        (Hon.node hi) T
+      have H₁ : (θ.set ((Γ.on C hx).toView.at ((Γ.on C hx).node i)
+            ((Γ.on C hx).has_node i)).newRoot
+          (.ren (.root ((Γ₁.on C' hx₁).toView.at ((Γ₁.on C' hx₁).node i)
+            ((Γ₁.on C' hx₁).has_node i)).newRoot))).OnC
+          ((Γ.on C hx).addEntryAt i (.decl T)) ((Γ₁.on C' hx₁).addEntryAt i (.decl T)) :=
         ⟨⟨h.view.focus, hbd, O₁⟩, h.past⟩
-      have hC : C.In ((Γ.on C hx).addEntry (.decl T)) :=
-        ⟨((Γ.on C hx).le_addEntry _).view.tree, ((Γ.on C hx).le_addEntry _).sd⟩
-      have hC' : C'.In ((Γ₁.on C' hx₁).addEntry (.decl T)) :=
-        ⟨((Γ₁.on C' hx₁).le_addEntry _).view.tree, ((Γ₁.on C' hx₁).le_addEntry _).sd⟩
-      have en : ∀ r, C.tree.Typed r → θ.root r = (θ.set (Γ.on C hx).toView.newRoot
-          (.ren (.root (Γ₁.on C' hx₁).toView.newRoot))).root r := fun r hr =>
-        (Subst.set_ne fun e => (Γ.on C hx).toView.not_typed_newRoot (by rw [← e]; exact hr)).symm
-      have eu : θ.under (Γ.on C hx) (Γ₁.on C' hx₁) = θ.under Γ Γ₁ := by
-        unfold Subst.under
-        rw [show (Γ.on C hx).sd = Γ.sd from hx.sd.symm,
-          show (Γ₁.on C' hx₁).sd = Γ₁.sd from hx₁.sd.symm]
-        rfl
-      have hb : (θ.under Γ Γ₁).OnC ((Γ.on C hx).bind T) ((Γ₁.on C' hx₁).bind T) :=
-        eu ▸ Hon.bind T
-      have key : ((φ.subst (θ.under Γ Γ₁) (h.bind T)).move
-          ((Ctx.inc_on hx₁).moves.bind T)).instFresh =
-          ((φ.move ((Ctx.inc_on hx).moves.bind T)).instFresh).subst _ H₁ := by
-        rw [WFF.subst_instFresh Hon _ H₁]
+      have hC : C.In ((Γ.on C hx).addEntryAt i (.decl T)) :=
+        ⟨((Γ.on C hx).le_addEntryAt i _).view.tree, ((Γ.on C hx).le_addEntryAt i _).sd⟩
+      have hC' : C'.In ((Γ₁.on C' hx₁).addEntryAt i (.decl T)) :=
+        ⟨((Γ₁.on C' hx₁).le_addEntryAt i _).view.tree, ((Γ₁.on C' hx₁).le_addEntryAt i _).sd⟩
+      have en : ∀ r, C.tree.Typed r → θ.root r = (θ.set ((Γ.on C hx).toView.at
+          ((Γ.on C hx).node i) ((Γ.on C hx).has_node i)).newRoot
+          (.ren (.root ((Γ₁.on C' hx₁).toView.at ((Γ₁.on C' hx₁).node i)
+            ((Γ₁.on C' hx₁).has_node i)).newRoot))).root r := fun r hr =>
+        (Subst.set_ne fun e => ((Γ.on C hx).toView.at ((Γ.on C hx).node i)
+          ((Γ.on C hx).has_node i)).not_typed_newRoot (by rw [← e]; exact hr)).symm
+      have key : ((φ.subst (θ.underAt Γ Γ₁ i) (h.bindAt hi T)).move
+          ((Ctx.inc_on hx₁).moves.bindAt (hi.trans h.past.length_le) T)).instFreshAt =
+          ((φ.move ((Ctx.inc_on hx).moves.bindAt hi T)).instFreshAt).subst _ H₁ := by
+        rw [WFF.subst_instFreshAt Hon hi _ H₁]
         congr 1
-        rw [WFF.subst_move_fix φ (h.bind T) hb _ _ (fun _ _ => rfl) _
-          (fun r hr => (h.bind T).view.ok.rootIn hr) (fun _ _ => rfl) fun _ _ => rfl]
-        exact WFF.subst_congr _ _ _ fun r _ => by rw [eu]
-      obtain ⟨d', hd'⟩ := substH (C' := (Γ₁.on C' hx₁).addEntry (.decl T)) d H₁.view.ok hbd
-        (by rw [Ctx.sd_addEntry, Ctx.sd_addEntry]; exact hsd)
+        exact WFF.subst_bindAt_on OC hbd h hx hx₁ hi φ
+      obtain ⟨d', hd'⟩ := substH (C' := (Γ₁.on C' hx₁).addEntryAt i (.decl T)) d H₁.view.ok hbd
+        (by rw [Ctx.sd_addEntryAt, Ctx.sd_addEntryAt]; exact hsd)
         (HypsIn.mono hΔ hC) (HypsIn.cons (Ctx.In.refl _) (HypsIn.mono hΘ hC))
         (HypsIn.mono hΔ' hC') (HypsIn.cons (Ctx.In.refl _) (HypsIn.mono hΘ' hC'))
         (rΔ.congr hΔ en) (Hyps.Subst.cons (.of H₁ hp key) (rΘ.congr hΘ en))
       exact ⟨.allR hm hx₁ d', by simp only [Der.height]; omega⟩
-  | C, Δ, Θ, .exL (Γ := Γ) (T := T) (φ := φ) hh hx d, C', θ, OC, hbd, hsd, Δ', Θ', hΔ, hΘ, hΔ',
-      hΘ', rΔ, rΘ => by
+  | C, Δ, Θ, .exL (Γ := Γ) (i := i) (hi := hi) (T := T) (φ := φ) hh hx d, C', θ, OC, hbd,
+      hsd, Δ', Θ', hΔ, hΘ, hΔ', hΘ', rΔ, rΘ => by
       obtain ⟨Γ₁, h, hp, hm⟩ := rΔ.get hh
       have hx₁ : Γ₁.In C' := hΔ' _ hm
       have Hon := Subst.OnC.on OC hbd h hx hx₁
-      have O₁ := Subst.Ok.addEntry (V := (Γ.on C hx).toView) (V' := (Γ₁.on C' hx₁).toView) OC
-        h.view.focus T
-      have H₁ : (θ.set (Γ.on C hx).toView.newRoot (.ren (.root (Γ₁.on C' hx₁).toView.newRoot))).OnC
-          ((Γ.on C hx).addEntry (.decl T)) ((Γ₁.on C' hx₁).addEntry (.decl T)) :=
+      have O₁ := Subst.Ok.addEntry
+        (V := (Γ.on C hx).toView.at ((Γ.on C hx).node i) ((Γ.on C hx).has_node i))
+        (V' := (Γ₁.on C' hx₁).toView.at ((Γ₁.on C' hx₁).node i) ((Γ₁.on C' hx₁).has_node i)) OC
+        (Hon.node hi) T
+      have H₁ : (θ.set ((Γ.on C hx).toView.at ((Γ.on C hx).node i)
+            ((Γ.on C hx).has_node i)).newRoot
+          (.ren (.root ((Γ₁.on C' hx₁).toView.at ((Γ₁.on C' hx₁).node i)
+            ((Γ₁.on C' hx₁).has_node i)).newRoot))).OnC
+          ((Γ.on C hx).addEntryAt i (.decl T)) ((Γ₁.on C' hx₁).addEntryAt i (.decl T)) :=
         ⟨⟨h.view.focus, hbd, O₁⟩, h.past⟩
-      have hC : C.In ((Γ.on C hx).addEntry (.decl T)) :=
-        ⟨((Γ.on C hx).le_addEntry _).view.tree, ((Γ.on C hx).le_addEntry _).sd⟩
-      have hC' : C'.In ((Γ₁.on C' hx₁).addEntry (.decl T)) :=
-        ⟨((Γ₁.on C' hx₁).le_addEntry _).view.tree, ((Γ₁.on C' hx₁).le_addEntry _).sd⟩
-      have en : ∀ r, C.tree.Typed r → θ.root r = (θ.set (Γ.on C hx).toView.newRoot
-          (.ren (.root (Γ₁.on C' hx₁).toView.newRoot))).root r := fun r hr =>
-        (Subst.set_ne fun e => (Γ.on C hx).toView.not_typed_newRoot (by rw [← e]; exact hr)).symm
-      have eu : θ.under (Γ.on C hx) (Γ₁.on C' hx₁) = θ.under Γ Γ₁ := by
-        unfold Subst.under
-        rw [show (Γ.on C hx).sd = Γ.sd from hx.sd.symm,
-          show (Γ₁.on C' hx₁).sd = Γ₁.sd from hx₁.sd.symm]
-        rfl
-      have hb : (θ.under Γ Γ₁).OnC ((Γ.on C hx).bind T) ((Γ₁.on C' hx₁).bind T) :=
-        eu ▸ Hon.bind T
-      have key : ((φ.subst (θ.under Γ Γ₁) (h.bind T)).move
-          ((Ctx.inc_on hx₁).moves.bind T)).instFresh =
-          ((φ.move ((Ctx.inc_on hx).moves.bind T)).instFresh).subst _ H₁ := by
-        rw [WFF.subst_instFresh Hon _ H₁]
+      have hC : C.In ((Γ.on C hx).addEntryAt i (.decl T)) :=
+        ⟨((Γ.on C hx).le_addEntryAt i _).view.tree, ((Γ.on C hx).le_addEntryAt i _).sd⟩
+      have hC' : C'.In ((Γ₁.on C' hx₁).addEntryAt i (.decl T)) :=
+        ⟨((Γ₁.on C' hx₁).le_addEntryAt i _).view.tree, ((Γ₁.on C' hx₁).le_addEntryAt i _).sd⟩
+      have en : ∀ r, C.tree.Typed r → θ.root r = (θ.set ((Γ.on C hx).toView.at
+          ((Γ.on C hx).node i) ((Γ.on C hx).has_node i)).newRoot
+          (.ren (.root ((Γ₁.on C' hx₁).toView.at ((Γ₁.on C' hx₁).node i)
+            ((Γ₁.on C' hx₁).has_node i)).newRoot))).root r := fun r hr =>
+        (Subst.set_ne fun e => ((Γ.on C hx).toView.at ((Γ.on C hx).node i)
+          ((Γ.on C hx).has_node i)).not_typed_newRoot (by rw [← e]; exact hr)).symm
+      have key : ((φ.subst (θ.underAt Γ Γ₁ i) (h.bindAt hi T)).move
+          ((Ctx.inc_on hx₁).moves.bindAt (hi.trans h.past.length_le) T)).instFreshAt =
+          ((φ.move ((Ctx.inc_on hx).moves.bindAt hi T)).instFreshAt).subst _ H₁ := by
+        rw [WFF.subst_instFreshAt Hon hi _ H₁]
         congr 1
-        rw [WFF.subst_move_fix φ (h.bind T) hb _ _ (fun _ _ => rfl) _
-          (fun r hr => (h.bind T).view.ok.rootIn hr) (fun _ _ => rfl) fun _ _ => rfl]
-        exact WFF.subst_congr _ _ _ fun r _ => by rw [eu]
-      obtain ⟨d', hd'⟩ := substH (C' := (Γ₁.on C' hx₁).addEntry (.decl T)) d H₁.view.ok hbd
-        (by rw [Ctx.sd_addEntry, Ctx.sd_addEntry]; exact hsd)
+        exact WFF.subst_bindAt_on OC hbd h hx hx₁ hi φ
+      obtain ⟨d', hd'⟩ := substH (C' := (Γ₁.on C' hx₁).addEntryAt i (.decl T)) d H₁.view.ok hbd
+        (by rw [Ctx.sd_addEntryAt, Ctx.sd_addEntryAt]; exact hsd)
         (HypsIn.cons (Ctx.In.refl _) (HypsIn.mono hΔ hC)) (HypsIn.mono hΘ hC)
         (HypsIn.cons (Ctx.In.refl _) (HypsIn.mono hΔ' hC')) (HypsIn.mono hΘ' hC')
         (Hyps.Subst.cons (.of H₁ hp key) (rΔ.congr hΔ en)) (rΘ.congr hΘ en)

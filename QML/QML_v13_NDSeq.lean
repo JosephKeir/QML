@@ -212,48 +212,48 @@ theorem toDer : ∀ {Γ : Ctx} {H : List (Hyp σ)} {φ : WFF σ Γ}, Proof σ Γ
       have hx : Γ.In Γ := .refl Γ
       exact (axSame List.mem_cons_self (List.mem_cons_of_mem _ List.mem_cons_self) hx).elim
         fun dI => ⟨.orR List.mem_cons_self (.impR (List.mem_cons_of_mem _ List.mem_cons_self) dI)⟩
-  | Γ, H, _, .all_intro (T := T) (φ := φ) p, hH => by
+  | Γ, H, _, .all_introAt (i := i) (hi := hi) (T := T) (φ := φ) p, hH => by
       have hx : Γ.In Γ := .refl Γ
-      have hC : Γ.In (Γ.addEntry (.decl T)) := (Γ.le_addEntry _).inc.in
+      have hC : Γ.In (Γ.addEntryAt i (.decl T)) := (Γ.le_addEntryAt i _).inc.in
       obtain ⟨d⟩ := toDer p (HypsIn.mono hH hC)
-      have e : φ.move ((Ctx.inc_on hx).moves.bind T) = φ :=
+      have e : φ.move ((Ctx.inc_on hx).moves.bindAt hi T) = φ :=
         (WFF.move_id φ _ (.refl _) fun _ _ => rfl).trans (WFF.mono_self _ _)
-      obtain ⟨d'⟩ := wkn (Θ' := [⟨_, φ.instFresh⟩, ⟨Γ, .all T φ⟩]) d (List.Subset.refl _)
+      obtain ⟨d'⟩ := wkn (Θ' := [⟨_, φ.instFreshAt⟩, ⟨Γ, .allAt i hi T φ⟩]) d (List.Subset.refl _)
         (by subs) (HypsIn.mono hH hC) (HypsIn.cons (.refl _) (in_one hC))
       exact ⟨.allR List.mem_cons_self hx (by rw [e]; exact d')⟩
-  | Γ, H, _, .all_elim (T := T) (φ := φ) t p, hH => by
+  | Γ, H, _, .all_elimAt (i := i) (hi := hi) (T := T) (φ := φ) t p, hH => by
       have hx : Γ.In Γ := .refl Γ
-      have e : φ.move ((Ctx.inc_on hx).moves.bind T) = φ :=
+      have e : φ.move ((Ctx.inc_on hx).moves.bindAt hi T) = φ :=
         (WFF.move_id φ _ (.refl _) fun _ _ => rfl).trans (WFF.mono_self _ _)
       obtain ⟨d⟩ := toDer p hH
-      obtain ⟨d₁⟩ := wkn (Θ' := [⟨Γ, .all _ φ⟩, ⟨Γ, φ.inst t⟩]) d (List.Subset.refl _) (by subs)
-        hH (HypsIn.cons hx (in_one hx))
-      obtain ⟨dI⟩ : Nonempty (Der σ true Γ (⟨Γ, φ.inst t⟩ :: ⟨Γ, .all T φ⟩ :: H)
-          [⟨Γ, φ.inst t⟩]) :=
+      obtain ⟨d₁⟩ := wkn (Θ' := [⟨Γ, .allAt i hi _ φ⟩, ⟨Γ, φ.instAt t⟩]) d (List.Subset.refl _)
+        (by subs) hH (HypsIn.cons hx (in_one hx))
+      obtain ⟨dI⟩ : Nonempty (Der σ true Γ (⟨Γ, φ.instAt t⟩ :: ⟨Γ, .allAt i hi T φ⟩ :: H)
+          [⟨Γ, φ.instAt t⟩]) :=
         axSame List.mem_cons_self List.mem_cons_self hx
       exact ⟨.cut rfl hx d₁ (.allL List.mem_cons_self hx t (by rw [e]; exact dI))⟩
-  | Γ, H, _, .ex_intro (T := T) (φ := φ) t p, hH => by
+  | Γ, H, _, .ex_introAt (i := i) (hi := hi) (T := T) (φ := φ) t p, hH => by
       have hx : Γ.In Γ := .refl Γ
-      have e : φ.move ((Ctx.inc_on hx).moves.bind T) = φ :=
+      have e : φ.move ((Ctx.inc_on hx).moves.bindAt hi T) = φ :=
         (WFF.move_id φ _ (.refl _) fun _ _ => rfl).trans (WFF.mono_self _ _)
       obtain ⟨d⟩ := toDer p hH
-      obtain ⟨d'⟩ := wkn (Θ' := [⟨Γ, φ.inst t⟩, ⟨Γ, .ex _ φ⟩]) d (List.Subset.refl _) (by subs)
-        hH (HypsIn.cons hx (in_one hx))
+      obtain ⟨d'⟩ := wkn (Θ' := [⟨Γ, φ.instAt t⟩, ⟨Γ, .exAt i hi _ φ⟩]) d (List.Subset.refl _)
+        (by subs) hH (HypsIn.cons hx (in_one hx))
       exact ⟨.exR List.mem_cons_self hx t (by rw [e]; exact d')⟩
-  | Γ, H, _, .ex_elim (T := T) (φ := φ) (χ := χ) p q, hH => by
+  | Γ, H, _, .ex_elimAt (i := i) (hi := hi) (T := T) (φ := φ) (χ := χ) p q, hH => by
       have hx : Γ.In Γ := .refl Γ
-      have hC : Γ.In (Γ.addEntry (.decl T)) := (Γ.le_addEntry _).inc.in
+      have hC : Γ.In (Γ.addEntryAt i (.decl T)) := (Γ.le_addEntryAt i _).inc.in
       obtain ⟨d⟩ := toDer p hH
       obtain ⟨dq⟩ := toDer q (HypsIn.cons (.refl _) (HypsIn.mono hH hC))
       rw [← WFF.wk_le] at dq
       obtain ⟨dq₁⟩ := relabelR_wk (Θ := []) (Γ := Γ) (ψ := χ) _ hC (.refl _)
         (inc_self hC rfl rfl) dq (HypsIn.cons (.refl _) (HypsIn.mono hH hC)) (fun _ h => by cases h)
-      have e : φ.move ((Ctx.inc_on hx).moves.bind T) = φ :=
+      have e : φ.move ((Ctx.inc_on hx).moves.bindAt hi T) = φ :=
         (WFF.move_id φ _ (.refl _) fun _ _ => rfl).trans (WFF.mono_self _ _)
-      obtain ⟨dq₂⟩ := wkn (Δ' := ⟨_, φ.instFresh⟩ :: ⟨Γ, .ex T φ⟩ :: H) dq₁ (by subs)
+      obtain ⟨dq₂⟩ := wkn (Δ' := ⟨_, φ.instFreshAt⟩ :: ⟨Γ, .exAt i hi T φ⟩ :: H) dq₁ (by subs)
         (List.Subset.refl _) (HypsIn.cons (.refl _) (HypsIn.cons hC (HypsIn.mono hH hC)))
         (in_one hC)
-      obtain ⟨d₁⟩ := wkn (Θ' := [⟨Γ, .ex T φ⟩, ⟨Γ, χ⟩]) d (List.Subset.refl _) (by subs) hH
+      obtain ⟨d₁⟩ := wkn (Θ' := [⟨Γ, .exAt i hi T φ⟩, ⟨Γ, χ⟩]) d (List.Subset.refl _) (by subs) hH
         (HypsIn.cons hx (in_one hx))
       exact ⟨.cut rfl hx d₁ (.exL List.mem_cons_self hx (by rw [e]; exact dq₂))⟩
   | Γ, H, _, .eq_intro t, hH => by

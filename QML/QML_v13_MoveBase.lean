@@ -392,6 +392,27 @@ theorem bind (h : V.Moves ρ V' ν) {d d' : ℕ} (e : d = d') (hd : V.tree.Slots
       exact absurd (of_decide_eq_true hb) (Nat.ne_of_lt (hd q ℓ hq p hp))
     · exact hm.slots e U he
 
+/-- Under a binder at another position (a walk node). -/
+theorem bindAt (h : V.Moves ρ V' ν) {q q' : Pos} (eq : ρ q = q') {d d' : ℕ} (e : d = d')
+    (hd : V.tree.SlotsBelow d) (hd' : V'.tree.SlotsBelow d') (T : VarType) :
+    (V.bindAt q d hd T).Moves ρ (V'.bindAt q' d' hd' T) ν := by
+  subst e eq
+  refine ⟨h.focus, ?_⟩
+  change Tree.Moves ρ (V.tree.modify _ q) (V'.tree.modify _ (ρ q)) ν
+  refine h.tree.modify q (fun _ => by rfl) (fun _ => by rfl) (fun _ _ _ hm =>
+    ⟨hm.entries, fun e U he => ?_, hm.opened, hm.frozen⟩)
+    fun q₁ ℓ _ hq hm => ⟨hm.entries, fun e U he => ?_, hm.opened, hm.frozen⟩
+  · simp only [Layer.bindF, List.lookup_cons] at he ⊢
+    split at he
+    · exact he
+    · exact hm.slots e U he
+  · simp only [Layer.bindF, List.lookup_cons]
+    split
+    · rename_i hb
+      obtain ⟨p, hp, rfl⟩ := lookup_some_mem he
+      exact absurd (of_decide_eq_true hb) (Nat.ne_of_lt (hd q₁ ℓ hq p hp))
+    · exact hm.slots e U he
+
 /-- A possible object's body context. -/
 theorem pushW (h : V.Moves ρ V' ν) (y : VarSymb) (hy : ∃ X, V.Poss y X)
     (hy' : ∃ X, V'.Poss (y.move (upd ρ V.new V'.new) ν) X) :
@@ -489,6 +510,23 @@ theorem down (h : Γ.Moves ρ Γ' ν) (hh : Γ.past ≠ []) (hh' : Γ'.past ≠ 
 theorem bind (h : Γ.Moves ρ Γ' ν) (T : VarType) : (Γ.bind T).Moves ρ (Γ'.bind T) ν :=
   ⟨h.view.bind h.sd Γ.slots Γ'.slots T, by rw [Ctx.sd_bind, Ctx.sd_bind, h.sd], h.past⟩
 
+/-- ⭐**A walk node moves to the same walk node**, within the walk. -/
+theorem node (h : Γ.Moves ρ Γ' ν) {i : ℕ} (hi : i ≤ Γ.past.length) : ρ (Γ.node i) = Γ'.node i := by
+  unfold Ctx.node
+  have hp : (Γ.focus :: Γ.past).map ρ <+: Γ'.focus :: Γ'.past := by
+    rw [List.map_cons, h.view.focus]
+    exact (List.prefix_cons_inj _).mpr h.past
+  exact Ctx.getD_map_prefix hp (Nat.lt_succ_of_le hi) _ _
+
+theorem length_le (h : Γ.Moves ρ Γ' ν) : Γ.past.length ≤ Γ'.past.length := by
+  have := h.past.length_le
+  rwa [List.length_map] at this
+
+theorem bindAt (h : Γ.Moves ρ Γ' ν) {i : ℕ} (hi : i ≤ Γ.past.length) (T : VarType) :
+    (Γ.bindAt i T).Moves ρ (Γ'.bindAt i T) ν :=
+  ⟨h.view.bindAt (h.node hi) h.sd Γ.slots Γ'.slots T, by rw [Ctx.sd_bindAt, Ctx.sd_bindAt, h.sd],
+    h.past⟩
+
 theorem openW (h : Γ.Moves ρ Γ' ν) (y : VarSymb) (hy : ∃ X, Γ.Wit y X)
     (hy' : ∃ X, Γ'.Wit (y.move ρ ν) X) :
     (Γ.openW y hy).Moves ρ (Γ'.openW (y.move ρ ν) hy') ν :=
@@ -561,9 +599,12 @@ theorem View.has_openW {V : View} {y : VarSymb} {hy : ∃ X, V.Wit y X} {p : Pos
     (h : (V.openW y hy).tree.Has p) : V.tree.Has p :=
   (Tree.sk_modify _ (fun _ => by rfl) _ _).2.has p h
 
-theorem Ctx.has_bind {Γ : Ctx} {T : VarType} {p : Pos} (h : (Γ.bind T).tree.Has p) :
+theorem Ctx.has_bindAt {Γ : Ctx} {i : ℕ} {T : VarType} {p : Pos} (h : (Γ.bindAt i T).tree.Has p) :
     Γ.tree.Has p :=
   (Tree.sk_modify _ (fun _ => by rfl) _ _).2.has p h
+
+theorem Ctx.has_bind {Γ : Ctx} {T : VarType} {p : Pos} (h : (Γ.bind T).tree.Has p) :
+    Γ.tree.Has p := Ctx.has_bindAt (i := 0) h
 
 /-- Views with one witness opened, where the witnesses are the same. -/
 theorem View.openW_le_of_eq (V : View) {y y' : VarSymb} (e : y = y') (hy : ∃ X, V.Wit y X)

@@ -6,9 +6,9 @@ import QML.QML_v13_Limit
 Spec §5.17.  A **stage** is a context (its tree, the stage's language) and a consistent set of
 hypotheses in it.  Each step serves a request:
 * a formula at a context of the stage is **decided**: added, read in the stage's tree, if that stays
-  consistent, else its negation.  An added `∃` gets a fresh root (`exWit`), an added `◇⁰_y` opens
-  `y` (`optWit`), and an added `¬□ψ` a fresh branch with `¬ψ` (`boxWit`).  Each is consistent by the
-  rule it inverts: `∃`- and `◇⁰`-elimination, and `□`-introduction;
+  consistent, else its negation.  An added `∃ⁱ` gets a fresh root at its walk node (`exWit`), an
+  added `◇⁰_y` opens `y` (`optWit`), and an added `¬□ψ` a fresh branch with `¬ψ` (`boxWit`).
+  Each is consistent by the rule it inverts: `∃`- and `◇⁰`-elimination, and `□`-introduction;
 * D: a fresh branch at any position (`serial`, by `D_open`);
 * a strong law: a fresh root with the law's fact (`coverStep`, by `cover`).
 -/
@@ -102,25 +102,26 @@ include hD hsd
 theorem in_of {C' : Ctx} (hC : D.In C') : s.C.In C' := ⟨hD ▸ hC.tree, hsd.symm.trans hC.sd⟩
 
 /-- ⭐**`∃`'s witness**: a fresh root, by `∃`-elimination. -/
-def exWit {T : VarType} {ψ : WFF σ (D.bind T)} (hm : ⟨D, .ex T ψ⟩ ∈ s.T) : Stage Γ₀ σ where
-  C := D.addEntry (.decl T)
-  sd := (D.sd_addEntry _).trans (hsd.trans s.sd)
-  le := s.le.trans (hD ▸ (D.le_addEntry _).view.tree)
-  T := insert ⟨D.addEntry (.decl T), ψ.instFresh⟩ s.T
+def exWit {i : ℕ} {hi : i ≤ D.past.length} {T : VarType} {ψ : WFF σ (D.bindAt i T)}
+    (hm : ⟨D, .exAt i hi T ψ⟩ ∈ s.T) : Stage Γ₀ σ where
+  C := D.addEntryAt i (.decl T)
+  sd := (D.sd_addEntryAt i _).trans (hsd.trans s.sd)
+  le := s.le.trans (hD ▸ (D.le_addEntryAt i _).view.tree)
+  T := insert ⟨D.addEntryAt i (.decl T), ψ.instFreshAt⟩ s.T
   sub y hy := (Set.mem_insert_iff.mp hy).elim (fun e => e ▸ .refl _)
-    fun hy => (s.sub y hy).trans (s.in_of hD hsd (D.le_addEntry _).inc.in)
+    fun hy => (s.sub y hy).trans (s.in_of hD hsd (D.le_addEntryAt i _).inc.in)
   cons := Cons.of_insert (.refl _) fun H hH _ p => s.absurd hD (fun y hy => by
       rcases List.mem_cons.mp hy with rfl | hy
       · exact hm
       · exact hH y hy)
-    (.ex_elim (Proof.hyp List.mem_cons_self) (p.addHyps fun y hy => by
+    (.ex_elimAt (Proof.hyp List.mem_cons_self) (p.addHyps fun y hy => by
       rcases List.mem_cons.mp hy with rfl | hy
       · exact List.mem_cons_self
       · exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hy)))
 
-theorem ext_exWit {T : VarType} {ψ : WFF σ (D.bind T)} (hm : ⟨D, .ex T ψ⟩ ∈ s.T) :
-    s.Ext (s.exWit hD hsd hm) :=
-  ⟨hD ▸ (D.le_addEntry _).view.tree, fun _ h => Set.mem_insert_of_mem _ h⟩
+theorem ext_exWit {i : ℕ} {hi : i ≤ D.past.length} {T : VarType} {ψ : WFF σ (D.bindAt i T)}
+    (hm : ⟨D, .exAt i hi T ψ⟩ ∈ s.T) : s.Ext (s.exWit hD hsd hm) :=
+  ⟨hD ▸ (D.le_addEntryAt i _).view.tree, fun _ h => Set.mem_insert_of_mem _ h⟩
 
 /-- ⭐**`◇⁰`'s witness opened**, by `◇⁰`-elimination. -/
 def optWit {y : VarSymb} {hy : ∃ X, D.Wit y X} {ψ : WFF σ (D.openW y hy)}

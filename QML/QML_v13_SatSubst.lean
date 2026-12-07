@@ -406,6 +406,25 @@ theorem Subst.env_set {Γ Δ : Ctx} (h : θ.OnC Γ Δ) (η : Env M) (T : VarType
     obtain ⟨U, hU⟩ := h.view.ok.typed ht
     exact (SubE.val_agree ag hU).symm
 
+omit hM in
+/-- Under a binder at a walk node: the slot's object in both. -/
+theorem Subst.env_setAt {Γ Δ : Ctx} (h : θ.OnC Γ Δ) (i : ℕ) (η : Env M) (T : VarType)
+    (o : M.frame.Obj) :
+    Env.Agree (Γ.bindAt i T).tree ((θ.underAt Γ Δ i).env (η.set ⟨Δ.node i, .bnd Δ.sd⟩ o))
+      ((θ.env η).set ⟨Γ.node i, .bnd Γ.sd⟩ o) := by
+  have hn : ¬ Δ.tree.Typed ⟨Δ.node i, .bnd Δ.sd⟩ := fun ht => Δ.slots.ne ht (Δ.node i) rfl
+  have ag : Env.Agree Δ.tree η (η.set ⟨Δ.node i, .bnd Δ.sd⟩ o) :=
+    ⟨fun _ _ => rfl, fun r hr => (if_neg fun e => hn (by rw [← e]; exact hr)).symm⟩
+  refine ⟨fun _ _ => rfl, fun r hr => ?_⟩
+  by_cases e : r = ⟨Γ.node i, .bnd Γ.sd⟩
+  · subst e
+    simp only [Subst.env, Env.set, Subst.underAt, Subst.set_self, if_true]
+    exact if_pos rfl
+  · have ht := Ctx.typed_bindAt hr e
+    simp only [Subst.env, Env.set, Subst.underAt, Subst.set_ne e, if_neg e]
+    obtain ⟨U, hU⟩ := h.view.ok.typed ht
+    exact (SubE.val_agree ag hU).symm
+
 /-! ## Terms and formulas -/
 
 mutual
@@ -465,18 +484,18 @@ theorem sat_subst {Γ : Ctx} (φ : WFF σ Γ) : ∀ {θ : Subst σ} {Δ : Ctx} (
   | and φ ψ i₁ i₂ => intro θ Δ h η hη; exact and_congr (i₁ h hη) (i₂ h hη)
   | or φ ψ i₁ i₂ => intro θ Δ h η hη; exact or_congr (i₁ h hη) (i₂ h hη)
   | imp φ ψ i₁ i₂ => intro θ Δ h η hη; exact imp_congr (i₁ h hη) (i₂ h hη)
-  | @all Γ T φ ih =>
+  | @allAt Γ i hi T φ ih =>
       intro θ Δ h η hη
       simp only [WFF.subst, sat, Subst.env_world]
-      rw [show η.world Γ.focus = η.world Δ.focus from congrArg η.world h.view.focus]
-      exact forall_congr' fun x => (ih (h.bind T) (hη.bind x)).trans
-        (sat_agree φ (Subst.env_set h η T _))
-  | @ex Γ T φ ih =>
+      rw [show η.world (Γ.node i) = η.world (Δ.node i) from congrArg η.world (h.node hi)]
+      exact forall_congr' fun x => (ih (h.bindAt hi T) (hη.bindAt i x)).trans
+        (sat_agree φ (Subst.env_setAt h i η T _))
+  | @exAt Γ i hi T φ ih =>
       intro θ Δ h η hη
       simp only [WFF.subst, sat, Subst.env_world]
-      rw [show η.world Γ.focus = η.world Δ.focus from congrArg η.world h.view.focus]
-      exact exists_congr fun x => (ih (h.bind T) (hη.bind x)).trans
-        (sat_agree φ (Subst.env_set h η T _))
+      rw [show η.world (Γ.node i) = η.world (Δ.node i) from congrArg η.world (h.node hi)]
+      exact exists_congr fun x => (ih (h.bindAt hi T) (hη.bindAt i x)).trans
+        (sat_agree φ (Subst.env_setAt h i η T _))
   | @box Γ φ ih =>
       intro θ Δ h η hη
       simp only [WFF.subst, sat, Subst.env_world]

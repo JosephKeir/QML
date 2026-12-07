@@ -21,9 +21,11 @@ variable [ModalSys] {σ : Signature}
 structure Henk (g : Grow) (S : Set (Hyp σ)) : Prop where
   cons : Consistent g S
   comp : Complete g S
-  ex : ∀ {Δ : Ctx} {T : VarType} {ψ : WFF σ (Δ.bind T)}, Holds g S ⟨Δ, .ex T ψ⟩ →
+  ex : ∀ {Δ : Ctx} {i : ℕ} {hi : i ≤ Δ.past.length} {T : VarType} {ψ : WFF σ (Δ.bindAt i T)},
+    Holds g S ⟨Δ, .exAt i hi T ψ⟩ →
     ∃ k, ∃ hx : Δ.In (g.C k), Holds g S
-      ⟨(Δ.on _ hx).addEntry (.decl T), (ψ.move ((Ctx.inc_on hx).moves.bind T)).instFresh⟩
+      ⟨(Δ.on _ hx).addEntryAt i (.decl T),
+        (ψ.move ((Ctx.inc_on hx).moves.bindAt hi T)).instFreshAt⟩
   optx : ∀ {Δ : Ctx} {y : VarSymb} {hy : ∃ X, Δ.Wit y X} {ψ : WFF σ (Δ.openW y hy)},
     Holds g S ⟨Δ, .optx y hy ψ⟩ →
     ∃ k, ∃ hx : Δ.In (g.C k), ∃ hy' : ∃ X, (Δ.on _ hx).Wit (y.move fun p => p) X,

@@ -241,8 +241,10 @@ theorem wff_lowW : ∀ {Γ₀ Γ : Ctx} (φ : WFF σ Γ), φ.LocalB → WalkSupp
   | _, _, .and φ ψ, hl, h => ⟨wff_lowW φ hl.1 h, wff_lowW ψ hl.2 h⟩
   | _, _, .or φ ψ, hl, h => ⟨wff_lowW φ hl.1 h, wff_lowW ψ hl.2 h⟩
   | _, _, .imp φ ψ, hl, h => ⟨wff_lowW φ hl.1 h, wff_lowW ψ hl.2 h⟩
-  | _, _, .all _ φ, hl, h => wff_lowW φ hl.2 (h.bind hl.1)
-  | _, _, .ex _ φ, hl, h => wff_lowW φ hl.2 (h.bind hl.1)
+  | _, _, .allAt 0 _ _ φ, hl, h => ⟨Nat.zero_le _, wff_lowW φ hl.2.2 (h.bind hl.2.1)⟩
+  | _, _, .allAt (_ + 1) _ _ _, hl, _ => absurd hl.1 (Nat.succ_ne_zero _)
+  | _, _, .exAt 0 _ _ φ, hl, h => ⟨Nat.zero_le _, wff_lowW φ hl.2.2 (h.bind hl.2.1)⟩
+  | _, _, .exAt (_ + 1) _ _ _, hl, _ => absurd hl.1 (Nat.succ_ne_zero _)
   | _, _, .box φ, hl, h => wff_lowW φ hl h.push
   | _, _, .optx y hy φ, hl, h =>
       have hy₀ : ∃ X, _ := hy.imp fun _ hX => focusSupp.wit h.view hX
@@ -626,7 +628,7 @@ theorem localB_descAt (L : Tree) (hL : L.LocalEntries) (p : Pos) :
   refine WFF.localB_conjF _ fun φ hφ => ?_
   rcases List.mem_append.mp hφ with h | h
   · obtain ⟨T, hT, rfl⟩ := List.mem_map.mp h
-    exact ⟨hL.rootTypes hT, trivial⟩
+    exact ⟨rfl, hL.rootTypes hT, trivial⟩
   · obtain ⟨c, -, rfl⟩ := List.mem_map.mp h
     have := Tree.children_len c.2
     exact ⟨⟨localB_descAt L hL c.1 X.push, trivial⟩, trivial⟩

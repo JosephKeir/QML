@@ -113,6 +113,20 @@ theorem under {Γ Δ : Ctx} (E : θ.EtaAgree θ' Γ.tree r₀) (T : VarType) :
     rw [Tree.entry_bindF_ne hne]; exact he
   · unfold Subst.under; rw [Subst.set_ne hne, h₂]
 
+theorem underAt {Γ Δ : Ctx} (E : θ.EtaAgree θ' Γ.tree r₀) (i : ℕ) (T : VarType) :
+    (θ.underAt Γ Δ i).EtaAgree (θ'.underAt Γ Δ i) (Γ.bindAt i T).tree r₀ := by
+  have hne : r₀ ≠ ⟨Γ.node i, .bnd Γ.sd⟩ := Γ.slots.ne E.typed (Γ.node i)
+  obtain ⟨U, V, hw, he, hU, h₂⟩ := E.eta
+  refine ⟨fun r hr hr₀ => ?_, ?_, ⟨U, V, hw, ?_, hU, ?_⟩⟩
+  · unfold Subst.underAt
+    by_cases h : r = ⟨Γ.node i, .bnd Γ.sd⟩
+    · rw [h, Subst.set_self, Subst.set_self]
+    · rw [Subst.set_ne h, Subst.set_ne h, E.away r (Ctx.typed_bindAt hr h) hr₀]
+  · unfold Subst.underAt; rw [Subst.set_ne hne, E.ren]
+  · change Tree.entry (Γ.tree.modify _ _) _ = _
+    rw [Tree.entry_bindF_ne hne]; exact he
+  · unfold Subst.underAt; rw [Subst.set_ne hne, h₂]
+
 /-- Away from `r₀`, the two agree at every address. -/
 theorem at_away (E : θ.EtaAgree θ' L r₀) {v : VarSymb} (hv : L.Typed v.rt) (hne : v.rt ≠ r₀) :
     θ.at v = θ'.at v :=
@@ -232,14 +246,14 @@ theorem WFF.subst_etaAgree {Γ : Ctx} (φ : WFF σ Γ) : ∀ {θ θ' : Subst σ}
   | imp φ ψ i₁ i₂ =>
       intro θ θ' Δ h h' r₀ E
       simp only [WFF.subst, i₁ h h' E, i₂ h h' E]
-  | all T φ ih =>
+  | allAt i hi T φ ih =>
       intro θ θ' Δ h h' r₀ E
       simp only [WFF.subst]
-      exact congrArg _ (ih _ _ (E.under T))
-  | ex T φ ih =>
+      exact congrArg _ (ih _ _ (E.underAt i T))
+  | exAt i hi T φ ih =>
       intro θ θ' Δ h h' r₀ E
       simp only [WFF.subst]
-      exact congrArg _ (ih _ _ (E.under T))
+      exact congrArg _ (ih _ _ (E.underAt i T))
   | box φ ih =>
       intro θ θ' Δ h h' r₀ E
       simp only [WFF.subst]

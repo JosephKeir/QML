@@ -59,6 +59,12 @@ theorem Ctx.typed_bind {Γ : Ctx} {T : VarType} {r : Root} (h : (Γ.bind T).tree
   change Tree.entry (Γ.tree.modify _ _) _ = _ at h
   rwa [Tree.entry_bindF_ne hr] at h
 
+theorem Ctx.typed_bindAt {Γ : Ctx} {i : ℕ} {T : VarType} {r : Root}
+    (h : (Γ.bindAt i T).tree.Typed r) (hr : r ≠ ⟨Γ.node i, .bnd Γ.sd⟩) : Γ.tree.Typed r :=
+  h.imp fun _ h => by
+    change Tree.entry (Γ.tree.modify _ _) _ = _ at h
+    rwa [Tree.entry_bindF_ne hr] at h
+
 mutual
   theorem Func.subst_mono_both {θ θ' : Subst σ} {V V' W W' : View} (hA : V.Le V') (hB : W.Le W')
       (h : θ.On V W) (h' : θ'.On V' W') (e : ∀ r, V.tree.Typed r → θ.root r = θ'.root r) :
@@ -112,6 +118,18 @@ theorem Subst.under_agree {θ θ' : Subst σ} {Γ Γ' Δ Δ' : Ctx} (hA : Γ.Le 
   · rw [h, Subst.set_self, Subst.set_self]
   · rw [Subst.set_ne h, Subst.set_ne h, e r (Ctx.typed_bind hr h)]
 
+/-- The slot's entries agree under a binder at a walk node. -/
+theorem Subst.underAt_agree {θ θ' : Subst σ} {Γ Γ' Δ Δ' : Ctx} (hA : Γ.Le Γ') (hB : Δ.Le Δ')
+    {i : ℕ} (hi : i ≤ Γ.past.length) (hi' : i ≤ Δ.past.length)
+    (e : ∀ r, Γ.tree.Typed r → θ.root r = θ'.root r) (T : VarType) :
+    ∀ r, (Γ.bindAt i T).tree.Typed r →
+      (θ.underAt Γ Δ i).root r = (θ'.underAt Γ' Δ' i).root r := fun r hr => by
+  unfold Subst.underAt
+  rw [← hA.node hi, ← hA.sd, ← hB.node hi', ← hB.sd]
+  by_cases h : r = ⟨Γ.node i, .bnd Γ.sd⟩
+  · rw [h, Subst.set_self, Subst.set_self]
+  · rw [Subst.set_ne h, Subst.set_ne h, e r (Ctx.typed_bindAt hr h)]
+
 /-- ⭐**Substitution in formulas commutes with weakening**, and depends on the source's roots. -/
 theorem WFF.subst_mono_both {Γ : Ctx} (φ : WFF σ Γ) : ∀ {θ θ' : Subst σ} {Γ' Δ Δ' : Ctx}
     (hA : Γ.Le Γ') (hB : Δ.Le Δ') (h : θ.OnC Γ Δ) (h' : θ'.OnC Γ' Δ')
@@ -135,14 +153,16 @@ theorem WFF.subst_mono_both {Γ : Ctx} (φ : WFF σ Γ) : ∀ {θ θ' : Subst σ
   | imp φ ψ i₁ i₂ =>
       intro θ θ' Γ' Δ Δ' hA hB h h' e
       simp only [WFF.subst, WFF.mono, i₁ hA hB h h' e, i₂ hA hB h h' e]
-  | all T φ ih =>
+  | allAt i hi T φ ih =>
       intro θ θ' Γ' Δ Δ' hA hB h h' e
       simp only [WFF.subst, WFF.mono]
-      exact congrArg _ (ih _ _ _ _ (Subst.under_agree hA hB e T))
-  | ex T φ ih =>
+      exact congrArg _ (ih _ _ _ _
+        (Subst.underAt_agree hA hB hi (hi.trans h.past.length_le) e T))
+  | exAt i hi T φ ih =>
       intro θ θ' Γ' Δ Δ' hA hB h h' e
       simp only [WFF.subst, WFF.mono]
-      exact congrArg _ (ih _ _ _ _ (Subst.under_agree hA hB e T))
+      exact congrArg _ (ih _ _ _ _
+        (Subst.underAt_agree hA hB hi (hi.trans h.past.length_le) e T))
   | box φ ih =>
       intro θ θ' Γ' Δ Δ' hA hB h h' e
       simp only [WFF.subst, WFF.mono]
@@ -417,6 +437,22 @@ theorem Subst.CompOn.bind {κ θ θ' : Subst σ} {Γ Δ Ω : Ctx} (hθ : θ.OnC 
     obtain ⟨U, hU⟩ := hθ.view.ok.typed ht
     exact (hc r ht).set (L := Δ.tree) (fun ht => Δ.slots.ne ht Δ.focus rfl) hU _
 
+/-- "`κ` after" passes under a binder at a walk node. -/
+theorem Subst.CompOn.bindAt {κ θ θ' : Subst σ} {Γ Δ Ω : Ctx} (hθ : θ.OnC Γ Δ)
+    (hc : κ.CompOn θ θ' Γ.tree) {i : ℕ} (hi : i ≤ Γ.past.length) (T : VarType) :
+    (κ.underAt Δ Ω i).CompOn (θ.underAt Γ Δ i) (θ'.underAt Γ Ω i) (Γ.bindAt i T).tree :=
+  fun r hr => by
+  have hn : Γ.node i = Δ.node i := hθ.node hi
+  by_cases h : r = ⟨Γ.node i, .bnd Γ.sd⟩
+  · unfold Subst.underAt
+    rw [h, Subst.set_self, ← hn, Subst.set_self]
+    exact (Subst.set_self _ _ _).symm
+  · have ht := Ctx.typed_bindAt hr h
+    unfold Subst.underAt
+    rw [Subst.set_ne h, Subst.set_ne h]
+    obtain ⟨U, hU⟩ := hθ.view.ok.typed ht
+    exact (hc r ht).set (L := Δ.tree) (fun ht => Δ.slots.ne ht (Δ.node i) rfl) hU _
+
 /-- ⭐**Substituting a formula by `θ` then `κ` is substituting it by `κ` after `θ`.** -/
 theorem WFF.subst_comp {Γ : Ctx} (φ : WFF σ Γ) : ∀ {κ θ θ' : Subst σ} {Δ Ω : Ctx} (hθ : θ.OnC Γ Δ)
     (hκ : κ.OnC Δ Ω) (hθ' : θ'.OnC Γ Ω), κ.CompOn θ θ' Γ.tree →
@@ -439,14 +475,14 @@ theorem WFF.subst_comp {Γ : Ctx} (φ : WFF σ Γ) : ∀ {κ θ θ' : Subst σ} 
   | imp φ ψ i₁ i₂ =>
       intro κ θ θ' Δ Ω hθ hκ hθ' hc
       simp only [WFF.subst, i₁ hθ hκ hθ' hc, i₂ hθ hκ hθ' hc]
-  | all T φ ih =>
+  | allAt i hi T φ ih =>
       intro κ θ θ' Δ Ω hθ hκ hθ' hc
       simp only [WFF.subst]
-      exact congrArg _ (ih _ _ _ (hc.bind hθ T))
-  | ex T φ ih =>
+      exact congrArg _ (ih _ _ _ (hc.bindAt hθ hi T))
+  | exAt i hi T φ ih =>
       intro κ θ θ' Δ Ω hθ hκ hθ' hc
       simp only [WFF.subst]
-      exact congrArg _ (ih _ _ _ (hc.bind hθ T))
+      exact congrArg _ (ih _ _ _ (hc.bindAt hθ hi T))
   | box φ ih =>
       intro κ θ θ' Δ Ω hθ hκ hθ' hc
       simp only [WFF.subst]
@@ -511,6 +547,45 @@ theorem WFF.subst_inst {θ : Subst σ} {Γ Δ Δ' : Ctx} (h : θ.OnC Γ Δ) (hB 
     rw [Subst.set_ne hr', Subst.set_ne hr']
     obtain ⟨U, hU⟩ := (h.mono hB).view.ok.typed ht
     exact (SubE.comp_id _).set (L := Δ'.tree) (fun ht => Δ'.slots.ne ht Δ'.focus rfl) hU _
+
+/-- ⭐**A walk-node slot sent to an entry** that fits that node. -/
+theorem Subst.OnC.setAt {θ : Subst σ} {Γ Δ : Ctx} (h : θ.OnC Γ Δ) {i : ℕ} (hi : i ≤ Γ.past.length)
+    {T : VarType} {e : SubE σ} (he : e.Fits Δ.tree (Δ.node i) T) :
+    (θ.set ⟨Γ.node i, .bnd Γ.sd⟩ e).OnC (Γ.bindAt i T) Δ :=
+  ⟨⟨h.view.focus, h.view.bd, h.view.ok.declare (fun ht => Γ.slots.ne ht (Γ.node i) rfl)
+    (Γ.toView.le_bindAt (Γ.node i) Γ.sd Γ.slots T).tree
+    (Tree.sk_modify (Layer.bindF Γ.sd T) (fun _ => by rfl) Γ.tree (Γ.node i)).2
+    (Tree.entry_bindF_self (Γ.has_node i) _ _) (fun _ hr => Tree.entry_bindF_ne hr)
+    (fun _ => Tree.opened_bindF)
+    (by rw [h.node hi]; exact he)⟩, h.past⟩
+
+/-- ⭐**The binder equation at a walk node.** -/
+theorem WFF.subst_instAt {θ : Subst σ} {Γ Δ Δ' : Ctx} (h : θ.OnC Γ Δ) (hB : Δ.Le Δ') {i : ℕ}
+    (hi : i ≤ Γ.past.length) {T : VarType} (ψ : WFF σ (Γ.bindAt i T))
+    (t : Term σ (Δ'.toView.at (Δ'.node i) (Δ'.has_node i)) T) :
+    WFF.instAt (WFF.mono (hB.bindAt (hi.trans h.past.length_le) T)
+        (WFF.subst (θ.underAt Γ Δ i) (h.bindAt hi T) ψ)) t =
+      WFF.subst (θ.set ⟨Γ.node i, .bnd Γ.sd⟩ t.ent)
+        ((h.mono hB).setAt hi (t.ent_fits (.refl _))) ψ := by
+  have hi' : i ≤ Δ.past.length := hi.trans h.past.length_le
+  have e : θ.underAt Γ Δ i = θ.underAt Γ Δ' i := by
+    unfold Subst.underAt
+    rw [hB.node hi', hB.sd]
+  have k : (θ.underAt Γ Δ i).OnC (Γ.bindAt i T) (Δ'.bindAt i T) := by
+    rw [e]; exact (h.mono hB).bindAt hi T
+  unfold WFF.instAt
+  rw [WFF.mono_subst ψ _ _ k]
+  refine WFF.subst_comp ψ k _ _ fun r hr => ?_
+  by_cases hr' : r = ⟨Γ.node i, .bnd Γ.sd⟩
+  · rw [e]
+    unfold Subst.underAt Subst.instAt
+    rw [hr', Subst.set_self, Subst.set_self]
+    exact (Subst.set_self _ _ _).symm
+  · have ht := Ctx.typed_bindAt hr hr'
+    unfold Subst.underAt
+    rw [Subst.set_ne hr', Subst.set_ne hr']
+    obtain ⟨U, hU⟩ := (h.mono hB).view.ok.typed ht
+    exact (SubE.comp_id _).set (L := Δ'.tree) (fun ht => Δ'.slots.ne ht (Δ'.node i) rfl) hU _
 
 /-! ## η-expansions and `≡` -/
 

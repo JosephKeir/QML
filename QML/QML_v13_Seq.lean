@@ -71,24 +71,27 @@ inductive Der (σ : Signature) (k : Bool) : Ctx → List (Hyp σ) → List (Hyp 
       Der σ k C Δ (⟨Γ, φ⟩ :: Θ) → Der σ k C (⟨Γ, ψ⟩ :: Δ) Θ → Der σ k C Δ Θ
   | impR {C Γ : Ctx} {Δ Θ : List (Hyp σ)} {φ ψ : WFF σ Γ} (h : ⟨Γ, φ.imp ψ⟩ ∈ Θ) :
       Der σ k C (⟨Γ, φ⟩ :: Δ) (⟨Γ, ψ⟩ :: Θ) → Der σ k C Δ Θ
-  /-- `∀L`, at a term of the tree. -/
-  | allL {C Γ : Ctx} {Δ Θ : List (Hyp σ)} {T : VarType} {φ : WFF σ (Γ.bind T)}
-      (h : ⟨Γ, .all T φ⟩ ∈ Δ) (hx : Γ.In C) (t : Term σ (Γ.on C hx).toView T) :
-      Der σ k C (⟨Γ.on C hx, (φ.move ((Ctx.inc_on hx).moves.bind T)).inst t⟩ :: Δ) Θ →
+  /-- `∀ⁱL`, at a term of the tree at the walk's node `i`. -/
+  | allL {C Γ : Ctx} {Δ Θ : List (Hyp σ)} {i : ℕ} {hi : i ≤ Γ.past.length} {T : VarType}
+      {φ : WFF σ (Γ.bindAt i T)} (h : ⟨Γ, .allAt i hi T φ⟩ ∈ Δ) (hx : Γ.In C)
+      (t : Term σ ((Γ.on C hx).toView.at ((Γ.on C hx).node i) ((Γ.on C hx).has_node i)) T) :
+      Der σ k C (⟨Γ.on C hx, (φ.move ((Ctx.inc_on hx).moves.bindAt hi T)).instAt t⟩ :: Δ) Θ →
         Der σ k C Δ Θ
-  /-- `∀R`: a new root at the focus, new for the whole tree. -/
-  | allR {C Γ : Ctx} {Δ Θ : List (Hyp σ)} {T : VarType} {φ : WFF σ (Γ.bind T)}
-      (h : ⟨Γ, .all T φ⟩ ∈ Θ) (hx : Γ.In C) :
-      Der σ k ((Γ.on C hx).addEntry (.decl T)) Δ
-        (⟨_, (φ.move ((Ctx.inc_on hx).moves.bind T)).instFresh⟩ :: Θ) → Der σ k C Δ Θ
-  | exL {C Γ : Ctx} {Δ Θ : List (Hyp σ)} {T : VarType} {φ : WFF σ (Γ.bind T)}
-      (h : ⟨Γ, .ex T φ⟩ ∈ Δ) (hx : Γ.In C) :
-      Der σ k ((Γ.on C hx).addEntry (.decl T))
-        (⟨_, (φ.move ((Ctx.inc_on hx).moves.bind T)).instFresh⟩ :: Δ) Θ → Der σ k C Δ Θ
-  /-- `∃R`, at a term of the tree. -/
-  | exR {C Γ : Ctx} {Δ Θ : List (Hyp σ)} {T : VarType} {φ : WFF σ (Γ.bind T)}
-      (h : ⟨Γ, .ex T φ⟩ ∈ Θ) (hx : Γ.In C) (t : Term σ (Γ.on C hx).toView T) :
-      Der σ k C Δ (⟨Γ.on C hx, (φ.move ((Ctx.inc_on hx).moves.bind T)).inst t⟩ :: Θ) →
+  /-- `∀ⁱR`: a new root at the walk's node `i`, new for the whole tree. -/
+  | allR {C Γ : Ctx} {Δ Θ : List (Hyp σ)} {i : ℕ} {hi : i ≤ Γ.past.length} {T : VarType}
+      {φ : WFF σ (Γ.bindAt i T)} (h : ⟨Γ, .allAt i hi T φ⟩ ∈ Θ) (hx : Γ.In C) :
+      Der σ k ((Γ.on C hx).addEntryAt i (.decl T)) Δ
+        (⟨_, (φ.move ((Ctx.inc_on hx).moves.bindAt hi T)).instFreshAt⟩ :: Θ) → Der σ k C Δ Θ
+  /-- `∃ⁱL`: a new root at the walk's node `i`, new for the whole tree. -/
+  | exL {C Γ : Ctx} {Δ Θ : List (Hyp σ)} {i : ℕ} {hi : i ≤ Γ.past.length} {T : VarType}
+      {φ : WFF σ (Γ.bindAt i T)} (h : ⟨Γ, .exAt i hi T φ⟩ ∈ Δ) (hx : Γ.In C) :
+      Der σ k ((Γ.on C hx).addEntryAt i (.decl T))
+        (⟨_, (φ.move ((Ctx.inc_on hx).moves.bindAt hi T)).instFreshAt⟩ :: Δ) Θ → Der σ k C Δ Θ
+  /-- `∃ⁱR`, at a term of the tree at the walk's node `i`. -/
+  | exR {C Γ : Ctx} {Δ Θ : List (Hyp σ)} {i : ℕ} {hi : i ≤ Γ.past.length} {T : VarType}
+      {φ : WFF σ (Γ.bindAt i T)} (h : ⟨Γ, .exAt i hi T φ⟩ ∈ Θ) (hx : Γ.In C)
+      (t : Term σ ((Γ.on C hx).toView.at ((Γ.on C hx).node i) ((Γ.on C hx).has_node i)) T) :
+      Der σ k C Δ (⟨Γ.on C hx, (φ.move ((Ctx.inc_on hx).moves.bindAt hi T)).instAt t⟩ :: Θ) →
         Der σ k C Δ Θ
   /-- Reflexivity, on the left, at a place of the tree. -/
   | refl {C Γ : Ctx} {Δ Θ : List (Hyp σ)} (hx : Γ.In C) (t : Term σ (Γ.on C hx).toView .Var) :

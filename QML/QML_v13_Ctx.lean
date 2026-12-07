@@ -168,21 +168,29 @@ def openW (V : View) (y : VarSymb) (hy : ∃ X, V.Wit y X) : View where
     · exact hy.elim fun X hX => Or.inr ⟨hX.1, X, hX.2⟩
   here := (Tree.sk_modify _ (fun _ => by rfl) _ _).1.has _ V.here
 
-/-- A slot at depth `d` at the focus. -/
-def bind (V : View) (d : ℕ) (hd : V.tree.SlotsBelow d) (T : VarType) : View where
-  tree := V.tree.modify (Layer.bindF d T) V.focus
+/-- A slot at depth `d` at the position `q` (a walk node, for `∀ⁱ`/`∃ⁱ`); the focus stays. -/
+def bindAt (V : View) (q : Pos) (d : ℕ) (hd : V.tree.SlotsBelow d) (T : VarType) : View where
+  tree := V.tree.modify (Layer.bindF d T) q
   bd := V.bd
   focus := V.focus
   good := V.good.modify (fun ℓ hℓ => Layer.le_bindF (hd _ ℓ hℓ) T) fun _ _ hz => Or.inl hz
   here := (Tree.sk_modify _ (fun _ => by rfl) _ _).1.has _ V.here
 
-/-- A new entry at the focus (a free root or a witness root, named by its position). -/
-def addEntry (V : View) (e : Entry) : View where
-  tree := V.tree.modify (Layer.addE e) V.focus
+/-- A slot at depth `d` at the focus. -/
+abbrev bind (V : View) (d : ℕ) (hd : V.tree.SlotsBelow d) (T : VarType) : View :=
+  V.bindAt V.focus d hd T
+
+/-- A new entry at the position `q` (a free root or a witness root, named by its position); the
+    focus stays. -/
+def addEntryAt (V : View) (q : Pos) (e : Entry) : View where
+  tree := V.tree.modify (Layer.addE e) q
   bd := V.bd
   focus := V.focus
   good := V.good.modify (fun ℓ _ => ℓ.le_addE e) fun _ _ hz => Or.inl hz
   here := (Tree.sk_modify _ (fun _ => by rfl) _ _).1.has _ V.here
+
+/-- A new entry at the focus (a free root or a witness root, named by its position). -/
+abbrev addEntry (V : View) (e : Entry) : View := V.addEntryAt V.focus e
 
 /-- The same tree, seen from another position. -/
 def «at» (V : View) (p : Pos) (hp : V.tree.Has p) : View := ⟨V.tree, V.bd, p, V.good, hp⟩
@@ -251,6 +259,19 @@ theorem le_bind (V : View) (d : ℕ) (hd : V.tree.SlotsBelow d) (T : VarType) :
     V.Le (V.bind d hd T) := ⟨Tree.le_modify fun ℓ hℓ => Layer.le_bindF (hd _ ℓ hℓ) T, rfl, rfl⟩
 
 theorem le_addEntry (V : View) (e : Entry) : V.Le (V.addEntry e) :=
+  ⟨Tree.le_modify fun ℓ _ => ℓ.le_addE e, rfl, rfl⟩
+
+/-- Inclusion passes under a binder at another position. -/
+theorem Le.bindAt {V V' : View} (h : V.Le V') {q q' : Pos} (eq : q = q') {d d' : ℕ} (e : d = d')
+    (hd : V.tree.SlotsBelow d) (hd' : V'.tree.SlotsBelow d') (T : VarType) :
+    (V.bindAt q d hd T).Le (V'.bindAt q' d' hd' T) :=
+  ⟨by change (V.tree.modify _ q).Le (V'.tree.modify _ q')
+      rw [← eq, ← e]; exact h.tree.modify (fun _ _ hle => hle.bindF d T) _, h.bd, h.focus⟩
+
+theorem le_bindAt (V : View) (q : Pos) (d : ℕ) (hd : V.tree.SlotsBelow d) (T : VarType) :
+    V.Le (V.bindAt q d hd T) := ⟨Tree.le_modify fun ℓ hℓ => Layer.le_bindF (hd _ ℓ hℓ) T, rfl, rfl⟩
+
+theorem le_addEntryAt (V : View) (q : Pos) (e : Entry) : V.Le (V.addEntryAt q e) :=
   ⟨Tree.le_modify fun ℓ _ => ℓ.le_addE e, rfl, rfl⟩
 
 /-- The tree of a view grows into `□`'s. -/
@@ -413,12 +434,41 @@ def go (Γ : Ctx) (l : Pos) (ha : Γ.tree.Arrow Γ.focus l) : Ctx where
   walk := ⟨ha, Γ.walk⟩
   thawed := Γ.thawed
 
-/-- A binder's body: a slot at the focus. -/
+/-- ⭐**The walk's node `i` steps back**: `0` is the focus, `1` where the last move came from; past
+    the walk's start, the focus (never used: binders ask `i ≤ past.length`). -/
+def node (Γ : Ctx) (i : ℕ) : Pos := (Γ.focus :: Γ.past).getD i Γ.focus
+
+theorem node_zero (Γ : Ctx) : Γ.node 0 = Γ.focus := rfl
+
+theorem has_node (Γ : Ctx) (i : ℕ) : Γ.tree.Has (Γ.node i) := by
+  unfold node
+  rw [List.getD_eq_getElem?_getD]
+  cases h : (Γ.focus :: Γ.past)[i]? with
+  | none => exact Γ.here
+  | some p =>
+      rcases List.mem_cons.mp (List.mem_of_getElem? h) with rfl | hp
+      · exact Γ.here
+      · exact Γ.visited p hp
+
+/-- The view at the walk's node `i`: the same tree, focused there. -/
+abbrev nodeView (Γ : Ctx) (i : ℕ) : View := Γ.toView.at (Γ.node i) (Γ.has_node i)
+
+/-- ⭐**A binder's body at the walk's node `i`** (`∀ⁱ`, `∃ⁱ`): a slot there, numbered tree-wide;
+    the focus and the walk stay. -/
+def bindAt (Γ : Ctx) (i : ℕ) (T : VarType) : Ctx where
+  toView := Γ.toView.bindAt (Γ.node i) Γ.sd Γ.slots T
+  past := Γ.past
+  walk := walk_modify (fun _ => by rfl) Γ.walk
+  thawed := Γ.thawed.modify (f := Layer.bindF Γ.sd T) (fun _ => rfl) _
+
+/-- A binder's body: a slot at the focus (`Γ.bindAt 0 T`, `bindAt_zero`). -/
 def bind (Γ : Ctx) (T : VarType) : Ctx where
   toView := Γ.toView.bind Γ.sd Γ.slots T
   past := Γ.past
   walk := walk_modify (fun _ => by rfl) Γ.walk
   thawed := Γ.thawed.modify (f := Layer.bindF Γ.sd T) (fun _ => rfl) _
+
+theorem bindAt_zero (Γ : Ctx) (T : VarType) : Γ.bindAt 0 T = Γ.bind T := rfl
 
 /-- `◇⁰_y`'s body: `y` opened at the focus. -/
 def openW (Γ : Ctx) (y : VarSymb) (hy : ∃ X, Γ.Wit y X) : Ctx where
@@ -427,12 +477,36 @@ def openW (Γ : Ctx) (y : VarSymb) (hy : ∃ X, Γ.Wit y X) : Ctx where
   walk := walk_modify (fun _ => by rfl) Γ.walk
   thawed := Γ.thawed.modify (f := Layer.openF y) (fun _ => rfl) _
 
-/-- A new entry at the focus. -/
+/-- A new entry at the walk's node `i` (a fresh root for `∀ⁱ`-introduction, `∃ⁱ`-elimination). -/
+def addEntryAt (Γ : Ctx) (i : ℕ) (e : Entry) : Ctx where
+  toView := Γ.toView.addEntryAt (Γ.node i) e
+  past := Γ.past
+  walk := walk_modify (fun _ => by rfl) Γ.walk
+  thawed := Γ.thawed.modify (f := Layer.addE e) (fun _ => rfl) _
+
+/-- A walk node other than the focus is on the past. -/
+theorem node_mem_past (Γ : Ctx) {i : ℕ} (hi : i ≤ Γ.past.length) (hpos : 0 < i) :
+    Γ.node i ∈ Γ.past := by
+  obtain ⟨k, rfl⟩ : ∃ k, i = k + 1 := ⟨i - 1, by omega⟩
+  change (Γ.focus :: Γ.past).getD (k + 1) Γ.focus ∈ Γ.past
+  rw [List.getD_cons_succ, List.getD_eq_getElem?_getD,
+    List.getElem?_eq_getElem (by omega : k < Γ.past.length)]
+  exact List.getElem_mem _
+
+theorem node_bindAt (Γ : Ctx) (j : ℕ) (T : VarType) (i : ℕ) : (Γ.bindAt j T).node i = Γ.node i :=
+  rfl
+
+theorem node_addEntryAt (Γ : Ctx) (j : ℕ) (e : Entry) (i : ℕ) :
+    (Γ.addEntryAt j e).node i = Γ.node i := rfl
+
+/-- A new entry at the focus (`Γ.addEntryAt 0 e`, `addEntryAt_zero`). -/
 def addEntry (Γ : Ctx) (e : Entry) : Ctx where
   toView := Γ.toView.addEntry e
   past := Γ.past
   walk := walk_modify (fun _ => by rfl) Γ.walk
   thawed := Γ.thawed.modify (f := Layer.addE e) (fun _ => rfl) _
+
+theorem addEntryAt_zero (Γ : Ctx) (e : Entry) : Γ.addEntryAt 0 e = Γ.addEntry e := rfl
 
 /-- ⭐**A new branch at `p`**, the place and the route unchanged. -/
 def grow (Γ : Ctx) (p : Pos) (hp : Γ.tree.Has p) : Ctx where
@@ -456,6 +530,47 @@ theorem sd_openW (Γ : Ctx) (y : VarSymb) (hy : ∃ X, Γ.Wit y X) : (Γ.openW y
 
 theorem sd_addEntry (Γ : Ctx) (e : Entry) : (Γ.addEntry e).sd = Γ.sd :=
   Tree.nextSlot_modify (f := Layer.addE e) (fun _ => rfl) Γ.tree Γ.focus
+
+theorem sd_bindAt (Γ : Ctx) (i : ℕ) (T : VarType) : (Γ.bindAt i T).sd = Γ.sd + 1 :=
+  (Tree.nextSlot_bindF _ T _ _ (Γ.has_node i)).trans (Nat.max_eq_left (Nat.le_succ _))
+
+theorem sd_addEntryAt (Γ : Ctx) (i : ℕ) (e : Entry) : (Γ.addEntryAt i e).sd = Γ.sd :=
+  Tree.nextSlot_modify (f := Layer.addE e) (fun _ => rfl) Γ.tree (Γ.node i)
+
+/-! ### Walk nodes -/
+
+/-- An index read in a longer list with the same beginning. -/
+theorem getD_of_prefix {l l' : List Pos} (h : l <+: l') {i : ℕ} (hi : i < l.length)
+    (d d' : Pos) : l.getD i d = l'.getD i d' := by
+  obtain ⟨t, rfl⟩ := h
+  rw [List.getD_eq_getElem?_getD, List.getD_eq_getElem?_getD, List.getElem?_append_left hi,
+    List.getElem?_eq_getElem hi]
+  rfl
+
+/-- An index read through a map, in a longer list. -/
+theorem getD_map_prefix {ρ : Pos → Pos} {l l' : List Pos} (h : l.map ρ <+: l') {i : ℕ}
+    (hi : i < l.length) (d d' : Pos) : ρ (l.getD i d) = l'.getD i d' := by
+  obtain ⟨t, rfl⟩ := h
+  rw [List.getD_eq_getElem?_getD, List.getD_eq_getElem?_getD,
+    List.getElem?_append_left (by rw [List.length_map]; exact hi), List.getElem?_map,
+    List.getElem?_eq_getElem hi]
+  rfl
+
+/-- Under `□`, the walk's nodes are one further back. -/
+theorem node_push (Γ : Ctx) {i : ℕ} (hi : i ≤ Γ.past.length) : Γ.push.node (i + 1) = Γ.node i := by
+  change (Γ.new :: Γ.focus :: Γ.past).getD (i + 1) Γ.new = (Γ.focus :: Γ.past).getD i Γ.focus
+  rw [List.getD_cons_succ]
+  exact getD_of_prefix (List.prefix_refl _) (Nat.lt_succ_of_le hi) _ _
+
+/-- Under `⇑`, the walk's nodes are one nearer. -/
+theorem node_down (Γ : Ctx) (hh : Γ.past ≠ []) {i : ℕ} (hi : i ≤ (Γ.down hh).past.length) :
+    (Γ.down hh).node i = Γ.node (i + 1) := by
+  change ((Γ.past.head hh) :: Γ.past.tail).getD i _ = (Γ.focus :: Γ.past).getD (i + 1) Γ.focus
+  rw [List.getD_cons_succ, List.cons_head_tail hh]
+  refine getD_of_prefix (List.prefix_refl _) ?_ _ _
+  have : (Γ.down hh).past.length = Γ.past.length - 1 := List.length_tail
+  have hl : 0 < Γ.past.length := List.length_pos_iff.mpr hh
+  omega
 
 /-! ### Inclusion -/
 
@@ -507,6 +622,25 @@ theorem Le.openW {Γ Γ' : Ctx} (h : Γ.Le Γ') (y : VarSymb) (hy : ∃ X, Γ.Wi
 
 theorem le_addEntry (Γ : Ctx) (e : Entry) : Γ.Le (Γ.addEntry e) :=
   ⟨Γ.toView.le_addEntry e, (sd_addEntry Γ e).symm, List.prefix_refl _⟩
+
+/-- ⭐**A walk node is the same in a larger context**, within the walk. -/
+theorem Le.node {Γ Γ' : Ctx} (h : Γ.Le Γ') {i : ℕ} (hi : i ≤ Γ.past.length) :
+    Γ.node i = Γ'.node i := by
+  unfold Ctx.node
+  rw [h.view.focus]
+  exact getD_of_prefix ((List.prefix_cons_inj _).mpr h.past) (Nat.lt_succ_of_le hi) _ _
+
+/-- Inclusion passes under a binder at a walk node, given that the node is the same. -/
+theorem Le.bindAtN {Γ Γ' : Ctx} (h : Γ.Le Γ') {i : ℕ} (hn : Γ.node i = Γ'.node i) (T : VarType) :
+    (Γ.bindAt i T).Le (Γ'.bindAt i T) :=
+  ⟨h.view.bindAt hn h.sd Γ.slots Γ'.slots T, by rw [sd_bindAt, sd_bindAt, h.sd], h.past⟩
+
+/-- Inclusion passes under a binder at a walk node. -/
+theorem Le.bindAt {Γ Γ' : Ctx} (h : Γ.Le Γ') {i : ℕ} (hi : i ≤ Γ.past.length) (T : VarType) :
+    (Γ.bindAt i T).Le (Γ'.bindAt i T) := h.bindAtN (h.node hi) T
+
+theorem le_addEntryAt (Γ : Ctx) (i : ℕ) (e : Entry) : Γ.Le (Γ.addEntryAt i e) :=
+  ⟨Γ.toView.le_addEntryAt _ e, (sd_addEntryAt Γ i e).symm, List.prefix_refl _⟩
 
 theorem le_openW (Γ : Ctx) (y : VarSymb) (hy : ∃ X, Γ.Wit y X) : Γ.Le (Γ.openW y hy) :=
   ⟨Γ.toView.le_openW y hy, (sd_openW Γ y hy).symm, List.prefix_refl _⟩

@@ -392,6 +392,11 @@ with `⇑`/B, §12.61-12.62), K5/KD5 and the single-lift flags (`docs/claude-mem
   `TreeConv`'s branch conversion.  Leaning (2026-12-06): keep `MFB.normal` as the **elimination step** (normalise,
   then transcribe with every index 0 gives base interpolants in K, D, T, 4; (T)'s entry above relies on it too), and
   retire `TreeConv`'s own conversion in favour of the generalised transcription.
+* **V13: Craig A and `CraigGen` restricted to binders here** (stacked-core spec §5.20, "Step 1 as built", D3).
+  `LocalB` (Craig A's fragment) and `Lower`'s `UpFree` ask every binder at index 0, and milestone 1 (`craigOne`)
+  assumes `BindsHere`; `TreeCraig`'s `Placed`/`TStmt` carry a flag `w` for walk-node eigenroots.  Once the
+  transcription along walks gives Craig for the whole language, retire Craig A and `CraigGen`, and decide whether the
+  flag `w` stays (it marks the base fragment that `TreeNorm` eliminates to).
 
 ## 6. Small items, any time (roadmap)
 

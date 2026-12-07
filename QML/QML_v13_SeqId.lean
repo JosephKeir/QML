@@ -42,17 +42,23 @@ theorem WFF.move_inv_imp {a b : WFF σ Γ} {χ : WFF σ Γ'} (h : (WFF.imp a b).
   cases χ <;> try cases h
   case imp a' b' => injection h with _ h₁ h₂; exact ⟨a', b', rfl, h₁, h₂⟩
 
-theorem WFF.move_inv_all {T : VarType} {φ : WFF σ (Γ.bind T)} {χ : WFF σ Γ'}
-    (h : (WFF.all T φ).move A = χ.move B) :
-    ∃ φ', χ = .all T φ' ∧ φ.move (A.bind T) = φ'.move (B.bind T) := by
+theorem WFF.move_inv_all {m : ℕ} {hm : m ≤ Γ.past.length} {T : VarType}
+    {φ : WFF σ (Γ.bindAt m T)} {χ : WFF σ Γ'} (h : (WFF.allAt m hm T φ).move A = χ.move B) :
+    ∃ hm' φ', χ = .allAt m hm' T φ' ∧ φ.move (A.bindAt hm T) = φ'.move (B.bindAt hm' T) := by
   cases χ <;> try cases h
-  case all T' φ' => injection h with _ h₂ h₃; subst h₂; exact ⟨φ', rfl, eq_of_heq h₃⟩
+  case allAt m' T' hm' φ' =>
+    injection h with _ h₁ h₂ h₃
+    subst h₁ h₂
+    exact ⟨hm', φ', rfl, eq_of_heq h₃⟩
 
-theorem WFF.move_inv_ex {T : VarType} {φ : WFF σ (Γ.bind T)} {χ : WFF σ Γ'}
-    (h : (WFF.ex T φ).move A = χ.move B) :
-    ∃ φ', χ = .ex T φ' ∧ φ.move (A.bind T) = φ'.move (B.bind T) := by
+theorem WFF.move_inv_ex {m : ℕ} {hm : m ≤ Γ.past.length} {T : VarType}
+    {φ : WFF σ (Γ.bindAt m T)} {χ : WFF σ Γ'} (h : (WFF.exAt m hm T φ).move A = χ.move B) :
+    ∃ hm' φ', χ = .exAt m hm' T φ' ∧ φ.move (A.bindAt hm T) = φ'.move (B.bindAt hm' T) := by
   cases χ <;> try cases h
-  case ex T' φ' => injection h with _ h₂ h₃; subst h₂; exact ⟨φ', rfl, eq_of_heq h₃⟩
+  case exAt m' T' hm' φ' =>
+    injection h with _ h₁ h₂ h₃
+    subst h₁ h₂
+    exact ⟨hm', φ', rfl, eq_of_heq h₃⟩
 
 theorem WFF.move_inv_box {φ : WFF σ Γ.push} {χ : WFF σ Γ'} (h : (WFF.box φ).move A = χ.move B) :
     ∃ φ', χ = .box φ' ∧ φ.move A.push = φ'.move B.push := by
@@ -207,92 +213,101 @@ theorem idSame {k : Bool} : ∀ (n : ℕ) {C : Ctx} {Δ Θ : List (Hyp σ)} {x y
               (i.down hh hΛh) (j.down hh' hΛh) eφ)
             List.mem_cons_self List.mem_cons_self
           exact ⟨.upR hh' hr (.upL hh hl d)⟩
-      | all T φ =>
-          obtain ⟨φ', rfl, eφ⟩ := WFF.move_inv_all e
+      | allAt m hm T φ =>
+          obtain ⟨hm', φ', rfl, eφ⟩ := WFF.move_inv_all e
           have hsz : φ.sz < n := by simp only [WFF.sz] at hn; omega
-          let D := (Γ'.on C hy).addEntry (.decl T)
+          let D := (Γ'.on C hy).addEntryAt m (.decl T)
           have hC : C.In D :=
-            ⟨((Γ'.on C hy).le_addEntry _).view.tree, ((Γ'.on C hy).le_addEntry _).sd⟩
+            ⟨((Γ'.on C hy).le_addEntryAt m _).view.tree, ((Γ'.on C hy).le_addEntryAt m _).sd⟩
           have hxD : Γ.In D := hx.trans hC
           have hΛD : Λ.In D := hΛ.trans hC
-          have hfx : Γ.focus = Λ.focus := i.view.focus
-          have hfy : Γ'.focus = Λ.focus := j.view.focus
-          have vI : D.toView.Inc (Γ.on D hxD).toView :=
-            ⟨Tree.Le.refl _, by change Γ'.focus = Γ.focus; rw [hfx, hfy]⟩
-          let t : Term σ (Γ.on D hxD).toView T :=
-            Term.wk vI (Term.eta T _ ((Γ'.on C hy).toView.ty_newRoot T))
+          have hfx : Γ.node m = Λ.node m := i.moves.node hm
+          have hfy : Γ'.node m = Λ.node m := j.moves.node hm'
+          have hmΛ : m ≤ Λ.past.length := hm.trans i.past.length_le
+          have vI : (D.toView.at (D.node m) (D.has_node m)).Inc
+              ((Γ.on D hxD).toView.at ((Γ.on D hxD).node m) ((Γ.on D hxD).has_node m)) :=
+            ⟨Tree.Le.refl _, by change Γ'.node m = Γ.node m; rw [hfx, hfy]⟩
+          let t : Term σ ((Γ.on D hxD).toView.at ((Γ.on D hxD).node m)
+              ((Γ.on D hxD).has_node m)) T :=
+            Term.wk vI (Ctx.freshTm (Γ'.on C hy) m T)
           have hLD : (Γ.on D hxD).In D := Proof.on_in _ hxD
           have i₁ : ((Γ.on D hxD).on D hLD).Inc (Λ.on D hΛD) :=
-            ⟨⟨Tree.Le.refl _, hfx⟩, rfl, i.past⟩
+            ⟨⟨Tree.Le.refl _, i.view.focus⟩, rfl, i.past⟩
           have j₁ : (D.on D (Ctx.In.refl _)).Inc (Λ.on D hΛD) :=
-            ⟨⟨Tree.Le.refl _, hfy⟩, rfl, j.past⟩
-          have eq : ((φ.move ((Ctx.inc_on hxD).moves.bind T)).inst t).wk
+            ⟨⟨Tree.Le.refl _, j.view.focus⟩, rfl, j.past⟩
+          have eq : ((φ.move ((Ctx.inc_on hxD).moves.bindAt hm T)).instAt t).wk
               ((Ctx.inc_on hLD).trans i₁) =
-              (φ'.move ((Ctx.inc_on hy).moves.bind T)).instFresh.wk
+              (φ'.move ((Ctx.inc_on hy).moves.bindAt hm' T)).instFreshAt.wk
               ((Ctx.inc_on (Ctx.In.refl D)).trans j₁) := by
-            unfold WFF.instFresh WFF.wk
-            rw [WFF.move_inst, WFF.move_inst, ← WFF.wk_le]
+            unfold WFF.instFreshAt WFF.wk
+            rw [WFF.move_instAt (Γ := Γ.on D hxD) (i := m) _ hm _ t,
+              WFF.move_instAt (Γ := D) (i := m) _ hm' _ (Ctx.freshTm (Γ'.on C hy) m T),
+              ← WFF.wk_le]
             unfold WFF.wk
             congr 1
             · have P := ((Ctx.inc_on hx).trans i).moves
               have Q := ((Ctx.inc_on hy).trans j).moves
-              have S := (Ctx.inc_on hΛD).moves.bind T
-              rw [WFF.move_square φ _ _ (P.bind T) S (fun _ _ => rfl) (fun _ _ => rfl), eφ,
-                WFF.move_move φ' _ _ (((Ctx.inc_on hy).moves.bind T).trans_le
-                  (((Γ'.on C hy).le_addEntry (.decl T)).bind T)) (fun _ _ => rfl)]
-              exact WFF.move_square φ' (Q.bind T) S _ _ (fun _ _ => rfl) (fun _ _ => rfl)
+              have S := (Ctx.inc_on hΛD).moves.bindAt hmΛ T
+              rw [WFF.move_square φ _ _ (P.bindAt hm T) S (fun _ _ => rfl) (fun _ _ => rfl), eφ,
+                WFF.move_move φ' _ _ (((Ctx.inc_on hy).moves.bindAt hm' T).trans_le
+                  (((Γ'.on C hy).le_addEntryAt m (.decl T)).bindAtN rfl T)) (fun _ _ => rfl)]
+              exact WFF.move_square φ' (Q.bindAt hm' T) S _ _ (fun _ _ => rfl) (fun _ _ => rfl)
             · exact Term.move_move vI.moves _ _ (fun _ _ => rfl) _
           obtain ⟨d⟩ := idSame n
-            (x := ⟨Γ.on D hxD, (φ.move ((Ctx.inc_on hxD).moves.bind T)).inst t⟩)
-            (y := ⟨D, (φ'.move ((Ctx.inc_on hy).moves.bind T)).instFresh⟩)
-            (Δ := ⟨Γ.on D hxD, (φ.move ((Ctx.inc_on hxD).moves.bind T)).inst t⟩ :: Δ)
-            (Θ := ⟨D, (φ'.move ((Ctx.inc_on hy).moves.bind T)).instFresh⟩ :: Θ)
-            (by rw [WFF.sz_inst, WFF.sz_move]; exact hsz)
+            (x := ⟨Γ.on D hxD, (φ.move ((Ctx.inc_on hxD).moves.bindAt hm T)).instAt t⟩)
+            (y := ⟨D, (φ'.move ((Ctx.inc_on hy).moves.bindAt hm' T)).instFreshAt⟩)
+            (Δ := ⟨Γ.on D hxD, (φ.move ((Ctx.inc_on hxD).moves.bindAt hm T)).instAt t⟩ :: Δ)
+            (Θ := ⟨D, (φ'.move ((Ctx.inc_on hy).moves.bindAt hm' T)).instFreshAt⟩ :: Θ)
+            (by rw [WFF.sz_instAt, WFF.sz_move]; exact hsz)
             (Hyp.Same.comp (hx := hLD) (hy := Ctx.In.refl D) (Λ := Λ.on D hΛD)
               (Proof.on_in _ hΛD) i₁ j₁ eq)
             List.mem_cons_self List.mem_cons_self
           exact ⟨.allR hr hy (.allL hl hxD t d)⟩
-      | ex T φ =>
-          obtain ⟨φ', rfl, eφ⟩ := WFF.move_inv_ex e
+      | exAt m hm T φ =>
+          obtain ⟨hm', φ', rfl, eφ⟩ := WFF.move_inv_ex e
           have hsz : φ.sz < n := by simp only [WFF.sz] at hn; omega
-          let D := (Γ.on C hx).addEntry (.decl T)
+          let D := (Γ.on C hx).addEntryAt m (.decl T)
           have hC : C.In D :=
-            ⟨((Γ.on C hx).le_addEntry _).view.tree, ((Γ.on C hx).le_addEntry _).sd⟩
+            ⟨((Γ.on C hx).le_addEntryAt m _).view.tree, ((Γ.on C hx).le_addEntryAt m _).sd⟩
           have hyD : Γ'.In D := hy.trans hC
           have hΛD : Λ.In D := hΛ.trans hC
-          have hfx : Γ.focus = Λ.focus := i.view.focus
-          have hfy : Γ'.focus = Λ.focus := j.view.focus
-          have vI : D.toView.Inc (Γ'.on D hyD).toView :=
-            ⟨Tree.Le.refl _, by change Γ.focus = Γ'.focus; rw [hfx, hfy]⟩
-          let t : Term σ (Γ'.on D hyD).toView T :=
-            Term.wk vI (Term.eta T _ ((Γ.on C hx).toView.ty_newRoot T))
+          have hfx : Γ.node m = Λ.node m := i.moves.node hm
+          have hfy : Γ'.node m = Λ.node m := j.moves.node hm'
+          have hmΛ : m ≤ Λ.past.length := hm.trans i.past.length_le
+          have vI : (D.toView.at (D.node m) (D.has_node m)).Inc
+              ((Γ'.on D hyD).toView.at ((Γ'.on D hyD).node m) ((Γ'.on D hyD).has_node m)) :=
+            ⟨Tree.Le.refl _, by change Γ.node m = Γ'.node m; rw [hfx, hfy]⟩
+          let t : Term σ ((Γ'.on D hyD).toView.at ((Γ'.on D hyD).node m)
+              ((Γ'.on D hyD).has_node m)) T :=
+            Term.wk vI (Ctx.freshTm (Γ.on C hx) m T)
           have hLD : (Γ'.on D hyD).In D := Proof.on_in _ hyD
           have i₁ : (D.on D (Ctx.In.refl _)).Inc (Λ.on D hΛD) :=
-            ⟨⟨Tree.Le.refl _, hfx⟩, rfl, i.past⟩
+            ⟨⟨Tree.Le.refl _, i.view.focus⟩, rfl, i.past⟩
           have j₁ : ((Γ'.on D hyD).on D hLD).Inc (Λ.on D hΛD) :=
-            ⟨⟨Tree.Le.refl _, hfy⟩, rfl, j.past⟩
-          have eq : (φ.move ((Ctx.inc_on hx).moves.bind T)).instFresh.wk
+            ⟨⟨Tree.Le.refl _, j.view.focus⟩, rfl, j.past⟩
+          have eq : (φ.move ((Ctx.inc_on hx).moves.bindAt hm T)).instFreshAt.wk
               ((Ctx.inc_on (Ctx.In.refl D)).trans i₁) =
-              ((φ'.move ((Ctx.inc_on hyD).moves.bind T)).inst t).wk
+              ((φ'.move ((Ctx.inc_on hyD).moves.bindAt hm' T)).instAt t).wk
               ((Ctx.inc_on hLD).trans j₁) := by
-            unfold WFF.instFresh WFF.wk
-            rw [WFF.move_inst, WFF.move_inst, ← WFF.wk_le]
+            unfold WFF.instFreshAt WFF.wk
+            rw [WFF.move_instAt (Γ := D) (i := m) _ hm _ (Ctx.freshTm (Γ.on C hx) m T),
+              WFF.move_instAt (Γ := Γ'.on D hyD) (i := m) _ hm' _ t, ← WFF.wk_le]
             unfold WFF.wk
             congr 1
             · have P := ((Ctx.inc_on hx).trans i).moves
               have Q := ((Ctx.inc_on hy).trans j).moves
-              have S := (Ctx.inc_on hΛD).moves.bind T
-              rw [WFF.move_move φ _ _ (((Ctx.inc_on hx).moves.bind T).trans_le
-                  (((Γ.on C hx).le_addEntry (.decl T)).bind T)) (fun _ _ => rfl),
-                WFF.move_square φ _ _ (P.bind T) S (fun _ _ => rfl) (fun _ _ => rfl), eφ]
-              exact WFF.move_square φ' (Q.bind T) S _ _ (fun _ _ => rfl) (fun _ _ => rfl)
+              have S := (Ctx.inc_on hΛD).moves.bindAt hmΛ T
+              rw [WFF.move_move φ _ _ (((Ctx.inc_on hx).moves.bindAt hm T).trans_le
+                  (((Γ.on C hx).le_addEntryAt m (.decl T)).bindAtN rfl T)) (fun _ _ => rfl),
+                WFF.move_square φ _ _ (P.bindAt hm T) S (fun _ _ => rfl) (fun _ _ => rfl), eφ]
+              exact WFF.move_square φ' (Q.bindAt hm' T) S _ _ (fun _ _ => rfl) (fun _ _ => rfl)
             · exact (Term.move_move vI.moves _ _ (fun _ _ => rfl) _).symm
           obtain ⟨d⟩ := idSame n
-            (x := ⟨D, (φ.move ((Ctx.inc_on hx).moves.bind T)).instFresh⟩)
-            (y := ⟨Γ'.on D hyD, (φ'.move ((Ctx.inc_on hyD).moves.bind T)).inst t⟩)
-            (Δ := ⟨D, (φ.move ((Ctx.inc_on hx).moves.bind T)).instFresh⟩ :: Δ)
-            (Θ := ⟨Γ'.on D hyD, (φ'.move ((Ctx.inc_on hyD).moves.bind T)).inst t⟩ :: Θ)
-            (by rw [WFF.sz_instFresh, WFF.sz_move]; exact hsz)
+            (x := ⟨D, (φ.move ((Ctx.inc_on hx).moves.bindAt hm T)).instFreshAt⟩)
+            (y := ⟨Γ'.on D hyD, (φ'.move ((Ctx.inc_on hyD).moves.bindAt hm' T)).instAt t⟩)
+            (Δ := ⟨D, (φ.move ((Ctx.inc_on hx).moves.bindAt hm T)).instFreshAt⟩ :: Δ)
+            (Θ := ⟨Γ'.on D hyD, (φ'.move ((Ctx.inc_on hyD).moves.bindAt hm' T)).instAt t⟩ :: Θ)
+            (by rw [WFF.sz_instFreshAt, WFF.sz_move]; exact hsz)
             (Hyp.Same.comp (hx := Ctx.In.refl D) (hy := hLD) (Λ := Λ.on D hΛD)
               (Proof.on_in _ hΛD) i₁ j₁ eq)
             List.mem_cons_self List.mem_cons_self

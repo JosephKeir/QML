@@ -146,16 +146,24 @@ inductive Proof (σ : Signature) : (Γ : Ctx) → List (Hyp σ) → WFF σ Γ �
   | imp_elim {Γ : Ctx} {H : List (Hyp σ)} {φ ψ : WFF σ Γ} :
       Proof σ Γ H (φ.imp ψ) → Proof σ Γ H φ → Proof σ Γ H ψ
   | lem {Γ : Ctx} {H : List (Hyp σ)} (φ : WFF σ Γ) : Proof σ Γ H (φ.or φ.neg)
-  /-- `∀`-introduction: the slot instantiated at the (η-expanded) next free root of the focus. -/
-  | all_intro {Γ : Ctx} {H : List (Hyp σ)} {T : VarType} {φ : WFF σ (Γ.bind T)} :
-      Proof σ (Γ.addEntry (.decl T)) H φ.instFresh → Proof σ Γ H (.all T φ)
-  | all_elim {Γ : Ctx} {H : List (Hyp σ)} {T : VarType} {φ : WFF σ (Γ.bind T)}
-      (t : Term σ Γ.toView T) : Proof σ Γ H (.all T φ) → Proof σ Γ H (φ.inst t)
-  | ex_intro {Γ : Ctx} {H : List (Hyp σ)} {T : VarType} {φ : WFF σ (Γ.bind T)}
-      (t : Term σ Γ.toView T) : Proof σ Γ H (φ.inst t) → Proof σ Γ H (.ex T φ)
-  | ex_elim {Γ : Ctx} {H : List (Hyp σ)} {T : VarType} {φ : WFF σ (Γ.bind T)} {χ : WFF σ Γ} :
-      Proof σ Γ H (.ex T φ) →
-      Proof σ (Γ.addEntry (.decl T)) (⟨_, φ.instFresh⟩ :: H) (χ.mono (Γ.le_addEntry _)) →
+  /-- `∀ⁱ`-introduction: the slot instantiated at the (η-expanded) next free root of the walk's
+      node `i`. -/
+  | all_introAt {Γ : Ctx} {H : List (Hyp σ)} {i : ℕ} {hi : i ≤ Γ.past.length} {T : VarType}
+      {φ : WFF σ (Γ.bindAt i T)} :
+      Proof σ (Γ.addEntryAt i (.decl T)) H φ.instFreshAt → Proof σ Γ H (.allAt i hi T φ)
+  /-- `∀ⁱ`-elimination, at a term of the walk's node `i`. -/
+  | all_elimAt {Γ : Ctx} {H : List (Hyp σ)} {i : ℕ} {hi : i ≤ Γ.past.length} {T : VarType}
+      {φ : WFF σ (Γ.bindAt i T)} (t : Term σ (Γ.toView.at (Γ.node i) (Γ.has_node i)) T) :
+      Proof σ Γ H (.allAt i hi T φ) → Proof σ Γ H (φ.instAt t)
+  /-- `∃ⁱ`-introduction, at a term of the walk's node `i`. -/
+  | ex_introAt {Γ : Ctx} {H : List (Hyp σ)} {i : ℕ} {hi : i ≤ Γ.past.length} {T : VarType}
+      {φ : WFF σ (Γ.bindAt i T)} (t : Term σ (Γ.toView.at (Γ.node i) (Γ.has_node i)) T) :
+      Proof σ Γ H (φ.instAt t) → Proof σ Γ H (.exAt i hi T φ)
+  /-- `∃ⁱ`-elimination: a fresh root of the walk's node `i`. -/
+  | ex_elimAt {Γ : Ctx} {H : List (Hyp σ)} {i : ℕ} {hi : i ≤ Γ.past.length} {T : VarType}
+      {φ : WFF σ (Γ.bindAt i T)} {χ : WFF σ Γ} :
+      Proof σ Γ H (.exAt i hi T φ) →
+      Proof σ (Γ.addEntryAt i (.decl T)) (⟨_, φ.instFreshAt⟩ :: H) (χ.mono (Γ.le_addEntryAt i _)) →
       Proof σ Γ H χ
   | eq_intro {Γ : Ctx} {H : List (Hyp σ)} (t : Term σ Γ.toView .Var) : Proof σ Γ H (.eq t t)
   | eq_elim {Γ : Ctx} {H : List (Hyp σ)} {φ : WFF σ (Γ.bind .Var)} (s t : Term σ Γ.toView .Var) :
@@ -188,5 +196,32 @@ inductive Proof (σ : Signature) : (Γ : Ctx) → List (Hyp σ) → WFF σ Γ �
   | cover {Γ : Ctx} {H : List (Hyp σ)} {q : Pos} {T U : VarType} (c : Cover Γ.tree Γ.focus q T U)
       (hq : Γ.tree.Has q) (n : Term σ (Γ.toView.at q hq) U) {χ : WFF σ Γ} :
       Proof σ (Γ.addEntry (.decl T)) (c.fact hq n :: H) (χ.mono (Γ.le_addEntry _)) → Proof σ Γ H χ
+
+/-! ## The binders here (`i = 0`) -/
+
+namespace Proof
+
+variable {σ : Signature}
+
+/-- `∀`-introduction: the slot instantiated at the (η-expanded) next free root of the focus. -/
+abbrev all_intro {Γ : Ctx} {H : List (Hyp σ)} {T : VarType} {φ : WFF σ (Γ.bind T)}
+    (p : Proof σ (Γ.addEntry (.decl T)) H φ.instFresh) : Proof σ Γ H (.all T φ) :=
+  .all_introAt (hi := Nat.zero_le _) p
+
+abbrev all_elim {Γ : Ctx} {H : List (Hyp σ)} {T : VarType} {φ : WFF σ (Γ.bind T)}
+    (t : Term σ Γ.toView T) (p : Proof σ Γ H (.all T φ)) : Proof σ Γ H (φ.inst t) :=
+  .all_elimAt (hi := Nat.zero_le _) t p
+
+abbrev ex_intro {Γ : Ctx} {H : List (Hyp σ)} {T : VarType} {φ : WFF σ (Γ.bind T)}
+    (t : Term σ Γ.toView T) (p : Proof σ Γ H (φ.inst t)) : Proof σ Γ H (.ex T φ) :=
+  .ex_introAt (hi := Nat.zero_le _) t p
+
+abbrev ex_elim {Γ : Ctx} {H : List (Hyp σ)} {T : VarType} {φ : WFF σ (Γ.bind T)} {χ : WFF σ Γ}
+    (p : Proof σ Γ H (.ex T φ))
+    (q : Proof σ (Γ.addEntry (.decl T)) (⟨_, φ.instFresh⟩ :: H) (χ.mono (Γ.le_addEntry _))) :
+    Proof σ Γ H χ :=
+  .ex_elimAt (hi := Nat.zero_le _) p q
+
+end Proof
 
 end V13

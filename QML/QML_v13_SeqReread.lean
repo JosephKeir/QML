@@ -100,14 +100,14 @@ theorem rereadH {k : Bool} : ∀ {C : Ctx} {Δ Θ : List (Hyp σ)} (d : Der σ k
   | C, Δ, Θ, .allL h hx t d, Δ', Θ', rΔ, rΘ => by
       obtain ⟨d', hd⟩ := rereadH d (rΔ.cons _) rΘ
       exact ⟨.allL (rΔ.get h fun h => h) hx t d', by simp only [Der.height]; omega⟩
-  | C, Δ, Θ, .allR (Γ := Γ) (T := T) h hx d, Δ', Θ', rΔ, rΘ => by
-      have hC : C.In ((Γ.on C hx).addEntry (.decl T)) :=
-        ⟨((Γ.on C hx).le_addEntry _).view.tree, ((Γ.on C hx).le_addEntry _).sd⟩
+  | C, Δ, Θ, .allR (Γ := Γ) (i := i) (T := T) h hx d, Δ', Θ', rΔ, rΘ => by
+      have hC : C.In ((Γ.on C hx).addEntryAt i (.decl T)) :=
+        ⟨((Γ.on C hx).le_addEntryAt i _).view.tree, ((Γ.on C hx).le_addEntryAt i _).sd⟩
       obtain ⟨d', hd⟩ := rereadH d (rΔ.mono hC) ((rΘ.mono hC).cons _)
       exact ⟨.allR (rΘ.get h fun h => h) hx d', by simp only [Der.height]; omega⟩
-  | C, Δ, Θ, .exL (Γ := Γ) (T := T) h hx d, Δ', Θ', rΔ, rΘ => by
-      have hC : C.In ((Γ.on C hx).addEntry (.decl T)) :=
-        ⟨((Γ.on C hx).le_addEntry _).view.tree, ((Γ.on C hx).le_addEntry _).sd⟩
+  | C, Δ, Θ, .exL (Γ := Γ) (i := i) (T := T) h hx d, Δ', Θ', rΔ, rΘ => by
+      have hC : C.In ((Γ.on C hx).addEntryAt i (.decl T)) :=
+        ⟨((Γ.on C hx).le_addEntryAt i _).view.tree, ((Γ.on C hx).le_addEntryAt i _).sd⟩
       obtain ⟨d', hd⟩ := rereadH d ((rΔ.mono hC).cons _) (rΘ.mono hC)
       exact ⟨.exL (rΔ.get h fun h => h) hx d', by simp only [Der.height]; omega⟩
   | C, Δ, Θ, .exR h hx t d, Δ', Θ', rΔ, rΘ => by
