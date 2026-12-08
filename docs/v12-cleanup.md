@@ -414,6 +414,14 @@ with `⇑`/B, §12.61-12.62), K5/KD5 and the single-lift flags (`docs/claude-mem
   cases, `CraigGen`'s `filterMap` on entries; also `SatFits`, `SatSubst`, `SatAgree`, `SeqRepl`, `SubstComp`,
   `SubstEta`, `SubstLaws`, `MoveSubst` (about 55 sites in 16 files).  Restate `Ctx.root` without witness entries.
   Witness naming, if ever built, introduces an alias (`witEq` to a sourced witness), not a free root.
+* **V13 (optional): strong D as witnessed `D_open`** (user, 2026-12-08).  `Cover.ext` is the one `Cover` row not
+  along a move (`p = q`, its `𝟙` term ignored): a fresh `o : ◇𝟙` at the focus with `◇_o ⊤`.  Replace it by a
+  witnessed form of D's rule: from `χ` derived with a fresh `o : ◇𝟙` at `p` and a new child `q` where `o` is opened,
+  infer `χ` (D's world opened with its source).  Interderivable with `Cover.ext` (`◇_o`-elim one way, `◇_o`-intro
+  the other), so no change in power; it pairs weak and strong D as `◇` and `◇_x` (witnessed rules follow the K
+  paradigm), fits the source reading of `?A`, and leaves `Cover` with moves only.  Not a cross-world `Cover` row
+  for D: the tree does not record which rule made a branch, and on a `□`-intro branch that row would give a Barcan
+  formula for worlds (every successor in a held extent), on a plain `◇`-elim branch the naming principle.
 
 ## 6. Small items, any time (roadmap)
 
