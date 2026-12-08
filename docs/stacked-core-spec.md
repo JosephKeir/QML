@@ -3502,10 +3502,10 @@ motivates; it does not prove anything: our claims rest on the transcription argu
   (D3) restrict the older Craig files by `WFF.Base` rather than extend them: recommended.
 * *Cost*: 2 000-4 000 lines (as planned), most of it 1b-1e.
 * *Decided (user, 2026-12-06).*  Notation **`∀ⁱx:A φ`, `∃ⁱx:A φ`**: the index on the quantifier, which ranges over
-  objects of type `A` at the world `i` steps back down the walk (no type `⇑ⁱA`: it could not be first-class, being
-  relative to the walk).  Indexed formers are then those acting at an earlier walk node: `∀ⁱ`, `∃ⁱ`, `□ₖ`; `◇⁰` needs
+  objects of type `A` at the world `i` steps back down the walk (no type `⇑ⁱA` for now; the reason first given,
+  "relative to the walk", was wrong: see "`⇑ⁱA` as a type" below).  Indexed formers are then those acting at an earlier walk node: `∀ⁱ`, `∃ⁱ`, `□ₖ`; `◇⁰` needs
   no index (its witness names its node).  D1-D3 as recommended.  Earlier notes' `∃x:⇑(□Var)` reads `∃¹x:□Var`.
-*Step 1 as built (2026-12-07, uncommitted; strict 77/77, no `sorry`, no choice).*
+*Step 1 as built (2026-12-07, 8539f24; strict 77/77, no `sorry`, no choice).*
 * *Contexts*: `Ctx.node i` (the walk's node `i` back), `View.bindAt`/`addEntryAt` at a position, `Ctx.bindAt i`,
   `Ctx.addEntryAt i`, `Ctx.nodeView i`; `Ctx.bind`/`addEntry` stay their own definitions, equal to index 0 by `rfl`
   (`bindAt_zero`), so existing rewrites keep working.  Node lemmas under `Le`, `Inc`, `Moves`, `OnC`, `⇑`, `□`.
@@ -3523,6 +3523,75 @@ motivates; it does not prove anything: our claims rest on the transcription argu
   `craigOneND`) now assumes its formulas bind here; `TStmt.of_tree` moves a statement between contexts on one tree.
 * *(U)* (`sat_agreeP`) holds with walk-node binders (`Ctx.node_anc`: walk nodes are ancestors in K, D, T, 4).
 * *Not yet*: 1h, the sanity law `∃¹x:A ⇑φ(x) ↔ ⇑∃x:A φ(x)` as an ND test.
+
+*`⇑ⁱA` as a type (user, 2026-12-07, paper): it can be one; nesting it is the open choice.*
+* *Correction.*  Walk-relative indices are already handled: in `□∀¹x:A P` the count starts at the successor, since
+  every formula is typed against its own walk.  Types can be checked the same way: **formation** "if `A` is a type
+  at the node `i` back, `⇑ⁱA` is a type here"; **terms** "if `x : A` lives `i` back, `⇑ⁱx : ⇑ⁱA`".  Cost: types
+  stop being context-free (`VarType` is a plain inductive today, checked against the tree only through `Ref`).
+* *At the top of a binder it is what we have:* `∀x:⇑ⁱA φ ≡ ∀ⁱx:A φ`; `⇑ⁱx ≡ ⇑ⁱy` amounts to `⇑ⁱ(x ≡ y)`, an atom
+  about `⇑ⁱx` to `⇑ⁱ` of it.  So `∀ⁱ` can be read as notation for this (or conversely), and the uniformity of
+  types and formulas is kept in the presentation.  `□ₖ`'s variable side (a `∃ᵏ` binder at `□A`) is this use.
+* *Nested it is new:* `⇑A × B` splits into two binders (nothing new); `□(⇑A)` at `τ` is a choice of a `τ`-object
+  for each successor, so `∃f:□(⇑A).□φ(f)` is a Skolemised `□∃¹x:A φ`, equivalent only with full domains
+  (the same gap `□A` already has between `∃m:□A.□φ(m.box)` and `□∃x:A φ`); `◇(⇑A)` likewise (unchecked).
+* *D18 does not object (user, correcting me).*  D18 governs what **terms** build; a variable `f : □(⇑A)` is held,
+  as `x : ◇Var` is, its domain the model's (Henkin, no fullness asked).  It is a necessary object: one value one
+  step back at each successor, so it makes no extent.  The term `boxtm (⇑x)` is D18's allowed shape (one term
+  names the member at every accessible world).  Withdrawn: the 2026-12-05 "new objects without B" and my first
+  version of this note.  Probably conservative (expand an old model with the families `boxtm (⇑x)` builds;
+  unchecked, and strong forms for the new types would be a separate choice).
+* *The real cost: indices shift under view steps.*  `f : □(⇑A)` at `τ`, kept by 4 at a child `c`: its value at a
+  successor `g` of `c` is at `τ`, two steps back from `g`, so `f.keep : □(⇑²A)`.  T's `here` lowers the index
+  (`f.here : A` at `τ`), 5's side and B's back move it likewise.  So every view operation needs an index
+  transformer on types, and every model law at modal types its `⇑` case.  Mechanical, but it touches the view
+  machinery everywhere.
+* *Recommendation:* no objection in principle; it is a uniformity gain.  Craig for the cube does not need it
+  (`□ₖ` closes strong 4), so defer: decide at the end state, after steps 2-4 (agreed, user 2026-12-07).  **Keep it
+  in mind as a fallback** if Craig for some cube system does not close: its Skolem-style dependence (a `τ`-object
+  per successor) is the kind of power a missing interpolant might need.  Open question below updated.
+
+*Why `⇑` at all (for the write-up, 2026-12-07, paper).*
+* `⇑` has no frame condition (sound in K), so it is no axiom's operator.  It is **ineliminable** only when an object
+  born later on the walk has a value at an earlier world: in the cube, only with B (values flow up in K, D, T, 4, and
+  sideways in K45/KD45 clusters, never back to the root; there `TreeNorm` eliminates it).
+* *The open B instance* (parallel to T's `P ⊢ ◇P` needing `◇⁰`): `□∀m:□A.(□P(m.box) → ⇑P(m.back))`, valid under B
+  (τ is one of the child's neighbours).  `m` is bound at the child and the consequent is about τ; from the child, `□`
+  and `◇` reach τ only generically, and from τ `m` is out of scope.  Propositionally `□(□p → ⇑p) ↔ (◇□p → p)` (`⇑p`
+  is constant across successors); the open object blocks the elimination, as for `◇⁰`.
+* *Craig*: weak B lacks Craig without `⇑` (separating example, `v12-modal-extensions.md` §12.41 continued; weak KB5,
+  KDB5, S5 §12.46 item 3; strong forms dissolve it).  Paper only.  *Completeness*: not needed (the `⇑`-free language
+  is complete for its own sentences).
+
+*A scan for problems nested `⇑` types would fix (2026-12-07, paper): none found.*  `f : □(⇑A)` gives a `p`-object
+per successor **world**; every recorded Craig problem (the B crossing, strong 4's crossing covers: `∀w@c ∀v@q
+∃y@p`) needs a `p`-object chosen after **objects** at children, which `f` cannot express in either order.
+Interpolants from derivations follow the walk, so their dependencies are linear; nested `⇑` adds branching
+(world-indexed) choice, which would matter only for a semantic proof of Craig.  K5/KD5, naming and D are unrelated.
+
+*The object maps at one world (2026-12-07, paper).*  §5.16's table read at a child `c` of `p`, with `⇑A` as a type
+(a term type, not nested):
+
+| Axiom | `□` half | `◇` half | Propositional, at `c` (`□`; `◇` outward) | Strong (onto) |
+|---|---|---|---|---|
+| T | `here : □A → A` | `here : ◇A ⇀ A`, where present | `□p → p`; `p → ◇p` | `TStrong`, `TStrongW` |
+| B | `back : □A → ⇑A` | `back : ◇A ⇀ ⇑A`, where present at `p` | `□p → ⇑p`; `⇑p → ◇p` | `BStrong`, `BStrongW` |
+| 4 | `keep : ⇑□A → □A` | `keep : ⇑◇A → ◇A` | `⇑□p → □p`; `◇p → ⇑◇p` | `FourStrong`, `FourStrongW` |
+| 5 | `side : □A → ⇑□A` | `side : ◇A → ⇑◇A` | `□p → ⇑□p`; `⇑◇p → ◇p` | `FiveStrong`, `FiveStrongW` |
+| D | no map | no map | `□p → ◇p` | `DStrongW`: existence |
+
+* Both halves map the same way; the `◇` law's propositional form runs outward (types are not formulas).  Value
+  maps (T, B) are partial on `◇`, needing a presence former: `◇⁰` for T, the witnessed `⇑` (v12's `⇑⁰_p`, §12.45)
+  for B (whether V13's `◇⁰` at walk nodes covers it: unchecked).  Restriction maps (4, 5) are total.
+* **B is T one step back** (target `⇑A` for `A`); **5 is 4 reversed** (4 restricts the parent's object to the
+  child's successors; 5 carries the child's back to the parent's, which it sees by Euclid).  Every strong form is
+  "this map is onto", at one world; D12's unbuilt surjectivity form of strong 5 is "`side` onto".
+* *D*: T, B, 4, 5 each give an operation on arrows (loop, converse, composition, Euclidean side step) and the maps
+  read objects along it; D gives only the existence of an arrow, so its object form is existence.
+  `□A → ◇A` (full extent) is not D's map: it is well typed in K (`◇A` allows an empty extent); it makes a possible
+  extent no held possible object need have (D18); and with `boxtm unit : □𝟙` and weak D it proves `DStrongW`
+  (`Model.someExt`), merging D's weak and strong forms against "object existence only in strong forms" (Q7).
+* `⇑` itself belongs to no axiom: it is how one world refers to its predecessor, and B, 4 and 5 use it.
 5. **The naming rule at every type**: a `ModalSys` flag; `Proof` rule (`∃`-elimination shape, as `cover`); its
    substitution and move cases; soundness for models satisfying the law (a `Model` field; full models do); the
    sequent rule (`□ψ` kept, fresh `x` with `◇_x ⊤, □_x ¬ψ`) with soundness, the ND translation and its cut case (it
@@ -3542,7 +3611,9 @@ motivates; it does not prove anything: our claims rest on the transcription argu
 *Open questions, paper only, any time.*
 * Whether Craig really fails without the flag for weak B and 5 (the KTB candidates of §5.19: invariance proofs).
 * Strong 4 with the flag against an explicit constant-domain example (Kurucz–Wolter–Zakharyaschev's S4 one).
-* Whether nested `⇑` types are wanted at all.
+* Whether nested `⇑` types are wanted at all (2026-12-07: they are typable and D18 allows them; cost = index shifts under view steps;
+  deferred to the end state, see
+  "`⇑ⁱA` as a type" in §5.20).
 * The constructive pass (cut elimination and the syntactic Craig A computable) stays last; (T)/(O)/(G) are
   classical (semantic invariants, completeness).
 
