@@ -19,7 +19,7 @@ system (2026-11-17 end state).
 | B | converse | `back : □A → ⇑A` | `back : ◇A → ⇑?A` | `□p → ⇑p` | `back` onto |
 | 4 | composition | `keep : ⇑□A → □A` | `keep : ⇑◇A → ◇A` | `⇑□p → □p` | `keep` onto |
 | 5 | Euclidean side step | `side : □A → ⇑□A` | `side : ◇A → ⇑◇A` | `□p → ⇑□p` | `side` onto |
-| D | an arrow out of each world | none | none | `□p → ◇p` | existence (`DStrongW`) |
+| D | an arrow out of each world | none (weak); `□A → ◇A` on a held witness (strong) | — | `□p → ◇p` | the map exists (`DStrongW`) |
 
 * Read at a child `c` of `p`, with `⇑A` as a type (objects of `A` at `p`) and `?A` the possible
   contents (present or absent; `◇⁰` alone turns `?A` into `A` where present).
@@ -28,13 +28,21 @@ system (2026-11-17 end state).
 * *Patterns.*  T is K with the `⇑` dropped (the predecessor is the world itself); B is K with the `⇑`
   moved to the other side (the converse); 5 is to 4 as B is to K.  B and 5 are the two axioms whose
   maps land in a `⇑` type, which is why `⇑` is ineliminable exactly with them.
-* *D is the principled exception.*  Its arrow operation makes an arrow from nothing, relating no two
-  arrows, so it transports no objects: no map, and its strong form is existence, not surjectivity.
-  Read at a child, D's law would be "a map `A → ?A`": a child presupposes an arrow, which is all D
-  says, so any such law holds in K.  The map itself is not wanted in K either: with `?A` as bare
-  "possibly present" it only adds redundant expressions (a `?A` term is usable only under `◇⁰`); with
-  `?A` as a held possible object's content it builds the full extent (D18) and turns weak D into
-  `DStrongW`.  Likewise `□A → ◇A` is not D's map.
+* *D is the exception, for a reason (decided 2026-12-08, user).*  The other operations are **functions** with
+  determinate endpoints (loop `w ↦ (w → w)`, converse `(w → v) ↦ (v → w)`, composite and side step: two arrows
+  to one), and a transport map needs a determinate arrow to carry objects along.  D is only `∀w ∃v, R w v`: an
+  arrow with no determinate target, so no transport and no surjectivity.  Its law is existential, not `□` of a
+  child law, so there is no child to state it at (none is given); it is stated at the parent, and its content is
+  propositional (`◇⊤`), which is why its strong form lives at the subsingleton `𝟙`.  (v12 found the same from
+  another side: function, relation or existence "is forced by whether a canonical arrow exists".)
+  * Weak D: opening a new world (`D_open`, `Der.serial`), frame-only.  Strong D: `DStrongW`, a held possible
+    object witnesses `◇⊤` (`∃x:◇𝟙.◇_x ⊤`); by K's `strength` it gives `□A → ◇A` on that witness at every type
+    (v12m `Proof.D_schema`).  Not a surjectivity.
+  * *Declined (2026-12-08):* `ι : A → ?A` in K.  It holds at any child, so it is not D's map (reading D at a
+    child loses D's content, which the child already witnesses); its surjectivity would collapse `◇` into `□`
+    (the wrong direction, nobody's strong form); necessitated it would give a full-extent `□A → ◇A` and make
+    weak D prove `DStrongW`.  `x : ?A` keeps the reading "`x` may be in the image of a possible object held
+    by a predecessor" (spec §5.20).
 * *Base, not axioms.*  Presence (`◇⁰`, `?A`) belongs to K's language; axioms add maps on what the base
   supplies.
 * *History worth telling.*  v12 repeatedly added per-axiom structure (`Back`, `Ret`, links,
@@ -64,3 +72,35 @@ system (2026-11-17 end state).
 
 *(2026-11-10; memory note `project_qml_b_domains_split.md`.)*  Weak B: frame only; strong B: necessary
 objects cover (`□`-BF); `BStrongW`: possible objects cover (`◇`-BF).
+
+## 4. Why the laws are stated at the successor, though propositional ones sit at the parent
+
+*(2026-12-08; spec §5.20, "D's map, and a proposal".)*  The user's intuition: propositions compose in a
+unique way (a returning possibility can only land on the value 1), objects do not.
+
+* Every law relating two worlds has a parent form that is `□` of its child form with `⇑` pulled out:
+  B `p → □◇p` is `□(⇑p → ◇p)`; 4 `□p → □□p` is `□(⇑□p → □p)`; 5 `◇p → □◇p` is `□(⇑◇p → ◇p)`.  The
+  pull-out is `□(⇑p → φ) ↔ (p → □φ)`, valid because `p`'s truth value at the parent is one bit, constant
+  across successors, and needs no binding.
+* For objects the same step would move a **binder** out of `□`, which needs the object chosen at the
+  parent independently of the child.  Transport maps produce objects that depend on the child (`m.back`
+  on `m`, bound at `c`), so the law stays inside `□`, at the child: the open B instance
+  `□∀m:□A.(□P(m.box) → ⇑P(m.back))` is exactly a law where the pull-out fails.
+* Only the successor names both ends of the arrow: from `c` they are "here" and `⇑` (the walk gives a
+  unique predecessor); from `p`, `c` is one successor among many.
+* So the parent form is the special case of subsingleton contents: a true proposition has one inhabitant,
+  so where a returning possibility lands carries no data.  It is the same fact as `⇑`'s propositional
+  eliminability.  D is the one law that is not `□` of a child law (it is existential), so it alone is
+  stated at the parent.
+
+## 5. Possible contents are not ghostly objects
+
+*(Decided 2026-12-08, user; spec §5.20, "Decided: the source reading".)*  An object of type `?A` at a world
+is the **impression left by a possible object** held at a source (a world with an arrow into this one):
+`y.dia` for `y : ◇A`.  It is not a free-logic "maybe-nonexistent" object: it always has a concrete kind of
+existence, because the possible object really is somewhere, at some possible world.
+* There are two consistent readings of `?A`: "might be present" (which would demand a map `A → ?A` in K,
+  rejected with D's analysis, §1) and "may be the image of a possible object held at a source".  The second
+  matches every serious use of witnesses, and it is the one taken: there are no free witnesses.
+* Consequence: at a walk's start in K, D, 4 there are no witnesses at all (no arrow comes in); under T the
+  loop, and under B the converse from a child, supply sources.

@@ -41,3 +41,4 @@
 - [QML: simplify as we go](feedback_qml_simplify_as_we_go.md) — V13: look for machinery made redundant (like D14 annotations) and drop it, recorded as a spec decision
 - [QML: no new extents](feedback_qml_no_new_extents.md) — D18: terms redescribe contents of held possible objects, never make new extents; flag and test any new model operation against it
 - [QML write-up notes](reference_qml_writeup_notes.md) — docs/writeup-notes.md: agreed write-up framings (axioms = arrow ops + transport maps, strong = onto; why ⇑)
+- [QML: witnesses are sourced](feedback_qml_witnesses_sourced.md) — ?A = impression of a possible object held at a source; no ghostly/free witnesses; free witness roots to be dropped (2026-12-08)

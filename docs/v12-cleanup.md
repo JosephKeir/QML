@@ -404,6 +404,16 @@ with `⇑`/B, §12.61-12.62), K5/KD5 and the single-lift flags (`docs/claude-mem
   terms denote (the power question).  Step 1's machinery (slots at walk nodes) stays as the top-level case.
   *Lean idea (user, 2026-12-07):* with `⇑A` types, code `ModalSys` as a set of arrow operations whose object
   content is a transport map per operation (and an onto law per strong flag), as in `docs/writeup-notes.md` §1.
+* **V13: drop free witness roots** (decided, user 2026-12-08; stacked-core spec §5.20, "Decided: the source
+  reading").  `x : ?A` is the impression of a possible object held at a source; free witness roots carry the bare
+  reading (`Env.Fits.wroot`: absent or any object) and go.  Checked: no construction creates one (only `.decl`
+  entries are added), they come only from the starting context, nothing presented needs them.  Remove:
+  `Entry.wit` (so `Entry` is `decl` only, or `Layer.entries : List VarType`), `Tree.Wit`'s root case, `Tree.Ref`'s
+  witness-root clause, `Env.Fits.wroot`, `Subst`'s `wroot` (`FitsW` at roots), `LeibRel.wroot`, the `◇⁰`-at-a-root
+  cases of `Leibniz`, `CraigGen`'s `hwit` and `CraigReady.wit`, `Lower.ref`'s witness-root branch, `CanonEnv`'s
+  cases, `CraigGen`'s `filterMap` on entries; also `SatFits`, `SatSubst`, `SatAgree`, `SeqRepl`, `SubstComp`,
+  `SubstEta`, `SubstLaws`, `MoveSubst` (about 55 sites in 16 files).  Restate `Ctx.root` without witness entries.
+  Witness naming, if ever built, introduces an alias (`witEq` to a sourced witness), not a free root.
 
 ## 6. Small items, any time (roadmap)
 

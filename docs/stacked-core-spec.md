@@ -3586,8 +3586,9 @@ Interpolants from derivations follow the walk, so their dependencies are linear;
 * **B is T one step back** (target `⇑A` for `A`); **5 is 4 reversed** (4 restricts the parent's object to the
   child's successors; 5 carries the child's back to the parent's, which it sees by Euclid).  Every strong form is
   "this map is onto", at one world; D12's unbuilt surjectivity form of strong 5 is "`side` onto".
-* *D*: T, B, 4, 5 each give an operation on arrows (loop, converse, composition, Euclidean side step) and the maps
-  read objects along it; D gives only the existence of an arrow, so its object form is existence.
+* *D* (partly corrected: see "D's map, and a proposal" below): T, B, 4, 5 each give an operation on arrows (loop,
+  converse, composition, Euclidean side step) and the maps read objects along it; D gives only the existence of an
+  arrow, so its object form is existence.
   `□A → ◇A` (full extent) is not D's map: it is well typed in K (`◇A` allows an empty extent); it makes a possible
   extent no held possible object need have (D18); and with `boxtm unit : □𝟙` and weak D it proves `DStrongW`
   (`Model.someExt`), merging D's weak and strong forms against "object existence only in strong forms" (Q7).
@@ -3601,7 +3602,65 @@ Interpolants from derivations follow the walk, so their dependencies are linear;
   wanted in K either (user): if `?A` is bare "possibly present", it is a tautology and only adds redundant
   expressions (a `?A` term is usable only inside `◇⁰`, and `◇⁰` of a coerced `x` says `P(x)` again); if `?A` is
   a held possible object's content (V13 now), it builds the full extent (D18) and with `boxtm unit` turns weak D
-  into `DStrongW`.  So D's row stays empty.
+  into `DStrongW`.  So D's row stays empty.  *(The redundancy argument covers `A → ?A` at one world only; see
+  below.)*
+
+*D's map, and a proposal (2026-12-08, paper).*
+* *Correction: strong D is a map.*  v12m derived `□A → ◇A` at every type from `DStrongW`'s witness
+  (`Proof.D_schema`, `QML_v12m_StrongD`; `v12-modal-extensions.md` "Strong: implemented"): from `z : ◇𝟙` with
+  `◇_z ⊤`, `diatm z (u.box)` puts `u`'s value on `z`'s witness (`u.box` is a `□`-item, in scope in `z`'s view), by
+  K's `strength`; the extent is `z`'s, held, so D18 holds.  So as things stand: weak D is frame-only (`Frame.serial`,
+  `D_open`/`Der.serial`: grow a branch), strong D **is** the map `□A → ◇A` on a held witness (equivalently its `𝟙`
+  instance `∃x:◇𝟙.◇_x ⊤`, `Cover.ext`, `Model.someExt`).  D is the axiom whose weak form has no map and whose strong
+  form is the map's existence (seen from a child: K's `dia : ⇑◇𝟙 → ?𝟙` hits a present unit along some arrow).  The
+  objection above stands only for the **full-extent** `□A → ◇A`.  V13: `D_schema` not yet checked.
+* ⭐*Proposal (user, 2026-12-08; under consideration, user sleeping on it): `ι : A → ?A` in K.*  The spec already
+  reads `◇A` as `□?A` (`◇_x := ◇◇⁰_x`: `x.dia : ?A` one layer up, as `u.box : A`).  With `ι` at every world,
+  necessitation gives K's map `u ↦ boxtm (ι (u.box)) : □A → ◇A`, the **full extent** with `u`'s value throughout.
+  What it lacks against strong D is `◇_x ⊤`, which for a full extent is `◇⊤`.
+  * *Gains.*  (1) D fits the table exactly: the map is K's, D's content is only the arrow (`◇⊤`, making full extents
+    nonempty), and `DStrongW` is **derived** (`boxtm unit` with weak D).  (2) Plain `◇`/`□` get a variable side:
+    `◇_f φ ↔ ◇φ`, `□_f φ ↔ □φ` for the full object `f` (formers match operators); not naming (no world singled
+    out).  (3) The strong-D schema becomes a K law with a premise: `□φ(u.box) ∧ ◇⊤ ⊢ ∃x:◇A. ◇_x φ(x.dia)`.
+  * *Costs.*  D18 amended: the full extent always counts as held (a necessary object is a possible object present
+    everywhere, as `A` sits in `?A`); pairing with a held object gives its extent, 4's `keep` gives the child's full
+    extent, T's `here` finds it present (no other new extent found; not exhaustive).  Q7 reversed: no separate
+    weak/strong D for possible objects.  One model law (each necessary object's full-extent counterpart); a term
+    former in the calculus, no new rule, cut unaffected.  "Object existence only in strong forms": no more than
+    `boxtm unit` already asserts; the extent may be empty without D.
+  * *User's assessment:* mostly about a neat calculus, nothing dramatic either way.
+* ⭐*Declined (user, 2026-12-08): D stays as it is.*  Opening a new world is weak D's law; `DStrongW` is the correct
+  strong form; `x : ?A` reads "`x` may be in the image of a possible object held by a predecessor".  Reasons: `ι`
+  holds at any child, so it is not D's map; its surjectivity would collapse `◇` into `□` (wrong direction); the
+  other axioms' arrow operations are functions with determinate endpoints, which transport needs, while D's
+  (`∀w ∃v, R w v`) has no determinate target, so D has no transport, its law is existential (not `□` of a child
+  law) and is stated at the parent, its content propositional (`◇⊤`, hence `𝟙`).  Write-up: `docs/writeup-notes.md`
+  §1 (D) and §4 (why laws sit at the successor: the parent form is `□` of the child form with `⇑` pulled out,
+  valid for one-bit truth values, not for objects that depend on the child).
+* ⭐*Decided (user, 2026-12-08): the source reading; free witness roots go.*  `x : ?A` is the impression a possible
+  object held at a source leaves at a world: not a "ghostly" or free-logic maybe-nonexistent object, but one with a
+  concrete existence, since the possible object really is somewhere at some world.  The bare reading ("might be
+  present") would demand `ι : A → ?A` in K, declined above; the two readings are the only consistent ones, and the
+  source reading matches every serious use.  *Check (2026-12-08):* no V13 construction creates a witness root (every
+  `addEntry`/`addEntryAt` adds `.decl`; generic `e` only in lemmas); they enter only through the starting context
+  (`Ctx.root (n : List Entry)`, completeness for any `Γ`); V13 has no `Ctx.Presented`; witness naming (3.5) was
+  never built.  Every witness a derivation uses is sourced: `y.dia` along an arrow (`Tree.Wit`'s step case, which
+  also covers T's loop and B's converse).  So dropping them shrinks the contexts the metatheorems cover and nothing
+  else.  Removal (clean-up pass, `docs/v12-cleanup.md`): about 55 sites in 16 files.  If witness naming is ever
+  built, its root is an alias (`witEq` to a sourced witness), the one legitimate witness root.
+* *Consequence of the `?A` reading: witness roots (the analysis behind the decision above).*  Today a witness root
+  (`Entry.wit X`, `Tree.Wit (.root r)`) is a **free** `?X` at any position, read barely: `Env.Fits.wroot` asks only
+  "absent, or an object of `X` there".  Uses: witness naming (3.5: `u` named for a witness `q`, linked by `witEq`),
+  presentations' free witness names (v12m's `witAt`), and `Ctx.CraigReady.wit` even puts them at the walk's start.
+  Under the predecessor reading:
+  * a witness at a world needs a possible object held at a world with an arrow **into** it.  At a walk's start
+    there is none in K, D, 4 (the root has no in-arrow); under T the loop supplies one (`here : ◇A → ?A`, the
+    identity layer), under B the converse from a child (back witnesses);
+  * a present witness root should be the content of some such possible object, not any object of `X`: `wroot`
+    strengthened, or witness roots allowed only as names (`witEq` to a witness that has a source).  Witness naming
+    already respects this; free presentation roots at the start do not.
+  * To check: what needs free witness roots at the start (presentations, `CraigReady`, completeness for every
+    context), and whether naming alone suffices.
 
 *`∀ⁱ` against `⇑` types (2026-12-07, paper; supersedes the recommendations above).*
 * *Outermost-only loses compositionality* (user).  Formulas still necessitate (a variable keeps its node; seen from
