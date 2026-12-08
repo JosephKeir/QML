@@ -3592,6 +3592,16 @@ Interpolants from derivations follow the walk, so their dependencies are linear;
   extent no held possible object need have (D18); and with `boxtm unit : □𝟙` and weak D it proves `DStrongW`
   (`Model.someExt`), merging D's weak and strong forms against "object existence only in strong forms" (Q7).
 * `⇑` itself belongs to no axiom: it is how one world refers to its predecessor, and B, 4 and 5 use it.
+* *Refinements (2026-12-07).*  (a) K has a row: `box : ⇑□A → A`, `dia : ⇑◇A → ?A` (the `□`/`◇` views); T is K
+  with the `⇑` dropped (the loop), B is K with it moved to the other side (the converse), 5 is to 4 as B is to K.
+  (b) The `◇` halves are **total** maps into possible contents `?A` (§1.3): `here : ◇A → ?A`, `back : ◇A → ⇑?A`
+  (the latter's typing unchecked); presence is `◇⁰`'s job alone (`?A` to `A` where present), so no partial maps.
+  (c) *D at a child* would be "at any child, a map `A → ?A`" (the parent's `□A → ◇A` seen from there).  It is not
+  D: reading at a child presupposes an arrow, which is all D says, so any such law holds in K.  And the map is not
+  wanted in K either (user): if `?A` is bare "possibly present", it is a tautology and only adds redundant
+  expressions (a `?A` term is usable only inside `◇⁰`, and `◇⁰` of a coerced `x` says `P(x)` again); if `?A` is
+  a held possible object's content (V13 now), it builds the full extent (D18) and with `boxtm unit` turns weak D
+  into `DStrongW`.  So D's row stays empty.
 
 *`∀ⁱ` against `⇑` types (2026-12-07, paper; supersedes the recommendations above).*
 * *Outermost-only loses compositionality* (user).  Formulas still necessitate (a variable keeps its node; seen from

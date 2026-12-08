@@ -402,6 +402,8 @@ with `⇑`/B, §12.61-12.62), K5/KD5 and the single-lift flags (`docs/claude-mem
   `⟨⇑x, z⟩` untypable), so they inherit its lack of principle (user, 2026-12-07).  At the end state: `⇑` as a type
   former, nested anywhere, with `∀ⁱx:A` as notation for `∀x:⇑ⁱA`; decide whether `□(⇑A)` ranges beyond what its
   terms denote (the power question).  Step 1's machinery (slots at walk nodes) stays as the top-level case.
+  *Lean idea (user, 2026-12-07):* with `⇑A` types, code `ModalSys` as a set of arrow operations whose object
+  content is a transport map per operation (and an onto law per strong flag), as in `docs/writeup-notes.md` §1.
 
 ## 6. Small items, any time (roadmap)
 
