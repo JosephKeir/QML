@@ -3592,6 +3592,30 @@ Interpolants from derivations follow the walk, so their dependencies are linear;
   extent no held possible object need have (D18); and with `boxtm unit : □𝟙` and weak D it proves `DStrongW`
   (`Model.someExt`), merging D's weak and strong forms against "object existence only in strong forms" (Q7).
 * `⇑` itself belongs to no axiom: it is how one world refers to its predecessor, and B, 4 and 5 use it.
+
+*`∀ⁱ` against `⇑` types (2026-12-07, paper; supersedes the recommendations above).*
+* *Outermost-only loses compositionality* (user).  Formulas still necessitate (a variable keeps its node; seen from
+  deeper its type is `⇑²A`, still outermost), but terms do not: `boxtm (⇑x)` needs `□(⇑A)`, `⟨⇑x, z⟩` needs
+  `⇑A × B` (and so `◇(⇑A × B)` for pairing under `◇`).  Formulas have the case (`□⇑P(x)`).
+* *The collapse* (user's proposal): `□(⇑A) := A` read at the parent (`boxtm (⇑t) := t`), pairs distributing
+  (`boxtm ⟨⇑t, z⟩ := ⟨t, boxtm z⟩`), and `◇(⇑A) := A × ◇𝟙` (`diatm y (⇑t) := ⟨t, diatm y unit⟩`, after
+  `◇⇑p ↔ p ∧ ◇⊤`).  Types then normalise to outermost.  It needs every `⇑`-typed term under `□` to be rigid (`⇑t`),
+  true in K, D, T, 4; false with B (`m.box.back`, `m : □□A`: the round trip, child-dependent) and 5
+  (`n.box.side`).  *`□⊥`*: harmless while the collapse is a definition (`□(⇑A)` is no type, so nothing compares);
+  if both readings coexisted, at a dead end `boxtm (⇑x) ≡ boxtm (⇑x')` for all `x, x'` (the term form of
+  `□⇑p ↔ □⊥ ∨ p`).  Under D there are no dead ends.
+* *Comparison with `∀ⁱ`.*  Outermost-only `⇑ⁱA` **is** `∀ⁱ` with the index on the type: every use of `⇑x : ⇑A` at
+  `c` is `⇑` of a formula (`⇑x ≡ ⇑y` is `⇑(x ≡ y)`; atoms cannot mix `⇑x` with `c`'s terms, signature types being
+  context-free) or needs nesting.  In K, D, T, 4 nesting with the collapse is the same language again, written
+  compositionally (pairs across worlds split into two binders).  With B, 5 the non-collapsing families are deposits,
+  determined by a source `m : □□A` the language already quantifies over.
+* ⭐*So `∀ⁱ` is a stand-in (user, 2026-12-07).*  Being equivalent to outermost-only types, which are not
+  compositional, the binders inherit their lack of principle.  The principled end state is `⇑` as a type former,
+  nested anywhere, `∀ⁱx:A` read as notation for `∀x:⇑ⁱA`.  Step 1's machinery (slots at walk nodes) is its
+  top-level case and stays.  Two questions remain: **presentation** (index on the type, term formers total:
+  notation in K, D, T, 4, nearly so with B, 5) and **power** (does `□(⇑A)` range over families no term denotes,
+  i.e. world-indexed choice: a Henkin-domain question like `□A`'s).  Both at the end state; clean-up entry in
+  `docs/v12-cleanup.md`.  Still the fallback if Craig fails somewhere.
 5. **The naming rule at every type**: a `ModalSys` flag; `Proof` rule (`∃`-elimination shape, as `cover`); its
    substitution and move cases; soundness for models satisfying the law (a `Model` field; full models do); the
    sequent rule (`□ψ` kept, fresh `x` with `◇_x ⊤, □_x ¬ψ`) with soundness, the ND translation and its cut case (it

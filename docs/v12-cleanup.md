@@ -397,6 +397,11 @@ with `⇑`/B, §12.61-12.62), K5/KD5 and the single-lift flags (`docs/claude-mem
   assumes `BindsHere`; `TreeCraig`'s `Placed`/`TStmt` carry a flag `w` for walk-node eigenroots.  Once the
   transcription along walks gives Craig for the whole language, retire Craig A and `CraigGen`, and decide whether the
   flag `w` stays (it marks the base fragment that `TreeNorm` eliminates to).
+* **V13: `∀ⁱ`/`∃ⁱ` binders are a stand-in for `⇑` as a type former** (stacked-core spec §5.20, "`∀ⁱ` against `⇑`
+  types").  The binders are equivalent to outermost-only `⇑ⁱA`, which is not compositional (`boxtm (⇑x)`,
+  `⟨⇑x, z⟩` untypable), so they inherit its lack of principle (user, 2026-12-07).  At the end state: `⇑` as a type
+  former, nested anywhere, with `∀ⁱx:A` as notation for `∀x:⇑ⁱA`; decide whether `□(⇑A)` ranges beyond what its
+  terms denote (the power question).  Step 1's machinery (slots at walk nodes) stays as the top-level case.
 
 ## 6. Small items, any time (roadmap)
 
