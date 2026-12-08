@@ -35,6 +35,13 @@ system (2026-11-17 end state).
   child law, so there is no child to state it at (none is given); it is stated at the parent, and its content is
   propositional (`◇⊤`), which is why its strong form lives at the subsingleton `𝟙`.  (v12 found the same from
   another side: function, relation or existence "is forced by whether a canonical arrow exists".)
+  * *D's natural form is `⊢ ◇⊤`, not `□p ⊢ ◇p`* (user, 2026-12-08).  It has no schematic letter, so nothing is
+    carried from one world to another: the propositional shadow of an arrow operation with no determinate target.
+    `□p → ◇p` is derived in K, as its object form `□A → ◇A` on a witness (v12m `D_schema`) is derived from strong
+    D by K's `strength`; reading the derived form as primary is what sent us looking for a map of D's own.  Weak
+    and strong D are then one formula, plain and witnessed: `⊢ ◇⊤` (`D_open`, open a world) and
+    `⊢ ∃x:◇𝟙.◇_x ⊤` (v12's `D_ex`; witnessed `D_open`, open a world with its source, clean-up entry), as `◇_x`
+    is to `◇`.
   * Weak D: opening a new world (`D_open`, `Der.serial`), frame-only.  Strong D: `DStrongW`, a held possible
     object witnesses `◇⊤` (`∃x:◇𝟙.◇_x ⊤`); by K's `strength` it gives `□A → ◇A` on that witness at every type
     (v12m `Proof.D_schema`).  Not a surjectivity.
