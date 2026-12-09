@@ -126,19 +126,31 @@ existence, because the possible object really is somewhere, at some possible wor
 * *Bound indices* (de Bruijn) refer to worlds introduced by `□` bodies inside the formula (`◇ = ¬□¬`
   included).  The index counts the `□`s that lie strictly between the reference and the `□` that introduced
   the world, along the formula's syntax tree.  `⇑` is not counted: it moves the focus but introduces no
-  world.  Bound indices are printed in a different colour (or, for monochrome print, with a mark such as a
-  hat, `0̂`).  They are not names either: they only record which enclosing `□` a step lands in.  Formulas
+  world.  They are not names either: they only record which enclosing `□` a step lands in.  Formulas
   that differ only in the choice of bound names are literally the same formula.
+* *Typography (user, 2026-12-09).*  A bound index is a **boxed numeral**, a numeral in a small square
+  (LaTeX `\boxed{0}`, tight `\fboxsep`; written `▢0` in these notes).  The box ties the index to the `□`
+  binder it counts back to.  The `□` itself stays plain, as `λ` does under de Bruijn indices.  Free indices
+  are plain numerals, matching the numbered node circles of the picture.  `□ₖ` (subscripted box) was not
+  used because it is reserved for "`□` at walk node `k`".
 * *Rules.*  These are the locally nameless pattern, as for `∀`:
   * □E along `f → l` *opens* the body: the indices pointing at the outermost `□` become the free node `l`.
   * □I *closes* the premise at the eigen-node `c`: `c` becomes the index counting back to the new `□`.
 * *Examples.*
-  * K: `□P(x_{[0̂]})` with `x : □A` at 0.  □E to node 1 gives `P(x_{[1]})`.
-  * T: both routes from `x : □□A` at 0 into one `□` body are `□(P(x_{[0,0̂]}) ∧ P(x_{[0̂,0̂]}))`.  The
+  * K: `□P(x_{[▢0]})` with `x : □A` at 0.  □E to node 1 gives `P(x_{[1]})`.
+  * T: both routes from `x : □□A` at 0 into one `□` body are `□(P(x_{[0,▢0]}) ∧ P(x_{[▢0,▢0]}))`.  The
     first takes the loop at 0, the second the loop at the successor.
-  * B: `□⇑P(x_{[0̂,0]})` goes out to the successor and back to 0.  Free and bound indices can alternate.
-  * 5 with `⇑`: `□(Q ∧ ⇑□R(x_{[1̂,0̂]}))`.  The step lands in the outer body's world, then side-steps to the
-    inner body's world.  Both `□`s enclose `R`, so the indices stay correct whatever `⇑` did in between.
+  * B: `□⇑P(x_{[▢0,0]})`, with `x : □□Var` at the root 0.  The first step goes along the edge into the
+    body's world `c`, giving `x_{[▢0]} : □Var` there.  The second goes back along the converse `c → 0`,
+    giving `x_{[▢0,0]} : Var` at 0.  The atom must be at the focus, so `⇑` is needed to bring the focus
+    back to 0 before `P` applies.
+    * Reading: for every successor, carry `x`'s value there back to the root; `P` holds of the result.
+      This is B's transport map (§1): `x_{[▢0]}` is `m : □A` at the child, and `x_{[▢0,0]}` is
+      `m.back : ⇑A`.
+    * Free and bound indices can alternate.
+  * 5 with `⇑`: `□(Q ∧ ⇑□R(x_{[▢1,▢0]}))`.  The first step lands in the outer body's world, the second
+    side-steps to the inner body's world.  Both `□`s enclose `R`, so the indices stay correct whatever
+    `⇑` did in between.
 * *Why it is uniform.*  Every world that a route passes through is either a tree node or the world of an
   enclosing `□`.  A subformula's context adds one world per enclosing `□` and nothing else.  So every route
   can be written in this notation in every system, with no per-axiom labels.
