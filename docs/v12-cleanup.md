@@ -387,10 +387,11 @@ with `⇑`/B, §12.61-12.62), K5/KD5 and the single-lift flags (`docs/claude-mem
   (`MFB.convN` per branch) must work at a node of a larger tree, so atoms' paths must keep the slot counter when
   the tree has slots off the path (a "slots only on ancestors" placement fact, or lowering that drops slot-free
   layers only), and pieces at different nodes of the tree stay as located formulas.
-* **V13: `□ᵇₖ`/`□ˢₖ` as an end-state exception** (stacked-core spec §5.20, "Proposed revision (user, 2026-12-09)").
-  If the gated two-former version replaces the ungated `□ₖ`, B and 5 each add a formula former.  This departs from the
-  2026-11-17 rule "same formers everywhere".  At the end state, either fold them into the arrow-operation framing
-  (write-up notes §1) or justify the exception.
+* **V13: the move back and `□ˢ` as end-state exceptions** (stacked-core spec §5.20, "Revised again (user,
+  2026-12-09)").  If they replace the ungated `□ₖ`, two formers are typed only under some axioms: the move back to a
+  held world (B, or within 5's cluster) and `□ˢ` at the root (K5, KD5).  This departs from the 2026-11-17 rule
+  "same formers everywhere".  At the end state, either fold them into the arrow-operation framing (write-up notes
+  §1) or justify the exception.  Also decide whether the forgetting `⇑` stays once it is known whether it is needed.
 * **V13 tree Craig: `TreeNorm` after `□ₖ`** (stacked-core spec §5.20, "Decided: `□ₖ` without a route gate").  Once
   the transcription along walks is built, Craig at the bottom needs neither `MFB.normal` (`QML_v13_TreeNorm`) nor
   `TreeConv`'s branch conversion.  Leaning (2026-12-06): keep `MFB.normal` as the **elimination step** (normalise,
