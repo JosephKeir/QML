@@ -1,0 +1,270 @@
+% Layout for derivations in tree natural deduction (V13).
+%
+% One derivation line =  picture of the tree | contexts, vertex 0 at the bottom; the focus's row
+% also carries the line number, the conclusion "|- phi" and the rule.
+%
+% * Vertices: numerals in circles, numbered from the root, level by level, left to right.
+% * Focus: the filled vertex (and its row in the context column, in the same colour).
+% * Tree: black edges, parent to child, always drawn (they are the only edges the tree has).
+% * Walk: each step is a coloured arc drawn beside the edges, along whatever arrow it takes:
+%   a child (alongside its edge), 4's composite (over the skipped node), 5's side step
+%   (between siblings, with no edge under it), B's converse (back down beside the edge), T's
+%   loop.  The walk nodes behind the focus carry the label  ⇑^i  ("i steps back"), the very
+%   operator (⇑^i, ∀^i, □_i) that reaches that node from the focus.  A node visited twice gets
+%   ⇑^{1,3}, say.  Redefine \qwalklabel to number the walk from its start instead.
+% * Terms (write-up notes §6): \qx{x}{l_1,...,l_k} = x_{[l_1,...,l_k]} lists the heads of x's
+%   route.  The start is x's declaring node, so it is not written, and there is one index per
+%   modal type former stripped: from x : □□A, x_{[l]} : □A and x_{[l,l']} : A (V13's VarSymb:
+%   a root plus steps, each naming its target only).  Free indices are plain numerals, the
+%   numbered vertices of the picture.  Bound indices are boxed numerals, \qb{i}: de Bruijn
+%   indices counting the □s strictly between the term and the □ whose world it is (⇑ not
+%   counted).  The □ itself stays plain.  □E opens (the outermost □'s index becomes the target
+%   vertex); □I closes (the eigen-vertex becomes an index).
+%
+% Needs only tikz (arrows.meta, positioning), amssymb, longtable, array.
+
+\documentclass{article}
+\usepackage[margin=2cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{longtable,array}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+
+% ---------------------------------------------------------------- the package part ----------
+\definecolor{qfocus}{RGB}{0,84,166}
+\definecolor{qwalk}{RGB}{196,78,0}
+
+% Each vertex's context is one table row, with pitch \qpitch; the tree is drawn in vertex 0's
+% row with one level per \qpitch, so in a chain each vertex sits level with its context.
+\newlength\qpitch
+\newlength\qgap
+\newcommand\qstretch{1.5}
+
+\tikzset{
+  qtree/.style={x=2.6ex, y=\qpitch, baseline={([yshift=-.55ex]q0.center)}},
+  qvert/.style={circle, draw, thin, inner sep=0pt, minimum size=2.1ex, font=\scriptsize},
+  qfoc/.style={qvert, draw=qfocus, fill=qfocus, text=white, font=\scriptsize\bfseries},
+  qedge/.style={thin},
+  qstep/.style={draw=qwalk, thick, -{Stealth[length=1ex]}},
+  qwlab/.style={text=qwalk, inner sep=.3pt, font=\scriptsize},
+}
+
+% Tree body (inside \qline's second argument):
+% \qv{label}{x}{level}      a vertex      \qfv{label}{x}{level}   the focus vertex
+\newcommand\qv[4][]{\node[qvert,#1] (q#2) at (#3,#4) {#2};}
+\newcommand\qfv[3]{\qv[qfoc]{#1}{#2}{#3}}
+% \qe{a}{b}                 a tree edge, parent a to child b (draw every one)
+\newcommand\qe[2]{\draw[qedge] (q#1) -- (q#2);}
+% \qw[bend]{a}{b}           a walk step a -> b, an arc beside the edges; [bend right=..] etc.
+%                           to put it on the other side
+\newcommand\qw[3][bend left=40]{\draw[qstep] (q#2) to[#1] (q#3);}
+% \qwloop{a}                a loop step (T) at a
+\newcommand\qwloop[1]{\draw[qstep] (q#1) to[out=110,in=160,looseness=7] (q#1);}
+% \qup[pos]{a}{i}           walk label: a is i steps back from the focus (pos: right, left, ...)
+\def\qone{1}
+\newcommand\qwalklabel[1]{\def\qtmp{#1}\ifx\qtmp\qone\Uparrow\else\Uparrow^{#1}\fi}
+\newcommand\qup[3][right]{\node[qwlab, #1=.25ex of q#2] {$\qwalklabel{#3}$};}
+
+% Context rows (inside \qline's third argument), top vertex first, so vertex 0 is at the bottom:
+%   \qc{i}{variables}{hypotheses}              a vertex's context
+%   \qf{i}{variables}{hypotheses}{conclusion}  the focus: also carries no., |- phi and the rule
+\newcommand\qnil{\cdot}
+\newcommand\qctx[2]{(#1\,;\;#2)}
+\newcommand\qthisno{}\newcommand\qthisrule{}\newcommand\qthistree{}
+\newcommand\qtreeif[1]{\ifnum#1=0
+  \smash[t]{\begin{tikzpicture}[qtree]\qthistree\end{tikzpicture}}\fi}
+\def\qendgap{\\[\qgap]}\def\qendrow{\\}
+\newcommand\qend[1]{\ifnum#1=0 \expandafter\qendgap\else\expandafter\qendrow\fi}
+\newcommand\qc[3]{%
+  & \qtreeif{#1} & {\scriptstyle #1}: & \qctx{#2}{#3} & & \qend{#1}}
+\newcommand\qf[4]{%
+  \qthisno. & \qtreeif{#1} & {\scriptstyle\color{qfocus}\mathbf{#1}}: & \qctx{#2}{#3}
+  & \vdash #4 & \qthisrule \qend{#1}}
+
+% The derivation.  \qline{n}{tree body}{context rows}{justification}
+\newenvironment{qderiv}
+  {\renewcommand\arraystretch{\qstretch}%
+   \setlength\qpitch{\qstretch\baselineskip}\setlength\qgap{.7\qpitch}%
+   \begin{longtable}{@{}r@{\quad}c@{\quad}>{$}r<{$}@{\,}>{$}l<{$}@{\quad}>{$}l<{$}@{\qquad}l@{}}}
+  {\end{longtable}}
+\newcommand\qline[4]{\gdef\qthisno{#1}\gdef\qthistree{#2}\gdef\qthisrule{#4}#3}
+
+% Terms.  \qx{x}{route}   x with its route, e.g. \qx{x}{\qb{0},1}
+%         \qb{i}          a bound world index: a boxed numeral (any math style, sized to fit)
+\newcommand\qx[2]{#1_{[#2]}}
+\newcommand\qbox[2]{{\setlength\fboxsep{.5pt}\setlength\fboxrule{.4pt}%
+  \fbox{$\mathsurround=0pt #1#2$}}}
+\newcommand\qb[1]{\mathchoice{\qbox\displaystyle{#1}}{\qbox\textstyle{#1}}%
+  {\qbox\scriptstyle{#1}}{\qbox\scriptscriptstyle{#1}}}
+
+% ---------------------------------------------------------------- notation for the examples -
+\newcommand\allx[3]{\forall #1{:}#2.\,#3}
+\newcommand\up{\mathord{\Uparrow}}   % ⇑ as a prefix operator (\Uparrow alone is a relation)
+
+\begin{document}
+
+\section*{K: necessary objects}
+
+\[ x : \Box A \;;\; \Box\allx{y}{A}{P(y)} \;\vdash\; \Box P(\qx{x}{\qb0}) \]
+
+\begin{qderiv}
+\qline{1}
+  {\qfv{0}{0}{0}}
+  {\qf{0}{x : \Box A}{\Box\allx{y}{A}{P(y)}}{\Box\allx{y}{A}{P(y)}}}
+  {hyp}
+\qline{2}
+  {\qv{0}{0}{0} \qfv{1}{0}{1} \qe{0}{1} \qw{0}{1} \qup{0}{1}}
+  {\qf{1}{\qnil}{\qnil}{\allx{y}{A}{P(y)}}
+   \qc{0}{x : \Box A}{\Box\allx{y}{A}{P(y)}}}
+  {$\Box$E 1}
+\qline{3}
+  {\qv{0}{0}{0} \qfv{1}{0}{1} \qe{0}{1} \qw{0}{1} \qup{0}{1}}
+  {\qf{1}{\qnil}{\qnil}{P(\qx{x}{1})}
+   \qc{0}{x : \Box A}{\Box\allx{y}{A}{P(y)}}}
+  {$\forall$E 2}
+\qline{4}
+  {\qfv{0}{0}{0}}
+  {\qf{0}{x : \Box A}{\Box\allx{y}{A}{P(y)}}{\Box P(\qx{x}{\qb0})}}
+  {$\Box$I 2--3, closing 1}
+\end{qderiv}
+
+\section*{4: $\Box p \vdash \Box\Box p$}
+
+$\Box$E along the composite leaves the walk $0 \to 2$; $p$ has no $\Uparrow$, so it holds at every
+visit to 2 (\texttt{Proof.reroute} to the walk-free place, then weakening to a longer walk).
+
+\begin{qderiv}
+\qline{1}
+  {\qfv{0}{0}{0} \qv{1}{0}{1} \qv{2}{0}{2} \qe{0}{1} \qe{1}{2}}
+  {\qc{2}{\qnil}{\qnil}
+   \qc{1}{\qnil}{\qnil}
+   \qf{0}{\qnil}{\Box p}{\Box p}}
+  {hyp}
+\qline{2}
+  {\qv{0}{0}{0} \qv{1}{0}{1} \qfv{2}{0}{2} \qe{0}{1} \qe{1}{2}
+   \qw[bend left=50]{0}{2} \qup{0}{1}}
+  {\qf{2}{\qnil}{\qnil}{p}
+   \qc{1}{\qnil}{\qnil}
+   \qc{0}{\qnil}{\Box p}}
+  {$\Box$E 1, composite $0 \to 2$}
+\qline{3}
+  {\qv{0}{0}{0} \qv{1}{0}{1} \qfv{2}{0}{2} \qe{0}{1} \qe{1}{2}}
+  {\qf{2}{\qnil}{\qnil}{p}
+   \qc{1}{\qnil}{\qnil}
+   \qc{0}{\qnil}{\Box p}}
+  {reroute 2 (no walk)}
+\qline{4}
+  {\qv{0}{0}{0} \qv{1}{0}{1} \qfv{2}{0}{2} \qe{0}{1} \qe{1}{2}
+   \qw{0}{1} \qw{1}{2} \qup{1}{1} \qup{0}{2}}
+  {\qf{2}{\qnil}{\qnil}{p}
+   \qc{1}{\qnil}{\qnil}
+   \qc{0}{\qnil}{\Box p}}
+  {weakening 3 (longer walk)}
+\qline{5}
+  {\qv{0}{0}{0} \qfv{1}{0}{1} \qe{0}{1} \qw{0}{1} \qup{0}{1}}
+  {\qf{1}{\qnil}{\qnil}{\Box p}
+   \qc{0}{\qnil}{\Box p}}
+  {$\Box$I 4}
+\qline{6}
+  {\qfv{0}{0}{0}}
+  {\qf{0}{\qnil}{\Box p}{\Box\Box p}}
+  {$\Box$I 5}
+\end{qderiv}
+
+\section*{Moves along each kind of arrow}
+
+$\Box$E moves the focus along an arrow, and the move becomes the walk's last step
+(\texttt{Proof.box\_elim}, \texttt{Ctx.go}).  Black: the tree's edges.  Orange: the walk.
+
+\begin{qderiv}
+\qline{1}
+  {\qfv{0}{0}{0} \qv{1}{0}{1} \qv{2}{0}{2} \qe{0}{1} \qe{1}{2}}
+  {\qc{2}{\qnil}{\qnil}
+   \qc{1}{\qnil}{\qnil}
+   \qf{0}{\qnil}{\qnil}{\Box p}}
+  {given}
+\qline{2}
+  {\qv{0}{0}{0} \qv{1}{0}{1} \qfv{2}{0}{2} \qe{0}{1} \qe{1}{2}
+   \qw[bend left=50]{0}{2} \qup{0}{1}}
+  {\qf{2}{\qnil}{\qnil}{p}
+   \qc{1}{\qnil}{\qnil}
+   \qc{0}{\qnil}{\qnil}}
+  {$\Box$E 1, 4: composite $0 \to 2$}
+\qline{3}
+  {\qv{0}{0}{0} \qfv{1}{-1}{1} \qv{2}{1}{1} \qe{0}{1} \qe{0}{2}
+   \qw{0}{1} \qup{0}{1}}
+  {\qc{2}{\qnil}{\qnil}
+   \qf{1}{\qnil}{\qnil}{\Box p}
+   \qc{0}{\qnil}{\qnil}}
+  {given}
+\qline{4}
+  {\qv{0}{0}{0} \qv{1}{-1}{1} \qfv{2}{1}{1} \qe{0}{1} \qe{0}{2}
+   \qw{0}{1} \qw[bend left=45]{1}{2} \qup[left]{1}{1} \qup{0}{2}}
+  {\qf{2}{\qnil}{\qnil}{p}
+   \qc{1}{\qnil}{\qnil}
+   \qc{0}{\qnil}{\qnil}}
+  {$\Box$E 3, 5: side step $1 \to 2$}
+\qline{5}
+  {\qv{0}{0}{0} \qfv{1}{0}{1} \qe{0}{1} \qw{0}{1} \qup{0}{1}}
+  {\qf{1}{\qnil}{\qnil}{\Box p}
+   \qc{0}{\qnil}{\qnil}}
+  {given}
+\qline{6}
+  {\qfv{0}{0}{0} \qv{1}{0}{1} \qe{0}{1} \qw{0}{1} \qw{1}{0} \qup{1}{1} \qup{0}{2}}
+  {\qc{1}{\qnil}{\qnil}
+   \qf{0}{\qnil}{\qnil}{p}}
+  {$\Box$E 5, B: converse $1 \to 0$}
+\end{qderiv}
+
+\section*{Routes: free and bound indices}
+
+A term lists the vertices its route arrives at; its start is the vertex declaring the variable.
+Bound indices are boxed and count the $\Box$s between the term and the $\Box$ whose world they
+name ($\Uparrow$ is not counted):
+with $x : \Box\Box A$ declared at $0$,
+\[
+\renewcommand\arraystretch{1.4}
+\begin{array}{l@{\qquad}l}
+  \text{T} & \Box\bigl(P(\qx{x}{0,\qb0}) \land P(\qx{x}{\qb0,\qb0})\bigr) \\
+  \text{B} & \Box\up P(\qx{x}{\qb0,0}) \\
+  \text{5} & \Box\bigl(Q \land \up\Box R(\qx{x}{\qb1,\qb0})\bigr)
+\end{array}
+\]
+The B formula opened: out along the edge to 1, back along the converse to 0
+($\qx{x}{1} : \Box A$ at 1, $\qx{x}{1,0} : A$ at 0); this is B's map
+$\mathit{back} : \Box A \to \up A$.
+
+\begin{qderiv}
+\qline{1}
+  {\qfv{0}{0}{0}}
+  {\qf{0}{x : \Box\Box A}{\qnil}{\Box\up P(\qx{x}{\qb0,0})}}
+  {given}
+\qline{2}
+  {\qv{0}{0}{0} \qfv{1}{0}{1} \qe{0}{1} \qw{0}{1} \qup{0}{1}}
+  {\qf{1}{\qnil}{\qnil}{\up P(\qx{x}{1,0})}
+   \qc{0}{x : \Box\Box A}{\qnil}}
+  {$\Box$E 1, opening at 1}
+\qline{3}
+  {\qfv{0}{0}{0} \qv{1}{0}{1} \qe{0}{1}}
+  {\qc{1}{\qnil}{\qnil}
+   \qf{0}{x : \Box\Box A}{\qnil}{P(\qx{x}{1,0})}}
+  {$\Uparrow$E 2}
+\end{qderiv}
+
+\section*{Layout specimen: branching, a revisited node}
+
+Walk $0 \to 2 \to 2 \to 3$ (a T loop at 2); vertex 1 is off the walk.
+
+\begin{qderiv}
+\qline{7}
+  {\qv{0}{0}{0} \qv{1}{-1}{1} \qv{2}{1}{1} \qfv{3}{1}{2}
+   \qe{0}{1} \qe{0}{2} \qe{2}{3} \qw{0}{2} \qwloop{2} \qw{2}{3}
+   \qup{2}{1,2} \qup{0}{3}}
+  {\qf{3}{z : A}{P(z)}{\exists^{2} y{:}A.\,R(y,z)}
+   \qc{2}{y : \Diamond A}{Q}
+   \qc{1}{\qnil}{\Box Q}
+   \qc{0}{x : \Box A}{\Box\Box Q,\ \Diamond\top}}
+  {(specimen)}
+\end{qderiv}
+
+\end{document}
