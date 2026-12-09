@@ -3439,6 +3439,42 @@ walk (no index).  Consequences (paper):
   4. The transcription (`MFB.conv` along a walk, `sat_conv` with `⇑ⁱ`), and Craig at the bottom for the cube:
      500-1 000.
   Then (G) at walk contexts and (T) on larger trees as before.
+*Proposed revision (user, 2026-12-09; paper, nothing built): gated, with routes recorded arrow by arrow, as two
+formers.*  ⚠ *Reopens the 2026-12-06 decision above; settle it before step 2.*
+* *Why.*  An ungated step `e → q` is not a move.  That breaks the invariant that every walk step is an arrow, which
+  three things use:
+  * `Tree.Walk.head_arrow`, used in (U);
+  * the transport maps through `⇑` (K's `⇑□A → A` needs an arrow from the walk predecessor to here);
+  * the reading of soundness as a homomorphism, where each walk step maps to an R-edge.
+
+  The walk should mean the worlds held in mind, each reached by a move from a held world.
+* *Where routes exist.*
+  * **B**: the tree is connected by converses.
+  * **5**: all non-root nodes form one cluster and each sees exactly it.  If `t → u`, Euclid gives `u → u`, then
+    `w → u`, then `u → v` for `u → w → v`.  The root sees a subset of the cluster, which can be proper without 4.
+  * **Strong 4 without B or 5**: no route.  It is the only strong law whose surjectivity puts the preimage at an
+    arrow's *source*, depending on its target: `keep : ⇑□A → □A` runs parent → child, and the other laws' maps run
+    child → parent or stay at one world.  So information flows against the arrows with nothing to carry it back.
+* *Two formers, each with a fixed walk shape.*  One former whose recorded route depended on the system would shift
+  the `⇑` indices in its body between systems.  For example, a KB formula's indices would change in S5, so KB's
+  theorems would not be S5's.
+  * `□ᵇₖ` ("back", B): branch at walk node `k`; the walk records `k` converse steps, then the edge (`k+1` steps).
+  * `□ˢₖ` ("side", 5): the same branch; the walk records one Euclidean step `e → q`.
+  * Semantics for both, as before: `∀ v, R (η.world m) v → sat (η.push q v) φ`.  The names follow §1 of
+    `docs/writeup-notes.md` (B's `back`, 5's `side`).
+* *What is new by system.*
+  * B: any `k`.
+  * K5, KD5: only `□ˢ` at the walk's start (the root).  Every other instance is plain `□` semantically, but keeps
+    `q` a child of `m`, so the multiformula's addresses stay typed.
+  * K45, KD45, KB5, S5: nothing beyond `□`.
+  * K, D, T, 4 (weak; strong T and D): nothing (normal form).
+* *To check on paper.*  Under 5, that `e → q` and the addresses `m → q` are given by `Tree.Arrow`'s Euclidean
+  closure, through transitivity at non-root positions, including `eucl`'s `Free` conditions.
+* *Costs.*
+  * An exception to the 2026-11-17 end state (same formers everywhere): axioms add arrow operations, and two of them
+    add a gated former (entry in `docs/v12-cleanup.md` §5).
+  * Craig at the bottom for strong 4 without B or 5 is possibly lost.  That is acceptable under the recorded
+    priorities, but no counterexample has been checked.
 *Eliminability (2026-12-06, the user's question; paper).*
 * *No general elimination.*  The new devices add expressive power even in K: `□∃x:⇑(□Var) P(x.box v)` ("every
   successor has a necessary object of here with `P` there", `x` chosen per successor) lies strictly between the base
