@@ -12,9 +12,9 @@
 %   loop.  The walk nodes behind the focus carry the label  ⇑^i  ("i steps back"), the very
 %   operator (⇑^i, ∀^i, □_i) that reaches that node from the focus.  A node visited twice gets
 %   ⇑^{1,3}, say.  Redefine \qwalklabel to number the walk from its start instead.
-% * Terms (write-up notes §6): \qx{x}{l_1,...,l_k} = x_{[l_1,...,l_k]} lists the heads of x's
+% * Terms (write-up notes §6): \qx{x}{l_1,...,l_k} = x_{l_1,...,l_k} lists the heads of x's
 %   route.  The start is x's declaring node, so it is not written, and there is one index per
-%   modal type former stripped: from x : □□A, x_{[l]} : □A and x_{[l,l']} : A (V13's VarSymb:
+%   modal type former stripped: from x : □□A, x_{l} : □A and x_{l,l'} : A (V13's VarSymb:
 %   a root plus steps, each naming its target only).  Free indices are plain numerals, the
 %   numbered vertices of the picture.  Bound indices are boxed numerals, \qb{i}: de Bruijn
 %   indices counting the □s strictly between the term and the □ whose world it is (⇑ not
@@ -91,7 +91,7 @@
 
 % Terms.  \qx{x}{route}   x with its route, e.g. \qx{x}{\qb{0},1}
 %         \qb{i}          a bound world index: a boxed numeral (any math style, sized to fit)
-\newcommand\qx[2]{#1_{[#2]}}
+\newcommand\qx[2]{#1_{#2}}
 \newcommand\qbox[2]{{\setlength\fboxsep{.5pt}\setlength\fboxrule{.4pt}%
   \fbox{$\mathsurround=0pt #1#2$}}}
 \newcommand\qb[1]{\mathchoice{\qbox\displaystyle{#1}}{\qbox\textstyle{#1}}%

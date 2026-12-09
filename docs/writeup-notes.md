@@ -117,9 +117,9 @@ existence, because the possible object really is somewhere, at some possible wor
 *(Decided 2026-12-09, user; layout in `docs/tree-nd-layout.tex`.)*
 
 * *A term lists the heads of its route.*  A term reached from `x` by modal steps is written
-  `x_{[l₁,…,l_k]}`, where `l₁,…,l_k` are the worlds the steps arrive at, in order.  The start is not written:
+  `x_{l₁,…,l_k}`, where `l₁,…,l_k` are the worlds the steps arrive at, in order.  The start is not written:
   it is the node where `x` is declared.  So the number of indices is the number of modal type formers
-  stripped: from `x : □□A`, `x_{[l]} : □A` and `x_{[l,l']} : A`.  This is the Lean address exactly:
+  stripped: from `x : □□A`, `x_{l} : □A` and `x_{l,l'} : A`.  This is the Lean address exactly:
   `VarSymb` is a root plus steps, and a `box l`/`dia l` step names only its target position.
 * *Free indices* are nodes of the displayed tree, numbered in the picture.  They name nodes of the diagram,
   not worlds.  In a theorem statement, the only free node is the root, which is the point of evaluation.
@@ -137,18 +137,18 @@ existence, because the possible object really is somewhere, at some possible wor
   * □E along `f → l` *opens* the body: the indices pointing at the outermost `□` become the free node `l`.
   * □I *closes* the premise at the eigen-node `c`: `c` becomes the index counting back to the new `□`.
 * *Examples.*
-  * K: `□P(x_{[▢0]})` with `x : □A` at 0.  □E to node 1 gives `P(x_{[1]})`.
-  * T: both routes from `x : □□A` at 0 into one `□` body are `□(P(x_{[0,▢0]}) ∧ P(x_{[▢0,▢0]}))`.  The
+  * K: `□P(x_{▢0})` with `x : □A` at 0.  □E to node 1 gives `P(x_{1})`.
+  * T: both routes from `x : □□A` at 0 into one `□` body are `□(P(x_{0,▢0}) ∧ P(x_{▢0,▢0}))`.  The
     first takes the loop at 0, the second the loop at the successor.
-  * B: `□⇑P(x_{[▢0,0]})`, with `x : □□Var` at the root 0.  The first step goes along the edge into the
-    body's world `c`, giving `x_{[▢0]} : □Var` there.  The second goes back along the converse `c → 0`,
-    giving `x_{[▢0,0]} : Var` at 0.  The atom must be at the focus, so `⇑` is needed to bring the focus
+  * B: `□⇑P(x_{▢0,0})`, with `x : □□Var` at the root 0.  The first step goes along the edge into the
+    body's world `c`, giving `x_{▢0} : □Var` there.  The second goes back along the converse `c → 0`,
+    giving `x_{▢0,0} : Var` at 0.  The atom must be at the focus, so `⇑` is needed to bring the focus
     back to 0 before `P` applies.
     * Reading: for every successor, carry `x`'s value there back to the root; `P` holds of the result.
-      This is B's transport map (§1): `x_{[▢0]}` is `m : □A` at the child, and `x_{[▢0,0]}` is
+      This is B's transport map (§1): `x_{▢0}` is `m : □A` at the child, and `x_{▢0,0}` is
       `m.back : ⇑A`.
     * Free and bound indices can alternate.
-  * 5 with `⇑`: `□(Q ∧ ⇑□R(x_{[▢1,▢0]}))`.  The first step lands in the outer body's world, the second
+  * 5 with `⇑`: `□(Q ∧ ⇑□R(x_{▢1,▢0}))`.  The first step lands in the outer body's world, the second
     side-steps to the inner body's world.  Both `□`s enclose `R`, so the indices stay correct whatever
     `⇑` did in between.
 * *Why it is uniform.*  Every world that a route passes through is either a tree node or the world of an
