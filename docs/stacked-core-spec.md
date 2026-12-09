@@ -3475,6 +3475,53 @@ formers.*  ⚠ *Reopens the 2026-12-06 decision above; settle it before step 2.*
     add a gated former (entry in `docs/v12-cleanup.md` §5).
   * Craig at the bottom for strong 4 without B or 5 is possibly lost.  That is acceptable under the recorded
     priorities, but no counterexample has been checked.
+
+*Revised again (user, 2026-12-09; paper, nothing built): moves back to held worlds, named lexically.*  This
+supersedes `□ᵇₖ` above.  `□ˢ` stays, for the root only.
+* *The move back.*  "Back to `▢j`": the focus moves to the world of the `j`-th enclosing `□`, or to a free node on
+  a derivation line.  This is the same boxed de Bruijn indexing as bound worlds in terms (`docs/writeup-notes.md`
+  §6).  Nothing is forgotten.
+  * **The walk counts every move.**  It records the route arrow by arrow: under B, the converse steps retracing
+    the walk; under 5, one Euclidean step.  So the walk's length is the number of moves actually taken, and each
+    step is an R-edge.
+  * The index names only the target, and retrace steps add no `□`, so no index shifts.  The arithmetic is
+    automatic.
+  * Lean: the former carries the target position, as `box l` does.
+* *Typed when a route of moves exists.*
+  * B: always.
+  * 5: any non-root target (non-root nodes are mutually one Euclidean step apart).
+  * K, D, T, 4: never (no route back).
+  * Branching at a held world is "back to `▢j`" followed by `□`.  Under B, the walk-node binders are then
+    derivable: `∀ⁱx.φ` is: back to the binder's world, `∀x`, back to the starting world, `φ`.
+* *One former suffices.*  The recorded route is invisible to the syntax, so systems may record different routes
+  without changing any formula's meaning.  The KB/S5 inclusion problem, which motivated fixed-shape formers,
+  disappears.
+  * ⚠ The built `∀ⁱ`/`∃ⁱ` count walk steps.  Under this plan they must count lexically too, or carry positions,
+    or retrace steps would shift them.
+* *Strong 5 travels the right way.*  In `Cover`'s 5 row the arrow is `q → p`, with the preimage `o` at `p`, the
+  arrow's target.  The dependency follows the arrow, within the cluster, where every direction is a move.  No
+  arrow enters the root, so strong 5 never makes the root depend on a later node.  Strong 4 is the only row whose
+  preimage sits at the arrow's source.
+* *K5, KD5 and the root.*  Nothing at the root depends on a later node:
+  * no map or cover leads into it;
+  * `side` gives `□A` objects at the root from a child's, but their content lies in the root's successors, where
+    `□ˢ` reaches it;
+  * strong D stays at one world.
+
+  So the transcription can state the root's atoms before leaving it.  5 then needs `□ˢ` at the root and the move
+  back within the cluster.
+* *Candidate end state.*  Every change of focus is a move: `□` (branch from the focus), `□E`, the move back (B, or
+  5's cluster), `□ˢ` at the root (K5, KD5).  The forgetting `⇑` would be eliminable everywhere: K, D, T and 4 by
+  the existing result (writeup §2), B and 5 by these operators.
+  * The forgetting `⇑` is **not ruled out** (user): it is well behaved (an undo, never a jump), and the only
+    case against it is that it may not be needed.
+* *Paper checks before step 2.*
+  1. Under 5, `Tree.Arrow`'s Euclidean closure gives the arrows used, including `eucl`'s `Free` conditions.
+  2. The move back passes the walk-only-former precedent (the rejected `⟲`).  Its type partner is the type of
+     objects at the target world.
+  3. The K5/KD5 root argument, checked against every row of `Cover`.
+  4. B's laws and the transcription restated with the move back.  The walk's length equals the moves taken
+     throughout.
 *Eliminability (2026-12-06, the user's question; paper).*
 * *No general elimination.*  The new devices add expressive power even in K: `□∃x:⇑(□Var) P(x.box v)` ("every
   successor has a necessary object of here with `P` there", `x` chosen per successor) lies strictly between the base
