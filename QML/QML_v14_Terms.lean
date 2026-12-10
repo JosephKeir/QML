@@ -8,13 +8,14 @@ Terms at a view, one introduction form for each type former (`docs/v14-plan.md` 
 an address of base type only (decided 2026-12-10), and a variable of another type is reached through
 its components and values.
 
-* `nutm t`: an object of `ν.B`, from a term `t` at `B` opened at a new, frozen branch of the focus
-  (`View.child`); the focus stays.  `□A`'s objects are `nutm (atm c t)`.
+* `nutm t`: an object of `ν.B`, from a term `t` at a new, frozen branch `c` of the focus
+  (`View.child`), the focus staying; its type is `t`'s closed over `c`.  `□A`'s objects are
+  `nutm (atm c t)`.  Introductions close, so `c` is gone from the type by construction.
 * `atm t u`: an object of `@t A`, from a term `u` formed at `t`, one move from the focus.
 * `opm y u`: an object of `◇⁰_y B`, from a term `u` with the possible content `y` opened.
 * `diatm x u`: a possible object built on the held possible object `x` (visible at the focus), from
-  a term `u` at the new frozen branch, with `x`'s content there opened (`View.diaBody`), at the
-  content type opened there.  It is
+  a term `u` at the new frozen branch, with `x`'s content there opened (`View.diaBody`); its
+  content type is `u`'s closed over the branch.  It is
   present where `x` is: a term redescribes contents, and never makes a new extent (D18).
 -/
 
@@ -75,7 +76,7 @@ mutual
     | unit {V : View} : Term σ V .unit
     | pair {V : View} {A B : Ty} : Term σ V A → Term σ V B → Term σ V (.prod A B)
     /-- `ν.B`'s objects: a term at a new, frozen branch, the focus staying. -/
-    | nutm {V : View} {B : Ty} : Term σ V.child (B.inst 0 V.c) → Term σ V (.nu B)
+    | nutm {V : View} {B : Ty} : Term σ V.child B → Term σ V (.nu (B.abst 0 V.c))
     /-- `@t A`'s objects: a term formed at `t`, one move away. -/
     | atm {V : View} {A : Ty} (t : Pos) (ha : V.tree.Arrow V.focus t) :
         Term σ (V.at t ha.has.2) A → Term σ V (.at (.free t) A)
@@ -85,7 +86,7 @@ mutual
     /-- `◇A`'s objects: built on a held possible object `x`, from a term at the new branch with
         `x`'s content opened (D18). -/
     | diatm {V : View} {A : Ty} (x : Addr) (hx : ∃ X, V.Ty x (.dia X)) :
-        Term σ (V.diaBody x hx) (A.inst 0 V.c) → Term σ V (.dia A)
+        Term σ (V.diaBody x hx) A → Term σ V (.dia (A.abst 0 V.c))
 end
 
 /-! ## Opening what was shifted -/
@@ -131,14 +132,41 @@ theorem Ty.inst_shift : ∀ (k : ℕ) (p : Pos) (A : Ty), (A.shift k).inst k p =
   | k, p, .opn y B => by simp only [Ty.shift, Ty.inst, Addr.inst_shift, Ty.inst_shift k p B]
   | k, p, .dia A => by simp only [Ty.shift, Ty.inst, Ty.inst_shift (k + 1) p A]
 
-/-- `□A`'s body, opened at the new branch: `@c A`. -/
-theorem Ty.box_inst (A : Ty) (c : Pos) :
-    (Ty.at (.bnd 0) (A.shift 0)).inst 0 c = .at (.free c) A := by
-  simp only [Ty.inst, WRef.inst, if_true, Ty.inst_shift]
+/-- `@c A` closed over `c`: `@▢0`, with `A` closed over `c`. -/
+theorem Ty.abst_at_self (A : Ty) (c : Pos) :
+    (Ty.at (.free c) A).abst 0 c = .at (.bnd 0) (A.abst 0 c) := by
+  simp only [Ty.abst, WRef.abst, if_true]
 
-/-- ⭐**A necessary object** from a term of `A` at the new branch: `nutm (atm c t)`, of type `□A`. -/
+/-- ⭐**A necessary object** from a term of `A` at the new branch: `nutm (atm c t)`, of type
+    `ν. @▢0 A`, with `A` closed over the branch (so `A` may say what holds there). -/
 def Term.boxtm {σ : Signature} {V : View} {A : Ty}
-    (t : Term σ (V.child.at V.c V.child_has_c) A) : Term σ V A.box :=
-  .nutm ((Ty.box_inst A V.c).symm ▸ Term.atm V.c V.arrow_child t)
+    (t : Term σ (V.child.at V.c V.child_has_c) A) :
+    Term σ V (.nu (.at (.bnd 0) (A.abst 0 V.c))) :=
+  Ty.abst_at_self A V.c ▸ .nutm (Term.atm V.c V.arrow_child t)
+
+/-! ## Support of terms' types -/
+
+/-- A type closed over a fresh branch is supported by the tree without it. -/
+theorem Tree.suppTy_abst_add {L : Tree} {c : Pos} {f : Bool} {B : Ty}
+    (hB : (L.add c f).SuppTy B) : (B.abst 0 c).Supp L.Has L.HasRoot 1 :=
+  Ty.Supp.mono (fun _ ⟨hq, h'⟩ => (Tree.has_add h').resolve_left hq)
+    (fun _ => Tree.hasRoot_add) (Nat.le_refl _) (Ty.Supp.abst (Nat.le_refl 0) hB)
+
+/-- ⭐**A term's type is supported by its view's tree.** -/
+theorem Term.suppTy : ∀ {V : View} {T : Ty}, Term σ V T → V.tree.SuppTy T
+  | _, _, .var _ _ => trivial
+  | _, _, .func _ => trivial
+  | _, _, .unit => trivial
+  | _, _, .pair s t => ⟨Term.suppTy s, Term.suppTy t⟩
+  | V, _, .nutm t => Tree.suppTy_abst_add (Term.suppTy t)
+  | V, _, .atm _ ha u => by
+      have hu := Term.suppTy u
+      exact ⟨(Tree.Arrow.has ha).2, hu⟩
+  | V, _, .opm y hy u => by
+      have hu := Term.suppTy u
+      exact ⟨hy.elim fun _ hX => (V.good.wit' hX).1, Tree.openW_le _ y hu⟩
+  | V, _, .diatm x hx u => by
+      have hu := Term.suppTy u
+      exact Tree.suppTy_abst_add (Tree.openW_le _ (V.contC x) hu)
 
 end V14

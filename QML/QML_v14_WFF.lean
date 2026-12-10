@@ -67,9 +67,11 @@ inductive WFF (σ : Signature) : Ctx → Type where
   | or {Γ : Ctx} : WFF σ Γ → WFF σ Γ → WFF σ Γ
   | imp {Γ : Ctx} : WFF σ Γ → WFF σ Γ → WFF σ Γ
   /-- `∀x:T φ`: every object of `T` at the focus. -/
-  | all {Γ : Ctx} (T : Ty) (hT : Γ.toView.WfTy T) : WFF σ (Γ.bind T) → WFF σ Γ
+  | all {Γ : Ctx} (T : Ty) (hT : Γ.toView.WfTy T) :
+      WFF σ (Γ.bind T (hT.supp Γ.good Γ.here)) → WFF σ Γ
   /-- `∃x:T φ`: some object of `T` at the focus. -/
-  | ex {Γ : Ctx} (T : Ty) (hT : Γ.toView.WfTy T) : WFF σ (Γ.bind T) → WFF σ Γ
+  | ex {Γ : Ctx} (T : Ty) (hT : Γ.toView.WfTy T) :
+      WFF σ (Γ.bind T (hT.supp Γ.good Γ.here)) → WFF σ Γ
   /-- `ν_m φ`: `φ` at every successor of the held world `m`, a new branch; the focus stays. -/
   | nu {Γ : Ctx} (m : Pos) (hm : Γ.tree.Has m) : WFF σ (Γ.nu m hm) → WFF σ Γ
   /-- `goto t φ`: `φ` at `t`, one move from the focus. -/

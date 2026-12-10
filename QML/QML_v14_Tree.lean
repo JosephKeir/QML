@@ -347,23 +347,25 @@ def openW (L : Tree) (y : Addr) : Tree :=
 /-! ## Typing types -/
 
 /-- ⭐**A well-formed type at a position**, in a tree whose next branch number is `bd`.  `ν.B`
-    opens `B` at a new branch of the position, which stays where it is; `@t A` needs a move to `t`
-    and forms `A` there; `◇⁰_y B` needs `y` a possible content and forms `B` with it opened; `◇A`
-    opens its content type at a new branch, and forms it there. -/
+    is formed at a new branch of the position, which stays where it is, and closed over it;
+    `@t A` needs a move to `t` and forms `A` there; `◇⁰_y B` needs `y` a possible content and
+    forms `B` with it opened; `◇A` forms its content type at a new branch, and closes it over
+    that branch.  Introductions close, so the fresh branch is gone from the type by
+    construction; eliminations open. -/
 inductive WfTy : Tree → ℕ → Pos → Ty → Prop
   | base {L : Tree} {bd : ℕ} {p : Pos} : WfTy L bd p .base
   | unit {L : Tree} {bd : ℕ} {p : Pos} : WfTy L bd p .unit
   | prod {L : Tree} {bd : ℕ} {p : Pos} {A B : Ty} :
       WfTy L bd p A → WfTy L bd p B → WfTy L bd p (.prod A B)
   | nu {L : Tree} {bd : ℕ} {p : Pos} {B : Ty} :
-      WfTy (L.add (bd :: p) false) (bd + 1) p (B.inst 0 (bd :: p)) → WfTy L bd p (.nu B)
+      WfTy (L.add (bd :: p) false) (bd + 1) p B → WfTy L bd p (.nu (B.abst 0 (bd :: p)))
   | «at» {L : Tree} {bd : ℕ} {p t : Pos} {A : Ty} :
       L.Arrow p t → WfTy L bd t A → WfTy L bd p (.at (.free t) A)
   | opn {L : Tree} {bd : ℕ} {p : Pos} {y : Addr} {X B : Ty} :
       L.Wit y X → WfTy (L.openW y) bd p B → WfTy L bd p (.opn y B)
   | dia {L : Tree} {bd : ℕ} {p : Pos} {A : Ty} :
-      WfTy (L.add (bd :: p) false) (bd + 1) (bd :: p) (A.inst 0 (bd :: p)) →
-        WfTy L bd p (.dia A)
+      WfTy (L.add (bd :: p) false) (bd + 1) (bd :: p) A →
+        WfTy L bd p (.dia (A.abst 0 (bd :: p)))
 
 end Tree
 

@@ -261,7 +261,7 @@ mutual
     | η, _, _, .pair s t =>
         (Term.interp η s).bind fun o₁ => (Term.interp η t).bind fun o₂ => o₁.pair o₂
     | η, V, _, .nutm (B := B) t =>
-        M.nuVal (η.world V.focus) (fun v => η.semTy (Bnd.cons v η.ρ₀) B)
+        M.nuVal (η.world V.focus) (fun v => η.semTy (Bnd.cons v η.ρ₀) (B.abst 0 V.c))
           fun v => Term.interp (η.push V.c v) t
     | η, V, _, .atm _ _ u =>
         (Term.interp η u).map fun o => ⟨η.world V.focus, .at o.1 o.2.1, o.2.2⟩
@@ -271,7 +271,7 @@ mutual
             some ⟨o.1, .opn ((η.get η.ρ₀ y).isSome = true) o.2.1, (⟨h⟩, o.2.2)⟩
           else none
     | η, V, _, .diatm (A := A) x _ u =>
-        M.diaVal (η.world V.focus) (fun v => η.semTy (Bnd.cons v η.ρ₀) A)
+        M.diaVal (η.world V.focus) (fun v => η.semTy (Bnd.cons v η.ρ₀) (A.abst 0 V.c))
           (fun v => ((η.push V.c v).get η.ρ₀ (V.contC x)).isSome)
           fun v => Term.interp (η.push V.c v) u
 end

@@ -263,7 +263,22 @@ extent world as `ν.B` binds the successor: `A` under one more index, opened whe
   as a condition, `sat`.
 * `QML_v14_SemTyping`: opening commutes with meaning (`Env.semTy_inst`, `Env.get_inst`) and typing of addresses
   (`Env.Fits.get`).  No casts beyond one rewrite of the type per step.
-* Next: agreement (environments that agree on what a formula mentions), moves and substitution, ND, soundness.
+* **Introductions close, eliminations open** (decided while building agreement, 2026-12-10).  `nutm`,
+  `diatm`, `WfTy.nu`/`dia` give `ν.(B.abst 0 c)`: a body type already naming the fresh `c` (e.g.
+  `@c A`) would otherwise refer to a non-existent world, and `Model.Full` would fail in every model.
+  Closing removes `c` by construction; `inst ∘ abst = id` unconditionally.  A gain: `boxtm` now types
+  bodies that mention their own successor (`ν.@▢0 ◇⁰_{z.dia ▢0} base`).
+* **Support** (`QML_v14_Supp`): which positions and roots a type mentions, with a bound depth.  `Tree.Good`
+  gains "roots' types are supported"; `bind`/`addEntry` take the proof.
+* `QML_v14_SemAgree`: meaning depends only on what is mentioned; the closing lemma; agreement of term
+  values and of `sat` on a tree.
+* Moves: `QML_v14_MoveSyn` (moving raw syntax commutes with opening, and with closing when nothing else
+  goes where the closed position goes), `QML_v14_SemMove` (moved syntax means the same along the map),
+  `QML_v14_Move` (tree and view maps, types moved with entries; a new branch to a new branch),
+  `QML_v14_MoveTerm` (`Term.move`, one cast at the closing introductions), `QML_v14_MoveWFF`
+  (`WfTy.move`, `Ctx.Moves`, `WFF.move`).  All constructive.
+* Next: moved terms and formulas mean the same (`sat (φ.move h) ↔ sat φ`), substitution of terms for
+  roots, ND, soundness.
 
 ### 7.3 Terms' values: operations, with a Henkin fallback
 
