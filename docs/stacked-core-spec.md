@@ -3489,8 +3489,20 @@ supersedes `□ᵇₖ` above.  `□ˢ` stays, for the root only.
   * Lean: the former carries the target position, as `box l` does.
 * *Typed when a route of moves exists.*
   * B: always.
-  * 5: any non-root target (non-root nodes are mutually one Euclidean step apart).
+  * 5: from any non-root focus to any non-root target, at any depth and in any branch, in one step.
+    `Tree.Arrow`'s `eucl` closes over all arrows, not only tree edges, so non-root nodes are mutually adjacent.
+    For example, `p → c, p → q` gives `c → q`, and then `c → g, c → q` gives `g → q`.  From the root, only its
+    children are reachable (under K5 the root does not see its grandchildren), and nothing moves into the root.
   * K, D, T, 4: never (no route back).
+  * *Rule for every combination:* an operator is typed exactly when its step is an arrow of the closure in force.
+    * K45: the root sees every non-root node, so `□ˢ` is plain `□`.
+    * KB5, S5: the root is in the cluster too, so moves go everywhere.
+  * *Names (2026-12-10).*  B's operator moves back along the walk.  5's operators move anywhere within the
+    cluster of non-root nodes ("cluster move", not "side": siblings are only the case drawn most simply).
+    `□ˢ` keeps its letter, read as the 5 branch.
+  * *`□ˢ`, the branch at the root*, works from any non-root focus at any depth: the new child of the root is one
+    Euclidean step from every non-root node.  It cannot be built from a move and `□`, since nothing moves into
+    the root.  From the root itself it is plain `□`.
   * Branching at a held world is "back to `▢j`" followed by `□`.  Under B, the walk-node binders are then
     derivable: `∀ⁱx.φ` is: back to the binder's world, `∀x`, back to the starting world, `φ`.
 * *One former suffices.*  The recorded route is invisible to the syntax, so systems may record different routes

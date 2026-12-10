@@ -7,8 +7,9 @@
 % * Focus: the filled vertex (and its row in the context column, in the same colour).
 % * Tree: black edges, parent to child, always drawn (they are the only edges the tree has).
 % * Walk: each step is a coloured arc drawn beside the edges, along whatever arrow it takes:
-%   a child (alongside its edge), 4's composite (over the skipped node), 5's side step
-%   (between siblings, with no edge under it), B's converse (back down beside the edge), T's
+%   a child (alongside its edge), 4's composite (over the skipped node), 5's Euclidean step
+%   (between any two non-root vertices, with no edge under it; siblings are only the simplest
+%   case to draw), B's converse (back down beside the edge), T's
 %   loop.  The walk nodes behind the focus carry the label  ⇑^i  ("i steps back"), the very
 %   operator (⇑^i, ∀^i, □_i) that reaches that node from the focus.  A node visited twice gets
 %   ⇑^{1,3}, say.  Redefine \qwalklabel to number the walk from its start instead.
@@ -203,7 +204,7 @@ $\Box$E moves the focus along an arrow, and the move becomes the walk's last ste
   {\qf{2}{\qnil}{\qnil}{p}
    \qc{1}{\qnil}{\qnil}
    \qc{0}{\qnil}{\qnil}}
-  {$\Box$E 3, 5: side step $1 \to 2$}
+  {$\Box$E 3, 5: Euclidean step $1 \to 2$}
 \qline{5}
   {\qv{0}{0}{0} \qfv{1}{0}{1} \qe{0}{1} \qw{0}{1} \qup{0}{1}}
   {\qf{1}{\qnil}{\qnil}{\Box p}
