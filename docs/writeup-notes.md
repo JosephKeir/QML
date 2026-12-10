@@ -278,3 +278,36 @@ and neither is a world name.
 * *Strong 4.*  Our language shows the frame's restrictions as missing moves.  Strong 4 is where a missing move
   costs (spec §5.20).  Hybrid logic covers it by ignoring the frame; if the ν route covers it, that will
   be because ν binds without moving.
+
+## 10. Open option: injectivity of the same maps (to be explored later)
+
+*(2026-12-10.  Not part of the plan; recorded as an option.  Literature cited from memory: to verify.)*
+
+The strong laws are surjectivity of the maps of plan §2.4.  Injectivity of the same maps is the other natural
+refinement.
+
+* **What it says.**
+  * *Value map at an edge* (`□A` at `s` to `A` at a successor): necessary objects that meet at one successor
+    meet at all, `◇(x_{▢0} ≡ y_{▢0}) → □(x_{▢0} ≡ y_{▢0})` for `x, y : □A`; equivalently necessity of
+    distinctness for necessary objects.  Its failure is contingent identity (Gibbard's statue and lump).  The
+    joint form (over all successors) is already in: it is extensionality, `ev` injective.
+  * *Content map*: possible objects with the same content at one world are the same; possibilia as individuals
+    rather than intensions.
+  * *Loop map* (T): necessary objects agreeing here agree everywhere.
+  * *Lift maps*: mostly inherited.  The value map `w → u` is the lift `w → v` then the value map `v → u`;
+    injectivity passes backwards along this factorisation, surjectivity forwards.  So the injectivity table
+    has fewer independent entries.
+  * *Bijective* at loops and edges: necessary objects match local ones, Kripke's constant domains with
+    trans-world individuals; the value maps become counterpart functions.
+* **The propositional case.**
+  * Propositional modal logic has no types, so every refinement (arbitrary, onto, injective, bijective) has the
+    same propositional fragment, the weak axiom.  The quantified generalisation leaves the map open: four
+    options.  This matches counterpart and functor semantics (Lewis; Ghilardi's presheaf models,
+    Braüner–Ghilardi in the *Handbook of Modal Logic*), where transition maps are arbitrary; there surjectivity
+    corresponds to the Barcan formula and injectivity to necessity of distinctness (to verify).
+  * Read with propositions as types and proof irrelevance, injectivity is free, and so is the content map's
+    surjectivity in a full model, but the value map's surjectivity is `◇p → □p`: one more reason formulas are
+    not types.
+* **Cost.**  No new formers; expressible with base `≡` and the derived `□`.  The canonical model should get it
+  as directly as onto.  It is an `≡` principle crossing worlds, so it must pass the cut-elimination test before
+  adoption.  Natural form: a second table `inj : Map → Kind → Bool` beside `onto`.  Out of the prototype.

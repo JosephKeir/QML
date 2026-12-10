@@ -107,6 +107,10 @@ did for V12m.)*
 
   The ν route absorbs the backward ones (binders at the root).
 
+* **Open option, later: injectivity of the same maps** (writeup §10).  Per-edge injectivity of the value map is
+  necessity of distinctness for necessary objects (contingent identity fails it); a second table
+  `inj : Map → Kind → Bool`.  Not in the prototype.
+
 ## 3. The prototype (step 4)
 
 **Scope:** K only.  Contexts without a walk, the formers of 2.2, the types of 2.3, terms and addresses, `sat`,
@@ -179,6 +183,8 @@ changed (`Tree.Arrow`, addresses, `View.Moves`, `Arrow.map`, the Henkin chain, `
 * No forgetting `⇑`, no walk, no witness types (user, 2026-12-10; spec §6, checks 4-5 and the decision entry).
 * `□`, `◇`, `◇_x` kept as derived notation and used wherever possible (user, 2026-12-10).
 * Strong laws as one table of (map, arrow kind) surjectivities with one `cover` rule (user, 2026-12-10).
+* Variables are at base type only, as in V13; compound-typed roots appear in terms η-expanded, through the
+  formers (user, 2026-12-10).
 
 ## 7. Prototype design notes (2026-12-10, in progress)
 
@@ -203,7 +209,7 @@ changed (`Tree.Arrow`, addresses, `View.Moves`, `Arrow.map`, the Henkin chain, `
 ### 7.2 Semantics: the model mirrors the syntax (agreed with the user 2026-12-10)
 
 * **Semantic types.**  For the model's worlds `W`:
-  `SemTy W ::= base | unit | prod S S | nu (F : W → SemTy W) | at (v : W) S | opn (P : Prop) S | dia S`.
+  `SemTy W ::= base | unit | prod S S | nu (F : W → SemTy W) | at (v : W) S | opn (P : Prop) S | dia (F : W → SemTy W)`.
   * `nu` takes its body as a function of the bound world, so there are no indices.
   * `at` names a world.
   * `opn` carries the presence condition as a proposition.
@@ -215,13 +221,13 @@ changed (`Tree.Arrow`, addresses, `View.Moves`, `Arrow.map`, the Henkin chain, `
   2. **Carriers**, opaque fields:
      * `D w`, the base type;
      * `Nec w F`, the ν-types, one for each family `F : W → SemTy W`;
-     * `Pos w S`, `◇S`.
+     * `Pos w F`, the `◇`-types, one for each content family.
   3. **Domains by recursion**, `Dom w S`:
      * `base` is `D w`; `unit`, `prod` as usual;
      * `nu F` is `Nec w F`;
      * `at v S` is `Dom v S` (no carrier of its own);
      * `opn P S` is "`P`, and a `Dom w S`" (empty when absent);
-     * `dia S` is `Pos w S`.
+     * `dia F` is `Pos w F`.
   4. **Evaluation**, in a separate structure, since its types mention `Dom` (as V13 separates `Frame` from
      `Frame.Ops`):
      * ν: `ev : Nec w F → ∀ v, R w v → Dom w (F v)`, injective.  The body is read at `w`, since ν keeps the
@@ -237,6 +243,27 @@ changed (`Tree.Arrow`, addresses, `View.Moves`, `Arrow.map`, the Henkin chain, `
   * `dia` returns the content where present.
 
   Typing is a theorem (as V13's `Env.Fits.get`).
+
+### 7.2a `◇A` binds its extent world (found while building the model, 2026-12-10)
+
+A stored type is locally nameless, so `◇A`'s content type, formed at a new branch, must not name that branch: it
+can (in K through `◇⁰_{z.dia c}`, with T through `@c`), and a later `ν` reuses the position.  So `◇A` binds the
+extent world as `ν.B` binds the successor: `A` under one more index, opened where the content is read
+(`Ref`/`Wit` at `x.dia u` give `A.inst 0 u`; `WfTy.dia` and `diatm` open it at the new branch).  Semantically
+`dia F`, with `cont p v : Dom v (F v)`.  V13's `◇A` is the constant family.
+
+### 7.2b Built (2026-12-10)
+
+* `QML_v14_Terms`: `var` (base only), `func`, `unit`, `pair`, `nutm`, `atm`, `opm`, `diatm`; `Term.boxtm`
+  derived (`nutm (atm c t)`, typed `□A` by `Ty.inst_shift`).
+* `QML_v14_WFF`: atoms, `=`, connectives, `∀`/`∃` over well-formed types at the focus, `ν_m`, `goto`, `◇⁰`;
+  `□`, `◇`, `◇_x`, `□_x` derived.
+* `QML_v14_Model`: `SemTy`, `Frame` (opaque `D`/`Nec`/`Pos`), `Dom` by recursion, `Model` (`ev`, `ext`,
+  `cont`, injective), environments with bound worlds `ρ`, `Env.semTy`, `Env.get`, `Term.interp`, `Model.Full`
+  as a condition, `sat`.
+* `QML_v14_SemTyping`: opening commutes with meaning (`Env.semTy_inst`, `Env.get_inst`) and typing of addresses
+  (`Env.Fits.get`).  No casts beyond one rewrite of the type per step.
+* Next: agreement (environments that agree on what a formula mentions), moves and substitution, ND, soundness.
 
 ### 7.3 Terms' values: operations, with a Henkin fallback
 

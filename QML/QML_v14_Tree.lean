@@ -15,8 +15,8 @@ gives a layer to finitely many positions.
   content opened; `opn` needs its condition opened.
 * ⭐**Types** (`Tree.WfTy`): well formed at a position.  `ν.B` opens `B` at a new branch of the
   position, which stays where it is (ν keeps the focus); `@t A` needs a move to `t`, and `A` is
-  formed there; `◇⁰_y B` needs `y` a possible content, and forms `B` with `y` opened; `◇A` forms
-  its content type at a new branch.
+  formed there; `◇⁰_y B` needs `y` a possible content, and forms `B` with `y` opened; `◇A` opens
+  its content type at a new branch and forms it there.
 -/
 
 namespace V14
@@ -315,18 +315,22 @@ def Ref (L : Tree) : Addr → Ty → Prop
   | .step v (.app (.free l)), T => ∃ B, Ref L v (.nu B) ∧ L.ArrowW v.pos (.free l) ∧ T = B.inst 0 l
   | .step _ (.app (.bnd _)), _ => False
   | .step v (.at u), T => Ref L v (.at u T)
-  | .step v (.dia u), T => Ref L v (.dia T) ∧ L.ArrowW v.pos u ∧ L.Opened (.step v (.dia u))
+  | .step v (.dia (.free u)), T => ∃ A, Ref L v (.dia A) ∧ L.ArrowW v.pos (.free u) ∧
+      T = A.inst 0 u ∧ L.Opened (.step v (.dia (.free u)))
+  | .step _ (.dia (.bnd _)), _ => False
   | .step v .opn, T => ∃ y, Ref L v (.opn y T) ∧ L.Opened y
 
 /-- ⭐**The possible contents**, with their types: a possible object's content one move away (opened
     or not).  There are no witness roots. -/
 def Wit (L : Tree) : Addr → Ty → Prop
-  | .step v (.dia u), X => L.Ref v (.dia X) ∧ L.ArrowW v.pos u
+  | .step v (.dia (.free u)), X => ∃ A, L.Ref v (.dia A) ∧ L.ArrowW v.pos (.free u) ∧
+      X = A.inst 0 u
   | _, _ => False
 
 /-- ⭐**An opened content is a value.** -/
 theorem Wit.ref {L : Tree} : ∀ {y : Addr} {X : Ty}, L.Wit y X → L.Opened y → L.Ref y X
-  | .step _ (.dia _), _, h, ho => ⟨h.1, h.2, ho⟩
+  | .step _ (.dia (.free _)), _, ⟨A, h₁, h₂, h₃⟩, ho => ⟨A, h₁, h₂, h₃, ho⟩
+  | .step _ (.dia (.bnd _)), _, h, _ => h.elim
   | .root _, _, h, _ => h.elim
   | .step _ .fst, _, h, _ => h.elim
   | .step _ .snd, _, h, _ => h.elim
@@ -345,7 +349,7 @@ def openW (L : Tree) (y : Addr) : Tree :=
 /-- ⭐**A well-formed type at a position**, in a tree whose next branch number is `bd`.  `ν.B`
     opens `B` at a new branch of the position, which stays where it is; `@t A` needs a move to `t`
     and forms `A` there; `◇⁰_y B` needs `y` a possible content and forms `B` with it opened; `◇A`
-    forms its content type at a new branch. -/
+    opens its content type at a new branch, and forms it there. -/
 inductive WfTy : Tree → ℕ → Pos → Ty → Prop
   | base {L : Tree} {bd : ℕ} {p : Pos} : WfTy L bd p .base
   | unit {L : Tree} {bd : ℕ} {p : Pos} : WfTy L bd p .unit
@@ -358,7 +362,8 @@ inductive WfTy : Tree → ℕ → Pos → Ty → Prop
   | opn {L : Tree} {bd : ℕ} {p : Pos} {y : Addr} {X B : Ty} :
       L.Wit y X → WfTy (L.openW y) bd p B → WfTy L bd p (.opn y B)
   | dia {L : Tree} {bd : ℕ} {p : Pos} {A : Ty} :
-      WfTy (L.add (bd :: p) false) (bd + 1) (bd :: p) A → WfTy L bd p (.dia A)
+      WfTy (L.add (bd :: p) false) (bd + 1) (bd :: p) (A.inst 0 (bd :: p)) →
+        WfTy L bd p (.dia A)
 
 end Tree
 

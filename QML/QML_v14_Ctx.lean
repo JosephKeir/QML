@@ -62,11 +62,13 @@ theorem Le.ref {L L' : Tree} (h : L.Le L') : ∀ {v : Addr} {T : Ty}, L.Ref v T 
   | .step _ (.app (.free _)), _, ⟨B, hv, ha, e⟩ => ⟨B, h.ref hv, h.arrowW ha, e⟩
   | .step _ (.app (.bnd _)), _, hv => hv.elim
   | .step v (.at _), _, hv => h.ref (v := v) hv
-  | .step _ (.dia _), _, ⟨hv, ha, ho⟩ => ⟨h.ref hv, h.arrowW ha, h.opened ho⟩
+  | .step _ (.dia (.free _)), _, ⟨A, hv, ha, e, ho⟩ => ⟨A, h.ref hv, h.arrowW ha, e, h.opened ho⟩
+  | .step _ (.dia (.bnd _)), _, hv => hv.elim
   | .step _ .opn, _, ⟨y, hv, ho⟩ => ⟨y, h.ref hv, h.opened ho⟩
 
 theorem Le.wit {L L' : Tree} (h : L.Le L') : ∀ {y : Addr} {X : Ty}, L.Wit y X → L'.Wit y X
-  | .step _ (.dia _), _, ⟨hv, ha⟩ => ⟨h.ref hv, h.arrowW ha⟩
+  | .step _ (.dia (.free _)), _, ⟨A, hv, ha, e⟩ => ⟨A, h.ref hv, h.arrowW ha, e⟩
+  | .step _ (.dia (.bnd _)), _, hy => hy.elim
   | .root _, _, hy => hy.elim
   | .step _ .fst, _, hy => hy.elim
   | .step _ .snd, _, hy => hy.elim

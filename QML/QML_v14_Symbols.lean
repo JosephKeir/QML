@@ -222,7 +222,9 @@ end Addr
 
 /-- ⭐**The types**, raw.  Each primitive operator, and pairing, has its type former:
     `∧`/`×`, `⊤`/`𝟙`, `ν`/`ν.B` (`B` under one more bound world), `goto`/`@w A`,
-    `◇⁰`/`◇⁰_y B`.  `◇A`, the possible objects, is the parameter type of `◇⁰`. -/
+    `◇⁰`/`◇⁰_y B`.  `◇A`, the possible objects, is the parameter type of `◇⁰`.  Like `ν.B`,
+    `◇A` binds a world: its content type is read at the extent world (`▢0`), so it may say what
+    holds there (`◇⁰_{z.dia ▢0}`, or `@▢0` with T). -/
 inductive Ty where
   | base
   | unit
@@ -243,7 +245,7 @@ def shift (c : ℕ) : Ty → Ty
   | nu B => nu (B.shift (c + 1))
   | .at w A => .at (w.shift c) (A.shift c)
   | opn y B => opn (y.shift c) (B.shift c)
-  | dia A => dia (A.shift c)
+  | dia A => dia (A.shift (c + 1))
 
 /-- ⭐**Open** a type: the index `k` becomes the position `p`. -/
 def inst (k : ℕ) (p : Pos) : Ty → Ty
@@ -253,7 +255,7 @@ def inst (k : ℕ) (p : Pos) : Ty → Ty
   | nu B => nu (B.inst (k + 1) p)
   | .at w A => .at (w.inst k p) (A.inst k p)
   | opn y B => opn (y.inst k p) (B.inst k p)
-  | dia A => dia (A.inst k p)
+  | dia A => dia (A.inst (k + 1) p)
 
 /-- ⭐**Close** a type: the position `p` becomes the index `k`. -/
 def abst (k : ℕ) (p : Pos) : Ty → Ty
@@ -263,7 +265,7 @@ def abst (k : ℕ) (p : Pos) : Ty → Ty
   | nu B => nu (B.abst (k + 1) p)
   | .at w A => .at (w.abst k p) (A.abst k p)
   | opn y B => opn (y.abst k p) (B.abst k p)
-  | dia A => dia (A.abst k p)
+  | dia A => dia (A.abst (k + 1) p)
 
 /-- ⭐**Necessary objects**: `□A := ν. @▢0 A`, with `A` read under the new binder. -/
 def box (A : Ty) : Ty := nu (.at (.bnd 0) (A.shift 0))
