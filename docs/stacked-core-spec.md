@@ -4063,6 +4063,111 @@ grafts (`Ctx.push_moves` asks `Free l`, as now).  Pieces' terms are unchanged, s
   4. whether the forgetting `⇑` and the walk can both go (under ν nothing reads the walk);
   5. under (D): `□_m`'s principal case, and single-arrow `goto` in the B transcription.
 
+*The ν route: paper checks 1-4 (2026-12-10).  All pass; nothing found against the route.*  Rules designed
+directly; Braüner's hybrid ND not yet consulted (still to verify, writeup §9).
+* **Check 1: rules and cut elimination.**
+  * *`goto t φ`.*  Formation: `φ : WFF σ (Γ.at t)`, with `Γ.tree.Arrow Γ.focus t`.
+    * `sat` sets the focus to `t`.  The gate is the principle (no moves the frame does not give); soundness would
+      hold without it.
+    * ND: φ at the target and `goto t φ` here are interchangeable (as `up_intro`/`up_elim`).
+    * Sequents: `gotoL`/`gotoR` are invertible.  The principal cut becomes a cut on φ at the target (located
+      sequents already cut across the tree, `cutAt`).  No eigen-node, so it permutes freely.
+    * Maps: `goto t` goes to `goto (ρ t)` by `Arrow.map`.  Weakening keeps arrows (`Sk.arrow`).
+    * If the walk is kept, `goto` records one arrow, so the walk stays a path of arrows.
+  * *`ν_m φ`.*  Formation: `φ : WFF σ` (the tree extended by a fresh child `c` of a held `m`, focus unchanged).
+    `ν = ν_focus`.  Gate: a forward route from the focus to `m`, so that `c` is reachable by `goto`s.
+    * `sat`: `∀ v, R (η.world m) v → sat (η.push c v) φ`.
+    * νI: from φ at the extended tree, `c` occurring in no open assumption (□I's eigen condition).
+    * νE: from `ν_m φ` and `Γ.tree.Arrow m l`, conclude `φ[c := l]`, focus unchanged.
+    * The instance map is `upd id c l`, as `Ctx.push_moves` but keeping the focus (`f ≠ c`, so `ρ f = f`).
+      `Tree.Moves.up` holds: `m → c` goes to `m → l`, and `c` is a leaf.  `Free l` holds (contexts are thawed),
+      and `c`'s layer merges into `l`'s, as in `□`'s graft (§5.19 step 3).
+  * *Principal case `νR`/`νL`:* `Der.map` by `upd id c l`, then a cut on `φ[c := l]`, a smaller formula.  This is
+    `□`'s case with the focus left behind.  `νR` permutes as `□R` (eigen-node); `νL` freely.
+  * *Derived:* `□φ := ν. goto ▢0 φ`.  □I is νI then gotoI, and □E is νE then gotoE.  `D_open` is νE at a fresh
+    world.
+* **Check 2: the interpolants written out.**  Bind every world and object at the root, in `MFB.satP`'s order, and
+  reach each piece by nested forward `goto`s along tree edges.  These exist in every system.
+  * *Strong 4's crossing covers* (§5.20, "Two follow-ups"), at `p`:
+    `ν̄c. ∀n:@c(□A). ν̄q. ∀n′:@q(□A). ∃o:□A. ∃o′:□A. (goto q Q(o_q, n′) ∧ goto c C(o′_c, n) ∧ P(o, o′))`.
+    * The binder at `c` is held from `p` (arrow `p → c`).
+    * `o_q` and `o′_c` are read along `p → q` and `p → c`, and every `goto` is an edge.
+    * `o′` comes after `n′` and is used at `c`: the crossing is just binder order at `p`.  **Closes.**
+  * *Weak K5/KD5's root binder* (P3 revised), at the root `r`:
+    `ν̄c. ∀x:@c(□A). ∃z:□A. (goto c ψ(x) ∧ ν q. goto q S(z_q, x_q))`.
+    * `z`'s witness `side x = boxtm (x.box q′)` is typed by `eucl` (`r → c`, `r → q′`).
+    * `x_q` is typed by `c → q` (Euclid).
+    * `z` is bound at the root after `x`, and the focus never left.  **Closes.**
+  * *Strong forms as formulas,* now all statable:
+    * B: `ν c. ∃m:@c(□A). m_p ≡ n`, with `m_p` along the converse `c → p`, so no `goto` is needed;
+    * strong 4: `ν c. ∀n:@c(□A). ∃o:□A. goto c □(o_{▢0} ≡ n_{▢0})`, with `o` read along 4's composite.
+
+    The "strong 4 cannot be stated" finding above holds only without binders at held worlds.
+* **Check 3: ν's Henkin request.**  `¬ν_m φ` at Γ: open a fresh child `c′` of `m` in the chain, and add
+  `¬φ[c := c′]` at Γ, focus unchanged.  This is `□`'s request located at Γ instead of at the child.  The chain
+  already opens fresh worlds at any open world (`□R`, `D`).
+  * Truth case: `ν_m φ` holds iff `φ[c := l]` holds for every `l` with `Arrow m l` in the limit tree.  (⇒) is νE;
+    (⇐) is the request, by contraposition.  `□`'s case with the focus kept.
+  * Binders at held worlds reuse `∀ⁱ`'s completeness, re-indexed by position.  Low risk.
+* **Check 4: can the forgetting `⇑` and the walk both go?  Yes.**
+  * `⇑`: no use left.  The transcription uses none, and B's and 5's laws use `goto` along their arrows (or terms
+    alone, as strong B above).  Completeness never needed it.
+  * Walk: its readers were `⇑` (gone), the walk-indexed binders (re-indexed by position: from the root, the focus
+    never moves, so walk indices could not serve anyway), `Ctx.Inc`'s prefix and `reroute` (both trivial without
+    a walk), and (U).
+  * (U) (`sat_agreeP`) is used only by milestone 1's normal form (`TreeNorm`).  It holds for the base fragment
+    (no `goto`/ν), restated with tree ancestors instead of walk positions.  `goto` to a descendant breaks it in
+    general, so it stays a base-fragment lemma.
+  * Timing: the walk is harmless meanwhile (`goto` records one arrow, ν records nothing), so drop it at clean-up.
+* ⭐**Decided (user, 2026-12-10): no type of possible contents; `◇⁰` at a held world.**  Supersedes check 5
+  below.  Full account: writeup §7, "Types".
+  * Formula formers:
+    * ν;
+    * `goto t`;
+    * `◇⁰_{x.dia t}`: `x : ◇A` held at its node `s`, `Arrow s t`; the focus uninvolved, with `t`
+      forward-reachable from it on the ν route.
+
+    `goto_x t := ◇⁰_{x.dia t} goto t`, `◇_x := ν̄. goto_x ▢0`, and `□`, `◇` are derived notation.
+  * Types: `□A = ν. @▢0 A`; `◇A` primitive; `@t A`.
+  * A content exists only as the sourced address `x.dia t`, a value once opened.  So there are no `?`-binders, no
+    sourcing rule and no free logic.
+  * Rules and semantics are today's `optx_intro`/`optx_elim`, with the mark at `t` instead of at the focus (the old
+    step 3, by position).
+  * *Why:* the user prefers getting rid of witnesses.  This returns to the original K design (possible objects,
+    `◇_x`).  A primitive `?_s A` needs a sourcing rule for its binders, which the user does not want, or binders
+    defined through the source, which are not a binder's standard rules.  Having no binders loses compositionality.
+  * Clean-up: "drop free witness roots" stands, and the entry `.wit` goes with it.
+* **Check 5 (superseded): `?_s A` primitive, `◇A := ν. @▢0 ?_p A` (user's question).  Goes through, with one new
+  rule.**
+  * *Typing.*  `?_s A` at `v` when `s → v`; T's loop gives `?_s A` at `s`.  Grafts and νE send the source with
+    `ρ`, and the arrow by `Arrow.map`.
+  * *Simplifications.*
+    * A possible object is a ν-family of `?`-contents, so the address step `.dia l` becomes `.box l` at a `?`-type.
+      `Step.dia` and `Ref`'s `dia` case merge into `box`'s.
+    * Opening is then a fact about a `?`-typed address (`◇⁰`, `Ctx.openW`, unchanged).  `Tree.Wit` becomes
+      "`Ref` at a `?`-type".
+    * Witness roots become sourced declarations `x : ?_s A`, which replaces the clean-up job "drop free witness
+      roots".
+  * *Identity.*  Absent contents are indistinguishable: no formula reads an absent `x : ?A` except through `◇⁰`,
+    which fails.  So `?_s A` at `v` is, up to `≡`, the present values of `s`'s possible objects at `v`, plus one
+    absent content if some object of `s` is absent there.
+  * ⚠ *The new rule.*  Binders over `?_s A` need §5's law (the domain is the image of `dia`) to be derivable,
+    otherwise contents could be ghostly.  So a **sourcing rule** is needed, shaped like `cover`: from
+    `x : ?_s A` at `v`, a fresh `y : ◇A` at `s`, with fact `y_v ≡ x`.
+    * It is sound in every model, since the law is part of what `?_s A` means.
+    * It is a surjectivity in the **base**, and it flows **backwards**: `y` at the source depends on `x` at the
+      later `v`, as strong 4's covers do.  Without the ν route this would put a strong-4-type crossing into K
+      itself.  Under the ν route, binders at held worlds absorb it (check 2's pattern).  So `?_s` primitive is
+      viable **only with the ν route**.
+    * Alternatives: no binders over `?`-types (`?` only a type of terms), or no law (ghostly contents, against
+      writeup §5).
+  * *Strong forms' `?`-rows* (`Cover.dia`, `liftD`) are restated with explicit sources (`o_q` present and `≡ n`;
+    `liftD` as a ν-family read one move on).  No change of content.
+* **Cheapest build path found:** turn `⇑` into `goto` rather than deleting one and adding the other.  `up`'s
+  context is the view at `past.head`, and `goto`'s is the view at a named `t` with an arrow.  Every recursion's
+  `up` case becomes the `goto` case with little change.  The semantics changes from popping to extending the walk.
+  (U)'s `up` case moves to the base-fragment restriction.
+
 *Order of work (line counts are guesses, against §5.20's 2 000-3 500 for `⇣` and `□ˢ` with labelled walks).*
 ⚠ *Written for the move-back plan.  To be redone once (D) or the ν route is chosen; step 0's paper passes are
 followed by the checks listed under "Two candidates".*

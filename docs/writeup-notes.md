@@ -199,23 +199,34 @@ existence, because the possible object really is somewhere, at some possible wor
 * *With §1.*  Axioms are arrow operations.  The decomposition is the language side: an arrow operation is usable
   only if formulas can take the composite apart and use the right piece.  `goto` follows the new arrows, `◇⁰`
   reads a witness along them, and ν handles the order of quantifiers they create.
-* *Types decompose the same way* (end state):
-  * `□A = ν. @▢0 A`;
-  * `◇A = ν. @▢0 ?_p A`, with `p` the world where the type is formed.
-
-  The pairing of formers is complete:
+* *Types* (end state, user 2026-12-10): `□A = ν. @▢0 A` decomposes; `◇A` stays primitive.
 
 | formula former | type former |
 |---|---|
-| ν | ν (a primitive carrier of families, generalising `□A`'s: not all families) |
-| `goto t` | `@t A`, objects at `t`; a type at the focus when the focus has an arrow to `t` |
-| `◇⁰_x` (present here) | `?_s A` (maybe present), sourced: a type at `v` only when `s → v` |
+| ν (bind a successor, focus stays) | ν (a primitive carrier of families, generalising `□A`'s: not all families) |
+| `goto t` (move along an arrow) | `@t A`, objects at `t`; a type at the focus when the focus has an arrow to `t` |
+| `◇⁰_{x.dia t}` (open a content at a held world) | `◇A`, possible objects (primitive) |
+| derived: `□`, `◇`, `◇_x = ν̄. goto_x ▢0`, `goto_x t = ◇⁰_{x.dia t} goto t` | derived: `□A` |
 
-  * `?_s A`'s law: its domain at `v` is the contents at `v` of `s`'s possible objects (the image of `dia`), so
-    every inhabitant is an impression of a held possible object (§5).
-  * Its typing condition reproduces §5's consequences: no witnesses at the root in K, D, 4; T's loop and B's
-    converse supply sources.
-  * Free witness roots become untypable.
+  * *No type of possible contents.*  A content exists only as the address `x.dia t`: a possible object `x` held
+    at `s`, read at `t` along an arrow `s → t`, so it is sourced by construction (§5).  It becomes a value (an
+    `A`-object) only once its presence is asserted (`◇⁰`).  So there is no type of maybe-present objects: no
+    binders over one, no sourcing rule, **no free logic**.  An absent content is not an object.
+  * *Why `◇A` does not decompose.*  A possible object is a family of *presences*, not of objects.  Presence
+    belongs to formulas (`◇⁰`), not to types.  So `□A` decomposes and `◇A` does not, and the pairing `◇⁰ ↔ ◇A` is
+    the original `◇_x ↔ ◇A`.
+  * *`◇⁰`'s typing:* `x : ◇A` at its own node `s`, and `Arrow s t` (as `Tree.Wit` types `x.dia t`).  The focus is
+    not involved, since nothing moves; on the ν route `t` must be forward-reachable from the focus, the gate of
+    binders at held worlds.
+    * Today's `◇⁰` is the case `t = focus`.
+    * T's witness here: `s = t = focus`, along the loop.
+    * B's content at the parent: `s` the child, `t` the parent, along the converse.
+  * *A return to the original K design* (user): possible objects with `◇_x` as the operator, and no witness types.
+    The decomposition (ν, `goto`, `◇⁰`) is what the cube adds.
+  * *Rejected on the way (2026-12-10):* `?_s A` as a primitive type.
+    * Binders over it need a sourcing rule (`dia` onto `?A`), or else the reading becomes free logic.
+    * Defining its binders through the source works, but it is not a binder's standard rules.
+    * Without binders it loses compositionality.
 * *Notation.*  `□`, `◇` and `◇_x` stay as derived notation and are written wherever ν is followed straight away
   by the move, so formulas read as modal formulas.  ν appears only where it does work of its own.  Not `□⁰`: that
   is `◇⁰`'s dual (`boxOpt`), and `⁰` means "at distance zero", which ν is not.
