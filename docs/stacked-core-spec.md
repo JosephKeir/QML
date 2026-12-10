@@ -3835,7 +3835,61 @@ Interpolants from derivations follow the walk, so their dependencies are linear;
 
 ## 6. Order of work (§12.71 8, revised)
 
-*Current plan for Craig: §5.20.*
+*Current plan for Craig (2026-12-10; supersedes the 2026-12-06 roadmap of §5.20, "Decided: `□ₖ` without a route
+gate").*  Design: §5.20, "Revised again".  Aim: Craig at the bottom for the whole cube except strong 4 without B or
+5 (accepted, user 2026-12-10: its preimage sits at the arrow's source, Barcan-shaped, with no route back).
+Already built:
+* K, D, T, 4 (weak; strong T and D) by the normal form (`craigOne`, `craigOneND`);
+* step 1's binders `∀ⁱ`/`∃ⁱ`, which become unnecessary under this plan.
+
+*Risks, most serious first.*
+1. **Cut elimination under the graft.**  In `□`'s principal case a fresh child `c` is replaced by any move target
+   `l`.  The 2026-12-06 pass rejected two readings of "down" and needed labelled steps for a third:
+   * (D1), to the tree parent: unstable under the graft;
+   * (D2), reverse the last move: oscillates;
+   * (D3), `⇣`: needed labelled walk steps.
+
+   The move back names its target by position, so the graft maps it, and recorded arrows map by `Arrow.map`.
+   Unchecked: routes through `c` after grafting at `l`, including `l = p` under T or B.
+2. **The case `⇣` left open** (§5.20 (9)): a branch at a node the walk has left for another subtree.  The move
+   back reaches any held world (under B: down through `p`, up through `c`), so it should close; unchecked.
+3. **K5/KD5: nothing at the root depends on a later node.**  Argued, not checked.  If it fails, the forgetting `⇑`
+   returns for those two systems.
+4. **`□ˢ`'s Henkin request** (a fresh child of the root, from deep in the tree): "not checked in detail" (§5.20
+   (6)).  The move back's truth case should be `⇑`'s.
+5. **`eucl`'s `Free` condition** (frozen layers) may block arrows the transcription needs under 5.
+6. **Positions in formulas**: substitution, moves, `Der.map` and weakening must carry the target.  This follows a
+   proven path (addresses carry positions), but it touches every recursion.
+7. Low: coexistence with `∀ⁱ` (their indices stay well defined); the walk-only-former precedent (§5.20 (7) already
+   pairs "move ↔ address step").
+8. Scope creep: eliminating the forgetting `⇑` is not needed for Craig.  Keep it off the critical path.
+
+*Paper passes before building.*  P1 and P2 decide whether to go ahead; P3-P6 are shorter.
+* **P1, cut elimination.**  The move back's principal case and permutations; `□`'s graft with recorded routes
+  (`l = p`); `□ˢ`'s graft onto the root's child.  Must conclude that targets and routes map, with no labels.
+* **P2, transcription.**  The left-subtree example (`p, c, g, q, h`), the strong-B crossing and §5.19's KTB
+  candidates, with interpolants written out and walks checked.
+* **P3, the K5/KD5 root argument.**  Every `Cover` row and map; the transcription's order for pieces at the root.
+* **P4, `Free`.**  The arrows P2 and P3 use, each derivable with frozen layers.
+* **P5, `□ˢ`'s Henkin request** in the canonical construction.
+* **P6, representation.**  The move's Lean form (target position and route; `Ctx` grown by several arrows),
+  weakening (`Ctx.Inc`, a prefix of `past`), `MoveSubst`.
+
+*Order of work (line counts are guesses, against §5.20's 2 000-3 500 for `⇣` and `□ˢ` with labelled walks).*
+
+| step | content | guess (lines) |
+|---|---|---|
+| 0 | P1-P6, results recorded in §5.20 | — |
+| 1 | the move back: former, `Ctx` route extension, `sat`, substitution and moves, ND and sequent rules, soundness, cut case, truth case (mirror `⇑` and `box_elim`) | 1 200-2 500 |
+| 2 | transcription for B (KB, KDB, KTB, every strength) and the cluster systems (K45, KD45, KB5, S5) | 600-1 200 |
+| 3 | `□ˢ` (mirror `□` at the root: rules, graft, Henkin request), then the K5/KD5 transcription | 900-1 800 |
+| 4 | the cube statement, with strong 4 without B or 5 documented as the exception | 200-400 |
+| 5 | clean-up: `∀ⁱ`/`∃ⁱ` retired or kept as notation; the forgetting `⇑`; `TreeNorm`'s role; the end-state exception | separate |
+
+Step 2 comes before `□ˢ` so that the B systems give a working result early and test the move back.  **Not to build:**
+the old step 3 (`◇⁰` at walk nodes) and the ungated `□ₖ`.
+
+*Earlier plan (kept for the record).*
 
 1. **This specification**, through §1.3, §3's table, the edge kinds for T, D, 4, B, 5 (with the
    K5/KD5 gap's design question), and §4.  B and 5 are "morally finished" here, as checked paper
