@@ -200,40 +200,53 @@ changed (`Tree.Arrow`, addresses, `View.Moves`, `Arrow.map`, the Henkin chain, `
 * **Types** are raw (`Ty`): `base`, `unit`, `prod`, `nu`, `at`, `opn`, `dia`, with `Ty.box A := nu (at ▢0 A)`.
   Well-formedness relative to a tree and a position comes next, as a predicate (V13's `Tree.Ref` style).
 
-### 7.2 Semantics: an untyped universe, types as predicates
+### 7.2 Semantics: the model mirrors the syntax (agreed with the user 2026-12-10)
 
-The carriers of `ν.B` depend on the worlds and objects that `B` mentions.  So model fields cannot be indexed by
-syntactic types without circularity (the type of a field would depend on the interpretation, which depends on the
-fields).  Proposal:
-* **Values.**  A model has one type `Val` of values, with pairing (`pair`/`fst`/`snd`, surjective), a unit, the
-  function symbols, `app : Val → W → Val` (a family at a world) and `cont : Val → W → Option Val` (a possible
-  object's content, `none` where absent).
-* **Types are predicates.**  `⟦T⟧ η bs w : Val → Prop`, where `η` gives worlds to positions and values to roots,
-  `bs` gives worlds to bound indices, and `w` is the world where the object is held.
-  * `⟦@u A⟧ … w = ⟦A⟧ … (world u)`.
-  * `⟦◇⁰_y B⟧ … w x = (y present) ∧ ⟦B⟧ … w x`.
-  * `⟦ν.B⟧ … w x = nuOK w P x`, with `P v = ⟦B⟧ η (v :: bs) w`: `B` is read at `w`, since ν keeps the focus.
-  * `⟦◇A⟧ … w x = posOK w P x`.
-* **Carriers are general** (not all families).  The model gives `nuOK w P` and `posOK w P` for each world and
-  each semantic family `P : ∀ v, R w v → Val → Prop`, with:
-  * evaluation into `P`;
-  * injectivity: an object *is* its values.
+* **Semantic types.**  For the model's worlds `W`:
+  `SemTy W ::= base | unit | prod S S | nu (F : W → SemTy W) | at (v : W) S | opn (P : Prop) S | dia S`.
+  * `nu` takes its body as a function of the bound world, so there are no indices.
+  * `at` names a world.
+  * `opn` carries the presence condition as a proposition.
 
-  The carrier depends only on the semantic family, so syntactically different but equivalent `B`s share it.
-  This removes most of the substitution burden.
-* **Addresses evaluate untyped**: `app`, `cont` and the projections; `at` and `opn` leave the value unchanged.
-  Typing is a theorem, as V13's `Env.Fits.get`.
+  A raw `Ty` is interpreted into `SemTy` by resolving its references: ν's bound index becomes the function's
+  argument, `@t` becomes `at (η t)`, and `◇⁰_y` becomes `opn (y is present)`.
+* **The model, in the syntax's order:**
+  1. **Worlds and accessibility**, with the frame conditions of the flags.
+  2. **Carriers**, opaque fields:
+     * `D w`, the base type;
+     * `Nec w F`, the ν-types, one for each family `F : W → SemTy W`;
+     * `Pos w S`, `◇S`.
+  3. **Domains by recursion**, `Dom w S`:
+     * `base` is `D w`; `unit`, `prod` as usual;
+     * `nu F` is `Nec w F`;
+     * `at v S` is `Dom v S` (no carrier of its own);
+     * `opn P S` is "`P`, and a `Dom w S`" (empty when absent);
+     * `dia S` is `Pos w S`.
+  4. **Evaluation**, in a separate structure, since its types mention `Dom` (as V13 separates `Frame` from
+     `Frame.Ops`):
+     * ν: `ev : Nec w F → ∀ v, R w v → Dom w (F v)`, injective.  The body is read at `w`, since ν keeps the
+       focus; with `F v = at v S` this is V13's necessary objects.
+     * `◇`: an extent `ext x ⊆ R(w)` and a content `cont x v h : Dom v S` on it, injective, as before.
+* **Consequences.**
+  * No circularity, and the model's definition mentions no terms.
+  * A carrier depends only on the semantic family, so equivalent types share it.  Substitution then reduces to
+    "interpretation commutes with it".
+* **Values are typed**: `Obj = Σ w S, Dom w S`, as V13.  Addresses evaluate step by step, partially:
+  * `app` evaluates the family at a world;
+  * `at` and `opn` re-index without changing the value;
+  * `dia` returns the content where present.
 
-### 7.3 Open choice: what guarantees that every term denotes
+  Typing is a theorem (as V13's `Env.Fits.get`).
 
-V13 made this a **theorem**: models interpret the combinators (`Comb`, `Frame.Ops`, injective evaluation), and the
-model definition mentions no terms.  With dependent `ν`-families the combinators become complicated (families
-depending on other worlds' values).
+### 7.3 Terms' values: operations, with a Henkin fallback
 
-* **(a) Henkin-style.**  A model is *full* when every term's family lies in the carrier.  Soundness is stated for
-  full models, and the canonical model is full by construction.  This is standard for general models and much
-  smaller, but the definition of a model mentions terms.
-* **(b) Combinators**, as V13: term-free models, at the cost of a combinator algebra for ν-families.
-
-Leaning (a) for the prototype, since it tests everything else.  (b) can be added later if the term-free model
-definition matters for the write-up.  **To decide (user).**
+Goal (user): term-free models, with the carriers closed under operations, as V13's `Comb`/`Frame.Ops`, for K's term
+formers (mapping inside a family, pairing, the unit, constant families for objects held at another world, the `◇`
+versions), each with its evaluation law.
+* ⚠ *The difficulty, seen in advance.*  A term of ν-type denotes a family that depends on the bound world uniformly
+  (one term, the world a parameter).  Operations indexed by arbitrary families of combinators would be stronger
+  than terms need: they would make carriers closed under non-uniform choices, which the canonical model (terms)
+  cannot meet.  So the combinators would have to bind world parameters, which is close to reproducing terms.
+* **Fallback (agreed):** the model structure stays term-free, and fullness ("every term's family lies in its
+  carrier") is a condition, stated after terms.  Soundness is proved for full models.  The canonical model is full
+  by construction.  Try the operations first; fall back if they grow heavy.
