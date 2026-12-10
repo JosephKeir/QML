@@ -3875,7 +3875,197 @@ Already built:
 * **P6, representation.**  The move's Lean form (target position and route; `Ctx` grown by several arrows),
   weakening (`Ctx.Inc`, a prefix of `past`), `MoveSubst`.
 
+*P1 result (2026-12-10, paper): passes, with one design consequence.*
+* *How grafts act.*  `Ctx.Moves ρ Γ Γ'` sends positions by `ρ` and asks `Γ.past.map ρ <+: Γ'.past`.  Arrows map
+  by `Arrow.map`, given up-edges to arrows (`Tree.Moves.up`) and `Free` preserved.  `□`'s principal case is
+  `Ctx.push_moves`: `upd id c l`, onto `Δ.go l ha`.
+* *The move back maps.*  Its target is a position, so `ρ` sends it.  Its route is a list of arrows, each sent by
+  `Arrow.map`.  The source `Γ.goRoute t r` maps onto `Γ'.goRoute (ρ t) (ρ r)`, and the past condition holds
+  step by step.
+  * This is (D1)'s failure avoided: nothing is computed from the tree's shape after the map.
+  * It is (D2)'s avoided: the target is named, so nothing oscillates.
+  * It is (D3)'s labels avoided: nothing needs to tell calls from returns.
+* *Routes through the grafted child.*  A route through `c` becomes one through `l`, generically.
+  * `c → f` is `symm (up f c)`, sent to `symm` of `f → l`.  When `l = f` (T), that is `f → f`; when `l` is `f`'s
+    parent (B), it is `l → f`.
+  * Every case is `Arrow.map`'s induction.  Its `Free` side conditions belong to P4.
+* *The move back's own cases.*  Its principal case is `⇑`'s: both rules are invertible, and the cut moves to the
+  body at the target.  It permutes with every other rule: no fresh name, no object (D18).
+* *`□ˢ`'s graft.*  The fresh child `q` of the root goes to any move target `l` of the root.  The step `e → q`
+  (Euclidean closure from the up-edge `root → q`) is sent to `e → l` by `Arrow.map`.
+* ⚠ *Design consequence: the route is observable while the forgetting `⇑` exists.*  A `⇑` inside a move's body pops
+  the route's last arrow, landing on an intermediate route node.  So the route is part of the formula's meaning,
+  and a system-chosen route would bring back the KB/S5 inclusion problem.  Options:
+  * (a) **the route is data in the formula** (Lean: positions with `Arrow` proofs, mapped pointwise).  The paper
+    shows its kind (back: retrace; cluster: one step) only when a `⇑` in the body reaches it.  *Recommended.*
+  * (b) `⇑` pops a whole route: labels in `past`, (D3)'s cost.
+  * (c) `⇑` untyped across a route step: labels again.
+  * (d) no forgetting `⇑`: the route becomes invisible.  But the forgetting `⇑` is not ruled out (user).
+* *Naming.*  The move goes to any held world, forward as well as back (for example to a held child `s` from a
+  revisit of `p`).  "Move to a held world" is the accurate name.
+
+*P2 result (2026-12-10, paper): B passes generically; the examples check.*
+* *Generic argument.*  Under B every node is reachable from every node by arrows (converses and up-edges).  So
+  `MFB.satP` transcribes **in its own order**:
+  * a piece at `n`: move to `n`, then the piece;
+  * a binder at `n`: move to `n`, bind, move back, then the rest under the binder;
+  * an opening at `n`: the same, with the rest in the opening's scope;
+  * a branch at `n`: move to `n`, then `□`/`◇`.
+
+  Each node is created by its branch before any piece uses it, so every target is held.  Pieces keep the
+  multiformula's positions, so addresses stay typed with no re-nesting.  `sat_conv` holds because moves change
+  only the focus and the environment is fixed: each piece is read at its node, as in `MFB.satP`.  No `∀ⁱ`,
+  no forgetting `⇑`, no `◇⁰` at walk nodes.
+* *`⇣`'s open case* (`c`, `g` under `c`, `q`, `h` under `g`).  At `g`: to `p` (`g → c → p`), `◇`/`□` to `q`.  At
+  `q`, `q`'s binders, then to `g` (`q → p → c → g`) and the branch `h`.  An object bound after `h` and read at `q`:
+  to `q` (`h → g → c → p → q`).  Its terms are typed by the same arrows.  Closes.
+* *The KTB candidate* (above, "Weak B: a counterexample candidate").  The interpolant, with no binder at a held
+  world: `◇∀w:□Var. ⟨to p⟩ ∃y:□Var (y_{p} = w_{p} ∧ ⟨to s⟩ B(y_{s}))`.  Here `w_{p}` is B's deposit (arrow
+  `s → p`), `y_{p}` T's stay, and `y_{s}` the edge.  Walk `p, s, p, s`.  Closes.
+* *The two-children crossing* (§5.20 (9)): to `p`, the branch `q`, then to `c` for `⇑²`'s pieces.  Closes.
+* Left for P3: the same argument under 5, where it holds in the cluster, and the root.
+
+*P3 result, revised (2026-12-10, paper): the permutation argument fails in weak K5/KD5, at one identified point;
+it holds in every other system with 5.*
+* ⚠ *Correction to (i) below.*  `Var`-typed terms at the root are root-local, but `□A`/`◇A`-typed ones are not.
+  5's `side` map exists at term level: `boxtm (x.box q')` at the root, with `q'` the root's new frozen child and `x`
+  at a child `c`.  It is typed by `eucl` (`root → c`, `root → q'`, `Free c`), as `Term.liftB` is.  So a root
+  instantiation (`∃R`/`∀L` at the root, witness `side x`) can depend on an eigenvariable bound at `c`.  The root
+  rule must then sit above `c`'s rule, and the interpolant needs a root binder after `c`'s binder.  No permutation
+  removes a dependency carried by a witness term.
+* *Where the dependency can be absorbed.*  Every use of such a `z : □A` at the root is up to `≡` (Leibniz), and
+  its content lies in the root's successors.  So the binder can move to `c`, as `∃w:□A` at `c` with `z := side w`,
+  whenever every root object equals some `side w`:
+  * **K45, KD45**: 4's `keep` sends `z` to `c`, `R(root) = R(c)`, and `z ≡ side (keep z)`.  Absorbed.
+  * **K5, KD5 with strong 5** (`FiveStrong` for `□A`, `FiveStrongW` for `◇A`): `side` is onto (`Cover.liftB/liftD`
+    with `q` the root).  Absorbed.
+  * **KB5, S5**: the root is reachable by moves.  No issue.
+  * **Weak K5, KD5** (a missing lift): `side` need not be onto, and the root's `□A` domain can be larger than the
+    image.  **Not absorbed.**  These systems need a root binder after a child's.
+* *What supplies it there:*
+  * the forgetting `⇑` (pop to the root, bind, move to the held child; the fallback below);
+  * or a binder at a held world (`∃ⁱ`, i.e. `⇑` as a type).
+* So the only system-level cost of having neither is Craig at the bottom, by this method, for weak K5/KD5.  These
+  are already the cube's odd ones out: v12m's completeness gaps, and the only systems needing `□ˢ`.
+
+*P3 result, first version (superseded in part, see the correction above).*
+* *(i) No object at the root depends on a later node* (true for `Var`-typed terms and for `Cover`; false for `□A`/`◇A`
+  terms, see above).
+  * Terms: no arrow enters the root under K5/KD5.  Only `up`, `refl` (T), `symm` (B), `trans` (4) and `eucl` (from
+    an arrow into the root) could produce one.
+  * `Cover`'s rows:
+    * `box` and `dia` need T or B, so they are off;
+    * `liftB` and `liftD` under 5 need `q → p` with `o` at `p`, so `p` is never the root (with `q` the root, `o` sits
+      at a child: forward);
+    * `ext` (strong D) stays at one world, and its `n : 𝟙` carries nothing.
+* *(ii) Open: quantifier order.*  `MFB.satP` may nest a root binder inside a later node's binder or branch.  That
+  comes from the proof's rule order, not from term dependencies.  Hoisting it above them changes the prefix
+  (`∃x ∀y` against `∀y ∃x`), which is sound only by a permutation argument on cut-free derivations.  That argument
+  is not done.
+* *(iii) Fallback: the forgetting `⇑` plus the move to a held world.*  Lexical naming changes what forgetting
+  costs: a popped world can still be *named*, and moved to when a route exists.
+  * At `c`: `⇑` down to the root, bind there, then move to the held world `c` (root to `c` by up-edges, always a
+    move), and continue.
+  * The same gives `□ˢ` as a derived form: `⇑` to the root, `□` to a new child `q`, then move to the held `e` (`q → e`,
+    one Euclidean step).
+  * So K5/KD5 need **no new former** if the forgetting `⇑` is used there.  Build step 3 would shrink to a
+    derivation, and P5 (`□ˢ`'s Henkin request) would be moot.  This is the forgetting `⇑`'s one use in the plan.
+  * To check: the derived `□ˢ` against the primitive one, and `sat` of the `⇑`-then-move pattern.
+
+*P4 result (2026-12-10): passes.*  `Ctx` carries `thawed : tree.Thawed`: every layer of a context's tree is
+`Free`.  Only a term's own `□` layer (`boxtm`, inside a `View`) is frozen.  The transcription's moves are formula
+moves, between `Ctx`s, so every `eucl`/`symm` side condition holds, and `Arrow.map`'s `Free` hypothesis holds on
+grafts (`Ctx.push_moves` asks `Free l`, as now).  Pieces' terms are unchanged, so no term-level move is added.
+
+*P6 result (2026-12-10): passes; the former mirrors `⇑`.*
+* *The former.*  `WFF.goto (t : Pos) (h : Γ.tree.Route Γ.focus t) : WFF σ (Γ.goto t h) → WFF σ Γ`, where
+  `Route := Relation.ReflTransGen Γ.tree.Arrow`.  `Ctx.goto`: the view at `t` (as `Ctx.down` uses `View.at`), the
+  past extended.  Every recursion gets a case shaped like `up`'s; `sat` sets the focus to `t`.
+* *Recording.*  Either (R1) one walk step per move, with `Tree.Walk`'s step condition relaxed to `Route`; or (R2)
+  every arrow, which needs the route as data (P1).  R1 makes the route invisible to the syntax: with the forgetting
+  `⇑`, `⇑` undoes a whole move, with no labels, so P1's observability problem disappears.  Its cost is that the
+  walk's length counts moves, not arrows.
+* *Weakening* (`Ctx.Inc`: `past` a prefix; walks extend backwards) is unchanged.  *Maps* (`Ctx.Moves`): `goto t h`
+  goes to `goto (ρ t) (h.map)`, with `Route.map` from `Arrow.map` (P1, P4).  *(U)* (`SatPath`, `B = false`,
+  `Five = false`) needs `head_arrow` only in `up`'s case.  Moves are untyped there.
+
+*Removing the forgetting `⇑` (2026-12-10, the user's question).*
+* *Does everything work without it?*
+  * K, D, T, 4: yes (normal form).
+  * B systems: yes (P2).
+  * K45, KD45, KB5, S5, and K5/KD5 with strong 5: yes (P3 revised).
+  * **Weak K5/KD5**: only if a binder at a held world (`∃ⁱ`) stays; otherwise Craig at the bottom by this method is
+    lost there.
+  * Completeness: unaffected.  `⇑` appears in the canonical model only as its own truth case
+    (`holds_up_iff`).  B's rules are `box_elim` along `Arrow.symm`, and `Cover.says` does not look back.
+  * B's open laws are stated with moves (writeup §2's argument holds with "move to a held world" for `⇑`).
+* *Where `⇑` is used* (grep): only as its own former.  There are cases in every recursion (about 40 files; heaviest
+  `SeqCraig` 78, `SeqCut` 34, `CraigGen` 22, `Lower` 20, `TreeCraig` 17); its ND rules, sequent rules,
+  soundness, cut and truth cases; Leibniz's case.  Craig A's fragment restriction `UpFree` becomes trivial.  No
+  construction builds a `⇑` formula for another purpose.
+* *Cheaper first or last?*  **First**, if it goes at all.
+  * Building the move with `⇑` present needs either R2 (route data, mapping lists of arrows, `⇑` popping route
+    steps) or R1's whole-move undo.  Both are work for a former that would then be removed.
+  * Removal is mostly deletion, with low risk.
+  * Removing the **walk** itself, once `⇑` and the walk-indexed binders are gone, is a large `Ctx` refactor.  Leave
+    it to clean-up.
+* *Options:*
+  * (A) Keep `⇑`; record moves by R1 (one step each, `⇑` undoes a move).  Cheapest to build, and weak K5/KD5
+    covered by `⇑`.
+  * (B) Remove `⇑` first; keep the binders `∀ⁱ`/`∃ⁱ`, re-indexed by held world (position) rather than walk steps.
+    They are `⇑` as a type, the type side of the move (the "formers match operators" pairing).  They cover weak
+    K5/KD5's root binders and strong 4's formula form.  The walk then has no readers: drop it at clean-up.
+  * (C) Remove both: weak K5/KD5 lose Craig by this method.
+
+*Two candidates (2026-12-10; to decide after the checks below).  Supersede options (A)-(C).*
+* **(D), the travel route.**
+  * Remove the forgetting `⇑` first.
+  * Uniform formers gated only by `Tree.Arrow`:
+    * `goto t` (one arrow from the focus to `t`; longer trips are nested `goto`s, so the count of moves is the
+      nesting depth, with no route data);
+    * `□_m` (branch at `m`, typed when `m`'s new child is one arrow from the focus: plain `□` in K, T, 4, B; any
+      `m` under 5, so `□ˢ` is its 5 instance).
+  * Binders re-indexed by position and gated the same way, covering weak K5/KD5's root (`□_root A`).
+  * Clean-up: drop the walk; binders become type formers.
+* **The ν route, the memory route.**  `□` decomposes as `ν. goto ▢0`.  ν binds a fresh successor and the focus
+  stays.  `ν_m` (at a held world) and binders at held worlds are memory, not travel; `goto` moves only along
+  arrows.
+  * *Rules:* νI is □I with the focus left behind (premise at `p`, tree extended by a fresh child).  νE
+    instantiates at any move target of `m`, focus staying.  `□`'s rules are ν's plus `goto`'s.  `D_open` is νE at
+    a fresh world.
+  * *Transcription:* bind every world and object at the root in `MFB.satP`'s order, and reach each piece by
+    forward `goto`s along tree edges.  These exist in every system.  So: no move back, no forgetting `⇑`, no gates,
+    no walk.
+    * Weak K5/KD5: the root binder is just a binder at the root.
+    * Strong 4's crossing: `ν c. ν q. ∀n:@c(□A). ∀n′:@q(□A). ∃o:□A. ∃o′:□A. (goto c C(o′, n) ∧ goto q Q(o, n′) ∧
+      P(o, o′))`.  Every `goto` is an edge, so this closes on paper.
+  * *Expressivity:* hybrid-like even in K (backward-looking quantification over successors).  Base theorems
+    preserved only at the level of proofs.  Positioning: writeup §9.
+  * *End state:* types decompose as formulas do (writeup §7).
+    * `□A = ν. @▢0 A` and `◇A = ν. @▢0 ?_p A`.
+    * Paired formers: ν ↔ ν, `goto` ↔ `@`, `◇⁰` ↔ `?_s`, with `?_s A` sourced (typed only when `s → focus`; its
+      domain is the image of `dia`).
+    * ν-types are primitive carriers, not all families.
+    * `□`, `◇`, `◇_x` stay as derived notation.
+    * The 2026-12-07 decision ("`⇑` as a type former, `∀ⁱ` as notation") becomes `@`/ν as type formers with
+      ordinary binders.
+  * ⚠ *Risks:*
+    * D18 and the frozen `boxtm` layer must be restated for term-level ν and `@` (term `goto` only along arrows,
+      not out of the new world);
+    * `VarType` gains world indices: the largest cost, end state only;
+    * completeness must respect `?_s`'s law (a Henkin witness at the source);
+    * `Cover`'s `?`-rows need explicit sources.
+* **Checks before choosing:**
+  1. ν's and `goto`'s rules, using Braüner's hybrid ND as the template, and ν's principal case at a held `m` (the
+     graft, as `□ₖ`'s);
+  2. the strong 4 crossing and the weak K5 interpolant written out in full;
+  3. ν's Henkin request;
+  4. whether the forgetting `⇑` and the walk can both go (under ν nothing reads the walk);
+  5. under (D): `□_m`'s principal case, and single-arrow `goto` in the B transcription.
+
 *Order of work (line counts are guesses, against §5.20's 2 000-3 500 for `⇣` and `□ˢ` with labelled walks).*
+⚠ *Written for the move-back plan.  To be redone once (D) or the ν route is chosen; step 0's paper passes are
+followed by the checks listed under "Two candidates".*
 
 | step | content | guess (lines) |
 |---|---|---|

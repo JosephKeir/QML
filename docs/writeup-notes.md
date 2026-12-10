@@ -169,3 +169,101 @@ existence, because the possible object really is somewhere, at some possible wor
 * *Open:* whether to elide routes where they are unique (always in K and D; for T, ambiguous iff
   `0 < d < k`).  The walk (orange arcs) does not fix a term's route, so elision would rest on uniqueness,
   not on the picture.
+
+## 7. The decomposition story: K's composite formers, taken apart by the cube
+
+*(User's framing, 2026-12-10; spec §5.20, "The ν route".  Paper; the ν parts are unbuilt.)*
+
+* *K's two composites.*
+  * `◇_x φ` is "open a new world", then "open the witness there" (`◇⁰_x`).  This decomposition is already made
+    (V13's formers).
+  * `□φ` is "open a fresh world" (ν), then "move there" (`goto`): `□φ = ν. goto ▢0 φ`.
+  * In full: `◇_x φ = ν̄. goto ▢0 ◇⁰_x φ`, with `ν̄ = ¬ν¬`.  There are three kinds of piece: ν binds a successor
+    (the world part), `goto` moves (the travel part), and `◇⁰` opens a witness here (the object part).
+* *In K the pieces always occur together*, so the composites suffice: the original system worked perfectly for K.
+  The cube's axioms are where the pieces come apart:
+
+| axiom | piece used alone | why |
+|---|---|---|
+| T | `◇⁰` without a new world | a possible object's content *here*, along the loop (T's open instance `P ⊢ ◇P`) |
+| B, 5 | `goto` without ν | moves to worlds that are not fresh but stay accessible (B's converse, 5's Euclidean step) |
+| 4 | `goto` along the composite | the move that skips a world (weak 4, as `□E` already does) |
+| D | ν's range | `◇⊤`: there is a successor (below) |
+| strong 4, weak K5/KD5 | ν without `goto` | binding here after the child world is chosen (⚠ paper, unchecked) |
+
+* *D is the axiom about ν itself.*  `◇⊤ = ¬ν. goto ▢0 ⊥ ≡ ¬ν⊥`.  In general D is `νφ → φ` for φ not mentioning
+  `▢0`: a vacuous ν can be dropped, as `∀x φ → φ` holds for non-empty domains.  The rule `D_open` (open a branch,
+  conclude what does not mention it) is ν-elimination at a fresh world.  The other axioms add arrow operations
+  (§1), and D only says ν's range is never empty.  That is why it is propositional, has no map, and is stated at
+  the parent.
+* *With §1.*  Axioms are arrow operations.  The decomposition is the language side: an arrow operation is usable
+  only if formulas can take the composite apart and use the right piece.  `goto` follows the new arrows, `◇⁰`
+  reads a witness along them, and ν handles the order of quantifiers they create.
+* *Types decompose the same way* (end state):
+  * `□A = ν. @▢0 A`;
+  * `◇A = ν. @▢0 ?_p A`, with `p` the world where the type is formed.
+
+  The pairing of formers is complete:
+
+| formula former | type former |
+|---|---|
+| ν | ν (a primitive carrier of families, generalising `□A`'s: not all families) |
+| `goto t` | `@t A`, objects at `t`; a type at the focus when the focus has an arrow to `t` |
+| `◇⁰_x` (present here) | `?_s A` (maybe present), sourced: a type at `v` only when `s → v` |
+
+  * `?_s A`'s law: its domain at `v` is the contents at `v` of `s`'s possible objects (the image of `dia`), so
+    every inhabitant is an impression of a held possible object (§5).
+  * Its typing condition reproduces §5's consequences: no witnesses at the root in K, D, 4; T's loop and B's
+    converse supply sources.
+  * Free witness roots become untypable.
+* *Notation.*  `□`, `◇` and `◇_x` stay as derived notation and are written wherever ν is followed straight away
+  by the move, so formulas read as modal formulas.  ν appears only where it does work of its own.  Not `□⁰`: that
+  is `◇⁰`'s dual (`boxOpt`), and `⁰` means "at distance zero", which ν is not.
+
+## 8. Nodes are parameters, not names
+
+*(User, 2026-12-10; the general form of §6's argument.)*  Formulas, terms and types mention worlds in two ways,
+and neither is a world name.
+* *Bound indices* (boxed numerals) name nothing.  They record which ν or `□` binds them, and formulas or types
+  that differ only in the choice of bound names are the same.
+* *Free indices* are nodes of the accompanying graph: derivation bookkeeping, like line numbers or the picture's
+  vertices.  Worlds enter only through the map from the graph into a model (the environment `η`, nodes to
+  worlds).  Under it, a formula at `t` is read at `η t`, and `@t A` denotes the `A`-objects at `η t`.
+* *Nodes are parameters, not constants.*  Free nodes behave like eigenvariables: they occur only on derivation
+  lines, are discharged by νI/□I, and a theorem's statement contains only the root, its point of evaluation.  A
+  free variable in a first-order derivation is not the name of an object; a free node is not the name of a world.
+* *Implementation.*  The Lean's concrete positions (`Pos`) are a representation choice, like locally nameless
+  syntax, and add no names to the logic.
+
+## 9. Relation to hybrid logic
+
+*(2026-12-10.  Literature cited from memory: to verify before relying on it.)*
+
+| ours | hybrid logic |
+|---|---|
+| `goto t φ` | `@_t φ`, the satisfaction operator |
+| bound worlds (`▢j`) | state variables bound by `↓` |
+| `νφ` | roughly `↓p. □↓v. @_p φ` |
+| `@t A`, `ν.B` | "A at w" types and world quantification in hybrid type theories (ML5) |
+| tree ND, formulas located at nodes | labelled ND (Simpson), Braüner's hybrid ND (every formula `@`-prefixed) |
+
+* *Ours is deliberately weaker*, by the project's principles:
+  1. **No nominals.**  Worlds are never formulas: no "here is `v`", no world equality.  Hybrid logic defines
+     irreflexivity (`↓x.□¬x`); we cannot.  Frame definability stays modal, so the cube's axioms keep their
+     meaning.  Nodes are parameters, not constants (§8).
+  2. **`goto` only along arrows**: no moves the frame does not give.  Hybrid `@` jumps anywhere.
+  3. **ν binds only successors**: no general `↓`, no quantification over arbitrary worlds.
+  4. **Modal types and transport maps.**  Necessary and possible objects, `cover` and the strong forms have no
+     hybrid counterpart.
+* *Precedent* (lowers the risk; follow proven paths):
+  * Areces, Blackburn and Marx, "Repairing the interpolation theorem in quantified modal logic" (APAL 2003):
+    `@` and `↓` restore Craig, possibly for every class of frames definable by pure hybrid formulas.
+  * Braüner, *Hybrid Logic and its Proof Theory* (2011): normalisation for `@`/`↓` natural deduction.  Its rules
+    are the template for ν's and `goto`'s.
+* *Positioning.*  Craig for a weaker language does not follow from Craig for a stronger one, since a stronger
+  language's interpolants may use nominals or unrestricted jumps.  The claim is that the weakest such extension
+  suffices: no world names, moves only along the frame's arrows, decomposing operators K already has (§7), with
+  modal types and the strong forms.
+* *Strong 4.*  Our language shows the frame's restrictions as missing moves.  Strong 4 is where a missing move
+  costs (spec §5.20).  Hybrid logic covers it by ignoring the frame; if the ν route covers it, that will
+  be because ν binds without moving.
