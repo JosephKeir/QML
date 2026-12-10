@@ -55,6 +55,15 @@ system (2026-11-17 end state).
 * *History worth telling.*  v12 repeatedly added per-axiom structure (`Back`, `Ret`, links,
   `ret_monoS`, side terms with laws) and each time folded it back into a map plus a law.  The table is
   where that ends.
+* *Without the forgetting `⇑` (2026-12-10, user; spec §5.20, "Revised again", paper).*  Every weak map can be
+  stated without the forgetting `⇑`.
+  * Maps landing at the later world (K, T, 4) are terms at the focus.
+  * B's and 5's maps, which land at the earlier world, are reached by the move back and by `□ˢ`.
+
+  The strong forms are statable as formulas, except strong 4.  Its preimage sits at the arrow's source, so the
+  binder for it must come after the child's, at the parent.  That needs `⇑` as a type (`∃o:⇑(□A)`).  Strong 4
+  lives in the calculus as the `cover` rule regardless.  (Leaning: present it as a rule, with its formula form
+  given semantically.)
 * *Status.*  T, 4 (and their strong forms) are built this way (`Tree.Arrow`, `box_elim` with an
   arrow, one `Cover` row per strong form).  B's and 5's maps need `⇑A` as a type to be stated at one
   world (end-state decision, cleanup entry "`∀ⁱ`/`∃ⁱ` binders are a stand-in").  Strong 5's onto form

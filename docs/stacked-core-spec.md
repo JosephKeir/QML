@@ -3496,8 +3496,14 @@ supersedes `□ᵇₖ` above.  `□ˢ` stays, for the root only.
 * *One former suffices.*  The recorded route is invisible to the syntax, so systems may record different routes
   without changing any formula's meaning.  The KB/S5 inclusion problem, which motivated fixed-shape formers,
   disappears.
-  * ⚠ The built `∀ⁱ`/`∃ⁱ` count walk steps.  Under this plan they must count lexically too, or carry positions,
-    or retrace steps would shift them.
+  * *The binders `∀ⁱ`/`∃ⁱ` become redundant* (user, 2026-12-10):
+    * K, D, T, 4: the normal form puts binders at the focus;
+    * B, and within 5's cluster: move back, bind, move back again;
+    * 5 at the root: nothing depends on a later node, so the root's binders come before leaving it.
+
+    They count walk steps, which retrace steps would shift, but that matters only while both exist.  The same
+    holds for roadmap step 3 (`◇⁰` at walk nodes): move back, then `◇⁰` at the focus.  So the plan may remove
+    steps 1's binders and step 3, not only change step 2.
 * *Strong 5 travels the right way.*  In `Cover`'s 5 row the arrow is `q → p`, with the preimage `o` at `p`, the
   arrow's target.  The dependency follows the arrow, within the cluster, where every direction is a move.  No
   arrow enters the root, so strong 5 never makes the root depend on a later node.  Strong 4 is the only row whose
@@ -3515,6 +3521,28 @@ supersedes `□ᵇₖ` above.  `□ˢ` stays, for the root only.
   the existing result (writeup §2), B and 5 by these operators.
   * The forgetting `⇑` is **not ruled out** (user): it is well behaved (an undo, never a jump), and the only
     case against it is that it may not be needed.
+* *The maps without the forgetting `⇑` (user, 2026-12-10).*  Every weak map of writeup §1 can be stated:
+  * where it lands at the later world, it is a term at the focus.  K: `x_{c}`; T: `x_{0}`; 4: `boxtm(x_{▢0})` at
+    the child, typed by 4's composite arrow.
+  * where it lands at the earlier world, the new operators reach it.  B: `m_{p}` after the move back to `p`;
+    5: `m_{▢0}` inside `□ˢ`, typed by the Euclidean arrow `c → q`.
+* *Strong forms as formulas.*
+  * T and D: within one world.
+  * B: at `p`, `∀n:A. □∃m:□A. (back to p) m_{p} ≡ n`.  The preimage is at the child, depending on the parent:
+    forward.
+  * 5: at `p`, `∀o:□A. □∃m:□A. □ˢ(o_{▢0} ≡ m_{▢0})`.  Also forward.
+  * **Strong 4 cannot be stated** without a binder at a held world.  `∀n` (at `c`) must come before `∃o` (at
+    `p`), and the comparison happens at `c`'s successors.
+    * The move back does not exist in K4.
+    * The forgetting `⇑` reaches `p` but never returns to `c`'s successors.
+    * The dual has the same ordering.
+    * Only `∀n:□A. ∃¹o:□A. □(o_{▢0} ≡ n_{▢0})` states it: `⇑` as a type, `∃o:⇑(□A)`.
+
+    So `∃ⁱ`/`⇑A` is needed exactly to state strong 4, the law that is also Craig's exception (the preimage at the
+    arrow's source).  The calculus does not need it: strong 4 is the `cover` rule.
+  * Options:
+    1. Drop the binders, present strong 4 as a rule, and give its formula form semantically.  *Leaning.*
+    2. Keep `∃ⁱ`/`⇑A` for strong 4 alone.
 * *Paper checks before step 2.*
   1. Under 5, `Tree.Arrow`'s Euclidean closure gives the arrows used, including `eucl`'s `Free` conditions.
   2. The move back passes the walk-only-former precedent (the rejected `⟲`).  Its type partner is the type of
