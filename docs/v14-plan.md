@@ -179,3 +179,61 @@ changed (`Tree.Arrow`, addresses, `View.Moves`, `Arrow.map`, the Henkin chain, `
 * No forgetting `⇑`, no walk, no witness types (user, 2026-12-10; spec §6, checks 4-5 and the decision entry).
 * `□`, `◇`, `◇_x` kept as derived notation and used wherever possible (user, 2026-12-10).
 * Strong laws as one table of (map, arrow kind) surjectivities with one `cover` rule (user, 2026-12-10).
+
+## 7. Prototype design notes (2026-12-10, in progress)
+
+### 7.1 Syntax (built: `QML_v14_Symbols`)
+
+* **World references** are locally nameless: `WRef.free p` or `WRef.bnd i`.
+  * Types are stored in the tree's layers (a declaration's type), so a `ν` inside a type cannot bind a concrete
+    position.  It binds an index, with `shift`, `inst` (open) and `abst` (close).
+  * Contexts and formulas keep concrete positions, as V13 does for `□`'s body.
+* **Addresses**: a root (always at a free position: variables are declared only at the context's positions),
+  then steps:
+  * `fst`, `snd`;
+  * `app w`: a ν-family at the successor `w`; the object stays where it is held;
+  * `at w`: unwrap `@w A`, landing at `w`;
+  * `dia w`: a possible object's content, landing at `w`;
+  * `opn`: unwrap `◇⁰_y B`.
+
+  Where an address lives is syntactic (`Addr.pos`).  `x.box l` is `x.app l .at l`.
+* **Types** are raw (`Ty`): `base`, `unit`, `prod`, `nu`, `at`, `opn`, `dia`, with `Ty.box A := nu (at ▢0 A)`.
+  Well-formedness relative to a tree and a position comes next, as a predicate (V13's `Tree.Ref` style).
+
+### 7.2 Semantics: an untyped universe, types as predicates
+
+The carriers of `ν.B` depend on the worlds and objects that `B` mentions.  So model fields cannot be indexed by
+syntactic types without circularity (the type of a field would depend on the interpretation, which depends on the
+fields).  Proposal:
+* **Values.**  A model has one type `Val` of values, with pairing (`pair`/`fst`/`snd`, surjective), a unit, the
+  function symbols, `app : Val → W → Val` (a family at a world) and `cont : Val → W → Option Val` (a possible
+  object's content, `none` where absent).
+* **Types are predicates.**  `⟦T⟧ η bs w : Val → Prop`, where `η` gives worlds to positions and values to roots,
+  `bs` gives worlds to bound indices, and `w` is the world where the object is held.
+  * `⟦@u A⟧ … w = ⟦A⟧ … (world u)`.
+  * `⟦◇⁰_y B⟧ … w x = (y present) ∧ ⟦B⟧ … w x`.
+  * `⟦ν.B⟧ … w x = nuOK w P x`, with `P v = ⟦B⟧ η (v :: bs) w`: `B` is read at `w`, since ν keeps the focus.
+  * `⟦◇A⟧ … w x = posOK w P x`.
+* **Carriers are general** (not all families).  The model gives `nuOK w P` and `posOK w P` for each world and
+  each semantic family `P : ∀ v, R w v → Val → Prop`, with:
+  * evaluation into `P`;
+  * injectivity: an object *is* its values.
+
+  The carrier depends only on the semantic family, so syntactically different but equivalent `B`s share it.
+  This removes most of the substitution burden.
+* **Addresses evaluate untyped**: `app`, `cont` and the projections; `at` and `opn` leave the value unchanged.
+  Typing is a theorem, as V13's `Env.Fits.get`.
+
+### 7.3 Open choice: what guarantees that every term denotes
+
+V13 made this a **theorem**: models interpret the combinators (`Comb`, `Frame.Ops`, injective evaluation), and the
+model definition mentions no terms.  With dependent `ν`-families the combinators become complicated (families
+depending on other worlds' values).
+
+* **(a) Henkin-style.**  A model is *full* when every term's family lies in the carrier.  Soundness is stated for
+  full models, and the canonical model is full by construction.  This is standard for general models and much
+  smaller, but the definition of a model mentions terms.
+* **(b) Combinators**, as V13: term-free models, at the cost of a combinator algebra for ν-families.
+
+Leaning (a) for the prototype, since it tests everything else.  (b) can be added later if the term-free model
+definition matters for the write-up.  **To decide (user).**
