@@ -3503,7 +3503,7 @@ supersedes `□ᵇₖ` above.  `□ˢ` stays, for the root only.
 
     They count walk steps, which retrace steps would shift, but that matters only while both exist.  The same
     holds for roadmap step 3 (`◇⁰` at walk nodes): move back, then `◇⁰` at the focus.  So the plan may remove
-    steps 1's binders and step 3, not only change step 2.
+    step 1's binders and step 3, not only change step 2.
 * *Strong 5 travels the right way.*  In `Cover`'s 5 row the arrow is `q → p`, with the preimage `o` at `p`, the
   arrow's target.  The dependency follows the arrow, within the cluster, where every direction is a move.  No
   arrow enters the root, so strong 5 never makes the root depend on a later node.  Strong 4 is the only row whose
