@@ -361,6 +361,20 @@ extent world as `ν.B` binds the successor: `A` under one more index, opened whe
   `QML_v14_Soundness`: `Proof.sound` for full models (`sat_wk`, `sat_inst`, `sat_instFresh`,
   `Env.Fits.addEntry`, `Env.along_nuE`).  No D or strong laws yet.
 
+* **`◇⁰_y B`'s objects are pairs with evidence** (found starting the port, decided with the user
+  2026-12-11).  The prototype's `opm` built an object of `◇⁰_y B` from `y` being only a possible
+  content; where `y` is absent the term had no value, so `Model.Full` held only in models whose
+  possible objects are present at every successor.  V13 never met this: it had no `◇⁰` *type*, and
+  its openings sat under `◇` (`optx` is a formula, false when absent; `diatm`'s content is read only
+  where present).  Fix, the user's reading: an object of `◇⁰_y B` is a dependent pair, a proof that
+  `y` is present and a `B`.  `opm` takes evidence `Tree.Present y`: `y` opened, or an object of
+  `◇⁰_y B'` held (an address of that type: the first projection).  η at `◇⁰_y B` is
+  `opm y ⟨w held⟩ (η of w.opn)`, so variables stay base-only and η total.  `opn_intro` takes the
+  same evidence, which gives "an object of `◇⁰_y B` makes `y` present" with no new rule.  Evidence
+  moves (`Tree.Moves.present`) and substitutes (`Subst.Ok.present`, via `SubE.Fits.present`: an
+  entry of `◇⁰_y B` is an address of it or a pair carrying evidence); semantically
+  `Env.Fits.present`, and `Term.interp_opm`: an `opm` has a value whenever its body does.
+
 ### 7.2c The stopping test (§3), 2026-12-11
 
 * **Size.**  The group §3 names (V13 `Ctx`, `MoveBase`, `MoveSubst`, `Move`, `Subst`, `SubstLaws`,

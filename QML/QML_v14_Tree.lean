@@ -340,6 +340,22 @@ theorem Wit.ref {L : Tree} : ∀ {y : Addr} {X : Ty}, L.Wit y X → L.Opened y �
   | .step _ (.at _), _, h, _ => h.elim
   | .step _ .opn, _, h, _ => h.elim
 
+/-- ⭐**Evidence that a possible content is present**: it is opened, or an object of `◇⁰_y B` is
+    held, a pair whose first component is that presence. -/
+def Present (L : Tree) (y : Addr) : Prop := L.Opened y ∨ ∃ w B, L.Ref w (.opn y B)
+
+/-- A possible content that is a value is opened. -/
+theorem Wit.opened_of_ref {L : Tree} :
+    ∀ {y : Addr} {X T : Ty}, L.Wit y X → L.Ref y T → L.Opened y
+  | .step _ (.dia (.free _)), _, _, _, ⟨_, _, _, _, ho⟩ => ho
+  | .step _ (.dia (.bnd _)), _, _, h, _ => h.elim
+  | .root _, _, _, h, _ => h.elim
+  | .step _ .fst, _, _, h, _ => h.elim
+  | .step _ .snd, _, _, h, _ => h.elim
+  | .step _ (.app _), _, _, h, _ => h.elim
+  | .step _ (.at _), _, _, h, _ => h.elim
+  | .step _ .opn, _, _, h, _ => h.elim
+
 /-- Open a possible content where it lives. -/
 def openW (L : Tree) (y : Addr) : Tree :=
   match y.pos with

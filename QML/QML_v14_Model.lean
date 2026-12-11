@@ -291,7 +291,7 @@ mutual
           fun v => Term.interp (η.push V.c v) t
     | η, V, _, .atm _ _ u =>
         (Term.interp η u).map fun o => ⟨η.world V.focus, .at o.1 o.2.1, o.2.2⟩
-    | η, _, _, .opm y _ u =>
+    | η, _, _, .opm y _ _ u =>
         (Term.interp η u).bind fun o =>
           if h : (η.get η.ρ₀ y).isSome = true then
             some ⟨o.1, .opn ((η.get η.ρ₀ y).isSome = true) fun _ => o.2.1,

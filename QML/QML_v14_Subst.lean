@@ -325,6 +325,9 @@ theorem wit (h : θ.On V W) {y : Addr} (hy : ∃ X, V.tree.Wit y X) :
     ∃ X, W.tree.Wit (θ.wit y) X :=
   hy.elim fun _ hX => (h.ok.fitsW V.good W.good hX).wit.2
 
+theorem present (h : θ.On V W) {y : Addr} (hp : V.tree.Present y) : W.tree.Present (θ.wit y) :=
+  h.ok.present V.good W.good hp
+
 /-- ⭐**The possible object an entry of `◇A` holds**, at the focus. -/
 theorem held (h : θ.On V W) {x : Addr} (hx : ∃ X, V.Ty x (.dia X)) :
     ∃ X, W.Ty (θ.at x).held (.dia X) :=
@@ -405,7 +408,8 @@ mutual
         e ▸ .nutm (Term.subst h.child t)
     | _, .atm t ha u =>
         .atm t (h.arrow ha) (Term.subst (h.at t ha.has.2 rfl (h.arrow ha).has.2) u)
-    | _, .opm y hy u => .opm (θ.wit y) (h.wit hy) (Term.subst (h.openW y hy rfl (h.wit hy)) u)
+    | _, .opm y hy hp u =>
+        .opm (θ.wit y) (h.wit hy) (h.present hp) (Term.subst (h.openW y hy rfl (h.wit hy)) u)
     | _, .diatm (A := A) x hx hA u =>
         have e : Ty.dia ((A.subst θ).abst 0 W.c) = Ty.subst θ (.dia (A.abst 0 V.c)) :=
           congrArg Ty.dia (h.subst_abst (fun _ hr => Tree.hasRoot_add
@@ -561,7 +565,7 @@ theorem Term.wfTy : ∀ {V : View} {T : Ty}, Term σ V T → V.tree.WfTy V.focus
       have := V.wfTy_close (p := V.focus) (Term.wfTy t) V.child.here hb f
       rwa [upd_ne (V.ne_newAt V.here V.focus)] at this
   | _, _, .atm _ ha u => .at ha (Term.wfTy u)
-  | _, _, .opm _ hy u => hy.elim fun _ hX => .opn hX (Term.wfTy u)
+  | _, _, .opm _ hy _ u => hy.elim fun _ hX => .opn hX (Term.wfTy u)
   | V, _, .diatm _ _ hA _ => .dia fun b hb f => by
       have := V.wfTy_close hA V.child_has_c hb f
       rwa [upd_self] at this

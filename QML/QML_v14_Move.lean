@@ -116,6 +116,11 @@ theorem ref (h : Tree.Moves ρ L L' ν) :
   | .step _ (.dia (.bnd _)), _, hv => hv.elim
   | .step _ .opn, _, ⟨y, hv, ho⟩ => ⟨y.move ρ ν, h.ref hv, h.opened ho⟩
 
+/-- ⭐**Evidence of presence moves along.** -/
+theorem present (h : Tree.Moves ρ L L' ν) {y : Addr} : L.Present y → L'.Present (y.move ρ ν)
+  | .inl ho => .inl (h.opened ho)
+  | .inr ⟨w, B, hw⟩ => .inr ⟨w.move ρ ν, B.move ρ ν, h.ref hw⟩
+
 /-- ⭐**Possible contents move along.** -/
 theorem wit (h : Tree.Moves ρ L L' ν) :
     ∀ {y : Addr} {X : Ty}, L.Wit y X → L'.Wit (y.move ρ ν) (X.move ρ ν)

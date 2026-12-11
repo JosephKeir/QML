@@ -12,7 +12,9 @@ its components and values.
   (`View.child`), the focus staying; its type is `t`'s closed over `c`.  `□A`'s objects are
   `nutm (atm c t)`.  Introductions close, so `c` is gone from the type by construction.
 * `atm t u`: an object of `@t A`, from a term `u` formed at `t`, one move from the focus.
-* `opm y u`: an object of `◇⁰_y B`, from a term `u` with the possible content `y` opened.
+* `opm y u`: an object of `◇⁰_y B`, a pair: evidence that `y` is present (opened, or an object of
+  `◇⁰_y B'` held: `Tree.Present`) and a term `u` with `y` opened.  So `◇⁰_y B` is empty where `y`
+  is absent, as `◇⁰_y φ` is false there, and every `opm` has a value.
 * `diatm x u`: a possible object built on the held possible object `x` (visible at the focus), from
   a term `u` at the new frozen branch, with `x`'s content there opened (`View.diaBody`); its
   content type is `u`'s closed over the branch, and must be well formed at the branch without the
@@ -82,8 +84,8 @@ mutual
     /-- `@t A`'s objects: a term formed at `t`, one move away. -/
     | atm {V : View} {A : Ty} (t : Pos) (ha : V.tree.Arrow V.focus t) :
         Term σ (V.at t ha.has.2) A → Term σ V (.at (.free t) A)
-    /-- `◇⁰_y B`'s objects: a term with `y` opened. -/
-    | opm {V : View} {B : Ty} (y : Addr) (hy : ∃ X, V.tree.Wit y X) :
+    /-- `◇⁰_y B`'s objects: evidence that `y` is present, and a term with `y` opened. -/
+    | opm {V : View} {B : Ty} (y : Addr) (hy : ∃ X, V.tree.Wit y X) (hp : V.tree.Present y) :
         Term σ (V.openW y hy) B → Term σ V (.opn y B)
     /-- `◇A`'s objects: built on a held possible object `x`, from a term at the new branch with
         `x`'s content opened (D18). -/
@@ -165,7 +167,7 @@ theorem Term.suppTy : ∀ {V : View} {T : Ty}, Term σ V T → V.tree.SuppTy T
   | V, _, .atm _ ha u => by
       have hu := Term.suppTy u
       exact ⟨(Tree.Arrow.has ha).2, hu⟩
-  | V, _, .opm y hy u => by
+  | V, _, .opm y hy _ u => by
       have hu := Term.suppTy u
       exact ⟨hy.elim fun _ hX => (V.good.wit' hX).1, Tree.openW_le _ y hu⟩
   | V, _, .diatm x hx _ u => by

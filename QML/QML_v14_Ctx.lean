@@ -66,6 +66,10 @@ theorem Le.ref {L L' : Tree} (h : L.Le L') : ∀ {v : Addr} {T : Ty}, L.Ref v T 
   | .step _ (.dia (.bnd _)), _, hv => hv.elim
   | .step _ .opn, _, ⟨y, hv, ho⟩ => ⟨y, h.ref hv, h.opened ho⟩
 
+theorem Le.present {L L' : Tree} (h : L.Le L') {y : Addr} : L.Present y → L'.Present y
+  | .inl ho => .inl (h.opened ho)
+  | .inr ⟨w, B, hw⟩ => .inr ⟨w, B, h.ref hw⟩
+
 theorem Le.wit {L L' : Tree} (h : L.Le L') : ∀ {y : Addr} {X : Ty}, L.Wit y X → L'.Wit y X
   | .step _ (.dia (.free _)), _, ⟨A, hv, ha, e⟩ => ⟨A, h.ref hv, h.arrowW ha, e⟩
   | .step _ (.dia (.bnd _)), _, hy => hy.elim

@@ -11,7 +11,9 @@ instantiate at an address.
 * A base address is a variable; `𝟙` is `unit`; a pair is the pair of its projections.
 * `ν.B`: `nutm` of the expansion of the family applied at the term's own new, frozen branch;
   closing over the branch gives `B` back, since `B` cannot mention a branch that is new.
-* `@t A`: `atm` of the expansion at `t`; `◇⁰_y B`: `opm` of the expansion with `y` opened.
+* `@t A`: `atm` of the expansion at `t`.
+* `◇⁰_y B`: `opm`, the address itself the evidence that `y` is present (a pair's first
+  projection), with the expansion of its body (the second) with `y` opened.
 * `◇A`: `diatm` built on the address itself, the expansion of its content at the new branch.
 
 This is why `Tree.WfTy` forms its bodies at every fresh branch, frozen or not: a term's own
@@ -127,7 +129,7 @@ def Term.eta {σ : Signature} : (T : Ty) → {V : View} → (w : Addr) → V.Ty 
           hT.at_inv.2)
   | .at (.bnd _) _, _, _, _, hT => absurd hT Tree.WfTy.not_at_bnd
   | .opn y B, V, w, h, hT =>
-      .opm y hT.opn_inv.1
+      .opm y hT.opn_inv.1 (.inr ⟨w, B, h.2⟩)
         (Term.eta B (V := V.openW y hT.opn_inv.1) (.step w .opn)
           ⟨h.1, y, (Tree.le_openW _ y).ref h.2,
             hT.opn_inv.1.elim fun _ hX => hX.opened_openW⟩ hT.opn_inv.2)

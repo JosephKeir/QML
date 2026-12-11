@@ -214,7 +214,7 @@ mutual
     | V, _, .atm _ _ u, h => by
         simp only [Term.interp]
         rw [h.world _ V.here, Term.interp_agree u h]
-    | V, _, .opm y hy u, h => by
+    | V, _, .opm y hy _ u, h => by
         have hs : V.tree.SuppAddr y := hy.elim fun _ hX => (V.good.wit' hX).1
         simp only [Term.interp]
         rw [Term.interp_agree u (h.openW y), h.get hs]

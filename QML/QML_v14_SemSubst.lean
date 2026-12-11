@@ -269,7 +269,7 @@ theorem SubE.val_opn {e : SubE σ} {y : Addr} {B : Ty} (he : e.Fits L p (.opn y 
         (Term.interp (η.pull (posOf f) ν) u).bind fun o => M.stepObj (η.wsem η.ρ₀) o .opn := by
     intro V U u f ν h
     cases u
-    case opm y₀ hy u =>
+    case opm y₀ hy _ u =>
       have hP : ((η.pull (posOf f) ν).get (η.pull (posOf f) ν).ρ₀ y₀).isSome = true := by
         obtain ⟨X, hX⟩ := hy
         rw [← (η.along_pull (posOf f) ν V.tree.Has V.tree.HasRoot).get0 (b' := η.ρ₀)
@@ -673,7 +673,7 @@ mutual
         simp only [Term.subst, Term.interp]
         rw [Term.interp_subst hM (h.at t ha.has.2 rfl (h.arrow ha).has.2) hη u, Subst.env_world,
           h.focus]
-    | _, .opm y hy u => by
+    | _, .opm y hy _ u => by
         obtain ⟨X, hX⟩ := id hy
         have hP := Subst.env_present hM hη h.ok V.good W.good hX
         simp only [Term.subst, Term.interp]

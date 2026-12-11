@@ -377,13 +377,31 @@ theorem Fits.opn {y : Addr} (h : e.Fits L p (.opn y B)) (ho : L.Opened y) :
   | ren w => exact ⟨h.1, y, h.2, ho⟩
   | tm V U u f ν =>
       cases u
-      case opm y₀ hy u => exact key hy h
+      case opm y₀ hy _ u => exact key hy h
       all_goals exact absurd h.ty (fun e => by cases e)
   | body z V U u f ν =>
       cases u
-      case opm y₀ hy u => exact key hy h.1
+      case opm y₀ hy _ u => exact key hy h.1
       all_goals exact absurd h.1.ty (fun e => by cases e)
   | hide => exact h
+
+/-- ⭐**An entry of `◇⁰_y B` is evidence that `y` is present**: an address of that type, or a
+    pair whose evidence moves along. -/
+theorem Fits.present {y : Addr} (h : e.Fits L p (.opn y B)) : L.Present y := by
+  have key : ∀ {V : View} {f : Pos → WRef} {ν : Root → Name} {y₀ : Addr} {B₀ : Ty},
+      V.tree.Present y₀ → TmFits L p V (.opn y₀ B₀) f ν (.opn y B) → L.Present y :=
+    fun hp h => (Ty.opn.inj h.ty).1 ▸ h.moves.present hp
+  cases e with
+  | ren w => exact .inr ⟨w, B, h.2⟩
+  | tm V U u f ν =>
+      cases u
+      case opm y₀ _ hp u => exact key hp h
+      all_goals exact absurd h.ty (fun e => by cases e)
+  | body z V U u f ν =>
+      cases u
+      case opm y₀ _ hp u => exact key hp h.1
+      all_goals exact absurd h.1.ty (fun e => by cases e)
+  | hide => exact h.elim
 
 /-- The content entry of a possible object built on `x`, one move away. -/
 theorem TmFits.dia {V : View} {A₀ : Ty} {x : Addr} (hx : ∃ X, V.Ty x (.dia X))
@@ -551,6 +569,25 @@ theorem Ok.fitsW (h : θ.Ok L L') {bd bd' : ℕ} (hg : L.Good bd) (hg' : L'.Good
   | .step _ (.app _), _, hy => hy.elim
   | .step _ (.at _), _, hy => hy.elim
   | .step _ .opn, _, hy => hy.elim
+
+/-- An opened content's image is opened. -/
+theorem Ok.opened_wit (h : θ.Ok L L') {bd bd' : ℕ} (hg : L.Good bd) (hg' : L'.Good bd')
+    {y : Addr} (ho : L.Opened y) : L'.Opened (θ.wit y) := by
+  obtain ⟨X, hX, hf⟩ := h.opened y ho
+  have hw := h.fitsW hg hg' hX
+  change L'.Opened (θ.at y).wIdx
+  generalize θ.at y = e at hf hw
+  cases e with
+  | ren z => exact hw.2.opened_of_ref hf.2
+  | body z _ _ _ _ _ => exact hf.2.2
+  | tm _ _ _ _ _ => exact hw.elim
+  | hide => exact hf.elim
+
+/-- ⭐**Evidence of presence is substituted**: the content's image is present. -/
+theorem Ok.present (h : θ.Ok L L') {bd bd' : ℕ} (hg : L.Good bd) (hg' : L'.Good bd')
+    {y : Addr} : L.Present y → L'.Present (θ.wit y)
+  | .inl ho => .inl (h.opened_wit hg hg' ho)
+  | .inr ⟨_, _, hw⟩ => (h.fits hg hg' hw).present
 
 theorem Ok.mono {L'' : Tree} (h : θ.Ok L L') (h' : L'.Le L'') : θ.Ok L L'' :=
   ⟨h.sk.trans h'.sk, fun r T hr => (h.decl r T hr).mono h',

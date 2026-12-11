@@ -237,7 +237,7 @@ def projTm (V : View) (f : Pos → WRef) (ν : Root → Name) :
   | _, .pair _ t, .snd => .tm V _ t f ν
   | _, .nutm t, .app w => .tm V.child _ t (updW f V.c w) ν
   | _, .atm _ _ t, .at _ => .tm _ _ t f ν
-  | _, .opm _ _ t, .opn => .tm _ _ t f ν
+  | _, .opm _ _ _ t, .opn => .tm _ _ t f ν
   | _, .diatm x _ _ t, .dia w => .body ((x.mapW f ν).step (.dia w)) _ _ t (updW f V.c w) ν
   | _, _, _ => .hide
 
@@ -407,7 +407,7 @@ theorem Mapped.projTm {V : View} {T : Ty} (t : Term σ V T) {f f' : Pos → WRef
       cases s
       case «at» w => exact .tm u ν hf hr
       all_goals exact .hide
-  | opm y hy u =>
+  | opm y hy _ u =>
       cases s
       case opn =>
         exact .tm u ν (fun q hq => hf q (Tree.has_openW hq))
