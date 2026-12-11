@@ -291,9 +291,14 @@ extent world as `ν.B` binds the successor: `A` under one more index, opened whe
   * Entries fit (`SubE.Fits`/`FitsW`): an address there, or a term whose view moves there. `ν`'s *graft*
     (`Tree.Moves.graft`) sends a term's new branch to a position one move away (modal β). Weakening is a
     move with the identity (`Tree.Moves.of_le`).
-  * `Term.subst` rebuilds `◇A`'s objects on the possible object the entry holds (`SubE.held`). There is no
-    `Term.eta`, since variables are only at base type; a ∀-intro instance is a `ren` entry
-    (`WFF.instFresh`). `WFF.inst` instantiates with any entry that fits, and `Term.ent` makes a term an entry.
+  * `Term.subst` rebuilds `◇A`'s objects on the possible object the entry holds (`SubE.held`).  A ∀-intro
+    instance is a `ren` entry (`WFF.instFresh`); `WFF.instE` instantiates with any entry that fits,
+    `Term.ent` makes a term an entry, and `WFF.inst` instantiates with a term (the quantifier rules).
+  * **η-expansion** (`QML_v14_Eta`, 2026-12-11, as V13's `Eta`): `Term.eta` makes every address
+    visible at the focus, of a type well formed there, a term through the introductions (`ν` at the
+    term's own frozen branch, closed again by `Ty.abst_inst`; `◇A` as `diatm` on the address
+    itself).  Variables stay at base type; an address of compound type enters a rule as its
+    η-expansion.  Constructive (propext, Quot.sound).
   * The syntax side is constructive (checked with `#print axioms`: propext and Quot.sound only).
 * **Families are over the successors** (decided while preparing the semantic substitution lemma,
   2026-12-10; first as `unit` padding, then, with the user, as dependent families).  `Env.semTy`
@@ -331,6 +336,12 @@ extent world as `ν.B` binds the successor: `A` under one more index, opened whe
        fresh number on both sides (positions stay).
      * Deferred: instantiating a `ν`-type at a *frozen* successor leaves `WfTy` once B or 5 is on
        (`WfTy.nu` forms at an unfrozen branch).  K-only for now; to settle with the axioms.
+       *Settled by the η-expansion step (2026-12-11):* `WfTy.nu`/`dia` now form their bodies at
+       every fresh branch, frozen or not (`∀ b, FreshB b → ∀ f, …`).  Under K, T, D and 4 this
+       changes nothing (`Arrow.refl` needs only `Has`); under B and 5 it excludes the types whose
+       body needs a return arrow from the new branch (`symm`/`eucl` need it thawed), e.g.
+       `ν.@▢0 @p A` reaching back to `p` — types no term could inhabit, since a term's own branch
+       is frozen.  To revisit with B/5 if a natural type is lost.
 * **The semantic substitution lemma** (`QML_v14_SemSubst`, V13 `SatSubst`'s analogue): entries' values
   (`SubE.val`), the induced environment `θ.env η`, modal β in values (`val_fst`/`snd`/`app`/`at`/`opn`/
   `dia`), `Subst.env_get`/`env_get_wit`/`env_present`, **`Subst.env_semTy`** (by induction on `WfTy`:
@@ -342,8 +353,9 @@ extent world as `ν.B` binds the successor: `A` under one more index, opened whe
 * **ND and soundness** (2026-12-11).  `QML_v14_Proof` (constructive): `Ctx.Inc` (same focus and
   next bound name, larger tree), weakening `WFF.wk` as a move along the identity (no separate
   `Mono`), `Ctx.In`/`Ctx.on` for `use`; the rules of §2.2 for K: V13's connectives, `⊥` global,
-  `use`; `∀`-intro/`∃`-elim at a fresh root (`WFF.instFresh`), `∀`-elim/`∃`-intro at any fitting
-  entry (variables are base type only, so an address of another type is no term: no η-expansion);
+  `use`; `∀`-intro/`∃`-elim at a fresh root (`WFF.instFresh`), `∀`-elim/`∃`-intro and `=`-elim at
+  a term (`WFF.inst`; first built with entries, switched to terms with the user 2026-12-11, an
+  address entering as `Term.eta`);
   `νI` up a new branch of `m`, `νE` along `Ctx.nuE` (the same graft as term-level β,
   `Tree.Moves.graft`); `goto` intro/elim; `◇⁰` intro with the content opened, elim opening it.
   `QML_v14_Soundness`: `Proof.sound` for full models (`sat_wk`, `sat_inst`, `sat_instFresh`,
@@ -361,8 +373,9 @@ extent world as `ν.B` binds the successor: `A` under one more index, opened whe
   (term β *and* `νE`), opening into a tree (`openW_into`) and substitution's fit (`Subst.Ok` via
   moved entries); `Ty.subst` touches only `◇⁰`'s content; `WfTy.move`/`WfTy.subst`/`env_semTy` are
   one cofinite induction each.
-* **Special cases gone:** the walk (`past`, `reroute`, `Ctx.Inc.past`, `⇑`, `SatPath`), η-expansion
-  (`Eta`), `Mono` as a separate operation, per-node binders (`allAt`/`exAt`).
+* **Special cases gone:** the walk (`past`, `reroute`, `Ctx.Inc.past`, `⇑`, `SatPath`), `Mono` as
+  a separate operation, per-node binders (`allAt`/`exAt`).  (η-expansion was first counted here;
+  it is back, as `QML_v14_Eta`, 146 lines, since the quantifier rules take terms.)
 * **Costs paid instead:** locally nameless bookkeeping (`inst`/`abst`, `Supp`, `of_inst₂`, the
   cofinite `WfTy` and `Good.wf`), one cast at each closing introduction (`Term.interp_cast`), the
   dependent `SemTy` (`opn_congr`, families compared pointwise, `opm` split on presence).

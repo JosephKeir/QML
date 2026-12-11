@@ -138,11 +138,11 @@ theorem SubE.val_ent {η : Env M} {V : View} {T : Ty} (t : Term σ V T) :
     SubE.val η t.ent = Term.interp η t := rfl
 
 /-- ⭐**Instantiation at an entry**: the slot gets the entry's value. -/
-theorem sat_inst (hM : M.Full) {Γ : Ctx} {T : Ty} {hT : Γ.toView.WfTy T} {η : Env M}
+theorem sat_instE (hM : M.Full) {Γ : Ctx} {T : Ty} {hT : Γ.toView.WfTy T} {η : Env M}
     (hη : η.Fits Γ.tree) (φ : WFF σ (Γ.bind T hT)) (e : SubE σ) (he : e.Fits Γ.tree Γ.focus T)
     {o : M.frame.Obj} (ho : SubE.val η e = some o) :
-    sat η (φ.inst e he) ↔ sat (η.set ⟨Γ.focus, .bnd Γ.sd⟩ o) φ := by
-  unfold WFF.inst
+    sat η (φ.instE e he) ↔ sat (η.set ⟨Γ.focus, .bnd Γ.sd⟩ o) φ := by
+  unfold WFF.instE
   rw [sat_subst hM φ (Δ := Γ) _ hη]
   refine sat_agree φ ⟨fun _ _ => rfl, fun r _ => ?_⟩
   by_cases hr : r = ⟨Γ.focus, .bnd Γ.sd⟩
@@ -153,6 +153,13 @@ theorem sat_inst (hM : M.Full) {Γ : Ctx} {T : Ty} {hT : Γ.toView.WfTy T} {η :
   · have e₁ : (η.set ⟨Γ.focus, .bnd Γ.sd⟩ o).root r = η.root r := if_neg hr
     rw [e₁]
     exact congrArg (SubE.val η) (Subst.set_ne (θ := Subst.id) (e := e) hr)
+
+/-- ⭐**Instantiation at a term**: the slot gets the term's value. -/
+theorem sat_inst (hM : M.Full) {Γ : Ctx} {T : Ty} {hT : Γ.toView.WfTy T} {η : Env M}
+    (hη : η.Fits Γ.tree) (φ : WFF σ (Γ.bind T hT)) (t : Term σ Γ.toView T)
+    {o : M.frame.Obj} (ho : Term.interp η t = some o) :
+    sat η (φ.inst t) ↔ sat (η.set ⟨Γ.focus, .bnd Γ.sd⟩ o) φ :=
+  sat_instE hM hη φ _ _ ((SubE.val_ent t).trans ho)
 
 /-- ⭐**Instantiation at a fresh root** given an object: the slot gets the object. -/
 theorem sat_instFresh (hM : M.Full) {Γ : Ctx} {T : Ty} {hT : Γ.toView.WfTy T} {η : Env M}
@@ -240,14 +247,14 @@ theorem Proof.sound (hM : M.Full) {Γ : Ctx} {H : List (Hyp σ)} {φ : WFF σ Γ
         (fun y hy => (hin y hy).trans (Γ.le_addEntry T hT))
         (hyps_agree hin (Env.agree_newRoot η Γ ⟨_, _, x⟩) hH)
       exact (sat_instFresh hM hη φ x).mp h1
-  | @all_elim Γ H T hT φ e he _ ih =>
+  | @all_elim Γ H T hT φ t _ ih =>
       intro η hη hin hH
-      obtain ⟨x, hx⟩ := SubE.val_typed hM hη he
-      exact (sat_inst hM hη φ e he hx).mpr (ih η hη hin hH x)
-  | @ex_intro Γ H T hT φ e he _ ih =>
+      obtain ⟨x, hx⟩ := SubE.val_typed hM hη (t.ent_fits (.refl _))
+      exact (sat_inst hM hη φ t hx).mpr (ih η hη hin hH x)
+  | @ex_intro Γ H T hT φ t _ ih =>
       intro η hη hin hH
-      obtain ⟨x, hx⟩ := SubE.val_typed hM hη he
-      exact ⟨x, (sat_inst hM hη φ e he hx).mp (ih η hη hin hH)⟩
+      obtain ⟨x, hx⟩ := SubE.val_typed hM hη (t.ent_fits (.refl _))
+      exact ⟨x, (sat_inst hM hη φ t hx).mp (ih η hη hin hH)⟩
   | @ex_elim Γ H T hT φ χ _ _ ih₁ ih₂ =>
       intro η hη hin hH
       obtain ⟨x, hx⟩ := ih₁ η hη hin hH
@@ -264,8 +271,7 @@ theorem Proof.sound (hM : M.Full) {Γ : Ctx} {H : List (Hyp σ)} {φ : WFF σ Γ
   | @eq_elim Γ H φ s t _ _ ih₁ ih₂ =>
       intro η hη hin hH
       obtain ⟨o, hs, ht⟩ := ih₁ η hη hin hH
-      exact (sat_inst hM hη φ _ _ ((SubE.val_ent t).trans ht)).mpr
-        ((sat_inst hM hη φ _ _ ((SubE.val_ent s).trans hs)).mp (ih₂ η hη hin hH))
+      exact (sat_inst hM hη φ t ht).mpr ((sat_inst hM hη φ s hs).mp (ih₂ η hη hin hH))
   | @nu_intro Γ H m hm φ _ ih =>
       intro η hη hin hH v hv
       exact ih _ (hη.push Γ.good hm false hv)

@@ -483,7 +483,7 @@ theorem Subst.env_semTy (hM : M.Full) {θ : Subst σ} {L₀ : Tree} {p : Pos} {T
       have hη' := hη.pushB hg (hθ.sk.has p hp) hb false hv
       have hw : (η.push (max bd₀ bd :: p) v).world p = η.world p := if_neg hpc
       have hcv : (η.push (max bd₀ bd :: p) v).world (max bd₀ bd :: p) = v := if_pos rfl
-      have ih' := ih _ hb₀ (hθ.add hc₀ hc false) (hg₀.addB hp (Nat.le_max_left _ _) false)
+      have ih' := ih _ hb₀ false (hθ.add hc₀ hc false) (hg₀.addB hp (Nat.le_max_left _ _) false)
         (hg.addF (hθ.sk.has p hp) hb false) hη' ((Tree.le_add hc₀ false).sk.has _ hp)
       rw [hw, Ty.subst_inst (fun r hr => hθ.clean hg r hr) 0 _ hs₀] at ih'
       rw [Env.semTy_cons_inst (Subst.env_agree hθ hg₀ hg ag) hcv hs₀,
@@ -514,7 +514,7 @@ theorem Subst.env_semTy (hM : M.Full) {θ : Subst σ} {L₀ : Tree} {p : Pos} {T
       have ag := Env.Agree.push_self η hc v
       have hη' := hη.pushB hg (hθ.sk.has p hp) hb false hv
       have hcv : (η.push (max bd₀ bd :: p) v).world (max bd₀ bd :: p) = v := if_pos rfl
-      have ih' := ih _ hb₀ (hθ.add hc₀ hc false) (hg₀.addB hp (Nat.le_max_left _ _) false)
+      have ih' := ih _ hb₀ false (hθ.add hc₀ hc false) (hg₀.addB hp (Nat.le_max_left _ _) false)
         (hg.addF (hθ.sk.has p hp) hb false) hη' ⟨Layer.new false, if_pos rfl⟩
       rw [hcv, Ty.subst_inst (fun r hr => hθ.clean hg r hr) 0 _ hs₀] at ih'
       rw [Env.semTy_cons_inst (Subst.env_agree hθ hg₀ hg ag) hcv hs₀,

@@ -356,19 +356,23 @@ def FreshB (L : Tree) (b : ℕ) : Prop := ∀ q, L.Has q → b ∉ q
     branch; `@t A` needs a move to `t` and forms `A` there; `◇⁰_y B` needs `y` a possible content
     and forms `B` with it opened, as `◇⁰_y φ` does; `◇A` opens its content type at a new branch
     and forms it there, for every fresh branch.  Introductions close, so the fresh branch is gone
-    from the type by construction; eliminations open. -/
+    from the type by construction; eliminations open.  The new branch may be frozen or not: a
+    formula's `ν` opens a thawed one, a term's own `ν` a frozen one, and a type must make sense
+    at both (they differ only under B and 5, whose return arrows need a thawed branch), so that
+    every address is a term by η-expansion. -/
 inductive WfTy : Tree → Pos → Ty → Prop
   | base {L : Tree} {p : Pos} : WfTy L p .base
   | unit {L : Tree} {p : Pos} : WfTy L p .unit
   | prod {L : Tree} {p : Pos} {A B : Ty} : WfTy L p A → WfTy L p B → WfTy L p (.prod A B)
   | nu {L : Tree} {p : Pos} {B : Ty} :
-      (∀ b, L.FreshB b → WfTy (L.add (b :: p) false) p (B.inst 0 (b :: p))) → WfTy L p (.nu B)
+      (∀ b, L.FreshB b → ∀ f, WfTy (L.add (b :: p) f) p (B.inst 0 (b :: p))) →
+        WfTy L p (.nu B)
   | «at» {L : Tree} {p t : Pos} {A : Ty} :
       L.Arrow p t → WfTy L t A → WfTy L p (.at (.free t) A)
   | opn {L : Tree} {p : Pos} {y : Addr} {X B : Ty} :
       L.Wit y X → WfTy (L.openW y) p B → WfTy L p (.opn y B)
   | dia {L : Tree} {p : Pos} {A : Ty} :
-      (∀ b, L.FreshB b → WfTy (L.add (b :: p) false) (b :: p) (A.inst 0 (b :: p))) →
+      (∀ b, L.FreshB b → ∀ f, WfTy (L.add (b :: p) f) (b :: p) (A.inst 0 (b :: p))) →
         WfTy L p (.dia A)
 
 end Tree

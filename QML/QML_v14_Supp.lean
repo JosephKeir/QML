@@ -119,6 +119,59 @@ theorem Ty.inst_abst : ∀ (k : ℕ) (p : Pos) (A : Ty), (A.abst k p).inst k p =
   | k, p, .opn y B => by simp only [Ty.abst, Ty.inst, Addr.inst_abst, Ty.inst_abst k p B]
   | k, p, .dia A => by simp only [Ty.abst, Ty.inst, Ty.inst_abst (k + 1) p A]
 
+/-! ## Closing undoes opening, away from the closed position -/
+
+theorem WRef.abst_inst {P : Pos → Prop} {p : Pos} (hp : ¬ P p) (k : ℕ) {n : ℕ} :
+    ∀ {w : WRef}, w.Supp P n → (w.inst k p).abst k p = w
+  | .free q, hq => by
+      have h : q ≠ p := fun e => hp (e ▸ hq)
+      change (if q = p then WRef.bnd k else .free q) = .free q
+      rw [if_neg h]
+  | .bnd i, _ => by
+      change WRef.abst k p (if i = k then .free p else if k < i then .bnd (i - 1) else .bnd i) =
+        .bnd i
+      by_cases h₁ : i = k
+      · subst h₁
+        rw [if_pos rfl]
+        change (if p = p then WRef.bnd i else .free p) = .bnd i
+        rw [if_pos rfl]
+      · by_cases h₂ : k < i
+        · rw [if_neg h₁, if_pos h₂]
+          change (if k ≤ i - 1 then WRef.bnd (i - 1 + 1) else .bnd (i - 1)) = .bnd i
+          rw [if_pos (by omega), Nat.sub_add_cancel (by omega)]
+        · rw [if_neg h₁, if_neg h₂]
+          change (if k ≤ i then WRef.bnd (i + 1) else .bnd i) = .bnd i
+          rw [if_neg (by omega)]
+
+theorem Step.abst_inst {P : Pos → Prop} {p : Pos} (hp : ¬ P p) (k : ℕ) {n : ℕ} :
+    ∀ {s : Step}, s.Supp P n → (s.inst k p).abst k p = s
+  | .fst, _ => rfl
+  | .snd, _ => rfl
+  | .app _, h => congrArg Step.app (WRef.abst_inst hp k h)
+  | .at _, h => congrArg Step.at (WRef.abst_inst hp k h)
+  | .dia _, h => congrArg Step.dia (WRef.abst_inst hp k h)
+  | .opn, _ => rfl
+
+theorem Addr.abst_inst {P : Pos → Prop} {Q : Root → Prop} {p : Pos} (hp : ¬ P p) (k : ℕ)
+    {n : ℕ} : ∀ {v : Addr}, v.Supp P Q n → (v.inst k p).abst k p = v
+  | .root _, _ => rfl
+  | .step _ _, ⟨hv, hs⟩ => by
+      simp only [Addr.inst, Addr.abst, Addr.abst_inst hp k hv, Step.abst_inst hp k hs]
+
+/-- ⭐**Closing undoes opening** at a position the type does not mention. -/
+theorem Ty.abst_inst {P : Pos → Prop} {Q : Root → Prop} {p : Pos} (hp : ¬ P p) :
+    ∀ (k : ℕ) {n : ℕ} (A : Ty), A.Supp P Q n → (A.inst k p).abst k p = A
+  | _, _, .base, _ => rfl
+  | _, _, .unit, _ => rfl
+  | k, _, .prod A B, h => by
+      simp only [Ty.inst, Ty.abst, Ty.abst_inst hp k A h.1, Ty.abst_inst hp k B h.2]
+  | k, _, .nu B, h => by simp only [Ty.inst, Ty.abst, Ty.abst_inst hp (k + 1) B h]
+  | k, _, .at _ A, h => by
+      simp only [Ty.inst, Ty.abst, WRef.abst_inst hp k h.1, Ty.abst_inst hp k A h.2]
+  | k, _, .opn _ B, h => by
+      simp only [Ty.inst, Ty.abst, Addr.abst_inst hp k h.1, Ty.abst_inst hp k B h.2]
+  | k, _, .dia A, h => by simp only [Ty.inst, Ty.abst, Ty.abst_inst hp (k + 1) A h]
+
 /-! ## Opening and closing move support -/
 
 theorem WRef.Supp.inst {P : Pos → Prop} {k j : ℕ} {l : Pos} (hl : P l) (hj : j ≤ k) :

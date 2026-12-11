@@ -93,10 +93,10 @@ theorem WfTy.mono {L : Tree} {p : Pos} {A : Ty} (hA : L.WfTy p A) :
   | base => intros; exact .base
   | unit => intros; exact .unit
   | prod _ _ ih₁ ih₂ => intro _ h; exact .prod (ih₁ h) (ih₂ h)
-  | nu _ ih => intro _ h; exact .nu fun b hb => ih b (hb.of_le h) (h.add _ fun e => e)
+  | nu _ ih => intro _ h; exact .nu fun b hb f => ih b (hb.of_le h) f (h.add _ fun e => e)
   | «at» ha _ ih => intro _ h; exact .at (h.sk.arrow ha) (ih h)
   | opn hy _ ih => intro _ h; exact .opn (h.wit hy) (ih (h.openW _))
-  | dia _ ih => intro _ h; exact .dia fun b hb => ih b (hb.of_le h) (h.add _ fun e => e)
+  | dia _ ih => intro _ h; exact .dia fun b hb f => ih b (hb.of_le h) f (h.add _ fun e => e)
 
 end Tree
 
@@ -400,7 +400,7 @@ theorem Tree.WfTy.supp {L : Tree} {p : Pos} {A : Ty} (h : L.WfTy p A) :
   | prod _ _ ih₁ ih₂ => intro _ hG hp; exact ⟨ih₁ hG hp, ih₂ hG hp⟩
   | @nu L p B _ ih =>
       intro bd hG hp
-      exact hG.supp_open p fun b hb => ih b (hG.freshB hb) (hG.addB hp hb false)
+      exact hG.supp_open p fun b hb => ih b (hG.freshB hb) false (hG.addB hp hb false)
         ((Tree.le_add (fun h' => hG.freshB hb _ h' List.mem_cons_self) false).sk.has _ hp)
   | «at» ha _ ih =>
       intro _ hG _
@@ -412,7 +412,7 @@ theorem Tree.WfTy.supp {L : Tree} {p : Pos} {A : Ty} (h : L.WfTy p A) :
   | @dia L p A _ ih =>
       intro bd hG hp
       exact hG.supp_open p fun b hb =>
-        ih b (hG.freshB hb) (hG.addB hp hb false) ⟨Layer.new false, if_pos rfl⟩
+        ih b (hG.freshB hb) false (hG.addB hp hb false) ⟨Layer.new false, if_pos rfl⟩
 
 /-! ## The next bound name -/
 

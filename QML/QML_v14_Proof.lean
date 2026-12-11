@@ -1,4 +1,4 @@
-import QML.QML_v14_Subst
+import QML.QML_v14_Eta
 
 /-!
 # QML v14 — natural deduction on trees
@@ -9,8 +9,8 @@ one tree, and soundness assumes their trees lie within the conclusion's.
 
 * **Layer-local rules**: connectives, `∀`/`∃` at the focus, `=`.  `∀`-introduction and
   `∃`-elimination take a fresh free root (`WFF.instFresh`); `∀`-elimination and `∃`-introduction
-  take any entry that fits the slot's type at the focus (an address, or a term): variables are at
-  base type only, so an address of another type is no term.
+  take any term of the slot's type at the focus (`WFF.inst`).  Variables are at base type only;
+  an address of another type enters as its η-expansion (`Term.eta`).
 * ⭐**`ν`**: introduction goes up a new branch of `m` (fresh for the hypotheses, whose trees lie
   within the old one); elimination sends that branch to any `l` one move from `m` (`ν`'s graft,
   `Ctx.nuE`).  The only rule that T, B, 4 and 5 will change, through `Tree.Arrow`.
@@ -137,14 +137,14 @@ inductive Proof (σ : Signature) : (Γ : Ctx) → List (Hyp σ) → WFF σ Γ �
   | all_intro {Γ : Ctx} {H : List (Hyp σ)} {T : Ty} {hT : Γ.toView.WfTy T}
       {φ : WFF σ (Γ.bind T hT)} :
       Proof σ (Γ.addEntry T hT) H φ.instFresh → Proof σ Γ H (.all T hT φ)
-  /-- `∀`-elimination, at an entry of the slot's type at the focus. -/
+  /-- `∀`-elimination, at a term of the slot's type at the focus. -/
   | all_elim {Γ : Ctx} {H : List (Hyp σ)} {T : Ty} {hT : Γ.toView.WfTy T}
-      {φ : WFF σ (Γ.bind T hT)} (e : SubE σ) (he : e.Fits Γ.tree Γ.focus T) :
-      Proof σ Γ H (.all T hT φ) → Proof σ Γ H (φ.inst e he)
-  /-- `∃`-introduction, at an entry of the slot's type at the focus. -/
+      {φ : WFF σ (Γ.bind T hT)} (t : Term σ Γ.toView T) :
+      Proof σ Γ H (.all T hT φ) → Proof σ Γ H (φ.inst t)
+  /-- `∃`-introduction, at a term of the slot's type at the focus. -/
   | ex_intro {Γ : Ctx} {H : List (Hyp σ)} {T : Ty} {hT : Γ.toView.WfTy T}
-      {φ : WFF σ (Γ.bind T hT)} (e : SubE σ) (he : e.Fits Γ.tree Γ.focus T) :
-      Proof σ Γ H (φ.inst e he) → Proof σ Γ H (.ex T hT φ)
+      {φ : WFF σ (Γ.bind T hT)} (t : Term σ Γ.toView T) :
+      Proof σ Γ H (φ.inst t) → Proof σ Γ H (.ex T hT φ)
   /-- `∃`-elimination: a fresh root of the focus. -/
   | ex_elim {Γ : Ctx} {H : List (Hyp σ)} {T : Ty} {hT : Γ.toView.WfTy T}
       {φ : WFF σ (Γ.bind T hT)} {χ : WFF σ Γ} :
@@ -154,8 +154,7 @@ inductive Proof (σ : Signature) : (Γ : Ctx) → List (Hyp σ) → WFF σ Γ �
   | eq_intro {Γ : Ctx} {H : List (Hyp σ)} (t : Term σ Γ.toView .base) : Proof σ Γ H (.eq t t)
   | eq_elim {Γ : Ctx} {H : List (Hyp σ)} {φ : WFF σ (Γ.bind .base Tree.WfTy.base)}
       (s t : Term σ Γ.toView .base) :
-      Proof σ Γ H (.eq s t) → Proof σ Γ H (φ.inst s.ent (s.ent_fits (.refl _))) →
-      Proof σ Γ H (φ.inst t.ent (t.ent_fits (.refl _)))
+      Proof σ Γ H (.eq s t) → Proof σ Γ H (φ.inst s) → Proof σ Γ H (φ.inst t)
   /-- ⭐**`ν`-introduction**: up a new branch of `m`. -/
   | nu_intro {Γ : Ctx} {H : List (Hyp σ)} {m : Pos} {hm : Γ.tree.Has m} {φ : WFF σ (Γ.nu m hm)} :
       Proof σ (Γ.nu m hm) H φ → Proof σ Γ H (.nu m hm φ)

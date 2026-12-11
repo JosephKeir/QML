@@ -97,14 +97,14 @@ theorem Tree.WfTy.move {ν : Root → Name} {L : Tree} {p : Pos} {A : Ty} (hA : 
   | @nu L p B hB ih =>
       intro ρ L' bd bd' h hg hg' hp
       have hs : B.Supp L.Has L.HasRoot 1 := (Tree.WfTy.nu hB).supp hg hp
-      refine .nu fun b' hb' => ?_
+      refine .nu fun b' hb' f => ?_
       have hc : ¬ L.Has (bd :: p) := fun h' => hg.freshB (Nat.le_refl _) _ h' List.mem_cons_self
       have hold : ∀ q, L.Has q → upd ρ (bd :: p) (b' :: ρ p) q = ρ q := fun q hq =>
         upd_ne fun e => hc (e ▸ hq)
-      have ih' := ih bd (hg.freshB (Nat.le_refl _))
-        (h.addFreshB hg hb' hp (f := false) (f' := false) (fun e => e))
-        (hg.addB hp (Nat.le_refl _) false) (hg'.addF (h.has hp) hb' false)
-        ((Tree.le_add hc false).sk.has _ hp)
+      have ih' := ih bd (hg.freshB (Nat.le_refl _)) f
+        (h.addFreshB hg hb' hp (f := f) (f' := f) (fun e => e))
+        (hg.addB hp (Nat.le_refl _) f) (hg'.addF (h.has hp) hb' f)
+        ((Tree.le_add hc f).sk.has _ hp)
       rw [hold p hp, Ty.inst_move, upd_self, Ty.move_congr (ρ' := ρ) (ν' := ν) hold
         (fun r hr => ⟨hold _ hr.has, rfl⟩) hs] at ih'
       exact ih'
@@ -118,14 +118,14 @@ theorem Tree.WfTy.move {ν : Root → Name} {L : Tree} {p : Pos} {A : Ty} (hA : 
   | @dia L p A hA ih =>
       intro ρ L' bd bd' h hg hg' hp
       have hs : A.Supp L.Has L.HasRoot 1 := (Tree.WfTy.dia hA).supp hg hp
-      refine .dia fun b' hb' => ?_
+      refine .dia fun b' hb' f => ?_
       have hc : ¬ L.Has (bd :: p) := fun h' => hg.freshB (Nat.le_refl _) _ h' List.mem_cons_self
       have hold : ∀ q, L.Has q → upd ρ (bd :: p) (b' :: ρ p) q = ρ q := fun q hq =>
         upd_ne fun e => hc (e ▸ hq)
-      have ih' := ih bd (hg.freshB (Nat.le_refl _))
-        (h.addFreshB hg hb' hp (f := false) (f' := false) (fun e => e))
-        (hg.addB hp (Nat.le_refl _) false) (hg'.addF (h.has hp) hb' false)
-        ⟨Layer.new false, if_pos rfl⟩
+      have ih' := ih bd (hg.freshB (Nat.le_refl _)) f
+        (h.addFreshB hg hb' hp (f := f) (f' := f) (fun e => e))
+        (hg.addB hp (Nat.le_refl _) f) (hg'.addF (h.has hp) hb' f)
+        ⟨Layer.new f, if_pos rfl⟩
       rw [upd_self, Ty.inst_move, upd_self, Ty.move_congr (ρ' := ρ) (ν' := ν) hold
         (fun r hr => ⟨hold _ hr.has, rfl⟩) hs] at ih'
       exact ih'
