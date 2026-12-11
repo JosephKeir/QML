@@ -339,7 +339,37 @@ extent world as `ν.B` binds the successor: `A` under one more index, opened whe
   `Subst.env_push`/`env_set`, `Term.interp_subst` and **`sat_subst`**, for full models.  As V13,
   except that `ν`'s and `◇`'s families are compared pointwise (`Model.nuVal_congr'`/`diaVal_congr'`)
   through `env_semTy`, and `opm` splits on presence (its type depends on the presence proof).
-* Next: ND, soundness for full models, and the stopping test against V13.
+* **ND and soundness** (2026-12-11).  `QML_v14_Proof` (constructive): `Ctx.Inc` (same focus and
+  next bound name, larger tree), weakening `WFF.wk` as a move along the identity (no separate
+  `Mono`), `Ctx.In`/`Ctx.on` for `use`; the rules of §2.2 for K: V13's connectives, `⊥` global,
+  `use`; `∀`-intro/`∃`-elim at a fresh root (`WFF.instFresh`), `∀`-elim/`∃`-intro at any fitting
+  entry (variables are base type only, so an address of another type is no term: no η-expansion);
+  `νI` up a new branch of `m`, `νE` along `Ctx.nuE` (the same graft as term-level β,
+  `Tree.Moves.graft`); `goto` intro/elim; `◇⁰` intro with the content opened, elim opening it.
+  `QML_v14_Soundness`: `Proof.sound` for full models (`sat_wk`, `sat_inst`, `sat_instFresh`,
+  `Env.Fits.addEntry`, `Env.along_nuE`).  No D or strong laws yet.
+
+### 7.2c The stopping test (§3), 2026-12-11
+
+* **Size.**  The group §3 names (V13 `Ctx`, `MoveBase`, `MoveSubst`, `Move`, `Subst`, `SubstLaws`,
+  `Entry`, `Mono`, `Eta`, `Sat`, `SatAgree`, `SatFits`, `SatSubst`, `SatPath`) is 5997 lines; the
+  V14 counterpart (`Ctx`, `Supp`, `Move*`, `Subst*`, `Sem*` but `Model`) is 5258.  Through soundness:
+  V13 7252 lines in 22 files, V14 7015 in 22.  V14 is K only, while V13 has every axiom, the strong
+  laws and `≡` at every type; V14's types are richer (`@t A`, `◇⁰_y B`, `ν.B` over any well-formed
+  body) and its semantics dependent.
+* **Uniform map lemmas: yes.**  One `Tree.Moves` serves weakening (`of_le`), moves, `ν`'s graft
+  (term β *and* `νE`), opening into a tree (`openW_into`) and substitution's fit (`Subst.Ok` via
+  moved entries); `Ty.subst` touches only `◇⁰`'s content; `WfTy.move`/`WfTy.subst`/`env_semTy` are
+  one cofinite induction each.
+* **Special cases gone:** the walk (`past`, `reroute`, `Ctx.Inc.past`, `⇑`, `SatPath`), η-expansion
+  (`Eta`), `Mono` as a separate operation, per-node binders (`allAt`/`exAt`).
+* **Costs paid instead:** locally nameless bookkeeping (`inst`/`abst`, `Supp`, `of_inst₂`, the
+  cofinite `WfTy` and `Good.wf`), one cast at each closing introduction (`Term.interp_cast`), the
+  dependent `SemTy` (`opn_congr`, families compared pointwise, `opm` split on presence).
+* **Open, carried into the port:** `ν`-instantiation at a frozen successor under B/5 (§7.2b);
+  D and the strong laws (the `cover` rule) not yet tried.
+* **Assessment (for the user's decision):** passes — smaller for more types, with the map lemmas
+  uniform; the remaining risk is B/5's frozen successors.
 
 ### 7.3 Terms' values: operations, with a Henkin fallback
 

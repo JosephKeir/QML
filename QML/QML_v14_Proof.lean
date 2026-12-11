@@ -1,0 +1,180 @@
+import QML.QML_v14_Subst
+
+/-!
+# QML v14 — natural deduction on trees
+
+`docs/v14-plan.md` §2.2.  ⭐`Proof σ Γ H φ`: the formula `φ` at the context `Γ` (a tree and a
+focus in it) from the hypotheses `H`.  Each hypothesis carries its own context; they all speak of
+one tree, and soundness assumes their trees lie within the conclusion's.
+
+* **Layer-local rules**: connectives, `∀`/`∃` at the focus, `=`.  `∀`-introduction and
+  `∃`-elimination take a fresh free root (`WFF.instFresh`); `∀`-elimination and `∃`-introduction
+  take any entry that fits the slot's type at the focus (an address, or a term): variables are at
+  base type only, so an address of another type is no term.
+* ⭐**`ν`**: introduction goes up a new branch of `m` (fresh for the hypotheses, whose trees lie
+  within the old one); elimination sends that branch to any `l` one move from `m` (`ν`'s graft,
+  `Ctx.nuE`).  The only rule that T, B, 4 and 5 will change, through `Tree.Arrow`.
+* **`goto t`**: `φ` at `t` and `goto t φ` here are interchangeable.
+* **`◇⁰_y`**: its introduction needs `y` opened already; its elimination opens it.
+* **`⊥` is global**: at one place of the tree it gives anything at any other.
+* ⭐**`use`**: a proof used in a larger context, its hypotheses proved there (weakening and cut).
+
+K only: no D, no strong laws yet.
+-/
+
+namespace V14
+
+set_option linter.unusedSectionVars false
+
+variable [ModalSys] {σ : Signature}
+
+/-! ## Contexts on one tree -/
+
+/-- ⭐**`Γ` included in `Γ'`**: the same focus and next bound name, the tree grown. -/
+structure Ctx.Inc (Γ Γ' : Ctx) : Prop where
+  tree : Γ.tree.Le Γ'.tree
+  focus : Γ'.focus = Γ.focus
+  sd : Γ.sd = Γ'.sd
+
+namespace Ctx.Inc
+
+theorem refl (Γ : Ctx) : Γ.Inc Γ := ⟨.refl _, rfl, rfl⟩
+
+theorem trans {Γ Γ' Γ'' : Ctx} (h : Γ.Inc Γ') (h' : Γ'.Inc Γ'') : Γ.Inc Γ'' :=
+  ⟨h.tree.trans h'.tree, h'.focus.trans h.focus, h.sd.trans h'.sd⟩
+
+/-- Inclusion is a move along the identity. -/
+theorem moves {Γ Γ' : Ctx} (h : Γ.Inc Γ') : Γ.Moves (fun p => p) Γ' (fun r => r.name) :=
+  ⟨⟨h.focus, Tree.Moves.of_le h.tree⟩, h.sd⟩
+
+end Ctx.Inc
+
+/-- ⭐**Weakening**: a formula in a larger context. -/
+def WFF.wk {Γ Γ' : Ctx} (φ : WFF σ Γ) (h : Γ.Inc Γ') : WFF σ Γ' := φ.move h.moves
+
+namespace Ctx
+
+theorem inc_addEntry (Γ : Ctx) (T : Ty) (hT : Γ.toView.WfTy T) : Γ.Inc (Γ.addEntry T hT) :=
+  ⟨Γ.le_addEntry T hT, rfl, (Tree.nextSlot_modify (f := Layer.addE T) (fun _ => rfl) _ _).symm⟩
+
+theorem inc_openW (Γ : Ctx) (y : Addr) (hy : ∃ X, Γ.tree.Wit y X) : Γ.Inc (Γ.openW y hy) :=
+  ⟨Tree.le_openW Γ.tree y, rfl, (Tree.nextSlot_openW _ _).symm⟩
+
+/-- ⭐**`ν`-elimination's move**: `ν_m`'s new branch sent to `l`, one move from `m`. -/
+theorem nuE (Γ : Ctx) (m : Pos) (hm : Γ.tree.Has m) {l : Pos} (ha : Γ.tree.Arrow m l) :
+    (Γ.nu m hm).Moves (upd (fun p => p) (Γ.newAt m) l) Γ (fun r => r.name) := by
+  refine ⟨⟨?_, (Tree.Moves.of_le (Tree.Le.refl Γ.tree)).graft Γ.good hm ha
+    (fun _ => Γ.thawed l ha.has.2)⟩, rfl⟩
+  change Γ.focus = upd (fun p => p) (Γ.newAt m) l Γ.focus
+  rw [upd_ne (Γ.toView.ne_newAt Γ.here m)]
+
+/-- ⭐**The tree of `Δ` is within that of `Γ`.** -/
+structure In (Δ Γ : Ctx) : Prop where
+  tree : Δ.tree.Le Γ.tree
+  sd : Δ.sd = Γ.sd
+
+theorem In.refl (Γ : Ctx) : Γ.In Γ := ⟨.refl _, rfl⟩
+
+theorem In.trans {Γ Γ' Γ'' : Ctx} (h : Γ.In Γ') (h' : Γ'.In Γ'') : Γ.In Γ'' :=
+  ⟨h.tree.trans h'.tree, h.sd.trans h'.sd⟩
+
+theorem Inc.in {Γ Γ' : Ctx} (h : Γ.Inc Γ') : Γ.In Γ' := ⟨h.tree, h.sd⟩
+
+/-- ⭐**The focus of `Δ`, in the tree of `Γ`.** -/
+def on (Δ Γ : Ctx) (h : Δ.In Γ) : Ctx where
+  toView := ⟨Γ.tree, Γ.bd, Δ.focus, Γ.good, h.tree.sk.has _ Δ.here⟩
+  thawed := Γ.thawed
+
+theorem inc_on {Δ Γ : Ctx} (h : Δ.In Γ) : Δ.Inc (Δ.on Γ h) := ⟨h.tree, rfl, h.sd⟩
+
+end Ctx
+
+/-! ## Hypotheses -/
+
+/-- A hypothesis: a formula at its own context. -/
+abbrev Hyp (σ : Signature) : Type := Σ Γ : Ctx, WFF σ Γ
+
+/-- The hypotheses' trees are within the context's. -/
+def HypsIn (H : List (Hyp σ)) (Γ : Ctx) : Prop := ∀ x ∈ H, x.1.In Γ
+
+/-! ## The calculus -/
+
+/-- ⭐**Natural deduction on trees** (K).  Soundness assumes that the hypotheses lie within the
+    conclusion's tree; every rule's premises grow that tree, except `use`, which checks it.  So a
+    new branch or a new root is new for the hypotheses too. -/
+inductive Proof (σ : Signature) : (Γ : Ctx) → List (Hyp σ) → WFF σ Γ → Type where
+  /-- A hypothesis, at any context that includes its own. -/
+  | ax {Γ Γ' : Ctx} {H : List (Hyp σ)} {ψ : WFF σ Γ'} (hm : ⟨Γ', ψ⟩ ∈ H) (h : Γ'.Inc Γ) :
+      Proof σ Γ H (ψ.wk h)
+  /-- ⭐**A proof used in a larger context**, its hypotheses proved there. -/
+  | use {Γ Γ' : Ctx} {H H' : List (Hyp σ)} (h : Γ.Inc Γ') (hin : HypsIn H' Γ)
+      (S : ∀ (i : ℕ) (x : Hyp σ), H'[i]? = some x → ∀ hx : x.1.In Γ',
+        Proof σ (x.1.on Γ' hx) H (x.2.wk (Ctx.inc_on hx))) {φ : WFF σ Γ} :
+      Proof σ Γ H' φ → Proof σ Γ' H (φ.wk h)
+  | top_intro {Γ : Ctx} {H : List (Hyp σ)} : Proof σ Γ H .top
+  /-- ⭐**`⊥` is global**: at one place of the tree it gives anything at any other. -/
+  | bot_elim {Γ Γ' : Ctx} {H : List (Hyp σ)} (hL : Γ'.tree = Γ.tree) (φ : WFF σ Γ) :
+      Proof σ Γ' H .bot → Proof σ Γ H φ
+  | and_intro {Γ : Ctx} {H : List (Hyp σ)} {φ ψ : WFF σ Γ} :
+      Proof σ Γ H φ → Proof σ Γ H ψ → Proof σ Γ H (φ.and ψ)
+  | and_elim1 {Γ : Ctx} {H : List (Hyp σ)} {φ ψ : WFF σ Γ} :
+      Proof σ Γ H (φ.and ψ) → Proof σ Γ H φ
+  | and_elim2 {Γ : Ctx} {H : List (Hyp σ)} {φ ψ : WFF σ Γ} :
+      Proof σ Γ H (φ.and ψ) → Proof σ Γ H ψ
+  | or_intro1 {Γ : Ctx} {H : List (Hyp σ)} {φ : WFF σ Γ} (ψ : WFF σ Γ) :
+      Proof σ Γ H φ → Proof σ Γ H (φ.or ψ)
+  | or_intro2 {Γ : Ctx} {H : List (Hyp σ)} (φ : WFF σ Γ) {ψ : WFF σ Γ} :
+      Proof σ Γ H ψ → Proof σ Γ H (φ.or ψ)
+  | or_elim {Γ : Ctx} {H : List (Hyp σ)} {φ ψ χ : WFF σ Γ} :
+      Proof σ Γ H (φ.or ψ) → Proof σ Γ (⟨Γ, φ⟩ :: H) χ → Proof σ Γ (⟨Γ, ψ⟩ :: H) χ →
+      Proof σ Γ H χ
+  | imp_intro {Γ : Ctx} {H : List (Hyp σ)} {φ ψ : WFF σ Γ} :
+      Proof σ Γ (⟨Γ, φ⟩ :: H) ψ → Proof σ Γ H (φ.imp ψ)
+  | imp_elim {Γ : Ctx} {H : List (Hyp σ)} {φ ψ : WFF σ Γ} :
+      Proof σ Γ H (φ.imp ψ) → Proof σ Γ H φ → Proof σ Γ H ψ
+  | lem {Γ : Ctx} {H : List (Hyp σ)} (φ : WFF σ Γ) : Proof σ Γ H (φ.or φ.neg)
+  /-- `∀`-introduction: the slot instantiated at a fresh root of the focus. -/
+  | all_intro {Γ : Ctx} {H : List (Hyp σ)} {T : Ty} {hT : Γ.toView.WfTy T}
+      {φ : WFF σ (Γ.bind T hT)} :
+      Proof σ (Γ.addEntry T hT) H φ.instFresh → Proof σ Γ H (.all T hT φ)
+  /-- `∀`-elimination, at an entry of the slot's type at the focus. -/
+  | all_elim {Γ : Ctx} {H : List (Hyp σ)} {T : Ty} {hT : Γ.toView.WfTy T}
+      {φ : WFF σ (Γ.bind T hT)} (e : SubE σ) (he : e.Fits Γ.tree Γ.focus T) :
+      Proof σ Γ H (.all T hT φ) → Proof σ Γ H (φ.inst e he)
+  /-- `∃`-introduction, at an entry of the slot's type at the focus. -/
+  | ex_intro {Γ : Ctx} {H : List (Hyp σ)} {T : Ty} {hT : Γ.toView.WfTy T}
+      {φ : WFF σ (Γ.bind T hT)} (e : SubE σ) (he : e.Fits Γ.tree Γ.focus T) :
+      Proof σ Γ H (φ.inst e he) → Proof σ Γ H (.ex T hT φ)
+  /-- `∃`-elimination: a fresh root of the focus. -/
+  | ex_elim {Γ : Ctx} {H : List (Hyp σ)} {T : Ty} {hT : Γ.toView.WfTy T}
+      {φ : WFF σ (Γ.bind T hT)} {χ : WFF σ Γ} :
+      Proof σ Γ H (.ex T hT φ) →
+      Proof σ (Γ.addEntry T hT) (⟨_, φ.instFresh⟩ :: H) (χ.wk (Γ.inc_addEntry T hT)) →
+      Proof σ Γ H χ
+  | eq_intro {Γ : Ctx} {H : List (Hyp σ)} (t : Term σ Γ.toView .base) : Proof σ Γ H (.eq t t)
+  | eq_elim {Γ : Ctx} {H : List (Hyp σ)} {φ : WFF σ (Γ.bind .base Tree.WfTy.base)}
+      (s t : Term σ Γ.toView .base) :
+      Proof σ Γ H (.eq s t) → Proof σ Γ H (φ.inst s.ent (s.ent_fits (.refl _))) →
+      Proof σ Γ H (φ.inst t.ent (t.ent_fits (.refl _)))
+  /-- ⭐**`ν`-introduction**: up a new branch of `m`. -/
+  | nu_intro {Γ : Ctx} {H : List (Hyp σ)} {m : Pos} {hm : Γ.tree.Has m} {φ : WFF σ (Γ.nu m hm)} :
+      Proof σ (Γ.nu m hm) H φ → Proof σ Γ H (.nu m hm φ)
+  /-- ⭐**`ν`-elimination**: the new branch sent to any `l` one move from `m`. -/
+  | nu_elim {Γ : Ctx} {H : List (Hyp σ)} {m : Pos} {hm : Γ.tree.Has m} {φ : WFF σ (Γ.nu m hm)}
+      {l : Pos} (ha : Γ.tree.Arrow m l) :
+      Proof σ Γ H (.nu m hm φ) → Proof σ Γ H (φ.move (Γ.nuE m hm ha))
+  | goto_intro {Γ : Ctx} {H : List (Hyp σ)} {t : Pos} {ha : Γ.tree.Arrow Γ.focus t}
+      {φ : WFF σ (Γ.goto t ha)} : Proof σ (Γ.goto t ha) H φ → Proof σ Γ H (.goto t ha φ)
+  | goto_elim {Γ : Ctx} {H : List (Hyp σ)} {t : Pos} {ha : Γ.tree.Arrow Γ.focus t}
+      {φ : WFF σ (Γ.goto t ha)} : Proof σ Γ H (.goto t ha φ) → Proof σ (Γ.goto t ha) H φ
+  /-- `◇⁰`-introduction where the content is already opened. -/
+  | opn_intro {Γ : Ctx} {H : List (Hyp σ)} {y : Addr} {hy : ∃ X, Γ.tree.Wit y X}
+      (ho : Γ.tree.Opened y) {φ : WFF σ (Γ.openW y hy)} :
+      Proof σ (Γ.openW y hy) H φ → Proof σ Γ H (.opn y hy φ)
+  /-- ⭐**`◇⁰`-elimination**: the content opened. -/
+  | opn_elim {Γ : Ctx} {H : List (Hyp σ)} {y : Addr} {hy : ∃ X, Γ.tree.Wit y X}
+      {φ : WFF σ (Γ.openW y hy)} {χ : WFF σ Γ} :
+      Proof σ Γ H (.opn y hy φ) →
+      Proof σ (Γ.openW y hy) (⟨_, φ⟩ :: H) (χ.wk (Γ.inc_openW y hy)) → Proof σ Γ H χ
+
+end V14
