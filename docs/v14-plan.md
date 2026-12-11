@@ -398,6 +398,22 @@ extent world as `ν.B` binds the successor: `A` under one more index, opened whe
 * **Assessment (for the user's decision):** passes — smaller for more types, with the map lemmas
   uniform; the remaining risk is B/5's frozen successors.
 
+### 7.2d The port, step 1 (ND and Leibniz), in progress (2026-12-11)
+
+* `QML_v14_MoveLaws`: a move into the same context fixing its positions changes nothing
+  (`Term.move_fix`, `WFF.move_fix`, as `HEq`, with congruence lemmas for the formers);
+  `WFF.wk_self`.
+* `QML_v14_Derived` (V13's, without `reroute`): `Proof.cast`, `addHyps`, `hyp`, `lift`, `weakTo`,
+  `thm`, `raa`, `cutAt`.
+* `QML_v14_EqH`: `≡` by type as §2.3, reading terms through their introductions (`Term.nuBody`,
+  `diaHeld`, `diaBodyTm`).  A frozen layer is included in a thawed one (`Tree.le_add_thaw`), so a
+  term's body enters the formula along the identity (`Term.wkTo`), with no `thaw` move.  `◇A`:
+  `□((◇⁰_{x.dia ▢0}⊤ ∨ ◇⁰_{x'.dia ▢0}⊤) → ◇⁰_{x.dia ▢0} ◇⁰_{x'.dia ▢0} (u ≡ v))`.
+  `Proof.opn_of` (derived: a `◇⁰_y` fact makes `y` present for another `◇⁰_y` formula, via
+  `opn_elim` and evidence `Opened`), `Proof.eqH_refl`.  All constructive.
+* Next: Leibniz (V13 `LeibRel`, `LeibCong`, `Leibniz`): two related substitutions, facts at
+  positions, `addrFact` along address steps; then symmetry and transitivity of `≡`.
+
 ### 7.3 Terms' values: operations, with a Henkin fallback
 
 Goal (user): term-free models, with the carriers closed under operations, as V13's `Comb`/`Frame.Ops`, for K's term
