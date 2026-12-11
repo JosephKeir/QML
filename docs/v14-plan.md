@@ -417,7 +417,11 @@ extent world as `ν.B` binds the successor: `A` under one more index, opened whe
   slot through `◇⁰_y` types and no term transports between them.  Design note:
   `docs/v14-presence-proofs.md` (agreed: presence evidence is a proof, the stronger `Full`; revised: `opm` with
   extra openings, written into formulas as `◇⁰` at atoms by substitution; checked on paper, passes; fallback a
-  witness design).  The Leibniz port waits for the user's decision.
+  witness design; §10: identifications in the context, decidable and simpler but likely costing cut elimination;
+  §10.3: ⚠ held evidence in `opn_intro` threatens `◇⁰`'s principal cut in the current prototype; fix by closing
+  `Opened` under held objects; ⭐§11: **Option 0, drop the type `◇⁰_y B`** (the write-up's table, user: it was only
+  for mirroring), checked on paper: V13's Leibniz ports as it stands).  The Leibniz port waits for the user's
+  decision.
 
 ### 7.3 Terms' values: operations, with a Henkin fallback
 

@@ -303,3 +303,120 @@ would change here:
   `y_v ≡ x`), sound, flowing backwards, viable only on the ν route; or no binders over `?`-types.
 * It reintroduces maybe-objects in domains (absent contents, indistinguishable from each other), which this note's
   design avoids.
+
+## 10. Alternative: identifications in the context (paper check, 2026-12-11)
+
+*The user's picture:* a possible object `x : ◇A` held at `s` labels the arrows out of `s` at whose ends it is
+present; `x.dia t` is available at the end of a labelled arrow; `≡` of possible objects equates their labelled
+arrows.  V14 already has the labels: `x.dia t` opened is "the arrow `s → t` carries `x`".  The idea checked here:
+record `≡` in the context as well, so that labels are read *up to identification*, structurally and decidably,
+and terms need no proofs.
+
+### 10.1 The design
+
+* **Identifications** `a ≈ b`: pairs of addresses of one type, stored in the tree (as openings are).  Meaning:
+  along every path of steps `π` that reaches a content, `a.π` is present iff `b.π` is (the same labels, at every
+  depth).  Not identity: only presence.
+* **One new rule**, shaped like `opn_elim`: from `a ≡ b` (`eqH T (η a) (η b)`) and a proof of `χ` at `Γ` with
+  `a ≈ b` added, conclude `χ` at `Γ`.  Sound: `≡` gives the same presence along parallel paths, by recursion on `T`
+  (at `◇A` the presence clause, at `◇⁰` the same `y` on both sides as `a` and `b` share a type).  Needs no
+  `pos_inj`.
+* **Labels up to `≈`**: `Opened`, `Present` (and so `Ref` at `.opn` and `.dia`) hold of `a.π` when they hold of
+  `b.π` for a recorded `a ≈ b` (closed under symmetry and chains).  Decidable: finitely many pairs, a finite
+  search for a parallel path.
+* `opm` keeps its structural evidence; terms stay total; `Model.Full` stays as it is.  No pending openings, no
+  `need`.
+
+### 10.2 Checks
+
+1. **The counterexample.**  Add `x₁ ≈ x₂`; `all_intro z₂ : T₂`; `t₁ := nutm (opm (x₁.dia c) ⟨…⟩ unit)` with
+   structural evidence: `z₂.app c` is held at `◇⁰_{x₂.dia c} 𝟙`, so `x₂.dia c` is present, so `x₁.dia c` is,
+   by `≈`.  `all_elim t₁` gives `⊥`.  **Passes**, with a total term.
+2. **Leibniz**, reduced to variables: prove `∀a b. a ≡ b → φ(a) → φ(b)`, then instantiate at `s`, `t` (the
+   η-substitution lemma: substituting `s` for `a` in `η a` gives `s`, which V13 also needed).  With `a ≈ b`
+   recorded:
+   * `◇⁰` with images `a.π`, `b.π`: one opening serves both (opening `a.π` makes `b.π` opened, by `≈`); V13's
+     "open both" becomes trivial.
+   * Quantifiers: `tr T[a] T[b] z₂` is total (§4.1 without extra openings: `z₂`'s bodies are addresses where the
+     `b`-contents count as opened, by `≈`).  Its base leaves and its held objects are `z₂`'s own, so the relation
+     between `z ↦ t₁` and `z ↦ z₂` is "equal up to `≈` in `◇⁰` addresses": no `eqH₂`.
+   * Atoms: base facts `a.π = b.π` from `a ≡ b` (V13's `addrFact`, `termEq`, `relCong`).  **Passes**, and is
+     simpler than §5.
+3. **`Full` unchanged**: a term whose evidence uses `≈` has a value in every environment fitting the context,
+   since fitting includes the identifications, and its type denotes the same carrier as the identified one
+   (`semTy` at `◇⁰` reads only presence, a `Prop`, equal by `propext`).  No new comprehension.  **Passes.**
+4. **Substitution and moves**: identifications are made by the rule, at addresses of the proof's context, so
+   their roots are free; `Subst.inst`/`under` fix free roots, so identifications survive substitution unchanged;
+   moves map them along `ρ` (one more `Tree.Moves` field).  Frozen branches inherit them (`addChild` keeps the
+   tree's data).  **Passes**; bookkeeping in every tree lemma about `Opened`/`Ref`.
+5. **Decidability**: yes (10.1).
+6. ⚠**Cut elimination: fails, as far as I can see.**  In a sequent calculus the rule is a left rule on the
+   compound formula `a ≡ b` (`□(…)` at `◇A`) that adds structure.  A cut of a derivation of `⊢ a ≡ b` (ending in
+   `νR`) against the rule has no reduction: the right derivation may use `≈` inside terms' frozen branches (the
+   counterexample does), where only structure can justify presence, and the left derivation supplies only
+   formulas (presence at a generic successor, proved under `ν`).  To turn those formulas back into presence
+   inside terms is exactly what the needs design (§3) does.  This is equality reflection's usual failure: an
+   equation proved as a formula, used as structure, cannot be cut away.  If `≡` at `◇A` were primitive with this
+   as its left rule, the principal cut (`≡R` from the unfolding against `≡L`) is stuck for the same reason.
+
+**Verdict.**  On soundness, Leibniz, decidability, `Full` and size, identifications are better than the needs
+design: total terms, no comprehension, no pending openings, a simpler Leibniz.  But the rule is equality
+reflection, recorded and so decidable, and it seems to cost cut elimination, which the needs design keeps (§8
+item 13).  The underlying reason: presence that terms rely on at a *generic* successor (a term's own branch)
+can be justified only by a proof, since structure records only particular arrows.  The needs design carries
+those proofs; identifications put a proved equation into structure.
+
+### 10.3 Side finding: held evidence and `◇⁰`'s principal cut (current prototype)
+
+The same question applies to the prototype as it stands (`a30abe1`).  `opn_intro`'s evidence may be a held
+object (`Tree.Present`'s `.inr`).  The principal cut of `◇⁰R` against `◇⁰L` reduces to a cut on the body at
+`Γ.openW y`, and then needs to drop the opening, which is trivial when `y` was already opened (V13's only case)
+but not when `y` was only held: the right derivation may read `y`'s content.  Two fixes, both small and good for
+either design: **close `Opened` under held objects** (a held object of `◇⁰_y B` makes `y` opened, so
+`Γ.openW y` is `Γ`; the labels reading, and the unification the user asked about at `a30abe1`), or a structural
+rule opening a content whose presence a held object shows.  To decide before the sequent calculus is ported;
+recorded in `docs/v14-plan.md` §7.2d.
+
+## 11. Option 0: no `◇⁰` type (paper check, 2026-12-11)
+
+*Found:* `◇⁰_y B` is not in the write-up's type table (`docs/writeup-notes.md` §7, agreed 2026-12-10: "presence
+belongs to formulas, not to types"); the V14 plan added it the same day only to mirror every operator (user,
+2026-12-11).  It is the only type former that mentions an object, and it causes everything in §§1–10.  *User
+(2026-12-11):* it was there only for mirroring; the pairing `◇⁰_y` (formulas) ↔ `◇A` (types) is fine, and removes
+an asymmetry (`◇A` had no formula operator of its own).
+
+**The design.**  Types: base, `𝟙`, `×`, `ν.B`, `@t A`, primitive `◇A`; `□A` derived.  `◇⁰_y` a formula former
+only.  Contents are the sourced addresses `x.dia t`, values once opened.  No witness types, no sourcing rule, no
+maybe-objects.
+
+**Checks.**
+1. **No type mentions an object.**  `@t A` mentions a position, and substitution never changes positions; so
+   `Ty.subst θ` is the identity, quantifier domains never change under substitution, and the counterexample of §1
+   cannot be stated.  V13's derived Leibniz ports as it stands (its `SubstRel.bind`: the new slot to the same
+   entry on both sides, at the same type), and `eqH_symm`, `eqH_trans` with it.  **Passes.**
+2. **Hoisting binders to the root (the ν route's root binding), with empty domains allowed.**  A binder at `t`
+   under `◇⁰_y` has a type formed without `y` (nothing can depend on it), and at the root its domain is `@t B`'s,
+   backfilled from `t`'s (a term of `@t B` is a term at `t`).  `◇⁰_y φ` reads "`y` present, and `φ`", so
+   * `◇⁰_y ∃z:B. ψ ↔ ∃z:@t B. ◇⁰_y ψ`: both sides need `y` present and a witness;
+   * `◇⁰_y ∀z:B. ψ ↔ ◇⁰_y ⊤ ∧ ∀z:@t B. ◇⁰_y ψ`: the conjunct keeps "`y` present" when the domain is empty.
+
+   **Passes**, for every domain.
+3. **Presence evidence.**  `opn_intro` needs `y` opened again, as V13's `optx_intro`; the held case of
+   `Tree.Present` existed only for `◇⁰` types.  So §10.3's cut problem goes: in `◇⁰`'s principal cut, `y` is
+   already opened, and the opening is dropped trivially (V13's case).  **Passes.**
+4. **`Model.Full`**: its degeneracy (plan §7.2b) came from `opm`; with no `opm`, `Full` is today's condition with
+   one case fewer.  **Passes.**
+5. **Strong laws and the other axioms** (spec's formulas for `TStrongW`, strong B rows, `cover`): they use `◇⁰`
+   as a formula (`◇⁰_{o.dia 0}(o.dia 0 ≡ n)`, `⇑◇⁰_{p.back}(…)`), never as a type.  **Nothing found that needs
+   the type.**
+6. **What it removes from the prototype**: `Ty.opn`, the address step `.opn`, `opm`, `Tree.Present` (back to
+   `Opened`), η at `◇⁰`, `SemTy.opn`/`opn_congr`, and every `opn` case of `Supp`/`inst`/`abst`/`move`/`wmap`;
+   types then contain no addresses at all, so `Ty.subst` and its lemmas go, and `Term.subst` no longer casts
+   types.  Most of `a30abe1` is undone.  The dependent `SemTy` families (`nu w F`, `dia w F`) stay: they serve
+   substitution at non-successors, not `◇⁰`.
+7. **The mirror**: ν ↔ `ν.B`, `goto t` ↔ `@t A`, `◇⁰` ↔ `◇A`, `∧` ↔ `×`, `⊤` ↔ `𝟙`.  `◇⁰_y` opens one
+   content; `◇A`'s objects are what such contents come from, as ν's successors are what `@t` reads at.
+
+**Verdict: Option 0 holds on paper and is the simplest design found** — V13's Leibniz, total terms, no needs, no
+sourcing, no new rule, and a smaller prototype.  §§2–10 stand as the record of the alternatives, should a use for
+`◇⁰` types turn up.
