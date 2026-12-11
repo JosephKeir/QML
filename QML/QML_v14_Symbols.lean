@@ -6,8 +6,9 @@ import Mathlib.Tactic
 V14 (`docs/v14-plan.md`): contexts are a tree and a focus, with no walk.  The formula formers are
 `ν` (every successor, the focus staying), `goto` (a move along an arrow) and `◇⁰` (a possible
 object's content opened at a held world); `□`, `◇`, `◇_x` are derived.  The types mirror the
-operators: `ν.B`, `@t A`, `◇⁰_y B` and products; `◇A` (possible objects) is the parameter type of
-`◇⁰`; `□A := ν. @▢0 A`.  There are no witness types.
+operators: `ν.B`, `@t A`, products, and `◇A` (possible objects, what `◇⁰` opens the contents of);
+`□A := ν. @▢0 A`.  Presence belongs to formulas: no type mentions an object, and there are no
+witness types (`docs/v14-presence-proofs.md` §11).
 
 This file holds what every other file uses.
 
@@ -17,8 +18,8 @@ This file holds what every other file uses.
   the tree, so a `ν` inside a type cannot bind a concrete position: it binds an index.
 * **Addresses** (`Addr`): a root and steps.  `fst`/`snd` stay; `app w` applies a `ν`-family at the
   successor `w` (the object stays where it is held); `at w` unwraps `@w A`, and `dia w` reads a
-  possible object's content, both landing at `w`; `opn` unwraps `◇⁰_y B`.  So where an address
-  lives is syntactic (`Addr.pos`).
+  possible object's content, both landing at `w`.  So where an address lives is syntactic
+  (`Addr.pos`).
 * **Types** (`Ty`): raw syntax, well formed relative to a tree and a position (later files).
 -/
 
@@ -145,8 +146,6 @@ inductive Step where
   | at (w : WRef)
   /-- A possible object's content at `w` (a value where it is opened). -/
   | dia (w : WRef)
-  /-- An object of `◇⁰_y B`, read as a `B` (where `y` is opened). -/
-  | opn
 deriving DecidableEq
 
 /-- ⭐**An address**: a root and steps, innermost last. -/
@@ -162,7 +161,6 @@ def Step.to (w : WRef) : Step → WRef
   | .app _ => w
   | .at u => u
   | .dia u => u
-  | .opn => w
 
 namespace Step
 
@@ -221,17 +219,16 @@ end Addr
 /-! ## Types -/
 
 /-- ⭐**The types**, raw.  Each primitive operator, and pairing, has its type former:
-    `∧`/`×`, `⊤`/`𝟙`, `ν`/`ν.B` (`B` under one more bound world), `goto`/`@w A`,
-    `◇⁰`/`◇⁰_y B`.  `◇A`, the possible objects, is the parameter type of `◇⁰`.  Like `ν.B`,
-    `◇A` binds a world: its content type is read at the extent world (`▢0`), so it may say what
-    holds there (`◇⁰_{z.dia ▢0}`, or `@▢0` with T). -/
+    `∧`/`×`, `⊤`/`𝟙`, `ν`/`ν.B` (`B` under one more bound world), `goto`/`@w A`, `◇⁰`/`◇A`
+    (the possible objects whose contents `◇⁰` opens).  Like `ν.B`, `◇A` binds a world: its
+    content type is read at the extent world (`▢0`), so it may say what holds there (`@▢0` with
+    T).  No type mentions an object: presence belongs to formulas. -/
 inductive Ty where
   | base
   | unit
   | prod (A B : Ty)
   | nu (B : Ty)
   | at (w : WRef) (A : Ty)
-  | opn (y : Addr) (B : Ty)
   | dia (A : Ty)
 deriving DecidableEq
 
@@ -244,7 +241,6 @@ def shift (c : ℕ) : Ty → Ty
   | prod A B => prod (A.shift c) (B.shift c)
   | nu B => nu (B.shift (c + 1))
   | .at w A => .at (w.shift c) (A.shift c)
-  | opn y B => opn (y.shift c) (B.shift c)
   | dia A => dia (A.shift (c + 1))
 
 /-- ⭐**Open** a type: the index `k` becomes the position `p`. -/
@@ -254,7 +250,6 @@ def inst (k : ℕ) (p : Pos) : Ty → Ty
   | prod A B => prod (A.inst k p) (B.inst k p)
   | nu B => nu (B.inst (k + 1) p)
   | .at w A => .at (w.inst k p) (A.inst k p)
-  | opn y B => opn (y.inst k p) (B.inst k p)
   | dia A => dia (A.inst (k + 1) p)
 
 /-- ⭐**Close** a type: the position `p` becomes the index `k`. -/
@@ -264,7 +259,6 @@ def abst (k : ℕ) (p : Pos) : Ty → Ty
   | prod A B => prod (A.abst k p) (B.abst k p)
   | nu B => nu (B.abst (k + 1) p)
   | .at w A => .at (w.abst k p) (A.abst k p)
-  | opn y B => opn (y.abst k p) (B.abst k p)
   | dia A => dia (A.abst (k + 1) p)
 
 /-- ⭐**Necessary objects**: `□A := ν. @▢0 A`, with `A` read under the new binder. -/

@@ -144,11 +144,6 @@ mutual
     | _, .atm t ha u => by
         simp only [Term.move, Term.interp]
         rw [Term.interp_move (h.at t ha.has.2 _) hη u, h.focus, hη.world _ V.here]
-    | _, .opm y hy _ u => by
-        have hs : V.tree.SuppAddr y := hy.elim fun _ hX => (V.good.wit' hX).1
-        simp only [Term.move, Term.interp]
-        rw [Term.interp_move (h.openW y hy _)
-          (hη.mono (fun _ => Tree.has_openW) (fun _ => Tree.hasRoot_openW)) u, hη.get0 hs]
     | _, .diatm (A := A) x hx _ u => by
         have hp := fun v => hη.push (V.not_has_bd V.focus) (V'.not_has_bd V'.focus)
           (fun _ => h.tree.has) true v

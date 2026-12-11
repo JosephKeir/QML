@@ -3,8 +3,8 @@ import QML.QML_v14_SubstBase
 /-!
 # QML v14 — substitution: fitting the target
 
-As V13's `QML_v13_Subst` (its middle), with types substituted: a root of type `T` gets an entry
-of type `T.subst θ`.
+As V13's `QML_v13_Subst` (its middle): a root of type `T` gets an entry of type `T`, types
+mentioning no object (`docs/v14-presence-proofs.md` §11).
 
 * **More maps of trees**: weakening (`Tree.Moves.of_le`), into a larger tree (`trans_le`),
   ⭐`ν`'s **graft** (a term's new branch sent to a position one move away: modal β), and into a
@@ -13,8 +13,7 @@ of type `T.subst θ`.
   whose view moves there with its type moved to the given one.  A content entry fits a possible
   content (`SubE.FitsW`), and a value once that content is opened.
 * ⭐**A substitution fits** from a tree to another (`Subst.Ok`): positions stay, declared roots and
-  opened contents fit.  Then every typed address fits (`Subst.Ok.fits`), its type substituted:
-  this is where substitution must commute with opening (`Ty.subst_inst`).
+  opened contents fit.  Then every typed address fits (`Subst.Ok.fits`).
 -/
 
 namespace V14
@@ -40,7 +39,6 @@ theorem Step.move_id : ∀ s : Step, s.move (fun p => p) = s
   | .dia w => congrArg Step.dia w.move_id
   | .fst => rfl
   | .snd => rfl
-  | .opn => rfl
 
 theorem Addr.move_id : ∀ v : Addr, v.move (fun p => p) (fun r => r.name) = v
   | .root _ => rfl
@@ -52,7 +50,6 @@ theorem Ty.move_id : ∀ A : Ty, A.move (fun p => p) (fun r => r.name) = A
   | .prod A B => by rw [Ty.move, Ty.move_id A, Ty.move_id B]
   | .nu B => by rw [Ty.move, Ty.move_id B]
   | .at w A => by rw [Ty.move, WRef.move_id, Ty.move_id A]
-  | .opn y B => by rw [Ty.move, Addr.move_id, Ty.move_id B]
   | .dia A => by rw [Ty.move, Ty.move_id A]
 
 /-! ## More maps of trees -/
@@ -169,7 +166,6 @@ theorem Tree.Ref.unique {L : Tree} : ∀ {v : Addr} {T T' : Ty}, L.Ref v T → L
   | .step _ (.dia (.free _)), _, _, ⟨_, h, _, e, _⟩, ⟨_, h', _, e', _⟩ => by
       rw [e, e', Ty.dia.inj (Tree.Ref.unique h h')]
   | .step _ (.dia (.bnd _)), _, _, h, _ => h.elim
-  | .step _ .opn, _, _, ⟨_, h, _⟩, ⟨_, h', _⟩ => (Ty.opn.inj (Tree.Ref.unique h h')).2
 
 /-! ## Fitting entries -/
 
@@ -252,22 +248,6 @@ theorem FitsW.wit {e : SubE σ} {L : Tree} {p : Pos} {X : Ty} (h : e.FitsW L p X
   | ren z => exact ⟨h.1, X, h.2⟩
   | body z _ _ _ _ _ => exact ⟨h.1, h.2.1⟩
   | tm _ _ _ _ _ => exact h.elim
-  | hide => exact h.elim
-
-/-- ⭐**What a fitting entry holds is clean**: positions of the target. -/
-theorem Fits.clean {e : SubE σ} {L : Tree} {bd : ℕ} (hg : L.Good bd) {p : Pos} {T : Ty}
-    (h : e.Fits L p T) : e.Clean L.Has := by
-  have key : ∀ {V : View} {U : Ty} {f : Pos → WRef} {ν : Root → Name},
-      TmFits L p V U f ν T → ∀ q, V.tree.Has q → ∃ p', f q = .free p' ∧ L.Has p' :=
-    fun h q hq => ⟨_, h.free q hq, h.moves.has hq⟩
-  cases e with
-  | ren w =>
-      exact Addr.Supp.mono (fun _ h => h) (fun _ _ => trivial) (Nat.le_refl 0) (hg.ref h.2).1
-  | tm _ _ _ _ _ => exact key h
-  | body z _ _ _ _ _ =>
-      obtain ⟨Z, hZ⟩ := h.2.1
-      exact ⟨Addr.Supp.mono (fun _ h => h) (fun _ _ => trivial) (Nat.le_refl 0) (hg.wit' hZ).1,
-        key h.1⟩
   | hide => exact h.elim
 
 /-! ### Steps into entries -/
@@ -366,43 +346,6 @@ theorem Fits.at {t : Pos} (h : e.Fits L p (.at (.free t) A)) :
       all_goals exact absurd h.1.ty (fun e => by cases e)
   | hide => exact h
 
-theorem Fits.opn {y : Addr} (h : e.Fits L p (.opn y B)) (ho : L.Opened y) :
-    (e.proj .opn).Fits L p B := by
-  have key : ∀ {V : View} {f : Pos → WRef} {ν : Root → Name} {y₀ : Addr} {B₀ : Ty}
-      (hy : ∃ X, V.tree.Wit y₀ X),
-      TmFits L p V (.opn y₀ B₀) f ν (.opn y B) → TmFits L p (V.openW y₀ hy) B₀ f ν B :=
-    fun {V f ν y₀ B₀} _ h => ⟨fun q hq => h.free q (Tree.has_openW hq), h.focus,
-      h.moves.openW_into y₀ (by rw [(Ty.opn.inj h.ty).1]; exact ho), (Ty.opn.inj h.ty).2⟩
-  cases e with
-  | ren w => exact ⟨h.1, y, h.2, ho⟩
-  | tm V U u f ν =>
-      cases u
-      case opm y₀ hy _ u => exact key hy h
-      all_goals exact absurd h.ty (fun e => by cases e)
-  | body z V U u f ν =>
-      cases u
-      case opm y₀ hy _ u => exact key hy h.1
-      all_goals exact absurd h.1.ty (fun e => by cases e)
-  | hide => exact h
-
-/-- ⭐**An entry of `◇⁰_y B` is evidence that `y` is present**: an address of that type, or a
-    pair whose evidence moves along. -/
-theorem Fits.present {y : Addr} (h : e.Fits L p (.opn y B)) : L.Present y := by
-  have key : ∀ {V : View} {f : Pos → WRef} {ν : Root → Name} {y₀ : Addr} {B₀ : Ty},
-      V.tree.Present y₀ → TmFits L p V (.opn y₀ B₀) f ν (.opn y B) → L.Present y :=
-    fun hp h => (Ty.opn.inj h.ty).1 ▸ h.moves.present hp
-  cases e with
-  | ren w => exact .inr ⟨w, B, h.2⟩
-  | tm V U u f ν =>
-      cases u
-      case opm y₀ _ hp u => exact key hp h
-      all_goals exact absurd h.ty (fun e => by cases e)
-  | body z V U u f ν =>
-      cases u
-      case opm y₀ _ hp u => exact key hp h.1
-      all_goals exact absurd h.1.ty (fun e => by cases e)
-  | hide => exact h.elim
-
 /-- The content entry of a possible object built on `x`, one move away. -/
 theorem TmFits.dia {V : View} {A₀ : Ty} {x : Addr} (hx : ∃ X, V.Ty x (.dia X))
     (u : Term σ (V.diaBody x hx) A₀) {f : Pos → WRef} {ν : Root → Name} {T : Ty}
@@ -493,29 +436,22 @@ end SubE
 namespace Subst
 
 /-- ⭐**A substitution fits** from the tree `L` to `L'`: the positions are there, and the declared
-    roots and the opened contents fit, their types substituted. -/
+    roots and the opened contents fit. -/
 structure Ok (θ : Subst σ) (L L' : Tree) : Prop where
   sk : L.Sk L'
-  decl : ∀ r T, L.entry r = some T → (θ.root r).Fits L' r.pos (T.subst θ)
-  opened : ∀ y, L.Opened y → ∃ X, L.Wit y X ∧ (θ.at y).Fits L' y.pos.toPos (X.subst θ)
+  decl : ∀ r T, L.entry r = some T → (θ.root r).Fits L' r.pos T
+  opened : ∀ y, L.Opened y → ∃ X, L.Wit y X ∧ (θ.at y).Fits L' y.pos.toPos X
 
 variable {θ : Subst σ} {L L' : Tree}
 
-/-- The entries of the roots of the source are clean. -/
-theorem Ok.clean (h : θ.Ok L L') {bd' : ℕ} (hg' : L'.Good bd') :
-    ∀ r, L.HasRoot r → (θ.root r).Clean L'.Has :=
-  fun r ⟨T, hT⟩ => (h.decl r T hT).clean hg'
-
-/-- ⭐**Every typed address fits**, its type substituted. -/
+/-- ⭐**Every typed address fits.** -/
 theorem Ok.fits (h : θ.Ok L L') {bd bd' : ℕ} (hg : L.Good bd) (hg' : L'.Good bd') :
-    ∀ {v : Addr} {T : Ty}, L.Ref v T → (θ.at v).Fits L' v.pos.toPos (T.subst θ)
+    ∀ {v : Addr} {T : Ty}, L.Ref v T → (θ.at v).Fits L' v.pos.toPos T
   | .root r, T, hv => h.decl r T hv
   | .step v .fst, _, ⟨_, hv⟩ => (h.fits hg hg' hv).fst
   | .step v .snd, _, ⟨_, hv⟩ => (h.fits hg hg' hv).snd
   | .step v (.app (.free l)), _, ⟨B, hv, ha, e⟩ => by
       subst e
-      have hB := (hg.ref hv).2
-      rw [Ty.subst_inst (h.clean hg') 0 l (j := 1) hB]
       have ih := h.fits hg hg' hv
       change ((θ.at v).proj (.app (.free l))).Fits L' v.pos.toPos _
       cases hp : v.pos with
@@ -536,25 +472,12 @@ theorem Ok.fits (h : θ.Ok L L') {bd bd' : ℕ} (hg : L.Good bd) (hg' : L'.Good 
       rw [Ty.dia.inj (Tree.Ref.unique hA' hA)] at hf
       exact hf
   | .step v (.dia (.bnd _)), _, hv => hv.elim
-  | .step v .opn, _, ⟨y, hv, ho⟩ => by
-      have ih := h.fits hg hg' hv
-      obtain ⟨X, hX, hf⟩ := h.opened y ho
-      have ho' : L'.Opened (θ.wit y) := by
-        cases y with
-        | step y s =>
-            cases s
-            case dia w => exact SubE.Fits.opened_wIdx hf
-            all_goals exact hX.elim
-        | root _ => exact hX.elim
-      exact ih.opn ho'
 
 /-- ⭐**Every possible content fits one.** -/
 theorem Ok.fitsW (h : θ.Ok L L') {bd bd' : ℕ} (hg : L.Good bd) (hg' : L'.Good bd') :
-    ∀ {y : Addr} {X : Ty}, L.Wit y X → (θ.at y).FitsW L' y.pos.toPos (X.subst θ)
+    ∀ {y : Addr} {X : Ty}, L.Wit y X → (θ.at y).FitsW L' y.pos.toPos X
   | .step v (.dia (.free u)), _, ⟨A, hv, ha, e⟩ => by
       subst e
-      have hA := (hg.ref hv).2
-      rw [Ty.subst_inst (h.clean hg') 0 u (j := 1) hA]
       have ih := h.fits hg hg' hv
       change ((θ.at v).proj (.dia (.free u))).FitsW L' u _
       cases hp : v.pos with
@@ -568,7 +491,6 @@ theorem Ok.fitsW (h : θ.Ok L L') {bd bd' : ℕ} (hg : L.Good bd) (hg' : L'.Good
   | .step _ .snd, _, hy => hy.elim
   | .step _ (.app _), _, hy => hy.elim
   | .step _ (.at _), _, hy => hy.elim
-  | .step _ .opn, _, hy => hy.elim
 
 /-- An opened content's image is opened. -/
 theorem Ok.opened_wit (h : θ.Ok L L') {bd bd' : ℕ} (hg : L.Good bd) (hg' : L'.Good bd')
@@ -582,12 +504,6 @@ theorem Ok.opened_wit (h : θ.Ok L L') {bd bd' : ℕ} (hg : L.Good bd) (hg' : L'
   | body z _ _ _ _ _ => exact hf.2.2
   | tm _ _ _ _ _ => exact hw.elim
   | hide => exact hf.elim
-
-/-- ⭐**Evidence of presence is substituted**: the content's image is present. -/
-theorem Ok.present (h : θ.Ok L L') {bd bd' : ℕ} (hg : L.Good bd) (hg' : L'.Good bd')
-    {y : Addr} : L.Present y → L'.Present (θ.wit y)
-  | .inl ho => .inl (h.opened_wit hg hg' ho)
-  | .inr ⟨_, _, hw⟩ => (h.fits hg hg' hw).present
 
 theorem Ok.mono {L'' : Tree} (h : θ.Ok L L') (h' : L'.Le L'') : θ.Ok L L'' :=
   ⟨h.sk.trans h'.sk, fun r T hr => (h.decl r T hr).mono h',

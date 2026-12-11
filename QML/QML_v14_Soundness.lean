@@ -285,7 +285,7 @@ theorem Proof.sound (hM : M.Full) {Γ : Ctx} {H : List (Hyp σ)} {φ : WFF σ Γ
   | goto_elim _ ih => intro η hη hin hH; exact ih η hη hin hH
   | @opn_intro Γ H y hy ho φ _ ih =>
       intro η hη hin hH
-      exact ⟨hη.present ho, ih η (hη.openW (hη.present ho))
+      exact ⟨hη.opened y ho, ih η (hη.openW (hη.opened y ho))
         (fun x hx => (hin x hx).trans (Tree.le_openW _ _)) hH⟩
   | @opn_elim Γ H y hy φ χ _ _ ih₁ ih₂ =>
       intro η hη hin hH

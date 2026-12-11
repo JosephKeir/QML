@@ -7,7 +7,7 @@ import QML.QML_v14_Derived
 recursion on the type, reading each term through its introduction form (terms are η-long):
 * at base type, `t = s`; at `𝟙`, `⊤`; at products, componentwise;
 * at `ν.B`, `ν. (t c ≡ s c)`: the bodies at a new branch, the focus staying;
-* at `@p A`, `goto p (u ≡ v)`; at `◇⁰_y B`, `◇⁰_y (u ≡ v)`;
+* at `@p A`, `goto p (u ≡ v)`;
 * at `◇A`, for `t` built on `x` and `s` on `x'`:
   `□((◇⁰_{x.dia ▢0} ⊤ ∨ ◇⁰_{x'.dia ▢0} ⊤) → ◇⁰_{x.dia ▢0} ◇⁰_{x'.dia ▢0} (u ≡ v))`: at every
   successor, either content is present only if both are, and then they are `≡`.
@@ -15,8 +15,8 @@ recursion on the type, reading each term through its introduction form (terms ar
 A term's own branch is frozen and a formula's is not; a frozen layer is included in a thawed one,
 so a term's body enters the formula along the identity (`Term.wkTo`).
 
-`Proof.eqH_refl`: reflexivity, with the derived rule `Proof.opn_of` (a `◇⁰_y` fact makes `y`
-present for another).
+`Proof.eqH_refl`: reflexivity, with the derived rule `Proof.opn_of` (a `◇⁰_y` fact opens `y` for
+another).
 -/
 
 namespace V14
@@ -97,7 +97,6 @@ def WFF.eqH : (T : Ty) → {Γ : Ctx} → Term σ Γ.toView T → Term σ Γ.toV
         (Term.wkTo (V := Γ.toView.child) (W := (Γ.nu Γ.focus Γ.here).toView) rfl
           (Tree.le_add_thaw _ _) s.nuBody))
   | .at _ A, _, .atm p ha u, .atm _ _ v => .goto p ha (WFF.eqH A u v)
-  | .opn _ B, _, .opm y hy _ u, .opm _ _ _ v => .opn y hy (WFF.eqH B u v)
   | .dia A, Γ, t, s =>
       .box (.imp (.or (.opn (Γ.cont t.diaHeld) (Γ.wit_cont t.diaHeld_ty) .top)
           (.opn (Γ.cont s.diaHeld) (Γ.wit_cont s.diaHeld_ty) .top))
@@ -123,9 +122,9 @@ def Proof.opn_of {Γ : Ctx} {H : List (Hyp σ)} {y : Addr} {hy : ∃ X, Γ.tree.
     {ψ φ : WFF σ (Γ.openW y hy)} (hin : HypsIn H Γ) (p : Proof σ Γ H (.opn y hy ψ))
     (q : Proof σ (Γ.openW y hy) H φ) : Proof σ Γ H (.opn y hy φ) := by
   have hin' : HypsIn H (Γ.openW y hy) := fun x hx => (hin x hx).trans (Γ.inc_openW y hy).in
-  have ho : (Γ.openW y hy).tree.Present (y.move (fun p => p) (fun r => r.name)) := by
+  have ho : (Γ.openW y hy).tree.Opened (y.move (fun p => p) (fun r => r.name)) := by
     rw [Addr.move_id]
-    exact .inl (hy.elim fun _ hX => hX.opened_openW)
+    exact hy.elim fun _ hX => hX.opened_openW
   exact .opn_elim p (Proof.lift (.opn_intro ho (Proof.weakTo (Ctx.inc_openW _ _ _) hin' q)))
 
 theorem HypsIn.pair {Γ : Ctx} {φ ψ : WFF σ Γ} : HypsIn [⟨Γ, φ⟩, ⟨Γ, ψ⟩] Γ := fun x hx => by
@@ -146,8 +145,6 @@ def Proof.eqH_refl : (T : Ty) → {Γ : Ctx} → (t : Term σ Γ.toView T) →
       (Term.wkTo (V := Γ.toView.child) (W := (Γ.nu Γ.focus Γ.here).toView) rfl
         (Tree.le_add_thaw _ _) t.nuBody)))
   | .at _ A, _, .atm _ _ u => Proof.cast (by rw [WFF.eqH]) (.goto_intro (Proof.eqH_refl A u))
-  | .opn _ B, _, .opm _ _ hp u =>
-      Proof.cast (by rw [WFF.eqH]) (.opn_intro hp (Proof.eqH_refl B u))
   | .dia A, Γ, t => by
       rw [WFF.eqH]
       have hx := t.diaHeld_ty
@@ -158,7 +155,7 @@ def Proof.eqH_refl : (T : Ty) → {Γ : Ctx} → (t : Term σ Γ.toView T) →
       refine .nu_intro (.goto_intro (.imp_intro (.or_elim (Proof.hyp List.mem_cons_self) ?_ ?_)))
       all_goals
         refine Proof.opn_of HypsIn.pair (Proof.hyp List.mem_cons_self)
-          (.opn_intro (.inl ho) ?_)
+          (.opn_intro ho ?_)
         exact (Proof.eqH_refl (A.inst 0 Γ.toView.c) _).addHyps fun _ h => by cases h
   termination_by T => T.size
   decreasing_by

@@ -40,7 +40,6 @@ theorem stepObj_move (ws : WRef → M.frame.W) (o : M.frame.Obj) :
   | .at _ => by obtain ⟨w, S, x⟩ := o; cases S <;> rfl
   | .fst => by obtain ⟨w, S, x⟩ := o; cases S <;> rfl
   | .snd => by obtain ⟨w, S, x⟩ := o; cases S <;> rfl
-  | .opn => by obtain ⟨w, S, x⟩ := o; cases S <;> rfl
 
 /-- ⭐**A moved address has the original's value.** -/
 theorem get_move (h : Along ρ ν P Q η η') (b : ℕ → M.frame.W) {k : ℕ} :
@@ -70,8 +69,6 @@ theorem semTy_move (h : Along ρ ν P Q η η') :
       exact semTy_move (k := k + 1) h _ w hA
   | _, b, _, .at _ _, hA => by
       simp only [Ty.move, semTy, wsem_move h b hA.1, semTy_move h b _ hA.2]
-  | _, b, w, .opn _ _, hA =>
-      SemTy.opn_congr (by rw [get_move h b hA.1]) fun _ _ => semTy_move h b w hA.2
   | k, b, w, .dia _, hA => by
       simp only [Ty.move, semTy]
       congr 1

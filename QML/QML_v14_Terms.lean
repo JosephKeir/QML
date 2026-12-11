@@ -12,15 +12,12 @@ its components and values.
   (`View.child`), the focus staying; its type is `t`'s closed over `c`.  `□A`'s objects are
   `nutm (atm c t)`.  Introductions close, so `c` is gone from the type by construction.
 * `atm t u`: an object of `@t A`, from a term `u` formed at `t`, one move from the focus.
-* `opm y u`: an object of `◇⁰_y B`, a pair: evidence that `y` is present (opened, or an object of
-  `◇⁰_y B'` held: `Tree.Present`) and a term `u` with `y` opened.  So `◇⁰_y B` is empty where `y`
-  is absent, as `◇⁰_y φ` is false there, and every `opm` has a value.
 * `diatm x u`: a possible object built on the held possible object `x` (visible at the focus), from
   a term `u` at the new frozen branch, with `x`'s content there opened (`View.diaBody`); its
   content type is `u`'s closed over the branch, and must be well formed at the branch without the
-  opening, as `◇A` forms it: the opening serves the term, not its type, which can mention `x`'s
-  content only under `◇⁰`, as a formula can.  It is
-  present where `x` is: a term redescribes contents, and never makes a new extent (D18).
+  opening, as `◇A` forms it: the opening serves the term, not its type (no type mentions an
+  object: presence belongs to formulas, `docs/v14-presence-proofs.md` §11).  It is present where
+  `x` is: a term redescribes contents, and never makes a new extent (D18).
 -/
 
 namespace V14
@@ -84,9 +81,6 @@ mutual
     /-- `@t A`'s objects: a term formed at `t`, one move away. -/
     | atm {V : View} {A : Ty} (t : Pos) (ha : V.tree.Arrow V.focus t) :
         Term σ (V.at t ha.has.2) A → Term σ V (.at (.free t) A)
-    /-- `◇⁰_y B`'s objects: evidence that `y` is present, and a term with `y` opened. -/
-    | opm {V : View} {B : Ty} (y : Addr) (hy : ∃ X, V.tree.Wit y X) (hp : V.tree.Present y) :
-        Term σ (V.openW y hy) B → Term σ V (.opn y B)
     /-- `◇A`'s objects: built on a held possible object `x`, from a term at the new branch with
         `x`'s content opened (D18). -/
     | diatm {V : View} {A : Ty} (x : Addr) (hx : ∃ X, V.Ty x (.dia X))
@@ -120,7 +114,6 @@ theorem Step.inst_shift (k : ℕ) (p : Pos) : ∀ s : Step, (s.shift k).inst k p
   | .app w => congrArg Step.app (w.inst_shift k p)
   | .at w => congrArg Step.at (w.inst_shift k p)
   | .dia w => congrArg Step.dia (w.inst_shift k p)
-  | .opn => rfl
 
 theorem Addr.inst_shift (k : ℕ) (p : Pos) : ∀ v : Addr, (v.shift k).inst k p = v
   | .root _ => rfl
@@ -134,7 +127,6 @@ theorem Ty.inst_shift : ∀ (k : ℕ) (p : Pos) (A : Ty), (A.shift k).inst k p =
   | k, p, .prod A B => by simp only [Ty.shift, Ty.inst, Ty.inst_shift k p A, Ty.inst_shift k p B]
   | k, p, .nu B => by simp only [Ty.shift, Ty.inst, Ty.inst_shift (k + 1) p B]
   | k, p, .at w A => by simp only [Ty.shift, Ty.inst, WRef.inst_shift, Ty.inst_shift k p A]
-  | k, p, .opn y B => by simp only [Ty.shift, Ty.inst, Addr.inst_shift, Ty.inst_shift k p B]
   | k, p, .dia A => by simp only [Ty.shift, Ty.inst, Ty.inst_shift (k + 1) p A]
 
 /-- `@c A` closed over `c`: `@▢0`, with `A` closed over `c`. -/
@@ -167,9 +159,6 @@ theorem Term.suppTy : ∀ {V : View} {T : Ty}, Term σ V T → V.tree.SuppTy T
   | V, _, .atm _ ha u => by
       have hu := Term.suppTy u
       exact ⟨(Tree.Arrow.has ha).2, hu⟩
-  | V, _, .opm y hy _ u => by
-      have hu := Term.suppTy u
-      exact ⟨hy.elim fun _ hX => (V.good.wit' hX).1, Tree.openW_le _ y hu⟩
   | V, _, .diatm x hx _ u => by
       have hu := Term.suppTy u
       exact Tree.suppTy_abst_add (Tree.openW_le _ (V.contC x) hu)

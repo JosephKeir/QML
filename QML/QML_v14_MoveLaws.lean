@@ -81,14 +81,6 @@ theorem Term.atm_heq {V : View} {A A' : Ty} {t t' : Pos} (et : t = t') (eA : A =
   cases h
   rfl
 
-theorem Term.opm_heq {V : View} {B B' : Ty} {y y' : Addr} (ey : y = y') (eB : B = B')
-    (hy : ∃ X, V.tree.Wit y X) (hy' : ∃ X, V.tree.Wit y' X) (hp : V.tree.Present y)
-    (hp' : V.tree.Present y') {u : Term σ (V.openW y hy) B} {u' : Term σ (V.openW y' hy') B'}
-    (h : HEq u u') : HEq (Term.opm y hy hp u) (Term.opm y' hy' hp' u') := by
-  subst ey eB
-  cases h
-  rfl
-
 theorem Term.diatm_heq {V : View} {A A' : Ty} {x x' : Addr} (ex : x = x') (eA : A = A')
     (hx : ∃ X, V.Ty x (.dia X)) (hx' : ∃ X, V.Ty x' (.dia X)) (hA : V.child.tree.WfTy V.c A)
     (hA' : V.child.tree.WfTy V.c A') {u : Term σ (V.diaBody x hx) A}
@@ -156,14 +148,6 @@ mutual
         simp only [Term.move]
         exact Term.atm_heq et (Ty.move_fix hρ (Term.suppTy (V := V.at t ha.has.2) u)) _ _
           (Term.move_fix _ (View.at_congr et.symm _ _) hρ u)
-    | V, _, ρ, h, e, hρ, _, .opm y hy hp u => by
-        subst e
-        have ey : y.move ρ (fun r => r.name) = y :=
-          Addr.move_fix hρ (hy.elim fun _ hX => (V.good.wit' hX).1)
-        simp only [Term.move]
-        exact Term.opm_heq ey
-          (Ty.move_fix (fix_openW hρ y) (Term.suppTy (V := V.openW y hy) u)) _ _ _ _
-          (Term.move_fix _ (View.openW_congr ey.symm _ _) (fix_openW hρ y) u)
     | V, _, ρ, h, e, hρ, _, .diatm (A := A) x hx hA u => by
         subst e
         have hρ' := fix_add hρ V.c true

@@ -12,13 +12,12 @@ gives a layer to finitely many positions.
   layer (a term's own `ν`) is moved into and not out of.
 * ⭐**Addresses** (`Tree.Ref`): typed by following their steps from the root.  `app l` needs a move
   from where the family is held to `l`, and opens the body there; `dia l` needs a move and the
-  content opened; `opn` needs its condition opened.
+  content opened.
 * ⭐**Types** (`Tree.WfTy`): well formed at a position.  `ν.B` opens `B` at a new branch of the
   position, which stays where it is (ν keeps the focus); `@t A` needs a move to `t`, and `A` is
-  formed there; `◇⁰_y B` needs `y` a possible content, and forms `B` with `y` opened; `◇A` opens
-  its content type at a new branch and forms it there.  The new branch is every fresh one
-  (cofinite, as locally nameless binders usually are), so well-formedness survives a growing
-  tree by a plain induction (`Tree.WfTy.mono`), and trees can carry it.
+  formed there; `◇A` opens its content type at a new branch and forms it there.  The new branch
+  is every fresh one (cofinite, as locally nameless binders usually are), so well-formedness
+  survives a growing tree by a plain induction (`Tree.WfTy.mono`), and trees can carry it.
 -/
 
 namespace V14
@@ -309,7 +308,7 @@ def Opened (L : Tree) (y : Addr) : Prop :=
 
 /-- ⭐**The type of an address**, where it denotes a value.  A `ν`-family applied at `l` (one move
     from where it is held) gives its body opened at `l`; a possible content is a value where it is
-    opened, and so is an object of `◇⁰_y B` where `y` is. -/
+    opened. -/
 def Ref (L : Tree) : Addr → Ty → Prop
   | .root r, T => L.entry r = some T
   | .step v .fst, T => ∃ B, Ref L v (.prod T B)
@@ -320,7 +319,6 @@ def Ref (L : Tree) : Addr → Ty → Prop
   | .step v (.dia (.free u)), T => ∃ A, Ref L v (.dia A) ∧ L.ArrowW v.pos (.free u) ∧
       T = A.inst 0 u ∧ L.Opened (.step v (.dia (.free u)))
   | .step _ (.dia (.bnd _)), _ => False
-  | .step v .opn, T => ∃ y, Ref L v (.opn y T) ∧ L.Opened y
 
 /-- ⭐**The possible contents**, with their types: a possible object's content one move away (opened
     or not).  There are no witness roots. -/
@@ -338,11 +336,6 @@ theorem Wit.ref {L : Tree} : ∀ {y : Addr} {X : Ty}, L.Wit y X → L.Opened y �
   | .step _ .snd, _, h, _ => h.elim
   | .step _ (.app _), _, h, _ => h.elim
   | .step _ (.at _), _, h, _ => h.elim
-  | .step _ .opn, _, h, _ => h.elim
-
-/-- ⭐**Evidence that a possible content is present**: it is opened, or an object of `◇⁰_y B` is
-    held, a pair whose first component is that presence. -/
-def Present (L : Tree) (y : Addr) : Prop := L.Opened y ∨ ∃ w B, L.Ref w (.opn y B)
 
 /-- A possible content that is a value is opened. -/
 theorem Wit.opened_of_ref {L : Tree} :
@@ -354,7 +347,6 @@ theorem Wit.opened_of_ref {L : Tree} :
   | .step _ .snd, _, _, h, _ => h.elim
   | .step _ (.app _), _, _, h, _ => h.elim
   | .step _ (.at _), _, _, h, _ => h.elim
-  | .step _ .opn, _, _, h, _ => h.elim
 
 /-- Open a possible content where it lives. -/
 def openW (L : Tree) (y : Addr) : Tree :=
@@ -369,13 +361,12 @@ def FreshB (L : Tree) (b : ℕ) : Prop := ∀ q, L.Has q → b ∉ q
 
 /-- ⭐**A well-formed type at a position.**  `ν.B` is formed at a new branch of the position,
     which stays where it is: `B` opened there is well formed at the position, for every fresh
-    branch; `@t A` needs a move to `t` and forms `A` there; `◇⁰_y B` needs `y` a possible content
-    and forms `B` with it opened, as `◇⁰_y φ` does; `◇A` opens its content type at a new branch
-    and forms it there, for every fresh branch.  Introductions close, so the fresh branch is gone
-    from the type by construction; eliminations open.  The new branch may be frozen or not: a
-    formula's `ν` opens a thawed one, a term's own `ν` a frozen one, and a type must make sense
-    at both (they differ only under B and 5, whose return arrows need a thawed branch), so that
-    every address is a term by η-expansion. -/
+    branch; `@t A` needs a move to `t` and forms `A` there; `◇A` opens its content type at a new
+    branch and forms it there, for every fresh branch.  Introductions close, so the fresh branch
+    is gone from the type by construction; eliminations open.  The new branch may be frozen or
+    not: a formula's `ν` opens a thawed one, a term's own `ν` a frozen one, and a type must make
+    sense at both (they differ only under B and 5, whose return arrows need a thawed branch), so
+    that every address is a term by η-expansion. -/
 inductive WfTy : Tree → Pos → Ty → Prop
   | base {L : Tree} {p : Pos} : WfTy L p .base
   | unit {L : Tree} {p : Pos} : WfTy L p .unit
@@ -385,8 +376,6 @@ inductive WfTy : Tree → Pos → Ty → Prop
         WfTy L p (.nu B)
   | «at» {L : Tree} {p t : Pos} {A : Ty} :
       L.Arrow p t → WfTy L t A → WfTy L p (.at (.free t) A)
-  | opn {L : Tree} {p : Pos} {y : Addr} {X B : Ty} :
-      L.Wit y X → WfTy (L.openW y) p B → WfTy L p (.opn y B)
   | dia {L : Tree} {p : Pos} {A : Ty} :
       (∀ b, L.FreshB b → ∀ f, WfTy (L.add (b :: p) f) (b :: p) (A.inst 0 (b :: p))) →
         WfTy L p (.dia A)

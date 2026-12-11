@@ -64,11 +64,6 @@ theorem Le.ref {L L' : Tree} (h : L.Le L') : ∀ {v : Addr} {T : Ty}, L.Ref v T 
   | .step v (.at _), _, hv => h.ref (v := v) hv
   | .step _ (.dia (.free _)), _, ⟨A, hv, ha, e, ho⟩ => ⟨A, h.ref hv, h.arrowW ha, e, h.opened ho⟩
   | .step _ (.dia (.bnd _)), _, hv => hv.elim
-  | .step _ .opn, _, ⟨y, hv, ho⟩ => ⟨y, h.ref hv, h.opened ho⟩
-
-theorem Le.present {L L' : Tree} (h : L.Le L') {y : Addr} : L.Present y → L'.Present y
-  | .inl ho => .inl (h.opened ho)
-  | .inr ⟨w, B, hw⟩ => .inr ⟨w, B, h.ref hw⟩
 
 theorem Le.wit {L L' : Tree} (h : L.Le L') : ∀ {y : Addr} {X : Ty}, L.Wit y X → L'.Wit y X
   | .step _ (.dia (.free _)), _, ⟨A, hv, ha, e⟩ => ⟨A, h.ref hv, h.arrowW ha, e⟩
@@ -78,7 +73,6 @@ theorem Le.wit {L L' : Tree} (h : L.Le L') : ∀ {y : Addr} {X : Ty}, L.Wit y X 
   | .step _ .snd, _, hy => hy.elim
   | .step _ (.app _), _, hy => hy.elim
   | .step _ (.at _), _, hy => hy.elim
-  | .step _ .opn, _, hy => hy.elim
 
 theorem Le.openW {L L' : Tree} (h : L.Le L') (y : Addr) : (L.openW y).Le (L'.openW y) := by
   unfold Tree.openW
@@ -99,7 +93,6 @@ theorem WfTy.mono {L : Tree} {p : Pos} {A : Ty} (hA : L.WfTy p A) :
   | prod _ _ ih₁ ih₂ => intro _ h; exact .prod (ih₁ h) (ih₂ h)
   | nu _ ih => intro _ h; exact .nu fun b hb f => ih b (hb.of_le h) f (h.add _ fun e => e)
   | «at» ha _ ih => intro _ h; exact .at (h.sk.arrow ha) (ih h)
-  | opn hy _ ih => intro _ h; exact .opn (h.wit hy) (ih (h.openW _))
   | dia _ ih => intro _ h; exact .dia fun b hb f => ih b (hb.of_le h) f (h.add _ fun e => e)
 
 end Tree
@@ -343,7 +336,6 @@ theorem Tree.Good.ref {L : Tree} {bd : ℕ} (hG : L.Good bd) :
         | bnd _ => rw [hp] at ha; exact ha.elim
       exact ⟨⟨ih.1, hu⟩, Ty.Supp.inst hu (Nat.le_refl 0) ih.2⟩
   | .step v (.dia (.bnd _)), _, h => h.elim
-  | .step v .opn, _, ⟨_, h, _⟩ => let ih := hG.ref h; ⟨⟨ih.1, trivial⟩, ih.2.2⟩
 
 /-- A possible content and its type are supported by the tree. -/
 theorem Tree.Good.wit' {L : Tree} {bd : ℕ} (hG : L.Good bd) :
@@ -362,7 +354,6 @@ theorem Tree.Good.wit' {L : Tree} {bd : ℕ} (hG : L.Good bd) :
   | .step _ .snd, _, h => h.elim
   | .step _ (.app _), _, h => h.elim
   | .step _ (.at _), _, h => h.elim
-  | .step _ .opn, _, h => h.elim
 
 /-- Every branch number from `bd` on is fresh. -/
 theorem Tree.Good.freshB {L : Tree} {bd : ℕ} (hG : L.Good bd) {b : ℕ} (hb : bd ≤ b) :
@@ -409,10 +400,6 @@ theorem Tree.WfTy.supp {L : Tree} {p : Pos} {A : Ty} (h : L.WfTy p A) :
   | «at» ha _ ih =>
       intro _ hG _
       exact ⟨(Tree.Arrow.has ha).2, ih hG (Tree.Arrow.has ha).2⟩
-  | @opn L p y X B hy _ ih =>
-      intro _ hG hp
-      refine ⟨(hG.wit' hy).1, Tree.openW_le L y (ih (hG.openW ⟨X, hy⟩) ?_)⟩
-      exact (Tree.le_openW L y).sk.has _ hp
   | @dia L p A _ ih =>
       intro bd hG hp
       exact hG.supp_open p fun b hb =>

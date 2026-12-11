@@ -15,8 +15,7 @@ one tree, and soundness assumes their trees lie within the conclusion's.
   within the old one); elimination sends that branch to any `l` one move from `m` (`ν`'s graft,
   `Ctx.nuE`).  The only rule that T, B, 4 and 5 will change, through `Tree.Arrow`.
 * **`goto t`**: `φ` at `t` and `goto t φ` here are interchangeable.
-* **`◇⁰_y`**: its introduction needs evidence that `y` is present (opened, or an object of
-  `◇⁰_y B` held: `Tree.Present`); its elimination opens it.
+* **`◇⁰_y`**: its introduction needs `y` opened (V13's `optx_intro`); its elimination opens it.
 * **`⊥` is global**: at one place of the tree it gives anything at any other.
 * ⭐**`use`**: a proof used in a larger context, its hypotheses proved there (weakening and cut).
 
@@ -167,10 +166,9 @@ inductive Proof (σ : Signature) : (Γ : Ctx) → List (Hyp σ) → WFF σ Γ �
       {φ : WFF σ (Γ.goto t ha)} : Proof σ (Γ.goto t ha) H φ → Proof σ Γ H (.goto t ha φ)
   | goto_elim {Γ : Ctx} {H : List (Hyp σ)} {t : Pos} {ha : Γ.tree.Arrow Γ.focus t}
       {φ : WFF σ (Γ.goto t ha)} : Proof σ Γ H (.goto t ha φ) → Proof σ (Γ.goto t ha) H φ
-  /-- `◇⁰`-introduction, given evidence that the content is present: it is opened, or an object
-      of `◇⁰_y B` is held (as `opm`). -/
+  /-- `◇⁰`-introduction, the content opened. -/
   | opn_intro {Γ : Ctx} {H : List (Hyp σ)} {y : Addr} {hy : ∃ X, Γ.tree.Wit y X}
-      (ho : Γ.tree.Present y) {φ : WFF σ (Γ.openW y hy)} :
+      (ho : Γ.tree.Opened y) {φ : WFF σ (Γ.openW y hy)} :
       Proof σ (Γ.openW y hy) H φ → Proof σ Γ H (.opn y hy φ)
   /-- ⭐**`◇⁰`-elimination**: the content opened. -/
   | opn_elim {Γ : Ctx} {H : List (Hyp σ)} {y : Addr} {hy : ∃ X, Γ.tree.Wit y X}

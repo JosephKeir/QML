@@ -89,8 +89,6 @@ theorem semTy_inst : ∀ (ρ : ℕ → M.frame.W) (k : ℕ) (p : Pos) (w : M.fra
       rw [semTy_inst _ (k + 1) p w B, Bnd.ins_succ]
   | ρ, k, p, _, .at u A => by
       simp only [Ty.inst, semTy, wsem_inst, semTy_inst ρ k p _ A]
-  | ρ, k, p, w, .opn y B =>
-      SemTy.opn_congr (by rw [get_inst]) fun _ _ => semTy_inst ρ k p w B
   | ρ, k, p, w, .dia A => by
       simp only [Ty.inst, semTy]
       congr 1
@@ -173,8 +171,5 @@ theorem Env.Fits.get {η : Env M} {L : Tree} (h : η.Fits L) :
         rw [hn] at hsome
         cases hsome
   | .step v (.dia (.bnd _)), _, hT => hT.elim
-  | .step v .opn, T, ⟨y, hv, _⟩ => by
-      obtain ⟨x, hx⟩ := Env.Fits.get h v _ hv
-      exact ⟨x.2, by simp only [Env.get, hx, Option.bind_some]; rfl⟩
 
 end V14

@@ -12,8 +12,6 @@ instantiate at an address.
 * `ν.B`: `nutm` of the expansion of the family applied at the term's own new, frozen branch;
   closing over the branch gives `B` back, since `B` cannot mention a branch that is new.
 * `@t A`: `atm` of the expansion at `t`.
-* `◇⁰_y B`: `opm`, the address itself the evidence that `y` is present (a pair's first
-  projection), with the expansion of its body (the second) with `y` opened.
 * `◇A`: `diatm` built on the address itself, the expansion of its content at the new branch.
 
 This is why `Tree.WfTy` forms its bodies at every fresh branch, frozen or not: a term's own
@@ -35,7 +33,6 @@ def Ty.size : Ty → ℕ
   | .prod A B => A.size + B.size + 1
   | .nu B => B.size + 1
   | .at _ A => A.size + 1
-  | .opn _ B => B.size + 1
   | .dia A => A.size + 1
 
 /-- Opening keeps the size. -/
@@ -45,7 +42,6 @@ theorem Ty.size_inst : ∀ (k : ℕ) (p : Pos) (A : Ty), (A.inst k p).size = A.s
   | k, p, .prod A B => by simp only [Ty.inst, Ty.size, Ty.size_inst k p A, Ty.size_inst k p B]
   | k, p, .nu B => by simp only [Ty.inst, Ty.size, Ty.size_inst (k + 1) p B]
   | k, p, .at _ A => by simp only [Ty.inst, Ty.size, Ty.size_inst k p A]
-  | k, p, .opn _ B => by simp only [Ty.inst, Ty.size, Ty.size_inst k p B]
   | k, p, .dia A => by simp only [Ty.inst, Ty.size, Ty.size_inst (k + 1) p A]
 
 /-! ## Inverting well-formedness -/
@@ -68,10 +64,6 @@ theorem not_at_bnd {L : Tree} {p : Pos} {i : ℕ} {A : Ty} (h : L.WfTy p (.at (.
     False := by
   cases h
 
-theorem opn_inv {L : Tree} {p : Pos} {y : Addr} {B : Ty} (h : L.WfTy p (.opn y B)) :
-    (∃ X, L.Wit y X) ∧ (L.openW y).WfTy p B := by
-  cases h with | opn h₁ h₂ => exact ⟨⟨_, h₁⟩, h₂⟩
-
 theorem dia_inv {L : Tree} {p : Pos} {A : Ty} (h : L.WfTy p (.dia A)) :
     ∀ b, L.FreshB b → ∀ f, (L.add (b :: p) f).WfTy (b :: p) (A.inst 0 (b :: p)) := by
   cases h with | dia h => exact h
@@ -93,7 +85,6 @@ theorem Tree.Wit.opened_openW {L : Tree} :
   | .step _ .snd, _, h => h.elim
   | .step _ (.app _), _, h => h.elim
   | .step _ (.at _), _, h => h.elim
-  | .step _ .opn, _, h => h.elim
 
 /-! ## η-expansion -/
 
@@ -128,11 +119,6 @@ def Term.eta {σ : Signature} : (T : Ty) → {V : View} → (w : Addr) → V.Ty 
         (Term.eta A (V := V.at t hT.at_inv.1.has.2) (.step w (.at (.free t))) ⟨rfl, h.2⟩
           hT.at_inv.2)
   | .at (.bnd _) _, _, _, _, hT => absurd hT Tree.WfTy.not_at_bnd
-  | .opn y B, V, w, h, hT =>
-      .opm y hT.opn_inv.1 (.inr ⟨w, B, h.2⟩)
-        (Term.eta B (V := V.openW y hT.opn_inv.1) (.step w .opn)
-          ⟨h.1, y, (Tree.le_openW _ y).ref h.2,
-            hT.opn_inv.1.elim fun _ hX => hX.opened_openW⟩ hT.opn_inv.2)
   | .dia A, V, w, h, hT =>
       have hA := hT.dia_inv V.bd (V.good.freshB (Nat.le_refl _)) true
       have e : (A.inst 0 V.c).abst 0 V.c = A :=

@@ -43,7 +43,6 @@ def Ty.Supp (P : Pos → Prop) (Q : Root → Prop) : ℕ → Ty → Prop
   | k, .prod A B => A.Supp P Q k ∧ B.Supp P Q k
   | k, .nu B => B.Supp P Q (k + 1)
   | k, .at w A => w.Supp P k ∧ A.Supp P Q k
-  | k, .opn y B => y.Supp P Q k ∧ B.Supp P Q k
   | k, .dia A => A.Supp P Q (k + 1)
 
 /-! ## Monotonicity -/
@@ -60,7 +59,6 @@ theorem Step.Supp.mono {P P' : Pos → Prop} {k k' : ℕ} (hP : ∀ q, P q → P
   | .app _, h => WRef.Supp.mono hP hk h
   | .at _, h => WRef.Supp.mono hP hk h
   | .dia _, h => WRef.Supp.mono hP hk h
-  | .opn, _ => trivial
 
 theorem Addr.Supp.mono {P P' : Pos → Prop} {Q Q' : Root → Prop} {k k' : ℕ}
     (hP : ∀ q, P q → P' q) (hQ : ∀ r, Q r → Q' r) (hk : k ≤ k') :
@@ -75,7 +73,6 @@ theorem Ty.Supp.mono {P P' : Pos → Prop} {Q Q' : Root → Prop} (hP : ∀ q, P
   | _, _, .prod _ _, hk, h => ⟨Ty.Supp.mono hP hQ hk h.1, Ty.Supp.mono hP hQ hk h.2⟩
   | k, k', .nu _, hk, h => Ty.Supp.mono (k := k + 1) (k' := k' + 1) hP hQ (Nat.succ_le_succ hk) h
   | _, _, .at _ _, hk, h => ⟨WRef.Supp.mono hP hk h.1, Ty.Supp.mono hP hQ hk h.2⟩
-  | _, _, .opn _ _, hk, h => ⟨Addr.Supp.mono hP hQ hk h.1, Ty.Supp.mono hP hQ hk h.2⟩
   | k, k', .dia _, hk, h => Ty.Supp.mono (k := k + 1) (k' := k' + 1) hP hQ (Nat.succ_le_succ hk) h
 
 /-! ## Opening undoes closing -/
@@ -102,7 +99,6 @@ theorem Step.inst_abst (k : ℕ) (p : Pos) : ∀ s : Step, (s.abst k p).inst k p
   | .app w => congrArg Step.app (w.inst_abst k p)
   | .at w => congrArg Step.at (w.inst_abst k p)
   | .dia w => congrArg Step.dia (w.inst_abst k p)
-  | .opn => rfl
 
 theorem Addr.inst_abst (k : ℕ) (p : Pos) : ∀ v : Addr, (v.abst k p).inst k p = v
   | .root _ => rfl
@@ -116,7 +112,6 @@ theorem Ty.inst_abst : ∀ (k : ℕ) (p : Pos) (A : Ty), (A.abst k p).inst k p =
   | k, p, .prod A B => by simp only [Ty.abst, Ty.inst, Ty.inst_abst k p A, Ty.inst_abst k p B]
   | k, p, .nu B => by simp only [Ty.abst, Ty.inst, Ty.inst_abst (k + 1) p B]
   | k, p, .at w A => by simp only [Ty.abst, Ty.inst, WRef.inst_abst, Ty.inst_abst k p A]
-  | k, p, .opn y B => by simp only [Ty.abst, Ty.inst, Addr.inst_abst, Ty.inst_abst k p B]
   | k, p, .dia A => by simp only [Ty.abst, Ty.inst, Ty.inst_abst (k + 1) p A]
 
 /-! ## Closing undoes opening, away from the closed position -/
@@ -150,7 +145,6 @@ theorem Step.abst_inst {P : Pos → Prop} {p : Pos} (hp : ¬ P p) (k : ℕ) {n :
   | .app _, h => congrArg Step.app (WRef.abst_inst hp k h)
   | .at _, h => congrArg Step.at (WRef.abst_inst hp k h)
   | .dia _, h => congrArg Step.dia (WRef.abst_inst hp k h)
-  | .opn, _ => rfl
 
 theorem Addr.abst_inst {P : Pos → Prop} {Q : Root → Prop} {p : Pos} (hp : ¬ P p) (k : ℕ)
     {n : ℕ} : ∀ {v : Addr}, v.Supp P Q n → (v.inst k p).abst k p = v
@@ -168,8 +162,6 @@ theorem Ty.abst_inst {P : Pos → Prop} {Q : Root → Prop} {p : Pos} (hp : ¬ P
   | k, _, .nu B, h => by simp only [Ty.inst, Ty.abst, Ty.abst_inst hp (k + 1) B h]
   | k, _, .at _ A, h => by
       simp only [Ty.inst, Ty.abst, WRef.abst_inst hp k h.1, Ty.abst_inst hp k A h.2]
-  | k, _, .opn _ B, h => by
-      simp only [Ty.inst, Ty.abst, Addr.abst_inst hp k h.1, Ty.abst_inst hp k B h.2]
   | k, _, .dia A, h => by simp only [Ty.inst, Ty.abst, Ty.abst_inst hp (k + 1) A h]
 
 /-! ## Opening and closing move support -/
@@ -206,7 +198,6 @@ theorem Step.Supp.inst {P : Pos → Prop} {k j : ℕ} {l : Pos} (hl : P l) (hj :
   | .app _, h => WRef.Supp.inst hl hj h
   | .at _, h => WRef.Supp.inst hl hj h
   | .dia _, h => WRef.Supp.inst hl hj h
-  | .opn, _ => trivial
 
 theorem Step.Supp.abst {P : Pos → Prop} {k j : ℕ} {c : Pos} (hj : j ≤ k) :
     ∀ {s : Step}, s.Supp P k → (s.abst j c).Supp (fun q => q ≠ c ∧ P q) (k + 1)
@@ -215,7 +206,6 @@ theorem Step.Supp.abst {P : Pos → Prop} {k j : ℕ} {c : Pos} (hj : j ≤ k) :
   | .app _, h => WRef.Supp.abst hj h
   | .at _, h => WRef.Supp.abst hj h
   | .dia _, h => WRef.Supp.abst hj h
-  | .opn, _ => trivial
 
 theorem Addr.Supp.inst {P : Pos → Prop} {Q : Root → Prop} {k j : ℕ} {l : Pos} (hl : P l)
     (hj : j ≤ k) : ∀ {v : Addr}, v.Supp P Q (k + 1) → (v.inst j l).Supp P Q k
@@ -235,7 +225,6 @@ theorem Ty.Supp.inst {P : Pos → Prop} {Q : Root → Prop} {l : Pos} (hl : P l)
   | _, _, .prod _ _, hj, h => ⟨Ty.Supp.inst hl hj h.1, Ty.Supp.inst hl hj h.2⟩
   | k, j, .nu _, hj, h => Ty.Supp.inst (k := k + 1) (j := j + 1) hl (Nat.succ_le_succ hj) h
   | _, _, .at _ _, hj, h => ⟨WRef.Supp.inst hl hj h.1, Ty.Supp.inst hl hj h.2⟩
-  | _, _, .opn _ _, hj, h => ⟨Addr.Supp.inst hl hj h.1, Ty.Supp.inst hl hj h.2⟩
   | k, j, .dia _, hj, h => Ty.Supp.inst (k := k + 1) (j := j + 1) hl (Nat.succ_le_succ hj) h
 
 /-- ⭐**Closing removes the position and raises the depth.** -/
@@ -247,7 +236,6 @@ theorem Ty.Supp.abst {P : Pos → Prop} {Q : Root → Prop} {c : Pos} :
   | _, _, .prod _ _, hj, h => ⟨Ty.Supp.abst hj h.1, Ty.Supp.abst hj h.2⟩
   | k, j, .nu _, hj, h => Ty.Supp.abst (k := k + 1) (j := j + 1) (Nat.succ_le_succ hj) h
   | _, _, .at _ _, hj, h => ⟨WRef.Supp.abst hj h.1, Ty.Supp.abst hj h.2⟩
-  | _, _, .opn _ _, hj, h => ⟨Addr.Supp.abst hj h.1, Ty.Supp.abst hj h.2⟩
   | k, j, .dia _, hj, h => Ty.Supp.abst (k := k + 1) (j := j + 1) (Nat.succ_le_succ hj) h
 
 /-! ## Support from two openings -/
@@ -274,7 +262,6 @@ theorem Step.Supp.of_inst₂ {P : Pos → Prop} {k j : ℕ} {c₁ c₂ : Pos} (h
   | .app _, h₁, h₂ => WRef.Supp.of_inst₂ hc hj h₁ h₂
   | .at _, h₁, h₂ => WRef.Supp.of_inst₂ hc hj h₁ h₂
   | .dia _, h₁, h₂ => WRef.Supp.of_inst₂ hc hj h₁ h₂
-  | .opn, _, _ => trivial
 
 theorem Addr.Supp.of_inst₂ {P : Pos → Prop} {Q : Root → Prop} {k j : ℕ} {c₁ c₂ : Pos}
     (hc : c₁ ≠ c₂) (hj : j ≤ k) : ∀ {v : Addr}, (v.inst j c₁).Supp (fun q => P q ∨ q = c₁) Q k →
@@ -296,8 +283,6 @@ theorem Ty.Supp.of_inst₂ {P : Pos → Prop} {Q : Root → Prop} {c₁ c₂ : P
       Ty.Supp.of_inst₂ (k := k + 1) (j := j + 1) hc (Nat.succ_le_succ hj) h₁ h₂
   | _, _, .at _ _, hj, h₁, h₂ =>
       ⟨WRef.Supp.of_inst₂ hc hj h₁.1 h₂.1, Ty.Supp.of_inst₂ hc hj h₁.2 h₂.2⟩
-  | _, _, .opn _ _, hj, h₁, h₂ =>
-      ⟨Addr.Supp.of_inst₂ hc hj h₁.1 h₂.1, Ty.Supp.of_inst₂ hc hj h₁.2 h₂.2⟩
   | k, j, .dia _, hj, h₁, h₂ =>
       Ty.Supp.of_inst₂ (k := k + 1) (j := j + 1) hc (Nat.succ_le_succ hj) h₁ h₂
 

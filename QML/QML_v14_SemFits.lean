@@ -99,14 +99,6 @@ theorem openW (h : η.Fits L) {y : Addr} (hs : (η.get η.ρ₀ y).isSome) : η.
     fun r T hr => h.decl r T (by rw [Tree.entry_openW] at hr; exact hr),
     fun z hz => (Tree.opened_openW hz).elim (h.opened z) (fun e => e ▸ hs)⟩
 
-/-- ⭐**Evidence of presence is presence**: an opened content is present, and a held object of
-    `◇⁰_y B` carries `y`'s presence. -/
-theorem present (h : η.Fits L) {y : Addr} : L.Present y → (η.get η.ρ₀ y).isSome
-  | .inl ho => h.opened y ho
-  | .inr ⟨w, B, hw⟩ => by
-      obtain ⟨x, -⟩ := Env.Fits.get h w (.opn y B) hw
-      exact x.1
-
 /-- The slot of the next bound name is no root, so setting it changes nothing on the tree. -/
 theorem _root_.V14.Env.Agree.set_slot {Γ : Ctx} (η : Env M) (o : M.frame.Obj) :
     Env.Agree Γ.tree η (η.set ⟨Γ.focus, .bnd Γ.sd⟩ o) :=
@@ -252,25 +244,10 @@ theorem Term.interp_typed {η : Env M} : ∀ {V : View} {T : Ty} (t : Term σ V 
       obtain ⟨o, hu, rfl⟩ := Option.map_eq_some_iff.mp h
       obtain ⟨x, rfl⟩ := Term.interp_typed u hη hu
       exact ⟨x, rfl⟩
-  | _, _, .opm y _ _ u, hη, _, h => by
-      simp only [Term.interp] at h
-      obtain ⟨o, hu, h'⟩ := Option.bind_eq_some_iff.mp h
-      split_ifs at h' with hs
-      cases h'
-      obtain ⟨x, rfl⟩ := Term.interp_typed u (hη.openW hs) hu
-      exact ⟨⟨hs, x⟩, rfl⟩
   | _, _, .diatm _ _ _ _, _, _, h => by
       simp only [Term.interp] at h
       obtain ⟨q, rfl, -⟩ := Model.diaVal_some h
       exact ⟨q, rfl⟩
-
-/-- ⭐**A pair of `◇⁰_y B` has a value when its body has one**: its evidence makes `y` present in
-    every fitting environment (so fullness asks nothing of absent contents). -/
-theorem Term.interp_opm {η : Env M} {V : View} {B : Ty} {y : Addr} {hy : ∃ X, V.tree.Wit y X}
-    {hp : V.tree.Present y} (u : Term σ (V.openW y hy) B) (hη : η.Fits V.tree)
-    (hu : (Term.interp η u).isSome) : (Term.interp η (Term.opm y hy hp u)).isSome := by
-  obtain ⟨o, ho⟩ := Option.isSome_iff_exists.mp hu
-  simp only [Term.interp, ho, Option.bind_some, dif_pos (hη.present hp), Option.isSome_some]
 
 /-- ⭐**In a full model every term has a value of its type.** -/
 theorem Term.interp_some (hM : M.Full) {η : Env M} {V : View} {T : Ty} (t : Term σ V T)

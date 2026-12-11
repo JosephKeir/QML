@@ -111,10 +111,6 @@ theorem Tree.WfTy.move {ν : Root → Name} {L : Tree} {p : Pos} {A : Ty} (hA : 
   | «at» ha _ ih =>
       intro _ _ _ _ h hg hg' _
       exact .at (h.arrow ha) (ih h hg hg' (Tree.Arrow.has ha).2)
-  | @opn L p y X B hy _ ih =>
-      intro ρ L' bd bd' h hg hg' hp
-      exact .opn (h.wit hy) (ih (h.openW y) (hg.openW ⟨X, hy⟩)
-        (hg'.openW ⟨_, h.wit hy⟩) ((Tree.le_openW L y).sk.has _ hp))
   | @dia L p A hA ih =>
       intro ρ L' bd bd' h hg hg' hp
       have hs : A.Supp L.Has L.HasRoot 1 := (Tree.WfTy.dia hA).supp hg hp
@@ -153,9 +149,6 @@ mutual
     | _, .atm t ha u =>
         have ha' : V'.tree.Arrow V'.focus (ρ t) := h.focus ▸ h.tree.arrow ha
         .atm (ρ t) ha' (Term.move (h.at t ha.has.2 ha'.has.2) u)
-    | _, .opm y hy hp u =>
-        have hy' : ∃ X, V'.tree.Wit (y.move ρ ν) X := hy.elim fun _ hX => ⟨_, h.tree.wit hX⟩
-        .opm (y.move ρ ν) hy' (h.tree.present hp) (Term.move (h.openW y hy hy') u)
     | _, .diatm (A := A) x hx hA u =>
         have hx' : ∃ X, V'.Ty (x.move ρ ν) (.dia X) := hx.elim fun _ hX => ⟨_, h.ty hX⟩
         have hm : (V.diaBody x hx).Moves (upd ρ V.c V'.c) (V'.diaBody (x.move ρ ν) hx') ν :=

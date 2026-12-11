@@ -7,11 +7,10 @@ import QML.QML_v14_WFF
 
 * **Semantic types** (`SemTy W R`): the raw types with their references resolved.  `ν` and `◇`
   name the world `w` they are formed at and take their bodies as families over its successors
-  (`(v : W) → R w v → SemTy W R`), `@` names a world, and `◇⁰` carries its presence condition as a
-  proposition, its body a family over the proofs of it.
+  (`(v : W) → R w v → SemTy W R`), and `@` names a world.
 * **A frame**: worlds, accessibility with the flags' conditions, and opaque carriers: `D w` (base),
   `Nec w F` (`ν`-types), `Pos w F` (`◇`-types).  `Dom w S` is by recursion on `S`: `@v S` has no
-  carrier of its own (`Dom v S`), and `◇⁰_P S` is `P` with a `Dom w S`.
+  carrier of its own (`Dom v S`).
 * **A model**: a frame, relations, and evaluation, injective: a `ν`-object's value at each
   successor, read where it is held (`ν` keeps the focus), and a possible object's extent and
   content.  The definition mentions no terms; that every term has a value (`Model.Full`) is a
@@ -41,19 +40,8 @@ inductive SemTy (W : Type u) (R : W → W → Prop) : Type u where
   /-- Formed at `w`: a family over the successors of `w`. -/
   | nu (w : W) (F : (v : W) → R w v → SemTy W R)
   | at (v : W) (S : SemTy W R)
-  /-- The presence condition `P`, the body read only where it holds. -/
-  | opn (P : Prop) (S : P → SemTy W R)
   /-- Formed at `w`: the content family over the successors of `w`. -/
   | dia (w : W) (F : (v : W) → R w v → SemTy W R)
-
-/-- `◇⁰` types are equal when their conditions are and their bodies agree on the proofs. -/
-theorem SemTy.opn_congr {W : Type u} {R : W → W → Prop} {P Q : Prop} {S : P → SemTy W R}
-    {S' : Q → SemTy W R} (hP : P = Q) (hS : ∀ h h', S h = S' h') :
-    SemTy.opn P S = SemTy.opn Q S' := by
-  subst hP
-  congr
-  funext h
-  exact hS h h
 
 /-! ## Frames -/
 
@@ -85,7 +73,6 @@ def Dom : F.W → SemTy F.W F.R → Type u
   | w, .prod S T => Dom w S × Dom w T
   | _, .nu w G => F.Nec w G
   | _, .at v S => Dom v S
-  | w, .opn P S => (h : P) ×' Dom w (S h)
   | _, .dia w G => F.Pos w G
 
 /-- ⭐**An object**, with its world and type. -/
@@ -139,7 +126,7 @@ variable (M : Model.{u} σ)
 open Classical in
 /-- ⭐**A step from an object**, given how world references resolve: a component; a `ν`-object's
     value at a successor (held where it was); an `@v` object read at `v`; a possible object's
-    content where present; a `◇⁰` object's value. -/
+    content where present. -/
 noncomputable def stepObj (ws : WRef → M.frame.W) : M.frame.Obj → Step → Option M.frame.Obj
   | ⟨w, .prod S _, x⟩, .fst => some ⟨w, S, (x : M.frame.Dom w S × _).1⟩
   | ⟨w, .prod _ T, x⟩, .snd => some ⟨w, T, (x : _ × M.frame.Dom w T).2⟩
@@ -148,7 +135,6 @@ noncomputable def stepObj (ws : WRef → M.frame.W) : M.frame.Obj → Step → O
   | ⟨_, .at v S, x⟩, .at _ => some ⟨v, S, x⟩
   | ⟨_, .dia _ G, p⟩, .dia u =>
       if h : M.ext p (ws u) then some ⟨ws u, G (ws u) (M.ext_R p h), M.cont p (ws u) h⟩ else none
-  | ⟨w, .opn P S, x⟩, .opn => some ⟨w, S (x : (h : P) ×' M.frame.Dom w (S h)).1, x.2⟩
   | _, _ => none
 
 open Classical in
@@ -203,14 +189,13 @@ noncomputable def get (ρ : ℕ → M.frame.W) : Addr → Option M.frame.Obj
 
 /-- ⭐**A type's meaning at the world `w`** where it is formed: references resolved; `ν`'s and `◇`'s
     bound world the family's argument, ranging over the successors of `w`; `@u A` formed at `u`'s
-    world; `◇⁰_y` the presence of `y`'s value, its body read where `y` is present. -/
+    world. -/
 noncomputable def semTy (ρ : ℕ → M.frame.W) : M.frame.W → Ty → SemTy M.frame.W M.frame.R
   | _, .base => .base
   | _, .unit => .unit
   | w, .prod A B => .prod (semTy ρ w A) (semTy ρ w B)
   | w, .nu B => .nu w fun v _ => semTy (Bnd.cons v ρ) w B
   | _, .at u A => .at (η.wsem ρ u) (semTy ρ (η.wsem ρ u) A)
-  | w, .opn y B => .opn ((η.get ρ y).isSome = true) fun _ => semTy ρ w B
   | w, .dia A => .dia w fun v _ => semTy (Bnd.cons v ρ) v A
 
 /-- A closed type's meaning at `w`. -/
@@ -277,7 +262,7 @@ mutual
 
   /-- ⭐**The value of a term**, if it has one.  `nutm` is the `ν`-object whose value at each
       successor is the body's on the new branch sent there; `atm` re-reads the body's value as an
-      `@` object; `opm` adds the presence; `diatm` is the possible object present where `x`'s
+      `@` object; `diatm` is the possible object present where `x`'s
       content is, with the body's values as contents. -/
   def Term.interp : (η : Env M) → {V : View} → {T : Ty} → Term σ V T → Option M.frame.Obj
     | η, _, _, .var v _ => η.get η.ρ₀ v
@@ -291,12 +276,6 @@ mutual
           fun v => Term.interp (η.push V.c v) t
     | η, V, _, .atm _ _ u =>
         (Term.interp η u).map fun o => ⟨η.world V.focus, .at o.1 o.2.1, o.2.2⟩
-    | η, _, _, .opm y _ _ u =>
-        (Term.interp η u).bind fun o =>
-          if h : (η.get η.ρ₀ y).isSome = true then
-            some ⟨o.1, .opn ((η.get η.ρ₀ y).isSome = true) fun _ => o.2.1,
-              (⟨h, o.2.2⟩ : (_ : (η.get η.ρ₀ y).isSome = true) ×' M.frame.Dom o.1 o.2.1)⟩
-          else none
     | η, V, _, .diatm (A := A) x _ _ u =>
         M.diaVal (η.world V.focus) (fun v _ => η.semTy (Bnd.cons v η.ρ₀) v (A.abst 0 V.c))
           (fun v => ((η.push V.c v).get η.ρ₀ (V.contC x)).isSome)

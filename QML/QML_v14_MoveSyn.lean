@@ -51,7 +51,6 @@ def Ty.move (ρ : Pos → Pos) (ν : Root → Name) : Ty → Ty
   | .prod A B => .prod (A.move ρ ν) (B.move ρ ν)
   | .nu B => .nu (B.move ρ ν)
   | .at w A => .at (w.move ρ) (A.move ρ ν)
-  | .opn y B => .opn (y.move ρ ν) (B.move ρ ν)
   | .dia A => .dia (A.move ρ ν)
 
 /-- ⭐**A moved address lives where its position goes.** -/
@@ -63,7 +62,6 @@ theorem Addr.pos_move (ρ : Pos → Pos) (ν : Root → Name) :
   | .step v (.app _) => Addr.pos_move ρ ν v
   | .step _ (.at _) => rfl
   | .step _ (.dia _) => rfl
-  | .step v .opn => Addr.pos_move ρ ν v
 
 /-! ## Moving commutes with opening -/
 
@@ -82,7 +80,6 @@ theorem Step.inst_move (ρ : Pos → Pos) (k : ℕ) (p : Pos) :
   | .app w => congrArg Step.app (w.inst_move ρ k p)
   | .at w => congrArg Step.at (w.inst_move ρ k p)
   | .dia w => congrArg Step.dia (w.inst_move ρ k p)
-  | .opn => rfl
 
 theorem Addr.inst_move (ρ : Pos → Pos) (ν : Root → Name) (k : ℕ) (p : Pos) :
     ∀ v : Addr, (v.inst k p).move ρ ν = (v.move ρ ν).inst k (ρ p)
@@ -100,8 +97,6 @@ theorem Ty.inst_move (ρ : Pos → Pos) (ν : Root → Name) :
   | k, p, .nu B => by simp only [Ty.inst, Ty.move, Ty.inst_move ρ ν (k + 1) p B]
   | k, p, .at w A => by
       simp only [Ty.inst, Ty.move, WRef.inst_move, Ty.inst_move ρ ν k p A]
-  | k, p, .opn y B => by
-      simp only [Ty.inst, Ty.move, Addr.inst_move, Ty.inst_move ρ ν k p B]
   | k, p, .dia A => by simp only [Ty.inst, Ty.move, Ty.inst_move ρ ν (k + 1) p A]
 
 /-! ## Moving commutes with closing, when nothing else goes where the closed position goes -/
@@ -126,7 +121,6 @@ theorem Step.abst_move {ρ : Pos → Pos} {P : Pos → Prop} {c : Pos}
   | .app _, h => congrArg Step.app (WRef.abst_move hρ k h)
   | .at _, h => congrArg Step.at (WRef.abst_move hρ k h)
   | .dia _, h => congrArg Step.dia (WRef.abst_move hρ k h)
-  | .opn, _ => rfl
 
 theorem Addr.abst_move {ρ : Pos → Pos} {ν : Root → Name} {P : Pos → Prop} {Q : Root → Prop}
     {c : Pos} (hρ : ∀ q, P q → q ≠ c → ρ q ≠ ρ c) (k : ℕ) {k' : ℕ} :
@@ -148,8 +142,6 @@ theorem Ty.abst_move {ρ : Pos → Pos} {ν : Root → Name} {P : Pos → Prop} 
       simp only [Ty.abst, Ty.move, Ty.abst_move (k := k + 1) (k' := k' + 1) hρ h]
   | k, _, .at _ _, h => by
       simp only [Ty.abst, Ty.move, WRef.abst_move hρ k h.1, Ty.abst_move hρ h.2]
-  | k, _, .opn _ _, h => by
-      simp only [Ty.abst, Ty.move, Addr.abst_move hρ k h.1, Ty.abst_move hρ h.2]
   | k, k', .dia _, h => by
       simp only [Ty.abst, Ty.move, Ty.abst_move (k := k + 1) (k' := k' + 1) hρ h]
 
@@ -167,7 +159,6 @@ theorem Step.Supp.move {ρ : Pos → Pos} {P P' : Pos → Prop} (hP : ∀ q, P q
   | .app _, h => WRef.Supp.move hP h
   | .at _, h => WRef.Supp.move hP h
   | .dia _, h => WRef.Supp.move hP h
-  | .opn, _ => trivial
 
 theorem Addr.Supp.move {ρ : Pos → Pos} {ν : Root → Name} {P P' : Pos → Prop}
     {Q Q' : Root → Prop} (hP : ∀ q, P q → P' (ρ q)) (hQ : ∀ r, Q r → Q' ⟨ρ r.pos, ν r⟩) {k : ℕ} :
@@ -184,7 +175,6 @@ theorem Ty.Supp.move {ρ : Pos → Pos} {ν : Root → Name} {P P' : Pos → Pro
   | _, .prod _ _, h => ⟨Ty.Supp.move hP hQ h.1, Ty.Supp.move hP hQ h.2⟩
   | k, .nu _, h => Ty.Supp.move (k := k + 1) hP hQ h
   | _, .at _ _, h => ⟨WRef.Supp.move hP h.1, Ty.Supp.move hP hQ h.2⟩
-  | _, .opn _ _, h => ⟨Addr.Supp.move hP hQ h.1, Ty.Supp.move hP hQ h.2⟩
   | k, .dia _, h => Ty.Supp.move (k := k + 1) hP hQ h
 
 /-! ## Maps that agree on the support -/
@@ -201,7 +191,6 @@ theorem Step.move_congr {ρ ρ' : Pos → Pos} {P : Pos → Prop} (h : ∀ q, P 
   | .app _, hs => congrArg Step.app (WRef.move_congr h hs)
   | .at _, hs => congrArg Step.at (WRef.move_congr h hs)
   | .dia _, hs => congrArg Step.dia (WRef.move_congr h hs)
-  | .opn, _ => rfl
 
 theorem Addr.move_congr {ρ ρ' : Pos → Pos} {ν ν' : Root → Name} {P : Pos → Prop}
     {Q : Root → Prop} (h : ∀ q, P q → ρ q = ρ' q)
@@ -223,8 +212,6 @@ theorem Ty.move_congr {ρ ρ' : Pos → Pos} {ν ν' : Root → Name} {P : Pos �
   | k, .nu _, hA => by simp only [Ty.move, Ty.move_congr (k := k + 1) h hn hA]
   | _, .at _ _, hA => by
       simp only [Ty.move, WRef.move_congr h hA.1, Ty.move_congr h hn hA.2]
-  | _, .opn _ _, hA => by
-      simp only [Ty.move, Addr.move_congr h hn hA.1, Ty.move_congr h hn hA.2]
   | k, .dia _, hA => by simp only [Ty.move, Ty.move_congr (k := k + 1) h hn hA]
 
 end V14

@@ -377,6 +377,12 @@ with `⇑`/B, §12.61-12.62), K5/KD5 and the single-lift flags (`docs/claude-mem
 * `Ctx.RootFresh.rf` is the identity, kept so that the scripted `.root` → `.rf` migration of
   (C+) step 1 reads alike for `RootFresh` and `SlotsFrom` (§12.78 4): drop the `.rf` on
   `RootFresh` arguments and the lemma.
+* **V14, leftovers of the `◇⁰_y B` type** (dropped 2026-12-11, `docs/v14-plan.md` §7.2d): an
+  entry's map sends positions to world references (`f : Pos → WRef`, `updW`, `Addr.mapW`,
+  `SubE.posOf`, `TmFits.free`) where V13's sends them to positions, and `Env.get` takes bound
+  worlds (`ρ`; `Env.get_bnd`, `Env.Along.get0`).  Both served addresses inside types stepping at
+  a bound world; every reference in terms and formulas is free.  Go back to `Pos → Pos` and drop
+  `get`'s `ρ`.
 
 * **V13 tree Craig: the tree interpolant on larger trees** (stacked-core spec §5.20, step 4 (f)).  Milestone 1
   proves (O) only at one-node contexts without slots (`craigOne`, `craigOneND`).  Still to state and prove: (T),

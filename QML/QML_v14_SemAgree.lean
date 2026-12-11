@@ -50,7 +50,6 @@ theorem stepObj_congr {ws ws' : WRef → M.frame.W} (o : M.frame.Obj) :
   | .fst, _ => by obtain ⟨w, S, x⟩ := o; cases S <;> rfl
   | .snd, _ => by obtain ⟨w, S, x⟩ := o; cases S <;> rfl
   | .at _, _ => by obtain ⟨w, S, x⟩ := o; cases S <;> rfl
-  | .opn, _ => by obtain ⟨w, S, x⟩ := o; cases S <;> rfl
 
 /-- ⭐**An address's value depends only on what it mentions.** -/
 theorem get_congr {P : Pos → Prop} {Q : Root → Prop} {k : ℕ} {η η' : Env M}
@@ -86,8 +85,6 @@ theorem semTy_congr {P : Pos → Prop} {Q : Root → Prop} {η η' : Env M}
       | succ i => exact hρ i (Nat.lt_of_succ_lt_succ hi)
   | _, _, _, _, .at _ _, hρ, h => by
       simp only [semTy, wsem_congr hw hρ h.1, semTy_congr hw hr hρ h.2]
-  | _, _, _, _, .opn _ _, hρ, h =>
-      SemTy.opn_congr (by rw [get_congr hw hr hρ h.1]) fun _ _ => semTy_congr hw hr hρ h.2
   | k, ρ, ρ', w, .dia A, hρ, h => by
       simp only [semTy]
       congr 1
@@ -96,6 +93,26 @@ theorem semTy_congr {P : Pos → Prop} {Q : Root → Prop} {η η' : Env M}
       cases i with
       | zero => rfl
       | succ i => exact hρ i (Nat.lt_of_succ_lt_succ hi)
+
+/-- ⭐**A type's meaning depends only on the worlds**: no type mentions an object. -/
+theorem semTy_world {η η' : Env M} (h : η.world = η'.world) :
+    ∀ (ρ : ℕ → M.frame.W) (w : M.frame.W) (A : Ty), η.semTy ρ w A = η'.semTy ρ w A
+  | _, _, .base => rfl
+  | _, _, .unit => rfl
+  | ρ, w, .prod A B => by simp only [semTy, semTy_world h ρ w A, semTy_world h ρ w B]
+  | ρ, w, .nu B => by
+      simp only [semTy]
+      congr 1
+      funext v _
+      exact semTy_world h _ w B
+  | ρ, _, .at u A => by
+      have hu : η.wsem ρ u = η'.wsem ρ u := by cases u <;> simp only [wsem, h]
+      simp only [semTy, hu, semTy_world h ρ _ A]
+  | ρ, _, .dia A => by
+      simp only [semTy]
+      congr 1
+      funext v _
+      exact semTy_world h _ v A
 
 /-- ⭐**Closing**: a closed type `B` in an environment sending `c` to `v` means what `B` closed
     over `c` means at `v`, in any environment agreeing elsewhere on what `B` mentions. -/
@@ -214,10 +231,6 @@ mutual
     | V, _, .atm _ _ u, h => by
         simp only [Term.interp]
         rw [h.world _ V.here, Term.interp_agree u h]
-    | V, _, .opm y hy _ u, h => by
-        have hs : V.tree.SuppAddr y := hy.elim fun _ hX => (V.good.wit' hX).1
-        simp only [Term.interp]
-        rw [Term.interp_agree u (h.openW y), h.get hs]
     | V, _, .diatm (A := A) x hx _ u, h => by
         have hA := Tree.suppTy_abst_add (f := true)
           (Tree.openW_le _ (V.contC x) (Term.suppTy u))

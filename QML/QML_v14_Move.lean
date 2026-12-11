@@ -114,12 +114,6 @@ theorem ref (h : Tree.Moves ρ L L' ν) :
       rw [Addr.pos_move]
       exact h.arrowW ha
   | .step _ (.dia (.bnd _)), _, hv => hv.elim
-  | .step _ .opn, _, ⟨y, hv, ho⟩ => ⟨y.move ρ ν, h.ref hv, h.opened ho⟩
-
-/-- ⭐**Evidence of presence moves along.** -/
-theorem present (h : Tree.Moves ρ L L' ν) {y : Addr} : L.Present y → L'.Present (y.move ρ ν)
-  | .inl ho => .inl (h.opened ho)
-  | .inr ⟨w, B, hw⟩ => .inr ⟨w.move ρ ν, B.move ρ ν, h.ref hw⟩
 
 /-- ⭐**Possible contents move along.** -/
 theorem wit (h : Tree.Moves ρ L L' ν) :
@@ -135,7 +129,6 @@ theorem wit (h : Tree.Moves ρ L L' ν) :
   | .step _ .snd, _, hy => hy.elim
   | .step _ (.app _), _, hy => hy.elim
   | .step _ (.at _), _, hy => hy.elim
-  | .step _ .opn, _, hy => hy.elim
 
 /-- A layer's types, moved by a map agreeing with `ρ` on the tree. -/
 theorem layer_congr {bd : ℕ} (hg : L.Good bd) {ρ' : Pos → Pos} (e : ∀ q, L.Has q → ρ q = ρ' q)

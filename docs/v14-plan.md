@@ -61,19 +61,22 @@ did for V12m.)*
 | `⊤` | `𝟙` | the unit |
 | ν | `ν.B` | a family over successors (a primitive carrier with injective evaluation, not all families) |
 | `goto t` | `@t A` | objects of `A` at `t` (formed when `Arrow focus t`) |
-| `◇⁰_y` | `◇⁰_y B` | a `B` provided `y` is present: **empty when `y` is absent** (a sum over a proposition) |
+| `◇⁰_y` | — | none: presence belongs to formulas; `◇⁰_y` on formulas mirrors `◇A` on types |
+
+(Decided 2026-12-11, `docs/v14-presence-proofs.md` §11, "Option 0": a `◇⁰_y B` type was in the first
+prototype only to mirror the operator; it let quantifier domains depend on objects, which broke V13's derived
+Leibniz.  No type mentions an object.)
 
 * **Base and parameter types.**
   * `Var`.
   * `◇A`, possible objects: the type of what `◇⁰` opens, as ν takes a world.  It is primitive: a possible
     object is the source of presence, so it cannot be built from the presence type.
 * **Derived:** `□A := ν. @▢0 A`.  Binders at held worlds are ordinary binders over `@m A`.
-* **No witness types, no free logic.**  A possible content is only the address `x.dia t`.  Opened, it is an object
-  of `◇⁰_{x.dia t} A`.  Nothing absent is an object, and no sourcing rule is needed.
+* **No witness types, no free logic.**  A possible content is only the address `x.dia t`; once opened (under
+  `◇⁰_{x.dia t}`) it is a value of type `A`.  Nothing absent is an object, and no sourcing rule is needed.
 * **Equality** (Leibniz, by type, with no `⇑`):
   * at `ν.B`: `ν. goto ▢0 (x_{▢0} ≡ y_{▢0})`;
   * at `@t A`: `goto t (x ≡ y)`;
-  * at `◇⁰_y B`: `◇⁰_y (x ≡ z)`;
   * at `◇A`: the same presence at every successor, and equal contents where present.
 
 ### 2.4 Strong laws: surjectivity of maps, in one table
@@ -150,7 +153,7 @@ changed (`Tree.Arrow`, addresses, `View.Moves`, `Arrow.map`, the Henkin chain, `
 4. **Completeness** (`Henkin*`, `Limit`, `Canon*`).
    * ν's Henkin request: `□`'s, with the formula located at the current context.
    * Binders at held worlds.
-   * Carriers for `ν.B` and `◇⁰_y B`.
+   * Carriers for `ν.B` and `◇A`.
 5. **The systems as flags:** T, B, 4, 5, D (arrow closure, as now); then the strong forms (the table of 2.4, one
    `cover` rule); then K's optional flags.
 6. **Craig by transcription**, directly: tree interpolants (`TreeItp`'s construction, ported) transcribed from the
@@ -178,8 +181,8 @@ changed (`Tree.Arrow`, addresses, `View.Moves`, `Arrow.map`, the Henkin chain, `
 
 * (4) then (3): prototype, then port, with V13 frozen (user, 2026-12-10).
 * End-state types from the start (user, 2026-12-10): the rule is that **the primitive modal operators and pairing
-  are reflected in the object types**.  `@t A`, `ν.B`, `◇⁰_y B`, `×`; `◇A` primitive; `□A` derived; no witness
-  types.
+  are reflected in the object types**.  `@t A`, `ν.B`, `×`; `◇A` primitive; `□A` derived; no witness
+  types.  (`◇⁰_y B` was dropped 2026-12-11: `◇⁰_y` mirrors `◇A`, §2.3.)
 * No forgetting `⇑`, no walk, no witness types (user, 2026-12-10; spec §6, checks 4-5 and the decision entry).
 * `□`, `◇`, `◇_x` kept as derived notation and used wherever possible (user, 2026-12-10).
 * Strong laws as one table of (map, arrow kind) surjectivities with one `cover` rule (user, 2026-12-10).
@@ -199,11 +202,11 @@ changed (`Tree.Arrow`, addresses, `View.Moves`, `Arrow.map`, the Henkin chain, `
   * `fst`, `snd`;
   * `app w`: a ν-family at the successor `w`; the object stays where it is held;
   * `at w`: unwrap `@w A`, landing at `w`;
-  * `dia w`: a possible object's content, landing at `w`;
-  * `opn`: unwrap `◇⁰_y B`.
+  * `dia w`: a possible object's content, landing at `w`.
+  (`opn`, unwrapping `◇⁰_y B`, went with that type, 2026-12-11.)
 
   Where an address lives is syntactic (`Addr.pos`).  `x.box l` is `x.app l .at l`.
-* **Types** are raw (`Ty`): `base`, `unit`, `prod`, `nu`, `at`, `opn`, `dia`, with `Ty.box A := nu (at ▢0 A)`.
+* **Types** are raw (`Ty`): `base`, `unit`, `prod`, `nu`, `at`, `dia` (`opn` dropped 2026-12-11), with `Ty.box A := nu (at ▢0 A)`.
   Well-formedness relative to a tree and a position comes next, as a predicate (V13's `Tree.Ref` style).
 
 ### 7.2 Semantics: the model mirrors the syntax (agreed with the user 2026-12-10)
@@ -212,7 +215,7 @@ changed (`Tree.Arrow`, addresses, `View.Moves`, `Arrow.map`, the Henkin chain, `
   `SemTy W ::= base | unit | prod S S | nu (F : W → SemTy W) | at (v : W) S | opn (P : Prop) S | dia (F : W → SemTy W)`.
   * `nu` takes its body as a function of the bound world, so there are no indices.
   * `at` names a world.
-  * `opn` carries the presence condition as a proposition.
+  * `opn` carries the presence condition as a proposition (gone with `◇⁰_y B`, 2026-12-11).
 
   A raw `Ty` is interpreted into `SemTy` by resolving its references: ν's bound index becomes the function's
   argument, `@t` becomes `at (η t)`, and `◇⁰_y` becomes `opn (y is present)`.
@@ -281,7 +284,8 @@ extent world as `ν.B` binds the successor: `A` under one more index, opened whe
   `sat_move`), via `Env.Along` passing into new branches and binders.
 * **Substitution** (`QML_v14_SubstBase`, `QML_v14_SubstFits`, `QML_v14_Subst`), as V13's lazy entries
   with two changes:
-  * types are substituted (`Ty.subst θ`, whose only change is `◇⁰_y B ↦ ◇⁰_{θ.wit y} B`). Positions
+  * types are substituted (`Ty.subst θ`, whose only change is `◇⁰_y B ↦ ◇⁰_{θ.wit y} B`; gone with
+    that type, §7.2d). Positions
     stay: `Subst.On θ V W` keeps the focus and the next branch number.
   * a term entry's map sends positions to *world references* (`f : Pos → WRef`), so that a step at a bound
     world inside a type (`x.dia ▢0` in `ν.◇⁰_{x.dia ▢0} base`) can be recorded.
@@ -361,7 +365,8 @@ extent world as `ν.B` binds the successor: `A` under one more index, opened whe
   `QML_v14_Soundness`: `Proof.sound` for full models (`sat_wk`, `sat_inst`, `sat_instFresh`,
   `Env.Fits.addEntry`, `Env.along_nuE`).  No D or strong laws yet.
 
-* **`◇⁰_y B`'s objects are pairs with evidence** (found starting the port, decided with the user
+* *(Superseded 2026-12-11 by Option 0, §7.2d: the type is gone.)*  **`◇⁰_y B`'s objects are pairs with
+  evidence** (found starting the port, decided with the user
   2026-12-11).  The prototype's `opm` built an object of `◇⁰_y B` from `y` being only a possible
   content; where `y` is absent the term had no value, so `Model.Full` held only in models whose
   possible objects are present at every successor.  V13 never met this: it had no `◇⁰` *type*, and
@@ -420,8 +425,19 @@ extent world as `ν.B` binds the successor: `A` under one more index, opened whe
   witness design; §10: identifications in the context, decidable and simpler but likely costing cut elimination;
   §10.3: ⚠ held evidence in `opn_intro` threatens `◇⁰`'s principal cut in the current prototype; fix by closing
   `Opened` under held objects; ⭐§11: **Option 0, drop the type `◇⁰_y B`** (the write-up's table, user: it was only
-  for mirroring), checked on paper: V13's Leibniz ports as it stands).  The Leibniz port waits for the user's
-  decision.
+  for mirroring), checked on paper: V13's Leibniz ports as it stands).  **Decided (user, 2026-12-11):
+  Option 0.**
+* ⭐**Option 0 built (2026-12-11).**  Removed: `Ty.opn`, `Step.opn`, `Term.opm`, `Tree.Present`,
+  `WfTy.opn`, `SemTy.opn`/`opn_congr`, `Frame.Dom`'s and `stepObj`'s `opn` cases, `Ty.subst` and
+  everything it needed (`Ty.wmap`, `Ty.subst_inst`/`abst`/`wmap`, `SubE.Mapped`/`Clean`,
+  `Addr.wmap`), `SubE.Fits.opn`/`present`, `Subst.Ok.present`, `Env.Fits.present`,
+  `Term.interp_opm`, `SubE.val_opn`.  `opn_intro` takes `y` opened again (V13's `optx_intro`), which
+  also settles §10.3's cut worry.  `Term.subst` keeps the type (`Term σ V T → Term σ W T`; the casts
+  at `nutm`/`diatm` are just `h.c`); `Tree.WfTy.subst` is "stays well formed";
+  `Subst.env_semTy` is one line (`Env.semTy_world`: a type's meaning depends only on the worlds).
+  Built through `QML_v14_EqH` and `QML_v14_Soundness`, no `sorry`, proof library choice-free.
+  Left over: entries' maps `Pos → WRef` (V13: `Pos → Pos`) and `Env.get`'s bound-world argument,
+  both there only for addresses inside types (clean-up list).  Next: the Leibniz port.
 
 ### 7.3 Terms' values: operations, with a Henkin fallback
 

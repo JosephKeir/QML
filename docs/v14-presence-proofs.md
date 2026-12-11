@@ -420,3 +420,7 @@ maybe-objects.
 **Verdict: Option 0 holds on paper and is the simplest design found** — V13's Leibniz, total terms, no needs, no
 sourcing, no new rule, and a smaller prototype.  §§2–10 stand as the record of the alternatives, should a use for
 `◇⁰` types turn up.
+
+**Decided and built (user, 2026-12-11).**  Item 6's removals are done (plan §7.2d), built through soundness.
+Two leftovers, both there only for addresses inside types, are on the clean-up list: entries' maps
+`Pos → WRef` (back to V13's `Pos → Pos`) and `Env.get`'s bound-world argument.

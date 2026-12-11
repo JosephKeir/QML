@@ -4,17 +4,17 @@ import QML.QML_v14_MoveWFF
 /-!
 # QML v14 — substitution
 
-As V13's `QML_v13_Subst` (its end), with types substituted.  Positions stay: a substitution
+As V13's `QML_v13_Subst` (its end).  Positions stay: a substitution
 `θ` from a view to another (`Subst.On`) keeps the focus and the next branch number, and fits
 (`Subst.Ok`) from one tree to the other.
 
 * ⭐**The formers keep a fitting substitution**: a new branch (`Subst.Ok.add`), an opened content
   going to its image's (`Subst.Ok.openW`), a binder's slot going to the target's slot
   (`Subst.Ok.setSlot`, `Subst.under`).
-* ⭐`Tree.WfTy.subst`: a well-formed type substitutes to a well-formed type.
+* ⭐`Tree.WfTy.subst`: a well-formed type stays well formed in the target.
 * ⭐`Term.subst`, `WFF.subst`: a variable becomes its entry (`SubE.toTerm`: an address, or a
   term moved into place); `◇A`'s objects are rebuilt on the possible object the entry holds
-  (`SubE.held`).  The casts at `nutm`/`diatm` are `Ty.subst_abst`.
+  (`SubE.held`).  Types mention no object, so they are left alone.
 * ⭐**Instantiation**: a binder's body with an entry for its slot (`WFF.instE`), with a term
   (`WFF.inst`, through `Term.ent`; an address enters as its η-expansion, `Term.eta`), or with a
   new free root (`WFF.instFresh`).
@@ -181,36 +181,33 @@ theorem Ok.openW (h : θ.Ok L L') {bd bd' : ℕ} (hg : L.Good bd) (hg' : L'.Good
 
 /-- ⭐**A binder's slot given an entry**: no root of the source is the slot. -/
 theorem Ok.setSlot {L'' : Tree} (h : θ.Ok L L'') {bd : ℕ} (hg : L.Good bd) {p : Pos}
-    (hp : L.Has p) {d : ℕ} (hd : L.SlotsBelow d) {T : Ty} (hT : L.SuppTy T) {e : SubE σ}
-    (he : e.Fits L'' p (T.subst θ)) :
+    (hp : L.Has p) {d : ℕ} (hd : L.SlotsBelow d) {T : Ty} {e : SubE σ}
+    (he : e.Fits L'' p T) :
     (θ.set ⟨p, .bnd d⟩ e).Ok (L.modify (Layer.bindF d T) p) L'' := by
   have hle : L.Le (L.modify (Layer.bindF d T) p) :=
     Tree.le_modify fun ℓ hℓ => Layer.le_bindF (hd _ ℓ hℓ) T
   have hroot : ∀ r, L.HasRoot r → (θ.set ⟨p, .bnd d⟩ e).root r = θ.root r := fun r hr =>
     Subst.set_ne fun e' => Tree.not_hasRoot_slot hd p (e' ▸ hr)
-  have hty : ∀ {U : Ty}, L.SuppTy U → U.subst (θ.set ⟨p, .bnd d⟩ e) = U.subst θ :=
-    fun hU => Ty.subst_congr hroot hU
   refine ⟨(Tree.sk_modify (Layer.bindF d T) (fun _ => rfl) L p).2.trans h.sk,
     fun r U hr => ?_, fun y hy => ?_⟩
   · rcases Tree.entry_modify hr with hr' | ⟨ℓ, hℓ, ep, hU⟩
-    · rw [hroot r ⟨U, hr'⟩, hty (hg.supp r U hr')]
+    · rw [hroot r ⟨U, hr'⟩]
       exact h.decl r U hr'
     · rcases Layer.entryOf_bindF' hU with hU | hn
       · have hr' : L.entry r = some U := by rw [Tree.entry_eq, ep, hℓ]; exact hU
-        rw [hroot r ⟨U, hr'⟩, hty (hg.supp r U hr')]
+        rw [hroot r ⟨U, hr'⟩]
         exact h.decl r U hr'
       · obtain ⟨q, n⟩ := r
         simp only at ep hn
         subst ep hn
         have eU : U = T := Option.some.inj (hr.symm.trans (Tree.entry_bind_self hp d T))
         subst eU
-        rw [Subst.set_self, hty hT]
+        rw [Subst.set_self]
         exact he
   · obtain ⟨X, hX, hf⟩ := h.opened y (Tree.opened_modify (f := Layer.bindF d T) (fun _ => rfl) hy)
     have hs := hg.wit' hX
     refine ⟨X, hle.wit hX, ?_⟩
-    rw [Subst.at_set (fun (e' : y.rt = ⟨p, .bnd d⟩) => Tree.not_hasRoot_slot hd p (e' ▸ hs.1.rt)),
-      hty hs.2]
+    rw [Subst.at_set (fun (e' : y.rt = ⟨p, .bnd d⟩) => Tree.not_hasRoot_slot hd p (e' ▸ hs.1.rt))]
     exact hf
 
 /-- Under a binder: its slot goes to the target's. -/
@@ -219,21 +216,19 @@ def under (θ : Subst σ) (p : Pos) (d d' : ℕ) : Subst σ :=
 
 /-- ⭐**Under binders on both sides.** -/
 theorem Ok.bindF (h : θ.Ok L L') {bd : ℕ} (hg : L.Good bd) {p : Pos} (hp : L.Has p)
-    {d d' : ℕ} (hd : L.SlotsBelow d) (hd' : L'.SlotsBelow d') {T : Ty} (hT : L.SuppTy T) :
-    (θ.under p d d').Ok (L.modify (Layer.bindF d T) p)
-      (L'.modify (Layer.bindF d' (T.subst θ)) p) := by
-  have hle' : L'.Le (L'.modify (Layer.bindF d' (T.subst θ)) p) :=
+    {d d' : ℕ} (hd : L.SlotsBelow d) (hd' : L'.SlotsBelow d') (T : Ty) :
+    (θ.under p d d').Ok (L.modify (Layer.bindF d T) p) (L'.modify (Layer.bindF d' T) p) := by
+  have hle' : L'.Le (L'.modify (Layer.bindF d' T) p) :=
     Tree.le_modify fun ℓ hℓ => Layer.le_bindF (hd' _ ℓ hℓ) _
-  exact (h.mono hle').setSlot hg hp hd hT ⟨rfl, Tree.entry_bind_self (h.sk.has _ hp) d' _⟩
+  exact (h.mono hle').setSlot hg hp hd ⟨rfl, Tree.entry_bind_self (h.sk.has _ hp) d' _⟩
 
 /-- ⭐**The identity fits** into a larger tree. -/
 theorem Ok.id (hle : L.Le L') {bd : ℕ} (hg : L.Good bd) : (Subst.id : Subst σ).Ok L L' := by
   refine ⟨hle.sk, fun r T hr => ?_, fun y hy => ?_⟩
-  · rw [Ty.subst_id]
-    exact ⟨rfl, hle.entry hr⟩
+  · exact ⟨rfl, hle.entry hr⟩
   · obtain ⟨X, hX⟩ := hg.wit hy
     refine ⟨X, hX, ?_⟩
-    rw [Ty.subst_id, Subst.at_id]
+    rw [Subst.at_id]
     have ⟨q, _, hq, _⟩ := hy
     refine ⟨?_, (hle.wit hX).ref (hle.opened hy)⟩
     rw [hq]
@@ -243,12 +238,11 @@ end Subst
 
 /-! ## Substituting well-formed types -/
 
-/-- ⭐**A well-formed type substitutes to a well-formed type**, at the same position.  Under `ν`
-    and `◇` a fresh branch of the target is fresh in the source, and opening commutes with
-    substituting. -/
+/-- ⭐**A well-formed type stays well formed** in the target, at the same position.  Under `ν`
+    and `◇` a fresh branch of the target is fresh in the source. -/
 theorem Tree.WfTy.subst {θ : Subst σ} {L : Tree} {p : Pos} {A : Ty} (hA : L.WfTy p A) :
     ∀ {L' : Tree} {bd bd' : ℕ}, θ.Ok L L' → L.Good bd → L'.Good bd' → L.Has p →
-      L'.WfTy p (A.subst θ) := by
+      L'.WfTy p A := by
   induction hA with
   | base => intros; exact .base
   | unit => intros; exact .unit
@@ -257,32 +251,25 @@ theorem Tree.WfTy.subst {θ : Subst σ} {L : Tree} {p : Pos} {A : Ty} (hA : L.Wf
       exact .prod (ih₁ h hg hg' hp) (ih₂ h hg hg' hp)
   | @nu L p B hB ih =>
       intro L' bd bd' h hg hg' hp
-      have hs : B.Supp L.Has L.HasRoot 1 := (Tree.WfTy.nu hB).supp hg hp
       refine .nu fun b hb' f => ?_
       have hb : L.FreshB b := fun q hq => hb' q (h.sk.has q hq)
       have hc : ¬ L.Has (b :: p) := fun h' => hb _ h' List.mem_cons_self
       have hc' : ¬ L'.Has (b :: p) := fun h' => hb' _ h' List.mem_cons_self
       have ih' := ih b hb f (h.add hc hc' f) (hg.addF hp hb f)
         (hg'.addF (h.sk.has _ hp) hb' f) ((Tree.le_add hc f).sk.has _ hp)
-      rwa [Ty.subst_inst (fun r hr => h.clean hg' r hr) 0 (b :: p) hs] at ih'
+      exact ih'
   | «at» ha _ ih =>
       intro _ _ _ h hg hg' _
       exact .at (h.sk.arrow ha) (ih h hg hg' (Tree.Arrow.has ha).2)
-  | @opn L p y X B hy _ ih =>
-      intro L' bd bd' h hg hg' hp
-      obtain ⟨X', hX'⟩ := (h.fitsW hg hg' hy).wit.2
-      exact .opn hX' (ih (h.openW hg hg' ⟨X, hy⟩) (hg.openW ⟨X, hy⟩) (hg'.openW ⟨X', hX'⟩)
-        ((Tree.le_openW L y).sk.has _ hp))
   | @dia L p A hA ih =>
       intro L' bd bd' h hg hg' hp
-      have hs : A.Supp L.Has L.HasRoot 1 := (Tree.WfTy.dia hA).supp hg hp
       refine .dia fun b hb' f => ?_
       have hb : L.FreshB b := fun q hq => hb' q (h.sk.has q hq)
       have hc : ¬ L.Has (b :: p) := fun h' => hb _ h' List.mem_cons_self
       have hc' : ¬ L'.Has (b :: p) := fun h' => hb' _ h' List.mem_cons_self
       have ih' := ih b hb f (h.add hc hc' f) (hg.addF hp hb f)
         (hg'.addF (h.sk.has _ hp) hb' f) ⟨Layer.new f, if_pos rfl⟩
-      rwa [Ty.subst_inst (fun r hr => h.clean hg' r hr) 0 (b :: p) hs] at ih'
+      exact ih'
 
 /-! ## Substitutions between views -/
 
@@ -315,7 +302,7 @@ theorem arrow (h : θ.On V W) {t : Pos} (ha : V.tree.Arrow V.focus t) : W.tree.A
 
 /-- ⭐**A typed address's entry fits** at the focus. -/
 theorem fits (h : θ.On V W) {v : Addr} {T : Ty} (hv : V.Ty v T) :
-    (θ.at v).Fits W.tree W.focus (T.subst θ) := by
+    (θ.at v).Fits W.tree W.focus T := by
   rw [h.focus]
   have := h.ok.fits V.good W.good hv.2
   rw [hv.1] at this
@@ -325,22 +312,12 @@ theorem wit (h : θ.On V W) {y : Addr} (hy : ∃ X, V.tree.Wit y X) :
     ∃ X, W.tree.Wit (θ.wit y) X :=
   hy.elim fun _ hX => (h.ok.fitsW V.good W.good hX).wit.2
 
-theorem present (h : θ.On V W) {y : Addr} (hp : V.tree.Present y) : W.tree.Present (θ.wit y) :=
-  h.ok.present V.good W.good hp
-
 /-- ⭐**The possible object an entry of `◇A` holds**, at the focus. -/
 theorem held (h : θ.On V W) {x : Addr} (hx : ∃ X, V.Ty x (.dia X)) :
     ∃ X, W.Ty (θ.at x).held (.dia X) :=
   hx.elim fun _ hX =>
     let hf := (h.fits hX).held
     hf.2.1.imp fun _ hr => ⟨hf.1, hr⟩
-
-/-- Closing commutes with substitution, over the term's new branch. -/
-theorem subst_abst (h : θ.On V W) {L : Tree} (hL : ∀ r, L.HasRoot r → V.tree.HasRoot r)
-    {B : Ty} (hB : L.SuppTy B) : (B.abst 0 V.c).subst θ = (B.subst θ).abst 0 W.c := by
-  rw [h.c]
-  exact Ty.subst_abst (Q := L.HasRoot) (fun r hr => h.ok.clean W.good r (hL r hr))
-    h.not_has_c 0 hB
 
 theorem child (h : θ.On V W) : θ.On V.child W.child := by
   refine ⟨h.focus, congrArg (· + 1) h.bd, ?_⟩
@@ -370,8 +347,8 @@ theorem diaBody (h : θ.On V W) {x : Addr} (hx : ∃ X, V.Ty x (.dia X))
   change ((θ.at x).proj (.dia (.free V.c))).wIdx = (θ.at x).held.step (.dia (.free W.c))
   rw [hf.2.2, h.c]
 
-/-- ⭐**A well-formed type substitutes to a well-formed type.** -/
-theorem wfTy (h : θ.On V W) {T : Ty} (hT : V.WfTy T) : W.WfTy (T.subst θ) := by
+/-- ⭐**A well-formed type stays well formed.** -/
+theorem wfTy (h : θ.On V W) {T : Ty} (hT : V.WfTy T) : W.WfTy T := by
   change W.tree.WfTy W.focus _
   rw [h.focus]
   exact hT.subst h.ok V.good W.good V.here
@@ -395,26 +372,21 @@ mutual
     | _, .F f => .F f
     | _, .eval f t => .eval (Func.subst h f) (Term.subst h t)
 
-  /-- ⭐**Substituting terms**, their types substituted. -/
+  /-- ⭐**Substituting terms**, their types left alone. -/
   def Term.subst {θ : Subst σ} {V W : View} (h : θ.On V W) :
-      {T : Ty} → Term σ V T → Term σ W (T.subst θ)
+      {T : Ty} → Term σ V T → Term σ W T
     | _, .var v hv => (θ.at v).toTerm (h.fits hv)
     | _, .func f => .func (Func.subst h f)
     | _, .unit => .unit
     | _, .pair t s => .pair (Term.subst h t) (Term.subst h s)
     | _, .nutm (B := B) t =>
-        have e : Ty.nu ((B.subst θ).abst 0 W.c) = Ty.subst θ (.nu (B.abst 0 V.c)) :=
-          congrArg Ty.nu (h.subst_abst (fun _ => Tree.hasRoot_add) (Term.suppTy t)).symm
+        have e : Ty.nu (B.abst 0 W.c) = .nu (B.abst 0 V.c) := by rw [h.c]
         e ▸ .nutm (Term.subst h.child t)
     | _, .atm t ha u =>
         .atm t (h.arrow ha) (Term.subst (h.at t ha.has.2 rfl (h.arrow ha).has.2) u)
-    | _, .opm y hy hp u =>
-        .opm (θ.wit y) (h.wit hy) (h.present hp) (Term.subst (h.openW y hy rfl (h.wit hy)) u)
     | _, .diatm (A := A) x hx hA u =>
-        have e : Ty.dia ((A.subst θ).abst 0 W.c) = Ty.subst θ (.dia (A.abst 0 V.c)) :=
-          congrArg Ty.dia (h.subst_abst (fun _ hr => Tree.hasRoot_add
-            (Tree.hasRoot_openW (L := V.child.tree) (y := V.contC x) hr)) (Term.suppTy u)).symm
-        have hA' : W.child.tree.WfTy W.c (A.subst θ) := by
+        have e : Ty.dia (A.abst 0 W.c) = .dia (A.abst 0 V.c) := by rw [h.c]
+        have hA' : W.child.tree.WfTy W.c A := by
           rw [h.c]
           exact hA.subst h.child.ok V.child.good W.child.good V.child_has_c
         e ▸ .diatm _ (h.held hx) hA' (Term.subst (h.diaBody hx (h.held hx)) u)
@@ -450,15 +422,13 @@ theorem openW (h : θ.OnC Γ Δ) (y : Addr) (hy : ∃ X, Γ.tree.Wit y X)
   ⟨h.view.openW y hy rfl hy'⟩
 
 /-- ⭐**Under binders**: the slot goes to the target's. -/
-theorem bind (h : θ.OnC Γ Δ) (T : Ty) (hT : Γ.toView.WfTy T)
-    (hT' : Δ.toView.WfTy (T.subst θ)) :
-    (θ.under Γ.focus Γ.sd Δ.sd).OnC (Γ.bind T hT) (Δ.bind (T.subst θ) hT') := by
+theorem bind (h : θ.OnC Γ Δ) (T : Ty) (hT : Γ.toView.WfTy T) (hT' : Δ.toView.WfTy T) :
+    (θ.under Γ.focus Γ.sd Δ.sd).OnC (Γ.bind T hT) (Δ.bind T hT') := by
   refine ⟨⟨h.view.focus, h.view.bd, ?_⟩⟩
   change Subst.Ok _ (Γ.tree.modify (Layer.bindF Γ.sd T) Γ.focus)
-    (Δ.tree.modify (Layer.bindF Δ.sd (T.subst θ)) Δ.focus)
+    (Δ.tree.modify (Layer.bindF Δ.sd T) Δ.focus)
   rw [h.view.focus]
-  exact h.view.ok.bindF Γ.good Γ.here (Tree.slotsBelow_nextSlot _) (Tree.slotsBelow_nextSlot _)
-    (hT.supp Γ.good Γ.here)
+  exact h.view.ok.bindF Γ.good Γ.here (Tree.slotsBelow_nextSlot _) (Tree.slotsBelow_nextSlot _) T
 
 end OnC
 
@@ -478,12 +448,12 @@ def WFF.subst : {Γ Δ : Ctx} → {θ : Subst σ} → θ.OnC Γ Δ → WFF σ Γ
   | _, _, _, h, .and φ ψ => .and (WFF.subst h φ) (WFF.subst h ψ)
   | _, _, _, h, .or φ ψ => .or (WFF.subst h φ) (WFF.subst h ψ)
   | _, _, _, h, .imp φ ψ => .imp (WFF.subst h φ) (WFF.subst h ψ)
-  | _, Δ, θ, h, .all T hT φ =>
-      have hT' : Δ.toView.WfTy (T.subst θ) := h.view.wfTy hT
-      .all (T.subst θ) hT' (WFF.subst (h.bind T _ _) φ)
-  | _, Δ, θ, h, .ex T hT φ =>
-      have hT' : Δ.toView.WfTy (T.subst θ) := h.view.wfTy hT
-      .ex (T.subst θ) hT' (WFF.subst (h.bind T _ _) φ)
+  | _, Δ, _, h, .all T hT φ =>
+      have hT' : Δ.toView.WfTy T := h.view.wfTy hT
+      .all T hT' (WFF.subst (h.bind T _ _) φ)
+  | _, Δ, _, h, .ex T hT φ =>
+      have hT' : Δ.toView.WfTy T := h.view.wfTy hT
+      .ex T hT' (WFF.subst (h.bind T _ _) φ)
   | _, _, _, h, .nu m hm φ =>
       .nu m (h.view.ok.sk.has m hm) (WFF.subst (h.nu m hm (h.view.ok.sk.has m hm)) φ)
   | _, _, _, h, .goto t ha φ => .goto t (h.view.arrow ha) (WFF.subst (h.goto t ha _) φ)
@@ -502,10 +472,7 @@ theorem OnC.inst {Γ Δ : Ctx} {T : Ty} {hT : Γ.toView.WfTy T} (hle : Γ.tree.L
     (hf : Δ.focus = Γ.focus) (hb : Δ.bd = Γ.bd) {e : SubE σ} (he : e.Fits Δ.tree Γ.focus T) :
     (Subst.inst Γ e).OnC (Γ.bind T hT) Δ := by
   refine ⟨⟨hf, hb, ?_⟩⟩
-  refine (Ok.id hle Γ.good).setSlot Γ.good Γ.here (Tree.slotsBelow_nextSlot _)
-    (hT.supp Γ.good Γ.here) ?_
-  rw [Ty.subst_id]
-  exact he
+  exact (Ok.id hle Γ.good).setSlot Γ.good Γ.here (Tree.slotsBelow_nextSlot _) he
 
 end Subst
 
@@ -565,7 +532,6 @@ theorem Term.wfTy : ∀ {V : View} {T : Ty}, Term σ V T → V.tree.WfTy V.focus
       have := V.wfTy_close (p := V.focus) (Term.wfTy t) V.child.here hb f
       rwa [upd_ne (V.ne_newAt V.here V.focus)] at this
   | _, _, .atm _ ha u => .at ha (Term.wfTy u)
-  | _, _, .opm _ hy _ u => hy.elim fun _ hX => .opn hX (Term.wfTy u)
   | V, _, .diatm _ _ hA _ => .dia fun b hb f => by
       have := V.wfTy_close hA V.child_has_c hb f
       rwa [upd_self] at this
