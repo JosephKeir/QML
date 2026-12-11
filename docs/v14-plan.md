@@ -413,6 +413,11 @@ extent world as `ν.B` binds the successor: `A` under one more index, opened whe
   `opn_elim` and evidence `Opened`), `Proof.eqH_refl`.  All constructive.
 * Next: Leibniz (V13 `LeibRel`, `LeibCong`, `Leibniz`): two related substitutions, facts at
   positions, `addrFact` along address steps; then symmetry and transitivity of `≡`.
+* ⭐**Found 2026-12-11: V13's derived Leibniz is incomplete in V14**, since quantifier domains can depend on the
+  slot through `◇⁰_y` types and no term transports between them.  Design note:
+  `docs/v14-presence-proofs.md` (agreed: presence evidence is a proof, the stronger `Full`; revised: `opm` with
+  extra openings, written into formulas as `◇⁰` at atoms by substitution; checked on paper, passes; fallback a
+  witness design).  The Leibniz port waits for the user's decision.
 
 ### 7.3 Terms' values: operations, with a Henkin fallback
 
