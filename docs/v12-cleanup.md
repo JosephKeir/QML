@@ -383,6 +383,9 @@ with `⇑`/B, §12.61-12.62), K5/KD5 and the single-lift flags (`docs/claude-mem
   worlds (`ρ`; `Env.get_bnd`, `Env.Along.get0`).  Both served addresses inside types stepping at
   a bound world; every reference in terms and formulas is free.  Go back to `Pos → Pos` and drop
   `get`'s `ρ`.
+* **V14, `Tree.entry_bind_cases`** (`QML_v14_Leibniz`) copies `Tree.entry_bindF`
+  (`QML_v14_SemFits`), which a proof file cannot import.  Move the lemma to a syntax file both
+  import and drop the copy.
 
 * **V13 tree Craig: the tree interpolant on larger trees** (stacked-core spec §5.20, step 4 (f)).  Milestone 1
   proves (O) only at one-node contexts without slots (`craigOne`, `craigOneND`).  Still to state and prove: (T),

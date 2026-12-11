@@ -438,6 +438,41 @@ extent world as `ν.B` binds the successor: `A` under one more index, opened whe
   Built through `QML_v14_EqH` and `QML_v14_Soundness`, no `sorry`, proof library choice-free.
   Left over: entries' maps `Pos → WRef` (V13: `Pos → Pos`) and `Env.get`'s bound-world argument,
   both there only for addresses inside types (clean-up list).  Next: the Leibniz port.
+* **Leibniz port, foundations (2026-12-11, uncommitted).**  `QML_v14_MoveComp`: moving twice is
+  moving once (`Term.move_move`, `WFF.move_move`, `HEq` with the target free up to equality, both
+  moves renaming roots).  `QML_v14_SubstLaws` (V13's `SubstLaws`, `HEq` style):
+  `Term.subst_move_id` (`Subst.IdOn`), composition `Term/WFF.subst_comp` (`SubE.Comp`,
+  `Subst.CompOn`, `CompOn.bind`), weakening after substituting `Term/WFF.move_subst_id` (V13's
+  `mono_subst`), the binder equation `WFF.subst_instE` (`Subst.OnC.set`).  No `move_subst` for
+  general moves is needed: ν's case moves the already substituted body (nu_elim after weakening,
+  then `move_move` + `move_fix`).  Next: entries as terms at every type (`SubE.toTermT`: `ren` by
+  `Term.eta`), `Term.move_eta`, `≡` moved, then `LeibRel` (facts at a refocused context in place of
+  V13's `Ctx.lone`; ∧/ν/goto eliminations along fst/snd/app/at, `EqFact.dia`); the ∀ case relates
+  the slot's `(eta fresh).ent` (from `all_elim`) and `ren fresh` (from `instFresh`) by a "same
+  term" `EntRel` case.
+* ⭐**Leibniz built (2026-12-11, uncommitted).**  `QML_v14_TermT`: entries as terms at every type
+  (`SubE.toTermT`), `Term.move_eta`, `WFF.eqH_move`.  `QML_v14_LeibRel`: the target refocused
+  (`Ctx.atP`, in place of V13's `lone`), facts `EqFact` at positions with ∧/goto/ν eliminations
+  (`EqFact.fst`/`snd`/`at`/`app`), related entries (`EntRel`: `same` or a `fact` in `E`) and
+  substitutions (`SubstRel`), `addrFact` along an address's steps.  `QML_v14_LeibCong`: congruence
+  of terms (`Proof.termEq`, `relCong`).  `QML_v14_Leibniz`: `LeibAt` by cases, `Proof.leib`,
+  ⭐`Proof.leibniz` (from `t ≡ s` and `φ[t]`, `φ[s]`, every type and context).  The `◇⁰` case
+  (`LeibAt.opnDia`): `EqFact.dia` reads `w`'s fact one move away (`ν`-elimination, then the moved
+  shape is the content's own, `SubE.toTermT_dia`, `WFF.diaShape_move`); with no reroute the two
+  foci are joined through global `⊥` (reductio, `bot_elim` twice), and the `◇⁰` conclusion is
+  rebuilt where the image is opened (`Proof.opn_subst_wk`).  No `sorry`; the proof library
+  (through `QML_v14_Leibniz`) is choice-free.  `Tree.entry_bind_cases` copies SemFits'
+  `Tree.entry_bindF` (clean-up list).  Next: symmetry and transitivity of `≡` via Leibniz, which
+  need `≡` substituted (`WFF.subst_eqH`) and η-expansions substituted (`Term.subst_eta`).
+* ⭐**Symmetry and transitivity of `≡` built (2026-12-11, uncommitted).**  `QML_v14_EqHLaws`:
+  `Term.subst_move_fix` (substituting after a move fixing the tree) and so `Term.subst_wkTo`
+  (substituting after weakening is weakening after substituting); `nuBody`/`diaHeld`/`diaBodyTm`
+  of substituted terms; ⭐`WFF.subst_eqH`; terms of `ν`/`◇` determined by their bodies
+  (`Term.nu_ext`, `Term.dia_ext`); ⭐`Term.subst_eta` (an η-expanded address substituted is its
+  entry's term, by type, through LeibRel's `toTermT_pair`/`at`/`app` and Leibniz's
+  `toTermT_dia`, each moved along the identity); the slot η-expanded (`Term.slotT`,
+  `WFF.inst_eqHL`/`R`); ⭐`Proof.eqH_symm`, `Proof.eqH_trans` (V13's, by Leibniz).  No `sorry`;
+  choice-free.  Port step 1 (ND, `≡`, Leibniz, `≡` an equivalence) is done.
 
 ### 7.3 Terms' values: operations, with a Henkin fallback
 
