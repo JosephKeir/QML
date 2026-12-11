@@ -275,10 +275,71 @@ extent world as `ν.B` binds the successor: `A` under one more index, opened whe
 * Moves: `QML_v14_MoveSyn` (moving raw syntax commutes with opening, and with closing when nothing else
   goes where the closed position goes), `QML_v14_SemMove` (moved syntax means the same along the map),
   `QML_v14_Move` (tree and view maps, types moved with entries; a new branch to a new branch),
-  `QML_v14_MoveTerm` (`Term.move`, one cast at the closing introductions), `QML_v14_MoveWFF`
-  (`WfTy.move`, `Ctx.Moves`, `WFF.move`).  All constructive.
-* Next: moved terms and formulas mean the same (`sat (φ.move h) ↔ sat φ`), substitution of terms for
-  roots, ND, soundness.
+  `QML_v14_MoveTerm` (`WfTy.move`; `Term.move`, one cast at the closing introductions),
+  `QML_v14_MoveWFF` (`Ctx.Moves`, `WFF.move`).  All constructive.
+* `QML_v14_SemMoveTerm`: moved terms and formulas mean the same along the map (`Term.interp_move`,
+  `sat_move`), via `Env.Along` passing into new branches and binders.
+* **Substitution** (`QML_v14_SubstBase`, `QML_v14_SubstFits`, `QML_v14_Subst`), as V13's lazy entries
+  with two changes:
+  * types are substituted (`Ty.subst θ`, whose only change is `◇⁰_y B ↦ ◇⁰_{θ.wit y} B`). Positions
+    stay: `Subst.On θ V W` keeps the focus and the next branch number.
+  * a term entry's map sends positions to *world references* (`f : Pos → WRef`), so that a step at a bound
+    world inside a type (`x.dia ▢0` in `ν.◇⁰_{x.dia ▢0} base`) can be recorded.
+  * Commuting with opening and closing (`Ty.subst_inst`, `Ty.subst_abst`) goes through one lemma about acting
+    on references (`Ty.wmap`, `SubE.Mapped`): entries that fit the target are *clean* (`SubE.Clean`), so any map
+    fixing the target's positions leaves them alone.
+  * Entries fit (`SubE.Fits`/`FitsW`): an address there, or a term whose view moves there. `ν`'s *graft*
+    (`Tree.Moves.graft`) sends a term's new branch to a position one move away (modal β). Weakening is a
+    move with the identity (`Tree.Moves.of_le`).
+  * `Term.subst` rebuilds `◇A`'s objects on the possible object the entry holds (`SubE.held`). There is no
+    `Term.eta`, since variables are only at base type; a ∀-intro instance is a `ren` entry
+    (`WFF.instFresh`). `WFF.inst` instantiates with any entry that fits, and `Term.ent` makes a term an entry.
+  * The syntax side is constructive (checked with `#print axioms`: propext and Quot.sound only).
+* **Families are over the successors** (decided while preparing the semantic substitution lemma,
+  2026-12-10; first as `unit` padding, then, with the user, as dependent families).  `Env.semTy`
+  takes the world where the type is formed; `SemTy W R` has `nu w F` and `dia w F` with
+  `F : (v : W) → R w v → SemTy W R`, so a family has no value at a non-successor at all (as
+  V13's `Nec` read its body only along arrows).  Reason: substitution can change a family at a
+  non-successor.  For example, take `ν.◇⁰_{(v.app ▢0).dia l} base` with `v : ν.◇A` and substitute
+  `nutm (diatm z u)` for `v`.  Before, the content is absent at a non-successor `v'` (the `.app` step
+  fails); after, the type reads `◇⁰_{z'.dia l}`, which can be present.  So the two `Nec` types would
+  differ.  The syntax forms `ν`'s body only at a new successor branch, so the model now does the same.
+  `QML_v14_SemFits`: fits through the formers (`agree`, `push`, `set`, `openW`, `pull`), and
+  `Term.interp_typed` / `Term.interp_some` (a term's value has its type's meaning; full models).
+* **Settled before the semantic substitution lemma** (2026-12-10, agreed with the user).
+  `(θ.env η).sem w T = η.sem w (T.subst θ)` needs every `◇⁰_y` in `T` to have `y` a possible content
+  of the source (so that `θ.wit y` is right), and that again under each binder of `T`.
+  1. *`◇⁰`'s body depends on the presence proof*: `SemTy.opn (P : Prop) (S : P → SemTy W R)`, and
+     `Dom w (.opn P S) = (h : P) ×' Dom w (S h)`.  The induction enters the body with `y` present,
+     as the syntax forms it with `y` opened.  `SemTy.opn_congr` compares two such types.
+  2. *Well-formed types, structurally* (the user: "`◇⁰_y` should only be a type former when it
+     makes sense, … parallel the way that formulas work").
+     * `Tree.WfTy` is **cofinite** (locally nameless): `ν.B` and `◇A` are well formed when the body
+       opened at *every* fresh branch number is (`Tree.FreshB`), and `bd` is gone from `WfTy`.  So
+       `Tree.WfTy.mono` (inclusion) is a plain induction in `QML_v14_Ctx`, and trees can carry
+       well-formedness.  Keeping `bd` would have made monotonicity a move, imported after `View`.
+       Support from a cofinite premise: two fresh numbers (`Ty.Supp.of_inst₂`, `Good.supp_open`).
+     * `Tree.Good.wf`: every root's type is well formed at its position.  `View.bind`/`addEntry`,
+       `Ctx.bind`/`addEntry` take a `WfTy` proof (support is derived), as `∀`/`∃` already did.
+     * `Term.diatm` has a side condition: its content type is well formed at the term's own branch
+       *without* the opening (`V.child.tree.WfTy V.c A`).  The opening serves the term, not its
+       type, which can mention `x`'s content only under `◇⁰`, as a formula can.
+     * `Term.wfTy`: every term's type is well formed at its focus (`QML_v14_Subst`; a closing
+       introduction renames its own branch to each fresh one, `View.wfTy_close`).
+     * `WfTy.move` moved to `QML_v14_MoveTerm` (`diatm` moves its side condition);
+       `Tree.Moves.addFreshB`/`closeB` take any fresh target number.  `WfTy.subst` uses the same
+       fresh number on both sides (positions stay).
+     * Deferred: instantiating a `ν`-type at a *frozen* successor leaves `WfTy` once B or 5 is on
+       (`WfTy.nu` forms at an unfrozen branch).  K-only for now; to settle with the axioms.
+* **The semantic substitution lemma** (`QML_v14_SemSubst`, V13 `SatSubst`'s analogue): entries' values
+  (`SubE.val`), the induced environment `θ.env η`, modal β in values (`val_fst`/`snd`/`app`/`at`/`opn`/
+  `dia`), `Subst.env_get`/`env_get_wit`/`env_present`, **`Subst.env_semTy`** (by induction on `WfTy`:
+  under `ν`/`◇` one fresh branch on both sides sent to the successor, `Env.semTy_cons_inst`; under
+  `◇⁰_y` the presences agree and the bodies are compared with `y` present), `Subst.env_fits`,
+  `Subst.env_push`/`env_set`, `Term.interp_subst` and **`sat_subst`**, for full models.  As V13,
+  except that `ν`'s and `◇`'s families are compared pointwise (`Model.nuVal_congr'`/`diaVal_congr'`)
+  through `env_semTy`, and `opm` splits on presence (its type depends on the presence proof).
+* Next: ND, soundness for full models, and the stopping test against V13.
 
 ### 7.3 Terms' values: operations, with a Henkin fallback
 

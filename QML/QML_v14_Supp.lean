@@ -197,6 +197,57 @@ theorem Ty.Supp.abst {P : Pos → Prop} {Q : Root → Prop} {c : Pos} :
   | _, _, .opn _ _, hj, h => ⟨Addr.Supp.abst hj h.1, Ty.Supp.abst hj h.2⟩
   | k, j, .dia _, hj, h => Ty.Supp.abst (k := k + 1) (j := j + 1) (Nat.succ_le_succ hj) h
 
+/-! ## Support from two openings -/
+
+theorem WRef.Supp.of_inst₂ {P : Pos → Prop} {k j : ℕ} {c₁ c₂ : Pos} (hc : c₁ ≠ c₂)
+    (hj : j ≤ k) : ∀ {w : WRef}, (w.inst j c₁).Supp (fun q => P q ∨ q = c₁) k →
+      (w.inst j c₂).Supp (fun q => P q ∨ q = c₂) k → w.Supp P (k + 1)
+  | .free _, h₁, h₂ => h₁.elim id fun e₁ => h₂.elim id fun e₂ => absurd (e₁.symm.trans e₂) hc
+  | .bnd i, h₁, _ => by
+      change i < k + 1
+      by_cases e : i = j
+      · omega
+      · by_cases hi : j < i
+        · simp only [WRef.inst, if_neg e, if_pos hi, WRef.Supp] at h₁
+          omega
+        · simp only [WRef.inst, if_neg e, if_neg hi, WRef.Supp] at h₁
+          omega
+
+theorem Step.Supp.of_inst₂ {P : Pos → Prop} {k j : ℕ} {c₁ c₂ : Pos} (hc : c₁ ≠ c₂)
+    (hj : j ≤ k) : ∀ {s : Step}, (s.inst j c₁).Supp (fun q => P q ∨ q = c₁) k →
+      (s.inst j c₂).Supp (fun q => P q ∨ q = c₂) k → s.Supp P (k + 1)
+  | .fst, _, _ => trivial
+  | .snd, _, _ => trivial
+  | .app _, h₁, h₂ => WRef.Supp.of_inst₂ hc hj h₁ h₂
+  | .at _, h₁, h₂ => WRef.Supp.of_inst₂ hc hj h₁ h₂
+  | .dia _, h₁, h₂ => WRef.Supp.of_inst₂ hc hj h₁ h₂
+  | .opn, _, _ => trivial
+
+theorem Addr.Supp.of_inst₂ {P : Pos → Prop} {Q : Root → Prop} {k j : ℕ} {c₁ c₂ : Pos}
+    (hc : c₁ ≠ c₂) (hj : j ≤ k) : ∀ {v : Addr}, (v.inst j c₁).Supp (fun q => P q ∨ q = c₁) Q k →
+      (v.inst j c₂).Supp (fun q => P q ∨ q = c₂) Q k → v.Supp P Q (k + 1)
+  | .root _, h₁, _ => h₁
+  | .step _ _, h₁, h₂ =>
+      ⟨Addr.Supp.of_inst₂ hc hj h₁.1 h₂.1, Step.Supp.of_inst₂ hc hj h₁.2 h₂.2⟩
+
+/-- ⭐**A body supported when opened at two different positions** is supported without either:
+    what makes a cofinite (every fresh branch) premise give support. -/
+theorem Ty.Supp.of_inst₂ {P : Pos → Prop} {Q : Root → Prop} {c₁ c₂ : Pos} (hc : c₁ ≠ c₂) :
+    ∀ {k j : ℕ} {A : Ty}, j ≤ k → (A.inst j c₁).Supp (fun q => P q ∨ q = c₁) Q k →
+      (A.inst j c₂).Supp (fun q => P q ∨ q = c₂) Q k → A.Supp P Q (k + 1)
+  | _, _, .base, _, _, _ => trivial
+  | _, _, .unit, _, _, _ => trivial
+  | _, _, .prod _ _, hj, h₁, h₂ =>
+      ⟨Ty.Supp.of_inst₂ hc hj h₁.1 h₂.1, Ty.Supp.of_inst₂ hc hj h₁.2 h₂.2⟩
+  | k, j, .nu _, hj, h₁, h₂ =>
+      Ty.Supp.of_inst₂ (k := k + 1) (j := j + 1) hc (Nat.succ_le_succ hj) h₁ h₂
+  | _, _, .at _ _, hj, h₁, h₂ =>
+      ⟨WRef.Supp.of_inst₂ hc hj h₁.1 h₂.1, Ty.Supp.of_inst₂ hc hj h₁.2 h₂.2⟩
+  | _, _, .opn _ _, hj, h₁, h₂ =>
+      ⟨Addr.Supp.of_inst₂ hc hj h₁.1 h₂.1, Ty.Supp.of_inst₂ hc hj h₁.2 h₂.2⟩
+  | k, j, .dia _, hj, h₁, h₂ =>
+      Ty.Supp.of_inst₂ (k := k + 1) (j := j + 1) hc (Nat.succ_le_succ hj) h₁ h₂
+
 /-! ## Support in a tree -/
 
 namespace Tree

@@ -149,13 +149,12 @@ theorem layer_congr {bd : ℕ} (hg : L.Good bd) {ρ' : Pos → Pos} (e : ∀ q, 
     rw [← Addr.move_congr e hn (hg.wit' hX).1]
     exact hm.opened y hy
 
-/-- ⭐**A new branch goes to a new branch.** -/
-theorem addFresh (h : Tree.Moves ρ L L' ν) {bd bd' : ℕ} (hg : L.Good bd) (hg' : L'.Good bd')
+/-- ⭐**A new branch goes to a new branch**, numbered by any fresh number. -/
+theorem addFreshB (h : Tree.Moves ρ L L' ν) {bd bd' : ℕ} (hg : L.Good bd) (hb' : L'.FreshB bd')
     {m : Pos} (hm : L.Has m) {f f' : Bool} (hf : f = false → f' = false) :
     Tree.Moves (upd ρ (bd :: m) (bd' :: ρ m)) (L.add (bd :: m) f) (L'.add (bd' :: ρ m) f') ν := by
   have hc : ¬ L.Has (bd :: m) := fun h' => Nat.lt_irrefl _ (hg.boxes _ h' _ List.mem_cons_self)
-  have hc' : ¬ L'.Has (bd' :: ρ m) := fun h' =>
-    Nat.lt_irrefl _ (hg'.boxes _ h' _ List.mem_cons_self)
+  have hc' : ¬ L'.Has (bd' :: ρ m) := fun h' => hb' _ h' List.mem_cons_self
   have hold : ∀ q, L.Has q → upd ρ (bd :: m) (bd' :: ρ m) q = ρ q := fun q hq =>
     upd_ne fun e => hc (e ▸ hq)
   refine ⟨fun q ℓ hq => ?_, fun q b hq hqb => ?_, h.bnd⟩
@@ -179,6 +178,12 @@ theorem addFresh (h : Tree.Moves ρ L L' ν) {bd bd' : ℕ} (hg : L.Good bd) (hg
           (Nat.lt_irrefl _)
       · rw [hold _ hqb, hold _ hq]
         exact hle'.sk.arrow (h.up q b hq hqb)
+
+/-- A new branch goes to the next new branch. -/
+theorem addFresh (h : Tree.Moves ρ L L' ν) {bd bd' : ℕ} (hg : L.Good bd) (hg' : L'.Good bd')
+    {m : Pos} (hm : L.Has m) {f f' : Bool} (hf : f = false → f' = false) :
+    Tree.Moves (upd ρ (bd :: m) (bd' :: ρ m)) (L.add (bd :: m) f) (L'.add (bd' :: ρ m) f') ν :=
+  h.addFreshB hg (hg'.freshB (Nat.le_refl _)) hm hf
 
 /-- A change of one layer, and of its image. -/
 theorem modify (h : Tree.Moves ρ L L' ν) (p : Pos) {f f' : Layer → Layer}
@@ -283,7 +288,7 @@ theorem openW (h : V.Moves ρ V' ν) (y : Addr) (hy : ∃ X, V.tree.Wit y X)
     (V.openW y hy).Moves ρ (V'.openW (y.move ρ ν) hy') ν := ⟨h.focus, h.tree.openW y⟩
 
 theorem bind (h : V.Moves ρ V' ν) {d : ℕ} (hd : V.tree.SlotsBelow d) (hd' : V'.tree.SlotsBelow d)
-    (T : V14.Ty) (hT : V.tree.SuppTy T) (hT' : V'.tree.SuppTy (T.move ρ ν)) :
+    (T : V14.Ty) (hT : V.WfTy T) (hT' : V'.WfTy (T.move ρ ν)) :
     (V.bind d hd T hT).Moves ρ (V'.bind d hd' (T.move ρ ν) hT') ν := by
   refine ⟨h.focus, ?_⟩
   change Tree.Moves ρ (V.tree.modify _ V.focus) (V'.tree.modify _ V'.focus) ν

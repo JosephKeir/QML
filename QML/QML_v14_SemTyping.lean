@@ -76,49 +76,54 @@ theorem get_inst (ρ : ℕ → M.frame.W) (k : ℕ) (p : Pos) :
       exact η.wsem_inst ρ k p w
 
 /-- ⭐**Opening commutes with meaning.** -/
-theorem semTy_inst : ∀ (ρ : ℕ → M.frame.W) (k : ℕ) (p : Pos) (A : Ty),
-    η.semTy ρ (A.inst k p) = η.semTy (Bnd.ins k (η.world p) ρ) A
-  | _, _, _, .base => rfl
-  | _, _, _, .unit => rfl
-  | ρ, k, p, .prod A B => by
-      simp only [Ty.inst, semTy, semTy_inst ρ k p A, semTy_inst ρ k p B]
-  | ρ, k, p, .nu B => by
+theorem semTy_inst : ∀ (ρ : ℕ → M.frame.W) (k : ℕ) (p : Pos) (w : M.frame.W) (A : Ty),
+    η.semTy ρ w (A.inst k p) = η.semTy (Bnd.ins k (η.world p) ρ) w A
+  | _, _, _, _, .base => rfl
+  | _, _, _, _, .unit => rfl
+  | ρ, k, p, w, .prod A B => by
+      simp only [Ty.inst, semTy, semTy_inst ρ k p w A, semTy_inst ρ k p w B]
+  | ρ, k, p, w, .nu B => by
       simp only [Ty.inst, semTy]
       congr 1
       funext v
-      rw [semTy_inst _ (k + 1) p B, Bnd.ins_succ]
-  | ρ, k, p, .at w A => by
-      simp only [Ty.inst, semTy, semTy_inst ρ k p A, wsem_inst]
-  | ρ, k, p, .opn y B => by
-      simp only [Ty.inst, semTy, semTy_inst ρ k p B, get_inst]
-  | ρ, k, p, .dia A => by
+      rw [semTy_inst _ (k + 1) p w B, Bnd.ins_succ]
+  | ρ, k, p, _, .at u A => by
+      simp only [Ty.inst, semTy, wsem_inst, semTy_inst ρ k p _ A]
+  | ρ, k, p, w, .opn y B =>
+      SemTy.opn_congr (by rw [get_inst]) fun _ _ => semTy_inst ρ k p w B
+  | ρ, k, p, w, .dia A => by
       simp only [Ty.inst, semTy]
       congr 1
       funext v
-      rw [semTy_inst _ (k + 1) p A, Bnd.ins_succ]
+      rw [semTy_inst _ (k + 1) p v A, Bnd.ins_succ]
 
 /-- A body opened at `l` means the family at `l`'s world. -/
-theorem sem_inst_zero (B : Ty) (l : Pos) :
-    η.sem (B.inst 0 l) = η.semTy (Bnd.cons (η.world l) η.ρ₀) B := by
+theorem sem_inst_zero (w : M.frame.W) (B : Ty) (l : Pos) :
+    η.sem w (B.inst 0 l) = η.semTy (Bnd.cons (η.world l) η.ρ₀) w B := by
   rw [Env.sem, semTy_inst, Bnd.ins_zero]
 
 end Env
 
 /-! ## Steps on objects -/
 
-theorem Model.stepObj_app (ws : WRef → M.frame.W) {w : M.frame.W} {G : M.frame.W → SemTy M.frame.W}
+/-- A family over the successors of `w`. -/
+abbrev Model.Fam (M : Model.{u} σ) (w : M.frame.W) : Type u :=
+  (v : M.frame.W) → M.frame.R w v → SemTy M.frame.W M.frame.R
+
+theorem Model.stepObj_app (ws : WRef → M.frame.W) {w w' : M.frame.W} {G : M.Fam w}
     (n : M.frame.Nec w G) (u : WRef) (h : M.frame.R w (ws u)) :
-    M.stepObj ws ⟨w, .nu G, n⟩ (.app u) = some ⟨w, G (ws u), M.ev n (ws u) h⟩ := by
+    M.stepObj ws ⟨w', .nu w G, n⟩ (.app u) = some ⟨w, G (ws u) h, M.ev n (ws u) h⟩ := by
   simp [Model.stepObj, h]
 
-theorem Model.stepObj_dia (ws : WRef → M.frame.W) {w : M.frame.W}
-    {G : M.frame.W → SemTy M.frame.W} (p : M.frame.Pos w G) (u : WRef) (h : M.ext p (ws u)) :
-    M.stepObj ws ⟨w, .dia G, p⟩ (.dia u) = some ⟨ws u, G (ws u), M.cont p (ws u) h⟩ := by
+theorem Model.stepObj_dia (ws : WRef → M.frame.W) {w w' : M.frame.W}
+    {G : M.Fam w} (p : M.frame.Pos w G) (u : WRef) (h : M.ext p (ws u)) :
+    M.stepObj ws ⟨w', .dia w G, p⟩ (.dia u) =
+      some ⟨ws u, G (ws u) (M.ext_R p h), M.cont p (ws u) h⟩ := by
   simp [Model.stepObj, h]
 
-theorem Model.stepObj_dia_neg (ws : WRef → M.frame.W) {w : M.frame.W}
-    {G : M.frame.W → SemTy M.frame.W} (p : M.frame.Pos w G) (u : WRef) (h : ¬ M.ext p (ws u)) :
-    M.stepObj ws ⟨w, .dia G, p⟩ (.dia u) = none := by
+theorem Model.stepObj_dia_neg (ws : WRef → M.frame.W) {w w' : M.frame.W}
+    {G : M.Fam w} (p : M.frame.Pos w G) (u : WRef) (h : ¬ M.ext p (ws u)) :
+    M.stepObj ws ⟨w', .dia w G, p⟩ (.dia u) = none := by
   simp [Model.stepObj, h]
 
 /-! ## Typing -/
@@ -126,7 +131,8 @@ theorem Model.stepObj_dia_neg (ws : WRef → M.frame.W) {w : M.frame.W}
 /-- ⭐**Well-typed addresses have objects of their type's meaning** at their world. -/
 theorem Env.Fits.get {η : Env M} {L : Tree} (h : η.Fits L) :
     ∀ (v : Addr) (T : Ty), L.Ref v T →
-      ∃ x : M.frame.Dom (η.wsem η.ρ₀ v.pos) (η.sem T), η.get η.ρ₀ v = some ⟨_, _, x⟩
+      ∃ x : M.frame.Dom (η.wsem η.ρ₀ v.pos) (η.sem (η.wsem η.ρ₀ v.pos) T),
+        η.get η.ρ₀ v = some ⟨_, _, x⟩
   | .root r, T, hT => h.decl r T hT
   | .step v .fst, T, ⟨B, hv⟩ => by
       obtain ⟨x, hx⟩ := Env.Fits.get h v _ hv
@@ -145,7 +151,7 @@ theorem Env.Fits.get {η : Env M} {L : Tree} (h : η.Fits L) :
         rw [hq] at ha ⊢
         exact h.arrow ha
       have hs : (Addr.step v (.app (.free l))).pos = v.pos := rfl
-      rw [hs, η.sem_inst_zero B l]
+      rw [hs, η.sem_inst_zero _ B l]
       refine ⟨M.ev x (η.world l) hR, ?_⟩
       simp only [Env.get, hx, Option.bind_some]
       exact M.stepObj_app (η.wsem η.ρ₀) x (.free l) hR
@@ -158,12 +164,12 @@ theorem Env.Fits.get {η : Env M} {L : Tree} (h : η.Fits L) :
       obtain ⟨x, hx⟩ := Env.Fits.get h v _ hv
       have hsome := h.opened _ ho
       have hs : (Addr.step v (.dia (.free u))).pos = .free u := rfl
-      rw [hs, η.sem_inst_zero A u]
+      rw [hs, η.sem_inst_zero _ A u]
       simp only [Env.get, hx, Option.bind_some] at hsome ⊢
       by_cases he : M.ext x (η.world u)
       · exact ⟨M.cont x (η.world u) he, M.stepObj_dia (η.wsem η.ρ₀) x (.free u) he⟩
-      · have hn := M.stepObj_dia_neg (η.wsem η.ρ₀) x (.free u) he
-        change (M.stepObj (η.wsem η.ρ₀) ⟨_, .dia _, x⟩ _).isSome = true at hsome
+      · have hn := M.stepObj_dia_neg (w' := η.wsem η.ρ₀ v.pos) (η.wsem η.ρ₀) x (.free u) he
+        change (M.stepObj (η.wsem η.ρ₀) ⟨_, .dia _ _, x⟩ _).isSome = true at hsome
         rw [hn] at hsome
         cases hsome
   | .step v (.dia (.bnd _)), _, hT => hT.elim

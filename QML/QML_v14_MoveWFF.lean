@@ -4,8 +4,7 @@ import QML.QML_v14_WFF
 /-!
 # QML v14 — moving types, contexts and formulas
 
-* ⭐`Tree.WfTy.move`: a well-formed type moves to a well-formed type, at the image of its
-  position.  `ν.B` and `◇A` go through `Tree.Moves.close`.
+* (`Tree.WfTy.move` is in `QML_v14_MoveTerm`: `diatm` carries a well-formed type.)
 * `Ctx.Moves`: a view map with the same next bound name, passing into `ν_m`, `goto`, `◇⁰` and
   binders.
 * ⭐`WFF.move`.
@@ -16,54 +15,6 @@ namespace V14
 set_option linter.unusedSectionVars false
 
 variable [ModalSys] {σ : Signature}
-
-/-! ## Moving well-formed types -/
-
-theorem Tree.Good.newHas {L : Tree} {bd : ℕ} (hg : L.Good bd) {p : Pos} (hp : L.Has p) (f : Bool) :
-    (L.add (bd :: p) f).Good (bd + 1) :=
-  hg.add (fun h' => Nat.lt_irrefl _ (hg.boxes _ h' _ List.mem_cons_self)) f (Nat.le_succ _)
-    fun d hd => by
-      rcases List.mem_cons.mp hd with rfl | hd
-      · exact Nat.lt_succ_self _
-      · exact Nat.lt_succ_of_lt (hg.boxes _ hp d hd)
-
-/-- ⭐**A well-formed type moves to a well-formed type.** -/
-theorem Tree.WfTy.move {ν : Root → Name} {L : Tree} {bd : ℕ} {p : Pos} {A : Ty}
-    (hA : L.WfTy bd p A) :
-    ∀ {ρ : Pos → Pos} {L' : Tree} {bd' : ℕ}, Tree.Moves ρ L L' ν → L.Good bd → L'.Good bd' →
-      L.Has p → L'.WfTy bd' (ρ p) (A.move ρ ν) := by
-  induction hA with
-  | base => intros; exact .base
-  | unit => intros; exact .unit
-  | prod _ _ ih₁ ih₂ => intro _ _ _ h hg hg' hp; exact .prod (ih₁ h hg hg' hp) (ih₂ h hg hg' hp)
-  | @nu L bd p B hB ih =>
-      intro ρ L' bd' h hg hg' hp
-      have hc : ¬ L.Has (bd :: p) := fun h' => Nat.lt_irrefl _ (hg.boxes _ h' _ List.mem_cons_self)
-      have hm := h.addFresh hg hg' hp (f := false) (f' := false) (fun e => e)
-      have hp₁ : (L.add (bd :: p) false).Has p := (Tree.le_add hc false).sk.has _ hp
-      have ih' := ih hm (hg.newHas hp false) (hg'.newHas (h.has hp) false) hp₁
-      rw [upd_ne (fun e => hc (by rw [← e]; exact hp))] at ih'
-      have e := h.close hg hg' p (hB.supp (hg.newHas hp false) hp₁)
-      change L'.WfTy bd' (ρ p) (.nu ((B.abst 0 (bd :: p)).move ρ ν))
-      rw [← e]
-      exact .nu ih'
-  | «at» ha _ ih =>
-      intro _ _ _ h hg hg' _
-      exact .at (h.arrow ha) (ih h hg hg' (Tree.Arrow.has ha).2)
-  | @opn L bd p y X B hy _ ih =>
-      intro ρ L' bd' h hg hg' hp
-      exact .opn (h.wit hy) (ih (h.openW y) (hg.openW ⟨X, hy⟩)
-        (hg'.openW ⟨_, h.wit hy⟩) ((Tree.le_openW L y).sk.has _ hp))
-  | @dia L bd p A hA ih =>
-      intro ρ L' bd' h hg hg' hp
-      have hm := h.addFresh hg hg' hp (f := false) (f' := false) (fun e => e)
-      have hc₁ : (L.add (bd :: p) false).Has (bd :: p) := ⟨Layer.new false, if_pos rfl⟩
-      have ih' := ih hm (hg.newHas hp false) (hg'.newHas (h.has hp) false) hc₁
-      rw [upd_self] at ih'
-      have e := h.close hg hg' p (hA.supp (hg.newHas hp false) hc₁)
-      change L'.WfTy bd' (ρ p) (.dia ((A.abst 0 (bd :: p)).move ρ ν))
-      rw [← e]
-      exact .dia ih'
 
 /-! ## The next bound name under changes of a layer -/
 
@@ -141,8 +92,8 @@ theorem openW (h : Γ.Moves ρ Γ' ν) (y : Addr) (hy : ∃ X, Γ.tree.Wit y X)
   rw [Tree.nextSlot_openW, Tree.nextSlot_openW]
   exact h.sd
 
-theorem bind (h : Γ.Moves ρ Γ' ν) (T : Ty) (hT : Γ.tree.SuppTy T)
-    (hT' : Γ'.tree.SuppTy (T.move ρ ν)) : (Γ.bind T hT).Moves ρ (Γ'.bind (T.move ρ ν) hT') ν := by
+theorem bind (h : Γ.Moves ρ Γ' ν) (T : Ty) (hT : Γ.toView.WfTy T)
+    (hT' : Γ'.toView.WfTy (T.move ρ ν)) : (Γ.bind T hT).Moves ρ (Γ'.bind (T.move ρ ν) hT') ν := by
   refine ⟨?_, ?_⟩
   · change (Γ.toView.bind Γ.sd (Tree.slotsBelow_nextSlot _) T hT).Moves ρ
       (Γ'.toView.bind Γ'.sd (Tree.slotsBelow_nextSlot _) _ hT') ν

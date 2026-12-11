@@ -76,6 +76,28 @@ theorem Le.wit {L L' : Tree} (h : L.Le L') : ∀ {y : Addr} {X : Ty}, L.Wit y X 
   | .step _ (.at _), _, hy => hy.elim
   | .step _ .opn, _, hy => hy.elim
 
+theorem Le.openW {L L' : Tree} (h : L.Le L') (y : Addr) : (L.openW y).Le (L'.openW y) := by
+  unfold Tree.openW
+  split
+  · exact h.modify (fun _ _ h => h.openF y) _
+  · exact h
+
+theorem FreshB.of_le {L L' : Tree} (h : L.Le L') {b : ℕ} (hb : L'.FreshB b) : L.FreshB b :=
+  fun q hq => hb q (h.sk.has q hq)
+
+/-- ⭐**Inclusion keeps a type well formed**: a plain induction, the new branches being every
+    fresh one. -/
+theorem WfTy.mono {L : Tree} {p : Pos} {A : Ty} (hA : L.WfTy p A) :
+    ∀ {L' : Tree}, L.Le L' → L'.WfTy p A := by
+  induction hA with
+  | base => intros; exact .base
+  | unit => intros; exact .unit
+  | prod _ _ ih₁ ih₂ => intro _ h; exact .prod (ih₁ h) (ih₂ h)
+  | nu _ ih => intro _ h; exact .nu fun b hb => ih b (hb.of_le h) (h.add _ fun e => e)
+  | «at» ha _ ih => intro _ h; exact .at (h.sk.arrow ha) (ih h)
+  | opn hy _ ih => intro _ h; exact .opn (h.wit hy) (ih (h.openW _))
+  | dia _ ih => intro _ h; exact .dia fun b hb => ih b (hb.of_le h) (h.add _ fun e => e)
+
 end Tree
 
 /-! ## Roots' types in a layer -/
@@ -161,12 +183,13 @@ theorem Tree.Le.suppTy {L L' : Tree} (h : L.Le L') {T : Ty} (hT : L.SuppTy T) : 
 
 /-- ⭐**A well-formed tree**, with `bd` the number of branches opened so far: every branch is
     numbered below it, whatever is opened is a possible content of its layer, and every root's
-    type is supported by the tree. -/
+    type is supported by the tree and well formed at the root's position. -/
 structure Tree.Good (L : Tree) (bd : ℕ) : Prop where
   boxes : ∀ p, L.Has p → ∀ d ∈ p, d < bd
   opened : ∀ (p : Pos) (ℓ : Layer), L.at p = some ℓ → ∀ y ∈ ℓ.opened,
     y.pos = .free p ∧ ∃ X, L.Wit y X
   supp : ∀ r T, L.entry r = some T → L.SuppTy T
+  wf : ∀ r T, L.entry r = some T → L.WfTy r.pos T
 
 /-- Every slot's depth is below `d`: what makes a slot at `d` new. -/
 def Tree.SlotsBelow (L : Tree) (d : ℕ) : Prop :=
@@ -178,14 +201,15 @@ theorem Tree.Good.wit {L : Tree} {bd : ℕ} (h : L.Good bd) {y : Addr} (hy : L.O
   exact (h.opened p ℓ hℓ y hy).2
 
 /-- A tree with one layer grown, whose new openings are possible contents there and whose new
-    roots' types are supported. -/
+    roots' types are supported and well formed there. -/
 theorem Tree.Good.modify {L : Tree} {bd : ℕ} (h : L.Good bd) {f : Layer → Layer} {p : Pos}
     (hf : ∀ ℓ, L.at p = some ℓ → ℓ.Le (f ℓ))
     (ho : ∀ ℓ, ∀ y ∈ (f ℓ).opened, y ∈ ℓ.opened ∨ y.pos = .free p ∧ ∃ X, L.Wit y X)
-    (hs : ∀ ℓ n U, (f ℓ).entryOf n = some U → ℓ.entryOf n = some U ∨ L.SuppTy U) :
+    (hs : ∀ ℓ n U, (f ℓ).entryOf n = some U → ℓ.entryOf n = some U ∨ L.SuppTy U)
+    (hw : ∀ ℓ n U, (f ℓ).entryOf n = some U → ℓ.entryOf n = some U ∨ L.WfTy p U) :
     (L.modify f p).Good bd := by
   have hle := Tree.le_modify hf
-  refine ⟨fun q ⟨ℓ, hq⟩ => ?_, fun q ℓ hq y hy => ?_, fun r U hr => ?_⟩
+  refine ⟨fun q ⟨ℓ, hq⟩ => ?_, fun q ℓ hq y hy => ?_, fun r U hr => ?_, fun r U hr => ?_⟩
   · rw [Tree.at_modify] at hq
     split_ifs at hq with e
     · subst e
@@ -212,10 +236,19 @@ theorem Tree.Good.modify {L : Tree} {bd : ℕ} (h : L.Good bd) {f : Layer → La
         rw [Tree.entry_eq, e, hℓ]
         exact hU
       · exact hle.suppTy hU
+  · rcases Tree.entry_modify hr with hr | ⟨ℓ, hℓ, e, hU⟩
+    · exact (h.wf r U hr).mono hle
+    · rcases hw ℓ r.name U hU with hU | hU
+      · refine (h.wf r U ?_).mono hle
+        rw [Tree.entry_eq, e, hℓ]
+        exact hU
+      · rw [e]
+        exact hU.mono hle
 
 theorem Tree.Good.add {L : Tree} {bd bd' : ℕ} (h : L.Good bd) {p : Pos} (hp : ¬ L.Has p) (f : Bool)
     (hb : bd ≤ bd') (hbp : ∀ d ∈ p, d < bd') : (L.add p f).Good bd' := by
-  refine ⟨fun q hq => ?_, fun q ℓ hq y hy => ?_, fun r U hr => ?_⟩
+  refine ⟨fun q hq => ?_, fun q ℓ hq y hy => ?_, fun r U hr => ?_,
+    fun r U hr => (h.wf r U (Tree.entry_add hr)).mono (Tree.le_add hp f)⟩
   · rcases Tree.has_add hq with rfl | hq
     · exact hbp
     · exact fun d hd => Nat.lt_of_lt_of_le (h.boxes q hq d hd) hb
@@ -237,6 +270,7 @@ theorem Tree.Good.openW {L : Tree} {bd : ℕ} (h : L.Good bd) {y : Addr} (hy : �
         rcases hz with hz | rfl
         · exact Or.inl hz
         · exact Or.inr ⟨hq, hy⟩)
+      (fun ℓ n U hU => Or.inl (by rw [Layer.entryOf_openF] at hU; exact hU))
       fun ℓ n U hU => Or.inl (by rw [Layer.entryOf_openF] at hU; exact hU)
   · exact h
 
@@ -257,6 +291,25 @@ theorem Tree.openW_le (L : Tree) (y : Addr) {T : Ty} (h : (L.openW y).SuppTy T) 
       · rw [Tree.entry_eq, e, hℓ]
         rw [Layer.entryOf_openF] at hU
         exact hU
+  · exact h
+
+theorem Tree.hasRoot_openW {L : Tree} {y : Addr} {r : Root} (h : (L.openW y).HasRoot r) :
+    L.HasRoot r := by
+  obtain ⟨U, hU⟩ := h
+  refine ⟨U, ?_⟩
+  unfold Tree.openW at hU
+  split at hU
+  · rcases Tree.entry_modify hU with hU | ⟨ℓ, hℓ, e, hU⟩
+    · exact hU
+    · rw [Tree.entry_eq, e, hℓ]
+      rw [Layer.entryOf_openF] at hU
+      exact hU
+  · exact hU
+
+theorem Tree.has_openW {L : Tree} {y : Addr} {q : Pos} (h : (L.openW y).Has q) : L.Has q := by
+  unfold Tree.openW at h
+  split at h
+  · exact (Tree.sk_modify (Layer.openF y) (fun _ => rfl) _ _).2.has q h
   · exact h
 
 /-! ## Support of what is typed -/
@@ -307,41 +360,59 @@ theorem Tree.Good.wit' {L : Tree} {bd : ℕ} (hG : L.Good bd) :
   | .step _ (.at _), _, h => h.elim
   | .step _ .opn, _, h => h.elim
 
+/-- Every branch number from `bd` on is fresh. -/
+theorem Tree.Good.freshB {L : Tree} {bd : ℕ} (hG : L.Good bd) {b : ℕ} (hb : bd ≤ b) :
+    L.FreshB b := fun q hq hm => absurd (hG.boxes q hq b hm) (by omega)
+
+/-- A new branch numbered from `bd` on. -/
+theorem Tree.Good.addB {L : Tree} {bd : ℕ} (hG : L.Good bd) {p : Pos} (hp : L.Has p) {b : ℕ}
+    (hb : bd ≤ b) (f : Bool) : (L.add (b :: p) f).Good (b + 1) :=
+  hG.add (fun h' => hG.freshB hb _ h' List.mem_cons_self) f (by omega) fun d hd => by
+    rcases List.mem_cons.mp hd with rfl | hd
+    · exact Nat.lt_succ_self _
+    · exact Nat.lt_of_lt_of_le (hG.boxes _ hp d hd) (by omega)
+
+/-- A new branch numbered by any fresh number. -/
+theorem Tree.Good.addF {L : Tree} {bd : ℕ} (hG : L.Good bd) {p : Pos} (hp : L.Has p) {b : ℕ}
+    (hb : L.FreshB b) (f : Bool) : (L.add (b :: p) f).Good (max bd (b + 1)) :=
+  hG.add (fun h' => hb _ h' List.mem_cons_self) f (Nat.le_max_left _ _) fun d hd => by
+    rcases List.mem_cons.mp hd with rfl | hd
+    · exact Nat.lt_of_lt_of_le (Nat.lt_succ_self _) (Nat.le_max_right _ _)
+    · exact Nat.lt_of_lt_of_le (hG.boxes _ hp d hd) (Nat.le_max_left _ _)
+
+/-- A body supported when opened at every branch from `bd` on is supported under its binder. -/
+theorem Tree.Good.supp_open {L : Tree} {bd : ℕ} (_ : L.Good bd) (p : Pos) {B : Ty}
+    (h : ∀ b, bd ≤ b → (L.add (b :: p) false).SuppTy (B.inst 0 (b :: p))) :
+    B.Supp L.Has L.HasRoot 1 := by
+  have key : ∀ b, bd ≤ b →
+      (B.inst 0 (b :: p)).Supp (fun q => L.Has q ∨ q = b :: p) L.HasRoot 0 := fun b hb =>
+    Ty.Supp.mono (fun q hq => (Tree.has_add hq).symm) (fun _ => Tree.hasRoot_add)
+      (Nat.le_refl _) (h b hb)
+  exact Ty.Supp.of_inst₂ (c₁ := bd :: p) (c₂ := (bd + 1) :: p) (fun e => by injection e; omega)
+    (Nat.le_refl 0) (key bd (Nat.le_refl _)) (key (bd + 1) (Nat.le_succ _))
+
 /-- ⭐**A well-formed type is supported by the tree.** -/
-theorem Tree.WfTy.supp {L : Tree} {bd : ℕ} {p : Pos} {A : Ty} (h : L.WfTy bd p A)
-    (hG : L.Good bd) (hp : L.Has p) : L.SuppTy A := by
+theorem Tree.WfTy.supp {L : Tree} {p : Pos} {A : Ty} (h : L.WfTy p A) :
+    ∀ {bd : ℕ}, L.Good bd → L.Has p → L.SuppTy A := by
   induction h with
-  | base => trivial
-  | unit => trivial
-  | prod _ _ ih₁ ih₂ => exact ⟨ih₁ hG hp, ih₂ hG hp⟩
-  | @nu L bd p B _ ih =>
-      have hc : ¬ L.Has (bd :: p) := fun h' =>
-        Nat.lt_irrefl _ (hG.boxes _ h' _ List.mem_cons_self)
-      have hG' : (L.add (bd :: p) false).Good (bd + 1) :=
-        hG.add hc false (Nat.le_succ _) fun d hd => by
-          rcases List.mem_cons.mp hd with rfl | hd
-          · exact Nat.lt_succ_self _
-          · exact Nat.lt_succ_of_lt (hG.boxes _ hp d hd)
-      have ih' := ih hG' ((Tree.le_add hc false).sk.has _ hp)
-      refine Ty.Supp.mono (fun q ⟨hq, h'⟩ => (Tree.has_add h').resolve_left hq)
-        (fun r ⟨U, hU⟩ => ⟨U, Tree.entry_add hU⟩) (Nat.le_refl _)
-        (Ty.Supp.abst (Nat.le_refl 0) ih')
-  | «at» ha _ ih => exact ⟨(Tree.Arrow.has ha).2, ih hG (Tree.Arrow.has ha).2⟩
-  | @opn L bd p y X B hy _ ih =>
+  | base => intros; trivial
+  | unit => intros; trivial
+  | prod _ _ ih₁ ih₂ => intro _ hG hp; exact ⟨ih₁ hG hp, ih₂ hG hp⟩
+  | @nu L p B _ ih =>
+      intro bd hG hp
+      exact hG.supp_open p fun b hb => ih b (hG.freshB hb) (hG.addB hp hb false)
+        ((Tree.le_add (fun h' => hG.freshB hb _ h' List.mem_cons_self) false).sk.has _ hp)
+  | «at» ha _ ih =>
+      intro _ hG _
+      exact ⟨(Tree.Arrow.has ha).2, ih hG (Tree.Arrow.has ha).2⟩
+  | @opn L p y X B hy _ ih =>
+      intro _ hG hp
       refine ⟨(hG.wit' hy).1, Tree.openW_le L y (ih (hG.openW ⟨X, hy⟩) ?_)⟩
       exact (Tree.le_openW L y).sk.has _ hp
-  | @dia L bd p A _ ih =>
-      have hc : ¬ L.Has (bd :: p) := fun h' =>
-        Nat.lt_irrefl _ (hG.boxes _ h' _ List.mem_cons_self)
-      have hG' : (L.add (bd :: p) false).Good (bd + 1) :=
-        hG.add hc false (Nat.le_succ _) fun d hd => by
-          rcases List.mem_cons.mp hd with rfl | hd
-          · exact Nat.lt_succ_self _
-          · exact Nat.lt_succ_of_lt (hG.boxes _ hp d hd)
-      have ih' := ih hG' ⟨Layer.new false, if_pos rfl⟩
-      refine Ty.Supp.mono (fun q ⟨hq, h'⟩ => (Tree.has_add h').resolve_left hq)
-        (fun r ⟨U, hU⟩ => ⟨U, Tree.entry_add hU⟩) (Nat.le_refl _)
-        (Ty.Supp.abst (Nat.le_refl 0) ih')
+  | @dia L p A _ ih =>
+      intro bd hG hp
+      exact hG.supp_open p fun b hb =>
+        ih b (hG.freshB hb) (hG.addB hp hb false) ⟨Layer.new false, if_pos rfl⟩
 
 /-! ## The next bound name -/
 
@@ -391,7 +462,7 @@ namespace View
 def Ty (V : View) (v : Addr) (T : V14.Ty) : Prop := v.pos = .free V.focus ∧ V.tree.Ref v T
 
 /-- A type well formed at the focus. -/
-def WfTy (V : View) (T : V14.Ty) : Prop := V.tree.WfTy V.bd V.focus T
+def WfTy (V : View) (T : V14.Ty) : Prop := V.tree.WfTy V.focus T
 
 /-- Where the next branch at `m` goes. -/
 abbrev newAt (V : View) (m : Pos) : Pos := V.bd :: m
@@ -433,12 +504,16 @@ def openW (V : View) (y : Addr) (hy : ∃ X, V.tree.Wit y X) : View where
     · exact V.here
 
 /-- A slot at depth `d` at the focus. -/
-def bind (V : View) (d : ℕ) (hd : V.tree.SlotsBelow d) (T : V14.Ty) (hT : V.tree.SuppTy T) :
+def bind (V : View) (d : ℕ) (hd : V.tree.SlotsBelow d) (T : V14.Ty) (hT : V.WfTy T) :
     View where
   tree := V.tree.modify (Layer.bindF d T) V.focus
   bd := V.bd
   focus := V.focus
   good := V.good.modify (fun ℓ hℓ => Layer.le_bindF (hd _ ℓ hℓ) T) (fun _ _ hz => Or.inl hz)
+    (fun _ _ _ hU => by
+      rcases Layer.entryOf_bindF hU with h | rfl
+      · exact Or.inl h
+      · exact Or.inr (hT.supp V.good V.here))
     fun _ _ _ hU => by
       rcases Layer.entryOf_bindF hU with h | rfl
       · exact Or.inl h
@@ -446,11 +521,15 @@ def bind (V : View) (d : ℕ) (hd : V.tree.SlotsBelow d) (T : V14.Ty) (hT : V.tr
   here := (Tree.sk_modify _ (fun _ => by rfl) _ _).1.has _ V.here
 
 /-- A new free root at the focus, named by its position. -/
-def addEntry (V : View) (T : V14.Ty) (hT : V.tree.SuppTy T) : View where
+def addEntry (V : View) (T : V14.Ty) (hT : V.WfTy T) : View where
   tree := V.tree.modify (Layer.addE T) V.focus
   bd := V.bd
   focus := V.focus
   good := V.good.modify (fun ℓ _ => ℓ.le_addE T) (fun _ _ hz => Or.inl hz)
+    (fun _ _ _ hU => by
+      rcases Layer.entryOf_addE hU with h | rfl
+      · exact Or.inl h
+      · exact Or.inr (hT.supp V.good V.here))
     fun _ _ _ hU => by
       rcases Layer.entryOf_addE hU with h | rfl
       · exact Or.inl h
@@ -510,15 +589,56 @@ def openW (Γ : Ctx) (y : Addr) (hy : ∃ X, Γ.tree.Wit y X) : Ctx where
   thawed := Γ.thawed.openW y
 
 /-- ⭐**A binder's body**: a slot at the focus, named by the next bound name. -/
-def bind (Γ : Ctx) (T : V14.Ty) (hT : Γ.tree.SuppTy T) : Ctx where
+def bind (Γ : Ctx) (T : V14.Ty) (hT : Γ.toView.WfTy T) : Ctx where
   toView := Γ.toView.bind Γ.sd (Tree.slotsBelow_nextSlot _) T hT
   thawed := Γ.thawed.modify (f := Layer.bindF Γ.sd T) (fun _ => rfl) _
 
 /-- A new free root at the focus. -/
-def addEntry (Γ : Ctx) (T : V14.Ty) (hT : Γ.tree.SuppTy T) : Ctx where
+def addEntry (Γ : Ctx) (T : V14.Ty) (hT : Γ.toView.WfTy T) : Ctx where
   toView := Γ.toView.addEntry T hT
   thawed := Γ.thawed.modify (f := Layer.addE T) (fun _ => rfl) _
 
 end Ctx
+
+/-! ## Slots -/
+
+/-- A bound slot of the next name is not yet a root. -/
+theorem Tree.not_hasRoot_slot {L : Tree} {d : ℕ} (hd : L.SlotsBelow d) (p : Pos) :
+    ¬ L.HasRoot ⟨p, .bnd d⟩ := by
+  rintro ⟨T, hT⟩
+  simp only [Tree.entry] at hT
+  cases hℓ : L.at p with
+  | none => rw [hℓ] at hT; cases hT
+  | some ℓ =>
+      rw [hℓ] at hT
+      simp only [Option.bind_some] at hT
+      obtain ⟨s, hs, hse⟩ := lookup_some_mem hT
+      exact absurd (hse ▸ hd p ℓ hℓ s hs) (Nat.lt_irrefl _)
+
+theorem Layer.entryOf_bindF' {d : ℕ} {T U : Ty} {ℓ : Layer} {n : Name}
+    (h : (ℓ.bindF d T).entryOf n = some U) : ℓ.entryOf n = some U ∨ n = .bnd d := by
+  cases n with
+  | free n => exact Or.inl h
+  | bnd e =>
+      simp only [Layer.entryOf, Layer.bindF, List.lookup_cons] at h ⊢
+      split at h
+      · rename_i hb
+        exact Or.inr (by rw [of_decide_eq_true hb])
+      · exact Or.inl h
+
+/-- A binder's tree has one new root, its slot. -/
+theorem Ctx.hasRoot_bind {Γ : Ctx} {T : Ty} {hT : Γ.toView.WfTy T} {r : Root}
+    (h : (Γ.bind T hT).tree.HasRoot r) : r = ⟨Γ.focus, .bnd Γ.sd⟩ ∨ Γ.tree.HasRoot r := by
+  obtain ⟨U, hU⟩ := h
+  rcases Tree.entry_modify hU with hU | ⟨ℓ, hℓ, e, hU⟩
+  · exact Or.inr ⟨U, hU⟩
+  · rcases Layer.entryOf_bindF' hU with hU | hn
+    · refine Or.inr ⟨U, ?_⟩
+      rw [Tree.entry_eq, e, hℓ]
+      exact hU
+    · obtain ⟨p, n⟩ := r
+      simp only at e hn
+      subst e hn
+      exact Or.inl rfl
 
 end V14

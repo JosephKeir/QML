@@ -16,7 +16,9 @@ gives a layer to finitely many positions.
 * ⭐**Types** (`Tree.WfTy`): well formed at a position.  `ν.B` opens `B` at a new branch of the
   position, which stays where it is (ν keeps the focus); `@t A` needs a move to `t`, and `A` is
   formed there; `◇⁰_y B` needs `y` a possible content, and forms `B` with `y` opened; `◇A` opens
-  its content type at a new branch and forms it there.
+  its content type at a new branch and forms it there.  The new branch is every fresh one
+  (cofinite, as locally nameless binders usually are), so well-formedness survives a growing
+  tree by a plain induction (`Tree.WfTy.mono`), and trees can carry it.
 -/
 
 namespace V14
@@ -346,26 +348,28 @@ def openW (L : Tree) (y : Addr) : Tree :=
 
 /-! ## Typing types -/
 
-/-- ⭐**A well-formed type at a position**, in a tree whose next branch number is `bd`.  `ν.B`
-    is formed at a new branch of the position, which stays where it is, and closed over it;
-    `@t A` needs a move to `t` and forms `A` there; `◇⁰_y B` needs `y` a possible content and
-    forms `B` with it opened; `◇A` forms its content type at a new branch, and closes it over
-    that branch.  Introductions close, so the fresh branch is gone from the type by
-    construction; eliminations open. -/
-inductive WfTy : Tree → ℕ → Pos → Ty → Prop
-  | base {L : Tree} {bd : ℕ} {p : Pos} : WfTy L bd p .base
-  | unit {L : Tree} {bd : ℕ} {p : Pos} : WfTy L bd p .unit
-  | prod {L : Tree} {bd : ℕ} {p : Pos} {A B : Ty} :
-      WfTy L bd p A → WfTy L bd p B → WfTy L bd p (.prod A B)
-  | nu {L : Tree} {bd : ℕ} {p : Pos} {B : Ty} :
-      WfTy (L.add (bd :: p) false) (bd + 1) p B → WfTy L bd p (.nu (B.abst 0 (bd :: p)))
-  | «at» {L : Tree} {bd : ℕ} {p t : Pos} {A : Ty} :
-      L.Arrow p t → WfTy L bd t A → WfTy L bd p (.at (.free t) A)
-  | opn {L : Tree} {bd : ℕ} {p : Pos} {y : Addr} {X B : Ty} :
-      L.Wit y X → WfTy (L.openW y) bd p B → WfTy L bd p (.opn y B)
-  | dia {L : Tree} {bd : ℕ} {p : Pos} {A : Ty} :
-      WfTy (L.add (bd :: p) false) (bd + 1) (bd :: p) A →
-        WfTy L bd p (.dia (A.abst 0 (bd :: p)))
+/-- A fresh branch number: no position of the tree goes through it. -/
+def FreshB (L : Tree) (b : ℕ) : Prop := ∀ q, L.Has q → b ∉ q
+
+/-- ⭐**A well-formed type at a position.**  `ν.B` is formed at a new branch of the position,
+    which stays where it is: `B` opened there is well formed at the position, for every fresh
+    branch; `@t A` needs a move to `t` and forms `A` there; `◇⁰_y B` needs `y` a possible content
+    and forms `B` with it opened, as `◇⁰_y φ` does; `◇A` opens its content type at a new branch
+    and forms it there, for every fresh branch.  Introductions close, so the fresh branch is gone
+    from the type by construction; eliminations open. -/
+inductive WfTy : Tree → Pos → Ty → Prop
+  | base {L : Tree} {p : Pos} : WfTy L p .base
+  | unit {L : Tree} {p : Pos} : WfTy L p .unit
+  | prod {L : Tree} {p : Pos} {A B : Ty} : WfTy L p A → WfTy L p B → WfTy L p (.prod A B)
+  | nu {L : Tree} {p : Pos} {B : Ty} :
+      (∀ b, L.FreshB b → WfTy (L.add (b :: p) false) p (B.inst 0 (b :: p))) → WfTy L p (.nu B)
+  | «at» {L : Tree} {p t : Pos} {A : Ty} :
+      L.Arrow p t → WfTy L t A → WfTy L p (.at (.free t) A)
+  | opn {L : Tree} {p : Pos} {y : Addr} {X B : Ty} :
+      L.Wit y X → WfTy (L.openW y) p B → WfTy L p (.opn y B)
+  | dia {L : Tree} {p : Pos} {A : Ty} :
+      (∀ b, L.FreshB b → WfTy (L.add (b :: p) false) (b :: p) (A.inst 0 (b :: p))) →
+        WfTy L p (.dia A)
 
 end Tree
 

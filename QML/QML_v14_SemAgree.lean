@@ -70,28 +70,28 @@ theorem get_congr {P : Pos → Prop} {Q : Root → Prop} {k : ℕ} {η η' : Env
 /-- ⭐**A type's meaning depends only on what it mentions.** -/
 theorem semTy_congr {P : Pos → Prop} {Q : Root → Prop} {η η' : Env M}
     (hw : ∀ q, P q → η.world q = η'.world q) (hr : ∀ r, Q r → η.root r = η'.root r) :
-    ∀ {k : ℕ} {ρ ρ' : ℕ → M.frame.W} {A : Ty}, (∀ i, i < k → ρ i = ρ' i) → A.Supp P Q k →
-      η.semTy ρ A = η'.semTy ρ' A
-  | _, _, _, .base, _, _ => rfl
-  | _, _, _, .unit, _, _ => rfl
-  | _, _, _, .prod _ _, hρ, h => by
+    ∀ {k : ℕ} {ρ ρ' : ℕ → M.frame.W} {w : M.frame.W} {A : Ty}, (∀ i, i < k → ρ i = ρ' i) →
+      A.Supp P Q k → η.semTy ρ w A = η'.semTy ρ' w A
+  | _, _, _, _, .base, _, _ => rfl
+  | _, _, _, _, .unit, _, _ => rfl
+  | _, _, _, _, .prod _ _, hρ, h => by
       simp only [semTy, semTy_congr hw hr hρ h.1, semTy_congr hw hr hρ h.2]
-  | k, ρ, ρ', .nu B, hρ, h => by
+  | k, ρ, ρ', w, .nu B, hρ, h => by
       simp only [semTy]
       congr 1
-      funext v
+      funext v _
       refine semTy_congr hw hr (k := k + 1) (fun i hi => ?_) h
       cases i with
       | zero => rfl
       | succ i => exact hρ i (Nat.lt_of_succ_lt_succ hi)
-  | _, _, _, .at _ _, hρ, h => by
+  | _, _, _, _, .at _ _, hρ, h => by
       simp only [semTy, wsem_congr hw hρ h.1, semTy_congr hw hr hρ h.2]
-  | _, _, _, .opn _ _, hρ, h => by
-      simp only [semTy, get_congr hw hr hρ h.1, semTy_congr hw hr hρ h.2]
-  | k, ρ, ρ', .dia A, hρ, h => by
+  | _, _, _, _, .opn _ _, hρ, h =>
+      SemTy.opn_congr (by rw [get_congr hw hr hρ h.1]) fun _ _ => semTy_congr hw hr hρ h.2
+  | k, ρ, ρ', w, .dia A, hρ, h => by
       simp only [semTy]
       congr 1
-      funext v
+      funext v _
       refine semTy_congr hw hr (k := k + 1) (fun i hi => ?_) h
       cases i with
       | zero => rfl
@@ -101,8 +101,8 @@ theorem semTy_congr {P : Pos → Prop} {Q : Root → Prop} {η η' : Env M}
     over `c` means at `v`, in any environment agreeing elsewhere on what `B` mentions. -/
 theorem semTy_abst {P : Pos → Prop} {Q : Root → Prop} {η η' : Env M} {c : Pos} {v : M.frame.W}
     (hc : η'.world c = v) (hw : ∀ q, q ≠ c → P q → η.world q = η'.world q)
-    (hr : ∀ r, Q r → η.root r = η'.root r) (ρ : ℕ → M.frame.W) {B : Ty} (hB : B.Supp P Q 0) :
-    η'.semTy ρ B = η.semTy (Bnd.cons v ρ) (B.abst 0 c) := by
+    (hr : ∀ r, Q r → η.root r = η'.root r) (ρ : ℕ → M.frame.W) (w : M.frame.W) {B : Ty}
+    (hB : B.Supp P Q 0) : η'.semTy ρ w B = η.semTy (Bnd.cons v ρ) w (B.abst 0 c) := by
   conv_lhs => rw [← Ty.inst_abst 0 c B]
   rw [semTy_inst, Bnd.ins_zero, hc]
   exact (semTy_congr (fun q hq => hw q hq.1 hq.2) hr (fun _ _ => rfl)
@@ -127,8 +127,8 @@ theorem mono {L L' : Tree} {η η' : Env M} (h : Env.Agree L η η') (hh : ∀ q
   ⟨fun q hq => h.world q (hh q hq), fun r hr' => h.root r (hr r hr')⟩
 
 /-- A type supported by the tree has one meaning. -/
-theorem sem {L : Tree} {η η' : Env M} (h : Env.Agree L η η') {T : Ty} (hT : L.SuppTy T) :
-    η.sem T = η'.sem T :=
+theorem sem {L : Tree} {η η' : Env M} (h : Env.Agree L η η') {w : M.frame.W} {T : Ty}
+    (hT : L.SuppTy T) : η.sem w T = η'.sem w T :=
   Env.semTy_congr h.world h.root (fun _ h => absurd h (Nat.not_lt_zero _)) hT
 
 /-- An address supported by the tree has one value. -/
@@ -137,25 +137,6 @@ theorem get {L : Tree} {η η' : Env M} (h : Env.Agree L η η') {v : Addr} (hv 
   Env.get_congr h.world h.root (fun _ h => absurd h (Nat.not_lt_zero _)) hv
 
 end Env.Agree
-
-theorem Tree.hasRoot_openW {L : Tree} {y : Addr} {r : Root} (h : (L.openW y).HasRoot r) :
-    L.HasRoot r := by
-  obtain ⟨U, hU⟩ := h
-  refine ⟨U, ?_⟩
-  unfold Tree.openW at hU
-  split at hU
-  · rcases Tree.entry_modify hU with hU | ⟨ℓ, hℓ, e, hU⟩
-    · exact hU
-    · rw [Tree.entry_eq, e, hℓ]
-      rw [Layer.entryOf_openF] at hU
-      exact hU
-  · exact hU
-
-theorem Tree.has_openW {L : Tree} {y : Addr} {q : Pos} (h : (L.openW y).Has q) : L.Has q := by
-  unfold Tree.openW at h
-  split at h
-  · exact (Tree.sk_modify (Layer.openF y) (fun _ => rfl) _ _).2.has q h
-  · exact h
 
 namespace Env.Agree
 
@@ -188,35 +169,9 @@ theorem push_self {L : Tree} (η : Env M) {c : Pos} (hc : ¬ L.Has c) (v : M.fra
 
 end Env.Agree
 
-theorem Layer.entryOf_bindF' {d : ℕ} {T U : Ty} {ℓ : Layer} {n : Name}
-    (h : (ℓ.bindF d T).entryOf n = some U) : ℓ.entryOf n = some U ∨ n = .bnd d := by
-  cases n with
-  | free n => exact Or.inl h
-  | bnd e =>
-      simp only [Layer.entryOf, Layer.bindF, List.lookup_cons] at h ⊢
-      split at h
-      · rename_i hb
-        exact Or.inr (by rw [of_decide_eq_true hb])
-      · exact Or.inl h
-
-/-- A binder's tree has one new root, its slot. -/
-theorem Ctx.hasRoot_bind {Γ : Ctx} {T : Ty} {hT : Γ.tree.SuppTy T} {r : Root}
-    (h : (Γ.bind T hT).tree.HasRoot r) : r = ⟨Γ.focus, .bnd Γ.sd⟩ ∨ Γ.tree.HasRoot r := by
-  obtain ⟨U, hU⟩ := h
-  rcases Tree.entry_modify hU with hU | ⟨ℓ, hℓ, e, hU⟩
-  · exact Or.inr ⟨U, hU⟩
-  · rcases Layer.entryOf_bindF' hU with hU | hn
-    · refine Or.inr ⟨U, ?_⟩
-      rw [Tree.entry_eq, e, hℓ]
-      exact hU
-    · obtain ⟨p, n⟩ := r
-      simp only at e hn
-      subst e hn
-      exact Or.inl rfl
-
 /-- ⭐**Agreement passes under a binder**, the slot given the same object. -/
 theorem Env.Agree.bind {Γ : Ctx} {η η' : Env M} (h : Env.Agree Γ.tree η η') (T : Ty)
-    (hT : Γ.tree.SuppTy T) (o : M.frame.Obj) :
+    (hT : Γ.toView.WfTy T) (o : M.frame.Obj) :
     Env.Agree (Γ.bind T hT).tree (η.set ⟨Γ.focus, .bnd Γ.sd⟩ o)
       (η'.set ⟨Γ.focus, .bnd Γ.sd⟩ o) := by
   refine ⟨fun q hq => h.world q ?_, fun r hr => ?_⟩
@@ -246,9 +201,10 @@ mutual
     | _, _, .pair s t, h => by simp only [Term.interp, Term.interp_agree s h, Term.interp_agree t h]
     | V, _, .nutm (B := B) t, h => by
         have hB := Tree.suppTy_abst_add (f := true) (Term.suppTy t)
-        simp only [Term.interp, h.world _ V.here]
+        simp only [Term.interp]
+        rw [h.world _ V.here]
         congr 1
-        · funext v
+        · funext v _
           exact Env.semTy_congr h.world h.root (k := 1) (fun i hi => by
             cases i with
             | zero => rfl
@@ -262,14 +218,15 @@ mutual
         have hs : V.tree.SuppAddr y := hy.elim fun _ hX => (V.good.wit' hX).1
         simp only [Term.interp]
         rw [Term.interp_agree u (h.openW y), h.get hs]
-    | V, _, .diatm (A := A) x hx u, h => by
+    | V, _, .diatm (A := A) x hx _ u, h => by
         have hA := Tree.suppTy_abst_add (f := true)
           (Tree.openW_le _ (V.contC x) (Term.suppTy u))
         have hy : V.child.tree.SuppAddr (V.contC x) :=
           hx.elim fun _ hX => (V.child.good.wit' (View.wit_contC hX)).1
-        simp only [Term.interp, h.world _ V.here]
+        simp only [Term.interp]
+        rw [h.world _ V.here]
         congr 1
-        · funext v
+        · funext v _
           exact Env.semTy_congr h.world h.root (k := 1) (fun i hi => by
             cases i with
             | zero => rfl

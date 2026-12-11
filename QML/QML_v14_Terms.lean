@@ -15,7 +15,9 @@ its components and values.
 * `opm y u`: an object of `◇⁰_y B`, from a term `u` with the possible content `y` opened.
 * `diatm x u`: a possible object built on the held possible object `x` (visible at the focus), from
   a term `u` at the new frozen branch, with `x`'s content there opened (`View.diaBody`); its
-  content type is `u`'s closed over the branch.  It is
+  content type is `u`'s closed over the branch, and must be well formed at the branch without the
+  opening, as `◇A` forms it: the opening serves the term, not its type, which can mention `x`'s
+  content only under `◇⁰`, as a formula can.  It is
   present where `x` is: a term redescribes contents, and never makes a new extent (D18).
 -/
 
@@ -85,7 +87,8 @@ mutual
         Term σ (V.openW y hy) B → Term σ V (.opn y B)
     /-- `◇A`'s objects: built on a held possible object `x`, from a term at the new branch with
         `x`'s content opened (D18). -/
-    | diatm {V : View} {A : Ty} (x : Addr) (hx : ∃ X, V.Ty x (.dia X)) :
+    | diatm {V : View} {A : Ty} (x : Addr) (hx : ∃ X, V.Ty x (.dia X))
+        (hA : V.child.tree.WfTy V.c A) :
         Term σ (V.diaBody x hx) A → Term σ V (.dia (A.abst 0 V.c))
 end
 
@@ -165,7 +168,7 @@ theorem Term.suppTy : ∀ {V : View} {T : Ty}, Term σ V T → V.tree.SuppTy T
   | V, _, .opm y hy u => by
       have hu := Term.suppTy u
       exact ⟨hy.elim fun _ hX => (V.good.wit' hX).1, Tree.openW_le _ y hu⟩
-  | V, _, .diatm x hx u => by
+  | V, _, .diatm x hx _ u => by
       have hu := Term.suppTy u
       exact Tree.suppTy_abst_add (Tree.openW_le _ (V.contC x) hu)
 
