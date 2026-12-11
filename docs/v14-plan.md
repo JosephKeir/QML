@@ -474,6 +474,22 @@ extent world as `ν.B` binds the successor: `A` under one more index, opened whe
   `WFF.inst_eqHL`/`R`); ⭐`Proof.eqH_symm`, `Proof.eqH_trans` (V13's, by Leibniz).  No `sorry`;
   choice-free.  Port step 1 (ND, `≡`, Leibniz, `≡` an equivalence) is done.
 
+### 7.2e The port, step 2 (soundness), 2026-12-11
+
+Soundness itself (`Proof.sound`, for full models) was built with the prototype.  `Model.Full` stays
+a condition (§7.3's fallback), so V13's compilation to combinators (`QML_v13_Full`) has no
+counterpart; what it gave is proved instead:
+* `QML_v14_SemEqH`: ⭐`sat_eqH`, `≡` means identity in a full model (at `ν.B` by `ev_inj`, at `◇A`
+  by `pos_inj`; values read through introductions, `Term.interp_nu`/`interp_dia`).
+* `QML_v14_Full`: `Model.one` (one world, every possible object present everywhere) and
+  ⭐`Model.one_full`, by induction on terms (a body's type at a successor is its family's,
+  `Env.sem_push`), so the condition is met; ⭐`Proof.consistent` at the root context
+  (`Ctx.root`, one empty layer); ⭐`Term.extent_held` (D18: a `◇A` term's object is present
+  just where the object it is built on is).
+* Left to step 5 with their axioms: V13's `Cover.sound` (strong laws) and the B/D lifts.
+
+No `sorry`; standard axioms only.  Not yet committed.
+
 ### 7.3 Terms' values: operations, with a Henkin fallback
 
 Goal (user): term-free models, with the carriers closed under operations, as V13's `Comb`/`Frame.Ops`, for K's term
