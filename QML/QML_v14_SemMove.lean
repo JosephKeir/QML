@@ -65,14 +65,14 @@ theorem semTy_move (h : Along ρ ν P Q η η') :
   | k, b, w, .nu _, hA => by
       simp only [Ty.move, semTy]
       congr 1
-      funext v _
+      funext v
       exact semTy_move (k := k + 1) h _ w hA
   | _, b, _, .at _ _, hA => by
       simp only [Ty.move, semTy, wsem_move h b hA.1, semTy_move h b _ hA.2]
   | k, b, w, .dia _, hA => by
       simp only [Ty.move, semTy]
       congr 1
-      funext v _
+      funext v
       exact semTy_move (k := k + 1) h _ v hA
 
 end Env

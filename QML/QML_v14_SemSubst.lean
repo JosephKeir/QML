@@ -485,19 +485,19 @@ theorem Subst.env_set {θ : Subst σ} {Γ Δ : Ctx} (h : θ.OnC Γ Δ) (η : Env
 
 /-! ## Terms and formulas -/
 
-/-- A `ν`-object's value, its family given pointwise. -/
-theorem Model.nuVal_congr' {w : M.frame.W} {G G' : M.Fam w} (hG : ∀ v hv, G v hv = G' v hv)
+/-- A `ν`-object's value, its family given at every world. -/
+theorem Model.nuVal_congr' {w : M.frame.W} {G G' : M.Fam w} (hG : ∀ v, G v = G' v)
     {I I' : M.frame.W → Option M.frame.Obj} (hI : ∀ v, M.frame.R w v → I v = I' v) :
     M.nuVal w G I = M.nuVal w G' I' := by
-  obtain rfl : G = G' := funext fun v => funext (hG v)
+  obtain rfl : G = G' := funext hG
   exact Model.nuVal_congr hI
 
-/-- A possible object's value, its family given pointwise. -/
-theorem Model.diaVal_congr' {w : M.frame.W} {G G' : M.Fam w} (hG : ∀ v hv, G v hv = G' v hv)
+/-- A possible object's value, its family given at every world. -/
+theorem Model.diaVal_congr' {w : M.frame.W} {G G' : M.Fam w} (hG : ∀ v, G v = G' v)
     {E E' : M.frame.W → Prop} (hE : ∀ v, M.frame.R w v → (E v ↔ E' v))
     {I I' : M.frame.W → Option M.frame.Obj} (hI : ∀ v, M.frame.R w v → E v → I v = I' v) :
     M.diaVal w G E I = M.diaVal w G' E' I' := by
-  obtain rfl : G = G' := funext fun v => funext (hG v)
+  obtain rfl : G = G' := funext hG
   exact Model.diaVal_congr hE hI
 
 /-- An address supported by a tree reads the same under any bound worlds. -/
@@ -536,9 +536,8 @@ mutual
         rw [Term.interp_cast]
         simp only [Term.interp]
         rw [hw]
-        refine Model.nuVal_congr' (fun v hv => ?_) (fun v hv => ?_)
-        · have hη₁ : (η.push W.c v).Fits W.child.tree := hη.push W.good W.here true hv
-          have pW : Env.Agree W.tree η (η.push W.c v) :=
+        refine Model.nuVal_congr' (fun v => ?_) (fun v hv => ?_)
+        · have pW : Env.Agree W.tree η (η.push W.c v) :=
             Env.Agree.push_self η (W.not_has_bd W.focus) v
           have pV : Env.Agree V.tree (θ.env η) ((θ.env η).push V.c v) :=
             Env.Agree.push_self (θ.env η) (V.not_has_bd V.focus) v
@@ -582,9 +581,8 @@ mutual
         rw [Term.interp_cast]
         simp only [Term.interp]
         rw [hw]
-        refine Model.diaVal_congr' (fun v hv => ?_) (fun v hv => ?_) (fun v hv hE => ?_)
-        · have hη₁ : (η.push W.c v).Fits W.child.tree := hη.push W.good W.here true hv
-          have pW : Env.Agree W.tree η (η.push W.c v) :=
+        refine Model.diaVal_congr' (fun v => ?_) (fun v hv => ?_) (fun v hv hE => ?_)
+        · have pW : Env.Agree W.tree η (η.push W.c v) :=
             Env.Agree.push_self η (W.not_has_bd W.focus) v
           have pV : Env.Agree V.tree (θ.env η) ((θ.env η).push V.c v) :=
             Env.Agree.push_self (θ.env η) (V.not_has_bd V.focus) v

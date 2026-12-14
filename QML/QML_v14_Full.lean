@@ -52,7 +52,7 @@ def Frame.one (σ : Signature) : Frame.{0} σ where
   eucl _ := fun _ _ => trivial
 
 /-- Its one object of each type. -/
-def Frame.one.pt : (S : SemTy (Frame.one σ).W (Frame.one σ).R) → (w : (Frame.one σ).W) →
+def Frame.one.pt : (S : SemTy (Frame.one σ).W) → (w : (Frame.one σ).W) →
     (Frame.one σ).Dom w S
   | .base, _ => PUnit.unit
   | .unit, _ => PUnit.unit
@@ -61,7 +61,7 @@ def Frame.one.pt : (S : SemTy (Frame.one σ).W (Frame.one σ).R) → (w : (Frame
   | .at v S, _ => Frame.one.pt S v
   | .dia _ _, _ => PUnit.unit
 
-theorem Frame.one.eq : ∀ {S : SemTy (Frame.one σ).W (Frame.one σ).R} {w : (Frame.one σ).W}
+theorem Frame.one.eq : ∀ {S : SemTy (Frame.one σ).W} {w : (Frame.one σ).W}
     (x y : (Frame.one σ).Dom w S), x = y
   | .base, _, _, _ => rfl
   | .unit, _, _, _ => rfl
@@ -172,13 +172,13 @@ theorem Model.one_full : (Model.one σ).Full := fun _ _ t η hη => Term.interp_
     the object it is built on is, among the worlds accessible from here. -/
 theorem Term.extent_held {M : Model.{u} σ} {η : Env M} {V : View} (hη : η.Fits V.tree) {A : Ty}
     (t : Term σ V (.dia A)) {o : M.frame.Obj} (ht : Term.interp η t = some o) :
-    ∃ (q : M.frame.Pos (η.world V.focus) (fun v _ => η.semTy (Bnd.cons v η.ρ₀) v A))
+    ∃ (q : M.frame.Pos (η.world V.focus) (fun v => η.semTy (Bnd.cons v η.ρ₀) v A))
       (w : M.frame.W) (G : M.Fam w) (p : M.frame.Pos w G),
       o = ⟨η.world V.focus, .dia _ _, q⟩ ∧ η.get η.ρ₀ t.diaHeld = some ⟨w, .dia w G, p⟩ ∧
       ∀ v, M.ext q v ↔ M.frame.R (η.world V.focus) v ∧ M.ext p v := by
   obtain ⟨X, hX⟩ := t.diaHeld_ty
   obtain ⟨p, hp⟩ := hη.get _ _ hX.2
-  have hp' : η.get η.ρ₀ t.diaHeld = some ⟨_, .dia _ (fun v _ => η.semTy (Bnd.cons v η.ρ₀) v X),
+  have hp' : η.get η.ρ₀ t.diaHeld = some ⟨_, .dia _ (fun v => η.semTy (Bnd.cons v η.ρ₀) v X),
       p⟩ := hp
   rw [Term.interp_dia] at ht
   obtain ⟨q, rfl, he, -⟩ := Model.diaVal_some ht

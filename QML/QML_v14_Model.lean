@@ -5,9 +5,11 @@ import QML.QML_v14_WFF
 
 `docs/v14-plan.md` §7.2–7.3: the model mirrors the syntax.
 
-* **Semantic types** (`SemTy W R`): the raw types with their references resolved.  `ν` and `◇`
-  name the world `w` they are formed at and take their bodies as families over its successors
-  (`(v : W) → R w v → SemTy W R`), and `@` names a world.
+* **Semantic types** (`SemTy W`): the raw types with their references resolved.  `ν` and `◇`
+  name the world `w` they are formed at and take their bodies as families over every world
+  (`W → SemTy W`), and `@` names a world.  Objects are read only at successors; the family's
+  values elsewhere keep types apart, so that types do not share a carrier where `w` has no
+  successors (plan §7.2g).
 * **A frame**: worlds, accessibility with the flags' conditions, and opaque carriers: `D w` (base),
   `Nec w F` (`ν`-types), `Pos w F` (`◇`-types).  `Dom w S` is by recursion on `S`: `@v S` has no
   carrier of its own (`Dom v S`).
@@ -33,15 +35,15 @@ variable [ModalSys] {σ : Signature}
 /-! ## Semantic types -/
 
 /-- ⭐**Semantic types** over the worlds `W`: the raw types with their references resolved. -/
-inductive SemTy (W : Type u) (R : W → W → Prop) : Type u where
+inductive SemTy (W : Type u) : Type u where
   | base
   | unit
-  | prod (S T : SemTy W R)
-  /-- Formed at `w`: a family over the successors of `w`. -/
-  | nu (w : W) (F : (v : W) → R w v → SemTy W R)
-  | at (v : W) (S : SemTy W R)
-  /-- Formed at `w`: the content family over the successors of `w`. -/
-  | dia (w : W) (F : (v : W) → R w v → SemTy W R)
+  | prod (S T : SemTy W)
+  /-- Formed at `w`: the body's type at each world, read as `w`'s successor. -/
+  | nu (w : W) (F : W → SemTy W)
+  | at (v : W) (S : SemTy W)
+  /-- Formed at `w`: the content's type at each world, read as `w`'s successor. -/
+  | dia (w : W) (F : W → SemTy W)
 
 /-! ## Frames -/
 
@@ -52,9 +54,9 @@ structure Frame (σ : Signature) where
   /-- Base objects. -/
   D : W → Type u
   /-- `ν`-objects held at `w`, of the family `F`. -/
-  Nec : (w : W) → ((v : W) → R w v → SemTy W R) → Type u
+  Nec : (w : W) → (W → SemTy W) → Type u
   /-- Possible objects held at `w`, of the content family `F`. -/
-  Pos : (w : W) → ((v : W) → R w v → SemTy W R) → Type u
+  Pos : (w : W) → (W → SemTy W) → Type u
   funcInterp : (f : σ.FuncSyms) → (w : W) → (Fin (σ.funcArity f) → D w) → D w
   serial : ModalSys.D = true → ∀ w, ∃ v, R w v
   refl : ModalSys.T = true → ∀ w, R w w
@@ -67,7 +69,7 @@ namespace Frame
 variable (F : Frame.{u} σ)
 
 /-- ⭐**The objects of a semantic type at a world.** -/
-def Dom : F.W → SemTy F.W F.R → Type u
+def Dom : F.W → SemTy F.W → Type u
   | w, .base => F.D w
   | _, .unit => PUnit
   | w, .prod S T => Dom w S × Dom w T
@@ -76,21 +78,21 @@ def Dom : F.W → SemTy F.W F.R → Type u
   | _, .dia w G => F.Pos w G
 
 /-- ⭐**An object**, with its world and type. -/
-abbrev Obj : Type u := Σ (w : F.W) (S : SemTy F.W F.R), F.Dom w S
+abbrev Obj : Type u := Σ (w : F.W) (S : SemTy F.W), F.Dom w S
 
 variable {F}
 
 open Classical in
 /-- An object read as one of the given world and type, if it is one. -/
-noncomputable def Obj.as (w : F.W) (S : SemTy F.W F.R) : F.Obj → Option (F.Dom w S)
+noncomputable def Obj.as (w : F.W) (S : SemTy F.W) : F.Obj → Option (F.Dom w S)
   | ⟨w', S', x⟩ => if h : w' = w ∧ S' = S then some (cast (by rw [h.1, h.2]) x) else none
 
-theorem Obj.as_self {w : F.W} {S : SemTy F.W F.R} (x : F.Dom w S) :
+theorem Obj.as_self {w : F.W} {S : SemTy F.W} (x : F.Dom w S) :
     Obj.as w S ⟨w, S, x⟩ = some x := by
   simp [Obj.as]
 
 /-- An object of equal world and type is one of the other's. -/
-theorem Obj.eq_of_eq {w w' : F.W} {S S' : SemTy F.W F.R} (hw : w = w') (hS : S = S')
+theorem Obj.eq_of_eq {w w' : F.W} {S S' : SemTy F.W} (hw : w = w') (hS : S = S')
     (x : F.Dom w S) : ∃ x' : F.Dom w' S', (⟨w, S, x⟩ : F.Obj) = ⟨w', S', x'⟩ := by
   subst hw hS
   exact ⟨x, rfl⟩
@@ -105,17 +107,17 @@ end Frame
 structure Model (σ : Signature) where
   frame : Frame.{u} σ
   relInterp : (r : σ.RelSyms) → (w : frame.W) → (Fin (σ.relArity r) → frame.D w) → Prop
-  ev : {w : frame.W} → {G : (v : frame.W) → frame.R w v → SemTy frame.W frame.R} →
-    frame.Nec w G → (v : frame.W) → (h : frame.R w v) → frame.Dom w (G v h)
-  ev_inj : ∀ {w : frame.W} {G : (v : frame.W) → frame.R w v → SemTy frame.W frame.R}
+  ev : {w : frame.W} → {G : frame.W → SemTy frame.W} →
+    frame.Nec w G → (v : frame.W) → (h : frame.R w v) → frame.Dom w (G v)
+  ev_inj : ∀ {w : frame.W} {G : frame.W → SemTy frame.W}
     {a b : frame.Nec w G}, (∀ v (h : frame.R w v), ev a v h = ev b v h) → a = b
-  ext : {w : frame.W} → {G : (v : frame.W) → frame.R w v → SemTy frame.W frame.R} →
+  ext : {w : frame.W} → {G : frame.W → SemTy frame.W} →
     frame.Pos w G → frame.W → Prop
-  ext_R : ∀ {w : frame.W} {G : (v : frame.W) → frame.R w v → SemTy frame.W frame.R}
+  ext_R : ∀ {w : frame.W} {G : frame.W → SemTy frame.W}
     (p : frame.Pos w G) {v : frame.W}, ext p v → frame.R w v
-  cont : {w : frame.W} → {G : (v : frame.W) → frame.R w v → SemTy frame.W frame.R} →
-    (p : frame.Pos w G) → (v : frame.W) → (h : ext p v) → frame.Dom v (G v (ext_R p h))
-  pos_inj : ∀ {w : frame.W} {G : (v : frame.W) → frame.R w v → SemTy frame.W frame.R}
+  cont : {w : frame.W} → {G : frame.W → SemTy frame.W} →
+    (p : frame.Pos w G) → (v : frame.W) → (h : ext p v) → frame.Dom v (G v)
+  pos_inj : ∀ {w : frame.W} {G : frame.W → SemTy frame.W}
     {p q : frame.Pos w G},
     (∀ v, ext p v ↔ ext q v) → (∀ v hp hq, cont p v hp = cont q v hq) → p = q
 
@@ -131,29 +133,29 @@ noncomputable def stepObj (ws : WRef → M.frame.W) : M.frame.Obj → Step → O
   | ⟨w, .prod S _, x⟩, .fst => some ⟨w, S, (x : M.frame.Dom w S × _).1⟩
   | ⟨w, .prod _ T, x⟩, .snd => some ⟨w, T, (x : _ × M.frame.Dom w T).2⟩
   | ⟨_, .nu w G, n⟩, .app u =>
-      if h : M.frame.R w (ws u) then some ⟨w, G (ws u) h, M.ev n (ws u) h⟩ else none
+      if h : M.frame.R w (ws u) then some ⟨w, G (ws u), M.ev n (ws u) h⟩ else none
   | ⟨_, .at v S, x⟩, .at _ => some ⟨v, S, x⟩
   | ⟨_, .dia _ G, p⟩, .dia u =>
-      if h : M.ext p (ws u) then some ⟨ws u, G (ws u) (M.ext_R p h), M.cont p (ws u) h⟩ else none
+      if h : M.ext p (ws u) then some ⟨ws u, G (ws u), M.cont p (ws u) h⟩ else none
   | _, _ => none
 
 open Classical in
 /-- ⭐**A `ν`-object from its values**: one held at `w` of the family `G` whose value at each
     successor `v` is `I v`, if there is one. -/
 noncomputable def nuVal (w : M.frame.W)
-    (G : (v : M.frame.W) → M.frame.R w v → SemTy M.frame.W M.frame.R)
+    (G : M.frame.W → SemTy M.frame.W)
     (I : M.frame.W → Option M.frame.Obj) : Option M.frame.Obj :=
-  if h : ∃ n : M.frame.Nec w G, ∀ v (hv : M.frame.R w v), I v = some ⟨w, G v hv, M.ev n v hv⟩
+  if h : ∃ n : M.frame.Nec w G, ∀ v (hv : M.frame.R w v), I v = some ⟨w, G v, M.ev n v hv⟩
   then some ⟨w, .nu w G, h.choose⟩ else none
 
 open Classical in
 /-- ⭐**A possible object from its contents**: one held at `w` present at the successors where `E`
     holds, with the content `I v` at each, if there is one. -/
 noncomputable def diaVal (w : M.frame.W)
-    (G : (v : M.frame.W) → M.frame.R w v → SemTy M.frame.W M.frame.R)
+    (G : M.frame.W → SemTy M.frame.W)
     (E : M.frame.W → Prop) (I : M.frame.W → Option M.frame.Obj) : Option M.frame.Obj :=
   if h : ∃ q : M.frame.Pos w G, (∀ v, M.ext q v ↔ M.frame.R w v ∧ E v) ∧
-      ∀ v (hv : M.ext q v), I v = some ⟨v, G v (M.ext_R q hv), M.cont q v hv⟩
+      ∀ v (hv : M.ext q v), I v = some ⟨v, G v, M.cont q v hv⟩
   then some ⟨w, .dia w G, h.choose⟩ else none
 
 end Model
@@ -190,16 +192,16 @@ noncomputable def get (ρ : ℕ → M.frame.W) : Addr → Option M.frame.Obj
 /-- ⭐**A type's meaning at the world `w`** where it is formed: references resolved; `ν`'s and `◇`'s
     bound world the family's argument, ranging over the successors of `w`; `@u A` formed at `u`'s
     world. -/
-noncomputable def semTy (ρ : ℕ → M.frame.W) : M.frame.W → Ty → SemTy M.frame.W M.frame.R
+noncomputable def semTy (ρ : ℕ → M.frame.W) : M.frame.W → Ty → SemTy M.frame.W
   | _, .base => .base
   | _, .unit => .unit
   | w, .prod A B => .prod (semTy ρ w A) (semTy ρ w B)
-  | w, .nu B => .nu w fun v _ => semTy (Bnd.cons v ρ) w B
+  | w, .nu B => .nu w fun v => semTy (Bnd.cons v ρ) w B
   | _, .at u A => .at (η.wsem ρ u) (semTy ρ (η.wsem ρ u) A)
-  | w, .dia A => .dia w fun v _ => semTy (Bnd.cons v ρ) v A
+  | w, .dia A => .dia w fun v => semTy (Bnd.cons v ρ) v A
 
 /-- A closed type's meaning at `w`. -/
-noncomputable abbrev sem (w : M.frame.W) (T : Ty) : SemTy M.frame.W M.frame.R := η.semTy η.ρ₀ w T
+noncomputable abbrev sem (w : M.frame.W) (T : Ty) : SemTy M.frame.W := η.semTy η.ρ₀ w T
 
 /-- ⭐**A new position sent to `v`**: `ν`'s environment, the new position's roots none. -/
 def push (p : Pos) (v : M.frame.W) : Env M where
@@ -272,12 +274,12 @@ mutual
         (Term.interp η s).bind fun o₁ => (Term.interp η t).bind fun o₂ => o₁.pair o₂
     | η, V, _, .nutm (B := B) t =>
         M.nuVal (η.world V.focus)
-          (fun v _ => η.semTy (Bnd.cons v η.ρ₀) (η.world V.focus) (B.abst 0 V.c))
+          (fun v => η.semTy (Bnd.cons v η.ρ₀) (η.world V.focus) (B.abst 0 V.c))
           fun v => Term.interp (η.push V.c v) t
     | η, V, _, .atm _ _ u =>
         (Term.interp η u).map fun o => ⟨η.world V.focus, .at o.1 o.2.1, o.2.2⟩
     | η, V, _, .diatm (A := A) x _ _ u =>
-        M.diaVal (η.world V.focus) (fun v _ => η.semTy (Bnd.cons v η.ρ₀) v (A.abst 0 V.c))
+        M.diaVal (η.world V.focus) (fun v => η.semTy (Bnd.cons v η.ρ₀) v (A.abst 0 V.c))
           (fun v => ((η.push V.c v).get η.ρ₀ (V.contC x)).isSome)
           fun v => Term.interp (η.push V.c v) u
 end

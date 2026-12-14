@@ -20,15 +20,6 @@ variable [ModalSys] {σ : Signature}
 
 /-! ## Readings and images -/
 
-/-- Contexts with the same focus have the same place on a tree. -/
-theorem Ctx.on_focus {Γ Γ' C : Ctx} (hx : Γ.In C) (hx' : Γ'.In C) (e : Γ.focus = Γ'.focus) :
-    Γ.on C hx = Γ'.on C hx' := by
-  obtain ⟨⟨L, b, f, g, h⟩, th⟩ := Γ
-  obtain ⟨⟨L', b', f', g', h'⟩, th'⟩ := Γ'
-  dsimp only at e
-  subst e
-  rfl
-
 namespace Hyp
 
 /-- A hypothesis at a context reads as itself there. -/

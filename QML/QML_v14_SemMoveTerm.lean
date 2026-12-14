@@ -135,7 +135,7 @@ mutual
         simp only [Term.interp]
         rw [h.focus, hη.world _ V.here]
         congr 1
-        · funext v _
+        · funext v
           rw [h.close (Term.suppTy t)]
           exact hη.semTy1 v _ (Tree.suppTy_abst_add (Term.suppTy t))
         · funext v
@@ -154,7 +154,7 @@ mutual
         simp only [Term.interp]
         rw [h.focus, hη.world _ V.here]
         congr 1
-        · funext v _
+        · funext v
           rw [h.close (Tree.openW_le V.child.tree (V.contC x) (Term.suppTy u))]
           exact hη.semTy1 v v
             (Tree.suppTy_abst_add (Tree.openW_le V.child.tree (V.contC x) (Term.suppTy u)))

@@ -78,7 +78,7 @@ theorem semTy_congr {P : Pos → Prop} {Q : Root → Prop} {η η' : Env M}
   | k, ρ, ρ', w, .nu B, hρ, h => by
       simp only [semTy]
       congr 1
-      funext v _
+      funext v
       refine semTy_congr hw hr (k := k + 1) (fun i hi => ?_) h
       cases i with
       | zero => rfl
@@ -88,7 +88,7 @@ theorem semTy_congr {P : Pos → Prop} {Q : Root → Prop} {η η' : Env M}
   | k, ρ, ρ', w, .dia A, hρ, h => by
       simp only [semTy]
       congr 1
-      funext v _
+      funext v
       refine semTy_congr hw hr (k := k + 1) (fun i hi => ?_) h
       cases i with
       | zero => rfl
@@ -103,7 +103,7 @@ theorem semTy_world {η η' : Env M} (h : η.world = η'.world) :
   | ρ, w, .nu B => by
       simp only [semTy]
       congr 1
-      funext v _
+      funext v
       exact semTy_world h _ w B
   | ρ, _, .at u A => by
       have hu : η.wsem ρ u = η'.wsem ρ u := by cases u <;> simp only [wsem, h]
@@ -111,7 +111,7 @@ theorem semTy_world {η η' : Env M} (h : η.world = η'.world) :
   | ρ, _, .dia A => by
       simp only [semTy]
       congr 1
-      funext v _
+      funext v
       exact semTy_world h _ v A
 
 /-- ⭐**Closing**: a closed type `B` in an environment sending `c` to `v` means what `B` closed
@@ -221,7 +221,7 @@ mutual
         simp only [Term.interp]
         rw [h.world _ V.here]
         congr 1
-        · funext v _
+        · funext v
           exact Env.semTy_congr h.world h.root (k := 1) (fun i hi => by
             cases i with
             | zero => rfl
@@ -239,7 +239,7 @@ mutual
         simp only [Term.interp]
         rw [h.world _ V.here]
         congr 1
-        · funext v _
+        · funext v
           exact Env.semTy_congr h.world h.root (k := 1) (fun i hi => by
             cases i with
             | zero => rfl

@@ -19,7 +19,7 @@ variable [ModalSys] {σ : Signature} {M : Model.{u} σ}
 
 /-! ## Values read through introductions -/
 
-theorem Frame.Obj.mk_inj {F : Frame.{u} σ} {w : F.W} {S : SemTy F.W F.R} {x y : F.Dom w S}
+theorem Frame.Obj.mk_inj {F : Frame.{u} σ} {w : F.W} {S : SemTy F.W} {x y : F.Dom w S}
     (h : (⟨w, S, x⟩ : F.Obj) = ⟨w, S, y⟩) : x = y :=
   eq_of_heq (Sigma.mk.inj_iff.mp (eq_of_heq (Sigma.mk.inj_iff.mp h).2)).2
 
@@ -29,7 +29,7 @@ theorem Env.ρ₀_push (η : Env M) {c : Pos} (hc : c ≠ []) (v : M.frame.W) :
   funext fun _ => if_neg (Ne.symm hc)
 
 theorem Term.interp_pair {η : Env M} {V : View} {A B : Ty} {s : Term σ V A} {t : Term σ V B}
-    {w : M.frame.W} {S T : SemTy M.frame.W M.frame.R} {a : M.frame.Dom w S} {b : M.frame.Dom w T}
+    {w : M.frame.W} {S T : SemTy M.frame.W} {a : M.frame.Dom w S} {b : M.frame.Dom w T}
     (hs : Term.interp η s = some ⟨w, S, a⟩) (ht : Term.interp η t = some ⟨w, T, b⟩) :
     Term.interp η (.pair s t) =
       some ⟨w, .prod S T, ((a, b) : M.frame.Dom w S × M.frame.Dom w T)⟩ := by
@@ -47,14 +47,14 @@ theorem Term.interp_wkTo {η : Env M} {V W : View} (hf : W.focus = V.focus)
 /-- A `ν`-object's value, through its body. -/
 theorem Term.interp_nu (η : Env M) {V : View} {B : Ty} (t : Term σ V (.nu B)) :
     Term.interp η t = M.nuVal (η.world V.focus)
-      (fun v _ => η.semTy (Bnd.cons v η.ρ₀) (η.world V.focus) B)
+      (fun v => η.semTy (Bnd.cons v η.ρ₀) (η.world V.focus) B)
       (fun v => Term.interp (η.push V.c v) t.nuBody) := by
   cases t with
   | nutm t₀ => simp only [Term.interp, Term.nuBody, Term.interp_cast]
 
 /-- A possible object's value, through what it holds and its content. -/
 theorem Term.interp_dia (η : Env M) {V : View} {A : Ty} (t : Term σ V (.dia A)) :
-    Term.interp η t = M.diaVal (η.world V.focus) (fun v _ => η.semTy (Bnd.cons v η.ρ₀) v A)
+    Term.interp η t = M.diaVal (η.world V.focus) (fun v => η.semTy (Bnd.cons v η.ρ₀) v A)
       (fun v => ((η.push V.c v).get η.ρ₀ (V.contC t.diaHeld)).isSome)
       (fun v => Term.interp (η.push V.c v) t.diaBodyTm) := by
   cases t with

@@ -141,7 +141,7 @@ end Env.Fits
 theorem Model.nuVal_some {w : M.frame.W} {G : M.Fam w}
     {I : M.frame.W → Option M.frame.Obj} {o : M.frame.Obj} (h : M.nuVal w G I = some o) :
     ∃ n : M.frame.Nec w G, o = ⟨w, .nu w G, n⟩ ∧
-      ∀ v (hv : M.frame.R w v), I v = some ⟨w, G v hv, M.ev n v hv⟩ := by
+      ∀ v (hv : M.frame.R w v), I v = some ⟨w, G v, M.ev n v hv⟩ := by
   unfold Model.nuVal at h
   split_ifs at h with hc
   cases h
@@ -151,7 +151,7 @@ theorem Model.diaVal_some {w : M.frame.W} {G : M.Fam w}
     {E : M.frame.W → Prop} {I : M.frame.W → Option M.frame.Obj} {o : M.frame.Obj}
     (h : M.diaVal w G E I = some o) :
     ∃ q : M.frame.Pos w G, o = ⟨w, .dia w G, q⟩ ∧ (∀ v, M.ext q v ↔ M.frame.R w v ∧ E v) ∧
-      ∀ v (hv : M.ext q v), I v = some ⟨v, G v (M.ext_R q hv), M.cont q v hv⟩ := by
+      ∀ v (hv : M.ext q v), I v = some ⟨v, G v, M.cont q v hv⟩ := by
   unfold Model.diaVal at h
   split_ifs at h with hc
   cases h
@@ -163,8 +163,8 @@ theorem Model.nuVal_congr {w : M.frame.W} {G : M.Fam w}
     M.nuVal w G I = M.nuVal w G I' := by
   unfold Model.nuVal
   have e : (fun n : M.frame.Nec w G =>
-      ∀ v (hv : M.frame.R w v), I v = some ⟨w, G v hv, M.ev n v hv⟩) =
-      fun n => ∀ v (hv : M.frame.R w v), I' v = some ⟨w, G v hv, M.ev n v hv⟩ :=
+      ∀ v (hv : M.frame.R w v), I v = some ⟨w, G v, M.ev n v hv⟩) =
+      fun n => ∀ v (hv : M.frame.R w v), I' v = some ⟨w, G v, M.ev n v hv⟩ :=
     funext fun n => propext (forall_congr' fun v => forall_congr' fun hv => by rw [hI v hv])
   rw [e]
 
@@ -175,9 +175,9 @@ theorem Model.diaVal_congr {w : M.frame.W} {G : M.Fam w}
     M.diaVal w G E I = M.diaVal w G E' I' := by
   unfold Model.diaVal
   have e : (fun q : M.frame.Pos w G => (∀ v, M.ext q v ↔ M.frame.R w v ∧ E v) ∧
-      ∀ v (hv : M.ext q v), I v = some ⟨v, G v (M.ext_R q hv), M.cont q v hv⟩) =
+      ∀ v (hv : M.ext q v), I v = some ⟨v, G v, M.cont q v hv⟩) =
       fun q => (∀ v, M.ext q v ↔ M.frame.R w v ∧ E' v) ∧
-        ∀ v (hv : M.ext q v), I' v = some ⟨v, G v (M.ext_R q hv), M.cont q v hv⟩ := by
+        ∀ v (hv : M.ext q v), I' v = some ⟨v, G v, M.cont q v hv⟩ := by
     have hE' : ∀ v, (M.frame.R w v ∧ E v) ↔ (M.frame.R w v ∧ E' v) := fun v =>
       ⟨fun ⟨h₁, h₂⟩ => ⟨h₁, (hE v h₁).mp h₂⟩, fun ⟨h₁, h₂⟩ => ⟨h₁, (hE v h₁).mpr h₂⟩⟩
     funext q

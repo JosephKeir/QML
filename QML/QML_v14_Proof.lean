@@ -90,6 +90,15 @@ def on (Δ Γ : Ctx) (h : Δ.In Γ) : Ctx where
 
 theorem inc_on {Δ Γ : Ctx} (h : Δ.In Γ) : Δ.Inc (Δ.on Γ h) := ⟨h.tree, rfl, h.sd⟩
 
+/-- Contexts with the same focus have the same place on a tree. -/
+theorem on_focus {Γ Γ' C : Ctx} (hx : Γ.In C) (hx' : Γ'.In C) (e : Γ.focus = Γ'.focus) :
+    Γ.on C hx = Γ'.on C hx' := by
+  obtain ⟨⟨L, b, f, g, h⟩, th⟩ := Γ
+  obtain ⟨⟨L', b', f', g', h'⟩, th'⟩ := Γ'
+  dsimp only at e
+  subst e
+  rfl
+
 end Ctx
 
 /-! ## Hypotheses -/

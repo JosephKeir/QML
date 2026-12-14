@@ -304,7 +304,8 @@ extent world as `ν.B` binds the successor: `A` under one more index, opened whe
     itself).  Variables stay at base type; an address of compound type enters a rule as its
     η-expansion.  Constructive (propext, Quot.sound).
   * The syntax side is constructive (checked with `#print axioms`: propext and Quot.sound only).
-* **Families are over the successors** (decided while preparing the semantic substitution lemma,
+* *(Superseded 2026-12-14, §7.2g: families are over all worlds.)*  **Families are over the
+  successors** (decided while preparing the semantic substitution lemma,
   2026-12-10; first as `unit` padding, then, with the user, as dependent families).  `Env.semTy`
   takes the world where the type is formed; `SemTy W R` has `nu w F` and `dia w F` with
   `F : (v : W) → R w v → SemTy W R`, so a family has no value at a non-successor at all (as
@@ -566,6 +567,153 @@ Built, sorry-free, the proof side choice-free (cc14 check over SeqND, MoveSubst,
   of `Classical.choice`.
 
 Step 3 done (2026-12-14).  Next: step 4, completeness.
+
+### 7.2g The port, step 4 (completeness), in progress (2026-12-14)
+
+Built (uncommitted), sorry-free, classical (metatheory), as V13's with K's witnesses only:
+* `QML_v14_Countable`: codes for terms and formulas; a term's type is computed from its parts
+  (`ν`'s and `◇`'s bodies closed), so injectivity for terms is stated across types (`HEq`).
+* `QML_v14_Limit`: `Grow` (a stage's context used as it is: no walk, so no `lone`), `Holds`,
+  `Holds.cut`, `Holds.wk_iff` (the two places on a tree are equal, `Ctx.on_focus`, moved from NDSeq
+  to Proof), consistency and completeness of a set.
+* `QML_v14_Henkin`, `QML_v14_HenkinChain`: stages, witnesses for `∃` (`exWit`), `◇⁰` (`opnWit`)
+  and `¬ν_m` (`nuWit`, by `ν`-introduction), the chain, its limit consistent and complete,
+  `henk_ex`/`henk_opn`/`henk_nu`.  The witnesses are stated for the formula as read in a stage
+  (an equation with its weakening), so no move of a type is computed.  D and the strong laws join
+  the requests in step 5.
+
+⚠ **Found 2026-12-14: V14's K is incomplete for its semantics as it stands.**
+* *Counterexample.*  At a context with no declarations, over a signature without function symbols:
+  `(ν. goto ▢0 ⊥) → ∃x:ν.base. ⊤`.
+  * Valid in every full model: where `ν. goto ▢0 ⊥` holds the world has no successors, so every
+    `ν`-family formed there is the empty function and all `ν`-types there share one carrier
+    (`Nec w F` depends only on `F`).  `Model.Full` gives `nutm unit` a value, so that carrier is
+    inhabited.
+  * Not derivable: cut-free, `∃R` needs a term of `ν.base` (none: no base term at the focus) and
+    `νL` an arrow from the root (none).
+  * The same at `◇`: all `◇`-types at a world without successors share one `Pos` carrier, inhabited
+    once any `◇` term exists there (`∃x:◇◇base.⊤` with one held `y : ◇unit`, any signature), and
+    nested (`◇ν.base` and `◇ν.unit` when every successor has none).
+* *Cause.*  Families are over the successors (§7.2b), so they collapse where there are none.  That
+  choice was made because substitution could change a family at a non-successor, through `◇⁰_y B`
+  types; Option 0 removed them, and types are no longer substituted at all.
+* ⭐**Decided (user, 2026-12-14): option 1, families over all worlds.**  The empty family is an
+  object of a `ν`-type only if the model admits it there (Henkin semantics: carriers are the
+  admitted families, not all functions); option 2, the empty family always an object, would need a
+  new rule (no term can depend on `ν⊥`) and a `◇` counterpart against D18.  **Built:** `SemTy`
+  lost its `R` parameter; `ev`/`cont` are unchanged in meaning; `Model.nuVal_congr'`/
+  `diaVal_congr'` take families equal at every world.  Everything through `Full`, the sequents and
+  the Henkin chain builds.
+* *The fix.*  Families over all worlds: `SemTy.nu w F`,
+  `SemTy.dia w F` with `F : W → SemTy W R`.  `ev` and `cont` are still read only along arrows and
+  on the extent, so nothing else changes in meaning.  Refactor of the semantics files (drop the
+  arrow argument of families: Model, SemTyping, SemAgree, SemFits, SemMove, SemMoveTerm,
+  SemSubst, Soundness, SemEqH, Full); mechanical.
+  * The canonical model then takes **every position as a world** (those outside the limit tree
+    isolated, with a loop so that every frame law holds), so that distinct types have distinct
+    meanings and each carrier is one type's terms up to `≡`, as in V13.
+  * Rejected: tagging `ν`/`◇` with the body's shape (types of one shape still collapse at worlds
+    without successors); a rule giving terms at such worlds (a term cannot depend on a formula).
+
+⚠ **Found 2026-12-14 (before the canonical model): the canonical model is not full "by
+construction" (§7.3 assumed it).**  `Model.Full` asks every term to have a value in *every* fitting
+environment of the model, not just the canonical one.  An arbitrary environment sends a view's
+positions to any canonical worlds (two positions may go to one) and its roots to any objects.  The
+existence of `nutm`'s and `diatm`'s values (`nuVal`/`diaVal`) then needs one stage term whose
+values at all successors are the body's: Henkin's substitution argument.  Every environment's
+value of a term is the canonical value of the term *translated* along the environment (positions
+moved by its worlds, roots replaced by stage terms for their objects).  In V13 `Full` was a theorem
+of every model (operations), so the question never arose.
+* What the translation needs:
+  * a move that may identify positions.  `Tree.Moves` keeps bound slots' names, so two slots of one
+    depth at identified positions clash.  Fix: unique slot depths across a tree (a `Tree.Good`
+    field; the calculus already binds at `nextSlot`), or let term moves rename slots;
+  * `Term.interp_subst` with fullness replaced by "the entries have values" (it assumes `Full`,
+    which is what is being proved);
+  * the canonical term-value lemma (stage terms' values are their classes).
+* Options: (A, recommended) the translation, as above (standard, large); (B) §7.3's operations
+  (set aside in advance, by §7.3's analysis, never tried; world-binding combinators would
+  move the translation into a compilation proved once for every model, as V13's `Full`);
+  (C) validity in a weaker class (environment-relative fullness; not natural).  **Open: for the user.**
+* **Option B checked on paper (2026-12-14): it works, as V13's architecture with world
+  parameters.**  `Full` becomes a theorem of every model; the canonical model interprets each
+  operation on term classes; nothing translates along an arbitrary environment.
+  * *Combinators* `Comb k A B`: `A`, `B` types whose world references are bound only (`▢0..▢k-1`,
+    the parameters; no free position, since combinators belong to no tree).  Evaluated at a world
+    `w` with parameters `ρ`.  Formers: V13's (`id`, `comp`, `fst`, `snd`, `pair`, `unit`, `func`),
+    and for V14's types:
+    * `nuMap P` (`P` with one more parameter, `▢0` the successor; evaluated at `w`, since `ν`
+      keeps the focus), `nuPair`, and **`nuConst`**: an object of `w` as the `ν`-object with that
+      value at every successor (new: V13's body sat at the successor, V14's sits at `w`, so what
+      the body takes from `w` enters as a constant);
+    * `atMap G` (`G` evaluated at `ρ i`), with coercions between `@p @q A` and `@q A`
+      (`Dom` is the same; the types differ);
+    * `posMap P` (content at the successor), `strength` (`ν`-family `@▢0 A` with a possible
+      object), as V13;
+    * **`app i`**: a `ν`-object's value at the parameter world `ρ i`.  Partial: it needs
+      `R w (ρ i)`.  Needed because a body may read `n.app c` and step on with `.app t`
+      (`n : ν.ν.B`).  So evaluation takes a definedness proof (`Comb.Def w ρ`, by recursion:
+      `app i` needs the arrow, `atMap` moves the world, `nuMap` adds the successor, whose
+      `app 0` is always defined).
+  * *Operations* (`Frame.Ops`) indexed by combinator and parameters: `necMap P ρ :
+    Nec w (v ↦ ⟦A⟧(v::ρ, w)) → Nec w (v ↦ ⟦B⟧(v::ρ, w))`, with laws as V13's
+    (`ev (necMap P ρ n) v = eval P (v::ρ) w (ev n v)`, …).  Uniform in the successor by
+    construction, so §7.3's worry (operations indexed by arbitrary families) does not arise.
+  * *Compilation* (V13's `QML_v13_Full`): a term at `V` compiles to a support (addresses of `V`,
+    each typed `@p A` at its position `p`, plainly at the focus), the positions it mentions as
+    parameters, and a combinator; `interp η t = eval G (η.world ∘ params) (supp.val η)`.  Merged
+    positions are just equal parameters: no slot clash, no substitution.
+  * *Body exit* (V13's `View.Body.exit`): in K, a `nutm` body's support splits into addresses not
+    mentioning the new branch `c` (constants, via `nuConst`) and `(address at the focus).app c`
+    followed by steps (fst, snd, `.at c`, `.app t`: a step combinator).  `.dia` steps cannot
+    follow (the child opens nothing).  A `diatm` body at `c` sees the opened content and
+    `n.app c .at c` (V13's `strength` shape).  4 and 5 add V13's keep routes (`necDup`,
+    `necSide`, …): step 5.
+  * *Canonical model*: each operation is a syntactic operation on terms (`nuMap P` on `nutm b` is
+    `nutm` of `P`, its parameters instantiated at positions and `▢0` at `c`, applied to `b`;
+    `app i` on `nutm b` grafts `b` to `ρ i`; `nuConst a` is `nutm` of `a` weakened); laws from the
+    term-value lemma; well defined on `≡`-classes by Leibniz.  Still needs `semTy` injective (the
+    isolated worlds).
+  * *Size*, V13's counterparts: `Full` 790 lines, `CanonOps` 503.  V14's B: about 1.5 times
+    that (parameters, `app`'s definedness, `@`'s coercions, `nuConst`), so roughly 1500-2200.
+    Option A: roughly 1000-1500, but it edits the substitution files and `Tree.Good`.  Same order.
+  * *Risks*: `Comb.Def` threading through evaluation and the laws (dependent types); realising
+    combinators on terms needs their typing at a stage (the arrows `Def` asks for are `Acc`
+    arrows, so a late enough stage has them).
+* Also found: the extra worlds for injectivity.  Non-limit positions with trivial carriers break
+  under T (a loop needs real carriers).  Better: the chain adds infinitely many *isolated*
+  positions (parent absent, so no arrows), which are then ordinary canonical worlds.  Needs one
+  lemma: adding an unreachable layer keeps consistency (move proofs back along a map sending it to
+  any position).
+* ⭐**Decided (user, 2026-12-14): option B.  Built so far (2026-12-14): `Closed → Full` for K.**
+  The design was refined while building; it is simpler than the paper version above.
+  * *No `Ops` structure, no change to `Model`*: one term-free condition, **`Model.Closed`**
+    (`QML_v14_Comb`): every typed combinator (`Comb.Has P A B`) respecting arrows of the model
+    (`Comb.Ok P Arr x`, every `Arr a b` an arrow `R (ws a) (ws b)`) has a value of type `B` on
+    every object of type `A`, at the world of `x`.  Soundness (for `Full`) and completeness (for
+    closed models) then hold for closed models.
+  * *References resolved by a map `ws : WRef → W`* (`SemTy.ofTy ws`), not parameters; `Env.semTy`
+    is the case `ws = η.wsem ρ` (`Env.semTy_ofTy`).
+  * *Combinators untyped*, typed by the predicate `Comb.Has` (no casts).  *One binder each*, with a
+    **named** position, so a body's combinator is used as it is (no combinator abstraction):
+    `nuLam c B g` (the `ν`-object whose value at a successor `v` is `g`'s with `c` sent to `v`,
+    held where it is) and `diaLam x c B g` (the possible object on a given one, content `g`'s on
+    the content and the environment read as `@x`).  `nuMap`, `nuPair`, `nuConst`, `strength`,
+    `posMap` are instances; `app u`; `@` is transparent (`Dom w (@v S) = Dom v S`), so supports
+    carry every address as `@p A` and the `at` formers (`atOut`, `atIn`, `atRe`, `atJoin`,
+    `atMap`, `atPair`, `atUnit`) move objects between worlds without reading them.
+  * *Partiality*: `Comb.Ok` is syntactic (an arrow context, extended by the binders), not
+    "defined at every successor": at a world without successors that holds vacuously, yet the
+    canonical model must still give the value as a term.
+  * **Built** (`QML_v14_Compile`, sorry-free): supports (`Supp`, values carried to the focus), the
+    body exit for `nutm` and `diatm` (`View.Body.exit`/`supp`: an address of a body is one of the
+    tree's, or a `ν`-object of the focus applied at the new branch and steps on, or the opened
+    content), `Term.compiles`, and ⭐**`Model.Closed.full`** for K (`ModalSys.NoTreeAx`: T, 4,
+    B, 5 off; D is fine).  The other axioms add tree arrows the body could read along; their keep
+    combinators belong to step 5.
+  * *Next*: the canonical model (isolated worlds in the chain; frame; carriers = terms up to
+    `≡`; values; the canonical closure: every `Ok` combinator realised on terms; truth lemma;
+    completeness for closed models).
 
 ### 7.3 Terms' values: operations, with a Henkin fallback
 

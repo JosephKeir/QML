@@ -104,19 +104,19 @@ end Env
 
 /-! ## Steps on objects -/
 
-/-- A family over the successors of `w`. -/
-abbrev Model.Fam (M : Model.{u} σ) (w : M.frame.W) : Type u :=
-  (v : M.frame.W) → M.frame.R w v → SemTy M.frame.W M.frame.R
+/-- A family of types over the worlds, read as `w`'s successors. -/
+abbrev Model.Fam (M : Model.{u} σ) (_w : M.frame.W) : Type u :=
+  M.frame.W → SemTy M.frame.W
 
 theorem Model.stepObj_app (ws : WRef → M.frame.W) {w w' : M.frame.W} {G : M.Fam w}
     (n : M.frame.Nec w G) (u : WRef) (h : M.frame.R w (ws u)) :
-    M.stepObj ws ⟨w', .nu w G, n⟩ (.app u) = some ⟨w, G (ws u) h, M.ev n (ws u) h⟩ := by
+    M.stepObj ws ⟨w', .nu w G, n⟩ (.app u) = some ⟨w, G (ws u), M.ev n (ws u) h⟩ := by
   simp [Model.stepObj, h]
 
 theorem Model.stepObj_dia (ws : WRef → M.frame.W) {w w' : M.frame.W}
     {G : M.Fam w} (p : M.frame.Pos w G) (u : WRef) (h : M.ext p (ws u)) :
     M.stepObj ws ⟨w', .dia w G, p⟩ (.dia u) =
-      some ⟨ws u, G (ws u) (M.ext_R p h), M.cont p (ws u) h⟩ := by
+      some ⟨ws u, G (ws u), M.cont p (ws u) h⟩ := by
   simp [Model.stepObj, h]
 
 theorem Model.stepObj_dia_neg (ws : WRef → M.frame.W) {w w' : M.frame.W}
