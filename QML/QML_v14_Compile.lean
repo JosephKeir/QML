@@ -15,8 +15,9 @@ V13's `QML_v13_Full`, with world parameters.
 * A term's own `ν` compiles to `nuLam`: the body's support, read off the focus
   (`View.Body.exit`): an address of the body is one of the tree's, or one built from a `ν`-object
   of the focus applied at the new branch (and, under `◇`, from the opened content).
-* For K only (`ModalSys.NoTreeAx`): the other axioms add arrows the body could read along, and
-  their keeping operations belong to step 5 (`docs/v14-plan.md` §8).
+* Every system (step 5, `docs/v14-plan.md` §7.2h): a body's moves are those of the tree with the
+  new branch added, frozen (`View.Body.sk`), so a combinator respects that tree; the axioms'
+  arrows need no keep combinators.
 -/
 
 namespace V14
@@ -27,38 +28,12 @@ set_option linter.unusedSectionVars false
 
 variable [ModalSys] {σ : Signature}
 
-/-! ## K: arrows go up -/
+/-! ## A term's own branch: new, frozen -/
 
-/-- No axiom adds arrows to trees: only going up a branch is a move (K, KD). -/
-def ModalSys.NoTreeAx : Prop :=
-  ModalSys.T = false ∧ ModalSys.Four = false ∧ ModalSys.B = false ∧ ModalSys.Five = false
-
-theorem Tree.Arrow.up_of (hK : ModalSys.NoTreeAx) {L : Tree} {p q : Pos} (h : L.Arrow p q) :
-    ∃ b, q = b :: p := by
-  induction h with
-  | up _ _ => exact ⟨_, rfl⟩
-  | refl hT _ => exact absurd (hK.1.symm.trans hT) Bool.false_ne_true
-  | symm hB _ _ _ => exact absurd (hK.2.2.1.symm.trans hB) Bool.false_ne_true
-  | trans h4 _ _ _ _ => exact absurd (hK.2.1.symm.trans h4) Bool.false_ne_true
-  | eucl h5 _ _ _ _ _ => exact absurd (hK.2.2.2.symm.trans h5) Bool.false_ne_true
-
-/-- ⭐**A body's arrows** (K): the tree's, and the one from the focus to the new branch. -/
-theorem View.arrow_body (hK : ModalSys.NoTreeAx) (V : View) {L : Tree}
-    (hL : ∀ q, L.Has q → V.tree.Has q ∨ q = V.c) {p q : Pos} (h : L.Arrow p q) :
-    Comb.Arrows.upd V.tree.ArrowW V.c (.free V.focus) (.free p) (.free q) := by
-  obtain ⟨b, rfl⟩ := Tree.Arrow.up_of hK h
-  have hc : ¬ V.tree.Has V.c := V.not_has_bd V.focus
-  rcases hL _ (Tree.Arrow.has h).2 with hq | hq
-  · have hp : V.tree.Has p := by
-      rcases hL _ (Tree.Arrow.has h).1 with hp | rfl
-      · exact hp
-      · exact absurd (V.good.boxes _ hq V.bd (List.mem_cons_of_mem _ List.mem_cons_self))
-          (Nat.lt_irrefl _)
-    refine Or.inl ⟨Tree.Arrow.up hp hq, fun e => hc ?_, fun e => hc ?_⟩
-    · cases e; exact hp
-    · cases e; exact hq
-  · obtain ⟨rfl, rfl⟩ := List.cons.inj hq
-    exact Or.inr ⟨rfl, rfl⟩
+/-- ⭐**A term's own branch is a binder's new world**: nothing is held above it. -/
+theorem View.newAt_c (V : View) : Comb.NewAt V.tree V.c (.free V.focus) :=
+  ⟨⟨V.bd, V.focus, rfl, rfl⟩, fun _ h =>
+    Nat.lt_irrefl _ (V.good.boxes _ h V.bd (List.mem_cons_of_mem _ List.mem_cons_self))⟩
 
 /-! ## Avoiding a position -/
 
@@ -245,7 +220,7 @@ theorem Supp.dist_has (t : WRef) : ∀ S : Supp, (S.dist t : Comb σ).Has S.ty (
   | .node S₁ S₂ => .comp (.atPair t _ _)
       (.pair (.comp (Supp.dist_has t S₁) (.fst _ _)) (.comp (Supp.dist_has t S₂) (.snd _ _)))
 
-theorem Supp.dist_ok (t : WRef) (Arr : WRef → WRef → Prop) (x : WRef) :
+theorem Supp.dist_ok (t : WRef) (Arr : Tree) (x : WRef) :
     ∀ S : Supp, (S.dist t : Comb σ).Ok Arr x
   | .none => trivial
   | .leaf _ _ _ => trivial
@@ -303,15 +278,33 @@ structure View.Body (V : View) (L : Tree) (bd : ℕ) (h : WRef) (O : Addr → Pr
   good : L.Good bd
   le : V.tree.Le L
   has : ∀ q, L.Has q → V.tree.Has q ∨ q = V.c
+  free : ∀ q, L.Free q → V.tree.Free q
+  has_c : L.Has V.c
   entry : ∀ r T, L.entry r = some T → V.tree.entry r = some T
   opened : ∀ y, L.Opened y → V.tree.Opened y ∨ O y
   cont : ∀ y A, O y → L.Ref y A → A = X ∧ y.pos = h
+
+/-- A free position of the child is one of the tree's: the new branch is frozen. -/
+theorem View.child_free (V : View) {q : Pos} (h : V.child.tree.Free q) : V.tree.Free q :=
+  (Tree.free_of_add h).2
+
+/-- ⭐**A body's moves are the tree's with the new branch added, frozen.** -/
+theorem View.Body.sk {V : View} {L : Tree} {bd : ℕ} {h : WRef} {O : Addr → Prop} {X : V14.Ty}
+    (hB : V.Body L bd h O X) : L.Sk (V.tree.add V.c true) :=
+  ⟨fun q hq => (hB.has q hq).elim (fun h => V.tree_child.sk.has q h)
+      fun e => by subst e; exact V.child_has_c,
+    fun q hq => V.tree_child.sk.free q (hB.free q hq)⟩
+
+/-- A body holds every position of the tree with the new branch. -/
+theorem View.Body.has_add {V : View} {L : Tree} {bd : ℕ} {h : WRef} {O : Addr → Prop}
+    {X : V14.Ty} (hB : V.Body L bd h O X) : ∀ q, (V.tree.add V.c true).Has q → L.Has q :=
+  fun q hq => (Tree.has_add hq).elim (fun e => by subst e; exact hB.has_c) fun h => hB.le.sk.has q h
 
 /-- What a body's address reads, from the support at the focus and the content. -/
 def View.Exits (V : View) (h : WRef) (O : Addr → Prop) (X : V14.Ty) (a : Addr) (p : Pos)
     (A : V14.Ty) (S : Supp) (H : Comb σ) : Prop :=
   S.Typed V.tree ∧ H.Has (.prod (.at (.free V.focus) S.ty) X) (.at (.free p) A) ∧
-    H.Ok (Comb.Arrows.upd V.tree.ArrowW V.c (.free V.focus)) h ∧
+    H.Ok (V.tree.add V.c true) h ∧
     ∀ (M : Model.{u} σ) (η : Env M) (o : M.frame.Obj), Supp.val η (η.world V.focus) S = some o →
       ∀ (v : M.frame.W) (z : M.frame.Obj),
         (∀ y, O y → (η.push V.c v).get (η.push V.c v).ρ₀ y = some z) →
@@ -356,7 +349,7 @@ theorem View.exit_step {M : Model.{u} σ} (η : Env M) {c : Pos} (hc : c ≠ [])
 
 /-- ⭐**Where a body's address comes from**: an address of the tree, a `ν`-object's value at the
     new branch, steps that follow, or the opened content. -/
-theorem View.Body.exit (hK : ModalSys.NoTreeAx) {V : View} {L : Tree} {bd : ℕ} {h : WRef}
+theorem View.Body.exit {V : View} {L : Tree} {bd : ℕ} {h : WRef}
     {O : Addr → Prop} {X : V14.Ty} (hB : V.Body L bd h O X) :
     ∀ (a : Addr) (p : Pos) (A : V14.Ty), a.pos = .free p → L.Ref a A →
       ∃ (S : Supp) (H : Comb σ), View.Exits.{u} V h O X a p A S H
@@ -365,7 +358,7 @@ theorem View.Body.exit (hK : ModalSys.NoTreeAx) {V : View} {L : Tree} {bd : ℕ}
       by_cases hold : V.tree.Ref (.step u .fst) A
       · exact ⟨_, _, V.exits_old e hold⟩
       obtain ⟨B, hu⟩ := hr
-      obtain ⟨S, H, hS, hH, hok, hv⟩ := hB.exit hK u p (.prod A B) e hu
+      obtain ⟨S, H, hS, hH, hok, hv⟩ := hB.exit u p (.prod A B) e hu
       refine ⟨S, .comp (.atMap (.free p) .fst) H, hS, .comp (.atMap _ (.fst _ _)) hH,
         ⟨trivial, hok⟩, fun M η o ho v z hz => ?_⟩
       have := hv M η o ho v z hz
@@ -376,7 +369,7 @@ theorem View.Body.exit (hK : ModalSys.NoTreeAx) {V : View} {L : Tree} {bd : ℕ}
       by_cases hold : V.tree.Ref (.step u .snd) A
       · exact ⟨_, _, V.exits_old e hold⟩
       obtain ⟨B, hu⟩ := hr
-      obtain ⟨S, H, hS, hH, hok, hv⟩ := hB.exit hK u p (.prod B A) e hu
+      obtain ⟨S, H, hS, hH, hok, hv⟩ := hB.exit u p (.prod B A) e hu
       refine ⟨S, .comp (.atMap (.free p) .snd) H, hS, .comp (.atMap _ (.snd _ _)) hH,
         ⟨trivial, hok⟩, fun M η o ho v z hz => ?_⟩
       have := hv M η o ho v z hz
@@ -387,13 +380,13 @@ theorem View.Body.exit (hK : ModalSys.NoTreeAx) {V : View} {L : Tree} {bd : ℕ}
       by_cases hold : V.tree.Ref (.step u (.app (.free l))) A
       · exact ⟨_, _, V.exits_old e hold⟩
       obtain ⟨B, hu, ha, hA⟩ := hr
-      obtain ⟨S, H, hS, hH, hok, hv⟩ := hB.exit hK u p (.nu B) e hu
+      obtain ⟨S, H, hS, hH, hok, hv⟩ := hB.exit u p (.nu B) e hu
       have ha' : L.Arrow p l := by
         change L.ArrowW u.pos _ at ha
         rw [show u.pos = .free p from e] at ha
         exact ha
       refine ⟨S, .comp (.atMap (.free p) (.app (.free l))) H, hS, ?_,
-        ⟨View.arrow_body hK V hB.has ha', hok⟩, fun M η o ho v z hz => ?_⟩
+        ⟨hB.sk.arrow ha', hok⟩, fun M η o ho v z hz => ?_⟩
       · rw [hA, ← Ty.instW_free]
         exact .comp (.atMap _ (.app _ _)) hH
       have := hv M η o ho v z hz
@@ -407,7 +400,7 @@ theorem View.Body.exit (hK : ModalSys.NoTreeAx) {V : View} {L : Tree} {bd : ℕ}
       change w' = _ at e
       subst e
       obtain ⟨q, hq⟩ := Addr.Supp.pos_free (hB.good.ref (v := u) hr).1
-      obtain ⟨S, H, hS, hH, hok, hv⟩ := hB.exit hK u q _ hq hr
+      obtain ⟨S, H, hS, hH, hok, hv⟩ := hB.exit u q _ hq hr
       refine ⟨S, .comp .atJoin H, hS, .comp (.atJoin _ _ _) hH, ⟨trivial, hok⟩,
         fun M η o ho v z hz => ?_⟩
       have := hv M η o ho v z hz
@@ -448,7 +441,7 @@ theorem View.Body.exit (hK : ModalSys.NoTreeAx) {V : View} {L : Tree} {bd : ℕ}
 def View.ExitsS (V : View) (h : WRef) (O : Addr → Prop) (X : V14.Ty) (S' S : Supp)
     (H : Comb σ) : Prop :=
   S.Typed V.tree ∧ H.Has (.prod (.at (.free V.focus) S.ty) X) S'.ty ∧
-    H.Ok (Comb.Arrows.upd V.tree.ArrowW V.c (.free V.focus)) h ∧
+    H.Ok (V.tree.add V.c true) h ∧
     ∀ (M : Model.{u} σ) (η : Env M) (o : M.frame.Obj), Supp.val η (η.world V.focus) S = some o →
       ∀ (v : M.frame.W) (z : M.frame.Obj),
         (∀ y, O y → (η.push V.c v).get (η.push V.c v).ρ₀ y = some z) →
@@ -456,7 +449,7 @@ def View.ExitsS (V : View) (h : WRef) (O : Addr → Prop) (X : V14.Ty) (S' S : S
             (Frame.Obj.pair (o.wrapAt z.1) z).bind (H.eval M (RefMap.upd (η.wsem η.ρ₀) V.c v))
 
 /-- ⭐**A body's support, read off the focus**: from a support of the tree, and the content. -/
-theorem View.Body.supp (hK : ModalSys.NoTreeAx) {V : View} {L : Tree} {bd : ℕ} {h : WRef}
+theorem View.Body.supp {V : View} {L : Tree} {bd : ℕ} {h : WRef}
     {O : Addr → Prop} {X : V14.Ty} (hB : V.Body L bd h O X) :
     ∀ S' : Supp, S'.Typed L → ∃ (S : Supp) (H : Comb σ), View.ExitsS.{u} V h O X S' S H
   | .none, _ => ⟨.none, .unit, trivial, .unit _, trivial, fun M η o _ v z _ => by
@@ -464,10 +457,10 @@ theorem View.Body.supp (hK : ModalSys.NoTreeAx) {V : View} {L : Tree} {bd : ℕ}
       obtain ⟨ow, oS, od⟩ := o
       simp only [Supp.val, Frame.Obj.wrapAt_mk, Frame.Obj.pair_mk, Option.bind_some,
         Comb.eval]⟩
-  | .leaf a p A, ⟨e, hr⟩ => hB.exit hK a p A e hr
+  | .leaf a p A, ⟨e, hr⟩ => hB.exit a p A e hr
   | .node S₁ S₂, ⟨h₁, h₂⟩ => by
-      obtain ⟨T₁, H₁, hT₁, hH₁, hok₁, v₁⟩ := hB.supp hK S₁ h₁
-      obtain ⟨T₂, H₂, hT₂, hH₂, hok₂, v₂⟩ := hB.supp hK S₂ h₂
+      obtain ⟨T₁, H₁, hT₁, hH₁, hok₁, v₁⟩ := hB.supp S₁ h₁
+      obtain ⟨T₂, H₂, hT₂, hH₂, hok₂, v₂⟩ := hB.supp S₂ h₂
       refine ⟨.node T₁ T₂,
         .pair (.comp H₁ (.pair (.comp (.atMap (.free V.focus) .fst) .fst) .snd))
           (.comp H₂ (.pair (.comp (.atMap (.free V.focus) .snd) .fst) .snd)),
@@ -541,20 +534,14 @@ theorem Tree.WfTy.spine {L : Tree} {p : Pos} {T : V14.Ty} (h : L.WfTy p T)
   | nu _ _ => trivial
   | dia _ _ => trivial
 
-/-- A body's moves, read with the new branch. -/
-theorem View.arrowW_body (hK : ModalSys.NoTreeAx) (V : View) {L : Tree}
-    (hL : ∀ q, L.Has q → V.tree.Has q ∨ q = V.c) :
-    ∀ a b, L.ArrowW a b → Comb.Arrows.upd V.tree.ArrowW V.c (.free V.focus) a b
-  | .free _, .free _, h => View.arrow_body hK V hL h
-  | .free _, .bnd _, h => h.elim
-  | .bnd _, _, h => h.elim
-
 /-- ⭐**A term's own `ν`'s body.** -/
 theorem View.body_child (V : View) :
     V.Body V.child.tree (V.bd + 1) (.free V.focus) (fun _ => False) .unit where
   good := V.child.good
   le := V.tree_child
   has := fun _ hq => (Tree.has_add hq).symm
+  free := fun _ h => V.child_free h
+  has_c := V.child_has_c
   entry := fun _ _ h => Tree.entry_add h
   opened := fun _ h => Or.inl (Tree.opened_add h)
   cont := fun _ _ h _ => h.elim
@@ -567,6 +554,8 @@ theorem View.body_dia (V : View) {x : Addr} {X : V14.Ty} (hX : V.Ty x (.dia X))
   good := (V.diaBody x hx).good
   le := V.tree_child.trans (Tree.le_openW _ _)
   has := fun _ hq => (Tree.has_add (Tree.has_openW hq)).symm
+  free := fun _ h => V.child_free ((Tree.openW_sk _ _).free _ h)
+  has_c := (Tree.le_openW _ _).sk.has _ V.child_has_c
   entry := fun r T h => Tree.entry_add (by rwa [Tree.entry_openW] at h)
   opened := fun _ h => (Tree.opened_openW h).imp Tree.opened_add id
   cont := fun y A hy hA => by
@@ -581,14 +570,14 @@ theorem View.focus_ne_c (V : View) : (WRef.free V.focus) ≠ .free V.c := fun e 
 open Classical in
 mutual
   /-- Function applications compile: a support, and the combinator of the remaining arguments. -/
-  theorem Func.compiles (hK : ModalSys.NoTreeAx) (M : Model.{u} σ) (hM : M.Closed) :
+  theorem Func.compiles (M : Model.{u} σ) (hM : M.Closed) :
       ∀ {V : View} {n : ℕ} (g : Func σ V n), ∃ (S : Supp)
         (Φ : Comb σ → (Fin n → Comb σ) → Comb σ), S.Typed V.tree ∧
         (∀ B k args, Comb.Has k B S.ty → (∀ i, Comb.Has (args i) B .base) →
           Comb.Has (Φ k args) B .base) ∧
-        (∀ k args, Comb.Ok k V.tree.ArrowW (.free V.focus) →
-          (∀ i, Comb.Ok (args i) V.tree.ArrowW (.free V.focus)) →
-          Comb.Ok (Φ k args) V.tree.ArrowW (.free V.focus)) ∧
+        (∀ k args, Comb.Ok k V.tree (.free V.focus) →
+          (∀ i, Comb.Ok (args i) V.tree (.free V.focus)) →
+          Comb.Ok (Φ k args) V.tree (.free V.focus)) ∧
         ∀ (η : Env M), η.Fits V.tree → ∀ o, Supp.val η (η.world V.focus) S = some o →
           ∃ F : (Fin n → M.frame.D (η.world V.focus)) → M.frame.D (η.world V.focus),
             Func.interp η g = some ⟨_, F⟩ ∧
@@ -615,8 +604,8 @@ mutual
         rw [hd]
         exact Frame.Obj.as_self _
     | V, _, .eval g t => by
-        obtain ⟨S₁, Φ, h₁, hΦ, oΦ, e₁⟩ := Func.compiles hK M hM g
-        obtain ⟨S₂, G, h₂, hG, oG, e₂⟩ := Term.compiles hK M hM t
+        obtain ⟨S₁, Φ, h₁, hΦ, oΦ, e₁⟩ := Func.compiles M hM g
+        obtain ⟨S₂, G, h₂, hG, oG, e₂⟩ := Term.compiles M hM t
         refine ⟨.node S₁ S₂,
           fun k args => Φ (.comp .fst k) (Fin.cons (.comp G (.comp .snd k)) args), ⟨h₁, h₂⟩,
           fun B k args hk ha => hΦ B _ _ (.comp (.fst _ _) hk) fun i => ?_,
@@ -634,7 +623,7 @@ mutual
         obtain ⟨w, U₁, U₂, x, y, rfl, rfl, rfl⟩ := Frame.Obj.pair_some ho''
         obtain ⟨F, hF, hev⟩ := e₁ η hη _ ho₁
         obtain ⟨d₂, hd₂⟩ := Supp.val_some hη (η.world V.focus) h₂
-        obtain ⟨d₀, hd₀⟩ := hM G S₂.ty .base V.tree.ArrowW (.free V.focus) (η.wsem η.ρ₀) hG oG
+        obtain ⟨d₀, hd₀⟩ := hM G S₂.ty .base V.tree (.free V.focus) (η.wsem η.ρ₀) hG oG
           hη.arrowW d₂
         have ht : Term.interp η t =
             some ⟨η.world V.focus, .base, (d₀ : M.frame.D (η.world V.focus))⟩ := by
@@ -656,11 +645,11 @@ mutual
             · simp only [Fin.cons_succ]
               exact hd j
 
-  /-- ⭐**Every term compiles** (K): a support at the focus and a typed combinator respecting the
+  /-- ⭐**Every term compiles**: a support at the focus and a typed combinator respecting the
       tree's arrows, whose value on the support's values is the term's. -/
-  theorem Term.compiles (hK : ModalSys.NoTreeAx) (M : Model.{u} σ) (hM : M.Closed) :
+  theorem Term.compiles (M : Model.{u} σ) (hM : M.Closed) :
       ∀ {V : View} {T : V14.Ty} (t : Term σ V T), ∃ (S : Supp) (G : Comb σ),
-        S.Typed V.tree ∧ G.Has S.ty T ∧ G.Ok V.tree.ArrowW (.free V.focus) ∧
+        S.Typed V.tree ∧ G.Has S.ty T ∧ G.Ok V.tree (.free V.focus) ∧
         ∀ (η : Env M), η.Fits V.tree → ∀ o, Supp.val η (η.world V.focus) S = some o →
           Term.interp η t = G.eval M (η.wsem η.ρ₀) o
     | V, _, .var v hv => by
@@ -670,7 +659,7 @@ mutual
         obtain ⟨g, hg, rfl⟩ := Option.map_eq_some_iff.mp ho
         simp only [Term.interp, hg, Comb.eval, Model.stepObj_wrapAt]
     | V, _, .func f => by
-        obtain ⟨S, Φ, hS, hΦ, oΦ, e⟩ := Func.compiles hK M hM f
+        obtain ⟨S, Φ, hS, hΦ, oΦ, e⟩ := Func.compiles M hM f
         refine ⟨S, Φ .id Fin.elim0, hS, hΦ _ _ _ (.id _) (fun i => i.elim0),
           oΦ _ _ trivial (fun i => i.elim0), fun η hη o ho => ?_⟩
         obtain ⟨F, hF, hev⟩ := e η hη o ho
@@ -681,8 +670,8 @@ mutual
         subst ho
         rfl⟩
     | V, _, .pair s t => by
-        obtain ⟨S₁, G₁, h₁, hG₁, o₁, e₁⟩ := Term.compiles hK M hM s
-        obtain ⟨S₂, G₂, h₂, hG₂, o₂, e₂⟩ := Term.compiles hK M hM t
+        obtain ⟨S₁, G₁, h₁, hG₁, o₁, e₁⟩ := Term.compiles M hM s
+        obtain ⟨S₂, G₂, h₂, hG₂, o₂, e₂⟩ := Term.compiles M hM t
         refine ⟨.node S₁ S₂, .pair (.comp G₁ .fst) (.comp G₂ .snd), ⟨h₁, h₂⟩,
           .pair (.comp hG₁ (.fst _ _)) (.comp hG₂ (.snd _ _)), ⟨⟨o₁, trivial⟩, ⟨o₂, trivial⟩⟩,
           fun η hη o ho => ?_⟩
@@ -693,13 +682,13 @@ mutual
         simp only [Term.interp, e₁ η hη _ ha, e₂ η hη _ hb, Comb.eval, Model.stepObj_fst_mk,
           Model.stepObj_snd_mk, Option.bind_some]
     | V, _, .nutm (B := B) t => by
-        obtain ⟨S', G', hS', hG', ok', e'⟩ := Term.compiles hK M hM t
-        obtain ⟨S, H, hS, hH, okH, hv⟩ := V.body_child.supp hK S' hS'
+        obtain ⟨S', G', hS', hG', ok', e'⟩ := Term.compiles M hM t
+        obtain ⟨S, H, hS, hH, okH, hv⟩ := V.body_child.supp S' hS'
         refine ⟨S, .nuLam V.c B (.comp G' (.comp H (.pair (.atIn (.free V.focus)) .unit))), hS,
           .nuLam (.comp hG' (.comp hH (.pair (.atIn _ _) (.unit _))))
             (hS.avoids V.good (V.not_has_bd _)),
-          ⟨V.focus_ne_c, (Term.wfTy t).spine (View.arrowW_body hK V V.body_child.has),
-            Comb.Ok.mono G' (View.arrowW_body hK V V.body_child.has) ok', okH, rfl, trivial⟩,
+          ⟨V.newAt_c, (Term.wfTy t).spine fun _ _ => Tree.ArrowW.sk V.body_child.sk,
+            Comb.Ok.mono G' V.body_child.sk V.body_child.has_add ok', okH, rfl, trivial⟩,
           fun η hη o ho => ?_⟩
         have hw : o.1 = η.world V.focus := Supp.val_world ho
         change M.nuVal _ _ _ = M.nuVal o.1 _ _
@@ -725,7 +714,7 @@ mutual
         simp only [Comb.eval, Option.bind_some, Frame.Obj.wrapAt_mk, Frame.Obj.pair_mk] at hz ⊢
         rw [← hz, Option.bind_some]
     | V, _, .atm t ha u => by
-        obtain ⟨S, G, hS, hG, ok, e⟩ := Term.compiles hK M hM u
+        obtain ⟨S, G, hS, hG, ok, e⟩ := Term.compiles M hM u
         refine ⟨S, .comp (.atMap (.free t) G) (S.dist (.free t)), hS,
           .comp (.atMap _ hG) (S.dist_has _), ⟨ok, S.dist_ok _ _ _⟩, fun η hη o ho => ?_⟩
         obtain ⟨d, hd⟩ := Supp.val_some hη (η.world t) hS
@@ -737,9 +726,9 @@ mutual
         rfl
     | V, _, .diatm (A := A) x hx hA u => by
         obtain ⟨X, hX⟩ := id hx
-        obtain ⟨S', G', hS', hG', ok', e'⟩ := Term.compiles hK M hM u
+        obtain ⟨S', G', hS', hG', ok', e'⟩ := Term.compiles M hM u
         have hB := V.body_dia hX hx
-        obtain ⟨S, H, hS, hH, okH, hv⟩ := hB.supp hK S' hS'
+        obtain ⟨S, H, hS, hH, okH, hv⟩ := hB.supp S' hS'
         have hXa : X.Avoids V.c := Ty.Supp.avoids (V.not_has_bd V.focus) (.dia X)
           (V.good.ref hX.2).2
         refine ⟨.node S (.leaf x V.focus (.dia X)),
@@ -749,8 +738,8 @@ mutual
           .comp (.diaLam (by rw [Ty.instW_free]; exact .comp hG' hH)
             (hS.avoids V.good (V.not_has_bd _)) hXa)
             (.pair (.fst _ _) (.comp (.atOut _ _) (.snd _ _))),
-          ⟨⟨rfl, V.focus_ne_c, (Term.wfTy u).spine (View.arrowW_body hK V hB.has),
-            Comb.Ok.mono G' (View.arrowW_body hK V hB.has) ok', okH⟩,
+          ⟨⟨rfl, V.newAt_c, (Term.wfTy u).spine fun _ _ => Tree.ArrowW.sk hB.sk,
+            Comb.Ok.mono G' hB.sk hB.has_add ok', okH⟩,
             trivial, rfl, trivial⟩,
           fun η hη o ho => ?_⟩
         simp only [Supp.val] at ho
@@ -819,13 +808,14 @@ mutual
             Option.bind_some, Comb.eval_comp_bind, ← hzz, Option.bind_some]
 end
 
-/-- ⭐⭐**Closed models are full** (K): every term has a value in every fitting environment. -/
-theorem Model.Closed.full (hK : ModalSys.NoTreeAx) {M : Model.{u} σ} (hM : M.Closed) :
+/-- ⭐⭐**Closed models are full** (every system): every term has a value in every fitting
+    environment. -/
+theorem Model.Closed.full {M : Model.{u} σ} (hM : M.Closed) :
     M.Full := by
   intro V T t η hη
-  obtain ⟨S, G, hS, hG, hok, e⟩ := Term.compiles hK M hM t
+  obtain ⟨S, G, hS, hG, hok, e⟩ := Term.compiles M hM t
   obtain ⟨d, hd⟩ := Supp.val_some hη (η.world V.focus) hS
-  obtain ⟨d', hd'⟩ := hM G S.ty T V.tree.ArrowW (.free V.focus) (η.wsem η.ρ₀) hG hok
+  obtain ⟨d', hd'⟩ := hM G S.ty T V.tree (.free V.focus) (η.wsem η.ρ₀) hG hok
     hη.arrowW d
   rw [e η hη _ hd]
   change (G.eval M (η.wsem η.ρ₀) ⟨η.wsem η.ρ₀ (.free V.focus),

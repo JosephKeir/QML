@@ -386,6 +386,11 @@ with `⇑`/B, §12.61-12.62), K5/KD5 and the single-lift flags (`docs/claude-mem
 * **V14, `Tree.entry_bind_cases`** (`QML_v14_Leibniz`) copies `Tree.entry_bindF`
   (`QML_v14_SemFits`), which a proof file cannot import.  Move the lemma to a syntax file both
   import and drop the copy.
+* **V14 step 5a leftovers** (2026-12-14): `Tree.Sk.add_layer` (`QML_v14_Comb`, any layer) and
+  `Tree.Sk.add` (`QML_v14_Subst`, with a freshness hypothesis it does not need) are one lemma;
+  `Tree.free_of_add`, `Tree.mem_of_has` and `Tree.ArrowW.sk` belong in `QML_v14_Tree`.
+  `ModalSys.NoD` (the canonical files' `hK`) is temporary: it goes with step 5b, and the name `hK`
+  with it.  `View.focus_ne_c` is `(View.newAt_c V).ne`.
 * **V14 canonical model, misplaced term lemmas** (2026-12-14): `QML_v14_CanonClosed` proves
   term-level facts in `namespace Canon` (`Term.diaAt_move_of`, `Term.move_heq_view`,
   `Term.diaBodyTm_cast_diatm`, `Term.diaHeld_cast_diatm`, `Term.nuBody_cast_nutm`,

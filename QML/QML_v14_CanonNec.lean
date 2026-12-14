@@ -146,7 +146,7 @@ theorem WFF.eqH_nu_move {Γ Γ' : Ctx} (h : Γ.Inc Γ') {B : Ty} (t s : Term σ 
 
 namespace Canon
 
-variable {g : Grow} {S : Set (Hyp σ)} {hK : ModalSys.IsK}
+variable {g : Grow} {S : Set (Hyp σ)} {hK : ModalSys.NoD}
 
 /-! ## Values of `ν`-objects -/
 

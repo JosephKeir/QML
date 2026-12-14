@@ -5,9 +5,9 @@ import QML.QML_v14_Compile
 # QML v14 — the canonical frame
 
 As V13's `QML_v13_CanonFrame`.  ⭐**The frame conditions hold by definition**: accessibility is
-the moves of the limit tree.  K only for now (`ModalSys.IsK`): the other axioms' arrows and D's
-successors come with step 5.  The facts the canonical model needs of the limit are bundled in
-`Henk`.
+the moves of the limit tree, which the axioms in force close, as every stage's tree.  D is off
+for now (`ModalSys.NoD`): its successors come with step 5b.  The facts the canonical model needs
+of the limit are bundled in `Henk`.
 
 The carriers are **keyed by syntactic types**: `Nec w F` holds, for the one type `ν.B` whose
 canonical family is `F` (`csem_inj`), the classes of its terms at `w`; `Pos w F` likewise.  `val`
@@ -22,8 +22,9 @@ set_option linter.unusedSectionVars false
 
 variable [ModalSys] {σ : Signature}
 
-/-- ⭐**K**: no axiom adds arrows to the tree, and no world need have a successor. -/
-def ModalSys.IsK : Prop := ModalSys.NoTreeAx ∧ ModalSys.D = false
+/-- **D is off**: no world need have a successor.  The other axioms' arrows are the tree's
+    (step 5a); D's successors come with step 5b. -/
+def ModalSys.NoD : Prop := ModalSys.D = false
 
 /-! ## Terms in a larger context, through their introductions -/
 
@@ -162,6 +163,27 @@ def Acc (g : Grow) (w v : Pos) : Prop := ∃ n, (g.L n).Arrow w v
 theorem arrow_of_le {n m : ℕ} (hm : n ≤ m) {w v : Pos} (h : (g.L n).Arrow w v) :
     (g.L m).Arrow w v := (g.mono hm).sk.arrow h
 
+theorem Acc.refl (hT : ModalSys.T = true) (w : g.World) : Acc g w.1 w.1 :=
+  w.2.elim fun n h => ⟨n, .refl hT h⟩
+
+theorem Acc.trans (h4 : ModalSys.Four = true) {a b c : Pos} (h₁ : Acc g a b) (h₂ : Acc g b c) :
+    Acc g a c := by
+  obtain ⟨n, h₁⟩ := h₁
+  obtain ⟨m, h₂⟩ := h₂
+  exact ⟨max n m, .trans h4 (arrow_of_le (Nat.le_max_left _ _) h₁)
+    (arrow_of_le (Nat.le_max_right _ _) h₂)⟩
+
+theorem Acc.symm (hB : ModalSys.B = true) {a b : Pos} (h : Acc g a b) : Acc g b a :=
+  h.elim fun n h => ⟨n, .symm hB ((g.C n).thawed _ h.has.2) h⟩
+
+theorem Acc.eucl (h5 : ModalSys.Five = true) {a b c : Pos} (h₁ : Acc g a b) (h₂ : Acc g a c) :
+    Acc g b c := by
+  obtain ⟨n, h₁⟩ := h₁
+  obtain ⟨m, h₂⟩ := h₂
+  have h₁' := arrow_of_le (Nat.le_max_left n m) h₁
+  exact ⟨max n m, .eucl h5 ((g.C _).thawed _ h₁'.has.2) h₁'
+    (arrow_of_le (Nat.le_max_right _ _) h₂)⟩
+
 theorem Acc.at_stage {w v : Pos} (h : Acc g w v) (n₀ : ℕ) : ∃ n, n₀ ≤ n ∧ (g.L n).Arrow w v :=
   h.elim fun n h => ⟨max n₀ n, Nat.le_max_left _ _, arrow_of_le (Nat.le_max_right _ _) h⟩
 
@@ -209,8 +231,8 @@ theorem funcObj_ob (w : g.World) (f : σ.FuncSyms) {n : ℕ} {h : (g.L n).Has w.
 
 variable (g S)
 
-/-- ⭐**The canonical frame** (K). -/
-noncomputable def frame (hK : ModalSys.IsK) : Frame.{0} σ where
+/-- ⭐**The canonical frame** (D off). -/
+noncomputable def frame (hK : ModalSys.NoD) : Frame.{0} σ where
   W := g.World
   R w v := Acc g w.1 v.1
   D w := Obj (σ := σ) g S w.1 .base
@@ -219,13 +241,13 @@ noncomputable def frame (hK : ModalSys.IsK) : Frame.{0} σ where
   Pos w F := Σ A : {A : Ty // (fun v => SemTy.ofTy (RefMap.cons v (ws₀ g)) v A) = F},
     Obj (σ := σ) g S w.1 (.dia A.1)
   funcInterp f w d := funcObj w f d
-  serial hD := absurd hD (by rw [hK.2]; exact Bool.false_ne_true)
-  refl hT := absurd hT (by rw [hK.1.1]; exact Bool.false_ne_true)
-  trans h4 := absurd h4 (by rw [hK.1.2.1]; exact Bool.false_ne_true)
-  symm hB := absurd hB (by rw [hK.1.2.2.1]; exact Bool.false_ne_true)
-  eucl h5 := absurd h5 (by rw [hK.1.2.2.2]; exact Bool.false_ne_true)
+  serial hD := absurd hD (by rw [hK]; exact Bool.false_ne_true)
+  refl hT w := Acc.refl hT w
+  trans h4 := Acc.trans h4
+  symm hB := Acc.symm hB
+  eucl h5 := Acc.eucl h5
 
-variable {g S} {hK : ModalSys.IsK}
+variable {g S} {hK : ModalSys.NoD}
 
 /-- An object of a world of a stage position is one of its own world. -/
 theorem dom_eq {n : ℕ} {p : Pos} (hp : (g.L n).Has p) (A : Ty) :

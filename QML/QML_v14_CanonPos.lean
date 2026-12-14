@@ -244,7 +244,7 @@ def Proof.diaFact_of_eq {Γ : Ctx} {H : List (Hyp σ)} {A : Ty} {t s : Term σ �
 
 namespace Canon
 
-variable {g : Grow} {S : Set (Hyp σ)} {hK : ModalSys.IsK}
+variable {g : Grow} {S : Set (Hyp σ)} {hK : ModalSys.NoD}
 
 /-! ## Presence -/
 

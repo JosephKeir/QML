@@ -800,6 +800,115 @@ of every model (operations), so the question never arose.
   * *Next*: step 5, systems as flags (the other axioms' keep combinators for
     `Model.Closed.full`, their canonical arrows).
 
+### 7.2h The port, step 5 (systems as flags): 5a done (2026-12-14)
+
+**The framing (write-up §1).** Each weak axiom is an operation on arrows: loop (T), converse (B),
+composite (4), Euclidean side step (5).  Its content is the transport of domains along that
+operation, and its strong form says the transport is onto.  D is the exception: it is existence,
+with no map.  In V14 the transport needs no new semantic machinery.  Families are over **all**
+worlds, and `ev x v hv` reads a `ν`-object along **any** `R`-proof, so a derived arrow carries
+values by itself.  The weak axioms are then arrow closure and nothing else.
+
+**Where K is assumed now.** A survey of the sources:
+* `Tree.Arrow`, `Env.Fits.arrow`, `nu_elim`/`goto`, sequents and cut, soundness for full models,
+  and the truth lemma's graft (`nu_moves`) all take any arrow already.
+* The compiler uses `NoTreeAx` at **one** step: `View.arrow_body` (via `Tree.Arrow.up_of`).  It
+  reads an arrow of a `ν`-body's tree as one of `Comb.Arrows.upd V.tree.ArrowW c f`, which is the
+  old arrows plus `f → c`.  `Body.exit`, `Body.supp`, `arrowW_body`, `Func`/`Term.compiles` and
+  `Closed.full` only pass `hK` along.
+* The canonical side uses `IsK` only in the five absurd fields of `Canon.frame` (`serial`,
+  `refl`, `trans`, `symm`, `eucl`).  The other roughly 300 occurrences only pass it along.
+
+**5a. The weak axioms T, B, 4, 5: closing the combinators' arrows.**
+* Inside a body, new arrows only **enter** `c`, because a term's own branch is frozen and
+  `symm`/`eucl` need a free target to leave it:
+  * from `f` (the edge);
+  * from `c` itself (T);
+  * from `q` with `q → f` (4: `keep`, V13's `necDup`);
+  * from `q` with `f → q` (5: `side`, V13's `necSide`);
+  * and from their combinations.
+  
+  No new arrow joins two old positions.
+* `Comb.Arrows.upd` becomes the closure of `old ∪ {x → c}` under the flagged operations.  It
+  mirrors `Tree.Arrow` constructor by constructor, with `c` frozen.  So the arrow context of
+  `Comb.Ok` carries a frozen set as well as the arrows: binders' worlds stay frozen in nested
+  binders, as a term's own branches do.
+  * The frozen set is needed on the canonical side.  `realises_nuLam` maps the binder's arrows
+    into the child view's tree, where `c` is frozen, so a closure that ignored freezing would
+    ask for `c → f` under B, which that tree lacks.
+* `View.arrow_body` becomes an induction on `L.Arrow`.  The `up` case is the current proof (an
+  old arrow, or `f → c`); `refl`, `symm`, `trans` and `eucl` are the closure's constructors.
+  `NoTreeAx` leaves the compiler; `Closed.full` holds for every flag.
+* Semantically, the closure lies inside `R` whenever its base does, by the frame's flagged
+  fields (as `Env.Fits.arrow`).  `Model.Closed` is unchanged.
+* Canonically:
+  * `realises_nuLam`/`diaLam`'s `harr'` maps the closure into the child view's tree by the same
+    induction, using `Free` of unfrozen references.
+  * `Canon.frame`'s five fields become `Acc`'s closure.  Stages are thawed, so every position is
+    `Free` and `Tree.Arrow`'s constructors apply at a stage after `arrow_of_le`.
+  * The truth lemma is untouched.
+* **No keep combinators.** V13's `necDup`/`necSide` are the terms `ν. o@▢0` read along the
+  composite or side arrow, and they compile through the closed arrows.
+* **Estimate: small** (Comb, Compile and the canonical closure's `harr'`, plus the frame's
+  fields).  It is the test of the framing; if it costs more, the framing is at fault, not the
+  axioms.
+
+* ⭐**Built (2026-12-14): 5a, the weak axioms.**  Plan agreed with the user (frozen set; V13's rules
+  for 5b and 5c).  Built more simply than planned: the arrow context of `Comb.Ok` is a **tree**
+  (`Comb.Ok P L x`), not a relation with a frozen set.  A binder adds its world as a frozen layer
+  (`L.add c true`, with `Comb.NewAt L c x`: `c = b :: p`, `x = p`, nothing held above `c`), so
+  the moves are `Tree.Arrow`'s, the axioms' closure and the frozen discipline included.
+  * Why a tree: a closure of a relation reaches through references the combinator never
+    mentions (under 5, `x → b → a` needs `b` to give `a → c`), and the canonical realisation
+    could not send them into one stage.  A tree is finite, so one stage holds all its positions
+    and moves (`Canon.TreeMap`: positions, free ones and going up a branch, carried; every move
+    follows by `Tree.Arrow.map`).
+  * Compiler: `NoTreeAx`, `up_of`, `arrow_body` and `arrowW_body` gone.  A body's tree has the
+    tree's positions and the new branch, frozen (`View.Body.sk`, new fields `free`, `has_c`).
+    ⭐`Model.Closed.full` holds **for every system**.
+  * Canonical side: `Canon.TreeMap`, `TreeMap.add` (under a binder), `Canon.closed` over a
+    finite tree; `Acc.refl`/`trans`/`symm`/`eucl` (stages are thawed), so `Canon.frame`'s
+    fields hold.  `ModalSys.IsK` became `ModalSys.NoD` (`D = false`), until 5b.
+  * ⭐⭐`strong_completeness`, `completeness`, `compactness`: **every system with D off**, T, B, 4
+    and 5 weak, in any combination.  About 430 lines changed, 220 removed.  No keep combinators.
+  * *Next*: 5b (D).
+
+**5b. D: `D_open` (V13's rule: a new branch anywhere).**
+* `Proof.D_open` (`Γ.grow p`) with its `Proof` cases (moves, weakening), sequent rule, cut case
+  and soundness (pick an `R`-successor by `serial`).
+* Henkin: V13's `Stage.serial` step and `henk_serial`; `Canon.frame.serial` from it.  Isolated
+  positions get successors too, since every world is a held position of a stage.
+* D adds no arrows, so nothing changes in Comb or the compiler.
+
+**5c. The strong laws: one `cover` rule over the (map, kind) table.**
+* `Cover L s t m k`, V14's version of V13's `Cover` (`QML_v13_Cover`), indexed by
+  `ModalSys.onto m k` and an arrow of kind `k` in the tree.  The four maps are:
+  * `box`: `o`'s value at `t`;
+  * `dia`: its content, under `◇⁰`;
+  * `liftB`/`liftD`: the term `ν. o@▢0` (or its `◇` analogue) at `t`, which compiles by 5a.
+  
+  Strong D is V13's `ext` case.
+* `Proof.cover`: "`n` at `t` is the map of a fresh `o` at `s`", a fresh root with the fact as a
+  hypothesis, as V13.  Sequent rule and cut case, as V13's `Seq`/`SeqCut` (cut elimination vets
+  it).
+* Semantics: `Frame` gets one onto condition per (map, kind), stated with `ev`/`cont` along an
+  arrow of the kind, plus V13's existence for strong D.
+* Henkin: V13's `coverStep`/`henk_cover`; the canonical onto conditions follow from the fresh
+  witnesses and `val_eq_iff` (as V13's `CanonLaws`).
+* K's optional flags (strong K□ = comprehension, naming) are the `edge` row: the same rule.
+
+**Order.** 5a (the test), then 5b, then 5c (T/B rows, then 4/5 rows, then strong D, then edge).
+Each closes with completeness for the flags reached: the `IsK` hypothesis shrinks to the flags
+not yet done, and is gone at the end.
+
+**Risks.**
+* (i) 5a's frozen set threading through `Comb.Ok`, `Ok.mono` and the canonical `harr'`.  It is
+  bookkeeping, but it touches every binder lemma.
+* (ii) Backward strong laws (K's value maps, 4's `keep`): the preimage is at the source and
+  depends on the target.  V13 handled them; check the ν route still absorbs them.
+* (iii) The `WfTy.nu` restriction under B/5 (§7.2b) excludes types needing a return arrow from a
+  frozen branch.  Check that no cover fact needs one.
+
 ### 7.3 Terms' values: operations, with a Henkin fallback
 
 Goal (user): term-free models, with the carriers closed under operations, as V13's `Comb`/`Frame.Ops`, for K's term

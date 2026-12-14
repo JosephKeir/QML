@@ -1,7 +1,7 @@
 import QML.QML_v14_CanonEnv
 
 /-!
-# QML v14 — the truth lemma (K)
+# QML v14 — the truth lemma
 
 As V13's `QML_v13_CanonTruth`: in the canonical model, a formula of a context of the limit is
 satisfied by the canonical environment just when it holds there (`Canon.truth`), by induction on
@@ -85,7 +85,7 @@ def Proof.ex_neg_of_not_all {Γ : Ctx} {T : Ty} {hT : Γ.toView.WfTy T}
 
 namespace Canon
 
-variable {g : Grow} {S : Set (Hyp σ)} {hK : ModalSys.IsK}
+variable {g : Grow} {S : Set (Hyp σ)} {hK : ModalSys.NoD}
 
 /-! ## Contexts of the limit -/
 
@@ -336,7 +336,7 @@ theorem truth_opn {Δ : Ctx} (hl : Δ.Lim g) {y : Addr} {hy : ∃ X, Δ.tree.Wit
 theorem truth_ex {Δ : Ctx} (hl : Δ.Lim g) {T : Ty} {hT : Δ.toView.WfTy T}
     (φ : WFF σ (Δ.bind T hT)) (hφ : φ.sz < k) :
     sat (env H hK) (.ex T hT φ) ↔ Holds g S ⟨Δ, .ex T hT φ⟩ := by
-  have hM : (model g S H hK).Full := Model.Closed.full hK.1 (closed H)
+  have hM : (model g S H hK).Full := Model.Closed.full (closed H)
   obtain ⟨n, hin⟩ := id hl
   constructor
   · rintro ⟨x, hx⟩
@@ -365,7 +365,7 @@ theorem truth_ex {Δ : Ctx} (hl : Δ.Lim g) {T : Ty} {hT : Δ.toView.WfTy T}
 theorem truth_all {Δ : Ctx} (hl : Δ.Lim g) {T : Ty} {hT : Δ.toView.WfTy T}
     (φ : WFF σ (Δ.bind T hT)) (hφ : φ.sz < k) :
     sat (env H hK) (.all T hT φ) ↔ Holds g S ⟨Δ, .all T hT φ⟩ := by
-  have hM : (model g S H hK).Full := Model.Closed.full hK.1 (closed H)
+  have hM : (model g S H hK).Full := Model.Closed.full (closed H)
   obtain ⟨n, hin⟩ := id hl
   constructor
   · intro hs
@@ -439,7 +439,7 @@ theorem truth_lt (H : Henk g S) : ∀ (k : ℕ) {Δ : Ctx} (φ : WFF σ Δ), φ.
           simp only [WFF.sz] at hφ
           exact truth_opn H k ih hl φ (by omega)
 
-/-- ⭐⭐**The truth lemma** (K): in the canonical model, a formula of a context of the limit is
+/-- ⭐⭐**The truth lemma** (D off): in the canonical model, a formula of a context of the limit is
     satisfied by the canonical environment just when it holds there. -/
 theorem truth (H : Henk g S) {Δ : Ctx} (hl : Δ.Lim g) (φ : WFF σ Δ) :
     sat (env H hK) φ ↔ Holds g S ⟨Δ, φ⟩ :=

@@ -86,7 +86,7 @@ theorem Term.move_agree' {V W W' : View} {ρ ρ' : Pos → Pos} {ν ν' : Root �
 
 namespace Canon
 
-variable {g : Grow} {S : Set (Hyp σ)} {hK : ModalSys.IsK}
+variable {g : Grow} {S : Set (Hyp σ)} {hK : ModalSys.NoD}
 
 /-- ⭐**A stage term's object**, at its own world. -/
 noncomputable def tob {n : ℕ} {p : Pos} {h : (g.L n).Has p} {T : Ty}

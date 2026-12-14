@@ -62,7 +62,7 @@ theorem Term.diaAt_eta {V W : View} {A : Ty} (w : Addr) (h : V.Ty w (.dia A))
 
 namespace Canon
 
-variable {g : Grow} {S : Set (Hyp σ)} {hK : ModalSys.IsK}
+variable {g : Grow} {S : Set (Hyp σ)} {hK : ModalSys.NoD}
 
 /-! ## Addresses of a stage -/
 
@@ -140,7 +140,7 @@ theorem rootObj_eq {r : Root} {n : ℕ} {T : Ty} (hr : (g.L n).entry r = some T)
   exact congrArg some (tob_etaAt _ _ rfl _ _)
 
 /-- ⭐⭐**The canonical environment.** -/
-noncomputable def env (H : Henk g S) (hK : ModalSys.IsK) : Env (model g S H hK) :=
+noncomputable def env (H : Henk g S) (hK : ModalSys.NoD) : Env (model g S H hK) :=
   ⟨wd g, rootObj S hK⟩
 
 theorem env_wsem (H : Henk g S) : (env H hK).wsem (env H hK).ρ₀ = ws₀ g := by

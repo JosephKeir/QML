@@ -1,7 +1,7 @@
 import QML.QML_v14_CanonTruth
 
 /-!
-# QML v14 — completeness (K), for closed models
+# QML v14 — completeness, for closed models
 
 As V13's `QML_v13_Completeness`, over **closed models** (`Model.Closed`: the carriers closed under
 the typed combinators).  Closed models are full (`Model.Closed.full`), so the calculus is sound for
@@ -9,7 +9,8 @@ them; and a consistent set of hypotheses has a closed model (`exists_model`): th
 limit read by the canonical model (`Canon.model`, closed by `Canon.closed`), whose environment
 satisfies just what holds (`Canon.truth`).  So the calculus is strongly complete
 (`strong_completeness`), complete (`completeness`, `proves_iff`) and compact (`compactness`), for
-every judgment context.  K only (`ModalSys.IsK`): the other axioms come with step 5.
+every judgment context.  Every system with D off (`ModalSys.NoD`): T, B, 4 and 5, weak, in
+any combination (step 5a); D and the strong laws come with steps 5b and 5c.
 -/
 
 namespace V14
@@ -28,16 +29,16 @@ def Derives (S₀ : Set (Hyp σ)) (Γ : Ctx) (φ : WFF σ Γ) : Prop :=
   ∃ H : List (Hyp σ), (∀ x ∈ H, x ∈ S₀) ∧ Nonempty (Proof σ Γ H φ)
 
 /-- Soundness, for sets, over closed models. -/
-theorem Derives.entails (hK : ModalSys.IsK) {Γ : Ctx} {S₀ : Set (Hyp σ)}
+theorem Derives.entails {Γ : Ctx} {S₀ : Set (Hyp σ)}
     (hS : ∀ x ∈ S₀, x.1.In Γ) {φ : WFF σ Γ} (h : Derives S₀ Γ φ) : Entails S₀ Γ φ := by
   obtain ⟨H, hH, ⟨p⟩⟩ := h
-  exact fun M hM η hη hsat => p.sound (Model.Closed.full hK.1 hM) η hη
+  exact fun M hM η hη hsat => p.sound (Model.Closed.full hM) η hη
     (fun x hx => (hS x (hH x hx)).tree) fun x hx => hsat x (hH x hx)
 
 variable [Countable σ.FuncSyms] [Countable σ.RelSyms]
 
 /-- ⭐⭐**Model existence**: a consistent set of hypotheses has a closed model. -/
-theorem exists_model (hK : ModalSys.IsK) {Γ : Ctx} {S₀ : Set (Hyp σ)} (hS : ∀ x ∈ S₀, x.1.In Γ)
+theorem exists_model (hK : ModalSys.NoD) {Γ : Ctx} {S₀ : Set (Hyp σ)} (hS : ∀ x ∈ S₀, x.1.In Γ)
     (hc : Cons Γ S₀) :
     ∃ M : Model.{0} σ, M.Closed ∧ ∃ η : Env M, η.Fits Γ.tree ∧ ∀ x ∈ S₀, sat η x.2 := by
   let s₀ : Stage Γ σ := ⟨Γ, rfl, Tree.Le.refl _, S₀, hS, hc⟩
@@ -49,8 +50,8 @@ theorem exists_model (hK : ModalSys.IsK) {Γ : Ctx} {S₀ : Set (Hyp σ)} (hS : 
   have hx' := holds_of_mem s₀ e (k := 0) hx
   exact (Canon.truth H hx'.lim x.2).mpr hx'
 
-/-- ⭐⭐**Strong completeness** (K), for closed models. -/
-theorem strong_completeness (hK : ModalSys.IsK) {Γ : Ctx} {S₀ : Set (Hyp σ)}
+/-- ⭐⭐**Strong completeness** (D off), for closed models. -/
+theorem strong_completeness (hK : ModalSys.NoD) {Γ : Ctx} {S₀ : Set (Hyp σ)}
     (hS : ∀ x ∈ S₀, x.1.In Γ) {φ : WFF σ Γ} (h : Entails S₀ Γ φ) : Derives S₀ Γ φ := by
   by_contra hn
   have hc : Cons Γ (insert ⟨Γ, φ.neg⟩ S₀) :=
@@ -60,12 +61,12 @@ theorem strong_completeness (hK : ModalSys.IsK) {Γ : Ctx} {S₀ : Set (Hyp σ)}
   exact hsat _ (Set.mem_insert _ _)
     (h M hM η hη fun x hx => hsat x (Set.mem_insert_of_mem _ hx))
 
-theorem entails_iff (hK : ModalSys.IsK) {Γ : Ctx} {S₀ : Set (Hyp σ)} (hS : ∀ x ∈ S₀, x.1.In Γ)
+theorem entails_iff (hK : ModalSys.NoD) {Γ : Ctx} {S₀ : Set (Hyp σ)} (hS : ∀ x ∈ S₀, x.1.In Γ)
     {φ : WFF σ Γ} : Entails S₀ Γ φ ↔ Derives S₀ Γ φ :=
-  ⟨strong_completeness hK hS, Derives.entails hK hS⟩
+  ⟨strong_completeness hK hS, Derives.entails hS⟩
 
-/-- ⭐⭐**Completeness** (K), for closed models. -/
-theorem completeness (hK : ModalSys.IsK) {Γ : Ctx} {φ : WFF σ Γ}
+/-- ⭐⭐**Completeness** (D off), for closed models. -/
+theorem completeness (hK : ModalSys.NoD) {Γ : Ctx} {φ : WFF σ Γ}
     (h : ∀ (M : Model.{0} σ), M.Closed → ∀ η : Env M, η.Fits Γ.tree → sat η φ) :
     Nonempty (Proof σ Γ [] φ) := by
   obtain ⟨H, hH, ⟨p⟩⟩ := strong_completeness hK (S₀ := ∅) (fun _ h => h.elim)
@@ -73,18 +74,18 @@ theorem completeness (hK : ModalSys.IsK) {Γ : Ctx} {φ : WFF σ Γ}
   obtain rfl : H = [] := List.eq_nil_iff_forall_not_mem.mpr fun x hx => hH x hx
   exact ⟨p⟩
 
-/-- ⭐**Provable just when valid in every closed model** (K). -/
-theorem proves_iff (hK : ModalSys.IsK) {Γ : Ctx} {φ : WFF σ Γ} :
+/-- ⭐**Provable just when valid in every closed model** (D off). -/
+theorem proves_iff (hK : ModalSys.NoD) {Γ : Ctx} {φ : WFF σ Γ} :
     Nonempty (Proof σ Γ [] φ) ↔
       ∀ (M : Model.{0} σ), M.Closed → ∀ η : Env M, η.Fits Γ.tree → sat η φ :=
-  ⟨fun ⟨p⟩ M hM η hη => p.sound (Model.Closed.full hK.1 hM) η hη (fun _ h => by cases h)
+  ⟨fun ⟨p⟩ M hM η hη => p.sound (Model.Closed.full hM) η hη (fun _ h => by cases h)
     (fun _ h => by cases h), completeness hK⟩
 
-/-- ⭐**Compactness** (K), for closed models. -/
-theorem compactness (hK : ModalSys.IsK) {Γ : Ctx} {S₀ : Set (Hyp σ)} (hS : ∀ x ∈ S₀, x.1.In Γ)
+/-- ⭐**Compactness** (D off), for closed models. -/
+theorem compactness (hK : ModalSys.NoD) {Γ : Ctx} {S₀ : Set (Hyp σ)} (hS : ∀ x ∈ S₀, x.1.In Γ)
     {φ : WFF σ Γ} (h : Entails S₀ Γ φ) :
     ∃ H : List (Hyp σ), (∀ x ∈ H, x ∈ S₀) ∧ Entails {x | x ∈ H} Γ φ := by
   obtain ⟨H, hH, hp⟩ := strong_completeness hK hS h
-  exact ⟨H, hH, Derives.entails hK (fun x hx => hS x (hH x hx)) ⟨H, fun _ h => h, hp⟩⟩
+  exact ⟨H, hH, Derives.entails (fun x hx => hS x (hH x hx)) ⟨H, fun _ h => h, hp⟩⟩
 
 end V14
