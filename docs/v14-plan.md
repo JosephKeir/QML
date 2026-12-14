@@ -490,9 +490,9 @@ counterpart; what it gave is proved instead:
 
 No `sorry`; standard axioms only.  Committed 9c05f93.
 
-### 7.2f The port, step 3 (sequents and cut), in progress (2026-12-13)
+### 7.2f The port, step 3 (sequents and cut), done (2026-12-14)
 
-Built (uncommitted), sorry-free, the proof side choice-free (cc14 check over SeqND, MoveSubst):
+Built, sorry-free, the proof side choice-free (cc14 check over SeqND, MoveSubst, NDSeq, SeqReread):
 * `QML_v14_Seq`: tree sequents `Der σ k C Δ Θ` as V13's, without the walk.  A hypothesis is read on
   the tree (`Hyp.on`, `Hyp.Reads`); two read alike when their readings are equal (`Hyp.Same`,
   replacing V13's `Hyp.Equiv`).  Connectives and `goto` act on a hypothesis as it stands; `∀`/`∃`,
@@ -544,9 +544,28 @@ Built (uncommitted), sorry-free, the proof side choice-free (cc14 check over Seq
   induction (at the once-opened tree) is carried into the twice-opened one by `Der.map`; the
   invariant therefore carries `HypsIn` for both sides.
 
-Next: NDSeq (`Proof.toDer`),
-SeqReread, SeqCut (`cutAdm`, `cutElim`; `ν`'s principal case by `Der.map` along the graft, `◇⁰`'s
-by the map `C.openW → C`, `openW_into`).
+* `QML_v14_NDSeq`: ⭐`Proof.toDer` (every ND rule, with cut) and ⭐`Der.nd_iff`.  ND's
+  `instFresh` and the sequents' `instEta` are exchanged by substitution (`Der.etaR`/`etaL`, with
+  `Subst.id.set Γ.newRoot (freshEta).ent`, `WFF.instFresh_eta`); a hypothesis is relabelled by
+  one that reads alike by cut and `idSame` (`Der.relabelR`).  Mathlib `tauto` uses
+  `Classical.choice`: list inclusions are closed by a constructive `subs` macro instead.
+* `QML_v14_SeqReread`: `Hyps.Reread` (atoms may be replaced by hypotheses that read alike),
+  ⭐`Der.rereadH`, `Der.rereadL`/`rereadR`.
+* `QML_v14_SeqCut`: ⭐⭐⭐`Der.cutElim`, ⭐`cutAdm` (by size of the cut formula, then the sum of
+  heights, as V13), ⭐`Proof.cutFree` (ND proofs have cut-free derivations).  Rule pairs that
+  do not match are excluded by kinds (`WFF.kind`, `Der.lastRK`/`lastLK`); reading-based rules
+  unify their principal formulas by `Hyp.Reads.unique`.  `∀`/`∃`: `WFF.instEta_subst`
+  (substituting the term for the fresh root).  `ν`'s principal case: `Der.map` along the graft
+  `Γ.nuE` (simpler than V13's `□`); `◇⁰`'s: the cut at the twice-opened tree, carried back by
+  `Tree.Moves.openW_into`.
+* ⭐**Decision: SeqCut is metatheory, classical** (`by_cases` on whether the cut hypothesis is
+  principal, as V13): it is outside the cc14 check (which covers everything up to SeqReread);
+  `Proof.cutFree` depends on `propext`, `Classical.choice`, `Quot.sound` only.
+  *Later (user, 2026-12-14, low priority):* a constructive cut elimination, meaning an algorithm
+  that can be extracted (computable, returning `Der` rather than `Nonempty`), not merely one free
+  of `Classical.choice`.
+
+Step 3 done (2026-12-14).  Next: step 4, completeness.
 
 ### 7.3 Terms' values: operations, with a Henkin fallback
 
