@@ -26,11 +26,6 @@ variable [ModalSys] {σ : Signature}
 
 /-! ## Structural helpers -/
 
-theorem HypsIn.cons {E : List (Hyp σ)} {Δ : Ctx} (h : HypsIn E Δ) {x : Hyp σ} (hx : x.1.In Δ) :
-    HypsIn (x :: E) Δ := fun y hy => by
-  rcases List.mem_cons.mp hy with rfl | hy
-  · exact hx
-  · exact h y hy
 
 /-- A supply with one more fact. -/
 def Supply.cons {E H : List (Hyp σ)} {Δ : Ctx} (S : Supply E Δ H) (x : Hyp σ)
@@ -45,9 +40,6 @@ def Supply.cons {E H : List (Hyp σ)} {Δ : Ctx} (S : Supply E Δ H) (x : Hyp σ
 theorem Subst.OnC.mono {θ : Subst σ} {Γ Δ Δ' : Ctx} (h : θ.OnC Γ Δ) (hle : Δ.tree.Le Δ'.tree)
     (hf : Δ'.focus = Δ.focus) (hb : Δ'.bd = Δ.bd) : θ.OnC Γ Δ' :=
   ⟨⟨hf.trans h.view.focus, hb.trans h.view.bd, h.view.ok.mono hle⟩⟩
-
-theorem Ctx.inc_nu (Δ : Ctx) (m : Pos) (hm : Δ.tree.Has m) : Δ.Inc (Δ.nu m hm) :=
-  ⟨Tree.le_add (Δ.toView.not_has_bd m) false, rfl, rfl⟩
 
 theorem Tree.Wit.unique {L : Tree} : ∀ {y : Addr} {X X' : Ty}, L.Wit y X → L.Wit y X' → X = X'
   | .step _ (.dia (.free _)), _, _, ⟨_, h, _, e⟩, ⟨_, h', _, e'⟩ => by
@@ -167,20 +159,6 @@ theorem SubE.toTermT_eta_ent {V : View} {T : Ty} (w : Addr) (hw : V.Ty w T)
   have M : V.Moves (SubE.posOf fun q => .free q) W (fun r => r.name) := ⟨h₁.focus, h₁.moves⟩
   exact eq_of_heq ((Term.cast_heq _ _).trans ((Term.move_eta T M w hw hT (M.ty hw)
     (M.wfTy hT)).trans (Term.eta_heq (Ty.move_id T) (Addr.move_id w) _ _ _ _)))
-
-/-! ## The fresh root of the quantifier rules -/
-
-/-- The fresh root `∀`-introduction and `∃`-elimination add. -/
-abbrev Ctx.freshAddr (Δ : Ctx) : Addr := .root ⟨Δ.focus, .free Δ.nextEntry⟩
-
-theorem Ctx.ty_fresh (Δ : Ctx) (T : Ty) (hT : Δ.toView.WfTy T) :
-    (Δ.addEntry T hT).toView.Ty Δ.freshAddr T :=
-  ⟨rfl, Δ.entry_addEntry T hT⟩
-
-/-- The fresh root, η-expanded. -/
-abbrev Term.freshEta (Δ : Ctx) (T : Ty) (hT : Δ.toView.WfTy T) :
-    Term σ (Δ.addEntry T hT).toView T :=
-  Term.eta T Δ.freshAddr (Δ.ty_fresh T hT) (hT.mono (Δ.le_addEntry T hT))
 
 /-! ## `◇`'s contents, read through entries -/
 
@@ -843,5 +821,51 @@ def Proof.leibniz {Γ : Ctx} {H : List (Hyp σ)} {T : Ty} {hT : Γ.toView.WfTy T
   have p := (Proof.leib φ _ _ Γ (Subst.OnC.inst (Tree.Le.refl _) rfl rfl (t.ent_fits (.refl _)))
     (Subst.OnC.inst (Tree.Le.refl _) rfl rfl (s.ent_fits (.refl _))) [x] [x] hx hx R S).1
   .imp_elim (.imp_elim (Proof.addHyps (.imp_intro p) fun _ h => by cases h) hts) hφ
+
+/-- ⭐**The fresh root and its η-expansion**: a binder's body at the fresh root (natural
+    deduction's `instFresh`) and at its η-expansion (the sequent calculus's `instEta`) imply each
+    other, by Leibniz with the two entries the same term (`SubE.toTermT_eta_ent`). -/
+def Proof.instEta_iff {Γ : Ctx} {T : Ty} {hT : Γ.toView.WfTy T} (φ : WFF σ (Γ.bind T hT))
+    (H : List (Hyp σ)) :
+    (Proof σ (Γ.addEntry T hT) H φ.instEta → Proof σ (Γ.addEntry T hT) H φ.instFresh) ×
+    (Proof σ (Γ.addEntry T hT) H φ.instFresh → Proof σ (Γ.addEntry T hT) H φ.instEta) :=
+  have hη := (Term.freshEta (σ := σ) Γ T hT).ent_fits (.refl _)
+  have hr : (SubE.ren Γ.freshAddr : SubE σ).Fits (Γ.addEntry T hT).tree Γ.focus T :=
+    ⟨rfl, Γ.entry_addEntry T hT⟩
+  have hslot : ∀ {r : Root} {U : Ty}, (Γ.bind T hT).tree.entry r = some U →
+      r = ⟨Γ.focus, .bnd Γ.sd⟩ → U = T := fun hr e => by
+    subst e
+    exact Option.some.inj (hr.symm.trans (Tree.entry_bind_self Γ.here Γ.sd T))
+  have R : SubstRel [] (Subst.inst Γ (Term.freshEta (σ := σ) Γ T hT).ent)
+      (Subst.inst Γ (.ren Γ.freshAddr)) (Γ.bind T hT).tree :=
+    { decl := fun r U hr =>
+        if hrs : r = ⟨Γ.focus, .bnd Γ.sd⟩ then by
+          obtain rfl := hslot hr hrs
+          subst hrs
+          unfold Subst.inst
+          rw [Subst.set_self, Subst.set_self]
+          exact .same fun _ _ hU => SubE.toTermT_eta_ent _ _ _ _ _ hU
+        else by
+          unfold Subst.inst
+          rw [Subst.set_ne hrs, Subst.set_ne hrs]
+          exact .same fun _ _ _ => rfl
+      opened := fun y X ho hw => by
+        have ho' : Γ.tree.Opened y :=
+          Tree.opened_modify (f := Layer.bindF Γ.sd T) (fun _ => rfl) ho
+        have hrs : y.rt ≠ ⟨Γ.focus, .bnd Γ.sd⟩ := fun e => by
+          obtain ⟨X', hX'⟩ := Γ.good.wit ho'
+          exact Tree.not_hasRoot_slot (Tree.slotsBelow_nextSlot Γ.tree) Γ.focus
+            (e ▸ (Γ.good.wit' hX').1.rt)
+        unfold Subst.inst
+        rw [Subst.at_set hrs, Subst.at_set hrs]
+        exact .same fun _ _ _ => rfl }
+  have S : Supply [] (Γ.addEntry T hT) [] := fun _ _ hi _ => False.elim (by simp at hi)
+  have hx : HypsIn ([] : List (Hyp σ)) (Γ.addEntry T hT) := fun _ h => by cases h
+  have p := Proof.leib φ _ _ (Γ.addEntry T hT)
+    (Subst.OnC.inst (Γ.le_addEntry T hT) rfl rfl hη)
+    (Subst.OnC.inst (Γ.le_addEntry T hT) rfl rfl hr)
+    [] [] hx hx R S
+  (fun q => .imp_elim (Proof.addHyps p.1 fun _ h => by cases h) q,
+    fun q => .imp_elim (Proof.addHyps p.2 fun _ h => by cases h) q)
 
 end V14

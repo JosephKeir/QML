@@ -484,6 +484,19 @@ def WFF.instE {Γ : Ctx} {T : Ty} {hT : Γ.toView.WfTy T} (φ : WFF σ (Γ.bind 
 /-- The name of the next free root at the focus. -/
 def Ctx.nextEntry (Γ : Ctx) : ℕ := ((Γ.tree.at Γ.focus).map (·.entries.length)).getD 0
 
+/-- The next free root of the focus. -/
+abbrev Ctx.newRoot (Γ : Ctx) : Root := ⟨Γ.focus, .free Γ.nextEntry⟩
+
+theorem Ctx.not_hasRoot_newRoot (Γ : Ctx) : ¬ Γ.tree.HasRoot Γ.newRoot := by
+  rintro ⟨T, hT⟩
+  obtain ⟨ℓ, hℓ⟩ := Γ.here
+  change (Γ.tree.at Γ.focus).bind
+    (fun ℓ => ℓ.entries[((Γ.tree.at Γ.focus).map (·.entries.length)).getD 0]?) = some T at hT
+  rw [hℓ] at hT
+  change ℓ.entries[ℓ.entries.length]? = some T at hT
+  rw [List.getElem?_eq_none (Nat.le_refl _)] at hT
+  cases hT
+
 /-- The new free root has the given type. -/
 theorem Ctx.entry_addEntry (Γ : Ctx) (T : Ty) (hT : Γ.toView.WfTy T) :
     (Γ.addEntry T hT).tree.entry ⟨Γ.focus, .free Γ.nextEntry⟩ = some T := by
@@ -492,6 +505,38 @@ theorem Ctx.entry_addEntry (Γ : Ctx) (T : Ty) (hT : Γ.toView.WfTy T) :
     (fun ℓ => ℓ.entries[((Γ.tree.at Γ.focus).map (·.entries.length)).getD 0]?) = some T
   rw [Tree.at_modify, if_pos rfl, hℓ]
   exact List.getElem?_concat_length ..
+
+/-- The entries of a context with a new free root: the new one, or old ones. -/
+theorem Ctx.entry_addEntry_cases (Γ : Ctx) (T : Ty) (hT : Γ.toView.WfTy T) {r : Root} {U : Ty}
+    (h : (Γ.addEntry T hT).tree.entry r = some U) :
+    (r = Γ.newRoot ∧ U = T) ∨ Γ.tree.entry r = some U := by
+  rcases Tree.entry_modify h with h' | ⟨ℓ, hℓ, ep, hU⟩
+  · exact Or.inr h'
+  · obtain ⟨p, n⟩ := r
+    simp only at ep
+    subst ep
+    have old : ℓ.entryOf n = some U → Γ.tree.entry ⟨Γ.focus, n⟩ = some U := fun h' => by
+      rw [Tree.entry_eq]
+      change (Γ.tree.at Γ.focus).bind (·.entryOf n) = some U
+      rw [hℓ]
+      exact h'
+    cases n with
+    | bnd d => exact Or.inr (old hU)
+    | free k =>
+        change (ℓ.entries ++ [T])[k]? = some U at hU
+        by_cases hk : k < ℓ.entries.length
+        · rw [List.getElem?_append_left hk] at hU
+          exact Or.inr (old hU)
+        · rw [List.getElem?_append_right (Nat.le_of_not_lt hk), List.getElem?_singleton] at hU
+          split_ifs at hU with h0
+          cases hU
+          refine Or.inl ⟨?_, rfl⟩
+          have hk' : k = ℓ.entries.length := by omega
+          subst hk'
+          change _ = (⟨Γ.focus, .free (((Γ.tree.at Γ.focus).map (·.entries.length)).getD 0)⟩ :
+            Root)
+          rw [hℓ]
+          rfl
 
 theorem Ctx.le_addEntry (Γ : Ctx) (T : Ty) (hT : Γ.toView.WfTy T) :
     Γ.tree.Le (Γ.addEntry T hT).tree :=

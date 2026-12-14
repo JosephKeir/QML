@@ -131,4 +131,26 @@ def Term.eta {σ : Signature} : (T : Ty) → {V : View} → (w : Addr) → V.Ty 
     all_goals simp only [Ty.size, Ty.size_inst]
     all_goals omega
 
+/-! ## The fresh root of the quantifier rules -/
+
+/-- The fresh root `∀`-introduction and `∃`-elimination add. -/
+abbrev Ctx.freshAddr (Δ : Ctx) : Addr := .root ⟨Δ.focus, .free Δ.nextEntry⟩
+
+theorem Ctx.ty_fresh (Δ : Ctx) (T : Ty) (hT : Δ.toView.WfTy T) :
+    (Δ.addEntry T hT).toView.Ty Δ.freshAddr T :=
+  ⟨rfl, Δ.entry_addEntry T hT⟩
+
+/-- The fresh root, η-expanded. -/
+abbrev Term.freshEta {σ : Signature} (Δ : Ctx) (T : Ty) (hT : Δ.toView.WfTy T) :
+    Term σ (Δ.addEntry T hT).toView T :=
+  Term.eta T Δ.freshAddr (Δ.ty_fresh T hT) (hT.mono (Δ.le_addEntry T hT))
+
+/-- ⭐**A binder's body at the fresh root, η-expanded**: the sequent calculus's `∀R` and `∃L`
+    (V13's `instFresh`).  Natural deduction's `WFF.instFresh` renames the slot to the root; the
+    two are the same up to Leibniz (`Proof.instEta_iff`). -/
+def WFF.instEta {σ : Signature} {Γ : Ctx} {T : Ty} {hT : Γ.toView.WfTy T}
+    (φ : WFF σ (Γ.bind T hT)) : WFF σ (Γ.addEntry T hT) :=
+  WFF.subst (Subst.OnC.inst (Γ.le_addEntry T hT) rfl rfl
+    ((Term.freshEta (σ := σ) Γ T hT).ent_fits (.refl _))) φ
+
 end V14

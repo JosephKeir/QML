@@ -488,7 +488,65 @@ counterpart; what it gave is proved instead:
   just where the object it is built on is).
 * Left to step 5 with their axioms: V13's `Cover.sound` (strong laws) and the B/D lifts.
 
-No `sorry`; standard axioms only.  Not yet committed.
+No `sorry`; standard axioms only.  Committed 9c05f93.
+
+### 7.2f The port, step 3 (sequents and cut), in progress (2026-12-13)
+
+Built (uncommitted), sorry-free, the proof side choice-free (cc14 check over SeqND, MoveSubst):
+* `QML_v14_Seq`: tree sequents `Der σ k C Δ Θ` as V13's, without the walk.  A hypothesis is read on
+  the tree (`Hyp.on`, `Hyp.Reads`); two read alike when their readings are equal (`Hyp.Same`,
+  replacing V13's `Hyp.Equiv`).  Connectives and `goto` act on a hypothesis as it stands; `∀`/`∃`,
+  `ν`, `◇⁰`, `repl` on its reading.  `opnR`'s premise is at `Γ.openW y hy`, as ND's `opn_intro`.
+* `QML_v14_SeqND`: ⭐`Der.toND` (a derivation gives an ND proof of `⊥`).  `QML_v14_SeqSound`:
+  ⭐`Der.sound` (full models) and `Der.consistent`.
+* `QML_v14_MoveSubst`: ⭐`Term.move_subst`/`WFF.move_subst` (moving commutes with substitution
+  when the entries correspond, `SubE.Moved`; any root names), ⭐`WFF.move_inst`, and the fresh root
+  along a map: `Tree.Moves.rename`, `Tree.Moves.addEntry`, `Ctx.freshNames`, `Ctx.Moves.addEntry`,
+  ⭐`WFF.move_instFresh`.  `Ctx.newRoot`/`not_hasRoot_newRoot` moved from Soundness to Subst;
+  `HypsIn.mono`/`cons` moved to Proof (they were defined twice, in LeibRel/Leibniz and SeqND).
+* `QML_v14_SeqMap`: ⭐`Der.mapH`/`Der.map`, derivations carried along maps of trees, no higher.
+  Readings go to readings at the image place (`Ctx.place`, `Hyp.Reads.image`, `Hyp.Same.map`);
+  `∀R`/`∃L` send the new root to the image's (`Ctx.freshNames`), `νR` the new branch to the
+  image's; `νL`'s graft commutes with the map (`WFF.move_square`).
+
+* ⭐**Decision: `∀R`/`∃L` take the η-expanded fresh root** (`WFF.instEta`, Eta: the slot gets
+  `(Term.freshEta Γ T hT).ent`, V13's `instFresh`), so that identity is derivable at every type
+  (`allR`'s premise must equal `allL`'s at a term, and terms are η-long since variables are
+  base-only).  ND keeps `instFresh` (a `ren` entry); the two are interchangeable in ND by Leibniz
+  (`Proof.instEta_iff`, Leibniz), which `Der.toND` uses.  `Ctx.freshAddr`/`ty_fresh`/
+  `Term.freshEta` moved from Leibniz to Eta.  SeqMap: `Ctx.Moves.freshEta_moved`,
+  ⭐`WFF.move_instEta`, `WFF.move_instEta_inst` (the fresh root along a map, as an instance).
+* `QML_v14_Size`: `WFF.sz`, kept by moves, substitution, `inst`, `instEta`.
+* `QML_v14_SeqId`: ⭐`Der.idSame` (identity at every formula, cut-free, by size) and `Der.axSame`.
+  The connectives and `goto` invert a moved formula (`WFF.move_inv_*`, over an equation of the
+  target contexts); `∀`/`∃`, `ν`, `◇⁰` read one hypothesis by the other's reading (`Same.reads`,
+  `Same.mono`), so no inversion is needed for them.
+
+* `QML_v14_SubstComp` (V13's): `SubE.CompT κ L L'` (`κ` after an entry, reaching into term
+  entries that start where they are used: map fixing `L'`, roots kept), `CompT.projTm`/`proj`/
+  `toTerm`/`held`/`wIdx`, ⭐`Term/WFF.subst_subst`, `CompT.set`, `CompTOn.bind`,
+  ⭐`WFF.subst_inst'` (instantiation commutes with substitution), `Term/WFF.subst_congr`-style
+  `Subst.On.congr`, ⭐`WFF.subst_idOn` (a substitution fixing a formula's roots leaves it alone).
+* `QML_v14_SeqSubst`: `Subst.Ok.addEntry` (new root to new root), `Subst.OnC.place`,
+  `WFF.subst_congr`, ⭐`WFF.subst_instEta`, `Hyp.Subst` (no route: `∃ h, x'.2 = x.2.subst h`),
+  `Hyp.Reads.subst` (a reading goes to the same place of the target), `Same.subst`,
+  ⭐`Der.substH`/`Der.subst` (no higher).  `Ctx.entry_addEntry_cases` moved from Soundness to Subst.
+* Constructivity: `omega` on a conjunction goal uses `Classical.choice` (on one inequality it does
+  not): split such goals (`⟨by omega, by omega⟩`); SeqId had three.  Likewise a recursion over
+  `Term σ V .base` with the index fixed falls back to well-founded recursion (Mathlib `simp`
+  lemmas, choice): state it at every type with `T = .base` as a hypothesis, so it is structural.
+* `QML_v14_SeqRepl`: ⭐`Der.replGen` (replacement at every formula, cut-free), by `replAux` on
+  size with V13's virtual target `Δ`.  Simpler than V13: ONE image context `X` for both sides
+  (no pasts; a hypothesis moved by `N` reads as moved by `N.toOn` into its place on the tree,
+  `Hyp.reads_move`).  Atoms: `replAtom` (abstract the slot at the target, `WFF.subst_subst`,
+  then `repl` + `ax`), away from the slot's world `Term.subst_away` (base terms are variables at
+  their own world and function symbols).  `◇⁰`: `opnR` opens again, so the premise from the
+  induction (at the once-opened tree) is carried into the twice-opened one by `Der.map`; the
+  invariant therefore carries `HypsIn` for both sides.
+
+Next: NDSeq (`Proof.toDer`),
+SeqReread, SeqCut (`cutAdm`, `cutElim`; `ν`'s principal case by `Der.map` along the graft, `◇⁰`'s
+by the map `C.openW → C`, `openW_into`).
 
 ### 7.3 Terms' values: operations, with a Henkin fallback
 

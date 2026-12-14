@@ -269,9 +269,6 @@ def Supply.mono {E H : List (Hyp σ)} {Δ Δ' : Ctx} (S : Supply E Δ H) (hle : 
     (.use (Γ := x.1.on Δ hx) (Γ' := x.1.on Δ' hx') ⟨hle.tree, rfl, hle.sd⟩
       (fun y hy => ⟨(hin y hy).tree, (hin y hy).sd⟩) (Proof.supply fun _ h => h) (S i x hi hx))
 
-theorem HypsIn.mono {E : List (Hyp σ)} {Δ Δ' : Ctx} (h : HypsIn E Δ) (hle : Δ.In Δ') :
-    HypsIn E Δ' := fun x hx => (h x hx).trans hle
-
 /-! ## Facts -/
 
 /-- ⭐**A fact**: `≡` between two entries' terms at the position `p` of the target's tree, at the

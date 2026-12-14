@@ -57,6 +57,9 @@ namespace Ctx
 theorem inc_addEntry (Γ : Ctx) (T : Ty) (hT : Γ.toView.WfTy T) : Γ.Inc (Γ.addEntry T hT) :=
   ⟨Γ.le_addEntry T hT, rfl, (Tree.nextSlot_modify (f := Layer.addE T) (fun _ => rfl) _ _).symm⟩
 
+theorem inc_nu (Δ : Ctx) (m : Pos) (hm : Δ.tree.Has m) : Δ.Inc (Δ.nu m hm) :=
+  ⟨Tree.le_add (Δ.toView.not_has_bd m) false, rfl, rfl⟩
+
 theorem inc_openW (Γ : Ctx) (y : Addr) (hy : ∃ X, Γ.tree.Wit y X) : Γ.Inc (Γ.openW y hy) :=
   ⟨Tree.le_openW Γ.tree y, rfl, (Tree.nextSlot_openW _ _).symm⟩
 
@@ -96,6 +99,12 @@ abbrev Hyp (σ : Signature) : Type := Σ Γ : Ctx, WFF σ Γ
 
 /-- The hypotheses' trees are within the context's. -/
 def HypsIn (H : List (Hyp σ)) (Γ : Ctx) : Prop := ∀ x ∈ H, x.1.In Γ
+
+theorem HypsIn.mono {E : List (Hyp σ)} {Δ Δ' : Ctx} (h : HypsIn E Δ) (hle : Δ.In Δ') :
+    HypsIn E Δ' := fun x hx => (h x hx).trans hle
+
+theorem HypsIn.cons {E : List (Hyp σ)} {Δ : Ctx} (h : HypsIn E Δ) {x : Hyp σ} (hx : x.1.In Δ) :
+    HypsIn (x :: E) Δ := fun y hy => (List.mem_cons.mp hy).elim (fun e => e ▸ hx) (h y)
 
 /-! ## The calculus -/
 

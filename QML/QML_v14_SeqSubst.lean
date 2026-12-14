@@ -1,0 +1,501 @@
+import QML.QML_v14_SeqMap
+import QML.QML_v14_SubstComp
+import QML.QML_v14_EqHLaws
+
+/-!
+# QML v14 — tree sequents under substitution
+
+As V13's `QML_v13_SeqSubst`, without routes.  ⭐A derivation of `C ⊢ Δ ⇒ Θ` carries along a
+substitution `θ` from `C`'s tree to `C'`'s, with the same positions (`Der.subst`): each hypothesis
+goes to its substituted image (`Hyp.Subst`).  A reading on the tree goes to a reading at the same
+place of the target (`Hyp.Reads.subst`).  New roots the derivation adds go to the target's new
+roots (`θ` extended by `ren`), new branches to the same branches.  It is cut's `∀`/`∃` case: the
+eigenvariable replaced by a term, and the tree without it.
+-/
+
+namespace V14
+
+set_option linter.unusedSectionVars false
+
+variable [ModalSys] {σ : Signature}
+
+/-! ## Substitutions on the trees -/
+
+namespace Subst
+
+variable {θ : Subst σ}
+
+/-- ⭐**A new entry on both sides**: the new root goes to the new root. -/
+theorem Ok.addEntry {Γ Γ' : Ctx} (h : θ.Ok Γ.tree Γ'.tree) (hf : Γ'.focus = Γ.focus) (T : Ty)
+    (hT : Γ.toView.WfTy T) (hT' : Γ'.toView.WfTy T) :
+    (θ.set Γ.newRoot (.ren (.root Γ'.newRoot))).Ok (Γ.addEntry T hT).tree
+      (Γ'.addEntry T hT').tree := by
+  have hle' := Γ'.le_addEntry T hT'
+  have hroot : ∀ r, Γ.tree.HasRoot r →
+      (θ.set Γ.newRoot (.ren (.root Γ'.newRoot))).root r = θ.root r := fun r hr =>
+    Subst.set_ne fun e => Γ.not_hasRoot_newRoot (e ▸ hr)
+  refine ⟨(Tree.sk_modify (Layer.addE T) (fun _ => rfl) Γ.tree Γ.focus).2.trans
+    (h.sk.trans hle'.sk), fun r U hr => ?_, fun y hy => ?_⟩
+  · rcases Ctx.entry_addEntry_cases Γ T hT hr with ⟨rfl, rfl⟩ | hr'
+    · rw [Subst.set_self]
+      refine ⟨?_, Γ'.entry_addEntry U hT'⟩
+      change WRef.free Γ'.focus = .free Γ.focus
+      rw [hf]
+    · rw [hroot r ⟨U, hr'⟩]
+      exact (h.decl r U hr').mono hle'
+  · obtain ⟨X, hX, hfi⟩ := h.opened y (Tree.opened_modify (f := Layer.addE T) (fun _ => rfl) hy)
+    refine ⟨X, (Γ.le_addEntry T hT).wit hX, ?_⟩
+    rw [Subst.at_set fun e => Γ.not_hasRoot_newRoot (by rw [← e]; exact (Γ.good.wit' hX).1.rt)]
+    exact hfi.mono hle'
+
+/-- A substitution from a place of the tree to the same place of the target. -/
+theorem OnC.place {C C' Γ : Ctx} (OC : θ.Ok C.tree C'.tree) (hbd : C'.bd = C.bd)
+    (hL : Γ.tree = C.tree) (hb : Γ.bd = C.bd) (hp : C'.tree.Has Γ.focus) :
+    θ.OnC Γ (C'.place Γ.focus hp) :=
+  ⟨⟨rfl, hbd.trans hb.symm, hL ▸ OC⟩⟩
+
+end Subst
+
+/-- ⭐**A formula's substitute depends only on its roots' entries.** -/
+theorem WFF.subst_congr {θ θ' : Subst σ} {Γ Δ : Ctx} (h : θ.OnC Γ Δ) (h' : θ'.OnC Γ Δ)
+    (e : ∀ r, Γ.tree.HasRoot r → θ.root r = θ'.root r) (φ : WFF σ Γ) :
+    WFF.subst h φ = WFF.subst h' φ := by
+  have N := (Ctx.Inc.refl Γ).moves
+  have M := (Ctx.Inc.refl Δ).moves
+  have k := WFF.move_subst h h' N M rfl (fun _ _ => rfl) (fun r hr => by
+    rw [e r hr]
+    exact SubE.Moved.refl (fun _ _ => rfl) (h'.view.ok.rootIn Δ.good hr)) φ
+  rw [eq_of_heq (WFF.move_fix N rfl (fun _ _ => rfl) φ)] at k
+  exact eq_of_heq ((WFF.move_fix M rfl (fun _ _ => rfl) _).symm.trans k)
+
+/-- ⭐**Taking the fresh root, η-expanded, commutes with substitution**, when the new root goes
+    to the new root. -/
+theorem WFF.subst_instEta {θ : Subst σ} {Γ Δ : Ctx} (h : θ.OnC Γ Δ) {T : Ty}
+    {hT : Γ.toView.WfTy T} {hT' : Δ.toView.WfTy T} (φ : WFF σ (Γ.bind T hT))
+    (h₁ : (θ.set Γ.newRoot (.ren (.root Δ.newRoot))).OnC (Γ.addEntry T hT) (Δ.addEntry T hT')) :
+    WFF.subst h₁ φ.instEta = (WFF.subst (h.bind T hT hT') φ).instEta := by
+  have hfr : Term.subst h₁.view (Term.freshEta (σ := σ) Γ T hT) = Term.freshEta Δ T hT' := by
+    unfold Term.freshEta
+    rw [Term.subst_eta T h₁.view _ _ _ (h₁.view.fits (Γ.ty_fresh T hT))
+      (hT'.mono (Δ.le_addEntry T hT'))]
+    exact SubE.toTermT_congr (Subst.set_self _ _ _) _ _ _ _
+  have hk' : (θ.set ⟨Γ.focus, .bnd Γ.sd⟩ (Term.freshEta (σ := σ) Δ T hT').ent).OnC
+      (Γ.bind T hT) (Δ.addEntry T hT') :=
+    (h.view.ok.mono (Δ.le_addEntry T hT')).setSlot Γ.good Γ.here (Tree.slotsBelow_nextSlot _)
+      (by rw [← h.view.focus]; exact (Term.freshEta Δ T hT').ent_fits (.refl _)) |> fun ok =>
+      ⟨⟨h.view.focus, h.view.bd, ok⟩⟩
+  refine (eq_of_heq (WFF.subst_subst φ _ h₁ hk' rfl (L := (Γ.addEntry T hT).tree)
+    (L' := (Δ.addEntry T hT').tree) (fun _ hr => hr) (fun r hr => ?_)
+    fun r hr => h₁.view.ok.rootIn (View.good _) hr)).trans (WFF.subst_instE h _ hk' φ).symm
+  unfold Subst.inst
+  by_cases hs : r = ⟨Γ.focus, .bnd Γ.sd⟩
+  · rw [hs, Subst.set_self, Subst.set_self, ← hfr]
+    exact .tm _ h₁.view (fun _ _ => rfl) (fun _ _ => rfl) (fun r hr => ⟨hr, rfl⟩) fun _ h => h
+  · rw [Subst.set_ne hs, Subst.set_ne hs]
+    refine .ren _ ?_
+    change θ.root r = (θ.set Γ.newRoot _).root r
+    have hr' : Γ.tree.HasRoot r := (Ctx.hasRoot_bind hr).resolve_left hs
+    exact (Subst.set_ne fun e => Γ.not_hasRoot_newRoot (by rw [← e]; exact hr')).symm
+
+/-! ## Hypotheses and their images -/
+
+/-- ⭐**A hypothesis and its image under a substitution**: the formula substituted. -/
+def Hyp.Subst (θ : Subst σ) (x x' : Hyp σ) : Prop :=
+  ∃ h : θ.OnC x.1 x'.1, x'.2 = WFF.subst h x.2
+
+/-- Every hypothesis of a list has an image in another. -/
+def Hyps.Subst (θ : Subst σ) (H H' : List (Hyp σ)) : Prop :=
+  ∀ x ∈ H, ∃ x' ∈ H', Hyp.Subst θ x x'
+
+namespace Hyp.Subst
+
+variable {θ : V14.Subst σ}
+
+theorem mk {Γ Γ' : Ctx} (h : θ.OnC Γ Γ') (φ : WFF σ Γ) :
+    Hyp.Subst θ ⟨Γ, φ⟩ ⟨Γ', WFF.subst h φ⟩ := ⟨h, rfl⟩
+
+theorem of {Γ Γ' : Ctx} {φ : WFF σ Γ} {φ' : WFF σ Γ'} (h : θ.OnC Γ Γ')
+    (e : φ' = WFF.subst h φ) : Hyp.Subst θ ⟨Γ, φ⟩ ⟨Γ', φ'⟩ := ⟨h, e⟩
+
+/-- Only the hypothesis's roots' entries matter. -/
+theorem congr {θ' : V14.Subst σ} {x x' : Hyp σ} (r : Hyp.Subst θ x x')
+    (e : ∀ r, x.1.tree.HasRoot r → θ.root r = θ'.root r) : Hyp.Subst θ' x x' := by
+  obtain ⟨h, he⟩ := r
+  have h' : θ'.OnC x.1 x'.1 := ⟨h.view.congr e⟩
+  exact ⟨h', he.trans (WFF.subst_congr h h' e _)⟩
+
+/-- A substitution that leaves a hypothesis's roots alone has it for its image. -/
+theorem self (x : Hyp σ) (hid : ∀ r, x.1.tree.HasRoot r → θ.root r = .ren (.root r)) :
+    Hyp.Subst θ x x := by
+  have hok : θ.Ok x.1.tree x.1.tree :=
+    (Subst.Ok.id (Tree.Le.refl _) x.1.good).congr x.1.good fun r hr => (hid r hr).symm
+  have h : θ.OnC x.1 x.1 := ⟨⟨rfl, rfl, hok⟩⟩
+  exact ⟨h, (eq_of_heq (WFF.subst_idOn x.2 h rfl fun r hr => hid r hr)).symm⟩
+
+end Hyp.Subst
+
+namespace Hyps.Subst
+
+variable {θ : V14.Subst σ} {H H' : List (Hyp σ)}
+
+theorem cons {x x' : Hyp σ} (hx : Hyp.Subst θ x x') (h : Hyps.Subst θ H H') :
+    Hyps.Subst θ (x :: H) (x' :: H') := fun y hy => by
+  rcases List.mem_cons.mp hy with rfl | hy
+  · exact ⟨x', List.mem_cons_self, hx⟩
+  · obtain ⟨y', hy', hm⟩ := h y hy
+    exact ⟨y', List.mem_cons_of_mem _ hy', hm⟩
+
+theorem cons₂ {x x' z z' : Hyp σ} (hx : Hyp.Subst θ x x') (hz : Hyp.Subst θ z z')
+    (h : Hyps.Subst θ H H') : Hyps.Subst θ (x :: z :: H) (x' :: z' :: H') :=
+  cons hx (cons hz h)
+
+/-- ⭐**A hypothesis's image**, in substituted form. -/
+theorem get (r : Hyps.Subst θ H H') {Γ : Ctx} {φ : WFF σ Γ} (h : ⟨Γ, φ⟩ ∈ H) :
+    ∃ (Γ₁ : Ctx) (h₁ : θ.OnC Γ Γ₁), ⟨Γ₁, WFF.subst h₁ φ⟩ ∈ H' := by
+  obtain ⟨⟨Γ₁, χ⟩, hm, h₁, he⟩ := r _ h
+  dsimp only at h₁ he
+  subst he
+  exact ⟨Γ₁, h₁, hm⟩
+
+/-- Only the roots of the tree matter. -/
+theorem congr {θ' : V14.Subst σ} {C : Ctx} (r : Hyps.Subst θ H H') (hH : HypsIn H C)
+    (e : ∀ r, C.tree.HasRoot r → θ.root r = θ'.root r) : Hyps.Subst θ' H H' := fun x hx =>
+  (r x hx).imp fun _ hm =>
+    ⟨hm.1, hm.2.congr fun r hr => e r ((Tree.Moves.of_le (hH x hx).tree).hasRoot hr)⟩
+
+/-- Hypotheses whose roots a substitution leaves alone are their own images. -/
+theorem self {C : Ctx} (hH : HypsIn H C)
+    (hid : ∀ r, C.tree.HasRoot r → θ.root r = .ren (.root r)) : Hyps.Subst θ H H :=
+  fun y hy => ⟨y, hy, Hyp.Subst.self y fun r hr =>
+    hid r ((Tree.Moves.of_le (hH y hy).tree).hasRoot hr)⟩
+
+end Hyps.Subst
+
+/-! ## Readings under the substitution -/
+
+namespace Hyp
+
+variable {C C' : Ctx} {θ : V14.Subst σ}
+
+/-- ⭐**A reading, under a substitution**: the image reads at the same place of the target as the
+    reading substituted. -/
+theorem Reads.subst (OC : θ.Ok C.tree C'.tree) (hbd : C'.bd = C.bd) {x x' : Hyp σ} {Γ : Ctx}
+    {φ : WFF σ Γ} (r : Hyp.Reads C x ⟨Γ, φ⟩) (hx' : x'.1.In C') (rx : Hyp.Subst θ x x')
+    (hp : C'.tree.Has Γ.focus) :
+    Hyp.Reads C' x' ⟨C'.place Γ.focus hp, WFF.subst (Subst.OnC.place OC hbd r.tree r.bd hp) φ⟩ := by
+  have hL := r.tree
+  have hb := r.bd
+  obtain ⟨hx, e⟩ := r
+  obtain ⟨Γx, φx⟩ := x
+  obtain ⟨Γx', φx'⟩ := x'
+  obtain ⟨h, eφ⟩ := rx
+  dsimp only at hx hx' h e eφ ⊢
+  subst eφ
+  obtain ⟨rfl, e⟩ := Sigma.mk.inj e
+  subst e
+  refine ⟨hx', ?_⟩
+  have eC : Γx'.on C' hx' = C'.place Γx.focus hp := Ctx.on_place hx' hp h.view.focus
+  refine Sigma.ext eC ?_
+  exact WFF.move_subst h _ (Ctx.inc_on hx).moves (Ctx.inc_on hx').moves eC (fun _ _ => rfl)
+    (fun r hr => SubE.Moved.refl (fun _ _ => rfl) (h.view.ok.rootIn Γx'.good hr)) φx
+
+/-- ⭐**Reading the same, under a substitution.** -/
+theorem Same.subst (OC : θ.Ok C.tree C'.tree) (hbd : C'.bd = C.bd) {x y x' y' : Hyp σ}
+    (h : Hyp.Same C x y) (hx' : x'.1.In C') (hy' : y'.1.In C') (rx : Hyp.Subst θ x x')
+    (ry : Hyp.Subst θ y y') : Hyp.Same C' x' y' := by
+  have r₁ : Hyp.Reads C x (x.on C h.hx) := Hyp.reads_on x h.hx
+  have hp : C'.tree.Has (x.1.on C h.hx).focus := OC.sk.has _ (h.hx.tree.sk.has _ x.1.here)
+  exact Same.of_reads (r₁.subst OC hbd hx' rx hp) (h.reads.subst OC hbd hy' ry hp)
+
+end Hyp
+
+theorem WFF.IsAtom.subst {θ : Subst σ} {Γ Δ : Ctx} (h : θ.OnC Γ Δ) {φ : WFF σ Γ}
+    (hφ : φ.IsAtom) : (WFF.subst h φ).IsAtom := by
+  cases φ <;> first | exact hφ.elim | trivial
+
+/-! ## Derivations under substitution -/
+
+namespace Der
+
+/-- ⭐⭐**Derivations carry along substitutions**: a substitution from the sequent's tree to one with
+    the same positions, and images of the hypotheses, give a derivation of the image sequent, no
+    higher.  The substitution grows with the derivation: each new root goes to the target's new
+    root. -/
+theorem substH {k : Bool} : ∀ {C : Ctx} {Δ Θ : List (Hyp σ)} (d : Der σ k C Δ Θ),
+    ∀ {C' : Ctx} {θ : V14.Subst σ}, θ.Ok C.tree C'.tree → C'.bd = C.bd → C.sd = C'.sd →
+    ∀ {Δ' Θ' : List (Hyp σ)}, HypsIn Δ C → HypsIn Θ C → HypsIn Δ' C' → HypsIn Θ' C' →
+    Hyps.Subst θ Δ Δ' → Hyps.Subst θ Θ Θ' → ∃ d' : Der σ k C' Δ' Θ', d'.height ≤ d.height
+  | C, Δ, Θ, .ax hat hl hr e, C', θ, OC, hbd, hsd, Δ', Θ', hΔ, hΘ, hΔ', hΘ', rΔ, rΘ => by
+      obtain ⟨x', hm₁, r₁⟩ := rΔ _ hl
+      obtain ⟨y', hm₂, r₂⟩ := rΘ _ hr
+      have hat' : x'.2.IsAtom := by obtain ⟨H, e⟩ := r₁; rw [e]; exact hat.subst H
+      exact ⟨.ax hat' hm₁ hm₂ (e.subst OC hbd (hΔ' _ hm₁) (hΘ' _ hm₂) r₁ r₂),
+        by simp only [Der.height]; omega⟩
+  | C, Δ, Θ, .botL hl, C', θ, OC, hbd, hsd, Δ', Θ', hΔ, hΘ, hΔ', hΘ', rΔ, rΘ => by
+      obtain ⟨Γ₁, h₁, hm⟩ := rΔ.get hl
+      exact ⟨.botL hm, by simp only [Der.height]; omega⟩
+  | C, Δ, Θ, .topR hr, C', θ, OC, hbd, hsd, Δ', Θ', hΔ, hΘ, hΔ', hΘ', rΔ, rΘ => by
+      obtain ⟨Γ₁, h₁, hm⟩ := rΘ.get hr
+      exact ⟨.topR hm, by simp only [Der.height]; omega⟩
+  | C, Δ, Θ, .andL (Γ := Γ) (φ := φ) (ψ := ψ) h d, C', θ, OC, hbd, hsd, Δ', Θ', hΔ, hΘ, hΔ', hΘ',
+      rΔ, rΘ => by
+      obtain ⟨Γ₁, h₁, hm⟩ := rΔ.get h
+      have hx : Γ.In C := hΔ _ h
+      have hx₁ : Γ₁.In C' := hΔ' _ hm
+      obtain ⟨d', hd'⟩ := substH d OC hbd hsd ((hΔ.cons hx).cons hx) hΘ ((hΔ'.cons hx₁).cons hx₁)
+        hΘ' (rΔ.cons₂ (.mk h₁ φ) (.mk h₁ ψ)) rΘ
+      exact ⟨.andL hm d', by simp only [Der.height]; omega⟩
+  | C, Δ, Θ, .andR (Γ := Γ) (φ := φ) (ψ := ψ) h d₁ d₂, C', θ, OC, hbd, hsd, Δ', Θ', hΔ, hΘ, hΔ',
+      hΘ', rΔ, rΘ => by
+      obtain ⟨Γ₁, h₁, hm⟩ := rΘ.get h
+      have hx : Γ.In C := hΘ _ h
+      have hx₁ : Γ₁.In C' := hΘ' _ hm
+      obtain ⟨d₁', hd₁'⟩ := substH d₁ OC hbd hsd hΔ (hΘ.cons hx) hΔ' (hΘ'.cons hx₁) rΔ
+        (rΘ.cons (.mk h₁ φ))
+      obtain ⟨d₂', hd₂'⟩ := substH d₂ OC hbd hsd hΔ (hΘ.cons hx) hΔ' (hΘ'.cons hx₁) rΔ
+        (rΘ.cons (.mk h₁ ψ))
+      exact ⟨.andR hm d₁' d₂', by simp only [Der.height]; omega⟩
+  | C, Δ, Θ, .orL (Γ := Γ) (φ := φ) (ψ := ψ) h d₁ d₂, C', θ, OC, hbd, hsd, Δ', Θ', hΔ, hΘ, hΔ',
+      hΘ', rΔ, rΘ => by
+      obtain ⟨Γ₁, h₁, hm⟩ := rΔ.get h
+      have hx : Γ.In C := hΔ _ h
+      have hx₁ : Γ₁.In C' := hΔ' _ hm
+      obtain ⟨d₁', hd₁'⟩ := substH d₁ OC hbd hsd (hΔ.cons hx) hΘ (hΔ'.cons hx₁) hΘ'
+        (rΔ.cons (.mk h₁ φ)) rΘ
+      obtain ⟨d₂', hd₂'⟩ := substH d₂ OC hbd hsd (hΔ.cons hx) hΘ (hΔ'.cons hx₁) hΘ'
+        (rΔ.cons (.mk h₁ ψ)) rΘ
+      exact ⟨.orL hm d₁' d₂', by simp only [Der.height]; omega⟩
+  | C, Δ, Θ, .orR (Γ := Γ) (φ := φ) (ψ := ψ) h d, C', θ, OC, hbd, hsd, Δ', Θ', hΔ, hΘ, hΔ', hΘ',
+      rΔ, rΘ => by
+      obtain ⟨Γ₁, h₁, hm⟩ := rΘ.get h
+      have hx : Γ.In C := hΘ _ h
+      have hx₁ : Γ₁.In C' := hΘ' _ hm
+      obtain ⟨d', hd'⟩ := substH d OC hbd hsd hΔ ((hΘ.cons hx).cons hx) hΔ'
+        ((hΘ'.cons hx₁).cons hx₁) rΔ (rΘ.cons₂ (.mk h₁ φ) (.mk h₁ ψ))
+      exact ⟨.orR hm d', by simp only [Der.height]; omega⟩
+  | C, Δ, Θ, .impL (Γ := Γ) (φ := φ) (ψ := ψ) h d₁ d₂, C', θ, OC, hbd, hsd, Δ', Θ', hΔ, hΘ, hΔ',
+      hΘ', rΔ, rΘ => by
+      obtain ⟨Γ₁, h₁, hm⟩ := rΔ.get h
+      have hx : Γ.In C := hΔ _ h
+      have hx₁ : Γ₁.In C' := hΔ' _ hm
+      obtain ⟨d₁', hd₁'⟩ := substH d₁ OC hbd hsd hΔ (hΘ.cons hx) hΔ' (hΘ'.cons hx₁) rΔ
+        (rΘ.cons (.mk h₁ φ))
+      obtain ⟨d₂', hd₂'⟩ := substH d₂ OC hbd hsd (hΔ.cons hx) hΘ (hΔ'.cons hx₁) hΘ'
+        (rΔ.cons (.mk h₁ ψ)) rΘ
+      exact ⟨.impL hm d₁' d₂', by simp only [Der.height]; omega⟩
+  | C, Δ, Θ, .impR (Γ := Γ) (φ := φ) (ψ := ψ) h d, C', θ, OC, hbd, hsd, Δ', Θ', hΔ, hΘ, hΔ', hΘ',
+      rΔ, rΘ => by
+      obtain ⟨Γ₁, h₁, hm⟩ := rΘ.get h
+      have hx : Γ.In C := hΘ _ h
+      have hx₁ : Γ₁.In C' := hΘ' _ hm
+      obtain ⟨d', hd'⟩ := substH d OC hbd hsd (hΔ.cons hx) (hΘ.cons hx) (hΔ'.cons hx₁)
+        (hΘ'.cons hx₁) (rΔ.cons (.mk h₁ φ)) (rΘ.cons (.mk h₁ ψ))
+      exact ⟨.impR hm d', by simp only [Der.height]; omega⟩
+  | C, Δ, Θ, .allL (Γ := Γ) (T := T) (hT := hT) (φ := φ) h r t d, C', θ, OC, hbd, hsd, Δ', Θ',
+      hΔ, hΘ, hΔ', hΘ', rΔ, rΘ => by
+      obtain ⟨x', hm, rx⟩ := rΔ _ h
+      have hp : C'.tree.Has Γ.focus := OC.sk.has _ (r.tree ▸ Γ.here)
+      have H := Subst.OnC.place OC hbd r.tree r.bd hp
+      have hT' := H.view.wfTy hT
+      have r' : Hyp.Reads C' x' ⟨_, .all T hT' (WFF.subst (H.bind T hT hT') φ)⟩ :=
+        r.subst OC hbd (hΔ' _ hm) rx hp
+      obtain ⟨d', hd'⟩ := substH d OC hbd hsd (hΔ.cons r.in) hΘ (hΔ'.cons (Ctx.place_in _ _ hp))
+        hΘ' (rΔ.cons (.of H (WFF.subst_inst' H φ t).symm)) rΘ
+      exact ⟨.allL hm r' (Term.subst H.view t) d', by simp only [Der.height]; omega⟩
+  | C, Δ, Θ, .exR (Γ := Γ) (T := T) (hT := hT) (φ := φ) h r t d, C', θ, OC, hbd, hsd, Δ', Θ',
+      hΔ, hΘ, hΔ', hΘ', rΔ, rΘ => by
+      obtain ⟨x', hm, rx⟩ := rΘ _ h
+      have hp : C'.tree.Has Γ.focus := OC.sk.has _ (r.tree ▸ Γ.here)
+      have H := Subst.OnC.place OC hbd r.tree r.bd hp
+      have hT' := H.view.wfTy hT
+      have r' : Hyp.Reads C' x' ⟨_, .ex T hT' (WFF.subst (H.bind T hT hT') φ)⟩ :=
+        r.subst OC hbd (hΘ' _ hm) rx hp
+      obtain ⟨d', hd'⟩ := substH d OC hbd hsd hΔ (hΘ.cons r.in) hΔ'
+        (hΘ'.cons (Ctx.place_in _ _ hp)) rΔ (rΘ.cons (.of H (WFF.subst_inst' H φ t).symm))
+      exact ⟨.exR hm r' (Term.subst H.view t) d', by simp only [Der.height]; omega⟩
+  | C, Δ, Θ, .allR (Γ := Γ) (T := T) (hT := hT) (φ := φ) h r d, C', θ, OC, hbd, hsd, Δ', Θ',
+      hΔ, hΘ, hΔ', hΘ', rΔ, rΘ => by
+      obtain ⟨x', hm, rx⟩ := rΘ _ h
+      have hL := r.tree
+      have hp : C'.tree.Has Γ.focus := OC.sk.has _ (hL ▸ Γ.here)
+      have H := Subst.OnC.place OC hbd hL r.bd hp
+      have hT' := H.view.wfTy hT
+      have r' : Hyp.Reads C' x' ⟨_, .all T hT' (WFF.subst (H.bind T hT hT') φ)⟩ :=
+        r.subst OC hbd (hΘ' _ hm) rx hp
+      have H₁ : (θ.set Γ.newRoot (.ren (.root (C'.place _ hp).newRoot))).OnC (Γ.addEntry T hT)
+          ((C'.place _ hp).addEntry T hT') :=
+        ⟨⟨rfl, H.view.bd, H.view.ok.addEntry rfl T hT hT'⟩⟩
+      have hC := Ctx.in_addEntry hL T hT
+      have hC' := Ctx.in_addEntry (Γ := C'.place _ hp) (C := C') rfl _ hT'
+      have en : ∀ r, C.tree.HasRoot r →
+          θ.root r = (θ.set Γ.newRoot (.ren (.root (C'.place _ hp).newRoot))).root r :=
+        fun r hr => (Subst.set_ne fun e => Γ.not_hasRoot_newRoot (by rw [← e, hL]; exact hr)).symm
+      obtain ⟨d', hd'⟩ := substH d H₁.view.ok H₁.view.bd (hC.sd.symm.trans (hsd.trans hC'.sd))
+        (hΔ.mono hC) ((hΘ.mono hC).cons (.refl _)) (hΔ'.mono hC') ((hΘ'.mono hC').cons (.refl _))
+        (rΔ.congr hΔ en) ((rΘ.congr hΘ en).cons (.of H₁ (WFF.subst_instEta H φ H₁).symm))
+      exact ⟨.allR hm r' d', by simp only [Der.height]; omega⟩
+  | C, Δ, Θ, .exL (Γ := Γ) (T := T) (hT := hT) (φ := φ) h r d, C', θ, OC, hbd, hsd, Δ', Θ',
+      hΔ, hΘ, hΔ', hΘ', rΔ, rΘ => by
+      obtain ⟨x', hm, rx⟩ := rΔ _ h
+      have hL := r.tree
+      have hp : C'.tree.Has Γ.focus := OC.sk.has _ (hL ▸ Γ.here)
+      have H := Subst.OnC.place OC hbd hL r.bd hp
+      have hT' := H.view.wfTy hT
+      have r' : Hyp.Reads C' x' ⟨_, .ex T hT' (WFF.subst (H.bind T hT hT') φ)⟩ :=
+        r.subst OC hbd (hΔ' _ hm) rx hp
+      have H₁ : (θ.set Γ.newRoot (.ren (.root (C'.place _ hp).newRoot))).OnC (Γ.addEntry T hT)
+          ((C'.place _ hp).addEntry T hT') :=
+        ⟨⟨rfl, H.view.bd, H.view.ok.addEntry rfl T hT hT'⟩⟩
+      have hC := Ctx.in_addEntry hL T hT
+      have hC' := Ctx.in_addEntry (Γ := C'.place _ hp) (C := C') rfl _ hT'
+      have en : ∀ r, C.tree.HasRoot r →
+          θ.root r = (θ.set Γ.newRoot (.ren (.root (C'.place _ hp).newRoot))).root r :=
+        fun r hr => (Subst.set_ne fun e => Γ.not_hasRoot_newRoot (by rw [← e, hL]; exact hr)).symm
+      obtain ⟨d', hd'⟩ := substH d H₁.view.ok H₁.view.bd (hC.sd.symm.trans (hsd.trans hC'.sd))
+        ((hΔ.mono hC).cons (.refl _)) (hΘ.mono hC) ((hΔ'.mono hC').cons (.refl _)) (hΘ'.mono hC')
+        ((rΔ.congr hΔ en).cons (.of H₁ (WFF.subst_instEta H φ H₁).symm)) (rΘ.congr hΘ en)
+      exact ⟨.exL hm r' d', by simp only [Der.height]; omega⟩
+  | C, Δ, Θ, .refl (Γ := Γ) hx t d, C', θ, OC, hbd, hsd, Δ', Θ', hΔ, hΘ, hΔ', hΘ', rΔ, rΘ => by
+      have hp : C'.tree.Has Γ.focus := OC.sk.has _ (hx.tree.sk.has _ Γ.here)
+      have hx₁ := Ctx.place_in C' _ hp
+      have H : θ.OnC (Γ.on C hx) ((C'.place _ hp).on C' hx₁) :=
+        Subst.OnC.place (Γ := Γ.on C hx) OC hbd rfl rfl hp
+      obtain ⟨d', hd'⟩ := substH d OC hbd hsd (hΔ.cons (Ctx.on_in Γ C hx)) hΘ
+        (hΔ'.cons (Ctx.on_in _ C' hx₁)) hΘ' (rΔ.cons (.mk H (.eq t t))) rΘ
+      exact ⟨.refl hx₁ (Term.subst H.view t) d', by simp only [Der.height]; omega⟩
+  | C, Δ, Θ, .repl (Γ := Γ) (φ := φ) hφ s t he ha re ra d, C', θ, OC, hbd, hsd, Δ', Θ', hΔ, hΘ,
+      hΔ', hΘ', rΔ, rΘ => by
+      obtain ⟨e', he', rex⟩ := rΔ _ he
+      obtain ⟨a', ha', rax⟩ := rΔ _ ha
+      have hL := re.tree
+      have hp : C'.tree.Has Γ.focus := OC.sk.has _ (hL ▸ Γ.here)
+      have H := Subst.OnC.place OC hbd hL re.bd hp
+      have H₁ := H.bind .base Tree.WfTy.base Tree.WfTy.base
+      have re' := re.subst OC hbd (hΔ' _ he') rex hp
+      have ra' := ra.subst OC hbd (hΔ' _ ha') rax hp
+      rw [WFF.subst_inst' (hT' := Tree.WfTy.base) H φ s] at ra'
+      obtain ⟨d', hd'⟩ := substH d OC hbd hsd (hΔ.cons re.in) hΘ (hΔ'.cons (Ctx.place_in _ _ hp))
+        hΘ' (rΔ.cons (.of H (WFF.subst_inst' (hT' := Tree.WfTy.base) H φ t).symm)) rΘ
+      exact ⟨.repl (hφ.subst H₁) (Term.subst H.view s) (Term.subst H.view t) he' ha' re' ra' d',
+        by simp only [Der.height]; omega⟩
+  | C, Δ, Θ, .nuR (Γ := Γ) (m := m) (hm := hm) (φ := φ) h r d, C', θ, OC, hbd, hsd, Δ', Θ', hΔ,
+      hΘ, hΔ', hΘ', rΔ, rΘ => by
+      obtain ⟨x', hmx, rx⟩ := rΘ _ h
+      have hL := r.tree
+      have hp : C'.tree.Has Γ.focus := OC.sk.has _ (hL ▸ Γ.here)
+      have H := Subst.OnC.place OC hbd hL r.bd hp
+      have hm' : (C'.place _ hp).tree.Has m := H.view.ok.sk.has m hm
+      have H₁ := H.nu m hm hm'
+      have r' : Hyp.Reads C' x' ⟨_, .nu m hm' (WFF.subst H₁ φ)⟩ :=
+        r.subst OC hbd (hΘ' _ hmx) rx hp
+      have hC := Ctx.in_nu hL m hm
+      have hC' := Ctx.in_nu (Γ := C'.place _ hp) (C := C') rfl m hm'
+      obtain ⟨d', hd'⟩ := substH d H₁.view.ok H₁.view.bd (hC.sd.symm.trans (hsd.trans hC'.sd))
+        (hΔ.mono hC) ((hΘ.mono hC).cons (.refl _)) (hΔ'.mono hC') ((hΘ'.mono hC').cons (.refl _))
+        rΔ (rΘ.cons (.mk H₁ φ))
+      exact ⟨.nuR hmx r' d', by simp only [Der.height]; omega⟩
+  | C, Δ, Θ, .nuL (Γ := Γ) (m := m) (hm := hm) (φ := φ) (l := l) h r ha d, C', θ, OC, hbd, hsd,
+      Δ', Θ', hΔ, hΘ, hΔ', hΘ', rΔ, rΘ => by
+      obtain ⟨x', hmx, rx⟩ := rΔ _ h
+      have hL := r.tree
+      have hp : C'.tree.Has Γ.focus := OC.sk.has _ (hL ▸ Γ.here)
+      have H := Subst.OnC.place OC hbd hL r.bd hp
+      have hm' : (C'.place _ hp).tree.Has m := H.view.ok.sk.has m hm
+      have H₁ := H.nu m hm hm'
+      have r' : Hyp.Reads C' x' ⟨_, .nu m hm' (WFF.subst H₁ φ)⟩ :=
+        r.subst OC hbd (hΔ' _ hmx) rx hp
+      have ha' : (C'.place _ hp).tree.Arrow m l := H.view.ok.sk.arrow ha
+      have en : (C'.place _ hp).newAt m = Γ.newAt m := by
+        change C'.bd :: m = Γ.bd :: m
+        rw [hbd, r.bd]
+      have ex : WFF.move ((C'.place _ hp).nuE m hm' ha') (WFF.subst H₁ φ) =
+          WFF.subst H (φ.move (Γ.nuE m hm ha)) :=
+        eq_of_heq (WFF.move_subst H₁ H (Γ.nuE m hm ha) ((C'.place _ hp).nuE m hm' ha') rfl
+          (fun p _ => by rw [en]) (fun r hr => by
+            have hr' := Tree.hasRoot_add hr
+            change SubE.Moved _ _ (θ.root r)
+              (θ.root ⟨upd (fun p => p) (Γ.newAt m) l r.pos, r.name⟩)
+            rw [upd_ne (Γ.toView.ne_newAt hr'.has m)]
+            exact SubE.Moved.refl (L := (C'.place _ hp).tree)
+              (fun q hq => upd_ne ((C'.place _ hp).toView.ne_newAt hq m))
+              (H.view.ok.rootIn (View.good _) hr')) φ)
+      obtain ⟨d', hd'⟩ := substH d OC hbd hsd (hΔ.cons r.in) hΘ (hΔ'.cons (Ctx.place_in _ _ hp))
+        hΘ' (rΔ.cons (.of H ex)) rΘ
+      exact ⟨.nuL hmx r' ha' d', by simp only [Der.height]; omega⟩
+  | C, Δ, Θ, .gotoL (Γ := Γ) (t := t) (ha := ha) (φ := φ) h d, C', θ, OC, hbd, hsd, Δ', Θ', hΔ,
+      hΘ, hΔ', hΘ', rΔ, rΘ => by
+      obtain ⟨Γ₁, h₁, hm⟩ := rΔ.get h
+      have hx₁ : Γ₁.In C' := hΔ' _ hm
+      have ha' : Γ₁.tree.Arrow Γ₁.focus t := h₁.view.arrow ha
+      have hm' : (⟨Γ₁, .goto t ha' (WFF.subst (h₁.goto t ha ha') φ)⟩ : Hyp σ) ∈ Δ' := hm
+      obtain ⟨d', hd'⟩ := substH d OC hbd hsd (hΔ.cons (Ctx.goto_in (hΔ _ h) t ha)) hΘ
+        (hΔ'.cons (Ctx.goto_in hx₁ _ ha')) hΘ' (rΔ.cons (.mk (h₁.goto t ha ha') φ)) rΘ
+      exact ⟨.gotoL hm' d', by simp only [Der.height]; omega⟩
+  | C, Δ, Θ, .gotoR (Γ := Γ) (t := t) (ha := ha) (φ := φ) h d, C', θ, OC, hbd, hsd, Δ', Θ', hΔ,
+      hΘ, hΔ', hΘ', rΔ, rΘ => by
+      obtain ⟨Γ₁, h₁, hm⟩ := rΘ.get h
+      have hx₁ : Γ₁.In C' := hΘ' _ hm
+      have ha' : Γ₁.tree.Arrow Γ₁.focus t := h₁.view.arrow ha
+      have hm' : (⟨Γ₁, .goto t ha' (WFF.subst (h₁.goto t ha ha') φ)⟩ : Hyp σ) ∈ Θ' := hm
+      obtain ⟨d', hd'⟩ := substH d OC hbd hsd hΔ (hΘ.cons (Ctx.goto_in (hΘ _ h) t ha)) hΔ'
+        (hΘ'.cons (Ctx.goto_in hx₁ _ ha')) rΔ (rΘ.cons (.mk (h₁.goto t ha ha') φ))
+      exact ⟨.gotoR hm' d', by simp only [Der.height]; omega⟩
+  | C, Δ, Θ, .opnL (Γ := Γ) (y := y) (hy := hy) (φ := φ) h r d, C', θ, OC, hbd, hsd, Δ', Θ', hΔ,
+      hΘ, hΔ', hΘ', rΔ, rΘ => by
+      obtain ⟨x', hmx, rx⟩ := rΔ _ h
+      have hL := r.tree
+      have hp : C'.tree.Has Γ.focus := OC.sk.has _ (hL ▸ Γ.here)
+      have H := Subst.OnC.place OC hbd hL r.bd hp
+      have hy' := H.view.wit hy
+      have H₁ := H.openW y hy hy'
+      have r' : Hyp.Reads C' x' ⟨_, .opn (θ.wit y) hy' (WFF.subst H₁ φ)⟩ :=
+        r.subst OC hbd (hΔ' _ hmx) rx hp
+      have hC := Ctx.in_openW hL y hy
+      have hC' := Ctx.in_openW (Γ := C'.place _ hp) (C := C') rfl _ hy'
+      obtain ⟨d', hd'⟩ := substH d H₁.view.ok H₁.view.bd (hC.sd.symm.trans (hsd.trans hC'.sd))
+        ((hΔ.mono hC).cons (.refl _)) (hΘ.mono hC) ((hΔ'.mono hC').cons (.refl _)) (hΘ'.mono hC')
+        (rΔ.cons (.mk H₁ φ)) rΘ
+      exact ⟨.opnL hmx r' d', by simp only [Der.height]; omega⟩
+  | C, Δ, Θ, .opnR (Γ := Γ) (y := y) (hy := hy) (φ := φ) h r ho d, C', θ, OC, hbd, hsd, Δ', Θ',
+      hΔ, hΘ, hΔ', hΘ', rΔ, rΘ => by
+      obtain ⟨x', hmx, rx⟩ := rΘ _ h
+      have hL := r.tree
+      have hp : C'.tree.Has Γ.focus := OC.sk.has _ (hL ▸ Γ.here)
+      have H := Subst.OnC.place OC hbd hL r.bd hp
+      have hy' := H.view.wit hy
+      have H₁ := H.openW y hy hy'
+      have r' : Hyp.Reads C' x' ⟨_, .opn (θ.wit y) hy' (WFF.subst H₁ φ)⟩ :=
+        r.subst OC hbd (hΘ' _ hmx) rx hp
+      have hC := Ctx.in_openW hL y hy
+      have hC' := Ctx.in_openW (Γ := C'.place _ hp) (C := C') rfl _ hy'
+      obtain ⟨d', hd'⟩ := substH d H₁.view.ok H₁.view.bd (hC.sd.symm.trans (hsd.trans hC'.sd))
+        (hΔ.mono hC) ((hΘ.mono hC).cons (.refl _)) (hΔ'.mono hC') ((hΘ'.mono hC').cons (.refl _))
+        rΔ (rΘ.cons (.mk H₁ φ))
+      exact ⟨.opnR hmx r' (H.view.ok.opened_wit (View.good _) (View.good _) ho) d',
+        by simp only [Der.height]; omega⟩
+  | C, Δ, Θ, @Der.cut _ _ _ _ Γ _ _ hk hx φ d₁ d₂, C', θ, OC, hbd, hsd, Δ', Θ', hΔ, hΘ, hΔ', hΘ',
+      rΔ, rΘ => by
+      have hp : C'.tree.Has Γ.focus := OC.sk.has _ (hx.tree.sk.has _ Γ.here)
+      have hx₁ := Ctx.place_in C' _ hp
+      have H : θ.OnC (Γ.on C hx) ((C'.place _ hp).on C' hx₁) :=
+        Subst.OnC.place (Γ := Γ.on C hx) OC hbd rfl rfl hp
+      have ho := Ctx.on_in Γ C hx
+      have ho₁ := Ctx.on_in _ C' hx₁
+      obtain ⟨d₁', hd₁'⟩ := substH d₁ OC hbd hsd hΔ (hΘ.cons ho) hΔ' (hΘ'.cons ho₁) rΔ
+        (rΘ.cons (.mk H φ))
+      obtain ⟨d₂', hd₂'⟩ := substH d₂ OC hbd hsd (hΔ.cons ho) hΘ (hΔ'.cons ho₁) hΘ'
+        (rΔ.cons (.mk H φ)) rΘ
+      exact ⟨.cut hk hx₁ d₁' d₂', by simp only [Der.height]; omega⟩
+
+/-- ⭐⭐**Derivations carry along substitutions.** -/
+theorem subst {k : Bool} {C : Ctx} {Δ Θ : List (Hyp σ)} (d : Der σ k C Δ Θ) {C' : Ctx}
+    {θ : V14.Subst σ} (OC : θ.Ok C.tree C'.tree) (hbd : C'.bd = C.bd) (hsd : C.sd = C'.sd)
+    {Δ' Θ' : List (Hyp σ)} (hΔ : HypsIn Δ C) (hΘ : HypsIn Θ C) (hΔ' : HypsIn Δ' C')
+    (hΘ' : HypsIn Θ' C') (rΔ : Hyps.Subst θ Δ Δ') (rΘ : Hyps.Subst θ Θ Θ') :
+    Nonempty (Der σ k C' Δ' Θ') :=
+  let ⟨d', _⟩ := substH d OC hbd hsd hΔ hΘ hΔ' hΘ' rΔ rΘ
+  ⟨d'⟩
+
+end Der
+
+end V14

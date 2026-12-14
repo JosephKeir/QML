@@ -61,53 +61,6 @@ theorem sat_cons {H : List (Hyp σ)} {η : Env M} {y : Hyp σ} (hy : sat η y.2)
 
 /-! ## The fresh root -/
 
-namespace Ctx
-
-/-- The next free root of the focus. -/
-abbrev newRoot (Γ : Ctx) : Root := ⟨Γ.focus, .free Γ.nextEntry⟩
-
-theorem not_hasRoot_newRoot (Γ : Ctx) : ¬ Γ.tree.HasRoot Γ.newRoot := by
-  rintro ⟨T, hT⟩
-  obtain ⟨ℓ, hℓ⟩ := Γ.here
-  change (Γ.tree.at Γ.focus).bind
-    (fun ℓ => ℓ.entries[((Γ.tree.at Γ.focus).map (·.entries.length)).getD 0]?) = some T at hT
-  rw [hℓ] at hT
-  simp at hT
-
-/-- The entries of a context with a new free root: the new one, or old ones. -/
-theorem entry_addEntry_cases (Γ : Ctx) (T : Ty) (hT : Γ.toView.WfTy T) {r : Root} {U : Ty}
-    (h : (Γ.addEntry T hT).tree.entry r = some U) :
-    (r = Γ.newRoot ∧ U = T) ∨ Γ.tree.entry r = some U := by
-  rcases Tree.entry_modify h with h' | ⟨ℓ, hℓ, ep, hU⟩
-  · exact Or.inr h'
-  · obtain ⟨p, n⟩ := r
-    simp only at ep
-    subst ep
-    have old : ℓ.entryOf n = some U → Γ.tree.entry ⟨Γ.focus, n⟩ = some U := fun h' => by
-      rw [Tree.entry_eq]
-      change (Γ.tree.at Γ.focus).bind (·.entryOf n) = some U
-      rw [hℓ]
-      exact h'
-    cases n with
-    | bnd d => exact Or.inr (old hU)
-    | free k =>
-        change (ℓ.entries ++ [T])[k]? = some U at hU
-        by_cases hk : k < ℓ.entries.length
-        · rw [List.getElem?_append_left hk] at hU
-          exact Or.inr (old hU)
-        · rw [List.getElem?_append_right (Nat.le_of_not_lt hk), List.getElem?_singleton] at hU
-          split_ifs at hU with h0
-          cases hU
-          refine Or.inl ⟨?_, rfl⟩
-          have hk' : k = ℓ.entries.length := by omega
-          subst hk'
-          change _ = (⟨Γ.focus, .free (((Γ.tree.at Γ.focus).map (·.entries.length)).getD 0)⟩ :
-            Root)
-          rw [hℓ]
-          rfl
-
-end Ctx
-
 /-- The fresh root is no root of the tree. -/
 theorem Env.agree_newRoot (η : Env M) (Γ : Ctx) (o : M.frame.Obj) :
     Env.Agree Γ.tree η (η.set Γ.newRoot o) :=
