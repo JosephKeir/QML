@@ -345,12 +345,31 @@ inductive Has : Comb σ → Ty → Ty → Prop where
       Has g (.prod (.at x E) (A.instW 0 (.free c))) B → E.Avoids c → A.Avoids c →
       Has (.diaLam x c B g) (.prod E (.dia A)) (.dia (B.abst 0 c))
 
+/-- ⭐**A type's spine is well formed** along the arrows `Arr`, at the world of `x`: every `@u`
+    reached through products and `@` is one arrow away.  A binder's body must give what a term
+    could: a term's type is well formed, and its `ν`- and `◇`-parts are objects already.  Without
+    it a binder could build, say, `◇(@x E)` in K, a family no type has. -/
+def _root_.V14.Ty.Spine (Arr : WRef → WRef → Prop) : WRef → Ty → Prop
+  | x, .prod A B => Ty.Spine Arr x A ∧ Ty.Spine Arr x B
+  | x, .at u A => Arr x u ∧ Ty.Spine Arr u A
+  | _, _ => True
+
+theorem _root_.V14.Ty.Spine.mono {Arr Arr' : WRef → WRef → Prop}
+    (h : ∀ a b, Arr a b → Arr' a b) : ∀ {x : WRef} {A : Ty}, A.Spine Arr x → A.Spine Arr' x
+  | _, .prod _ _, ⟨h₁, h₂⟩ => ⟨Ty.Spine.mono h h₁, Ty.Spine.mono h h₂⟩
+  | _, .at _ _, ⟨h₁, h₂⟩ => ⟨h _ _ h₁, Ty.Spine.mono h h₂⟩
+  | _, .base, _ => trivial
+  | _, .unit, _ => trivial
+  | _, .nu _, _ => trivial
+  | _, .dia _, _ => trivial
+
 /-- Arrows, with the position `c` now the successor of `x`: those mentioning `c` dropped. -/
 def Arrows.upd (Arr : WRef → WRef → Prop) (c : Pos) (x : WRef) : WRef → WRef → Prop :=
   fun a b => (Arr a b ∧ a ≠ .free c ∧ b ≠ .free c) ∨ (a = x ∧ b = .free c)
 
 /-- ⭐**A combinator respects the arrows `Arr`**, evaluated at the world of `x`: it reads
-    `ν`-objects only along them, leaves `@` only at its own world, and its binders are new. -/
+    `ν`-objects only along them, leaves `@` only at its own world, its binders are new, and what
+    their bodies give has a well-formed spine. -/
 def Ok : Comb σ → (WRef → WRef → Prop) → WRef → Prop
   | .comp g h, Arr, x => g.Ok Arr x ∧ h.Ok Arr x
   | .pair g h, Arr, x => g.Ok Arr x ∧ h.Ok Arr x
@@ -359,8 +378,10 @@ def Ok : Comb σ → (WRef → WRef → Prop) → WRef → Prop
   | .atOut u, _, x => u = x
   | .atIn u, _, x => u = x
   | .atMap u g, Arr, _ => g.Ok Arr u
-  | .nuLam c _ g, Arr, x => x ≠ .free c ∧ g.Ok (Arrows.upd Arr c x) x
-  | .diaLam y c _ g, Arr, x => y = x ∧ x ≠ .free c ∧ g.Ok (Arrows.upd Arr c x) (.free c)
+  | .nuLam c B g, Arr, x => x ≠ .free c ∧ B.Spine (Arrows.upd Arr c x) x ∧
+      g.Ok (Arrows.upd Arr c x) x
+  | .diaLam y c B g, Arr, x => y = x ∧ x ≠ .free c ∧ B.Spine (Arrows.upd Arr c x) (.free c) ∧
+      g.Ok (Arrows.upd Arr c x) (.free c)
   | _, _, _ => True
 
 theorem Arrows.upd_mono {Arr Arr' : WRef → WRef → Prop} (h : ∀ a b, Arr a b → Arr' a b)
@@ -385,9 +406,10 @@ theorem Ok.mono : ∀ (P : Comb σ) {Arr Arr' : WRef → WRef → Prop} {x : WRe
   | .atMap _ g, _, _, _, hA, h => Ok.mono g hA h
   | .atPair _, _, _, _, _, _ => trivial
   | .atUnit _, _, _, _, _, _ => trivial
-  | .nuLam c _ g, _, _, x, hA, ⟨h₁, h₂⟩ => ⟨h₁, Ok.mono g (Arrows.upd_mono hA c x) h₂⟩
-  | .diaLam _ c _ g, _, _, x, hA, ⟨h₀, h₁, h₂⟩ =>
-      ⟨h₀, h₁, Ok.mono g (Arrows.upd_mono hA c x) h₂⟩
+  | .nuLam c _ g, _, _, x, hA, ⟨h₁, hs, h₂⟩ =>
+      ⟨h₁, hs.mono (Arrows.upd_mono hA c x), Ok.mono g (Arrows.upd_mono hA c x) h₂⟩
+  | .diaLam _ c _ g, _, _, x, hA, ⟨h₀, h₁, hs, h₂⟩ =>
+      ⟨h₀, h₁, hs.mono (Arrows.upd_mono hA c x), Ok.mono g (Arrows.upd_mono hA c x) h₂⟩
 
 end Comb
 

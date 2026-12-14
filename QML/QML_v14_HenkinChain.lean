@@ -1,11 +1,12 @@
-import QML.QML_v14_Henkin
+import QML.QML_v14_HenkinIso
 
 /-!
 # QML v14 — the Henkin chain and its limit
 
 As V13's.  Requests (`Req`) are hypotheses to decide; there are countably many, so a surjection
 `e : ℕ → Req σ` serves each one at infinitely many steps (`Stage.process`, `chain`).  The limit
-(`grow`, `Sinf`) is consistent and complete, and has every witness: for `∃` (`henk_ex`), for `◇⁰`
+(`grow`, `Sinf`) is consistent and complete, has a new isolated position after every stage
+(`fresh_pos`, for the canonical model), and has every witness: for `∃` (`henk_ex`), for `◇⁰`
 (`henk_opn`), for `¬ν` (`henk_nu`).  The witnesses are stated for the formula as read in a stage's
 tree (an equation with its weakening), so that no move of a type needs computing here.  K only: D's
 successors and the strong laws join the requests with step 5.
@@ -137,15 +138,16 @@ end Stage
 
 variable {Γ₀ : Ctx}
 
-/-- ⭐**The Henkin chain**: from a first stage, serving the requests in turn. -/
+/-- ⭐**The Henkin chain**: from a first stage, serving the requests in turn, with an isolated
+    position added at each step. -/
 noncomputable def chain (s₀ : Stage Γ₀ σ) (e : ℕ → Req σ) : ℕ → Stage Γ₀ σ
   | 0 => s₀
-  | k + 1 => (chain s₀ e k).process (e k.unpair.1)
+  | k + 1 => ((chain s₀ e k).process (e k.unpair.1)).iso
 
 variable (s₀ : Stage Γ₀ σ) (e : ℕ → Req σ)
 
 theorem chain_ext (k : ℕ) : (chain s₀ e k).Ext (chain s₀ e (k + 1)) :=
-  (chain s₀ e k).ext_process _
+  ((chain s₀ e k).ext_process _).trans (Stage.ext_iso _)
 
 theorem chain_mono {k m : ℕ} (h : k ≤ m) : (chain s₀ e k).Ext (chain s₀ e m) := by
   induction h with
@@ -153,8 +155,13 @@ theorem chain_mono {k m : ℕ} (h : k ≤ m) : (chain s₀ e k).Ext (chain s₀ 
   | step _ ih => exact ih.trans (chain_ext s₀ e _)
 
 theorem chain_pair (i n : ℕ) :
-    chain s₀ e (Nat.pair i n + 1) = (chain s₀ e (Nat.pair i n)).process (e i) := by
+    chain s₀ e (Nat.pair i n + 1) = ((chain s₀ e (Nat.pair i n)).process (e i)).iso := by
   simp only [chain, Nat.unpair_pair]
+
+/-- What a step's stage has, the next stage of the chain has. -/
+theorem mem_of_iso {s : Stage Γ₀ σ} {k : ℕ} (hk : chain s₀ e (k + 1) = s.iso) {x : Hyp σ}
+    (h : x ∈ s.T) : x ∈ (chain s₀ e (k + 1)).T := by
+  rw [hk]; exact h
 
 /-- ⭐**The limit tree.** -/
 noncomputable def grow : Grow where
@@ -172,6 +179,13 @@ theorem mem_Sinf {k : ℕ} {x : Hyp σ} (h : x ∈ (chain s₀ e k).T) : x ∈ S
 theorem holds_of_mem {k : ℕ} {x : Hyp σ} (h : x ∈ (chain s₀ e k).T) :
     Holds (grow s₀ e) (Sinf s₀ e) x :=
   Holds.of_mem (mem_Sinf s₀ e h) ⟨k, (chain s₀ e k).sub x h⟩
+
+/-- ⭐**A new position after every stage**: the isolated one added at the next step. -/
+theorem fresh_pos (k : ℕ) :
+    ∃ p, (chain s₀ e (k + 1)).C.tree.Has p ∧ ¬ (chain s₀ e k).C.tree.Has p :=
+  let s := (chain s₀ e k).process (e k.unpair.1)
+  ⟨s.C.toView.isoPos, s.iso_new.1, fun h =>
+    s.iso_new.2 (((chain s₀ e k).ext_process _).tree.sk.has _ h)⟩
 
 /-- A stage's context lies in the limit. -/
 theorem lim_chain (k : ℕ) : (chain s₀ e k).C.Lim (grow s₀ e) := ⟨k, .refl _⟩
@@ -225,7 +239,7 @@ include he
 
 /-- ⭐**Every request is served** after any stage. -/
 theorem processed (r : Req σ) (n : ℕ) :
-    ∃ k, n ≤ k ∧ chain s₀ e (k + 1) = (chain s₀ e k).process r := by
+    ∃ k, n ≤ k ∧ chain s₀ e (k + 1) = ((chain s₀ e k).process r).iso := by
   obtain ⟨i, hi⟩ := he r
   exact ⟨Nat.pair i n, Nat.right_le_pair i n, by rw [chain_pair, hi]⟩
 
@@ -250,10 +264,11 @@ theorem pos_of_holds {k : ℕ} {x : Hyp σ} (hx : x.1.In (chain s₀ e k).C)
 
 /-- A request to decide `x`, served after the stage `n`. -/
 theorem decided {x : Hyp σ} {n : ℕ} (hn : x.1.In ((grow s₀ e).C n)) :
-    ∃ k, ∃ hx : x.1.In (chain s₀ e k).C, chain s₀ e (k + 1) = (chain s₀ e k).decide x hx := by
+    ∃ k, ∃ hx : x.1.In (chain s₀ e k).C,
+      chain s₀ e (k + 1) = ((chain s₀ e k).decide x hx).iso := by
   obtain ⟨k, hk, he'⟩ := processed s₀ e he x n
   have hx : x.1.In (chain s₀ e k).C := hn.up hk
-  exact ⟨k, hx, he'.trans (Stage.process_hyp x hx)⟩
+  exact ⟨k, hx, he'.trans (congrArg Stage.iso (Stage.process_hyp x hx))⟩
 
 /-- ⭐**The limit is complete.** -/
 theorem complete : Complete (grow s₀ e) (Sinf s₀ e) := by
@@ -262,11 +277,11 @@ theorem complete : Complete (grow s₀ e) (Sinf s₀ e) := by
   obtain ⟨k, hx, hk⟩ := decided s₀ e he (x := ⟨Δ, φ⟩) hn
   by_cases hc : Cons (chain s₀ e k).C
       (insert ⟨Δ.on _ hx, φ.wk (Ctx.inc_on hx)⟩ (chain s₀ e k).T)
-  · have hm := Stage.mem_decide_pos (s := chain s₀ e k) (x := ⟨Δ, φ⟩) (hx := hx) hc
-    rw [← hk] at hm
+  · have hm := mem_of_iso s₀ e hk
+      (Stage.mem_decide_pos (s := chain s₀ e k) (x := ⟨Δ, φ⟩) (hx := hx) hc)
     exact Or.inl ((Holds.wk_iff (Ctx.inc_on hx) (lim_on s₀ e hx)).mp (holds_of_mem s₀ e hm))
-  · have hm := Stage.mem_decide_neg (s := chain s₀ e k) (x := ⟨Δ, φ⟩) (hx := hx) hc
-    rw [← hk] at hm
+  · have hm := mem_of_iso s₀ e hk
+      (Stage.mem_decide_neg (s := chain s₀ e k) (x := ⟨Δ, φ⟩) (hx := hx) hc)
     exact Or.inr ((Holds.wk_iff (Ctx.inc_on hx) (lim_on s₀ e hx)).mp (holds_of_mem s₀ e hm))
 
 /-- ⭐**`∃` has a witness**: a fresh root of a stage, for the formula as read there. -/
@@ -312,8 +327,8 @@ theorem henk_nu {Δ : Ctx} {m : Pos} {hm : Δ.tree.Has m} {ψ : WFF σ (Δ.nu m 
   obtain ⟨k, hx, hk⟩ := decided s₀ e he (x := ⟨Δ, .nu m hm ψ⟩) hn
   have hc : ¬ Cons (chain s₀ e k).C
       (insert ⟨Δ.on _ hx, (WFF.nu m hm ψ).wk (Ctx.inc_on hx)⟩ (chain s₀ e k).T) := fun hc => by
-    have hm := Stage.mem_decide_pos (s := chain s₀ e k) (x := ⟨Δ, .nu m hm ψ⟩) (hx := hx) hc
-    rw [← hk] at hm
+    have hm := mem_of_iso s₀ e hk
+      (Stage.mem_decide_pos (s := chain s₀ e k) (x := ⟨Δ, .nu m hm ψ⟩) (hx := hx) hc)
     exact Holds.not_both (consistent s₀ e)
       ((Holds.wk_iff (Ctx.inc_on hx) (lim_on s₀ e hx)).mp (holds_of_mem s₀ e hm)) h
   refine ⟨k, hx, fun m' hm' ψ' eq => holds_of_mem s₀ e (k := k + 1) ?_⟩

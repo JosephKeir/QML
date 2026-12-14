@@ -386,6 +386,14 @@ with `⇑`/B, §12.61-12.62), K5/KD5 and the single-lift flags (`docs/claude-mem
 * **V14, `Tree.entry_bind_cases`** (`QML_v14_Leibniz`) copies `Tree.entry_bindF`
   (`QML_v14_SemFits`), which a proof file cannot import.  Move the lemma to a syntax file both
   import and drop the copy.
+* **V14 canonical model, misplaced term lemmas** (2026-12-14): `QML_v14_CanonClosed` proves
+  term-level facts in `namespace Canon` (`Term.diaAt_move_of`, `Term.move_heq_view`,
+  `Term.diaBodyTm_cast_diatm`, `Term.diaHeld_cast_diatm`, `Term.nuBody_cast_nutm`,
+  `Ty.nu_inst_upd`, `View.contC_move_upd`, `View.diaBody_congr`, `Tree.WfTy.of_sk`); move them to
+  the term/move files.  `Canon.fam_ren` and `Canon.fam_ws` overlap (one family read two ways):
+  derive one from the other.  Likewise in `QML_v14_CanonTruth`: `Tree.Le.openW_into` (tree
+  file) and `Proof.ex_neg_of_not_all` (derived rules; constructive, so it can join the proof
+  library), and in `QML_v14_CanonEnv`: `Term.graft_eta`, `Term.diaAt_eta`, `Ty.abst_move_inst`.
 
 * **V13 tree Craig: the tree interpolant on larger trees** (stacked-core spec §5.20, step 4 (f)).  Milestone 1
   proves (O) only at one-node contexts without slots (`craigOne`, `craigOneND`).  Still to state and prove: (T),

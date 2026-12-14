@@ -568,7 +568,7 @@ Built, sorry-free, the proof side choice-free (cc14 check over SeqND, MoveSubst,
 
 Step 3 done (2026-12-14).  Next: step 4, completeness.
 
-### 7.2g The port, step 4 (completeness), in progress (2026-12-14)
+### 7.2g The port, step 4 (completeness), done for K (2026-12-14)
 
 Built (uncommitted), sorry-free, classical (metatheory), as V13's with K's witnesses only:
 * `QML_v14_Countable`: codes for terms and formulas; a term's type is computed from its parts
@@ -714,6 +714,91 @@ of every model (operations), so the question never arose.
   * *Next*: the canonical model (isolated worlds in the chain; frame; carriers = terms up to
     `≡`; values; the canonical closure: every `Ok` combinator realised on terms; truth lemma;
     completeness for closed models).
+* **Built (2026-12-14, resumed session): isolated positions** (`QML_v14_HenkinIso`).  Each chain
+  step adds an empty layer at `[bd, bd]` (`Ctx.addIso`, `Stage.iso`): its parent `[bd]` is never
+  made, since every later branch is numbered from `bd + 1` on, so no arrow reaches it under K.
+  `Cons.addIso`: a contradiction in the larger tree folds back (`Tree.Moves.fold`, the layer sent
+  to the focus; `Der.map` through tree sequents).  `fresh_pos`: every stage leaves a new position
+  in the next.
+* ⚠ **Found and fixed (2026-12-14): `Model.Closed` asked too much.**  A binder could build objects
+  of a family no well-formed type has, e.g. `diaLam x c (@x E) fst : E × ◇A → ◇(@x E)` (`Ok`, but
+  `◇(@x E)` is ill formed in K: no arrow from the successor back).  The canonical carriers are
+  terms, so they could not be closed.  Fix: `Comb.Ok` asks of each binder that its body's type
+  have a well-formed **spine** (`Ty.Spine`: every `@u` reached through products and `@` one arrow
+  away; `ν`- and `◇`-parts are objects already).  `Term.compiles` supplies it from the body's
+  typing (`Tree.WfTy.spine`).  Built; `Model.Closed.full` unchanged otherwise.
+* **Canonical model, design (2026-12-14, worked out before building):**
+  * *Worlds*: positions of the limit tree; `R` the arrows of some stage (K: up arrows).
+  * *Types*: `csem w T` = the canonical environment's `sem` (positions to their worlds, others to
+    the root).  Injective on types of a stage: under a binder, a fresh world from a later stage
+    (`fresh_pos`) tells the families apart.
+  * *Carriers* keyed by syntactic types: `D w` = base terms at `w` up to `≡` (V13's `Obj`);
+    `Nec w F` = `Σ B` with `csem`'s family `F`, classes of terms of `ν.B`; `Pos` likewise.
+    `Dom` at a type is then the term classes read along the type (`@` transparent: an `atm`'s
+    body at its world).
+  * *`ev`*: a `nutm`'s body moved to the successor (`c ↦ v`); `ev_inj` by `henk_nu` and
+    "equal values ⇒ `≡`".  *`ext`*: presence (`◇⁰` of the held object's content at `v`);
+    *`cont`*: the content term moved to `v`, in a stage where the content is opened (`henk_opn`).
+  * *Closure*: combinators realised on **generalised terms** (terms, but `@p A` read as a
+    generalised term at `p`: `Dom`'s own shape), at any view; a binder's body is turned back into
+    a term along its spine (hence the fix above).  Naturality of the realisation along moves gives
+    the `ν`-object's values at every successor.
+  * *Truth lemma* by induction on formula size, through `sat_subst` (with `Full` from the closure)
+    and `sat_move`; then completeness for closed models.
+* **Built (2026-12-14): the canonical model (K)**, sorry-free:
+  * `QML_v14_CanonObj`: worlds (`Grow.World`), stage contexts (`Grow.cx`), objects = terms up to
+    `≡` (`Canon.Obj`, `ob`).
+  * `QML_v14_CanonTy`: `csem` and its injectivity on stage types (`csem_inj`, through
+    `Grow.Fresh`).
+  * `QML_v14_CanonFrame`: `Henk` (what the limit gives), the frame, `val` (a term's object of any
+    type) with `val_eq_iff`, `val_wk`, `exists_val`.
+  * `QML_v14_CanonNec`: `Term.graft` (a `ν`-term's value one move away), `Canon.ev`, ⭐`ev_inj`;
+    `nu_witness` (`henk_nu` at every later stage), `WFF.eqH_nu_move`.
+  * `QML_v14_CanonPos`: `Term.diaAt` (a possible object's content at `l`, where opened),
+    `WFF.diaFact` and `Proof.eqH_dia_at` (`◇`'s `≡` one move away), presence (`Canon.Pres`,
+    `posExt`) and its independence of term and stage, `pres_opened` (`henk_opn`), contents
+    (`Canon.cont`, `cont_ob`), ⭐`pos_inj`.
+  * `QML_v14_CanonModel`: relation symbols (`relObj_ob`), ⭐`Canon.model`.
+  * *Next*: the closure (`Model.Closed` for `Canon.model`: realise every `Ok` combinator on
+    terms, for an arbitrary world assignment `ws`), the canonical environment, truth lemma,
+    completeness for closed models.
+* **Built (2026-12-14): the canonical closure (K)**, sorry-free: ⭐**`Canon.closed :
+  Model.Closed (Canon.model g S H hK)`**, so the canonical model is full (`Model.Closed.full`).
+  * `QML_v14_CanonRen`: combinators and types renamed along a map of references into a tree
+    (`Comb.ren`, `Ty.ren`, `Within`), and their reading (`SemTy.ofTy_ren`).
+  * `QML_v14_CanonGT`: generalised terms (`GTb`: terms, with `@q A` read as a generalised term at
+    `q`), their objects (`gom`, moved along any `Tree.Moves` into a stage), agreement along moves
+    and weakening (`gom_agree`, `gom_wk`), and terms read back from generalised ones along a
+    spine (`gom_toTerm`).
+  * `QML_v14_CanonClosed`: `Realises` (every combinator, renamed into a tree, has a generalised
+    term of the output type, natural in the move into a stage), one lemma per former
+    (`realises_nuLam`, `realises_diaLam`, `app`, the `at` formers, …), ⭐`realises` by recursion on
+    `Comb.Has`; then `exists_gval` (every object of the canonical model is a generalised term's)
+    and `closed`.
+  * Clean-up (recorded in `docs/v12-cleanup.md`): term-level lemmas proved in `namespace Canon`
+    (`Term.diaAt_move_of`, `Term.move_heq_view`, …) belong with the term files; `fam_ren` and
+    `fam_ws` overlap.
+  * *Next*: the canonical environment and its `Fits`, the term-value lemma (a term's value in the
+    canonical environment is its class), the truth lemma, completeness for closed models.
+
+* ⭐**Built (2026-12-14): completeness for closed models (K)**, sorry-free, proof library still
+  constructive.
+  * `QML_v14_CanonEnv`: the canonical environment (`Canon.env`: positions to their worlds, roots to
+    the objects of their η-expansions); `get_ref` (every typed address has its η-expansion's
+    object), `env_fits`; ⭐⭐**the term-value lemma** `Term.interp_canon` (with `Func.` and
+    `Rel.interp_canon`): along a move into a stage, a term's value is its moved term's object.
+  * `QML_v14_CanonTruth`: ⭐⭐**`Canon.truth`**, by induction on size.  `ν_m` through `Henk.nu`
+    and the graft into a stage (`nu_moves`); `◇⁰` through `Henk.opn` one way and, the other way,
+    a present content is opened at some stage (`get_wit`), so the opened context lies in the
+    limit (`Tree.Le.openW_into`); `∃` through `Henk.ex` and the fresh root's own object; `∀`
+    through `∃¬`: `Proof.ex_neg_of_not_all`, derived (the fresh root's η-expansion is an
+    instance of the weakened body, `WFF.move_instEta_inst`; the two contexts' trees are equal,
+    so `bot_elim` crosses).  Objects are terms' values at a later stage (`term_of_obj`).
+  * `QML_v14_Completeness`: `Entails` over **closed models**; ⭐`exists_model`,
+    ⭐⭐`strong_completeness`, `completeness`, `proves_iff`, `compactness`, all for K
+    (`ModalSys.IsK`), every judgment context.
+  * *Next*: step 5, systems as flags (the other axioms' keep combinators for
+    `Model.Closed.full`, their canonical arrows).
 
 ### 7.3 Terms' values: operations, with a Henkin fallback
 

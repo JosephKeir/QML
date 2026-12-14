@@ -530,6 +530,17 @@ theorem Env.Fits.arrowW {η : Env M} {L : Tree} (hη : η.Fits L) :
   | .free _, .bnd _, h => h.elim
   | .bnd _, _, h => h.elim
 
+/-- A well-formed type's spine is well formed along the tree's arrows. -/
+theorem Tree.WfTy.spine {L : Tree} {p : Pos} {T : V14.Ty} (h : L.WfTy p T)
+    {Arr : WRef → WRef → Prop} (hA : ∀ a b, L.ArrowW a b → Arr a b) : T.Spine Arr (.free p) := by
+  induction h with
+  | prod _ _ i₁ i₂ => exact ⟨i₁ hA, i₂ hA⟩
+  | «at» ha _ ih => exact ⟨hA _ _ ha, ih hA⟩
+  | base => trivial
+  | unit => trivial
+  | nu _ _ => trivial
+  | dia _ _ => trivial
+
 /-- A body's moves, read with the new branch. -/
 theorem View.arrowW_body (hK : ModalSys.NoTreeAx) (V : View) {L : Tree}
     (hL : ∀ q, L.Has q → V.tree.Has q ∨ q = V.c) :
@@ -687,8 +698,8 @@ mutual
         refine ⟨S, .nuLam V.c B (.comp G' (.comp H (.pair (.atIn (.free V.focus)) .unit))), hS,
           .nuLam (.comp hG' (.comp hH (.pair (.atIn _ _) (.unit _))))
             (hS.avoids V.good (V.not_has_bd _)),
-          ⟨V.focus_ne_c, Comb.Ok.mono G' (View.arrowW_body hK V V.body_child.has) ok',
-            okH, rfl, trivial⟩,
+          ⟨V.focus_ne_c, (Term.wfTy t).spine (View.arrowW_body hK V V.body_child.has),
+            Comb.Ok.mono G' (View.arrowW_body hK V V.body_child.has) ok', okH, rfl, trivial⟩,
           fun η hη o ho => ?_⟩
         have hw : o.1 = η.world V.focus := Supp.val_world ho
         change M.nuVal _ _ _ = M.nuVal o.1 _ _
@@ -738,7 +749,8 @@ mutual
           .comp (.diaLam (by rw [Ty.instW_free]; exact .comp hG' hH)
             (hS.avoids V.good (V.not_has_bd _)) hXa)
             (.pair (.fst _ _) (.comp (.atOut _ _) (.snd _ _))),
-          ⟨⟨rfl, V.focus_ne_c, Comb.Ok.mono G' (View.arrowW_body hK V hB.has) ok', okH⟩,
+          ⟨⟨rfl, V.focus_ne_c, (Term.wfTy u).spine (View.arrowW_body hK V hB.has),
+            Comb.Ok.mono G' (View.arrowW_body hK V hB.has) ok', okH⟩,
             trivial, rfl, trivial⟩,
           fun η hη o ho => ?_⟩
         simp only [Supp.val] at ho
