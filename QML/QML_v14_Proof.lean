@@ -117,7 +117,8 @@ theorem HypsIn.cons {E : List (Hyp σ)} {Δ : Ctx} (h : HypsIn E Δ) {x : Hyp σ
 
 /-! ## The calculus -/
 
-/-- ⭐**Natural deduction on trees** (K).  Soundness assumes that the hypotheses lie within the
+/-- ⭐**Natural deduction on trees**: the axioms' arrows are the tree's (`Tree.Arrow`), D's
+    successors `D_open`'s.  Soundness assumes that the hypotheses lie within the
     conclusion's tree; every rule's premises grow that tree, except `use`, which checks it.  So a
     new branch or a new root is new for the hypotheses too. -/
 inductive Proof (σ : Signature) : (Γ : Ctx) → List (Hyp σ) → WFF σ Γ → Type where
@@ -193,5 +194,8 @@ inductive Proof (σ : Signature) : (Γ : Ctx) → List (Hyp σ) → WFF σ Γ �
       {φ : WFF σ (Γ.openW y hy)} {χ : WFF σ Γ} :
       Proof σ Γ H (.opn y hy φ) →
       Proof σ (Γ.openW y hy) (⟨_, φ⟩ :: H) (χ.wk (Γ.inc_openW y hy)) → Proof σ Γ H χ
+  /-- ⭐**D: a new branch anywhere** (V13's `D_open`): every world has a successor. -/
+  | D_open {Γ : Ctx} {H : List (Hyp σ)} (hD : ModalSys.D = true) {m : Pos} (hm : Γ.tree.Has m)
+      {χ : WFF σ Γ} : Proof σ (Γ.nu m hm) H (χ.wk (Γ.inc_nu m hm)) → Proof σ Γ H χ
 
 end V14

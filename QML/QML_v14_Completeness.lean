@@ -9,8 +9,9 @@ them; and a consistent set of hypotheses has a closed model (`exists_model`): th
 limit read by the canonical model (`Canon.model`, closed by `Canon.closed`), whose environment
 satisfies just what holds (`Canon.truth`).  So the calculus is strongly complete
 (`strong_completeness`), complete (`completeness`, `proves_iff`) and compact (`compactness`), for
-every judgment context.  Every system with D off (`ModalSys.NoD`): T, B, 4 and 5, weak, in
-any combination (step 5a); D and the strong laws come with steps 5b and 5c.
+every judgment context.  **Every weak system**: T, B, 4 and 5 close the tree's arrows (step 5a),
+D's successors are `ν`-witnesses of `¬ν⊥` (`Henk.serial`, step 5b); the strong laws come with
+step 5c.
 -/
 
 namespace V14
@@ -38,54 +39,54 @@ theorem Derives.entails {Γ : Ctx} {S₀ : Set (Hyp σ)}
 variable [Countable σ.FuncSyms] [Countable σ.RelSyms]
 
 /-- ⭐⭐**Model existence**: a consistent set of hypotheses has a closed model. -/
-theorem exists_model (hK : ModalSys.NoD) {Γ : Ctx} {S₀ : Set (Hyp σ)} (hS : ∀ x ∈ S₀, x.1.In Γ)
+theorem exists_model {Γ : Ctx} {S₀ : Set (Hyp σ)} (hS : ∀ x ∈ S₀, x.1.In Γ)
     (hc : Cons Γ S₀) :
     ∃ M : Model.{0} σ, M.Closed ∧ ∃ η : Env M, η.Fits Γ.tree ∧ ∀ x ∈ S₀, sat η x.2 := by
   let s₀ : Stage Γ σ := ⟨Γ, rfl, Tree.Le.refl _, S₀, hS, hc⟩
   haveI : Nonempty (Req σ) := ⟨⟨Γ, .top⟩⟩
   obtain ⟨e, he⟩ := exists_surjective_nat (Req σ)
   have H := henk_grow s₀ he
-  refine ⟨Canon.model _ _ H hK, Canon.closed H, Canon.env H hK,
+  refine ⟨Canon.model _ _ H H.serial, Canon.closed H, Canon.env H H.serial,
     Canon.env_fits_lim H (lim_chain s₀ e 0), fun x hx => ?_⟩
   have hx' := holds_of_mem s₀ e (k := 0) hx
   exact (Canon.truth H hx'.lim x.2).mpr hx'
 
-/-- ⭐⭐**Strong completeness** (D off), for closed models. -/
-theorem strong_completeness (hK : ModalSys.NoD) {Γ : Ctx} {S₀ : Set (Hyp σ)}
+/-- ⭐⭐**Strong completeness**, for closed models. -/
+theorem strong_completeness {Γ : Ctx} {S₀ : Set (Hyp σ)}
     (hS : ∀ x ∈ S₀, x.1.In Γ) {φ : WFF σ Γ} (h : Entails S₀ Γ φ) : Derives S₀ Γ φ := by
   by_contra hn
   have hc : Cons Γ (insert ⟨Γ, φ.neg⟩ S₀) :=
     Cons.of_insert (Ctx.In.refl Γ) fun H hH _ p => hn ⟨H, hH, ⟨Proof.raa p⟩⟩
-  obtain ⟨M, hM, η, hη, hsat⟩ := exists_model hK (fun x hx => (Set.mem_insert_iff.mp hx).elim
+  obtain ⟨M, hM, η, hη, hsat⟩ := exists_model (fun x hx => (Set.mem_insert_iff.mp hx).elim
     (fun e => e ▸ Ctx.In.refl Γ) (hS x)) hc
   exact hsat _ (Set.mem_insert _ _)
     (h M hM η hη fun x hx => hsat x (Set.mem_insert_of_mem _ hx))
 
-theorem entails_iff (hK : ModalSys.NoD) {Γ : Ctx} {S₀ : Set (Hyp σ)} (hS : ∀ x ∈ S₀, x.1.In Γ)
+theorem entails_iff {Γ : Ctx} {S₀ : Set (Hyp σ)} (hS : ∀ x ∈ S₀, x.1.In Γ)
     {φ : WFF σ Γ} : Entails S₀ Γ φ ↔ Derives S₀ Γ φ :=
-  ⟨strong_completeness hK hS, Derives.entails hS⟩
+  ⟨strong_completeness hS, Derives.entails hS⟩
 
-/-- ⭐⭐**Completeness** (D off), for closed models. -/
-theorem completeness (hK : ModalSys.NoD) {Γ : Ctx} {φ : WFF σ Γ}
+/-- ⭐⭐**Completeness**, for closed models. -/
+theorem completeness {Γ : Ctx} {φ : WFF σ Γ}
     (h : ∀ (M : Model.{0} σ), M.Closed → ∀ η : Env M, η.Fits Γ.tree → sat η φ) :
     Nonempty (Proof σ Γ [] φ) := by
-  obtain ⟨H, hH, ⟨p⟩⟩ := strong_completeness hK (S₀ := ∅) (fun _ h => h.elim)
+  obtain ⟨H, hH, ⟨p⟩⟩ := strong_completeness (S₀ := ∅) (fun _ h => h.elim)
     (fun M hM η hη _ => h M hM η hη)
   obtain rfl : H = [] := List.eq_nil_iff_forall_not_mem.mpr fun x hx => hH x hx
   exact ⟨p⟩
 
-/-- ⭐**Provable just when valid in every closed model** (D off). -/
-theorem proves_iff (hK : ModalSys.NoD) {Γ : Ctx} {φ : WFF σ Γ} :
+/-- ⭐**Provable just when valid in every closed model**. -/
+theorem proves_iff {Γ : Ctx} {φ : WFF σ Γ} :
     Nonempty (Proof σ Γ [] φ) ↔
       ∀ (M : Model.{0} σ), M.Closed → ∀ η : Env M, η.Fits Γ.tree → sat η φ :=
   ⟨fun ⟨p⟩ M hM η hη => p.sound (Model.Closed.full hM) η hη (fun _ h => by cases h)
-    (fun _ h => by cases h), completeness hK⟩
+    (fun _ h => by cases h), completeness⟩
 
-/-- ⭐**Compactness** (D off), for closed models. -/
-theorem compactness (hK : ModalSys.NoD) {Γ : Ctx} {S₀ : Set (Hyp σ)} (hS : ∀ x ∈ S₀, x.1.In Γ)
+/-- ⭐**Compactness**, for closed models. -/
+theorem compactness {Γ : Ctx} {S₀ : Set (Hyp σ)} (hS : ∀ x ∈ S₀, x.1.In Γ)
     {φ : WFF σ Γ} (h : Entails S₀ Γ φ) :
     ∃ H : List (Hyp σ), (∀ x ∈ H, x ∈ S₀) ∧ Entails {x | x ∈ H} Γ φ := by
-  obtain ⟨H, hH, hp⟩ := strong_completeness hK hS h
+  obtain ⟨H, hH, hp⟩ := strong_completeness hS h
   exact ⟨H, hH, Derives.entails (fun x hx => hS x (hH x hx)) ⟨H, fun _ h => h, hp⟩⟩
 
 end V14

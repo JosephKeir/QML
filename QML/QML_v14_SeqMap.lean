@@ -522,6 +522,16 @@ theorem mapH {k : Bool} : ∀ {C : Ctx} {Δ Θ : List (Hyp σ)} (d : Der σ k C 
       obtain ⟨d', hd'⟩ := mapH d O₁.view.tree O₁.sd (hΔ.mono hC) ((hΘ.mono hC).cons (.refl _))
         (hΔ'.mono hC') ((hΘ'.mono hC').cons (.refl _)) rΔ (rΘ.cons (.mk O₁ φ))
       exact ⟨.opnR hmx r' (O.view.tree.opened ho) d', by simp only [Der.height]; omega⟩
+  | C, Δ, Θ, .serial (p := p) hD hp d, C', ρ, ν, M, hsd, Δ', Θ', hΔ, hΘ, hΔ', hΘ', rΔ, rΘ => by
+      have O₁ := (Ctx.place_moves M hsd rfl (M.has C.here)).nu p hp
+      have hC : C.In (C.nu p hp) := (C.inc_nu p hp).in
+      have hC' : C'.In (C'.nu (ρ p) (M.has hp)) := (C'.inc_nu _ _).in
+      have e : ∀ q, C.tree.Has q → ρ q = upd ρ (C.newAt p) (C'.newAt (ρ p)) q :=
+        fun q hq => (upd_ne (C.toView.ne_newAt hq p)).symm
+      obtain ⟨d', hd'⟩ := mapH (C' := C'.nu (ρ p) (M.has hp)) d O₁.view.tree O₁.sd
+        (hΔ.mono hC) (hΘ.mono hC) (hΔ'.mono hC') (hΘ'.mono hC') (rΔ.congr_pos hΔ e)
+        (rΘ.congr_pos hΘ e)
+      exact ⟨.serial hD (M.has hp) d', by simp only [Der.height]; omega⟩
   | C, Δ, Θ, @Der.cut _ _ _ _ Γ _ _ hk hx φ d₁ d₂, C', ρ, ν, M, hsd, Δ', Θ', hΔ, hΘ, hΔ', hΘ', rΔ,
       rΘ => by
       have hp : C'.tree.Has (ρ Γ.focus) := M.has (hx.tree.sk.has _ Γ.here)

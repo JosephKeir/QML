@@ -303,6 +303,9 @@ def toND {k : Bool} : {C : Ctx} → {Δ Θ : List (Hyp σ)} → Der σ k C Δ Θ
       have hC : C.In (Γ.openW y hy) := Ctx.in_openW r.tree y hy
       have p := reR (toND d (HypsIn.mono hΔ hC) ((hΘ.mono hC).cons (Ctx.In.refl _)))
       closeRead (memR h) r (.opn_intro ho (posTree rfl p))
+  | C, Δ, Θ, .serial hD hp d, hΔ, hΘ =>
+      have hC : C.In (C.nu _ hp) := (C.inc_nu _ hp).in
+      .D_open hD hp (toND d (HypsIn.mono hΔ hC) (HypsIn.mono hΘ hC))
   | C, Δ, Θ, .cut (Γ := Γ) _ hx d₁ d₂, hΔ, hΘ =>
       have hin := hypsIn hΔ hΘ
       have hx' := Ctx.on_in Γ C hx

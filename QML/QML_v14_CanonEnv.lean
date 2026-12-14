@@ -62,7 +62,7 @@ theorem Term.diaAt_eta {V W : View} {A : Ty} (w : Addr) (h : V.Ty w (.dia A))
 
 namespace Canon
 
-variable {g : Grow} {S : Set (Hyp σ)} {hK : ModalSys.NoD}
+variable {g : Grow} {S : Set (Hyp σ)} {hSer : Serial g}
 
 /-! ## Addresses of a stage -/
 
@@ -109,7 +109,7 @@ theorem etaAt_wk {n m : ℕ} (hm : n ≤ m) {p : Pos} (h : (g.L n).Has p) (h' : 
 /-- An address's object does not depend on the stage. -/
 theorem tob_etaAt {n m : ℕ} {p : Pos} (h : (g.L n).Has p) (h' : (g.L m).Has p) {v : Addr}
     {T : Ty} (hp : v.pos = .free p) (hv : (g.L n).Ref v T) (hv' : (g.L m).Ref v T) :
-    tob (S := S) (hK := hK) (etaAt (σ := σ) h hp hv) = tob (etaAt (σ := σ) h' hp hv') := by
+    tob (S := S) (hSer := hSer) (etaAt (σ := σ) h hp hv) = tob (etaAt (σ := σ) h' hp hv') := by
   have l₁ := Nat.le_max_left n m
   have l₂ := Nat.le_max_right n m
   have hk := Grow.has_up l₁ h
@@ -119,17 +119,17 @@ theorem tob_etaAt {n m : ℕ} {p : Pos} (h : (g.L n).Has p) (h' : (g.L m).Has p)
 
 /-! ## The environment -/
 
-variable (S) (hK) in
+variable (S) (hSer) in
 open Classical in
 /-- ⭐**A root's object**: its η-expansion's, where it is declared in the limit. -/
-noncomputable def rootObj (r : Root) : Option (frame g S hK).Obj :=
+noncomputable def rootObj (r : Root) : Option (frame g S hSer).Obj :=
   if h : ∃ n T, (g.L n).entry r = some T then
-    some (tob (S := S) (hK := hK) (etaAt (σ := σ) (Tree.HasRoot.has (L := g.L h.choose)
+    some (tob (S := S) (hSer := hSer) (etaAt (σ := σ) (Tree.HasRoot.has (L := g.L h.choose)
       ⟨_, h.choose_spec.choose_spec⟩) (v := .root r) rfl h.choose_spec.choose_spec))
   else none
 
 theorem rootObj_eq {r : Root} {n : ℕ} {T : Ty} (hr : (g.L n).entry r = some T) :
-    rootObj S hK r = some (tob (S := S) (hK := hK)
+    rootObj S hSer r = some (tob (S := S) (hSer := hSer)
       (etaAt (σ := σ) (Tree.HasRoot.has (L := g.L n) ⟨_, hr⟩) (v := .root r) rfl hr)) := by
   have hex : ∃ n T, (g.L n).entry r = some T := ⟨n, T, hr⟩
   rw [rootObj, dif_pos hex]
@@ -140,10 +140,10 @@ theorem rootObj_eq {r : Root} {n : ℕ} {T : Ty} (hr : (g.L n).entry r = some T)
   exact congrArg some (tob_etaAt _ _ rfl _ _)
 
 /-- ⭐⭐**The canonical environment.** -/
-noncomputable def env (H : Henk g S) (hK : ModalSys.NoD) : Env (model g S H hK) :=
-  ⟨wd g, rootObj S hK⟩
+noncomputable def env (H : Henk g S) (hSer : Serial g) : Env (model g S H hSer) :=
+  ⟨wd g, rootObj S hSer⟩
 
-theorem env_wsem (H : Henk g S) : (env H hK).wsem (env H hK).ρ₀ = ws₀ g := by
+theorem env_wsem (H : Henk g S) : (env H hSer).wsem (env H hSer).ρ₀ = ws₀ g := by
   funext u
   cases u <;> rfl
 
@@ -164,8 +164,8 @@ theorem etaAt_prod {n : ℕ} {p : Pos} (h : (g.L n).Has p) {u : Addr} {A B : Ty}
 
 theorem val_etaAt_at {n : ℕ} {q t : Pos} (hq : (g.L n).Has q) {u : Addr} {A : Ty}
     (hp : u.pos = .free q) (hu : (g.L n).Ref u (.at (.free t) A)) (ht : (g.L n).Has t) :
-    val (S := S) (hK := hK) (.at (.free t) A) (w := ⟨q, n, hq⟩) (etaAt (σ := σ) hq hp hu) =
-      cast (dom_eq (S := S) (hK := hK) ht A)
+    val (S := S) (hSer := hSer) (.at (.free t) A) (w := ⟨q, n, hq⟩) (etaAt (σ := σ) hq hp hu) =
+      cast (dom_eq (S := S) (hSer := hSer) ht A)
         (val A (w := ⟨t, n, ht⟩) (etaAt (σ := σ) ht (v := .step u (.at (.free t))) rfl hu)) := by
   unfold etaAt
   rw [Term.eta]
@@ -180,30 +180,30 @@ theorem etaAt_diaY {n : ℕ} {p : Pos} (h : (g.L n).Has p) {u : Addr} {A : Ty}
 /-- ⭐**Every typed address has its η-expansion's object.** -/
 theorem get_ref (H : Henk g S) : ∀ (v : Addr) {n : ℕ} {T : Ty} (hv : (g.L n).Ref v T) {p : Pos}
     (hp : v.pos = .free p) (h : (g.L n).Has p),
-    (env H hK).get (env H hK).ρ₀ v = some (tob (S := S) (hK := hK) (etaAt (σ := σ) h hp hv))
+    (env H hSer).get (env H hSer).ρ₀ v = some (tob (S := S) (hSer := hSer) (etaAt (σ := σ) h hp hv))
   | .root r, n, T, hv, p, hp, h => by
       have hp' : WRef.free r.pos = .free p := hp
       obtain rfl : r.pos = p := WRef.free.inj hp'
       exact rootObj_eq hv
   | .step u .fst, n, T, ⟨B, hu⟩, p, hp, h => by
-      change ((env H hK).get _ u).bind _ = _
+      change ((env H hSer).get _ u).bind _ = _
       rw [get_ref H u hu hp h, Option.bind_some, tob, etaAt_prod h (u := u) hp hu]
       rfl
   | .step u .snd, n, T, ⟨A, hu⟩, p, hp, h => by
-      change ((env H hK).get _ u).bind _ = _
+      change ((env H hSer).get _ u).bind _ = _
       rw [get_ref H u hu hp h, Option.bind_some, tob, etaAt_prod h (u := u) hp hu]
       rfl
   | .step u (.app (.free l)), n, _, ⟨B, hu, ha, rfl⟩, p, hp, h => by
       have hp' : u.pos = .free p := hp
       have ha' : (g.L n).Arrow p l := by rw [hp'] at ha; exact ha
       have hl := ha'.has.2
-      change ((env H hK).get _ u).bind _ = _
+      change ((env H hSer).get _ u).bind _ = _
       rw [get_ref H u hu hp' h, Option.bind_some]
-      refine (Model.stepObj_app_eq (model g S H hK) _ (w := ⟨p, n, h⟩) _ _ _
+      refine (Model.stepObj_app_eq (model g S H hSer) _ (w := ⟨p, n, h⟩) _ _ _
         (⟨l, n, hl⟩ : g.World) (wd_stage hl) ⟨n, ha'⟩).trans ?_
-      refine congrArg some (obj_eq (F := frame g S hK) (csem_inst _ _ B).symm ?_)
+      refine congrArg some (obj_eq (F := frame g S hSer) (csem_inst _ _ B).symm ?_)
       rw [model_ev]
-      refine (heq_of_eq (ev_val (S := S) (hK := hK) (w := ⟨p, n, h⟩) rfl _
+      refine (heq_of_eq (ev_val (S := S) (hSer := hSer) (w := ⟨p, n, h⟩) rfl _
         (⟨l, n, hl⟩ : g.World) ⟨n, ha'⟩ ha')).trans ((cast_heq _ _).trans
           (val_heq rfl (heq_of_eq ?_)))
       exact Term.graft_eta _ _ _ _ _ _
@@ -212,12 +212,12 @@ theorem get_ref (H : Henk g S) : ∀ (v : Addr) {n : ℕ} {T : Ty} (hv : (g.L n)
       have hp' : WRef.free t = .free p := hp
       obtain rfl : t = p := WRef.free.inj hp'
       obtain ⟨q, hpu, hq⟩ := pos_of_ref (g.C n).good (v := u) hv
-      change ((env H hK).get _ u).bind _ = _
+      change ((env H hSer).get _ u).bind _ = _
       rw [get_ref H u hv hpu hq, Option.bind_some, tob]
       change some (⟨wd g t, csem g (wd g t) T,
-        val (S := S) (hK := hK) (.at (.free t) T) (w := ⟨q, n, hq⟩)
+        val (S := S) (hSer := hSer) (.at (.free t) T) (w := ⟨q, n, hq⟩)
           (etaAt (σ := σ) hq hpu hv)⟩ :
-          (frame g S hK).Obj) = _
+          (frame g S hSer).Obj) = _
       rw [val_etaAt_at hq hpu hv h]
       exact congrArg some (obj_wd h T _)
   | .step u (.at (.bnd i)), n, T, hv, p, hp, h => by
@@ -232,30 +232,30 @@ theorem get_ref (H : Henk g S) : ∀ (v : Addr) {n : ℕ} {T : Ty} (hv : (g.L n)
       have ho' : (g.L n).Opened (s.diaY l) := by rw [hs, etaAt_diaY]; exact ho
       have hpe : posExt g S (ob s) l := (posExt_ob s le_rfl h ha').mpr
         (Holds.thm (Grow.cx_lim h) (.opn_intro (Γ := g.cx n l h) ho' .top_intro))
-      change ((env H hK).get _ u).bind _ = _
+      change ((env H hSer).get _ u).bind _ = _
       rw [get_ref H u hu hpu hq, Option.bind_some, ← hs,
         stepObj_dia_some' H s _ (.free l) (v := ⟨l, n, h⟩) (wd_stage h) hpe]
-      refine congrArg some (obj_eq (F := frame g S hK) (csem_inst _ _ A).symm ?_)
-      erw [cont_ob H (hK := hK) (w := ⟨q, n, hq⟩) rfl s ⟨l, n, h⟩ hpe le_rfl h ha' ho']
+      refine congrArg some (obj_eq (F := frame g S hSer) (csem_inst _ _ A).symm ?_)
+      erw [cont_ob H (hSer := hSer) (w := ⟨q, n, hq⟩) rfl s ⟨l, n, h⟩ hpe le_rfl h ha' ho']
       refine (cast_heq _ _).trans (val_heq rfl (heq_of_eq ?_))
       exact Term.diaAt_eta _ _ _ _ _ _ _ _ _
   | .step _ (.dia (.bnd _)), _, _, hv, _, _, _ => hv.elim
 
-theorem env_world (H : Henk g S) (w : g.World) : (env H hK).world w.1 = w := wd_world w
+theorem env_world (H : Henk g S) (w : g.World) : (env H hSer).world w.1 = w := wd_world w
 
-theorem env_sem (H : Henk g S) (w : g.World) (T : Ty) : (env H hK).sem w T = csem g w T := by
-  change (env H hK).semTy (env H hK).ρ₀ w T = _
+theorem env_sem (H : Henk g S) (w : g.World) (T : Ty) : (env H hSer).sem w T = csem g w T := by
+  change (env H hSer).semTy (env H hSer).ρ₀ w T = _
   rw [Env.semTy_ofTy, env_wsem]
 
 /-- A typed address has a value. -/
 theorem get_isSome (H : Henk g S) {n : ℕ} {v : Addr} {T : Ty} (hv : (g.L n).Ref v T) :
-    ((env H hK).get (env H hK).ρ₀ v).isSome := by
+    ((env H hSer).get (env H hSer).ρ₀ v).isSome := by
   obtain ⟨p, hp, h⟩ := pos_of_ref (g.C n).good hv
   rw [get_ref H v hv hp h]
   rfl
 
 /-- ⭐**The canonical environment fits every stage.** -/
-theorem env_fits (H : Henk g S) (n : ℕ) : (env H hK).Fits (g.L n) where
+theorem env_fits (H : Henk g S) (n : ℕ) : (env H hSer).Fits (g.L n) where
   up p b hp hb := ⟨n, by
     change (g.L n).Arrow (wd g p).1 (wd g (b :: p)).1
     rw [wd_stage hp, wd_stage hb]
@@ -263,18 +263,19 @@ theorem env_fits (H : Henk g S) (n : ℕ) : (env H hK).Fits (g.L n) where
   decl r T hr := by
     have hp := Tree.HasRoot.has (L := g.L n) ⟨_, hr⟩
     refine ⟨cast (congrArg _ (env_sem H _ T).symm)
-      (cast (dom_eq (S := S) (hK := hK) hp T) (val T (etaAt (σ := σ) hp (v := .root r) rfl hr))),
+      (cast (dom_eq (S := S) (hSer := hSer) hp T)
+        (val T (etaAt (σ := σ) hp (v := .root r) rfl hr))),
       ?_⟩
-    change rootObj S hK r = _
+    change rootObj S hSer r = _
     rw [rootObj_eq hr]
-    refine congrArg some ((obj_wd (S := S) (hK := hK) hp T _).symm.trans
-      (obj_eq (F := frame g S hK) (env_sem H _ T).symm (cast_heq _ _).symm))
+    refine congrArg some ((obj_wd (S := S) (hSer := hSer) hp T _).symm.trans
+      (obj_eq (F := frame g S hSer) (env_sem H _ T).symm (cast_heq _ _).symm))
   opened y hy := by
     obtain ⟨X, hX⟩ := (g.C n).good.wit hy
     exact get_isSome H (hX.ref hy)
 
 /-- The canonical environment fits every context of the limit. -/
-theorem env_fits_lim (H : Henk g S) {Δ : Ctx} (hl : Δ.Lim g) : (env H hK).Fits Δ.tree := by
+theorem env_fits_lim (H : Henk g S) {Δ : Ctx} (hl : Δ.Lim g) : (env H hSer).Fits Δ.tree := by
   obtain ⟨n, hin⟩ := hl
   exact (env_fits H n).anti hin.tree
 
@@ -298,22 +299,23 @@ theorem Ty.abst_move_inst {V : View} {B : Ty}
 /-- A family of the pulled-back environment: the canonical one of the moved body. -/
 theorem fam_pull (H : Henk g S) {V : View} {ρ : Pos → Pos} {ν : Root → Name} {X : Ty}
     (hX : X.Supp V.tree.Has V.tree.HasRoot 1) (v w : g.World) :
-    ((env H hK).pull ρ ν).semTy (Bnd.cons v ((env H hK).pull ρ ν).ρ₀) w X =
+    ((env H hSer).pull ρ ν).semTy (Bnd.cons v ((env H hSer).pull ρ ν).ρ₀) w X =
       SemTy.ofTy (RefMap.cons v (ws₀ g)) w (X.move ρ ν) := by
-  have hb : ∀ i, i < 1 → Bnd.cons v ((env H hK).pull ρ ν).ρ₀ i = Bnd.cons v (env H hK).ρ₀ i := by
+  have hb : ∀ i, i < 1 →
+      Bnd.cons v ((env H hSer).pull ρ ν).ρ₀ i = Bnd.cons v (env H hSer).ρ₀ i := by
     intro i hi
     obtain rfl : i = 0 := by omega
     rfl
-  rw [Env.semTy_congr (P := V.tree.Has) (Q := V.tree.HasRoot) (η' := (env H hK).pull ρ ν)
+  rw [Env.semTy_congr (P := V.tree.Has) (Q := V.tree.HasRoot) (η' := (env H hSer).pull ρ ν)
       (fun _ _ => rfl) (fun _ _ => rfl) hb hX,
-    ← Env.semTy_move (Env.along_pull (env H hK) ρ ν V.tree.Has V.tree.HasRoot) _ _ hX,
+    ← Env.semTy_move (Env.along_pull (env H hSer) ρ ν V.tree.Has V.tree.HasRoot) _ _ hX,
     Env.semTy_ofTy, Env.wsem_cons, env_wsem]
 
 /-- The pulled-back environment with a new branch sent to `v`: pulled back along the branch sent
     to `v`. -/
 theorem push_agree (H : Henk g S) (V : View) (ρ : Pos → Pos) (ν : Root → Name) (f : Bool)
-    (v : g.World) : Env.Agree (V.tree.add V.c f) (((env H hK).pull ρ ν).push V.c v)
-      ((env H hK).pull (upd ρ V.c v.1) ν) := by
+    (v : g.World) : Env.Agree (V.tree.add V.c f) (((env H hSer).pull ρ ν).push V.c v)
+      ((env H hSer).pull (upd ρ V.c v.1) ν) := by
   refine ⟨fun q _ => ?_, fun r hr => ?_⟩
   · simp only [Env.push, Env.pull]
     by_cases e : q = V.c
@@ -326,35 +328,35 @@ theorem push_agree (H : Henk g S) (V : View) (ρ : Pos → Pos) (ν : Root → N
 
 /-- The pulled-back environment's world of the focus. -/
 theorem pull_world (H : Henk g S) {ρ : Pos → Pos} {ν : Root → Name} {n : ℕ} {p : Pos}
-    (h : (g.L n).Has (ρ p)) : ((env H hK).pull ρ ν).world p = ⟨ρ p, n, h⟩ := wd_stage h
+    (h : (g.L n).Has (ρ p)) : ((env H hSer).pull ρ ν).world p = ⟨ρ p, n, h⟩ := wd_stage h
 
 mutual
   /-- ⭐**A function application's value**, along a move into a stage. -/
   theorem Func.interp_canon (H : Henk g S) : ∀ {V : View} {k : ℕ} (f : Func σ V k)
       {ρ : Pos → Pos} {ν : Root → Name} {n : ℕ} (N : Tree.Moves ρ V.tree (g.L n) ν),
-      ∃ G : (Fin k → (frame g S hK).D (wd g (ρ V.focus))) → (frame g S hK).D (wd g (ρ V.focus)),
-        Func.interp ((env H hK).pull ρ ν) f = some ⟨wd g (ρ V.focus), G⟩ ∧
+      ∃ G : (Fin k → (frame g S hSer).D (wd g (ρ V.focus))) → (frame g S hSer).D (wd g (ρ V.focus)),
+        Func.interp ((env H hSer).pull ρ ν) f = some ⟨wd g (ρ V.focus), G⟩ ∧
         ∀ (ss : Fin k → Term σ (stageAt g n (ρ V.focus) (N.has V.here)) .base) ds,
-          (∀ i, (⟨_, .base, ds i⟩ : (frame g S hK).Obj) = tob (ss i)) →
-          (⟨_, .base, G ds⟩ : (frame g S hK).Obj) = tob (.func ((Spine.ofFn ss).fill
+          (∀ i, (⟨_, .base, ds i⟩ : (frame g S hSer).Obj) = tob (ss i)) →
+          (⟨_, .base, G ds⟩ : (frame g S hSer).Obj) = tob (.func ((Spine.ofFn ss).fill
             (Func.move (⟨rfl, N⟩ : V.Moves ρ (stageAt g n (ρ V.focus) (N.has V.here)) ν) f)))
     | V, _, .F f, ρ, ν, n, N => by
         obtain ⟨f, rfl⟩ := f
-        exact ⟨fun args => (frame g S hK).funcInterp f _ args, rfl,
+        exact ⟨fun args => (frame g S hSer).funcInterp f _ args, rfl,
           fun ss ds hd => func_obj (N.has V.here) f ss _ (wd_stage (N.has V.here)) ds hd⟩
     | V, _, .eval f t, ρ, ν, n, N => by
         obtain ⟨G, hG, hss⟩ := Func.interp_canon H f N
-        refine ⟨fun args => G (Fin.cons (gm (S := S) (hK := hK) N (GT.ofTerm t)) args), ?_,
+        refine ⟨fun args => G (Fin.cons (gm (S := S) (hSer := hSer) N (GT.ofTerm t)) args), ?_,
           fun ss ds hd => ?_⟩
         · simp only [Func.interp, hG, Option.bind_some, Term.interp_canon H t N]
           change Option.map _ (Frame.Obj.as _ SemTy.base
-            (⟨wd g (ρ V.focus), SemTy.base, (gm (S := S) (hK := hK) N (GT.ofTerm t) :
-              (frame g S hK).D (wd g (ρ V.focus)))⟩ : (frame g S hK).Obj)) = _
+            (⟨wd g (ρ V.focus), SemTy.base, (gm (S := S) (hSer := hSer) N (GT.ofTerm t) :
+              (frame g S hSer).D (wd g (ρ V.focus)))⟩ : (frame g S hSer).Obj)) = _
           rw [Frame.Obj.as_self]
           rfl
         · have := hss (Fin.cons (Term.move (⟨rfl, N⟩ : V.Moves ρ
               (stageAt g n (ρ V.focus) (N.has V.here)) ν) t) ss)
-            (Fin.cons (gm (S := S) (hK := hK) N (GT.ofTerm t)) ds) (fun i => by
+            (Fin.cons (gm (S := S) (hSer := hSer) N (GT.ofTerm t)) ds) (fun i => by
               refine Fin.cases ?_ (fun i => ?_) i
               · simp only [Fin.cons_zero]
                 exact gom_ofTerm N t
@@ -366,14 +368,14 @@ mutual
   /-- ⭐⭐**A term's value**, along a move into a stage: its moved term's object. -/
   theorem Term.interp_canon (H : Henk g S) : ∀ {V : View} {T : Ty} (t : Term σ V T)
       {ρ : Pos → Pos} {ν : Root → Name} {n : ℕ} (N : Tree.Moves ρ V.tree (g.L n) ν),
-      Term.interp ((env H hK).pull ρ ν) t =
-        some (gom (S := S) (hK := hK) (L := V.tree) (bd := V.bd) (hg := V.good) N (GT.ofTerm t))
+      Term.interp ((env H hSer).pull ρ ν) t =
+        some (gom (S := S) (hSer := hSer) (L := V.tree) (bd := V.bd) (hg := V.good) N (GT.ofTerm t))
     | V, _, .var v hv, ρ, ν, n, N => by
         have M : V.Moves ρ (stageAt g n (ρ V.focus) (N.has V.here)) ν := ⟨rfl, N⟩
         have hv' : (stageAt g n (ρ V.focus) (N.has V.here)).Ty (v.move ρ ν) .base := M.ty hv
-        change ((env H hK).pull ρ ν).get _ v = _
-        rw [← (Env.along_pull (env H hK) ρ ν V.tree.Has V.tree.HasRoot).get0
-          (b' := (env H hK).ρ₀) (V.good.ref hv.2).1, get_ref H _ hv'.2 hv'.1 (N.has V.here),
+        change ((env H hSer).pull ρ ν).get _ v = _
+        rw [← (Env.along_pull (env H hSer) ρ ν V.tree.Has V.tree.HasRoot).get0
+          (b' := (env H hSer).ρ₀) (V.good.ref hv.2).1, get_ref H _ hv'.2 hv'.1 (N.has V.here),
           gom_piece N V.here (Term.var (V := V) v hv) _ rfl, etaAt_base]
         rfl
     | V, _, .func f, ρ, ν, n, N => by
@@ -394,13 +396,13 @@ mutual
         have hX : (B.abst 0 V.c).Supp V.tree.Has V.tree.HasRoot 1 :=
           Tree.suppTy_abst_add (f := true) (Term.suppTy b)
         have hF : (fun v => SemTy.ofTy (RefMap.cons v (ws₀ g)) (⟨ρ V.focus, n, hpn⟩ : g.World)
-            ((B.abst 0 V.c).move ρ ν)) = fun v => ((env H hK).pull ρ ν).semTy
-              (Bnd.cons v ((env H hK).pull ρ ν).ρ₀) ⟨ρ V.focus, n, hpn⟩ (B.abst 0 V.c) :=
+            ((B.abst 0 V.c).move ρ ν)) = fun v => ((env H hSer).pull ρ ν).semTy
+              (Bnd.cons v ((env H hSer).pull ρ ν).ρ₀) ⟨ρ V.focus, n, hpn⟩ (B.abst 0 V.c) :=
           funext fun v => (fam_pull H hX v _).symm
         simp only [Term.interp]
         rw [pull_world H hpn, gom_piece N V.here (Term.nutm (V := V) b) _ rfl]
-        refine (Model.nuVal_eq (model g S H hK) (w := ⟨ρ V.focus, n, hpn⟩)
-          (⟨⟨_, hF⟩, ob (Term.move M (Term.nutm b))⟩ : (frame g S hK).Nec _ _) ?_).trans
+        refine (Model.nuVal_eq (model g S H hSer) (w := ⟨ρ V.focus, n, hpn⟩)
+          (⟨⟨_, hF⟩, ob (Term.move M (Term.nutm b))⟩ : (frame g S hSer).Nec _ _) ?_).trans
           (congrArg some ((nec_mk hF _).trans rfl))
         intro v hv
         obtain ⟨m, hnm, ham⟩ := Acc.at_stage (g := g) hv n
@@ -412,7 +414,7 @@ mutual
         refine congrArg some ?_
         rw [← ob_wk hnm (h' := hpm) (Term.move M _)]
         rw [model_ev]
-        erw [ev_val (S := S) (hK := hK) hF _ v hv ham]
+        erw [ev_val (S := S) (hSer := hSer) hF _ v hv ham]
         have M₃ : View.Moves (upd ρ V.c v.1) V.child (stageAt g m (ρ V.focus) hpm) ν :=
           ⟨(upd_ne (V.ne_newAt V.here V.focus)).symm, N''⟩
         have N₁ : (stageAt g n (ρ V.focus) hpn).child.Moves
@@ -443,7 +445,7 @@ mutual
         have hX : (A.abst 0 V.c).Supp V.tree.Has V.tree.HasRoot 1 :=
           Tree.suppTy_abst_add (f := true) (Tree.openW_le _ (V.contC x) (Term.suppTy u))
         have hF : (fun v => SemTy.ofTy (RefMap.cons v (ws₀ g)) v ((A.abst 0 V.c).move ρ ν)) =
-            fun v => ((env H hK).pull ρ ν).semTy (Bnd.cons v ((env H hK).pull ρ ν).ρ₀) v
+            fun v => ((env H hSer).pull ρ ν).semTy (Bnd.cons v ((env H hSer).pull ρ ν).ρ₀) v
               (A.abst 0 V.c) :=
           funext fun v => (fam_pull H hX v v).symm
         obtain ⟨Xd, hXd⟩ := id hx
@@ -453,23 +455,23 @@ mutual
           rw [Term.diaHeld_move]
           exact (Term.eta_diaHeld _ _ _).symm
         have hy : V.child.tree.SuppAddr (V.contC x) := (V.child.good.wit' (View.wit_contC hXd)).1
-        have hE : ∀ v : g.World, ((((env H hK).pull ρ ν).push V.c v).get
-            ((env H hK).pull ρ ν).ρ₀ (V.contC x)).isSome ↔
+        have hE : ∀ v : g.World, ((((env H hSer).pull ρ ν).push V.c v).get
+            ((env H hSer).pull ρ ν).ρ₀ (V.contC x)).isSome ↔
               posExt g S (ob (etaAt (σ := σ) hpn hx'.1 hx'.2)) v.1 := by
           intro v
           rw [Env.get_congr (push_agree H V ρ ν true v).world (push_agree H V ρ ν true v).root
-            (ρ' := ((env H hK).pull (upd ρ V.c v.1) ν).ρ₀)
+            (ρ' := ((env H hSer).pull (upd ρ V.c v.1) ν).ρ₀)
             (fun i hi => absurd hi (Nat.not_lt_zero _)) hy,
-            ← (Env.along_pull (env H hK) (upd ρ V.c v.1) ν _ _).get0 (b' := (env H hK).ρ₀) hy,
+            ← (Env.along_pull (env H hSer) (upd ρ V.c v.1) ν _ _).get0 (b' := (env H hSer).ρ₀) hy,
             View.contC_move_upd hXd]
-          change (((env H hK).get _ (x.move ρ ν)).bind _).isSome ↔ _
+          change (((env H hSer).get _ (x.move ρ ν)).bind _).isSome ↔ _
           rw [get_ref H _ hx'.2 hx'.1 hpn, Option.bind_some, stepObj_dia_isSome H]
           change posExt g S _ (wd g v.1).1 ↔ _
           rw [wd_world]
         simp only [Term.interp]
         rw [pull_world H hpn, gom_piece N V.here (Term.diatm (V := V) x hx hA u) _ rfl]
-        refine (Model.diaVal_eq (model g S H hK) (w := ⟨ρ V.focus, n, hpn⟩)
-          (⟨⟨_, hF⟩, ob (Term.move M (Term.diatm x hx hA u))⟩ : (frame g S hK).Pos _ _)
+        refine (Model.diaVal_eq (model g S H hSer) (w := ⟨ρ V.focus, n, hpn⟩)
+          (⟨⟨_, hF⟩, ob (Term.move M (Term.diatm x hx hA u))⟩ : (frame g S hSer).Pos _ _)
           (fun v => ?_) (fun v hv => ?_)).trans (congrArg some ((pos_mk hF _).trans rfl))
         · change posExt g S (ob (Term.move M (Term.diatm x hx hA u))) v.1 ↔
             Acc g (ρ V.focus) v.1 ∧ _
@@ -504,7 +506,7 @@ mutual
         rw [Term.interp_agree u ((push_agree H V ρ ν true v).openW (V.contC x)),
           Term.interp_canon H u N'', gom_ofTerm N'' u]
         refine congrArg some ?_
-        rw [model_cont, cont_ob H (hK := hK) (w := ⟨ρ V.focus, n, hpn⟩) hF
+        rw [model_cont, cont_ob H (hSer := hSer) (w := ⟨ρ V.focus, n, hpn⟩) hF
           (Term.move M (Term.diatm x hx hA u)) v hv hnK hvK haK hoK]
         exact (tob_move_pos (upd_self _ _ _) _ Mo u).trans ((tob_heq rfl
           (Ty.abst_move_inst hX ρ ν v.1).symm
@@ -524,21 +526,21 @@ theorem Spine.ofFn_cons_fillR {V : View} {k : ℕ} (a : Term σ V .base)
 /-- A relation symbol holds of objects of terms just when its atom of them holds. -/
 theorem rel_obj {n : ℕ} {p : Pos} (h : (g.L n).Has p) (r : σ.RelSyms)
     (ts : Fin (σ.relArity r) → Term σ (g.cx n p h).toView .base) (w : g.World)
-    (hw : w = ⟨p, n, h⟩) (ds : Fin (σ.relArity r) → (frame g S hK).D w)
-    (hd : ∀ i, (⟨w, .base, ds i⟩ : (frame g S hK).Obj) = tob (ts i)) :
+    (hw : w = ⟨p, n, h⟩) (ds : Fin (σ.relArity r) → (frame g S hSer).D w)
+    (hd : ∀ i, (⟨w, .base, ds i⟩ : (frame g S hSer).Obj) = tob (ts i)) :
     relObj w r ds ↔ Holds g S ⟨g.cx n p h, WFF.app r ts⟩ := by
   subst hw
-  have e : ds = fun i => ob (ts i) := funext fun i => obj_dom (F := frame g S hK) (hd i)
+  have e : ds = fun i => ob (ts i) := funext fun i => obj_dom (F := frame g S hSer) (hd i)
   subst e
   exact relObj_ob (w := ⟨p, n, h⟩) r ts
 
 /-- ⭐**A relation application's predicate**, along a move into a stage. -/
 theorem Rel.interp_canon (H : Henk g S) : ∀ {V : View} {k : ℕ} (r : Rel σ V k)
     {ρ : Pos → Pos} {ν : Root → Name} {n : ℕ} (N : Tree.Moves ρ V.tree (g.L n) ν),
-    ∃ P : (Fin k → (frame g S hK).D (wd g (ρ V.focus))) → Prop,
-      Rel.interp ((env H hK).pull ρ ν) r = some ⟨wd g (ρ V.focus), P⟩ ∧
+    ∃ P : (Fin k → (frame g S hSer).D (wd g (ρ V.focus))) → Prop,
+      Rel.interp ((env H hSer).pull ρ ν) r = some ⟨wd g (ρ V.focus), P⟩ ∧
       ∀ (ss : Fin k → Term σ (stageAt g n (ρ V.focus) (N.has V.here)) .base) ds,
-        (∀ i, (⟨_, .base, ds i⟩ : (frame g S hK).Obj) = tob (ss i)) →
+        (∀ i, (⟨_, .base, ds i⟩ : (frame g S hSer).Obj) = tob (ss i)) →
         (P ds ↔ Holds g S ⟨g.cx n (ρ V.focus) (N.has V.here), .atom ((Spine.ofFn ss).fillR
           (Rel.move (⟨rfl, N⟩ : V.Moves ρ (stageAt g n (ρ V.focus) (N.has V.here)) ν) r))⟩)
   | V, _, .R r, ρ, ν, n, N => by
@@ -549,17 +551,17 @@ theorem Rel.interp_canon (H : Henk g S) : ∀ {V : View} {k : ℕ} (r : Rel σ V
       exact rel_obj (N.has V.here) r ss _ (wd_stage (N.has V.here)) ds hd
   | V, _, .eval r t, ρ, ν, n, N => by
       obtain ⟨P, hP, hss⟩ := Rel.interp_canon H r N
-      refine ⟨fun args => P (Fin.cons (gm (S := S) (hK := hK) N (GT.ofTerm t)) args), ?_,
+      refine ⟨fun args => P (Fin.cons (gm (S := S) (hSer := hSer) N (GT.ofTerm t)) args), ?_,
         fun ss ds hd => ?_⟩
       · simp only [Rel.interp, hP, Option.bind_some, Term.interp_canon H t N]
         change Option.map _ (Frame.Obj.as _ SemTy.base
-          (⟨wd g (ρ V.focus), SemTy.base, (gm (S := S) (hK := hK) N (GT.ofTerm t) :
-            (frame g S hK).D (wd g (ρ V.focus)))⟩ : (frame g S hK).Obj)) = _
+          (⟨wd g (ρ V.focus), SemTy.base, (gm (S := S) (hSer := hSer) N (GT.ofTerm t) :
+            (frame g S hSer).D (wd g (ρ V.focus)))⟩ : (frame g S hSer).Obj)) = _
         rw [Frame.Obj.as_self]
         rfl
       · have := hss (Fin.cons (Term.move (⟨rfl, N⟩ : V.Moves ρ
             (stageAt g n (ρ V.focus) (N.has V.here)) ν) t) ss)
-          (Fin.cons (gm (S := S) (hK := hK) N (GT.ofTerm t)) ds) (fun i => by
+          (Fin.cons (gm (S := S) (hSer := hSer) N (GT.ofTerm t)) ds) (fun i => by
             refine Fin.cases ?_ (fun i => ?_) i
             · simp only [Fin.cons_zero]
               exact gom_ofTerm N t

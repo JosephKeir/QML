@@ -244,7 +244,7 @@ def Proof.diaFact_of_eq {Γ : Ctx} {H : List (Hyp σ)} {A : Ty} {t s : Term σ �
 
 namespace Canon
 
-variable {g : Grow} {S : Set (Hyp σ)} {hK : ModalSys.NoD}
+variable {g : Grow} {S : Set (Hyp σ)} {hSer : Serial g}
 
 /-! ## Presence -/
 
@@ -359,13 +359,13 @@ theorem pres_opened (H : Henk g S) {n m : ℕ} (hm : n ≤ m) {w v : Pos} {h : (
     ∃ K, m ≤ K ∧ (g.L K).Opened (t.diaY v) := by
   obtain ⟨k, hx, hk⟩ := H.opn hp
   have h₃ := hk _ _ _ rfl
-  obtain ⟨K, hK⟩ := h₃.lim
+  obtain ⟨K, hSer⟩ := h₃.lim
   refine ⟨max K m, Nat.le_max_right _ _, ?_⟩
   have hy : ∃ X, ((g.cx m v hv).on (g.C k) hx).tree.Wit
       ((t.diaY v).move (fun p => p) (fun r => r.name)) X := by
     rw [Addr.move_id]
     exact (t.diaY_wit (g.mono hm) ha).imp fun _ hX => hx.tree.wit hX
-  have ho := hK.tree.opened (hy.elim fun _ hX => Tree.Wit.opened_openW hX)
+  have ho := hSer.tree.opened (hy.elim fun _ hX => Tree.Wit.opened_openW hX)
   rw [Addr.move_id] at ho
   exact (g.mono (Nat.le_max_left K m)).opened ho
 
@@ -386,8 +386,8 @@ structure PosRep (w : Pos) {A : Ty} (q : Obj (σ := σ) g S w (.dia A)) (v : Pos
 theorem PosRep.nonempty (H : Henk g S) {w : Pos} {A : Ty} {q : Obj (σ := σ) g S w (.dia A)}
     {v : Pos} (hp : posExt g S q v) : Nonempty (PosRep w q v) := by
   obtain ⟨n, h, t, rfl, hv, ha, hpr⟩ := hp
-  obtain ⟨K, hK, ho⟩ := pres_opened H le_rfl hpr
-  exact ⟨⟨n, h, t, rfl, K, hK, Grow.has_up hK hv, arrow_of_le hK ha, ho⟩⟩
+  obtain ⟨K, hSer, ho⟩ := pres_opened H le_rfl hpr
+  exact ⟨⟨n, h, t, rfl, K, hSer, Grow.has_up hSer hv, arrow_of_le hSer ha, ho⟩⟩
 
 /-- ⭐**Terms of one object have one content.** -/
 theorem val_diaAt_eq {w : Pos} (v : g.World) {A : Ty} {n n' K K' : ℕ}
@@ -396,7 +396,7 @@ theorem val_diaAt_eq {w : Pos} (v : g.World) {A : Ty} {n n' K K' : ℕ}
     (hn : n ≤ K) (hn' : n' ≤ K') (hv : (g.L K).Has v.1) (hv' : (g.L K').Has v.1)
     (ha : (g.L K).Arrow w v.1) (ha' : (g.L K').Arrow w v.1)
     (ho : (g.L K).Opened (t.diaY v.1)) (ho' : (g.L K').Opened (t'.diaY v.1)) :
-    val (S := S) (hK := hK) _ (w := v) (h := hv)
+    val (S := S) (hSer := hSer) _ (w := v) (h := hv)
         (t.diaAt (W := (g.cx K v.1 hv).toView) (g.mono hn) ha rfl ho) =
       val _ (w := v) (h := hv')
         (t'.diaAt (W := (g.cx K' v.1 hv').toView) (g.mono hn') ha' rfl ho') := by
@@ -419,7 +419,7 @@ theorem val_diaAt_eq {w : Pos} (v : g.World) {A : Ty} {n n' K K' : ℕ}
       ((t'.wk (Grow.cx_inc l₂ h' hwM)).diaY v.1) := by
     rw [Term.diaY_wk]; exact hoM'
   have hq := hd.map (Proof.diaFact_open haM ho₁ ho₂ (Proof.hyp List.mem_cons_self))
-  have hq' := (val_eq_iff (S := S) (hK := hK) _ (w := v) (h := hvM)).mpr hq
+  have hq' := (val_eq_iff (S := S) (hSer := hSer) _ (w := v) (h := hvM)).mpr hq
   rw [eq_of_heq (Term.diaAt_wk (Grow.cx_inc l₁ h hwM) t
       (W := (g.cx (max (max K K') (max n n')) v.1 hvM).toView) (Tree.Le.refl _) haM rfl ho₁
       (g.mono l₁) haM hoM),
@@ -432,11 +432,11 @@ theorem val_diaAt_eq {w : Pos} (v : g.World) {A : Ty} {n n' K K' : ℕ}
 variable (H : Henk g S)
 
 /-- ⭐**A possible object's content where it is present.** -/
-noncomputable def cont {w : g.World} {F : g.World → SemTy g.World} (x : (frame g S hK).Pos w F)
-    (v : g.World) (hx : posExt g S x.2 v.1) : (frame g S hK).Dom v (F v) :=
+noncomputable def cont {w : g.World} {F : g.World → SemTy g.World} (x : (frame g S hSer).Pos w F)
+    (v : g.World) (hx : posExt g S x.2 v.1) : (frame g S hSer).Dom v (F v) :=
   let r := Classical.choice (PosRep.nonempty H hx)
-  cast (congrArg ((frame g S hK).Dom v) ((csem_inst v v x.1.1).trans (congrFun x.1.2 v)))
-    (val (S := S) (hK := hK) _ (w := v) (h := r.hv)
+  cast (congrArg ((frame g S hSer).Dom v) ((csem_inst v v x.1.1).trans (congrFun x.1.2 v)))
+    (val (S := S) (hSer := hSer) _ (w := v) (h := r.hv)
       (r.t.diaAt (W := (g.cx r.K v.1 r.hv).toView) (g.mono r.hn) r.ha rfl r.ho))
 
 /-- ⭐**A possible object's content, by any term and stage.** -/
@@ -445,9 +445,9 @@ theorem cont_ob {w : g.World} {A : Ty} {F : g.World → SemTy g.World}
     {h : (g.L n).Has w.1} (t : Term σ (g.cx n w.1 h).toView (.dia A)) (v : g.World)
     (hp : posExt g S (ob t) v.1) (hn : n ≤ K) (hv : (g.L K).Has v.1)
     (ha : (g.L K).Arrow w.1 v.1) (ho : (g.L K).Opened (t.diaY v.1)) :
-    cont H (hK := hK) (⟨⟨A, hA⟩, ob t⟩ : (frame g S hK).Pos w F) v hp =
-      cast (congrArg ((frame g S hK).Dom v) ((csem_inst v v A).trans (congrFun hA v)))
-        (val (S := S) (hK := hK) _ (w := v) (h := hv)
+    cont H (hSer := hSer) (⟨⟨A, hA⟩, ob t⟩ : (frame g S hSer).Pos w F) v hp =
+      cast (congrArg ((frame g S hSer).Dom v) ((csem_inst v v A).trans (congrFun hA v)))
+        (val (S := S) (hSer := hSer) _ (w := v) (h := hv)
           (t.diaAt (W := (g.cx K v.1 hv).toView) (g.mono hn) ha rfl ho)) := by
   unfold cont
   dsimp only
@@ -462,7 +462,7 @@ theorem Holds.not_imp {Δ : Ctx} (hΔ : Δ.Lim g) {φ ψ : WFF σ Δ}
 
 /-- ⭐**A possible object is its extent and its contents**, by `henk_nu`: a witness of `¬≡` is a
     new branch where one is present and the contents are not `≡`. -/
-theorem pos_inj {w : g.World} {F : g.World → SemTy g.World} {p q : (frame g S hK).Pos w F}
+theorem pos_inj {w : g.World} {F : g.World → SemTy g.World} {p q : (frame g S hSer).Pos w F}
     (hE : ∀ v : g.World, posExt g S p.2 v.1 ↔ posExt g S q.2 v.1)
     (hV : ∀ (v : g.World) (hp : posExt g S p.2 v.1) (hq : posExt g S q.2 v.1),
       cont H p v hp = cont H q v hq) : p = q := by
@@ -475,7 +475,7 @@ theorem pos_inj {w : g.World} {F : g.World → SemTy g.World} {p q : (frame g S 
     have e' : csem g w (.dia A) = csem g w (.dia A') :=
       congrArg (SemTy.dia w) (hA.trans hA'.symm)
     injection csem_inj H.fresh hs hs' e'
-  refine congrArg (fun q => (⟨⟨A, hA⟩, q⟩ : (frame g S hK).Pos w F)) (ob_eq_iff.mpr ?_)
+  refine congrArg (fun q => (⟨⟨A, hA⟩, q⟩ : (frame g S hSer).Pos w F)) (ob_eq_iff.mpr ?_)
   refine (H.comp _ (Grow.cx_lim h) (WFF.eqH (.dia A) t s)).resolve_right fun h₂ => ?_
   rw [WFF.eqH_dia] at h₂
   obtain ⟨l, N₀, hf⟩ := nu_witness H h₂

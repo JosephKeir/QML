@@ -202,7 +202,7 @@ namespace Proof
 open Der
 
 set_option maxHeartbeats 400000 in
--- One match over the 24 rules of natural deduction; elaborating it takes about twice the default.
+-- One match over the 25 rules of natural deduction; elaborating it takes about twice the default.
 /-- ⭐⭐**Natural deduction into tree sequents with cut**: a proof of `φ` at `Γ` from `H` gives
     `Γ ⊢ H ⇒ ⟨Γ, φ⟩`. -/
 theorem toDer : ∀ {Γ : Ctx} {H : List (Hyp σ)} {φ : WFF σ Γ}, Proof σ Γ H φ → HypsIn H Γ →
@@ -412,6 +412,12 @@ theorem toDer : ∀ {Γ : Ctx} {H : List (Hyp σ)} {φ : WFF σ Γ}, Proof σ Γ
       obtain ⟨d₁⟩ := wkn (Θ' := [⟨Γ, .opn y hy φ⟩, ⟨Γ, χ⟩]) d (List.Subset.refl _) (by subs) hH
         (HypsIn.cons (hx := hx) (in_one hx))
       exact ⟨.cut rfl hx d₁ (.opnL List.mem_cons_self (Hyp.reads_self Γ _) dq₂)⟩
+  | Γ, H, _, .D_open (m := m) (χ := χ) hD hm p, hH => by
+      have hHC := hH.mono (Γ.inc_nu m hm).in
+      obtain ⟨d⟩ := toDer p hHC
+      obtain ⟨d'⟩ := relabelR (Θ := [])
+        (Hyp.same_wk (Γ.inc_nu m hm) (Ctx.In.refl _) χ).symm d hHC (fun _ h => by cases h)
+      exact ⟨.serial hD hm d'⟩
 
 end Proof
 

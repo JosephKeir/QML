@@ -59,6 +59,7 @@ def Proof.addHyps : {Γ : Ctx} → {H H' : List (Hyp σ)} → {φ : WFF σ Γ} �
   | _, _, _, _, .opn_intro ho p, hs => .opn_intro ho (Proof.addHyps p hs)
   | _, _, _, _, .opn_elim p q, hs =>
       .opn_elim (Proof.addHyps p hs) (Proof.addHyps q (List.cons_subset_cons _ hs))
+  | _, _, _, _, .D_open hD hm p, hs => .D_open hD hm (Proof.addHyps p hs)
 
 namespace Proof
 

@@ -80,6 +80,13 @@ def Proof.nu_up {Δ : Ctx} {H : List (Hyp σ)} {m : Pos} {hm : Δ.tree.Has m}
   Proof.cast (eq_of_heq ((WFF.move_move _ _ (Ctx.Inc.refl _).moves rfl e (fun _ _ => rfl) φ).trans
     (WFF.move_fix _ rfl (fun _ _ => rfl) φ))) q
 
+/-- ⭐**D: `ν_m` is never empty**: `¬ν_m ⊥`, by `D_open` and `ν` read up its own new branch. -/
+def Proof.not_nu_bot (hD : ModalSys.D = true) {Δ : Ctx} {H : List (Hyp σ)} {m : Pos}
+    (hm : Δ.tree.Has m) : Proof σ Δ H (WFF.nu m hm .bot).neg :=
+  .imp_intro (.D_open hD hm (Proof.nu_up (fun x hx => by
+    rw [List.mem_singleton.mp hx]; exact Ctx.In.refl Δ) (Proof.hyp (H := [⟨Δ, .nu m hm .bot⟩])
+      List.mem_cons_self) |>.addHyps (List.cons_subset_cons _ (List.nil_subset _))))
+
 /-! ## Related substitutions through the formers -/
 
 /-- The same relation, with one more fact in front. -/

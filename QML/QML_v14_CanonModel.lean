@@ -6,7 +6,7 @@ import QML.QML_v14_CanonPos
 As V13's `QML_v13_CanonFrame` (the model part).  A relation symbol holds of objects just when its
 atom holds of terms for them (`Canon.relObj_ob`, by `Holds.rel_cong`); with the `ν`-values
 (`Canon.ev`) and the possible objects' extents and contents (`Canon.posExt`, `Canon.cont`), this is
-⭐`Canon.model`, the canonical model (D off).
+⭐`Canon.model`, the canonical model.
 -/
 
 namespace V14
@@ -72,9 +72,9 @@ theorem relObj_ob (w : g.World) (r : σ.RelSyms) {n : ℕ} {h : (g.L n).Has w.1}
   rel_iff r _ ts (Classical.choice (Reps.nonempty w _)).eq.symm
 
 variable (g S) in
-/-- ⭐**The canonical model** (D off). -/
-noncomputable def model (H : Henk g S) (hK : ModalSys.NoD) : Model.{0} σ where
-  frame := frame g S hK
+/-- ⭐**The canonical model**. -/
+noncomputable def model (H : Henk g S) (hSer : Serial g) : Model.{0} σ where
+  frame := frame g S hSer
   relInterp r w d := relObj w r d
   ev x v hv := ev x v hv
   ev_inj h := ev_inj H h

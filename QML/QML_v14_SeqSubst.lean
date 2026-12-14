@@ -473,6 +473,18 @@ theorem substH {k : Bool} : ∀ {C : Ctx} {Δ Θ : List (Hyp σ)} (d : Der σ k 
         rΔ (rΘ.cons (.mk H₁ φ))
       exact ⟨.opnR hmx r' (H.view.ok.opened_wit (View.good _) (View.good _) ho) d',
         by simp only [Der.height]; omega⟩
+  | C, Δ, Θ, .serial (p := p) hD hp d, C', θ, OC, hbd, hsd, Δ', Θ', hΔ, hΘ, hΔ', hΘ', rΔ, rΘ => by
+      have hp' : C'.tree.Has p := OC.sk.has p hp
+      have OG : θ.Ok (C.nu p hp).tree (C'.nu p hp').tree := by
+        change θ.Ok (C.tree.add (C.bd :: p) false) (C'.tree.add (C'.bd :: p) false)
+        rw [hbd]
+        exact OC.add (C.toView.not_has_bd p) (by rw [← hbd]; exact C'.toView.not_has_bd p) false
+      have hC : C.In (C.nu p hp) := (C.inc_nu p hp).in
+      have hC' : C'.In (C'.nu p hp') := (C'.inc_nu p hp').in
+      obtain ⟨d', hd'⟩ := substH (C' := C'.nu p hp') d OG (congrArg (· + 1) hbd)
+        (hC.sd.symm.trans (hsd.trans hC'.sd)) (hΔ.mono hC) (hΘ.mono hC) (hΔ'.mono hC')
+        (hΘ'.mono hC') rΔ rΘ
+      exact ⟨.serial hD hp' d', by simp only [Der.height]; omega⟩
   | C, Δ, Θ, @Der.cut _ _ _ _ Γ _ _ hk hx φ d₁ d₂, C', θ, OC, hbd, hsd, Δ', Θ', hΔ, hΘ, hΔ', hΘ',
       rΔ, rΘ => by
       have hp : C'.tree.Has Γ.focus := OC.sk.has _ (hx.tree.sk.has _ Γ.here)

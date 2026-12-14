@@ -128,6 +128,9 @@ inductive Der (σ : Signature) (k : Bool) : Ctx → List (Hyp σ) → List (Hyp 
   | opnR {C Γ : Ctx} {Δ Θ : List (Hyp σ)} {x : Hyp σ} {y : Addr} {hy : ∃ X, Γ.tree.Wit y X}
       {φ : WFF σ (Γ.openW y hy)} (h : x ∈ Θ) (r : Hyp.Reads C x ⟨Γ, .opn y hy φ⟩)
       (ho : Γ.tree.Opened y) : Der σ k (Γ.openW y hy) Δ (⟨_, φ⟩ :: Θ) → Der σ k C Δ Θ
+  /-- ⭐**D: a new branch anywhere** (V13's `serial`), the focus staying. -/
+  | serial {C : Ctx} {Δ Θ : List (Hyp σ)} (hD : ModalSys.D = true) {p : Pos}
+      (hp : C.tree.Has p) : Der σ k (C.nu p hp) Δ Θ → Der σ k C Δ Θ
   /-- ⭐**Cut**, in the calculus with cut only, at a place of the tree. -/
   | cut {C Γ : Ctx} {Δ Θ : List (Hyp σ)} (hk : k = true) (hx : Γ.In C) {φ : WFF σ (Γ.on C hx)} :
       Der σ k C Δ (⟨Γ.on C hx, φ⟩ :: Θ) → Der σ k C (⟨Γ.on C hx, φ⟩ :: Δ) Θ → Der σ k C Δ Θ
@@ -155,6 +158,7 @@ def Der.withCut : {C : Ctx} → {Δ Θ : List (Hyp σ)} → Der σ false C Δ Θ
   | _, _, _, .gotoR h d => .gotoR h d.withCut
   | _, _, _, .opnL h r d => .opnL h r d.withCut
   | _, _, _, .opnR h r ho d => .opnR h r ho d.withCut
+  | _, _, _, .serial hD hp d => .serial hD hp d.withCut
   | _, _, _, .cut hk _ _ _ => absurd hk (by decide)
 
 /-- ⭐**The height of a derivation**: the longest branch of rules above an axiom. -/
@@ -180,6 +184,7 @@ def Der.height {k : Bool} : {C : Ctx} → {Δ Θ : List (Hyp σ)} → Der σ k C
   | _, _, _, .gotoR _ d => d.height + 1
   | _, _, _, .opnL _ _ d => d.height + 1
   | _, _, _, .opnR _ _ _ d => d.height + 1
+  | _, _, _, .serial _ _ d => d.height + 1
   | _, _, _, .cut _ _ d₁ d₂ => max d₁.height d₂.height + 1
 
 /-! ## Readings -/

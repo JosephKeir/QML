@@ -800,7 +800,7 @@ of every model (operations), so the question never arose.
   * *Next*: step 5, systems as flags (the other axioms' keep combinators for
     `Model.Closed.full`, their canonical arrows).
 
-### 7.2h The port, step 5 (systems as flags): 5a done (2026-12-14)
+### 7.2h The port, step 5 (systems as flags): 5a, 5b done (2026-12-14)
 
 **The framing (write-up §1).** Each weak axiom is an operation on arrows: loop (T), converse (B),
 composite (4), Euclidean side step (5).  Its content is the transport of domains along that
@@ -872,6 +872,19 @@ values by itself.  The weak axioms are then arrow closure and nothing else.
   * ⭐⭐`strong_completeness`, `completeness`, `compactness`: **every system with D off**, T, B, 4
     and 5 weak, in any combination.  About 430 lines changed, 220 removed.  No keep combinators.
   * *Next*: 5b (D).
+* ⭐**Built (2026-12-14): 5b, D.**
+  * `Proof.D_open` (V13's rule: a new branch anywhere, `Γ.nu m hm`, the focus staying), with its
+    `addHyps` case and soundness (the frame's `serial`).  Sequents: `Der.serial`, through
+    `withCut`, `height`, `toND`, `mapH`, `substH`, `rereadH`, `toDer` and cut elimination
+    (`permR`, `permL`, `cutElim`: the rule acts on no formula, so the cut goes up past it).
+  * **No Henkin step for D** (V13 had `Stage.serial`, `henk_serial`).  `¬ν_m ⊥` is a theorem
+    (`Proof.not_nu_bot`: `D_open`, then `ν` read up its own branch, `Proof.nu_up`), so it holds at
+    every world of the limit, and `Henk.nu` gives its witness: a new branch at a later stage
+    (`Canon.Acc.serial`).  The canonical frame takes the fact (`Canon.Serial g`, from
+    `Henk.serial`) where it took `ModalSys.NoD`.
+  * ⭐⭐`strong_completeness`, `completeness`, `compactness`: **every weak system**, with no flag
+    hypothesis.  Proof library `CHOICE-OK`; `not_nu_bot` constructive.
+  * *Next*: 5c (the strong laws).
 
 **5b. D: `D_open` (V13's rule: a new branch anywhere).**
 * `Proof.D_open` (`Γ.grow p`) with its `Proof` cases (moves, weakening), sequent rule, cut case

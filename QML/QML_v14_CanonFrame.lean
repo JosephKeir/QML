@@ -5,9 +5,9 @@ import QML.QML_v14_Compile
 # QML v14 — the canonical frame
 
 As V13's `QML_v13_CanonFrame`.  ⭐**The frame conditions hold by definition**: accessibility is
-the moves of the limit tree, which the axioms in force close, as every stage's tree.  D is off
-for now (`ModalSys.NoD`): its successors come with step 5b.  The facts the canonical model needs
-of the limit are bundled in `Henk`.
+the moves of the limit tree, which the axioms in force close, as every stage's tree; under D every
+world has a successor, the `ν`-witness of the theorem `¬ν⊥` (`Acc.serial`).  The facts the
+canonical model needs of the limit are bundled in `Henk`.
 
 The carriers are **keyed by syntactic types**: `Nec w F` holds, for the one type `ν.B` whose
 canonical family is `F` (`csem_inj`), the classes of its terms at `w`; `Pos w F` likewise.  `val`
@@ -22,9 +22,6 @@ set_option linter.unusedSectionVars false
 
 variable [ModalSys] {σ : Signature}
 
-/-- **D is off**: no world need have a successor.  The other axioms' arrows are the tree's
-    (step 5a); D's successors come with step 5b. -/
-def ModalSys.NoD : Prop := ModalSys.D = false
 
 /-! ## Terms in a larger context, through their introductions -/
 
@@ -184,6 +181,16 @@ theorem Acc.eucl (h5 : ModalSys.Five = true) {a b c : Pos} (h₁ : Acc g a b) (h
   exact ⟨max n m, .eucl h5 ((g.C _).thawed _ h₁'.has.2) h₁'
     (arrow_of_le (Nat.le_max_right _ _) h₂)⟩
 
+/-- ⭐**D: every world has a successor**: `¬ν_m ⊥` is a theorem (`Proof.not_nu_bot`), so it
+    holds, and its `ν`-witness is a new branch at a later stage. -/
+theorem Acc.serial {S : Set (Hyp σ)} (H : Henk g S) (hD : ModalSys.D = true) (w : g.World) :
+    ∃ v : g.World, Acc g w.1 v.1 := by
+  obtain ⟨p, n, hp⟩ := w
+  obtain ⟨k, hx, hk⟩ := H.nu (Holds.thm (Grow.cx_lim hp) (Proof.not_nu_bot hD (g.cx n p hp).here))
+  obtain ⟨n', hin, -⟩ := hk p (hx.tree.sk.has _ (g.cx n p hp).here) .bot rfl
+  have ha := hin.tree.sk.arrow (Ctx.arrow_nu _ p (hx.tree.sk.has _ (g.cx n p hp).here))
+  exact ⟨⟨_, n', ha.has.2⟩, n', ha⟩
+
 theorem Acc.at_stage {w v : Pos} (h : Acc g w v) (n₀ : ℕ) : ∃ n, n₀ ≤ n ∧ (g.L n).Arrow w v :=
   h.elim fun n h => ⟨max n₀ n, Nat.le_max_left _ _, arrow_of_le (Nat.le_max_right _ _) h⟩
 
@@ -229,10 +236,17 @@ theorem funcObj_ob (w : g.World) (f : σ.FuncSyms) {n : ℕ} {h : (g.L n).Has w.
     funcObj (S := S) w f (fun i => ob (ts i)) = ob (Term.app f ts) :=
   funcObj_reps w f ts _
 
+/-- **Seriality where D asks for it**: every world has a successor (`Henk.serial`). -/
+def Serial (g : Grow) : Prop := ModalSys.D = true → ∀ w : g.World, ∃ v : g.World, Acc g w.1 v.1
+
+theorem _root_.V14.Henk.serial {S : Set (Hyp σ)} (H : Henk g S) : Serial g :=
+  fun hD => Acc.serial H hD
+
 variable (g S)
 
-/-- ⭐**The canonical frame** (D off). -/
-noncomputable def frame (hK : ModalSys.NoD) : Frame.{0} σ where
+/-- ⭐**The canonical frame**: its arrows are the limit tree's, D's successors its `ν`-witnesses
+    (`Serial`). -/
+noncomputable def frame (hSer : Serial g) : Frame.{0} σ where
   W := g.World
   R w v := Acc g w.1 v.1
   D w := Obj (σ := σ) g S w.1 .base
@@ -241,35 +255,35 @@ noncomputable def frame (hK : ModalSys.NoD) : Frame.{0} σ where
   Pos w F := Σ A : {A : Ty // (fun v => SemTy.ofTy (RefMap.cons v (ws₀ g)) v A) = F},
     Obj (σ := σ) g S w.1 (.dia A.1)
   funcInterp f w d := funcObj w f d
-  serial hD := absurd hD (by rw [hK]; exact Bool.false_ne_true)
+  serial := hSer
   refl hT w := Acc.refl hT w
   trans h4 := Acc.trans h4
   symm hB := Acc.symm hB
   eucl h5 := Acc.eucl h5
 
-variable {g S} {hK : ModalSys.NoD}
+variable {g S} {hSer : Serial g}
 
 /-- An object of a world of a stage position is one of its own world. -/
 theorem dom_eq {n : ℕ} {p : Pos} (hp : (g.L n).Has p) (A : Ty) :
-    (frame g S hK).Dom ⟨p, n, hp⟩ (csem g ⟨p, n, hp⟩ A) =
-      (frame g S hK).Dom (wd g p) (csem g (wd g p) A) := by
+    (frame g S hSer).Dom ⟨p, n, hp⟩ (csem g ⟨p, n, hp⟩ A) =
+      (frame g S hSer).Dom (wd g p) (csem g (wd g p) A) := by
   rw [wd_stage hp]
 
 /-- ⭐**The object of a term** of any type: componentwise at products, at its world at `@`. -/
 noncomputable def val : (T : Ty) → {n : ℕ} → {w : g.World} → {h : (g.L n).Has w.1} →
-    Term σ (g.cx n w.1 h).toView T → (frame g S hK).Dom w (csem g w T)
+    Term σ (g.cx n w.1 h).toView T → (frame g S hSer).Dom w (csem g w T)
   | .base, _, _, _, t => ob t
   | .unit, _, _, _, _ => PUnit.unit
   | .prod A B, _, _, _, .pair a b => (val A a, val B b)
   | .nu B, _, _, _, t => ⟨⟨B, rfl⟩, ob t⟩
   | .at _ A, n, _, _, .atm p ha u =>
-      cast (dom_eq (S := S) (hK := hK) ha.has.2 A) (val A (w := ⟨p, n, ha.has.2⟩) u)
+      cast (dom_eq (S := S) (hSer := hSer) ha.has.2 A) (val A (w := ⟨p, n, ha.has.2⟩) u)
   | .dia A, _, _, _, t => ⟨⟨A, rfl⟩, ob t⟩
 
 /-- ⭐**Terms have the same object just when they are `≡`.** -/
 theorem val_eq_iff : ∀ (T : Ty) {n : ℕ} {w : g.World} {h : (g.L n).Has w.1}
     {t s : Term σ (g.cx n w.1 h).toView T},
-    val (S := S) (hK := hK) T t = val T s ↔ EqAt g S t s
+    val (S := S) (hSer := hSer) T t = val T s ↔ EqAt g S t s
   | .base, _, _, _, _, _ => ob_eq_iff
   | .unit, _, _, _, _, _ => by
       unfold EqAt
@@ -283,7 +297,7 @@ theorem val_eq_iff : ∀ (T : Ty) {n : ℕ} {w : g.World} {h : (g.L n).Has w.1}
       exact Holds.and_iff.symm
   | .nu B, _, w, _, t, s =>
       ⟨fun e => ob_eq_iff.mp (eq_of_heq (Sigma.mk.inj e).2), fun e => by
-        change (⟨⟨B, rfl⟩, ob t⟩ : (frame g S hK).Nec w _) = ⟨⟨B, rfl⟩, ob s⟩
+        change (⟨⟨B, rfl⟩, ob t⟩ : (frame g S hSer).Nec w _) = ⟨⟨B, rfl⟩, ob s⟩
         rw [ob_eq_iff.mpr e]⟩
   | .at _ A, n, _, h, .atm p ha u, .atm _ _ v => by
       unfold EqAt
@@ -294,39 +308,39 @@ theorem val_eq_iff : ∀ (T : Ty) {n : ℕ} {w : g.World} {h : (g.L n).Has w.1}
       exact (Holds.goto_iff (Grow.cx_lim h)).symm
   | .dia A, _, w, _, t, s =>
       ⟨fun e => ob_eq_iff.mp (eq_of_heq (Sigma.mk.inj e).2), fun e => by
-        change (⟨⟨A, rfl⟩, ob t⟩ : (frame g S hK).Pos w _) = ⟨⟨A, rfl⟩, ob s⟩
+        change (⟨⟨A, rfl⟩, ob t⟩ : (frame g S hSer).Pos w _) = ⟨⟨A, rfl⟩, ob s⟩
         rw [ob_eq_iff.mpr e]⟩
 
 /-- ⭐**A term's object does not depend on the stage.** -/
 theorem val_wk : ∀ (T : Ty) {n m : ℕ} (hm : n ≤ m) {w : g.World} {h : (g.L n).Has w.1}
     {h' : (g.L m).Has w.1} (t : Term σ (g.cx n w.1 h).toView T),
-    val (S := S) (hK := hK) T (t.wk (Grow.cx_inc hm h h')) = val T t
+    val (S := S) (hSer := hSer) T (t.wk (Grow.cx_inc hm h h')) = val T t
   | .base, _, _, hm, _, _, _, t => ob_wk hm t
   | .unit, _, _, _, _, _, _, _ => rfl
   | .prod A B, _, _, hm, _, _, _, .pair a b => by
       rw [Term.wk_pair]
       exact Prod.ext (val_wk A hm a) (val_wk B hm b)
   | .nu B, _, _, hm, w, _, _, t => by
-      change (⟨⟨B, rfl⟩, ob (t.wk _)⟩ : (frame g S hK).Nec w _) = ⟨⟨B, rfl⟩, ob t⟩
+      change (⟨⟨B, rfl⟩, ob (t.wk _)⟩ : (frame g S hSer).Nec w _) = ⟨⟨B, rfl⟩, ob t⟩
       rw [ob_wk hm]
   | .at _ A, _, _, hm, _, _, _, .atm p ha u => by
       rw [Term.wk_atm (Grow.cx_inc hm _ _) ha (arrow_of_le hm ha)]
       exact congrArg (cast _) (val_wk A hm (w := ⟨p, _, ha.has.2⟩) (h := ha.has.2) u)
   | .dia A, _, _, hm, w, _, _, t => by
-      change (⟨⟨A, rfl⟩, ob (t.wk _)⟩ : (frame g S hK).Pos w _) = ⟨⟨A, rfl⟩, ob t⟩
+      change (⟨⟨A, rfl⟩, ob (t.wk _)⟩ : (frame g S hSer).Pos w _) = ⟨⟨A, rfl⟩, ob t⟩
       rw [ob_wk hm]
 
 /-- A term of a stage, and its object, at a later stage. -/
 theorem val_up {T : Ty} {n : ℕ} {w : g.World} {h : (g.L n).Has w.1}
     (t : Term σ (g.cx n w.1 h).toView T) (n₀ : ℕ) :
     ∃ (m : ℕ) (_ : n₀ ≤ m) (h' : (g.L m).Has w.1) (t' : Term σ (g.cx m w.1 h').toView T),
-      val (S := S) (hK := hK) T t' = val T t :=
+      val (S := S) (hSer := hSer) T t' = val T t :=
   ⟨max n₀ n, Nat.le_max_left _ _, Grow.has_up (Nat.le_max_right _ _) h, _,
     val_wk T (Nat.le_max_right _ _) t⟩
 
 /-- ⭐**Every object of a well-formed type is a term's.** -/
 theorem exists_val (hf : g.Fresh) : ∀ (T : Ty) {n₀ : ℕ} {w : g.World} (_ : (g.L n₀).Has w.1),
-    (g.L n₀).WfTy w.1 T → ∀ x : (frame g S hK).Dom w (csem g w T),
+    (g.L n₀).WfTy w.1 T → ∀ x : (frame g S hSer).Dom w (csem g w T),
     ∃ (n : ℕ) (h : (g.L n).Has w.1) (t : Term σ (g.cx n w.1 h).toView T), x = val T t
   | .base, _, _, _, _, x => exists_ob x
   | .unit, _, _, hw, _, _ => ⟨_, hw, .unit, rfl⟩

@@ -146,7 +146,7 @@ theorem WFF.eqH_nu_move {Γ Γ' : Ctx} (h : Γ.Inc Γ') {B : Ty} (t s : Term σ 
 
 namespace Canon
 
-variable {g : Grow} {S : Set (Hyp σ)} {hK : ModalSys.NoD}
+variable {g : Grow} {S : Set (Hyp σ)} {hSer : Serial g}
 
 /-! ## Values of `ν`-objects -/
 
@@ -163,7 +163,7 @@ theorem val_graft {B : Ty} {w : g.World} {v : Pos} {n n' : ℕ} {h : (g.L n).Has
     {h' : (g.L n').Has w.1} (t : Term σ (g.cx n w.1 h).toView (.nu B))
     (t' : Term σ (g.cx n' w.1 h').toView (.nu B)) (ha : (g.L n).Arrow w.1 v)
     (ha' : (g.L n').Arrow w.1 v) (e : ob (S := S) t = ob t') :
-    val (S := S) (hK := hK) _ (t.graft ha) = val _ (t'.graft ha') := by
+    val (S := S) (hSer := hSer) _ (t.graft ha) = val _ (t'.graft ha') := by
   have l₁ := Nat.le_max_left n n'
   have l₂ := Nat.le_max_right n n'
   have hk := Grow.has_up l₁ h
@@ -188,20 +188,20 @@ theorem NuRep.nonempty (w : g.World) {B : Ty} (q : Obj (σ := σ) g S w.1 (.nu B
   exact ⟨⟨n, Grow.has_up hn h₀, _, (ob_wk hn t₀).symm, ha⟩⟩
 
 /-- ⭐**A `ν`-object's value at a successor**: its term's graft there. -/
-noncomputable def ev {w : g.World} {F : g.World → SemTy g.World} (x : (frame g S hK).Nec w F)
-    (v : g.World) (hv : Acc g w.1 v.1) : (frame g S hK).Dom w (F v) :=
+noncomputable def ev {w : g.World} {F : g.World → SemTy g.World} (x : (frame g S hSer).Nec w F)
+    (v : g.World) (hv : Acc g w.1 v.1) : (frame g S hSer).Dom w (F v) :=
   let r := Classical.choice (NuRep.nonempty w x.2 hv)
-  cast (congrArg ((frame g S hK).Dom w) ((csem_inst w v x.1.1).trans (congrFun x.1.2 v)))
-    (val (S := S) (hK := hK) _ (r.t.graft r.ha))
+  cast (congrArg ((frame g S hSer).Dom w) ((csem_inst w v x.1.1).trans (congrFun x.1.2 v)))
+    (val (S := S) (hSer := hSer) _ (r.t.graft r.ha))
 
 /-- ⭐**The value of a term's `ν`-object** is its graft's. -/
 theorem ev_val {w : g.World} {B : Ty} {F : g.World → SemTy g.World}
     (hB : (fun v => SemTy.ofTy (RefMap.cons v (ws₀ g)) w B) = F)
     {n : ℕ} {h : (g.L n).Has w.1} (t : Term σ (g.cx n w.1 h).toView (.nu B)) (v : g.World)
     (hv : Acc g w.1 v.1) (ha : (g.L n).Arrow w.1 v.1) :
-    ev (S := S) (hK := hK) (⟨⟨B, hB⟩, ob t⟩ : (frame g S hK).Nec w F) v hv =
-      cast (congrArg ((frame g S hK).Dom w) ((csem_inst w v B).trans (congrFun hB v)))
-        (val (S := S) (hK := hK) _ (t.graft ha)) := by
+    ev (S := S) (hSer := hSer) (⟨⟨B, hB⟩, ob t⟩ : (frame g S hSer).Nec w F) v hv =
+      cast (congrArg ((frame g S hSer).Dom w) ((csem_inst w v B).trans (congrFun hB v)))
+        (val (S := S) (hSer := hSer) _ (t.graft ha)) := by
   unfold ev
   exact congrArg (cast _) (val_graft _ _ _ _
     (Classical.choice (NuRep.nonempty (S := S) w (ob t) hv)).eq.symm)
@@ -244,7 +244,7 @@ theorem eqAt_nu (H : Henk g S) {n : ℕ} {w : Pos} {h : (g.L n).Has w} {B : Ty}
 
 /-- ⭐**`ν`-objects with the same values are the same.** -/
 theorem ev_inj (H : Henk g S) {w : g.World} {F : g.World → SemTy g.World}
-    {a b : (frame g S hK).Nec w F} (e : ∀ v hv, ev a v hv = ev b v hv) : a = b := by
+    {a b : (frame g S hSer).Nec w F} (e : ∀ v hv, ev a v hv = ev b v hv) : a = b := by
   obtain ⟨⟨B, hB⟩, qa⟩ := a
   obtain ⟨⟨B', hB'⟩, qb⟩ := b
   obtain ⟨n, h, t, s, rfl, rfl⟩ := exists_ob₂ qa qb
@@ -253,7 +253,7 @@ theorem ev_inj (H : Henk g S) {w : g.World} {F : g.World → SemTy g.World}
     have hs' : (g.L n).SuppTy (.nu B') := (Term.wfTy s).supp (g.C n).good h
     have e' : csem g w (.nu B) = csem g w (.nu B') := congrArg (SemTy.nu w) (hB.trans hB'.symm)
     injection csem_inj H.fresh hs hs' e'
-  refine congrArg (fun q => (⟨⟨B, hB⟩, q⟩ : (frame g S hK).Nec w F))
+  refine congrArg (fun q => (⟨⟨B, hB⟩, q⟩ : (frame g S hSer).Nec w F))
     (ob_eq_iff.mpr (eqAt_nu H t s fun N hn hN l ha => ?_))
   have e' := e ⟨l, N, ha.has.2⟩ ⟨N, ha⟩
   rw [← ob_wk hn (h' := hN) t, ← ob_wk hn (h' := hN) s, ev_val hB _ _ _ ha,

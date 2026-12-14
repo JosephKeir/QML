@@ -150,6 +150,10 @@ theorem rereadH {k : Bool} : ∀ {C : Ctx} {Δ Θ : List (Hyp σ)} (d : Der σ k
       obtain ⟨x', hx', r'⟩ := rΘ.getR h r
       obtain ⟨d', hd⟩ := rereadH d (rΔ.mono hC) ((rΘ.mono hC).cons _)
       exact ⟨.opnR hx' r' ho d', by simp only [Der.height]; omega⟩
+  | C, Δ, Θ, .serial hD hp d, Δ', Θ', rΔ, rΘ => by
+      have hC : C.In (C.nu _ hp) := (C.inc_nu _ hp).in
+      obtain ⟨d', hd⟩ := rereadH d (rΔ.mono hC) (rΘ.mono hC)
+      exact ⟨.serial hD hp d', by simp only [Der.height]; omega⟩
   | C, Δ, Θ, .cut hk hx d₁ d₂, Δ', Θ', rΔ, rΘ => by
       obtain ⟨d₁', hd₁⟩ := rereadH d₁ rΔ (rΘ.cons _)
       obtain ⟨d₂', hd₂⟩ := rereadH d₂ (rΔ.cons _) rΘ

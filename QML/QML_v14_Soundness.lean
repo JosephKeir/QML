@@ -14,7 +14,8 @@ checks it).  So a new branch or a new root is read by no hypothesis.
 * `ν`-introduction: the new branch goes to any successor; `ν`-elimination: the move to `l` is an
   arrow of the frame, and the graft reads as the environment with the branch sent to `l`
   (`Env.along_nuE`, `sat_move`);
-* `◇⁰`: opened contents are present (`Env.Fits.opened`), and presence opens.
+* `◇⁰`: opened contents are present (`Env.Fits.opened`), and presence opens;
+* `D_open`: the new branch goes to a successor the frame gives (`Frame.serial`).
 -/
 
 namespace V14
@@ -247,5 +248,14 @@ theorem Proof.sound (hM : M.Full) {Γ : Ctx} {H : List (Hyp σ)} {φ : WFF σ Γ
         (hyps_cons (fun x hx => (hin x hx).trans (Tree.le_openW _ _)) (.refl _) (.refl _))
         (sat_cons hφ hH)
       exact (sat_wk _ χ η).mp h2
+  | @D_open Γ H hD m hm χ _ ih =>
+      intro η hη hin hH
+      obtain ⟨v, hv⟩ := M.frame.serial hD (η.world m)
+      have ag := Env.Agree.push_self η (Γ.toView.not_has_bd m) v
+      have h := ih _ (hη.push Γ.good hm false hv)
+        (fun x hx => (hin x hx).trans (Tree.le_add (Γ.toView.not_has_bd m) false))
+        (hyps_agree hin ag hH)
+      rw [sat_wk] at h
+      exact (sat_agree χ ag).mpr h
 
 end V14

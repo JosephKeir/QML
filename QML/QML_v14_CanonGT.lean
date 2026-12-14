@@ -86,24 +86,24 @@ theorem Term.move_agree' {V W W' : View} {ρ ρ' : Pos → Pos} {ν ν' : Root �
 
 namespace Canon
 
-variable {g : Grow} {S : Set (Hyp σ)} {hK : ModalSys.NoD}
+variable {g : Grow} {S : Set (Hyp σ)} {hSer : Serial g}
 
 /-- ⭐**A stage term's object**, at its own world. -/
 noncomputable def tob {n : ℕ} {p : Pos} {h : (g.L n).Has p} {T : Ty}
-    (t : Term σ (g.cx n p h).toView T) : (frame g S hK).Obj :=
-  ⟨⟨p, n, h⟩, csem g ⟨p, n, h⟩ T, val (S := S) (hK := hK) T (w := ⟨p, n, h⟩) t⟩
+    (t : Term σ (g.cx n p h).toView T) : (frame g S hSer).Obj :=
+  ⟨⟨p, n, h⟩, csem g ⟨p, n, h⟩ T, val (S := S) (hSer := hSer) T (w := ⟨p, n, h⟩) t⟩
 
 theorem tob_heq {n : ℕ} {p p' : Pos} {h : (g.L n).Has p} {h' : (g.L n).Has p'} {T T' : Ty}
     {t : Term σ (g.cx n p h).toView T} {t' : Term σ (g.cx n p' h').toView T'} (ep : p = p')
-    (eT : T = T') (ht : HEq t t') : tob (S := S) (hK := hK) t = tob t' := by
+    (eT : T = T') (ht : HEq t t') : tob (S := S) (hSer := hSer) t = tob t' := by
   subst ep eT
   cases ht
   rfl
 
 theorem tob_wk {n m : ℕ} (hm : n ≤ m) {p : Pos} {h : (g.L n).Has p} {h' : (g.L m).Has p}
     {T : Ty} (t : Term σ (g.cx n p h).toView T) :
-    tob (S := S) (hK := hK) (t.wk (Grow.cx_inc hm h h')) = tob t := by
-  exact congrArg (fun x => (⟨⟨p, n, h⟩, csem g ⟨p, n, h⟩ T, x⟩ : (frame g S hK).Obj))
+    tob (S := S) (hSer := hSer) (t.wk (Grow.cx_inc hm h h')) = tob t := by
+  exact congrArg (fun x => (⟨⟨p, n, h⟩, csem g ⟨p, n, h⟩ T, x⟩ : (frame g S hSer).Obj))
     (val_wk T hm (w := ⟨p, n, h⟩) t)
 
 /-- A move into a stage, then into a later one. -/
@@ -119,7 +119,7 @@ theorem tob_move_agree {V : View} {ρ ρ' : Pos → Pos} {ν ν' : Root → Name
     (N : Tree.Moves ρ V.tree (g.L n) ν) (N' : Tree.Moves ρ' V.tree (g.L n') ν')
     (e : ∀ p, V.tree.Has p → ρ p = ρ' p) (en : ∀ r, V.tree.HasRoot r → ν r = ν' r)
     {T : Ty} (t : Term σ V T) :
-    tob (S := S) (hK := hK) (Term.move (⟨rfl, N⟩ : V.Moves ρ
+    tob (S := S) (hSer := hSer) (Term.move (⟨rfl, N⟩ : V.Moves ρ
       (stageAt g n (ρ V.focus) (N.has V.here)) ν) t) =
     tob (Term.move (⟨rfl, N'⟩ : V.Moves ρ' (stageAt g n' (ρ' V.focus) (N'.has V.here)) ν') t) := by
   have l₁ := Nat.le_max_left n n'
@@ -165,13 +165,13 @@ theorem obj_dom {F : Frame.{u} σ} {w : F.W} {S : SemTy F.W} {d d' : F.Dom w S}
 
 /-- An object of a stage position's world, read at the position's world. -/
 theorem obj_wd {n : ℕ} {p : Pos} (h : (g.L n).Has p) (T : Ty)
-    (x : (frame g S hK).Dom ⟨p, n, h⟩ (csem g ⟨p, n, h⟩ T)) :
-    (⟨wd g p, csem g (wd g p) T, cast (dom_eq h T) x⟩ : (frame g S hK).Obj) =
+    (x : (frame g S hSer).Dom ⟨p, n, h⟩ (csem g ⟨p, n, h⟩ T)) :
+    (⟨wd g p, csem g (wd g p) T, cast (dom_eq h T) x⟩ : (frame g S hSer).Obj) =
       ⟨⟨p, n, h⟩, csem g ⟨p, n, h⟩ T, x⟩ := by
   have : ∀ (w : g.World) (_ : (⟨p, n, h⟩ : g.World) = w)
-      (c : (frame g S hK).Dom ⟨p, n, h⟩ (csem g ⟨p, n, h⟩ T) =
-        (frame g S hK).Dom w (csem g w T)),
-      (⟨w, csem g w T, cast c x⟩ : (frame g S hK).Obj) = ⟨⟨p, n, h⟩, csem g ⟨p, n, h⟩ T, x⟩ := by
+      (c : (frame g S hSer).Dom ⟨p, n, h⟩ (csem g ⟨p, n, h⟩ T) =
+        (frame g S hSer).Dom w (csem g w T)),
+      (⟨w, csem g w T, cast c x⟩ : (frame g S hSer).Obj) = ⟨⟨p, n, h⟩, csem g ⟨p, n, h⟩ T, x⟩ := by
     intro w e c
     subst e
     rfl
@@ -182,7 +182,7 @@ variable {L : Tree} {bd : ℕ} {hg : L.Good bd}
 /-- ⭐**A generalised term moved into a stage, valued.** -/
 noncomputable def gm {ρ : Pos → Pos} {ν : Root → Name} {n : ℕ} (N : Tree.Moves ρ L (g.L n) ν) :
     {p : Pos} → {T : Ty} → GTb σ L bd hg p T →
-      (frame g S hK).Dom (wd g (ρ p)) (csem g (wd g (ρ p)) (T.move ρ ν))
+      (frame g S hSer).Dom (wd g (ρ p)) (csem g (wd g (ρ p)) (T.move ρ ν))
   | p, .base, ⟨hp, t⟩ => cast (dom_eq (N.has hp) _) (val _ (w := ⟨ρ p, n, N.has hp⟩)
       (Term.move (⟨rfl, N⟩ : View.Moves ρ ⟨L, bd, p, hg, hp⟩ (stageAt g n (ρ p) (N.has hp)) ν) t))
   | _, .unit, _ => PUnit.unit
@@ -196,17 +196,17 @@ noncomputable def gm {ρ : Pos → Pos} {ν : Root → Name} {n : ℕ} (N : Tree
 
 /-- ⭐**A generalised term moved into a stage: its object.** -/
 noncomputable def gom {ρ : Pos → Pos} {ν : Root → Name} {n : ℕ} (N : Tree.Moves ρ L (g.L n) ν)
-    {p : Pos} {T : Ty} (G : GTb σ L bd hg p T) : (frame g S hK).Obj :=
+    {p : Pos} {T : Ty} (G : GTb σ L bd hg p T) : (frame g S hSer).Obj :=
   ⟨wd g (ρ p), csem g (wd g (ρ p)) (T.move ρ ν), gm N G⟩
 
 /-- A term at a position, as a piece: its moved term's object. -/
 theorem gom_piece {ρ : Pos → Pos} {ν : Root → Name} {n : ℕ} (N : Tree.Moves ρ L (g.L n) ν)
     {p : Pos} (hp : L.Has p) {T : Ty} (t : Term σ ⟨L, bd, p, hg, hp⟩ T)
     (G : GTb σ L bd hg p T)
-    (hG : gm (S := S) (hK := hK) N G = cast (dom_eq (N.has hp) _)
+    (hG : gm (S := S) (hSer := hSer) N G = cast (dom_eq (N.has hp) _)
       (val _ (w := ⟨ρ p, n, N.has hp⟩) (Term.move (⟨rfl, N⟩ : View.Moves ρ ⟨L, bd, p, hg, hp⟩
         (stageAt g n (ρ p) (N.has hp)) ν) t))) :
-    gom (S := S) (hK := hK) N G =
+    gom (S := S) (hSer := hSer) N G =
       tob (Term.move (⟨rfl, N⟩ : View.Moves ρ ⟨L, bd, p, hg, hp⟩
         (stageAt g n (ρ p) (N.has hp)) ν) t) := by
   unfold gom
@@ -218,26 +218,26 @@ theorem gom_agree {ρ ρ' : Pos → Pos} {ν ν' : Root → Name} {n n' : ℕ}
     (N : Tree.Moves ρ L (g.L n) ν) (N' : Tree.Moves ρ' L (g.L n') ν')
     (e : ∀ p, L.Has p → ρ p = ρ' p) (en : ∀ r, L.HasRoot r → ν r = ν' r) :
     ∀ {p : Pos} {T : Ty} (G : GTb σ L bd hg p T), L.Has p → T.Supp L.Has L.HasRoot 0 →
-      gom (S := S) (hK := hK) N G = gom N' G
+      gom (S := S) (hSer := hSer) N G = gom N' G
   | p, .base, ⟨hp, t⟩, _, _ => by
       rw [gom_piece N hp t _ rfl, gom_piece N' hp t _ rfl]
       exact tob_move_agree (V := ⟨L, bd, p, hg, hp⟩) N N' e en t
   | p, .unit, _, hp, _ => by
-      change (⟨wd g (ρ p), .unit, PUnit.unit⟩ : (frame g S hK).Obj) =
+      change (⟨wd g (ρ p), .unit, PUnit.unit⟩ : (frame g S hSer).Obj) =
         ⟨wd g (ρ' p), .unit, PUnit.unit⟩
       rw [e p hp]
   | p, .prod A B, (a, b), hp, hT =>
-      obj_prod (F := frame g S hK) (gom_agree N N' e en (T := A) a hp hT.1)
+      obj_prod (F := frame g S hSer) (gom_agree N N' e en (T := A) a hp hT.1)
         (gom_agree N N' e en (T := B) b hp hT.2)
   | p, .nu _, ⟨hp, t⟩, _, _ => by
       rw [gom_piece N hp t _ rfl, gom_piece N' hp t _ rfl]
       exact tob_move_agree (V := ⟨L, bd, p, hg, hp⟩) N N' e en t
   | p, .at (.free q) A, G, hp, hT => by
       change (⟨wd g (ρ p), .at (wd g (ρ q)) (csem g (wd g (ρ q)) (A.move ρ ν)),
-        gm (S := S) (hK := hK) N (p := q) (T := A) G⟩ : (frame g S hK).Obj) =
+        gm (S := S) (hSer := hSer) N (p := q) (T := A) G⟩ : (frame g S hSer).Obj) =
         ⟨wd g (ρ' p), .at (wd g (ρ' q)) (csem g (wd g (ρ' q)) (A.move ρ' ν')),
           gm N' (p := q) (T := A) G⟩
-      exact obj_at (F := frame g S hK) (gom_agree N N' e en (p := q) (T := A) G hT.1 hT.2)
+      exact obj_at (F := frame g S hSer) (gom_agree N N' e en (p := q) (T := A) G hT.1 hT.2)
         (congrArg (wd g) (e p hp))
   | _, .at (.bnd _) _, G, _, _ => PEmpty.elim G
   | p, .dia _, ⟨hp, t⟩, _, _ => by
@@ -259,43 +259,43 @@ theorem _root_.V14.GT.ofTerm_toTerm :
 /-- ⭐**A term's generalised term has the term's object.** -/
 theorem gom_ofTerm {ρ : Pos → Pos} {ν : Root → Name} {n : ℕ} :
     ∀ {V : View} (N : Tree.Moves ρ V.tree (g.L n) ν) {T : Ty} (t : Term σ V T),
-      gom (S := S) (hK := hK) (L := V.tree) (bd := V.bd) (hg := V.good) N (GT.ofTerm t) =
+      gom (S := S) (hSer := hSer) (L := V.tree) (bd := V.bd) (hg := V.good) N (GT.ofTerm t) =
         tob (Term.move (⟨rfl, N⟩ : V.Moves ρ (stageAt g n (ρ V.focus) (N.has V.here)) ν) t)
   | V, N, _, .var v hv => gom_piece N V.here (Term.var (V := V) v hv) _ rfl
   | V, N, _, .func f => gom_piece N V.here (Term.func (V := V) f) _ rfl
   | V, N, _, .unit => by
-      change (⟨wd g (ρ V.focus), .unit, PUnit.unit⟩ : (frame g S hK).Obj) =
+      change (⟨wd g (ρ V.focus), .unit, PUnit.unit⟩ : (frame g S hSer).Obj) =
         ⟨⟨ρ V.focus, n, N.has V.here⟩, .unit, PUnit.unit⟩
       rw [wd_stage (N.has V.here)]
   | V, N, _, .pair a b =>
-      obj_prod (F := frame g S hK) (gom_ofTerm N a) (gom_ofTerm N b)
+      obj_prod (F := frame g S hSer) (gom_ofTerm N a) (gom_ofTerm N b)
   | V, N, _, .nutm t => gom_piece N V.here (Term.nutm (V := V) t) _ rfl
   | V, N, _, .atm (A := A) q ha u => by
       have hq : (g.L n).Has (ρ q) := N.has ha.has.2
       have ih := gom_ofTerm (V := V.at q ha.has.2) N u
-      have e := obj_dom (F := frame g S hK)
-        (ih.trans (obj_wd (S := S) (hK := hK) hq (A.move ρ ν) _).symm)
+      have e := obj_dom (F := frame g S hSer)
+        (ih.trans (obj_wd (S := S) (hSer := hSer) hq (A.move ρ ν) _).symm)
       change (⟨wd g (ρ V.focus), .at (wd g (ρ q)) (csem g (wd g (ρ q)) (A.move ρ ν)),
-        gm (S := S) (hK := hK) N (GT.ofTerm (V := V.at q ha.has.2) u)⟩ : (frame g S hK).Obj) =
+        gm (S := S) (hSer := hSer) N (GT.ofTerm (V := V.at q ha.has.2) u)⟩ : (frame g S hSer).Obj) =
         ⟨⟨ρ V.focus, n, N.has V.here⟩, .at (wd g (ρ q)) (csem g (wd g (ρ q)) (A.move ρ ν)), _⟩
       rw [e]
-      exact obj_at (F := frame g S hK) rfl (wd_stage (N.has V.here))
+      exact obj_at (F := frame g S hSer) rfl (wd_stage (N.has V.here))
   | V, N, _, .diatm x hx hA u => gom_piece N V.here (Term.diatm (V := V) x hx hA u) _ rfl
 
 /-- ⭐**A generalised term along a well-formed spine has its term's object.** -/
 theorem gom_toTerm {ρ : Pos → Pos} {ν : Root → Name} {n : ℕ} (N : Tree.Moves ρ L (g.L n) ν)
     {p : Pos} {T : Ty} (G : GTb σ L bd hg p T) (hs : T.SpineL L p) (hp : L.Has p) :
-    gom (S := S) (hK := hK) N G =
+    gom (S := S) (hSer := hSer) N G =
       tob (Term.move (⟨rfl, N⟩ : View.Moves ρ ⟨L, bd, p, hg, hp⟩
         (stageAt g n (ρ p) (N.has hp)) ν) (GT.toTerm G hs hp)) := by
-  have := gom_ofTerm (S := S) (hK := hK) (V := ⟨L, bd, p, hg, hp⟩) N (GT.toTerm G hs hp)
+  have := gom_ofTerm (S := S) (hSer := hSer) (V := ⟨L, bd, p, hg, hp⟩) N (GT.toTerm G hs hp)
   rwa [GT.ofTerm_toTerm] at this
 
 /-- A term weakened into a larger tree, then moved: moved along the composite. -/
 theorem tob_wkTo {L' : Tree} {bd' : ℕ} {hg' : L'.Good bd'} (hle : L.Le L') {p : Pos}
     (hp : L.Has p) (hp' : L'.Has p) {ρ ν} {n : ℕ} (N : Tree.Moves ρ L' (g.L n) ν) {T : Ty}
     (t : Term σ ⟨L, bd, p, hg, hp⟩ T) :
-    tob (S := S) (hK := hK) (Term.move (⟨rfl, N⟩ : View.Moves ρ ⟨L', bd', p, hg', hp'⟩
+    tob (S := S) (hSer := hSer) (Term.move (⟨rfl, N⟩ : View.Moves ρ ⟨L', bd', p, hg', hp'⟩
       (stageAt g n (ρ p) (N.has hp')) ν) (Term.wkTo (V := ⟨L, bd, p, hg, hp⟩)
         (W := ⟨L', bd', p, hg', hp'⟩) rfl hle t)) =
     tob (Term.move (⟨rfl, (Tree.Moves.of_le hle).comp N⟩ : View.Moves ρ ⟨L, bd, p, hg, hp⟩
@@ -310,17 +310,17 @@ theorem gom_wk {L' : Tree} {bd' : ℕ} {hg' : L'.Good bd'} (hle : L.Le L') {ρ �
     (N' : Tree.Moves ρ' L' (g.L n') ν') (e : ∀ p, L.Has p → ρ' p = ρ p)
     (en : ∀ r, L.HasRoot r → ν' r = ν r) :
     ∀ {p : Pos} {T : Ty} (G : GTb σ L bd hg p T), L.Has p → T.Supp L.Has L.HasRoot 0 →
-      gom (S := S) (hK := hK) N' (GT.wk (hg' := hg') hle G) = gom N G
+      gom (S := S) (hSer := hSer) N' (GT.wk (hg' := hg') hle G) = gom N G
   | p, .base, ⟨hp, t⟩, _, _ => by
       rw [gom_piece N' (hle.sk.has _ hp) _ _ rfl, gom_piece N hp t _ rfl,
         tob_wkTo hle hp (hle.sk.has _ hp) N' t]
       exact tob_move_agree (V := ⟨L, bd, p, hg, hp⟩) ((Tree.Moves.of_le hle).comp N') N e en t
   | p, .unit, _, hp, _ => by
-      change (⟨wd g (ρ' p), .unit, PUnit.unit⟩ : (frame g S hK).Obj) =
+      change (⟨wd g (ρ' p), .unit, PUnit.unit⟩ : (frame g S hSer).Obj) =
         ⟨wd g (ρ p), .unit, PUnit.unit⟩
       rw [e p hp]
   | p, .prod A B, (a, b), hp, hT =>
-      obj_prod (F := frame g S hK) (gom_wk hle N N' e en (T := A) a hp hT.1)
+      obj_prod (F := frame g S hSer) (gom_wk hle N N' e en (T := A) a hp hT.1)
         (gom_wk hle N N' e en (T := B) b hp hT.2)
   | p, .nu _, ⟨hp, t⟩, _, _ => by
       rw [gom_piece N' (hle.sk.has _ hp) _ _ rfl, gom_piece N hp t _ rfl,
@@ -328,11 +328,11 @@ theorem gom_wk {L' : Tree} {bd' : ℕ} {hg' : L'.Good bd'} (hle : L.Le L') {ρ �
       exact tob_move_agree (V := ⟨L, bd, p, hg, hp⟩) ((Tree.Moves.of_le hle).comp N') N e en t
   | p, .at (.free q) A, G, hp, hT => by
       change (⟨wd g (ρ' p), .at (wd g (ρ' q)) (csem g (wd g (ρ' q)) (A.move ρ' ν')),
-        gm (S := S) (hK := hK) N' (p := q) (T := A) (GT.wk (hg' := hg') hle G)⟩ :
-          (frame g S hK).Obj) =
+        gm (S := S) (hSer := hSer) N' (p := q) (T := A) (GT.wk (hg' := hg') hle G)⟩ :
+          (frame g S hSer).Obj) =
         ⟨wd g (ρ p), .at (wd g (ρ q)) (csem g (wd g (ρ q)) (A.move ρ ν)),
           gm N (p := q) (T := A) G⟩
-      exact obj_at (F := frame g S hK) (gom_wk hle N N' e en (p := q) (T := A) G hT.1 hT.2)
+      exact obj_at (F := frame g S hSer) (gom_wk hle N N' e en (p := q) (T := A) G hT.1 hT.2)
         (congrArg (wd g) (e p hp))
   | _, .at (.bnd _) _, G, _, _ => PEmpty.elim G
   | p, .dia _, ⟨hp, t⟩, _, _ => by

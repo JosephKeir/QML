@@ -389,8 +389,9 @@ with `⇑`/B, §12.61-12.62), K5/KD5 and the single-lift flags (`docs/claude-mem
 * **V14 step 5a leftovers** (2026-12-14): `Tree.Sk.add_layer` (`QML_v14_Comb`, any layer) and
   `Tree.Sk.add` (`QML_v14_Subst`, with a freshness hypothesis it does not need) are one lemma;
   `Tree.free_of_add`, `Tree.mem_of_has` and `Tree.ArrowW.sk` belong in `QML_v14_Tree`.
-  `ModalSys.NoD` (the canonical files' `hK`) is temporary: it goes with step 5b, and the name `hK`
-  with it.  `View.focus_ne_c` is `(View.newAt_c V).ne`.
+  `View.focus_ne_c` is `(View.newAt_c V).ne`.  Step 5b: the canonical files thread `hSer :
+  Canon.Serial g` (once `hK`) alongside `H : Henk g S`, which gives it (`Henk.serial`); the frame
+  could take `H` instead.
 * **V14 canonical model, misplaced term lemmas** (2026-12-14): `QML_v14_CanonClosed` proves
   term-level facts in `namespace Canon` (`Term.diaAt_move_of`, `Term.move_heq_view`,
   `Term.diaBodyTm_cast_diatm`, `Term.diaHeld_cast_diatm`, `Term.nuBody_cast_nutm`,
