@@ -1788,3 +1788,7 @@ user (spec §5.20): (a) analytic naming rule, (b) cut-free completeness of tree 
 - 2026-12-15 (user decision, BUILT uncommitted): strong laws INDEXED BY AXIOM (plan §7.2m): Map = {box, dia};
   onto/inj m k = axiom k's m-half map; value pairs (ArrowK/RelK) for K/T/B gated by T/B; lift pairs for 4/5;
   compound rows (value maps along comp/eucl) DROPPED; strong D needs D. Flag map (writeup §11) rewritten.
+- 2026-12-15: Barcan write-up §12 committed `f7fd87e`. INFRASTRUCTURE done (uncommitted): qbuild.py TOP14
+  (14/Completeness, 14/CraigMain, 14/SeqSound, 14/Subformula) + `14/X` short names + v14 sorry/long/warning
+  scans; scripts/choice_check14.lean (the V14 proof library closure; CHOICE-OK); CI runs all three;
+  CLAUDE.md rewritten for V14. Full `qbuild.py --strict`: OK, 81 targets. Next: Lean check of the flag map.
