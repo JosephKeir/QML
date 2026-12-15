@@ -1311,6 +1311,19 @@ case split).
   `cover` stays the uniform fact rule, and (H) likewise.  The subformula property is a
   weak-system result.
 
+**Step 1, shared infrastructure: BUILT (2026-12-15, uncommitted).**
+* `ModalSys.inj : Map → Kind → Bool` beside `onto` (`QML_v14_Symbols`).
+* `Tree.ArrowK L k p q`, the patterns: `ArrowK.arrow`, `ArrowK.map`, `Sk.arrowK`
+  (`QML_v14_Tree`), and `Tree.Moves.arrowK` (`QML_v14_Move`).
+* `Frame.RelK` (the same patterns on `R`), `RelK.rel`, `RelK.of_arrowK`, `Env.Fits.arrowK`
+  (`QML_v14_Model`).
+* `Canon.relK_stage`: a canonical arrow of a kind is a stage's (`QML_v14_CanonFrame`).
+* Not in step 1: the gated `Model` fields.  The completeness theorem takes no flag hypotheses
+  (the strong flags are not yet used anywhere), so a field gated on `inj` must come with its
+  rule and its canonical proof in the same step, or `Canon.model` would break.  They go into
+  step 2 (injectivity) and step 3 (onto).
+* Everything rebuilds; `cc14` still prints CHOICE-OK.
+
 ### 7.3 Terms' values: operations, with a Henkin fallback
 
 Goal (user): term-free models, with the carriers closed under operations, as V13's `Comb`/`Frame.Ops`, for K's term

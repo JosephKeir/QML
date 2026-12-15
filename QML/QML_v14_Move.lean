@@ -52,6 +52,10 @@ theorem free (h : Tree.Moves ρ L L' ν) {p : Pos} (hp : L.Free p) : L'.Free (ρ
 theorem arrow (h : Tree.Moves ρ L L' ν) {p q : Pos} (ha : L.Arrow p q) : L'.Arrow (ρ p) (ρ q) :=
   ha.map (fun _ => h.has) (fun _ => h.free) h.up
 
+theorem arrowK (h : Tree.Moves ρ L L' ν) {k : Kind} {p q : Pos} (ha : L.ArrowK k p q) :
+    L'.ArrowK k (ρ p) (ρ q) :=
+  Tree.ArrowK.map h.arrow ha
+
 theorem arrowW (h : Tree.Moves ρ L L' ν) : ∀ {a b : WRef}, L.ArrowW a b →
     L'.ArrowW (a.move ρ) (b.move ρ)
   | .free _, .free _, ha => h.arrow ha

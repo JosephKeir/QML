@@ -48,7 +48,8 @@ deriving DecidableEq
 
 /-- ⭐**The modal principles in force.**  K has every flag off.  The weak flags close the arrows;
     the strong laws are one table, `onto m k`: the map `m` is onto along arrows of kind `k`
-    (`docs/v14-plan.md` §2.4).  Strong D is existence, kept apart. -/
+    (`docs/v14-plan.md` §2.4), and injectivity another, `inj m k` (§7.2j).  Strong D is
+    existence, kept apart. -/
 class ModalSys where
   /-- T: a loop at each world. -/
   T : Bool := false
@@ -62,6 +63,8 @@ class ModalSys where
   Five : Bool := false
   /-- The strong laws: the map is onto along arrows of the kind. -/
   onto : Map → Kind → Bool := fun _ _ => false
+  /-- Injectivity: the map loses nothing along arrows of the kind (plan §7.2j). -/
+  inj : Map → Kind → Bool := fun _ _ => false
   /-- Strong D: some possible object has a nonempty extent. -/
   DStrongW : Bool := false
 

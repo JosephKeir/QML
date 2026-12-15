@@ -290,6 +290,38 @@ theorem Arrow.map {L L' : Tree} {ρ : Pos → Pos} (hh : ∀ p, L.Has p → L'.H
 theorem Sk.arrow {L L' : Tree} (h : L.Sk L') {p q : Pos} (ha : L.Arrow p q) : L'.Arrow p q :=
   ha.map (ρ := fun p => p) h.has h.free fun _ _ h₁ h₂ => .up (h.has _ h₁) (h.has _ h₂)
 
+/-- ⭐**The arrows of a kind**, as patterns of moves (plan §7.2j): a move, and how the kind's
+    axiom would make it.  Each includes the move the kind's maps need, so the edge pattern holds
+    of every arrow, and under B the converse pattern does too. -/
+def ArrowK (L : Tree) : Kind → Pos → Pos → Prop
+  | .edge, p, q => L.Arrow p q
+  | .loop, p, q => p = q ∧ L.Arrow p p
+  | .conv, p, q => L.Arrow p q ∧ L.Arrow q p
+  | .comp, p, q => L.Arrow p q ∧ ∃ r, L.Arrow p r ∧ L.Arrow r q
+  | .eucl, p, q => L.Arrow p q ∧ ∃ r, L.Arrow r p ∧ L.Arrow r q
+
+/-- An arrow of a kind is a move. -/
+theorem ArrowK.arrow {L : Tree} : ∀ {k : Kind} {p q : Pos}, L.ArrowK k p q → L.Arrow p q
+  | .edge, _, _, h => h
+  | .loop, _, _, ⟨rfl, h⟩ => h
+  | .conv, _, _, h => h.1
+  | .comp, _, _, h => h.1
+  | .eucl, _, _, h => h.1
+
+/-- ⭐**A map of positions that sends moves to moves sends each kind to itself.** -/
+theorem ArrowK.map {L L' : Tree} {ρ : Pos → Pos}
+    (hm : ∀ {p q : Pos}, L.Arrow p q → L'.Arrow (ρ p) (ρ q)) :
+    ∀ {k : Kind} {p q : Pos}, L.ArrowK k p q → L'.ArrowK k (ρ p) (ρ q)
+  | .edge, _, _, h => hm h
+  | .loop, _, _, ⟨rfl, h⟩ => ⟨rfl, hm h⟩
+  | .conv, _, _, ⟨h₁, h₂⟩ => ⟨hm h₁, hm h₂⟩
+  | .comp, _, _, ⟨h, r, h₁, h₂⟩ => ⟨hm h, ρ r, hm h₁, hm h₂⟩
+  | .eucl, _, _, ⟨h, r, h₁, h₂⟩ => ⟨hm h, ρ r, hm h₁, hm h₂⟩
+
+theorem Sk.arrowK {L L' : Tree} (h : L.Sk L') {k : Kind} {p q : Pos} (ha : L.ArrowK k p q) :
+    L'.ArrowK k p q :=
+  ArrowK.map (ρ := fun p => p) h.arrow ha
+
 /-- A move between world references: both free. -/
 def ArrowW (L : Tree) : WRef → WRef → Prop
   | .free p, .free q => L.Arrow p q

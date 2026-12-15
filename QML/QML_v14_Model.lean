@@ -233,6 +233,37 @@ theorem Env.Fits.arrow {M : Model.{u} σ} {η : Env M} {L : Tree} (h : η.Fits L
   | trans h4 _ _ i₁ i₂ => exact M.frame.trans h4 i₁ i₂
   | eucl h5 _ _ _ i₁ i₂ => exact M.frame.eucl h5 i₁ i₂
 
+/-- ⭐**The arrows of a kind in a frame**: the tree's patterns (`Tree.ArrowK`), read on `R`. -/
+def Frame.RelK (F : Frame.{u} σ) : Kind → F.W → F.W → Prop
+  | .edge, w, v => F.R w v
+  | .loop, w, v => w = v ∧ F.R w w
+  | .conv, w, v => F.R w v ∧ F.R v w
+  | .comp, w, v => F.R w v ∧ ∃ u, F.R w u ∧ F.R u v
+  | .eucl, w, v => F.R w v ∧ ∃ u, F.R u w ∧ F.R u v
+
+/-- An arrow of a kind is an arrow. -/
+theorem Frame.RelK.rel {F : Frame.{u} σ} : ∀ {k : Kind} {w v : F.W}, F.RelK k w v → F.R w v
+  | .edge, _, _, h => h
+  | .loop, _, _, ⟨rfl, h⟩ => h
+  | .conv, _, _, h => h.1
+  | .comp, _, _, h => h.1
+  | .eucl, _, _, h => h.1
+
+/-- ⭐**A map of positions sending moves to arrows sends each kind to itself.** -/
+theorem Frame.RelK.of_arrowK {F : Frame.{u} σ} {L : Tree} {f : V14.Pos → F.W}
+    (hm : ∀ {p q : V14.Pos}, L.Arrow p q → F.R (f p) (f q)) :
+    ∀ {k : Kind} {p q : V14.Pos}, L.ArrowK k p q → F.RelK k (f p) (f q)
+  | .edge, _, _, h => hm h
+  | .loop, _, _, ⟨rfl, h⟩ => ⟨rfl, hm h⟩
+  | .conv, _, _, ⟨h₁, h₂⟩ => ⟨hm h₁, hm h₂⟩
+  | .comp, _, _, ⟨h, r, h₁, h₂⟩ => ⟨hm h, f r, hm h₁, hm h₂⟩
+  | .eucl, _, _, ⟨h, r, h₁, h₂⟩ => ⟨hm h, f r, hm h₁, hm h₂⟩
+
+/-- ⭐**Every arrow of a kind is one of the frame.** -/
+theorem Env.Fits.arrowK {M : Model.{u} σ} {η : Env M} {L : Tree} (h : η.Fits L) {k : Kind}
+    {p q : Pos} (ha : L.ArrowK k p q) : M.frame.RelK k (η.world p) (η.world q) :=
+  Frame.RelK.of_arrowK h.arrow ha
+
 /-! ## Values of terms -/
 
 /-- A function of `n` base arguments at some world. -/
