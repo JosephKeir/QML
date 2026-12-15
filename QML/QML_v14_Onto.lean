@@ -37,6 +37,9 @@ structure Model.Onto (M : Model.{u} σ) : Prop where
     ∀ x : M.frame.Dom v (SemTy.ofTy (RefMap.cons v ws) v A),
       ∃ p : M.frame.Pos (ws (.free V.focus)) (fun u => SemTy.ofTy (RefMap.cons u ws) u A),
         ∃ h : M.ext p v, M.cont p v h = x
+  /-- Strong D: at every world some possible object of `◇𝟙` has a nonempty extent. -/
+  dStrong : ModalSys.DStrongW = true → ∀ w : M.frame.W,
+    ∃ p : M.frame.Pos w (fun _ => .unit), ∃ v, M.ext p v
 
 variable {M : Model.{u} σ}
 
@@ -210,5 +213,42 @@ theorem Model.box_transfer {w₁ w₂ v₁ v₂ : M.frame.W} {G₁ G₂ : M.fram
     ∀ x : M.frame.Dom w₂ (G₂ v₂), ∃ y : M.frame.Nec w₂ G₂, ∀ h, M.ev y v₂ h = x := by
   subst ew ev eG
   exact P
+
+/-- ⭐**Strong D's meaning**: some `◇𝟙` object at the focus has a nonempty extent. -/
+theorem Model.sat_dStrong {Γ : Ctx} (η : Env M) :
+    sat η (WFF.dStrong (σ := σ) Γ) ↔
+      ∃ p : M.frame.Pos (η.world Γ.focus) (fun _ => .unit), ∃ v, M.ext p v := by
+  have hne : Γ.focus ≠ (Γ.bind _ Γ.wfTy_diaUnit).newAt Γ.focus :=
+    (Γ.bind _ Γ.wfTy_diaUnit).toView.ne_newAt (Γ.bind _ Γ.wfTy_diaUnit).here Γ.focus
+  have key : ∀ (x : M.frame.Pos (η.world Γ.focus) (fun _ => .unit)) (v : M.frame.W)
+      (ρ : ℕ → M.frame.W), (((η.set ⟨Γ.focus, .bnd Γ.sd⟩
+        ⟨η.world Γ.focus, η.sem (η.world Γ.focus) (.dia .unit), x⟩).push
+        ((Γ.bind _ Γ.wfTy_diaUnit).newAt Γ.focus) v).get ρ
+        ((Γ.bind _ Γ.wfTy_diaUnit).cont (.root ⟨Γ.focus, .bnd Γ.sd⟩))).isSome ↔ M.ext x v := by
+    intro x v ρ
+    have hr : ((η.set ⟨Γ.focus, .bnd Γ.sd⟩
+        ⟨η.world Γ.focus, η.sem (η.world Γ.focus) (.dia .unit), x⟩).push
+        ((Γ.bind _ Γ.wfTy_diaUnit).newAt Γ.focus) v).root ⟨Γ.focus, .bnd Γ.sd⟩ =
+        some ⟨η.world Γ.focus, .dia (η.world Γ.focus) (fun _ => .unit), x⟩ :=
+      (if_neg hne).trans (if_pos rfl)
+    have hw : ((η.set ⟨Γ.focus, .bnd Γ.sd⟩
+        ⟨η.world Γ.focus, η.sem (η.world Γ.focus) (.dia .unit), x⟩).push
+        ((Γ.bind _ Γ.wfTy_diaUnit).newAt Γ.focus) v).wsem ρ
+        (.free ((Γ.bind _ Γ.wfTy_diaUnit).newAt Γ.focus)) = v := if_pos rfl
+    simp only [Env.get, hr, Option.bind_some]
+    by_cases h : M.ext x v
+    · erw [M.stepObj_dia _ x _ (cast (congrArg (M.ext x) hw.symm) h)]
+      simp only [Option.isSome_some, h]
+    · erw [M.stepObj_dia_neg _ x _ fun h' => h (cast (congrArg (M.ext x) hw) h')]
+      simp only [Option.isSome_none, h, Bool.false_eq_true]
+  unfold WFF.dStrong
+  simp only [sat]
+  constructor
+  · rintro ⟨x, hx⟩
+    refine ⟨x, ?_⟩
+    by_contra hc
+    exact hx fun v _ hs => hc ⟨v, (key x v _).mp hs.1⟩
+  · rintro ⟨p, v, hv⟩
+    exact ⟨p, fun hall => hall v (M.ext_R p hv) ⟨(key p v _).mpr hv, trivial⟩⟩
 
 end V14

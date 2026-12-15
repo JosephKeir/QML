@@ -48,6 +48,7 @@ theorem LawInst.hasLaw {Γ : Ctx} {pre post : WFF σ Γ} (h : LawInst Γ pre pos
   | @liftD k hs => exact .inl ⟨.liftD, k, hs⟩
   | @ontoBox k hs => exact .inr (.inl ⟨.box, k, hs⟩)
   | @ontoDia k hs => exact .inr (.inl ⟨.dia, k, hs⟩)
+  | dStrong hs => exact .inr (.inr hs)
 
 /-- ⭐**The invariant of the dispatcher**: the hypotheses on the tree, the right ones at places
     reached from `f`, the left ones reached or trivial; and, with a strong law in force, every

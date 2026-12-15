@@ -1765,3 +1765,6 @@ user (spec §5.20): (a) analytic naming rule, (b) cut-free completeness of tree 
   "to revisit later" (user). Onto DIA ROW BUILT, uncommitted: WFF.ontoDia (n : @t A[t], body goto t ◇⁰),
   move/subst via Ctx.dshape congruences, Model.Onto.dia, Model.dia_of_sat, Canon.onto_stage shared.
   All v14 builds, no sorry, CHOICE-OK. Next: strong D (∃o:◇𝟙. ◇_o ⊤), then □A/◇A lift rows.
+- 2026-12-15: dia row committed `38e8a9b`. STRONG D BUILT, uncommitted: WFF.dStrong (∃o:◇𝟙. ◇_o ⊤),
+  LawInst.dStrong (flag DStrongW), dStrong_congr/move/subst, Model.Onto.dStrong, Model.sat_dStrong
+  (iff, used for soundness and Canon.onto). All v14 builds, no sorry, CHOICE-OK. Next: □A/◇A lift rows.

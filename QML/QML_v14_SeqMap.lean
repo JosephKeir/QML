@@ -235,6 +235,21 @@ theorem WFF.ontoDia_move {Γ Γ' : Ctx} {ρ : Pos → Pos} {ν : Root → Name} 
   · refine (Term.move_eta' _ _ _ _).trans (Term.eta_dshape_heq eT rfl rfl ey eX ?_)
     simp only [Addr.move, Step.move, WRef.move, ef, N.view.tree.bnd, esd]
 
+/-- ⭐**Strong D along a map**: its slot goes to the image's, `▢0` to the image's new branch. -/
+theorem WFF.dStrong_move {Γ Γ' : Ctx} {ρ : Pos → Pos} {ν : Root → Name} (N : Γ.Moves ρ Γ' ν) :
+    (WFF.dStrong (σ := σ) Γ).move N = WFF.dStrong Γ' := by
+  have ef : ρ Γ.focus = Γ'.focus := N.view.focus.symm
+  have esd : Γ.sd = Γ'.sd := N.sd
+  have hne : Γ.focus ≠ (Γ.bind _ Γ.wfTy_diaUnit).newAt Γ.focus :=
+    (Γ.bind _ Γ.wfTy_diaUnit).toView.ne_newAt (Γ.bind _ Γ.wfTy_diaUnit).here Γ.focus
+  unfold WFF.dStrong
+  simp only [WFF.move]
+  refine WFF.dStrong_congr rfl ef ?_ ?_
+  · exact (upd_self _ _ _).trans (congrArg (List.cons _) ef)
+  · simp only [Addr.move, Step.move, WRef.move, upd_self, N.view.tree.bnd, esd]
+    erw [upd_ne hne, ef]
+    rfl
+
 /-- ⭐**The injectivity laws carry along maps of trees**: the premise as `νL`'s instance
     (`WFF.move_square`), the conclusion as `≡` (`WFF.eqH_move`). -/
 theorem LawInst.move {Γ Γ' : Ctx} {ρ : Pos → Pos} {ν : Root → Name} (N : Γ.Moves ρ Γ' ν)
@@ -344,6 +359,9 @@ theorem LawInst.move {Γ Γ' : Ctx} {ρ : Pos → Pos} {ν : Root → Name} (N :
       rw [← Ty.inst_move]; exact N.wfTy hT
     rw [WFF.ontoDia_move N ha.arrow hT hA ha'.arrow hT' hA']
     exact LawInst.ontoDia hs ha' hT' hA'
+  | dStrong hs =>
+    rw [WFF.dStrong_move N]
+    exact LawInst.dStrong hs
 
 /-- ⭐**A place of the tree**: the context `C` focused at `p`. -/
 def Ctx.place (C : Ctx) (p : Pos) (hp : C.tree.Has p) : Ctx where

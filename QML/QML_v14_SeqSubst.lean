@@ -193,6 +193,31 @@ theorem WFF.ontoDia_subst {θ : Subst σ} {Γ Δ : Ctx} (h : θ.OnC Γ Δ) {A : 
     change SubE.ren (.step (.root ⟨Γ.focus, .bnd Δ.sd⟩) (.at (.free t))) = _
     rw [ef]
 
+/-- ⭐**Strong D under a substitution**: the slot goes to the target's. -/
+theorem WFF.dStrong_subst {θ : Subst σ} {Γ Δ : Ctx} (h : θ.OnC Γ Δ) :
+    WFF.subst h (WFF.dStrong (σ := σ) Γ) = WFF.dStrong Δ := by
+  have ef : Γ.focus = Δ.focus := h.view.focus.symm
+  have eb : Γ.bd = Δ.bd := h.view.bd.symm
+  unfold WFF.dStrong
+  simp only [WFF.subst]
+  refine WFF.dStrong_congr rfl ef ?_ ?_
+  · change Γ.bd :: Γ.focus = Δ.bd :: Δ.focus
+    rw [eb, ef]
+  · have e : (θ.under Γ.focus Γ.sd Δ.sd).root ⟨Γ.focus, .bnd Γ.sd⟩ =
+        .ren (.root ⟨Δ.focus, .bnd Δ.sd⟩) :=
+      (Subst.set_self _ _ _).trans (by rw [ef])
+    have e₂ : (θ.under Γ.focus Γ.sd Δ.sd).at
+        ((Γ.bind _ Γ.wfTy_diaUnit).cont (.root ⟨Γ.focus, .bnd Γ.sd⟩)) =
+        .ren (.step (.root ⟨Δ.focus, .bnd Δ.sd⟩) (.dia (.free (Γ.bd :: Γ.focus)))) := by
+      change ((θ.under Γ.focus Γ.sd Δ.sd).root _).proj _ = _
+      rw [e]
+      rfl
+    unfold Subst.wit
+    rw [e₂]
+    change Addr.step _ (.dia (.free (Γ.bd :: Γ.focus))) =
+      Addr.step _ (.dia (.free (Δ.bd :: Δ.focus)))
+    rw [eb, ef]
+
 /-- ⭐**A lift law's premise under a substitution**: the body substituted, taken at `t`. -/
 theorem WFF.liftPre_subst {θ : Subst σ} {Γ Δ : Ctx} (h : θ.OnC Γ Δ) {k : Kind} {t : Pos}
     (hl : Γ.tree.LiftK k Γ.focus t) (hl' : Δ.tree.LiftK k Δ.focus t)
@@ -329,6 +354,9 @@ theorem LawInst.subst {θ : Subst σ} {Γ Δ : Ctx} (h : θ.OnC Γ Δ) {pre post
     have hA' : Δ.toView.WfTy (.dia A) := h.view.wfTy hA
     rw [WFF.ontoDia_subst h ha.arrow hT hA ha'.arrow hT' hA']
     exact LawInst.ontoDia hs ha' hT' hA'
+  | dStrong hs =>
+    rw [WFF.dStrong_subst h]
+    exact LawInst.dStrong hs
 
 /-! ## Hypotheses and their images -/
 

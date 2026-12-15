@@ -169,7 +169,8 @@ theorem onto_stage (V : View) (ws : WRef → (model g S H hSer).frame.W)
 
 /-- ⭐**The canonical model satisfies the onto conditions.** -/
 theorem onto (H : Henk g S) : (model g S H hSer).Onto := by
-  refine ⟨fun {k} hs V B ws hws hB v hk => ?_, fun {k} hs V A ws hws hA v hk => ?_⟩
+  refine ⟨fun {k} hs V B ws hws hB v hk => ?_, fun {k} hs V A ws hws hA v hk => ?_,
+    fun hs w => ?_⟩
   · obtain ⟨n, hPM, hKN⟩ := onto_stage V ws hws hk
     have hw : (g.L n).Has (ws (.free V.focus)).1 := hKN.arrow.has.1
     have hB' : (g.L n).WfTy (ws (.free V.focus)).1 (.nu (B.ren (fun r => (ws r).1) 1)) := by
@@ -211,6 +212,13 @@ theorem onto (H : Henk g S) : (model g S H hSer).Onto := by
     funext u
     rw [Env.semTy_ofTy, Env.wsem_cons, env_wsem]
     exact fam_ws ws (Ty.within_refs 1 A) u u
+  · obtain ⟨n, hw⟩ := w.2
+    have hl := Grow.cx_lim (g := g) hw
+    have hsat := (truth (hSer := hSer) H hl (WFF.dStrong (σ := σ) _)).mpr
+      (Holds.map (Holds.top hl) (.law (.dStrong hs) (Proof.hyp List.mem_cons_self)))
+    have h := (Model.sat_dStrong _).mp hsat
+    rw [show (g.cx n _ hw).focus = w.1 from rfl, env_world H w] at h
+    exact h
 
 end Canon
 

@@ -170,6 +170,8 @@ inductive LawInst {σ : Signature} (Γ : Ctx) : WFF σ Γ → WFF σ Γ → Prop
   | ontoDia {k : Kind} (hs : ModalSys.onto .dia k = true) {t : Pos}
       (ha : Γ.tree.ArrowK k Γ.focus t) {A : Ty} (hT : Γ.toView.WfTy (.at (.free t) (A.inst 0 t)))
       (hA : Γ.toView.WfTy (.dia A)) : LawInst Γ .top (WFF.ontoDia Γ ha.arrow hT hA)
+  /-- Strong D, an axiom: some possible object has a nonempty extent. -/
+  | dStrong (hs : ModalSys.DStrongW = true) : LawInst Γ .top (WFF.dStrong Γ)
 
 /-- ⭐**Natural deduction on trees**: the axioms' arrows are the tree's (`Tree.Arrow`), D's
     successors `D_open`'s.  Soundness assumes that the hypotheses lie within the

@@ -228,4 +228,25 @@ def WFF.ontoDia (Γ : Ctx) {A : Ty} {t : Pos} (ha : Γ.tree.Arrow Γ.focus t)
       ⟨rfl, (Tree.le_openW (Γ.bind₂ hT hA).tree (Γ.contO hT t)).ref (Γ.ty_slotN hT hA).2⟩
       hX)))))
 
+/-- `◇𝟙` is well formed anywhere. -/
+theorem Ctx.wfTy_diaUnit (Γ : Ctx) : Γ.toView.WfTy (.dia .unit) := .dia fun _ _ _ => .unit
+
+/-- ⭐**Strong D** (step 5c): some possible object has a nonempty extent, `∃o : ◇𝟙. ◇_o ⊤`. -/
+def WFF.dStrong (Γ : Ctx) : WFF σ Γ :=
+  .ex (.dia .unit) Γ.wfTy_diaUnit
+    (.diaX (.root ⟨Γ.focus, .bnd Γ.sd⟩) ⟨.unit, Γ.ty_slot _ Γ.wfTy_diaUnit⟩ .top)
+
+/-- Strong D's shape, congruent in its type, its `ν`'s world, the move and the content. -/
+theorem WFF.dStrong_congr {Γ : Ctx} {U U' : Ty} {m m' t t' : Pos} {y y' : Addr} (eU : U = U')
+    (em : m = m') (et : t = t') (ey : y = y') {hU : Γ.toView.WfTy U} {hU' : Γ.toView.WfTy U'}
+    {hm : (Γ.bind U hU).tree.Has m} {hm' : (Γ.bind U' hU').tree.Has m'}
+    {ha : ((Γ.bind U hU).nu m hm).tree.Arrow ((Γ.bind U hU).nu m hm).focus t}
+    {ha' : ((Γ.bind U' hU').nu m' hm').tree.Arrow ((Γ.bind U' hU').nu m' hm').focus t'}
+    {hy : ∃ X, (((Γ.bind U hU).nu m hm).goto t ha).tree.Wit y X}
+    {hy' : ∃ X, (((Γ.bind U' hU').nu m' hm').goto t' ha').tree.Wit y' X} :
+    WFF.ex (σ := σ) U hU (.imp (.nu m hm (.goto t ha (.imp (.opn y hy .top) .bot))) .bot) =
+      WFF.ex U' hU' (.imp (.nu m' hm' (.goto t' ha' (.imp (.opn y' hy' .top) .bot))) .bot) := by
+  subst eU em et ey
+  rfl
+
 end V14

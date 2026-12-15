@@ -1390,7 +1390,7 @@ case split).
     of flags later.  The user accepts the dead-end collapse as what the law says (2026-12-15): no
     exception for it; those who want these laws will mostly want D too.
 
-**Step 3 (5c), the onto rows as axioms: box row DONE (2026-12-15).**
+**Step 3 (5c), the onto rows as axioms: box and dia rows and strong D DONE (2026-12-15).**
 * ⏳ *To revisit later (user, 2026-12-15): strong D in the maps paradigm.*  Read at `𝟙`, the dia
   map is the extent map of `◇𝟙` objects (contents carry nothing; `pos_inj`).  Weak D: its
   codomain (the successors) is nonempty; strong D: its image is nonempty; naming at `𝟙` (dia
@@ -1421,7 +1421,7 @@ case split).
     the truth lemma the canonical environment satisfies it (`Model.box_of_sat`), and the
     preimages carry back (`Model.box_transfer`, `fam_ws`).
   * Committed `8091534`.
-* *Dia row* BUILT (2026-12-15, uncommitted): `WFF.ontoDia` (`QML_v14_EqHDef`),
+* *Dia row* DONE (2026-12-15), committed `38e8a9b`: `WFF.ontoDia` (`QML_v14_EqHDef`),
   `∀n : @t A[t]. ∃o : ◇A. goto t ◇⁰_{o.dia t} (o.dia t ≡ n.at t)` — `o`'s content lives at `t`
   (`Step.to`), so `n` is an `@t` object and the body goes to `t`; `Ctx.contO`,
   `Ctx.ontoDiaCtx`.  `LawInst.ontoDia`.
@@ -1433,7 +1433,18 @@ case split).
     there), `Model.Onto.dia_env`; soundness by `Model.stepObj_dia`; `Model.one_onto`.
   * Completeness: `Model.dia_of_sat`, `Model.pos_transfer`, `Model.dia_transfer`; `Canon.onto`'s
     stage construction factored out as `Canon.onto_stage`, shared by both rows.
-* Next: strong D, then the `□A`/`◇A` lift rows.
+* *Strong D* BUILT (2026-12-15, uncommitted): `WFF.dStrong` (`QML_v14_EqHDef`),
+  `∃o : ◇𝟙. ◇_o ⊤` (`Ctx.wfTy_diaUnit`), flag `DStrongW`, `LawInst.dStrong` (premise `⊤`).
+  * Transport: `WFF.dStrong_congr` (shape lemma, `EqHDef`), `WFF.dStrong_move` (`SeqMap`: `▢0`
+    goes to the image's new branch by `upd`), `WFF.dStrong_subst` (`SeqSubst`); `not_occ`,
+    `hasLaw` (`HasLaw` already listed `DStrongW`).
+  * Semantics: `Model.Onto.dStrong` (at every world some `◇𝟙` object has a nonempty extent);
+    `Model.sat_dStrong` (`QML_v14_Onto`): the formula holds iff such an object exists at the
+    focus's world, both ways, so it gives soundness and the canonical case at once;
+    `Model.one_onto`.
+  * Completeness: `Canon.onto`'s third part: the axiom at a stage holding the world, the truth
+    lemma, `Model.sat_dStrong`, `env_world`.
+* Next: the `□A`/`◇A` lift rows.
 
 ### 7.3 Terms' values: operations, with a Henkin fallback
 
