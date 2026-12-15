@@ -631,7 +631,7 @@ theorem cont_injK {k : Kind} (hs : ModalSys.inj .dia k = true) {w v : g.World}
           (s.wk (Grow.cx_inc hnK h hwK)) haK) := epre
     rw [epre']
     exact (Holds.goto_iff (Grow.cx_lim hwK)).mpr hcons
-  exact Holds.map hpre (.inj (.dia hs hKK _ _) (Proof.hyp List.mem_cons_self))
+  exact Holds.map hpre (.law (.dia hs hKK _ _) (Proof.hyp List.mem_cons_self))
 
 /-- ⭐**Injectivity of the canonical lift of possible objects** (plan §7.2j): the same presence
     and contents at every successor of `v` give the lift law's premise, by `henk_nu` at `v`
@@ -659,7 +659,7 @@ theorem cont_liftK {k : Kind} (hs : ModalSys.inj .liftD k = true) {w v : g.World
   rw [← ob_wk hn (h' := hN) t, ← ob_wk hn (h' := hN) s]
   refine ob_eq_iff.mpr ?_
   unfold EqAt
-  refine Holds.map ?_ (.inj (.liftD hs hK' _ _) (Proof.hyp List.mem_cons_self))
+  refine Holds.map ?_ (.law (.liftD hs hK' _ _) (Proof.hyp List.mem_cons_self))
   refine (H.comp _ (Grow.cx_lim hN) _).resolve_right fun h₂ => ?_
   obtain ⟨l, N₁, hf⟩ := nu_witness_at H h₂
   obtain ⟨-, -, hvl, -⟩ := hf N₁ le_rfl

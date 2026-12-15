@@ -138,28 +138,33 @@ theorem HypsIn.cons {E : List (Hyp σ)} {Δ : Ctx} (h : HypsIn E Δ) {x : Hyp σ
 /-- ⭐**The injectivity laws** (plan §7.2j): `pre` gives `post`, along an arrow `Γ.focus → t` of
     a kind whose flag is on.  `box`: necessary objects with the same value at `t` are `≡`
     (necessity of distinctness). -/
-inductive InjInst {σ : Signature} (Γ : Ctx) : WFF σ Γ → WFF σ Γ → Prop
+inductive LawInst {σ : Signature} (Γ : Ctx) : WFF σ Γ → WFF σ Γ → Prop
   | box {k : Kind} (hs : ModalSys.inj .box k = true) {t : Pos} (ha : Γ.tree.ArrowK k Γ.focus t)
       {B : Ty} (x y : Term σ Γ.toView (.nu B)) :
-      InjInst Γ ((WFF.eqHNu x y).move (Γ.nuE Γ.focus Γ.here ha.arrow)) (WFF.eqH (.nu B) x y)
+      LawInst Γ ((WFF.eqHNu x y).move (Γ.nuE Γ.focus Γ.here ha.arrow)) (WFF.eqH (.nu B) x y)
   /-- `dia`: possible objects both present at `t` with `≡` contents there are `≡`.  The premise
       is `νL`'s instance at `t` of `□(both present, ≡)`. -/
   | dia {k : Kind} (hs : ModalSys.inj .dia k = true) {t : Pos} (ha : Γ.tree.ArrowK k Γ.focus t)
       {A : Ty} (x y : Term σ Γ.toView (.dia A)) :
-      InjInst Γ ((WFF.goto _ (Γ.arrow_nu Γ.focus Γ.here) (WFF.eqHDiaBoth x y)).move
+      LawInst Γ ((WFF.goto _ (Γ.arrow_nu Γ.focus Γ.here) (WFF.eqHDiaBoth x y)).move
         (Γ.nuE Γ.focus Γ.here ha.arrow)) (WFF.eqH (.dia A) x y)
   /-- `liftB`: necessary objects with the same values at every successor of `t` (one of the
       focus's by the lift pair) are `≡`.  The premise is `≡`'s `ν`-body taken at `t`. -/
   | liftB {k : Kind} (hs : ModalSys.inj .liftB k = true) {t : Pos}
       (hl : Γ.tree.LiftK k Γ.focus t) {B : Ty} (x y : Term σ Γ.toView (.nu B)) :
-      InjInst Γ (.nu t hl.has ((WFF.eqHNu x y).move
+      LawInst Γ (.nu t hl.has ((WFF.eqHNu x y).move
         (Γ.liftE Γ.focus Γ.here hl.has (Γ.liftArrow hl)))) (WFF.eqH (.nu B) x y)
   /-- `liftD`: possible objects with the same presence and contents at every successor of `t`
       are `≡`. -/
   | liftD {k : Kind} (hs : ModalSys.inj .liftD k = true) {t : Pos}
       (hl : Γ.tree.LiftK k Γ.focus t) {A : Ty} (x y : Term σ Γ.toView (.dia A)) :
-      InjInst Γ (.nu t hl.has ((WFF.eqHDiaNu x y).move
+      LawInst Γ (.nu t hl.has ((WFF.eqHDiaNu x y).move
         (Γ.liftE Γ.focus Γ.here hl.has (Γ.liftArrow hl)))) (WFF.eqH (.dia A) x y)
+  /-- `onto box` (step 5c), an axiom (premise `⊤`): every object of `B`'s value type at `t` is
+      some `ν`-object's value there. -/
+  | ontoBox {k : Kind} (hs : ModalSys.onto .box k = true) {t : Pos}
+      (ha : Γ.tree.ArrowK k Γ.focus t) {B : Ty} (hT : Γ.toView.WfTy (B.inst 0 t))
+      (hB : Γ.toView.WfTy (.nu B)) : LawInst Γ .top (WFF.ontoBox Γ ha.arrow hT hB)
 
 /-- ⭐**Natural deduction on trees**: the axioms' arrows are the tree's (`Tree.Arrow`), D's
     successors `D_open`'s.  Soundness assumes that the hypotheses lie within the
@@ -241,8 +246,8 @@ inductive Proof (σ : Signature) : (Γ : Ctx) → List (Hyp σ) → WFF σ Γ �
   /-- ⭐**D: a new branch anywhere** (V13's `D_open`): every world has a successor. -/
   | D_open {Γ : Ctx} {H : List (Hyp σ)} (hD : ModalSys.D = true) {m : Pos} (hm : Γ.tree.Has m)
       {χ : WFF σ Γ} : Proof σ (Γ.nu m hm) H (χ.wk (Γ.inc_nu m hm)) → Proof σ Γ H χ
-  /-- ⭐**Injectivity** (plan §7.2j): a law's premise gives its conclusion. -/
-  | inj {Γ : Ctx} {H : List (Hyp σ)} {pre post : WFF σ Γ} (hL : InjInst Γ pre post) :
+  /-- ⭐**The strong laws** (plan §7.2j, step 5c): a law's premise gives its conclusion. -/
+  | law {Γ : Ctx} {H : List (Hyp σ)} {pre post : WFF σ Γ} (hL : LawInst Γ pre post) :
       Proof σ Γ H pre → Proof σ Γ H post
 
 end V14

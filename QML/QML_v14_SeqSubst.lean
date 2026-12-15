@@ -99,6 +99,40 @@ theorem WFF.subst_instEta {θ : Subst σ} {Γ Δ : Ctx} (h : θ.OnC Γ Δ) {T : 
 
 /-! ## The injectivity laws under substitution -/
 
+/-- Substituting in an η-expansion, its typings read along the substitution. -/
+theorem Term.subst_eta' {θ : Subst σ} {T : Ty} {V W : View} (h : θ.On V W) (w : Addr)
+    (hw : V.Ty w T) (hT : V.tree.WfTy V.focus T) :
+    Term.subst h (Term.eta (σ := σ) T w hw hT) = (θ.at w).toTermT (h.fits hw) (h.wfTy hT) :=
+  Term.subst_eta T h w hw hT _ _
+
+/-- ⭐**The box onto law under a substitution**: the slots go to the target's slots. -/
+theorem WFF.ontoBox_subst {θ : Subst σ} {Γ Δ : Ctx} (h : θ.OnC Γ Δ) {B : Ty} {t : Pos}
+    (ha : Γ.tree.Arrow Γ.focus t) (hT : Γ.toView.WfTy (B.inst 0 t))
+    (hB : Γ.toView.WfTy (.nu B)) (ha' : Δ.tree.Arrow Δ.focus t)
+    (hT' : Δ.toView.WfTy (B.inst 0 t)) (hB' : Δ.toView.WfTy (.nu B)) :
+    WFF.subst h (WFF.ontoBox (σ := σ) Γ ha hT hB) = WFF.ontoBox Δ ha' hT' hB' := by
+  have ef : Γ.focus = Δ.focus := h.view.focus.symm
+  have hne : (⟨Γ.focus, .bnd Γ.sd⟩ : Root) ≠ ⟨Γ.focus, .bnd (Γ.bind (B.inst 0 t) hT).sd⟩ := by
+    rw [Ctx.sd_bind]
+    intro e
+    injection e with _ e
+    injection e with e
+    omega
+  unfold WFF.ontoBox
+  simp only [WFF.subst, WFF.subst_eqH]
+  refine WFF.all_ex_eqH_congr rfl rfl (heq_of_eq ?_) (heq_of_eq ?_)
+  · refine (Term.subst_eta' _ _ _ _).trans
+      (SubE.toTermT_congr (e' := .ren ((Δ.slotO hT').step (.app (.free t)))) ?_ _ _ _ _)
+    refine (congrArg (fun e => SubE.proj e (.app (.free t))) (Subst.set_self _ _ _)).trans ?_
+    change SubE.ren (.step (.root ⟨Γ.focus, .bnd (Δ.bind (B.inst 0 t) _).sd⟩)
+      (.app (.free t))) = _
+    rw [ef]
+  · refine (Term.subst_eta' _ _ _ _).trans
+      (SubE.toTermT_congr (e' := .ren Δ.slotN) ?_ _ _ _ _)
+    refine (Subst.set_ne hne).trans ((Subst.set_self _ _ _).trans ?_)
+    show SubE.ren (.root ⟨Γ.focus, .bnd Δ.sd⟩) = _
+    rw [ef]
+
 /-- ⭐**A lift law's premise under a substitution**: the body substituted, taken at `t`. -/
 theorem WFF.liftPre_subst {θ : Subst σ} {Γ Δ : Ctx} (h : θ.OnC Γ Δ) {k : Kind} {t : Pos}
     (hl : Γ.tree.LiftK k Γ.focus t) (hl' : Δ.tree.LiftK k Δ.focus t)
@@ -133,8 +167,8 @@ theorem WFF.liftPre_subst {θ : Subst σ} {Γ Δ : Ctx} (h : θ.OnC Γ Δ) {k : 
 
 /-- ⭐**The injectivity laws carry along substitutions**: the premise as `νL`'s instance
     (`WFF.move_subst`), the conclusion as `≡` (`WFF.subst_eqH`). -/
-theorem InjInst.subst {θ : Subst σ} {Γ Δ : Ctx} (h : θ.OnC Γ Δ) {pre post : WFF σ Γ}
-    (hL : InjInst Γ pre post) : InjInst Δ (WFF.subst h pre) (WFF.subst h post) := by
+theorem LawInst.subst {θ : Subst σ} {Γ Δ : Ctx} (h : θ.OnC Γ Δ) {pre post : WFF σ Γ}
+    (hL : LawInst Γ pre post) : LawInst Δ (WFF.subst h pre) (WFF.subst h post) := by
   cases hL with
   | @box k hs t ha B x y =>
     have ha' : Δ.tree.ArrowK k Δ.focus t := by
@@ -163,7 +197,7 @@ theorem InjInst.subst {θ : Subst σ} {Γ Δ : Ctx} (h : θ.OnC Γ Δ) {pre post
             (fun q hq => upd_ne (Δ.toView.ne_newAt hq Γ.focus))
             (h.view.ok.rootIn (View.good _) hr')) _)
     rw [← ex, e₁, WFF.move_nuE_heq em ha'' ha'.arrow hb]
-    exact InjInst.box hs ha' _ _
+    exact LawInst.box hs ha' _ _
   | @dia k hs t ha A x y =>
     have ha' : Δ.tree.ArrowK k Δ.focus t := by
       rw [h.view.focus]; exact h.view.ok.sk.arrowK ha
@@ -194,7 +228,7 @@ theorem InjInst.subst {θ : Subst σ} {Γ Δ : Ctx} (h : θ.OnC Γ Δ) {pre post
             (fun q hq => upd_ne (Δ.toView.ne_newAt hq Γ.focus))
             (h.view.ok.rootIn (View.good _) hr')) _)
     rw [← ex, e₁, WFF.move_nuE_heq em ha'' ha'.arrow hb']
-    exact InjInst.dia hs ha' _ _
+    exact LawInst.dia hs ha' _ _
   | @liftB k hs t hl B x y =>
     have hl' : Δ.tree.LiftK k Δ.focus t := by
       rw [h.view.focus]; exact h.view.ok.sk.liftK hl
@@ -207,7 +241,7 @@ theorem InjInst.subst {θ : Subst σ} {Γ Δ : Ctx} (h : θ.OnC Γ Δ) {pre post
       exact this
     injection e₂ with _ _ hb
     rw [WFF.liftPre_subst h hl hl' hm' hb, e₁]
-    exact InjInst.liftB hs hl' _ _
+    exact LawInst.liftB hs hl' _ _
   | @liftD k hs t hl A x y =>
     have hl' : Δ.tree.LiftK k Δ.focus t := by
       rw [h.view.focus]; exact h.view.ok.sk.liftK hl
@@ -220,7 +254,14 @@ theorem InjInst.subst {θ : Subst σ} {Γ Δ : Ctx} (h : θ.OnC Γ Δ) {pre post
       exact this
     injection e₂ with _ _ hb
     rw [WFF.liftPre_subst h hl hl' hm' hb, e₁]
-    exact InjInst.liftD hs hl' _ _
+    exact LawInst.liftD hs hl' _ _
+  | @ontoBox k hs t ha B hT hB =>
+    have ha' : Δ.tree.ArrowK k Δ.focus t := by
+      rw [h.view.focus]; exact h.view.ok.sk.arrowK ha
+    have hT' : Δ.toView.WfTy (B.inst 0 t) := h.view.wfTy hT
+    have hB' : Δ.toView.WfTy (.nu B) := h.view.wfTy hB
+    rw [WFF.ontoBox_subst h ha.arrow hT hB ha'.arrow hT' hB']
+    exact LawInst.ontoBox hs ha' hT' hB'
 
 /-! ## Hypotheses and their images -/
 
@@ -610,7 +651,7 @@ theorem substH {k : Bool} : ∀ {C : Ctx} {Δ Θ : List (Hyp σ)} (d : Der σ k 
         (hC.sd.symm.trans (hsd.trans hC'.sd)) (hΔ.mono hC) (hΘ.mono hC) (hΔ'.mono hC')
         (hΘ'.mono hC') rΔ rΘ
       exact ⟨.serial hD hp' d', by simp only [Der.height]; omega⟩
-  | C, Δ, Θ, @Der.inj _ _ _ _ Γ _ _ hx pre post hL d₁ d₂, C', θ, OC, hbd, hsd, Δ', Θ', hΔ, hΘ,
+  | C, Δ, Θ, @Der.law _ _ _ _ Γ _ _ hx pre post hL d₁ d₂, C', θ, OC, hbd, hsd, Δ', Θ', hΔ, hΘ,
       hΔ', hΘ', rΔ, rΘ => by
       have hp : C'.tree.Has Γ.focus := OC.sk.has _ (hx.tree.sk.has _ Γ.here)
       have hx₁ := Ctx.place_in C' _ hp
@@ -622,7 +663,7 @@ theorem substH {k : Bool} : ∀ {C : Ctx} {Δ Θ : List (Hyp σ)} (d : Der σ k 
         (rΘ.cons (.mk H pre))
       obtain ⟨d₂', hd₂'⟩ := substH d₂ OC hbd hsd (hΔ.cons ho) hΘ (hΔ'.cons ho₁) hΘ'
         (rΔ.cons (.mk H post)) rΘ
-      exact ⟨.inj hx₁ (hL.subst H) d₁' d₂', by simp only [Der.height]; omega⟩
+      exact ⟨.law hx₁ (hL.subst H) d₁' d₂', by simp only [Der.height]; omega⟩
   | C, Δ, Θ, @Der.cut _ _ _ _ Γ _ _ hk hx φ d₁ d₂, C', θ, OC, hbd, hsd, Δ', Θ', hΔ, hΘ, hΔ', hΘ',
       rΔ, rΘ => by
       have hp : C'.tree.Has Γ.focus := OC.sk.has _ (hx.tree.sk.has _ Γ.here)

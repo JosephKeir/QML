@@ -1,4 +1,4 @@
-import QML.QML_v14_CanonTruth
+import QML.QML_v14_CanonOnto
 import QML.QML_v14_Soundness
 
 /-!
@@ -24,7 +24,8 @@ variable [ModalSys] {σ : Signature}
 /-- ⭐**Semantic consequence**, over closed models: every environment of every closed model that
     fits the judgment's tree and satisfies the hypotheses satisfies the formula. -/
 def Entails (S₀ : Set (Hyp σ)) (Γ : Ctx) (φ : WFF σ Γ) : Prop :=
-  ∀ (M : Model.{0} σ), M.Closed → ∀ η : Env M, η.Fits Γ.tree → (∀ x ∈ S₀, sat η x.2) → sat η φ
+  ∀ (M : Model.{0} σ), M.Closed → M.Onto → ∀ η : Env M, η.Fits Γ.tree → (∀ x ∈ S₀, sat η x.2) →
+    sat η φ
 
 /-- ⭐**Derivability from a set**: from finitely many of its members. -/
 def Derives (S₀ : Set (Hyp σ)) (Γ : Ctx) (φ : WFF σ Γ) : Prop :=
@@ -34,7 +35,7 @@ def Derives (S₀ : Set (Hyp σ)) (Γ : Ctx) (φ : WFF σ Γ) : Prop :=
 theorem Derives.entails {Γ : Ctx} {S₀ : Set (Hyp σ)}
     (hS : ∀ x ∈ S₀, x.1.In Γ) {φ : WFF σ Γ} (h : Derives S₀ Γ φ) : Entails S₀ Γ φ := by
   obtain ⟨H, hH, ⟨p⟩⟩ := h
-  exact fun M hM η hη hsat => p.sound (Model.Closed.full hM) η hη
+  exact fun M hM hO η hη hsat => p.sound (Model.Closed.full hM) hO η hη
     (fun x hx => (hS x (hH x hx)).tree) fun x hx => hsat x (hH x hx)
 
 variable [Countable σ.FuncSyms] [Countable σ.RelSyms]
@@ -42,12 +43,12 @@ variable [Countable σ.FuncSyms] [Countable σ.RelSyms]
 /-- ⭐⭐**Model existence**: a consistent set of hypotheses has a closed model. -/
 theorem exists_model {Γ : Ctx} {S₀ : Set (Hyp σ)} (hS : ∀ x ∈ S₀, x.1.In Γ)
     (hc : Cons Γ S₀) :
-    ∃ M : Model.{0} σ, M.Closed ∧ ∃ η : Env M, η.Fits Γ.tree ∧ ∀ x ∈ S₀, sat η x.2 := by
+    ∃ M : Model.{0} σ, M.Closed ∧ M.Onto ∧ ∃ η : Env M, η.Fits Γ.tree ∧ ∀ x ∈ S₀, sat η x.2 := by
   let s₀ : Stage Γ σ := ⟨Γ, rfl, Tree.Le.refl _, S₀, hS, hc⟩
   haveI : Nonempty (Req σ) := ⟨⟨Γ, .top⟩⟩
   obtain ⟨e, he⟩ := exists_surjective_nat (Req σ)
   have H := henk_grow s₀ he
-  refine ⟨Canon.model _ _ H H.serial, Canon.closed H, Canon.env H H.serial,
+  refine ⟨Canon.model _ _ H H.serial, Canon.closed H, Canon.onto H, Canon.env H H.serial,
     Canon.env_fits_lim H (lim_chain s₀ e 0), fun x hx => ?_⟩
   have hx' := holds_of_mem s₀ e (k := 0) hx
   exact (Canon.truth H hx'.lim x.2).mpr hx'
@@ -58,10 +59,10 @@ theorem strong_completeness {Γ : Ctx} {S₀ : Set (Hyp σ)}
   by_contra hn
   have hc : Cons Γ (insert ⟨Γ, φ.neg⟩ S₀) :=
     Cons.of_insert (Ctx.In.refl Γ) fun H hH _ p => hn ⟨H, hH, ⟨Proof.raa p⟩⟩
-  obtain ⟨M, hM, η, hη, hsat⟩ := exists_model (fun x hx => (Set.mem_insert_iff.mp hx).elim
+  obtain ⟨M, hM, hO, η, hη, hsat⟩ := exists_model (fun x hx => (Set.mem_insert_iff.mp hx).elim
     (fun e => e ▸ Ctx.In.refl Γ) (hS x)) hc
   exact hsat _ (Set.mem_insert _ _)
-    (h M hM η hη fun x hx => hsat x (Set.mem_insert_of_mem _ hx))
+    (h M hM hO η hη fun x hx => hsat x (Set.mem_insert_of_mem _ hx))
 
 theorem entails_iff {Γ : Ctx} {S₀ : Set (Hyp σ)} (hS : ∀ x ∈ S₀, x.1.In Γ)
     {φ : WFF σ Γ} : Entails S₀ Γ φ ↔ Derives S₀ Γ φ :=
@@ -69,18 +70,18 @@ theorem entails_iff {Γ : Ctx} {S₀ : Set (Hyp σ)} (hS : ∀ x ∈ S₀, x.1.I
 
 /-- ⭐⭐**Completeness**, for closed models. -/
 theorem completeness {Γ : Ctx} {φ : WFF σ Γ}
-    (h : ∀ (M : Model.{0} σ), M.Closed → ∀ η : Env M, η.Fits Γ.tree → sat η φ) :
+    (h : ∀ (M : Model.{0} σ), M.Closed → M.Onto → ∀ η : Env M, η.Fits Γ.tree → sat η φ) :
     Nonempty (Proof σ Γ [] φ) := by
   obtain ⟨H, hH, ⟨p⟩⟩ := strong_completeness (S₀ := ∅) (fun _ h => h.elim)
-    (fun M hM η hη _ => h M hM η hη)
+    (fun M hM hO η hη _ => h M hM hO η hη)
   obtain rfl : H = [] := List.eq_nil_iff_forall_not_mem.mpr fun x hx => hH x hx
   exact ⟨p⟩
 
 /-- ⭐**Provable just when valid in every closed model**. -/
 theorem proves_iff {Γ : Ctx} {φ : WFF σ Γ} :
     Nonempty (Proof σ Γ [] φ) ↔
-      ∀ (M : Model.{0} σ), M.Closed → ∀ η : Env M, η.Fits Γ.tree → sat η φ :=
-  ⟨fun ⟨p⟩ M hM η hη => p.sound (Model.Closed.full hM) η hη (fun _ h => by cases h)
+      ∀ (M : Model.{0} σ), M.Closed → M.Onto → ∀ η : Env M, η.Fits Γ.tree → sat η φ :=
+  ⟨fun ⟨p⟩ M hM hO η hη => p.sound (Model.Closed.full hM) hO η hη (fun _ h => by cases h)
     (fun _ h => by cases h), completeness⟩
 
 /-- ⭐**Compactness**, for closed models. -/

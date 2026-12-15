@@ -1,9 +1,11 @@
 import QML.QML_v14_SemEqH
+import QML.QML_v14_Onto
 
 /-!
 # QML v14 — soundness of natural deduction on trees
 
-⭐`Proof.sound`: in a full model (every term has a value, `Model.Full`), every environment that
+⭐`Proof.sound`: in a full model (every term has a value, `Model.Full`) with the onto conditions
+in force (`Model.Onto`), every environment that
 fits the judgment's tree and satisfies its hypotheses satisfies its conclusion.  The hypotheses'
 trees lie within the judgment's, which every rule keeps (premises only grow the tree, and `use`
 checks it).  So a new branch or a new root is read by no hypothesis.
@@ -15,7 +17,8 @@ checks it).  So a new branch or a new root is read by no hypothesis.
   (`Env.along_nuE`, `sat_move`);
 * `◇⁰`: opened contents are present (`Env.Fits.opened`), and presence opens;
 * `D_open`: the new branch goes to a successor the frame gives (`Frame.serial`);
-* `inj`: `≡` means identity (`sat_eqH`), and the frame's map is injective (`Model.ev_injK`).
+* `law`: `≡` means identity (`sat_eqH`); injectivity is the frame's (`Model.ev_injK`, …), and the
+  onto axioms' witnesses are `Model.Onto`'s, read through η-expansions (`Term.interp_eta`).
 
 The lemmas are in `QML_v14_SoundBase`.
 -/
@@ -30,10 +33,11 @@ variable [ModalSys] {σ : Signature} {M : Model.{u} σ}
 
 /-! ## Injectivity -/
 
-/-- ⭐**The injectivity laws are sound**: agreement at `t` is agreement everywhere, by the
-    frame's injective value map. -/
-theorem sat_inj (hM : M.Full) {Γ : Ctx} {η : Env M} (hη : η.Fits Γ.tree) {pre post : WFF σ Γ}
-    (hL : InjInst Γ pre post) (h : sat η pre) : sat η post := by
+/-- ⭐**The strong laws are sound**: agreement at `t` is agreement everywhere, by the frame's
+    injective maps; the onto axioms hold by `Model.Onto`. -/
+theorem sat_law (hM : M.Full) (hO : M.Onto) {Γ : Ctx} {η : Env M} (hη : η.Fits Γ.tree)
+    {pre post : WFF σ Γ}
+    (hL : LawInst Γ pre post) (h : sat η pre) : sat η post := by
   cases hL with
   | box hs ha x y =>
     have hv : M.frame.R (η.world Γ.focus) (η.world _) := hη.arrow ha.arrow
@@ -131,11 +135,40 @@ theorem sat_inj (hM : M.Full) {Γ : Ctx} {η : Env M} (hη : η.Fits Γ.tree) {p
         rw [sat_eqH hM _ fit, Term.interp_wkTo, Term.interp_wkTo] at h₃
         exact Frame.Obj.mk_inj (Option.some.inj ((iq _ hq₁).symm.trans (h₃.trans (iq' _ hq₂))))
     rw [ho, ho', e]
+  | @ontoBox k hs t ha B hT hB =>
+    intro x
+    have hf₁ := hη.set (B.inst 0 t) hT x
+    set η₁ := η.set ⟨Γ.focus, .bnd Γ.sd⟩ ⟨_, _, x⟩ with hη₁
+    have hfit₁ : η₁.Fits Γ.tree := hf₁.anti (Γ.le_bind _ hT)
+    have ex : η.sem (η.world Γ.focus) (B.inst 0 t) =
+        η₁.semTy (Bnd.cons (η₁.world t) η₁.ρ₀) (η₁.world Γ.focus) B :=
+      (Env.semTy_world (η := η) (η' := η₁) rfl η.ρ₀ (η.world Γ.focus) _).trans
+        (η₁.sem_inst_zero _ B t)
+    obtain ⟨y, hy⟩ := hO.box_env hs hfit₁ hB (hfit₁.arrowK ha) (cast (congrArg _ ex) x)
+    refine ⟨y, ?_⟩
+    have hf₂ := hf₁.set (Γ := Γ.bind (B.inst 0 t) hT) (.nu B) (hB.mono (Γ.le_bind _ hT)) y
+    rw [sat_eqH hM _ hf₂, Term.interp_eta _ _ _ _ _ hf₂, Term.interp_eta _ _ _ _ _ hf₂]
+    have hne : (⟨Γ.focus, .bnd Γ.sd⟩ : Root) ≠ ⟨Γ.focus, .bnd (Γ.bind (B.inst 0 t) hT).sd⟩ := by
+      rw [Ctx.sd_bind]
+      intro e
+      injection e with _ e
+      injection e with e
+      omega
+    have hR : M.frame.R (η₁.world Γ.focus) (η₁.world t) := hη.arrow ha.arrow
+    set η₂ := η₁.set ⟨(Γ.bind (B.inst 0 t) hT).focus, .bnd (Γ.bind (B.inst 0 t) hT).sd⟩
+      ⟨η₁.world (Γ.bind (B.inst 0 t) hT).focus,
+        η₁.sem (η₁.world (Γ.bind (B.inst 0 t) hT).focus) (.nu B), y⟩ with hη₂
+    have gO : η₂.root ⟨Γ.focus, .bnd (Γ.bind (B.inst 0 t) hT).sd⟩ = some ⟨η₁.world Γ.focus,
+      η₁.sem (η₁.world Γ.focus) (.nu B), y⟩ := if_pos rfl
+    have gN : η₂.root ⟨Γ.focus, .bnd Γ.sd⟩ = some ⟨_, _, x⟩ := (if_neg hne).trans (if_pos rfl)
+    simp only [Env.get, gO, gN, Option.bind_some]
+    erw [M.stepObj_app (η₂.wsem η₂.ρ₀) y (.free t) hR, hy hR]
+    exact congrArg some (Frame.Obj.mk_cast ex x)
 
 /-! ## Soundness -/
 
-/-- ⭐**Soundness** (K), for full models. -/
-theorem Proof.sound (hM : M.Full) {Γ : Ctx} {H : List (Hyp σ)} {φ : WFF σ Γ}
+/-- ⭐**Soundness**, for full models with the onto conditions. -/
+theorem Proof.sound (hM : M.Full) (hO : M.Onto) {Γ : Ctx} {H : List (Hyp σ)} {φ : WFF σ Γ}
     (p : Proof σ Γ H φ) : ∀ η : Env M, η.Fits Γ.tree → (∀ x ∈ H, x.1.tree.Le Γ.tree) →
       (∀ x ∈ H, sat η x.2) → sat η φ := by
   induction p with
@@ -234,8 +267,8 @@ theorem Proof.sound (hM : M.Full) {Γ : Ctx} {H : List (Hyp σ)} {φ : WFF σ Γ
         (hyps_agree hin ag hH)
       rw [sat_wk] at h
       exact (sat_agree χ ag).mpr h
-  | inj hL _ ih =>
+  | law hL _ ih =>
       intro η hη hin hH
-      exact sat_inj hM hη hL (ih η hη hin hH)
+      exact sat_law hM hO hη hL (ih η hη hin hH)
 
 end V14

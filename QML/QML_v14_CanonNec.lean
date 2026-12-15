@@ -333,7 +333,7 @@ theorem ev_injK (H : Henk g S) {k : Kind} (hs : ModalSys.inj .box k = true) {w v
       (s.wk (Grow.cx_inc hn h hN))).move ((g.cx _ w.1 hN).nuE _ (g.cx _ w.1 hN).here ha)⟩ := by
     rw [WFF.eqH_nu_move (Ctx.Inc.refl _) _ _ ha, Term.wk_self, Term.wk_self]
     exact e'
-  exact Holds.map hpre (.inj (.box hs hK' _ _) (Proof.hyp List.mem_cons_self))
+  exact Holds.map hpre (.law (.box hs hK' _ _) (Proof.hyp List.mem_cons_self))
 
 /-- ⭐**The lift law's premise from `≡` of the grafts** at every successor of `v`, by
     `henk_nu` at `v`: a witness of its failure is a new branch of `v`, one of the focus's. -/
@@ -377,7 +377,7 @@ theorem ev_liftK (H : Henk g S) {k : Kind} (hs : ModalSys.inj .liftB k = true) {
   refine ob_eq_iff.mpr ?_
   unfold EqAt
   refine Holds.map (holds_liftB H hK' _ _ fun N hn' hN' l hvl ha => ?_)
-    (.inj (.liftB hs hK' _ _) (Proof.hyp List.mem_cons_self))
+    (.law (.liftB hs hK' _ _) (Proof.hyp List.mem_cons_self))
   have e' := e ⟨l, N, ha.has.2⟩ ⟨N, hvl⟩
   rw [← ob_wk (hn.trans hn') (h' := hN') t, ← ob_wk (hn.trans hn') (h' := hN') s,
     ev_val hB _ _ _ ha, ev_val hB _ _ _ ha, cast_inj, val_eq_iff] at e'

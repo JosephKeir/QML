@@ -133,7 +133,7 @@ def Der.Mem {k : Bool} (z : Hyp σ) : {C : Ctx} → {Δ Θ : List (Hyp σ)} → 
   | _, Δ, Θ, .opnL _ _ d => z ∈ Δ ∨ z ∈ Θ ∨ Der.Mem z d
   | _, Δ, Θ, .opnR _ _ _ d => z ∈ Δ ∨ z ∈ Θ ∨ Der.Mem z d
   | _, Δ, Θ, .serial _ _ d => z ∈ Δ ∨ z ∈ Θ ∨ Der.Mem z d
-  | _, Δ, Θ, .inj _ _ d₁ d₂ => z ∈ Δ ∨ z ∈ Θ ∨ Der.Mem z d₁ ∨ Der.Mem z d₂
+  | _, Δ, Θ, .law _ _ d₁ d₂ => z ∈ Δ ∨ z ∈ Θ ∨ Der.Mem z d₁ ∨ Der.Mem z d₂
   | _, Δ, Θ, .cut _ _ d₁ d₂ => z ∈ Δ ∨ z ∈ Θ ∨ Der.Mem z d₁ ∨ Der.Mem z d₂
 
 /-! ## The property -/
@@ -141,7 +141,7 @@ def Der.Mem {k : Bool} (z : Hyp σ) : {C : Ctx} → {Δ Θ : List (Hyp σ)} → 
 /-- ⭐**A seed**: a formula a rule brings in from nowhere, reflexivity's equation or an
     injectivity law's premise or conclusion (plan §7.2j).  It has no relation symbol. -/
 def Hyp.Seed (e : Hyp σ) : Prop :=
-  e.2.IsEq ∨ (∃ post, InjInst e.1 e.2 post) ∨ ∃ pre, InjInst e.1 pre e.2
+  e.2.IsEq ∨ (∃ post, LawInst e.1 e.2 post) ∨ ∃ pre, LawInst e.1 pre e.2
 
 theorem Hyp.Seed.not_occ {e : Hyp σ} (h : e.Seed) (r : σ.RelSyms) : ¬ e.2.Occ r := by
   rcases h with h | ⟨_, h⟩ | ⟨_, h⟩
@@ -340,7 +340,7 @@ theorem Der.subformula : ∀ {C : Ctx} {Δ Θ : List (Hyp σ)} (d : Der σ false
       · exact SubOf.memL h
       · exact SubOf.memR h
       · exact Der.subformula d h
-  | C, _, _, @Der.inj _ _ _ _ Γ _ _ hx pre post hL d₁ d₂, _, h => by
+  | C, _, _, @Der.law _ _ _ _ Γ _ _ hx pre post hL d₁ d₂, _, h => by
       rcases h with h | h | h | h
       · exact SubOf.memL h
       · exact SubOf.memR h

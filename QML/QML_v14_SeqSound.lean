@@ -17,10 +17,10 @@ variable [ModalSys] {σ : Signature}
 /-- ⭐⭐**Tree sequents are sound**: in a full model, an environment fitting the tree that satisfies
     every formula on the left satisfies one on the right. -/
 theorem Der.sound {k : Bool} {C : Ctx} {Δ Θ : List (Hyp σ)} (d : Der σ k C Δ Θ) (hΔ : HypsIn Δ C)
-    (hΘ : HypsIn Θ C) {M : Model σ} (hM : M.Full) (η : Env M) (hη : η.Fits C.tree)
+    (hΘ : HypsIn Θ C) {M : Model σ} (hM : M.Full) (hO : M.Onto) (η : Env M) (hη : η.Fits C.tree)
     (hs : ∀ x ∈ Δ, sat η x.2) : ∃ x ∈ Θ, sat η x.2 := by
   by_contra hn
-  refine (d.toND hΔ hΘ).sound hM η hη (fun x hx => (Der.hypsIn hΔ hΘ x hx).tree)
+  refine (d.toND hΔ hΘ).sound hM hO η hη (fun x hx => (Der.hypsIn hΔ hΘ x hx).tree)
     (fun x hx => ?_)
   rcases List.mem_append.mp hx with hx | hx
   · exact hs x hx

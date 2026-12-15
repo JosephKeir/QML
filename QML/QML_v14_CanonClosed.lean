@@ -1,4 +1,5 @@
 import QML.QML_v14_CanonGT
+import QML.QML_v14_SemEta
 
 /-!
 # QML v14 — the canonical model is closed
@@ -324,16 +325,6 @@ theorem realises_atUnit (u : WRef) (A : Ty) : Realises H hSer (.atUnit u) A (.at
 
 /-! ## Binders: helpers -/
 
-theorem Model.nuVal_eq (M : Model σ) {w : M.frame.W} {F : M.frame.W → SemTy M.frame.W}
-    {I : M.frame.W → Option M.frame.Obj} (q : M.frame.Nec w F)
-    (hq : ∀ v hv, I v = some ⟨w, F v, M.ev q v hv⟩) : M.nuVal w F I = some ⟨w, .nu w F, q⟩ := by
-  have h : ∃ q : M.frame.Nec w F, ∀ v hv, I v = some ⟨w, F v, M.ev q v hv⟩ := ⟨q, hq⟩
-  unfold Model.nuVal
-  rw [dif_pos h]
-  have e : h.choose = q := M.ev_inj fun v hv =>
-    obj_dom (F := M.frame) (Option.some.inj ((h.choose_spec v hv).symm.trans (hq v hv)))
-  rw [e]
-
 theorem gom_castP {L : Tree} {bd : ℕ} {hg : L.Good bd} {ρ : Pos → Pos} {ν : Root → Name}
     {n : ℕ} (N : Tree.Moves ρ L (g.L n) ν) {p p' : Pos} {T : Ty} (e : p = p')
     (G : GTb σ L bd hg p T) : gom (S := S) (hSer := hSer) N (GT.castP e G) = gom N G := by
@@ -530,20 +521,6 @@ theorem _root_.V14.Tree.WfTy.of_sk {L : Tree} {p : Pos} {A : Ty} (hA : L.WfTy p 
     intro _ h
     exact .dia fun b hb f => ih b (fun q hq => hb q (h.has q hq)) f
       (h.add (fun h' => hb _ h' List.mem_cons_self) f)
-
-theorem Model.diaVal_eq (M : Model σ) {w : M.frame.W} {F : M.frame.W → SemTy M.frame.W}
-    {E : M.frame.W → Prop} {I : M.frame.W → Option M.frame.Obj} (q : M.frame.Pos w F)
-    (hE : ∀ v, M.ext q v ↔ M.frame.R w v ∧ E v)
-    (hI : ∀ v hv, I v = some ⟨v, F v, M.cont q v hv⟩) :
-    M.diaVal w F E I = some ⟨w, .dia w F, q⟩ := by
-  have h : ∃ q : M.frame.Pos w F, (∀ v, M.ext q v ↔ M.frame.R w v ∧ E v) ∧
-      ∀ v (hv : M.ext q v), I v = some ⟨v, F v, M.cont q v hv⟩ := ⟨q, hE, hI⟩
-  unfold Model.diaVal
-  rw [dif_pos h]
-  have e : h.choose = q := M.pos_inj (fun v => (h.choose_spec.1 v).trans (hE v).symm)
-    fun v hp hq => obj_dom (F := M.frame)
-      (Option.some.inj ((h.choose_spec.2 v hp).symm.trans (hI v hq)))
-  rw [e]
 
 theorem pos_mk {w : g.World} {A : Ty} {F : g.World → SemTy g.World}
     (hA : (fun v => SemTy.ofTy (RefMap.cons v (ws₀ g)) v A) = F)

@@ -148,4 +148,49 @@ theorem WFF.eqH_dia_nu {Γ : Ctx} {A : Ty} (t s : Term σ Γ.toView (.dia A)) :
     WFF.eqH (.dia A) t s = .nu Γ.focus Γ.here (WFF.eqHDiaNu t s) :=
   WFF.eqH_dia_both t s
 
+/-! ## The onto laws' formulas -/
+
+theorem Ctx.le_bind (Γ : Ctx) (T : Ty) (hT : Γ.toView.WfTy T) : Γ.tree.Le (Γ.bind T hT).tree :=
+  Tree.le_modify fun ℓ hℓ => Layer.le_bindF (Tree.slotsBelow_nextSlot _ _ ℓ hℓ) T
+
+theorem Ctx.sd_bind (Γ : Ctx) (T : Ty) (hT : Γ.toView.WfTy T) : (Γ.bind T hT).sd = Γ.sd + 1 := by
+  unfold Ctx.sd
+  change (Γ.tree.modify _ Γ.focus).nextSlot = _
+  rw [Tree.nextSlot_bind _ _ _ _ Γ.here]
+  exact Nat.max_eq_left (Nat.le_succ _)
+
+/-- The newest slot, typed. -/
+theorem Ctx.ty_slot (Γ : Ctx) (T : Ty) (hT : Γ.toView.WfTy T) :
+    (Γ.bind T hT).toView.Ty (.root ⟨Γ.focus, .bnd Γ.sd⟩) T :=
+  ⟨rfl, Tree.entry_bind_self Γ.here Γ.sd T⟩
+
+/-- The two binders of an onto law: `∀n : T`, then `∃o : U`. -/
+abbrev Ctx.bind₂ (Γ : Ctx) {T U : Ty} (hT : Γ.toView.WfTy T) (hU : Γ.toView.WfTy U) : Ctx :=
+  (Γ.bind T hT).bind U (hU.mono (Γ.le_bind T hT))
+
+theorem Ctx.le_bind₂ (Γ : Ctx) {T U : Ty} (hT : Γ.toView.WfTy T) (hU : Γ.toView.WfTy U) :
+    Γ.tree.Le (Γ.bind₂ hT hU).tree :=
+  (Γ.le_bind T hT).trans (Ctx.le_bind _ _ _)
+
+/-- The outer slot `n`, in the inner body. -/
+abbrev Ctx.slotN (Γ : Ctx) : Addr := .root ⟨Γ.focus, .bnd Γ.sd⟩
+
+/-- The inner slot `o`, in the inner body. -/
+abbrev Ctx.slotO (Γ : Ctx) {T : Ty} (hT : Γ.toView.WfTy T) : Addr :=
+  .root ⟨Γ.focus, .bnd (Γ.bind T hT).sd⟩
+
+theorem Ctx.ty_slotN (Γ : Ctx) {T U : Ty} (hT : Γ.toView.WfTy T) (hU : Γ.toView.WfTy U) :
+    (Γ.bind₂ hT hU).toView.Ty Γ.slotN T :=
+  ⟨rfl, (Ctx.le_bind _ _ _).ref (Γ.ty_slot T hT).2⟩
+
+/-- ⭐**The box onto law** (step 5c), at an arrow `Γ.focus → t`: every object of `B`'s value
+    type at `t` is some `ν`-object's value there, `∀n : B[t]. ∃o : ν.B. o.app t ≡ n`. -/
+def WFF.ontoBox (Γ : Ctx) {B : Ty} {t : Pos} (ha : Γ.tree.Arrow Γ.focus t)
+    (hT : Γ.toView.WfTy (B.inst 0 t)) (hB : Γ.toView.WfTy (.nu B)) : WFF σ Γ :=
+  have hle := Γ.le_bind₂ hT hB
+  .all _ hT (.ex _ _ (WFF.eqH (B.inst 0 t)
+    (Term.eta _ (.step (Γ.slotO hT) (.app (.free t)))
+      ⟨rfl, B, ((Γ.bind _ hT).ty_slot (.nu B) _).2, hle.sk.arrow ha, rfl⟩ (hT.mono hle))
+    (Term.eta _ Γ.slotN (Γ.ty_slotN hT hB) (hT.mono hle))))
+
 end V14

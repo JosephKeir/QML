@@ -1756,3 +1756,8 @@ user (spec §5.20): (a) analytic naming rule, (b) cut-free completeness of tree 
   `Tree.LiftK`/`Frame.LiftK` (comp = 4 ∧ s→t, eucl = 5 ∧ t→s), premise `ν_t (≡ body).move liftE`
   (no goto), `Model.ev_liftK`/`cont_liftK`, canonical via `nu_witness_at` + shared `Canon.pos_bad`.
   All v14 builds, no sorry, CHOICE-OK. Dead-end `t` collapses the type at `s`: user accepts, no exception. Next: 5c (onto).
+- 2026-12-15: inj lifts committed `a69c9e0`. 5c started: onto rows as AXIOMS (user decided; lifts
+  only at □A/◇A). InjInst → LawInst (onto = pre ⊤, reuses all rule cases). Box row BUILT,
+  uncommitted: WFF.ontoBox, Model.Onto (QML_v14_Onto; soundness/completeness now over closed+Onto
+  models), Term.interp_eta (QML_v14_SemEta), Canon.onto (QML_v14_CanonOnto via truth lemma +
+  WfTy.map). All v14 builds, CHOICE-OK. Next: dia row, strong D, lifts.

@@ -362,14 +362,14 @@ theorem toDer : ∀ {Γ : Ctx} {H : List (Hyp σ)} {φ : WFF σ Γ}, Proof σ Γ
       obtain ⟨d'⟩ := wkn (Θ' := [⟨_, φ⟩, ⟨Γ, .nu m hm φ⟩]) d (List.Subset.refl _) (by subs)
         (hH.mono hC) (HypsIn.cons (hx := Ctx.In.refl _) (in_one hC))
       exact ⟨.nuR List.mem_cons_self (Hyp.reads_self Γ _) d'⟩
-  | Γ, H, _, .inj (pre := pre) (post := post) hL p, hH => by
+  | Γ, H, _, .law (pre := pre) (post := post) hL p, hH => by
       have hx : Γ.In Γ := Ctx.In.refl Γ
       obtain ⟨d⟩ := toDer p hH
       obtain ⟨d₁⟩ := wkn (Θ' := [⟨Γ, pre⟩, ⟨Γ, post⟩]) d (List.Subset.refl _) (by subs) hH
         (HypsIn.cons (hx := hx) (in_one hx))
       obtain ⟨dI⟩ := axSame (k := true) (C := Γ) (Δ := ⟨Γ, post⟩ :: H) (Θ := [⟨Γ, post⟩])
         List.mem_cons_self List.mem_cons_self hx
-      exact ⟨.inj hx hL d₁ dI⟩
+      exact ⟨.law hx hL d₁ dI⟩
   | Γ, H, _, .nu_elim (m := m) (hm := hm) (φ := φ) ha p, hH => by
       have hx : Γ.In Γ := Ctx.In.refl Γ
       obtain ⟨d⟩ := toDer p hH

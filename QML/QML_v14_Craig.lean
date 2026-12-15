@@ -970,8 +970,8 @@ theorem CraigStmt.opnL {Δ Θ : List (Hyp σ)} {Γ : Ctx} {x : Hyp σ} {y : Addr
 /-! ## Injectivity -/
 
 /-- ⭐**Injectivity**: its formulas have no relation symbol, so both join the first part. -/
-theorem CraigStmt.inj {Δ Θ : List (Hyp σ)} {Γ : Ctx} (hx : Γ.In C)
-    {pre post : WFF σ (Γ.on C hx)} (hL : InjInst _ pre post)
+theorem CraigStmt.law {Δ Θ : List (Hyp σ)} {Γ : Ctx} (hx : Γ.In C)
+    {pre post : WFF σ (Γ.on C hx)} (hL : LawInst _ pre post)
     (ih₁ : CraigStmt C f hf Δ (⟨_, pre⟩ :: Θ)) (ih₂ : CraigStmt C f hf (⟨_, post⟩ :: Δ) Θ) :
     CraigStmt C f hf Δ Θ :=
   two (A₁ := []) (B₁ := [⟨_, pre⟩]) (A₂ := [⟨_, post⟩]) (B₂ := []) (fun _ _ => True)
@@ -983,6 +983,6 @@ theorem CraigStmt.inj {Δ Θ : List (Hyp σ)} {Γ : Ctx} (hx : Γ.In C)
       rcases hy with rfl | rfl
       · exact ((hL.not_occ r).1 ho).elim
       · exact ((hL.not_occ r).2 ho).elim)
-    fun _ _ _ _ d₁ d₂ => ⟨.inj hx hL d₁ d₂⟩
+    fun _ _ _ _ d₁ d₂ => ⟨.law hx hL d₁ d₂⟩
 
 end V14

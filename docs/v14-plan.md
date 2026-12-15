@@ -1324,7 +1324,7 @@ case split).
   step 2 (injectivity) and step 3 (onto).
 * Everything rebuilds; `cc14` still prints CHOICE-OK.
 
-**Step 2, injectivity: DONE: box row `afd41ce`, dia row `cbcdb61`, lift rows committed after.**
+**Step 2, injectivity: DONE (box `afd41ce`, dia `cbcdb61`, lifts `a69c9e0`).**
 * *Shape.*  One law predicate, `InjInst Γ pre post` (`QML_v14_Proof`), and one rule per
   calculus:
   * `Proof.inj : InjInst Γ pre post → Proof Γ H pre → Proof Γ H post`;
@@ -1389,6 +1389,38 @@ case split).
     `(s, u)` gives `inj liftB comp` (and `dia` similarly): the plan's dependency, for the map
     of flags later.  The user accepts the dead-end collapse as what the law says (2026-12-15): no
     exception for it; those who want these laws will mostly want D too.
+
+**Step 3 (5c), the onto rows as axioms: box row DONE (2026-12-15).**
+* ⏳ *To revisit later (user, 2026-12-15): strong D in the maps paradigm.*  Read at `𝟙`, the dia
+  map is the extent map of `◇𝟙` objects (contents carry nothing; `pos_inj`).  Weak D: its
+  codomain (the successors) is nonempty; strong D: its image is nonempty; naming at `𝟙` (dia
+  onto, edge, at `𝟙`): it is onto — so naming at `𝟙` with D gives strong D (for the flag map).
+  The injectivity partner is the dia row's inj at `𝟙` (distinct `◇𝟙` objects have disjoint
+  extents).  The user's reading, D as a map out of `𝟙`: injectivity vacuous, surjectivity =
+  uniqueness of `◇𝟙` objects; such a map would make a new extent (D18), as would `□φ → ◇φ`
+  as a map.  Kept for now: strong D as the axiom `∃o : ◇𝟙. ◇_o ⊤`.
+* *Decided (user, 2026-12-15)*: each onto row is an axiom, `∀n ∃o. fact`, not V13's `cover`
+  rule (interderivable: `cover` = the axiom, then `∀L`, `∃L`).  Lift rows only at `□A`
+  (`ν.@▢0 A`, any `A`) and `◇A`: in V14 a `ν`-object's values are held where it is held, so a
+  general `ν.B` (e.g. `ν.base`) has no lift.  Order: box/dia rows, strong D, lift rows.
+* *One law predicate*: `InjInst` is now `LawInst Γ pre post` (rule `Proof.law`/`Der.law`,
+  `ModalSys.HasLaw` covers inj, onto and strong D).  An onto axiom is a law with `pre = ⊤`, so the
+  proof and sequent rules, cut elimination, the subformula property (seeds) and Craig need no new
+  rule cases.
+* *Box row*: `WFF.ontoBox` (`QML_v14_EqHDef`): `∀n : B[t]. ∃o : ν.B. o.app t ≡ n`, the terms
+  η-expansions of the slots' addresses (`Ctx.slotN`, `Ctx.slotO`).  `LawInst.ontoBox`.
+  * Transport: `WFF.ontoBox_move` (`SeqMap`, by `Term.move_eta`), `WFF.ontoBox_subst`
+    (`SeqSubst`, by `Term.subst_eta`); `not_occ`, `hasLaw`.
+  * Semantics: `Model.Onto` (new `QML_v14_Onto`), a predicate like `Model.Closed`: for families
+    of well-formed types under maps of references respecting a tree's arrows.  Soundness and the
+    completeness theorems now range over closed models satisfying it (`Model.one_onto`).
+    New general lemma `Term.interp_eta` (`QML_v14_SemEta`): an η-expanded address means the
+    address's object (moved there: `Model.nuVal_eq`, `Model.diaVal_eq`).
+  * Completeness: `Canon.onto` (new `QML_v14_CanonOnto`): the axiom at a stage holding a renamed
+    copy of the type (`Tree.WfTy.map` along `Tree.PosMap`, `Ty.ren_eq_move`) holds there, so by
+    the truth lemma the canonical environment satisfies it (`Model.box_of_sat`), and the
+    preimages carry back (`Model.box_transfer`, `fam_ws`).
+* Next: the dia row, then strong D, then the `□A`/`◇A` lift rows.
 
 ### 7.3 Terms' values: operations, with a Henkin fallback
 

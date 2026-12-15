@@ -20,14 +20,6 @@ variable [ModalSys] {σ : Signature}
 
 /-! ## The newest slot -/
 
-theorem Ctx.le_bind (Γ : Ctx) (T : Ty) (hT : Γ.toView.WfTy T) : Γ.tree.Le (Γ.bind T hT).tree :=
-  Tree.le_modify fun ℓ hℓ => Layer.le_bindF (Tree.slotsBelow_nextSlot _ _ ℓ hℓ) T
-
-/-- The newest slot, typed. -/
-theorem Ctx.ty_slot (Γ : Ctx) (T : Ty) (hT : Γ.toView.WfTy T) :
-    (Γ.bind T hT).toView.Ty (.root ⟨Γ.focus, .bnd Γ.sd⟩) T :=
-  ⟨rfl, Tree.entry_bind_self Γ.here Γ.sd T⟩
-
 /-- The newest slot, as a base term. -/
 abbrev Term.slot (Γ : Ctx) : Term σ (Γ.bind .base .base).toView .base :=
   .var _ (Γ.ty_slot .base .base)

@@ -278,8 +278,8 @@ theorem WFF.not_occ_eqH (r : σ.RelSyms) : ∀ (T : Ty) {Γ : Ctx} (t s : Term �
     all_goals simp only [Ty.size, Ty.size_inst]
     all_goals omega
 
-/-- ⭐**The injectivity laws are logical**: neither formula has a relation symbol. -/
-theorem InjInst.not_occ {Γ : Ctx} {pre post : WFF σ Γ} (h : InjInst Γ pre post)
+/-- ⭐**The strong laws are logical**: neither formula has a relation symbol. -/
+theorem LawInst.not_occ {Γ : Ctx} {pre post : WFF σ Γ} (h : LawInst Γ pre post)
     (r : σ.RelSyms) : ¬ pre.Occ r ∧ ¬ post.Occ r := by
   cases h with
   | box hs ha x y =>
@@ -300,5 +300,9 @@ theorem InjInst.not_occ {Γ : Ctx} {pre post : WFF σ Γ} (h : InjInst Γ pre po
     rw [WFF.eqH_dia_nu] at h₀
     simp only [WFF.Occ] at ho h₀
     exact h₀ ((WFF.occ_move r _ _).mp ho)
+  | ontoBox hs ha hT hB =>
+    refine ⟨fun ho => ho, fun ho => ?_⟩
+    simp only [WFF.ontoBox, WFF.Occ] at ho
+    exact WFF.not_occ_eqH r _ _ _ ho
 
 end V14

@@ -35,37 +35,39 @@ theorem Hyp.Reads.not_triv {C : Ctx} {x : Hyp σ} {Γ : Ctx} {φ : WFF σ Γ}
 
 /-! ## The invariant -/
 
-/-- Some injectivity flag is on. -/
-def ModalSys.HasInj : Prop := ∃ m k, ModalSys.inj m k = true
+/-- Some strong law is in force: an injectivity or onto flag, or strong D. -/
+def ModalSys.HasLaw : Prop :=
+  (∃ m k, ModalSys.inj m k = true) ∨ (∃ m k, ModalSys.onto m k = true) ∨ ModalSys.DStrongW = true
 
-theorem InjInst.hasInj {Γ : Ctx} {pre post : WFF σ Γ} (h : InjInst Γ pre post) :
-    ModalSys.HasInj := by
+theorem LawInst.hasLaw {Γ : Ctx} {pre post : WFF σ Γ} (h : LawInst Γ pre post) :
+    ModalSys.HasLaw := by
   cases h with
-  | @box k hs => exact ⟨.box, k, hs⟩
-  | @dia k hs => exact ⟨.dia, k, hs⟩
-  | @liftB k hs => exact ⟨.liftB, k, hs⟩
-  | @liftD k hs => exact ⟨.liftD, k, hs⟩
+  | @box k hs => exact .inl ⟨.box, k, hs⟩
+  | @dia k hs => exact .inl ⟨.dia, k, hs⟩
+  | @liftB k hs => exact .inl ⟨.liftB, k, hs⟩
+  | @liftD k hs => exact .inl ⟨.liftD, k, hs⟩
+  | @ontoBox k hs => exact .inr (.inl ⟨.box, k, hs⟩)
 
 /-- ⭐**The invariant of the dispatcher**: the hypotheses on the tree, the right ones at places
-    reached from `f`, the left ones reached or trivial; and, with an injectivity flag on, every
+    reached from `f`, the left ones reached or trivial; and, with a strong law in force, every
     place reached (the laws stand anywhere). -/
 structure Craig.Inv (C : Ctx) (f : Pos) (Δ Θ : List (Hyp σ)) : Prop where
   inΔ : HypsIn Δ C
   inΘ : HypsIn Θ C
   left : ∀ x ∈ Δ, C.tree.Reach f x.1.focus ∨ x.Triv
   right : ∀ y ∈ Θ, C.tree.Reach f y.1.focus
-  all : ModalSys.HasInj → ∀ q, C.tree.Has q → C.tree.Reach f q
+  all : ModalSys.HasLaw → ∀ q, C.tree.Has q → C.tree.Reach f q
 
 /-- A larger tree with the same places reaches them all again. -/
 theorem Craig.all_back {L L' : Tree} {f : Pos} (h₁ : L.Sk L') (h₂ : L'.Sk L)
-    (h : ModalSys.HasInj → ∀ q, L.Has q → L.Reach f q) :
-    ModalSys.HasInj → ∀ q, L'.Has q → L'.Reach f q :=
+    (h : ModalSys.HasLaw → ∀ q, L.Has q → L.Reach f q) :
+    ModalSys.HasLaw → ∀ q, L'.Has q → L'.Reach f q :=
   fun hi q hq => (h hi q (h₂.has q hq)).mono h₁
 
 /-- A new branch hangs from a place reached. -/
 theorem Craig.all_nu {C Γ : Ctx} {f : Pos} (hL : Γ.tree = C.tree) (m : Pos) (hm : Γ.tree.Has m)
-    (h : ModalSys.HasInj → ∀ q, C.tree.Has q → C.tree.Reach f q) :
-    ModalSys.HasInj → ∀ q, (Γ.nu m hm).tree.Has q → (Γ.nu m hm).tree.Reach f q := by
+    (h : ModalSys.HasLaw → ∀ q, C.tree.Has q → C.tree.Reach f q) :
+    ModalSys.HasLaw → ∀ q, (Γ.nu m hm).tree.Has q → (Γ.nu m hm).tree.Reach f q := by
   intro hi q hq
   have hS : C.tree.Sk (Γ.nu m hm).tree := (Ctx.in_nu hL m hm).tree.sk
   rcases Tree.has_add hq with rfl | hq'
@@ -77,7 +79,7 @@ namespace Craig.Inv
 variable {C : Ctx} {f : Pos} {Δ Θ : List (Hyp σ)}
 
 theorem mono (h : Craig.Inv C f Δ Θ) {C' : Ctx} (hC : C.In C')
-    (hall : ModalSys.HasInj → ∀ q, C'.tree.Has q → C'.tree.Reach f q) : Craig.Inv C' f Δ Θ :=
+    (hall : ModalSys.HasLaw → ∀ q, C'.tree.Has q → C'.tree.Reach f q) : Craig.Inv C' f Δ Θ :=
   ⟨h.inΔ.mono hC, h.inΘ.mono hC, fun x hx => (h.left x hx).imp_left (Tree.Reach.mono hC.tree.sk),
     fun y hy => (h.right y hy).mono hC.tree.sk, hall⟩
 
@@ -225,9 +227,9 @@ theorem craigA {f : Pos} : ∀ {C : Ctx} {Δ Θ : List (Hyp σ)}, Der σ false C
       have hf' := hC.tree.sk.has _ hf
       exact CraigStmt.serial hD hp (hf' := hf')
         (craigA d hf' (I.mono hC (Craig.all_nu rfl _ hp I.all)))
-  | C, _, _, @Der.inj _ _ _ _ Γ _ _ hx pre post hL d₁ d₂, hf, I => by
-      have hr : C.tree.Reach f Γ.focus := I.all hL.hasInj _ (hx.tree.sk.has _ Γ.here)
-      exact CraigStmt.inj hx hL (craigA d₁ hf (I.addR (y := ⟨_, pre⟩) (Ctx.on_in Γ C hx) hr))
+  | C, _, _, @Der.law _ _ _ _ Γ _ _ hx pre post hL d₁ d₂, hf, I => by
+      have hr : C.tree.Reach f Γ.focus := I.all hL.hasLaw _ (hx.tree.sk.has _ Γ.here)
+      exact CraigStmt.law hx hL (craigA d₁ hf (I.addR (y := ⟨_, pre⟩) (Ctx.on_in Γ C hx) hr))
         (craigA d₂ hf (I.addL (x := ⟨_, post⟩) (Ctx.on_in Γ C hx) (.inl hr)))
   | _, _, _, .cut hk _ _ _, _, _ => absurd hk Bool.false_ne_true
 
@@ -241,7 +243,7 @@ theorem craigA {f : Pos} : ∀ {C : Ctx} {Δ Θ : List (Hyp σ)}, Der σ false C
 theorem Der.craig {k : Bool} {Γ : Ctx} {Δ₁ Θ₁ Δ₂ Θ₂ : List (Hyp σ)}
     (d : Der σ k Γ (Δ₁ ++ Δ₂) (Θ₁ ++ Θ₂)) (h₁ : HypsIn (Δ₁ ++ Θ₁) Γ) (h₂ : HypsIn (Δ₂ ++ Θ₂) Γ)
     (hr : ∀ x ∈ Δ₁ ++ Θ₁ ++ (Δ₂ ++ Θ₂), Γ.tree.Reach Γ.focus x.1.focus)
-    (hall : ModalSys.HasInj → ∀ q, Γ.tree.Has q → Γ.tree.Reach Γ.focus q) :
+    (hall : ModalSys.HasLaw → ∀ q, Γ.tree.Has q → Γ.tree.Reach Γ.focus q) :
     ∃ χ : WFF σ Γ, Itp Γ Γ.focus Γ.here Δ₁ Θ₁ Δ₂ Θ₂ χ := by
   have hΔ : HypsIn (Δ₁ ++ Δ₂) Γ := HypsIn.append h₁.app_left h₂.app_left
   have hΘ : HypsIn (Θ₁ ++ Θ₂) Γ := HypsIn.append h₁.app_right h₂.app_right
@@ -260,7 +262,7 @@ theorem Der.craig {k : Bool} {Γ : Ctx} {Δ₁ Θ₁ Δ₂ Θ₂ : List (Hyp σ)
     relation symbols occur in both `φ` and `ψ`.  With an injectivity flag on, the context's focus
     must reach every place of its tree. -/
 theorem Proof.craig {Γ : Ctx} {φ ψ : WFF σ Γ} (p : Nonempty (Proof σ Γ [] (φ.imp ψ)))
-    (hall : ModalSys.HasInj → ∀ q, Γ.tree.Has q → Γ.tree.Reach Γ.focus q) :
+    (hall : ModalSys.HasLaw → ∀ q, Γ.tree.Has q → Γ.tree.Reach Γ.focus q) :
     ∃ χ : WFF σ Γ, Nonempty (Proof σ Γ [] (φ.imp χ)) ∧ Nonempty (Proof σ Γ [] (χ.imp ψ)) ∧
       ∀ r, χ.Occ r → φ.Occ r ∧ ψ.Occ r := by
   have hx := Ctx.In.refl Γ
