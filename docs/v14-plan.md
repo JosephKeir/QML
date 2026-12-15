@@ -1544,6 +1544,9 @@ Written up in `docs/writeup-notes.md` §11.  Summary:
   * None of this is checked in Lean.  Semantic lemmas over `Model.Onto` would confirm the
     implications, and completeness turns them into derivability.
 
+*Barcan forms (2026-12-15, paper):* write-up §12.  Converse Barcan forms are K-theorems; the Barcan forms are
+K's onto row (both halves); strong B is Barcan under B; in S4/S5 strong T with a strong lift gives it.
+
 ### 7.2m Strong laws indexed by axiom (decided and built 2026-12-15)
 
 * *Why.*  The value rows were indexed by arrow patterns (the shape of the arrows, whichever axiom made them),

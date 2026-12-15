@@ -385,3 +385,44 @@ presence needs an arrow.
 * From the strong flags to the weak ones beyond their gating (each needs its axiom).
 * `inj dia k` versus the built-in extensionality of possible objects (`pos_inj`): the row is strictly
   stronger, comparing at one world instead of all.
+
+## 12. The Barcan forms (V14, 2026-12-15)
+
+*(Paper; not checked in Lean.  Literature from memory, to verify.  Flags as in §11.)*
+
+**No textbook Barcan formula.**  Base objects belong to their world: a variable bound at `w` cannot be used
+at a successor.  Objects cross worlds only as necessary objects `y : □A` (`ν.@▢0 A`, a value at each
+successor) or possible objects `o : ◇A` (a content where present).  Each Barcan form becomes a statement
+about one of these kinds, and each lines up with K's map for that kind.
+
+**Converse Barcan forms: theorems of K.**  They say that K's maps exist.
+* `□∀x:A φ(x) → ∀y:□A □φ(y's value)`: instantiate the `∀` at each successor with `y`'s value there.
+* `∃o:◇A ◇_o φ(o's content) → ◇∃x:A φ(x)`: the content, where present, is an object there.
+
+**Barcan forms proper: K's strong row.**  They say that K's maps are onto.
+* *Necessary objects:* `∀y:□A □φ(y's value) → □∀x:A φ(x)`, and dually `◇∃x:A φ → ∃y:□A ◇φ(y's value)`.
+  Both need every object at a successor to be some necessary object's value there: `onto box edge`
+  (comprehension), at the types `□A`.  Conversely, the form with a parameter at the successor gives the
+  row back.
+* *Possible objects:* the possibilist form `◇∃x:A φ → ∃o:◇A ◇_o φ(o's content)` is `onto dia edge`
+  (naming).
+* *Constant domains:* K's map for necessary objects a bijection, `onto box edge` with `inj box edge`.  This
+  is Kripke's trans-world individuals, read as one-to-one counterpart maps.
+* *Identity:* necessity of identity is built in (`≡` at `□A` is agreement at every successor); necessity of
+  distinctness is `inj box edge`.
+* This matches functor and counterpart semantics (Ghilardi): the Barcan formula is surjectivity of the
+  transition maps, its converse their totality.  To verify.
+
+**Where it sits.**  Each axiom's strong row is a Barcan formula along that axiom's arrow operation: T's at
+the loop, B's along the converse, 4's and 5's for `□A`/`◇A` objects through the lifts.  The Barcan formula
+proper is K's row: outside the cube, two optional flags (plan §2.4).  It is reached from the cube in two
+ways (§11):
+* *Strong B is Barcan under B.*  With B on, every arrow is one of B's value pairs, so B's row and K's row
+  say the same.  Strong B for necessary objects gives their Barcan form; for possible objects, the
+  possibilist form.  This is §3's split, found again.
+* *In S4 and S5, strong T with a strong lift gives Barcan:* strong T with strong 4's lift (or 5's) gives
+  the possibilist form at every type, and the necessary-object form at the `□A` types.  The type must be
+  well formed at both ends of the pair (§11.4, to check).
+
+So "Barcan separated from the cube" (memory note on the cube and Barcan) holds for the weak cube and for
+strong T, 4 and 5 taken alone.  It does not hold for strong B, nor for strong T combined with a strong lift.
