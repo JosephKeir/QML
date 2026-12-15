@@ -193,6 +193,236 @@ theorem WFF.ontoDia_subst {θ : Subst σ} {Γ Δ : Ctx} (h : θ.OnC Γ Δ) {A : 
     change SubE.ren (.step (.root ⟨Γ.focus, .bnd Δ.sd⟩) (.at (.free t))) = _
     rw [ef]
 
+/-- An entry renaming to an address, as a term in the forward lift law's body, is the address's
+    η-expansion there, the new branch's name read along. -/
+theorem SubE.toTermT_lshape_heq {Γ : Ctx} {T U X X' : Ty} {m m' u u' : Pos} {w' : Addr}
+    (em : m = m') (eu : u = u') (eX : X = X') {e : SubE σ} (he : e = .ren w')
+    {hT : Γ.toView.WfTy T} {hU : (Γ.bind T hT).toView.WfTy U}
+    {hm : ((Γ.bind T hT).bind U hU).tree.Has m} {hm' : ((Γ.bind T hT).bind U hU).tree.Has m'}
+    {ha : (((Γ.bind T hT).bind U hU).nu m hm).tree.Arrow
+      (((Γ.bind T hT).bind U hU).nu m hm).focus u}
+    {ha' : (((Γ.bind T hT).bind U hU).nu m' hm').tree.Arrow
+      (((Γ.bind T hT).bind U hU).nu m' hm').focus u'}
+    {h : e.Fits (Γ.lshape hT hU hm ha).tree (Γ.lshape hT hU hm ha).focus X}
+    {hX : (Γ.lshape hT hU hm ha).toView.tree.WfTy (Γ.lshape hT hU hm ha).focus X}
+    {hw' : (Γ.lshape hT hU hm' ha').toView.Ty w' X'}
+    {hX' : (Γ.lshape hT hU hm' ha').toView.tree.WfTy (Γ.lshape hT hU hm' ha').focus X'} :
+    HEq (e.toTermT (W := (Γ.lshape hT hU hm ha).toView) h hX)
+      (Term.eta (σ := σ) X' w' hw' hX') := by
+  subst em eu eX he
+  rfl
+
+/-- ⭐**The forward `□A` lift law under a substitution**: the slots go to the target's slots. -/
+theorem WFF.ontoLiftB_subst {θ : Subst σ} {Γ Δ : Ctx} (h : θ.OnC Γ Δ) {k : Kind} {A : Ty}
+    {t : Pos} (hl : Γ.tree.LiftK k Γ.focus t) (hT : Γ.toView.WfTy (.at (.free t) A.boxT))
+    (hB : Γ.toView.WfTy A.boxT) (hl' : Δ.tree.LiftK k Δ.focus t)
+    (hT' : Δ.toView.WfTy (.at (.free t) A.boxT)) (hB' : Δ.toView.WfTy A.boxT) :
+    WFF.subst h (WFF.ontoLiftB (σ := σ) Γ hl hT hB) = WFF.ontoLiftB Δ hl' hT' hB' := by
+  have ef : Γ.focus = Δ.focus := h.view.focus.symm
+  have eb : Γ.bd = Δ.bd := h.view.bd.symm
+  have eu : (Γ.bind₂ hT hB).newAt t = (Δ.bind₂ hT' hB').newAt t := by
+    change Γ.bd :: t = Δ.bd :: t
+    rw [eb]
+  have eX : A.inst 0 ((Γ.bind₂ hT hB).newAt t) = A.inst 0 ((Δ.bind₂ hT' hB').newAt t) := by
+    rw [eu]
+  have hne : (⟨Γ.focus, .bnd Γ.sd⟩ : Root) ≠ ⟨Γ.focus, .bnd (Γ.bind _ hT).sd⟩ := by
+    rw [Ctx.sd_bind]
+    intro e
+    injection e with _ e
+    injection e with e
+    omega
+  unfold WFF.ontoLiftB
+  simp only [WFF.subst, WFF.subst_eqH]
+  refine WFF.lshape_congr rfl rfl rfl eu eX ?_ ?_
+  · refine (heq_of_eq (Term.subst_eta' _ _ _ _)).trans (SubE.toTermT_lshape_heq rfl eu eX ?_)
+    refine (congrArg (fun e => (SubE.proj e (.app (.free ((Γ.bind₂ hT hB).newAt t)))).proj
+      (.at (.free ((Γ.bind₂ hT hB).newAt t)))) (Subst.set_self _ _ _)).trans ?_
+    change SubE.ren (.step (.step (.root ⟨Γ.focus, .bnd (Δ.bind _ hT').sd⟩)
+      (.app (.free ((Γ.bind₂ hT hB).newAt t)))) (.at (.free ((Γ.bind₂ hT hB).newAt t)))) = _
+    rw [ef, eu]
+  · refine (heq_of_eq (Term.subst_eta' _ _ _ _)).trans (SubE.toTermT_lshape_heq rfl eu eX ?_)
+    refine (congrArg (fun e => ((SubE.proj e (.at (.free t))).proj
+      (.app (.free ((Γ.bind₂ hT hB).newAt t)))).proj (.at (.free ((Γ.bind₂ hT hB).newAt t))))
+      ((Subst.set_ne hne).trans (Subst.set_self _ _ _))).trans ?_
+    change SubE.ren (.step (.step (.step (.root ⟨Γ.focus, .bnd Δ.sd⟩) (.at (.free t)))
+      (.app (.free ((Γ.bind₂ hT hB).newAt t)))) (.at (.free ((Γ.bind₂ hT hB).newAt t)))) = _
+    rw [ef, eu]
+
+/-- An entry renaming to an address, as a term in the forward `◇A` lift law's body, is the
+    address's η-expansion there. -/
+theorem SubE.toTermT_ldshape_heq {Γ : Ctx} {T U X X' : Ty} {m m' u u' : Pos}
+    {y₁ y₁' y₂ y₂' w' : Addr} (em : m = m') (eu : u = u') (e₁ : y₁ = y₁') (e₂ : y₂ = y₂')
+    (eX : X = X') {e : SubE σ} (he : e = .ren w') {hT : Γ.toView.WfTy T}
+    {hU : (Γ.bind T hT).toView.WfTy U} {hm : ((Γ.bind T hT).bind U hU).tree.Has m}
+    {hm' : ((Γ.bind T hT).bind U hU).tree.Has m'}
+    {ha : (((Γ.bind T hT).bind U hU).nu m hm).tree.Arrow
+      (((Γ.bind T hT).bind U hU).nu m hm).focus u}
+    {ha' : (((Γ.bind T hT).bind U hU).nu m' hm').tree.Arrow
+      (((Γ.bind T hT).bind U hU).nu m' hm').focus u'}
+    {h₁ : ∃ X, (Γ.lshape hT hU hm ha).tree.Wit y₁ X}
+    {h₁' : ∃ X, (Γ.lshape hT hU hm' ha').tree.Wit y₁' X}
+    {h₃ : ∃ X, ((Γ.lshape hT hU hm ha).openW y₁ h₁).tree.Wit y₂ X}
+    {h₃' : ∃ X, ((Γ.lshape hT hU hm' ha').openW y₁' h₁').tree.Wit y₂' X}
+    {h : e.Fits (Γ.ldshape hT hU hm ha h₁ h₃).tree (Γ.ldshape hT hU hm ha h₁ h₃).focus X}
+    {hX : (Γ.ldshape hT hU hm ha h₁ h₃).toView.tree.WfTy (Γ.ldshape hT hU hm ha h₁ h₃).focus X}
+    {hw' : (Γ.ldshape hT hU hm' ha' h₁' h₃').toView.Ty w' X'}
+    {hX' : (Γ.ldshape hT hU hm' ha' h₁' h₃').toView.tree.WfTy
+      (Γ.ldshape hT hU hm' ha' h₁' h₃').focus X'} :
+    HEq (e.toTermT (W := (Γ.ldshape hT hU hm ha h₁ h₃).toView) h hX)
+      (Term.eta (σ := σ) X' w' hw' hX') := by
+  subst em eu e₁ e₂ eX he
+  rfl
+
+/-- ⭐**The forward `◇A` lift law under a substitution**: the slots go to the target's. -/
+theorem WFF.ontoLiftD_subst {θ : Subst σ} {Γ Δ : Ctx} (h : θ.OnC Γ Δ) {k : Kind} {A : Ty}
+    {t : Pos} (hl : Γ.tree.LiftK k Γ.focus t) (hT : Γ.toView.WfTy (.at (.free t) (.dia A)))
+    (hA : Γ.toView.WfTy (.dia A)) (hl' : Δ.tree.LiftK k Δ.focus t)
+    (hT' : Δ.toView.WfTy (.at (.free t) (.dia A))) (hA' : Δ.toView.WfTy (.dia A)) :
+    WFF.subst h (WFF.ontoLiftD (σ := σ) Γ hl hT hA) = WFF.ontoLiftD Δ hl' hT' hA' := by
+  have ef : Γ.focus = Δ.focus := h.view.focus.symm
+  have eb : Γ.bd = Δ.bd := h.view.bd.symm
+  have eu : (Γ.bind₂ hT hA).newAt t = (Δ.bind₂ hT' hA').newAt t := by
+    change Γ.bd :: t = Δ.bd :: t
+    rw [eb]
+  have eX : A.inst 0 ((Γ.bind₂ hT hA).newAt t) = A.inst 0 ((Δ.bind₂ hT' hA').newAt t) := by
+    rw [eu]
+  have hne : (⟨Γ.focus, .bnd Γ.sd⟩ : Root) ≠ ⟨Γ.focus, .bnd (Γ.bind _ hT).sd⟩ := by
+    rw [Ctx.sd_bind]
+    intro e
+    injection e with _ e
+    injection e with e
+    omega
+  have eO : ((θ.under Γ.focus Γ.sd Δ.sd).under (Γ.bind _ hT).focus (Γ.bind _ hT).sd
+      (Δ.bind _ hT').sd).at (Γ.liftDO hT ((Γ.bind₂ hT hA).newAt t)) =
+      .ren (Δ.liftDO hT' ((Δ.bind₂ hT' hA').newAt t)) := by
+    refine (congrArg (fun e => SubE.proj e (.dia (.free ((Γ.bind₂ hT hA).newAt t))))
+      (Subst.set_self _ _ _)).trans ?_
+    change SubE.ren (.step (.root ⟨Γ.focus, .bnd (Δ.bind _ hT').sd⟩)
+      (.dia (.free ((Γ.bind₂ hT hA).newAt t)))) = _
+    rw [ef, eu]
+  have eN : ((θ.under Γ.focus Γ.sd Δ.sd).under (Γ.bind _ hT).focus (Γ.bind _ hT).sd
+      (Δ.bind _ hT').sd).at (Γ.liftDN t ((Γ.bind₂ hT hA).newAt t)) =
+      .ren (Δ.liftDN t ((Δ.bind₂ hT' hA').newAt t)) := by
+    refine (congrArg (fun e => (SubE.proj e (.at (.free t))).proj
+      (.dia (.free ((Γ.bind₂ hT hA).newAt t))))
+      ((Subst.set_ne hne).trans (Subst.set_self _ _ _))).trans ?_
+    change SubE.ren (.step (.step (.root ⟨Γ.focus, .bnd Δ.sd⟩) (.at (.free t)))
+      (.dia (.free ((Γ.bind₂ hT hA).newAt t)))) = _
+    rw [ef, eu]
+  have wO : ((θ.under Γ.focus Γ.sd Δ.sd).under (Γ.bind _ hT).focus (Γ.bind _ hT).sd
+      (Δ.bind _ hT').sd).wit (Γ.liftDO hT ((Γ.bind₂ hT hA).newAt t)) =
+      Δ.liftDO hT' ((Δ.bind₂ hT' hA').newAt t) := by
+    unfold Subst.wit
+    rw [eO]
+    rfl
+  have wN : ((θ.under Γ.focus Γ.sd Δ.sd).under (Γ.bind _ hT).focus (Γ.bind _ hT).sd
+      (Δ.bind _ hT').sd).wit (Γ.liftDN t ((Γ.bind₂ hT hA).newAt t)) =
+      Δ.liftDN t ((Δ.bind₂ hT' hA').newAt t) := by
+    unfold Subst.wit
+    rw [eN]
+    rfl
+  unfold WFF.ontoLiftD
+  simp only [WFF.subst, WFF.subst_eqH]
+  refine WFF.ldshape_congr rfl rfl rfl eu wO wN eX ?_ ?_
+  · exact (heq_of_eq (Term.subst_eta' _ _ _ _)).trans (SubE.toTermT_ldshape_heq rfl eu wO wN eX eO)
+  · exact (heq_of_eq (Term.subst_eta' _ _ _ _)).trans (SubE.toTermT_ldshape_heq rfl eu wO wN eX eN)
+
+/-- ⭐**The backward `□A` lift law under a substitution**: the slots go to the target's. -/
+theorem WFF.ontoLiftBE_subst {θ : Subst σ} {Γ Δ : Ctx} (h : θ.OnC Γ Δ) {k : Kind} {A : Ty}
+    {s : Pos} (hl : Γ.tree.LiftK k s Γ.focus) (hT : Γ.toView.WfTy A.boxT)
+    (hU : Γ.toView.WfTy (.at (.free s) A.boxT)) (hl' : Δ.tree.LiftK k s Δ.focus)
+    (hT' : Δ.toView.WfTy A.boxT) (hU' : Δ.toView.WfTy (.at (.free s) A.boxT)) :
+    WFF.subst h (WFF.ontoLiftBE (σ := σ) Γ hl hT hU) = WFF.ontoLiftBE Δ hl' hT' hU' := by
+  have ef : Γ.focus = Δ.focus := h.view.focus.symm
+  have eb : Γ.bd = Δ.bd := h.view.bd.symm
+  have eu : (Γ.bind₂ hT hU).newAt Γ.focus = (Δ.bind₂ hT' hU').newAt Δ.focus := by
+    change Γ.bd :: Γ.focus = Δ.bd :: Δ.focus
+    rw [eb, ef]
+  have eX : A.inst 0 ((Γ.bind₂ hT hU).newAt Γ.focus) =
+      A.inst 0 ((Δ.bind₂ hT' hU').newAt Δ.focus) := by
+    rw [eu]
+  have hne : (⟨Γ.focus, .bnd Γ.sd⟩ : Root) ≠ ⟨Γ.focus, .bnd (Γ.bind _ hT).sd⟩ := by
+    rw [Ctx.sd_bind]
+    intro e
+    injection e with _ e
+    injection e with e
+    omega
+  unfold WFF.ontoLiftBE
+  simp only [WFF.subst, WFF.subst_eqH]
+  refine WFF.lshape_congr rfl rfl ef eu eX ?_ ?_
+  · refine (heq_of_eq (Term.subst_eta' _ _ _ _)).trans (SubE.toTermT_lshape_heq ef eu eX ?_)
+    refine (congrArg (fun e => ((SubE.proj e (.at (.free s))).proj
+      (.app (.free ((Γ.bind₂ hT hU).newAt Γ.focus)))).proj
+        (.at (.free ((Γ.bind₂ hT hU).newAt Γ.focus)))) (Subst.set_self _ _ _)).trans ?_
+    change SubE.ren (.step (.step (.step (.root ⟨Γ.focus, .bnd (Δ.bind _ hT').sd⟩)
+      (.at (.free s))) (.app (.free ((Γ.bind₂ hT hU).newAt Γ.focus))))
+        (.at (.free ((Γ.bind₂ hT hU).newAt Γ.focus)))) = _
+    rw [eu, ef]
+  · refine (heq_of_eq (Term.subst_eta' _ _ _ _)).trans (SubE.toTermT_lshape_heq ef eu eX ?_)
+    refine (congrArg (fun e => (SubE.proj e (.app (.free ((Γ.bind₂ hT hU).newAt Γ.focus)))).proj
+      (.at (.free ((Γ.bind₂ hT hU).newAt Γ.focus))))
+      ((Subst.set_ne hne).trans (Subst.set_self _ _ _))).trans ?_
+    change SubE.ren (.step (.step (.root ⟨Γ.focus, .bnd Δ.sd⟩)
+      (.app (.free ((Γ.bind₂ hT hU).newAt Γ.focus)))) (.at (.free ((Γ.bind₂ hT hU).newAt Γ.focus))))
+      = _
+    rw [eu, ef]
+
+/-- ⭐**The backward `◇A` lift law under a substitution**: the slots go to the target's. -/
+theorem WFF.ontoLiftDE_subst {θ : Subst σ} {Γ Δ : Ctx} (h : θ.OnC Γ Δ) {k : Kind} {A : Ty}
+    {s : Pos} (hl : Γ.tree.LiftK k s Γ.focus) (hT : Γ.toView.WfTy (.dia A))
+    (hU : Γ.toView.WfTy (.at (.free s) (.dia A))) (hl' : Δ.tree.LiftK k s Δ.focus)
+    (hT' : Δ.toView.WfTy (.dia A)) (hU' : Δ.toView.WfTy (.at (.free s) (.dia A))) :
+    WFF.subst h (WFF.ontoLiftDE (σ := σ) Γ hl hT hU) = WFF.ontoLiftDE Δ hl' hT' hU' := by
+  have ef : Γ.focus = Δ.focus := h.view.focus.symm
+  have eb : Γ.bd = Δ.bd := h.view.bd.symm
+  have eu : (Γ.bind₂ hT hU).newAt Γ.focus = (Δ.bind₂ hT' hU').newAt Δ.focus := by
+    change Γ.bd :: Γ.focus = Δ.bd :: Δ.focus
+    rw [eb, ef]
+  have eX : A.inst 0 ((Γ.bind₂ hT hU).newAt Γ.focus) =
+      A.inst 0 ((Δ.bind₂ hT' hU').newAt Δ.focus) := by
+    rw [eu]
+  have hne : (⟨Γ.focus, .bnd Γ.sd⟩ : Root) ≠ ⟨Γ.focus, .bnd (Γ.bind _ hT).sd⟩ := by
+    rw [Ctx.sd_bind]
+    intro e
+    injection e with _ e
+    injection e with e
+    omega
+  have eO : ((θ.under Γ.focus Γ.sd Δ.sd).under (Γ.bind _ hT).focus (Γ.bind _ hT).sd
+      (Δ.bind _ hT').sd).at (Γ.liftDOE hT s ((Γ.bind₂ hT hU).newAt Γ.focus)) =
+      .ren (Δ.liftDOE hT' s ((Δ.bind₂ hT' hU').newAt Δ.focus)) := by
+    refine (congrArg (fun e => (SubE.proj e (.at (.free s))).proj
+      (.dia (.free ((Γ.bind₂ hT hU).newAt Γ.focus)))) (Subst.set_self _ _ _)).trans ?_
+    change SubE.ren (.step (.step (.root ⟨Γ.focus, .bnd (Δ.bind _ hT').sd⟩) (.at (.free s)))
+      (.dia (.free ((Γ.bind₂ hT hU).newAt Γ.focus)))) = _
+    rw [eu, ef]
+  have eN : ((θ.under Γ.focus Γ.sd Δ.sd).under (Γ.bind _ hT).focus (Γ.bind _ hT).sd
+      (Δ.bind _ hT').sd).at (Γ.liftDNE ((Γ.bind₂ hT hU).newAt Γ.focus)) =
+      .ren (Δ.liftDNE ((Δ.bind₂ hT' hU').newAt Δ.focus)) := by
+    refine (congrArg (fun e => SubE.proj e (.dia (.free ((Γ.bind₂ hT hU).newAt Γ.focus))))
+      ((Subst.set_ne hne).trans (Subst.set_self _ _ _))).trans ?_
+    change SubE.ren (.step (.root ⟨Γ.focus, .bnd Δ.sd⟩)
+      (.dia (.free ((Γ.bind₂ hT hU).newAt Γ.focus)))) = _
+    rw [eu, ef]
+  have wO : ((θ.under Γ.focus Γ.sd Δ.sd).under (Γ.bind _ hT).focus (Γ.bind _ hT).sd
+      (Δ.bind _ hT').sd).wit (Γ.liftDOE hT s ((Γ.bind₂ hT hU).newAt Γ.focus)) =
+      Δ.liftDOE hT' s ((Δ.bind₂ hT' hU').newAt Δ.focus) := by
+    unfold Subst.wit
+    rw [eO]
+    rfl
+  have wN : ((θ.under Γ.focus Γ.sd Δ.sd).under (Γ.bind _ hT).focus (Γ.bind _ hT).sd
+      (Δ.bind _ hT').sd).wit (Γ.liftDNE ((Γ.bind₂ hT hU).newAt Γ.focus)) =
+      Δ.liftDNE ((Δ.bind₂ hT' hU').newAt Δ.focus) := by
+    unfold Subst.wit
+    rw [eN]
+    rfl
+  unfold WFF.ontoLiftDE
+  simp only [WFF.subst, WFF.subst_eqH]
+  refine WFF.ldshape_congr rfl rfl ef eu wO wN eX ?_ ?_
+  · exact (heq_of_eq (Term.subst_eta' _ _ _ _)).trans
+      (SubE.toTermT_ldshape_heq ef eu wO wN eX eO)
+  · exact (heq_of_eq (Term.subst_eta' _ _ _ _)).trans
+      (SubE.toTermT_ldshape_heq ef eu wO wN eX eN)
+
 /-- ⭐**Strong D under a substitution**: the slot goes to the target's. -/
 theorem WFF.dStrong_subst {θ : Subst σ} {Γ Δ : Ctx} (h : θ.OnC Γ Δ) :
     WFF.subst h (WFF.dStrong (σ := σ) Γ) = WFF.dStrong Δ := by
@@ -357,6 +587,34 @@ theorem LawInst.subst {θ : Subst σ} {Γ Δ : Ctx} (h : θ.OnC Γ Δ) {pre post
   | dStrong hs =>
     rw [WFF.dStrong_subst h]
     exact LawInst.dStrong hs
+  | @ontoLiftB hs t hl A hT hB =>
+    have hl' : Δ.tree.LiftK .comp Δ.focus t := by
+      rw [h.view.focus]; exact h.view.ok.sk.liftK hl
+    have hT' : Δ.toView.WfTy (.at (.free t) A.boxT) := h.view.wfTy hT
+    have hB' : Δ.toView.WfTy A.boxT := h.view.wfTy hB
+    rw [WFF.ontoLiftB_subst h hl hT hB hl' hT' hB']
+    exact LawInst.ontoLiftB hs hl' hT' hB'
+  | @ontoLiftD hs t hl A hT hA =>
+    have hl' : Δ.tree.LiftK .comp Δ.focus t := by
+      rw [h.view.focus]; exact h.view.ok.sk.liftK hl
+    have hT' : Δ.toView.WfTy (.at (.free t) (.dia A)) := h.view.wfTy hT
+    have hA' : Δ.toView.WfTy (.dia A) := h.view.wfTy hA
+    rw [WFF.ontoLiftD_subst h hl hT hA hl' hT' hA']
+    exact LawInst.ontoLiftD hs hl' hT' hA'
+  | @ontoLiftBE hs s hl A hT hU =>
+    have hl' : Δ.tree.LiftK .eucl s Δ.focus := by
+      rw [h.view.focus]; exact h.view.ok.sk.liftK hl
+    have hT' : Δ.toView.WfTy A.boxT := h.view.wfTy hT
+    have hU' : Δ.toView.WfTy (.at (.free s) A.boxT) := h.view.wfTy hU
+    rw [WFF.ontoLiftBE_subst h hl hT hU hl' hT' hU']
+    exact LawInst.ontoLiftBE hs hl' hT' hU'
+  | @ontoLiftDE hs s hl A hT hU =>
+    have hl' : Δ.tree.LiftK .eucl s Δ.focus := by
+      rw [h.view.focus]; exact h.view.ok.sk.liftK hl
+    have hT' : Δ.toView.WfTy (.dia A) := h.view.wfTy hT
+    have hU' : Δ.toView.WfTy (.at (.free s) (.dia A)) := h.view.wfTy hU
+    rw [WFF.ontoLiftDE_subst h hl hT hU hl' hT' hU']
+    exact LawInst.ontoLiftDE hs hl' hT' hU'
 
 /-! ## Hypotheses and their images -/
 

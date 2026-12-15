@@ -113,6 +113,14 @@ theorem Model.stepObj_app (ws : WRef → M.frame.W) {w w' : M.frame.W} {G : M.Fa
     M.stepObj ws ⟨w', .nu w G, n⟩ (.app u) = some ⟨w, G (ws u), M.ev n (ws u) h⟩ := by
   simp [Model.stepObj, h]
 
+/-- A `ν`-object's value at a reference whose world is known. -/
+theorem Model.stepObj_app_eq (M : Model.{u} σ) (ws : WRef → M.frame.W) {w : M.frame.W}
+    {G : M.frame.W → SemTy M.frame.W} (o : M.frame.Nec w G) (w₀ : M.frame.W) (u : WRef)
+    (v : M.frame.W) (hv : ws u = v) (h : M.frame.R w v) :
+    M.stepObj ws ⟨w₀, .nu w G, o⟩ (.app u) = some ⟨w, G v, M.ev o v h⟩ := by
+  subst hv
+  simp [Model.stepObj, h]
+
 theorem Model.stepObj_dia (ws : WRef → M.frame.W) {w w' : M.frame.W}
     {G : M.Fam w} (p : M.frame.Pos w G) (u : WRef) (h : M.ext p (ws u)) :
     M.stepObj ws ⟨w', .dia w G, p⟩ (.dia u) =

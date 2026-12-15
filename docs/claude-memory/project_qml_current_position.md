@@ -1768,3 +1768,8 @@ user (spec §5.20): (a) analytic naming rule, (b) cut-free completeness of tree 
 - 2026-12-15: dia row committed `38e8a9b`. STRONG D BUILT, uncommitted: WFF.dStrong (∃o:◇𝟙. ◇_o ⊤),
   LawInst.dStrong (flag DStrongW), dStrong_congr/move/subst, Model.Onto.dStrong, Model.sat_dStrong
   (iff, used for soundness and Canon.onto). All v14 builds, no sorry, CHOICE-OK. Next: □A/◇A lift rows.
+- 2026-12-15: strong D committed `06766ea`. LIFT ROWS BUILT, uncommitted (5c complete): four axioms
+  ontoLiftB/D (comp, stated at s: ∀n:@t □A ∃o:□A, compare contents at t's successors) and
+  ontoLiftBE/DE (eucl, stated at t: ∀n:□A ∃o:@s □A) — each at the arrow's source since @ goes only
+  along arrows. Semantic fields take the axiom's own hypotheses (□A at t not derivable). All v14
+  builds, no sorry, CHOICE-OK. Cleanup recorded (parallel copies). Next: strong Craig, flag map.

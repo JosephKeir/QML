@@ -1390,7 +1390,7 @@ case split).
     of flags later.  The user accepts the dead-end collapse as what the law says (2026-12-15): no
     exception for it; those who want these laws will mostly want D too.
 
-**Step 3 (5c), the onto rows as axioms: box and dia rows and strong D DONE (2026-12-15).**
+**Step 3 (5c), the onto rows as axioms: DONE (2026-12-15): box, dia, strong D, lifts.**
 * ⏳ *To revisit later (user, 2026-12-15): strong D in the maps paradigm.*  Read at `𝟙`, the dia
   map is the extent map of `◇𝟙` objects (contents carry nothing; `pos_inj`).  Weak D: its
   codomain (the successors) is nonempty; strong D: its image is nonempty; naming at `𝟙` (dia
@@ -1433,7 +1433,7 @@ case split).
     there), `Model.Onto.dia_env`; soundness by `Model.stepObj_dia`; `Model.one_onto`.
   * Completeness: `Model.dia_of_sat`, `Model.pos_transfer`, `Model.dia_transfer`; `Canon.onto`'s
     stage construction factored out as `Canon.onto_stage`, shared by both rows.
-* *Strong D* BUILT (2026-12-15, uncommitted): `WFF.dStrong` (`QML_v14_EqHDef`),
+* *Strong D* DONE (2026-12-15), committed `06766ea`: `WFF.dStrong` (`QML_v14_EqHDef`),
   `∃o : ◇𝟙. ◇_o ⊤` (`Ctx.wfTy_diaUnit`), flag `DStrongW`, `LawInst.dStrong` (premise `⊤`).
   * Transport: `WFF.dStrong_congr` (shape lemma, `EqHDef`), `WFF.dStrong_move` (`SeqMap`: `▢0`
     goes to the image's new branch by `upd`), `WFF.dStrong_subst` (`SeqSubst`); `not_occ`,
@@ -1444,7 +1444,31 @@ case split).
     `Model.one_onto`.
   * Completeness: `Canon.onto`'s third part: the axiom at a stage holding the world, the truth
     lemma, `Model.sat_dStrong`, `env_world`.
-* Next: the `□A`/`◇A` lift rows.
+* *Lift rows* BUILT (2026-12-15, uncommitted): four axioms, `□A` (`A.boxT := ν.@▢0 A`) and
+  `◇A`, for strong 4 (comp) and strong 5 (eucl).  Each is stated **at the arrow's source**,
+  since `@` reaches only along arrows: comp pairs `(s, t)` have `s → t`, eucl pairs `t → s`.
+  * *Forward (comp, at `s`)*: `WFF.ontoLiftB`
+    `∀n : @t □A. ∃o : □A. ν_t. goto ▢0 ((o.app ▢0).at ▢0 ≡ ((n.at t).app ▢0).at ▢0)` and
+    `WFF.ontoLiftD` `∀n : @t ◇A. ∃o : ◇A. ν_t. goto ▢0 (◇⁰o' ⊤ ∨ ◇⁰n' ⊤ → ◇⁰o' ◇⁰n' (o' ≡ n'))`
+    (`o' := o.dia ▢0`, `n' := (n.at t).dia ▢0`), in `QML_v14_Proof` (they need
+    `Ctx.liftArrow`).  The comparison is of contents at each successor `u` of `t` (one of the
+    focus's by `LiftK.succ`), where both live.
+  * *Backward (eucl, at `t`)*: `WFF.ontoLiftBE` `∀n : □A. ∃o : @s □A. □(((o.at s).app ▢0).at ▢0
+    ≡ (n.app ▢0).at ▢0)` and `WFF.ontoLiftDE` likewise; `Ctx.liftArrowE` (`s` sees the focus's
+    new branch, Euclidean).  `LawInst.ontoLiftB/D` (`onto … .comp`) and `ontoLiftBE/DE`
+    (`onto … .eucl`).
+  * Transport: shape lemmas `Ctx.lshape`/`ldshape` with `WFF.lshape_congr`, `ldshape_congr`,
+    `Term.eta_lshape_heq`, `eta_ldshape_heq` (`SeqMap`), `SubE.toTermT_lshape_heq`,
+    `toTermT_ldshape_heq` (`SeqSubst`), shared by all four; `WFF.ontoLift*_move`, `_subst`.
+  * Semantics: `Model.Onto.liftB`, `liftD`, `liftBE`, `liftDE`, stated with the axiom's own
+    hypotheses (a lift pair in `V`'s tree and both types well formed: `□A` at `t` does not follow
+    from `□A` at `s`, so the canonical model needs it).  Meaning lemmas
+    `Model.sat_ontoLift*` (iff, giving soundness and the canonical cases), `…_env` forms,
+    transfer lemmas.  `Model.stepObj_app_eq` moved from `CanonClosed` to `SemTyping`.
+  * Completeness: four new parts of `Canon.onto` (stage by `onto_stage` at kind `edge`).
+  * Clean-up recorded: the four meaning lemmas and canonical cases are parallel copies
+    (`docs/v12-cleanup.md`).
+* Next: Craig for the strong systems, then the flag-dependency map.
 
 ### 7.3 Terms' values: operations, with a Henkin fallback
 

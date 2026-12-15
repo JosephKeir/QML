@@ -133,6 +133,163 @@ theorem HypsIn.cons {E : List (Hyp σ)} {Δ : Ctx} (h : HypsIn E Δ) {x : Hyp σ
 
 /-! ## The calculus -/
 
+/-! ## The lift onto laws' formulas -/
+
+/-- `□A` as the lift rows read it: `ν.@▢0 A`, each value held where it is formed. -/
+abbrev Ty.boxT (A : Ty) : Ty := .nu (.at (.bnd 0) A)
+
+/-- A lift pair from the focus, in the two binders' context. -/
+theorem Ctx.liftK_bind₂ (Γ : Ctx) {k : Kind} {T U : Ty} {t : Pos}
+    (hl : Γ.tree.LiftK k Γ.focus t) (hT : Γ.toView.WfTy T) (hU : Γ.toView.WfTy U) :
+    (Γ.bind₂ hT hU).tree.LiftK k (Γ.bind₂ hT hU).focus t :=
+  (Γ.le_bind₂ hT hU).sk.liftK hl
+
+/-- The forward lift law's `ν_t`. -/
+abbrev Ctx.liftNu (Γ : Ctx) {k : Kind} {T U : Ty} {t : Pos} (hl : Γ.tree.LiftK k Γ.focus t)
+    (hT : Γ.toView.WfTy T) (hU : Γ.toView.WfTy U) : Ctx :=
+  (Γ.bind₂ hT hU).nu t (Γ.liftK_bind₂ hl hT hU).has
+
+/-- ⭐**The forward lift onto law for `□A`** (step 5c, strong 4's lift), at a lift pair
+    `(Γ.focus, t)` with `t` one move on: every `□A` object at `t` is the lift of one at the focus,
+    `∀n : @t □A. ∃o : □A. ν_t. goto ▢0 ((o.app ▢0).at ▢0 ≡ ((n.at t).app ▢0).at ▢0)`. -/
+def WFF.ontoLiftB (Γ : Ctx) {k : Kind} {A : Ty} {t : Pos} (hl : Γ.tree.LiftK k Γ.focus t)
+    (hT : Γ.toView.WfTy (.at (.free t) A.boxT)) (hB : Γ.toView.WfTy A.boxT) : WFF σ Γ :=
+  have hl₂ := Γ.liftK_bind₂ hl hT hB
+  have hu := (Γ.bind₂ hT hB).liftArrow hl₂
+  have hX : (Γ.liftNu hl hT hB).tree.WfTy ((Γ.bind₂ hT hB).newAt t)
+      (A.inst 0 ((Γ.bind₂ hT hB).newAt t)) :=
+    (Tree.WfTy.at_inv ((Tree.WfTy.at_inv (hT.mono (Γ.le_bind₂ hT hB))).2.nu_inv _
+      ((Γ.bind₂ hT hB).toView.good.freshB (Nat.le_refl _)) false)).2
+  .all _ hT (.ex _ _ (.nu t hl₂.has (.goto _ hu (WFF.eqH (A.inst 0 ((Γ.bind₂ hT hB).newAt t))
+    (Term.eta _ (.step (.step (Γ.slotO hT) (.app (.free ((Γ.bind₂ hT hB).newAt t))))
+        (.at (.free ((Γ.bind₂ hT hB).newAt t))))
+      ⟨rfl, _, (((Γ.bind₂ hT hB).inc_nu t hl₂.has).tree.ref
+        ((Γ.bind _ hT).ty_slot A.boxT _).2), hu, rfl⟩ hX)
+    (Term.eta _ (.step (.step (.step Γ.slotN (.at (.free t)))
+        (.app (.free ((Γ.bind₂ hT hB).newAt t)))) (.at (.free ((Γ.bind₂ hT hB).newAt t))))
+      ⟨rfl, _, (((Γ.bind₂ hT hB).inc_nu t hl₂.has).tree.ref (Γ.ty_slotN hT hB).2),
+        (Γ.bind₂ hT hB).arrow_nu t hl₂.has, rfl⟩ hX)))))
+
+/-- The forward `◇A` lift law's contents at `ν_t`'s new branch `u`: `o`'s, and `n`'s at `t`. -/
+abbrev Ctx.liftDO (Γ : Ctx) {T : Ty} (hT : Γ.toView.WfTy T) (u : Pos) : Addr :=
+  .step (Γ.slotO hT) (.dia (.free u))
+
+abbrev Ctx.liftDN (Γ : Ctx) (t u : Pos) : Addr :=
+  .step (.step Γ.slotN (.at (.free t))) (.dia (.free u))
+
+/-- ⭐**The forward lift onto law for `◇A`** (step 5c, strong 4's lift), at a lift pair
+    `(Γ.focus, t)` with `t` one move on: every `◇A` object at `t` is the lift of one at the
+    focus, with the same presence and contents at `t`'s successors,
+    `∀n : @t ◇A. ∃o : ◇A. ν_t. goto ▢0 (◇⁰_{o'} ⊤ ∨ ◇⁰_{n'} ⊤ → ◇⁰_{o'} ◇⁰_{n'} (o' ≡ n'))`,
+    `o' := o.dia ▢0`, `n' := (n.at t).dia ▢0`. -/
+def WFF.ontoLiftD (Γ : Ctx) {k : Kind} {A : Ty} {t : Pos} (hl : Γ.tree.LiftK k Γ.focus t)
+    (hT : Γ.toView.WfTy (.at (.free t) (.dia A))) (hA : Γ.toView.WfTy (.dia A)) : WFF σ Γ :=
+  have hl₂ := Γ.liftK_bind₂ hl hT hA
+  have hu := (Γ.bind₂ hT hA).liftArrow hl₂
+  have hin := ((Γ.bind₂ hT hA).inc_nu t hl₂.has).tree
+  have hO : ((Γ.liftNu hl hT hA).goto _ hu).tree.Wit (Γ.liftDO hT ((Γ.bind₂ hT hA).newAt t))
+      (A.inst 0 ((Γ.bind₂ hT hA).newAt t)) :=
+    ⟨A, hin.ref ((Γ.bind _ hT).ty_slot (.dia A) _).2, hu, rfl⟩
+  have hN : ((Γ.liftNu hl hT hA).goto _ hu).tree.Wit (Γ.liftDN t ((Γ.bind₂ hT hA).newAt t))
+      (A.inst 0 ((Γ.bind₂ hT hA).newAt t)) :=
+    ⟨A, hin.ref (Γ.ty_slotN hT hA).2, (Γ.bind₂ hT hA).arrow_nu t hl₂.has, rfl⟩
+  have hN' := (Tree.le_openW _ (Γ.liftDO hT ((Γ.bind₂ hT hA).newAt t))).wit hN
+  have hle := (Tree.le_openW _ (Γ.liftDO hT ((Γ.bind₂ hT hA).newAt t))).trans
+    (Tree.le_openW _ (Γ.liftDN t ((Γ.bind₂ hT hA).newAt t)))
+  have hX : (((Γ.liftNu hl hT hA).goto _ hu).tree.openW (Γ.liftDO hT ((Γ.bind₂ hT hA).newAt t))
+      |>.openW (Γ.liftDN t ((Γ.bind₂ hT hA).newAt t))).WfTy ((Γ.bind₂ hT hA).newAt t)
+      (A.inst 0 ((Γ.bind₂ hT hA).newAt t)) :=
+    (((Tree.WfTy.at_inv (hT.mono (Γ.le_bind₂ hT hA))).2.dia_inv _
+      ((Γ.bind₂ hT hA).toView.good.freshB (Nat.le_refl _)) false)).mono hle
+  .all _ hT (.ex _ _ (.nu t hl₂.has (.goto _ hu
+    (.imp (.or (.opn _ ⟨_, hO⟩ .top) (.opn _ ⟨_, hN⟩ .top))
+      (.opn _ ⟨_, hO⟩ (.opn _ ⟨_, hN'⟩ (WFF.eqH (A.inst 0 ((Γ.bind₂ hT hA).newAt t))
+        (Term.eta _ (Γ.liftDO hT ((Γ.bind₂ hT hA).newAt t))
+          ⟨rfl, (Tree.le_openW _ (Γ.liftDN t ((Γ.bind₂ hT hA).newAt t))).ref
+            (((Tree.le_openW _ _).wit hO).ref hO.opened_openW)⟩ hX)
+        (Term.eta _ (Γ.liftDN t ((Γ.bind₂ hT hA).newAt t))
+          ⟨rfl, ((Tree.le_openW _ _).wit hN').ref hN'.opened_openW⟩ hX))))))))
+
+/-- A lift pair's first place is held. -/
+theorem Tree.LiftK.has₁ {L : Tree} : ∀ {k : Kind} {p q : Pos}, L.LiftK k p q → L.Has p
+  | .comp, _, _, h => h.2.has.1
+  | .eucl, _, _, h => h.2.has.2
+
+/-- A lift pair into the focus, in the two binders' context. -/
+theorem Ctx.liftKE_bind₂ (Γ : Ctx) {k : Kind} {T U : Ty} {s : Pos}
+    (hl : Γ.tree.LiftK k s Γ.focus) (hT : Γ.toView.WfTy T) (hU : Γ.toView.WfTy U) :
+    (Γ.bind₂ hT hU).tree.LiftK k s (Γ.bind₂ hT hU).focus :=
+  (Γ.le_bind₂ hT hU).sk.liftK hl
+
+/-- ⭐**A lift pair's first place sees the focus's new branch.** -/
+theorem Ctx.liftArrowE (Γ : Ctx) {k : Kind} {s : Pos} (hl : Γ.tree.LiftK k s Γ.focus) :
+    (Γ.nu Γ.focus Γ.here).tree.Arrow s (Γ.newAt Γ.focus) :=
+  Tree.LiftK.succ ((Γ.nu Γ.focus Γ.here).thawed _
+      ((Γ.inc_nu Γ.focus Γ.here).tree.sk.has _ hl.has₁))
+    ((Γ.inc_nu Γ.focus Γ.here).tree.sk.liftK hl) (Γ.arrow_nu Γ.focus Γ.here)
+
+/-- ⭐**The backward lift onto law for `□A`** (step 5c, strong 5's lift), at a lift pair
+    `(s, Γ.focus)` with `s` one move on: every `□A` object here is the lift of one at `s`,
+    `∀n : □A. ∃o : @s □A. ν. goto ▢0 (((o.at s).app ▢0).at ▢0 ≡ (n.app ▢0).at ▢0)`. -/
+def WFF.ontoLiftBE (Γ : Ctx) {k : Kind} {A : Ty} {s : Pos} (hl : Γ.tree.LiftK k s Γ.focus)
+    (hT : Γ.toView.WfTy A.boxT) (hU : Γ.toView.WfTy (.at (.free s) A.boxT)) : WFF σ Γ :=
+  have hl₂ := Γ.liftKE_bind₂ hl hT hU
+  have hu := (Γ.bind₂ hT hU).arrow_nu (Γ.bind₂ hT hU).focus (Γ.bind₂ hT hU).here
+  have hin := ((Γ.bind₂ hT hU).inc_nu _ (Γ.bind₂ hT hU).here).tree
+  have hX : ((Γ.bind₂ hT hU).nu _ (Γ.bind₂ hT hU).here).tree.WfTy
+      ((Γ.bind₂ hT hU).newAt Γ.focus) (A.inst 0 ((Γ.bind₂ hT hU).newAt Γ.focus)) :=
+    (Tree.WfTy.at_inv ((hT.mono (Γ.le_bind₂ hT hU)).nu_inv _
+      ((Γ.bind₂ hT hU).toView.good.freshB (Nat.le_refl _)) false)).2
+  .all _ hT (.ex _ _ (.nu _ (Γ.bind₂ hT hU).here (.goto _ hu
+    (WFF.eqH (A.inst 0 ((Γ.bind₂ hT hU).newAt Γ.focus))
+    (Term.eta _ (.step (.step (.step (Γ.slotO hT) (.at (.free s)))
+        (.app (.free ((Γ.bind₂ hT hU).newAt Γ.focus))))
+        (.at (.free ((Γ.bind₂ hT hU).newAt Γ.focus))))
+      ⟨rfl, _, hin.ref ((Γ.bind _ hT).ty_slot _ _).2, (Γ.bind₂ hT hU).liftArrowE hl₂, rfl⟩ hX)
+    (Term.eta _ (.step (.step Γ.slotN (.app (.free ((Γ.bind₂ hT hU).newAt Γ.focus))))
+        (.at (.free ((Γ.bind₂ hT hU).newAt Γ.focus))))
+      ⟨rfl, _, hin.ref (Γ.ty_slotN hT hU).2, hu, rfl⟩ hX)))))
+
+/-- The backward `◇A` lift law's contents at the focus's new branch `u`: `o`'s at `s`, and
+    `n`'s. -/
+abbrev Ctx.liftDOE (Γ : Ctx) {T : Ty} (hT : Γ.toView.WfTy T) (s u : Pos) : Addr :=
+  .step (.step (Γ.slotO hT) (.at (.free s))) (.dia (.free u))
+
+abbrev Ctx.liftDNE (Γ : Ctx) (u : Pos) : Addr := .step Γ.slotN (.dia (.free u))
+
+/-- ⭐**The backward lift onto law for `◇A`** (step 5c, strong 5's lift), at a lift pair
+    `(s, Γ.focus)` with `s` one move on: every `◇A` object here is the lift of one at `s`,
+    `∀n : ◇A. ∃o : @s ◇A. ν. goto ▢0 (◇⁰_{o'} ⊤ ∨ ◇⁰_{n'} ⊤ → ◇⁰_{o'} ◇⁰_{n'} (o' ≡ n'))`,
+    `o' := (o.at s).dia ▢0`, `n' := n.dia ▢0`. -/
+def WFF.ontoLiftDE (Γ : Ctx) {k : Kind} {A : Ty} {s : Pos} (hl : Γ.tree.LiftK k s Γ.focus)
+    (hT : Γ.toView.WfTy (.dia A)) (hU : Γ.toView.WfTy (.at (.free s) (.dia A))) : WFF σ Γ :=
+  have hl₂ := Γ.liftKE_bind₂ hl hT hU
+  have hu := (Γ.bind₂ hT hU).arrow_nu (Γ.bind₂ hT hU).focus (Γ.bind₂ hT hU).here
+  have hin := ((Γ.bind₂ hT hU).inc_nu _ (Γ.bind₂ hT hU).here).tree
+  have hO : (((Γ.bind₂ hT hU).nu _ (Γ.bind₂ hT hU).here).goto _ hu).tree.Wit
+      (Γ.liftDOE hT s ((Γ.bind₂ hT hU).newAt Γ.focus)) (A.inst 0 ((Γ.bind₂ hT hU).newAt Γ.focus)) :=
+    ⟨A, hin.ref ((Γ.bind _ hT).ty_slot _ _).2, (Γ.bind₂ hT hU).liftArrowE hl₂, rfl⟩
+  have hN : (((Γ.bind₂ hT hU).nu _ (Γ.bind₂ hT hU).here).goto _ hu).tree.Wit
+      (Γ.liftDNE ((Γ.bind₂ hT hU).newAt Γ.focus)) (A.inst 0 ((Γ.bind₂ hT hU).newAt Γ.focus)) :=
+    ⟨A, hin.ref (Γ.ty_slotN hT hU).2, hu, rfl⟩
+  have hN' := (Tree.le_openW _ (Γ.liftDOE hT s ((Γ.bind₂ hT hU).newAt Γ.focus))).wit hN
+  have hle := (Tree.le_openW _ (Γ.liftDOE hT s ((Γ.bind₂ hT hU).newAt Γ.focus))).trans
+    (Tree.le_openW _ (Γ.liftDNE ((Γ.bind₂ hT hU).newAt Γ.focus)))
+  have hX : ((((Γ.bind₂ hT hU).nu _ (Γ.bind₂ hT hU).here).goto _ hu).tree.openW
+      (Γ.liftDOE hT s ((Γ.bind₂ hT hU).newAt Γ.focus))
+      |>.openW (Γ.liftDNE ((Γ.bind₂ hT hU).newAt Γ.focus))).WfTy
+      ((Γ.bind₂ hT hU).newAt Γ.focus) (A.inst 0 ((Γ.bind₂ hT hU).newAt Γ.focus)) :=
+    ((hT.mono (Γ.le_bind₂ hT hU)).dia_inv _
+      ((Γ.bind₂ hT hU).toView.good.freshB (Nat.le_refl _)) false).mono hle
+  .all _ hT (.ex _ _ (.nu _ (Γ.bind₂ hT hU).here (.goto _ hu
+    (.imp (.or (.opn _ ⟨_, hO⟩ .top) (.opn _ ⟨_, hN⟩ .top))
+      (.opn _ ⟨_, hO⟩ (.opn _ ⟨_, hN'⟩ (WFF.eqH (A.inst 0 ((Γ.bind₂ hT hU).newAt Γ.focus))
+        (Term.eta _ (Γ.liftDOE hT s ((Γ.bind₂ hT hU).newAt Γ.focus))
+          ⟨rfl, (Tree.le_openW _ (Γ.liftDNE ((Γ.bind₂ hT hU).newAt Γ.focus))).ref
+            (((Tree.le_openW _ _).wit hO).ref hO.opened_openW)⟩ hX)
+        (Term.eta _ (Γ.liftDNE ((Γ.bind₂ hT hU).newAt Γ.focus))
+          ⟨rfl, ((Tree.le_openW _ _).wit hN').ref hN'.opened_openW⟩ hX))))))))
+
 /-! ## The injectivity laws -/
 
 /-- ⭐**The injectivity laws** (plan §7.2j): `pre` gives `post`, along an arrow `Γ.focus → t` of
@@ -172,6 +329,23 @@ inductive LawInst {σ : Signature} (Γ : Ctx) : WFF σ Γ → WFF σ Γ → Prop
       (hA : Γ.toView.WfTy (.dia A)) : LawInst Γ .top (WFF.ontoDia Γ ha.arrow hT hA)
   /-- Strong D, an axiom: some possible object has a nonempty extent. -/
   | dStrong (hs : ModalSys.DStrongW = true) : LawInst Γ .top (WFF.dStrong Γ)
+  /-- `onto liftB comp`, an axiom: every `□A` object one move on is the lift of one here. -/
+  | ontoLiftB (hs : ModalSys.onto .liftB .comp = true) {t : Pos}
+      (hl : Γ.tree.LiftK .comp Γ.focus t) {A : Ty} (hT : Γ.toView.WfTy (.at (.free t) A.boxT))
+      (hB : Γ.toView.WfTy A.boxT) : LawInst Γ .top (WFF.ontoLiftB Γ hl hT hB)
+  /-- `onto liftD comp`, an axiom: every `◇A` object one move on is the lift of one here. -/
+  | ontoLiftD (hs : ModalSys.onto .liftD .comp = true) {t : Pos}
+      (hl : Γ.tree.LiftK .comp Γ.focus t) {A : Ty} (hT : Γ.toView.WfTy (.at (.free t) (.dia A)))
+      (hA : Γ.toView.WfTy (.dia A)) : LawInst Γ .top (WFF.ontoLiftD Γ hl hT hA)
+  /-- `onto liftB eucl`, an axiom: every `□A` object here is the lift of one at `s`, one move
+      on, of which this place is a successor. -/
+  | ontoLiftBE (hs : ModalSys.onto .liftB .eucl = true) {s : Pos}
+      (hl : Γ.tree.LiftK .eucl s Γ.focus) {A : Ty} (hT : Γ.toView.WfTy A.boxT)
+      (hU : Γ.toView.WfTy (.at (.free s) A.boxT)) : LawInst Γ .top (WFF.ontoLiftBE Γ hl hT hU)
+  /-- `onto liftD eucl`, an axiom: every `◇A` object here is the lift of one at `s`. -/
+  | ontoLiftDE (hs : ModalSys.onto .liftD .eucl = true) {s : Pos}
+      (hl : Γ.tree.LiftK .eucl s Γ.focus) {A : Ty} (hT : Γ.toView.WfTy (.dia A))
+      (hU : Γ.toView.WfTy (.at (.free s) (.dia A))) : LawInst Γ .top (WFF.ontoLiftDE Γ hl hT hU)
 
 /-- ⭐**Natural deduction on trees**: the axioms' arrows are the tree's (`Tree.Arrow`), D's
     successors `D_open`'s.  Soundness assumes that the hypotheses lie within the

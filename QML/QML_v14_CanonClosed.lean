@@ -41,13 +41,6 @@ theorem Comb.eval_func_of (M : Model σ) {f : σ.FuncSyms} {gs : Fin (σ.funcAri
 
 /-! ## Terms -/
 
-theorem Model.stepObj_app_eq (M : Model σ) (ws : WRef → M.frame.W) {w : M.frame.W}
-    {G : M.frame.W → SemTy M.frame.W} (o : M.frame.Nec w G) (w₀ : M.frame.W) (u : WRef)
-    (v : M.frame.W) (hv : ws u = v) (h : M.frame.R w v) :
-    M.stepObj ws ⟨w₀, .nu w G, o⟩ (.app u) = some ⟨w, G v, M.ev o v h⟩ := by
-  subst hv
-  simp [Model.stepObj, h]
-
 theorem Term.app_move {V V' : View} {ρ : Pos → Pos} {ν : Root → Name} (h : V.Moves ρ V' ν)
     (f : σ.FuncSyms) (ts : Fin (σ.funcArity f) → Term σ V .base) :
     Term.move h (Term.app f ts) = Term.app f fun i => Term.move h (ts i) :=

@@ -170,7 +170,8 @@ theorem onto_stage (V : View) (ws : WRef → (model g S H hSer).frame.W)
 /-- ⭐**The canonical model satisfies the onto conditions.** -/
 theorem onto (H : Henk g S) : (model g S H hSer).Onto := by
   refine ⟨fun {k} hs V B ws hws hB v hk => ?_, fun {k} hs V A ws hws hA v hk => ?_,
-    fun hs w => ?_⟩
+    fun hs V A ws hws t hl hT hB => ?_, fun hs V A ws hws t hl hT hA => ?_,
+    fun hs V A ws hws s hl hT hU => ?_, fun hs V A ws hws s hl hT hU => ?_, fun hs w => ?_⟩
   · obtain ⟨n, hPM, hKN⟩ := onto_stage V ws hws hk
     have hw : (g.L n).Has (ws (.free V.focus)).1 := hKN.arrow.has.1
     have hB' : (g.L n).WfTy (ws (.free V.focus)).1 (.nu (B.ren (fun r => (ws r).1) 1)) := by
@@ -209,6 +210,118 @@ theorem onto (H : Henk g S) : (model g S H hSer).Onto := by
       (G₂ := fun u => SemTy.ofTy (RefMap.cons u ws) u A)
       (env_world H (ws (.free V.focus))) (env_world H v) ?_
       (Model.dia_of_sat (Model.Closed.full (closed H)) (env_fits_lim H hl) hKN.arrow hT' hA' hsat)
+    funext u
+    rw [Env.semTy_ofTy, Env.wsem_cons, env_wsem]
+    exact fam_ws ws (Ty.within_refs 1 A) u u
+  · obtain ⟨n, hPM, hKN⟩ := onto_stage (k := .edge) V ws hws (hws (.free V.focus) (.free t) hl.2)
+    have hw : (g.L n).Has (ws (.free V.focus)).1 := hKN.has.1
+    have hl' : (g.L n).LiftK .comp (ws (.free V.focus)).1 (ws (.free t)).1 := ⟨hl.1, hKN⟩
+    have hB' : (g.L n).WfTy (ws (.free V.focus)).1 (A.ren (fun r => (ws r).1) 1).boxT := by
+      have := hB.map (ν := fun r => r.name) hPM V.good (g.C n).good V.here
+      rw [← Ty.ren_eq_move (fun r => (ws r).1) (fun r => r.name) 0 A.boxT
+        (hB.supp V.good V.here)] at this
+      exact this
+    have hT' : (g.L n).WfTy (ws (.free V.focus)).1
+        (.at (.free (ws (.free t)).1) (A.ren (fun r => (ws r).1) 1).boxT) := by
+      have := hT.map (ν := fun r => r.name) hPM V.good (g.C n).good V.here
+      rw [← Ty.ren_eq_move (fun r => (ws r).1) (fun r => r.name) 0 (.at (.free t) A.boxT)
+        (hT.supp V.good V.here)] at this
+      exact this
+    have hl := Grow.cx_lim (g := g) hw
+    have hsat := (truth (hSer := hSer) H hl (WFF.ontoLiftB (σ := σ) (g.cx n _ hw) hl' hT' hB')).mpr
+      (Holds.map (Holds.top hl) (.law (LawInst.ontoLiftB (Γ := g.cx n _ hw) hs hl' hT' hB')
+        (Proof.hyp List.mem_cons_self)))
+    refine Model.liftB_transfer
+      (F₁ := fun u => (env H hSer).semTy (Bnd.cons u (env H hSer).ρ₀) u
+        (A.ren (fun r => (ws r).1) 1))
+      (F₂ := fun u => SemTy.ofTy (RefMap.cons u ws) u A)
+      (env_world H (ws (.free V.focus))) (env_world H (ws (.free t))) ?_
+      ((Model.sat_ontoLiftB (Model.Closed.full (closed H)) (env_fits_lim H hl) hl' hT' hB').mp
+        hsat)
+    funext u
+    rw [Env.semTy_ofTy, Env.wsem_cons, env_wsem]
+    exact fam_ws ws (Ty.within_refs 1 A) u u
+  · obtain ⟨n, hPM, hKN⟩ := onto_stage (k := .edge) V ws hws (hws (.free V.focus) (.free t) hl.2)
+    have hw : (g.L n).Has (ws (.free V.focus)).1 := hKN.has.1
+    have hl' : (g.L n).LiftK .comp (ws (.free V.focus)).1 (ws (.free t)).1 := ⟨hl.1, hKN⟩
+    have hA' : (g.L n).WfTy (ws (.free V.focus)).1 (.dia (A.ren (fun r => (ws r).1) 1)) := by
+      have := hA.map (ν := fun r => r.name) hPM V.good (g.C n).good V.here
+      rw [← Ty.ren_eq_move (fun r => (ws r).1) (fun r => r.name) 0 (.dia A)
+        (hA.supp V.good V.here)] at this
+      exact this
+    have hT' : (g.L n).WfTy (ws (.free V.focus)).1
+        (.at (.free (ws (.free t)).1) (.dia (A.ren (fun r => (ws r).1) 1))) := by
+      have := hT.map (ν := fun r => r.name) hPM V.good (g.C n).good V.here
+      rw [← Ty.ren_eq_move (fun r => (ws r).1) (fun r => r.name) 0 (.at (.free t) (.dia A))
+        (hT.supp V.good V.here)] at this
+      exact this
+    have hl := Grow.cx_lim (g := g) hw
+    have hsat := (truth (hSer := hSer) H hl (WFF.ontoLiftD (σ := σ) (g.cx n _ hw) hl' hT' hA')).mpr
+      (Holds.map (Holds.top hl) (.law (LawInst.ontoLiftD (Γ := g.cx n _ hw) hs hl' hT' hA')
+        (Proof.hyp List.mem_cons_self)))
+    refine Model.liftD_transfer'
+      (G₁ := fun u => (env H hSer).semTy (Bnd.cons u (env H hSer).ρ₀) u
+        (A.ren (fun r => (ws r).1) 1))
+      (G₂ := fun u => SemTy.ofTy (RefMap.cons u ws) u A)
+      (env_world H (ws (.free V.focus))) (env_world H (ws (.free t))) ?_
+      ((Model.sat_ontoLiftD (Model.Closed.full (closed H)) (env_fits_lim H hl) hl' hT' hA').mp
+        hsat)
+    funext u
+    rw [Env.semTy_ofTy, Env.wsem_cons, env_wsem]
+    exact fam_ws ws (Ty.within_refs 1 A) u u
+  · obtain ⟨n, hPM, hKN⟩ := onto_stage (k := .edge) V ws hws (hws (.free V.focus) (.free s) hl.2)
+    have hw : (g.L n).Has (ws (.free V.focus)).1 := hKN.has.1
+    have hl' : (g.L n).LiftK .eucl (ws (.free s)).1 (ws (.free V.focus)).1 := ⟨hl.1, hKN⟩
+    have hT' : (g.L n).WfTy (ws (.free V.focus)).1 (A.ren (fun r => (ws r).1) 1).boxT := by
+      have := hT.map (ν := fun r => r.name) hPM V.good (g.C n).good V.here
+      rw [← Ty.ren_eq_move (fun r => (ws r).1) (fun r => r.name) 0 A.boxT
+        (hT.supp V.good V.here)] at this
+      exact this
+    have hU' : (g.L n).WfTy (ws (.free V.focus)).1
+        (.at (.free (ws (.free s)).1) (A.ren (fun r => (ws r).1) 1).boxT) := by
+      have := hU.map (ν := fun r => r.name) hPM V.good (g.C n).good V.here
+      rw [← Ty.ren_eq_move (fun r => (ws r).1) (fun r => r.name) 0 (.at (.free s) A.boxT)
+        (hU.supp V.good V.here)] at this
+      exact this
+    have hl := Grow.cx_lim (g := g) hw
+    have hsat := (truth (hSer := hSer) H hl (WFF.ontoLiftBE (σ := σ) (g.cx n _ hw) hl' hT' hU')).mpr
+      (Holds.map (Holds.top hl) (.law (LawInst.ontoLiftBE (Γ := g.cx n _ hw) hs hl' hT' hU')
+        (Proof.hyp List.mem_cons_self)))
+    refine Model.liftB_transfer
+      (F₁ := fun u => (env H hSer).semTy (Bnd.cons u (env H hSer).ρ₀) u
+        (A.ren (fun r => (ws r).1) 1))
+      (F₂ := fun u => SemTy.ofTy (RefMap.cons u ws) u A)
+      (env_world H (ws (.free s))) (env_world H (ws (.free V.focus))) ?_
+      ((Model.sat_ontoLiftBE (Model.Closed.full (closed H)) (env_fits_lim H hl) hl' hT' hU').mp
+        hsat)
+    funext u
+    rw [Env.semTy_ofTy, Env.wsem_cons, env_wsem]
+    exact fam_ws ws (Ty.within_refs 1 A) u u
+  · obtain ⟨n, hPM, hKN⟩ := onto_stage (k := .edge) V ws hws (hws (.free V.focus) (.free s) hl.2)
+    have hw : (g.L n).Has (ws (.free V.focus)).1 := hKN.has.1
+    have hl' : (g.L n).LiftK .eucl (ws (.free s)).1 (ws (.free V.focus)).1 := ⟨hl.1, hKN⟩
+    have hT' : (g.L n).WfTy (ws (.free V.focus)).1 (.dia (A.ren (fun r => (ws r).1) 1)) := by
+      have := hT.map (ν := fun r => r.name) hPM V.good (g.C n).good V.here
+      rw [← Ty.ren_eq_move (fun r => (ws r).1) (fun r => r.name) 0 (.dia A)
+        (hT.supp V.good V.here)] at this
+      exact this
+    have hU' : (g.L n).WfTy (ws (.free V.focus)).1
+        (.at (.free (ws (.free s)).1) (.dia (A.ren (fun r => (ws r).1) 1))) := by
+      have := hU.map (ν := fun r => r.name) hPM V.good (g.C n).good V.here
+      rw [← Ty.ren_eq_move (fun r => (ws r).1) (fun r => r.name) 0 (.at (.free s) (.dia A))
+        (hU.supp V.good V.here)] at this
+      exact this
+    have hl := Grow.cx_lim (g := g) hw
+    have hsat := (truth (hSer := hSer) H hl (WFF.ontoLiftDE (σ := σ) (g.cx n _ hw) hl' hT' hU')).mpr
+      (Holds.map (Holds.top hl) (.law (LawInst.ontoLiftDE (Γ := g.cx n _ hw) hs hl' hT' hU')
+        (Proof.hyp List.mem_cons_self)))
+    refine Model.liftD_transfer'
+      (G₁ := fun u => (env H hSer).semTy (Bnd.cons u (env H hSer).ρ₀) u
+        (A.ren (fun r => (ws r).1) 1))
+      (G₂ := fun u => SemTy.ofTy (RefMap.cons u ws) u A)
+      (env_world H (ws (.free s))) (env_world H (ws (.free V.focus))) ?_
+      ((Model.sat_ontoLiftDE (Model.Closed.full (closed H)) (env_fits_lim H hl) hl' hT' hU').mp
+        hsat)
     funext u
     rw [Env.semTy_ofTy, Env.wsem_cons, env_wsem]
     exact fam_ws ws (Ty.within_refs 1 A) u u

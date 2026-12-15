@@ -37,6 +37,43 @@ structure Model.Onto (M : Model.{u} σ) : Prop where
     ∀ x : M.frame.Dom v (SemTy.ofTy (RefMap.cons v ws) v A),
       ∃ p : M.frame.Pos (ws (.free V.focus)) (fun u => SemTy.ofTy (RefMap.cons u ws) u A),
         ∃ h : M.ext p v, M.cont p v h = x
+  /-- Strong 4's lift for `□A`: at a comp lift pair from the focus's world, every `□A` object at
+      the second world is the lift of one at the first, with the same values at the second's
+      successors. -/
+  liftB : ModalSys.onto .liftB .comp = true → ∀ (V : View) (A : Ty) (ws : WRef → M.frame.W),
+    (∀ a b, V.tree.ArrowW a b → M.frame.R (ws a) (ws b)) → ∀ {t : Pos},
+    V.tree.LiftK .comp V.focus t → V.WfTy (.at (.free t) A.boxT) → V.WfTy A.boxT →
+    ∀ x : M.frame.Nec (ws (.free t)) (fun u => .at u (SemTy.ofTy (RefMap.cons u ws) u A)),
+      ∃ n : M.frame.Nec (ws (.free V.focus)) (fun u => .at u (SemTy.ofTy (RefMap.cons u ws) u A)),
+        ∀ u (hv : M.frame.R (ws (.free t)) u) (hw : M.frame.R (ws (.free V.focus)) u),
+          M.ev n u hw = M.ev x u hv
+  /-- Strong 4's lift for `◇A`: at a comp lift pair from the focus, every `◇A` object at the
+      second world is the lift of one at the first, with the same presence and contents at the
+      second's successors. -/
+  liftD : ModalSys.onto .liftD .comp = true → ∀ (V : View) (A : Ty) (ws : WRef → M.frame.W),
+    (∀ a b, V.tree.ArrowW a b → M.frame.R (ws a) (ws b)) → ∀ {t : Pos},
+    V.tree.LiftK .comp V.focus t → V.WfTy (.at (.free t) (.dia A)) → V.WfTy (.dia A) →
+    ∀ x : M.frame.Pos (ws (.free t)) (fun u => SemTy.ofTy (RefMap.cons u ws) u A),
+      ∃ p : M.frame.Pos (ws (.free V.focus)) (fun u => SemTy.ofTy (RefMap.cons u ws) u A),
+        ∀ u, M.frame.R (ws (.free t)) u →
+          (M.ext p u ↔ M.ext x u) ∧ ∀ hp hx, M.cont p u hp = M.cont x u hx
+  /-- Strong 5's lift for `□A`: at a eucl lift pair into the focus, every `□A` object at the
+      focus's world is the lift of one at the first world. -/
+  liftBE : ModalSys.onto .liftB .eucl = true → ∀ (V : View) (A : Ty) (ws : WRef → M.frame.W),
+    (∀ a b, V.tree.ArrowW a b → M.frame.R (ws a) (ws b)) → ∀ {s : Pos},
+    V.tree.LiftK .eucl s V.focus → V.WfTy A.boxT → V.WfTy (.at (.free s) A.boxT) →
+    ∀ x : M.frame.Nec (ws (.free V.focus)) (fun u => .at u (SemTy.ofTy (RefMap.cons u ws) u A)),
+      ∃ n : M.frame.Nec (ws (.free s)) (fun u => .at u (SemTy.ofTy (RefMap.cons u ws) u A)),
+        ∀ u (hv : M.frame.R (ws (.free V.focus)) u) (hw : M.frame.R (ws (.free s)) u),
+          M.ev n u hw = M.ev x u hv
+  /-- Strong 5's lift for `◇A`. -/
+  liftDE : ModalSys.onto .liftD .eucl = true → ∀ (V : View) (A : Ty) (ws : WRef → M.frame.W),
+    (∀ a b, V.tree.ArrowW a b → M.frame.R (ws a) (ws b)) → ∀ {s : Pos},
+    V.tree.LiftK .eucl s V.focus → V.WfTy (.dia A) → V.WfTy (.at (.free s) (.dia A)) →
+    ∀ x : M.frame.Pos (ws (.free V.focus)) (fun u => SemTy.ofTy (RefMap.cons u ws) u A),
+      ∃ p : M.frame.Pos (ws (.free s)) (fun u => SemTy.ofTy (RefMap.cons u ws) u A),
+        ∀ u, M.frame.R (ws (.free V.focus)) u →
+          (M.ext p u ↔ M.ext x u) ∧ ∀ hp hx, M.cont p u hp = M.cont x u hx
   /-- Strong D: at every world some possible object of `◇𝟙` has a nonempty extent. -/
   dStrong : ModalSys.DStrongW = true → ∀ w : M.frame.W,
     ∃ p : M.frame.Pos w (fun _ => .unit), ∃ v, M.ext p v
@@ -250,5 +287,561 @@ theorem Model.sat_dStrong {Γ : Ctx} (η : Env M) :
     exact hx fun v _ hs => hc ⟨v, (key x v _).mp hs.1⟩
   · rintro ⟨p, v, hv⟩
     exact ⟨p, fun hall => hall v (M.ext_R p hv) ⟨(key p v _).mpr hv, trivial⟩⟩
+
+/-- An `@`-object's content. -/
+theorem Model.stepObj_at (ws : WRef → M.frame.W) {w v : M.frame.W} {S : SemTy M.frame.W}
+    (x : M.frame.Dom v S) (r : WRef) :
+    M.stepObj ws ⟨w, .at v S, x⟩ (.at r) = some ⟨v, S, x⟩ := rfl
+
+/-- Objects of one world, equal types and heterogeneously equal values are equal. -/
+theorem Frame.Obj.mk_heq {F : Frame.{u} σ} {w : F.W} {S S' : SemTy F.W} {a : F.Dom w S}
+    {b : F.Dom w S'} (hS : S = S') (h : HEq a b) : (⟨w, S, a⟩ : F.Obj) = ⟨w, S', b⟩ := by
+  subst hS
+  cases h
+  rfl
+
+/-- ⭐**The forward `□A` lift condition in an environment's terms.** -/
+theorem Model.Onto.liftB_env (hO : M.Onto) (hs : ModalSys.onto .liftB .comp = true) {Γ : Ctx}
+    {η : Env M} (hη : η.Fits Γ.tree) {A : Ty} {t : Pos} (hl : Γ.tree.LiftK .comp Γ.focus t)
+    (hT : Γ.toView.WfTy (.at (.free t) A.boxT)) (hB : Γ.toView.WfTy A.boxT)
+    (x : M.frame.Nec (η.world t) (fun v => .at v (η.semTy (Bnd.cons v η.ρ₀) v A))) :
+    ∃ n : M.frame.Nec (η.world Γ.focus) (fun v => .at v (η.semTy (Bnd.cons v η.ρ₀) v A)),
+      ∀ u (hv : M.frame.R (η.world t) u) (hw : M.frame.R (η.world Γ.focus) u),
+        M.ev n u hw = M.ev x u hv := by
+  have key : ∀ F : M.frame.W → SemTy M.frame.W,
+      F = (fun v => SemTy.ofTy (RefMap.cons v (η.wsem η.ρ₀)) v A) →
+      ∀ x : M.frame.Nec (η.world t) (fun v => .at v (F v)),
+        ∃ n : M.frame.Nec (η.world Γ.focus) (fun v => .at v (F v)),
+          ∀ u (hv : M.frame.R (η.world t) u) (hw : M.frame.R (η.world Γ.focus) u),
+            M.ev n u hw = M.ev x u hv := by
+    intro F hF
+    subst hF
+    exact hO.liftB hs Γ.toView A (η.wsem η.ρ₀) hη.arrowW hl hT hB
+  exact key _ (funext fun v => by rw [Env.semTy_ofTy, Env.wsem_cons]) x
+
+/-- Lift preimages carry along equal worlds and families. -/
+theorem Model.liftB_transfer {w₁ w₂ v₁ v₂ : M.frame.W} {F₁ F₂ : M.frame.W → SemTy M.frame.W}
+    (ew : w₁ = w₂) (ev : v₁ = v₂) (eF : F₁ = F₂)
+    (P : ∀ x : M.frame.Nec v₁ (fun u => .at u (F₁ u)),
+      ∃ n : M.frame.Nec w₁ (fun u => .at u (F₁ u)), ∀ u (hv : M.frame.R v₁ u)
+        (hw : M.frame.R w₁ u), M.ev n u hw = M.ev x u hv) :
+    ∀ x : M.frame.Nec v₂ (fun u => .at u (F₂ u)),
+      ∃ n : M.frame.Nec w₂ (fun u => .at u (F₂ u)), ∀ u (hv : M.frame.R v₂ u)
+        (hw : M.frame.R w₂ u), M.ev n u hw = M.ev x u hv := by
+  subst ew ev eF
+  exact P
+
+/-- A lift preimage in a family equal to another is one there. -/
+theorem Model.lift_transfer {w v : M.frame.W} {F₁ F₂ : M.frame.W → SemTy M.frame.W}
+    (eF : F₁ = F₂) (o : M.frame.Nec w (fun u => .at u (F₁ u)))
+    (x : M.frame.Nec v (fun u => .at u (F₂ u)))
+    (h : ∀ u (hv : M.frame.R v u) (hw : M.frame.R w u), HEq (M.ev o u hw) (M.ev x u hv)) :
+    ∃ n : M.frame.Nec w (fun u => .at u (F₂ u)), ∀ u (hv : M.frame.R v u) (hw : M.frame.R w u),
+      M.ev n u hw = M.ev x u hv := by
+  subst eF
+  exact ⟨o, fun u hv hw => eq_of_heq (h u hv hw)⟩
+
+/-- A `ν`-object read in an equal family has the same values. -/
+theorem Model.ev_cast_heq {w u : M.frame.W} {G₁ G₂ : M.frame.W → SemTy M.frame.W}
+    (eG : G₁ = G₂) (n : M.frame.Nec w G₁) (h : M.frame.R w u) :
+    HEq (M.ev (cast (congrArg (M.frame.Nec w) eG) n) u h) (M.ev n u h) := by
+  subst eG
+  rfl
+
+/-- ⭐**The forward `□A` lift law's meaning**: every `□A` object at `t` is the lift of one at
+    the focus. -/
+theorem Model.sat_ontoLiftB (hM : M.Full) {Γ : Ctx} {η : Env M} (hη : η.Fits Γ.tree) {k : Kind}
+    {A : Ty} {t : Pos} (hl : Γ.tree.LiftK k Γ.focus t)
+    (hT : Γ.toView.WfTy (.at (.free t) A.boxT)) (hB : Γ.toView.WfTy A.boxT) :
+    sat η (WFF.ontoLiftB (σ := σ) Γ hl hT hB) ↔
+      ∀ x : M.frame.Nec (η.world t) (fun v => .at v (η.semTy (Bnd.cons v η.ρ₀) v A)),
+        ∃ n : M.frame.Nec (η.world Γ.focus) (fun v => .at v (η.semTy (Bnd.cons v η.ρ₀) v A)),
+          ∀ u (hv : M.frame.R (η.world t) u) (hw : M.frame.R (η.world Γ.focus) u),
+            M.ev n u hw = M.ev x u hv := by
+  have hK := hη.liftK hl
+  have hne : (⟨Γ.focus, .bnd Γ.sd⟩ : Root) ≠ ⟨Γ.focus, .bnd (Γ.bind _ hT).sd⟩ := by
+    rw [Ctx.sd_bind]
+    intro e
+    injection e with _ e
+    injection e with e
+    omega
+  have hnf : Γ.focus ≠ (Γ.bind₂ hT hB).newAt t :=
+    (Γ.bind₂ hT hB).toView.ne_newAt (Γ.bind₂ hT hB).here t
+  have hnt : t ≠ (Γ.bind₂ hT hB).newAt t :=
+    (Γ.bind₂ hT hB).toView.ne_newAt (Γ.liftK_bind₂ hl hT hB).has t
+  unfold WFF.ontoLiftB
+  simp only [sat]
+  -- the two terms' objects at a successor `u` of `t`, for `n` and `o`
+  have gets : ∀ (x : M.frame.Nec (η.world t) (fun v => .at v (η.semTy (Bnd.cons v η.ρ₀) v A)))
+      (o : M.frame.Dom (η.world Γ.focus)
+        ((η.set ⟨Γ.focus, .bnd Γ.sd⟩
+          ⟨η.world Γ.focus, η.sem (η.world Γ.focus) (.at (.free t) A.boxT), x⟩).sem
+          (η.world Γ.focus) A.boxT)) (u : M.frame.W) (hv : M.frame.R (η.world t) u),
+      let η₃ := ((η.set ⟨Γ.focus, .bnd Γ.sd⟩
+        ⟨η.world Γ.focus, η.sem (η.world Γ.focus) (.at (.free t) A.boxT), x⟩).set
+          ⟨Γ.focus, .bnd (Γ.bind _ hT).sd⟩ ⟨_, _, o⟩).push ((Γ.bind₂ hT hB).newAt t) u
+      η₃.get η₃.ρ₀ (.step (.step (Γ.slotO hT) (.app (.free ((Γ.bind₂ hT hB).newAt t))))
+          (.at (.free ((Γ.bind₂ hT hB).newAt t)))) =
+        some ⟨u, _, M.ev (G := fun v => (η.set ⟨Γ.focus, .bnd Γ.sd⟩
+          ⟨η.world Γ.focus, η.sem (η.world Γ.focus) (.at (.free t) A.boxT), x⟩).semTy
+            (Bnd.cons v (η.set ⟨Γ.focus, .bnd Γ.sd⟩
+              ⟨η.world Γ.focus, η.sem (η.world Γ.focus) (.at (.free t) A.boxT), x⟩).ρ₀)
+            (η.world Γ.focus)
+            (.at (.bnd 0) A)) o u (hK.succ hv)⟩ ∧
+      η₃.get η₃.ρ₀ (.step (.step (.step Γ.slotN (.at (.free t)))
+          (.app (.free ((Γ.bind₂ hT hB).newAt t)))) (.at (.free ((Γ.bind₂ hT hB).newAt t)))) =
+        some ⟨u, _, M.ev x u hv⟩ := by
+    intro x o u hv η₃
+    have gO : η₃.root ⟨Γ.focus, .bnd (Γ.bind _ hT).sd⟩ = some ⟨_, _, o⟩ :=
+      (if_neg hnf).trans (if_pos rfl)
+    have gN : η₃.root ⟨Γ.focus, .bnd Γ.sd⟩ =
+        some ⟨η.world Γ.focus, η.sem (η.world Γ.focus) (.at (.free t) A.boxT), x⟩ :=
+      (if_neg hnf).trans ((if_neg hne).trans (if_pos rfl))
+    have gw : η₃.wsem η₃.ρ₀ (.free ((Γ.bind₂ hT hB).newAt t)) = u := if_pos rfl
+    simp only [Env.get, gO, gN, Option.bind_some]
+    refine ⟨?_, ?_⟩
+    · erw [Model.stepObj_app_eq _ _ o _ _ _ gw (hK.succ hv), Option.bind_some]
+      rfl
+    · rw [show ∀ r, M.stepObj (η₃.wsem η₃.ρ₀)
+          ⟨η.world Γ.focus, η.sem (η.world Γ.focus) (.at (.free t) A.boxT), x⟩ (.at r) =
+          some ⟨η.world t, .nu (η.world t) (fun v => .at v (η.semTy (Bnd.cons v η.ρ₀) v A)), x⟩
+          from fun r => rfl, Option.bind_some, Model.stepObj_app_eq _ _ x _ _ _ gw hv,
+        Option.bind_some]
+      rfl
+  have eF : ∀ x : M.frame.Nec (η.world t) (fun v => .at v (η.semTy (Bnd.cons v η.ρ₀) v A)),
+      (fun v => (η.set ⟨Γ.focus, .bnd Γ.sd⟩
+        ⟨η.world Γ.focus, η.sem (η.world Γ.focus) (.at (.free t) A.boxT), x⟩).semTy
+          (Bnd.cons v (η.set ⟨Γ.focus, .bnd Γ.sd⟩
+            ⟨η.world Γ.focus, η.sem (η.world Γ.focus) (.at (.free t) A.boxT), x⟩).ρ₀) v A) =
+        fun v => η.semTy (Bnd.cons v η.ρ₀) v A := fun x =>
+    funext fun v => Env.semTy_world (η := η.set ⟨Γ.focus, .bnd Γ.sd⟩
+      ⟨η.world Γ.focus, η.sem (η.world Γ.focus) (.at (.free t) A.boxT), x⟩) (η' := η) rfl _ _ _
+  constructor
+  · intro h x
+    obtain ⟨o, ho⟩ := h x
+    refine Model.lift_transfer (eF x) o x fun u hv hw => ?_
+    have hf₁ := hη.set _ hT x
+    have hf₂ := hf₁.set (Γ := Γ.bind _ hT) A.boxT (hB.mono (Γ.le_bind _ hT)) o
+    have hf₃ := hf₂.push (Γ.bind₂ hT hB).good (Γ.liftK_bind₂ hl hT hB).has false hv
+    have h₁ := ho u hv
+    rw [sat_eqH hM _ hf₃, Term.interp_eta _ _ _ _ _ hf₃, Term.interp_eta _ _ _ _ _ hf₃] at h₁
+    obtain ⟨g₁, g₂⟩ := gets x o u hv
+    exact Frame.Obj.heq_of_eq (Option.some.inj (g₁.symm.trans (h₁.trans g₂)))
+  · intro h x
+    obtain ⟨n, hn⟩ := h x
+    have eG := congrArg (fun F : M.frame.W → SemTy M.frame.W => fun v => SemTy.at v (F v))
+      (eF x).symm
+    refine ⟨cast (congrArg (M.frame.Nec (η.world Γ.focus)) eG) n, fun u hv => ?_⟩
+    have hf₁ := hη.set _ hT x
+    have hf₂ := hf₁.set (Γ := Γ.bind _ hT) A.boxT (hB.mono (Γ.le_bind _ hT))
+      (cast (congrArg (M.frame.Nec (η.world Γ.focus)) eG) n)
+    have hf₃ := hf₂.push (Γ.bind₂ hT hB).good (Γ.liftK_bind₂ hl hT hB).has false hv
+    rw [sat_eqH hM _ hf₃, Term.interp_eta _ _ _ _ _ hf₃, Term.interp_eta _ _ _ _ _ hf₃]
+    obtain ⟨g₁, g₂⟩ := gets x (cast (congrArg (M.frame.Nec (η.world Γ.focus)) eG) n) u hv
+    refine g₁.trans (Eq.trans ?_ g₂.symm)
+    exact congrArg some (Frame.Obj.mk_heq (Env.semTy_world (η := η.set ⟨Γ.focus, .bnd Γ.sd⟩
+      ⟨η.world Γ.focus, η.sem (η.world Γ.focus) (.at (.free t) A.boxT), x⟩) (η' := η) rfl _ _ _)
+      ((Model.ev_cast_heq eG n _).trans (heq_of_eq (hn u hv _))))
+
+open Classical in
+/-- A possible object's step at a reference whose world is known. -/
+theorem Model.stepObj_dia_eq (ws : WRef → M.frame.W) {w w' v : M.frame.W} {G : M.Fam w}
+    (p : M.frame.Pos w G) (u : WRef) (hu : ws u = v) :
+    M.stepObj ws ⟨w', .dia w G, p⟩ (.dia u) =
+      if h : M.ext p v then some ⟨v, G v, M.cont p v h⟩ else none := by
+  subst hu
+  rfl
+
+/-- A possible object read in an equal family has the same extent. -/
+theorem Model.ext_cast {w v : M.frame.W} {G₁ G₂ : M.frame.W → SemTy M.frame.W} (eG : G₁ = G₂)
+    (p : M.frame.Pos w G₁) : M.ext (cast (congrArg (M.frame.Pos w) eG) p) v ↔ M.ext p v := by
+  subst eG
+  rfl
+
+/-- A possible object read in an equal family has the same contents. -/
+theorem Model.cont_cast_heq {w v : M.frame.W} {G₁ G₂ : M.frame.W → SemTy M.frame.W}
+    (eG : G₁ = G₂) (p : M.frame.Pos w G₁) (h : M.ext (cast (congrArg (M.frame.Pos w) eG) p) v)
+    (h' : M.ext p v) : HEq (M.cont (cast (congrArg (M.frame.Pos w) eG) p) v h) (M.cont p v h') := by
+  subst eG
+  rfl
+
+/-- A `◇A` lift preimage in a family equal to another is one there. -/
+theorem Model.liftD_transfer {w v : M.frame.W} {G₁ G₂ : M.frame.W → SemTy M.frame.W}
+    (eG : G₁ = G₂) (o : M.frame.Pos w G₁) (x : M.frame.Pos v G₂)
+    (h : ∀ u, M.frame.R v u → (M.ext o u ↔ M.ext x u) ∧
+      ∀ ho hx, HEq (M.cont o u ho) (M.cont x u hx)) :
+    ∃ p : M.frame.Pos w G₂, ∀ u, M.frame.R v u →
+      (M.ext p u ↔ M.ext x u) ∧ ∀ hp hx, M.cont p u hp = M.cont x u hx := by
+  subst eG
+  exact ⟨o, fun u hu => ⟨(h u hu).1, fun hp hx => eq_of_heq ((h u hu).2 hp hx)⟩⟩
+
+/-- `◇A` lift preimages carry along equal worlds and families. -/
+theorem Model.liftD_transfer' {w₁ w₂ v₁ v₂ : M.frame.W} {G₁ G₂ : M.frame.W → SemTy M.frame.W}
+    (ew : w₁ = w₂) (ev : v₁ = v₂) (eG : G₁ = G₂)
+    (P : ∀ x : M.frame.Pos v₁ G₁, ∃ p : M.frame.Pos w₁ G₁, ∀ u, M.frame.R v₁ u →
+      (M.ext p u ↔ M.ext x u) ∧ ∀ hp hx, M.cont p u hp = M.cont x u hx) :
+    ∀ x : M.frame.Pos v₂ G₂, ∃ p : M.frame.Pos w₂ G₂, ∀ u, M.frame.R v₂ u →
+      (M.ext p u ↔ M.ext x u) ∧ ∀ hp hx, M.cont p u hp = M.cont x u hx := by
+  subst ew ev eG
+  exact P
+
+/-- ⭐**The forward `◇A` lift condition in an environment's terms.** -/
+theorem Model.Onto.liftD_env (hO : M.Onto) (hs : ModalSys.onto .liftD .comp = true) {Γ : Ctx}
+    {η : Env M} (hη : η.Fits Γ.tree) {A : Ty} {t : Pos} (hl : Γ.tree.LiftK .comp Γ.focus t)
+    (hT : Γ.toView.WfTy (.at (.free t) (.dia A))) (hA : Γ.toView.WfTy (.dia A))
+    (x : M.frame.Pos (η.world t) (fun v => η.semTy (Bnd.cons v η.ρ₀) v A)) :
+    ∃ p : M.frame.Pos (η.world Γ.focus) (fun v => η.semTy (Bnd.cons v η.ρ₀) v A),
+      ∀ u, M.frame.R (η.world t) u →
+        (M.ext p u ↔ M.ext x u) ∧ ∀ hp hx, M.cont p u hp = M.cont x u hx := by
+  have key : ∀ G : M.frame.W → SemTy M.frame.W,
+      G = (fun v => SemTy.ofTy (RefMap.cons v (η.wsem η.ρ₀)) v A) →
+      ∀ x : M.frame.Pos (η.world t) G, ∃ p : M.frame.Pos (η.world Γ.focus) G,
+        ∀ u, M.frame.R (η.world t) u →
+          (M.ext p u ↔ M.ext x u) ∧ ∀ hp hx, M.cont p u hp = M.cont x u hx := by
+    intro G hG
+    subst hG
+    exact hO.liftD hs Γ.toView A (η.wsem η.ρ₀) hη.arrowW hl hT hA
+  exact key _ (funext fun v => by rw [Env.semTy_ofTy, Env.wsem_cons]) x
+
+open Classical in
+/-- ⭐**The forward `◇A` lift law's meaning**: every `◇A` object at `t` is the lift of one at
+    the focus. -/
+theorem Model.sat_ontoLiftD (hM : M.Full) {Γ : Ctx} {η : Env M} (hη : η.Fits Γ.tree) {k : Kind}
+    {A : Ty} {t : Pos} (hl : Γ.tree.LiftK k Γ.focus t)
+    (hT : Γ.toView.WfTy (.at (.free t) (.dia A))) (hA : Γ.toView.WfTy (.dia A)) :
+    sat η (WFF.ontoLiftD (σ := σ) Γ hl hT hA) ↔
+      ∀ x : M.frame.Pos (η.world t) (fun v => η.semTy (Bnd.cons v η.ρ₀) v A),
+        ∃ p : M.frame.Pos (η.world Γ.focus) (fun v => η.semTy (Bnd.cons v η.ρ₀) v A),
+          ∀ u, M.frame.R (η.world t) u →
+            (M.ext p u ↔ M.ext x u) ∧ ∀ hp hx, M.cont p u hp = M.cont x u hx := by
+  have hK := hη.liftK hl
+  have hne : (⟨Γ.focus, .bnd Γ.sd⟩ : Root) ≠ ⟨Γ.focus, .bnd (Γ.bind _ hT).sd⟩ := by
+    rw [Ctx.sd_bind]
+    intro e
+    injection e with _ e
+    injection e with e
+    omega
+  have hnf : Γ.focus ≠ (Γ.bind₂ hT hA).newAt t :=
+    (Γ.bind₂ hT hA).toView.ne_newAt (Γ.bind₂ hT hA).here t
+  -- the two contents' objects at a successor `u` of `t`, for `n` and `o`
+  have gets : ∀ (x : M.frame.Pos (η.world t) (fun v => η.semTy (Bnd.cons v η.ρ₀) v A))
+      (o : M.frame.Dom (η.world Γ.focus)
+        ((η.set ⟨Γ.focus, .bnd Γ.sd⟩
+          ⟨η.world Γ.focus, η.sem (η.world Γ.focus) (.at (.free t) (.dia A)), x⟩).sem
+          (η.world Γ.focus) (.dia A))) (u : M.frame.W),
+      let η₃ := ((η.set ⟨Γ.focus, .bnd Γ.sd⟩
+        ⟨η.world Γ.focus, η.sem (η.world Γ.focus) (.at (.free t) (.dia A)), x⟩).set
+          ⟨Γ.focus, .bnd (Γ.bind _ hT).sd⟩ ⟨_, _, o⟩).push ((Γ.bind₂ hT hA).newAt t) u
+      ((η₃.get η₃.ρ₀ (Γ.liftDO hT ((Γ.bind₂ hT hA).newAt t))).isSome ↔ M.ext o u) ∧
+      ((η₃.get η₃.ρ₀ (Γ.liftDN t ((Γ.bind₂ hT hA).newAt t))).isSome ↔ M.ext x u) ∧
+      (∀ h, η₃.get η₃.ρ₀ (Γ.liftDO hT ((Γ.bind₂ hT hA).newAt t)) =
+        some ⟨u, _, M.cont o u h⟩) ∧
+      (∀ h, η₃.get η₃.ρ₀ (Γ.liftDN t ((Γ.bind₂ hT hA).newAt t)) =
+        some ⟨u, _, M.cont x u h⟩) := by
+    intro x o u η₃
+    have gO : η₃.root ⟨Γ.focus, .bnd (Γ.bind _ hT).sd⟩ = some ⟨_, _, o⟩ :=
+      (if_neg hnf).trans (if_pos rfl)
+    have gN : η₃.root ⟨Γ.focus, .bnd Γ.sd⟩ =
+        some ⟨η.world Γ.focus, η.sem (η.world Γ.focus) (.at (.free t) (.dia A)), x⟩ :=
+      (if_neg hnf).trans ((if_neg hne).trans (if_pos rfl))
+    have gw : η₃.wsem η₃.ρ₀ (.free ((Γ.bind₂ hT hA).newAt t)) = u := if_pos rfl
+    have d₁ := Model.stepObj_dia_eq (w' := η.world Γ.focus) _ o _ gw
+    have d₂ := Model.stepObj_dia_eq (w' := η.world t) _ x _ gw
+    simp only [Env.get, gO, gN, Option.bind_some]
+    rw [show ∀ r, M.stepObj (η₃.wsem η₃.ρ₀)
+        ⟨η.world Γ.focus, η.sem (η.world Γ.focus) (.at (.free t) (.dia A)), x⟩ (.at r) =
+        some ⟨η.world t, .dia (η.world t) (fun v => η.semTy (Bnd.cons v η.ρ₀) v A), x⟩
+        from fun r => rfl, Option.bind_some]
+    erw [d₁, d₂]
+    refine ⟨?_, ?_, fun h => dif_pos h, fun h => dif_pos h⟩
+    · by_cases h : M.ext o u <;> simp [h]
+    · by_cases h : M.ext x u <;> simp [h]
+  have eG : ∀ x : M.frame.Pos (η.world t) (fun v => η.semTy (Bnd.cons v η.ρ₀) v A),
+      (fun v => (η.set ⟨Γ.focus, .bnd Γ.sd⟩
+        ⟨η.world Γ.focus, η.sem (η.world Γ.focus) (.at (.free t) (.dia A)), x⟩).semTy
+          (Bnd.cons v (η.set ⟨Γ.focus, .bnd Γ.sd⟩
+            ⟨η.world Γ.focus, η.sem (η.world Γ.focus) (.at (.free t) (.dia A)), x⟩).ρ₀) v A) =
+        fun v => η.semTy (Bnd.cons v η.ρ₀) v A := fun x =>
+    funext fun v => Env.semTy_world (η := η.set ⟨Γ.focus, .bnd Γ.sd⟩
+      ⟨η.world Γ.focus, η.sem (η.world Γ.focus) (.at (.free t) (.dia A)), x⟩) (η' := η) rfl _ _ _
+  unfold WFF.ontoLiftD
+  simp only [sat]
+  constructor
+  · intro h x
+    obtain ⟨o, ho⟩ := h x
+    refine Model.liftD_transfer (eG x) o x fun u hv => ?_
+    have hf₁ := hη.set _ hT x
+    have hf₂ := hf₁.set (Γ := Γ.bind _ hT) (.dia A) (hA.mono (Γ.le_bind _ hT)) o
+    have hf₃ := hf₂.push (Γ.bind₂ hT hA).good (Γ.liftK_bind₂ hl hT hA).has false hv
+    obtain ⟨i₁, i₂, v₁, v₂⟩ := gets x o u
+    refine ⟨⟨fun hp => i₂.mp (ho u hv (.inl ⟨i₁.mpr hp, trivial⟩)).2.1,
+      fun hx => i₁.mp (ho u hv (.inr ⟨i₂.mpr hx, trivial⟩)).1⟩, fun hp hx => ?_⟩
+    obtain ⟨hs₁, hs₂, hsat⟩ := ho u hv (.inl ⟨i₁.mpr hp, trivial⟩)
+    have hf₄ := (hf₃.openW hs₁).openW hs₂
+    rw [sat_eqH hM _ hf₄, Term.interp_eta _ _ _ _ _ hf₄, Term.interp_eta _ _ _ _ _ hf₄] at hsat
+    exact Frame.Obj.heq_of_eq (Option.some.inj ((v₁ hp).symm.trans (hsat.trans (v₂ hx))))
+  · intro h x
+    obtain ⟨p, hp⟩ := h x
+    refine ⟨cast (congrArg (M.frame.Pos (η.world Γ.focus)) (eG x).symm) p, fun u hv hor => ?_⟩
+    obtain ⟨i₁, i₂, v₁, v₂⟩ :=
+      gets x (cast (congrArg (M.frame.Pos (η.world Γ.focus)) (eG x).symm) p) u
+    have hiff := (Model.ext_cast (eG x).symm p (v := u)).trans (hp u hv).1
+    have ho' := hor.elim (fun a => i₁.mp a.1) (fun b => hiff.mpr (i₂.mp b.1))
+    have hx' := hiff.mp ho'
+    have hs₁ := i₁.mpr ho'
+    have hs₂ := i₂.mpr hx'
+    refine ⟨hs₁, hs₂, ?_⟩
+    have hf₁ := hη.set _ hT x
+    have hf₂ := hf₁.set (Γ := Γ.bind _ hT) (.dia A) (hA.mono (Γ.le_bind _ hT))
+      (cast (congrArg (M.frame.Pos (η.world Γ.focus)) (eG x).symm) p)
+    have hf₃ := hf₂.push (Γ.bind₂ hT hA).good (Γ.liftK_bind₂ hl hT hA).has false hv
+    have hf₄ := (hf₃.openW hs₁).openW hs₂
+    rw [sat_eqH hM _ hf₄, Term.interp_eta _ _ _ _ _ hf₄, Term.interp_eta _ _ _ _ _ hf₄]
+    refine (v₁ ho').trans (Eq.trans ?_ (v₂ hx').symm)
+    exact congrArg some (Frame.Obj.mk_heq (Env.semTy_world (η := η.set ⟨Γ.focus, .bnd Γ.sd⟩
+      ⟨η.world Γ.focus, η.sem (η.world Γ.focus) (.at (.free t) (.dia A)), x⟩) (η' := η) rfl _ _ _)
+      ((Model.cont_cast_heq (eG x).symm p ho' ((Model.ext_cast (eG x).symm p).mp ho')).trans
+        (heq_of_eq ((hp u hv).2 _ hx'))))
+
+/-- ⭐**The backward `□A` lift condition in an environment's terms.** -/
+theorem Model.Onto.liftBE_env (hO : M.Onto) (hs : ModalSys.onto .liftB .eucl = true)
+    {Γ : Ctx} {η : Env M} (hη : η.Fits Γ.tree) {A : Ty} {s : Pos}
+    (hl : Γ.tree.LiftK .eucl s Γ.focus) (hT : Γ.toView.WfTy A.boxT)
+    (hU : Γ.toView.WfTy (.at (.free s) A.boxT))
+    (x : M.frame.Nec (η.world Γ.focus) (fun v => .at v (η.semTy (Bnd.cons v η.ρ₀) v A))) :
+    ∃ n : M.frame.Nec (η.world s) (fun v => .at v (η.semTy (Bnd.cons v η.ρ₀) v A)),
+      ∀ u (hv : M.frame.R (η.world Γ.focus) u) (hw : M.frame.R (η.world s) u),
+        M.ev n u hw = M.ev x u hv := by
+  have key : ∀ F : M.frame.W → SemTy M.frame.W,
+      F = (fun v => SemTy.ofTy (RefMap.cons v (η.wsem η.ρ₀)) v A) →
+      ∀ x : M.frame.Nec (η.world Γ.focus) (fun v => .at v (F v)),
+        ∃ n : M.frame.Nec (η.world s) (fun v => .at v (F v)),
+          ∀ u (hv : M.frame.R (η.world Γ.focus) u) (hw : M.frame.R (η.world s) u),
+            M.ev n u hw = M.ev x u hv := by
+    intro F hF
+    subst hF
+    exact hO.liftBE hs Γ.toView A (η.wsem η.ρ₀) hη.arrowW hl hT hU
+  exact key _ (funext fun v => by rw [Env.semTy_ofTy, Env.wsem_cons]) x
+
+/-- ⭐**The backward `◇A` lift condition in an environment's terms.** -/
+theorem Model.Onto.liftDE_env (hO : M.Onto) (hs : ModalSys.onto .liftD .eucl = true)
+    {Γ : Ctx} {η : Env M} (hη : η.Fits Γ.tree) {A : Ty} {s : Pos}
+    (hl : Γ.tree.LiftK .eucl s Γ.focus) (hT : Γ.toView.WfTy (.dia A))
+    (hU : Γ.toView.WfTy (.at (.free s) (.dia A)))
+    (x : M.frame.Pos (η.world Γ.focus) (fun v => η.semTy (Bnd.cons v η.ρ₀) v A)) :
+    ∃ p : M.frame.Pos (η.world s) (fun v => η.semTy (Bnd.cons v η.ρ₀) v A),
+      ∀ u, M.frame.R (η.world Γ.focus) u →
+        (M.ext p u ↔ M.ext x u) ∧ ∀ hp hx, M.cont p u hp = M.cont x u hx := by
+  have key : ∀ G : M.frame.W → SemTy M.frame.W,
+      G = (fun v => SemTy.ofTy (RefMap.cons v (η.wsem η.ρ₀)) v A) →
+      ∀ x : M.frame.Pos (η.world Γ.focus) G, ∃ p : M.frame.Pos (η.world s) G,
+        ∀ u, M.frame.R (η.world Γ.focus) u →
+          (M.ext p u ↔ M.ext x u) ∧ ∀ hp hx, M.cont p u hp = M.cont x u hx := by
+    intro G hG
+    subst hG
+    exact hO.liftDE hs Γ.toView A (η.wsem η.ρ₀) hη.arrowW hl hT hU
+  exact key _ (funext fun v => by rw [Env.semTy_ofTy, Env.wsem_cons]) x
+
+/-- ⭐**The backward `□A` lift law's meaning**: every `□A` object at the focus is the lift of one
+    at `s`. -/
+theorem Model.sat_ontoLiftBE (hM : M.Full) {Γ : Ctx} {η : Env M} (hη : η.Fits Γ.tree)
+    {k : Kind} {A : Ty} {s : Pos} (hl : Γ.tree.LiftK k s Γ.focus) (hT : Γ.toView.WfTy A.boxT)
+    (hU : Γ.toView.WfTy (.at (.free s) A.boxT)) :
+    sat η (WFF.ontoLiftBE (σ := σ) Γ hl hT hU) ↔
+      ∀ x : M.frame.Nec (η.world Γ.focus) (fun v => .at v (η.semTy (Bnd.cons v η.ρ₀) v A)),
+        ∃ n : M.frame.Nec (η.world s) (fun v => .at v (η.semTy (Bnd.cons v η.ρ₀) v A)),
+          ∀ u (hv : M.frame.R (η.world Γ.focus) u) (hw : M.frame.R (η.world s) u),
+            M.ev n u hw = M.ev x u hv := by
+  have hK := hη.liftK hl
+  have hne : (⟨Γ.focus, .bnd Γ.sd⟩ : Root) ≠ ⟨Γ.focus, .bnd (Γ.bind _ hT).sd⟩ := by
+    rw [Ctx.sd_bind]
+    intro e
+    injection e with _ e
+    injection e with e
+    omega
+  have hnf : Γ.focus ≠ (Γ.bind₂ hT hU).newAt Γ.focus :=
+    (Γ.bind₂ hT hU).toView.ne_newAt (Γ.bind₂ hT hU).here Γ.focus
+  have gets : ∀ (x : M.frame.Nec (η.world Γ.focus)
+        (fun v => .at v (η.semTy (Bnd.cons v η.ρ₀) v A)))
+      (o : M.frame.Dom (η.world Γ.focus)
+        ((η.set ⟨Γ.focus, .bnd Γ.sd⟩ ⟨η.world Γ.focus, η.sem (η.world Γ.focus) A.boxT, x⟩).sem
+          (η.world Γ.focus) (.at (.free s) A.boxT))) (u : M.frame.W)
+      (hv : M.frame.R (η.world Γ.focus) u),
+      let η₃ := ((η.set ⟨Γ.focus, .bnd Γ.sd⟩
+        ⟨η.world Γ.focus, η.sem (η.world Γ.focus) A.boxT, x⟩).set
+          ⟨Γ.focus, .bnd (Γ.bind _ hT).sd⟩ ⟨_, _, o⟩).push ((Γ.bind₂ hT hU).newAt Γ.focus) u
+      η₃.get η₃.ρ₀ (.step (.step (.step (Γ.slotO hT) (.at (.free s)))
+          (.app (.free ((Γ.bind₂ hT hU).newAt Γ.focus))))
+          (.at (.free ((Γ.bind₂ hT hU).newAt Γ.focus)))) =
+        some ⟨u, _, M.ev (G := fun v => (η.set ⟨Γ.focus, .bnd Γ.sd⟩
+          ⟨η.world Γ.focus, η.sem (η.world Γ.focus) A.boxT, x⟩).semTy
+            (Bnd.cons v (η.set ⟨Γ.focus, .bnd Γ.sd⟩
+              ⟨η.world Γ.focus, η.sem (η.world Γ.focus) A.boxT, x⟩).ρ₀) (η.world s)
+            (.at (.bnd 0) A)) o u (hK.succ hv)⟩ ∧
+      η₃.get η₃.ρ₀ (.step (.step Γ.slotN (.app (.free ((Γ.bind₂ hT hU).newAt Γ.focus))))
+          (.at (.free ((Γ.bind₂ hT hU).newAt Γ.focus)))) =
+        some ⟨u, _, M.ev x u hv⟩ := by
+    intro x o u hv η₃
+    have gO : η₃.root ⟨Γ.focus, .bnd (Γ.bind _ hT).sd⟩ = some ⟨_, _, o⟩ :=
+      (if_neg hnf).trans (if_pos rfl)
+    have gN : η₃.root ⟨Γ.focus, .bnd Γ.sd⟩ =
+        some ⟨η.world Γ.focus, η.sem (η.world Γ.focus) A.boxT, x⟩ :=
+      (if_neg hnf).trans ((if_neg hne).trans (if_pos rfl))
+    have gw : η₃.wsem η₃.ρ₀ (.free ((Γ.bind₂ hT hU).newAt Γ.focus)) = u := if_pos rfl
+    simp only [Env.get, gO, gN, Option.bind_some]
+    refine ⟨?_, ?_⟩
+    · rw [show ∀ r, M.stepObj (η₃.wsem η₃.ρ₀) ⟨η.world Γ.focus,
+          (η.set ⟨Γ.focus, .bnd Γ.sd⟩ ⟨η.world Γ.focus, η.sem (η.world Γ.focus) A.boxT, x⟩).sem
+            (η.world Γ.focus) (.at (.free s) A.boxT), o⟩ (.at r) =
+          some ⟨η.world s, .nu (η.world s) (fun v => (η.set ⟨Γ.focus, .bnd Γ.sd⟩
+            ⟨η.world Γ.focus, η.sem (η.world Γ.focus) A.boxT, x⟩).semTy
+              (Bnd.cons v (η.set ⟨Γ.focus, .bnd Γ.sd⟩
+                ⟨η.world Γ.focus, η.sem (η.world Γ.focus) A.boxT, x⟩).ρ₀) (η.world s)
+              (.at (.bnd 0) A)), o⟩
+          from fun r => rfl, Option.bind_some]
+      erw [Model.stepObj_app_eq _ _ o _ _ _ gw (hK.succ hv), Option.bind_some]
+      rfl
+    · erw [Model.stepObj_app_eq _ _ x _ _ _ gw hv, Option.bind_some]
+      rfl
+  have eF : ∀ x : M.frame.Nec (η.world Γ.focus)
+        (fun v => .at v (η.semTy (Bnd.cons v η.ρ₀) v A)),
+      (fun v => (η.set ⟨Γ.focus, .bnd Γ.sd⟩
+        ⟨η.world Γ.focus, η.sem (η.world Γ.focus) A.boxT, x⟩).semTy
+          (Bnd.cons v (η.set ⟨Γ.focus, .bnd Γ.sd⟩
+            ⟨η.world Γ.focus, η.sem (η.world Γ.focus) A.boxT, x⟩).ρ₀) v A) =
+        fun v => η.semTy (Bnd.cons v η.ρ₀) v A := fun x =>
+    funext fun v => Env.semTy_world (η := η.set ⟨Γ.focus, .bnd Γ.sd⟩
+      ⟨η.world Γ.focus, η.sem (η.world Γ.focus) A.boxT, x⟩) (η' := η) rfl _ _ _
+  unfold WFF.ontoLiftBE
+  simp only [sat]
+  constructor
+  · intro h x
+    obtain ⟨o, ho⟩ := h x
+    refine Model.lift_transfer (eF x) o x fun u hv hw => ?_
+    have hf₁ := hη.set _ hT x
+    have hf₂ := hf₁.set (Γ := Γ.bind _ hT) _ (hU.mono (Γ.le_bind _ hT)) o
+    have hf₃ := hf₂.push (Γ.bind₂ hT hU).good (Γ.bind₂ hT hU).here false hv
+    have h₁ := ho u hv
+    rw [sat_eqH hM _ hf₃, Term.interp_eta _ _ _ _ _ hf₃, Term.interp_eta _ _ _ _ _ hf₃] at h₁
+    obtain ⟨g₁, g₂⟩ := gets x o u hv
+    exact Frame.Obj.heq_of_eq (Option.some.inj (g₁.symm.trans (h₁.trans g₂)))
+  · intro h x
+    obtain ⟨n, hn⟩ := h x
+    have eG := congrArg (fun F : M.frame.W → SemTy M.frame.W => fun v => SemTy.at v (F v))
+      (eF x).symm
+    refine ⟨cast (congrArg (M.frame.Nec (η.world s)) eG) n, fun u hv => ?_⟩
+    have hf₁ := hη.set _ hT x
+    have hf₂ := hf₁.set (Γ := Γ.bind _ hT) _ (hU.mono (Γ.le_bind _ hT))
+      (cast (congrArg (M.frame.Nec (η.world s)) eG) n)
+    have hf₃ := hf₂.push (Γ.bind₂ hT hU).good (Γ.bind₂ hT hU).here false hv
+    rw [sat_eqH hM _ hf₃, Term.interp_eta _ _ _ _ _ hf₃, Term.interp_eta _ _ _ _ _ hf₃]
+    obtain ⟨g₁, g₂⟩ := gets x (cast (congrArg (M.frame.Nec (η.world s)) eG) n) u hv
+    refine g₁.trans (Eq.trans ?_ g₂.symm)
+    exact congrArg some (Frame.Obj.mk_heq (Env.semTy_world (η := η.set ⟨Γ.focus, .bnd Γ.sd⟩
+      ⟨η.world Γ.focus, η.sem (η.world Γ.focus) A.boxT, x⟩) (η' := η) rfl _ _ _)
+      ((Model.ev_cast_heq eG n _).trans (heq_of_eq (hn u hv _))))
+
+open Classical in
+/-- ⭐**The backward `◇A` lift law's meaning**: every `◇A` object at the focus is the lift of one
+    at `s`. -/
+theorem Model.sat_ontoLiftDE (hM : M.Full) {Γ : Ctx} {η : Env M} (hη : η.Fits Γ.tree)
+    {k : Kind} {A : Ty} {s : Pos} (hl : Γ.tree.LiftK k s Γ.focus) (hT : Γ.toView.WfTy (.dia A))
+    (hU : Γ.toView.WfTy (.at (.free s) (.dia A))) :
+    sat η (WFF.ontoLiftDE (σ := σ) Γ hl hT hU) ↔
+      ∀ x : M.frame.Pos (η.world Γ.focus) (fun v => η.semTy (Bnd.cons v η.ρ₀) v A),
+        ∃ p : M.frame.Pos (η.world s) (fun v => η.semTy (Bnd.cons v η.ρ₀) v A),
+          ∀ u, M.frame.R (η.world Γ.focus) u →
+            (M.ext p u ↔ M.ext x u) ∧ ∀ hp hx, M.cont p u hp = M.cont x u hx := by
+  have hne : (⟨Γ.focus, .bnd Γ.sd⟩ : Root) ≠ ⟨Γ.focus, .bnd (Γ.bind _ hT).sd⟩ := by
+    rw [Ctx.sd_bind]
+    intro e
+    injection e with _ e
+    injection e with e
+    omega
+  have hnf : Γ.focus ≠ (Γ.bind₂ hT hU).newAt Γ.focus :=
+    (Γ.bind₂ hT hU).toView.ne_newAt (Γ.bind₂ hT hU).here Γ.focus
+  have gets : ∀ (x : M.frame.Pos (η.world Γ.focus) (fun v => η.semTy (Bnd.cons v η.ρ₀) v A))
+      (o : M.frame.Dom (η.world Γ.focus)
+        ((η.set ⟨Γ.focus, .bnd Γ.sd⟩ ⟨η.world Γ.focus, η.sem (η.world Γ.focus) (.dia A), x⟩).sem
+          (η.world Γ.focus) (.at (.free s) (.dia A)))) (u : M.frame.W),
+      let η₃ := ((η.set ⟨Γ.focus, .bnd Γ.sd⟩
+        ⟨η.world Γ.focus, η.sem (η.world Γ.focus) (.dia A), x⟩).set
+          ⟨Γ.focus, .bnd (Γ.bind _ hT).sd⟩ ⟨_, _, o⟩).push ((Γ.bind₂ hT hU).newAt Γ.focus) u
+      ((η₃.get η₃.ρ₀ (Γ.liftDOE hT s ((Γ.bind₂ hT hU).newAt Γ.focus))).isSome ↔ M.ext o u) ∧
+      ((η₃.get η₃.ρ₀ (Γ.liftDNE ((Γ.bind₂ hT hU).newAt Γ.focus))).isSome ↔ M.ext x u) ∧
+      (∀ h, η₃.get η₃.ρ₀ (Γ.liftDOE hT s ((Γ.bind₂ hT hU).newAt Γ.focus)) =
+        some ⟨u, _, M.cont o u h⟩) ∧
+      (∀ h, η₃.get η₃.ρ₀ (Γ.liftDNE ((Γ.bind₂ hT hU).newAt Γ.focus)) =
+        some ⟨u, _, M.cont x u h⟩) := by
+    intro x o u η₃
+    have gO : η₃.root ⟨Γ.focus, .bnd (Γ.bind _ hT).sd⟩ = some ⟨_, _, o⟩ :=
+      (if_neg hnf).trans (if_pos rfl)
+    have gN : η₃.root ⟨Γ.focus, .bnd Γ.sd⟩ =
+        some ⟨η.world Γ.focus, η.sem (η.world Γ.focus) (.dia A), x⟩ :=
+      (if_neg hnf).trans ((if_neg hne).trans (if_pos rfl))
+    have gw : η₃.wsem η₃.ρ₀ (.free ((Γ.bind₂ hT hU).newAt Γ.focus)) = u := if_pos rfl
+    have d₁ := Model.stepObj_dia_eq (w' := η.world s) _ o _ gw
+    have d₂ := Model.stepObj_dia_eq (w' := η.world Γ.focus) _ x _ gw
+    simp only [Env.get, gO, gN, Option.bind_some]
+    rw [show ∀ r, M.stepObj (η₃.wsem η₃.ρ₀) ⟨η.world Γ.focus,
+        (η.set ⟨Γ.focus, .bnd Γ.sd⟩ ⟨η.world Γ.focus, η.sem (η.world Γ.focus) (.dia A), x⟩).sem
+          (η.world Γ.focus) (.at (.free s) (.dia A)), o⟩ (.at r) =
+        some ⟨η.world s, .dia ((η.set ⟨Γ.focus, .bnd Γ.sd⟩
+          ⟨η.world Γ.focus, η.sem (η.world Γ.focus) (.dia A), x⟩).wsem (η.set ⟨Γ.focus, .bnd Γ.sd⟩
+            ⟨η.world Γ.focus, η.sem (η.world Γ.focus) (.dia A), x⟩).ρ₀ (.free s))
+          (fun v => (η.set ⟨Γ.focus, .bnd Γ.sd⟩
+            ⟨η.world Γ.focus, η.sem (η.world Γ.focus) (.dia A), x⟩).semTy
+              (Bnd.cons v (η.set ⟨Γ.focus, .bnd Γ.sd⟩
+                ⟨η.world Γ.focus, η.sem (η.world Γ.focus) (.dia A), x⟩).ρ₀) v A), o⟩
+        from fun r => rfl, Option.bind_some]
+    erw [d₁, d₂]
+    refine ⟨?_, ?_, fun h => dif_pos h, fun h => dif_pos h⟩
+    · by_cases h : M.ext o u <;> simp [h]
+    · by_cases h : M.ext x u <;> simp [h]
+  have eG : ∀ x : M.frame.Pos (η.world Γ.focus) (fun v => η.semTy (Bnd.cons v η.ρ₀) v A),
+      (fun v => (η.set ⟨Γ.focus, .bnd Γ.sd⟩
+        ⟨η.world Γ.focus, η.sem (η.world Γ.focus) (.dia A), x⟩).semTy
+          (Bnd.cons v (η.set ⟨Γ.focus, .bnd Γ.sd⟩
+            ⟨η.world Γ.focus, η.sem (η.world Γ.focus) (.dia A), x⟩).ρ₀) v A) =
+        fun v => η.semTy (Bnd.cons v η.ρ₀) v A := fun x =>
+    funext fun v => Env.semTy_world (η := η.set ⟨Γ.focus, .bnd Γ.sd⟩
+      ⟨η.world Γ.focus, η.sem (η.world Γ.focus) (.dia A), x⟩) (η' := η) rfl _ _ _
+  unfold WFF.ontoLiftDE
+  simp only [sat]
+  constructor
+  · intro h x
+    obtain ⟨o, ho⟩ := h x
+    refine Model.liftD_transfer (eG x) o x fun u hv => ?_
+    have hf₁ := hη.set _ hT x
+    have hf₂ := hf₁.set (Γ := Γ.bind _ hT) _ (hU.mono (Γ.le_bind _ hT)) o
+    have hf₃ := hf₂.push (Γ.bind₂ hT hU).good (Γ.bind₂ hT hU).here false hv
+    obtain ⟨i₁, i₂, v₁, v₂⟩ := gets x o u
+    refine ⟨⟨fun hp => i₂.mp (ho u hv (.inl ⟨i₁.mpr hp, trivial⟩)).2.1,
+      fun hx => i₁.mp (ho u hv (.inr ⟨i₂.mpr hx, trivial⟩)).1⟩, fun hp hx => ?_⟩
+    obtain ⟨hs₁, hs₂, hsat⟩ := ho u hv (.inl ⟨i₁.mpr hp, trivial⟩)
+    have hf₄ := (hf₃.openW hs₁).openW hs₂
+    rw [sat_eqH hM _ hf₄, Term.interp_eta _ _ _ _ _ hf₄, Term.interp_eta _ _ _ _ _ hf₄] at hsat
+    exact Frame.Obj.heq_of_eq (Option.some.inj ((v₁ hp).symm.trans (hsat.trans (v₂ hx))))
+  · intro h x
+    obtain ⟨p, hp⟩ := h x
+    refine ⟨cast (congrArg (M.frame.Pos (η.world s)) (eG x).symm) p, fun u hv hor => ?_⟩
+    obtain ⟨i₁, i₂, v₁, v₂⟩ := gets x (cast (congrArg (M.frame.Pos (η.world s)) (eG x).symm) p) u
+    have hiff := (Model.ext_cast (eG x).symm p (v := u)).trans (hp u hv).1
+    have ho' := hor.elim (fun a => i₁.mp a.1) (fun b => hiff.mpr (i₂.mp b.1))
+    have hx' := hiff.mp ho'
+    have hs₁ := i₁.mpr ho'
+    have hs₂ := i₂.mpr hx'
+    refine ⟨hs₁, hs₂, ?_⟩
+    have hf₁ := hη.set _ hT x
+    have hf₂ := hf₁.set (Γ := Γ.bind _ hT) _ (hU.mono (Γ.le_bind _ hT))
+      (cast (congrArg (M.frame.Pos (η.world s)) (eG x).symm) p)
+    have hf₃ := hf₂.push (Γ.bind₂ hT hU).good (Γ.bind₂ hT hU).here false hv
+    have hf₄ := (hf₃.openW hs₁).openW hs₂
+    rw [sat_eqH hM _ hf₄, Term.interp_eta _ _ _ _ _ hf₄, Term.interp_eta _ _ _ _ _ hf₄]
+    refine (v₁ ho').trans (Eq.trans ?_ (v₂ hx').symm)
+    exact congrArg some (Frame.Obj.mk_heq (Env.semTy_world (η := η.set ⟨Γ.focus, .bnd Γ.sd⟩
+      ⟨η.world Γ.focus, η.sem (η.world Γ.focus) (.dia A), x⟩) (η' := η) rfl _ _ _)
+      ((Model.cont_cast_heq (eG x).symm p ho' ((Model.ext_cast (eG x).symm p).mp ho')).trans
+        (heq_of_eq ((hp u hv).2 _ hx'))))
 
 end V14

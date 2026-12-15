@@ -97,6 +97,12 @@ def Model.one (σ : Signature) : Model.{0} σ where
 theorem Model.one_onto : (Model.one σ).Onto :=
   ⟨fun _ _ _ _ _ _ _ _ _ => ⟨(PUnit.unit : PUnit.{1}), fun _ => Frame.one.eq _ _⟩,
     fun _ _ _ _ _ _ _ _ _ => ⟨(PUnit.unit : PUnit.{1}), trivial, Frame.one.eq _ _⟩,
+    fun _ _ _ _ _ _ _ _ _ _ => ⟨(PUnit.unit : PUnit.{1}), fun _ _ _ => Frame.one.eq _ _⟩,
+    fun _ _ _ _ _ _ _ _ _ _ => ⟨(PUnit.unit : PUnit.{1}), fun _ _ => ⟨Iff.rfl, fun _ _ =>
+      Frame.one.eq _ _⟩⟩,
+    fun _ _ _ _ _ _ _ _ _ _ => ⟨(PUnit.unit : PUnit.{1}), fun _ _ _ => Frame.one.eq _ _⟩,
+    fun _ _ _ _ _ _ _ _ _ _ => ⟨(PUnit.unit : PUnit.{1}), fun _ _ => ⟨Iff.rfl, fun _ _ =>
+      Frame.one.eq _ _⟩⟩,
     fun _ w => ⟨(PUnit.unit : PUnit.{1}), w, trivial⟩⟩
 
 /-! ## Every term has a value there -/

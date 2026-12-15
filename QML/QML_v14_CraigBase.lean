@@ -311,5 +311,21 @@ theorem LawInst.not_occ {Γ : Ctx} {pre post : WFF σ Γ} (h : LawInst Γ pre po
   | dStrong hs =>
     refine ⟨fun ho => ho, fun ho => ?_⟩
     simp only [WFF.dStrong, WFF.Occ, or_self] at ho
+  | ontoLiftB hs hl hT hB =>
+    refine ⟨fun ho => ho, fun ho => ?_⟩
+    simp only [WFF.ontoLiftB, WFF.Occ] at ho
+    exact WFF.not_occ_eqH r _ _ _ ho
+  | ontoLiftD hs hl hT hA =>
+    refine ⟨fun ho => ho, fun ho => ?_⟩
+    simp only [WFF.ontoLiftD, WFF.Occ, or_self, false_or] at ho
+    exact WFF.not_occ_eqH r _ _ _ ho
+  | ontoLiftBE hs hl hT hU =>
+    refine ⟨fun ho => ho, fun ho => ?_⟩
+    simp only [WFF.ontoLiftBE, WFF.Occ] at ho
+    exact WFF.not_occ_eqH r _ _ _ ho
+  | ontoLiftDE hs hl hT hU =>
+    refine ⟨fun ho => ho, fun ho => ?_⟩
+    simp only [WFF.ontoLiftDE, WFF.Occ, or_self, false_or] at ho
+    exact WFF.not_occ_eqH r _ _ _ ho
 
 end V14

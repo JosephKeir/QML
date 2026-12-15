@@ -392,6 +392,15 @@ with `⇑`/B, §12.61-12.62), K5/KD5 and the single-lift flags (`docs/claude-mem
   `View.focus_ne_c` is `(View.newAt_c V).ne`.  Step 5b: the canonical files thread `hSer :
   Canon.Serial g` (once `hK`) alongside `H : Henk g S`, which gives it (`Henk.serial`); the frame
   could take `H` instead.
+* **V14 lift onto rows, parallel copies** (2026-12-15): the four lift rows' meaning lemmas
+  (`Model.sat_ontoLiftB`, `…LiftD`, `…LiftBE`, `…LiftDE`, `QML_v14_Onto`) each recompute their
+  two terms' objects (`gets`) and repeat the two directions; the forward and backward forms
+  differ only in which binder carries the `@`.  A shared lemma over the body context
+  (`Ctx.lshape`/`Ctx.ldshape`, `QML_v14_SeqMap`) with the two addresses as parameters would
+  halve `QML_v14_Onto`'s lift part; the same for the four canonical cases (`Canon.onto`).
+  `Tree.WfTy.inst_arrow`/`inst_arrow_dia` (`QML_v14_LeibRel`) sit above `QML_v14_Proof`, so the
+  lift formulas derive well-formedness from `nu_inv`/`dia_inv` directly; moving them down
+  would need `View.Moves.wfTy` moved too.
 * **V14 canonical model, misplaced term lemmas** (2026-12-14): `QML_v14_CanonClosed` proves
   term-level facts in `namespace Canon` (`Term.diaAt_move_of`, `Term.move_heq_view`,
   `Term.diaBodyTm_cast_diatm`, `Term.diaHeld_cast_diatm`, `Term.nuBody_cast_nutm`,
