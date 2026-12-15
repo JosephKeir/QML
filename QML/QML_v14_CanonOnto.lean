@@ -133,9 +133,13 @@ namespace Canon
 
 variable {g : Grow} {S : Set (Hyp σ)} {hSer : Serial g}
 
-/-- ⭐**The canonical model satisfies the onto conditions.** -/
-theorem onto (H : Henk g S) : (model g S H hSer).Onto := by
-  refine ⟨fun {k} hs V B ws hws hB v hk => ?_⟩
+/-- ⭐**A stage carrying a tree's positions along a map of references**, with an arrow of a kind
+    from the focus's image. -/
+theorem onto_stage (V : View) (ws : WRef → (model g S H hSer).frame.W)
+    (hws : ∀ a b, V.tree.ArrowW a b → (model g S H hSer).frame.R (ws a) (ws b)) {k : Kind}
+    {v : (model g S H hSer).frame.W} (hk : (model g S H hSer).frame.RelK k (ws (.free V.focus)) v) :
+    ∃ n, Tree.PosMap (fun p => (ws (.free p)).1) V.tree (g.L n) ∧
+      (g.L n).ArrowK k (ws (.free V.focus)).1 v.1 := by
   set Ps := V.tree.map Prod.fst
   obtain ⟨nT, hnT⟩ := exists_stage_all
     (fun p n => (g.L n).Has (ws (.free p)).1 ∧ ∀ q ∈ Ps, ∀ b, q = b :: p → V.tree.Has p →
@@ -156,34 +160,57 @@ theorem onto (H : Henk g S) : (model g S H hSer).Onto := by
         fun q hq b e hp h' => arrow_of_le (Nat.le_max_right _ _) (hn' q hq b e hp h')⟩
   obtain ⟨nK, hK⟩ := relK_stage hk
   have hT₁ : nT ≤ max nT nK := Nat.le_max_left _ _
-  have hPM : Tree.PosMap (fun p => (ws (.free p)).1) V.tree (g.L (max nT nK)) :=
-    ⟨fun p hp => Grow.has_up hT₁ (hnT p (Tree.mem_of_has hp)).1,
+  exact ⟨max nT nK, ⟨fun p hp => Grow.has_up hT₁ (hnT p (Tree.mem_of_has hp)).1,
       fun p hp => (g.C (max nT nK)).thawed _
         (Grow.has_up hT₁ (hnT p (Tree.mem_of_has (Tree.Free.has hp))).1),
       fun p b hp hb => arrow_of_le hT₁
-        ((hnT p (Tree.mem_of_has hp)).2 _ (Tree.mem_of_has hb) b rfl hp hb)⟩
-  have hKN : (g.L (max nT nK)).ArrowK k (ws (.free V.focus)).1 v.1 :=
-    (g.mono (Nat.le_max_right _ _)).sk.arrowK hK
-  have hw : (g.L (max nT nK)).Has (ws (.free V.focus)).1 := hKN.arrow.has.1
-  have hB' : (g.L (max nT nK)).WfTy (ws (.free V.focus)).1
-      (.nu (B.ren (fun r => (ws r).1) 1)) := by
-    have := hB.map (ν := fun r => r.name) hPM V.good (g.C (max nT nK)).good V.here
-    rw [← Ty.ren_eq_move (fun r => (ws r).1) (fun r => r.name) 0 (.nu B)
-      (hB.supp V.good V.here)] at this
-    exact this
-  have hl := Grow.cx_lim (g := g) hw
-  have hT' : (g.cx (max nT nK) _ hw).toView.WfTy ((B.ren (fun r => (ws r).1) 1).inst 0 v.1) :=
-    Tree.WfTy.inst_arrow (V := (g.cx (max nT nK) _ hw).toView) hB' hKN.arrow
-  have hsat := (truth (hSer := hSer) H hl (WFF.ontoBox (σ := σ) _ hKN.arrow hT' hB')).mpr
-    (Holds.map (Holds.top hl) (.law (.ontoBox hs hKN hT' hB') (Proof.hyp List.mem_cons_self)))
-  refine Model.box_transfer (G₁ := fun u => (env H hSer).semTy (Bnd.cons u (env H hSer).ρ₀)
-      ((env H hSer).world (ws (.free V.focus)).1) (B.ren (fun r => (ws r).1) 1))
-    (G₂ := fun u => SemTy.ofTy (RefMap.cons u ws) (ws (.free V.focus)) B)
-    (env_world H (ws (.free V.focus))) (env_world H v) ?_
-    (Model.box_of_sat (Model.Closed.full (closed H)) (env_fits_lim H hl) hKN.arrow hT' hB' hsat)
-  funext u
-  rw [Env.semTy_ofTy, Env.wsem_cons, env_wsem, env_world]
-  exact fam_ws ws (Ty.within_refs 1 B) u _
+        ((hnT p (Tree.mem_of_has hp)).2 _ (Tree.mem_of_has hb) b rfl hp hb)⟩,
+    (g.mono (Nat.le_max_right _ _)).sk.arrowK hK⟩
+
+/-- ⭐**The canonical model satisfies the onto conditions.** -/
+theorem onto (H : Henk g S) : (model g S H hSer).Onto := by
+  refine ⟨fun {k} hs V B ws hws hB v hk => ?_, fun {k} hs V A ws hws hA v hk => ?_⟩
+  · obtain ⟨n, hPM, hKN⟩ := onto_stage V ws hws hk
+    have hw : (g.L n).Has (ws (.free V.focus)).1 := hKN.arrow.has.1
+    have hB' : (g.L n).WfTy (ws (.free V.focus)).1 (.nu (B.ren (fun r => (ws r).1) 1)) := by
+      have := hB.map (ν := fun r => r.name) hPM V.good (g.C n).good V.here
+      rw [← Ty.ren_eq_move (fun r => (ws r).1) (fun r => r.name) 0 (.nu B)
+        (hB.supp V.good V.here)] at this
+      exact this
+    have hl := Grow.cx_lim (g := g) hw
+    have hT' : (g.cx n _ hw).toView.WfTy ((B.ren (fun r => (ws r).1) 1).inst 0 v.1) :=
+      Tree.WfTy.inst_arrow (V := (g.cx n _ hw).toView) hB' hKN.arrow
+    have hsat := (truth (hSer := hSer) H hl (WFF.ontoBox (σ := σ) _ hKN.arrow hT' hB')).mpr
+      (Holds.map (Holds.top hl) (.law (.ontoBox hs hKN hT' hB') (Proof.hyp List.mem_cons_self)))
+    refine Model.box_transfer (G₁ := fun u => (env H hSer).semTy (Bnd.cons u (env H hSer).ρ₀)
+        ((env H hSer).world (ws (.free V.focus)).1) (B.ren (fun r => (ws r).1) 1))
+      (G₂ := fun u => SemTy.ofTy (RefMap.cons u ws) (ws (.free V.focus)) B)
+      (env_world H (ws (.free V.focus))) (env_world H v) ?_
+      (Model.box_of_sat (Model.Closed.full (closed H)) (env_fits_lim H hl) hKN.arrow hT' hB' hsat)
+    funext u
+    rw [Env.semTy_ofTy, Env.wsem_cons, env_wsem, env_world]
+    exact fam_ws ws (Ty.within_refs 1 B) u _
+  · obtain ⟨n, hPM, hKN⟩ := onto_stage V ws hws hk
+    have hw : (g.L n).Has (ws (.free V.focus)).1 := hKN.arrow.has.1
+    have hA' : (g.L n).WfTy (ws (.free V.focus)).1 (.dia (A.ren (fun r => (ws r).1) 1)) := by
+      have := hA.map (ν := fun r => r.name) hPM V.good (g.C n).good V.here
+      rw [← Ty.ren_eq_move (fun r => (ws r).1) (fun r => r.name) 0 (.dia A)
+        (hA.supp V.good V.here)] at this
+      exact this
+    have hl := Grow.cx_lim (g := g) hw
+    have hT' : (g.cx n _ hw).toView.WfTy
+        (.at (.free v.1) ((A.ren (fun r => (ws r).1) 1).inst 0 v.1)) :=
+      .at hKN.arrow (Tree.WfTy.inst_arrow_dia (V := (g.cx n _ hw).toView) hA' hKN.arrow)
+    have hsat := (truth (hSer := hSer) H hl (WFF.ontoDia (σ := σ) _ hKN.arrow hT' hA')).mpr
+      (Holds.map (Holds.top hl) (.law (.ontoDia hs hKN hT' hA') (Proof.hyp List.mem_cons_self)))
+    refine Model.dia_transfer (G₁ := fun u => (env H hSer).semTy (Bnd.cons u (env H hSer).ρ₀)
+        u (A.ren (fun r => (ws r).1) 1))
+      (G₂ := fun u => SemTy.ofTy (RefMap.cons u ws) u A)
+      (env_world H (ws (.free V.focus))) (env_world H v) ?_
+      (Model.dia_of_sat (Model.Closed.full (closed H)) (env_fits_lim H hl) hKN.arrow hT' hA' hsat)
+    funext u
+    rw [Env.semTy_ofTy, Env.wsem_cons, env_wsem]
+    exact fam_ws ws (Ty.within_refs 1 A) u u
 
 end Canon
 

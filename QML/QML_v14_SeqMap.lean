@@ -170,6 +170,71 @@ theorem WFF.ontoBox_move {Γ Γ' : Ctx} {ρ : Pos → Pos} {ν : Root → Name} 
       (Term.eta_bind₂_heq eT ?_)
     simp only [Addr.move, ef, N.view.tree.bnd, esd]
 
+/-- The dia onto law's body context, in general: two binders, a move to `t`, a content opened. -/
+abbrev Ctx.dshape (Γ : Ctx) {T U : Ty} {t : Pos} {y : Addr} (hT : Γ.toView.WfTy T)
+    (hU : (Γ.bind T hT).toView.WfTy U)
+    (ha : ((Γ.bind T hT).bind U hU).tree.Arrow ((Γ.bind T hT).bind U hU).focus t)
+    (hy : ∃ Y, (((Γ.bind T hT).bind U hU).goto t ha).tree.Wit y Y) : Ctx :=
+  (((Γ.bind T hT).bind U hU).goto t ha).openW y hy
+
+/-- The dia onto law's shape, congruent in its types, world, content and terms. -/
+theorem WFF.dshape_congr {Γ : Ctx} {T T' U U' X X' : Ty} {t t' : Pos} {y y' : Addr}
+    (eT : T = T') (eU : U = U') (et : t = t') (ey : y = y') (eX : X = X')
+    {hT : Γ.toView.WfTy T} {hT' : Γ.toView.WfTy T'} {hU : (Γ.bind T hT).toView.WfTy U}
+    {hU' : (Γ.bind T' hT').toView.WfTy U'}
+    {ha : ((Γ.bind T hT).bind U hU).tree.Arrow ((Γ.bind T hT).bind U hU).focus t}
+    {ha' : ((Γ.bind T' hT').bind U' hU').tree.Arrow ((Γ.bind T' hT').bind U' hU').focus t'}
+    {hy : ∃ Y, (((Γ.bind T hT).bind U hU).goto t ha).tree.Wit y Y}
+    {hy' : ∃ Y, (((Γ.bind T' hT').bind U' hU').goto t' ha').tree.Wit y' Y}
+    {a b : Term σ (Γ.dshape hT hU ha hy).toView X}
+    {a' b' : Term σ (Γ.dshape hT' hU' ha' hy').toView X'} (hab : HEq a a') (hbb : HEq b b') :
+    WFF.all T hT (.ex U hU (.goto t ha (.opn y hy (WFF.eqH X a b)))) =
+      WFF.all T' hT' (.ex U' hU' (.goto t' ha' (.opn y' hy' (WFF.eqH X' a' b')))) := by
+  subst eT eU et ey eX
+  cases hab
+  cases hbb
+  rfl
+
+/-- An η-expansion in the dia onto law's body, congruent in everything. -/
+theorem Term.eta_dshape_heq {Γ : Ctx} {T T' U U' X X' : Ty} {t t' : Pos} {y y' w w' : Addr}
+    (eT : T = T') (eU : U = U') (et : t = t') (ey : y = y') (eX : X = X') (ew : w = w')
+    {hT : Γ.toView.WfTy T} {hT' : Γ.toView.WfTy T'} {hU : (Γ.bind T hT).toView.WfTy U}
+    {hU' : (Γ.bind T' hT').toView.WfTy U'}
+    {ha : ((Γ.bind T hT).bind U hU).tree.Arrow ((Γ.bind T hT).bind U hU).focus t}
+    {ha' : ((Γ.bind T' hT').bind U' hU').tree.Arrow ((Γ.bind T' hT').bind U' hU').focus t'}
+    {hy : ∃ Y, (((Γ.bind T hT).bind U hU).goto t ha).tree.Wit y Y}
+    {hy' : ∃ Y, (((Γ.bind T' hT').bind U' hU').goto t' ha').tree.Wit y' Y}
+    {hw : (Γ.dshape hT hU ha hy).toView.Ty w X}
+    {hX : (Γ.dshape hT hU ha hy).toView.tree.WfTy (Γ.dshape hT hU ha hy).focus X}
+    {hw' : (Γ.dshape hT' hU' ha' hy').toView.Ty w' X'}
+    {hX' : (Γ.dshape hT' hU' ha' hy').toView.tree.WfTy (Γ.dshape hT' hU' ha' hy').focus X'} :
+    HEq (Term.eta (σ := σ) X w hw hX) (Term.eta (σ := σ) X' w' hw' hX') := by
+  subst eT eU et ey eX ew
+  rfl
+
+/-- ⭐**The dia onto law along a map**: the moved type, at the image of `t`. -/
+theorem WFF.ontoDia_move {Γ Γ' : Ctx} {ρ : Pos → Pos} {ν : Root → Name} (N : Γ.Moves ρ Γ' ν)
+    {A : Ty} {t : Pos} (ha : Γ.tree.Arrow Γ.focus t)
+    (hT : Γ.toView.WfTy (.at (.free t) (A.inst 0 t))) (hA : Γ.toView.WfTy (.dia A))
+    (ha' : Γ'.tree.Arrow Γ'.focus (ρ t))
+    (hT' : Γ'.toView.WfTy (.at (.free (ρ t)) ((A.move ρ ν).inst 0 (ρ t))))
+    (hA' : Γ'.toView.WfTy (.dia (A.move ρ ν))) :
+    (WFF.ontoDia (σ := σ) Γ ha hT hA).move N = WFF.ontoDia Γ' ha' hT' hA' := by
+  have eX := Ty.inst_move ρ ν 0 t A
+  have eT : (Ty.at (.free t) (A.inst 0 t)).move ρ ν = .at (.free (ρ t)) ((A.move ρ ν).inst 0 (ρ t))
+    := by rw [← eX]; rfl
+  have ef : ρ Γ.focus = Γ'.focus := N.view.focus.symm
+  have esd : Γ.sd = Γ'.sd := N.sd
+  unfold WFF.ontoDia
+  simp only [WFF.move, WFF.eqH_move]
+  have ey : (Γ.contO hT t).move ρ ν = Γ'.contO hT' (ρ t) := by
+    simp only [Addr.move, Step.move, WRef.move, ef, N.view.tree.bnd, Ctx.sd_bind, esd, Ctx.slotO,
+      Ctx.contO]
+  refine WFF.dshape_congr eT rfl rfl ey eX ?_ ?_
+  · exact (Term.move_eta' _ _ _ _).trans (Term.eta_dshape_heq eT rfl rfl ey eX ey)
+  · refine (Term.move_eta' _ _ _ _).trans (Term.eta_dshape_heq eT rfl rfl ey eX ?_)
+    simp only [Addr.move, Step.move, WRef.move, ef, N.view.tree.bnd, esd]
+
 /-- ⭐**The injectivity laws carry along maps of trees**: the premise as `νL`'s instance
     (`WFF.move_square`), the conclusion as `≡` (`WFF.eqH_move`). -/
 theorem LawInst.move {Γ Γ' : Ctx} {ρ : Pos → Pos} {ν : Root → Name} (N : Γ.Moves ρ Γ' ν)
@@ -271,6 +336,14 @@ theorem LawInst.move {Γ Γ' : Ctx} {ρ : Pos → Pos} {ν : Root → Name} (N :
       rw [← Ty.inst_move]; exact N.wfTy hT
     rw [WFF.ontoBox_move N ha.arrow hT hB ha'.arrow hT' hB']
     exact LawInst.ontoBox hs ha' hT' hB'
+  | @ontoDia k hs t ha A hT hA =>
+    have ha' : Γ'.tree.ArrowK k Γ'.focus (ρ t) := by
+      rw [N.view.focus]; exact N.view.tree.arrowK ha
+    have hA' : Γ'.toView.WfTy (.dia (A.move ρ ν)) := N.wfTy hA
+    have hT' : Γ'.toView.WfTy (.at (.free (ρ t)) ((A.move ρ ν).inst 0 (ρ t))) := by
+      rw [← Ty.inst_move]; exact N.wfTy hT
+    rw [WFF.ontoDia_move N ha.arrow hT hA ha'.arrow hT' hA']
+    exact LawInst.ontoDia hs ha' hT' hA'
 
 /-- ⭐**A place of the tree**: the context `C` focused at `p`. -/
 def Ctx.place (C : Ctx) (p : Pos) (hp : C.tree.Has p) : Ctx where

@@ -164,6 +164,48 @@ theorem sat_law (hM : M.Full) (hO : M.Onto) {Γ : Ctx} {η : Env M} (hη : η.Fi
     simp only [Env.get, gO, gN, Option.bind_some]
     erw [M.stepObj_app (η₂.wsem η₂.ρ₀) y (.free t) hR, hy hR]
     exact congrArg some (Frame.Obj.mk_cast ex x)
+  | @ontoDia k hs t ha A hT hA =>
+    intro x
+    have hf₁ := hη.set _ hT x
+    set η₁ := η.set ⟨Γ.focus, .bnd Γ.sd⟩ ⟨_, _, x⟩ with hη₁
+    have hfit₁ : η₁.Fits Γ.tree := hf₁.anti (Γ.le_bind _ hT)
+    have ex : η.sem (η.world t) (A.inst 0 t) =
+        η₁.semTy (Bnd.cons (η₁.world t) η₁.ρ₀) (η₁.world t) A :=
+      (Env.semTy_world (η := η) (η' := η₁) rfl η.ρ₀ (η.world t) _).trans
+        (η₁.sem_inst_zero _ A t)
+    let x' : M.frame.Dom (η.world t) (η.sem (η.world t) (A.inst 0 t)) := x
+    obtain ⟨p, hp, hpx⟩ := hO.dia_env hs hfit₁ hA (hfit₁.arrowK ha) (cast (congrArg _ ex) x')
+    refine ⟨p, ?_⟩
+    have hf₂ := hf₁.set (Γ := Γ.bind (.at (.free t) (A.inst 0 t)) hT) (.dia A)
+      (hA.mono (Γ.le_bind _ hT)) p
+    have hne : (⟨Γ.focus, .bnd Γ.sd⟩ : Root) ≠
+        ⟨Γ.focus, .bnd (Γ.bind (.at (.free t) (A.inst 0 t)) hT).sd⟩ := by
+      rw [Ctx.sd_bind]
+      intro e
+      injection e with _ e
+      injection e with e
+      omega
+    set η₂ := η₁.set ⟨(Γ.bind (.at (.free t) (A.inst 0 t)) hT).focus,
+        .bnd (Γ.bind (.at (.free t) (A.inst 0 t)) hT).sd⟩
+      ⟨η₁.world (Γ.bind (.at (.free t) (A.inst 0 t)) hT).focus,
+        η₁.sem (η₁.world (Γ.bind (.at (.free t) (A.inst 0 t)) hT).focus) (.dia A), p⟩ with hη₂
+    have gO : η₂.root ⟨Γ.focus, .bnd (Γ.bind (.at (.free t) (A.inst 0 t)) hT).sd⟩ =
+      some ⟨η₁.world Γ.focus, η₁.sem (η₁.world Γ.focus) (.dia A), p⟩ := if_pos rfl
+    have gN : η₂.root ⟨Γ.focus, .bnd Γ.sd⟩ = some ⟨_, _, x⟩ := (if_neg hne).trans (if_pos rfl)
+    have gC : η₂.get η₂.ρ₀ (Γ.contO hT t) =
+        some ⟨η.world t, _, M.cont p (η.world t) hp⟩ := by
+      simp only [Env.get, gO, Option.bind_some]
+      exact M.stepObj_dia (η₂.wsem η₂.ρ₀) p (.free t) hp
+    have gS : η₂.get η₂.ρ₀ (.step Γ.slotN (.at (.free t))) =
+        some ⟨η.world t, η.sem (η.world t) (A.inst 0 t), x'⟩ := by
+      simp only [Env.get, gN, Option.bind_some]
+      rfl
+    have hs₂ : (η₂.get η₂.ρ₀ (Γ.contO hT t)).isSome := by rw [gC]; rfl
+    refine ⟨hs₂, ?_⟩
+    have hf₃ := hf₂.openW hs₂
+    rw [sat_eqH hM _ hf₃, Term.interp_eta _ _ _ _ _ hf₃, Term.interp_eta _ _ _ _ _ hf₃, gC, gS]
+    erw [hpx]
+    exact congrArg some (Frame.Obj.mk_cast ex x')
 
 /-! ## Soundness -/
 

@@ -1761,3 +1761,7 @@ user (spec §5.20): (a) analytic naming rule, (b) cut-free completeness of tree 
   uncommitted: WFF.ontoBox, Model.Onto (QML_v14_Onto; soundness/completeness now over closed+Onto
   models), Term.interp_eta (QML_v14_SemEta), Canon.onto (QML_v14_CanonOnto via truth lemma +
   WfTy.map). All v14 builds, CHOICE-OK. Next: dia row, strong D, lifts.
+- 2026-12-15: onto box row committed `8091534`. Strong-D-as-maps reading recorded in the plan as
+  "to revisit later" (user). Onto DIA ROW BUILT, uncommitted: WFF.ontoDia (n : @t A[t], body goto t ◇⁰),
+  move/subst via Ctx.dshape congruences, Model.Onto.dia, Model.dia_of_sat, Canon.onto_stage shared.
+  All v14 builds, no sorry, CHOICE-OK. Next: strong D (∃o:◇𝟙. ◇_o ⊤), then □A/◇A lift rows.

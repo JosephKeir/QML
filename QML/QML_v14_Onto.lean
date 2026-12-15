@@ -29,6 +29,14 @@ structure Model.Onto (M : Model.{u} σ) : Prop where
       ∃ n : M.frame.Nec (ws (.free V.focus))
           (fun u => SemTy.ofTy (RefMap.cons u ws) (ws (.free V.focus)) B),
         ∀ h, M.ev n v h = x
+  /-- Along an arrow of a kind whose flag is on, every object of a well-formed `◇`-type's content
+      type at the successor is some possible object's content there. -/
+  dia : ∀ {k : Kind}, ModalSys.onto .dia k = true → ∀ (V : View) (A : Ty)
+    (ws : WRef → M.frame.W), (∀ a b, V.tree.ArrowW a b → M.frame.R (ws a) (ws b)) →
+    V.WfTy (.dia A) → ∀ {v : M.frame.W}, M.frame.RelK k (ws (.free V.focus)) v →
+    ∀ x : M.frame.Dom v (SemTy.ofTy (RefMap.cons v ws) v A),
+      ∃ p : M.frame.Pos (ws (.free V.focus)) (fun u => SemTy.ofTy (RefMap.cons u ws) u A),
+        ∃ h : M.ext p v, M.cont p v h = x
 
 variable {M : Model.{u} σ}
 
@@ -56,6 +64,26 @@ theorem Model.Onto.box_env (hO : M.Onto) {k : Kind} (hs : ModalSys.onto .box k =
     intro G hG
     subst hG
     exact hO.box hs Γ.toView B (η.wsem η.ρ₀) hη.arrowW hB hk
+  exact key _ (funext hfam) x
+
+/-- ⭐**The dia onto condition in an environment's terms.** -/
+theorem Model.Onto.dia_env (hO : M.Onto) {k : Kind} (hs : ModalSys.onto .dia k = true)
+    {Γ : Ctx} {η : Env M} (hη : η.Fits Γ.tree) {A : Ty} (hA : Γ.toView.WfTy (.dia A)) {t : Pos}
+    (hk : M.frame.RelK k (η.world Γ.focus) (η.world t))
+    (x : M.frame.Dom (η.world t) (η.semTy (Bnd.cons (η.world t) η.ρ₀) (η.world t) A)) :
+    ∃ p : M.frame.Pos (η.world Γ.focus) (fun u => η.semTy (Bnd.cons u η.ρ₀) u A),
+      ∃ h : M.ext p (η.world t), M.cont p (η.world t) h = x := by
+  have hfam : ∀ u, η.semTy (Bnd.cons u η.ρ₀) u A =
+      SemTy.ofTy (RefMap.cons u (η.wsem η.ρ₀)) u A := fun u => by
+    rw [Env.semTy_ofTy, Env.wsem_cons]
+  have key : ∀ G : M.frame.W → SemTy M.frame.W,
+      G = (fun u => SemTy.ofTy (RefMap.cons u (η.wsem η.ρ₀)) u A) →
+      ∀ x : M.frame.Dom (η.world t) (G (η.world t)),
+        ∃ p : M.frame.Pos (η.world Γ.focus) G, ∃ h : M.ext p (η.world t),
+          M.cont p (η.world t) h = x := by
+    intro G hG
+    subst hG
+    exact hO.dia hs Γ.toView A (η.wsem η.ρ₀) hη.arrowW hA hk
   exact key _ (funext hfam) x
 
 theorem Env.set_root_eq (η : Env M) {r r' : Root} (o : M.frame.Obj) (h : r' = r) :
@@ -112,6 +140,68 @@ theorem Model.box_of_sat (hM : M.Full) {Γ : Ctx} {η : Env M} (hη : η.Fits Γ
   erw [M.stepObj_app (G := fun u => η₁.semTy (Bnd.cons u η₁.ρ₀) (η.world Γ.focus) B)
     (η.wsem η.ρ₀) y₀ (.free t) hR] at hy
   exact (Frame.Obj.heq_of_eq (Option.some.inj hy)).trans (cast_heq _ x)
+
+/-- A possible object in a family equal to another, with a content, is one there. -/
+theorem Model.pos_transfer {w v : M.frame.W} {G₁ G₂ : M.frame.W → SemTy M.frame.W}
+    (eG : G₁ = G₂) (p : M.frame.Pos w G₁) (x : M.frame.Dom v (G₂ v)) (hp : M.ext p v)
+    (hx : HEq (M.cont p v hp) x) :
+    ∃ p' : M.frame.Pos w G₂, ∃ h : M.ext p' v, M.cont p' v h = x := by
+  subst eG
+  exact ⟨p, hp, eq_of_heq hx⟩
+
+/-- ⭐**A satisfied dia onto axiom gives the possible objects** (the converse of its
+    soundness). -/
+theorem Model.dia_of_sat (hM : M.Full) {Γ : Ctx} {η : Env M} (hη : η.Fits Γ.tree) {A : Ty}
+    {t : Pos} (ha : Γ.tree.Arrow Γ.focus t) (hT : Γ.toView.WfTy (.at (.free t) (A.inst 0 t)))
+    (hA : Γ.toView.WfTy (.dia A)) (h : sat η (WFF.ontoDia (σ := σ) Γ ha hT hA))
+    (x : M.frame.Dom (η.world t) (η.semTy (Bnd.cons (η.world t) η.ρ₀) (η.world t) A)) :
+    ∃ p : M.frame.Pos (η.world Γ.focus) (fun u => η.semTy (Bnd.cons u η.ρ₀) u A),
+      ∃ h : M.ext p (η.world t), M.cont p (η.world t) h = x := by
+  have ex : η.sem (η.world t) (A.inst 0 t) =
+      η.semTy (Bnd.cons (η.world t) η.ρ₀) (η.world t) A := η.sem_inst_zero _ A t
+  let x₀ : M.frame.Dom (η.world Γ.focus) (η.sem (η.world Γ.focus) (.at (.free t) (A.inst 0 t))) :=
+    (cast (congrArg _ ex.symm) x : M.frame.Dom (η.world t) (η.sem (η.world t) (A.inst 0 t)))
+  obtain ⟨p₀, hs, hy⟩ := h x₀
+  have hf₁ := hη.set _ hT x₀
+  have hf₂ := hf₁.set (Γ := Γ.bind (.at (.free t) (A.inst 0 t)) hT) (.dia A)
+    (hA.mono (Γ.le_bind _ hT)) p₀
+  rw [sat_eqH hM _ (hf₂.openW hs), Term.interp_eta _ _ _ _ _ (hf₂.openW hs),
+    Term.interp_eta _ _ _ _ _ (hf₂.openW hs)] at hy
+  have hne : (⟨Γ.focus, .bnd Γ.sd⟩ : Root) ≠
+      ⟨Γ.focus, .bnd (Γ.bind (.at (.free t) (A.inst 0 t)) hT).sd⟩ := by
+    rw [Ctx.sd_bind]
+    intro e
+    injection e with _ e
+    injection e with e
+    omega
+  have hr : (⟨Γ.focus, .bnd (Γ.bind (.at (.free t) (A.inst 0 t)) hT).sd⟩ : Root) =
+      ⟨(Γ.bind (.at (.free t) (A.inst 0 t)) hT).focus,
+        .bnd (Γ.bind (.at (.free t) (A.inst 0 t)) hT).sd⟩ := rfl
+  have hne' : (⟨Γ.focus, .bnd Γ.sd⟩ : Root) ≠
+      ⟨(Γ.bind (.at (.free t) (A.inst 0 t)) hT).focus,
+        .bnd (Γ.bind (.at (.free t) (A.inst 0 t)) hT).sd⟩ := hne
+  simp only [Env.get] at hs hy
+  rw [Env.set_root_eq _ _ hr, Option.bind_some] at hs hy
+  rw [Env.set_root_ne _ _ hne', Env.set_root_eq _ _ rfl, Option.bind_some] at hy
+  let η₁ : Env M := η.set ⟨Γ.focus, .bnd Γ.sd⟩ ⟨_, _, x₀⟩
+  by_cases hp : M.ext p₀ (η.world t)
+  · erw [M.stepObj_dia (G := fun u => η₁.semTy (Bnd.cons u η₁.ρ₀) u A) _ p₀ (.free t) hp] at hy
+    refine Model.pos_transfer (G₁ := fun u => η₁.semTy (Bnd.cons u η₁.ρ₀) u A)
+      (G₂ := fun u => η.semTy (Bnd.cons u η.ρ₀) u A)
+      (funext fun u => Env.semTy_world (η := η₁) (η' := η) rfl _ _ _) p₀ x hp ?_
+    exact (Frame.Obj.heq_of_eq (Option.some.inj hy)).trans (cast_heq _ x)
+  · erw [M.stepObj_dia_neg (G := fun u => η₁.semTy (Bnd.cons u η₁.ρ₀) u A) _ p₀ (.free t) hp]
+      at hs
+    exact absurd hs (by simp)
+
+/-- Possible objects with contents carry along equal worlds and families. -/
+theorem Model.dia_transfer {w₁ w₂ v₁ v₂ : M.frame.W} {G₁ G₂ : M.frame.W → SemTy M.frame.W}
+    (ew : w₁ = w₂) (ev : v₁ = v₂) (eG : G₁ = G₂)
+    (P : ∀ x : M.frame.Dom v₁ (G₁ v₁),
+      ∃ p : M.frame.Pos w₁ G₁, ∃ h : M.ext p v₁, M.cont p v₁ h = x) :
+    ∀ x : M.frame.Dom v₂ (G₂ v₂), ∃ p : M.frame.Pos w₂ G₂, ∃ h : M.ext p v₂, M.cont p v₂ h = x := by
+  subst ew ev eG
+  exact P
 
 /-- Preimages carry along equal worlds and families. -/
 theorem Model.box_transfer {w₁ w₂ v₁ v₂ : M.frame.W} {G₁ G₂ : M.frame.W → SemTy M.frame.W}

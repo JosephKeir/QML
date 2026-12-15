@@ -1420,7 +1420,20 @@ case split).
     copy of the type (`Tree.WfTy.map` along `Tree.PosMap`, `Ty.ren_eq_move`) holds there, so by
     the truth lemma the canonical environment satisfies it (`Model.box_of_sat`), and the
     preimages carry back (`Model.box_transfer`, `fam_ws`).
-* Next: the dia row, then strong D, then the `□A`/`◇A` lift rows.
+  * Committed `8091534`.
+* *Dia row* BUILT (2026-12-15, uncommitted): `WFF.ontoDia` (`QML_v14_EqHDef`),
+  `∀n : @t A[t]. ∃o : ◇A. goto t ◇⁰_{o.dia t} (o.dia t ≡ n.at t)` — `o`'s content lives at `t`
+  (`Step.to`), so `n` is an `@t` object and the body goes to `t`; `Ctx.contO`,
+  `Ctx.ontoDiaCtx`.  `LawInst.ontoDia`.
+  * Transport: `WFF.ontoDia_move` (`SeqMap`, shape lemmas `Ctx.dshape`, `WFF.dshape_congr`,
+    `Term.eta_dshape_heq`), `WFF.ontoDia_subst` (`SeqSubst`, `SubE.toTermT_dshape_heq`: the
+    opened content's address changes under the substitution, so the terms are compared across
+    contexts); `not_occ`, `hasLaw`.
+  * Semantics: `Model.Onto.dia` (every content at the successor is some possible object's
+    there), `Model.Onto.dia_env`; soundness by `Model.stepObj_dia`; `Model.one_onto`.
+  * Completeness: `Model.dia_of_sat`, `Model.pos_transfer`, `Model.dia_transfer`; `Canon.onto`'s
+    stage construction factored out as `Canon.onto_stage`, shared by both rows.
+* Next: strong D, then the `□A`/`◇A` lift rows.
 
 ### 7.3 Terms' values: operations, with a Henkin fallback
 

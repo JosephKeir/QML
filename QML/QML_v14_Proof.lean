@@ -165,6 +165,11 @@ inductive LawInst {σ : Signature} (Γ : Ctx) : WFF σ Γ → WFF σ Γ → Prop
   | ontoBox {k : Kind} (hs : ModalSys.onto .box k = true) {t : Pos}
       (ha : Γ.tree.ArrowK k Γ.focus t) {B : Ty} (hT : Γ.toView.WfTy (B.inst 0 t))
       (hB : Γ.toView.WfTy (.nu B)) : LawInst Γ .top (WFF.ontoBox Γ ha.arrow hT hB)
+  /-- `onto dia`, an axiom: every object of `A`'s content type at `t` is some possible object's
+      content there. -/
+  | ontoDia {k : Kind} (hs : ModalSys.onto .dia k = true) {t : Pos}
+      (ha : Γ.tree.ArrowK k Γ.focus t) {A : Ty} (hT : Γ.toView.WfTy (.at (.free t) (A.inst 0 t)))
+      (hA : Γ.toView.WfTy (.dia A)) : LawInst Γ .top (WFF.ontoDia Γ ha.arrow hT hA)
 
 /-- ⭐**Natural deduction on trees**: the axioms' arrows are the tree's (`Tree.Arrow`), D's
     successors `D_open`'s.  Soundness assumes that the hypotheses lie within the

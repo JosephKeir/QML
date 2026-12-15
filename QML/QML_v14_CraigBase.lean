@@ -304,5 +304,9 @@ theorem LawInst.not_occ {Γ : Ctx} {pre post : WFF σ Γ} (h : LawInst Γ pre po
     refine ⟨fun ho => ho, fun ho => ?_⟩
     simp only [WFF.ontoBox, WFF.Occ] at ho
     exact WFF.not_occ_eqH r _ _ _ ho
+  | ontoDia hs ha hT hA =>
+    refine ⟨fun ho => ho, fun ho => ?_⟩
+    simp only [WFF.ontoDia, WFF.Occ] at ho
+    exact WFF.not_occ_eqH r _ _ _ ho
 
 end V14

@@ -133,6 +133,66 @@ theorem WFF.ontoBox_subst {θ : Subst σ} {Γ Δ : Ctx} (h : θ.OnC Γ Δ) {B : 
     show SubE.ren (.root ⟨Γ.focus, .bnd Δ.sd⟩) = _
     rw [ef]
 
+/-- An entry renaming to an address, as a term in the dia onto law's body, is the address's
+    η-expansion there, the opened content moved along. -/
+theorem SubE.toTermT_dshape_heq {Γ : Ctx} {T U X : Ty} {t : Pos} {y y' w' : Addr} (ey : y = y')
+    {e : SubE σ} (he : e = .ren w') {hT : Γ.toView.WfTy T} {hU : (Γ.bind T hT).toView.WfTy U}
+    {ha : ((Γ.bind T hT).bind U hU).tree.Arrow ((Γ.bind T hT).bind U hU).focus t}
+    {hy : ∃ Y, (((Γ.bind T hT).bind U hU).goto t ha).tree.Wit y Y}
+    {hy' : ∃ Y, (((Γ.bind T hT).bind U hU).goto t ha).tree.Wit y' Y}
+    {h : e.Fits (Γ.dshape hT hU ha hy).tree (Γ.dshape hT hU ha hy).focus X}
+    {hX : (Γ.dshape hT hU ha hy).toView.tree.WfTy (Γ.dshape hT hU ha hy).focus X}
+    {hw' : (Γ.dshape hT hU ha hy').toView.Ty w' X}
+    {hX' : (Γ.dshape hT hU ha hy').toView.tree.WfTy (Γ.dshape hT hU ha hy').focus X} :
+    HEq (e.toTermT (W := (Γ.dshape hT hU ha hy).toView) h hX)
+      (Term.eta (σ := σ) X w' hw' hX') := by
+  subst ey he
+  rfl
+
+/-- ⭐**The dia onto law under a substitution**: the slots go to the target's slots. -/
+theorem WFF.ontoDia_subst {θ : Subst σ} {Γ Δ : Ctx} (h : θ.OnC Γ Δ) {A : Ty} {t : Pos}
+    (ha : Γ.tree.Arrow Γ.focus t) (hT : Γ.toView.WfTy (.at (.free t) (A.inst 0 t)))
+    (hA : Γ.toView.WfTy (.dia A)) (ha' : Δ.tree.Arrow Δ.focus t)
+    (hT' : Δ.toView.WfTy (.at (.free t) (A.inst 0 t))) (hA' : Δ.toView.WfTy (.dia A)) :
+    WFF.subst h (WFF.ontoDia (σ := σ) Γ ha hT hA) = WFF.ontoDia Δ ha' hT' hA' := by
+  have ef : Γ.focus = Δ.focus := h.view.focus.symm
+  have hne : (⟨Γ.focus, .bnd Γ.sd⟩ : Root) ≠
+      ⟨Γ.focus, .bnd (Γ.bind (.at (.free t) (A.inst 0 t)) hT).sd⟩ := by
+    rw [Ctx.sd_bind]
+    intro e
+    injection e with _ e
+    injection e with e
+    omega
+  unfold WFF.ontoDia
+  simp only [WFF.subst, WFF.subst_eqH]
+  have eO : ∀ θ' : Subst σ, θ'.root ⟨Γ.focus, .bnd (Γ.bind _ hT).sd⟩ =
+      .ren (.root ⟨Δ.focus, .bnd (Δ.bind _ hT').sd⟩) →
+      θ'.at (Γ.contO hT t) = .ren (Δ.contO hT' t) := fun θ' e => by
+    change (θ'.root _).proj _ = _
+    rw [e]
+    rfl
+  have hO : ∀ θ' : Subst σ, θ'.root ⟨Γ.focus, .bnd (Γ.bind _ hT).sd⟩ =
+      .ren (.root ⟨Δ.focus, .bnd (Δ.bind _ hT').sd⟩) →
+      θ'.wit (Γ.contO hT t) = Δ.contO hT' t := fun θ' e => by
+    unfold Subst.wit
+    rw [eO θ' e]
+    rfl
+  have hr : ∀ θ' : Subst σ, θ' = (θ.under Γ.focus Γ.sd Δ.sd).under
+      (Γ.bind _ hT).focus (Γ.bind _ hT).sd (Δ.bind _ hT').sd →
+      θ'.root ⟨Γ.focus, .bnd (Γ.bind _ hT).sd⟩ =
+        .ren (.root ⟨Δ.focus, .bnd (Δ.bind _ hT').sd⟩) := fun θ' e => by
+    subst e
+    exact (Subst.set_self _ _ _).trans (by change SubE.ren (.root ⟨Γ.focus, _⟩) = _; rw [ef])
+  refine WFF.dshape_congr rfl rfl rfl (hO _ (hr _ rfl)) rfl ?_ ?_
+  · exact (heq_of_eq (Term.subst_eta' _ _ _ _)).trans
+      (SubE.toTermT_dshape_heq (hO _ (hr _ rfl)) (eO _ (hr _ rfl)))
+  · refine (heq_of_eq (Term.subst_eta' _ _ _ _)).trans
+      (SubE.toTermT_dshape_heq (hO _ (hr _ rfl)) ?_)
+    refine (congrArg (fun e => SubE.proj e (.at (.free t)))
+      ((Subst.set_ne hne).trans (Subst.set_self _ _ _))).trans ?_
+    change SubE.ren (.step (.root ⟨Γ.focus, .bnd Δ.sd⟩) (.at (.free t))) = _
+    rw [ef]
+
 /-- ⭐**A lift law's premise under a substitution**: the body substituted, taken at `t`. -/
 theorem WFF.liftPre_subst {θ : Subst σ} {Γ Δ : Ctx} (h : θ.OnC Γ Δ) {k : Kind} {t : Pos}
     (hl : Γ.tree.LiftK k Γ.focus t) (hl' : Δ.tree.LiftK k Δ.focus t)
@@ -262,6 +322,13 @@ theorem LawInst.subst {θ : Subst σ} {Γ Δ : Ctx} (h : θ.OnC Γ Δ) {pre post
     have hB' : Δ.toView.WfTy (.nu B) := h.view.wfTy hB
     rw [WFF.ontoBox_subst h ha.arrow hT hB ha'.arrow hT' hB']
     exact LawInst.ontoBox hs ha' hT' hB'
+  | @ontoDia k hs t ha A hT hA =>
+    have ha' : Δ.tree.ArrowK k Δ.focus t := by
+      rw [h.view.focus]; exact h.view.ok.sk.arrowK ha
+    have hT' : Δ.toView.WfTy (.at (.free t) (A.inst 0 t)) := h.view.wfTy hT
+    have hA' : Δ.toView.WfTy (.dia A) := h.view.wfTy hA
+    rw [WFF.ontoDia_subst h ha.arrow hT hA ha'.arrow hT' hA']
+    exact LawInst.ontoDia hs ha' hT' hA'
 
 /-! ## Hypotheses and their images -/
 

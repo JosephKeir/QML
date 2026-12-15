@@ -193,4 +193,39 @@ def WFF.ontoBox (Γ : Ctx) {B : Ty} {t : Pos} (ha : Γ.tree.Arrow Γ.focus t)
       ⟨rfl, B, ((Γ.bind _ hT).ty_slot (.nu B) _).2, hle.sk.arrow ha, rfl⟩ (hT.mono hle))
     (Term.eta _ Γ.slotN (Γ.ty_slotN hT hB) (hT.mono hle))))
 
+/-- The inner slot `o`'s content at `t`. -/
+abbrev Ctx.contO (Γ : Ctx) {T : Ty} (hT : Γ.toView.WfTy T) (t : Pos) : Addr :=
+  .step (Γ.slotO hT) (.dia (.free t))
+
+/-- `o`'s content at a successor `t` is a possible content in the inner body. -/
+theorem Ctx.wit_contO (Γ : Ctx) {T A : Ty} (hT : Γ.toView.WfTy T) (hA : Γ.toView.WfTy (.dia A))
+    {t : Pos} (ha : Γ.tree.Arrow Γ.focus t) :
+    (Γ.bind₂ hT hA).tree.Wit (Γ.contO hT t) (A.inst 0 t) :=
+  ⟨A, ((Γ.bind _ hT).ty_slot (.dia A) _).2, (Γ.le_bind₂ hT hA).sk.arrow ha, rfl⟩
+
+/-- The dia onto law's body: at `t`, with `o`'s content there opened. -/
+abbrev Ctx.ontoDiaCtx (Γ : Ctx) {T A : Ty} (hT : Γ.toView.WfTy T) (hA : Γ.toView.WfTy (.dia A))
+    {t : Pos} (ha : Γ.tree.Arrow Γ.focus t) : Ctx :=
+  ((Γ.bind₂ hT hA).goto t ((Γ.le_bind₂ hT hA).sk.arrow ha)).openW (Γ.contO hT t)
+    ⟨_, Γ.wit_contO hT hA ha⟩
+
+theorem Ctx.le_ontoDia (Γ : Ctx) {T A : Ty} (hT : Γ.toView.WfTy T) (hA : Γ.toView.WfTy (.dia A))
+    {t : Pos} (ha : Γ.tree.Arrow Γ.focus t) : Γ.tree.Le (Γ.ontoDiaCtx hT hA ha).tree :=
+  (Γ.le_bind₂ hT hA).trans (Tree.le_openW (Γ.bind₂ hT hA).tree (Γ.contO hT t))
+
+/-- ⭐**The dia onto law** (step 5c), at an arrow `Γ.focus → t`: every object of `A`'s content
+    type at `t` is some possible object's content there,
+    `∀n : @t A[t]. ∃o : ◇A. goto t ◇⁰_{o.dia t} (o.dia t ≡ n.at t)`. -/
+def WFF.ontoDia (Γ : Ctx) {A : Ty} {t : Pos} (ha : Γ.tree.Arrow Γ.focus t)
+    (hT : Γ.toView.WfTy (.at (.free t) (A.inst 0 t))) (hA : Γ.toView.WfTy (.dia A)) :
+    WFF σ Γ :=
+  have hw := Γ.wit_contO hT hA ha
+  have hX : (Γ.ontoDiaCtx hT hA ha).tree.WfTy t (A.inst 0 t) :=
+    (Tree.WfTy.at_inv hT).2.mono (Γ.le_ontoDia hT hA ha)
+  .all _ hT (.ex _ _ (.goto t _ (.opn _ ⟨_, hw⟩ (WFF.eqH (A.inst 0 t)
+    (Term.eta _ (Γ.contO hT t) ⟨rfl, ((Tree.le_openW _ _).wit hw).ref hw.opened_openW⟩ hX)
+    (Term.eta _ (.step Γ.slotN (.at (.free t)))
+      ⟨rfl, (Tree.le_openW (Γ.bind₂ hT hA).tree (Γ.contO hT t)).ref (Γ.ty_slotN hT hA).2⟩
+      hX)))))
+
 end V14
