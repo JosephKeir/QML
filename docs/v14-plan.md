@@ -1122,6 +1122,195 @@ V13's `SeqCraig` cases.
   instantiating term, second part's transfer); `cover`'s fact and strong 4's visible-content map
   (§7.2h) would instantiate it.  V14 modules are not yet in `scripts/qbuild.py`'s `TOP`.
 
+### 7.2j Plan: injectivity beside surjectivity (2026-12-15; (b)–(e) agreed, (a) open)
+
+The user asked for flags for injectivity of the cube's maps as well as surjectivity, for every
+modality including K (D a special case), threaded through what V14 has.  This extends §2.4's
+open option (write-up §10).
+
+**What injectivity says (V14's reading, object level).**
+* Pairs of worlds are classified by **pattern**, the same in the tree and in a frame.  Each
+  pattern includes the arrow the map needs.
+  * edge: `R s t`;
+  * loop: `s = t`, `R s s`;
+  * conv: `R s t ∧ R t s`;
+  * comp: `R s t ∧ ∃ r, R s r ∧ R r t`;
+  * eucl: `R s t ∧ ∃ r, R r s ∧ R r t`.
+* `inj box k`: `ev · t h` is injective, for objects held at `s`, at every pair `(s, t)` of
+  pattern `k`.
+  * As a formula: `goto t (x_t ≡ y_t) → x ≡ y` for `x y : ν.B` at `s`.  This is necessity of
+    distinctness for necessary objects.  Off, contingent identity is allowed: `ev_inj` is only
+    the joint (extensional) form.
+* `inj dia k`: possible objects present at `t` with the same content there are the same.
+  * As a formula: `◇⁰_{x.dia t} ◇⁰_{y.dia t} (x.dia t ≡ y.dia t) → x ≡ y` for `x y : ◇A`.
+* `inj liftB k` / `inj liftD k` (comp, eucl): agreement at every successor of `t` gives
+  agreement at every successor of `s`.
+  * As a formula: `goto t (ν_t. goto ▢0 (x_▢0 ≡ y_▢0)) → x ≡ y`.  No lift term is needed.
+  * It follows from `inj box`/`inj dia` along the composite when `t` has a successor
+    (injectivity passes backwards along the factorisation).
+  * It is kept in the table for uniformity.
+* **D**: it has no map, so it gets no injectivity flag.  Its strong form is existence (the dia
+  row at type `𝟙`), and the dia row's `inj` at `𝟙` is already the "injective D" one could ask
+  for.
+* **Propositional fragment unchanged**: the facts mention only `≡`.  This replaces
+  `docs/v12-modal-extensions.md` axis 5's reading (injectivity as converse frame conditions,
+  e.g. `φ → □φ`), which belonged to v12's maps.
+* Patterns make the edge row imply the others (every pattern is an `R` pair).  Under B, conv and
+  edge coincide, since a symmetric frame has no direction.  This is a decision shared with 5c's
+  "arrow of kind k" (V13 split `TStrong`/`BStrong` by `p = q`).
+
+**Threading (mirrors `refl` and 5b's `serial`, a rule with no principal formula).**
+* *Symbols*: `ModalSys.inj : Map → Kind → Bool := fun _ _ => false` beside `onto`.
+  `Tree.ArrowK L k p q` (the patterns, over `Tree.Arrow`), shared with 5c; `mono` under `Le`
+  and moves.
+* *The fact*: `WFF.injFact m k` at `s`, closed: `∀x y : T. (premise → x ≡ y)`, so terms come
+  in by `∀L` and no address side conditions are needed.  Built from computable formers
+  (ProofLib stays constructive).  Lemmas: its moves and substitutions are facts again, and it
+  has no relation symbols (`Occ`).
+* *ND*: `Proof.inj (hs : ModalSys.inj m k = true) (ha : Γ.tree.ArrowK k s t)` proves the fact
+  at the place `s`.  Cases in moves, weakening and rereading.
+* *Sequents*: `Der.injF hs ha : Der C (⟨C.at s, fact⟩ :: Δ) Θ → Der C Δ Θ`, shaped like `refl`
+  (a fact at a place of the tree).
+  * Cases in `mapH`, `substH`, reread, `withCut`, `toND`/`toDer`, `cutElim`.  The rule is never
+    principal, so cut only permutes past it, as with `refl`.
+  * The fact is not analytic.  Cut elimination survives, but the subformula property does not
+    hold for it, as with V13's `cover`.
+* *Semantics*: `Model` gets `ev_injK`/`cont_injK`/lift conditions, gated by the flag and
+  stated over the semantic patterns.  Soundness uses `sat_eqH` (`≡` iff equal values).
+* *Completeness*: no Henkin step.  The fact is a theorem, so it holds in every limit, and the
+  canonical conditions follow as `Canon.ev_inj` does, with `val_eq_iff` and the fact in place of
+  `henk_nu`.
+  * The canonical carriers exist only for syntactic families (`Nec w F := Σ B, csem B = F`), so
+    the conditions over all `G` hold vacuously elsewhere.
+  * Fields of `Canon.model` only.
+* *Craig*: the fact has no relation symbols.  It goes in part 1, as `refl`'s equation does: the
+  "symbol-free fact" slot of §7.2i's interface.
+  * **Risk**: a fact at a place not reached from `f` breaks `Craig.Inv`, because its
+    decomposition puts `goto t (x_t ≡ y_t)` on the right there.
+  * At a context whose focus reaches its whole tree (the root, which the main theorem's
+    statement allows) there is no issue.
+  * Elsewhere this is the same open point as strong 4.
+
+**Order (proposed).**
+1. Shared infrastructure for 5c and injectivity: `ArrowK`, the semantic patterns, and the gated
+   `Model` fields.
+2. Injectivity, all rows: cheaper than onto (no eigenvariable, no Henkin witnesses).  It tests
+   the infrastructure.
+3. 5c's onto rows as planned (`cover` = a fact plus a fresh root).
+4. Craig with both tables.
+
+**Decisions for the user.**
+* (a) Fact rule (recommended) versus an analytic atomic rule (cross-world replacement at base
+  types only).  The analytic rule leaves compound types (e.g. `□◇B`) unreduced.
+* (b) D without an `inj` flag.
+* (c) Kinds as patterns (edge implies the rest; under B, conv = edge), shared with 5c.
+* (d) Order: injectivity before onto.
+* (e) Lift rows kept, though they follow from the box/dia rows given successors.
+
+**Answers (2026-12-15).**
+* (b), (c), (d) and (e) are agreed.  For (e): after the strong systems, map out the dependencies
+  between the flags, which are not expected to be independent (even propositionally, T implies
+  D).
+* (a) is open.  The user asked whether, with Leibniz, an analytic rule would still handle non-base
+  types.
+  * **Partly.**  `≡` at `×`, `@` and `𝟙` is componentwise, and `ν. x_▢0.fst` is a term.  So
+    an atomic cross-world replacement rule reaches every value type built from base by those
+    formers.  Its paths are `x.app t` followed by projection and `at` steps.
+  * **Not where the value is compared modally**, at `□□A`, `□◇A`, `□(◇A × B)`.  There
+    `x_t ≡ y_t` is a `ν`/`◇⁰` formula, not an atom.  The principle at those types does not
+    follow from the base one.  Countermodel: `s → t`, `s → u`; `x, y : □□A` agree at `t` and
+    differ at `u`.  Base injectivity speaks only of `□base` objects.
+  * Taking the compound equation as the rule's side formula fails cut reduction.  Cutting it
+    away needs `x ≡ y`, which is larger than it.
+  * Restricting the semantic condition to such value types is the ◇-free restriction rejected
+    before (memory: no ◇-free restrictions).
+  * So the fact rule stays recommended, unless a type-general analytic shape turns up.  The
+    candidate to check on paper is an instance rule for `≡`'s `ν` at an existing successor.
+    Its cut case is the question.
+
+**Paper check of (a) (2026-12-15).**
+
+Notation: `x, y : ν.B` at `s`, `(s, t)` of pattern `k`.  Write
+`E := x ≡ y = ν_s. goto ▢0 (x_▢0 ≡_B y_▢0)` and `G := goto t (x_t ≡_B y_t)` (at `s`).
+Injectivity is the Horn principle `G → E`.  Its two sides speak of different worlds, linked
+only through the objects.
+
+*Candidate shapes:*
+* **(R) Instance on the right**: `Δ ⇒ G, Θ / Δ ⇒ E, Θ`.  This is `νR` taken at the existing
+  `t` instead of a fresh leaf, only for `≡`-bodies.  It is type-general.
+  * Principal cut against `νL` at `u` needs `Δ ⇒ goto u (x_u ≡ y_u)` from `Δ ⇒ G`.  That is the
+    principle again, at a cut on `E`, which is no smaller.  **Fails.**
+* **(L) Side formula on the left**: `G ∈ Δ`, `Δ, E ⇒ Θ / Δ ⇒ Θ` (repl's shape).
+  * A cut on `G` where `G` is only the side formula needs `Δ ⇒ E` from `Δ ⇒ G`, which is (R),
+    then a cut on the larger `E`.  **Fails unless `G` and `E` are atoms.**
+* **(A) Atomic: geometric conversion** (Negri–von Plato), a cross-world `repl`.
+  * The rule: `e` reads `(x.app t).π = (y.app t).π` at `t`, and `a` reads the atom
+    `φ((x.app u).π)` at a successor `u` of `s`.  Add `φ((y.app u).π)` at `u`.  Here `π` is a
+    path of `fst`/`snd`/`at` steps ending at base type.
+  * It is analytic, and its cut cases are `repl`'s.  Through `ν. x_▢0.π` it is per-path
+    injectivity at `□base`.
+  * **Reach**: value types built from base by `×`, `@`, `𝟙` only.
+    * `□□A` and `□◇A` are not reached, since there `x_t ≡ y_t` is a `ν`/`◇⁰` formula.
+    * The dia row is not reached either: it must also carry presence (`◇⁰_{y.dia u}`), which
+      is not an atom.
+* **Existential-elimination shape (as `cover`)**: none.  Injectivity asserts uniqueness, not
+  existence.  An existential reading needs a left inverse, i.e. function objects, which V14
+  does not have.
+* **(H) The Horn rule, two premises** (non-analytic, every type and every row):
+  `Δ ⇒ G, Θ` and `Δ, E ⇒ Θ` give `Δ ⇒ Θ`, for terms `x, y` at `s`.
+  * It is the fact rule with its `→L` built in.  Interderivable with the fact rule.
+  * It is never principal, so cuts permute past it, as with `refl`/`cover`.
+  * The subformula property fails, as for V13's `cover`.
+  * Craig: `two` with both new formulas symbol-free (either part); needs `s` reached from `f`.
+
+**Verdict**: no type-general analytic rule.  The obstruction is structural: a Horn principle
+whose antecedent is a compound formula at another world.  The geometric (atomic) conversion
+is the only analytic one, and it covers only the box rows at componentwise value types.
+**Recommended: (H)**, the cut-free form of the fact rule and the counterpart of `cover`
+(`cover` eliminates an existential with a fresh root; (H) eliminates a Horn instance with a
+case split).
+**Agreed (2026-12-15): (H).**
+
+*Subformula property: **BUILT (2026-12-15), `QML_v14_Subformula`, no sorry, uncommitted.***
+* `Hyp.Step`, one step as the rules take it: `∧`/`∨`/`→` components; a quantifier's body at a
+  term or at the fresh root (`instEta`); the bodies of `ν`/`goto`/`◇⁰`; a move along any map of
+  trees (readings, `νL`'s instance); `repl`'s atom with its term replaced.
+* `Hyp.Sub`, its reflexive-transitive closure.  `Der.Mem`: the hypotheses of a derivation's
+  sequents.
+* ⭐`Der.subformula`: in a cut-free derivation, every hypothesis is `Sub` of an end-sequent
+  formula or of an equation (`refl`'s).  Axioms: propext and Quot.sound only.
+* `Der.occ_end`: every relation symbol of a cut-free derivation occurs in its end sequent.
+* `Proof.subformula`: an ND-provable `φ` has a cut-free derivation of `⇒ φ` with all hypotheses
+  `Sub φ` or `Sub` of an equation.
+* It holds *up to instances* (any term, any move), not v12m's sharp "single substitution
+  instance" form; a sharpening is possible later.
+
+*(Earlier status note, superseded:)*  Not proved for V14 (nor V13).
+§5 lists it ("state and prove this once sequents are ported"), and v12m's
+`GK.subformula`/`subformula_sharp_of_provable` is the precedent (another calculus).
+* For V14's cut-free `Der`, the expected form is *up to instances*: every formula is a
+  move/substitution instance of a subformula of the end sequent (`νL`'s move, `∀L`/`∃R` at
+  terms, `instEta`), or an equation from `refl`/`repl`.
+* (H) and `cover` break it.  For the strong systems, the form becomes "subformulas plus the
+  laws' instance formulas".
+* *Surjective forms (expectation, unchecked):* `cover` as planned (an `eqH` fact at any type,
+  any term `n`) breaks it as (H) does.  Being existential, it has a geometric form:
+  * fresh `o`, with atomic equations for the fact at value types built by `×`/`@`/`𝟙`;
+  * for the dia row, presence made structural (open `o.dia t` in the tree, as `◇⁰L` does).
+
+  That form would give the weak subformula property (subformulas plus atomic equations, as for
+  Negri's geometric rules).  (H)'s dia row cannot do this: it must carry presence between
+  existing objects.  Strong D (a fresh opening) is structural outright.  At `ν`/`◇` value
+  types (`□□A`, `□◇A`) and in the lift rows (strong 4/5: agreement at every successor of `t`),
+  the fact is compound and universal, so it is expected to break there.  v12m's KT
+  obstruction (`Here`/`Ind`, cross-fibre) should not recur, since contents are compared by
+  real equality (`pos_inj`); the dia row still needs its own paper check.
+* **Decided (user, 2026-12-15): no geometric variant.**  The strong laws are axioms, not proper
+  rules: they import new formulas, so the subformula property is expected to fail for them.  A
+  geometric `cover` would split the statement in two and reach only componentwise value types.
+  `cover` stays the uniform fact rule, and (H) likewise.  The subformula property is a
+  weak-system result.
+
 ### 7.3 Terms' values: operations, with a Henkin fallback
 
 Goal (user): term-free models, with the carriers closed under operations, as V13's `Comb`/`Frame.Ops`, for K's term
