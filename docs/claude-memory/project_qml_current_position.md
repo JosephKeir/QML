@@ -1792,3 +1792,13 @@ user (spec §5.20): (a) analytic naming rule, (b) cut-free completeness of tree 
   (14/Completeness, 14/CraigMain, 14/SeqSound, 14/Subformula) + `14/X` short names + v14 sorry/long/warning
   scans; scripts/choice_check14.lean (the V14 proof library closure; CHOICE-OK); CI runs all three;
   CLAUDE.md rewritten for V14. Full `qbuild.py --strict`: OK, 81 targets. Next: Lean check of the flag map.
+- 2026-12-15: infrastructure committed `b44c757`. WORK LIST recorded in plan §8 (uncommitted). NEXT (not
+  started; user asleep): Lean check of the flag map + Barcan (which flags give which forms) + SYNTACTIC
+  (object-language) proofs of Barcan where it holds. Later: literature check, strong D revisit, metatheory,
+  §7.2h risks (ii)/(iii), clean-up, then a WEB PROOF TOOL (tree + hypotheses at nodes, rule-driven,
+  structural rules implicit, notation playground). Feasibility view given: doable; a real project; build in
+  stages (own checker in TypeScript + export to Lean for certification); hardest part is typing and
+  substitution of addresses and types.
+- 2026-12-15 (user): web tool's PURPOSE = help the system catch on / get people to try it (the calculus has
+  drifted from familiar systems); a LIMITED FRAGMENT is acceptable if it makes it easier; the whole logic
+  also possible. Recorded in plan §8 item 7. Don't start work until asked.

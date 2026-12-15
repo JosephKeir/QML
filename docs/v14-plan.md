@@ -1579,3 +1579,47 @@ versions), each with its evaluation law.
 * **Fallback (agreed):** the model structure stays term-free, and fullness ("every term's family lies in its
   carrier") is a condition, stated after terms.  Soundness is proved for full models.  The canonical model is full
   by construction.  Try the operations first; fall back if they grow heavy.
+
+## 8. Work list (agreed with the user, 2026-12-15)
+
+In order.
+
+1. **Next: the Lean check of the flag map and of the Barcan forms** (write-up §11, §12; plan §7.2l).
+   * Prove the map's implications as lemmas about the models' conditions; completeness turns them into
+     derivability.  Main items:
+     * strong T with a strong lift gives naming;
+     * D with K's injectivity row gives the `□A` lifts' injectivity;
+     * strong D from naming, strong T for possible objects, B's row;
+     * K's rows contain T's and B's.
+   * The "type well formed at both ends" caveat (expected in S4/S5).
+   * **Barcan:** which flag combinations give which Barcan forms (for necessary objects, both directions;
+     the possibilist form; the converse forms, expected theorems of K).
+   * **Syntactic proofs of the Barcan forms** in the systems where they hold, as object-language
+     derivations (the proof library, constructive), not only via completeness.
+2. Verify the literature claims before the write-up relies on them (Ghilardi's functor semantics;
+   Areces–Blackburn–Marx; Fine; Marx–Areces; Braüner).
+3. Revisit strong D in the maps reading (user's open item, §7.2 step 3).
+4. The remaining metatheory (`docs/v12-metatheory-todo.md` §9, for V14): uniform substitution,
+   generalisation on constants, canonicity system by system, conservativity (over propositional modal
+   logic, over first-order logic, between systems), the root theorems package (low priority).
+5. Old open design points to confirm: §7.2h risks (ii) (the backward strong laws under the ν route) and
+   (iii) (the `WfTy.nu` restriction under B/5 against the strong axioms).
+6. The general clean-up (`docs/v12-cleanup.md`, V14 entries first: parent closure, the lift rows' parallel
+   copies, `Tree.entry_bind_cases`, step 5a leftovers, misplaced term lemmas, `◇⁰_y B` leftovers; then the
+   older entries as V14 supersedes V13).
+7. **A web tool for writing proofs in the system** (user, 2026-12-15; academic tool, presentation not
+   important).  The user builds a tree, puts hypotheses at its nodes, and makes a derivation by the
+   calculus's rules: working at a focus, moving to any accessible node, `ν` opening a branch fresh of
+   hypotheses, and so on, with the structural rules (permutation, contraction, weakening) handled
+   silently.  Also a place to try handwritten notation (the user dislikes `goto`), with the rendering
+   kept separate from the logic.
+   * *Purpose (user):* help the system catch on, or at least get people to try it; the calculus has
+     drifted from what readers know, and a hands-on tool helps with that.
+   * *Scope (user):* a limited fragment is acceptable if it makes the tool easier (smaller alphabet,
+     fewer symbol sorts, fewer formers); the whole logic is also an option.
+   * *Feasibility (2026-12-15):* doable, a real project.  Easy: tree sequents as click-to-apply state,
+     implicit structural rules, the propositional rules, `goto`, `ν` with freshness, the weak axioms'
+     arrows, a static page.  Hard: the typing layer (types with world references, addresses, η) and
+     substitution and moves.  Approach: stages (propositional modal + `ν`/`goto` + weak axioms, then
+     quantifiers over simple types, then `◇A`, `≡`/Leibniz, strong laws); the page's own checker for
+     feedback, plus export to a Lean file checked by `lake`; rendering separate from the logic.
