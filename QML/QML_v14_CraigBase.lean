@@ -1,0 +1,253 @@
+import QML.QML_v14_SeqCut
+import QML.QML_v14_NDSeq
+
+/-!
+# QML v14 — Craig interpolation: the base
+
+Plan §7.2i.  What the interpolation proof reads off formulas and trees.
+* ⭐`WFF.Occ`: a relation symbol occurs in a formula (equality is logical); it survives moves,
+  weakening, substitution and instantiation.
+* ⭐`Tree.Path`: a chain of moves of the tree, and `Ctx.gotos`/`WFF.gotos`: a formula read at the
+  chain's end, as one formula at its start.  The interpolant is one formula at the end sequent's
+  focus, and every hypothesis it uses is read there by such a chain.
+* `goto` chains on both sides of a derivation.
+-/
+
+namespace V14
+
+set_option linter.unusedSectionVars false
+
+variable [ModalSys] {σ : Signature}
+
+/-! ## Relation symbols -/
+
+/-- The relation symbol of an atom. -/
+def Rel.sym {V : View} : {n : ℕ} → Rel σ V n → σ.RelSyms
+  | _, .R r => r.1
+  | _, .eval ρ _ => Rel.sym ρ
+
+/-- ⭐**The relation symbol `r` occurs in a formula** (equality is logical). -/
+def WFF.Occ (r : σ.RelSyms) {Γ : Ctx} : WFF σ Γ → Prop
+  | .atom ρ => ρ.sym = r
+  | .eq _ _ => False
+  | .top => False
+  | .bot => False
+  | .and φ ψ => φ.Occ r ∨ ψ.Occ r
+  | .or φ ψ => φ.Occ r ∨ ψ.Occ r
+  | .imp φ ψ => φ.Occ r ∨ ψ.Occ r
+  | .all _ _ φ => φ.Occ r
+  | .ex _ _ φ => φ.Occ r
+  | .nu _ _ φ => φ.Occ r
+  | .goto _ _ φ => φ.Occ r
+  | .opn _ _ φ => φ.Occ r
+
+/-- The relation symbol `r` occurs in some hypothesis of a list. -/
+def Hyps.Occ (r : σ.RelSyms) (H : List (Hyp σ)) : Prop := ∃ x ∈ H, x.2.Occ r
+
+theorem Rel.sym_move {ρ : Pos → Pos} {ν : Root → Name} {V V' : View} (h : V.Moves ρ V' ν) :
+    {n : ℕ} → (r : Rel σ V n) → (Rel.move h r).sym = r.sym
+  | _, .R _ => rfl
+  | _, .eval r _ => Rel.sym_move h r
+
+theorem Rel.sym_subst {θ : Subst σ} {V W : View} (h : θ.On V W) :
+    {n : ℕ} → (r : Rel σ V n) → (Rel.subst h r).sym = r.sym
+  | _, .R _ => rfl
+  | _, .eval r _ => Rel.sym_subst h r
+
+/-- ⭐Moves keep the relation symbols. -/
+theorem WFF.occ_move (r : σ.RelSyms) : {Γ : Ctx} → {ρ : Pos → Pos} → {ν : Root → Name} →
+    {Γ' : Ctx} → (h : Γ.Moves ρ Γ' ν) → (φ : WFF σ Γ) → ((φ.move h).Occ r ↔ φ.Occ r)
+  | _, _, _, _, h, .atom ρ => by simp only [WFF.move, WFF.Occ, Rel.sym_move]
+  | _, _, _, _, _, .eq _ _ => Iff.rfl
+  | _, _, _, _, _, .top => Iff.rfl
+  | _, _, _, _, _, .bot => Iff.rfl
+  | _, _, _, _, h, .and φ ψ => or_congr (occ_move r h φ) (occ_move r h ψ)
+  | _, _, _, _, h, .or φ ψ => or_congr (occ_move r h φ) (occ_move r h ψ)
+  | _, _, _, _, h, .imp φ ψ => or_congr (occ_move r h φ) (occ_move r h ψ)
+  | _, _, _, _, h, .all T _ φ => occ_move r (h.bind T _ _) φ
+  | _, _, _, _, h, .ex T _ φ => occ_move r (h.bind T _ _) φ
+  | _, _, _, _, h, .nu m hm φ => occ_move r (h.nu m hm) φ
+  | _, _, _, _, h, .goto t ha φ => occ_move r (h.goto t ha _) φ
+  | _, _, _, _, h, .opn y hy φ => occ_move r (h.openW y hy _) φ
+
+/-- Weakening keeps the relation symbols. -/
+theorem WFF.occ_wk (r : σ.RelSyms) {Γ Γ' : Ctx} (h : Γ.Inc Γ') (φ : WFF σ Γ) :
+    (φ.wk h).Occ r ↔ φ.Occ r := WFF.occ_move r h.moves φ
+
+/-- ⭐Substitution keeps the relation symbols. -/
+theorem WFF.occ_subst (r : σ.RelSyms) : {Γ Δ : Ctx} → {θ : Subst σ} → (h : θ.OnC Γ Δ) →
+    (φ : WFF σ Γ) → ((φ.subst h).Occ r ↔ φ.Occ r)
+  | _, _, _, h, .atom ρ => by simp only [WFF.subst, WFF.Occ, Rel.sym_subst]
+  | _, _, _, _, .eq _ _ => Iff.rfl
+  | _, _, _, _, .top => Iff.rfl
+  | _, _, _, _, .bot => Iff.rfl
+  | _, _, _, h, .and φ ψ => or_congr (occ_subst r h φ) (occ_subst r h ψ)
+  | _, _, _, h, .or φ ψ => or_congr (occ_subst r h φ) (occ_subst r h ψ)
+  | _, _, _, h, .imp φ ψ => or_congr (occ_subst r h φ) (occ_subst r h ψ)
+  | _, _, _, h, .all T _ φ => occ_subst r (h.bind T _ _) φ
+  | _, _, _, h, .ex T _ φ => occ_subst r (h.bind T _ _) φ
+  | _, _, _, h, .nu m hm φ => occ_subst r (h.nu m hm _) φ
+  | _, _, _, h, .goto t ha φ => occ_subst r (h.goto t ha _) φ
+  | _, _, _, h, .opn y hy φ => occ_subst r (h.openW y hy _) φ
+
+theorem WFF.occ_inst (r : σ.RelSyms) {Γ : Ctx} {T : Ty} {hT : Γ.toView.WfTy T}
+    (φ : WFF σ (Γ.bind T hT)) (t : Term σ Γ.toView T) : (φ.inst t).Occ r ↔ φ.Occ r :=
+  WFF.occ_subst r _ φ
+
+theorem WFF.occ_instEta (r : σ.RelSyms) {Γ : Ctx} {T : Ty} {hT : Γ.toView.WfTy T}
+    (φ : WFF σ (Γ.bind T hT)) : φ.instEta.Occ r ↔ φ.Occ r :=
+  WFF.occ_subst r _ φ
+
+theorem Hyps.occ_cons {r : σ.RelSyms} {x : Hyp σ} {H : List (Hyp σ)} :
+    Hyps.Occ r (x :: H) ↔ x.2.Occ r ∨ Hyps.Occ r H := by
+  simp only [Hyps.Occ, List.mem_cons, exists_eq_or_imp]
+
+theorem Hyps.Occ.mono {r : σ.RelSyms} {H H' : List (Hyp σ)} (h : Hyps.Occ r H) (hs : H ⊆ H') :
+    Hyps.Occ r H' := let ⟨x, hx, ho⟩ := h; ⟨x, hs hx, ho⟩
+
+/-! ## Contexts are their tree, branch number and focus -/
+
+/-- ⭐**Two contexts with the same tree, branch number and focus are equal.** -/
+theorem Ctx.ext_of {Γ Δ : Ctx} (ht : Γ.tree = Δ.tree) (hb : Γ.bd = Δ.bd)
+    (hf : Γ.focus = Δ.focus) : Γ = Δ := by
+  obtain ⟨⟨L, b, f, g, h⟩, th⟩ := Γ
+  obtain ⟨⟨L', b', f', g', h'⟩, th'⟩ := Δ
+  change L = L' at ht
+  change b = b' at hb
+  change f = f' at hf
+  subst ht hb hf
+  rfl
+
+/-! ## Chains of moves, and formulas read along them -/
+
+/-- ⭐**A chain of moves of the tree from `p`**, through the positions `ts` in order. -/
+def Tree.Path (L : Tree) : Pos → List Pos → Prop
+  | _, [] => True
+  | p, t :: ts => L.Arrow p t ∧ Tree.Path L t ts
+
+/-- The end of a chain. -/
+def Tree.Path.last : Pos → List Pos → Pos
+  | p, [] => p
+  | _, t :: ts => Tree.Path.last t ts
+
+theorem Tree.Path.mono {L L' : Tree} (h : L.Sk L') : ∀ {p : Pos} {ts : List Pos},
+    L.Path p ts → L'.Path p ts
+  | _, [], _ => trivial
+  | _, _ :: _, ⟨ha, hp⟩ => ⟨h.arrow ha, Tree.Path.mono h hp⟩
+
+/-- Every position along a chain is a position of the tree. -/
+theorem Tree.Path.has_last {L : Tree} : ∀ {p : Pos} {ts : List Pos}, L.Has p → L.Path p ts →
+    L.Has (Tree.Path.last p ts)
+  | _, [], hp, _ => hp
+  | _, t :: ts, _, ⟨ha, h⟩ => Tree.Path.has_last (p := t) (ts := ts) ha.has.2 h
+
+/-- Chains join. -/
+theorem Tree.Path.append {L : Tree} : ∀ {p : Pos} {ts us : List Pos}, L.Path p ts →
+    L.Path (Tree.Path.last p ts) us → L.Path p (ts ++ us)
+  | _, [], _, _, h => h
+  | _, _ :: _, _, ⟨ha, h⟩, h' => ⟨ha, Tree.Path.append h h'⟩
+
+theorem Tree.Path.last_append : ∀ (p : Pos) (ts us : List Pos),
+    Tree.Path.last p (ts ++ us) = Tree.Path.last (Tree.Path.last p ts) us
+  | _, [], _ => rfl
+  | _, t :: ts, us => Tree.Path.last_append t ts us
+
+/-- ⭐**`q` is reached from `p`** by a chain of moves. -/
+def Tree.Reach (L : Tree) (p q : Pos) : Prop := ∃ ts, L.Path p ts ∧ Tree.Path.last p ts = q
+
+theorem Tree.Reach.refl (L : Tree) (p : Pos) : L.Reach p p := ⟨[], trivial, rfl⟩
+
+theorem Tree.Reach.mono {L L' : Tree} (h : L.Sk L') {p q : Pos} (hr : L.Reach p q) :
+    L'.Reach p q := let ⟨ts, hp, e⟩ := hr; ⟨ts, hp.mono h, e⟩
+
+theorem Tree.Reach.trans {L : Tree} {p q s : Pos} (h₁ : L.Reach p q) (h₂ : L.Reach q s) :
+    L.Reach p s := by
+  obtain ⟨ts, hp, rfl⟩ := h₁
+  obtain ⟨us, hu, rfl⟩ := h₂
+  exact ⟨ts ++ us, hp.append hu, Tree.Path.last_append _ _ _⟩
+
+theorem Tree.Reach.arrow {L : Tree} {p q s : Pos} (h : L.Reach p q) (ha : L.Arrow q s) :
+    L.Reach p s := h.trans ⟨[s], ⟨ha, trivial⟩, rfl⟩
+
+/-- ⭐**The context at the end of a chain**: the same tree, the focus moved along it. -/
+def Ctx.gotos : (Γ : Ctx) → (ts : List Pos) → Γ.tree.Path Γ.focus ts → Ctx
+  | Γ, [], _ => Γ
+  | Γ, t :: ts, h => (Γ.goto t h.1).gotos ts h.2
+
+/-- ⭐**A formula at the end of a chain, read at its start**: one `goto` per move. -/
+def WFF.gotos : {Γ : Ctx} → (ts : List Pos) → (h : Γ.tree.Path Γ.focus ts) →
+    WFF σ (Γ.gotos ts h) → WFF σ Γ
+  | _, [], _, φ => φ
+  | Γ, t :: ts, h, φ => .goto t h.1 (WFF.gotos (Γ := Γ.goto t h.1) ts h.2 φ)
+
+theorem Ctx.gotos_tree : ∀ (Γ : Ctx) (ts : List Pos) (h : Γ.tree.Path Γ.focus ts),
+    (Γ.gotos ts h).tree = Γ.tree
+  | _, [], _ => rfl
+  | Γ, _ :: ts, h => Ctx.gotos_tree (Γ.goto _ h.1) ts h.2
+
+theorem Ctx.gotos_bd : ∀ (Γ : Ctx) (ts : List Pos) (h : Γ.tree.Path Γ.focus ts),
+    (Γ.gotos ts h).bd = Γ.bd
+  | _, [], _ => rfl
+  | Γ, _ :: ts, h => Ctx.gotos_bd (Γ.goto _ h.1) ts h.2
+
+theorem Ctx.gotos_focus : ∀ (Γ : Ctx) (ts : List Pos) (h : Γ.tree.Path Γ.focus ts),
+    (Γ.gotos ts h).focus = Tree.Path.last Γ.focus ts
+  | _, [], _ => rfl
+  | Γ, _ :: ts, h => Ctx.gotos_focus (Γ.goto _ h.1) ts h.2
+
+theorem WFF.occ_gotos (r : σ.RelSyms) : ∀ {Γ : Ctx} (ts : List Pos) (h : Γ.tree.Path Γ.focus ts)
+    (φ : WFF σ (Γ.gotos ts h)), (WFF.gotos ts h φ).Occ r ↔ φ.Occ r
+  | _, [], _, _ => Iff.rfl
+  | Γ, _ :: ts, h, φ => WFF.occ_gotos r (Γ := Γ.goto _ h.1) ts h.2 φ
+
+/-- ⭐**The end of a chain is a reading on the tree**: from a context on the tree of `C`, a chain
+    to the focus of a hypothesis's context ends at that hypothesis's reading's context. -/
+theorem Ctx.gotos_eq_on {R C X : Ctx} (hR : R.tree = C.tree) (hb : R.bd = C.bd) (hX : X.In C)
+    (ts : List Pos) (h : R.tree.Path R.focus ts) (e : Tree.Path.last R.focus ts = X.focus) :
+    R.gotos ts h = X.on C hX :=
+  Ctx.ext_of ((Ctx.gotos_tree R ts h).trans hR) ((Ctx.gotos_bd R ts h).trans hb)
+    ((Ctx.gotos_focus R ts h).trans e)
+
+/-! ## Weakening -/
+
+namespace Der
+
+/-- ⭐**A chain of `goto`s on the left**: the formula at its end, used in its place. -/
+theorem gotosL {k : Bool} {C : Ctx} {Θ : List (Hyp σ)} : ∀ {Γ : Ctx} (ts : List Pos)
+    (h : Γ.tree.Path Γ.focus ts) (φ : WFF σ (Γ.gotos ts h)) {Δ : List (Hyp σ)},
+    ⟨Γ, WFF.gotos ts h φ⟩ ∈ Δ → HypsIn Δ C → HypsIn Θ C → (Γ.gotos ts h).In C →
+    Nonempty (Der σ k C (⟨Γ.gotos ts h, φ⟩ :: Δ) Θ) → Nonempty (Der σ k C Δ Θ)
+  | _, [], _, _, _, hm, hΔ, hΘ, _, ⟨d⟩ =>
+      wkn d (List.cons_subset.mpr ⟨hm, List.Subset.refl _⟩) (List.Subset.refl _) hΔ hΘ
+  | Γ, t :: ts, h, φ, Δ, hm, hΔ, hΘ, hE, ⟨d⟩ => by
+      have hG : (Γ.goto t h.1).In C := by
+        have := hΔ _ hm
+        exact ⟨this.tree, this.sd⟩
+      have ih := gotosL (Γ := Γ.goto t h.1) ts h.2 φ (Δ := ⟨Γ.goto t h.1, WFF.gotos ts h.2 φ⟩ :: Δ)
+        List.mem_cons_self (hΔ.cons hG) hΘ hE
+        (wkn d (List.cons_subset_cons _ (List.subset_cons_self _ _)) (List.Subset.refl _)
+          ((hΔ.cons hG).cons hE) hΘ)
+      obtain ⟨d'⟩ := ih
+      exact ⟨.gotoL hm d'⟩
+
+/-- ⭐**A chain of `goto`s on the right.** -/
+theorem gotosR {k : Bool} {C : Ctx} {Δ : List (Hyp σ)} : ∀ {Γ : Ctx} (ts : List Pos)
+    (h : Γ.tree.Path Γ.focus ts) (φ : WFF σ (Γ.gotos ts h)) {Θ : List (Hyp σ)},
+    ⟨Γ, WFF.gotos ts h φ⟩ ∈ Θ → HypsIn Δ C → HypsIn Θ C → (Γ.gotos ts h).In C →
+    Nonempty (Der σ k C Δ (⟨Γ.gotos ts h, φ⟩ :: Θ)) → Nonempty (Der σ k C Δ Θ)
+  | _, [], _, _, _, hm, hΔ, hΘ, _, ⟨d⟩ =>
+      wkn d (List.Subset.refl _) (List.cons_subset.mpr ⟨hm, List.Subset.refl _⟩) hΔ hΘ
+  | Γ, t :: ts, h, φ, Θ, hm, hΔ, hΘ, hE, ⟨d⟩ => by
+      have hG : (Γ.goto t h.1).In C := by
+        have := hΘ _ hm
+        exact ⟨this.tree, this.sd⟩
+      have ih := gotosR (Γ := Γ.goto t h.1) ts h.2 φ (Θ := ⟨Γ.goto t h.1, WFF.gotos ts h.2 φ⟩ :: Θ)
+        List.mem_cons_self hΔ (hΘ.cons hG) hE
+        (wkn d (List.Subset.refl _) (List.cons_subset_cons _ (List.subset_cons_self _ _)) hΔ
+          ((hΘ.cons hG).cons hE))
+      obtain ⟨d'⟩ := ih
+      exact ⟨.gotoR hm d'⟩
+
+end Der
+
+end V14

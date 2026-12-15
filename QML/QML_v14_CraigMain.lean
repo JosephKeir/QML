@@ -1,0 +1,251 @@
+import QML.QML_v14_CraigEigen
+
+/-!
+# QML v14 — Craig interpolation: the theorem
+
+Plan §7.2i.  The cases of `QML_v14_Craig` and `QML_v14_CraigEigen` put together over a cut-free
+derivation (`craigA`), keeping the invariant `Craig.Inv`: every hypothesis is on the tree, every
+right one at a place reached from `f`, every left one reached or a trivial `t = t` (which only
+reflexivity and replacement put elsewhere).  At a context, with `f` its focus, the interpolant
+is a formula of the context itself (`craig`).
+-/
+
+namespace V14
+
+set_option linter.unusedSectionVars false
+
+variable [ModalSys] {σ : Signature}
+
+/-! ## Trivial equations -/
+
+/-- A trivial equation reads as a trivial equation. -/
+theorem Hyp.Triv.reads {C : Ctx} {e y : Hyp σ} (ht : e.Triv) (re : Hyp.Reads C e y) : y.Triv := by
+  obtain ⟨hx, rfl⟩ := re
+  obtain ⟨u, hu⟩ := ht
+  change ∃ u', WFF.wk e.2 (Ctx.inc_on hx) = .eq u' u'
+  rw [hu]
+  exact ⟨_, rfl⟩
+
+theorem Hyp.not_triv {Γ : Ctx} {φ : WFF σ Γ} (h : ∀ u, φ ≠ .eq u u) :
+    ¬ Hyp.Triv (⟨Γ, φ⟩ : Hyp σ) := fun ⟨u, e⟩ => h u e
+
+theorem Hyp.Reads.not_triv {C : Ctx} {x : Hyp σ} {Γ : Ctx} {φ : WFF σ Γ}
+    (r : Hyp.Reads C x ⟨Γ, φ⟩) (h : ∀ u, φ ≠ .eq u u) : ¬ x.Triv := fun ht =>
+  Hyp.not_triv h (ht.reads r)
+
+/-! ## The invariant -/
+
+/-- ⭐**The invariant of the dispatcher**: the hypotheses on the tree, the right ones at places
+    reached from `f`, the left ones reached or trivial. -/
+structure Craig.Inv (C : Ctx) (f : Pos) (Δ Θ : List (Hyp σ)) : Prop where
+  inΔ : HypsIn Δ C
+  inΘ : HypsIn Θ C
+  left : ∀ x ∈ Δ, C.tree.Reach f x.1.focus ∨ x.Triv
+  right : ∀ y ∈ Θ, C.tree.Reach f y.1.focus
+
+namespace Craig.Inv
+
+variable {C : Ctx} {f : Pos} {Δ Θ : List (Hyp σ)}
+
+theorem mono (h : Craig.Inv C f Δ Θ) {C' : Ctx} (hC : C.In C') : Craig.Inv C' f Δ Θ :=
+  ⟨h.inΔ.mono hC, h.inΘ.mono hC, fun x hx => (h.left x hx).imp_left (Tree.Reach.mono hC.tree.sk),
+    fun y hy => (h.right y hy).mono hC.tree.sk⟩
+
+theorem addL (h : Craig.Inv C f Δ Θ) {x : Hyp σ} (hx : x.1.In C)
+    (hr : C.tree.Reach f x.1.focus ∨ x.Triv) : Craig.Inv C f (x :: Δ) Θ :=
+  ⟨h.inΔ.cons hx, h.inΘ, fun y hy => by
+    rcases List.mem_cons.mp hy with rfl | hy
+    · exact hr
+    · exact h.left y hy, h.right⟩
+
+theorem addR (h : Craig.Inv C f Δ Θ) {y : Hyp σ} (hy : y.1.In C)
+    (hr : C.tree.Reach f y.1.focus) : Craig.Inv C f Δ (y :: Θ) :=
+  ⟨h.inΔ, h.inΘ.cons hy, h.left, fun z hz => by
+    rcases List.mem_cons.mp hz with rfl | hz
+    · exact hr
+    · exact h.right z hz⟩
+
+theorem reachL (h : Craig.Inv C f Δ Θ) {x : Hyp σ} (hx : x ∈ Δ) (hn : ¬ x.Triv) :
+    C.tree.Reach f x.1.focus :=
+  (h.left x hx).resolve_right hn
+
+/-- A principal formula read on the left, not an equation: its place is reached. -/
+theorem readL (h : Craig.Inv C f Δ Θ) {x : Hyp σ} {Γ : Ctx} {φ : WFF σ Γ} (hx : x ∈ Δ)
+    (r : Hyp.Reads C x ⟨Γ, φ⟩) (hn : ∀ u, φ ≠ .eq u u) : C.tree.Reach f Γ.focus := by
+  rw [r.focus]; exact h.reachL hx (r.not_triv hn)
+
+/-- A principal formula read on the right: its place is reached. -/
+theorem readR (h : Craig.Inv C f Δ Θ) {x : Hyp σ} {Γ : Ctx} {φ : WFF σ Γ} (hx : x ∈ Θ)
+    (r : Hyp.Reads C x ⟨Γ, φ⟩) : C.tree.Reach f Γ.focus := by
+  rw [r.focus]; exact h.right x hx
+
+end Craig.Inv
+
+/-! ## The dispatcher -/
+
+/-- ⭐⭐**Craig for a cut-free derivation**, every split, reading at `f`. -/
+theorem craigA {f : Pos} : ∀ {C : Ctx} {Δ Θ : List (Hyp σ)}, Der σ false C Δ Θ →
+    ∀ (hf : C.tree.Has f), Craig.Inv C f Δ Θ → CraigStmt C f hf Δ Θ
+  | _, _, _, .ax hat hl hr e, _, I => CraigStmt.ax hat hl hr e (I.right _ hr)
+  | _, _, _, .botL hl, _, _ => CraigStmt.botL hl
+  | _, _, _, .topR hr, _, _ => CraigStmt.topR hr
+  | C, _, _, .andL (Γ := Γ) (φ := φ) (ψ := ψ) h d, hf, I => by
+      have hΓ : Γ.In C := I.inΔ _ h
+      have hr : C.tree.Reach f Γ.focus := I.reachL h (Hyp.not_triv fun _ e => by cases e)
+      exact CraigStmt.andL h (craigA d hf ((I.addL (x := ⟨Γ, ψ⟩) hΓ (.inl hr)).addL
+        (x := ⟨Γ, φ⟩) hΓ (.inl hr)))
+  | C, _, _, .andR (Γ := Γ) (φ := φ) (ψ := ψ) h d₁ d₂, hf, I => by
+      have hΓ : Γ.In C := I.inΘ _ h
+      have hr : C.tree.Reach f Γ.focus := I.right _ h
+      exact CraigStmt.andR h (craigA d₁ hf (I.addR (y := ⟨Γ, φ⟩) hΓ hr))
+        (craigA d₂ hf (I.addR (y := ⟨Γ, ψ⟩) hΓ hr))
+  | C, _, _, .orL (Γ := Γ) (φ := φ) (ψ := ψ) h d₁ d₂, hf, I => by
+      have hΓ : Γ.In C := I.inΔ _ h
+      have hr : C.tree.Reach f Γ.focus := I.reachL h (Hyp.not_triv fun _ e => by cases e)
+      exact CraigStmt.orL h (craigA d₁ hf (I.addL (x := ⟨Γ, φ⟩) hΓ (.inl hr)))
+        (craigA d₂ hf (I.addL (x := ⟨Γ, ψ⟩) hΓ (.inl hr)))
+  | C, _, _, .orR (Γ := Γ) (φ := φ) (ψ := ψ) h d, hf, I => by
+      have hΓ : Γ.In C := I.inΘ _ h
+      have hr : C.tree.Reach f Γ.focus := I.right _ h
+      exact CraigStmt.orR h (craigA d hf ((I.addR (y := ⟨Γ, ψ⟩) hΓ hr).addR
+        (y := ⟨Γ, φ⟩) hΓ hr))
+  | C, _, _, .impL (Γ := Γ) (φ := φ) (ψ := ψ) h d₁ d₂, hf, I => by
+      have hΓ : Γ.In C := I.inΔ _ h
+      have hr : C.tree.Reach f Γ.focus := I.reachL h (Hyp.not_triv fun _ e => by cases e)
+      exact CraigStmt.impL h (craigA d₁ hf (I.addR (y := ⟨Γ, φ⟩) hΓ hr))
+        (craigA d₂ hf (I.addL (x := ⟨Γ, ψ⟩) hΓ (.inl hr)))
+  | C, _, _, .impR (Γ := Γ) (φ := φ) (ψ := ψ) h d, hf, I => by
+      have hΓ : Γ.In C := I.inΘ _ h
+      have hr : C.tree.Reach f Γ.focus := I.right _ h
+      exact CraigStmt.impR h (craigA d hf ((I.addL (x := ⟨Γ, φ⟩) hΓ (.inl hr)).addR
+        (y := ⟨Γ, ψ⟩) hΓ hr))
+  | _, _, _, .allL (Γ := Γ) (φ := φ) h r t d, hf, I => by
+      exact CraigStmt.allL h r t (craigA d hf (I.addL (x := ⟨Γ, φ.inst t⟩) r.in
+        (.inl (I.readL h r fun _ e => by cases e))))
+  | _, _, _, .allR (Γ := Γ) (T := T) (hT := hT) (φ := φ) h r d, hf, I => by
+      have hC := Ctx.in_addEntry r.tree T hT
+      have hf' := hC.tree.sk.has _ hf
+      exact CraigStmt.allR h r (I.right _ h) (hf' := hf')
+        (craigA d hf' ((I.mono hC).addR (y := ⟨_, φ.instEta⟩) (Ctx.In.refl _)
+          ((I.readR h r).mono hC.tree.sk)))
+  | _, _, _, .exL (Γ := Γ) (T := T) (hT := hT) (φ := φ) h r d, hf, I => by
+      have hC := Ctx.in_addEntry r.tree T hT
+      have hf' := hC.tree.sk.has _ hf
+      have hn := r.not_triv fun _ e => by cases e
+      exact CraigStmt.exL h r (I.reachL h hn) (hf' := hf')
+        (craigA d hf' ((I.mono hC).addL (x := ⟨_, φ.instEta⟩) (Ctx.In.refl _)
+          (.inl ((I.readL h r fun _ e => by cases e).mono hC.tree.sk))))
+  | _, _, _, .exR (Γ := Γ) (φ := φ) h r t d, hf, I => by
+      exact CraigStmt.exR h r t (craigA d hf (I.addR (y := ⟨Γ, φ.inst t⟩) r.in (I.readR h r)))
+  | _, _, _, .refl hx t d, hf, I => by
+      exact CraigStmt.refl hx t (craigA d hf (I.addL (Ctx.on_in _ _ hx) (.inr ⟨t, rfl⟩)))
+  | C, _, _, .repl (Γ := Γ) (φ := φ) hφ s t he ha re ra d, hf, I => by
+      have hn : C.tree.Reach f Γ.focus ∨ Hyp.Triv (⟨Γ, φ.inst t⟩ : Hyp σ) := by
+        rcases I.left _ he with hre | hte
+        · exact .inl (by rw [re.focus]; exact hre)
+        · have est := hte.reads_eq re
+          rcases I.left _ ha with hra | hta
+          · exact .inl (by rw [ra.focus]; exact hra)
+          · exact .inr (by rw [← est]; exact hta.reads ra)
+      exact CraigStmt.repl hφ s t he ha re ra (I.left _ he)
+        (craigA d hf (I.addL (x := ⟨Γ, φ.inst t⟩) re.in hn))
+  | _, _, _, .nuR (Γ := Γ) (m := m) (hm := hm) (φ := φ) h r d, hf, I => by
+      have hC := Ctx.in_nu r.tree m hm
+      have hf' := hC.tree.sk.has _ hf
+      exact CraigStmt.nuR h r (hf' := hf')
+        (craigA d hf' ((I.mono hC).addR (y := ⟨_, φ⟩) (Ctx.In.refl _)
+          ((I.readR h r).mono hC.tree.sk)))
+  | _, _, _, .nuL (Γ := Γ) (φ := φ) h r ha d, hf, I => by
+      exact CraigStmt.nuL h r ha (craigA d hf (I.addL (x := ⟨Γ, φ.move (Γ.nuE _ _ ha)⟩) r.in
+        (.inl (I.readL h r fun _ e => by cases e))))
+  | C, _, _, .gotoL (Γ := Γ) (t := t) (ha := ha) (φ := φ) h d, hf, I => by
+      have hΓ : Γ.In C := I.inΔ _ h
+      have hr : C.tree.Reach f Γ.focus := I.reachL h (Hyp.not_triv fun _ e => by cases e)
+      exact CraigStmt.gotoL h (craigA d hf (I.addL (x := ⟨Γ.goto t ha, φ⟩)
+        (Ctx.goto_in hΓ t ha) (.inl (hr.arrow (hΓ.tree.sk.arrow ha)))))
+  | C, _, _, .gotoR (Γ := Γ) (t := t) (ha := ha) (φ := φ) h d, hf, I => by
+      have hΓ : Γ.In C := I.inΘ _ h
+      have hr : C.tree.Reach f Γ.focus := I.right _ h
+      exact CraigStmt.gotoR h (craigA d hf (I.addR (y := ⟨Γ.goto t ha, φ⟩)
+        (Ctx.goto_in hΓ t ha) (hr.arrow (hΓ.tree.sk.arrow ha))))
+  | _, _, _, .opnL (Γ := Γ) (y := y) (hy := hy) (φ := φ) h r d, hf, I => by
+      have hC := Ctx.in_openW r.tree y hy
+      have hf' := hC.tree.sk.has _ hf
+      exact CraigStmt.opnL h r (hf' := hf')
+        (craigA d hf' ((I.mono hC).addL (x := ⟨_, φ⟩) (Ctx.In.refl _)
+          (.inl ((I.readL h r fun _ e => by cases e).mono hC.tree.sk))))
+  | _, _, _, .opnR (Γ := Γ) (y := y) (hy := hy) (φ := φ) h r ho d, hf, I => by
+      have hC := Ctx.in_openW r.tree y hy
+      have hf' := hC.tree.sk.has _ hf
+      exact CraigStmt.opnR h r ho (hf' := hf')
+        (craigA d hf' ((I.mono hC).addR (y := ⟨_, φ⟩) (Ctx.In.refl _)
+          ((I.readR h r).mono hC.tree.sk)))
+  | C, _, _, .serial hD hp d, hf, I => by
+      have hC : C.In (C.nu _ hp) := (Ctx.inc_nu C _ hp).in
+      have hf' := hC.tree.sk.has _ hf
+      exact CraigStmt.serial hD hp (hf' := hf') (craigA d hf' (I.mono hC))
+  | _, _, _, .cut hk _ _ _, _, _ => absurd hk Bool.false_ne_true
+
+/-! ## The theorem -/
+
+/-- ⭐⭐**Craig interpolation for tree sequents** (every weak system): a derivation, with cut or
+    without, of a sequent whose hypotheses lie at places of the context's tree reached from its
+    focus, split into two parts, has an interpolant at the context. -/
+theorem Der.craig {k : Bool} {Γ : Ctx} {Δ₁ Θ₁ Δ₂ Θ₂ : List (Hyp σ)}
+    (d : Der σ k Γ (Δ₁ ++ Δ₂) (Θ₁ ++ Θ₂)) (h₁ : HypsIn (Δ₁ ++ Θ₁) Γ) (h₂ : HypsIn (Δ₂ ++ Θ₂) Γ)
+    (hr : ∀ x ∈ Δ₁ ++ Θ₁ ++ (Δ₂ ++ Θ₂), Γ.tree.Reach Γ.focus x.1.focus) :
+    ∃ χ : WFF σ Γ, Itp Γ Γ.focus Γ.here Δ₁ Θ₁ Δ₂ Θ₂ χ := by
+  have hΔ : HypsIn (Δ₁ ++ Δ₂) Γ := HypsIn.append h₁.app_left h₂.app_left
+  have hΘ : HypsIn (Θ₁ ++ Θ₂) Γ := HypsIn.append h₁.app_right h₂.app_right
+  have dt : Der σ true Γ (Δ₁ ++ Δ₂) (Θ₁ ++ Θ₂) := by
+    cases k
+    · exact d.withCut
+    · exact d
+  obtain ⟨d'⟩ := Der.cutElim dt hΔ hΘ
+  have I : Craig.Inv Γ Γ.focus (Δ₁ ++ Δ₂) (Θ₁ ++ Θ₂) :=
+    ⟨hΔ, hΘ, fun x hx => .inl (hr x (by simp only [List.mem_append] at hx ⊢; tauto)),
+      fun y hy => hr y (by simp only [List.mem_append] at hy ⊢; tauto)⟩
+  exact craigA d' Γ.here I Δ₁ Θ₁ Δ₂ Θ₂ (List.Subset.refl _) (List.Subset.refl _) h₁ h₂
+
+/-- ⭐⭐**Craig interpolation** (every weak system): if `φ → ψ` is provable at a context, so are
+    `φ → χ` and `χ → ψ` for a formula `χ` at the context whose relation symbols occur in both `φ`
+    and `ψ`. -/
+theorem Proof.craig {Γ : Ctx} {φ ψ : WFF σ Γ} (p : Nonempty (Proof σ Γ [] (φ.imp ψ))) :
+    ∃ χ : WFF σ Γ, Nonempty (Proof σ Γ [] (φ.imp χ)) ∧ Nonempty (Proof σ Γ [] (χ.imp ψ)) ∧
+      ∀ r, χ.Occ r → φ.Occ r ∧ ψ.Occ r := by
+  have hx := Ctx.In.refl Γ
+  obtain ⟨d⟩ := Der.nd_iff.mp p
+  obtain ⟨d₁⟩ := Der.wkn (Δ' := [⟨Γ, φ⟩]) (Θ' := [⟨Γ, φ.imp ψ⟩, ⟨Γ, ψ⟩]) d
+    (fun _ h => by cases h)
+    (fun _ h => by simp only [List.mem_cons, List.mem_nil_iff, or_false] at h ⊢; exact .inl h)
+    (in_one hx)
+    ((in_one hx).cons hx)
+  obtain ⟨dI₁⟩ := Der.axSame (k := true) (C := Γ) (Δ := [⟨Γ, φ.imp ψ⟩, ⟨Γ, φ⟩])
+    (Θ := [⟨Γ, φ⟩, ⟨Γ, ψ⟩]) (List.mem_cons_of_mem _ List.mem_cons_self) List.mem_cons_self hx
+  obtain ⟨dI₂⟩ := Der.axSame (k := true) (C := Γ) (Δ := [⟨Γ, ψ⟩, ⟨Γ, φ.imp ψ⟩, ⟨Γ, φ⟩])
+    (Θ := [⟨Γ, ψ⟩]) List.mem_cons_self List.mem_cons_self hx
+  have dc : Der σ true Γ ([⟨Γ, φ⟩] ++ []) ([] ++ [⟨Γ, ψ⟩]) :=
+    .cut (Γ := Γ) rfl hx d₁ (.impL List.mem_cons_self dI₁ dI₂)
+  obtain ⟨χ, I⟩ := Der.craig dc (in_one hx) (in_one hx)
+    (fun x hx => by
+      simp only [List.append_nil, List.nil_append, List.mem_append, List.mem_cons,
+        List.mem_nil_iff, or_false] at hx
+      rcases hx with rfl | rfl <;> exact Tree.Reach.refl _ _)
+  obtain ⟨dr⟩ := I.right
+  obtain ⟨dl⟩ := I.left
+  refine ⟨χ, Der.nd_iff.mpr ⟨.impR List.mem_cons_self ?_⟩,
+    Der.nd_iff.mpr ⟨.impR List.mem_cons_self ?_⟩, fun r ho => ?_⟩
+  · exact (Der.wkn (Δ' := [⟨Γ, φ⟩]) (Θ' := [⟨Γ, χ⟩, ⟨Γ, φ.imp χ⟩]) dr (List.Subset.refl _)
+      (fun _ h => by simp only [List.mem_cons, List.mem_nil_iff, or_false] at h ⊢; exact .inl h)
+      (in_one hx) ((in_one hx).cons hx)).some
+  · exact (Der.wkn (Δ' := [⟨Γ, χ⟩]) (Θ' := [⟨Γ, ψ⟩, ⟨Γ, χ.imp ψ⟩]) dl (List.Subset.refl _)
+      (fun _ h => by simp only [List.mem_cons, List.mem_nil_iff, or_false] at h ⊢; exact .inl h)
+      (in_one hx) ((in_one hx).cons hx)).some
+  · obtain ⟨⟨y, hy, hyo⟩, ⟨z, hz, hzo⟩⟩ := I.occ r ho
+    simp only [List.append_nil, List.nil_append, List.mem_cons, List.mem_nil_iff,
+      or_false] at hy hz
+    subst hy
+    subst hz
+    exact ⟨hyo, hzo⟩
+
+end V14

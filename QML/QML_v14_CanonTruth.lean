@@ -18,35 +18,6 @@ set_option linter.unusedSectionVars false
 
 variable [ModalSys] {σ : Signature}
 
-/-- An opened content's tree, within a tree where the content is opened already. -/
-theorem Tree.Le.openW_into {L L' : Tree} (h : L.Le L') {y : Addr} (hy : L'.Opened y) :
-    (L.openW y).Le L' := by
-  unfold Tree.openW
-  cases hp : y.pos with
-  | bnd _ => exact h
-  | free q =>
-      obtain ⟨p', ℓy, hp', hℓy, hmem⟩ := hy
-      rw [hp] at hp'
-      cases hp'
-      intro q' ℓ hq'
-      rw [Tree.at_modify] at hq'
-      split_ifs at hq' with e
-      · subst e
-        cases hℓ : L.at q' with
-        | none => rw [hℓ] at hq'; cases hq'
-        | some ℓ₀ =>
-            rw [hℓ] at hq'
-            cases hq'
-            obtain ⟨ℓ', hℓ', hm⟩ := h q' ℓ₀ hℓ
-            have e : ℓ' = ℓy := Option.some.inj (hℓ'.symm.trans hℓy)
-            subst e
-            refine ⟨ℓ', hℓ', hm.entries, hm.slots, fun z hz => ?_, hm.frozen⟩
-            simp only [Layer.openF, List.mem_append, List.mem_singleton] at hz
-            rcases hz with hz | rfl
-            · exact hm.opened z hz
-            · exact hmem
-      · exact h q' ℓ hq'
-
 /-- `¬∀φ ⊢ ∃¬φ`: the body at the fresh root, η-expanded, is an instance of the weakened body. -/
 def Proof.ex_neg_of_not_all {Γ : Ctx} {T : Ty} {hT : Γ.toView.WfTy T}
     (φ : WFF σ (Γ.bind T hT)) :

@@ -922,6 +922,206 @@ not yet done, and is gone at the end.
 * (iii) The `WfTy.nu` restriction under B/5 (§7.2b) excludes types needing a return arrow from a
   frozen branch.  Check that no cover fact needs one.
 
+**Craig on the weak systems: the paper check (2026-12-14).**  Each V14 sequent rule was set against
+V13's `SeqCraig` cases.
+* *Routine (direct mirrors).*  These rules leave the tree unchanged:
+  * ax, ⊥L, ⊤R and the propositional rules (`one`/`two`, swap);
+  * ∀L/∃R at a term (`Occ` counts relation symbols only);
+  * refl, repl/`replCross`;
+  * νL along any arrow (= V13 `boxL`);
+  * gotoL/R (one premise);
+  * ◇⁰R (= `optR`);
+  * cut (eliminated first).
+
+  T, B, 4 and 5 only add arrows, and arrows enter only through νL, goto and `atm`, which leave
+  the tree unchanged.  So the weak axioms add no case.
+* *The fold (rules that grow or change the tree).*  These are νR and `serial` (a new leaf: V13's
+  `Itp.branch`), ∀R/∃L (a new root) and ◇⁰L (an opened content).  The generic algebra
+  (`foldN`, `transversal`, MF clauses) carries over.  One V13 lemma fails as stated:
+  * **`Piece.lower`**: in V13, a piece away from the new leaf never mentions it (pieces are
+    local; this is V13's `LocalB`/`LocalEntries`/`Piece` fragment).
+  * In V14, a hypothesis at one place can mention others: `Ty.at`, `ν_m` at any `m`, `goto`,
+    and addresses whose types name the leaf (e.g. under B, an object at `r` reached through the
+    leaf).
+* *Two routes.*
+  * (a) **Mirror V13's fragment.**  Restrict to local types, as V13's `LocalB` did; this is
+    proven but restrictive.
+  * (b) **No fragment.**  Read every piece at the root focus by chains of `goto` (under K
+    every place descends from the root by child arrows, and T/B/4/5 only add arrows).  Wrap all
+    leaf-mentioning pieces at once, as `◇_m`/`ν_m` of a conjunction at the root.  Quantify a
+    new root at `p` at the root over the nested type `at c₁ (… (at p T))`, its instance built
+    by `atm`.  Possibly an MF becomes one formula.  This route is unprecedented and needs its
+    own paper check: η for nested `at`, and the side of the wrap per part.
+* *Scope.*  This is fine for the main theorem, at a context whose focus is its tree's root.
+  At every context (V13's `CraigGen`), places above the focus are unreachable under K and V14
+  has no ⇑, so this is the recorded "tree-interpolant-on-larger-trees" gap again.
+  *Refinement (user's suggestion, wrap at the graft):*
+  * Name the graft point with the binder (`ν_m`, where `m` is where the new leaf hangs) and read
+    everything at the end sequent's focus `f`.  This works because `ν_m` may stand at any focus.
+  * Every hypothesis's focus stays reachable from `f`.  Only `goto` moves a focus, and it moves
+    along arrows; νR, νL, ∀R/∃L and ◇⁰L keep the focus; arrows only grow as the tree grows.
+  * So the wrap at `f` is `ν_m`/`◇_m` of `goto` chains from `f`, and a new root at `p` is
+    quantified at `f` over the nested `at` type along a chain `f → p`.
+  * The original tree's other places are shared vocabulary: Craig restricts relation symbols
+    only.
+  * With this, one proof covers every context, and route (b) is its case `f` = root.  No
+    separate `CraigGen` layer is needed, and the gap closes.
+  * Checks: a new leaf makes no old place reachable that was not reachable before (T/B/4/5
+    closures); refl at an unreachable place is harmless; η for nested `at`.
+  *The checks, done on paper (2026-12-14):*
+  * (1) **Leaf and old arrows.**
+    * When `m` already has a child `c`: arrows between old places are unchanged.
+      `Tree.Arrow.map` with `ℓ ↦ c` is the identity on old places.  Contexts are `thawed`, so
+      the `Free` side conditions hold.
+    * When `m` is childless, this **fails**.  Under B+4 without T, a lone `m` gains `m → m`.
+    * **Not needed, though.**  Fold by selection: a piece stays outside the wrap only if it
+      lowers to the smaller tree, with a reading chain there; every other piece goes inside.
+      Extra pieces inside the wrap are harmless, because the wrap's body context is exactly
+      `E = C.nu m`.  This replaces V13's `Piece.lower`.
+  * (2) **refl at an unreachable place: harmless.**
+    * Reachability from `f` only grows along a branch (`sk.arrow`).  So a place unreachable at
+      an axiom was unreachable all the way down the branch.
+    * Only refl and repl put hypotheses there, and from refl's `t = t` repl yields only
+      `t = t`.  No axiom closes there: the right side is always reachable.
+    * Pieces there are trivial: drop them, a clause holding one from the CNF, the piece itself
+      from a DNF clause.
+  * (3) **η for nested `at`: passes.**
+    * `WfTy.at` takes one arrow per layer, which the chain gives.
+    * η-expansion is built in (`QML_v14_Eta`: `@t A` ↦ `atm`), and so is β (`SubstBase`: `proj`
+      of `atm` by an `.at` step).  `Term.subst_eta` covers `.at`.
+    * A new root `r` in part 1 gives `∃x:U. I(x)`: `exR` at `atm`-chain(η `r`) in part 1, `exL`
+      in part 2, and `∀` by the swap.  This is V13's `allR` pattern.
+    * Remaining work, with a precedent: the abstraction `r ↦ x.at c₁…at p` and its round trip,
+      by the substitution-composition laws.
+  * Also: ◇⁰L's wrap `opn y` needs no arrow, so it stands at `f` directly.
+  * **No blocker found.**
+
+**Craig on the strong systems: prospects (2026-12-14, a quick look).**
+* *The cover rule.*  V13's `TreeCraig` already treated `cover` as an eigen rule: a fresh `o` at
+  `s` with a fact `map(o) ≡ n`.  The fact uses no relation symbols (`WFF.occ_eqH`,
+  `Cover.occ_says`), so it can join either part.
+  * Put it in part 1.  The interpolant is then `∃o. I(o)`.
+  * Part 1: cover, then `exR` at `o`.
+  * Part 2: `exL`; part 2 never used the fact.
+  * This is the same case as ∃L, so in V14 `o` is quantified at `f` over the nested `at` type
+    along a chain `f → s`.
+  * Eigen order matches dependence: `o` is folded before `n`'s binder, as cut-free order gives.
+* *Why the literature's failure need not apply.*  Fine (1979), Marx–Areces (1998) and KWZ show
+  that constant-domain QML between K and S5 lacks Craig, but in the **standard** language: it
+  cannot quantify over an object at `m` after choosing a successor.
+  * V14 can: inside `ν_m` the focus stays at `f`, and `∃x : at …(at m □A)` binds an object at
+    `m` "after" the successor.
+  * This is the hybrid repair (Areces–Blackburn–Marx 2003: `@` and `↓` restore interpolation
+    for QML).  `ν` names the successor, `at` types act as `@` for objects, and `goto` is `@`
+    restricted to arrows.
+* *The condition: `s` reachable from `f`.*
+  * Strong T and strong D: `s = t`.  Fine (as V13 found).
+  * Strong B: under B every place of the connected tree is reachable.
+  * Strong 5: the source is a non-root node, and the non-root nodes form a cluster.
+  * At a root context (`f` = the tree's root), every place is reachable.  So **the main theorem
+    looks fine for every strong form.**
+  * **At risk: strong 4 (and the edge row, outside the cube) at contexts below the root.**
+    `s` can be an ancestor of `f`, which K4/S4 cannot reach.
+  * Possible rescue: a cover at an unreachable `s` is replaced by one at `f`, if 4's lifts
+    compose (`s → f → t`).  Unchecked.  Otherwise, Craig at every context fails for strong 4
+    only; the user accepts strong-form failures.
+* *The strong 4 / strong K check (2026-12-15, paper).*  The issue is real, and there is a
+  rescue.
+  * **The naive rescue fails.**  Replacing the cover at `s` by one at `f` loses `o`'s value at
+    `f`, which K4 without T doesn't reach (`f → f` is missing).  Strong 4 at `s` makes "a `□A`
+    at `f` gives an `A` at `f`" true at `f`.  The fix is also not a new law: no valid pair-cover
+    exists in strong K4.
+  * **The rescue: quantify `o`'s visible content, not `o`.**
+    * An address from `o` reaches a reachable place only by `app w` / `at w`, with `s → w` and
+      `w` reachable.
+    * Under K4, `o`'s type cannot point at old places (a fresh branch has no arrow to them).
+      So nothing passes through an unreachable place on the way.
+    * The visible content is one type at `f`:
+      * K + strong K: `A` (the value at `f`);
+      * K4 / KD4: `A × □A` (the value, and `lift o`);
+      * S4, and K45 with the root as `s`: `□A`;
+      * the edge row with 5: `□A`.
+    * The interpolant is `∃z. I'(z)`.
+    * Part 1: cover at `s`, then `exR` at the term (`o.app f.at f`, `ν c. o.app c.at c`).  The
+      lifts compose by β (`SubstBase`).
+    * Part 2: `exL z`, then rename `o`'s visible addresses to `z`'s.  This needs **no law**:
+      part 2 never inspects `o` itself.
+  * **New lemmas, unprecedented.**
+    * Pruning: hypotheses at unreachable places (only refl/repl's `t = t`) can be deleted.
+    * Address renaming on cut-free derivations: a prefix map from `o`'s visible addresses to
+      `z`'s.  Not a root `Subst`: it changes the root's place.
+  * **Unchecked**: the witnessed forms (`liftD`, `◇A` contents); the cube rows with 5 beyond
+    K45's root.
+* *Not checked*: weak B/5's V13 counterexample candidate (§ "Weak B: a counterexample candidate"
+  in the stacked-core spec) is a ⇑-language worry.  With `at` types it should dissolve, by the
+  same naming.
+* *Verdict.*  No sign that weak-system Craig fails.  About two-thirds of the cases port
+  routinely.  The risk is concentrated in the fold, where a design choice, (a) or (b), is
+  needed first.
+
+### 7.2i The port, step 6 (Craig, weak systems), begun (2026-12-15)
+
+**Design (chosen for the strong forms later; the user asked for those options).**
+* **One formula, not a multiformula.**  The interpolant of a split is a single formula `χ` at the
+  *reading context* `R := C` with focus `f` (the end sequent's focus), `C` the current context.
+  * `Itp`: `Δ₁ ⇒ ⟨R, χ⟩, Θ₁` and `⟨R, χ⟩, Δ₂ ⇒ Θ₂` (both with cut; the end re-eliminates it).
+  * Every relation symbol of `χ` occurs in both parts.
+  * This is §1's "bind every world and object at the root, reach each piece by forward `goto`s",
+    done rule by rule (Maehara) instead of by transcription.  V13's MF, CNF/DNF, `foldN`,
+    `Piece`, `LocalB` and `CraigGen` are not needed.
+* **Pieces read at `f`.**  A hypothesis at place `q` is read by a chain of `goto`s from `f`
+  (`Tree.Reach`).  The invariant: every hypothesis is at a place reachable from `f`, or is a
+  trivial `t = t`, which only refl and repl put at unreachable places.
+* **Tree-growing rules wrap the whole formula**, so no selection is needed.
+  * νR / serial: `ν_m χ` or `◇_m χ` at `R`; the new leaf is the same slot in every part.
+  * ◇⁰L: `opn y χ` or its dual.
+  * ∀R / ∃L: `∀`/`∃` over the nested type `at c₁ (… (at p T))` along a chain `f → p`.
+    * Part 1: `exR`/`allL` at the `atm` chain of `η o`.
+    * Part 2: the IH derivation, substituted `o ↦ y.at c₁ … at p` (`SeqSubst`).
+* **For the strong forms later**, the eigen fold is one lemma over an abstraction interface:
+  * the abstracted formula;
+  * part 1's instantiating term;
+  * part 2's derivation transfer;
+  * optional symbol-free facts added to one part.
+
+  The weak forms instantiate it with the substitution above.  `cover` will add its fact, and
+  strong 4 will instantiate it with the visible-content map (§7.2h).
+* **Files**: `QML_v14_CraigBase` (relation symbols, reachability, `goto` chains), then
+  `QML_v14_Craig` (`Itp`, `CraigStmt`, the cases, the theorem).
+
+**Progress (2026-12-15): Craig for the weak systems DONE, no sorry, uncommitted.**
+* Files, in order:
+  * `QML_v14_CraigBase`: `WFF.Occ`, `Ctx.ext_of`, `Tree.Path`/`Reach`, `goto` chains.
+  * `QML_v14_Craig`: the core (`Ctx.atF`, `Itp`, `CraigStmt`, the swap, `one`/`two`); the rules
+    that keep the tree; repl; νR and serial (the wrap `◇_m χ'`/`ν_p χ'`, through `Der.nuSelf`:
+    `ν_m ψ` read on a tree with its new branch and sent along it is `ψ` again, `Hyp.nu_leaf`);
+    ◇⁰R (`CraigStmt.transport` to an ambient whose tree is within and around, then `one`);
+    ◇⁰L (the wrap `opn y χ'`).
+  * `QML_v14_CraigEigen`: ∀R/∃L.  `Ty.atChain`, `Addr.atChain`, `Term.atmChain`
+    (`Subst.at_atChain`: the steps of an `atm` chain lead back to its end, by `rfl`).  The fold
+    `Itp.eigen` gives `χ = ∃z. χ'[o := z.at c₁ … at q]`:
+    * first part: the derivation carried along `o ↦ η o` (`Subst.OnC.freshEta`), which fixes the
+      principal formula's instance (`WFF.instEta_eta`, new) and the tree's hypotheses; the
+      interpolant's image is `body₀.inst (atmChain (η o))` (`WFF.subst_subst`, the abstraction
+      being a `.ren`); `∃R`; then relabelled (`Der.relabelR`) to the interpolant at `f`, read on
+      the premise's tree (`WFF.move_subst`, `Ty.move_id`);
+    * second part: `∃L` at `o'`, the derivation carried along
+      `o ↦ κ.at (z.at c₁ … at q)` (`WFF.subst_subst` again, no η law needed).
+    The Γ of the rule is replaced by `C.atF q` (`Ctx.ext_of`), which makes the chain's end view
+    and the fresh root's view the same by definition.
+  * `QML_v14_CraigMain`: the dispatcher `craigA` over cut-free derivations with the invariant
+    `Craig.Inv` (hypotheses on the tree; right ones reached from `f`; left ones reached or a
+    trivial `t = t`); `Der.craig` (any split of a derivation, with or without cut, whose
+    hypotheses lie at places reached from the context's focus: an interpolant at the context);
+    `Proof.craig` (ND: `⊢ φ → ψ` gives `⊢ φ → χ`, `⊢ χ → ψ`, `χ`'s relation symbols in both).
+* Axioms of `Der.craig`/`Proof.craig`: propext, Classical.choice, Quot.sound (metatheory);
+  `cc14` still prints CHOICE-OK.
+* Side changes: `Tree.Le.openW_into` moved from `QML_v14_CanonTruth` to `QML_v14_Ctx` (same full
+  name); `CraigStmt.one`/`two`'s rule argument now also gets the left list on the tree.
+* For the strong forms: `Itp.eigen` is the abstraction interface (formula, first part's
+  instantiating term, second part's transfer); `cover`'s fact and strong 4's visible-content map
+  (§7.2h) would instantiate it.  V14 modules are not yet in `scripts/qbuild.py`'s `TOP`.
+
 ### 7.3 Terms' values: operations, with a Henkin fallback
 
 Goal (user): term-free models, with the carriers closed under operations, as V13's `Comb`/`Frame.Ops`, for K's term
