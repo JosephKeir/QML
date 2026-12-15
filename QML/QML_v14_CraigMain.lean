@@ -241,11 +241,14 @@ theorem craigA {f : Pos} : ∀ {C : Ctx} {Δ Θ : List (Hyp σ)}, Der σ false C
 
 /-! ## The theorem -/
 
-/-- ⭐⭐**Craig interpolation for tree sequents** (every weak system, and the injectivity laws): a
-    derivation, with cut or without, of a sequent whose hypotheses lie at places of the context's
-    tree reached from its focus, split into two parts, has an interpolant at the context.  With an
-    injectivity flag on, the focus must reach every place of the tree (the root does, for trees
-    grown from it): the laws stand anywhere. -/
+/-- ⭐⭐**Craig interpolation for tree sequents** (every system: the weak axioms and every strong
+    law, injectivity and onto rows, strong D and the lifts): a derivation, with cut or without, of
+    a sequent whose hypotheses lie at places of the context's tree reached from its focus, split
+    into two parts, has an interpolant at the context.  With a strong law on (`ModalSys.HasLaw`:
+    an injectivity or onto flag, or strong D), the focus must reach every place of the tree: a
+    law instance may stand at any place, and its formulas, made of `≡` only, join either part
+    (`CraigStmt.law`) only where the place is reached.  Contexts focused below the root of their
+    tree, in systems where the root is not reached, are therefore not covered (plan §7.2k). -/
 theorem Der.craig {k : Bool} {Γ : Ctx} {Δ₁ Θ₁ Δ₂ Θ₂ : List (Hyp σ)}
     (d : Der σ k Γ (Δ₁ ++ Δ₂) (Θ₁ ++ Θ₂)) (h₁ : HypsIn (Δ₁ ++ Θ₁) Γ) (h₂ : HypsIn (Δ₂ ++ Θ₂) Γ)
     (hr : ∀ x ∈ Δ₁ ++ Θ₁ ++ (Δ₂ ++ Θ₂), Γ.tree.Reach Γ.focus x.1.focus)
@@ -263,10 +266,10 @@ theorem Der.craig {k : Bool} {Γ : Ctx} {Δ₁ Θ₁ Δ₂ Θ₂ : List (Hyp σ)
       fun y hy => hr y (by simp only [List.mem_append] at hy ⊢; tauto), hall⟩
   exact craigA d' Γ.here I Δ₁ Θ₁ Δ₂ Θ₂ (List.Subset.refl _) (List.Subset.refl _) h₁ h₂
 
-/-- ⭐⭐**Craig interpolation** (every weak system, and the injectivity laws): if `φ → ψ` is
-    provable at a context, so are `φ → χ` and `χ → ψ` for a formula `χ` at the context whose
-    relation symbols occur in both `φ` and `ψ`.  With an injectivity flag on, the context's focus
-    must reach every place of its tree. -/
+/-- ⭐⭐**Craig interpolation** (every system, strong laws included): if `φ → ψ` is provable at a
+    context, so are `φ → χ` and `χ → ψ` for a formula `χ` at the context whose relation symbols
+    occur in both `φ` and `ψ`.  With a strong law on (injectivity, onto or strong D), the
+    context's focus must reach every place of its tree (`Der.craig`). -/
 theorem Proof.craig {Γ : Ctx} {φ ψ : WFF σ Γ} (p : Nonempty (Proof σ Γ [] (φ.imp ψ)))
     (hall : ModalSys.HasLaw → ∀ q, Γ.tree.Has q → Γ.tree.Reach Γ.focus q) :
     ∃ χ : WFF σ Γ, Nonempty (Proof σ Γ [] (φ.imp χ)) ∧ Nonempty (Proof σ Γ [] (χ.imp ψ)) ∧

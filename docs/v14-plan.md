@@ -1468,7 +1468,61 @@ case split).
   * Completeness: four new parts of `Canon.onto` (stage by `onto_stage` at kind `edge`).
   * Clean-up recorded: the four meaning lemmas and canonical cases are parallel copies
     (`docs/v12-cleanup.md`).
-* Next: Craig for the strong systems, then the flag-dependency map.
+* Next: Craig for the strong systems (§7.2k), then the flag-dependency map.
+
+### 7.2k Craig for the strong systems (2026-12-15)
+
+**Status: proven, with one side condition.**  Every strong law is a `LawInst` (the four
+injectivity rows, the onto box/dia rows at every kind, strong D, the four lift rows).  All of
+them go through the one rule `law`, and `CraigStmt.law` treats them alike: a law's formulas
+contain no relation symbols (`LawInst.not_occ`), so they join either part.  So `Der.craig` and
+`Proof.craig` hold for every `ModalSys`, with no flag excluded, on one condition: with
+`ModalSys.HasLaw` (an `inj` or `onto` flag, or `DStrongW`), the focus must reach every place of
+the context's tree.  Axioms: propext, Classical.choice, Quot.sound.
+* The condition matters for writable contexts with a nontrivial tree and the focus below the
+  root, in systems where the root is not reached (no B).  Presentedness is structural in V14:
+  every writable context counts, so this is a real restriction.
+
+**The interpolant's form.**  One formula at a *reading place* `f`, not a tree of interpolants
+(one per node).  `CraigStmt C f` is general in `f`: the hypotheses lie anywhere on the tree,
+reached from `f`, and the interpolant reaches them by `goto` chains, `ν` and `at` types.  The end
+theorems take `f` to be the context's focus.
+
+**Paper pass: removing the condition (2026-12-15).**
+* *Where it is used.*  Only in the law case: an instance may stand at any place `q` of the tree,
+  and the invariant needs `q` reached from `f`.
+* *What lives at an unreached place `q`.*  Nothing from the end sequent: formulas reach `q` only
+  from law instances (and trivial `t = t`), and formulas move only along arrows, so they never
+  pass from a reached place to `q`.  They reach the reached part only along an arrow `q → p` with
+  `p` reached.  Such arrows exist already in K: `q` the parent of `f`.  Under 4, any ancestor.
+* *Two channels into the reached part.*
+  * (i) **Objects at `q`.**  Context constants at `q` are harmless: the interpolant may name their
+    visible addresses, as in the weak systems.  **Eigen roots at `q`** come from the `∃` of an
+    onto axiom or of strong D, opened by `∃L` at `q`.  A formula at a reached `p` can mention one
+    through `o.at p`, `(o.app p).at p` or `o.dia p`.  The interpolant at `f` cannot quantify over
+    an object at `q`.  This is the serious case.  The only rescue on record (§7.2h, the strong 4
+    check) quantifies `o`'s visible content instead.  It needs two lemmas with no precedent:
+    pruning, and address renaming on cut-free derivations.  It is unchecked for the `◇A` rows,
+    the lifts and 5.
+  * (ii) **Crossings at `q`** (an identity, or `repl`, between the two parts at `q`).  Both sides
+    are born from laws.  The law case puts `pre` in one part and `post` in the other, so this is
+    not excluded by itself.
+* *Injectivity only* (no onto, no strong D): the laws' formulas are `≡` facts with no object
+  quantifier, so channel (i) brings no eigen roots.  Only (ii) remains; plausibly removable by
+  a pruning or one-part argument.  Unchecked.
+* *Places with no arrow path into the reached part* (another component, or no arrow to a
+  reached place): a pruning lemma would delete them.  New, but simple in kind.
+* *A located variant.*  Reading at a place that reaches every place gives an interpolant there
+  with no condition, in every system.  It is a tree-sequent statement
+  (`Δ₁ ⇒ χ@r, Θ₁` and `χ@r, Δ₂ ⇒ Θ₂`), not a formula at the focus.  For the tree's root to
+  qualify, trees must be prefix-closed.  `Tree.Good` does not require that, so it is not
+  structural now.
+* **Verdict.**  For the onto rows, strong D and the lifts the difficulty is serious: channel (i)
+  carries real information from unreached places, and the rescue is unprecedented and partly
+  unchecked.  **Decided (user, 2026-12-15): the restriction stays, for every strong system**
+  (injectivity-only included).  Removing it (injectivity only, or the located variant) is not
+  planned.
+* Docstrings of `Der.craig`/`Proof.craig` state the scope (2026-12-15, uncommitted).
 
 ### 7.3 Terms' values: operations, with a Henkin fallback
 

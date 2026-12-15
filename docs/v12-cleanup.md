@@ -392,6 +392,12 @@ with `⇑`/B, §12.61-12.62), K5/KD5 and the single-lift flags (`docs/claude-mem
   `View.focus_ne_c` is `(View.newAt_c V).ne`.  Step 5b: the canonical files thread `hSer :
   Canon.Serial g` (once `hK`) alongside `H : Henk g S`, which gives it (`Henk.serial`); the frame
   could take `H` instead.
+* **V14 trees closed under parents, structurally** (user, 2026-12-15: wanted, at the clean-up).
+  `Tree.Good` (`QML_v14_Ctx`) does not require that a tree holding `b :: p` holds `p`, nor that
+  it holds `[]`, so a hand-written `Ctx` can have a disconnected tree.  Every tree the calculus
+  builds is closed (`ν` adds `bd :: m` for a held `m`).  Add `∀ b p, L.Has (b :: p) → L.Has p`
+  and `L.Has []` to `Tree.Good` and check that every construction keeps them.  Then the root
+  reaches every place, which a root-reading Craig would use (`docs/v14-plan.md` §7.2k).
 * **V14 lift onto rows, parallel copies** (2026-12-15): the four lift rows' meaning lemmas
   (`Model.sat_ontoLiftB`, `…LiftD`, `…LiftBE`, `…LiftDE`, `QML_v14_Onto`) each recompute their
   two terms' objects (`gets`) and repeat the two directions; the forward and backward forms

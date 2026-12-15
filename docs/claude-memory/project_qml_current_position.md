@@ -1773,3 +1773,11 @@ user (spec §5.20): (a) analytic naming rule, (b) cut-free completeness of tree 
   ontoLiftBE/DE (eucl, stated at t: ∀n:□A ∃o:@s □A) — each at the arrow's source since @ goes only
   along arrows. Semantic fields take the axiom's own hypotheses (□A at t not derivable). All v14
   builds, no sorry, CHOICE-OK. Cleanup recorded (parallel copies). Next: strong Craig, flag map.
+- 2026-12-15: lifts committed `3cb82c0`. STRONG CRAIG: already proven by the law design — Der.craig /
+  Proof.craig hold for every ModalSys (inj, onto, strong D, lifts), condition: with HasLaw the focus
+  reaches every place. Docstrings updated (uncommitted). Paper pass in plan §7.2k: removing the
+  condition is serious for onto/strong D/lifts (eigen roots at unreached places); inj-only maybe
+  removable; located (root-reading) variant needs prefix-closed trees (not structural: Tree.Good
+  lacks it). Interpolant = one formula at a reading place, not a tree of interpolants.
+- 2026-12-15 (user): Craig's reach condition ACCEPTED as a restriction for all strong systems (inj-only
+  too); no removal planned. Open question raised: Tree.Good does not require trees closed under parents.
