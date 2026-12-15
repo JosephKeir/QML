@@ -206,8 +206,8 @@ theorem sat_law (hM : M.Full) (hO : M.Onto) {Γ : Ctx} {η : Env M} (hη : η.Fi
     rw [sat_eqH hM _ hf₃, Term.interp_eta _ _ _ _ _ hf₃, Term.interp_eta _ _ _ _ _ hf₃, gC, gS]
     erw [hpx]
     exact congrArg some (Frame.Obj.mk_cast ex x')
-  | dStrong hs =>
-    exact (Model.sat_dStrong η).mpr (hO.dStrong hs (η.world Γ.focus))
+  | dStrong hD hs =>
+    exact (Model.sat_dStrong η).mpr (hO.dStrong hD hs (η.world Γ.focus))
   | @ontoLiftB hs t hl A hT hB =>
     exact (Model.sat_ontoLiftB hM hη hl hT hB).mpr fun x => hO.liftB_env hs hη hl hT hB x
   | @ontoLiftD hs t hl A hT hA =>

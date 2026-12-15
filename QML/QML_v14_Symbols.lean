@@ -27,7 +27,9 @@ namespace V14
 
 /-! ## Modal systems -/
 
-/-- The kinds of arrow: tree edges, and what each axiom adds. -/
+/-- ⭐**The axioms' arrow operations** (write-up §1), which index the strong laws: an arrow (`edge`,
+    K), the loop (`loop`, T), the converse (`conv`, B), composition (`comp`, 4) and the Euclidean
+    side step (`eucl`, 5).  A strong law of `T`, `B`, `4` or `5` needs that axiom on. -/
 inductive Kind where
   | edge
   | loop
@@ -36,19 +38,17 @@ inductive Kind where
   | eucl
 deriving DecidableEq
 
-/-- The maps whose surjectivity the strong laws assert: a necessary object's value (`box`), a
-    possible object's content (`dia`), and a necessary or possible object read one move on
-    (`liftB`, `liftD`). -/
+/-- The two halves of an axiom's map: `box` for necessary objects, `dia` for possible ones.  For
+    K, T and B the map is a value (`box`) or a content (`dia`) at the pair's second world; for 4
+    and 5 it is the lift of a `□A` or `◇A` object to the second world. -/
 inductive Map where
   | box
   | dia
-  | liftB
-  | liftD
 deriving DecidableEq
 
 /-- ⭐**The modal principles in force.**  K has every flag off.  The weak flags close the arrows;
-    the strong laws are one table, `onto m k`: the map `m` is onto along arrows of kind `k`
-    (`docs/v14-plan.md` §2.4), and injectivity another, `inj m k` (§7.2j).  Strong D is
+    the strong laws are indexed by axiom and half: `onto m k`, axiom `k`'s `m`-half map is onto
+    (`docs/v14-plan.md` §2.4, §7.2m), and `inj m k`, it loses nothing (§7.2j).  Strong D is
     existence, kept apart. -/
 class ModalSys where
   /-- T: a loop at each world. -/
@@ -61,11 +61,11 @@ class ModalSys where
   Four : Bool := false
   /-- 5: Euclidean arrows. -/
   Five : Bool := false
-  /-- The strong laws: the map is onto along arrows of the kind. -/
+  /-- The strong laws: axiom `k`'s `m`-half map is onto. -/
   onto : Map → Kind → Bool := fun _ _ => false
-  /-- Injectivity: the map loses nothing along arrows of the kind (plan §7.2j). -/
+  /-- Injectivity: axiom `k`'s `m`-half map loses nothing (plan §7.2j). -/
   inj : Map → Kind → Bool := fun _ _ => false
-  /-- Strong D: some possible object has a nonempty extent. -/
+  /-- Strong D: some possible object has a nonempty extent (with D on). -/
   DStrongW : Bool := false
 
 /-- The system K. -/

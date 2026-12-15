@@ -279,9 +279,10 @@ and neither is a world name.
   costs (spec §5.20).  Hybrid logic covers it by ignoring the frame; if the ν route covers it, that will
   be because ν binds without moving.
 
-## 10. Open option: injectivity of the same maps (to be explored later)
+## 10. Injectivity of the same maps (option of 2026-12-10, built in V14)
 
-*(2026-12-10.  Not part of the plan; recorded as an option.  Literature cited from memory: to verify.)*
+*(2026-12-10, recorded as an option; built 2026-12-15 as the `inj` table, `docs/v14-plan.md` §7.2j.
+Literature cited from memory: to verify.  How the flags depend on one another: §11.)*
 
 The strong laws are surjectivity of the maps of plan §2.4.  Injectivity of the same maps is the other natural
 refinement.
@@ -311,3 +312,76 @@ refinement.
 * **Cost.**  No new formers; expressible with base `≡` and the derived `□`.  The canonical model should get it
   as directly as onto.  It is an `≡` principle crossing worlds, so it must pass the cut-elimination test before
   adoption.  Natural form: a second table `inj : Map → Kind → Bool` beside `onto`.  Out of the prototype.
+
+## 11. How the flags depend on one another (V14, 2026-12-15)
+
+*(Paper map, `docs/v14-plan.md` §7.2l; not yet checked in Lean.)*
+
+**The flags.**
+* The weak axioms: T, D, B, 4, 5.
+* The strong laws, one per axiom and half, each needing its axiom on (plan §7.2m, the §1 table):
+  * `onto box k` and `onto dia k`: axiom `k`'s map is onto, for necessary and possible objects;
+  * `inj box k` and `inj dia k`: axiom `k`'s map loses nothing.
+
+  For K, T and B the map is the value or content at the pair's second world.  For 4 and 5 it is the lift
+  of a `□A`/`◇A` object to the second world.
+* Strong D (`DStrongW`), needing D.
+
+**How to read an entry.**  "X gives Y" means that every model meeting the conditions of the flags in X
+also meets Y's condition.  V14 is complete for every combination of flags, so Y's axioms are then theorems
+of X, and switching Y's flag on changes nothing.  The flags are not independent: even propositionally,
+T gives D.
+
+**1. The weak axioms.**
+* T gives D.  B and 4 give 5; B and 5 give 4; T and 5 give B and 4.
+* *Strong laws follow their axiom, not the frame.*  With T and 5 on and 4 off, the frame is transitive, but
+  strong 4 is not available: it strengthens axiom 4, so one switches 4 on, which costs nothing at the weak
+  level.  This is a choice (plan §7.2m).  Lifts need a flag in any case: "every successor of `t` is one of
+  `s`'s" is not stable as a tree grows unless a flagged rule supplies the arrows.
+
+**2. K's rows contain T's and B's.**  A value pair of T or B is an arrow, so `onto box edge` gives `onto box
+loop` (with T) and `onto box conv` (with B), and the same for `dia` and for `inj`.  Under B, every arrow is
+a value pair of B, so the B rows and the K rows say the same.
+
+**3. Injectivity passes backwards: K's rows and D give the lifts'.**  The value map from `s` to a successor
+`u` of `t` is the lift from `s` to `t` followed by the value map from `t` to `u`.
+* D and `inj box edge` give `inj box comp` (with 4) and `inj box eucl` (with 5).  Suppose two `□A` objects
+  at `s` agree at every successor of `t`.  D supplies one such successor `u`, and `u` is a successor of `s`
+  too, so K's row at `(s, u)` makes them equal.
+* Without D, a lift pair whose second world is a dead end makes the lift law identify all objects of the
+  type at `s`.  This is what the law says (plan §7.2j).
+* *Not for `◇A`.*  `inj dia comp` and `inj dia eucl` are not given by `inj dia edge`.  Two possible
+  objects absent from every successor of `t` agree there trivially, and the content map says nothing about
+  them.  These rows are laws about possible objects that never appear beyond `t`.
+
+**4. Surjectivity passes forwards: strong T and a strong lift give strong K.**
+* With T and 4: `onto dia loop` (strong T) and `onto dia comp` (strong 4's lift) give `onto dia edge`,
+  i.e. naming.  Take a content `n` at a successor `t` of `s`.  The T row at `t` gives a possible object at
+  `t` present there with content `n`.  The lift row gives one at `s` with the same presence and contents
+  at `t`'s successors, `t` among them.
+* With T and 5: `onto dia loop` and `onto dia eucl` give `onto dia` at every arrow `t → s`.  In such frames
+  every arrow is symmetric, so this is again naming.
+* The same for necessary objects (`onto box loop` with `onto box comp`, or with `onto box eucl` under 5),
+  but only at the types `□A = ν.@▢0 A` that have lifts.  A general `ν.B` holds its values where it is held,
+  so its value map is not reached this way.  This is a partial redundancy, not a flag implication.
+* *Caveat.*  The argument reads the type at both ends, so it needs the type well formed at `t` as well as
+  at `s`.  This is expected to hold in S4 and S5, where a fresh successor reaches what its parent's other
+  successors reach.  To check.
+* *For the write-up.*  In S4 and S5 the cube's strong forms already give K's row, which lies outside the
+  cube: strong T with strong 4 (or strong 5) gives naming, and comprehension at `□A`.
+
+**5. Strong D and naming.**  Each value row holds at all types, `𝟙` included, and `◇_o ⊤` is presence at
+some successor.  So strong D follows from:
+* D and `onto dia edge` (naming);
+* T and `onto dia loop` (strong T for possible objects, at the pair `(s, s)`);
+* B, D and `onto dia conv` (with B every arrow is a value pair of B).
+
+The lift rows do not give it: they turn possible objects at a successor into ones here, but need one there
+to start from.  Conversely, strong D gives D in any case: its possible object is present somewhere, and
+presence needs an arrow.
+
+**6. No dependency expected.**
+* Between `inj` and `onto` at one axiom and half: together they make the map a bijection.
+* From the strong flags to the weak ones beyond their gating (each needs its axiom).
+* `inj dia k` versus the built-in extensionality of possible objects (`pos_inj`): the row is strictly
+  stronger, comparing at one world instead of all.

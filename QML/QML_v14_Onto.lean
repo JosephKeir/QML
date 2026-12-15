@@ -5,10 +5,10 @@ import QML.QML_v14_SemEta
 # QML v14 — the onto conditions on models
 
 Step 5c (plan §7.2j).  The strong laws' onto rows are axioms (`LawInst`, premise `⊤`); a model
-satisfies them when its maps are onto along arrows of the kinds whose flags are on
-(`Model.Onto`).  As with `Model.Closed`, the condition is stated for the families that
-well-formed types mean under a map of references `ws` respecting a tree's arrows: the canonical
-model's carriers exist only for syntactic families.
+satisfies them when the maps of the axioms whose flags are on are onto, at their value pairs (K,
+T, B) or lift pairs (4, 5) (`Model.Onto`; plan §7.2m).  As with `Model.Closed`, the condition is
+stated for the families that well-formed types mean under a map of references `ws` respecting a
+tree's arrows: the canonical model's carriers exist only for syntactic families.
 -/
 
 namespace V14
@@ -19,8 +19,8 @@ set_option linter.unusedSectionVars false
 
 variable [ModalSys] {σ : Signature}
 
-/-- ⭐**The onto conditions** (step 5c): along an arrow of a kind whose flag is on, every object
-    of a well-formed `ν`-type's value type is some `ν`-object's value. -/
+/-- ⭐**The onto conditions** (step 5c): at a value pair of an axiom whose flag is on, every
+    object of a well-formed `ν`-type's value type is some `ν`-object's value. -/
 structure Model.Onto (M : Model.{u} σ) : Prop where
   box : ∀ {k : Kind}, ModalSys.onto .box k = true → ∀ (V : View) (B : Ty)
     (ws : WRef → M.frame.W), (∀ a b, V.tree.ArrowW a b → M.frame.R (ws a) (ws b)) →
@@ -29,8 +29,8 @@ structure Model.Onto (M : Model.{u} σ) : Prop where
       ∃ n : M.frame.Nec (ws (.free V.focus))
           (fun u => SemTy.ofTy (RefMap.cons u ws) (ws (.free V.focus)) B),
         ∀ h, M.ev n v h = x
-  /-- Along an arrow of a kind whose flag is on, every object of a well-formed `◇`-type's content
-      type at the successor is some possible object's content there. -/
+  /-- At a value pair of an axiom whose flag is on, every object of a well-formed `◇`-type's
+      content type at the successor is some possible object's content there. -/
   dia : ∀ {k : Kind}, ModalSys.onto .dia k = true → ∀ (V : View) (A : Ty)
     (ws : WRef → M.frame.W), (∀ a b, V.tree.ArrowW a b → M.frame.R (ws a) (ws b)) →
     V.WfTy (.dia A) → ∀ {v : M.frame.W}, M.frame.RelK k (ws (.free V.focus)) v →
@@ -40,7 +40,7 @@ structure Model.Onto (M : Model.{u} σ) : Prop where
   /-- Strong 4's lift for `□A`: at a comp lift pair from the focus's world, every `□A` object at
       the second world is the lift of one at the first, with the same values at the second's
       successors. -/
-  liftB : ModalSys.onto .liftB .comp = true → ∀ (V : View) (A : Ty) (ws : WRef → M.frame.W),
+  liftB : ModalSys.onto .box .comp = true → ∀ (V : View) (A : Ty) (ws : WRef → M.frame.W),
     (∀ a b, V.tree.ArrowW a b → M.frame.R (ws a) (ws b)) → ∀ {t : Pos},
     V.tree.LiftK .comp V.focus t → V.WfTy (.at (.free t) A.boxT) → V.WfTy A.boxT →
     ∀ x : M.frame.Nec (ws (.free t)) (fun u => .at u (SemTy.ofTy (RefMap.cons u ws) u A)),
@@ -50,7 +50,7 @@ structure Model.Onto (M : Model.{u} σ) : Prop where
   /-- Strong 4's lift for `◇A`: at a comp lift pair from the focus, every `◇A` object at the
       second world is the lift of one at the first, with the same presence and contents at the
       second's successors. -/
-  liftD : ModalSys.onto .liftD .comp = true → ∀ (V : View) (A : Ty) (ws : WRef → M.frame.W),
+  liftD : ModalSys.onto .dia .comp = true → ∀ (V : View) (A : Ty) (ws : WRef → M.frame.W),
     (∀ a b, V.tree.ArrowW a b → M.frame.R (ws a) (ws b)) → ∀ {t : Pos},
     V.tree.LiftK .comp V.focus t → V.WfTy (.at (.free t) (.dia A)) → V.WfTy (.dia A) →
     ∀ x : M.frame.Pos (ws (.free t)) (fun u => SemTy.ofTy (RefMap.cons u ws) u A),
@@ -59,7 +59,7 @@ structure Model.Onto (M : Model.{u} σ) : Prop where
           (M.ext p u ↔ M.ext x u) ∧ ∀ hp hx, M.cont p u hp = M.cont x u hx
   /-- Strong 5's lift for `□A`: at a eucl lift pair into the focus, every `□A` object at the
       focus's world is the lift of one at the first world. -/
-  liftBE : ModalSys.onto .liftB .eucl = true → ∀ (V : View) (A : Ty) (ws : WRef → M.frame.W),
+  liftBE : ModalSys.onto .box .eucl = true → ∀ (V : View) (A : Ty) (ws : WRef → M.frame.W),
     (∀ a b, V.tree.ArrowW a b → M.frame.R (ws a) (ws b)) → ∀ {s : Pos},
     V.tree.LiftK .eucl s V.focus → V.WfTy A.boxT → V.WfTy (.at (.free s) A.boxT) →
     ∀ x : M.frame.Nec (ws (.free V.focus)) (fun u => .at u (SemTy.ofTy (RefMap.cons u ws) u A)),
@@ -67,7 +67,7 @@ structure Model.Onto (M : Model.{u} σ) : Prop where
         ∀ u (hv : M.frame.R (ws (.free V.focus)) u) (hw : M.frame.R (ws (.free s)) u),
           M.ev n u hw = M.ev x u hv
   /-- Strong 5's lift for `◇A`. -/
-  liftDE : ModalSys.onto .liftD .eucl = true → ∀ (V : View) (A : Ty) (ws : WRef → M.frame.W),
+  liftDE : ModalSys.onto .dia .eucl = true → ∀ (V : View) (A : Ty) (ws : WRef → M.frame.W),
     (∀ a b, V.tree.ArrowW a b → M.frame.R (ws a) (ws b)) → ∀ {s : Pos},
     V.tree.LiftK .eucl s V.focus → V.WfTy (.dia A) → V.WfTy (.at (.free s) (.dia A)) →
     ∀ x : M.frame.Pos (ws (.free V.focus)) (fun u => SemTy.ofTy (RefMap.cons u ws) u A),
@@ -75,7 +75,7 @@ structure Model.Onto (M : Model.{u} σ) : Prop where
         ∀ u, M.frame.R (ws (.free V.focus)) u →
           (M.ext p u ↔ M.ext x u) ∧ ∀ hp hx, M.cont p u hp = M.cont x u hx
   /-- Strong D: at every world some possible object of `◇𝟙` has a nonempty extent. -/
-  dStrong : ModalSys.DStrongW = true → ∀ w : M.frame.W,
+  dStrong : ModalSys.D = true → ModalSys.DStrongW = true → ∀ w : M.frame.W,
     ∃ p : M.frame.Pos w (fun _ => .unit), ∃ v, M.ext p v
 
 variable {M : Model.{u} σ}
@@ -301,7 +301,7 @@ theorem Frame.Obj.mk_heq {F : Frame.{u} σ} {w : F.W} {S S' : SemTy F.W} {a : F.
   rfl
 
 /-- ⭐**The forward `□A` lift condition in an environment's terms.** -/
-theorem Model.Onto.liftB_env (hO : M.Onto) (hs : ModalSys.onto .liftB .comp = true) {Γ : Ctx}
+theorem Model.Onto.liftB_env (hO : M.Onto) (hs : ModalSys.onto .box .comp = true) {Γ : Ctx}
     {η : Env M} (hη : η.Fits Γ.tree) {A : Ty} {t : Pos} (hl : Γ.tree.LiftK .comp Γ.focus t)
     (hT : Γ.toView.WfTy (.at (.free t) A.boxT)) (hB : Γ.toView.WfTy A.boxT)
     (x : M.frame.Nec (η.world t) (fun v => .at v (η.semTy (Bnd.cons v η.ρ₀) v A))) :
@@ -486,7 +486,7 @@ theorem Model.liftD_transfer' {w₁ w₂ v₁ v₂ : M.frame.W} {G₁ G₂ : M.f
   exact P
 
 /-- ⭐**The forward `◇A` lift condition in an environment's terms.** -/
-theorem Model.Onto.liftD_env (hO : M.Onto) (hs : ModalSys.onto .liftD .comp = true) {Γ : Ctx}
+theorem Model.Onto.liftD_env (hO : M.Onto) (hs : ModalSys.onto .dia .comp = true) {Γ : Ctx}
     {η : Env M} (hη : η.Fits Γ.tree) {A : Ty} {t : Pos} (hl : Γ.tree.LiftK .comp Γ.focus t)
     (hT : Γ.toView.WfTy (.at (.free t) (.dia A))) (hA : Γ.toView.WfTy (.dia A))
     (x : M.frame.Pos (η.world t) (fun v => η.semTy (Bnd.cons v η.ρ₀) v A)) :
@@ -604,7 +604,7 @@ theorem Model.sat_ontoLiftD (hM : M.Full) {Γ : Ctx} {η : Env M} (hη : η.Fits
         (heq_of_eq ((hp u hv).2 _ hx'))))
 
 /-- ⭐**The backward `□A` lift condition in an environment's terms.** -/
-theorem Model.Onto.liftBE_env (hO : M.Onto) (hs : ModalSys.onto .liftB .eucl = true)
+theorem Model.Onto.liftBE_env (hO : M.Onto) (hs : ModalSys.onto .box .eucl = true)
     {Γ : Ctx} {η : Env M} (hη : η.Fits Γ.tree) {A : Ty} {s : Pos}
     (hl : Γ.tree.LiftK .eucl s Γ.focus) (hT : Γ.toView.WfTy A.boxT)
     (hU : Γ.toView.WfTy (.at (.free s) A.boxT))
@@ -624,7 +624,7 @@ theorem Model.Onto.liftBE_env (hO : M.Onto) (hs : ModalSys.onto .liftB .eucl = t
   exact key _ (funext fun v => by rw [Env.semTy_ofTy, Env.wsem_cons]) x
 
 /-- ⭐**The backward `◇A` lift condition in an environment's terms.** -/
-theorem Model.Onto.liftDE_env (hO : M.Onto) (hs : ModalSys.onto .liftD .eucl = true)
+theorem Model.Onto.liftDE_env (hO : M.Onto) (hs : ModalSys.onto .dia .eucl = true)
     {Γ : Ctx} {η : Env M} (hη : η.Fits Γ.tree) {A : Ty} {s : Pos}
     (hl : Γ.tree.LiftK .eucl s Γ.focus) (hT : Γ.toView.WfTy (.dia A))
     (hU : Γ.toView.WfTy (.at (.free s) (.dia A)))

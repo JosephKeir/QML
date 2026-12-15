@@ -99,23 +99,21 @@ theorem Obj.eq_of_eq {w w' : F.W} {S S' : SemTy F.W} (hw : w = w') (hS : S = S')
 
 end Frame
 
-/-- ⭐**The arrows of a kind in a frame**: the tree's patterns (`Tree.ArrowK`), read on `R`. -/
+/-- ⭐**The value pairs of an axiom in a frame**: the tree's (`Tree.ArrowK`), read on `R`. -/
 def Frame.RelK (F : Frame.{u} σ) : Kind → F.W → F.W → Prop
   | .edge, w, v => F.R w v
-  | .loop, w, v => w = v ∧ F.R w w
-  | .conv, w, v => F.R w v ∧ F.R v w
-  | .comp, w, v => F.R w v ∧ ∃ u, F.R w u ∧ F.R u v
-  | .eucl, w, v => F.R w v ∧ ∃ u, F.R u w ∧ F.R u v
+  | .loop, w, v => ModalSys.T = true ∧ w = v ∧ F.R w w
+  | .conv, w, v => ModalSys.B = true ∧ F.R w v ∧ F.R v w
+  | .comp, _, _ => False
+  | .eucl, _, _ => False
 
-/-- An arrow of a kind is an arrow. -/
+/-- A value pair is an arrow. -/
 theorem Frame.RelK.rel {F : Frame.{u} σ} : ∀ {k : Kind} {w v : F.W}, F.RelK k w v → F.R w v
   | .edge, _, _, h => h
-  | .loop, _, _, ⟨rfl, h⟩ => h
-  | .conv, _, _, h => h.1
-  | .comp, _, _, h => h.1
-  | .eucl, _, _, h => h.1
+  | .loop, _, _, ⟨_, rfl, h⟩ => h
+  | .conv, _, _, h => h.2.1
 
-/-- ⭐**The lift pairs of a kind in a frame**: the tree's (`Tree.LiftK`), read on `R`. -/
+/-- ⭐**The lift pairs of an axiom in a frame**: the tree's (`Tree.LiftK`), read on `R`. -/
 def Frame.LiftK (F : Frame.{u} σ) : Kind → F.W → F.W → Prop
   | .comp, w, v => ModalSys.Four = true ∧ F.R w v
   | .eucl, w, v => ModalSys.Five = true ∧ F.R v w
@@ -150,24 +148,25 @@ structure Model (σ : Signature) where
   pos_inj : ∀ {w : frame.W} {G : frame.W → SemTy frame.W}
     {p q : frame.Pos w G},
     (∀ v, ext p v ↔ ext q v) → (∀ v hp hq, cont p v hp = cont q v hq) → p = q
-  /-- ⭐**Injectivity of the value map** along arrows of a kind whose flag is on
-      (plan §7.2j): necessary objects with one value in common are the same. -/
+  /-- ⭐**Injectivity of the value map** at the value pairs of an axiom whose flag is on (K, T,
+      B; plan §7.2j, §7.2m): necessary objects with one value in common are the same. -/
   ev_injK : ∀ {k : Kind} {w v : frame.W} {G : frame.W → SemTy frame.W} {a b : frame.Nec w G},
     ModalSys.inj .box k = true → ∀ hk : frame.RelK k w v, ev a v hk.rel = ev b v hk.rel → a = b
-  /-- ⭐**Injectivity of the content map** along arrows of a kind whose flag is on: possible
-      objects present at one successor with one content there are the same. -/
+  /-- ⭐**Injectivity of the content map** at the value pairs of an axiom whose flag is on:
+      possible objects present at one successor with one content there are the same. -/
   cont_injK : ∀ {k : Kind} {w v : frame.W} {G : frame.W → SemTy frame.W} {p q : frame.Pos w G},
     ModalSys.inj .dia k = true → frame.RelK k w v → ∀ (hp : ext p v) (hq : ext q v),
     cont p v hp = cont q v hq → p = q
-  /-- ⭐**Injectivity of the lift of necessary objects** along lift pairs of a kind whose flag is
-      on: necessary objects with the same values at every successor of `v` are the same. -/
+  /-- ⭐**Injectivity of the lift of necessary objects** at the lift pairs of an axiom whose flag
+      is on (4, 5): necessary objects with the same values at every successor of `v` are the
+      same. -/
   ev_liftK : ∀ {k : Kind} {w v : frame.W} {G : frame.W → SemTy frame.W} {a b : frame.Nec w G},
-    ModalSys.inj .liftB k = true → ∀ hk : frame.LiftK k w v,
+    ModalSys.inj .box k = true → ∀ hk : frame.LiftK k w v,
     (∀ u (h : frame.R v u), ev a u (hk.succ h) = ev b u (hk.succ h)) → a = b
   /-- ⭐**Injectivity of the lift of possible objects**: possible objects with the same presence
       and contents at every successor of `v` are the same. -/
   cont_liftK : ∀ {k : Kind} {w v : frame.W} {G : frame.W → SemTy frame.W}
-    {p q : frame.Pos w G}, ModalSys.inj .liftD k = true → frame.LiftK k w v →
+    {p q : frame.Pos w G}, ModalSys.inj .dia k = true → frame.LiftK k w v →
     (∀ u, frame.R v u → (ext p u ↔ ext q u)) →
     (∀ u, frame.R v u → ∀ hp hq, cont p u hp = cont q u hq) → p = q
 
@@ -283,22 +282,20 @@ theorem Env.Fits.arrow {M : Model.{u} σ} {η : Env M} {L : Tree} (h : η.Fits L
   | trans h4 _ _ i₁ i₂ => exact M.frame.trans h4 i₁ i₂
   | eucl h5 _ _ _ i₁ i₂ => exact M.frame.eucl h5 i₁ i₂
 
-/-- ⭐**A map of positions sending moves to arrows sends each kind to itself.** -/
+/-- ⭐**A map of positions sending moves to arrows sends value pairs to value pairs.** -/
 theorem Frame.RelK.of_arrowK {F : Frame.{u} σ} {L : Tree} {f : V14.Pos → F.W}
     (hm : ∀ {p q : V14.Pos}, L.Arrow p q → F.R (f p) (f q)) :
     ∀ {k : Kind} {p q : V14.Pos}, L.ArrowK k p q → F.RelK k (f p) (f q)
   | .edge, _, _, h => hm h
-  | .loop, _, _, ⟨rfl, h⟩ => ⟨rfl, hm h⟩
-  | .conv, _, _, ⟨h₁, h₂⟩ => ⟨hm h₁, hm h₂⟩
-  | .comp, _, _, ⟨h, r, h₁, h₂⟩ => ⟨hm h, f r, hm h₁, hm h₂⟩
-  | .eucl, _, _, ⟨h, r, h₁, h₂⟩ => ⟨hm h, f r, hm h₁, hm h₂⟩
+  | .loop, _, _, ⟨hT, rfl, h⟩ => ⟨hT, rfl, hm h⟩
+  | .conv, _, _, ⟨hB, h₁, h₂⟩ => ⟨hB, hm h₁, hm h₂⟩
 
-/-- ⭐**Every arrow of a kind is one of the frame.** -/
+/-- ⭐**Every value pair of the tree is one of the frame.** -/
 theorem Env.Fits.arrowK {M : Model.{u} σ} {η : Env M} {L : Tree} (h : η.Fits L) {k : Kind}
     {p q : Pos} (ha : L.ArrowK k p q) : M.frame.RelK k (η.world p) (η.world q) :=
   Frame.RelK.of_arrowK h.arrow ha
 
-/-- Every lift pair of a kind is one of the frame. -/
+/-- Every lift pair of the tree is one of the frame. -/
 theorem Env.Fits.liftK {M : Model.{u} σ} {η : Env M} {L : Tree} (h : η.Fits L) :
     ∀ {k : Kind} {p q : Pos}, L.LiftK k p q → M.frame.LiftK k (η.world p) (η.world q)
   | .comp, _, _, ⟨h4, ha⟩ => ⟨h4, h.arrow ha⟩

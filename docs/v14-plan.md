@@ -81,18 +81,21 @@ Leibniz.  No type mentions an object.)
 
 ### 2.4 Strong laws: surjectivity of maps, in one table
 
-* **Arrow kinds** (predicates on the tree, gating laws only; `Arrow` stays a `Prop`):
-  * edge (K);
-  * loop (T);
-  * converse (B);
-  * composite (4);
-  * Euclidean (5).
-* **Maps:**
-  * value maps: `box` (`□A` at `s` to `A` at `t`) and `dia` (`◇A` at `s` to the content at `t`); these are the
-    address steps;
-  * lift maps: `liftB`/`liftD` (`□A`/`◇A` at `s` to the same type at `t`, read one move on).
-* **One flag per (map, kind)**, `ModalSys.onto : Map → Kind → Bool`, and **one** `cover` rule: "`n` at `t` is the
-  map of a fresh `o` at `s`".  Strong D (existence) stays separate.
+*(Revised 2026-12-15, §7.2m: indexed by axiom and half, gated by the axiom.  The earlier version indexed the
+value maps by arrow patterns and kept the compound rows; superseded.)*
+
+* **Kinds = the axioms' arrow operations** (write-up §1): edge (K), loop (T), converse (B), composite (4),
+  Euclidean (5).  Each strong law of T, B, 4 or 5 needs that axiom on, as the weak laws do.
+* **Halves:** `box` (necessary objects) and `dia` (possible objects).  The map is fixed by the axiom:
+  * K, T, B: the value (`box`) or content (`dia`) at the pair's second world, at the axiom's **value pairs**
+    (`Tree.ArrowK`: any arrow; the loop, with T; an arrow and its converse, with B);
+  * 4, 5: the lift of a `□A`/`◇A` object to the second world, at the axiom's **lift pairs** (`Tree.LiftK`:
+    `s → t` with 4; `t → s` with 5).
+* **Flags** `ModalSys.onto : Map → Kind → Bool` (onto) and `ModalSys.inj` (injective), `Map` = {box, dia}.
+  Each law is an axiom (`LawInst`; the old `cover` rule is gone, §7.2j).  Strong D (existence) stays
+  separate, gated by D.
+* **Dropped (2026-12-15):** the value maps along composite and Euclidean arrows.  They are compounds (a lift
+  followed by a value map), not one axiom's map.
 
 | kind | `□` half onto | `◇` half onto (present contents cover `A`) |
 |---|---|---|
@@ -110,9 +113,7 @@ Leibniz.  No type mentions an object.)
 
   The ν route absorbs the backward ones (binders at the root).
 
-* **Open option, later: injectivity of the same maps** (writeup §10).  Per-edge injectivity of the value map is
-  necessity of distinctness for necessary objects (contingent identity fails it); a second table
-  `inj : Map → Kind → Bool`.  Not in the prototype.
+* **Injectivity of the same maps** (writeup §10): built as the second table `inj`, §7.2j; indexed as `onto`.
 
 ## 3. The prototype (step 4)
 
@@ -1468,7 +1469,7 @@ case split).
   * Completeness: four new parts of `Canon.onto` (stage by `onto_stage` at kind `edge`).
   * Clean-up recorded: the four meaning lemmas and canonical cases are parallel copies
     (`docs/v12-cleanup.md`).
-* Next: Craig for the strong systems (§7.2k), then the flag-dependency map.
+* Next: Craig for the strong systems (§7.2k), then the flag-dependency map (§7.2l).
 
 ### 7.2k Craig for the strong systems (2026-12-15)
 
@@ -1523,6 +1524,45 @@ theorems take `f` to be the context's focus.
   (injectivity-only included).  Removing it (injectivity only, or the located variant) is not
   planned.
 * Docstrings of `Der.craig`/`Proof.craig` state the scope (2026-12-15, uncommitted).
+
+### 7.2l The flag-dependency map (2026-12-15, paper)
+
+Written up in `docs/writeup-notes.md` §11.  Summary:
+* Weak: T gives D; B and 4 give 5; B and 5 give 4; T and 5 give B and 4; strong D gives D.
+* Kinds (revised with §7.2m): the edge row gives the loop and converse rows (value pairs are arrows);
+  under B, conv = edge.  The comp/eucl value rows are gone.
+* Injectivity backwards: D with `inj box edge` gives the `□A` lift rows' injectivity (`inj box
+  comp`/`eucl`); the `◇A` lift rows are independent.
+* Surjectivity forwards: T and 4 with `onto dia loop` and `onto dia comp` (the lift) give naming
+  (`onto dia edge`); T and 5 with `onto dia eucl` likewise; for `□A` types only, the same with the
+  box rows.
+* Strong D from naming (edge with D), from strong T◇ (loop with T), from B's row (conv with B and
+  D); not from the lift rows.
+* **Open:**
+  * *(Resolved, §7.2m.)*  Lift pairs stay gated by 4/5, as every strong law is gated by its axiom.
+  * The forward argument needs types well formed at both ends.  Expected in S4/S5; to check.
+  * None of this is checked in Lean.  Semantic lemmas over `Model.Onto` would confirm the
+    implications, and completeness turns them into derivability.
+
+### 7.2m Strong laws indexed by axiom (decided and built 2026-12-15)
+
+* *Why.*  The value rows were indexed by arrow patterns (the shape of the arrows, whichever axiom made them),
+  the lift rows by the 4/5 flags.  Lifts cannot be pattern-based: "every successor of `t` is one of `s`'s" is
+  not stable as the tree grows, unless a flagged rule supplies the new arrows.  So the coherent choice is
+  the write-up §1 table: each strong law strengthens one weak axiom's map and is gated by that axiom, as the
+  weak laws are.
+* *Decided (user, 2026-12-15).*  Adopt it; drop the compound rows (value maps along composite/Euclidean
+  arrows).
+* *Built.*
+  * `Map` = {box, dia} (no `liftB`/`liftD`).  `onto m k`/`inj m k`: axiom `k`'s `m`-half map.
+  * `Tree.ArrowK`/`Frame.RelK` are the value pairs: edge any arrow; loop `T ∧ p = q ∧ Arrow p p`; conv
+    `B ∧ Arrow p q ∧ Arrow q p`; comp and eucl none.  `LiftK` unchanged (already gated by 4/5).
+  * The lift rows read the `box`/`dia` flags at comp/eucl (`LawInst.liftB/liftD`, `ontoLift*`;
+    `Model.ev_liftK`, `cont_liftK`, `Model.Onto.lift*`).
+  * Strong D needs D (`LawInst.dStrong hD hs`, `Model.Onto.dStrong`).
+  * Everything builds; no sorry; CHOICE-OK; `completeness`, `Canon.onto`, `Proof.craig` keep their axioms.
+* *Consequence.*  With T and 5 on and 4 off, strong 4 is not available: it strengthens axiom 4, so switch 4
+  on (no cost at the weak level, since T and 5 give 4).
 
 ### 7.3 Terms' values: operations, with a Henkin fallback
 

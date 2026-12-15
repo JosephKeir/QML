@@ -636,7 +636,7 @@ theorem cont_injK {k : Kind} (hs : ModalSys.inj .dia k = true) {w v : g.World}
 /-- ⭐**Injectivity of the canonical lift of possible objects** (plan §7.2j): the same presence
     and contents at every successor of `v` give the lift law's premise, by `henk_nu` at `v`
     (`pos_bad` at a witness), and the law gives `≡`. -/
-theorem cont_liftK {k : Kind} (hs : ModalSys.inj .liftD k = true) {w v : g.World}
+theorem cont_liftK {k : Kind} (hs : ModalSys.inj .dia k = true) {w v : g.World}
     (hk : (frame g S hSer).LiftK k w v) {F : g.World → SemTy g.World}
     {p q : (frame g S hSer).Pos w F}
     (hE : ∀ u : g.World, (frame g S hSer).R v u → (posExt g S p.2 u.1 ↔ posExt g S q.2 u.1))

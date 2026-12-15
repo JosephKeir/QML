@@ -355,7 +355,7 @@ theorem holds_liftB (H : Henk g S) {n : ℕ} {w v : Pos} {h : (g.L n).Has w} {k 
 
 /-- ⭐**Injectivity of the canonical lift of necessary objects** (plan §7.2j): the same values at
     every successor of `v` give the lift law's premise, and the law gives `≡`. -/
-theorem ev_liftK (H : Henk g S) {k : Kind} (hs : ModalSys.inj .liftB k = true) {w v : g.World}
+theorem ev_liftK (H : Henk g S) {k : Kind} (hs : ModalSys.inj .box k = true) {w v : g.World}
     (hk : (frame g S hSer).LiftK k w v) {F : g.World → SemTy g.World}
     {a b : (frame g S hSer).Nec w F}
     (e : ∀ u (hu : (frame g S hSer).R v u), ev a u (hk.succ hu) = ev b u (hk.succ hu)) :

@@ -292,8 +292,9 @@ def WFF.ontoLiftDE (Γ : Ctx) {k : Kind} {A : Ty} {s : Pos} (hl : Γ.tree.LiftK 
 
 /-! ## The injectivity laws -/
 
-/-- ⭐**The injectivity laws** (plan §7.2j): `pre` gives `post`, along an arrow `Γ.focus → t` of
-    a kind whose flag is on.  `box`: necessary objects with the same value at `t` are `≡`
+/-- ⭐**The strong laws** (plan §7.2j, §7.2m): `pre` gives `post`, at a pair of an axiom whose flag
+    is on, gated by the axiom as the weak laws are: value pairs (`ArrowK`) for K, T and B, lift
+    pairs (`LiftK`) for 4 and 5.  `box`: necessary objects with the same value at `t` are `≡`
     (necessity of distinctness). -/
 inductive LawInst {σ : Signature} (Γ : Ctx) : WFF σ Γ → WFF σ Γ → Prop
   | box {k : Kind} (hs : ModalSys.inj .box k = true) {t : Pos} (ha : Γ.tree.ArrowK k Γ.focus t)
@@ -307,13 +308,13 @@ inductive LawInst {σ : Signature} (Γ : Ctx) : WFF σ Γ → WFF σ Γ → Prop
         (Γ.nuE Γ.focus Γ.here ha.arrow)) (WFF.eqH (.dia A) x y)
   /-- `liftB`: necessary objects with the same values at every successor of `t` (one of the
       focus's by the lift pair) are `≡`.  The premise is `≡`'s `ν`-body taken at `t`. -/
-  | liftB {k : Kind} (hs : ModalSys.inj .liftB k = true) {t : Pos}
+  | liftB {k : Kind} (hs : ModalSys.inj .box k = true) {t : Pos}
       (hl : Γ.tree.LiftK k Γ.focus t) {B : Ty} (x y : Term σ Γ.toView (.nu B)) :
       LawInst Γ (.nu t hl.has ((WFF.eqHNu x y).move
         (Γ.liftE Γ.focus Γ.here hl.has (Γ.liftArrow hl)))) (WFF.eqH (.nu B) x y)
   /-- `liftD`: possible objects with the same presence and contents at every successor of `t`
       are `≡`. -/
-  | liftD {k : Kind} (hs : ModalSys.inj .liftD k = true) {t : Pos}
+  | liftD {k : Kind} (hs : ModalSys.inj .dia k = true) {t : Pos}
       (hl : Γ.tree.LiftK k Γ.focus t) {A : Ty} (x y : Term σ Γ.toView (.dia A)) :
       LawInst Γ (.nu t hl.has ((WFF.eqHDiaNu x y).move
         (Γ.liftE Γ.focus Γ.here hl.has (Γ.liftArrow hl)))) (WFF.eqH (.dia A) x y)
@@ -328,22 +329,23 @@ inductive LawInst {σ : Signature} (Γ : Ctx) : WFF σ Γ → WFF σ Γ → Prop
       (ha : Γ.tree.ArrowK k Γ.focus t) {A : Ty} (hT : Γ.toView.WfTy (.at (.free t) (A.inst 0 t)))
       (hA : Γ.toView.WfTy (.dia A)) : LawInst Γ .top (WFF.ontoDia Γ ha.arrow hT hA)
   /-- Strong D, an axiom: some possible object has a nonempty extent. -/
-  | dStrong (hs : ModalSys.DStrongW = true) : LawInst Γ .top (WFF.dStrong Γ)
+  | dStrong (hD : ModalSys.D = true) (hs : ModalSys.DStrongW = true) :
+      LawInst Γ .top (WFF.dStrong Γ)
   /-- `onto liftB comp`, an axiom: every `□A` object one move on is the lift of one here. -/
-  | ontoLiftB (hs : ModalSys.onto .liftB .comp = true) {t : Pos}
+  | ontoLiftB (hs : ModalSys.onto .box .comp = true) {t : Pos}
       (hl : Γ.tree.LiftK .comp Γ.focus t) {A : Ty} (hT : Γ.toView.WfTy (.at (.free t) A.boxT))
       (hB : Γ.toView.WfTy A.boxT) : LawInst Γ .top (WFF.ontoLiftB Γ hl hT hB)
   /-- `onto liftD comp`, an axiom: every `◇A` object one move on is the lift of one here. -/
-  | ontoLiftD (hs : ModalSys.onto .liftD .comp = true) {t : Pos}
+  | ontoLiftD (hs : ModalSys.onto .dia .comp = true) {t : Pos}
       (hl : Γ.tree.LiftK .comp Γ.focus t) {A : Ty} (hT : Γ.toView.WfTy (.at (.free t) (.dia A)))
       (hA : Γ.toView.WfTy (.dia A)) : LawInst Γ .top (WFF.ontoLiftD Γ hl hT hA)
   /-- `onto liftB eucl`, an axiom: every `□A` object here is the lift of one at `s`, one move
       on, of which this place is a successor. -/
-  | ontoLiftBE (hs : ModalSys.onto .liftB .eucl = true) {s : Pos}
+  | ontoLiftBE (hs : ModalSys.onto .box .eucl = true) {s : Pos}
       (hl : Γ.tree.LiftK .eucl s Γ.focus) {A : Ty} (hT : Γ.toView.WfTy A.boxT)
       (hU : Γ.toView.WfTy (.at (.free s) A.boxT)) : LawInst Γ .top (WFF.ontoLiftBE Γ hl hT hU)
   /-- `onto liftD eucl`, an axiom: every `◇A` object here is the lift of one at `s`. -/
-  | ontoLiftDE (hs : ModalSys.onto .liftD .eucl = true) {s : Pos}
+  | ontoLiftDE (hs : ModalSys.onto .dia .eucl = true) {s : Pos}
       (hl : Γ.tree.LiftK .eucl s Γ.focus) {A : Ty} (hT : Γ.toView.WfTy (.dia A))
       (hU : Γ.toView.WfTy (.at (.free s) (.dia A))) : LawInst Γ .top (WFF.ontoLiftDE Γ hl hT hU)
 

@@ -263,31 +263,22 @@ noncomputable def frame (hSer : Serial g) : Frame.{0} σ where
 
 variable {g S} {hSer : Serial g}
 
-/-- ⭐**The canonical arrows of a kind are a stage's**: finitely many moves, at a common
-    stage. -/
+/-- ⭐**The canonical value pairs are a stage's**: finitely many moves, at a common stage. -/
 theorem relK_stage {k : Kind} {w v : g.World} (h : (frame g S hSer).RelK k w v) :
     ∃ n, (g.L n).ArrowK k w.1 v.1 := by
   cases k with
   | edge => exact h
   | loop =>
-      obtain ⟨rfl, n, h⟩ := h
-      exact ⟨n, rfl, h⟩
+      obtain ⟨hT, rfl, n, h⟩ := h
+      exact ⟨n, hT, rfl, h⟩
   | conv =>
-      obtain ⟨⟨n, h₁⟩, ⟨m, h₂⟩⟩ := h
-      exact ⟨max n m, arrow_of_le (Nat.le_max_left _ _) h₁,
+      obtain ⟨hB, ⟨n, h₁⟩, ⟨m, h₂⟩⟩ := h
+      exact ⟨max n m, hB, arrow_of_le (Nat.le_max_left _ _) h₁,
         arrow_of_le (Nat.le_max_right _ _) h₂⟩
-  | comp =>
-      obtain ⟨⟨n, h⟩, u, ⟨m, h₁⟩, ⟨l, h₂⟩⟩ := h
-      exact ⟨max n (max m l), arrow_of_le (Nat.le_max_left _ _) h, u.1,
-        arrow_of_le (le_trans (Nat.le_max_left _ _) (Nat.le_max_right _ _)) h₁,
-        arrow_of_le (le_trans (Nat.le_max_right _ _) (Nat.le_max_right _ _)) h₂⟩
-  | eucl =>
-      obtain ⟨⟨n, h⟩, u, ⟨m, h₁⟩, ⟨l, h₂⟩⟩ := h
-      exact ⟨max n (max m l), arrow_of_le (Nat.le_max_left _ _) h, u.1,
-        arrow_of_le (le_trans (Nat.le_max_left _ _) (Nat.le_max_right _ _)) h₁,
-        arrow_of_le (le_trans (Nat.le_max_right _ _) (Nat.le_max_right _ _)) h₂⟩
+  | comp => exact h.elim
+  | eucl => exact h.elim
 
-/-- A canonical lift pair of a kind is a stage's. -/
+/-- A canonical lift pair is a stage's. -/
 theorem liftK_stage {k : Kind} {w v : g.World} (h : (frame g S hSer).LiftK k w v) :
     ∃ n, (g.L n).LiftK k w.1 v.1 := by
   cases k with

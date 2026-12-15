@@ -44,15 +44,15 @@ theorem LawInst.hasLaw {Γ : Ctx} {pre post : WFF σ Γ} (h : LawInst Γ pre pos
   cases h with
   | @box k hs => exact .inl ⟨.box, k, hs⟩
   | @dia k hs => exact .inl ⟨.dia, k, hs⟩
-  | @liftB k hs => exact .inl ⟨.liftB, k, hs⟩
-  | @liftD k hs => exact .inl ⟨.liftD, k, hs⟩
+  | @liftB k hs => exact .inl ⟨.box, k, hs⟩
+  | @liftD k hs => exact .inl ⟨.dia, k, hs⟩
   | @ontoBox k hs => exact .inr (.inl ⟨.box, k, hs⟩)
   | @ontoDia k hs => exact .inr (.inl ⟨.dia, k, hs⟩)
-  | dStrong hs => exact .inr (.inr hs)
-  | ontoLiftB hs => exact .inr (.inl ⟨.liftB, .comp, hs⟩)
-  | ontoLiftD hs => exact .inr (.inl ⟨.liftD, .comp, hs⟩)
-  | ontoLiftBE hs => exact .inr (.inl ⟨.liftB, .eucl, hs⟩)
-  | ontoLiftDE hs => exact .inr (.inl ⟨.liftD, .eucl, hs⟩)
+  | dStrong _ hs => exact .inr (.inr hs)
+  | ontoLiftB hs => exact .inr (.inl ⟨.box, .comp, hs⟩)
+  | ontoLiftD hs => exact .inr (.inl ⟨.dia, .comp, hs⟩)
+  | ontoLiftBE hs => exact .inr (.inl ⟨.box, .eucl, hs⟩)
+  | ontoLiftDE hs => exact .inr (.inl ⟨.dia, .eucl, hs⟩)
 
 /-- ⭐**The invariant of the dispatcher**: the hypotheses on the tree, the right ones at places
     reached from `f`, the left ones reached or trivial; and, with a strong law in force, every

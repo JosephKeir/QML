@@ -584,9 +584,9 @@ theorem LawInst.subst {θ : Subst σ} {Γ Δ : Ctx} (h : θ.OnC Γ Δ) {pre post
     have hA' : Δ.toView.WfTy (.dia A) := h.view.wfTy hA
     rw [WFF.ontoDia_subst h ha.arrow hT hA ha'.arrow hT' hA']
     exact LawInst.ontoDia hs ha' hT' hA'
-  | dStrong hs =>
+  | dStrong hD hs =>
     rw [WFF.dStrong_subst h]
-    exact LawInst.dStrong hs
+    exact LawInst.dStrong hD hs
   | @ontoLiftB hs t hl A hT hB =>
     have hl' : Δ.tree.LiftK .comp Δ.focus t := by
       rw [h.view.focus]; exact h.view.ok.sk.liftK hl

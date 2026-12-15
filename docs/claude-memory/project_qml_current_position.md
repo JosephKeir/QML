@@ -1781,3 +1781,10 @@ user (spec §5.20): (a) analytic naming rule, (b) cut-free completeness of tree 
   lacks it). Interpolant = one formula at a reading place, not a tree of interpolants.
 - 2026-12-15 (user): Craig's reach condition ACCEPTED as a restriction for all strong systems (inj-only
   too); no removal planned. Open question raised: Tree.Good does not require trees closed under parents.
+- 2026-12-15: Craig scope committed `82b3e36`; parent closure in cleanup. FLAG MAP (paper) written:
+  docs/writeup-notes.md §11 + plan §7.2l (uncommitted). Key: strong T + strong lift ⇒ naming (S4/S5);
+  D + inj box ⇒ inj liftB; inj liftD independent; strong D from naming; strong D ⇒ D. Open: lift pairs
+  gated by 4/5 flags not frame; wf-at-both-ends caveat; nothing checked in Lean yet.
+- 2026-12-15 (user decision, BUILT uncommitted): strong laws INDEXED BY AXIOM (plan §7.2m): Map = {box, dia};
+  onto/inj m k = axiom k's m-half map; value pairs (ArrowK/RelK) for K/T/B gated by T/B; lift pairs for 4/5;
+  compound rows (value maps along comp/eucl) DROPPED; strong D needs D. Flag map (writeup §11) rewritten.

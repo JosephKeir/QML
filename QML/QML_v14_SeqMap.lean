@@ -628,9 +628,9 @@ theorem LawInst.move {Γ Γ' : Ctx} {ρ : Pos → Pos} {ν : Root → Name} (N :
       rw [← Ty.inst_move]; exact N.wfTy hT
     rw [WFF.ontoDia_move N ha.arrow hT hA ha'.arrow hT' hA']
     exact LawInst.ontoDia hs ha' hT' hA'
-  | dStrong hs =>
+  | dStrong hD hs =>
     rw [WFF.dStrong_move N]
-    exact LawInst.dStrong hs
+    exact LawInst.dStrong hD hs
   | @ontoLiftB hs t hl A hT hB =>
     have hl' : Γ'.tree.LiftK .comp Γ'.focus (ρ t) := by
       rw [N.view.focus]; exact Tree.LiftK.map N.view.tree.arrow hl
