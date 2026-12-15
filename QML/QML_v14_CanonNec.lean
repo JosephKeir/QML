@@ -260,6 +260,37 @@ theorem ev_inj (H : Henk g S) {w : g.World} {F : g.World → SemTy g.World}
     ev_val hB _ _ _ ha, cast_inj, val_eq_iff] at e'
   exact e'
 
+/-- ⭐**Injectivity of the canonical value map** (plan §7.2j): one value in common is `≡` of the
+    grafts at a stage with the arrow, and the injectivity rule gives `≡`. -/
+theorem ev_injK (H : Henk g S) {k : Kind} (hs : ModalSys.inj .box k = true) {w v : g.World}
+    (hk : (frame g S hSer).RelK k w v) {F : g.World → SemTy g.World}
+    {a b : (frame g S hSer).Nec w F} (e : ev a v hk.rel = ev b v hk.rel) : a = b := by
+  obtain ⟨⟨B, hB⟩, qa⟩ := a
+  obtain ⟨⟨B', hB'⟩, qb⟩ := b
+  obtain ⟨n, h, t, s, rfl, rfl⟩ := exists_ob₂ qa qb
+  obtain rfl : B = B' := by
+    have hs₁ : (g.L n).SuppTy (.nu B) := (Term.wfTy t).supp (g.C n).good h
+    have hs₂ : (g.L n).SuppTy (.nu B') := (Term.wfTy s).supp (g.C n).good h
+    have e' : csem g w (.nu B) = csem g w (.nu B') := congrArg (SemTy.nu w) (hB.trans hB'.symm)
+    injection csem_inj H.fresh hs₁ hs₂ e'
+  obtain ⟨N₀, hK⟩ := relK_stage hk
+  have hn : n ≤ max n N₀ := Nat.le_max_left _ _
+  have hN : (g.L (max n N₀)).Has w.1 := (g.mono hn).sk.has _ h
+  have hK' : (g.L (max n N₀)).ArrowK k w.1 v.1 := (g.mono (Nat.le_max_right _ _)).sk.arrowK hK
+  have ha := hK'.arrow
+  refine congrArg (fun q => (⟨⟨B, hB⟩, q⟩ : (frame g S hSer).Nec w F)) ?_
+  have e' := e
+  rw [← ob_wk hn (h' := hN) t, ← ob_wk hn (h' := hN) s, ev_val hB _ _ _ ha,
+    ev_val hB _ _ _ ha, cast_inj, val_eq_iff] at e'
+  rw [← ob_wk hn (h' := hN) t, ← ob_wk hn (h' := hN) s]
+  refine ob_eq_iff.mpr ?_
+  unfold EqAt at e' ⊢
+  have hpre : Holds g S ⟨g.cx _ w.1 hN, (WFF.eqHNu (t.wk (Grow.cx_inc hn h hN))
+      (s.wk (Grow.cx_inc hn h hN))).move ((g.cx _ w.1 hN).nuE _ (g.cx _ w.1 hN).here ha)⟩ := by
+    rw [WFF.eqH_nu_move (Ctx.Inc.refl _) _ _ ha, Term.wk_self, Term.wk_self]
+    exact e'
+  exact Holds.map hpre (.inj (.box hs hK' _ _) (Proof.hyp List.mem_cons_self))
+
 end Canon
 
 end V14

@@ -1,0 +1,149 @@
+import QML.QML_v14_Proof
+import QML.QML_v14_SemSubst
+
+/-!
+# QML v14 — soundness: the lemmas
+
+What `Proof.sound` (`QML_v14_Soundness`) uses, before `≡`'s meaning (`QML_v14_SemEqH`), which the
+injectivity rule's case needs: weakening, hypotheses, instances, and `ν`-elimination's graft
+(`Env.along_nuE`).
+-/
+
+namespace V14
+
+universe u
+
+set_option linter.unusedSectionVars false
+
+variable [ModalSys] {σ : Signature} {M : Model.{u} σ}
+
+/-! ## Weakening and hypotheses -/
+
+/-- A weakened formula means what it did. -/
+theorem sat_wk {Γ Γ' : Ctx} (h : Γ.Inc Γ') (φ : WFF σ Γ) (η : Env M) :
+    sat η (φ.wk h) ↔ sat η φ :=
+  sat_move h.moves φ ⟨fun _ _ => rfl, fun _ _ => rfl⟩
+
+/-- Agreement on a tree, on a smaller one. -/
+theorem Env.Agree.anti {L L' : Tree} {η η' : Env M} (h : Env.Agree L' η η') (hle : L.Le L') :
+    Env.Agree L η η' :=
+  h.mono (fun q hq => hle.sk.has q hq) (fun _ ⟨T, hr⟩ => ⟨T, hle.entry hr⟩)
+
+/-- A fit to a tree, to a smaller one. -/
+theorem Env.Fits.anti {η : Env M} {L L' : Tree} (h : η.Fits L') (hle : L.Le L') : η.Fits L :=
+  ⟨fun p b hp hb => h.up p b (hle.sk.has _ hp) (hle.sk.has _ hb),
+    fun r T hr => h.decl r T (hle.entry hr), fun y hy => h.opened y (hle.opened hy)⟩
+
+/-- Hypotheses within a tree, in an agreeing environment. -/
+theorem hyps_agree {H : List (Hyp σ)} {L : Tree} (hin : ∀ x ∈ H, x.1.tree.Le L) {η η' : Env M}
+    (ag : Env.Agree L η η') (hH : ∀ x ∈ H, sat η x.2) : ∀ x ∈ H, sat η' x.2 := fun x hx =>
+  (sat_agree x.2 (ag.anti (hin x hx))).mp (hH x hx)
+
+theorem hyps_cons {H : List (Hyp σ)} {L L' : Tree} (hin : ∀ x ∈ H, x.1.tree.Le L) (hL : L.Le L')
+    {y : Hyp σ} (hy : y.1.tree.Le L') : ∀ x ∈ y :: H, x.1.tree.Le L' := fun x hx => by
+  rcases List.mem_cons.mp hx with rfl | hx
+  · exact hy
+  · exact (hin x hx).trans hL
+
+theorem sat_cons {H : List (Hyp σ)} {η : Env M} {y : Hyp σ} (hy : sat η y.2)
+    (hH : ∀ x ∈ H, sat η x.2) : ∀ x ∈ y :: H, sat η x.2 := fun x hx => by
+  rcases List.mem_cons.mp hx with rfl | hx
+  · exact hy
+  · exact hH x hx
+
+/-! ## The fresh root -/
+
+/-- The fresh root is no root of the tree. -/
+theorem Env.agree_newRoot (η : Env M) (Γ : Ctx) (o : M.frame.Obj) :
+    Env.Agree Γ.tree η (η.set Γ.newRoot o) :=
+  ⟨fun _ _ => rfl, fun r hr =>
+    (if_neg fun (e : r = Γ.newRoot) => Γ.not_hasRoot_newRoot (e ▸ hr)).symm⟩
+
+/-- ⭐**A fresh root given an object of its type.** -/
+theorem Env.Fits.addEntry {η : Env M} {Γ : Ctx} (h : η.Fits Γ.tree) (T : Ty)
+    (hT : Γ.toView.WfTy T) (x : M.frame.Dom (η.world Γ.focus) (η.sem (η.world Γ.focus) T)) :
+    (η.set Γ.newRoot ⟨_, _, x⟩).Fits (Γ.addEntry T hT).tree := by
+  have ha := Env.agree_newRoot η Γ ⟨_, _, x⟩
+  have h' := h.agree Γ.good ha
+  have hs := (Tree.sk_modify (Layer.addE T) (fun _ => rfl) Γ.tree Γ.focus).2
+  refine ⟨fun p b hp hb => h'.up p b (hs.has _ hp) (hs.has _ hb), fun r U hr => ?_,
+    fun y hy => h'.opened y (Tree.opened_modify (f := Layer.addE T) (fun _ => rfl) hy)⟩
+  rcases Ctx.entry_addEntry_cases Γ T hT hr with ⟨rfl, rfl⟩ | hr
+  · have e : η.sem (η.world Γ.focus) U =
+        (η.set Γ.newRoot ⟨_, _, x⟩).sem (η.world Γ.focus) U :=
+      ha.sem (hT.supp Γ.good Γ.here)
+    obtain ⟨x', hx'⟩ := Frame.Obj.eq_of_eq rfl e x
+    exact ⟨x', (if_pos rfl).trans (congrArg some hx')⟩
+  · exact h'.decl r U hr
+
+/-! ## Instantiation, semantically -/
+
+/-- A term as an entry has the term's value. -/
+theorem SubE.val_ent {η : Env M} {V : View} {T : Ty} (t : Term σ V T) :
+    SubE.val η t.ent = Term.interp η t := rfl
+
+/-- ⭐**Instantiation at an entry**: the slot gets the entry's value. -/
+theorem sat_instE (hM : M.Full) {Γ : Ctx} {T : Ty} {hT : Γ.toView.WfTy T} {η : Env M}
+    (hη : η.Fits Γ.tree) (φ : WFF σ (Γ.bind T hT)) (e : SubE σ) (he : e.Fits Γ.tree Γ.focus T)
+    {o : M.frame.Obj} (ho : SubE.val η e = some o) :
+    sat η (φ.instE e he) ↔ sat (η.set ⟨Γ.focus, .bnd Γ.sd⟩ o) φ := by
+  unfold WFF.instE
+  rw [sat_subst hM φ (Δ := Γ) _ hη]
+  refine sat_agree φ ⟨fun _ _ => rfl, fun r _ => ?_⟩
+  by_cases hr : r = ⟨Γ.focus, .bnd Γ.sd⟩
+  · subst hr
+    have e₁ : (η.set ⟨Γ.focus, .bnd Γ.sd⟩ o).root ⟨Γ.focus, .bnd Γ.sd⟩ = some o := if_pos rfl
+    rw [e₁]
+    exact (congrArg (SubE.val η) (Subst.set_self Subst.id _ e)).trans ho
+  · have e₁ : (η.set ⟨Γ.focus, .bnd Γ.sd⟩ o).root r = η.root r := if_neg hr
+    rw [e₁]
+    exact congrArg (SubE.val η) (Subst.set_ne (θ := Subst.id) (e := e) hr)
+
+/-- ⭐**Instantiation at a term**: the slot gets the term's value. -/
+theorem sat_inst (hM : M.Full) {Γ : Ctx} {T : Ty} {hT : Γ.toView.WfTy T} {η : Env M}
+    (hη : η.Fits Γ.tree) (φ : WFF σ (Γ.bind T hT)) (t : Term σ Γ.toView T)
+    {o : M.frame.Obj} (ho : Term.interp η t = some o) :
+    sat η (φ.inst t) ↔ sat (η.set ⟨Γ.focus, .bnd Γ.sd⟩ o) φ :=
+  sat_instE hM hη φ _ _ ((SubE.val_ent t).trans ho)
+
+/-- ⭐**Instantiation at a fresh root** given an object: the slot gets the object. -/
+theorem sat_instFresh (hM : M.Full) {Γ : Ctx} {T : Ty} {hT : Γ.toView.WfTy T} {η : Env M}
+    (hη : η.Fits Γ.tree) (φ : WFF σ (Γ.bind T hT))
+    (x : M.frame.Dom (η.world Γ.focus) (η.sem (η.world Γ.focus) T)) :
+    sat (η.set Γ.newRoot ⟨_, _, x⟩) φ.instFresh ↔ sat (η.set ⟨Γ.focus, .bnd Γ.sd⟩ ⟨_, _, x⟩) φ := by
+  unfold WFF.instFresh
+  rw [sat_subst hM φ (Δ := Γ.addEntry T hT) _ (hη.addEntry T hT x)]
+  refine sat_agree φ ⟨fun _ _ => rfl, fun r hr => ?_⟩
+  by_cases e : r = ⟨Γ.focus, .bnd Γ.sd⟩
+  · subst e
+    have e₁ : (η.set ⟨Γ.focus, .bnd Γ.sd⟩ ⟨_, _, x⟩).root ⟨Γ.focus, .bnd Γ.sd⟩ =
+        some ⟨_, _, x⟩ := if_pos rfl
+    have e₂ : (η.set Γ.newRoot ⟨_, _, x⟩).root Γ.newRoot = some ⟨_, _, x⟩ := if_pos rfl
+    rw [e₁]
+    exact (congrArg (SubE.val _) (Subst.set_self Subst.id _ _)).trans e₂
+  · have hr' := (Ctx.hasRoot_bind hr).resolve_left e
+    have e₂ : r ≠ Γ.newRoot := fun h' => Γ.not_hasRoot_newRoot (h' ▸ hr')
+    have e₁ : (η.set ⟨Γ.focus, .bnd Γ.sd⟩ ⟨_, _, x⟩).root r = η.root r := if_neg e
+    have e₃ : (η.set Γ.newRoot ⟨_, _, x⟩).root r = η.root r := if_neg e₂
+    rw [e₁, ← e₃]
+    exact congrArg (SubE.val _) (Subst.set_ne (θ := Subst.id) e)
+
+/-! ## `ν`-elimination -/
+
+/-- ⭐**`ν`'s graft, read back**: the new branch sent to `l` is the environment with that branch
+    at `l`'s world. -/
+theorem Env.along_nuE (η : Env M) (Γ : Ctx) (m : Pos) (hm : Γ.tree.Has m) (l : Pos) :
+    Env.Along (upd (fun p => p) (Γ.newAt m) l) (fun r => r.name) (Γ.nu m hm).tree.Has
+      (Γ.nu m hm).tree.HasRoot (η.push (Γ.newAt m) (η.world l)) η := by
+  refine ⟨fun q _ => ?_, fun r hr => ?_⟩
+  · by_cases e : q = Γ.newAt m
+    · subst e
+      rw [upd_self]
+      exact (if_pos rfl).symm
+    · rw [upd_ne e]
+      exact (if_neg e).symm
+  · have e : r.pos ≠ Γ.newAt m := Γ.toView.ne_newAt (Tree.hasRoot_add hr).has m
+    rw [upd_ne e]
+    exact (if_neg e).symm
+
+end V14

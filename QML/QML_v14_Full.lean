@@ -1,4 +1,4 @@
-import QML.QML_v14_SemEqH
+import QML.QML_v14_Soundness
 
 /-!
 # QML v14 — a full model, and consistency
@@ -88,6 +88,7 @@ def Model.one (σ : Signature) : Model.{0} σ where
   ext_R _ _ _ := trivial
   cont _ v _ := Frame.one.pt _ v
   pos_inj _ _ := rfl
+  ev_injK _ _ _ := rfl
 
 /-! ## Every term has a value there -/
 

@@ -250,4 +250,40 @@ theorem gotosR {k : Bool} {C : Ctx} {Δ : List (Hyp σ)} : ∀ {Γ : Ctx} (ts : 
 
 end Der
 
+/-! ## `≡` and the injectivity laws have no relation symbol -/
+
+/-- ⭐**`≡` is logical**: no relation symbol occurs in it. -/
+theorem WFF.not_occ_eqH (r : σ.RelSyms) : ∀ (T : Ty) {Γ : Ctx} (t s : Term σ Γ.toView T),
+    ¬ (WFF.eqH T t s).Occ r
+  | .base, _, _, _ => by rw [WFF.eqH]; exact id
+  | .unit, _, _, _ => by rw [WFF.eqH]; exact id
+  | .prod A B, _, .pair t₁ t₂, .pair s₁ s₂ => by
+      rw [WFF.eqH]
+      rintro (h | h)
+      · exact WFF.not_occ_eqH r A t₁ s₁ h
+      · exact WFF.not_occ_eqH r B t₂ s₂ h
+  | .nu B, Γ, t, s => by
+      rw [WFF.eqH]
+      exact WFF.not_occ_eqH r _ _ _
+  | .at _ A, Γ, .atm p ha u, .atm _ _ v => by
+      rw [WFF.eqH]
+      exact WFF.not_occ_eqH r A (Γ := Γ.goto p ha) u v
+  | .dia A, Γ, t, s => by
+      rw [WFF.eqH]
+      intro h
+      simp only [WFF.Occ, or_false, false_or] at h
+      exact WFF.not_occ_eqH r _ _ _ h
+  termination_by T => T.size
+  decreasing_by
+    all_goals simp only [Ty.size, Ty.size_inst]
+    all_goals omega
+
+/-- ⭐**The injectivity laws are logical**: neither formula has a relation symbol. -/
+theorem InjInst.not_occ {Γ : Ctx} {pre post : WFF σ Γ} (h : InjInst Γ pre post)
+    (r : σ.RelSyms) : ¬ pre.Occ r ∧ ¬ post.Occ r := by
+  cases h with
+  | box hs ha x y =>
+    exact ⟨fun ho => WFF.not_occ_eqH r _ _ _ ((WFF.occ_move r _ _).mp ho),
+      WFF.not_occ_eqH r _ _ _⟩
+
 end V14

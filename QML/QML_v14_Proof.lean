@@ -1,4 +1,4 @@
-import QML.QML_v14_Eta
+import QML.QML_v14_EqHDef
 
 /-!
 # QML v14 — natural deduction on trees
@@ -117,6 +117,16 @@ theorem HypsIn.cons {E : List (Hyp σ)} {Δ : Ctx} (h : HypsIn E Δ) {x : Hyp σ
 
 /-! ## The calculus -/
 
+/-! ## The injectivity laws -/
+
+/-- ⭐**The injectivity laws** (plan §7.2j): `pre` gives `post`.  `box`: necessary objects with
+    the same value at `t`, an arrow of a kind whose flag is on, are `≡` (necessity of
+    distinctness). -/
+inductive InjInst {σ : Signature} (Γ : Ctx) : WFF σ Γ → WFF σ Γ → Prop
+  | box {k : Kind} (hs : ModalSys.inj .box k = true) {t : Pos} (ha : Γ.tree.ArrowK k Γ.focus t)
+      {B : Ty} (x y : Term σ Γ.toView (.nu B)) :
+      InjInst Γ ((WFF.eqHNu x y).move (Γ.nuE Γ.focus Γ.here ha.arrow)) (WFF.eqH (.nu B) x y)
+
 /-- ⭐**Natural deduction on trees**: the axioms' arrows are the tree's (`Tree.Arrow`), D's
     successors `D_open`'s.  Soundness assumes that the hypotheses lie within the
     conclusion's tree; every rule's premises grow that tree, except `use`, which checks it.  So a
@@ -197,5 +207,8 @@ inductive Proof (σ : Signature) : (Γ : Ctx) → List (Hyp σ) → WFF σ Γ �
   /-- ⭐**D: a new branch anywhere** (V13's `D_open`): every world has a successor. -/
   | D_open {Γ : Ctx} {H : List (Hyp σ)} (hD : ModalSys.D = true) {m : Pos} (hm : Γ.tree.Has m)
       {χ : WFF σ Γ} : Proof σ (Γ.nu m hm) H (χ.wk (Γ.inc_nu m hm)) → Proof σ Γ H χ
+  /-- ⭐**Injectivity** (plan §7.2j): a law's premise gives its conclusion. -/
+  | inj {Γ : Ctx} {H : List (Hyp σ)} {pre post : WFF σ Γ} (hL : InjInst Γ pre post) :
+      Proof σ Γ H pre → Proof σ Γ H post
 
 end V14

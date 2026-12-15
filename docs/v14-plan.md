@@ -1324,6 +1324,42 @@ case split).
   step 2 (injectivity) and step 3 (onto).
 * Everything rebuilds; `cc14` still prints CHOICE-OK.
 
+**Step 2, injectivity: the box row BUILT (2026-12-15, uncommitted); the dia row and lifts next.**
+* *Shape.*  One law predicate, `InjInst Γ pre post` (`QML_v14_Proof`), and one rule per
+  calculus:
+  * `Proof.inj : InjInst Γ pre post → Proof Γ H pre → Proof Γ H post`;
+  * `Der.inj`, shaped like (H): `Δ ⇒ pre, Θ` and `post, Δ ⇒ Θ` give `Δ ⇒ Θ`, at a place of the
+    tree (as `refl`).
+
+  Adding a row only adds an `InjInst` constructor and its cases in the closure lemmas; the rule
+  cases stay.
+* *Box row*: `InjInst.box`.  `post = x ≡ y` (`ν.B`).  `pre` is `νL`'s instance of `x ≡ y` at
+  `t`: `(WFF.eqHNu x y).move (Γ.nuE …)`, the grafts' `≡` (`WFF.eqH_nu_move`).
+* *Reorganisation.*
+  * `WFF.eqH`'s definition moved to the new `QML_v14_EqHDef`, before `Proof`; the laws stay in
+    `QML_v14_EqH`.  New `WFF.eqHNu`, `WFF.eqH_nu`.
+  * `Soundness` split: its lemmas are in the new `QML_v14_SoundBase` (imported by `SemEqH`), and
+    `Proof.sound` imports `SemEqH`.  `Full` and `Completeness` import `Soundness`.
+* *Semantics*: `Model.ev_injK` (gated by the flag, over `Frame.RelK`); `sat_inj`; `Model.one`
+  satisfies it trivially.
+* *Completeness*: `Canon.ev_injK`, as `Canon.ev_inj` with the rule in place of `henk_nu`.
+  `completeness` holds with the box flags on.
+* *Sequent metatheory*: `InjInst.move` (`SeqMap`, via `WFF.move_square` and
+  `WFF.move_nuE_heq`), `InjInst.subst` (`SeqSubst`, via `WFF.move_subst`); cases in `mapH`,
+  `substH`, `rereadH`, `permR`/`permL`/`cutElim`, `toND`/`toDer`.
+* *Subformula*: the exception class is now **seeds** (`Hyp.Seed`: `refl`'s equations, and the
+  laws' `pre`/`post`), all without relation symbols (`WFF.not_occ_eqH`, `InjInst.not_occ`).
+  `Der.subformula` is still choice-free.
+* *Craig*: `CraigStmt.inj` (`two`, both formulas in the first part).  `Craig.Inv` gains `all`:
+  with an injectivity flag on (`ModalSys.HasInj`), `f` reaches every place.  It is kept by the
+  tree-growing rules (`Craig.all_nu`, `Craig.all_back`).  `Der.craig`/`Proof.craig` take it as a
+  hypothesis, which only binds when a flag is on.
+* *Next*:
+  * the dia row: `pre` = both contents present at `t` with `≡` contents, the consequent of `≡`'s
+    `□`-body at `t`; `Model.cont_injK`; the canonical side via `pos_inj`'s route;
+  * the lift rows: agreement at every successor of `t`; a move along the composite (4) or side
+    (5) arrow.
+
 ### 7.3 Terms' values: operations, with a Henkin fallback
 
 Goal (user): term-free models, with the carriers closed under operations, as V13's `Comb`/`Frame.Ops`, for K's term

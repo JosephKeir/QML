@@ -97,6 +97,42 @@ theorem WFF.subst_instEta {θ : Subst σ} {Γ Δ : Ctx} (h : θ.OnC Γ Δ) {T : 
     have hr' : Γ.tree.HasRoot r := (Ctx.hasRoot_bind hr).resolve_left hs
     exact (Subst.set_ne fun e => Γ.not_hasRoot_newRoot (by rw [← e]; exact hr')).symm
 
+/-! ## The injectivity laws under substitution -/
+
+/-- ⭐**The injectivity laws carry along substitutions**: the premise as `νL`'s instance
+    (`WFF.move_subst`), the conclusion as `≡` (`WFF.subst_eqH`). -/
+theorem InjInst.subst {θ : Subst σ} {Γ Δ : Ctx} (h : θ.OnC Γ Δ) {pre post : WFF σ Γ}
+    (hL : InjInst Γ pre post) : InjInst Δ (WFF.subst h pre) (WFF.subst h post) := by
+  cases hL with
+  | @box k hs t ha B x y =>
+    have ha' : Δ.tree.ArrowK k Δ.focus t := by
+      rw [h.view.focus]; exact h.view.ok.sk.arrowK ha
+    have hm' : Δ.tree.Has Γ.focus := h.view.ok.sk.has _ Γ.here
+    have ha'' : Δ.tree.Arrow Γ.focus t := h.view.ok.sk.arrow ha.arrow
+    have e₁ := WFF.subst_eqH (.nu B) h x y
+    have e₂ : WFF.nu Γ.focus hm' (WFF.subst (h.nu Γ.focus Γ.here hm') (WFF.eqHNu x y)) =
+        WFF.nu Δ.focus Δ.here (WFF.eqHNu (Term.subst h.view x) (Term.subst h.view y)) := by
+      have := e₁
+      rw [WFF.eqH_nu, WFF.eqH_nu] at this
+      exact this
+    injection e₂ with _ em hb
+    have en : Δ.newAt Γ.focus = Γ.newAt Γ.focus := by
+      change Δ.bd :: Γ.focus = Γ.bd :: Γ.focus
+      rw [h.view.bd]
+    have ex : WFF.move (Δ.nuE Γ.focus hm' ha'') (WFF.subst (h.nu Γ.focus Γ.here hm')
+        (WFF.eqHNu x y)) = WFF.subst h ((WFF.eqHNu x y).move (Γ.nuE Γ.focus Γ.here ha.arrow)) :=
+      eq_of_heq (WFF.move_subst (h.nu Γ.focus Γ.here hm') h (Γ.nuE Γ.focus Γ.here ha.arrow)
+        (Δ.nuE Γ.focus hm' ha'') rfl (fun p _ => by rw [en]) (fun r hr => by
+          have hr' := Tree.hasRoot_add hr
+          change SubE.Moved _ _ (θ.root r)
+            (θ.root ⟨upd (fun p => p) (Γ.newAt Γ.focus) t r.pos, r.name⟩)
+          rw [upd_ne (Γ.toView.ne_newAt hr'.has Γ.focus)]
+          exact SubE.Moved.refl (L := Δ.tree)
+            (fun q hq => upd_ne (Δ.toView.ne_newAt hq Γ.focus))
+            (h.view.ok.rootIn (View.good _) hr')) _)
+    rw [← ex, e₁, WFF.move_nuE_heq em ha'' ha'.arrow hb]
+    exact InjInst.box hs ha' _ _
+
 /-! ## Hypotheses and their images -/
 
 /-- ⭐**A hypothesis and its image under a substitution**: the formula substituted. -/
@@ -485,6 +521,19 @@ theorem substH {k : Bool} : ∀ {C : Ctx} {Δ Θ : List (Hyp σ)} (d : Der σ k 
         (hC.sd.symm.trans (hsd.trans hC'.sd)) (hΔ.mono hC) (hΘ.mono hC) (hΔ'.mono hC')
         (hΘ'.mono hC') rΔ rΘ
       exact ⟨.serial hD hp' d', by simp only [Der.height]; omega⟩
+  | C, Δ, Θ, @Der.inj _ _ _ _ Γ _ _ hx pre post hL d₁ d₂, C', θ, OC, hbd, hsd, Δ', Θ', hΔ, hΘ,
+      hΔ', hΘ', rΔ, rΘ => by
+      have hp : C'.tree.Has Γ.focus := OC.sk.has _ (hx.tree.sk.has _ Γ.here)
+      have hx₁ := Ctx.place_in C' _ hp
+      have H : θ.OnC (Γ.on C hx) ((C'.place _ hp).on C' hx₁) :=
+        Subst.OnC.place (Γ := Γ.on C hx) OC hbd rfl rfl hp
+      have ho := Ctx.on_in Γ C hx
+      have ho₁ := Ctx.on_in _ C' hx₁
+      obtain ⟨d₁', hd₁'⟩ := substH d₁ OC hbd hsd hΔ (hΘ.cons ho) hΔ' (hΘ'.cons ho₁) rΔ
+        (rΘ.cons (.mk H pre))
+      obtain ⟨d₂', hd₂'⟩ := substH d₂ OC hbd hsd (hΔ.cons ho) hΘ (hΔ'.cons ho₁) hΘ'
+        (rΔ.cons (.mk H post)) rΘ
+      exact ⟨.inj hx₁ (hL.subst H) d₁' d₂', by simp only [Der.height]; omega⟩
   | C, Δ, Θ, @Der.cut _ _ _ _ Γ _ _ hk hx φ d₁ d₂, C', θ, OC, hbd, hsd, Δ', Θ', hΔ, hΘ, hΔ', hΘ',
       rΔ, rΘ => by
       have hp : C'.tree.Has Γ.focus := OC.sk.has _ (hx.tree.sk.has _ Γ.here)

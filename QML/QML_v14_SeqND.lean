@@ -306,6 +306,13 @@ def toND {k : Bool} : {C : Ctx} → {Δ Θ : List (Hyp σ)} → Der σ k C Δ Θ
   | C, Δ, Θ, .serial hD hp d, hΔ, hΘ =>
       have hC : C.In (C.nu _ hp) := (C.inc_nu _ hp).in
       .D_open hD hp (toND d (HypsIn.mono hΔ hC) (HypsIn.mono hΘ hC))
+  | C, Δ, Θ, .inj (Γ := Γ) hx hL d₁ d₂, hΔ, hΘ =>
+      have hin := hypsIn hΔ hΘ
+      have hx' := Ctx.on_in Γ C hx
+      discharge _ (HypsIn.cons (hx := hx') hin)
+        (fun _ => Proof.cast (WFF.wk_self _ _).symm (.inj hL (Proof.cast (WFF.wk_self _ _)
+          (posOn hx' hin (reR (toND d₁ hΔ (HypsIn.cons (hx := hx') hΘ)))))))
+        (toND d₂ (HypsIn.cons (hx := hx') hΔ) hΘ)
   | C, Δ, Θ, .cut (Γ := Γ) _ hx d₁ d₂, hΔ, hΘ =>
       have hin := hypsIn hΔ hΘ
       have hx' := Ctx.on_in Γ C hx

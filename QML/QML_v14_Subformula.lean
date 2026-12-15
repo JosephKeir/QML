@@ -4,7 +4,8 @@ import QML.QML_v14_CraigBase
 # QML v14 — the subformula property (weak systems)
 
 Every hypothesis of a cut-free derivation is a **subformula up to instances** of a formula of its
-end sequent (`Hyp.Sub`), or of an equation (reflexivity's `t = t`).  The steps of `Hyp.Sub`
+end sequent (`Hyp.Sub`), or of a seed (`Hyp.Seed`): reflexivity's `t = t`, or an injectivity
+law's formula (plan §7.2j).  Seeds have no relation symbol.  The steps of `Hyp.Sub`
 (`Hyp.Step`) are the rules' own:
 * the components of `∧`, `∨`, `→`, at the same place;
 * a quantifier's body at a term (`∀L`, `∃R`) or at the fresh root, η-expanded (`∀R`, `∃L`);
@@ -13,8 +14,8 @@ end sequent (`Hyp.Sub`), or of an equation (reflexivity's `t = t`).  The steps o
 * replacement's atom, its term replaced.
 
 So every relation symbol of a cut-free derivation occurs in its end sequent (`Der.occ_end`).
-The strong laws, being axioms (plan §7.2j), are expected to break this; it is a result about
-the weak systems.
+The strong laws are axioms (plan §7.2j): the injectivity laws enter as seeds, and so would the
+surjectivity laws.
 -/
 
 namespace V14
@@ -132,13 +133,25 @@ def Der.Mem {k : Bool} (z : Hyp σ) : {C : Ctx} → {Δ Θ : List (Hyp σ)} → 
   | _, Δ, Θ, .opnL _ _ d => z ∈ Δ ∨ z ∈ Θ ∨ Der.Mem z d
   | _, Δ, Θ, .opnR _ _ _ d => z ∈ Δ ∨ z ∈ Θ ∨ Der.Mem z d
   | _, Δ, Θ, .serial _ _ d => z ∈ Δ ∨ z ∈ Θ ∨ Der.Mem z d
+  | _, Δ, Θ, .inj _ _ d₁ d₂ => z ∈ Δ ∨ z ∈ Θ ∨ Der.Mem z d₁ ∨ Der.Mem z d₂
   | _, Δ, Θ, .cut _ _ d₁ d₂ => z ∈ Δ ∨ z ∈ Θ ∨ Der.Mem z d₁ ∨ Der.Mem z d₂
 
 /-! ## The property -/
 
-/-- `z` is a subformula up to instances of the sequent, or of an equation. -/
+/-- ⭐**A seed**: a formula a rule brings in from nowhere, reflexivity's equation or an
+    injectivity law's premise or conclusion (plan §7.2j).  It has no relation symbol. -/
+def Hyp.Seed (e : Hyp σ) : Prop :=
+  e.2.IsEq ∨ (∃ post, InjInst e.1 e.2 post) ∨ ∃ pre, InjInst e.1 pre e.2
+
+theorem Hyp.Seed.not_occ {e : Hyp σ} (h : e.Seed) (r : σ.RelSyms) : ¬ e.2.Occ r := by
+  rcases h with h | ⟨_, h⟩ | ⟨_, h⟩
+  · exact WFF.not_occ_of_isEq h r
+  · exact (h.not_occ r).1
+  · exact (h.not_occ r).2
+
+/-- `z` is a subformula up to instances of the sequent, or of a seed. -/
 def SubOf (Δ Θ : List (Hyp σ)) (z : Hyp σ) : Prop :=
-  (∃ x ∈ Δ ++ Θ, Hyp.Sub z x) ∨ ∃ e : Hyp σ, e.2.IsEq ∧ Hyp.Sub z e
+  (∃ x ∈ Δ ++ Θ, Hyp.Sub z x) ∨ ∃ e : Hyp σ, e.Seed ∧ Hyp.Sub z e
 
 namespace SubOf
 
@@ -171,8 +184,8 @@ theorem lift {A B : List (Hyp σ)} (hA : ∀ a ∈ A, SubOf Δ Θ a) (hB : ∀ b
 
 end SubOf
 
-/-- ⭐⭐**The subformula property** (every weak system): every hypothesis of a cut-free derivation
-    is a subformula up to instances of a formula of its end sequent, or of an equation. -/
+/-- ⭐⭐**The subformula property**: every hypothesis of a cut-free derivation is a subformula up
+    to instances of a formula of its end sequent, or of a seed. -/
 theorem Der.subformula : ∀ {C : Ctx} {Δ Θ : List (Hyp σ)} (d : Der σ false C Δ Θ) {z : Hyp σ},
     d.Mem z → SubOf Δ Θ z
   | _, _, _, .ax _ _ _ _, _, h => SubOf.mem h
@@ -270,7 +283,7 @@ theorem Der.subformula : ∀ {C : Ctx} {Δ Θ : List (Hyp σ)} (d : Der σ false
           (fun a ha => by
             simp only [List.mem_cons, List.mem_nil_iff, or_false] at ha
             subst ha
-            exact .inr ⟨⟨Γ.on C hx, WFF.eq t t⟩, trivial, .refl _⟩)
+            exact .inr ⟨⟨Γ.on C hx, WFF.eq t t⟩, .inl trivial, .refl _⟩)
           (by simp) (Der.subformula d h)
   | _, _, _, .repl hφ s t _ ha _ ra d, _, h => by
       rcases h with h | h | h
@@ -327,6 +340,18 @@ theorem Der.subformula : ∀ {C : Ctx} {Δ Θ : List (Hyp σ)} (d : Der σ false
       · exact SubOf.memL h
       · exact SubOf.memR h
       · exact Der.subformula d h
+  | C, _, _, @Der.inj _ _ _ _ Γ _ _ hx pre post hL d₁ d₂, _, h => by
+      rcases h with h | h | h | h
+      · exact SubOf.memL h
+      · exact SubOf.memR h
+      · refine SubOf.lift (A := []) (B := [_]) (by simp) ?_ (Der.subformula d₁ h)
+        simp only [List.mem_cons, List.mem_nil_iff, or_false]
+        rintro a rfl
+        exact .inr ⟨⟨Γ.on C hx, pre⟩, .inr (.inl ⟨post, hL⟩), .refl _⟩
+      · refine SubOf.lift (A := [_]) (B := []) ?_ (by simp) (Der.subformula d₂ h)
+        simp only [List.mem_cons, List.mem_nil_iff, or_false]
+        rintro a rfl
+        exact .inr ⟨⟨Γ.on C hx, post⟩, .inr (.inr ⟨pre, hL⟩), .refl _⟩
   | _, _, _, .cut hk _ _ _, _, _ => absurd hk Bool.false_ne_true
 
 /-- ⭐**Analytic in relation symbols**: every relation symbol of a cut-free derivation occurs in
@@ -335,14 +360,13 @@ theorem Der.occ_end {C : Ctx} {Δ Θ : List (Hyp σ)} (d : Der σ false C Δ Θ)
     (hz : d.Mem z) {r : σ.RelSyms} (ho : z.2.Occ r) : Hyps.Occ r (Δ ++ Θ) := by
   rcases d.subformula hz with ⟨x, hx, hs⟩ | ⟨e, he, hs⟩
   · exact ⟨x, hx, hs.occ r ho⟩
-  · exact (WFF.not_occ_of_isEq he r (hs.occ r ho)).elim
+  · exact (he.not_occ r (hs.occ r ho)).elim
 
-/-- ⭐⭐**The subformula property for natural deduction** (every weak system): a provable formula
-    has a cut-free sequent derivation whose hypotheses are all subformulas of it up to instances,
-    or of equations. -/
+/-- ⭐⭐**The subformula property for natural deduction**: a provable formula has a cut-free
+    sequent derivation whose hypotheses are all subformulas of it up to instances, or of seeds. -/
 theorem Proof.subformula {Γ : Ctx} {φ : WFF σ Γ} (p : Nonempty (Proof σ Γ [] φ)) :
     ∃ d : Der σ false Γ [] [⟨Γ, φ⟩], ∀ z, d.Mem z →
-      Hyp.Sub z ⟨Γ, φ⟩ ∨ ∃ e : Hyp σ, e.2.IsEq ∧ Hyp.Sub z e := by
+      Hyp.Sub z ⟨Γ, φ⟩ ∨ ∃ e : Hyp σ, e.Seed ∧ Hyp.Sub z e := by
   obtain ⟨d⟩ := Der.nd_iff.mp p
   obtain ⟨d'⟩ := Der.cutElim d (fun _ h => by cases h)
     (fun _ h => by

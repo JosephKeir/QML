@@ -131,6 +131,11 @@ inductive Der (σ : Signature) (k : Bool) : Ctx → List (Hyp σ) → List (Hyp 
   /-- ⭐**D: a new branch anywhere** (V13's `serial`), the focus staying. -/
   | serial {C : Ctx} {Δ Θ : List (Hyp σ)} (hD : ModalSys.D = true) {p : Pos}
       (hp : C.tree.Has p) : Der σ k (C.nu p hp) Δ Θ → Der σ k C Δ Θ
+  /-- ⭐**Injectivity** (plan §7.2j), at a place of the tree: the law's premise on the right, or
+      its conclusion on the left.  Never principal; its formulas have no relation symbol. -/
+  | inj {C Γ : Ctx} {Δ Θ : List (Hyp σ)} (hx : Γ.In C) {pre post : WFF σ (Γ.on C hx)}
+      (hL : InjInst _ pre post) :
+      Der σ k C Δ (⟨_, pre⟩ :: Θ) → Der σ k C (⟨_, post⟩ :: Δ) Θ → Der σ k C Δ Θ
   /-- ⭐**Cut**, in the calculus with cut only, at a place of the tree. -/
   | cut {C Γ : Ctx} {Δ Θ : List (Hyp σ)} (hk : k = true) (hx : Γ.In C) {φ : WFF σ (Γ.on C hx)} :
       Der σ k C Δ (⟨Γ.on C hx, φ⟩ :: Θ) → Der σ k C (⟨Γ.on C hx, φ⟩ :: Δ) Θ → Der σ k C Δ Θ
@@ -159,6 +164,7 @@ def Der.withCut : {C : Ctx} → {Δ Θ : List (Hyp σ)} → Der σ false C Δ Θ
   | _, _, _, .opnL h r d => .opnL h r d.withCut
   | _, _, _, .opnR h r ho d => .opnR h r ho d.withCut
   | _, _, _, .serial hD hp d => .serial hD hp d.withCut
+  | _, _, _, .inj hx hL d₁ d₂ => .inj hx hL d₁.withCut d₂.withCut
   | _, _, _, .cut hk _ _ _ => absurd hk (by decide)
 
 /-- ⭐**The height of a derivation**: the longest branch of rules above an axiom. -/
@@ -185,6 +191,7 @@ def Der.height {k : Bool} : {C : Ctx} → {Δ Θ : List (Hyp σ)} → Der σ k C
   | _, _, _, .opnL _ _ d => d.height + 1
   | _, _, _, .opnR _ _ _ d => d.height + 1
   | _, _, _, .serial _ _ d => d.height + 1
+  | _, _, _, .inj _ _ d₁ d₂ => max d₁.height d₂.height + 1
   | _, _, _, .cut _ _ d₁ d₂ => max d₁.height d₂.height + 1
 
 /-! ## Readings -/

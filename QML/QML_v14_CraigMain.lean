@@ -35,35 +35,62 @@ theorem Hyp.Reads.not_triv {C : Ctx} {x : Hyp σ} {Γ : Ctx} {φ : WFF σ Γ}
 
 /-! ## The invariant -/
 
+/-- Some injectivity flag is on. -/
+def ModalSys.HasInj : Prop := ∃ m k, ModalSys.inj m k = true
+
+theorem InjInst.hasInj {Γ : Ctx} {pre post : WFF σ Γ} (h : InjInst Γ pre post) :
+    ModalSys.HasInj := by
+  cases h with
+  | @box k hs => exact ⟨.box, k, hs⟩
+
 /-- ⭐**The invariant of the dispatcher**: the hypotheses on the tree, the right ones at places
-    reached from `f`, the left ones reached or trivial. -/
+    reached from `f`, the left ones reached or trivial; and, with an injectivity flag on, every
+    place reached (the laws stand anywhere). -/
 structure Craig.Inv (C : Ctx) (f : Pos) (Δ Θ : List (Hyp σ)) : Prop where
   inΔ : HypsIn Δ C
   inΘ : HypsIn Θ C
   left : ∀ x ∈ Δ, C.tree.Reach f x.1.focus ∨ x.Triv
   right : ∀ y ∈ Θ, C.tree.Reach f y.1.focus
+  all : ModalSys.HasInj → ∀ q, C.tree.Has q → C.tree.Reach f q
+
+/-- A larger tree with the same places reaches them all again. -/
+theorem Craig.all_back {L L' : Tree} {f : Pos} (h₁ : L.Sk L') (h₂ : L'.Sk L)
+    (h : ModalSys.HasInj → ∀ q, L.Has q → L.Reach f q) :
+    ModalSys.HasInj → ∀ q, L'.Has q → L'.Reach f q :=
+  fun hi q hq => (h hi q (h₂.has q hq)).mono h₁
+
+/-- A new branch hangs from a place reached. -/
+theorem Craig.all_nu {C Γ : Ctx} {f : Pos} (hL : Γ.tree = C.tree) (m : Pos) (hm : Γ.tree.Has m)
+    (h : ModalSys.HasInj → ∀ q, C.tree.Has q → C.tree.Reach f q) :
+    ModalSys.HasInj → ∀ q, (Γ.nu m hm).tree.Has q → (Γ.nu m hm).tree.Reach f q := by
+  intro hi q hq
+  have hS : C.tree.Sk (Γ.nu m hm).tree := (Ctx.in_nu hL m hm).tree.sk
+  rcases Tree.has_add hq with rfl | hq'
+  · exact ((h hi m (hL ▸ hm)).mono hS).arrow (Ctx.arrow_nu Γ m hm)
+  · exact (h hi q (hL ▸ hq')).mono hS
 
 namespace Craig.Inv
 
 variable {C : Ctx} {f : Pos} {Δ Θ : List (Hyp σ)}
 
-theorem mono (h : Craig.Inv C f Δ Θ) {C' : Ctx} (hC : C.In C') : Craig.Inv C' f Δ Θ :=
+theorem mono (h : Craig.Inv C f Δ Θ) {C' : Ctx} (hC : C.In C')
+    (hall : ModalSys.HasInj → ∀ q, C'.tree.Has q → C'.tree.Reach f q) : Craig.Inv C' f Δ Θ :=
   ⟨h.inΔ.mono hC, h.inΘ.mono hC, fun x hx => (h.left x hx).imp_left (Tree.Reach.mono hC.tree.sk),
-    fun y hy => (h.right y hy).mono hC.tree.sk⟩
+    fun y hy => (h.right y hy).mono hC.tree.sk, hall⟩
 
 theorem addL (h : Craig.Inv C f Δ Θ) {x : Hyp σ} (hx : x.1.In C)
     (hr : C.tree.Reach f x.1.focus ∨ x.Triv) : Craig.Inv C f (x :: Δ) Θ :=
   ⟨h.inΔ.cons hx, h.inΘ, fun y hy => by
     rcases List.mem_cons.mp hy with rfl | hy
     · exact hr
-    · exact h.left y hy, h.right⟩
+    · exact h.left y hy, h.right, h.all⟩
 
 theorem addR (h : Craig.Inv C f Δ Θ) {y : Hyp σ} (hy : y.1.In C)
     (hr : C.tree.Reach f y.1.focus) : Craig.Inv C f Δ (y :: Θ) :=
   ⟨h.inΔ, h.inΘ.cons hy, h.left, fun z hz => by
     rcases List.mem_cons.mp hz with rfl | hz
     · exact hr
-    · exact h.right z hz⟩
+    · exact h.right z hz, h.all⟩
 
 theorem reachL (h : Craig.Inv C f Δ Θ) {x : Hyp σ} (hx : x ∈ Δ) (hn : ¬ x.Triv) :
     C.tree.Reach f x.1.focus :=
@@ -125,15 +152,21 @@ theorem craigA {f : Pos} : ∀ {C : Ctx} {Δ Θ : List (Hyp σ)}, Der σ false C
   | _, _, _, .allR (Γ := Γ) (T := T) (hT := hT) (φ := φ) h r d, hf, I => by
       have hC := Ctx.in_addEntry r.tree T hT
       have hf' := hC.tree.sk.has _ hf
+      have hall := Craig.all_back hC.tree.sk
+        ((Tree.sk_modify (Layer.addE T) (fun _ => rfl) Γ.tree Γ.focus).2.trans
+          (by rw [r.tree]; exact Tree.Sk.refl _)) I.all
       exact CraigStmt.allR h r (I.right _ h) (hf' := hf')
-        (craigA d hf' ((I.mono hC).addR (y := ⟨_, φ.instEta⟩) (Ctx.In.refl _)
+        (craigA d hf' ((I.mono hC hall).addR (y := ⟨_, φ.instEta⟩) (Ctx.In.refl _)
           ((I.readR h r).mono hC.tree.sk)))
   | _, _, _, .exL (Γ := Γ) (T := T) (hT := hT) (φ := φ) h r d, hf, I => by
       have hC := Ctx.in_addEntry r.tree T hT
       have hf' := hC.tree.sk.has _ hf
       have hn := r.not_triv fun _ e => by cases e
+      have hall := Craig.all_back hC.tree.sk
+        ((Tree.sk_modify (Layer.addE T) (fun _ => rfl) Γ.tree Γ.focus).2.trans
+          (by rw [r.tree]; exact Tree.Sk.refl _)) I.all
       exact CraigStmt.exL h r (I.reachL h hn) (hf' := hf')
-        (craigA d hf' ((I.mono hC).addL (x := ⟨_, φ.instEta⟩) (Ctx.In.refl _)
+        (craigA d hf' ((I.mono hC hall).addL (x := ⟨_, φ.instEta⟩) (Ctx.In.refl _)
           (.inl ((I.readL h r fun _ e => by cases e).mono hC.tree.sk))))
   | _, _, _, .exR (Γ := Γ) (φ := φ) h r t d, hf, I => by
       exact CraigStmt.exR h r t (craigA d hf (I.addR (y := ⟨Γ, φ.inst t⟩) r.in (I.readR h r)))
@@ -153,8 +186,8 @@ theorem craigA {f : Pos} : ∀ {C : Ctx} {Δ Θ : List (Hyp σ)}, Der σ false C
       have hC := Ctx.in_nu r.tree m hm
       have hf' := hC.tree.sk.has _ hf
       exact CraigStmt.nuR h r (hf' := hf')
-        (craigA d hf' ((I.mono hC).addR (y := ⟨_, φ⟩) (Ctx.In.refl _)
-          ((I.readR h r).mono hC.tree.sk)))
+        (craigA d hf' ((I.mono hC (Craig.all_nu r.tree m hm I.all)).addR (y := ⟨_, φ⟩)
+          (Ctx.In.refl _) ((I.readR h r).mono hC.tree.sk)))
   | _, _, _, .nuL (Γ := Γ) (φ := φ) h r ha d, hf, I => by
       exact CraigStmt.nuL h r ha (craigA d hf (I.addL (x := ⟨Γ, φ.move (Γ.nuE _ _ ha)⟩) r.in
         (.inl (I.readL h r fun _ e => by cases e))))
@@ -171,29 +204,41 @@ theorem craigA {f : Pos} : ∀ {C : Ctx} {Δ Θ : List (Hyp σ)}, Der σ false C
   | _, _, _, .opnL (Γ := Γ) (y := y) (hy := hy) (φ := φ) h r d, hf, I => by
       have hC := Ctx.in_openW r.tree y hy
       have hf' := hC.tree.sk.has _ hf
+      have hall := Craig.all_back hC.tree.sk
+        ((Tree.openW_sk Γ.tree y).trans (by rw [r.tree]; exact Tree.Sk.refl _)) I.all
       exact CraigStmt.opnL h r (hf' := hf')
-        (craigA d hf' ((I.mono hC).addL (x := ⟨_, φ⟩) (Ctx.In.refl _)
+        (craigA d hf' ((I.mono hC hall).addL (x := ⟨_, φ⟩) (Ctx.In.refl _)
           (.inl ((I.readL h r fun _ e => by cases e).mono hC.tree.sk))))
   | _, _, _, .opnR (Γ := Γ) (y := y) (hy := hy) (φ := φ) h r ho d, hf, I => by
       have hC := Ctx.in_openW r.tree y hy
       have hf' := hC.tree.sk.has _ hf
+      have hall := Craig.all_back hC.tree.sk
+        ((Tree.openW_sk Γ.tree y).trans (by rw [r.tree]; exact Tree.Sk.refl _)) I.all
       exact CraigStmt.opnR h r ho (hf' := hf')
-        (craigA d hf' ((I.mono hC).addR (y := ⟨_, φ⟩) (Ctx.In.refl _)
+        (craigA d hf' ((I.mono hC hall).addR (y := ⟨_, φ⟩) (Ctx.In.refl _)
           ((I.readR h r).mono hC.tree.sk)))
   | C, _, _, .serial hD hp d, hf, I => by
       have hC : C.In (C.nu _ hp) := (Ctx.inc_nu C _ hp).in
       have hf' := hC.tree.sk.has _ hf
-      exact CraigStmt.serial hD hp (hf' := hf') (craigA d hf' (I.mono hC))
+      exact CraigStmt.serial hD hp (hf' := hf')
+        (craigA d hf' (I.mono hC (Craig.all_nu rfl _ hp I.all)))
+  | C, _, _, @Der.inj _ _ _ _ Γ _ _ hx pre post hL d₁ d₂, hf, I => by
+      have hr : C.tree.Reach f Γ.focus := I.all hL.hasInj _ (hx.tree.sk.has _ Γ.here)
+      exact CraigStmt.inj hx hL (craigA d₁ hf (I.addR (y := ⟨_, pre⟩) (Ctx.on_in Γ C hx) hr))
+        (craigA d₂ hf (I.addL (x := ⟨_, post⟩) (Ctx.on_in Γ C hx) (.inl hr)))
   | _, _, _, .cut hk _ _ _, _, _ => absurd hk Bool.false_ne_true
 
 /-! ## The theorem -/
 
-/-- ⭐⭐**Craig interpolation for tree sequents** (every weak system): a derivation, with cut or
-    without, of a sequent whose hypotheses lie at places of the context's tree reached from its
-    focus, split into two parts, has an interpolant at the context. -/
+/-- ⭐⭐**Craig interpolation for tree sequents** (every weak system, and the injectivity laws): a
+    derivation, with cut or without, of a sequent whose hypotheses lie at places of the context's
+    tree reached from its focus, split into two parts, has an interpolant at the context.  With an
+    injectivity flag on, the focus must reach every place of the tree (the root does, for trees
+    grown from it): the laws stand anywhere. -/
 theorem Der.craig {k : Bool} {Γ : Ctx} {Δ₁ Θ₁ Δ₂ Θ₂ : List (Hyp σ)}
     (d : Der σ k Γ (Δ₁ ++ Δ₂) (Θ₁ ++ Θ₂)) (h₁ : HypsIn (Δ₁ ++ Θ₁) Γ) (h₂ : HypsIn (Δ₂ ++ Θ₂) Γ)
-    (hr : ∀ x ∈ Δ₁ ++ Θ₁ ++ (Δ₂ ++ Θ₂), Γ.tree.Reach Γ.focus x.1.focus) :
+    (hr : ∀ x ∈ Δ₁ ++ Θ₁ ++ (Δ₂ ++ Θ₂), Γ.tree.Reach Γ.focus x.1.focus)
+    (hall : ModalSys.HasInj → ∀ q, Γ.tree.Has q → Γ.tree.Reach Γ.focus q) :
     ∃ χ : WFF σ Γ, Itp Γ Γ.focus Γ.here Δ₁ Θ₁ Δ₂ Θ₂ χ := by
   have hΔ : HypsIn (Δ₁ ++ Δ₂) Γ := HypsIn.append h₁.app_left h₂.app_left
   have hΘ : HypsIn (Θ₁ ++ Θ₂) Γ := HypsIn.append h₁.app_right h₂.app_right
@@ -204,13 +249,15 @@ theorem Der.craig {k : Bool} {Γ : Ctx} {Δ₁ Θ₁ Δ₂ Θ₂ : List (Hyp σ)
   obtain ⟨d'⟩ := Der.cutElim dt hΔ hΘ
   have I : Craig.Inv Γ Γ.focus (Δ₁ ++ Δ₂) (Θ₁ ++ Θ₂) :=
     ⟨hΔ, hΘ, fun x hx => .inl (hr x (by simp only [List.mem_append] at hx ⊢; tauto)),
-      fun y hy => hr y (by simp only [List.mem_append] at hy ⊢; tauto)⟩
+      fun y hy => hr y (by simp only [List.mem_append] at hy ⊢; tauto), hall⟩
   exact craigA d' Γ.here I Δ₁ Θ₁ Δ₂ Θ₂ (List.Subset.refl _) (List.Subset.refl _) h₁ h₂
 
-/-- ⭐⭐**Craig interpolation** (every weak system): if `φ → ψ` is provable at a context, so are
-    `φ → χ` and `χ → ψ` for a formula `χ` at the context whose relation symbols occur in both `φ`
-    and `ψ`. -/
-theorem Proof.craig {Γ : Ctx} {φ ψ : WFF σ Γ} (p : Nonempty (Proof σ Γ [] (φ.imp ψ))) :
+/-- ⭐⭐**Craig interpolation** (every weak system, and the injectivity laws): if `φ → ψ` is
+    provable at a context, so are `φ → χ` and `χ → ψ` for a formula `χ` at the context whose
+    relation symbols occur in both `φ` and `ψ`.  With an injectivity flag on, the context's focus
+    must reach every place of its tree. -/
+theorem Proof.craig {Γ : Ctx} {φ ψ : WFF σ Γ} (p : Nonempty (Proof σ Γ [] (φ.imp ψ)))
+    (hall : ModalSys.HasInj → ∀ q, Γ.tree.Has q → Γ.tree.Reach Γ.focus q) :
     ∃ χ : WFF σ Γ, Nonempty (Proof σ Γ [] (φ.imp χ)) ∧ Nonempty (Proof σ Γ [] (χ.imp ψ)) ∧
       ∀ r, χ.Occ r → φ.Occ r ∧ ψ.Occ r := by
   have hx := Ctx.In.refl Γ
@@ -230,7 +277,7 @@ theorem Proof.craig {Γ : Ctx} {φ ψ : WFF σ Γ} (p : Nonempty (Proof σ Γ []
     (fun x hx => by
       simp only [List.append_nil, List.nil_append, List.mem_append, List.mem_cons,
         List.mem_nil_iff, or_false] at hx
-      rcases hx with rfl | rfl <;> exact Tree.Reach.refl _ _)
+      rcases hx with rfl | rfl <;> exact Tree.Reach.refl _ _) hall
   obtain ⟨dr⟩ := I.right
   obtain ⟨dl⟩ := I.left
   refine ⟨χ, Der.nd_iff.mpr ⟨.impR List.mem_cons_self ?_⟩,

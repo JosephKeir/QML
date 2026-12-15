@@ -413,6 +413,15 @@ theorem permR {x : Hyp σ} {m : ℕ} (ih : ∀ m' < m, CutStmt x m') {C : Ctx}
       obtain ⟨e⟩ := ih _ (by simp only [Der.height] at hm; omega) d d₂' le_rfl (hx.trans hC)
         (HypsIn.mono hΔ hC) (HypsIn.mono hΘ hC) s₁ t₁ s₂ t₂
       exact ⟨.serial hD hp e⟩
+  | @inj _ Γ _ _ hx' pre post hL d d' =>
+      have ho := Ctx.on_in Γ C hx'
+      obtain ⟨e⟩ := ih _ (by simp only [Der.height] at hm; omega) d d₂ le_rfl hx hΔ
+        (Θ := ⟨Γ.on C hx', pre⟩ :: Θ) (HypsIn.cons (hx := ho) hΘ) s₁ (t₁.cons _) s₂
+        (t₂.trans (List.subset_cons_self _ _))
+      obtain ⟨e'⟩ := ih _ (by simp only [Der.height] at hm; omega) d' d₂ le_rfl hx
+        (Δ := ⟨Γ.on C hx', post⟩ :: Δ) (HypsIn.cons (hx := ho) hΔ) hΘ
+        (List.cons_subset_cons _ s₁) t₁ (s₂.mono (List.subset_cons_self _ _)) t₂
+      exact ⟨.inj hx' hL e e'⟩
   | cut hk => exact absurd hk (by decide)
 
 /-! ## Up the right derivation -/
@@ -568,6 +577,15 @@ theorem permL {x : Hyp σ} {m : ℕ} (ih : ∀ m' < m, CutStmt x m') {C : Ctx}
       obtain ⟨e⟩ := ih _ (by simp only [Der.height] at hm; omega) d₁' d le_rfl (hx.trans hC)
         (HypsIn.mono hΔ hC) (HypsIn.mono hΘ hC) s₁ t₁ s₂ t₂
       exact ⟨.serial hD hp e⟩
+  | @inj _ Γ _ _ hx' pre post hL d d' =>
+      have ho := Ctx.on_in Γ C hx'
+      obtain ⟨e⟩ := ih _ (by simp only [Der.height] at hm; omega) d₁ d le_rfl hx hΔ
+        (Θ := ⟨Γ.on C hx', pre⟩ :: Θ) (HypsIn.cons (hx := ho) hΘ) s₁ (t₁.mono (ss _)) s₂
+        (List.cons_subset_cons _ t₂)
+      obtain ⟨e'⟩ := ih _ (by simp only [Der.height] at hm; omega) d₁ d' le_rfl hx
+        (Δ := ⟨Γ.on C hx', post⟩ :: Δ) (HypsIn.cons (hx := ho) hΔ) hΘ (s₁.trans (sd _)) t₁
+        (s₂.cons _) t₂
+      exact ⟨.inj hx' hL e e'⟩
   | cut hk => exact absurd hk (by decide)
 
 /-! ## Both rules act on the cut hypothesis -/
@@ -1020,6 +1038,10 @@ theorem cutElim : ∀ {C : Ctx} {Δ Θ : List (Hyp σ)}, Der σ true C Δ Θ →
   | C, _, _, .serial hD hp d, hΔ, hΘ =>
       have hC : C.In (C.nu _ hp) := (C.inc_nu _ hp).in
       (cutElim d (HypsIn.mono hΔ hC) (HypsIn.mono hΘ hC)).map (.serial hD hp)
+  | C, _, _, @Der.inj _ _ _ _ Γ _ _ hx pre post hL d₁ d₂, hΔ, hΘ =>
+      have ho := Ctx.on_in Γ C hx
+      (cutElim d₁ hΔ (HypsIn.cons (hx := ho) hΘ)).elim fun e₁ =>
+        (cutElim d₂ (HypsIn.cons (hx := ho) hΔ) hΘ).map (.inj hx hL e₁)
   | C, _, _, Der.cut (Γ := Γ) (φ := φ) _ hx d₁ d₂, hΔ, hΘ =>
       have ho := Ctx.on_in Γ C hx
       (cutElim d₁ hΔ (HypsIn.cons (hx := ho) hΘ)).elim fun e₁ =>

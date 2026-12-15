@@ -82,6 +82,7 @@ noncomputable def model (H : Henk g S) (hSer : Serial g) : Model.{0} σ where
   ext_R := @fun _ _ _ _ h => posExt_acc h
   cont x v h := cont H x v h
   pos_inj hE hV := pos_inj H hE hV
+  ev_injK := fun hs hk e => ev_injK H hs hk e
 
 end Canon
 

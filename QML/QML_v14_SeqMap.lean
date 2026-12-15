@@ -62,6 +62,53 @@ theorem WFF.move_congr' {Γ Γ' : Ctx} {ρ ρ' : Pos → Pos} {ν ν' : Root →
   eq_of_heq ((WFF.move_fix (Ctx.Inc.refl Γ').moves rfl (fun _ _ => rfl) (φ.move N)).symm.trans
     (WFF.move_move N (Ctx.Inc.refl Γ').moves N' rfl e en φ))
 
+/-! ## The injectivity laws along a map -/
+
+/-- Bodies at `ν`'s new branches of equal places, sent to the same `l`. -/
+theorem WFF.move_nuE_heq {Γ : Ctx} {m m' : Pos} (e : m = m') {hm : Γ.tree.Has m}
+    {hm' : Γ.tree.Has m'} {l : Pos} (ha : Γ.tree.Arrow m l) (ha' : Γ.tree.Arrow m' l)
+    {A : WFF σ (Γ.nu m hm)} {B : WFF σ (Γ.nu m' hm')} (h : HEq A B) :
+    A.move (Γ.nuE m hm ha) = B.move (Γ.nuE m' hm' ha') := by
+  subst e; cases h; rfl
+
+/-- ⭐**The injectivity laws carry along maps of trees**: the premise as `νL`'s instance
+    (`WFF.move_square`), the conclusion as `≡` (`WFF.eqH_move`). -/
+theorem InjInst.move {Γ Γ' : Ctx} {ρ : Pos → Pos} {ν : Root → Name} (N : Γ.Moves ρ Γ' ν)
+    {pre post : WFF σ Γ} (h : InjInst Γ pre post) : InjInst Γ' (pre.move N) (post.move N) := by
+  cases h with
+  | @box k hs t ha B x y =>
+    have ha' : Γ'.tree.ArrowK k Γ'.focus (ρ t) := by
+      rw [N.view.focus]; exact N.view.tree.arrowK ha
+    have ha'' : Γ'.tree.Arrow (ρ Γ.focus) (ρ t) := N.view.tree.arrow ha.arrow
+    have e₁ : (WFF.eqH (.nu B) x y).move N =
+        WFF.eqH (.nu (B.move ρ ν)) (Term.move N.view x) (Term.move N.view y) :=
+      WFF.eqH_move (.nu B) N x y
+    have e₂ : WFF.nu (ρ Γ.focus) (N.has Γ.here) ((WFF.eqHNu x y).move (N.nu Γ.focus Γ.here)) =
+        WFF.nu Γ'.focus Γ'.here (WFF.eqHNu (Term.move N.view x) (Term.move N.view y)) := by
+      have := e₁
+      rw [WFF.eqH_nu, WFF.eqH_nu] at this
+      exact this
+    injection e₂ with _ em hb
+    have ep : ∀ q, (Γ.nu Γ.focus Γ.here).tree.Has q →
+        ρ (upd (fun p => p) (Γ.newAt Γ.focus) t q) =
+          upd (fun p => p) (Γ'.newAt (ρ Γ.focus)) (ρ t)
+            (upd ρ (Γ.newAt Γ.focus) (Γ'.newAt (ρ Γ.focus)) q) := fun q hq => by
+      by_cases hq' : q = Γ.newAt Γ.focus
+      · rw [hq', upd_self, upd_self, upd_self]
+      · have hq₀ : Γ.tree.Has q := (Tree.has_add hq).resolve_left hq'
+        rw [upd_ne hq', upd_ne hq', upd_ne (Γ'.toView.ne_newAt (N.has hq₀) (ρ Γ.focus))]
+    have en : ∀ r, (Γ.nu Γ.focus Γ.here).tree.HasRoot r →
+        ν ⟨upd (fun p => p) (Γ.newAt Γ.focus) t r.pos, r.name⟩ = ν r := fun r hr => by
+      rw [upd_ne (Γ.toView.ne_newAt (Tree.hasRoot_add hr).has Γ.focus)]
+    have epre : ((WFF.eqHNu x y).move (Γ.nuE Γ.focus Γ.here ha.arrow)).move N =
+        (WFF.eqHNu (Term.move N.view x) (Term.move N.view y)).move
+          (Γ'.nuE Γ'.focus Γ'.here ha'.arrow) := by
+      rw [WFF.move_square _ (Γ.nuE Γ.focus Γ.here ha.arrow) N (N.nu Γ.focus Γ.here)
+        (Γ'.nuE (ρ Γ.focus) (N.has Γ.here) ha'') ep en]
+      exact WFF.move_nuE_heq em ha'' ha'.arrow hb
+    rw [epre, e₁]
+    exact InjInst.box hs ha' _ _
+
 /-- ⭐**A place of the tree**: the context `C` focused at `p`. -/
 def Ctx.place (C : Ctx) (p : Pos) (hp : C.tree.Has p) : Ctx where
   toView := ⟨C.tree, C.bd, p, C.good, hp⟩
@@ -414,6 +461,16 @@ theorem mapH {k : Bool} : ∀ {C : Ctx} {Δ Θ : List (Hyp σ)} (d : Der σ k C 
       obtain ⟨d', hd'⟩ := mapH d M hsd (hΔ.cons (Ctx.on_in Γ C hx)) hΘ
         (hΔ'.cons (Ctx.on_in _ C' hx₁)) hΘ' (rΔ.cons (.mk O (.eq t t))) rΘ
       exact ⟨.refl hx₁ (t.move O.view) d', by simp only [Der.height]; omega⟩
+  | C, Δ, Θ, @inj _ _ _ _ Γ _ _ hx pre post hL d₁ d₂, C', ρ, ν, M, hsd, Δ', Θ',
+      hΔ, hΘ, hΔ', hΘ', rΔ, rΘ => by
+      have hp : C'.tree.Has (ρ Γ.focus) := M.has (hx.tree.sk.has _ Γ.here)
+      have hx₁ := Ctx.place_in C' _ hp
+      have O : (Γ.on C hx).Moves ρ ((C'.place _ hp).on C' hx₁) ν := ⟨⟨rfl, M⟩, hsd⟩
+      obtain ⟨d₁', h₁⟩ := mapH d₁ M hsd hΔ (hΘ.cons (Ctx.on_in Γ C hx)) hΔ'
+        (hΘ'.cons (Ctx.on_in _ C' hx₁)) rΔ (rΘ.cons (.mk O pre))
+      obtain ⟨d₂', h₂⟩ := mapH d₂ M hsd (hΔ.cons (Ctx.on_in Γ C hx)) hΘ
+        (hΔ'.cons (Ctx.on_in _ C' hx₁)) hΘ' (rΔ.cons (.mk O post)) rΘ
+      exact ⟨.inj hx₁ (hL.move O) d₁' d₂', by simp only [Der.height]; omega⟩
   | C, Δ, Θ, .repl (Γ := Γ) (φ := φ) hφ s t he ha re ra d, C', ρ, ν, M, hsd, Δ', Θ', hΔ, hΘ,
       hΔ', hΘ', rΔ, rΘ => by
       obtain ⟨e', he', rex⟩ := rΔ _ he
