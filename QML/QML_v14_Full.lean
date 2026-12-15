@@ -90,6 +90,8 @@ def Model.one (σ : Signature) : Model.{0} σ where
   pos_inj _ _ := rfl
   ev_injK _ _ _ := rfl
   cont_injK _ _ _ _ _ := rfl
+  ev_liftK _ _ _ := rfl
+  cont_liftK _ _ _ _ := rfl
 
 /-! ## Every term has a value there -/
 

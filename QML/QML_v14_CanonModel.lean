@@ -84,6 +84,8 @@ noncomputable def model (H : Henk g S) (hSer : Serial g) : Model.{0} σ where
   pos_inj hE hV := pos_inj H hE hV
   ev_injK := fun hs hk e => ev_injK H hs hk e
   cont_injK := fun hs hk hp hq e => cont_injK H hs hk hp hq e
+  ev_liftK := fun hs hk e => ev_liftK H hs hk e
+  cont_liftK := fun hs hk hE hV => cont_liftK H hs hk hE hV
 
 end Canon
 

@@ -99,6 +99,38 @@ theorem WFF.subst_instEta {θ : Subst σ} {Γ Δ : Ctx} (h : θ.OnC Γ Δ) {T : 
 
 /-! ## The injectivity laws under substitution -/
 
+/-- ⭐**A lift law's premise under a substitution**: the body substituted, taken at `t`. -/
+theorem WFF.liftPre_subst {θ : Subst σ} {Γ Δ : Ctx} (h : θ.OnC Γ Δ) {k : Kind} {t : Pos}
+    (hl : Γ.tree.LiftK k Γ.focus t) (hl' : Δ.tree.LiftK k Δ.focus t)
+    {ψ : WFF σ (Γ.nu Γ.focus Γ.here)} {ψ' : WFF σ (Δ.nu Δ.focus Δ.here)}
+    (hm' : Δ.tree.Has Γ.focus)
+    (hb : HEq (WFF.subst (h.nu Γ.focus Γ.here hm') ψ) ψ') :
+    WFF.subst h (WFF.nu t hl.has (ψ.move (Γ.liftE Γ.focus Γ.here hl.has (Γ.liftArrow hl)))) =
+      WFF.nu t hl'.has (ψ'.move (Δ.liftE Δ.focus Δ.here hl'.has (Δ.liftArrow hl'))) := by
+  have em : Γ.focus = Δ.focus := h.view.focus.symm
+  have ha'' : (Δ.nu t hl'.has).tree.Arrow Γ.focus (Δ.newAt t) := by
+    rw [em]; exact Δ.liftArrow hl'
+  have enf : Δ.newAt Γ.focus = Γ.newAt Γ.focus := by
+    change Δ.bd :: Γ.focus = Γ.bd :: Γ.focus
+    rw [h.view.bd]
+  have ent : Δ.newAt t = Γ.newAt t := by
+    change Δ.bd :: t = Γ.bd :: t
+    rw [h.view.bd]
+  have ex : WFF.move (Δ.liftE Γ.focus hm' hl'.has ha'') (WFF.subst (h.nu Γ.focus Γ.here hm') ψ) =
+      WFF.subst (h.nu t hl.has hl'.has) (ψ.move (Γ.liftE Γ.focus Γ.here hl.has (Γ.liftArrow hl))) :=
+    eq_of_heq (WFF.move_subst (h.nu Γ.focus Γ.here hm') (h.nu t hl.has hl'.has)
+      (Γ.liftE Γ.focus Γ.here hl.has (Γ.liftArrow hl)) (Δ.liftE Γ.focus hm' hl'.has ha'') rfl
+      (fun p _ => by rw [enf, ent]) (fun r hr => by
+        have hr' := Tree.hasRoot_add hr
+        change SubE.Moved _ _ (θ.root r)
+          (θ.root ⟨upd (fun p => p) (Γ.newAt Γ.focus) (Γ.newAt t) r.pos, r.name⟩)
+        rw [upd_ne (Γ.toView.ne_newAt hr'.has Γ.focus)]
+        exact SubE.Moved.refl (L := Δ.tree)
+          (fun q hq => upd_ne (Δ.toView.ne_newAt hq Γ.focus))
+          (h.view.ok.rootIn (View.good _) hr')) _)
+  change WFF.nu t _ (WFF.subst (h.nu t hl.has _) _) = _
+  rw [← ex, WFF.move_liftE_heq em ha'' (Δ.liftArrow hl') hb]
+
 /-- ⭐**The injectivity laws carry along substitutions**: the premise as `νL`'s instance
     (`WFF.move_subst`), the conclusion as `≡` (`WFF.subst_eqH`). -/
 theorem InjInst.subst {θ : Subst σ} {Γ Δ : Ctx} (h : θ.OnC Γ Δ) {pre post : WFF σ Γ}
@@ -163,6 +195,32 @@ theorem InjInst.subst {θ : Subst σ} {Γ Δ : Ctx} (h : θ.OnC Γ Δ) {pre post
             (h.view.ok.rootIn (View.good _) hr')) _)
     rw [← ex, e₁, WFF.move_nuE_heq em ha'' ha'.arrow hb']
     exact InjInst.dia hs ha' _ _
+  | @liftB k hs t hl B x y =>
+    have hl' : Δ.tree.LiftK k Δ.focus t := by
+      rw [h.view.focus]; exact h.view.ok.sk.liftK hl
+    have hm' : Δ.tree.Has Γ.focus := h.view.ok.sk.has _ Γ.here
+    have e₁ := WFF.subst_eqH (.nu B) h x y
+    have e₂ : WFF.nu Γ.focus hm' (WFF.subst (h.nu Γ.focus Γ.here hm') (WFF.eqHNu x y)) =
+        WFF.nu Δ.focus Δ.here (WFF.eqHNu (Term.subst h.view x) (Term.subst h.view y)) := by
+      have := e₁
+      rw [WFF.eqH_nu, WFF.eqH_nu] at this
+      exact this
+    injection e₂ with _ _ hb
+    rw [WFF.liftPre_subst h hl hl' hm' hb, e₁]
+    exact InjInst.liftB hs hl' _ _
+  | @liftD k hs t hl A x y =>
+    have hl' : Δ.tree.LiftK k Δ.focus t := by
+      rw [h.view.focus]; exact h.view.ok.sk.liftK hl
+    have hm' : Δ.tree.Has Γ.focus := h.view.ok.sk.has _ Γ.here
+    have e₁ := WFF.subst_eqH (.dia A) h x y
+    have e₂ : WFF.nu Γ.focus hm' (WFF.subst (h.nu Γ.focus Γ.here hm') (WFF.eqHDiaNu x y)) =
+        WFF.nu Δ.focus Δ.here (WFF.eqHDiaNu (Term.subst h.view x) (Term.subst h.view y)) := by
+      have := e₁
+      rw [WFF.eqH_dia_nu, WFF.eqH_dia_nu] at this
+      exact this
+    injection e₂ with _ _ hb
+    rw [WFF.liftPre_subst h hl hl' hm' hb, e₁]
+    exact InjInst.liftD hs hl' _ _
 
 /-! ## Hypotheses and their images -/
 

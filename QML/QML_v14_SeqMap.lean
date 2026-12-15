@@ -84,6 +84,42 @@ theorem WFF.nu_goto_imp_heq {Γ : Ctx} {m m' : Pos} {hm : Γ.tree.Has m} {hm' : 
   obtain ⟨-, rfl⟩ := WFF.imp.inj (eq_of_heq h₃)
   exact ⟨rfl, HEq.rfl⟩
 
+/-- Bodies at `ν`'s new branches of equal places, sent to the same `ν_t`'s by the lift. -/
+theorem WFF.move_liftE_heq {Γ : Ctx} {m m' : Pos} (e : m = m') {hm : Γ.tree.Has m}
+    {hm' : Γ.tree.Has m'} {t : Pos} {ht : Γ.tree.Has t}
+    (ha : (Γ.nu t ht).tree.Arrow m (Γ.newAt t)) (ha' : (Γ.nu t ht).tree.Arrow m' (Γ.newAt t))
+    {A : WFF σ (Γ.nu m hm)} {B : WFF σ (Γ.nu m' hm')} (h : HEq A B) :
+    A.move (Γ.liftE m hm ht ha) = B.move (Γ.liftE m' hm' ht ha') := by
+  subst e; cases h; rfl
+
+/-- ⭐**A lift law's premise along a map**: the body's image, taken at the image of `t`. -/
+theorem WFF.liftPre_move {Γ Γ' : Ctx} {ρ : Pos → Pos} {ν : Root → Name} (N : Γ.Moves ρ Γ' ν)
+    {k : Kind} {t : Pos} (hl : Γ.tree.LiftK k Γ.focus t) (hl' : Γ'.tree.LiftK k Γ'.focus (ρ t))
+    {ψ : WFF σ (Γ.nu Γ.focus Γ.here)} {ψ' : WFF σ (Γ'.nu Γ'.focus Γ'.here)}
+    (hb : HEq (ψ.move (N.nu Γ.focus Γ.here)) ψ') :
+    (WFF.nu t hl.has (ψ.move (Γ.liftE Γ.focus Γ.here hl.has (Γ.liftArrow hl)))).move N =
+      WFF.nu (ρ t) hl'.has (ψ'.move (Γ'.liftE Γ'.focus Γ'.here hl'.has (Γ'.liftArrow hl'))) := by
+  have em : ρ Γ.focus = Γ'.focus := N.view.focus.symm
+  have ha'' : (Γ'.nu (ρ t) hl'.has).tree.Arrow (ρ Γ.focus) (Γ'.newAt (ρ t)) := by
+    rw [em]; exact Γ'.liftArrow hl'
+  have ep : ∀ q, (Γ.nu Γ.focus Γ.here).tree.Has q →
+      upd ρ (Γ.newAt t) (Γ'.newAt (ρ t)) (upd (fun p => p) (Γ.newAt Γ.focus) (Γ.newAt t) q) =
+        upd (fun p => p) (Γ'.newAt (ρ Γ.focus)) (Γ'.newAt (ρ t))
+          (upd ρ (Γ.newAt Γ.focus) (Γ'.newAt (ρ Γ.focus)) q) := fun q hq => by
+    by_cases hq' : q = Γ.newAt Γ.focus
+    · subst hq'
+      simp only [upd_self]
+    · have hq₀ : Γ.tree.Has q := (Tree.has_add hq).resolve_left hq'
+      rw [upd_ne hq', upd_ne hq', upd_ne (Γ.toView.ne_newAt hq₀ t),
+        upd_ne (Γ'.toView.ne_newAt (N.has hq₀) (ρ Γ.focus))]
+  have en : ∀ r, (Γ.nu Γ.focus Γ.here).tree.HasRoot r →
+      ν ⟨upd (fun p => p) (Γ.newAt Γ.focus) (Γ.newAt t) r.pos, r.name⟩ = ν r := fun r hr => by
+    rw [upd_ne (Γ.toView.ne_newAt (Tree.hasRoot_add hr).has Γ.focus)]
+  change WFF.nu (ρ t) (N.has hl.has) ((ψ.move _).move (N.nu t hl.has)) = _
+  rw [WFF.move_square _ (Γ.liftE Γ.focus Γ.here hl.has (Γ.liftArrow hl)) (N.nu t hl.has)
+    (N.nu Γ.focus Γ.here) (Γ'.liftE (ρ Γ.focus) (N.has Γ.here) hl'.has ha'') ep en,
+    WFF.move_liftE_heq em ha'' (Γ'.liftArrow hl') hb]
+
 /-- ⭐**The injectivity laws carry along maps of trees**: the premise as `νL`'s instance
     (`WFF.move_square`), the conclusion as `≡` (`WFF.eqH_move`). -/
 theorem InjInst.move {Γ Γ' : Ctx} {ρ : Pos → Pos} {ν : Root → Name} (N : Γ.Moves ρ Γ' ν)
@@ -149,6 +185,34 @@ theorem InjInst.move {Γ Γ' : Ctx} {ρ : Pos → Pos} {ν : Root → Name} (N :
     rw [WFF.move_square _ (Γ.nuE Γ.focus Γ.here ha.arrow) N (N.nu Γ.focus Γ.here)
       (Γ'.nuE (ρ Γ.focus) (N.has Γ.here) ha'') ep en, WFF.move_nuE_heq em ha'' ha'.arrow hb', e₁]
     exact InjInst.dia hs ha' _ _
+  | @liftB k hs t hl B x y =>
+    have hl' : Γ'.tree.LiftK k Γ'.focus (ρ t) := by
+      rw [N.view.focus]; exact N.view.tree.liftK hl
+    have e₁ : (WFF.eqH (.nu B) x y).move N =
+        WFF.eqH (.nu (B.move ρ ν)) (Term.move N.view x) (Term.move N.view y) :=
+      WFF.eqH_move (.nu B) N x y
+    have e₂ : WFF.nu (ρ Γ.focus) (N.has Γ.here) ((WFF.eqHNu x y).move (N.nu Γ.focus Γ.here)) =
+        WFF.nu Γ'.focus Γ'.here (WFF.eqHNu (Term.move N.view x) (Term.move N.view y)) := by
+      have := e₁
+      rw [WFF.eqH_nu, WFF.eqH_nu] at this
+      exact this
+    injection e₂ with _ _ hb
+    rw [WFF.liftPre_move N hl hl' hb, e₁]
+    exact InjInst.liftB hs hl' _ _
+  | @liftD k hs t hl A x y =>
+    have hl' : Γ'.tree.LiftK k Γ'.focus (ρ t) := by
+      rw [N.view.focus]; exact N.view.tree.liftK hl
+    have e₁ : (WFF.eqH (.dia A) x y).move N =
+        WFF.eqH (.dia (A.move ρ ν)) (Term.move N.view x) (Term.move N.view y) :=
+      WFF.eqH_move (.dia A) N x y
+    have e₂ : WFF.nu (ρ Γ.focus) (N.has Γ.here) ((WFF.eqHDiaNu x y).move (N.nu Γ.focus Γ.here)) =
+        WFF.nu Γ'.focus Γ'.here (WFF.eqHDiaNu (Term.move N.view x) (Term.move N.view y)) := by
+      have := e₁
+      rw [WFF.eqH_dia_nu, WFF.eqH_dia_nu] at this
+      exact this
+    injection e₂ with _ _ hb
+    rw [WFF.liftPre_move N hl hl' hb, e₁]
+    exact InjInst.liftD hs hl' _ _
 
 /-- ⭐**A place of the tree**: the context `C` focused at `p`. -/
 def Ctx.place (C : Ctx) (p : Pos) (hp : C.tree.Has p) : Ctx where

@@ -1324,7 +1324,7 @@ case split).
   step 2 (injectivity) and step 3 (onto).
 * Everything rebuilds; `cc14` still prints CHOICE-OK.
 
-**Step 2, injectivity: box row committed (`afd41ce`); dia row BUILT (uncommitted); lifts next.**
+**Step 2, injectivity: DONE: box row `afd41ce`, dia row `cbcdb61`, lift rows committed after.**
 * *Shape.*  One law predicate, `InjInst Γ pre post` (`QML_v14_Proof`), and one rule per
   calculus:
   * `Proof.inj : InjInst Γ pre post → Proof Γ H pre → Proof Γ H post`;
@@ -1354,7 +1354,7 @@ case split).
   with an injectivity flag on (`ModalSys.HasInj`), `f` reaches every place.  It is kept by the
   tree-growing rules (`Craig.all_nu`, `Craig.all_back`).  `Der.craig`/`Proof.craig` take it as a
   hypothesis, which only binds when a flag is on.
-* **Dia row: BUILT (2026-12-15, uncommitted).**
+* **Dia row: committed (`cbcdb61`).**
   * `InjInst.dia`: `post = x ≡ y` (`◇A`).  `pre` is `νL`'s instance at `t` of
     `□(both contents present, ≡)`, i.e. `(goto c (WFF.eqHDiaBoth x y)).move (Γ.nuE …)`.
     `WFF.eqHDiaBoth` is the consequent of `≡`'s `□`-body (`WFF.eqH_dia_both`, in `EqHDef`).
@@ -1363,8 +1363,32 @@ case split).
   * `Model.cont_injK`; `sat_inj`'s dia case (presence by `Model.diaVal_some`).
   * `Canon.cont_injK`, as `Canon.pos_inj`: `WFF.diaBothAt` (`diaFact`'s consequent),
     `Proof.diaBoth_of_eq`, `WFF.goto_imp_cons`.  `completeness` holds with the dia flags on.
-* *Next*: the lift rows, agreement at every successor of `t`, with a move along the composite
-  (4) or side (5) arrow.  They follow from the box/dia rows when `t` has a successor.
+* **Lift rows: committed (2026-12-15).**
+  * *Pairs*: `Tree.LiftK L k s t` (`QML_v14_Tree`), V13's `ModalSys.lifts` as patterns:
+    `comp` = 4 on and `s → t`; `eucl` = 5 on and `t → s`; the other kinds lift nothing.
+    `LiftK.succ`: `t`'s successors are `s`'s (the arrows the lift reads along are of the kind).
+    The same on frames, `Frame.LiftK` (`QML_v14_Model`), with `Env.Fits.liftK`.
+  * *Premise*: no lift term and no `goto t` (5's `t` is not a successor of `s`): `ν_t` taken
+    at `s` directly, `ν_t ((≡'s ν-body).move liftE)`.  `Ctx.liftE` (`QML_v14_Proof`) is the
+    graft sending `≡`'s new branch at the focus to `ν_t`'s, one move from the focus by
+    `Ctx.liftArrow`.  `InjInst.liftB` (body `WFF.eqHNu`) and `InjInst.liftD` (body the new
+    `WFF.eqHDiaNu`, `WFF.eqH_dia_nu`, `QML_v14_EqHDef`).
+  * *Semantics*: `Model.ev_liftK` (same values at every successor of `v` ⇒ same) and
+    `Model.cont_liftK` (same presence and contents there ⇒ same); soundness through
+    `Env.along_liftE` (`QML_v14_SoundBase`).
+  * *Completeness*: `Canon.ev_liftK` (`QML_v14_CanonNec`) and `Canon.cont_liftK`
+    (`QML_v14_CanonPos`).  The premise holds by `henk_nu` at `t` (`nu_witness_at`, any held
+    world, with `Ctx.nuE_inc_at`): a witness branch of `t` is one of the focus's, and the lift
+    then `ν`'s move at `t` is `ν`'s move at the focus (`WFF.move_liftE_nuE`).  `pos_inj`'s ending
+    is now the shared `Canon.pos_bad`, used by both.  `completeness` holds with every inj flag.
+  * *Sequent metatheory*: `WFF.liftPre_move` (`SeqMap`), `WFF.liftPre_subst` (`SeqSubst`), and
+    the `not_occ`/`hasInj` cases; the rule cases needed nothing.
+  * ⚠ **Dead ends**: if `t` has no successor the premise is vacuous, so the law makes all objects
+    of the type at `s` one (the lift into the empty family is injective only so).  This is what
+    the law says; under D it never arises.  With a successor `u` of `t`, `inj box comp` at
+    `(s, u)` gives `inj liftB comp` (and `dia` similarly): the plan's dependency, for the map
+    of flags later.  The user accepts the dead-end collapse as what the law says (2026-12-15): no
+    exception for it; those who want these laws will mostly want D too.
 
 ### 7.3 Terms' values: operations, with a Henkin fallback
 

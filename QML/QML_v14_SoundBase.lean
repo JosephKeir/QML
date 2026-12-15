@@ -146,4 +146,23 @@ theorem Env.along_nuE (η : Env M) (Γ : Ctx) (m : Pos) (hm : Γ.tree.Has m) (l 
     rw [upd_ne e]
     exact (if_neg e).symm
 
+/-- ⭐**The lift's move, read back**: `ν_m`'s new branch sent to `ν_t`'s, both at the same
+    world. -/
+theorem Env.along_liftE (η : Env M) (Γ : Ctx) (m : Pos) (hm : Γ.tree.Has m) (t : Pos)
+    (v : M.frame.W) :
+    Env.Along (upd (fun p => p) (Γ.newAt m) (Γ.newAt t)) (fun r => r.name) (Γ.nu m hm).tree.Has
+      (Γ.nu m hm).tree.HasRoot (η.push (Γ.newAt m) v) (η.push (Γ.newAt t) v) := by
+  refine ⟨fun q hq => ?_, fun r hr => ?_⟩
+  · by_cases e : q = Γ.newAt m
+    · subst e
+      rw [upd_self]
+      exact (if_pos rfl).trans (if_pos rfl).symm
+    · have hq : Γ.tree.Has q := (Tree.has_add hq).resolve_left e
+      rw [upd_ne e]
+      exact (if_neg (Γ.toView.ne_newAt hq t)).trans (if_neg e).symm
+  · have hr' := (Tree.hasRoot_add hr).has
+    have e : r.pos ≠ Γ.newAt m := Γ.toView.ne_newAt hr' m
+    rw [upd_ne e]
+    exact (if_neg (Γ.toView.ne_newAt hr' t)).trans (if_neg e).symm
+
 end V14

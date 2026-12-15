@@ -56,6 +56,10 @@ theorem arrowK (h : Tree.Moves ρ L L' ν) {k : Kind} {p q : Pos} (ha : L.ArrowK
     L'.ArrowK k (ρ p) (ρ q) :=
   Tree.ArrowK.map h.arrow ha
 
+theorem liftK (h : Tree.Moves ρ L L' ν) {k : Kind} {p q : Pos} (ha : L.LiftK k p q) :
+    L'.LiftK k (ρ p) (ρ q) :=
+  Tree.LiftK.map h.arrow ha
+
 theorem arrowW (h : Tree.Moves ρ L L' ν) : ∀ {a b : WRef}, L.ArrowW a b →
     L'.ArrowW (a.move ρ) (b.move ρ)
   | .free _, .free _, ha => h.arrow ha

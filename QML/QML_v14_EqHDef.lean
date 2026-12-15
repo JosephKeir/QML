@@ -136,4 +136,16 @@ theorem WFF.eqH_dia_both {Γ : Ctx} {A : Ty} (t s : Term σ Γ.toView (.dia A)) 
       .top) (.opn (Γ.cont s.diaHeld) (Γ.wit_cont s.diaHeld_ty) .top)) (WFF.eqHDiaBoth t s)) := by
   rw [WFF.eqH]
 
+/-- `≡` at `◇A`, its `ν`-body: at the new branch, either content present only if both are, and
+    then `≡`. -/
+abbrev WFF.eqHDiaNu {Γ : Ctx} {A : Ty} (t s : Term σ Γ.toView (.dia A)) :
+    WFF σ (Γ.nu Γ.focus Γ.here) :=
+  .goto _ (Γ.arrow_nu Γ.focus Γ.here) (.imp (.or (.opn (Γ.cont t.diaHeld)
+    (Γ.wit_cont t.diaHeld_ty) .top) (.opn (Γ.cont s.diaHeld) (Γ.wit_cont s.diaHeld_ty) .top))
+    (WFF.eqHDiaBoth t s))
+
+theorem WFF.eqH_dia_nu {Γ : Ctx} {A : Ty} (t s : Term σ Γ.toView (.dia A)) :
+    WFF.eqH (.dia A) t s = .nu Γ.focus Γ.here (WFF.eqHDiaNu t s) :=
+  WFF.eqH_dia_both t s
+
 end V14

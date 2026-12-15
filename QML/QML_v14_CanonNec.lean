@@ -120,6 +120,28 @@ theorem Ctx.nuE_inc {Γ Γ' : Ctx} (h : Γ.Inc Γ') {l : Pos} (ha : Γ'.tree.Arr
   change Γ'.focus = upd (fun p => p) (Γ.newAt Γ.focus) l Γ.focus
   rw [upd_ne (Γ.toView.ne_newAt Γ.here Γ.focus), h.focus]
 
+/-- `ν_m`'s move into a larger context, its new branch sent to a successor of `m` there. -/
+theorem Ctx.nuE_inc_at {Γ Γ' : Ctx} (h : Γ.Inc Γ') {m : Pos} (hm : Γ.tree.Has m) {l : Pos}
+    (ha : Γ'.tree.Arrow m l) :
+    (Γ.nu m hm).Moves (upd (fun p => p) (Γ.newAt m) l) Γ' (fun r => r.name) := by
+  refine ⟨⟨?_, (Tree.Moves.of_le h.tree).graft Γ.good hm ha
+    (fun _ => Γ'.thawed l ha.has.2)⟩, h.sd⟩
+  change Γ'.focus = upd (fun p => p) (Γ.newAt m) l Γ.focus
+  rw [upd_ne (Γ.toView.ne_newAt Γ.here m), h.focus]
+
+/-- ⭐**The lift, then `ν`'s move at `t`, is `ν`'s move at the focus.** -/
+theorem WFF.move_liftE_nuE {Γ Γ' : Ctx} (h : Γ.Inc Γ') {t : Pos} (ht : Γ.tree.Has t)
+    (ha : (Γ.nu t ht).tree.Arrow Γ.focus (Γ.newAt t)) {l : Pos} (hl : Γ'.tree.Arrow t l)
+    (hl' : Γ'.tree.Arrow Γ'.focus l) (φ : WFF σ (Γ.nu Γ.focus Γ.here)) :
+    (φ.move (Γ.liftE Γ.focus Γ.here ht ha)).move (Ctx.nuE_inc_at h ht hl) =
+      φ.move (Ctx.nuE_inc h hl') :=
+  eq_of_heq (WFF.move_move _ _ _ rfl (fun p hp => by
+    by_cases e : p = Γ.newAt Γ.focus
+    · subst e
+      simp only [upd_self]
+    · have hp' : Γ.tree.Has p := (Tree.has_add hp).resolve_left e
+      rw [upd_ne e, upd_ne e, upd_ne (Γ.toView.ne_newAt hp' t)]) (fun _ _ => rfl) φ)
+
 /-- ⭐**`≡`'s `ν`-body, moved to a successor, is `≡` of the grafts.** -/
 theorem WFF.eqH_nu_move {Γ Γ' : Ctx} (h : Γ.Inc Γ') {B : Ty} (t s : Term σ Γ.toView (.nu B))
     {l : Pos} (ha : Γ'.tree.Arrow Γ'.focus l) :
@@ -228,6 +250,28 @@ theorem nu_witness (H : Henk g S) {n : ℕ} {w : Pos} {h : (g.L n).Has w}
     (fun _ _ => rfl) (fun _ _ => rfl) _)]
   exact h₄
 
+/-- ⭐**A witness of `¬ν_m`**, at any held `m`: a new branch `l` of `m`, a successor at every
+    later stage, where the body, moved there, fails (`henk_nu`). -/
+theorem nu_witness_at (H : Henk g S) {n : ℕ} {w m : Pos} {h : (g.L n).Has w}
+    {hm : (g.cx n w h).tree.Has m} {ψ : WFF σ ((g.cx n w h).nu m hm)}
+    (h₂ : Holds g S ⟨g.cx n w h, (WFF.nu (Γ := g.cx n w h) m hm ψ).neg⟩) :
+    ∃ (l : Pos) (N₀ : ℕ), ∀ N, N₀ ≤ N → ∃ (hn : n ≤ N) (hw : (g.L N).Has w)
+      (ha : (g.L N).Arrow m l),
+      Holds g S ⟨g.cx N w hw, (ψ.move (Ctx.nuE_inc_at (Grow.cx_inc hn h hw) hm ha)).neg⟩ := by
+  obtain ⟨k, hx, hk⟩ := H.nu h₂
+  have h₃ := hk _ _ _ rfl
+  obtain ⟨N₀, hN₀⟩ := h₃.lim
+  refine ⟨((g.cx n w h).on (g.C k) hx).newAt m, max N₀ n, fun N hN => ?_⟩
+  have hn : n ≤ N := (Nat.le_max_right _ _).trans hN
+  have hN' := hN₀.up ((Nat.le_max_left _ _).trans hN)
+  have hw := Grow.has_up hn h
+  have h₄ : Holds g S ⟨g.cx _ w hw, _⟩ := (Holds.wk_iff (Ctx.inc_on hN') (Grow.cx_lim hw)).mpr h₃
+  have ha := hN'.tree.sk.arrow (Ctx.arrow_nu _ _ _)
+  refine ⟨hn, hw, ha, ?_⟩
+  rw [← eq_of_heq (WFF.move_move ((Ctx.inc_on hx).moves.nu _ _) (Ctx.inc_on hN').moves _ rfl
+    (fun _ _ => rfl) (fun _ _ => rfl) _)]
+  exact h₄
+
 /-- ⭐**`≡` at `ν` from `≡` of the grafts**, by `henk_nu`: a witness of `¬≡` is a new branch. -/
 theorem eqAt_nu (H : Henk g S) {n : ℕ} {w : Pos} {h : (g.L n).Has w} {B : Ty}
     (t s : Term σ (g.cx n w h).toView (.nu B))
@@ -290,6 +334,55 @@ theorem ev_injK (H : Henk g S) {k : Kind} (hs : ModalSys.inj .box k = true) {w v
     rw [WFF.eqH_nu_move (Ctx.Inc.refl _) _ _ ha, Term.wk_self, Term.wk_self]
     exact e'
   exact Holds.map hpre (.inj (.box hs hK' _ _) (Proof.hyp List.mem_cons_self))
+
+/-- ⭐**The lift law's premise from `≡` of the grafts** at every successor of `v`, by
+    `henk_nu` at `v`: a witness of its failure is a new branch of `v`, one of the focus's. -/
+theorem holds_liftB (H : Henk g S) {n : ℕ} {w v : Pos} {h : (g.L n).Has w} {k : Kind}
+    (hK : (g.L n).LiftK k w v) {B : Ty} (t s : Term σ (g.cx n w h).toView (.nu B))
+    (hv : ∀ (N : ℕ) (hn : n ≤ N) (hN : (g.L N).Has w) (l : Pos), (g.L N).Arrow v l →
+      ∀ ha : (g.L N).Arrow w l, EqAt g S ((t.wk (Grow.cx_inc hn h hN)).graft ha)
+        ((s.wk (Grow.cx_inc hn h hN)).graft ha)) :
+    Holds g S ⟨g.cx n w h, .nu (Γ := g.cx n w h) v hK.has ((WFF.eqHNu t s).move
+      ((g.cx n w h).liftE _ (g.cx n w h).here hK.has ((g.cx n w h).liftArrow hK)))⟩ := by
+  refine (H.comp _ (Grow.cx_lim h) _).resolve_right fun h₂ => ?_
+  obtain ⟨l, N₀, hf⟩ := nu_witness_at H h₂
+  obtain ⟨hn, hw, ha, h₅⟩ := hf N₀ le_rfl
+  have haw : (g.L N₀).Arrow w l :=
+    Tree.LiftK.succ ((g.cx N₀ w hw).thawed _ hw) ((g.mono hn).sk.liftK hK) ha
+  rw [WFF.move_liftE_nuE (Grow.cx_inc hn h hw) hK.has ((g.cx n w h).liftArrow hK) ha haw,
+    WFF.eqH_nu_move (Grow.cx_inc hn h hw) t s haw] at h₅
+  exact Holds.not_both H.cons (hv _ hn hw _ ha haw) h₅
+
+/-- ⭐**Injectivity of the canonical lift of necessary objects** (plan §7.2j): the same values at
+    every successor of `v` give the lift law's premise, and the law gives `≡`. -/
+theorem ev_liftK (H : Henk g S) {k : Kind} (hs : ModalSys.inj .liftB k = true) {w v : g.World}
+    (hk : (frame g S hSer).LiftK k w v) {F : g.World → SemTy g.World}
+    {a b : (frame g S hSer).Nec w F}
+    (e : ∀ u (hu : (frame g S hSer).R v u), ev a u (hk.succ hu) = ev b u (hk.succ hu)) :
+    a = b := by
+  obtain ⟨⟨B, hB⟩, qa⟩ := a
+  obtain ⟨⟨B', hB'⟩, qb⟩ := b
+  obtain ⟨n, h, t, s, rfl, rfl⟩ := exists_ob₂ qa qb
+  obtain rfl : B = B' := by
+    have hs₁ : (g.L n).SuppTy (.nu B) := (Term.wfTy t).supp (g.C n).good h
+    have hs₂ : (g.L n).SuppTy (.nu B') := (Term.wfTy s).supp (g.C n).good h
+    have e' : csem g w (.nu B) = csem g w (.nu B') := congrArg (SemTy.nu w) (hB.trans hB'.symm)
+    injection csem_inj H.fresh hs₁ hs₂ e'
+  obtain ⟨N₀, hK⟩ := liftK_stage hk
+  have hn : n ≤ max n N₀ := Nat.le_max_left _ _
+  have hN : (g.L (max n N₀)).Has w.1 := (g.mono hn).sk.has _ h
+  have hK' : (g.L (max n N₀)).LiftK k w.1 v.1 := (g.mono (Nat.le_max_right _ _)).sk.liftK hK
+  refine congrArg (fun q => (⟨⟨B, hB⟩, q⟩ : (frame g S hSer).Nec w F)) ?_
+  rw [← ob_wk hn (h' := hN) t, ← ob_wk hn (h' := hN) s]
+  refine ob_eq_iff.mpr ?_
+  unfold EqAt
+  refine Holds.map (holds_liftB H hK' _ _ fun N hn' hN' l hvl ha => ?_)
+    (.inj (.liftB hs hK' _ _) (Proof.hyp List.mem_cons_self))
+  have e' := e ⟨l, N, ha.has.2⟩ ⟨N, hvl⟩
+  rw [← ob_wk (hn.trans hn') (h' := hN') t, ← ob_wk (hn.trans hn') (h' := hN') s,
+    ev_val hB _ _ _ ha, ev_val hB _ _ _ ha, cast_inj, val_eq_iff] at e'
+  rw [Term.wk_wk, Term.wk_wk]
+  exact e'
 
 end Canon
 

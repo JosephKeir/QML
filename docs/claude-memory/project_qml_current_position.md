@@ -1752,3 +1752,7 @@ user (spec §5.20): (a) analytic naming rule, (b) cut-free completeness of tree 
 - 2026-12-15: SUBFORMULA PROPERTY (weak) BUILT uncommitted: QML_v14_Subformula (Hyp.Step/Sub, Der.Mem, Der.subformula [choice-free], Der.occ_end, Proof.subformula); up to instances, not sharp. Plan §7.2j. Next: shared infra → inj (H) → 5c.
 - 2026-12-15: step 1 committed bb46fb2. STEP 2 INJECTIVITY: BOX ROW BUILT uncommitted (InjInst + Proof.inj/Der.inj rule (H); EqHDef + SoundBase splits; Model.ev_injK; Canon.ev_injK; seeds in Subformula; Craig.Inv.all reach-all hypothesis when inj on). Plan §7.2j. Next: dia row, then lift rows.
 - 2026-12-15: box row committed afd41ce. DIA ROW BUILT uncommitted (InjInst.dia: pre = νL instance of □(both present, ≡); Model.cont_injK; Canon.cont_injK via pos_inj route). All v14 builds clean, CHOICE-OK. Next: lift rows (liftB/liftD), then 5c onto.
+- 2026-12-15: inj dia row committed `cbcdb61`. Lift rows (liftB/liftD) committed (injectivity step DONE):
+  `Tree.LiftK`/`Frame.LiftK` (comp = 4 ∧ s→t, eucl = 5 ∧ t→s), premise `ν_t (≡ body).move liftE`
+  (no goto), `Model.ev_liftK`/`cont_liftK`, canonical via `nu_witness_at` + shared `Canon.pos_bad`.
+  All v14 builds, no sorry, CHOICE-OK. Dead-end `t` collapses the type at `s`: user accepts, no exception. Next: 5c (onto).

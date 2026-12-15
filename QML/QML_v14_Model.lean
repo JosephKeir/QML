@@ -115,6 +115,20 @@ theorem Frame.RelK.rel {F : Frame.{u} σ} : ∀ {k : Kind} {w v : F.W}, F.RelK k
   | .comp, _, _, h => h.1
   | .eucl, _, _, h => h.1
 
+/-- ⭐**The lift pairs of a kind in a frame**: the tree's (`Tree.LiftK`), read on `R`. -/
+def Frame.LiftK (F : Frame.{u} σ) : Kind → F.W → F.W → Prop
+  | .comp, w, v => ModalSys.Four = true ∧ F.R w v
+  | .eucl, w, v => ModalSys.Five = true ∧ F.R v w
+  | .edge, _, _ => False
+  | .loop, _, _ => False
+  | .conv, _, _ => False
+
+/-- A lift pair's second world's successors are the first's. -/
+theorem Frame.LiftK.succ {F : Frame.{u} σ} : ∀ {k : Kind} {w v u : F.W}, F.LiftK k w v →
+    F.R v u → F.R w u
+  | .comp, _, _, _, ⟨h4, h⟩, hu => F.trans h4 h hu
+  | .eucl, _, _, _, ⟨h5, h⟩, hu => F.eucl h5 h hu
+
 /-! ## Models -/
 
 /-- ⭐**A model**: a frame, relations, and injective evaluation.  A `ν`-object's value at a
@@ -145,6 +159,17 @@ structure Model (σ : Signature) where
   cont_injK : ∀ {k : Kind} {w v : frame.W} {G : frame.W → SemTy frame.W} {p q : frame.Pos w G},
     ModalSys.inj .dia k = true → frame.RelK k w v → ∀ (hp : ext p v) (hq : ext q v),
     cont p v hp = cont q v hq → p = q
+  /-- ⭐**Injectivity of the lift of necessary objects** along lift pairs of a kind whose flag is
+      on: necessary objects with the same values at every successor of `v` are the same. -/
+  ev_liftK : ∀ {k : Kind} {w v : frame.W} {G : frame.W → SemTy frame.W} {a b : frame.Nec w G},
+    ModalSys.inj .liftB k = true → ∀ hk : frame.LiftK k w v,
+    (∀ u (h : frame.R v u), ev a u (hk.succ h) = ev b u (hk.succ h)) → a = b
+  /-- ⭐**Injectivity of the lift of possible objects**: possible objects with the same presence
+      and contents at every successor of `v` are the same. -/
+  cont_liftK : ∀ {k : Kind} {w v : frame.W} {G : frame.W → SemTy frame.W}
+    {p q : frame.Pos w G}, ModalSys.inj .liftD k = true → frame.LiftK k w v →
+    (∀ u, frame.R v u → (ext p u ↔ ext q u)) →
+    (∀ u, frame.R v u → ∀ hp hq, cont p u hp = cont q u hq) → p = q
 
 namespace Model
 
@@ -272,6 +297,12 @@ theorem Frame.RelK.of_arrowK {F : Frame.{u} σ} {L : Tree} {f : V14.Pos → F.W}
 theorem Env.Fits.arrowK {M : Model.{u} σ} {η : Env M} {L : Tree} (h : η.Fits L) {k : Kind}
     {p q : Pos} (ha : L.ArrowK k p q) : M.frame.RelK k (η.world p) (η.world q) :=
   Frame.RelK.of_arrowK h.arrow ha
+
+/-- Every lift pair of a kind is one of the frame. -/
+theorem Env.Fits.liftK {M : Model.{u} σ} {η : Env M} {L : Tree} (h : η.Fits L) :
+    ∀ {k : Kind} {p q : Pos}, L.LiftK k p q → M.frame.LiftK k (η.world p) (η.world q)
+  | .comp, _, _, ⟨h4, ha⟩ => ⟨h4, h.arrow ha⟩
+  | .eucl, _, _, ⟨h5, ha⟩ => ⟨h5, h.arrow ha⟩
 
 /-! ## Values of terms -/
 

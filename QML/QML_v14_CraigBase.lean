@@ -288,5 +288,17 @@ theorem InjInst.not_occ {Γ : Ctx} {pre post : WFF σ Γ} (h : InjInst Γ pre po
   | dia hs ha x y =>
     exact ⟨fun ho => WFF.not_occ_eqH r _ _ _ ((WFF.occ_move r _ _).mp ho),
       WFF.not_occ_eqH r _ _ _⟩
+  | liftB hs hl x y =>
+    refine ⟨fun ho => ?_, WFF.not_occ_eqH r _ _ _⟩
+    have h₀ := WFF.not_occ_eqH r _ x y
+    rw [WFF.eqH_nu] at h₀
+    simp only [WFF.Occ] at ho h₀
+    exact h₀ ((WFF.occ_move r _ _).mp ho)
+  | liftD hs hl x y =>
+    refine ⟨fun ho => ?_, WFF.not_occ_eqH r _ _ _⟩
+    have h₀ := WFF.not_occ_eqH r _ x y
+    rw [WFF.eqH_dia_nu] at h₀
+    simp only [WFF.Occ] at ho h₀
+    exact h₀ ((WFF.occ_move r _ _).mp ho)
 
 end V14

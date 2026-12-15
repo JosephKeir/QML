@@ -71,6 +71,22 @@ theorem nuE (Γ : Ctx) (m : Pos) (hm : Γ.tree.Has m) {l : Pos} (ha : Γ.tree.Ar
   change Γ.focus = upd (fun p => p) (Γ.newAt m) l Γ.focus
   rw [upd_ne (Γ.toView.ne_newAt Γ.here m)]
 
+/-- ⭐**The lift's move**: `ν_m`'s new branch sent to `ν_t`'s, one move from `m` there. -/
+theorem liftE (Γ : Ctx) (m : Pos) (hm : Γ.tree.Has m) {t : Pos} (ht : Γ.tree.Has t)
+    (ha : (Γ.nu t ht).tree.Arrow m (Γ.newAt t)) :
+    (Γ.nu m hm).Moves (upd (fun p => p) (Γ.newAt m) (Γ.newAt t)) (Γ.nu t ht)
+      (fun r => r.name) := by
+  refine ⟨⟨?_, (Tree.Moves.of_le (Γ.inc_nu t ht).tree).graft Γ.good hm ha
+    (fun _ => (Γ.nu t ht).thawed _ ha.has.2)⟩, rfl⟩
+  change Γ.focus = upd (fun p => p) (Γ.newAt m) (Γ.newAt t) Γ.focus
+  rw [upd_ne (Γ.toView.ne_newAt Γ.here m)]
+
+/-- ⭐**A lift pair's new branch is one move from the focus.** -/
+theorem liftArrow (Γ : Ctx) {k : Kind} {t : Pos} (hl : Γ.tree.LiftK k Γ.focus t) :
+    (Γ.nu t hl.has).tree.Arrow Γ.focus (Γ.newAt t) :=
+  Tree.LiftK.succ ((Γ.nu t hl.has).thawed _ ((Γ.inc_nu t hl.has).tree.sk.has _ Γ.here))
+    ((Γ.inc_nu t hl.has).tree.sk.liftK hl) (Γ.arrow_nu t hl.has)
+
 /-- ⭐**The tree of `Δ` is within that of `Γ`.** -/
 structure In (Δ Γ : Ctx) : Prop where
   tree : Δ.tree.Le Γ.tree
@@ -132,6 +148,18 @@ inductive InjInst {σ : Signature} (Γ : Ctx) : WFF σ Γ → WFF σ Γ → Prop
       {A : Ty} (x y : Term σ Γ.toView (.dia A)) :
       InjInst Γ ((WFF.goto _ (Γ.arrow_nu Γ.focus Γ.here) (WFF.eqHDiaBoth x y)).move
         (Γ.nuE Γ.focus Γ.here ha.arrow)) (WFF.eqH (.dia A) x y)
+  /-- `liftB`: necessary objects with the same values at every successor of `t` (one of the
+      focus's by the lift pair) are `≡`.  The premise is `≡`'s `ν`-body taken at `t`. -/
+  | liftB {k : Kind} (hs : ModalSys.inj .liftB k = true) {t : Pos}
+      (hl : Γ.tree.LiftK k Γ.focus t) {B : Ty} (x y : Term σ Γ.toView (.nu B)) :
+      InjInst Γ (.nu t hl.has ((WFF.eqHNu x y).move
+        (Γ.liftE Γ.focus Γ.here hl.has (Γ.liftArrow hl)))) (WFF.eqH (.nu B) x y)
+  /-- `liftD`: possible objects with the same presence and contents at every successor of `t`
+      are `≡`. -/
+  | liftD {k : Kind} (hs : ModalSys.inj .liftD k = true) {t : Pos}
+      (hl : Γ.tree.LiftK k Γ.focus t) {A : Ty} (x y : Term σ Γ.toView (.dia A)) :
+      InjInst Γ (.nu t hl.has ((WFF.eqHDiaNu x y).move
+        (Γ.liftE Γ.focus Γ.here hl.has (Γ.liftArrow hl)))) (WFF.eqH (.dia A) x y)
 
 /-- ⭐**Natural deduction on trees**: the axioms' arrows are the tree's (`Tree.Arrow`), D's
     successors `D_open`'s.  Soundness assumes that the hypotheses lie within the

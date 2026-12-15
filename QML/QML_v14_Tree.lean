@@ -322,6 +322,37 @@ theorem Sk.arrowK {L L' : Tree} (h : L.Sk L') {k : Kind} {p q : Pos} (ha : L.Arr
     L'.ArrowK k p q :=
   ArrowK.map (ρ := fun p => p) h.arrow ha
 
+/-- ⭐**The lift pairs of a kind** (plan §7.2j): `q`'s successors are `p`'s, by composite arrows
+    (4, `p → q`) or by Euclidean ones (5, `q → p`), as V13's `ModalSys.lifts`.  The other kinds
+    lift nothing. -/
+def LiftK (L : Tree) : Kind → Pos → Pos → Prop
+  | .comp, p, q => ModalSys.Four = true ∧ L.Arrow p q
+  | .eucl, p, q => ModalSys.Five = true ∧ L.Arrow q p
+  | .edge, _, _ => False
+  | .loop, _, _ => False
+  | .conv, _, _ => False
+
+theorem LiftK.has {L : Tree} : ∀ {k : Kind} {p q : Pos}, L.LiftK k p q → L.Has q
+  | .comp, _, _, h => h.2.has.2
+  | .eucl, _, _, h => h.2.has.1
+
+/-- ⭐**A lift pair's second place's successors are the first's.** -/
+theorem LiftK.succ {L : Tree} : ∀ {k : Kind} {p q c : Pos}, L.Free p → L.LiftK k p q →
+    L.Arrow q c → L.Arrow p c
+  | .comp, _, _, _, _, ⟨h4, h⟩, hc => .trans h4 h hc
+  | .eucl, _, _, _, hf, ⟨h5, h⟩, hc => .eucl h5 hf h hc
+
+/-- A map of positions that sends moves to moves sends lift pairs to lift pairs. -/
+theorem LiftK.map {L L' : Tree} {ρ : Pos → Pos}
+    (hm : ∀ {p q : Pos}, L.Arrow p q → L'.Arrow (ρ p) (ρ q)) :
+    ∀ {k : Kind} {p q : Pos}, L.LiftK k p q → L'.LiftK k (ρ p) (ρ q)
+  | .comp, _, _, ⟨h4, h⟩ => ⟨h4, hm h⟩
+  | .eucl, _, _, ⟨h5, h⟩ => ⟨h5, hm h⟩
+
+theorem Sk.liftK {L L' : Tree} (h : L.Sk L') {k : Kind} {p q : Pos} (ha : L.LiftK k p q) :
+    L'.LiftK k p q :=
+  LiftK.map (ρ := fun p => p) h.arrow ha
+
 /-- A move between world references: both free. -/
 def ArrowW (L : Tree) : WRef → WRef → Prop
   | .free p, .free q => L.Arrow p q

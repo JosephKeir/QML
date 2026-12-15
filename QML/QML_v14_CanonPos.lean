@@ -495,6 +495,53 @@ theorem Holds.not_imp {Δ : Ctx} (hΔ : Δ.Lim g) {φ ψ : WFF σ Δ}
   rw [Holds.imp_iff H.cons H.comp hΔ] at h
   exact Classical.not_imp.mp h
 
+/-- ⭐**A new branch where `◇`'s fact fails at every later stage** contradicts the same
+    presence and contents there. -/
+theorem pos_bad {w : g.World} {A : Ty} {F : g.World → SemTy g.World}
+    (hA : (fun v => SemTy.ofTy (RefMap.cons v (ws₀ g)) v A) = F) {n : ℕ} {h : (g.L n).Has w.1}
+    (t s : Term σ (g.cx n w.1 h).toView (.dia A)) {l : Pos} {N₀ : ℕ}
+    (bad : ∀ N, N₀ ≤ N → ∃ (hn : n ≤ N) (hw : (g.L N).Has w.1) (ha : (g.L N).Arrow w.1 l),
+      ¬ Holds g S ⟨g.cx N l ha.has.2, WFF.diaFact (t.wk (Grow.cx_inc hn h hw))
+        (s.wk (Grow.cx_inc hn h hw)) ha⟩)
+    (hE : ∀ u : g.World, u.1 = l → (posExt g S (ob t) u.1 ↔ posExt g S (ob s) u.1))
+    (hV : ∀ (u : g.World), u.1 = l → ∀ (hp : posExt g S (ob t) u.1)
+      (hq : posExt g S (ob s) u.1),
+      cont H (hSer := hSer) (⟨⟨A, hA⟩, ob t⟩ : (frame g S hSer).Pos w F) u hp =
+        cont H (⟨⟨A, hA⟩, ob s⟩ : (frame g S hSer).Pos w F) u hq) : False := by
+  obtain ⟨hn, hw, ha, hb⟩ := bad N₀ le_rfl
+  have hl := ha.has.2
+  obtain ⟨hP, -⟩ := Holds.not_imp H (Grow.cx_lim hl) hb
+  have both : posExt g S (ob t) l ∧ posExt g S (ob s) l := by
+    rcases (Holds.or_iff H.cons H.comp (Grow.cx_lim hl)).mp hP with h₁ | h₁
+    · have pt : posExt g S (ob t) l := by
+        rw [← ob_wk hn (h' := hw) t]
+        exact (posExt_ob _ le_rfl hl ha).mpr h₁
+      exact ⟨pt, (hE ⟨l, N₀, hl⟩ rfl).mp pt⟩
+    · have ps : posExt g S (ob s) l := by
+        rw [← ob_wk hn (h' := hw) s]
+        exact (posExt_ob _ le_rfl hl ha).mpr h₁
+      exact ⟨(hE ⟨l, N₀, hl⟩ rfl).mpr ps, ps⟩
+  obtain ⟨K₁, hK₁, ho₁⟩ := pres_opened H hn ((posExt_ob t hn hl ha).mp both.1)
+  obtain ⟨K₂, hK₂, ho₂⟩ := pres_opened H hn ((posExt_ob s hn hl ha).mp both.2)
+  obtain ⟨hnK, hwK, haK, hbK⟩ := bad (max K₁ K₂) (hK₁.trans (Nat.le_max_left _ _))
+  have hlK := haK.has.2
+  have ho₁' := (g.mono (Nat.le_max_left K₁ K₂)).opened ho₁
+  have ho₂' := (g.mono (Nat.le_max_right K₁ K₂)).opened ho₂
+  have ho₁'' : (g.L (max K₁ K₂)).Opened ((t.wk (Grow.cx_inc hnK h hwK)).diaY l) := by
+    rw [Term.diaY_wk]; exact ho₁'
+  have ho₂'' : (g.L (max K₁ K₂)).Opened ((s.wk (Grow.cx_inc hnK h hwK)).diaY l) := by
+    rw [Term.diaY_wk]; exact ho₂'
+  have e := hV ⟨l, N₀, hl⟩ rfl both.1 both.2
+  rw [cont_ob H hA t _ _ hnK hlK haK ho₁', cont_ob H hA s _ _ hnK hlK haK ho₂', cast_inj,
+    val_eq_iff] at e
+  rw [← eq_of_heq (Term.diaAt_wk (Grow.cx_inc hnK h hwK) t
+      (W := (g.cx (max K₁ K₂) l hlK).toView) (Tree.Le.refl _) haK rfl ho₁'' (g.mono hnK) haK ho₁'),
+    ← eq_of_heq (Term.diaAt_wk (Grow.cx_inc hnK h hwK) s
+      (W := (g.cx (max K₁ K₂) l hlK).toView) (Tree.Le.refl _) haK rfl ho₂'' (g.mono hnK) haK
+        ho₂')] at e
+  exact hbK (e.map (Proof.diaFact_of_eq haK ho₁'' ho₂'' (List.mem_singleton_self _)))
+
+
 /-- ⭐**A possible object is its extent and its contents**, by `henk_nu`: a witness of `¬≡` is a
     new branch where one is present and the contents are not `≡`. -/
 theorem pos_inj {w : g.World} {F : g.World → SemTy g.World} {p q : (frame g S hSer).Pos w F}
@@ -514,45 +561,11 @@ theorem pos_inj {w : g.World} {F : g.World → SemTy g.World} {p q : (frame g S 
   refine (H.comp _ (Grow.cx_lim h) (WFF.eqH (.dia A) t s)).resolve_right fun h₂ => ?_
   rw [WFF.eqH_dia] at h₂
   obtain ⟨l, N₀, hf⟩ := nu_witness H h₂
-  have bad : ∀ N, N₀ ≤ N → ∃ (hn : n ≤ N) (hw : (g.L N).Has w.1) (ha : (g.L N).Arrow w.1 l),
-      ¬ Holds g S ⟨g.cx N l ha.has.2, WFF.diaFact (t.wk (Grow.cx_inc hn h hw))
-        (s.wk (Grow.cx_inc hn h hw)) ha⟩ := fun N hN => by
-    obtain ⟨hn, hw, ha, h₅⟩ := hf N hN
-    rw [WFF.eqH_dia_move (Grow.cx_inc hn h hw) t s ha (WFF.eqH_dia t s)] at h₅
-    exact ⟨hn, hw, ha, fun hh =>
-      Holds.not_both H.cons ((Holds.goto_iff (Grow.cx_lim hw)).mpr hh) h₅⟩
-  obtain ⟨hn, hw, ha, hb⟩ := bad N₀ le_rfl
-  have hl := ha.has.2
-  obtain ⟨hP, -⟩ := Holds.not_imp H (Grow.cx_lim hl) hb
-  have both : posExt g S (ob t) l ∧ posExt g S (ob s) l := by
-    rcases (Holds.or_iff H.cons H.comp (Grow.cx_lim hl)).mp hP with h₁ | h₁
-    · have pt : posExt g S (ob t) l := by
-        rw [← ob_wk hn (h' := hw) t]
-        exact (posExt_ob _ le_rfl hl ha).mpr h₁
-      exact ⟨pt, (hE ⟨l, N₀, hl⟩).mp pt⟩
-    · have ps : posExt g S (ob s) l := by
-        rw [← ob_wk hn (h' := hw) s]
-        exact (posExt_ob _ le_rfl hl ha).mpr h₁
-      exact ⟨(hE ⟨l, N₀, hl⟩).mpr ps, ps⟩
-  obtain ⟨K₁, hK₁, ho₁⟩ := pres_opened H hn ((posExt_ob t hn hl ha).mp both.1)
-  obtain ⟨K₂, hK₂, ho₂⟩ := pres_opened H hn ((posExt_ob s hn hl ha).mp both.2)
-  obtain ⟨hnK, hwK, haK, hbK⟩ := bad (max K₁ K₂) (hK₁.trans (Nat.le_max_left _ _))
-  have hlK := haK.has.2
-  have ho₁' := (g.mono (Nat.le_max_left K₁ K₂)).opened ho₁
-  have ho₂' := (g.mono (Nat.le_max_right K₁ K₂)).opened ho₂
-  have ho₁'' : (g.L (max K₁ K₂)).Opened ((t.wk (Grow.cx_inc hnK h hwK)).diaY l) := by
-    rw [Term.diaY_wk]; exact ho₁'
-  have ho₂'' : (g.L (max K₁ K₂)).Opened ((s.wk (Grow.cx_inc hnK h hwK)).diaY l) := by
-    rw [Term.diaY_wk]; exact ho₂'
-  have e := hV ⟨l, N₀, hl⟩ both.1 both.2
-  rw [cont_ob H hA t _ _ hnK hlK haK ho₁', cont_ob H hA s _ _ hnK hlK haK ho₂', cast_inj,
-    val_eq_iff] at e
-  rw [← eq_of_heq (Term.diaAt_wk (Grow.cx_inc hnK h hwK) t
-      (W := (g.cx (max K₁ K₂) l hlK).toView) (Tree.Le.refl _) haK rfl ho₁'' (g.mono hnK) haK ho₁'),
-    ← eq_of_heq (Term.diaAt_wk (Grow.cx_inc hnK h hwK) s
-      (W := (g.cx (max K₁ K₂) l hlK).toView) (Tree.Le.refl _) haK rfl ho₂'' (g.mono hnK) haK
-        ho₂')] at e
-  exact hbK (e.map (Proof.diaFact_of_eq haK ho₁'' ho₂'' (List.mem_singleton_self _)))
+  refine pos_bad H hA t s (l := l) (N₀ := N₀) (fun N hN => ?_) (fun u _ => hE u) (fun u _ => hV u)
+  obtain ⟨hn, hw, ha, h₅⟩ := hf N hN
+  rw [WFF.eqH_dia_move (Grow.cx_inc hn h hw) t s ha (WFF.eqH_dia t s)] at h₅
+  exact ⟨hn, hw, ha, fun hh =>
+    Holds.not_both H.cons ((Holds.goto_iff (Grow.cx_lim hw)).mpr hh) h₅⟩
 
 /-- ⭐**Injectivity of the canonical content map** (plan §7.2j): one content in common, where
     both are present, is the consequent of `≡`'s fact at a stage with the arrow, and the
@@ -619,6 +632,49 @@ theorem cont_injK {k : Kind} (hs : ModalSys.inj .dia k = true) {w v : g.World}
     rw [epre']
     exact (Holds.goto_iff (Grow.cx_lim hwK)).mpr hcons
   exact Holds.map hpre (.inj (.dia hs hKK _ _) (Proof.hyp List.mem_cons_self))
+
+/-- ⭐**Injectivity of the canonical lift of possible objects** (plan §7.2j): the same presence
+    and contents at every successor of `v` give the lift law's premise, by `henk_nu` at `v`
+    (`pos_bad` at a witness), and the law gives `≡`. -/
+theorem cont_liftK {k : Kind} (hs : ModalSys.inj .liftD k = true) {w v : g.World}
+    (hk : (frame g S hSer).LiftK k w v) {F : g.World → SemTy g.World}
+    {p q : (frame g S hSer).Pos w F}
+    (hE : ∀ u : g.World, (frame g S hSer).R v u → (posExt g S p.2 u.1 ↔ posExt g S q.2 u.1))
+    (hV : ∀ u : g.World, (frame g S hSer).R v u → ∀ hp hq, cont H p u hp = cont H q u hq) :
+    p = q := by
+  obtain ⟨⟨A, hA⟩, qa⟩ := p
+  obtain ⟨⟨A', hA'⟩, qb⟩ := q
+  obtain ⟨n, h, t, s, rfl, rfl⟩ := exists_ob₂ qa qb
+  obtain rfl : A = A' := by
+    have hs₁ : (g.L n).SuppTy (.dia A) := (Term.wfTy t).supp (g.C n).good h
+    have hs₂ : (g.L n).SuppTy (.dia A') := (Term.wfTy s).supp (g.C n).good h
+    have e' : csem g w (.dia A) = csem g w (.dia A') :=
+      congrArg (SemTy.dia w) (hA.trans hA'.symm)
+    injection csem_inj H.fresh hs₁ hs₂ e'
+  obtain ⟨N₀, hK⟩ := liftK_stage hk
+  have hn : n ≤ max n N₀ := Nat.le_max_left _ _
+  have hN : (g.L (max n N₀)).Has w.1 := (g.mono hn).sk.has _ h
+  have hK' : (g.L (max n N₀)).LiftK k w.1 v.1 := (g.mono (Nat.le_max_right _ _)).sk.liftK hK
+  refine congrArg (fun q => (⟨⟨A, hA⟩, q⟩ : (frame g S hSer).Pos w F)) ?_
+  rw [← ob_wk hn (h' := hN) t, ← ob_wk hn (h' := hN) s]
+  refine ob_eq_iff.mpr ?_
+  unfold EqAt
+  refine Holds.map ?_ (.inj (.liftD hs hK' _ _) (Proof.hyp List.mem_cons_self))
+  refine (H.comp _ (Grow.cx_lim hN) _).resolve_right fun h₂ => ?_
+  obtain ⟨l, N₁, hf⟩ := nu_witness_at H h₂
+  obtain ⟨-, -, hvl, -⟩ := hf N₁ le_rfl
+  have hR : ∀ u : g.World, u.1 = l → (frame g S hSer).R v u := fun u hu =>
+    ⟨N₁, by rw [hu]; exact hvl⟩
+  refine pos_bad H hA t s (l := l) (N₀ := N₁) (fun N hN₁ => ?_) (fun u hu => hE u (hR u hu))
+    (fun u hu => hV u (hR u hu))
+  obtain ⟨hn', hw, ha, h₅⟩ := hf N hN₁
+  have haw : (g.L N).Arrow w.1 l :=
+    Tree.LiftK.succ ((g.cx N w.1 hw).thawed _ hw) ((g.mono hn').sk.liftK hK') ha
+  rw [WFF.move_liftE_nuE (Grow.cx_inc hn' hN hw) hK'.has ((g.cx _ w.1 hN).liftArrow hK') ha
+    haw, WFF.eqH_dia_move (Grow.cx_inc hn' hN hw) _ _ haw (WFF.eqH_dia_nu _ _), Term.wk_wk,
+    Term.wk_wk] at h₅
+  exact ⟨hn.trans hn', hw, haw, fun hh =>
+    Holds.not_both H.cons ((Holds.goto_iff (Grow.cx_lim hw)).mpr hh) h₅⟩
 
 end Canon
 

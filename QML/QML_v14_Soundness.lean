@@ -75,6 +75,62 @@ theorem sat_inj (hM : M.Full) {Γ : Ctx} {η : Env M} (hη : η.Fits Γ.tree) {p
     have hq₂ : M.ext q' (η.world _) := (eq' _).mpr ⟨hv, h₂⟩
     have e := Frame.Obj.mk_inj (Option.some.inj ((iq _ hq₁).symm.trans (h₃.trans (iq' _ hq₂))))
     rw [ho, ho', M.cont_injK hs (hη.arrowK ha) hq₁ hq₂ e]
+  | liftB hs hl x y =>
+    have hk := hη.liftK hl
+    rw [sat_eqH hM _ hη]
+    obtain ⟨o, ho⟩ := Option.isSome_iff_exists.mp (hM _ _ x η hη)
+    obtain ⟨o', ho'⟩ := Option.isSome_iff_exists.mp (hM _ _ y η hη)
+    rw [Term.interp_nu η x] at ho ⊢
+    rw [Term.interp_nu η y] at ho' ⊢
+    obtain ⟨n, rfl, hn⟩ := Model.nuVal_some ho
+    obtain ⟨n', rfl, hn'⟩ := Model.nuVal_some ho'
+    have e : n = n' := M.ev_liftK hs hk fun u hu => by
+      have hv : M.frame.R (η.world Γ.focus) u := hk.succ hu
+      have h₁ := h u hu
+      rw [sat_move (Γ.liftE _ _ hl.has (Γ.liftArrow hl)) _
+        (Env.along_liftE η Γ _ Γ.here _ u)] at h₁
+      rw [sat_eqH hM _ (hη.push Γ.good Γ.here false hv), Term.interp_wkTo,
+        Term.interp_wkTo] at h₁
+      have e₁ : Term.interp (η.push (Γ.newAt Γ.focus) u) x.nuBody = _ := hn _ hv
+      have e₂ : Term.interp (η.push (Γ.newAt Γ.focus) u) y.nuBody = _ := hn' _ hv
+      rw [e₁, e₂] at h₁
+      exact Frame.Obj.mk_inj (Option.some.inj h₁)
+    rw [ho, ho', e]
+  | @liftD k hs t hl A x y =>
+    have hk := hη.liftK hl
+    have hc : Γ.toView.c ≠ [] := List.cons_ne_nil _ _
+    rw [sat_eqH hM _ hη]
+    obtain ⟨o, ho⟩ := Option.isSome_iff_exists.mp (hM _ _ x η hη)
+    obtain ⟨o', ho'⟩ := Option.isSome_iff_exists.mp (hM _ _ y η hη)
+    rw [Term.interp_dia η x] at ho ⊢
+    rw [Term.interp_dia η y] at ho' ⊢
+    obtain ⟨q, rfl, eq, iq⟩ := Model.diaVal_some ho
+    obtain ⟨q', rfl, eq', iq'⟩ := Model.diaVal_some ho'
+    have body : ∀ u, M.frame.R (η.world t) u → sat (η.push Γ.toView.c u) (WFF.eqHDiaNu x y) :=
+      fun u hu => by
+        have h₁ := h u hu
+        rwa [sat_move (Γ.liftE _ _ hl.has (Γ.liftArrow hl)) _
+          (Env.along_liftE η Γ _ Γ.here _ u)] at h₁
+    have e : q = q' := by
+      refine M.cont_liftK hs hk (fun u hu => ?_) (fun u hu hq₁ hq₂ => ?_)
+      · have hv := hk.succ hu
+        have hb := body u hu
+        simp only [sat, Env.ρ₀_push η hc, and_true] at hb
+        rw [eq, eq']
+        exact ⟨fun ⟨_, h₁⟩ => ⟨hv, (hb (.inl h₁)).2.1⟩,
+          fun ⟨_, h₂⟩ => ⟨hv, (hb (.inr h₂)).1⟩⟩
+      · have hv := hk.succ hu
+        have hb := body u hu
+        simp only [sat, Env.ρ₀_push η hc, and_true] at hb
+        obtain ⟨h₁, h₂, h₃⟩ := hb (.inl ((eq u).mp hq₁).2)
+        have fit : (η.push Γ.toView.c u).Fits
+            (Γ.diaXXCtx _ _ x.diaHeld_ty y.diaHeld_ty).tree :=
+          ((hη.push Γ.good Γ.here false hv).openW (y := Γ.cont x.diaHeld)
+            (by rw [Env.ρ₀_push η hc]; exact h₁)).openW (y := Γ.cont y.diaHeld)
+            (by rw [Env.ρ₀_push η hc]; exact h₂)
+        rw [sat_eqH hM _ fit, Term.interp_wkTo, Term.interp_wkTo] at h₃
+        exact Frame.Obj.mk_inj (Option.some.inj ((iq _ hq₁).symm.trans (h₃.trans (iq' _ hq₂))))
+    rw [ho, ho', e]
 
 /-! ## Soundness -/
 

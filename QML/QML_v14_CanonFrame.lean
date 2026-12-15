@@ -287,6 +287,16 @@ theorem relK_stage {k : Kind} {w v : g.World} (h : (frame g S hSer).RelK k w v) 
         arrow_of_le (le_trans (Nat.le_max_left _ _) (Nat.le_max_right _ _)) h₁,
         arrow_of_le (le_trans (Nat.le_max_right _ _) (Nat.le_max_right _ _)) h₂⟩
 
+/-- A canonical lift pair of a kind is a stage's. -/
+theorem liftK_stage {k : Kind} {w v : g.World} (h : (frame g S hSer).LiftK k w v) :
+    ∃ n, (g.L n).LiftK k w.1 v.1 := by
+  cases k with
+  | comp => obtain ⟨h4, n, h⟩ := h; exact ⟨n, h4, h⟩
+  | eucl => obtain ⟨h5, n, h⟩ := h; exact ⟨n, h5, h⟩
+  | edge => exact h.elim
+  | loop => exact h.elim
+  | conv => exact h.elim
+
 /-- An object of a world of a stage position is one of its own world. -/
 theorem dom_eq {n : ℕ} {p : Pos} (hp : (g.L n).Has p) (A : Ty) :
     (frame g S hSer).Dom ⟨p, n, hp⟩ (csem g ⟨p, n, hp⟩ A) =
