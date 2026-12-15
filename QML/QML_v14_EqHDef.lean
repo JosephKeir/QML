@@ -117,4 +117,23 @@ theorem WFF.eqH_nu {Γ : Ctx} {B : Ty} (t s : Term σ Γ.toView (.nu B)) :
     WFF.eqH (.nu B) t s = .nu Γ.focus Γ.here (WFF.eqHNu t s) := by
   rw [WFF.eqH]
 
+/-- `≡` at `◇A`, the consequent of its `□`-body: both contents present at the new branch, and
+    `≡` there. -/
+abbrev WFF.eqHDiaBoth {Γ : Ctx} {A : Ty} (t s : Term σ Γ.toView (.dia A)) :
+    WFF σ (WFF.boxCtx Γ) :=
+  .opn (Γ.cont t.diaHeld) (Γ.wit_cont t.diaHeld_ty)
+    (.opn (Γ.cont s.diaHeld) (Γ.wit_cont₂ t.diaHeld_ty s.diaHeld_ty)
+      (WFF.eqH (A.inst 0 Γ.toView.c)
+        (Term.wkTo (V := Γ.toView.diaBody _ t.diaHeld_ty)
+          (W := (Γ.diaXXCtx _ _ t.diaHeld_ty s.diaHeld_ty).toView) rfl
+          (Γ.le_diaXX₁ t.diaHeld_ty s.diaHeld_ty) t.diaBodyTm)
+        (Term.wkTo (V := Γ.toView.diaBody _ s.diaHeld_ty)
+          (W := (Γ.diaXXCtx _ _ t.diaHeld_ty s.diaHeld_ty).toView) rfl
+          (Γ.le_diaXX₂ t.diaHeld_ty s.diaHeld_ty) s.diaBodyTm)))
+
+theorem WFF.eqH_dia_both {Γ : Ctx} {A : Ty} (t s : Term σ Γ.toView (.dia A)) :
+    WFF.eqH (.dia A) t s = WFF.box (.imp (.or (.opn (Γ.cont t.diaHeld) (Γ.wit_cont t.diaHeld_ty)
+      .top) (.opn (Γ.cont s.diaHeld) (Γ.wit_cont s.diaHeld_ty) .top)) (WFF.eqHDiaBoth t s)) := by
+  rw [WFF.eqH]
+
 end V14

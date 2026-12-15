@@ -242,6 +242,41 @@ def Proof.diaFact_of_eq {Γ : Ctx} {H : List (Hyp σ)} {A : Ty} {t s : Term σ �
       (((Γ.goto l ha).inc_openW _ _).trans (Ctx.inc_openW _ _ _))))))
   rw [WFF.eqH_wk, Term.diaAt_up, Term.diaAt_up]
 
+/-- `◇`'s fact's consequent: both contents present at `l`, and `≡` there. -/
+def WFF.diaBothAt {Γ : Ctx} {A : Ty} (t s : Term σ Γ.toView (.dia A)) {l : Pos}
+    (ha : Γ.tree.Arrow Γ.focus l) : WFF σ (Γ.goto l ha) :=
+  have h₁ := t.diaY_wit (Tree.Le.refl _) ha
+  have h₂' := s.diaY_wit (Tree.le_openW _ (t.diaY l)) ((Tree.le_openW _ _).sk.arrow ha)
+  have hle := (Tree.le_openW Γ.tree (t.diaY l)).trans (Tree.le_openW _ (s.diaY l))
+  .opn (t.diaY l) h₁ (.opn (s.diaY l) h₂' (WFF.eqH (A.inst 0 l)
+    (t.diaAt (W := (((Γ.goto l ha).openW _ h₁).openW _ h₂').toView) hle (hle.sk.arrow ha) rfl
+      ((Tree.le_openW (Γ.tree.openW (t.diaY l)) (s.diaY l)).opened
+        (h₁.elim fun _ hX => Tree.Wit.opened_openW hX)))
+    (s.diaAt (W := (((Γ.goto l ha).openW _ h₁).openW _ h₂').toView) hle (hle.sk.arrow ha) rfl
+      (h₂'.elim fun _ hX => Tree.Wit.opened_openW hX))))
+
+/-- The consequent of `◇`'s fact, from `≡` of the contents. -/
+def Proof.diaBoth_of_eq {Γ : Ctx} {H : List (Hyp σ)} {A : Ty} {t s : Term σ Γ.toView (.dia A)}
+    {l : Pos} (ha : Γ.tree.Arrow Γ.focus l) (ho₁ : Γ.tree.Opened (t.diaY l))
+    (ho₂ : Γ.tree.Opened (s.diaY l))
+    (hm : ⟨Γ.goto l ha, WFF.eqH (A.inst 0 l)
+      (t.diaAt (W := (Γ.goto l ha).toView) (Tree.Le.refl _) ha rfl ho₁)
+      (s.diaAt (W := (Γ.goto l ha).toView) (Tree.Le.refl _) ha rfl ho₂)⟩ ∈ H) :
+    Proof σ (Γ.goto l ha) H (WFF.diaBothAt t s ha) := by
+  refine .opn_intro (Γ := Γ.goto l ha) ho₁ (.opn_intro (Γ := (Γ.goto l ha).openW _ _)
+    ((Tree.le_openW _ _).opened ho₂)
+    (Proof.cast ?_ (.ax hm (((Γ.goto l ha).inc_openW _ _).trans (Ctx.inc_openW _ _ _)))))
+  rw [WFF.eqH_wk, Term.diaAt_up, Term.diaAt_up]
+
+/-- A `goto` of an implication equal to another: the `goto`s of the consequents. -/
+theorem WFF.goto_imp_cons {Γ : Ctx} {t t' : Pos} {ha : Γ.tree.Arrow Γ.focus t}
+    {ha' : Γ.tree.Arrow Γ.focus t'} {a b : WFF σ (Γ.goto t ha)} {a' b' : WFF σ (Γ.goto t' ha')}
+    (h : WFF.goto t ha (.imp a b) = WFF.goto t' ha' (.imp a' b')) :
+    WFF.goto t ha b = WFF.goto t' ha' b' := by
+  obtain ⟨rfl, h₂⟩ := WFF.goto.inj h
+  obtain ⟨-, rfl⟩ := WFF.imp.inj (eq_of_heq h₂)
+  rfl
+
 namespace Canon
 
 variable {g : Grow} {S : Set (Hyp σ)} {hSer : Serial g}
@@ -518,6 +553,72 @@ theorem pos_inj {w : g.World} {F : g.World → SemTy g.World} {p q : (frame g S 
       (W := (g.cx (max K₁ K₂) l hlK).toView) (Tree.Le.refl _) haK rfl ho₂'' (g.mono hnK) haK
         ho₂')] at e
   exact hbK (e.map (Proof.diaFact_of_eq haK ho₁'' ho₂'' (List.mem_singleton_self _)))
+
+/-- ⭐**Injectivity of the canonical content map** (plan §7.2j): one content in common, where
+    both are present, is the consequent of `≡`'s fact at a stage with the arrow, and the
+    injectivity rule gives `≡`. -/
+theorem cont_injK {k : Kind} (hs : ModalSys.inj .dia k = true) {w v : g.World}
+    (hk : (frame g S hSer).RelK k w v) {F : g.World → SemTy g.World}
+    {p q : (frame g S hSer).Pos w F} (hp : posExt g S p.2 v.1) (hq : posExt g S q.2 v.1)
+    (e : cont H p v hp = cont H q v hq) : p = q := by
+  obtain ⟨⟨A, hA⟩, qa⟩ := p
+  obtain ⟨⟨A', hA'⟩, qb⟩ := q
+  obtain ⟨n, h, t, s, rfl, rfl⟩ := exists_ob₂ qa qb
+  obtain rfl : A = A' := by
+    have hs₁ : (g.L n).SuppTy (.dia A) := (Term.wfTy t).supp (g.C n).good h
+    have hs₂ : (g.L n).SuppTy (.dia A') := (Term.wfTy s).supp (g.C n).good h
+    have e' : csem g w (.dia A) = csem g w (.dia A') :=
+      congrArg (SemTy.dia w) (hA.trans hA'.symm)
+    injection csem_inj H.fresh hs₁ hs₂ e'
+  obtain ⟨N₀, hK⟩ := relK_stage hk
+  have hn₁ : n ≤ max n N₀ := Nat.le_max_left _ _
+  have hK₁ : (g.L (max n N₀)).ArrowK k w.1 v.1 := (g.mono (Nat.le_max_right _ _)).sk.arrowK hK
+  have hv₁ := hK₁.arrow.has.2
+  obtain ⟨K₁, hK₁', ho₁⟩ := pres_opened H hn₁ ((posExt_ob t hn₁ hv₁ hK₁.arrow).mp hp)
+  obtain ⟨K₂, hK₂', ho₂⟩ := pres_opened H hn₁ ((posExt_ob s hn₁ hv₁ hK₁.arrow).mp hq)
+  have hNK : max n N₀ ≤ max K₁ K₂ := hK₁'.trans (Nat.le_max_left _ _)
+  have hnK : n ≤ max K₁ K₂ := hn₁.trans hNK
+  have hwK : (g.L (max K₁ K₂)).Has w.1 := (g.mono hnK).sk.has _ h
+  have hKK : (g.L (max K₁ K₂)).ArrowK k w.1 v.1 := (g.mono hNK).sk.arrowK hK₁
+  have haK := hKK.arrow
+  have hvK := haK.has.2
+  have ho₁' := (g.mono (Nat.le_max_left K₁ K₂)).opened ho₁
+  have ho₂' := (g.mono (Nat.le_max_right K₁ K₂)).opened ho₂
+  have ho₁'' : (g.L (max K₁ K₂)).Opened ((t.wk (Grow.cx_inc hnK h hwK)).diaY v.1) := by
+    rw [Term.diaY_wk]; exact ho₁'
+  have ho₂'' : (g.L (max K₁ K₂)).Opened ((s.wk (Grow.cx_inc hnK h hwK)).diaY v.1) := by
+    rw [Term.diaY_wk]; exact ho₂'
+  have e' := e
+  rw [cont_ob H hA t _ _ hnK hvK haK ho₁', cont_ob H hA s _ _ hnK hvK haK ho₂', cast_inj,
+    val_eq_iff] at e'
+  rw [← eq_of_heq (Term.diaAt_wk (Grow.cx_inc hnK h hwK) t
+      (W := (g.cx (max K₁ K₂) v.1 hvK).toView) (Tree.Le.refl _) haK rfl ho₁'' (g.mono hnK) haK
+        ho₁'),
+    ← eq_of_heq (Term.diaAt_wk (Grow.cx_inc hnK h hwK) s
+      (W := (g.cx (max K₁ K₂) v.1 hvK).toView) (Tree.Le.refl _) haK rfl ho₂'' (g.mono hnK) haK
+        ho₂')] at e'
+  have hcons := e'.map (Proof.diaBoth_of_eq (Γ := g.cx _ w.1 hwK)
+    (t := t.wk (Grow.cx_inc hnK h hwK)) (s := s.wk (Grow.cx_inc hnK h hwK)) haK ho₁'' ho₂''
+    (List.mem_singleton_self _))
+  have E := WFF.eqH_dia_move (Ctx.Inc.refl _) (t.wk (Grow.cx_inc hnK h hwK))
+    (s.wk (Grow.cx_inc hnK h hwK)) haK (WFF.eqH_dia_both _ _)
+  rw [Term.wk_self, Term.wk_self] at E
+  have epre := WFF.goto_imp_cons E
+  refine congrArg (fun q => (⟨⟨A, hA⟩, q⟩ : (frame g S hSer).Pos w F)) ?_
+  rw [← ob_wk hnK (h' := hwK) t, ← ob_wk hnK (h' := hwK) s]
+  refine ob_eq_iff.mpr ?_
+  unfold EqAt
+  have hpre : Holds g S ⟨g.cx _ w.1 hwK, (WFF.goto _ (Ctx.arrow_nu _ _ (g.cx _ w.1 hwK).here)
+      (WFF.eqHDiaBoth (t.wk (Grow.cx_inc hnK h hwK)) (s.wk (Grow.cx_inc hnK h hwK)))).move
+      ((g.cx _ w.1 hwK).nuE _ (g.cx _ w.1 hwK).here haK)⟩ := by
+    have epre' : (WFF.goto _ (Ctx.arrow_nu _ _ (g.cx _ w.1 hwK).here)
+        (WFF.eqHDiaBoth (t.wk (Grow.cx_inc hnK h hwK)) (s.wk (Grow.cx_inc hnK h hwK)))).move
+        ((g.cx _ w.1 hwK).nuE _ (g.cx _ w.1 hwK).here haK) =
+        WFF.goto v.1 haK (WFF.diaBothAt (t.wk (Grow.cx_inc hnK h hwK))
+          (s.wk (Grow.cx_inc hnK h hwK)) haK) := epre
+    rw [epre']
+    exact (Holds.goto_iff (Grow.cx_lim hwK)).mpr hcons
+  exact Holds.map hpre (.inj (.dia hs hKK _ _) (Proof.hyp List.mem_cons_self))
 
 end Canon
 

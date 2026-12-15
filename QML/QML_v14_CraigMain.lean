@@ -42,6 +42,7 @@ theorem InjInst.hasInj {Γ : Ctx} {pre post : WFF σ Γ} (h : InjInst Γ pre pos
     ModalSys.HasInj := by
   cases h with
   | @box k hs => exact ⟨.box, k, hs⟩
+  | @dia k hs => exact ⟨.dia, k, hs⟩
 
 /-- ⭐**The invariant of the dispatcher**: the hypotheses on the tree, the right ones at places
     reached from `f`, the left ones reached or trivial; and, with an injectivity flag on, every

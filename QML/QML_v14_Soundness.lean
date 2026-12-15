@@ -52,6 +52,29 @@ theorem sat_inj (hM : M.Full) {Γ : Ctx} {η : Env M} (hη : η.Fits Γ.tree) {p
     rw [e₁, e₂] at h
     have e := Frame.Obj.mk_inj (Option.some.inj h)
     rw [ho, ho', M.ev_injK hs (hη.arrowK ha) e]
+  | dia hs ha x y =>
+    have hv : M.frame.R (η.world Γ.focus) (η.world _) := hη.arrow ha.arrow
+    have hc : Γ.toView.c ≠ [] := List.cons_ne_nil _ _
+    rw [sat_move (Γ.nuE _ _ ha.arrow) _ (Env.along_nuE η Γ _ _ _)] at h
+    simp only [sat, Env.ρ₀_push η hc] at h
+    obtain ⟨h₁, h₂, h₃⟩ := h
+    have fit : (η.push Γ.toView.c (η.world _)).Fits
+        (Γ.diaXXCtx _ _ x.diaHeld_ty y.diaHeld_ty).tree :=
+      ((hη.push Γ.good Γ.here false hv).openW (y := Γ.cont x.diaHeld)
+        (by rw [Env.ρ₀_push η hc]; exact h₁)).openW (y := Γ.cont y.diaHeld)
+        (by rw [Env.ρ₀_push η hc]; exact h₂)
+    rw [sat_eqH hM _ fit, Term.interp_wkTo, Term.interp_wkTo] at h₃
+    rw [sat_eqH hM _ hη]
+    obtain ⟨o, ho⟩ := Option.isSome_iff_exists.mp (hM _ _ x η hη)
+    obtain ⟨o', ho'⟩ := Option.isSome_iff_exists.mp (hM _ _ y η hη)
+    rw [Term.interp_dia η x] at ho ⊢
+    rw [Term.interp_dia η y] at ho' ⊢
+    obtain ⟨q, rfl, eq, iq⟩ := Model.diaVal_some ho
+    obtain ⟨q', rfl, eq', iq'⟩ := Model.diaVal_some ho'
+    have hq₁ : M.ext q (η.world _) := (eq _).mpr ⟨hv, h₁⟩
+    have hq₂ : M.ext q' (η.world _) := (eq' _).mpr ⟨hv, h₂⟩
+    have e := Frame.Obj.mk_inj (Option.some.inj ((iq _ hq₁).symm.trans (h₃.trans (iq' _ hq₂))))
+    rw [ho, ho', M.cont_injK hs (hη.arrowK ha) hq₁ hq₂ e]
 
 /-! ## Soundness -/
 

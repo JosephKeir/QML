@@ -1324,7 +1324,7 @@ case split).
   step 2 (injectivity) and step 3 (onto).
 * Everything rebuilds; `cc14` still prints CHOICE-OK.
 
-**Step 2, injectivity: the box row BUILT (2026-12-15, uncommitted); the dia row and lifts next.**
+**Step 2, injectivity: box row committed (`afd41ce`); dia row BUILT (uncommitted); lifts next.**
 * *Shape.*  One law predicate, `InjInst Γ pre post` (`QML_v14_Proof`), and one rule per
   calculus:
   * `Proof.inj : InjInst Γ pre post → Proof Γ H pre → Proof Γ H post`;
@@ -1354,11 +1354,17 @@ case split).
   with an injectivity flag on (`ModalSys.HasInj`), `f` reaches every place.  It is kept by the
   tree-growing rules (`Craig.all_nu`, `Craig.all_back`).  `Der.craig`/`Proof.craig` take it as a
   hypothesis, which only binds when a flag is on.
-* *Next*:
-  * the dia row: `pre` = both contents present at `t` with `≡` contents, the consequent of `≡`'s
-    `□`-body at `t`; `Model.cont_injK`; the canonical side via `pos_inj`'s route;
-  * the lift rows: agreement at every successor of `t`; a move along the composite (4) or side
-    (5) arrow.
+* **Dia row: BUILT (2026-12-15, uncommitted).**
+  * `InjInst.dia`: `post = x ≡ y` (`◇A`).  `pre` is `νL`'s instance at `t` of
+    `□(both contents present, ≡)`, i.e. `(goto c (WFF.eqHDiaBoth x y)).move (Γ.nuE …)`.
+    `WFF.eqHDiaBoth` is the consequent of `≡`'s `□`-body (`WFF.eqH_dia_both`, in `EqHDef`).
+    The premise is again a `ν`-body moved along `nuE`, so the transport proofs repeat the box
+    row's, with `WFF.nu_goto_imp_heq` to read the consequent off `≡`'s body.
+  * `Model.cont_injK`; `sat_inj`'s dia case (presence by `Model.diaVal_some`).
+  * `Canon.cont_injK`, as `Canon.pos_inj`: `WFF.diaBothAt` (`diaFact`'s consequent),
+    `Proof.diaBoth_of_eq`, `WFF.goto_imp_cons`.  `completeness` holds with the dia flags on.
+* *Next*: the lift rows, agreement at every successor of `t`, with a move along the composite
+  (4) or side (5) arrow.  They follow from the box/dia rows when `t` has a successor.
 
 ### 7.3 Terms' values: operations, with a Henkin fallback
 

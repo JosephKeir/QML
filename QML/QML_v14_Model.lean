@@ -140,6 +140,11 @@ structure Model (σ : Signature) where
       (plan §7.2j): necessary objects with one value in common are the same. -/
   ev_injK : ∀ {k : Kind} {w v : frame.W} {G : frame.W → SemTy frame.W} {a b : frame.Nec w G},
     ModalSys.inj .box k = true → ∀ hk : frame.RelK k w v, ev a v hk.rel = ev b v hk.rel → a = b
+  /-- ⭐**Injectivity of the content map** along arrows of a kind whose flag is on: possible
+      objects present at one successor with one content there are the same. -/
+  cont_injK : ∀ {k : Kind} {w v : frame.W} {G : frame.W → SemTy frame.W} {p q : frame.Pos w G},
+    ModalSys.inj .dia k = true → frame.RelK k w v → ∀ (hp : ext p v) (hq : ext q v),
+    cont p v hp = cont q v hq → p = q
 
 namespace Model
 

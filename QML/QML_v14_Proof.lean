@@ -119,13 +119,19 @@ theorem HypsIn.cons {E : List (Hyp σ)} {Δ : Ctx} (h : HypsIn E Δ) {x : Hyp σ
 
 /-! ## The injectivity laws -/
 
-/-- ⭐**The injectivity laws** (plan §7.2j): `pre` gives `post`.  `box`: necessary objects with
-    the same value at `t`, an arrow of a kind whose flag is on, are `≡` (necessity of
-    distinctness). -/
+/-- ⭐**The injectivity laws** (plan §7.2j): `pre` gives `post`, along an arrow `Γ.focus → t` of
+    a kind whose flag is on.  `box`: necessary objects with the same value at `t` are `≡`
+    (necessity of distinctness). -/
 inductive InjInst {σ : Signature} (Γ : Ctx) : WFF σ Γ → WFF σ Γ → Prop
   | box {k : Kind} (hs : ModalSys.inj .box k = true) {t : Pos} (ha : Γ.tree.ArrowK k Γ.focus t)
       {B : Ty} (x y : Term σ Γ.toView (.nu B)) :
       InjInst Γ ((WFF.eqHNu x y).move (Γ.nuE Γ.focus Γ.here ha.arrow)) (WFF.eqH (.nu B) x y)
+  /-- `dia`: possible objects both present at `t` with `≡` contents there are `≡`.  The premise
+      is `νL`'s instance at `t` of `□(both present, ≡)`. -/
+  | dia {k : Kind} (hs : ModalSys.inj .dia k = true) {t : Pos} (ha : Γ.tree.ArrowK k Γ.focus t)
+      {A : Ty} (x y : Term σ Γ.toView (.dia A)) :
+      InjInst Γ ((WFF.goto _ (Γ.arrow_nu Γ.focus Γ.here) (WFF.eqHDiaBoth x y)).move
+        (Γ.nuE Γ.focus Γ.here ha.arrow)) (WFF.eqH (.dia A) x y)
 
 /-- ⭐**Natural deduction on trees**: the axioms' arrows are the tree's (`Tree.Arrow`), D's
     successors `D_open`'s.  Soundness assumes that the hypotheses lie within the

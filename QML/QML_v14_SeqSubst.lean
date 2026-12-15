@@ -132,6 +132,37 @@ theorem InjInst.subst {θ : Subst σ} {Γ Δ : Ctx} (h : θ.OnC Γ Δ) {pre post
             (h.view.ok.rootIn (View.good _) hr')) _)
     rw [← ex, e₁, WFF.move_nuE_heq em ha'' ha'.arrow hb]
     exact InjInst.box hs ha' _ _
+  | @dia k hs t ha A x y =>
+    have ha' : Δ.tree.ArrowK k Δ.focus t := by
+      rw [h.view.focus]; exact h.view.ok.sk.arrowK ha
+    have hm' : Δ.tree.Has Γ.focus := h.view.ok.sk.has _ Γ.here
+    have ha'' : Δ.tree.Arrow Γ.focus t := h.view.ok.sk.arrow ha.arrow
+    have e₁ := WFF.subst_eqH (.dia A) h x y
+    have e₂ := e₁
+    rw [WFF.eqH_dia_both, WFF.eqH_dia_both] at e₂
+    obtain ⟨em, hb⟩ := WFF.nu_goto_imp_heq e₂
+    have hb' : HEq (WFF.subst (h.nu Γ.focus Γ.here hm') (WFF.goto (Γ.newAt Γ.focus)
+        (Γ.arrow_nu Γ.focus Γ.here) (WFF.eqHDiaBoth x y)))
+        (WFF.goto _ (Δ.arrow_nu Δ.focus Δ.here)
+          (WFF.eqHDiaBoth (Term.subst h.view x) (Term.subst h.view y))) := hb
+    have en : Δ.newAt Γ.focus = Γ.newAt Γ.focus := by
+      change Δ.bd :: Γ.focus = Γ.bd :: Γ.focus
+      rw [h.view.bd]
+    have ex : WFF.move (Δ.nuE Γ.focus hm' ha'') (WFF.subst (h.nu Γ.focus Γ.here hm')
+        (WFF.goto (Γ.newAt Γ.focus) (Γ.arrow_nu Γ.focus Γ.here) (WFF.eqHDiaBoth x y))) =
+        WFF.subst h ((WFF.goto (Γ.newAt Γ.focus) (Γ.arrow_nu Γ.focus Γ.here)
+          (WFF.eqHDiaBoth x y)).move (Γ.nuE Γ.focus Γ.here ha.arrow)) :=
+      eq_of_heq (WFF.move_subst (h.nu Γ.focus Γ.here hm') h (Γ.nuE Γ.focus Γ.here ha.arrow)
+        (Δ.nuE Γ.focus hm' ha'') rfl (fun p _ => by rw [en]) (fun r hr => by
+          have hr' := Tree.hasRoot_add hr
+          change SubE.Moved _ _ (θ.root r)
+            (θ.root ⟨upd (fun p => p) (Γ.newAt Γ.focus) t r.pos, r.name⟩)
+          rw [upd_ne (Γ.toView.ne_newAt hr'.has Γ.focus)]
+          exact SubE.Moved.refl (L := Δ.tree)
+            (fun q hq => upd_ne (Δ.toView.ne_newAt hq Γ.focus))
+            (h.view.ok.rootIn (View.good _) hr')) _)
+    rw [← ex, e₁, WFF.move_nuE_heq em ha'' ha'.arrow hb']
+    exact InjInst.dia hs ha' _ _
 
 /-! ## Hypotheses and their images -/
 

@@ -89,6 +89,7 @@ def Model.one (σ : Signature) : Model.{0} σ where
   cont _ v _ := Frame.one.pt _ v
   pos_inj _ _ := rfl
   ev_injK _ _ _ := rfl
+  cont_injK _ _ _ _ _ := rfl
 
 /-! ## Every term has a value there -/
 
