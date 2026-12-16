@@ -1596,6 +1596,20 @@ In order.
      the possibilist form; the converse forms, expected theorems of K).
    * **Syntactic proofs of the Barcan forms** in the systems where they hold, as object-language
      derivations (the proof library, constructive), not only via completeness.
+   * *Progress (2026-12-16, uncommitted):* new module `QML_v14_Barcan` (proof library, constructive,
+     in `TOP14` and `choice_check14`).
+     * The forms as formulas, for an arbitrary body `φ(x)` at `□`'s branch: `WFF.cbfBox`, `WFF.bfBox`
+       (necessary objects; the body carried to `y`'s value by `WFF.atBoxVal`, a substitution).
+     * Derived rules: `Proof.all_elimR` (`∀`-elimination at an address), `Proof.box_up` (`□` read at its
+       own branch), `Ctx.Moves.box`/`WFF.box_move` (`□` along a map), `Proof.name` (`∃m. m ≡ t`).
+     * **`Proof.cbfBox`: the converse Barcan form for necessary objects, derived in K** (axioms
+       propext, Quot.sound).
+     * *Next:* the Barcan form from K's onto row (`onto box edge`).  The onto axiom lives at the focus
+       and quantifies over `@c A`, while the body is at `c`.  Route: prove `∀n:@c A. goto c φ(n.at c)` at
+       the focus (all terms then address η-expansions), and turn it into `goto c ∀x:A φ(x)` by a
+       derived rule (`∀` over `@c A` at the focus gives `∀` over `A` at `c`), using
+       `Proof.instEta_iff` and the projection of an `@`-term's entry (`Subst.at_atChain`).  Then the
+       possible-object forms, then the other systems' routes.
 2. Verify the literature claims before the write-up relies on them (Ghilardi's functor semantics;
    Areces–Blackburn–Marx; Fine; Marx–Areces; Braüner).
 3. Revisit strong D in the maps reading (user's open item, §7.2 step 3).

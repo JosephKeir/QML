@@ -14,6 +14,7 @@ import QML.QML_v14_SeqSubst
 import QML.QML_v14_SeqRepl
 import QML.QML_v14_NDSeq
 import QML.QML_v14_SeqReread
+import QML.QML_v14_Barcan
 
 /-!
 The V14 proof library is computable and free of `Classical.choice`, as `scripts/choice_check.lean`

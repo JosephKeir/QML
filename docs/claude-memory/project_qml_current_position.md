@@ -1802,3 +1802,8 @@ user (spec §5.20): (a) analytic naming rule, (b) cut-free completeness of tree 
 - 2026-12-15 (user): web tool's PURPOSE = help the system catch on / get people to try it (the calculus has
   drifted from familiar systems); a LIMITED FRAGMENT is acceptable if it makes it easier; the whole logic
   also possible. Recorded in plan §8 item 7. Don't start work until asked.
+- 2026-12-16: item 1 STARTED (uncommitted): QML_v14_Barcan (proof library; TOP14 + choice_check14): Barcan forms
+  as formulas (cbfBox/bfBox), derived rules (all_elimR, box_up, Moves.box/box_move, name), Proof.cbfBox =
+  converse Barcan for necessary objects DERIVED IN K (no choice). Next: bfBox from onto box edge via a derived
+  "∀ over @c A at focus ⇒ ∀ over A at c" rule (plan §8 item 1 progress note). Syntactic proofs are costly
+  (formula equalities via move_subst/subst_subst each time).
