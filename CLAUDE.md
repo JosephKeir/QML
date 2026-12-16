@@ -16,6 +16,9 @@ Lean 4 + Mathlib formalisation of a quantified modal logic with first-class poss
   - Proved for **every flag combination**: soundness, completeness, strong completeness and
     compactness (`QML_v14_Completeness`: `completeness`, `strong_completeness`, `compactness`),
     cut elimination (`QML_v14_SeqCut`), the subformula property (`QML_v14_Subformula`).
+  - **Proofs** (`Proof`, `Der`) take hypotheses at places of the conclusion's tree (`HypAt`), so
+    every term is a real proof; `Proof.Raw`/`Der.Raw` (hypotheses at their own contexts) are the
+    internal types the rules and lemmas work on (plan §8 item 8).
   - **Craig** (`QML_v14_CraigMain`: `Der.craig`, `Proof.craig`): unconditional for the weak
     systems; with any strong law on, the focus must reach every place of the context's tree (a
     restriction accepted by the user, `docs/v14-plan.md` §7.2k).

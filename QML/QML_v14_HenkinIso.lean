@@ -16,7 +16,7 @@ loop needs real carriers.)
 * ⭐`Tree.Moves.fold`: an empty layer with neither parent nor children folds into any thawed
   position, the rest fixed.
 * ⭐`Cons.addIso`: an isolated position keeps consistency, by moving a contradiction back along the
-  fold (`Der.map`, through tree sequents).
+  fold (`Der.Raw.map`, through tree sequents).
 -/
 
 namespace V14
@@ -102,15 +102,15 @@ theorem Cons.addIso {C : Ctx} {T : Set (Hyp σ)} (hT : ∀ x ∈ T, x.1.In C) (h
   have N : C.addIso.Moves (upd (fun p => p) C.toView.isoPos C.focus) C (fun r => r.name) :=
     ⟨⟨by change C.focus = upd _ _ _ C.focus; rw [upd_ne hne], M⟩, rfl⟩
   obtain ⟨d⟩ := p.toDer hin
-  obtain ⟨d'⟩ := Der.map d M rfl hin (Proof.in_one (Ctx.In.refl _)) hHC
-    (Proof.in_one (Ctx.In.refl C))
+  obtain ⟨d'⟩ := Der.Raw.map d M rfl hin (Proof.Raw.in_one (Ctx.In.refl _)) hHC
+    (Proof.Raw.in_one (Ctx.In.refl C))
     (fun x hx => ⟨x, hx, (Hyp.Moved.refl x).congr_pos fun q hq =>
       (hold q ((hHC x hx).tree.sk.has q hq)).symm⟩)
     (fun x hx => ⟨⟨C, .bot⟩, List.mem_cons_self, by
       rw [List.mem_singleton.mp hx]
       exact Hyp.Moved.of N rfl⟩)
-  have q := d'.toND hHC (Proof.in_one (Ctx.In.refl C))
-  exact (h H hH hHC).false (Proof.posTree rfl (q.addHyps fun y hy => by
+  have q := d'.toND hHC (Proof.Raw.in_one (Ctx.In.refl C))
+  exact (h H hH hHC).false (Proof.Raw.posTree rfl (q.addHyps fun y hy => by
     rcases List.mem_append.mp hy with hy | hy
     · exact List.mem_cons_of_mem _ hy
     · rw [List.mem_singleton.mp hy]

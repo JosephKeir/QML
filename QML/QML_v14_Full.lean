@@ -10,7 +10,7 @@ fallback), so soundness says something only if some model meets it.
   `v`, means the family at `v` (`Env.semTy_abst`).
 * `Model.one`: one world, reflexive, one object of each type; every possible object present
   everywhere.  ⭐`Model.one_full`: every term has a value there, by induction on terms.
-* ⭐`Proof.consistent`: `⊥` has no proof in the root context.
+* ⭐`Proof.Raw.consistent`: `⊥` has no proof in the root context.
 * ⭐`Term.extent_held` (D18): a term of `◇A` denotes a possible object present just where the
   object it is built on is.
 -/
@@ -241,7 +241,7 @@ def Ctx.root : Ctx where
   thawed := fun _ ⟨ℓ, h⟩ => ⟨ℓ, h, by rw [(Tree.at_root h).2]⟩
 
 /-- ⭐**The calculus is consistent**: `⊥` has no proof from no hypotheses at the root. -/
-theorem Proof.consistent : ¬ Nonempty (Proof σ Ctx.root [] .bot) := by
+theorem Proof.Raw.consistent : ¬ Nonempty (Proof.Raw σ Ctx.root [] .bot) := by
   rintro ⟨p⟩
   have hfit : (⟨fun _ => PUnit.unit, fun _ => none⟩ : Env (Model.one σ)).Fits Ctx.root.tree := by
     refine ⟨fun _ _ _ _ => trivial, fun r T h => ?_, fun y ⟨_, _, _, h, hy⟩ => ?_⟩

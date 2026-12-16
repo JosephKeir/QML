@@ -79,12 +79,12 @@ theorem Holds.func_cong {Γ : Ctx} (hΓ : Γ.Lim g) :
   | n + 1, ts, ss, h, f => by
       have h₁ := Holds.func_cong hΓ (fun i => ts i.succ) (fun i => ss i.succ)
         (fun i => h i.succ) (.eval f (ts 0))
-      have h₂ := (h 0).map (Proof.cast (WFF.inst_funcHole
+      have h₂ := (h 0).map (Proof.Raw.cast (WFF.inst_funcHole
           (.func ((Spine.ofFn fun i => ss i.succ).fill (.eval f (ts 0)))) _ f (ss 0))
-        (.eq_elim _ _ (Proof.hyp List.mem_cons_self)
-          (Proof.cast (WFF.inst_funcHole _ _ f (ts 0)).symm (.eq_intro _))))
-      exact h₁.map₂ h₂ (Proof.eq_trans (Proof.hyp List.mem_cons_self)
-        (Proof.hyp (List.mem_cons_of_mem _ List.mem_cons_self)))
+        (.eq_elim _ _ (Proof.Raw.hyp List.mem_cons_self)
+          (Proof.Raw.cast (WFF.inst_funcHole _ _ f (ts 0)).symm (.eq_intro _))))
+      exact h₁.map₂ h₂ (Proof.Raw.eq_trans (Proof.Raw.hyp List.mem_cons_self)
+        (Proof.Raw.hyp (List.mem_cons_of_mem _ List.mem_cons_self)))
 
 /-- Provably equal arguments give equivalent atoms. -/
 theorem Holds.rel_cong {Γ : Ctx} :
@@ -95,10 +95,10 @@ theorem Holds.rel_cong {Γ : Ctx} :
   | n + 1, ts, ss, h, ρ, ha => by
       have h₁ := Holds.rel_cong (fun i => ts i.succ) (fun i => ss i.succ)
         (fun i => h i.succ) (.eval ρ (ts 0)) ha
-      exact (h 0).map₂ h₁ (Proof.cast (WFF.inst_relHole _ ρ (ss 0))
-        (.eq_elim _ _ (Proof.hyp List.mem_cons_self)
-          (Proof.cast (WFF.inst_relHole _ ρ (ts 0)).symm
-            (Proof.hyp (List.mem_cons_of_mem _ List.mem_cons_self)))))
+      exact (h 0).map₂ h₁ (Proof.Raw.cast (WFF.inst_relHole _ ρ (ss 0))
+        (.eq_elim _ _ (Proof.Raw.hyp List.mem_cons_self)
+          (Proof.Raw.cast (WFF.inst_relHole _ ρ (ts 0)).symm
+            (Proof.Raw.hyp (List.mem_cons_of_mem _ List.mem_cons_self)))))
 
 /-- ⭐**`goto` holds just when its body does.** -/
 theorem Holds.goto_iff {Γ : Ctx} (hΓ : Γ.Lim g) {t : Pos} {ha : Γ.tree.Arrow Γ.focus t}
@@ -107,11 +107,11 @@ theorem Holds.goto_iff {Γ : Ctx} (hΓ : Γ.Lim g) {t : Pos} {ha : Γ.tree.Arrow
   have hin' : (Γ.goto t ha).In Γ := ⟨.refl _, rfl⟩
   constructor
   · intro h
-    exact Holds.cut (hΓ.of_in hin') (Proof.in_one hin) (fun x hx => by
-      rw [List.mem_singleton.mp hx]; exact h) (.goto_elim (Proof.hyp List.mem_cons_self))
+    exact Holds.cut (hΓ.of_in hin') (Proof.Raw.in_one hin) (fun x hx => by
+      rw [List.mem_singleton.mp hx]; exact h) (.goto_elim (Proof.Raw.hyp List.mem_cons_self))
   · intro h
-    exact Holds.cut hΓ (Proof.in_one hin') (fun x hx => by
-      rw [List.mem_singleton.mp hx]; exact h) (.goto_intro (Proof.hyp List.mem_cons_self))
+    exact Holds.cut hΓ (Proof.Raw.in_one hin') (fun x hx => by
+      rw [List.mem_singleton.mp hx]; exact h) (.goto_intro (Proof.Raw.hyp List.mem_cons_self))
 
 end Cong
 
@@ -181,12 +181,13 @@ theorem Acc.eucl (h5 : ModalSys.Five = true) {a b c : Pos} (h₁ : Acc g a b) (h
   exact ⟨max n m, .eucl h5 ((g.C _).thawed _ h₁'.has.2) h₁'
     (arrow_of_le (Nat.le_max_right _ _) h₂)⟩
 
-/-- ⭐**D: every world has a successor**: `¬ν_m ⊥` is a theorem (`Proof.not_nu_bot`), so it
+/-- ⭐**D: every world has a successor**: `¬ν_m ⊥` is a theorem (`Proof.Raw.not_nu_bot`), so it
     holds, and its `ν`-witness is a new branch at a later stage. -/
 theorem Acc.serial {S : Set (Hyp σ)} (H : Henk g S) (hD : ModalSys.D = true) (w : g.World) :
     ∃ v : g.World, Acc g w.1 v.1 := by
   obtain ⟨p, n, hp⟩ := w
-  obtain ⟨k, hx, hk⟩ := H.nu (Holds.thm (Grow.cx_lim hp) (Proof.not_nu_bot hD (g.cx n p hp).here))
+  obtain ⟨k, hx, hk⟩ := H.nu
+      (Holds.thm (Grow.cx_lim hp) (Proof.Raw.not_nu_bot hD (g.cx n p hp).here))
   obtain ⟨n', hin, -⟩ := hk p (hx.tree.sk.has _ (g.cx n p hp).here) .bot rfl
   have ha := hin.tree.sk.arrow (Ctx.arrow_nu _ p (hx.tree.sk.has _ (g.cx n p hp).here))
   exact ⟨⟨_, n', ha.has.2⟩, n', ha⟩
@@ -227,7 +228,7 @@ theorem funcObj_reps (w : g.World) (f : σ.FuncSyms) {n : ℕ} {h : (g.L n).Has 
   refine Holds.func_cong (Grow.cx_lim hk) _ _ (fun i => ?_) _
   have := congrFun e i
   rw [← ob_wk l₁ (h' := hk) (ss i), ← ob_wk l₂ (h' := hk) (ts i), ob_eq_iff] at this
-  have h' := Holds.map this (Proof.eqH_symm (Proof.hyp List.mem_cons_self))
+  have h' := Holds.map this (Proof.Raw.eqH_symm (Proof.Raw.hyp List.mem_cons_self))
   rw [WFF.eqH] at h'
   exact h'
 

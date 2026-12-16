@@ -23,24 +23,41 @@ variable [ModalSys] {σ : Signature}
 
 /-- ⭐**Semantic consequence**, over closed models: every environment of every closed model that
     fits the judgment's tree and satisfies the hypotheses satisfies the formula. -/
-def Entails (S₀ : Set (Hyp σ)) (Γ : Ctx) (φ : WFF σ Γ) : Prop :=
-  ∀ (M : Model.{0} σ), M.Closed → M.Onto → ∀ η : Env M, η.Fits Γ.tree → (∀ x ∈ S₀, sat η x.2) →
+def Entails {Γ : Ctx} (S : Set (HypAt σ Γ)) (φ : WFF σ Γ) : Prop :=
+  ∀ (M : Model.{0} σ), M.Closed → M.Onto → ∀ η : Env M, η.Fits Γ.tree → (∀ x ∈ S, sat η x.fml) →
     sat η φ
 
 /-- ⭐**Derivability from a set**: from finitely many of its members. -/
-def Derives (S₀ : Set (Hyp σ)) (Γ : Ctx) (φ : WFF σ Γ) : Prop :=
-  ∃ H : List (Hyp σ), (∀ x ∈ H, x ∈ S₀) ∧ Nonempty (Proof σ Γ H φ)
+def Derives {Γ : Ctx} (S : Set (HypAt σ Γ)) (φ : WFF σ Γ) : Prop :=
+  ∃ H : List (HypAt σ Γ), (∀ x ∈ H, x ∈ S) ∧ Nonempty (Proof σ Γ H φ)
 
 /-- Soundness, for sets, over closed models. -/
-theorem Derives.entails {Γ : Ctx} {S₀ : Set (Hyp σ)}
-    (hS : ∀ x ∈ S₀, x.1.In Γ) {φ : WFF σ Γ} (h : Derives S₀ Γ φ) : Entails S₀ Γ φ := by
+theorem Derives.entails {Γ : Ctx} {S : Set (HypAt σ Γ)} {φ : WFF σ Γ} (h : Derives S φ) :
+    Entails S φ := by
   obtain ⟨H, hH, ⟨p⟩⟩ := h
-  exact fun M hM hO η hη hsat => p.sound (Model.Closed.full hM) hO η hη
-    (fun x hx => (hS x (hH x hx)).tree) fun x hx => hsat x (hH x hx)
+  exact fun M hM hO η hη hsat => p.sound (Model.Closed.full hM) hO η hη fun x hx => hsat x (hH x hx)
+
+/-- A list of hypotheses at their own contexts, drawn from a set of hypotheses on `Γ`'s tree, is
+    a list of the set's members read at their own contexts. -/
+theorem HypAt.exists_list {Γ : Ctx} {S : Set (HypAt σ Γ)} :
+    ∀ H : List (Hyp σ), (∀ x ∈ H, x ∈ HypAt.toHyp '' S) →
+      ∃ H' : List (HypAt σ Γ), (∀ x ∈ H', x ∈ S) ∧ H'.map HypAt.toHyp = H
+  | [], _ => ⟨[], fun _ h => (by cases h), rfl⟩
+  | x :: H, h => by
+      obtain ⟨y, hy, rfl⟩ := h x List.mem_cons_self
+      obtain ⟨H', hH', e⟩ := exists_list H fun z hz => h z (List.mem_cons_of_mem _ hz)
+      refine ⟨y :: H', fun z hz => ?_, by rw [List.map_cons, e]⟩
+      rcases List.mem_cons.mp hz with rfl | hz
+      exacts [hy, hH' z hz]
+
+theorem HypAt.image_in {Γ : Ctx} (S : Set (HypAt σ Γ)) : ∀ x ∈ HypAt.toHyp '' S, x.1.In Γ := by
+  rintro _ ⟨y, -, rfl⟩
+  exact y.toHyp_in
 
 variable [Countable σ.FuncSyms] [Countable σ.RelSyms]
 
-/-- ⭐⭐**Model existence**: a consistent set of hypotheses has a closed model. -/
+/-- ⭐⭐**Model existence**: a consistent set of hypotheses at its own contexts within `Γ`'s tree
+    has a closed model. -/
 theorem exists_model {Γ : Ctx} {S₀ : Set (Hyp σ)} (hS : ∀ x ∈ S₀, x.1.In Γ)
     (hc : Cons Γ S₀) :
     ∃ M : Model.{0} σ, M.Closed ∧ M.Onto ∧ ∃ η : Env M, η.Fits Γ.tree ∧ ∀ x ∈ S₀, sat η x.2 := by
@@ -54,26 +71,26 @@ theorem exists_model {Γ : Ctx} {S₀ : Set (Hyp σ)} (hS : ∀ x ∈ S₀, x.1.
   exact (Canon.truth H hx'.lim x.2).mpr hx'
 
 /-- ⭐⭐**Strong completeness**, for closed models. -/
-theorem strong_completeness {Γ : Ctx} {S₀ : Set (Hyp σ)}
-    (hS : ∀ x ∈ S₀, x.1.In Γ) {φ : WFF σ Γ} (h : Entails S₀ Γ φ) : Derives S₀ Γ φ := by
+theorem strong_completeness {Γ : Ctx} {S : Set (HypAt σ Γ)} {φ : WFF σ Γ} (h : Entails S φ) :
+    Derives S φ := by
   by_contra hn
-  have hc : Cons Γ (insert ⟨Γ, φ.neg⟩ S₀) :=
-    Cons.of_insert (Ctx.In.refl Γ) fun H hH _ p => hn ⟨H, hH, ⟨Proof.raa p⟩⟩
+  have hc : Cons Γ (insert ⟨Γ, φ.neg⟩ (HypAt.toHyp '' S)) :=
+    Cons.of_insert (Ctx.In.refl Γ) fun H hH _ p => by
+      obtain ⟨H', hH', rfl⟩ := HypAt.exists_list H hH
+      exact hn ⟨H', hH', ⟨Proof.Raw.raa p⟩⟩
   obtain ⟨M, hM, hO, η, hη, hsat⟩ := exists_model (fun x hx => (Set.mem_insert_iff.mp hx).elim
-    (fun e => e ▸ Ctx.In.refl Γ) (hS x)) hc
+    (fun e => e ▸ Ctx.In.refl Γ) (HypAt.image_in S x)) hc
   exact hsat _ (Set.mem_insert _ _)
-    (h M hM hO η hη fun x hx => hsat x (Set.mem_insert_of_mem _ hx))
+    (h M hM hO η hη fun x hx => hsat x.toHyp (Set.mem_insert_of_mem _ ⟨x, hx, rfl⟩))
 
-theorem entails_iff {Γ : Ctx} {S₀ : Set (Hyp σ)} (hS : ∀ x ∈ S₀, x.1.In Γ)
-    {φ : WFF σ Γ} : Entails S₀ Γ φ ↔ Derives S₀ Γ φ :=
-  ⟨strong_completeness hS, Derives.entails hS⟩
+theorem entails_iff {Γ : Ctx} {S : Set (HypAt σ Γ)} {φ : WFF σ Γ} : Entails S φ ↔ Derives S φ :=
+  ⟨strong_completeness, Derives.entails⟩
 
 /-- ⭐⭐**Completeness**, for closed models. -/
 theorem completeness {Γ : Ctx} {φ : WFF σ Γ}
     (h : ∀ (M : Model.{0} σ), M.Closed → M.Onto → ∀ η : Env M, η.Fits Γ.tree → sat η φ) :
     Nonempty (Proof σ Γ [] φ) := by
-  obtain ⟨H, hH, ⟨p⟩⟩ := strong_completeness (S₀ := ∅) (fun _ h => h.elim)
-    (fun M hM hO η hη _ => h M hM hO η hη)
+  obtain ⟨H, hH, ⟨p⟩⟩ := strong_completeness (S := ∅) (fun M hM hO η hη _ => h M hM hO η hη)
   obtain rfl : H = [] := List.eq_nil_iff_forall_not_mem.mpr fun x hx => hH x hx
   exact ⟨p⟩
 
@@ -81,14 +98,13 @@ theorem completeness {Γ : Ctx} {φ : WFF σ Γ}
 theorem proves_iff {Γ : Ctx} {φ : WFF σ Γ} :
     Nonempty (Proof σ Γ [] φ) ↔
       ∀ (M : Model.{0} σ), M.Closed → M.Onto → ∀ η : Env M, η.Fits Γ.tree → sat η φ :=
-  ⟨fun ⟨p⟩ M hM hO η hη => p.sound (Model.Closed.full hM) hO η hη (fun _ h => by cases h)
-    (fun _ h => by cases h), completeness⟩
+  ⟨fun ⟨p⟩ M hM hO η hη => p.sound (Model.Closed.full hM) hO η hη (fun _ h => by cases h),
+    completeness⟩
 
 /-- ⭐**Compactness**, for closed models. -/
-theorem compactness {Γ : Ctx} {S₀ : Set (Hyp σ)} (hS : ∀ x ∈ S₀, x.1.In Γ)
-    {φ : WFF σ Γ} (h : Entails S₀ Γ φ) :
-    ∃ H : List (Hyp σ), (∀ x ∈ H, x ∈ S₀) ∧ Entails {x | x ∈ H} Γ φ := by
-  obtain ⟨H, hH, hp⟩ := strong_completeness hS h
-  exact ⟨H, hH, Derives.entails (fun x hx => hS x (hH x hx)) ⟨H, fun _ h => h, hp⟩⟩
+theorem compactness {Γ : Ctx} {S : Set (HypAt σ Γ)} {φ : WFF σ Γ} (h : Entails S φ) :
+    ∃ H : List (HypAt σ Γ), (∀ x ∈ H, x ∈ S) ∧ Entails {x | x ∈ H} φ := by
+  obtain ⟨H, hH, hp⟩ := strong_completeness h
+  exact ⟨H, hH, Derives.entails ⟨H, fun _ h => h, hp⟩⟩
 
 end V14

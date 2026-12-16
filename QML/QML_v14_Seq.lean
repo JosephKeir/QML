@@ -61,88 +61,98 @@ structure Hyp.Same (C : Ctx) (x y : Hyp σ) : Prop where
   hy : y.1.In C
   eq : x.on C hx = y.on C hy
 
-/-- ⭐**Derivations of tree sequents**: with `k = false` cut-free, with `k = true` with cut. -/
-inductive Der (σ : Signature) (k : Bool) : Ctx → List (Hyp σ) → List (Hyp σ) → Type where
+/-- ⭐**Derivations of tree sequents, raw**: the rules, over formulas each at its own context; with
+    `k = false` cut-free, with `k = true` with cut.  Derivations are `Der` (below): raw ones whose
+    formulas lie at places of the sequent's tree.  Every formula a rule adds lies within its
+    premise's tree, so then every subderivation's do too. -/
+inductive Der.Raw (σ : Signature) (k : Bool) : Ctx → List (Hyp σ) → List (Hyp σ) → Type where
   /-- ⭐**Identity, on atoms**: atoms on both sides that read the same on the tree.  Identity for
       every formula is derived. -/
   | ax {C : Ctx} {Δ Θ : List (Hyp σ)} {x y : Hyp σ} (hat : x.2.IsAtom) (hl : x ∈ Δ) (hr : y ∈ Θ)
-      (h : Hyp.Same C x y) : Der σ k C Δ Θ
-  | botL {C Γ : Ctx} {Δ Θ : List (Hyp σ)} (hl : ⟨Γ, (.bot : WFF σ Γ)⟩ ∈ Δ) : Der σ k C Δ Θ
-  | topR {C Γ : Ctx} {Δ Θ : List (Hyp σ)} (hr : ⟨Γ, (.top : WFF σ Γ)⟩ ∈ Θ) : Der σ k C Δ Θ
+      (h : Hyp.Same C x y) : Der.Raw σ k C Δ Θ
+  | botL {C Γ : Ctx} {Δ Θ : List (Hyp σ)} (hl : ⟨Γ, (.bot : WFF σ Γ)⟩ ∈ Δ) : Der.Raw σ k C Δ Θ
+  | topR {C Γ : Ctx} {Δ Θ : List (Hyp σ)} (hr : ⟨Γ, (.top : WFF σ Γ)⟩ ∈ Θ) : Der.Raw σ k C Δ Θ
   | andL {C Γ : Ctx} {Δ Θ : List (Hyp σ)} {φ ψ : WFF σ Γ} (h : ⟨Γ, φ.and ψ⟩ ∈ Δ) :
-      Der σ k C (⟨Γ, φ⟩ :: ⟨Γ, ψ⟩ :: Δ) Θ → Der σ k C Δ Θ
+      Der.Raw σ k C (⟨Γ, φ⟩ :: ⟨Γ, ψ⟩ :: Δ) Θ → Der.Raw σ k C Δ Θ
   | andR {C Γ : Ctx} {Δ Θ : List (Hyp σ)} {φ ψ : WFF σ Γ} (h : ⟨Γ, φ.and ψ⟩ ∈ Θ) :
-      Der σ k C Δ (⟨Γ, φ⟩ :: Θ) → Der σ k C Δ (⟨Γ, ψ⟩ :: Θ) → Der σ k C Δ Θ
+      Der.Raw σ k C Δ (⟨Γ, φ⟩ :: Θ) → Der.Raw σ k C Δ (⟨Γ, ψ⟩ :: Θ) → Der.Raw σ k C Δ Θ
   | orL {C Γ : Ctx} {Δ Θ : List (Hyp σ)} {φ ψ : WFF σ Γ} (h : ⟨Γ, φ.or ψ⟩ ∈ Δ) :
-      Der σ k C (⟨Γ, φ⟩ :: Δ) Θ → Der σ k C (⟨Γ, ψ⟩ :: Δ) Θ → Der σ k C Δ Θ
+      Der.Raw σ k C (⟨Γ, φ⟩ :: Δ) Θ → Der.Raw σ k C (⟨Γ, ψ⟩ :: Δ) Θ → Der.Raw σ k C Δ Θ
   | orR {C Γ : Ctx} {Δ Θ : List (Hyp σ)} {φ ψ : WFF σ Γ} (h : ⟨Γ, φ.or ψ⟩ ∈ Θ) :
-      Der σ k C Δ (⟨Γ, φ⟩ :: ⟨Γ, ψ⟩ :: Θ) → Der σ k C Δ Θ
+      Der.Raw σ k C Δ (⟨Γ, φ⟩ :: ⟨Γ, ψ⟩ :: Θ) → Der.Raw σ k C Δ Θ
   | impL {C Γ : Ctx} {Δ Θ : List (Hyp σ)} {φ ψ : WFF σ Γ} (h : ⟨Γ, φ.imp ψ⟩ ∈ Δ) :
-      Der σ k C Δ (⟨Γ, φ⟩ :: Θ) → Der σ k C (⟨Γ, ψ⟩ :: Δ) Θ → Der σ k C Δ Θ
+      Der.Raw σ k C Δ (⟨Γ, φ⟩ :: Θ) → Der.Raw σ k C (⟨Γ, ψ⟩ :: Δ) Θ → Der.Raw σ k C Δ Θ
   | impR {C Γ : Ctx} {Δ Θ : List (Hyp σ)} {φ ψ : WFF σ Γ} (h : ⟨Γ, φ.imp ψ⟩ ∈ Θ) :
-      Der σ k C (⟨Γ, φ⟩ :: Δ) (⟨Γ, ψ⟩ :: Θ) → Der σ k C Δ Θ
+      Der.Raw σ k C (⟨Γ, φ⟩ :: Δ) (⟨Γ, ψ⟩ :: Θ) → Der.Raw σ k C Δ Θ
   /-- `∀L`, at a term of the slot's type at the focus. -/
   | allL {C Γ : Ctx} {Δ Θ : List (Hyp σ)} {x : Hyp σ} {T : Ty} {hT : Γ.toView.WfTy T}
       {φ : WFF σ (Γ.bind T hT)} (h : x ∈ Δ) (r : Hyp.Reads C x ⟨Γ, .all T hT φ⟩)
-      (t : Term σ Γ.toView T) : Der σ k C (⟨Γ, φ.inst t⟩ :: Δ) Θ → Der σ k C Δ Θ
+      (t : Term σ Γ.toView T) : Der.Raw σ k C (⟨Γ, φ.inst t⟩ :: Δ) Θ → Der.Raw σ k C Δ Θ
   /-- `∀R`: a new root at the focus, new for the whole tree, η-expanded as a term. -/
   | allR {C Γ : Ctx} {Δ Θ : List (Hyp σ)} {x : Hyp σ} {T : Ty} {hT : Γ.toView.WfTy T}
       {φ : WFF σ (Γ.bind T hT)} (h : x ∈ Θ) (r : Hyp.Reads C x ⟨Γ, .all T hT φ⟩) :
-      Der σ k (Γ.addEntry T hT) Δ (⟨_, φ.instEta⟩ :: Θ) → Der σ k C Δ Θ
+      Der.Raw σ k (Γ.addEntry T hT) Δ (⟨_, φ.instEta⟩ :: Θ) → Der.Raw σ k C Δ Θ
   /-- `∃L`: a new root at the focus, new for the whole tree, η-expanded as a term. -/
   | exL {C Γ : Ctx} {Δ Θ : List (Hyp σ)} {x : Hyp σ} {T : Ty} {hT : Γ.toView.WfTy T}
       {φ : WFF σ (Γ.bind T hT)} (h : x ∈ Δ) (r : Hyp.Reads C x ⟨Γ, .ex T hT φ⟩) :
-      Der σ k (Γ.addEntry T hT) (⟨_, φ.instEta⟩ :: Δ) Θ → Der σ k C Δ Θ
+      Der.Raw σ k (Γ.addEntry T hT) (⟨_, φ.instEta⟩ :: Δ) Θ → Der.Raw σ k C Δ Θ
   /-- `∃R`, at a term of the slot's type at the focus. -/
   | exR {C Γ : Ctx} {Δ Θ : List (Hyp σ)} {x : Hyp σ} {T : Ty} {hT : Γ.toView.WfTy T}
       {φ : WFF σ (Γ.bind T hT)} (h : x ∈ Θ) (r : Hyp.Reads C x ⟨Γ, .ex T hT φ⟩)
-      (t : Term σ Γ.toView T) : Der σ k C Δ (⟨Γ, φ.inst t⟩ :: Θ) → Der σ k C Δ Θ
+      (t : Term σ Γ.toView T) : Der.Raw σ k C Δ (⟨Γ, φ.inst t⟩ :: Θ) → Der.Raw σ k C Δ Θ
   /-- Reflexivity, on the left, at a place of the tree. -/
   | refl {C Γ : Ctx} {Δ Θ : List (Hyp σ)} (hx : Γ.In C) (t : Term σ (Γ.on C hx).toView .base) :
-      Der σ k C (⟨Γ.on C hx, .eq t t⟩ :: Δ) Θ → Der σ k C Δ Θ
+      Der.Raw σ k C (⟨Γ.on C hx, .eq t t⟩ :: Δ) Θ → Der.Raw σ k C Δ Θ
   /-- ⭐**Replacement in atoms**: from hypotheses that read as `s = t` and as `φ(s)` at a place of
       the tree, `φ(t)` there. -/
   | repl {C Γ : Ctx} {Δ Θ : List (Hyp σ)} {φ : WFF σ (Γ.bind .base Tree.WfTy.base)}
       (hφ : φ.IsAtom) (s t : Term σ Γ.toView .base) {e a : Hyp σ} (he : e ∈ Δ) (ha : a ∈ Δ)
       (re : Hyp.Reads C e ⟨Γ, .eq s t⟩) (ra : Hyp.Reads C a ⟨Γ, φ.inst s⟩) :
-      Der σ k C (⟨Γ, φ.inst t⟩ :: Δ) Θ → Der σ k C Δ Θ
+      Der.Raw σ k C (⟨Γ, φ.inst t⟩ :: Δ) Θ → Der.Raw σ k C Δ Θ
   /-- ⭐**`νR`**: a new branch of `m`, new for the whole tree; the focus stays. -/
   | nuR {C Γ : Ctx} {Δ Θ : List (Hyp σ)} {x : Hyp σ} {m : Pos} {hm : Γ.tree.Has m}
       {φ : WFF σ (Γ.nu m hm)} (h : x ∈ Θ) (r : Hyp.Reads C x ⟨Γ, .nu m hm φ⟩) :
-      Der σ k (Γ.nu m hm) Δ (⟨_, φ⟩ :: Θ) → Der σ k C Δ Θ
+      Der.Raw σ k (Γ.nu m hm) Δ (⟨_, φ⟩ :: Θ) → Der.Raw σ k C Δ Θ
   /-- ⭐**`νL`, along any move of the tree**: the new branch sent to `l`, one move from `m`. -/
   | nuL {C Γ : Ctx} {Δ Θ : List (Hyp σ)} {x : Hyp σ} {m : Pos} {hm : Γ.tree.Has m}
       {φ : WFF σ (Γ.nu m hm)} (h : x ∈ Δ) (r : Hyp.Reads C x ⟨Γ, .nu m hm φ⟩) {l : Pos}
-      (ha : Γ.tree.Arrow m l) : Der σ k C (⟨Γ, φ.move (Γ.nuE m hm ha)⟩ :: Δ) Θ → Der σ k C Δ Θ
+      (ha : Γ.tree.Arrow m l) : Der.Raw σ k C (⟨Γ, φ.move (Γ.nuE m hm ha)⟩ :: Δ) Θ → Der.Raw σ k C Δ
+          Θ
   | gotoL {C Γ : Ctx} {Δ Θ : List (Hyp σ)} {t : Pos} {ha : Γ.tree.Arrow Γ.focus t}
       {φ : WFF σ (Γ.goto t ha)} (h : ⟨Γ, .goto t ha φ⟩ ∈ Δ) :
-      Der σ k C (⟨Γ.goto t ha, φ⟩ :: Δ) Θ → Der σ k C Δ Θ
+      Der.Raw σ k C (⟨Γ.goto t ha, φ⟩ :: Δ) Θ → Der.Raw σ k C Δ Θ
   | gotoR {C Γ : Ctx} {Δ Θ : List (Hyp σ)} {t : Pos} {ha : Γ.tree.Arrow Γ.focus t}
       {φ : WFF σ (Γ.goto t ha)} (h : ⟨Γ, .goto t ha φ⟩ ∈ Θ) :
-      Der σ k C Δ (⟨Γ.goto t ha, φ⟩ :: Θ) → Der σ k C Δ Θ
+      Der.Raw σ k C Δ (⟨Γ.goto t ha, φ⟩ :: Θ) → Der.Raw σ k C Δ Θ
   /-- `◇⁰L`: the content opened in the tree. -/
   | opnL {C Γ : Ctx} {Δ Θ : List (Hyp σ)} {x : Hyp σ} {y : Addr} {hy : ∃ X, Γ.tree.Wit y X}
       {φ : WFF σ (Γ.openW y hy)} (h : x ∈ Δ) (r : Hyp.Reads C x ⟨Γ, .opn y hy φ⟩) :
-      Der σ k (Γ.openW y hy) (⟨_, φ⟩ :: Δ) Θ → Der σ k C Δ Θ
+      Der.Raw σ k (Γ.openW y hy) (⟨_, φ⟩ :: Δ) Θ → Der.Raw σ k C Δ Θ
   /-- `◇⁰R`: the content opened in the tree already. -/
   | opnR {C Γ : Ctx} {Δ Θ : List (Hyp σ)} {x : Hyp σ} {y : Addr} {hy : ∃ X, Γ.tree.Wit y X}
       {φ : WFF σ (Γ.openW y hy)} (h : x ∈ Θ) (r : Hyp.Reads C x ⟨Γ, .opn y hy φ⟩)
-      (ho : Γ.tree.Opened y) : Der σ k (Γ.openW y hy) Δ (⟨_, φ⟩ :: Θ) → Der σ k C Δ Θ
+      (ho : Γ.tree.Opened y) : Der.Raw σ k (Γ.openW y hy) Δ (⟨_, φ⟩ :: Θ) → Der.Raw σ k C Δ Θ
   /-- ⭐**D: a new branch anywhere** (V13's `serial`), the focus staying. -/
   | serial {C : Ctx} {Δ Θ : List (Hyp σ)} (hD : ModalSys.D = true) {p : Pos}
-      (hp : C.tree.Has p) : Der σ k (C.nu p hp) Δ Θ → Der σ k C Δ Θ
+      (hp : C.tree.Has p) : Der.Raw σ k (C.nu p hp) Δ Θ → Der.Raw σ k C Δ Θ
   /-- ⭐**The strong laws** (plan §7.2j, step 5c), at a place of the tree: the law's premise on
       the right, or its conclusion on the left.  Never principal; its formulas have no relation
       symbol. -/
   | law {C Γ : Ctx} {Δ Θ : List (Hyp σ)} (hx : Γ.In C) {pre post : WFF σ (Γ.on C hx)}
       (hL : LawInst _ pre post) :
-      Der σ k C Δ (⟨_, pre⟩ :: Θ) → Der σ k C (⟨_, post⟩ :: Δ) Θ → Der σ k C Δ Θ
+      Der.Raw σ k C Δ (⟨_, pre⟩ :: Θ) → Der.Raw σ k C (⟨_, post⟩ :: Δ) Θ → Der.Raw σ k C Δ Θ
   /-- ⭐**Cut**, in the calculus with cut only, at a place of the tree. -/
   | cut {C Γ : Ctx} {Δ Θ : List (Hyp σ)} (hk : k = true) (hx : Γ.In C) {φ : WFF σ (Γ.on C hx)} :
-      Der σ k C Δ (⟨Γ.on C hx, φ⟩ :: Θ) → Der σ k C (⟨Γ.on C hx, φ⟩ :: Δ) Θ → Der σ k C Δ Θ
+      Der.Raw σ k C Δ (⟨Γ.on C hx, φ⟩ :: Θ) → Der.Raw σ k C (⟨Γ.on C hx, φ⟩ :: Δ) Θ → Der.Raw σ k C
+          Δ Θ
+
+/-- ⭐⭐**Derivations of tree sequents**: both sides formulas at places of the sequent's tree. -/
+abbrev Der (σ : Signature) (k : Bool) (C : Ctx) (Δ Θ : List (HypAt σ C)) : Type :=
+  Der.Raw σ k C (Δ.map HypAt.toHyp) (Θ.map HypAt.toHyp)
 
 /-- ⭐**A cut-free derivation is a derivation with cut.** -/
-def Der.withCut : {C : Ctx} → {Δ Θ : List (Hyp σ)} → Der σ false C Δ Θ → Der σ true C Δ Θ
+def Der.Raw.withCut : {C : Ctx} → {Δ Θ : List (Hyp σ)} → Der.Raw σ false C Δ Θ → Der.Raw σ true C Δ
+    Θ
   | _, _, _, .ax hat hl hr h => .ax hat hl hr h
   | _, _, _, .botL hl => .botL hl
   | _, _, _, .topR hr => .topR hr
@@ -169,7 +179,7 @@ def Der.withCut : {C : Ctx} → {Δ Θ : List (Hyp σ)} → Der σ false C Δ Θ
   | _, _, _, .cut hk _ _ _ => absurd hk (by decide)
 
 /-- ⭐**The height of a derivation**: the longest branch of rules above an axiom. -/
-def Der.height {k : Bool} : {C : Ctx} → {Δ Θ : List (Hyp σ)} → Der σ k C Δ Θ → ℕ
+def Der.Raw.height {k : Bool} : {C : Ctx} → {Δ Θ : List (Hyp σ)} → Der.Raw σ k C Δ Θ → ℕ
   | _, _, _, .ax _ _ _ _ => 0
   | _, _, _, .botL _ => 0
   | _, _, _, .topR _ => 0

@@ -7,7 +7,7 @@ As V13's `WFF.subst_eqH`, `Term.subst_eta` and `Proof.eqH_symm`/`eqH_trans`.
 * `Term.subst_wkTo`: substituting after weakening is weakening after substituting.
 * ⭐`WFF.subst_eqH`: substituting into `≡` is `≡` of the substituted terms.
 * ⭐`Term.subst_eta`: substituting an η-expanded address gives its entry's term.
-* ⭐`Proof.eqH_symm`, `Proof.eqH_trans`: by Leibniz, the slot η-expanded.
+* ⭐`Proof.Raw.eqH_symm`, `Proof.Raw.eqH_trans`: by Leibniz, the slot η-expanded.
 -/
 
 namespace V14
@@ -405,17 +405,17 @@ theorem WFF.inst_eqHR {Γ : Ctx} {T : Ty} {hT : Γ.toView.WfTy T} (u t : Term σ
     (Term.wfTy t), SubE.toTermT_ent]
 
 /-- ⭐**Symmetry of `≡`.** -/
-def Proof.eqH_symm {Γ : Ctx} {H : List (Hyp σ)} {T : Ty} {t s : Term σ Γ.toView T}
-    (p : Proof σ Γ H (WFF.eqH T t s)) : Proof σ Γ H (WFF.eqH T s t) :=
-  Proof.cast (WFF.inst_eqHL (hT := Term.wfTy t) t s)
-    (Proof.leibniz p (Proof.cast (WFF.inst_eqHL t t).symm
-      ((Proof.eqH_refl T t).addHyps fun _ h => by cases h)))
+def Proof.Raw.eqH_symm {Γ : Ctx} {H : List (Hyp σ)} {T : Ty} {t s : Term σ Γ.toView T}
+    (p : Proof.Raw σ Γ H (WFF.eqH T t s)) : Proof.Raw σ Γ H (WFF.eqH T s t) :=
+  Proof.Raw.cast (WFF.inst_eqHL (hT := Term.wfTy t) t s)
+    (Proof.Raw.leibniz p (Proof.Raw.cast (WFF.inst_eqHL t t).symm
+      ((Proof.Raw.eqH_refl T t).addHyps fun _ h => by cases h)))
 
 /-- ⭐**Transitivity of `≡`.** -/
-def Proof.eqH_trans {Γ : Ctx} {H : List (Hyp σ)} {T : Ty} {t s r : Term σ Γ.toView T}
-    (p : Proof σ Γ H (WFF.eqH T t s)) (q : Proof σ Γ H (WFF.eqH T s r)) :
-    Proof σ Γ H (WFF.eqH T t r) :=
-  Proof.cast (WFF.inst_eqHR (hT := Term.wfTy t) t r)
-    (Proof.leibniz q (Proof.cast (WFF.inst_eqHR t s).symm p))
+def Proof.Raw.eqH_trans {Γ : Ctx} {H : List (Hyp σ)} {T : Ty} {t s r : Term σ Γ.toView T}
+    (p : Proof.Raw σ Γ H (WFF.eqH T t s)) (q : Proof.Raw σ Γ H (WFF.eqH T s r)) :
+    Proof.Raw σ Γ H (WFF.eqH T t r) :=
+  Proof.Raw.cast (WFF.inst_eqHR (hT := Term.wfTy t) t r)
+    (Proof.Raw.leibniz q (Proof.Raw.cast (WFF.inst_eqHR t s).symm p))
 
 end V14

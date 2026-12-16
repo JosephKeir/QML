@@ -219,9 +219,9 @@ theorem sat_law (hM : M.Full) (hO : M.Onto) {Γ : Ctx} {η : Env M} (hη : η.Fi
 
 /-! ## Soundness -/
 
-/-- ⭐**Soundness**, for full models with the onto conditions. -/
-theorem Proof.sound (hM : M.Full) (hO : M.Onto) {Γ : Ctx} {H : List (Hyp σ)} {φ : WFF σ Γ}
-    (p : Proof σ Γ H φ) : ∀ η : Env M, η.Fits Γ.tree → (∀ x ∈ H, x.1.tree.Le Γ.tree) →
+/-- Soundness of the raw rules, for hypotheses within the conclusion's tree. -/
+theorem Proof.Raw.sound (hM : M.Full) (hO : M.Onto) {Γ : Ctx} {H : List (Hyp σ)} {φ : WFF σ Γ}
+    (p : Proof.Raw σ Γ H φ) : ∀ η : Env M, η.Fits Γ.tree → (∀ x ∈ H, x.1.tree.Le Γ.tree) →
       (∀ x ∈ H, sat η x.2) → sat η φ := by
   induction p with
   | ax hm h =>
@@ -322,5 +322,14 @@ theorem Proof.sound (hM : M.Full) (hO : M.Onto) {Γ : Ctx} {H : List (Hyp σ)} {
   | law hL _ ih =>
       intro η hη hin hH
       exact sat_law hM hO hη hL (ih η hη hin hH)
+
+/-- ⭐**Soundness**, for full models with the onto conditions: a proof's conclusion holds wherever
+    its hypotheses do. -/
+theorem Proof.sound (hM : M.Full) (hO : M.Onto) {Γ : Ctx} {H : List (HypAt σ Γ)} {φ : WFF σ Γ}
+    (p : Proof σ Γ H φ) (η : Env M) (hη : η.Fits Γ.tree) (hH : ∀ x ∈ H, sat η x.fml) :
+    sat η φ := by
+  refine Proof.Raw.sound hM hO p η hη (fun x hx => (HypsIn.toHyp H x hx).tree) fun x hx => ?_
+  obtain ⟨y, hy, rfl⟩ := List.mem_map.mp hx
+  exact hH y hy
 
 end V14

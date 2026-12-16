@@ -210,13 +210,13 @@ theorem Ctx.gotos_eq_on {R C X : Ctx} (hR : R.tree = C.tree) (hb : R.bd = C.bd) 
 
 /-! ## Weakening -/
 
-namespace Der
+namespace Der.Raw
 
 /-- ⭐**A chain of `goto`s on the left**: the formula at its end, used in its place. -/
 theorem gotosL {k : Bool} {C : Ctx} {Θ : List (Hyp σ)} : ∀ {Γ : Ctx} (ts : List Pos)
     (h : Γ.tree.Path Γ.focus ts) (φ : WFF σ (Γ.gotos ts h)) {Δ : List (Hyp σ)},
     ⟨Γ, WFF.gotos ts h φ⟩ ∈ Δ → HypsIn Δ C → HypsIn Θ C → (Γ.gotos ts h).In C →
-    Nonempty (Der σ k C (⟨Γ.gotos ts h, φ⟩ :: Δ) Θ) → Nonempty (Der σ k C Δ Θ)
+    Nonempty (Der.Raw σ k C (⟨Γ.gotos ts h, φ⟩ :: Δ) Θ) → Nonempty (Der.Raw σ k C Δ Θ)
   | _, [], _, _, _, hm, hΔ, hΘ, _, ⟨d⟩ =>
       wkn d (List.cons_subset.mpr ⟨hm, List.Subset.refl _⟩) (List.Subset.refl _) hΔ hΘ
   | Γ, t :: ts, h, φ, Δ, hm, hΔ, hΘ, hE, ⟨d⟩ => by
@@ -234,7 +234,7 @@ theorem gotosL {k : Bool} {C : Ctx} {Θ : List (Hyp σ)} : ∀ {Γ : Ctx} (ts : 
 theorem gotosR {k : Bool} {C : Ctx} {Δ : List (Hyp σ)} : ∀ {Γ : Ctx} (ts : List Pos)
     (h : Γ.tree.Path Γ.focus ts) (φ : WFF σ (Γ.gotos ts h)) {Θ : List (Hyp σ)},
     ⟨Γ, WFF.gotos ts h φ⟩ ∈ Θ → HypsIn Δ C → HypsIn Θ C → (Γ.gotos ts h).In C →
-    Nonempty (Der σ k C Δ (⟨Γ.gotos ts h, φ⟩ :: Θ)) → Nonempty (Der σ k C Δ Θ)
+    Nonempty (Der.Raw σ k C Δ (⟨Γ.gotos ts h, φ⟩ :: Θ)) → Nonempty (Der.Raw σ k C Δ Θ)
   | _, [], _, _, _, hm, hΔ, hΘ, _, ⟨d⟩ =>
       wkn d (List.Subset.refl _) (List.cons_subset.mpr ⟨hm, List.Subset.refl _⟩) hΔ hΘ
   | Γ, t :: ts, h, φ, Θ, hm, hΔ, hΘ, hE, ⟨d⟩ => by
@@ -248,7 +248,7 @@ theorem gotosR {k : Bool} {C : Ctx} {Δ : List (Hyp σ)} : ∀ {Γ : Ctx} (ts : 
       obtain ⟨d'⟩ := ih
       exact ⟨.gotoR hm d'⟩
 
-end Der
+end Der.Raw
 
 /-! ## `≡` and the injectivity laws have no relation symbol -/
 

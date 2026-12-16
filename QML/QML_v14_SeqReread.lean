@@ -5,7 +5,8 @@ import QML.QML_v14_NDSeq
 
 As V13's `QML_v13_SeqReread`.  Atoms enter derivations only through identity (`ax`, which compares
 readings) and replacement (`repl`, which reads its hypotheses), so a derivation stays a derivation,
-no higher, when atomic hypotheses are exchanged for ones that read the same (`Der.rereadH`).  The
+no higher, when atomic hypotheses are exchanged for ones that read the same (`Der.Raw.rereadH`).
+The
 rules that act on a reading (`∀`/`∃`, `ν`, `◇⁰`, `repl`) take the rereading as it stands, since it
 reads the same (`Hyps.Reread.getR`).  Cut elimination needs it where an atomic cut formula is
 closed by `ax`.
@@ -63,110 +64,111 @@ theorem getR (r : Hyps.Reread C H H') {x z : Hyp σ} (hx : x ∈ H) (rd : Hyp.Re
 
 end Hyps.Reread
 
-namespace Der
+namespace Der.Raw
 
 /-- ⭐⭐**Rereading atoms**: a derivation, with atomic hypotheses exchanged for ones that read the
     same on either side, is a derivation no higher. -/
-theorem rereadH {k : Bool} : ∀ {C : Ctx} {Δ Θ : List (Hyp σ)} (d : Der σ k C Δ Θ)
+theorem rereadH {k : Bool} : ∀ {C : Ctx} {Δ Θ : List (Hyp σ)} (d : Der.Raw σ k C Δ Θ)
     {Δ' Θ' : List (Hyp σ)}, Hyps.Reread C Δ Δ' → Hyps.Reread C Θ Θ' →
-    ∃ d' : Der σ k C Δ' Θ', d'.height ≤ d.height
+    ∃ d' : Der.Raw σ k C Δ' Θ', d'.height ≤ d.height
   | C, Δ, Θ, .ax hat hl hr e, Δ', Θ', rΔ, rΘ => by
       obtain ⟨x', hx', qx, ix⟩ := rΔ.getE hl e.hx
       obtain ⟨y', hy', qy, -⟩ := rΘ.getE hr e.hy
-      exact ⟨.ax (ix hat) hx' hy' (qx.symm.trans (e.trans qy)), by simp only [Der.height]; omega⟩
+      exact ⟨.ax (ix hat) hx' hy' (qx.symm.trans (e.trans qy)),
+          by simp only [Der.Raw.height]; omega⟩
   | C, Δ, Θ, .botL hl, Δ', Θ', rΔ, rΘ =>
-      ⟨.botL (rΔ.get hl fun h => h), by simp only [Der.height]; omega⟩
+      ⟨.botL (rΔ.get hl fun h => h), by simp only [Der.Raw.height]; omega⟩
   | C, Δ, Θ, .topR hr, Δ', Θ', rΔ, rΘ =>
-      ⟨.topR (rΘ.get hr fun h => h), by simp only [Der.height]; omega⟩
+      ⟨.topR (rΘ.get hr fun h => h), by simp only [Der.Raw.height]; omega⟩
   | C, Δ, Θ, .andL h d, Δ', Θ', rΔ, rΘ => by
       obtain ⟨d', hd⟩ := rereadH d ((rΔ.cons _).cons _) rΘ
-      exact ⟨.andL (rΔ.get h fun h => h) d', by simp only [Der.height]; omega⟩
+      exact ⟨.andL (rΔ.get h fun h => h) d', by simp only [Der.Raw.height]; omega⟩
   | C, Δ, Θ, .andR h d₁ d₂, Δ', Θ', rΔ, rΘ => by
       obtain ⟨d₁', hd₁⟩ := rereadH d₁ rΔ (rΘ.cons _)
       obtain ⟨d₂', hd₂⟩ := rereadH d₂ rΔ (rΘ.cons _)
-      exact ⟨.andR (rΘ.get h fun h => h) d₁' d₂', by simp only [Der.height]; omega⟩
+      exact ⟨.andR (rΘ.get h fun h => h) d₁' d₂', by simp only [Der.Raw.height]; omega⟩
   | C, Δ, Θ, .orL h d₁ d₂, Δ', Θ', rΔ, rΘ => by
       obtain ⟨d₁', hd₁⟩ := rereadH d₁ (rΔ.cons _) rΘ
       obtain ⟨d₂', hd₂⟩ := rereadH d₂ (rΔ.cons _) rΘ
-      exact ⟨.orL (rΔ.get h fun h => h) d₁' d₂', by simp only [Der.height]; omega⟩
+      exact ⟨.orL (rΔ.get h fun h => h) d₁' d₂', by simp only [Der.Raw.height]; omega⟩
   | C, Δ, Θ, .orR h d, Δ', Θ', rΔ, rΘ => by
       obtain ⟨d', hd⟩ := rereadH d rΔ ((rΘ.cons _).cons _)
-      exact ⟨.orR (rΘ.get h fun h => h) d', by simp only [Der.height]; omega⟩
+      exact ⟨.orR (rΘ.get h fun h => h) d', by simp only [Der.Raw.height]; omega⟩
   | C, Δ, Θ, .impL h d₁ d₂, Δ', Θ', rΔ, rΘ => by
       obtain ⟨d₁', hd₁⟩ := rereadH d₁ rΔ (rΘ.cons _)
       obtain ⟨d₂', hd₂⟩ := rereadH d₂ (rΔ.cons _) rΘ
-      exact ⟨.impL (rΔ.get h fun h => h) d₁' d₂', by simp only [Der.height]; omega⟩
+      exact ⟨.impL (rΔ.get h fun h => h) d₁' d₂', by simp only [Der.Raw.height]; omega⟩
   | C, Δ, Θ, .impR h d, Δ', Θ', rΔ, rΘ => by
       obtain ⟨d', hd⟩ := rereadH d (rΔ.cons _) (rΘ.cons _)
-      exact ⟨.impR (rΘ.get h fun h => h) d', by simp only [Der.height]; omega⟩
+      exact ⟨.impR (rΘ.get h fun h => h) d', by simp only [Der.Raw.height]; omega⟩
   | C, Δ, Θ, .allL h r t d, Δ', Θ', rΔ, rΘ => by
       obtain ⟨x', hx', r'⟩ := rΔ.getR h r
       obtain ⟨d', hd⟩ := rereadH d (rΔ.cons _) rΘ
-      exact ⟨.allL hx' r' t d', by simp only [Der.height]; omega⟩
+      exact ⟨.allL hx' r' t d', by simp only [Der.Raw.height]; omega⟩
   | C, Δ, Θ, .allR (Γ := Γ) (T := T) (hT := hT) h r d, Δ', Θ', rΔ, rΘ => by
       have hC : C.In (Γ.addEntry T hT) := Ctx.in_addEntry r.tree T hT
       obtain ⟨x', hx', r'⟩ := rΘ.getR h r
       obtain ⟨d', hd⟩ := rereadH d (rΔ.mono hC) ((rΘ.mono hC).cons _)
-      exact ⟨.allR hx' r' d', by simp only [Der.height]; omega⟩
+      exact ⟨.allR hx' r' d', by simp only [Der.Raw.height]; omega⟩
   | C, Δ, Θ, .exL (Γ := Γ) (T := T) (hT := hT) h r d, Δ', Θ', rΔ, rΘ => by
       have hC : C.In (Γ.addEntry T hT) := Ctx.in_addEntry r.tree T hT
       obtain ⟨x', hx', r'⟩ := rΔ.getR h r
       obtain ⟨d', hd⟩ := rereadH d ((rΔ.mono hC).cons _) (rΘ.mono hC)
-      exact ⟨.exL hx' r' d', by simp only [Der.height]; omega⟩
+      exact ⟨.exL hx' r' d', by simp only [Der.Raw.height]; omega⟩
   | C, Δ, Θ, .exR h r t d, Δ', Θ', rΔ, rΘ => by
       obtain ⟨x', hx', r'⟩ := rΘ.getR h r
       obtain ⟨d', hd⟩ := rereadH d rΔ (rΘ.cons _)
-      exact ⟨.exR hx' r' t d', by simp only [Der.height]; omega⟩
+      exact ⟨.exR hx' r' t d', by simp only [Der.Raw.height]; omega⟩
   | C, Δ, Θ, .refl hx t d, Δ', Θ', rΔ, rΘ => by
       obtain ⟨d', hd⟩ := rereadH d (rΔ.cons _) rΘ
-      exact ⟨.refl hx t d', by simp only [Der.height]; omega⟩
+      exact ⟨.refl hx t d', by simp only [Der.Raw.height]; omega⟩
   | C, Δ, Θ, .repl hφ s t he ha re ra d, Δ', Θ', rΔ, rΘ => by
       obtain ⟨e', he', re'⟩ := rΔ.getR he re
       obtain ⟨a', ha', ra'⟩ := rΔ.getR ha ra
       obtain ⟨d', hd⟩ := rereadH d (rΔ.cons _) rΘ
-      exact ⟨.repl hφ s t he' ha' re' ra' d', by simp only [Der.height]; omega⟩
+      exact ⟨.repl hφ s t he' ha' re' ra' d', by simp only [Der.Raw.height]; omega⟩
   | C, Δ, Θ, .nuR (Γ := Γ) (m := m) (hm := hm) h r d, Δ', Θ', rΔ, rΘ => by
       have hC : C.In (Γ.nu m hm) := Ctx.in_nu r.tree m hm
       obtain ⟨x', hx', r'⟩ := rΘ.getR h r
       obtain ⟨d', hd⟩ := rereadH d (rΔ.mono hC) ((rΘ.mono hC).cons _)
-      exact ⟨.nuR hx' r' d', by simp only [Der.height]; omega⟩
+      exact ⟨.nuR hx' r' d', by simp only [Der.Raw.height]; omega⟩
   | C, Δ, Θ, .nuL h r ha d, Δ', Θ', rΔ, rΘ => by
       obtain ⟨x', hx', r'⟩ := rΔ.getR h r
       obtain ⟨d', hd⟩ := rereadH d (rΔ.cons _) rΘ
-      exact ⟨.nuL hx' r' ha d', by simp only [Der.height]; omega⟩
+      exact ⟨.nuL hx' r' ha d', by simp only [Der.Raw.height]; omega⟩
   | C, Δ, Θ, .gotoL h d, Δ', Θ', rΔ, rΘ => by
       obtain ⟨d', hd⟩ := rereadH d (rΔ.cons _) rΘ
-      exact ⟨.gotoL (rΔ.get h fun h => h) d', by simp only [Der.height]; omega⟩
+      exact ⟨.gotoL (rΔ.get h fun h => h) d', by simp only [Der.Raw.height]; omega⟩
   | C, Δ, Θ, .gotoR h d, Δ', Θ', rΔ, rΘ => by
       obtain ⟨d', hd⟩ := rereadH d rΔ (rΘ.cons _)
-      exact ⟨.gotoR (rΘ.get h fun h => h) d', by simp only [Der.height]; omega⟩
+      exact ⟨.gotoR (rΘ.get h fun h => h) d', by simp only [Der.Raw.height]; omega⟩
   | C, Δ, Θ, .opnL (Γ := Γ) (y := y) (hy := hy) h r d, Δ', Θ', rΔ, rΘ => by
       have hC : C.In (Γ.openW y hy) := Ctx.in_openW r.tree y hy
       obtain ⟨x', hx', r'⟩ := rΔ.getR h r
       obtain ⟨d', hd⟩ := rereadH d ((rΔ.mono hC).cons _) (rΘ.mono hC)
-      exact ⟨.opnL hx' r' d', by simp only [Der.height]; omega⟩
+      exact ⟨.opnL hx' r' d', by simp only [Der.Raw.height]; omega⟩
   | C, Δ, Θ, .opnR (Γ := Γ) (y := y) (hy := hy) h r ho d, Δ', Θ', rΔ, rΘ => by
       have hC : C.In (Γ.openW y hy) := Ctx.in_openW r.tree y hy
       obtain ⟨x', hx', r'⟩ := rΘ.getR h r
       obtain ⟨d', hd⟩ := rereadH d (rΔ.mono hC) ((rΘ.mono hC).cons _)
-      exact ⟨.opnR hx' r' ho d', by simp only [Der.height]; omega⟩
+      exact ⟨.opnR hx' r' ho d', by simp only [Der.Raw.height]; omega⟩
   | C, Δ, Θ, .serial hD hp d, Δ', Θ', rΔ, rΘ => by
       have hC : C.In (C.nu _ hp) := (C.inc_nu _ hp).in
       obtain ⟨d', hd⟩ := rereadH d (rΔ.mono hC) (rΘ.mono hC)
-      exact ⟨.serial hD hp d', by simp only [Der.height]; omega⟩
+      exact ⟨.serial hD hp d', by simp only [Der.Raw.height]; omega⟩
   | C, Δ, Θ, .law hx hL d₁ d₂, Δ', Θ', rΔ, rΘ => by
       obtain ⟨d₁', hd₁⟩ := rereadH d₁ rΔ (rΘ.cons _)
       obtain ⟨d₂', hd₂⟩ := rereadH d₂ (rΔ.cons _) rΘ
-      exact ⟨.law hx hL d₁' d₂', by simp only [Der.height]; omega⟩
+      exact ⟨.law hx hL d₁' d₂', by simp only [Der.Raw.height]; omega⟩
   | C, Δ, Θ, .cut hk hx d₁ d₂, Δ', Θ', rΔ, rΘ => by
       obtain ⟨d₁', hd₁⟩ := rereadH d₁ rΔ (rΘ.cons _)
       obtain ⟨d₂', hd₂⟩ := rereadH d₂ (rΔ.cons _) rΘ
-      exact ⟨.cut hk hx d₁' d₂', by simp only [Der.height]; omega⟩
+      exact ⟨.cut hk hx d₁' d₂', by simp only [Der.Raw.height]; omega⟩
 
 /-- ⭐**An atomic hypothesis exchanged for one that reads the same**, on the left. -/
 theorem rereadL {k : Bool} {C : Ctx} {Δ Θ : List (Hyp σ)} {x x' : Hyp σ}
-    (d : Der σ k C (x :: Δ) Θ) (ha : x.2.IsAtom) (ha' : x'.2.IsAtom) (q : Hyp.Same C x x')
-    (hx' : x' ∈ Δ) : ∃ d' : Der σ k C Δ Θ, d'.height ≤ d.height :=
+    (d : Der.Raw σ k C (x :: Δ) Θ) (ha : x.2.IsAtom) (ha' : x'.2.IsAtom) (q : Hyp.Same C x x')
+    (hx' : x' ∈ Δ) : ∃ d' : Der.Raw σ k C Δ Θ, d'.height ≤ d.height :=
   rereadH d (fun y hy => by
       rcases List.mem_cons.mp hy with rfl | hy
       · exact ⟨x', hx', .inr ⟨ha, ha', q⟩⟩
@@ -174,13 +176,13 @@ theorem rereadL {k : Bool} {C : Ctx} {Δ Θ : List (Hyp σ)} {x x' : Hyp σ}
 
 /-- An atomic hypothesis exchanged for one that reads the same, on the right. -/
 theorem rereadR {k : Bool} {C : Ctx} {Δ Θ : List (Hyp σ)} {x x' : Hyp σ}
-    (d : Der σ k C Δ (x :: Θ)) (ha : x.2.IsAtom) (ha' : x'.2.IsAtom) (q : Hyp.Same C x x')
-    (hx' : x' ∈ Θ) : ∃ d' : Der σ k C Δ Θ, d'.height ≤ d.height :=
+    (d : Der.Raw σ k C Δ (x :: Θ)) (ha : x.2.IsAtom) (ha' : x'.2.IsAtom) (q : Hyp.Same C x x')
+    (hx' : x' ∈ Θ) : ∃ d' : Der.Raw σ k C Δ Θ, d'.height ≤ d.height :=
   rereadH d (Hyps.Reread.refl Δ) fun y hy => by
     rcases List.mem_cons.mp hy with rfl | hy
     · exact ⟨x', hx', .inr ⟨ha, ha', q⟩⟩
     · exact ⟨y, hy, .inl rfl⟩
 
-end Der
+end Der.Raw
 
 end V14

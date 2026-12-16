@@ -147,7 +147,7 @@ abbrev Term.freshEta {σ : Signature} (Δ : Ctx) (T : Ty) (hT : Δ.toView.WfTy T
 
 /-- ⭐**A binder's body at the fresh root, η-expanded**: the sequent calculus's `∀R` and `∃L`
     (V13's `instFresh`).  Natural deduction's `WFF.instFresh` renames the slot to the root; the
-    two are the same up to Leibniz (`Proof.instEta_iff`). -/
+    two are the same up to Leibniz (`Proof.Raw.instEta_iff`). -/
 def WFF.instEta {σ : Signature} {Γ : Ctx} {T : Ty} {hT : Γ.toView.WfTy T}
     (φ : WFF σ (Γ.bind T hT)) : WFF σ (Γ.addEntry T hT) :=
   WFF.subst (Subst.OnC.inst (Γ.le_addEntry T hT) rfl rfl

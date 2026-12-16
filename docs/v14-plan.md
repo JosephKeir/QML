@@ -1650,3 +1650,27 @@ In order.
      substitution and moves.  Approach: stages (propositional modal + `ν`/`goto` + weak axioms, then
      quantifiers over simple types, then `◇A`, `≡`/Leibniz, strong laws); the page's own checker for
      feedback, plus export to a Lean file checked by `lake`; rendering separate from the logic.
+8. **No writable false proofs** (user, 2026-12-16; done).  The calculus took hypotheses
+   each at its own context (`Hyp σ = Σ Δ, WFF σ Δ`), and soundness, completeness, Craig and cut
+   elimination assumed them within the conclusion's tree (`HypsIn`).  Without it a term of the type
+   was not a proof: `φ(c)` at `Γ.addEntry T hT` gives `∀x. φ(x)` at `Γ` by `ax` and `all_intro`
+   (fresh names are deterministic, so a hypothesis can name the entry a rule will make).  The user:
+   it must not be possible to write a false proof; variables must be handled by how proofs are
+   built.  *Design (the user's):* proofs take hypotheses at places of the conclusion's tree, and
+   are taken apart into the own-context form for the internal work.
+   * The old types are internal: `Proof.Raw`, `Der.Raw` (lemmas `Proof.Raw.*`, `Der.Raw.*`).
+   * `HypAt σ Γ`: a place `pos` of `Γ`'s tree and a formula at `Γ.atPos pos has` (`Γ`'s tree,
+     focused there); `HypAt.here φ` at the focus.  `HypAt.toHyp` reads it at its own context; its
+     image lies within `Γ` (`HypsIn.toHyp`), by reflexivity.  No shrinking is needed: the
+     own-context form only asks for a stage of the conclusion's tree, and the tree itself is one.
+   * Public `Proof σ Γ H φ` and `Der σ k C Δ Θ`: abbreviations for the raw types at the mapped
+     lists, so every rule, derived rule and tactic applies unchanged.  Inside a proof the invariant
+     holds by itself: every rule grows the tree or keeps it, `use` checks its new hypotheses, and
+     every hypothesis a rule adds lies at its premise's context.
+   * Restated without `HypsIn`: `Proof.sound`, `Entails`/`Derives` (now over `Set (HypAt σ Γ)`),
+     `strong_completeness`, `entails_iff`, `compactness`, `Der.sound`, `Der.cutElim`, `Der.craig`,
+     `Der.subformula`, `Der.nd_iff` (right side `[.here φ]`), `Proof.cutFree`, `Proof.craig`,
+     `Proof.subformula`, `Proof.cbfBox`/`bfBox`/`bfBoxB`.  Internal machinery
+     (`Cons`, the Henkin stages, `exists_model`) keeps own-context hypotheses.
+   * A raw term with hypotheses outside the tree still exists, as raw syntax does; no public
+     statement mentions one.

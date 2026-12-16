@@ -26,9 +26,9 @@ theorem Cons.neg {C D : Ctx} (hD : D.tree = C.tree) {T : Set (Hyp σ)} (hc : Con
   refine Cons.of_insert hin fun H₂ hH₂ hin₂ p₂ => ?_
   refine (hc (H₁ ++ H₂) (fun y hy => (List.mem_append.mp hy).elim (hH₁ y) (hH₂ y))
     (fun y hy => (List.mem_append.mp hy).elim (hin₁ y) (hin₂ y))).false (.bot_elim hD .bot ?_)
-  exact .imp_elim (Proof.addHyps (.imp_intro (.bot_elim hD.symm .bot p₂))
+  exact .imp_elim (Proof.Raw.addHyps (.imp_intro (.bot_elim hD.symm .bot p₂))
       fun _ h => List.mem_append_right _ h)
-    (Proof.addHyps (.imp_intro (.bot_elim hD.symm .bot p₁)) fun _ h => List.mem_append_left _ h)
+    (Proof.Raw.addHyps (.imp_intro (.bot_elim hD.symm .bot p₁)) fun _ h => List.mem_append_left _ h)
 
 /-! ## Requests -/
 
@@ -209,7 +209,7 @@ theorem consistent : Consistent (grow s₀ e) (Sinf s₀ e) := by
   have hle := (chain_mono s₀ e hk).in
   have hx' : Δ.In (chain s₀ e k).C := hx.trans hle
   exact (chain s₀ e k).absurd (D := Δ.on (chain s₀ e k).C hx') rfl hH
-    (Proof.weakTo (Ctx.on_inc hx hle) (fun y hy => ⟨(hin y hy).tree, (hin y hy).sd⟩) p)
+    (Proof.Raw.weakTo (Ctx.on_inc hx hle) (fun y hy => ⟨(hin y hy).tree, (hin y hy).sd⟩) p)
 
 /-! ## Decisions -/
 

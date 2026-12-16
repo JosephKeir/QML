@@ -155,11 +155,11 @@ theorem Itp.eigen {Γ : Ctx} {ts : List Pos} (hp : C.tree.Path f ts)
       (∀ {A B : List (Hyp σ)}, HypsIn A (Γ.addEntry T hT) → HypsIn B (Γ.addEntry T hT) →
         Hyps.Subst (Subst.id.set Γ.newRoot (Term.freshEta (σ := σ) Γ T hT).ent) A A →
         Hyps.Subst (Subst.id.set Γ.newRoot (Term.freshEta (σ := σ) Γ T hT).ent) B B →
-        Der σ true (Γ.addEntry T hT) A (⟨_, χ'⟩ :: B) →
-        Nonempty (Der σ true (Γ.addEntry T hT) A (⟨C.atF f hf, χ⟩ :: B))) ∧
+        Der.Raw σ true (Γ.addEntry T hT) A (⟨_, χ'⟩ :: B) →
+        Nonempty (Der.Raw σ true (Γ.addEntry T hT) A (⟨C.atF f hf, χ⟩ :: B))) ∧
       (∀ {A B : List (Hyp σ)}, HypsIn A C → HypsIn B C →
-        Der σ true (Γ.addEntry T hT) (⟨_, χ'⟩ :: A) B →
-        Nonempty (Der σ true C (⟨C.atF f hf, χ⟩ :: A) B)) := by
+        Der.Raw σ true (Γ.addEntry T hT) (⟨_, χ'⟩ :: A) B →
+        Nonempty (Der.Raw σ true C (⟨C.atF f hf, χ⟩ :: A) B)) := by
   subst hΓ
   have hq := Tree.Path.has_last hf hp
   have hle : C.tree.Le ((C.atF _ hq).addEntry T hT).tree := (C.atF _ hq).le_addEntry T hT
@@ -252,13 +252,13 @@ theorem Itp.eigen {Γ : Ctx} {ts : List Pos} (hp : C.tree.Path f ts)
         ⟨((C.atF _ hq).addEntry T hT).atF f hf', WFF.ex _ hTz' (WFF.subst hθ₁₀ χ')⟩
         ⟨C.atF f hf, WFF.ex _ hTz (WFF.subst hθ₁ χ')⟩ :=
       ⟨hR'C, hRC, (Hyp.reads_here hR'C rfl rfl _).eq.trans desc.symm⟩
-    obtain ⟨d₀⟩ := Der.subst (C' := (C.atF _ hq).addEntry T hT) d
+    obtain ⟨d₀⟩ := Der.Raw.subst (C' := (C.atF _ hq).addEntry T hT) d
       (Subst.OnC.freshEta (C.atF _ hq) T hT).view.ok rfl rfl
       (Θ' := ⟨_, (WFF.subst hθ₁₀ χ').inst t₀⟩ ::
         ⟨_, WFF.ex _ hTz' (WFF.subst hθ₁₀ χ')⟩ :: B)
       hA (hB.cons hR'C) hA ((hB.cons hR'C).cons hR'C) rA
       (Hyps.Subst.cons (.of hθs E1.symm) (rB.sub (List.subset_cons_self _ _)))
-    exact Der.relabelR hS (.exR List.mem_cons_self (Hyp.reads_here hR'C rfl rfl _) t₀ d₀) hA hB
+    exact Der.Raw.relabelR hS (.exR List.mem_cons_self (Hyp.reads_here hR'C rfl rfl _) t₀ d₀) hA hB
   · -- the second part: `∃L` at a new root `o'`, then along `o ↦ η (o'.at c₁ … at q)`
     intro A B hA hB d
     have hκ₂ : (Subst.inst (C.atF f hf) (Term.freshEta (σ := σ) (C.atF f hf) _ hTz).ent).OnC
@@ -299,7 +299,7 @@ theorem Itp.eigen {Γ : Ctx} {ts : List Pos} (hp : C.tree.Path f ts)
       ((C.atF f hf).inc_addEntry _ hTz).in
     have hCC : C.In ((C.atF _ hq).addEntry T hT) :=
       Ctx.in_addEntry (Γ := C.atF _ hq) (C := C) rfl T hT
-    obtain ⟨d'⟩ := Der.subst (C' := (C.atF f hf).addEntry (Ty.atChain ts T) hTz) d ok₂ rfl
+    obtain ⟨d'⟩ := Der.Raw.subst (C' := (C.atF f hf).addEntry (Ty.atChain ts T) hTz) d ok₂ rfl
       (hsdC.symm.trans ((C.atF f hf).inc_addEntry _ hTz).sd)
       (Δ' := ⟨_, (WFF.subst hθ₁ χ').instEta⟩ ::
         ⟨C.atF f hf, WFF.ex _ hTz (WFF.subst hθ₁ χ')⟩ :: A) (Θ' := B)
@@ -344,7 +344,7 @@ theorem CraigStmt.allR {Δ Θ : List (Hyp σ)} {Γ : Ctx} {x : Hyp σ} {T : Ty}
         (Hyps.Subst.cons (Hyp.Subst.instEta_eta φ) (Hyps.Subst.fresh (h₁.app_right.base r.tree)))
         d
       have hR := (Ctx.atF_in C f hf).trans hC
-      obtain ⟨d₂⟩ := Der.wkn
+      obtain ⟨d₂⟩ := Der.Raw.wkn
         (Θ' := ⟨_, φ.instEta⟩ :: ⟨C.atF f hf, χ⟩ :: Θ₁) d₁ (List.Subset.refl _)
         (fun y hy => by
           simp only [List.mem_cons] at hy ⊢

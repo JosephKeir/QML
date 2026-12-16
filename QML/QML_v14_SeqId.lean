@@ -5,7 +5,7 @@ import QML.QML_v14_Size
 # QML v14 — identity in tree sequents
 
 As V13's `QML_v13_SeqId`.  `ax` closes atoms only; identity for every formula is derived, cut-free,
-by induction on its size (`Der.idSame`).  Hypotheses that read the same have equal readings, so
+by induction on its size (`Der.Raw.idSame`).  Hypotheses that read the same have equal readings, so
 the connectives and `goto` (which act on hypotheses as they stand) invert a moved formula, while
 `∀`/`∃`, `ν` and `◇⁰` (which act on readings) take the one hypothesis's reading for the other's.
 -/
@@ -111,12 +111,12 @@ end Hyp
 
 /-! ## Identity -/
 
-namespace Der
+namespace Der.Raw
 
 /-- ⭐⭐**Identity, derived**: hypotheses on both sides that read the same give a cut-free
     derivation, by induction on the size. -/
 theorem idSame {k : Bool} : ∀ (n : ℕ) {C : Ctx} {Δ Θ : List (Hyp σ)} {x y : Hyp σ},
-    x.2.sz < n → Hyp.Same C x y → x ∈ Δ → y ∈ Θ → Nonempty (Der σ k C Δ Θ)
+    x.2.sz < n → Hyp.Same C x y → x ∈ Δ → y ∈ Θ → Nonempty (Der.Raw σ k C Δ Θ)
   | 0, _, _, _, _, _, hn, _, _, _ => absurd hn (Nat.not_lt_zero _)
   | n + 1, C, Δ, Θ, ⟨Γ, φ⟩, ⟨Γ', χ⟩, hn, hS, hl, hr => by
       obtain ⟨eΛ, e⟩ := hS.parts
@@ -275,9 +275,9 @@ theorem idSame {k : Bool} : ∀ (n : ℕ) {C : Ctx} {Δ Θ : List (Hyp σ)} {x y
 
 /-- Identity, at one context. -/
 theorem axSame {k : Bool} {C Γ : Ctx} {Δ Θ : List (Hyp σ)} {φ : WFF σ Γ} (hl : ⟨Γ, φ⟩ ∈ Δ)
-    (hr : ⟨Γ, φ⟩ ∈ Θ) (hx : Γ.In C) : Nonempty (Der σ k C Δ Θ) :=
+    (hr : ⟨Γ, φ⟩ ∈ Θ) (hx : Γ.In C) : Nonempty (Der.Raw σ k C Δ Θ) :=
   idSame _ (Nat.lt_succ_self _) (Hyp.Same.refl hx) hl hr
 
-end Der
+end Der.Raw
 
 end V14

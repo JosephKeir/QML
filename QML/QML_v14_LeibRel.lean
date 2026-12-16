@@ -263,11 +263,11 @@ def Supply.lift {E H H' : List (Hyp σ)} {Δ : Ctx} (S : Supply E Δ H) (hs : �
 def Supply.mono {E H : List (Hyp σ)} {Δ Δ' : Ctx} (S : Supply E Δ H) (hle : Δ.In Δ')
     (hE : HypsIn E Δ) (hin : HypsIn H Δ) : Supply E Δ' H := fun i x hi hx' =>
   have hx := hE x (List.mem_of_getElem? hi)
-  Proof.cast (by
+  Proof.Raw.cast (by
       unfold WFF.wk
       exact eq_of_heq (WFF.move_move _ _ _ rfl (fun _ _ => rfl) (fun _ _ => rfl) _))
     (.use (Γ := x.1.on Δ hx) (Γ' := x.1.on Δ' hx') ⟨hle.tree, rfl, hle.sd⟩
-      (fun y hy => ⟨(hin y hy).tree, (hin y hy).sd⟩) (Proof.supply fun _ h => h) (S i x hi hx))
+      (fun y hy => ⟨(hin y hy).tree, (hin y hy).sd⟩) (Proof.Raw.supply fun _ h => h) (S i x hi hx))
 
 /-! ## Facts -/
 
@@ -276,7 +276,7 @@ def Supply.mono {E H : List (Hyp σ)} {Δ Δ' : Ctx} (S : Supply E Δ H) (hle : 
 def EqFact (H : List (Hyp σ)) (Δ : Ctx) (p : Pos) (U : Ty) (e₁ e₂ : SubE σ) : Type :=
   ∀ (hp : Δ.tree.Has p) (h₁ : e₁.Fits Δ.tree p U) (h₂ : e₂.Fits Δ.tree p U)
     (hU : Δ.tree.WfTy p U),
-    Proof σ (Δ.atP p hp) H
+    Proof.Raw σ (Δ.atP p hp) H
       (WFF.eqH U (e₁.toTermT (W := (Δ.atP p hp).toView) h₁ hU) (e₂.toTermT h₂ hU))
 
 namespace EqFact
@@ -287,18 +287,18 @@ variable {H : List (Hyp σ)} {Δ : Ctx} {p : Pos} {e₁ e₂ : SubE σ}
 def fst {A B : Ty} (F : EqFact H Δ p (.prod A B) e₁ e₂) (k₁ : e₁.Fits Δ.tree p (.prod A B))
     (k₂ : e₂.Fits Δ.tree p (.prod A B)) (kU : Δ.tree.WfTy p (.prod A B)) :
     EqFact H Δ p A (e₁.proj .fst) (e₂.proj .fst) := fun hp _ _ _ =>
-  Proof.and_elim1 (ψ := WFF.eqH B ((e₁.proj .snd).toTermT (W := (Δ.atP p hp).toView) k₁.snd
+  Proof.Raw.and_elim1 (ψ := WFF.eqH B ((e₁.proj .snd).toTermT (W := (Δ.atP p hp).toView) k₁.snd
       kU.prod_inv.2) ((e₂.proj .snd).toTermT k₂.snd kU.prod_inv.2))
-    (Proof.cast (by rw [SubE.toTermT_pair e₁ k₁ kU, SubE.toTermT_pair e₂ k₂ kU, WFF.eqH])
+    (Proof.Raw.cast (by rw [SubE.toTermT_pair e₁ k₁ kU, SubE.toTermT_pair e₂ k₂ kU, WFF.eqH])
       (F hp k₁ k₂ kU))
 
 /-- The second components: `∧`-elimination. -/
 def snd {A B : Ty} (F : EqFact H Δ p (.prod A B) e₁ e₂) (k₁ : e₁.Fits Δ.tree p (.prod A B))
     (k₂ : e₂.Fits Δ.tree p (.prod A B)) (kU : Δ.tree.WfTy p (.prod A B)) :
     EqFact H Δ p B (e₁.proj .snd) (e₂.proj .snd) := fun hp _ _ _ =>
-  Proof.and_elim2 (φ := WFF.eqH A ((e₁.proj .fst).toTermT (W := (Δ.atP p hp).toView) k₁.fst
+  Proof.Raw.and_elim2 (φ := WFF.eqH A ((e₁.proj .fst).toTermT (W := (Δ.atP p hp).toView) k₁.fst
       kU.prod_inv.1) ((e₂.proj .fst).toTermT k₂.fst kU.prod_inv.1))
-    (Proof.cast (by rw [SubE.toTermT_pair e₁ k₁ kU, SubE.toTermT_pair e₂ k₂ kU, WFF.eqH])
+    (Proof.Raw.cast (by rw [SubE.toTermT_pair e₁ k₁ kU, SubE.toTermT_pair e₂ k₂ kU, WFF.eqH])
       (F hp k₁ k₂ kU))
 
 /-- ⭐**`@t`'s bodies**: `goto`-elimination. -/
@@ -307,10 +307,10 @@ def «at» {t : Pos} {A : Ty} (F : EqFact H Δ p (.at (.free t) A) e₁ e₂)
     (kU : Δ.tree.WfTy p (.at (.free t) A)) :
     EqFact H Δ t A (e₁.proj (.at (.free t))) (e₂.proj (.at (.free t))) := fun _ _ _ _ =>
   have hp := kU.at_inv.1.has.1
-  Proof.goto_elim (Γ := Δ.atP p hp) (t := t) (ha := kU.at_inv.1)
+  Proof.Raw.goto_elim (Γ := Δ.atP p hp) (t := t) (ha := kU.at_inv.1)
     (φ := WFF.eqH A ((e₁.proj (.at (.free t))).toTermT (W := (Δ.toView.at p hp).at t _) k₁.at
       kU.at_inv.2) ((e₂.proj (.at (.free t))).toTermT k₂.at kU.at_inv.2))
-    (Proof.cast (by rw [SubE.toTermT_at e₁ k₁ kU, SubE.toTermT_at e₂ k₂ kU, WFF.eqH])
+    (Proof.Raw.cast (by rw [SubE.toTermT_at e₁ k₁ kU, SubE.toTermT_at e₂ k₂ kU, WFF.eqH])
       (F hp k₁ k₂ kU))
 
 /-- ⭐**`ν`'s values one move away**: `ν`-elimination, the new branch sent to `l`. -/
@@ -318,12 +318,12 @@ def app {B : Ty} {l : Pos} (F : EqFact H Δ p (.nu B) e₁ e₂) (k₁ : e₁.Fi
     (k₂ : e₂.Fits Δ.tree p (.nu B)) (kU : Δ.tree.WfTy p (.nu B)) (ha : Δ.tree.Arrow p l) :
     EqFact H Δ p (B.inst 0 l) (e₁.proj (.app (.free l))) (e₂.proj (.app (.free l))) :=
   fun hp h₁ h₂ hU =>
-    have P := Proof.nu_elim ha (φ := WFF.eqH (B.inst 0 (Δ.atP p hp).toView.c)
+    have P := Proof.Raw.nu_elim ha (φ := WFF.eqH (B.inst 0 (Δ.atP p hp).toView.c)
       (Term.wkTo (V := (Δ.atP p hp).toView.child) (W := ((Δ.atP p hp).nu p hp).toView) rfl
         (Tree.le_add_thaw _ _) (e₁.toTermT k₁ kU).nuBody)
       (Term.wkTo (V := (Δ.atP p hp).toView.child) (W := ((Δ.atP p hp).nu p hp).toView) rfl
         (Tree.le_add_thaw _ _) (e₂.toTermT k₂ kU).nuBody))
-      (Proof.cast (by rw [WFF.eqH]; rfl) (F hp k₁ k₂ kU))
+      (Proof.Raw.cast (by rw [WFF.eqH]; rfl) (F hp k₁ k₂ kU))
     have M := (Δ.atP p hp).toView.graftMoves (l := l) ha
     have side : ∀ (e : SubE σ) (k : e.Fits Δ.tree p (.nu B))
         (h : (e.proj (.app (.free l))).Fits Δ.tree p (B.inst 0 l)),
@@ -334,7 +334,7 @@ def app {B : Ty} {l : Pos} (F : EqFact H Δ p (.nu B) e₁ e₂) (k₁ : e₁.Fi
       (Term.move_heq _ (Ty.move_id _).symm (Term.wkTo_heq _ _ _)).trans
         ((Term.move_move _ _ M rfl (fun _ _ => rfl) (fun _ _ => rfl) _).trans
           (SubE.toTermT_app e k kU M h hU))
-    Proof.cast ((WFF.eqH_move _ _ _ _).trans (eq_of_heq (WFF.eqH_heq rfl
+    Proof.Raw.cast ((WFF.eqH_move _ _ _ _).trans (eq_of_heq (WFF.eqH_heq rfl
       (Ty.inst_c_move (V := (Δ.atP p hp).toView) (show B.Supp _ _ 1 from kU.supp Δ.good hp) l)
       (side e₁ k₁ h₁) (side e₂ k₂ h₂)))) P
 
@@ -355,11 +355,11 @@ inductive EntRel (E : List (Hyp σ)) (p : Pos) (U : Ty) (e₁ e₂ : SubE σ) : 
 def EntRel.toFact {E H : List (Hyp σ)} {Δ : Ctx} {p : Pos} {U : Ty} {e₁ e₂ : SubE σ}
     (S : Supply E Δ H) (hE : HypsIn E Δ) : EntRel E p U e₁ e₂ → EqFact H Δ p U e₁ e₂
   | .same he => fun _ h₁ h₂ hU =>
-      Proof.cast (by rw [he h₁ h₂ hU]) (Proof.thm' (Proof.eqH_refl U _))
+      Proof.Raw.cast (by rw [he h₁ h₂ hU]) (Proof.Raw.thm' (Proof.Raw.eqH_refl U _))
   | .fact i X hf k₁ k₂ kU hi => fun hp h₁ h₂ hU => by
       subst hf
       have hx := hE _ (List.mem_of_getElem? hi)
-      refine Proof.cast ?_ (S i _ hi hx)
+      refine Proof.Raw.cast ?_ (S i _ hi hx)
       unfold WFF.wk
       exact (WFF.eqH_move _ _ _ _).trans (eq_of_heq (WFF.eqH_heq rfl (Ty.move_id U)
         (SubE.toTermT_move_id _ _ k₁ kU h₁ hU) (SubE.toTermT_move_id _ _ k₂ kU h₂ hU)))

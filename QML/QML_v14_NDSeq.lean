@@ -4,12 +4,15 @@ import QML.QML_v14_SeqRepl
 # QML v14 — natural deduction into tree sequents
 
 As V13's `QML_v13_NDSeq`.  ⭐An ND proof of `φ` at `Γ` from `H` gives a derivation, with cut, of
-the tree sequent `Γ ⊢ H ⇒ ⟨Γ, φ⟩` (`Proof.toDer`).  Introductions are right rules; eliminations are
+the tree sequent `Γ ⊢ H ⇒ ⟨Γ, φ⟩` (`Proof.Raw.toDer`).  Introductions are right rules; eliminations
+are
 a cut on the major premise and a left rule closed by identity.  Where the tree grows, a derivation
-is carried along the inclusion (`Der.retree`, from `Der.map`); a formula on the right is exchanged
-for one that reads the same (`Der.relabelR`, a cut and identity).  Natural deduction's fresh root
+is carried along the inclusion (`Der.Raw.retree`, from `Der.Raw.map`); a formula on the right is
+exchanged
+for one that reads the same (`Der.Raw.relabelR`, a cut and identity).  Natural deduction's fresh
+root
 (`WFF.instFresh`) becomes the sequent rules' η-expanded one (`WFF.instEta`) by a substitution
-sending the root to its η-expansion (`WFF.instFresh_subst`, `Der.subst`).
+sending the root to its η-expansion (`WFF.instFresh_subst`, `Der.Raw.subst`).
 -/
 
 namespace V14
@@ -111,43 +114,43 @@ theorem Hyps.Subst.fresh {Γ : Ctx} {e : SubE σ} {L : List (Hyp σ)} (hL : Hyps
 
 /-! ## Weakening, relabelling, cutting -/
 
-namespace Der
+namespace Der.Raw
 
 variable {k : Bool}
 
 /-- ⭐**Weakening, and a larger tree**: a derivation carried along an inclusion of trees, with
     more hypotheses. -/
-theorem retree {C C' : Ctx} {Δ Θ Δ' Θ' : List (Hyp σ)} (d : Der σ k C Δ Θ)
+theorem retree {C C' : Ctx} {Δ Θ Δ' Θ' : List (Hyp σ)} (d : Der.Raw σ k C Δ Θ)
     (hL : C.tree.Le C'.tree) (hsd : C.sd = C'.sd) (hΔ : HypsIn Δ C) (hΘ : HypsIn Θ C)
     (sΔ : Δ ⊆ Δ') (sΘ : Θ ⊆ Θ') (hΔ' : HypsIn Δ' C') (hΘ' : HypsIn Θ' C') :
-    Nonempty (Der σ k C' Δ' Θ') :=
-  Der.map d (.of_le hL) hsd hΔ hΘ hΔ' hΘ' (fun x hx => ⟨x, sΔ hx, .refl x⟩)
+    Nonempty (Der.Raw σ k C' Δ' Θ') :=
+  Der.Raw.map d (.of_le hL) hsd hΔ hΘ hΔ' hΘ' (fun x hx => ⟨x, sΔ hx, .refl x⟩)
     (fun x hx => ⟨x, sΘ hx, .refl x⟩)
 
 /-- Weakening. -/
-theorem wkn {C : Ctx} {Δ Θ Δ' Θ' : List (Hyp σ)} (d : Der σ k C Δ Θ) (sΔ : Δ ⊆ Δ')
-    (sΘ : Θ ⊆ Θ') (hΔ' : HypsIn Δ' C) (hΘ' : HypsIn Θ' C) : Nonempty (Der σ k C Δ' Θ') :=
+theorem wkn {C : Ctx} {Δ Θ Δ' Θ' : List (Hyp σ)} (d : Der.Raw σ k C Δ Θ) (sΔ : Δ ⊆ Δ')
+    (sΘ : Θ ⊆ Θ') (hΔ' : HypsIn Δ' C) (hΘ' : HypsIn Θ' C) : Nonempty (Der.Raw σ k C Δ' Θ') :=
   retree d (.refl _) rfl (fun x hx => hΔ' x (sΔ hx)) (fun x hx => hΘ' x (sΘ hx)) sΔ sΘ hΔ' hΘ'
 
 /-- ⭐**A formula on the right, exchanged for one that reads the same**: a cut and identity. -/
 theorem relabelR {C : Ctx} {Δ Θ : List (Hyp σ)} {x y : Hyp σ} (hS : Hyp.Same C x y)
-    (d : Der σ true C Δ (x :: Θ)) (hΔ : HypsIn Δ C) (hΘ : HypsIn Θ C) :
-    Nonempty (Der σ true C Δ (y :: Θ)) := by
+    (d : Der.Raw σ true C Δ (x :: Θ)) (hΔ : HypsIn Δ C) (hΘ : HypsIn Θ C) :
+    Nonempty (Der.Raw σ true C Δ (y :: Θ)) := by
   have ho := Ctx.on_in x.1 C hS.hx
-  obtain ⟨d₁⟩ := Der.map (Δ' := Δ) (Θ' := x.on C hS.hx :: y :: Θ) d (.of_le (.refl _)) rfl hΔ
+  obtain ⟨d₁⟩ := Der.Raw.map (Δ' := Δ) (Θ' := x.on C hS.hx :: y :: Θ) d (.of_le (.refl _)) rfl hΔ
     (HypsIn.cons (hx := hS.hx) hΘ) hΔ (HypsIn.cons (hx := ho) (HypsIn.cons (hx := hS.hy) hΘ))
     (fun z hz => ⟨z, hz, .refl z⟩)
     (Hyps.Moved.cons (.on x hS.hx) fun z hz =>
       ⟨z, List.mem_cons_of_mem _ hz, .refl z⟩)
-  obtain ⟨dI⟩ := Der.idSame (k := true) _ (Nat.lt_succ_self _)
+  obtain ⟨dI⟩ := Der.Raw.idSame (k := true) _ (Nat.lt_succ_self _)
     ((Hyp.same_on x hS.hx).trans hS) (List.mem_cons_self (a := x.on C hS.hx) (l := Δ))
     (List.mem_cons_self (a := y) (l := Θ))
   exact ⟨.cut rfl hS.hx d₁ dI⟩
 
 /-- Cut away a list of hypotheses, each proved from the rest. -/
 theorem cutAll {C : Ctx} {H Θ : List (Hyp σ)} : ∀ (L : List (Hyp σ)), HypsIn L C →
-    (∀ x ∈ L, Nonempty (Der σ true C H (x :: Θ))) → HypsIn H C → HypsIn Θ C →
-    Nonempty (Der σ true C (L ++ H) Θ) → Nonempty (Der σ true C H Θ)
+    (∀ x ∈ L, Nonempty (Der.Raw σ true C H (x :: Θ))) → HypsIn H C → HypsIn Θ C →
+    Nonempty (Der.Raw σ true C (L ++ H) Θ) → Nonempty (Der.Raw σ true C H Θ)
   | [], _, _, _, _, d => d
   | x :: L, hL, hs, hH, hΘ, ⟨d⟩ => by
       have hx : x.1.In C := hL x List.mem_cons_self
@@ -156,11 +159,11 @@ theorem cutAll {C : Ctx} {H Θ : List (Hyp σ)} : ∀ (L : List (Hyp σ)), HypsI
         (List.mem_append.mp hy).elim (hL' y) (hH y)
       have ho := Ctx.on_in x.1 C hx
       obtain ⟨d₁⟩ := hs x List.mem_cons_self
-      obtain ⟨d₁'⟩ := Der.map (Δ' := L ++ H) (Θ' := x.on C hx :: Θ) d₁ (.of_le (.refl _)) rfl hH
+      obtain ⟨d₁'⟩ := Der.Raw.map (Δ' := L ++ H) (Θ' := x.on C hx :: Θ) d₁ (.of_le (.refl _)) rfl hH
         (HypsIn.cons (hx := hx) hΘ) hLH (HypsIn.cons (hx := ho) hΘ)
         (fun y hy => ⟨y, List.mem_append_right _ hy, .refl y⟩)
         (Hyps.Moved.cons (.on x hx) fun y hy => ⟨y, hy, .refl y⟩)
-      obtain ⟨d'⟩ := Der.map (Δ' := x.on C hx :: (L ++ H)) (Θ' := Θ) d (.of_le (.refl _)) rfl
+      obtain ⟨d'⟩ := Der.Raw.map (Δ' := x.on C hx :: (L ++ H)) (Θ' := Θ) d (.of_le (.refl _)) rfl
         (HypsIn.cons (hx := hx) hLH) hΘ (HypsIn.cons (hx := ho) hLH) hΘ
         (Hyps.Moved.cons (.on x hx) fun y hy => ⟨y, hy, .refl y⟩) (fun y hy => ⟨y, hy, .refl y⟩)
       exact cutAll L hL' (fun y hy => hs y (List.mem_cons_of_mem _ hy)) hH hΘ
@@ -168,47 +171,47 @@ theorem cutAll {C : Ctx} {H Θ : List (Hyp σ)} : ∀ (L : List (Hyp σ)), HypsI
 
 /-- ⭐**Natural deduction's fresh root, η-expanded**, on the right. -/
 theorem etaR {Γ : Ctx} {T : Ty} {hT : Γ.toView.WfTy T} {φ : WFF σ (Γ.bind T hT)}
-    {Δ Θ : List (Hyp σ)} (d : Der σ k (Γ.addEntry T hT) Δ (⟨_, φ.instFresh⟩ :: Θ))
+    {Δ Θ : List (Hyp σ)} (d : Der.Raw σ k (Γ.addEntry T hT) Δ (⟨_, φ.instFresh⟩ :: Θ))
     (hΔ : HypsIn Δ Γ) (hΘ : HypsIn Θ Γ) :
-    Nonempty (Der σ k (Γ.addEntry T hT) Δ (⟨_, φ.instEta⟩ :: Θ)) := by
+    Nonempty (Der.Raw σ k (Γ.addEntry T hT) Δ (⟨_, φ.instEta⟩ :: Θ)) := by
   have hC := (Γ.inc_addEntry T hT).in
   have hκ := Subst.OnC.freshEta (σ := σ) Γ T hT
-  exact Der.subst d hκ.view.ok rfl rfl (hΔ.mono hC)
+  exact Der.Raw.subst d hκ.view.ok rfl rfl (hΔ.mono hC)
     (HypsIn.cons (hx := Ctx.In.refl _) (hΘ.mono hC)) (hΔ.mono hC)
     (HypsIn.cons (hx := Ctx.In.refl _) (hΘ.mono hC)) (Hyps.Subst.fresh hΔ)
     (Hyps.Subst.cons (.of hκ (WFF.instFresh_eta φ).symm) (Hyps.Subst.fresh hΘ))
 
 /-- Natural deduction's fresh root, η-expanded, on the left. -/
 theorem etaL {Γ : Ctx} {T : Ty} {hT : Γ.toView.WfTy T} {φ : WFF σ (Γ.bind T hT)}
-    {Δ Θ : List (Hyp σ)} (d : Der σ k (Γ.addEntry T hT) (⟨_, φ.instFresh⟩ :: Δ) Θ)
+    {Δ Θ : List (Hyp σ)} (d : Der.Raw σ k (Γ.addEntry T hT) (⟨_, φ.instFresh⟩ :: Δ) Θ)
     (hΔ : HypsIn Δ Γ) (hΘ : HypsIn Θ Γ) :
-    Nonempty (Der σ k (Γ.addEntry T hT) (⟨_, φ.instEta⟩ :: Δ) Θ) := by
+    Nonempty (Der.Raw σ k (Γ.addEntry T hT) (⟨_, φ.instEta⟩ :: Δ) Θ) := by
   have hC := (Γ.inc_addEntry T hT).in
   have hκ := Subst.OnC.freshEta (σ := σ) Γ T hT
-  exact Der.subst d hκ.view.ok rfl rfl (HypsIn.cons (hx := Ctx.In.refl _) (hΔ.mono hC))
+  exact Der.Raw.subst d hκ.view.ok rfl rfl (HypsIn.cons (hx := Ctx.In.refl _) (hΔ.mono hC))
     (hΘ.mono hC) (HypsIn.cons (hx := Ctx.In.refl _) (hΔ.mono hC)) (hΘ.mono hC)
     (Hyps.Subst.cons (.of hκ (WFF.instFresh_eta φ).symm) (Hyps.Subst.fresh hΔ))
     (Hyps.Subst.fresh hΘ)
 
-end Der
+end Der.Raw
 
 /-- Inclusion of short lists (constructive: no `tauto`). -/
 macro "subs" : tactic => `(tactic| ((try simp only [List.cons_subset, List.nil_subset,
   List.mem_cons, true_or, or_true, and_true, true_and]) <;>
   repeat (first | exact List.Subset.refl _ | apply List.subset_cons_of_subset)))
 
-namespace Proof
+namespace Proof.Raw
 
-open Der
+open Der.Raw
 
 set_option maxHeartbeats 400000 in
 -- One match over the 25 rules of natural deduction; elaborating it takes about twice the default.
 /-- ⭐⭐**Natural deduction into tree sequents with cut**: a proof of `φ` at `Γ` from `H` gives
     `Γ ⊢ H ⇒ ⟨Γ, φ⟩`. -/
-theorem toDer : ∀ {Γ : Ctx} {H : List (Hyp σ)} {φ : WFF σ Γ}, Proof σ Γ H φ → HypsIn H Γ →
-    Nonempty (Der σ true Γ H [⟨Γ, φ⟩])
+theorem toDer : ∀ {Γ : Ctx} {H : List (Hyp σ)} {φ : WFF σ Γ}, Proof.Raw σ Γ H φ → HypsIn H Γ →
+    Nonempty (Der.Raw σ true Γ H [⟨Γ, φ⟩])
   | Γ, H, _, .ax (ψ := ψ) hm h, _ =>
-      Der.idSame _ (Nat.lt_succ_self _) (Hyp.same_wk h (Ctx.In.refl Γ) ψ) hm List.mem_cons_self
+      Der.Raw.idSame _ (Nat.lt_succ_self _) (Hyp.same_wk h (Ctx.In.refl Γ) ψ) hm List.mem_cons_self
   | Γ', H, _, .use (Γ := Γ) (H' := H') (φ := φ) h hin S p, hH => by
       obtain ⟨d₀⟩ := toDer p hin
       have hin' : HypsIn H' Γ' := fun x hx => (hin x hx).trans h.in
@@ -216,7 +219,7 @@ theorem toDer : ∀ {Γ : Ctx} {H : List (Hyp σ)} {φ : WFF σ Γ}, Proof σ Γ
       obtain ⟨d₁⟩ := retree (Δ' := H' ++ H) (Θ' := [⟨Γ, φ⟩]) d₀ h.tree h.sd hin
         (in_one (Ctx.In.refl Γ)) (List.subset_append_left _ _) (List.Subset.refl _) hHH
         (in_one h.in)
-      have hS : ∀ x ∈ H', Nonempty (Der σ true Γ' H (x :: [⟨Γ, φ⟩])) := fun x hx => by
+      have hS : ∀ x ∈ H', Nonempty (Der.Raw σ true Γ' H (x :: [⟨Γ, φ⟩])) := fun x hx => by
         obtain ⟨i, hi⟩ := List.mem_iff_getElem?.mp hx
         have hx' : x.1.In Γ' := hin' x hx
         have hHo : HypsIn H (x.1.on Γ' hx') := fun y hy => ⟨(hH y hy).tree, (hH y hy).sd⟩
@@ -314,7 +317,7 @@ theorem toDer : ∀ {Γ : Ctx} {H : List (Hyp σ)} {φ : WFF σ Γ}, Proof σ Γ
       obtain ⟨d⟩ := toDer p hH
       obtain ⟨d₁⟩ := wkn (Θ' := [⟨Γ, .all T hT φ⟩, ⟨Γ, φ.inst t⟩]) d (List.Subset.refl _)
         (by subs) hH (HypsIn.cons (hx := hx) (in_one hx))
-      obtain ⟨dI⟩ : Nonempty (Der σ true Γ (⟨Γ, φ.inst t⟩ :: ⟨Γ, .all T hT φ⟩ :: H)
+      obtain ⟨dI⟩ : Nonempty (Der.Raw σ true Γ (⟨Γ, φ.inst t⟩ :: ⟨Γ, .all T hT φ⟩ :: H)
           [⟨Γ, φ.inst t⟩]) :=
         axSame List.mem_cons_self List.mem_cons_self hx
       exact ⟨.cut rfl hx d₁ (.allL List.mem_cons_self (Hyp.reads_self Γ _) t dI)⟩
@@ -347,7 +350,7 @@ theorem toDer : ∀ {Γ : Ctx} {H : List (Hyp σ)} {φ : WFF σ Γ}, Proof σ Γ
       have hx : Γ.In Γ := Ctx.In.refl Γ
       obtain ⟨dp⟩ := toDer p hH
       obtain ⟨dq⟩ := toDer q hH
-      obtain ⟨d₀⟩ := Der.replGen (k := true) φ s t
+      obtain ⟨d₀⟩ := Der.Raw.replGen (k := true) φ s t
       obtain ⟨d₃⟩ := wkn (Δ' := ⟨Γ, φ.inst s⟩ :: ⟨Γ, .eq s t⟩ :: H)
         (Θ' := [⟨Γ, φ.inst t⟩]) d₀ (by subs) (List.Subset.refl _)
         (HypsIn.cons (hx := hx) (HypsIn.cons (hx := hx) hH)) (in_one hx)
@@ -427,12 +430,12 @@ theorem toDer : ∀ {Γ : Ctx} {H : List (Hyp σ)} {φ : WFF σ Γ}, Proof σ Γ
         (Hyp.same_wk (Γ.inc_nu m hm) (Ctx.In.refl _) χ).symm d hHC (fun _ h => by cases h)
       exact ⟨.serial hD hm d'⟩
 
-end Proof
+end Proof.Raw
 
 /-- ⭐⭐**Natural deduction and tree sequents with cut prove the same.** -/
 theorem Der.nd_iff {Γ : Ctx} {φ : WFF σ Γ} :
-    Nonempty (Proof σ Γ [] φ) ↔ Nonempty (Der σ true Γ [] [⟨Γ, φ⟩]) :=
+    Nonempty (Proof σ Γ [] φ) ↔ Nonempty (Der σ true Γ [] [.here φ]) :=
   ⟨fun ⟨p⟩ => p.toDer (fun _ h => by cases h), fun ⟨d⟩ =>
-    ⟨Proof.posTree rfl (d.toND (fun _ h => by cases h) (Proof.in_one (Ctx.In.refl Γ)))⟩⟩
+    ⟨Proof.Raw.posTree rfl (d.toND (fun _ h => by cases h) (Proof.Raw.in_one (Ctx.In.refl Γ)))⟩⟩
 
 end V14

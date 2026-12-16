@@ -5,12 +5,13 @@ import QML.QML_v14_Leibniz
 # QML v14 — tree sequents into natural deduction
 
 As V13's `QML_v13_SeqND`.  ⭐A derivation of `C ⊢ Δ ⇒ Θ` gives an ND proof of `⊥` at `C` from `Δ`
-and the negations of `Θ` (`Der.toND`), so tree sequents are sound (`QML_v14_SeqSound`).  The
+and the negations of `Θ` (`Der.Raw.toND`), so tree sequents are sound (`QML_v14_SeqSound`).  The
 translation is nearly rule for rule: each formula is read on the sequent's tree, where `⊥` is
-global; a right rule's premise gives its formula by reductio there (`Proof.posOn`), and a left
-rule's new formula is cut in through `use` (`Proof.discharge`).  A rule acting on a reading
-(`Hyp.Reads`) has its hypothesis there by transport (`Proof.reread`), and its new hypothesis is at
-a place with the sequent's tree, so on the tree by weakening (`Proof.weakTo`).
+global; a right rule's premise gives its formula by reductio there (`Proof.Raw.posOn`), and a left
+rule's new formula is cut in through `use` (`Proof.Raw.discharge`).  A rule acting on a reading
+(`Hyp.Reads`) has its hypothesis there by transport (`Proof.Raw.reread`), and its new hypothesis is
+at
+a place with the sequent's tree, so on the tree by weakening (`Proof.Raw.weakTo`).
 -/
 
 namespace V14
@@ -47,24 +48,24 @@ theorem Ctx.in_openW {Γ C : Ctx} (hL : Γ.tree = C.tree) (y : Addr) (hy : ∃ X
 theorem Ctx.goto_in {Γ C : Ctx} (hx : Γ.In C) (t : Pos) (ha : Γ.tree.Arrow Γ.focus t) :
     (Γ.goto t ha).In C := ⟨hx.tree, hx.sd⟩
 
-namespace Proof
+namespace Proof.Raw
 
 variable {C : Ctx} {H : List (Hyp σ)}
 
 /-- ⭐**A proof of one hypothesis, as another that is equal.** -/
-def reread {a b : Hyp σ} (e : a = b) (p : Proof σ a.1 H a.2) : Proof σ b.1 H b.2 := e ▸ p
+def reread {a b : Hyp σ} (e : a = b) (p : Proof.Raw σ a.1 H a.2) : Proof.Raw σ b.1 H b.2 := e ▸ p
 
 /-- ⭐**A proof at `Γ` from hypotheses at `Γ`, read on the tree of `C`.** -/
 def useOn {Γ : Ctx} (hx : Γ.In C) (E : List (Hyp σ)) (hE : HypsIn E Γ)
-    (S : ∀ y ∈ E, ∀ hy : y.1.In C, Proof σ (y.1.on C hy) H (y.2.wk (Ctx.inc_on hy)))
-    {χ : WFF σ Γ} (P : Proof σ Γ E χ) : Proof σ (Γ.on C hx) H (χ.wk (Ctx.inc_on hx)) :=
+    (S : ∀ y ∈ E, ∀ hy : y.1.In C, Proof.Raw σ (y.1.on C hy) H (y.2.wk (Ctx.inc_on hy)))
+    {χ : WFF σ Γ} (P : Proof.Raw σ Γ E χ) : Proof.Raw σ (Γ.on C hx) H (χ.wk (Ctx.inc_on hx)) :=
   .use (Ctx.inc_on hx) hE (fun _ y hi hy => S y (List.mem_of_getElem? hi) ⟨hy.tree, hy.sd⟩) P
 
 /-- ⭐**Cut in a new hypothesis**, proved where it is read on the tree. -/
 def discharge (x : Hyp σ) (hin : HypsIn (x :: H) C)
-    (q : ∀ hx : x.1.In C, Proof σ (x.1.on C hx) H (x.2.wk (Ctx.inc_on hx)))
-    (p : Proof σ C (x :: H) .bot) : Proof σ C H .bot := by
-  refine Proof.cast (WFF.wk_self _ _) (.use (Ctx.Inc.refl C) hin (fun i y hi hy => ?_) p)
+    (q : ∀ hx : x.1.In C, Proof.Raw σ (x.1.on C hx) H (x.2.wk (Ctx.inc_on hx)))
+    (p : Proof.Raw σ C (x :: H) .bot) : Proof.Raw σ C H .bot := by
+  refine Proof.Raw.cast (WFF.wk_self _ _) (.use (Ctx.Inc.refl C) hin (fun i y hi hy => ?_) p)
   cases i with
   | zero =>
       obtain rfl : x = y := Option.some.inj hi
@@ -73,15 +74,15 @@ def discharge (x : Hyp σ) (hin : HypsIn (x :: H) C)
 
 /-- A new hypothesis at a place with the sequent's tree, cut in. -/
 def dischargeBase {Γ : Ctx} {φ : WFF σ Γ} (hL : Γ.tree = C.tree) (hin : HypsIn H C)
-    (q : Proof σ Γ H φ) (p : Proof σ C (⟨Γ, φ⟩ :: H) .bot) : Proof σ C H .bot :=
+    (q : Proof.Raw σ Γ H φ) (p : Proof.Raw σ C (⟨Γ, φ⟩ :: H) .bot) : Proof.Raw σ C H .bot :=
   discharge ⟨Γ, φ⟩ (HypsIn.cons (hx := (Ctx.In.of_tree hL.symm)) hin)
     (fun hy => weakTo (Ctx.inc_on hy) (hin.base hL) q) p
 
 /-- A hypothesis moved onto the tree. -/
 def relocate {Γ : Ctx} {φ : WFF σ Γ} (hx : Γ.In C) (hin : HypsIn H C)
-    (p : Proof σ C (⟨Γ, φ⟩ :: H) .bot) :
-    Proof σ C (⟨Γ.on C hx, φ.wk (Ctx.inc_on hx)⟩ :: H) .bot := by
-  refine discharge ⟨Γ, φ⟩ (fun y hy => ?_) (fun _ => Proof.hyp (List.mem_cons_self))
+    (p : Proof.Raw σ C (⟨Γ, φ⟩ :: H) .bot) :
+    Proof.Raw σ C (⟨Γ.on C hx, φ.wk (Ctx.inc_on hx)⟩ :: H) .bot := by
+  refine discharge ⟨Γ, φ⟩ (fun y hy => ?_) (fun _ => Proof.Raw.hyp (List.mem_cons_self))
     (p.addHyps fun y hy => ?_)
   · rcases List.mem_cons.mp hy with rfl | hy
     · exact hx
@@ -94,22 +95,23 @@ def relocate {Γ : Ctx} {φ : WFF σ Γ} (hx : Γ.In C) (hin : HypsIn H C)
 
 /-- ⭐**Reductio, on the tree.** -/
 def posOn {Γ : Ctx} {φ : WFF σ Γ} (hx : Γ.In C) (hin : HypsIn H C)
-    (p : Proof σ C (⟨Γ, φ.neg⟩ :: H) .bot) : Proof σ (Γ.on C hx) H (φ.wk (Ctx.inc_on hx)) :=
+    (p : Proof.Raw σ C (⟨Γ, φ.neg⟩ :: H) .bot) : Proof.Raw σ (Γ.on C hx) H (φ.wk (Ctx.inc_on hx)) :=
   raa (.bot_elim (Γ := Γ.on C hx) (Γ' := C) rfl .bot (relocate hx hin p))
 
 /-- Reductio, for a formula at a place with the sequent's tree. -/
-def posTree {D : Ctx} {φ : WFF σ D} (hL : C.tree = D.tree) (p : Proof σ C (⟨D, φ.neg⟩ :: H) .bot) :
-    Proof σ D H φ := raa (.bot_elim (Γ := D) (Γ' := C) hL .bot p)
+def posTree {D : Ctx} {φ : WFF σ D} (hL : C.tree = D.tree)
+    (p : Proof.Raw σ C (⟨D, φ.neg⟩ :: H) .bot) :
+    Proof.Raw σ D H φ := raa (.bot_elim (Γ := D) (Γ' := C) hL .bot p)
 
 /-- A negated hypothesis, refuted on the tree. -/
 def close {Γ : Ctx} {φ : WFF σ Γ} (hm : ⟨Γ, φ.neg⟩ ∈ H) (hx : Γ.In C)
-    (p : Proof σ (Γ.on C hx) H (φ.wk (Ctx.inc_on hx))) : Proof σ C H .bot :=
+    (p : Proof.Raw σ (Γ.on C hx) H (φ.wk (Ctx.inc_on hx))) : Proof.Raw σ C H .bot :=
   .bot_elim (Γ := C) (Γ' := Γ.on C hx) rfl .bot (.imp_elim (.ax hm (Ctx.inc_on hx)) p)
 
 /-- `useOn` from one hypothesis. -/
 def useOn1 {Γ : Ctx} (hx : Γ.In C) (x : Hyp σ) (hxΓ : x.1.In Γ)
-    (q : ∀ hy : x.1.In C, Proof σ (x.1.on C hy) H (x.2.wk (Ctx.inc_on hy)))
-    {χ : WFF σ Γ} (P : Proof σ Γ [x] χ) : Proof σ (Γ.on C hx) H (χ.wk (Ctx.inc_on hx)) := by
+    (q : ∀ hy : x.1.In C, Proof.Raw σ (x.1.on C hy) H (x.2.wk (Ctx.inc_on hy)))
+    {χ : WFF σ Γ} (P : Proof.Raw σ Γ [x] χ) : Proof.Raw σ (Γ.on C hx) H (χ.wk (Ctx.inc_on hx)) := by
   refine useOn hx [x] (fun y hy => ?_) (fun y hm hy => ?_) P
   · rw [List.mem_singleton.mp hy]; exact hxΓ
   · obtain rfl := List.mem_singleton.mp hm
@@ -117,8 +119,8 @@ def useOn1 {Γ : Ctx} (hx : Γ.In C) (x : Hyp σ) (hxΓ : x.1.In Γ)
 
 /-- `useOn` from hypotheses of the list. -/
 def useOnSub {Γ : Ctx} (hx : Γ.In C) (E : List (Hyp σ)) (hE : HypsIn E Γ)
-    (hs : ∀ y ∈ E, y ∈ H) {χ : WFF σ Γ} (P : Proof σ Γ E χ) :
-    Proof σ (Γ.on C hx) H (χ.wk (Ctx.inc_on hx)) :=
+    (hs : ∀ y ∈ E, y ∈ H) {χ : WFF σ Γ} (P : Proof.Raw σ Γ E χ) :
+    Proof.Raw σ (Γ.on C hx) H (χ.wk (Ctx.inc_on hx)) :=
   useOn hx E hE (fun y hm hy => .ax (hs y hm) (Ctx.inc_on hy)) P
 
 theorem in_one {Γ : Ctx} {x : Hyp σ} (h : x.1.In Γ) : HypsIn [x] Γ := fun y hy => by
@@ -126,19 +128,19 @@ theorem in_one {Γ : Ctx} {x : Hyp σ} (h : x.1.In Γ) : HypsIn [x] Γ := fun y 
 
 /-- ⭐**A hypothesis, at its reading.** -/
 def readAx {x : Hyp σ} {Γ : Ctx} {φ : WFF σ Γ} (hm : x ∈ H) (r : Hyp.Reads C x ⟨Γ, φ⟩) :
-    Proof σ Γ H φ :=
+    Proof.Raw σ Γ H φ :=
   reread (a := x.on C r.hx) (b := ⟨Γ, φ⟩) r.eq (.ax hm (Ctx.inc_on r.hx))
 
 /-- ⭐**A negated hypothesis, refuted at its reading.** -/
 def closeRead {x : Hyp σ} {Γ : Ctx} {φ : WFF σ Γ} (hm : x.neg ∈ H) (r : Hyp.Reads C x ⟨Γ, φ⟩)
-    (p : Proof σ Γ H φ) : Proof σ C H .bot :=
+    (p : Proof.Raw σ Γ H φ) : Proof.Raw σ C H .bot :=
   .bot_elim (Γ := C) (Γ' := Γ) r.tree .bot
     (.imp_elim (reread (a := Hyp.neg (x.on C r.hx)) (b := Hyp.neg (σ := σ) ⟨Γ, φ⟩)
       (congrArg Hyp.neg r.eq) (.ax hm (Ctx.inc_on r.hx))) p)
 
-end Proof
+end Proof.Raw
 
-namespace Der
+namespace Der.Raw
 
 variable {C : Ctx} {Δ Θ : List (Hyp σ)}
 
@@ -169,28 +171,28 @@ theorem mem_reR {a y : Hyp σ} (hy : y ∈ Δ ++ (a :: Θ).map Hyp.neg) :
   · exact List.mem_cons_of_mem _ (List.mem_append_right _ h)
 
 /-- A right premise's new formula, first. -/
-def reR {a : Hyp σ} {χ : WFF σ C} (p : Proof σ C (Δ ++ (a :: Θ).map Hyp.neg) χ) :
-    Proof σ C (a.neg :: (Δ ++ Θ.map Hyp.neg)) χ :=
+def reR {a : Hyp σ} {χ : WFF σ C} (p : Proof.Raw σ C (Δ ++ (a :: Θ).map Hyp.neg) χ) :
+    Proof.Raw σ C (a.neg :: (Δ ++ Θ.map Hyp.neg)) χ :=
   p.addHyps fun _ hy => mem_reR hy
 
-def reR₂ {a b : Hyp σ} {χ : WFF σ C} (p : Proof σ C (Δ ++ (a :: b :: Θ).map Hyp.neg) χ) :
-    Proof σ C (a.neg :: b.neg :: (Δ ++ Θ.map Hyp.neg)) χ :=
+def reR₂ {a b : Hyp σ} {χ : WFF σ C} (p : Proof.Raw σ C (Δ ++ (a :: b :: Θ).map Hyp.neg) χ) :
+    Proof.Raw σ C (a.neg :: b.neg :: (Δ ++ Θ.map Hyp.neg)) χ :=
   p.addHyps fun y hy => by
     rcases List.mem_cons.mp (mem_reR (Θ := b :: Θ) hy) with rfl | h
     · exact List.mem_cons_self
     · exact List.mem_cons_of_mem _ (mem_reR h)
 
-def reLR {a b : Hyp σ} {χ : WFF σ C} (p : Proof σ C (a :: Δ ++ (b :: Θ).map Hyp.neg) χ) :
-    Proof σ C (a :: b.neg :: (Δ ++ Θ.map Hyp.neg)) χ :=
+def reLR {a b : Hyp σ} {χ : WFF σ C} (p : Proof.Raw σ C (a :: Δ ++ (b :: Θ).map Hyp.neg) χ) :
+    Proof.Raw σ C (a :: b.neg :: (Δ ++ Θ.map Hyp.neg)) χ :=
   p.addHyps fun y hy => by
     rcases List.mem_cons.mp hy with rfl | h
     · exact List.mem_cons_self
     · exact List.mem_cons_of_mem _ (mem_reR h)
 
-open Proof in
+open Proof.Raw in
 /-- ⭐**Tree sequents into natural deduction**: `⊥` from the left and the negated right. -/
-def toND {k : Bool} : {C : Ctx} → {Δ Θ : List (Hyp σ)} → Der σ k C Δ Θ → HypsIn Δ C →
-    HypsIn Θ C → Proof σ C (Δ ++ Θ.map Hyp.neg) .bot
+def toND {k : Bool} : {C : Ctx} → {Δ Θ : List (Hyp σ)} → Der.Raw σ k C Δ Θ → HypsIn Δ C →
+    HypsIn Θ C → Proof.Raw σ C (Δ ++ Θ.map Hyp.neg) .bot
   | C, _, _, .ax (x := x) (y := y) _ hl hr e, _, _ =>
       .bot_elim (Γ := C) (Γ' := y.1.on C e.hy) rfl .bot
         (.imp_elim (.ax (memR hr) (Ctx.inc_on e.hy))
@@ -205,11 +207,11 @@ def toND {k : Bool} : {C : Ctx} → {Δ Θ : List (Hyp σ)} → Der σ k C Δ Θ
       discharge ⟨Γ, ψ⟩ (hin.cons hx)
         (fun hy => useOnSub hy [⟨Γ, φ.and ψ⟩] (in_one (Ctx.In.refl Γ))
           (fun y hm => by rw [List.mem_singleton.mp hm]; exact memL h)
-          (.and_elim2 (Proof.hyp (List.mem_singleton_self _))))
+          (.and_elim2 (Proof.Raw.hyp (List.mem_singleton_self _))))
         (discharge ⟨Γ, φ⟩ (HypsIn.cons (hx := hx) (hin.cons hx))
           (fun hy => useOnSub hy [⟨Γ, φ.and ψ⟩] (in_one (Ctx.In.refl Γ))
             (fun y hm => by rw [List.mem_singleton.mp hm]; exact List.mem_cons_of_mem _ (memL h))
-            (.and_elim1 (Proof.hyp (List.mem_singleton_self _)))) p)
+            (.and_elim1 (Proof.Raw.hyp (List.mem_singleton_self _)))) p)
   | C, Δ, Θ, .andR (Γ := Γ) h d₁ d₂, hΔ, hΘ =>
       have hx : Γ.In C := hΘ _ h
       have hin := hypsIn hΔ hΘ
@@ -231,8 +233,8 @@ def toND {k : Bool} : {C : Ctx} → {Δ Θ : List (Hyp σ)} → Der σ k C Δ Θ
       have p₁ := relocate hx (hin.cons hx) p
       have p₂ := relocate hx (HypsIn.cons (hx := (Ctx.on_in Γ C hx)) hin)
         (p₁.addHyps fun _ hy => mem_swap hy)
-      close (memR h) hx (.or_elim (.lem _) (.or_intro1 _ (Proof.hyp List.mem_cons_self))
-        (.or_elim (.lem _) (.or_intro2 _ (Proof.hyp List.mem_cons_self))
+      close (memR h) hx (.or_elim (.lem _) (.or_intro1 _ (Proof.Raw.hyp List.mem_cons_self))
+        (.or_elim (.lem _) (.or_intro2 _ (Proof.Raw.hyp List.mem_cons_self))
           (.bot_elim (Γ := Γ.on C hx) (Γ' := C) rfl _ p₂)))
   | C, Δ, Θ, .impL (Γ := Γ) (ψ := ψ) h d₁ d₂, hΔ, hΘ =>
       have hx : Γ.In C := hΔ _ h
@@ -254,13 +256,13 @@ def toND {k : Bool} : {C : Ctx} → {Δ Θ : List (Hyp σ)} → Der σ k C Δ Θ
   | C, Δ, Θ, .allR (Γ := Γ) (T := T) (hT := hT) h r d, hΔ, hΘ =>
       have hC : C.In (Γ.addEntry T hT) := Ctx.in_addEntry r.tree T hT
       have p := reR (toND d (HypsIn.mono hΔ hC) ((hΘ.mono hC).cons (Ctx.In.refl _)))
-      closeRead (memR h) r (.all_intro ((Proof.instEta_iff _ _).1 (posTree rfl p)))
+      closeRead (memR h) r (.all_intro ((Proof.Raw.instEta_iff _ _).1 (posTree rfl p)))
   | C, Δ, Θ, .exL (Γ := Γ) (T := T) (hT := hT) h r d, hΔ, hΘ =>
       have hC : C.In (Γ.addEntry T hT) := Ctx.in_addEntry r.tree T hT
       have q := toND d (HypsIn.cons (hx := (Ctx.In.refl _)) (HypsIn.mono hΔ hC)) (HypsIn.mono hΘ hC)
       .bot_elim (Γ := C) (Γ' := Γ) r.tree .bot (.ex_elim (readAx (memL h) r)
-        (.imp_elim (Proof.lift (.imp_intro q))
-          ((Proof.instEta_iff _ _).2 (Proof.hyp List.mem_cons_self))))
+        (.imp_elim (Proof.Raw.lift (.imp_intro q))
+          ((Proof.Raw.instEta_iff _ _).2 (Proof.Raw.hyp List.mem_cons_self))))
   | C, Δ, Θ, .exR h r t d, hΔ, hΘ =>
       have p := reR (toND d hΔ (HypsIn.cons (hx := r.in) hΘ))
       closeRead (memR h) r (.ex_intro t (posTree r.tree.symm p))
@@ -287,14 +289,14 @@ def toND {k : Bool} : {C : Ctx} → {Δ Θ : List (Hyp σ)} → Der σ k C Δ Θ
       discharge ⟨Γ.goto t ha, φ⟩ (HypsIn.cons (hx := hd) (hypsIn hΔ hΘ))
         (fun hy => useOnSub hy [⟨Γ, .goto t ha φ⟩] (in_one ⟨Tree.Le.refl _, rfl⟩)
           (fun y hm => by rw [List.mem_singleton.mp hm]; exact memL h)
-          (.goto_elim (Proof.hyp (List.mem_singleton_self _))))
+          (.goto_elim (Proof.Raw.hyp (List.mem_singleton_self _))))
         (toND d (HypsIn.cons (hx := hd) hΔ) hΘ)
   | C, Δ, Θ, .gotoR (Γ := Γ) (t := t) (ha := ha) (φ := φ) h d, hΔ, hΘ =>
       have hx : Γ.In C := hΘ _ h
       have hd : (Γ.goto t ha).In C := Ctx.goto_in hx t ha
       have a := posOn hd (hypsIn hΔ hΘ) (reR (toND d hΔ (HypsIn.cons (hx := hd) hΘ)))
       close (memR h) hx (useOn1 hx ⟨Γ.goto t ha, φ⟩ ⟨Tree.Le.refl _, rfl⟩ (fun _ => a)
-        (.goto_intro (Proof.hyp (List.mem_singleton_self _))))
+        (.goto_intro (Proof.Raw.hyp (List.mem_singleton_self _))))
   | C, Δ, Θ, .opnL (Γ := Γ) (y := y) (hy := hy) h r d, hΔ, hΘ =>
       have hC : C.In (Γ.openW y hy) := Ctx.in_openW r.tree y hy
       .bot_elim (Γ := C) (Γ' := Γ) r.tree .bot (.opn_elim (readAx (memL h) r)
@@ -310,7 +312,7 @@ def toND {k : Bool} : {C : Ctx} → {Δ Θ : List (Hyp σ)} → Der σ k C Δ Θ
       have hin := hypsIn hΔ hΘ
       have hx' := Ctx.on_in Γ C hx
       discharge _ (HypsIn.cons (hx := hx') hin)
-        (fun _ => Proof.cast (WFF.wk_self _ _).symm (.law hL (Proof.cast (WFF.wk_self _ _)
+        (fun _ => Proof.Raw.cast (WFF.wk_self _ _).symm (.law hL (Proof.Raw.cast (WFF.wk_self _ _)
           (posOn hx' hin (reR (toND d₁ hΔ (HypsIn.cons (hx := hx') hΘ)))))))
         (toND d₂ (HypsIn.cons (hx := hx') hΔ) hΘ)
   | C, Δ, Θ, .cut (Γ := Γ) _ hx d₁ d₂, hΔ, hΘ =>
@@ -320,6 +322,6 @@ def toND {k : Bool} : {C : Ctx} → {Δ Θ : List (Hyp σ)} → Der σ k C Δ Θ
         (fun _ => posOn hx' hin (reR (toND d₁ hΔ (HypsIn.cons (hx := hx') hΘ))))
         (toND d₂ (HypsIn.cons (hx := hx') hΔ) hΘ)
 
-end Der
+end Der.Raw
 
 end V14

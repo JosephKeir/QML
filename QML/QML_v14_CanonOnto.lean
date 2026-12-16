@@ -183,7 +183,7 @@ theorem onto (H : Henk g S) : (model g S H hSer).Onto := by
     have hT' : (g.cx n _ hw).toView.WfTy ((B.ren (fun r => (ws r).1) 1).inst 0 v.1) :=
       Tree.WfTy.inst_arrow (V := (g.cx n _ hw).toView) hB' hKN.arrow
     have hsat := (truth (hSer := hSer) H hl (WFF.ontoBox (σ := σ) _ hKN.arrow hT' hB')).mpr
-      (Holds.map (Holds.top hl) (.law (.ontoBox hs hKN hT' hB') (Proof.hyp List.mem_cons_self)))
+      (Holds.map (Holds.top hl) (.law (.ontoBox hs hKN hT' hB') (Proof.Raw.hyp List.mem_cons_self)))
     refine Model.box_transfer (G₁ := fun u => (env H hSer).semTy (Bnd.cons u (env H hSer).ρ₀)
         ((env H hSer).world (ws (.free V.focus)).1) (B.ren (fun r => (ws r).1) 1))
       (G₂ := fun u => SemTy.ofTy (RefMap.cons u ws) (ws (.free V.focus)) B)
@@ -204,7 +204,7 @@ theorem onto (H : Henk g S) : (model g S H hSer).Onto := by
         (.at (.free v.1) ((A.ren (fun r => (ws r).1) 1).inst 0 v.1)) :=
       .at hKN.arrow (Tree.WfTy.inst_arrow_dia (V := (g.cx n _ hw).toView) hA' hKN.arrow)
     have hsat := (truth (hSer := hSer) H hl (WFF.ontoDia (σ := σ) _ hKN.arrow hT' hA')).mpr
-      (Holds.map (Holds.top hl) (.law (.ontoDia hs hKN hT' hA') (Proof.hyp List.mem_cons_self)))
+      (Holds.map (Holds.top hl) (.law (.ontoDia hs hKN hT' hA') (Proof.Raw.hyp List.mem_cons_self)))
     refine Model.dia_transfer (G₁ := fun u => (env H hSer).semTy (Bnd.cons u (env H hSer).ρ₀)
         u (A.ren (fun r => (ws r).1) 1))
       (G₂ := fun u => SemTy.ofTy (RefMap.cons u ws) u A)
@@ -230,7 +230,7 @@ theorem onto (H : Henk g S) : (model g S H hSer).Onto := by
     have hl := Grow.cx_lim (g := g) hw
     have hsat := (truth (hSer := hSer) H hl (WFF.ontoLiftB (σ := σ) (g.cx n _ hw) hl' hT' hB')).mpr
       (Holds.map (Holds.top hl) (.law (LawInst.ontoLiftB (Γ := g.cx n _ hw) hs hl' hT' hB')
-        (Proof.hyp List.mem_cons_self)))
+        (Proof.Raw.hyp List.mem_cons_self)))
     refine Model.liftB_transfer
       (F₁ := fun u => (env H hSer).semTy (Bnd.cons u (env H hSer).ρ₀) u
         (A.ren (fun r => (ws r).1) 1))
@@ -258,7 +258,7 @@ theorem onto (H : Henk g S) : (model g S H hSer).Onto := by
     have hl := Grow.cx_lim (g := g) hw
     have hsat := (truth (hSer := hSer) H hl (WFF.ontoLiftD (σ := σ) (g.cx n _ hw) hl' hT' hA')).mpr
       (Holds.map (Holds.top hl) (.law (LawInst.ontoLiftD (Γ := g.cx n _ hw) hs hl' hT' hA')
-        (Proof.hyp List.mem_cons_self)))
+        (Proof.Raw.hyp List.mem_cons_self)))
     refine Model.liftD_transfer'
       (G₁ := fun u => (env H hSer).semTy (Bnd.cons u (env H hSer).ρ₀) u
         (A.ren (fun r => (ws r).1) 1))
@@ -286,7 +286,7 @@ theorem onto (H : Henk g S) : (model g S H hSer).Onto := by
     have hl := Grow.cx_lim (g := g) hw
     have hsat := (truth (hSer := hSer) H hl (WFF.ontoLiftBE (σ := σ) (g.cx n _ hw) hl' hT' hU')).mpr
       (Holds.map (Holds.top hl) (.law (LawInst.ontoLiftBE (Γ := g.cx n _ hw) hs hl' hT' hU')
-        (Proof.hyp List.mem_cons_self)))
+        (Proof.Raw.hyp List.mem_cons_self)))
     refine Model.liftB_transfer
       (F₁ := fun u => (env H hSer).semTy (Bnd.cons u (env H hSer).ρ₀) u
         (A.ren (fun r => (ws r).1) 1))
@@ -314,7 +314,7 @@ theorem onto (H : Henk g S) : (model g S H hSer).Onto := by
     have hl := Grow.cx_lim (g := g) hw
     have hsat := (truth (hSer := hSer) H hl (WFF.ontoLiftDE (σ := σ) (g.cx n _ hw) hl' hT' hU')).mpr
       (Holds.map (Holds.top hl) (.law (LawInst.ontoLiftDE (Γ := g.cx n _ hw) hs hl' hT' hU')
-        (Proof.hyp List.mem_cons_self)))
+        (Proof.Raw.hyp List.mem_cons_self)))
     refine Model.liftD_transfer'
       (G₁ := fun u => (env H hSer).semTy (Bnd.cons u (env H hSer).ρ₀) u
         (A.ren (fun r => (ws r).1) 1))
@@ -328,7 +328,7 @@ theorem onto (H : Henk g S) : (model g S H hSer).Onto := by
   · obtain ⟨n, hw⟩ := w.2
     have hl := Grow.cx_lim (g := g) hw
     have hsat := (truth (hSer := hSer) H hl (WFF.dStrong (σ := σ) _)).mpr
-      (Holds.map (Holds.top hl) (.law (.dStrong hD hs) (Proof.hyp List.mem_cons_self)))
+      (Holds.map (Holds.top hl) (.law (.dStrong hD hs) (Proof.Raw.hyp List.mem_cons_self)))
     have h := (Model.sat_dStrong _).mp hsat
     rw [show (g.cx n _ hw).focus = w.1 from rfl, env_world H w] at h
     exact h

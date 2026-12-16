@@ -22,11 +22,11 @@ variable [ModalSys] {σ : Signature}
 
 /-- ⭐**No contradiction from the set**, in the tree of `C`. -/
 def Cons (C : Ctx) (T : Set (Hyp σ)) : Prop :=
-  ∀ H : List (Hyp σ), (∀ x ∈ H, x ∈ T) → HypsIn H C → IsEmpty (Proof σ C H .bot)
+  ∀ H : List (Hyp σ), (∀ x ∈ H, x ∈ T) → HypsIn H C → IsEmpty (Proof.Raw σ C H .bot)
 
 /-- One more hypothesis keeps consistency, when it gives no contradiction with the rest. -/
 theorem Cons.of_insert {C : Ctx} {T : Set (Hyp σ)} {x : Hyp σ} (_ : x.1.In C)
-    (h : ∀ H : List (Hyp σ), (∀ y ∈ H, y ∈ T) → HypsIn H C → Proof σ C (x :: H) .bot → False) :
+    (h : ∀ H : List (Hyp σ), (∀ y ∈ H, y ∈ T) → HypsIn H C → Proof.Raw σ C (x :: H) .bot → False) :
     Cons C (insert x T) := fun H hH hin => ⟨fun p => by
   classical
   refine h (H.filter (· ≠ x)) (fun y hy => ?_) (fun y hy => hin y (List.mem_of_mem_filter hy))
@@ -40,7 +40,7 @@ theorem Cons.of_insert {C : Ctx} {T : Set (Hyp σ)} {x : Hyp σ} (_ : x.1.In C)
 /-- An inconsistent extension gives a contradiction from the hypothesis and finitely many others. -/
 theorem Cons.not_insert {C : Ctx} {T : Set (Hyp σ)} {x : Hyp σ} (hx : x.1.In C)
     (h : ¬ Cons C (insert x T)) :
-    ∃ H : List (Hyp σ), (∀ y ∈ H, y ∈ T) ∧ HypsIn H C ∧ Nonempty (Proof σ C (x :: H) .bot) := by
+    ∃ H : List (Hyp σ), (∀ y ∈ H, y ∈ T) ∧ HypsIn H C ∧ Nonempty (Proof.Raw σ C (x :: H) .bot) := by
   by_contra hn
   exact h (Cons.of_insert hx fun H hH hin p => hn ⟨H, hH, hin, ⟨p⟩⟩)
 
@@ -75,7 +75,7 @@ theorem Ext.in {s s' : Stage Γ₀ σ} (h : s.Ext s') : s.C.In s'.C := ⟨h.tree
 
 /-- A contradiction at a context of the stage's tree is one at the stage. -/
 theorem absurd {D : Ctx} (hD : D.tree = s.C.tree) {H : List (Hyp σ)} (hH : ∀ y ∈ H, y ∈ s.T)
-    (p : Proof σ D H .bot) : False :=
+    (p : Proof.Raw σ D H .bot) : False :=
   (s.cons H hH fun y hy => s.sub y (hH y hy)).false (.bot_elim hD .bot p)
 
 /-- A hypothesis that keeps consistency. -/
@@ -115,7 +115,7 @@ def exWit {T : Ty} {hT : D.toView.WfTy T} {ψ : WFF σ (D.bind T hT)}
       rcases List.mem_cons.mp hy with rfl | hy
       · exact hm
       · exact hH y hy)
-    (.ex_elim (Proof.hyp List.mem_cons_self) (p.addHyps fun y hy => by
+    (.ex_elim (Proof.Raw.hyp List.mem_cons_self) (p.addHyps fun y hy => by
       rcases List.mem_cons.mp hy with rfl | hy
       · exact List.mem_cons_self
       · exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hy)))
@@ -137,7 +137,7 @@ def opnWit {y : Addr} {hy : ∃ X, D.tree.Wit y X} {ψ : WFF σ (D.openW y hy)}
       rcases List.mem_cons.mp hz with rfl | hz
       · exact hm
       · exact hH z hz)
-    (.opn_elim (Proof.hyp List.mem_cons_self) (p.addHyps fun z hz => by
+    (.opn_elim (Proof.Raw.hyp List.mem_cons_self) (p.addHyps fun z hz => by
       rcases List.mem_cons.mp hz with rfl | hz
       · exact List.mem_cons_self
       · exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hz)))
@@ -159,7 +159,7 @@ def nuWit {m : Pos} {hm : D.tree.Has m} {ψ : WFF σ (D.nu m hm)}
       rcases List.mem_cons.mp hz with rfl | hz
       · exact h
       · exact hH z hz)
-    (.imp_elim (Proof.hyp List.mem_cons_self) (.nu_intro (Proof.lift (Proof.raa p))))
+    (.imp_elim (Proof.Raw.hyp List.mem_cons_self) (.nu_intro (Proof.Raw.lift (Proof.Raw.raa p))))
 
 theorem ext_nuWit {m : Pos} {hm : D.tree.Has m} {ψ : WFF σ (D.nu m hm)}
     (h : ⟨D, (WFF.nu m hm ψ).neg⟩ ∈ s.T) : s.Ext (s.nuWit hD h) :=

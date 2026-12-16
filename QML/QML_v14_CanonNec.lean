@@ -5,7 +5,7 @@ import QML.QML_v14_CanonFrame
 
 As V13's `QML_v13_CanonNec`.  A `ν`-object's value at a successor `v` (`Canon.ev`) is its term's
 body with the new branch sent to `v` (`Term.graft`, `ν`-elimination's move), at a stage with the
-arrow.  It does not depend on the term chosen (`≡` grafts: `Proof.eqH_graft`) or the stage
+arrow.  It does not depend on the term chosen (`≡` grafts: `Proof.Raw.eqH_graft`) or the stage
 (`Term.graft_wk`).  ⭐`Canon.ev_inj`: objects with the same values are the same, by `henk_nu` — a
 witness of `¬≡` is a new branch, a successor where the values differ.
 -/
@@ -43,15 +43,15 @@ theorem Term.graft_heq {V : View} {B : Ty} (t : Term σ V (.nu B)) {l : Pos}
   Term.cast_heq _ _
 
 /-- ⭐**`≡` grafts**: `ν`-elimination. -/
-def Proof.eqH_graft {Γ : Ctx} {H : List (Hyp σ)} {B : Ty} {t t' : Term σ Γ.toView (.nu B)}
-    {l : Pos} (ha : Γ.tree.Arrow Γ.focus l) (p : Proof σ Γ H (WFF.eqH (.nu B) t t')) :
-    Proof σ Γ H (WFF.eqH (B.inst 0 l) (t.graft ha) (t'.graft ha)) :=
-  have P := Proof.nu_elim ha (φ := WFF.eqH (B.inst 0 Γ.toView.c)
+def Proof.Raw.eqH_graft {Γ : Ctx} {H : List (Hyp σ)} {B : Ty} {t t' : Term σ Γ.toView (.nu B)}
+    {l : Pos} (ha : Γ.tree.Arrow Γ.focus l) (p : Proof.Raw σ Γ H (WFF.eqH (.nu B) t t')) :
+    Proof.Raw σ Γ H (WFF.eqH (B.inst 0 l) (t.graft ha) (t'.graft ha)) :=
+  have P := Proof.Raw.nu_elim ha (φ := WFF.eqH (B.inst 0 Γ.toView.c)
     (Term.wkTo (V := Γ.toView.child) (W := (Γ.nu Γ.focus Γ.here).toView) rfl
       (Tree.le_add_thaw _ _) t.nuBody)
     (Term.wkTo (V := Γ.toView.child) (W := (Γ.nu Γ.focus Γ.here).toView) rfl
       (Tree.le_add_thaw _ _) t'.nuBody))
-    (Proof.cast (by rw [WFF.eqH]) p)
+    (Proof.Raw.cast (by rw [WFF.eqH]) p)
   have side : ∀ s : Term σ Γ.toView (.nu B),
       HEq (Term.move (Γ.nuE Γ.focus Γ.here ha).view
           (Term.wkTo (V := Γ.toView.child) (W := (Γ.nu Γ.focus Γ.here).toView) rfl
@@ -60,7 +60,7 @@ def Proof.eqH_graft {Γ : Ctx} {H : List (Hyp σ)} {B : Ty} {t t' : Term σ Γ.t
     (Term.move_heq _ (Ty.move_id _).symm (Term.wkTo_heq _ _ _)).trans
       ((Term.move_move _ _ (Γ.toView.graftMoves ha) rfl (fun _ _ => rfl) (fun _ _ => rfl)
         _).trans (Term.graft_heq s ha).symm)
-  Proof.cast ((WFF.eqH_move _ _ _ _).trans (eq_of_heq (WFF.eqH_heq rfl
+  Proof.Raw.cast ((WFF.eqH_move _ _ _ _).trans (eq_of_heq (WFF.eqH_heq rfl
     (Ty.inst_c_move (V := Γ.toView) (show B.Supp _ _ 1 from (Term.wfTy t).supp Γ.good Γ.here) l)
     (side t) (side t')))) P
 
@@ -193,7 +193,7 @@ theorem val_graft {B : Ty} {w : g.World} {v : Pos} {n n' : ℕ} {h : (g.L n).Has
     ← Term.graft_wk (Grow.cx_inc l₁ h hk) t ha (arrow_of_le l₁ ha),
     ← Term.graft_wk (Grow.cx_inc l₂ h' hk) t' ha' (arrow_of_le l₂ ha'), val_eq_iff]
   rw [← ob_wk l₁ (h' := hk), ← ob_wk l₂ (h' := hk), ob_eq_iff] at e
-  exact e.map (Proof.eqH_graft _ (Proof.hyp List.mem_cons_self))
+  exact e.map (Proof.Raw.eqH_graft _ (Proof.Raw.hyp List.mem_cons_self))
 
 /-- Terms for a `ν`-object at a stage with a move to `v`. -/
 structure NuRep (w : g.World) {B : Ty} (q : Obj (σ := σ) g S w.1 (.nu B)) (v : Pos) : Type where
@@ -333,7 +333,7 @@ theorem ev_injK (H : Henk g S) {k : Kind} (hs : ModalSys.inj .box k = true) {w v
       (s.wk (Grow.cx_inc hn h hN))).move ((g.cx _ w.1 hN).nuE _ (g.cx _ w.1 hN).here ha)⟩ := by
     rw [WFF.eqH_nu_move (Ctx.Inc.refl _) _ _ ha, Term.wk_self, Term.wk_self]
     exact e'
-  exact Holds.map hpre (.law (.box hs hK' _ _) (Proof.hyp List.mem_cons_self))
+  exact Holds.map hpre (.law (.box hs hK' _ _) (Proof.Raw.hyp List.mem_cons_self))
 
 /-- ⭐**The lift law's premise from `≡` of the grafts** at every successor of `v`, by
     `henk_nu` at `v`: a witness of its failure is a new branch of `v`, one of the focus's. -/
@@ -377,7 +377,7 @@ theorem ev_liftK (H : Henk g S) {k : Kind} (hs : ModalSys.inj .box k = true) {w 
   refine ob_eq_iff.mpr ?_
   unfold EqAt
   refine Holds.map (holds_liftB H hK' _ _ fun N hn' hN' l hvl ha => ?_)
-    (.law (.liftB hs hK' _ _) (Proof.hyp List.mem_cons_self))
+    (.law (.liftB hs hK' _ _) (Proof.Raw.hyp List.mem_cons_self))
   have e' := e ⟨l, N, ha.has.2⟩ ⟨N, hvl⟩
   rw [← ob_wk (hn.trans hn') (h' := hN') t, ← ob_wk (hn.trans hn') (h' := hN') s,
     ev_val hB _ _ _ ha, ev_val hB _ _ _ ha, cast_inj, val_eq_iff] at e'

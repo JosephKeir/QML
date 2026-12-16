@@ -13,7 +13,7 @@ law's formula (plan §7.2j).  Seeds have no relation symbol.  The steps of `Hyp.
 * a formula moved along a map of trees: readings on the tree, and `νL`'s instance;
 * replacement's atom, its term replaced.
 
-So every relation symbol of a cut-free derivation occurs in its end sequent (`Der.occ_end`).
+So every relation symbol of a cut-free derivation occurs in its end sequent (`Der.Raw.occ_end`).
 The strong laws are axioms (plan §7.2j): the injectivity laws enter as seeds, and so would the
 surjectivity laws.
 -/
@@ -110,31 +110,31 @@ theorem WFF.not_occ_of_isEq {Γ : Ctx} {φ : WFF σ Γ} (h : φ.IsEq) (r : σ.Re
 /-! ## The hypotheses of a derivation -/
 
 /-- ⭐**A hypothesis of a derivation**: in a sequent of it. -/
-def Der.Mem {k : Bool} (z : Hyp σ) : {C : Ctx} → {Δ Θ : List (Hyp σ)} → Der σ k C Δ Θ → Prop
+def Der.Raw.Mem {k : Bool} (z : Hyp σ) : {C : Ctx} → {Δ Θ : List (Hyp σ)} → Der.Raw σ k C Δ Θ → Prop
   | _, Δ, Θ, .ax _ _ _ _ => z ∈ Δ ∨ z ∈ Θ
   | _, Δ, Θ, .botL _ => z ∈ Δ ∨ z ∈ Θ
   | _, Δ, Θ, .topR _ => z ∈ Δ ∨ z ∈ Θ
-  | _, Δ, Θ, .andL _ d => z ∈ Δ ∨ z ∈ Θ ∨ Der.Mem z d
-  | _, Δ, Θ, .andR _ d₁ d₂ => z ∈ Δ ∨ z ∈ Θ ∨ Der.Mem z d₁ ∨ Der.Mem z d₂
-  | _, Δ, Θ, .orL _ d₁ d₂ => z ∈ Δ ∨ z ∈ Θ ∨ Der.Mem z d₁ ∨ Der.Mem z d₂
-  | _, Δ, Θ, .orR _ d => z ∈ Δ ∨ z ∈ Θ ∨ Der.Mem z d
-  | _, Δ, Θ, .impL _ d₁ d₂ => z ∈ Δ ∨ z ∈ Θ ∨ Der.Mem z d₁ ∨ Der.Mem z d₂
-  | _, Δ, Θ, .impR _ d => z ∈ Δ ∨ z ∈ Θ ∨ Der.Mem z d
-  | _, Δ, Θ, .allL _ _ _ d => z ∈ Δ ∨ z ∈ Θ ∨ Der.Mem z d
-  | _, Δ, Θ, .allR _ _ d => z ∈ Δ ∨ z ∈ Θ ∨ Der.Mem z d
-  | _, Δ, Θ, .exL _ _ d => z ∈ Δ ∨ z ∈ Θ ∨ Der.Mem z d
-  | _, Δ, Θ, .exR _ _ _ d => z ∈ Δ ∨ z ∈ Θ ∨ Der.Mem z d
-  | _, Δ, Θ, .refl _ _ d => z ∈ Δ ∨ z ∈ Θ ∨ Der.Mem z d
-  | _, Δ, Θ, .repl _ _ _ _ _ _ _ d => z ∈ Δ ∨ z ∈ Θ ∨ Der.Mem z d
-  | _, Δ, Θ, .nuR _ _ d => z ∈ Δ ∨ z ∈ Θ ∨ Der.Mem z d
-  | _, Δ, Θ, .nuL _ _ _ d => z ∈ Δ ∨ z ∈ Θ ∨ Der.Mem z d
-  | _, Δ, Θ, .gotoL _ d => z ∈ Δ ∨ z ∈ Θ ∨ Der.Mem z d
-  | _, Δ, Θ, .gotoR _ d => z ∈ Δ ∨ z ∈ Θ ∨ Der.Mem z d
-  | _, Δ, Θ, .opnL _ _ d => z ∈ Δ ∨ z ∈ Θ ∨ Der.Mem z d
-  | _, Δ, Θ, .opnR _ _ _ d => z ∈ Δ ∨ z ∈ Θ ∨ Der.Mem z d
-  | _, Δ, Θ, .serial _ _ d => z ∈ Δ ∨ z ∈ Θ ∨ Der.Mem z d
-  | _, Δ, Θ, .law _ _ d₁ d₂ => z ∈ Δ ∨ z ∈ Θ ∨ Der.Mem z d₁ ∨ Der.Mem z d₂
-  | _, Δ, Θ, .cut _ _ d₁ d₂ => z ∈ Δ ∨ z ∈ Θ ∨ Der.Mem z d₁ ∨ Der.Mem z d₂
+  | _, Δ, Θ, .andL _ d => z ∈ Δ ∨ z ∈ Θ ∨ Der.Raw.Mem z d
+  | _, Δ, Θ, .andR _ d₁ d₂ => z ∈ Δ ∨ z ∈ Θ ∨ Der.Raw.Mem z d₁ ∨ Der.Raw.Mem z d₂
+  | _, Δ, Θ, .orL _ d₁ d₂ => z ∈ Δ ∨ z ∈ Θ ∨ Der.Raw.Mem z d₁ ∨ Der.Raw.Mem z d₂
+  | _, Δ, Θ, .orR _ d => z ∈ Δ ∨ z ∈ Θ ∨ Der.Raw.Mem z d
+  | _, Δ, Θ, .impL _ d₁ d₂ => z ∈ Δ ∨ z ∈ Θ ∨ Der.Raw.Mem z d₁ ∨ Der.Raw.Mem z d₂
+  | _, Δ, Θ, .impR _ d => z ∈ Δ ∨ z ∈ Θ ∨ Der.Raw.Mem z d
+  | _, Δ, Θ, .allL _ _ _ d => z ∈ Δ ∨ z ∈ Θ ∨ Der.Raw.Mem z d
+  | _, Δ, Θ, .allR _ _ d => z ∈ Δ ∨ z ∈ Θ ∨ Der.Raw.Mem z d
+  | _, Δ, Θ, .exL _ _ d => z ∈ Δ ∨ z ∈ Θ ∨ Der.Raw.Mem z d
+  | _, Δ, Θ, .exR _ _ _ d => z ∈ Δ ∨ z ∈ Θ ∨ Der.Raw.Mem z d
+  | _, Δ, Θ, .refl _ _ d => z ∈ Δ ∨ z ∈ Θ ∨ Der.Raw.Mem z d
+  | _, Δ, Θ, .repl _ _ _ _ _ _ _ d => z ∈ Δ ∨ z ∈ Θ ∨ Der.Raw.Mem z d
+  | _, Δ, Θ, .nuR _ _ d => z ∈ Δ ∨ z ∈ Θ ∨ Der.Raw.Mem z d
+  | _, Δ, Θ, .nuL _ _ _ d => z ∈ Δ ∨ z ∈ Θ ∨ Der.Raw.Mem z d
+  | _, Δ, Θ, .gotoL _ d => z ∈ Δ ∨ z ∈ Θ ∨ Der.Raw.Mem z d
+  | _, Δ, Θ, .gotoR _ d => z ∈ Δ ∨ z ∈ Θ ∨ Der.Raw.Mem z d
+  | _, Δ, Θ, .opnL _ _ d => z ∈ Δ ∨ z ∈ Θ ∨ Der.Raw.Mem z d
+  | _, Δ, Θ, .opnR _ _ _ d => z ∈ Δ ∨ z ∈ Θ ∨ Der.Raw.Mem z d
+  | _, Δ, Θ, .serial _ _ d => z ∈ Δ ∨ z ∈ Θ ∨ Der.Raw.Mem z d
+  | _, Δ, Θ, .law _ _ d₁ d₂ => z ∈ Δ ∨ z ∈ Θ ∨ Der.Raw.Mem z d₁ ∨ Der.Raw.Mem z d₂
+  | _, Δ, Θ, .cut _ _ d₁ d₂ => z ∈ Δ ∨ z ∈ Θ ∨ Der.Raw.Mem z d₁ ∨ Der.Raw.Mem z d₂
 
 /-! ## The property -/
 
@@ -184,9 +184,9 @@ theorem lift {A B : List (Hyp σ)} (hA : ∀ a ∈ A, SubOf Δ Θ a) (hB : ∀ b
 
 end SubOf
 
-/-- ⭐⭐**The subformula property**: every hypothesis of a cut-free derivation is a subformula up
-    to instances of a formula of its end sequent, or of a seed. -/
-theorem Der.subformula : ∀ {C : Ctx} {Δ Θ : List (Hyp σ)} (d : Der σ false C Δ Θ) {z : Hyp σ},
+/-- The subformula property, for raw derivations. -/
+theorem Der.Raw.subformula : ∀ {C : Ctx} {Δ Θ : List (Hyp σ)} (d : Der.Raw σ false C Δ Θ)
+    {z : Hyp σ},
     d.Mem z → SubOf Δ Θ z
   | _, _, _, .ax _ _ _ _, _, h => SubOf.mem h
   | _, _, _, .botL _, _, h => SubOf.mem h
@@ -195,7 +195,7 @@ theorem Der.subformula : ∀ {C : Ctx} {Δ Θ : List (Hyp σ)} (d : Der σ false
       rcases h with h | h | h
       · exact SubOf.memL h
       · exact SubOf.memR h
-      · refine SubOf.lift (A := [_, _]) (B := []) ?_ (by simp) (Der.subformula d h)
+      · refine SubOf.lift (A := [_, _]) (B := []) ?_ (by simp) (Der.Raw.subformula d h)
         simp only [List.mem_cons, List.mem_nil_iff, or_false]
         rintro a (rfl | rfl)
         · exact SubOf.sub (Hyp.Step.andl φ ψ).sub (SubOf.memL hp)
@@ -206,25 +206,25 @@ theorem Der.subformula : ∀ {C : Ctx} {Δ Θ : List (Hyp σ)} (d : Der σ false
       · exact SubOf.memR h
       · exact SubOf.lift (A := []) (B := [_]) (by simp)
           (by simpa using SubOf.sub (Hyp.Step.andl φ ψ).sub (SubOf.memR hp))
-          (Der.subformula d₁ h)
+          (Der.Raw.subformula d₁ h)
       · exact SubOf.lift (A := []) (B := [_]) (by simp)
           (by simpa using SubOf.sub (Hyp.Step.andr φ ψ).sub (SubOf.memR hp))
-          (Der.subformula d₂ h)
+          (Der.Raw.subformula d₂ h)
   | _, _, _, .orL (φ := φ) (ψ := ψ) hp d₁ d₂, _, h => by
       rcases h with h | h | h | h
       · exact SubOf.memL h
       · exact SubOf.memR h
       · exact SubOf.lift (A := [_]) (B := [])
           (by simpa using SubOf.sub (Hyp.Step.orl φ ψ).sub (SubOf.memL hp)) (by simp)
-          (Der.subformula d₁ h)
+          (Der.Raw.subformula d₁ h)
       · exact SubOf.lift (A := [_]) (B := [])
           (by simpa using SubOf.sub (Hyp.Step.orr φ ψ).sub (SubOf.memL hp)) (by simp)
-          (Der.subformula d₂ h)
+          (Der.Raw.subformula d₂ h)
   | _, _, _, .orR (φ := φ) (ψ := ψ) hp d, _, h => by
       rcases h with h | h | h
       · exact SubOf.memL h
       · exact SubOf.memR h
-      · refine SubOf.lift (A := []) (B := [_, _]) (by simp) ?_ (Der.subformula d h)
+      · refine SubOf.lift (A := []) (B := [_, _]) (by simp) ?_ (Der.Raw.subformula d h)
         simp only [List.mem_cons, List.mem_nil_iff, or_false]
         rintro a (rfl | rfl)
         · exact SubOf.sub (Hyp.Step.orl φ ψ).sub (SubOf.memR hp)
@@ -235,10 +235,10 @@ theorem Der.subformula : ∀ {C : Ctx} {Δ Θ : List (Hyp σ)} (d : Der σ false
       · exact SubOf.memR h
       · exact SubOf.lift (A := []) (B := [_]) (by simp)
           (by simpa using SubOf.sub (Hyp.Step.impl φ ψ).sub (SubOf.memL hp))
-          (Der.subformula d₁ h)
+          (Der.Raw.subformula d₁ h)
       · exact SubOf.lift (A := [_]) (B := [])
           (by simpa using SubOf.sub (Hyp.Step.impr φ ψ).sub (SubOf.memL hp)) (by simp)
-          (Der.subformula d₂ h)
+          (Der.Raw.subformula d₂ h)
   | _, _, _, .impR (φ := φ) (ψ := ψ) hp d, _, h => by
       rcases h with h | h | h
       · exact SubOf.memL h
@@ -246,35 +246,35 @@ theorem Der.subformula : ∀ {C : Ctx} {Δ Θ : List (Hyp σ)} (d : Der σ false
       · exact SubOf.lift (A := [_]) (B := [_])
           (by simpa using SubOf.sub (Hyp.Step.impl φ ψ).sub (SubOf.memR hp))
           (by simpa using SubOf.sub (Hyp.Step.impr φ ψ).sub (SubOf.memR hp))
-          (Der.subformula d h)
+          (Der.Raw.subformula d h)
   | _, _, _, .allL (φ := φ) hp r t d, _, h => by
       rcases h with h | h | h
       · exact SubOf.memL h
       · exact SubOf.memR h
       · exact SubOf.lift (A := [_]) (B := [])
           (by simpa using SubOf.sub ((Hyp.Step.allInst φ t).sub.trans r.sub) (SubOf.memL hp))
-          (by simp) (Der.subformula d h)
+          (by simp) (Der.Raw.subformula d h)
   | _, _, _, .allR (φ := φ) hp r d, _, h => by
       rcases h with h | h | h
       · exact SubOf.memL h
       · exact SubOf.memR h
       · exact SubOf.lift (A := []) (B := [_]) (by simp)
           (by simpa using SubOf.sub ((Hyp.Step.allEta φ).sub.trans r.sub) (SubOf.memR hp))
-          (Der.subformula d h)
+          (Der.Raw.subformula d h)
   | _, _, _, .exL (φ := φ) hp r d, _, h => by
       rcases h with h | h | h
       · exact SubOf.memL h
       · exact SubOf.memR h
       · exact SubOf.lift (A := [_]) (B := [])
           (by simpa using SubOf.sub ((Hyp.Step.exEta φ).sub.trans r.sub) (SubOf.memL hp))
-          (by simp) (Der.subformula d h)
+          (by simp) (Der.Raw.subformula d h)
   | _, _, _, .exR (φ := φ) hp r t d, _, h => by
       rcases h with h | h | h
       · exact SubOf.memL h
       · exact SubOf.memR h
       · exact SubOf.lift (A := []) (B := [_]) (by simp)
           (by simpa using SubOf.sub ((Hyp.Step.exInst φ t).sub.trans r.sub) (SubOf.memR hp))
-          (Der.subformula d h)
+          (Der.Raw.subformula d h)
   | C, _, _, .refl (Γ := Γ) hx t d, _, h => by
       rcases h with h | h | h
       · exact SubOf.memL h
@@ -284,21 +284,21 @@ theorem Der.subformula : ∀ {C : Ctx} {Δ Θ : List (Hyp σ)} (d : Der σ false
             simp only [List.mem_cons, List.mem_nil_iff, or_false] at ha
             subst ha
             exact .inr ⟨⟨Γ.on C hx, WFF.eq t t⟩, .inl trivial, .refl _⟩)
-          (by simp) (Der.subformula d h)
+          (by simp) (Der.Raw.subformula d h)
   | _, _, _, .repl hφ s t _ ha _ ra d, _, h => by
       rcases h with h | h | h
       · exact SubOf.memL h
       · exact SubOf.memR h
       · exact SubOf.lift (A := [_]) (B := [])
           (by simpa using SubOf.sub ((Hyp.Step.repl hφ s t).sub.trans ra.sub) (SubOf.memL ha))
-          (by simp) (Der.subformula d h)
+          (by simp) (Der.Raw.subformula d h)
   | _, _, _, .nuR (φ := φ) hp r d, _, h => by
       rcases h with h | h | h
       · exact SubOf.memL h
       · exact SubOf.memR h
       · exact SubOf.lift (A := []) (B := [_]) (by simp)
           (by simpa using SubOf.sub ((Hyp.Step.nu φ).sub.trans r.sub) (SubOf.memR hp))
-          (Der.subformula d h)
+          (Der.Raw.subformula d h)
   | _, _, _, .nuL (φ := φ) hp r ha d, _, h => by
       rcases h with h | h | h
       · exact SubOf.memL h
@@ -306,49 +306,49 @@ theorem Der.subformula : ∀ {C : Ctx} {Δ Θ : List (Hyp σ)} (d : Der σ false
       · exact SubOf.lift (A := [_]) (B := [])
           (by simpa using SubOf.sub ((Hyp.Step.move _ φ).sub.trans
             ((Hyp.Step.nu φ).sub.trans r.sub)) (SubOf.memL hp))
-          (by simp) (Der.subformula d h)
+          (by simp) (Der.Raw.subformula d h)
   | _, _, _, .gotoL (φ := φ) hp d, _, h => by
       rcases h with h | h | h
       · exact SubOf.memL h
       · exact SubOf.memR h
       · exact SubOf.lift (A := [_]) (B := [])
           (by simpa using SubOf.sub (Hyp.Step.goto φ).sub (SubOf.memL hp))
-          (by simp) (Der.subformula d h)
+          (by simp) (Der.Raw.subformula d h)
   | _, _, _, .gotoR (φ := φ) hp d, _, h => by
       rcases h with h | h | h
       · exact SubOf.memL h
       · exact SubOf.memR h
       · exact SubOf.lift (A := []) (B := [_]) (by simp)
           (by simpa using SubOf.sub (Hyp.Step.goto φ).sub (SubOf.memR hp))
-          (Der.subformula d h)
+          (Der.Raw.subformula d h)
   | _, _, _, .opnL (φ := φ) hp r d, _, h => by
       rcases h with h | h | h
       · exact SubOf.memL h
       · exact SubOf.memR h
       · exact SubOf.lift (A := [_]) (B := [])
           (by simpa using SubOf.sub ((Hyp.Step.opn φ).sub.trans r.sub) (SubOf.memL hp))
-          (by simp) (Der.subformula d h)
+          (by simp) (Der.Raw.subformula d h)
   | _, _, _, .opnR (φ := φ) hp r _ d, _, h => by
       rcases h with h | h | h
       · exact SubOf.memL h
       · exact SubOf.memR h
       · exact SubOf.lift (A := []) (B := [_]) (by simp)
           (by simpa using SubOf.sub ((Hyp.Step.opn φ).sub.trans r.sub) (SubOf.memR hp))
-          (Der.subformula d h)
+          (Der.Raw.subformula d h)
   | _, _, _, .serial _ _ d, _, h => by
       rcases h with h | h | h
       · exact SubOf.memL h
       · exact SubOf.memR h
-      · exact Der.subformula d h
-  | C, _, _, @Der.law _ _ _ _ Γ _ _ hx pre post hL d₁ d₂, _, h => by
+      · exact Der.Raw.subformula d h
+  | C, _, _, @Der.Raw.law _ _ _ _ Γ _ _ hx pre post hL d₁ d₂, _, h => by
       rcases h with h | h | h | h
       · exact SubOf.memL h
       · exact SubOf.memR h
-      · refine SubOf.lift (A := []) (B := [_]) (by simp) ?_ (Der.subformula d₁ h)
+      · refine SubOf.lift (A := []) (B := [_]) (by simp) ?_ (Der.Raw.subformula d₁ h)
         simp only [List.mem_cons, List.mem_nil_iff, or_false]
         rintro a rfl
         exact .inr ⟨⟨Γ.on C hx, pre⟩, .inr (.inl ⟨post, hL⟩), .refl _⟩
-      · refine SubOf.lift (A := [_]) (B := []) ?_ (by simp) (Der.subformula d₂ h)
+      · refine SubOf.lift (A := [_]) (B := []) ?_ (by simp) (Der.Raw.subformula d₂ h)
         simp only [List.mem_cons, List.mem_nil_iff, or_false]
         rintro a rfl
         exact .inr ⟨⟨Γ.on C hx, post⟩, .inr (.inr ⟨pre, hL⟩), .refl _⟩
@@ -356,19 +356,25 @@ theorem Der.subformula : ∀ {C : Ctx} {Δ Θ : List (Hyp σ)} (d : Der σ false
 
 /-- ⭐**Analytic in relation symbols**: every relation symbol of a cut-free derivation occurs in
     its end sequent. -/
-theorem Der.occ_end {C : Ctx} {Δ Θ : List (Hyp σ)} (d : Der σ false C Δ Θ) {z : Hyp σ}
+theorem Der.Raw.occ_end {C : Ctx} {Δ Θ : List (Hyp σ)} (d : Der.Raw σ false C Δ Θ) {z : Hyp σ}
     (hz : d.Mem z) {r : σ.RelSyms} (ho : z.2.Occ r) : Hyps.Occ r (Δ ++ Θ) := by
   rcases d.subformula hz with ⟨x, hx, hs⟩ | ⟨e, he, hs⟩
   · exact ⟨x, hx, hs.occ r ho⟩
   · exact (he.not_occ r (hs.occ r ho)).elim
 
+/-- ⭐⭐**The subformula property**: every hypothesis of a cut-free derivation is a subformula up
+    to instances of a formula of its end sequent, or of a seed. -/
+theorem Der.subformula {C : Ctx} {Δ Θ : List (HypAt σ C)} (d : Der σ false C Δ Θ) {z : Hyp σ}
+    (hz : d.Mem z) : SubOf (Δ.map HypAt.toHyp) (Θ.map HypAt.toHyp) z :=
+  Der.Raw.subformula d hz
+
 /-- ⭐⭐**The subformula property for natural deduction**: a provable formula has a cut-free
     sequent derivation whose hypotheses are all subformulas of it up to instances, or of seeds. -/
 theorem Proof.subformula {Γ : Ctx} {φ : WFF σ Γ} (p : Nonempty (Proof σ Γ [] φ)) :
-    ∃ d : Der σ false Γ [] [⟨Γ, φ⟩], ∀ z, d.Mem z →
+    ∃ d : Der σ false Γ [] [.here φ], ∀ z, d.Mem z →
       Hyp.Sub z ⟨Γ, φ⟩ ∨ ∃ e : Hyp σ, e.Seed ∧ Hyp.Sub z e := by
-  obtain ⟨d⟩ := Der.nd_iff.mp p
-  obtain ⟨d'⟩ := Der.cutElim d (fun _ h => by cases h)
+  obtain ⟨d⟩ : Nonempty (Der.Raw σ true Γ [] [⟨Γ, φ⟩]) := Der.nd_iff.mp p
+  obtain ⟨d'⟩ := Der.Raw.cutElim d (fun _ h => by cases h)
     (fun _ h => by
       simp only [List.mem_cons, List.mem_nil_iff, or_false] at h
       subst h

@@ -122,7 +122,7 @@ end Craig.Inv
 /-! ## The dispatcher -/
 
 /-- ⭐⭐**Craig for a cut-free derivation**, every split, reading at `f`. -/
-theorem craigA {f : Pos} : ∀ {C : Ctx} {Δ Θ : List (Hyp σ)}, Der σ false C Δ Θ →
+theorem craigA {f : Pos} : ∀ {C : Ctx} {Δ Θ : List (Hyp σ)}, Der.Raw σ false C Δ Θ →
     ∀ (hf : C.tree.Has f), Craig.Inv C f Δ Θ → CraigStmt C f hf Δ Θ
   | _, _, _, .ax hat hl hr e, _, I => CraigStmt.ax hat hl hr e (I.right _ hr)
   | _, _, _, .botL hl, _, _ => CraigStmt.botL hl
@@ -233,13 +233,31 @@ theorem craigA {f : Pos} : ∀ {C : Ctx} {Δ Θ : List (Hyp σ)}, Der σ false C
       have hf' := hC.tree.sk.has _ hf
       exact CraigStmt.serial hD hp (hf' := hf')
         (craigA d hf' (I.mono hC (Craig.all_nu rfl _ hp I.all)))
-  | C, _, _, @Der.law _ _ _ _ Γ _ _ hx pre post hL d₁ d₂, hf, I => by
+  | C, _, _, @Der.Raw.law _ _ _ _ Γ _ _ hx pre post hL d₁ d₂, hf, I => by
       have hr : C.tree.Reach f Γ.focus := I.all hL.hasLaw _ (hx.tree.sk.has _ Γ.here)
       exact CraigStmt.law hx hL (craigA d₁ hf (I.addR (y := ⟨_, pre⟩) (Ctx.on_in Γ C hx) hr))
         (craigA d₂ hf (I.addL (x := ⟨_, post⟩) (Ctx.on_in Γ C hx) (.inl hr)))
   | _, _, _, .cut hk _ _ _, _, _ => absurd hk Bool.false_ne_true
 
 /-! ## The theorem -/
+
+/-- Craig interpolation for raw derivations whose formulas lie within the sequent's tree. -/
+theorem Der.Raw.craig {k : Bool} {Γ : Ctx} {Δ₁ Θ₁ Δ₂ Θ₂ : List (Hyp σ)}
+    (d : Der.Raw σ k Γ (Δ₁ ++ Δ₂) (Θ₁ ++ Θ₂)) (h₁ : HypsIn (Δ₁ ++ Θ₁) Γ) (h₂ : HypsIn (Δ₂ ++ Θ₂) Γ)
+    (hr : ∀ x ∈ Δ₁ ++ Θ₁ ++ (Δ₂ ++ Θ₂), Γ.tree.Reach Γ.focus x.1.focus)
+    (hall : ModalSys.HasLaw → ∀ q, Γ.tree.Has q → Γ.tree.Reach Γ.focus q) :
+    ∃ χ : WFF σ Γ, Itp Γ Γ.focus Γ.here Δ₁ Θ₁ Δ₂ Θ₂ χ := by
+  have hΔ : HypsIn (Δ₁ ++ Δ₂) Γ := HypsIn.append h₁.app_left h₂.app_left
+  have hΘ : HypsIn (Θ₁ ++ Θ₂) Γ := HypsIn.append h₁.app_right h₂.app_right
+  have dt : Der.Raw σ true Γ (Δ₁ ++ Δ₂) (Θ₁ ++ Θ₂) := by
+    cases k
+    · exact d.withCut
+    · exact d
+  obtain ⟨d'⟩ := Der.Raw.cutElim dt hΔ hΘ
+  have I : Craig.Inv Γ Γ.focus (Δ₁ ++ Δ₂) (Θ₁ ++ Θ₂) :=
+    ⟨hΔ, hΘ, fun x hx => .inl (hr x (by simp only [List.mem_append] at hx ⊢; tauto)),
+      fun y hy => hr y (by simp only [List.mem_append] at hy ⊢; tauto), hall⟩
+  exact craigA d' Γ.here I Δ₁ Θ₁ Δ₂ Θ₂ (List.Subset.refl _) (List.Subset.refl _) h₁ h₂
 
 /-- ⭐⭐**Craig interpolation for tree sequents** (every system: the weak axioms and every strong
     law, injectivity and onto rows, strong D and the lifts): a derivation, with cut or without, of
@@ -249,22 +267,21 @@ theorem craigA {f : Pos} : ∀ {C : Ctx} {Δ Θ : List (Hyp σ)}, Der σ false C
     law instance may stand at any place, and its formulas, made of `≡` only, join either part
     (`CraigStmt.law`) only where the place is reached.  Contexts focused below the root of their
     tree, in systems where the root is not reached, are therefore not covered (plan §7.2k). -/
-theorem Der.craig {k : Bool} {Γ : Ctx} {Δ₁ Θ₁ Δ₂ Θ₂ : List (Hyp σ)}
-    (d : Der σ k Γ (Δ₁ ++ Δ₂) (Θ₁ ++ Θ₂)) (h₁ : HypsIn (Δ₁ ++ Θ₁) Γ) (h₂ : HypsIn (Δ₂ ++ Θ₂) Γ)
-    (hr : ∀ x ∈ Δ₁ ++ Θ₁ ++ (Δ₂ ++ Θ₂), Γ.tree.Reach Γ.focus x.1.focus)
+theorem Der.craig {k : Bool} {Γ : Ctx} {Δ₁ Θ₁ Δ₂ Θ₂ : List (HypAt σ Γ)}
+    (d : Der σ k Γ (Δ₁ ++ Δ₂) (Θ₁ ++ Θ₂))
+    (hr : ∀ x ∈ Δ₁ ++ Θ₁ ++ (Δ₂ ++ Θ₂), Γ.tree.Reach Γ.focus x.pos)
     (hall : ModalSys.HasLaw → ∀ q, Γ.tree.Has q → Γ.tree.Reach Γ.focus q) :
-    ∃ χ : WFF σ Γ, Itp Γ Γ.focus Γ.here Δ₁ Θ₁ Δ₂ Θ₂ χ := by
-  have hΔ : HypsIn (Δ₁ ++ Δ₂) Γ := HypsIn.append h₁.app_left h₂.app_left
-  have hΘ : HypsIn (Θ₁ ++ Θ₂) Γ := HypsIn.append h₁.app_right h₂.app_right
-  have dt : Der σ true Γ (Δ₁ ++ Δ₂) (Θ₁ ++ Θ₂) := by
-    cases k
-    · exact d.withCut
-    · exact d
-  obtain ⟨d'⟩ := Der.cutElim dt hΔ hΘ
-  have I : Craig.Inv Γ Γ.focus (Δ₁ ++ Δ₂) (Θ₁ ++ Θ₂) :=
-    ⟨hΔ, hΘ, fun x hx => .inl (hr x (by simp only [List.mem_append] at hx ⊢; tauto)),
-      fun y hy => hr y (by simp only [List.mem_append] at hy ⊢; tauto), hall⟩
-  exact craigA d' Γ.here I Δ₁ Θ₁ Δ₂ Θ₂ (List.Subset.refl _) (List.Subset.refl _) h₁ h₂
+    ∃ χ : WFF σ Γ, Itp Γ Γ.focus Γ.here (Δ₁.map HypAt.toHyp) (Θ₁.map HypAt.toHyp)
+      (Δ₂.map HypAt.toHyp) (Θ₂.map HypAt.toHyp) χ := by
+  have d' : Der.Raw σ k Γ (Δ₁.map HypAt.toHyp ++ Δ₂.map HypAt.toHyp)
+      (Θ₁.map HypAt.toHyp ++ Θ₂.map HypAt.toHyp) := by
+    rw [← List.map_append, ← List.map_append]
+    exact d
+  refine Der.Raw.craig d' (by rw [← List.map_append]; exact HypsIn.toHyp _)
+    (by rw [← List.map_append]; exact HypsIn.toHyp _) (fun x hx => ?_) hall
+  simp only [← List.map_append, List.mem_map] at hx
+  obtain ⟨y, hy, rfl⟩ := hx
+  exact hr y hy
 
 /-- ⭐⭐**Craig interpolation** (every system, strong laws included): if `φ → ψ` is provable at a
     context, so are `φ → χ` and `χ → ψ` for a formula `χ` at the context whose relation symbols
@@ -275,19 +292,19 @@ theorem Proof.craig {Γ : Ctx} {φ ψ : WFF σ Γ} (p : Nonempty (Proof σ Γ []
     ∃ χ : WFF σ Γ, Nonempty (Proof σ Γ [] (φ.imp χ)) ∧ Nonempty (Proof σ Γ [] (χ.imp ψ)) ∧
       ∀ r, χ.Occ r → φ.Occ r ∧ ψ.Occ r := by
   have hx := Ctx.In.refl Γ
-  obtain ⟨d⟩ := Der.nd_iff.mp p
-  obtain ⟨d₁⟩ := Der.wkn (Δ' := [⟨Γ, φ⟩]) (Θ' := [⟨Γ, φ.imp ψ⟩, ⟨Γ, ψ⟩]) d
+  obtain ⟨d⟩ : Nonempty (Der.Raw σ true Γ [] [⟨Γ, φ.imp ψ⟩]) := Der.nd_iff.mp p
+  obtain ⟨d₁⟩ := Der.Raw.wkn (Δ' := [⟨Γ, φ⟩]) (Θ' := [⟨Γ, φ.imp ψ⟩, ⟨Γ, ψ⟩]) d
     (fun _ h => by cases h)
     (fun _ h => by simp only [List.mem_cons, List.mem_nil_iff, or_false] at h ⊢; exact .inl h)
-    (in_one hx)
-    ((in_one hx).cons hx)
-  obtain ⟨dI₁⟩ := Der.axSame (k := true) (C := Γ) (Δ := [⟨Γ, φ.imp ψ⟩, ⟨Γ, φ⟩])
+    (Proof.Raw.in_one hx)
+    ((Proof.Raw.in_one hx).cons hx)
+  obtain ⟨dI₁⟩ := Der.Raw.axSame (k := true) (C := Γ) (Δ := [⟨Γ, φ.imp ψ⟩, ⟨Γ, φ⟩])
     (Θ := [⟨Γ, φ⟩, ⟨Γ, ψ⟩]) (List.mem_cons_of_mem _ List.mem_cons_self) List.mem_cons_self hx
-  obtain ⟨dI₂⟩ := Der.axSame (k := true) (C := Γ) (Δ := [⟨Γ, ψ⟩, ⟨Γ, φ.imp ψ⟩, ⟨Γ, φ⟩])
+  obtain ⟨dI₂⟩ := Der.Raw.axSame (k := true) (C := Γ) (Δ := [⟨Γ, ψ⟩, ⟨Γ, φ.imp ψ⟩, ⟨Γ, φ⟩])
     (Θ := [⟨Γ, ψ⟩]) List.mem_cons_self List.mem_cons_self hx
-  have dc : Der σ true Γ ([⟨Γ, φ⟩] ++ []) ([] ++ [⟨Γ, ψ⟩]) :=
+  have dc : Der.Raw σ true Γ ([⟨Γ, φ⟩] ++ []) ([] ++ [⟨Γ, ψ⟩]) :=
     .cut (Γ := Γ) rfl hx d₁ (.impL List.mem_cons_self dI₁ dI₂)
-  obtain ⟨χ, I⟩ := Der.craig dc (in_one hx) (in_one hx)
+  obtain ⟨χ, I⟩ := Der.Raw.craig dc (Proof.Raw.in_one hx) (Proof.Raw.in_one hx)
     (fun x hx => by
       simp only [List.append_nil, List.nil_append, List.mem_append, List.mem_cons,
         List.mem_nil_iff, or_false] at hx
@@ -296,12 +313,12 @@ theorem Proof.craig {Γ : Ctx} {φ ψ : WFF σ Γ} (p : Nonempty (Proof σ Γ []
   obtain ⟨dl⟩ := I.left
   refine ⟨χ, Der.nd_iff.mpr ⟨.impR List.mem_cons_self ?_⟩,
     Der.nd_iff.mpr ⟨.impR List.mem_cons_self ?_⟩, fun r ho => ?_⟩
-  · exact (Der.wkn (Δ' := [⟨Γ, φ⟩]) (Θ' := [⟨Γ, χ⟩, ⟨Γ, φ.imp χ⟩]) dr (List.Subset.refl _)
+  · exact (Der.Raw.wkn (Δ' := [⟨Γ, φ⟩]) (Θ' := [⟨Γ, χ⟩, ⟨Γ, φ.imp χ⟩]) dr (List.Subset.refl _)
       (fun _ h => by simp only [List.mem_cons, List.mem_nil_iff, or_false] at h ⊢; exact .inl h)
-      (in_one hx) ((in_one hx).cons hx)).some
-  · exact (Der.wkn (Δ' := [⟨Γ, χ⟩]) (Θ' := [⟨Γ, ψ⟩, ⟨Γ, χ.imp ψ⟩]) dl (List.Subset.refl _)
+      (Proof.Raw.in_one hx) ((Proof.Raw.in_one hx).cons hx)).some
+  · exact (Der.Raw.wkn (Δ' := [⟨Γ, χ⟩]) (Θ' := [⟨Γ, ψ⟩, ⟨Γ, χ.imp ψ⟩]) dl (List.Subset.refl _)
       (fun _ h => by simp only [List.mem_cons, List.mem_nil_iff, or_false] at h ⊢; exact .inl h)
-      (in_one hx) ((in_one hx).cons hx)).some
+      (Proof.Raw.in_one hx) ((Proof.Raw.in_one hx).cons hx)).some
   · obtain ⟨⟨y, hy, hyo⟩, ⟨z, hz, hzo⟩⟩ := I.occ r ho
     simp only [List.append_nil, List.nil_append, List.mem_cons, List.mem_nil_iff,
       or_false] at hy hz

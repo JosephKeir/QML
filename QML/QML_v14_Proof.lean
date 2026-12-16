@@ -3,7 +3,7 @@ import QML.QML_v14_EqHDef
 /-!
 # QML v14 — natural deduction on trees
 
-`docs/v14-plan.md` §2.2.  ⭐`Proof σ Γ H φ`: the formula `φ` at the context `Γ` (a tree and a
+`docs/v14-plan.md` §2.2.  ⭐`Proof.Raw σ Γ H φ`: the formula `φ` at the context `Γ` (a tree and a
 focus in it) from the hypotheses `H`.  Each hypothesis carries its own context; they all speak of
 one tree, and soundness assumes their trees lie within the conclusion's.
 
@@ -349,88 +349,126 @@ inductive LawInst {σ : Signature} (Γ : Ctx) : WFF σ Γ → WFF σ Γ → Prop
       (hl : Γ.tree.LiftK .eucl s Γ.focus) {A : Ty} (hT : Γ.toView.WfTy (.dia A))
       (hU : Γ.toView.WfTy (.at (.free s) (.dia A))) : LawInst Γ .top (WFF.ontoLiftDE Γ hl hT hU)
 
-/-- ⭐**Natural deduction on trees**: the axioms' arrows are the tree's (`Tree.Arrow`), D's
-    successors `D_open`'s.  Soundness assumes that the hypotheses lie within the
-    conclusion's tree; every rule's premises grow that tree, except `use`, which checks it.  So a
-    new branch or a new root is new for the hypotheses too. -/
-inductive Proof (σ : Signature) : (Γ : Ctx) → List (Hyp σ) → WFF σ Γ → Type where
+/-- ⭐**Natural deduction on trees, raw**: the rules, over hypotheses each at its own context.
+    The axioms' arrows are the tree's (`Tree.Arrow`), D's successors `D_open`'s.  Proofs are
+    `Proof` (below): raw ones whose hypotheses are formulas at places of the conclusion's tree.
+    Every rule's premises grow that tree, except `use`, which checks that its hypotheses lie
+    within it, and every hypothesis a rule adds lies at its premise's context.  So in a proof
+    every hypothesis of every subproof lies within the subproof's tree (`HypsIn`), and a new branch
+    or a new root is new for the hypotheses too.  A raw term whose hypotheses lie outside the
+    conclusion's tree is not a proof: one may name an entry a later `∀`-introduction makes. -/
+inductive Proof.Raw (σ : Signature) : (Γ : Ctx) → List (Hyp σ) → WFF σ Γ → Type where
   /-- A hypothesis, at any context that includes its own. -/
   | ax {Γ Γ' : Ctx} {H : List (Hyp σ)} {ψ : WFF σ Γ'} (hm : ⟨Γ', ψ⟩ ∈ H) (h : Γ'.Inc Γ) :
-      Proof σ Γ H (ψ.wk h)
+      Proof.Raw σ Γ H (ψ.wk h)
   /-- ⭐**A proof used in a larger context**, its hypotheses proved there. -/
   | use {Γ Γ' : Ctx} {H H' : List (Hyp σ)} (h : Γ.Inc Γ') (hin : HypsIn H' Γ)
       (S : ∀ (i : ℕ) (x : Hyp σ), H'[i]? = some x → ∀ hx : x.1.In Γ',
-        Proof σ (x.1.on Γ' hx) H (x.2.wk (Ctx.inc_on hx))) {φ : WFF σ Γ} :
-      Proof σ Γ H' φ → Proof σ Γ' H (φ.wk h)
-  | top_intro {Γ : Ctx} {H : List (Hyp σ)} : Proof σ Γ H .top
+        Proof.Raw σ (x.1.on Γ' hx) H (x.2.wk (Ctx.inc_on hx))) {φ : WFF σ Γ} :
+      Proof.Raw σ Γ H' φ → Proof.Raw σ Γ' H (φ.wk h)
+  | top_intro {Γ : Ctx} {H : List (Hyp σ)} : Proof.Raw σ Γ H .top
   /-- ⭐**`⊥` is global**: at one place of the tree it gives anything at any other. -/
   | bot_elim {Γ Γ' : Ctx} {H : List (Hyp σ)} (hL : Γ'.tree = Γ.tree) (φ : WFF σ Γ) :
-      Proof σ Γ' H .bot → Proof σ Γ H φ
+      Proof.Raw σ Γ' H .bot → Proof.Raw σ Γ H φ
   | and_intro {Γ : Ctx} {H : List (Hyp σ)} {φ ψ : WFF σ Γ} :
-      Proof σ Γ H φ → Proof σ Γ H ψ → Proof σ Γ H (φ.and ψ)
+      Proof.Raw σ Γ H φ → Proof.Raw σ Γ H ψ → Proof.Raw σ Γ H (φ.and ψ)
   | and_elim1 {Γ : Ctx} {H : List (Hyp σ)} {φ ψ : WFF σ Γ} :
-      Proof σ Γ H (φ.and ψ) → Proof σ Γ H φ
+      Proof.Raw σ Γ H (φ.and ψ) → Proof.Raw σ Γ H φ
   | and_elim2 {Γ : Ctx} {H : List (Hyp σ)} {φ ψ : WFF σ Γ} :
-      Proof σ Γ H (φ.and ψ) → Proof σ Γ H ψ
+      Proof.Raw σ Γ H (φ.and ψ) → Proof.Raw σ Γ H ψ
   | or_intro1 {Γ : Ctx} {H : List (Hyp σ)} {φ : WFF σ Γ} (ψ : WFF σ Γ) :
-      Proof σ Γ H φ → Proof σ Γ H (φ.or ψ)
+      Proof.Raw σ Γ H φ → Proof.Raw σ Γ H (φ.or ψ)
   | or_intro2 {Γ : Ctx} {H : List (Hyp σ)} (φ : WFF σ Γ) {ψ : WFF σ Γ} :
-      Proof σ Γ H ψ → Proof σ Γ H (φ.or ψ)
+      Proof.Raw σ Γ H ψ → Proof.Raw σ Γ H (φ.or ψ)
   | or_elim {Γ : Ctx} {H : List (Hyp σ)} {φ ψ χ : WFF σ Γ} :
-      Proof σ Γ H (φ.or ψ) → Proof σ Γ (⟨Γ, φ⟩ :: H) χ → Proof σ Γ (⟨Γ, ψ⟩ :: H) χ →
-      Proof σ Γ H χ
+      Proof.Raw σ Γ H (φ.or ψ) → Proof.Raw σ Γ (⟨Γ, φ⟩ :: H) χ → Proof.Raw σ Γ (⟨Γ, ψ⟩ :: H) χ →
+      Proof.Raw σ Γ H χ
   | imp_intro {Γ : Ctx} {H : List (Hyp σ)} {φ ψ : WFF σ Γ} :
-      Proof σ Γ (⟨Γ, φ⟩ :: H) ψ → Proof σ Γ H (φ.imp ψ)
+      Proof.Raw σ Γ (⟨Γ, φ⟩ :: H) ψ → Proof.Raw σ Γ H (φ.imp ψ)
   | imp_elim {Γ : Ctx} {H : List (Hyp σ)} {φ ψ : WFF σ Γ} :
-      Proof σ Γ H (φ.imp ψ) → Proof σ Γ H φ → Proof σ Γ H ψ
-  | lem {Γ : Ctx} {H : List (Hyp σ)} (φ : WFF σ Γ) : Proof σ Γ H (φ.or φ.neg)
+      Proof.Raw σ Γ H (φ.imp ψ) → Proof.Raw σ Γ H φ → Proof.Raw σ Γ H ψ
+  | lem {Γ : Ctx} {H : List (Hyp σ)} (φ : WFF σ Γ) : Proof.Raw σ Γ H (φ.or φ.neg)
   /-- `∀`-introduction: the slot instantiated at a fresh root of the focus. -/
   | all_intro {Γ : Ctx} {H : List (Hyp σ)} {T : Ty} {hT : Γ.toView.WfTy T}
       {φ : WFF σ (Γ.bind T hT)} :
-      Proof σ (Γ.addEntry T hT) H φ.instFresh → Proof σ Γ H (.all T hT φ)
+      Proof.Raw σ (Γ.addEntry T hT) H φ.instFresh → Proof.Raw σ Γ H (.all T hT φ)
   /-- `∀`-elimination, at a term of the slot's type at the focus. -/
   | all_elim {Γ : Ctx} {H : List (Hyp σ)} {T : Ty} {hT : Γ.toView.WfTy T}
       {φ : WFF σ (Γ.bind T hT)} (t : Term σ Γ.toView T) :
-      Proof σ Γ H (.all T hT φ) → Proof σ Γ H (φ.inst t)
+      Proof.Raw σ Γ H (.all T hT φ) → Proof.Raw σ Γ H (φ.inst t)
   /-- `∃`-introduction, at a term of the slot's type at the focus. -/
   | ex_intro {Γ : Ctx} {H : List (Hyp σ)} {T : Ty} {hT : Γ.toView.WfTy T}
       {φ : WFF σ (Γ.bind T hT)} (t : Term σ Γ.toView T) :
-      Proof σ Γ H (φ.inst t) → Proof σ Γ H (.ex T hT φ)
+      Proof.Raw σ Γ H (φ.inst t) → Proof.Raw σ Γ H (.ex T hT φ)
   /-- `∃`-elimination: a fresh root of the focus. -/
   | ex_elim {Γ : Ctx} {H : List (Hyp σ)} {T : Ty} {hT : Γ.toView.WfTy T}
       {φ : WFF σ (Γ.bind T hT)} {χ : WFF σ Γ} :
-      Proof σ Γ H (.ex T hT φ) →
-      Proof σ (Γ.addEntry T hT) (⟨_, φ.instFresh⟩ :: H) (χ.wk (Γ.inc_addEntry T hT)) →
-      Proof σ Γ H χ
-  | eq_intro {Γ : Ctx} {H : List (Hyp σ)} (t : Term σ Γ.toView .base) : Proof σ Γ H (.eq t t)
+      Proof.Raw σ Γ H (.ex T hT φ) →
+      Proof.Raw σ (Γ.addEntry T hT) (⟨_, φ.instFresh⟩ :: H) (χ.wk (Γ.inc_addEntry T hT)) →
+      Proof.Raw σ Γ H χ
+  | eq_intro {Γ : Ctx} {H : List (Hyp σ)} (t : Term σ Γ.toView .base) : Proof.Raw σ Γ H (.eq t t)
   | eq_elim {Γ : Ctx} {H : List (Hyp σ)} {φ : WFF σ (Γ.bind .base Tree.WfTy.base)}
       (s t : Term σ Γ.toView .base) :
-      Proof σ Γ H (.eq s t) → Proof σ Γ H (φ.inst s) → Proof σ Γ H (φ.inst t)
+      Proof.Raw σ Γ H (.eq s t) → Proof.Raw σ Γ H (φ.inst s) → Proof.Raw σ Γ H (φ.inst t)
   /-- ⭐**`ν`-introduction**: up a new branch of `m`. -/
   | nu_intro {Γ : Ctx} {H : List (Hyp σ)} {m : Pos} {hm : Γ.tree.Has m} {φ : WFF σ (Γ.nu m hm)} :
-      Proof σ (Γ.nu m hm) H φ → Proof σ Γ H (.nu m hm φ)
+      Proof.Raw σ (Γ.nu m hm) H φ → Proof.Raw σ Γ H (.nu m hm φ)
   /-- ⭐**`ν`-elimination**: the new branch sent to any `l` one move from `m`. -/
   | nu_elim {Γ : Ctx} {H : List (Hyp σ)} {m : Pos} {hm : Γ.tree.Has m} {φ : WFF σ (Γ.nu m hm)}
       {l : Pos} (ha : Γ.tree.Arrow m l) :
-      Proof σ Γ H (.nu m hm φ) → Proof σ Γ H (φ.move (Γ.nuE m hm ha))
+      Proof.Raw σ Γ H (.nu m hm φ) → Proof.Raw σ Γ H (φ.move (Γ.nuE m hm ha))
   | goto_intro {Γ : Ctx} {H : List (Hyp σ)} {t : Pos} {ha : Γ.tree.Arrow Γ.focus t}
-      {φ : WFF σ (Γ.goto t ha)} : Proof σ (Γ.goto t ha) H φ → Proof σ Γ H (.goto t ha φ)
+      {φ : WFF σ (Γ.goto t ha)} : Proof.Raw σ (Γ.goto t ha) H φ → Proof.Raw σ Γ H (.goto t ha φ)
   | goto_elim {Γ : Ctx} {H : List (Hyp σ)} {t : Pos} {ha : Γ.tree.Arrow Γ.focus t}
-      {φ : WFF σ (Γ.goto t ha)} : Proof σ Γ H (.goto t ha φ) → Proof σ (Γ.goto t ha) H φ
+      {φ : WFF σ (Γ.goto t ha)} : Proof.Raw σ Γ H (.goto t ha φ) → Proof.Raw σ (Γ.goto t ha) H φ
   /-- `◇⁰`-introduction, the content opened. -/
   | opn_intro {Γ : Ctx} {H : List (Hyp σ)} {y : Addr} {hy : ∃ X, Γ.tree.Wit y X}
       (ho : Γ.tree.Opened y) {φ : WFF σ (Γ.openW y hy)} :
-      Proof σ (Γ.openW y hy) H φ → Proof σ Γ H (.opn y hy φ)
+      Proof.Raw σ (Γ.openW y hy) H φ → Proof.Raw σ Γ H (.opn y hy φ)
   /-- ⭐**`◇⁰`-elimination**: the content opened. -/
   | opn_elim {Γ : Ctx} {H : List (Hyp σ)} {y : Addr} {hy : ∃ X, Γ.tree.Wit y X}
       {φ : WFF σ (Γ.openW y hy)} {χ : WFF σ Γ} :
-      Proof σ Γ H (.opn y hy φ) →
-      Proof σ (Γ.openW y hy) (⟨_, φ⟩ :: H) (χ.wk (Γ.inc_openW y hy)) → Proof σ Γ H χ
+      Proof.Raw σ Γ H (.opn y hy φ) →
+      Proof.Raw σ (Γ.openW y hy) (⟨_, φ⟩ :: H) (χ.wk (Γ.inc_openW y hy)) → Proof.Raw σ Γ H χ
   /-- ⭐**D: a new branch anywhere** (V13's `D_open`): every world has a successor. -/
   | D_open {Γ : Ctx} {H : List (Hyp σ)} (hD : ModalSys.D = true) {m : Pos} (hm : Γ.tree.Has m)
-      {χ : WFF σ Γ} : Proof σ (Γ.nu m hm) H (χ.wk (Γ.inc_nu m hm)) → Proof σ Γ H χ
+      {χ : WFF σ Γ} : Proof.Raw σ (Γ.nu m hm) H (χ.wk (Γ.inc_nu m hm)) → Proof.Raw σ Γ H χ
   /-- ⭐**The strong laws** (plan §7.2j, step 5c): a law's premise gives its conclusion. -/
   | law {Γ : Ctx} {H : List (Hyp σ)} {pre post : WFF σ Γ} (hL : LawInst Γ pre post) :
-      Proof σ Γ H pre → Proof σ Γ H post
+      Proof.Raw σ Γ H pre → Proof.Raw σ Γ H post
+
+/-! ## Proofs: hypotheses at places of the conclusion's tree -/
+
+/-- ⭐**`Γ`'s tree with the focus at `p`.** -/
+def Ctx.atPos (Γ : Ctx) (p : Pos) (hp : Γ.tree.Has p) : Ctx where
+  toView := ⟨Γ.tree, Γ.bd, p, Γ.good, hp⟩
+  thawed := Γ.thawed
+
+theorem Ctx.atPos_in (Γ : Ctx) (p : Pos) (hp : Γ.tree.Has p) : (Γ.atPos p hp).In Γ :=
+  ⟨Tree.Le.refl _, rfl⟩
+
+/-- ⭐⭐**A hypothesis of a proof at `Γ`**: a formula at a place of `Γ`'s tree. -/
+structure HypAt (σ : Signature) (Γ : Ctx) where
+  pos : Pos
+  has : Γ.tree.Has pos
+  fml : WFF σ (Γ.atPos pos has)
+
+/-- A hypothesis at the focus. -/
+abbrev HypAt.here {Γ : Ctx} (φ : WFF σ Γ) : HypAt σ Γ := ⟨Γ.focus, Γ.here, φ⟩
+
+/-- The hypothesis at its own context, for the raw rules. -/
+abbrev HypAt.toHyp {Γ : Ctx} (x : HypAt σ Γ) : Hyp σ := ⟨Γ.atPos x.pos x.has, x.fml⟩
+
+theorem HypAt.toHyp_in {Γ : Ctx} (x : HypAt σ Γ) : x.toHyp.1.In Γ := Γ.atPos_in _ _
+
+theorem HypsIn.toHyp {Γ : Ctx} (H : List (HypAt σ Γ)) : HypsIn (H.map HypAt.toHyp) Γ := by
+  intro x hx
+  obtain ⟨y, -, rfl⟩ := List.mem_map.mp hx
+  exact y.toHyp_in
+
+/-- ⭐⭐**Proofs**: raw proofs whose hypotheses are formulas at places of the conclusion's tree.
+    Every term of this type is a proof: a hypothesis cannot name what a rule will make. -/
+abbrev Proof (σ : Signature) (Γ : Ctx) (H : List (HypAt σ Γ)) (φ : WFF σ Γ) : Type :=
+  Proof.Raw σ Γ (H.map HypAt.toHyp) φ
 
 end V14

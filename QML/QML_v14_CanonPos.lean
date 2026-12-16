@@ -6,7 +6,8 @@ import QML.QML_v14_CanonNec
 As V13's `QML_v13_CanonPos`.  A possible object `diatm x u` of `w` is present at an accessible `v`
 when its held object's content there (`Term.diaY`) is (`◇⁰ ⊤`), and its content there is `u` with
 the new branch sent to `v` and the content opened (`Term.diaAt`).  ⭐`≡` at `◇`, read one move
-away (`Proof.eqH_dia_at`), makes both independent of the term chosen, and a possible object is its
+away (`Proof.Raw.eqH_dia_at`), makes both independent of the term chosen, and a possible object is
+its
 extent and its contents (`Canon.pos_inj`, by `henk_nu`).
 -/
 
@@ -182,11 +183,11 @@ theorem WFF.eqH_dia_move {Γ Γ' : Ctx} (h : Γ.Inc Γ') {A : Ty} (t s : Term σ
         (e₁ s) _ _)) _ _ _ _)))
 
 /-- ⭐**`≡` at `◇`, read one move away**: `ν`-elimination, the new branch sent to `l`. -/
-def Proof.eqH_dia_at {Γ : Ctx} {H : List (Hyp σ)} {A : Ty} {t s : Term σ Γ.toView (.dia A)}
-    {l : Pos} (ha : Γ.tree.Arrow Γ.focus l) (p : Proof σ Γ H (WFF.eqH (.dia A) t s)) :
-    Proof σ Γ H (.goto l ha (WFF.diaFact t s ha)) :=
-  Proof.cast (by rw [WFF.eqH_dia_move (Ctx.Inc.refl Γ) t s ha (WFF.eqH_dia t s), Term.wk_self,
-    Term.wk_self]) (Proof.nu_elim ha (Proof.cast (WFF.eqH_dia t s) p))
+def Proof.Raw.eqH_dia_at {Γ : Ctx} {H : List (Hyp σ)} {A : Ty} {t s : Term σ Γ.toView (.dia A)}
+    {l : Pos} (ha : Γ.tree.Arrow Γ.focus l) (p : Proof.Raw σ Γ H (WFF.eqH (.dia A) t s)) :
+    Proof.Raw σ Γ H (.goto l ha (WFF.diaFact t s ha)) :=
+  Proof.Raw.cast (by rw [WFF.eqH_dia_move (Ctx.Inc.refl Γ) t s ha (WFF.eqH_dia t s), Term.wk_self,
+    Term.wk_self]) (Proof.Raw.nu_elim ha (Proof.Raw.cast (WFF.eqH_dia t s) p))
 
 /-- The content in a larger context at `l`: the same. -/
 theorem Term.diaAt_up {V : View} {A : Ty} (t : Term σ V (.dia A)) {Ω Ω' : Ctx} (h : Ω.Inc Ω')
@@ -204,41 +205,41 @@ theorem Term.diaAt_up {V : View} {A : Ty} (t : Term σ V (.dia A)) {Ω Ω' : Ctx
         (h.focus.trans hW) (h.tree.opened ho)).symm)))
 
 /-- The inner of two nested `◇⁰`s, alone. -/
-def Proof.opn_inner {Γ : Ctx} {H : List (Hyp σ)} {y z : Addr} {hy : ∃ X, Γ.tree.Wit y X}
+def Proof.Raw.opn_inner {Γ : Ctx} {H : List (Hyp σ)} {y z : Addr} {hy : ∃ X, Γ.tree.Wit y X}
     {hz : ∃ X, Γ.tree.Wit z X} {hz' : ∃ X, (Γ.openW y hy).tree.Wit z X}
     {φ : WFF σ ((Γ.openW y hy).openW z hz')} (hin : HypsIn H Γ)
-    (p : Proof σ Γ H (.opn y hy (.opn z hz' φ))) : Proof σ Γ H (.opn z hz .top) :=
+    (p : Proof.Raw σ Γ H (.opn y hy (.opn z hz' φ))) : Proof.Raw σ Γ H (.opn z hz .top) :=
   have hin' : HypsIn (⟨Γ.openW y hy, .opn z hz' φ⟩ :: H) (Γ.openW y hy) := fun x hx => by
     rcases List.mem_cons.mp hx with rfl | hx
     · exact .refl _
     · exact (hin x hx).trans (Γ.inc_openW y hy).in
-  .opn_elim p (Proof.cast (WFF.opn_congr (Addr.move_id z).symm _ _
+  .opn_elim p (Proof.Raw.cast (WFF.opn_congr (Addr.move_id z).symm _ _
     (WFF.top_heq (Ctx.openW_congr (Addr.move_id z).symm _ _)))
-    (Proof.opn_of hin' (Proof.hyp List.mem_cons_self) .top_intro))
+    (Proof.Raw.opn_of hin' (Proof.Raw.hyp List.mem_cons_self) .top_intro))
 
 /-- ⭐**`◇`'s fact where both contents are opened**: they are `≡`. -/
-def Proof.diaFact_open {Γ : Ctx} {H : List (Hyp σ)} {A : Ty} {t s : Term σ Γ.toView (.dia A)}
+def Proof.Raw.diaFact_open {Γ : Ctx} {H : List (Hyp σ)} {A : Ty} {t s : Term σ Γ.toView (.dia A)}
     {l : Pos} (ha : Γ.tree.Arrow Γ.focus l) (ho₁ : Γ.tree.Opened (t.diaY l))
-    (ho₂ : Γ.tree.Opened (s.diaY l)) (p : Proof σ (Γ.goto l ha) H (WFF.diaFact t s ha)) :
-    Proof σ (Γ.goto l ha) H (WFF.eqH (A.inst 0 l)
+    (ho₂ : Γ.tree.Opened (s.diaY l)) (p : Proof.Raw σ (Γ.goto l ha) H (WFF.diaFact t s ha)) :
+    Proof.Raw σ (Γ.goto l ha) H (WFF.eqH (A.inst 0 l)
       (t.diaAt (W := (Γ.goto l ha).toView) (Tree.Le.refl _) ha rfl ho₁)
       (s.diaAt (W := (Γ.goto l ha).toView) (Tree.Le.refl _) ha rfl ho₂)) := by
   refine .opn_elim (.imp_elim p (.or_intro1 _ (.opn_intro (Γ := Γ.goto l ha) ho₁ .top_intro))) ?_
-  refine .opn_elim (Proof.hyp List.mem_cons_self) ?_
-  refine Proof.cast ?_ (Proof.hyp List.mem_cons_self)
+  refine .opn_elim (Proof.Raw.hyp List.mem_cons_self) ?_
+  refine Proof.Raw.cast ?_ (Proof.Raw.hyp List.mem_cons_self)
   rw [WFF.eqH_wk, WFF.eqH_wk, Term.diaAt_up, Term.diaAt_up, Term.diaAt_up, Term.diaAt_up]
 
 /-- ⭐**`◇`'s fact from `≡` of the contents**, where both are opened. -/
-def Proof.diaFact_of_eq {Γ : Ctx} {H : List (Hyp σ)} {A : Ty} {t s : Term σ Γ.toView (.dia A)}
+def Proof.Raw.diaFact_of_eq {Γ : Ctx} {H : List (Hyp σ)} {A : Ty} {t s : Term σ Γ.toView (.dia A)}
     {l : Pos} (ha : Γ.tree.Arrow Γ.focus l) (ho₁ : Γ.tree.Opened (t.diaY l))
     (ho₂ : Γ.tree.Opened (s.diaY l))
     (hm : ⟨Γ.goto l ha, WFF.eqH (A.inst 0 l)
       (t.diaAt (W := (Γ.goto l ha).toView) (Tree.Le.refl _) ha rfl ho₁)
       (s.diaAt (W := (Γ.goto l ha).toView) (Tree.Le.refl _) ha rfl ho₂)⟩ ∈ H) :
-    Proof σ (Γ.goto l ha) H (WFF.diaFact t s ha) := by
+    Proof.Raw σ (Γ.goto l ha) H (WFF.diaFact t s ha) := by
   refine .imp_intro (.opn_intro (Γ := Γ.goto l ha) ho₁ (.opn_intro (Γ := (Γ.goto l ha).openW _ _)
     ((Tree.le_openW _ _).opened ho₂)
-    (Proof.cast ?_ (.ax (List.mem_cons_of_mem _ hm)
+    (Proof.Raw.cast ?_ (.ax (List.mem_cons_of_mem _ hm)
       (((Γ.goto l ha).inc_openW _ _).trans (Ctx.inc_openW _ _ _))))))
   rw [WFF.eqH_wk, Term.diaAt_up, Term.diaAt_up]
 
@@ -256,16 +257,16 @@ def WFF.diaBothAt {Γ : Ctx} {A : Ty} (t s : Term σ Γ.toView (.dia A)) {l : Po
       (h₂'.elim fun _ hX => Tree.Wit.opened_openW hX))))
 
 /-- The consequent of `◇`'s fact, from `≡` of the contents. -/
-def Proof.diaBoth_of_eq {Γ : Ctx} {H : List (Hyp σ)} {A : Ty} {t s : Term σ Γ.toView (.dia A)}
+def Proof.Raw.diaBoth_of_eq {Γ : Ctx} {H : List (Hyp σ)} {A : Ty} {t s : Term σ Γ.toView (.dia A)}
     {l : Pos} (ha : Γ.tree.Arrow Γ.focus l) (ho₁ : Γ.tree.Opened (t.diaY l))
     (ho₂ : Γ.tree.Opened (s.diaY l))
     (hm : ⟨Γ.goto l ha, WFF.eqH (A.inst 0 l)
       (t.diaAt (W := (Γ.goto l ha).toView) (Tree.Le.refl _) ha rfl ho₁)
       (s.diaAt (W := (Γ.goto l ha).toView) (Tree.Le.refl _) ha rfl ho₂)⟩ ∈ H) :
-    Proof σ (Γ.goto l ha) H (WFF.diaBothAt t s ha) := by
+    Proof.Raw σ (Γ.goto l ha) H (WFF.diaBothAt t s ha) := by
   refine .opn_intro (Γ := Γ.goto l ha) ho₁ (.opn_intro (Γ := (Γ.goto l ha).openW _ _)
     ((Tree.le_openW _ _).opened ho₂)
-    (Proof.cast ?_ (.ax hm (((Γ.goto l ha).inc_openW _ _).trans (Ctx.inc_openW _ _ _)))))
+    (Proof.Raw.cast ?_ (.ax hm (((Γ.goto l ha).inc_openW _ _).trans (Ctx.inc_openW _ _ _)))))
   rw [WFF.eqH_wk, Term.diaAt_up, Term.diaAt_up]
 
 /-- A `goto` of an implication equal to another: the `goto`s of the consequents. -/
@@ -331,20 +332,20 @@ theorem pres_of_eq {n m : ℕ} (hm : n ≤ m) {w v : Pos} {h : (g.L n).Has w}
   have hd : Holds g S ⟨g.cx m v hv, WFF.diaFact (t.wk (Grow.cx_inc hm h hw))
       (s.wk (Grow.cx_inc hm h hw)) ha⟩ :=
     (Holds.goto_iff (Grow.cx_lim hw)).mp
-      (he'.map (Proof.eqH_dia_at ha (Proof.hyp List.mem_cons_self)))
+      (he'.map (Proof.Raw.eqH_dia_at ha (Proof.Raw.hyp List.mem_cons_self)))
   refine (pres_wk hm le_rfl (h' := hw) hv ha t).symm.trans
     (Iff.trans ?_ (pres_wk hm le_rfl (h' := hw) hv ha s))
   constructor
   · intro hp
-    exact (hd.map₂ hp (.imp_elim (Proof.hyp List.mem_cons_self)
-      (.or_intro1 _ (Proof.hyp (List.mem_cons_of_mem _ List.mem_cons_self))))).map
-      (Proof.opn_inner (fun x hx => by rw [List.mem_singleton.mp hx]; exact .refl _)
-        (Proof.hyp List.mem_cons_self))
+    exact (hd.map₂ hp (.imp_elim (Proof.Raw.hyp List.mem_cons_self)
+      (.or_intro1 _ (Proof.Raw.hyp (List.mem_cons_of_mem _ List.mem_cons_self))))).map
+      (Proof.Raw.opn_inner (fun x hx => by rw [List.mem_singleton.mp hx]; exact .refl _)
+        (Proof.Raw.hyp List.mem_cons_self))
   · intro hp
-    exact (hd.map₂ hp (.imp_elim (Proof.hyp List.mem_cons_self)
-      (.or_intro2 _ (Proof.hyp (List.mem_cons_of_mem _ List.mem_cons_self))))).map
-      (Proof.opn_of (fun x hx => by rw [List.mem_singleton.mp hx]; exact .refl _)
-        (Proof.hyp List.mem_cons_self) .top_intro)
+    exact (hd.map₂ hp (.imp_elim (Proof.Raw.hyp List.mem_cons_self)
+      (.or_intro2 _ (Proof.Raw.hyp (List.mem_cons_of_mem _ List.mem_cons_self))))).map
+      (Proof.Raw.opn_of (fun x hx => by rw [List.mem_singleton.mp hx]; exact .refl _)
+        (Proof.Raw.hyp List.mem_cons_self) .top_intro)
 
 /-- Terms of one object are present at the same worlds. -/
 theorem pres_ob {w v : Pos} {A : Ty} {n n' m m' : ℕ} {h : (g.L n).Has w}
@@ -447,13 +448,13 @@ theorem val_diaAt_eq {w : Pos} (v : g.World) {A : Ty} {n n' K K' : ℕ}
   have hoM' := (g.mono k₂).opened ho'
   rw [← ob_wk l₁ (h' := hwM), ← ob_wk l₂ (h' := hwM), ob_eq_iff] at e
   have hd := (Holds.goto_iff (Grow.cx_lim hwM)).mp
-    (e.map (Proof.eqH_dia_at haM (Proof.hyp List.mem_cons_self)))
+    (e.map (Proof.Raw.eqH_dia_at haM (Proof.Raw.hyp List.mem_cons_self)))
   have ho₁ : (g.L (max (max K K') (max n n'))).Opened ((t.wk (Grow.cx_inc l₁ h hwM)).diaY v.1) := by
     rw [Term.diaY_wk]; exact hoM
   have ho₂ : (g.L (max (max K K') (max n n'))).Opened
       ((t'.wk (Grow.cx_inc l₂ h' hwM)).diaY v.1) := by
     rw [Term.diaY_wk]; exact hoM'
-  have hq := hd.map (Proof.diaFact_open haM ho₁ ho₂ (Proof.hyp List.mem_cons_self))
+  have hq := hd.map (Proof.Raw.diaFact_open haM ho₁ ho₂ (Proof.Raw.hyp List.mem_cons_self))
   have hq' := (val_eq_iff (S := S) (hSer := hSer) _ (w := v) (h := hvM)).mpr hq
   rw [eq_of_heq (Term.diaAt_wk (Grow.cx_inc l₁ h hwM) t
       (W := (g.cx (max (max K K') (max n n')) v.1 hvM).toView) (Tree.Le.refl _) haM rfl ho₁
@@ -539,7 +540,7 @@ theorem pos_bad {w : g.World} {A : Ty} {F : g.World → SemTy g.World}
     ← eq_of_heq (Term.diaAt_wk (Grow.cx_inc hnK h hwK) s
       (W := (g.cx (max K₁ K₂) l hlK).toView) (Tree.Le.refl _) haK rfl ho₂'' (g.mono hnK) haK
         ho₂')] at e
-  exact hbK (e.map (Proof.diaFact_of_eq haK ho₁'' ho₂'' (List.mem_singleton_self _)))
+  exact hbK (e.map (Proof.Raw.diaFact_of_eq haK ho₁'' ho₂'' (List.mem_singleton_self _)))
 
 
 /-- ⭐**A possible object is its extent and its contents**, by `henk_nu`: a witness of `¬≡` is a
@@ -610,7 +611,7 @@ theorem cont_injK {k : Kind} (hs : ModalSys.inj .dia k = true) {w v : g.World}
     ← eq_of_heq (Term.diaAt_wk (Grow.cx_inc hnK h hwK) s
       (W := (g.cx (max K₁ K₂) v.1 hvK).toView) (Tree.Le.refl _) haK rfl ho₂'' (g.mono hnK) haK
         ho₂')] at e'
-  have hcons := e'.map (Proof.diaBoth_of_eq (Γ := g.cx _ w.1 hwK)
+  have hcons := e'.map (Proof.Raw.diaBoth_of_eq (Γ := g.cx _ w.1 hwK)
     (t := t.wk (Grow.cx_inc hnK h hwK)) (s := s.wk (Grow.cx_inc hnK h hwK)) haK ho₁'' ho₂''
     (List.mem_singleton_self _))
   have E := WFF.eqH_dia_move (Ctx.Inc.refl _) (t.wk (Grow.cx_inc hnK h hwK))
@@ -631,7 +632,7 @@ theorem cont_injK {k : Kind} (hs : ModalSys.inj .dia k = true) {w v : g.World}
           (s.wk (Grow.cx_inc hnK h hwK)) haK) := epre
     rw [epre']
     exact (Holds.goto_iff (Grow.cx_lim hwK)).mpr hcons
-  exact Holds.map hpre (.law (.dia hs hKK _ _) (Proof.hyp List.mem_cons_self))
+  exact Holds.map hpre (.law (.dia hs hKK _ _) (Proof.Raw.hyp List.mem_cons_self))
 
 /-- ⭐**Injectivity of the canonical lift of possible objects** (plan §7.2j): the same presence
     and contents at every successor of `v` give the lift law's premise, by `henk_nu` at `v`
@@ -659,7 +660,7 @@ theorem cont_liftK {k : Kind} (hs : ModalSys.inj .dia k = true) {w v : g.World}
   rw [← ob_wk hn (h' := hN) t, ← ob_wk hn (h' := hN) s]
   refine ob_eq_iff.mpr ?_
   unfold EqAt
-  refine Holds.map ?_ (.law (.liftD hs hK' _ _) (Proof.hyp List.mem_cons_self))
+  refine Holds.map ?_ (.law (.liftD hs hK' _ _) (Proof.Raw.hyp List.mem_cons_self))
   refine (H.comp _ (Grow.cx_lim hN) _).resolve_right fun h₂ => ?_
   obtain ⟨l, N₁, hf⟩ := nu_witness_at H h₂
   obtain ⟨-, -, hvl, -⟩ := hf N₁ le_rfl

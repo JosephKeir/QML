@@ -45,8 +45,8 @@ theorem HypsIn.app_right {A B : List (Hyp σ)} {C : Ctx} (h : HypsIn (A ++ B) C)
     relation symbols of both. -/
 structure Itp (C : Ctx) (f : Pos) (hf : C.tree.Has f) (Δ₁ Θ₁ Δ₂ Θ₂ : List (Hyp σ))
     (χ : WFF σ (C.atF f hf)) : Prop where
-  right : Nonempty (Der σ true C Δ₁ (⟨_, χ⟩ :: Θ₁))
-  left : Nonempty (Der σ true C (⟨_, χ⟩ :: Δ₂) Θ₂)
+  right : Nonempty (Der.Raw σ true C Δ₁ (⟨_, χ⟩ :: Θ₁))
+  left : Nonempty (Der.Raw σ true C (⟨_, χ⟩ :: Δ₂) Θ₂)
   occ : ∀ r, χ.Occ r → Hyps.Occ r (Δ₁ ++ Θ₁) ∧ Hyps.Occ r (Δ₂ ++ Θ₂)
 
 /-- ⭐**Craig's statement for a sequent**: every split of it, on the tree, has an interpolant. -/
@@ -65,13 +65,13 @@ theorem Itp.swap {Δ₁ Θ₁ Δ₂ Θ₂ : List (Hyp σ)} {χ : WFF σ (C.atF f
   have hR := Ctx.atF_in C f hf
   refine ⟨?_, ?_, fun r ho => ?_⟩
   · obtain ⟨d⟩ := I.left
-    obtain ⟨d'⟩ := Der.wkn (Θ' := ⟨_, (.bot : WFF σ (C.atF f hf))⟩ :: ⟨_, χ.neg⟩ :: Θ₁) d
+    obtain ⟨d'⟩ := Der.Raw.wkn (Θ' := ⟨_, (.bot : WFF σ (C.atF f hf))⟩ :: ⟨_, χ.neg⟩ :: Θ₁) d
       (List.Subset.refl _) (fun y hy => List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hy))
       (h₁.app_left.cons hR) ((h₁.app_right.cons hR).cons hR)
     exact ⟨.impR List.mem_cons_self d'⟩
   · obtain ⟨d⟩ := I.right
     have hΔ : HypsIn (⟨_, χ.neg⟩ :: Δ₂) C := h₂.app_left.cons hR
-    obtain ⟨d₁⟩ := Der.wkn (Δ' := ⟨_, χ.neg⟩ :: Δ₂) (Θ' := ⟨_, χ⟩ :: Θ₂) d
+    obtain ⟨d₁⟩ := Der.Raw.wkn (Δ' := ⟨_, χ.neg⟩ :: Δ₂) (Θ' := ⟨_, χ⟩ :: Θ₂) d
       (List.subset_cons_self _ _) (List.Subset.refl _) hΔ (h₂.app_right.cons hR)
     exact ⟨.impL List.mem_cons_self d₁ (.botL List.mem_cons_self)⟩
   · rcases ho with ho | ho
@@ -103,9 +103,9 @@ theorem sub_left {A Δ Δ₁ Δ₂ : List (Hyp σ)} (s : Δ ⊆ Δ₁ ++ Δ₂) 
 
 /-- The interpolant's formula moves past the new right hypotheses. -/
 theorem wkn_mid {Δ B Θ : List (Hyp σ)} {x : Hyp σ} (hx : x.1.In C) (hΔ : HypsIn Δ C)
-    (hBΘ : HypsIn (B ++ Θ) C) (d : Der σ true C Δ (x :: (B ++ Θ))) :
-    Nonempty (Der σ true C Δ (B ++ x :: Θ)) :=
-  Der.wkn d (List.Subset.refl _)
+    (hBΘ : HypsIn (B ++ Θ) C) (d : Der.Raw σ true C Δ (x :: (B ++ Θ))) :
+    Nonempty (Der.Raw σ true C Δ (B ++ x :: Θ)) :=
+  Der.Raw.wkn d (List.Subset.refl _)
     (fun y hy => by
       simp only [List.mem_cons, List.mem_append] at hy ⊢
       tauto)
@@ -122,8 +122,8 @@ theorem CraigStmt.one₁ {Δ Θ A B Δ₁ Θ₁ Δ₂ Θ₂ : List (Hyp σ)}
     (sΔ : Δ ⊆ Δ₁ ++ Δ₂) (sΘ : Θ ⊆ Θ₁ ++ Θ₂) (h₁ : HypsIn (Δ₁ ++ Θ₁) C)
     (h₂ : HypsIn (Δ₂ ++ Θ₂) C) (on : HypsIn (A ++ B) C)
     (occ : ∀ r, Hyps.Occ r (A ++ B) → Hyps.Occ r (Δ₁ ++ Θ₁))
-    (R : ∀ {Θ'}, Θ₁ ⊆ Θ' → HypsIn Θ' C → Der σ true C (A ++ Δ₁) (B ++ Θ') →
-      Nonempty (Der σ true C Δ₁ Θ')) :
+    (R : ∀ {Θ'}, Θ₁ ⊆ Θ' → HypsIn Θ' C → Der.Raw σ true C (A ++ Δ₁) (B ++ Θ') →
+      Nonempty (Der.Raw σ true C Δ₁ Θ')) :
     ∃ χ, Itp C f hf Δ₁ Θ₁ Δ₂ Θ₂ χ := by
   have hA : HypsIn (A ++ Δ₁) C := on.app_left.append h₁.app_left
   have hB : HypsIn (B ++ Θ₁) C := on.app_right.append h₁.app_right
@@ -142,8 +142,8 @@ theorem CraigStmt.two₁ {Δ Θ A₁ B₁ A₂ B₂ Δ₁ Θ₁ Δ₂ Θ₂ : Li
     (h₂ : HypsIn (Δ₂ ++ Θ₂) C) (on₁ : HypsIn (A₁ ++ B₁) C) (on₂ : HypsIn (A₂ ++ B₂) C)
     (occ₁ : ∀ r, Hyps.Occ r (A₁ ++ B₁) → Hyps.Occ r (Δ₁ ++ Θ₁))
     (occ₂ : ∀ r, Hyps.Occ r (A₂ ++ B₂) → Hyps.Occ r (Δ₁ ++ Θ₁))
-    (R : ∀ {Θ'}, Θ₁ ⊆ Θ' → HypsIn Θ' C → Der σ true C (A₁ ++ Δ₁) (B₁ ++ Θ') →
-      Der σ true C (A₂ ++ Δ₁) (B₂ ++ Θ') → Nonempty (Der σ true C Δ₁ Θ')) :
+    (R : ∀ {Θ'}, Θ₁ ⊆ Θ' → HypsIn Θ' C → Der.Raw σ true C (A₁ ++ Δ₁) (B₁ ++ Θ') →
+      Der.Raw σ true C (A₂ ++ Δ₁) (B₂ ++ Θ') → Nonempty (Der.Raw σ true C Δ₁ Θ')) :
     ∃ χ, Itp C f hf Δ₁ Θ₁ Δ₂ Θ₂ χ := by
   have hA₁ : HypsIn (A₁ ++ Δ₁) C := on₁.app_left.append h₁.app_left
   have hB₁ : HypsIn (B₁ ++ Θ₁) C := on₁.app_right.append h₁.app_right
@@ -165,18 +165,18 @@ theorem CraigStmt.two₁ {Δ Θ A₁ B₁ A₂ B₂ Δ₁ Θ₁ Δ₂ Θ₂ : Li
     tauto
   obtain ⟨d₁⟩ := I₁.right
   obtain ⟨d₁⟩ := wkn_mid hR hA₁ hB₁ d₁
-  obtain ⟨d₁⟩ := Der.wkn d₁ (List.Subset.refl _) s₁ hA₁ (on₁.app_right.append hΘ')
+  obtain ⟨d₁⟩ := Der.Raw.wkn d₁ (List.Subset.refl _) s₁ hA₁ (on₁.app_right.append hΘ')
   obtain ⟨d₂⟩ := I₂.right
   obtain ⟨d₂⟩ := wkn_mid hR hA₂ hB₂ d₂
-  obtain ⟨d₂⟩ := Der.wkn d₂ (List.Subset.refl _) s₂ hA₂ (on₂.app_right.append hΘ')
+  obtain ⟨d₂⟩ := Der.Raw.wkn d₂ (List.Subset.refl _) s₂ hA₂ (on₂.app_right.append hΘ')
   obtain ⟨d⟩ := R (fun y hy => by simp only [Θ', List.mem_cons]; tauto) hΘ' d₁ d₂
   obtain ⟨l₁⟩ := I₁.left
   obtain ⟨l₂⟩ := I₂.left
   have hl : HypsIn (⟨_, χ₁.or χ₂⟩ :: Δ₂) C := h₂.app_left.cons hR
-  obtain ⟨l₁⟩ := Der.wkn (Δ' := ⟨_, χ₁⟩ :: ⟨_, χ₁.or χ₂⟩ :: Δ₂) l₁
+  obtain ⟨l₁⟩ := Der.Raw.wkn (Δ' := ⟨_, χ₁⟩ :: ⟨_, χ₁.or χ₂⟩ :: Δ₂) l₁
     (List.cons_subset_cons _ (List.subset_cons_self _ _)) (List.Subset.refl _)
     (hl.cons hR) h₂.app_right
-  obtain ⟨l₂⟩ := Der.wkn (Δ' := ⟨_, χ₂⟩ :: ⟨_, χ₁.or χ₂⟩ :: Δ₂) l₂
+  obtain ⟨l₂⟩ := Der.Raw.wkn (Δ' := ⟨_, χ₂⟩ :: ⟨_, χ₁.or χ₂⟩ :: Δ₂) l₂
     (List.cons_subset_cons _ (List.subset_cons_self _ _)) (List.Subset.refl _)
     (hl.cons hR) h₂.app_right
   refine ⟨χ₁.or χ₂, ⟨.orR List.mem_cons_self d⟩, ⟨.orL List.mem_cons_self l₁ l₂⟩,
@@ -192,7 +192,7 @@ theorem CraigStmt.one {Δ Θ A B : List (Hyp σ)} (P : List (Hyp σ) → List (H
     (on : ∀ {Δ' Θ'}, P Δ' Θ' → HypsIn (Δ' ++ Θ') C → HypsIn (A ++ B) C)
     (occ : ∀ {Δ' Θ'}, P Δ' Θ' → ∀ r, Hyps.Occ r (A ++ B) → Hyps.Occ r (Δ' ++ Θ'))
     (R : ∀ {Δ' Θ' Θ''}, P Δ' Θ' → HypsIn Δ' C → Θ' ⊆ Θ'' → HypsIn Θ'' C →
-      Der σ true C (A ++ Δ') (B ++ Θ'') → Nonempty (Der σ true C Δ' Θ'')) :
+      Der.Raw σ true C (A ++ Δ') (B ++ Θ'') → Nonempty (Der.Raw σ true C Δ' Θ'')) :
     CraigStmt C f hf Δ Θ := by
   have key : ∀ Δ₁ Θ₁ Δ₂ Θ₂ : List (Hyp σ), P Δ₁ Θ₁ → Δ ⊆ Δ₁ ++ Δ₂ → Θ ⊆ Θ₁ ++ Θ₂ →
       HypsIn (Δ₁ ++ Θ₁) C → HypsIn (Δ₂ ++ Θ₂) C → ∃ χ, Itp C f hf Δ₁ Θ₁ Δ₂ Θ₂ χ :=
@@ -212,8 +212,8 @@ theorem CraigStmt.two {Δ Θ A₁ B₁ A₂ B₂ : List (Hyp σ)} (P : List (Hyp
     (occ : ∀ {Δ' Θ'}, P Δ' Θ' → ∀ r, Hyps.Occ r (A₁ ++ B₁ ++ (A₂ ++ B₂)) →
       Hyps.Occ r (Δ' ++ Θ'))
     (R : ∀ {Δ' Θ' Θ''}, P Δ' Θ' → HypsIn Δ' C → Θ' ⊆ Θ'' → HypsIn Θ'' C →
-      Der σ true C (A₁ ++ Δ') (B₁ ++ Θ'') → Der σ true C (A₂ ++ Δ') (B₂ ++ Θ'') →
-      Nonempty (Der σ true C Δ' Θ'')) :
+      Der.Raw σ true C (A₁ ++ Δ') (B₁ ++ Θ'') → Der.Raw σ true C (A₂ ++ Δ') (B₂ ++ Θ'') →
+      Nonempty (Der.Raw σ true C Δ' Θ'')) :
     CraigStmt C f hf Δ Θ := by
   have key : ∀ Δ₁ Θ₁ Δ₂ Θ₂ : List (Hyp σ), P Δ₁ Θ₁ → Δ ⊆ Δ₁ ++ Δ₂ → Θ ⊆ Θ₁ ++ Θ₂ →
       HypsIn (Δ₁ ++ Θ₁) C → HypsIn (Δ₂ ++ Θ₂) C → ∃ χ, Itp C f hf Δ₁ Θ₁ Δ₂ Θ₂ χ :=
@@ -261,14 +261,14 @@ theorem Hyp.occ_readAt (r : σ.RelSyms) (x : Hyp σ) (hx : x.1.In C) (ts : List 
     (Ctx.gotos_eq_on (R := C.atF f hf) (C := C) rfl rfl hx ts h e).symm _).trans
     (WFF.occ_wk r (Ctx.inc_on hx) x.2))
 
-namespace Der
+namespace Der.Raw
 
 /-- ⭐**A reading on the right**, from the hypothesis it reads. -/
 theorem readR {k : Bool} {Δ Θ : List (Hyp σ)} {x : Hyp σ} (hx : x.1.In C) (ts : List Pos)
     (h : C.tree.Path f ts) (e : Tree.Path.last f ts = x.1.focus) (hΔ : HypsIn Δ C)
     (hΘ : HypsIn Θ C)
-    (d : Nonempty (Der σ k C Δ (x.on C hx :: ⟨_, x.readAt (hf := hf) hx ts h e⟩ :: Θ))) :
-    Nonempty (Der σ k C Δ (⟨C.atF f hf, x.readAt (hf := hf) hx ts h e⟩ :: Θ)) := by
+    (d : Nonempty (Der.Raw σ k C Δ (x.on C hx :: ⟨_, x.readAt (hf := hf) hx ts h e⟩ :: Θ))) :
+    Nonempty (Der.Raw σ k C Δ (⟨C.atF f hf, x.readAt (hf := hf) hx ts h e⟩ :: Θ)) := by
   have hR := Ctx.atF_in C f hf
   refine gotosR (Γ := C.atF f hf) ts h _ List.mem_cons_self hΔ (hΘ.cons hR) ?_ ?_
   · rw [Ctx.gotos_eq_on (R := C.atF f hf) (C := C) rfl rfl hx ts h e]; exact Ctx.on_in _ _ hx
@@ -278,8 +278,8 @@ theorem readR {k : Bool} {Δ Θ : List (Hyp σ)} {x : Hyp σ} (hx : x.1.In C) (t
 theorem readL {k : Bool} {Δ Θ : List (Hyp σ)} {x : Hyp σ} (hx : x.1.In C) (ts : List Pos)
     (h : C.tree.Path f ts) (e : Tree.Path.last f ts = x.1.focus) (hΔ : HypsIn Δ C)
     (hΘ : HypsIn Θ C)
-    (d : Nonempty (Der σ k C (x.on C hx :: ⟨_, x.readAt (hf := hf) hx ts h e⟩ :: Δ) Θ)) :
-    Nonempty (Der σ k C (⟨C.atF f hf, x.readAt (hf := hf) hx ts h e⟩ :: Δ) Θ) := by
+    (d : Nonempty (Der.Raw σ k C (x.on C hx :: ⟨_, x.readAt (hf := hf) hx ts h e⟩ :: Δ) Θ)) :
+    Nonempty (Der.Raw σ k C (⟨C.atF f hf, x.readAt (hf := hf) hx ts h e⟩ :: Δ) Θ) := by
   have hR := Ctx.atF_in C f hf
   refine gotosL (Γ := C.atF f hf) ts h _ List.mem_cons_self (hΔ.cons hR) hΘ ?_ ?_
   · rw [Ctx.gotos_eq_on (R := C.atF f hf) (C := C) rfl rfl hx ts h e]; exact Ctx.on_in _ _ hx
@@ -287,25 +287,27 @@ theorem readL {k : Bool} {Δ Θ : List (Hyp σ)} {x : Hyp σ} (hx : x.1.In C) (t
 
 /-- ⭐**A hypothesis's reading, used in its place**, by a cut. -/
 theorem useOn {Δ Θ : List (Hyp σ)} {x : Hyp σ} (hx : x.1.In C) (hm : x ∈ Δ)
-    (d : Der σ true C (x.on C hx :: Δ) Θ) : Nonempty (Der σ true C Δ Θ) := by
+    (d : Der.Raw σ true C (x.on C hx :: Δ) Θ) : Nonempty (Der.Raw σ true C Δ Θ) := by
   obtain ⟨d₁⟩ := idSame (k := true) _ (Nat.lt_succ_self _) (Hyp.same_on x hx).symm hm
     (List.mem_cons_self (a := x.on C hx) (l := Θ))
   exact ⟨.cut rfl hx d₁ d⟩
 
-end Der
+end Der.Raw
 
 /-! ## Axioms -/
 
 /-- The empty interpolant on the right: the first part derives itself. -/
-theorem Itp.bot {Δ₁ Θ₁ Δ₂ Θ₂ : List (Hyp σ)} (d : Der σ true C Δ₁ Θ₁) (h₁ : HypsIn (Δ₁ ++ Θ₁) C) :
+theorem Itp.bot {Δ₁ Θ₁ Δ₂ Θ₂ : List (Hyp σ)} (d : Der.Raw σ true C Δ₁ Θ₁) (h₁ : HypsIn (Δ₁ ++ Θ₁) C)
+    :
     Itp C f hf Δ₁ Θ₁ Δ₂ Θ₂ .bot :=
-  ⟨Der.wkn d (List.Subset.refl _) (List.subset_cons_self _ _) h₁.app_left
+  ⟨Der.Raw.wkn d (List.Subset.refl _) (List.subset_cons_self _ _) h₁.app_left
     (h₁.app_right.cons (Ctx.atF_in C f hf)), ⟨.botL List.mem_cons_self⟩, fun _ h => h.elim⟩
 
 /-- The empty interpolant on the left: the second part derives itself. -/
-theorem Itp.top {Δ₁ Θ₁ Δ₂ Θ₂ : List (Hyp σ)} (d : Der σ true C Δ₂ Θ₂) (h₂ : HypsIn (Δ₂ ++ Θ₂) C) :
+theorem Itp.top {Δ₁ Θ₁ Δ₂ Θ₂ : List (Hyp σ)} (d : Der.Raw σ true C Δ₂ Θ₂) (h₂ : HypsIn (Δ₂ ++ Θ₂) C)
+    :
     Itp C f hf Δ₁ Θ₁ Δ₂ Θ₂ .top :=
-  ⟨⟨.topR List.mem_cons_self⟩, Der.wkn d (List.subset_cons_self _ _) (List.Subset.refl _)
+  ⟨⟨.topR List.mem_cons_self⟩, Der.Raw.wkn d (List.subset_cons_self _ _) (List.Subset.refl _)
     (h₂.app_left.cons (Ctx.atF_in C f hf)) h₂.app_right, fun _ h => h.elim⟩
 
 /-- ⭐**The axiom across the parts**: the left atom, read at `f`, is the interpolant. -/
@@ -320,10 +322,10 @@ theorem Itp.axCross {Δ₁ Θ₁ Δ₂ Θ₂ : List (Hyp σ)} {x y : Hyp σ} (hx
   have el' : Tree.Path.last f ts = x.1.focus := el.trans hfx.symm
   have hxo := Ctx.on_in _ _ e.hx
   refine ⟨x.readAt (hf := hf) e.hx ts h el', ?_, ?_, fun r ho => ?_⟩
-  · refine Der.readR e.hx ts h el' h₁.app_left (h₁.app_right) ?_
-    exact Der.idSame _ (Nat.lt_succ_self _) (Hyp.same_on x e.hx).symm hx List.mem_cons_self
-  · refine Der.readL e.hx ts h el' h₂.app_left h₂.app_right ?_
-    exact Der.idSame _ (Nat.lt_succ_self _) ((Hyp.same_on x e.hx).trans e) List.mem_cons_self
+  · refine Der.Raw.readR e.hx ts h el' h₁.app_left (h₁.app_right) ?_
+    exact Der.Raw.idSame _ (Nat.lt_succ_self _) (Hyp.same_on x e.hx).symm hx List.mem_cons_self
+  · refine Der.Raw.readL e.hx ts h el' h₂.app_left h₂.app_right ?_
+    exact Der.Raw.idSame _ (Nat.lt_succ_self _) ((Hyp.same_on x e.hx).trans e) List.mem_cons_self
       hy
   · have ho' := (Hyp.occ_readAt r x e.hx ts h el').mp ho
     refine ⟨⟨x, List.mem_append_left _ hx, ho'⟩, ⟨y, List.mem_append_right _ hy, ?_⟩⟩
@@ -581,10 +583,10 @@ theorem Itp.replCross {Δ₁ Θ₁ Δ₂ Θ₂ : List (Hyp σ)} {Γ : Ctx}
   have heo := Ctx.on_in _ _ re.hx
   refine ⟨ε.and χ, ?_, ?_, fun r ho => ?_⟩
   · have hΘ : HypsIn (⟨_, ε.and χ⟩ :: Θ₁) C := h₁.app_right.cons hR
-    obtain ⟨d₁⟩ := Der.readR (Θ := ⟨_, ε.and χ⟩ :: Θ₁) re.hx ts h el h₁.app_left hΘ
-      (Der.idSame _ (Nat.lt_succ_self _) (Hyp.same_on e re.hx).symm he List.mem_cons_self)
+    obtain ⟨d₁⟩ := Der.Raw.readR (Θ := ⟨_, ε.and χ⟩ :: Θ₁) re.hx ts h el h₁.app_left hΘ
+      (Der.Raw.idSame _ (Nat.lt_succ_self _) (Hyp.same_on e re.hx).symm he List.mem_cons_self)
     obtain ⟨d₂⟩ := I.right
-    obtain ⟨d₂⟩ := Der.wkn (Θ' := ⟨_, χ⟩ :: ⟨_, ε.and χ⟩ :: Θ₁) d₂ (List.Subset.refl _)
+    obtain ⟨d₂⟩ := Der.Raw.wkn (Θ' := ⟨_, χ⟩ :: ⟨_, ε.and χ⟩ :: Θ₁) d₂ (List.Subset.refl _)
       (List.cons_subset_cons _ (List.subset_cons_self _ _)) h₁.app_left (hΘ.cons hR)
     exact ⟨.andR List.mem_cons_self d₁ d₂⟩
   · obtain ⟨l⟩ := I.left
@@ -592,14 +594,14 @@ theorem Itp.replCross {Δ₁ Θ₁ Δ₂ Θ₂ : List (Hyp σ)} {Γ : Ctx}
     have hΔ' : HypsIn (⟨_, ε⟩ :: ⟨_, χ⟩ :: ⟨_, ε.and χ⟩ :: Δ₂) C := (hΔ.cons hR).cons hR
     have hL : HypsIn (⟨Γ, φ.inst t⟩ :: e.on C re.hx :: ⟨_, ε⟩ :: ⟨_, χ⟩ :: ⟨_, ε.and χ⟩ ::
         Δ₂) C := (hΔ'.cons heo).cons hΓ
-    obtain ⟨l'⟩ := Der.wkn l (fun y hy => by simp only [List.mem_cons] at hy ⊢; tauto)
+    obtain ⟨l'⟩ := Der.Raw.wkn l (fun y hy => by simp only [List.mem_cons] at hy ⊢; tauto)
       (List.Subset.refl _) hL h₂.app_right
     have ha' : a ∈ e.on C re.hx :: ⟨_, ε⟩ :: ⟨_, χ⟩ :: ⟨_, ε.and χ⟩ :: Δ₂ :=
       List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
         (List.mem_cons_of_mem _ ha)))
-    have d₀ : Der σ true C (e.on C re.hx :: ⟨_, ε⟩ :: ⟨_, χ⟩ :: ⟨_, ε.and χ⟩ :: Δ₂) Θ₂ :=
+    have d₀ : Der.Raw σ true C (e.on C re.hx :: ⟨_, ε⟩ :: ⟨_, χ⟩ :: ⟨_, ε.and χ⟩ :: Δ₂) Θ₂ :=
       .repl hφ s t List.mem_cons_self ha' re.on' ra l'
-    obtain ⟨d⟩ := Der.readL (Δ := ⟨_, χ⟩ :: ⟨_, ε.and χ⟩ :: Δ₂) re.hx ts h el (hΔ.cons hR)
+    obtain ⟨d⟩ := Der.Raw.readL (Δ := ⟨_, χ⟩ :: ⟨_, ε.and χ⟩ :: Δ₂) re.hx ts h el (hΔ.cons hR)
       h₂.app_right ⟨d₀⟩
     exact ⟨.andL List.mem_cons_self d⟩
   · rcases ho with ho | ho
@@ -662,7 +664,7 @@ theorem CraigStmt.repl {Δ Θ : List (Hyp σ)} {Γ : Ctx}
         simp only [List.append_nil, List.mem_cons, List.mem_nil_iff, or_false] at hy
         subst hy
         exact occL hp ((WFF.occ_wk r (Ctx.inc_on ra.hx) a.2).mp ho))
-      fun hp _ _ _ d => Der.useOn ra.hx hp d
+      fun hp _ _ _ d => Der.Raw.useOn ra.hx hp d
 
 /-! ## Growing the tree: `ν` and seriality -/
 
@@ -692,10 +694,10 @@ theorem Hyp.nu_leaf {R D : Ctx} {m : Pos} {hm : R.tree.Has m} (hR : R.In D)
     rw [upd_ne e, upd_ne ((R.on D hR).toView.ne_newAt hp' m)]
 
 /-- ⭐**`νL` at the place's own new branch**, on a tree with that branch. -/
-def Der.nuSelf {k : Bool} {R D : Ctx} {m : Pos} {hm : R.tree.Has m} {Δ Θ : List (Hyp σ)}
+def Der.Raw.nuSelf {k : Bool} {R D : Ctx} {m : Pos} {hm : R.tree.Has m} {Δ Θ : List (Hyp σ)}
     (hR : R.In D) (hDt : D.tree = (R.nu m hm).tree) (hDb : D.bd = R.bd + 1)
     {ψ : WFF σ (R.nu m hm)} (h : ⟨R, .nu m hm ψ⟩ ∈ Δ)
-    (d : Der σ k D (⟨R.nu m hm, ψ⟩ :: Δ) Θ) : Der σ k D Δ Θ :=
+    (d : Der.Raw σ k D (⟨R.nu m hm, ψ⟩ :: Δ) Θ) : Der.Raw σ k D Δ Θ :=
   have hm' : (R.on D hR).tree.Has m := (Ctx.inc_on hR).moves.has hm
   have hh : (R.on D hR).tree.Has (R.newAt m) := by
     change D.tree.Has _; rw [hDt]; exact ⟨_, if_pos rfl⟩
@@ -733,7 +735,7 @@ theorem Itp.nuR₁ {Δ Θ Δ₁ Θ₁ Δ₂ Θ₂ : List (Hyp σ)} {x : Hyp σ} 
   have hmR : (C.atF f hf).tree.Has m := hm
   refine ⟨(WFF.nu m hmR ψ.neg).neg, ?_, ?_, fun s ho => ?_⟩
   · obtain ⟨d⟩ := I.right
-    obtain ⟨d'⟩ := Der.wkn
+    obtain ⟨d'⟩ := Der.Raw.wkn
       (Δ' := ⟨(C.atF f hf).nu m hm, ψ.neg⟩ :: ⟨C.atF f hf, .nu m hmR ψ.neg⟩ :: Δ₁)
       (Θ' := ⟨(C.atF f hf).nu m hm, ψ⟩ :: ⟨_, φ⟩ :: ⟨C.atF f hf, .bot⟩ ::
         ⟨C.atF f hf, (WFF.nu m hmR ψ.neg).neg⟩ :: Θ₁) d
@@ -748,10 +750,10 @@ theorem Itp.nuR₁ {Δ Θ Δ₁ Θ₁ Δ₂ Θ₂ : List (Hyp σ)} {x : Hyp σ} 
       (((((h₁.app_right.mono hC).cons hR').cons hR').cons hP).cons hN)
     exact ⟨.impR List.mem_cons_self (.nuR (x := x)
       (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ h)) ⟨hx, e⟩
-      (Der.nuSelf hR' rfl rfl List.mem_cons_self
+      (Der.Raw.nuSelf hR' rfl rfl List.mem_cons_self
         (.impL List.mem_cons_self d' (.botL List.mem_cons_self))))⟩
   · obtain ⟨d⟩ := I.left
-    obtain ⟨d'⟩ := Der.retree
+    obtain ⟨d'⟩ := Der.Raw.retree
       (C' := (C.atF f hf).nu m hm)
       (Δ' := ⟨(C.atF f hf).nu m hm, ψ⟩ :: ⟨C.atF f hf, (WFF.nu m hmR ψ.neg).neg⟩ :: Δ₂)
       (Θ' := ⟨(C.atF f hf).nu m hm, .bot⟩ :: ⟨(C.atF f hf).nu m hm, ψ.neg⟩ ::
@@ -809,7 +811,7 @@ theorem CraigStmt.serial {Δ Θ : List (Hyp σ)} (hD : ModalSys.D = true) {p : P
   let ψ : WFF σ ((C.atF f hf).nu p hp) := χ'
   refine ⟨.nu p hp ψ, ?_, ?_, fun s ho => I.occ s ho⟩
   · obtain ⟨d⟩ := I.right
-    obtain ⟨d'⟩ := Der.retree (C' := (C.atF f hf).nu p hp) (Δ' := Δ₁)
+    obtain ⟨d'⟩ := Der.Raw.retree (C' := (C.atF f hf).nu p hp) (Δ' := Δ₁)
       (Θ' := ⟨(C.atF f hf).nu p hp, ψ⟩ :: ⟨C.atF f hf, .nu p hp ψ⟩ :: Θ₁) d
       (Tree.Le.refl _) rfl (h₁.app_left.mono hC) ((h₁.app_right.mono hC).cons hN)
       (List.Subset.refl _)
@@ -821,7 +823,7 @@ theorem CraigStmt.serial {Δ Θ : List (Hyp σ)} (hD : ModalSys.D = true) {p : P
       (h₁.app_left.mono hCN) (((h₁.app_right.mono hCN).cons hRN).cons hN')
     exact ⟨.nuR List.mem_cons_self (Hyp.reads_here hR rfl rfl (WFF.nu p hp ψ)) d'⟩
   · obtain ⟨d⟩ := I.left
-    obtain ⟨d'⟩ := Der.wkn
+    obtain ⟨d'⟩ := Der.Raw.wkn
       (Δ' := ⟨(C.atF f hf).nu p hp, ψ⟩ :: ⟨C.atF f hf, .nu p hp ψ⟩ :: Δ₂) (Θ' := Θ₂) d
       (fun y hy => by
         simp only [List.mem_cons] at hy ⊢
@@ -829,7 +831,7 @@ theorem CraigStmt.serial {Δ Θ : List (Hyp σ)} (hD : ModalSys.D = true) {p : P
         · exact Or.inl rfl
         · exact Or.inr (Or.inr hy))
       (List.Subset.refl _) (((h₂.app_left.mono hC).cons hR').cons hN) (h₂.app_right.mono hC)
-    exact ⟨.serial hD hp (Der.nuSelf hR' rfl rfl (List.mem_cons_self) d')⟩
+    exact ⟨.serial hD hp (Der.Raw.nuSelf hR' rfl rfl (List.mem_cons_self) d')⟩
 
 /-! ## Opening: `◇⁰` -/
 
@@ -851,11 +853,11 @@ theorem CraigStmt.transport {C' : Ctx} {hf' : C'.tree.Has f} {Δ Θ : List (Hyp 
   have M : Tree.Moves (fun p => p) C'.tree C.tree (fun r => r.name) := Tree.Moves.of_le hle
   refine ⟨χ'.wk N, ?_, ?_, fun s ho => I.occ s ((WFF.occ_wk s N χ').mp ho)⟩
   · obtain ⟨d⟩ := I.right
-    exact Der.map d M hC.sd.symm (h₁.app_left.mono hC) ((h₁.app_right.mono hC).cons hR')
+    exact Der.Raw.map d M hC.sd.symm (h₁.app_left.mono hC) ((h₁.app_right.mono hC).cons hR')
       h₁.app_left (h₁.app_right.cons hR) (Hyps.Moved.self _)
       (Hyps.Moved.cons (Hyp.Moved.mk N.moves χ') (Hyps.Moved.self _))
   · obtain ⟨d⟩ := I.left
-    exact Der.map d M hC.sd.symm ((h₂.app_left.mono hC).cons hR') (h₂.app_right.mono hC)
+    exact Der.Raw.map d M hC.sd.symm ((h₂.app_left.mono hC).cons hR') (h₂.app_right.mono hC)
       (h₂.app_left.cons hR) h₂.app_right
       (Hyps.Moved.cons (Hyp.Moved.mk N.moves χ') (Hyps.Moved.self _)) (Hyps.Moved.self _)
 
@@ -876,7 +878,7 @@ theorem CraigStmt.opnR {Δ Θ : List (Hyp σ)} {Γ : Ctx} {x : Hyp σ} {y : Addr
       subst hz
       exact occR hp ((r.occ s).mp ho))
     fun hp hΔ' hs hΘ'' d => by
-      obtain ⟨d'⟩ := Der.retree d hC.tree hC.sd hΔ' (hΘ''.cons hW) (List.Subset.refl _)
+      obtain ⟨d'⟩ := Der.Raw.retree d hC.tree hC.sd hΔ' (hΘ''.cons hW) (List.Subset.refl _)
         (List.Subset.refl _) (hΔ'.mono hC) ((hΘ''.mono hC).cons (Ctx.In.refl _))
       exact ⟨.opnR (hs hp) r ho d'⟩
 
@@ -917,7 +919,7 @@ theorem Itp.opnL₁ {Δ Θ Δ₁ Θ₁ Δ₂ Θ₂ : List (Hyp σ)} {x : Hyp σ}
     have hCD : ((x.1.on C hx).openW y hy).In (((C.atF f hf).on _ hR').openW _ hy') :=
       ⟨Tree.le_openW _ _, (Tree.nextSlot_openW _ _).symm⟩
     have hD := Ctx.In.refl (((C.atF f hf).on _ hR').openW _ hy')
-    obtain ⟨d'⟩ := Der.map (C' := ((C.atF f hf).on _ hR').openW _ hy') d
+    obtain ⟨d'⟩ := Der.Raw.map (C' := ((C.atF f hf).on _ hR').openW _ hy') d
       (Tree.Moves.of_le hCD.tree) hCD.sd
       (Θ' := ⟨_, ψ.move M₁⟩ :: ⟨C.atF f hf, .opn y hyR ψ⟩ :: Θ₁)
       ((h₁.app_left.mono hC).cons hP) ((h₁.app_right.mono hC).cons (Ctx.atF_in _ f hf'))
@@ -932,7 +934,7 @@ theorem Itp.opnL₁ {Δ Θ Δ₁ Θ₁ Δ₂ Θ₂ : List (Hyp σ)} {x : Hyp σ}
   · obtain ⟨d⟩ := I.left
     have hCW : C.In ((C.atF f hf).openW y hyR) := Ctx.in_openW (Γ := C.atF f hf) (C := C) rfl y hyR
     have hRW : (C.atF f hf).In ((C.atF f hf).openW y hyR) := ((C.atF f hf).inc_openW y hyR).in
-    obtain ⟨d'⟩ := Der.retree (C' := (C.atF f hf).openW y hyR)
+    obtain ⟨d'⟩ := Der.Raw.retree (C' := (C.atF f hf).openW y hyR)
       (Δ' := ⟨(C.atF f hf).openW y hyR, ψ⟩ :: ⟨C.atF f hf, .opn y hyR ψ⟩ :: Δ₂) (Θ' := Θ₂) d
       (Tree.Le.refl _) rfl ((h₂.app_left.mono hC).cons (Ctx.atF_in _ f hf'))
       (h₂.app_right.mono hC)

@@ -5,7 +5,8 @@ import QML.QML_v14_SeqSubst
 # QML v14 — replacement in tree sequents
 
 As V13's `QML_v13_SeqRepl`.  `repl` replaces in atoms only; replacement in every formula is
-derived, cut-free (`Der.replGen`): two substitutions that differ only at one slot of the base type
+derived, cut-free (`Der.Raw.replGen`): two substitutions that differ only at one slot of the base
+type
 (`s` on one side, `t` on the other) send a formula to two hypotheses that are derivable from each
 other, given `s = t`.  The induction keeps a **virtual target** `Δ`: both sides are the substituted
 formula moved into the sequent's tree along the same map, to the same context `X` (V13 needed two;
@@ -139,7 +140,7 @@ theorem Hyp.eq_ext {Γ Γ' : Ctx} (e : Γ = Γ') {s t : Term σ Γ.toView .base}
 
 /-! ## Atoms -/
 
-namespace Der
+namespace Der.Raw
 
 /-- ⭐**Replacement at an atom**: substitutions that differ only at the slot, by `u` on the left
     and `v` on the right, with a hypothesis reading as `u = v`. -/
@@ -154,7 +155,7 @@ theorem replAtom {k : Bool} {Γ₀ : Ctx} (u v : Term σ Γ₀.toView .base) {C 
     (hρ : ∀ p, Γ₀.tree.Has p → ρ p = p) (hν : ∀ r, Γ₀.tree.HasRoot r → ν r = r.name)
     {X : Ctx} (N : Δ.Moves ρ X ν) (hX : X.In C)
     (hl : ⟨X, (WFF.subst h₁ a).move N⟩ ∈ L) (hr : ⟨X, (WFF.subst h₂ a).move N⟩ ∈ R) :
-    Nonempty (Der σ k C L R) := by
+    Nonempty (Der.Raw σ k C L R) := by
   have hr₀ : ∀ T, Ξ.tree.entry Γ₀.slot = some T → T = .base := fun T h => by
     rw [hslot] at h
     exact (Option.some.inj h).symm
@@ -248,7 +249,7 @@ theorem replAtom {k : Bool} {Γ₀ : Ctx} (u v : Term σ Γ₀.toView .base) {C 
       rw [e₁]
       exact ⟨hX, Sigma.ext rfl (WFF.move_move N (Ctx.inc_on hX).moves K rfl (fun _ _ => rfl)
         (fun _ _ => rfl) _)⟩
-    have d : Der σ k C (⟨C.place X.focus hp,
+    have d : Der.Raw σ k C (⟨C.place X.focus hp,
         ((WFF.subst hs a).move (K.bind .base Tree.WfTy.base Tree.WfTy.base)).inst
           (Term.move K.view (Term.move MV v))⟩ :: L) R := by
       rw [e₂]
@@ -269,7 +270,7 @@ theorem replAtom {k : Bool} {Γ₀ : Ctx} (u v : Term σ Γ₀.toView .base) {C 
     rw [eqa] at hl
     exact ⟨.ax ((ha.subst h₂).move N) hl hr (Hyp.Same.refl hX)⟩
 
-end Der
+end Der.Raw
 
 /-! ## The induction -/
 
@@ -356,7 +357,7 @@ theorem ReplInv.newRoot {Γ₀ Ξ Δ C X : Ctx} {θ₁ θ₂ : Subst σ} {ρ : P
       · exact absurd rfl e'
       · exact ⟨U, h⟩
 
-namespace Der
+namespace Der.Raw
 
 /-- Replacement at an atom, either way round: the equation is turned round by reflexivity and
     replacement first. -/
@@ -365,7 +366,7 @@ theorem replAtomP {k : Bool} {Γ₀ : Ctx} (s t : Term σ Γ₀.toView .base) {�
     (h₁ : θ₁.OnC Ξ Δ) (h₂ : θ₂.OnC Ξ Δ) (N : Δ.Moves ρ X ν)
     {L R : List (Hyp σ)} (I : ReplInv Γ₀ Ξ Δ C X θ₁ θ₂ ρ ν) (P : ReplPair s t θ₁ θ₂)
     (he : ⟨Γ₀, .eq s t⟩ ∈ L) (hl : ⟨X, (WFF.subst h₁ a).move N⟩ ∈ L)
-    (hr : ⟨X, (WFF.subst h₂ a).move N⟩ ∈ R) : Nonempty (Der σ k C L R) := by
+    (hr : ⟨X, (WFF.subst h₂ a).move N⟩ ∈ R) : Nonempty (Der.Raw σ k C L R) := by
   rcases P with ⟨hu, hv⟩ | ⟨hu, hv⟩
   · exact replAtom s t I.hΓ he (Hyp.Same.refl I.hΓ) a ha I.agree hu hv I.ren I.slot h₁ h₂
       I.hρ I.hν N I.hX hl hr
@@ -379,7 +380,7 @@ theorem replAtomP {k : Bool} {Γ₀ : Ctx} (s t : Term σ Γ₀.toView .base) {�
       (L := ⟨Γ₀.on C hΓ, .eq t' s'⟩ :: ⟨Γ₀.on C hΓ, .eq s' s'⟩ :: L)
       List.mem_cons_self ⟨ho, hΓ, (self _).eq⟩ a ha I.agree hu hv I.ren I.slot h₁ h₂ I.hρ I.hν
       N I.hX (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hl)) hr
-    have d' : Der σ k C (⟨Γ₀.on C hΓ, (WFF.eqSlotL (Γ₀.on C hΓ) s').inst t'⟩ ::
+    have d' : Der.Raw σ k C (⟨Γ₀.on C hΓ, (WFF.eqSlotL (Γ₀.on C hΓ) s').inst t'⟩ ::
         ⟨Γ₀.on C hΓ, .eq s' s'⟩ :: L) R := by rw [WFF.inst_eqSlotL]; exact d
     exact ⟨.refl hΓ s' (.repl (Γ := Γ₀.on C hΓ) (φ := WFF.eqSlotL (Γ₀.on C hΓ) s') trivial s' t'
       (List.mem_cons_of_mem _ he) List.mem_cons_self ⟨hΓ, rfl⟩
@@ -392,7 +393,7 @@ theorem replAux {k : Bool} {Γ₀ : Ctx} (s t : Term σ Γ₀.toView .base) : �
     (h₂ : θ₂.OnC Ξ Δ) (N : Δ.Moves ρ X ν) {L R : List (Hyp σ)},
     ψ.sz < n → ReplInv Γ₀ Ξ Δ C X θ₁ θ₂ ρ ν → ReplPair s t θ₁ θ₂ → HypsIn L C → HypsIn R C →
     ⟨Γ₀, .eq s t⟩ ∈ L → ⟨X, (WFF.subst h₁ ψ).move N⟩ ∈ L → ⟨X, (WFF.subst h₂ ψ).move N⟩ ∈ R →
-    Nonempty (Der σ k C L R)
+    Nonempty (Der.Raw σ k C L R)
   | 0, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hn, _, _, _, _, _, _, _ =>
       absurd hn (Nat.not_lt_zero _)
   | n + 1, Ξ, Δ, C, X, ψ, θ₁, θ₂, ρ, ν, h₁, h₂, N, L, R, hn, I, P, hL, hR, he, hl, hr => by
@@ -491,7 +492,7 @@ theorem replAux {k : Bool} {Γ₀ : Ctx} (s t : Term σ Γ₀.toView .base) : �
             (R := ⟨_, (WFF.subst h₂' φ.instEta).move K'⟩ :: R) hsz I' (P.newRoot Ξ)
             ((hL.mono hCD).cons (Ctx.In.refl _)) ((hR.mono hCD).cons (Ctx.In.refl _))
             (List.mem_cons_of_mem _ he) List.mem_cons_self List.mem_cons_self
-          have d₁ : Der σ k ((X.on C hX).addEntry _ hTK) (⟨X.on _ hXD,
+          have d₁ : Der.Raw σ k ((X.on C hX).addEntry _ hTK) (⟨X.on _ hXD,
               ((WFF.subst (h₁.bind T hT hTΔ) φ).move (KD.bind T hTΔ (KD.wfTy hTΔ))).inst
                 (Term.freshEta (σ := σ) (X.on C hX) _ hTK)⟩ :: L)
               (⟨_, ((WFF.subst (h₂.bind T hT hTΔ) φ).move (K.bind T hTΔ hTK)).instEta⟩ :: R) := by
@@ -529,7 +530,7 @@ theorem replAux {k : Bool} {Γ₀ : Ctx} (s t : Term σ Γ₀.toView .base) : �
             (R := ⟨_, (WFF.subst h₂' φ.instEta).move K'⟩ :: R) hsz I' (P.newRoot Ξ)
             ((hL.mono hCD).cons (Ctx.In.refl _)) ((hR.mono hCD).cons (Ctx.In.refl _))
             (List.mem_cons_of_mem _ he) List.mem_cons_self List.mem_cons_self
-          have d₁ : Der σ k ((X.on C hX).addEntry _ hTK)
+          have d₁ : Der.Raw σ k ((X.on C hX).addEntry _ hTK)
               (⟨_, ((WFF.subst (h₁.bind T hT hTΔ) φ).move (K.bind T hTΔ hTK)).instEta⟩ :: L)
               (⟨X.on _ hXD,
               ((WFF.subst (h₂.bind T hT hTΔ) φ).move (KD.bind T hTΔ (KD.wfTy hTΔ))).inst
@@ -619,7 +620,7 @@ theorem replAux {k : Bool} {Γ₀ : Ctx} (s t : Term σ Γ₀.toView .base) : �
           obtain ⟨d⟩ := replAux s t n φ h₁o h₂o K' hsz I' P hL' hR'
             (List.mem_cons_of_mem _ he) List.mem_cons_self List.mem_cons_self
           -- the right side opened again: the derivation carried into the larger tree
-          obtain ⟨d'⟩ := Der.map d (Tree.Moves.of_le (Tree.le_openW _ _)) hDE.sd hL' hR'
+          obtain ⟨d'⟩ := Der.Raw.map d (Tree.Moves.of_le (Tree.le_openW _ _)) hDE.sd hL' hR'
             (hL'.mono hDE) (((hR.mono hCD).mono hDE).cons (Ctx.In.refl _))
             (Hyps.Moved.self _)
             (Hyps.Moved.cons (Hyp.Moved.of iDE.moves (eq_of_heq (WFF.move_move K' iDE.moves KE
@@ -631,7 +632,7 @@ theorem replAux {k : Bool} {Γ₀ : Ctx} (s t : Term σ Γ₀.toView .base) : �
 /-- ⭐⭐**Replacement at every formula, cut-free**: from `φ(s)` and `s = t`, `φ(t)`. -/
 theorem replGen {k : Bool} {Γ : Ctx} (φ : WFF σ (Γ.bind .base Tree.WfTy.base))
     (s t : Term σ Γ.toView .base) :
-    Nonempty (Der σ k Γ [⟨Γ, φ.inst s⟩, ⟨Γ, .eq s t⟩] [⟨Γ, φ.inst t⟩]) := by
+    Nonempty (Der.Raw σ k Γ [⟨Γ, φ.inst s⟩, ⟨Γ, .eq s t⟩] [⟨Γ, φ.inst t⟩]) := by
   have idM : Γ.Moves (fun p => p) Γ (fun r => r.name) := (Ctx.Inc.refl Γ).moves
   have e : ∀ u : Term σ Γ.toView .base, (φ.inst u).move idM = φ.inst u := fun u =>
     eq_of_heq (WFF.move_fix idM rfl (fun _ _ => rfl) _)
@@ -651,6 +652,6 @@ theorem replGen {k : Bool} {Γ : Ctx} (φ : WFF σ (Γ.bind .base Tree.WfTy.base
     (by change (⟨Γ, (φ.inst s).move idM⟩ : Hyp σ) ∈ _; rw [e]; exact List.mem_cons_self)
     (by change (⟨Γ, (φ.inst t).move idM⟩ : Hyp σ) ∈ _; rw [e]; exact List.mem_cons_self)
 
-end Der
+end Der.Raw
 
 end V14
