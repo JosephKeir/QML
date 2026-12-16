@@ -772,6 +772,8 @@ automatically).  Order: after the Craig milestones (stacked-core spec §5.20), u
 1. **Subformula property** (cut-free tree sequents, `Der σ false`; v12m had a sharp version for `GK`, item 4b).
 2. **Uniform substitution** (item 3's statement for V13: an atom replaced by a formula using only its own
    indices; v12m had a semantic version over the cube, `usubstCube`).
+   *V14: done semantically (2026-12-16), `QML_v14_USubst`, every flag combination* — see
+   `docs/v14-plan.md` §8 item 4.
 3. **Generalisation on constants** (item 2: declared variables done in v12m; constants as nullary function
    symbols open there, failing with T, 4, strong B for promoted `□ᵏ f`; recheck for V13).
 4. **Canonicity**: which canonical models are models of their system (the frame laws and strong laws hold in

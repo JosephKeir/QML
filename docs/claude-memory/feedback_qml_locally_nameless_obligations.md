@@ -26,3 +26,11 @@ only `[Γ.Presented]`. The user also dislikes having *several slightly different
 conditions in different places: keep one, and if a second is unavoidable, make sure it is genuinely
 a different kind of condition (e.g. `CtxExpr.Views`, the ◇-rule's own side condition) and say so.
 See [[feedback-qml-presented-contexts]], [[project-qml-current-position]].
+
+**2026-12-16 (V14), same principle for proofs:** the user objected that a term of type `Proof` could
+be a false proof (a hypothesis at a larger tree naming the entry a later `∀`-introduction makes;
+soundness needed `HypsIn`). "It should not be possible to write a false proof"; variable handling
+must be forced by how proofs are built, not a condition on them. Fix (user's idea): the public
+`Proof`/`Der` take hypotheses as formulas at places of the conclusion's tree (`HypAt`), mapped to
+the internal own-context form (`Proof.Raw`/`Der.Raw`) used for all internal work. Check new
+judgment forms for the same leak: anything a user can write must be a real proof.

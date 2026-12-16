@@ -1815,3 +1815,22 @@ user (spec §5.20): (a) analytic naming rule, (b) cut-free completeness of tree 
   strong law is needed. Both proofs = rule applications + `all_goals discharge`. Axioms propext/Quot.sound;
   CHOICE-OK. USER DECIDED: remaining Barcan forms + flag map are done SEMANTICALLY (no syntactic proof for
   every case). Plan §8 item 1 updated. Next: those semantic checks.
+- 2026-12-16: Barcan work COMMITTED e0f836a. User asked about uniform substitution; agreed tier 1
+  SEMANTICALLY. BUILT (UNCOMMITTED at time of writing): new module QML_v14_USubst (metatheory, classical;
+  in TOP14, NOT in choice_check14). ψ R : WFF σ (Ctx.holeRoot n) (root + one slot of type Ty.tup n);
+  WFF.usubst places ψ R at the argument tuple (rename slot to Γ.sd, move along (· ++ focus), WFF.inst);
+  Model.uswap ψ swaps relInterp; closed/onto carry over → every flag combination. Truth lemma
+  USubst.sat_usubst; Entails.usubst, Derives.usubst (sets, strong completeness, countable sigs),
+  Proof.usubst (Nonempty), Proof.usubst_thm. Restriction: hypotheses at contexts within Γ (same as
+  soundness/completeness). Out of scope: parameters in ψ, function symbols, =/≡, base types, a syntactic
+  map. Plan §8 item 4 and metatheory-todo §9 item 2 updated. Next: the semantic flag map / Barcan forms.
+- 2026-12-16 later: USER objected that `Proof` admitted false proofs (raw hypotheses at their own
+  contexts; a hypothesis at Γ.addEntry gives φ(c) ⊢ ∀x φ(x); soundness needed HypsIn). BUILT
+  (UNCOMMITTED at time of writing), user's design: old types renamed `Proof.Raw`/`Der.Raw` (all
+  internal work, lemmas `Proof.Raw.*`/`Der.Raw.*`); public `Proof σ Γ H φ` / `Der σ k C Δ Θ` =
+  abbrevs over lists of `HypAt σ Γ` (pos, has, fml at `Γ.atPos pos has`, the goal's tree focused
+  there), mapped by `HypAt.toHyp`; `HypsIn.toHyp` discharges the invariant. Public restated
+  without HypsIn: Proof.sound, Entails/Derives (now over Set (HypAt σ Γ)), strong_completeness,
+  compactness, Der.sound, Der.cutElim, Der.craig, Der.subformula, Der.nd_iff (`[.here φ]`),
+  Proof.cutFree, Proof.craig, Proof.subformula, Proof.cbfBox/bfBox/bfBoxB, Proof.usubst (+ thm).
+  qbuild --strict OK (83 targets, 0 choice). Plan §8 item 8 records it.

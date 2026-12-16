@@ -1629,6 +1629,25 @@ In order.
 4. The remaining metatheory (`docs/v12-metatheory-todo.md` §9, for V14): uniform substitution,
    generalisation on constants, canonicity system by system, conservativity (over propositional modal
    logic, over first-order logic, between systems), the root theorems package (low priority).
+   * *Uniform substitution: done semantically (2026-12-16), new module
+     `QML_v14_USubst` (metatheory, classical; in `TOP14`, not in `choice_check14`).*
+     * Substitutes `ψ R : WFF σ (Ctx.holeRoot n)`: the root with one bound slot of type
+       `Ty.tup n` (`unit`, `base × unit`, …), so `ψ R` uses only its own `n` arguments.
+     * `WFF.usubst ψ`: each atom `R(t₁,…,tₙ)` (a `Rel` built by `.eval`) becomes `ψ R` placed at
+       the tuple `(t₁,(…,()))` (`USubst.place`): its slot renamed to the focus's next slot
+       (`Subst.inst`), moved along `(· ++ focus)` into `Γ.bind (tup n)` (`Ctx.Moves`, which needs
+       equal next slots, hence the renaming first), then instantiated by the tuple (`WFF.inst`).
+       Every other former is kept.
+     * Semantics: `Model.uswap ψ` reads `R` as `ψ R` (only `relInterp` changes); Closed and Onto
+       carry over (`closed_uswap`, `onto_uswap`), so every flag combination is covered.  Truth
+       lemma `USubst.sat_usubst`: `sat (η.toU ψ) φ ↔ sat η (WFF.usubst ψ φ)`.
+     * Theorems: `Entails.usubst`; `Derives.usubst` (sets of hypotheses, via strong
+       completeness, countable signatures); `Proof.usubst` (lists, `Nonempty`); `Proof.usubst_thm`
+       (theorems).  Hypotheses at places of the goal's tree (`HypAt`, item 8), so no side
+       condition; non-constructive (axioms propext, Classical.choice, Quot.sound).
+     * Not covered (as discussed with the user): `ψ` with parameters (V14 has no rigid objects to
+       carry them), substitution for function symbols, `=`/`≡`, base types; a constructive map on
+       derivations (preserving cut-freeness) would be the syntactic route.
 5. Old open design points to confirm: §7.2h risks (ii) (the backward strong laws under the ν route) and
    (iii) (the `WfTy.nu` restriction under B/5 against the strong axioms).
 6. The general clean-up (`docs/v12-cleanup.md`, V14 entries first: parent closure, the lift rows' parallel
@@ -1670,7 +1689,7 @@ In order.
    * Restated without `HypsIn`: `Proof.sound`, `Entails`/`Derives` (now over `Set (HypAt σ Γ)`),
      `strong_completeness`, `entails_iff`, `compactness`, `Der.sound`, `Der.cutElim`, `Der.craig`,
      `Der.subformula`, `Der.nd_iff` (right side `[.here φ]`), `Proof.cutFree`, `Proof.craig`,
-     `Proof.subformula`, `Proof.cbfBox`/`bfBox`/`bfBoxB`.  Internal machinery
+     `Proof.subformula`, `Proof.cbfBox`/`bfBox`/`bfBoxB`, `Proof.usubst`.  Internal machinery
      (`Cons`, the Henkin stages, `exists_model`) keeps own-context hypotheses.
    * A raw term with hypotheses outside the tree still exists, as raw syntax does; no public
      statement mentions one.
