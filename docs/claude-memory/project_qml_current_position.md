@@ -1807,3 +1807,11 @@ user (spec §5.20): (a) analytic naming rule, (b) cut-free completeness of tree 
   converse Barcan for necessary objects DERIVED IN K (no choice). Next: bfBox from onto box edge via a derived
   "∀ over @c A at focus ⇒ ∀ over A at c" rule (plan §8 item 1 progress note). Syntactic proofs are costly
   (formula equalities via move_subst/subst_subst each time).
+- 2026-12-16: cbfBox COMMITTED 7869b67. Then (UNCOMMITTED at time of writing): cast TACTICS in new
+  QML_v14_WffEq (wff_eq/wff_heq incl. moves of moves, tree_le, ctx_simp, ty_tac, arrow_tac, ctx_in/ctx_inc/
+  hyps_in, fact_eq; `discharge` in Barcan runs them all); Proof.bfBox = BF for necessary objects in K with
+  onto box edge; Proof.bfBoxB = BF in B with onto box conv, mirroring the textbook B proof (back along B's
+  converse arrow, name x₀ as m₀ : @c A, onto at conv, Leibniz twice) — B's frame alone is not enough, the
+  strong law is needed. Both proofs = rule applications + `all_goals discharge`. Axioms propext/Quot.sound;
+  CHOICE-OK. USER DECIDED: remaining Barcan forms + flag map are done SEMANTICALLY (no syntactic proof for
+  every case). Plan §8 item 1 updated. Next: those semantic checks.

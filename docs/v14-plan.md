@@ -1604,12 +1604,25 @@ In order.
        own branch), `Ctx.Moves.box`/`WFF.box_move` (`□` along a map), `Proof.name` (`∃m. m ≡ t`).
      * **`Proof.cbfBox`: the converse Barcan form for necessary objects, derived in K** (axioms
        propext, Quot.sound).
-     * *Next:* the Barcan form from K's onto row (`onto box edge`).  The onto axiom lives at the focus
-       and quantifies over `@c A`, while the body is at `c`.  Route: prove `∀n:@c A. goto c φ(n.at c)` at
-       the focus (all terms then address η-expansions), and turn it into `goto c ∀x:A φ(x)` by a
-       derived rule (`∀` over `@c A` at the focus gives `∀` over `A` at `c`), using
-       `Proof.instEta_iff` and the projection of an `@`-term's entry (`Subst.at_atChain`).  Then the
-       possible-object forms, then the other systems' routes.
+     * **`Proof.bfBox`: the Barcan form for necessary objects, derived in K with `onto box edge`.**
+       Route: `∀`-introduction over `@c A` at the focus (`Proof.all_at`); the onto law gives a
+       necessary object `y₀` whose value at `c` is the fresh `n` (`Proof.onto_elim`); Leibniz with
+       the body in a smaller context (`Proof.leibR`) carries the hypothesis at `y₀` (`Proof.allBox_at`)
+       across.
+     * **`Proof.bfBoxB`: the same form in B with `onto box conv`, as the textbook B proof goes.**
+       `∀`-introduction at `c` (a fresh `x₀`); back to the focus along B's converse arrow
+       (`Tree.Arrow.symm`); there `x₀` named `m₀ : @c A` (`Proof.name_elim`) and `m₀` the value
+       at `c` of a necessary object `y₀` (`Proof.onto_elim` at `conv`); the hypothesis at `y₀`
+       read at `c`; Leibniz twice.  Unlike the textbook proof, the B frame alone does not suffice:
+       naming an object of `c` as a necessary object's value needs the strong law `onto box conv`.
+     * Tactics (new module `QML_v14_WffEq`, in the library through `Barcan`): `wff_eq`/`wff_heq`
+       (formula casts through substitutions and moves, moves of moves included), `tree_le`,
+       `ctx_simp`, `ty_tac`, `arrow_tac`, `ctx_in`/`ctx_inc`/`hyps_in`, `fact_eq` (`≡`-facts through
+       weakenings), and `discharge` (in `Barcan`: all of them).  `bfBox` and `bfBoxB` are rule
+       applications ending in `all_goals discharge`.  Axioms of all three derivations: propext,
+       Quot.sound; `choice_check14` CHOICE-OK.
+     * *Decided (user, 2026-12-16):* the remaining Barcan forms and the flag map are to be done
+       semantically; no syntactic proof is needed for every case.  *Next:* those, semantically.
 2. Verify the literature claims before the write-up relies on them (Ghilardi's functor semantics;
    Areces–Blackburn–Marx; Fine; Marx–Areces; Braüner).
 3. Revisit strong D in the maps reading (user's open item, §7.2 step 3).
