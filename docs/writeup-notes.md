@@ -315,7 +315,8 @@ refinement.
 
 ## 11. How the flags depend on one another (V14, 2026-12-15)
 
-*(Paper map, `docs/v14-plan.md` §7.2l; not yet checked in Lean.)*
+*(Paper map, `docs/v14-plan.md` §7.2l.  Checked in Lean, `QML_v14_FlagMap` and `QML_v14_StrongD`:
+points 2 and 3, and point 5 but for its strictness claim; the rest not yet.)*
 
 **The flags.**
 * The weak axioms: T, D, B, 4, 5.
@@ -355,6 +356,8 @@ only through its arrow.*
   too, so K's row at `(s, u)` makes them equal.
 * Without D, a lift pair whose second world is a dead end makes the lift law identify all objects of the
   type at `s`.  This is what the law says (plan §7.2j).
+* *Checked in Lean (2026-12-17, `QML_v14_FlagMap`): `Model.ev_liftK_of_edge`; the `liftB` law, premise
+  implies `≡`, is a theorem under D and `inj box edge` (`Proof.liftB_of_edge`).*
 * *Not for `◇A`.*  `inj dia comp` and `inj dia eucl` are not given by `inj dia edge`.  Two possible
   objects absent from every successor of `t` agree there trivially, and the content map says nothing about
   them.  These rows are laws about possible objects that never appear beyond `t`.

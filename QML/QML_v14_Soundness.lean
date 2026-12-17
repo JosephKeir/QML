@@ -136,6 +136,36 @@ theorem Model.sat_serD {Γ : Ctx} {η : Env M} {φ : WFF σ (Γ.nu Γ.focus Γ.h
   obtain ⟨v, hv, hφ⟩ := h
   exact fun hn => hn v hv hφ
 
+/-- ⭐**The `liftB` law holds wherever agreement at every successor of `t` makes necessary objects
+    the same**: by the lift's own injectivity (`ev_liftK`, in `sat_law`), or by K's with D
+    (`QML_v14_FlagMap`). -/
+theorem Model.sat_liftB_of (hM : M.Full) {Γ : Ctx} {η : Env M} (hη : η.Fits Γ.tree) {k : Kind}
+    {t : Pos} (hl : Γ.tree.LiftK k Γ.focus t) {B : Ty} (x y : Term σ Γ.toView (.nu B))
+    (hinj : ∀ {G : M.frame.W → SemTy M.frame.W} {a b : M.frame.Nec (η.world Γ.focus) G},
+      (∀ u (hu : M.frame.R (η.world Γ.focus) u), M.frame.R (η.world t) u →
+        M.ev a u hu = M.ev b u hu) → a = b)
+    (h : sat η (.nu t hl.has ((WFF.eqHNu x y).move
+      (Γ.liftE Γ.focus Γ.here hl.has (Γ.liftArrow hl))))) :
+    sat η (WFF.eqH (.nu B) x y) := by
+  rw [sat_eqH hM _ hη]
+  obtain ⟨o, ho⟩ := Option.isSome_iff_exists.mp (hM _ _ x η hη)
+  obtain ⟨o', ho'⟩ := Option.isSome_iff_exists.mp (hM _ _ y η hη)
+  rw [Term.interp_nu η x] at ho ⊢
+  rw [Term.interp_nu η y] at ho' ⊢
+  obtain ⟨n, rfl, hn⟩ := Model.nuVal_some ho
+  obtain ⟨n', rfl, hn'⟩ := Model.nuVal_some ho'
+  have e : n = n' := hinj fun u hv hu => by
+    have h₁ := h u hu
+    rw [sat_move (Γ.liftE _ _ hl.has (Γ.liftArrow hl)) _
+      (Env.along_liftE η Γ _ Γ.here _ u)] at h₁
+    rw [sat_eqH hM _ (hη.push Γ.good Γ.here false hv), Term.interp_wkTo,
+      Term.interp_wkTo] at h₁
+    have e₁ : Term.interp (η.push (Γ.newAt Γ.focus) u) x.nuBody = _ := hn _ hv
+    have e₂ : Term.interp (η.push (Γ.newAt Γ.focus) u) y.nuBody = _ := hn' _ hv
+    rw [e₁, e₂] at h₁
+    exact Frame.Obj.mk_inj (Option.some.inj h₁)
+  rw [ho, ho', e]
+
 /-- ⭐**The strong laws are sound**: agreement at `t` is agreement everywhere, by the frame's
     injective maps; the onto axioms hold by `Model.Onto`. -/
 theorem sat_law (hM : M.Full) (hO : M.Onto) {Γ : Ctx} {η : Env M} (hη : η.Fits Γ.tree)
@@ -184,25 +214,8 @@ theorem sat_law (hM : M.Full) (hO : M.Onto) {Γ : Ctx} {η : Env M} (hη : η.Fi
     rw [ho, ho', M.cont_injK hs (hη.arrowK ha) hq₁ hq₂ e]
   | liftB hs hl x y =>
     have hk := hη.liftK hl
-    rw [sat_eqH hM _ hη]
-    obtain ⟨o, ho⟩ := Option.isSome_iff_exists.mp (hM _ _ x η hη)
-    obtain ⟨o', ho'⟩ := Option.isSome_iff_exists.mp (hM _ _ y η hη)
-    rw [Term.interp_nu η x] at ho ⊢
-    rw [Term.interp_nu η y] at ho' ⊢
-    obtain ⟨n, rfl, hn⟩ := Model.nuVal_some ho
-    obtain ⟨n', rfl, hn'⟩ := Model.nuVal_some ho'
-    have e : n = n' := M.ev_liftK hs hk fun u hu => by
-      have hv : M.frame.R (η.world Γ.focus) u := hk.succ hu
-      have h₁ := h u hu
-      rw [sat_move (Γ.liftE _ _ hl.has (Γ.liftArrow hl)) _
-        (Env.along_liftE η Γ _ Γ.here _ u)] at h₁
-      rw [sat_eqH hM _ (hη.push Γ.good Γ.here false hv), Term.interp_wkTo,
-        Term.interp_wkTo] at h₁
-      have e₁ : Term.interp (η.push (Γ.newAt Γ.focus) u) x.nuBody = _ := hn _ hv
-      have e₂ : Term.interp (η.push (Γ.newAt Γ.focus) u) y.nuBody = _ := hn' _ hv
-      rw [e₁, e₂] at h₁
-      exact Frame.Obj.mk_inj (Option.some.inj h₁)
-    rw [ho, ho', e]
+    exact Model.sat_liftB_of hM hη hl x y (fun hab => M.ev_liftK hs hk fun u hu =>
+      hab u (hk.succ hu) hu) h
   | @liftD k hs t hl A x y =>
     have hk := hη.liftK hl
     have hc : Γ.toView.c ≠ [] := List.cons_ne_nil _ _

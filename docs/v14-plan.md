@@ -1588,7 +1588,12 @@ In order.
    * Prove the map's implications as lemmas about the models' conditions; completeness turns them into
      derivability.  Main items:
      * strong T with a strong lift gives naming;
-     * D with K's injectivity row gives the `□A` lifts' injectivity;
+     * D with K's injectivity row gives the `□A` lifts' injectivity.  *Done (2026-12-17,
+       `QML_v14_FlagMap`): `Model.ev_liftK_of_edge` (D's successor of `t` is the focus's, K's row
+       there); `Proof.liftB_of_edge`: the `liftB` law as an implication, premise to `≡`, a theorem
+       under D and `inj box edge` at every lift pair, the lift's own flag on or off.  Soundness's
+       `liftB` case is now `Model.sat_liftB_of` (`QML_v14_Soundness`), with the lift's injectivity a
+       hypothesis, shared by both.*
      * strong D from naming, strong T for possible objects, B's row.  *Done (2026-12-17,
        `QML_v14_StrongD`): `Proof.dStrong_of_edge` (D, `onto dia edge`), `dStrong_of_loop` (T,
        `onto dia loop`), `dStrong_of_conv` (B, D, `onto dia conv`), all through

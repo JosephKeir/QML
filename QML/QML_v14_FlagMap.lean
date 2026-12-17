@@ -28,6 +28,14 @@ speak of worlds.  Such a pair, out of every world, comes from (`Kind.Supplied`):
 * B's row with B and D (a successor and the way back).
 The four rows are then theorems (`Proof.ontoBoxD_of`, `ontoDiaD_of`, `injBoxD_of`,
 `injDiaD_of`), semantically, through completeness, whether or not D's own flags are on.
+
+**D with K's injectivity row gives the `□A` lifts' injectivity** (§11 point 3).  Under D the lift
+pair's second world `v` has a successor `u`, one of the focus's by the lift; agreement at every
+successor of `v` includes agreement at `u`, and K's row makes one value in common enough
+(`Model.ev_liftK_of_edge`).  So the `liftB` law, premise implies `≡`, is a theorem at every lift
+pair of 4 or 5 (`Proof.liftB_of_edge`), with `inj box comp`/`eucl` on or off.  The `◇A` lifts
+have no such partner: K's row asks for presence at one successor, which agreement at all of them
+need not supply (an object present nowhere past `v`).
 -/
 
 namespace V14
@@ -204,7 +212,40 @@ theorem Kind.Supplied.relK {F : Frame.{u} σ} {k : Kind} (h : k.Supplied) (w : F
     exact ⟨v, h.1, hv, F.symm h.1 hv⟩
   | _ => exact h.elim
 
+/-! ## The `□A` lifts' injectivity from D and K's injectivity row -/
+
+/-- ⭐**D with K's injectivity condition for necessary objects gives the lifts'**: under D, `v`
+    has a successor `u`, which is one of `w`'s by the lift pair, and one value in common there
+    makes the objects the same. -/
+theorem Model.ev_liftK_of_edge (M : Model.{u} σ) (hD : ModalSys.D = true)
+    (he : ModalSys.inj .box .edge = true) {k : Kind} {w v : M.frame.W}
+    {G : M.frame.W → SemTy M.frame.W} {a b : M.frame.Nec w G} (hk : M.frame.LiftK k w v)
+    (h : ∀ u (hu : M.frame.R v u), M.ev a u (hk.succ hu) = M.ev b u (hk.succ hu)) : a = b :=
+  have ⟨u, hu⟩ := M.frame.serial hD v
+  M.ev_injK (k := .edge) he (hk.succ hu) (h u hu)
+
+/-- ⭐**The `liftB` law holds under D with `inj box edge`**, whether or not the lift's own flag
+    (`inj box comp`, `eucl`) is on. -/
+theorem Model.sat_liftB_of_edge (hM : M.Full) (hD : ModalSys.D = true)
+    (he : ModalSys.inj .box .edge = true) {Γ : Ctx} {η : Env M} (hη : η.Fits Γ.tree) {k : Kind}
+    {t : Pos} (hl : Γ.tree.LiftK k Γ.focus t) {B : Ty} (x y : Term σ Γ.toView (.nu B))
+    (h : sat η (.nu t hl.has ((WFF.eqHNu x y).move
+      (Γ.liftE Γ.focus Γ.here hl.has (Γ.liftArrow hl))))) :
+    sat η (WFF.eqH (.nu B) x y) :=
+  Model.sat_liftB_of hM hη hl x y (fun hab => M.ev_liftK_of_edge hD he (hη.liftK hl)
+    fun u hu => hab u _ hu) h
+
 variable [Countable σ.FuncSyms] [Countable σ.RelSyms] {Γ : Ctx}
+
+/-- ⭐**The `□A` lifts' injectivity is a theorem under D with K's injectivity row**: the `liftB`
+    law's premise implies its `≡`, at a lift pair of 4 or 5, with `inj box comp`/`eucl` on or
+    off. -/
+theorem Proof.liftB_of_edge (hD : ModalSys.D = true) (he : ModalSys.inj .box .edge = true)
+    {k : Kind} {t : Pos} (hl : Γ.tree.LiftK k Γ.focus t) {B : Ty}
+    (x y : Term σ Γ.toView (.nu B)) :
+    Nonempty (Proof σ Γ [] ((WFF.nu t hl.has ((WFF.eqHNu x y).move
+      (Γ.liftE Γ.focus Γ.here hl.has (Γ.liftArrow hl)))).imp (WFF.eqH (.nu B) x y))) :=
+  completeness fun _ hM _ _ hη => Model.sat_liftB_of_edge hM.full hD he hη hl x y
 
 /-- ⭐**D's onto row for necessary objects is a theorem** wherever an onto row for them has a
     pair out of every world: K's with D, T's with T, B's with B and D. -/
