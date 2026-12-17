@@ -10,9 +10,10 @@ Lean 4 + Mathlib formalisation of a quantified modal logic with first-class poss
   the operators (`ν.B`, `◇A`, `@t A`); everything bound at the root, pieces reached by `goto`s.
   Flags in `class ModalSys` (`QML_v14_Symbols`): the weak axioms `T`, `D`, `B`, `Four`, `Five`
   (they close the tree's arrows, `Tree.Arrow`); the strong laws `onto m k` and `inj m k`, indexed
-  by axiom `k` (edge = K, loop = T, conv = B, comp = 4, eucl = 5) and half `m` (`box`, `dia`),
-  each gated by its axiom: value pairs for K/T/B (`Tree.ArrowK`), lifts for 4/5 (`Tree.LiftK`);
-  strong D (`DStrongW`, needs D).  Every strong law is an axiom (`LawInst`, one rule `law`).
+  by axiom `k` (edge = K, loop = T, conv = B, ser = D, comp = 4, eucl = 5) and half `m` (`box`,
+  `dia`), each gated by its axiom: value pairs for K/T/B (`Tree.ArrowK`), lifts for 4/5 (`Tree.LiftK`),
+  D's rows at `ser` (some successor, from `¬ν¬`: `WFF.serD`; strong D is `onto dia ser` at `𝟙`,
+  derived in `QML_v14_StrongD`).  Every strong law is an axiom (`LawInst`, one rule `law`).
   - Proved for **every flag combination**: soundness, completeness, strong completeness and
     compactness (`QML_v14_Completeness`: `completeness`, `strong_completeness`, `compactness`),
     cut elimination (`QML_v14_SeqCut`), the subformula property (`QML_v14_Subformula`).

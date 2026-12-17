@@ -74,9 +74,45 @@ structure Model.Onto (M : Model.{u} σ) : Prop where
       ∃ p : M.frame.Pos (ws (.free s)) (fun u => SemTy.ofTy (RefMap.cons u ws) u A),
         ∀ u, M.frame.R (ws (.free V.focus)) u →
           (M.ext p u ↔ M.ext x u) ∧ ∀ hp hx, M.cont p u hp = M.cont x u hx
-  /-- Strong D: at every world some possible object of `◇𝟙` has a nonempty extent. -/
-  dStrong : ModalSys.D = true → ModalSys.DStrongW = true → ∀ w : M.frame.W,
-    ∃ p : M.frame.Pos w (fun _ => .unit), ∃ v, M.ext p v
+  /-- D's box row (strong D, `docs/v14-plan.md` §8 item 3): some successor of the focus's world
+      is a value pair for the `ν`-type, read with `ν`'s new branch there. -/
+  boxD : ModalSys.D = true → ModalSys.onto .box .ser = true → ∀ (V : View) (B : Ty)
+    (ws : WRef → M.frame.W), (∀ a b, V.tree.ArrowW a b → M.frame.R (ws a) (ws b)) →
+    (V.addChild V.focus V.here false).WfTy (.nu B) → ∃ v, M.frame.R (ws (.free V.focus)) v ∧
+      ∀ x : M.frame.Dom (ws (.free V.focus)) (SemTy.ofTy
+          (RefMap.cons v (RefMap.upd ws (V.newAt V.focus) v)) (ws (.free V.focus)) B),
+        ∃ n : M.frame.Nec (ws (.free V.focus)) (fun u => SemTy.ofTy
+            (RefMap.cons u (RefMap.upd ws (V.newAt V.focus) v)) (ws (.free V.focus)) B),
+          ∀ h, M.ev n v h = x
+  /-- D's dia row: some successor of the focus's world is a value pair for the `◇`-type, read
+      with `ν`'s new branch there. -/
+  diaD : ModalSys.D = true → ModalSys.onto .dia .ser = true → ∀ (V : View) (A : Ty)
+    (ws : WRef → M.frame.W), (∀ a b, V.tree.ArrowW a b → M.frame.R (ws a) (ws b)) →
+    (V.addChild V.focus V.here false).WfTy (.dia A) → ∃ v, M.frame.R (ws (.free V.focus)) v ∧
+      ∀ x : M.frame.Dom v (SemTy.ofTy (RefMap.cons v (RefMap.upd ws (V.newAt V.focus) v)) v A),
+        ∃ p : M.frame.Pos (ws (.free V.focus))
+            (fun u => SemTy.ofTy (RefMap.cons u (RefMap.upd ws (V.newAt V.focus) v)) u A),
+          ∃ h : M.ext p v, M.cont p v h = x
+  /-- D's box injectivity row: at some successor of the focus's world, `ν`-objects of the type
+      (read with `ν`'s new branch there) with one value there are the same.  An injectivity
+      condition, kept with the onto ones since its canonical proof needs the truth lemma. -/
+  injBoxD : ModalSys.D = true → ModalSys.inj .box .ser = true → ∀ (V : View) (B : Ty)
+    (ws : WRef → M.frame.W), (∀ a b, V.tree.ArrowW a b → M.frame.R (ws a) (ws b)) →
+    (V.addChild V.focus V.here false).WfTy (.nu B) →
+      ∃ v, ∃ hv : M.frame.R (ws (.free V.focus)) v,
+        ∀ x y : M.frame.Nec (ws (.free V.focus)) (fun u => SemTy.ofTy
+            (RefMap.cons u (RefMap.upd ws (V.newAt V.focus) v)) (ws (.free V.focus)) B),
+          M.ev y v hv = M.ev x v hv → y = x
+  /-- D's dia injectivity row: at some successor of the focus's world, possible objects of the
+      type (read with `ν`'s new branch there), both present there with one content, are the
+      same. -/
+  injDiaD : ModalSys.D = true → ModalSys.inj .dia .ser = true → ∀ (V : View) (A : Ty)
+    (ws : WRef → M.frame.W), (∀ a b, V.tree.ArrowW a b → M.frame.R (ws a) (ws b)) →
+    (V.addChild V.focus V.here false).WfTy (.dia A) →
+      ∃ v, M.frame.R (ws (.free V.focus)) v ∧
+        ∀ x y : M.frame.Pos (ws (.free V.focus))
+            (fun u => SemTy.ofTy (RefMap.cons u (RefMap.upd ws (V.newAt V.focus) v)) u A),
+          ∀ (hy : M.ext y v) (hx : M.ext x v), M.cont y v hy = M.cont x v hx → y = x
 
 variable {M : Model.{u} σ}
 
@@ -181,6 +217,162 @@ theorem Model.box_of_sat (hM : M.Full) {Γ : Ctx} {η : Env M} (hη : η.Fits Γ
     (η.wsem η.ρ₀) y₀ (.free t) hR] at hy
   exact (Frame.Obj.heq_of_eq (Option.some.inj hy)).trans (cast_heq _ x)
 
+/-- ⭐**The box injectivity law's meaning**: `ν`-objects with one value at `t` are the same. -/
+theorem Model.sat_injBox (hM : M.Full) {Γ : Ctx} {η : Env M} (hη : η.Fits Γ.tree) {B : Ty}
+    {t : Pos} (ha : Γ.tree.Arrow Γ.focus t) (hT : Γ.toView.WfTy (B.inst 0 t))
+    (hB : Γ.toView.WfTy (.nu B)) :
+    sat η (WFF.injBox (σ := σ) Γ ha hT hB) ↔
+      ∀ x y : M.frame.Nec (η.world Γ.focus)
+          (fun u => η.semTy (Bnd.cons u η.ρ₀) (η.world Γ.focus) B),
+        M.ev y (η.world t) (hη.arrow ha) = M.ev x (η.world t) (hη.arrow ha) → y = x := by
+  have hR : M.frame.R (η.world Γ.focus) (η.world t) := hη.arrow ha
+  have hne : (⟨Γ.focus, .bnd Γ.sd⟩ : Root) ≠ ⟨Γ.focus, .bnd (Γ.bind (.nu B) hB).sd⟩ := by
+    rw [Ctx.sd_bind]
+    intro e
+    injection e with _ e
+    injection e with e
+    omega
+  have hS : ∀ o, (η.set ⟨Γ.focus, .bnd Γ.sd⟩ o).semTy = η.semTy := fun o =>
+    funext fun ρ => funext fun w => funext fun A =>
+      Env.semTy_world (η := η.set _ o) (η' := η) rfl ρ w A
+  unfold WFF.injBox
+  simp only [sat]
+  refine forall_congr' fun x => ?_
+  unfold Env.sem
+  rw [hS]
+  refine forall_congr' fun y => ?_
+  have hf₁ := hη.set (.nu B) hB x
+  have hf₂ := fun y' => hf₁.set (Γ := Γ.bind (.nu B) hB) (.nu B) (hB.mono (Γ.le_bind _ hB)) y'
+  unfold Env.sem at hf₂
+  rw [hS] at hf₂
+  replace hf₂ := hf₂ y
+  rw [sat_eqH hM _ hf₂, sat_eqH hM _ hf₂, Term.interp_eta _ _ _ _ _ hf₂,
+    Term.interp_eta _ _ _ _ _ hf₂, Term.interp_eta _ _ _ _ _ hf₂,
+    Term.interp_eta _ _ _ _ _ hf₂]
+  simp only [Env.get]
+  erw [Env.set_root_eq _ _ rfl, Env.set_root_ne _ _ hne, Env.set_root_eq _ _ rfl]
+  simp only [Option.bind_some]
+  erw [M.stepObj_app (η.wsem η.ρ₀) y (.free t) hR, M.stepObj_app (η.wsem η.ρ₀) x (.free t) hR]
+  constructor
+  · intro h e
+    exact Frame.Obj.mk_inj (Option.some.inj (h (congrArg (fun z => some (⟨η.world Γ.focus,
+      η.semTy (Bnd.cons (η.world t) η.ρ₀) (η.world Γ.focus) B, z⟩ : M.frame.Obj)) e)))
+  · intro h e
+    exact congrArg (fun z => some (⟨η.world Γ.focus, η.sem (η.world Γ.focus) (.nu B), z⟩ :
+      M.frame.Obj)) (h (Frame.Obj.mk_inj (Option.some.inj e)))
+
+open Classical in
+/-- A possible object's step at a reference whose world is known. -/
+theorem Model.stepObj_dia_eq (ws : WRef → M.frame.W) {w w' v : M.frame.W} {G : M.Fam w}
+    (p : M.frame.Pos w G) (u : WRef) (hu : ws u = v) :
+    M.stepObj ws ⟨w', .dia w G, p⟩ (.dia u) =
+      if h : M.ext p v then some ⟨v, G v, M.cont p v h⟩ else none := by
+  subst hu
+  rfl
+
+/-- ⭐**The dia injectivity law's meaning**: possible objects both present at `t` with one
+    content there are the same. -/
+theorem Model.sat_injDia (hM : M.Full) {Γ : Ctx} {η : Env M} (hη : η.Fits Γ.tree) {A : Ty}
+    {t : Pos} (ha : Γ.tree.Arrow Γ.focus t) (hT : Γ.toView.WfTy (.at (.free t) (A.inst 0 t)))
+    (hA : Γ.toView.WfTy (.dia A)) :
+    sat η (WFF.injDia (σ := σ) Γ ha hT hA) ↔
+      ∀ x y : M.frame.Pos (η.world Γ.focus) (fun u => η.semTy (Bnd.cons u η.ρ₀) u A),
+        ∀ (hy : M.ext y (η.world t)) (hx : M.ext x (η.world t)),
+          M.cont y (η.world t) hy = M.cont x (η.world t) hx → y = x := by
+  have hne : (⟨Γ.focus, .bnd Γ.sd⟩ : Root) ≠ ⟨Γ.focus, .bnd (Γ.bind (.dia A) hA).sd⟩ := by
+    rw [Ctx.sd_bind]
+    intro e
+    injection e with _ e
+    injection e with e
+    omega
+  have hS : ∀ o, (η.set ⟨Γ.focus, .bnd Γ.sd⟩ o).semTy = η.semTy := fun o =>
+    funext fun ρ => funext fun w => funext fun A =>
+      Env.semTy_world (η := η.set _ o) (η' := η) rfl ρ w A
+  unfold WFF.injDia
+  simp only [sat]
+  refine forall_congr' fun x => ?_
+  unfold Env.sem
+  rw [hS]
+  refine forall_congr' fun y => ?_
+  have hf₁ := hη.set (.dia A) hA x
+  have hf₂ := fun y' => hf₁.set (Γ := Γ.bind (.dia A) hA) (.dia A) (hA.mono (Γ.le_bind _ hA)) y'
+  unfold Env.sem at hf₂
+  rw [hS] at hf₂
+  replace hf₂ := hf₂ y
+  have hf₃ := fun (hy : M.ext y (η.world t)) (hx : M.ext x (η.world t)) =>
+    (hf₂.openW (y := Γ.contO hA t) (by
+      simp only [Env.get]
+      erw [Env.set_root_eq _ _ rfl]
+      simp only [Option.bind_some]
+      erw [Model.stepObj_dia_eq (v := η.world t) (η.wsem η.ρ₀) y (.free t) rfl]
+      rw [dif_pos hy]
+      rfl)).openW (y := .step Γ.slotN (.dia (.free t))) (by
+      simp only [Env.get]
+      erw [Env.set_root_ne _ _ hne, Env.set_root_eq _ _ rfl]
+      simp only [Option.bind_some]
+      erw [Model.stepObj_dia_eq (v := η.world t) (η.wsem η.ρ₀) x (.free t) rfl]
+      rw [dif_pos hx]
+      rfl)
+  rw [sat_eqH hM _ hf₂, Term.interp_eta _ _ _ _ _ hf₂, Term.interp_eta _ _ _ _ _ hf₂]
+  constructor
+  · intro h hy hx e
+    refine Frame.Obj.mk_inj (Option.some.inj ?_)
+    erw [Env.get, Env.get, Env.set_root_eq _ _ rfl, Env.set_root_ne _ _ hne,
+      Env.set_root_eq _ _ rfl] at h
+    refine h ⟨?_, ?_, ?_⟩
+    · simp only [Env.get]
+      erw [Env.set_root_eq _ _ rfl]
+      simp only [Option.bind_some]
+      erw [Model.stepObj_dia_eq (v := η.world t) (η.wsem η.ρ₀) y (.free t) rfl]
+      rw [dif_pos hy]
+      rfl
+    · simp only [Env.get]
+      erw [Env.set_root_ne _ _ hne, Env.set_root_eq _ _ rfl]
+      simp only [Option.bind_some]
+      erw [Model.stepObj_dia_eq (v := η.world t) (η.wsem η.ρ₀) x (.free t) rfl]
+      rw [dif_pos hx]
+      rfl
+    · rw [sat_eqH hM _ (hf₃ hy hx), Term.interp_eta _ _ _ _ _ (hf₃ hy hx),
+        Term.interp_eta _ _ _ _ _ (hf₃ hy hx)]
+      simp only [Env.get]
+      erw [Env.set_root_eq _ _ rfl, Env.set_root_ne _ _ hne, Env.set_root_eq _ _ rfl]
+      simp only [Option.bind_some]
+      erw [Model.stepObj_dia_eq (v := η.world t) (η.wsem η.ρ₀) y (.free t) rfl,
+        Model.stepObj_dia_eq (v := η.world t) (η.wsem η.ρ₀) x (.free t) rfl]
+      rw [dif_pos hy, dif_pos hx]
+      exact congrArg (fun z => some (⟨η.world t, η.semTy (Bnd.cons (η.world t) η.ρ₀)
+        (η.world t) A, z⟩ : M.frame.Obj)) e
+  · rintro H ⟨s₁, s₂, hq⟩
+    have hy : M.ext y (η.world t) := by
+      by_contra hn
+      simp only [Env.get] at s₁
+      erw [Env.set_root_eq _ _ rfl] at s₁
+      simp only [Option.bind_some] at s₁
+      erw [Model.stepObj_dia_eq (v := η.world t) (η.wsem η.ρ₀) y (.free t) rfl] at s₁
+      rw [dif_neg hn] at s₁
+      exact absurd s₁ (by simp)
+    have hx : M.ext x (η.world t) := by
+      by_contra hn
+      simp only [Env.get] at s₂
+      erw [Env.set_root_ne _ _ hne, Env.set_root_eq _ _ rfl] at s₂
+      simp only [Option.bind_some] at s₂
+      erw [Model.stepObj_dia_eq (v := η.world t) (η.wsem η.ρ₀) x (.free t) rfl] at s₂
+      rw [dif_neg hn] at s₂
+      exact absurd s₂ (by simp)
+    rw [sat_eqH hM _ (hf₃ hy hx), Term.interp_eta _ _ _ _ _ (hf₃ hy hx),
+      Term.interp_eta _ _ _ _ _ (hf₃ hy hx)] at hq
+    simp only [Env.get] at hq
+    erw [Env.set_root_eq _ _ rfl, Env.set_root_ne _ _ hne, Env.set_root_eq _ _ rfl] at hq
+    simp only [Option.bind_some] at hq
+    erw [Model.stepObj_dia_eq (v := η.world t) (η.wsem η.ρ₀) y (.free t) rfl,
+      Model.stepObj_dia_eq (v := η.world t) (η.wsem η.ρ₀) x (.free t) rfl] at hq
+    rw [dif_pos hy, dif_pos hx] at hq
+    have e := H hy hx (Frame.Obj.mk_inj (Option.some.inj hq))
+    simp only [Env.get]
+    erw [Env.set_root_eq _ _ rfl, Env.set_root_ne _ _ hne, Env.set_root_eq _ _ rfl]
+    exact congrArg (fun z => some (⟨η.world Γ.focus, η.sem (η.world Γ.focus) (.dia A), z⟩ :
+      M.frame.Obj)) e
+
 /-- A possible object in a family equal to another, with a content, is one there. -/
 theorem Model.pos_transfer {w v : M.frame.W} {G₁ G₂ : M.frame.W → SemTy M.frame.W}
     (eG : G₁ = G₂) (p : M.frame.Pos w G₁) (x : M.frame.Dom v (G₂ v)) (hp : M.ext p v)
@@ -240,6 +432,25 @@ theorem Model.dia_transfer {w₁ w₂ v₁ v₂ : M.frame.W} {G₁ G₂ : M.fram
     (P : ∀ x : M.frame.Dom v₁ (G₁ v₁),
       ∃ p : M.frame.Pos w₁ G₁, ∃ h : M.ext p v₁, M.cont p v₁ h = x) :
     ∀ x : M.frame.Dom v₂ (G₂ v₂), ∃ p : M.frame.Pos w₂ G₂, ∃ h : M.ext p v₂, M.cont p v₂ h = x := by
+  subst ew ev eG
+  exact P
+
+/-- Injectivity at a successor carries along equal worlds and families. -/
+theorem Model.injB_transfer {w₁ w₂ v₁ v₂ : M.frame.W} {G₁ G₂ : M.frame.W → SemTy M.frame.W}
+    (ew : w₁ = w₂) (ev : v₁ = v₂) (eG : G₁ = G₂) (h₁ : M.frame.R w₁ v₁)
+    (h₂ : M.frame.R w₂ v₂)
+    (P : ∀ x y : M.frame.Nec w₁ G₁, M.ev y v₁ h₁ = M.ev x v₁ h₁ → y = x) :
+    ∀ x y : M.frame.Nec w₂ G₂, M.ev y v₂ h₂ = M.ev x v₂ h₂ → y = x := by
+  subst ew ev eG
+  exact P
+
+/-- Dia injectivity at a world carries along equal worlds and families. -/
+theorem Model.injD_transfer {w₁ w₂ v₁ v₂ : M.frame.W} {G₁ G₂ : M.frame.W → SemTy M.frame.W}
+    (ew : w₁ = w₂) (ev : v₁ = v₂) (eG : G₁ = G₂)
+    (P : ∀ x y : M.frame.Pos w₁ G₁, ∀ (hy : M.ext y v₁) (hx : M.ext x v₁),
+      M.cont y v₁ hy = M.cont x v₁ hx → y = x) :
+    ∀ x y : M.frame.Pos w₂ G₂, ∀ (hy : M.ext y v₂) (hx : M.ext x v₂),
+      M.cont y v₂ hy = M.cont x v₂ hx → y = x := by
   subst ew ev eG
   exact P
 
@@ -442,15 +653,6 @@ theorem Model.sat_ontoLiftB (hM : M.Full) {Γ : Ctx} {η : Env M} (hη : η.Fits
     exact congrArg some (Frame.Obj.mk_heq (Env.semTy_world (η := η.set ⟨Γ.focus, .bnd Γ.sd⟩
       ⟨η.world Γ.focus, η.sem (η.world Γ.focus) (.at (.free t) A.boxT), x⟩) (η' := η) rfl _ _ _)
       ((Model.ev_cast_heq eG n _).trans (heq_of_eq (hn u hv _))))
-
-open Classical in
-/-- A possible object's step at a reference whose world is known. -/
-theorem Model.stepObj_dia_eq (ws : WRef → M.frame.W) {w w' v : M.frame.W} {G : M.Fam w}
-    (p : M.frame.Pos w G) (u : WRef) (hu : ws u = v) :
-    M.stepObj ws ⟨w', .dia w G, p⟩ (.dia u) =
-      if h : M.ext p v then some ⟨v, G v, M.cont p v h⟩ else none := by
-  subst hu
-  rfl
 
 /-- A possible object read in an equal family has the same extent. -/
 theorem Model.ext_cast {w v : M.frame.W} {G₁ G₂ : M.frame.W → SemTy M.frame.W} (eG : G₁ = G₂)

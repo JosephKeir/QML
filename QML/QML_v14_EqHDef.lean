@@ -228,25 +228,69 @@ def WFF.ontoDia (Γ : Ctx) {A : Ty} {t : Pos} (ha : Γ.tree.Arrow Γ.focus t)
       ⟨rfl, (Tree.le_openW (Γ.bind₂ hT hA).tree (Γ.contO hT t)).ref (Γ.ty_slotN hT hA).2⟩
       hX)))))
 
+/-- ⭐**The box injectivity law, as an axiom**, at an arrow `Γ.focus → t` (D's rows, plan §8
+    item 3): `ν`-objects with one value at `t` are the same,
+    `∀x y : ν.B. x.app t ≡ y.app t → x ≡ y`. -/
+def WFF.injBox (Γ : Ctx) {B : Ty} {t : Pos} (ha : Γ.tree.Arrow Γ.focus t)
+    (hT : Γ.toView.WfTy (B.inst 0 t)) (hB : Γ.toView.WfTy (.nu B)) : WFF σ Γ :=
+  have hle := Γ.le_bind₂ hB hB
+  .all _ hB (.all _ _ (.imp
+    (WFF.eqH (B.inst 0 t)
+      (Term.eta _ (.step (Γ.slotO hB) (.app (.free t)))
+        ⟨rfl, B, ((Γ.bind _ hB).ty_slot (.nu B) _).2, hle.sk.arrow ha, rfl⟩ (hT.mono hle))
+      (Term.eta _ (.step Γ.slotN (.app (.free t)))
+        ⟨rfl, B, (Γ.ty_slotN hB hB).2, hle.sk.arrow ha, rfl⟩ (hT.mono hle)))
+    (WFF.eqH (.nu B)
+      (Term.eta _ (Γ.slotO hB) ((Γ.bind _ hB).ty_slot (.nu B) _) (hB.mono hle))
+      (Term.eta _ Γ.slotN (Γ.ty_slotN hB hB) (hB.mono hle)))))
+
+/-- The outer slot `n`'s content at a successor `t` is a possible content in the inner body. -/
+theorem Ctx.wit_contN (Γ : Ctx) {A U : Ty} (hA : Γ.toView.WfTy (.dia A)) (hU : Γ.toView.WfTy U)
+    {t : Pos} (ha : Γ.tree.Arrow Γ.focus t) :
+    (Γ.bind₂ hA hU).tree.Wit (.step Γ.slotN (.dia (.free t))) (A.inst 0 t) :=
+  ⟨A, (Γ.ty_slotN hA hU).2, (Γ.le_bind₂ hA hU).sk.arrow ha, rfl⟩
+
+/-- The dia injectivity law's premise context: at `t`, both contents opened. -/
+abbrev Ctx.injDiaCtx (Γ : Ctx) {A : Ty} (hA : Γ.toView.WfTy (.dia A)) {t : Pos}
+    (ha : Γ.tree.Arrow Γ.focus t) : Ctx :=
+  (Γ.ontoDiaCtx hA hA ha).openW (.step Γ.slotN (.dia (.free t)))
+    ⟨_, (Tree.le_openW _ (Γ.contO hA t)).wit (Γ.wit_contN hA hA ha)⟩
+
+theorem Ctx.le_injDia (Γ : Ctx) {A : Ty} (hA : Γ.toView.WfTy (.dia A)) {t : Pos}
+    (ha : Γ.tree.Arrow Γ.focus t) : Γ.tree.Le (Γ.injDiaCtx hA ha).tree :=
+  (Γ.le_ontoDia hA hA ha).trans (Tree.le_openW _ (.step Γ.slotN (.dia (.free t))))
+
+/-- ⭐**The dia injectivity law, as an axiom**, at an arrow `Γ.focus → t` (D's rows, plan §8
+    item 3): possible objects both present at `t` with one content there are the same,
+    `∀o o' : ◇A. goto t ◇⁰_{o.dia t} ◇⁰_{o'.dia t} (o.dia t ≡ o'.dia t) → o ≡ o'`. -/
+def WFF.injDia (Γ : Ctx) {A : Ty} {t : Pos} (ha : Γ.tree.Arrow Γ.focus t)
+    (hT : Γ.toView.WfTy (.at (.free t) (A.inst 0 t))) (hA : Γ.toView.WfTy (.dia A)) :
+    WFF σ Γ :=
+  have hle := Γ.le_bind₂ hA hA
+  have hw := Γ.wit_contO hA hA ha
+  have hwN := (Tree.le_openW _ (Γ.contO hA t)).wit (Γ.wit_contN hA hA ha)
+  have hX : (Γ.injDiaCtx hA ha).tree.WfTy t (A.inst 0 t) :=
+    (Tree.WfTy.at_inv hT).2.mono (Γ.le_injDia hA ha)
+  .all _ hA (.all _ (hA.mono (Γ.le_bind _ hA)) (.imp
+    (.goto t (hle.sk.arrow ha) (.opn (Γ.contO hA t) ⟨_, hw⟩
+      (.opn (.step Γ.slotN (.dia (.free t))) ⟨_, hwN⟩ (WFF.eqH (A.inst 0 t)
+      (Term.eta _ (Γ.contO hA t)
+        ⟨rfl, (Tree.le_openW _ (.step Γ.slotN (.dia (.free t)))).ref
+          (((Tree.le_openW _ (Γ.contO hA t)).wit hw).ref hw.opened_openW)⟩ hX)
+      (Term.eta _ (.step Γ.slotN (.dia (.free t)))
+        ⟨rfl, ((Tree.le_openW _ (.step Γ.slotN (.dia (.free t)))).wit hwN).ref
+          hwN.opened_openW⟩ hX)))))
+    (WFF.eqH (.dia A)
+      (Term.eta _ (Γ.slotO hA) ((Γ.bind _ hA).ty_slot (.dia A) _) (hA.mono hle))
+      (Term.eta _ Γ.slotN (Γ.ty_slotN hA hA) (hA.mono hle)))))
+
 /-- `◇𝟙` is well formed anywhere. -/
 theorem Ctx.wfTy_diaUnit (Γ : Ctx) : Γ.toView.WfTy (.dia .unit) := .dia fun _ _ _ => .unit
 
-/-- ⭐**Strong D** (step 5c): some possible object has a nonempty extent, `∃o : ◇𝟙. ◇_o ⊤`. -/
+/-- ⭐**Strong D** (step 5c): some possible object has a nonempty extent, `∃o : ◇𝟙. ◇_o ⊤`.  No
+    longer an axiom: D's dia onto row at `𝟙`, derived (`Proof.dStrong`, `QML_v14_StrongD`). -/
 def WFF.dStrong (Γ : Ctx) : WFF σ Γ :=
   .ex (.dia .unit) Γ.wfTy_diaUnit
     (.diaX (.root ⟨Γ.focus, .bnd Γ.sd⟩) ⟨.unit, Γ.ty_slot _ Γ.wfTy_diaUnit⟩ .top)
-
-/-- Strong D's shape, congruent in its type, its `ν`'s world, the move and the content. -/
-theorem WFF.dStrong_congr {Γ : Ctx} {U U' : Ty} {m m' t t' : Pos} {y y' : Addr} (eU : U = U')
-    (em : m = m') (et : t = t') (ey : y = y') {hU : Γ.toView.WfTy U} {hU' : Γ.toView.WfTy U'}
-    {hm : (Γ.bind U hU).tree.Has m} {hm' : (Γ.bind U' hU').tree.Has m'}
-    {ha : ((Γ.bind U hU).nu m hm).tree.Arrow ((Γ.bind U hU).nu m hm).focus t}
-    {ha' : ((Γ.bind U' hU').nu m' hm').tree.Arrow ((Γ.bind U' hU').nu m' hm').focus t'}
-    {hy : ∃ X, (((Γ.bind U hU).nu m hm).goto t ha).tree.Wit y X}
-    {hy' : ∃ X, (((Γ.bind U' hU').nu m' hm').goto t' ha').tree.Wit y' X} :
-    WFF.ex (σ := σ) U hU (.imp (.nu m hm (.goto t ha (.imp (.opn y hy .top) .bot))) .bot) =
-      WFF.ex U' hU' (.imp (.nu m' hm' (.goto t' ha' (.imp (.opn y' hy' .top) .bot))) .bot) := by
-  subst eU em et ey
-  rfl
 
 end V14

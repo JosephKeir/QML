@@ -103,7 +103,12 @@ theorem Model.one_onto : (Model.one σ).Onto :=
     fun _ _ _ _ _ _ _ _ _ _ => ⟨(PUnit.unit : PUnit.{1}), fun _ _ _ => Frame.one.eq _ _⟩,
     fun _ _ _ _ _ _ _ _ _ _ => ⟨(PUnit.unit : PUnit.{1}), fun _ _ => ⟨Iff.rfl, fun _ _ =>
       Frame.one.eq _ _⟩⟩,
-    fun _ _ w => ⟨(PUnit.unit : PUnit.{1}), w, trivial⟩⟩
+    fun _ _ V _ ws _ _ => ⟨ws (.free V.focus), trivial, fun _ =>
+      ⟨(PUnit.unit : PUnit.{1}), fun _ => Frame.one.eq _ _⟩⟩,
+    fun _ _ V _ ws _ _ => ⟨ws (.free V.focus), trivial, fun _ =>
+      ⟨(PUnit.unit : PUnit.{1}), trivial, Frame.one.eq _ _⟩⟩,
+    fun _ _ V _ ws _ _ => ⟨ws (.free V.focus), trivial, fun _ _ _ => rfl⟩,
+    fun _ _ V _ ws _ _ => ⟨ws (.free V.focus), trivial, fun _ _ _ _ _ => rfl⟩⟩
 
 /-! ## Every term has a value there -/
 

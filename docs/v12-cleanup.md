@@ -407,6 +407,15 @@ with `⇑`/B, §12.61-12.62), K5/KD5 and the single-lift flags (`docs/claude-mem
   `Tree.WfTy.inst_arrow`/`inst_arrow_dia` (`QML_v14_LeibRel`) sit above `QML_v14_Proof`, so the
   lift formulas derive well-formedness from `nu_inv`/`dia_inv` directly; moving them down
   would need `View.Moves.wfTy` moved too.
+* **V14 `Model.Onto` holds injectivity conditions too** (2026-12-17, plan §8 item 3).  D's inj
+  rows (`injBoxD`, `injDiaD`) are fields of `Model.Onto` (`QML_v14_Onto`), not `Model`.  Their
+  canonical proof needs the truth lemma, and `Model`'s fields are proved before it.  `Onto` is now
+  "the strong-law conditions proved through the truth lemma"; rename it (e.g. `Model.Laws`), or
+  move K/T/B's inj conditions there too for uniformity.  The four D canonical cases
+  (`Canon.onto`, `QML_v14_CanonOnto`) repeat one route (stage, `d_posMap`, truth lemma,
+  `serD_succ`, move, transfer); one lemma parametrised by the row would share it.  Likewise the
+  four soundness cases (`QML_v14_Soundness`), which differ only in the meaning lemma and the
+  transfer.
 * **V14 canonical model, misplaced term lemmas** (2026-12-14): `QML_v14_CanonClosed` proves
   term-level facts in `namespace Canon` (`Term.diaAt_move_of`, `Term.move_heq_view`,
   `Term.diaBodyTm_cast_diatm`, `Term.diaHeld_cast_diatm`, `Term.nuBody_cast_nutm`,

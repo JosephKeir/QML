@@ -318,7 +318,8 @@ theorem closed_uswap (hM : M.Closed) : (M.uswap ψ).Closed := by
   exact he
 
 theorem onto_uswap (hO : M.Onto) : (M.uswap ψ).Onto :=
-  ⟨hO.box, hO.dia, hO.liftB, hO.liftD, hO.liftBE, hO.liftDE, hO.dStrong⟩
+  ⟨hO.box, hO.dia, hO.liftB, hO.liftD, hO.liftBE, hO.liftDE, hO.boxD, hO.diaD, hO.injBoxD,
+    hO.injDiaD⟩
 
 /-! ### Placing, semantically -/
 

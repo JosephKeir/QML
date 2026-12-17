@@ -134,6 +134,45 @@ theorem WFF.ontoBox_subst {θ : Subst σ} {Γ Δ : Ctx} (h : θ.OnC Γ Δ) {B : 
     show SubE.ren (.root ⟨Γ.focus, .bnd Δ.sd⟩) = _
     rw [ef]
 
+/-- ⭐**The box injectivity law under a substitution**: the slots go to the target's slots. -/
+theorem WFF.injBox_subst {θ : Subst σ} {Γ Δ : Ctx} (h : θ.OnC Γ Δ) {B : Ty} {t : Pos}
+    (ha : Γ.tree.Arrow Γ.focus t) (hT : Γ.toView.WfTy (B.inst 0 t))
+    (hB : Γ.toView.WfTy (.nu B)) (ha' : Δ.tree.Arrow Δ.focus t)
+    (hT' : Δ.toView.WfTy (B.inst 0 t)) (hB' : Δ.toView.WfTy (.nu B)) :
+    WFF.subst h (WFF.injBox (σ := σ) Γ ha hT hB) = WFF.injBox Δ ha' hT' hB' := by
+  have ef : Γ.focus = Δ.focus := h.view.focus.symm
+  have hne : (⟨Γ.focus, .bnd Γ.sd⟩ : Root) ≠ ⟨Γ.focus, .bnd (Γ.bind (.nu B) hB).sd⟩ := by
+    rw [Ctx.sd_bind]
+    intro e
+    injection e with _ e
+    injection e with e
+    omega
+  unfold WFF.injBox
+  simp only [WFF.subst, WFF.subst_eqH]
+  refine WFF.all_all_imp_eqH_congr rfl (heq_of_eq ?_) (heq_of_eq ?_) ?_ ?_
+  · refine (Term.subst_eta' _ _ _ _).trans
+      (SubE.toTermT_congr (e' := .ren ((Δ.slotO hB').step (.app (.free t)))) ?_ _ _ _ _)
+    refine (congrArg (fun e => SubE.proj e (.app (.free t))) (Subst.set_self _ _ _)).trans ?_
+    change SubE.ren (.step (.root ⟨Γ.focus, .bnd (Δ.bind (.nu B) _).sd⟩)
+      (.app (.free t))) = _
+    rw [ef]
+  · refine (Term.subst_eta' _ _ _ _).trans
+      (SubE.toTermT_congr (e' := .ren (Δ.slotN.step (.app (.free t)))) ?_ _ _ _ _)
+    refine (congrArg (fun e => SubE.proj e (.app (.free t)))
+      ((Subst.set_ne hne).trans (Subst.set_self _ _ _))).trans ?_
+    change SubE.ren (.step (.root ⟨Γ.focus, .bnd Δ.sd⟩) (.app (.free t))) = _
+    rw [ef]
+  · refine (Term.subst_eta' _ _ _ _).trans
+      (SubE.toTermT_congr (e' := .ren (Δ.slotO hB')) ?_ _ _ _ _)
+    refine (Subst.set_self _ _ _).trans ?_
+    change SubE.ren (.root ⟨Γ.focus, .bnd (Δ.bind (.nu B) _).sd⟩) = _
+    rw [ef]
+  · refine (Term.subst_eta' _ _ _ _).trans
+      (SubE.toTermT_congr (e' := .ren Δ.slotN) ?_ _ _ _ _)
+    refine (Subst.set_ne hne).trans ((Subst.set_self _ _ _).trans ?_)
+    show SubE.ren (.root ⟨Γ.focus, .bnd Δ.sd⟩) = _
+    rw [ef]
+
 /-- An entry renaming to an address, as a term in the dia onto law's body, is the address's
     η-expansion there, the opened content moved along. -/
 theorem SubE.toTermT_dshape_heq {Γ : Ctx} {T U X : Ty} {t : Pos} {y y' w' : Addr} (ey : y = y')
@@ -193,6 +232,86 @@ theorem WFF.ontoDia_subst {θ : Subst σ} {Γ Δ : Ctx} (h : θ.OnC Γ Δ) {A : 
       ((Subst.set_ne hne).trans (Subst.set_self _ _ _))).trans ?_
     change SubE.ren (.step (.root ⟨Γ.focus, .bnd Δ.sd⟩) (.at (.free t))) = _
     rw [ef]
+
+/-- An entry renaming to an address, as a term in the dia injectivity law's premise, is the
+    address's η-expansion there, the opened contents moved along. -/
+theorem SubE.toTermT_ishape_heq {Γ : Ctx} {T X : Ty} {t : Pos} {y y' z z' w' : Addr}
+    (ey : y = y') (ez : z = z') {e : SubE σ} (he : e = .ren w')
+    {hT : Γ.toView.WfTy T} {hU : (Γ.bind T hT).toView.WfTy T}
+    {ha : ((Γ.bind T hT).bind T hU).tree.Arrow ((Γ.bind T hT).bind T hU).focus t}
+    {hy : ∃ Y, (((Γ.bind T hT).bind T hU).goto t ha).tree.Wit y Y}
+    {hy' : ∃ Y, (((Γ.bind T hT).bind T hU).goto t ha).tree.Wit y' Y}
+    {hz : ∃ Z, ((((Γ.bind T hT).bind T hU).goto t ha).openW y hy).tree.Wit z Z}
+    {hz' : ∃ Z, ((((Γ.bind T hT).bind T hU).goto t ha).openW y' hy').tree.Wit z' Z}
+    {h : e.Fits (Γ.ishape hT hU ha hy hz).tree (Γ.ishape hT hU ha hy hz).focus X}
+    {hX : (Γ.ishape hT hU ha hy hz).toView.tree.WfTy (Γ.ishape hT hU ha hy hz).focus X}
+    {hw' : (Γ.ishape hT hU ha hy' hz').toView.Ty w' X}
+    {hX' : (Γ.ishape hT hU ha hy' hz').toView.tree.WfTy (Γ.ishape hT hU ha hy' hz').focus X} :
+    HEq (e.toTermT (W := (Γ.ishape hT hU ha hy hz).toView) h hX)
+      (Term.eta (σ := σ) X w' hw' hX') := by
+  subst ey ez he
+  rfl
+
+/-- ⭐**The dia injectivity law under a substitution**: the slots go to the target's slots. -/
+theorem WFF.injDia_subst {θ : Subst σ} {Γ Δ : Ctx} (h : θ.OnC Γ Δ) {A : Ty} {t : Pos}
+    (ha : Γ.tree.Arrow Γ.focus t) (hT : Γ.toView.WfTy (.at (.free t) (A.inst 0 t)))
+    (hA : Γ.toView.WfTy (.dia A)) (ha' : Δ.tree.Arrow Δ.focus t)
+    (hT' : Δ.toView.WfTy (.at (.free t) (A.inst 0 t))) (hA' : Δ.toView.WfTy (.dia A)) :
+    WFF.subst h (WFF.injDia (σ := σ) Γ ha hT hA) = WFF.injDia Δ ha' hT' hA' := by
+  have ef : Γ.focus = Δ.focus := h.view.focus.symm
+  have hne : (⟨Γ.focus, .bnd Γ.sd⟩ : Root) ≠ ⟨Γ.focus, .bnd (Γ.bind (.dia A) hA).sd⟩ := by
+    rw [Ctx.sd_bind]
+    intro e
+    injection e with _ e
+    injection e with e
+    omega
+  unfold WFF.injDia
+  simp only [WFF.subst, WFF.subst_eqH]
+  have eO : ∀ θ' : Subst σ, θ'.root ⟨Γ.focus, .bnd (Γ.bind _ hA).sd⟩ =
+      .ren (.root ⟨Δ.focus, .bnd (Δ.bind _ hA').sd⟩) →
+      θ'.at (Γ.contO hA t) = .ren (Δ.contO hA' t) := fun θ' e => by
+    change (θ'.root _).proj _ = _
+    rw [e]
+    rfl
+  have hO : ∀ θ' : Subst σ, θ'.root ⟨Γ.focus, .bnd (Γ.bind _ hA).sd⟩ =
+      .ren (.root ⟨Δ.focus, .bnd (Δ.bind _ hA').sd⟩) →
+      θ'.wit (Γ.contO hA t) = Δ.contO hA' t := fun θ' e => by
+    unfold Subst.wit
+    rw [eO θ' e]
+    rfl
+  have eN : ∀ θ' : Subst σ, θ'.root ⟨Γ.focus, .bnd Γ.sd⟩ = .ren (.root ⟨Δ.focus, .bnd Δ.sd⟩) →
+      θ'.at (.step Γ.slotN (.dia (.free t))) = .ren (.step Δ.slotN (.dia (.free t))) :=
+    fun θ' e => by
+      change (θ'.root _).proj _ = _
+      rw [e]
+      rfl
+  have hN : ∀ θ' : Subst σ, θ'.root ⟨Γ.focus, .bnd Γ.sd⟩ = .ren (.root ⟨Δ.focus, .bnd Δ.sd⟩) →
+      θ'.wit (.step Γ.slotN (.dia (.free t))) = .step Δ.slotN (.dia (.free t)) := fun θ' e => by
+    unfold Subst.wit
+    rw [eN θ' e]
+    rfl
+  have hr : ∀ θ' : Subst σ, θ' = (θ.under Γ.focus Γ.sd Δ.sd).under
+      (Γ.bind _ hA).focus (Γ.bind _ hA).sd (Δ.bind _ hA').sd →
+      θ'.root ⟨Γ.focus, .bnd (Γ.bind _ hA).sd⟩ =
+        .ren (.root ⟨Δ.focus, .bnd (Δ.bind _ hA').sd⟩) := fun θ' e => by
+    subst e
+    exact (Subst.set_self _ _ _).trans (by change SubE.ren (.root ⟨Γ.focus, _⟩) = _; rw [ef])
+  have hrN : ∀ θ' : Subst σ, θ' = (θ.under Γ.focus Γ.sd Δ.sd).under
+      (Γ.bind _ hA).focus (Γ.bind _ hA).sd (Δ.bind _ hA').sd →
+      θ'.root ⟨Γ.focus, .bnd Γ.sd⟩ = .ren (.root ⟨Δ.focus, .bnd Δ.sd⟩) := fun θ' e => by
+    subst e
+    exact (Subst.set_ne hne).trans ((Subst.set_self _ _ _).trans (by rw [ef]))
+  refine WFF.ishape_congr rfl rfl (hO _ (hr _ rfl)) (hN _ (hrN _ rfl)) ?_ ?_ ?_ ?_
+  · exact (heq_of_eq (Term.subst_eta' _ _ _ _)).trans
+      (SubE.toTermT_ishape_heq (hO _ (hr _ rfl)) (hN _ (hrN _ rfl)) (eO _ (hr _ rfl)))
+  · exact (heq_of_eq (Term.subst_eta' _ _ _ _)).trans
+      (SubE.toTermT_ishape_heq (hO _ (hr _ rfl)) (hN _ (hrN _ rfl)) (eN _ (hrN _ rfl)))
+  · refine (Term.subst_eta' _ _ _ _).trans
+      (SubE.toTermT_congr (e' := .ren (Δ.slotO hA')) ?_ _ _ _ _)
+    exact hr _ rfl
+  · refine (Term.subst_eta' _ _ _ _).trans
+      (SubE.toTermT_congr (e' := .ren Δ.slotN) ?_ _ _ _ _)
+    exact hrN _ rfl
 
 /-- An entry renaming to an address, as a term in the forward lift law's body, is the address's
     η-expansion there, the new branch's name read along. -/
@@ -424,30 +543,89 @@ theorem WFF.ontoLiftDE_subst {θ : Subst σ} {Γ Δ : Ctx} (h : θ.OnC Γ Δ) {k
   · exact (heq_of_eq (Term.subst_eta' _ _ _ _)).trans
       (SubE.toTermT_ldshape_heq ef eu wO wN eX eN)
 
-/-- ⭐**Strong D under a substitution**: the slot goes to the target's. -/
-theorem WFF.dStrong_subst {θ : Subst σ} {Γ Δ : Ctx} (h : θ.OnC Γ Δ) :
-    WFF.subst h (WFF.dStrong (σ := σ) Γ) = WFF.dStrong Δ := by
+/-- ⭐**D's box row under a substitution**: K's, under `ν`. -/
+theorem WFF.ontoBoxD_subst {θ : Subst σ} {Γ Δ : Ctx} (h : θ.OnC Γ Δ) {B : Ty}
+    (hT : (Γ.nu Γ.focus Γ.here).toView.WfTy (B.inst 0 (Γ.newAt Γ.focus)))
+    (hB : (Γ.nu Γ.focus Γ.here).toView.WfTy (.nu B))
+    (hT' : (Δ.nu Δ.focus Δ.here).toView.WfTy (B.inst 0 (Δ.newAt Δ.focus)))
+    (hB' : (Δ.nu Δ.focus Δ.here).toView.WfTy (.nu B)) :
+    WFF.subst h (WFF.serD Γ (WFF.ontoBox (σ := σ) _ (Γ.arrow_nu Γ.focus Γ.here) hT hB)) =
+      WFF.serD Δ (WFF.ontoBox _ (Δ.arrow_nu Δ.focus Δ.here) hT' hB') := by
   have ef : Γ.focus = Δ.focus := h.view.focus.symm
-  have eb : Γ.bd = Δ.bd := h.view.bd.symm
-  unfold WFF.dStrong
-  simp only [WFF.subst]
-  refine WFF.dStrong_congr rfl ef ?_ ?_
-  · change Γ.bd :: Γ.focus = Δ.bd :: Δ.focus
-    rw [eb, ef]
-  · have e : (θ.under Γ.focus Γ.sd Δ.sd).root ⟨Γ.focus, .bnd Γ.sd⟩ =
-        .ren (.root ⟨Δ.focus, .bnd Δ.sd⟩) :=
-      (Subst.set_self _ _ _).trans (by rw [ef])
-    have e₂ : (θ.under Γ.focus Γ.sd Δ.sd).at
-        ((Γ.bind _ Γ.wfTy_diaUnit).cont (.root ⟨Γ.focus, .bnd Γ.sd⟩)) =
-        .ren (.step (.root ⟨Δ.focus, .bnd Δ.sd⟩) (.dia (.free (Γ.bd :: Γ.focus)))) := by
-      change ((θ.under Γ.focus Γ.sd Δ.sd).root _).proj _ = _
-      rw [e]
-      rfl
-    unfold Subst.wit
-    rw [e₂]
-    change Addr.step _ (.dia (.free (Γ.bd :: Γ.focus))) =
-      Addr.step _ (.dia (.free (Δ.bd :: Δ.focus)))
-    rw [eb, ef]
+  have et : Γ.newAt Γ.focus = Δ.newAt Δ.focus := by
+    change Γ.bd :: Γ.focus = Δ.bd :: Δ.focus
+    rw [h.view.bd, ef]
+  have hm := h.view.ok.sk.has Γ.focus Γ.here
+  have h' := h.nu Γ.focus Γ.here hm
+  have ha'' : (Δ.nu Γ.focus hm).tree.Arrow (Δ.nu Γ.focus hm).focus (Γ.newAt Γ.focus) := by
+    exact h'.view.arrow (Γ.arrow_nu Γ.focus Γ.here)
+  simp only [WFF.serD, WFF.neg, WFF.subst]
+  rw [WFF.ontoBox_subst h' _ hT hB ha'' (h'.view.wfTy hT) (h'.view.wfTy hB)]
+  exact congrArg (fun x => WFF.imp x .bot) (WFF.nu_ontoBox_congr ef et)
+
+/-- ⭐**D's box injectivity row under a substitution**: K's, under `ν`. -/
+theorem WFF.injBoxD_subst {θ : Subst σ} {Γ Δ : Ctx} (h : θ.OnC Γ Δ) {B : Ty}
+    (hT : (Γ.nu Γ.focus Γ.here).toView.WfTy (B.inst 0 (Γ.newAt Γ.focus)))
+    (hB : (Γ.nu Γ.focus Γ.here).toView.WfTy (.nu B))
+    (hT' : (Δ.nu Δ.focus Δ.here).toView.WfTy (B.inst 0 (Δ.newAt Δ.focus)))
+    (hB' : (Δ.nu Δ.focus Δ.here).toView.WfTy (.nu B)) :
+    WFF.subst h (WFF.serD Γ (WFF.injBox (σ := σ) _ (Γ.arrow_nu Γ.focus Γ.here) hT hB)) =
+      WFF.serD Δ (WFF.injBox _ (Δ.arrow_nu Δ.focus Δ.here) hT' hB') := by
+  have ef : Γ.focus = Δ.focus := h.view.focus.symm
+  have et : Γ.newAt Γ.focus = Δ.newAt Δ.focus := by
+    change Γ.bd :: Γ.focus = Δ.bd :: Δ.focus
+    rw [h.view.bd, ef]
+  have hm := h.view.ok.sk.has Γ.focus Γ.here
+  have h' := h.nu Γ.focus Γ.here hm
+  have ha'' : (Δ.nu Γ.focus hm).tree.Arrow (Δ.nu Γ.focus hm).focus (Γ.newAt Γ.focus) := by
+    exact h'.view.arrow (Γ.arrow_nu Γ.focus Γ.here)
+  simp only [WFF.serD, WFF.neg, WFF.subst]
+  rw [WFF.injBox_subst h' _ hT hB ha'' (h'.view.wfTy hT) (h'.view.wfTy hB)]
+  exact congrArg (fun x => WFF.imp x .bot) (WFF.nu_injBox_congr ef et)
+
+/-- ⭐**D's dia row under a substitution**: K's, under `ν`. -/
+theorem WFF.ontoDiaD_subst {θ : Subst σ} {Γ Δ : Ctx} (h : θ.OnC Γ Δ) {A : Ty}
+    (hT : (Γ.nu Γ.focus Γ.here).toView.WfTy
+      (.at (.free (Γ.newAt Γ.focus)) (A.inst 0 (Γ.newAt Γ.focus))))
+    (hA : (Γ.nu Γ.focus Γ.here).toView.WfTy (.dia A))
+    (hT' : (Δ.nu Δ.focus Δ.here).toView.WfTy
+      (.at (.free (Δ.newAt Δ.focus)) (A.inst 0 (Δ.newAt Δ.focus))))
+    (hA' : (Δ.nu Δ.focus Δ.here).toView.WfTy (.dia A)) :
+    WFF.subst h (WFF.serD Γ (WFF.ontoDia (σ := σ) _ (Γ.arrow_nu Γ.focus Γ.here) hT hA)) =
+      WFF.serD Δ (WFF.ontoDia _ (Δ.arrow_nu Δ.focus Δ.here) hT' hA') := by
+  have ef : Γ.focus = Δ.focus := h.view.focus.symm
+  have et : Γ.newAt Γ.focus = Δ.newAt Δ.focus := by
+    change Γ.bd :: Γ.focus = Δ.bd :: Δ.focus
+    rw [h.view.bd, ef]
+  have hm := h.view.ok.sk.has Γ.focus Γ.here
+  have h' := h.nu Γ.focus Γ.here hm
+  have ha'' : (Δ.nu Γ.focus hm).tree.Arrow (Δ.nu Γ.focus hm).focus (Γ.newAt Γ.focus) := by
+    exact h'.view.arrow (Γ.arrow_nu Γ.focus Γ.here)
+  simp only [WFF.serD, WFF.neg, WFF.subst]
+  rw [WFF.ontoDia_subst h' _ hT hA ha'' (h'.view.wfTy hT) (h'.view.wfTy hA)]
+  exact congrArg (fun x => WFF.imp x .bot) (WFF.nu_ontoDia_congr ef et)
+
+/-- ⭐**D's dia injectivity row under a substitution**: K's, under `ν`. -/
+theorem WFF.injDiaD_subst {θ : Subst σ} {Γ Δ : Ctx} (h : θ.OnC Γ Δ) {A : Ty}
+    (hT : (Γ.nu Γ.focus Γ.here).toView.WfTy
+      (.at (.free (Γ.newAt Γ.focus)) (A.inst 0 (Γ.newAt Γ.focus))))
+    (hA : (Γ.nu Γ.focus Γ.here).toView.WfTy (.dia A))
+    (hT' : (Δ.nu Δ.focus Δ.here).toView.WfTy
+      (.at (.free (Δ.newAt Δ.focus)) (A.inst 0 (Δ.newAt Δ.focus))))
+    (hA' : (Δ.nu Δ.focus Δ.here).toView.WfTy (.dia A)) :
+    WFF.subst h (WFF.serD Γ (WFF.injDia (σ := σ) _ (Γ.arrow_nu Γ.focus Γ.here) hT hA)) =
+      WFF.serD Δ (WFF.injDia _ (Δ.arrow_nu Δ.focus Δ.here) hT' hA') := by
+  have ef : Γ.focus = Δ.focus := h.view.focus.symm
+  have et : Γ.newAt Γ.focus = Δ.newAt Δ.focus := by
+    change Γ.bd :: Γ.focus = Δ.bd :: Δ.focus
+    rw [h.view.bd, ef]
+  have hm := h.view.ok.sk.has Γ.focus Γ.here
+  have h' := h.nu Γ.focus Γ.here hm
+  have ha'' : (Δ.nu Γ.focus hm).tree.Arrow (Δ.nu Γ.focus hm).focus (Γ.newAt Γ.focus) := by
+    exact h'.view.arrow (Γ.arrow_nu Γ.focus Γ.here)
+  simp only [WFF.serD, WFF.neg, WFF.subst]
+  rw [WFF.injDia_subst h' _ hT hA ha'' (h'.view.wfTy hT) (h'.view.wfTy hA)]
+  exact congrArg (fun x => WFF.imp x .bot) (WFF.nu_injDia_congr ef et)
 
 /-- ⭐**A lift law's premise under a substitution**: the body substituted, taken at `t`. -/
 theorem WFF.liftPre_subst {θ : Subst σ} {Γ Δ : Ctx} (h : θ.OnC Γ Δ) {k : Kind} {t : Pos}
@@ -585,9 +763,54 @@ theorem LawInst.subst {θ : Subst σ} {Γ Δ : Ctx} (h : θ.OnC Γ Δ) {pre post
     have hA' : Δ.toView.WfTy (.dia A) := h.view.wfTy hA
     rw [WFF.ontoDia_subst h ha.arrow hT hA ha'.arrow hT' hA']
     exact LawInst.ontoDia hs ha' hT' hA'
-  | dStrong hD hs =>
-    rw [WFF.dStrong_subst h]
-    exact LawInst.dStrong hD hs
+  | @ontoBoxD hD hs B hT hB =>
+    have et : Γ.newAt Γ.focus = Δ.newAt Δ.focus := by
+      change Γ.bd :: Γ.focus = Δ.bd :: Δ.focus
+      rw [h.view.bd, h.view.focus]
+    have hm := h.view.ok.sk.has Γ.focus Γ.here
+    have h' := h.nu Γ.focus Γ.here hm
+    have hT' := h'.view.wfTy hT
+    rw [et] at hT'
+    have hT'' := Ctx.wfTy_nu_congr h.view.focus.symm (hm' := Δ.here) hT'
+    have hB'' := Ctx.wfTy_nu_congr h.view.focus.symm (hm' := Δ.here) (h'.view.wfTy hB)
+    rw [WFF.ontoBoxD_subst h hT hB hT'' hB'']
+    exact LawInst.ontoBoxD hD hs hT'' hB''
+  | @ontoDiaD hD hs A hT hA =>
+    have et : Γ.newAt Γ.focus = Δ.newAt Δ.focus := by
+      change Γ.bd :: Γ.focus = Δ.bd :: Δ.focus
+      rw [h.view.bd, h.view.focus]
+    have hm := h.view.ok.sk.has Γ.focus Γ.here
+    have h' := h.nu Γ.focus Γ.here hm
+    have hT' := h'.view.wfTy hT
+    rw [et] at hT'
+    have hT'' := Ctx.wfTy_nu_congr h.view.focus.symm (hm' := Δ.here) hT'
+    have hA'' := Ctx.wfTy_nu_congr h.view.focus.symm (hm' := Δ.here) (h'.view.wfTy hA)
+    rw [WFF.ontoDiaD_subst h hT hA hT'' hA'']
+    exact LawInst.ontoDiaD hD hs hT'' hA''
+  | @injBoxD hD hs B hT hB =>
+    have et : Γ.newAt Γ.focus = Δ.newAt Δ.focus := by
+      change Γ.bd :: Γ.focus = Δ.bd :: Δ.focus
+      rw [h.view.bd, h.view.focus]
+    have hm := h.view.ok.sk.has Γ.focus Γ.here
+    have h' := h.nu Γ.focus Γ.here hm
+    have hT' := h'.view.wfTy hT
+    rw [et] at hT'
+    have hT'' := Ctx.wfTy_nu_congr h.view.focus.symm (hm' := Δ.here) hT'
+    have hB'' := Ctx.wfTy_nu_congr h.view.focus.symm (hm' := Δ.here) (h'.view.wfTy hB)
+    rw [WFF.injBoxD_subst h hT hB hT'' hB'']
+    exact LawInst.injBoxD hD hs hT'' hB''
+  | @injDiaD hD hs A hT hA =>
+    have et : Γ.newAt Γ.focus = Δ.newAt Δ.focus := by
+      change Γ.bd :: Γ.focus = Δ.bd :: Δ.focus
+      rw [h.view.bd, h.view.focus]
+    have hm := h.view.ok.sk.has Γ.focus Γ.here
+    have h' := h.nu Γ.focus Γ.here hm
+    have hT' := h'.view.wfTy hT
+    rw [et] at hT'
+    have hT'' := Ctx.wfTy_nu_congr h.view.focus.symm (hm' := Δ.here) hT'
+    have hA'' := Ctx.wfTy_nu_congr h.view.focus.symm (hm' := Δ.here) (h'.view.wfTy hA)
+    rw [WFF.injDiaD_subst h hT hA hT'' hA'']
+    exact LawInst.injDiaD hD hs hT'' hA''
   | @ontoLiftB hs t hl A hT hB =>
     have hl' : Δ.tree.LiftK .comp Δ.focus t := by
       rw [h.view.focus]; exact h.view.ok.sk.liftK hl

@@ -35,9 +35,9 @@ theorem Hyp.Reads.not_triv {C : Ctx} {x : Hyp σ} {Γ : Ctx} {φ : WFF σ Γ}
 
 /-! ## The invariant -/
 
-/-- Some strong law is in force: an injectivity or onto flag, or strong D. -/
+/-- Some strong law is in force: an injectivity or onto flag. -/
 def ModalSys.HasLaw : Prop :=
-  (∃ m k, ModalSys.inj m k = true) ∨ (∃ m k, ModalSys.onto m k = true) ∨ ModalSys.DStrongW = true
+  (∃ m k, ModalSys.inj m k = true) ∨ (∃ m k, ModalSys.onto m k = true)
 
 theorem LawInst.hasLaw {Γ : Ctx} {pre post : WFF σ Γ} (h : LawInst Γ pre post) :
     ModalSys.HasLaw := by
@@ -46,13 +46,16 @@ theorem LawInst.hasLaw {Γ : Ctx} {pre post : WFF σ Γ} (h : LawInst Γ pre pos
   | @dia k hs => exact .inl ⟨.dia, k, hs⟩
   | @liftB k hs => exact .inl ⟨.box, k, hs⟩
   | @liftD k hs => exact .inl ⟨.dia, k, hs⟩
-  | @ontoBox k hs => exact .inr (.inl ⟨.box, k, hs⟩)
-  | @ontoDia k hs => exact .inr (.inl ⟨.dia, k, hs⟩)
-  | dStrong _ hs => exact .inr (.inr hs)
-  | ontoLiftB hs => exact .inr (.inl ⟨.box, .comp, hs⟩)
-  | ontoLiftD hs => exact .inr (.inl ⟨.dia, .comp, hs⟩)
-  | ontoLiftBE hs => exact .inr (.inl ⟨.box, .eucl, hs⟩)
-  | ontoLiftDE hs => exact .inr (.inl ⟨.dia, .eucl, hs⟩)
+  | @ontoBox k hs => exact .inr (⟨.box, k, hs⟩)
+  | @ontoDia k hs => exact .inr (⟨.dia, k, hs⟩)
+  | ontoBoxD _ hs => exact .inr ⟨.box, .ser, hs⟩
+  | ontoDiaD _ hs => exact .inr ⟨.dia, .ser, hs⟩
+  | injBoxD _ hs => exact .inl ⟨.box, .ser, hs⟩
+  | injDiaD _ hs => exact .inl ⟨.dia, .ser, hs⟩
+  | ontoLiftB hs => exact .inr (⟨.box, .comp, hs⟩)
+  | ontoLiftD hs => exact .inr (⟨.dia, .comp, hs⟩)
+  | ontoLiftBE hs => exact .inr (⟨.box, .eucl, hs⟩)
+  | ontoLiftDE hs => exact .inr (⟨.dia, .eucl, hs⟩)
 
 /-- ⭐**The invariant of the dispatcher**: the hypotheses on the tree, the right ones at places
     reached from `f`, the left ones reached or trivial; and, with a strong law in force, every
@@ -260,13 +263,13 @@ theorem Der.Raw.craig {k : Bool} {Γ : Ctx} {Δ₁ Θ₁ Δ₂ Θ₂ : List (Hyp
   exact craigA d' Γ.here I Δ₁ Θ₁ Δ₂ Θ₂ (List.Subset.refl _) (List.Subset.refl _) h₁ h₂
 
 /-- ⭐⭐**Craig interpolation for tree sequents** (every system: the weak axioms and every strong
-    law, injectivity and onto rows, strong D and the lifts): a derivation, with cut or without, of
-    a sequent whose hypotheses lie at places of the context's tree reached from its focus, split
-    into two parts, has an interpolant at the context.  With a strong law on (`ModalSys.HasLaw`:
-    an injectivity or onto flag, or strong D), the focus must reach every place of the tree: a
-    law instance may stand at any place, and its formulas, made of `≡` only, join either part
-    (`CraigStmt.law`) only where the place is reached.  Contexts focused below the root of their
-    tree, in systems where the root is not reached, are therefore not covered (plan §7.2k). -/
+    law, injectivity and onto rows, D's rows included, and the lifts): a derivation, with cut or
+    without, of a sequent whose hypotheses lie at places of the context's tree reached from its
+    focus, split into two parts, has an interpolant at the context.  With a strong law on
+    (`ModalSys.HasLaw`: an injectivity or onto flag), the focus must reach every place of the
+    tree: a law instance may stand at any place, and its formulas, made of `≡` only, join either
+    part (`CraigStmt.law`) only where the place is reached.  Contexts focused below the root of
+    their tree, in systems where the root is not reached, are not covered (plan §7.2k). -/
 theorem Der.craig {k : Bool} {Γ : Ctx} {Δ₁ Θ₁ Δ₂ Θ₂ : List (HypAt σ Γ)}
     (d : Der σ k Γ (Δ₁ ++ Δ₂) (Θ₁ ++ Θ₂))
     (hr : ∀ x ∈ Δ₁ ++ Θ₁ ++ (Δ₂ ++ Θ₂), Γ.tree.Reach Γ.focus x.pos)
@@ -285,7 +288,7 @@ theorem Der.craig {k : Bool} {Γ : Ctx} {Δ₁ Θ₁ Δ₂ Θ₂ : List (HypAt �
 
 /-- ⭐⭐**Craig interpolation** (every system, strong laws included): if `φ → ψ` is provable at a
     context, so are `φ → χ` and `χ → ψ` for a formula `χ` at the context whose relation symbols
-    occur in both `φ` and `ψ`.  With a strong law on (injectivity, onto or strong D), the
+    occur in both `φ` and `ψ`.  With a strong law on (an injectivity or onto flag), the
     context's focus must reach every place of its tree (`Der.craig`). -/
 theorem Proof.craig {Γ : Ctx} {φ ψ : WFF σ Γ} (p : Nonempty (Proof σ Γ [] (φ.imp ψ)))
     (hall : ModalSys.HasLaw → ∀ q, Γ.tree.Has q → Γ.tree.Reach Γ.focus q) :

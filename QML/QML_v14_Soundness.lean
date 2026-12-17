@@ -33,6 +33,109 @@ variable [ModalSys] {σ : Signature} {M : Model.{u} σ}
 
 /-! ## Injectivity -/
 
+/-- ⭐**A box onto axiom holds where its preimages exist** (`Model.box_of_sat`'s converse). -/
+theorem Model.sat_ontoBox_of (hM : M.Full) {Γ : Ctx} {η : Env M} (hη : η.Fits Γ.tree) {B : Ty}
+    {t : Pos} (ha : Γ.tree.Arrow Γ.focus t) (hT : Γ.toView.WfTy (B.inst 0 t))
+    (hB : Γ.toView.WfTy (.nu B))
+    (P : ∀ x : M.frame.Dom (η.world Γ.focus)
+        (η.semTy (Bnd.cons (η.world t) η.ρ₀) (η.world Γ.focus) B),
+      ∃ y : M.frame.Nec (η.world Γ.focus)
+        (fun u => η.semTy (Bnd.cons u η.ρ₀) (η.world Γ.focus) B),
+        ∀ h, M.ev y (η.world t) h = x) :
+    sat η (WFF.ontoBox (σ := σ) Γ ha hT hB) := by
+  intro x
+  have hf₁ := hη.set (B.inst 0 t) hT x
+  set η₁ := η.set ⟨Γ.focus, .bnd Γ.sd⟩ ⟨_, _, x⟩ with hη₁
+  have hfit₁ : η₁.Fits Γ.tree := hf₁.anti (Γ.le_bind _ hT)
+  have ex : η.sem (η.world Γ.focus) (B.inst 0 t) =
+      η₁.semTy (Bnd.cons (η₁.world t) η₁.ρ₀) (η₁.world Γ.focus) B :=
+    (Env.semTy_world (η := η) (η' := η₁) rfl η.ρ₀ (η.world Γ.focus) _).trans
+      (η₁.sem_inst_zero _ B t)
+  have hS : η.semTy = η₁.semTy :=
+    funext fun ρ => funext fun w => funext fun A => Env.semTy_world (η := η) (η' := η₁) rfl ρ w A
+  rw [hS] at P
+  obtain ⟨y, hy⟩ := P (cast (congrArg _ ex) x)
+  refine ⟨y, ?_⟩
+  have hf₂ := hf₁.set (Γ := Γ.bind (B.inst 0 t) hT) (.nu B) (hB.mono (Γ.le_bind _ hT)) y
+  rw [sat_eqH hM _ hf₂, Term.interp_eta _ _ _ _ _ hf₂, Term.interp_eta _ _ _ _ _ hf₂]
+  have hne : (⟨Γ.focus, .bnd Γ.sd⟩ : Root) ≠ ⟨Γ.focus, .bnd (Γ.bind (B.inst 0 t) hT).sd⟩ := by
+    rw [Ctx.sd_bind]
+    intro e
+    injection e with _ e
+    injection e with e
+    omega
+  have hR : M.frame.R (η₁.world Γ.focus) (η₁.world t) := hη.arrow ha
+  set η₂ := η₁.set ⟨(Γ.bind (B.inst 0 t) hT).focus, .bnd (Γ.bind (B.inst 0 t) hT).sd⟩
+    ⟨η₁.world (Γ.bind (B.inst 0 t) hT).focus,
+      η₁.sem (η₁.world (Γ.bind (B.inst 0 t) hT).focus) (.nu B), y⟩ with hη₂
+  have gO : η₂.root ⟨Γ.focus, .bnd (Γ.bind (B.inst 0 t) hT).sd⟩ = some ⟨η₁.world Γ.focus,
+    η₁.sem (η₁.world Γ.focus) (.nu B), y⟩ := if_pos rfl
+  have gN : η₂.root ⟨Γ.focus, .bnd Γ.sd⟩ = some ⟨_, _, x⟩ := (if_neg hne).trans (if_pos rfl)
+  simp only [Env.get, gO, gN, Option.bind_some]
+  erw [M.stepObj_app (η₂.wsem η₂.ρ₀) y (.free t) hR, hy hR]
+  exact congrArg some (Frame.Obj.mk_cast ex x)
+
+/-- ⭐**A dia onto axiom holds where its possible objects exist** (`Model.dia_of_sat`'s
+    converse). -/
+theorem Model.sat_ontoDia_of (hM : M.Full) {Γ : Ctx} {η : Env M} (hη : η.Fits Γ.tree) {A : Ty}
+    {t : Pos} (ha : Γ.tree.Arrow Γ.focus t) (hT : Γ.toView.WfTy (.at (.free t) (A.inst 0 t)))
+    (hA : Γ.toView.WfTy (.dia A))
+    (P : ∀ x : M.frame.Dom (η.world t) (η.semTy (Bnd.cons (η.world t) η.ρ₀) (η.world t) A),
+      ∃ p : M.frame.Pos (η.world Γ.focus) (fun u => η.semTy (Bnd.cons u η.ρ₀) u A),
+        ∃ h : M.ext p (η.world t), M.cont p (η.world t) h = x) :
+    sat η (WFF.ontoDia (σ := σ) Γ ha hT hA) := by
+  intro x
+  have hf₁ := hη.set _ hT x
+  set η₁ := η.set ⟨Γ.focus, .bnd Γ.sd⟩ ⟨_, _, x⟩ with hη₁
+  have hfit₁ : η₁.Fits Γ.tree := hf₁.anti (Γ.le_bind _ hT)
+  have ex : η.sem (η.world t) (A.inst 0 t) =
+      η₁.semTy (Bnd.cons (η₁.world t) η₁.ρ₀) (η₁.world t) A :=
+    (Env.semTy_world (η := η) (η' := η₁) rfl η.ρ₀ (η.world t) _).trans
+      (η₁.sem_inst_zero _ A t)
+  let x' : M.frame.Dom (η.world t) (η.sem (η.world t) (A.inst 0 t)) := x
+  have hS : η.semTy = η₁.semTy :=
+    funext fun ρ => funext fun w => funext fun A => Env.semTy_world (η := η) (η' := η₁) rfl ρ w A
+  rw [hS] at P
+  obtain ⟨p, hp, hpx⟩ := P (cast (congrArg _ ex) x')
+  refine ⟨p, ?_⟩
+  have hf₂ := hf₁.set (Γ := Γ.bind (.at (.free t) (A.inst 0 t)) hT) (.dia A)
+    (hA.mono (Γ.le_bind _ hT)) p
+  have hne : (⟨Γ.focus, .bnd Γ.sd⟩ : Root) ≠
+      ⟨Γ.focus, .bnd (Γ.bind (.at (.free t) (A.inst 0 t)) hT).sd⟩ := by
+    rw [Ctx.sd_bind]
+    intro e
+    injection e with _ e
+    injection e with e
+    omega
+  set η₂ := η₁.set ⟨(Γ.bind (.at (.free t) (A.inst 0 t)) hT).focus,
+      .bnd (Γ.bind (.at (.free t) (A.inst 0 t)) hT).sd⟩
+    ⟨η₁.world (Γ.bind (.at (.free t) (A.inst 0 t)) hT).focus,
+      η₁.sem (η₁.world (Γ.bind (.at (.free t) (A.inst 0 t)) hT).focus) (.dia A), p⟩ with hη₂
+  have gO : η₂.root ⟨Γ.focus, .bnd (Γ.bind (.at (.free t) (A.inst 0 t)) hT).sd⟩ =
+    some ⟨η₁.world Γ.focus, η₁.sem (η₁.world Γ.focus) (.dia A), p⟩ := if_pos rfl
+  have gN : η₂.root ⟨Γ.focus, .bnd Γ.sd⟩ = some ⟨_, _, x⟩ := (if_neg hne).trans (if_pos rfl)
+  have gC : η₂.get η₂.ρ₀ (Γ.contO hT t) =
+      some ⟨η.world t, _, M.cont p (η.world t) hp⟩ := by
+    simp only [Env.get, gO, Option.bind_some]
+    exact M.stepObj_dia (η₂.wsem η₂.ρ₀) p (.free t) hp
+  have gS : η₂.get η₂.ρ₀ (.step Γ.slotN (.at (.free t))) =
+      some ⟨η.world t, η.sem (η.world t) (A.inst 0 t), x'⟩ := by
+    simp only [Env.get, gN, Option.bind_some]
+    rfl
+  have hs₂ : (η₂.get η₂.ρ₀ (Γ.contO hT t)).isSome := by rw [gC]; rfl
+  refine ⟨hs₂, ?_⟩
+  have hf₃ := hf₂.openW hs₂
+  rw [sat_eqH hM _ hf₃, Term.interp_eta _ _ _ _ _ hf₃, Term.interp_eta _ _ _ _ _ hf₃, gC, gS]
+  erw [hpx]
+  exact congrArg some (Frame.Obj.mk_cast ex x')
+
+/-- ⭐**D's rows hold where the onto conditions give their successor.** -/
+theorem Model.sat_serD {Γ : Ctx} {η : Env M} {φ : WFF σ (Γ.nu Γ.focus Γ.here)}
+    (h : ∃ v, M.frame.R (η.world Γ.focus) v ∧ sat (η.push (Γ.newAt Γ.focus) v) φ) :
+    sat η (WFF.serD Γ φ) := by
+  obtain ⟨v, hv, hφ⟩ := h
+  exact fun hn => hn v hv hφ
+
 /-- ⭐**The strong laws are sound**: agreement at `t` is agreement everywhere, by the frame's
     injective maps; the onto axioms hold by `Model.Onto`. -/
 theorem sat_law (hM : M.Full) (hO : M.Onto) {Γ : Ctx} {η : Env M} (hη : η.Fits Γ.tree)
@@ -136,78 +239,69 @@ theorem sat_law (hM : M.Full) (hO : M.Onto) {Γ : Ctx} {η : Env M} (hη : η.Fi
         exact Frame.Obj.mk_inj (Option.some.inj ((iq _ hq₁).symm.trans (h₃.trans (iq' _ hq₂))))
     rw [ho, ho', e]
   | @ontoBox k hs t ha B hT hB =>
-    intro x
-    have hf₁ := hη.set (B.inst 0 t) hT x
-    set η₁ := η.set ⟨Γ.focus, .bnd Γ.sd⟩ ⟨_, _, x⟩ with hη₁
-    have hfit₁ : η₁.Fits Γ.tree := hf₁.anti (Γ.le_bind _ hT)
-    have ex : η.sem (η.world Γ.focus) (B.inst 0 t) =
-        η₁.semTy (Bnd.cons (η₁.world t) η₁.ρ₀) (η₁.world Γ.focus) B :=
-      (Env.semTy_world (η := η) (η' := η₁) rfl η.ρ₀ (η.world Γ.focus) _).trans
-        (η₁.sem_inst_zero _ B t)
-    obtain ⟨y, hy⟩ := hO.box_env hs hfit₁ hB (hfit₁.arrowK ha) (cast (congrArg _ ex) x)
-    refine ⟨y, ?_⟩
-    have hf₂ := hf₁.set (Γ := Γ.bind (B.inst 0 t) hT) (.nu B) (hB.mono (Γ.le_bind _ hT)) y
-    rw [sat_eqH hM _ hf₂, Term.interp_eta _ _ _ _ _ hf₂, Term.interp_eta _ _ _ _ _ hf₂]
-    have hne : (⟨Γ.focus, .bnd Γ.sd⟩ : Root) ≠ ⟨Γ.focus, .bnd (Γ.bind (B.inst 0 t) hT).sd⟩ := by
-      rw [Ctx.sd_bind]
-      intro e
-      injection e with _ e
-      injection e with e
-      omega
-    have hR : M.frame.R (η₁.world Γ.focus) (η₁.world t) := hη.arrow ha.arrow
-    set η₂ := η₁.set ⟨(Γ.bind (B.inst 0 t) hT).focus, .bnd (Γ.bind (B.inst 0 t) hT).sd⟩
-      ⟨η₁.world (Γ.bind (B.inst 0 t) hT).focus,
-        η₁.sem (η₁.world (Γ.bind (B.inst 0 t) hT).focus) (.nu B), y⟩ with hη₂
-    have gO : η₂.root ⟨Γ.focus, .bnd (Γ.bind (B.inst 0 t) hT).sd⟩ = some ⟨η₁.world Γ.focus,
-      η₁.sem (η₁.world Γ.focus) (.nu B), y⟩ := if_pos rfl
-    have gN : η₂.root ⟨Γ.focus, .bnd Γ.sd⟩ = some ⟨_, _, x⟩ := (if_neg hne).trans (if_pos rfl)
-    simp only [Env.get, gO, gN, Option.bind_some]
-    erw [M.stepObj_app (η₂.wsem η₂.ρ₀) y (.free t) hR, hy hR]
-    exact congrArg some (Frame.Obj.mk_cast ex x)
+    exact Model.sat_ontoBox_of hM hη ha.arrow hT hB fun x => hO.box_env hs hη hB (hη.arrowK ha) x
   | @ontoDia k hs t ha A hT hA =>
-    intro x
-    have hf₁ := hη.set _ hT x
-    set η₁ := η.set ⟨Γ.focus, .bnd Γ.sd⟩ ⟨_, _, x⟩ with hη₁
-    have hfit₁ : η₁.Fits Γ.tree := hf₁.anti (Γ.le_bind _ hT)
-    have ex : η.sem (η.world t) (A.inst 0 t) =
-        η₁.semTy (Bnd.cons (η₁.world t) η₁.ρ₀) (η₁.world t) A :=
-      (Env.semTy_world (η := η) (η' := η₁) rfl η.ρ₀ (η.world t) _).trans
-        (η₁.sem_inst_zero _ A t)
-    let x' : M.frame.Dom (η.world t) (η.sem (η.world t) (A.inst 0 t)) := x
-    obtain ⟨p, hp, hpx⟩ := hO.dia_env hs hfit₁ hA (hfit₁.arrowK ha) (cast (congrArg _ ex) x')
-    refine ⟨p, ?_⟩
-    have hf₂ := hf₁.set (Γ := Γ.bind (.at (.free t) (A.inst 0 t)) hT) (.dia A)
-      (hA.mono (Γ.le_bind _ hT)) p
-    have hne : (⟨Γ.focus, .bnd Γ.sd⟩ : Root) ≠
-        ⟨Γ.focus, .bnd (Γ.bind (.at (.free t) (A.inst 0 t)) hT).sd⟩ := by
-      rw [Ctx.sd_bind]
-      intro e
-      injection e with _ e
-      injection e with e
-      omega
-    set η₂ := η₁.set ⟨(Γ.bind (.at (.free t) (A.inst 0 t)) hT).focus,
-        .bnd (Γ.bind (.at (.free t) (A.inst 0 t)) hT).sd⟩
-      ⟨η₁.world (Γ.bind (.at (.free t) (A.inst 0 t)) hT).focus,
-        η₁.sem (η₁.world (Γ.bind (.at (.free t) (A.inst 0 t)) hT).focus) (.dia A), p⟩ with hη₂
-    have gO : η₂.root ⟨Γ.focus, .bnd (Γ.bind (.at (.free t) (A.inst 0 t)) hT).sd⟩ =
-      some ⟨η₁.world Γ.focus, η₁.sem (η₁.world Γ.focus) (.dia A), p⟩ := if_pos rfl
-    have gN : η₂.root ⟨Γ.focus, .bnd Γ.sd⟩ = some ⟨_, _, x⟩ := (if_neg hne).trans (if_pos rfl)
-    have gC : η₂.get η₂.ρ₀ (Γ.contO hT t) =
-        some ⟨η.world t, _, M.cont p (η.world t) hp⟩ := by
-      simp only [Env.get, gO, Option.bind_some]
-      exact M.stepObj_dia (η₂.wsem η₂.ρ₀) p (.free t) hp
-    have gS : η₂.get η₂.ρ₀ (.step Γ.slotN (.at (.free t))) =
-        some ⟨η.world t, η.sem (η.world t) (A.inst 0 t), x'⟩ := by
-      simp only [Env.get, gN, Option.bind_some]
-      rfl
-    have hs₂ : (η₂.get η₂.ρ₀ (Γ.contO hT t)).isSome := by rw [gC]; rfl
-    refine ⟨hs₂, ?_⟩
-    have hf₃ := hf₂.openW hs₂
-    rw [sat_eqH hM _ hf₃, Term.interp_eta _ _ _ _ _ hf₃, Term.interp_eta _ _ _ _ _ hf₃, gC, gS]
-    erw [hpx]
-    exact congrArg some (Frame.Obj.mk_cast ex x')
-  | dStrong hD hs =>
-    exact (Model.sat_dStrong η).mpr (hO.dStrong hD hs (η.world Γ.focus))
+    exact Model.sat_ontoDia_of hM hη ha.arrow hT hA fun x => hO.dia_env hs hη hA (hη.arrowK ha) x
+  | @ontoBoxD hD hs B hT hB =>
+    obtain ⟨v, hv, hP⟩ := hO.boxD hD hs Γ.toView B (η.wsem η.ρ₀) hη.arrowW hB
+    refine Model.sat_serD ⟨v, hv, Model.sat_ontoBox_of hM (hη.push Γ.good Γ.here false hv) _ hT hB
+      fun x => ?_⟩
+    have hc : Γ.newAt Γ.focus ≠ [] := List.cons_ne_nil _ _
+    have ew : (η.push (Γ.newAt Γ.focus) v).world Γ.focus = η.world Γ.focus :=
+      if_neg (Γ.toView.ne_newAt Γ.here Γ.focus)
+    have ev : (η.push (Γ.newAt Γ.focus) v).world (Γ.newAt Γ.focus) = v := if_pos rfl
+    refine Model.box_transfer (G₁ := fun u => SemTy.ofTy
+        (RefMap.cons u (RefMap.upd (η.wsem η.ρ₀) (Γ.newAt Γ.focus) v)) (η.world Γ.focus) B)
+      (G₂ := fun u => (η.push (Γ.newAt Γ.focus) v).semTy
+        (Bnd.cons u (η.push (Γ.newAt Γ.focus) v).ρ₀) ((η.push (Γ.newAt Γ.focus) v).world Γ.focus) B)
+      ew.symm ev.symm ?_ hP x
+    funext u
+    rw [Env.semTy_ofTy, Env.wsem_cons, Env.wsem_push η hc v, ew]
+  | @ontoDiaD hD hs A hT hA =>
+    obtain ⟨v, hv, hP⟩ := hO.diaD hD hs Γ.toView A (η.wsem η.ρ₀) hη.arrowW hA
+    refine Model.sat_serD ⟨v, hv, Model.sat_ontoDia_of hM (hη.push Γ.good Γ.here false hv) _ hT hA
+      fun x => ?_⟩
+    have hc : Γ.newAt Γ.focus ≠ [] := List.cons_ne_nil _ _
+    have ew : (η.push (Γ.newAt Γ.focus) v).world Γ.focus = η.world Γ.focus :=
+      if_neg (Γ.toView.ne_newAt Γ.here Γ.focus)
+    have ev : (η.push (Γ.newAt Γ.focus) v).world (Γ.newAt Γ.focus) = v := if_pos rfl
+    refine Model.dia_transfer (G₁ := fun u => SemTy.ofTy
+        (RefMap.cons u (RefMap.upd (η.wsem η.ρ₀) (Γ.newAt Γ.focus) v)) u A)
+      (G₂ := fun u => (η.push (Γ.newAt Γ.focus) v).semTy
+        (Bnd.cons u (η.push (Γ.newAt Γ.focus) v).ρ₀) u A)
+      ew.symm ev.symm ?_ hP x
+    funext u
+    rw [Env.semTy_ofTy, Env.wsem_cons, Env.wsem_push η hc v]
+  | @injBoxD hD hs B hT hB =>
+    obtain ⟨v, hv, hP⟩ := hO.injBoxD hD hs Γ.toView B (η.wsem η.ρ₀) hη.arrowW hB
+    have hf := hη.push Γ.good Γ.here false hv
+    refine Model.sat_serD ⟨v, hv, (Model.sat_injBox hM hf _ hT hB).mpr ?_⟩
+    have hc : Γ.newAt Γ.focus ≠ [] := List.cons_ne_nil _ _
+    have ew : (η.push (Γ.newAt Γ.focus) v).world Γ.focus = η.world Γ.focus :=
+      if_neg (Γ.toView.ne_newAt Γ.here Γ.focus)
+    have ev : (η.push (Γ.newAt Γ.focus) v).world (Γ.newAt Γ.focus) = v := if_pos rfl
+    refine Model.injB_transfer (G₁ := fun u => SemTy.ofTy
+        (RefMap.cons u (RefMap.upd (η.wsem η.ρ₀) (Γ.newAt Γ.focus) v)) (η.world Γ.focus) B)
+      (G₂ := fun u => (η.push (Γ.newAt Γ.focus) v).semTy
+        (Bnd.cons u (η.push (Γ.newAt Γ.focus) v).ρ₀) ((η.push (Γ.newAt Γ.focus) v).world Γ.focus) B)
+      ew.symm ev.symm ?_ hv _ hP
+    funext u
+    rw [Env.semTy_ofTy, Env.wsem_cons, Env.wsem_push η hc v, ew]
+  | @injDiaD hD hs A hT hA =>
+    obtain ⟨v, hv, hP⟩ := hO.injDiaD hD hs Γ.toView A (η.wsem η.ρ₀) hη.arrowW hA
+    have hf := hη.push Γ.good Γ.here false hv
+    refine Model.sat_serD ⟨v, hv, (Model.sat_injDia hM hf _ hT hA).mpr ?_⟩
+    have hc : Γ.newAt Γ.focus ≠ [] := List.cons_ne_nil _ _
+    have ew : (η.push (Γ.newAt Γ.focus) v).world Γ.focus = η.world Γ.focus :=
+      if_neg (Γ.toView.ne_newAt Γ.here Γ.focus)
+    have ev : (η.push (Γ.newAt Γ.focus) v).world (Γ.newAt Γ.focus) = v := if_pos rfl
+    refine Model.injD_transfer (G₁ := fun u => SemTy.ofTy
+        (RefMap.cons u (RefMap.upd (η.wsem η.ρ₀) (Γ.newAt Γ.focus) v)) u A)
+      (G₂ := fun u => (η.push (Γ.newAt Γ.focus) v).semTy
+        (Bnd.cons u (η.push (Γ.newAt Γ.focus) v).ρ₀) u A)
+      ew.symm ev.symm ?_ hP
+    funext u
+    rw [Env.semTy_ofTy, Env.wsem_cons, Env.wsem_push η hc v]
   | @ontoLiftB hs t hl A hT hB =>
     exact (Model.sat_ontoLiftB hM hη hl hT hB).mpr fun x => hO.liftB_env hs hη hl hT hB x
   | @ontoLiftD hs t hl A hT hA =>

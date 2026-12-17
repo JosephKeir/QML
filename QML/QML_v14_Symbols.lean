@@ -28,12 +28,15 @@ namespace V14
 /-! ## Modal systems -/
 
 /-- ⭐**The axioms' arrow operations** (write-up §1), which index the strong laws: an arrow (`edge`,
-    K), the loop (`loop`, T), the converse (`conv`, B), composition (`comp`, 4) and the Euclidean
-    side step (`eucl`, 5).  A strong law of `T`, `B`, `4` or `5` needs that axiom on. -/
+    K), the loop (`loop`, T), the converse (`conv`, B), some successor (`ser`, D), composition
+    (`comp`, 4) and the Euclidean side step (`eucl`, 5).  A strong law of `T`, `B`, `D`, `4` or
+    `5` needs that axiom on.  D's pair is existential (`docs/v14-plan.md` §8 item 3): its laws are
+    K's at a successor that `¬ν¬` provides, so no pair of the tree or the frame is of kind `ser`. -/
 inductive Kind where
   | edge
   | loop
   | conv
+  | ser
   | comp
   | eucl
 deriving DecidableEq
@@ -48,8 +51,8 @@ deriving DecidableEq
 
 /-- ⭐**The modal principles in force.**  K has every flag off.  The weak flags close the arrows;
     the strong laws are indexed by axiom and half: `onto m k`, axiom `k`'s `m`-half map is onto
-    (`docs/v14-plan.md` §2.4, §7.2m), and `inj m k`, it loses nothing (§7.2j).  Strong D is
-    existence, kept apart. -/
+    (`docs/v14-plan.md` §2.4, §7.2m), and `inj m k`, it loses nothing (§7.2j).  Strong D, the
+    existence of a possible object, is `onto dia ser` at `𝟙` (§8 item 3). -/
 class ModalSys where
   /-- T: a loop at each world. -/
   T : Bool := false
@@ -65,8 +68,6 @@ class ModalSys where
   onto : Map → Kind → Bool := fun _ _ => false
   /-- Injectivity: axiom `k`'s `m`-half map loses nothing (plan §7.2j). -/
   inj : Map → Kind → Bool := fun _ _ => false
-  /-- Strong D: some possible object has a nonempty extent (with D on). -/
-  DStrongW : Bool := false
 
 /-- The system K. -/
 def ModalSys.K : ModalSys := {}

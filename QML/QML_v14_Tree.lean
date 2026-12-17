@@ -292,11 +292,13 @@ theorem Sk.arrow {L L' : Tree} (h : L.Sk L') {p q : Pos} (ha : L.Arrow p q) : L'
 
 /-- ⭐**The value pairs of an axiom** (plan §7.2m): where the `box`/`dia` maps of K, T and B
     read, each gated by its axiom, as the weak laws are: any move (K), the loop at a place (T),
-    a move and its converse (B).  4 and 5 have lifts instead (`LiftK`), so no value pairs. -/
+    a move and its converse (B).  D's pair is existential, never one of the tree (`ser`); 4 and 5
+    have lifts instead (`LiftK`), so no value pairs. -/
 def ArrowK (L : Tree) : Kind → Pos → Pos → Prop
   | .edge, p, q => L.Arrow p q
   | .loop, p, q => ModalSys.T = true ∧ p = q ∧ L.Arrow p p
   | .conv, p, q => ModalSys.B = true ∧ L.Arrow p q ∧ L.Arrow q p
+  | .ser, _, _ => False
   | .comp, _, _ => False
   | .eucl, _, _ => False
 
@@ -327,6 +329,7 @@ def LiftK (L : Tree) : Kind → Pos → Pos → Prop
   | .edge, _, _ => False
   | .loop, _, _ => False
   | .conv, _, _ => False
+  | .ser, _, _ => False
 
 theorem LiftK.has {L : Tree} : ∀ {k : Kind} {p q : Pos}, L.LiftK k p q → L.Has q
   | .comp, _, _, h => h.2.has.2

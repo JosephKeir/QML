@@ -104,6 +104,7 @@ def Frame.RelK (F : Frame.{u} σ) : Kind → F.W → F.W → Prop
   | .edge, w, v => F.R w v
   | .loop, w, v => ModalSys.T = true ∧ w = v ∧ F.R w w
   | .conv, w, v => ModalSys.B = true ∧ F.R w v ∧ F.R v w
+  | .ser, _, _ => False
   | .comp, _, _ => False
   | .eucl, _, _ => False
 
@@ -120,6 +121,7 @@ def Frame.LiftK (F : Frame.{u} σ) : Kind → F.W → F.W → Prop
   | .edge, _, _ => False
   | .loop, _, _ => False
   | .conv, _, _ => False
+  | .ser, _, _ => False
 
 /-- A lift pair's second world's successors are the first's. -/
 theorem Frame.LiftK.succ {F : Frame.{u} σ} : ∀ {k : Kind} {w v u : F.W}, F.LiftK k w v →

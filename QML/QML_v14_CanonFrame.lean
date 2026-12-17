@@ -276,6 +276,7 @@ theorem relK_stage {k : Kind} {w v : g.World} (h : (frame g S hSer).RelK k w v) 
       obtain ⟨hB, ⟨n, h₁⟩, ⟨m, h₂⟩⟩ := h
       exact ⟨max n m, hB, arrow_of_le (Nat.le_max_left _ _) h₁,
         arrow_of_le (Nat.le_max_right _ _) h₂⟩
+  | ser => exact h.elim
   | comp => exact h.elim
   | eucl => exact h.elim
 
@@ -288,6 +289,7 @@ theorem liftK_stage {k : Kind} {w v : g.World} (h : (frame g S hSer).LiftK k w v
   | edge => exact h.elim
   | loop => exact h.elim
   | conv => exact h.elim
+  | ser => exact h.elim
 
 /-- An object of a world of a stage position is one of its own world. -/
 theorem dom_eq {n : ℕ} {p : Pos} (hp : (g.L n).Has p) (A : Ty) :

@@ -1626,6 +1626,81 @@ In order.
 2. Verify the literature claims before the write-up relies on them (Ghilardi's functor semantics;
    Areces–Blackburn–Marx; Fine; Marx–Areces; Braüner).
 3. Revisit strong D in the maps reading (user's open item, §7.2 step 3).
+   * *The reading (user, 2026-12-17).*  D is a value-pair axiom like K, T and B, but its pair is
+     existential: `(s, t)` for *some* successor `t` (weak D: `¬ν_s ⊥ = ¬ν_s ¬⊤`).  Its strong laws
+     are K's rows at that pair, written `¬ν_s ¬ R(s, t)` with `t` the new branch (inside `ν_s` the
+     focus stays at `s` and `t` is in the tree, so no existing node is named; semantically "some
+     successor in the model").  Four rows, as for K:
+     * onto ◇: `¬ν_s ¬ ∀n : @t A[t]. ∃o : ◇A. goto t ◇⁰_{o.dia t} (o.dia t ≡ n.at t)`;
+     * onto □: `¬ν_s ¬ ∀n : B[t]. ∃x : ν.B. x.app t ≡ n`;
+     * inj ◇: `¬ν_s ¬ ∀o o' : ◇A. (at t both present, contents ≡) → o ≡ o'`;
+     * inj □: `¬ν_s ¬ ∀x y : ν.B. x.app t ≡ y.app t → x ≡ y`.
+
+     Strong D is onto ◇ at `𝟙`: `∀n : @t 𝟙` is trivial, `≡` at `𝟙` holds, and `∃o` (bound at
+     `s`, whose objects do not depend on the branch) moves out of `¬ν¬`, giving
+     `∃o : ◇𝟙. ◇_o ⊤`.  The inj rows are axioms (premise `⊤`), unlike K/T/B's rules: their premise
+     would have to name the chosen `t`.  Quantifier order: the successor first; the other order
+     (`∀o o'` outside) is valid already, by `pos_inj`, `ext_R` and weak D.
+   * *Paper check (2026-12-17).*
+     * Well formed: `ν_s`'s new branch is fresh, so `WfTy.dia`/`WfTy.nu` give `A[t]` at `t` (and
+       `B[t]` at `s`) from `◇A`/`ν.B` at `s` alone.  Simpler than K's rows, which need the type
+       well formed at both ends.
+     * Sound: `¬ν_s ¬φ` holds when some successor `v` satisfies `φ` (`Env.push`); the model
+       conditions are K's at "some successor", stated as `Model.Onto` is (views, `ws`): onto ◇:
+       `∀ V A ws, V.WfTy (◇A) → ∃ v, R (ws focus) v ∧ ∀ x, ∃ p h, cont p v h = x`; inj ◇ (a
+       `Model` field, as `cont_injK`): `∀ w G, ∃ v, R w v ∧ ∀ p q, ext p v → ext q v → cont = cont
+       → p = q`; the `□` rows alike.  Each row gives weak D (`ν⊥ → ν¬φ`), so gating by D is free.
+     * Canonical model: the route of `Canon.onto`'s cases (the law at a Henkin stage realising
+       the view, the truth lemma, `sat` unfolded, a family transfer), with the pair supplied by
+       the truth lemma's `ν` case instead of a given arrow: no new Henkin machinery.  For the inj
+       fields the canonical carriers help: a canonical possible object is a term's (`exists_ob₂`),
+       so `Pos w F` is empty for a family no type gives (weak D supplies `v`), and otherwise the
+       axiom at that type, by the truth lemma, gives `v` with injectivity for all of `Pos w F`
+       (needs `≡` at `◇A`/`ν.B` read as equality in full models, as the inj rows' soundness has).
+     * Cut elimination, the subformula property, Craig: laws with premise `⊤`, so no new rule
+       cases; closure under maps and substitutions composes `ontoDia`'s (and the inj formulas')
+       with `ν`'s (no arrow hypothesis to carry).  Craig: they join `ModalSys.HasLaw`, so the
+       existing restriction applies, no worse.
+     * Flag map: K's rows with D, T's (with `t = s`), B's with D give the D rows, each half;
+       each D row gives weak D; onto ◇ at `𝟙` is strong D; onto ◇ at all types is expected
+       strictly stronger (sketch: a successor with more base objects than closed terms name, one
+       `◇𝟙` object present there); the lifts give none.
+     * Not in the pattern: a joint (bijective) law at one successor.  Every other kind has its
+       halves at every pair, so they hold jointly automatically; for D each row picks its own
+       successor, and a joint law would be a new kind of law.  Not proposed.
+   * *Built (2026-12-17; user: "retire DStrongW, and go ahead").*  `strict` build clean
+     (84 targets, no `sorry`, no `Classical.choice` in the proof library).
+     * `Kind.ser` (`QML_v14_Symbols`; `ArrowK`, `LiftK`, `Frame.RelK`, `Frame.LiftK` are `False`
+       at it); the flags `onto/inj box/dia ser`, each gated by D; `DStrongW` gone.
+     * `WFF.serD Γ φ := ¬ν_s ¬φ`, `φ` read at `ν`'s new branch.  Four `LawInst` constructors,
+       premise `⊤` (`ontoBoxD`, `ontoDiaD`, `injBoxD`, `injDiaD`, `QML_v14_Proof`).  The onto rows
+       reuse `WFF.ontoBox`/`ontoDia`.  The inj rows are new formulas, `WFF.injBox`
+       (`∀x y : ν.B. x.app t ≡ y.app t → x ≡ y`) and `WFF.injDia` (`∀o o' : ◇A. goto t
+       ◇⁰_{o.dia t} ◇⁰_{o'.dia t}(≡) → o ≡ o'`), in `QML_v14_EqHDef`.
+     * Closure under maps and substitutions (`QML_v14_SeqMap`, `QML_v14_SeqSubst`): congruence
+       lemmas for `ν` plus the four rows' `_move`/`_subst` lemmas.
+     * Semantics (`QML_v14_Onto`): `Model.Onto` fields `boxD`, `diaD`, `injBoxD`, `injDiaD`;
+       meanings `Model.sat_injBox`, `Model.sat_injDia`, and the transfers.  Soundness: the rows
+       read through `Model.sat_serD`, with `sat_ontoBox_of`/`sat_ontoDia_of` factored out of
+       K's cases.  Canonical model (`QML_v14_CanonOnto`): `onto_stage₀`, `d_posMap`, `d_refs`,
+       `serD_succ`, then the four cases on `Canon.onto`'s route.
+     * Craig: the rows join `ModalSys.HasLaw`, which is now just "an `inj` or `onto` flag".
+     * Strong D derived (new module `QML_v14_StrongD`, metatheory, in `TOP14`).
+       `Model.sat_dStrong_of`: the `diaD` field at `𝟙`.  `Proof.dStrong`: with D and
+       `onto dia ser` on, `⊢ ∃o : ◇𝟙. ◇_o ⊤` at every context, through `completeness`.
+       `WFF.dStrong` stays as the formula; `dStrong_congr` and `dStrong_move`/`_subst` are
+       deleted.
+     * Departures from the paper check.
+       * The inj formulas are written directly with η-expanded slot terms (`app`, content), not
+         as moved `ν`-bodies.
+       * The inj conditions are fields of `Model.Onto`, not `Model`: their canonical proof needs
+         the truth lemma, which comes after `Model`'s fields are proved.  So `Onto` now holds
+         every strong-law condition proved through the truth lemma.  Renaming it is a clean-up
+         item (`docs/v12-cleanup.md`).
+       * The rows' types may mention `ν`'s new branch, as K's do; the paper check's simpler
+         well-formedness was not needed.
+     * Not yet done: write-up §11 (the flag map's D rows), and the Lean check of the expected
+       strictness (onto ◇ at all types beyond strong D).
 4. The remaining metatheory (`docs/v12-metatheory-todo.md` §9, for V14): uniform substitution,
    generalisation on constants, canonicity system by system, conservativity (over propositional modal
    logic, over first-order logic, between systems), the root theorems package (low priority).

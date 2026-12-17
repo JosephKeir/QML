@@ -325,7 +325,10 @@ refinement.
 
   For K, T and B the map is the value or content at the pair's second world.  For 4 and 5 it is the lift
   of a `□A`/`◇A` object to the second world.
-* Strong D (`DStrongW`), needing D.
+* D's rows (`k = ser`, plan §8 item 3; built 2026-12-17): K's rows at *some* successor, the one that
+  `¬ν¬` provides (`¬ν_s ¬φ`, `φ` read at `ν`'s new branch).  Each row chooses its own successor, so there
+  is no joint (bijective) D law.  V13's strong D (`DStrongW`) is retired; it is `onto dia ser` at `𝟙`
+  (point 5).
 
 **How to read an entry.**  "X gives Y" means that every model meeting the conditions of the flags in X
 also meets Y's condition.  V14 is complete for every combination of flags, so Y's axioms are then theorems
@@ -371,7 +374,11 @@ a value pair of B, so the B rows and the K rows say the same.
   cube: strong T with strong 4 (or strong 5) gives naming, and comprehension at `□A`.
 
 **5. Strong D and naming.**  Each value row holds at all types, `𝟙` included, and `◇_o ⊤` is presence at
-some successor.  So strong D follows from:
+some successor.  Strong D, `∃o : ◇𝟙. ◇_o ⊤`, is D's dia onto row read at `𝟙`: checked in Lean
+(`Proof.dStrong`, `QML_v14_StrongD`, through completeness).  The other D rows are expected to follow
+from the matching K, T or B row: K's with D, T's (at `(s, s)`), B's with D (paper).  Onto ◇ at all
+types is expected to be strictly stronger than strong D (paper sketch, plan §8 item 3).  So strong D
+also follows from:
 * D and `onto dia edge` (naming);
 * T and `onto dia loop` (strong T for possible objects, at the pair `(s, s)`);
 * B, D and `onto dia conv` (with B every arrow is a value pair of B).

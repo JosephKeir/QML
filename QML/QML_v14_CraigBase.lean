@@ -308,9 +308,22 @@ theorem LawInst.not_occ {Γ : Ctx} {pre post : WFF σ Γ} (h : LawInst Γ pre po
     refine ⟨fun ho => ho, fun ho => ?_⟩
     simp only [WFF.ontoDia, WFF.Occ] at ho
     exact WFF.not_occ_eqH r _ _ _ ho
-  | dStrong hD hs =>
+  | ontoBoxD hD hs hT hB =>
     refine ⟨fun ho => ho, fun ho => ?_⟩
-    simp only [WFF.dStrong, WFF.Occ, or_self] at ho
+    simp only [WFF.ontoBox, WFF.Occ, or_false] at ho
+    exact WFF.not_occ_eqH r _ _ _ ho
+  | injBoxD hD hs hT hB =>
+    refine ⟨fun ho => ho, fun ho => ?_⟩
+    simp only [WFF.injBox, WFF.Occ, or_false] at ho
+    exact ho.elim (WFF.not_occ_eqH r _ _ _) (WFF.not_occ_eqH r _ _ _)
+  | injDiaD hD hs hT hA =>
+    refine ⟨fun ho => ho, fun ho => ?_⟩
+    simp only [WFF.injDia, WFF.Occ, or_false] at ho
+    exact ho.elim (WFF.not_occ_eqH r _ _ _) (WFF.not_occ_eqH r _ _ _)
+  | ontoDiaD hD hs hT hA =>
+    refine ⟨fun ho => ho, fun ho => ?_⟩
+    simp only [WFF.ontoDia, WFF.Occ, or_false] at ho
+    exact WFF.not_occ_eqH r _ _ _ ho
   | ontoLiftB hs hl hT hB =>
     refine ⟨fun ho => ho, fun ho => ?_⟩
     simp only [WFF.ontoLiftB, WFF.Occ] at ho

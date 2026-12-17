@@ -292,6 +292,11 @@ def WFF.ontoLiftDE (Γ : Ctx) {k : Kind} {A : Ty} {s : Pos} (hl : Γ.tree.LiftK 
 
 /-! ## The injectivity laws -/
 
+/-- ⭐**At some successor** (D's pair, plan §8 item 3): `¬ν_s ¬φ` at the focus `s`, with `φ` read
+    at `ν`'s new branch.  Weak D is `serD ⊤`. -/
+abbrev WFF.serD (Γ : Ctx) (φ : WFF σ (Γ.nu Γ.focus Γ.here)) : WFF σ Γ :=
+  (WFF.nu Γ.focus Γ.here φ.neg).neg
+
 /-- ⭐**The strong laws** (plan §7.2j, §7.2m): `pre` gives `post`, at a pair of an axiom whose flag
     is on, gated by the axiom as the weak laws are: value pairs (`ArrowK`) for K, T and B, lift
     pairs (`LiftK`) for 4 and 5.  `box`: necessary objects with the same value at `t` are `≡`
@@ -328,9 +333,34 @@ inductive LawInst {σ : Signature} (Γ : Ctx) : WFF σ Γ → WFF σ Γ → Prop
   | ontoDia {k : Kind} (hs : ModalSys.onto .dia k = true) {t : Pos}
       (ha : Γ.tree.ArrowK k Γ.focus t) {A : Ty} (hT : Γ.toView.WfTy (.at (.free t) (A.inst 0 t)))
       (hA : Γ.toView.WfTy (.dia A)) : LawInst Γ .top (WFF.ontoDia Γ ha.arrow hT hA)
-  /-- Strong D, an axiom: some possible object has a nonempty extent. -/
-  | dStrong (hD : ModalSys.D = true) (hs : ModalSys.DStrongW = true) :
-      LawInst Γ .top (WFF.dStrong Γ)
+  /-- `onto box ser` (strong D for necessary objects), an axiom: at some successor, every object
+      of `B`'s value type there is some `ν`-object's value; K's row at `ν`'s new branch, under
+      `¬ν¬` (plan §8 item 3). -/
+  | ontoBoxD (hD : ModalSys.D = true) (hs : ModalSys.onto .box .ser = true) {B : Ty}
+      (hT : (Γ.nu Γ.focus Γ.here).toView.WfTy (B.inst 0 (Γ.newAt Γ.focus)))
+      (hB : (Γ.nu Γ.focus Γ.here).toView.WfTy (.nu B)) :
+      LawInst Γ .top (WFF.serD Γ (WFF.ontoBox _ (Γ.arrow_nu Γ.focus Γ.here) hT hB))
+  /-- `onto dia ser` (strong D), an axiom: at some successor, every object of `A`'s content type
+      there is some possible object's content.  At `𝟙`, V13's strong D (`WFF.dStrong`), derived
+      (`Proof.dStrong`). -/
+  | ontoDiaD (hD : ModalSys.D = true) (hs : ModalSys.onto .dia .ser = true) {A : Ty}
+      (hT : (Γ.nu Γ.focus Γ.here).toView.WfTy
+        (.at (.free (Γ.newAt Γ.focus)) (A.inst 0 (Γ.newAt Γ.focus))))
+      (hA : (Γ.nu Γ.focus Γ.here).toView.WfTy (.dia A)) :
+      LawInst Γ .top (WFF.serD Γ (WFF.ontoDia _ (Γ.arrow_nu Γ.focus Γ.here) hT hA))
+  /-- `injBoxD`: D's box injectivity row, `¬ν_s ¬ ∀x y : ν.B. x.app t ≡ y.app t → x ≡ y` with
+      `t` the new branch: an axiom, its premise `⊤`. -/
+  | injBoxD (hD : ModalSys.D = true) (hs : ModalSys.inj .box .ser = true) {B : Ty}
+      (hT : (Γ.nu Γ.focus Γ.here).toView.WfTy (B.inst 0 (Γ.newAt Γ.focus)))
+      (hB : (Γ.nu Γ.focus Γ.here).toView.WfTy (.nu B)) :
+      LawInst Γ .top (WFF.serD Γ (WFF.injBox _ (Γ.arrow_nu Γ.focus Γ.here) hT hB))
+  /-- `injDiaD`: D's dia injectivity row, `¬ν_s ¬ ∀o o' : ◇A. (at t both present, contents
+      ≡) → o ≡ o'` with `t` the new branch: an axiom, its premise `⊤`. -/
+  | injDiaD (hD : ModalSys.D = true) (hs : ModalSys.inj .dia .ser = true) {A : Ty}
+      (hT : (Γ.nu Γ.focus Γ.here).toView.WfTy
+        (.at (.free (Γ.newAt Γ.focus)) (A.inst 0 (Γ.newAt Γ.focus))))
+      (hA : (Γ.nu Γ.focus Γ.here).toView.WfTy (.dia A)) :
+      LawInst Γ .top (WFF.serD Γ (WFF.injDia _ (Γ.arrow_nu Γ.focus Γ.here) hT hA))
   /-- `onto liftB comp`, an axiom: every `□A` object one move on is the lift of one here. -/
   | ontoLiftB (hs : ModalSys.onto .box .comp = true) {t : Pos}
       (hl : Γ.tree.LiftK .comp Γ.focus t) {A : Ty} (hT : Γ.toView.WfTy (.at (.free t) A.boxT))
@@ -348,6 +378,56 @@ inductive LawInst {σ : Signature} (Γ : Ctx) : WFF σ Γ → WFF σ Γ → Prop
   | ontoLiftDE (hs : ModalSys.onto .dia .eucl = true) {s : Pos}
       (hl : Γ.tree.LiftK .eucl s Γ.focus) {A : Ty} (hT : Γ.toView.WfTy (.dia A))
       (hU : Γ.toView.WfTy (.at (.free s) (.dia A))) : LawInst Γ .top (WFF.ontoLiftDE Γ hl hT hU)
+
+/-- D's box row, congruent in `ν`'s world and the new branch. -/
+theorem WFF.nu_ontoBox_congr {Γ : Ctx} {m m' t t' : Pos} (em : m = m') (et : t = t') {B : Ty}
+    {hm : Γ.tree.Has m} {hm' : Γ.tree.Has m'}
+    {ha : (Γ.nu m hm).tree.Arrow (Γ.nu m hm).focus t}
+    {ha' : (Γ.nu m' hm').tree.Arrow (Γ.nu m' hm').focus t'}
+    {hT : (Γ.nu m hm).toView.WfTy (B.inst 0 t)} {hT' : (Γ.nu m' hm').toView.WfTy (B.inst 0 t')}
+    {hB : (Γ.nu m hm).toView.WfTy (.nu B)} {hB' : (Γ.nu m' hm').toView.WfTy (.nu B)} :
+    WFF.nu m hm (WFF.ontoBox (σ := σ) _ ha hT hB).neg =
+      WFF.nu m' hm' (WFF.ontoBox _ ha' hT' hB').neg := by
+  subst em et
+  rfl
+
+/-- D's dia row, congruent in `ν`'s world and the new branch. -/
+theorem WFF.nu_ontoDia_congr {Γ : Ctx} {m m' t t' : Pos} (em : m = m') (et : t = t') {A : Ty}
+    {hm : Γ.tree.Has m} {hm' : Γ.tree.Has m'}
+    {ha : (Γ.nu m hm).tree.Arrow (Γ.nu m hm).focus t}
+    {ha' : (Γ.nu m' hm').tree.Arrow (Γ.nu m' hm').focus t'}
+    {hT : (Γ.nu m hm).toView.WfTy (.at (.free t) (A.inst 0 t))}
+    {hT' : (Γ.nu m' hm').toView.WfTy (.at (.free t') (A.inst 0 t'))}
+    {hA : (Γ.nu m hm).toView.WfTy (.dia A)} {hA' : (Γ.nu m' hm').toView.WfTy (.dia A)} :
+    WFF.nu m hm (WFF.ontoDia (σ := σ) _ ha hT hA).neg =
+      WFF.nu m' hm' (WFF.ontoDia _ ha' hT' hA').neg := by
+  subst em et
+  rfl
+
+/-- D's box injectivity row, congruent in `ν`'s world and the new branch. -/
+theorem WFF.nu_injBox_congr {Γ : Ctx} {m m' t t' : Pos} (em : m = m') (et : t = t') {B : Ty}
+    {hm : Γ.tree.Has m} {hm' : Γ.tree.Has m'}
+    {ha : (Γ.nu m hm).tree.Arrow (Γ.nu m hm).focus t}
+    {ha' : (Γ.nu m' hm').tree.Arrow (Γ.nu m' hm').focus t'}
+    {hT : (Γ.nu m hm).toView.WfTy (B.inst 0 t)} {hT' : (Γ.nu m' hm').toView.WfTy (B.inst 0 t')}
+    {hB : (Γ.nu m hm).toView.WfTy (.nu B)} {hB' : (Γ.nu m' hm').toView.WfTy (.nu B)} :
+    WFF.nu m hm (WFF.injBox (σ := σ) _ ha hT hB).neg =
+      WFF.nu m' hm' (WFF.injBox _ ha' hT' hB').neg := by
+  subst em et
+  rfl
+
+/-- D's dia injectivity row, congruent in `ν`'s world and the new branch. -/
+theorem WFF.nu_injDia_congr {Γ : Ctx} {m m' t t' : Pos} (em : m = m') (et : t = t') {A : Ty}
+    {hm : Γ.tree.Has m} {hm' : Γ.tree.Has m'}
+    {ha : (Γ.nu m hm).tree.Arrow (Γ.nu m hm).focus t}
+    {ha' : (Γ.nu m' hm').tree.Arrow (Γ.nu m' hm').focus t'}
+    {hT : (Γ.nu m hm).toView.WfTy (.at (.free t) (A.inst 0 t))}
+    {hT' : (Γ.nu m' hm').toView.WfTy (.at (.free t') (A.inst 0 t'))}
+    {hA : (Γ.nu m hm).toView.WfTy (.dia A)} {hA' : (Γ.nu m' hm').toView.WfTy (.dia A)} :
+    WFF.nu m hm (WFF.injDia (σ := σ) _ ha hT hA).neg =
+      WFF.nu m' hm' (WFF.injDia _ ha' hT' hA').neg := by
+  subst em et
+  rfl
 
 /-- ⭐**Natural deduction on trees, raw**: the rules, over hypotheses each at its own context.
     The axioms' arrows are the tree's (`Tree.Arrow`), D's successors `D_open`'s.  Proofs are
