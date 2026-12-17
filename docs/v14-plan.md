@@ -1602,8 +1602,8 @@ In order.
        under D and `inj box edge` at every lift pair, the lift's own flag on or off.  Soundness's
        `liftB` case is now `Model.sat_liftB_of` (`QML_v14_Soundness`), with the lift's injectivity a
        hypothesis, shared by both.*
-     * strong surjective D at `𝟙` (V13's strong D) from naming, strong surjective T for possible
-       objects, strong surjective B for possible objects.  *Done (2026-12-17,
+     * strong surjective D at `𝟙` (V13's strong D) from strong surjective K for possible objects
+       (naming), strong surjective T for possible objects, strong surjective B for possible objects.  *Done (2026-12-17,
        `QML_v14_StrongD`): `Proof.dStrong_of_edge` (D, `onto dia edge`), `dStrong_of_loop` (T,
        `onto dia loop`), `dStrong_of_conv` (B, D, `onto dia conv`), all through
        `Model.sat_dStrong_of_relK` (a dia onto row at any value pair out of the focus's world).*
@@ -1628,7 +1628,19 @@ In order.
      that `s` reaches, and `t`'s fresh branch reaches them by a Euclidean step at `t`, which needs
      `t` thawed (`Free`): a frozen `t` may be a real exception.
    * **Barcan:** which flag combinations give which Barcan forms (for necessary objects, both directions;
-     the possibilist form; the converse forms, expected theorems of K).
+     the possibilist form; the converse forms, expected theorems of K).  *Done semantically (2026-12-17), new
+     module `QML_v14_BarcanSem` (in `TOP14`; metatheory).  The possible-object forms are now formulas
+     of the library (`QML_v14_Barcan`: `WFF.atDiaVal`, the slot sent to the bound possible object's
+     opened content at `□`'s branch; `WFF.cbfDia`, `WFF.bfDia`).  In models: `Model.sat_dia_iff`,
+     `sat_diaEx_iff`, `sat_diaVal_iff`, `sat_boxAll_iff`, `sat_boxVal_iff` (the two sides), via
+     `sat_instOn` (`sat_instE` into a larger context); `Model.sat_cbfDia` (every model);
+     `Model.sat_bfDia_of`/`sat_bfBox_of` (where K's map is onto at every successor).  Theorems:
+     `Proof.cbfDia` (K); `Proof.bfDia` (K with strong surjective K for possible objects, naming),
+     `bfDiaB` (B with strong surjective B for possible objects), `bfDia_of_comp`, `bfDia_of_eucl`
+     (T and 4 / T and 5 with strong surjective T and strong surjective 4 / 5 for possible objects);
+     `Proof.bfBox_of_comp`, `bfBox_of_eucl` (the same for necessary objects).  The
+     S4/S5 ones take the both-ends caveat as a hypothesis (at `□`'s branch), the S5 ones also the
+     arrow back.  Not done: the converse (the form gives the row back) and the dual forms.*
    * **Syntactic proofs of the Barcan forms** in the systems where they hold, as object-language
      derivations (the proof library, constructive), not only via completeness.
    * *Progress (2026-12-16; committed `7869b67`, `e0f836a`):* new module `QML_v14_Barcan` (proof library, constructive,

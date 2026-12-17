@@ -20,6 +20,11 @@ successor is the content there of a possible object held here (possibilist Barca
 **Why:** user, 2026-12-17: "strong X" was ambiguous once the `inj` rows existed; they asked for
 clarity, especially in the write-up files, and for "naming" to be defined.
 
+Systems too: name a system by its axioms plus its strong forms, e.g. "K with strong surjective K
+for necessary objects (comprehension)", "T and 4 with strong surjective T and strong surjective 4
+for possible objects"; never "K + comprehension" or "with naming" alone. User, 2026-12-17: "keeping
+this systematic naming of systems helps me to keep them clear in my head."
+
 **How to apply:** in docs (write-up above all), docstrings and chat. Definitions live in
 `docs/writeup-notes.md` §0. Older doc entries (before writeup §10) use "strong form" for the
 surjective one. Related: [[feedback_qml_strong_forms_pattern]], [[reference_qml_writeup_notes]].

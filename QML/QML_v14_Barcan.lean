@@ -16,7 +16,8 @@ for an arbitrary body `φ(x)` at `□`'s branch `c` from the focus.
 * `WFF.bfBox`: its converse, the Barcan form for necessary objects;
 * `WFF.cbfDia`: `(∃o:◇A ◇_o φ(o's content)) → ◇∃x:A[c] φ(x)`, the converse form for possible
   objects;
-* `WFF.bfDia`: its converse, the possibilist Barcan form (naming).
+* `WFF.bfDia`: its converse, the possibilist Barcan form (strong surjective K for possible
+  objects, naming).
 
 The body at the binder's slot is carried to the other side by a substitution
 (`Subst.OnC.inst`): the slot goes to `y`'s value at `c`, or to `o`'s content there, opened.
@@ -195,6 +196,58 @@ def WFF.cbfBox (Γ : Ctx) {A : Ty} (hA : Γ.toView.WfTy A.boxT)
 def WFF.bfBox (Γ : Ctx) {A : Ty} (hA : Γ.toView.WfTy A.boxT)
     (φ : WFF σ ((WFF.boxCtx Γ).bind (A.inst 0 Γ.bx) (Γ.wfTy_boxVal hA))) : WFF σ Γ :=
   (WFF.all A.boxT hA (WFF.box (WFF.atBoxVal Γ hA φ))).imp (WFF.box (.all _ _ φ))
+
+/-! ## The Barcan forms for possible objects -/
+
+/-- The bound possible object, in its binder's body. -/
+theorem Ctx.slot_dia (Γ : Ctx) {A : Ty} (hA : Γ.toView.WfTy (.dia A)) :
+    ∃ X, (Γ.bind (.dia A) hA).toView.Ty Γ.slotAddr (.dia X) :=
+  ⟨A, Γ.ty_slot (.dia A) hA⟩
+
+/-- The bound possible object's content at `□`'s branch is a possible content there. -/
+theorem Ctx.wit_diaVal (Γ : Ctx) {A : Ty} (hA : Γ.toView.WfTy (.dia A)) :
+    (WFF.boxCtx (Γ.bind (.dia A) hA)).tree.Wit ((Γ.bind (.dia A) hA).cont Γ.slotAddr)
+      (A.inst 0 Γ.bx) :=
+  ⟨A, ((Γ.bind (.dia A) hA).inc_nu _ (Γ.bind (.dia A) hA).here).tree.ref
+    (Γ.ty_slot (.dia A) hA).2, (Γ.bind (.dia A) hA).arrow_nu _ (Γ.bind (.dia A) hA).here, rfl⟩
+
+/-- `◇_o`'s body context, under `o`'s binder: `□`'s branch with `o`'s content there opened. -/
+abbrev Ctx.diaValCtx (Γ : Ctx) {A : Ty} (hA : Γ.toView.WfTy (.dia A)) : Ctx :=
+  WFF.diaXCtx (Γ.bind (.dia A) hA) Γ.slotAddr (Γ.slot_dia hA)
+
+/-- `□`'s context grows into `◇_o`'s body context. -/
+theorem Ctx.le_diaValCtx (Γ : Ctx) {A : Ty} (hA : Γ.toView.WfTy (.dia A)) :
+    (WFF.boxCtx Γ).tree.Le (Γ.diaValCtx hA).tree :=
+  (Γ.le_boxCtx_bind (.dia A) hA).trans
+    (Tree.le_openW (WFF.boxCtx (Γ.bind (.dia A) hA)).tree ((Γ.bind (.dia A) hA).cont Γ.slotAddr))
+
+/-- The bound possible object's opened content fits the content type at `□`'s branch. -/
+theorem Ctx.diaVal_fits (Γ : Ctx) {A : Ty} (hA : Γ.toView.WfTy (.dia A)) :
+    (SubE.ren ((Γ.bind (.dia A) hA).cont Γ.slotAddr) : SubE σ).Fits (Γ.diaValCtx hA).tree
+      (WFF.boxCtx Γ).focus (A.inst 0 Γ.bx) :=
+  ⟨rfl, ((Tree.le_openW _ _).wit (Γ.wit_diaVal hA)).ref (Γ.wit_diaVal hA).opened_openW⟩
+
+/-- ⭐**A body, read at the bound possible object's content**: the slot of `φ(x)` (at `□`'s
+    branch) sent to `o`'s content there, opened, in `◇_o`'s body under `o`'s binder. -/
+def WFF.atDiaVal (Γ : Ctx) {A : Ty} (hA : Γ.toView.WfTy (.dia A))
+    (φ : WFF σ ((WFF.boxCtx Γ).bind (A.inst 0 Γ.bx) (Γ.wfTy_diaVal hA))) :
+    WFF σ (Γ.diaValCtx hA) :=
+  WFF.subst (Subst.OnC.inst (Γ.le_diaValCtx hA) rfl rfl (Γ.diaVal_fits hA)) φ
+
+/-- ⭐**The converse Barcan form for possible objects**:
+    `(∃o:◇A ◇_o φ(o's content)) → ◇∃x:A[c] φ(x)`. -/
+def WFF.cbfDia (Γ : Ctx) {A : Ty} (hA : Γ.toView.WfTy (.dia A))
+    (φ : WFF σ ((WFF.boxCtx Γ).bind (A.inst 0 Γ.bx) (Γ.wfTy_diaVal hA))) : WFF σ Γ :=
+  (WFF.ex (.dia A) hA (WFF.diaX _ (Γ.slot_dia hA) (WFF.atDiaVal Γ hA φ))).imp
+    (WFF.dia (.ex _ _ φ))
+
+/-- ⭐**The possibilist Barcan form** (what strong surjective K for possible objects, naming,
+    gives; `docs/writeup-notes.md` §0):
+    `◇∃x:A[c] φ(x) → ∃o:◇A ◇_o φ(o's content)`. -/
+def WFF.bfDia (Γ : Ctx) {A : Ty} (hA : Γ.toView.WfTy (.dia A))
+    (φ : WFF σ ((WFF.boxCtx Γ).bind (A.inst 0 Γ.bx) (Γ.wfTy_diaVal hA))) : WFF σ Γ :=
+  (WFF.dia (.ex _ _ φ)).imp
+    (WFF.ex (.dia A) hA (WFF.diaX _ (Γ.slot_dia hA) (WFF.atDiaVal Γ hA φ)))
 
 /-! ## Derivations -/
 
@@ -453,7 +506,8 @@ macro "discharge" : tactic => `(tactic| first
   | rfl
   | (ctx_simp; done))
 
-/-- ⭐**The Barcan form for necessary objects is a theorem of K with `onto box edge`**. -/
+/-- ⭐**The Barcan form for necessary objects is a theorem of K with strong surjective K for
+    necessary objects** (`onto box edge`, comprehension). -/
 def Proof.bfBox (hs : ModalSys.onto .box .edge = true) (Γ : Ctx) {A : Ty}
     (hA : Γ.toView.WfTy A.boxT)
     (φ : WFF σ ((WFF.boxCtx Γ).bind (A.inst 0 Γ.bx) (Γ.wfTy_boxVal hA))) :

@@ -43,17 +43,17 @@ pair of 4 or 5 (`Proof.liftB_of_edge`), with `inj box comp`/`eucl` on or off.  T
 have no such partner: K's row asks for presence at one successor, which agreement at all of them
 need not supply (an object present nowhere past `v`).
 
-**Strong surjective T and strong surjective 4 or 5 give naming** (§11 point 4; naming is strong
-surjective K for possible objects, write-up §0).  At an arrow `s → t` of the tree, the loop row at
-`t` (T) gives a possible object at `t` present there with the content, and the lift row turns it
-into one at `s` with the same presence and contents at `t`'s successors, `t` among them (T again):
-along the comp pair `(s, t)` under 4 (`Model.Onto.dia_of_comp`), or along the eucl pair under 5,
-which needs the converse arrow `t → s` (`Model.Onto.dia_of_eucl`).  So naming at that arrow is a
-theorem (`Proof.ontoDia_of_comp`, `ontoDia_of_eucl`).  The same for comprehension at the types
-`□A = ν.@▢0 A`, which have lifts (`Model.Onto.box_of_comp`, `box_of_eucl`, `Proof.ontoBox_of_comp`,
-`ontoBox_of_eucl`).  ⚠ The type is read at both ends, so these take it well formed at `t` as well as
-at `s` (a condition on the type, not the context).
--/
+**Strong surjective T and strong surjective 4 or 5 give strong surjective K** (§11 point 4), for
+possible objects (naming) and, at `□A`, for necessary objects (comprehension; write-up §0).  At an
+arrow `s → t` of the tree, the loop row at `t` (T) gives a possible object at `t` present there with
+the content, and the lift row turns it into one at `s` with the same presence and contents at `t`'s
+successors, `t` among them (T again): along the comp pair `(s, t)` under 4
+(`Model.Onto.dia_of_comp`), or along the eucl pair under 5, which needs the converse arrow `t → s`
+(`Model.Onto.dia_of_eucl`).  So strong surjective K for possible objects at that arrow is a theorem
+(`Proof.ontoDia_of_comp`, `ontoDia_of_eucl`).  The same for strong surjective K for necessary
+objects at the types `□A = ν.@▢0 A`, which have lifts (`Model.Onto.box_of_comp`, `box_of_eucl`,
+`Proof.ontoBox_of_comp`, `ontoBox_of_eucl`).  ⚠ The type is read at both ends, so these take it well
+formed at `t` as well as at `s` (a condition on the type, not the context). -/
 
 namespace V14
 
@@ -93,7 +93,8 @@ theorem LawInst.ontoBox_edge (he : ModalSys.onto .box .edge = true) {B : Ty}
     LawInst Γ .top (WFF.ontoBox (σ := σ) Γ ha.arrow hT hB) :=
   .ontoBox he ha.edge hT hB
 
-/-- ⭐**K's onto row for possible objects (naming, strong surjective K) contains T's and B's.** -/
+/-- ⭐**Strong surjective K for possible objects (naming) contains strong surjective T and B for
+    them.** -/
 theorem LawInst.ontoDia_edge (he : ModalSys.onto .dia .edge = true) {A : Ty}
     (hT : Γ.toView.WfTy (.at (.free t) (A.inst 0 t))) (hA : Γ.toView.WfTy (.dia A)) :
     LawInst Γ .top (WFF.ontoDia (σ := σ) Γ ha.arrow hT hA) :=
@@ -254,7 +255,8 @@ theorem Model.sat_liftB_of_edge (hM : M.Full) (hD : ModalSys.D = true)
 
 /-! ## Naming from strong surjective T and strong surjective 4 or 5 -/
 
-/-- ⭐**Strong surjective T and strong surjective 4 give naming** (T, 4): at an arrow `s → t`, a
+/-- ⭐**Strong surjective T and strong surjective 4 give strong surjective K, for possible objects**
+    (naming; T, 4): at an arrow `s → t`, a
     content at `t` is one of a possible object at `t` present there (the loop row), which is the
     lift of one at `s` with the same presence and contents at `t`'s successors, `t` among them.  The
     type is read at both ends, so it must be well formed at `t` too. -/
@@ -273,7 +275,8 @@ theorem Model.Onto.dia_of_comp (hO : M.Onto) (hTr : ModalSys.T = true)
   have hpt := (hp _ hr).1.mpr hq
   exact ⟨p, hpt, (hp _ hr).2 hpt hq⟩
 
-/-- ⭐**Strong surjective T and strong surjective 5 give naming** (T, 5): at an arrow `s → t` with
+/-- ⭐**Strong surjective T and strong surjective 5 give strong surjective K, for possible objects**
+    (naming; T, 5): at an arrow `s → t` with
     its converse `t → s`, the possible object at `t` (the loop row) is the lift of one at `s` along
     the eucl pair `(s, t)`.  The type must be well formed at `t` too. -/
 theorem Model.Onto.dia_of_eucl (hO : M.Onto) (hTr : ModalSys.T = true)
@@ -291,10 +294,11 @@ theorem Model.Onto.dia_of_eucl (hO : M.Onto) (hTr : ModalSys.T = true)
   have hpt := (hp _ hr).1.mpr hq
   exact ⟨p, hpt, (hp _ hr).2 hpt hq⟩
 
-/-- ⭐**Strong surjective T and strong surjective 4 for necessary objects give comprehension at
-    `□A`** (T, 4): at an arrow `s → t`, a value at `t` is that of a `□A` object at `t` (the loop
-    row), which is the lift of one at `s` with the same values at `t`'s successors, `t` among them.
-    Only for `□A = ν.@▢0 A`: a general `ν.B` holds its values where it is held, and has no lift. -/
+/-- ⭐**Strong surjective T and strong surjective 4 for necessary objects give strong surjective K
+    for them (comprehension) at `□A`** (T, 4): at an arrow `s → t`, a value at `t` is that of a `□A`
+    object at `t` (the loop row), which is the lift of one at `s` with the same values at `t`'s
+    successors, `t` among them. Only for `□A = ν.@▢0 A`: a general `ν.B` holds its values where it
+    is held, and has no lift. -/
 theorem Model.Onto.box_of_comp (hO : M.Onto) (hTr : ModalSys.T = true)
     (h4 : ModalSys.Four = true) (hl : ModalSys.onto .box .loop = true)
     (hc : ModalSys.onto .box .comp = true) (V : View) (A : Ty) (ws : WRef → M.frame.W)
@@ -311,8 +315,8 @@ theorem Model.Onto.box_of_comp (hO : M.Onto) (hTr : ModalSys.T = true)
   obtain ⟨n, hn⟩ := hO.liftB hc V A ws hws ⟨h4, ha⟩ (.at ha hB') hB q
   exact ⟨n, fun h => (hn _ hr h).trans (hq hr)⟩
 
-/-- ⭐**Strong surjective T and strong surjective 5 for necessary objects give comprehension at
-    `□A`** (T, 5), at an arrow `s → t` with its converse. -/
+/-- ⭐**Strong surjective T and strong surjective 5 for necessary objects give strong surjective K
+    for them (comprehension) at `□A`** (T, 5), at an arrow `s → t` with its converse. -/
 theorem Model.Onto.box_of_eucl (hO : M.Onto) (hTr : ModalSys.T = true)
     (h5 : ModalSys.Five = true) (hl : ModalSys.onto .box .loop = true)
     (he : ModalSys.onto .box .eucl = true) (V : View) (A : Ty) (ws : WRef → M.frame.W)
@@ -376,7 +380,8 @@ theorem Model.dia_env_bridge {Γ : Ctx} (η : Env M) {A : Ty} {t : Pos}
 
 variable [Countable σ.FuncSyms] [Countable σ.RelSyms] {Γ : Ctx}
 
-/-- ⭐**Naming is a theorem of strong surjective T with strong surjective 4** (T, 4, `onto dia
+/-- ⭐**Strong surjective K for possible objects (naming) is a theorem of strong surjective T with
+    strong surjective 4** (T, 4, `onto dia
     loop`, `onto dia comp`), at every arrow `s → t` of the tree, for types well formed at `t` as
     well as at `s`. -/
 theorem Proof.ontoDia_of_comp (hTr : ModalSys.T = true) (h4 : ModalSys.Four = true)
@@ -388,7 +393,8 @@ theorem Proof.ontoDia_of_comp (hTr : ModalSys.T = true) (h4 : ModalSys.Four = tr
     (Model.dia_env_bridge η
       (hO.dia_of_comp hTr h4 hl hc Γ.toView A (η.wsem η.ρ₀) hη.arrowW hA ha hA'))
 
-/-- ⭐**Naming is a theorem of strong surjective T with strong surjective 5** (T, 5, `onto dia
+/-- ⭐**Strong surjective K for possible objects (naming) is a theorem of strong surjective T with
+    strong surjective 5** (T, 5, `onto dia
     loop`, `onto dia eucl`), at every arrow `s → t` of the tree whose converse is one too, for types
     well formed at `t` as well as at `s`. -/
 theorem Proof.ontoDia_of_eucl (hTr : ModalSys.T = true) (h5 : ModalSys.Five = true)
@@ -401,7 +407,8 @@ theorem Proof.ontoDia_of_eucl (hTr : ModalSys.T = true) (h5 : ModalSys.Five = tr
     (Model.dia_env_bridge η
       (hO.dia_of_eucl hTr h5 hl he Γ.toView A (η.wsem η.ρ₀) hη.arrowW hA hb hA'))
 
-/-- ⭐**Comprehension at `□A` is a theorem of strong surjective T with strong surjective 4**, for
+/-- ⭐**Strong surjective K for necessary objects (comprehension) at `□A` is a theorem of strong
+    surjective T with strong surjective 4**, for
     necessary objects (T, 4, `onto box loop`, `onto box comp`), at every arrow `s → t`, for `□A`
     well formed at `t` as well. -/
 theorem Proof.ontoBox_of_comp (hTr : ModalSys.T = true) (h4 : ModalSys.Four = true)
@@ -413,7 +420,8 @@ theorem Proof.ontoBox_of_comp (hTr : ModalSys.T = true) (h4 : ModalSys.Four = tr
     (Model.box_env_bridge η
       (hO.box_of_comp hTr h4 hl hc Γ.toView A (η.wsem η.ρ₀) hη.arrowW hB ha hB'))
 
-/-- ⭐**Comprehension at `□A` is a theorem of strong surjective T with strong surjective 5**, for
+/-- ⭐**Strong surjective K for necessary objects (comprehension) at `□A` is a theorem of strong
+    surjective T with strong surjective 5**, for
     necessary objects (T, 5, `onto box loop`, `onto box eucl`), at every arrow `s → t` whose
     converse is one too, for `□A` well formed at `t` as well. -/
 theorem Proof.ontoBox_of_eucl (hTr : ModalSys.T = true) (h5 : ModalSys.Five = true)
