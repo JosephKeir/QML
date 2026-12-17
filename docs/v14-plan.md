@@ -1589,7 +1589,17 @@ In order.
      derivability.  Main items:
      * strong T with a strong lift gives naming;
      * D with K's injectivity row gives the `□A` lifts' injectivity;
-     * strong D from naming, strong T for possible objects, B's row;
+     * strong D from naming, strong T for possible objects, B's row.  *Done (2026-12-17,
+       `QML_v14_StrongD`): `Proof.dStrong_of_edge` (D, `onto dia edge`), `dStrong_of_loop` (T,
+       `onto dia loop`), `dStrong_of_conv` (B, D, `onto dia conv`), all through
+       `Model.sat_dStrong_of_relK` (a dia onto row at any value pair out of the focus's world).*
+     * *Added and done (2026-12-17, `QML_v14_FlagMap`): D's rows from K's, T's and B's.*  D's
+       row of a half is that half's row at a pair the model supplies out of the focus's world,
+       `ν`'s new branch read as its second world (`Model.sat_ontoBoxD_of_relK`, `…DiaD…`,
+       `…injBoxD…`, `…injDiaD…`; the tree need not hold the pair).  Pairs out of every world
+       (`Kind.Supplied`): K's with D, T's with T, B's with B and D.  So the four D rows are
+       theorems there (`Proof.ontoBoxD_of`, `ontoDiaD_of`, `injBoxD_of`, `injDiaD_of`), whether
+       or not D's own flags are on.
      * K's rows contain T's and B's.  *Done (2026-12-17), new module `QML_v14_FlagMap` (in
        `TOP14`): syntactically, every value-row instance at a pair of any kind is an instance of
        K's row (`LawInst.box_edge`, `dia_edge`, `ontoBox_edge`, `ontoDia_edge`: the rows use the

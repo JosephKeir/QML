@@ -377,10 +377,11 @@ only through its arrow.*
 
 **5. Strong D and naming.**  Each value row holds at all types, `𝟙` included, and `◇_o ⊤` is presence at
 some successor.  Strong D, `∃o : ◇𝟙. ◇_o ⊤`, is D's dia onto row read at `𝟙`: checked in Lean
-(`Proof.dStrong`, `QML_v14_StrongD`, through completeness).  The other D rows are expected to follow
-from the matching K, T or B row: K's with D, T's (at `(s, s)`), B's with D (paper).  Onto ◇ at all
+(`Proof.dStrong`, `QML_v14_StrongD`, through completeness).  Every D row follows from the matching
+K, T or B row: K's with D, T's (at `(s, s)`), B's with D, read with `ν`'s new branch at the pair's
+second world (checked in Lean, `QML_v14_FlagMap`: `Proof.ontoBoxD_of` and the other three).  Onto ◇ at all
 types is expected to be strictly stronger than strong D (paper sketch, plan §8 item 3).  So strong D
-also follows from:
+also follows from (checked in Lean: `Proof.dStrong_of_edge`, `dStrong_of_loop`, `dStrong_of_conv`):
 * D and `onto dia edge` (naming);
 * T and `onto dia loop` (strong T for possible objects, at the pair `(s, s)`);
 * B, D and `onto dia conv` (with B every arrow is a value pair of B).

@@ -1,4 +1,4 @@
-import QML.QML_v14_Onto
+import QML.QML_v14_Completeness
 
 /-!
 # QML v14 — how the flags depend on one another
@@ -16,8 +16,18 @@ same half's T and B rows add nothing.
   (`LawInst.box_edge`, `dia_edge`, `ontoBox_edge`, `ontoDia_edge`).  Constructive.
 * In models: K's conditions give every value-pair kind's (`Model.ev_injK_edge`,
   `cont_injK_edge`, `Model.Onto.box_edge`, `dia_edge`).
-Under B every arrow is a value pair of B, so there B's rows and K's say the same.  D's rows
-(`ser`) have no value pairs (their successor is the one `¬ν¬` provides) and are not covered here.
+Under B every arrow is a value pair of B, so there B's rows and K's say the same.
+
+**D's rows from K's, T's and B's.**  D's row of a half is K's row at the successor that `¬ν¬`
+provides.  So any value row of the same half whose pair the model supplies out of the focus's
+world gives it: read `ν`'s new branch as the pair's second world (`Model.sat_ontoBoxD_of_relK`,
+`…DiaD…`, `…injBoxD…`, `…injDiaD…`).  The tree need not hold the pair; the model conditions
+speak of worlds.  Such a pair, out of every world, comes from (`Kind.Supplied`):
+* K's row with D (a successor);
+* T's row with T (the pair `(w, w)`);
+* B's row with B and D (a successor and the way back).
+The four rows are then theorems (`Proof.ontoBoxD_of`, `ontoDiaD_of`, `injBoxD_of`,
+`injDiaD_of`), semantically, through completeness, whether or not D's own flags are on.
 -/
 
 namespace V14
@@ -108,5 +118,134 @@ theorem Model.Onto.dia_edge (hO : M.Onto) (he : ModalSys.onto .dia .edge = true)
     ∃ p : M.frame.Pos (ws (.free V.focus)) (fun u => SemTy.ofTy (RefMap.cons u ws) u A),
       ∃ h : M.ext p v, M.cont p v h = x :=
   hO.dia he V A ws hws hA hk.edge x
+
+/-! ## D's rows from K's, T's and B's -/
+
+section DRows
+
+variable {M : Model.{u} σ} (hM : M.Full) (hO : M.Onto) {k : Kind} {Γ : Ctx} {η : Env M}
+  (hη : η.Fits Γ.tree) {v : M.frame.W} (hk : M.frame.RelK k (η.world Γ.focus) v)
+
+include hk in
+/-- The pair `(w, v)` read at `ν`'s new branch, `v` its world. -/
+theorem Model.relK_push :
+    M.frame.RelK k ((η.push (Γ.newAt Γ.focus) v).world (Γ.nu Γ.focus Γ.here).focus)
+      ((η.push (Γ.newAt Γ.focus) v).world (Γ.newAt Γ.focus)) := by
+  have ew : (η.push (Γ.newAt Γ.focus) v).world Γ.focus = η.world Γ.focus :=
+    if_neg (Γ.toView.ne_newAt Γ.here Γ.focus)
+  have ev : (η.push (Γ.newAt Γ.focus) v).world (Γ.newAt Γ.focus) = v := if_pos rfl
+  change M.frame.RelK k ((η.push (Γ.newAt Γ.focus) v).world Γ.focus) _
+  rw [ew, ev]
+  exact hk
+
+include hM hO hη hk
+
+/-- ⭐D's onto row for necessary objects, from any onto row for them at a pair out of the focus's
+    world. -/
+theorem Model.sat_ontoBoxD_of_relK (hs : ModalSys.onto .box k = true) {B : Ty}
+    (hT : (Γ.nu Γ.focus Γ.here).toView.WfTy (B.inst 0 (Γ.newAt Γ.focus)))
+    (hB : (Γ.nu Γ.focus Γ.here).toView.WfTy (.nu B)) :
+    sat η (WFF.serD Γ (WFF.ontoBox (σ := σ) _ (Γ.arrow_nu Γ.focus Γ.here) hT hB)) :=
+  have hf := hη.push Γ.good Γ.here false hk.rel
+  Model.sat_serD ⟨v, hk.rel, Model.sat_ontoBox_of hM hf _ hT hB fun x =>
+    hO.box_env hs hf hB (Model.relK_push hk) x⟩
+
+/-- ⭐D's onto row for possible objects, from any onto row for them at a pair out of the focus's
+    world. -/
+theorem Model.sat_ontoDiaD_of_relK (hs : ModalSys.onto .dia k = true) {A : Ty}
+    (hT : (Γ.nu Γ.focus Γ.here).toView.WfTy
+      (.at (.free (Γ.newAt Γ.focus)) (A.inst 0 (Γ.newAt Γ.focus))))
+    (hA : (Γ.nu Γ.focus Γ.here).toView.WfTy (.dia A)) :
+    sat η (WFF.serD Γ (WFF.ontoDia (σ := σ) _ (Γ.arrow_nu Γ.focus Γ.here) hT hA)) :=
+  have hf := hη.push Γ.good Γ.here false hk.rel
+  Model.sat_serD ⟨v, hk.rel, Model.sat_ontoDia_of hM hf _ hT hA fun x =>
+    hO.dia_env hs hf hA (Model.relK_push hk) x⟩
+
+omit hO in
+/-- ⭐D's injectivity row for necessary objects, from any injectivity row for them at a pair out
+    of the focus's world. -/
+theorem Model.sat_injBoxD_of_relK (hs : ModalSys.inj .box k = true) {B : Ty}
+    (hT : (Γ.nu Γ.focus Γ.here).toView.WfTy (B.inst 0 (Γ.newAt Γ.focus)))
+    (hB : (Γ.nu Γ.focus Γ.here).toView.WfTy (.nu B)) :
+    sat η (WFF.serD Γ (WFF.injBox (σ := σ) _ (Γ.arrow_nu Γ.focus Γ.here) hT hB)) :=
+  have hf := hη.push Γ.good Γ.here false hk.rel
+  Model.sat_serD ⟨v, hk.rel, (Model.sat_injBox hM hf _ hT hB).mpr fun _ _ e =>
+    M.ev_injK hs (Model.relK_push hk) e⟩
+
+omit hO in
+/-- ⭐D's injectivity row for possible objects, from any injectivity row for them at a pair out
+    of the focus's world. -/
+theorem Model.sat_injDiaD_of_relK (hs : ModalSys.inj .dia k = true) {A : Ty}
+    (hT : (Γ.nu Γ.focus Γ.here).toView.WfTy
+      (.at (.free (Γ.newAt Γ.focus)) (A.inst 0 (Γ.newAt Γ.focus))))
+    (hA : (Γ.nu Γ.focus Γ.here).toView.WfTy (.dia A)) :
+    sat η (WFF.serD Γ (WFF.injDia (σ := σ) _ (Γ.arrow_nu Γ.focus Γ.here) hT hA)) :=
+  have hf := hη.push Γ.good Γ.here false hk.rel
+  Model.sat_serD ⟨v, hk.rel, (Model.sat_injDia hM hf _ hT hA).mpr fun _ _ hy hx e =>
+    M.cont_injK hs (Model.relK_push hk) hy hx e⟩
+
+end DRows
+
+/-- A pair of kind `k` out of every world: K's with D, T's with T, B's with B and D. -/
+def Kind.Supplied : Kind → Prop
+  | .edge => ModalSys.D = true
+  | .loop => ModalSys.T = true
+  | .conv => ModalSys.B = true ∧ ModalSys.D = true
+  | _ => False
+
+/-- Where `k` is supplied, every world has a pair of kind `k` out of it. -/
+theorem Kind.Supplied.relK {F : Frame.{u} σ} {k : Kind} (h : k.Supplied) (w : F.W) :
+    ∃ v, F.RelK k w v := by
+  cases k with
+  | edge => exact F.serial h w
+  | loop => exact ⟨w, h, rfl, F.refl h w⟩
+  | conv =>
+    obtain ⟨v, hv⟩ := F.serial h.2 w
+    exact ⟨v, h.1, hv, F.symm h.1 hv⟩
+  | _ => exact h.elim
+
+variable [Countable σ.FuncSyms] [Countable σ.RelSyms] {Γ : Ctx}
+
+/-- ⭐**D's onto row for necessary objects is a theorem** wherever an onto row for them has a
+    pair out of every world: K's with D, T's with T, B's with B and D. -/
+theorem Proof.ontoBoxD_of {k : Kind} (hk : k.Supplied) (hs : ModalSys.onto .box k = true) {B : Ty}
+    (hT : (Γ.nu Γ.focus Γ.here).toView.WfTy (B.inst 0 (Γ.newAt Γ.focus)))
+    (hB : (Γ.nu Γ.focus Γ.here).toView.WfTy (.nu B)) :
+    Nonempty (Proof σ Γ [] (WFF.serD Γ (WFF.ontoBox _ (Γ.arrow_nu Γ.focus Γ.here) hT hB))) :=
+  completeness fun _ hM hO η hη =>
+    have ⟨_, hv⟩ := hk.relK (η.world Γ.focus)
+    Model.sat_ontoBoxD_of_relK hM.full hO hη hv hs hT hB
+
+/-- ⭐**D's onto row for possible objects is a theorem** wherever an onto row for them has a pair
+    out of every world. -/
+theorem Proof.ontoDiaD_of {k : Kind} (hk : k.Supplied) (hs : ModalSys.onto .dia k = true) {A : Ty}
+    (hT : (Γ.nu Γ.focus Γ.here).toView.WfTy
+      (.at (.free (Γ.newAt Γ.focus)) (A.inst 0 (Γ.newAt Γ.focus))))
+    (hA : (Γ.nu Γ.focus Γ.here).toView.WfTy (.dia A)) :
+    Nonempty (Proof σ Γ [] (WFF.serD Γ (WFF.ontoDia _ (Γ.arrow_nu Γ.focus Γ.here) hT hA))) :=
+  completeness fun _ hM hO η hη =>
+    have ⟨_, hv⟩ := hk.relK (η.world Γ.focus)
+    Model.sat_ontoDiaD_of_relK hM.full hO hη hv hs hT hA
+
+/-- ⭐**D's injectivity row for necessary objects is a theorem** wherever an injectivity row for
+    them has a pair out of every world. -/
+theorem Proof.injBoxD_of {k : Kind} (hk : k.Supplied) (hs : ModalSys.inj .box k = true) {B : Ty}
+    (hT : (Γ.nu Γ.focus Γ.here).toView.WfTy (B.inst 0 (Γ.newAt Γ.focus)))
+    (hB : (Γ.nu Γ.focus Γ.here).toView.WfTy (.nu B)) :
+    Nonempty (Proof σ Γ [] (WFF.serD Γ (WFF.injBox _ (Γ.arrow_nu Γ.focus Γ.here) hT hB))) :=
+  completeness fun _ hM _ η hη =>
+    have ⟨_, hv⟩ := hk.relK (η.world Γ.focus)
+    Model.sat_injBoxD_of_relK hM.full hη hv hs hT hB
+
+/-- ⭐**D's injectivity row for possible objects is a theorem** wherever an injectivity row for
+    them has a pair out of every world. -/
+theorem Proof.injDiaD_of {k : Kind} (hk : k.Supplied) (hs : ModalSys.inj .dia k = true) {A : Ty}
+    (hT : (Γ.nu Γ.focus Γ.here).toView.WfTy
+      (.at (.free (Γ.newAt Γ.focus)) (A.inst 0 (Γ.newAt Γ.focus))))
+    (hA : (Γ.nu Γ.focus Γ.here).toView.WfTy (.dia A)) :
+    Nonempty (Proof σ Γ [] (WFF.serD Γ (WFF.injDia _ (Γ.arrow_nu Γ.focus Γ.here) hT hA))) :=
+  completeness fun _ hM _ η hη =>
+    have ⟨_, hv⟩ := hk.relK (η.world Γ.focus)
+    Model.sat_injDiaD_of_relK hM.full hη hv hs hT hA
 
 end V14

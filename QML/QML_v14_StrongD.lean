@@ -26,6 +26,15 @@ theorem Model.sat_dStrong_of {M : Model.{u} σ} (hO : M.Onto) (hD : ModalSys.D =
   obtain ⟨p, h, -⟩ := P PUnit.unit
   exact (Model.sat_dStrong η).mpr ⟨p, v, h⟩
 
+/-- Strong D holds wherever a value row for possible objects (K's, T's or B's) is on at some
+    value pair out of the focus's world: at `𝟙`, the row gives a possible object present there. -/
+theorem Model.sat_dStrong_of_relK {M : Model.{u} σ} (hO : M.Onto) {k : Kind}
+    (hs : ModalSys.onto .dia k = true) {Γ : Ctx} {η : Env M} (hη : η.Fits Γ.tree) {v : M.frame.W}
+    (hk : M.frame.RelK k (η.world Γ.focus) v) : sat η (WFF.dStrong (σ := σ) Γ) := by
+  obtain ⟨p, h, -⟩ := hO.dia hs Γ.toView .unit (η.wsem η.ρ₀) hη.arrowW
+    (.dia fun _ _ _ => .unit) hk PUnit.unit
+  exact (Model.sat_dStrong η).mpr ⟨p, v, h⟩
+
 variable [Countable σ.FuncSyms] [Countable σ.RelSyms]
 
 /-- ⭐**Strong D, derived**: with D's dia onto row on, some possible object has a nonempty extent,
@@ -33,5 +42,27 @@ variable [Countable σ.FuncSyms] [Countable σ.RelSyms]
 theorem Proof.dStrong (hD : ModalSys.D = true) (hs : ModalSys.onto .dia .ser = true)
     (Γ : Ctx) : Nonempty (Proof σ Γ [] (WFF.dStrong Γ)) :=
   completeness fun _ _ hO _ hη => Model.sat_dStrong_of hO hD hs hη
+
+/-- ⭐**Strong D from naming** (write-up §11 point 5): with D and `onto dia edge` on. -/
+theorem Proof.dStrong_of_edge (hD : ModalSys.D = true) (hs : ModalSys.onto .dia .edge = true)
+    (Γ : Ctx) : Nonempty (Proof σ Γ [] (WFF.dStrong Γ)) :=
+  completeness fun M _ hO η hη =>
+    have ⟨_, hv⟩ := M.frame.serial hD (η.world Γ.focus)
+    Model.sat_dStrong_of_relK hO hs hη (k := .edge) hv
+
+/-- ⭐**Strong D from strong T for possible objects**: with T and `onto dia loop` on, at the
+    pair `(w, w)`. -/
+theorem Proof.dStrong_of_loop (hT : ModalSys.T = true) (hs : ModalSys.onto .dia .loop = true)
+    (Γ : Ctx) : Nonempty (Proof σ Γ [] (WFF.dStrong Γ)) :=
+  completeness fun M _ hO _ hη =>
+    Model.sat_dStrong_of_relK hO hs hη (k := .loop) ⟨hT, rfl, M.frame.refl hT _⟩
+
+/-- ⭐**Strong D from B's row**: with B, D and `onto dia conv` on; under B a successor and the
+    way back are a value pair. -/
+theorem Proof.dStrong_of_conv (hB : ModalSys.B = true) (hD : ModalSys.D = true)
+    (hs : ModalSys.onto .dia .conv = true) (Γ : Ctx) : Nonempty (Proof σ Γ [] (WFF.dStrong Γ)) :=
+  completeness fun M _ hO η hη =>
+    have ⟨_, hv⟩ := M.frame.serial hD (η.world Γ.focus)
+    Model.sat_dStrong_of_relK hO hs hη (k := .conv) ⟨hB, hv, M.frame.symm hB hv⟩
 
 end V14
