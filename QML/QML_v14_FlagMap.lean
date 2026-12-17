@@ -8,6 +8,12 @@ gives Y" means that every model meeting the conditions of X's flags meets Y's; b
 Y's laws are then theorems of X.  Where Y's law instances are X's outright, this module says so
 syntactically as well.
 
+Terms (`docs/writeup-notes.md` §0): *strong surjective X* is axiom X's `onto` row, *strong injective
+X* its `inj` row.  *Naming* is strong surjective K for possible objects (`onto dia edge`): every
+object at a successor is the content there of a possible object held here.  *Comprehension* is
+strong surjective K for necessary objects (`onto box edge`): every object at a successor is the
+value there of a necessary object held here.
+
 **K's rows contain T's and B's** (§11 point 2).  A value pair of T (`p → p`, with T on) or of B
 (`p → q` and back, with B on) is an arrow, and the value rows' laws (`LawInst.box`, `dia`,
 `ontoBox`, `ontoDia`) use the pair only through its arrow.  So with K's row of a half on, the
@@ -36,6 +42,17 @@ successor of `v` includes agreement at `u`, and K's row makes one value in commo
 pair of 4 or 5 (`Proof.liftB_of_edge`), with `inj box comp`/`eucl` on or off.  The `◇A` lifts
 have no such partner: K's row asks for presence at one successor, which agreement at all of them
 need not supply (an object present nowhere past `v`).
+
+**Strong surjective T and strong surjective 4 or 5 give naming** (§11 point 4; naming is strong
+surjective K for possible objects, write-up §0).  At an arrow `s → t` of the tree, the loop row at
+`t` (T) gives a possible object at `t` present there with the content, and the lift row turns it
+into one at `s` with the same presence and contents at `t`'s successors, `t` among them (T again):
+along the comp pair `(s, t)` under 4 (`Model.Onto.dia_of_comp`), or along the eucl pair under 5,
+which needs the converse arrow `t → s` (`Model.Onto.dia_of_eucl`).  So naming at that arrow is a
+theorem (`Proof.ontoDia_of_comp`, `ontoDia_of_eucl`).  The same for comprehension at the types
+`□A = ν.@▢0 A`, which have lifts (`Model.Onto.box_of_comp`, `box_of_eucl`, `Proof.ontoBox_of_comp`,
+`ontoBox_of_eucl`).  ⚠ The type is read at both ends, so these take it well formed at `t` as well as
+at `s` (a condition on the type, not the context).
 -/
 
 namespace V14
@@ -76,7 +93,7 @@ theorem LawInst.ontoBox_edge (he : ModalSys.onto .box .edge = true) {B : Ty}
     LawInst Γ .top (WFF.ontoBox (σ := σ) Γ ha.arrow hT hB) :=
   .ontoBox he ha.edge hT hB
 
-/-- ⭐**K's onto row for possible objects (naming) contains T's and B's.** -/
+/-- ⭐**K's onto row for possible objects (naming, strong surjective K) contains T's and B's.** -/
 theorem LawInst.ontoDia_edge (he : ModalSys.onto .dia .edge = true) {A : Ty}
     (hT : Γ.toView.WfTy (.at (.free t) (A.inst 0 t))) (hA : Γ.toView.WfTy (.dia A)) :
     LawInst Γ .top (WFF.ontoDia (σ := σ) Γ ha.arrow hT hA) :=
@@ -235,7 +252,179 @@ theorem Model.sat_liftB_of_edge (hM : M.Full) (hD : ModalSys.D = true)
   Model.sat_liftB_of hM hη hl x y (fun hab => M.ev_liftK_of_edge hD he (hη.liftK hl)
     fun u hu => hab u _ hu) h
 
+/-! ## Naming from strong surjective T and strong surjective 4 or 5 -/
+
+/-- ⭐**Strong surjective T and strong surjective 4 give naming** (T, 4): at an arrow `s → t`, a
+    content at `t` is one of a possible object at `t` present there (the loop row), which is the
+    lift of one at `s` with the same presence and contents at `t`'s successors, `t` among them.  The
+    type is read at both ends, so it must be well formed at `t` too. -/
+theorem Model.Onto.dia_of_comp (hO : M.Onto) (hTr : ModalSys.T = true)
+    (h4 : ModalSys.Four = true) (hl : ModalSys.onto .dia .loop = true)
+    (hc : ModalSys.onto .dia .comp = true) (V : View) (A : Ty) (ws : WRef → M.frame.W)
+    (hws : ∀ a b, V.tree.ArrowW a b → M.frame.R (ws a) (ws b)) (hA : V.WfTy (.dia A)) {t : Pos}
+    (ha : V.tree.Arrow V.focus t) (hA' : V.tree.WfTy t (.dia A))
+    (x : M.frame.Dom (ws (.free t)) (SemTy.ofTy (RefMap.cons (ws (.free t)) ws) (ws (.free t)) A)) :
+    ∃ p : M.frame.Pos (ws (.free V.focus)) (fun u => SemTy.ofTy (RefMap.cons u ws) u A),
+      ∃ h : M.ext p (ws (.free t)), M.cont p (ws (.free t)) h = x := by
+  have hr := M.frame.refl hTr (ws (.free t))
+  obtain ⟨q, hq, rfl⟩ := hO.dia hl (V.at t (Tree.Arrow.has ha).2) A ws hws hA'
+    (v := ws (.free t)) ⟨hTr, rfl, hr⟩ x
+  obtain ⟨p, hp⟩ := hO.liftD hc V A ws hws ⟨h4, ha⟩ (.at ha hA') hA q
+  have hpt := (hp _ hr).1.mpr hq
+  exact ⟨p, hpt, (hp _ hr).2 hpt hq⟩
+
+/-- ⭐**Strong surjective T and strong surjective 5 give naming** (T, 5): at an arrow `s → t` with
+    its converse `t → s`, the possible object at `t` (the loop row) is the lift of one at `s` along
+    the eucl pair `(s, t)`.  The type must be well formed at `t` too. -/
+theorem Model.Onto.dia_of_eucl (hO : M.Onto) (hTr : ModalSys.T = true)
+    (h5 : ModalSys.Five = true) (hl : ModalSys.onto .dia .loop = true)
+    (he : ModalSys.onto .dia .eucl = true) (V : View) (A : Ty) (ws : WRef → M.frame.W)
+    (hws : ∀ a b, V.tree.ArrowW a b → M.frame.R (ws a) (ws b)) (hA : V.WfTy (.dia A)) {t : Pos}
+    (hb : V.tree.Arrow t V.focus) (hA' : V.tree.WfTy t (.dia A))
+    (x : M.frame.Dom (ws (.free t)) (SemTy.ofTy (RefMap.cons (ws (.free t)) ws) (ws (.free t)) A)) :
+    ∃ p : M.frame.Pos (ws (.free V.focus)) (fun u => SemTy.ofTy (RefMap.cons u ws) u A),
+      ∃ h : M.ext p (ws (.free t)), M.cont p (ws (.free t)) h = x := by
+  have hr := M.frame.refl hTr (ws (.free t))
+  have ht : V.tree.Has t := (Tree.Arrow.has hb).1
+  obtain ⟨q, hq, rfl⟩ := hO.dia hl (V.at t ht) A ws hws hA' (v := ws (.free t)) ⟨hTr, rfl, hr⟩ x
+  obtain ⟨p, hp⟩ := hO.liftDE he (V.at t ht) A ws hws (s := V.focus) ⟨h5, hb⟩ hA' (.at hb hA) q
+  have hpt := (hp _ hr).1.mpr hq
+  exact ⟨p, hpt, (hp _ hr).2 hpt hq⟩
+
+/-- ⭐**Strong surjective T and strong surjective 4 for necessary objects give comprehension at
+    `□A`** (T, 4): at an arrow `s → t`, a value at `t` is that of a `□A` object at `t` (the loop
+    row), which is the lift of one at `s` with the same values at `t`'s successors, `t` among them.
+    Only for `□A = ν.@▢0 A`: a general `ν.B` holds its values where it is held, and has no lift. -/
+theorem Model.Onto.box_of_comp (hO : M.Onto) (hTr : ModalSys.T = true)
+    (h4 : ModalSys.Four = true) (hl : ModalSys.onto .box .loop = true)
+    (hc : ModalSys.onto .box .comp = true) (V : View) (A : Ty) (ws : WRef → M.frame.W)
+    (hws : ∀ a b, V.tree.ArrowW a b → M.frame.R (ws a) (ws b)) (hB : V.WfTy A.boxT) {t : Pos}
+    (ha : V.tree.Arrow V.focus t) (hB' : V.tree.WfTy t A.boxT)
+    (x : M.frame.Dom (ws (.free V.focus))
+      (SemTy.ofTy (RefMap.cons (ws (.free t)) ws) (ws (.free V.focus)) (.at (.bnd 0) A))) :
+    ∃ n : M.frame.Nec (ws (.free V.focus))
+        (fun u => SemTy.ofTy (RefMap.cons u ws) (ws (.free V.focus)) (.at (.bnd 0) A)),
+      ∀ h, M.ev n (ws (.free t)) h = x := by
+  have hr := M.frame.refl hTr (ws (.free t))
+  obtain ⟨q, hq⟩ := hO.box hl (V.at t (Tree.Arrow.has ha).2) (.at (.bnd 0) A) ws hws hB'
+    (v := ws (.free t)) ⟨hTr, rfl, hr⟩ x
+  obtain ⟨n, hn⟩ := hO.liftB hc V A ws hws ⟨h4, ha⟩ (.at ha hB') hB q
+  exact ⟨n, fun h => (hn _ hr h).trans (hq hr)⟩
+
+/-- ⭐**Strong surjective T and strong surjective 5 for necessary objects give comprehension at
+    `□A`** (T, 5), at an arrow `s → t` with its converse. -/
+theorem Model.Onto.box_of_eucl (hO : M.Onto) (hTr : ModalSys.T = true)
+    (h5 : ModalSys.Five = true) (hl : ModalSys.onto .box .loop = true)
+    (he : ModalSys.onto .box .eucl = true) (V : View) (A : Ty) (ws : WRef → M.frame.W)
+    (hws : ∀ a b, V.tree.ArrowW a b → M.frame.R (ws a) (ws b)) (hB : V.WfTy A.boxT) {t : Pos}
+    (hb : V.tree.Arrow t V.focus) (hB' : V.tree.WfTy t A.boxT)
+    (x : M.frame.Dom (ws (.free V.focus))
+      (SemTy.ofTy (RefMap.cons (ws (.free t)) ws) (ws (.free V.focus)) (.at (.bnd 0) A))) :
+    ∃ n : M.frame.Nec (ws (.free V.focus))
+        (fun u => SemTy.ofTy (RefMap.cons u ws) (ws (.free V.focus)) (.at (.bnd 0) A)),
+      ∀ h, M.ev n (ws (.free t)) h = x := by
+  have hr := M.frame.refl hTr (ws (.free t))
+  have ht : V.tree.Has t := (Tree.Arrow.has hb).1
+  obtain ⟨q, hq⟩ := hO.box hl (V.at t ht) (.at (.bnd 0) A) ws hws hB'
+    (v := ws (.free t)) ⟨hTr, rfl, hr⟩ x
+  obtain ⟨n, hn⟩ := hO.liftBE he (V.at t ht) A ws hws (s := V.focus) ⟨h5, hb⟩ hB' (.at hb hB) q
+  exact ⟨n, fun h => (hn _ hr h).trans (hq hr)⟩
+
+/-- An onto condition for necessary objects, read in an environment (as `Model.Onto.box_env`). -/
+theorem Model.box_env_bridge {Γ : Ctx} (η : Env M) {B : Ty} {t : Pos}
+    (F : ∀ x : M.frame.Dom (η.world Γ.focus)
+        (SemTy.ofTy (RefMap.cons (η.world t) (η.wsem η.ρ₀)) (η.world Γ.focus) B),
+      ∃ n : M.frame.Nec (η.world Γ.focus)
+          (fun u => SemTy.ofTy (RefMap.cons u (η.wsem η.ρ₀)) (η.world Γ.focus) B),
+        ∀ h, M.ev n (η.world t) h = x)
+    (x : M.frame.Dom (η.world Γ.focus) (η.semTy (Bnd.cons (η.world t) η.ρ₀) (η.world Γ.focus) B)) :
+    ∃ y : M.frame.Nec (η.world Γ.focus) (fun u => η.semTy (Bnd.cons u η.ρ₀) (η.world Γ.focus) B),
+      ∀ h, M.ev y (η.world t) h = x := by
+  have hfam : ∀ u, η.semTy (Bnd.cons u η.ρ₀) (η.world Γ.focus) B =
+      SemTy.ofTy (RefMap.cons u (η.wsem η.ρ₀)) (η.world Γ.focus) B := fun u => by
+    rw [Env.semTy_ofTy, Env.wsem_cons]
+  have key : ∀ G : M.frame.W → SemTy M.frame.W,
+      G = (fun u => SemTy.ofTy (RefMap.cons u (η.wsem η.ρ₀)) (η.world Γ.focus) B) →
+      ∀ x : M.frame.Dom (η.world Γ.focus) (G (η.world t)),
+        ∃ y : M.frame.Nec (η.world Γ.focus) G, ∀ h, M.ev y (η.world t) h = x := by
+    intro G hG
+    subst hG
+    exact F
+  exact key _ (funext hfam) x
+
+/-- An onto condition for possible objects, read in an environment (as `Model.Onto.dia_env`). -/
+theorem Model.dia_env_bridge {Γ : Ctx} (η : Env M) {A : Ty} {t : Pos}
+    (F : ∀ x : M.frame.Dom (η.world t)
+        (SemTy.ofTy (RefMap.cons (η.world t) (η.wsem η.ρ₀)) (η.world t) A),
+      ∃ p : M.frame.Pos (η.world Γ.focus) (fun u => SemTy.ofTy (RefMap.cons u (η.wsem η.ρ₀)) u A),
+        ∃ h : M.ext p (η.world t), M.cont p (η.world t) h = x)
+    (x : M.frame.Dom (η.world t) (η.semTy (Bnd.cons (η.world t) η.ρ₀) (η.world t) A)) :
+    ∃ p : M.frame.Pos (η.world Γ.focus) (fun u => η.semTy (Bnd.cons u η.ρ₀) u A),
+      ∃ h : M.ext p (η.world t), M.cont p (η.world t) h = x := by
+  have hfam : ∀ u, η.semTy (Bnd.cons u η.ρ₀) u A =
+      SemTy.ofTy (RefMap.cons u (η.wsem η.ρ₀)) u A := fun u => by
+    rw [Env.semTy_ofTy, Env.wsem_cons]
+  have key : ∀ G : M.frame.W → SemTy M.frame.W,
+      G = (fun u => SemTy.ofTy (RefMap.cons u (η.wsem η.ρ₀)) u A) →
+      ∀ x : M.frame.Dom (η.world t) (G (η.world t)),
+        ∃ p : M.frame.Pos (η.world Γ.focus) G, ∃ h : M.ext p (η.world t),
+          M.cont p (η.world t) h = x := by
+    intro G hG
+    subst hG
+    exact F
+  exact key _ (funext hfam) x
+
 variable [Countable σ.FuncSyms] [Countable σ.RelSyms] {Γ : Ctx}
+
+/-- ⭐**Naming is a theorem of strong surjective T with strong surjective 4** (T, 4, `onto dia
+    loop`, `onto dia comp`), at every arrow `s → t` of the tree, for types well formed at `t` as
+    well as at `s`. -/
+theorem Proof.ontoDia_of_comp (hTr : ModalSys.T = true) (h4 : ModalSys.Four = true)
+    (hl : ModalSys.onto .dia .loop = true) (hc : ModalSys.onto .dia .comp = true) {A : Ty}
+    {t : Pos} (ha : Γ.tree.Arrow Γ.focus t) (hT : Γ.toView.WfTy (.at (.free t) (A.inst 0 t)))
+    (hA : Γ.toView.WfTy (.dia A)) (hA' : Γ.tree.WfTy t (.dia A)) :
+    Nonempty (Proof σ Γ [] (WFF.ontoDia Γ ha hT hA)) :=
+  completeness fun _ hM hO η hη => Model.sat_ontoDia_of hM.full hη ha hT hA
+    (Model.dia_env_bridge η
+      (hO.dia_of_comp hTr h4 hl hc Γ.toView A (η.wsem η.ρ₀) hη.arrowW hA ha hA'))
+
+/-- ⭐**Naming is a theorem of strong surjective T with strong surjective 5** (T, 5, `onto dia
+    loop`, `onto dia eucl`), at every arrow `s → t` of the tree whose converse is one too, for types
+    well formed at `t` as well as at `s`. -/
+theorem Proof.ontoDia_of_eucl (hTr : ModalSys.T = true) (h5 : ModalSys.Five = true)
+    (hl : ModalSys.onto .dia .loop = true) (he : ModalSys.onto .dia .eucl = true) {A : Ty}
+    {t : Pos} (ha : Γ.tree.Arrow Γ.focus t) (hb : Γ.tree.Arrow t Γ.focus)
+    (hT : Γ.toView.WfTy (.at (.free t) (A.inst 0 t))) (hA : Γ.toView.WfTy (.dia A))
+    (hA' : Γ.tree.WfTy t (.dia A)) :
+    Nonempty (Proof σ Γ [] (WFF.ontoDia Γ ha hT hA)) :=
+  completeness fun _ hM hO η hη => Model.sat_ontoDia_of hM.full hη ha hT hA
+    (Model.dia_env_bridge η
+      (hO.dia_of_eucl hTr h5 hl he Γ.toView A (η.wsem η.ρ₀) hη.arrowW hA hb hA'))
+
+/-- ⭐**Comprehension at `□A` is a theorem of strong surjective T with strong surjective 4**, for
+    necessary objects (T, 4, `onto box loop`, `onto box comp`), at every arrow `s → t`, for `□A`
+    well formed at `t` as well. -/
+theorem Proof.ontoBox_of_comp (hTr : ModalSys.T = true) (h4 : ModalSys.Four = true)
+    (hl : ModalSys.onto .box .loop = true) (hc : ModalSys.onto .box .comp = true) {A : Ty}
+    {t : Pos} (ha : Γ.tree.Arrow Γ.focus t) (hT : Γ.toView.WfTy ((Ty.at (.bnd 0) A).inst 0 t))
+    (hB : Γ.toView.WfTy A.boxT) (hB' : Γ.tree.WfTy t A.boxT) :
+    Nonempty (Proof σ Γ [] (WFF.ontoBox Γ ha hT hB)) :=
+  completeness fun _ hM hO η hη => Model.sat_ontoBox_of hM.full hη ha hT hB
+    (Model.box_env_bridge η
+      (hO.box_of_comp hTr h4 hl hc Γ.toView A (η.wsem η.ρ₀) hη.arrowW hB ha hB'))
+
+/-- ⭐**Comprehension at `□A` is a theorem of strong surjective T with strong surjective 5**, for
+    necessary objects (T, 5, `onto box loop`, `onto box eucl`), at every arrow `s → t` whose
+    converse is one too, for `□A` well formed at `t` as well. -/
+theorem Proof.ontoBox_of_eucl (hTr : ModalSys.T = true) (h5 : ModalSys.Five = true)
+    (hl : ModalSys.onto .box .loop = true) (he : ModalSys.onto .box .eucl = true) {A : Ty}
+    {t : Pos} (ha : Γ.tree.Arrow Γ.focus t) (hb : Γ.tree.Arrow t Γ.focus)
+    (hT : Γ.toView.WfTy ((Ty.at (.bnd 0) A).inst 0 t)) (hB : Γ.toView.WfTy A.boxT)
+    (hB' : Γ.tree.WfTy t A.boxT) :
+    Nonempty (Proof σ Γ [] (WFF.ontoBox Γ ha hT hB)) :=
+  completeness fun _ hM hO η hη => Model.sat_ontoBox_of hM.full hη ha hT hB
+    (Model.box_env_bridge η
+      (hO.box_of_eucl hTr h5 hl he Γ.toView A (η.wsem η.ρ₀) hη.arrowW hB hb hB'))
 
 /-- ⭐**The `□A` lifts' injectivity is a theorem under D with K's injectivity row**: the `liftB`
     law's premise implies its `≡`, at a lift pair of 4 or 5, with `inj box comp`/`eucl` on or

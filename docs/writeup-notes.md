@@ -3,23 +3,49 @@
 Framings and arguments agreed with the user for the eventual write-up.  Each entry names its source
 (spec section, design note); the detailed arguments stay there.
 
+## 0. Terminology: strong surjective and strong injective forms; naming and comprehension
+
+*(User, 2026-12-17.)*  Each axiom X (K, D, T, B, 4, 5) has a weak form, its frame condition, and two
+strong forms on its map (§1, §10, §11), one for each half:
+* **strong surjective X**: X's map is onto (`onto m k`): every object at the far end comes from one at
+  the near end;
+* **strong injective X**: X's map loses nothing (`inj m k`): objects that agree at the far end are the
+  same.
+
+Say which half when it matters: *for necessary objects* (`box`: `ν`-types, `□A`) or *for possible
+objects* (`dia`: `◇A`).  The kinds: K = `edge`, T = `loop`, B = `conv`, D = `ser`, 4 = `comp`, 5 =
+`eucl`; for 4 and 5 the map is the lift (§11).  "Strong X" alone means both forms.  Entries written
+before §10 predate the injective forms, and their "strong form" is the surjective one.  V13's "strong
+D" (`DStrongW`, `∃o:◇𝟙. ◇_o ⊤`) is strong surjective D for possible objects, read at `𝟙` (§11.5).
+
+**Naming and comprehension** are K's strong surjective forms.  K's strong forms lie outside the cube
+(plan §1 table, §2.4).
+* **Naming** is strong surjective K for possible objects, `onto dia edge`.  At every arrow `s → t`, every
+  object at `t` (of the content type `A`, read at `t`) is the content at `t` of some possible object
+  `o : ◇A` held at `s` and present at `t`.  The possible object is a name, held at `s`, for the object
+  at `t`: whatever exists at an accessible world can be named from here.  As a formula it is the
+  possibilist Barcan form, `◇∃x:A φ(x) → ∃o:◇A ◇_o φ(o's content)` (§12).
+* **Comprehension** is strong surjective K for necessary objects, `onto box edge`.  At every arrow
+  `s → t`, every object at `t` is the value at `t` of some necessary object held at `s`.  At the types
+  `□A` it is the Barcan form for necessary objects (§12).
+
 ## 1. The organising principle: axioms are arrow operations, their content is transport
 
 *(Agreed 2026-12-07; spec §5.20, "The object maps at one world" and its refinements.)*
 
 A modal system is a set of **operations on arrows**; its content about objects is the **transport of
-domains along those operations**; its strong forms say that each transport is **onto**.  Nothing
+domains along those operations**; its strong (surjective) forms say that each transport is **onto**.  Nothing
 else is added per axiom: formula formers (`□`, `◇_x`, `◇⁰`, `⇑`, binders) are the same in every
 system (2026-11-17 end state).
 
-| Axiom | Arrow operation | `□` half (at a child) | `◇` half | Propositional, at a child | Strong form |
+| Axiom | Arrow operation | `□` half (at a child) | `◇` half | Propositional, at a child | Strong surjective form |
 |---|---|---|---|---|---|
 | K | — | `box : ⇑□A → A` | `dia : ⇑◇A → ?A` | `⇑□p → p` | — |
 | T | loop | `here : □A → A` | `here : ◇A → ?A` | `□p → p` | `here` onto |
 | B | converse | `back : □A → ⇑A` | `back : ◇A → ⇑?A` | `□p → ⇑p` | `back` onto |
 | 4 | composition | `keep : ⇑□A → □A` | `keep : ⇑◇A → ◇A` | `⇑□p → □p` | `keep` onto |
 | 5 | Euclidean side step | `side : □A → ⇑□A` | `side : ◇A → ⇑◇A` | `□p → ⇑□p` | `side` onto |
-| D | an arrow out of each world | none (weak); `□A → ◇A` on a held witness (strong) | — | `□p → ◇p` | the map exists (`DStrongW`) |
+| D | an arrow out of each world | none (weak); `□A → ◇A` on a held witness (strong surjective) | — | `□p → ◇p` | the map exists (`DStrongW`) |
 
 * Read at a child `c` of `p`, with `⇑A` as a type (objects of `A` at `p`) and `?A` the possible
   contents (present or absent; `◇⁰` alone turns `?A` into `A` where present).
@@ -33,21 +59,22 @@ system (2026-11-17 end state).
   to one), and a transport map needs a determinate arrow to carry objects along.  D is only `∀w ∃v, R w v`: an
   arrow with no determinate target, so no transport and no surjectivity.  Its law is existential, not `□` of a
   child law, so there is no child to state it at (none is given); it is stated at the parent, and its content is
-  propositional (`◇⊤`), which is why its strong form lives at the subsingleton `𝟙`.  (v12 found the same from
+  propositional (`◇⊤`), which is why its strong surjective form lives at the subsingleton `𝟙`.  (v12 found the same from
   another side: function, relation or existence "is forced by whether a canonical arrow exists".)
   * *D's natural form is `⊢ ◇⊤`, not `□p ⊢ ◇p`* (user, 2026-12-08).  It has no schematic letter, so nothing is
     carried from one world to another: the propositional shadow of an arrow operation with no determinate target.
     `□p → ◇p` is derived in K, as its object form `□A → ◇A` on a witness (v12m `D_schema`) is derived from strong
     D by K's `strength`; reading the derived form as primary is what sent us looking for a map of D's own.  Weak
-    and strong D are then one formula, plain and witnessed: `⊢ ◇⊤` (`D_open`, open a world) and
+    and strong surjective D are then one formula, plain and witnessed: `⊢ ◇⊤` (`D_open`, open a world) and
     `⊢ ∃x:◇𝟙.◇_x ⊤` (v12's `D_ex`; witnessed `D_open`, open a world with its source, clean-up entry), as `◇_x`
     is to `◇`.
-  * Weak D: opening a new world (`D_open`, `Der.serial`), frame-only.  Strong D: `DStrongW`, a held possible
+  * Weak D: opening a new world (`D_open`, `Der.serial`), frame-only.  Strong surjective D: `DStrongW`, a held possible
     object witnesses `◇⊤` (`∃x:◇𝟙.◇_x ⊤`); by K's `strength` it gives `□A → ◇A` on that witness at every type
-    (v12m `Proof.D_schema`).  Not a surjectivity.
+    (v12m `Proof.D_schema`).  Not a surjectivity in V13's reading.  V14 reads it as one: D's map for possible
+    objects, onto at `𝟙` (`onto dia ser`, §11.5).
   * *Declined (2026-12-08):* `ι : A → ?A` in K.  It holds at any child, so it is not D's map (reading D at a
     child loses D's content, which the child already witnesses); its surjectivity would collapse `◇` into `□`
-    (the wrong direction, nobody's strong form); necessitated it would give a full-extent `□A → ◇A` and make
+    (the wrong direction, nobody's strong surjective form); necessitated it would give a full-extent `□A → ◇A` and make
     weak D prove `DStrongW`.  `x : ?A` keeps the reading "`x` may be in the image of a possible object held
     by a predecessor" (spec §5.20).
 * *Base, not axioms.*  Presence (`◇⁰`, `?A`) belongs to K's language; axioms add maps on what the base
@@ -60,13 +87,14 @@ system (2026-11-17 end state).
   * Maps landing at the later world (K, T, 4) are terms at the focus.
   * B's and 5's maps, which land at the earlier world, are reached by the move back and by `□ˢ`.
 
-  The strong forms are statable as formulas, except strong 4.  Its preimage sits at the arrow's source, so the
-  binder for it must come after the child's, at the parent.  That needs `⇑` as a type (`∃o:⇑(□A)`).  Strong 4
+  The strong surjective forms are statable as formulas, except strong surjective 4.  Its preimage sits at the
+  arrow's source, so the binder for it must come after the child's, at the parent.  That needs `⇑` as a type
+  (`∃o:⇑(□A)`).  Strong surjective 4
   lives in the calculus as the `cover` rule regardless.  (Leaning: present it as a rule, with its formula form
   given semantically.)
-* *Status.*  T, 4 (and their strong forms) are built this way (`Tree.Arrow`, `box_elim` with an
-  arrow, one `Cover` row per strong form).  B's and 5's maps need `⇑A` as a type to be stated at one
-  world (end-state decision, cleanup entry "`∀ⁱ`/`∃ⁱ` binders are a stand-in").  Strong 5's onto form
+* *Status.*  T, 4 (and their strong surjective forms) are built this way (`Tree.Arrow`, `box_elim` with an
+  arrow, one `Cover` row per strong surjective form).  B's and 5's maps need `⇑A` as a type to be stated at one
+  world (end-state decision, cleanup entry "`∀ⁱ`/`∃ⁱ` binders are a stand-in").  Strong surjective 5
   (D12) is unbuilt; it is stated as extension rows today.
 
 ## 2. Why `⇑` is in the language
@@ -81,13 +109,13 @@ system (2026-11-17 end state).
   reach the parent only generically.  Propositionally `□(□p → ⇑p) ↔ (◇□p → p)`; the open object blocks
   the elimination.
 * *Craig:* weak B (and weak KB5, KDB5, S5) lacks Craig without `⇑` (separating example, paper).
-  Strong forms dissolve it.  *Completeness* does not need `⇑`.
+  Strong surjective forms dissolve it.  *Completeness* does not need `⇑`.
 * Eliminable without B (K, D, T, 4; K45, KD45).
 
 ## 3. B's domains, three cases
 
-*(2026-11-10; memory note `project_qml_b_domains_split.md`.)*  Weak B: frame only; strong B: necessary
-objects cover (`□`-BF); `BStrongW`: possible objects cover (`◇`-BF).
+*(2026-11-10; memory note `project_qml_b_domains_split.md`.)*  Weak B: frame only; strong surjective B for
+necessary objects: they cover (`□`-BF); for possible objects (`BStrongW`): they cover (`◇`-BF).
 
 ## 4. Why the laws are stated at the successor, though propositional ones sit at the parent
 
@@ -189,7 +217,7 @@ existence, because the possible object really is somewhere, at some possible wor
 | B, 5 | `goto` without ν | moves to worlds that are not fresh but stay accessible (B's converse, 5's Euclidean step) |
 | 4 | `goto` along the composite | the move that skips a world (weak 4, as `□E` already does) |
 | D | ν's range | `◇⊤`: there is a successor (below) |
-| strong 4, weak K5/KD5 | ν without `goto` | binding here after the child world is chosen (⚠ paper, unchecked) |
+| strong surjective 4, weak K5/KD5 | ν without `goto` | binding here after the child world is chosen (⚠ paper, unchecked) |
 
 * *D is the axiom about ν itself.*  `◇⊤ = ¬ν. goto ▢0 ⊥ ≡ ¬ν⊥`.  In general D is `νφ → φ` for φ not mentioning
   `▢0`: a vacuous ν can be dropped, as `∀x φ → φ` holds for non-empty domains.  The rule `D_open` (open a branch,
@@ -275,7 +303,8 @@ and neither is a world name.
   language's interpolants may use nominals or unrestricted jumps.  The claim is that the weakest such extension
   suffices: no world names, moves only along the frame's arrows, decomposing operators K already has (§7), with
   modal types and the strong forms.
-* *Strong 4.*  Our language shows the frame's restrictions as missing moves.  Strong 4 is where a missing move
+* *Strong surjective 4.*  Our language shows the frame's restrictions as missing moves.  Strong surjective 4
+  is where a missing move
   costs (spec §5.20).  Hybrid logic covers it by ignoring the frame; if the ν route covers it, that will
   be because ν binds without moving.
 
@@ -284,8 +313,8 @@ and neither is a world name.
 *(2026-12-10, recorded as an option; built 2026-12-15 as the `inj` table, `docs/v14-plan.md` §7.2j.
 Literature cited from memory: to verify.  How the flags depend on one another: §11.)*
 
-The strong laws are surjectivity of the maps of plan §2.4.  Injectivity of the same maps is the other natural
-refinement.
+The strong laws had been surjectivity of the maps of plan §2.4 (strong surjective X).  Injectivity of the same
+maps (strong injective X) is the other natural refinement.
 
 * **What it says.**
   * *Value map at an edge* (`□A` at `s` to `A` at a successor): necessary objects that meet at one successor
@@ -316,20 +345,22 @@ refinement.
 ## 11. How the flags depend on one another (V14, 2026-12-15)
 
 *(Paper map, `docs/v14-plan.md` §7.2l.  Checked in Lean, `QML_v14_FlagMap` and `QML_v14_StrongD`:
-points 2 and 3, and point 5 but for its strictness claim; the rest not yet.)*
+points 2 and 3, point 4 with its caveat as a hypothesis, and point 5 but for its strictness claim;
+the rest not yet.)*
 
 **The flags.**
 * The weak axioms: T, D, B, 4, 5.
 * The strong laws, one per axiom and half, each needing its axiom on (plan §7.2m, the §1 table):
-  * `onto box k` and `onto dia k`: axiom `k`'s map is onto, for necessary and possible objects;
-  * `inj box k` and `inj dia k`: axiom `k`'s map loses nothing.
+  * `onto box k` and `onto dia k`: axiom `k`'s map is onto, for necessary and possible objects (strong
+    surjective X, §0);
+  * `inj box k` and `inj dia k`: axiom `k`'s map loses nothing (strong injective X).
 
   For K, T and B the map is the value or content at the pair's second world.  For 4 and 5 it is the lift
   of a `□A`/`◇A` object to the second world.
 * D's rows (`k = ser`, plan §8 item 3; built 2026-12-17): K's rows at *some* successor, the one that
   `¬ν¬` provides (`¬ν_s ¬φ`, `φ` read at `ν`'s new branch).  Each row chooses its own successor, so there
-  is no joint (bijective) D law.  V13's strong D (`DStrongW`) is retired; it is `onto dia ser` at `𝟙`
-  (point 5).
+  is no joint (bijective) D law.  V13's strong D (`DStrongW`) is retired; it is strong surjective D for
+  possible objects at `𝟙`, `onto dia ser` (point 5).
 
 **How to read an entry.**  "X gives Y" means that every model meeting the conditions of the flags in X
 also meets Y's condition.  V14 is complete for every combination of flags, so Y's axioms are then theorems
@@ -339,17 +370,19 @@ T gives D.
 **1. The weak axioms.**
 * T gives D.  B and 4 give 5; B and 5 give 4; T and 5 give B and 4.
 * *Strong laws follow their axiom, not the frame.*  With T and 5 on and 4 off, the frame is transitive, but
-  strong 4 is not available: it strengthens axiom 4, so one switches 4 on, which costs nothing at the weak
+  strong surjective and strong injective 4 are not available: they strengthen axiom 4, so one switches 4 on, which costs nothing at the weak
   level.  This is a choice (plan §7.2m).  Lifts need a flag in any case: "every successor of `t` is one of
   `s`'s" is not stable as a tree grows unless a flagged rule supplies the arrows.
 
-**2. K's rows contain T's and B's.**  A value pair of T or B is an arrow, so `onto box edge` gives `onto box
+**2. K's rows contain T's and B's** (strong surjective K gives strong surjective T and B, and the same
+for strong injective).  A value pair of T or B is an arrow, so `onto box edge` gives `onto box
 loop` (with T) and `onto box conv` (with B), and the same for `dia` and for `inj`.  Under B, every arrow is
 a value pair of B, so the B rows and the K rows say the same.  *Checked in Lean (2026-12-17,
 `QML_v14_FlagMap`): the T and B row instances are K's row instances outright, since the rows use the pair
 only through its arrow.*
 
-**3. Injectivity passes backwards: K's rows and D give the lifts'.**  The value map from `s` to a successor
+**3. Injectivity passes backwards: strong injective K and D give strong injective 4 and 5 for necessary
+objects.**  The value map from `s` to a successor
 `u` of `t` is the lift from `s` to `t` followed by the value map from `t` to `u`.
 * D and `inj box edge` give `inj box comp` (with 4) and `inj box eucl` (with 5).  Suppose two `□A` objects
   at `s` agree at every successor of `t`.  D supplies one such successor `u`, and `u` is a successor of `s`
@@ -362,9 +395,10 @@ only through its arrow.*
   objects absent from every successor of `t` agree there trivially, and the content map says nothing about
   them.  These rows are laws about possible objects that never appear beyond `t`.
 
-**4. Surjectivity passes forwards: strong T and a strong lift give strong K.**
-* With T and 4: `onto dia loop` (strong T) and `onto dia comp` (strong 4's lift) give `onto dia edge`,
-  i.e. naming.  Take a content `n` at a successor `t` of `s`.  The T row at `t` gives a possible object at
+**4. Surjectivity passes forwards: strong surjective T and strong surjective 4 or 5 give strong surjective
+K.**
+* With T and 4: `onto dia loop` (strong surjective T) and `onto dia comp` (strong surjective 4, a lift)
+  give `onto dia edge`, i.e. naming (§0).  Take a content `n` at a successor `t` of `s`.  The T row at `t` gives a possible object at
   `t` present there with content `n`.  The lift row gives one at `s` with the same presence and contents
   at `t`'s successors, `t` among them.
 * With T and 5: `onto dia loop` and `onto dia eucl` give `onto dia` at every arrow `t → s`.  In such frames
@@ -375,22 +409,28 @@ only through its arrow.*
 * *Caveat.*  The argument reads the type at both ends, so it needs the type well formed at `t` as well as
   at `s`.  This is expected to hold in S4 and S5, where a fresh successor reaches what its parent's other
   successors reach.  To check.
-* *For the write-up.*  In S4 and S5 the cube's strong forms already give K's row, which lies outside the
-  cube: strong T with strong 4 (or strong 5) gives naming, and comprehension at `□A`.
+* *Checked in Lean (2026-12-17, `QML_v14_FlagMap`), with the caveat as a hypothesis:* at an arrow `s → t`
+  of the tree, for the type well formed at `t` too, naming is a theorem of T, 4, `onto dia loop` and `onto
+  dia comp` (`Proof.ontoDia_of_comp`), and of T, 5, `onto dia loop` and `onto dia eucl` given the converse
+  arrow `t → s` (`Proof.ontoDia_of_eucl`); comprehension at `□A` likewise (`Proof.ontoBox_of_comp`,
+  `ontoBox_of_eucl`).  Whether the caveat is automatic is not yet checked.
+* *For the write-up.*  In S4 and S5 the cube's strong surjective forms already give K's, which lies outside
+  the cube: strong surjective T with strong surjective 4 (or 5) gives naming, and comprehension at `□A`.
 
-**5. Strong D and naming.**  Each value row holds at all types, `𝟙` included, and `◇_o ⊤` is presence at
-some successor.  Strong D, `∃o : ◇𝟙. ◇_o ⊤`, is D's dia onto row read at `𝟙`: checked in Lean
+**5. Strong surjective D and naming.**  Each value row holds at all types, `𝟙` included, and `◇_o ⊤` is presence at
+some successor.  V13's strong D, `∃o : ◇𝟙. ◇_o ⊤`, is D's dia onto row (strong surjective D for possible
+objects) read at `𝟙`: checked in Lean
 (`Proof.dStrong`, `QML_v14_StrongD`, through completeness).  Every D row follows from the matching
 K, T or B row: K's with D, T's (at `(s, s)`), B's with D, read with `ν`'s new branch at the pair's
 second world (checked in Lean, `QML_v14_FlagMap`: `Proof.ontoBoxD_of` and the other three).  Onto ◇ at all
-types is expected to be strictly stronger than strong D (paper sketch, plan §8 item 3).  So strong D
-also follows from (checked in Lean: `Proof.dStrong_of_edge`, `dStrong_of_loop`, `dStrong_of_conv`):
+types is expected to be strictly stronger than strong surjective D at `𝟙` (paper sketch, plan §8 item 3).  So
+strong surjective D at `𝟙` also follows from (checked in Lean: `Proof.dStrong_of_edge`, `dStrong_of_loop`, `dStrong_of_conv`):
 * D and `onto dia edge` (naming);
-* T and `onto dia loop` (strong T for possible objects, at the pair `(s, s)`);
+* T and `onto dia loop` (strong surjective T for possible objects, at the pair `(s, s)`);
 * B, D and `onto dia conv` (with B every arrow is a value pair of B).
 
 The lift rows do not give it: they turn possible objects at a successor into ones here, but need one there
-to start from.  Conversely, strong D gives D in any case: its possible object is present somewhere, and
+to start from.  Conversely, strong surjective D gives D in any case: its possible object is present somewhere, and
 presence needs an arrow.
 
 **6. No dependency expected.**
@@ -412,30 +452,32 @@ about one of these kinds, and each lines up with K's map for that kind.
 * `□∀x:A φ(x) → ∀y:□A □φ(y's value)`: instantiate the `∀` at each successor with `y`'s value there.
 * `∃o:◇A ◇_o φ(o's content) → ◇∃x:A φ(x)`: the content, where present, is an object there.
 
-**Barcan forms proper: K's strong row.**  They say that K's maps are onto.
+**Barcan forms proper: strong surjective K.**  They say that K's maps are onto.
 * *Necessary objects:* `∀y:□A □φ(y's value) → □∀x:A φ(x)`, and dually `◇∃x:A φ → ∃y:□A ◇φ(y's value)`.
   Both need every object at a successor to be some necessary object's value there: `onto box edge`
   (comprehension), at the types `□A`.  Conversely, the form with a parameter at the successor gives the
   row back.
 * *Possible objects:* the possibilist form `◇∃x:A φ → ∃o:◇A ◇_o φ(o's content)` is `onto dia edge`
   (naming).
-* *Constant domains:* K's map for necessary objects a bijection, `onto box edge` with `inj box edge`.  This
+* *Constant domains:* K's map for necessary objects a bijection, `onto box edge` with `inj box edge`
+  (strong surjective and strong injective K for necessary objects).  This
   is Kripke's trans-world individuals, read as one-to-one counterpart maps.
 * *Identity:* necessity of identity is built in (`≡` at `□A` is agreement at every successor); necessity of
-  distinctness is `inj box edge`.
+  distinctness is `inj box edge` (strong injective K for necessary objects).
 * This matches functor and counterpart semantics (Ghilardi): the Barcan formula is surjectivity of the
   transition maps, its converse their totality.  To verify.
 
-**Where it sits.**  Each axiom's strong row is a Barcan formula along that axiom's arrow operation: T's at
+**Where it sits.**  Each axiom's strong surjective row is a Barcan formula along that axiom's arrow operation: T's at
 the loop, B's along the converse, 4's and 5's for `□A`/`◇A` objects through the lifts.  The Barcan formula
 proper is K's row: outside the cube, two optional flags (plan §2.4).  It is reached from the cube in two
 ways (§11):
-* *Strong B is Barcan under B.*  With B on, every arrow is one of B's value pairs, so B's row and K's row
-  say the same.  Strong B for necessary objects gives their Barcan form; for possible objects, the
+* *Strong surjective B is Barcan under B.*  With B on, every arrow is one of B's value pairs, so B's row and
+  K's row say the same.  Strong surjective B for necessary objects gives their Barcan form; for possible objects, the
   possibilist form.  This is §3's split, found again.
-* *In S4 and S5, strong T with a strong lift gives Barcan:* strong T with strong 4's lift (or 5's) gives
+* *In S4 and S5, strong surjective T with strong surjective 4 or 5 gives Barcan:* together they give
   the possibilist form at every type, and the necessary-object form at the `□A` types.  The type must be
-  well formed at both ends of the pair (§11.4, to check).
+  well formed at both ends of the pair (§11.4; checked in Lean with that as a hypothesis).
 
 So "Barcan separated from the cube" (memory note on the cube and Barcan) holds for the weak cube and for
-strong T, 4 and 5 taken alone.  It does not hold for strong B, nor for strong T combined with a strong lift.
+strong surjective T, 4 and 5 taken alone.  It does not hold for strong surjective B, nor for strong
+surjective T combined with strong surjective 4 or 5.

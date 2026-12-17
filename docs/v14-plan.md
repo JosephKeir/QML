@@ -1586,15 +1586,24 @@ In order.
 
 1. **Next: the Lean check of the flag map and of the Barcan forms** (write-up §11, §12; plan §7.2l).
    * Prove the map's implications as lemmas about the models' conditions; completeness turns them into
-     derivability.  Main items:
-     * strong T with a strong lift gives naming;
+     derivability.  Terms as in `docs/writeup-notes.md` §0 (user, 2026-12-17): *strong surjective X* /
+     *strong injective X* for axiom X's `onto`/`inj` rows; *naming* = strong surjective K for possible
+     objects, *comprehension* = strong surjective K for necessary objects.  Main items:
+     * strong surjective T with strong surjective 4 or 5 gives naming.  *Done with the caveat as a hypothesis (2026-12-17,
+       `QML_v14_FlagMap`): at a tree arrow `s → t`, the loop row at `t` then the lift row along
+       `(s, t)`, reflexivity putting `t` among its own successors.  `Proof.ontoDia_of_comp` (T, 4,
+       `onto dia loop`, `onto dia comp`), `Proof.ontoDia_of_eucl` (T, 5, `onto dia loop`, `onto dia
+       eucl`, with the converse arrow `t → s`), and the `□A` forms `Proof.ontoBox_of_comp`,
+       `ontoBox_of_eucl`; model lemmas `Model.Onto.dia_of_comp` etc.  Each takes the type well
+       formed at `t` as well as at `s`.*
      * D with K's injectivity row gives the `□A` lifts' injectivity.  *Done (2026-12-17,
        `QML_v14_FlagMap`): `Model.ev_liftK_of_edge` (D's successor of `t` is the focus's, K's row
        there); `Proof.liftB_of_edge`: the `liftB` law as an implication, premise to `≡`, a theorem
        under D and `inj box edge` at every lift pair, the lift's own flag on or off.  Soundness's
        `liftB` case is now `Model.sat_liftB_of` (`QML_v14_Soundness`), with the lift's injectivity a
        hypothesis, shared by both.*
-     * strong D from naming, strong T for possible objects, B's row.  *Done (2026-12-17,
+     * strong surjective D at `𝟙` (V13's strong D) from naming, strong surjective T for possible
+       objects, strong surjective B for possible objects.  *Done (2026-12-17,
        `QML_v14_StrongD`): `Proof.dStrong_of_edge` (D, `onto dia edge`), `dStrong_of_loop` (T,
        `onto dia loop`), `dStrong_of_conv` (B, D, `onto dia conv`), all through
        `Model.sat_dStrong_of_relK` (a dia onto row at any value pair out of the focus's world).*
@@ -1611,7 +1620,13 @@ In order.
        pair only through its arrow), so no completeness is needed; and in models, K's conditions
        give every value-pair kind's (`Model.ev_injK_edge`, `cont_injK_edge`,
        `Model.Onto.box_edge`, `dia_edge`).*
-   * The "type well formed at both ends" caveat (expected in S4/S5).
+   * The "type well formed at both ends" caveat (expected in S4/S5): now an explicit hypothesis of
+     `Proof.ontoDia_of_comp` and the rest.  Paper check (2026-12-17), not in Lean: without B and 5
+     the tree's arrows only go down, so a `◇A` content type reaches no old place and `A` is
+     closed; moving it from `s` to `t` should then follow from `Tree.WfTy.map` along the map
+     sending `s`'s fresh branch to `t`'s (a position map by 4).  With 5 (no B), `A` may name places
+     that `s` reaches, and `t`'s fresh branch reaches them by a Euclidean step at `t`, which needs
+     `t` thawed (`Free`): a frozen `t` may be a real exception.
    * **Barcan:** which flag combinations give which Barcan forms (for necessary objects, both directions;
      the possibilist form; the converse forms, expected theorems of K).
    * **Syntactic proofs of the Barcan forms** in the systems where they hold, as object-language

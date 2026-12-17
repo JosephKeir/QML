@@ -12,8 +12,10 @@ Lean 4 + Mathlib formalisation of a quantified modal logic with first-class poss
   (they close the tree's arrows, `Tree.Arrow`); the strong laws `onto m k` and `inj m k`, indexed
   by axiom `k` (edge = K, loop = T, conv = B, ser = D, comp = 4, eucl = 5) and half `m` (`box`,
   `dia`), each gated by its axiom: value pairs for K/T/B (`Tree.ArrowK`), lifts for 4/5 (`Tree.LiftK`),
-  D's rows at `ser` (some successor, from `¬ν¬`: `WFF.serD`; strong D is `onto dia ser` at `𝟙`,
-  derived in `QML_v14_StrongD`).  Every strong law is an axiom (`LawInst`, one rule `law`).
+  D's rows at `ser` (some successor, from `¬ν¬`: `WFF.serD`; V13's strong D is strong surjective D
+  at `𝟙`, `onto dia ser`, derived in `QML_v14_StrongD`).  Every strong law is an axiom (`LawInst`,
+  one rule `law`).  Terms: *strong surjective X* = `onto` row, *strong injective X* = `inj` row;
+  *naming* = strong surjective K for possible objects (`docs/writeup-notes.md` §0).
   - Proved for **every flag combination**: soundness, completeness, strong completeness and
     compactness (`QML_v14_Completeness`: `completeness`, `strong_completeness`, `compactness`),
     cut elimination (`QML_v14_SeqCut`), the subformula property (`QML_v14_Subformula`).
