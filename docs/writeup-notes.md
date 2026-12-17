@@ -344,7 +344,9 @@ T gives D.
 
 **2. K's rows contain T's and B's.**  A value pair of T or B is an arrow, so `onto box edge` gives `onto box
 loop` (with T) and `onto box conv` (with B), and the same for `dia` and for `inj`.  Under B, every arrow is
-a value pair of B, so the B rows and the K rows say the same.
+a value pair of B, so the B rows and the K rows say the same.  *Checked in Lean (2026-12-17,
+`QML_v14_FlagMap`): the T and B row instances are K's row instances outright, since the rows use the pair
+only through its arrow.*
 
 **3. Injectivity passes backwards: K's rows and D give the lifts'.**  The value map from `s` to a successor
 `u` of `t` is the lift from `s` to `t` followed by the value map from `t` to `u`.

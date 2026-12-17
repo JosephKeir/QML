@@ -1590,13 +1590,18 @@ In order.
      * strong T with a strong lift gives naming;
      * D with K's injectivity row gives the `□A` lifts' injectivity;
      * strong D from naming, strong T for possible objects, B's row;
-     * K's rows contain T's and B's.
+     * K's rows contain T's and B's.  *Done (2026-12-17), new module `QML_v14_FlagMap` (in
+       `TOP14`): syntactically, every value-row instance at a pair of any kind is an instance of
+       K's row (`LawInst.box_edge`, `dia_edge`, `ontoBox_edge`, `ontoDia_edge`: the rows use the
+       pair only through its arrow), so no completeness is needed; and in models, K's conditions
+       give every value-pair kind's (`Model.ev_injK_edge`, `cont_injK_edge`,
+       `Model.Onto.box_edge`, `dia_edge`).*
    * The "type well formed at both ends" caveat (expected in S4/S5).
    * **Barcan:** which flag combinations give which Barcan forms (for necessary objects, both directions;
      the possibilist form; the converse forms, expected theorems of K).
    * **Syntactic proofs of the Barcan forms** in the systems where they hold, as object-language
      derivations (the proof library, constructive), not only via completeness.
-   * *Progress (2026-12-16, uncommitted):* new module `QML_v14_Barcan` (proof library, constructive,
+   * *Progress (2026-12-16; committed `7869b67`, `e0f836a`):* new module `QML_v14_Barcan` (proof library, constructive,
      in `TOP14` and `choice_check14`).
      * The forms as formulas, for an arbitrary body `φ(x)` at `□`'s branch: `WFF.cbfBox`, `WFF.bfBox`
        (necessary objects; the body carried to `y`'s value by `WFF.atBoxVal`, a substitution).
@@ -1725,6 +1730,18 @@ In order.
        derivations (preserving cut-freeness) would be the syntactic route.
 5. Old open design points to confirm: §7.2h risks (ii) (the backward strong laws under the ν route) and
    (iii) (the `WfTy.nu` restriction under B/5 against the strong axioms).
+   * *Checked (2026-12-17): both closed by what is built.*
+     * (ii) The backward laws (K's value row `onto box edge`, the lift rows `ontoLift*`) became axioms
+       (`LawInst`, §7.2m), not V13's `cover` rule, and `Canon.onto` proves their model conditions
+       on the ν route (a Henkin stage realising the view, the law there, the truth lemma).
+       `completeness` takes no flag hypothesis, so the ν route absorbs them in every system.
+     * (iii) Every law instance is taken at a well-formed type (the constructors' `hT`/`hB`), and
+       `Model.Onto` quantifies over the same well-formed types, so the restriction is the same on
+       both sides and completeness holds with it.  The excluded types (a `ν`-body needing a return
+       arrow from its own new branch under B/5, e.g. `ν.@▢0 @p A`) are ones no term inhabits.
+       Strong B's laws never needed one (`Proof.bfBoxB` derives B's Barcan form, the D rows read
+       their bodies at `ν`'s new branch).  Left open only as a question of expressiveness: whether
+       some natural formula is lost.  None has come up.
 6. The general clean-up (`docs/v12-cleanup.md`, V14 entries first: parent closure, the lift rows' parallel
    copies, `Tree.entry_bind_cases`, step 5a leftovers, misplaced term lemmas, `◇⁰_y B` leftovers; then the
    older entries as V14 supersedes V13).
