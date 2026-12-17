@@ -1627,6 +1627,8 @@ In order.
      sending `s`'s fresh branch to `t`'s (a position map by 4).  With 5 (no B), `A` may name places
      that `s` reaches, and `t`'s fresh branch reaches them by a Euclidean step at `t`, which needs
      `t` thawed (`Free`): a frozen `t` may be a real exception.
+     *Left open (user, 2026-12-17: hedge and move on).  The write-up states the S4/S5 claims for
+     types well formed at both ends; discharging it is `docs/v12-metatheory-todo.md` §9 item 9.*
    * **Barcan:** which flag combinations give which Barcan forms (for necessary objects, both directions;
      the possibilist form; the converse forms, expected theorems of K).  *Done semantically (2026-12-17), new
      module `QML_v14_BarcanSem` (in `TOP14`; metatheory).  The possible-object forms are now formulas
@@ -1712,6 +1714,14 @@ In order.
        each D row gives weak D; onto ◇ at `𝟙` is strong D; onto ◇ at all types is expected
        strictly stronger (sketch: a successor with more base objects than closed terms name, one
        `◇𝟙` object present there); the lifts give none.
+       *Strictness not checked (user, 2026-12-17: record and move on).*  Soundness covers only
+       full models, so the separating model's carriers must be closed under every term former.
+       Comprehension must fail too (with every necessary object, a `◇𝟙` object at the successor
+       redescribed by a value gives the base row).  And the restriction cannot be by world:
+       contents of type `◇(@here base)` must be restricted while `◇(@p base)` (an old place `p`
+       at the same world) must stay full, so carriers would be restricted by how a family depends
+       on its bound world, with a new fullness proof.  To-do: `docs/v12-metatheory-todo.md` §9
+       item 10.
      * Not in the pattern: a joint (bijective) law at one successor.  Every other kind has its
        halves at every pair, so they hold jointly automatically; for D each row picks its own
        successor, and a joint law would be a new kind of law.  Not proposed.

@@ -416,8 +416,8 @@ K.**
   for possible objects (`onto dia loop`, `onto dia eucl`) given the converse arrow `t → s`
   (`Proof.ontoDia_of_eucl`); strong surjective K for necessary objects (comprehension) at `□A` likewise
   (`Proof.ontoBox_of_comp`, `ontoBox_of_eucl`).  Whether the caveat is automatic is not yet checked.
-* *For the write-up.*  In S4 and S5 the cube's strong surjective forms already give K's, which lies outside
-  the cube: strong surjective T with strong surjective 4 (or 5) gives strong surjective K for possible objects
+* *For the write-up.*  In S4 and S5, for types well formed at both ends of the arrow, the cube's strong
+  surjective forms already give K's, which lies outside the cube: strong surjective T with strong surjective 4 (or 5) gives strong surjective K for possible objects
   (naming), and for necessary objects at `□A` (comprehension).
 
 **5. Strong surjective D and naming.**  Each value row holds at all types, `𝟙` included, and `◇_o ⊤` is presence at
@@ -478,9 +478,11 @@ ways (§11):
 * *Strong surjective B is Barcan under B.*  With B on, every arrow is one of B's value pairs, so B's row and
   K's row say the same.  Strong surjective B for necessary objects gives their Barcan form; for possible objects, the
   possibilist form.  This is §3's split, found again.
-* *In S4 and S5, strong surjective T with strong surjective 4 or 5 gives Barcan:* together they give
+* *In S4 and S5, strong surjective T with strong surjective 4 or 5 gives Barcan,* for types well formed
+  at both ends: together they give
   the possibilist form at every type, and the necessary-object form at the `□A` types.  The type must be
-  well formed at both ends of the pair (§11.4; checked in Lean with that as a hypothesis).
+  well formed at both ends of the pair (§11.4; checked in Lean with that as a hypothesis; whether it is
+  automatic is left open, `docs/v12-metatheory-todo.md` §9 item 9).
 
 So "Barcan separated from the cube" (memory note on the cube and Barcan) holds for the weak cube and for
 strong surjective T, 4 and 5 taken alone.  It does not hold for strong surjective B, nor for strong

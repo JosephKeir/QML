@@ -798,3 +798,17 @@ automatically).  Order: after the Craig milestones (stacked-core spec §5.20), u
      defines `◇_x := ◇◇⁰_{x.dia}`).
    * **Where the root does not suffice** (first-order): B and 5 without 4, and strong 4, need `∃ⁱ`/`□ₖ` in
      interpolants; completeness still holds at the root.
+9. **The both-ends caveat of the S4/S5 flag map** *(V14, 2026-12-17; left open, user: hedge and move on)*.
+   `Proof.ontoDia_of_comp`/`_of_eucl`, `ontoBox_of_comp`/`_of_eucl` (`QML_v14_FlagMap`) and
+   `Proof.bfDia_of_comp`/`_of_eucl`, `bfBox_of_comp`/`_of_eucl` (`QML_v14_BarcanSem`) take the type well
+   formed at the arrow's far end as a hypothesis.  Paper (plan §8 item 1): without B and 5 a `◇A` content
+   type is closed, and `Tree.WfTy.map` along the map sending one fresh branch to the other (a position
+   map by 4) should move it; with 5, the Euclidean step needs the far end thawed, so a frozen place may be
+   a real exception.  Worth doing if the write-up states the S4/S5 redundancy as a theorem.
+10. **Strictness of strong surjective D for possible objects over V13's strong D** *(V14,
+   2026-12-17; left open, user: record and move on)*.  Expected: the dia onto row at `ser` at all
+   types is strictly stronger than its instance at `𝟙` (`WFF.dStrong`).  Needs a full model with D,
+   `WFF.dStrong` valid, and a base object at the successor that no `◇base` possible object names.
+   Obstacle (plan §8 item 1, the D rows): carriers closed under terms, necessary objects restricted
+   too (else comprehension and `◇𝟙` give the row), and the restriction must depend on how a family
+   depends on its bound world (`◇(@here base)` restricted, `◇(@p base)` full), not on worlds.
