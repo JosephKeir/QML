@@ -564,7 +564,8 @@ symbols.)*
          constant if the signature has it, nullary; otherwise a free variable. `parseAt` takes
          the signature.
        * Printing: `∀x₁ (P(x₁) → Q(x₁))` and `¬(s = t)`. In HTML, free variables have class `fv`
-         (green) and bound ones `bv` (purple).
+         (green) and bound ones `bv` (magenta, `#c2187a`). The user chose magenta on 2026-12-18:
+         the first purple was too close to black.
      * **Names.** Symbols may now start with a capital (`P`). `T`, `F`, `all`, `ex`, `nu…` and the
        `x₁` forms are reserved. A variable name is lower case, and belongs to one node.
      * **Files** are version 2; version-1 files load, upgraded with no variables.

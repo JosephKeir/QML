@@ -83,7 +83,7 @@ export function explainHtml(): string {
     'and the conclusion. On the right, the rule and the lines it cites.</p>' +
     '<p>A <i>term line</i> <span class="math">⊢ t : base</span> says that the term t is formed at the focus: ' +
     'its variables are declared there. A variable is visible only at its own node. Quantifiers bind ' +
-    '<span class="bv">x<sub>1</sub></span>, <span class="bv">x<sub>2</sub></span>, … (in purple), numbered ' +
+    '<span class="bv">x<sub>1</sub></span>, <span class="bv">x<sub>2</sub></span>, … (in magenta), numbered ' +
     'by how deeply they are nested.</p>' +
     '<p>A line with only the root and no hypotheses is a theorem.</p>' +
     '<h3>The formulas</h3><p><span class="math">ν<sub>m</sub> φ</span>: φ at every successor of node m; ' +

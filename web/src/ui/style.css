@@ -1,8 +1,8 @@
 :root {
   --ink: #1d1d1f; --muted: #6b6b70; --line: #d9d9de; --bg: #fafafa; --card: #fff;
   --focus: #0054a6; --arrow: #c44e00; --bad: #b3261e; --badbg: #fdecea; --sel: #e8f0fb;
-  /* Variables (plan §9.2): free ones in the rows and formulas, bound ones (x₁, x₂, …) apart. */
-  --fv: #1b7f4b; --bv: #7a3fa0;
+  /* Variables (plan §9.2): free ones green, bound ones (x₁, x₂, …) magenta (user, 2026-12-18). */
+  --fv: #1b7f4b; --bv: #c2187a;
   --math: "STIX Two Math", "Latin Modern Math", "Times New Roman", "Cambria Math", serif;
 }
 * { box-sizing: border-box; }
