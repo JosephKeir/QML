@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QML V14 proof tool</title>
+</head>
+<body>
+<header>
+  <h1>QML V14 — proof tool (stage 1: propositional)</h1>
+  <p>Write derivations in V14's tree-sequent natural deduction. The page computes arrows from the
+     system, checks formulas, and applies the primitive rules; every line is rechecked when the
+     signature or the system changes.</p>
+</header>
+<main>
+  <section class="panel" id="sigPanel">
+    <h2>Signature</h2>
+    <div class="sig">
+      <div class="disabled">
+        <h3>Function symbols</h3>
+        <div class="chips"><span class="note">none</span></div>
+        <div class="addrow">
+          <input type="text" placeholder="name" disabled size="8">
+          <span class="note">arity</span><input type="number" value="0" disabled>
+          <button disabled>Add</button>
+        </div>
+        <p class="note">For a constant, take a nullary function symbol.
+           Function symbols come with the first-order stage.</p>
+      </div>
+      <div>
+        <h3>Relation symbols</h3>
+        <div class="chips" id="relChips"></div>
+        <div class="addrow">
+          <input type="text" id="relName" placeholder="name" size="8">
+          <span class="note">arity</span>
+          <input type="number" value="0" disabled title="Stage 1: nullary relation symbols only">
+          <button id="relAdd">Add</button>
+          <span class="err" id="relErr"></span>
+        </div>
+        <p class="note">For a propositional constant, take a nullary relation symbol.
+           Stage 1 takes nullary relation symbols only.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="sysPanel">
+    <h2>System</h2>
+    <div class="sys" id="sys"></div>
+    <p class="note">The strong rows concern objects only, so they change nothing propositionally
+      (<code>QML_v14_ConsModal</code>); they become available with possible objects and the strong
+      laws (stage 4). Each row needs its axiom on.</p>
+  </section>
+
+  <section class="panel" id="derivPanel">
+    <h2>Derivation</h2>
+    <div class="toolbar">
+      <label>Example <select id="example"></select></label>
+      <label><input type="checkbox" id="abbrev" checked> show <span class="math">□</span>,
+        <span class="math">◇</span> (off: <span class="math">ν</span> and <span class="math">@</span>)</label>
+      <span class="sp"></span>
+      <button id="undo">Remove last line</button>
+      <button id="clear">Clear</button>
+    </div>
+    <div class="lines" id="lines"></div>
+    <div class="composer" id="composer"></div>
+  </section>
+</main>
+<script type="module" src="./src/ui/main.ts"></script>
+</body>
+</html>

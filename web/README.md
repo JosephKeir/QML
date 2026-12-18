@@ -1,0 +1,29 @@
+# QML V14 proof tool
+
+A web page for writing derivations in V14's tree-sequent natural deduction (`QML/QML_v14_Proof.lean`).
+Stage 1: propositional. Plan: `docs/web-tool-plan.md`.
+
+## Commands (from this folder)
+
+```
+npm install        # once
+npm run dev        # a local server with live reload; open the address it prints
+npm test           # the tests (Vitest)
+npm run build      # type-check and build into dist/
+npm run preview    # serve the built dist/
+```
+
+The built page uses JavaScript modules, so open it through a server (`npm run dev` or `npm run preview`),
+not straight from disk.
+
+## Layout
+
+* `src/core/`: the object language (Lean's types, declared in full; later formers are rejected by
+  the stage check), trees and arrows, well-formedness, lines and derivations.  No DOM.
+* `src/rules/`: one module per group of rules; each rule applies to the cited lines and concrete
+  parameters, and names the Lean constructor it mirrors.
+* `src/check/`: rechecks a derivation line by line.
+* `src/notation/`: the parser and the printer, apart from the logic.
+* `src/ui/`: the panels, the line view, the tree picture, the composer.
+* `src/examples.ts`: worked examples as rule scripts.
+* `mockup/`: the first single-file mock-up, kept for reference (superseded).

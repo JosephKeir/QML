@@ -1,0 +1,85 @@
+import { describe, expect, it } from 'vitest';
+import { checkDerivation, envOf } from '../src/check/check';
+import type { Derivation } from '../src/core/line';
+import { emptyDerivation } from '../src/examples';
+import { parseAt } from '../src/notation/parse';
+import { printText } from '../src/notation/print';
+import { compose, fields, paletteProblem } from '../src/ui/composer';
+
+/** Adds a line as the page does: compose, register new nodes, push. */
+function add(d: Derivation, rule: string, cites: number[], ch: Record<string, string> = {}) {
+  const { line, regAdd } = compose(envOf(d), d.lines, rule, cites.map((c) => c - 1), ch);
+  Object.assign(d.registry, regAdd);
+  d.lines.push(line);
+  return line;
+}
+
+describe('the composer', () => {
+  it('builds □p ∧ □q → □(p ∧ q) from an empty page', () => {
+    const d = emptyDerivation();
+    const l1 = add(d, 'hyp', [], { fml: '[]p & []q', ctx: 'none', focus: '0', add: 'new:0' });
+    expect(l1.tree).toEqual([0, 1]);
+    expect(d.registry).toEqual({ 0: null, 1: 0 });
+    add(d, 'andE1', [1]);
+    add(d, 'andE2', [1]);
+    add(d, 'nuE', [2], { target: '1' });
+    add(d, 'nuE', [3], { target: '1' });
+    add(d, 'gotoE', [4]);
+    add(d, 'gotoE', [5]);
+    add(d, 'andI', [6, 7]);
+    add(d, 'gotoI', [8], { source: '0' });
+    add(d, 'nuI', [9], { leaf: '1' });
+    const last = add(d, 'impI', [10], { dis: 'h0' });
+    expect(last.tree).toEqual([0]);
+    expect(last.hyps).toEqual([]);
+    expect(printText(last.concl, 0)).toBe('□p ∧ □q → □(p ∧ q)');
+    expect(checkDerivation(d).every((r) => !r.errors.length)).toBe(true);
+  });
+
+  it('starts a line in another line\'s context, with a new node and more hypotheses', () => {
+    const d = emptyDerivation();
+    add(d, 'hyp', [], { fml: 'p', ctx: 'none', focus: '0', add: 'none' });
+    const l2 = add(d, 'hyp', [], { fml: 'q', ctx: 'L0', focus: 'new:0', add: 'none', more: '0: r' });
+    expect(l2.tree).toEqual([0, 1]);
+    expect(l2.focus).toBe(1);
+    expect(l2.hyps.map((h) => `${h.node}:${printText(h.f, h.node)}`).sort()).toEqual(['0:p', '0:r', '1:q']);
+  });
+
+  it('W weakens up to another line\'s context, and two-premise rules then apply', () => {
+    const d = emptyDerivation();
+    add(d, 'hyp', [], { fml: 'p -> q', ctx: 'none', focus: '0', add: 'new:0' });
+    add(d, 'hyp', [], { fml: 'p', ctx: 'none', focus: '0', add: 'none' });
+    const env = envOf(d);
+    expect(paletteProblem(env, 'impE', [d.lines[0], d.lines[1]])).toMatch('same tree and hypotheses');
+    add(d, 'W', [2], { ctx: 'L0', add: 'none' });
+    add(d, 'W', [1], { ctx: 'L1', add: 'none' });
+    expect(paletteProblem(envOf(d), 'impE', [d.lines[3], d.lines[2]])).toBe('');
+    const l5 = add(d, 'impE', [4, 3]);
+    expect(printText(l5.concl, 0)).toBe('q');
+  });
+
+  it('offers only what the rule can use', () => {
+    const d = emptyDerivation();
+    d.system.B = true;
+    add(d, 'hyp', [], { fml: '[]p', ctx: 'none', focus: '0', add: 'new:0' });
+    const env = envOf(d);
+    const f = fields(env, d.lines, 'nuE', [d.lines[0]], {}, true);
+    expect(f[0].kind === 'select' && f[0].options.map(([v]) => v)).toEqual(['1']);
+    add(d, 'hyp', [], { fml: '[]p', ctx: 'none', focus: '1', add: 'none' });
+    const g = fields(envOf(d), d.lines, 'nuE', [d.lines[1]], {}, true);
+    // From 1: no edge up (1 is a leaf), but B gives 1 → 0.
+    expect(g[0].kind === 'select' && g[0].options.map(([v]) => v)).toEqual(['0']);
+    expect(paletteProblem(env, 'gotoE', [d.lines[0]])).toBe('needs ⊢ @t φ');
+    expect(paletteProblem(env, 'D', [d.lines[0]])).toBe('needs D');
+  });
+
+  it('reports typing errors as messages', () => {
+    const d = emptyDerivation();
+    expect(() => compose(envOf(d), d.lines, 'hyp', [], { fml: 'p ->', focus: '0' })).toThrow('ends too soon');
+    expect(() => compose(envOf(d), d.lines, 'hyp', [], { fml: 's', focus: '0' })).toThrow('not in the signature');
+    expect(() => compose(envOf(d), d.lines, 'hyp', [], { fml: 'p', focus: '0', more: '3: p' }))
+      .toThrow('node 3 is not in the derivation');
+    expect(() => compose(envOf(d), d.lines, 'hyp', [], { fml: 'p', focus: '0', more: 'p' })).toThrow('node: formula');
+    expect(parseAt('p', 0)).toBeTruthy();
+  });
+});

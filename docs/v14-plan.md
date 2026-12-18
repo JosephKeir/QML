@@ -1869,6 +1869,11 @@ In order.
      substitution and moves.  Approach: stages (propositional modal + `ν`/`goto` + weak axioms, then
      quantifiers over simple types, then `◇A`, `≡`/Leibniz, strong laws); the page's own checker for
      feedback, plus export to a Lean file checked by `lake`; rendering separate from the logic.
+   * *Planning started (2026-12-18): `docs/web-tool-plan.md`.*  User's decisions: propositional
+     first, built for the general case; panels top to bottom: signature (stage 1: nullary
+     relations only), system (K always on; T, D, B, 4, 5 selectable, four strong rows each, greyed
+     out in stage 1), derivation; forward lines only, each a tree sequent laid out as
+     `docs/tree-nd-layout.tex`; `goto t φ` written `@t φ`; TypeScript static page in `web/`.
 8. **No writable false proofs** (user, 2026-12-16; done).  The calculus took hypotheses
    each at its own context (`Hyp σ = Σ Δ, WFF σ Δ`), and soundness, completeness, Craig and cut
    elimination assumed them within the conclusion's tree (`HypsIn`).  Without it a term of the type

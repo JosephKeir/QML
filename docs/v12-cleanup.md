@@ -486,3 +486,6 @@ with `⇑`/B, §12.61-12.62), K5/KD5 and the single-lift flags (`docs/claude-mem
 ## 6. Small items, any time (roadmap)
 
 * Named `◇`-duals of `T_box` and `four_box`; `Actual s := ∃a. Here s a`.
+* **Web tool:** `web/mockup/index.html` is the first single-file mock-up. The real tool in
+  `web/src` supersedes it (`docs/web-tool-plan.md` §8, step 1). It is kept for reference; delete
+  it once the user no longer needs it for comparison.
