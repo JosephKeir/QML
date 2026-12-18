@@ -1783,6 +1783,34 @@ In order.
    * *Canonicity: done (2026-12-17), `Canon.canonical` (`QML_v14_Completeness`): for every flag
      combination the canonical model is closed and onto, the frame laws and strong injective laws being
      fields; in the sense of the metatheory list, not the frame-level one.*
+   * *Conservativity: done semantically (2026-12-18), two new metatheory modules (in `TOP14`).*
+     * *Over propositional modal logic* (`QML_v14_ConsModal`).  `PForm` (atoms = nullary relation
+       symbols, `⊥`, `→`, `∧`, `∨`, `□`; `◇ := ¬□¬`), translated by `PForm.tr` (`□` = `WFF.box`),
+       read in `KModel`s (frames with the weak axioms' conditions of the flags in force).  Every V14
+       model is a Kripke model (`Model.toK`, truth lemma `PForm.sat_tr`); every Kripke model is a
+       V14 model with one object of each type and possible objects present at every successor
+       (`Model.kripke`, full and onto for every flag: `kripke_full`, `kripke_onto`).  Result
+       `PForm.proves_iff`: a translation is a theorem at the root iff valid on every frame of the
+       weak axioms; `proof_of_valid` at any context.  So the propositional fragment is the standard
+       logic of those frames (textbook completeness of K…S5, cited), and the strong laws add nothing
+       to it.  Examples: `PForm.proof_K`; `PForm.not_proof_T` (`□p → p` fails without T and B).
+       Only translated formulas are covered: V14's own propositional formulas (trees, `goto` along
+       any arrow) are larger.
+     * *Over first-order logic* (`QML_v14_ConsFO`).  The fragment `WFF.IsFO` (atoms, `=`, the
+       connectives, `∀`/`∃` at base type; terms from roots and function symbols), read by Tarski's
+       clauses `WFF.foTrue` in `FOStruct`s, **empty domains allowed**, assignments partial.  Every V14
+       model gives a structure at each world (`Model.structAt`, truth lemma `WFF.sat_fo`); every
+       structure is a one-world V14 model with full carriers (`FDom`, by recursion on the semantic
+       type; `Model.fo`, full and onto for every flag).  Result `WFF.foProves_iff`: at a first-order
+       context (`Ctx.IsFO`: only base variables, at the focus, nothing opened), a fragment formula
+       is a theorem iff true in every structure under every assignment fitting the context
+       (`FOStruct.Fits`); `foProves_iff_root` for sentences; completeness direction at any context.
+       So the fragment is FOL with explicit contexts (empty domains): `Proof.not_ex_top` (`∃x. ⊤` is
+       not a theorem at the root without constants).  FOL's completeness for that logic is cited,
+       not formalised.  `Ctx.IsFO` is the fragment's notion of context, a restriction only of the
+       soundness direction.
+     * Not done: conservativity *between systems*; the syntactic route (cut-free proofs of fragment
+       formulas stay in the fragment), which the strong laws' seeds would complicate.
 5. Old open design points to confirm: §7.2h risks (ii) (the backward strong laws under the ν route) and
    (iii) (the `WfTy.nu` restriction under B/5 against the strong axioms).
    * *Checked (2026-12-17): both closed by what is built.*

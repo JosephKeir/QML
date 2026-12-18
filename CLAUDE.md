@@ -19,6 +19,8 @@ Lean 4 + Mathlib formalisation of a quantified modal logic with first-class poss
   - Proved for **every flag combination**: soundness, completeness, strong completeness and
     compactness (`QML_v14_Completeness`: `completeness`, `strong_completeness`, `compactness`),
     cut elimination (`QML_v14_SeqCut`), the subformula property (`QML_v14_Subformula`).
+  - Conservative over propositional modal logic (`QML_v14_ConsModal`, `PForm.proves_iff`) and over
+    first-order logic with empty domains (`QML_v14_ConsFO`, `WFF.foProves_iff`), semantically.
   - **Proofs** (`Proof`, `Der`) take hypotheses at places of the conclusion's tree (`HypAt`), so
     every term is a real proof; `Proof.Raw`/`Der.Raw` (hypotheses at their own contexts) are the
     internal types the rules and lemmas work on (plan §8 item 8).

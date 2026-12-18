@@ -784,6 +784,10 @@ automatically).  Order: after the Craig milestones (stacked-core spec §5.20), u
    canonical frame) is not addressed.*
 5. **Conservative extension results**: QML over its propositional fragment (propositional modal logic) and
    over its non-modal fragment (first-order logic with the V13 types), and between systems where expected.
+   *V14: over propositional modal logic and over first-order logic (with explicit contexts, empty domains)
+   done semantically for every flag combination (2026-12-18), `QML_v14_ConsModal` (`PForm.proves_iff`) and
+   `QML_v14_ConsFO` (`WFF.foProves_iff`); classical completeness of those logics cited.  Between systems:
+   open.  See `docs/v14-plan.md` §8 item 4.*
 6. **Map of the frame relations**: which weak/strong combinations of T, D, B, 4, 5 entail which others (on
    frames and as derivable rules), including the status of the **Barcan formula** in both versions, for
    necessary objects (`□`-BF) and for possible objects (`◇`-BF); see the memory note on B's domains (weak B
