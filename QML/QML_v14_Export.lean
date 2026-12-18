@@ -14,6 +14,11 @@ empty layers.  ⭐`Ctx.ofPos ps bd f` is the one with layers at the positions `p
 `bd` branches opened and the focus at `f`; its side conditions are decidable.  `ν`'s body and
 `goto`'s are again of this form, definitionally, so the exported contexts are built by `Ctx.ofPos`
 alone, and the conclusion's is `Ctx.root` (`Ctx.ofPos_root`).
+
+Stage 2 (first order at `base`, plan §9) adds base entries: ⭐`Ctx.ofEnt ps bd f` has `n` of them
+at each listed `(p, n)`.  Lean then computes `WFF.inst` and `WFF.instFresh` on concrete formulas
+as it does `WFF.move`, provided each term is a `def` of its own (the exporter's term lines): left
+inside a rule's arguments, its symbol is still a metavariable when the instance is unfolded.
 -/
 
 namespace V14
@@ -112,6 +117,134 @@ theorem Ctx.in_of_ofPos {Δ Γ : Ctx} {ps ps' : List Pos} (hΔ : Δ.tree = Tree.
   ⟨hΔ ▸ hΓ ▸ Tree.ofPos_le h, by
     change Δ.tree.nextSlot = Γ.tree.nextSlot
     rw [hΔ, hΓ, Tree.ofPos_nextSlot, Tree.ofPos_nextSlot]⟩
+
+/-! ## Stage 2: contexts with base entries -/
+
+/-- A layer with `n` base entries. -/
+def Layer.ofN (n : ℕ) : Layer := { entries := List.replicate n .base }
+
+/-- Layers with base entries at the given positions. -/
+def Tree.ofEnt (ps : List (Pos × ℕ)) : Tree := ps.map fun q => (q.1, Layer.ofN q.2)
+
+theorem Tree.ofEnt_at {ps : List (Pos × ℕ)} {p : Pos} {ℓ : Layer}
+    (h : (Tree.ofEnt ps).at p = some ℓ) : ∃ n, (p, n) ∈ ps ∧ ℓ = Layer.ofN n := by
+  induction ps with
+  | nil => cases h
+  | cons q ps ih =>
+      simp only [Tree.ofEnt, List.map_cons, Tree.at] at h
+      split_ifs at h with e
+      · exact ⟨q.2, e ▸ List.mem_cons_self, (Option.some.inj h).symm⟩
+      · obtain ⟨n, hn, e'⟩ := ih h
+        exact ⟨n, List.mem_cons_of_mem _ hn, e'⟩
+
+theorem Tree.ofEnt_has {ps : List (Pos × ℕ)} {p : Pos} (h : p ∈ ps.map Prod.fst) :
+    (Tree.ofEnt ps).Has p := by
+  induction ps with
+  | nil => cases h
+  | cons q ps ih =>
+      simp only [Tree.Has, Tree.ofEnt, List.map_cons, Tree.at]
+      by_cases e : p = q.1
+      · exact ⟨_, if_pos e⟩
+      · rw [if_neg e]
+        exact ih ((List.mem_cons.mp h).resolve_left e)
+
+theorem Tree.ofEnt_entry {ps : List (Pos × ℕ)} {r : Root} {T : Ty}
+    (h : (Tree.ofEnt ps).entry r = some T) : T = .base := by
+  obtain ⟨p, n | d⟩ := r <;> simp only [Tree.entry] at h <;>
+    cases hp : (Tree.ofEnt ps).at p with
+    | none => rw [hp] at h; cases h
+    | some ℓ =>
+        rw [hp] at h
+        obtain ⟨k, _, rfl⟩ := Tree.ofEnt_at hp
+        first
+        | exact List.eq_of_mem_replicate (List.mem_of_getElem? h)
+        | cases h
+
+theorem Tree.ofEnt_good {ps : List (Pos × ℕ)} {bd : ℕ} (h : ∀ q ∈ ps, ∀ d ∈ q.1, d < bd) :
+    (Tree.ofEnt ps).Good bd where
+  boxes := fun _ ⟨_, hp⟩ d hd =>
+    let ⟨_, hn, _⟩ := Tree.ofEnt_at hp
+    h _ hn d hd
+  opened := fun _ _ hp y hy => by
+    obtain ⟨_, _, rfl⟩ := Tree.ofEnt_at hp
+    cases hy
+  supp := fun r T hr => by
+    rw [Tree.ofEnt_entry hr]
+    trivial
+  wf := fun r T hr => by
+    rw [Tree.ofEnt_entry hr]
+    exact .base
+
+theorem Tree.ofEnt_nextSlot : ∀ ps : List (Pos × ℕ), (Tree.ofEnt ps).nextSlot = 0
+  | [] => rfl
+  | _ :: ps => by
+      simp only [Tree.ofEnt, List.map_cons, Tree.nextSlot]
+      exact Tree.ofEnt_nextSlot ps
+
+/-- ⭐**A stage-2 context**: `n` base entries at each listed position `(p, n)`, `bd` branches
+    opened, the focus at `f`.  `∀`-introduction's and `∃`-elimination's premise context
+    (`Ctx.addEntry`) is again of this form, definitionally. -/
+def Ctx.ofEnt (ps : List (Pos × ℕ)) (bd : ℕ) (f : Pos) (hb : ∀ q ∈ ps, ∀ d ∈ q.1, d < bd)
+    (hf : f ∈ ps.map Prod.fst) : Ctx where
+  tree := Tree.ofEnt ps
+  bd := bd
+  focus := f
+  good := Tree.ofEnt_good hb
+  here := Tree.ofEnt_has hf
+  thawed := fun _ ⟨_, hp⟩ => ⟨_, hp, by obtain ⟨_, _, rfl⟩ := Tree.ofEnt_at hp; rfl⟩
+
+/-- The number of entries at a position, as `Tree.at` finds it. -/
+def Tree.entAt : List (Pos × ℕ) → Pos → Option ℕ
+  | [], _ => none
+  | (q, n) :: ps, p => if p = q then some n else Tree.entAt ps p
+
+/-- Entries included: each position of `ps` is in `ps'`, with at least as many entries. -/
+def Tree.entLe (ps ps' : List (Pos × ℕ)) : Bool :=
+  ps.all fun q => match Tree.entAt ps' q.1 with
+    | some n' => decide (q.2 ≤ n')
+    | none => false
+
+theorem Tree.ofEnt_at_eq : ∀ (ps : List (Pos × ℕ)) (p : Pos),
+    (Tree.ofEnt ps).at p = (Tree.entAt ps p).map Layer.ofN
+  | [], _ => rfl
+  | (q, n) :: ps, p => by
+      change (if p = q then some (Layer.ofN n) else (Tree.ofEnt ps).at p) =
+        (if p = q then some n else Tree.entAt ps p).map Layer.ofN
+      match decEq p q with
+      | isTrue e => rw [if_pos e, if_pos e]; rfl
+      | isFalse e => rw [if_neg e, if_neg e]; exact Tree.ofEnt_at_eq ps p
+
+theorem Layer.ofN_le {n n' : ℕ} (h : n ≤ n') : (Layer.ofN n).Le (Layer.ofN n') :=
+  ⟨⟨List.replicate (n' - n) .base, by
+      simp only [Layer.ofN]
+      rw [← List.replicate_add, Nat.add_sub_cancel' h]⟩,
+    fun _ _ h => h, fun _ h => h, fun h => h⟩
+
+theorem Tree.ofEnt_le {ps ps' : List (Pos × ℕ)} (h : Tree.entLe ps ps' = true) :
+    (Tree.ofEnt ps).Le (Tree.ofEnt ps') := fun p ℓ hp => by
+  obtain ⟨n, hn, rfl⟩ := Tree.ofEnt_at hp
+  have hq := List.all_eq_true.mp h _ hn
+  simp only at hq
+  split at hq
+  · next n' e =>
+      exact ⟨_, by rw [Tree.ofEnt_at_eq, e]; rfl, Layer.ofN_le (of_decide_eq_true hq)⟩
+  · cases hq
+
+/-- ⭐**Inclusion** of stage-2 contexts with one focus: positions included, each with at least as
+    many entries (entries extend at the end, `Layer.Le`); the condition is checked by `rfl`. -/
+theorem Ctx.inc_of_ofEnt {Δ Γ : Ctx} {ps ps' : List (Pos × ℕ)} (hΔ : Δ.tree = Tree.ofEnt ps)
+    (hΓ : Γ.tree = Tree.ofEnt ps') (hf : Γ.focus = Δ.focus) (h : Tree.entLe ps ps' = true) :
+    Δ.Inc Γ :=
+  ⟨hΔ ▸ hΓ ▸ Tree.ofEnt_le h, hf, by
+    change Δ.tree.nextSlot = Γ.tree.nextSlot
+    rw [hΔ, hΓ, Tree.ofEnt_nextSlot, Tree.ofEnt_nextSlot]⟩
+
+/-- The tree of one stage-2 context within another's. -/
+theorem Ctx.in_of_ofEnt {Δ Γ : Ctx} {ps ps' : List (Pos × ℕ)} (hΔ : Δ.tree = Tree.ofEnt ps)
+    (hΓ : Γ.tree = Tree.ofEnt ps') (h : Tree.entLe ps ps' = true) : Δ.In Γ :=
+  ⟨hΔ ▸ hΓ ▸ Tree.ofEnt_le h, by
+    change Δ.tree.nextSlot = Γ.tree.nextSlot
+    rw [hΔ, hΓ, Tree.ofEnt_nextSlot, Tree.ofEnt_nextSlot]⟩
 
 theorem HypsIn.nil (Γ : Ctx) : HypsIn ([] : List (Hyp σ)) Γ := fun _ h => by cases h
 

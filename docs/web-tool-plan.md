@@ -492,6 +492,26 @@ symbols.)*
   * A spike comes before the rules: hand-written `∀I`, `∀E`, `∃E` and `=E` proofs, checked with
     `lake env lean`.
   * If unfolding is blocked, the fallback is cast lemmas in `QML_v14_Export`.
+* **Spike: done (2026-12-18).** Unfolding works.
+  * `QML_v14_Export` now has `Ctx.ofEnt ps bd f`, with `n` base entries at each `(p, n)`, and
+    the inclusion lemmas `Ctx.inc_of_ofEnt` and `Ctx.in_of_ofEnt`. The conditions are checked by
+    `rfl`, and the proofs are free of `Classical.choice`.
+  * Hand-written proofs checked by `lake env lean`, each with axioms `propext` and `Quot.sound`
+    only:
+    * `∀E` at `c` and at `f(c)`;
+    * `∀I` (`∀x (P(x) → P(x))`);
+    * `∃x P(x) → ∃x (P(x) ∨ Q(x))` (`∃I`, `∃E`);
+    * `=E` on one of two occurrences (`c = d`, `S(c, c)` give `S(c, d)`), and `=I` at `f(c)`;
+    * `∀x∀y S(x, y) → ∀x∀y S(y, x)`, where slots renumber after `∀E`;
+    * `□∀x P(x) → □P(c)` in K, a slot at a node other than the root;
+    * `@1 P(y)` from `P(y)` with `y` at node 1.
+  * **Each term must be a `def` of its own.** Written inside a rule's arguments, its symbol is
+    still a metavariable when Lean unfolds the instance, and the check fails. Term lines (§9.4)
+    export as `def`s anyway.
+  * Contexts that `Ctx.addEntry` makes are of the `Ctx.ofEnt` form definitionally, as `ν`'s are
+    of the `Ctx.ofPos` form.
+  * The spike file was not kept in the repo: the exported examples (§9.8 step 5) will cover the
+    same ground.
 
 ### 9.7 Decisions (user, 2026-12-18)
 
@@ -513,6 +533,7 @@ symbols.)*
   * `□∀x P(x) → □P(c)`.
 * **Order of work:**
   1. The Lean spike (§9.6): `inst` and `instFresh` unfold, and `Ctx.ofPos` with entries.
+     **Done** (§9.6).
   2. `core/`: terms, the variable registry, well-formedness, substitution and abstraction. Also
      `notation/`, with the `xₖ` printing.
   3. `rules/`: the term-line rules (`var`, `fn`, `W`), then `∀I`, `∀E`, `∃I`, `∃E`, `=I`,
