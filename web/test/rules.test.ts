@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { applyLine, checkDerivation } from '../src/check/check';
+import { applyLine as applyAny, checkDerivation } from '../src/check/check';
 import type { Env } from '../src/core/env';
-import type { Judgement } from '../src/core/line';
+import type { FormulaLine, Judgement } from '../src/core/line';
 import { kSystem } from '../src/core/system';
 import { buildExample, EXAMPLES } from '../src/examples';
 import { parseAt } from '../src/notation/parse';
@@ -9,17 +9,20 @@ import { printText } from '../src/notation/print';
 
 const sig = { funcs: [], rels: ['p', 'q'].map((name) => ({ name, arity: 0 })) };
 const env = (sys = {}, reg: Record<number, number | null> = { 0: null, 1: 0, 2: 1 }): Env =>
-  ({ sig, sys: { ...kSystem(), ...sys }, reg });
+  ({ sig, sys: { ...kSystem(), ...sys }, reg, vars: {} });
 const J = (tree: number[], focus: number, hyps: [number, string][], concl: string): Judgement =>
-  ({ tree, focus, hyps: hyps.map(([node, s]) => ({ node, f: parseAt(s, node) })), concl: parseAt(concl, focus) });
+  ({ tree, focus, vars: [], hyps: hyps.map(([node, s]) => ({ node, f: parseAt(s, node) })),
+    concl: parseAt(concl, focus) });
+/** The rules of these tests give formula lines. */
+const applyLine = (...a: Parameters<typeof applyAny>) => applyAny(...a) as Judgement;
 const text = (j: Judgement) => printText(j.concl, j.focus);
 
 describe('contexts', () => {
   it('rules with two premises need one context', () => {
     const a = J([0, 1], 0, [[0, 'p']], 'p -> q'), b = J([0], 0, [[0, 'p']], 'p');
-    expect(() => applyLine(env(), [a, b], 'impE', {})).toThrow('same tree and hypotheses');
+    expect(() => applyLine(env(), [a, b], 'impE', {})).toThrow('same tree, variables and hypotheses');
     const c = J([0, 1], 0, [], 'p');
-    expect(() => applyLine(env(), [a, c], 'impE', {})).toThrow('same tree and hypotheses');
+    expect(() => applyLine(env(), [a, c], 'impE', {})).toThrow('same tree, variables and hypotheses');
     expect(text(applyLine(env(), [J([0, 1], 0, [[0, 'p']], 'p'), a], 'impE', {}))).toBe('q');
   });
   it('W adds nodes and hypotheses, and keeps the old ones', () => {
@@ -87,7 +90,7 @@ describe('examples', () => {
   for (const ex of EXAMPLES) {
     it(ex.name, () => {
       const d = buildExample(ex);
-      const last = d.lines[d.lines.length - 1];
+      const last = d.lines[d.lines.length - 1] as FormulaLine;
       expect(last.tree).toEqual([0]);
       expect(last.hyps).toEqual([]);
       expect(last.concl).toEqual(parseAt(ex.goal, 0));
@@ -113,7 +116,7 @@ describe('examples', () => {
   });
   it('a tampered line is caught', () => {
     const d = buildExample(EXAMPLES[0]);
-    d.lines[6].concl = parseAt('p', 1);
+    (d.lines[6] as FormulaLine).concl = parseAt('p', 1);
     expect(checkDerivation(d)[6].errors).toContain('the rule does not give this line');
   });
 });

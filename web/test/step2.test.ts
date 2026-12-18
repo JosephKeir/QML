@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { applyLine, checkDerivation, envOf, macroMembers } from '../src/check/check';
 import { deleteLines, toDelete } from '../src/core/edit';
-import type { Derivation, Hyp } from '../src/core/line';
+import type { Derivation, FormulaLine, Hyp, Line } from '../src/core/line';
 import { fromJSON, toJSON } from '../src/core/serialize';
 import { buildExample, emptyDerivation, EXAMPLES } from '../src/examples';
 import { parseAt } from '../src/notation/parse';
@@ -15,7 +15,7 @@ const H = (node: number, s: string): Hyp => ({ node, f: F(s, node) });
 function prim(d: Derivation, rule: string, cites: number[], params: Record<string, unknown> = {}) {
   const c = cites.map((x) => x - 1);
   const j = applyLine(envOf(d), c.map((x) => d.lines[x]), rule, params);
-  d.lines.push({ ...j, rule, cites: c, params });
+  d.lines.push({ ...j, rule, cites: c, params } as Line);
   return d.lines.length;
 }
 /** Adds a derived rule's lines (cites 1-based); returns the last line's number. */
@@ -25,7 +25,7 @@ function der(d: Derivation, rule: string, cites: number[], params: Record<string
 }
 const hyp = (d: Derivation, tree: number[], focus: number, hyps: Hyp[], s: string) =>
   prim(d, 'hyp', [], { tree, focus, hyps, fml: F(s, focus) });
-const last = (d: Derivation) => d.lines[d.lines.length - 1];
+const last = (d: Derivation) => d.lines[d.lines.length - 1] as FormulaLine;
 const lastText = (d: Derivation) => printText(last(d).concl, last(d).focus);
 const allGood = (d: Derivation) => checkDerivation(d).every((r) => !r.errors.length && !r.badCites.length);
 const k = (sys = {}, reg: Record<number, number | null> = { 0: null }): Derivation =>
@@ -76,7 +76,7 @@ describe('derived rules', () => {
     const d = k({ T: true });
     const l1 = hyp(d, [0], 0, [], 'p');
     const l2 = der(d, 'diaI', [l1], { source: 0 });
-    expect(printText(d.lines[l2 - 1].concl, 0)).toBe('◇p');
+    expect(printText((d.lines[l2 - 1] as FormulaLine).concl, 0)).toBe('◇p');
     prim(d, 'impI', [l2], { fml: F('p', 0) });
     expect(lastText(d)).toBe('p → ◇p');
     expect(allGood(d)).toBe(true);

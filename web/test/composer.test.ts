@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { checkDerivation, envOf } from '../src/check/check';
-import type { Derivation } from '../src/core/line';
+import type { Derivation, FormulaLine } from '../src/core/line';
 import { emptyDerivation } from '../src/examples';
 import { parseAt } from '../src/notation/parse';
 import { printText } from '../src/notation/print';
@@ -11,7 +11,7 @@ function add(d: Derivation, rule: string, cites: number[], ch: Record<string, st
   const { lines, regAdd } = compose(envOf(d), d.lines, rule, cites.map((c) => c - 1), ch);
   Object.assign(d.registry, regAdd);
   d.lines.push(...lines);
-  return lines[lines.length - 1];
+  return lines[lines.length - 1] as FormulaLine;
 }
 
 describe('the composer', () => {
@@ -76,7 +76,7 @@ describe('the composer', () => {
   it('reports typing errors as messages', () => {
     const d = emptyDerivation();
     expect(() => compose(envOf(d), d.lines, 'hyp', [], { fml: 'p ->', focus: '0' })).toThrow('ends too soon');
-    expect(() => compose(envOf(d), d.lines, 'hyp', [], { fml: 's', focus: '0' })).toThrow('not in the signature');
+    expect(() => compose(envOf(d), d.lines, 'hyp', [], { fml: 's', focus: '0' })).toThrow('not a relation symbol of the signature');
     expect(() => compose(envOf(d), d.lines, 'hyp', [], { fml: 'p', focus: '0', more: '3: p' }))
       .toThrow('node 3 is not in the derivation');
     expect(() => compose(envOf(d), d.lines, 'hyp', [], { fml: 'p', focus: '0', more: 'p' })).toThrow('node: formula');

@@ -3,12 +3,16 @@
 import type { Hyp, Judgement } from '../core/line';
 import { closeAt, freeNodes, isBnd, openAt } from '../core/syntax';
 import { arrowWhy, leavesOf, type Registry } from '../core/tree';
+import type { VarRegistry } from '../core/vars';
 import { fail, need, type Rule } from './rule';
 
-/** Why leaf `c` cannot be closed (or, for D, removed), or ''. */
-export function leafProblem(L: Judgement, reg: Registry, c: number, forD: boolean): string {
+/** Why leaf `c` cannot be closed (or, for D, removed), or ''.  Lean's premise context has a new,
+ *  empty layer at `c`: no hypotheses there and no variables declared there. */
+export function leafProblem(L: Judgement, reg: Registry, c: number, forD: boolean, vars: VarRegistry): string {
   if (!leavesOf(L.tree, reg).includes(c)) return `${c} is not a leaf of the tree (other than the root)`;
   if (c === L.focus) return `the focus is at ${c}`;
+  const x = L.vars.find((v) => vars[v]?.node === c);
+  if (x !== undefined) return `the variable ${x} lives at ${c}`;
   if (L.hyps.some((h: Hyp) => h.node === c)) return `a hypothesis sits at ${c}`;
   if (L.hyps.some((h: Hyp) => freeNodes(h.f).has(c))) return `a hypothesis mentions ${c}`;
   if (forD && freeNodes(L.concl).has(c)) return `the conclusion mentions ${c}`;
@@ -18,14 +22,14 @@ export function leafProblem(L: Judgement, reg: Registry, c: number, forD: boolea
 export const nuI: Rule<{ leaf: number }> = {
   id: 'nuI', name: 'νI', group: 'Modal', premises: 1, lean: 'nu_intro',
   summary: 'A leaf c, a child of m, is closed into ν_m: c becomes ▢0 and the focus stays. The focus ' +
-    'may not be c, and no hypothesis may sit at c or mention it.',
+    'may not be c, and no hypothesis or variable may sit at c, nor a hypothesis mention it.',
   apply(env, [L], p) {
     const c = need(p.leaf, 'leaf');
-    const why = leafProblem(L, env.reg, c, false);
+    const why = leafProblem(L, env.reg, c, false, env.vars);
     if (why) fail(`cannot close ${c}: ${why}`);
     const m = env.reg[c] as number;
     return {
-      tree: L.tree.filter((x) => x !== c), focus: L.focus, hyps: L.hyps,
+      tree: L.tree.filter((x) => x !== c), focus: L.focus, vars: L.vars, hyps: L.hyps,
       concl: { k: 'nu', m: { free: m }, b: closeAt(L.concl, c) }, note: [`closing ${c}`],
     };
   },
@@ -41,7 +45,7 @@ export const nuE: Rule<{ target: number }> = {
     if (!L.tree.includes(l)) fail(`node ${l} is not in the tree: weaken the line (W)`);
     const why = arrowWhy(L.tree, env.reg, env.sys, m, l);
     if (!why) fail(`no arrow ${m} → ${l} in this system`);
-    return { tree: L.tree, focus: L.focus, hyps: L.hyps, concl: openAt(L.concl.b, l), arrow: [m, l],
+    return { tree: L.tree, focus: L.focus, vars: L.vars, hyps: L.hyps, concl: openAt(L.concl.b, l), arrow: [m, l],
       note: [`${m} → ${l} (${why})`] };
   },
 };
@@ -54,7 +58,7 @@ export const gotoI: Rule<{ source: number }> = {
     if (!L.tree.includes(s)) fail(`node ${s} is not in the tree`);
     const why = arrowWhy(L.tree, env.reg, env.sys, s, t);
     if (!why) fail(`no arrow ${s} → ${t} in this system`);
-    return { tree: L.tree, focus: s, hyps: L.hyps, concl: { k: 'goto', t: { free: t }, b: L.concl },
+    return { tree: L.tree, focus: s, vars: L.vars, hyps: L.hyps, concl: { k: 'goto', t: { free: t }, b: L.concl },
       arrow: [s, t], note: [`${s} → ${t} (${why})`] };
   },
 };
@@ -68,7 +72,7 @@ export const gotoE: Rule<Record<string, never>> = {
     const t = L.concl.t.free;
     const why = arrowWhy(L.tree, env.reg, env.sys, L.focus, t);
     if (!why) fail(`no arrow ${L.focus} → ${t} in this system`);
-    return { tree: L.tree, focus: t, hyps: L.hyps, concl: L.concl.b, arrow: [L.focus, t],
+    return { tree: L.tree, focus: t, vars: L.vars, hyps: L.hyps, concl: L.concl.b, arrow: [L.focus, t],
       note: [`${L.focus} → ${t} (${why})`] };
   },
 };
@@ -80,9 +84,9 @@ export const dRule: Rule<{ leaf: number }> = {
   apply(env, [L], p) {
     if (!env.sys.D) fail('rule D needs D');
     const c = need(p.leaf, 'leaf');
-    const why = leafProblem(L, env.reg, c, true);
+    const why = leafProblem(L, env.reg, c, true, env.vars);
     if (why) fail(`cannot remove ${c}: ${why}`);
-    return { tree: L.tree.filter((x) => x !== c), focus: L.focus, hyps: L.hyps, concl: L.concl,
+    return { tree: L.tree.filter((x) => x !== c), focus: L.focus, vars: L.vars, hyps: L.hyps, concl: L.concl,
       note: [`removing ${c}`] };
   },
 };

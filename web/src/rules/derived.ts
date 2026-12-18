@@ -5,9 +5,10 @@
  * runs the macro again to confirm the expansion.
  */
 import type { Env } from '../core/env';
-import { hasHyp, sameHyps, unionHyps, type Hyp, type Judgement, type Line, type NotePart } from '../core/line';
+import { hasHyp, isTermJ, isTermLine, sameHyps, unionHyps, type Hyp, type Judgement, type Line, type NotePart }
+  from '../core/line';
 import { BOT, closeAt, freeNodes, isBnd, isNeg, neg, openAt, sameWFF, type WFF } from '../core/syntax';
-import { ruleById } from './index';
+import { applyRule } from './index';
 import { fail, need, RuleError } from './rule';
 
 /** A line the macro can cite: an existing line or one it has added. */
@@ -19,12 +20,13 @@ export class Builder {
   note: NotePart[] | undefined;
   constructor(private env: Env, private lines: Line[], private cites: number[]) {}
   ext(i: number): Node {
-    return { idx: this.cites[i], j: this.lines[this.cites[i]] };
+    const L = this.lines[this.cites[i]];
+    if (isTermLine(L)) throw new RuleError(`cited line ${i + 1} is a term line; a formula line is needed`);
+    return { idx: this.cites[i], j: L };
   }
   step(rule: string, from: Node[], params: Record<string, unknown> = {}): Node {
-    const r = ruleById(rule);
-    if (!r) throw new RuleError(`unknown rule ${rule}`);
-    const j = r.apply(this.env, from.map((n) => n.j), params);
+    const j = applyRule(this.env, from.map((n) => n.j), rule, params);
+    if (isTermJ(j)) throw new RuleError(`${rule} gives a term line`);
     const line: Line = { ...j, rule, cites: from.map((n) => n.idx), params };
     this.added.push(line);
     return { idx: this.lines.length + this.added.length - 1, j: line };
@@ -94,7 +96,7 @@ const diaI: Derived<{ source: number }> = {
     const nb: WFF = { k: 'nu', m: { free: f }, b: closeAt({ k: 'goto', t: { free: l }, b: neg(phi) }, l) };
     const h: Hyp = { node: f, f: nb };
     const L1 = hasHyp(L.j.hyps, h) ? L : b.step('W', [L], { tree: L.j.tree, hyps: unionHyps(L.j.hyps, [h]) });
-    const n1 = b.step('hyp', [], { tree: L.j.tree, focus: f, hyps: L1.j.hyps, fml: nb });
+    const n1 = b.step('hyp', [], { tree: L.j.tree, vars: L.j.vars, focus: f, hyps: L1.j.hyps, fml: nb });
     const n2 = b.step('nuE', [n1], { target: l });
     b.note = n2.j.note;
     const n3 = b.step('gotoE', [n2]);
@@ -160,7 +162,7 @@ const diaE: Derived<Record<string, never>> = {
     const nb: WFF = { k: 'nu', m: { free: s.x }, b: closeAt({ k: 'goto', t: { free: s.c }, b: neg(psi) }, s.c) };
     const h: Hyp = { node: s.x, f: nb };
     const B1 = withHyp(b, B, h);
-    const n1 = b.step('hyp', [], { tree: B1.j.tree, focus: s.x, hyps: B1.j.hyps, fml: nb });
+    const n1 = b.step('hyp', [], { tree: B1.j.tree, vars: B1.j.vars, focus: s.x, hyps: B1.j.hyps, fml: nb });
     const n2 = b.step('nuE', [n1], { target: s.c });
     const n3 = b.step('gotoE', [n2]);
     const n4 = b.step('impE', [n3, B1]);
@@ -185,13 +187,13 @@ const diaEs: Derived<Record<string, never>> = {
     if (freeNodes(chi).has(s.c)) fail(`χ mentions the new leaf ${s.c}`);
     const h: Hyp = { node: z, f: neg(chi) };
     const B1 = withHyp(b, B, h);
-    const n1 = b.step('hyp', [], { tree: B1.j.tree, focus: z, hyps: B1.j.hyps, fml: neg(chi) });
+    const n1 = b.step('hyp', [], { tree: B1.j.tree, vars: B1.j.vars, focus: z, hyps: B1.j.hyps, fml: neg(chi) });
     const n2 = b.step('impE', [n1, B1]);
     const n3 = refute(b, s, n2, [h]); // ⊥ at x, hypotheses H with ¬χ at z
     // RAA, inline: LEM χ, and ∨E of χ from χ, and χ from ⊥ with ¬χ.
     const rest = n3.j.hyps.filter((x) => !(x.node === z && sameWFF(x.f, h.f)));
-    const a = b.step('lem', [], { tree: n3.j.tree, focus: z, hyps: rest, fml: chi });
-    const l = b.step('hyp', [], { tree: n3.j.tree, focus: z, hyps: rest, fml: chi });
+    const a = b.step('lem', [], { tree: n3.j.tree, vars: n3.j.vars, focus: z, hyps: rest, fml: chi });
+    const l = b.step('hyp', [], { tree: n3.j.tree, vars: n3.j.vars, focus: z, hyps: rest, fml: chi });
     const r = b.step('botE', [n3], { node: z, fml: chi });
     return b.step('orE', [a, l, r]);
   },
@@ -220,8 +222,8 @@ const raa: Derived<{ node: number; fml: WFF }> = {
     const rest = L.j.hyps.filter((x) => !(x.node === n && sameWFF(x.f, hn.f)));
     const L1 = hasHyp(L.j.hyps, hn) ? L : b.step('W', [L], { tree: L.j.tree, hyps: unionHyps(L.j.hyps, [hn]) });
     b.note = hasHyp(L.j.hyps, hn) ? ['discharging ', { f: hn.f, at: n }] : ['nothing discharged'];
-    const a = b.step('lem', [], { tree: L.j.tree, focus: n, hyps: rest, fml: f });
-    const l = b.step('hyp', [], { tree: L.j.tree, focus: n, hyps: rest, fml: f });
+    const a = b.step('lem', [], { tree: L.j.tree, vars: L.j.vars, focus: n, hyps: rest, fml: f });
+    const l = b.step('hyp', [], { tree: L.j.tree, vars: L.j.vars, focus: n, hyps: rest, fml: f });
     const r = b.step('botE', [L1], { node: n, fml: f });
     return b.step('orE', [a, l, r]);
   },

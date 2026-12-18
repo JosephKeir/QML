@@ -5,7 +5,9 @@
  * resolved tree, focus, hypotheses and formulas.
  */
 import type { Env } from '../core/env';
-import { sameCtx, unionHyps, type Hyp, type Judgement, type Line } from '../core/line';
+import { isTermLine, sameCtx, unionHyps, type FormulaLine, type Hyp, type Line } from '../core/line';
+import type { Signature } from '../core/signature';
+import { sortVars } from '../core/vars';
 import { isBnd } from '../core/syntax';
 import { arrows, leavesOf, nextNode, pathTo, registered, sortNodes, type Registry, type Tree } from '../core/tree';
 import { parseAt } from '../notation/parse';
@@ -26,7 +28,7 @@ const SHAPE: Record<string, [string, string]> = {
 };
 
 /** What a derived rule needs of its cited lines. */
-function derivedProblem(env: Env, id: string, sel: Line[]): string {
+function derivedProblem(env: Env, id: string, sel: FormulaLine[]): string {
   const r = derivedById(id);
   if (!r) return 'not in the tool yet';
   if (sel.length !== r.premises) return `cites ${r.premises} line${r.premises > 1 ? 's' : ''}`;
@@ -42,7 +44,9 @@ function derivedProblem(env: Env, id: string, sel: Line[]): string {
   }
 }
 
-export function paletteProblem(env: Env, id: string, sel: Line[]): string {
+export function paletteProblem(env: Env, id: string, selAny: Line[]): string {
+  if (selAny.some(isTermLine)) return 'cites formula lines (term lines are for the stage-2 rules)';
+  const sel = selAny as FormulaLine[];
   if (derivedById(id)) return derivedProblem(env, id, sel);
   const r = ruleById(id);
   if (!r) return 'not in the tool yet';
@@ -54,7 +58,7 @@ export function paletteProblem(env: Env, id: string, sel: Line[]): string {
   if (r.premises === 2 && !sameCtx(sel[0], sel[1]))
     return 'the lines must have the same tree and hypotheses: weaken one (W), or start it in a larger context';
   if (r.premises === 2 && sel[0].focus !== sel[1].focus) return 'the lines must have the same focus';
-  if ((id === 'nuI' || id === 'D') && !leavesOf(sel[0].tree, env.reg).some((c) => !leafProblem(sel[0], env.reg, c, id === 'D')))
+  if ((id === 'nuI' || id === 'D') && !leavesOf(sel[0].tree, env.reg).some((c) => !leafProblem(sel[0], env.reg, c, id === 'D', env.vars)))
     return 'no leaf can be closed';
   return '';
 }
@@ -76,7 +80,7 @@ function ctxFields(env: Env, lines: Line[], ch: Record<string, string>, base: Tr
 
 export function fields(env: Env, lines: Line[], id: string, sel: Line[], ch: Record<string, string>,
   abbrev: boolean): Field[] {
-  const L = sel[0];
+  const L = sel[0] as FormulaLine; // the palette admits formula lines only (`paletteProblem`)
   switch (id) {
     case 'hyp': return [{ key: 'fml', label: 'formula', kind: 'fml' }, ...ctxFields(env, lines, ch, [0], true)];
     case 'topI': return ctxFields(env, lines, ch, [0], true);
@@ -97,7 +101,7 @@ export function fields(env: Env, lines: Line[], id: string, sel: Line[], ch: Rec
         { key: 'fml', label: 'formula', kind: 'fml' }];
     case 'nuI': case 'D':
       return [{ key: 'leaf', label: 'leaf', kind: 'select',
-        options: leavesOf(L.tree, env.reg).filter((c) => !leafProblem(L, env.reg, c, id === 'D')).map(nodeOpt) }];
+        options: leavesOf(L.tree, env.reg).filter((c) => !leafProblem(L, env.reg, c, id === 'D', env.vars)).map(nodeOpt) }];
     case 'nuE': {
       if (L.concl.k !== 'nu' || isBnd(L.concl.m)) return [];
       const m = L.concl.m.free, A = arrows(L.tree, env.reg, env.sys);
@@ -138,14 +142,14 @@ export function fields(env: Env, lines: Line[], id: string, sel: Line[], ch: Rec
 }
 
 /** "1: []~p; 0: q" -> hypotheses at registered nodes. */
-export function parseHyps(text: string | undefined, reg: Registry): Hyp[] {
+export function parseHyps(text: string | undefined, reg: Registry, sig?: Signature): Hyp[] {
   const out: Hyp[] = [];
   for (const part of (text ?? '').split(/[;\n]/).map((x) => x.trim()).filter(Boolean)) {
     const m = /^(\d+)\s*:\s*(.+)$/.exec(part);
     if (!m) throw new Error(`“${part}”: write a hypothesis as  node: formula`);
     const n = +m[1];
     if (!(n in reg)) throw new Error(`node ${n} is not in the derivation yet`);
-    out.push({ node: n, f: parseAt(m[2], n) });
+    out.push({ node: n, f: parseAt(m[2], n, sig) });
   }
   return out;
 }
@@ -163,28 +167,30 @@ export function resolve(env: Env, lines: Line[], id: string, sel: Line[], ch: Re
     regAdd[id2] = +v.slice(4);
     return id2;
   };
-  const ctx = (base: Tree, baseHyps: Hyp[], start: boolean) => {
+  const ctx = (base: Tree, baseVars: string[], baseHyps: Hyp[], start: boolean) => {
     const like = ch.ctx && ch.ctx !== 'none' ? lines[+ch.ctx.slice(1)] : null;
     const focus = start ? pick(ch.focus) : null, add = pick(ch.add);
-    const more = parseHyps(ch.more, reg());
+    const more = parseHyps(ch.more, reg(), env.sig);
     let tree = sortNodes([...base, ...(like ? like.tree : [])]);
     for (const x of [focus, add, ...more.map((h) => h.node)])
       if (x !== null) tree = sortNodes([...tree, ...pathTo(x, reg())]);
-    return { tree, focus, hyps: unionHyps(baseHyps, like ? like.hyps : [], more) };
+    const vars = sortVars([...baseVars, ...(like ? like.vars : [])]);
+    const likeHyps = like && !isTermLine(like) ? like.hyps : [];
+    return { tree, focus, vars, hyps: unionHyps(baseHyps, likeHyps, more) };
   };
-  const fml = (at: number) => parseAt(ch.fml ?? '', at);
-  const L = sel[0];
+  const fml = (at: number) => parseAt(ch.fml ?? '', at, env.sig);
+  const L = sel[0] as FormulaLine;
   switch (id) {
     case 'hyp': case 'topI': case 'lem': {
-      const c = ctx([0], [], true);
+      const c = ctx([0], [], [], true);
       if (c.focus === null) throw new Error('choose a focus');
-      const params: Record<string, unknown> = { tree: c.tree, focus: c.focus, hyps: c.hyps };
+      const params: Record<string, unknown> = { tree: c.tree, focus: c.focus, vars: c.vars, hyps: c.hyps };
       if (id !== 'topI') params.fml = fml(c.focus);
       return { params, regAdd };
     }
     case 'W': {
-      const c = ctx(L.tree, L.hyps, false);
-      return { params: { tree: c.tree, hyps: c.hyps }, regAdd };
+      const c = ctx(L.tree, L.vars, L.hyps, false);
+      return { params: { tree: c.tree, vars: c.vars, hyps: c.hyps }, regAdd };
     }
     case 'orI1': case 'orI2': return { params: { fml: fml(L.focus) }, regAdd };
     case 'impI': {
@@ -228,7 +234,7 @@ export function compose(env: Env, lines: Line[], id: string, selIdx: number[], c
   const { params, regAdd } = resolve(env, lines, id, sel, ch);
   const env2 = { ...env, reg: { ...env.reg, ...regAdd } };
   if (derivedById(id)) return { lines: runMacro(env2, lines, id, selIdx, params), regAdd };
-  const j: Judgement = applyLine(env2, sel, id, params);
-  return { lines: [{ ...j, rule: id, cites: selIdx, params }], regAdd };
+  const j = applyLine(env2, sel, id, params);
+  return { lines: [{ ...j, rule: id, cites: selIdx, params } as Line], regAdd };
 }
 

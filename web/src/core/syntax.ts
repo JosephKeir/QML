@@ -6,6 +6,11 @@
  *
  * Nodes are locally nameless, as in Lean: a free node is a registry number (Lean's `Pos`, renumbered
  * on export), a bound one an index `▢i` counting the `ν`s strictly between it and its binder.
+ *
+ * Variables are locally nameless too (plan §9).  A free variable is its name, declared in the
+ * derivation's variable registry at a node (Lean: an entry of that node's layer).  A bound one is an
+ * index counting the quantifiers strictly between it and its binder (Lean: a slot, named by depth
+ * instead; the export converts).  Node indices count `ν`s, variable indices count quantifiers.
  */
 
 /** A world reference (Lean `WRef`). */
@@ -20,10 +25,8 @@ export type Ty =
   | { k: 'at'; w: WRef; a: Ty }
   | { k: 'dia'; a: Ty };
 
-/** A variable's name at its node (Lean `Name`): the `n`th declared there, or a bound slot. */
-export type Name = { free: number } | { bnd: number };
-/** Where a variable was declared, and its name there (Lean `Root`). */
-export interface Root { node: number; name: Name }
+/** A variable (Lean `Root`): free, by its registered name, or bound, by a quantifier index. */
+export type Root = { free: string } | { bnd: number };
 /** An address's steps (Lean `Step`). */
 export type Step =
   | { k: 'fst' }
@@ -62,20 +65,30 @@ export type WFF =
 /** A former the current stage does not support. */
 export class StageError extends Error {}
 
-/** The stage the tool is at: 1 = propositional. */
-export const STAGE = 1;
+/** The stage the tool is at: 2 = first order at `base`. */
+export const STAGE = 2;
 
-/** Rejects what stage 1 does not support: terms, `=`, quantifiers, `◇⁰`, atoms with arguments. */
+/** Rejects what stage 2 does not support: modal types, their terms, addresses with steps, `◇⁰`. */
+export function stageCheckTerm(t: Term): void {
+  switch (t.k) {
+    case 'var':
+      if (t.v.steps.length) throw new StageError('addresses with steps come with stage 3');
+      return;
+    case 'func': t.args.forEach(stageCheckTerm); return;
+    default: throw new StageError('terms of modal types come with stage 3');
+  }
+}
+export function stageCheckTy(ty: Ty): void {
+  if (ty.k !== 'base') throw new StageError('quantifiers at types other than base come with stage 3');
+}
 export function stageCheck(f: WFF): void {
   switch (f.k) {
-    case 'atom':
-      if (f.args.length) throw new StageError(`${f.r} takes arguments: that comes with stage 2`);
-      return;
+    case 'atom': f.args.forEach(stageCheckTerm); return;
+    case 'eq': stageCheckTerm(f.a); stageCheckTerm(f.b); return;
     case 'top': case 'bot': return;
     case 'and': case 'or': case 'imp': stageCheck(f.a); stageCheck(f.b); return;
+    case 'all': case 'ex': stageCheckTy(f.ty); stageCheck(f.b); return;
     case 'nu': case 'goto': stageCheck(f.b); return;
-    case 'eq': throw new StageError('= comes with stage 2');
-    case 'all': case 'ex': throw new StageError('quantifiers come with stage 2');
     case 'opn': throw new StageError('◇⁰ comes with stage 4');
   }
 }
@@ -84,7 +97,10 @@ export function stageCheck(f: WFF): void {
 
 export const TOP: WFF = { k: 'top' };
 export const BOT: WFF = { k: 'bot' };
-export const atom = (r: string): WFF => ({ k: 'atom', r, args: [] });
+export const atom = (r: string, args: Term[] = []): WFF => ({ k: 'atom', r, args });
+export const BASE: Ty = { k: 'base' };
+export const fvar = (name: string): Term => ({ k: 'var', v: { root: { free: name }, steps: [] } });
+export const bvar = (i: number): Term => ({ k: 'var', v: { root: { bnd: i }, steps: [] } });
 export const neg = (a: WFF): WFF => ({ k: 'imp', a, b: BOT });
 export const isNeg = (f: WFF): f is { k: 'imp'; a: WFF; b: { k: 'bot' } } =>
   f.k === 'imp' && f.b.k === 'bot';
@@ -94,18 +110,24 @@ export const isNeg = (f: WFF): f is { k: 'imp'; a: WFF; b: { k: 'bot' } } =>
 export const isFree = (r: WRef): r is { free: number } => 'free' in r;
 export const isBnd = (r: WRef): r is { bnd: number } => 'bnd' in r;
 
-/** Every world reference, with the number of `ν`s it sits under.  Stage 1 formers only. */
+/** A term's world references (none at `base`: stage-2 terms are returned as they are). */
+function mapTermRefs(t: Term): Term {
+  stageCheckTerm(t);
+  return t;
+}
+
+/** Every world reference, with the number of `ν`s it sits under.  Stage 1 and 2 formers. */
 export function mapRefs(f: WFF, fn: (r: WRef, depth: number) => WRef, depth = 0): WFF {
   switch (f.k) {
-    case 'atom':
-      if (f.args.length) throw new StageError('terms come with stage 2');
-      return f;
+    case 'atom': return { k: 'atom', r: f.r, args: f.args.map(mapTermRefs) };
+    case 'eq': return { k: 'eq', a: mapTermRefs(f.a), b: mapTermRefs(f.b) };
     case 'top': case 'bot': return f;
     case 'and': case 'or': case 'imp':
       return { k: f.k, a: mapRefs(f.a, fn, depth), b: mapRefs(f.b, fn, depth) };
+    case 'all': case 'ex': stageCheckTy(f.ty); return { k: f.k, ty: f.ty, b: mapRefs(f.b, fn, depth) };
     case 'nu': return { k: 'nu', m: fn(f.m, depth), b: mapRefs(f.b, fn, depth + 1) };
     case 'goto': return { k: 'goto', t: fn(f.t, depth), b: mapRefs(f.b, fn, depth) };
-    default: throw new StageError(`${f.k} is not in stage 1`);
+    default: throw new StageError(`${f.k} is not in stage 2`);
   }
 }
 
@@ -132,6 +154,78 @@ export function freeNodes(f: WFF): Set<number> {
     return r;
   });
   return s;
+}
+
+/* ---------------------------------------------------------------- variables */
+
+/** A term with each variable replaced, given how many quantifiers it sits under. */
+export function mapTermVars(t: Term, fn: (r: Root, qd: number) => Term, qd: number): Term {
+  stageCheckTerm(t);
+  if (t.k === 'var') return fn(t.v.root, qd);
+  if (t.k === 'func') return { k: 'func', f: t.f, args: t.args.map((a) => mapTermVars(a, fn, qd)) };
+  return t;
+}
+
+/** Every variable of a formula replaced, with the number of quantifiers it sits under. */
+export function mapVars(f: WFF, fn: (r: Root, qd: number) => Term, qd = 0): WFF {
+  const tm = (t: Term) => mapTermVars(t, fn, qd);
+  switch (f.k) {
+    case 'atom': return { k: 'atom', r: f.r, args: f.args.map(tm) };
+    case 'eq': return { k: 'eq', a: tm(f.a), b: tm(f.b) };
+    case 'top': case 'bot': return f;
+    case 'and': case 'or': case 'imp': return { k: f.k, a: mapVars(f.a, fn, qd), b: mapVars(f.b, fn, qd) };
+    case 'all': case 'ex': return { k: f.k, ty: f.ty, b: mapVars(f.b, fn, qd + 1) };
+    case 'nu': return { k: 'nu', m: f.m, b: mapVars(f.b, fn, qd) };
+    case 'goto': return { k: 'goto', t: f.t, b: mapVars(f.b, fn, qd) };
+    default: throw new StageError(`${f.k} is not in stage 2`);
+  }
+}
+
+/** The free variables of a term. */
+export function termFreeVars(t: Term, out = new Set<string>()): Set<string> {
+  mapTermVars(t, (r) => {
+    if ('free' in r) out.add(r.free);
+    return { k: 'var', v: { root: r, steps: [] } };
+  }, 0);
+  return out;
+}
+
+/** The free variables of a formula. */
+export function freeVars(f: WFF): Set<string> {
+  const out = new Set<string>();
+  mapVars(f, (r) => {
+    if ('free' in r) out.add(r.free);
+    return { k: 'var', v: { root: r, steps: [] } };
+  });
+  return out;
+}
+
+/** A term with no bound variables (what may be put for one). */
+export const closedTerm = (t: Term): boolean => {
+  let ok = true;
+  mapTermVars(t, (r) => {
+    if ('bnd' in r) ok = false;
+    return { k: 'var', v: { root: r, steps: [] } };
+  }, 0);
+  return ok;
+};
+
+/** A quantifier's body opened at a term (Lean `WFF.inst`): index 0 becomes `t`, those above drop. */
+export function instVar(body: WFF, t: Term): WFF {
+  if (!closedTerm(t)) throw new Error('instVar: the term has bound variables');
+  return mapVars(body, (r, qd) => {
+    if ('free' in r) return { k: 'var', v: { root: r, steps: [] } };
+    if (r.bnd === qd) return t;
+    return bvar(r.bnd > qd ? r.bnd - 1 : r.bnd);
+  });
+}
+
+/** A free variable closed into a new outermost quantifier's index (the inverse of `instVar`). */
+export function absVar(f: WFF, name: string): WFF {
+  return mapVars(f, (r, qd) => {
+    if ('free' in r) return r.free === name ? bvar(qd) : { k: 'var', v: { root: r, steps: [] } };
+    return bvar(r.bnd >= qd ? r.bnd + 1 : r.bnd);
+  });
 }
 
 /** Structural equality (key order does not matter, so loaded files compare correctly). */

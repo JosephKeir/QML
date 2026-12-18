@@ -7,10 +7,12 @@ import { fail, need, wfOr, type Rule } from './rule';
 /** Rules with several premises take one context: the same tree, hypotheses and focus. */
 function oneContext(a: Judgement, b: Judgement): void {
   if (!sameCtx(a, b))
-    fail('the lines must have the same tree and hypotheses: weaken one (W), or start it in a larger context');
+    fail('the lines must have the same tree, variables and hypotheses: weaken one (W), or start it in a ' +
+      'larger context');
   if (a.focus !== b.focus) fail('the lines must have the same focus');
 }
-const keep = (L: Judgement, concl: WFF): Judgement => ({ tree: L.tree, focus: L.focus, hyps: L.hyps, concl });
+const keep = (L: Judgement, concl: WFF): Judgement =>
+  ({ tree: L.tree, focus: L.focus, vars: L.vars, hyps: L.hyps, concl });
 
 export const andI: Rule<Record<string, never>> = {
   id: 'andI', name: '∧I', group: 'Connectives', premises: 2, lean: 'and_intro',
@@ -44,7 +46,7 @@ export const orI1: Rule<{ fml: WFF }> = {
   summary: 'From ⊢ φ, and a formula ψ: ⊢ φ ∨ ψ.',
   apply(env, [L], p) {
     const f = need(p.fml, 'ψ');
-    wfOr(env, f, L.tree, L.focus, 'ψ');
+    wfOr(env, f, L, L.focus, 'ψ');
     return keep(L, { k: 'or', a: L.concl, b: f });
   },
 };
@@ -54,7 +56,7 @@ export const orI2: Rule<{ fml: WFF }> = {
   summary: 'From ⊢ ψ, and a formula φ: ⊢ φ ∨ ψ.',
   apply(env, [L], p) {
     const f = need(p.fml, 'φ');
-    wfOr(env, f, L.tree, L.focus, 'φ');
+    wfOr(env, f, L, L.focus, 'φ');
     return keep(L, { k: 'or', a: f, b: L.concl });
   },
 };
@@ -64,7 +66,7 @@ export const impI: Rule<{ fml: WFF }> = {
   summary: 'From ⊢ ψ: ⊢ φ → ψ, discharging the hypothesis φ at the focus (if it is there).',
   apply(env, [L], p) {
     const f = need(p.fml, 'φ');
-    wfOr(env, f, L.tree, L.focus, 'φ');
+    wfOr(env, f, L, L.focus, 'φ');
     const h = { node: L.focus, f };
     const hyps = L.hyps.filter((x) => !(x.node === h.node && sameWFF(x.f, f)));
     const note = hasHyp(L.hyps, h) ? ['discharging ', { f, at: L.focus }] : ['nothing discharged'];
@@ -92,9 +94,9 @@ export const botE: Rule<{ node: number; fml: WFF }> = {
     if (L.concl.k !== 'bot') fail('needs ⊢ ⊥');
     const n = need(p.node, 'node'), f = need(p.fml, 'formula');
     if (!L.tree.includes(n)) fail(`node ${n} is not in the tree`);
-    wfOr(env, f, L.tree, n, 'the formula');
+    wfOr(env, f, L, n, 'the formula');
     const note = n === L.focus ? undefined : [`⊥ at ${L.focus}, used at ${n}`];
-    return { tree: L.tree, focus: n, hyps: L.hyps, concl: f, note };
+    return { tree: L.tree, focus: n, vars: L.vars, hyps: L.hyps, concl: f, note };
   },
 };
 

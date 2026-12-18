@@ -8,7 +8,7 @@ import { parseAt } from '../src/notation/parse';
 
 const sig = { funcs: [], rels: ['p', 'q'].map((name) => ({ name, arity: 0 })) };
 const reg = { 0: null, 1: 0, 2: 0, 3: 1 };
-const env = (sys = {}): Env => ({ sig, sys: { ...kSystem(), ...sys }, reg });
+const env = (sys = {}): Env => ({ sig, sys: { ...kSystem(), ...sys }, reg, vars: {} });
 const arr = (sys = {}) => [...arrows([0, 1, 2, 3], reg, { ...kSystem(), ...sys }).entries()]
   .map(([k, v]) => `${k} ${v}`).sort();
 
@@ -41,19 +41,19 @@ describe('formulas', () => {
     expect(openAt(closeAt(f, 1), 1)).toEqual(f);
     expect(freeNodes(closeAt(f, 1)).has(1)).toBe(false);
   });
-  it('rejects later formers at stage 1', () => {
+  it('rejects later formers at stage 2', () => {
     expect(() => stageCheck({ k: 'eq', a: { k: 'unit' }, b: { k: 'unit' } })).toThrow(StageError);
-    expect(() => stageCheck({ k: 'atom', r: 'p', args: [{ k: 'unit' }] })).toThrow('stage 2');
+    expect(() => stageCheck({ k: 'atom', r: 'p', args: [{ k: 'unit' }] })).toThrow('stage 3');
   });
   it('well-formedness follows the arrows', () => {
     const t = [0, 1, 2, 3];
-    expect(wfProblem(env(), parseAt('@1 @3 p', 0), t, 0)).toBe('');
-    expect(wfProblem(env(), parseAt('@3 p', 0), t, 0)).toMatch('arrow 0 → 3');
-    expect(wfProblem(env({ Four: true }), parseAt('@3 p', 0), t, 0)).toBe('');
-    expect(wfProblem(env(), parseAt('@0 p', 1), t, 1)).toMatch('arrow 1 → 0');
-    expect(wfProblem(env({ B: true }), parseAt('@0 p', 1), t, 1)).toBe('');
-    expect(wfProblem(env(), parseAt('r', 0), t, 0)).toMatch('not in the signature');
-    expect(wfProblem(env(), parseAt('[]p', 4), t, 4)).toMatch('not in the tree');
-    expect(wfProblem(env(), parseAt('[][]p', 0), [0], 0)).toBe('');
+    expect(wfProblem(env(), parseAt('@1 @3 p', 0), t, 0, [])).toBe('');
+    expect(wfProblem(env(), parseAt('@3 p', 0), t, 0, [])).toMatch('arrow 0 → 3');
+    expect(wfProblem(env({ Four: true }), parseAt('@3 p', 0), t, 0, [])).toBe('');
+    expect(wfProblem(env(), parseAt('@0 p', 1), t, 1, [])).toMatch('arrow 1 → 0');
+    expect(wfProblem(env({ B: true }), parseAt('@0 p', 1), t, 1, [])).toBe('');
+    expect(wfProblem(env(), parseAt('r', 0), t, 0, [])).toMatch('not a relation symbol of the signature');
+    expect(wfProblem(env(), parseAt('[]p', 4), t, 4, [])).toMatch('not in the tree');
+    expect(wfProblem(env(), parseAt('[][]p', 0), [0], 0, [])).toBe('');
   });
 });

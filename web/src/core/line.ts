@@ -1,13 +1,19 @@
 /**
- * Lines and derivations.  A line is a judgement (a tree sequent: tree, hypotheses at places of the
- * tree as in Lean's `HypAt`, the focus, the conclusion) together with how it was obtained: the rule,
- * the lines it cites (in the order the rule takes them) and the rule's parameters.  Parameters are
+ * Lines and derivations.  A line is a judgement together with how it was obtained: the rule, the
+ * lines it cites (in the order the rule takes them) and the rule's parameters.  Parameters are
  * concrete and serialisable, so a saved derivation can be rechecked line by line.
+ *
+ * Two kinds of judgement (plan §9.4):
+ * * a formula line, a tree sequent: tree, the context's variables, hypotheses at places of the
+ *   tree as in Lean's `HypAt`, the focus, the conclusion;
+ * * a term line, `⊢ t : A` at the focus of a view: tree and variables, no hypotheses (Lean's
+ *   `Term σ V A` depends on the view only).
  */
 import type { Signature } from './signature';
-import { deepEqual, type WFF } from './syntax';
+import { deepEqual, type Term, type Ty, type WFF } from './syntax';
 import type { ModalSys } from './system';
 import { sameTree, type Registry, type Tree } from './tree';
+import { sameVars, type VarRegistry } from './vars';
 
 /** A hypothesis at a node. */
 export interface Hyp { node: number; f: WFF }
@@ -15,9 +21,15 @@ export interface Hyp { node: number; f: WFF }
 /** A note part: text, or a formula read at a node. */
 export type NotePart = string | { f: WFF; at: number };
 
-export interface Judgement {
+/** Where a judgement stands: a tree, the context's free variables (a set), the focus. */
+export interface View {
   tree: Tree;
   focus: number;
+  vars: string[];
+}
+
+/** A formula line's judgement. */
+export interface Judgement extends View {
   hyps: Hyp[];
   concl: WFF;
   /** The move the rule made, drawn as an arrow. */
@@ -25,7 +37,18 @@ export interface Judgement {
   note?: NotePart[];
 }
 
-export interface Line extends Judgement {
+/** A term line's judgement: `⊢ term : ty` at the focus. */
+export interface TermJudgement extends View {
+  term: Term;
+  ty: Ty;
+  note?: NotePart[];
+}
+
+export type AnyJudgement = Judgement | TermJudgement;
+export const isTermJ = (j: AnyJudgement): j is TermJudgement => 'term' in j;
+
+/** How a line was obtained. */
+export interface LineInfo {
   rule: string;
   /** Cited lines, 0-based, in the order the rule takes them. */
   cites: number[];
@@ -34,6 +57,11 @@ export interface Line extends Judgement {
    *  parameters, and where its expansion starts (lines `start` to this one). */
   macro?: MacroInfo;
 }
+
+export type FormulaLine = Judgement & LineInfo;
+export type TermLine = TermJudgement & LineInfo;
+export type Line = FormulaLine | TermLine;
+export const isTermLine = (L: Line): L is TermLine => 'term' in L;
 
 export interface MacroInfo {
   rule: string;
@@ -46,10 +74,12 @@ export interface MacroInfo {
 
 export interface Derivation {
   format: 'qml-v14-derivation';
-  version: 1;
+  /** 2: stage 2 (variables).  Version-1 files load, upgraded (`serialize.ts`). */
+  version: 2;
   signature: Signature;
   system: ModalSys;
   registry: Registry;
+  variables: VarRegistry;
   lines: Line[];
 }
 
@@ -67,13 +97,21 @@ export function unionHyps(...lists: Hyp[][]): Hyp[] {
 export const sameHyps = (a: Hyp[], b: Hyp[]): boolean =>
   a.every((h) => hasHyp(b, h)) && b.every((h) => hasHyp(a, h));
 
-/** The same context: tree and hypotheses (rules with several premises need it). */
-export const sameCtx = (a: Judgement, b: Judgement): boolean =>
-  sameTree(a.tree, b.tree) && sameHyps(a.hyps, b.hyps);
+/** The same tree and variables (Lean: the same layers). */
+export const sameView = (a: View, b: View): boolean => sameTree(a.tree, b.tree) && sameVars(a.vars, b.vars);
+
+/** The same context: tree, variables and hypotheses (rules with several premises need it). */
+export const sameCtx = (a: Judgement, b: Judgement): boolean => sameView(a, b) && sameHyps(a.hyps, b.hyps);
 
 /** The same judgement (the arrow and note are presentation). */
-export const sameJudgement = (a: Judgement, b: Judgement): boolean =>
-  sameCtx(a, b) && a.focus === b.focus && deepEqual(a.concl, b.concl);
+export function sameJudgement(a: AnyJudgement, b: AnyJudgement): boolean {
+  if (isTermJ(a) || isTermJ(b)) {
+    return isTermJ(a) && isTermJ(b) && sameView(a, b) && a.focus === b.focus && deepEqual(a.term, b.term) &&
+      deepEqual(a.ty, b.ty);
+  }
+  return sameCtx(a, b) && a.focus === b.focus && deepEqual(a.concl, b.concl);
+}
 
-/** A theorem: the root alone, no hypotheses. */
-export const isTheorem = (j: Judgement): boolean => j.tree.length === 1 && j.hyps.length === 0;
+/** A theorem: the root alone, no variables, no hypotheses. */
+export const isTheorem = (j: AnyJudgement): boolean =>
+  !isTermJ(j) && j.tree.length === 1 && j.vars.length === 0 && j.hyps.length === 0;

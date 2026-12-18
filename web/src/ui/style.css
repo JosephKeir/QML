@@ -1,6 +1,8 @@
 :root {
   --ink: #1d1d1f; --muted: #6b6b70; --line: #d9d9de; --bg: #fafafa; --card: #fff;
   --focus: #0054a6; --arrow: #c44e00; --bad: #b3261e; --badbg: #fdecea; --sel: #e8f0fb;
+  /* Variables (plan §9.2): free ones in the rows and formulas, bound ones (x₁, x₂, …) apart. */
+  --fv: #1b7f4b; --bv: #7a3fa0;
   --math: "STIX Two Math", "Latin Modern Math", "Times New Roman", "Cambria Math", serif;
 }
 * { box-sizing: border-box; }
@@ -15,6 +17,9 @@ section.panel { background: var(--card); border: 1px solid var(--line); border-r
 section.panel > h2 { margin: 0 0 8px; font-size: 15px; }
 .note { color: var(--muted); font-size: 12.5px; }
 .math, .fml { font-family: var(--math); font-size: 15.5px; }
+.fv { color: var(--fv); font-family: var(--math); font-style: italic; }
+.bv { color: var(--bv); font-family: var(--math); font-style: italic; }
+.bv sub { font-style: normal; }
 .bi { display: inline-block; border: 1px solid currentColor; padding: 0 2px; margin: 0 1px;
       font-size: .78em; line-height: 1.1; vertical-align: .05em; }
 sub .bi { font-size: .9em; }

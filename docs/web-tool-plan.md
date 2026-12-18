@@ -536,6 +536,45 @@ symbols.)*
      **Done** (§9.6).
   2. `core/`: terms, the variable registry, well-formedness, substitution and abstraction. Also
      `notation/`, with the `xₖ` printing.
+     **Done (2026-12-18).**
+     * **Variables** (`core/syntax.ts`). A free variable is its name; the derivation's registry
+       (`core/vars.ts`, `Derivation.variables`) gives its node and type. A bound one is an index
+       counting quantifiers, apart from the `ν` indices. `instVar` opens a quantifier at a term
+       (Lean `WFF.inst`), `absVar` closes a variable, `freeVars` lists them.
+     * **Two kinds of line** (`core/line.ts`): formula lines, and term lines `⊢ t : A` with no
+       hypotheses. Every context has a set of variables, and `sameCtx` compares them too.
+       * A rule says how many term lines it cites (`Rule.terms`); they come after its formula
+         lines.
+       * `rules/index.ts` `applyRule` checks the kinds before the rule runs.
+     * **Well-formedness** (`core/wf.ts`).
+       * A free variable must be in the context and read at its own node.
+       * A bound variable must be read at its quantifier's node, so `∀x □P(x)` is refused.
+       * Symbols are checked with their arities. Terms on their own: `wfTerm`.
+     * **The rules carry variables.**
+       * Start lines and `W` declare them, and `W` keeps them.
+       * `νI` and `D` refuse a leaf with a variable on it: Lean's premise has an empty layer
+         there.
+       * `Wt` weakens a term line (Lean `Term.wkTo`).
+       * The derived rules' start steps pass the variables on.
+     * **Notation.**
+       * Input: `P(x, f(y))`, `s = t`, `all x φ`, `ex x φ`, `∀`, `∃`.
+       * A quantifier binds tightly, like `¬`; with a dot (`∀x. φ`) its scope runs as far right as
+         it can.
+       * A name in a term is a bound variable if a quantifier around it binds it; otherwise a
+         constant if the signature has it, nullary; otherwise a free variable. `parseAt` takes
+         the signature.
+       * Printing: `∀x₁ (P(x₁) → Q(x₁))` and `¬(s = t)`. In HTML, free variables have class `fv`
+         (green) and bound ones `bv` (purple).
+     * **Names.** Symbols may now start with a capital (`P`). `T`, `F`, `all`, `ex`, `nu…` and the
+       `x₁` forms are reserved. A variable name is lower case, and belongs to one node.
+     * **Files** are version 2; version-1 files load, upgraded with no variables.
+     * **Not yet:**
+       * The page still says stage 1, and its palette has none of the new rules (steps 3, 4 and
+         6).
+       * The export refuses variables and term lines until step 5.
+       * The rows already show each node's variables in green.
+     * 76 tests pass (17 new in `test/stage2core.test.ts`), and `tsc` is clean. The stage-1
+       examples and their Lean export are unchanged.
   3. `rules/`: the term-line rules (`var`, `fn`, `W`), then `∀I`, `∀E`, `∃I`, `∃E`, `=I`,
      `=E`, with tests.
   4. `ui/`: the signature panel, colours, term lines, and the term chips.

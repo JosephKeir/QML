@@ -2,8 +2,12 @@
  * The display notation, kept apart from the logic.  `□`/`◇` are recognised at the focus
  * (`ν_f @▢0 φ` and `¬□¬φ`); with `abbrev` off everything is shown with `ν` and `@`.  Output is HTML
  * (bound branches boxed) or plain text.
+ *
+ * Variables (plan §9.3): a quantifier binds `xₖ`, `k` its nesting depth in the formula (Lean's slot
+ * number plus one); free variables are shown by name.  In HTML they carry the classes `fv` and `bv`,
+ * for their two colours.
  */
-import { isNeg, type WFF, type WRef } from '../core/syntax';
+import { isNeg, type Term, type WFF, type WRef } from '../core/syntax';
 import { nodeName } from '../core/wf';
 
 export interface PrintOpts { abbrev: boolean; html: boolean }
@@ -19,10 +23,34 @@ function isBoxAt(f: WFF, depth: number, focus: Place): f is { k: 'nu'; m: WRef; 
     f.b.t.bnd === 0;
 }
 
+const SUBS = '₀₁₂₃₄₅₆₇₈₉';
+const subDigits = (n: number) => String(n).split('').map((d) => SUBS[+d]).join('');
+
+/** The name a quantifier at nesting depth `qd` (0 outermost) binds. */
+const boundName = (qd: number, html: boolean) =>
+  html ? `<span class="bv">x<sub>${qd + 1}</sub></span>` : `x${subDigits(qd + 1)}`;
+
+/** A term, read under `qd` quantifiers. */
+export function printTerm(t: Term, o: PrintOpts, qd = 0): string {
+  switch (t.k) {
+    case 'var': {
+      const r = t.v.root;
+      if ('free' in r) return o.html ? `<span class="fv">${esc(r.free)}</span>` : r.free;
+      return r.bnd < qd ? boundName(qd - 1 - r.bnd, o.html) : `‹unbound ${r.bnd}›`;
+    }
+    case 'func': {
+      const f = o.html ? esc(t.f) : t.f;
+      return t.args.length ? `${f}(${t.args.map((a) => printTerm(a, o, qd)).join(', ')})` : f;
+    }
+    default: return `‹${t.k}›`;
+  }
+}
+
 export function print(f: WFF, focus: number, o: PrintOpts): string {
   const ref = (r: WRef) => ('free' in r ? nodeName(r.free)
     : o.html ? `<span class="bi">${r.bnd}</span>` : `▢${r.bnd}`);
   const sub = (s: string) => (o.html ? `<sub>${s}</sub>` : `_${s}`);
+  let qd = 0; // quantifiers around the part being printed
   // -> [text, precedence]: 5 atoms, 4 prefix, 3 ∧, 2 ∨, 1 →.
   const go = (g: WFF, depth: number, at: Place): [string, number] => {
     const pre = (op: string, h: WFF, d: number, a: Place): [string, number] => {
@@ -35,7 +63,18 @@ export function print(f: WFF, focus: number, o: PrintOpts): string {
       return [`${lp ? `(${x})` : x} ${op} ${rp ? `(${y})` : y}`, prec];
     };
     switch (g.k) {
-      case 'atom': return [o.html ? `<i>${esc(g.r)}</i>` : g.r, 5];
+      case 'atom': {
+        const r = o.html ? `<i>${esc(g.r)}</i>` : g.r;
+        return [g.args.length ? `${r}(${g.args.map((t) => printTerm(t, o, qd)).join(', ')})` : r, 5];
+      }
+      case 'eq': return [`${printTerm(g.a, o, qd)} = ${printTerm(g.b, o, qd)}`, 3.5];
+      case 'all': case 'ex': {
+        const name = boundName(qd, o.html);
+        qd++;
+        const r = pre(`${g.k === 'all' ? '∀' : '∃'}${name} `, g.b, depth, at);
+        qd--;
+        return r;
+      }
       case 'top': return ['⊤', 5];
       case 'bot': return ['⊥', 5];
       case 'and': return bin('∧', 3, g.a, g.b, false);

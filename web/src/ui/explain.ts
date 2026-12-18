@@ -15,7 +15,8 @@ const E: Record<string, Entry> = {
       'large as the lines it will meet.' },
   topI: { schema: '⟹ (T, H) ⊢_x ⊤' },
   lem: { schema: '⟹ (T, H) ⊢_x φ ∨ ¬φ', why: 'The logic is classical.' },
-  W: { schema: '(T, H) ⊢_x φ ⟹ (T′, H′) ⊢_x φ', conditions: 'T ⊆ T′ and H ⊆ H′: more nodes, more hypotheses.',
+  W: { schema: '(T, H) ⊢_x φ ⟹ (T′, H′) ⊢_x φ',
+    conditions: 'T ⊆ T′ and H ⊆ H′: more nodes, more variables, more hypotheses.',
     why: 'Rules with several premises need them in one context; W, or a larger start, gets them there.' },
   andI: { schema: '(T, H) ⊢_x φ,  (T, H) ⊢_x ψ ⟹ (T, H) ⊢_x φ ∧ ψ' },
   andE1: { schema: '(T, H) ⊢_x φ ∧ ψ ⟹ (T, H) ⊢_x φ' },
@@ -29,8 +30,8 @@ const E: Record<string, Entry> = {
   botE: { schema: '(T, H) ⊢_x ⊥ ⟹ (T, H) ⊢_y φ,  for any node y of T',
     why: '⊥ is global: a contradiction anywhere in the tree sequent makes the whole of it impossible.' },
   nuI: { schema: '(T + c, H) ⊢_x φ ⟹ (T, H) ⊢_x ν_m φ[c := ▢0]',
-    conditions: 'c is a leaf of the tree, a child of m; the focus x is not c; no hypothesis sits at c or ' +
-      'mentions it.',
+    conditions: 'c is a leaf of the tree, a child of m; the focus x is not c; no hypothesis or variable ' +
+      'sits at c, and no hypothesis mentions it.',
     why: 'Nothing is assumed about the new successor c, so φ holds at every successor of m.' },
   nuE: { schema: '(T, H) ⊢_x ν_m φ ⟹ (T, H) ⊢_x φ[▢0 := l]',
     conditions: 'l is a node of T with an arrow m → l. Which arrows there are depends on the system ' +
@@ -38,7 +39,8 @@ const E: Record<string, Entry> = {
   gotoI: { schema: '(T, H) ⊢_t φ ⟹ (T, H) ⊢_s @t φ', conditions: 's → t is an arrow of T.' },
   gotoE: { schema: '(T, H) ⊢_x @t φ ⟹ (T, H) ⊢_t φ', conditions: 'x → t is an arrow of T.' },
   D: { schema: '(T + c, H) ⊢_x φ ⟹ (T, H) ⊢_x φ',
-    conditions: 'Needs D. c is a leaf, not the focus, and neither the hypotheses nor φ mention it.',
+    conditions: 'Needs D. c is a leaf, not the focus, no variable sits at it, and neither the hypotheses ' +
+      'nor φ mention it.',
     why: 'In D every node has a successor, so assuming one costs nothing.' },
   boxI: { schema: '(T + c, H) ⊢_c φ ⟹ (T, H) ⊢_m □φ', conditions: 'c is a leaf, a child of m; as for νI.' },
   boxE: { schema: '(T, H) ⊢_x □φ ⟹ (T, H) ⊢_l φ', conditions: 'x → l is an arrow of T.' },
@@ -53,6 +55,8 @@ const E: Record<string, Entry> = {
       'being global, may be at c).',
     why: 'Simpson\'s labelled ◇E, like ∃E: whatever follows from some successor where φ holds, without ' +
       'depending on which successor, follows from ◇φ. Since ◇ is ¬□¬ here, its expansion uses RAA.' },
+  Wt: { schema: 'T ⊢_x t : A ⟹ T′ ⊢_x t : A',
+    conditions: 'T ⊆ T′: more nodes, more variables. A term line has no hypotheses.' },
   negI: { schema: '(T, H ∪ {φ@y}) ⊢ ⊥ ⟹ (T, H) ⊢_y ¬φ' },
   raa: { schema: '(T, H ∪ {¬φ@y}) ⊢ ⊥ ⟹ (T, H) ⊢_y φ' },
 };
@@ -70,12 +74,17 @@ const entry = (id: string, name: string, lean: string, summary: string) => {
 };
 
 export function explainHtml(): string {
-  const groups = ['Start', 'Connectives', 'Modal'];
+  const groups = ['Start', 'Connectives', 'Modal', 'Quantifiers', 'Terms'];
   let h = '<h3>Reading a line</h3>' +
     '<p>Each line is a <i>tree sequent</i>. On the left is its tree: node 0 at the bottom, the focus ' +
     'filled, and in orange the arrow the rule moved along. In the middle, one row per node, ' +
-    '<span class="math">(variables ; hypotheses)</span> (variables come with stage 2); the focus row ' +
-    'carries <span class="math">⊢</span> and the conclusion. On the right, the rule and the lines it cites.</p>' +
+    '<span class="math">(variables ; hypotheses)</span>: the variables declared there, in ' +
+    '<span class="fv">green</span>, then the hypotheses; the focus row carries <span class="math">⊢</span> ' +
+    'and the conclusion. On the right, the rule and the lines it cites.</p>' +
+    '<p>A <i>term line</i> <span class="math">⊢ t : base</span> says that the term t is formed at the focus: ' +
+    'its variables are declared there. A variable is visible only at its own node. Quantifiers bind ' +
+    '<span class="bv">x<sub>1</sub></span>, <span class="bv">x<sub>2</sub></span>, … (in purple), numbered ' +
+    'by how deeply they are nested.</p>' +
     '<p>A line with only the root and no hypotheses is a theorem.</p>' +
     '<h3>The formulas</h3><p><span class="math">ν<sub>m</sub> φ</span>: φ at every successor of node m; ' +
     'inside φ the successor is the bound branch <span class="math"><span class="bi">0</span></span> (more ' +
@@ -89,8 +98,10 @@ export function explainHtml(): string {
     '<h3>Schemas</h3><p><span class="math">(T, H) ⊢_x φ</span>: tree T, hypotheses H (each at a node), ' +
     'focus x. <span class="math">T + c</span>: T with a leaf c added.</p>';
   for (const g of groups) {
+    const rs = RULES.filter((x) => x.group === g);
+    if (!rs.length) continue;
     h += `<h3>${g}</h3>`;
-    for (const r of RULES.filter((x) => x.group === g)) h += entry(r.id, r.name, r.lean, r.summary);
+    for (const r of rs) h += entry(r.id, r.name, r.lean, r.summary);
   }
   h += '<h3>Derived rules</h3><p>Each is a macro: it adds the primitive lines shown under ' +
     '“expands to”, which can be shown or hidden (“show the steps of derived rules”).</p>';

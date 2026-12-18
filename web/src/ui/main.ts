@@ -133,14 +133,14 @@ function renderLines() {
     const m = L.macro;
     if (m) {
       const name = ruleName(m.rule), span = m.start < i ? `lines ${m.start + 1}–${i + 1}` : `line ${i + 1}`;
-      if (S.showSteps) return lineHtml(L, S.d.registry, { ...base, inMacro: 'last', extra: `end of ${esc(name)} (${span})` });
+      if (S.showSteps) return lineHtml(L, S.d.registry, S.d.variables, { ...base, inMacro: 'last', extra: `end of ${esc(name)} (${span})` });
       const group = Array.from({ length: i - m.start + 1 }, (_, t) => m.start + t);
       const errors = group.flatMap((g) => rep(g).errors.map((e) => (g === i ? e : `step ${g + 1}: ${e}`)));
       const badCites = m.cites.filter((c) => rep(c).errors.length || rep(c).badCites.length);
-      return lineHtml({ ...L, note: m.note }, S.d.registry, { ...base, label: name, cites: m.cites, errors, badCites,
+      return lineHtml({ ...L, note: m.note }, S.d.registry, S.d.variables, { ...base, label: name, cites: m.cites, errors, badCites,
         extra: `${i - m.start + 1} primitive line${i > m.start ? 's' : ''} (${span})` });
     }
-    return lineHtml(L, S.d.registry, { ...base, inMacro: members.has(i) ? 'inner' : undefined });
+    return lineHtml(L, S.d.registry, S.d.variables, { ...base, inMacro: members.has(i) ? 'inner' : undefined });
   }).join('');
 }
 
@@ -215,7 +215,7 @@ function renderPreview() {
   try {
     const { lines, regAdd } = compose(env(), S.d.lines, S.rule, S.sel, S.ch);
     const par = { ...S.d.registry, ...regAdd }, n = S.d.lines.length;
-    const view = (L: Line, k: number, label?: string) => lineHtml(L, par, {
+    const view = (L: Line, k: number, label?: string) => lineHtml(L, par, S.d.variables, {
       index: null, selected: false, abbrev: S.abbrev, rule: L.rule, cites: L.macro && label ? L.macro.cites : L.cites,
       errors: [], badCites: [], label, extra: k >= 0 ? `will be line ${n + k + 1}` : undefined });
     const last = lines[lines.length - 1];
@@ -309,7 +309,7 @@ document.addEventListener('click', (ev) => {
   if (t.id === 'open') { $<HTMLInputElement>('#file').click(); return; }
   if (t.id === 'relAdd') {
     const input = $<HTMLInputElement>('#relName'), v = input.value.trim();
-    const bad = badSymbolName(S.d.signature, v);
+    const bad = badSymbolName(S.d.signature, v, Object.keys(S.d.variables));
     $('#relErr').textContent = bad;
     if (!bad) { S.d.signature.rels.push({ name: v, arity: 0 }); input.value = ''; changed(); renderAll(); }
   }

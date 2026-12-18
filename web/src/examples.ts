@@ -4,10 +4,12 @@
  * examples are checked by construction (and again by the tests).  A derived rule adds several lines;
  * citing its step cites its last line.
  */
-import { applyLine } from './check/check';
+import { applyLine, envOf } from './check/check';
 import type { Derivation, Hyp, Line } from './core/line';
+import type { Signature } from './core/signature';
 import { kSystem, type ModalSys } from './core/system';
 import type { Registry } from './core/tree';
+import type { VarRegistry } from './core/vars';
 import { parseAt } from './notation/parse';
 import { derivedById, runMacro } from './rules/derived';
 
@@ -18,6 +20,10 @@ export interface Example {
   goal: string;
   sys: Partial<ModalSys>;
   registry: Registry;
+  /** The signature, if not `exampleSignature()` (stage 2 on). */
+  sig?: Signature;
+  /** The variables the example declares (stage 2 on). */
+  vars?: VarRegistry;
   steps: Step[];
 }
 
@@ -187,10 +193,10 @@ export const exampleSignature = () => ({ funcs: [], rels: ['p', 'q', 'r'].map((n
 /** Builds an example's derivation by applying its steps. */
 export function buildExample(ex: Example): Derivation {
   const d: Derivation = {
-    format: 'qml-v14-derivation', version: 1, signature: exampleSignature(),
-    system: { ...kSystem(), ...ex.sys }, registry: { ...ex.registry }, lines: [],
+    format: 'qml-v14-derivation', version: 2, signature: ex.sig ?? exampleSignature(),
+    system: { ...kSystem(), ...ex.sys }, registry: { ...ex.registry }, variables: { ...ex.vars }, lines: [],
   };
-  const env = { sig: d.signature, sys: d.system, reg: d.registry };
+  const env = envOf(d);
   const lineOf: number[] = []; // step -> its (last) line
   ex.steps.forEach((s, i) => {
     const cites = (s.cites ?? []).map((c) => lineOf[c - 1]), params = s.params ?? {};
@@ -209,7 +215,7 @@ export function buildExample(ex: Example): Derivation {
 }
 
 export const emptyDerivation = (): Derivation => ({
-  format: 'qml-v14-derivation', version: 1, signature: exampleSignature(), system: kSystem(),
-  registry: { 0: null }, lines: [],
+  format: 'qml-v14-derivation', version: 2, signature: exampleSignature(), system: kSystem(),
+  registry: { 0: null }, variables: {}, lines: [],
 });
 

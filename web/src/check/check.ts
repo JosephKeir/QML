@@ -4,13 +4,12 @@
  * signature or system, and (later) before export.
  */
 import type { Env } from '../core/env';
-import { sameJudgement, type Derivation, type Judgement, type Line } from '../core/line';
-import { ruleById } from '../rules';
-import { RuleError } from '../rules/rule';
+import { isTermLine, sameJudgement, type AnyJudgement, type Derivation, type Line } from '../core/line';
+import { applyRule } from '../rules';
 import { derivedById, runMacro } from '../rules/derived';
 import { deepEqual } from '../core/syntax';
 import { treeProblem } from '../core/tree';
-import { wfProblem } from '../core/wf';
+import { wfProblem, wfTermProblem } from '../core/wf';
 
 export interface LineReport {
   /** The line's own problems: its rule fails, or it does not give the stored judgement. */
@@ -19,26 +18,28 @@ export interface LineReport {
   badCites: number[];
 }
 
-export const envOf = (d: Derivation): Env => ({ sig: d.signature, sys: d.system, reg: d.registry });
+export const envOf = (d: Derivation): Env =>
+  ({ sig: d.signature, sys: d.system, reg: d.registry, vars: d.variables });
 
 /** Applies a line's rule to its cited judgements (throws `RuleError`). */
-export function applyLine(env: Env, prem: Judgement[], rule: string, params: Record<string, unknown>): Judgement {
-  const r = ruleById(rule);
-  if (!r) throw new RuleError(`unknown rule ${rule}`);
-  if (prem.length !== r.premises) throw new RuleError(`${r.name} cites ${r.premises} line(s)`);
-  return r.apply(env, prem, params);
-}
+export const applyLine = (env: Env, prem: AnyJudgement[], rule: string, params: Record<string, unknown>):
+  AnyJudgement => applyRule(env, prem, rule, params);
 
 export function checkLine(env: Env, lines: Line[], i: number): string[] {
   const L = lines[i], errs: string[] = [];
   const tp = treeProblem(L.tree, env.reg);
   if (tp) errs.push(tp);
-  L.hyps.forEach((h) => {
-    const p = wfProblem(env, h.f, L.tree, h.node);
-    if (p) errs.push(`hypothesis at ${h.node}: ${p}`);
-  });
-  const cp = wfProblem(env, L.concl, L.tree, L.focus);
-  if (cp) errs.push(`conclusion: ${cp}`);
+  if (isTermLine(L)) {
+    const p = wfTermProblem(env, L.term, L.tree, L.focus, L.vars);
+    if (p) errs.push(`term: ${p}`);
+  } else {
+    L.hyps.forEach((h) => {
+      const p = wfProblem(env, h.f, L.tree, h.node, L.vars);
+      if (p) errs.push(`hypothesis at ${h.node}: ${p}`);
+    });
+    const cp = wfProblem(env, L.concl, L.tree, L.focus, L.vars);
+    if (cp) errs.push(`conclusion: ${cp}`);
+  }
   const late = L.cites.find((c) => c < 0 || c >= i);
   if (late !== undefined) return [...errs, `line ${i + 1} cites line ${late + 1}, which does not come before it`];
   try {

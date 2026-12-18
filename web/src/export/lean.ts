@@ -15,7 +15,7 @@
  * * Arrows are given as proof terms built from the closure (`Tree.Arrow` constructors), membership
  *   and inclusion as explicit chains or `decide`.
  */
-import type { Derivation, Hyp, Line } from '../core/line';
+import { isTermLine, type Derivation, type FormulaLine, type Hyp } from '../core/line';
 import { isTheorem, sameCtx } from '../core/line';
 import { freeNodes, isBnd, type WFF, type WRef } from '../core/syntax';
 import type { ModalSys } from '../core/system';
@@ -148,7 +148,9 @@ export function exportLean(d: Derivation, o: ExportOptions): string {
   if (target < 0) throw new ExportError('there are no lines');
   if (!isTheorem(d.lines[target])) throw new ExportError(`line ${target + 1} is not a theorem (the root alone, no hypotheses)`);
   if (d.signature.funcs.length || d.signature.rels.some((r) => r.arity))
-    throw new ExportError('stage 1 exports nullary relation symbols only');
+    throw new ExportError('the export covers stage 1 so far: nullary relation symbols only');
+  if (d.lines.some((L) => isTermLine(L) || L.vars.length))
+    throw new ExportError('the export covers stage 1 so far: no variables or term lines');
   return new Exporter(d).run(target, o);
 }
 
@@ -161,12 +163,17 @@ class Exporter {
   private arrowMemo = new Map<string, Map<string, T>>();
   private counts = new Map<number, number>();
 
-  constructor(private d: Derivation) {}
+  /** Formula lines only: `exportLean` refuses term lines. */
+  private lines: FormulaLine[];
+
+  constructor(private d: Derivation) {
+    this.lines = d.lines as FormulaLine[];
+  }
 
   run(target: number, o: ExportOptions): string {
     const root: LCtx = { ps: [[]], bd: 0, focus: [] };
     const last = this.line(target, root, new Map([[0, []]]));
-    const concl = this.fml(this.d.lines[target].concl, root, new Map([[0, []]]));
+    const concl = this.fml(this.lines[target].concl, root, new Map([[0, []]]));
     const rels = this.d.signature.rels.map((r) => r.name);
     const flags = (['T', 'D', 'B', 'Four', 'Five'] as const).filter((a) => this.d.system[a]);
     const head = o.header === false ? [] : [
@@ -280,7 +287,7 @@ class Exporter {
     return hn;
   }
 
-  private hypList(L: Line, map: Map<number, Pos>) {
+  private hypList(L: FormulaLine, map: Map<number, Pos>) {
     return L.hyps.map((h) => this.hyp(h, map)).sort((a, b) => a.order - b.order)
       .filter((h, i, xs) => xs.findIndex((y) => y.name === h.name) === i);
   }
@@ -323,14 +330,14 @@ class Exporter {
 
   /** Line `i` at Lean context `c` with nodes placed by `map`: the name of its `def`. */
   private line(i: number, c: LCtx, map: Map<number, Pos>): string {
-    const L = this.d.lines[i];
+    const L = this.lines[i];
     const mine = new Map([...map].filter(([n]) => L.tree.includes(n)));
     const key = `${i}|${pslit(c.ps)}|${c.bd}|${plit(c.focus)}|${JSON.stringify([...mine].sort((a, b) => a[0] - b[0]))}`;
     const known = this.occ.get(key);
     if (known) return known;
     for (const n of L.tree) if (!map.has(n)) throw new ExportError(`internal: node ${n} of line ${i + 1} has no position`);
 
-    const P = (k: number) => this.d.lines[L.cites[k]];
+    const P = (k: number) => this.lines[L.cites[k]];
     const at = (focusNode: number): LCtx => ({ ...c, focus: map.get(focusNode)! });
     const same = (k: number) => this.line(L.cites[k], at(P(k).focus), map);
     const hl = this.hypList(L, map);
@@ -382,7 +389,7 @@ class Exporter {
         break;
       }
       case 'orE': {
-        const order = orECases(L.cites.map((x) => this.d.lines[x]));
+        const order = orECases(L.cites.map((x) => this.lines[x]));
         if (typeof order === 'string') throw new ExportError(`line ${i + 1}: ${order}`);
         const [mj, lf, rt] = order, maj = P(mj).concl;
         if (maj.k !== 'or') throw new ExportError('internal: ∨E');
