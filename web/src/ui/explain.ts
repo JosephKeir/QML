@@ -1,0 +1,91 @@
+/**
+ * The rule explanations, shown in a side panel (plan §6).  Schemas use (T, H) ⊢_x φ for a line with
+ * tree T, hypotheses H (each at a node of T) and focus x; H ∪ {φ@x} adds the hypothesis φ at x.
+ */
+import { AXIOM_INFO } from '../core/system';
+import { esc } from '../notation/print';
+import { RULES } from '../rules';
+import { DERIVED } from '../rules/derived';
+
+interface Entry { schema: string; conditions?: string; why?: string }
+
+const E: Record<string, Entry> = {
+  hyp: { schema: '⟹ (T, H ∪ {φ@x}) ⊢_x φ',
+    conditions: 'T is any tree of the derivation and H any hypotheses at its nodes: a line can start as ' +
+      'large as the lines it will meet.' },
+  topI: { schema: '⟹ (T, H) ⊢_x ⊤' },
+  lem: { schema: '⟹ (T, H) ⊢_x φ ∨ ¬φ', why: 'The logic is classical.' },
+  W: { schema: '(T, H) ⊢_x φ ⟹ (T′, H′) ⊢_x φ', conditions: 'T ⊆ T′ and H ⊆ H′: more nodes, more hypotheses.',
+    why: 'Rules with several premises need them in one context; W, or a larger start, gets them there.' },
+  andI: { schema: '(T, H) ⊢_x φ,  (T, H) ⊢_x ψ ⟹ (T, H) ⊢_x φ ∧ ψ' },
+  andE1: { schema: '(T, H) ⊢_x φ ∧ ψ ⟹ (T, H) ⊢_x φ' },
+  andE2: { schema: '(T, H) ⊢_x φ ∧ ψ ⟹ (T, H) ⊢_x ψ' },
+  orI1: { schema: '(T, H) ⊢_x φ ⟹ (T, H) ⊢_x φ ∨ ψ' },
+  orI2: { schema: '(T, H) ⊢_x ψ ⟹ (T, H) ⊢_x φ ∨ ψ' },
+  orE: { schema: '(T, H) ⊢_x φ ∨ ψ,  (T, H ∪ {φ@x}) ⊢_x χ,  (T, H ∪ {ψ@x}) ⊢_x χ ⟹ (T, H) ⊢_x χ' },
+  impI: { schema: '(T, H ∪ {φ@x}) ⊢_x ψ ⟹ (T, H) ⊢_x φ → ψ',
+    conditions: 'Only a hypothesis at the focus is discharged; if φ is not there, nothing is.' },
+  impE: { schema: '(T, H) ⊢_x φ → ψ,  (T, H) ⊢_x φ ⟹ (T, H) ⊢_x ψ' },
+  botE: { schema: '(T, H) ⊢_x ⊥ ⟹ (T, H) ⊢_y φ,  for any node y of T',
+    why: '⊥ is global: a contradiction anywhere in the tree sequent makes the whole of it impossible.' },
+  nuI: { schema: '(T + c, H) ⊢_x φ ⟹ (T, H) ⊢_x ν_m φ[c := ▢0]',
+    conditions: 'c is a leaf of the tree, a child of m; the focus x is not c; no hypothesis sits at c or ' +
+      'mentions it.',
+    why: 'Nothing is assumed about the new successor c, so φ holds at every successor of m.' },
+  nuE: { schema: '(T, H) ⊢_x ν_m φ ⟹ (T, H) ⊢_x φ[▢0 := l]',
+    conditions: 'l is a node of T with an arrow m → l. Which arrows there are depends on the system ' +
+      '(the arrows below).' },
+  gotoI: { schema: '(T, H) ⊢_t φ ⟹ (T, H) ⊢_s @t φ', conditions: 's → t is an arrow of T.' },
+  gotoE: { schema: '(T, H) ⊢_x @t φ ⟹ (T, H) ⊢_t φ', conditions: 'x → t is an arrow of T.' },
+  D: { schema: '(T + c, H) ⊢_x φ ⟹ (T, H) ⊢_x φ',
+    conditions: 'Needs D. c is a leaf, not the focus, and neither the hypotheses nor φ mention it.',
+    why: 'In D every node has a successor, so assuming one costs nothing.' },
+  boxI: { schema: '(T + c, H) ⊢_c φ ⟹ (T, H) ⊢_m □φ', conditions: 'c is a leaf, a child of m; as for νI.' },
+  boxE: { schema: '(T, H) ⊢_x □φ ⟹ (T, H) ⊢_l φ', conditions: 'x → l is an arrow of T.' },
+  diaI: { schema: '(T, H) ⊢_l φ ⟹ (T, H) ⊢_s ◇φ', conditions: 's → l is an arrow of T.' },
+  diaE: { schema: '(T, H) ⊢_x ◇φ,  (T + c, H ∪ {φ@c}) ⊢ ⊥ ⟹ (T, H) ⊢_x ⊥',
+    conditions: 'c is a new leaf, a child of x; the ⊥ line may have any focus.' },
+  negI: { schema: '(T, H ∪ {φ@y}) ⊢ ⊥ ⟹ (T, H) ⊢_y ¬φ' },
+  raa: { schema: '(T, H ∪ {¬φ@y}) ⊢ ⊥ ⟹ (T, H) ⊢_y φ' },
+};
+
+/** `⊢_x` and `ν_m` with subscripts. */
+const sub = (t: string) => esc(t).replace(/([⊢ν])_(\w)/g, '$1<sub>$2</sub>');
+
+const entry = (id: string, name: string, lean: string, summary: string) => {
+  const e = E[id] ?? { schema: '' };
+  return `<div class="ex-rule" id="explain-${id}"><h4><span class="math">${esc(name)}</span>` +
+    `<span class="lean">${esc(lean)}</span></h4>` +
+    `<div class="schema math">${sub(e.schema)}</div><p>${sub(summary)}</p>` +
+    (e.conditions ? `<p><b>Conditions.</b> ${esc(e.conditions)}</p>` : '') +
+    (e.why ? `<p class="why2">${esc(e.why)}</p>` : '') + '</div>';
+};
+
+export function explainHtml(): string {
+  const groups = ['Start', 'Connectives', 'Modal'];
+  let h = '<h3>Reading a line</h3>' +
+    '<p>Each line is a <i>tree sequent</i>. On the left is its tree: node 0 at the bottom, the focus ' +
+    'filled, and in orange the arrow the rule moved along. In the middle, one row per node, ' +
+    '<span class="math">(variables ; hypotheses)</span> (variables come with stage 2); the focus row ' +
+    'carries <span class="math">⊢</span> and the conclusion. On the right, the rule and the lines it cites.</p>' +
+    '<p>A line with only the root and no hypotheses is a theorem.</p>' +
+    '<h3>The formulas</h3><p><span class="math">ν<sub>m</sub> φ</span>: φ at every successor of node m; ' +
+    'inside φ the successor is the bound branch <span class="math"><span class="bi">0</span></span> (more ' +
+    'νs inside count up). <span class="math">@t φ</span>: φ at node t, one arrow from the focus. ' +
+    '<span class="math">□φ</span> is <span class="math">ν<sub>f</sub> @<span class="bi">0</span> φ</span> with f the ' +
+    'focus, and <span class="math">◇φ</span> is <span class="math">¬□¬φ</span>.</p>' +
+    '<h3>Arrows</h3><p>The tree\'s edges point upwards. The system adds arrows:</p><ul>' +
+    AXIOM_INFO.map((a) => `<li><b>${a.name}</b>: ${esc(a.weak)}</li>`).join('') + '</ul>' +
+    '<p>The arrows are closed under the chosen axioms (so with T, B and 4 every pair of nodes is ' +
+    'linked). Lean: <code>Tree.Arrow</code>.</p>' +
+    '<h3>Schemas</h3><p><span class="math">(T, H) ⊢_x φ</span>: tree T, hypotheses H (each at a node), ' +
+    'focus x. <span class="math">T + c</span>: T with a leaf c added.</p>';
+  for (const g of groups) {
+    h += `<h3>${g}</h3>`;
+    for (const r of RULES.filter((x) => x.group === g)) h += entry(r.id, r.name, r.lean, r.summary);
+  }
+  h += '<h3>Derived rules</h3><p>Each is a macro: it adds the primitive lines shown under ' +
+    '“expands to”, which can be shown or hidden (“show the steps of derived rules”).</p>';
+  for (const r of DERIVED) h += entry(r.id, r.name, `expands to: ${r.expands}`, r.summary);
+  return h;
+}

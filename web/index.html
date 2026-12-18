@@ -7,6 +7,7 @@
 </head>
 <body>
 <header>
+  <button id="explain" class="hdr-btn" title="What each rule does">Rules ?</button>
   <h1>QML V14 — proof tool (stage 1: propositional)</h1>
   <p>Write derivations in V14's tree-sequent natural deduction. The page computes arrows from the
      system, checks formulas, and applies the primitive rules; every line is rechecked when the
@@ -57,7 +58,12 @@
       <label>Example <select id="example"></select></label>
       <label><input type="checkbox" id="abbrev" checked> show <span class="math">□</span>,
         <span class="math">◇</span> (off: <span class="math">ν</span> and <span class="math">@</span>)</label>
+      <label><input type="checkbox" id="steps"> show the steps of derived rules</label>
       <span class="sp"></span>
+      <span class="saved" id="saved"></span>
+      <button id="save" title="Download the derivation as a JSON file">Save file</button>
+      <button id="open" title="Load a derivation from a JSON file">Open file</button>
+      <input type="file" id="file" accept=".json,application/json" hidden>
       <button id="undo">Remove last line</button>
       <button id="clear">Clear</button>
     </div>
@@ -65,6 +71,11 @@
     <div class="composer" id="composer"></div>
   </section>
 </main>
+<aside class="drawer" id="drawer" aria-label="Rule explanations">
+  <button class="close" id="drawerClose">Close</button>
+  <h2 style="font-size:16px;margin:4px 0 0">The rules</h2>
+  <div id="drawerBody"></div>
+</aside>
 <script type="module" src="./src/ui/main.ts"></script>
 </body>
 </html>

@@ -1,13 +1,15 @@
 /**
- * Worked examples, written as rule scripts: each step names a rule, the lines it cites (1-based)
- * and its parameters, and the derivation is built by applying them, so the examples are checked by
- * construction (and again by the tests).
+ * Worked examples, written as rule scripts: each step names a rule (primitive or derived), the
+ * steps it cites (1-based) and its parameters, and the derivation is built by applying them, so the
+ * examples are checked by construction (and again by the tests).  A derived rule adds several lines;
+ * citing its step cites its last line.
  */
 import { applyLine } from './check/check';
 import type { Derivation, Hyp, Line } from './core/line';
 import { kSystem, type ModalSys } from './core/system';
 import type { Registry } from './core/tree';
 import { parseAt } from './notation/parse';
+import { derivedById, runMacro } from './rules/derived';
 
 interface Step { rule: string; cites?: number[]; params?: Record<string, unknown> }
 export interface Example {
@@ -126,6 +128,39 @@ export const EXAMPLES: Example[] = [
       { rule: 'impI', cites: [11], params: { fml: F('<>p', 0) } },
     ],
   },
+  {
+    name: 'K, derived rules: □(p → q) → (◇p → ◇q)', goal: '[](p->q) -> (<>p -> <>q)', sys: {},
+    registry: { 0: null, 1: 0 },
+    steps: [
+      { rule: 'hyp', params: { ...C([0], 0, [H(0, '[](p->q)'), H(0, '[]~q')]), fml: F('<>p', 0) } },
+      { rule: 'hyp', params: { ...C([0, 1], 0, [H(0, '<>p'), H(0, '[]~q'), H(1, 'p')]), fml: F('[](p->q)', 0) } },
+      { rule: 'hyp', params: { ...C([0, 1], 0, [H(0, '<>p'), H(0, '[](p->q)'), H(1, 'p')]), fml: F('[]~q', 0) } },
+      { rule: 'hyp', params: { ...C([0, 1], 1, [H(0, '<>p'), H(0, '[](p->q)'), H(0, '[]~q')]), fml: F('p', 1) } },
+      { rule: 'boxE', cites: [2], params: { target: 1 } },
+      { rule: 'boxE', cites: [3], params: { target: 1 } },
+      { rule: 'impE', cites: [5, 4] },
+      { rule: 'impE', cites: [6, 7] },
+      { rule: 'diaE', cites: [1, 8] },
+      { rule: 'impI', cites: [9], params: { fml: F('[]~q', 0) } },
+      { rule: 'impI', cites: [10], params: { fml: F('<>p', 0) } },
+      { rule: 'impI', cites: [11], params: { fml: F('[](p->q)', 0) } },
+    ],
+  },
+  {
+    name: 'Classical, derived rules: ¬□p → ◇¬p', goal: '~[]p -> <>~p', sys: {}, registry: { 0: null, 1: 0 },
+    steps: [
+      { rule: 'hyp', params: { ...C([0, 1], 1, [H(0, '~[]p'), H(0, '[]~~p')]), fml: F('~p', 1) } },
+      { rule: 'hyp', params: { ...C([0, 1], 0, [H(0, '~[]p'), H(1, '~p')]), fml: F('[]~~p', 0) } },
+      { rule: 'boxE', cites: [2], params: { target: 1 } },
+      { rule: 'impE', cites: [3, 1] },
+      { rule: 'raa', cites: [4], params: { node: 1, fml: F('p', 1) } },
+      { rule: 'boxI', cites: [5] },
+      { rule: 'hyp', params: { ...C([0], 0, [H(0, '[]~~p')]), fml: F('~[]p', 0) } },
+      { rule: 'impE', cites: [7, 6] },
+      { rule: 'negI', cites: [8], params: { node: 0, fml: F('[]~~p', 0) } },
+      { rule: 'impI', cites: [9], params: { fml: F('~[]p', 0) } },
+    ],
+  },
 ];
 
 export const exampleSignature = () => ({ funcs: [], rels: ['p', 'q', 'r'].map((name) => ({ name, arity: 0 })) });
@@ -137,11 +172,16 @@ export function buildExample(ex: Example): Derivation {
     system: { ...kSystem(), ...ex.sys }, registry: { ...ex.registry }, lines: [],
   };
   const env = { sig: d.signature, sys: d.system, reg: d.registry };
+  const lineOf: number[] = []; // step -> its (last) line
   ex.steps.forEach((s, i) => {
-    const cites = (s.cites ?? []).map((c) => c - 1), params = s.params ?? {};
+    const cites = (s.cites ?? []).map((c) => lineOf[c - 1]), params = s.params ?? {};
     try {
-      const j = applyLine(env, cites.map((c) => d.lines[c]), s.rule, params);
-      d.lines.push({ ...j, rule: s.rule, cites, params } as Line);
+      if (derivedById(s.rule)) d.lines.push(...runMacro(env, d.lines, s.rule, cites, params));
+      else {
+        const j = applyLine(env, cites.map((c) => d.lines[c]), s.rule, params);
+        d.lines.push({ ...j, rule: s.rule, cites, params } as Line);
+      }
+      lineOf.push(d.lines.length - 1);
     } catch (e) {
       throw new Error(`${ex.name}, step ${i + 1} (${s.rule}): ${(e as Error).message}`);
     }

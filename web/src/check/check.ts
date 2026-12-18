@@ -7,6 +7,8 @@ import type { Env } from '../core/env';
 import { sameJudgement, type Derivation, type Judgement, type Line } from '../core/line';
 import { ruleById } from '../rules';
 import { RuleError } from '../rules/rule';
+import { derivedById, runMacro } from '../rules/derived';
+import { deepEqual } from '../core/syntax';
 import { treeProblem } from '../core/tree';
 import { wfProblem } from '../core/wf';
 
@@ -46,7 +48,36 @@ export function checkLine(env: Env, lines: Line[], i: number): string[] {
     if (!(e instanceof Error)) throw e;
     errs.push(e.message);
   }
+  if (L.macro) errs.push(...checkMacro(env, lines, i));
   return [...new Set(errs)];
+}
+
+/** A derived rule's record: running the macro again gives the lines it claims. */
+function checkMacro(env: Env, lines: Line[], i: number): string[] {
+  const m = lines[i].macro!;
+  const name = derivedById(m.rule)?.name ?? m.rule;
+  if (m.start < 0 || m.start > i) return [`${name}: its steps do not end here`];
+  if (m.cites.some((c) => c < 0 || c >= m.start)) return [`${name} cites a line that does not come before it`];
+  try {
+    const again = runMacro(env, lines.slice(0, m.start), m.rule, m.cites, m.params);
+    const stored = lines.slice(m.start, i + 1);
+    const same = again.length === stored.length && again.every((a, k) => {
+      const s = stored[k];
+      return a.rule === s.rule && deepEqual(a.cites, s.cites) && sameJudgement(a, s);
+    });
+    return same ? [] : [`${name}: its steps are not the macro's`];
+  } catch (e) {
+    return [`${name}: ${(e as Error).message}`];
+  }
+}
+
+/** Lines inside a derived rule's expansion (all but its last line), mapped to that last line. */
+export function macroMembers(lines: Line[]): Map<number, number> {
+  const out = new Map<number, number>();
+  lines.forEach((L, i) => {
+    if (L.macro) for (let k = L.macro.start; k < i; k++) out.set(k, i);
+  });
+  return out;
 }
 
 export function checkDerivation(d: Derivation): LineReport[] {

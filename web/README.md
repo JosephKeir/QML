@@ -16,12 +16,17 @@ npm run preview    # serve the built dist/
 The built page uses JavaScript modules, so open it through a server (`npm run dev` or `npm run preview`),
 not straight from disk.
 
+URL parameters: `?example=N` opens example N (replacing the work kept in the browser), `&steps=1`
+shows the steps of derived rules, `&rules` or `&rules=ID` opens the rule explanations.
+
 ## Layout
 
 * `src/core/`: the object language (Lean's types, declared in full; later formers are rejected by
   the stage check), trees and arrows, well-formedness, lines and derivations.  No DOM.
 * `src/rules/`: one module per group of rules; each rule applies to the cited lines and concrete
-  parameters, and names the Lean constructor it mirrors.
+  parameters, and names the Lean constructor it mirrors.  `derived.ts`: the derived rules, as
+  macros over the primitive ones.
+* `src/core/edit.ts`, `serialize.ts`: deleting with dependents; saving and loading.
 * `src/check/`: rechecks a derivation line by line.
 * `src/notation/`: the parser and the printer, apart from the logic.
 * `src/ui/`: the panels, the line view, the tree picture, the composer.

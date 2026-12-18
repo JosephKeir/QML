@@ -8,10 +8,10 @@ import { compose, fields, paletteProblem } from '../src/ui/composer';
 
 /** Adds a line as the page does: compose, register new nodes, push. */
 function add(d: Derivation, rule: string, cites: number[], ch: Record<string, string> = {}) {
-  const { line, regAdd } = compose(envOf(d), d.lines, rule, cites.map((c) => c - 1), ch);
+  const { lines, regAdd } = compose(envOf(d), d.lines, rule, cites.map((c) => c - 1), ch);
   Object.assign(d.registry, regAdd);
-  d.lines.push(line);
-  return line;
+  d.lines.push(...lines);
+  return lines[lines.length - 1];
 }
 
 describe('the composer', () => {
@@ -81,5 +81,34 @@ describe('the composer', () => {
       .toThrow('node 3 is not in the derivation');
     expect(() => compose(envOf(d), d.lines, 'hyp', [], { fml: 'p', focus: '0', more: 'p' })).toThrow('node: formula');
     expect(parseAt('p', 0)).toBeTruthy();
+  });
+
+  it('applies derived rules: the K axiom with □E and □I', () => {
+    const d = emptyDerivation();
+    add(d, 'hyp', [], { fml: '[](p->q)', focus: '0', add: 'new:0', more: '0: []p' });
+    add(d, 'hyp', [], { fml: '[]p', ctx: 'L0', focus: '0', add: 'none' });
+    const f = fields(envOf(d), d.lines, 'boxE', [d.lines[0]], {}, true);
+    expect(f[0].kind === 'select' && f[0].options.map(([v]) => v)).toEqual(['1']);
+    add(d, 'boxE', [1], { target: '1' });
+    add(d, 'boxE', [2], { target: '1' });
+    expect(d.lines).toHaveLength(6);
+    add(d, 'impE', [4, 6]);
+    const l = add(d, 'boxI', [7]);
+    expect(printText(l.concl, 0)).toBe('□q');
+    expect(l.macro).toMatchObject({ rule: 'boxI', cites: [6], start: 7 });
+    expect(checkDerivation(d).every((r) => !r.errors.length)).toBe(true);
+  });
+
+  it('RAA offers the negated hypotheses at the node, and concludes their φ', () => {
+    const d = emptyDerivation();
+    add(d, 'hyp', [], { fml: '~~p', focus: '0', add: 'none', more: '0: ~p' });
+    add(d, 'hyp', [], { fml: '~p', ctx: 'L0', focus: '0', add: 'none' });
+    add(d, 'impE', [1, 2]);
+    const f = fields(envOf(d), d.lines, 'raa', [d.lines[2]], {}, true);
+    const dis = f.find((x) => x.key === 'dis');
+    expect(dis?.kind === 'select' && dis.options.map(([, t]) => t)).toEqual(['¬p', 'p', 'a formula typed here']);
+    const l = add(d, 'raa', [3], { node: '0', dis: 'h1' });
+    expect(printText(l.concl, 0)).toBe('p');
+    expect(l.hyps.map((h) => printText(h.f, 0))).toEqual(['¬¬p']);
   });
 });

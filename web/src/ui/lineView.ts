@@ -14,6 +14,12 @@ export interface LineViewOpts {
   cites: number[];
   errors: string[];
   badCites: number[];
+  /** A derived rule's name, shown instead of the primitive rule (steps hidden). */
+  label?: string;
+  /** Inside a derived rule's expansion (steps shown): its inner lines, or its last line. */
+  inMacro?: 'inner' | 'last';
+  /** Extra text after the note. */
+  extra?: string;
 }
 
 const fml = (f: Parameters<typeof printHtml>[0], at: number, abbrev: boolean) =>
@@ -35,7 +41,8 @@ function nodeOrder(nodes: number[], par: Registry): number[] {
 export function lineHtml(L: Judgement, par: Registry, o: LineViewOpts): string {
   const preview = o.index === null;
   const cls = ['ln', preview ? 'preview' : '', o.selected ? 'sel' : '', o.errors.length ? 'bad' : '',
-    !o.errors.length && o.badCites.length ? 'weak' : ''].join(' ');
+    !o.errors.length && o.badCites.length ? 'weak' : '', o.inMacro ? 'inmacro' : '',
+    o.inMacro === 'last' ? 'mlast' : ''].join(' ');
   let rows = '';
   for (const n of nodeOrder(L.tree, par)) {
     const hs = L.hyps.filter((h) => h.node === n).map((h) => fml(h.f, n, o.abbrev));
@@ -44,17 +51,20 @@ export function lineHtml(L: Judgement, par: Registry, o: LineViewOpts): string {
     rows += `<div class="row${foc ? ' foc' : ''}"><span class="nn">${n}:</span><span class="ctx">${ctx}</span>` +
       `<span class="goal">${foc ? fml(L.concl, n, o.abbrev) : ''}</span></div>`;
   }
-  const name = ruleById(o.rule)?.name ?? o.rule;
+  const name = o.label ? `<span class="mname">${esc(o.label)}</span>`
+    : `<span class="nm">${esc(ruleById(o.rule)?.name ?? o.rule)}</span>`;
   const thm = isTheorem(L) ? '<span class="badge">theorem</span>' : '';
   const cites = o.cites.length ? ' ' + o.cites.map((c) => c + 1).join(', ') : '';
-  const note = L.note?.length ? `<span class="why">${noteHtml(L.note, o.abbrev)}</span>` : '';
+  const note = (L.note?.length ? `<span class="why">${noteHtml(L.note, o.abbrev)}</span>` : '') +
+    (o.extra ? `<span class="why">${o.extra}</span>` : '');
   const errs = o.errors.map((e) => `<span class="msg">${esc(e)}</span>`).join('');
   const weak = !o.errors.length && o.badCites.length
     ? `<span class="cited">cites line${o.badCites.length > 1 ? 's' : ''} ${o.badCites.map((c) => c + 1).join(', ')}, ` +
       'which has problems</span>' : '';
   return `<div class="${cls}" data-line="${preview ? '' : o.index}">` +
-    `<div class="no">${preview ? '' : (o.index as number) + 1 + '.'}</div>` +
+    `<div class="no">${preview ? '' : `<span>${(o.index as number) + 1}.</span>` +
+      `<button class="del" data-del="${o.index}" title="delete this line and the lines that depend on it">×</button>`}</div>` +
     `<div>${treeSvg(L.tree, par, L.focus, L.arrow)}</div>` +
     `<div class="rows">${rows}</div>` +
-    `<div class="rule"><span class="nm">${esc(name)}</span>${cites}${thm}${note}${errs}${weak}</div></div>`;
+    `<div class="rule">${name}${cites}${thm}${note}${errs}${weak}</div></div>`;
 }

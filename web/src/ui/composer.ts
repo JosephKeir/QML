@@ -10,9 +10,10 @@ import { isBnd } from '../core/syntax';
 import { arrows, leavesOf, nextNode, pathTo, registered, sortNodes, type Registry, type Tree } from '../core/tree';
 import { parseAt } from '../notation/parse';
 import { printText } from '../notation/print';
-import { RULES, ruleById } from '../rules';
+import { ruleById } from '../rules';
 import { leafProblem } from '../rules/modal';
 import { applyLine } from '../check/check';
+import { derivedById, runMacro } from '../rules/derived';
 
 export type Field =
   | { key: string; label: string; kind: 'select'; options: [string, string][]; rerender?: boolean }
@@ -24,7 +25,25 @@ const SHAPE: Record<string, [string, string]> = {
   gotoE: ['goto', 'needs ⊢ @t φ'], botE: ['bot', 'needs ⊢ ⊥'],
 };
 
+/** What a derived rule needs of its cited lines. */
+function derivedProblem(env: Env, id: string, sel: Line[]): string {
+  const r = derivedById(id);
+  if (!r) return 'not in the tool yet';
+  if (sel.length !== r.premises) return `cites ${r.premises} line${r.premises > 1 ? 's' : ''}`;
+  const L = sel[0];
+  switch (id) {
+    case 'boxE': {
+      const c = L.concl;
+      return c.k === 'nu' && !isBnd(c.m) && c.m.free === L.focus && c.b.k === 'goto' ? '' : 'needs ⊢ □φ';
+    }
+    case 'boxI': return env.reg[L.focus] === null ? 'the focus is the root: □I closes the focus, a leaf above it' : '';
+    case 'negI': case 'raa': return L.concl.k === 'bot' ? '' : 'needs ⊢ ⊥';
+    default: return '';
+  }
+}
+
 export function paletteProblem(env: Env, id: string, sel: Line[]): string {
+  if (derivedById(id)) return derivedProblem(env, id, sel);
   const r = ruleById(id);
   if (!r) return 'not in the tool yet';
   if (r.gate && !env.sys[r.gate]) return `needs ${r.gate === 'Four' ? '4' : r.gate === 'Five' ? '5' : r.gate}`;
@@ -89,6 +108,30 @@ export function fields(env: Env, lines: Line[], id: string, sel: Line[], ch: Rec
       const A = arrows(L.tree, env.reg, env.sys);
       return [{ key: 'source', label: 'from', kind: 'select', options: L.tree.filter((s) => A.has(`${s},${L.focus}`))
         .map((s): [string, string] => [String(s), `${s}  (${s} → ${L.focus}: ${A.get(`${s},${L.focus}`)})`]) }];
+    }
+    case 'boxE': {
+      const A = arrows(L.tree, env.reg, env.sys), f = L.focus;
+      return [{ key: 'target', label: 'target', kind: 'select', options: L.tree.filter((l) => A.has(`${f},${l}`))
+        .map((l): [string, string] => [String(l), `${l}  (${f} → ${l}: ${A.get(`${f},${l}`)})`]) }];
+    }
+    case 'diaI': {
+      const A = arrows(L.tree, env.reg, env.sys);
+      return [{ key: 'source', label: 'at', kind: 'select', options: L.tree.filter((s2) => A.has(`${s2},${L.focus}`))
+        .map((s2): [string, string] => [String(s2), `${s2}  (${s2} → ${L.focus}: ${A.get(`${s2},${L.focus}`)})`]) }];
+    }
+    case 'negI': case 'raa': {
+      const node = ch.node !== undefined && L.tree.includes(+ch.node) ? +ch.node : L.focus;
+      const hs = L.hyps.map((h, k): [Hyp, number] => [h, k])
+        .filter(([h]) => h.node === node && (id === 'negI' || (h.f.k === 'imp' && h.f.b.k === 'bot')))
+        .map(([h, k]): [string, string] => [`h${k}`, id === 'negI' ? printText(h.f, h.node, abbrev)
+          : printText((h.f as { a: Hyp['f'] }).a, h.node, abbrev)]);
+      const fs: Field[] = [
+        { key: 'node', label: 'at node', kind: 'select', rerender: true,
+          options: [L.focus, ...L.tree.filter((n) => n !== L.focus)].map(nodeOpt) },
+        { key: 'dis', label: id === 'negI' ? 'discharge φ' : 'conclude φ (discharging ¬φ)', kind: 'select',
+          rerender: true, options: [...hs, ['typed', 'a formula typed here']] }];
+      if ((ch.dis ?? hs[0]?.[0] ?? 'typed') === 'typed') fs.push({ key: 'fml', label: 'φ', kind: 'fml' });
+      return fs;
     }
     default: return [];
   }
@@ -159,21 +202,33 @@ export function resolve(env: Env, lines: Line[], id: string, sel: Line[], ch: Re
     case 'nuE':
       if (ch.target === undefined) throw new Error('no node of this tree has an arrow from m: weaken the line (W)');
       return { params: { target: +ch.target }, regAdd };
-    case 'gotoI':
+    case 'gotoI': case 'diaI':
       if (ch.source === undefined) throw new Error(`no node of this tree has an arrow to ${L.focus}`);
       return { params: { source: +ch.source }, regAdd };
+    case 'boxE':
+      if (ch.target === undefined) throw new Error(`no node of this tree has an arrow from ${L.focus}: weaken the line (W)`);
+      return { params: { target: +ch.target }, regAdd };
+    case 'negI': case 'raa': {
+      const node = ch.node !== undefined ? +ch.node : L.focus;
+      const hs = L.hyps.map((h, k): [Hyp, number] => [h, k])
+        .filter(([h]) => h.node === node && (id === 'negI' || (h.f.k === 'imp' && h.f.b.k === 'bot')));
+      const dis = ch.dis ?? (hs.length ? `h${hs[0][1]}` : 'typed');
+      if (dis === 'typed') return { params: { node, fml: fml(node) }, regAdd };
+      const h = L.hyps[+dis.slice(1)].f;
+      return { params: { node, fml: id === 'negI' ? h : (h as { a: Hyp['f'] }).a }, regAdd };
+    }
     default: return { params: {}, regAdd };
   }
 }
 
-/** The new line, or an error message. */
+/** The new lines (one, or a derived rule's expansion), or an error. */
 export function compose(env: Env, lines: Line[], id: string, selIdx: number[], ch: Record<string, string>):
-  { line: Line; regAdd: Registry } {
+  { lines: Line[]; regAdd: Registry } {
   const sel = selIdx.map((i) => lines[i]);
   const { params, regAdd } = resolve(env, lines, id, sel, ch);
   const env2 = { ...env, reg: { ...env.reg, ...regAdd } };
+  if (derivedById(id)) return { lines: runMacro(env2, lines, id, selIdx, params), regAdd };
   const j: Judgement = applyLine(env2, sel, id, params);
-  return { line: { ...j, rule: id, cites: selIdx, params }, regAdd };
+  return { lines: [{ ...j, rule: id, cites: selIdx, params }], regAdd };
 }
 
-export { RULES };

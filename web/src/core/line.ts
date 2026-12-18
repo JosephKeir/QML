@@ -30,6 +30,16 @@ export interface Line extends Judgement {
   /** Cited lines, 0-based, in the order the rule takes them. */
   cites: number[];
   params: Record<string, unknown>;
+  /** On the last line of a derived rule's expansion: the derived rule, the lines it cites, its
+   *  parameters, and where its expansion starts (lines `start` to this one). */
+  macro?: MacroInfo;
+}
+
+export interface MacroInfo {
+  rule: string;
+  cites: number[];
+  params: Record<string, unknown>;
+  start: number;
 }
 
 export interface Derivation {

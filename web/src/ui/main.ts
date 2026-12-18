@@ -1,14 +1,18 @@
-/** The page: state, the three panels, and events. */
+/** The page: state, the three panels, the explanations drawer, and events. */
 import './style.css';
-import { checkDerivation, envOf, type LineReport } from '../check/check';
+import { checkDerivation, envOf, macroMembers, type LineReport } from '../check/check';
+import { deleteLines, toDelete } from '../core/edit';
 import type { Derivation, Line } from '../core/line';
+import { fromJSON, toJSON } from '../core/serialize';
 import { badSymbolName } from '../core/signature';
 import { AXIOM_INFO, strongRows, type Axiom } from '../core/system';
 import type { Registry } from '../core/tree';
 import { buildExample, emptyDerivation, EXAMPLES } from '../examples';
 import { esc } from '../notation/print';
-import { PLANNED, RULES, ruleById } from '../rules';
+import { RULES, ruleById } from '../rules';
+import { DERIVED, derivedById } from '../rules/derived';
 import { compose, fields, paletteProblem } from './composer';
+import { explainHtml } from './explain';
 import { lineHtml } from './lineView';
 
 interface State {
@@ -19,24 +23,64 @@ interface State {
   ch: Record<string, string>;
   order: 'lr' | 'rl';
   abbrev: boolean;
-  pending: { line: Line; regAdd: Registry } | null;
+  showSteps: boolean;
+  pending: { lines: Line[]; regAdd: Registry } | null;
 }
 
 const S: State = {
-  d: emptyDerivation(), report: [], sel: [], rule: null, ch: {}, order: 'lr', abbrev: true, pending: null,
+  d: emptyDerivation(), report: [], sel: [], rule: null, ch: {}, order: 'lr', abbrev: true, showSteps: false,
+  pending: null,
 };
 
 const $ = <T extends HTMLElement = HTMLElement>(q: string) => document.querySelector(q) as T;
 const env = () => envOf(S.d);
-const recheck = () => { S.report = checkDerivation(S.d); };
 const resetComposer = () => { S.sel = []; S.rule = null; S.ch = {}; S.pending = null; };
+const ruleName = (id: string) => ruleById(id)?.name ?? derivedById(id)?.name ?? id;
+
+/* ---------------------------------------------------------------- saving */
+
+const STORE = 'qml-v14-tool';
+
+/** After every change: recheck, and keep the work in the browser. */
+function changed() {
+  S.report = checkDerivation(S.d);
+  try {
+    localStorage.setItem(STORE, JSON.stringify({ d: toJSON(S.d),
+      prefs: { abbrev: S.abbrev, order: S.order, showSteps: S.showSteps } }));
+    $('#saved').textContent = 'kept in this browser';
+  } catch {
+    $('#saved').textContent = 'not kept: browser storage unavailable';
+  }
+}
 
 function load(d: Derivation, exampleIndex: number | null) {
   S.d = d;
   resetComposer();
-  recheck();
+  changed();
   $<HTMLSelectElement>('#example').value = exampleIndex === null ? '' : String(exampleIndex);
   renderAll();
+}
+
+function restore(): boolean {
+  try {
+    const raw = localStorage.getItem(STORE);
+    if (!raw) return false;
+    const o = JSON.parse(raw);
+    Object.assign(S, { abbrev: o.prefs?.abbrev ?? true, order: o.prefs?.order ?? 'lr', showSteps: !!o.prefs?.showSteps });
+    load(fromJSON(o.d), null);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function download() {
+  const blob = new Blob([toJSON(S.d)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'derivation.json';
+  a.click();
+  URL.revokeObjectURL(a.href);
 }
 
 /* ---------------------------------------------------------------- panels */
@@ -64,12 +108,29 @@ function renderSys() {
 }
 
 function renderLines() {
-  $('#lines').innerHTML = S.d.lines.length
-    ? S.d.lines.map((L, i) => lineHtml(L, S.d.registry, {
-      index: i, selected: S.sel.includes(i), abbrev: S.abbrev, rule: L.rule, cites: L.cites,
-      errors: S.report[i]?.errors ?? [], badCites: S.report[i]?.badCites ?? [],
-    })).join('')
-    : '<p class="note" style="padding:8px 4px">No lines yet: choose <b>hyp</b>, <b>⊤I</b> or <b>LEM</b> below.</p>';
+  const lines = S.d.lines, members = macroMembers(lines);
+  if (!lines.length) {
+    $('#lines').innerHTML = '<p class="note" style="padding:8px 4px">No lines yet: choose <b>hyp</b>, ' +
+      '<b>⊤I</b> or <b>LEM</b> below.</p>';
+    return;
+  }
+  const rep = (i: number) => S.report[i] ?? { errors: [], badCites: [] };
+  $('#lines').innerHTML = lines.map((L, i) => {
+    if (!S.showSteps && members.has(i)) return '';
+    const base = { index: i, selected: S.sel.includes(i), abbrev: S.abbrev, rule: L.rule, cites: L.cites,
+      errors: rep(i).errors, badCites: rep(i).badCites };
+    const m = L.macro;
+    if (m) {
+      const name = ruleName(m.rule), span = m.start < i ? `lines ${m.start + 1}–${i + 1}` : `line ${i + 1}`;
+      if (S.showSteps) return lineHtml(L, S.d.registry, { ...base, inMacro: 'last', extra: `end of ${esc(name)} (${span})` });
+      const group = Array.from({ length: i - m.start + 1 }, (_, t) => m.start + t);
+      const errors = group.flatMap((g) => rep(g).errors.map((e) => (g === i ? e : `step ${g + 1}: ${e}`)));
+      const badCites = m.cites.filter((c) => rep(c).errors.length || rep(c).badCites.length);
+      return lineHtml(L, S.d.registry, { ...base, label: name, cites: m.cites, errors, badCites,
+        extra: `${i - m.start + 1} primitive line${i > m.start ? 's' : ''} (${span})` });
+    }
+    return lineHtml(L, S.d.registry, { ...base, inMacro: members.has(i) ? 'inner' : undefined });
+  }).join('');
 }
 
 /* ---------------------------------------------------------------- composer */
@@ -83,20 +144,19 @@ function renderComposer() {
   h += `<div class="help" style="margin-top:4px">${sel.length
     ? 'Citing ' + S.sel.map((i) => `line ${i + 1}`).join(', ') + ' &nbsp;<button data-act="clearsel">clear</button>'
     : 'Click lines above to cite them.'}</div>`;
-  const groups = ['Start', 'Connectives', 'Modal', 'Derived'];
-  h += '<div class="palette">' + groups.map((g) => {
-    const live = RULES.filter((r) => r.group === g).map((r) => {
-      const why = paletteProblem(env(), r.id, sel);
-      const gated = r.gate && !S.d.system[r.gate];
-      const dis = gated || (S.order === 'lr' && why);
-      return `<button data-rule="${r.id}" class="${S.rule === r.id ? 'on' : ''}" ${dis ? 'disabled' : ''} ` +
-        `title="${esc(r.summary + (why ? ' — ' + why : ''))}">${esc(r.name)}</button>`;
-    });
-    const later = PLANNED.filter((r) => r.group === g).map((r) =>
-      `<button disabled title="${esc(r.summary + ' — coming in step 2')}">${esc(r.name)}</button>`);
-    return `<div class="grp"><span class="gname">${g === 'Derived' ? 'Derived (later)' : g}</span>` +
-      `<div class="btns">${[...live, ...later].join('')}</div></div>`;
-  }).join('') + '</div>';
+  const button = (id: string, name: string, summary: string, gated: boolean) => {
+    const why = paletteProblem(env(), id, sel);
+    const dis = gated || (S.order === 'lr' && why);
+    return `<button data-rule="${id}" class="${S.rule === id ? 'on' : ''}" ${dis ? 'disabled' : ''} ` +
+      `title="${esc(summary + (why ? ' — ' + why : ''))}">${esc(name)}</button>`;
+  };
+  const groups: [string, string[]][] = [
+    ...(['Start', 'Connectives', 'Modal'] as const).map((g): [string, string[]] => [g,
+      RULES.filter((r) => r.group === g).map((r) => button(r.id, r.name, r.summary, !!r.gate && !S.d.system[r.gate]))]),
+    ['Derived', DERIVED.map((r) => button(r.id, r.name, `${r.summary} (Expands to: ${r.expands}.)`, false))],
+  ];
+  h += '<div class="palette">' + groups.map(([g, bs]) =>
+    `<div class="grp"><span class="gname">${g}</span><div class="btns">${bs.join('')}</div></div>`).join('') + '</div>';
   h += '<div class="detail" id="detail"></div>';
   h += '<p class="help">Typing: <code>-&gt;</code> <code>&amp;</code> <code>|</code> <code>~</code> ' +
     '<code>T</code> (⊤) <code>F</code> (⊥) <code>[]</code> <code>&lt;&gt;</code> <code>nu0</code> (ν<sub>0</sub>) ' +
@@ -109,23 +169,27 @@ function renderComposer() {
 function renderDetail() {
   const el = $('#detail');
   if (!el) return;
-  const r = S.rule ? ruleById(S.rule) : undefined;
-  if (!r) { el.innerHTML = '<span class="help">Pick a rule.</span>'; return; }
+  const id = S.rule;
+  const prim = id ? ruleById(id) : undefined, der = id ? derivedById(id) : undefined;
+  if (!id || (!prim && !der)) { el.innerHTML = '<span class="help">Pick a rule.</span>'; return; }
   const sel = S.sel.map((i) => S.d.lines[i]);
-  let h = `<div><span class="math" style="font-size:16px">${esc(r.name)}</span> &nbsp;` +
-    `<span class="help">${esc(r.summary)} (Lean: <code>${r.lean}</code>)</span></div>`;
-  const why = paletteProblem(env(), r.id, sel);
+  const about = prim ? `${esc(prim.summary)} (Lean: <code>${prim.lean}</code>)`
+    : `${esc(der!.summary)} (Expands to: ${esc(der!.expands)}.)`;
+  let h = `<div><span class="math" style="font-size:16px">${esc(ruleName(id))}</span> &nbsp;` +
+    `<span class="help">${about} <a href="#" data-explain="${id}">more</a></span></div>`;
+  const why = paletteProblem(env(), id, sel);
   if (why) { el.innerHTML = h + `<p class="err">${esc(why)}</p>`; return; }
-  const fs = fields(env(), S.d.lines, r.id, sel, S.ch, S.abbrev);
+  const fs = fields(env(), S.d.lines, id, sel, S.ch, S.abbrev);
   h += '<div class="params">' + fs.map((f) => {
     if (f.kind !== 'select') {
       const ph = f.kind === 'fml' ? 'e.g. [](p -> q)' : 'e.g. 1: []~p; 0: q';
       return `<label>${esc(f.label)} <input type="text" data-p="${f.key}" value="${esc(S.ch[f.key] ?? '')}" ` +
         `placeholder="${ph}" autocomplete="off" spellcheck="false"></label>`;
     }
-    if (S.ch[f.key] === undefined && f.options.length) S.ch[f.key] = f.options[0][0];
-    if (S.ch[f.key] !== undefined && !f.options.some(([v]) => v === S.ch[f.key]))
-      S.ch[f.key] = f.options[0]?.[0];
+    if (!f.options.some(([v]) => v === S.ch[f.key])) {
+      if (f.options.length) S.ch[f.key] = f.options[0][0];
+      else delete S.ch[f.key];
+    }
     return `<label>${esc(f.label)} <select data-p="${f.key}"${f.rerender ? ' data-rerender="1"' : ''}>` +
       f.options.map(([v, t]) => `<option value="${esc(v)}" ${S.ch[f.key] === v ? 'selected' : ''}>${esc(t)}</option>`)
         .join('') + '</select></label>';
@@ -138,11 +202,20 @@ function renderPreview() {
   const el = $('#preview');
   if (!el || !S.rule) return;
   try {
-    const { line, regAdd } = compose(env(), S.d.lines, S.rule, S.sel, S.ch);
-    el.innerHTML = '<div class="help">The new line:</div>' + lineHtml(line, { ...S.d.registry, ...regAdd }, {
-      index: null, selected: false, abbrev: S.abbrev, rule: line.rule, cites: line.cites, errors: [], badCites: [],
-    }) + '<div style="margin-top:6px"><button id="addLine">Add line</button></div>';
-    S.pending = { line, regAdd };
+    const { lines, regAdd } = compose(env(), S.d.lines, S.rule, S.sel, S.ch);
+    const par = { ...S.d.registry, ...regAdd }, n = S.d.lines.length;
+    const view = (L: Line, k: number, label?: string) => lineHtml(L, par, {
+      index: null, selected: false, abbrev: S.abbrev, rule: L.rule, cites: L.macro && label ? L.macro.cites : L.cites,
+      errors: [], badCites: [], label, extra: k >= 0 ? `will be line ${n + k + 1}` : undefined });
+    const last = lines[lines.length - 1];
+    const body = last.macro && !S.showSteps
+      ? view(last, lines.length - 1, ruleName(last.macro.rule)) +
+        `<div class="help">${lines.length} primitive line${lines.length > 1 ? 's' : ''}, hidden while the steps ` +
+        'of derived rules are not shown.</div>'
+      : lines.map((L, k) => view(L, k)).join('');
+    el.innerHTML = `<div class="help">The new line${lines.length > 1 ? 's' : ''}:</div>${body}` +
+      `<div style="margin-top:6px"><button id="addLine">Add line${lines.length > 1 ? 's' : ''}</button></div>`;
+    S.pending = { lines, regAdd };
   } catch (e) {
     S.pending = null;
     el.innerHTML = `<p class="err">${esc((e as Error).message)}</p>`;
@@ -150,17 +223,50 @@ function renderPreview() {
 }
 
 function renderAll() {
+  $<HTMLInputElement>('#abbrev').checked = S.abbrev;
+  $<HTMLInputElement>('#steps').checked = S.showSteps;
   renderSig(); renderSys(); renderLines(); renderComposer();
+}
+
+/* ---------------------------------------------------------------- the drawer */
+
+function openDrawer(id?: string) {
+  const body = $('#drawerBody');
+  if (!body.innerHTML) body.innerHTML = explainHtml();
+  $('#drawer').classList.add('open');
+  if (id) {
+    const el = document.getElementById(`explain-${id}`);
+    if (el) {
+      el.scrollIntoView({ block: 'start' });
+      el.classList.add('flash');
+      setTimeout(() => el.classList.remove('flash'), 1200);
+    }
+  }
 }
 
 /* ---------------------------------------------------------------- events */
 
 document.addEventListener('click', (ev) => {
   const t = ev.target as HTMLElement;
+  const ex = t.closest<HTMLElement>('[data-explain]');
+  if (ex) { ev.preventDefault(); openDrawer(ex.dataset.explain); return; }
+  if (t.id === 'explain') { openDrawer(); return; }
+  if (t.id === 'drawerClose') { $('#drawer').classList.remove('open'); return; }
+  const del = t.closest<HTMLElement>('[data-del]');
+  if (del) {
+    const gone = toDelete(S.d.lines, +del.dataset.del!);
+    const list = gone.map((g) => g + 1).join(', ');
+    if (confirm(gone.length > 1 ? `Delete lines ${list}? (They depend on line ${+del.dataset.del! + 1}.)`
+      : `Delete line ${list}?`)) {
+      S.d = deleteLines(S.d, gone);
+      resetComposer(); changed(); renderLines(); renderComposer();
+    }
+    return;
+  }
   const rel = t.closest<HTMLElement>('[data-rel]');
   if (rel) {
     S.d.signature.rels = S.d.signature.rels.filter((x) => x.name !== rel.dataset.rel);
-    recheck(); renderAll(); return;
+    changed(); renderAll(); return;
   }
   const ln = t.closest<HTMLElement>('.ln[data-line]');
   if (ln && ln.dataset.line !== '') {
@@ -175,29 +281,48 @@ document.addEventListener('click', (ev) => {
   if (t.dataset.act === 'clearsel') { S.sel = []; S.ch = {}; renderLines(); renderComposer(); return; }
   if (t.id === 'addLine' && S.pending) {
     Object.assign(S.d.registry, S.pending.regAdd);
-    S.d.lines.push(S.pending.line);
-    resetComposer(); recheck(); renderLines(); renderComposer(); return;
+    S.d.lines.push(...S.pending.lines);
+    resetComposer(); changed(); renderLines(); renderComposer(); return;
   }
-  if (t.id === 'undo') { S.d.lines.pop(); resetComposer(); recheck(); renderLines(); renderComposer(); return; }
+  if (t.id === 'undo' && S.d.lines.length) {
+    const lastI = S.d.lines.length - 1;
+    S.d = deleteLines(S.d, toDelete(S.d.lines, lastI));
+    resetComposer(); changed(); renderLines(); renderComposer(); return;
+  }
   if (t.id === 'clear') {
-    const d = emptyDerivation();
-    load({ ...d, signature: S.d.signature, system: S.d.system }, null); return;
+    if (S.d.lines.length && !confirm('Clear every line?')) return;
+    load({ ...emptyDerivation(), signature: S.d.signature, system: S.d.system }, null); return;
   }
+  if (t.id === 'save') { download(); return; }
+  if (t.id === 'open') { $<HTMLInputElement>('#file').click(); return; }
   if (t.id === 'relAdd') {
     const input = $<HTMLInputElement>('#relName'), v = input.value.trim();
     const bad = badSymbolName(S.d.signature, v);
     $('#relErr').textContent = bad;
-    if (!bad) { S.d.signature.rels.push({ name: v, arity: 0 }); input.value = ''; recheck(); renderAll(); }
+    if (!bad) { S.d.signature.rels.push({ name: v, arity: 0 }); input.value = ''; changed(); renderAll(); }
   }
 });
 
-document.addEventListener('change', (ev) => {
+document.addEventListener('change', async (ev) => {
   const t = ev.target as HTMLInputElement;
-  if (t.dataset.ax) { S.d.system[t.dataset.ax as Axiom] = t.checked; recheck(); renderAll(); return; }
-  if (t.name === 'ord') { S.order = t.value as 'lr' | 'rl'; renderComposer(); return; }
-  if (t.id === 'abbrev') { S.abbrev = t.checked; renderLines(); renderComposer(); return; }
+  if (t.dataset.ax) { S.d.system[t.dataset.ax as Axiom] = t.checked; changed(); renderAll(); return; }
+  if (t.name === 'ord') { S.order = t.value as 'lr' | 'rl'; changed(); renderComposer(); return; }
+  if (t.id === 'abbrev') { S.abbrev = t.checked; changed(); renderLines(); renderComposer(); return; }
+  if (t.id === 'steps') { S.showSteps = t.checked; S.sel = []; changed(); renderLines(); renderComposer(); return; }
+  if (t.id === 'file' && t.files?.[0]) {
+    try {
+      load(fromJSON(await t.files[0].text()), null);
+    } catch (e) {
+      alert(`Could not open the file: ${(e as Error).message}`);
+    }
+    t.value = '';
+    return;
+  }
   if (t.id === 'example') {
-    if (t.value !== '') load(buildExample(EXAMPLES[+t.value]), +t.value);
+    if (t.value === '') return;
+    if (S.d.lines.length && !confirm('Replace the current derivation with the example? (Save it first if you ' +
+      'want to keep it.)')) { t.value = ''; return; }
+    load(buildExample(EXAMPLES[+t.value]), +t.value);
     return;
   }
   if (t.dataset.p && t.tagName === 'SELECT') {
@@ -213,10 +338,19 @@ document.addEventListener('input', (ev) => {
 
 document.addEventListener('keydown', (ev) => {
   const t = ev.target as HTMLElement;
+  if (ev.key === 'Escape') $('#drawer').classList.remove('open');
   if (ev.key === 'Enter' && t.id === 'relName') $('#relAdd').click();
   if (ev.key === 'Enter' && t.dataset?.p && S.pending) $('#addLine').click();
 });
 
-$('#example').innerHTML = '<option value="">(start your own)</option>' +
+$('#example').innerHTML = '<option value="">(your derivation)</option>' +
   EXAMPLES.map((e, k) => `<option value="${k}">${esc(e.name)}</option>`).join('');
-load(buildExample(EXAMPLES[0]), 0);
+// `?example=N` opens an example (replacing the kept work), `&steps=1` shows derived rules' steps,
+// `&rules` or `&rules=ID` opens the explanations.
+const q = new URLSearchParams(location.search);
+const exQ = q.get('example');
+if (exQ !== null && EXAMPLES[+exQ]) {
+  if (q.has('steps')) S.showSteps = q.get('steps') !== '0';
+  load(buildExample(EXAMPLES[+exQ]), +exQ);
+} else if (!restore()) load(buildExample(EXAMPLES[0]), 0);
+if (q.has('rules')) openDrawer(q.get('rules') || undefined);

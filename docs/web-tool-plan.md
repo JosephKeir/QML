@@ -265,5 +265,30 @@ steps, in this order:
    * the rule explanations, in a side panel or a separate page (§6);
    * save and load as JSON;
    * deleting a line together with the lines that depend on it.
+   * **Done (2026-12-18).**
+     * **`∨E`** (`or_elim`). Each case's hypotheses must be exactly the `∨` line's plus its
+       disjunct at the focus. A case that does not use its disjunct is weakened first (`W`).
+       The lines may be cited in any order.
+     * **Derived rules** (`rules/derived.ts`): `□I`, `□E`, `◇I`, `◇E`, `¬I`, RAA.
+       * Each is a macro built from primitive steps. Every line it adds is checked as a
+         primitive line.
+       * The last line records the macro (`Line.macro`), and the checker runs it again.
+       * A toggle shows a derived rule as one line, or its steps bracketed.
+       * `◇I` reads φ at the successor: the node `l` is closed inside φ.
+       * `◇E` concludes `⊥` (from `◇φ` at `x`, and `⊥` with `φ` at a new leaf above `x`). A
+         general conclusion is then reached through RAA or `→I`.
+     * **Explanations:** a side drawer (the “Rules ?” button, and “more” beside each rule) shows
+       how to read a line, the formulas, the arrows per axiom, and each rule with its schema
+       `(T, H) ⊢ₓ φ ⟹ …`, conditions and Lean constructor (or what it expands to).
+     * **Save and load:**
+       * “Save file” and “Open file” use JSON (`core/serialize.ts`). A loaded file's shape is
+         checked, then every line is rechecked.
+       * Work is also kept in the browser (localStorage). Loading an example asks first.
+       * URL parameters: `?example=N`, `&steps=1`, `&rules=ID`.
+     * **Deleting:** the × on a line deletes it with every line depending on it. For a derived
+       rule the whole expansion goes. The page asks first, listing the lines; the rest are
+       renumbered and unused nodes dropped (`core/edit.ts`).
+     * **Examples:** two more, using derived rules: `□(p → q) → (◇p → ◇q)` and `¬□p → ◇¬p`.
+     * 51 tests pass, and `tsc` is clean.
 3. **Lean export.** A derivation is written as a Lean `Proof` term that `lake` checks. This settles
    how node numbers map to Lean's order (§6).
