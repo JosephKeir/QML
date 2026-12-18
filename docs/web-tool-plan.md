@@ -165,6 +165,7 @@ Separate packages under `web/src`, with dependencies in one direction:
    * function symbols and relation symbols of any arity;
    * `=` with its rules;
    * `∀`/`∃` at `base`, with variable declarations at nodes (`entries`).
+   * Planned in §9.
 3. **Modal types:** `ν.B`, `@t A`, `□A`; terms with addresses (`app`, `at`); `∀`/`∃` at those
    types.
 4. **Possible objects and the strong laws:**
@@ -187,6 +188,9 @@ Each stage lifts the stage check and adds rule modules. The data types stay as t
 * **Notation details:** ASCII forms and the hover text for strong rows.
 * **Rule explanations** (user, 2026-12-18). What each rule does, kept off the main screen: an
   optional side panel or a separate page. The palette's hover text stays as the short form.
+* **The logic's name** (user, 2026-12-18). It needs a proper name; "V14" is the Lean
+  development's version, not a name. Until it has one, the page says "the logic" (the header and
+  the export button were changed).
 * **Term lines for the first-order stages** (user's idea, 2026-12-18).
   * A term is placed at a node by a small derivation of its own, mirroring the formula lines:
     `⊢ t : A` at a node, in a context.
@@ -197,6 +201,7 @@ Each stage lifts the stage check and adds rule modules. The data types stay as t
     its premise `s = t`, so only the first three need a term line.
   * Term formation becomes nontrivial at stage 3 (modal types, `app` and `at` addresses), so
     term lines pay off most there.
+  * Decided: from stage 2 (§9.4).
 
 ## 7. Mock-up (2026-12-18)
 
@@ -340,3 +345,178 @@ steps, in this order:
    the type check, the tests and the build. It runs when `web/`, the exported examples file or the
    workflow changes. The tests include the check that `QML_v14_WebExamples.lean` matches the
    exporter, and the Lean workflow builds that file.
+
+## 9. Stage 2: first order at base type (draft, 2026-12-18)
+
+*(Draft; the user's decisions of 2026-12-18 are in §9.7.)*
+
+### 9.1 What Lean fixes
+
+* **Terms at `base`** are variables and function symbols applied to terms (`Term.var`,
+  `Term.func` through `Func.eval`). A constant is a nullary function symbol.
+  * A constant is a term at every node. Function symbols are interpreted world by world
+    (`Model.funcInterp`), so `c` at the focus is *`c` evaluated at the focus's world*.
+  * **The distinction to draw** (user, 2026-12-18) is between that and the *necessary object*
+    `c_□`, rather than "constants are not rigid".
+    * `c_□` is Lean's `Term.boxtm`: `nutm (atm ▢0 c)`, of type `□base` (`ν.@▢0 base`).
+    * It gives an object per world: `c`'s value at each successor.
+  * Stage 2 has only the first. `c_□` comes with the modal types (stage 3), as a term-line
+    derivation.
+* **A variable is local to its node.**
+  * `View.Ty` asks that a variable live at the focus. So a term at node `f` uses only the
+    variables declared at `f`.
+  * Hence `∀x □P(x)` is not a formula at this stage: inside `□` the focus is the new node, where
+    `x` is not visible. Speaking of an object at another world needs the modal types of stage 3,
+    and so do the Barcan forms.
+  * These are formulas: `□∀x P(x)`; `∀x (P(x) ∧ □q)`; `@1 P(y)` with `y` declared at node 1.
+* **Domains may be empty** (`QML_v14_ConsFO`: first-order logic with empty domains). No rule
+  gives an object for free, so `∀x P(x) → ∃x P(x)` needs a term, e.g. a constant.
+* **Free variables are entries.** Each is declared at a node of the context (`Layer.entries`).
+  Lean names them by position, `⟨p, .free n⟩`, the `n`th entry at `p`.
+  * A context includes another when each node's entries extend the other's *at the end*
+    (`Layer.Le`: a prefix).
+* **Bound variables are slots,** `⟨p, .bnd d⟩`, at the focus where the quantifier stands. `d` is
+  the tree's next slot number (`Ctx.sd`).
+* **The rules.**
+  * `all_intro`: the premise is in `Γ.addEntry`, a new entry at the focus, with the same
+    hypotheses. Since those lie in `Γ`, none mentions the new entry.
+  * `all_elim t` and `ex_intro t`: `t` is a term at the focus.
+  * `ex_elim`: the second premise is in `Γ.addEntry`, with `φ` of the new entry as a hypothesis
+    there. Its conclusion `χ` is weakened from `Γ`, so `χ` does not mention the new entry.
+  * `eq_intro t`: `t = t`, with `t` any term at the focus.
+  * `eq_elim s t`: from `s = t` and `φ[s]`, `φ[t]`. Here `φ` is abstracted over a slot at the
+    focus.
+    * So only occurrences read at the focus are rewritten, not those inside an `@t` to another
+      node.
+    * `c = d` equates `c` and `d` evaluated at the focus's world. Equality at the other worlds
+      is a claim about the necessary objects `c_□` and `d_□` (stages 3–4).
+
+### 9.2 Variables in the tool
+
+* **A variable registry,** like the node registry.
+  * A free variable gets a name, a node and its type (`base`) when first made, and keeps them.
+  * The same name is the same variable throughout the derivation. A name may be reused in
+    separate parts of the derivation, at its own node.
+  * Variable names are kept apart from the signature's symbols.
+* **A line's context gives each node a set of variables.** The row for a node reads
+  `x, y ; P(x), q`: variables, then hypotheses (the layout of `docs/tree-nd-layout.tex`).
+  * The hypotheses and the conclusion mention only variables in the context, each at its own
+    node, as the focus moves through `@`.
+  * Sets, not lists (user, 2026-12-18): the export orders them (§9.6).
+* **Colour** (user, 2026-12-18). Free variables have a colour of their own, distinct from
+  formulas, in the rows and inside formulas. Bound variables have a second colour (§9.3).
+* **Where variables come from:**
+  * start lines and `W` add variables at nodes, as they add nodes and hypotheses;
+  * `∀I` and `∃E` make the eigenvariable.
+
+### 9.3 Notation and the signature panel
+
+* **The signature panel** enables function and relation symbols of any arity.
+* **Input:**
+  * `P(x, f(y))` and `s = t`;
+  * `∀x φ` and `∃x φ`, typed `all x. φ` and `ex x. φ`, with buttons;
+  * `x` is a variable when it is declared (in the context, or by a quantifier around it), and
+    a constant when it is a nullary function symbol.
+* **Bound variables** (user, 2026-12-18): shown as someone would expect, `x₁`, `x₂`, …, in a
+  colour of their own. No `#1`-style indices on the page.
+  * Inside the tool they are locally nameless (de Bruijn indices), as nodes are, so formulas
+    compare up to renaming of bound variables.
+  * On the page, a quantifier binds `xₖ` with `k` its nesting depth in the formula: the
+    outermost binds `x₁`, one inside it `x₂`, and side-by-side quantifiers reuse the numbers.
+    * This is Lean's naming: a slot's name is the tree's next slot number (`Ctx.sd`), and a
+      line's context has no slots, so `xₖ` is slot `k − 1`.
+    * After `∀E` the inner quantifiers renumber (`x₂` becomes `x₁`), following the formula.
+  * Input: any binder name may be typed (`all y. P(y)`); it is printed back as `xₖ`. Typed in
+    ASCII as `x_1`.
+  * Free variables are named by the user, but not in the form `xₖ`, which is kept for bound
+    ones.
+
+### 9.4 Term lines
+
+*(User, 2026-12-18: in stage 2 already, to test the design; terms may compose function
+symbols.)*
+
+* **A term line** is `⊢ t : base` at a focus, in a *view*: a tree and its variables, with no
+  hypotheses. A Lean `Term σ V A` depends on the view `V` only.
+  * It is listed with the formula lines and numbered like them, with a mark of its own.
+* **The rules,** Lean's `Term` constructors at `base`:
+  * `var`: a variable declared at the focus gives `⊢ x : base`. It is a start line, in a view
+    of the user's choice, as for the other start lines.
+  * `fn f`: from term lines `t₁ … tₙ` in the same view, `⊢ f(t₁, …, tₙ) : base` (`Term.func`
+    through `Func.eval`).
+    * For a constant, `n = 0`, so it is a start line too.
+  * `W` weakens a term line, as it does a formula line: more nodes and variables.
+* **Use.** `∀E`, `∃I` and `=I` cite a term line whose view is the formula line's (tree,
+  variables, focus).
+  * When a formula line is picked, the composer offers the term lines that fit it, as chips in
+    the free-variable colour.
+* **Export.** Each term line is a `def` of type `Term σ V .base`, and the rules cite it.
+* **Stage 3** adds the other constructors: pairs, `nutm`, `atm`, `diatm`. Then `c_□` is the
+  derivation `c` at the new node, `atm`, `nutm`.
+
+### 9.5 The rules on the page
+
+* **`∀I`.**
+  * Cites a line with variable `y` at the focus, where no hypothesis mentions `y`.
+  * The conclusion is the premise's context without `y`, and `∀x φ` with `y` abstracted.
+* **`∀E`.** Cites `∀x φ` and a term line `t` at its focus. Gives `φ[t]`.
+* **`∃I`.**
+  * Cites `φ[t]` and a term line `t`, and asks for the target `∃x φ`, since which occurrences
+    of `t` to abstract is the user's choice.
+  * The tool checks that `φ[t]` is the premise.
+* **`∃E`.**
+  * Cites `∃x φ` in context `Γ`, and a line `χ` in `Γ` plus `y` at the focus, with `φ[y]`
+    assumed at the focus.
+  * `χ` must not mention `y`. The conclusion is `χ` in `Γ`, with `φ[y]` discharged.
+* **`=I`.** Cites a term line `t`. Gives `t = t` in the term line's view, with no
+  hypotheses; `W` adds more.
+* **`=E`.**
+  * Cites `s = t` and `ψ`, and asks for the target.
+  * The tool checks that the target is `ψ` with some occurrences of `s` at the focus replaced by
+    `t`, and finds the `φ` for export.
+* **Derived rules, later:** symmetry and transitivity of `=`, and the quantifier dualities
+  (`¬∀ ↔ ∃¬` and so on).
+
+### 9.6 Lean export
+
+* **`Ctx.ofPos` gains entries:** a count of `base` entries per position. Inclusion stays
+  decidable: entries form a prefix.
+* **Entry numbers** are assigned from the theorem upwards, as positions are (§8 step 3).
+  * The eigenvariable of `∀I` or `∃E` is the next entry at the focus.
+  * For `W`, the premise's entries in Lean are the shortest prefix of the conclusion's that holds
+    the premise's variables. Extra entries are harmless.
+  * So the tool can treat a node's variables as a set, and `W` can add them in any order.
+* **Slots:** the export computes Lean's slot numbers (`Ctx.sd`) from the tool's indices.
+* **Risk, to test first.** Lean must compute `WFF.inst` and `WFF.instFresh` on concrete formulas
+  by unfolding, as it computes `WFF.move` and `WFF.wk` now.
+  * A spike comes before the rules: hand-written `∀I`, `∀E`, `∃E` and `=E` proofs, checked with
+    `lake env lean`.
+  * If unfolding is blocked, the fallback is cast lemmas in `QML_v14_Export`.
+
+### 9.7 Decisions (user, 2026-12-18)
+
+* Term lines in stage 2 already, to test the design (§9.4).
+* Sets of variables per node, not ordered lists (§9.2).
+* Free variables coloured in the rows and inside formulas; bound variables `x₁, x₂, …` in a
+  second colour (§9.2, §9.3).
+* Constants: the distinction is between `c` at a world and the necessary object `c_□` (§9.1).
+* The logic needs a proper name, not "V14" (§6).
+
+### 9.8 Examples, and the order of work
+
+* **Examples:**
+  * `∀x(P(x) → Q(x)) → (∀x P(x) → ∀x Q(x))`;
+  * `∃x∀y R(x,y) → ∀y∃x R(x,y)`;
+  * `∀x P(x) → P(c)`, and `∀x P(x) → ∃x P(x)` with a constant;
+  * `∀x∀y (x = y → y = x)`;
+  * in K, `□∀x(P(x) → Q(x)) → (□∀x P(x) → □∀x Q(x))`;
+  * `□∀x P(x) → □P(c)`.
+* **Order of work:**
+  1. The Lean spike (§9.6): `inst` and `instFresh` unfold, and `Ctx.ofPos` with entries.
+  2. `core/`: terms, the variable registry, well-formedness, substitution and abstraction. Also
+     `notation/`, with the `xₖ` printing.
+  3. `rules/`: the term-line rules (`var`, `fn`, `W`), then `∀I`, `∀E`, `∃I`, `∃E`, `=I`,
+     `=E`, with tests.
+  4. `ui/`: the signature panel, colours, term lines, and the term chips.
+  5. `export/`: entries and slots, with the examples exported and checked by `lake`.
+  6. The rule explanations, the examples, and the stage check lifted to stage 2.

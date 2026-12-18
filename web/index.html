@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>QML V14 proof tool</title>
+<title>Proof tool: quantified modal logic</title>
 </head>
 <body>
 <header>
   <button id="explain" class="hdr-btn" title="What each rule does">Rules ?</button>
-  <h1>QML V14 — proof tool (stage 1: propositional)</h1>
-  <p>Write derivations in V14's tree-sequent natural deduction. The page computes arrows from the
+  <h1>Proof tool: quantified modal logic (stage 1: propositional)</h1>
+  <p>Write derivations in the logic's tree-sequent natural deduction. The page computes arrows from the
      system, checks formulas, and applies the primitive rules; every line is rechecked when the
      signature or the system changes.</p>
 </header>
@@ -63,7 +63,7 @@
       <span class="saved" id="saved"></span>
       <button id="save" title="Download the derivation as a JSON file">Save file</button>
       <button id="open" title="Load a derivation from a JSON file">Open file</button>
-      <button id="lean" title="Write the theorem as a Lean file (a V14 Proof term) to check with lake">Export to Lean</button>
+      <button id="lean" title="Write the theorem as a Lean file (a Lean Proof term) to check with lake">Export to Lean</button>
       <input type="file" id="file" accept=".json,application/json" hidden>
       <button id="undo">Remove last line</button>
       <button id="clear">Clear</button>
