@@ -8,7 +8,7 @@ export const emptySignature = (): Signature => ({ funcs: [], rels: [] });
  *  and `nu` are notation; `x₁`-style names are kept for bound variables. */
 export function badSymbolName(sig: Signature, name: string, varNames: string[] = []): string {
   if (!/^[A-Za-z][A-Za-z0-9']*$/.test(name)) return 'a name starts with a letter';
-  if (/^nu[0-9]*$/.test(name) || ['T', 'F', 'all', 'ex'].includes(name)) return `“${name}” is reserved`;
+  if (/^nu[0-9]*$/.test(name) || ['T', 'F', 'all', 'ex', 'base'].includes(name)) return `“${name}” is reserved`;
   if (/^x(_?[0-9]+)$/.test(name)) return `${name} is kept for bound variables`;
   if ([...sig.funcs, ...sig.rels].some((s) => s.name === name)) return 'already there';
   if (varNames.includes(name)) return 'already a variable';

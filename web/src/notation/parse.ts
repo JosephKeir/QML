@@ -8,9 +8,18 @@
  * In a term, a name bound by a quantifier around it is that bound variable; otherwise a nullary
  * function symbol of the signature is a constant; otherwise it is a free variable (checked against
  * the line's context later, by `wf`).  `x_1` and `x₁` are names like any other.
+ *
+ * Stage 3 (plan §10.2–10.4):
+ * * types: `base` (or `ι`), `1` (or `𝟙`), `A * B` (or `×`), `[]A`, `@1 A`, `nu. A`, parentheses;
+ *   a quantifier takes one after a colon, `all y:[]base φ` (a product in parentheses);
+ * * addresses: a name and steps, `y[1]` (a family at successor 1), `y@1` (read at 1), `y.1`,
+ *   `y.2`, and `y_1` for `y[1]@1` (a necessary object's value), `y_{1,#0}` for several;
+ * * terms: `()`, `<s, t>`, `@1 u`, `nu. u`, `[]u` (`ν. @▢0 u`: `[]c` is the necessary object
+ *   `c_□`).  World indices `#k` count every world binder around them: a formula's `ν` (and `[]`),
+ *   a type's, a term's own.
  */
 import { emptySignature, type Signature } from '../core/signature';
-import { BASE, bvar, BOT, fvar, neg, type Term, type WFF, type WRef } from '../core/syntax';
+import { BASE, BOT, neg, type Root, type Step, type Term, type Ty, type WFF, type WRef } from '../core/syntax';
 
 export class ParseError extends Error {}
 
@@ -20,7 +29,9 @@ const SYMS: [string, string][] = [
   ['->', 'imp'], ['→', 'imp'], ['&', 'and'], ['∧', 'and'], ['|', 'or'], ['∨', 'or'], ['~', 'neg'],
   ['¬', 'neg'], ['[]', 'box'], ['□', 'box'], ['<>', 'dia'], ['◇', 'dia'], ['(', '('], [')', ')'],
   ['@', 'at'], ['⊤', 'top'], ['⊥', 'bot'], ['ν', 'nu'], ['#', '#'], ['▢', '#'], ['_', '_'],
-  ['∀', 'all'], ['∃', 'ex'], ['=', '='], [',', ','], ['.', '.'],
+  ['∀', 'all'], ['∃', 'ex'], ['=', '='], [',', ','], ['.', '.'], ['[', '['], [']', ']'], ['{', '{'],
+  ['}', '}'], [':', ':'], ['*', '*'], ['×', '*'], ['ι', 'iota'], ['𝟙', 'one'], ['⟨', '<'], ['⟩', '>'],
+  ['<', '<'], ['>', '>'],
 ];
 
 function tokenize(s: string): Tok[] {
@@ -64,100 +75,217 @@ function tokenize(s: string): Tok[] {
   return toks;
 }
 
+/** An address step as typed; `route` is `_w` or `_{w, …}` (each `[w]@w`). */
+export type SStep = Step | { k: 'route'; ws: WRef[] };
+
 /** A term as typed: names not yet resolved. */
-export interface STerm { name: string; args: STerm[] | null }
+export type STerm =
+  | { k: 'name'; name: string; args: STerm[] | null; steps: SStep[] }
+  | { k: 'unit' }
+  | { k: 'pair'; a: STerm; b: STerm }
+  | { k: 'atm'; t: WRef; b: STerm }
+  | { k: 'nutm'; b: STerm }
+  | { k: 'box'; b: STerm };
 
 /** What the parser builds: formulas with `□` and `◇` still in them, names unresolved. */
 export type Surface =
   | { k: 'atom'; r: string; args: STerm[] }
   | { k: 'eq'; a: STerm; b: STerm }
-  | { k: 'all' | 'ex'; x: string; b: Surface }
+  | { k: 'all' | 'ex'; x: string; ty: Ty; b: Surface }
   | { k: 'top' } | { k: 'bot' }
   | { k: 'and' | 'or' | 'imp'; a: Surface; b: Surface }
   | { k: 'box' | 'dia'; b: Surface }
   | { k: 'nu'; m: WRef; b: Surface }
   | { k: 'goto'; t: WRef; b: Surface };
 
-export function parseSurface(s: string): Surface {
-  const toks = tokenize(s);
-  let k = 0;
-  const peek = () => toks[k];
-  const eat = (t: string) => {
-    if (!toks[k] || toks[k].t !== t) throw new ParseError(t === 'num' ? 'expected a number' : `expected ${t}`);
-    return toks[k++];
-  };
-  const ref = (): WRef => {
-    if (peek()?.t === '_') k++;
-    const tk = peek();
-    if (tk?.t === '#') { k++; return { bnd: eat('num').v as number }; }
-    if (tk?.t === 'num') { k++; return { free: tk.v as number }; }
+/** A parser over the tokens of `s`. */
+class P {
+  private toks: Tok[];
+  k = 0;
+  constructor(text: string) { this.toks = tokenize(text); }
+  peek(n = 0) { return this.toks[this.k + n]; }
+  done() { return this.k >= this.toks.length; }
+  eat(t: string) {
+    if (!this.toks[this.k] || this.toks[this.k].t !== t)
+      throw new ParseError(t === 'num' ? 'expected a number' : `expected ${t}`);
+    return this.toks[this.k++];
+  }
+  is(t: string, n = 0) { return this.peek(n)?.t === t; }
+
+  ref(): WRef {
+    if (this.is('_')) this.k++;
+    const tk = this.peek();
+    if (tk?.t === '#') { this.k++; return { bnd: this.eat('num').v as number }; }
+    if (tk?.t === 'num') { this.k++; return { free: tk.v as number }; }
     throw new ParseError('expected a node: a number, or #k for a bound branch');
-  };
+  }
+
+  /** A type: prefix forms bind tightly, `*` is right-associative. */
+  ty(): Ty {
+    const a = this.tyUn();
+    if (this.is('*')) { this.k++; return { k: 'prod', a, b: this.ty() }; }
+    return a;
+  }
+  tyUn(): Ty {
+    const tk = this.peek();
+    if (!tk) throw new ParseError('expected a type');
+    switch (tk.t) {
+      case 'box': this.k++; return { k: 'nu', b: { k: 'at', w: { bnd: 0 }, a: this.tyUn() } };
+      case 'at': { this.k++; const w = this.ref(); return { k: 'at', w, a: this.tyUn() }; }
+      case 'nu': this.k++; this.eat('.'); return { k: 'nu', b: this.tyUn() };
+      case 'iota': this.k++; return BASE;
+      case 'one': this.k++; return { k: 'unit' };
+      case 'num':
+        if (tk.v !== 1) throw new ParseError('a type: base, 1, A * B, []A, @1 A or nu. A');
+        this.k++;
+        return { k: 'unit' };
+      case 'id':
+        if (tk.v !== 'base') throw new ParseError(`${tk.v} is not a type (base, 1, A * B, []A, @1 A, nu. A)`);
+        this.k++;
+        return BASE;
+      case '(': { this.k++; const t = this.ty(); this.eat(')'); return t; }
+    }
+    throw new ParseError('expected a type');
+  }
+
+  /** A term. */
+  term(): STerm {
+    const tk = this.peek();
+    if (!tk) throw new ParseError('expected a term');
+    switch (tk.t) {
+      case 'box': this.k++; return { k: 'box', b: this.term() };
+      case 'at': { this.k++; const t = this.ref(); return { k: 'atm', t, b: this.term() }; }
+      case 'nu': this.k++; this.eat('.'); return { k: 'nutm', b: this.term() };
+      case '(':
+        this.k++;
+        if (this.is(')')) { this.k++; return { k: 'unit' }; }
+        { const t = this.term(); this.eat(')'); return t; }
+      case '<': {
+        this.k++;
+        const a = this.term();
+        this.eat(',');
+        const b = this.term();
+        this.eat('>');
+        return { k: 'pair', a, b };
+      }
+      case 'id': {
+        this.k++;
+        const args = this.is('(') ? this.argList() : null;
+        return { k: 'name', name: tk.v as string, args, steps: args ? [] : this.steps() };
+      }
+    }
+    throw new ParseError('expected a term');
+  }
+  argList(): STerm[] {
+    this.eat('(');
+    const args = [this.term()];
+    while (this.is(',')) { this.k++; args.push(this.term()); }
+    this.eat(')');
+    return args;
+  }
+  /** An address's steps after a name. */
+  steps(): SStep[] {
+    const out: SStep[] = [];
+    for (;;) {
+      if (this.is('[')) { this.k++; const w = this.ref(); this.eat(']'); out.push({ k: 'app', w }); continue; }
+      if (this.is('at') && (this.is('num', 1) || this.is('#', 1))) { this.k++; out.push({ k: 'at', w: this.ref() }); continue; }
+      if (this.is('.') && this.is('num', 1)) {
+        if (![1, 2].includes(this.peek(1)!.v as number)) throw new ParseError('a pair has the components .1 and .2');
+        this.k++;
+        out.push({ k: this.eat('num').v === 1 ? 'fst' : 'snd' });
+        continue;
+      }
+      if (this.is('_') && this.is('{', 1)) {
+        this.k += 2;
+        const ws = [this.ref()];
+        while (this.is(',')) { this.k++; ws.push(this.ref()); }
+        this.eat('}');
+        out.push({ k: 'route', ws });
+        continue;
+      }
+      if (this.is('_')) { this.k++; out.push({ k: 'route', ws: [this.ref()] }); continue; }
+      return out;
+    }
+  }
+}
+
+export function parseSurface(text: string): Surface {
+  const p = new P(text);
   const imp = (): Surface => {
     const a = or();
-    if (peek()?.t === 'imp') { k++; return { k: 'imp', a, b: imp() }; }
+    if (p.is('imp')) { p.k++; return { k: 'imp', a, b: imp() }; }
     return a;
   };
   const or = (): Surface => {
     let a = and();
-    while (peek()?.t === 'or') { k++; a = { k: 'or', a, b: and() }; }
+    while (p.is('or')) { p.k++; a = { k: 'or', a, b: and() }; }
     return a;
   };
   const and = (): Surface => {
     let a = un();
-    while (peek()?.t === 'and') { k++; a = { k: 'and', a, b: un() }; }
+    while (p.is('and')) { p.k++; a = { k: 'and', a, b: un() }; }
     return a;
   };
-  const term = (): STerm => {
-    const tk = peek();
-    if (tk?.t !== 'id') throw new ParseError('expected a term');
-    k++;
-    return { name: tk.v as string, args: peek()?.t === '(' ? argList() : null };
-  };
-  const argList = (): STerm[] => {
-    eat('(');
-    const args = [term()];
-    while (peek()?.t === ',') { k++; args.push(term()); }
-    eat(')');
-    return args;
-  };
-  /** An atom `P`, `P(t, …)`, or an equation `s = t`. */
-  const atomic = (name: string): Surface => {
-    const args = peek()?.t === '(' ? argList() : null;
-    if (peek()?.t === '=') {
-      k++;
-      return { k: 'eq', a: { name, args }, b: term() };
+  /** An atom `P`, `P(t, …)`, or an equation `s = t` (whose left side may be any term). */
+  const atomic = (): Surface => {
+    const save = p.k;
+    const tk = p.peek();
+    if (tk?.t === 'id' && !p.is('=', 1) && !p.is('[', 1) && !p.is('.', 1) && !p.is('_', 1) &&
+      !(p.is('at', 1) && (p.is('num', 2) || p.is('#', 2)))) {
+      p.k++;
+      const args = p.is('(') ? p.argList() : null;
+      if (!p.is('=')) return { k: 'atom', r: tk.v as string, args: args ?? [] };
+      p.k = save;
     }
-    return { k: 'atom', r: name, args: args ?? [] };
+    const a = p.term();
+    p.eat('=');
+    return { k: 'eq', a, b: p.term() };
   };
   const quant = (q: 'all' | 'ex'): Surface => {
-    const tk = peek();
+    const tk = p.peek();
     if (tk?.t !== 'id') throw new ParseError(`${q === 'all' ? '∀' : '∃'} needs a variable name`);
-    k++;
-    if (peek()?.t === '.') { k++; return { k: q, x: tk.v as string, b: imp() }; }
-    return { k: q, x: tk.v as string, b: un() };
+    p.k++;
+    let ty: Ty = BASE;
+    if (p.is(':')) { p.k++; ty = p.tyUn(); }
+    if (p.is('.')) { p.k++; return { k: q, x: tk.v as string, ty, b: imp() }; }
+    return { k: q, x: tk.v as string, ty, b: un() };
   };
   const un = (): Surface => {
-    const tk = peek();
+    const tk = p.peek();
     if (!tk) throw new ParseError('the formula ends too soon');
-    k++;
     switch (tk.t) {
-      case 'all': return quant('all');
-      case 'ex': return quant('ex');
-      case 'neg': return { k: 'imp', a: un(), b: { k: 'bot' } };
-      case 'box': return { k: 'box', b: un() };
-      case 'dia': return { k: 'dia', b: un() };
-      case 'nu': { const m = ref(); return { k: 'nu', m, b: un() }; }
-      case 'at': { const t = ref(); return { k: 'goto', t, b: un() }; }
-      case 'top': return { k: 'top' };
-      case 'bot': return { k: 'bot' };
-      case 'id': return atomic(tk.v as string);
-      case '(': { const f = imp(); eat(')'); return f; }
+      case 'all': p.k++; return quant('all');
+      case 'ex': p.k++; return quant('ex');
+      case 'neg': p.k++; return { k: 'imp', a: un(), b: { k: 'bot' } };
+      case 'box': p.k++; return { k: 'box', b: un() };
+      case 'dia': p.k++; return { k: 'dia', b: un() };
+      case 'nu': { p.k++; const m = p.ref(); return { k: 'nu', m, b: un() }; }
+      case 'at': { p.k++; const t = p.ref(); return { k: 'goto', t, b: un() }; }
+      case 'top': p.k++; return { k: 'top' };
+      case 'bot': p.k++; return { k: 'bot' };
+      case 'id': case '<': return atomic();
+      case '(': {
+        // A parenthesised formula, or a term on the left of `=` (`(s) = t`, `() = ()`).
+        const save = p.k;
+        p.k++;
+        let err: unknown = null;
+        try {
+          const f = imp();
+          p.eat(')');
+          if (!p.is('=')) return f;
+        } catch (e) { err = e; }
+        p.k = save;
+        try {
+          return atomic();
+        } catch (e) {
+          throw err ?? e;
+        }
+      }
     }
     throw new ParseError('unexpected symbol');
   };
   const f = imp();
-  if (k < toks.length) throw new ParseError('unexpected text after the formula');
+  if (!p.done()) throw new ParseError('unexpected text after the formula');
   return f;
 }
 
@@ -166,13 +294,37 @@ type Place = { free: number } | { lvl: number };
 const toRef = (p: Place, depth: number): WRef => ('free' in p ? { free: p.free } : { bnd: depth - 1 - p.lvl });
 const toPlace = (r: WRef, depth: number): Place => ('free' in r ? { free: r.free } : { lvl: depth - 1 - r.bnd });
 
-/** A typed term resolved: bound names (innermost first in `names`), constants, free variables. */
+const ROUTE = /^(.+)_([0-9]+)$/;
+
+/** A typed term resolved: bound names (innermost first in `names`), constants, free variables.
+ *  A name `y_1` that no quantifier binds is `y`'s value at 1 (names cannot contain `_`). */
 function resolveTerm(t: STerm, names: string[], sig: Signature): Term {
-  if (t.args) return { k: 'func', f: t.name, args: t.args.map((a) => resolveTerm(a, names, sig)) };
-  const i = names.indexOf(t.name);
-  if (i >= 0) return bvar(i);
-  if (sig.funcs.some((s) => s.name === t.name)) return { k: 'func', f: t.name, args: [] };
-  return fvar(t.name);
+  const go = (u: STerm) => resolveTerm(u, names, sig);
+  switch (t.k) {
+    case 'unit': return { k: 'unit' };
+    case 'pair': return { k: 'pair', a: go(t.a), b: go(t.b) };
+    case 'atm': return { k: 'atm', t: t.t, b: go(t.b) };
+    case 'nutm': return { k: 'nutm', b: go(t.b) };
+    case 'box': return { k: 'nutm', b: { k: 'atm', t: { bnd: 0 }, b: go(t.b) } };
+    case 'name': break;
+  }
+  if (t.args) return { k: 'func', f: t.name, args: t.args.map(go) };
+  let name = t.name, steps = t.steps;
+  const m = ROUTE.exec(name);
+  if (m && !names.includes(name)) {
+    name = m[1];
+    steps = [{ k: 'route', ws: [{ free: +m[2] }] }, ...steps];
+  }
+  const flat: Step[] = steps.flatMap((st): Step[] => (st.k === 'route'
+    ? st.ws.flatMap((w): Step[] => [{ k: 'app', w }, { k: 'at', w }]) : [st]));
+  const i = names.indexOf(name);
+  let root: Root;
+  if (i >= 0) root = { bnd: i };
+  else if (sig.funcs.some((s) => s.name === name)) {
+    if (flat.length) throw new ParseError(`${name} is a constant: it has no steps`);
+    return { k: 'func', f: name, args: [] };
+  } else root = { free: name };
+  return { k: 'var', v: { root, steps: flat } };
 }
 
 function expand(f: Surface, depth: number, focus: Place, names: string[], sig: Signature): WFF {
@@ -183,7 +335,7 @@ function expand(f: Surface, depth: number, focus: Place, names: string[], sig: S
   switch (f.k) {
     case 'atom': return { k: 'atom', r: f.r, args: f.args.map((t) => resolveTerm(t, names, sig)) };
     case 'eq': return { k: 'eq', a: resolveTerm(f.a, names, sig), b: resolveTerm(f.b, names, sig) };
-    case 'all': case 'ex': return { k: f.k, ty: BASE, b: expand(f.b, depth, focus, [f.x, ...names], sig) };
+    case 'all': case 'ex': return { k: f.k, ty: f.ty, b: expand(f.b, depth, focus, [f.x, ...names], sig) };
     case 'top': case 'bot': return { k: f.k };
     case 'and': case 'or': case 'imp':
       return { k: f.k, a: go(f.a, depth, focus), b: go(f.b, depth, focus) };
@@ -209,9 +361,17 @@ export function parseAt(text: string, focus: number, sig: Signature = emptySigna
 /** A term typed on its own (a term line's, or a rule's parameter). */
 export function parseTerm(text: string, sig: Signature = emptySignature()): Term {
   if (!text || !text.trim()) throw new ParseError('type a term');
-  const toks = tokenize(text);
-  // A term is an atom's argument: parse `P(t)` and take the argument.
-  const s = parseSurface(`P(${text})`);
-  if (s.k !== 'atom' || s.args.length !== 1 || !toks.length) throw new ParseError('expected one term');
-  return resolveTerm(s.args[0], [], sig);
+  const p = new P(text);
+  const t = p.term();
+  if (!p.done()) throw new ParseError('unexpected text after the term');
+  return resolveTerm(t, [], sig);
+}
+
+/** A type typed on its own (a variable's declaration). */
+export function parseTy(text: string): Ty {
+  if (!text || !text.trim()) throw new ParseError('type a type');
+  const p = new P(text);
+  const t = p.ty();
+  if (!p.done()) throw new ParseError('unexpected text after the type');
+  return t;
 }

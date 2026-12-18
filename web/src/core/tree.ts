@@ -46,10 +46,11 @@ export type ArrowWhy = 'edge' | 'T: loop' | 'B: converse' | '4: composite' | '5:
 
 /**
  * The tree's arrows (Lean `Tree.Arrow`): edges up the tree, closed under the system's weak axioms.
- * Lean's B and 5 also ask the end to be `Free` (not frozen by a term's own `ν`); every layer is
- * free until stage 3, so that condition is not checked yet.
+ * A *frozen* node (a term's own `ν`, stage 3) is moved into and not out of to older ones: B's
+ * converse and 5's Euclidean step start no arrow at it (Lean asks the node to be `Free`).
  */
-export function arrows(nodes: Tree, reg: Registry, sys: ModalSys): Map<string, ArrowWhy> {
+export function arrows(nodes: Tree, reg: Registry, sys: ModalSys,
+  frozen: ReadonlySet<number> = new Set()): Map<string, ArrowWhy> {
   const A = new Map<string, ArrowWhy>();
   const key = (a: number, b: number) => `${a},${b}`;
   const set = new Set(nodes);
@@ -65,15 +66,15 @@ export function arrows(nodes: Tree, reg: Registry, sys: ModalSys): Map<string, A
       if (!A.has(key(a, b))) { A.set(key(a, b), why); changed = true; }
     };
     for (const [a, b] of list) {
-      if (sys.B) add(b, a, 'B: converse');
+      if (sys.B && !frozen.has(b)) add(b, a, 'B: converse');
       for (const [c, d] of list) {
         if (sys.Four && b === c) add(a, d, '4: composite');
-        if (sys.Five && a === c) add(b, d, '5: Euclidean');
+        if (sys.Five && a === c && !frozen.has(b)) add(b, d, '5: Euclidean');
       }
     }
   }
   return A;
 }
 
-export const arrowWhy = (nodes: Tree, reg: Registry, sys: ModalSys, a: number, b: number) =>
-  arrows(nodes, reg, sys).get(`${a},${b}`);
+export const arrowWhy = (nodes: Tree, reg: Registry, sys: ModalSys, a: number, b: number,
+  frozen?: ReadonlySet<number>) => arrows(nodes, reg, sys, frozen).get(`${a},${b}`);

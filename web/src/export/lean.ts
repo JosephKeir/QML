@@ -339,6 +339,7 @@ class Exporter {
   private term(t: Term, vmap: VMap, binders: Pos[]): T {
     switch (t.k) {
       case 'var': {
+        if (t.v.steps.length) throw new ExportError('addresses with steps are exported from stage 3, step 5');
         const r = t.v.root;
         if ('free' in r) {
           const v = vmap.get(r.free);
@@ -380,6 +381,7 @@ class Exporter {
         case 'and': case 'or': case 'imp':
           return app(`.${g.k}`, go(g.a, ps, bd, focus, bound, binders), go(g.b, ps, bd, focus, bound, binders));
         case 'all': case 'ex':
+          if (g.ty.k !== 'base') throw new ExportError('quantifiers at other types are exported from stage 3, step 5');
           return app(`.${g.k}`, '.base', '.base', go(g.b, ps, bd, focus, bound, [...binders, focus]));
         case 'nu': {
           const m = ref(g.m), nw = [bd, ...m];

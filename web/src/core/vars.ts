@@ -17,7 +17,7 @@ export const isBoundStyle = (name: string): boolean => /^x(_?[0-9]+|[₀-₉]+)$
 export function badVarName(sig: Signature, vars: VarRegistry, name: string, node: number): string {
   if (isBoundStyle(name)) return `${name} is kept for bound variables (x₁, x₂, …)`;
   if (!/^[a-z][A-Za-z0-9']*$/.test(name)) return 'a variable starts with a lower-case letter';
-  if (/^nu[0-9]*$/.test(name)) return '“nu” is reserved';
+  if (/^nu[0-9]*$/.test(name) || name === 'base') return `“${name}” is reserved`;
   if ([...sig.funcs, ...sig.rels].some((s) => s.name === name)) return `${name} is a symbol of the signature`;
   const v = vars[name];
   if (v && v.node !== node) return `${name} is already a variable at node ${v.node}`;

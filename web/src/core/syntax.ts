@@ -10,7 +10,12 @@
  * Variables are locally nameless too (plan §9).  A free variable is its name, declared in the
  * derivation's variable registry at a node (Lean: an entry of that node's layer).  A bound one is an
  * index counting the quantifiers strictly between it and its binder (Lean: a slot, named by depth
- * instead; the export converts).  Node indices count `ν`s, variable indices count quantifiers.
+ * instead; the export converts).  Node indices count world binders, variable indices count
+ * quantifiers.
+ *
+ * World binders (stage 3, plan §10): a formula's `ν`, a type's `ν` (and `◇`), a term's own `ν`
+ * (`nutm`, and `diatm`).  A bound world index counts all of them between it and its binder, so a
+ * type or term inside a formula reads the formula's `ν`s by indices above its own binders.
  */
 
 /** A world reference (Lean `WRef`). */
@@ -65,21 +70,33 @@ export type WFF =
 /** A former the current stage does not support. */
 export class StageError extends Error {}
 
-/** The stage the tool is at: 2 = first order at `base`. */
-export const STAGE = 2;
+/** The stage the tool is at: 3 = modal types (`ν.B`, `@t A`, `□A`, products, `𝟙`). */
+export const STAGE = 3;
 
-/** Rejects what stage 2 does not support: modal types, their terms, addresses with steps, `◇⁰`. */
-export function stageCheckTerm(t: Term): void {
-  switch (t.k) {
-    case 'var':
-      if (t.v.steps.length) throw new StageError('addresses with steps come with stage 3');
-      return;
-    case 'func': t.args.forEach(stageCheckTerm); return;
-    default: throw new StageError('terms of modal types come with stage 3');
+const S4 = (what: string) => new StageError(`${what} comes with stage 4`);
+
+/** Rejects what stage 3 does not support: `◇A`, its terms and addresses, `◇⁰`. */
+export function stageCheckTy(ty: Ty): void {
+  switch (ty.k) {
+    case 'base': case 'unit': return;
+    case 'prod': stageCheckTy(ty.a); stageCheckTy(ty.b); return;
+    case 'nu': stageCheckTy(ty.b); return;
+    case 'at': stageCheckTy(ty.a); return;
+    case 'dia': throw S4('◇A');
   }
 }
-export function stageCheckTy(ty: Ty): void {
-  if (ty.k !== 'base') throw new StageError('quantifiers at types other than base come with stage 3');
+export function stageCheckAddr(a: Addr): void {
+  if (a.steps.some((st) => st.k === 'dia')) throw S4('a possible object\'s content');
+}
+export function stageCheckTerm(t: Term): void {
+  switch (t.k) {
+    case 'var': stageCheckAddr(t.v); return;
+    case 'func': t.args.forEach(stageCheckTerm); return;
+    case 'unit': return;
+    case 'pair': stageCheckTerm(t.a); stageCheckTerm(t.b); return;
+    case 'nutm': case 'atm': stageCheckTerm(t.b); return;
+    case 'diatm': throw S4('a possible object\'s term');
+  }
 }
 export function stageCheck(f: WFF): void {
   switch (f.k) {
@@ -89,7 +106,7 @@ export function stageCheck(f: WFF): void {
     case 'and': case 'or': case 'imp': stageCheck(f.a); stageCheck(f.b); return;
     case 'all': case 'ex': stageCheckTy(f.ty); stageCheck(f.b); return;
     case 'nu': case 'goto': stageCheck(f.b); return;
-    case 'opn': throw new StageError('◇⁰ comes with stage 4');
+    case 'opn': throw S4('◇⁰');
   }
 }
 
@@ -110,43 +127,81 @@ export const isNeg = (f: WFF): f is { k: 'imp'; a: WFF; b: { k: 'bot' } } =>
 export const isFree = (r: WRef): r is { free: number } => 'free' in r;
 export const isBnd = (r: WRef): r is { bnd: number } => 'bnd' in r;
 
-/** A term's world references (none at `base`: stage-2 terms are returned as they are). */
-function mapTermRefs(t: Term): Term {
-  stageCheckTerm(t);
-  return t;
-}
+/** A world-reference map: the reference and the number of world binders around it. */
+export type RefFn = (r: WRef, depth: number) => WRef;
 
-/** Every world reference, with the number of `ν`s it sits under.  Stage 1 and 2 formers. */
-export function mapRefs(f: WFF, fn: (r: WRef, depth: number) => WRef, depth = 0): WFF {
-  switch (f.k) {
-    case 'atom': return { k: 'atom', r: f.r, args: f.args.map(mapTermRefs) };
-    case 'eq': return { k: 'eq', a: mapTermRefs(f.a), b: mapTermRefs(f.b) };
-    case 'top': case 'bot': return f;
-    case 'and': case 'or': case 'imp':
-      return { k: f.k, a: mapRefs(f.a, fn, depth), b: mapRefs(f.b, fn, depth) };
-    case 'all': case 'ex': stageCheckTy(f.ty); return { k: f.k, ty: f.ty, b: mapRefs(f.b, fn, depth) };
-    case 'nu': return { k: 'nu', m: fn(f.m, depth), b: mapRefs(f.b, fn, depth + 1) };
-    case 'goto': return { k: 'goto', t: fn(f.t, depth), b: mapRefs(f.b, fn, depth) };
-    default: throw new StageError(`${f.k} is not in stage 2`);
+/** A type's world references: `ν` and `◇` bind one world. */
+export function mapTyRefs(ty: Ty, fn: RefFn, depth = 0): Ty {
+  switch (ty.k) {
+    case 'base': case 'unit': return ty;
+    case 'prod': return { k: 'prod', a: mapTyRefs(ty.a, fn, depth), b: mapTyRefs(ty.b, fn, depth) };
+    case 'nu': return { k: 'nu', b: mapTyRefs(ty.b, fn, depth + 1) };
+    case 'at': return { k: 'at', w: fn(ty.w, depth), a: mapTyRefs(ty.a, fn, depth) };
+    case 'dia': return { k: 'dia', a: mapTyRefs(ty.a, fn, depth + 1) };
   }
 }
 
+/** An address's world references (its `app`, `at`, `dia` steps). */
+export function mapAddrRefs(a: Addr, fn: RefFn, depth = 0): Addr {
+  return { root: a.root, steps: a.steps.map((st): Step => (st.k === 'fst' || st.k === 'snd' ? st
+    : { k: st.k, w: fn(st.w, depth) })) };
+}
+
+/** A term's world references: `nutm` and `diatm` bind one world (the term's own branch). */
+export function mapTermRefs(t: Term, fn: RefFn, depth = 0): Term {
+  switch (t.k) {
+    case 'var': return { k: 'var', v: mapAddrRefs(t.v, fn, depth) };
+    case 'func': return { k: 'func', f: t.f, args: t.args.map((a) => mapTermRefs(a, fn, depth)) };
+    case 'unit': return t;
+    case 'pair': return { k: 'pair', a: mapTermRefs(t.a, fn, depth), b: mapTermRefs(t.b, fn, depth) };
+    case 'nutm': return { k: 'nutm', b: mapTermRefs(t.b, fn, depth + 1) };
+    case 'atm': return { k: 'atm', t: fn(t.t, depth), b: mapTermRefs(t.b, fn, depth) };
+    case 'diatm': return { k: 'diatm', x: mapAddrRefs(t.x, fn, depth), b: mapTermRefs(t.b, fn, depth + 1) };
+  }
+}
+
+/** Every world reference of a formula, with the number of world binders around it. */
+export function mapRefs(f: WFF, fn: RefFn, depth = 0): WFF {
+  const tm = (t: Term) => mapTermRefs(t, fn, depth);
+  switch (f.k) {
+    case 'atom': return { k: 'atom', r: f.r, args: f.args.map(tm) };
+    case 'eq': return { k: 'eq', a: tm(f.a), b: tm(f.b) };
+    case 'top': case 'bot': return f;
+    case 'and': case 'or': case 'imp':
+      return { k: f.k, a: mapRefs(f.a, fn, depth), b: mapRefs(f.b, fn, depth) };
+    case 'all': case 'ex': return { k: f.k, ty: mapTyRefs(f.ty, fn, depth), b: mapRefs(f.b, fn, depth) };
+    case 'nu': return { k: 'nu', m: fn(f.m, depth), b: mapRefs(f.b, fn, depth + 1) };
+    case 'goto': return { k: 'goto', t: fn(f.t, depth), b: mapRefs(f.b, fn, depth) };
+    case 'opn': return { k: 'opn', y: mapAddrRefs(f.y, fn, depth), b: mapRefs(f.b, fn, depth) };
+  }
+}
+
+/** A reference put under `d` more binders: a bound one shifts, a free one stays. */
+const under = (w: WRef, d: number): WRef => (isBnd(w) ? { bnd: w.bnd + d } : w);
+
+/** Opening a binder (Lean `inst 0`): its index becomes `w`, the indices above drop. */
+const opener = (w: WRef): RefFn => (r, d) => {
+  if (!isBnd(r)) return r;
+  if (r.bnd === d) return under(w, d);
+  return r.bnd > d ? { bnd: r.bnd - 1 } : r;
+};
+/** Closing node `c` into a new outermost binder (Lean `abst 0`). */
+const closer = (c: number): RefFn => (r, d) => {
+  if (isFree(r)) return r.free === c ? { bnd: d } : r;
+  return r.bnd >= d ? { bnd: r.bnd + 1 } : r;
+};
+
 /** A `ν` body opened at node `v` (Lean `inst 0`): `▢0` becomes `v`, the indices above drop. */
-export const openAt = (body: WFF, v: number): WFF =>
-  mapRefs(body, (r, d) => {
-    if (!isBnd(r)) return r;
-    if (r.bnd === d) return { free: v };
-    return r.bnd > d ? { bnd: r.bnd - 1 } : r;
-  });
-
+export const openAt = (body: WFF, v: number): WFF => mapRefs(body, opener({ free: v }));
 /** Node `c` closed into a new outermost binder (the inverse of `openAt`). */
-export const closeAt = (f: WFF, c: number): WFF =>
-  mapRefs(f, (r, d) => {
-    if (isFree(r)) return r.free === c ? { bnd: d } : r;
-    return r.bnd >= d ? { bnd: r.bnd + 1 } : r;
-  });
+export const closeAt = (f: WFF, c: number): WFF => mapRefs(f, closer(c));
+/** The same for types (`ν.B`'s body) and terms (`nutm`'s). */
+export const openTy = (b: Ty, w: WRef): Ty => mapTyRefs(b, opener(w));
+export const closeTy = (b: Ty, c: number): Ty => mapTyRefs(b, closer(c));
+export const openTerm = (b: Term, w: WRef): Term => mapTermRefs(b, opener(w));
+export const closeTerm = (b: Term, c: number): Term => mapTermRefs(b, closer(c));
 
-/** The free nodes a formula mentions. */
+/** The free nodes a formula mentions (in its types and terms too). */
 export function freeNodes(f: WFF): Set<number> {
   const s = new Set<number>();
   mapRefs(f, (r) => {
@@ -158,34 +213,47 @@ export function freeNodes(f: WFF): Set<number> {
 
 /* ---------------------------------------------------------------- variables */
 
-/** A term with each variable replaced, given how many quantifiers it sits under. */
-export function mapTermVars(t: Term, fn: (r: Root, qd: number) => Term, qd: number): Term {
-  stageCheckTerm(t);
-  if (t.k === 'var') return fn(t.v.root, qd);
-  if (t.k === 'func') return { k: 'func', f: t.f, args: t.args.map((a) => mapTermVars(a, fn, qd)) };
-  return t;
+/** A variable occurrence's replacement: given the address, the quantifiers and the world binders
+ *  around it. */
+export type VarFn = (v: Addr, qd: number, depth: number) => Term;
+
+/** A term with each variable replaced. */
+export function mapTermVars(t: Term, fn: VarFn, qd: number, depth = 0): Term {
+  switch (t.k) {
+    case 'var': return fn(t.v, qd, depth);
+    case 'func': return { k: 'func', f: t.f, args: t.args.map((a) => mapTermVars(a, fn, qd, depth)) };
+    case 'unit': return t;
+    case 'pair': return { k: 'pair', a: mapTermVars(t.a, fn, qd, depth), b: mapTermVars(t.b, fn, qd, depth) };
+    case 'nutm': return { k: 'nutm', b: mapTermVars(t.b, fn, qd, depth + 1) };
+    case 'atm': return { k: 'atm', t: t.t, b: mapTermVars(t.b, fn, qd, depth) };
+    case 'diatm': throw S4('a possible object\'s term');
+  }
 }
 
-/** Every variable of a formula replaced, with the number of quantifiers it sits under. */
-export function mapVars(f: WFF, fn: (r: Root, qd: number) => Term, qd = 0): WFF {
-  const tm = (t: Term) => mapTermVars(t, fn, qd);
+/** Every variable of a formula replaced. */
+export function mapVars(f: WFF, fn: VarFn, qd = 0, depth = 0): WFF {
+  const tm = (t: Term) => mapTermVars(t, fn, qd, depth);
   switch (f.k) {
     case 'atom': return { k: 'atom', r: f.r, args: f.args.map(tm) };
     case 'eq': return { k: 'eq', a: tm(f.a), b: tm(f.b) };
     case 'top': case 'bot': return f;
-    case 'and': case 'or': case 'imp': return { k: f.k, a: mapVars(f.a, fn, qd), b: mapVars(f.b, fn, qd) };
-    case 'all': case 'ex': return { k: f.k, ty: f.ty, b: mapVars(f.b, fn, qd + 1) };
-    case 'nu': return { k: 'nu', m: f.m, b: mapVars(f.b, fn, qd) };
-    case 'goto': return { k: 'goto', t: f.t, b: mapVars(f.b, fn, qd) };
-    default: throw new StageError(`${f.k} is not in stage 2`);
+    case 'and': case 'or': case 'imp':
+      return { k: f.k, a: mapVars(f.a, fn, qd, depth), b: mapVars(f.b, fn, qd, depth) };
+    case 'all': case 'ex': return { k: f.k, ty: f.ty, b: mapVars(f.b, fn, qd + 1, depth) };
+    case 'nu': return { k: 'nu', m: f.m, b: mapVars(f.b, fn, qd, depth + 1) };
+    case 'goto': return { k: 'goto', t: f.t, b: mapVars(f.b, fn, qd, depth) };
+    case 'opn': throw S4('◇⁰');
   }
 }
 
+const same = (v: Addr): Term => ({ k: 'var', v });
+const withRoot = (v: Addr, root: Root): Term => ({ k: 'var', v: { root, steps: v.steps } });
+
 /** The free variables of a term. */
 export function termFreeVars(t: Term, out = new Set<string>()): Set<string> {
-  mapTermVars(t, (r) => {
-    if ('free' in r) out.add(r.free);
-    return { k: 'var', v: { root: r, steps: [] } };
+  mapTermVars(t, (v) => {
+    if ('free' in v.root) out.add(v.root.free);
+    return same(v);
   }, 0);
   return out;
 }
@@ -193,9 +261,9 @@ export function termFreeVars(t: Term, out = new Set<string>()): Set<string> {
 /** The free variables of a formula. */
 export function freeVars(f: WFF): Set<string> {
   const out = new Set<string>();
-  mapVars(f, (r) => {
-    if ('free' in r) out.add(r.free);
-    return { k: 'var', v: { root: r, steps: [] } };
+  mapVars(f, (v) => {
+    if ('free' in v.root) out.add(v.root.free);
+    return same(v);
   });
   return out;
 }
@@ -203,28 +271,46 @@ export function freeVars(f: WFF): Set<string> {
 /** A term with no bound variables (what may be put for one). */
 export const closedTerm = (t: Term): boolean => {
   let ok = true;
-  mapTermVars(t, (r) => {
-    if ('bnd' in r) ok = false;
-    return { k: 'var', v: { root: r, steps: [] } };
+  mapTermVars(t, (v) => {
+    if ('bnd' in v.root) ok = false;
+    return same(v);
   }, 0);
   return ok;
 };
 
-/** A quantifier's body opened at a term (Lean `WFF.inst`): index 0 becomes `t`, those above drop. */
+/** A term read through address steps (Lean `SubE.projTm`): a pair's components, `nutm u`'s value at
+ *  `w` (`u` with its own branch sent to `w`), `atm`'s body; a variable takes the steps on. */
+export function project(t: Term, steps: Step[]): Term {
+  let u = t;
+  for (const st of steps) {
+    if (u.k === 'var') { u = { k: 'var', v: { root: u.v.root, steps: [...u.v.steps, st] } }; continue; }
+    if ((st.k === 'fst' || st.k === 'snd') && u.k === 'pair') { u = st.k === 'fst' ? u.a : u.b; continue; }
+    if (st.k === 'app' && u.k === 'nutm') { u = openTerm(u.b, st.w); continue; }
+    if (st.k === 'at' && u.k === 'atm' && deepEqual(u.t, st.w)) { u = u.b; continue; }
+    throw new Error(`a ${st.k} step does not fit the term (${u.k})`);
+  }
+  return u;
+}
+
+/** A quantifier's body opened at a term (Lean `WFF.inst`): index 0 becomes `t`, read through each
+ *  occurrence's steps (`project`); the indices above drop.  `t` is closed, so it needs no shifting
+ *  under the binders it lands in. */
 export function instVar(body: WFF, t: Term): WFF {
   if (!closedTerm(t)) throw new Error('instVar: the term has bound variables');
-  return mapVars(body, (r, qd) => {
-    if ('free' in r) return { k: 'var', v: { root: r, steps: [] } };
-    if (r.bnd === qd) return t;
-    return bvar(r.bnd > qd ? r.bnd - 1 : r.bnd);
+  return mapVars(body, (v, qd) => {
+    const r = v.root;
+    if ('free' in r) return same(v);
+    if (r.bnd === qd) return project(t, v.steps);
+    return withRoot(v, { bnd: r.bnd > qd ? r.bnd - 1 : r.bnd });
   });
 }
 
 /** A free variable closed into a new outermost quantifier's index (the inverse of `instVar`). */
 export function absVar(f: WFF, name: string): WFF {
-  return mapVars(f, (r, qd) => {
-    if ('free' in r) return r.free === name ? bvar(qd) : { k: 'var', v: { root: r, steps: [] } };
-    return bvar(r.bnd >= qd ? r.bnd + 1 : r.bnd);
+  return mapVars(f, (v, qd) => {
+    const r = v.root;
+    if ('free' in r) return r.free === name ? withRoot(v, { bnd: qd }) : same(v);
+    return withRoot(v, { bnd: r.bnd >= qd ? r.bnd + 1 : r.bnd });
   });
 }
 
@@ -235,7 +321,7 @@ export function absVar(f: WFF, name: string): WFF {
  */
 export function abstractPair(from: WFF, to: WFF, s: Term, t: Term): WFF | null {
   const keep = (u: Term, qd: number): Term =>
-    mapTermVars(u, (r) => ('bnd' in r && r.bnd >= qd ? bvar(r.bnd + 1) : { k: 'var', v: { root: r, steps: [] } }), qd);
+    mapTermVars(u, (v) => ('bnd' in v.root && v.root.bnd >= qd ? withRoot(v, { bnd: v.root.bnd + 1 }) : same(v)), qd);
   const term = (a: Term, b: Term, qd: number): Term | null => {
     if (deepEqual(a, b)) return keep(a, qd);
     if (deepEqual(a, s) && deepEqual(b, t)) return bvar(qd);

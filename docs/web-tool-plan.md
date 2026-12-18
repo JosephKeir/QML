@@ -877,3 +877,27 @@ with `--strict`; the hand-written checks below build with axioms `propext` and `
   introductions, the stage check; (3) rules, with `WFF.move` on types and addresses; (4) UI:
   typed quantifiers and variables, term lines' new rules, frozen leaves; (5) export; (6) examples
   and explanations.
+
+* **Step 2, the core: done (2026-12-18, uncommitted).**
+  * `syntax.ts`: the stage is 3 (`◇A`, its terms and steps, `◇⁰` refused). World references are
+    mapped into types (`mapTyRefs`), addresses and terms (`mapTermRefs`), so `openAt`, `closeAt`
+    and `freeNodes` reach them; a bound world index counts every world binder around it (a
+    formula's `ν`, a type's `ν`, a term's own `ν`). `openTy`/`closeTy`, `openTerm`/`closeTerm`.
+  * **Substitution through introductions:** `instVar` reads each occurrence's steps through the
+    term put for the variable (`project`, Lean's `SubE.projTm`): `.1`/`.2` into pairs, `[w]`
+    into `ν. u` (its branch sent to `w`), `@w` into `@w u`; a variable takes the steps on.
+  * `wf.ts`: one checker carrying the view (nodes, parents, frozen nodes): types (`Tree.WfTy`, a
+    `ν` body at a frozen new branch, the node staying), addresses (`Tree.Ref`, `Addr.pos`),
+    terms by their introductions (a `ν. u` body at a frozen new branch of the focus, its type
+    closed over it), atoms and `=` at `ι`, quantifiers at any well-formed type, a context's
+    variables' types at their nodes. `termType`, `wfType`.
+  * `tree.ts`: `arrows` takes frozen nodes (no B converse or 5 step out of one, as Lean's
+    `Free`).
+  * Notation: typed quantifiers `all y:[]base φ` (`∀x₁:□ι`), types `base` `1` `A * B` `[]A`
+    `@1 A` `nu. A`, addresses `y[1]` `y@1` `y.1` `y.2` `y_1` `y_{1,#0}`, terms `()` `<s, t>`
+    `@1 u` `nu. u` `[]u`; printed with `ι`, `𝟙`, `×`, `□`, routes `y_{1,▢0}` (raw with
+    abbreviations off). `parseTy`; `base` reserved as a name.
+  * The exporter refuses addresses with steps and typed quantifiers until step 5.
+  * Tests: 9 new (`test/stage3core.test.ts`), 115 in all.
+  * **Left for step 3:** frozen nodes in a line's view (the `nu` term rule's leaves), and the
+    rules moving nodes inside types and addresses (they use `mapRefs`, which now reaches them).

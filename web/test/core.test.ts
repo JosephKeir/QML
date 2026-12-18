@@ -41,9 +41,12 @@ describe('formulas', () => {
     expect(openAt(closeAt(f, 1), 1)).toEqual(f);
     expect(freeNodes(closeAt(f, 1)).has(1)).toBe(false);
   });
-  it('rejects later formers at stage 2', () => {
-    expect(() => stageCheck({ k: 'eq', a: { k: 'unit' }, b: { k: 'unit' } })).toThrow(StageError);
-    expect(() => stageCheck({ k: 'atom', r: 'p', args: [{ k: 'unit' }] })).toThrow('stage 3');
+  it('rejects later formers at stage 3', () => {
+    expect(() => stageCheck({ k: 'all', ty: { k: 'dia', a: { k: 'base' } }, b: { k: 'top' } })).toThrow(StageError);
+    expect(() => stageCheck({ k: 'opn', y: { root: { free: 'y' }, steps: [] }, b: { k: 'top' } })).toThrow('stage 4');
+    // Stage-3 terms pass the stage check; = still wants base terms.
+    expect(() => stageCheck({ k: 'eq', a: { k: 'unit' }, b: { k: 'unit' } })).not.toThrow();
+    expect(wfProblem(env(), { k: 'eq', a: { k: 'unit' }, b: { k: 'unit' } }, [0], 0, [])).toMatch('must be of type ι, not 𝟙');
   });
   it('well-formedness follows the arrows', () => {
     const t = [0, 1, 2, 3];

@@ -6,8 +6,13 @@
  * Variables (plan §9.3): a quantifier binds `xₖ`, `k` its nesting depth in the formula (Lean's slot
  * number plus one); free variables are shown by name.  In HTML they carry the classes `fv` and `bv`,
  * for their two colours.
+ *
+ * Stage 3 (plan §10): types `ι` (base), `𝟙`, `A × B`, `ν.B`, `@t A`, and `□A` for `ν.@▢0 A`.  Terms
+ * `()`, `⟨s, t⟩`, `@t u`, `ν. u`, and `□u` for `ν. @▢0 u`.  Addresses show their steps raw, `y[1]`,
+ * `y@1`, `y.1`, `y.2`, or, with abbreviations on, a necessary object's value `y[w]@w` as `y_w`
+ * (several in a row: `y_{1,▢0}`, the write-up's route notation).
  */
-import { isNeg, type Term, type WFF, type WRef } from '../core/syntax';
+import { isNeg, type Addr, type Term, type Ty, type WFF, type WRef } from '../core/syntax';
 import { nodeName } from '../core/wf';
 
 export interface PrintOpts { abbrev: boolean; html: boolean }
@@ -30,25 +35,84 @@ const subDigits = (n: number) => String(n).split('').map((d) => SUBS[+d]).join('
 const boundName = (qd: number, html: boolean) =>
   html ? `<span class="bv">x<sub>${qd + 1}</sub></span>` : `x${subDigits(qd + 1)}`;
 
+const refOf = (r: WRef, o: PrintOpts) => ('free' in r ? nodeName(r.free)
+  : o.html ? `<span class="bi">${r.bnd}</span>` : `▢${r.bnd}`);
+
+/** A type, with its precedence: 3 atoms, 2 prefix, 1 ×. */
+function tyPrec(ty: Ty, o: PrintOpts): [string, number] {
+  const pre = (op: string, a: Ty): [string, number] => {
+    const [x, p] = tyPrec(a, o);
+    return [op + (p < 2 ? `(${x})` : x), 2];
+  };
+  switch (ty.k) {
+    case 'base': return ['ι', 3];
+    case 'unit': return ['𝟙', 3];
+    case 'prod': {
+      const [x, px] = tyPrec(ty.a, o), [y, py] = tyPrec(ty.b, o);
+      return [`${px <= 1 ? `(${x})` : x} × ${py < 1 ? `(${y})` : y}`, 1];
+    }
+    case 'nu':
+      if (o.abbrev && ty.b.k === 'at' && 'bnd' in ty.b.w && ty.b.w.bnd === 0) return pre('□', ty.b.a);
+      return pre('ν.', ty.b);
+    case 'at': return pre(`@${refOf(ty.w, o)} `, ty.a);
+    case 'dia': return pre('◇', ty.a);
+  }
+}
+
+export const printTy = (ty: Ty, o: PrintOpts): string => tyPrec(ty, o)[0];
+export const printTyText = (ty: Ty, abbrev = true): string => printTy(ty, { abbrev, html: false });
+
+/** An address, read under `qd` quantifiers. */
+export function printAddr(a: Addr, o: PrintOpts, qd = 0): string {
+  const r = a.root;
+  let s = 'free' in r ? (o.html ? `<span class="fv">${esc(r.free)}</span>` : r.free)
+    : r.bnd < qd ? boundName(qd - 1 - r.bnd, o.html) : `‹unbound ${r.bnd}›`;
+  const st = a.steps;
+  for (let i = 0; i < st.length;) {
+    const x = st[i], y = st[i + 1];
+    if (o.abbrev && x.k === 'app' && y?.k === 'at' && JSON.stringify(x.w) === JSON.stringify(y.w)) {
+      const route: string[] = [];
+      while (st[i]?.k === 'app' && st[i + 1]?.k === 'at' &&
+        JSON.stringify((st[i] as { w: WRef }).w) === JSON.stringify((st[i + 1] as { w: WRef }).w)) {
+        route.push(refOf((st[i] as { w: WRef }).w, o));
+        i += 2;
+      }
+      const plain = route.length === 1 && /^[0-9]+$/.test(route[0]);
+      s += o.html ? `<sub>${route.join(',')}</sub>` : plain ? `_${route[0]}` : `_{${route.join(',')}}`;
+      continue;
+    }
+    switch (x.k) {
+      case 'fst': s += '.1'; break;
+      case 'snd': s += '.2'; break;
+      case 'app': s += `[${refOf(x.w, o)}]`; break;
+      case 'at': s += `@${refOf(x.w, o)}`; break;
+      case 'dia': s += `◇${refOf(x.w, o)}`; break;
+    }
+    i++;
+  }
+  return s;
+}
+
 /** A term, read under `qd` quantifiers. */
 export function printTerm(t: Term, o: PrintOpts, qd = 0): string {
   switch (t.k) {
-    case 'var': {
-      const r = t.v.root;
-      if ('free' in r) return o.html ? `<span class="fv">${esc(r.free)}</span>` : r.free;
-      return r.bnd < qd ? boundName(qd - 1 - r.bnd, o.html) : `‹unbound ${r.bnd}›`;
-    }
+    case 'var': return printAddr(t.v, o, qd);
     case 'func': {
       const f = o.html ? esc(t.f) : t.f;
       return t.args.length ? `${f}(${t.args.map((a) => printTerm(a, o, qd)).join(', ')})` : f;
     }
+    case 'unit': return '()';
+    case 'pair': return `⟨${printTerm(t.a, o, qd)}, ${printTerm(t.b, o, qd)}⟩`;
+    case 'atm': return `@${refOf(t.t, o)} ${printTerm(t.b, o, qd)}`;
+    case 'nutm':
+      if (o.abbrev && t.b.k === 'atm' && 'bnd' in t.b.t && t.b.t.bnd === 0) return `□${printTerm(t.b.b, o, qd)}`;
+      return `ν. ${printTerm(t.b, o, qd)}`;
     default: return `‹${t.k}›`;
   }
 }
 
 export function print(f: WFF, focus: number, o: PrintOpts): string {
-  const ref = (r: WRef) => ('free' in r ? nodeName(r.free)
-    : o.html ? `<span class="bi">${r.bnd}</span>` : `▢${r.bnd}`);
+  const ref = (r: WRef) => refOf(r, o);
   const sub = (s: string) => (o.html ? `<sub>${s}</sub>` : `_${s}`);
   let qd = 0; // quantifiers around the part being printed
   // -> [text, precedence]: 5 atoms, 4 prefix, 3 ∧, 2 ∨, 1 →.
@@ -69,7 +133,7 @@ export function print(f: WFF, focus: number, o: PrintOpts): string {
       }
       case 'eq': return [`${printTerm(g.a, o, qd)} = ${printTerm(g.b, o, qd)}`, 3.5];
       case 'all': case 'ex': {
-        const name = boundName(qd, o.html);
+        const name = boundName(qd, o.html) + (g.ty.k === 'base' ? '' : `:${printTy(g.ty, o)}`);
         qd++;
         const r = pre(`${g.k === 'all' ? '∀' : '∃'}${name} `, g.b, depth, at);
         qd--;
