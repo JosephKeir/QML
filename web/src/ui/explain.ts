@@ -55,6 +55,27 @@ const E: Record<string, Entry> = {
       'being global, may be at c).',
     why: 'Simpson\'s labelled ◇E, like ∃E: whatever follows from some successor where φ holds, without ' +
       'depending on which successor, follows from ◇φ. Since ◇ is ¬□¬ here, its expansion uses RAA.' },
+  allI: { schema: '(T + y, H) ⊢_x φ[y] ⟹ (T, H) ⊢_x ∀x₁ φ',
+    conditions: 'y is a variable declared at the focus x; no hypothesis mentions it. It leaves the context.',
+    why: 'Nothing is assumed about y, so φ holds of every object at x. Lean: the premise has a new entry at ' +
+      'the focus (Ctx.addEntry).' },
+  allE: { schema: '(T, H) ⊢_x ∀x₁ φ,  T ⊢_x t : base ⟹ (T, H) ⊢_x φ[t]',
+    conditions: 'The term line has the same tree, variables and focus.' },
+  exI: { schema: '(T, H) ⊢_x φ[t],  T ⊢_x t : base ⟹ (T, H) ⊢_x ∃x₁ φ',
+    conditions: 'You give the target ∃x₁ φ: which occurrences of t become x₁ is your choice.' },
+  exE: { schema: '(T, H) ⊢_x ∃x₁ φ,  (T + y, H ∪ {φ[y]@x}) ⊢_x χ ⟹ (T, H) ⊢_x χ',
+    conditions: 'y is a new variable at the focus x; χ does not mention it.',
+    why: 'Domains may be empty: ∃ is the only way, besides a term, to get an object.' },
+  eqI: { schema: 'T ⊢_x t : base ⟹ (T, ∅) ⊢_x t = t' },
+  eqE: { schema: '(T, H) ⊢_x s = t,  (T, H) ⊢_x φ[s] ⟹ (T, H) ⊢_x φ[t]',
+    conditions: 'Only occurrences read at the focus are rewritten, not those inside @ to another node.',
+    why: 's = t says that s and t, evaluated at the focus\'s world, agree; it says nothing of their values ' +
+      'elsewhere, which is a claim about the corresponding necessary objects (stage 3).' },
+  var: { schema: '⟹ T ⊢_x y : base,  y declared at x in T',
+    conditions: 'A variable is a term only at its own node.' },
+  fn: { schema: 'T ⊢_x t₁ : base, …, T ⊢_x tₙ : base ⟹ T ⊢_x f(t₁, …, tₙ) : base',
+    conditions: 'One term line per argument, all with the same tree, variables and focus. A constant ' +
+      '(n = 0) starts in any view.' },
   Wt: { schema: 'T ⊢_x t : A ⟹ T′ ⊢_x t : A',
     conditions: 'T ⊆ T′: more nodes, more variables. A term line has no hypotheses.' },
   negI: { schema: '(T, H ∪ {φ@y}) ⊢ ⊥ ⟹ (T, H) ⊢_y ¬φ' },
@@ -96,7 +117,8 @@ export function explainHtml(): string {
     '<p>The arrows are closed under the chosen axioms (so with T, B and 4 every pair of nodes is ' +
     'linked). Lean: <code>Tree.Arrow</code>.</p>' +
     '<h3>Schemas</h3><p><span class="math">(T, H) ⊢_x φ</span>: tree T, hypotheses H (each at a node), ' +
-    'focus x. <span class="math">T + c</span>: T with a leaf c added.</p>';
+    'focus x. <span class="math">T + c</span>: T with a leaf c added; <span class="math">T + y</span>: ' +
+    'T with a variable y declared at the focus. <span class="math">T ⊢_x t : base</span>: a term line.</p>';
   for (const g of groups) {
     const rs = RULES.filter((x) => x.group === g);
     if (!rs.length) continue;

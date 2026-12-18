@@ -578,6 +578,32 @@ symbols.)*
        examples and their Lean export are unchanged.
   3. `rules/`: the term-line rules (`var`, `fn`, `W`), then `∀I`, `∀E`, `∃I`, `∃E`, `=I`,
      `=E`, with tests.
+     **Done (2026-12-18).**
+     * **Term lines** (`rules/terms.ts`).
+       * `var`: a variable declared at the focus, started in a view of your choice.
+       * `fn f`: from one term line per argument, all in one view and at one focus. A constant
+         (`n = 0`) starts in any view. Functions compose.
+       * `Wt` (step 2) weakens a term line.
+     * **Quantifiers and `=`** (`rules/quantifiers.ts`). Each matches its Lean constructor:
+       * `∀I`: the eigenvariable is declared at the focus, no hypothesis mentions it, and it leaves
+         the context.
+       * `∀E` and `∃I` cite a term line in the formula line's view (tree, variables, focus).
+         `∃I` takes the target `∃x₁ φ`.
+       * `∃E`: the second line's variables are the `∃` line's plus `y` at the focus. Its
+         hypotheses are exactly the `∃` line's plus `φ[y]` there, and `χ` does not mention
+         `y`. The lines may be cited in either order.
+       * `=I`: a term line gives `t = t`, with no hypotheses; `W` adds them.
+       * `=E` takes the target. The tool finds the `φ` with `φ[s]` the line and `φ[t]` the target
+         (`abstractPair`), and checks that its slot is read at the focus. So an occurrence
+         inside `@` to another node is not rewritten.
+     * The explanations cover all eight rules, and the schemas' legend explains `T + y` and term
+       lines.
+     * **Tests:** 13 new in `test/stage2rules.test.ts`, 89 in all.
+       * Theorems: `∀x(P(x) → Q(x)) → (∀x P(x) → ∀x Q(x))`, `∃x∀y S(x, y) → ∀y∃x S(x, y)`,
+         `∀x∀y (x = y → y = x)`, and `□∀x P(x) → □P(c)` with derived `□E` and `□I`.
+       * The side conditions are tested, and so are saving and loading.
+     * **Not yet:** the composer offers none of the new rules (step 4), and the examples wait for
+       the export (step 5): the export test checks every example.
   4. `ui/`: the signature panel, colours, term lines, and the term chips.
   5. `export/`: entries and slots, with the examples exported and checked by `lake`.
   6. The rule explanations, the examples, and the stage check lifted to stage 2.

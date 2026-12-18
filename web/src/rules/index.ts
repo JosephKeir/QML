@@ -3,8 +3,10 @@ import type { Env } from '../core/env';
 import { isTermJ, type AnyJudgement, type Judgement, type TermJudgement } from '../core/line';
 import { andE1, andE2, andI, botE, impE, impI, orE, orI1, orI2 } from './connectives';
 import { dRule, gotoE, gotoI, nuE, nuI } from './modal';
+import { allE, allI, eqE, eqI, exE, exI } from './quantifiers';
 import { RuleError, type AnyRule } from './rule';
 import { hyp, lem, topI } from './start';
+import { fnT, varT } from './terms';
 import { weaken, weakenTerm } from './weaken';
 
 // The registry holds rules of different parameter types; callers pass the parameters as data.
@@ -12,7 +14,8 @@ export const RULES: AnyRule[] = [
   hyp, topI, lem, weaken,
   andI, andE1, andE2, orI1, orI2, orE, impI, impE, botE,
   nuI, nuE, gotoI, gotoE, dRule,
-  weakenTerm,
+  allI, allE, exI, exE, eqI, eqE,
+  varT, fnT, weakenTerm,
 ];
 
 export const ruleById = (id: string): AnyRule | undefined => RULES.find((r) => r.id === id);
@@ -30,7 +33,7 @@ export function applyRule(env: Env, cited: AnyJudgement[], id: string, params: R
   if (!r) throw new RuleError(`unknown rule ${id}`);
   const nt = termCount(env, r, params), n = r.premises + nt;
   if (cited.length !== n) {
-    const what = nt === 0 ? `${r.premises} line(s)` : r.premises === 0 ? `${nt} term line(s)`
+    const what = n === 0 ? 'no lines' : nt === 0 ? `${r.premises} line(s)` : r.premises === 0 ? `${nt} term line(s)`
       : `${r.premises} formula line(s) and ${nt} term line(s)`;
     throw new RuleError(`${r.name} cites ${what}`);
   }

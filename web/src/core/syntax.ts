@@ -228,6 +228,72 @@ export function absVar(f: WFF, name: string): WFF {
   });
 }
 
+/**
+ * `=E`'s abstraction: the `φ` (a quantifier's body: the slot is index 0) with `φ[s] = from` and
+ * `φ[t] = to`, the slot wherever `from` has `s` and `to` has `t`; `null` if the two differ elsewhere.
+ * `s` and `t` are closed terms.
+ */
+export function abstractPair(from: WFF, to: WFF, s: Term, t: Term): WFF | null {
+  const keep = (u: Term, qd: number): Term =>
+    mapTermVars(u, (r) => ('bnd' in r && r.bnd >= qd ? bvar(r.bnd + 1) : { k: 'var', v: { root: r, steps: [] } }), qd);
+  const term = (a: Term, b: Term, qd: number): Term | null => {
+    if (deepEqual(a, b)) return keep(a, qd);
+    if (deepEqual(a, s) && deepEqual(b, t)) return bvar(qd);
+    if (a.k === 'func' && b.k === 'func' && a.f === b.f && a.args.length === b.args.length) {
+      const args: Term[] = [];
+      for (let i = 0; i < a.args.length; i++) {
+        const x = term(a.args[i], b.args[i], qd);
+        if (!x) return null;
+        args.push(x);
+      }
+      return { k: 'func', f: a.f, args };
+    }
+    return null;
+  };
+  const go = (a: WFF, b: WFF, qd: number): WFF | null => {
+    switch (a.k) {
+      case 'atom': {
+        if (b.k !== 'atom' || a.r !== b.r || a.args.length !== b.args.length) return null;
+        const args: Term[] = [];
+        for (let i = 0; i < a.args.length; i++) {
+          const x = term(a.args[i], b.args[i], qd);
+          if (!x) return null;
+          args.push(x);
+        }
+        return { k: 'atom', r: a.r, args };
+      }
+      case 'eq': {
+        if (b.k !== 'eq') return null;
+        const x = term(a.a, b.a, qd), y = term(a.b, b.b, qd);
+        return x && y ? { k: 'eq', a: x, b: y } : null;
+      }
+      case 'top': case 'bot': return b.k === a.k ? a : null;
+      case 'and': case 'or': case 'imp': {
+        if (b.k !== a.k) return null;
+        const x = go(a.a, b.a, qd), y = go(a.b, b.b, qd);
+        return x && y ? { k: a.k, a: x, b: y } : null;
+      }
+      case 'all': case 'ex': {
+        if (b.k !== a.k || !deepEqual(a.ty, b.ty)) return null;
+        const x = go(a.b, b.b, qd + 1);
+        return x ? { k: a.k, ty: a.ty, b: x } : null;
+      }
+      case 'nu': {
+        if (b.k !== 'nu' || !deepEqual(a.m, b.m)) return null;
+        const x = go(a.b, b.b, qd);
+        return x ? { k: 'nu', m: a.m, b: x } : null;
+      }
+      case 'goto': {
+        if (b.k !== 'goto' || !deepEqual(a.t, b.t)) return null;
+        const x = go(a.b, b.b, qd);
+        return x ? { k: 'goto', t: a.t, b: x } : null;
+      }
+      default: return null;
+    }
+  };
+  return go(from, to, 0);
+}
+
 /** Structural equality (key order does not matter, so loaded files compare correctly). */
 export function deepEqual(a: unknown, b: unknown): boolean {
   if (a === b) return true;
