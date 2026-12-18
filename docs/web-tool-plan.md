@@ -823,6 +823,31 @@ Four things to settle in Lean before the code, as stage 2's spike did:
 4. **Instantiation by computation:** that `WFF.inst` with `nutm`/`atm` terms unfolds on concrete
    formulas, as `WFF.inst` at base does (terms as `def`s).
 
+**Spike done (2026-12-18).** Lemmas in `QML_v14_Export` (stage 3 section), choice-free, built
+with `--strict`; the hand-written checks below build with axioms `propext` and `Quot.sound` only
+(kept out of the repo, as stage 2's were).
+1. **Typed entries:** `Ctx.ofTy ps bd f` with `ps : List (Pos × List Ty)`. The entries' types are
+   proved well formed on the positions alone (`Tree.ofPos`, whose goodness is free): proving them
+   in the context's own tree would need its goodness, which is being built. Inclusion:
+   `Ctx.inc_of_ofTy`/`in_of_ofTy`, checked by `rfl` (`Tree.tyLe`, a prefix test by `decEq`).
+   `ofTy` generalises `ofEnt`; whether stage-2 output moves to it is for step 5 (§10.8).
+2. **`WfTy` proofs:** `Tree.WfTy.nu_of_bd` proves `ν.B` from its body at the next branch `bd`
+   alone, plus the body's support in the tree (else the body might name `bd`'s own position).
+   The exporter then writes every proof with concrete positions: `.nu_of_bd good ⟨_, rfl⟩ supp
+   (fun _ => .at arrow .base)`, arrows from its generator.
+3. **Addresses:** `⟨rfl, ⟨_, rfl, arrow, rfl⟩⟩` types `y.app w .at w` (the `app` step's
+   `∃ B, Ref … ∧ ArrowW … ∧ T = B.inst …`); bound slots as `.root ⟨p, .bnd d⟩`.
+4. **Instantiation computes:** `∀E` at `□c` gives `□P(c)`, at `⟨c, c⟩` through `.1` gives
+   `P(c)`, at a variable `z : □ι` written η-long (`nutm (atm 0 (z.app 0 .at 0))`) gives
+   `□P(z_▢0)`. The whole converse Barcan derivation (`hyp`, `νE`, `@E`, `∀E` at `y_1`, `@I`,
+   `νI`, `∀I` at `□ι`, `→I`) checks line by line.
+* **Elaboration notes for the exporter:** a `nutm` term's body is a `def` of its own at
+  `c.toView.child` (else the view is unknown when its proofs are read); `goto_elim` names its
+  `Γ`; inclusions name `Δ` and `Γ` (as now). Variables of non-base type are written η-long by the
+  exporter, so `Term.eta` is not needed.
+* **Not yet tried:** `@t A` types away from the root, `∃E` at a typed slot, frozen branches under
+  B and 5. To be covered by export checks in step 5.
+
 ### 10.7 Questions
 
 1. **Scope.** Products and `𝟙` in stage 3 with `ν.B` and `@t A`; `◇A` and `≡` in stage 4. Agreed?
