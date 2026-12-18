@@ -11,7 +11,13 @@ npm run dev        # a local server with live reload; open the address it prints
 npm test           # the tests (Vitest)
 npm run build      # type-check and build into dist/
 npm run preview    # serve the built dist/
+npm run export-examples   # write the examples as Lean: ../QML/QML_v14_WebExamples.lean
 ```
+
+**Export to Lean** (the button, or `src/export/lean.ts`) writes the derivation's theorem as a V14
+`Proof` term against `QML/QML_v14_Export.lean`; check a downloaded file with
+`lake env lean QML/Derivation.lean` from the repo.  CI builds the exported examples
+(`QML_v14_WebExamples`, in qbuild's `TOP14`); a test fails if that file is out of date.
 
 The built page uses JavaScript modules, so open it through a server (`npm run dev` or `npm run preview`),
 not straight from disk.
@@ -27,6 +33,7 @@ shows the steps of derived rules, `&rules` or `&rules=ID` opens the rule explana
   parameters, and names the Lean constructor it mirrors.  `derived.ts`: the derived rules, as
   macros over the primitive ones.
 * `src/core/edit.ts`, `serialize.ts`: deleting with dependents; saving and loading.
+* `src/export/`: the Lean export, and the examples file.
 * `src/check/`: rechecks a derivation line by line.
 * `src/notation/`: the parser and the printer, apart from the logic.
 * `src/ui/`: the panels, the line view, the tree picture, the composer.

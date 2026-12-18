@@ -13,6 +13,7 @@ import { RULES, ruleById } from '../rules';
 import { DERIVED, derivedById } from '../rules/derived';
 import { compose, fields, paletteProblem } from './composer';
 import { explainHtml } from './explain';
+import { exportLean } from '../export/lean';
 import { lineHtml } from './lineView';
 
 interface State {
@@ -74,13 +75,23 @@ function restore(): boolean {
   }
 }
 
-function download() {
-  const blob = new Blob([toJSON(S.d)], { type: 'application/json' });
+function download(text: string, file: string, type: string) {
+  const blob = new Blob([text], { type });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = 'derivation.json';
+  a.download = file;
   a.click();
   URL.revokeObjectURL(a.href);
+}
+
+/** The last line as a Lean file: a V14 `Proof` term, checked against `QML/QML_v14_Export.lean`. */
+function exportToLean() {
+  try {
+    download(exportLean(S.d, { name: 'Derivation' }), 'Derivation.lean', 'text/plain');
+    $('#saved').textContent = 'Derivation.lean: put it in the repo\'s QML/ folder and run  lake env lean QML/Derivation.lean';
+  } catch (e) {
+    alert(`Cannot export to Lean: ${(e as Error).message}`);
+  }
 }
 
 /* ---------------------------------------------------------------- panels */
@@ -293,7 +304,8 @@ document.addEventListener('click', (ev) => {
     if (S.d.lines.length && !confirm('Clear every line?')) return;
     load({ ...emptyDerivation(), signature: S.d.signature, system: S.d.system }, null); return;
   }
-  if (t.id === 'save') { download(); return; }
+  if (t.id === 'save') { download(toJSON(S.d), 'derivation.json', 'application/json'); return; }
+  if (t.id === 'lean') { exportToLean(); return; }
   if (t.id === 'open') { $<HTMLInputElement>('#file').click(); return; }
   if (t.id === 'relAdd') {
     const input = $<HTMLInputElement>('#relName'), v = input.value.trim();

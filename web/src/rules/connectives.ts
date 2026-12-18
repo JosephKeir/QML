@@ -102,32 +102,39 @@ export const botE: Rule<{ node: number; fml: WFF }> = {
  * `∨E` (Lean `or_elim`): from ⊢ φ ∨ ψ in a context, and ⊢ χ in that context with φ (resp. ψ) added
  * at the focus, ⊢ χ in the context.  The lines may be cited in any order.
  */
+/** Which cited line of `∨E` is the `∨` line and which are its left and right cases, or why none fits. */
+export function orECases(prem: Judgement[]): [number, number, number] | string {
+  // Why `l` and `r` are not the cases of `maj` (an ∨ line), or ''.
+  const fits = (maj: Judgement & { concl: { k: 'or'; a: WFF; b: WFF } }, l: Judgement, r: Judgement): string => {
+    for (const [x, d, side] of [[l, maj.concl.a, 'left'], [r, maj.concl.b, 'right']] as const) {
+      if (!sameTree(x.tree, maj.tree) || x.focus !== maj.focus) return `the ${side} case must have the same tree and focus`;
+      if (!sameHyps(x.hyps, unionHyps(maj.hyps, [{ node: maj.focus, f: d }])))
+        return `the ${side} case's hypotheses must be those of the ∨ line, with its disjunct added at the focus`;
+    }
+    return sameWFF(l.concl, r.concl) ? '' : 'the two cases must have the same conclusion';
+  };
+  const orders: [number, number, number][] = [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]];
+  let why = 'needs ⊢ φ ∨ ψ';
+  for (const [i, j, k] of orders) {
+    const maj = prem[i];
+    if (maj.concl.k !== 'or') continue;
+    const w = fits(maj as Judgement & { concl: { k: 'or'; a: WFF; b: WFF } }, prem[j], prem[k]);
+    if (!w) return [i, j, k];
+    if (why === 'needs ⊢ φ ∨ ψ') why = w;
+  }
+  return why;
+}
+
 export const orE: Rule<Record<string, never>> = {
   id: 'orE', name: '∨E', group: 'Connectives', premises: 3, lean: 'or_elim',
   summary: 'From ⊢ φ ∨ ψ, and ⊢ χ twice: once with φ added at the focus, once with ψ (same tree and ' +
     'focus). The case hypotheses are discharged. The lines may be cited in any order.',
   apply(_env, prem) {
-    // Why `l` and `r` are not the cases of `maj` (an ∨ line), or ''.
-    const fits = (maj: Judgement & { concl: { k: 'or'; a: WFF; b: WFF } }, l: Judgement, r: Judgement): string => {
-      for (const [x, d, side] of [[l, maj.concl.a, 'left'], [r, maj.concl.b, 'right']] as const) {
-        if (!sameTree(x.tree, maj.tree) || x.focus !== maj.focus) return `the ${side} case must have the same tree and focus`;
-        if (!sameHyps(x.hyps, unionHyps(maj.hyps, [{ node: maj.focus, f: d }])))
-          return `the ${side} case's hypotheses must be those of the ∨ line, with its disjunct added at the focus`;
-      }
-      return sameWFF(l.concl, r.concl) ? '' : 'the two cases must have the same conclusion';
-    };
-    const orders = [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]];
-    let why = 'needs ⊢ φ ∨ ψ';
-    for (const [i, j, k] of orders) {
-      const maj = prem[i];
-      if (maj.concl.k !== 'or') continue;
-      const w = fits(maj as Judgement & { concl: { k: 'or'; a: WFF; b: WFF } }, prem[j], prem[k]);
-      if (!w) {
-        return { ...keep(maj, prem[j].concl), note: ['discharging ', { f: maj.concl.a, at: maj.focus }, ' and ',
-          { f: maj.concl.b, at: maj.focus }] };
-      }
-      if (why === 'needs ⊢ φ ∨ ψ') why = w;
-    }
-    return fail(why);
+    const c = orECases(prem);
+    if (typeof c === 'string') return fail(c);
+    const maj = prem[c[0]];
+    if (maj.concl.k !== 'or') return fail('needs ⊢ φ ∨ ψ');
+    return { ...keep(maj, prem[c[1]].concl), note: ['discharging ', { f: maj.concl.a, at: maj.focus }, ' and ',
+      { f: maj.concl.b, at: maj.focus }] };
   },
 };
