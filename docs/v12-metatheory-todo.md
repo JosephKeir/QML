@@ -778,6 +778,10 @@ automatically).  Order: after the Craig milestones (stacked-core spec §5.20), u
    symbols open there, failing with T, 4, strong B for promoted `□ᵏ f`; recheck for V13).
 4. **Canonicity**: which canonical models are models of their system (the frame laws and strong laws hold in
    the canonical model built by completeness), stated system by system.
+   *V14: done for every flag combination (2026-12-17), `Canon.canonical` (`QML_v14_Completeness`): the
+   canonical model is a model of its system (the weak axioms' frame laws and the strong injective laws are
+   fields of `Frame`/`Model`) and closed and onto.  The frame-level sense (every interpretation over the
+   canonical frame) is not addressed.*
 5. **Conservative extension results**: QML over its propositional fragment (propositional modal logic) and
    over its non-modal fragment (first-order logic with the V13 types), and between systems where expected.
 6. **Map of the frame relations**: which weak/strong combinations of T, D, B, 4, 5 entail which others (on

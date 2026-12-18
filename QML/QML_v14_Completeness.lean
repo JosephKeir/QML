@@ -54,6 +54,16 @@ theorem HypAt.image_in {Γ : Ctx} (S : Set (HypAt σ Γ)) : ∀ x ∈ HypAt.toHy
   rintro _ ⟨y, -, rfl⟩
   exact y.toHyp_in
 
+/-- ⭐**Canonicity, for every flag combination**: the canonical model built from a Henkin chain is
+    a model of the system — the frame laws of the weak axioms on (`Frame`'s fields: `Canon.Acc`'s
+    `refl`, `trans`, `symm`, `eucl` and `serial`), the strong injective laws on (`Model`'s fields),
+    the strong surjective laws on (`Model.Onto`, `Canon.onto`) — and closed (`Canon.closed`).  The
+    sense of the metatheory list (`docs/v12-metatheory-todo.md` §9 item 4): the laws hold in the
+    canonical model; not the frame-level sense (every interpretation over the canonical frame). -/
+theorem Canon.canonical {g : Grow} {S : Set (Hyp σ)} (H : Henk g S) (hSer : Serial g) :
+    (Canon.model g S H hSer).Closed ∧ (Canon.model g S H hSer).Onto :=
+  ⟨Canon.closed H, Canon.onto H⟩
+
 variable [Countable σ.FuncSyms] [Countable σ.RelSyms]
 
 /-- ⭐⭐**Model existence**: a consistent set of hypotheses at its own contexts within `Γ`'s tree

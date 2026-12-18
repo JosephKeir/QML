@@ -1780,6 +1780,9 @@ In order.
      * Not covered (as discussed with the user): `ψ` with parameters (V14 has no rigid objects to
        carry them), substitution for function symbols, `=`/`≡`, base types; a constructive map on
        derivations (preserving cut-freeness) would be the syntactic route.
+   * *Canonicity: done (2026-12-17), `Canon.canonical` (`QML_v14_Completeness`): for every flag
+     combination the canonical model is closed and onto, the frame laws and strong injective laws being
+     fields; in the sense of the metatheory list, not the frame-level one.*
 5. Old open design points to confirm: §7.2h risks (ii) (the backward strong laws under the ν route) and
    (iii) (the `WfTy.nu` restriction under B/5 against the strong axioms).
    * *Checked (2026-12-17): both closed by what is built.*
