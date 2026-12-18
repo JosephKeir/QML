@@ -93,7 +93,7 @@ const E: Record<string, Entry> = {
       'variable sits at c or has a type mentioning it.',
     why: 'A necessary object: a value at every successor. A frozen branch is moved into but not out of ' +
       '(no B or 5 arrows back), so the value does not depend on where the successor leads. □c is ν. @▢0 c: ' +
-      'make c at c*, then at, then nu.' },
+      'make c at c*, then atm, then nutm.' },
   Wt: { schema: 'T ⊢_x t : A ⟹ T′ ⊢_x t : A',
     conditions: 'T ⊆ T′: more nodes, more variables. New nodes may be frozen; a frozen one may be thawed. A ' +
       'term line has no hypotheses.' },
@@ -124,7 +124,8 @@ export function explainHtml(): string {
     '<p>A <i>term line</i> <span class="math">⊢ t : A</span> says that the term t, of type A, is formed at ' +
     'the focus. A variable is visible only at its own node. Quantifiers bind ' +
     '<span class="bv">x<sub>1</sub></span>, <span class="bv">x<sub>2</sub></span>, … (in magenta), numbered ' +
-    'by how deeply they are nested.</p>' +
+    'by how deeply they are nested; so <code>x</code> is not a variable name, and a value at a node, ' +
+    '<span class="math">y<sub>1</sub></span>, never reads as a bound variable.</p>' +
     '<p><b>Types</b> (typed <code>base</code>, <code>1</code>, <code>A * B</code>, <code>[]A</code>, ' +
     '<code>@1 A</code>, <code>nu. A</code>): <span class="math">ι</span> the objects at a world, ' +
     '<span class="math">𝟙</span>, <span class="math">A × B</span>, <span class="math">@t A</span> an object of A ' +

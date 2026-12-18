@@ -105,7 +105,8 @@ describe('well-formedness with variables', () => {
     expect(badVarName(sig, vars, 'z', 0)).toMatch('already a variable at node 1');
     expect(badVarName(sig, vars, 'z', 1)).toBe('');
     expect(badSymbolName(sig, 'R', ['x'])).toBe('');
-    expect(badSymbolName(sig, 'x', ['x'])).toMatch('already a variable');
+    expect(badSymbolName(sig, 'w', ['w'])).toMatch('already a variable');
+    expect(badSymbolName(sig, 'x')).toMatch('kept for bound variables');
     expect(badSymbolName(sig, 'all')).toMatch('reserved');
   });
 });

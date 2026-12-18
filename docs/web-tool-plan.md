@@ -923,3 +923,24 @@ with `--strict`; the hand-written checks below build with axioms `propext` and `
   * **For step 4 (the page):** the composer's fields for the new rules (`at`'s source, `nu`'s
     leaf, `()`'s view), frozen nodes in the context builder (for term lines), typed variables
     (`y:[]base`), and the palette's term chips by type.
+* **Step 4, the page: done (2026-12-18, uncommitted).**
+  * **Context builder:** variables typed at a node, `x, y: []base` (a name alone is ι; a name
+    already used keeps its type, a different one is refused). For term lines *add* also offers
+    *a new frozen child* (`f3` in `ch.nodes`), drawn dashed; `W` on a term line keeps its frozen
+    nodes and can add more.
+  * **`var`** takes `y`, `y: []base` (declared at the focus with the type) or an address `y_1`,
+    `p.2` (its root must be declared; it joins the view).
+  * **New rules on the palette** (Terms): `()`, `pair`, `atm` (its source: nodes with an arrow to
+    the focus) and `nutm` (its leaf: frozen leaves of the focus). The term rules are named as
+    Lean's constructors: "at 2" read like a node. The palette explains what each lacks (no
+    frozen leaf: weaken with one).
+  * `∀E`'s term chips are filtered by the `∀`'s type.
+  * **Display:** term lines show their type (`□c : □ι`); rows and the variable chips show a
+    variable's type unless ι; the header says stage 3; the typing help covers types, addresses
+    and terms; the drawer explains types and necessary objects.
+  * Tests: 5 new (`test/stage3ui.test.ts`), 128 in all; converse Barcan from an empty page and
+    `□c` as term lines checked in a headless browser too.
+  * **`x` is kept for bound variables** (user, trying the page, 2026-12-18): with a variable
+    `x : □ι`, its value at node 1, `x_1`, printed with a subscript, read as the bound `x₁`. So `x`
+    can no longer be declared (as a variable or a symbol); derivations saved with one still load.
+    129 tests.

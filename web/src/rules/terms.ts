@@ -101,7 +101,7 @@ export const pairT: Rule<Record<string, never>, TermJudgement> = {
 };
 
 export const atT: Rule<{ source: number }, TermJudgement> = {
-  id: 'atT', name: 'at', group: 'Terms', premises: 0, terms: () => 1, lean: 'Term.atm',
+  id: 'atT', name: 'atm', group: 'Terms', premises: 0, terms: () => 1, lean: 'Term.atm',
   summary: 'From ⊢ u : A with the focus at t, and a node s with an arrow s → t: ⊢ @t u : @t A, the ' +
     'focus at s.',
   apply(env, _prem, p, [u]) {
@@ -115,7 +115,7 @@ export const atT: Rule<{ source: number }, TermJudgement> = {
 };
 
 export const nuT: Rule<{ leaf: number }, TermJudgement> = {
-  id: 'nuT', name: 'nu', group: 'Terms', premises: 0, terms: () => 1, lean: 'Term.nutm',
+  id: 'nuT', name: 'nutm', group: 'Terms', premises: 0, terms: () => 1, lean: 'Term.nutm',
   summary: 'From ⊢ u : B with a frozen leaf c, a child of the focus (the term\'s own branch): ⊢ ν. u : ν.B, ' +
     'c closed (c becomes ▢0). □c is ν. @▢0 c.',
   apply(env, _prem, p, [u]) {

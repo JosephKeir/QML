@@ -7,15 +7,15 @@
  * and formulas.
  */
 import type { Env } from '../core/env';
-import { isTermLine, sameCtx, sameView, unionHyps, type FormulaLine, type Hyp, type Line, type TermLine }
+import { frozenOf, isTermLine, sameCtx, sameView, unionHyps, type FormulaLine, type Hyp, type Line, type TermLine }
   from '../core/line';
 import type { Signature } from '../core/signature';
-import { BASE, freeVars } from '../core/syntax';
+import { BASE, deepEqual, freeVars, type Ty } from '../core/syntax';
 import { badVarName, sortVars, type VarRegistry } from '../core/vars';
 import { isBnd } from '../core/syntax';
 import { arrows, leavesOf, nextNode, registered, sortNodes, type Registry, type Tree } from '../core/tree';
-import { parseAt, parseTerm } from '../notation/parse';
-import { printText } from '../notation/print';
+import { parseAt, parseTerm, parseTy } from '../notation/parse';
+import { printText, printTyText } from '../notation/print';
 import { ruleById, termCount } from '../rules';
 import { leafProblem } from '../rules/modal';
 import { applyLine } from '../check/check';
@@ -26,6 +26,8 @@ import { derivedById, runMacro } from '../rules/derived';
 export interface CtxField {
   key: 'context'; kind: 'context'; label: string; start: boolean; hyps: boolean;
   base: Tree; baseVars: string[]; baseHyps: Hyp[]; baseFocus: number;
+  /** A term line's view: frozen nodes may be added (a term's own branch). */
+  terms: boolean; baseFrozen: number[];
 }
 
 export type Field =
@@ -48,9 +50,10 @@ export const citeOrder = (lines: Line[], selIdx: number[]): number[] =>
 export const actualRule = (id: string, sel: Line[]): string =>
   id === 'W' && sel.length === 1 && isTermLine(sel[0]) ? 'Wt' : id;
 
-/** Term lines that fit a formula line: its tree, variables and focus. */
-export const fittingTerms = (lines: Line[], L: FormulaLine): number[] =>
-  lines.flatMap((T, i) => (isTermLine(T) && sameView(T, L) && T.focus === L.focus ? [i] : []));
+/** Term lines that fit a formula line: its tree, variables and focus (and a type, when given). */
+export const fittingTerms = (lines: Line[], L: FormulaLine, ty?: Ty): number[] =>
+  lines.flatMap((T, i) => (isTermLine(T) && sameView(T, L) && T.focus === L.focus &&
+    (!ty || deepEqual(T.ty, ty)) ? [i] : []));
 
 const cites = (n: number, nt: number): string => {
   const part = (k: number, what: string) => `${k} ${what}${k === 1 ? '' : 's'}`;
@@ -108,6 +111,11 @@ export function paletteProblem(env: Env, id: string, selAny: Line[]): string {
     return typed ? `cites 1 line, and a term line or none (then type the term)` : cites(r.premises, nt);
   const shape = SHAPE[id];
   if (shape && sel[0].concl.k !== shape[0]) return shape[1];
+  if (id === 'pair' && terms.some((t) => !sameView(t, terms[0]) || t.focus !== terms[0].focus))
+    return 'the term lines must have the same tree, variables and focus: weaken one (W)';
+  if (id === 'atT' && !atSources(env, terms[0]).length) return 'no node has an arrow to the term line\'s focus';
+  if (id === 'nuT' && !nuLeaves(env, terms[0]).length)
+    return 'needs a frozen leaf above the focus: weaken the term line (W), adding a new frozen child';
   if (nt && sel.length && terms.some((t) => !sameView(t, sel[0]) || t.focus !== sel[0].focus))
     return 'the term line must have the formula line\'s tree, variables and focus: weaken one (W)';
   if (r.premises === 2 && id !== 'exE' && !sameCtx(sel[0], sel[1]))
@@ -124,53 +132,78 @@ export function paletteProblem(env: Env, id: string, selAny: Line[]): string {
 const nodeOpt = (n: number): [string, string] => [String(n), String(n)];
 
 /** A node added to the context being built: new (a child of `parent`, registered with the line), or
- *  one other lines already use. */
-export interface AddedNode { node: number; parent: number; fresh: boolean }
+ *  one other lines already use; frozen (a term line's own branch) or not. */
+export interface AddedNode { node: number; parent: number; fresh: boolean; frozen: boolean }
 
 /** The context being built, from the choices so far (`ch.ctx`: a line whose context is copied;
- *  `ch.nodes`: the nodes added, in order, `n3` a new child of 3, `o4` node 4 as other lines have it). */
+ *  `ch.nodes`: the nodes added, in order, `n3` a new child of 3, `f3` a new frozen child of 3 (term
+ *  lines only), `o4` node 4 as other lines have it). */
 export interface CtxModel {
-  like: Line | null; tree: Tree; regAdd: Registry; added: AddedNode[];
+  like: Line | null; tree: Tree; regAdd: Registry; added: AddedNode[]; frozen: number[];
   /** What “add” can add next: a new child of any node, or a used node whose parent is there. */
   addOpts: [string, string][];
 }
 
-export function ctxModel(env: Env, lines: Line[], ch: Record<string, string>, base: Tree): CtxModel {
+export function ctxModel(env: Env, lines: Line[], ch: Record<string, string>, base: Tree,
+  o: { terms?: boolean; baseFrozen?: number[] } = {}): CtxModel {
   const like = ch.ctx && ch.ctx !== 'none' ? lines[+ch.ctx.slice(1)] ?? null : null;
   let tree = sortNodes([...base, ...(like ? like.tree : [])]);
+  const frozen = new Set([...(o.baseFrozen ?? []), ...(o.terms && like ? frozenOf(like) : [])]);
   const regAdd: Registry = {}, added: AddedNode[] = [];
   let next = nextNode(env.reg);
   for (const it of (ch.nodes ?? '').split(',').filter(Boolean)) {
-    const m = /^([no])(\d+)$/.exec(it);
+    const m = /^([nfo])(\d+)$/.exec(it);
     if (!m) continue;
     const k = +m[2];
-    if (m[1] === 'n') {
-      if (!tree.includes(k)) continue;
+    if (m[1] === 'n' || m[1] === 'f') {
+      if (!tree.includes(k) || (m[1] === 'f' && !o.terms)) continue;
       regAdd[next] = k;
-      added.push({ node: next, parent: k, fresh: true });
+      added.push({ node: next, parent: k, fresh: true, frozen: m[1] === 'f' });
+      if (m[1] === 'f') frozen.add(next);
       tree = sortNodes([...tree, next++]);
     } else {
       const p = env.reg[k];
       if (!(k in env.reg) || p === null || tree.includes(k) || !tree.includes(p)) continue;
-      added.push({ node: k, parent: p, fresh: false });
+      added.push({ node: k, parent: p, fresh: false, frozen: false });
       tree = sortNodes([...tree, k]);
     }
   }
   const used = registered(env.reg).filter((n) => !tree.includes(n) && env.reg[n] !== null && tree.includes(env.reg[n]!));
   const addOpts: [string, string][] = [
     ...tree.map((p): [string, string] => [`n${p}`, `a new child of ${p} (node ${next})`]),
+    ...(o.terms ? tree.map((p): [string, string] => [`f${p}`, `a new frozen child of ${p} (node ${next}), a term's own branch`]) : []),
     ...used.map((n): [string, string] => {
       const k = lines.findIndex((L) => L.tree.includes(n));
       return [`o${n}`, `node ${n}, child of ${env.reg[n]}${k >= 0 ? ` (as in line ${k + 1})` : ''}`];
     }),
   ];
-  return { like, tree, regAdd, added, addOpts };
+  return { like, tree, regAdd, added, addOpts, frozen: sortNodes([...frozen].filter((n) => tree.includes(n))) };
 }
 
+/** The model for a context field. */
+export const ctxModelFor = (env: Env, lines: Line[], ch: Record<string, string>, f: CtxField): CtxModel =>
+  ctxModel(env, lines, ch, f.base, { terms: f.terms, baseFrozen: f.baseFrozen });
+
 function ctxField(start: boolean, hyps: boolean, base: Tree = [0], baseVars: string[] = [], baseHyps: Hyp[] = [],
-  baseFocus = 0): CtxField {
+  baseFocus = 0, terms = false, baseFrozen: number[] = []): CtxField {
   return { key: 'context', kind: 'context', label: start ? 'context' : 'grow the context', start, hyps, base,
-    baseVars, baseHyps, baseFocus };
+    baseVars, baseHyps, baseFocus, terms, baseFrozen };
+}
+
+/** A term line's sources for `at`: nodes with an arrow to its focus. */
+export function atSources(env: Env, T: TermLine): number[] {
+  const A = arrows(T.tree, env.reg, env.sys, new Set(frozenOf(T)));
+  return T.tree.filter((s) => A.has(`${s},${T.focus}`));
+}
+/** A term line's leaves `nu` can close: frozen leaves, children of the focus. */
+export const nuLeaves = (env: Env, T: TermLine): number[] =>
+  leavesOf(T.tree, env.reg).filter((c) => frozenOf(T).includes(c) && env.reg[c] === T.focus);
+
+/** One entry of a variables field: `y` (of type ι) or `y: type`. */
+export function parseVarDecl(text: string): { name: string; ty: Ty } {
+  const m = /^([^:]+?)\s*(?::\s*(.+))?$/.exec(text.trim());
+  if (!m) throw new Error(`“${text}”: write a variable as  y  or  y: type`);
+  return { name: m[1].trim(), ty: m[2] ? parseTy(m[2]) : BASE };
 }
 
 export function fields(env: Env, _lines: Line[], id: string, sel: Line[], ch: Record<string, string>,
@@ -179,11 +212,18 @@ export function fields(env: Env, _lines: Line[], id: string, sel: Line[], ch: Re
   const terms = sel.filter(isTermLine) as TermLine[];
   switch (id) {
     case 'var':
-      return [{ key: 'name', label: 'variable (declared at the focus)', kind: 'name' }, ctxField(true, false)];
+      return [{ key: 'name', label: 'variable or address (a new name is declared at the focus)', kind: 'name' },
+        ctxField(true, false, [0], [], [], 0, true)];
+    case 'unit': return [ctxField(true, false, [0], [], [], 0, true)];
+    case 'pair': return [];
+    case 'atT': return [{ key: 'source', label: 'from', kind: 'select',
+      options: atSources(env, terms[0]).map((s2): [string, string] => [String(s2), `${s2}  (${s2} → ${terms[0].focus})`]) }];
+    case 'nuT': return [{ key: 'leaf', label: 'close the frozen leaf', kind: 'select',
+      options: nuLeaves(env, terms[0]).map(nodeOpt) }];
     case 'fn': {
       const fs: Field[] = [{ key: 'f', label: 'function symbol', kind: 'select', options: env.sig.funcs
         .filter((f) => f.arity === terms.length).map((f): [string, string] => [f.name, `${f.name} /${f.arity}`]) }];
-      return terms.length ? fs : [...fs, ctxField(true, false)];
+      return terms.length ? fs : [...fs, ctxField(true, false, [0], [], [], 0, true)];
     }
     case 'allI': return [{ key: 'x', label: 'generalise', kind: 'select',
       options: generalisable(env, L).map((x): [string, string] => [x, x]) }];
@@ -198,7 +238,8 @@ export function fields(env: Env, _lines: Line[], id: string, sel: Line[], ch: Re
       { key: 'fml', label: `formula assumed and concluded, at the focus (node ${ch.focus ?? 0})`, kind: 'fml' }];
     case 'topI': return [ctxField(true, true)];
     case 'lem': return [ctxField(true, true), { key: 'fml', label: `φ, at the focus (node ${ch.focus ?? 0})`, kind: 'fml' }];
-    case 'W': return terms.length ? [ctxField(false, false, terms[0].tree, terms[0].vars, [], terms[0].focus)]
+    case 'W': return terms.length ? [ctxField(false, false, terms[0].tree, terms[0].vars, [], terms[0].focus, true,
+      frozenOf(terms[0]))]
       : [ctxField(false, true, L.tree, L.vars, L.hyps, L.focus)];
     case 'orI1': return [{ key: 'fml', label: 'ψ', kind: 'fml' }];
     case 'orI2': return [{ key: 'fml', label: 'φ', kind: 'fml' }];
@@ -270,19 +311,24 @@ export function resolve(env: Env, lines: Line[], id: string, sel: Line[], ch: Re
   const used = new Set(lines.flatMap((x) => x.vars));
   const known = (name: string) => varAdd[name] ?? (used.has(name) ? env.vars[name] : undefined);
   /** A variable used by name: declared already (it stays where it is), or declared now at `node`. */
-  const declare = (name: string, node: number): number => {
+  const declare = (name: string, node: number, ty?: Ty): number => {
     const old = known(name);
-    if (old) return old.node;
+    if (old) {
+      if (ty && !deepEqual(old.ty, ty))
+        throw new Error(`${name} is already a variable of type ${printTyText(old.ty)}, used by a line`);
+      return old.node;
+    }
     const inUse = Object.fromEntries(Object.entries(env.vars).filter(([x]) => used.has(x)));
     const bad = badVarName(env.sig, inUse, name, node);
     if (bad) throw new Error(bad);
-    varAdd[name] = { node, ty: BASE };
+    varAdd[name] = { node, ty: ty ?? BASE };
     return node;
   };
   /** The context built: the base (and a copied line's), the nodes added, the focus, and each node's
    *  variables and hypotheses (`vars@n`, `hyps@n`). */
-  const ctx = (base: Tree, baseVars: string[], baseHyps: Hyp[], start: boolean, withHyps: boolean) => {
-    const M = ctxModel(env, lines, ch, base);
+  const ctx = (base: Tree, baseVars: string[], baseHyps: Hyp[], start: boolean, withHyps: boolean,
+    terms = false, baseFrozen: number[] = []) => {
+    const M = ctxModel(env, lines, ch, base, { terms, baseFrozen });
     Object.assign(regAdd, M.regAdd);
     let focus: number | null = null;
     if (start) {
@@ -292,37 +338,60 @@ export function resolve(env: Env, lines: Line[], id: string, sel: Line[], ch: Re
     const vars = [...baseVars, ...(M.like ? M.like.vars : [])];
     const more: Hyp[] = [];
     for (const n of M.tree) {
-      for (const x of (ch[`vars@${n}`] ?? '').split(/[,;\s]+/).map((y) => y.trim()).filter(Boolean)) {
-        if (!/^[^@:]+$/.test(x)) throw new Error(`“${x}”: write the variables at node ${n} as  x, y`);
-        const at = declare(x, n);
+      for (const e of (ch[`vars@${n}`] ?? '').split(/[,;]/).map((y) => y.trim()).filter(Boolean)) {
+        const { name: x, ty } = parseVarDecl(e);
+        if (!/^[^@]+$/.test(x)) throw new Error(`“${x}”: write the variables at node ${n} as  x, y: type`);
+        const at = declare(x, n, ty);
         if (at !== n) throw new Error(`${x} is already a variable at node ${at}, used by a line`);
         vars.push(x);
       }
       if (withHyps) more.push(...parseHypsAt(ch[`hyps@${n}`], n, env.sig));
     }
     const likeHyps = M.like && !isTermLine(M.like) ? M.like.hyps : [];
-    return { tree: M.tree, focus, vars: sortVars([...new Set(vars)]), hyps: unionHyps(baseHyps, likeHyps, more) };
+    return { tree: M.tree, focus, vars: sortVars([...new Set(vars)]), hyps: unionHyps(baseHyps, likeHyps, more),
+      frozen: M.frozen };
   };
+  const fz = (c: { frozen: number[] }) => (c.frozen.length ? { frozen: c.frozen } : {});
   const fml = (at: number) => parseAt(ch.fml ?? '', at, env.sig);
   const L = sel.find((x) => !isTermLine(x)) as FormulaLine;
   const terms = sel.filter(isTermLine) as TermLine[];
   const done = (params: Record<string, unknown>): Resolved => ({ params, regAdd, varAdd });
   switch (id) {
     case 'var': {
-      const c = ctx([0], [], [], true, false);
+      const c = ctx([0], [], [], true, false, true);
       if (c.focus === null) throw new Error('choose a focus');
-      const name = (ch.name ?? '').trim();
-      if (!name) throw new Error('type a variable name');
-      if (declare(name, c.focus) !== c.focus)
-        throw new Error(`${name} lives at node ${known(name)!.node} (a line uses it there), not at the focus`);
-      return done({ tree: c.tree, focus: c.focus, vars: sortVars([...c.vars, name]), name });
+      const text = (ch.name ?? '').trim();
+      if (!text) throw new Error('type a variable (y, or y: type to declare one) or an address (y_1, p.2)');
+      if (/^[a-z][A-Za-z0-9']*\s*(:.*)?$/.test(text)) {
+        const { name, ty } = parseVarDecl(text);
+        if (declare(name, c.focus, text.includes(':') ? ty : undefined) !== c.focus)
+          throw new Error(`${name} lives at node ${known(name)!.node} (a line uses it there), not at the focus`);
+        return done({ tree: c.tree, focus: c.focus, vars: sortVars([...c.vars, name]), ...fz(c), name });
+      }
+      const t = parseTerm(text, env.sig);
+      if (t.k !== 'var' || !('free' in t.v.root)) throw new Error('var takes a variable or an address from one (y_1, p.2)');
+      const root = t.v.root.free;
+      if (!c.vars.includes(root) && !known(root)) throw new Error(`${root} is not a declared variable: declare it at its node first`);
+      return done({ tree: c.tree, focus: c.focus, vars: sortVars([...c.vars, root]), ...fz(c), addr: t.v });
     }
+    case 'unit': {
+      const c = ctx([0], [], [], true, false, true);
+      if (c.focus === null) throw new Error('choose a focus');
+      return done({ tree: c.tree, focus: c.focus, vars: c.vars, ...fz(c) });
+    }
+    case 'pair': return done({});
+    case 'atT':
+      if (ch.source === undefined) throw new Error('no node has an arrow to the term line\'s focus');
+      return done({ source: +ch.source });
+    case 'nuT':
+      if (ch.leaf === undefined) throw new Error('no frozen leaf above the focus: weaken the term line (W) with a new frozen child');
+      return done({ leaf: +ch.leaf });
     case 'fn': {
       if (ch.f === undefined) throw new Error('no function symbol fits');
       if (terms.length) return done({ f: ch.f });
-      const c = ctx([0], [], [], true, false);
+      const c = ctx([0], [], [], true, false, true);
       if (c.focus === null) throw new Error('choose a focus');
-      return done({ f: ch.f, tree: c.tree, focus: c.focus, vars: c.vars });
+      return done({ f: ch.f, tree: c.tree, focus: c.focus, vars: c.vars, ...fz(c) });
     }
     case 'allI':
       if (ch.x === undefined) throw new Error('no variable to generalise');
@@ -353,8 +422,8 @@ export function resolve(env: Env, lines: Line[], id: string, sel: Line[], ch: Re
     }
     case 'W': {
       if (terms.length) {
-        const c = ctx(terms[0].tree, terms[0].vars, [], false, false);
-        return done({ tree: c.tree, vars: c.vars });
+        const c = ctx(terms[0].tree, terms[0].vars, [], false, false, true, frozenOf(terms[0]));
+        return done({ tree: c.tree, vars: c.vars, frozen: c.frozen });
       }
       const c = ctx(L.tree, L.vars, L.hyps, false, true);
       return done({ tree: c.tree, vars: c.vars, hyps: c.hyps });

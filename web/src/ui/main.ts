@@ -9,10 +9,10 @@ import { AXIOM_INFO, strongRows, type Axiom } from '../core/system';
 import type { Registry } from '../core/tree';
 import type { VarRegistry } from '../core/vars';
 import { buildExample, emptyDerivation, EXAMPLES } from '../examples';
-import { esc, printTerm } from '../notation/print';
+import { esc, printTerm, printTy } from '../notation/print';
 import { RULES, ruleById } from '../rules';
 import { DERIVED, derivedById } from '../rules/derived';
-import { compose, ctxModel, fields, fittingTerms, paletteProblem, type CtxField } from './composer';
+import { compose, ctxModelFor, fields, fittingTerms, paletteProblem, type CtxField } from './composer';
 import { treeSvg } from './treeSvg';
 import { explainHtml } from './explain';
 import { exportLean } from '../export/lean';
@@ -111,7 +111,8 @@ function renderSig() {
   $('#funcChips').innerHTML = S.d.signature.funcs.map((f) => chip('func', f.name, esc(f.name), f.arity))
     .join('') || '<span class="note">none</span>';
   $('#varChips').innerHTML = Object.entries(S.d.variables).map(([x, v]) =>
-    `<span class="chip"><span class="fv">${esc(x)}</span><span class="ar">at node ${v.node}</span>` +
+    `<span class="chip"><span class="fv">${esc(x)}</span>${v.ty.k === 'base' ? '' : `<span class="tyann">:` +
+      `${printTy(v.ty, { abbrev: S.abbrev, html: true })}</span>`}<span class="ar">at node ${v.node}</span>` +
     `<button data-var="${esc(x)}" title="remove (if no line uses it)">×</button></span>`).join('') ||
     '<span class="note">none yet</span>';
 }
@@ -189,7 +190,12 @@ function renderComposer() {
     '<code>[]p</code> at node 1 is ν<sub>1</sub> @▢0 p. Several hypotheses at a node: <code>[]~p; q</code>. ' +
     'First order: <code>P(x, f(c))</code>, <code>s = t</code>, <code>all x φ</code>, <code>ex x φ</code> ' +
     '(binding tightly, like ~; <code>all x. φ</code> reaches as far right as it can). Variables at a node: ' +
-    '<code>x, y</code> (a new name is declared there).</p>';
+    '<code>y, z: []base</code> (a new name is declared there; <code>x</code> is kept for bound ' +
+    'variables). Types: <code>base</code> (ι), <code>1</code>, ' +
+    '<code>A * B</code>, <code>[]A</code>, <code>@1 A</code>, <code>nu. A</code>; <code>all y:[]base φ</code>. ' +
+    'Addresses: <code>y_1</code> (y\'s value at 1, in full <code>y[1]@1</code>), <code>y_{1,#0}</code>, ' +
+    '<code>p.1</code>, <code>p.2</code>. Terms: <code>[]c</code> (□c), <code>&lt;s, t&gt;</code>, <code>()</code>, ' +
+    '<code>@1 u</code>, <code>nu. u</code>.</p>';
   $('#composer').innerHTML = h;
   renderDetail();
 }
@@ -211,7 +217,8 @@ function renderDetail() {
   h += '<div class="params">' + fs.map((f) => {
     if (f.kind === 'context') return ctxHtml(f);
     if (f.kind !== 'select') {
-      const ph = { fml: id === 'exI' ? 'e.g. ex x P(x)' : 'e.g. [](p -> q)', name: 'e.g. y', term: 'e.g. f(c)' }[f.kind];
+      const ph = { fml: id === 'exI' ? 'e.g. ex x P(x)' : 'e.g. [](p -> q)', name: 'e.g. y, y: []base, y_1',
+        term: 'e.g. f(c), []c, <c, d>' }[f.kind];
       return `<label>${esc(f.label)} <input type="text" data-p="${f.key}" value="${esc(S.ch[f.key] ?? '')}" ` +
         `placeholder="${ph}" autocomplete="off" spellcheck="false"></label>`;
     }
@@ -230,7 +237,7 @@ function renderDetail() {
 /** The context builder: (1) copy a line's context, (2) add nodes one at a time, (3) the focus,
  *  (4) a node's variables and hypotheses, the node chosen in a menu or by clicking the picture. */
 function ctxHtml(f: CtxField): string {
-  const e = env(), M = ctxModel(e, S.d.lines, S.ch, f.base), par = { ...S.d.registry, ...M.regAdd };
+  const e = env(), M = ctxModelFor(e, S.d.lines, S.ch, f), par = { ...S.d.registry, ...M.regAdd };
   if (f.start && !M.tree.includes(+(S.ch.focus ?? NaN))) S.ch.focus = String(M.tree[0]);
   const focus = f.start ? +S.ch.focus : f.baseFocus;
   if (!M.tree.includes(+(S.ch.at ?? NaN))) S.ch.at = String(focus);
@@ -247,10 +254,11 @@ function ctxHtml(f: CtxField): string {
       'line\'s to get its nodes, variables and hypotheses.' : 'Another line\'s nodes, variables and hypotheses, ' +
       'to meet it in a rule.'}</span>`);
   const n = M.added.length;
-  const chips = M.added.map((a, k) => `<span class="chip">${a.node} <span class="ar">${a.fresh ? 'new, ' : ''}child of ` +
+  const chips = M.added.map((a, k) => `<span class="chip">${a.node} <span class="ar">${a.fresh ? 'new, ' : ''}` +
+    `${a.frozen ? 'frozen, ' : ''}child of ` +
     `${a.parent}</span>${k === n - 1 ? '<button data-act="rmnode" title="remove this node">×</button>' : ''}</span>`).join('');
   h += step(2, '<div class="col"><div class="nodes"><span>Nodes</span>' +
-    `${treeSvg(M.tree, par, focus, undefined, { pick: true, ring: at })}${chips}</div>` +
+    `${treeSvg(M.tree, par, focus, undefined, { pick: true, ring: at, frozen: M.frozen })}${chips}</div>` +
     (M.addOpts.length ? `<div class="row"><label>add <select data-p="pick">${M.addOpts.map(([v, t]) => opt(v, t, S.ch.pick))
       .join('')}</select></label> <button data-act="addnode">add node</button></div>` : '') + '</div>');
   if (f.start) {
@@ -258,7 +266,7 @@ function ctxHtml(f: CtxField): string {
       S.ch.focus)).join('')}</select></label><span class="help">where the line\'s formula is read</span>`);
   }
   const count = (x: number) => {
-    const v = (S.ch[`vars@${x}`] ?? '').split(/[,;\s]+/).filter(Boolean).length;
+    const v = (S.ch[`vars@${x}`] ?? '').split(/[,;]/).filter((y) => y.trim()).length;
     const hs = (S.ch[`hyps@${x}`] ?? '').split(/[;\n]/).filter((y) => y.trim()).length;
     const parts = [v ? `${v} variable${v > 1 ? 's' : ''}` : '', hs ? `${hs} hypothes${hs > 1 ? 'es' : 'is'}` : ''];
     return parts.filter(Boolean).length ? ` (${parts.filter(Boolean).join(', ')} added)` : '';
@@ -267,7 +275,7 @@ function ctxHtml(f: CtxField): string {
     opt(String(x), `${x}${count(x)}`, S.ch.at)).join('')}</select></label>` +
     '<span class="help">(or click a node in the picture)</span>' +
     `<label>variables <input type="text" data-p="vars@${at}" value="${esc(S.ch[`vars@${at}`] ?? '')}" ` +
-    'placeholder="e.g. x, y" autocomplete="off" spellcheck="false"></label>' +
+    'placeholder="e.g. y, z: []base" autocomplete="off" spellcheck="false"></label>' +
     (f.hyps ? `<label>hypotheses <input type="text" data-p="hyps@${at}" value="${esc(S.ch[`hyps@${at}`] ?? '')}" ` +
       'placeholder="e.g. []~p; q" autocomplete="off" spellcheck="false"></label>' : ''));
   return h + '<div class="help">The new line below shows the context as built.</div></fieldset>';
@@ -278,7 +286,8 @@ function termChips(id: string, sel: Line[]): string {
   if (!['allE', 'exI'].includes(id) || sel.some(isTermLine)) return '';
   const f = sel.find((L) => !isTermLine(L)) as FormulaLine | undefined;
   if (id !== 'eqI' && !f) return '';
-  const idx = f ? fittingTerms(S.d.lines, f) : S.d.lines.flatMap((L, i) => (isTermLine(L) ? [i] : []));
+  const ty = f && id === 'allE' && f.concl.k === 'all' ? f.concl.ty : undefined;
+  const idx = f ? fittingTerms(S.d.lines, f, ty) : S.d.lines.flatMap((L, i) => (isTermLine(L) ? [i] : []));
   if (!idx.length) return '';
   return '<p class="help">Or cite a term line that fits: ' + idx.map((i) => {
     const T = S.d.lines[i];
@@ -376,7 +385,7 @@ document.addEventListener('click', (ev) => {
     S.ch.nodes = [...(S.ch.nodes ?? '').split(',').filter(Boolean), S.ch.pick].join(',');
     const f = fields(env(), S.d.lines, S.rule!, S.sel.map((i) => S.d.lines[i]), S.ch, S.abbrev)
       .find((x) => x.kind === 'context') as CtxField | undefined;
-    const M = f && ctxModel(env(), S.d.lines, S.ch, f.base);
+    const M = f && ctxModelFor(env(), S.d.lines, S.ch, f);
     if (M?.added.length) S.ch.at = String(M.added[M.added.length - 1].node);
     renderDetail(); return;
   }
@@ -384,7 +393,7 @@ document.addEventListener('click', (ev) => {
     const items = (S.ch.nodes ?? '').split(',').filter(Boolean);
     const f = fields(env(), S.d.lines, S.rule!, S.sel.map((i) => S.d.lines[i]), S.ch, S.abbrev)
       .find((x) => x.kind === 'context') as CtxField | undefined;
-    const gone = f && ctxModel(env(), S.d.lines, S.ch, f.base).added.pop();
+    const gone = f && ctxModelFor(env(), S.d.lines, S.ch, f).added.pop();
     if (gone) { delete S.ch[`vars@${gone.node}`]; delete S.ch[`hyps@${gone.node}`]; }
     S.ch.nodes = items.slice(0, -1).join(',');
     renderDetail(); return;

@@ -94,25 +94,25 @@ describe('the composer, first order', () => {
 
   it('a name no line uses is free: after deleting its lines, it can be declared at another node', () => {
     const d = page();
-    add(d, 'hyp', [], { fml: 'P(x)', ctx: 'none', focus: '0', 'vars@0': 'x' });
-    expect(() => compose(envOf(d), d.lines, 'topI', [], { ctx: 'none', nodes: 'n0', focus: '1', 'vars@1': 'x' }))
+    add(d, 'hyp', [], { fml: 'P(w)', ctx: 'none', focus: '0', 'vars@0': 'w' });
+    expect(() => compose(envOf(d), d.lines, 'topI', [], { ctx: 'none', nodes: 'n0', focus: '1', 'vars@1': 'w' }))
       .toThrow('already a variable at node 0, used by a line');
     const e = deleteLines(d, toDelete(d.lines, 0));
     expect(e.variables).toEqual({});
-    const l = add(e, 'hyp', [], { fml: 'P(x)', ctx: 'none', nodes: 'n0', focus: '1', 'vars@1': 'x' }) as FormulaLine;
-    expect([l.focus, e.variables.x.node]).toEqual([1, 1]);
+    const l = add(e, 'hyp', [], { fml: 'P(w)', ctx: 'none', nodes: 'n0', focus: '1', 'vars@1': 'w' }) as FormulaLine;
+    expect([l.focus, e.variables.w.node]).toEqual([1, 1]);
     // A registered name no line uses (as from an old file) is free too.
     const f = page();
-    f.variables = { x: { node: 0, ty: { k: 'base' } } };
+    f.variables = { w: { node: 0, ty: { k: 'base' } } };
     f.registry = { 0: null, 1: 0 };
-    add(f, 'topI', [], { ctx: 'none', nodes: 'o1', focus: '1', 'vars@1': 'x' });
-    expect(f.variables.x.node).toBe(1);
+    add(f, 'topI', [], { ctx: 'none', nodes: 'o1', focus: '1', 'vars@1': 'w' });
+    expect(f.variables.w.node).toBe(1);
   });
 
   it('=I starts a line with a typed term, in any context', () => {
     const d = page();
-    const l = add(d, 'eqI', [], { term: 'f(x)', ctx: 'none', focus: '0', 'vars@0': 'x', 'hyps@0': 'P(x)' }) as FormulaLine;
-    expect([printText(l.concl, 0), l.vars, l.hyps.length]).toEqual(['f(x) = f(x)', ['x'], 1]);
+    const l = add(d, 'eqI', [], { term: 'f(w)', ctx: 'none', focus: '0', 'vars@0': 'w', 'hyps@0': 'P(w)' }) as FormulaLine;
+    expect([printText(l.concl, 0), l.vars, l.hyps.length]).toEqual(['f(w) = f(w)', ['w'], 1]);
     expect(paletteProblem(envOf(d), 'eqI', [])).toBe('');
     expect(() => compose(envOf(d), d.lines, 'eqI', [], { term: 'f(z)', ctx: 'none', focus: '0' }))
       .toThrow('z is not a declared variable');
@@ -150,10 +150,16 @@ describe('the composer, first order', () => {
 
   it('hyp without its formula says where to type it', () => {
     const d = page();
-    expect(() => compose(envOf(d), d.lines, 'hyp', [], { nodes: 'n0', focus: '1', 'vars@1': 'x', 'hyps@1': 'P(x)' }))
+    expect(() => compose(envOf(d), d.lines, 'hyp', [], { nodes: 'n0', focus: '1', 'vars@1': 'w', 'hyps@1': 'P(w)' }))
       .toThrow('type the formula hyp assumes and concludes');
-    const l = add(d, 'hyp', [], { nodes: 'n0', focus: '1', 'vars@1': 'x', 'hyps@1': 'P(x)', fml: 'P(x)' }) as FormulaLine;
-    expect([l.focus, l.vars, l.hyps.length]).toEqual([1, ['x'], 1]);
+    const l = add(d, 'hyp', [], { nodes: 'n0', focus: '1', 'vars@1': 'w', 'hyps@1': 'P(w)', fml: 'P(w)' }) as FormulaLine;
+    expect([l.focus, l.vars, l.hyps.length]).toEqual([1, ['w'], 1]);
+  });
+
+  it('x is kept for bound variables: a variable\'s value x_1 would read as x₁', () => {
+    const d = page();
+    expect(() => compose(envOf(d), d.lines, 'topI', [], { focus: '0', 'vars@0': 'x: []base' }))
+      .toThrow('x is kept for bound variables');
   });
 
   it('deleting the lines at a node drops the variables declared there', () => {

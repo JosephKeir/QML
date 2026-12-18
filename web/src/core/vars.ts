@@ -10,12 +10,13 @@ import type { Ty } from './syntax';
 export interface VarInfo { node: number; ty: Ty }
 export type VarRegistry = Record<string, VarInfo>;
 
-/** Names kept for bound variables, as printed: `x₁`, `x_1`, `x1`. */
-export const isBoundStyle = (name: string): boolean => /^x(_?[0-9]+|[₀-₉]+)$/.test(name);
+/** Names kept for bound variables, as printed: `x₁`, `x_1`, `x1`, and `x` itself, so that a
+ *  variable's value at a node (`y_1`, printed with a subscript) never looks like a bound one. */
+export const isBoundStyle = (name: string): boolean => /^x(_?[0-9]+|[₀-₉]+)?$/.test(name);
 
 /** Why a new variable name is not allowed, or '' if it is. */
 export function badVarName(sig: Signature, vars: VarRegistry, name: string, node: number): string {
-  if (isBoundStyle(name)) return `${name} is kept for bound variables (x₁, x₂, …)`;
+  if (isBoundStyle(name)) return `${name} is kept for bound variables (x₁, x₂, …): y_1 would read as one`;
   if (!/^[a-z][A-Za-z0-9']*$/.test(name)) return 'a variable starts with a lower-case letter';
   if (/^nu[0-9]*$/.test(name) || name === 'base') return `“${name}” is reserved`;
   if ([...sig.funcs, ...sig.rels].some((s) => s.name === name)) return `${name} is a symbol of the signature`;

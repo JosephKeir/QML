@@ -1,9 +1,9 @@
 /** A line as the layout shows it: the tree, a row per node (variables ; hypotheses), `⊢ φ` on the
  *  focus row, and the rule with the lines it cites. */
-import { isTermJ, isTheorem, type AnyJudgement, type NotePart } from '../core/line';
+import { frozenOf, isTermJ, isTheorem, type AnyJudgement, type NotePart } from '../core/line';
 import type { Registry } from '../core/tree';
 import type { VarRegistry } from '../core/vars';
-import { esc, printHtml, printTerm } from '../notation/print';
+import { esc, printHtml, printTerm, printTy } from '../notation/print';
 import { ruleById } from '../rules';
 import { treeSvg } from './treeSvg';
 
@@ -39,8 +39,15 @@ function nodeOrder(nodes: number[], par: Registry): number[] {
   return [...nodes].sort((a, b) => depth(b) - depth(a) || a - b);
 }
 
-/** The type of a term line (only `base` until stage 3). */
-const tyHtml = (L: AnyJudgement) => (isTermJ(L) && L.ty.k === 'base' ? 'base' : '‹type›');
+/** The type of a term line. */
+const tyHtml = (L: AnyJudgement, abbrev: boolean) => (isTermJ(L) ? printTy(L.ty, { abbrev, html: true }) : '');
+
+/** A variable in a row: its name, and its type unless ι. */
+export const varHtml = (x: string, vars: VarRegistry, abbrev: boolean) => {
+  const ty = vars[x]?.ty;
+  return `<span class="fv">${esc(x)}</span>` +
+    (ty && ty.k !== 'base' ? `<span class="tyann">:${printTy(ty, { abbrev, html: true })}</span>` : '');
+};
 
 export function lineHtml(L: AnyJudgement, par: Registry, vars: VarRegistry, o: LineViewOpts): string {
   const preview = o.index === null;
@@ -50,13 +57,13 @@ export function lineHtml(L: AnyJudgement, par: Registry, vars: VarRegistry, o: L
   let rows = '';
   for (const n of nodeOrder(L.tree, par)) {
     const hs = isTermJ(L) ? [] : L.hyps.filter((h) => h.node === n).map((h) => fml(h.f, n, o.abbrev));
-    const vs = L.vars.filter((x) => vars[x]?.node === n).map((x) => `<span class="fv">${esc(x)}</span>`);
+    const vs = L.vars.filter((x) => vars[x]?.node === n).map((x) => varHtml(x, vars, o.abbrev));
     const dot = '<span class="dot">·</span>';
     const ctx = isTermJ(L) ? `(${vs.length ? vs.join(', ') : dot})`
       : `(${vs.length ? vs.join(', ') : dot} ; ${hs.length ? hs.join(', ') : dot})`;
     const foc = n === L.focus;
     const goal = !foc ? '' : isTermJ(L)
-      ? `<span class="fml term">${printTerm(L.term, { abbrev: o.abbrev, html: true })} : ${tyHtml(L)}</span>`
+      ? `<span class="fml term">${printTerm(L.term, { abbrev: o.abbrev, html: true })} : ${tyHtml(L, o.abbrev)}</span>`
       : fml(L.concl, n, o.abbrev);
     rows += `<div class="row${foc ? ' foc' : ''}"><span class="nn">${n}:</span><span class="ctx">${ctx}</span>` +
       `<span class="goal">${goal}</span></div>`;
@@ -74,7 +81,7 @@ export function lineHtml(L: AnyJudgement, par: Registry, vars: VarRegistry, o: L
   return `<div class="${cls}" data-line="${preview ? '' : o.index}">` +
     `<div class="no">${preview ? '' : `<span>${(o.index as number) + 1}.</span>` +
       `<button class="del" data-del="${o.index}" title="delete this line and the lines that depend on it">×</button>`}</div>` +
-    `<div>${treeSvg(L.tree, par, L.focus, isTermJ(L) ? undefined : L.arrow)}</div>` +
+    `<div>${treeSvg(L.tree, par, L.focus, isTermJ(L) ? undefined : L.arrow, { frozen: frozenOf(L) })}</div>` +
     `<div class="rows">${rows}</div>` +
     `<div class="rule">${name}${cites}${thm}${note}${errs}${weak}</div></div>`;
 }
