@@ -336,3 +336,7 @@ steps, in this order:
          composer, and one closing nodes out of order with `D`.
      * **On the page:** “Export to Lean” downloads `Derivation.lean`; check it with
        `lake env lean`.
+4. **CI for the tool** (2026-12-18). The workflow `.github/workflows/web_ci.yml` runs `npm ci`,
+   the type check, the tests and the build. It runs when `web/`, the exported examples file or the
+   workflow changes. The tests include the check that `QML_v14_WebExamples.lean` matches the
+   exporter, and the Lean workflow builds that file.

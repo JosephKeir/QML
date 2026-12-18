@@ -17,7 +17,9 @@ npm run export-examples   # write the examples as Lean: ../QML/QML_v14_WebExampl
 **Export to Lean** (the button, or `src/export/lean.ts`) writes the derivation's theorem as a V14
 `Proof` term against `QML/QML_v14_Export.lean`; check a downloaded file with
 `lake env lean QML/Derivation.lean` from the repo.  CI builds the exported examples
-(`QML_v14_WebExamples`, in qbuild's `TOP14`); a test fails if that file is out of date.
+(`QML_v14_WebExamples`, in qbuild's `TOP14`); a test fails if that file is out of date.  The
+workflow `.github/workflows/web_ci.yml` runs `npm ci`, the type check, the tests and the build
+whenever `web/` changes.
 
 The built page uses JavaScript modules, so open it through a server (`npm run dev` or `npm run preview`),
 not straight from disk.
