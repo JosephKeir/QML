@@ -43,8 +43,16 @@ const E: Record<string, Entry> = {
   boxI: { schema: '(T + c, H) ⊢_c φ ⟹ (T, H) ⊢_m □φ', conditions: 'c is a leaf, a child of m; as for νI.' },
   boxE: { schema: '(T, H) ⊢_x □φ ⟹ (T, H) ⊢_l φ', conditions: 'x → l is an arrow of T.' },
   diaI: { schema: '(T, H) ⊢_l φ ⟹ (T, H) ⊢_s ◇φ', conditions: 's → l is an arrow of T.' },
-  diaE: { schema: '(T, H) ⊢_x ◇φ,  (T + c, H ∪ {φ@c}) ⊢ ⊥ ⟹ (T, H) ⊢_x ⊥',
-    conditions: 'c is a new leaf, a child of x; the ⊥ line may have any focus.' },
+  diaE: { schema: '(T, H) ⊢_x ◇φ,  (T + c, H ∪ {φ@c}) ⊢_c ψ ⟹ (T, H) ⊢_x ◇ψ',
+    conditions: 'c is a new leaf, a child of x. φ and ψ are read at the successor: occurrences of c ' +
+      'become the bound branch.',
+    why: 'It takes apart the ◇ of ◇φ, so it counts as an elimination; the conclusion stays possible, as ' +
+      'in Pfenning and Davies\' ◇E (Garson: ◇Out). It is ◇\'s monotonicity, □(φ → ψ) → (◇φ → ◇ψ).' },
+  diaEs: { schema: '(T, H) ⊢_x ◇φ,  (T + c, H ∪ {φ@c}) ⊢_z χ ⟹ (T, H) ⊢_z χ',
+    conditions: 'c is a new leaf, a child of x; χ does not mention c, and z is not c (except that ⊥, ' +
+      'being global, may be at c).',
+    why: 'Simpson\'s labelled ◇E, like ∃E: whatever follows from some successor where φ holds, without ' +
+      'depending on which successor, follows from ◇φ. Since ◇ is ¬□¬ here, its expansion uses RAA.' },
   negI: { schema: '(T, H ∪ {φ@y}) ⊢ ⊥ ⟹ (T, H) ⊢_y ¬φ' },
   raa: { schema: '(T, H ∪ {¬φ@y}) ⊢ ⊥ ⟹ (T, H) ⊢_y φ' },
 };

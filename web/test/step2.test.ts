@@ -88,7 +88,7 @@ describe('derived rules', () => {
     expect(lastText(d)).toBe('◇□p');
     expect(allGood(d)).toBe(true);
   });
-  it('◇E: □(p → q) → (◇p → ◇q)', () => {
+  it('◇E*: □(p → q) → (◇p → ◇q) through ⊥', () => {
     const d = k({}, { 0: null, 1: 0 });
     const Hs = [H(0, '[](p->q)'), H(0, '<>p'), H(0, '[]~q')], Hc = [...Hs, H(1, 'p')];
     const l1 = hyp(d, [0], 0, Hs, '<>p');
@@ -99,13 +99,42 @@ describe('derived rules', () => {
     const l6 = der(d, 'boxE', [l3], { target: 1 });
     const l7 = prim(d, 'impE', [l5, l4]);
     const l8 = prim(d, 'impE', [l6, l7]);
-    const l9 = der(d, 'diaE', [l1, l8]);
+    const l9 = der(d, 'diaEs', [l1, l8]);
     expect([last(d).focus, lastText(d)]).toEqual([0, '⊥']);
     const l10 = prim(d, 'impI', [l9], { fml: F('[]~q', 0) });
     const l11 = prim(d, 'impI', [l10], { fml: F('<>p', 0) });
     prim(d, 'impI', [l11], { fml: F('[](p->q)', 0) });
     expect(lastText(d)).toBe('□(p → q) → (◇p → ◇q)');
     expect(allGood(d)).toBe(true);
+  });
+  it('◇E: monotonicity, ψ read at the successor', () => {
+    const d = k({}, { 0: null, 1: 0, 2: 1 });
+    const l1 = hyp(d, [0], 0, [], '<>p');
+    const l2 = hyp(d, [0, 1], 1, [H(0, '<>p')], 'p');
+    const l3 = prim(d, 'orI1', [l2], { fml: F('q', 1) });
+    der(d, 'diaE', [l3, l1]); // either order
+    expect([last(d).focus, lastText(d)]).toEqual([0, '◇(p ∨ q)']);
+    expect(last(d).hyps.map((h) => printText(h.f, h.node))).toEqual(['◇p']);
+    // ψ mentioning the leaf: p ∨ □r at 1 becomes ◇(p ∨ □r), the □ read at the successor.
+    const m1 = prim(d, 'orI1', [l2], { fml: F('[]r', 1) });
+    der(d, 'diaE', [l1, m1]);
+    expect(lastText(d)).toBe('◇(p ∨ □r)');
+    expect(allGood(d)).toBe(true);
+  });
+  it('◇E and ◇E*: the side conditions', () => {
+    const d = k({}, { 0: null, 1: 0, 2: 1 });
+    const l1 = hyp(d, [0], 0, [], '<>p');
+    const l2 = prim(d, 'topI', [], { tree: [0, 1], focus: 1, hyps: [H(0, '<>p')] }); // φ not used: allowed
+    expect(() => runMacro(envOf(d), d.lines, 'diaE', [l1 - 1, l2 - 1], {})).not.toThrow();
+    const l3 = hyp(d, [0, 1], 1, [H(0, '<>p'), H(1, 'q')], 'p');
+    expect(() => runMacro(envOf(d), d.lines, 'diaE', [l1 - 1, l3 - 1], {})).toThrow('hypotheses');
+    const l4 = hyp(d, [0, 1, 2], 2, [H(0, '<>p')], 'p');
+    expect(() => runMacro(envOf(d), d.lines, 'diaE', [l1 - 1, l4 - 1], {})).toThrow('one new leaf');
+    const l5p = hyp(d, [0, 1], 1, [H(0, '<>p')], 'p');
+    const l5 = prim(d, 'gotoI', [l5p], { source: 0 }); // @1 p at 0, mentioning the leaf
+    expect(() => runMacro(envOf(d), d.lines, 'diaEs', [l1 - 1, l5 - 1], {})).toThrow('mentions the new leaf 1');
+    expect(() => runMacro(envOf(d), d.lines, 'diaE', [l1 - 1, l5 - 1], {})).toThrow('focused at the new leaf');
+    expect(() => runMacro(envOf(d), d.lines, 'diaEs', [l1 - 1, l3 - 1], {})).toThrow('hypotheses');
   });
   it('¬I and RAA: p → ¬¬p and ¬¬p → p', () => {
     const d = k();

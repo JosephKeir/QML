@@ -126,7 +126,7 @@ function renderLines() {
       const group = Array.from({ length: i - m.start + 1 }, (_, t) => m.start + t);
       const errors = group.flatMap((g) => rep(g).errors.map((e) => (g === i ? e : `step ${g + 1}: ${e}`)));
       const badCites = m.cites.filter((c) => rep(c).errors.length || rep(c).badCites.length);
-      return lineHtml(L, S.d.registry, { ...base, label: name, cites: m.cites, errors, badCites,
+      return lineHtml({ ...L, note: m.note }, S.d.registry, { ...base, label: name, cites: m.cites, errors, badCites,
         extra: `${i - m.start + 1} primitive line${i > m.start ? 's' : ''} (${span})` });
     }
     return lineHtml(L, S.d.registry, { ...base, inMacro: members.has(i) ? 'inner' : undefined });
@@ -209,7 +209,7 @@ function renderPreview() {
       errors: [], badCites: [], label, extra: k >= 0 ? `will be line ${n + k + 1}` : undefined });
     const last = lines[lines.length - 1];
     const body = last.macro && !S.showSteps
-      ? view(last, lines.length - 1, ruleName(last.macro.rule)) +
+      ? view({ ...last, note: last.macro.note }, lines.length - 1, ruleName(last.macro.rule)) +
         `<div class="help">${lines.length} primitive line${lines.length > 1 ? 's' : ''}, hidden while the steps ` +
         'of derived rules are not shown.</div>'
       : lines.map((L, k) => view(L, k)).join('');

@@ -275,8 +275,17 @@ steps, in this order:
        * The last line records the macro (`Line.macro`), and the checker runs it again.
        * A toggle shows a derived rule as one line, or its steps bracketed.
        * `◇I` reads φ at the successor: the node `l` is closed inside φ.
-       * `◇E` concludes `⊥` (from `◇φ` at `x`, and `⊥` with `φ` at a new leaf above `x`). A
-         general conclusion is then reached through RAA or `→I`.
+       * Two `◇` eliminations (user, 2026-12-18), both from `◇φ` at `x` and a line on the tree
+         with a new leaf `c` above `x`, `φ` assumed at `c`:
+         * `◇E` is monotone: `ψ` at `c` gives `◇ψ` at `x`, with `ψ` read at the successor.
+           Its expansion needs no RAA. This is the `◇E` of Pfenning and Davies, and Garson's
+           `◇Out`.
+         * `◇E*` is general: `χ`, not at `c` and not mentioning it, gives `χ`. This is
+           Simpson's labelled `◇E`. The expansion goes through RAA, since `◇` is `¬□¬`;
+           `⊥` may be at any node.
+         * The first version had only the `⊥` case of `◇E*`.
+       * A derived rule carries its own note for the collapsed view (`MacroInfo.note`), not
+         the note of its last primitive step.
      * **Explanations:** a side drawer (the “Rules ?” button, and “more” beside each rule) shows
        how to read a line, the formulas, the arrows per axiom, and each rule with its schema
        `(T, H) ⊢ₓ φ ⟹ …`, conditions and Lean constructor (or what it expands to).
@@ -288,7 +297,12 @@ steps, in this order:
      * **Deleting:** the × on a line deletes it with every line depending on it. For a derived
        rule the whole expansion goes. The page asks first, listing the lines; the rest are
        renumbered and unused nodes dropped (`core/edit.ts`).
-     * **Examples:** two more, using derived rules: `□(p → q) → (◇p → ◇q)` and `¬□p → ◇¬p`.
-     * 51 tests pass, and `tsc` is clean.
+     * **Examples:** four more, using derived rules:
+       * `□(p → q) → (◇p → ◇q)` (`◇E`);
+       * `◇□p → p` in B (`◇E*`);
+       * `□¬p → ¬◇p` (`◇E*` into `⊥`);
+       * `¬□p → ◇¬p`.
+     * 55 tests pass, and `tsc` is clean. Step 2 was committed as `d22b562`; the two `◇` rules
+       followed.
 3. **Lean export.** A derivation is written as a Lean `Proof` term that `lake` checks. This settles
    how node numbers map to Lean's order (§6).

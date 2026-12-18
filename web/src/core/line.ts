@@ -40,6 +40,8 @@ export interface MacroInfo {
   cites: number[];
   params: Record<string, unknown>;
   start: number;
+  /** What to say when the steps are hidden (presentation only). */
+  note?: NotePart[];
 }
 
 export interface Derivation {
