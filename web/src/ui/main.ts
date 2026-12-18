@@ -12,7 +12,8 @@ import { buildExample, emptyDerivation, EXAMPLES } from '../examples';
 import { esc, printTerm } from '../notation/print';
 import { RULES, ruleById } from '../rules';
 import { DERIVED, derivedById } from '../rules/derived';
-import { compose, fields, fittingTerms, paletteProblem } from './composer';
+import { compose, ctxModel, fields, fittingTerms, paletteProblem, type CtxField } from './composer';
+import { treeSvg } from './treeSvg';
 import { explainHtml } from './explain';
 import { exportLean } from '../export/lean';
 import { lineHtml } from './lineView';
@@ -27,11 +28,13 @@ interface State {
   abbrev: boolean;
   showSteps: boolean;
   pending: { lines: Line[]; regAdd: Registry; varAdd: VarRegistry } | null;
+  /** The example menu's value: an example's index, 'fresh' or 'own'. */
+  which: string;
 }
 
 const S: State = {
   d: emptyDerivation(), report: [], sel: [], rule: null, ch: {}, order: 'lr', abbrev: true, showSteps: false,
-  pending: null,
+  pending: null, which: 'own',
 };
 
 const $ = <T extends HTMLElement = HTMLElement>(q: string) => document.querySelector(q) as T;
@@ -55,11 +58,13 @@ function changed() {
   }
 }
 
-function load(d: Derivation, exampleIndex: number | null) {
+/** `which`: the example loaded, `'fresh'` (a fresh derivation) or `'own'` (kept work, a file). */
+function load(d: Derivation, which: number | 'fresh' | 'own') {
   S.d = d;
   resetComposer();
   changed();
-  $<HTMLSelectElement>('#example').value = exampleIndex === null ? '' : String(exampleIndex);
+  $<HTMLSelectElement>('#example').value = String(which);
+  S.which = String(which);
   renderAll();
 }
 
@@ -69,7 +74,7 @@ function restore(): boolean {
     if (!raw) return false;
     const o = JSON.parse(raw);
     Object.assign(S, { abbrev: o.prefs?.abbrev ?? true, order: o.prefs?.order ?? 'lr', showSteps: !!o.prefs?.showSteps });
-    load(fromJSON(o.d), null);
+    load(fromJSON(o.d), 'own');
     return true;
   } catch {
     return false;
@@ -181,10 +186,10 @@ function renderComposer() {
   h += '<p class="help">Typing: <code>-&gt;</code> <code>&amp;</code> <code>|</code> <code>~</code> ' +
     '<code>T</code> (⊤) <code>F</code> (⊥) <code>[]</code> <code>&lt;&gt;</code> <code>nu0</code> (ν<sub>0</sub>) ' +
     '<code>@1</code> <code>#0</code> (a bound branch, ▢0). □ and ◇ are read at the focus: ' +
-    '<code>[]p</code> at node 1 is ν<sub>1</sub> @▢0 p. More hypotheses: <code>1: []~p; 0: q</code>. ' +
+    '<code>[]p</code> at node 1 is ν<sub>1</sub> @▢0 p. Several hypotheses at a node: <code>[]~p; q</code>. ' +
     'First order: <code>P(x, f(c))</code>, <code>s = t</code>, <code>all x φ</code>, <code>ex x φ</code> ' +
-    '(binding tightly, like ~; <code>all x. φ</code> reaches as far right as it can). Variables: ' +
-    '<code>x, y@1</code> (a new name is declared at the focus, or at the node after @).</p>';
+    '(binding tightly, like ~; <code>all x. φ</code> reaches as far right as it can). Variables at a node: ' +
+    '<code>x, y</code> (a new name is declared there).</p>';
   $('#composer').innerHTML = h;
   renderDetail();
 }
@@ -204,9 +209,9 @@ function renderDetail() {
   if (why) { el.innerHTML = h + `<p class="err">${esc(why)}</p>` + termChips(id, sel); return; }
   const fs = fields(env(), S.d.lines, id, sel, S.ch, S.abbrev);
   h += '<div class="params">' + fs.map((f) => {
+    if (f.kind === 'context') return ctxHtml(f);
     if (f.kind !== 'select') {
-      const ph = { fml: id === 'exI' ? 'e.g. ex x P(x)' : 'e.g. [](p -> q)', hyps: 'e.g. 1: []~p; 0: q',
-        vars: 'e.g. x, y@1', name: 'e.g. y' }[f.kind];
+      const ph = { fml: id === 'exI' ? 'e.g. ex x P(x)' : 'e.g. [](p -> q)', name: 'e.g. y', term: 'e.g. f(c)' }[f.kind];
       return `<label>${esc(f.label)} <input type="text" data-p="${f.key}" value="${esc(S.ch[f.key] ?? '')}" ` +
         `placeholder="${ph}" autocomplete="off" spellcheck="false"></label>`;
     }
@@ -217,22 +222,65 @@ function renderDetail() {
     return `<label>${esc(f.label)} <select data-p="${f.key}"${f.rerender ? ' data-rerender="1"' : ''}>` +
       f.options.map(([v, t]) => `<option value="${esc(v)}" ${S.ch[f.key] === v ? 'selected' : ''}>${esc(t)}</option>`)
         .join('') + '</select></label>';
-  }).join('') + '</div><div id="preview"></div>';
+  }).join('') + '</div>' + termChips(id, sel) + '<div id="preview"></div>';
   el.innerHTML = h;
   renderPreview();
 }
 
+/** The context builder: (1) copy a line's context, (2) add nodes one at a time, (3) the focus,
+ *  (4) a node's variables and hypotheses, the node chosen in a menu or by clicking the picture. */
+function ctxHtml(f: CtxField): string {
+  const e = env(), M = ctxModel(e, S.d.lines, S.ch, f.base), par = { ...S.d.registry, ...M.regAdd };
+  if (f.start && !M.tree.includes(+(S.ch.focus ?? NaN))) S.ch.focus = String(M.tree[0]);
+  const focus = f.start ? +S.ch.focus : f.baseFocus;
+  if (!M.tree.includes(+(S.ch.at ?? NaN))) S.ch.at = String(focus);
+  const at = +S.ch.at;
+  if (!M.addOpts.some(([v]) => v === S.ch.pick)) S.ch.pick = M.addOpts[0]?.[0] ?? '';
+  const opt = (v: string, t: string, cur?: string) =>
+    `<option value="${esc(v)}" ${cur === v ? 'selected' : ''}>${esc(t)}</option>`;
+  const step = (n: number, body: string) => `<div class="step"><span class="sn">${n}</span>${body}</div>`;
+  let h = `<fieldset class="ctxb"><legend>${f.start ? 'The context' : 'Grow the context'}</legend>`;
+  h += step(1, `<label>${f.start ? 'Start from' : 'Take in'} <select data-p="ctx" data-rerender="1">` +
+    opt('none', f.start ? 'the root alone' : 'nothing more', S.ch.ctx ?? 'none') +
+    S.d.lines.map((_, i) => opt(`L${i}`, `the context of line ${i + 1}`, S.ch.ctx)).join('') + '</select></label>' +
+    `<span class="help">${f.start ? 'Lines meet in a rule (∧I, →E, …) only with the same context: start from a ' +
+      'line\'s to get its nodes, variables and hypotheses.' : 'Another line\'s nodes, variables and hypotheses, ' +
+      'to meet it in a rule.'}</span>`);
+  const n = M.added.length;
+  const chips = M.added.map((a, k) => `<span class="chip">${a.node} <span class="ar">${a.fresh ? 'new, ' : ''}child of ` +
+    `${a.parent}</span>${k === n - 1 ? '<button data-act="rmnode" title="remove this node">×</button>' : ''}</span>`).join('');
+  h += step(2, '<div class="col"><div class="nodes"><span>Nodes</span>' +
+    `${treeSvg(M.tree, par, focus, undefined, { pick: true, ring: at })}${chips}</div>` +
+    (M.addOpts.length ? `<div class="row"><label>add <select data-p="pick">${M.addOpts.map(([v, t]) => opt(v, t, S.ch.pick))
+      .join('')}</select></label> <button data-act="addnode">add node</button></div>` : '') + '</div>');
+  if (f.start) {
+    h += step(3, `<label>focus <select data-p="focus" data-rerender="1">${M.tree.map((x) => opt(String(x), String(x),
+      S.ch.focus)).join('')}</select></label><span class="help">where the line\'s formula is read</span>`);
+  }
+  const count = (x: number) => {
+    const v = (S.ch[`vars@${x}`] ?? '').split(/[,;\s]+/).filter(Boolean).length;
+    const hs = (S.ch[`hyps@${x}`] ?? '').split(/[;\n]/).filter((y) => y.trim()).length;
+    const parts = [v ? `${v} variable${v > 1 ? 's' : ''}` : '', hs ? `${hs} hypothes${hs > 1 ? 'es' : 'is'}` : ''];
+    return parts.filter(Boolean).length ? ` (${parts.filter(Boolean).join(', ')} added)` : '';
+  };
+  h += step(f.start ? 4 : 3, `<label>at node <select data-p="at" data-rerender="1">${M.tree.map((x) =>
+    opt(String(x), `${x}${count(x)}`, S.ch.at)).join('')}</select></label>` +
+    '<span class="help">(or click a node in the picture)</span>' +
+    `<label>variables <input type="text" data-p="vars@${at}" value="${esc(S.ch[`vars@${at}`] ?? '')}" ` +
+    'placeholder="e.g. x, y" autocomplete="off" spellcheck="false"></label>' +
+    (f.hyps ? `<label>hypotheses <input type="text" data-p="hyps@${at}" value="${esc(S.ch[`hyps@${at}`] ?? '')}" ` +
+      'placeholder="e.g. []~p; q" autocomplete="off" spellcheck="false"></label>' : ''));
+  return h + '<div class="help">The new line below shows the context as built.</div></fieldset>';
+}
+
 /** For a rule that takes a term, the term lines that fit, to cite with one click. */
 function termChips(id: string, sel: Line[]): string {
-  if (!['allE', 'exI', 'eqI'].includes(id) || sel.some(isTermLine)) return '';
+  if (!['allE', 'exI'].includes(id) || sel.some(isTermLine)) return '';
   const f = sel.find((L) => !isTermLine(L)) as FormulaLine | undefined;
   if (id !== 'eqI' && !f) return '';
   const idx = f ? fittingTerms(S.d.lines, f) : S.d.lines.flatMap((L, i) => (isTermLine(L) ? [i] : []));
-  if (!idx.length) {
-    return '<p class="help">No term line fits yet: make one with <b>var</b> or <b>fn</b> (Terms), in ' +
-      `${f ? `line ${S.d.lines.indexOf(f) + 1}'s view` : 'any view'}.</p>`;
-  }
-  return '<p class="help">Term lines that fit: ' + idx.map((i) => {
+  if (!idx.length) return '';
+  return '<p class="help">Or cite a term line that fits: ' + idx.map((i) => {
     const T = S.d.lines[i];
     const t = isTermLine(T) ? printTerm(T.term, { abbrev: S.abbrev, html: true }) : '';
     return `<button class="tchip" data-addsel="${i}">line ${i + 1}: <span class="math">${t}</span></button>`;
@@ -322,6 +370,25 @@ document.addEventListener('click', (ev) => {
     delete S.d.variables[x];
     changed(); renderAll(); return;
   }
+  const pickNode = t.closest<HTMLElement>('[data-atnode]');
+  if (pickNode) { S.ch.at = pickNode.dataset.atnode!; renderDetail(); return; }
+  if (t.dataset.act === 'addnode' && S.ch.pick) {
+    S.ch.nodes = [...(S.ch.nodes ?? '').split(',').filter(Boolean), S.ch.pick].join(',');
+    const f = fields(env(), S.d.lines, S.rule!, S.sel.map((i) => S.d.lines[i]), S.ch, S.abbrev)
+      .find((x) => x.kind === 'context') as CtxField | undefined;
+    const M = f && ctxModel(env(), S.d.lines, S.ch, f.base);
+    if (M?.added.length) S.ch.at = String(M.added[M.added.length - 1].node);
+    renderDetail(); return;
+  }
+  if (t.dataset.act === 'rmnode') {
+    const items = (S.ch.nodes ?? '').split(',').filter(Boolean);
+    const f = fields(env(), S.d.lines, S.rule!, S.sel.map((i) => S.d.lines[i]), S.ch, S.abbrev)
+      .find((x) => x.kind === 'context') as CtxField | undefined;
+    const gone = f && ctxModel(env(), S.d.lines, S.ch, f.base).added.pop();
+    if (gone) { delete S.ch[`vars@${gone.node}`]; delete S.ch[`hyps@${gone.node}`]; }
+    S.ch.nodes = items.slice(0, -1).join(',');
+    renderDetail(); return;
+  }
   const add = t.closest<HTMLElement>('[data-addsel]');
   if (add) {
     S.sel = [...S.sel, +add.dataset.addsel!];
@@ -352,7 +419,7 @@ document.addEventListener('click', (ev) => {
   }
   if (t.id === 'clear') {
     if (S.d.lines.length && !confirm('Clear every line?')) return;
-    load({ ...emptyDerivation(), signature: S.d.signature, system: S.d.system }, null); return;
+    load({ ...emptyDerivation(), signature: S.d.signature, system: S.d.system }, 'own'); return;
   }
   if (t.id === 'save') { download(toJSON(S.d), 'derivation.json', 'application/json'); return; }
   if (t.id === 'lean') { exportToLean(); return; }
@@ -379,7 +446,7 @@ document.addEventListener('change', async (ev) => {
   if (t.id === 'steps') { S.showSteps = t.checked; S.sel = []; changed(); renderLines(); renderComposer(); return; }
   if (t.id === 'file' && t.files?.[0]) {
     try {
-      load(fromJSON(await t.files[0].text()), null);
+      load(fromJSON(await t.files[0].text()), 'own');
     } catch (e) {
       alert(`Could not open the file: ${(e as Error).message}`);
     }
@@ -387,10 +454,14 @@ document.addEventListener('change', async (ev) => {
     return;
   }
   if (t.id === 'example') {
-    if (t.value === '') return;
-    if (S.d.lines.length && !confirm('Replace the current derivation with the example? (Save it first if you ' +
-      'want to keep it.)')) { t.value = ''; return; }
-    load(buildExample(EXAMPLES[+t.value]), +t.value);
+    const fresh = t.value === 'fresh';
+    if (S.d.lines.length && !confirm(fresh
+      ? 'Start a fresh derivation? Every line, variable and added symbol goes, and the system is reset. ' +
+        '(Save first if you want to keep them.)'
+      : 'Replace the current derivation with the example? (Save it first if you want to keep it.)')) {
+      t.value = S.which; return;
+    }
+    load(fresh ? emptyDerivation() : buildExample(EXAMPLES[+t.value]), fresh ? 'fresh' : +t.value);
     return;
   }
   if (t.dataset.p && t.tagName === 'SELECT') {
@@ -412,7 +483,8 @@ document.addEventListener('keydown', (ev) => {
   if (ev.key === 'Enter' && t.dataset?.p && S.pending) $('#addLine').click();
 });
 
-$('#example').innerHTML = '<option value="">(your derivation)</option>' +
+$('#example').innerHTML = '<option value="own" hidden>(your derivation)</option>' +
+  '<option value="fresh">(fresh derivation)</option>' +
   EXAMPLES.map((e, k) => `<option value="${k}">${esc(e.name)}</option>`).join('');
 // `?example=N` opens an example (replacing the kept work), `&steps=1` shows derived rules' steps,
 // `&rules` or `&rules=ID` opens the explanations.

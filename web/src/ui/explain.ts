@@ -60,13 +60,17 @@ const E: Record<string, Entry> = {
     why: 'Nothing is assumed about y, so φ holds of every object at x. Lean: the premise has a new entry at ' +
       'the focus (Ctx.addEntry).' },
   allE: { schema: '(T, H) ⊢_x ∀x₁ φ,  T ⊢_x t : base ⟹ (T, H) ⊢_x φ[t]',
-    conditions: 'The term line has the same tree, variables and focus.' },
+    conditions: 'The term t is typed, checked at the focus x, or comes from a cited term line with the same ' +
+      'tree, variables and focus.' },
   exI: { schema: '(T, H) ⊢_x φ[t],  T ⊢_x t : base ⟹ (T, H) ⊢_x ∃x₁ φ',
-    conditions: 'You give the target ∃x₁ φ: which occurrences of t become x₁ is your choice.' },
+    conditions: 'You give the target ∃x₁ φ: which occurrences of t become x₁ is your choice. The term t is ' +
+      'typed or comes from a term line, as for ∀E.' },
   exE: { schema: '(T, H) ⊢_x ∃x₁ φ,  (T + y, H ∪ {φ[y]@x}) ⊢_x χ ⟹ (T, H) ⊢_x χ',
     conditions: 'y is a new variable at the focus x; χ does not mention it.',
     why: 'Domains may be empty: ∃ is the only way, besides a term, to get an object.' },
-  eqI: { schema: 'T ⊢_x t : base ⟹ (T, ∅) ⊢_x t = t' },
+  eqI: { schema: '⟹ (T, H) ⊢_x t = t,  or  T ⊢_x t : base ⟹ (T, ∅) ⊢_x t = t',
+    conditions: 'As a start line, the term is typed and must be formed at the focus: its variables declared ' +
+      'there in T. Cited on a term line, the line keeps the term line\'s view.' },
   eqE: { schema: '(T, H) ⊢_x s = t,  (T, H) ⊢_x φ[s] ⟹ (T, H) ⊢_x φ[t]',
     conditions: 'Only occurrences read at the focus are rewritten, not those inside @ to another node.',
     why: 's = t says that s and t, evaluated at the focus\'s world, agree; it says nothing of their values ' +
@@ -106,7 +110,15 @@ export function explainHtml(): string {
     'its variables are declared there. A variable is visible only at its own node. Quantifiers bind ' +
     '<span class="bv">x<sub>1</sub></span>, <span class="bv">x<sub>2</sub></span>, … (in magenta), numbered ' +
     'by how deeply they are nested.</p>' +
-    '<p>A line with only the root and no hypotheses is a theorem.</p>' +
+    '<p>A line with only the root and no hypotheses is a theorem. <b>Export to Lean</b> takes the last ' +
+    'line: a theorem becomes <code>theorem_</code> at the root; any other line becomes <code>result</code>, ' +
+    'a Lean <code>Proof</code> in the line\'s own context, its hypotheses at the nodes of its tree.</p>' +
+    '<h3>Starting a line</h3><p>A line that starts (hyp, ⊤I, LEM, =I typed, var, fn) has its context built ' +
+    'in four steps: (1) start from the root alone, or from another line\'s context (lines meet in a rule ' +
+    'only with the same context); (2) add nodes one at a time, each a new child of a node already there, ' +
+    'or a node other lines use; (3) choose the focus; (4) choose a node, in the menu or by clicking the ' +
+    'picture, and type its variables (<code>x, y</code>) and hypotheses (<code>[]~p; q</code>). W grows a ' +
+    'line\'s context the same way.</p>' +
     '<h3>The formulas</h3><p><span class="math">ν<sub>m</sub> φ</span>: φ at every successor of node m; ' +
     'inside φ the successor is the bound branch <span class="math"><span class="bi">0</span></span> (more ' +
     'νs inside count up). <span class="math">@t φ</span>: φ at node t, one arrow from the focus. ' +

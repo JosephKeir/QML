@@ -93,7 +93,7 @@ describe('examples', () => {
       const last = d.lines[d.lines.length - 1] as FormulaLine;
       expect(last.tree).toEqual([0]);
       expect(last.hyps).toEqual([]);
-      expect(last.concl).toEqual(parseAt(ex.goal, 0));
+      expect(last.concl).toEqual(parseAt(ex.goal, 0, ex.sig));
       expect(checkDerivation(d).every((r) => !r.errors.length && !r.badCites.length)).toBe(true);
       // Survives a save and load.
       const again = JSON.parse(JSON.stringify(d));

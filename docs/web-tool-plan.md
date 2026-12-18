@@ -447,12 +447,31 @@ symbols.)*
     * For a constant, `n = 0`, so it is a start line too.
   * `W` weakens a term line, as it does a formula line: more nodes and variables.
 * **Use.** `∀E`, `∃I` and `=I` cite a term line whose view is the formula line's (tree,
-  variables, focus).
+  variables, focus), or take the term typed (below).
   * When a formula line is picked, the composer offers the term lines that fit it, as chips in
     the free-variable colour.
 * **Export.** Each term line is a `def` of type `Term σ V .base`, and the rules cite it.
 * **Stage 3** adds the other constructors: pairs, `nutm`, `atm`, `diatm`. Then `c_□` is the
   derivation `c` at the new node, `atm`, `nutm`.
+* **Typed terms too** (user, 2026-12-18, option A of the second review). `∀E`, `∃I` and `=I` take
+  either a cited term line or the term typed, checked at the line's focus. In Lean the rules take
+  any `Term σ Γ.toView T`; a term line is a named one (a `def` in the export, as a typed term is).
+  * **Checking typed terms at stage 3** (the user's concern: parts of a term formed at other
+    nodes, pairs and `()`). Lean's `Term` is syntax-directed: introduction forms only (η-long,
+    β-normal), one constructor per type former, each fixing its type from its parts and the
+    *view* its parts are formed in. `pair`/`unit` keep the view; `atm t u` forms `u` at `t` (one
+    arrow from the focus, the focus moved); `nutm u` and `diatm x u` form `u` at a new frozen
+    branch (with `x`'s content opened, for `diatm`). Eliminations are address steps
+    (`fst`, `snd`, `app w`, `at w`, `dia w`), and a variable is an address of base type. So the
+    check is one recursion carrying the view, as the formula check already carries one through
+    `ν` and `@`. Formulas contain the same terms (`P(⟨s, t⟩)`, `= ` at any type, quantifiers over
+    `@t A`), so the formula check needs it anyway: one term checker serves both.
+  * **What is hard is the notation**, not the check: writing `atm`, `nutm`, `diatm` and address
+    steps in text, and showing which view each part is formed in. That is where term lines earn
+    their place: one line per constructor, each in its own view, drawn on its tree. Typed terms
+    stay the short form for what is easy to write.
+  * **For stage 3 to settle:** term lines' views then need what formula lines' contexts do not
+    have yet: frozen branches (`nutm`, `diatm`) and opened contents (`diatm`).
 
 ### 9.5 The rules on the page
 
@@ -611,7 +630,8 @@ symbols.)*
        * a *Variables* row of green chips, each with its node. A variable can be removed while no
          line uses it.
      * **Declaring variables.** Start lines and `W` have an *add variables* field: `x, y@1`. A new
-       name is declared at the focus, or at the node after `@`. The var rule declares its variable
+       name is declared at the focus, or at the node after `@` (replaced by the context builder,
+       step 8). The var rule declares its variable
        too. Deleting the lines at a node drops the variables declared there.
      * **Composer:**
        * The palette has *Quantifiers* (`∀I` … `=E`) and *Terms* (`var`, `fn`).
@@ -634,4 +654,76 @@ symbols.)*
      * **Checked** in a headless browser: the panel, the lines and the drawer.
      * **Not yet:** the export (step 5), the examples and the rest of step 6.
   5. `export/`: entries and slots, with the examples exported and checked by `lake`.
+     **Done (2026-12-18).**
+     * **Contexts.** A derivation with variables uses `Ctx.ofEnt` everywhere: base entries per
+       position, and inclusion by `Ctx.inc_of_ofEnt`/`in_of_ofEnt`. One without keeps
+       `Ctx.ofPos`, so stage-1 output is unchanged, byte for byte.
+     * **Entries** are assigned from the theorem upwards, like positions.
+       * `∀I` and `∃E` give their variable the next entry at the focus (Lean's `Ctx.addEntry`).
+       * `W`'s premise keeps the shortest prefix of each position's entries holding its variables.
+         It may keep an entry it does not name; export check 0 covers that.
+       * A hypothesis's context takes the entries up to the variables it mentions.
+     * **Bound variables** are slots `⟨p, .bnd d⟩`: `p` is the quantifier's position, `d` its
+       depth (Lean's `Ctx.sd`, since a line's context has no slots).
+     * **Terms.**
+       * A term line is a `def … : Term σ c.toView .base` (`var`; `fn` through `Func.eval`).
+       * `Wt` is the premise written at the larger context. Term lines have no hypotheses, so
+         this needs no Lean lemma; export check 1 covers it.
+       * `=E`'s `s` and `t` are `def`s too, and its `φ` is a `def` over `c.bind .base .base`.
+     * **Rules:** `.all_intro`, `.all_elim t`, `.ex_intro t`, `.eq_intro t`, and
+       `.eq_elim (φ := …) s t`. `.ex_elim` gets its eigenvariable's hypothesis re-homed
+       (`Proof.Raw.rehome`), as `→I` does.
+     * **Signature:** `inductive Sym` (relations) and `Fun` (functions), with their arities.
+     * **Checked.**
+       * All 18 examples and 2 export checks are in `QML_v14_WebExamples` and build with no
+         messages (qbuild).
+       * The seven first-order theorems have axioms `propext` and `Quot.sound` only.
+       * A derivation built through the composer was also checked by hand with `lake env lean`.
   6. The rule explanations, the examples, and the stage check lifted to stage 2.
+     **Examples done (2026-12-18).** Seven first-order examples (`FO_SIG`: `c`, `f`, `P`, `Q`, `S`):
+     * `∀x(P(x) → Q(x)) → (∀x P(x) → ∀x Q(x))`;
+     * `∃x∀y S(x, y) → ∀y∃x S(x, y)`;
+     * `∀x P(x) → P(c)`, and `∀x P(x) → ∃x P(x)` given the constant;
+     * `∀x∀y (x = y → y = x)`;
+     * in K, `□∀x(P(x) → Q(x)) → (□∀x P(x) → □∀x Q(x))`;
+     * `□∀x P(x) → □P(c)`.
+
+     The explanations and the stage check were done with steps 2 and 3. 101 tests pass.
+  7. **First review (user, 2026-12-18).** Two fixes:
+     * **A variable could not move.** A name once used at a node stayed registered there after the
+       lines using it were deleted, so `x@1` was refused. Now the registry keeps only variables some
+       line uses (`pruneVars` on delete). The composer treats a registered name no line uses as
+       free, so it can be declared at any node.
+     * **`=I` as a start line.** Lean's `eq_intro` takes a term in any context, so `=I` now also
+       starts a line: a context of your choice, hypotheses included, and the term typed. Typed
+       terms are checked as `hyp`'s formulas are. The form citing a term line stays. The export
+       writes the typed term as a `def` (export check 2, `∀u (f(u) = f(u))`).
+     * 103 tests pass.
+  8. **Second review (user, 2026-12-18).**
+     * **Open lines export.** Any formula line now exports, not only theorems. Its own context is
+       built as `νI` would open it: the root at `[]`, each further node a new branch of its
+       parent's position, each variable the next entry at its node. The line's internal
+       hypotheses (each at its smallest context) are re-seated one by one at their places of the
+       tree, `Γ.atPos p`, by `Proof.Raw.reseat` (new in `QML_v14_Export`; `rehome` is now its case
+       at the focus), so the file ends in `result : Proof σ c [a0, …] φ`, the `aᵢ` being
+       `HypAt`s. Export checks 3 and 4 cover hypotheses at two nodes with a variable, and a focus
+       off the root.
+     * **Fresh derivation.** The example menu's first entry is *(fresh derivation)*: choosing it
+       clears everything (lines, variables, added symbols, system), after a confirmation.
+     * **The context builder.** Start lines and `W` build the context in steps, replacing the
+       *in the context of / add node / add variables / more hypotheses* fields (and the `x, y@1`
+       and `1: []~p` syntaxes):
+       1. start from the root alone or from a line's context (with a note on why: lines meet in
+          a rule only with the same context);
+       2. add nodes one at a time: a new child of a node already there, or a node other lines use
+          once its parent is there; the last added can be removed;
+       3. the focus, among the context's nodes;
+       4. a node, chosen in a menu or by clicking the picture, and its variables and hypotheses.
+
+       The composer keeps the choices as `ctx`, `nodes` (`n3`: a new child of 3; `o4`: node 4 as
+       other lines have it), `focus`, `at`, `vars@n` and `hyps@n` (`ctxModel` in
+       `ui/composer.ts`).
+     * **Terms: either way** (the user's option A). `∀E` and `∃I` take a typed term, checked at
+       the line's focus, when no term line is cited; the term lines that fit are still offered as
+       chips. Export check 5 (`∀v (∀u P(u) → ∃u P(u))` at `f(y)`) covers it. Stage-3 note in §9.4.
+     * 105 tests pass.

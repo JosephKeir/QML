@@ -32,6 +32,20 @@ const H = (node: number, text: string): Hyp => ({ node, f: F(text, node) });
 /** A start line's context. */
 const C = (tree: number[], focus: number, hyps: Hyp[]) => ({ tree, focus, hyps });
 
+/* First order (stage 2): a signature with constants, a function and relations of several arities. */
+export const FO_SIG: Signature = {
+  funcs: [{ name: 'c', arity: 0 }, { name: 'f', arity: 1 }],
+  rels: [{ name: 'P', arity: 1 }, { name: 'Q', arity: 1 }, { name: 'S', arity: 2 }],
+};
+const G = (text: string, at: number) => parseAt(text, at, FO_SIG);
+const GH = (node: number, text: string): Hyp => ({ node, f: G(text, node) });
+/** A first-order start line's context: tree, focus, variables, hypotheses. */
+const V = (tree: number[], focus: number, vars: string[], hyps: Hyp[] = []) => ({ tree, focus, vars, hyps });
+const vars = (o: Record<string, number>): VarRegistry =>
+  Object.fromEntries(Object.entries(o).map(([x, node]) => [x, { node, ty: { k: 'base' as const } }]));
+const A_PQ = 'all u. P(u) -> Q(u)';
+const E_ALL = 'ex u all v S(u, v)';
+
 export const EXAMPLES: Example[] = [
   {
     name: 'K: □(p → q) → (□p → □q)', goal: '[](p->q) -> ([]p -> []q)', sys: {},
@@ -184,6 +198,102 @@ export const EXAMPLES: Example[] = [
       { rule: 'impE', cites: [7, 6] },
       { rule: 'negI', cites: [8], params: { node: 0, fml: F('[]~~p', 0) } },
       { rule: 'impI', cites: [9], params: { fml: F('~[]p', 0) } },
+    ],
+  },
+  {
+    name: 'First order: ∀x(P(x) → Q(x)) → (∀x P(x) → ∀x Q(x))', goal: `(${A_PQ}) -> (all u P(u)) -> all u Q(u)`,
+    sys: {}, registry: { 0: null }, sig: FO_SIG, vars: vars({ y: 0 }),
+    steps: [
+      { rule: 'hyp', params: { ...V([0], 0, ['y'], [GH(0, 'all u P(u)')]), fml: G(A_PQ, 0) } },
+      { rule: 'hyp', params: { ...V([0], 0, ['y'], [GH(0, A_PQ)]), fml: G('all u P(u)', 0) } },
+      { rule: 'var', params: { ...V([0], 0, ['y']), name: 'y' } },
+      { rule: 'allE', cites: [1, 3] },
+      { rule: 'allE', cites: [2, 3] },
+      { rule: 'impE', cites: [4, 5] },
+      { rule: 'allI', cites: [6], params: { x: 'y' } },
+      { rule: 'impI', cites: [7], params: { fml: G('all u P(u)', 0) } },
+      { rule: 'impI', cites: [8], params: { fml: G(A_PQ, 0) } },
+    ],
+  },
+  {
+    name: 'First order: ∃x∀y S(x, y) → ∀y∃x S(x, y)', goal: `${E_ALL} -> all v ex u S(u, v)`,
+    sys: {}, registry: { 0: null }, sig: FO_SIG, vars: vars({ a: 0, b: 0 }),
+    steps: [
+      { rule: 'hyp', params: { ...V([0], 0, ['b']), fml: G(E_ALL, 0) } },
+      { rule: 'hyp', params: { ...V([0], 0, ['a', 'b'], [GH(0, E_ALL)]), fml: G('all v S(a, v)', 0) } },
+      { rule: 'var', params: { ...V([0], 0, ['a', 'b']), name: 'b' } },
+      { rule: 'allE', cites: [2, 3] },
+      { rule: 'var', params: { ...V([0], 0, ['a', 'b']), name: 'a' } },
+      { rule: 'exI', cites: [4, 5], params: { fml: G('ex u S(u, b)', 0) } },
+      { rule: 'exE', cites: [1, 6] },
+      { rule: 'allI', cites: [7], params: { x: 'b' } },
+      { rule: 'impI', cites: [8], params: { fml: G(E_ALL, 0) } },
+    ],
+  },
+  {
+    name: 'First order: ∀x P(x) → P(c), at a constant', goal: 'all u P(u) -> P(c)',
+    sys: {}, registry: { 0: null }, sig: FO_SIG,
+    steps: [
+      { rule: 'hyp', params: { ...V([0], 0, []), fml: G('all u P(u)', 0) } },
+      { rule: 'fn', params: { ...V([0], 0, []), f: 'c' } },
+      { rule: 'allE', cites: [1, 2] },
+      { rule: 'impI', cites: [3], params: { fml: G('all u P(u)', 0) } },
+    ],
+  },
+  {
+    name: 'First order: ∀x P(x) → ∃x P(x), given a constant (domains may be empty)',
+    goal: 'all u P(u) -> ex u P(u)', sys: {}, registry: { 0: null }, sig: FO_SIG,
+    steps: [
+      { rule: 'hyp', params: { ...V([0], 0, []), fml: G('all u P(u)', 0) } },
+      { rule: 'fn', params: { ...V([0], 0, []), f: 'c' } },
+      { rule: 'allE', cites: [1, 2] },
+      { rule: 'exI', cites: [3, 2], params: { fml: G('ex u P(u)', 0) } },
+      { rule: 'impI', cites: [4], params: { fml: G('all u P(u)', 0) } },
+    ],
+  },
+  {
+    name: 'First order: ∀x∀y (x = y → y = x)', goal: 'all u all v (u = v -> v = u)',
+    sys: {}, registry: { 0: null }, sig: FO_SIG, vars: vars({ a: 0, b: 0 }),
+    steps: [
+      { rule: 'hyp', params: { ...V([0], 0, ['a', 'b']), fml: G('a = b', 0) } },
+      { rule: 'var', params: { ...V([0], 0, ['a', 'b']), name: 'a' } },
+      { rule: 'eqI', cites: [2] },
+      { rule: 'W', cites: [3], params: { tree: [0], vars: ['a', 'b'], hyps: [GH(0, 'a = b')] } },
+      { rule: 'eqE', cites: [1, 4], params: { fml: G('b = a', 0) } },
+      { rule: 'impI', cites: [5], params: { fml: G('a = b', 0) } },
+      { rule: 'allI', cites: [6], params: { x: 'b' } },
+      { rule: 'allI', cites: [7], params: { x: 'a' } },
+    ],
+  },
+  {
+    name: 'First order, K: □∀x(P(x) → Q(x)) → (□∀x P(x) → □∀x Q(x))',
+    goal: `[](${A_PQ}) -> ([] all u P(u)) -> [] all u Q(u)`,
+    sys: {}, registry: { 0: null, 1: 0 }, sig: FO_SIG, vars: vars({ y: 1 }),
+    steps: [
+      { rule: 'hyp', params: { ...V([0, 1], 0, ['y'], [GH(0, '[] all u P(u)')]), fml: G(`[](${A_PQ})`, 0) } },
+      { rule: 'hyp', params: { ...V([0, 1], 0, ['y'], [GH(0, `[](${A_PQ})`)]), fml: G('[] all u P(u)', 0) } },
+      { rule: 'boxE', cites: [1], params: { target: 1 } },
+      { rule: 'boxE', cites: [2], params: { target: 1 } },
+      { rule: 'var', params: { ...V([0, 1], 1, ['y']), name: 'y' } },
+      { rule: 'allE', cites: [3, 5] },
+      { rule: 'allE', cites: [4, 5] },
+      { rule: 'impE', cites: [6, 7] },
+      { rule: 'allI', cites: [8], params: { x: 'y' } },
+      { rule: 'boxI', cites: [9] },
+      { rule: 'impI', cites: [10], params: { fml: G('[] all u P(u)', 0) } },
+      { rule: 'impI', cites: [11], params: { fml: G(`[](${A_PQ})`, 0) } },
+    ],
+  },
+  {
+    name: 'First order: □∀x P(x) → □P(c), the constant read at the successor',
+    goal: '[] all u P(u) -> [] P(c)', sys: {}, registry: { 0: null, 1: 0 }, sig: FO_SIG,
+    steps: [
+      { rule: 'hyp', params: { ...V([0, 1], 0, []), fml: G('[] all u P(u)', 0) } },
+      { rule: 'boxE', cites: [1], params: { target: 1 } },
+      { rule: 'fn', params: { ...V([0, 1], 1, []), f: 'c' } },
+      { rule: 'allE', cites: [2, 3] },
+      { rule: 'boxI', cites: [4] },
+      { rule: 'impI', cites: [5], params: { fml: G('[] all u P(u)', 0) } },
     ],
   },
 ];

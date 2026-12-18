@@ -17,7 +17,7 @@ function add(d: Derivation, rule: string, cites: number[], ch: Record<string, st
 describe('the composer', () => {
   it('builds □p ∧ □q → □(p ∧ q) from an empty page', () => {
     const d = emptyDerivation();
-    const l1 = add(d, 'hyp', [], { fml: '[]p & []q', ctx: 'none', focus: '0', add: 'new:0' });
+    const l1 = add(d, 'hyp', [], { fml: '[]p & []q', ctx: 'none', focus: '0', nodes: 'n0' });
     expect(l1.tree).toEqual([0, 1]);
     expect(d.registry).toEqual({ 0: null, 1: 0 });
     add(d, 'andE1', [1]);
@@ -38,8 +38,8 @@ describe('the composer', () => {
 
   it('starts a line in another line\'s context, with a new node and more hypotheses', () => {
     const d = emptyDerivation();
-    add(d, 'hyp', [], { fml: 'p', ctx: 'none', focus: '0', add: 'none' });
-    const l2 = add(d, 'hyp', [], { fml: 'q', ctx: 'L0', focus: 'new:0', add: 'none', more: '0: r' });
+    add(d, 'hyp', [], { fml: 'p', ctx: 'none', focus: '0' });
+    const l2 = add(d, 'hyp', [], { fml: 'q', ctx: 'L0', nodes: 'n0', focus: '1', 'hyps@0': 'r' });
     expect(l2.tree).toEqual([0, 1]);
     expect(l2.focus).toBe(1);
     expect(l2.hyps.map((h) => `${h.node}:${printText(h.f, h.node)}`).sort()).toEqual(['0:p', '0:r', '1:q']);
@@ -47,12 +47,12 @@ describe('the composer', () => {
 
   it('W weakens up to another line\'s context, and two-premise rules then apply', () => {
     const d = emptyDerivation();
-    add(d, 'hyp', [], { fml: 'p -> q', ctx: 'none', focus: '0', add: 'new:0' });
-    add(d, 'hyp', [], { fml: 'p', ctx: 'none', focus: '0', add: 'none' });
+    add(d, 'hyp', [], { fml: 'p -> q', ctx: 'none', focus: '0', nodes: 'n0' });
+    add(d, 'hyp', [], { fml: 'p', ctx: 'none', focus: '0' });
     const env = envOf(d);
     expect(paletteProblem(env, 'impE', [d.lines[0], d.lines[1]])).toMatch('same tree, variables and hypotheses');
-    add(d, 'W', [2], { ctx: 'L0', add: 'none' });
-    add(d, 'W', [1], { ctx: 'L1', add: 'none' });
+    add(d, 'W', [2], { ctx: 'L0' });
+    add(d, 'W', [1], { ctx: 'L1' });
     expect(paletteProblem(envOf(d), 'impE', [d.lines[3], d.lines[2]])).toBe('');
     const l5 = add(d, 'impE', [4, 3]);
     expect(printText(l5.concl, 0)).toBe('q');
@@ -61,11 +61,11 @@ describe('the composer', () => {
   it('offers only what the rule can use', () => {
     const d = emptyDerivation();
     d.system.B = true;
-    add(d, 'hyp', [], { fml: '[]p', ctx: 'none', focus: '0', add: 'new:0' });
+    add(d, 'hyp', [], { fml: '[]p', ctx: 'none', focus: '0', nodes: 'n0' });
     const env = envOf(d);
     const f = fields(env, d.lines, 'nuE', [d.lines[0]], {}, true);
     expect(f[0].kind === 'select' && f[0].options.map(([v]) => v)).toEqual(['1']);
-    add(d, 'hyp', [], { fml: '[]p', ctx: 'none', focus: '1', add: 'none' });
+    add(d, 'hyp', [], { fml: '[]p', ctx: 'none', nodes: 'o1', focus: '1' });
     const g = fields(envOf(d), d.lines, 'nuE', [d.lines[1]], {}, true);
     // From 1: no edge up (1 is a leaf), but B gives 1 → 0.
     expect(g[0].kind === 'select' && g[0].options.map(([v]) => v)).toEqual(['0']);
@@ -77,16 +77,18 @@ describe('the composer', () => {
     const d = emptyDerivation();
     expect(() => compose(envOf(d), d.lines, 'hyp', [], { fml: 'p ->', focus: '0' })).toThrow('ends too soon');
     expect(() => compose(envOf(d), d.lines, 'hyp', [], { fml: 's', focus: '0' })).toThrow('not a relation symbol of the signature');
-    expect(() => compose(envOf(d), d.lines, 'hyp', [], { fml: 'p', focus: '0', more: '3: p' }))
-      .toThrow('node 3 is not in the derivation');
-    expect(() => compose(envOf(d), d.lines, 'hyp', [], { fml: 'p', focus: '0', more: 'p' })).toThrow('node: formula');
+    expect(() => compose(envOf(d), d.lines, 'hyp', [], { fml: 'p', focus: '3' })).toThrow('choose a focus among');
+    expect(() => compose(envOf(d), d.lines, 'hyp', [], { fml: 'p', focus: '0', 'hyps@0': 'p; q ->' }))
+      .toThrow('ends too soon');
+    // Entries at a node not in the context are ignored (left over from a node removed).
+    expect(compose(envOf(d), d.lines, 'hyp', [], { fml: 'p', focus: '0', 'hyps@5': 'q' }).lines[0].tree).toEqual([0]);
     expect(parseAt('p', 0)).toBeTruthy();
   });
 
   it('applies derived rules: the K axiom with □E and □I', () => {
     const d = emptyDerivation();
-    add(d, 'hyp', [], { fml: '[](p->q)', focus: '0', add: 'new:0', more: '0: []p' });
-    add(d, 'hyp', [], { fml: '[]p', ctx: 'L0', focus: '0', add: 'none' });
+    add(d, 'hyp', [], { fml: '[](p->q)', focus: '0', nodes: 'n0', 'hyps@0': '[]p' });
+    add(d, 'hyp', [], { fml: '[]p', ctx: 'L0', focus: '0' });
     const f = fields(envOf(d), d.lines, 'boxE', [d.lines[0]], {}, true);
     expect(f[0].kind === 'select' && f[0].options.map(([v]) => v)).toEqual(['1']);
     add(d, 'boxE', [1], { target: '1' });
@@ -101,8 +103,8 @@ describe('the composer', () => {
 
   it('RAA offers the negated hypotheses at the node, and concludes their φ', () => {
     const d = emptyDerivation();
-    add(d, 'hyp', [], { fml: '~~p', focus: '0', add: 'none', more: '0: ~p' });
-    add(d, 'hyp', [], { fml: '~p', ctx: 'L0', focus: '0', add: 'none' });
+    add(d, 'hyp', [], { fml: '~~p', focus: '0', 'hyps@0': '~p' });
+    add(d, 'hyp', [], { fml: '~p', ctx: 'L0', focus: '0' });
     add(d, 'impE', [1, 2]);
     const f = fields(envOf(d), d.lines, 'raa', [d.lines[2]], {}, true);
     const dis = f.find((x) => x.key === 'dis');

@@ -112,6 +112,17 @@ svg text { font: 11px system-ui, sans-serif; text-anchor: middle; dominant-basel
 svg text.foc { fill: #fff; font-weight: 700; }
 svg .arc { stroke: var(--arrow); stroke-width: 1.6; fill: none; }
 svg .head { fill: var(--arrow); }
+svg .ring { fill: none; stroke: #c60; stroke-width: 2.2; }
+svg .pick { cursor: pointer; }
+fieldset.ctxb { border: 1px solid #ccd; border-radius: 6px; margin: 6px 0; padding: 4px 10px 8px; }
+fieldset.ctxb legend { font-weight: 600; font-size: 13px; padding: 0 4px; }
+.ctxb .step { margin: 6px 0; display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
+.ctxb .sn { display: inline-block; width: 18px; height: 18px; border-radius: 9px; background: #556;
+  color: #fff; font-size: 11px; text-align: center; line-height: 18px; }
+.ctxb .col { display: flex; flex-direction: column; gap: 6px; }
+.ctxb .row { display: flex; gap: 8px; align-items: center; }
+.params fieldset.ctxb { flex-basis: 100%; }
+.ctxb .nodes { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .ln .cited { display: block; color: #8a6d00; font-size: 12px; }
 .ln.weak { background: #fffbea; }
 /* Term lines (plan §9.4): a light tint of the free-variable green. */

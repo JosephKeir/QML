@@ -2,7 +2,7 @@
 
 A web page for writing derivations in the logic's tree-sequent natural deduction (Lean: `QML/QML_v14_Proof.lean`).
 The logic has no name yet, so the page does not use the Lean development's version number.
-Stage 1: propositional. Plan: `docs/web-tool-plan.md`.
+Stages 1 (propositional) and 2 (first order at base type). Plan: `docs/web-tool-plan.md`.
 
 ## Commands (from this folder)
 
@@ -15,8 +15,9 @@ npm run preview    # serve the built dist/
 npm run export-examples   # write the examples as Lean: ../QML/QML_v14_WebExamples.lean
 ```
 
-**Export to Lean** (the button, or `src/export/lean.ts`) writes the derivation's theorem as a Lean
-`Proof` term against `QML/QML_v14_Export.lean`; check a downloaded file with
+**Export to Lean** (the button, or `src/export/lean.ts`) writes the derivation's last line as a
+Lean `Proof` term against `QML/QML_v14_Export.lean`: a theorem as `theorem_` at `Ctx.root`, any other
+line as `result`, at its own context with its hypotheses as `HypAt`s.  Check a downloaded file with
 `lake env lean QML/Derivation.lean` from the repo.  CI builds the exported examples
 (`QML_v14_WebExamples`, in qbuild's `TOP14`); a test fails if that file is out of date.  The
 workflow `.github/workflows/web_ci.yml` runs `npm ci`, the type check, the tests and the build

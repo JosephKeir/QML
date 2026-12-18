@@ -254,26 +254,36 @@ theorem WFF.wk_wk' {Γ Γ' Γ'' : Ctx} (h : Γ.Inc Γ') (h' : Γ'.Inc Γ'') (φ 
   eq_of_heq (WFF.move_move h.moves h'.moves (h.trans h').moves rfl (fun _ _ => rfl)
     (fun _ _ => rfl) φ)
 
-/-- ⭐**A hypothesis re-homed before it is discharged**: `⟨Δ, ψ⟩`, at the focus of `Γ` and within
-    its tree, becomes `⟨Γ, φ⟩` with `φ` its weakening, put first, as `→`-introduction and
-    `∨`-elimination take it.  The other hypotheses must be in `H`.  (The exporter keeps each
-    hypothesis at the smallest context it needs, so the same hypothesis is the same term on every
-    line.) -/
-def Proof.Raw.rehome {Γ Δ : Ctx} {H H' : List (Hyp σ)} {ψ : WFF σ Δ} {φ χ : WFF σ Γ}
-    (hΔ : Δ.Inc Γ) (e : ψ.wk hΔ = φ) (hin : HypsIn H Γ) (hs : ∀ x ∈ H', x = ⟨Δ, ψ⟩ ∨ x ∈ H)
-    (p : Proof.Raw σ Γ H' χ) : Proof.Raw σ Γ (⟨Γ, φ⟩ :: H) χ :=
+/-- ⭐**A hypothesis re-seated**: `⟨Δ, ψ⟩` becomes `⟨Γ', φ⟩`, `φ` its weakening into `Γ'`, a
+    context on `Γ`'s tree (at `Δ`'s focus), put first.  The other hypotheses must be in `H`.  (The
+    exporter keeps each hypothesis at the smallest context it needs, so the same hypothesis is the
+    same term on every line; `rehome` re-seats it at the focus before it is discharged, and an
+    exported line with hypotheses re-seats each at its place of the line's tree, `Γ.atPos p`, as
+    `Proof`'s `HypAt`s take them.) -/
+def Proof.Raw.reseat {Γ Γ' Δ : Ctx} {H H' : List (Hyp σ)} {ψ : WFF σ Δ} {φ : WFF σ Γ'}
+    {χ : WFF σ Γ} (hΔ : Δ.Inc Γ') (hΓ : Γ'.In Γ) (e : ψ.wk hΔ = φ) (hin : HypsIn H Γ)
+    (hs : ∀ x ∈ H', x = ⟨Δ, ψ⟩ ∨ x ∈ H) (p : Proof.Raw σ Γ H' χ) :
+    Proof.Raw σ Γ (⟨Γ', φ⟩ :: H) χ :=
   have p' : Proof.Raw σ Γ (⟨Δ, ψ⟩ :: H) χ := p.addHyps fun x hx =>
     (hs x hx).elim (fun h => h ▸ List.mem_cons_self) (List.mem_cons_of_mem _)
-  Proof.Raw.cast (WFF.wk_self _ _) (.use (Ctx.Inc.refl Γ) (hin.cons hΔ.in) (fun i x hi hx =>
+  Proof.Raw.cast (WFF.wk_self _ _) (.use (Ctx.Inc.refl Γ) (hin.cons (hΔ.in.trans hΓ))
+    (fun i x hi hx =>
     match i, hi with
     | 0, hi => by
         cases Option.some.inj hi
         subst e
-        have hI : Γ.Inc (Δ.on Γ hx) := ⟨Tree.Le.refl _, hΔ.focus.symm, rfl⟩
-        have q := Proof.Raw.ax (H := ⟨Γ, ψ.wk hΔ⟩ :: H) List.mem_cons_self hI
+        have hI : Γ'.Inc (Δ.on Γ hx) := ⟨hΓ.tree, hΔ.focus.symm, hΓ.sd⟩
+        have q := Proof.Raw.ax (H := ⟨Γ', ψ.wk hΔ⟩ :: H) List.mem_cons_self hI
         rw [WFF.wk_wk'] at q
         exact q
     | k + 1, hi => .ax (List.mem_cons_of_mem _ (List.mem_of_getElem? (l := H) (i := k) hi))
         (Ctx.inc_on hx)) p')
+
+/-- ⭐**A hypothesis re-homed before it is discharged**: re-seated at the focus, as
+    `→`-introduction, `∨`-elimination and `∃`-elimination take it. -/
+def Proof.Raw.rehome {Γ Δ : Ctx} {H H' : List (Hyp σ)} {ψ : WFF σ Δ} {φ χ : WFF σ Γ}
+    (hΔ : Δ.Inc Γ) (e : ψ.wk hΔ = φ) (hin : HypsIn H Γ) (hs : ∀ x ∈ H', x = ⟨Δ, ψ⟩ ∨ x ∈ H)
+    (p : Proof.Raw σ Γ H' χ) : Proof.Raw σ Γ (⟨Γ, φ⟩ :: H) χ :=
+  p.reseat hΔ (Ctx.In.refl Γ) e hin hs
 
 end V14

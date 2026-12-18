@@ -1,13 +1,16 @@
 /**
  * The quantifier and equality rules at `base` (plan §9.5): Lean's `all_intro`, `all_elim`,
- * `ex_intro`, `ex_elim`, `eq_intro`, `eq_elim`.  The rules that take a term cite a term line in the
- * formula line's view (tree, variables, focus).  The eigenvariable of `∀I` and `∃E` is a variable
+ * `ex_intro`, `ex_elim`, `eq_intro`, `eq_elim`.  The rules that take a term (`∀E`, `∃I`, `=I`)
+ * either cite a term line in the formula line's view (tree, variables, focus) or take the term
+ * typed, checked in that view as a formula's terms are (Lean's rules take any typed `Term`).  The eigenvariable of `∀I` and `∃E` is a variable
  * declared at the focus (Lean: the new entry `Ctx.addEntry` makes).
  */
-import { hasHyp, sameHyps, sameView, type Judgement, type TermJudgement } from '../core/line';
-import { abstractPair, absVar, BASE, deepEqual, freeVars, fvar, instVar, type WFF } from '../core/syntax';
-import { sameTree } from '../core/tree';
-import { fail, need, wfOr, type Rule } from './rule';
+import { hasHyp, sameHyps, sameView, type Hyp, type Judgement, type TermJudgement } from '../core/line';
+import { abstractPair, absVar, BASE, deepEqual, freeVars, fvar, instVar, type Term, type WFF } from '../core/syntax';
+import { sameTree, sortNodes, type Tree } from '../core/tree';
+import { sortVars } from '../core/vars';
+import { wfTermProblem } from '../core/wf';
+import { checkCtx, fail, need, wfOr, type Rule } from './rule';
 import type { Env } from '../core/env';
 
 /** The term line fits the formula line: the same view and focus, of type `base`. */
@@ -23,6 +26,18 @@ function atFocus(env: Env, L: Judgement, y: string): void {
   if (!info) fail(`${y} is not a declared variable`);
   if (!L.vars.includes(y)) fail(`${y} is not in the line's context`);
   if (info.node !== L.focus) fail(`${y} lives at node ${info.node}, not at the focus ${L.focus}`);
+}
+
+/** A rule's term: the cited term line's, or the one typed (checked at the line's focus). */
+function theTerm(env: Env, L: Judgement, typed: Term | undefined, t: TermJudgement | undefined): Term {
+  if (typed) {
+    const why = wfTermProblem(env, typed, L.tree, L.focus, L.vars);
+    if (why) fail(`the term: ${why}`);
+    return typed;
+  }
+  if (!t) return fail('cite a term line, or type the term');
+  termFits(L, t);
+  return t.term;
 }
 
 const keepCtx = (L: Judgement, concl: WFF): Judgement =>
@@ -42,26 +57,28 @@ export const allI: Rule<{ x: string }> = {
   },
 };
 
-export const allE: Rule<Record<string, never>> = {
-  id: 'allE', name: '∀E', group: 'Quantifiers', premises: 1, terms: () => 1, lean: 'all_elim',
-  summary: 'From ⊢ ∀x₁ φ and a term line ⊢ t : base (same tree, variables and focus): ⊢ φ[t].',
-  apply(_env, [L], _p, [t]) {
+export const allE: Rule<{ term?: Term }> = {
+  id: 'allE', name: '∀E', group: 'Quantifiers', premises: 1, terms: (_env, p) => (p.term ? 0 : 1),
+  lean: 'all_elim',
+  summary: 'From ⊢ ∀x₁ φ and a term t at the focus (typed, or a term line ⊢ t : base with the same tree, ' +
+    'variables and focus): ⊢ φ[t].',
+  apply(env, [L], p, [t]) {
     if (L.concl.k !== 'all') fail('needs ⊢ ∀x₁ φ');
-    termFits(L, t);
-    return keepCtx(L, instVar(L.concl.b, t.term));
+    return keepCtx(L, instVar(L.concl.b, theTerm(env, L, p.term, t)));
   },
 };
 
-export const exI: Rule<{ fml: WFF }> = {
-  id: 'exI', name: '∃I', group: 'Quantifiers', premises: 1, terms: () => 1, lean: 'ex_intro',
-  summary: 'From ⊢ φ[t] and a term line ⊢ t : base, and the target ∃x₁ φ (which occurrences of t become ' +
-    'x₁ is your choice): ⊢ ∃x₁ φ.',
+export const exI: Rule<{ fml: WFF; term?: Term }> = {
+  id: 'exI', name: '∃I', group: 'Quantifiers', premises: 1, terms: (_env, p) => (p.term ? 0 : 1),
+  lean: 'ex_intro',
+  summary: 'From ⊢ φ[t], a term t at the focus (typed, or a term line ⊢ t : base), and the target ∃x₁ φ ' +
+    '(which occurrences of t become x₁ is your choice): ⊢ ∃x₁ φ.',
   apply(env, [L], p, [t]) {
-    termFits(L, t);
+    const tm = theTerm(env, L, p.term, t);
     const f = need(p.fml, 'the target ∃x₁ φ');
     if (f.k !== 'ex') fail('the target must be ∃x₁ φ');
     wfOr(env, f, L, L.focus, 'the target');
-    if (!deepEqual(instVar(f.b, t.term), L.concl)) fail('the target with t for x₁ is not the cited line');
+    if (!deepEqual(instVar(f.b, tm), L.concl)) fail('the target with t for x₁ is not the cited line');
     return keepCtx(L, f);
   },
 };
@@ -98,10 +115,23 @@ export const exE: Rule<Record<string, never>> = {
   },
 };
 
-export const eqI: Rule<Record<string, never>> = {
-  id: 'eqI', name: '=I', group: 'Quantifiers', premises: 0, terms: () => 1, lean: 'eq_intro',
-  summary: 'From a term line ⊢ t : base: ⊢ t = t, in its view, with no hypotheses (W adds them).',
-  apply(_env, _prem, _p, [t]) {
+/** `=I` as a start line: a context of your choice and the term typed (like `hyp`'s formula). */
+export interface EqIStart { tree: Tree; focus: number; vars: string[]; hyps: Hyp[]; term: Term }
+
+export const eqI: Rule<Partial<EqIStart>> = {
+  id: 'eqI', name: '=I', group: 'Quantifiers', premises: 0, lean: 'eq_intro',
+  terms: (_env, p) => (p.term ? 0 : 1),
+  summary: '⊢ t = t: a start line, in a context of your choice with the term typed; or from a term line ' +
+    '⊢ t : base, in its view with no hypotheses (W adds them).',
+  apply(env, _prem, p, [t]) {
+    if (p.term) {
+      const tree = sortNodes(need(p.tree, 'tree')), focus = need(p.focus, 'focus'), vars = sortVars(need(p.vars, 'variables'));
+      const hyps = need(p.hyps, 'hypotheses');
+      checkCtx(env, tree, vars, hyps);
+      const why = wfTermProblem(env, p.term, tree, focus, vars);
+      if (why) fail(`the term: ${why}`);
+      return { tree, focus, vars, hyps, concl: { k: 'eq', a: p.term, b: p.term } };
+    }
     if (t.ty.k !== 'base') fail('= is at type base');
     return { tree: t.tree, focus: t.focus, vars: t.vars, hyps: [], concl: { k: 'eq', a: t.term, b: t.term } };
   },

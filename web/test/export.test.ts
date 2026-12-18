@@ -20,12 +20,19 @@ describe('export to Lean', () => {
     expect(committed.replace(/\r\n/g, '\n')).toBe(examplesLean());
   });
 
-  it('refuses what is not a theorem, or has problems', () => {
+  it('exports an open line as `result`, and refuses term lines and lines with problems', () => {
     const d = emptyDerivation();
     const j = applyLine(envOf(d), [], 'hyp', { tree: [0], focus: 0, hyps: [], fml: parseAt('p', 0) });
     d.lines.push({ ...j, rule: 'hyp', cites: [], params: { tree: [0], focus: 0, hyps: [], fml: parseAt('p', 0) } });
-    expect(() => exportLean(d, { name: 'X' })).toThrow(ExportError);
-    expect(() => exportLean(d, { name: 'X' })).toThrow('not a theorem');
+    const text = exportLean(d, { name: 'X' });
+    expect(text).toContain('def a0 : HypAt σ c0 := ⟨[], c0.here, g0⟩');
+    expect(text).toContain('def result : Proof σ c0 [a0]');
+    expect(text).not.toContain('theorem_');
+    const t = buildExample(EXAMPLES.find((x) => x.name.startsWith('First order: ∀x(P(x)'))!);
+    const k = t.lines.findIndex((L) => 'term' in L);
+    expect(k).toBeGreaterThanOrEqual(0);
+    expect(() => exportLean(t, { name: 'X', line: k })).toThrow(ExportError);
+    expect(() => exportLean(t, { name: 'X', line: k })).toThrow('is a term line');
     const e = buildExample(EXAMPLES[2]); // T: □p → p
     e.system.T = false;
     expect(() => exportLean(e, { name: 'X' })).toThrow('has problems');

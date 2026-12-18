@@ -2,11 +2,13 @@
  * A line's tree as SVG, node 0 at the bottom, the focus filled.  The tree's edges are plain lines;
  * the move a rule made is drawn as an arrow over them: straight along an edge or wherever the
  * segment is clear of other nodes, curved otherwise, and a loop for T.  The picture's box is
- * computed from what is drawn, so nothing is cut off.
+ * computed from what is drawn, so nothing is cut off.  In the context builder the nodes can be
+ * clicked (`pick`), the one chosen ringed (`ring`).
  */
 import type { Registry, Tree } from '../core/tree';
 
-export function treeSvg(nodes: Tree, par: Registry, focus: number, arrow?: [number, number]): string {
+export function treeSvg(nodes: Tree, par: Registry, focus: number, arrow?: [number, number],
+  o: { pick?: boolean; ring?: number } = {}): string {
   const kids: Record<number, number[]> = {};
   nodes.forEach((n) => { kids[n] = []; });
   nodes.forEach((n) => {
@@ -32,7 +34,7 @@ export function treeSvg(nodes: Tree, par: Registry, focus: number, arrow?: [numb
     box.x0 = Math.min(box.x0, x - m); box.y0 = Math.min(box.y0, y - m);
     box.x1 = Math.max(box.x1, x + m); box.y1 = Math.max(box.y1, y + m);
   };
-  nodes.forEach((n) => fit(X(n), Y(n), r + 2));
+  nodes.forEach((n) => fit(X(n), Y(n), r + (o.ring === n ? 6 : 2)));
 
   let s = '';
   const [a, b] = arrow && pos[arrow[0]] && pos[arrow[1]] ? arrow : [null, null];
@@ -83,9 +85,10 @@ export function treeSvg(nodes: Tree, par: Registry, focus: number, arrow?: [numb
     s += `<polygon class="head" points="0,0 -8,-4 -8,4" transform="translate(${hx},${hy}) rotate(${ang})"/>`;
   }
   for (const n of nodes) {
-    const f = n === focus ? ' foc' : '';
-    s += `<circle class="node${f}" cx="${X(n)}" cy="${Y(n)}" r="${r}"/>`;
-    s += `<text class="${f}" x="${X(n)}" y="${Y(n)}">${n}</text>`;
+    const f = n === focus ? ' foc' : '', g = o.pick ? ` data-atnode="${n}"` : '';
+    if (o.ring === n) s += `<circle class="ring" cx="${X(n)}" cy="${Y(n)}" r="${r + 4}"/>`;
+    s += `<circle class="node${f}${o.pick ? ' pick' : ''}" cx="${X(n)}" cy="${Y(n)}" r="${r}"${g}/>`;
+    s += `<text class="${f}${o.pick ? ' pick' : ''}" x="${X(n)}" y="${Y(n)}"${g}>${n}</text>`;
   }
   const pad = 4, W = box.x1 - box.x0 + 2 * pad, H = box.y1 - box.y0 + 2 * pad;
   return `<svg width="${W}" height="${H}" viewBox="${box.x0 - pad} ${box.y0 - pad} ${W} ${H}">${s}</svg>`;

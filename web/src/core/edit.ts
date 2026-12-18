@@ -1,7 +1,7 @@
 /**
  * Editing a derivation: deleting a line takes with it every line that depends on it (cites it,
  * directly or not) and, for a derived rule, its whole expansion.  The remaining lines are
- * renumbered, registry nodes no tree uses any more are dropped, and so are the variables at them.
+ * renumbered, registry nodes no tree uses any more are dropped, and so are variables no line uses.
  */
 import type { Derivation, Line } from './line';
 import type { Registry } from './tree';
@@ -47,12 +47,13 @@ export function deleteLines(d: Derivation, gone: number[]): Derivation {
     ...(L.macro ? { macro: { ...L.macro, cites: L.macro.cites.map(re), start: re(L.macro.start) } } : {}),
   }));
   const registry = pruneRegistry(d.registry, lines);
-  return { ...d, lines, registry, variables: pruneVars(d.variables, registry) };
+  return { ...d, lines, registry, variables: pruneVars(d.variables, lines) };
 }
 
-/** Drops variables whose node is gone (a node number may be reused for another node later). */
-export function pruneVars(vars: VarRegistry, reg: Registry): VarRegistry {
-  return Object.fromEntries(Object.entries(vars).filter(([, v]) => v.node in reg));
+/** Drops variables no line uses: a name is free to be declared afresh, at any node. */
+export function pruneVars(vars: VarRegistry, lines: Line[]): VarRegistry {
+  const used = new Set(lines.flatMap((L) => L.vars));
+  return Object.fromEntries(Object.entries(vars).filter(([x]) => used.has(x)));
 }
 
 /** Drops nodes no line's tree uses (trees are closed downwards, so what stays is closed too). */
