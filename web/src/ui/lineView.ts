@@ -46,7 +46,7 @@ export function lineHtml(L: AnyJudgement, par: Registry, vars: VarRegistry, o: L
   const preview = o.index === null;
   const cls = ['ln', preview ? 'preview' : '', o.selected ? 'sel' : '', o.errors.length ? 'bad' : '',
     !o.errors.length && o.badCites.length ? 'weak' : '', o.inMacro ? 'inmacro' : '',
-    o.inMacro === 'last' ? 'mlast' : ''].join(' ');
+    o.inMacro === 'last' ? 'mlast' : '', isTermJ(L) ? 'tln' : ''].join(' ');
   let rows = '';
   for (const n of nodeOrder(L.tree, par)) {
     const hs = isTermJ(L) ? [] : L.hyps.filter((h) => h.node === n).map((h) => fml(h.f, n, o.abbrev));

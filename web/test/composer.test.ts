@@ -50,7 +50,7 @@ describe('the composer', () => {
     add(d, 'hyp', [], { fml: 'p -> q', ctx: 'none', focus: '0', add: 'new:0' });
     add(d, 'hyp', [], { fml: 'p', ctx: 'none', focus: '0', add: 'none' });
     const env = envOf(d);
-    expect(paletteProblem(env, 'impE', [d.lines[0], d.lines[1]])).toMatch('same tree and hypotheses');
+    expect(paletteProblem(env, 'impE', [d.lines[0], d.lines[1]])).toMatch('same tree, variables and hypotheses');
     add(d, 'W', [2], { ctx: 'L0', add: 'none' });
     add(d, 'W', [1], { ctx: 'L1', add: 'none' });
     expect(paletteProblem(envOf(d), 'impE', [d.lines[3], d.lines[2]])).toBe('');

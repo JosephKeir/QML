@@ -605,5 +605,33 @@ symbols.)*
      * **Not yet:** the composer offers none of the new rules (step 4), and the examples wait for
        the export (step 5): the export test checks every example.
   4. `ui/`: the signature panel, colours, term lines, and the term chips.
+     **Done (2026-12-18).**
+     * **Signature panel:**
+       * function and relation symbols of any arity (0 to 9);
+       * a *Variables* row of green chips, each with its node. A variable can be removed while no
+         line uses it.
+     * **Declaring variables.** Start lines and `W` have an *add variables* field: `x, y@1`. A new
+       name is declared at the focus, or at the node after `@`. The var rule declares its variable
+       too. Deleting the lines at a node drops the variables declared there.
+     * **Composer:**
+       * The palette has *Quantifiers* (`∀I` … `=E`) and *Terms* (`var`, `fn`).
+       * Lines may be cited in any order: formula lines go first, then term lines.
+       * `W` on a term line runs `Wt`.
+       * `fn` offers the symbols whose arity is the number of term lines cited.
+       * `∀I` offers the variables it can generalise.
+       * `∃I` and `=E` ask for the target.
+     * **Term chips.** When `∀E`, `∃I` or `=I` lacks its term line, the term lines that fit are
+       offered as chips; a click cites one. With none, the page says to make one with `var` or
+       `fn`.
+     * **Page:**
+       * Term lines are tinted green.
+       * The header says stage 2.
+       * The typing help covers `P(x, f(c))`, `s = t`, `all x φ`, `all x. φ` and `x, y@1`.
+     * **Tests:** 5 new in `test/stage2ui.test.ts`, 94 in all.
+       * The `∀` theorem is built from an empty page.
+       * Also tested: variable declarations and bad names, constants and functions, `Wt`, `∃E`
+         and `=I` through the composer, and pruning on delete.
+     * **Checked** in a headless browser: the panel, the lines and the drawer.
+     * **Not yet:** the export (step 5), the examples and the rest of step 6.
   5. `export/`: entries and slots, with the examples exported and checked by `lake`.
   6. The rule explanations, the examples, and the stage check lifted to stage 2.

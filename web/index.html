@@ -8,39 +8,45 @@
 <body>
 <header>
   <button id="explain" class="hdr-btn" title="What each rule does">Rules ?</button>
-  <h1>Proof tool: quantified modal logic (stage 1: propositional)</h1>
+  <h1>Proof tool: quantified modal logic (stage 2: first order)</h1>
   <p>Write derivations in the logic's tree-sequent natural deduction. The page computes arrows from the
-     system, checks formulas, and applies the primitive rules; every line is rechecked when the
-     signature or the system changes.</p>
+     system, checks formulas and terms, and applies the primitive rules; every line is rechecked when
+     the signature or the system changes.</p>
 </header>
 <main>
   <section class="panel" id="sigPanel">
     <h2>Signature</h2>
     <div class="sig">
-      <div class="disabled">
+      <div>
         <h3>Function symbols</h3>
-        <div class="chips"><span class="note">none</span></div>
+        <div class="chips" id="funcChips"></div>
         <div class="addrow">
-          <input type="text" placeholder="name" disabled size="8">
-          <span class="note">arity</span><input type="number" value="0" disabled>
-          <button disabled>Add</button>
+          <input type="text" id="funcName" placeholder="name" size="8">
+          <span class="note">arity</span><input type="number" id="funcArity" value="0" min="0" max="9">
+          <button id="funcAdd">Add</button>
+          <span class="err" id="funcErr"></span>
         </div>
-        <p class="note">For a constant, take a nullary function symbol.
-           Function symbols come with the first-order stage.</p>
+        <p class="note">For a constant, take a nullary function symbol. Function symbols are interpreted
+           world by world: a term is evaluated at the node where it is read.</p>
       </div>
       <div>
         <h3>Relation symbols</h3>
         <div class="chips" id="relChips"></div>
         <div class="addrow">
           <input type="text" id="relName" placeholder="name" size="8">
-          <span class="note">arity</span>
-          <input type="number" value="0" disabled title="Stage 1: nullary relation symbols only">
+          <span class="note">arity</span><input type="number" id="relArity" value="0" min="0" max="9">
           <button id="relAdd">Add</button>
           <span class="err" id="relErr"></span>
         </div>
-        <p class="note">For a propositional constant, take a nullary relation symbol.
-           Stage 1 takes nullary relation symbols only.</p>
+        <p class="note">For a propositional constant, take a nullary relation symbol.</p>
       </div>
+    </div>
+    <div class="vars">
+      <h3>Variables</h3>
+      <div class="chips" id="varChips"></div>
+      <p class="note">Each variable lives at one node, and is visible only there. A variable is declared
+         when a line first uses it: <i>add variables</i> in the composer (<code>x</code> at the focus,
+         or <code>x@1</code> at node 1), or the <b>var</b> rule.</p>
     </div>
   </section>
 

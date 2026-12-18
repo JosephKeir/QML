@@ -2,16 +2,17 @@
 import './style.css';
 import { checkDerivation, envOf, macroMembers, type LineReport } from '../check/check';
 import { deleteLines, toDelete } from '../core/edit';
-import type { Derivation, Line } from '../core/line';
+import { isTermLine, type Derivation, type FormulaLine, type Line } from '../core/line';
 import { fromJSON, toJSON } from '../core/serialize';
 import { badSymbolName } from '../core/signature';
 import { AXIOM_INFO, strongRows, type Axiom } from '../core/system';
 import type { Registry } from '../core/tree';
+import type { VarRegistry } from '../core/vars';
 import { buildExample, emptyDerivation, EXAMPLES } from '../examples';
-import { esc } from '../notation/print';
+import { esc, printTerm } from '../notation/print';
 import { RULES, ruleById } from '../rules';
 import { DERIVED, derivedById } from '../rules/derived';
-import { compose, fields, paletteProblem } from './composer';
+import { compose, fields, fittingTerms, paletteProblem } from './composer';
 import { explainHtml } from './explain';
 import { exportLean } from '../export/lean';
 import { lineHtml } from './lineView';
@@ -25,7 +26,7 @@ interface State {
   order: 'lr' | 'rl';
   abbrev: boolean;
   showSteps: boolean;
-  pending: { lines: Line[]; regAdd: Registry } | null;
+  pending: { lines: Line[]; regAdd: Registry; varAdd: VarRegistry } | null;
 }
 
 const S: State = {
@@ -84,7 +85,7 @@ function download(text: string, file: string, type: string) {
   URL.revokeObjectURL(a.href);
 }
 
-/** The last line as a Lean file: a V14 `Proof` term, checked against `QML/QML_v14_Export.lean`. */
+/** The last line as a Lean file: a `Proof` term, checked against `QML/QML_v14_Export.lean`. */
 function exportToLean() {
   try {
     download(exportLean(S.d, { name: 'Derivation' }), 'Derivation.lean', 'text/plain');
@@ -97,10 +98,17 @@ function exportToLean() {
 /* ---------------------------------------------------------------- panels */
 
 function renderSig() {
-  $('#relChips').innerHTML = S.d.signature.rels.map((r) =>
-    `<span class="chip"><span class="math"><i>${esc(r.name)}</i></span><span class="ar">/${r.arity}</span>` +
-    `<button data-rel="${esc(r.name)}" title="remove">×</button></span>`).join('') ||
-    '<span class="note">none</span>';
+  const chip = (kind: string, name: string, shown: string, ar: number) =>
+    `<span class="chip"><span class="math">${shown}</span><span class="ar">/${ar}</span>` +
+    `<button data-${kind}="${esc(name)}" title="remove">×</button></span>`;
+  $('#relChips').innerHTML = S.d.signature.rels.map((r) => chip('rel', r.name, `<i>${esc(r.name)}</i>`, r.arity))
+    .join('') || '<span class="note">none</span>';
+  $('#funcChips').innerHTML = S.d.signature.funcs.map((f) => chip('func', f.name, esc(f.name), f.arity))
+    .join('') || '<span class="note">none</span>';
+  $('#varChips').innerHTML = Object.entries(S.d.variables).map(([x, v]) =>
+    `<span class="chip"><span class="fv">${esc(x)}</span><span class="ar">at node ${v.node}</span>` +
+    `<button data-var="${esc(x)}" title="remove (if no line uses it)">×</button></span>`).join('') ||
+    '<span class="note">none yet</span>';
 }
 
 function renderSys() {
@@ -162,8 +170,9 @@ function renderComposer() {
       `title="${esc(summary + (why ? ' — ' + why : ''))}">${esc(name)}</button>`;
   };
   const groups: [string, string[]][] = [
-    ...(['Start', 'Connectives', 'Modal'] as const).map((g): [string, string[]] => [g,
-      RULES.filter((r) => r.group === g).map((r) => button(r.id, r.name, r.summary, !!r.gate && !S.d.system[r.gate]))]),
+    ...(['Start', 'Connectives', 'Modal', 'Quantifiers', 'Terms'] as const).map((g): [string, string[]] => [g,
+      RULES.filter((r) => r.group === g && r.id !== 'Wt')
+        .map((r) => button(r.id, r.name, r.summary, !!r.gate && !S.d.system[r.gate]))]),
     ['Derived', DERIVED.map((r) => button(r.id, r.name, `${r.summary} (Expands to: ${r.expands}.)`, false))],
   ];
   h += '<div class="palette">' + groups.map(([g, bs]) =>
@@ -172,7 +181,10 @@ function renderComposer() {
   h += '<p class="help">Typing: <code>-&gt;</code> <code>&amp;</code> <code>|</code> <code>~</code> ' +
     '<code>T</code> (⊤) <code>F</code> (⊥) <code>[]</code> <code>&lt;&gt;</code> <code>nu0</code> (ν<sub>0</sub>) ' +
     '<code>@1</code> <code>#0</code> (a bound branch, ▢0). □ and ◇ are read at the focus: ' +
-    '<code>[]p</code> at node 1 is ν<sub>1</sub> @▢0 p. More hypotheses: <code>1: []~p; 0: q</code>.</p>';
+    '<code>[]p</code> at node 1 is ν<sub>1</sub> @▢0 p. More hypotheses: <code>1: []~p; 0: q</code>. ' +
+    'First order: <code>P(x, f(c))</code>, <code>s = t</code>, <code>all x φ</code>, <code>ex x φ</code> ' +
+    '(binding tightly, like ~; <code>all x. φ</code> reaches as far right as it can). Variables: ' +
+    '<code>x, y@1</code> (a new name is declared at the focus, or at the node after @).</p>';
   $('#composer').innerHTML = h;
   renderDetail();
 }
@@ -189,11 +201,12 @@ function renderDetail() {
   let h = `<div><span class="math" style="font-size:16px">${esc(ruleName(id))}</span> &nbsp;` +
     `<span class="help">${about} <a href="#" data-explain="${id}">more</a></span></div>`;
   const why = paletteProblem(env(), id, sel);
-  if (why) { el.innerHTML = h + `<p class="err">${esc(why)}</p>`; return; }
+  if (why) { el.innerHTML = h + `<p class="err">${esc(why)}</p>` + termChips(id, sel); return; }
   const fs = fields(env(), S.d.lines, id, sel, S.ch, S.abbrev);
   h += '<div class="params">' + fs.map((f) => {
     if (f.kind !== 'select') {
-      const ph = f.kind === 'fml' ? 'e.g. [](p -> q)' : 'e.g. 1: []~p; 0: q';
+      const ph = { fml: id === 'exI' ? 'e.g. ex x P(x)' : 'e.g. [](p -> q)', hyps: 'e.g. 1: []~p; 0: q',
+        vars: 'e.g. x, y@1', name: 'e.g. y' }[f.kind];
       return `<label>${esc(f.label)} <input type="text" data-p="${f.key}" value="${esc(S.ch[f.key] ?? '')}" ` +
         `placeholder="${ph}" autocomplete="off" spellcheck="false"></label>`;
     }
@@ -209,13 +222,31 @@ function renderDetail() {
   renderPreview();
 }
 
+/** For a rule that takes a term, the term lines that fit, to cite with one click. */
+function termChips(id: string, sel: Line[]): string {
+  if (!['allE', 'exI', 'eqI'].includes(id) || sel.some(isTermLine)) return '';
+  const f = sel.find((L) => !isTermLine(L)) as FormulaLine | undefined;
+  if (id !== 'eqI' && !f) return '';
+  const idx = f ? fittingTerms(S.d.lines, f) : S.d.lines.flatMap((L, i) => (isTermLine(L) ? [i] : []));
+  if (!idx.length) {
+    return '<p class="help">No term line fits yet: make one with <b>var</b> or <b>fn</b> (Terms), in ' +
+      `${f ? `line ${S.d.lines.indexOf(f) + 1}'s view` : 'any view'}.</p>`;
+  }
+  return '<p class="help">Term lines that fit: ' + idx.map((i) => {
+    const T = S.d.lines[i];
+    const t = isTermLine(T) ? printTerm(T.term, { abbrev: S.abbrev, html: true }) : '';
+    return `<button class="tchip" data-addsel="${i}">line ${i + 1}: <span class="math">${t}</span></button>`;
+  }).join(' ') + '</p>';
+}
+
 function renderPreview() {
   const el = $('#preview');
   if (!el || !S.rule) return;
   try {
-    const { lines, regAdd } = compose(env(), S.d.lines, S.rule, S.sel, S.ch);
+    const { lines, regAdd, varAdd } = compose(env(), S.d.lines, S.rule, S.sel, S.ch);
     const par = { ...S.d.registry, ...regAdd }, n = S.d.lines.length;
-    const view = (L: Line, k: number, label?: string) => lineHtml(L, par, S.d.variables, {
+    const vars = { ...S.d.variables, ...varAdd };
+    const view = (L: Line, k: number, label?: string) => lineHtml(L, par, vars, {
       index: null, selected: false, abbrev: S.abbrev, rule: L.rule, cites: L.macro && label ? L.macro.cites : L.cites,
       errors: [], badCites: [], label, extra: k >= 0 ? `will be line ${n + k + 1}` : undefined });
     const last = lines[lines.length - 1];
@@ -226,7 +257,7 @@ function renderPreview() {
       : lines.map((L, k) => view(L, k)).join('');
     el.innerHTML = `<div class="help">The new line${lines.length > 1 ? 's' : ''}:</div>${body}` +
       `<div style="margin-top:6px"><button id="addLine">Add line${lines.length > 1 ? 's' : ''}</button></div>`;
-    S.pending = { lines, regAdd };
+    S.pending = { lines, regAdd, varAdd };
   } catch (e) {
     S.pending = null;
     el.innerHTML = `<p class="err">${esc((e as Error).message)}</p>`;
@@ -279,6 +310,24 @@ document.addEventListener('click', (ev) => {
     S.d.signature.rels = S.d.signature.rels.filter((x) => x.name !== rel.dataset.rel);
     changed(); renderAll(); return;
   }
+  const fn = t.closest<HTMLElement>('[data-func]');
+  if (fn) {
+    S.d.signature.funcs = S.d.signature.funcs.filter((x) => x.name !== fn.dataset.func);
+    changed(); renderAll(); return;
+  }
+  const vr = t.closest<HTMLElement>('[data-var]');
+  if (vr) {
+    const x = vr.dataset.var!, user = S.d.lines.findIndex((L) => L.vars.includes(x));
+    if (user >= 0) { alert(`${x} is used by line ${user + 1}: delete that line first.`); return; }
+    delete S.d.variables[x];
+    changed(); renderAll(); return;
+  }
+  const add = t.closest<HTMLElement>('[data-addsel]');
+  if (add) {
+    S.sel = [...S.sel, +add.dataset.addsel!];
+    S.ch = {};
+    renderLines(); renderComposer(); return;
+  }
   const ln = t.closest<HTMLElement>('.ln[data-line]');
   if (ln && ln.dataset.line !== '') {
     const i = +ln.dataset.line!;
@@ -292,6 +341,7 @@ document.addEventListener('click', (ev) => {
   if (t.dataset.act === 'clearsel') { S.sel = []; S.ch = {}; renderLines(); renderComposer(); return; }
   if (t.id === 'addLine' && S.pending) {
     Object.assign(S.d.registry, S.pending.regAdd);
+    Object.assign(S.d.variables, S.pending.varAdd);
     S.d.lines.push(...S.pending.lines);
     resetComposer(); changed(); renderLines(); renderComposer(); return;
   }
@@ -307,11 +357,17 @@ document.addEventListener('click', (ev) => {
   if (t.id === 'save') { download(toJSON(S.d), 'derivation.json', 'application/json'); return; }
   if (t.id === 'lean') { exportToLean(); return; }
   if (t.id === 'open') { $<HTMLInputElement>('#file').click(); return; }
-  if (t.id === 'relAdd') {
-    const input = $<HTMLInputElement>('#relName'), v = input.value.trim();
-    const bad = badSymbolName(S.d.signature, v, Object.keys(S.d.variables));
-    $('#relErr').textContent = bad;
-    if (!bad) { S.d.signature.rels.push({ name: v, arity: 0 }); input.value = ''; changed(); renderAll(); }
+  if (t.id === 'relAdd' || t.id === 'funcAdd') {
+    const k = t.id === 'relAdd' ? 'rel' : 'func';
+    const input = $<HTMLInputElement>(`#${k}Name`), v = input.value.trim();
+    const arity = +$<HTMLInputElement>(`#${k}Arity`).value;
+    let bad = badSymbolName(S.d.signature, v, Object.keys(S.d.variables));
+    if (!bad && !(Number.isInteger(arity) && arity >= 0 && arity <= 9)) bad = 'the arity is a number from 0 to 9';
+    $(`#${k}Err`).textContent = bad;
+    if (!bad) {
+      (k === 'rel' ? S.d.signature.rels : S.d.signature.funcs).push({ name: v, arity });
+      input.value = ''; changed(); renderAll();
+    }
   }
 });
 
@@ -352,6 +408,7 @@ document.addEventListener('keydown', (ev) => {
   const t = ev.target as HTMLElement;
   if (ev.key === 'Escape') $('#drawer').classList.remove('open');
   if (ev.key === 'Enter' && t.id === 'relName') $('#relAdd').click();
+  if (ev.key === 'Enter' && t.id === 'funcName') $('#funcAdd').click();
   if (ev.key === 'Enter' && t.dataset?.p && S.pending) $('#addLine').click();
 });
 

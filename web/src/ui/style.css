@@ -35,6 +35,9 @@ input:disabled, select:disabled { background: #f1f1f3; }
 .sig { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
 .sig h3 { margin: 0 0 6px; font-size: 13.5px; }
 .sig .disabled { opacity: .55; }
+.vars { margin-top: 10px; border-top: 1px dashed var(--line); padding-top: 8px; }
+.vars h3 { margin: 0 0 6px; font-size: 13.5px; }
+.sig input[type=number] { width: 48px; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; min-height: 26px; }
 .chip { border: 1px solid var(--line); border-radius: 12px; padding: 1px 4px 1px 10px;
         background: #f6f6f8; }
@@ -111,6 +114,12 @@ svg .arc { stroke: var(--arrow); stroke-width: 1.6; fill: none; }
 svg .head { fill: var(--arrow); }
 .ln .cited { display: block; color: #8a6d00; font-size: 12px; }
 .ln.weak { background: #fffbea; }
+/* Term lines (plan §9.4): a light tint of the free-variable green. */
+.ln.tln { background: #f3faf6; }
+.ln.tln.sel { background: var(--sel); }
+.ln.tln.bad { background: var(--badbg); }
+.tchip { border: 1px solid #a9d3bb; background: #f3faf6; border-radius: 12px; padding: 1px 9px; margin: 2px 2px; }
+.tchip:hover { border-color: var(--fv); }
 footer { color: var(--muted); font-size: 12px; padding: 0 24px 24px; }
 
 /* derived rules */
