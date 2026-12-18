@@ -462,4 +462,25 @@ theorem Ctx.in_of_ofTy {Δ Γ : Ctx} {ps ps' : List (Pos × List Ty)} (hΔ : Δ.
     change Δ.tree.nextSlot = Γ.tree.nextSlot
     rw [hΔ, hΓ, Tree.ofTy_nextSlot, Tree.ofTy_nextSlot]⟩
 
+/-! ### Well-formed types at a view, for the exporter
+
+The exporter writes a quantifier's `hT : Γ.toView.WfTy T` inside a formula, where the context has
+no name: these forms find the view from the expected type, its goodness and next branch with it. -/
+
+theorem View.wfTy_base {V : View} : V.WfTy .base := .base
+theorem View.wfTy_unit {V : View} : V.WfTy .unit := .unit
+theorem View.wfTy_prod {V : View} {A B : V14.Ty} (ha : V.WfTy A) (hb : V.WfTy B) :
+    V.WfTy (.prod A B) :=
+  .prod ha hb
+
+/-- `@t A`: an arrow to `t`, and `A` at `t`. -/
+theorem View.wfTy_at {V : View} {t : Pos} {A : V14.Ty} (ha : V.tree.Arrow V.focus t)
+    (h : (V.at t ha.has.2).WfTy A) : V.WfTy (.at (.free t) A) :=
+  .at ha h
+
+/-- ⭐`ν.B`: the body at the next branch of the focus (frozen or not), supported in the tree. -/
+theorem View.wfTy_nu {V : View} {B : V14.Ty} (hs : B.Supp V.tree.Has V.tree.HasRoot 1)
+    (h : ∀ f, (V.addChild V.focus V.here f).WfTy (B.inst 0 (V.newAt V.focus))) : V.WfTy (.nu B) :=
+  Tree.WfTy.nu_of_bd V.good V.here hs h
+
 end V14

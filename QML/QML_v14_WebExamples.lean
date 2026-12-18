@@ -2903,3 +2903,889 @@ def theorem_ : Proof σ Ctx.root []
   l5
 
 end WebExport.Check5
+
+/-! ## Export check: stage 3: converse Barcan for necessary objects, □∀x P(x) → ∀y:□ι □P(y_▢0) -/
+
+namespace WebExport.Check6
+
+open V14
+
+/-- The relation symbols. -/
+inductive Sym where
+  | «P»
+  | «Q»
+  | «S»
+  deriving DecidableEq
+
+/-- The function symbols. -/
+inductive Fun where
+  | «c»
+  | «f»
+  deriving DecidableEq
+
+def σ : Signature where
+  FuncSyms := Fun
+  RelSyms := Sym
+  funcArity := fun
+    | .«c» => 0
+    | .«f» => 1
+  relArity := fun
+    | .«P» => 1
+    | .«Q» => 1
+    | .«S» => 2
+
+/-- The system: K. -/
+scoped instance sys : ModalSys := { }
+
+def c0 : Ctx :=
+  Ctx.ofTy [([], [])] 0 [] (by decide) (by decide)
+    (List.forall_mem_cons.mpr ⟨(fun _ h => by cases h), (fun _ h => by cases h)⟩)
+def f0 : WFF σ c0 :=
+  .nu [] ⟨_, rfl⟩
+    (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
+      (.all .base .base
+        (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩)))))
+def h0 : Hyp σ := ⟨c0, f0⟩
+def c1 : Ctx :=
+  Ctx.ofTy [([], [(.nu (.at (.bnd 0) .base))])] 0 [] (by decide) (by decide)
+    (List.forall_mem_cons.mpr
+      ⟨(List.forall_mem_cons.mpr
+         ⟨(show
+            (View.WfTy (Ctx.ofPos [[]] 0 [] (by decide) (by decide)).toView
+              (.nu (.at (.bnd 0) .base)))
+            from
+            (View.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩
+              (fun _ => (View.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base)))),
+          (fun _ h => by cases h)⟩),
+       (fun _ h => by cases h)⟩)
+def c2 : Ctx :=
+  Ctx.ofTy [([0], []), ([], [(.nu (.at (.bnd 0) .base))])] 1 [] (by decide) (by decide)
+    (List.forall_mem_cons.mpr
+      ⟨(fun _ h => by cases h),
+       (List.forall_mem_cons.mpr
+         ⟨(List.forall_mem_cons.mpr
+            ⟨(show
+               (View.WfTy (Ctx.ofPos [[0], []] 1 [] (by decide) (by decide)).toView
+                 (.nu (.at (.bnd 0) .base)))
+               from
+               (View.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩
+                 (fun _ => (View.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base)))),
+             (fun _ h => by cases h)⟩),
+          (fun _ h => by cases h)⟩)⟩)
+def c3 : Ctx :=
+  Ctx.ofTy [([0], []), ([], [(.nu (.at (.bnd 0) .base))])] 1 [0] (by decide) (by decide)
+    (List.forall_mem_cons.mpr
+      ⟨(fun _ h => by cases h),
+       (List.forall_mem_cons.mpr
+         ⟨(List.forall_mem_cons.mpr
+            ⟨(show
+               (View.WfTy (Ctx.ofPos [[0], []] 1 [] (by decide) (by decide)).toView
+                 (.nu (.at (.bnd 0) .base)))
+               from
+               (View.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩
+                 (fun _ => (View.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base)))),
+             (fun _ h => by cases h)⟩),
+          (fun _ h => by cases h)⟩)⟩)
+def t0 : Term σ c3.toView .base :=
+  .var (.step (.step (.root ⟨[], .free 0⟩) (.app (.free [0]))) (.at (.free [0])))
+    ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩
+/-- Line 1 (hyp). -/
+def l1 : Proof.Raw σ c2 [h0]
+    (.nu [] ⟨_, rfl⟩
+      (.goto [1] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
+        (.all .base .base
+          (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[1], .bnd 0⟩) ⟨rfl, rfl⟩)))))) :=
+  .ax (Γ := c2) (Γ' := c0) (ψ := f0) List.mem_cons_self
+    (Ctx.inc_of_ofTy (Δ := c0) (Γ := c2) (ps := [([], [])])
+      (ps' := [([0], []), ([], [(.nu (.at (.bnd 0) .base))])])
+      rfl
+      rfl
+      rfl
+      rfl)
+/-- Line 2 (nuE). -/
+def l2 : Proof.Raw σ c2 [h0]
+    (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
+      (.all .base .base
+        (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩))))) :=
+  .nu_elim (l := [0]) (.up ⟨_, rfl⟩ ⟨_, rfl⟩) l1
+/-- Line 3 (gotoE). -/
+def l3 : Proof.Raw σ c3 [h0]
+    (.all .base .base
+      (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩)))) :=
+  .goto_elim (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) l2
+/-- Line 4 (allE). -/
+def l4 : Proof.Raw σ c3 [h0]
+    (.atom
+      (.eval (.R ⟨Sym.«P», rfl⟩)
+        (.var (.step (.step (.root ⟨[], .free 0⟩) (.app (.free [0]))) (.at (.free [0])))
+          ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))) :=
+  .all_elim t0 l3
+/-- Line 5 (gotoI). -/
+def l5 : Proof.Raw σ c2 [h0]
+    (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
+      (.atom
+        (.eval (.R ⟨Sym.«P», rfl⟩)
+          (.var (.step (.step (.root ⟨[], .free 0⟩) (.app (.free [0]))) (.at (.free [0])))
+            ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))) :=
+  .goto_intro (t := [0]) (ha := (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) l4
+/-- Line 6 (nuI). -/
+def l6 : Proof.Raw σ c1 [h0]
+    (.nu [] ⟨_, rfl⟩
+      (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
+        (.atom
+          (.eval (.R ⟨Sym.«P», rfl⟩)
+            (.var (.step (.step (.root ⟨[], .free 0⟩) (.app (.free [0]))) (.at (.free [0])))
+              ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))) :=
+  .nu_intro l5
+/-- Line 7 (allI). -/
+def l7 : Proof.Raw σ c0 [h0]
+    (.all (.nu (.at (.bnd 0) .base))
+      (View.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩
+        (fun _ => (View.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base)))
+      (.nu [] ⟨_, rfl⟩
+        (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
+          (.atom
+            (.eval (.R ⟨Sym.«P», rfl⟩)
+              (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app (.free [0]))) (.at (.free [0])))
+                ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))))) :=
+  .all_intro l6
+/-- Line 8 (impI). -/
+def l8 : Proof.Raw σ c0 []
+    (.imp
+      (.nu [] ⟨_, rfl⟩
+        (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
+          (.all .base .base
+            (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩))))))
+      (.all (.nu (.at (.bnd 0) .base))
+        (View.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩
+          (fun _ => (View.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base)))
+        (.nu [] ⟨_, rfl⟩
+          (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
+            (.atom
+              (.eval (.R ⟨Sym.«P», rfl⟩)
+                (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app (.free [0]))) (.at (.free [0])))
+                  ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))))) :=
+  .imp_intro
+    (Proof.Raw.rehome (Γ := c0) (Δ := c0) (ψ := f0)
+      (Ctx.inc_of_ofTy (Δ := c0) (Γ := c0) (ps := [([], [])]) (ps' := [([], [])]) rfl rfl rfl rfl)
+      rfl
+      (HypsIn.nil c0)
+      (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩)
+      l7)
+
+/-- ⭐The theorem, at the root, from no hypotheses. -/
+def theorem_ : Proof σ Ctx.root []
+    (.imp
+      (.nu [] ⟨_, rfl⟩
+        (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
+          (.all .base .base
+            (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩))))))
+      (.all (.nu (.at (.bnd 0) .base))
+        (View.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩
+          (fun _ => (View.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base)))
+        (.nu [] ⟨_, rfl⟩
+          (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
+            (.atom
+              (.eval (.R ⟨Sym.«P», rfl⟩)
+                (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app (.free [0]))) (.at (.free [0])))
+                  ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))))) :=
+  l8
+
+end WebExport.Check6
+
+/-! ## Export check: stage 3: ∀E at □c built as term lines (c at a frozen leaf, atm, nutm) -/
+
+namespace WebExport.Check7
+
+open V14
+
+/-- The relation symbols. -/
+inductive Sym where
+  | «P»
+  | «Q»
+  | «S»
+  deriving DecidableEq
+
+/-- The function symbols. -/
+inductive Fun where
+  | «c»
+  | «f»
+  deriving DecidableEq
+
+def σ : Signature where
+  FuncSyms := Fun
+  RelSyms := Sym
+  funcArity := fun
+    | .«c» => 0
+    | .«f» => 1
+  relArity := fun
+    | .«P» => 1
+    | .«Q» => 1
+    | .«S» => 2
+
+/-- The system: K. -/
+scoped instance sys : ModalSys := { }
+
+def c0 : Ctx :=
+  Ctx.ofPos [[]] 0 [] (by decide) (by decide)
+def f0 : WFF σ c0 :=
+  .all (.nu (.at (.bnd 0) .base))
+    (View.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩
+      (fun _ => (View.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base)))
+    (.nu [] ⟨_, rfl⟩
+      (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
+        (.atom
+          (.eval (.R ⟨Sym.«P», rfl⟩)
+            (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app (.free [0]))) (.at (.free [0])))
+              ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))))
+def h0 : Hyp σ := ⟨c0, f0⟩
+def t0 : Term σ c0.toView (.nu (.at (.bnd 0) .base)) :=
+  Term.nutm (V := c0.toView) (.atm [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.func (.F ⟨Fun.«c», rfl⟩)))
+/-- Line 1 (hyp). -/
+def l1 : Proof.Raw σ c0 [h0]
+    (.all (.nu (.at (.bnd 0) .base))
+      (View.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩
+        (fun _ => (View.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base)))
+      (.nu [] ⟨_, rfl⟩
+        (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
+          (.atom
+            (.eval (.R ⟨Sym.«P», rfl⟩)
+              (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app (.free [0]))) (.at (.free [0])))
+                ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))))) :=
+  .ax (Γ := c0) (Γ' := c0) (ψ := f0) List.mem_cons_self
+    (Ctx.inc_of_ofPos (Δ := c0) (Γ := c0) (ps := [[]]) (ps' := [[]]) rfl rfl rfl (by decide))
+/-- Line 5 (allE). -/
+def l5 : Proof.Raw σ c0 [h0]
+    (.nu [] ⟨_, rfl⟩
+      (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
+        (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.func (.F ⟨Fun.«c», rfl⟩)))))) :=
+  .all_elim t0 l1
+/-- Line 6 (impI). -/
+def l6 : Proof.Raw σ c0 []
+    (.imp
+      (.all (.nu (.at (.bnd 0) .base))
+        (View.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩
+          (fun _ => (View.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base)))
+        (.nu [] ⟨_, rfl⟩
+          (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
+            (.atom
+              (.eval (.R ⟨Sym.«P», rfl⟩)
+                (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app (.free [0]))) (.at (.free [0])))
+                  ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))))
+      (.nu [] ⟨_, rfl⟩
+        (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
+          (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.func (.F ⟨Fun.«c», rfl⟩))))))) :=
+  .imp_intro
+    (Proof.Raw.rehome (Γ := c0) (Δ := c0) (ψ := f0)
+      (Ctx.inc_of_ofPos (Δ := c0) (Γ := c0) (ps := [[]]) (ps' := [[]]) rfl rfl rfl (by decide))
+      rfl
+      (HypsIn.nil c0)
+      (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩)
+      l5)
+
+/-- ⭐The theorem, at the root, from no hypotheses. -/
+def theorem_ : Proof σ Ctx.root []
+    (.imp
+      (.all (.nu (.at (.bnd 0) .base))
+        (View.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩
+          (fun _ => (View.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base)))
+        (.nu [] ⟨_, rfl⟩
+          (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
+            (.atom
+              (.eval (.R ⟨Sym.«P», rfl⟩)
+                (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app (.free [0]))) (.at (.free [0])))
+                  ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))))
+      (.nu [] ⟨_, rfl⟩
+        (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
+          (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.func (.F ⟨Fun.«c», rfl⟩))))))) :=
+  l6
+
+end WebExport.Check7
+
+/-! ## Export check: stage 3, T: ∀y:□ι (□P(y_▢0) → P(y_0)) -/
+
+namespace WebExport.Check8
+
+open V14
+
+/-- The relation symbols. -/
+inductive Sym where
+  | «P»
+  | «Q»
+  | «S»
+  deriving DecidableEq
+
+/-- The function symbols. -/
+inductive Fun where
+  | «c»
+  | «f»
+  deriving DecidableEq
+
+def σ : Signature where
+  FuncSyms := Fun
+  RelSyms := Sym
+  funcArity := fun
+    | .«c» => 0
+    | .«f» => 1
+  relArity := fun
+    | .«P» => 1
+    | .«Q» => 1
+    | .«S» => 2
+
+/-- The system: K + T. -/
+scoped instance sys : ModalSys := { T := true }
+
+def c0 : Ctx :=
+  Ctx.ofTy [([], [])] 0 [] (by decide) (by decide)
+    (List.forall_mem_cons.mpr ⟨(fun _ h => by cases h), (fun _ h => by cases h)⟩)
+def c1 : Ctx :=
+  Ctx.ofTy [([], [(.nu (.at (.bnd 0) .base))])] 0 [] (by decide) (by decide)
+    (List.forall_mem_cons.mpr
+      ⟨(List.forall_mem_cons.mpr
+         ⟨(show
+            (View.WfTy (Ctx.ofPos [[]] 0 [] (by decide) (by decide)).toView
+              (.nu (.at (.bnd 0) .base)))
+            from
+            (View.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩
+              (fun _ => (View.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base)))),
+          (fun _ h => by cases h)⟩),
+       (fun _ h => by cases h)⟩)
+def f0 : WFF σ c1 :=
+  .nu [] ⟨_, rfl⟩
+    (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
+      (.atom
+        (.eval (.R ⟨Sym.«P», rfl⟩)
+          (.var (.step (.step (.root ⟨[], .free 0⟩) (.app (.free [0]))) (.at (.free [0])))
+            ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))
+def h0 : Hyp σ := ⟨c1, f0⟩
+/-- Line 1 (hyp). -/
+def l1 : Proof.Raw σ c1 [h0]
+    (.nu [] ⟨_, rfl⟩
+      (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
+        (.atom
+          (.eval (.R ⟨Sym.«P», rfl⟩)
+            (.var (.step (.step (.root ⟨[], .free 0⟩) (.app (.free [0]))) (.at (.free [0])))
+              ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))) :=
+  .ax (Γ := c1) (Γ' := c1) (ψ := f0) List.mem_cons_self
+    (Ctx.inc_of_ofTy (Δ := c1) (Γ := c1) (ps := [([], [(.nu (.at (.bnd 0) .base))])])
+      (ps' := [([], [(.nu (.at (.bnd 0) .base))])])
+      rfl
+      rfl
+      rfl
+      rfl)
+/-- Line 2 (nuE). -/
+def l2 : Proof.Raw σ c1 [h0]
+    (.goto [] (.refl rfl ⟨_, rfl⟩)
+      (.atom
+        (.eval (.R ⟨Sym.«P», rfl⟩)
+          (.var (.step (.step (.root ⟨[], .free 0⟩) (.app (.free []))) (.at (.free [])))
+            ⟨rfl, ⟨_, rfl, (.refl rfl ⟨_, rfl⟩), rfl⟩⟩)))) :=
+  .nu_elim (l := []) (.refl rfl ⟨_, rfl⟩) l1
+/-- Line 3 (gotoE). -/
+def l3 : Proof.Raw σ c1 [h0]
+    (.atom
+      (.eval (.R ⟨Sym.«P», rfl⟩)
+        (.var (.step (.step (.root ⟨[], .free 0⟩) (.app (.free []))) (.at (.free [])))
+          ⟨rfl, ⟨_, rfl, (.refl rfl ⟨_, rfl⟩), rfl⟩⟩))) :=
+  .goto_elim (t := []) (ha := (.refl rfl ⟨_, rfl⟩)) l2
+/-- Line 4 (impI). -/
+def l4 : Proof.Raw σ c1 []
+    (.imp
+      (.nu [] ⟨_, rfl⟩
+        (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
+          (.atom
+            (.eval (.R ⟨Sym.«P», rfl⟩)
+              (.var (.step (.step (.root ⟨[], .free 0⟩) (.app (.free [0]))) (.at (.free [0])))
+                ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))))
+      (.atom
+        (.eval (.R ⟨Sym.«P», rfl⟩)
+          (.var (.step (.step (.root ⟨[], .free 0⟩) (.app (.free []))) (.at (.free [])))
+            ⟨rfl, ⟨_, rfl, (.refl rfl ⟨_, rfl⟩), rfl⟩⟩)))) :=
+  .imp_intro
+    (Proof.Raw.rehome (Γ := c1) (Δ := c1) (ψ := f0)
+      (Ctx.inc_of_ofTy (Δ := c1) (Γ := c1) (ps := [([], [(.nu (.at (.bnd 0) .base))])])
+        (ps' := [([], [(.nu (.at (.bnd 0) .base))])])
+        rfl
+        rfl
+        rfl
+        rfl)
+      rfl
+      (HypsIn.nil c1)
+      (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩)
+      l3)
+/-- Line 5 (allI). -/
+def l5 : Proof.Raw σ c0 []
+    (.all (.nu (.at (.bnd 0) .base))
+      (View.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩
+        (fun _ => (View.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base)))
+      (.imp
+        (.nu [] ⟨_, rfl⟩
+          (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
+            (.atom
+              (.eval (.R ⟨Sym.«P», rfl⟩)
+                (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app (.free [0]))) (.at (.free [0])))
+                  ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))))
+        (.atom
+          (.eval (.R ⟨Sym.«P», rfl⟩)
+            (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app (.free []))) (.at (.free [])))
+              ⟨rfl, ⟨_, rfl, (.refl rfl ⟨_, rfl⟩), rfl⟩⟩))))) :=
+  .all_intro l4
+
+/-- ⭐The theorem, at the root, from no hypotheses. -/
+def theorem_ : Proof σ Ctx.root []
+    (.all (.nu (.at (.bnd 0) .base))
+      (View.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩
+        (fun _ => (View.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base)))
+      (.imp
+        (.nu [] ⟨_, rfl⟩
+          (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
+            (.atom
+              (.eval (.R ⟨Sym.«P», rfl⟩)
+                (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app (.free [0]))) (.at (.free [0])))
+                  ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))))
+        (.atom
+          (.eval (.R ⟨Sym.«P», rfl⟩)
+            (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app (.free []))) (.at (.free [])))
+              ⟨rfl, ⟨_, rfl, (.refl rfl ⟨_, rfl⟩), rfl⟩⟩))))) :=
+  l5
+
+end WebExport.Check8
+
+/-! ## Export check: stage 3: ∀E at a variable of type □ι, written η-long -/
+
+namespace WebExport.Check9
+
+open V14
+
+/-- The relation symbols. -/
+inductive Sym where
+  | «P»
+  | «Q»
+  | «S»
+  deriving DecidableEq
+
+/-- The function symbols. -/
+inductive Fun where
+  | «c»
+  | «f»
+  deriving DecidableEq
+
+def σ : Signature where
+  FuncSyms := Fun
+  RelSyms := Sym
+  funcArity := fun
+    | .«c» => 0
+    | .«f» => 1
+  relArity := fun
+    | .«P» => 1
+    | .«Q» => 1
+    | .«S» => 2
+
+/-- The system: K. -/
+scoped instance sys : ModalSys := { }
+
+def c0 : Ctx :=
+  Ctx.ofTy [([], [])] 0 [] (by decide) (by decide)
+    (List.forall_mem_cons.mpr ⟨(fun _ h => by cases h), (fun _ h => by cases h)⟩)
+def f0 : WFF σ c0 :=
+  .all (.nu (.at (.bnd 0) .base))
+    (View.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩
+      (fun _ => (View.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base)))
+    (.nu [] ⟨_, rfl⟩
+      (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
+        (.atom
+          (.eval (.R ⟨Sym.«P», rfl⟩)
+            (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app (.free [0]))) (.at (.free [0])))
+              ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))))
+def h0 : Hyp σ := ⟨c0, f0⟩
+def c1 : Ctx :=
+  Ctx.ofTy [([], [(.nu (.at (.bnd 0) .base))])] 0 [] (by decide) (by decide)
+    (List.forall_mem_cons.mpr
+      ⟨(List.forall_mem_cons.mpr
+         ⟨(show
+            (View.WfTy (Ctx.ofPos [[]] 0 [] (by decide) (by decide)).toView
+              (.nu (.at (.bnd 0) .base)))
+            from
+            (View.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩
+              (fun _ => (View.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base)))),
+          (fun _ h => by cases h)⟩),
+       (fun _ h => by cases h)⟩)
+def t0 : Term σ c1.toView (.nu (.at (.bnd 0) .base)) :=
+  Term.nutm (V := c1.toView)
+    (.atm [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
+      (.var (.step (.step (.root ⟨[], .free 0⟩) (.app (.free [0]))) (.at (.free [0])))
+        ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))
+/-- Line 1 (hyp). -/
+def l1 : Proof.Raw σ c1 [h0]
+    (.all (.nu (.at (.bnd 0) .base))
+      (View.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩
+        (fun _ => (View.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base)))
+      (.nu [] ⟨_, rfl⟩
+        (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
+          (.atom
+            (.eval (.R ⟨Sym.«P», rfl⟩)
+              (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app (.free [0]))) (.at (.free [0])))
+                ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))))) :=
+  .ax (Γ := c1) (Γ' := c0) (ψ := f0) List.mem_cons_self
+    (Ctx.inc_of_ofTy (Δ := c0) (Γ := c1) (ps := [([], [])])
+      (ps' := [([], [(.nu (.at (.bnd 0) .base))])])
+      rfl
+      rfl
+      rfl
+      rfl)
+/-- Line 2 (allE). -/
+def l2 : Proof.Raw σ c1 [h0]
+    (.nu [] ⟨_, rfl⟩
+      (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
+        (.atom
+          (.eval (.R ⟨Sym.«P», rfl⟩)
+            (.var (.step (.step (.root ⟨[], .free 0⟩) (.app (.free [0]))) (.at (.free [0])))
+              ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))) :=
+  .all_elim t0 l1
+/-- Line 3 (allI). -/
+def l3 : Proof.Raw σ c0 [h0]
+    (.all (.nu (.at (.bnd 0) .base))
+      (View.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩
+        (fun _ => (View.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base)))
+      (.nu [] ⟨_, rfl⟩
+        (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
+          (.atom
+            (.eval (.R ⟨Sym.«P», rfl⟩)
+              (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app (.free [0]))) (.at (.free [0])))
+                ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))))) :=
+  .all_intro l2
+/-- Line 4 (impI). -/
+def l4 : Proof.Raw σ c0 []
+    (.imp
+      (.all (.nu (.at (.bnd 0) .base))
+        (View.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩
+          (fun _ => (View.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base)))
+        (.nu [] ⟨_, rfl⟩
+          (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
+            (.atom
+              (.eval (.R ⟨Sym.«P», rfl⟩)
+                (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app (.free [0]))) (.at (.free [0])))
+                  ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))))
+      (.all (.nu (.at (.bnd 0) .base))
+        (View.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩
+          (fun _ => (View.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base)))
+        (.nu [] ⟨_, rfl⟩
+          (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
+            (.atom
+              (.eval (.R ⟨Sym.«P», rfl⟩)
+                (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app (.free [0]))) (.at (.free [0])))
+                  ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))))) :=
+  .imp_intro
+    (Proof.Raw.rehome (Γ := c0) (Δ := c0) (ψ := f0)
+      (Ctx.inc_of_ofTy (Δ := c0) (Γ := c0) (ps := [([], [])]) (ps' := [([], [])]) rfl rfl rfl rfl)
+      rfl
+      (HypsIn.nil c0)
+      (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩)
+      l3)
+
+/-- ⭐The theorem, at the root, from no hypotheses. -/
+def theorem_ : Proof σ Ctx.root []
+    (.imp
+      (.all (.nu (.at (.bnd 0) .base))
+        (View.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩
+          (fun _ => (View.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base)))
+        (.nu [] ⟨_, rfl⟩
+          (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
+            (.atom
+              (.eval (.R ⟨Sym.«P», rfl⟩)
+                (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app (.free [0]))) (.at (.free [0])))
+                  ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))))
+      (.all (.nu (.at (.bnd 0) .base))
+        (View.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩
+          (fun _ => (View.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base)))
+        (.nu [] ⟨_, rfl⟩
+          (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
+            (.atom
+              (.eval (.R ⟨Sym.«P», rfl⟩)
+                (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app (.free [0]))) (.at (.free [0])))
+                  ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))))) :=
+  l4
+
+end WebExport.Check9
+
+/-! ## Export check: stage 3: ∀E at a pair, read through .1 -/
+
+namespace WebExport.Check10
+
+open V14
+
+/-- The relation symbols. -/
+inductive Sym where
+  | «P»
+  | «Q»
+  | «S»
+  deriving DecidableEq
+
+/-- The function symbols. -/
+inductive Fun where
+  | «c»
+  | «f»
+  deriving DecidableEq
+
+def σ : Signature where
+  FuncSyms := Fun
+  RelSyms := Sym
+  funcArity := fun
+    | .«c» => 0
+    | .«f» => 1
+  relArity := fun
+    | .«P» => 1
+    | .«Q» => 1
+    | .«S» => 2
+
+/-- The system: K. -/
+scoped instance sys : ModalSys := { }
+
+def c0 : Ctx :=
+  Ctx.ofPos [[]] 0 [] (by decide) (by decide)
+def f0 : WFF σ c0 :=
+  .all (.prod .base .base) (View.wfTy_prod .base .base)
+    (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.step (.root ⟨[], .bnd 0⟩) .fst) ⟨rfl, ⟨_, rfl⟩⟩)))
+def h0 : Hyp σ := ⟨c0, f0⟩
+def t0 : Term σ c0.toView (.prod .base .base) :=
+  .pair (.func (.F ⟨Fun.«c», rfl⟩)) (.func (.eval (.F ⟨Fun.«f», rfl⟩) (.func (.F ⟨Fun.«c», rfl⟩))))
+/-- Line 1 (hyp). -/
+def l1 : Proof.Raw σ c0 [h0]
+    (.all (.prod .base .base) (View.wfTy_prod .base .base)
+      (.atom
+        (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.step (.root ⟨[], .bnd 0⟩) .fst) ⟨rfl, ⟨_, rfl⟩⟩)))) :=
+  .ax (Γ := c0) (Γ' := c0) (ψ := f0) List.mem_cons_self
+    (Ctx.inc_of_ofPos (Δ := c0) (Γ := c0) (ps := [[]]) (ps' := [[]]) rfl rfl rfl (by decide))
+/-- Line 2 (allE). -/
+def l2 : Proof.Raw σ c0 [h0]
+    (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.func (.F ⟨Fun.«c», rfl⟩)))) :=
+  .all_elim t0 l1
+/-- Line 3 (impI). -/
+def l3 : Proof.Raw σ c0 []
+    (.imp
+      (.all (.prod .base .base) (View.wfTy_prod .base .base)
+        (.atom
+          (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.step (.root ⟨[], .bnd 0⟩) .fst) ⟨rfl, ⟨_, rfl⟩⟩))))
+      (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.func (.F ⟨Fun.«c», rfl⟩))))) :=
+  .imp_intro
+    (Proof.Raw.rehome (Γ := c0) (Δ := c0) (ψ := f0)
+      (Ctx.inc_of_ofPos (Δ := c0) (Γ := c0) (ps := [[]]) (ps' := [[]]) rfl rfl rfl (by decide))
+      rfl
+      (HypsIn.nil c0)
+      (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩)
+      l2)
+
+/-- ⭐The theorem, at the root, from no hypotheses. -/
+def theorem_ : Proof σ Ctx.root []
+    (.imp
+      (.all (.prod .base .base) (View.wfTy_prod .base .base)
+        (.atom
+          (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.step (.root ⟨[], .bnd 0⟩) .fst) ⟨rfl, ⟨_, rfl⟩⟩))))
+      (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.func (.F ⟨Fun.«c», rfl⟩))))) :=
+  l3
+
+end WebExport.Check10
+
+/-! ## Export check: stage 3: ∃I at □c -/
+
+namespace WebExport.Check11
+
+open V14
+
+/-- The relation symbols. -/
+inductive Sym where
+  | «P»
+  | «Q»
+  | «S»
+  deriving DecidableEq
+
+/-- The function symbols. -/
+inductive Fun where
+  | «c»
+  | «f»
+  deriving DecidableEq
+
+def σ : Signature where
+  FuncSyms := Fun
+  RelSyms := Sym
+  funcArity := fun
+    | .«c» => 0
+    | .«f» => 1
+  relArity := fun
+    | .«P» => 1
+    | .«Q» => 1
+    | .«S» => 2
+
+/-- The system: K. -/
+scoped instance sys : ModalSys := { }
+
+def c0 : Ctx :=
+  Ctx.ofPos [[]] 0 [] (by decide) (by decide)
+def f0 : WFF σ c0 :=
+  .nu [] ⟨_, rfl⟩
+    (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
+      (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.func (.F ⟨Fun.«c», rfl⟩)))))
+def h0 : Hyp σ := ⟨c0, f0⟩
+def t0 : Term σ c0.toView (.nu (.at (.bnd 0) .base)) :=
+  Term.nutm (V := c0.toView) (.atm [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.func (.F ⟨Fun.«c», rfl⟩)))
+/-- Line 1 (hyp). -/
+def l1 : Proof.Raw σ c0 [h0]
+    (.nu [] ⟨_, rfl⟩
+      (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
+        (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.func (.F ⟨Fun.«c», rfl⟩)))))) :=
+  .ax (Γ := c0) (Γ' := c0) (ψ := f0) List.mem_cons_self
+    (Ctx.inc_of_ofPos (Δ := c0) (Γ := c0) (ps := [[]]) (ps' := [[]]) rfl rfl rfl (by decide))
+/-- Line 2 (exI). -/
+def l2 : Proof.Raw σ c0 [h0]
+    (.ex (.nu (.at (.bnd 0) .base))
+      (View.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩
+        (fun _ => (View.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base)))
+      (.nu [] ⟨_, rfl⟩
+        (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
+          (.atom
+            (.eval (.R ⟨Sym.«P», rfl⟩)
+              (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app (.free [0]))) (.at (.free [0])))
+                ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))))) :=
+  .ex_intro t0 l1
+/-- Line 3 (impI). -/
+def l3 : Proof.Raw σ c0 []
+    (.imp
+      (.nu [] ⟨_, rfl⟩
+        (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
+          (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.func (.F ⟨Fun.«c», rfl⟩))))))
+      (.ex (.nu (.at (.bnd 0) .base))
+        (View.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩
+          (fun _ => (View.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base)))
+        (.nu [] ⟨_, rfl⟩
+          (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
+            (.atom
+              (.eval (.R ⟨Sym.«P», rfl⟩)
+                (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app (.free [0]))) (.at (.free [0])))
+                  ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))))) :=
+  .imp_intro
+    (Proof.Raw.rehome (Γ := c0) (Δ := c0) (ψ := f0)
+      (Ctx.inc_of_ofPos (Δ := c0) (Γ := c0) (ps := [[]]) (ps' := [[]]) rfl rfl rfl (by decide))
+      rfl
+      (HypsIn.nil c0)
+      (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩)
+      l2)
+
+/-- ⭐The theorem, at the root, from no hypotheses. -/
+def theorem_ : Proof σ Ctx.root []
+    (.imp
+      (.nu [] ⟨_, rfl⟩
+        (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
+          (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.func (.F ⟨Fun.«c», rfl⟩))))))
+      (.ex (.nu (.at (.bnd 0) .base))
+        (View.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩
+          (fun _ => (View.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base)))
+        (.nu [] ⟨_, rfl⟩
+          (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
+            (.atom
+              (.eval (.R ⟨Sym.«P», rfl⟩)
+                (.var (.step (.step (.root ⟨[], .bnd 0⟩) (.app (.free [0]))) (.at (.free [0])))
+                  ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))))) :=
+  l3
+
+end WebExport.Check11
+
+/-! ## Export check: stage 3: an open line, y : □ι with □P(y_▢0) assumed -/
+
+namespace WebExport.Check12
+
+open V14
+
+/-- The relation symbols. -/
+inductive Sym where
+  | «P»
+  | «Q»
+  | «S»
+  deriving DecidableEq
+
+/-- The function symbols. -/
+inductive Fun where
+  | «c»
+  | «f»
+  deriving DecidableEq
+
+def σ : Signature where
+  FuncSyms := Fun
+  RelSyms := Sym
+  funcArity := fun
+    | .«c» => 0
+    | .«f» => 1
+  relArity := fun
+    | .«P» => 1
+    | .«Q» => 1
+    | .«S» => 2
+
+/-- The system: K. -/
+scoped instance sys : ModalSys := { }
+
+def c0 : Ctx :=
+  Ctx.ofTy [([], [(.nu (.at (.bnd 0) .base))])] 0 [] (by decide) (by decide)
+    (List.forall_mem_cons.mpr
+      ⟨(List.forall_mem_cons.mpr
+         ⟨(show
+            (View.WfTy (Ctx.ofPos [[]] 0 [] (by decide) (by decide)).toView
+              (.nu (.at (.bnd 0) .base)))
+            from
+            (View.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩
+              (fun _ => (View.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base)))),
+          (fun _ h => by cases h)⟩),
+       (fun _ h => by cases h)⟩)
+def f0 : WFF σ c0 :=
+  .nu [] ⟨_, rfl⟩
+    (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
+      (.atom
+        (.eval (.R ⟨Sym.«P», rfl⟩)
+          (.var (.step (.step (.root ⟨[], .free 0⟩) (.app (.free [0]))) (.at (.free [0])))
+            ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))
+def h0 : Hyp σ := ⟨c0, f0⟩
+/-- Line 1 (hyp). -/
+def l1 : Proof.Raw σ c0 [h0]
+    (.nu [] ⟨_, rfl⟩
+      (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
+        (.atom
+          (.eval (.R ⟨Sym.«P», rfl⟩)
+            (.var (.step (.step (.root ⟨[], .free 0⟩) (.app (.free [0]))) (.at (.free [0])))
+              ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))) :=
+  .ax (Γ := c0) (Γ' := c0) (ψ := f0) List.mem_cons_self
+    (Ctx.inc_of_ofTy (Δ := c0) (Γ := c0) (ps := [([], [(.nu (.at (.bnd 0) .base))])])
+      (ps' := [([], [(.nu (.at (.bnd 0) .base))])])
+      rfl
+      rfl
+      rfl
+      rfl)
+def g0 : WFF σ c0 :=
+  .nu [] ⟨_, rfl⟩
+    (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
+      (.atom
+        (.eval (.R ⟨Sym.«P», rfl⟩)
+          (.var (.step (.step (.root ⟨[], .free 0⟩) (.app (.free [0]))) (.at (.free [0])))
+            ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))
+/-- Hypothesis 1, at node 0. -/
+def a0 : HypAt σ c0 := ⟨[], c0.here, g0⟩
+
+/-- ⭐Line 1, in its own context, from its hypotheses at places of its tree. -/
+def result : Proof σ c0 [a0]
+    (.nu [] ⟨_, rfl⟩
+      (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
+        (.atom
+          (.eval (.R ⟨Sym.«P», rfl⟩)
+            (.var (.step (.step (.root ⟨[], .free 0⟩) (.app (.free [0]))) (.at (.free [0])))
+              ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))) :=
+  Proof.Raw.reseat (Γ := c0) (Δ := c0) (ψ := f0) (φ := a0.fml) (H := [])
+    (Ctx.inc_of_ofTy (Δ := c0) (Γ := c0) (ps := [([], [(.nu (.at (.bnd 0) .base))])])
+      (ps' := [([], [(.nu (.at (.bnd 0) .base))])])
+      rfl
+      rfl
+      rfl
+      rfl)
+    (Ctx.atPos_in _ _ _)
+    rfl
+    (HypsIn.nil c0)
+    (List.forall_mem_cons.mpr ⟨(Or.inl rfl), (fun _ h => by cases h)⟩)
+    l1
+
+end WebExport.Check12

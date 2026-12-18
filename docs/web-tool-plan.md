@@ -944,3 +944,20 @@ with `--strict`; the hand-written checks below build with axioms `propext` and `
     `x : □ι`, its value at node 1, `x_1`, printed with a subscript, read as the bound `x₁`. So `x`
     can no longer be declared (as a variable or a symbol); derivations saved with one still load.
     129 tests.
+* **Step 5, the export: done (2026-12-18, uncommitted).**
+  * Lean: `View.wfTy_base/unit/prod/at/nu` in `QML_v14_Export` (a quantifier's `hT` inside a
+    formula, where the context has no name: the view comes from the expected type).
+  * `web/src/export/lean.ts`: contexts carry typed entries; `Ctx.ofTy` (with the entries' proofs,
+    each a `show View.WfTy (Ctx.ofPos …).toView T from …`) when a variable has a type other than ι,
+    `Ctx.ofEnt`/`Ctx.ofPos` otherwise, so stage-2 output is unchanged byte for byte. Quantifiers
+    with their types and `hT`; addresses with `Tree.Ref` proofs step by step; terms by their
+    introductions, `Term.nutm (V := …)`; a variable of another type written η-long; a stage-3 term
+    line written from its term. A hypothesis's smallest context also takes its variables' nodes
+    and the nodes their entries' types mention. Frozen positions start no B or 5 arrow.
+  * Export checks 6–12 (`QML_v14_WebExamples`): converse Barcan for necessary objects; `∀E` at `□c`
+    built as term lines; T's `∀y:□ι (□P(y_▢0) → P(y_0))`; `∀E` at a variable of type `□ι`
+    (η-long); a pair through `.1`; `∃I` at `□c`; an open line with `y : □ι`. All build with no
+    messages (qbuild `--strict`: no sorry, no choice); the six theorems have axioms `propext` and
+    `Quot.sound` only.
+  * Not covered by a check yet: `@t A` away from the root, B or 5 with a frozen branch, `∃E` at a
+    typed slot (each is in the generator; step 6's examples can add them).

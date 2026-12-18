@@ -6,16 +6,20 @@ import { applyLine, envOf } from '../check/check';
 import type { Derivation, Hyp, Line } from '../core/line';
 import { kSystem } from '../core/system';
 import { FO_SIG } from '../examples';
-import { parseAt, parseTerm } from '../notation/parse';
+import { parseAt, parseTerm, parseTy } from '../notation/parse';
 
 const G = (s: string, at = 0) => parseAt(s, at, FO_SIG);
 const H = (n: number, s: string): Hyp => ({ node: n, f: G(s, n) });
 
-function mk(vars: Record<string, number>, registry: Record<number, number | null> = { 0: null }): Derivation {
-  return { format: 'qml-v14-derivation', version: 2, signature: FO_SIG, system: kSystem(), registry,
-    variables: Object.fromEntries(Object.entries(vars).map(([x, n]) => [x, { node: n, ty: { k: 'base' as const } }])),
+/** A derivation: variables at nodes, `[node, type]` for a type other than ι. */
+function mk(vars: Record<string, number | [number, string]>, registry: Record<number, number | null> = { 0: null },
+  sys = {}): Derivation {
+  return { format: 'qml-v14-derivation', version: 2, signature: FO_SIG, system: { ...kSystem(), ...sys }, registry,
+    variables: Object.fromEntries(Object.entries(vars).map(([x, n]) => [x, typeof n === 'number'
+      ? { node: n, ty: { k: 'base' as const } } : { node: n[0], ty: parseTy(n[1]) }])),
     lines: [] };
 }
+const tm = (s: string) => parseTerm(s, FO_SIG);
 function add(d: Derivation, rule: string, cites: number[] = [], params: Record<string, unknown> = {}) {
   const c = cites.map((x) => x - 1);
   d.lines.push({ ...applyLine(envOf(d), c.map((x) => d.lines[x]), rule, params), rule, cites: c, params } as Line);
@@ -62,6 +66,49 @@ export function exportChecks(): ExportCheck[] {
   add(d6, 'exI', [2], { fml: G('ex u P(u)'), term: parseTerm('f(y)', FO_SIG) });
   add(d6, 'impI', [3], { fml: G('all u P(u)') });
   add(d6, 'allI', [4], { x: 'y' });
+  // Stage 3: converse Barcan for necessary objects (K).
+  const e1 = mk({ y: [0, '[]base'] }, { 0: null, 1: 0 });
+  add(e1, 'hyp', [], { tree: [0, 1], focus: 0, vars: ['y'], hyps: [], fml: G('[]all u P(u)') });
+  add(e1, 'nuE', [1], { target: 1 });
+  add(e1, 'gotoE', [2]);
+  add(e1, 'allE', [3], { term: tm('y_1') });
+  add(e1, 'gotoI', [4], { source: 0 });
+  add(e1, 'nuI', [5], { leaf: 1 });
+  add(e1, 'allI', [6], { x: 'y' });
+  add(e1, 'impI', [7], { fml: G('[]all u P(u)') });
+  // ∀E at □c, built as term lines: c at a frozen leaf, atm, nutm.
+  const e2 = mk({}, { 0: null, 1: 0 });
+  add(e2, 'hyp', [], { tree: [0], focus: 0, vars: [], hyps: [], fml: G('all y:[]base []P(y_#0)') });
+  add(e2, 'fn', [], { f: 'c', tree: [0, 1], focus: 1, vars: [], frozen: [1] });
+  add(e2, 'atT', [2], { source: 0 });
+  add(e2, 'nuT', [3], { leaf: 1 });
+  add(e2, 'allE', [1, 4]);
+  add(e2, 'impI', [5], { fml: G('all y:[]base []P(y_#0)') });
+  // T: a necessary object's value at the node itself.
+  const e3 = mk({ y: [0, '[]base'] }, { 0: null }, { T: true });
+  add(e3, 'hyp', [], { tree: [0], focus: 0, vars: ['y'], hyps: [], fml: G('[]P(y_#0)') });
+  add(e3, 'nuE', [1], { target: 0 });
+  add(e3, 'gotoE', [2]);
+  add(e3, 'impI', [3], { fml: G('[]P(y_#0)') });
+  add(e3, 'allI', [4], { x: 'y' });
+  // A pair read through .1, and ∀E at a variable of type □ι (written η-long).
+  const e4 = mk({ z: [0, '[]base'] });
+  add(e4, 'hyp', [], { tree: [0], focus: 0, vars: ['z'], hyps: [], fml: G('all y:[]base []P(y_#0)') });
+  add(e4, 'allE', [1], { term: tm('z') });
+  add(e4, 'allI', [2], { x: 'z' });
+  add(e4, 'impI', [3], { fml: G('all y:[]base []P(y_#0)') });
+  const e5 = mk({});
+  add(e5, 'hyp', [], { tree: [0], focus: 0, vars: [], hyps: [], fml: G('all u:(base * base) P(u.1)') });
+  add(e5, 'allE', [1], { term: tm('<c, f(c)>') });
+  add(e5, 'impI', [2], { fml: G('all u:(base * base) P(u.1)') });
+  // ∃I at □c.
+  const e6 = mk({});
+  add(e6, 'hyp', [], { tree: [0], focus: 0, vars: [], hyps: [], fml: G('[]P(c)') });
+  add(e6, 'exI', [1], { fml: G('ex y:[]base []P(y_#0)'), term: tm('[]c') });
+  add(e6, 'impI', [2], { fml: G('[]P(c)') });
+  // An open line with a variable of type □ι and a hypothesis that reads its value.
+  const e7 = mk({ y: [0, '[]base'] });
+  add(e7, 'hyp', [], { tree: [0], focus: 0, vars: ['y'], hyps: [], fml: G('[]P(y_#0)') });
   return [
     { name: '∀u∀v (Q(u) → P(v) → P(v)), through W with an unnamed entry', d: d1 },
     { name: '∀v (∀u P(u) → P(f(c))), through a weakened term line', d: d2 },
@@ -69,5 +116,12 @@ export function exportChecks(): ExportCheck[] {
     { name: 'an open line: P(y) from ∀u P(u) at node 0 and Q(c) at node 1', d: d4 },
     { name: 'an open line: @2 ⊤ at node 0 of the tree 0, 1, 2', d: d5 },
     { name: '∀v (∀u P(u) → ∃u P(u)), by ∀E and ∃I at the typed term f(y)', d: d6 },
+    { name: 'stage 3: converse Barcan for necessary objects, □∀x P(x) → ∀y:□ι □P(y_▢0)', d: e1 },
+    { name: 'stage 3: ∀E at □c built as term lines (c at a frozen leaf, atm, nutm)', d: e2 },
+    { name: 'stage 3, T: ∀y:□ι (□P(y_▢0) → P(y_0))', d: e3 },
+    { name: 'stage 3: ∀E at a variable of type □ι, written η-long', d: e4 },
+    { name: 'stage 3: ∀E at a pair, read through .1', d: e5 },
+    { name: 'stage 3: ∃I at □c', d: e6 },
+    { name: 'stage 3: an open line, y : □ι with □P(y_▢0) assumed', d: e7 },
   ];
 }
