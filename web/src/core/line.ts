@@ -12,7 +12,7 @@
 import type { Signature } from './signature';
 import { deepEqual, type Term, type Ty, type WFF } from './syntax';
 import type { ModalSys } from './system';
-import { sameTree, type Registry, type Tree } from './tree';
+import { sameTree, sortNodes, type Registry, type Tree } from './tree';
 import { sameVars, type VarRegistry } from './vars';
 
 /** A hypothesis at a node. */
@@ -21,12 +21,18 @@ export interface Hyp { node: number; f: WFF }
 /** A note part: text, or a formula read at a node. */
 export type NotePart = string | { f: WFF; at: number };
 
-/** Where a judgement stands: a tree, the context's free variables (a set), the focus. */
+/** Where a judgement stands: a tree, the context's free variables (a set), the focus.  A term
+ *  line's tree may have *frozen* nodes (stage 3: a term's own `ν`, moved into and not out of);
+ *  a formula line's never has (Lean's contexts are thawed). */
 export interface View {
   tree: Tree;
   focus: number;
   vars: string[];
+  frozen?: number[];
 }
+
+/** A view's frozen nodes, sorted. */
+export const frozenOf = (v: View): number[] => sortNodes(v.frozen ?? []);
 
 /** A formula line's judgement. */
 export interface Judgement extends View {
@@ -97,8 +103,9 @@ export function unionHyps(...lists: Hyp[][]): Hyp[] {
 export const sameHyps = (a: Hyp[], b: Hyp[]): boolean =>
   a.every((h) => hasHyp(b, h)) && b.every((h) => hasHyp(a, h));
 
-/** The same tree and variables (Lean: the same layers). */
-export const sameView = (a: View, b: View): boolean => sameTree(a.tree, b.tree) && sameVars(a.vars, b.vars);
+/** The same tree, variables and frozen nodes (Lean: the same layers). */
+export const sameView = (a: View, b: View): boolean => sameTree(a.tree, b.tree) && sameVars(a.vars, b.vars) &&
+  sameTree(frozenOf(a), frozenOf(b));
 
 /** The same context: tree, variables and hypotheses (rules with several premises need it). */
 export const sameCtx = (a: Judgement, b: Judgement): boolean => sameView(a, b) && sameHyps(a.hyps, b.hyps);

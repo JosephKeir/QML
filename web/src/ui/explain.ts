@@ -55,33 +55,48 @@ const E: Record<string, Entry> = {
       'being global, may be at c).',
     why: 'Simpson\'s labelled ◇E, like ∃E: whatever follows from some successor where φ holds, without ' +
       'depending on which successor, follows from ◇φ. Since ◇ is ¬□¬ here, its expansion uses RAA.' },
-  allI: { schema: '(T + y, H) ⊢_x φ[y] ⟹ (T, H) ⊢_x ∀x₁ φ',
-    conditions: 'y is a variable declared at the focus x; no hypothesis mentions it. It leaves the context.',
+  allI: { schema: '(T + y:A, H) ⊢_x φ[y] ⟹ (T, H) ⊢_x ∀x₁:A φ',
+    conditions: 'y is a variable declared at the focus x, of any type A; no hypothesis mentions it. It leaves ' +
+      'the context.',
     why: 'Nothing is assumed about y, so φ holds of every object at x. Lean: the premise has a new entry at ' +
       'the focus (Ctx.addEntry).' },
-  allE: { schema: '(T, H) ⊢_x ∀x₁ φ,  T ⊢_x t : base ⟹ (T, H) ⊢_x φ[t]',
+  allE: { schema: '(T, H) ⊢_x ∀x₁:A φ,  T ⊢_x t : A ⟹ (T, H) ⊢_x φ[t]',
     conditions: 'The term t is typed, checked at the focus x, or comes from a cited term line with the same ' +
-      'tree, variables and focus.' },
-  exI: { schema: '(T, H) ⊢_x φ[t],  T ⊢_x t : base ⟹ (T, H) ⊢_x ∃x₁ φ',
+      'tree, variables and focus; it is of the type A the ∀ ranges over. Each occurrence\'s steps are read ' +
+      'through t: with t = □c, x₁_{l} becomes c read at l.' },
+  exI: { schema: '(T, H) ⊢_x φ[t],  T ⊢_x t : A ⟹ (T, H) ⊢_x ∃x₁:A φ',
     conditions: 'You give the target ∃x₁ φ: which occurrences of t become x₁ is your choice. The term t is ' +
       'typed or comes from a term line, as for ∀E.' },
-  exE: { schema: '(T, H) ⊢_x ∃x₁ φ,  (T + y, H ∪ {φ[y]@x}) ⊢_x χ ⟹ (T, H) ⊢_x χ',
-    conditions: 'y is a new variable at the focus x; χ does not mention it.',
+  exE: { schema: '(T, H) ⊢_x ∃x₁:A φ,  (T + y:A, H ∪ {φ[y]@x}) ⊢_x χ ⟹ (T, H) ⊢_x χ',
+    conditions: 'y is a new variable at the focus x, of the type A; χ does not mention it.',
     why: 'Domains may be empty: ∃ is the only way, besides a term, to get an object.' },
-  eqI: { schema: '⟹ (T, H) ⊢_x t = t,  or  T ⊢_x t : base ⟹ (T, ∅) ⊢_x t = t',
+  eqI: { schema: '⟹ (T, H) ⊢_x t = t,  or  T ⊢_x t : ι ⟹ (T, ∅) ⊢_x t = t',
     conditions: 'As a start line, the term is typed and must be formed at the focus: its variables declared ' +
       'there in T. Cited on a term line, the line keeps the term line\'s view.' },
   eqE: { schema: '(T, H) ⊢_x s = t,  (T, H) ⊢_x φ[s] ⟹ (T, H) ⊢_x φ[t]',
     conditions: 'Only occurrences read at the focus are rewritten, not those inside @ to another node.',
     why: 's = t says that s and t, evaluated at the focus\'s world, agree; it says nothing of their values ' +
-      'elsewhere, which is a claim about the corresponding necessary objects (stage 3).' },
-  var: { schema: '⟹ T ⊢_x y : base,  y declared at x in T',
-    conditions: 'A variable is a term only at its own node.' },
-  fn: { schema: 'T ⊢_x t₁ : base, …, T ⊢_x tₙ : base ⟹ T ⊢_x f(t₁, …, tₙ) : base',
+      'elsewhere, which is a claim about the corresponding necessary objects (□c, stage 3). = is at ι.' },
+  var: { schema: '⟹ T ⊢_x v : A,  v an address living at x',
+    conditions: 'A variable, or an address from one (y_1, p.2), is a term only where it lives: y at its own ' +
+      'node, y_1 at node 1. Of any type (Lean writes it out in full: η-expansion).' },
+  fn: { schema: 'T ⊢_x t₁ : ι, …, T ⊢_x tₙ : ι ⟹ T ⊢_x f(t₁, …, tₙ) : ι',
     conditions: 'One term line per argument, all with the same tree, variables and focus. A constant ' +
       '(n = 0) starts in any view.' },
+  unit: { schema: '⟹ T ⊢_x () : 𝟙' },
+  pair: { schema: 'T ⊢_x s : A,  T ⊢_x t : B ⟹ T ⊢_x ⟨s, t⟩ : A × B',
+    conditions: 'Both term lines in one view, at one focus.' },
+  atT: { schema: 'T ⊢_t u : A ⟹ T ⊢_s @t u : @t A',
+    conditions: 's → t is an arrow of T.', why: '@t A has the objects of A at t, seen from s.' },
+  nuT: { schema: 'T + c* ⊢_x u : B ⟹ T ⊢_x ν. u : ν.B[c := ▢0]',
+    conditions: 'c* is a frozen leaf, a child of the focus x: the term\'s own branch (added frozen by W). No ' +
+      'variable sits at c or has a type mentioning it.',
+    why: 'A necessary object: a value at every successor. A frozen branch is moved into but not out of ' +
+      '(no B or 5 arrows back), so the value does not depend on where the successor leads. □c is ν. @▢0 c: ' +
+      'make c at c*, then at, then nu.' },
   Wt: { schema: 'T ⊢_x t : A ⟹ T′ ⊢_x t : A',
-    conditions: 'T ⊆ T′: more nodes, more variables. A term line has no hypotheses.' },
+    conditions: 'T ⊆ T′: more nodes, more variables. New nodes may be frozen; a frozen one may be thawed. A ' +
+      'term line has no hypotheses.' },
   negI: { schema: '(T, H ∪ {φ@y}) ⊢ ⊥ ⟹ (T, H) ⊢_y ¬φ' },
   raa: { schema: '(T, H ∪ {¬φ@y}) ⊢ ⊥ ⟹ (T, H) ⊢_y φ' },
 };
@@ -106,10 +121,19 @@ export function explainHtml(): string {
     '<span class="math">(variables ; hypotheses)</span>: the variables declared there, in ' +
     '<span class="fv">green</span>, then the hypotheses; the focus row carries <span class="math">⊢</span> ' +
     'and the conclusion. On the right, the rule and the lines it cites.</p>' +
-    '<p>A <i>term line</i> <span class="math">⊢ t : base</span> says that the term t is formed at the focus: ' +
-    'its variables are declared there. A variable is visible only at its own node. Quantifiers bind ' +
+    '<p>A <i>term line</i> <span class="math">⊢ t : A</span> says that the term t, of type A, is formed at ' +
+    'the focus. A variable is visible only at its own node. Quantifiers bind ' +
     '<span class="bv">x<sub>1</sub></span>, <span class="bv">x<sub>2</sub></span>, … (in magenta), numbered ' +
     'by how deeply they are nested.</p>' +
+    '<p><b>Types</b> (typed <code>base</code>, <code>1</code>, <code>A * B</code>, <code>[]A</code>, ' +
+    '<code>@1 A</code>, <code>nu. A</code>): <span class="math">ι</span> the objects at a world, ' +
+    '<span class="math">𝟙</span>, <span class="math">A × B</span>, <span class="math">@t A</span> an object of A ' +
+    'at t, <span class="math">ν.B</span> a value of B at every successor, and <span class="math">□A</span> := ' +
+    '<span class="math">ν.@▢0 A</span>, a <i>necessary object</i>. An object is used where its value lives: ' +
+    'for y : □ι at node 0, <span class="math">y<sub>1</sub></span> (typed <code>y_1</code>, in full ' +
+    '<code>y[1]@1</code>) is its value at node 1, a term there. Terms: <code>()</code>, <code>&lt;s, t&gt;</code>, ' +
+    '<code>@1 u</code>, <code>nu. u</code>, and <code>[]c</code> for □c, the necessary object c<sub>□</sub> ' +
+    '(c read at each successor).</p>' +
     '<p>A line with only the root and no hypotheses is a theorem. <b>Export to Lean</b> takes the last ' +
     'line: a theorem becomes <code>theorem_</code> at the root; any other line becomes <code>result</code>, ' +
     'a Lean <code>Proof</code> in the line\'s own context, its hypotheses at the nodes of its tree.</p>' +
@@ -130,7 +154,7 @@ export function explainHtml(): string {
     'linked). Lean: <code>Tree.Arrow</code>.</p>' +
     '<h3>Schemas</h3><p><span class="math">(T, H) ⊢_x φ</span>: tree T, hypotheses H (each at a node), ' +
     'focus x. <span class="math">T + c</span>: T with a leaf c added; <span class="math">T + y</span>: ' +
-    'T with a variable y declared at the focus. <span class="math">T ⊢_x t : base</span>: a term line.</p>';
+    'T with a variable y declared at the focus. <span class="math">T ⊢_x t : A</span>: a term line.</p>';
   for (const g of groups) {
     const rs = RULES.filter((x) => x.group === g);
     if (!rs.length) continue;

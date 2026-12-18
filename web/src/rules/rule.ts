@@ -9,7 +9,8 @@ import type { AnyJudgement, Hyp, Judgement, TermJudgement } from '../core/line';
 import { StageError, type WFF } from '../core/syntax';
 import type { Axiom } from '../core/system';
 import { treeProblem, type Tree } from '../core/tree';
-import { wf, WfError } from '../core/wf';
+import { wf, WfError, wfType } from '../core/wf';
+import { printTyText } from '../notation/print';
 
 export class RuleError extends Error {}
 
@@ -54,14 +55,23 @@ export function wfOr(env: Env, f: WFF, ctx: { tree: Tree; vars: string[] }, at: 
 }
 
 /** A context given as a parameter: a tree of the registry, its variables registered at nodes of
- *  the tree, hypotheses well formed in it. */
-export function checkCtx(env: Env, tree: Tree, vars: string[], hyps: Hyp[]): void {
+ *  the tree with their types well formed there, hypotheses well formed in it; a term line's frozen
+ *  nodes in the tree. */
+export function checkCtx(env: Env, tree: Tree, vars: string[], hyps: Hyp[], frozen: number[] = []): void {
   const p = treeProblem(tree, env.reg);
   if (p) fail(p);
+  const f = frozen.find((n) => !tree.includes(n));
+  if (f !== undefined) fail(`the frozen node ${f} is not in the tree`);
   for (const x of vars) {
     const info = env.vars[x];
     if (!info) fail(`${x} is not a declared variable`);
     if (!tree.includes(info.node)) fail(`${x} lives at node ${info.node}, which is not in the tree`);
+    if (frozen.includes(info.node)) fail(`${x} lives at the frozen node ${info.node} (a term's own branch has no variables)`);
+    try {
+      wfType(env, info.ty, tree, info.node, frozen);
+    } catch (e) {
+      fail(`${x}'s type ${printTyText(info.ty)} at node ${info.node}: ${(e as Error).message}`);
+    }
   }
   hyps.forEach((h) => wfOr(env, h.f, { tree, vars }, h.node, `the hypothesis at ${h.node}`));
 }

@@ -2,7 +2,7 @@
  * `W`: weakening (Lean `use`, with `Ctx.Inc`): the same conclusion in a larger context: more nodes,
  * variables and hypotheses.  `Wt` weakens a term line (Lean `Term.wkTo`): more nodes and variables.
  */
-import { hasHyp, type Hyp, type NotePart, type TermJudgement, type View } from '../core/line';
+import { frozenOf, hasHyp, type Hyp, type NotePart, type TermJudgement, type View } from '../core/line';
 import { sortNodes, type Tree } from '../core/tree';
 import { sortVars } from '../core/vars';
 import { wfTermProblem } from '../core/wf';
@@ -17,8 +17,9 @@ function larger(L: View, tree: Tree, vars: string[]): { newNodes: number[]; newV
   return { newNodes: tree.filter((n) => !L.tree.includes(n)), newVars: vars.filter((x) => !L.vars.includes(x)) };
 }
 
-function addedNote(newNodes: number[], newVars: string[]): NotePart[] {
-  const parts = [...newNodes.map((n) => `node ${n}`), ...newVars.map((x) => `variable ${x}`)];
+function addedNote(newNodes: number[], newVars: string[], frozen: number[] = []): NotePart[] {
+  const parts = [...newNodes.map((n) => `${frozen.includes(n) ? 'frozen ' : ''}node ${n}`),
+    ...newVars.map((x) => `variable ${x}`)];
   return parts.length ? ['adding ' + parts.join(', ')] : ['adding '];
 }
 
@@ -42,16 +43,24 @@ export const weaken: Rule<{ tree: Tree; vars?: string[]; hyps: Hyp[] }> = {
   },
 };
 
-export const weakenTerm: Rule<{ tree: Tree; vars: string[] }, TermJudgement> = {
+export const weakenTerm: Rule<{ tree: Tree; vars: string[]; frozen?: number[] }, TermJudgement> = {
   id: 'Wt', name: 'W', group: 'Terms', premises: 0, terms: () => 1, lean: 'Term.wkTo',
-  summary: 'Weakening a term line: the same term in a larger view (more nodes, variables).',
+  summary: 'Weakening a term line: the same term in a larger view (more nodes, variables; new nodes may ' +
+    'be frozen, for a term\'s own branch).',
   apply(env, _prem, p, [t]) {
     const tree = sortNodes(need(p.tree, 'tree')), vars = sortVars(need(p.vars, 'variables'));
+    const frozen = sortNodes(p.frozen ?? frozenOf(t));
     const { newNodes, newVars } = larger(t, tree, vars);
-    checkCtx(env, tree, vars, []);
-    if (!newNodes.length && !newVars.length) fail('nothing added: choose a line, a node or a variable');
-    const p2 = wfTermProblem(env, t.term, tree, t.focus, vars);
+    // Lean `Layer.Le`: a frozen layer may grow into a thawed one, not the other way.
+    const iced = frozen.find((n) => t.tree.includes(n) && !frozenOf(t).includes(n));
+    if (iced !== undefined) fail(`node ${iced} is not frozen in the line, so it stays thawed`);
+    checkCtx(env, tree, vars, [], frozen);
+    const thawed = frozenOf(t).filter((n) => !frozen.includes(n));
+    if (!newNodes.length && !newVars.length && !thawed.length) fail('nothing added: choose a line, a node or a variable');
+    const p2 = wfTermProblem(env, t.term, tree, t.focus, vars, frozen);
     if (p2) fail(p2);
-    return { tree, focus: t.focus, vars, term: t.term, ty: t.ty, note: addedNote(newNodes, newVars) };
+    const note = addedNote(newNodes, newVars, frozen);
+    if (thawed.length) note.push(`${newNodes.length || newVars.length ? ', ' : ''}thawing ${thawed.join(', ')}`);
+    return { tree, focus: t.focus, vars, ...(frozen.length ? { frozen } : {}), term: t.term, ty: t.ty, note };
   },
 };

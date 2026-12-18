@@ -1,23 +1,23 @@
 /**
- * The quantifier and equality rules at `base` (plan §9.5): Lean's `all_intro`, `all_elim`,
+ * The quantifier and equality rules (plan §9.5; at any type from stage 3, §10.5; `=` stays at ι): Lean's `all_intro`, `all_elim`,
  * `ex_intro`, `ex_elim`, `eq_intro`, `eq_elim`.  The rules that take a term (`∀E`, `∃I`, `=I`)
  * either cite a term line in the formula line's view (tree, variables, focus) or take the term
  * typed, checked in that view as a formula's terms are (Lean's rules take any typed `Term`).  The eigenvariable of `∀I` and `∃E` is a variable
  * declared at the focus (Lean: the new entry `Ctx.addEntry` makes).
  */
 import { hasHyp, sameHyps, sameView, type Hyp, type Judgement, type TermJudgement } from '../core/line';
-import { abstractPair, absVar, BASE, deepEqual, freeVars, fvar, instVar, type Term, type WFF } from '../core/syntax';
+import { abstractPair, absVar, BASE, deepEqual, freeVars, fvar, instVar, type Term, type Ty, type WFF } from '../core/syntax';
 import { sameTree, sortNodes, type Tree } from '../core/tree';
 import { sortVars } from '../core/vars';
-import { wfTermProblem } from '../core/wf';
+import { termType } from '../core/wf';
+import { printTyText } from '../notation/print';
 import { checkCtx, fail, need, wfOr, type Rule } from './rule';
 import type { Env } from '../core/env';
 
-/** The term line fits the formula line: the same view and focus, of type `base`. */
+/** The term line fits the formula line: the same view and focus. */
 function termFits(L: Judgement, t: TermJudgement): void {
   if (!sameView(L, t) || L.focus !== t.focus)
     fail('the term line must have the formula line\'s tree, variables and focus: weaken one (W)');
-  if (t.ty.k !== 'base') fail('the term must be of type base');
 }
 
 /** A variable declared at the focus of a line, in its context. */
@@ -28,16 +28,24 @@ function atFocus(env: Env, L: Judgement, y: string): void {
   if (info.node !== L.focus) fail(`${y} lives at node ${info.node}, not at the focus ${L.focus}`);
 }
 
-/** A rule's term: the cited term line's, or the one typed (checked at the line's focus). */
-function theTerm(env: Env, L: Judgement, typed: Term | undefined, t: TermJudgement | undefined): Term {
+/** A rule's term and its type: the cited term line's, or the one typed (checked at the line's
+ *  focus). */
+function theTerm(env: Env, L: Judgement, typed: Term | undefined, t: TermJudgement | undefined): { term: Term; ty: Ty } {
   if (typed) {
-    const why = wfTermProblem(env, typed, L.tree, L.focus, L.vars);
-    if (why) fail(`the term: ${why}`);
-    return typed;
+    try {
+      return { term: typed, ty: termType(env, typed, L.tree, L.focus, L.vars) };
+    } catch (e) {
+      return fail(`the term: ${(e as Error).message}`);
+    }
   }
   if (!t) return fail('cite a term line, or type the term');
   termFits(L, t);
-  return t.term;
+  return { term: t.term, ty: t.ty };
+}
+
+/** A term of the slot's type. */
+function ofType(ty: Ty, slot: Ty, q: string): void {
+  if (!deepEqual(ty, slot)) fail(`the term is of type ${printTyText(ty)}, but ${q} ranges over ${printTyText(slot)}`);
 }
 
 const keepCtx = (L: Judgement, concl: WFF): Judgement =>
@@ -53,7 +61,7 @@ export const allI: Rule<{ x: string }> = {
     const h = L.hyps.find((g) => freeVars(g.f).has(y));
     if (h) fail(`a hypothesis at ${h.node} mentions ${y}`);
     return { tree: L.tree, focus: L.focus, vars: L.vars.filter((v) => v !== y), hyps: L.hyps,
-      concl: { k: 'all', ty: BASE, b: absVar(L.concl, y) }, note: [`generalising ${y}`] };
+      concl: { k: 'all', ty: env.vars[y].ty, b: absVar(L.concl, y) }, note: [`generalising ${y}`] };
   },
 };
 
@@ -64,7 +72,9 @@ export const allE: Rule<{ term?: Term }> = {
     'variables and focus): ⊢ φ[t].',
   apply(env, [L], p, [t]) {
     if (L.concl.k !== 'all') fail('needs ⊢ ∀x₁ φ');
-    return keepCtx(L, instVar(L.concl.b, theTerm(env, L, p.term, t)));
+    const { term, ty } = theTerm(env, L, p.term, t);
+    ofType(ty, L.concl.ty, '∀');
+    return keepCtx(L, instVar(L.concl.b, term));
   },
 };
 
@@ -74,10 +84,11 @@ export const exI: Rule<{ fml: WFF; term?: Term }> = {
   summary: 'From ⊢ φ[t], a term t at the focus (typed, or a term line ⊢ t : base), and the target ∃x₁ φ ' +
     '(which occurrences of t become x₁ is your choice): ⊢ ∃x₁ φ.',
   apply(env, [L], p, [t]) {
-    const tm = theTerm(env, L, p.term, t);
+    const { term: tm, ty } = theTerm(env, L, p.term, t);
     const f = need(p.fml, 'the target ∃x₁ φ');
     if (f.k !== 'ex') fail('the target must be ∃x₁ φ');
     wfOr(env, f, L, L.focus, 'the target');
+    ofType(ty, f.ty, '∃');
     if (!deepEqual(instVar(f.b, tm), L.concl)) fail('the target with t for x₁ is not the cited line');
     return keepCtx(L, f);
   },
@@ -93,6 +104,8 @@ function exEFit(env: Env, M: Judgement, N: Judgement): string | { y: string; bod
     return 'the second line\'s variables must be the ∃ line\'s plus one, y, at the focus';
   const y = extra[0];
   if (env.vars[y]?.node !== M.focus) return `${y} must live at the focus ${M.focus}`;
+  if (!deepEqual(env.vars[y].ty, M.concl.ty))
+    return `${y} is of type ${printTyText(env.vars[y].ty)}, but ∃ ranges over ${printTyText(M.concl.ty)}`;
   const h = { node: M.focus, f: instVar(M.concl.b, fvar(y)) };
   if (!hasHyp(N.hyps, h)) return `the second line must assume φ[${y}] at the focus`;
   if (!sameHyps(N.hyps.filter((g) => !(g.node === h.node && deepEqual(g.f, h.f))), M.hyps))
@@ -128,11 +141,16 @@ export const eqI: Rule<Partial<EqIStart>> = {
       const tree = sortNodes(need(p.tree, 'tree')), focus = need(p.focus, 'focus'), vars = sortVars(need(p.vars, 'variables'));
       const hyps = need(p.hyps, 'hypotheses');
       checkCtx(env, tree, vars, hyps);
-      const why = wfTermProblem(env, p.term, tree, focus, vars);
-      if (why) fail(`the term: ${why}`);
+      let ty: Ty;
+      try {
+        ty = termType(env, p.term, tree, focus, vars);
+      } catch (e) {
+        return fail(`the term: ${(e as Error).message}`);
+      }
+      if (ty.k !== 'base') fail('= is at type ι');
       return { tree, focus, vars, hyps, concl: { k: 'eq', a: p.term, b: p.term } };
     }
-    if (t.ty.k !== 'base') fail('= is at type base');
+    if (t.ty.k !== 'base') fail('= is at type ι');
     return { tree: t.tree, focus: t.focus, vars: t.vars, hyps: [], concl: { k: 'eq', a: t.term, b: t.term } };
   },
 };

@@ -1,7 +1,7 @@
 /** The modal rules: `ν` and `@` in and out (Lean `nu_intro`, `nu_elim`, `goto_intro`, `goto_elim`),
  *  and D's rule (`D_open`). */
 import type { Hyp, Judgement } from '../core/line';
-import { closeAt, freeNodes, isBnd, openAt } from '../core/syntax';
+import { closeAt, freeNodes, isBnd, openAt, tyNodes } from '../core/syntax';
 import { arrowWhy, leavesOf, type Registry } from '../core/tree';
 import type { VarRegistry } from '../core/vars';
 import { fail, need, type Rule } from './rule';
@@ -13,6 +13,8 @@ export function leafProblem(L: Judgement, reg: Registry, c: number, forD: boolea
   if (c === L.focus) return `the focus is at ${c}`;
   const x = L.vars.find((v) => vars[v]?.node === c);
   if (x !== undefined) return `the variable ${x} lives at ${c}`;
+  const y = L.vars.find((v) => vars[v] && tyNodes(vars[v].ty).has(c));
+  if (y !== undefined) return `the type of ${y} mentions ${c}`;
   if (L.hyps.some((h: Hyp) => h.node === c)) return `a hypothesis sits at ${c}`;
   if (L.hyps.some((h: Hyp) => freeNodes(h.f).has(c))) return `a hypothesis mentions ${c}`;
   if (forD && freeNodes(L.concl).has(c)) return `the conclusion mentions ${c}`;

@@ -211,6 +211,16 @@ export function freeNodes(f: WFF): Set<number> {
   return s;
 }
 
+/** The free nodes a type mentions. */
+export function tyNodes(ty: Ty): Set<number> {
+  const s = new Set<number>();
+  mapTyRefs(ty, (r) => {
+    if (isFree(r)) s.add(r.free);
+    return r;
+  });
+  return s;
+}
+
 /* ---------------------------------------------------------------- variables */
 
 /** A variable occurrence's replacement: given the address, the quantifiers and the world binders

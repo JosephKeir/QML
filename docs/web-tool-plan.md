@@ -901,3 +901,25 @@ with `--strict`; the hand-written checks below build with axioms `propext` and `
   * Tests: 9 new (`test/stage3core.test.ts`), 115 in all.
   * **Left for step 3:** frozen nodes in a line's view (the `nu` term rule's leaves), and the
     rules moving nodes inside types and addresses (they use `mapRefs`, which now reaches them).
+* **Step 3, the rules: done (2026-12-18, uncommitted).**
+  * **Frozen nodes** in a term line's view (`View.frozen`; `sameView` compares them). Formula lines
+    never have any (Lean's contexts are thawed), so a term line with a frozen node cannot meet one.
+    `checkCtx` checks them in the tree, no variable at one, and every variable's type well formed
+    at its node.
+  * **Quantifiers at any type:** `∀I` takes its variable's type; `∀E` and `∃I` check the term's
+    type against the slot's (typed or from a term line); `∃E`'s eigenvariable must have the `∃`'s
+    type; `=I`/`=E` stay at `ι`.
+  * **Term lines:** `var` takes any address living at the focus (`addr`, η as Lean's
+    `Term.eta`); `fn` as before, its arguments of type `ι`; new `()` (`unit`), `pair`, `at`
+    (`atT`, Lean `atm`: a term at `t` seen from `s` with `s → t`, type `@t A`) and `nu` (`nuT`,
+    Lean `nutm`: a frozen leaf of the focus closed, type `ν.B`). `Wt` may add frozen nodes and
+    thaw frozen ones, never freeze a thawed one (Lean `Layer.Le`). So `□c` is built as `c` at a
+    frozen leaf, `at`, `nu`.
+  * **Leaves:** `νI` and `D` refuse a leaf that a variable's type mentions.
+  * The explanations cover the new rules and the types.
+  * Tests: 8 new (`test/stage3rules.test.ts`), 123 in all: converse Barcan for necessary objects
+    through the rules, `∀E` at `□c` typed and as term lines, T's `□P(y_▢0) → P(y_0)`, products,
+    `∃` at `□ι`, and the side conditions (a frozen node starts no B arrow).
+  * **For step 4 (the page):** the composer's fields for the new rules (`at`'s source, `nu`'s
+    leaf, `()`'s view), frozen nodes in the context builder (for term lines), typed variables
+    (`y:[]base`), and the palette's term chips by type.

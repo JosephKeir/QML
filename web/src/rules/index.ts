@@ -6,7 +6,7 @@ import { dRule, gotoE, gotoI, nuE, nuI } from './modal';
 import { allE, allI, eqE, eqI, exE, exI } from './quantifiers';
 import { RuleError, type AnyRule } from './rule';
 import { hyp, lem, topI } from './start';
-import { fnT, varT } from './terms';
+import { atT, fnT, nuT, pairT, unitT, varT } from './terms';
 import { weaken, weakenTerm } from './weaken';
 
 // The registry holds rules of different parameter types; callers pass the parameters as data.
@@ -15,7 +15,7 @@ export const RULES: AnyRule[] = [
   andI, andE1, andE2, orI1, orI2, orE, impI, impE, botE,
   nuI, nuE, gotoI, gotoE, dRule,
   allI, allE, exI, exE, eqI, eqE,
-  varT, fnT, weakenTerm,
+  varT, fnT, unitT, pairT, atT, nuT, weakenTerm,
 ];
 
 export const ruleById = (id: string): AnyRule | undefined => RULES.find((r) => r.id === id);
