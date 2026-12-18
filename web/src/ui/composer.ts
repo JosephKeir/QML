@@ -190,11 +190,14 @@ export function fields(env: Env, _lines: Line[], id: string, sel: Line[], ch: Re
     case 'allE': return terms.length ? [] : [{ key: 'term', label: 'term t', kind: 'term' }];
     case 'exI': return [{ key: 'fml', label: 'target ∃x₁ φ', kind: 'fml' },
       ...(terms.length ? [] : [{ key: 'term', label: 'term t', kind: 'term' } as Field])];
-    case 'eqI': return terms.length ? [] : [{ key: 'term', label: 'term t', kind: 'term' }, ctxField(true, true)];
+    case 'eqI': return terms.length ? [] : [ctxField(true, true),
+      { key: 'term', label: `term t, at the focus (node ${ch.focus ?? 0})`, kind: 'term' }];
     case 'eqE': return [{ key: 'fml', label: 'target', kind: 'fml' }];
-    case 'hyp': return [{ key: 'fml', label: 'formula (at the focus)', kind: 'fml' }, ctxField(true, true)];
+    // The formula comes after the context: it is read at the focus chosen there.
+    case 'hyp': return [ctxField(true, true),
+      { key: 'fml', label: `formula assumed and concluded, at the focus (node ${ch.focus ?? 0})`, kind: 'fml' }];
     case 'topI': return [ctxField(true, true)];
-    case 'lem': return [{ key: 'fml', label: 'φ (at the focus)', kind: 'fml' }, ctxField(true, true)];
+    case 'lem': return [ctxField(true, true), { key: 'fml', label: `φ, at the focus (node ${ch.focus ?? 0})`, kind: 'fml' }];
     case 'W': return terms.length ? [ctxField(false, false, terms[0].tree, terms[0].vars, [], terms[0].focus)]
       : [ctxField(false, true, L.tree, L.vars, L.hyps, L.focus)];
     case 'orI1': return [{ key: 'fml', label: 'ψ', kind: 'fml' }];
@@ -332,12 +335,19 @@ export function resolve(env: Env, lines: Line[], id: string, sel: Line[], ch: Re
       if (terms.length) return done({});
       const c = ctx([0], [], [], true, true);
       if (c.focus === null) throw new Error('choose a focus');
+      if (!(ch.term ?? '').trim()) throw new Error('type the term t, in the field below the context');
       return done({ tree: c.tree, focus: c.focus, vars: c.vars, hyps: c.hyps, term: parseTerm(ch.term ?? '', env.sig) });
     }
     case 'hyp': case 'topI': case 'lem': {
       const c = ctx([0], [], [], true, true);
       if (c.focus === null) throw new Error('choose a focus');
       const params: Record<string, unknown> = { tree: c.tree, focus: c.focus, vars: c.vars, hyps: c.hyps };
+      if (id !== 'topI' && !(ch.fml ?? '').trim()) {
+        throw new Error(id === 'hyp'
+          ? 'type the formula hyp assumes and concludes, in the field below the context (the hypotheses ' +
+            'typed at the nodes are further ones)'
+          : 'type φ, in the field below the context');
+      }
       if (id !== 'topI') params.fml = fml(c.focus);
       return { params, regAdd, varAdd };
     }

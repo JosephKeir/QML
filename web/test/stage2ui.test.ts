@@ -148,6 +148,14 @@ describe('the composer, first order', () => {
     expect(checkDerivation(d).every((r) => !r.errors.length)).toBe(true);
   });
 
+  it('hyp without its formula says where to type it', () => {
+    const d = page();
+    expect(() => compose(envOf(d), d.lines, 'hyp', [], { nodes: 'n0', focus: '1', 'vars@1': 'x', 'hyps@1': 'P(x)' }))
+      .toThrow('type the formula hyp assumes and concludes');
+    const l = add(d, 'hyp', [], { nodes: 'n0', focus: '1', 'vars@1': 'x', 'hyps@1': 'P(x)', fml: 'P(x)' }) as FormulaLine;
+    expect([l.focus, l.vars, l.hyps.length]).toEqual([1, ['x'], 1]);
+  });
+
   it('deleting the lines at a node drops the variables declared there', () => {
     const d = page();
     add(d, 'topI', [], { ctx: 'none', focus: '0', nodes: 'n0', 'vars@1': 'b' });

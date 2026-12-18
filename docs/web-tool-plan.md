@@ -726,4 +726,129 @@ symbols.)*
      * **Terms: either way** (the user's option A). `∀E` and `∃I` take a typed term, checked at
        the line's focus, when no term line is cited; the term lines that fit are still offered as
        chips. Export check 5 (`∀v (∀u P(u) → ∃u P(u))` at `f(y)`) covers it. Stage-3 note in §9.4.
-     * 105 tests pass.
+     * **The start formula after the context** (user, trying the page): `hyp`'s formula (and `LEM`'s
+       φ, `=I`'s term) now comes below the context box, labelled with the focus it is read at;
+       left empty, the message says where to type it and that the nodes' hypotheses are further
+       ones. 106 tests pass.
+
+## 10. Stage 3: modal types (draft, 2026-12-18)
+
+Stage 3 lets objects cross worlds. A base variable belongs to its node (§9.1), so stage 2 has no
+`∀x □P(x)`. Stage 3 adds the types that carry objects across: `ν.B` (a family over successors),
+`@t A` (an object at `t`), and `□A := ν. @▢0 A` (a *necessary object*: a value at every
+successor), with products and `𝟙`. `◇A`, `◇⁰`, `◇_x`, `≡` at other types and the strong laws stay
+in stage 4.
+
+### 10.1 What Lean fixes
+
+* **Types** (`Ty`): `base`, `unit`, `prod A B`, `nu B` (`B` under one bound world `▢0`),
+  `at w A`, `dia A` (stage 4). Well formed at a node (`Tree.WfTy`):
+  * `@t A` needs an arrow from the node to `t`, and `A` well formed at `t`;
+  * `ν.B` needs `B` well formed at a new branch of the node (any fresh one; the node stays).
+* **Variables of any type.** A layer's entries are types, so a variable `y : □base` is declared at
+  a node like a base one. `∀x:T` and `∃x:T` range over `T` at the focus, `T` well formed there.
+* **Addresses** (`Addr`): a root and steps, typed by `Tree.Ref`.
+  * `fst`, `snd`: a product's components.
+  * `app w`: a `ν`-family at the successor `w`. It needs an arrow from where the family is held
+    to `w`; the type is `B` opened at `w`; the address **stays** where the family is held.
+  * `at w`: an object of `@w A`, read at `w`; the address **moves** to `w`.
+  * So `y : □base` at node 0 has the value `y.app 1 .at 1 : base` at node 1 (with an arrow
+    `0 → 1`), and that address lives at 1.
+* **Only base terms meet atoms and `=`** (`Rel`, `WFF.eq`). Objects of other types are used
+  through their addresses. `≡` at other types is defined by type (stage 4).
+* **Terms** are η-long and β-normal: introductions only (§9.4's stage-3 note), and `Term.eta`
+  makes any address a term. So a variable of any type is a term.
+  * `unit`, `pair s t`; `atm t u` (`u` formed at `t`); `nutm u` (`u` formed at a new *frozen*
+    branch of the focus, closed over it). `c_□ := nutm (atm ▢0 c)`, written `□c`.
+* **Instantiation reads terms through their introductions** (`WFF.inst` via `SubE.projTm`): with
+  `y := □c`, the address `y.app 1 .at 1` becomes `c` read at 1. The tool's substitution must do
+  the same, exactly: Lean checks the export by computing it.
+* **Frozen branches.** A term's own `ν` opens a frozen layer: moved into, not out of to older ones.
+  It matters only under B and 5 (their return arrows need a thawed node).
+
+### 10.2 Types and variables on the page
+
+* **Typing types:** `base` (shown `ι`), `1`, `A * B`, `nu. B`, `@1 A`, `@#0 A`,
+  `[]A`. `[]A` is read at the focus as `□` is in formulas.
+* **Quantifiers** take a type: `all y:[]base φ`. Untyped `all x φ` stays `base`.
+* **Declaring variables** in the context builder: `x, y:[]base` (a name alone is `base`). The
+  registry already stores each variable's type.
+* **Bound variables** stay `x₁, x₂, …`; the quantifier shows the type, `∀x₁:□ι`.
+* **Rows** show a typed variable as `y:□ι`.
+
+### 10.3 Addresses: notation
+
+Proposal (decision 10.7.2):
+* **Raw steps**, postfix: `y.1`, `y.2`, `y[w]` (`app w`), `y@w` (`at w`), `w` a node or `#i`.
+* **The `□` abbreviation**: `y_w := y[w]@w`, the necessary object's value at `w`. It is printed when
+  abbreviations are on, as `□` is for `ν @▢0`. It is the write-up's route notation (§6 there):
+  `y_{1}`, `y_{▢0}`, `y_{1,▢0}` for `□□` objects.
+* An address may appear only where it lives (at the focus), as variables do now. The check
+  follows `Tree.Ref`: the arrows needed by `app`, the type at each step.
+
+### 10.4 Terms and term lines
+
+* **Typed terms:** `()`, `<s, t>`, `@1 u`, `nu. u`, and `[]u := nu. @#0 u`. Addresses of any type
+  are terms. One recursion checks a term and the view each part is formed in (§9.4): `@t` moves the
+  focus to `t`; `nu.` adds a frozen leaf at the focus.
+* **Term lines**, one rule per constructor, as Lean's `Term`:
+  * `var` (now any address visible at the focus, its type read off by `Tree.Ref`);
+  * `fn`, `W` as now;
+  * `()`, and `pair` from two term lines in the same view;
+  * `at` (Lean `atm`): from a term line at `t`, the same line with focus `s` and type `@t A`,
+    if `s → t`;
+  * `nu` (Lean `nutm`): from a term line at a frozen leaf `c` of the focus, `ν.B` with `c`
+    closed;
+  * a start rule for a frozen leaf: term lines' views gain frozen nodes (drawn hollow?).
+* Typed terms and term lines are interchangeable wherever a rule takes a term (§9.8 item 8).
+
+### 10.5 The rules
+
+* **`∀I`, `∀E`, `∃I`, `∃E` at any type** (`T` well formed at the focus). `∀I`'s eigenvariable
+  carries its type; `∀E` and `∃I` take a term of the slot's type; `∃E`'s new variable gets it.
+* **`νI`, `νE`, `@I`, `@E`, `D`, `W`** move or rename nodes inside types and addresses too, not
+  only in formulas (`WFF.move`).
+* **`=I`, `=E`** stay at base.
+* **The stage check** admits `ν`, `@`, products and `𝟙` in types and terms; `◇A` waits.
+
+### 10.6 Lean export: a spike first
+
+Four things to settle in Lean before the code, as stage 2's spike did:
+1. **Typed entries:** `Ctx.ofEnt` with a list of types per position (now a count of `base`s).
+2. **`WfTy` proofs** for the types the tool writes. `Tree.WfTy.nu` quantifies over every fresh
+   branch, so `decide` cannot do it: a Boolean checker with a soundness lemma
+   (`Ty.wfB`, choice-free) in `QML_v14_Export`, or proofs built by the exporter.
+3. **`Ref` proofs** for addresses with steps (`⟨B, ref, arrow, rfl⟩`), and `Term.eta` for
+   variables of non-base type.
+4. **Instantiation by computation:** that `WFF.inst` with `nutm`/`atm` terms unfolds on concrete
+   formulas, as `WFF.inst` at base does (terms as `def`s).
+
+### 10.7 Questions
+
+1. **Scope.** Products and `𝟙` in stage 3 with `ν.B` and `@t A`; `◇A` and `≡` in stage 4. Agreed?
+2. **Address notation** (10.3): raw `y[w]`, `y@w`, `y.1`, `y.2`, and `y_w` for `□`'s value.
+3. **Type notation:** `ι` for `base` (decided below); `ν.B`, `□A`, `@t A`, `A × B`, `𝟙`.
+4. **Term lines' new rules** (10.4), and frozen leaves in the picture.
+
+**Decided (user, 2026-12-18):**
+1. Scope agreed: products and `𝟙` in stage 3 with `ν.B` and `@t A`; `◇A`, `≡` and the strong laws
+   in stage 4.
+2. The abbreviation `y_w` for `y[w]@w`, with a way to see the full address: the *abbreviations*
+   switch expands it everywhere (as it does `□` to `ν @▢0`), and hovering over an abbreviated
+   address shows it in full.
+3. The base type is shown `ι` (Church's type of individuals) and typed `base`. `D`, used in the
+   user's notes, was set aside: it clashes with the axiom D.
+
+### 10.8 Examples, and the order of work
+
+* **Examples:**
+  * converse Barcan for necessary objects (K): `□∀x P(x) → ∀y:□ι □P(y_{▢0})` (Lean:
+    `QML_v14_Barcan`, `cbfBox`);
+  * `∀y:□ι □P(y_{▢0}) → □P(c)`: `∀E` at `□c`;
+  * in T, `∀y:□ι (□P(y_{▢0}) → P(y_{0}))`;
+  * products: `∀p:ι×ι P(p.1) → ∀x P(x)`, `∀E` at `<x, x>` (the pair read through its first
+    component).
+* **Order:** (1) the Lean spike (10.6); (2) core: types, addresses, terms, substitution through
+  introductions, the stage check; (3) rules, with `WFF.move` on types and addresses; (4) UI:
+  typed quantifiers and variables, term lines' new rules, frozen leaves; (5) export; (6) examples
+  and explanations.
