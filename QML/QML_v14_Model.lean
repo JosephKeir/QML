@@ -13,8 +13,8 @@ import QML.QML_v14_WFF
 * **A frame**: worlds, accessibility with the flags' conditions, and opaque carriers: `D w` (base),
   `Nec w F` (`ν`-types), `Pos w F` (`◇`-types).  `Dom w S` is by recursion on `S`: `@v S` has no
   carrier of its own (`Dom v S`).
-* **A model**: a frame, relations, and evaluation, injective: a `ν`-object's value at each
-  successor, read where it is held (`ν` keeps the focus), and a possible object's extent and
+* **A model**: a frame, relations and functions, and evaluation, injective: a `ν`-object's value
+  at each successor, read where it is held (`ν` keeps the focus), and a possible object's extent and
   content.  The definition mentions no terms; that every term has a value (`Model.Full`) is a
   condition (§7.3's fallback, agreed).
 * **Environments**: a world for every position and the roots' objects; bound worlds (inside types)
@@ -57,7 +57,6 @@ structure Frame (σ : Signature) where
   Nec : (w : W) → (W → SemTy W) → Type u
   /-- Possible objects held at `w`, of the content family `F`. -/
   Pos : (w : W) → (W → SemTy W) → Type u
-  funcInterp : (f : σ.FuncSyms) → (w : W) → (Fin (σ.funcArity f) → D w) → D w
   serial : ModalSys.D = true → ∀ w, ∃ v, R w v
   refl : ModalSys.T = true → ∀ w, R w w
   trans : ModalSys.Four = true → ∀ {a b c : W}, R a b → R b c → R a c
@@ -137,6 +136,11 @@ theorem Frame.LiftK.succ {F : Frame.{u} σ} : ∀ {k : Kind} {w v u : F.W}, F.Li
 structure Model (σ : Signature) where
   frame : Frame.{u} σ
   relInterp : (r : σ.RelSyms) → (w : frame.W) → (Fin (σ.relArity r) → frame.D w) → Prop
+  /-- The function symbols, world by world: in the model, not the frame, so that a model
+      reading a symbol differently keeps its frame (`Frame.Dom` is not definitional under a
+      frame update; as `relInterp`). -/
+  funcInterp : (f : σ.FuncSyms) → (w : frame.W) → (Fin (σ.funcArity f) → frame.D w) →
+    frame.D w
   ev : {w : frame.W} → {G : frame.W → SemTy frame.W} →
     frame.Nec w G → (v : frame.W) → (h : frame.R w v) → frame.Dom w (G v)
   ev_inj : ∀ {w : frame.W} {G : frame.W → SemTy frame.W}
@@ -326,7 +330,7 @@ mutual
   def Func.interp : (η : Env M) → {V : View} → {n : ℕ} → Func σ V n → Option (M.frame.FObj n)
     | η, V, _, .F f =>
         some ⟨η.world V.focus, fun args =>
-          M.frame.funcInterp f.1 _ (fun i => args (Fin.cast f.2 i))⟩
+          M.funcInterp f.1 _ (fun i => args (Fin.cast f.2 i))⟩
     | η, _, _, .eval g t =>
         (Func.interp η g).bind fun G =>
           ((Term.interp η t).bind (Frame.Obj.as G.1 .base)).map fun d =>

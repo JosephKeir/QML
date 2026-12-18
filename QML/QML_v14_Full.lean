@@ -44,7 +44,6 @@ def Frame.one (σ : Signature) : Frame.{0} σ where
   D _ := PUnit
   Nec _ _ := PUnit
   Pos _ _ := PUnit
-  funcInterp _ _ _ := PUnit.unit
   serial _ w := ⟨w, trivial⟩
   refl _ _ := trivial
   trans _ := fun _ _ => trivial
@@ -82,6 +81,7 @@ theorem Frame.one.obj_eq {o o' : (Frame.one σ).Obj} (h : o.2.1 = o'.2.1) : o = 
 def Model.one (σ : Signature) : Model.{0} σ where
   frame := Frame.one σ
   relInterp _ _ _ := True
+  funcInterp _ _ _ := PUnit.unit
   ev _ _ _ := Frame.one.pt _ _
   ev_inj _ := rfl
   ext _ _ := True

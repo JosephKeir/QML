@@ -255,7 +255,6 @@ noncomputable def frame (hSer : Serial g) : Frame.{0} σ where
     Obj (σ := σ) g S w.1 (.nu B.1)
   Pos w F := Σ A : {A : Ty // (fun v => SemTy.ofTy (RefMap.cons v (ws₀ g)) v A) = F},
     Obj (σ := σ) g S w.1 (.dia A.1)
-  funcInterp f w d := funcObj w f d
   serial := hSer
   refl hT w := Acc.refl hT w
   trans h4 := Acc.trans h4

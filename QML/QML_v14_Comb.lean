@@ -493,7 +493,7 @@ noncomputable def eval : Comb σ → (WRef → M.frame.W) → M.frame.Obj → Op
   | .unit, _, o => some ⟨o.1, .unit, PUnit.unit⟩
   | .func f gs, ws, o =>
       if h : ∀ i, ∃ d, (eval (gs i) ws o).bind (Frame.Obj.as o.1 .base) = some d then
-        some ⟨o.1, .base, M.frame.funcInterp f o.1 fun i => (h i).choose⟩
+        some ⟨o.1, .base, M.funcInterp f o.1 fun i => (h i).choose⟩
       else none
   | .app u, ws, o => M.stepObj ws o (.app u)
   | .atOut u, ws, o => M.stepObj ws o (.at u)

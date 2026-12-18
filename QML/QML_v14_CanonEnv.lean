@@ -342,7 +342,7 @@ mutual
             (Func.move (⟨rfl, N⟩ : V.Moves ρ (stageAt g n (ρ V.focus) (N.has V.here)) ν) f)))
     | V, _, .F f, ρ, ν, n, N => by
         obtain ⟨f, rfl⟩ := f
-        exact ⟨fun args => (frame g S hSer).funcInterp f _ args, rfl,
+        exact ⟨fun args => funcObj (S := S) _ f args, rfl,
           fun ss ds hd => func_obj (N.has V.here) f ss _ (wd_stage (N.has V.here)) ds hd⟩
     | V, _, .eval f t, ρ, ν, n, N => by
         obtain ⟨G, hG, hss⟩ := Func.interp_canon H f N

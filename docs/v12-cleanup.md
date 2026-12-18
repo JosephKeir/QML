@@ -321,6 +321,14 @@ with `⇑`/B, §12.61-12.62), K5/KD5 and the single-lift flags (`docs/claude-mem
 
 ## 4. Duplicates to merge (canonical models and readings)
 
+* **V14: a new free root, for views and for contexts** (2026-12-18).  `QML_v14_GenConst` states
+  `View.nextEntry`, `View.newRoot`, `View.entry_addEntry(_cases)`, `View.not_hasRoot_newRoot` and
+  `Env.Fits.addEntryV` for views (`Model.Full` ranges over views); `QML_v14_Subst`/`SoundBase` have
+  the same for contexts (`Ctx.nextEntry`, …, `Env.Fits.addEntry`).  Move the view versions down
+  and derive the context ones.  Likewise `SetF`'s environment transfer lemmas (`wsem_toF`,
+  `semTy_toF`, `get_toF`, `fits_toF`, …) copy `USubst`'s (`*_toU`): one generic transfer between
+  models with the same frame, values and contents would serve both.
+
 * **Arrow-name reading: substitution versus `readNamesD`** (§12.90).  OB reads an arrow
   witness's view at its name by substitution with an optional value (`WitE.val`,
   `Proof.witValIff`), which works under `⇑`.  OA/OG still use `ReadNamesD` (with `noUp`).  Move

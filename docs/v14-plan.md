@@ -1811,6 +1811,31 @@ In order.
        soundness direction.
      * Not done: conservativity *between systems*; the syntactic route (cut-free proofs of fragment
        formulas stay in the fragment), which the strong laws' seeds would complicate.
+   * *Generalisation on constants: done semantically (2026-12-18), `QML_v14_GenConst` (in `TOP14`).*
+     ⭐`Proof.genConst`: a nullary `f` read at the root of the context's tree (`Γ.focus = []`, any
+     tree), in neither the hypotheses nor `ψ` (`WFF.Avoids`); from `ψ(f)`, `∀x:base. ψ(x)`; for
+     every flag combination with **T and B off** (D, 4, 5 and every strong law allowed);
+     `genConst_root` for theorems.  **The scope is forced** (counterexamples on paper, not
+     formalised): a family carries `f`'s value back to the focus.  T: `∃n:□base. (n.app ▢).at ▢ = f`
+     at the root (`n := □f` read at the loop), but not `∀x ∃n …= x` without strong surjective T.
+     B: `□∃m:□base. (m.app root).at root = f`, likewise.  Below the root (already K): the parent's
+     `∀y:□base. Q((y.app p).at p)` gives `Q(f)` at `p`, not `∀x. Q(x)`, without strong surjective
+     K.  (A `ν base` object's values are read where it is held, so `ν.f` ties nothing: the
+     counterexamples need `□base = ν.@▢0 base`.)  Base type only: a constant is a base term.
+     * Proof: soundness and strong completeness.  The canonical countermodel's arrows are the
+       limit tree's (`exists_model_focus`), and without T and B no move reaches the root
+       (`Tree.Arrow.ne_nil`), so the root world `w₀` has no predecessor.  `M.setF f w₀ d` reads `f`
+       as `d` at `w₀`: onto (same frame, values, contents); full (`SetF.full_setF`): a term read
+       away from `w₀` is read as in `M` (`interp_ne`), one read at `w₀` as `M` reads it with `f` at
+       the focus replaced by a new root holding `d` (`Term.replF`, `interp_replF`) — not by
+       reinterpretation alone, since `M`'s carriers need not hold families built from `d`; Henkin
+       models are not closed under reading constants anew.
+     * Decision: `funcInterp` moved from `Frame` to `Model` (as `relInterp`, for USubst), so that
+       a model reading a symbol anew keeps its frame (`Frame.Dom` is not definitional under a
+       frame update).
+     * Open: T or B with their strong surjective rows (the counterexamples then fail; whether
+       the theorem holds is unchecked); generalising `f` at a focus below the root under
+       strong surjective K.
 5. Old open design points to confirm: §7.2h risks (ii) (the backward strong laws under the ν route) and
    (iii) (the `WfTy.nu` restriction under B/5 against the strong axioms).
    * *Checked (2026-12-17): both closed by what is built.*

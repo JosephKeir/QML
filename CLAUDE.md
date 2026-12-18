@@ -21,6 +21,8 @@ Lean 4 + Mathlib formalisation of a quantified modal logic with first-class poss
     cut elimination (`QML_v14_SeqCut`), the subformula property (`QML_v14_Subformula`).
   - Conservative over propositional modal logic (`QML_v14_ConsModal`, `PForm.proves_iff`) and over
     first-order logic with empty domains (`QML_v14_ConsFO`, `WFF.foProves_iff`), semantically.
+  - Generalisation on constants (`QML_v14_GenConst`, `Proof.genConst`), semantically: base
+    constants at the root of the context's tree, T and B off (the scope is forced).
   - **Proofs** (`Proof`, `Der`) take hypotheses at places of the conclusion's tree (`HypAt`), so
     every term is a real proof; `Proof.Raw`/`Der.Raw` (hypotheses at their own contexts) are the
     internal types the rules and lemmas work on (plan §8 item 8).

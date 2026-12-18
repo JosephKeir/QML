@@ -76,6 +76,7 @@ variable (g S) in
 noncomputable def model (H : Henk g S) (hSer : Serial g) : Model.{0} σ where
   frame := frame g S hSer
   relInterp r w d := relObj w r d
+  funcInterp f w d := funcObj w f d
   ev x v hv := ev x v hv
   ev_inj h := ev_inj H h
   ext x v := posExt g S x.2 v.1

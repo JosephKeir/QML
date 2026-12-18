@@ -27,7 +27,7 @@ variable [ModalSys] {σ : Signature}
 theorem Comb.eval_func_of (M : Model σ) {f : σ.FuncSyms} {gs : Fin (σ.funcArity f) → Comb σ}
     {ws : WRef → M.frame.W} {o : M.frame.Obj} {ds : Fin (σ.funcArity f) → M.frame.D o.1}
     (h : ∀ i, Comb.eval M (gs i) ws o = some ⟨o.1, .base, ds i⟩) :
-    Comb.eval M (.func f gs) ws o = some ⟨o.1, .base, M.frame.funcInterp f o.1 ds⟩ := by
+    Comb.eval M (.func f gs) ws o = some ⟨o.1, .base, M.funcInterp f o.1 ds⟩ := by
   have hh : ∀ i, ∃ d, (Comb.eval M (gs i) ws o).bind (Frame.Obj.as o.1 .base) = some d :=
     fun i => ⟨ds i, by rw [h i]; exact Frame.Obj.as_self _⟩
   simp only [Comb.eval, dif_pos hh]
@@ -214,7 +214,7 @@ theorem func_obj {n : ℕ} {p : Pos} (h : (g.L n).Has p) (f : σ.FuncSyms)
     (ts : Fin (σ.funcArity f) → Term σ (g.cx n p h).toView .base) (w : g.World)
     (hw : w = ⟨p, n, h⟩) (ds : Fin (σ.funcArity f) → (frame g S hSer).D w)
     (hd : ∀ i, (⟨w, .base, ds i⟩ : (frame g S hSer).Obj) = tob (ts i)) :
-    (⟨w, .base, (frame g S hSer).funcInterp f w ds⟩ : (frame g S hSer).Obj) =
+    (⟨w, .base, funcObj w f ds⟩ : (frame g S hSer).Obj) =
       tob (Term.app f ts) := by
   subst hw
   have e : ds = fun i => ob (ts i) := funext fun i => obj_dom (F := frame g S hSer) (hd i)

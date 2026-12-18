@@ -124,7 +124,7 @@ def WFF.foTrue (S : FOStruct.{u} σ) : (Root → Option S.dom) → {Γ : Ctx} �
 /-- ⭐**A world's structure**: its base objects and the symbols there. -/
 def Model.structAt (M : Model.{u} σ) (w : M.frame.W) : FOStruct.{u} σ where
   dom := M.frame.D w
-  func f args := M.frame.funcInterp f w args
+  func f args := M.funcInterp f w args
   rel r args := M.relInterp r w args
 
 /-- An environment's assignment at a world: the roots holding base objects there. -/
@@ -254,7 +254,6 @@ def Frame.fo (S : FOStruct.{u} σ) : Frame.{u} σ where
   D _ := S.dom
   Nec _ G := FDom S.dom (G PUnit.unit)
   Pos _ G := FDom S.dom (G PUnit.unit)
-  funcInterp f _ args := S.func f args
   serial _ w := ⟨w, trivial⟩
   refl _ _ := trivial
   trans _ := fun _ _ => trivial
@@ -281,6 +280,7 @@ theorem Frame.fo.dom_eq (S : FOStruct.{u} σ) :
 def Model.fo (S : FOStruct.{u} σ) : Model.{u} σ where
   frame := Frame.fo S
   relInterp r _ args := S.rel r args
+  funcInterp f _ args := S.func f args
   ev {w G} n v _ := cast (Frame.fo.dom_eq S w (G v)).symm n
   ev_inj h := (cast_inj _).mp (h PUnit.unit trivial)
   ext _ _ := True

@@ -288,7 +288,7 @@ theorem eval_uswap : ∀ (P : Comb σ) (ws : WRef → M.frame.W) (o : M.frame.Ob
       classical
       let G : (Fin (σ.funcArity f) → Option M.frame.Obj) → Option M.frame.Obj := fun v =>
         if h : ∀ i, ∃ d, (v i).bind (Frame.Obj.as o.1 .base) = some d then
-          some ⟨o.1, .base, M.frame.funcInterp f o.1 fun i => (h i).choose⟩
+          some ⟨o.1, .base, M.funcInterp f o.1 fun i => (h i).choose⟩
         else none
       change G (fun i => Comb.eval (M.uswap ψ) (gs i) ws o) = G (fun i => Comb.eval M (gs i) ws o)
       congr 1

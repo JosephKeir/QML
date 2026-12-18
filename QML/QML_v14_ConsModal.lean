@@ -119,7 +119,6 @@ def Frame.kripke (K : KModel.{u} σ) : Frame.{u} σ where
   D _ := PUnit
   Nec _ _ := PUnit
   Pos _ _ := PUnit
-  funcInterp _ _ _ := PUnit.unit
   serial := K.serial
   refl := K.refl
   trans := K.trans
@@ -162,6 +161,7 @@ end Frame.kripke
 def Model.kripke (K : KModel.{u} σ) : Model.{u} σ where
   frame := Frame.kripke K
   relInterp r w _ := ∃ h : σ.relArity r = 0, K.val ⟨r, h⟩ w
+  funcInterp _ _ _ := PUnit.unit
   ev _ _ _ := Frame.kripke.pt _ _
   ev_inj _ := rfl
   ext {w} _ _ v := K.R w v

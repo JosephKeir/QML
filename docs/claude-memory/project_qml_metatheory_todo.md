@@ -15,7 +15,7 @@ before starting any of them.
 
 1. **Strong completeness and compactness** — nearly free: `Theory.Derives` is already finitary and
    `World.ofHenkin` takes arbitrary sets.
-2. **Generalisation on constants** (done for DECLARED VARIABLES 2026-11-06, `Proof.genVar`; for constants = nullary function symbols OPEN: generalising promoted `□ᵏ f` to `x : □ᵏ Var` FAILS with T, 4, strong B (counterexamples in the repo doc, item 2), should hold in K/D/weak B; user has a proof-theoretic proof in mind for K; later find a way to state 'depends only on the end points') — replace a declared constant by a same-typed eigenvariable and
+2. **Generalisation on constants** (V14 DONE 2026-12-18, QML_v14_GenConst: base constants at the root focus, T and B off, scope forced; done for DECLARED VARIABLES 2026-11-06, `Proof.genVar`; for constants = nullary function symbols OPEN: generalising promoted `□ᵏ f` to `x : □ᵏ Var` FAILS with T, 4, strong B (counterexamples in the repo doc, item 2), should hold in K/D/weak B; user has a proof-theoretic proof in mind for K; later find a way to state 'depends only on the end points') — replace a declared constant by a same-typed eigenvariable and
    bind it; the declaration cannot be dropped (no non-empty domains).
 3. **Uniform substitution** — the substituted formula may use only the atom's own indices.
 4. **Cut elimination** (added 2026-09-18) — user already has the sequent calculus in mind; ND is close
@@ -33,9 +33,18 @@ before starting any of them.
    `Φ⟨x:=t⟩` and `c:◇A; Φ(c) ⊢ φ` infer `φ`", `Φ` positive in `x`. Prove the equivalence in Lean
    once strong-T completeness is done.
 
+**V13 list (user, 2026-12-06)**, recorded in `docs/v12-metatheory-todo.md` §9: subformula property, uniform
+substitution, generalisation on constants, canonicity of the models, conservative extension results (over
+the propositional and the non-modal fragments), map of the frame relations (which weak/strong combinations
+entail which, incl. Barcan in both versions: necessary-object and possible-object).  Also: Craig's tree
+interpolant on larger trees is a clean-up GAP the user wants filled (most appropriate Craig for the setting),
+`docs/v12-cleanup.md` §5.
+
 **Why:** the user wants the system's proof theory, not just soundness/completeness, and these are the
 selling points for a write-up.
 
 **How to apply:** don't start these before the extension completeness work is done unless asked; when
 one comes up, read the repo doc first and keep it updated rather than this file. See
 [[qml-v12-semantics]] and [[qml-roadmap]].
+
+2026-12-07: user added a **root theorems package** (docs/v12-metatheory-todo.md §9 item 8): everything stated at the root in the base language (propositional fragment = ordinary modal logic per system, with Craig in plain □/◇; first-order K..4 needs a ⇑/◇⁰ closure lemma). Not a priority: after the final system shape and its main results.
