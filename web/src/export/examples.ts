@@ -18,7 +18,9 @@ export function examplesLean(): string {
     '`WebExport.CheckN` are derivations that exercise corners of the export (`web/src/export/checks.ts`);',
     'an open line among them ends in `result : Proof σ c [a0, …] φ`, at its own context.',
     '-/', '',
-    'set_option linter.unusedVariables false', '',
+    'set_option linter.unusedVariables false',
+    '-- The casts of ≡ and the strong laws unfold with a fixed lemma list; not every lemma fires.',
+    'set_option linter.unusedSimpArgs false', '',
     ...parts,
     ...checks,
   ].join('\n');

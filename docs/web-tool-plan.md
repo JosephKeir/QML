@@ -1262,6 +1262,32 @@ Next: 4b (`≡` and the strong laws), from its spike (§11.4 items 3–4).
   and a hypothesis, giving `∀x₁:@1 ι, ∃x₂:□ι, x₂[1] ≡ x₁`.  Tests in `test/stage4bui.test.ts` (6);
   211 in all.
 
+**4b step 5, export: done (2026-12-19).** In `export/lean.ts`, as the spike found:
+* The instance lists the strong rows in force: with any, `scoped instance sys : ModalSys where`,
+  one field per line, `onto := fun | .dia, .edge => true | _, _ => false` one row per line (without
+  any, the old one-line form, so earlier exports are unchanged).
+* `≡refl`: `Proof.Raw.cast (WFF.eqH_size t t) (Proof.Raw.eqH_refl _ t)` (`addHyps` when the line has
+  hypotheses); `≡symm`, `≡trans`: each premise cast into Lean's form, `(WFF.eqH_size s t).symm`, the
+  result cast out; `≡E`: `Proof.Raw.leibniz (φ := pN) (t := …) (s := …)` with the slot formula `pN`
+  a `def` at `c.bind T hT` (the `∀` body `abstractEq` found), the `≡` premise cast in.  The objects
+  are `def`s of η-long terms (`named`, then the exporter's `term`).
+* `law`: the pair as a `theorem` of its own (`ArrowK`, `LiftK`), the law step a `def` of its own
+  (`law1 := (Proof.Raw.law (H := …) (.ontoBox (k := .edge) (B := …) rfl hp1 hT hB) .top_intro :
+  Proof.Raw σ c [..] _)`), the line `Proof.Raw.cast (by simp only [WFF.ontoBox, WFF.eqH_size,
+  Term.eta_size]; rfl) law1`; D's rows (`.ontoBoxD rfl rfl …`, their types' proofs at `Γ.nu Γ.focus
+  Γ.here`), the lifts (`.ontoLiftB`, …, `E` for 5).  `law (inj)`: `.box`/`.dia`/`.liftB`/`.liftD`
+  on the conclusion's objects, the premise cast into Lean's form inside the law step (`WFF.eqHNu`,
+  `eqHDiaBoth`, `eqHDiaNu`).  Generated files switch off the unused-simp-argument lint (each cast
+  names its row's formula and both fuel lemmas; not every lemma fires).
+* Found on the way: a composite arrow written `.trans rfl (.up …) …` did not elaborate when its
+  middle position was an edge's (Lean cannot guess the branch number); `.trans` and `.eucl` now name
+  the middle, `(q := …)`, `(p := …)` (every export with 4 or 5 changes accordingly).
+* Checked: fourteen scratch exports, each compiled (axioms `propext`, `Quot.sound`): the `≡` rules
+  at `□ι` as a theorem, the Barcan form for necessary objects from comprehension, naming, T, B, D
+  (onto box, inj dia), 4 (box along a composite arrow, dia), 5 (box, dia), inj box, inj dia, inj
+  box at 4's lift.  Thirteen of them are export checks in `QML_v14_WebExamples` (`checks.ts`);
+  tests in `test/export.test.ts`; 214 in all.
+
 ### 11.7 Decisions (user, 2026-12-19)
 
 1. **Split** into 4a (possible objects) and 4b (`≡`, strong laws): agreed.

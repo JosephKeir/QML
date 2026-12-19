@@ -12,6 +12,8 @@ import type { Addr } from '../core/syntax';
 
 const G = (s: string, at = 0) => parseAt(s, at, FO_SIG);
 const H = (n: number, s: string): Hyp => ({ node: n, f: G(s, n) });
+/** A hypothesis typed with a derivation's variables (≡ needs their types). */
+const Q = (n: number, s: string, d: Derivation): Hyp => ({ node: n, f: parseAt(s, n, FO_SIG, d.variables) });
 
 /** A derivation: variables at nodes, `[node, type]` for a type other than ι. */
 function mk(vars: Record<string, number | [number, string]>, registry: Record<number, number | null> = { 0: null },
@@ -163,6 +165,34 @@ export function exportChecks(): ExportCheck[] {
   const f5 = add(g5, 'diaXEs', [a5, e5b]);
   const i5 = add(g5, 'impI', [f5], { fml: F5 });
   add(g5, 'allI', [i5], { x: 'o' });
+  // Stage 4b: ≡'s rules at □ι, as a theorem: ∀y z:□ι (y ≡ z → □P(y_▢0) → □P(z_▢0)), by ≡refl,
+  // ≡trans and ≡E (with ≡symm on the way).
+  const k1 = mk({ y: [0, '[]base'], z: [0, '[]base'] });
+  const q1 = { tree: [0], focus: 0, vars: ['y', 'z'], hyps: [Q(0, 'y == z', k1), Q(0, '[] P(y_#0)', k1)] };
+  const e1b = add(k1, 'hyp', [], { ...q1, fml: Q(0, 'y == z', k1).f });
+  const g1b = add(k1, 'hyp', [], { ...q1, fml: Q(0, '[] P(y_#0)', k1).f });
+  add(k1, 'eqhSymm', [e1b]);
+  const r1b = add(k1, 'eqhRefl', [], { ...q1, term: tm('y') });
+  const t1b = add(k1, 'eqhTrans', [r1b, e1b]);
+  const l1b = add(k1, 'eqhE', [t1b, g1b], { fml: Q(0, '[] P(z_#0)', k1).f });
+  const i1b = add(k1, 'impI', [add(k1, 'impI', [l1b], { fml: Q(0, '[] P(y_#0)', k1).f })], { fml: Q(0, 'y == z', k1).f });
+  add(k1, 'allI', [add(k1, 'allI', [i1b], { x: 'z' })], { x: 'y' });
+  // Each axiom row of law, as a start line (an open line where its pair needs a tree).
+  const row = (key: string, ty: string, other: number | undefined, sys: object, registry = { 0: null, 1: 0 } as
+    Record<number, number | null>, tree = [0, 1], focus = 0) => {
+    const d = mk({}, registry, { ...sys, strong: { [key]: true } });
+    const [law, half, kind] = key.split('.');
+    add(d, 'law', [], { tree, focus, vars: [], hyps: [], law, half, kind, other, ty: parseTy(ty) });
+    return d;
+  };
+  const R3 = { 0: null, 1: 0, 2: 1 };
+  // Each injectivity row outside D, from its premise.
+  const inj = (key: string, pre: string, concl: string, vars: Record<string, [number, string]>, sys = {}) => {
+    const d = mk(vars, { 0: null, 1: 0 }, { ...sys, strong: { [key]: true } });
+    const h = add(d, 'hyp', [], { tree: [0, 1], focus: 0, vars: Object.keys(vars), hyps: [], fml: Q(0, pre, d).f });
+    add(d, 'lawInj', [h], { kind: key.split('.')[2], other: 1, fml: Q(0, concl, d).f });
+    return d;
+  };
   return [
     { name: '∀u∀v (Q(u) → P(v) → P(v)), through W with an unnamed entry', d: d1 },
     { name: '∀v (∀u P(u) → P(f(c))), through a weakened term line', d: d2 },
@@ -182,5 +212,27 @@ export function exportChecks(): ExportCheck[] {
     { name: 'stage 4a: ∀E at o : ◇ι, written η-long', d: g3 },
     { name: 'stage 4a: ∀E at ◇_o f(o⦃▢0⦄), typed and built as term lines', d: g4 },
     { name: 'stage 4a: the converse of naming, ∀o:◇ι (◇_o P(o⦃▢0⦄) → ◇∃x P(x)), by ◇ₓE*', d: g5 },
+    { name: 'stage 4b: ∀y z:□ι (y ≡ z → □P(y_▢0) → □P(z_▢0)), by ≡refl, ≡trans, ≡E', d: k1 },
+    { name: 'stage 4b: naming (strong surjective K, possible objects)', d: row('onto.dia.edge', '<>base', 1, {}) },
+    { name: 'stage 4b: strong surjective T at the loop', d: row('onto.box.loop', '[]base', undefined, { T: true },
+      { 0: null }, [0]) },
+    { name: 'stage 4b: strong surjective B, possible objects', d: row('onto.dia.conv', '<>base', 1, { B: true }) },
+    { name: 'stage 4b: strong surjective D, under ¬ν¬', d: row('onto.box.ser', '[]base', undefined, { D: true },
+      { 0: null }, [0]) },
+    { name: 'stage 4b: strong injective D, possible objects', d: row('inj.dia.ser', '<>base', undefined, { D: true },
+      { 0: null }, [0]) },
+    { name: 'stage 4b: strong surjective 4 along a composite arrow 0 → 2', d: row('onto.box.comp', '[]base', 2,
+      { Four: true }, R3, [0, 1, 2]) },
+    { name: 'stage 4b: strong surjective 4, possible objects', d: row('onto.dia.comp', '<>base', 1, { Four: true }) },
+    { name: 'stage 4b: strong surjective 5 at the pair (1, 2)', d: row('onto.box.eucl', '[]base', 1, { Five: true },
+      R3, [0, 1, 2], 1) },
+    { name: 'stage 4b: strong surjective 5, possible objects', d: row('onto.dia.eucl', '<>base', 1, { Five: true },
+      R3, [0, 1, 2], 1) },
+    { name: 'stage 4b: necessity of distinctness, from @1 (y_1 = z_1)', d: inj('inj.box.edge', '@1 (y_1 = z_1)',
+      'y == z', { y: [0, '[]base'], z: [0, '[]base'] }) },
+    { name: 'stage 4b: strong injective K, possible objects', d: inj('inj.dia.edge',
+      '@1 <>0_{o{1}} <>0_{p{1}} (o{1} = p{1})', 'o == p', { o: [0, '<>base'], p: [0, '<>base'] }) },
+    { name: 'stage 4b: strong injective 4, necessary objects', d: inj('inj.box.comp', 'nu1 @#0 (y_#0 = z_#0)',
+      'y == z', { y: [0, '[]base'], z: [0, '[]base'] }, { Four: true }) },
   ];
 }

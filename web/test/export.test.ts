@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { buildExample, emptyDerivation, EXAMPLES } from '../src/examples';
 import { examplesLean } from '../src/export/examples';
+import { exportChecks } from '../src/export/checks';
 import { ExportError, exportLean } from '../src/export/lean';
 import { applyLine, envOf } from '../src/check/check';
 import { parseAt } from '../src/notation/parse';
@@ -43,6 +44,26 @@ describe('export to Lean', () => {
     const text = exportLean(buildExample(EXAMPLES.find((x) => x.name.startsWith('5:'))!), { name: 'Five' });
     expect(text).toContain('scoped instance sys : ModalSys := { Five := true }');
     expect(text).toContain('| «p»');
-    expect(text).toContain('.eucl rfl');
+    expect(text).toContain('.eucl (p := ');
+  });
+});
+
+describe('export to Lean, stage 4b (plan §11.6 step 5)', () => {
+  const check = (prefix: string) => exportChecks().find((c) => c.name.startsWith(prefix))!.d;
+  it('≡\'s rules call Lean\'s derived proofs, cast along ≡ with fuel', () => {
+    const text = exportLean(check('stage 4b: ∀y z:□ι'), { name: 'Eq' });
+    for (const s of ['Proof.Raw.eqH_refl', 'Proof.Raw.eqH_trans', 'Proof.Raw.leibniz (φ := p',
+      '(WFF.eqH_size t', 'set_option linter.unusedSimpArgs false']) expect(text).toContain(s);
+  });
+  it('a law: the rows in force in the instance, the law step in a def of its own, then cast', () => {
+    const text = exportLean(check('stage 4b: naming'), { name: 'Naming' });
+    expect(text).toContain('scoped instance sys : ModalSys where\n  onto := fun\n    | .dia, .edge => true\n' +
+      '    | _, _ => false');
+    expect(text).toMatch(/def law1 :=\n {2}\(Proof\.Raw\.law/);
+    expect(text).toContain('(by simp only [WFF.ontoDia, WFF.eqH_size, Term.eta_size]; rfl)');
+    expect(text.split('\n').every((l) => [...l].length <= 100)).toBe(true);
+  });
+  it('a composite arrow names its middle position', () => {
+    expect(exportLean(check('stage 4b: strong surjective 4 along'), { name: 'C4' })).toContain('.trans (q := [0])');
   });
 });

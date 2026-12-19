@@ -40,7 +40,8 @@ import { isTermLine, type Derivation, type FormulaLine, type Hyp, type Line, typ
 import { isTheorem, openedOf, sameCtx, sameHyps, sortOpened, unionHyps } from '../core/line';
 import { abstractPair, deepEqual, freeNodes, freeVars, fvar, instVar, isBnd, type Addr, type Term, type Ty, type WFF,
   type WRef } from '../core/syntax';
-import type { ModalSys } from '../core/system';
+import { AXIOM_INFO, strongRows, type Axiom, type Kind, type ModalSys } from '../core/system';
+import { abstractEq, asEqH, named as namedObj } from '../core/eqh';
 import { orECases } from '../rules/connectives';
 import { checkDerivation } from '../check/check';
 
@@ -139,9 +140,10 @@ function arrowProofs(ps: Pos[], sys: ModalSys, frozen: ReadonlySet<string> = new
       const ab = A.get(key(a, b))!;
       if (sys.B && !frozen.has(pkey(b))) add(b, a, app('.symm', 'rfl', FR, ab));
       for (const [c, d] of list) {
-        if (sys.Four && pkey(b) === pkey(c)) add(a, d, app('.trans', 'rfl', ab, A.get(key(c, d))!));
+        // The middle position named: Lean cannot always infer it (an edge's branch number).
+        if (sys.Four && pkey(b) === pkey(c)) add(a, d, app('.trans', `(q := ${plit(b)})`, 'rfl', ab, A.get(key(c, d))!));
         if (sys.Five && pkey(a) === pkey(c) && !frozen.has(pkey(b)))
-          add(b, d, app('.eucl', 'rfl', FR, ab, A.get(key(c, d))!));
+          add(b, d, app('.eucl', `(p := ${plit(a)})`, 'rfl', FR, ab, A.get(key(c, d))!));
       }
     }
   }
@@ -291,6 +293,8 @@ class Exporter {
   private occ = new Map<string, string>();
   private arrowMemo = new Map<string, Map<string, T>>();
   private counts = new Map<number, number>();
+  /** Helper `def`s and `theorem`s (a law's step, its pair). */
+  private aux = 0;
   /** Contexts: `Ctx.ofPos` (no variables), `Ctx.ofEnt` (variables, all of type ι), `Ctx.ofTy`
    *  (some variable of another type), `Ctx.ofTO` (some line has an opened content). */
   private mode: 'pos' | 'ent' | 'ty' | 'to';
@@ -329,7 +333,9 @@ class Exporter {
     const head = o.header === false ? [] : [
       'import QML.QML_v14_Export', '',
       '/-! Exported from the web proof tool (`web/`); checked against `QML_v14_Export`. -/', '',
-      'set_option linter.unusedVariables false', '',
+      'set_option linter.unusedVariables false',
+      '-- The casts of ≡ and the strong laws unfold with a fixed lemma list; not every lemma fires.',
+      'set_option linter.unusedSimpArgs false', '',
     ];
     let tail: string[];
     if (thm) {
@@ -346,11 +352,25 @@ class Exporter {
       `namespace WebExport.${o.name}`, '', 'open V14', '',
       ...this.signature(),
       `/-- The system: K${flags.map((f) => ` + ${f === 'Four' ? '4' : f === 'Five' ? '5' : f}`).join('')}. -/`,
-      `scoped instance sys : ModalSys := {${flags.map((f) => ` ${f} := true`).join(',')} }`, '',
+      ...this.instance(flags), '',
       ...this.out, '',
       ...tail, '',
       `end WebExport.${o.name}`, '',
     ].join('\n');
+  }
+
+  /** The `ModalSys` instance: the weak axioms on, and the strong rows in force (ticked, their axiom
+   *  on) as its `onto` and `inj` fields, one row per line. */
+  private instance(flags: string[]): string[] {
+    const on = AXIOM_INFO.filter((a) => a.id === 'K' || this.d.system[a.id as Axiom])
+      .flatMap((a) => strongRows(a).map((r) => r.key)).filter((k) => this.d.system.strong[k]);
+    if (!on.length) return [`scoped instance sys : ModalSys := {${flags.map((f) => ` ${f} := true`).join(',')} }`];
+    return ['scoped instance sys : ModalSys where', ...flags.map((f) => `  ${f} := true`),
+      ...(['onto', 'inj'] as const).flatMap((law) => {
+        const rows = on.filter((k) => k.startsWith(`${law}.`)).map((k) => k.split('.'));
+        return rows.length ? [`  ${law} := fun`, ...rows.map(([, h, k]) => `    | .${h}, .${k} => true`),
+          '    | _, _ => false'] : [];
+      })];
   }
 
   /** The exported line's own Lean context: the root at `[]`, each further node a new branch of its
@@ -1178,6 +1198,51 @@ class Exporter {
         body = app('.opn_elim', same(mk), rehome(nk, M.concl.b, prem, Pc, vmap));
         break;
       }
+      case 'eqhRefl': {
+        const t = L.params.term ? this.termDef(L.params.term as Term, c, map, vmap)
+          : this.termLine(L.cites[0], c, map, vmap);
+        const refl: T = app('Proof.Raw.eqH_refl', '_', t);
+        body = app('Proof.Raw.cast', app('WFF.eqH_size', t, t),
+          names.length ? app('Proof.Raw.addHyps', refl, '(fun _ h => by cases h)') : refl);
+        break;
+      }
+      case 'eqhSymm': {
+        const [s, t] = this.eqTerms(P(0), c, map, vmap);
+        body = app('Proof.Raw.cast', app('WFF.eqH_size', t, s), app('Proof.Raw.eqH_symm', this.eqIn(s, t, same(0))));
+        break;
+      }
+      case 'eqhTrans': {
+        const [x, y] = [this.eqTerms(P(0), c, map, vmap), this.eqTerms(P(1), c, map, vmap)];
+        const [k1, k2] = x[1] === y[0] ? [0, 1] : [1, 0];
+        const [[s, t], [, r]] = k1 === 0 ? [x, y] : [y, x];
+        body = app('Proof.Raw.cast', app('WFF.eqH_size', s, r),
+          app('Proof.Raw.eqH_trans', this.eqIn(s, t, same(k1)), this.eqIn(t, r, same(k2))));
+        break;
+      }
+      case 'eqhE': {
+        let found: [number, number, WFF, Ty] | null = null;
+        for (const [ek, lk] of [[0, 1], [1, 0]] as const) {
+          const r = asEqH(P(ek).concl, { free: P(ek).focus });
+          if (!r) continue;
+          const phi = abstractEq(P(lk).concl, L.concl, namedObj(r.T, r.s), namedObj(r.T, r.t));
+          if (phi) { found = [ek, lk, phi, r.T]; break; }
+        }
+        if (!found) throw new ExportError('internal: ≡E');
+        const [ek, lk, phi, Ty0] = found;
+        const [s, t] = this.eqTerms(P(ek), c, map, vmap);
+        const Tl = lty(Ty0, this.refOf(map, []));
+        const v: TV = { ps: c.ps, bd: c.bd, focus: c.focus, frozen: new Set(), expr: null, op: c.op ?? {} };
+        const pn = `p${this.fmlNames.size}`;
+        this.fmlNames.set(`phi|${pn}`, pn);
+        this.out.push(`def ${pn} : WFF σ\n    ${render(app(`${cn}.bind`, ltyLean(Tl), this.wfTy(Tl, v)), 4, false, 3)} :=\n  ` +
+          render(this.fml(phi, c, map, vmap, [{ pos: c.focus, ty: Tl }]), 2, true));
+        body = app('Proof.Raw.leibniz', `(φ := ${pn})`, `(t := ${s})`, `(s := ${t})`, this.eqIn(s, t, same(ek)), same(lk));
+        break;
+      }
+      case 'law': case 'lawInj': {
+        body = this.law(L, c, map, vmap, cn, names, same);
+        break;
+      }
       default: throw new ExportError(`line ${i + 1}: rule ${L.rule} cannot be exported yet`);
     }
 
@@ -1186,5 +1251,99 @@ class Exporter {
     const ty = `Proof.Raw σ ${cn} [${names.join(', ')}]`;
     this.out.push(`/-- Line ${i + 1} (${L.rule}). -/\ndef ${name} : ${ty}\n    ${render(concl, 4, false, 3)} :=\n  ${render(body, 2, true)}`);
     return name;
+  }
+
+  /* -------------------------------------------------------------- ≡ and the strong laws */
+
+  /** A `≡` line's two objects, as `def`s of Lean terms (η-long, as Lean's). */
+  private eqTerms(E: FormulaLine, c: LCtx, map: Map<number, Pos>, vmap: VMap): [string, string] {
+    const r = asEqH(E.concl, { free: E.focus });
+    if (!r) throw new ExportError('internal: not a ≡ line');
+    return [this.termDef(namedObj(r.T, r.s), c, map, vmap), this.termDef(namedObj(r.T, r.t), c, map, vmap)];
+  }
+  /** A line `s ≡ t`, written out, cast into Lean's `WFF.eqH` (the fuel equation, a term). */
+  private eqIn(s: string, t: string, prem: string): T {
+    return app('Proof.Raw.cast', `(WFF.eqH_size ${s} ${t}).symm`, prem);
+  }
+
+  /** A strong law's line: the law step in a `def` of its own (its proofs elaborated before any
+   *  cast, plan §11.4), then cast to the line's written-out formula by unfolding `≡` and `Term.eta`
+   *  with fuel. */
+  private law(L: FormulaLine, c: LCtx, map: Map<number, Pos>, vmap: VMap, cn: string, names: string[],
+    same: (k: number) => string): T {
+    const p = L.params as { law?: string; half?: string; kind: Kind; other?: number; ty?: Ty };
+    const f = c.focus, kind = p.kind, k = ++this.aux;
+    const v: TV = { ps: c.ps, bd: c.bd, focus: f, frozen: new Set(), expr: null, op: c.op ?? {} };
+    const wf = (t: LTy, at: TV = v): T => this.wfTy(t, at);
+    const H = `(H := [${names.join(', ')}])`;
+    const other = kind === 'loop' ? f : kind === 'ser' ? null : map.get(p.other as number)!;
+    const ar = (a: Pos, b: Pos) => flat(this.arrow(c.ps, a, b));
+    /** The pair: `ArrowK` (K, T, B) or `LiftK` (4, 5), as a theorem of its own. */
+    const pair = (law: string): string => {
+      const t = other!;
+      let ty: string, pf: string;
+      if (kind === 'comp' || kind === 'eucl') {
+        const [a, b] = law === 'onto' && kind === 'eucl' ? [t, f] : [f, t];
+        ty = `${cn}.tree.LiftK .${kind} ${plit(a)} ${plit(b)}`;
+        pf = `⟨rfl, ${kind === 'comp' ? ar(f, t) : law === 'onto' ? ar(f, t) : ar(t, f)}⟩`;
+      } else {
+        ty = `${cn}.tree.ArrowK .${kind} ${plit(f)} ${plit(t)}`;
+        pf = kind === 'edge' ? `(${ar(f, t)} : ${cn}.tree.Arrow ${plit(f)} ${plit(t)})`
+          : kind === 'loop' ? `⟨rfl, rfl, ${ar(f, f)}⟩` : `⟨rfl, ${ar(f, t)}, ${ar(t, f)}⟩`;
+      }
+      this.out.push(`theorem hp${k} : ${ty} :=\n  ${pf}`);
+      return `hp${k}`;
+    };
+    /** The cast's lemmas: the row's formula, then `≡` and `Term.eta` with fuel. */
+    const unfold = (fm?: string) => `${fm ? `${fm}, ` : ''}WFF.eqH_size, Term.eta_size`;
+    let step: T;
+    if (L.rule === 'lawInj') {
+      const r = asEqH(L.concl, { free: L.focus });
+      if (!r) throw new ExportError('internal: law (inj)');
+      const [x, y] = [this.termDef(namedObj(r.T, r.s), c, map, vmap), this.termDef(namedObj(r.T, r.t), c, map, vmap)];
+      const half = r.T.k === 'nu' ? 'box' : 'dia';
+      const lift = kind === 'comp' || kind === 'eucl';
+      const ctor = lift ? (half === 'box' ? '.liftB' : '.liftD') : `.${half}`;
+      const fm = half === 'box' ? 'WFF.eqHNu' : lift ? 'WFF.eqHDiaNu' : 'WFF.eqHDiaBoth';
+      const prem = app('Proof.Raw.cast', `(by simp only [${fm}, WFF.eqH_size]; rfl)`, same(0));
+      step = app('Proof.Raw.law', app(ctor, `(k := .${kind})`, 'rfl', pair('inj'), x, y), prem);
+      return this.lawStep(k, cn, names, step, unfold());
+    } else {
+      const T0 = lty(p.ty as Ty, this.refOf(map, []));
+      const half = p.half as string, law = p.law as string;
+      const body = T0.k === 'nu' ? T0.b : T0.k === 'dia' ? T0.a : null;
+      if (!body) throw new ExportError('internal: a law\'s type');
+      let inst: T, fm: string;
+      if (kind === 'ser') {
+        // D's rows: in Γ.nu Γ.focus Γ.here, at the new branch.
+        const nw = [c.bd, ...f];
+        const nv: TV = { ...v, ps: [nw, ...c.ps], bd: c.bd + 1 };
+        const ctor = `.${law}${half === 'box' ? 'Box' : 'Dia'}D`;
+        const hT = half === 'box' ? ltyInst(body, nw) : { k: 'at' as const, w: { free: nw }, a: ltyInst(body, nw) };
+        inst = app(ctor, 'rfl', 'rfl', `(${half === 'box' ? 'B' : 'A'} := ${flat(ltyLean(body))})`, wf(hT, nv), wf(T0, nv));
+        fm = `WFF.${law}${half === 'box' ? 'Box' : 'Dia'}`;
+      } else if (kind === 'comp' || kind === 'eucl') {
+        const A = half === 'box' ? (body as { a: LTy }).a : body;
+        const atT: LTy = { k: 'at', w: { free: other! }, a: T0 };
+        const ctor = `.ontoLift${half === 'box' ? 'B' : 'D'}${kind === 'eucl' ? 'E' : ''}`;
+        const [h1, h2] = kind === 'comp' ? [wf(atT), wf(T0)] : [wf(T0), wf(atT)];
+        inst = app(ctor, 'rfl', pair('onto'), `(A := ${flat(ltyLean(A))})`, h1, h2);
+        fm = `WFF${ctor}`;
+      } else {
+        const t = other!;
+        const hT = half === 'box' ? ltyInst(body, t) : { k: 'at' as const, w: { free: t }, a: ltyInst(body, t) };
+        inst = app(half === 'box' ? '.ontoBox' : '.ontoDia', `(k := .${kind})`,
+          `(${half === 'box' ? 'B' : 'A'} := ${flat(ltyLean(body))})`, 'rfl', pair('onto'), wf(hT), wf(T0));
+        fm = half === 'box' ? 'WFF.ontoBox' : 'WFF.ontoDia';
+      }
+      step = app('Proof.Raw.law', H, inst, '.top_intro');
+      return this.lawStep(k, cn, names, step, unfold(fm));
+    }
+  }
+
+  private lawStep(k: number, cn: string, names: string[], step: T, unfold: string): T {
+    this.out.push(`/-- A strong law's step, elaborated before the cast. -/\ndef law${k} :=\n  ` +
+      `(${render(step, 3, true)} :\n    Proof.Raw σ ${cn} [${names.join(', ')}] _)`);
+    return app('Proof.Raw.cast', `(by simp only [${unfold}]; rfl)`, `law${k}`);
   }
 }
