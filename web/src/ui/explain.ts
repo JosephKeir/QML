@@ -84,6 +84,29 @@ const E: Record<string, Entry> = {
     conditions: 'Only occurrences read at the focus are rewritten, not those inside @ to another node.',
     why: 's = t says that s and t, evaluated at the focus\'s world, agree; it says nothing of their values ' +
       'elsewhere, which is a claim about the corresponding necessary objects (□c, stage 3). = is at ι.' },
+  eqhRefl: { schema: '⟹ (T, H) ⊢_x t ≡ t,  or  T ⊢_x t : A ⟹ (T, ∅) ⊢_x t ≡ t',
+    conditions: 'At any type A. As for =I: typed at the focus, or from a term line.',
+    why: '≡ is the logic\'s equality at every type, defined by the type (Lean WFF.eqH): = at ι, ⊤ at 𝟙, ' +
+      '∧ at A × B, the values ≡ at every successor at ν.B, and at ◇A: wherever either is present, both are, ' +
+      'with ≡ contents. Its laws are derived in Lean.' },
+  eqhSymm: { schema: '(T, H) ⊢_x s ≡ t ⟹ (T, H) ⊢_x t ≡ s' },
+  eqhTrans: { schema: '(T, H) ⊢_x s ≡ t,  (T, H) ⊢_x t ≡ r ⟹ (T, H) ⊢_x s ≡ r' },
+  eqhE: { schema: '(T, H) ⊢_x s ≡ t,  (T, H) ⊢_x φ[s] ⟹ (T, H) ⊢_x φ[t]',
+    conditions: 'φ is over a variable at the focus (Lean leibniz: φ over Γ.bind T): only occurrences read ' +
+      'at the focus are rewritten, each through its steps (y_▢0 becomes z_▢0).',
+    why: 'Leibniz\'s law at every type: ≡ is the strongest relation the language can express.' },
+  law: { schema: '⟹ (T, H) ⊢_x the row\'s instance at x (and t, or s)',
+    conditions: 'The row is on in the system panel, with its axiom. Its pair: K any arrow x → t; T the loop ' +
+      'at x; B arrows both ways between x and t; 4 an arrow x → t; 5 (onto) an arrow x → s; D none (the ' +
+      'row holds at some successor, under ¬ν¬).',
+    why: 'Strong surjective X: every object at the far end is one of the objects the axiom\'s map reads ' +
+      'there (at K: comprehension for necessary objects, naming for possible ones). D\'s injective rows ' +
+      'are axioms too.' },
+  lawInj: { schema: '(T, H) ⊢_x the row\'s premise at t ⟹ (T, H) ⊢_x x ≡ y',
+    conditions: 'The row is on, with its axiom. K, T, B: x and y\'s values (or contents, both present) at t ' +
+      'are ≡; 4: at every successor of t (an arrow x → t); 5: at every successor of t (an arrow t → x).',
+    why: 'Strong injective X: objects that agree where the axiom\'s map reads them are ≡ (at K, for ' +
+      'necessary objects: necessity of distinctness).' },
   var: { schema: '⟹ T ⊢_x v : A,  v an address living at x',
     conditions: 'A variable, or an address from one (y_1, p.2), is a term only where it lives: y at its own ' +
       'node, y_1 at node 1. Of any type (Lean writes it out in full: η-expansion).' },

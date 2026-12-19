@@ -3,6 +3,7 @@ import type { Env } from '../core/env';
 import { isTermJ, type AnyJudgement, type Judgement, type TermJudgement } from '../core/line';
 import { andE1, andE2, andI, botE, impE, impI, orE, orI1, orI2 } from './connectives';
 import { dRule, gotoE, gotoI, nuE, nuI, opnE, opnI } from './modal';
+import { eqhE, eqhRefl, eqhSymm, eqhTrans, law, lawInj } from './eqh';
 import { allE, allI, eqE, eqI, exE, exI } from './quantifiers';
 import { RuleError, type AnyRule } from './rule';
 import { hyp, lem, topI } from './start';
@@ -14,7 +15,7 @@ export const RULES: AnyRule[] = [
   hyp, topI, lem, weaken,
   andI, andE1, andE2, orI1, orI2, orE, impI, impE, botE,
   nuI, nuE, gotoI, gotoE, dRule, opnI, opnE,
-  allI, allE, exI, exE, eqI, eqE,
+  allI, allE, exI, exE, eqI, eqE, eqhRefl, eqhSymm, eqhTrans, eqhE, law, lawInj,
   varT, fnT, unitT, pairT, atT, nuT, diaT, weakenTerm,
 ];
 

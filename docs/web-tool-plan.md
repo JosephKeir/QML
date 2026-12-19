@@ -1223,6 +1223,31 @@ Next: 4b (`≡` and the strong laws), from its spike (§11.4 items 3–4).
   text; now a type is shared by the untyped names before it (`parseVarDecls`).
 * Tests in `test/stage4bcore.test.ts` (14) and `stage4ui.test.ts`; 187 in all.
 
+**4b step 3, rules: done (2026-12-19).** In `rules/eqh.ts`:
+* ⭐`≡refl` (`Proof.Raw.eqH_refl`): as `=I`, at any type: a start line with the term typed, or from a
+  term line (no hypotheses).  `≡symm`, `≡trans` (either order): a `≡` line is read by its shape
+  (`asEqH`: exactly `≡`'s unfolding, at ι `=`), so they work at every type, ι included.
+* ⭐`≡E` (`Proof.Raw.leibniz`), as `=E` with a target: `abstractEq` zips the cited line and the
+  target, abstracting the places where one reads `s` and the other `t` *through the same steps*
+  (`y_▢0` / `z_▢0` for `y ≡ z` at `□ι`; `p⦃▢0⦄` in a `◇⁰` subscript; `u.1` at a product), then
+  checks by putting `s` and `t` back; the slot must be well formed as a variable at the focus (Lean:
+  `φ` over `Γ.bind T`), so `@1 P(y_1)` is rewritten (y's value reached from the focus) but nothing
+  of another node's own variables.  Objects are named by their addresses when they contract to one
+  (`named`).
+* ⭐`law` (axiom rows: every `onto` row, and D's `inj` rows) as a start line: the row (on in the
+  system panel, with its axiom), the pair's other node and the type; the pair as Lean's `ArrowK` /
+  `LiftK` (K any arrow `f → t`, T the loop, B both ways, 4 `f → t`, 5 inj `t → f`, 5 onto `f → s`).
+  `law (inj)` (`lawInj`, inj rows outside D): cites the premise, the conclusion `x ≡ y` typed (it
+  names the objects); the premise must be the row's, else the message prints it.
+* Display, as decided in step 2: `@1 (o_1 = n@1)` is `≡` at `@1 ι` of two addresses, so the
+  comprehension instance shows as Lean states it, `∀x₁:@1 ι, ∃x₂:□ι, x₂[1] ≡ x₁`, and the premise of
+  necessity of distinctness as `y[1] ≡ z[1]`.
+* Explanations (schemas, conditions) for the six rules.  The composer has no fields for them yet
+  (step 4), and the export refuses them (step 5).
+* Tests in `test/stage4brules.test.ts` (14), among them the Barcan form for necessary objects from
+  comprehension, `(∀y:□ι □P(y_▢0)) → □∀x P(x)`, through `law`, `∀E`, `∃E`, `=E`, `∀I`, `νI`; 204 in
+  all.
+
 ### 11.7 Decisions (user, 2026-12-19)
 
 1. **Split** into 4a (possible objects) and 4b (`≡`, strong laws): agreed.

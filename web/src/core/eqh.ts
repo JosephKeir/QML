@@ -10,8 +10,8 @@
  * `s == t` needs the type.
  */
 import {
-  deepEqual, isBnd, mapAddrRefs, mapTermRefs, mapTyRefs, openTy, type Addr, type Step, type Term, type Ty,
-  type WFF, type WRef,
+  deepEqual, instVar, isBnd, mapAddrRefs, mapTermRefs, mapTermVars, mapTyRefs, openTy, project, type Addr,
+  type Step, type Term, type Ty, type WFF, type WRef,
 } from './syntax';
 
 /** A reference put under one more world binder. */
@@ -162,6 +162,152 @@ export function showEqH(f: WFF, focus: WRef): { s: Addr; t: Addr } | null {
   if (!s || !t) return null;
   try {
     return deepEqual(eqH(r.T, r.s, r.t, focus), f) ? { s, t } : null;
+  } catch {
+    return null;
+  }
+}
+
+/* ---------------------------------------------------------------- for the rules */
+
+/**
+ * ⭐**A formula read as `s ≡ t`** (Lean `WFF.eqH T s t`), read at `focus`: its type and its two
+ * terms (η-long, as Lean's), when it is exactly `≡`'s unfolding (at ι, `s = t`).  The reading is
+ * fixed by the formula's shape (`=`, `⊤`, `∧`, `@`, `ν`, and `ν @▢0 (… → ◇⁰ ◇⁰ …)` at `◇A`).
+ */
+export function asEqH(f: WFF, focus: WRef): { T: Ty; s: Term; t: Term } | null {
+  const r = readEqH(f, focus);
+  if (!r) return null;
+  try {
+    return deepEqual(eqH(r.T, r.s, r.t, focus), f) ? r : null;
+  } catch {
+    return null;
+  }
+}
+
+/** An object as substitution sees it: its address when its η-long term contracts to one. */
+export const named = (T: Ty, t: Term): Term => {
+  const a = contract(T, t);
+  return a ? { k: 'var', v: a } : t;
+};
+
+/**
+ * ⭐**`≡E`'s formula with a slot** (Lean `leibniz`'s `φ` over a new variable at the focus): `from`
+ * and `to` alike, except where `from` reads `s` and `to` reads `t`, through the same steps (`y_▢0`
+ * and `z_▢0` for `y ≡ z` at `□ι`); the slot is the outermost bound variable.  Checked by putting `s`
+ * and `t` back (`instVar`).  `s` and `t` are closed (a line's objects at its focus).
+ */
+export function abstractEq(from: WFF, to: WFF, s: Term, t: Term): WFF | null {
+  const sa = s.k === 'var' ? s.v : null, ta = t.k === 'var' ? t.v : null;
+  const rest = (a: Addr, p: Addr | null): Step[] | null =>
+    (p && deepEqual(a.root, p.root) && a.steps.length >= p.steps.length &&
+      deepEqual(a.steps.slice(0, p.steps.length), p.steps) ? a.steps.slice(p.steps.length) : null);
+  const keep = (a: Addr, qd: number): Addr =>
+    ('bnd' in a.root && a.root.bnd >= qd ? { root: { bnd: a.root.bnd + 1 }, steps: a.steps } : a);
+  const proj = (u: Term, st: Step[]): Term | null => {
+    try {
+      return project(u, st);
+    } catch {
+      return null;
+    }
+  };
+  const slot = (qd: number, steps: Step[]): Term => ({ k: 'var', v: { root: { bnd: qd }, steps } });
+  /** An occurrence: `s` read through some steps on one side, `t` through the same on the other. */
+  const occ = (a: Term, b: Term, qd: number): Term | null => {
+    for (const r of [a.k === 'var' ? rest(a.v, sa) : null, b.k === 'var' ? rest(b.v, ta) : null]) {
+      if (r && deepEqual(proj(s, r), a) && deepEqual(proj(t, r), b)) return slot(qd, r);
+    }
+    return deepEqual(a, s) && deepEqual(b, t) ? slot(qd, []) : null;
+  };
+  const keepTerm = (u: Term, qd: number): Term => mapTermVars(u, (v) => ({ k: 'var', v: keep(v, qd) }), qd);
+  const term = (a: Term, b: Term, qd: number): Term | null => {
+    if (deepEqual(a, b)) return keepTerm(a, qd);
+    const o = occ(a, b, qd);
+    if (o) return o;
+    if (a.k !== b.k) return null;
+    switch (a.k) {
+      case 'func': {
+        const c = b as typeof a;
+        if (a.f !== c.f || a.args.length !== c.args.length) return null;
+        const args = a.args.map((x, i) => term(x, c.args[i], qd));
+        return args.every((x) => x) ? { k: 'func', f: a.f, args: args as Term[] } : null;
+      }
+      case 'pair': {
+        const c = b as typeof a, x = term(a.a, c.a, qd), y = term(a.b, c.b, qd);
+        return x && y ? { k: 'pair', a: x, b: y } : null;
+      }
+      case 'nutm': {
+        const x = term(a.b, (b as typeof a).b, qd);
+        return x && { k: 'nutm', b: x };
+      }
+      case 'atm': {
+        const c = b as typeof a;
+        if (!deepEqual(a.t, c.t)) return null;
+        const x = term(a.b, c.b, qd);
+        return x && { k: 'atm', t: a.t, b: x };
+      }
+      case 'diatm': {
+        const c = b as typeof a, x = held(a.x, c.x, qd), y = term(a.b, c.b, qd);
+        return x && y ? { k: 'diatm', x, b: y } : null;
+      }
+      default: return null;
+    }
+  };
+  /** A held possible object's position (`diatm`'s, or a content's before its last step). */
+  const held = (a: Addr, b: Addr, qd: number): Addr | null => {
+    if (deepEqual(a, b)) return keep(a, qd);
+    const o = occ({ k: 'var', v: a }, { k: 'var', v: b }, qd);
+    return o && o.k === 'var' ? o.v : null;
+  };
+  const go = (a: WFF, b: WFF, qd: number): WFF | null => {
+    if (a.k !== b.k) return null;
+    switch (a.k) {
+      case 'atom': {
+        const c = b as typeof a;
+        if (a.r !== c.r || a.args.length !== c.args.length) return null;
+        const args = a.args.map((x, i) => term(x, c.args[i], qd));
+        return args.every((x) => x) ? { k: 'atom', r: a.r, args: args as Term[] } : null;
+      }
+      case 'eq': {
+        const c = b as typeof a, x = term(a.a, c.a, qd), y = term(a.b, c.b, qd);
+        return x && y ? { k: 'eq', a: x, b: y } : null;
+      }
+      case 'top': case 'bot': return a;
+      case 'and': case 'or': case 'imp': {
+        const c = b as typeof a, x = go(a.a, c.a, qd), y = go(a.b, c.b, qd);
+        return x && y ? { k: a.k, a: x, b: y } : null;
+      }
+      case 'all': case 'ex': {
+        const c = b as typeof a;
+        if (!deepEqual(a.ty, c.ty)) return null;
+        const x = go(a.b, c.b, qd + 1);
+        return x && { k: a.k, ty: a.ty, b: x };
+      }
+      case 'nu': {
+        const c = b as typeof a;
+        if (!deepEqual(a.m, c.m)) return null;
+        const x = go(a.b, c.b, qd);
+        return x && { k: 'nu', m: a.m, b: x };
+      }
+      case 'goto': {
+        const c = b as typeof a;
+        if (!deepEqual(a.t, c.t)) return null;
+        const x = go(a.b, c.b, qd);
+        return x && { k: 'goto', t: a.t, b: x };
+      }
+      case 'opn': {
+        const c = b as typeof a, la = a.y.steps[a.y.steps.length - 1], lb = c.y.steps[c.y.steps.length - 1];
+        if (!la || !deepEqual(la, lb)) return null;
+        const h = held({ root: a.y.root, steps: a.y.steps.slice(0, -1) },
+          { root: c.y.root, steps: c.y.steps.slice(0, -1) }, qd);
+        const x = go(a.b, c.b, qd);
+        return h && x ? { k: 'opn', y: { root: h.root, steps: [...h.steps, la] }, b: x } : null;
+      }
+    }
+  };
+  const phi = go(from, to, 0);
+  if (!phi) return null;
+  try {
+    return deepEqual(instVar(phi, s), from) && deepEqual(instVar(phi, t), to) ? phi : null;
   } catch {
     return null;
   }
