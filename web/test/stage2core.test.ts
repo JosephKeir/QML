@@ -125,7 +125,7 @@ describe('rules carry variables', () => {
   });
   it('rules with two premises need the same variables', () => {
     const a = J([0], 0, ['x'], [], 'p -> p'), b = J([0], 0, [], [], 'p');
-    expect(() => ap([a, b], 'impE')).toThrow('same tree, variables and hypotheses');
+    expect(() => ap([a, b], 'impE')).toThrow('same tree, variables, openings and hypotheses');
   });
   it('νI and D do not close a node with a variable on it', () => {
     const L = J([0, 1], 0, ['z'], [], 'p');

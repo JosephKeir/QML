@@ -8,8 +8,8 @@ import type { Env } from '../core/env';
 import type { AnyJudgement, Hyp, Judgement, TermJudgement } from '../core/line';
 import type { WFF } from '../core/syntax';
 import type { Axiom } from '../core/system';
-import { treeProblem, type Tree } from '../core/tree';
-import { wf, WfError, wfType, type Place } from '../core/wf';
+import { treeProblem } from '../core/tree';
+import { wf, WfError, wfPlace, wfType, type Place } from '../core/wf';
 import { printTyText } from '../notation/print';
 
 export class RuleError extends Error {}
@@ -56,8 +56,9 @@ export function wfOr(env: Env, f: WFF, ctx: Place, at: number, what: string): vo
 
 /** A context given as a parameter: a tree of the registry, its variables registered at nodes of
  *  the tree with their types well formed there, hypotheses well formed in it; a term line's frozen
- *  nodes in the tree. */
-export function checkCtx(env: Env, tree: Tree, vars: string[], hyps: Hyp[], frozen: number[] = []): void {
+ *  nodes in the tree; its openings possible contents (Lean `Tree.Good.opened`). */
+export function checkCtx(env: Env, P: Place, hyps: Hyp[]): void {
+  const { tree, vars } = P, frozen = P.frozen ?? [];
   const p = treeProblem(tree, env.reg);
   if (p) fail(p);
   const f = frozen.find((n) => !tree.includes(n));
@@ -73,7 +74,12 @@ export function checkCtx(env: Env, tree: Tree, vars: string[], hyps: Hyp[], froz
       fail(`${x}'s type ${printTyText(info.ty)} at node ${info.node}: ${(e as Error).message}`);
     }
   }
-  hyps.forEach((h) => wfOr(env, h.f, { tree, vars }, h.node, `the hypothesis at ${h.node}`));
+  try {
+    wfPlace(env, P);
+  } catch (e) {
+    fail((e as Error).message);
+  }
+  hyps.forEach((h) => wfOr(env, h.f, P, h.node, `the hypothesis at ${h.node}`));
 }
 
 export function need<T>(x: T | undefined | null, what: string): T {

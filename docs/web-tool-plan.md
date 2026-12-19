@@ -1103,6 +1103,24 @@ spike items 3–4; then the same steps.
 * Notation as §11.2; tests in `test/stage4core.test.ts`.  The export refuses `◇` (types, contents,
   `◇⁰`, `diatm`, opened contents) until step 5.
 
+**4a step 3, rules: done (2026-12-19).**
+* Every rule builds its conclusion from `placeOf` (tree, variables, frozen nodes, openings), so
+  openings are carried through; start rules (`hyp`, `⊤I`, `LEM`, `=I`, the term starts) take
+  `opened`; `W`/`Wt` may add openings, never drop one; `checkCtx` checks them as possible contents.
+* `◇⁰I` (`opn_intro`): from `⊢ φ` with `y` opened, `⊢ ◇⁰_y φ`, the opening kept.  `◇⁰E`
+  (`opn_elim`): from `⊢ ◇⁰_y φ` and `⊢ χ` with `y` opened and `φ` at the focus, `⊢ χ` if `χ` is
+  well formed without the opening.
+* `diatm` (term line, `Term.diatm`): from `⊢ u : A` at a frozen leaf `c` of `s` whose only opening
+  is `x⦃c⦄` (`x : ◇X` held at `s`), `⊢ ◇_x u : ◇A` at `s`, `c` and the opening closed.
+* Leaves: `νI`, `D`, `nutm` refuse a leaf an opening lives at or mentions; `∀I` refuses an
+  eigenvariable a content of which is opened; `∃E` and `∨E` compare openings (and `∨E` variables:
+  it did not before).
+* Derived: `◇_xI` (`◇⁰I`, then `◇I`), `◇_xE` (`◇⁰I` at `c`, assume `◇⁰_{x⦃c⦄} φ` and `◇⁰E`, then
+  `◇E`: gives `◇_x ψ`), `◇_xE*` (to `⊥` at `c`, `◇⁰E`, then as `◇E*`).  `◇I`, `◇E`, `◇E*` were
+  refactored to work from built lines; their setup now checks openings.
+* Tests in `test/stage4rules.test.ts`, among them the converse of naming,
+  `∀o:◇ι (◇_o P(o⦃▢0⦄) → ◇∃x P(x))`, by `◇_xE*`.
+
 ### 11.7 Decisions (user, 2026-12-19)
 
 1. **Split** into 4a (possible objects) and 4b (`≡`, strong laws): agreed.

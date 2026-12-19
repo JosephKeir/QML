@@ -2,20 +2,20 @@
 import type { Env } from '../core/env';
 import { isTermJ, type AnyJudgement, type Judgement, type TermJudgement } from '../core/line';
 import { andE1, andE2, andI, botE, impE, impI, orE, orI1, orI2 } from './connectives';
-import { dRule, gotoE, gotoI, nuE, nuI } from './modal';
+import { dRule, gotoE, gotoI, nuE, nuI, opnE, opnI } from './modal';
 import { allE, allI, eqE, eqI, exE, exI } from './quantifiers';
 import { RuleError, type AnyRule } from './rule';
 import { hyp, lem, topI } from './start';
-import { atT, fnT, nuT, pairT, unitT, varT } from './terms';
+import { atT, diaT, fnT, nuT, pairT, unitT, varT } from './terms';
 import { weaken, weakenTerm } from './weaken';
 
 // The registry holds rules of different parameter types; callers pass the parameters as data.
 export const RULES: AnyRule[] = [
   hyp, topI, lem, weaken,
   andI, andE1, andE2, orI1, orI2, orE, impI, impE, botE,
-  nuI, nuE, gotoI, gotoE, dRule,
+  nuI, nuE, gotoI, gotoE, dRule, opnI, opnE,
   allI, allE, exI, exE, eqI, eqE,
-  varT, fnT, unitT, pairT, atT, nuT, weakenTerm,
+  varT, fnT, unitT, pairT, atT, nuT, diaT, weakenTerm,
 ];
 
 export const ruleById = (id: string): AnyRule | undefined => RULES.find((r) => r.id === id);

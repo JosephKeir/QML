@@ -5,10 +5,14 @@
  * typed, checked in that view as a formula's terms are (Lean's rules take any typed `Term`).  The eigenvariable of `∀I` and `∃E` is a variable
  * declared at the focus (Lean: the new entry `Ctx.addEntry` makes).
  */
-import { hasHyp, sameHyps, sameView, type Hyp, type Judgement, type TermJudgement } from '../core/line';
-import { abstractPair, absVar, BASE, deepEqual, freeVars, fvar, instVar, type Term, type Ty, type WFF } from '../core/syntax';
-import { sameTree, sortNodes, type Tree } from '../core/tree';
-import { sortVars } from '../core/vars';
+import {
+  frozenOf, hasHyp, openedOf, placeOf, sameHyps, sameView, type Hyp, type Judgement, type TermJudgement,
+} from '../core/line';
+import {
+  abstractPair, absVar, BASE, deepEqual, freeVars, fvar, instVar, type Addr, type Term, type Ty, type WFF,
+} from '../core/syntax';
+import { sameTree, type Tree } from '../core/tree';
+import { startPlace } from './start';
 import { termType } from '../core/wf';
 import { printTyText } from '../notation/print';
 import { checkCtx, fail, need, wfOr, type Rule } from './rule';
@@ -48,8 +52,7 @@ function ofType(ty: Ty, slot: Ty, q: string): void {
   if (!deepEqual(ty, slot)) fail(`the term is of type ${printTyText(ty)}, but ${q} ranges over ${printTyText(slot)}`);
 }
 
-const keepCtx = (L: Judgement, concl: WFF): Judgement =>
-  ({ tree: L.tree, focus: L.focus, vars: L.vars, hyps: L.hyps, concl });
+const keepCtx = (L: Judgement, concl: WFF): Judgement => ({ ...placeOf(L), focus: L.focus, hyps: L.hyps, concl });
 
 export const allI: Rule<{ x: string }> = {
   id: 'allI', name: '∀I', group: 'Quantifiers', premises: 1, lean: 'all_intro',
@@ -60,7 +63,8 @@ export const allI: Rule<{ x: string }> = {
     atFocus(env, L, y);
     const h = L.hyps.find((g) => freeVars(g.f).has(y));
     if (h) fail(`a hypothesis at ${h.node} mentions ${y}`);
-    return { tree: L.tree, focus: L.focus, vars: L.vars.filter((v) => v !== y), hyps: L.hyps,
+    if (openedOf(L).some((z) => 'free' in z.root && z.root.free === y)) fail(`a content of ${y} is opened in the context`);
+    return { ...placeOf(L), focus: L.focus, vars: L.vars.filter((v) => v !== y), hyps: L.hyps,
       concl: { k: 'all', ty: env.vars[y].ty, b: absVar(L.concl, y) }, note: [`generalising ${y}`] };
   },
 };
@@ -98,6 +102,7 @@ export const exI: Rule<{ fml: WFF; term?: Term }> = {
 function exEFit(env: Env, M: Judgement, N: Judgement): string | { y: string; body: WFF } {
   if (M.concl.k !== 'ex') return 'needs ⊢ ∃x₁ φ';
   if (!sameTree(M.tree, N.tree)) return 'the lines must have the same tree';
+  if (!deepEqual(openedOf(M), openedOf(N))) return 'the lines must have the same openings';
   if (M.focus !== N.focus) return 'the lines must have the same focus';
   const extra = N.vars.filter((v) => !M.vars.includes(v));
   if (M.vars.some((v) => !N.vars.includes(v)) || extra.length !== 1)
@@ -129,7 +134,7 @@ export const exE: Rule<Record<string, never>> = {
 };
 
 /** `=I` as a start line: a context of your choice and the term typed (like `hyp`'s formula). */
-export interface EqIStart { tree: Tree; focus: number; vars: string[]; hyps: Hyp[]; term: Term }
+export interface EqIStart { tree: Tree; focus: number; vars: string[]; hyps: Hyp[]; opened?: Addr[]; term: Term }
 
 export const eqI: Rule<Partial<EqIStart>> = {
   id: 'eqI', name: '=I', group: 'Quantifiers', premises: 0, lean: 'eq_intro',
@@ -138,20 +143,21 @@ export const eqI: Rule<Partial<EqIStart>> = {
     '⊢ t : base, in its view with no hypotheses (W adds them).',
   apply(env, _prem, p, [t]) {
     if (p.term) {
-      const tree = sortNodes(need(p.tree, 'tree')), focus = need(p.focus, 'focus'), vars = sortVars(need(p.vars, 'variables'));
-      const hyps = need(p.hyps, 'hypotheses');
-      checkCtx(env, tree, vars, hyps);
+      need(p.vars, 'variables');
+      const P = startPlace(p), focus = need(p.focus, 'focus'), hyps = need(p.hyps, 'hypotheses');
+      checkCtx(env, P, hyps);
       let ty: Ty;
       try {
-        ty = termType(env, p.term, { tree, vars }, focus);
+        ty = termType(env, p.term, P, focus);
       } catch (e) {
         return fail(`the term: ${(e as Error).message}`);
       }
       if (ty.k !== 'base') fail('= is at type ι');
-      return { tree, focus, vars, hyps, concl: { k: 'eq', a: p.term, b: p.term } };
+      return { ...P, focus, hyps, concl: { k: 'eq', a: p.term, b: p.term } };
     }
     if (t.ty.k !== 'base') fail('= is at type ι');
-    return { tree: t.tree, focus: t.focus, vars: t.vars, hyps: [], concl: { k: 'eq', a: t.term, b: t.term } };
+    if (frozenOf(t).length) fail('the term line has frozen nodes (a term\'s own branch): close them first');
+    return { ...placeOf(t), focus: t.focus, hyps: [], concl: { k: 'eq', a: t.term, b: t.term } };
   },
 };
 

@@ -53,6 +53,10 @@ export function contentNode(y: Addr): number | undefined {
 export function extras(frozen: number[], opened: Addr[]): { frozen?: number[]; opened?: Addr[] } {
   return { ...(frozen.length ? { frozen } : {}), ...(opened.length ? { opened } : {}) };
 }
+/** A view without its focus: tree, variables, and its frozen nodes and openings if it has any.
+ *  Rules build their conclusions from it, so nothing of the context is dropped. */
+export const placeOf = (v: View): { tree: Tree; vars: string[]; frozen?: number[]; opened?: Addr[] } =>
+  ({ tree: v.tree, vars: v.vars, ...extras(frozenOf(v), openedOf(v)) });
 
 /** A formula line's judgement. */
 export interface Judgement extends View {

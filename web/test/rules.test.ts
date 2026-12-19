@@ -20,9 +20,9 @@ const text = (j: Judgement) => printText(j.concl, j.focus);
 describe('contexts', () => {
   it('rules with two premises need one context', () => {
     const a = J([0, 1], 0, [[0, 'p']], 'p -> q'), b = J([0], 0, [[0, 'p']], 'p');
-    expect(() => applyLine(env(), [a, b], 'impE', {})).toThrow('same tree, variables and hypotheses');
+    expect(() => applyLine(env(), [a, b], 'impE', {})).toThrow('same tree, variables, openings and hypotheses');
     const c = J([0, 1], 0, [], 'p');
-    expect(() => applyLine(env(), [a, c], 'impE', {})).toThrow('same tree, variables and hypotheses');
+    expect(() => applyLine(env(), [a, c], 'impE', {})).toThrow('same tree, variables, openings and hypotheses');
     expect(text(applyLine(env(), [J([0, 1], 0, [[0, 'p']], 'p'), a], 'impE', {}))).toBe('q');
   });
   it('W adds nodes and hypotheses, and keeps the old ones', () => {

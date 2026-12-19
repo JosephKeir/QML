@@ -16,7 +16,7 @@ const E: Record<string, Entry> = {
   topI: { schema: '⟹ (T, H) ⊢_x ⊤' },
   lem: { schema: '⟹ (T, H) ⊢_x φ ∨ ¬φ', why: 'The logic is classical.' },
   W: { schema: '(T, H) ⊢_x φ ⟹ (T′, H′) ⊢_x φ',
-    conditions: 'T ⊆ T′ and H ⊆ H′: more nodes, more variables, more hypotheses.',
+    conditions: 'T ⊆ T′ and H ⊆ H′: more nodes, more variables, more openings, more hypotheses.',
     why: 'Rules with several premises need them in one context; W, or a larger start, gets them there.' },
   andI: { schema: '(T, H) ⊢_x φ,  (T, H) ⊢_x ψ ⟹ (T, H) ⊢_x φ ∧ ψ' },
   andE1: { schema: '(T, H) ⊢_x φ ∧ ψ ⟹ (T, H) ⊢_x φ' },
@@ -30,8 +30,8 @@ const E: Record<string, Entry> = {
   botE: { schema: '(T, H) ⊢_x ⊥ ⟹ (T, H) ⊢_y φ,  for any node y of T',
     why: '⊥ is global: a contradiction anywhere in the tree sequent makes the whole of it impossible.' },
   nuI: { schema: '(T + c, H) ⊢_x φ ⟹ (T, H) ⊢_x ν_m φ[c := ▢0]',
-    conditions: 'c is a leaf of the tree, a child of m; the focus x is not c; no hypothesis or variable ' +
-      'sits at c, and no hypothesis mentions it.',
+    conditions: 'c is a leaf of the tree, a child of m; the focus x is not c; no hypothesis, variable or ' +
+      'opening sits at c, and no hypothesis or opening mentions it.',
     why: 'Nothing is assumed about the new successor c, so φ holds at every successor of m.' },
   nuE: { schema: '(T, H) ⊢_x ν_m φ ⟹ (T, H) ⊢_x φ[▢0 := l]',
     conditions: 'l is a node of T with an arrow m → l. Which arrows there are depends on the system ' +
@@ -39,9 +39,16 @@ const E: Record<string, Entry> = {
   gotoI: { schema: '(T, H) ⊢_t φ ⟹ (T, H) ⊢_s @t φ', conditions: 's → t is an arrow of T.' },
   gotoE: { schema: '(T, H) ⊢_x @t φ ⟹ (T, H) ⊢_t φ', conditions: 'x → t is an arrow of T.' },
   D: { schema: '(T + c, H) ⊢_x φ ⟹ (T, H) ⊢_x φ',
-    conditions: 'Needs D. c is a leaf, not the focus, no variable sits at it, and neither the hypotheses ' +
-      'nor φ mention it.',
+    conditions: 'Needs D. c is a leaf, not the focus, no variable or opening sits at it, and neither the ' +
+      'hypotheses, the openings nor φ mention it.',
     why: 'In D every node has a successor, so assuming one costs nothing.' },
+  opnI: { schema: '(T + y, H) ⊢_x φ ⟹ (T + y, H) ⊢_x ◇⁰_y φ',
+    conditions: 'y, a possible content o⦃t⦄, is opened in the context (T + y).',
+    why: 'Opened, y is a value where it lives: assumed present. ◇⁰_y φ says so, and that φ holds of it.' },
+  opnE: { schema: '(T, H) ⊢_x ◇⁰_y φ,  (T + y, H ∪ {φ@x}) ⊢_x χ ⟹ (T, H) ⊢_x χ',
+    conditions: 'The second line is the first\'s context with y opened and φ assumed at the focus; χ must ' +
+      'make sense without y opened (it may still mention y in a ◇⁰).',
+    why: 'Like ∃E: y\'s presence is taken as an assumption (the opening) and discharged.' },
   boxI: { schema: '(T + c, H) ⊢_c φ ⟹ (T, H) ⊢_m □φ', conditions: 'c is a leaf, a child of m; as for νI.' },
   boxE: { schema: '(T, H) ⊢_x □φ ⟹ (T, H) ⊢_l φ', conditions: 'x → l is an arrow of T.' },
   diaI: { schema: '(T, H) ⊢_l φ ⟹ (T, H) ⊢_s ◇φ', conditions: 's → l is an arrow of T.' },
@@ -94,9 +101,22 @@ const E: Record<string, Entry> = {
     why: 'A necessary object: a value at every successor. A frozen branch is moved into but not out of ' +
       '(no B or 5 arrows back), so the value does not depend on where the successor leads. □c is ν. @▢0 c: ' +
       'make c at c*, then atm, then nutm.' },
+  diaT: { schema: 'T + c* + x⦃c⦄ ⊢_c u : A ⟹ T ⊢_s ◇_x u : ◇A[c := ▢0]',
+    conditions: 'c* is a frozen leaf, a child of s, and the only content opened at c is x⦃c⦄, x : ◇X held at ' +
+      's; no variable sits at c, and nothing else mentions it.',
+    why: 'A possible object built on x: present where x is, its content u (it redescribes x\'s contents, ' +
+      'never makes a new one). ◇_o o⦃▢0⦄ is o itself, written out in full.' },
   Wt: { schema: 'T ⊢_x t : A ⟹ T′ ⊢_x t : A',
-    conditions: 'T ⊆ T′: more nodes, more variables. New nodes may be frozen; a frozen one may be thawed. A ' +
-      'term line has no hypotheses.' },
+    conditions: 'T ⊆ T′: more nodes, more variables, more openings. New nodes may be frozen; a frozen one ' +
+      'may be thawed. A term line has no hypotheses.' },
+  diaXI: { schema: '(T + x⦃l⦄, H) ⊢_l φ ⟹ (T + x⦃l⦄, H) ⊢_s ◇_x φ',
+    conditions: 's → l is an arrow of T, x is held at s, and x⦃l⦄ is opened.',
+    why: '◇_x φ := ◇◇⁰_{x⦃▢0⦄} φ: a successor where x is present, with φ of it (Lean WFF.diaX).' },
+  diaXE: { schema: '(T, H) ⊢_s ◇_x φ,  (T + c + x⦃c⦄, H ∪ {φ@c}) ⊢_c ψ ⟹ (T, H) ⊢_s ◇_x ψ',
+    conditions: 'c is a new leaf, a child of s, with x⦃c⦄ opened. As ◇E, with x\'s content carried along.' },
+  diaXEs: { schema: '(T, H) ⊢_s ◇_x φ,  (T + c + x⦃c⦄, H ∪ {φ@c}) ⊢_z χ ⟹ (T, H) ⊢_z χ',
+    conditions: 'c is a new leaf, a child of s, with x⦃c⦄ opened; χ does not mention c, and z is not c ' +
+      '(⊥ may be at c). As ◇E*, with x\'s content carried along.' },
   negI: { schema: '(T, H ∪ {φ@y}) ⊢ ⊥ ⟹ (T, H) ⊢_y ¬φ' },
   raa: { schema: '(T, H ∪ {¬φ@y}) ⊢ ⊥ ⟹ (T, H) ⊢_y φ' },
 };
@@ -155,7 +175,8 @@ export function explainHtml(): string {
     'linked). Lean: <code>Tree.Arrow</code>.</p>' +
     '<h3>Schemas</h3><p><span class="math">(T, H) ⊢_x φ</span>: tree T, hypotheses H (each at a node), ' +
     'focus x. <span class="math">T + c</span>: T with a leaf c added; <span class="math">T + y</span>: ' +
-    'T with a variable y declared at the focus. <span class="math">T ⊢_x t : A</span>: a term line.</p>';
+    'T with a variable y declared at the focus; <span class="math">T + o⦃t⦄</span>: T with the possible ' +
+    'content o⦃t⦄ opened. <span class="math">T ⊢_x t : A</span>: a term line.</p>';
   for (const g of groups) {
     const rs = RULES.filter((x) => x.group === g);
     if (!rs.length) continue;

@@ -1,18 +1,16 @@
 /** The connective rules (Lean `and_intro` … `bot_elim`), each keeping its premises' context. */
-import { hasHyp, sameCtx, sameHyps, unionHyps, type Judgement } from '../core/line';
-import { sameTree } from '../core/tree';
+import { hasHyp, placeOf, sameCtx, sameHyps, sameView, unionHyps, type Judgement } from '../core/line';
 import { sameWFF, type WFF } from '../core/syntax';
 import { fail, need, wfOr, type Rule } from './rule';
 
 /** Rules with several premises take one context: the same tree, hypotheses and focus. */
 function oneContext(a: Judgement, b: Judgement): void {
   if (!sameCtx(a, b))
-    fail('the lines must have the same tree, variables and hypotheses: weaken one (W), or start it in a ' +
-      'larger context');
+    fail('the lines must have the same tree, variables, openings and hypotheses: weaken one (W), or start ' +
+      'it in a larger context');
   if (a.focus !== b.focus) fail('the lines must have the same focus');
 }
-const keep = (L: Judgement, concl: WFF): Judgement =>
-  ({ tree: L.tree, focus: L.focus, vars: L.vars, hyps: L.hyps, concl });
+const keep = (L: Judgement, concl: WFF): Judgement => ({ ...placeOf(L), focus: L.focus, hyps: L.hyps, concl });
 
 export const andI: Rule<Record<string, never>> = {
   id: 'andI', name: '∧I', group: 'Connectives', premises: 2, lean: 'and_intro',
@@ -96,7 +94,7 @@ export const botE: Rule<{ node: number; fml: WFF }> = {
     if (!L.tree.includes(n)) fail(`node ${n} is not in the tree`);
     wfOr(env, f, L, n, 'the formula');
     const note = n === L.focus ? undefined : [`⊥ at ${L.focus}, used at ${n}`];
-    return { tree: L.tree, focus: n, vars: L.vars, hyps: L.hyps, concl: f, note };
+    return { ...placeOf(L), focus: n, hyps: L.hyps, concl: f, note };
   },
 };
 
@@ -109,7 +107,8 @@ export function orECases(prem: Judgement[]): [number, number, number] | string {
   // Why `l` and `r` are not the cases of `maj` (an ∨ line), or ''.
   const fits = (maj: Judgement & { concl: { k: 'or'; a: WFF; b: WFF } }, l: Judgement, r: Judgement): string => {
     for (const [x, d, side] of [[l, maj.concl.a, 'left'], [r, maj.concl.b, 'right']] as const) {
-      if (!sameTree(x.tree, maj.tree) || x.focus !== maj.focus) return `the ${side} case must have the same tree and focus`;
+      if (!sameView(x, maj) || x.focus !== maj.focus)
+        return `the ${side} case must have the same tree, variables, openings and focus`;
       if (!sameHyps(x.hyps, unionHyps(maj.hyps, [{ node: maj.focus, f: d }])))
         return `the ${side} case's hypotheses must be those of the ∨ line, with its disjunct added at the focus`;
     }
