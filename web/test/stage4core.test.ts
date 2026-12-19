@@ -100,7 +100,7 @@ describe('stage 4a well-formedness', () => {
     expect(wfProblem(env(), F('all p:<>base <>_p P(p{#0})'), { tree: [0], vars: [] }, 0)).toBe('');
     expect(wfProblem(env(), F('all p:<>base <>0_{p{1}} all z @1 P(p{1})'), { tree: [0, 1], vars: [] }, 0)).toBe('');
     expect(wfProblem(env(), F('all p:<>base all z <>0_{z{1}} @1 P(p{1})'), { tree: [0, 1], vars: [] }, 0))
-      .toMatch('needs a possible object');
+      .toMatch('need a possible object');
   });
   it('diatm: built on an object held at the focus, its content opened in the body', () => {
     expect(termType(env(), T('<>_o o{#0}'), { tree: [0], vars: ['o'] }, 0)).toEqual(DIAI);
@@ -127,5 +127,30 @@ describe('stage 4a substitution', () => {
     expect(sameView(a, { ...a, opened: [] })).toBe(true);
     expect(sameView(a, { ...a, opened: [cont('o', 1)] })).toBe(false);
     expect(sameView({ ...a, opened: [cont('o', 1), cont('o', 1)] }, { ...a, opened: [cont('o', 1)] })).toBe(true);
+  });
+});
+
+describe('stage 4a: writing ◇_y at node 0 (the messages point to the right forms)', () => {
+  const prob = (s: string) => {
+    try { return wfProblem(env(), F(s), P01, 0); } catch (e) { return (e as Error).message; }
+  };
+  it('the two forms that work', () => {
+    expect(prob('<>_o P(o{#0})')).toBe('');
+    expect(prob('<> <>0_{o{#0}} P(o{#0})')).toBe('');
+    expect(prob('<>0_{o{1}} @1 P(o{1})')).toBe('');
+  });
+  it('a content as ◇_\'s subscript', () => {
+    expect(prob('<>_{o{1}} P(o{1})')).toMatch('o⦃1⦄ is of type ι: it is a content. ◇_y takes y itself');
+    expect(prob('[]_{o{1}} P(o{1})')).toMatch('it is a content');
+    // a content that is itself a possible object is fine: q:◇◇ι
+    expect(prob('<>0_{q{1}} @1 <>_{q{1}} P(q{1}{#0})')).toBe('');
+  });
+  it('an existing node\'s content inside ◇', () => {
+    const m = prob('<> <>0_{o{1}} P(o{1})');
+    expect(m).toMatch('lives at node 1, but is read at the new branch');
+    expect(m).toMatch('the new world is #0');
+  });
+  it('a content not opened', () => {
+    expect(prob('@1 P(o{1})')).toMatch('by ◇⁰, <>0_{o{1}} @1 φ');
   });
 });

@@ -69,7 +69,7 @@ describe('stage 3 well-formedness', () => {
     expect(wfProblem(env(), F('all y:[]base []P(y)'), { tree: [0], vars: [] }, 0)).toMatch('a variable bound at node 0 is read');
     expect(wfProblem(env(), F('P(y_1)', 1), { tree: t, vars: ALL }, 1)).toBe('');
     expect(wfProblem(env(), F('@1 P(y_1)'), { tree: t, vars: ALL }, 0)).toBe('');
-    expect(wfProblem(env(), F('P(y_1)'), { tree: t, vars: ALL }, 0)).toMatch('the address lives at node 1, but is read at node 0');
+    expect(wfProblem(env(), F('P(y_1)'), { tree: t, vars: ALL }, 0)).toMatch('the address y_1 lives at node 1, but is read at node 0');
     expect(wfProblem(env(), F('P(p.2) & P(a@1)'), { tree: t, vars: ALL }, 0)).toMatch('lives at node 1');
     expect(wfProblem(env(), F('P(p.2) & @1 P(a@1)'), { tree: t, vars: ALL }, 0)).toBe('');
     expect(() => F('P(p.3)')).toThrow('a pair has the components .1 and .2');

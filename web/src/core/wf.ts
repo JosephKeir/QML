@@ -42,6 +42,8 @@ export class WfError extends Error {}
 
 /** How a node is named in messages: virtual nodes are new branches (a `ν`'s, or a term's own). */
 export const nodeName = (n: number): string => (n < 0 ? 'the new branch' : String(n));
+/** The same with its noun: `node 1`, `the new branch`. */
+export const placeName = (n: number): string => (n < 0 ? 'the new branch' : `node ${n}`);
 
 /** What a line stands in: its tree, variables, frozen nodes and opened contents (free roots). */
 export interface Place { tree: Tree; vars: string[]; frozen?: number[]; opened?: Addr[] }
@@ -78,7 +80,7 @@ class Checker {
   /** A world reference that must be a node in view, one move from `from` (when given). */
   private target(V: View, w: WRef, what: string, from?: number): number {
     if (isBnd(w)) throw new WfError(`▢${w.bnd} has no ν binding it`);
-    if (!V.ns.includes(w.free)) throw new WfError(`${what}: node ${nodeName(w.free)} is not in the tree`);
+    if (!V.ns.includes(w.free)) throw new WfError(`${what}: ${placeName(w.free)} is not in the tree`);
     if (from !== undefined && !this.arrow(V, from, w.free))
       throw new WfError(`${what} needs an arrow ${nodeName(from)} → ${nodeName(w.free)}`);
     return w.free;
@@ -144,7 +146,8 @@ class Checker {
           ty = openTy(ty.a, { free: w });
           pos = w;
           if (!(wit && i === a.steps.length - 1) && !V.op.has(addrKey(here, binders)))
-            throw new WfError(`${what} is not opened here (it is a value only where opened: ◇⁰ or the context)`);
+            throw new WfError(`${what} is not opened here (it is a value only where opened: by ◇⁰, ` +
+              '<>0_{o{1}} @1 φ; by ◇_o, <>_o φ with o{#0} in φ; or in the context\'s opened field)');
           break;
         }
       }
@@ -158,10 +161,20 @@ class Checker {
       case 'var': {
         const { ty, pos } = this.addr(V, t.v, binders);
         if (pos !== at) {
-          const r = t.v.root, tail = ` read at node ${nodeName(at)} (a variable is visible only at its own node)`;
-          if (t.v.steps.length) throw new WfError(`the address lives at node ${nodeName(pos)}, but is${tail}`);
-          if ('free' in r) throw new WfError(`${r.free} lives at node ${nodeName(pos)}, but is${tail}`);
-          throw new WfError(`a variable bound at node ${nodeName(pos)} is${tail}`);
+          const r = t.v.root, last = t.v.steps[t.v.steps.length - 1];
+          let hint = 'a variable is visible only at its own node';
+          if (last?.k === 'dia') {
+            hint = at < 0 && pos >= 0
+              ? `inside ◇, □ and ν the new world is #0: a content there is written o{#0}; ${addrText(t.v, binders)} is ` +
+                `the content at node ${pos}, read there with @${pos}`
+              : `a content is read at its own world${pos >= 0 ? `: @${pos} …` : ''}`;
+          }
+          const tail = ` read at ${placeName(at)} (${hint})`;
+          if (t.v.steps.length) {
+            throw new WfError(`the address ${addrText(t.v, binders)} lives at ${placeName(pos)}, but is${tail}`);
+          }
+          if ('free' in r) throw new WfError(`${r.free} lives at ${placeName(pos)}, but is${tail}`);
+          throw new WfError(`a variable bound at ${placeName(pos)} is${tail}`);
         }
         if (ty.k !== 'base') this.ty(V, ty, at);
         return ty;
@@ -187,7 +200,7 @@ class Checker {
         const { ty, pos } = this.addr(V, t.x, binders);
         const what = `◇_${addrText(t.x, binders)}`;
         if (ty.k !== 'dia') throw new WfError(`${what} needs a possible object (of a ◇ type), not one of ${tyText(ty)}`);
-        if (pos !== at) throw new WfError(`${what}: the possible object is held at node ${nodeName(pos)}, not at ${nodeName(at)}`);
+        if (pos !== at) throw new WfError(`${what}: the possible object is held at ${placeName(pos)}, not at ${placeName(at)}`);
         const [V2, c] = this.branch(V, at, true);
         const cont: Addr = { root: t.x.root, steps: [...t.x.steps, { k: 'dia', w: { free: c } }] };
         const A = this.term(withOpened(V2, addrKey(cont, binders)), openTerm(t.b, { free: c }), c, binders);
@@ -237,6 +250,18 @@ class Checker {
       case 'opn': {
         const last = g.y.steps[g.y.steps.length - 1];
         if (last?.k !== 'dia') throw new WfError(`◇⁰ opens a possible content o⦃t⦄, not ${addrText(g.y, binders)}`);
+        // The holder must be a possible object; a content of the wrong type is most likely ◇_ given a
+        // content where it takes the possible object itself (◇_y φ := ¬□¬◇⁰_{y⦃▢0⦄} φ).
+        const holder: Addr = { root: g.y.root, steps: g.y.steps.slice(0, -1) };
+        const hty = this.addr(V, holder, binders, true).ty;
+        if (hty.k !== 'dia') {
+          const h = addrText(holder, binders);
+          throw new WfError(`◇⁰ and ◇_ need a possible object (of a ◇ type), but ${h} is of type ${tyText(hty)}` +
+            (holder.steps[holder.steps.length - 1]?.k === 'dia'
+              ? `: it is a content. ◇_y takes y itself, <>_y φ, with y{#0} in φ for its content at the new ` +
+                'world (at node 1: <>0_{y{1}} @1 φ)'
+              : ''));
+        }
         this.addr(V, g.y, binders, true);
         this.fml(withOpened(V, addrKey(g.y, binders)), g.b, at, binders);
         return;

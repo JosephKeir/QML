@@ -199,7 +199,10 @@ function renderComposer() {
     'content <code>o{1}</code> (o⦃1⦄, o\'s content at 1, a value only where opened: the <i>opened</i> field, ' +
     'or ◇⁰); <code>&lt;&gt;0_{o{1}} φ</code> (◇⁰<sub>o⦃1⦄</sub> φ), <code>&lt;&gt;_o φ</code> (◇<sub>o</sub> φ), ' +
     '<code>[]_o φ</code> (□<sub>o</sub> φ); the term <code>&lt;&gt;_o u</code> (◇<sub>o</sub> u, u at its own ' +
-    'branch #0 with o{#0} opened).</p>';
+    'branch #0 with o{#0} opened). With <code>y: &lt;&gt;base</code> at node 0 and 0 → 1: ' +
+    '<code>&lt;&gt;_y P(y{#0})</code> (at some successor y is present and its content is P; inside ◇ ' +
+    'the new world is #0), or <code>&lt;&gt;0_{y{1}} @1 P(y{1})</code> (y is present at node 1 and ' +
+    'its content there is P).</p>';
   $('#composer').innerHTML = h;
   renderDetail();
 }

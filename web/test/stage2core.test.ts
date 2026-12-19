@@ -88,7 +88,7 @@ describe('well-formedness with variables', () => {
   });
   it('a bound variable is read at its quantifier\'s node: □∀x P(x), not ∀x □P(x)', () => {
     expect(wf('[] all u P(u)', 0, [])).toBe('');
-    expect(wf('all u [] P(u)', 0, [])).toMatch('bound at node 0 is read at node the new branch');
+    expect(wf('all u [] P(u)', 0, [])).toMatch('bound at node 0 is read at the new branch');
     expect(wf('all u @0 P(u)', 0, [], { T: true })).toBe('');
   });
   it('symbols with their arities', () => {

@@ -1126,6 +1126,10 @@ spike items 3–4; then the same steps.
   written in full (`q{1}` at 2 is `q⦃1⦄⦃2⦄`); a copied line's openings, and `W`'s premise's, come
   along; every start rule and `W`/`Wt` pass `opened`.
 * Rows show a node's openings after its variables, in teal (`.opn`, `#0b7285`), not in formulas.
+* Messages (2026-12-19, from trying the page): `◇_` given a content of type ι says it takes the
+  possible object itself (`<>_y φ` with `y{#0}` in φ, or `<>0_{y{1}} @1 φ` for node 1); a node's
+  content read inside ◇ says the new world is `#0`; “not opened” lists the three ways to open; the
+  help text has both forms as an example.
 * Palette: `◇⁰I` and `◇ₓI` choose the content among the line's openings (`◇ₓI`'s at the focus) and
   `◇ₓI` its source; `◇⁰E` is offered on lines with different openings; `diatm` needs the focus at a
   frozen leaf with one content opened there.  The derived rules are named `◇ₓI`, `◇ₓE`, `◇ₓE*`.
