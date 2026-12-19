@@ -412,13 +412,14 @@ function expand(f: Surface, depth: number, focus: Place, names: string[], sig: S
     case 'eqh': {
       // s ≡ t: Lean's WFF.eqH at the sides' type, read at the focus (plan §11.3)
       const a = resolveTerm(f.a, names, sig), b = resolveTerm(f.b, names, sig);
-      if (!ti.vars) throw new ParseError('≡ needs the variables\' types (type it where a line is built)');
-      const cx = { vars: ti.vars, binders: ti.binders };
+      // Bound variables are typed by their quantifiers; free ones need the declared types.
+      const cx = { vars: ti.vars ?? {}, binders: ti.binders };
       let Ta: Ty, Tb: Ty;
       try {
         Ta = termTy(a, depth, cx);
         Tb = termTy(b, depth, cx);
       } catch (e) {
+        if (!ti.vars) throw new ParseError('≡ needs the variables\' types (type it where a line is built)');
         throw new ParseError(`≡: ${(e as Error).message}`);
       }
       if (!deepEqual(Ta, Tb)) {

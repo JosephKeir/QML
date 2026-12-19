@@ -1288,6 +1288,22 @@ Next: 4b (`≡` and the strong laws), from its spike (§11.4 items 3–4).
   box at 4's lift.  Thirteen of them are export checks in `QML_v14_WebExamples` (`checks.ts`);
   tests in `test/export.test.ts`; 214 in all.
 
+**4b step 6, examples: done (2026-12-19).** Five worked examples, Ex28–32 in `QML_v14_WebExamples`,
+each a theorem at the root (axioms `propext`, `Quot.sound`):
+* Ex28: `∀o:◇ι o ≡ o` by `≡refl` (`≡` at `◇ι` written out: wherever either is present, both are);
+* Ex29: Leibniz at `□ι`, `∀y z:□ι (y ≡ z → □P(y_▢0) → □P(z_▢0))`, by `≡E`;
+* Ex30: comprehension gives the Barcan form for necessary objects, `(∀y:□ι □P(y_▢0)) → □∀x P(x)`
+  (`law`, `∀E` at `@1 n`, `∃E`, `=E`, `∀I` at node 1, `□I`);
+* Ex31: necessity of distinctness, `∀y z:□ι (¬y ≡ z → □¬(y_▢0 = z_▢0))`, by `law (inj)` from
+  `@1 (y_1 = z_1)`;
+* Ex32: naming gives the possibilist form, `◇∃x P(x) → ∃o:◇ι ◇_o P(o⦃▢0⦄)`, by contradiction (in K the
+  witness is at the successor and the conclusion at the root, so `⊥`, which is global, carries the
+  argument through `∃E` at node 1, naming at `(0, 1)`, `∃E` on `o`, `◇⁰E` on `o⦃1⦄`, `◇E*`, RAA);
+  `≡symm` at ι turns `o⦃1⦄ = n` round.
+* Found on the way: a goal `all p:<>base p == p` (only bound variables) needed the variable registry;
+  `≡` now asks for it only when a side has a free variable.
+* Stage 4b is complete.
+
 ### 11.7 Decisions (user, 2026-12-19)
 
 1. **Split** into 4a (possible objects) and 4b (`≡`, strong laws): agreed.

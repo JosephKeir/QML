@@ -50,6 +50,8 @@ const tvars = (o: Record<string, [number, string]>): VarRegistry =>
 /** A typed term, and an address. */
 const TT = (text: string) => parseTerm(text, FO_SIG);
 const TA = (text: string): Addr => (TT(text) as { v: Addr }).v;
+/** Formulas with `≡`, typed with the example's variables (stage 4b). */
+const GV = (vs: VarRegistry) => (text: string, at: number) => parseAt(text, at, FO_SIG, vs);
 const A_PQ = 'all u. P(u) -> Q(u)';
 const E_ALL = 'ex u all v S(u, v)';
 
@@ -444,6 +446,118 @@ export const EXAMPLES: Example[] = [
       { rule: 'allI', cites: [6], params: { x: 'o' } },
     ],
   },
+  /* Stage 4b: ≡ and the strong laws (plan §11.6 step 6). */
+  {
+    name: '≡ at ◇ι: ∀o:◇ι o ≡ o, by ≡refl (wherever either is present, both are, with = contents)',
+    goal: 'all p:<>base p == p', sys: {}, registry: { 0: null }, sig: FO_SIG, vars: tvars({ o: [0, '<>base'] }),
+    steps: [
+      { rule: 'eqhRefl', params: { ...V([0], 0, ['o']), term: TT('o') } },
+      { rule: 'allI', cites: [1], params: { x: 'o' } },
+    ],
+  },
+  ((vs = tvars({ y: [0, '[]base'], z: [0, '[]base'] }), E = GV(vs)) => ({
+    name: 'Leibniz at □ι: ∀y z:□ι (y ≡ z → □P(y_▢0) → □P(z_▢0)), by ≡E',
+    goal: 'all y:[]base all z:[]base (y == z -> [] P(y_#0) -> [] P(z_#0))', sys: {}, registry: { 0: null },
+    sig: FO_SIG, vars: vs,
+    steps: [
+      { rule: 'hyp', params: { ...V([0], 0, ['y', 'z'], [{ node: 0, f: E('[] P(y_#0)', 0) }]), fml: E('y == z', 0) } },
+      { rule: 'hyp', params: { ...V([0], 0, ['y', 'z'], [{ node: 0, f: E('y == z', 0) }]), fml: E('[] P(y_#0)', 0) } },
+      { rule: 'eqhE', cites: [1, 2], params: { fml: E('[] P(z_#0)', 0) } },
+      { rule: 'impI', cites: [3], params: { fml: E('[] P(y_#0)', 0) } },
+      { rule: 'impI', cites: [4], params: { fml: E('y == z', 0) } },
+      { rule: 'allI', cites: [5], params: { x: 'z' } },
+      { rule: 'allI', cites: [6], params: { x: 'y' } },
+    ],
+  }))(),
+  ((vs = tvars({ n: [1, 'base'], z: [0, '[]base'] })) => {
+    const BH = G('all y:[]base [] P(y_#0)', 0), EH = GV(vs)('@1 (z_1 = n)', 0);
+    const c1 = V([0, 1], 0, ['n'], [{ node: 0, f: BH }]);
+    const c2 = V([0, 1], 0, ['n', 'z'], [{ node: 0, f: BH }, { node: 0, f: EH }]);
+    return {
+      name: 'Comprehension (strong surjective K, necessary objects): ∀y:□ι □P(y_▢0) → □∀x P(x)',
+      goal: '(all y:[]base [] P(y_#0)) -> [] all u P(u)', sys: { strong: { 'onto.box.edge': true } },
+      registry: { 0: null, 1: 0 }, sig: FO_SIG, vars: vs,
+      steps: [
+        { rule: 'law', params: { ...c1, law: 'onto', half: 'box', kind: 'edge', other: 1, ty: parseTy('[]base') } },
+        { rule: 'allE', cites: [1], params: { term: TT('@1 n') } },
+        { rule: 'hyp', params: { ...c2, fml: EH } },
+        { rule: 'gotoE', cites: [3] },
+        { rule: 'hyp', params: { ...c2, fml: BH } },
+        { rule: 'allE', cites: [5], params: { term: TT('z') } },
+        { rule: 'boxE', cites: [6], params: { target: 1 } },
+        { rule: 'eqE', cites: [4, 7], params: { fml: G('P(n)', 1) } },
+        { rule: 'gotoI', cites: [8], params: { source: 0 } },
+        { rule: 'exE', cites: [2, 9] },
+        { rule: 'gotoE', cites: [10] },
+        { rule: 'allI', cites: [11], params: { x: 'n' } },
+        { rule: 'boxI', cites: [12] },
+        { rule: 'impI', cites: [13], params: { fml: BH } },
+      ],
+    };
+  })(),
+  ((vs = tvars({ y: [0, '[]base'], z: [0, '[]base'] }), E = GV(vs)) => {
+    const N = { node: 0, f: E('~ y == z', 0) }, Q1 = { node: 1, f: E('y_1 = z_1', 1) };
+    return {
+      name: 'Necessity of distinctness (strong injective K): ∀y z:□ι (¬y ≡ z → □¬(y_▢0 = z_▢0))',
+      goal: 'all y:[]base all z:[]base (~ y == z -> [] ~(y_#0 = z_#0))', sys: { strong: { 'inj.box.edge': true } },
+      registry: { 0: null, 1: 0 }, sig: FO_SIG, vars: vs,
+      steps: [
+        { rule: 'hyp', params: { ...V([0, 1], 1, ['y', 'z'], [N]), fml: Q1.f } },
+        { rule: 'gotoI', cites: [1], params: { source: 0 } },
+        { rule: 'lawInj', cites: [2], params: { kind: 'edge', other: 1, fml: E('y == z', 0) } },
+        { rule: 'hyp', params: { ...V([0, 1], 0, ['y', 'z'], [Q1]), fml: N.f } },
+        { rule: 'impE', cites: [4, 3] },
+        { rule: 'negI', cites: [5], params: { node: 1, fml: Q1.f } },
+        { rule: 'boxI', cites: [6] },
+        { rule: 'impI', cites: [7], params: { fml: N.f } },
+        { rule: 'allI', cites: [8], params: { x: 'z' } },
+        { rule: 'allI', cites: [9], params: { x: 'y' } },
+      ],
+    };
+  })(),
+  ((vs = tvars({ n: [1, 'base'], o: [0, '<>base'] })) => {
+    const E = GV(vs), D = { node: 0, f: G('<> ex u P(u)', 0) }, NG = { node: 0, f: G('~ ex p:<>base <>_p P(p{#0})', 0) };
+    const X = { node: 1, f: G('ex u P(u)', 1) }, PN = { node: 1, f: E('P(n)', 1) };
+    const OE = { node: 0, f: E('@1 <>0_{o{1}} (o{1} = n)', 0) }, EQ = { node: 1, f: E('o{1} = n', 1) };
+    const base = [D, NG, X];
+    const inner = [...base, PN, OE, EQ];
+    const op = { opened: [TA('o{1}')] };
+    return {
+      name: 'Naming (strong surjective K, possible objects): ◇∃x P(x) → ∃o:◇ι ◇_o P(o⦃▢0⦄)',
+      goal: '<> ex u P(u) -> ex p:<>base <>_p P(p{#0})', sys: { strong: { 'onto.dia.edge': true } },
+      registry: { 0: null, 1: 0 }, sig: FO_SIG, vars: vs,
+      steps: [
+        // naming at the pair (0, 1), at n's value there
+        { rule: 'law', params: { ...V([0, 1], 0, ['n'], [...base, PN]), law: 'onto', half: 'dia', kind: 'edge',
+          other: 1, ty: parseTy('<>base') } },
+        { rule: 'allE', cites: [1], params: { term: TT('@1 n') } },
+        // with o's content at 1 opened and equal to n: P(o⦃1⦄), so ◇_o P(o⦃▢0⦄), against the assumption
+        { rule: 'hyp', params: { ...V([0, 1], 1, ['n', 'o'], inner), ...op, fml: EQ.f } },
+        { rule: 'eqhSymm', cites: [3] },
+        { rule: 'hyp', params: { ...V([0, 1], 1, ['n', 'o'], inner), ...op, fml: PN.f } },
+        { rule: 'eqE', cites: [4, 5], params: { fml: E('P(o{1})', 1) } },
+        { rule: 'opnI', cites: [6], params: { y: TA('o{1}') } },
+        { rule: 'diaI', cites: [7], params: { source: 0 } },
+        { rule: 'exI', cites: [8], params: { fml: G('ex p:<>base <>_p P(p{#0})', 0), term: TT('o') } },
+        { rule: 'hyp', params: { ...V([0, 1], 0, ['n', 'o'], inner), ...op, fml: NG.f } },
+        { rule: 'impE', cites: [10, 9] },
+        { rule: 'botE', cites: [11], params: { node: 1, fml: G('F', 1) } },
+        // ◇⁰E on o's content at 1, then ∃E on o, then ∃E on n, then ◇E*
+        { rule: 'hyp', params: { ...V([0, 1], 0, ['n', 'o'], [...base, PN, OE]), fml: OE.f } },
+        { rule: 'gotoE', cites: [13] },
+        { rule: 'opnE', cites: [14, 12] },
+        { rule: 'botE', cites: [15], params: { node: 0, fml: G('F', 0) } },
+        { rule: 'exE', cites: [2, 16] },
+        { rule: 'botE', cites: [17], params: { node: 1, fml: G('F', 1) } },
+        { rule: 'hyp', params: { ...V([0, 1], 1, [], base), fml: X.f } },
+        { rule: 'exE', cites: [19, 18] },
+        { rule: 'hyp', params: { ...V([0], 0, [], [NG]), fml: D.f } },
+        { rule: 'diaEs', cites: [21, 20] },
+        { rule: 'raa', cites: [22], params: { node: 0, fml: G('ex p:<>base <>_p P(p{#0})', 0) } },
+        { rule: 'impI', cites: [23], params: { fml: D.f } },
+      ],
+    };
+  })(),
 ];
 
 export const exampleSignature = () => ({ funcs: [], rels: ['p', 'q', 'r'].map((name) => ({ name, arity: 0 })) });
