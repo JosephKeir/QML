@@ -269,7 +269,7 @@ function opnHyp(b: Builder, d: ReturnType<typeof diaXSetup>, tree: number[], hyp
 }
 
 const diaXI: Derived<{ source: number; y: Addr }> = {
-  id: 'diaXI', name: '◇_xI', premises: 1, expands: '◇⁰I, then ◇I',
+  id: 'diaXI', name: '◇ₓI', premises: 1, expands: '◇⁰I, then ◇I',
   summary: 'From ⊢ φ at l with the content x⦃l⦄ opened, and a node s with an arrow s → l (x held at s): ' +
     '◇_x φ at s.',
   build(b, _env, p) {
@@ -285,7 +285,7 @@ const diaXI: Derived<{ source: number; y: Addr }> = {
 };
 
 const diaXE: Derived<Record<string, never>> = {
-  id: 'diaXE', name: '◇_xE', premises: 2,
+  id: 'diaXE', name: '◇ₓE', premises: 2,
   expands: '◇⁰I at c; assume ◇⁰_{x⦃c⦄} φ at c and ◇⁰E; then ◇E',
   summary: 'From ⊢ ◇_x φ at s, and ⊢ ψ at a new leaf c above s with x⦃c⦄ opened and φ assumed at c (the ' +
     'same context otherwise): ◇_x ψ at s.',
@@ -304,7 +304,7 @@ const diaXE: Derived<Record<string, never>> = {
 };
 
 const diaXEs: Derived<Record<string, never>> = {
-  id: 'diaXEs', name: '◇_xE*', premises: 2,
+  id: 'diaXEs', name: '◇ₓE*', premises: 2,
   expands: 'to ⊥ at c (assuming ¬χ); assume ◇⁰_{x⦃c⦄} φ at c and ◇⁰E; then as ◇E*',
   summary: 'From ⊢ ◇_x φ at s, and ⊢ χ derived with x⦃c⦄ opened and φ assumed at a new leaf c above s ' +
     '(the same context otherwise): χ, if χ does not mention c and is not at c (⊥ may be anywhere).',
@@ -313,7 +313,7 @@ const diaXEs: Derived<Record<string, never>> = {
     let bot: Node, extra: Hyp[] = [];
     if (chi.k === 'bot') bot = B;
     else {
-      if (z === d.c) fail(`χ is at the new leaf ${d.c}: use ◇_xE, which gives ◇_x χ`);
+      if (z === d.c) fail(`χ is at the new leaf ${d.c}: use ◇ₓE, which gives ◇_x χ`);
       if (freeNodes(chi).has(d.c)) fail(`χ mentions the new leaf ${d.c}`);
       const h: Hyp = { node: z, f: neg(chi) };
       const B1 = withHyp(b, B, h);

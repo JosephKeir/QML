@@ -195,7 +195,11 @@ function renderComposer() {
     '<code>A * B</code>, <code>[]A</code>, <code>@1 A</code>, <code>nu. A</code>; <code>all y:[]base φ</code>. ' +
     'Addresses: <code>y_1</code> (y\'s value at 1, in full <code>y[1]@1</code>), <code>y_{1,#0}</code>, ' +
     '<code>p.1</code>, <code>p.2</code>. Terms: <code>[]c</code> (□c), <code>&lt;s, t&gt;</code>, <code>()</code>, ' +
-    '<code>@1 u</code>, <code>nu. u</code>.</p>';
+    '<code>@1 u</code>, <code>nu. u</code>. Possible objects: the type <code>&lt;&gt;A</code> (◇A); a ' +
+    'content <code>o{1}</code> (o⦃1⦄, o\'s content at 1, a value only where opened: the <i>opened</i> field, ' +
+    'or ◇⁰); <code>&lt;&gt;0_{o{1}} φ</code> (◇⁰<sub>o⦃1⦄</sub> φ), <code>&lt;&gt;_o φ</code> (◇<sub>o</sub> φ), ' +
+    '<code>[]_o φ</code> (□<sub>o</sub> φ); the term <code>&lt;&gt;_o u</code> (◇<sub>o</sub> u, u at its own ' +
+    'branch #0 with o{#0} opened).</p>';
   $('#composer').innerHTML = h;
   renderDetail();
 }
@@ -267,8 +271,10 @@ function ctxHtml(f: CtxField): string {
   }
   const count = (x: number) => {
     const v = (S.ch[`vars@${x}`] ?? '').split(/[,;]/).filter((y) => y.trim()).length;
+    const op = (S.ch[`open@${x}`] ?? '').split(/[,;]/).filter((y) => y.trim()).length;
     const hs = (S.ch[`hyps@${x}`] ?? '').split(/[;\n]/).filter((y) => y.trim()).length;
-    const parts = [v ? `${v} variable${v > 1 ? 's' : ''}` : '', hs ? `${hs} hypothes${hs > 1 ? 'es' : 'is'}` : ''];
+    const parts = [v ? `${v} variable${v > 1 ? 's' : ''}` : '', op ? `${op} opened` : '',
+      hs ? `${hs} hypothes${hs > 1 ? 'es' : 'is'}` : ''];
     return parts.filter(Boolean).length ? ` (${parts.filter(Boolean).join(', ')} added)` : '';
   };
   h += step(f.start ? 4 : 3, `<label>at node <select data-p="at" data-rerender="1">${M.tree.map((x) =>
@@ -276,6 +282,9 @@ function ctxHtml(f: CtxField): string {
     '<span class="help">(or click a node in the picture)</span>' +
     `<label>variables <input type="text" data-p="vars@${at}" value="${esc(S.ch[`vars@${at}`] ?? '')}" ` +
     'placeholder="e.g. y, z: []base" autocomplete="off" spellcheck="false"></label>' +
+    `<label>opened <input type="text" data-p="open@${at}" value="${esc(S.ch[`open@${at}`] ?? '')}" ` +
+    `placeholder="e.g. o (for o{${at}})" autocomplete="off" spellcheck="false" ` +
+    `title="possible contents opened here: o, for o's content at ${at} (o : ◇A held one arrow below), or a content in full"></label>` +
     (f.hyps ? `<label>hypotheses <input type="text" data-p="hyps@${at}" value="${esc(S.ch[`hyps@${at}`] ?? '')}" ` +
       'placeholder="e.g. []~p; q" autocomplete="off" spellcheck="false"></label>' : ''));
   return h + '<div class="help">The new line below shows the context as built.</div></fieldset>';
@@ -394,7 +403,7 @@ document.addEventListener('click', (ev) => {
     const f = fields(env(), S.d.lines, S.rule!, S.sel.map((i) => S.d.lines[i]), S.ch, S.abbrev)
       .find((x) => x.kind === 'context') as CtxField | undefined;
     const gone = f && ctxModelFor(env(), S.d.lines, S.ch, f).added.pop();
-    if (gone) { delete S.ch[`vars@${gone.node}`]; delete S.ch[`hyps@${gone.node}`]; }
+    if (gone) { delete S.ch[`vars@${gone.node}`]; delete S.ch[`open@${gone.node}`]; delete S.ch[`hyps@${gone.node}`]; }
     S.ch.nodes = items.slice(0, -1).join(',');
     renderDetail(); return;
   }

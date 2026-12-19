@@ -2,20 +2,22 @@
  * The new-line composer: the palette, the chosen rule's fields, and their resolution into the rule's
  * concrete parameters (plus any new nodes for the registry).  A line that starts (or `W`, which
  * grows one) has its context built step by step: copy another line's, add nodes one at a time (a
- * new child of a node already there, or a node other lines use), then give each node its variables
- * and hypotheses.  The rule itself only ever sees the resolved tree, focus, variables, hypotheses
- * and formulas.
+ * new child of a node already there, or a node other lines use), then give each node its variables,
+ * opened contents (stage 4a) and hypotheses.  The rule itself only ever sees the resolved tree,
+ * focus, variables, openings, hypotheses and formulas.
  */
 import type { Env } from '../core/env';
-import { frozenOf, isTermLine, sameCtx, sameView, unionHyps, type FormulaLine, type Hyp, type Line, type TermLine }
-  from '../core/line';
+import {
+  contentNode, frozenOf, isTermLine, openedOf, sameCtx, sameView, sortOpened, unionHyps, type FormulaLine, type Hyp,
+  type Line, type TermLine,
+} from '../core/line';
 import type { Signature } from '../core/signature';
-import { BASE, deepEqual, freeVars, type Ty } from '../core/syntax';
+import { BASE, deepEqual, freeVars, type Addr, type Ty } from '../core/syntax';
 import { badVarName, sortVars, type VarRegistry } from '../core/vars';
 import { isBnd } from '../core/syntax';
 import { arrows, leavesOf, nextNode, registered, sortNodes, type Registry, type Tree } from '../core/tree';
 import { parseAt, parseTerm, parseTy } from '../notation/parse';
-import { printText, printTyText } from '../notation/print';
+import { printAddr, printText, printTyText } from '../notation/print';
 import { ruleById, termCount } from '../rules';
 import { leafProblem } from '../rules/modal';
 import { applyLine } from '../check/check';
@@ -28,6 +30,8 @@ export interface CtxField {
   base: Tree; baseVars: string[]; baseHyps: Hyp[]; baseFocus: number;
   /** A term line's view: frozen nodes may be added (a term's own branch). */
   terms: boolean; baseFrozen: number[];
+  /** The premise's openings (W). */
+  baseOpened: Addr[];
 }
 
 export type Field =
@@ -80,6 +84,7 @@ function derivedProblem(env: Env, id: string, sel: FormulaLine[]): string {
       return c.k === 'nu' && !isBnd(c.m) && c.m.free === L.focus && c.b.k === 'goto' ? '' : 'needs ⊢ □φ';
     }
     case 'boxI': return env.reg[L.focus] === null ? 'the focus is the root: □I closes the focus, a leaf above it' : '';
+    case 'diaXI': return openedAt(L, L.focus).length ? '' : `needs a content opened at the focus, x⦃${L.focus}⦄`;
     case 'negI': case 'raa': return L.concl.k === 'bot' ? '' : 'needs ⊢ ⊥';
     default: return '';
   }
@@ -116,9 +121,17 @@ export function paletteProblem(env: Env, id: string, selAny: Line[]): string {
   if (id === 'atT' && !atSources(env, terms[0]).length) return 'no node has an arrow to the term line\'s focus';
   if (id === 'nuT' && !nuLeaves(env, terms[0]).length)
     return 'needs a frozen leaf above the focus: weaken the term line (W), adding a new frozen child';
+  if (id === 'diaT') {
+    const T = terms[0];
+    if (!frozenOf(T).includes(T.focus) || !leavesOf(T.tree, env.reg).includes(T.focus))
+      return 'needs the focus at a frozen leaf (the term\'s own branch)';
+    if (openedAt(T, T.focus).length !== 1) return `needs one content opened at the focus ${T.focus}, x⦃${T.focus}⦄`;
+  }
+  if (id === 'opnI' && !openedOf(sel[0]).length) return 'needs a content opened in the line\'s context (W opens one)';
+  if (id === 'opnE' && sel[0].concl.k !== 'opn' && sel[1].concl.k !== 'opn') return 'needs ⊢ ◇⁰_y φ';
   if (nt && sel.length && terms.some((t) => !sameView(t, sel[0]) || t.focus !== sel[0].focus))
     return 'the term line must have the formula line\'s tree, variables and focus: weaken one (W)';
-  if (r.premises === 2 && id !== 'exE' && !sameCtx(sel[0], sel[1]))
+  if (r.premises === 2 && id !== 'exE' && id !== 'opnE' && !sameCtx(sel[0], sel[1]))
     return 'the lines must have the same tree, variables and hypotheses: weaken one (W), or start it in a ' +
       'larger context';
   if (r.premises === 2 && sel[0].focus !== sel[1].focus) return 'the lines must have the same focus';
@@ -185,9 +198,25 @@ export const ctxModelFor = (env: Env, lines: Line[], ch: Record<string, string>,
   ctxModel(env, lines, ch, f.base, { terms: f.terms, baseFrozen: f.baseFrozen });
 
 function ctxField(start: boolean, hyps: boolean, base: Tree = [0], baseVars: string[] = [], baseHyps: Hyp[] = [],
-  baseFocus = 0, terms = false, baseFrozen: number[] = []): CtxField {
+  baseFocus = 0, terms = false, baseFrozen: number[] = [], baseOpened: Addr[] = []): CtxField {
   return { key: 'context', kind: 'context', label: start ? 'context' : 'grow the context', start, hyps, base,
-    baseVars, baseHyps, baseFocus, terms, baseFrozen };
+    baseVars, baseHyps, baseFocus, terms, baseFrozen, baseOpened };
+}
+
+const ctext = (y: Addr) => printAddr(y, { abbrev: true, html: false });
+
+/** A line's openings at a node. */
+export const openedAt = (L: Line, n: number): Addr[] => openedOf(L).filter((y) => contentNode(y) === n);
+
+/** One entry of an opened field at node `n`: an object `o` (its content `o⦃n⦄`), or a content in
+ *  full, `o{n}`. */
+export function parseOpening(text: string, n: number, sig?: Signature): Addr {
+  const t = parseTerm(text, sig);
+  if (t.k !== 'var' || !('free' in t.v.root))
+    throw new Error(`“${text}”: an opening is a possible object o (its content at ${n}), or a content o{${n}}`);
+  const st = t.v.steps[t.v.steps.length - 1];
+  if (st?.k === 'dia' && 'free' in st.w && st.w.free === n) return t.v;
+  return { root: t.v.root, steps: [...t.v.steps, { k: 'dia', w: { free: n } }] };
 }
 
 /** A term line's sources for `at`: nodes with an arrow to its focus. */
@@ -239,8 +268,18 @@ export function fields(env: Env, _lines: Line[], id: string, sel: Line[], ch: Re
     case 'topI': return [ctxField(true, true)];
     case 'lem': return [ctxField(true, true), { key: 'fml', label: `φ, at the focus (node ${ch.focus ?? 0})`, kind: 'fml' }];
     case 'W': return terms.length ? [ctxField(false, false, terms[0].tree, terms[0].vars, [], terms[0].focus, true,
-      frozenOf(terms[0]))]
-      : [ctxField(false, true, L.tree, L.vars, L.hyps, L.focus)];
+      frozenOf(terms[0]), openedOf(terms[0]))]
+      : [ctxField(false, true, L.tree, L.vars, L.hyps, L.focus, false, [], openedOf(L))];
+    case 'opnI': return [{ key: 'y', label: 'the content', kind: 'select',
+      options: openedOf(L).map((y, k): [string, string] => [String(k), ctext(y)]) }];
+    case 'diaXI': {
+      const A = arrows(L.tree, env.reg, env.sys);
+      return [{ key: 'y', label: 'the content', kind: 'select',
+        options: openedOf(L).map((y, k): [string, string] => [String(k), ctext(y)])
+          .filter(([k]) => contentNode(openedOf(L)[+k]) === L.focus) },
+      { key: 'source', label: 'at', kind: 'select', options: L.tree.filter((s2) => A.has(`${s2},${L.focus}`))
+        .map((s2): [string, string] => [String(s2), `${s2}  (${s2} → ${L.focus}: ${A.get(`${s2},${L.focus}`)})`]) }];
+    }
     case 'orI1': return [{ key: 'fml', label: 'ψ', kind: 'fml' }];
     case 'orI2': return [{ key: 'fml', label: 'φ', kind: 'fml' }];
     case 'impI': {
@@ -327,7 +366,7 @@ export function resolve(env: Env, lines: Line[], id: string, sel: Line[], ch: Re
   /** The context built: the base (and a copied line's), the nodes added, the focus, and each node's
    *  variables and hypotheses (`vars@n`, `hyps@n`). */
   const ctx = (base: Tree, baseVars: string[], baseHyps: Hyp[], start: boolean, withHyps: boolean,
-    terms = false, baseFrozen: number[] = []) => {
+    terms = false, baseFrozen: number[] = [], baseOpened: Addr[] = []) => {
     const M = ctxModel(env, lines, ch, base, { terms, baseFrozen });
     Object.assign(regAdd, M.regAdd);
     let focus: number | null = null;
@@ -336,6 +375,7 @@ export function resolve(env: Env, lines: Line[], id: string, sel: Line[], ch: Re
       focus = +ch.focus;
     }
     const vars = [...baseVars, ...(M.like ? M.like.vars : [])];
+    const opened = [...baseOpened, ...(M.like ? openedOf(M.like) : [])];
     const more: Hyp[] = [];
     for (const n of M.tree) {
       for (const e of (ch[`vars@${n}`] ?? '').split(/[,;]/).map((y) => y.trim()).filter(Boolean)) {
@@ -345,13 +385,17 @@ export function resolve(env: Env, lines: Line[], id: string, sel: Line[], ch: Re
         if (at !== n) throw new Error(`${x} is already a variable at node ${at}, used by a line`);
         vars.push(x);
       }
+      for (const e of (ch[`open@${n}`] ?? '').split(/[,;]/).map((y) => y.trim()).filter(Boolean))
+        opened.push(parseOpening(e, n, env.sig));
       if (withHyps) more.push(...parseHypsAt(ch[`hyps@${n}`], n, env.sig));
     }
     const likeHyps = M.like && !isTermLine(M.like) ? M.like.hyps : [];
     return { tree: M.tree, focus, vars: sortVars([...new Set(vars)]), hyps: unionHyps(baseHyps, likeHyps, more),
-      frozen: M.frozen };
+      frozen: M.frozen, opened: sortOpened(opened) };
   };
-  const fz = (c: { frozen: number[] }) => (c.frozen.length ? { frozen: c.frozen } : {});
+  const fz = (c: { frozen: number[]; opened: Addr[] }) =>
+    ({ ...(c.frozen.length ? { frozen: c.frozen } : {}), ...(c.opened.length ? { opened: c.opened } : {}) });
+  const op = (c: { opened: Addr[] }) => (c.opened.length ? { opened: c.opened } : {});
   const fml = (at: number) => parseAt(ch.fml ?? '', at, env.sig);
   const L = sel.find((x) => !isTermLine(x)) as FormulaLine;
   const terms = sel.filter(isTermLine) as TermLine[];
@@ -405,12 +449,13 @@ export function resolve(env: Env, lines: Line[], id: string, sel: Line[], ch: Re
       const c = ctx([0], [], [], true, true);
       if (c.focus === null) throw new Error('choose a focus');
       if (!(ch.term ?? '').trim()) throw new Error('type the term t, in the field below the context');
-      return done({ tree: c.tree, focus: c.focus, vars: c.vars, hyps: c.hyps, term: parseTerm(ch.term ?? '', env.sig) });
+      return done({ tree: c.tree, focus: c.focus, vars: c.vars, hyps: c.hyps, ...op(c),
+        term: parseTerm(ch.term ?? '', env.sig) });
     }
     case 'hyp': case 'topI': case 'lem': {
       const c = ctx([0], [], [], true, true);
       if (c.focus === null) throw new Error('choose a focus');
-      const params: Record<string, unknown> = { tree: c.tree, focus: c.focus, vars: c.vars, hyps: c.hyps };
+      const params: Record<string, unknown> = { tree: c.tree, focus: c.focus, vars: c.vars, hyps: c.hyps, ...op(c) };
       if (id !== 'topI' && !(ch.fml ?? '').trim()) {
         throw new Error(id === 'hyp'
           ? 'type the formula hyp assumes and concludes, in the field below the context (the hypotheses ' +
@@ -422,12 +467,19 @@ export function resolve(env: Env, lines: Line[], id: string, sel: Line[], ch: Re
     }
     case 'W': {
       if (terms.length) {
-        const c = ctx(terms[0].tree, terms[0].vars, [], false, false, true, frozenOf(terms[0]));
-        return done({ tree: c.tree, vars: c.vars, frozen: c.frozen });
+        const c = ctx(terms[0].tree, terms[0].vars, [], false, false, true, frozenOf(terms[0]), openedOf(terms[0]));
+        return done({ tree: c.tree, vars: c.vars, frozen: c.frozen, opened: c.opened });
       }
-      const c = ctx(L.tree, L.vars, L.hyps, false, true);
-      return done({ tree: c.tree, vars: c.vars, hyps: c.hyps });
+      const c = ctx(L.tree, L.vars, L.hyps, false, true, false, [], openedOf(L));
+      return done({ tree: c.tree, vars: c.vars, hyps: c.hyps, opened: c.opened });
     }
+    case 'opnI':
+      if (ch.y === undefined) throw new Error('no content is opened in the line\'s context');
+      return done({ y: openedOf(L)[+ch.y] });
+    case 'diaXI':
+      if (ch.y === undefined) throw new Error(`no content is opened at the focus ${L.focus}`);
+      if (ch.source === undefined) throw new Error(`no node of this tree has an arrow to ${L.focus}`);
+      return done({ y: openedOf(L)[+ch.y], source: +ch.source });
     case 'orI1': case 'orI2': return { params: { fml: fml(L.focus) }, regAdd, varAdd };
     case 'impI': {
       const hs = L.hyps.map((h, k): [Hyp, number] => [h, k]).filter(([h]) => h.node === L.focus);

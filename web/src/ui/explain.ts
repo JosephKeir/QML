@@ -139,7 +139,8 @@ export function explainHtml(): string {
     '<p>Each line is a <i>tree sequent</i>. On the left is its tree: node 0 at the bottom, the focus ' +
     'filled, and in orange the arrow the rule moved along. In the middle, one row per node, ' +
     '<span class="math">(variables ; hypotheses)</span>: the variables declared there, in ' +
-    '<span class="fv">green</span>, then the hypotheses; the focus row carries <span class="math">⊢</span> ' +
+    '<span class="fv">green</span>, and the contents opened there, in <span class="opn">teal</span>; then the ' +
+    'hypotheses; the focus row carries <span class="math">⊢</span> ' +
     'and the conclusion. On the right, the rule and the lines it cites.</p>' +
     '<p>A <i>term line</i> <span class="math">⊢ t : A</span> says that the term t, of type A, is formed at ' +
     'the focus. A variable is visible only at its own node. Quantifiers bind ' +
@@ -155,6 +156,16 @@ export function explainHtml(): string {
     '<code>y[1]@1</code>) is its value at node 1, a term there. Terms: <code>()</code>, <code>&lt;s, t&gt;</code>, ' +
     '<code>@1 u</code>, <code>nu. u</code>, and <code>[]c</code> for □c, the necessary object c<sub>□</sub> ' +
     '(c read at each successor).</p>' +
+    '<p><b>Possible objects</b> (typed <code>&lt;&gt;A</code>): an object o : <span class="math">◇A</span> held ' +
+    'at a node has, at each successor t, a <i>possible content</i> <span class="math">o⦃t⦄</span> (typed ' +
+    '<code>o{t}</code>), of type A there. A content is a value only where it is <i>opened</i>, which ' +
+    'assumes it present: by the context (a node\'s <i>opened</i> field), or by ' +
+    '<span class="math">◇⁰<sub>o⦃t⦄</sub> φ</span> (typed <code>&lt;&gt;0_{o{t}} φ</code>): o\'s content ' +
+    'at t is present, and φ holds with it. <span class="math">◇<sub>o</sub> φ</span> := ' +
+    '<span class="math">◇◇⁰<sub>o⦃▢0⦄</sub> φ</span>, some successor where o is present, and ' +
+    '<span class="math">□<sub>o</sub> φ</span> := <span class="math">¬◇<sub>o</sub>¬φ</span>. The term ' +
+    '<span class="math">◇<sub>o</sub> u</span> (typed <code>&lt;&gt;_o u</code>) is a possible object present ' +
+    'where o is, with content u: <span class="math">◇<sub>o</sub> o⦃▢0⦄</span> is o itself.</p>' +
     '<p>A line with only the root and no hypotheses is a theorem. <b>Export to Lean</b> takes the last ' +
     'line: a theorem becomes <code>theorem_</code> at the root; any other line becomes <code>result</code>, ' +
     'a Lean <code>Proof</code> in the line\'s own context, its hypotheses at the nodes of its tree.</p>' +

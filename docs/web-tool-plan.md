@@ -1121,6 +1121,19 @@ spike items 3–4; then the same steps.
 * Tests in `test/stage4rules.test.ts`, among them the converse of naming,
   `∀o:◇ι (◇_o P(o⦃▢0⦄) → ◇∃x P(x))`, by `◇_xE*`.
 
+**4a step 4, page: done (2026-12-19).**
+* The context builder has an *opened* field per node: `o` opens `o⦃n⦄` at node `n`, or a content is
+  written in full (`q{1}` at 2 is `q⦃1⦄⦃2⦄`); a copied line's openings, and `W`'s premise's, come
+  along; every start rule and `W`/`Wt` pass `opened`.
+* Rows show a node's openings after its variables, in teal (`.opn`, `#0b7285`), not in formulas.
+* Palette: `◇⁰I` and `◇ₓI` choose the content among the line's openings (`◇ₓI`'s at the focus) and
+  `◇ₓI` its source; `◇⁰E` is offered on lines with different openings; `diatm` needs the focus at a
+  frozen leaf with one content opened there.  The derived rules are named `◇ₓI`, `◇ₓE`, `◇ₓE*`.
+* Help text, explanations (a paragraph on possible objects, schemas with `T + o⦃t⦄`), header
+  “stage 4a: possible objects”.  Checked in headless Edge: the converse of naming as a derivation
+  (rows, teal openings, `◇_o`, `◇⁰`), and the builder with an opened field.
+* Tests in `test/stage4ui.test.ts`.
+
 ### 11.7 Decisions (user, 2026-12-19)
 
 1. **Split** into 4a (possible objects) and 4b (`≡`, strong laws): agreed.

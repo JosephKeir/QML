@@ -1,9 +1,9 @@
-/** A line as the layout shows it: the tree, a row per node (variables ; hypotheses), `⊢ φ` on the
- *  focus row, and the rule with the lines it cites. */
-import { frozenOf, isTermJ, isTheorem, type AnyJudgement, type NotePart } from '../core/line';
+/** A line as the layout shows it: the tree, a row per node (variables and opened contents ;
+ *  hypotheses), `⊢ φ` on the focus row, and the rule with the lines it cites. */
+import { contentNode, frozenOf, isTermJ, isTheorem, openedOf, type AnyJudgement, type NotePart } from '../core/line';
 import type { Registry } from '../core/tree';
 import type { VarRegistry } from '../core/vars';
-import { esc, printHtml, printTerm, printTy } from '../notation/print';
+import { esc, printAddr, printHtml, printTerm, printTy } from '../notation/print';
 import { ruleById } from '../rules';
 import { treeSvg } from './treeSvg';
 
@@ -57,7 +57,9 @@ export function lineHtml(L: AnyJudgement, par: Registry, vars: VarRegistry, o: L
   let rows = '';
   for (const n of nodeOrder(L.tree, par)) {
     const hs = isTermJ(L) ? [] : L.hyps.filter((h) => h.node === n).map((h) => fml(h.f, n, o.abbrev));
-    const vs = L.vars.filter((x) => vars[x]?.node === n).map((x) => varHtml(x, vars, o.abbrev));
+    const vs = [...L.vars.filter((x) => vars[x]?.node === n).map((x) => varHtml(x, vars, o.abbrev)),
+      ...openedOf(L).filter((y) => contentNode(y) === n)
+        .map((y) => `<span class="opn" title="opened: a value here">${esc(printAddr(y, { abbrev: o.abbrev, html: false }))}</span>`)];
     const dot = '<span class="dot">·</span>';
     const ctx = isTermJ(L) ? `(${vs.length ? vs.join(', ') : dot})`
       : `(${vs.length ? vs.join(', ') : dot} ; ${hs.length ? hs.join(', ') : dot})`;

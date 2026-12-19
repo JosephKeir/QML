@@ -152,7 +152,7 @@ describe('◇_x, derived', () => {
     const c = add(d, 'exI', [b], { term: tm('o{1}'), fml: F('ex z P(z)', 1) });
     const e = add(d, 'diaI', [c], { source: 0 });
     // χ at 1 is refused; at 0 it may not mention 1.
-    expect(tryAdd(d, 'diaXEs', [a, c])).toThrow('use ◇_xE');
+    expect(tryAdd(d, 'diaXEs', [a, c])).toThrow('use ◇ₓE');
     const f = add(d, 'diaXEs', [a, e]);
     expect(text(d, f)).toBe('◇∃x₁ P(x₁)');
     const g = add(d, 'impI', [f], { fml: A });
