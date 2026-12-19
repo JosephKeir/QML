@@ -3,7 +3,7 @@
 import { contentNode, frozenOf, isTermJ, isTheorem, openedOf, type AnyJudgement, type NotePart } from '../core/line';
 import type { Registry } from '../core/tree';
 import type { VarRegistry } from '../core/vars';
-import { esc, printAddr, printHtml, printTerm, printTy } from '../notation/print';
+import { esc, printAddr, printHtml, printTerm, printText, printTy } from '../notation/print';
 import { ruleById } from '../rules';
 import { treeSvg } from './treeSvg';
 
@@ -48,6 +48,32 @@ export const varHtml = (x: string, vars: VarRegistry, abbrev: boolean) => {
   return `<span class="fv">${esc(x)}</span>` +
     (ty && ty.k !== 'base' ? `<span class="tyann">:${printTy(ty, { abbrev, html: true })}</span>` : '');
 };
+
+/** A line as plain Unicode text, for copying: number, rule and cited lines, the tree's edges, then
+ *  a row per node as the layout shows them (top level first, `⊢` on the focus row). */
+export function lineText(L: AnyJudgement, par: Registry, vars: VarRegistry,
+  o: { index: number; abbrev: boolean; rule: string; cites: number[]; label?: string }): string {
+  const name = o.label ?? ruleById(o.rule)?.name ?? o.rule;
+  const cites = o.cites.length ? ' ' + o.cites.map((c) => c + 1).join(', ') : '';
+  const edges = L.tree.filter((n) => par[n] !== null && par[n] !== undefined && L.tree.includes(par[n]!))
+    .map((n) => `${par[n]}→${n}`);
+  const fz = frozenOf(L);
+  const tree = `tree ${edges.length ? edges.join(', ') : L.tree.join(', ')}` +
+    (fz.length ? `, frozen ${fz.join(', ')}` : '');
+  const ty = (t: Parameters<typeof printTy>[0]) => printTy(t, { abbrev: o.abbrev, html: false });
+  const rows = nodeOrder(L.tree, par).map((n) => {
+    const hs = isTermJ(L) ? [] : L.hyps.filter((h) => h.node === n).map((h) => printText(h.f, n, o.abbrev));
+    const vs = [...L.vars.filter((x) => vars[x]?.node === n)
+      .map((x) => { const t = vars[x]?.ty; return t && t.k !== 'base' ? `${x}:${ty(t)}` : x; }),
+    ...openedOf(L).filter((y) => contentNode(y) === n).map((y) => printAddr(y, { abbrev: o.abbrev, html: false }))];
+    const ctx = isTermJ(L) ? `(${vs.join(', ') || '·'})` : `(${vs.join(', ') || '·'} ; ${hs.join(', ') || '·'})`;
+    const goal = n !== L.focus ? '' : isTermJ(L)
+      ? `  ⊢ ${printTerm(L.term, { abbrev: o.abbrev, html: false })} : ${ty(L.ty)}`
+      : `  ⊢ ${printText(L.concl, n, o.abbrev)}`;
+    return `    ${n}: ${ctx}${goal}`;
+  });
+  return [`${o.index + 1}. ${name}${cites}${isTheorem(L) ? ' (theorem)' : ''}   [${tree}]`, ...rows].join('\n');
+}
 
 export function lineHtml(L: AnyJudgement, par: Registry, vars: VarRegistry, o: LineViewOpts): string {
   const preview = o.index === null;

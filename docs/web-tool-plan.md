@@ -1125,7 +1125,12 @@ spike items 3–4; then the same steps.
 * The context builder has an *opened* field per node: `o` opens `o⦃n⦄` at node `n`, or a content is
   written in full (`q{1}` at 2 is `q⦃1⦄⦃2⦄`); a copied line's openings, and `W`'s premise's, come
   along; every start rule and `W`/`Wt` pass `opened`.
-* Rows show a node's openings after its variables, in teal (`.opn`, `#0b7285`), not in formulas.
+* Rows show a node's openings after its variables, highlighted (`.opn`, an amber background; teal
+  `#0b7285` until 2026-12-19, too close to the variables' green), not in formulas.
+* *Copy as text* (2026-12-19) copies the derivation as Unicode text, as shown (`lineText`): per line
+  its number, rule, cited lines and tree edges, then the rows; the lines shown are numbered 1, 2,
+  3, … (the page keeps the real numbers, with gaps where a derived rule's steps are hidden).
+  Dragging over a line selects text instead of citing the line.
 * Messages (2026-12-19, from trying the page): `◇_` given a content of type ι says it takes the
   possible object itself (`<>_y φ` with `y{#0}` in φ, or `<>0_{y{1}} @1 φ` for node 1); a node's
   content read inside ◇ says the new world is `#0`; “not opened” lists the three ways to open; the

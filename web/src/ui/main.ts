@@ -16,7 +16,7 @@ import { compose, ctxModelFor, fields, fittingTerms, paletteProblem, type CtxFie
 import { treeSvg } from './treeSvg';
 import { explainHtml } from './explain';
 import { exportLean } from '../export/lean';
-import { lineHtml } from './lineView';
+import { lineHtml, lineText } from './lineView';
 
 interface State {
   d: Derivation;
@@ -156,6 +156,38 @@ function renderLines() {
     }
     return lineHtml(L, S.d.registry, S.d.variables, { ...base, inMacro: members.has(i) ? 'inner' : undefined });
   }).join('');
+}
+
+/** The derivation as plain Unicode text, as the page shows it (derived rules folded or not).  The
+ *  lines shown are numbered 1, 2, 3, … and their citations follow (the page keeps the real numbers,
+ *  with gaps where a derived rule's steps are hidden); if a shown line cites a hidden one, the real
+ *  numbers are kept. */
+function derivationText(): string {
+  const lines = S.d.lines, members = macroMembers(lines), fold = !S.showSteps;
+  const shown = lines.map((L, i) => {
+    const m = L.macro, base = { index: i, abbrev: S.abbrev, rule: L.rule, cites: L.cites };
+    return m && fold ? { ...base, label: ruleName(m.rule), cites: m.cites } : base;
+  }).filter((o) => !(fold && members.has(o.index)));
+  const num = new Map(shown.map((o, k) => [o.index, k]));
+  const renumber = shown.every((o) => o.cites.every((c) => num.has(c)));
+  return shown.map((o) => lineText(lines[o.index], S.d.registry, S.d.variables, renumber
+    ? { ...o, index: num.get(o.index)!, cites: o.cites.map((c) => num.get(c)!) } : o)).join('\n\n') + '\n';
+}
+
+async function copyText() {
+  const text = derivationText();
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch {
+    // No clipboard API (an insecure context): select the text in a hidden textarea and copy that.
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    ta.remove();
+  }
+  $('#saved').textContent = 'copied as text';
 }
 
 /* ---------------------------------------------------------------- composer */
@@ -417,6 +449,8 @@ document.addEventListener('click', (ev) => {
     renderLines(); renderComposer(); return;
   }
   const ln = t.closest<HTMLElement>('.ln[data-line]');
+  // A drag that selected text is a selection to copy, not a click on the line.
+  if (ln && !window.getSelection()?.isCollapsed) return;
   if (ln && ln.dataset.line !== '') {
     const i = +ln.dataset.line!;
     S.sel = S.sel.includes(i) ? S.sel.filter((x) => x !== i) : [...S.sel, i];
@@ -444,6 +478,7 @@ document.addEventListener('click', (ev) => {
   }
   if (t.id === 'save') { download(toJSON(S.d), 'derivation.json', 'application/json'); return; }
   if (t.id === 'lean') { exportToLean(); return; }
+  if (t.id === 'copyText') { void copyText(); return; }
   if (t.id === 'open') { $<HTMLInputElement>('#file').click(); return; }
   if (t.id === 'relAdd' || t.id === 'funcAdd') {
     const k = t.id === 'relAdd' ? 'rel' : 'func';

@@ -2,10 +2,10 @@
 import { describe, expect, it } from 'vitest';
 import { checkDerivation, envOf } from '../src/check/check';
 import type { Derivation, FormulaLine, Line } from '../src/core/line';
-import { emptyDerivation } from '../src/examples';
+import { buildExample, emptyDerivation, EXAMPLES } from '../src/examples';
 import { printTerm, printText, printTy } from '../src/notation/print';
 import { compose, paletteProblem, parseOpening } from '../src/ui/composer';
-import { lineHtml } from '../src/ui/lineView';
+import { lineHtml, lineText } from '../src/ui/lineView';
 
 const sig = { funcs: [{ name: 'c', arity: 0 }], rels: [{ name: 'P', arity: 1 }] };
 const page = (): Derivation => ({ ...emptyDerivation(), signature: sig });
@@ -82,5 +82,19 @@ describe('the composer, possible objects', () => {
     expect(problem(d, 'diaT', [4])).toMatch('needs one content opened at the focus');
     expect(t1.tree).toEqual([0, 2]);
     expect(good(d)).toBe(true);
+  });
+});
+
+describe('copy as text (lineText)', () => {
+  it('the converse of naming: rule, cites, tree, rows with openings, in Unicode', () => {
+    const ex = EXAMPLES.find((e) => e.name.includes('the converse of naming'))!;
+    const d = buildExample(ex);
+    const text = d.lines.map((L, i) => lineText(L, d.registry, d.variables,
+      { index: i, abbrev: true, rule: L.rule, cites: L.cites })).join('\n\n');
+    expect(text).toMatch('1. hyp   [tree 0]\n    0: (o:◇ι ; ◇_o P(o⦃▢0⦄))  ⊢ ◇_o P(o⦃▢0⦄)');
+    expect(text).toMatch('2. hyp   [tree 0→1]\n    1: (o⦃1⦄ ; P(o⦃1⦄))  ⊢ P(o⦃1⦄)\n    0: (o:◇ι ; ◇_o P(o⦃▢0⦄))');
+    expect(text).toMatch('8. →E 7, 4   [tree 0→1]');
+    expect(text).toMatch('(theorem)');
+    expect(text).not.toMatch('<');
   });
 });

@@ -139,7 +139,7 @@ export function explainHtml(): string {
     '<p>Each line is a <i>tree sequent</i>. On the left is its tree: node 0 at the bottom, the focus ' +
     'filled, and in orange the arrow the rule moved along. In the middle, one row per node, ' +
     '<span class="math">(variables ; hypotheses)</span>: the variables declared there, in ' +
-    '<span class="fv">green</span>, and the contents opened there, in <span class="opn">teal</span>; then the ' +
+    '<span class="fv">green</span>, and the contents opened there, <span class="opn">highlighted</span>; then the ' +
     'hypotheses; the focus row carries <span class="math">⊢</span> ' +
     'and the conclusion. On the right, the rule and the lines it cites.</p>' +
     '<p>A <i>term line</i> <span class="math">⊢ t : A</span> says that the term t, of type A, is formed at ' +
