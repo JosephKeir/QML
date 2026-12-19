@@ -974,3 +974,108 @@ with `--strict`; the hand-written checks below build with axioms `propext` and `
   A quantifier's type is printed in parentheses when it would run into the formula
   (`∀x₁:(@0 ι) @0 P(…)`, `∀x₁:(ι × ι)`), as typed. The explanations were done with steps 3 and 4.
   135 tests. Still without an example: B or 5 with a frozen branch (the generator handles it).
+
+## 11. Stage 4: possible objects, `≡` and the strong laws (draft, 2026-12-19)
+
+Stage 4 is the rest of §5: possible objects (`◇A`, `◇⁰`, `◇_x`), `≡` at every type, and the strong
+laws (the system panel's greyed-out rows). It is larger than stage 3, so the proposal is to split
+it (decision 11.7.1):
+* **4a, possible objects:** `◇A`, its terms (`diatm`) and contents (`o.dia t`), `◇⁰` with its rules,
+  and `◇_x`/`□_x` as notation with derived rules.
+* **4b, `≡` and the strong laws:** `≡` by type with its laws, and the rows of the system panel as
+  axioms (Lean's one rule `law`).
+
+### 11.1 What Lean fixes
+
+* **`◇A`, possible objects.** A type former like `ν.B`: `A` is formed at a new branch of the node
+  (`Tree.WfTy.dia`). An object `o : ◇A` held at `s` has, at each successor `t` (`s → t`), a
+  *possible content* `o.dia t` (`Tree.Wit`). It is **not a value until opened**: `Tree.Ref` types
+  `o.dia t` only where it is opened (`Tree.Opened`). No type mentions an object; presence belongs
+  to formulas (`docs/v14-presence-proofs.md` §11).
+* **`◇⁰_y φ`** (`WFF.opn`), `y = o.dia t`: the content is present where it lives, and `φ` holds with
+  it opened. Its context is `Γ.openW y`: the layer at `t` records `y` as opened.
+  * `opn_intro` (needs `y` already opened in the premise's context) and `opn_elim` (from `◇⁰_y φ`,
+    assume `φ` with `y` opened, conclude `χ` not mentioning it) — the `∃`-like pair.
+* **Derived:** `◇_x φ := ◇◇⁰_{x.dia ▢0} φ`, `□_x φ := ¬◇_x¬φ` (`WFF.diaX`, `boxX`).
+* **`diatm x u`**: a possible object built on a held one `x` (visible at the focus), from a term `u`
+  at a new frozen branch with `x`'s content there opened (`View.diaBody`). It is present where `x`
+  is (D18: terms redescribe contents, never make new extents).
+* **`≡`** (`WFF.eqH`), by recursion on the type: `=` at ι, `⊤` at `𝟙`, `∧` at `×`, `ν. (≡ of the
+  values)` at `ν.B`, `@t (≡)` at `@t A`, and at `◇A`: `□(either present → both present ∧ ≡ of the
+  contents)`. Its laws are derived in Lean: `Proof.Raw.eqH_refl`, `eqH_symm`, `eqH_trans`,
+  `leibniz` (from `t ≡ s` and `φ[t]`, `φ[s]`).
+* **The strong laws** (`LawInst`, one rule `law`; plan §7.2m): rows `onto`/`inj`, halves
+  `box`/`dia`, kinds K (`edge`), T (`loop`), B (`conv`), D (`ser`, under `¬ν¬`), 4 (`comp`), 5
+  (`eucl`), each gated by its axiom. `onto` rows are axioms (premise `⊤`): e.g. `onto box edge`
+  (comprehension) `∀n:B[t]. ∃o:ν.B. o.app t ≡ n`; `onto dia edge` (naming) `∀n:@t A[t]. ∃o:◇A.
+  @t ◇⁰_{o.dia t} (o.dia t ≡ n@t)`. `inj` rows have premises (`x.app t ≡ y.app t` gives `x ≡ y`).
+
+### 11.2 The page: possible objects (4a)
+
+* **Types:** `◇A`, typed `<>A`, shown `◇A`.
+* **Contents** (decided 11.7.2): `o.dia t` written `o⦃t⦄`, typed `o{t}` (`o⦃▢0⦄` at a bound
+  successor).
+* **Contexts record what is opened:** a node's row shows its opened contents after its variables,
+  e.g. `(y, o⦃1⦄ ; hyps)`, in teal (`#0b7285`) there only, not in formulas; `W` may add openings;
+  the context builder has an *opened* field per node.
+* **Formulas:** `◇⁰_{o⦃1⦄} φ` (typed `<>0 o{1} φ`?) and the derived `◇_o φ`, `□_o φ` (typed `<>_o φ`,
+  `[]_o φ`), read at the focus as `□`/`◇` are.
+* **Rules:** `◇⁰I`, `◇⁰E` (Lean `opn_intro`, `opn_elim`); derived `◇_xI`, `◇_xE` in the pattern of
+  `◇I`/`◇E` (the K paradigm: the plain rule with the witness carried along).
+* **Terms:** `diatm` as a term-line rule (a frozen leaf with `x`'s content opened there, closed), and
+  typed `<>_x u`?; addresses through contents once opened.
+
+### 11.3 The page: `≡` and the strong laws (4b)
+
+* **`≡` is notation** (decision 11.7.3): the tool computes `WFF.eqH` and shows `s ≡ t` when a
+  formula is exactly `≡`'s unfolding at its type, as it shows `□` for `ν @▢0`. Typed `s == t` (or
+  `≡`).
+* **Its laws are rules** that export as calls to Lean's derived proofs, not as expansions:
+  `≡refl` (`Proof.Raw.eqH_refl`), `≡symm`, `≡trans`, and `≡E` (`Proof.Raw.leibniz`, as `=E` with a
+  target). `=I`/`=E` stay for ι.
+* **The system panel's strong rows become checkboxes**, gated by their axioms (a row of 4 needs 4
+  on). `inj` rows of D and the `ser` rows sit under D.
+* **One rule, `law`:** choose a row in force, the arrow (or lift pair) and the type; the line
+  concludes the row's instance (an axiom: no premise) or, for an `inj` row, cites its premise.
+
+### 11.4 Core, rules and export
+
+* **Core:** `Ty.dia`, `diatm`, the `dia` step and `opn` in the stage check, wf (`Tree.Wit`,
+  `Opened`), printing and parsing; a context's opened contents (`View.opened`); `eqH` as a function
+  on terms, reading them through their introductions (η-expanding addresses first, as Lean's
+  terms are η-long); the strong rows' formulas (`WFF.ontoBox`, `ontoDia`, `injBox`, …).
+* **Rules:** `opn_intro`, `opn_elim`, `diatm`, the `≡` rules, `law`; `νI`/`D` refuse a leaf an
+  opened content mentions.
+* **Export, a spike first** (as stages 2 and 3):
+  1. contexts with openings (`Ctx.ofTy` grows an `opened` list per position);
+  2. `diatm` terms and addresses through contents (`View.diaBody`);
+  3. **`≡` is defined by well-founded recursion** (`termination_by T.size`), so it may not unfold by
+     `rfl`: the exporter may have to bridge with its equation lemmas (`WFF.eqH_nu`, …) or casts,
+     unlike everything so far. The main risk; settle it first;
+  4. `law` instances: the `ModalSys` instance with `onto`/`inj` flags, `LawInst` constructors,
+     and the rows' formulas computed by Lean (`WFF.ontoBox` through `Term.eta`).
+
+### 11.5 Examples (to choose)
+
+* 4a: `◇_o φ`'s rules on a possible object; `o : ◇ι` held at the root, `◇_o P(o⦃▢0⦄) → ◇∃x P(x)`
+  (the converse of naming: a content, where present, is an object there; writeup §12).
+* 4b: `≡` reflexive at `□ι`; Leibniz at `□ι` (`y ≡ z → □P(y_▢0) → □P(z_▢0)`); with
+  `onto box edge` (comprehension), the Barcan form for necessary objects `∀y:□ι □P(y_▢0) →
+  □∀x P(x)`; with `onto dia edge` (naming), the possibilist form `◇∃x P(x) → ∃o:◇ι ◇_o P(o⦃▢0⦄)`;
+  with `inj box edge`, necessity of distinctness.
+
+### 11.6 Order of work
+
+4a: (1) spike items 1–2; (2) core; (3) rules; (4) page; (5) export; (6) examples. Then 4b: (1)
+spike items 3–4; then the same steps.
+
+### 11.7 Decisions (user, 2026-12-19)
+
+1. **Split** into 4a (possible objects) and 4b (`≡`, strong laws): agreed.
+2. **Contents are `o⦃t⦄`**, typed `o{t}`. Compared on mock-ups: a superscript `oᵗ` clashes with the
+   subscripts already in use (a bound `x₁` with a content, a content inside `◇⁰`'s subscript);
+   `o↑t` reads worse than brackets; `⟪t⟫` is too close to the pairs `⟨s, t⟩`; `⟦t⟧` was set aside
+   so that users stay free to write semantic brackets; `⌈t⌉` suggests rounding.
+3. **`≡` as notation**, its laws as rules exported to Lean's derived proofs: agreed.
+4. **Opened contents** are shown in the node's row, in their own colour (teal `#0b7285`), in the
+   declarations only, not in formulas.
