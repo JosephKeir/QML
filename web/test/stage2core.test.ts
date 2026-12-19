@@ -28,10 +28,10 @@ const J = (tree: number[], focus: number, vs: string[], hyps: [number, string][]
 
 describe('notation', () => {
   it('prints bound variables x₁, x₂, … by nesting depth, siblings reusing numbers', () => {
-    expect(show('all x. P(x) -> Q(x)')).toBe('∀x₁ (P(x₁) → Q(x₁))');
-    expect(show('all x P(x) -> Q(c)')).toBe('∀x₁ P(x₁) → Q(c)');
-    expect(show('∀u ∃v S(u, v)')).toBe('∀x₁ ∃x₂ S(x₁, x₂)');
-    expect(show('∀u P(u) & ∀v Q(v)')).toBe('∀x₁ P(x₁) ∧ ∀x₁ Q(x₁)');
+    expect(show('all x. P(x) -> Q(x)')).toBe('∀x₁, P(x₁) → Q(x₁)');
+    expect(show('all x P(x) -> Q(c)')).toBe('(∀x₁, P(x₁)) → Q(c)');
+    expect(show('∀u ∃v S(u, v)')).toBe('∀x₁, ∃x₂, S(x₁, x₂)');
+    expect(show('∀u P(u) & ∀v Q(v)')).toBe('(∀x₁, P(x₁)) ∧ ∀x₁, Q(x₁)');
     expect(show('~(f(c) = y)')).toBe('¬(f(c) = y)');
     expect(show('x = y & p')).toBe('x = y ∧ p');
   });
@@ -67,8 +67,8 @@ describe('substitution', () => {
   };
   it('opens a quantifier at a term, the inner quantifiers renumbered', () => {
     const t: Term = { k: 'func', f: 'c', args: [] };
-    expect(printText(instVar(body('∀u ∀v S(u, v)'), t), 0)).toBe('∀x₁ S(c, x₁)');
-    expect(printText(instVar(body('∃u (P(u) ∧ ∀v S(v, u))'), fvar('y')), 0)).toBe('P(y) ∧ ∀x₁ S(x₁, y)');
+    expect(printText(instVar(body('∀u ∀v S(u, v)'), t), 0)).toBe('∀x₁, S(c, x₁)');
+    expect(printText(instVar(body('∃u (P(u) ∧ ∀v S(v, u))'), fvar('y')), 0)).toBe('P(y) ∧ ∀x₁, S(x₁, y)');
   });
   it('closing a fresh variable undoes opening', () => {
     const b = body('∀u (P(u) → ∃v S(u, v))');

@@ -47,7 +47,7 @@ describe('quantifiers at modal types', () => {
     expect(text(d, n)).toBe('□P(y_{▢0})');
     const q = add(d, 'allI', [n], { x: 'y' });
     const r = add(d, 'impI', [q], { fml: F('[]all x P(x)') });
-    expect(text(d, r)).toBe('□∀x₁ P(x₁) → ∀x₁:□ι □P(x₁_{▢0})');
+    expect(text(d, r)).toBe('(□∀x₁, P(x₁)) → ∀x₁:□ι, □P(x₁_{▢0})');
     expect([L(d, r).tree, L(d, r).vars, L(d, r).hyps]).toEqual([[0], [], []]);
     expect(allGood(d)).toBe(true);
     expect(allGood(fromJSON(toJSON(d)))).toBe(true);
@@ -77,7 +77,7 @@ describe('quantifiers at modal types', () => {
     expect(text(d, g)).toBe('P(y_0)');
     const i = add(d, 'impI', [g], { fml: F('[]P(y_#0)') });
     const q = add(d, 'allI', [i], { x: 'y' });
-    expect(text(d, q)).toBe('∀x₁:□ι (□P(x₁_{▢0}) → P(x₁_0))');
+    expect(text(d, q)).toBe('∀x₁:□ι, □P(x₁_{▢0}) → P(x₁_0)');
     expect(allGood(d)).toBe(true);
   });
 
@@ -97,7 +97,7 @@ describe('quantifiers at modal types', () => {
     const d = deriv({ y: [0, '[]base'], z: [0, 'base'] });
     const h = add(d, 'hyp', [], { tree: [0], focus: 0, vars: [], hyps: [], fml: F('[]P(c)') });
     const x = add(d, 'exI', [h], { fml: F('ex y:[]base []P(y_#0)'), term: tm('[]c') });
-    expect(text(d, x)).toBe('∃x₁:□ι □P(x₁_{▢0})');
+    expect(text(d, x)).toBe('∃x₁:□ι, □P(x₁_{▢0})');
     expect(tryAdd(d, 'exI', [h], { fml: F('ex y:[]base []P(y_#0)'), term: tm('c') }))
       .toThrow('the term is of type ι, but ∃ ranges over □ι');
     const k = add(d, 'hyp', [], { tree: [0], focus: 0, vars: ['z'], hyps: [{ node: 0, f: F('ex y:[]base []P(y_#0)') }],

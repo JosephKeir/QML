@@ -85,7 +85,7 @@ describe('∀', () => {
     const b1 = add(d, 'allE', [b, y]);
     const q = add(d, 'impE', [a1, b1]);
     const g = add(d, 'allI', [q], { x: 'y' });
-    expect([text(d, g), L(d, g).vars]).toEqual(['∀x₁ Q(x₁)', []]);
+    expect([text(d, g), L(d, g).vars]).toEqual(['∀x₁, Q(x₁)', []]);
     const i1 = add(d, 'impI', [g], { fml: F(B) });
     isThm(d, add(d, 'impI', [i1], { fml: F(A) }), 'all u (P(u) -> Q(u)) -> (all u P(u)) -> all u Q(u)');
   });
@@ -118,7 +118,7 @@ describe('∃', () => {
     const ta = add(d, 'var', [], { tree: [0], focus: 0, vars: ['a', 'b'], name: 'a' });
     const ex = add(d, 'exI', [ab, ta], { fml: F('ex u S(u, b)') });
     const el = add(d, 'exE', [ex, e]); // either order
-    expect([text(d, el), L(d, el).vars, L(d, el).hyps.length]).toEqual(['∃x₁ S(x₁, b)', ['b'], 1]);
+    expect([text(d, el), L(d, el).vars, L(d, el).hyps.length]).toEqual(['∃x₁, S(x₁, b)', ['b'], 1]);
     const g = add(d, 'allI', [el], { x: 'b' });
     isThm(d, add(d, 'impI', [g], { fml: F(E) }), 'ex u all v S(u, v) -> all v ex u S(u, v)');
   });
@@ -126,8 +126,8 @@ describe('∃', () => {
     const d = deriv({});
     const h = add(d, 'hyp', [], { tree: [0], focus: 0, vars: [], hyps: [], fml: F('S(c, c)') });
     const c = add(d, 'fn', [], { f: 'c', tree: [0], focus: 0, vars: [] });
-    expect(text(d, add(d, 'exI', [h, c], { fml: F('ex u S(u, c)') }))).toBe('∃x₁ S(x₁, c)');
-    expect(text(d, add(d, 'exI', [h, c], { fml: F('ex u S(u, u)') }))).toBe('∃x₁ S(x₁, x₁)');
+    expect(text(d, add(d, 'exI', [h, c], { fml: F('ex u S(u, c)') }))).toBe('∃x₁, S(x₁, c)');
+    expect(text(d, add(d, 'exI', [h, c], { fml: F('ex u S(u, u)') }))).toBe('∃x₁, S(x₁, x₁)');
     expect(tryAdd(d, 'exI', [h, c], { fml: F('ex u S(u, d)') })).toThrow('is not the cited line');
   });
   it('∃E: the eigenvariable new, assumed of, and not in the conclusion', () => {
@@ -170,7 +170,7 @@ describe('with modal operators', () => {
     const d = deriv({}, { 0: null, 1: 0 });
     const h = add(d, 'hyp', [], { tree: [0, 1], focus: 0, vars: [], hyps: [], fml: F('[] all u P(u)') });
     const b = add(d, 'boxE', [h], { target: 1 });
-    expect([L(d, b).focus, text(d, b)]).toEqual([1, '∀x₁ P(x₁)']);
+    expect([L(d, b).focus, text(d, b)]).toEqual([1, '∀x₁, P(x₁)']);
     const c = add(d, 'fn', [], { f: 'c', tree: [0, 1], focus: 1, vars: [] });
     const p = add(d, 'allE', [b, c]);
     const bi = add(d, 'boxI', [p]);

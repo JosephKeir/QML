@@ -222,7 +222,8 @@ function renderComposer() {
     '<code>[]p</code> at node 1 is ν<sub>1</sub> @▢0 p. Several hypotheses at a node: <code>[]~p; q</code>. ' +
     'First order: <code>P(x, f(c))</code>, <code>s = t</code>, <code>s == t</code> (≡, at any type), ' +
     '<code>all x φ</code>, <code>ex x φ</code> ' +
-    '(binding tightly, like ~; <code>all x. φ</code> reaches as far right as it can). Variables at a node: ' +
+    '(binding tightly, like ~; <code>all x, φ</code> or <code>all x. φ</code> reaches as far right as it ' +
+    'can, and is how formulas are shown). Variables at a node: ' +
     '<code>y, z: []base</code> (a new name is declared there; <code>x</code> is kept for bound ' +
     'variables). Types: <code>base</code> (ι), <code>1</code>, ' +
     '<code>A * B</code>, <code>[]A</code>, <code>@1 A</code>, <code>nu. A</code>; <code>all y:[]base φ</code>. ' +

@@ -1233,3 +1233,9 @@ Next: 4b (`≡` and the strong laws), from its spike (§11.4 items 3–4).
 3. **`≡` as notation**, its laws as rules exported to Lean's derived proofs: agreed.
 4. **Opened contents** are shown in the node's row, in their own colour (teal `#0b7285`), in the
    declarations only, not in formulas.
+5. **Quantifiers with a comma** (2026-12-19): typed `all x : base, P(x)` or `ex x : base. P(x)` (the
+   scope runs as far right as it can; without punctuation a quantifier still binds tightly), and
+   shown `∀x₁:A, φ`: bracketed only when something follows (`(∀x₁, P(x₁)) → Q`, `Q → ∀x₁, P(x₁)`);
+   a type is bracketed only if it is a product; in a context row, a hypothesis whose scope runs to
+   its end is bracketed when another follows (`printOpen`, `printList`).  What is printed reads back
+   as the same formula (tested).

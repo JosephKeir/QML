@@ -37,7 +37,7 @@ describe('the composer, modal types', () => {
     add(d, 'nuI', [5], { leaf: '1' });
     add(d, 'allI', [6], { x: 'y' });
     const last = add(d, 'impI', [7], { dis: 'h0' }) as FormulaLine;
-    expect([txt(last), last.tree, last.vars, last.hyps]).toEqual(['□∀x₁ P(x₁) → ∀x₁:□ι □P(x₁_{▢0})', [0], [], []]);
+    expect([txt(last), last.tree, last.vars, last.hyps]).toEqual(['(□∀x₁, P(x₁)) → ∀x₁:□ι, □P(x₁_{▢0})', [0], [], []]);
     expect(good(d)).toBe(true);
   });
 

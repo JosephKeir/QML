@@ -45,9 +45,9 @@ describe('the composer, possible objects', () => {
     add(d, 'exI', [2], { fml: 'ex z P(z)', term: 'o{1}' });
     add(d, 'diaI', [3], { source: '0' });
     const e = add(d, 'diaXEs', [1, d.lines.length]);
-    expect(txt(e)).toBe('◇∃x₁ P(x₁)');
+    expect(txt(e)).toBe('◇∃x₁, P(x₁)');
     const last = add(d, 'impI', [d.lines.length], { dis: 'h0' }) as FormulaLine;
-    expect([txt(last), last.tree, last.hyps]).toEqual(['◇_o P(o⦃▢0⦄) → ◇∃x₁ P(x₁)', [0], []]);
+    expect([txt(last), last.tree, last.hyps]).toEqual(['◇_o P(o⦃▢0⦄) → ◇∃x₁, P(x₁)', [0], []]);
     expect(good(d)).toBe(true);
   });
   it('◇⁰I and ◇_xI choose the content from the line\'s openings; W opens one', () => {
@@ -68,7 +68,7 @@ describe('the composer, possible objects', () => {
     add(d, 'exI', [3], { fml: 'ex z P(z)', term: 'o{1}' });
     add(d, 'gotoI', [4], { source: '0' });
     expect(problem(d, 'opnE', [1, 5])).toBe('');
-    expect(txt(add(d, 'opnE', [1, 5]))).toBe('@1 ∃x₁ P(x₁)');
+    expect(txt(add(d, 'opnE', [1, 5]))).toBe('@1 ∃x₁, P(x₁)');
     expect(good(d)).toBe(true);
   });
   it('diatm on the palette: o written out in full as a term line', () => {

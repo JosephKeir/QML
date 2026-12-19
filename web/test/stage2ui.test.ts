@@ -45,7 +45,7 @@ describe('the composer, first order', () => {
     add(d, 'impI', [7], { dis: 'typed', fml: 'all u P(u)' });
     const last = add(d, 'impI', [8], { dis: 'typed', fml: 'all u. P(u) -> Q(u)' }) as FormulaLine;
     expect([last.tree, last.vars, last.hyps]).toEqual([[0], [], []]);
-    expect(printText(last.concl, 0)).toBe('∀x₁ (P(x₁) → Q(x₁)) → (∀x₁ P(x₁) → ∀x₁ Q(x₁))');
+    expect(printText(last.concl, 0)).toBe('(∀x₁, P(x₁) → Q(x₁)) → (∀x₁, P(x₁)) → ∀x₁, Q(x₁)');
     expect(checkDerivation(d).every((r) => !r.errors.length)).toBe(true);
   });
 
@@ -86,7 +86,7 @@ describe('the composer, first order', () => {
     add(d, 'exI', [2, 3], { fml: 'ex u P(u)' });
     expect(problem(d, 'exE', [1, 4])).toBe('');
     const e = add(d, 'exE', [1, 4]) as FormulaLine;
-    expect([e.vars, printText(e.concl, 0)]).toEqual([[], '∃x₁ P(x₁)']);
+    expect([e.vars, printText(e.concl, 0)]).toEqual([[], '∃x₁, P(x₁)']);
     add(d, 'fn', [], { f: 'c', ctx: 'none', focus: '0' });
     add(d, 'eqI', [6]);
     expect(printText((d.lines[6] as FormulaLine).concl, 0)).toBe('c = c');
@@ -140,7 +140,7 @@ describe('the composer, first order', () => {
     expect(printText(e.concl, 0)).toBe('P(f(y))');
     expect(() => compose(envOf(d), d.lines, 'allE', [0], { term: 'f(z)' })).toThrow('z is not a declared variable');
     const x = add(d, 'exI', [2], { fml: 'ex u P(u)', term: 'f(y)' }) as FormulaLine;
-    expect(printText(x.concl, 0)).toBe('∃x₁ P(x₁)');
+    expect(printText(x.concl, 0)).toBe('∃x₁, P(x₁)');
     expect(() => compose(envOf(d), d.lines, 'exI', [1], { fml: 'ex u P(u)', term: 'y' }))
       .toThrow('the target with t for x₁ is not the cited line');
     add(d, 'var', [], { name: 'y', ctx: 'L0', focus: '0' });

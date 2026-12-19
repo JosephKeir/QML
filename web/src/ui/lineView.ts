@@ -3,7 +3,7 @@
 import { contentNode, frozenOf, isTermJ, isTheorem, openedOf, type AnyJudgement, type NotePart } from '../core/line';
 import type { Registry } from '../core/tree';
 import type { VarRegistry } from '../core/vars';
-import { esc, printAddr, printHtml, printTerm, printText, printTy } from '../notation/print';
+import { esc, printAddr, printHtml, printList, printTerm, printText, printTy } from '../notation/print';
 import { ruleById } from '../rules';
 import { treeSvg } from './treeSvg';
 
@@ -62,7 +62,8 @@ export function lineText(L: AnyJudgement, par: Registry, vars: VarRegistry,
     (fz.length ? `, frozen ${fz.join(', ')}` : '');
   const ty = (t: Parameters<typeof printTy>[0]) => printTy(t, { abbrev: o.abbrev, html: false });
   const rows = nodeOrder(L.tree, par).map((n) => {
-    const hs = isTermJ(L) ? [] : L.hyps.filter((h) => h.node === n).map((h) => printText(h.f, n, o.abbrev));
+    const hs = isTermJ(L) ? [] : printList(L.hyps.filter((h) => h.node === n).map((h) => ({ f: h.f, at: n })),
+      { abbrev: o.abbrev, html: false });
     const vs = [...L.vars.filter((x) => vars[x]?.node === n)
       .map((x) => { const t = vars[x]?.ty; return t && t.k !== 'base' ? `${x}:${ty(t)}` : x; }),
     ...openedOf(L).filter((y) => contentNode(y) === n).map((y) => printAddr(y, { abbrev: o.abbrev, html: false }))];
@@ -82,7 +83,8 @@ export function lineHtml(L: AnyJudgement, par: Registry, vars: VarRegistry, o: L
     o.inMacro === 'last' ? 'mlast' : '', isTermJ(L) ? 'tln' : ''].join(' ');
   let rows = '';
   for (const n of nodeOrder(L.tree, par)) {
-    const hs = isTermJ(L) ? [] : L.hyps.filter((h) => h.node === n).map((h) => fml(h.f, n, o.abbrev));
+    const hs = isTermJ(L) ? [] : printList(L.hyps.filter((h) => h.node === n).map((h) => ({ f: h.f, at: n })),
+      { abbrev: o.abbrev, html: true }, (x) => `<span class="fml">${x}</span>`);
     const vs = [...L.vars.filter((x) => vars[x]?.node === n).map((x) => varHtml(x, vars, o.abbrev)),
       ...openedOf(L).filter((y) => contentNode(y) === n)
         .map((y) => `<span class="opn" title="opened: a value here">${esc(printAddr(y, { abbrev: o.abbrev, html: false }))}</span>`)];

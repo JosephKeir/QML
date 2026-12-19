@@ -46,14 +46,14 @@ describe('◇⁰ in and out', () => {
     const a = add(d, 'hyp', [], { ...ctx, opened: [cont('o', 1)], focus: 0, hyps: [{ node: 0, f: H }], fml: F('@1 P(o{1})') });
     const b = add(d, 'gotoE', [a]);
     const e = add(d, 'exI', [b], { term: tm('o{1}'), fml: F('ex z P(z)', 1) });
-    expect(text(d, e)).toBe('∃x₁ P(x₁)');
+    expect(text(d, e)).toBe('∃x₁, P(x₁)');
     const g = add(d, 'gotoI', [e], { source: 0 });
     // χ must make sense without the opening: @1 P(o⦃1⦄) does not.
     expect(tryAdd(d, 'opnE', [m, a])).toThrow('without o⦃1⦄ opened');
     const n = add(d, 'opnE', [g, m]);
     expect(L(d, n).opened).toBeUndefined();
     const r = add(d, 'impI', [n], { fml: H });
-    expect(text(d, r)).toBe('◇⁰_{o⦃1⦄} @1 P(o⦃1⦄) → @1 ∃x₁ P(x₁)');
+    expect(text(d, r)).toBe('◇⁰_{o⦃1⦄} @1 P(o⦃1⦄) → @1 ∃x₁, P(x₁)');
     expect(L(d, r).hyps).toEqual([]);
     expect(allGood(d)).toBe(true);
     // Openings are saved and rechecked.
@@ -139,7 +139,7 @@ describe('◇_x, derived', () => {
       hyps: [{ node: 0, f: A }], fml: F('P(o{1})', 1) });
     const c = add(d, 'exI', [b], { term: tm('o{1}'), fml: F('ex z P(z)', 1) });
     const e = add(d, 'diaXE', [a, c]);
-    expect(text(d, e)).toBe('◇_o ∃x₁ P(x₁)');
+    expect(text(d, e)).toBe('◇_o ∃x₁, P(x₁)');
     expect(L(d, e)).toMatchObject({ tree: [0], focus: 0, hyps: [{ node: 0, f: A }] });
     expect(allGood(d)).toBe(true);
   });
@@ -154,12 +154,12 @@ describe('◇_x, derived', () => {
     // χ at 1 is refused; at 0 it may not mention 1.
     expect(tryAdd(d, 'diaXEs', [a, c])).toThrow('use ◇ₓE');
     const f = add(d, 'diaXEs', [a, e]);
-    expect(text(d, f)).toBe('◇∃x₁ P(x₁)');
+    expect(text(d, f)).toBe('◇∃x₁, P(x₁)');
     const g = add(d, 'impI', [f], { fml: A });
     expect(L(d, g)).toMatchObject({ tree: [0], vars: ['o'], hyps: [] });
-    expect(text(d, g)).toBe('◇_o P(o⦃▢0⦄) → ◇∃x₁ P(x₁)');
+    expect(text(d, g)).toBe('◇_o P(o⦃▢0⦄) → ◇∃x₁, P(x₁)');
     const q = add(d, 'allI', [g], { x: 'o' });
-    expect(text(d, q)).toBe('∀x₁:◇ι (◇_x₁ P(x₁⦃▢0⦄) → ◇∃x₂ P(x₂))');
+    expect(text(d, q)).toBe('∀x₁:◇ι, ◇_x₁ P(x₁⦃▢0⦄) → ◇∃x₂, P(x₂)');
     expect(F(text(d, q))).toEqual(L(d, q).concl);
     expect(allGood(d)).toBe(true);
   });

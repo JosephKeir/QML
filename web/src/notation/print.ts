@@ -143,22 +143,32 @@ function heldOfOpn(g: WFF): Addr | null {
 }
 
 export function print(f: WFF, focus: number, o: PrintOpts): string {
+  return printOpen(f, focus, o).text;
+}
+
+/** The same, and whether the text ends in a quantifier's scope (`∀x, φ`), so that it is bracketed
+ *  in a list where something follows it (a context row's hypotheses). */
+export function printOpen(f: WFF, focus: number, o: PrintOpts): { text: string; open: boolean } {
   const ref = (r: WRef) => refOf(r, o);
   const sub = (s: string) => (o.html ? `<sub>${s}</sub>` : `_${s}`);
   let qd = 0; // quantifiers around the part being printed
-  // -> [text, precedence]: 5 atoms, 4 prefix, 3 ∧, 2 ∨, 1 →.
-  const go = (g: WFF, depth: number, at: Place): [string, number] => {
-    const pre = (op: string, h: WFF, d: number, a: Place): [string, number] => {
-      const [x, p] = go(h, d, a);
+  // -> [text, precedence, open]: 5 atoms, 4 prefix, 3 ∧, 2 ∨, 1 →, 0 a quantifier, `∀x, φ`, whose
+  // scope runs as far right as it can.  `open`: the text ends in such a scope, so it is bracketed
+  // when anything follows it.
+  const go = (g: WFF, depth: number, at: Place): [string, number, boolean?] => {
+    const pre = (op: string, h: WFF, d: number, a: Place): [string, number, boolean?] => {
+      const [x, p, open] = go(h, d, a);
+      if (open) return [op + x, 4, true];
       return [op + (p < 4 ? `(${x})` : x), 4];
     };
     /** `◇_x φ` or `□_x φ`, `φ` read in the `ν`'s body. */
-    const held = (op: string, x: Addr, body: WFF): [string, number] =>
+    const held = (op: string, x: Addr, body: WFF): [string, number, boolean?] =>
       pre(`${op}${subscript(printAddr(x, o, qd), x, o)} `, body, depth + 1, { lvl: depth });
-    const bin = (op: string, prec: number, a: WFF, b: WFF, right: boolean): [string, number] => {
-      const [x, px] = go(a, depth, at), [y, py] = go(b, depth, at);
-      const lp = right ? px <= prec : px < prec, rp = py <= prec; // → nested on the right: bracketed too
-      return [`${lp ? `(${x})` : x} ${op} ${rp ? `(${y})` : y}`, prec];
+    const bin = (op: string, prec: number, a: WFF, b: WFF, right: boolean): [string, number, boolean?] => {
+      const [x, px, xo] = go(a, depth, at), [y, py, yo] = go(b, depth, at);
+      // → nested on the right: bracketed too; an open scope on the left always, on the right never
+      const lp = xo || (right ? px <= prec : px < prec), rp = !yo && py <= prec;
+      return [`${lp ? `(${x})` : x} ${op} ${rp ? `(${y})` : y}`, prec, !rp && yo];
     };
     if (o.abbrev) {
       // s ≡ t: ≡'s unfolding at a type other than ι, of two addresses (core/eqh.ts showEqH)
@@ -172,13 +182,13 @@ export function print(f: WFF, focus: number, o: PrintOpts): string {
       }
       case 'eq': return [`${printTerm(g.a, o, qd)} = ${printTerm(g.b, o, qd)}`, 3.5];
       case 'all': case 'ex': {
-        // The type in parentheses when it would run into the formula (a product, @t A, ν.B).
-        const ty = printTy(g.ty, o), spaced = / /.test(printTy(g.ty, { ...o, html: false }));
-        const name = boundName(qd, o.html) + (g.ty.k === 'base' ? '' : `:${spaced ? `(${ty})` : ty}`);
+        // `∀x:A, φ`: the comma ends the type, so only a product is bracketed (as it is typed).
+        const ty = printTy(g.ty, o);
+        const name = boundName(qd, o.html) + (g.ty.k === 'base' ? '' : `:${g.ty.k === 'prod' ? `(${ty})` : ty}`);
         qd++;
-        const r = pre(`${g.k === 'all' ? '∀' : '∃'}${name} `, g.b, depth, at);
+        const [x] = go(g.b, depth, at);
         qd--;
-        return r;
+        return [`${g.k === 'all' ? '∀' : '∃'}${name}, ${x}`, 0, true];
       }
       case 'top': return ['⊤', 5];
       case 'bot': return ['⊥', 5];
@@ -213,9 +223,18 @@ export function print(f: WFF, focus: number, o: PrintOpts): string {
     const x = heldOfOpn(g.a.b.b.a);
     return x ? { x, body: (g.a.b.b.a as { b: WFF }).b } : null;
   };
-  return go(f, 0, { free: focus })[0];
+  const [text, , open] = go(f, 0, { free: focus });
+  return { text, open: !!open };
 }
 
 export const printText = (f: WFF, focus: number, abbrev = true) => print(f, focus, { abbrev, html: false });
 export const printHtml = (f: WFF, focus: number, abbrev = true) => print(f, focus, { abbrev, html: true });
+/** Formulas in a list, `φ, ψ`: one whose quantifier scope runs to its end is bracketed when another
+ *  follows it. */
+export function printList(fs: { f: WFF; at: number }[], o: PrintOpts, wrap = (s: string) => s): string[] {
+  return fs.map(({ f, at }, i) => {
+    const { text, open } = printOpen(f, at, o);
+    return wrap(open && i < fs.length - 1 ? `(${text})` : text);
+  });
+}
 export { esc };

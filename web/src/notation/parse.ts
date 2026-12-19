@@ -4,7 +4,8 @@
  * `□φ := ν_f @▢0 φ` with `f` the focus, `◇φ := ¬□¬φ` (Lean `WFF.box`, `WFF.dia`).
  *
  * First order (stage 2): `P(x, f(y))`, `s = t`, and `all x φ` / `ex x φ` (or `∀x φ`, `∃x φ`).  A
- * quantifier binds tightly, like `¬`; with a dot, `∀x. φ`, its scope runs as far right as it can.
+ * quantifier binds tightly, like `¬`; with a dot or a comma, `∀x. φ` or `∀x, φ`, its scope runs as
+ * far right as it can (the printer writes the comma).
  * In a term, a name bound by a quantifier around it is that bound variable; otherwise a nullary
  * function symbol of the signature is a constant; otherwise it is a free variable (checked against
  * the line's context later, by `wf`).  `x_1` and `x₁` are names like any other.
@@ -292,7 +293,8 @@ export function parseSurface(text: string): Surface {
     p.k++;
     let ty: Ty = BASE;
     if (p.is(':')) { p.k++; ty = p.tyUn(); }
-    if (p.is('.')) { p.k++; return { k: q, x: tk.v as string, ty, b: imp() }; }
+    // `all x. φ` or `all x, φ`: the scope runs as far right as it can.
+    if (p.is('.') || p.is(',')) { p.k++; return { k: q, x: tk.v as string, ty, b: imp() }; }
     return { k: q, x: tk.v as string, ty, b: un() };
   };
   const un = (): Surface => {

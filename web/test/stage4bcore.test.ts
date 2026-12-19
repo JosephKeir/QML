@@ -8,7 +8,7 @@ import { deepEqual, type WFF } from '../src/core/syntax';
 import { kSystem, type Half, type Kind, type Law, type ModalSys } from '../src/core/system';
 import { wfProblem } from '../src/core/wf';
 import { parseAt, parseTy } from '../src/notation/parse';
-import { printText } from '../src/notation/print';
+import { printList, printText } from '../src/notation/print';
 
 const sig = {
   funcs: [{ name: 'c', arity: 0 }, { name: 'f', arity: 1 }],
@@ -61,7 +61,7 @@ describe('≡, Lean\'s WFF.eqH', () => {
     expect(show(F('@1 (a@1 = b@1)'))).toBe('a ≡ b');
   });
   it('under quantifiers, and typed ≡', () => {
-    expect(show(F('all x:[]base x == x'))).toBe('∀x₁:□ι (x₁ ≡ x₁)');
+    expect(show(F('all x:[]base x == x'))).toBe('∀x₁:□ι, x₁ ≡ x₁');
     expect(F('all x:<>base ex w:<>base x ≡ w')).toEqual(F('all x:<>base ex w:<>base ' +
       '[] ((<>0_{x{#0}} T | <>0_{w{#0}} T) -> <>0_{x{#0}} <>0_{w{#0}} (x{#0} = w{#0}))'));
   });
@@ -98,7 +98,7 @@ describe('the strong laws, Lean\'s LawInst', () => {
     expect(cb.post).toEqual(F('all n:@1 base ex o:[]base @1 (o_1 = n@1)'));
     const nm = inst('onto', 'dia', 'edge', { other: 1, ty: parseTy('<>base') });
     expect(nm.post).toEqual(F('all n:@1 base ex o:<>base @1 <>0_{o{1}} (o{1} = n@1)'));
-    expect(show(nm.post)).toBe('∀x₁:(@1 ι) ∃x₂:◇ι @1 ◇⁰_{x₂⦃1⦄} (x₂⦃1⦄ = x₁@1)');
+    expect(show(nm.post)).toBe('∀x₁:@1 ι, ∃x₂:◇ι, @1 ◇⁰_{x₂⦃1⦄} (x₂⦃1⦄ = x₁@1)');
   });
   it('necessity of distinctness and its ◇ form: premise and conclusion', () => {
     const nd = inst('inj', 'box', 'edge', { other: 1, x: yv, y: zv });
@@ -156,3 +156,30 @@ describe('the strong laws, Lean\'s LawInst', () => {
   });
 });
 
+describe('quantifiers with a comma or a dot (user, 2026-12-19)', () => {
+  it('typed with a comma or a dot, with or without spaces around the colon', () => {
+    expect(F('all x : base, P(x)')).toEqual(F('all x P(x)'));
+    expect(F('ex x : base. P(x)')).toEqual(F('ex x P(x)'));
+    expect(F('all x, P(x) -> Q')).toEqual(F('all x (P(x) -> Q)'));
+    expect(F('all y : []base, ex w:[]base, y == w')).toEqual(F('all y:[]base ex w:[]base y == w'));
+  });
+  it('printed with a comma; bracketed only when something follows', () => {
+    expect(show(F('all x P(x) -> Q'))).toBe('(∀x₁, P(x₁)) → Q');
+    expect(show(F('Q -> all x P(x)'))).toBe('Q → ∀x₁, P(x₁)');
+    expect(show(F('~ all x P(x) & Q'))).toBe('(¬∀x₁, P(x₁)) ∧ Q');
+    expect(show(F('all u:(base * base) P(u.1)'))).toBe('∀x₁:(ι × ι), P(x₁.1)');
+  });
+  it('in a list (a context row), a scope that runs to its end is bracketed when more follows', () => {
+    const o = { abbrev: true, html: false };
+    expect(printList([{ f: F('all x P(x)'), at: 0 }, { f: F('Q'), at: 0 }, { f: F('ex x P(x)'), at: 0 }], o))
+      .toEqual(['(∀x₁, P(x₁))', 'Q', '∃x₁, P(x₁)']);
+  });
+  it('what is printed reads back as the same formula', () => {
+    for (const s of ['all x P(x) -> Q', 'Q -> all x (P(x) & ex w P(w))', '~ all x P(x) & Q',
+      'all y:[]base ex w:[]base y == w', 'all u:(base * base) ex v:@1 base (P(u.1) | @1 P(v@1))',
+      '[] all x P(x) -> all y:[]base [] P(y_#0)', 'all q:<>base (<>_q P(q{#0}) -> <> ex x P(x))']) {
+      const f = F(s);
+      expect(F(show(f)), s).toEqual(f);
+    }
+  });
+});
