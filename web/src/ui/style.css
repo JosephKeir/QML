@@ -56,7 +56,8 @@ input:disabled, select:disabled { background: #f1f1f3; }
 .ax .weak { font-size: 12.5px; color: var(--muted); margin: 3px 0 6px; min-height: 36px; }
 .ax .strong { border-top: 1px dashed var(--line); padding-top: 5px; }
 .ax .strong label { display: flex; gap: 5px; align-items: flex-start; font-size: 12px;
-                    color: #9a9aa0; margin: 2px 0; }
+                    color: var(--ink, #222); margin: 2px 0; cursor: pointer; }
+.ax .strong label.off { color: #9a9aa0; cursor: default; }
 .arrows-now { margin-top: 8px; }
 
 /* derivation */

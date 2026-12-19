@@ -123,10 +123,11 @@ function renderSys() {
     const head = a.id === 'K'
       ? '<div class="head">K <span class="always">always on</span></div>'
       : `<div class="head"><label><input type="checkbox" data-ax="${a.id}" ${on ? 'checked' : ''}> ${a.name}</label></div>`;
-    const tip = `Strong rows of ${a.name} act on ${a.rows}. Stage 4: they concern objects only and change ` +
-      'nothing propositionally.';
+    const tip = `Strong rows of ${a.name} act on ${a.rows}. Rule law uses the rows ticked` +
+      (on ? '.' : `; they need ${a.name} on.`);
     const rows = strongRows(a).map((r) =>
-      `<label title="${esc(tip)}"><input type="checkbox" disabled> <span>${esc(r.label)}</span></label>`).join('');
+      `<label title="${esc(tip)}"${on ? '' : ' class="off"'}><input type="checkbox" data-strong="${r.key}" ` +
+      `${S.d.system.strong[r.key] ? 'checked' : ''} ${on ? '' : 'disabled'}> <span>${esc(r.label)}</span></label>`).join('');
     return `<div class="ax${on ? ' on' : ''}">${head}<div class="weak">${esc(a.weak)}</div>` +
       `<div class="strong">${rows}</div></div>`;
   }).join('');
@@ -259,7 +260,7 @@ function renderDetail() {
     if (f.kind === 'context') return ctxHtml(f);
     if (f.kind !== 'select') {
       const ph = { fml: id === 'exI' ? 'e.g. ex x P(x)' : 'e.g. [](p -> q)', name: 'e.g. y, y: []base, y_1',
-        term: 'e.g. f(c), []c, <c, d>' }[f.kind];
+        term: 'e.g. f(c), []c, <c, d>', ty: 'e.g. []base, <>base' }[f.kind];
       return `<label>${esc(f.label)} <input type="text" data-p="${f.key}" value="${esc(S.ch[f.key] ?? '')}" ` +
         `placeholder="${ph}" autocomplete="off" spellcheck="false"></label>`;
     }
@@ -499,6 +500,10 @@ document.addEventListener('click', (ev) => {
 document.addEventListener('change', async (ev) => {
   const t = ev.target as HTMLInputElement;
   if (t.dataset.ax) { S.d.system[t.dataset.ax as Axiom] = t.checked; changed(); renderAll(); return; }
+  if (t.dataset.strong) {
+    S.d.system = { ...S.d.system, strong: { ...S.d.system.strong, [t.dataset.strong]: t.checked } };
+    changed(); renderAll(); return;
+  }
   if (t.name === 'ord') { S.order = t.value as 'lr' | 'rl'; changed(); renderComposer(); return; }
   if (t.id === 'abbrev') { S.abbrev = t.checked; changed(); renderLines(); renderComposer(); return; }
   if (t.id === 'steps') { S.showSteps = t.checked; S.sel = []; changed(); renderLines(); renderComposer(); return; }

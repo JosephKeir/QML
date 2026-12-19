@@ -22,6 +22,8 @@ import { ruleById, termCount } from '../rules';
 import { leafProblem } from '../rules/modal';
 import { applyLine } from '../check/check';
 import { derivedById, runMacro } from '../rules/derived';
+import { asEqH } from '../core/eqh';
+import { AXIOM_INFO, strongRows, type Axiom, type Kind, type Law } from '../core/system';
 
 /** The context builder: `start` (a line that starts: a focus to choose) or growing a premise's
  *  (`W`); `hyps`: hypotheses may be added (not on term lines). */
@@ -36,7 +38,7 @@ export interface CtxField {
 
 export type Field =
   | { key: string; label: string; kind: 'select'; options: [string, string][]; rerender?: boolean }
-  | { key: string; label: string; kind: 'fml' | 'name' | 'term' }
+  | { key: string; label: string; kind: 'fml' | 'name' | 'term' | 'ty' }
   | CtxField;
 
 /** What a rule needs of its cited lines, checked before any parameter is chosen. */
@@ -90,6 +92,38 @@ function derivedProblem(env: Env, id: string, sel: FormulaLine[]): string {
   }
 }
 
+/** The strong rows in force (ticked, with their axiom on), keyed `law.half.kind`: `law`'s (every onto
+ *  row, and D's rows), or `law (inj)`'s (the inj rows outside D). */
+export function rowsOn(env: Env, which: 'law' | 'lawInj'): [string, string][] {
+  return AXIOM_INFO.filter((a) => a.id === 'K' || env.sys[a.id as Axiom]).flatMap((a) => strongRows(a)
+    .filter((r) => {
+      const [law, , kind] = r.key.split('.');
+      return env.sys.strong[r.key] && (which === 'law' ? law === 'onto' || kind === 'ser' : law === 'inj' && kind !== 'ser');
+    })
+    .map((r): [string, string] => [r.key, r.label]));
+}
+
+/** The nodes that make a row's pair with the focus `f` (Lean `ArrowK`, `LiftK`; the rule checks
+ *  again): K and 4 an arrow `f → t`, B both ways, 5 `t → f` (inj) or `f → s` (onto). */
+export function pairNodes(env: Env, reg: Registry, tree: Tree, f: number, law: Law, kind: Kind,
+  frozen: number[] = []): [string, string][] {
+  const A = arrows(tree, reg, env.sys, new Set(frozen)), has = (p: number, q: number) => A.has(`${p},${q}`);
+  const out: [string, string][] = [];
+  for (const t of tree) {
+    if ((kind === 'edge' || kind === 'comp' || (kind === 'eucl' && law === 'onto')) && has(f, t))
+      out.push([String(t), `${t}  (${f} → ${t})`]);
+    else if (kind === 'conv' && has(f, t) && has(t, f)) out.push([String(t), `${t}  (${f} ⇄ ${t})`]);
+    else if (kind === 'eucl' && law === 'inj' && has(t, f)) out.push([String(t), `${t}  (${t} → ${f})`]);
+  }
+  return out;
+}
+
+/** A row's key taken apart. */
+const rowOf = (key: string) => {
+  const [law, half, kind] = key.split('.');
+  return { law: law as Law, half, kind: kind as Kind };
+};
+
 export function paletteProblem(env: Env, id: string, selAny: Line[]): string {
   const sel = selAny.filter((L) => !isTermLine(L)) as FormulaLine[];
   const terms = selAny.filter(isTermLine) as TermLine[];
@@ -106,10 +140,14 @@ export function paletteProblem(env: Env, id: string, selAny: Line[]): string {
       return 'the term lines must have the same tree, variables and focus: weaken one (W)';
     return '';
   }
-  if (id === 'eqI') {
+  if (id === 'eqI' || id === 'eqhRefl') {
     if (!sel.length && terms.length <= 1) return '';
     return 'cites one term line, or nothing (then type the term)';
   }
+  if (id === 'law' && !selAny.length && !rowsOn(env, 'law').length)
+    return 'no strong surjective row (or D row) is on: tick one in the system panel';
+  if (id === 'lawInj' && !rowsOn(env, 'lawInj').length)
+    return 'no strong injective row (outside D) is on: tick one in the system panel';
   const nt = termCount(env, r, {});
   const typed = id === 'allE' || id === 'exI'; // or the term typed
   if (sel.length !== r.premises || (terms.length !== nt && !(typed && !terms.length)))
@@ -129,6 +167,10 @@ export function paletteProblem(env: Env, id: string, selAny: Line[]): string {
   }
   if (id === 'opnI' && !openedOf(sel[0]).length) return 'needs a content opened in the line\'s context (W opens one)';
   if (id === 'opnE' && sel[0].concl.k !== 'opn' && sel[1].concl.k !== 'opn') return 'needs ⊢ ◇⁰_y φ';
+  const isEq = (L: FormulaLine) => !!asEqH(L.concl, { free: L.focus });
+  if (id === 'eqhSymm' && !isEq(sel[0])) return 'needs ⊢ s ≡ t';
+  if ((id === 'eqhTrans' && !(isEq(sel[0]) && isEq(sel[1]))) || (id === 'eqhE' && !isEq(sel[0]) && !isEq(sel[1])))
+    return id === 'eqhTrans' ? 'needs two lines ⊢ s ≡ t, ⊢ t ≡ r' : 'needs ⊢ s ≡ t';
   if (nt && sel.length && terms.some((t) => !sameView(t, sel[0]) || t.focus !== sel[0].focus))
     return 'the term line must have the formula line\'s tree, variables and focus: weaken one (W)';
   if (r.premises === 2 && id !== 'exE' && id !== 'opnE' && !sameCtx(sel[0], sel[1]))
@@ -277,7 +319,38 @@ export function fields(env: Env, _lines: Line[], id: string, sel: Line[], ch: Re
       ...(terms.length ? [] : [{ key: 'term', label: 'term t', kind: 'term' } as Field])];
     case 'eqI': return terms.length ? [] : [ctxField(true, true),
       { key: 'term', label: `term t, at the focus (node ${ch.focus ?? 0})`, kind: 'term' }];
-    case 'eqE': return [{ key: 'fml', label: 'target', kind: 'fml' }];
+    case 'eqE': case 'eqhE': return [{ key: 'fml', label: 'target', kind: 'fml' }];
+    case 'eqhRefl': return terms.length ? [] : [ctxField(true, true),
+      { key: 'term', label: `term t, at the focus (node ${ch.focus ?? 0})`, kind: 'term' }];
+    case 'law': {
+      const rows = rowsOn(env, 'law');
+      const key = rows.some(([k]) => k === ch.row) ? ch.row : rows[0]?.[0];
+      const fs: Field[] = [{ key: 'row', label: 'row', kind: 'select', rerender: true, options: rows },
+        ctxField(true, true)];
+      if (!key) return fs;
+      const { law, half, kind } = rowOf(key);
+      if (kind !== 'ser' && kind !== 'loop') {
+        const M = ctxModel(env, _lines, ch, [0]), f = ch.focus !== undefined ? +ch.focus : 0;
+        fs.push({ key: 'other', label: kind === 'eucl' ? 'the pair\'s first place s' : 'the pair\'s other node t',
+          kind: 'select', options: pairNodes(env, { ...env.reg, ...M.regAdd }, M.tree, f, law, kind, M.frozen) });
+      }
+      fs.push({ key: 'ty', label: half === 'box'
+        ? 'the type of the necessary objects (ν.B; □A for 4 and 5)' : 'the type of the possible objects (◇A)', kind: 'ty' });
+      return fs;
+    }
+    case 'lawInj': {
+      const rows = rowsOn(env, 'lawInj');
+      const key = rows.some(([k]) => k === ch.row) ? ch.row : rows[0]?.[0];
+      const fs: Field[] = [{ key: 'row', label: 'row', kind: 'select', rerender: true, options: rows }];
+      if (!key) return fs;
+      const { kind } = rowOf(key);
+      if (kind !== 'loop') {
+        fs.push({ key: 'other', label: 'the pair\'s other node t', kind: 'select',
+          options: pairNodes(env, env.reg, L.tree, L.focus, 'inj', kind, frozenOf(L)) });
+      }
+      fs.push({ key: 'fml', label: 'the conclusion x ≡ y', kind: 'fml' });
+      return fs;
+    }
     // The formula comes after the context: it is read at the focus chosen there.
     case 'hyp': return [ctxField(true, true),
       { key: 'fml', label: `formula assumed and concluded, at the focus (node ${ch.focus ?? 0})`, kind: 'fml' }];
@@ -461,8 +534,27 @@ export function resolve(env: Env, lines: Line[], id: string, sel: Line[], ch: Re
     case 'allE': return done(terms.length ? {} : { term: parseTerm(ch.term ?? '', env.sig) });
     case 'exI': return done(terms.length ? { fml: fml(L.focus) }
       : { fml: fml(L.focus), term: parseTerm(ch.term ?? '', env.sig) });
-    case 'eqE': return done({ fml: fml(L.focus) });
-    case 'eqI': {
+    case 'eqE': case 'eqhE': return done({ fml: fml(L.focus) });
+    case 'law': {
+      if (!ch.row) throw new Error('no row is on: tick one in the system panel');
+      const { law, half, kind } = rowOf(ch.row);
+      const c = ctx([0], [], [], true, true);
+      if (c.focus === null) throw new Error('choose a focus');
+      if (kind !== 'ser' && kind !== 'loop' && ch.other === undefined)
+        throw new Error('no node of the context makes the row\'s pair with the focus: add one');
+      if (!(ch.ty ?? '').trim()) throw new Error('type the objects\' type, e.g. []base or <>base');
+      return done({ tree: c.tree, focus: c.focus, vars: c.vars, hyps: c.hyps, ...op(c), law, half, kind,
+        ...(ch.other !== undefined && kind !== 'ser' && kind !== 'loop' ? { other: +ch.other } : {}),
+        ty: parseTy(ch.ty ?? '') });
+    }
+    case 'lawInj': {
+      if (!ch.row) throw new Error('no row is on: tick one in the system panel');
+      const { kind } = rowOf(ch.row);
+      if (kind !== 'loop' && ch.other === undefined)
+        throw new Error('no node of the line\'s tree makes the row\'s pair with the focus: weaken the line (W)');
+      return done({ kind, ...(kind !== 'loop' ? { other: +ch.other! } : {}), fml: fml(L.focus) });
+    }
+    case 'eqI': case 'eqhRefl': {
       if (terms.length) return done({});
       const c = ctx([0], [], [], true, true);
       if (c.focus === null) throw new Error('choose a focus');

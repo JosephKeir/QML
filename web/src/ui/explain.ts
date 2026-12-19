@@ -189,6 +189,16 @@ export function explainHtml(): string {
     '<span class="math">□<sub>o</sub> φ</span> := <span class="math">¬◇<sub>o</sub>¬φ</span>. The term ' +
     '<span class="math">◇<sub>o</sub> u</span> (typed <code>&lt;&gt;_o u</code>) is a possible object present ' +
     'where o is, with content u: <span class="math">◇<sub>o</sub> o⦃▢0⦄</span> is o itself.</p>' +
+    '<p><b>≡</b> (typed <code>s == t</code>) is equality at every type, defined by the type: ' +
+    '<span class="math">=</span> at ι, ⊤ at 𝟙, ∧ at a product, at ν.B the values ≡ at every successor, ' +
+    'at @t A the objects ≡ at t, and at ◇A: wherever either is present, both are, with ≡ contents. It is ' +
+    'notation: a formula is shown <span class="math">s ≡ t</span> when it is exactly that unfolding, of ' +
+    'two addresses (so <span class="math">□(y<sub>▢0</sub> = z<sub>▢0</sub>)</span> is ' +
+    '<span class="math">y ≡ z</span>; with abbreviations off, the unfolding). Its rules: ≡refl, ≡symm, ' +
+    '≡trans and ≡E (Leibniz). <b>The strong laws</b> are the rows of the system panel; tick one, and ' +
+    'rule <b>law</b> gives its instances (strong surjective X: every object at the far end is one the ' +
+    'axiom\'s map reads, e.g. comprehension at K), <b>law (inj)</b> the strong injective ones (objects ' +
+    'that agree where the map reads them are ≡).</p>' +
     '<p>A line with only the root and no hypotheses is a theorem. <b>Export to Lean</b> takes the last ' +
     'line: a theorem becomes <code>theorem_</code> at the root; any other line becomes <code>result</code>, ' +
     'a Lean <code>Proof</code> in the line\'s own context, its hypotheses at the nodes of its tree.</p>' +

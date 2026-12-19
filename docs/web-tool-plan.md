@@ -1248,6 +1248,20 @@ Next: 4b (`≡` and the strong laws), from its spike (§11.4 items 3–4).
   comprehension, `(∀y:□ι □P(y_▢0)) → □∀x P(x)`, through `law`, `∀E`, `∃E`, `=E`, `∀I`, `νI`; 204 in
   all.
 
+**4b step 4, page: done (2026-12-19).**
+* System panel: the strong rows are checkboxes (`data-strong`, saved in the file's `system.strong`),
+  greyed while their axiom is off; the note says rule `law` uses the rows ticked.
+* Composer: `law` has a *row* menu (the rows in force: ticked, axiom on; `rowsOn`), the context
+  builder, the pair's other node (only the nodes that make the pair with the focus, `pairNodes`; none
+  for T's loop and D) and the objects' type (a new field kind `ty`); `law (inj)` a row menu, the other
+  node (from the cited line's tree) and the conclusion `x ≡ y`.  `≡refl` as `=I`; `≡E` a target.
+  Palette messages: no row on (tick one in the system panel), `needs ⊢ s ≡ t`.
+* Explanations: a paragraph on `≡` and the strong laws; header “stage 4: possible objects, ≡ and the
+  strong laws”.
+* Checked in headless Edge: a fresh page, comprehension ticked, `law` with node 1, a variable there
+  and a hypothesis, giving `∀x₁:@1 ι, ∃x₂:□ι, x₂[1] ≡ x₁`.  Tests in `test/stage4bui.test.ts` (6);
+  211 in all.
+
 ### 11.7 Decisions (user, 2026-12-19)
 
 1. **Split** into 4a (possible objects) and 4b (`≡`, strong laws): agreed.
