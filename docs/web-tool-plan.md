@@ -1072,6 +1072,30 @@ it (decision 11.7.1):
   `diatm`'s view is named, `Term.diatm (V := …) x ⟨_, rfl, rfl⟩ hA body`.
 * A clean-up entry records the four context constructors (`docs/v12-cleanup.md` §6).
 
+**4b spike done (2026-12-19).** In `QML_v14_Export` (stage 4b section; it now imports
+`QML_v14_EqHLaws`), choice-free, `--strict`:
+* **The risk was real:** `WFF.eqH` and `Term.eta` (well-founded recursion) do not unfold on concrete
+  formulas: `rfl`, `rw`, `unfold` stop at the inner `≡` (its arguments are terms read through their
+  introductions, not constructor forms) and `simp` loops.
+* **The bridge: copies with fuel.** ⭐`WFF.eqHF n`, ⭐`Term.etaF n` recurse on `n` (structurally),
+  falling back on the originals at `0`; ⭐`WFF.eqH_eqHF`, ⭐`Term.eta_etaF` equate them for every
+  fuel, and `WFF.eqH_size`, `Term.eta_size` take the type's size, with which they compute all the
+  way.  Checked by `rfl` against the exporter's explicit forms at `□ι` and at `◇ι` (`□(either
+  present → both present ∧ =)`).  Clean-up entry: the copies (`docs/v12-cleanup.md` §6).
+* **How the exporter uses it** (each checked by hand, axioms `propext` and `Quot.sound`):
+  * lines keep `≡` written out (it is notation); the `≡` rules cast by a *term*:
+    `Proof.Raw.cast (WFF.eqH_size t s) (Proof.Raw.eqH_refl _ t)` out of Lean's form, `(…).symm`
+    into it (`eqH_symm`, `eqH_trans`, `leibniz (φ := slot formula) (t := …) (s := …)`);
+  * a law's conclusion (`WFF.ontoBox`, `ontoDia`, …, holding `≡` and `Term.eta`) and an `inj`
+    row's premise (`≡`'s `ν`-body moved, `WFF.eqHNu …|>.move (Γ.nuE …)`) cast by the *tactic*
+    `by simp only [WFF.ontoBox, WFF.eqH_size, Term.eta_size]; rfl`;
+  * **the law step goes in a `def` of its own**, cast in the next: a `by decide` inside the law's
+    arguments (the exporter's `WfTy` proofs) is run after the cast's tactic, which then fails on the
+    unfinished proof (found in the spike: inline arguments fail, named ones pass);
+  * checked: comprehension (`onto box edge`), naming (`onto dia edge`), necessity of distinctness
+    (`inj box edge`, premise and conclusion cast), `≡refl`, `≡symm`, `≡trans`, Leibniz at `□ι`.
+* The law's type (`B`/`A`) is given explicitly (`(B := …)`): it is not inferred from `WfTy` proofs.
+
 ### 11.5 Examples (to choose)
 
 * 4a: `◇_o φ`'s rules on a possible object; `o : ◇ι` held at the root, `◇_o P(o⦃▢0⦄) → ◇∃x P(x)`

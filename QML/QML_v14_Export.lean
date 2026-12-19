@@ -1,5 +1,6 @@
 import QML.QML_v14_Full
 import QML.QML_v14_MoveComp
+import QML.QML_v14_EqHLaws
 
 /-!
 # QML v14 — support for derivations exported from the web tool
@@ -665,5 +666,110 @@ theorem Ctx.in_of_ofTO {Δ Γ : Ctx} {ps ps' : List (Pos × List Ty × List Addr
   ⟨hΔ ▸ hΓ ▸ Tree.ofTO_le h, by
     change Δ.tree.nextSlot = Γ.tree.nextSlot
     rw [hΔ, hΓ, Tree.ofTO_nextSlot, Tree.ofTO_nextSlot]⟩
+
+/-! ## Stage 4b: `≡` and `Term.eta` that compute (plan §11.4 item 3)
+
+`WFF.eqH` (`≡`) and `Term.eta` recurse on the type through `B.inst 0 c`, by well-founded
+recursion, so Lean does not unfold them on concrete formulas.  Their copies with fuel recurse on a
+natural number and do; with no fuel left they fall back on the originals, so each equals its
+original for every fuel (⭐`WFF.eqH_eqHF`, ⭐`Term.eta_etaF`), and with the type's size as fuel
+it computes all the way.  The exporter states a line with `≡` in full and bridges to Lean's
+derived proofs (`Proof.Raw.eqH_refl`, `leibniz`, the laws' formulas) by casting along these.
+-/
+
+/-- ⭐**`≡` with fuel**: `WFF.eqH`'s recursion on a number; `WFF.eqH` itself when it runs out. -/
+def WFF.eqHF : ℕ → (T : Ty) → {Γ : Ctx} → Term σ Γ.toView T → Term σ Γ.toView T → WFF σ Γ
+  | 0, T, _, t, s => WFF.eqH T t s
+  | _ + 1, .base, _, t, s => .eq t s
+  | _ + 1, .unit, _, _, _ => .top
+  | n + 1, .prod A B, _, .pair t₁ t₂, .pair s₁ s₂ =>
+      .and (WFF.eqHF n A t₁ s₁) (WFF.eqHF n B t₂ s₂)
+  | n + 1, .nu B, Γ, t, s =>
+      .nu Γ.focus Γ.here (WFF.eqHF n (B.inst 0 Γ.toView.c)
+        (Term.wkTo (V := Γ.toView.child) (W := (Γ.nu Γ.focus Γ.here).toView) rfl
+          (Tree.le_add_thaw _ _) t.nuBody)
+        (Term.wkTo (V := Γ.toView.child) (W := (Γ.nu Γ.focus Γ.here).toView) rfl
+          (Tree.le_add_thaw _ _) s.nuBody))
+  | n + 1, .at _ A, _, .atm p ha u, .atm _ _ v => .goto p ha (WFF.eqHF n A u v)
+  | n + 1, .dia A, Γ, t, s =>
+      .box (.imp (.or (.opn (Γ.cont t.diaHeld) (Γ.wit_cont t.diaHeld_ty) .top)
+          (.opn (Γ.cont s.diaHeld) (Γ.wit_cont s.diaHeld_ty) .top))
+        (.opn (Γ.cont t.diaHeld) (Γ.wit_cont t.diaHeld_ty)
+          (.opn (Γ.cont s.diaHeld) (Γ.wit_cont₂ t.diaHeld_ty s.diaHeld_ty)
+            (WFF.eqHF n (A.inst 0 Γ.toView.c)
+              (Term.wkTo (V := Γ.toView.diaBody _ t.diaHeld_ty)
+                (W := (Γ.diaXXCtx _ _ t.diaHeld_ty s.diaHeld_ty).toView) rfl
+                (Γ.le_diaXX₁ t.diaHeld_ty s.diaHeld_ty) t.diaBodyTm)
+              (Term.wkTo (V := Γ.toView.diaBody _ s.diaHeld_ty)
+                (W := (Γ.diaXXCtx _ _ t.diaHeld_ty s.diaHeld_ty).toView) rfl
+                (Γ.le_diaXX₂ t.diaHeld_ty s.diaHeld_ty) s.diaBodyTm)))))
+
+/-- ⭐**`≡` is `≡` with any fuel.** -/
+theorem WFF.eqH_eqHF : ∀ (n : ℕ) (T : Ty) {Γ : Ctx} (t s : Term σ Γ.toView T),
+    WFF.eqH T t s = WFF.eqHF n T t s
+  | 0, _, _, _, _ => rfl
+  | _ + 1, .base, _, _, _ => by rw [WFF.eqH]; rfl
+  | _ + 1, .unit, _, _, _ => by rw [WFF.eqH]; rfl
+  | n + 1, .prod A B, _, .pair t₁ t₂, .pair s₁ s₂ => by
+      rw [WFF.eqH, WFF.eqH_eqHF n A, WFF.eqH_eqHF n B]; rfl
+  | n + 1, .nu B, _, t, s => by
+      rw [WFF.eqH_nu, WFF.eqHNu, WFF.eqH_eqHF n]; rfl
+  | n + 1, .at _ A, _, .atm _ _ u, .atm _ _ v => by
+      rw [WFF.eqH, WFF.eqH_eqHF n A]; rfl
+  | n + 1, .dia A, _, t, s => by
+      rw [WFF.eqH_dia_both, WFF.eqHDiaBoth, WFF.eqH_eqHF n]; rfl
+
+/-- ⭐**`≡` computes with its type's size as fuel**: the exporter's cast for `≡`. -/
+theorem WFF.eqH_size {T : Ty} {Γ : Ctx} (t s : Term σ Γ.toView T) :
+    WFF.eqH T t s = WFF.eqHF T.size T t s :=
+  WFF.eqH_eqHF _ _ _ _
+
+/-- ⭐**`Term.eta` with fuel**: its recursion on a number; `Term.eta` itself when it runs out. -/
+def Term.etaF {σ : Signature} : ℕ → (T : Ty) → {V : View} → (w : Addr) → V.Ty w T →
+    V.tree.WfTy V.focus T → Term σ V T
+  | 0, T, _, w, h, hT => Term.eta T w h hT
+  | _ + 1, .base, _, w, h, _ => .var w h
+  | _ + 1, .unit, _, _, _, _ => .unit
+  | n + 1, .prod A B, _, w, h, hT =>
+      .pair (Term.etaF n A (.step w .fst) ⟨h.1, B, h.2⟩ hT.prod_inv.1)
+        (Term.etaF n B (.step w .snd) ⟨h.1, A, h.2⟩ hT.prod_inv.2)
+  | n + 1, .nu B, V, w, h, hT =>
+      have e : (B.inst 0 V.c).abst 0 V.c = B :=
+        Ty.abst_inst (V.not_has_bd V.focus) 0 B (V.good.ref h.2).2
+      e ▸ .nutm (Term.etaF n (B.inst 0 V.c) (V := V.child) (.step w (.app (.free V.c)))
+        (View.ty_app h) (hT.nu_inv V.bd (V.good.freshB (Nat.le_refl _)) true))
+  | n + 1, .at (.free t) A, V, w, h, hT =>
+      .atm t hT.at_inv.1
+        (Term.etaF n A (V := V.at t hT.at_inv.1.has.2) (.step w (.at (.free t))) ⟨rfl, h.2⟩
+          hT.at_inv.2)
+  | _ + 1, .at (.bnd _) _, _, _, _, hT => absurd hT Tree.WfTy.not_at_bnd
+  | n + 1, .dia A, V, w, h, hT =>
+      have hA := hT.dia_inv V.bd (V.good.freshB (Nat.le_refl _)) true
+      have e : (A.inst 0 V.c).abst 0 V.c = A :=
+        Ty.abst_inst (V.not_has_bd V.focus) 0 A (V.good.ref h.2).2
+      e ▸ .diatm w ⟨A, h⟩ hA
+        (Term.etaF n (A.inst 0 V.c) (V := V.diaBody w ⟨A, h⟩) (V.contC w) (View.ty_contC h)
+          (hA.mono (Tree.le_openW V.child.tree (V.contC w))))
+
+/-- ⭐**`Term.eta` is `Term.eta` with any fuel.** -/
+theorem Term.eta_etaF {σ : Signature} : ∀ (n : ℕ) (T : Ty) {V : View} (w : Addr) (h : V.Ty w T)
+    (hT : V.tree.WfTy V.focus T), (Term.eta T w h hT : Term σ V T) = Term.etaF n T w h hT
+  | 0, _, _, _, _, _ => rfl
+  | _ + 1, .base, _, _, _, _ => by rw [Term.eta]; rfl
+  | _ + 1, .unit, _, _, _, _ => by rw [Term.eta]; rfl
+  | n + 1, .prod A B, _, _, _, _ => by
+      rw [Term.eta, Term.eta_etaF n A, Term.eta_etaF n B]; rfl
+  | n + 1, .nu B, _, _, _, _ => by
+      rw [Term.eta, Term.eta_etaF n]; rfl
+  | n + 1, .at (.free t) A, _, _, _, _ => by
+      rw [Term.eta, Term.eta_etaF n A]; rfl
+  | _ + 1, .at (.bnd _) _, _, _, _, hT => absurd hT Tree.WfTy.not_at_bnd
+  | n + 1, .dia A, _, _, _, _ => by
+      rw [Term.eta, Term.eta_etaF n]; rfl
+
+/-- ⭐**`Term.eta` computes with its type's size as fuel.** -/
+theorem Term.eta_size {σ : Signature} {T : Ty} {V : View} (w : Addr) (h : V.Ty w T)
+    (hT : V.tree.WfTy V.focus T) : (Term.eta T w h hT : Term σ V T) = Term.etaF T.size T w h hT :=
+  Term.eta_etaF _ _ _ _ _
 
 end V14

@@ -496,3 +496,9 @@ with `⇑`/B, §12.61-12.62), K5/KD5 and the single-lift flags (`docs/claude-mem
   constructor over `List (Pos × Layer)` with decidable side conditions) and drop the rest,
   regenerating `QML_v14_WebExamples`. Kept apart so far so that earlier stages' output stays byte
   for byte the same (`docs/web-tool-plan.md` §11).
+* **`≡` and `Term.eta` with fuel (V14):** `QML_v14_Export` copies `WFF.eqH` and `Term.eta` as
+  `WFF.eqHF` and `Term.etaF`, recursing on a number (falling back on the originals at `0`), so
+  that the exporter's lines check by unfolding; `WFF.eqH_eqHF`/`Term.eta_etaF` equate them for any
+  fuel (`docs/web-tool-plan.md` §11.4, 4b spike).  A duplicate of each definition: if Lean ever
+  unfolds well-founded definitions on closed terms, or if the originals are redefined with fuel
+  (their equation lemmas then proved once), drop the copies.
