@@ -1134,6 +1134,28 @@ spike items 3–4; then the same steps.
   (rows, teal openings, `◇_o`, `◇⁰`), and the builder with an opened field.
 * Tests in `test/stage4ui.test.ts`.
 
+**4a step 5, export: done (2026-12-19).**  No new Lean was needed beyond the spike's lemmas.
+* With an opened content on some line, every context is `Ctx.ofTO` (positions, typed entries,
+  openings); otherwise the export is unchanged (stages 2 and 3 byte for byte).  Inclusions by
+  `Ctx.inc_of_ofTO`/`in_of_ofTO` and `rfl`.
+* Addresses are resolved to Lean addresses (root entry or slot with its type, steps at positions)
+  and proved by one function: a content step is `⟨_, ref, arrow, rfl, _, _, rfl, rfl, mem⟩`, the
+  membership found in the view's opening lists; a `Wit` (`◇⁰`'s content, a context's opening) is
+  `⟨_, _, ref, arrow, rfl⟩`.
+* The opening lists are kept exactly as Lean makes them: `◇⁰I`'s and `◇⁰E`'s premises and a `◇⁰`'s
+  body have the content appended (`Γ.openW y`, a repeat if already there), a `diatm` body has its
+  own branch's list `[x⦃c⦄]`; `W` filters the lists to its premise's openings.  Lean accepts a
+  premise written at `Ctx.ofTO …` where `Γ.openW y` is expected (definitional unfolding).
+* A hypothesis's smallest context has the openings its formula needs: the formula is written once
+  with nothing opened, and the contents not found are collected.
+* `◇A`: `View.wfTy_dia`; an address of `◇A` η-long is `Term.diatm` on itself, its content opened at
+  the term's own branch; a `diatm` term likewise, `hA` stated at the view seen from the branch.
+* `Ctx.ofTO`'s lists are laid out as breakable terms (lines within 100 characters).
+* Export checks 13–17 (`web/src/export/checks.ts`, in `QML_v14_WebExamples`): `◇⁰E` with `∃I` at an
+  opened content, `◇⁰I` (an open line with an opening), `∀E` at `o : ◇ι` η-long, `∀E` at a typed
+  `diatm` and at one built as term lines, and the converse of naming as a theorem by `◇ₓE*`
+  (`∀o:◇ι (◇_o P(o⦃▢0⦄) → ◇∃x P(x))`); each with axioms `propext` and `Quot.sound`.
+
 ### 11.7 Decisions (user, 2026-12-19)
 
 1. **Split** into 4a (possible objects) and 4b (`≡`, strong laws): agreed.

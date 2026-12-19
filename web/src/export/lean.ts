@@ -28,9 +28,16 @@
  *   (`Term.eta`).  A term line of stage 3 is written from its term: the line cited by a formula line
  *   has no frozen node.  Frozen positions (a term's own branch, a type's new one) start no B or 5
  *   arrow.
+ * * **Stage 4a** (plan §11.4): with an opened content on some line, contexts are `Ctx.ofTO`, each
+ *   position's openings listed and proved possible contents (`Tree.Wit`).  The lists are kept exactly
+ *   as Lean's rules make them: `◇⁰I`'s and `◇⁰E`'s premises have the content appended (Lean's
+ *   `Γ.openW y`, a repeat if it is there already), as has a `◇⁰`'s body and a `diatm` body (its
+ *   own branch's list is the held object's content).  A content's `Ref` proof finds it in the list;
+ *   a hypothesis's smallest context has the openings its formula needs (found by writing it once).
+ *   `◇A` is proved well formed by `View.wfTy_dia`, and an address of `◇A` is η-long `Term.diatm`.
  */
 import { isTermLine, type Derivation, type FormulaLine, type Hyp, type Line, type TermLine } from '../core/line';
-import { isTheorem, sameCtx } from '../core/line';
+import { isTheorem, openedOf, sameCtx, sameHyps, sortOpened, unionHyps } from '../core/line';
 import { abstractPair, deepEqual, freeNodes, freeVars, fvar, instVar, isBnd, type Addr, type Term, type Ty, type WFF,
   type WRef } from '../core/syntax';
 import type { ModalSys } from '../core/system';
@@ -48,16 +55,21 @@ const pslit = (ps: Pos[]) => `[${ps.map(plit).join(', ')}]`;
 
 /** A Lean term: an atom, an application `(f a …)`, an anonymous constructor `⟨a, …⟩`, or a named
  *  argument `(n := a)`. */
-type T = string | { k: 'app'; f: string; a: T[] } | { k: 'anon'; a: T[] } | { k: 'named'; n: string; a: T };
+type T = string | { k: 'app'; f: string; a: T[] } | { k: 'anon'; a: T[] } | { k: 'named'; n: string; a: T }
+  | { k: 'seq'; open: string; close: string; a: T[] };
 const app = (f: string, ...a: T[]): T => ({ k: 'app', f, a });
 const anon = (...a: T[]): T => ({ k: 'anon', a });
 const named = (n: string, a: T): T => ({ k: 'named', n, a });
+/** A list `[a, …]` or a tuple `(a, …)`, broken across lines as an anonymous constructor is. */
+const list = (...a: T[]): T => ({ k: 'seq', open: '[', close: ']', a });
+const tuple = (...a: T[]): T => ({ k: 'seq', open: '(', close: ')', a });
 
 function flat(t: T): string {
   if (typeof t === 'string') return t;
   switch (t.k) {
     case 'app': return `(${[t.f, ...t.a.map(flat)].join(' ')})`;
     case 'anon': return `⟨${t.a.map(flat).join(', ')}⟩`;
+    case 'seq': return `${t.open}${t.a.map(flat).join(', ')}${t.close}`;
     case 'named': return `(${t.n} := ${flat(t.a)})`;
   }
 }
@@ -77,11 +89,13 @@ function render(t: T, col: number, outer = false, reserve = 0): string {
   } else if (col + s.length + reserve <= W) return s;
   switch (t.k) {
     case 'named': return `(${t.n} :=\n${pad(col + 2)}${render(t.a, col + 2, false, reserve + 1)})`;
-    case 'anon':
-      return '⟨' + t.a.map((x, i) => {
+    case 'anon': case 'seq': {
+      const [o, cl] = t.k === 'anon' ? ['⟨', '⟩'] : [t.open, t.close];
+      return o + t.a.map((x, i) => {
         const last = i === t.a.length - 1;
         return (i ? `\n${pad(col + 1)}` : '') + render(x, col + 1, false, last ? reserve + 1 : 1) + (last ? '' : ',');
-      }).join('') + '⟩';
+      }).join('') + cl;
+    }
     case 'app': {
       const open = outer ? t.f : `(${t.f}`, close = outer ? '' : ')';
       const parts: string[] = [];
@@ -140,7 +154,7 @@ function arrowProofs(ps: Pos[], sys: ModalSys, frozen: ReadonlySet<string> = new
 
 /** A type whose free world references are Lean positions (bound ones are the type's own). */
 type LTy = { k: 'base' } | { k: 'unit' } | { k: 'prod'; a: LTy; b: LTy } | { k: 'nu'; b: LTy }
-  | { k: 'at'; w: { free: Pos } | { bnd: number }; a: LTy };
+  | { k: 'at'; w: { free: Pos } | { bnd: number }; a: LTy } | { k: 'dia'; a: LTy };
 
 /** A web type at positions: free nodes through `ref`, and bound indices beyond the type's own
  *  binders (a formula's `ν`s around it) through `ref` too. */
@@ -154,7 +168,7 @@ function lty(ty: Ty, ref: (r: WRef) => Pos, k = 0): LTy {
       return { k: 'at', w: isBnd(w) && w.bnd < k ? { bnd: w.bnd } : { free: ref(isBnd(w) ? { bnd: w.bnd - k } : w) },
         a: lty(ty.a, ref, k) };
     }
-    case 'dia': throw new ExportError('◇A is not exported yet (stage 4a, plan §11.6 step 5)');
+    case 'dia': return { k: 'dia', a: lty(ty.a, ref, k + 1) };
   }
 }
 const ltyLean = (t: LTy): T => {
@@ -164,6 +178,7 @@ const ltyLean = (t: LTy): T => {
     case 'prod': return app('.prod', ltyLean(t.a), ltyLean(t.b));
     case 'nu': return app('.nu', ltyLean(t.b));
     case 'at': return app('.at', 'free' in t.w ? app('.free', plit(t.w.free)) : app('.bnd', String(t.w.bnd)), ltyLean(t.a));
+    case 'dia': return app('.dia', ltyLean(t.a));
   }
 };
 /** Lean `Ty.inst k p`: index `k` becomes position `p`, those above drop. */
@@ -172,6 +187,7 @@ function ltyInst(t: LTy, p: Pos, k = 0): LTy {
     case 'base': case 'unit': return t;
     case 'prod': return { k: 'prod', a: ltyInst(t.a, p, k), b: ltyInst(t.b, p, k) };
     case 'nu': return { k: 'nu', b: ltyInst(t.b, p, k + 1) };
+    case 'dia': return { k: 'dia', a: ltyInst(t.a, p, k + 1) };
     case 'at': {
       const w = 'free' in t.w ? t.w : t.w.bnd === k ? { free: p } : t.w.bnd > k ? { bnd: t.w.bnd - 1 } : t.w;
       return { k: 'at', w, a: ltyInst(t.a, p, k) };
@@ -184,6 +200,7 @@ function ltyAbst(t: LTy, p: Pos, k = 0): LTy {
     case 'base': case 'unit': return t;
     case 'prod': return { k: 'prod', a: ltyAbst(t.a, p, k), b: ltyAbst(t.b, p, k) };
     case 'nu': return { k: 'nu', b: ltyAbst(t.b, p, k + 1) };
+    case 'dia': return { k: 'dia', a: ltyAbst(t.a, p, k + 1) };
     case 'at': {
       const w = 'free' in t.w ? (pkey(t.w.free) === pkey(p) ? { bnd: k } : t.w) : t.w.bnd >= k ? { bnd: t.w.bnd + 1 } : t.w;
       return { k: 'at', w, a: ltyAbst(t.a, p, k) };
@@ -194,6 +211,7 @@ function ltyAbst(t: LTy, p: Pos, k = 0): LTy {
 function ltyPositions(t: LTy, out: Pos[] = []): Pos[] {
   if (t.k === 'prod') { ltyPositions(t.a, out); ltyPositions(t.b, out); }
   if (t.k === 'nu') ltyPositions(t.b, out);
+  if (t.k === 'dia') ltyPositions(t.a, out);
   if (t.k === 'at') { if ('free' in t.w) out.push(t.w.free); ltyPositions(t.a, out); }
   return out;
 }
@@ -202,17 +220,42 @@ function ltyPositions(t: LTy, out: Pos[] = []): Pos[] {
 const plainTerm = (t: Term): boolean =>
   (t.k === 'var' && !t.v.steps.length) || (t.k === 'func' && t.args.every(plainTerm));
 
-/** A Lean context: positions (in order), each position's entries (their types, oldest first),
- *  branches opened, focus. */
-interface LCtx { ps: Pos[]; ents: Record<string, LTy[]>; bd: number; focus: Pos }
+/** A Lean address: its root (position, `.free n` or `.bnd d`, the root's type) and steps at
+ *  positions. */
+type LStep = { k: 'fst' } | { k: 'snd' } | { k: 'app' | 'at' | 'dia'; w: Pos };
+interface LAddr { root: { pos: Pos; name: string; ty: LTy }; steps: LStep[] }
+const laddrLean = (a: LAddr): T => a.steps.reduce<T>((e, st) => app('.step', e,
+  st.k === 'fst' || st.k === 'snd' ? `.${st.k}` : app(`.${st.k}`, app('.free', plit(st.w)))),
+app('.root', `⟨${plit(a.root.pos)}, ${a.root.name}⟩`));
+const lkey = (a: LAddr) => flat(laddrLean(a));
+/** The position a content lives at. */
+const lcontentPos = (a: LAddr): Pos => {
+  const st = a.steps[a.steps.length - 1];
+  if (!st || st.k !== 'dia') throw new ExportError('internal: an opening that is not a content');
+  return st.w;
+};
+/** Openings by position (their Lean lists, in order). */
+type LOpened = Record<string, LAddr[]>;
+const withOpening = (op: LOpened, y: LAddr): LOpened => {
+  const k = pkey(lcontentPos(y));
+  return { ...op, [k]: [...(op[k] ?? []), y] };
+};
+
+/** A Lean context: positions (in order), each position's entries (their types, oldest first) and
+ *  openings (stage 4a), branches opened, focus. */
+interface LCtx { ps: Pos[]; ents: Record<string, LTy[]>; bd: number; focus: Pos; op?: LOpened }
 /** Where a variable is in Lean: an entry of a position, and its type. */
 type VMap = Map<string, { pos: Pos; idx: number; ty: LTy }>;
 interface HypDef { name: string; ctx: string; fml: string; order: number; c: LCtx }
 /** A quantifier around a place: its position and slot type (Lean names the slot by its depth). */
 interface Bind { pos: Pos; ty: LTy }
-/** Where a term is formed: the tree's positions, next branch, focus, frozen positions, and the
- *  view as a Lean expression (when it must be named). */
-interface TV { ps: Pos[]; bd: number; focus: Pos; frozen: Set<string>; expr: string | null }
+/** Where a term is formed: the tree's positions, next branch, focus, frozen positions, openings,
+ *  and the view as a Lean expression (when it must be named).  `miss`: collects the contents not
+ *  opened (a hypothesis's context is found that way) instead of failing. */
+interface TV {
+  ps: Pos[]; bd: number; focus: Pos; frozen: Set<string>; expr: string | null; op: LOpened;
+  miss?: Map<string, LAddr>;
+}
 
 const entsOf = (c: LCtx, p: Pos) => (c.ents[pkey(p)] ?? []).length;
 const entList = (c: LCtx, p: Pos) => c.ents[pkey(p)] ?? [];
@@ -236,8 +279,6 @@ export function exportLean(d: Derivation, o: ExportOptions): string {
   if (target < 0) throw new ExportError('there are no lines');
   if (isTermLine(d.lines[target]))
     throw new ExportError(`line ${target + 1} is a term line: export a formula line`);
-  const op = d.lines.findIndex((L) => L.opened?.length);
-  if (op >= 0) throw new ExportError(`line ${op + 1} has opened contents, not exported yet (stage 4a, plan §11.6 step 5)`);
   return new Exporter(d).run(target, o);
 }
 
@@ -251,19 +292,31 @@ class Exporter {
   private arrowMemo = new Map<string, Map<string, T>>();
   private counts = new Map<number, number>();
   /** Contexts: `Ctx.ofPos` (no variables), `Ctx.ofEnt` (variables, all of type ι), `Ctx.ofTy`
-   *  (some variable of another type). */
-  private mode: 'pos' | 'ent' | 'ty';
+   *  (some variable of another type), `Ctx.ofTO` (some line has an opened content). */
+  private mode: 'pos' | 'ent' | 'ty' | 'to';
   private get ent() { return this.mode !== 'pos'; }
+  private get typed() { return this.mode === 'ty' || this.mode === 'to'; }
 
   constructor(private d: Derivation) {
     const used = new Set(d.lines.flatMap((L) => L.vars));
-    this.mode = !used.size ? 'pos' : [...used].some((x) => d.variables[x]?.ty.k !== 'base') ? 'ty' : 'ent';
+    this.mode = d.lines.some((L) => L.opened?.length) ? 'to' : !used.size ? 'pos'
+      : [...used].some((x) => d.variables[x]?.ty.k !== 'base') ? 'ty' : 'ent';
   }
 
-  /** A context's entries as `Ctx.ofEnt`'s counts or `Ctx.ofTy`'s type lists. */
+  /** The context's list as a term: in `Ctx.ofTO` mode a list of triples that the layout can break,
+   *  otherwise as `pairs`. */
+  private pairsT(c: LCtx): T {
+    if (this.mode !== 'to') return this.pairs(c);
+    return list(...c.ps.map((p) => tuple(plit(p), list(...entList(c, p).map(ltyLean)),
+      list(...(c.op?.[pkey(p)] ?? []).map(laddrLean)))));
+  }
+
+  /** A context's entries as `Ctx.ofEnt`'s counts or `Ctx.ofTy`'s type lists, with `Ctx.ofTO`'s
+   *  openings. */
   private pairs(c: LCtx): string {
-    return `[${c.ps.map((p) => `(${plit(p)}, ${this.mode === 'ty'
-      ? `[${entList(c, p).map((t) => flat(ltyLean(t))).join(', ')}]` : entsOf(c, p)})`).join(', ')}]`;
+    return `[${c.ps.map((p) => `(${plit(p)}, ${this.typed
+      ? `[${entList(c, p).map((t) => flat(ltyLean(t))).join(', ')}]` : entsOf(c, p)}${this.mode === 'to'
+      ? `, [${(c.op?.[pkey(p)] ?? []).map(lkey).join(', ')}]` : ''})`).join(', ')}]`;
   }
 
   run(target: number, o: ExportOptions): string {
@@ -322,7 +375,9 @@ class Exporter {
       ents[pkey(pos)] = [...list, ty];
       vmap.set(x, { pos, idx: list.length, ty });
     }
-    return { c: { ps, ents, bd, focus: map.get(L.focus)! }, map, vmap };
+    let op: LOpened = {};
+    for (const y of openedOf(L)) op = withOpening(op, this.resolveAddr(y, vmap, [], this.refOf(map, [])));
+    return { c: { ps, ents, bd, focus: map.get(L.focus)!, op }, map, vmap };
   }
 
   /** The line's hypotheses as `HypAt`s (`a0`, `a1`, …), and the proof `last` re-seated onto them:
@@ -391,7 +446,10 @@ class Exporter {
     if (!n) {
       n = `c${this.ctxNames.size}`;
       this.ctxNames.set(k, n);
-      const t = this.mode === 'ty'
+      const t = this.mode === 'to'
+        ? app('Ctx.ofTO', this.pairsT(c), String(c.bd), plit(c.focus), '(by decide)', '(by decide)', this.entsWf(c),
+          this.openWf(c))
+        : this.mode === 'ty'
         ? app('Ctx.ofTy', this.pairs(c), String(c.bd), plit(c.focus), '(by decide)', '(by decide)', this.entsWf(c))
         : this.ent ? app('Ctx.ofEnt', this.pairs(c), String(c.bd), plit(c.focus), '(by decide)', '(by decide)')
           : app('Ctx.ofPos', pslit(c.ps), String(c.bd), plit(c.focus), '(by decide)', '(by decide)');
@@ -412,9 +470,25 @@ class Exporter {
       for (let j = ts.length - 1; j >= 0; j--) {
         const v = app('Ctx.ofPos', pslit(c.ps), String(c.bd), plit(p), '(by decide)', '(by decide)');
         const pf = app('show', app('View.WfTy', `${flat(v)}.toView`, ltyLean(ts[j])), 'from',
-          this.wfTy(ts[j], { ps: c.ps, bd: c.bd, focus: p, frozen: new Set(), expr: null }));
+          this.wfTy(ts[j], { ps: c.ps, bd: c.bd, focus: p, frozen: new Set(), expr: null, op: {} }));
         inner = app('List.forall_mem_cons.mpr', anon(pf, inner));
       }
+      outer = app('List.forall_mem_cons.mpr', anon(inner, outer));
+    }
+    return outer;
+  }
+
+  /** `Ctx.ofTO`'s openings: each lives at its position, a possible content of the tree (`Tree.Wit`:
+   *  the holder's `Ref` and an arrow to where the content lives). */
+  private openWf(c: LCtx): T {
+    const none = '(fun _ h => by cases h)';
+    const v: TV = { ps: c.ps, bd: c.bd, focus: c.focus, frozen: new Set(), expr: null, op: c.op ?? {} };
+    let outer: T = none;
+    for (let i = c.ps.length - 1; i >= 0; i--) {
+      let inner: T = none;
+      const ys = c.op?.[pkey(c.ps[i])] ?? [];
+      for (let j = ys.length - 1; j >= 0; j--)
+        inner = app('List.forall_mem_cons.mpr', anon(anon('rfl', this.proveAddr(ys[j], v, true).proof), inner));
       outer = app('List.forall_mem_cons.mpr', anon(inner, outer));
     }
     return outer;
@@ -435,8 +509,14 @@ class Exporter {
       case 'nu': {
         const c = [v.bd, ...v.focus];
         const inner = this.wfTy(ltyInst(t.b, c), { ps: [c, ...v.ps], bd: v.bd + 1, focus: v.focus,
-          frozen: new Set([...v.frozen, pkey(c)]), expr: null });
+          frozen: new Set([...v.frozen, pkey(c)]), expr: null, op: v.op });
         return app('View.wfTy_nu', this.supp(t.b, 1), app('fun _ =>', inner));
+      }
+      case 'dia': {
+        const c = [v.bd, ...v.focus];
+        const inner = this.wfTy(ltyInst(t.a, c), { ps: [c, ...v.ps], bd: v.bd + 1, focus: c,
+          frozen: new Set([...v.frozen, pkey(c)]), expr: null, op: v.op });
+        return app('View.wfTy_dia', this.supp(t.a, 1), app('fun _ =>', inner));
       }
     }
   }
@@ -447,12 +527,16 @@ class Exporter {
       case 'base': case 'unit': return 'trivial';
       case 'prod': return anon(this.supp(t.a, k), this.supp(t.b, k));
       case 'nu': return this.supp(t.b, k + 1);
+      case 'dia': return this.supp(t.a, k + 1);
       case 'at': return anon('free' in t.w ? '⟨_, rfl⟩' : `(by decide : ${t.w.bnd} < ${k})`, this.supp(t.a, k));
     }
   }
 
   /** `Δ.Inc Γ` for contexts (named) of these shapes (same focus). */
   private incT(dn: string, from: LCtx, gn: string, to: LCtx): T {
+    if (this.mode === 'to')
+      return app('Ctx.inc_of_ofTO', `(Δ := ${dn})`, `(Γ := ${gn})`, named('ps', this.pairsT(from)),
+        named('ps\'', this.pairsT(to)), 'rfl', 'rfl', 'rfl', 'rfl');
     if (this.mode === 'ty')
       return app('Ctx.inc_of_ofTy', `(Δ := ${dn})`, `(Γ := ${gn})`, `(ps := ${this.pairs(from)})`,
         `(ps' := ${this.pairs(to)})`, 'rfl', 'rfl', 'rfl', 'rfl');
@@ -464,6 +548,9 @@ class Exporter {
   }
   /** `Δ.In Γ`. */
   private inT(dn: string, from: LCtx, gn: string, to: LCtx): T {
+    if (this.mode === 'to')
+      return app('Ctx.in_of_ofTO', `(Δ := ${dn})`, `(Γ := ${gn})`, named('ps', this.pairsT(from)),
+        named('ps\'', this.pairsT(to)), 'rfl', 'rfl', 'rfl');
     if (this.mode === 'ty')
       return app('Ctx.in_of_ofTy', `(Δ := ${dn})`, `(Γ := ${gn})`, `(ps := ${this.pairs(from)})`,
         `(ps' := ${this.pairs(to)})`, 'rfl', 'rfl', 'rfl');
@@ -503,22 +590,29 @@ class Exporter {
     };
   }
 
-  /** An address: its Lean form, its `Tree.Ref` proof, where it lives, and its type. */
-  private addr(a: Addr, v: TV, vmap: VMap, binders: Bind[], ref: (r: WRef) => Pos):
-    { e: T; proof: T; pos: Pos; ty: LTy } {
-    let e: T, pos: Pos, ty: LTy;
+  /** A web address in Lean: its root's entry (or slot) and type, its steps at positions. */
+  private resolveAddr(a: Addr, vmap: VMap, binders: Bind[], ref: (r: WRef) => Pos): LAddr {
     const r = a.root;
+    let root: LAddr['root'];
     if ('free' in r) {
       const x = vmap.get(r.free);
       if (!x) throw new ExportError(`internal: ${r.free} has no Lean entry here`);
-      [e, pos, ty] = [app('.root', `⟨${plit(x.pos)}, .free ${x.idx}⟩`), x.pos, x.ty];
+      root = { pos: x.pos, name: `.free ${x.idx}`, ty: x.ty };
     } else {
       const d = binders.length - 1 - r.bnd;
       if (d < 0) throw new ExportError('internal: an unbound variable');
-      [e, pos, ty] = [app('.root', `⟨${plit(binders[d].pos)}, .bnd ${d}⟩`), binders[d].pos, binders[d].ty];
+      root = { pos: binders[d].pos, name: `.bnd ${d}`, ty: binders[d].ty };
     }
+    return { root, steps: a.steps.map((st): LStep => (st.k === 'fst' || st.k === 'snd' ? st : { k: st.k, w: ref(st.w) })) };
+  }
+
+  /** A Lean address: its form, its `Tree.Ref` proof, where it lives, and its type.  A content (`dia`)
+   *  step is found in the view's openings; with `wit`, a last content step is a possible content
+   *  only, and the proof is `∃ X, Tree.Wit y X`'s. */
+  private proveAddr(a: LAddr, v: TV, wit = false): { e: T; proof: T; pos: Pos; ty: LTy } {
+    let e: T = app('.root', `⟨${plit(a.root.pos)}, ${a.root.name}⟩`), pos = a.root.pos, ty = a.root.ty;
     let proof: T = 'rfl';
-    for (const st of a.steps) {
+    a.steps.forEach((st, i) => {
       switch (st.k) {
         case 'fst': case 'snd':
           if (ty.k !== 'prod') throw new ExportError('internal: a projection off a pair');
@@ -528,37 +622,57 @@ class Exporter {
           break;
         case 'app': {
           if (ty.k !== 'nu') throw new ExportError('internal: [w] off a ν type');
-          const w = ref(st.w);
-          e = app('.step', e, app('.app', app('.free', plit(w))));
-          proof = anon('_', proof, this.arrow(v.ps, pos, w, v.frozen), 'rfl');
-          ty = ltyInst(ty.b, w);
+          e = app('.step', e, app('.app', app('.free', plit(st.w))));
+          proof = anon('_', proof, this.arrow(v.ps, pos, st.w, v.frozen), 'rfl');
+          ty = ltyInst(ty.b, st.w);
           break;
         }
         case 'at': {
           if (ty.k !== 'at') throw new ExportError('internal: @w off an @ type');
-          const w = ref(st.w);
-          e = app('.step', e, app('.at', app('.free', plit(w))));
-          [pos, ty] = [w, ty.a];
+          e = app('.step', e, app('.at', app('.free', plit(st.w))));
+          [pos, ty] = [st.w, ty.a];
           break;
         }
-        case 'dia': throw new ExportError('a possible object\'s content is not exported yet (stage 4a, plan §11.6 step 5)');
+        case 'dia': {
+          if (ty.k !== 'dia') throw new ExportError('internal: a content off a ◇ type');
+          const ar = this.arrow(v.ps, pos, st.w, v.frozen);
+          e = app('.step', e, app('.dia', app('.free', plit(st.w))));
+          if (wit && i === a.steps.length - 1) proof = anon('_', '_', proof, ar, 'rfl');
+          else {
+            const here: LAddr = { root: a.root, steps: a.steps.slice(0, i + 1) };
+            const list = v.op[pkey(st.w)] ?? [], k = list.findIndex((y) => lkey(y) === lkey(here));
+            if (k < 0 && !v.miss) throw new ExportError(`internal: ${flat(e)} is not opened here`);
+            if (k < 0) v.miss!.set(lkey(here), here);
+            proof = anon('_', proof, ar, 'rfl', '_', '_', 'rfl', 'rfl', k < 0 ? 'sorry' : this.mem(k));
+          }
+          [pos, ty] = [st.w, ltyInst(ty.a, st.w)];
+          break;
+        }
       }
-    }
+    });
     return { e, proof, pos, ty };
   }
 
+  /** A web address in Lean, proved (`proveAddr`). */
+  private addr(a: Addr, v: TV, vmap: VMap, binders: Bind[], ref: (r: WRef) => Pos) {
+    const la = this.resolveAddr(a, vmap, binders, ref);
+    return { la, ...this.proveAddr(la, v) };
+  }
+
   /** An address of any type as a term, η-long (Lean `Term.eta`): `.var` at ι. */
-  private eta(a: { e: T; proof: T; pos: Pos; ty: LTy }, v: TV): T {
+  private eta(a: { la: LAddr; e: T; proof: T; pos: Pos; ty: LTy }, v: TV): T {
     const t = a.ty;
+    const step = (st: LStep, e: T) => ({ la: { root: a.la.root, steps: [...a.la.steps, st] }, e });
     switch (t.k) {
       case 'base': return app('.var', a.e, anon('rfl', a.proof));
       case 'unit': return '.unit';
       case 'prod':
-        return app('.pair', this.eta({ e: app('.step', a.e, '.fst'), proof: anon('_', a.proof), pos: a.pos, ty: t.a }, v),
-          this.eta({ e: app('.step', a.e, '.snd'), proof: anon('_', a.proof), pos: a.pos, ty: t.b }, v));
+        return app('.pair', this.eta({ ...step({ k: 'fst' }, app('.step', a.e, '.fst')), proof: anon('_', a.proof), pos: a.pos,
+          ty: t.a }, v),
+        this.eta({ ...step({ k: 'snd' }, app('.step', a.e, '.snd')), proof: anon('_', a.proof), pos: a.pos, ty: t.b }, v));
       case 'nu': {
         const c = [v.bd, ...v.focus], ch = this.child(v);
-        const inner = this.eta({ e: app('.step', a.e, app('.app', app('.free', plit(c)))),
+        const inner = this.eta({ ...step({ k: 'app', w: c }, app('.step', a.e, app('.app', app('.free', plit(c))))),
           proof: anon('_', a.proof, this.arrow(ch.ps, a.pos, c, ch.frozen), 'rfl'), pos: a.pos, ty: ltyInst(t.b, c) }, ch);
         return app('Term.nutm', `(V := ${v.expr})`, inner);
       }
@@ -566,17 +680,47 @@ class Exporter {
         if (!('free' in t.w)) throw new ExportError('internal: @ at a bound world');
         const w = t.w.free;
         return app('.atm', plit(w), this.arrow(v.ps, v.focus, w, v.frozen),
-          this.eta({ e: app('.step', a.e, app('.at', app('.free', plit(w)))), proof: a.proof, pos: w, ty: t.a },
-            this.atView(v, w)));
+          this.eta({ ...step({ k: 'at', w }, app('.step', a.e, app('.at', app('.free', plit(w))))), proof: a.proof, pos: w,
+            ty: t.a }, this.atView(v, w)));
+      }
+      case 'dia': {
+        // `diatm` built on the address itself, its content at the term's own branch (opened there).
+        const ch = this.child(v), c = ch.ps[0];
+        const hx = anon('_', 'rfl', a.proof);
+        const body = this.diaBody(v, ch, a.la, hx);
+        const k = body.op[pkey(c)].length - 1;
+        const inner = this.eta({ ...step({ k: 'dia', w: c }, app('.step', a.e, app('.dia', app('.free', plit(c))))),
+          proof: anon('_', a.proof, this.arrow(ch.ps, a.pos, c, ch.frozen), 'rfl', '_', '_', 'rfl', 'rfl', this.mem(k)),
+          pos: c, ty: ltyInst(t.a, c) }, body);
+        return app('Term.diatm', `(V := ${v.expr})`, a.e, hx, this.wfTyAt(ltyInst(t.a, c), ch, c), inner);
       }
     }
+  }
+
+  /** A `diatm` body's view (Lean `View.diaBody`): the term's own branch `c` (`ch`, the child view),
+   *  moved to, with `x⦃c⦄` opened there. */
+  private diaBody(v: TV, ch: TV, x: LAddr, hx: T): TV {
+    const c = ch.ps[0];
+    const y: LAddr = { root: x.root, steps: [...x.steps, { k: 'dia', w: c }] };
+    const ex = v.expr && (v.expr.includes(' ') ? `(${v.expr})` : v.expr);
+    return { ...ch, focus: c, op: withOpening(ch.op, y),
+      expr: ex && `(View.diaBody ${ex} ${flat(laddrLean(x))} ${flat(hx)})` };
+  }
+
+  /** `Tree.WfTy` of a type at position `c` of a view's tree (as `Term.diatm`'s `hA` asks), through
+   *  `View.WfTy` at that view seen from `c`. */
+  private wfTyAt(t: LTy, v: TV, c: Pos): T {
+    const pf = this.wfTy(t, { ...v, focus: c, expr: null });
+    if (t.k === 'base' || t.k === 'unit') return pf;
+    if (!v.expr) throw new ExportError('internal: a possible object\'s term with no view to name');
+    return app('show', app('View.WfTy', `(${v.expr}.at ${plit(c)} ⟨_, rfl⟩)`, ltyLean(t)), 'from', pf);
   }
 
   /** A term's own branch: a frozen child of the focus (Lean `View.child`). */
   private child(v: TV): TV {
     const c = [v.bd, ...v.focus];
-    return { ps: [c, ...v.ps], bd: v.bd + 1, focus: v.focus, frozen: new Set([...v.frozen, pkey(c)]),
-      expr: v.expr && `${v.expr.includes(' ') ? `(${v.expr})` : v.expr}.child` };
+    return { ps: [c, ...v.ps], bd: v.bd + 1, focus: v.focus, frozen: new Set([...v.frozen, pkey(c)]), op: v.op,
+      miss: v.miss, expr: v.expr && `${v.expr.includes(' ') ? `(${v.expr})` : v.expr}.child` };
   }
   /** The same view seen from `w` (Lean `View.at`). */
   private atView(v: TV, w: Pos): TV {
@@ -612,16 +756,25 @@ class Exporter {
         const b = this.term(t.b, ch, vmap, binders, map, [c, ...bound]);
         return { e: app('Term.nutm', `(V := ${v.expr})`, b.e), ty: { k: 'nu', b: ltyAbst(b.ty, c) } };
       }
-      case 'diatm': throw new ExportError('a possible object\'s term is not exported yet (stage 4a, plan §11.6 step 5)');
+      case 'diatm': {
+        const x = this.addr(t.x, v, vmap, binders, ref);
+        const ch = this.child(v), c = ch.ps[0];
+        const hx = anon('_', 'rfl', x.proof);
+        const b = this.term(t.b, this.diaBody(v, ch, x.la, hx), vmap, binders, map, [c, ...bound]);
+        return { e: app('Term.diatm', `(V := ${v.expr})`, x.e, hx, this.wfTyAt(b.ty, ch, c), b.e),
+          ty: { k: 'dia', a: ltyAbst(b.ty, c) } };
+      }
     }
   }
 
   /** A web formula at a Lean context, nodes through `map`, variables through `vmap`; `binders0` the
    *  quantifiers already around it (for `=E`'s abstraction). */
-  private fml(f: WFF, c: LCtx, map: Map<number, Pos>, vmap: VMap, binders0: Bind[] = []): T {
+  private fml(f: WFF, c: LCtx, map: Map<number, Pos>, vmap: VMap, binders0: Bind[] = [],
+    miss?: Map<string, LAddr>): T {
+    let op: LOpened = c.op ?? {};
     const go = (g: WFF, ps: Pos[], bd: number, focus: Pos, bound: Pos[], binders: Bind[]): T => {
       const ref = this.refOf(map, bound);
-      const v: TV = { ps, bd, focus, frozen: new Set(), expr: null };
+      const v: TV = { ps, bd, focus, frozen: new Set(), expr: null, op, miss };
       const tm = (t: Term) => this.term(t, v, vmap, binders, map, bound).e;
       switch (g.k) {
         case 'atom': {
@@ -647,7 +800,16 @@ class Exporter {
           const t = ref(g.t);
           return app('.goto', plit(t), this.arrow(ps, focus, t), go(g.b, ps, bd, t, bound, binders));
         }
-        case 'opn': throw new ExportError('◇⁰ is not exported yet (stage 4a, plan §11.6 step 5)');
+        case 'opn': {
+          // ◇⁰_y φ: φ in the tree with y opened where it lives (Lean `Ctx.openW`).
+          const y = this.resolveAddr(g.y, vmap, binders, ref);
+          const w = this.proveAddr(y, v, true);
+          const saved = op;
+          op = withOpening(op, y);
+          const b = go(g.b, ps, bd, focus, bound, binders);
+          op = saved;
+          return app('.opn', w.e, w.proof, b);
+        }
       }
     };
     return go(f, c.ps, c.bd, c.focus, [], binders0);
@@ -656,7 +818,8 @@ class Exporter {
   /** A term a rule takes, as a `def` of its own at context `c`, typed. */
   private termDef(t: Term, c: LCtx, map: Map<number, Pos>, vmap: VMap): string {
     const cn = this.ctx(c);
-    const r = this.term(t, { ps: c.ps, bd: c.bd, focus: c.focus, frozen: new Set(), expr: `${cn}.toView` }, vmap, [], map, []);
+    const r = this.term(t, { ps: c.ps, bd: c.bd, focus: c.focus, frozen: new Set(), expr: `${cn}.toView`, op: c.op ?? {} },
+      vmap, [], map, []);
     const k = `${cn}|${flat(r.e)}`;
     let n = this.termNames.get(k);
     if (!n) {
@@ -695,6 +858,14 @@ class Exporter {
     ps.sort((a, b) => b.length - a.length || pkey(a).localeCompare(pkey(b)));
     const bd = Math.max(-1, ...ps.flat()) + 1;
     const c: LCtx = { ps, ents, bd, focus: map.get(h.node)! };
+    if (this.mode === 'to') {
+      // The openings the formula needs: the contents it reads as values, not opened by a ◇⁰ of its own.
+      const miss = new Map<string, LAddr>();
+      this.fml(h.f, { ...c, op: {} }, map, vmap, [], miss);
+      let op: LOpened = {};
+      for (const k of [...miss.keys()].sort()) op = withOpening(op, miss.get(k)!);
+      c.op = op;
+    }
     const cn = this.ctx(c);
     const body = this.fml(h.f, c, map, vmap);
     const fk = `${cn}|${flat(body)}`;
@@ -802,8 +973,8 @@ class Exporter {
     const cn = this.ctx(c);
     let body: T;
     switch (L.rule) {
-      case 'var': body = this.term(L.term, { ps: c.ps, bd: c.bd, focus: c.focus, frozen: new Set(), expr: null }, vmap, [],
-        map, []).e; break;
+      case 'var': body = this.term(L.term, { ps: c.ps, bd: c.bd, focus: c.focus, frozen: new Set(), expr: null,
+        op: c.op ?? {} }, vmap, [], map, []).e; break;
       case 'fn': {
         let f: T = app('.F', `⟨Fun.«${L.params.f as string}», rfl⟩`);
         for (const a of L.cites) f = app('.eval', f, this.termLine(a, c, map, vmap));
@@ -861,7 +1032,10 @@ class Exporter {
         const ents: Record<string, LTy[]> = {};
         for (const { pos, idx } of qv.values())
           if ((ents[pkey(pos)] ?? []).length < idx + 1) ents[pkey(pos)] = entList(c, pos).slice(0, idx + 1);
-        const Pc: LCtx = { ...c, ps: c.ps.filter((p) => Q.tree.some((n) => pkey(map.get(n)!) === pkey(p))), ents };
+        const keep = new Set(openedOf(Q).map((y) => lkey(this.resolveAddr(y, qv, [], this.refOf(map, [])))));
+        const op: LOpened = Object.fromEntries(Object.entries(c.op ?? {})
+          .map(([k, ys]) => [k, ys.filter((y) => keep.has(lkey(y)))]));
+        const Pc: LCtx = { ...c, ps: c.ps.filter((p) => Q.tree.some((n) => pkey(map.get(n)!) === pkey(p))), ents, op };
         const prem = this.line(L.cites[0], Pc, map, qv);
         const ph = this.hypList(Q, map, qv, Pc), pn = ph.map((x) => x.name);
         const pcn = this.ctx(Pc);
@@ -910,7 +1084,7 @@ class Exporter {
         const nw = [c.bd, ...map.get(m)!];
         const map2 = new Map(map);
         map2.set(leaf, nw);
-        const Pc: LCtx = { ps: [nw, ...c.ps], ents: c.ents, bd: c.bd + 1, focus: c.focus };
+        const Pc: LCtx = { ps: [nw, ...c.ps], ents: c.ents, bd: c.bd + 1, focus: c.focus, op: c.op };
         const prem = this.line(L.cites[0], Pc, map2, vmap);
         body = L.rule === 'nuI' ? app('.nu_intro', prem)
           : app('.D_open', 'rfl', `(m := ${plit(map.get(m)!)})`, '⟨_, rfl⟩', prem);
@@ -977,6 +1151,31 @@ class Exporter {
           render(this.fml(phi, c, map, vmap, [{ pos: c.focus, ty: { k: 'base' } }]), 2, true));
         body = app('.eq_elim', `(φ := ${pn})`, this.termDef(E.a, c, map, vmap), this.termDef(E.b, c, map, vmap),
           same(ek), same(lk));
+        break;
+      }
+      case 'opnI': {
+        // The premise is in Γ.openW y: y appended to its position's list again.
+        const y = this.resolveAddr(L.params.y as Addr, vmap, [], this.refOf(map, []));
+        const yp = lcontentPos(y), k = (c.op?.[pkey(yp)] ?? []).findIndex((z) => lkey(z) === lkey(y));
+        if (k < 0) throw new ExportError('internal: ◇⁰I of a content not opened');
+        const prem = this.line(L.cites[0], { ...c, op: withOpening(c.op ?? {}, y) }, map, vmap);
+        body = app('.opn_intro', `(y := ${flat(laddrLean(y))})`, anon(plit(yp), '_', 'rfl', 'rfl', this.mem(k)), prem);
+        break;
+      }
+      case 'opnE': {
+        let found: [number, number] | null = null;
+        for (const [mk, nk] of [[0, 1], [1, 0]] as const) {
+          const M = P(mk), N = P(nk);
+          if (M.concl.k === 'opn' && sameHyps(N.hyps, unionHyps(M.hyps, [{ node: M.focus, f: M.concl.b }])) &&
+            deepEqual(openedOf(N), sortOpened([...openedOf(M), M.concl.y]))) { found = [mk, nk]; break; }
+        }
+        if (!found) throw new ExportError('internal: ◇⁰E');
+        const [mk, nk] = found, M = P(mk);
+        if (M.concl.k !== 'opn') throw new ExportError('internal: ◇⁰E');
+        const y = this.resolveAddr(M.concl.y, vmap, [], this.refOf(map, []));
+        const Pc: LCtx = { ...c, op: withOpening(c.op ?? {}, y) };
+        const prem = this.line(L.cites[nk], Pc, map, vmap);
+        body = app('.opn_elim', same(mk), rehome(nk, M.concl.b, prem, Pc, vmap));
         break;
       }
       default: throw new ExportError(`line ${i + 1}: rule ${L.rule} cannot be exported yet`);

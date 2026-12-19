@@ -7,6 +7,8 @@ import type { Derivation, Hyp, Line } from '../core/line';
 import { kSystem } from '../core/system';
 import { FO_SIG } from '../examples';
 import { parseAt, parseTerm, parseTy } from '../notation/parse';
+import { derivedById, runMacro } from '../rules/derived';
+import type { Addr } from '../core/syntax';
 
 const G = (s: string, at = 0) => parseAt(s, at, FO_SIG);
 const H = (n: number, s: string): Hyp => ({ node: n, f: G(s, n) });
@@ -20,10 +22,15 @@ function mk(vars: Record<string, number | [number, string]>, registry: Record<nu
     lines: [] };
 }
 const tm = (s: string) => parseTerm(s, FO_SIG);
-function add(d: Derivation, rule: string, cites: number[] = [], params: Record<string, unknown> = {}) {
+/** Adds a line (a derived rule adds its expansion); returns the number of the last line. */
+function add(d: Derivation, rule: string, cites: number[] = [], params: Record<string, unknown> = {}): number {
   const c = cites.map((x) => x - 1);
-  d.lines.push({ ...applyLine(envOf(d), c.map((x) => d.lines[x]), rule, params), rule, cites: c, params } as Line);
+  if (derivedById(rule)) d.lines.push(...runMacro(envOf(d), d.lines, rule, c, params));
+  else d.lines.push({ ...applyLine(envOf(d), c.map((x) => d.lines[x]), rule, params), rule, cites: c, params } as Line);
+  return d.lines.length;
 }
+/** `o`'s content at node `w`. */
+const cont = (o: string, w: number): Addr => ({ root: { free: o }, steps: [{ k: 'dia', w: { free: w } }] });
 
 export interface ExportCheck { name: string; d: Derivation }
 
@@ -109,6 +116,53 @@ export function exportChecks(): ExportCheck[] {
   // An open line with a variable of type □ι and a hypothesis that reads its value.
   const e7 = mk({ y: [0, '[]base'] });
   add(e7, 'hyp', [], { tree: [0], focus: 0, vars: ['y'], hyps: [], fml: G('[]P(y_#0)') });
+  // Stage 4a.  ◇⁰E with ∃I at the opened content, then ∀I over the possible object.
+  const g1 = mk({ o: [0, '<>base'] }, { 0: null, 1: 0 });
+  const F1 = G('<>0_{o{1}} @1 P(o{1})');
+  add(g1, 'hyp', [], { tree: [0, 1], focus: 0, vars: ['o'], hyps: [], fml: F1 });
+  add(g1, 'hyp', [], { tree: [0, 1], focus: 0, vars: ['o'], opened: [cont('o', 1)], hyps: [{ node: 0, f: F1 }],
+    fml: G('@1 P(o{1})') });
+  add(g1, 'gotoE', [2]);
+  add(g1, 'exI', [3], { term: tm('o{1}'), fml: G('ex z P(z)', 1) });
+  add(g1, 'gotoI', [4], { source: 0 });
+  add(g1, 'opnE', [1, 5]);
+  add(g1, 'impI', [6], { fml: F1 });
+  add(g1, 'allI', [7], { x: 'o' });
+  // ◇⁰I: an open line in a context with an opening (the premise has it twice in Lean).
+  const g2 = mk({ o: [0, '<>base'] }, { 0: null, 1: 0 });
+  add(g2, 'hyp', [], { tree: [0, 1], focus: 1, vars: ['o'], opened: [cont('o', 1)], hyps: [], fml: G('P(o{1})', 1) });
+  add(g2, 'opnI', [1], { y: cont('o', 1) });
+  add(g2, 'gotoI', [2], { source: 0 });
+  // ∀E at a variable of type ◇ι, written η-long (diatm on the variable itself).
+  const g3 = mk({ o: [0, '<>base'] }, { 0: null, 1: 0 });
+  const F3 = G('all p:<>base @1 <>0_{p{1}} T');
+  add(g3, 'hyp', [], { tree: [0, 1], focus: 0, vars: ['o'], hyps: [], fml: F3 });
+  add(g3, 'allE', [1], { term: tm('o') });
+  add(g3, 'impI', [2], { fml: F3 });
+  add(g3, 'allI', [3], { x: 'o' });
+  // ∀E at a diatm typed, and at one built as term lines (a frozen leaf with o's content opened).
+  const g4 = mk({ o: [0, '<>base'] }, { 0: null, 1: 0, 2: 0 });
+  const F4 = G('all p:<>base <>0_{p{1}} @1 P(p{1})');
+  add(g4, 'hyp', [], { tree: [0, 1], focus: 0, vars: ['o'], hyps: [], fml: F4 });
+  add(g4, 'allE', [1], { term: tm('<>_o f(o{#0})') });
+  const tv = { tree: [0, 1, 2], focus: 2, vars: ['o'], frozen: [2], opened: [cont('o', 2)] };
+  add(g4, 'var', [], { ...tv, addr: cont('o', 2) });
+  add(g4, 'fn', [3], { f: 'f' });
+  add(g4, 'diaT', [4]);
+  add(g4, 'allE', [1, 5]);
+  add(g4, 'andI', [2, 6]);
+  add(g4, 'impI', [7], { fml: F4 });
+  // The converse of naming, by ◇ₓE*: ∀o:◇ι (◇_o P(o⦃▢0⦄) → ◇∃x P(x)).
+  const g5 = mk({ o: [0, '<>base'] }, { 0: null, 1: 0 });
+  const F5 = G('<>_o P(o{#0})');
+  const a5 = add(g5, 'hyp', [], { tree: [0], focus: 0, vars: ['o'], hyps: [], fml: F5 });
+  add(g5, 'hyp', [], { tree: [0, 1], focus: 1, vars: ['o'], opened: [cont('o', 1)], hyps: [{ node: 0, f: F5 }],
+    fml: G('P(o{1})', 1) });
+  const c5 = add(g5, 'exI', [a5 + 1], { term: tm('o{1}'), fml: G('ex z P(z)', 1) });
+  const e5b = add(g5, 'diaI', [c5], { source: 0 });
+  const f5 = add(g5, 'diaXEs', [a5, e5b]);
+  const i5 = add(g5, 'impI', [f5], { fml: F5 });
+  add(g5, 'allI', [i5], { x: 'o' });
   return [
     { name: '∀u∀v (Q(u) → P(v) → P(v)), through W with an unnamed entry', d: d1 },
     { name: '∀v (∀u P(u) → P(f(c))), through a weakened term line', d: d2 },
@@ -123,5 +177,10 @@ export function exportChecks(): ExportCheck[] {
     { name: 'stage 3: ∀E at a pair, read through .1', d: e5 },
     { name: 'stage 3: ∃I at □c', d: e6 },
     { name: 'stage 3: an open line, y : □ι with □P(y_▢0) assumed', d: e7 },
+    { name: 'stage 4a: ◇⁰E with ∃I at the opened content o⦃1⦄', d: g1 },
+    { name: 'stage 4a: ◇⁰I, an open line with o⦃1⦄ opened', d: g2 },
+    { name: 'stage 4a: ∀E at o : ◇ι, written η-long', d: g3 },
+    { name: 'stage 4a: ∀E at ◇_o f(o⦃▢0⦄), typed and built as term lines', d: g4 },
+    { name: 'stage 4a: the converse of naming, ∀o:◇ι (◇_o P(o⦃▢0⦄) → ◇∃x P(x)), by ◇ₓE*', d: g5 },
   ];
 }
