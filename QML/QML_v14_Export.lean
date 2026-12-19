@@ -483,4 +483,187 @@ theorem View.wfTy_nu {V : View} {B : V14.Ty} (hs : B.Supp V.tree.Has V.tree.HasR
     (h : ∀ f, (V.addChild V.focus V.here f).WfTy (B.inst 0 (V.newAt V.focus))) : V.WfTy (.nu B) :=
   Tree.WfTy.nu_of_bd V.good V.here hs h
 
+/-! ## Stage 4a: possible objects (plan `docs/web-tool-plan.md` §11.4)
+
+`◇A` is well formed from its body at the next branch alone, read there (⭐`Tree.WfTy.dia_of_bd`,
+`View.wfTy_dia`), as `ν.B` is.  ⭐`Ctx.ofTO ps bd f` adds the contents opened at each position (a
+layer's `opened`); each must live there and be a possible content of the tree (`Tree.Wit`, which
+does not need the tree's goodness).  Inclusion is checked by `rfl` (`Tree.toLe`: entries a prefix,
+openings a subset, by `decEq`).  The spike: `◇⁰E` with `∃I` at an opened content, `◇⁰I`, and `∀E`
+at a possible object written η-long (`Term.diatm`), all by unfolding (`propext`, `Quot.sound`). -/
+
+/-- `◇A` well formed from its body at the next branch `bd` alone (the body read at the branch). -/
+theorem Tree.WfTy.dia_of_bd {L : Tree} {bd : ℕ} (hg : L.Good bd) {p : Pos} (hp : L.Has p) {A : Ty}
+    (hs : A.Supp L.Has L.HasRoot 1)
+    (h : ∀ f, (L.add (bd :: p) f).WfTy (bd :: p) (A.inst 0 (bd :: p))) : L.WfTy p (.dia A) := by
+  refine .dia fun b' hb' f => ?_
+  have hc : ¬ L.Has (bd :: p) := fun h' => hg.freshB (Nat.le_refl _) _ h' List.mem_cons_self
+  have hold : ∀ q, L.Has q → upd (fun q => q) (bd :: p) (b' :: p) q = q := fun q hq =>
+    upd_ne fun e => hc (e ▸ hq)
+  have ih' := (h f).move ((Tree.Moves.of_le (Tree.Le.refl L)).addFreshB hg hb' hp (f := f)
+    (f' := f) (fun e => e)) (hg.addB hp (Nat.le_refl _) f) (hg.addF hp hb' f)
+    ⟨Layer.new f, if_pos rfl⟩
+  rw [upd_self, Ty.inst_move, upd_self, Ty.move_congr (ρ' := fun q => q)
+    (ν' := fun r => r.name) hold (fun r hr => ⟨hold _ hr.has, rfl⟩) hs, Ty.move_id] at ih'
+  exact ih'
+
+/-- ⭐`◇A` at a view: the body at the next branch of the focus, read there. -/
+theorem View.wfTy_dia {V : View} {A : V14.Ty} (hs : A.Supp V.tree.Has V.tree.HasRoot 1)
+    (h : ∀ f, ((V.addChild V.focus V.here f).at (V.newAt V.focus)
+      (V.arrow_addChild V.focus V.here f).has.2).WfTy (A.inst 0 (V.newAt V.focus))) :
+    V.WfTy (.dia A) :=
+  Tree.WfTy.dia_of_bd V.good V.here hs h
+
+/-! ### Layers with openings -/
+
+def Layer.ofTO (Ts : List Ty) (Os : List Addr) : Layer := { entries := Ts, opened := Os }
+def Tree.ofTO (ps : List (Pos × List Ty × List Addr)) : Tree :=
+  ps.map fun q => (q.1, Layer.ofTO q.2.1 q.2.2)
+
+theorem Tree.ofTO_at {ps : List (Pos × List Ty × List Addr)} {p : Pos} {ℓ : Layer}
+    (h : (Tree.ofTO ps).at p = some ℓ) : ∃ q ∈ ps, q.1 = p ∧ ℓ = Layer.ofTO q.2.1 q.2.2 := by
+  induction ps with
+  | nil => cases h
+  | cons q ps ih =>
+      simp only [Tree.ofTO, List.map_cons, Tree.at] at h
+      split_ifs at h with e
+      · exact ⟨q, List.mem_cons_self, e.symm, (Option.some.inj h).symm⟩
+      · obtain ⟨q', hq, e', e''⟩ := ih h
+        exact ⟨q', List.mem_cons_of_mem _ hq, e', e''⟩
+
+theorem Tree.ofTO_has {ps : List (Pos × List Ty × List Addr)} {p : Pos} (h : p ∈ ps.map Prod.fst) :
+    (Tree.ofTO ps).Has p := by
+  induction ps with
+  | nil => cases h
+  | cons q ps ih =>
+      simp only [Tree.Has, Tree.ofTO, List.map_cons, Tree.at]
+      by_cases e : p = q.1
+      · exact ⟨_, if_pos e⟩
+      · rw [if_neg e]
+        exact ih ((List.mem_cons.mp h).resolve_left e)
+
+theorem Tree.ofPos_le_ofTO : ∀ ps : List (Pos × List Ty × List Addr),
+    (Tree.ofPos (ps.map Prod.fst)).Le (Tree.ofTO ps)
+  | [], _, _, h => by cases h
+  | q :: ps, p, ℓ, h => by
+      simp only [Tree.ofPos, Tree.ofTO, List.map_cons, Tree.at] at h ⊢
+      split_ifs at h ⊢ with e
+      · cases h
+        exact ⟨_, rfl, Layer.new_le false fun _ => rfl⟩
+      · exact Tree.ofPos_le_ofTO ps p ℓ h
+
+theorem Tree.ofTO_entry {ps : List (Pos × List Ty × List Addr)} {r : Root} {T : Ty}
+    (h : (Tree.ofTO ps).entry r = some T) : ∃ q ∈ ps, q.1 = r.pos ∧ T ∈ q.2.1 := by
+  obtain ⟨p, n | d⟩ := r <;> simp only [Tree.entry] at h <;>
+    cases hp : (Tree.ofTO ps).at p with
+    | none => rw [hp] at h; cases h
+    | some ℓ =>
+        rw [hp] at h
+        obtain ⟨q, hq, e, rfl⟩ := Tree.ofTO_at hp
+        first
+        | exact ⟨q, hq, e, List.mem_of_getElem? h⟩
+        | cases h
+
+/-- ⭐A tree with typed entries and opened contents is good when the entries' types are well
+    formed on the positions alone and each opened content lives at its layer, a possible content
+    of the tree. -/
+theorem Tree.ofTO_good {ps : List (Pos × List Ty × List Addr)} {bd : ℕ}
+    (hb : ∀ q ∈ ps, ∀ d ∈ q.1, d < bd)
+    (hw : ∀ q ∈ ps, ∀ T ∈ q.2.1, (Tree.ofPos (ps.map Prod.fst)).WfTy q.1 T)
+    (ho : ∀ q ∈ ps, ∀ y ∈ q.2.2, y.pos = .free q.1 ∧ ∃ X, (Tree.ofTO ps).Wit y X) :
+    (Tree.ofTO ps).Good bd :=
+  have hb' : ∀ p ∈ ps.map Prod.fst, ∀ d ∈ p, d < bd := fun p hp => by
+    obtain ⟨q, hq, rfl⟩ := List.mem_map.mp hp
+    exact hb q hq
+  { boxes := fun _ ⟨_, hp⟩ d hd =>
+      let ⟨q, hq, e, _⟩ := Tree.ofTO_at hp
+      hb q hq d (e ▸ hd)
+    opened := fun _ _ hp y hy => by
+      obtain ⟨q, hq, rfl, rfl⟩ := Tree.ofTO_at hp
+      exact ho q hq y hy
+    supp := fun r T hr => by
+      obtain ⟨q, hq, e, hT⟩ := Tree.ofTO_entry hr
+      exact (Tree.ofPos_le_ofTO ps).suppTy ((hw q hq T hT).supp (Tree.ofPos_good hb')
+        (Tree.ofPos_has (List.mem_map_of_mem hq)))
+    wf := fun r T hr => by
+      obtain ⟨q, hq, e, hT⟩ := Tree.ofTO_entry hr
+      exact e ▸ (hw q hq T hT).mono (Tree.ofPos_le_ofTO ps) }
+
+def Ctx.ofTO (ps : List (Pos × List Ty × List Addr)) (bd : ℕ) (f : Pos)
+    (hb : ∀ q ∈ ps, ∀ d ∈ q.1, d < bd) (hf : f ∈ ps.map Prod.fst)
+    (hw : ∀ q ∈ ps, ∀ T ∈ q.2.1, (Tree.ofPos (ps.map Prod.fst)).WfTy q.1 T)
+    (ho : ∀ q ∈ ps, ∀ y ∈ q.2.2, y.pos = .free q.1 ∧ ∃ X, (Tree.ofTO ps).Wit y X) : Ctx where
+  tree := Tree.ofTO ps
+  bd := bd
+  focus := f
+  good := Tree.ofTO_good hb hw ho
+  here := Tree.ofTO_has hf
+  thawed := fun _ ⟨_, hp⟩ => ⟨_, hp, by obtain ⟨_, _, _, rfl⟩ := Tree.ofTO_at hp; rfl⟩
+
+/-- Membership in a list of addresses, by `decEq`. -/
+def Addr.memB (y : Addr) : List Addr → Bool
+  | [] => false
+  | z :: zs => decide (y = z) || Addr.memB y zs
+
+theorem Addr.memB_mem {y : Addr} : ∀ {l : List Addr}, Addr.memB y l = true → y ∈ l
+  | [], h => by cases h
+  | z :: zs, h => by
+      simp only [Addr.memB, Bool.or_eq_true, decide_eq_true_eq] at h
+      rcases h with rfl | h
+      · exact List.mem_cons_self
+      · exact List.mem_cons_of_mem _ (Addr.memB_mem h)
+
+/-- The entries and openings at a position, as `Tree.at` finds them. -/
+def Tree.toAt : List (Pos × List Ty × List Addr) → Pos → Option (List Ty × List Addr)
+  | [], _ => none
+  | (q, e) :: ps, p => if p = q then some e else Tree.toAt ps p
+
+/-- Included: each position of `ps` in `ps'`, its entries a prefix there, its openings there. -/
+def Tree.toLe (ps ps' : List (Pos × List Ty × List Addr)) : Bool :=
+  ps.all fun q => match Tree.toAt ps' q.1 with
+    | some e => Ty.preB q.2.1 e.1 && q.2.2.all fun y => Addr.memB y e.2
+    | none => false
+
+theorem Tree.ofTO_at_eq : ∀ (ps : List (Pos × List Ty × List Addr)) (p : Pos),
+    (Tree.ofTO ps).at p = (Tree.toAt ps p).map fun e => Layer.ofTO e.1 e.2
+  | [], _ => rfl
+  | (q, e) :: ps, p => by
+      change (if p = q then some (Layer.ofTO e.1 e.2) else (Tree.ofTO ps).at p) =
+        (if p = q then some e else Tree.toAt ps p).map fun e => Layer.ofTO e.1 e.2
+      match decEq p q with
+      | isTrue h => rw [if_pos h, if_pos h]; rfl
+      | isFalse h => rw [if_neg h, if_neg h]; exact Tree.ofTO_at_eq ps p
+
+theorem Tree.ofTO_le {ps ps' : List (Pos × List Ty × List Addr)} (h : Tree.toLe ps ps' = true) :
+    (Tree.ofTO ps).Le (Tree.ofTO ps') := fun p ℓ hp => by
+  obtain ⟨q, hn, rfl, rfl⟩ := Tree.ofTO_at hp
+  have hq := List.all_eq_true.mp h _ hn
+  simp only at hq
+  split at hq
+  · next e he =>
+      simp only [Bool.and_eq_true, List.all_eq_true] at hq
+      exact ⟨Layer.ofTO e.1 e.2, by rw [Tree.ofTO_at_eq, he]; rfl,
+        ⟨Ty.preB_prefix hq.1, fun _ _ h => h, fun y hy => Addr.memB_mem (hq.2 y hy), fun h => h⟩⟩
+  · cases hq
+
+theorem Tree.ofTO_nextSlot : ∀ ps : List (Pos × List Ty × List Addr), (Tree.ofTO ps).nextSlot = 0
+  | [] => rfl
+  | _ :: ps => by
+      simp only [Tree.ofTO, List.map_cons, Tree.nextSlot]
+      exact Tree.ofTO_nextSlot ps
+
+theorem Ctx.inc_of_ofTO {Δ Γ : Ctx} {ps ps' : List (Pos × List Ty × List Addr)}
+    (hΔ : Δ.tree = Tree.ofTO ps) (hΓ : Γ.tree = Tree.ofTO ps') (hf : Γ.focus = Δ.focus)
+    (h : Tree.toLe ps ps' = true) : Δ.Inc Γ :=
+  ⟨hΔ ▸ hΓ ▸ Tree.ofTO_le h, hf, by
+    change Δ.tree.nextSlot = Γ.tree.nextSlot
+    rw [hΔ, hΓ, Tree.ofTO_nextSlot, Tree.ofTO_nextSlot]⟩
+
+theorem Ctx.in_of_ofTO {Δ Γ : Ctx} {ps ps' : List (Pos × List Ty × List Addr)}
+    (hΔ : Δ.tree = Tree.ofTO ps) (hΓ : Γ.tree = Tree.ofTO ps') (h : Tree.toLe ps ps' = true) :
+    Δ.In Γ :=
+  ⟨hΔ ▸ hΓ ▸ Tree.ofTO_le h, by
+    change Δ.tree.nextSlot = Γ.tree.nextSlot
+    rw [hΔ, hΓ, Tree.ofTO_nextSlot, Tree.ofTO_nextSlot]⟩
+
 end V14

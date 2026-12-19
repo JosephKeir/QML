@@ -1055,6 +1055,20 @@ it (decision 11.7.1):
   4. `law` instances: the `ModalSys` instance with `onto`/`inj` flags, `LawInst` constructors,
      and the rows' formulas computed by Lean (`WFF.ontoBox` through `Term.eta`).
 
+**4a spike done (2026-12-19).** In `QML_v14_Export` (stage 4a section), choice-free, `--strict`:
+* `Tree.WfTy.dia_of_bd`, `View.wfTy_dia`: `◇A` from its body at the next branch, read there.
+* `Ctx.ofTO`: layers with typed entries and opened contents; each opening lives at its layer and is
+  a possible content of the tree (`Tree.Wit` needs no goodness, so no circularity). Inclusion
+  `Ctx.inc_of_ofTO`/`in_of_ofTO` by `rfl` (`Tree.toLe`, `Addr.memB`).
+* Checked by hand, axioms `propext` and `Quot.sound`: `◇⁰E` with `∃I` at the opened content
+  (`@1 ◇⁰_{o⦃1⦄} P(o⦃1⦄)` gives `∃x P(x)` at 1); `◇⁰I` (a content opened again); `∀E` at `o`
+  written η-long, `diatm o (o⦃▢0⦄)`, computing to `@1 ◇⁰_{o⦃1⦄} ⊤`; inclusion from nothing opened
+  into something opened.
+* Proof shapes for the exporter: `hy : ∃ X, Wit y X` is `⟨_, _, rfl, arrow, rfl⟩`; a content's
+  `Ref` is `⟨_, rfl, arrow, rfl, _, _, rfl, rfl, mem⟩` (`Opened`: position, layer, membership);
+  `diatm`'s view is named, `Term.diatm (V := …) x ⟨_, rfl, rfl⟩ hA body`.
+* A clean-up entry records the four context constructors (`docs/v12-cleanup.md` §6).
+
 ### 11.5 Examples (to choose)
 
 * 4a: `◇_o φ`'s rules on a possible object; `o : ◇ι` held at the root, `◇_o P(o⦃▢0⦄) → ◇∃x P(x)`

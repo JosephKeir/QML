@@ -489,3 +489,10 @@ with `⇑`/B, §12.61-12.62), K5/KD5 and the single-lift flags (`docs/claude-mem
 * **Web tool:** `web/mockup/index.html` is the first single-file mock-up. The real tool in
   `web/src` supersedes it (`docs/web-tool-plan.md` §8, step 1). It is kept for reference; delete
   it once the user no longer needs it for comparison.
+* **Web export contexts (V14):** `QML_v14_Export` has four context constructors, each added by a
+  stage of the web tool: `Ctx.ofPos` (empty layers), `Ctx.ofEnt` (base entries), `Ctx.ofTy` (typed
+  entries) and `Ctx.ofTO` (typed entries and opened contents), each with its own inclusion lemmas.
+  `ofTO` covers the others; once the web tool is stable, export everything through it (or one
+  constructor over `List (Pos × Layer)` with decidable side conditions) and drop the rest,
+  regenerating `QML_v14_WebExamples`. Kept apart so far so that earlier stages' output stays byte
+  for byte the same (`docs/web-tool-plan.md` §11).
