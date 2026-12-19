@@ -220,7 +220,8 @@ function renderComposer() {
     '<code>T</code> (⊤) <code>F</code> (⊥) <code>[]</code> <code>&lt;&gt;</code> <code>nu0</code> (ν<sub>0</sub>) ' +
     '<code>@1</code> <code>#0</code> (a bound branch, ▢0). □ and ◇ are read at the focus: ' +
     '<code>[]p</code> at node 1 is ν<sub>1</sub> @▢0 p. Several hypotheses at a node: <code>[]~p; q</code>. ' +
-    'First order: <code>P(x, f(c))</code>, <code>s = t</code>, <code>all x φ</code>, <code>ex x φ</code> ' +
+    'First order: <code>P(x, f(c))</code>, <code>s = t</code>, <code>s == t</code> (≡, at any type), ' +
+    '<code>all x φ</code>, <code>ex x φ</code> ' +
     '(binding tightly, like ~; <code>all x. φ</code> reaches as far right as it can). Variables at a node: ' +
     '<code>y, z: []base</code> (a new name is declared there; <code>x</code> is kept for bound ' +
     'variables). Types: <code>base</code> (ι), <code>1</code>, ' +

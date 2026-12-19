@@ -229,6 +229,22 @@ export const nuLeaves = (env: Env, T: TermLine): number[] =>
   leavesOf(T.tree, env.reg).filter((c) => frozenOf(T).includes(c) && env.reg[c] === T.focus);
 
 /** One entry of a variables field: `y` (of type ι) or `y: type`. */
+/** A node's variable declarations, `y, z: []base, w`: a type is shared by the untyped names just
+ *  before it (types have no commas), so `y` and `z` are of `□ι` and `w` of ι. */
+export function parseVarDecls(text: string | undefined): { name: string; ty: Ty }[] {
+  const ds = (text ?? '').split(/[,;]/).map((y) => y.trim()).filter(Boolean).map((e) => {
+    const m = /^([^:]+?)\s*(?::\s*(.+))?$/.exec(e);
+    if (!m) throw new Error(`“${e}”: write a variable as  y  or  y: type`);
+    return { name: m[1].trim(), ty: m[2] ? parseTy(m[2]) : undefined };
+  });
+  // From the end: names after the last type are of ι; a type is carried back to the names before it.
+  let carry: Ty = BASE;
+  return ds.reverse().map((d) => {
+    if (d.ty) carry = d.ty;
+    return { name: d.name, ty: carry };
+  }).reverse();
+}
+
 export function parseVarDecl(text: string): { name: string; ty: Ty } {
   const m = /^([^:]+?)\s*(?::\s*(.+))?$/.exec(text.trim());
   if (!m) throw new Error(`“${text}”: write a variable as  y  or  y: type`);
@@ -336,9 +352,9 @@ export function fields(env: Env, _lines: Line[], id: string, sel: Line[], ch: Re
 }
 
 /** Hypotheses typed at one node: formulas separated by `;` (or new lines). */
-export function parseHypsAt(text: string | undefined, node: number, sig?: Signature): Hyp[] {
+export function parseHypsAt(text: string | undefined, node: number, sig?: Signature, vars?: VarRegistry): Hyp[] {
   return (text ?? '').split(/[;\n]/).map((x) => x.trim()).filter(Boolean)
-    .map((f) => ({ node, f: parseAt(f, node, sig) }));
+    .map((f) => ({ node, f: parseAt(f, node, sig, vars) }));
 }
 
 export interface Resolved { params: Record<string, unknown>; regAdd: Registry; varAdd: VarRegistry }
@@ -349,6 +365,8 @@ export function resolve(env: Env, lines: Line[], id: string, sel: Line[], ch: Re
   /** Variables some line uses: these keep their node.  An unused one may be declared afresh. */
   const used = new Set(lines.flatMap((x) => x.vars));
   const known = (name: string) => varAdd[name] ?? (used.has(name) ? env.vars[name] : undefined);
+  /** The variables' types for ≡: the derivation's and those declared now. */
+  const varsNow = (): VarRegistry => ({ ...env.vars, ...varAdd });
   /** A variable used by name: declared already (it stays where it is), or declared now at `node`. */
   const declare = (name: string, node: number, ty?: Ty): number => {
     const old = known(name);
@@ -378,8 +396,7 @@ export function resolve(env: Env, lines: Line[], id: string, sel: Line[], ch: Re
     const opened = [...baseOpened, ...(M.like ? openedOf(M.like) : [])];
     const more: Hyp[] = [];
     for (const n of M.tree) {
-      for (const e of (ch[`vars@${n}`] ?? '').split(/[,;]/).map((y) => y.trim()).filter(Boolean)) {
-        const { name: x, ty } = parseVarDecl(e);
+      for (const { name: x, ty } of parseVarDecls(ch[`vars@${n}`])) {
         if (!/^[^@]+$/.test(x)) throw new Error(`“${x}”: write the variables at node ${n} as  x, y: type`);
         const at = declare(x, n, ty);
         if (at !== n) throw new Error(`${x} is already a variable at node ${at}, used by a line`);
@@ -387,8 +404,9 @@ export function resolve(env: Env, lines: Line[], id: string, sel: Line[], ch: Re
       }
       for (const e of (ch[`open@${n}`] ?? '').split(/[,;]/).map((y) => y.trim()).filter(Boolean))
         opened.push(parseOpening(e, n, env.sig));
-      if (withHyps) more.push(...parseHypsAt(ch[`hyps@${n}`], n, env.sig));
     }
+    // Hypotheses after every node's variables: ≡ types its sides by them.
+    if (withHyps) for (const n of M.tree) more.push(...parseHypsAt(ch[`hyps@${n}`], n, env.sig, varsNow()));
     const likeHyps = M.like && !isTermLine(M.like) ? M.like.hyps : [];
     return { tree: M.tree, focus, vars: sortVars([...new Set(vars)]), hyps: unionHyps(baseHyps, likeHyps, more),
       frozen: M.frozen, opened: sortOpened(opened) };
@@ -396,7 +414,7 @@ export function resolve(env: Env, lines: Line[], id: string, sel: Line[], ch: Re
   const fz = (c: { frozen: number[]; opened: Addr[] }) =>
     ({ ...(c.frozen.length ? { frozen: c.frozen } : {}), ...(c.opened.length ? { opened: c.opened } : {}) });
   const op = (c: { opened: Addr[] }) => (c.opened.length ? { opened: c.opened } : {});
-  const fml = (at: number) => parseAt(ch.fml ?? '', at, env.sig);
+  const fml = (at: number) => parseAt(ch.fml ?? '', at, env.sig, varsNow());
   const L = sel.find((x) => !isTermLine(x)) as FormulaLine;
   const terms = sel.filter(isTermLine) as TermLine[];
   const done = (params: Record<string, unknown>): Resolved => ({ params, regAdd, varAdd });

@@ -1199,6 +1199,30 @@ spike items 3–4; then the same steps.
   (`var` at a frozen leaf with the content opened, `fn`, `diatm`).
 Next: 4b (`≡` and the strong laws), from its spike (§11.4 items 3–4).
 
+**4b step 2, core: done (2026-12-19).**
+* `core/eqh.ts`: ⭐`etaTerm` (Lean `Term.eta`, de Bruijn: under a term's own branch the address is
+  shifted and `▢0` is that branch); ⭐`eqH(T, s, t, focus)` (Lean `WFF.eqH`, a variable of a type
+  other than ι read through its η-expansion); `showEqH` (display: `readEqH` rebuilds the type and
+  terms from the formula's shape, `contract` takes them back to addresses, and the unfolding is
+  recomputed to confirm); `termTy`/`addrTy` (types of terms, for the parser).
+* **Display rule:** `s ≡ t` only when the formula is exactly `≡`'s unfolding, at a type other than
+  ι, of two *addresses* (variables with steps): `□(y_▢0 = z_▢0)` is `y ≡ z`, `u.1 = v.1 ∧ u.2 = v.2`
+  is `u ≡ v`, `@1 (a@1 = b@1)` is `a ≡ b`; `a = b ∧ c = d` and `□(c = f(c))` stay as typed (they are
+  `≡` of pairs or `□`-terms, but reading them so would mislead).  With abbreviations off, the
+  unfolding.
+* Parsing: `s == t` (or `≡`), typed by `termTy` from the declared variables and the quantifiers'
+  types; `parseAt` takes the variables (`vars`), and the composer passes them (the context
+  builder declares every node's variables before parsing its hypotheses).
+* `core/laws.ts`: ⭐`lawInstance(law, half, kind, {focus, other, ty, x, y})` → `{pre, post}`, the
+  fourteen `LawInst` constructors: K/T/B `ontoBox`, `ontoDia`, `inj` from `≡`'s `ν`-body at `t`
+  (`openAt`); D under `¬ν_f¬` (`serD`), its inj rows axioms; 4/5 `inj` from `ν_t` over `≡`'s body,
+  onto 4 `ontoLiftB`/`ontoLiftD`, onto 5 `ontoLiftBE`/`ontoLiftDE` (pair `(s, focus)`, arrow
+  `focus → s`).  Checked against the spike's exported forms (comprehension, naming, inj box edge)
+  and well formed for every row where its pair is.
+* Found on the way: the context builder read `y, z: []base` as `y : ι, z : □ι`, against the help
+  text; now a type is shared by the untyped names before it (`parseVarDecls`).
+* Tests in `test/stage4bcore.test.ts` (14) and `stage4ui.test.ts`; 187 in all.
+
 ### 11.7 Decisions (user, 2026-12-19)
 
 1. **Split** into 4a (possible objects) and 4b (`≡`, strong laws): agreed.

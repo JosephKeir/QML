@@ -16,14 +16,19 @@
  * `¬□¬◇⁰_{x⦃▢0⦄} φ` and `□_x φ` for `¬◇_x¬φ` (Lean `WFF.diaX`, `boxX`), read at the focus as `□`
  * and `◇` are; `diatm x u` as `◇_x u`.  In plain text a subscript that is more than a name is put in
  * braces, as it is typed: `◇⁰_{o⦃1⦄}`, `◇_{p.1}`.
+ *
+ * Stage 4b (plan §11.3): `s ≡ t` for `≡`'s unfolding at a type other than ι of two addresses
+ * (`showEqH`), read at the focus like `□`.
  */
 import { isNeg, mapAddrRefs, type Addr, type Term, type Ty, type WFF, type WRef } from '../core/syntax';
+import { showEqH } from '../core/eqh';
 import { nodeName } from '../core/wf';
 
 export interface PrintOpts { abbrev: boolean; html: boolean }
 
 type Place = { free: number } | { lvl: number };
 const toPlace = (r: WRef, depth: number): Place => ('free' in r ? { free: r.free } : { lvl: depth - 1 - r.bnd });
+const toRef = (p: Place, depth: number): WRef => ('free' in p ? { free: p.free } : { bnd: depth - 1 - p.lvl });
 const samePlace = (x: Place, y: Place) => ('free' in x ? 'free' in y && y.free === x.free : 'lvl' in y && y.lvl === x.lvl);
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
@@ -155,6 +160,11 @@ export function print(f: WFF, focus: number, o: PrintOpts): string {
       const lp = right ? px <= prec : px < prec, rp = py <= prec; // → nested on the right: bracketed too
       return [`${lp ? `(${x})` : x} ${op} ${rp ? `(${y})` : y}`, prec];
     };
+    if (o.abbrev) {
+      // s ≡ t: ≡'s unfolding at a type other than ι, of two addresses (core/eqh.ts showEqH)
+      const e = showEqH(g, toRef(at, depth));
+      if (e) return [`${printAddr(e.s, o, qd)} ≡ ${printAddr(e.t, o, qd)}`, 3.5];
+    }
     switch (g.k) {
       case 'atom': {
         const r = o.html ? `<i>${esc(g.r)}</i>` : g.r;

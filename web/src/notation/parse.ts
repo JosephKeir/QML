@@ -24,9 +24,12 @@
  * `o{#0}` opened).  A subscript is a name with steps up to the next space (`<>0_o{1} @1 φ`), or
  * anything in braces (`<>_{p.1} φ`).
  */
+import { eqH, termTy } from '../core/eqh';
 import { emptySignature, type Signature } from '../core/signature';
+import type { VarRegistry } from '../core/vars';
+import { printTyText } from './print';
 import {
-  BASE, BOT, mapAddrRefs, neg, type Addr, type Root, type Step, type Term, type Ty, type WFF, type WRef,
+  BASE, BOT, deepEqual, mapAddrRefs, neg, type Addr, type Root, type Step, type Term, type Ty, type WFF, type WRef,
 } from '../core/syntax';
 
 export class ParseError extends Error {}
@@ -38,7 +41,7 @@ const SYMS: [string, string][] = [
   ['<>0', 'opn'], ['◇⁰', 'opn'], ['◇0', 'opn'], ['⦃', '{'], ['⦄', '}'], ['->', 'imp'], ['→', 'imp'], ['&', 'and'], ['∧', 'and'], ['|', 'or'], ['∨', 'or'], ['~', 'neg'],
   ['¬', 'neg'], ['[]', 'box'], ['□', 'box'], ['<>', 'dia'], ['◇', 'dia'], ['(', '('], [')', ')'],
   ['@', 'at'], ['⊤', 'top'], ['⊥', 'bot'], ['ν', 'nu'], ['#', '#'], ['▢', '#'], ['_', '_'],
-  ['∀', 'all'], ['∃', 'ex'], ['=', '='], [',', ','], ['.', '.'], ['[', '['], [']', ']'], ['{', '{'],
+  ['∀', 'all'], ['∃', 'ex'], ['==', 'eqh'], ['≡', 'eqh'], ['=', '='], [',', ','], ['.', '.'], ['[', '['], [']', ']'], ['{', '{'],
   ['}', '}'], [':', ':'], ['*', '*'], ['×', '*'], ['ι', 'iota'], ['𝟙', 'one'], ['⟨', '<'], ['⟩', '>'],
   ['<', '<'], ['>', '>'],
 ];
@@ -105,7 +108,7 @@ export type STerm =
 /** What the parser builds: formulas with `□` and `◇` still in them, names unresolved. */
 export type Surface =
   | { k: 'atom'; r: string; args: STerm[] }
-  | { k: 'eq'; a: STerm; b: STerm }
+  | { k: 'eq' | 'eqh'; a: STerm; b: STerm }
   | { k: 'all' | 'ex'; x: string; ty: Ty; b: Surface }
   | { k: 'top' } | { k: 'bot' }
   | { k: 'and' | 'or' | 'imp'; a: Surface; b: Surface }
@@ -271,14 +274,15 @@ export function parseSurface(text: string): Surface {
   const atomic = (): Surface => {
     const save = p.k;
     const tk = p.peek();
-    if (tk?.t === 'id' && !p.is('=', 1) && !p.is('[', 1) && !p.is('.', 1) && !p.is('_', 1) && !p.is('{', 1) &&
+    if (tk?.t === 'id' && !p.is('=', 1) && !p.is('eqh', 1) && !p.is('[', 1) && !p.is('.', 1) && !p.is('_', 1) && !p.is('{', 1) &&
       !(p.is('at', 1) && (p.is('num', 2) || p.is('#', 2)))) {
       p.k++;
       const args = p.is('(') ? p.argList() : null;
-      if (!p.is('=')) return { k: 'atom', r: tk.v as string, args: args ?? [] };
+      if (!p.is('=') && !p.is('eqh')) return { k: 'atom', r: tk.v as string, args: args ?? [] };
       p.k = save;
     }
     const a = p.term();
+    if (p.is('eqh')) { p.k++; return { k: 'eqh', a, b: p.term() }; }
     p.eat('=');
     return { k: 'eq', a, b: p.term() };
   };
@@ -388,15 +392,42 @@ function addrOf(t: STerm, names: string[], sig: Signature, what: string): Addr {
 /** A reference put under one more world binder. */
 const shiftAddr = (a: Addr): Addr => mapAddrRefs(a, (r) => ('bnd' in r ? { bnd: r.bnd + 1 } : r));
 
-function expand(f: Surface, depth: number, focus: Place, names: string[], sig: Signature): WFF {
+/** What `≡` needs to type its sides: the declared variables, and the quantifiers' types (innermost
+ *  first) with the world depth each was bound at. */
+interface TyInfo { vars?: VarRegistry; binders: { ty: Ty; depth: number }[] }
+
+function expand(f: Surface, depth: number, focus: Place, names: string[], sig: Signature, ti: TyInfo): WFF {
   const bound = (r: WRef) => {
     if ('bnd' in r && r.bnd >= depth) throw new ParseError(`▢${r.bnd} has no ν binding it`);
   };
-  const go = (g: Surface, d: number, at: Place) => expand(g, d, at, names, sig);
+  const go = (g: Surface, d: number, at: Place) => expand(g, d, at, names, sig, ti);
   switch (f.k) {
     case 'atom': return { k: 'atom', r: f.r, args: f.args.map((t) => resolveTerm(t, names, sig)) };
     case 'eq': return { k: 'eq', a: resolveTerm(f.a, names, sig), b: resolveTerm(f.b, names, sig) };
-    case 'all': case 'ex': return { k: f.k, ty: f.ty, b: expand(f.b, depth, focus, [f.x, ...names], sig) };
+    case 'all': case 'ex':
+      return { k: f.k, ty: f.ty,
+        b: expand(f.b, depth, focus, [f.x, ...names], sig, { ...ti, binders: [{ ty: f.ty, depth }, ...ti.binders] }) };
+    case 'eqh': {
+      // s ≡ t: Lean's WFF.eqH at the sides' type, read at the focus (plan §11.3)
+      const a = resolveTerm(f.a, names, sig), b = resolveTerm(f.b, names, sig);
+      if (!ti.vars) throw new ParseError('≡ needs the variables\' types (type it where a line is built)');
+      const cx = { vars: ti.vars, binders: ti.binders };
+      let Ta: Ty, Tb: Ty;
+      try {
+        Ta = termTy(a, depth, cx);
+        Tb = termTy(b, depth, cx);
+      } catch (e) {
+        throw new ParseError(`≡: ${(e as Error).message}`);
+      }
+      if (!deepEqual(Ta, Tb)) {
+        throw new ParseError(`≡ needs two objects of one type, not ${printTyText(Ta)} and ${printTyText(Tb)}`);
+      }
+      try {
+        return eqH(Ta, a, b, toRef(focus, depth));
+      } catch (e) {
+        throw new ParseError(`≡: ${(e as Error).message}`);
+      }
+    }
     case 'top': case 'bot': return { k: f.k };
     case 'and': case 'or': case 'imp':
       return { k: f.k, a: go(f.a, depth, focus), b: go(f.b, depth, focus) };
@@ -429,10 +460,11 @@ function expand(f: Surface, depth: number, focus: Place, names: string[], sig: S
   }
 }
 
-/** A formula typed at node `focus`; `sig` tells constants from free variables. */
-export function parseAt(text: string, focus: number, sig: Signature = emptySignature()): WFF {
+/** A formula typed at node `focus`; `sig` tells constants from free variables, `vars` gives the
+ *  declared variables' types (needed for `≡`). */
+export function parseAt(text: string, focus: number, sig: Signature = emptySignature(), vars?: VarRegistry): WFF {
   if (!text || !text.trim()) throw new ParseError('type a formula');
-  return expand(parseSurface(text), 0, { free: focus }, [], sig);
+  return expand(parseSurface(text), 0, { free: focus }, [], sig, { vars, binders: [] });
 }
 
 /** A term typed on its own (a term line's, or a rule's parameter). */

@@ -4,7 +4,7 @@ import { checkDerivation, envOf } from '../src/check/check';
 import type { Derivation, FormulaLine, Line } from '../src/core/line';
 import { buildExample, emptyDerivation, EXAMPLES } from '../src/examples';
 import { printTerm, printText, printTy } from '../src/notation/print';
-import { compose, paletteProblem, parseOpening } from '../src/ui/composer';
+import { compose, paletteProblem, parseOpening, parseVarDecls } from '../src/ui/composer';
 import { lineHtml, lineText } from '../src/ui/lineView';
 
 const sig = { funcs: [{ name: 'c', arity: 0 }], rels: [{ name: 'P', arity: 1 }] };
@@ -96,5 +96,24 @@ describe('copy as text (lineText)', () => {
     expect(text).toMatch('8. →E 7, 4   [tree 0→1]');
     expect(text).toMatch('(theorem)');
     expect(text).not.toMatch('<');
+  });
+});
+
+describe('≡ typed in the composer (stage 4b core)', () => {
+  it('a declaration list shares its type: y, z: []base, w', () => {
+    expect(parseVarDecls('y, z: []base, w').map((d) => [d.name, printTy(d.ty, { abbrev: true, html: false })]))
+      .toEqual([['y', '□ι'], ['z', '□ι'], ['w', 'ι']]);
+    expect(parseVarDecls('a: <>base, b, c: 1').map((d) => printTy(d.ty, { abbrev: true, html: false })))
+      .toEqual(['◇ι', '𝟙', '𝟙']);
+  });
+  it('y == z with y, z declared in the same context: shown y ≡ z, the line checks', () => {
+    const d = page();
+    const L = add(d, 'hyp', [], { fml: 'y == z', focus: '0', 'vars@0': 'y, z: []base' }) as FormulaLine;
+    expect(txt(L)).toBe('y ≡ z');
+    expect(good(d)).toBe(true);
+    // and as a hypothesis typed in the context builder
+    const H = add(d, 'hyp', [], { fml: 'T', focus: '0', 'vars@0': 'y, z: []base', 'hyps@0': 'z == y' }) as FormulaLine;
+    expect(H.hyps.map((h) => printText(h.f, 0))).toContain('z ≡ y');
+    expect(good(d)).toBe(true);
   });
 });
