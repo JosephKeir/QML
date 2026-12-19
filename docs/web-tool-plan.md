@@ -1329,7 +1329,7 @@ The page is static: all checking runs in the browser, so it needs no server of i
   (`dist/index.html` + `assets/`) needs to be served: browsers refuse its module script from a
   `file://` address (checked in Edge: blank page; the one-file page runs).
 * **GitHub Pages** (`.github/workflows/web_pages.yml`, run by hand only): builds, tests and
-  publishes `web/dist`.  Needs the workflow on the default branch (to run it by hand), Pages'
+  publishes `web/dist`; live at https://josephkeir.github.io/QML/ (2026-12-19; `main` fast-forwarded to `wip/v14`, re-run the workflow from `main` to update).  Needs the workflow on the default branch (to run it by hand), Pages'
   source set to GitHub Actions, and the branch allowed in the `github-pages` environment.  The
   repository is public but `wip/v14` has not been pushed (2026-12-19), so this route publishes
   the development too: the user's decision.
