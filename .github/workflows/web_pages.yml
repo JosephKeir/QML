@@ -1,0 +1,57 @@
+name: Web tool on GitHub Pages
+
+# Builds the proof tool in `web/` (docs/web-tool-plan.md) and publishes it with GitHub Pages, at
+# https://josephkeir.github.io/QML/ (the build uses relative paths, so the subfolder is fine).
+#
+# Run by hand only (Actions → "Web tool on GitHub Pages" → Run workflow, choosing the branch), so
+# nothing is published until asked.  Each run replaces the published page.  Needs, once:
+#   * Settings → Pages → Source: "GitHub Actions";
+#   * Settings → Environments → github-pages: the branch you run it from allowed to deploy
+#     (by default only the default branch is).
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Install
+        run: npm ci
+      - name: Test
+        run: npm test
+      - name: Build
+        run: npm run build
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: web/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

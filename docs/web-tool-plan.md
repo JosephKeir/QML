@@ -1320,3 +1320,16 @@ each a theorem at the root (axioms `propext`, `Quot.sound`):
    a type is bracketed only if it is a product; in a context row, a hypothesis whose scope runs to
    its end is bracketed when another follows (`printOpen`, `printList`).  What is printed reads back
    as the same formula (tested).
+
+## 12. Sharing the tool (2026-12-19)
+
+The page is static: all checking runs in the browser, so it needs no server of its own.
+* **One file** (`npm run build:single` → `web/dist/proof-tool.html`): the script and styles written
+  into the page, so it opens from disk and can be sent to people directly.  The ordinary build
+  (`dist/index.html` + `assets/`) needs to be served: browsers refuse its module script from a
+  `file://` address (checked in Edge: blank page; the one-file page runs).
+* **GitHub Pages** (`.github/workflows/web_pages.yml`, run by hand only): builds, tests and
+  publishes `web/dist`.  Needs the workflow on the default branch (to run it by hand), Pages'
+  source set to GitHub Actions, and the branch allowed in the `github-pages` environment.  The
+  repository is public but `wip/v14` has not been pushed (2026-12-19), so this route publishes
+  the development too: the user's decision.
