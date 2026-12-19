@@ -30,7 +30,8 @@ Lean 4 + Mathlib formalisation of a quantified modal logic with first-class poss
     systems; with any strong law on, the focus must reach every place of the context's tree (a
     restriction accepted by the user, `docs/v14-plan.md` §7.2k).
 - **Web proof tool: `web/`** (plan `docs/web-tool-plan.md`; TypeScript, Vite, Vitest; `npm test`).
-  Stages 1 (propositional) and 2 (first order at `base`).  Its Lean export targets
+  Stages 1 (propositional), 2 (first order at `base`) and 3 (modal types: `ν.B`, `@t A`, `□A`,
+  products).  Its Lean export targets
   `QML/QML_v14_Export.lean`; the worked examples are exported to `QML/QML_v14_WebExamples.lean`
   (generated: `npm run export-examples`).
 - **Plan: `docs/v14-plan.md`** — design, decisions and status, step by step (§7.2a–m are the

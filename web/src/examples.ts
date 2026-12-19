@@ -10,7 +10,8 @@ import type { Signature } from './core/signature';
 import { kSystem, type ModalSys } from './core/system';
 import type { Registry } from './core/tree';
 import type { VarRegistry } from './core/vars';
-import { parseAt } from './notation/parse';
+import { parseAt, parseTerm, parseTy } from './notation/parse';
+import type { Addr } from './core/syntax';
 import { derivedById, runMacro } from './rules/derived';
 
 interface Step { rule: string; cites?: number[]; params?: Record<string, unknown> }
@@ -43,6 +44,12 @@ const GH = (node: number, text: string): Hyp => ({ node, f: G(text, node) });
 const V = (tree: number[], focus: number, vars: string[], hyps: Hyp[] = []) => ({ tree, focus, vars, hyps });
 const vars = (o: Record<string, number>): VarRegistry =>
   Object.fromEntries(Object.entries(o).map(([x, node]) => [x, { node, ty: { k: 'base' as const } }]));
+/** Variables with types (stage 3): `[node, type]`. */
+const tvars = (o: Record<string, [number, string]>): VarRegistry =>
+  Object.fromEntries(Object.entries(o).map(([x, [node, t]]) => [x, { node, ty: parseTy(t) }]));
+/** A typed term, and an address. */
+const TT = (text: string) => parseTerm(text, FO_SIG);
+const TA = (text: string): Addr => (TT(text) as { v: Addr }).v;
 const A_PQ = 'all u. P(u) -> Q(u)';
 const E_ALL = 'ex u all v S(u, v)';
 
@@ -294,6 +301,83 @@ export const EXAMPLES: Example[] = [
       { rule: 'allE', cites: [2, 3] },
       { rule: 'boxI', cites: [4] },
       { rule: 'impI', cites: [5], params: { fml: G('[] all u P(u)', 0) } },
+    ],
+  },
+  /* Stage 3: modal types (plan §10.8 step 6). */
+  {
+    name: 'Modal types, K: □∀x P(x) → ∀y:□ι □P(y_▢0), converse Barcan for necessary objects',
+    goal: '[] all u P(u) -> all y:[]base [] P(y_#0)', sys: {}, registry: { 0: null, 1: 0 }, sig: FO_SIG,
+    vars: tvars({ y: [0, '[]base'] }),
+    steps: [
+      { rule: 'hyp', params: { ...V([0, 1], 0, ['y']), fml: G('[] all u P(u)', 0) } },
+      { rule: 'boxE', cites: [1], params: { target: 1 } },
+      { rule: 'var', params: { ...V([0, 1], 1, ['y']), addr: TA('y_1') } },
+      { rule: 'allE', cites: [2, 3] },
+      { rule: 'boxI', cites: [4] },
+      { rule: 'allI', cites: [5], params: { x: 'y' } },
+      { rule: 'impI', cites: [6], params: { fml: G('[] all u P(u)', 0) } },
+    ],
+  },
+  {
+    name: 'Modal types: ∀y:□ι □P(y_▢0) → □P(c), at the necessary object □c (built as term lines)',
+    goal: 'all y:[]base [] P(y_#0) -> [] P(c)', sys: {}, registry: { 0: null, 1: 0 }, sig: FO_SIG,
+    steps: [
+      { rule: 'hyp', params: { ...V([0], 0, []), fml: G('all y:[]base [] P(y_#0)', 0) } },
+      { rule: 'fn', params: { ...V([0, 1], 1, []), frozen: [1], f: 'c' } },
+      { rule: 'atT', cites: [2], params: { source: 0 } },
+      { rule: 'nuT', cites: [3], params: { leaf: 1 } },
+      { rule: 'allE', cites: [1, 4] },
+      { rule: 'impI', cites: [5], params: { fml: G('all y:[]base [] P(y_#0)', 0) } },
+    ],
+  },
+  {
+    name: 'Modal types, T: ∀y:□ι (□P(y_▢0) → P(y_0)), a necessary object\'s value at the node itself',
+    goal: 'all y:[]base ([] P(y_#0) -> P(y_0))', sys: { T: true }, registry: { 0: null }, sig: FO_SIG,
+    vars: tvars({ y: [0, '[]base'] }),
+    steps: [
+      { rule: 'hyp', params: { ...V([0], 0, ['y']), fml: G('[] P(y_#0)', 0) } },
+      { rule: 'boxE', cites: [1], params: { target: 0 } },
+      { rule: 'impI', cites: [2], params: { fml: G('[] P(y_#0)', 0) } },
+      { rule: 'allI', cites: [3], params: { x: 'y' } },
+    ],
+  },
+  {
+    name: 'Modal types, products: ∀u:(ι × ι) S(u.1, u.2) → ∀x S(x, x), at the pair ⟨y, y⟩',
+    goal: 'all u:(base * base) S(u.1, u.2) -> all v S(v, v)', sys: {}, registry: { 0: null }, sig: FO_SIG,
+    vars: vars({ y: 0 }),
+    steps: [
+      { rule: 'hyp', params: { ...V([0], 0, ['y']), fml: G('all u:(base * base) S(u.1, u.2)', 0) } },
+      { rule: 'allE', cites: [1], params: { term: TT('<y, y>') } },
+      { rule: 'allI', cites: [2], params: { x: 'y' } },
+      { rule: 'impI', cites: [3], params: { fml: G('all u:(base * base) S(u.1, u.2)', 0) } },
+    ],
+  },
+  {
+    name: 'Modal types, B: ∀x P(x) → □∀a:(@0 ι) @0 P(a@0), objects of the root seen from a successor',
+    goal: 'all u P(u) -> [] all a:@0 base @0 P(a@0)', sys: { B: true }, registry: { 0: null, 1: 0 }, sig: FO_SIG,
+    vars: tvars({ a: [1, '@0 base'] }),
+    steps: [
+      { rule: 'hyp', params: { ...V([0, 1], 0, ['a']), fml: G('all u P(u)', 0) } },
+      { rule: 'var', params: { ...V([0, 1], 0, ['a']), addr: TA('a@0') } },
+      { rule: 'allE', cites: [1, 2] },
+      { rule: 'gotoI', cites: [3], params: { source: 1 } },
+      { rule: 'allI', cites: [4], params: { x: 'a' } },
+      { rule: 'boxI', cites: [5] },
+      { rule: 'impI', cites: [6], params: { fml: G('all u P(u)', 0) } },
+    ],
+  },
+  {
+    name: 'Modal types: ∃y:□ι □P(y_▢0) → □∃x P(x), by ∃E at a necessary object',
+    goal: 'ex y:[]base [] P(y_#0) -> [] ex u P(u)', sys: {}, registry: { 0: null, 1: 0 }, sig: FO_SIG,
+    vars: tvars({ z: [0, '[]base'] }),
+    steps: [
+      { rule: 'hyp', params: { ...V([0], 0, []), fml: G('ex y:[]base [] P(y_#0)', 0) } },
+      { rule: 'hyp', params: { ...V([0, 1], 0, ['z'], [GH(0, 'ex y:[]base [] P(y_#0)')]), fml: G('[] P(z_#0)', 0) } },
+      { rule: 'boxE', cites: [2], params: { target: 1 } },
+      { rule: 'exI', cites: [3], params: { fml: G('ex u P(u)', 1), term: TT('z_1') } },
+      { rule: 'boxI', cites: [4] },
+      { rule: 'exE', cites: [1, 5] },
+      { rule: 'impI', cites: [6], params: { fml: G('ex y:[]base [] P(y_#0)', 0) } },
     ],
   },
 ];

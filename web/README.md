@@ -2,7 +2,8 @@
 
 A web page for writing derivations in the logic's tree-sequent natural deduction (Lean: `QML/QML_v14_Proof.lean`).
 The logic has no name yet, so the page does not use the Lean development's version number.
-Stages 1 (propositional) and 2 (first order at base type). Plan: `docs/web-tool-plan.md`.
+Stages 1 (propositional), 2 (first order at base type) and 3 (modal types: necessary objects `□A`,
+`ν.B`, `@t A`, products). Plan: `docs/web-tool-plan.md`.
 
 ## Commands (from this folder)
 

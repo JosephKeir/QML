@@ -133,7 +133,9 @@ export function print(f: WFF, focus: number, o: PrintOpts): string {
       }
       case 'eq': return [`${printTerm(g.a, o, qd)} = ${printTerm(g.b, o, qd)}`, 3.5];
       case 'all': case 'ex': {
-        const name = boundName(qd, o.html) + (g.ty.k === 'base' ? '' : `:${printTy(g.ty, o)}`);
+        // The type in parentheses when it would run into the formula (a product, @t A, ν.B).
+        const ty = printTy(g.ty, o), spaced = / /.test(printTy(g.ty, { ...o, html: false }));
+        const name = boundName(qd, o.html) + (g.ty.k === 'base' ? '' : `:${spaced ? `(${ty})` : ty}`);
         qd++;
         const r = pre(`${g.k === 'all' ? '∀' : '∃'}${name} `, g.b, depth, at);
         qd--;

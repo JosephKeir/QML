@@ -41,8 +41,10 @@ describe('stage 3 notation', () => {
   });
   it('typed quantifiers, and addresses by route', () => {
     expect(show('all y:[]base []P(y_#0)')).toBe('∀x₁:□ι □P(x₁_{▢0})');
-    expect(show('all y:[]base []P(y_#0)', 0, false)).toBe('∀x₁:ν.@▢0 ι ν_0 @▢0 P(x₁[▢0]@▢0)');
+    expect(show('all y:[]base []P(y_#0)', 0, false)).toBe('∀x₁:(ν.@▢0 ι) ν_0 @▢0 P(x₁[▢0]@▢0)');
     expect(F('all u:(base * base) P(u.1)')).toEqual(F('all v:(ι×ι). P(v.1)'));
+    expect(show('all u:(base * base) P(u.1)')).toBe('∀x₁:(ι × ι) P(x₁.1)');
+    expect(show('all a:@1 base @1 P(a@1)')).toBe('∀x₁:(@1 ι) @1 P(x₁@1)');
     expect(show('@1 P(y_1)')).toBe('@1 P(y_1)');
     expect(F('P(y_1)', 1)).toEqual(F('P(y[1]@1)', 1));
     expect(show('@1 @2 P(z_{1,2})')).toBe('@1 @2 P(z_{1,2})');

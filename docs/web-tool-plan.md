@@ -961,3 +961,16 @@ with `--strict`; the hand-written checks below build with axioms `propext` and `
     `Quot.sound` only.
   * Not covered by a check yet: `@t A` away from the root, B or 5 with a frozen branch, `∃E` at a
     typed slot (each is in the generator; step 6's examples can add them).
+* **Step 6, examples: done (2026-12-18, uncommitted). Stage 3 is complete.** Six worked examples
+  (`Ex18`–`Ex23` in `QML_v14_WebExamples`, each a theorem with axioms `propext` and `Quot.sound`):
+  * K: `□∀x P(x) → ∀y:□ι □P(y_▢0)`, converse Barcan for necessary objects (`y_1` as a term line);
+  * `∀y:□ι □P(y_▢0) → □P(c)`, `∀E` at `□c` built as term lines (`c` at a frozen leaf, `atm`, `nutm`);
+  * T: `∀y:□ι (□P(y_▢0) → P(y_0))`;
+  * products: `∀u:(ι × ι) S(u.1, u.2) → ∀x S(x, x)`, `∀E` at `⟨y, y⟩`;
+  * B: `∀x P(x) → □∀a:(@0 ι) @0 P(a@0)`, objects of the root seen from a successor (an `@t A`
+    type away from the root, B's converse arrow);
+  * `∃y:□ι □P(y_▢0) → □∃x P(x)`, `∃E` at a necessary object.
+
+  A quantifier's type is printed in parentheses when it would run into the formula
+  (`∀x₁:(@0 ι) @0 P(…)`, `∀x₁:(ι × ι)`), as typed. The explanations were done with steps 3 and 4.
+  135 tests. Still without an example: B or 5 with a frozen branch (the generator handles it).
