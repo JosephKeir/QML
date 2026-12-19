@@ -1156,6 +1156,16 @@ spike items 3–4; then the same steps.
   `diatm` and at one built as term lines, and the converse of naming as a theorem by `◇ₓE*`
   (`∀o:◇ι (◇_o P(o⦃▢0⦄) → ◇∃x P(x))`); each with axioms `propext` and `Quot.sound`.
 
+**4a step 6, examples: done (2026-12-19).  Stage 4a is complete.**  Four worked examples
+(`web/src/examples.ts`, Ex24–27 in `QML_v14_WebExamples`, each a theorem with axioms `propext` and
+`Quot.sound`):
+* K for `◇_o`: `∀o:◇ι (◇_o (P(o⦃▢0⦄) ∧ Q(o⦃▢0⦄)) → ◇_o P(o⦃▢0⦄))`, by `◇ₓE`;
+* the converse of naming, `∀o:◇ι (◇_o P(o⦃▢0⦄) → ◇∃x P(x))`, by `◇ₓE*`;
+* `□∀x P(x) → ∀o:◇ι □_o P(o⦃▢0⦄)`, by `◇ₓE*` (to `⊥`) and `¬I`;
+* `∀o:◇ι (◇_o P(f(o⦃▢0⦄)) → ∃p:◇ι ◇_p P(p⦃▢0⦄))`, `∃I` at `◇_o f(o⦃▢0⦄)` built as term lines
+  (`var` at a frozen leaf with the content opened, `fn`, `diatm`).
+Next: 4b (`≡` and the strong laws), from its spike (§11.4 items 3–4).
+
 ### 11.7 Decisions (user, 2026-12-19)
 
 1. **Split** into 4a (possible objects) and 4b (`≡`, strong laws): agreed.
