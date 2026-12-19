@@ -33,7 +33,7 @@ function atFocus(env: Env, L: Judgement, y: string): void {
 function theTerm(env: Env, L: Judgement, typed: Term | undefined, t: TermJudgement | undefined): { term: Term; ty: Ty } {
   if (typed) {
     try {
-      return { term: typed, ty: termType(env, typed, L.tree, L.focus, L.vars) };
+      return { term: typed, ty: termType(env, typed, L, L.focus) };
     } catch (e) {
       return fail(`the term: ${(e as Error).message}`);
     }
@@ -143,7 +143,7 @@ export const eqI: Rule<Partial<EqIStart>> = {
       checkCtx(env, tree, vars, hyps);
       let ty: Ty;
       try {
-        ty = termType(env, p.term, tree, focus, vars);
+        ty = termType(env, p.term, { tree, vars }, focus);
       } catch (e) {
         return fail(`the term: ${(e as Error).message}`);
       }

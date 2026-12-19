@@ -78,7 +78,7 @@ describe('substitution', () => {
 
 describe('well-formedness with variables', () => {
   const T = [0, 1, 2];
-  const wf = (s: string, at: number, vs: string[], sys = {}) => wfProblem(env(sys), F(s, at), T, at, vs);
+  const wf = (s: string, at: number, vs: string[], sys = {}) => wfProblem(env(sys), F(s, at), { tree: T, vars: vs }, at);
   it('a free variable is in the context and read at its own node', () => {
     expect(wf('P(x)', 0, ['x'])).toBe('');
     expect(wf('P(x)', 0, [])).toMatch('not in the line\'s context');
@@ -95,8 +95,8 @@ describe('well-formedness with variables', () => {
     expect(wf('P(c, c)', 0, [])).toMatch('P takes 1 argument');
     expect(wf('P(f(c, c))', 0, [])).toMatch('f takes 1 argument');
     expect(wf('P(g(c))', 0, [])).toMatch('g is not a function symbol');
-    expect(wfTermProblem(env(), parseTerm('f(x)', sig), T, 0, ['x'])).toBe('');
-    expect(wfTermProblem(env(), parseTerm('f(z)', sig), T, 0, ['z'])).toMatch('read at node 0');
+    expect(wfTermProblem(env(), parseTerm('f(x)', sig), { tree: T, vars: ['x'] }, 0)).toBe('');
+    expect(wfTermProblem(env(), parseTerm('f(z)', sig), { tree: T, vars: ['z'] }, 0)).toMatch('read at node 0');
   });
   it('names: variables lower case, not bound-style, not symbols, one node each', () => {
     expect(badVarName(sig, vars, 'w', 2)).toBe('');

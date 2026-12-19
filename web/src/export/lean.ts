@@ -154,7 +154,7 @@ function lty(ty: Ty, ref: (r: WRef) => Pos, k = 0): LTy {
       return { k: 'at', w: isBnd(w) && w.bnd < k ? { bnd: w.bnd } : { free: ref(isBnd(w) ? { bnd: w.bnd - k } : w) },
         a: lty(ty.a, ref, k) };
     }
-    case 'dia': throw new ExportError('◇A comes with stage 4');
+    case 'dia': throw new ExportError('◇A is not exported yet (stage 4a, plan §11.6 step 5)');
   }
 }
 const ltyLean = (t: LTy): T => {
@@ -236,6 +236,8 @@ export function exportLean(d: Derivation, o: ExportOptions): string {
   if (target < 0) throw new ExportError('there are no lines');
   if (isTermLine(d.lines[target]))
     throw new ExportError(`line ${target + 1} is a term line: export a formula line`);
+  const op = d.lines.findIndex((L) => L.opened?.length);
+  if (op >= 0) throw new ExportError(`line ${op + 1} has opened contents, not exported yet (stage 4a, plan §11.6 step 5)`);
   return new Exporter(d).run(target, o);
 }
 
@@ -539,7 +541,7 @@ class Exporter {
           [pos, ty] = [w, ty.a];
           break;
         }
-        case 'dia': throw new ExportError('a possible object\'s content comes with stage 4');
+        case 'dia': throw new ExportError('a possible object\'s content is not exported yet (stage 4a, plan §11.6 step 5)');
       }
     }
     return { e, proof, pos, ty };
@@ -610,7 +612,7 @@ class Exporter {
         const b = this.term(t.b, ch, vmap, binders, map, [c, ...bound]);
         return { e: app('Term.nutm', `(V := ${v.expr})`, b.e), ty: { k: 'nu', b: ltyAbst(b.ty, c) } };
       }
-      case 'diatm': throw new ExportError('a possible object\'s term comes with stage 4');
+      case 'diatm': throw new ExportError('a possible object\'s term is not exported yet (stage 4a, plan §11.6 step 5)');
     }
   }
 
@@ -645,7 +647,7 @@ class Exporter {
           const t = ref(g.t);
           return app('.goto', plit(t), this.arrow(ps, focus, t), go(g.b, ps, bd, t, bound, binders));
         }
-        default: throw new ExportError(`${g.k} comes with a later stage`);
+        case 'opn': throw new ExportError('◇⁰ is not exported yet (stage 4a, plan §11.6 step 5)');
       }
     };
     return go(f, c.ps, c.bd, c.focus, [], binders0);

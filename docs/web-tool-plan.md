@@ -1018,12 +1018,15 @@ it (decision 11.7.1):
 * **Contexts record what is opened:** a node's row shows its opened contents after its variables,
   e.g. `(y, o⦃1⦄ ; hyps)`, in teal (`#0b7285`) there only, not in formulas; `W` may add openings;
   the context builder has an *opened* field per node.
-* **Formulas:** `◇⁰_{o⦃1⦄} φ` (typed `<>0 o{1} φ`?) and the derived `◇_o φ`, `□_o φ` (typed `<>_o φ`,
-  `[]_o φ`), read at the focus as `□`/`◇` are.
+* **Formulas:** `◇⁰_{o⦃1⦄} φ` (typed `<>0_{o{1}} φ`, or `<>0_o{1} φ`; also `◇0`) and the derived
+  `◇_o φ`, `□_o φ` (typed `<>_o φ`, `[]_o φ`), read at the focus as `□`/`◇` are.  A subscript is a
+  name with steps up to the next space, or anything in braces (`<>_{p.1} φ`); printed text puts it
+  in braces when it has steps.
 * **Rules:** `◇⁰I`, `◇⁰E` (Lean `opn_intro`, `opn_elim`); derived `◇_xI`, `◇_xE` in the pattern of
   `◇I`/`◇E` (the K paradigm: the plain rule with the witness carried along).
 * **Terms:** `diatm` as a term-line rule (a frozen leaf with `x`'s content opened there, closed), and
-  typed `<>_x u`?; addresses through contents once opened.
+  typed `<>_x u`, shown `◇_x u` (`u` at the term's own branch `▢0`, so `◇_o o⦃▢0⦄` is `o`
+  η-expanded); addresses through contents once opened.
 
 ### 11.3 The page: `≡` and the strong laws (4b)
 
@@ -1082,6 +1085,23 @@ it (decision 11.7.1):
 
 4a: (1) spike items 1–2; (2) core; (3) rules; (4) page; (5) export; (6) examples. Then 4b: (1)
 spike items 3–4; then the same steps.
+
+**4a step 2, core: done (2026-12-19).**
+* The stage check is gone: every former of the syntax is supported (`≡` is notation, the strong
+  laws rules).
+* Views carry `opened` (a set of contents, free roots; `line.ts`: `openedOf`, `contentNode`,
+  `extras`), compared by `sameView` and checked on load.
+* `wf.ts`: `◇A` at a new branch, the content step (an arrow from the holder, lands at `w`, a value
+  only where opened), `◇⁰` (`Wit`, then its body with the content opened), `diatm` (held at the
+  focus, body at a frozen branch with the content opened, its type formed without the opening), and
+  a context's openings checked as possible contents.  Openings are keyed with a bound root by its
+  quantifier's level, so the key survives further quantifiers.  The entry points take a `Place`
+  (tree, variables, frozen, opened); the recheck now passes a term line's frozen nodes too.
+* Substitution as Lean's `SubE`: a content `p⦃w⦄` with `p := diatm x u` lands on `x⦃w⦄`
+  (`wIdx`), a held object on `x` (`held`, `heldOf`); a value read through `p⦃w⦄` is `u` with its
+  branch sent to `w` (`project`).
+* Notation as §11.2; tests in `test/stage4core.test.ts`.  The export refuses `◇` (types, contents,
+  `◇⁰`, `diatm`, opened contents) until step 5.
 
 ### 11.7 Decisions (user, 2026-12-19)
 

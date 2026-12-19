@@ -16,15 +16,26 @@
  * * **Terms**, by their introductions: `()`, pairs, `@t u` (`u` at `t`), `ν. u` (`u` at a new
  *   frozen branch of the focus, closed over it).  An address of any type is a term, as Lean's
  *   `Term.eta` makes it one.  Atoms and `=` take terms of type `ι` (base).
+ *
+ * Stage 4a (plan §11.1), as Lean:
+ * * **`◇A`** (`Tree.WfTy.dia`): `A` formed at a new branch of the node, *at* the branch.
+ * * **Contents** (`Tree.Wit`, `Tree.Ref`): `o⦃w⦄` needs `o : ◇A` and an arrow from where `o` is
+ *   held to `w`; it lives at `w`, of type `A` opened at `w`, and is a value only where it is opened
+ *   (`Tree.Opened`): by the context, by a `◇⁰` around it, or by a `diatm` body.
+ * * **`◇⁰_y φ`** (`WFF.opn`): `y` a possible content (opened or not), `φ` with it opened.
+ * * **`diatm x u`** (`Term.diatm`): `x : ◇X` held at the focus, `u` at a new frozen branch `c`
+ *   with `x⦃c⦄` opened, its type well formed at `c` without the opening; of type `◇A`, `A` the
+ *   body's type closed over `c`.
+ * Openings are kept by key: a bound root by its quantifier's level from the outside, so the key
+ * does not change under further quantifiers.
  */
 import type { Env } from './env';
 import { funcArity, relArity } from './signature';
 import {
-  closeTy, deepEqual, isBnd, openAt, openTerm, openTy, stageCheck, stageCheckTerm, stageCheckTy,
-  type Addr, type Term, type Ty, type WFF, type WRef,
+  closeTy, deepEqual, isBnd, openAt, openTerm, openTy, type Addr, type Term, type Ty, type WFF, type WRef,
 } from './syntax';
 import { arrows, type Registry, type Tree } from './tree';
-import { printTyText } from '../notation/print';
+import { printAddr, printTyText } from '../notation/print';
 
 /** A formula that is not well formed where it is used. */
 export class WfError extends Error {}
@@ -32,12 +43,23 @@ export class WfError extends Error {}
 /** How a node is named in messages: virtual nodes are new branches (a `ν`'s, or a term's own). */
 export const nodeName = (n: number): string => (n < 0 ? 'the new branch' : String(n));
 
-/** The worlds in view: the nodes, their parents, and the frozen ones. */
-interface View { ns: Tree; reg: Registry; fz: ReadonlySet<number> }
+/** What a line stands in: its tree, variables, frozen nodes and opened contents (free roots). */
+export interface Place { tree: Tree; vars: string[]; frozen?: number[]; opened?: Addr[] }
+
+/** The worlds in view: the nodes, their parents, the frozen ones, and the opened contents' keys. */
+interface View { ns: Tree; reg: Registry; fz: ReadonlySet<number>; op: ReadonlySet<string> }
 /** A quantifier around the place being checked: its node and its slot's type. */
 interface Bind { node: number; ty: Ty }
 
 const tyText = (ty: Ty) => printTyText(ty);
+
+/** An address's key for the opened set: a bound root by its quantifier's level, from outside. */
+function addrKey(a: Addr, binders: readonly Bind[]): string {
+  const r = a.root;
+  return JSON.stringify(['free' in r ? r.free : binders.length - 1 - r.bnd, a.steps]);
+}
+const withOpened = (V: View, key: string): View => ({ ...V, op: new Set([...V.op, key]) });
+const addrText = (a: Addr, binders: readonly Bind[]) => printAddr(a, { abbrev: true, html: false }, binders.length);
 
 class Checker {
   private virtual = -1;
@@ -46,7 +68,7 @@ class Checker {
   /** A new branch of `parent`, frozen or not: a virtual node. */
   private branch(V: View, parent: number, frozen: boolean): [View, number] {
     const c = this.virtual--;
-    return [{ ns: [...V.ns, c], reg: { ...V.reg, [c]: parent }, fz: frozen ? new Set([...V.fz, c]) : V.fz }, c];
+    return [{ ...V, ns: [...V.ns, c], reg: { ...V.reg, [c]: parent }, fz: frozen ? new Set([...V.fz, c]) : V.fz }, c];
   }
 
   private arrow(V: View, a: number, b: number): boolean {
@@ -64,7 +86,6 @@ class Checker {
 
   /** A type well formed at node `at` (Lean `Tree.WfTy`). */
   ty(V: View, T: Ty, at: number): void {
-    stageCheckTy(T);
     switch (T.k) {
       case 'base': case 'unit': return;
       case 'prod': this.ty(V, T.a, at); this.ty(V, T.b, at); return;
@@ -74,12 +95,17 @@ class Checker {
         this.ty(V2, openTy(T.b, { free: c }), at);
         return;
       }
-      case 'dia': return; // rejected by the stage check
+      case 'dia': {
+        const [V2, c] = this.branch(V, at, true);
+        this.ty(V2, openTy(T.a, { free: c }), c);
+        return;
+      }
     }
   }
 
-  /** An address's type and where it lives (Lean `Tree.Ref`, `Addr.pos`). */
-  addr(V: View, a: Addr, binders: Bind[]): { ty: Ty; pos: number } {
+  /** An address's type and where it lives (Lean `Tree.Ref`, `Addr.pos`).  With `wit`, a last content
+   *  step need not be opened (Lean `Tree.Wit`: a possible content, opened or not). */
+  addr(V: View, a: Addr, binders: Bind[], wit = false): { ty: Ty; pos: number } {
     let ty: Ty, pos: number;
     const r = a.root;
     if ('free' in r) {
@@ -92,7 +118,7 @@ class Checker {
       const b = binders[binders.length - 1 - r.bnd];
       [ty, pos] = [b.ty, b.node];
     }
-    for (const st of a.steps) {
+    for (const [i, st] of a.steps.entries()) {
       switch (st.k) {
         case 'fst': case 'snd':
           if (ty.k !== 'prod') throw new WfError(`.${st.k === 'fst' ? 1 : 2} needs a pair, not an object of ${tyText(ty)}`);
@@ -110,7 +136,17 @@ class Checker {
           pos = this.target(V, st.w, `@${refText(st.w)}`);
           ty = ty.a;
           break;
-        case 'dia': throw new WfError('a possible object\'s content comes with stage 4');
+        case 'dia': {
+          const here: Addr = { root: a.root, steps: a.steps.slice(0, i + 1) };
+          const what = `the content ${addrText(here, binders)}`;
+          if (ty.k !== 'dia') throw new WfError(`${what} needs a possible object (of a ◇ type), not one of ${tyText(ty)}`);
+          const w = this.target(V, st.w, what, pos);
+          ty = openTy(ty.a, { free: w });
+          pos = w;
+          if (!(wit && i === a.steps.length - 1) && !V.op.has(addrKey(here, binders)))
+            throw new WfError(`${what} is not opened here (it is a value only where opened: ◇⁰ or the context)`);
+          break;
+        }
       }
     }
     return { ty, pos };
@@ -118,7 +154,6 @@ class Checker {
 
   /** A term's type, read at node `at` (Lean `Term σ V T`). */
   term(V: View, t: Term, at: number, binders: Bind[]): Ty {
-    stageCheckTerm(t);
     switch (t.k) {
       case 'var': {
         const { ty, pos } = this.addr(V, t.v, binders);
@@ -148,7 +183,17 @@ class Checker {
         const [V2, c] = this.branch(V, at, true);
         return { k: 'nu', b: closeTy(this.term(V2, openTerm(t.b, { free: c }), at, binders), c) };
       }
-      case 'diatm': throw new WfError('a possible object\'s term comes with stage 4');
+      case 'diatm': {
+        const { ty, pos } = this.addr(V, t.x, binders);
+        const what = `◇_${addrText(t.x, binders)}`;
+        if (ty.k !== 'dia') throw new WfError(`${what} needs a possible object (of a ◇ type), not one of ${tyText(ty)}`);
+        if (pos !== at) throw new WfError(`${what}: the possible object is held at node ${nodeName(pos)}, not at ${nodeName(at)}`);
+        const [V2, c] = this.branch(V, at, true);
+        const cont: Addr = { root: t.x.root, steps: [...t.x.steps, { k: 'dia', w: { free: c } }] };
+        const A = this.term(withOpened(V2, addrKey(cont, binders)), openTerm(t.b, { free: c }), c, binders);
+        this.ty(V2, A, c);
+        return { k: 'dia', a: closeTy(A, c) };
+      }
     }
   }
 
@@ -189,12 +234,19 @@ class Checker {
       case 'goto':
         this.fml(V, g.b, this.target(V, g.t, `@${refText(g.t)}`, at), binders);
         return;
-      case 'opn': throw new WfError('◇⁰ comes with stage 4');
+      case 'opn': {
+        const last = g.y.steps[g.y.steps.length - 1];
+        if (last?.k !== 'dia') throw new WfError(`◇⁰ opens a possible content o⦃t⦄, not ${addrText(g.y, binders)}`);
+        this.addr(V, g.y, binders, true);
+        this.fml(withOpened(V, addrKey(g.y, binders)), g.b, at, binders);
+        return;
+      }
     }
   }
 
-  /** A context's variables: registered, at nodes of the tree, their types well formed there. */
-  context(V: View): void {
+  /** A context's variables: registered, at nodes of the tree, their types well formed there; its
+   *  opened contents possible contents of the tree (Lean `Tree.Good.opened`). */
+  context(V: View, opened: readonly Addr[]): void {
     for (const x of this.vars) {
       const info = this.env.vars[x];
       if (!info) throw new WfError(`${x} is not a declared variable`);
@@ -205,38 +257,58 @@ class Checker {
         throw new WfError(`${x}'s type ${tyText(info.ty)} at node ${info.node}: ${(e as Error).message}`);
       }
     }
+    for (const y of opened) {
+      const last = y.steps[y.steps.length - 1];
+      if (!('free' in y.root) || last?.k !== 'dia') throw new WfError(`${addrText(y, [])} is not a possible content`);
+      try {
+        this.addr(V, y, [], true);
+      } catch (e) {
+        throw new WfError(`the opened ${addrText(y, [])}: ${(e as Error).message}`);
+      }
+    }
   }
 }
 
 const refText = (w: WRef) => ('free' in w ? String(w.free) : `▢${w.bnd}`);
 
-const view = (env: Env, nodes: Tree, frozen: number[]): View => ({ ns: nodes, reg: env.reg, fz: new Set(frozen) });
+function view(env: Env, P: Place): View {
+  return { ns: P.tree, reg: env.reg, fz: new Set(P.frozen ?? []), op: new Set((P.opened ?? []).map((y) => addrKey(y, []))) };
+}
 
-export function wf(env: Env, f: WFF, nodes: Tree, focus: number, vars: string[], frozen: number[] = []): void {
-  stageCheck(f);
-  if (!nodes.includes(focus)) throw new WfError(`node ${focus} is not in the tree`);
-  const C = new Checker(env, vars), V = view(env, nodes, frozen);
-  C.context(V);
+/** A checker and its view, the place's context checked. */
+function start(env: Env, P: Place, focus: number): [Checker, View] {
+  if (!P.tree.includes(focus)) throw new WfError(`node ${focus} is not in the tree`);
+  const C = new Checker(env, P.vars), V = view(env, P);
+  C.context(V, P.opened ?? []);
+  return [C, V];
+}
+
+/** A formula well formed at `focus` in a place (Lean: a `WFF σ Γ` exists). */
+export function wf(env: Env, f: WFF, P: Place, focus: number): void {
+  const [C, V] = start(env, P, focus);
   C.fml(V, f, focus, []);
 }
 
-/** A term's type at a focus, in a context (a term line's judgement, Lean `Term σ V A`). */
-export function termType(env: Env, t: Term, nodes: Tree, focus: number, vars: string[], frozen: number[] = []): Ty {
-  if (!nodes.includes(focus)) throw new WfError(`node ${focus} is not in the tree`);
-  const C = new Checker(env, vars), V = view(env, nodes, frozen);
-  C.context(V);
+/** A term's type at a focus, in a place (a term line's judgement, Lean `Term σ V A`). */
+export function termType(env: Env, t: Term, P: Place, focus: number): Ty {
+  const [C, V] = start(env, P, focus);
   return C.term(V, t, focus, []);
 }
 
-/** A term at a focus, in a context: well formed, of any type. */
-export function wfTerm(env: Env, t: Term, nodes: Tree, focus: number, vars: string[], frozen: number[] = []): void {
-  termType(env, t, nodes, focus, vars, frozen);
+/** A term at a focus, in a place: well formed, of any type. */
+export function wfTerm(env: Env, t: Term, P: Place, focus: number): void {
+  termType(env, t, P, focus);
 }
 
 /** A type well formed at a node of a tree (Lean `Tree.WfTy`). */
 export function wfType(env: Env, ty: Ty, nodes: Tree, at: number, frozen: number[] = []): void {
   if (!nodes.includes(at)) throw new WfError(`node ${at} is not in the tree`);
-  new Checker(env, []).ty(view(env, nodes, frozen), ty, at);
+  new Checker(env, []).ty(view(env, { tree: nodes, vars: [], frozen }), ty, at);
+}
+
+/** A place's context alone: variables and opened contents. */
+export function wfPlace(env: Env, P: Place): void {
+  new Checker(env, P.vars).context(view(env, P), P.opened ?? []);
 }
 
 const asProblem = (run: () => void): string => {
@@ -249,9 +321,8 @@ const asProblem = (run: () => void): string => {
 };
 
 /** `wf` as a message: '' when well formed. */
-export const wfProblem = (env: Env, f: WFF, nodes: Tree, focus: number, vars: string[], frozen: number[] = []): string =>
-  asProblem(() => wf(env, f, nodes, focus, vars, frozen));
+export const wfProblem = (env: Env, f: WFF, P: Place, focus: number): string => asProblem(() => wf(env, f, P, focus));
 
 /** `wfTerm` as a message. */
-export const wfTermProblem = (env: Env, t: Term, nodes: Tree, focus: number, vars: string[], frozen: number[] = []): string =>
-  asProblem(() => wfTerm(env, t, nodes, focus, vars, frozen));
+export const wfTermProblem = (env: Env, t: Term, P: Place, focus: number): string =>
+  asProblem(() => wfTerm(env, t, P, focus));

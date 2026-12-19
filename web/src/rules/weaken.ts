@@ -57,7 +57,7 @@ export const weakenTerm: Rule<{ tree: Tree; vars: string[]; frozen?: number[] },
     checkCtx(env, tree, vars, [], frozen);
     const thawed = frozenOf(t).filter((n) => !frozen.includes(n));
     if (!newNodes.length && !newVars.length && !thawed.length) fail('nothing added: choose a line, a node or a variable');
-    const p2 = wfTermProblem(env, t.term, tree, t.focus, vars, frozen);
+    const p2 = wfTermProblem(env, t.term, { tree, vars, frozen }, t.focus);
     if (p2) fail(p2);
     const note = addedNote(newNodes, newVars, frozen);
     if (thawed.length) note.push(`${newNodes.length || newVars.length ? ', ' : ''}thawing ${thawed.join(', ')}`);

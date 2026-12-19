@@ -64,33 +64,33 @@ describe('stage 3 notation', () => {
 describe('stage 3 well-formedness', () => {
   it('reads an address where it lives', () => {
     const t = [0, 1];
-    expect(wfProblem(env(), F('all y:[]base []P(y_#0)'), [0], 0, [])).toBe('');
-    expect(wfProblem(env(), F('all y:[]base P(y)'), [0], 0, [])).toMatch('must be of type ι, not □ι');
-    expect(wfProblem(env(), F('all y:[]base []P(y)'), [0], 0, [])).toMatch('a variable bound at node 0 is read');
-    expect(wfProblem(env(), F('P(y_1)', 1), t, 1, ALL)).toBe('');
-    expect(wfProblem(env(), F('@1 P(y_1)'), t, 0, ALL)).toBe('');
-    expect(wfProblem(env(), F('P(y_1)'), t, 0, ALL)).toMatch('the address lives at node 1, but is read at node 0');
-    expect(wfProblem(env(), F('P(p.2) & P(a@1)'), t, 0, ALL)).toMatch('lives at node 1');
-    expect(wfProblem(env(), F('P(p.2) & @1 P(a@1)'), t, 0, ALL)).toBe('');
+    expect(wfProblem(env(), F('all y:[]base []P(y_#0)'), { tree: [0], vars: [] }, 0)).toBe('');
+    expect(wfProblem(env(), F('all y:[]base P(y)'), { tree: [0], vars: [] }, 0)).toMatch('must be of type ι, not □ι');
+    expect(wfProblem(env(), F('all y:[]base []P(y)'), { tree: [0], vars: [] }, 0)).toMatch('a variable bound at node 0 is read');
+    expect(wfProblem(env(), F('P(y_1)', 1), { tree: t, vars: ALL }, 1)).toBe('');
+    expect(wfProblem(env(), F('@1 P(y_1)'), { tree: t, vars: ALL }, 0)).toBe('');
+    expect(wfProblem(env(), F('P(y_1)'), { tree: t, vars: ALL }, 0)).toMatch('the address lives at node 1, but is read at node 0');
+    expect(wfProblem(env(), F('P(p.2) & P(a@1)'), { tree: t, vars: ALL }, 0)).toMatch('lives at node 1');
+    expect(wfProblem(env(), F('P(p.2) & @1 P(a@1)'), { tree: t, vars: ALL }, 0)).toBe('');
     expect(() => F('P(p.3)')).toThrow('a pair has the components .1 and .2');
-    expect(wfProblem(env(), F('@1 P(y_2)', 0), [0, 1, 2], 0, ALL)).toMatch('needs an arrow 0 → 2');
+    expect(wfProblem(env(), F('@1 P(y_2)', 0), { tree: [0, 1, 2], vars: ALL }, 0)).toMatch('needs an arrow 0 → 2');
   });
   it('types need their arrows; a variable\'s type is checked at its node', () => {
-    expect(wfProblem(env(), F('all u:@1 base T', 0), [0, 1], 0, [])).toBe('');
-    expect(wfProblem(env(), F('all u:@2 base T', 0), [0, 1, 2], 0, [])).toMatch('needs an arrow 0 → 2');
-    expect(wfProblem(env({ Four: true }), F('all u:@2 base T', 0), [0, 1, 2], 0, [])).toBe('');
-    expect(wfProblem(env(), F('T'), [0], 0, ['a'])).toMatch('a\'s type @1 ι at node 0');
+    expect(wfProblem(env(), F('all u:@1 base T', 0), { tree: [0, 1], vars: [] }, 0)).toBe('');
+    expect(wfProblem(env(), F('all u:@2 base T', 0), { tree: [0, 1, 2], vars: [] }, 0)).toMatch('needs an arrow 0 → 2');
+    expect(wfProblem(env({ Four: true }), F('all u:@2 base T', 0), { tree: [0, 1, 2], vars: [] }, 0)).toBe('');
+    expect(wfProblem(env(), F('T'), { tree: [0], vars: ['a'] }, 0)).toMatch('a\'s type @1 ι at node 0');
   });
   it('terms are typed by their introductions', () => {
-    const tt = (s: string, nodes = [0, 1], at = 0) => printTy(termType(env(), T(s), nodes, at, ALL), { abbrev: true, html: false });
+    const tt = (s: string, nodes = [0, 1], at = 0) => printTy(termType(env(), T(s), { tree: nodes, vars: ALL }, at), { abbrev: true, html: false });
     expect(tt('[]c')).toBe('□ι');
     expect(tt('<c, f(d)>')).toBe('ι × ι');
     expect(tt('@1 c')).toBe('@1 ι');
     expect(tt('@1 b')).toBe('@1 ι');
     expect(tt('y')).toBe('□ι');
     expect(tt('[](y_#0)')).toBe('□ι'); // y η-expanded: its value at the term's own branch
-    expect(wfTermProblem(env(), T('@2 c'), [0, 1, 2], 0, ALL)).toMatch('needs an arrow 0 → 2');
-    expect(wfTermProblem(env(), T('[]b'), [0, 1], 0, ALL)).toMatch('b lives at node 1');
+    expect(wfTermProblem(env(), T('@2 c'), { tree: [0, 1, 2], vars: ALL }, 0)).toMatch('needs an arrow 0 → 2');
+    expect(wfTermProblem(env(), T('[]b'), { tree: [0, 1], vars: ALL }, 0)).toMatch('b lives at node 1');
   });
   it('a frozen node starts no converse (B) or Euclidean (5) arrow', () => {
     const r = { 0: null, 1: 0 };

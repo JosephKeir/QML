@@ -11,8 +11,13 @@
  * `()`, `⟨s, t⟩`, `@t u`, `ν. u`, and `□u` for `ν. @▢0 u`.  Addresses show their steps raw, `y[1]`,
  * `y@1`, `y.1`, `y.2`, or, with abbreviations on, a necessary object's value `y[w]@w` as `y_w`
  * (several in a row: `y_{1,▢0}`, the write-up's route notation).
+ *
+ * Stage 4a (plan §11.2): `◇A`; a possible content `o⦃t⦄`; `◇⁰_{o⦃t⦄} φ`; `◇_x φ` for
+ * `¬□¬◇⁰_{x⦃▢0⦄} φ` and `□_x φ` for `¬◇_x¬φ` (Lean `WFF.diaX`, `boxX`), read at the focus as `□`
+ * and `◇` are; `diatm x u` as `◇_x u`.  In plain text a subscript that is more than a name is put in
+ * braces, as it is typed: `◇⁰_{o⦃1⦄}`, `◇_{p.1}`.
  */
-import { isNeg, type Addr, type Term, type Ty, type WFF, type WRef } from '../core/syntax';
+import { isNeg, mapAddrRefs, type Addr, type Term, type Ty, type WFF, type WRef } from '../core/syntax';
 import { nodeName } from '../core/wf';
 
 export interface PrintOpts { abbrev: boolean; html: boolean }
@@ -86,7 +91,7 @@ export function printAddr(a: Addr, o: PrintOpts, qd = 0): string {
       case 'snd': s += '.2'; break;
       case 'app': s += `[${refOf(x.w, o)}]`; break;
       case 'at': s += `@${refOf(x.w, o)}`; break;
-      case 'dia': s += `◇${refOf(x.w, o)}`; break;
+      case 'dia': s += `⦃${refOf(x.w, o)}⦄`; break;
     }
     i++;
   }
@@ -107,8 +112,29 @@ export function printTerm(t: Term, o: PrintOpts, qd = 0): string {
     case 'nutm':
       if (o.abbrev && t.b.k === 'atm' && 'bnd' in t.b.t && t.b.t.bnd === 0) return `□${printTerm(t.b.b, o, qd)}`;
       return `ν. ${printTerm(t.b, o, qd)}`;
-    default: return `‹${t.k}›`;
+    case 'diatm': return `◇${subscript(printAddr(t.x, o, qd), t.x, o)} ${printTerm(t.b, o, qd)}`;
   }
+}
+
+/** An address as a subscript: in HTML a `<sub>`; in text `_x`, or `_{…}` if it is more than a name. */
+function subscript(text: string, a: Addr, o: PrintOpts, brace = false): string {
+  if (o.html) return `<sub>${text}</sub>`;
+  return brace || a.steps.length ? `_{${text}}` : `_${text}`;
+}
+
+/** `◇⁰_{x⦃▢0⦄} φ` with `x` from outside the `ν` (it does not mention `▢0`): `x`, read outside. */
+function heldOfOpn(g: WFF): Addr | null {
+  if (g.k !== 'opn') return null;
+  const st = g.y.steps, last = st[st.length - 1];
+  if (last?.k !== 'dia' || !('bnd' in last.w) || last.w.bnd !== 0) return null;
+  const x: Addr = { root: g.y.root, steps: st.slice(0, -1) };
+  let inner = false;
+  const out = mapAddrRefs(x, (r) => {
+    if (!('bnd' in r)) return r;
+    if (r.bnd === 0) inner = true;
+    return { bnd: r.bnd - 1 };
+  });
+  return inner ? null : out;
 }
 
 export function print(f: WFF, focus: number, o: PrintOpts): string {
@@ -121,6 +147,9 @@ export function print(f: WFF, focus: number, o: PrintOpts): string {
       const [x, p] = go(h, d, a);
       return [op + (p < 4 ? `(${x})` : x), 4];
     };
+    /** `◇_x φ` or `□_x φ`, `φ` read in the `ν`'s body. */
+    const held = (op: string, x: Addr, body: WFF): [string, number] =>
+      pre(`${op}${subscript(printAddr(x, o, qd), x, o)} `, body, depth + 1, { lvl: depth });
     const bin = (op: string, prec: number, a: WFF, b: WFF, right: boolean): [string, number] => {
       const [x, px] = go(a, depth, at), [y, py] = go(b, depth, at);
       const lp = right ? px <= prec : px < prec, rp = py <= prec; // → nested on the right: bracketed too
@@ -148,7 +177,16 @@ export function print(f: WFF, focus: number, o: PrintOpts): string {
       case 'imp':
         if (isNeg(g)) {
           const a = g.a;
-          if (o.abbrev && isBoxAt(a, depth, at) && isNeg(a.b.b)) return pre('◇', a.b.b.a, depth + 1, { lvl: depth });
+          if (o.abbrev) {
+            // □_x φ := ¬◇_x¬φ
+            const dx = diaX(a, depth, at);
+            if (dx && isNeg(dx.body)) return held('□', dx.x, dx.body.a);
+            if (isBoxAt(a, depth, at) && isNeg(a.b.b)) {
+              const x = heldOfOpn(a.b.b.a);
+              if (x) return held('◇', x, (a.b.b.a as { b: WFF }).b);
+              return pre('◇', a.b.b.a, depth + 1, { lvl: depth });
+            }
+          }
           return pre('¬', a, depth, at);
         }
         return bin('→', 1, g.a, g.b, true);
@@ -156,8 +194,14 @@ export function print(f: WFF, focus: number, o: PrintOpts): string {
         if (o.abbrev && isBoxAt(g, depth, at)) return pre('□', g.b.b, depth + 1, { lvl: depth });
         return pre(`ν${sub(ref(g.m))} `, g.b, depth + 1, at);
       case 'goto': return pre(`@${ref(g.t)} `, g.b, depth, toPlace(g.t, depth));
-      default: return [`‹${g.k}›`, 5];
+      case 'opn': return pre(`◇⁰${subscript(printAddr(g.y, o, qd), g.y, o, true)} `, g.b, depth, at);
     }
+  };
+  /** `◇_x φ` (`¬□¬◇⁰_{x⦃▢0⦄} φ` at the focus): `x` and `φ`. */
+  const diaX = (g: WFF, depth: number, at: Place): { x: Addr; body: WFF } | null => {
+    if (!isNeg(g) || !isBoxAt(g.a, depth, at) || !isNeg(g.a.b.b)) return null;
+    const x = heldOfOpn(g.a.b.b.a);
+    return x ? { x, body: (g.a.b.b.a as { b: WFF }).b } : null;
   };
   return go(f, 0, { free: focus })[0];
 }

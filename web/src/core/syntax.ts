@@ -1,8 +1,7 @@
 /**
  * The object language, mirroring Lean's V14 types (`QML_v14_Symbols`, `QML_v14_Terms`,
- * `QML_v14_WFF`).  The types are declared in full so that saved derivations keep one format
- * across the stages; formers a stage does not yet support are rejected by `stageCheck`, and the
- * operations below throw a `StageError` on them.
+ * `QML_v14_WFF`).  Every former is supported from stage 4a on (possible objects, plan §11); `≡`
+ * (stage 4b) is notation over these formers, and the strong laws are rules.
  *
  * Nodes are locally nameless, as in Lean: a free node is a registry number (Lean's `Pos`, renumbered
  * on export), a bound one an index `▢i` counting the `ν`s strictly between it and its binder.
@@ -16,6 +15,12 @@
  * World binders (stage 3, plan §10): a formula's `ν`, a type's `ν` (and `◇`), a term's own `ν`
  * (`nutm`, and `diatm`).  A bound world index counts all of them between it and its binder, so a
  * type or term inside a formula reads the formula's `ν`s by indices above its own binders.
+ *
+ * Possible objects (stage 4a, plan §11.1): `◇A`'s objects have, at each successor `w` of where they
+ * are held, a possible content `o⦃w⦄` (the step `dia w`), a value only where it is opened.  `◇⁰_y φ`
+ * (`opn`) opens the content `y` for `φ`; `diatm x u` is a possible object built on the held `x`.
+ * Two places hold an address rather than a term: `◇⁰`'s content and `diatm`'s held object.
+ * Substitution reads them as Lean's `SubE.wIdx` and `SubE.held` do (`heldOf`).
  */
 
 /** A world reference (Lean `WRef`). */
@@ -66,49 +71,6 @@ export type WFF =
   | { k: 'nu'; m: WRef; b: WFF }
   | { k: 'goto'; t: WRef; b: WFF }
   | { k: 'opn'; y: Addr; b: WFF };
-
-/** A former the current stage does not support. */
-export class StageError extends Error {}
-
-/** The stage the tool is at: 3 = modal types (`ν.B`, `@t A`, `□A`, products, `𝟙`). */
-export const STAGE = 3;
-
-const S4 = (what: string) => new StageError(`${what} comes with stage 4`);
-
-/** Rejects what stage 3 does not support: `◇A`, its terms and addresses, `◇⁰`. */
-export function stageCheckTy(ty: Ty): void {
-  switch (ty.k) {
-    case 'base': case 'unit': return;
-    case 'prod': stageCheckTy(ty.a); stageCheckTy(ty.b); return;
-    case 'nu': stageCheckTy(ty.b); return;
-    case 'at': stageCheckTy(ty.a); return;
-    case 'dia': throw S4('◇A');
-  }
-}
-export function stageCheckAddr(a: Addr): void {
-  if (a.steps.some((st) => st.k === 'dia')) throw S4('a possible object\'s content');
-}
-export function stageCheckTerm(t: Term): void {
-  switch (t.k) {
-    case 'var': stageCheckAddr(t.v); return;
-    case 'func': t.args.forEach(stageCheckTerm); return;
-    case 'unit': return;
-    case 'pair': stageCheckTerm(t.a); stageCheckTerm(t.b); return;
-    case 'nutm': case 'atm': stageCheckTerm(t.b); return;
-    case 'diatm': throw S4('a possible object\'s term');
-  }
-}
-export function stageCheck(f: WFF): void {
-  switch (f.k) {
-    case 'atom': f.args.forEach(stageCheckTerm); return;
-    case 'eq': stageCheckTerm(f.a); stageCheckTerm(f.b); return;
-    case 'top': case 'bot': return;
-    case 'and': case 'or': case 'imp': stageCheck(f.a); stageCheck(f.b); return;
-    case 'all': case 'ex': stageCheckTy(f.ty); stageCheck(f.b); return;
-    case 'nu': case 'goto': stageCheck(f.b); return;
-    case 'opn': throw S4('◇⁰');
-  }
-}
 
 /* ---------------------------------------------------------------- constructors */
 
@@ -227,6 +189,23 @@ export function tyNodes(ty: Ty): Set<number> {
  *  around it. */
 export type VarFn = (v: Addr, qd: number, depth: number) => Term;
 
+/** A held possible object after its variable was replaced (Lean `SubE.held`): an address stays
+ *  one; a `diatm` gives the object it is built on. */
+export function heldOf(t: Term): Addr {
+  if (t.k === 'var') return t.v;
+  if (t.k === 'diatm') return t.x;
+  throw new Error(`a possible object's address cannot become ${t.k}`);
+}
+
+/** An address position with its variable replaced: a held object (`diatm`'s), or a possible
+ *  content (`◇⁰`'s, Lean `SubE.wIdx`): the held object's replacement, then the content step. */
+function mapAddrVars(a: Addr, fn: VarFn, qd: number, depth: number, content: boolean): Addr {
+  const last = a.steps[a.steps.length - 1];
+  if (!content || last?.k !== 'dia') return heldOf(fn(a, qd, depth));
+  const held = heldOf(fn({ root: a.root, steps: a.steps.slice(0, -1) }, qd, depth));
+  return { root: held.root, steps: [...held.steps, last] };
+}
+
 /** A term with each variable replaced. */
 export function mapTermVars(t: Term, fn: VarFn, qd: number, depth = 0): Term {
   switch (t.k) {
@@ -236,7 +215,8 @@ export function mapTermVars(t: Term, fn: VarFn, qd: number, depth = 0): Term {
     case 'pair': return { k: 'pair', a: mapTermVars(t.a, fn, qd, depth), b: mapTermVars(t.b, fn, qd, depth) };
     case 'nutm': return { k: 'nutm', b: mapTermVars(t.b, fn, qd, depth + 1) };
     case 'atm': return { k: 'atm', t: t.t, b: mapTermVars(t.b, fn, qd, depth) };
-    case 'diatm': throw S4('a possible object\'s term');
+    case 'diatm':
+      return { k: 'diatm', x: mapAddrVars(t.x, fn, qd, depth, false), b: mapTermVars(t.b, fn, qd, depth + 1) };
   }
 }
 
@@ -252,7 +232,7 @@ export function mapVars(f: WFF, fn: VarFn, qd = 0, depth = 0): WFF {
     case 'all': case 'ex': return { k: f.k, ty: f.ty, b: mapVars(f.b, fn, qd + 1, depth) };
     case 'nu': return { k: 'nu', m: f.m, b: mapVars(f.b, fn, qd, depth + 1) };
     case 'goto': return { k: 'goto', t: f.t, b: mapVars(f.b, fn, qd, depth) };
-    case 'opn': throw S4('◇⁰');
+    case 'opn': return { k: 'opn', y: mapAddrVars(f.y, fn, qd, depth, true), b: mapVars(f.b, fn, qd, depth) };
   }
 }
 
@@ -289,7 +269,9 @@ export const closedTerm = (t: Term): boolean => {
 };
 
 /** A term read through address steps (Lean `SubE.projTm`): a pair's components, `nutm u`'s value at
- *  `w` (`u` with its own branch sent to `w`), `atm`'s body; a variable takes the steps on. */
+ *  `w` (`u` with its own branch sent to `w`), `atm`'s body, `diatm x u`'s content at `w` (`u` with
+ *  its own branch sent to `w`: `x`'s content there, read through `u`); a variable takes the steps
+ *  on. */
 export function project(t: Term, steps: Step[]): Term {
   let u = t;
   for (const st of steps) {
@@ -297,6 +279,7 @@ export function project(t: Term, steps: Step[]): Term {
     if ((st.k === 'fst' || st.k === 'snd') && u.k === 'pair') { u = st.k === 'fst' ? u.a : u.b; continue; }
     if (st.k === 'app' && u.k === 'nutm') { u = openTerm(u.b, st.w); continue; }
     if (st.k === 'at' && u.k === 'atm' && deepEqual(u.t, st.w)) { u = u.b; continue; }
+    if (st.k === 'dia' && u.k === 'diatm') { u = openTerm(u.b, st.w); continue; }
     throw new Error(`a ${st.k} step does not fit the term (${u.k})`);
   }
   return u;
@@ -332,6 +315,8 @@ export function absVar(f: WFF, name: string): WFF {
 export function abstractPair(from: WFF, to: WFF, s: Term, t: Term): WFF | null {
   const keep = (u: Term, qd: number): Term =>
     mapTermVars(u, (v) => ('bnd' in v.root && v.root.bnd >= qd ? withRoot(v, { bnd: v.root.bnd + 1 }) : same(v)), qd);
+  const keepAddr = (y: Addr, qd: number): Addr =>
+    ('bnd' in y.root && y.root.bnd >= qd ? { root: { bnd: y.root.bnd + 1 }, steps: y.steps } : y);
   const term = (a: Term, b: Term, qd: number): Term | null => {
     if (deepEqual(a, b)) return keep(a, qd);
     if (deepEqual(a, s) && deepEqual(b, t)) return bvar(qd);
@@ -383,6 +368,11 @@ export function abstractPair(from: WFF, to: WFF, s: Term, t: Term): WFF | null {
         if (b.k !== 'goto' || !deepEqual(a.t, b.t)) return null;
         const x = go(a.b, b.b, qd);
         return x ? { k: 'goto', t: a.t, b: x } : null;
+      }
+      case 'opn': {
+        if (b.k !== 'opn' || !deepEqual(a.y, b.y)) return null;
+        const x = go(a.b, b.b, qd);
+        return x ? { k: 'opn', y: keepAddr(a.y, qd), b: x } : null;
       }
       default: return null;
     }

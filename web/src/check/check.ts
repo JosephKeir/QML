@@ -30,14 +30,14 @@ export function checkLine(env: Env, lines: Line[], i: number): string[] {
   const tp = treeProblem(L.tree, env.reg);
   if (tp) errs.push(tp);
   if (isTermLine(L)) {
-    const p = wfTermProblem(env, L.term, L.tree, L.focus, L.vars);
+    const p = wfTermProblem(env, L.term, L, L.focus);
     if (p) errs.push(`term: ${p}`);
   } else {
     L.hyps.forEach((h) => {
-      const p = wfProblem(env, h.f, L.tree, h.node, L.vars);
+      const p = wfProblem(env, h.f, L, h.node);
       if (p) errs.push(`hypothesis at ${h.node}: ${p}`);
     });
-    const cp = wfProblem(env, L.concl, L.tree, L.focus, L.vars);
+    const cp = wfProblem(env, L.concl, L, L.focus);
     if (cp) errs.push(`conclusion: ${cp}`);
   }
   const late = L.cites.find((c) => c < 0 || c >= i);

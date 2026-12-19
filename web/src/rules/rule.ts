@@ -6,10 +6,10 @@
  */
 import type { Env } from '../core/env';
 import type { AnyJudgement, Hyp, Judgement, TermJudgement } from '../core/line';
-import { StageError, type WFF } from '../core/syntax';
+import type { WFF } from '../core/syntax';
 import type { Axiom } from '../core/system';
 import { treeProblem, type Tree } from '../core/tree';
-import { wf, WfError, wfType } from '../core/wf';
+import { wf, WfError, wfType, type Place } from '../core/wf';
 import { printTyText } from '../notation/print';
 
 export class RuleError extends Error {}
@@ -43,13 +43,13 @@ export function fail(msg: string): never {
   throw new RuleError(msg);
 }
 
-/** `wf` in a context (tree and variables), its error turned into a rule error naming what was
- *  checked. */
-export function wfOr(env: Env, f: WFF, ctx: { tree: Tree; vars: string[] }, at: number, what: string): void {
+/** `wf` in a context (tree, variables, opened contents), its error turned into a rule error naming
+ *  what was checked. */
+export function wfOr(env: Env, f: WFF, ctx: Place, at: number, what: string): void {
   try {
-    wf(env, f, ctx.tree, at, ctx.vars);
+    wf(env, f, ctx, at);
   } catch (e) {
-    if (e instanceof WfError || e instanceof StageError) fail(`${what}: ${e.message}`);
+    if (e instanceof WfError) fail(`${what}: ${e.message}`);
     throw e;
   }
 }

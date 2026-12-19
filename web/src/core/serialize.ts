@@ -50,6 +50,8 @@ export function fromJSON(text: string): Derivation {
     if (!Array.isArray(l.tree) || !l.tree.every(isNat) || !isNat(l.focus)) bad(`${at}: tree or focus`);
     if (!Array.isArray(l.vars) || !l.vars.every((x) => typeof x === 'string')) bad(`${at}: variables`);
     if (l.frozen !== undefined && (!Array.isArray(l.frozen) || !l.frozen.every(isNat))) bad(`${at}: frozen nodes`);
+    if (l.opened !== undefined && (!Array.isArray(l.opened) || !l.opened.every((y) => isObj(y) && isObj(y.root) &&
+      Array.isArray(y.steps)))) bad(`${at}: opened contents`);
     if ('term' in l) {
       if (!isObj(l.term) || !isObj(l.ty)) bad(`${at}: term or type`);
     } else {

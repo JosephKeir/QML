@@ -13,7 +13,7 @@ import { funcArity } from '../core/signature';
 import { BASE, closeTerm, closeTy, fvar, tyNodes, type Addr, type Term } from '../core/syntax';
 import { arrowWhy, leavesOf, sortNodes, type Tree } from '../core/tree';
 import { sortVars } from '../core/vars';
-import { termType } from '../core/wf';
+import { termType, type Place } from '../core/wf';
 import type { Env } from '../core/env';
 import { checkCtx, fail, need, type Rule } from './rule';
 
@@ -29,9 +29,9 @@ function startView(env: Env, p: Partial<ViewParams>) {
 }
 
 /** A term's type in a view, its errors as rule errors. */
-function typed(env: Env, t: Term, v: { tree: Tree; focus: number; vars: string[]; frozen?: number[] }) {
+function typed(env: Env, t: Term, v: Place & { focus: number }) {
   try {
-    return termType(env, t, v.tree, v.focus, v.vars, v.frozen ?? []);
+    return termType(env, t, v, v.focus);
   } catch (e) {
     return fail((e as Error).message);
   }
