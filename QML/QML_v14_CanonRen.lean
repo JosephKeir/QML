@@ -101,48 +101,37 @@ theorem Ty.move_ren (f : WRef → Pos) (ρ : Pos → Pos) (ν : Root → Name) :
 
 /-! ## Meaning -/
 
-theorem SemTy.ofTy_ren_lift {W : Type*} {Rel : WRef → Prop} {f : WRef → Pos} {k : ℕ}
-    {ws₁ ws₂ : WRef → W} (h : ∀ r, r.Within Rel k → ws₁ (r.ren f k) = ws₂ r) (v : W) :
-    ∀ r, r.Within Rel (k + 1) → RefMap.cons v ws₁ (r.ren f (k + 1)) = RefMap.cons v ws₂ r
-  | .free q, hr => h (.free q) hr
-  | .bnd 0, _ => by simp [WRef.ren, RefMap.cons]
-  | .bnd (i + 1), hr => by
+/-- `@r` renamed means `@r`, when the positions' worlds are the references'. -/
+theorem SemTy.atRef_ren {W : Type*} {Rel : WRef → Prop} (f : WRef → Pos) {ws₁ ws₂ : WRef → W}
+    (h : ∀ r, Rel r → ws₁ (.free (f r)) = ws₂ r) (k : ℕ) :
+    ∀ r : WRef, r.Within Rel k → ∀ S : SemTy W,
+      SemTy.atRef ws₁ k (r.ren f k) S = SemTy.atRef ws₂ k r S
+  | .free q, hr, S => by simp only [WRef.ren, SemTy.atRef_free, h _ hr]
+  | .bnd i, hr, S => by
       by_cases hi : i < k
-      · have e := h (.bnd i) (fun hk => absurd hk (Nat.not_le.mpr hi))
-        simp only [WRef.ren, if_pos hi] at e
-        simp only [WRef.ren, if_pos (Nat.succ_lt_succ hi), RefMap.cons]
-        exact e
-      · have hr' : (WRef.bnd i).Within Rel k := fun hk => by
-          have := hr (Nat.succ_le_succ hk)
-          rwa [Nat.add_sub_add_right] at this
-        have e := h (.bnd i) hr'
-        simp only [WRef.ren, if_neg hi] at e
-        have hi' : ¬ i + 1 < k + 1 := fun h' => hi (Nat.lt_of_succ_lt_succ h')
-        simp only [WRef.ren, if_neg hi', Nat.add_sub_add_right, RefMap.cons]
-        exact e
+      · simp [WRef.ren, hi]
+      · simp only [WRef.ren, if_neg hi, SemTy.atRef_free, SemTy.atRef_bnd,
+          h _ (hr (Nat.le_of_not_lt hi))]
 
 /-- ⭐**A renamed type means the type**, when the positions' worlds are the references'. -/
-theorem SemTy.ofTy_ren {W : Type*} {Rel : WRef → Prop} (f : WRef → Pos) :
-    ∀ (k : ℕ) (ws₁ ws₂ : WRef → W) (w : W) (A : Ty), A.Within Rel k →
-      (∀ r, r.Within Rel k → ws₁ (r.ren f k) = ws₂ r) →
-      SemTy.ofTy ws₁ w (A.ren f k) = SemTy.ofTy ws₂ w A
-  | _, _, _, _, .base, _, _ => rfl
-  | _, _, _, _, .unit, _, _ => rfl
-  | k, ws₁, ws₂, w, .prod A B, hA, h => by
-      simp only [Ty.ren, SemTy.ofTy, SemTy.ofTy_ren f k ws₁ ws₂ w A hA.1 h,
-        SemTy.ofTy_ren f k ws₁ ws₂ w B hA.2 h]
-  | k, ws₁, ws₂, w, .nu B, hA, h => by
-      simp only [Ty.ren, SemTy.ofTy]
-      congr 1
-      funext v
-      exact SemTy.ofTy_ren f (k + 1) _ _ w B hA (SemTy.ofTy_ren_lift h v)
-  | k, ws₁, ws₂, _, .at u A, hA, h => by
-      simp only [Ty.ren, SemTy.ofTy, h u hA.1, SemTy.ofTy_ren f k ws₁ ws₂ _ A hA.2 h]
-  | k, ws₁, ws₂, w, .dia A, hA, h => by
-      simp only [Ty.ren, SemTy.ofTy]
-      congr 1
-      funext v
-      exact SemTy.ofTy_ren f (k + 1) _ _ v A hA (SemTy.ofTy_ren_lift h v)
+theorem SemTy.ofTyK_ren {W : Type*} {Rel : WRef → Prop} (f : WRef → Pos) {ws₁ ws₂ : WRef → W}
+    (h : ∀ r, Rel r → ws₁ (.free (f r)) = ws₂ r) :
+    ∀ (k : ℕ) (A : Ty), A.Within Rel k → SemTy.ofTyK ws₁ k (A.ren f k) = SemTy.ofTyK ws₂ k A
+  | _, .base, _ => rfl
+  | _, .unit, _ => rfl
+  | k, .prod A B, hA => by
+      simp only [Ty.ren, SemTy.ofTyK, SemTy.ofTyK_ren f h k A hA.1, SemTy.ofTyK_ren f h k B hA.2]
+  | k, .nu B, hA => by simp only [Ty.ren, SemTy.ofTyK, SemTy.ofTyK_ren f h (k + 1) B hA]
+  | k, .at u A, hA => by
+      simp only [Ty.ren, SemTy.ofTyK, SemTy.ofTyK_ren f h k A hA.2]
+      exact SemTy.atRef_ren f h k u hA.1 _
+  | k, .dia A, hA => by simp only [Ty.ren, SemTy.ofTyK, SemTy.ofTyK_ren f h (k + 1) A hA]
+
+/-- The same outside every binder. -/
+theorem SemTy.ofTy_ren {W : Type*} {Rel : WRef → Prop} (f : WRef → Pos) {ws₁ ws₂ : WRef → W}
+    (h : ∀ r, Rel r → ws₁ (.free (f r)) = ws₂ r) (A : Ty) (hA : A.Within Rel 0) :
+    SemTy.ofTy ws₁ (A.ren f 0) = SemTy.ofTy ws₂ A := by
+  rw [← SemTy.ofTyK_zero, ← SemTy.ofTyK_zero, SemTy.ofTyK_ren f h 0 A hA]
 
 /-! ## Renaming and the type operations -/
 

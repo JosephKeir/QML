@@ -28,6 +28,15 @@ set_option linter.unusedSectionVars false
 
 variable [ModalSys] {σ : Signature}
 
+/-- ⭐**A list of positions closed under parents**, with the root: what a context's tree needs
+    (`Tree.Good.root`, `Tree.Good.parent`); decidable, so the export proves it by `decide`. -/
+abbrev PosClosed (ps : List Pos) : Prop := [] ∈ ps ∧ ∀ p ∈ ps, p.tail ∈ ps
+
+/-- A tree whose positions are a closed list holds the root and every branch's parent. -/
+theorem PosClosed.has {L : Tree} {ps : List Pos} (hc : PosClosed ps) (hat : ∀ p, L.Has p → p ∈ ps)
+    (hhas : ∀ p ∈ ps, L.Has p) : L.Has [] ∧ ∀ b p, L.Has (b :: p) → L.Has p :=
+  ⟨hhas _ hc.1, fun _ _ h => hhas _ (hc.2 _ (hat _ h))⟩
+
 /-- Empty layers at the given positions. -/
 def Tree.ofPos (ps : List Pos) : Tree := ps.map fun p => (p, {})
 
@@ -57,12 +66,14 @@ theorem Tree.ofPos_entry (ps : List Pos) (r : Root) : (Tree.ofPos ps).entry r = 
     | none => rfl
     | some ℓ => rw [(Tree.ofPos_at h).2]; rfl
 
-theorem Tree.ofPos_good {ps : List Pos} {bd : ℕ} (h : ∀ p ∈ ps, ∀ d ∈ p, d < bd) :
-    (Tree.ofPos ps).Good bd where
+theorem Tree.ofPos_good {ps : List Pos} {bd : ℕ} (h : ∀ p ∈ ps, ∀ d ∈ p, d < bd)
+    (hc : PosClosed ps) : (Tree.ofPos ps).Good bd where
   boxes := fun _ ⟨_, hp⟩ d hd => h _ (Tree.ofPos_at hp).1 d hd
   opened := fun _ _ hp y hy => by rw [(Tree.ofPos_at hp).2] at hy; cases hy
   supp := fun r T hr => by rw [Tree.ofPos_entry] at hr; cases hr
   wf := fun r T hr => by rw [Tree.ofPos_entry] at hr; cases hr
+  root := (hc.has (fun _ ⟨_, hp⟩ => (Tree.ofPos_at hp).1) fun _ => Tree.ofPos_has).1
+  parent := (hc.has (fun _ ⟨_, hp⟩ => (Tree.ofPos_at hp).1) fun _ => Tree.ofPos_has).2
 
 theorem Tree.ofPos_nextSlot : ∀ ps : List Pos, (Tree.ofPos ps).nextSlot = 0
   | [] => rfl
@@ -71,18 +82,18 @@ theorem Tree.ofPos_nextSlot : ∀ ps : List Pos, (Tree.ofPos ps).nextSlot = 0
       exact Tree.ofPos_nextSlot ps
 
 /-- ⭐**A stage-1 context**: empty layers at `ps`, `bd` branches opened, the focus at `f`. -/
-def Ctx.ofPos (ps : List Pos) (bd : ℕ) (f : Pos) (hb : ∀ p ∈ ps, ∀ d ∈ p, d < bd) (hf : f ∈ ps) :
-    Ctx where
+def Ctx.ofPos (ps : List Pos) (bd : ℕ) (f : Pos) (hb : ∀ p ∈ ps, ∀ d ∈ p, d < bd) (hf : f ∈ ps)
+    (hc : PosClosed ps) : Ctx where
   tree := Tree.ofPos ps
   bd := bd
   focus := f
-  good := Tree.ofPos_good hb
+  good := Tree.ofPos_good hb hc
   here := Tree.ofPos_has hf
   thawed := fun _ ⟨_, hp⟩ => ⟨_, hp, by rw [(Tree.ofPos_at hp).2]⟩
 
 /-- The root context is of this form. -/
-theorem Ctx.ofPos_root (hb : ∀ p ∈ [([] : Pos)], ∀ d ∈ p, d < 0) (hf : ([] : Pos) ∈ [[]]) :
-    Ctx.ofPos [[]] 0 [] hb hf = Ctx.root := rfl
+theorem Ctx.ofPos_root (hb : ∀ p ∈ [([] : Pos)], ∀ d ∈ p, d < 0) (hf : ([] : Pos) ∈ [[]])
+    (hc : PosClosed [[]]) : Ctx.ofPos [[]] 0 [] hb hf hc = Ctx.root := rfl
 
 theorem Tree.ofPos_le {ps ps' : List Pos} (h : ∀ p ∈ ps, p ∈ ps') :
     (Tree.ofPos ps).Le (Tree.ofPos ps') := fun _ _ hp => by
@@ -91,15 +102,16 @@ theorem Tree.ofPos_le {ps ps' : List Pos} (h : ∀ p ∈ ps, p ∈ ps') :
   exact ⟨ℓ', hℓ', by rw [e, (Tree.ofPos_at hℓ').2]; exact .refl _⟩
 
 /-- ⭐**Inclusion** of stage-1 contexts with one focus: the positions included. -/
-theorem Ctx.ofPos_inc {ps ps' : List Pos} {bd bd' : ℕ} {f : Pos} {hb hf hb' hf'}
-    (h : ∀ p ∈ ps, p ∈ ps') : (Ctx.ofPos ps bd f hb hf).Inc (Ctx.ofPos ps' bd' f hb' hf') :=
+theorem Ctx.ofPos_inc {ps ps' : List Pos} {bd bd' : ℕ} {f : Pos} {hb hf hc hb' hf' hc'}
+    (h : ∀ p ∈ ps, p ∈ ps') : (Ctx.ofPos ps bd f hb hf hc).Inc (Ctx.ofPos ps' bd' f hb' hf' hc') :=
   ⟨Tree.ofPos_le h, rfl, by
     change (Tree.ofPos ps).nextSlot = (Tree.ofPos ps').nextSlot
     rw [Tree.ofPos_nextSlot, Tree.ofPos_nextSlot]⟩
 
 /-- The tree of one stage-1 context within another's. -/
-theorem Ctx.ofPos_in {ps ps' : List Pos} {bd bd' : ℕ} {f f' : Pos} {hb hf hb' hf'}
-    (h : ∀ p ∈ ps, p ∈ ps') : (Ctx.ofPos ps bd f hb hf).In (Ctx.ofPos ps' bd' f' hb' hf') :=
+theorem Ctx.ofPos_in {ps ps' : List Pos} {bd bd' : ℕ} {f f' : Pos} {hb hf hc hb' hf' hc'}
+    (h : ∀ p ∈ ps, p ∈ ps') :
+    (Ctx.ofPos ps bd f hb hf hc).In (Ctx.ofPos ps' bd' f' hb' hf' hc') :=
   ⟨Tree.ofPos_le h, by
     change (Tree.ofPos ps).nextSlot = (Tree.ofPos ps').nextSlot
     rw [Tree.ofPos_nextSlot, Tree.ofPos_nextSlot]⟩
@@ -149,6 +161,12 @@ theorem Tree.ofEnt_has {ps : List (Pos × ℕ)} {p : Pos} (h : p ∈ ps.map Prod
       · rw [if_neg e]
         exact ih ((List.mem_cons.mp h).resolve_left e)
 
+theorem Tree.ofEnt_has_mem {ps : List (Pos × ℕ)} (p : Pos) (h : (Tree.ofEnt ps).Has p) :
+    p ∈ ps.map Prod.fst :=
+  let ⟨_, hp⟩ := h
+  let ⟨_, hn, _⟩ := Tree.ofEnt_at hp
+  List.mem_map_of_mem hn
+
 theorem Tree.ofEnt_entry {ps : List (Pos × ℕ)} {r : Root} {T : Ty}
     (h : (Tree.ofEnt ps).entry r = some T) : T = .base := by
   obtain ⟨p, n | d⟩ := r <;> simp only [Tree.entry] at h <;>
@@ -161,8 +179,8 @@ theorem Tree.ofEnt_entry {ps : List (Pos × ℕ)} {r : Root} {T : Ty}
         | exact List.eq_of_mem_replicate (List.mem_of_getElem? h)
         | cases h
 
-theorem Tree.ofEnt_good {ps : List (Pos × ℕ)} {bd : ℕ} (h : ∀ q ∈ ps, ∀ d ∈ q.1, d < bd) :
-    (Tree.ofEnt ps).Good bd where
+theorem Tree.ofEnt_good {ps : List (Pos × ℕ)} {bd : ℕ} (h : ∀ q ∈ ps, ∀ d ∈ q.1, d < bd)
+    (hc : PosClosed (ps.map Prod.fst)) : (Tree.ofEnt ps).Good bd where
   boxes := fun _ ⟨_, hp⟩ d hd =>
     let ⟨_, hn, _⟩ := Tree.ofEnt_at hp
     h _ hn d hd
@@ -175,6 +193,8 @@ theorem Tree.ofEnt_good {ps : List (Pos × ℕ)} {bd : ℕ} (h : ∀ q ∈ ps, �
   wf := fun r T hr => by
     rw [Tree.ofEnt_entry hr]
     exact .base
+  root := (hc.has Tree.ofEnt_has_mem fun _ => Tree.ofEnt_has).1
+  parent := (hc.has Tree.ofEnt_has_mem fun _ => Tree.ofEnt_has).2
 
 theorem Tree.ofEnt_nextSlot : ∀ ps : List (Pos × ℕ), (Tree.ofEnt ps).nextSlot = 0
   | [] => rfl
@@ -186,11 +206,11 @@ theorem Tree.ofEnt_nextSlot : ∀ ps : List (Pos × ℕ), (Tree.ofEnt ps).nextSl
     opened, the focus at `f`.  `∀`-introduction's and `∃`-elimination's premise context
     (`Ctx.addEntry`) is again of this form, definitionally. -/
 def Ctx.ofEnt (ps : List (Pos × ℕ)) (bd : ℕ) (f : Pos) (hb : ∀ q ∈ ps, ∀ d ∈ q.1, d < bd)
-    (hf : f ∈ ps.map Prod.fst) : Ctx where
+    (hf : f ∈ ps.map Prod.fst) (hc : PosClosed (ps.map Prod.fst)) : Ctx where
   tree := Tree.ofEnt ps
   bd := bd
   focus := f
-  good := Tree.ofEnt_good hb
+  good := Tree.ofEnt_good hb hc
   here := Tree.ofEnt_has hf
   thawed := fun _ ⟨_, hp⟩ => ⟨_, hp, by obtain ⟨_, _, rfl⟩ := Tree.ofEnt_at hp; rfl⟩
 
@@ -353,6 +373,12 @@ theorem Tree.ofPos_le_ofTy : ∀ ps : List (Pos × List Ty),
         exact ⟨_, rfl, Layer.new_le false fun _ => rfl⟩
       · exact Tree.ofPos_le_ofTy ps p ℓ h
 
+theorem Tree.ofTy_has_mem {ps : List (Pos × List Ty)} (p : Pos) (h : (Tree.ofTy ps).Has p) :
+    p ∈ ps.map Prod.fst :=
+  let ⟨_, hp⟩ := h
+  let ⟨_, hn, _⟩ := Tree.ofTy_at hp
+  List.mem_map_of_mem hn
+
 theorem Tree.ofTy_entry {ps : List (Pos × List Ty)} {r : Root} {T : Ty}
     (h : (Tree.ofTy ps).entry r = some T) : ∃ Ts, (r.pos, Ts) ∈ ps ∧ T ∈ Ts := by
   obtain ⟨p, n | d⟩ := r <;> simp only [Tree.entry] at h <;>
@@ -367,6 +393,7 @@ theorem Tree.ofTy_entry {ps : List (Pos × List Ty)} {r : Root} {T : Ty}
 
 /-- ⭐A typed tree is good when its entries' types are well formed on its positions alone. -/
 theorem Tree.ofTy_good {ps : List (Pos × List Ty)} {bd : ℕ} (hb : ∀ q ∈ ps, ∀ d ∈ q.1, d < bd)
+    (hc : PosClosed (ps.map Prod.fst))
     (hw : ∀ q ∈ ps, ∀ T ∈ q.2, (Tree.ofPos (ps.map Prod.fst)).WfTy q.1 T) :
     (Tree.ofTy ps).Good bd :=
   have hb' : ∀ p ∈ ps.map Prod.fst, ∀ d ∈ p, d < bd := fun p hp => by
@@ -380,20 +407,22 @@ theorem Tree.ofTy_good {ps : List (Pos × List Ty)} {bd : ℕ} (hb : ∀ q ∈ p
       cases hy
     supp := fun r T hr => by
       obtain ⟨Ts, hq, hT⟩ := Tree.ofTy_entry hr
-      exact (Tree.ofPos_le_ofTy ps).suppTy ((hw _ hq T hT).supp (Tree.ofPos_good hb')
+      exact (Tree.ofPos_le_ofTy ps).suppTy ((hw _ hq T hT).supp (Tree.ofPos_good hb' hc)
         (Tree.ofPos_has (List.mem_map_of_mem hq)))
     wf := fun r T hr => by
       obtain ⟨Ts, hq, hT⟩ := Tree.ofTy_entry hr
-      exact (hw _ hq T hT).mono (Tree.ofPos_le_ofTy ps) }
+      exact (hw _ hq T hT).mono (Tree.ofPos_le_ofTy ps)
+    root := (hc.has Tree.ofTy_has_mem fun _ => Tree.ofTy_has).1
+    parent := (hc.has Tree.ofTy_has_mem fun _ => Tree.ofTy_has).2 }
 
 /-- ⭐**A stage-3 context**: typed entries at each listed position. -/
 def Ctx.ofTy (ps : List (Pos × List Ty)) (bd : ℕ) (f : Pos) (hb : ∀ q ∈ ps, ∀ d ∈ q.1, d < bd)
-    (hf : f ∈ ps.map Prod.fst)
+    (hf : f ∈ ps.map Prod.fst) (hc : PosClosed (ps.map Prod.fst))
     (hw : ∀ q ∈ ps, ∀ T ∈ q.2, (Tree.ofPos (ps.map Prod.fst)).WfTy q.1 T) : Ctx where
   tree := Tree.ofTy ps
   bd := bd
   focus := f
-  good := Tree.ofTy_good hb hw
+  good := Tree.ofTy_good hb hc hw
   here := Tree.ofTy_has hf
   thawed := fun _ ⟨_, hp⟩ => ⟨_, hp, by obtain ⟨_, _, rfl⟩ := Tree.ofTy_at hp; rfl⟩
 
@@ -553,6 +582,12 @@ theorem Tree.ofPos_le_ofTO : ∀ ps : List (Pos × List Ty × List Addr),
         exact ⟨_, rfl, Layer.new_le false fun _ => rfl⟩
       · exact Tree.ofPos_le_ofTO ps p ℓ h
 
+theorem Tree.ofTO_has_mem {ps : List (Pos × List Ty × List Addr)} (p : Pos)
+    (h : (Tree.ofTO ps).Has p) : p ∈ ps.map Prod.fst :=
+  let ⟨_, hp⟩ := h
+  let ⟨_, hq, e, _⟩ := Tree.ofTO_at hp
+  e ▸ List.mem_map_of_mem hq
+
 theorem Tree.ofTO_entry {ps : List (Pos × List Ty × List Addr)} {r : Root} {T : Ty}
     (h : (Tree.ofTO ps).entry r = some T) : ∃ q ∈ ps, q.1 = r.pos ∧ T ∈ q.2.1 := by
   obtain ⟨p, n | d⟩ := r <;> simp only [Tree.entry] at h <;>
@@ -569,7 +604,7 @@ theorem Tree.ofTO_entry {ps : List (Pos × List Ty × List Addr)} {r : Root} {T 
     formed on the positions alone and each opened content lives at its layer, a possible content
     of the tree. -/
 theorem Tree.ofTO_good {ps : List (Pos × List Ty × List Addr)} {bd : ℕ}
-    (hb : ∀ q ∈ ps, ∀ d ∈ q.1, d < bd)
+    (hb : ∀ q ∈ ps, ∀ d ∈ q.1, d < bd) (hc : PosClosed (ps.map Prod.fst))
     (hw : ∀ q ∈ ps, ∀ T ∈ q.2.1, (Tree.ofPos (ps.map Prod.fst)).WfTy q.1 T)
     (ho : ∀ q ∈ ps, ∀ y ∈ q.2.2, y.pos = .free q.1 ∧ ∃ X, (Tree.ofTO ps).Wit y X) :
     (Tree.ofTO ps).Good bd :=
@@ -584,20 +619,23 @@ theorem Tree.ofTO_good {ps : List (Pos × List Ty × List Addr)} {bd : ℕ}
       exact ho q hq y hy
     supp := fun r T hr => by
       obtain ⟨q, hq, e, hT⟩ := Tree.ofTO_entry hr
-      exact (Tree.ofPos_le_ofTO ps).suppTy ((hw q hq T hT).supp (Tree.ofPos_good hb')
+      exact (Tree.ofPos_le_ofTO ps).suppTy ((hw q hq T hT).supp (Tree.ofPos_good hb' hc)
         (Tree.ofPos_has (List.mem_map_of_mem hq)))
     wf := fun r T hr => by
       obtain ⟨q, hq, e, hT⟩ := Tree.ofTO_entry hr
-      exact e ▸ (hw q hq T hT).mono (Tree.ofPos_le_ofTO ps) }
+      exact e ▸ (hw q hq T hT).mono (Tree.ofPos_le_ofTO ps)
+    root := (hc.has Tree.ofTO_has_mem fun _ => Tree.ofTO_has).1
+    parent := (hc.has Tree.ofTO_has_mem fun _ => Tree.ofTO_has).2 }
 
 def Ctx.ofTO (ps : List (Pos × List Ty × List Addr)) (bd : ℕ) (f : Pos)
     (hb : ∀ q ∈ ps, ∀ d ∈ q.1, d < bd) (hf : f ∈ ps.map Prod.fst)
+    (hc : PosClosed (ps.map Prod.fst))
     (hw : ∀ q ∈ ps, ∀ T ∈ q.2.1, (Tree.ofPos (ps.map Prod.fst)).WfTy q.1 T)
     (ho : ∀ q ∈ ps, ∀ y ∈ q.2.2, y.pos = .free q.1 ∧ ∃ X, (Tree.ofTO ps).Wit y X) : Ctx where
   tree := Tree.ofTO ps
   bd := bd
   focus := f
-  good := Tree.ofTO_good hb hw ho
+  good := Tree.ofTO_good hb hc hw ho
   here := Tree.ofTO_has hf
   thawed := fun _ ⟨_, hp⟩ => ⟨_, hp, by obtain ⟨_, _, _, rfl⟩ := Tree.ofTO_at hp; rfl⟩
 

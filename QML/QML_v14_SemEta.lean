@@ -20,23 +20,24 @@ variable [ModalSys] {σ : Signature}
 
 /-! ## Objects from their values -/
 
-theorem Model.nuVal_eq (M : Model σ) {w : M.frame.W} {F : M.frame.W → SemTy M.frame.W}
+theorem Model.nuVal_eq (M : Model σ) {w : M.frame.W} {F : SemTy M.frame.W}
     {I : M.frame.W → Option M.frame.Obj} (q : M.frame.Nec w F)
-    (hq : ∀ v hv, I v = some ⟨w, F v, M.ev q v hv⟩) : M.nuVal w F I = some ⟨w, .nu w F, q⟩ := by
-  have h : ∃ q : M.frame.Nec w F, ∀ v hv, I v = some ⟨w, F v, M.ev q v hv⟩ := ⟨q, hq⟩
+    (hq : ∀ v hv, I v = some ⟨w, F.inst 0 v, M.ev q v hv⟩) :
+    M.nuVal w F I = some ⟨w, .nu F, q⟩ := by
+  have h : ∃ q : M.frame.Nec w F, ∀ v hv, I v = some ⟨w, F.inst 0 v, M.ev q v hv⟩ := ⟨q, hq⟩
   unfold Model.nuVal
   rw [dif_pos h]
   have e : h.choose = q := M.ev_inj fun v hv =>
     Frame.Obj.mk_inj (F := M.frame) (Option.some.inj ((h.choose_spec v hv).symm.trans (hq v hv)))
   rw [e]
 
-theorem Model.diaVal_eq (M : Model σ) {w : M.frame.W} {F : M.frame.W → SemTy M.frame.W}
+theorem Model.diaVal_eq (M : Model σ) {w : M.frame.W} {F : SemTy M.frame.W}
     {E : M.frame.W → Prop} {I : M.frame.W → Option M.frame.Obj} (q : M.frame.Pos w F)
     (hE : ∀ v, M.ext q v ↔ M.frame.R w v ∧ E v)
-    (hI : ∀ v hv, I v = some ⟨v, F v, M.cont q v hv⟩) :
-    M.diaVal w F E I = some ⟨w, .dia w F, q⟩ := by
+    (hI : ∀ v hv, I v = some ⟨v, F.inst 0 v, M.cont q v hv⟩) :
+    M.diaVal w F E I = some ⟨w, .dia F, q⟩ := by
   have h : ∃ q : M.frame.Pos w F, (∀ v, M.ext q v ↔ M.frame.R w v ∧ E v) ∧
-      ∀ v (hv : M.ext q v), I v = some ⟨v, F v, M.cont q v hv⟩ := ⟨q, hE, hI⟩
+      ∀ v (hv : M.ext q v), I v = some ⟨v, F.inst 0 v, M.cont q v hv⟩ := ⟨q, hE, hI⟩
   unfold Model.diaVal
   rw [dif_pos h]
   have e : h.choose = q := M.pos_inj (fun v => (h.choose_spec.1 v).trans (hE v).symm)
@@ -51,7 +52,7 @@ variable {M : Model.{u} σ}
 /-- A typed address at the focus has an object of its type there. -/
 theorem Env.Fits.get_at {η : Env M} {V : View} (hη : η.Fits V.tree) {w : Addr} {T : Ty}
     (hw : V.Ty w T) :
-    ∃ x : M.frame.Dom (η.world V.focus) (η.sem (η.world V.focus) T),
+    ∃ x : M.frame.Dom (η.world V.focus) (η.sem T),
       η.get η.ρ₀ w = some ⟨_, _, x⟩ := by
   have := hη.get w T hw.2
   rw [hw.1] at this
@@ -91,7 +92,7 @@ theorem Term.interp_eta (η : Env M) : ∀ (T : Ty) {V : View} (w : Addr) (hw : 
   | .prod A B, V, w, hw, hT, hη => by
       obtain ⟨x, hx⟩ := hη.get_at hw
       have hx' : η.get η.ρ₀ w = some ⟨η.world V.focus,
-          .prod (η.sem (η.world V.focus) A) (η.sem (η.world V.focus) B), x⟩ := hx
+          .prod (η.sem A) (η.sem B), x⟩ := hx
       rw [Term.eta]
       simp only [Term.interp]
       rw [Term.interp_eta η A _ _ _ hη, Term.interp_eta η B _ _ _ hη]
@@ -100,8 +101,7 @@ theorem Term.interp_eta (η : Env M) : ∀ (T : Ty) {V : View} (w : Addr) (hw : 
       rfl
   | .nu B, V, w, hw, hT, hη => by
       obtain ⟨x, hx⟩ := hη.get_at hw
-      have hx' : η.get η.ρ₀ w = some ⟨η.world V.focus, .nu (η.world V.focus)
-          (fun v => η.semTy (Bnd.cons v η.ρ₀) (η.world V.focus) B), x⟩ := hx
+      have hx' : η.get η.ρ₀ w = some ⟨η.world V.focus, .nu (η.semB η.ρ₀ B), x⟩ := hx
       have e : (B.inst 0 V.c).abst 0 V.c = B :=
         Ty.abst_inst (V.not_has_bd V.focus) 0 B (V.good.ref hw.2).2
       have hs := (V.good.ref hw.2).1
@@ -121,7 +121,7 @@ theorem Term.interp_eta (η : Env M) : ∀ (T : Ty) {V : View} (w : Addr) (hw : 
   | .at (.free t) A, V, w, hw, hT, hη => by
       obtain ⟨x, hx⟩ := hη.get_at hw
       have hx' : η.get η.ρ₀ w = some ⟨η.world V.focus,
-          .at (η.world t) (η.sem (η.world t) A), x⟩ := hx
+          .at (η.world t) (η.sem A), x⟩ := hx
       rw [Term.eta]
       simp only [Term.interp]
       rw [Term.interp_eta η A (V := V.at t hT.at_inv.1.has.2) _ _ _ hη]
@@ -129,8 +129,7 @@ theorem Term.interp_eta (η : Env M) : ∀ (T : Ty) {V : View} (w : Addr) (hw : 
   | .at (.bnd _) _, _, _, _, hT, _ => absurd hT Tree.WfTy.not_at_bnd
   | .dia A, V, w, hw, hT, hη => by
       obtain ⟨x, hx⟩ := hη.get_at hw
-      have hx' : η.get η.ρ₀ w = some ⟨η.world V.focus, .dia (η.world V.focus)
-          (fun v => η.semTy (Bnd.cons v η.ρ₀) v A), x⟩ := hx
+      have hx' : η.get η.ρ₀ w = some ⟨η.world V.focus, .dia (η.semB η.ρ₀ A), x⟩ := hx
       have e : (A.inst 0 V.c).abst 0 V.c = A :=
         Ty.abst_inst (V.not_has_bd V.focus) 0 A (V.good.ref hw.2).2
       have hs := (V.good.ref hw.2).1

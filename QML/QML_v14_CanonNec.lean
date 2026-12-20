@@ -172,12 +172,11 @@ variable {g : Grow} {S : Set (Hyp σ)} {hSer : Serial g}
 
 /-! ## Values of `ν`-objects -/
 
-/-- A type opened at a world means the family at it. -/
-theorem csem_inst (w v : g.World) (B : Ty) :
-    csem g w (B.inst 0 v.1) = SemTy.ofTy (RefMap.cons v (ws₀ g)) w B := by
-  change SemTy.ofTy (ws₀ g) w (B.inst 0 v.1) = _
-  rw [← Ty.instW_free, SemTy.ofTy_instW_zero]
-  change SemTy.ofTy (RefMap.cons (wd g v.1) (ws₀ g)) w B = _
+/-- A body opened at a world means the body's meaning opened there. -/
+theorem csem_inst (v : g.World) (B : Ty) : csem g (B.inst 0 v.1) = (csemB g B).inst 0 v := by
+  change SemTy.ofTy (ws₀ g) (B.inst 0 v.1) = _
+  rw [SemTy.ofTyK_one_inst, ← Ty.instW_free, SemTy.ofTy_instW_zero]
+  change SemTy.ofTy (RefMap.cons (wd g v.1) (ws₀ g)) B = _
   rw [wd_world]
 
 /-- A `ν`-object's grafts at one successor have the same object, whatever its term and stage. -/
@@ -210,19 +209,21 @@ theorem NuRep.nonempty (w : g.World) {B : Ty} (q : Obj (σ := σ) g S w.1 (.nu B
   exact ⟨⟨n, Grow.has_up hn h₀, _, (ob_wk hn t₀).symm, ha⟩⟩
 
 /-- ⭐**A `ν`-object's value at a successor**: its term's graft there. -/
-noncomputable def ev {w : g.World} {F : g.World → SemTy g.World} (x : (frame g S hSer).Nec w F)
-    (v : g.World) (hv : Acc g w.1 v.1) : (frame g S hSer).Dom w (F v) :=
+noncomputable def ev {w : g.World} {F : SemTy g.World} (x : (frame g S hSer).Nec w F)
+    (v : g.World) (hv : Acc g w.1 v.1) : (frame g S hSer).Dom w (F.inst 0 v) :=
   let r := Classical.choice (NuRep.nonempty w x.2 hv)
-  cast (congrArg ((frame g S hSer).Dom w) ((csem_inst w v x.1.1).trans (congrFun x.1.2 v)))
+  cast (congrArg ((frame g S hSer).Dom w) ((csem_inst v x.1.1).trans
+    (congrArg (SemTy.inst 0 v) x.1.2)))
     (val (S := S) (hSer := hSer) _ (r.t.graft r.ha))
 
 /-- ⭐**The value of a term's `ν`-object** is its graft's. -/
-theorem ev_val {w : g.World} {B : Ty} {F : g.World → SemTy g.World}
-    (hB : (fun v => SemTy.ofTy (RefMap.cons v (ws₀ g)) w B) = F)
+theorem ev_val {w : g.World} {B : Ty} {F : SemTy g.World}
+    (hB : csemB g B = F)
     {n : ℕ} {h : (g.L n).Has w.1} (t : Term σ (g.cx n w.1 h).toView (.nu B)) (v : g.World)
     (hv : Acc g w.1 v.1) (ha : (g.L n).Arrow w.1 v.1) :
     ev (S := S) (hSer := hSer) (⟨⟨B, hB⟩, ob t⟩ : (frame g S hSer).Nec w F) v hv =
-      cast (congrArg ((frame g S hSer).Dom w) ((csem_inst w v B).trans (congrFun hB v)))
+      cast (congrArg ((frame g S hSer).Dom w) ((csem_inst v B).trans
+        (congrArg (SemTy.inst 0 v) hB)))
         (val (S := S) (hSer := hSer) _ (t.graft ha)) := by
   unfold ev
   exact congrArg (cast _) (val_graft _ _ _ _
@@ -287,7 +288,7 @@ theorem eqAt_nu (H : Henk g S) {n : ℕ} {w : Pos} {h : (g.L n).Has w} {B : Ty}
   exact Holds.not_both H.cons (hv _ hn hw _ ha) h₅
 
 /-- ⭐**`ν`-objects with the same values are the same.** -/
-theorem ev_inj (H : Henk g S) {w : g.World} {F : g.World → SemTy g.World}
+theorem ev_inj (H : Henk g S) {w : g.World} {F : SemTy g.World}
     {a b : (frame g S hSer).Nec w F} (e : ∀ v hv, ev a v hv = ev b v hv) : a = b := by
   obtain ⟨⟨B, hB⟩, qa⟩ := a
   obtain ⟨⟨B', hB'⟩, qb⟩ := b
@@ -295,8 +296,8 @@ theorem ev_inj (H : Henk g S) {w : g.World} {F : g.World → SemTy g.World}
   obtain rfl : B = B' := by
     have hs : (g.L n).SuppTy (.nu B) := (Term.wfTy t).supp (g.C n).good h
     have hs' : (g.L n).SuppTy (.nu B') := (Term.wfTy s).supp (g.C n).good h
-    have e' : csem g w (.nu B) = csem g w (.nu B') := congrArg (SemTy.nu w) (hB.trans hB'.symm)
-    injection csem_inj H.fresh hs hs' e'
+    have e' : csem g (.nu B) = csem g (.nu B') := congrArg SemTy.nu (hB.trans hB'.symm)
+    injection csem_inj hs hs' e'
   refine congrArg (fun q => (⟨⟨B, hB⟩, q⟩ : (frame g S hSer).Nec w F))
     (ob_eq_iff.mpr (eqAt_nu H t s fun N hn hN l ha => ?_))
   have e' := e ⟨l, N, ha.has.2⟩ ⟨N, ha⟩
@@ -306,8 +307,8 @@ theorem ev_inj (H : Henk g S) {w : g.World} {F : g.World → SemTy g.World}
 
 /-- ⭐**Injectivity of the canonical value map** (plan §7.2j): one value in common is `≡` of the
     grafts at a stage with the arrow, and the injectivity rule gives `≡`. -/
-theorem ev_injK (H : Henk g S) {k : Kind} (hs : ModalSys.inj .box k = true) {w v : g.World}
-    (hk : (frame g S hSer).RelK k w v) {F : g.World → SemTy g.World}
+theorem ev_injK {k : Kind} (hs : ModalSys.inj .box k = true) {w v : g.World}
+    (hk : (frame g S hSer).RelK k w v) {F : SemTy g.World}
     {a b : (frame g S hSer).Nec w F} (e : ev a v hk.rel = ev b v hk.rel) : a = b := by
   obtain ⟨⟨B, hB⟩, qa⟩ := a
   obtain ⟨⟨B', hB'⟩, qb⟩ := b
@@ -315,8 +316,8 @@ theorem ev_injK (H : Henk g S) {k : Kind} (hs : ModalSys.inj .box k = true) {w v
   obtain rfl : B = B' := by
     have hs₁ : (g.L n).SuppTy (.nu B) := (Term.wfTy t).supp (g.C n).good h
     have hs₂ : (g.L n).SuppTy (.nu B') := (Term.wfTy s).supp (g.C n).good h
-    have e' : csem g w (.nu B) = csem g w (.nu B') := congrArg (SemTy.nu w) (hB.trans hB'.symm)
-    injection csem_inj H.fresh hs₁ hs₂ e'
+    have e' : csem g (.nu B) = csem g (.nu B') := congrArg SemTy.nu (hB.trans hB'.symm)
+    injection csem_inj hs₁ hs₂ e'
   obtain ⟨N₀, hK⟩ := relK_stage hk
   have hn : n ≤ max n N₀ := Nat.le_max_left _ _
   have hN : (g.L (max n N₀)).Has w.1 := (g.mono hn).sk.has _ h
@@ -356,7 +357,7 @@ theorem holds_liftB (H : Henk g S) {n : ℕ} {w v : Pos} {h : (g.L n).Has w} {k 
 /-- ⭐**Injectivity of the canonical lift of necessary objects** (plan §7.2j): the same values at
     every successor of `v` give the lift law's premise, and the law gives `≡`. -/
 theorem ev_liftK (H : Henk g S) {k : Kind} (hs : ModalSys.inj .box k = true) {w v : g.World}
-    (hk : (frame g S hSer).LiftK k w v) {F : g.World → SemTy g.World}
+    (hk : (frame g S hSer).LiftK k w v) {F : SemTy g.World}
     {a b : (frame g S hSer).Nec w F}
     (e : ∀ u (hu : (frame g S hSer).R v u), ev a u (hk.succ hu) = ev b u (hk.succ hu)) :
     a = b := by
@@ -366,8 +367,8 @@ theorem ev_liftK (H : Henk g S) {k : Kind} (hs : ModalSys.inj .box k = true) {w 
   obtain rfl : B = B' := by
     have hs₁ : (g.L n).SuppTy (.nu B) := (Term.wfTy t).supp (g.C n).good h
     have hs₂ : (g.L n).SuppTy (.nu B') := (Term.wfTy s).supp (g.C n).good h
-    have e' : csem g w (.nu B) = csem g w (.nu B') := congrArg (SemTy.nu w) (hB.trans hB'.symm)
-    injection csem_inj H.fresh hs₁ hs₂ e'
+    have e' : csem g (.nu B) = csem g (.nu B') := congrArg SemTy.nu (hB.trans hB'.symm)
+    injection csem_inj hs₁ hs₂ e'
   obtain ⟨N₀, hK⟩ := liftK_stage hk
   have hn : n ≤ max n N₀ := Nat.le_max_left _ _
   have hN : (g.L (max n N₀)).Has w.1 := (g.mono hn).sk.has _ h

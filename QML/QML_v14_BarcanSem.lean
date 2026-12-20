@@ -75,20 +75,18 @@ variable (hM : M.Full) {Γ : Ctx} {η : Env M} (hη : η.Fits Γ.tree) {A : Ty}
 include hA in
 /-- At `□`'s branch sent to `v`, the content type there is `A`'s family at `v`. -/
 theorem Model.sem_diaVal (v : M.frame.W) :
-    (η.push Γ.bx v).sem ((η.push Γ.bx v).world Γ.bx) (A.inst 0 Γ.bx) =
-      η.semTy (Bnd.cons v η.ρ₀) v A := by
+    (η.push Γ.bx v).sem (A.inst 0 Γ.bx) = (η.semB η.ρ₀ A).inst 0 v := by
   have hw : (η.push Γ.bx v).world Γ.bx = v := if_pos rfl
-  have hd : η.sem v (.dia A) = (η.push Γ.bx v).sem v (.dia A) :=
+  have hd : η.sem (.dia A) = (η.push Γ.bx v).sem (.dia A) :=
     (Env.Agree.push_self η (Γ.toView.not_has_bd Γ.focus) v).sem (hA.supp Γ.good Γ.here)
-  have hG := congrFun (SemTy.dia.inj hd).2 v
-  rw [Env.sem_inst_zero, hw]
-  exact hG.symm
+  rw [Env.sem_inst_semB, hw]
+  exact congrArg (SemTy.inst 0 v) (SemTy.dia.inj hd).symm
 
 include hA in
 /-- ⭐**`◇∃x:A[c] φ(x)`**: some successor `v` with an object of `A` there satisfying `φ`. -/
 theorem Model.sat_diaEx_iff :
     sat η (WFF.dia (.ex _ _ φ)) ↔ ∃ v, M.frame.R (η.world Γ.focus) v ∧
-      ∃ x : M.frame.Dom v (η.semTy (Bnd.cons v η.ρ₀) v A),
+      ∃ x : M.frame.Dom v ((η.semB η.ρ₀ A).inst 0 v),
         sat ((η.push Γ.bx v).set ⟨(WFF.boxCtx Γ).focus, .bnd (WFF.boxCtx Γ).sd⟩ ⟨v, _, x⟩) φ := by
   rw [Model.sat_dia_iff]
   refine exists_congr fun v => and_congr_right fun _ => ?_
@@ -106,14 +104,14 @@ open Classical in
 /-- ⭐**`◇_o φ(o's content)`**, `o` a possible object `p`: some successor `v` where `p` is present,
     with `φ` of its content there. -/
 theorem Model.sat_diaVal_iff
-    (p : M.frame.Pos (η.world Γ.focus) (fun u => η.semTy (Bnd.cons u η.ρ₀) u A)) :
-    sat (η.set ⟨Γ.focus, .bnd Γ.sd⟩ ⟨η.world Γ.focus, η.sem (η.world Γ.focus) (.dia A), p⟩)
+    (p : M.frame.Pos (η.world Γ.focus) (η.semB η.ρ₀ A)) :
+    sat (η.set ⟨Γ.focus, .bnd Γ.sd⟩ ⟨η.world Γ.focus, η.sem (.dia A), p⟩)
         (WFF.diaX _ (Γ.slot_dia hA) (WFF.atDiaVal Γ hA φ)) ↔
       ∃ v, M.frame.R (η.world Γ.focus) v ∧ ∃ hp : M.ext p v,
         sat ((η.push Γ.bx v).set ⟨(WFF.boxCtx Γ).focus, .bnd (WFF.boxCtx Γ).sd⟩
           ⟨v, _, M.cont p v hp⟩) φ := by
   set η₁ := η.set ⟨Γ.focus, .bnd Γ.sd⟩
-    ⟨η.world Γ.focus, η.sem (η.world Γ.focus) (.dia A), p⟩ with hη₁
+    ⟨η.world Γ.focus, η.sem (.dia A), p⟩ with hη₁
   have hf₁ : η₁.Fits (Γ.bind (.dia A) hA).tree := hη.set (.dia A) hA p
   have ag₀ : Env.Agree Γ.tree η η₁ := Env.Agree.set_slot (Γ := Γ) η _
   rw [Model.sat_dia_iff]
@@ -121,11 +119,11 @@ theorem Model.sat_diaVal_iff
   have hf₂ : (η₁.push Γ.bx v).Fits (WFF.boxCtx (Γ.bind (.dia A) hA)).tree :=
     hf₁.push (Γ.bind (.dia A) hA).good (Γ.bind (.dia A) hA).here false hv
   have g : (η₁.push Γ.bx v).root ⟨Γ.focus, .bnd Γ.sd⟩ =
-      some ⟨η.world Γ.focus, η.sem (η.world Γ.focus) (.dia A), p⟩ :=
+      some ⟨η.world Γ.focus, η.sem (.dia A), p⟩ :=
     (if_neg (Γ.toView.ne_newAt Γ.here Γ.focus)).trans (if_pos rfl)
   have key : (η₁.push Γ.bx v).get (η₁.push Γ.bx v).ρ₀ ((Γ.bind (.dia A) hA).cont Γ.slotAddr) =
       if h : M.ext p v then
-        some (⟨v, η.semTy (Bnd.cons v η.ρ₀) v A, M.cont p v h⟩ : M.frame.Obj) else none := by
+        some (⟨v, (η.semB η.ρ₀ A).inst 0 v, M.cont p v h⟩ : M.frame.Obj) else none := by
     simp only [Env.get, g, Option.bind_some]
     exact M.stepObj_dia_eq (v := v) ((η₁.push Γ.bx v).wsem (η₁.push Γ.bx v).ρ₀) p (.free Γ.bx)
       (if_pos rfl)
@@ -173,8 +171,8 @@ theorem Model.sat_bfDia_of (hM : M.Full) {Γ : Ctx} {η : Env M} (hη : η.Fits 
     (hA : Γ.toView.WfTy (.dia A))
     (φ : WFF σ ((WFF.boxCtx Γ).bind (A.inst 0 Γ.bx) (Γ.wfTy_diaVal hA)))
     (N : ∀ v, M.frame.R (η.world Γ.focus) v →
-      ∀ x : M.frame.Dom v (η.semTy (Bnd.cons v η.ρ₀) v A),
-        ∃ p : M.frame.Pos (η.world Γ.focus) (fun u => η.semTy (Bnd.cons u η.ρ₀) u A),
+      ∀ x : M.frame.Dom v ((η.semB η.ρ₀ A).inst 0 v),
+        ∃ p : M.frame.Pos (η.world Γ.focus) (η.semB η.ρ₀ A),
           ∃ h : M.ext p v, M.cont p v h = x) :
     sat η (WFF.bfDia Γ hA φ) := by
   intro h
@@ -187,26 +185,18 @@ theorem Model.sat_bfDia_of (hM : M.Full) {Γ : Ctx} {η : Env M} (hη : η.Fits 
 theorem Model.Onto.dia_world (hO : M.Onto) {k : Kind} (hs : ModalSys.onto .dia k = true)
     {Γ : Ctx} {η : Env M} (hη : η.Fits Γ.tree) {A : Ty} (hA : Γ.toView.WfTy (.dia A))
     {v : M.frame.W} (hk : M.frame.RelK k (η.world Γ.focus) v)
-    (x : M.frame.Dom v (η.semTy (Bnd.cons v η.ρ₀) v A)) :
-    ∃ p : M.frame.Pos (η.world Γ.focus) (fun u => η.semTy (Bnd.cons u η.ρ₀) u A),
-      ∃ h : M.ext p v, M.cont p v h = x := by
-  have hfam : ∀ u, η.semTy (Bnd.cons u η.ρ₀) u A =
-      SemTy.ofTy (RefMap.cons u (η.wsem η.ρ₀)) u A := fun u => by
-    rw [Env.semTy_ofTy, Env.wsem_cons]
-  have key : ∀ G : M.frame.W → SemTy M.frame.W,
-      G = (fun u => SemTy.ofTy (RefMap.cons u (η.wsem η.ρ₀)) u A) →
-      ∀ x : M.frame.Dom v (G v),
-        ∃ p : M.frame.Pos (η.world Γ.focus) G, ∃ h : M.ext p v, M.cont p v h = x := by
-    intro G hG
-    subst hG
-    exact hO.dia hs Γ.toView A (η.wsem η.ρ₀) hη.arrowW hA hk
-  exact key _ (funext hfam) x
+    (x : M.frame.Dom v ((η.semB η.ρ₀ A).inst 0 v)) :
+    ∃ p : M.frame.Pos (η.world Γ.focus) (η.semB η.ρ₀ A),
+      ∃ h : M.ext p v, M.cont p v h = x :=
+  hO.dia hs Γ.toView A (η.wsem η.ρ₀) hη.arrowW hA hk x
 
 /-- Naming read in one environment, carried to another with the same worlds and families. -/
-theorem Model.naming_transport {w w' a v : M.frame.W} {G G' : M.frame.W → SemTy M.frame.W}
+theorem Model.naming_transport {w w' a v : M.frame.W} {G G' : SemTy M.frame.W}
     (hw : w' = w) (ha : a = v) (hG : G' = G)
-    (F : ∀ x : M.frame.Dom a (G' a), ∃ p : M.frame.Pos w' G', ∃ h : M.ext p a, M.cont p a h = x)
-    (x : M.frame.Dom v (G v)) : ∃ p : M.frame.Pos w G, ∃ h : M.ext p v, M.cont p v h = x := by
+    (F : ∀ x : M.frame.Dom a (G'.inst 0 a), ∃ p : M.frame.Pos w' G', ∃ h : M.ext p a,
+      M.cont p a h = x)
+    (x : M.frame.Dom v (G.inst 0 v)) :
+    ∃ p : M.frame.Pos w G, ∃ h : M.ext p v, M.cont p v h = x := by
   subst hw ha hG
   exact F x
 
@@ -214,18 +204,17 @@ theorem Model.naming_transport {w w' a v : M.frame.W} {G G' : M.frame.W → SemT
 theorem Model.naming_of_push {Γ : Ctx} {η : Env M} {A : Ty} (hA : Γ.toView.WfTy (.dia A))
     {v : M.frame.W}
     (F : ∀ x : M.frame.Dom ((η.push Γ.bx v).world Γ.bx)
-        ((η.push Γ.bx v).semTy (Bnd.cons ((η.push Γ.bx v).world Γ.bx) (η.push Γ.bx v).ρ₀)
-          ((η.push Γ.bx v).world Γ.bx) A),
+        (((η.push Γ.bx v).semB (η.push Γ.bx v).ρ₀ A).inst 0 ((η.push Γ.bx v).world Γ.bx)),
       ∃ p : M.frame.Pos ((η.push Γ.bx v).world Γ.focus)
-          (fun u => (η.push Γ.bx v).semTy (Bnd.cons u (η.push Γ.bx v).ρ₀) u A),
+          ((η.push Γ.bx v).semB (η.push Γ.bx v).ρ₀ A),
         ∃ h : M.ext p ((η.push Γ.bx v).world Γ.bx), M.cont p _ h = x)
-    (x : M.frame.Dom v (η.semTy (Bnd.cons v η.ρ₀) v A)) :
-    ∃ p : M.frame.Pos (η.world Γ.focus) (fun u => η.semTy (Bnd.cons u η.ρ₀) u A),
+    (x : M.frame.Dom v ((η.semB η.ρ₀ A).inst 0 v)) :
+    ∃ p : M.frame.Pos (η.world Γ.focus) (η.semB η.ρ₀ A),
       ∃ h : M.ext p v, M.cont p v h = x :=
-  Model.naming_transport (G' := fun u => (η.push Γ.bx v).semTy (Bnd.cons u (η.push Γ.bx v).ρ₀) u A)
+  Model.naming_transport (G' := (η.push Γ.bx v).semB (η.push Γ.bx v).ρ₀ A)
     (if_neg (Γ.toView.ne_newAt Γ.here Γ.focus)) (if_pos rfl)
     (SemTy.dia.inj ((Env.Agree.push_self η (Γ.toView.not_has_bd Γ.focus) v).sem
-      (w := η.world Γ.focus) (hA.supp Γ.good Γ.here))).2.symm F x
+      (hA.supp Γ.good Γ.here))).symm F x
 
 /-! ## The forms for necessary objects, in models -/
 
@@ -238,22 +227,20 @@ variable (hM : M.Full) {Γ : Ctx} {η : Env M} (hη : η.Fits Γ.tree) {A : Ty}
 include hA in
 /-- At `□`'s branch sent to `v`, the value type there is `A` at `v`. -/
 theorem Model.sem_boxVal (v : M.frame.W) :
-    (η.push Γ.bx v).sem ((η.push Γ.bx v).world Γ.bx) (A.inst 0 Γ.bx) =
-      η.semTy (Bnd.cons v η.ρ₀) v A := by
+    (η.push Γ.bx v).sem (A.inst 0 Γ.bx) = (η.semB η.ρ₀ A).inst 0 v := by
   have hw : (η.push Γ.bx v).world Γ.bx = v := if_pos rfl
-  have hd : η.sem v A.boxT = (η.push Γ.bx v).sem v A.boxT :=
+  have hd : η.sem A.boxT = (η.push Γ.bx v).sem A.boxT :=
     (Env.Agree.push_self η (Γ.toView.not_has_bd Γ.focus) v).sem (hA.supp Γ.good Γ.here)
-  have hG : SemTy.at v (η.semTy (Bnd.cons v η.ρ₀) v A) =
-      SemTy.at v ((η.push Γ.bx v).semTy (Bnd.cons v (η.push Γ.bx v).ρ₀) v A) :=
-    congrFun (SemTy.nu.inj hd).2 v
-  rw [Env.sem_inst_zero, hw]
-  exact (SemTy.at.inj hG).2.symm
+  have hG : η.semB η.ρ₀ A = (η.push Γ.bx v).semB (η.push Γ.bx v).ρ₀ A :=
+    (SemTy.atB.inj (SemTy.nu.inj hd)).2
+  rw [Env.sem_inst_semB, hw]
+  exact congrArg (SemTy.inst 0 v) hG.symm
 
 include hA in
 /-- ⭐**`□∀x:A[c] φ(x)`**: at every successor `v`, every object of `A` there satisfies `φ`. -/
 theorem Model.sat_boxAll_iff :
     sat η (WFF.box (.all _ _ φ)) ↔ ∀ v, M.frame.R (η.world Γ.focus) v →
-      ∀ x : M.frame.Dom v (η.semTy (Bnd.cons v η.ρ₀) v A),
+      ∀ x : M.frame.Dom v ((η.semB η.ρ₀ A).inst 0 v),
         sat ((η.push Γ.bx v).set ⟨(WFF.boxCtx Γ).focus, .bnd (WFF.boxCtx Γ).sd⟩ ⟨v, _, x⟩) φ := by
   refine forall_congr' fun v => forall_congr' fun _ => ?_
   have hw : (η.push Γ.bx v).world Γ.bx = v := if_pos rfl
@@ -270,29 +257,29 @@ include hM hη in
     there. -/
 theorem Model.sat_boxVal_iff
     (n : M.frame.Nec (η.world Γ.focus)
-      (fun u => η.semTy (Bnd.cons u η.ρ₀) (η.world Γ.focus) (.at (.bnd 0) A))) :
-    sat (η.set ⟨Γ.focus, .bnd Γ.sd⟩ ⟨η.world Γ.focus, η.sem (η.world Γ.focus) A.boxT, n⟩)
+      (η.semB η.ρ₀ (.at (.bnd 0) A))) :
+    sat (η.set ⟨Γ.focus, .bnd Γ.sd⟩ ⟨η.world Γ.focus, η.sem A.boxT, n⟩)
         (WFF.box (WFF.atBoxVal Γ hA φ)) ↔
       ∀ v (hv : M.frame.R (η.world Γ.focus) v),
         sat ((η.push Γ.bx v).set ⟨(WFF.boxCtx Γ).focus, .bnd (WFF.boxCtx Γ).sd⟩
-          ⟨v, η.semTy (Bnd.cons v η.ρ₀) v A, M.ev n v hv⟩) φ := by
+          ⟨v, (η.semB η.ρ₀ A).inst 0 v, M.ev n v hv⟩) φ := by
   set η₁ := η.set ⟨Γ.focus, .bnd Γ.sd⟩
-    ⟨η.world Γ.focus, η.sem (η.world Γ.focus) A.boxT, n⟩ with hη₁
+    ⟨η.world Γ.focus, η.sem A.boxT, n⟩ with hη₁
   have hf₁ : η₁.Fits (Γ.bind A.boxT hA).tree := hη.set A.boxT hA n
   have ag₀ : Env.Agree Γ.tree η η₁ := Env.Agree.set_slot (Γ := Γ) η _
   refine forall_congr' fun v => forall_congr' fun hv => ?_
   have hf₂ : (η₁.push Γ.bx v).Fits (WFF.boxCtx (Γ.bind A.boxT hA)).tree :=
     hf₁.push (Γ.bind A.boxT hA).good (Γ.bind A.boxT hA).here false hv
   have g : (η₁.push Γ.bx v).root ⟨Γ.focus, .bnd Γ.sd⟩ =
-      some ⟨η.world Γ.focus, η.sem (η.world Γ.focus) A.boxT, n⟩ :=
+      some ⟨η.world Γ.focus, η.sem A.boxT, n⟩ :=
     (if_neg (Γ.toView.ne_newAt Γ.here Γ.focus)).trans (if_pos rfl)
   have key : (η₁.push Γ.bx v).get (η₁.push Γ.bx v).ρ₀ Γ.boxVal =
-      some (⟨v, η.semTy (Bnd.cons v η.ρ₀) v A, M.ev n v hv⟩ : M.frame.Obj) := by
+      some (⟨v, (η.semB η.ρ₀ A).inst 0 v, M.ev n v hv⟩ : M.frame.Obj) := by
     have e₁ : M.stepObj ((η₁.push Γ.bx v).wsem (η₁.push Γ.bx v).ρ₀)
-        ⟨η.world Γ.focus, η.sem (η.world Γ.focus) A.boxT, n⟩ (.app (.free Γ.bx)) =
-        some ⟨η.world Γ.focus, η.semTy (Bnd.cons v η.ρ₀) (η.world Γ.focus) (.at (.bnd 0) A),
+        ⟨η.world Γ.focus, η.sem A.boxT, n⟩ (.app (.free Γ.bx)) =
+        some ⟨η.world Γ.focus, (η.semB η.ρ₀ (.at (.bnd 0) A)).inst 0 v,
           M.ev n v hv⟩ :=
-      M.stepObj_app_eq ((η₁.push Γ.bx v).wsem (η₁.push Γ.bx v).ρ₀) n _ (.free Γ.bx) v
+      M.stepObj_app_eq ((η₁.push Γ.bx v).wsem (η₁.push Γ.bx v).ρ₀) n (.free Γ.bx) v
         (if_pos rfl) hv
     simp only [Env.get, g, Option.bind_some, e₁]
     rfl
@@ -301,9 +288,9 @@ theorem Model.sat_boxVal_iff
     rfl rfl (Γ.boxVal_fits hA) hf₂ φ key
   have ag : Env.Agree ((WFF.boxCtx Γ).bind (A.inst 0 Γ.bx) (Γ.wfTy_boxVal hA)).tree
       ((η.push Γ.bx v).set ⟨(WFF.boxCtx Γ).focus, .bnd (WFF.boxCtx Γ).sd⟩
-        ⟨v, η.semTy (Bnd.cons v η.ρ₀) v A, M.ev n v hv⟩)
+        ⟨v, (η.semB η.ρ₀ A).inst 0 v, M.ev n v hv⟩)
       ((η₁.push Γ.bx v).set ⟨(WFF.boxCtx Γ).focus, .bnd (WFF.boxCtx Γ).sd⟩
-        ⟨v, η.semTy (Bnd.cons v η.ρ₀) v A, M.ev n v hv⟩) :=
+        ⟨v, (η.semB η.ρ₀ A).inst 0 v, M.ev n v hv⟩) :=
     Env.Agree.bind (Γ := WFF.boxCtx Γ) (ag₀.push Γ.bx false v) _ _ _
   exact hI.trans (sat_agree φ ag).symm
 
@@ -317,9 +304,9 @@ theorem Model.sat_bfBox_of (hM : M.Full) {Γ : Ctx} {η : Env M} (hη : η.Fits 
     (φ : WFF σ ((WFF.boxCtx Γ).bind (A.inst 0 Γ.bx) (Γ.wfTy_boxVal hA)))
     (N : ∀ v, M.frame.R (η.world Γ.focus) v →
       ∀ x : M.frame.Dom (η.world Γ.focus)
-        (η.semTy (Bnd.cons v η.ρ₀) (η.world Γ.focus) (.at (.bnd 0) A)),
+        ((η.semB η.ρ₀ (.at (.bnd 0) A)).inst 0 v),
         ∃ n : M.frame.Nec (η.world Γ.focus)
-            (fun u => η.semTy (Bnd.cons u η.ρ₀) (η.world Γ.focus) (.at (.bnd 0) A)),
+            (η.semB η.ρ₀ (.at (.bnd 0) A)),
           ∀ h, M.ev n v h = x) :
     sat η (WFF.bfBox Γ hA φ) := by
   intro hall
@@ -330,10 +317,10 @@ theorem Model.sat_bfBox_of (hM : M.Full) {Γ : Ctx} {η : Env M} (hη : η.Fits 
 
 /-- Comprehension read in one environment, carried to another with the same worlds and
     families. -/
-theorem Model.compr_transport {w w' a v : M.frame.W} {G G' : M.frame.W → SemTy M.frame.W}
+theorem Model.compr_transport {w w' a v : M.frame.W} {G G' : SemTy M.frame.W}
     (hw : w' = w) (ha : a = v) (hG : G' = G)
-    (F : ∀ x : M.frame.Dom w' (G' a), ∃ n : M.frame.Nec w' G', ∀ h, M.ev n a h = x)
-    (x : M.frame.Dom w (G v)) : ∃ n : M.frame.Nec w G, ∀ h, M.ev n v h = x := by
+    (F : ∀ x : M.frame.Dom w' (G'.inst 0 a), ∃ n : M.frame.Nec w' G', ∀ h, M.ev n a h = x)
+    (x : M.frame.Dom w (G.inst 0 v)) : ∃ n : M.frame.Nec w G, ∀ h, M.ev n v h = x := by
   subst hw ha hG
   exact F x
 
@@ -341,27 +328,25 @@ theorem Model.compr_transport {w w' a v : M.frame.W} {G G' : M.frame.W → SemTy
 theorem Model.compr_of_push {Γ : Ctx} {η : Env M} {A : Ty} (hA : Γ.toView.WfTy A.boxT)
     {v : M.frame.W}
     (F : ∀ x : M.frame.Dom ((η.push Γ.bx v).world Γ.focus)
-        ((η.push Γ.bx v).semTy (Bnd.cons ((η.push Γ.bx v).world Γ.bx) (η.push Γ.bx v).ρ₀)
-          ((η.push Γ.bx v).world Γ.focus) (.at (.bnd 0) A)),
-      ∃ n : M.frame.Nec ((η.push Γ.bx v).world Γ.focus) (fun u => (η.push Γ.bx v).semTy
-          (Bnd.cons u (η.push Γ.bx v).ρ₀) ((η.push Γ.bx v).world Γ.focus) (.at (.bnd 0) A)),
+        (((η.push Γ.bx v).semB (η.push Γ.bx v).ρ₀ (.at (.bnd 0) A)).inst 0
+          ((η.push Γ.bx v).world Γ.bx)),
+      ∃ n : M.frame.Nec ((η.push Γ.bx v).world Γ.focus)
+          ((η.push Γ.bx v).semB (η.push Γ.bx v).ρ₀ (.at (.bnd 0) A)),
         ∀ h, M.ev n ((η.push Γ.bx v).world Γ.bx) h = x)
     (x : M.frame.Dom (η.world Γ.focus)
-      (η.semTy (Bnd.cons v η.ρ₀) (η.world Γ.focus) (.at (.bnd 0) A))) :
+      ((η.semB η.ρ₀ (.at (.bnd 0) A)).inst 0 v)) :
     ∃ n : M.frame.Nec (η.world Γ.focus)
-        (fun u => η.semTy (Bnd.cons u η.ρ₀) (η.world Γ.focus) (.at (.bnd 0) A)),
+        (η.semB η.ρ₀ (.at (.bnd 0) A)),
       ∀ h, M.ev n v h = x := by
   have hwf : (η.push Γ.bx v).world Γ.focus = η.world Γ.focus :=
     if_neg (Γ.toView.ne_newAt Γ.here Γ.focus)
-  have hd : η.sem (η.world Γ.focus) A.boxT = (η.push Γ.bx v).sem (η.world Γ.focus) A.boxT :=
+  have hd : η.sem A.boxT = (η.push Γ.bx v).sem A.boxT :=
     (Env.Agree.push_self η (Γ.toView.not_has_bd Γ.focus) v).sem (hA.supp Γ.good Γ.here)
   refine Model.compr_transport
-    (G := fun u => η.semTy (Bnd.cons u η.ρ₀) (η.world Γ.focus) (.at (.bnd 0) A))
-    (G' := fun u => (η.push Γ.bx v).semTy
-    (Bnd.cons u (η.push Γ.bx v).ρ₀) ((η.push Γ.bx v).world Γ.focus) (.at (.bnd 0) A))
+    (G := η.semB η.ρ₀ (.at (.bnd 0) A))
+    (G' := (η.push Γ.bx v).semB (η.push Γ.bx v).ρ₀ (.at (.bnd 0) A))
     hwf (if_pos rfl) ?_ F x
-  rw [hwf]
-  exact (SemTy.nu.inj hd).2.symm
+  exact (SemTy.nu.inj hd).symm
 
 /-! ## As theorems -/
 

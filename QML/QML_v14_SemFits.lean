@@ -61,8 +61,8 @@ theorem agree (h : η.Fits L) {bd : ℕ} (hg : L.Good bd) (ha : Env.Agree L η �
     exact h.up p b hp hb
   · obtain ⟨x, hx⟩ := h.decl r T hr
     have hw : η.world r.pos = η'.world r.pos := ha.world _ (Tree.HasRoot.has ⟨T, hr⟩)
-    obtain ⟨x', hx'⟩ := Frame.Obj.eq_of_eq (S' := η'.sem (η'.world r.pos) T) hw
-      (by rw [← hw]; exact ha.sem (hg.supp r T hr)) x
+    obtain ⟨x', hx'⟩ := Frame.Obj.eq_of_eq (S' := η'.sem T) hw
+      (ha.sem (hg.supp r T hr)) x
     exact ⟨x', (ha.root r ⟨T, hr⟩).symm.trans (hx.trans (congrArg some hx'))⟩
   · obtain ⟨X, hX⟩ := hg.wit hy
     rw [← ha.get (hg.wit' hX).1]
@@ -107,7 +107,7 @@ theorem _root_.V14.Env.Agree.set_slot {Γ : Ctx} (η : Env M) (o : M.frame.Obj) 
 
 /-- ⭐**Under a binder**, the slot given an object of its type. -/
 theorem set {Γ : Ctx} (h : η.Fits Γ.tree) (T : Ty) (hT : Γ.toView.WfTy T)
-    (x : M.frame.Dom (η.world Γ.focus) (η.sem (η.world Γ.focus) T)) :
+    (x : M.frame.Dom (η.world Γ.focus) (η.sem T)) :
     (η.set ⟨Γ.focus, .bnd Γ.sd⟩ ⟨_, _, x⟩).Fits (Γ.bind T hT).tree := by
   have ha := Env.Agree.set_slot (Γ := Γ) η ⟨_, _, x⟩
   have h' := h.agree Γ.good ha
@@ -115,8 +115,8 @@ theorem set {Γ : Ctx} (h : η.Fits Γ.tree) (T : Ty) (hT : Γ.toView.WfTy T)
   refine ⟨fun p b hp hb => h'.up p b (hs.has _ hp) (hs.has _ hb), fun r U hr => ?_,
     fun y hy => h'.opened y (Tree.opened_modify (f := Layer.bindF Γ.sd T) (fun _ => rfl) hy)⟩
   rcases Tree.entry_bindF hr with ⟨rfl, rfl⟩ | hr
-  · have e : η.sem (η.world Γ.focus) U =
-        (η.set ⟨Γ.focus, .bnd Γ.sd⟩ ⟨_, _, x⟩).sem (η.world Γ.focus) U :=
+  · have e : η.sem U =
+        (η.set ⟨Γ.focus, .bnd Γ.sd⟩ ⟨_, _, x⟩).sem U :=
         ha.sem (hT.supp Γ.good Γ.here)
     obtain ⟨x', hx'⟩ := Frame.Obj.eq_of_eq rfl e x
     exact ⟨x', (if_pos rfl).trans (congrArg some hx')⟩
@@ -138,46 +138,46 @@ end Env.Fits
 
 /-! ## The values `ν`- and possible objects are built from -/
 
-theorem Model.nuVal_some {w : M.frame.W} {G : M.Fam w}
+theorem Model.nuVal_some {w : M.frame.W} {G : SemTy M.frame.W}
     {I : M.frame.W → Option M.frame.Obj} {o : M.frame.Obj} (h : M.nuVal w G I = some o) :
-    ∃ n : M.frame.Nec w G, o = ⟨w, .nu w G, n⟩ ∧
-      ∀ v (hv : M.frame.R w v), I v = some ⟨w, G v, M.ev n v hv⟩ := by
+    ∃ n : M.frame.Nec w G, o = ⟨w, .nu G, n⟩ ∧
+      ∀ v (hv : M.frame.R w v), I v = some ⟨w, G.inst 0 v, M.ev n v hv⟩ := by
   unfold Model.nuVal at h
   split_ifs at h with hc
   cases h
   exact ⟨hc.choose, rfl, hc.choose_spec⟩
 
-theorem Model.diaVal_some {w : M.frame.W} {G : M.Fam w}
+theorem Model.diaVal_some {w : M.frame.W} {G : SemTy M.frame.W}
     {E : M.frame.W → Prop} {I : M.frame.W → Option M.frame.Obj} {o : M.frame.Obj}
     (h : M.diaVal w G E I = some o) :
-    ∃ q : M.frame.Pos w G, o = ⟨w, .dia w G, q⟩ ∧ (∀ v, M.ext q v ↔ M.frame.R w v ∧ E v) ∧
-      ∀ v (hv : M.ext q v), I v = some ⟨v, G v, M.cont q v hv⟩ := by
+    ∃ q : M.frame.Pos w G, o = ⟨w, .dia G, q⟩ ∧ (∀ v, M.ext q v ↔ M.frame.R w v ∧ E v) ∧
+      ∀ v (hv : M.ext q v), I v = some ⟨v, G.inst 0 v, M.cont q v hv⟩ := by
   unfold Model.diaVal at h
   split_ifs at h with hc
   cases h
   exact ⟨hc.choose, rfl, hc.choose_spec.1, hc.choose_spec.2⟩
 
 /-- A `ν`-object's value depends on its values at the successors only. -/
-theorem Model.nuVal_congr {w : M.frame.W} {G : M.Fam w}
+theorem Model.nuVal_congr {w : M.frame.W} {G : SemTy M.frame.W}
     {I I' : M.frame.W → Option M.frame.Obj} (hI : ∀ v, M.frame.R w v → I v = I' v) :
     M.nuVal w G I = M.nuVal w G I' := by
   unfold Model.nuVal
   have e : (fun n : M.frame.Nec w G =>
-      ∀ v (hv : M.frame.R w v), I v = some ⟨w, G v, M.ev n v hv⟩) =
-      fun n => ∀ v (hv : M.frame.R w v), I' v = some ⟨w, G v, M.ev n v hv⟩ :=
+      ∀ v (hv : M.frame.R w v), I v = some ⟨w, G.inst 0 v, M.ev n v hv⟩) =
+      fun n => ∀ v (hv : M.frame.R w v), I' v = some ⟨w, G.inst 0 v, M.ev n v hv⟩ :=
     funext fun n => propext (forall_congr' fun v => forall_congr' fun hv => by rw [hI v hv])
   rw [e]
 
 /-- A possible object's value depends on its extent and contents at the successors only. -/
-theorem Model.diaVal_congr {w : M.frame.W} {G : M.Fam w}
+theorem Model.diaVal_congr {w : M.frame.W} {G : SemTy M.frame.W}
     {E E' : M.frame.W → Prop} (hE : ∀ v, M.frame.R w v → (E v ↔ E' v))
     {I I' : M.frame.W → Option M.frame.Obj} (hI : ∀ v, M.frame.R w v → E v → I v = I' v) :
     M.diaVal w G E I = M.diaVal w G E' I' := by
   unfold Model.diaVal
   have e : (fun q : M.frame.Pos w G => (∀ v, M.ext q v ↔ M.frame.R w v ∧ E v) ∧
-      ∀ v (hv : M.ext q v), I v = some ⟨v, G v, M.cont q v hv⟩) =
+      ∀ v (hv : M.ext q v), I v = some ⟨v, G.inst 0 v, M.cont q v hv⟩) =
       fun q => (∀ v, M.ext q v ↔ M.frame.R w v ∧ E' v) ∧
-        ∀ v (hv : M.ext q v), I' v = some ⟨v, G v, M.cont q v hv⟩ := by
+        ∀ v (hv : M.ext q v), I' v = some ⟨v, G.inst 0 v, M.cont q v hv⟩ := by
     have hE' : ∀ v, (M.frame.R w v ∧ E v) ↔ (M.frame.R w v ∧ E' v) := fun v =>
       ⟨fun ⟨h₁, h₂⟩ => ⟨h₁, (hE v h₁).mp h₂⟩, fun ⟨h₁, h₂⟩ => ⟨h₁, (hE v h₁).mpr h₂⟩⟩
     funext q
@@ -208,14 +208,14 @@ theorem Func.interp_world {η : Env M} : ∀ {V : View} {n : ℕ} (g : Func σ V
 /-- ⭐**A term's value has its type's meaning** at the focus. -/
 theorem Term.interp_typed {η : Env M} : ∀ {V : View} {T : Ty} (t : Term σ V T),
     η.Fits V.tree → ∀ {o : M.frame.Obj}, Term.interp η t = some o →
-      ∃ x : M.frame.Dom (η.world V.focus) (η.sem (η.world V.focus) T), o = ⟨_, _, x⟩
+      ∃ x : M.frame.Dom (η.world V.focus) (η.sem T), o = ⟨_, _, x⟩
   | V, _, .var v hv, hη, _, h => by
       obtain ⟨x, hx⟩ := Env.Fits.get hη v .base hv.2
       simp only [Term.interp] at h
       rw [hx] at h
       cases h
       have e : η.wsem η.ρ₀ v.pos = η.world V.focus := by rw [hv.1]; rfl
-      exact Frame.Obj.eq_of_eq e (by rw [e]) x
+      exact Frame.Obj.eq_of_eq e rfl x
   | V, _, .func f, _, _, h => by
       simp only [Term.interp] at h
       obtain ⟨⟨w, g⟩, hG, rfl⟩ := Option.map_eq_some_iff.mp h
@@ -252,7 +252,7 @@ theorem Term.interp_typed {η : Env M} : ∀ {V : View} {T : Ty} (t : Term σ V 
 /-- ⭐**In a full model every term has a value of its type.** -/
 theorem Term.interp_some (hM : M.Full) {η : Env M} {V : View} {T : Ty} (t : Term σ V T)
     (hη : η.Fits V.tree) :
-    ∃ x : M.frame.Dom (η.world V.focus) (η.sem (η.world V.focus) T),
+    ∃ x : M.frame.Dom (η.world V.focus) (η.sem T),
       Term.interp η t = some ⟨_, _, x⟩ := by
   obtain ⟨o, ho⟩ := Option.isSome_iff_exists.mp (hM V T t η hη)
   obtain ⟨x, rfl⟩ := Term.interp_typed t hη ho

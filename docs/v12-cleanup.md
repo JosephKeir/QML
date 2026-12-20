@@ -404,19 +404,16 @@ with `⇑`/B, §12.61-12.62), K5/KD5 and the single-lift flags (`docs/claude-mem
   `View.focus_ne_c` is `(View.newAt_c V).ne`.  Step 5b: the canonical files thread `hSer :
   Canon.Serial g` (once `hK`) alongside `H : Henk g S`, which gives it (`Henk.serial`); the frame
   could take `H` instead.
-* **V14 trees closed under parents, structurally** (user, 2026-12-15: wanted, at the clean-up).
-  `Tree.Good` (`QML_v14_Ctx`) does not require that a tree holding `b :: p` holds `p`, nor that
-  it holds `[]`, so a hand-written `Ctx` can have a disconnected tree.  Every tree the calculus
-  builds is closed (`ν` adds `bd :: m` for a held `m`).  Add `∀ b p, L.Has (b :: p) → L.Has p`
-  and `L.Has []` to `Tree.Good` and check that every construction keeps them.  Then the root
-  reaches every place, which a root-reading Craig would use (`docs/v14-plan.md` §7.2k).
-  *Found 2026-12-20:* not every construction keeps it.  The canonical model's chain adds an
-  **isolated position** `[bd, bd]` without its parent at each step (`View.addIso`,
-  `QML_v14_HenkinIso`), on purpose: it needs worlds no arrow reaches (a theory such as `ν_▢ ⊥`
-  has a one-position limit tree), and any parent-closed tree is reached from the root.  So the
-  closure cannot be a field of `Tree.Good` as things stand.  Options: closure modulo isolated
-  positions; a closed public context type over the raw one; a
-  canonical model without isolated positions; or leave it, the Craig restriction stated as now.
+* ~~**V14 trees closed under parents, structurally**~~ **Done 2026-12-20** (plan §7.2n):
+  `Tree.Good.root`, `Tree.Good.parent`, after the first-order `SemTy` port removed the canonical
+  chain's isolated positions.  Leftovers: the `L.Has p` premises beside `L.Has (b :: p)` in
+  `Tree.Arrow.up` (`QML_v14_Tree`), `Tree.Moves.up` (`QML_v14_Move`), `Env.Fits.up`
+  (`QML_v14_Model`) and `Canon`'s `up` (`QML_v14_CanonClosed`) now follow from `Good.parent`
+  and could go, where a `Good` tree is at hand.
+* **V14 first-order `SemTy` leftovers** (2026-12-20, plan §7.2n): with families keyed by syntax,
+  `Model.box_env_bridge`/`dia_env_bridge` (`QML_v14_FlagMap`) are the identity (`F x`), and
+  several transfer lemmas in `QML_v14_Onto` (`eF`/`eG` arguments) are now proved by `rfl`
+  (`fun _ => rfl`); inline them or drop the equation arguments.
 * **V14 lift onto rows, parallel copies** (2026-12-15): the four lift rows' meaning lemmas
   (`Model.sat_ontoLiftB`, `…LiftD`, `…LiftBE`, `…LiftDE`, `QML_v14_Onto`) each recompute their
   two terms' objects (`gets`) and repeat the two directions; the forward and backward forms

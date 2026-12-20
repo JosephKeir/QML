@@ -1608,6 +1608,30 @@ carriers by the syntactic type, as V13 did (`Nec : VarType → W → Type`)?
   * then parent closure can be a field of `Tree.Good` (clean-up list), if no other construction
     breaks it.
 * *Estimate:* one to two sessions.  Logic and theorem statements unchanged.  **Open: for the user.**
+* **Done (2026-12-20, uncommitted at the time of writing; user: "make a start on it").**  Strict
+  build clean (90 targets, no sorry, no choice in the proof library); web tests pass.
+  * `SemTy` (`QML_v14_Model`): `base | unit | prod | nu B | at v S | atB i S | dia A`, bodies
+    first-order (`atB i` a bound world; `Dom w (atB i S) = Dom w S` is junk).  `SemTy.inst k v`
+    opens a body; `ofTyK ws k` resolves under `k` binders (`atRef`), `ofTy ws` outside them;
+    `ofTyK_one_inst`.  `Env.semTy ρ A = ofTy (η.wsem ρ) A` and `Env.semB ρ B = ofTyK (η.wsem ρ) 1 B`
+    (abbrevs: one notion, no duplicate); `Env.sem` takes no world.
+  * `Frame.Nec w B`, `Pos w A` keyed by the body; `ev : Nec w B → (v) → R w v → Dom w (B.inst 0 v)`,
+    `cont : … → Dom v (A.inst 0 v)`.  `stepObj`'s `.app`/`.dia` read the object's own world.
+  * The lift rows' bodies are `.at (.bnd 0) A` (`ofTyK ws 1` of it is `.atB 0 _`), so the transfer
+    lemmas read `Dom w ((.atB 0 F).inst 0 u) = Dom u …` definitionally.
+  * Canonical model: `csem g T = ofTy (ws₀ g) T`, `csemB g B = ofTyK (ws₀ g) 1 B`; `csem_inj`,
+    `csemB_inj` with no fresh worlds; the frame's carriers are `Σ B : {B // csemB g B = F}, …`.
+    Removed: `QML_v14_HenkinIso` (`addIso`, `Cons.addIso`, `Tree.Moves.fold`), `Stage.iso`,
+    `fresh_pos`, `Henk.fresh`, `CanonTy`'s fresh-world half.  The chain is `process` alone.
+  * Many family-transfer proofs became `rfl` (two environments with the same worlds give the same
+    `semB`); `ConsFO`'s `FDom` recurses on the body with `FDom_inst`.
+  * **Then parent closure** (clean-up list): `Tree.Good` has `root : L.Has []` and
+    `parent : ∀ b p, L.Has (b :: p) → L.Has p`.  Only three constructions needed anything:
+    `Tree.Good.add` takes the parent of the new position (`addB`, `addF`, `View.addChild` give it),
+    `Ctx.root`, and the export's builders (`Ctx.ofPos/ofEnt/ofTy/ofTO` take `hc : PosClosed ps`,
+    proved by `decide`; the web exporter emits it; `QML_v14_WebExamples` regenerated).  So every
+    writable context's tree is reached from the root.  The Craig restriction (focus reaching every
+    place, §7.2k) is unchanged: closure gives the root, not the focus.
 
 ### 7.3 Terms' values: operations, with a Henkin fallback
 

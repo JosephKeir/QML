@@ -38,41 +38,21 @@ variable [ModalSys] {σ : Signature}
 
 /-! ## Maps of references -/
 
-/-- A map of references under one more binder: `▢0` goes to `v`, the others down one. -/
-def RefMap.cons {W : Type u} (v : W) (ws : WRef → W) : WRef → W
-  | .free p => ws (.free p)
-  | .bnd 0 => v
-  | .bnd (i + 1) => ws (.bnd i)
-
 open Classical in
 /-- A map of references with `x` inserted at bound index `k`. -/
 noncomputable def RefMap.ins {W : Type u} (k : ℕ) (x : W) (ws : WRef → W) : WRef → W
   | .free p => ws (.free p)
   | .bnd i => if i = k then x else if k < i then ws (.bnd (i - 1)) else ws (.bnd i)
 
-theorem RefMap.cons_shift {W : Type u} (v : W) (ws : WRef → W) (r : WRef) :
-    RefMap.cons v ws (r.shift 0) = ws r := by
-  cases r with
-  | free p => rfl
-  | bnd i => simp [WRef.shift, RefMap.cons]
-
-theorem RefMap.ins_cons {W : Type u} (k : ℕ) (x v : W) (ws : WRef → W) :
-    RefMap.ins (k + 1) x (RefMap.cons v ws) = RefMap.cons v (RefMap.ins k x ws) := by
+theorem RefMap.ins_zero {W : Type u} (x : W) (ws : WRef → W) :
+    RefMap.ins 0 x ws = RefMap.cons x ws := by
   funext r
   cases r with
   | free p => rfl
   | bnd i =>
       cases i with
       | zero => simp [RefMap.ins, RefMap.cons]
-      | succ i =>
-          simp only [RefMap.ins, RefMap.cons, Nat.add_right_cancel_iff,
-            Nat.add_lt_add_iff_right]
-          by_cases h₁ : i = k
-          · simp [h₁]
-          · by_cases h₂ : k < i
-            · obtain ⟨j, rfl⟩ : ∃ j, i = j + 1 := ⟨i - 1, by omega⟩
-              simp [h₁, h₂]
-            · simp [h₁, h₂]
+      | succ i => simp [RefMap.ins, RefMap.cons]
 
 /-! ## Opening at a reference -/
 
@@ -106,86 +86,71 @@ theorem Ty.instW_free : ∀ (k : ℕ) (p : Pos) (A : Ty), A.instW k (.free p) = 
 
 /-! ## Meaning under a map of references -/
 
-/-- ⭐**A type's meaning at `w`, its references sent along `ws`.** -/
-def SemTy.ofTy {W : Type u} : (WRef → W) → W → Ty → SemTy W
-  | _, _, .base => .base
-  | _, _, .unit => .unit
-  | ws, w, .prod A B => .prod (SemTy.ofTy ws w A) (SemTy.ofTy ws w B)
-  | ws, w, .nu B => .nu w fun v => SemTy.ofTy (RefMap.cons v ws) w B
-  | ws, _, .at u A => .at (ws u) (SemTy.ofTy ws (ws u) A)
-  | ws, w, .dia A => .dia w fun v => SemTy.ofTy (RefMap.cons v ws) v A
+/-- A reference under `j` more binders. -/
+def WRef.shiftN : ℕ → WRef → WRef
+  | 0, u => u
+  | j + 1, u => (WRef.shiftN j u).shift 0
 
-theorem RefMap.instW {W : Type u} (ws : WRef → W) (k : ℕ) (u : WRef) (r : WRef) :
-    ws (WRef.instW k u r) = RefMap.ins k (ws u) ws r := by
-  cases r with
-  | free p => rfl
-  | bnd i =>
-      simp only [WRef.instW, RefMap.ins]
-      split_ifs <;> rfl
+theorem WRef.shiftN_free (j : ℕ) (p : Pos) : WRef.shiftN j (.free p) = .free p := by
+  induction j with
+  | zero => rfl
+  | succ j ih => simp [WRef.shiftN, ih, WRef.shift]
+
+theorem WRef.shiftN_bnd (j m : ℕ) : WRef.shiftN j (.bnd m) = .bnd (m + j) := by
+  induction j with
+  | zero => rfl
+  | succ j ih => simp [WRef.shiftN, ih, WRef.shift]; omega
+
+/-- `instW` is a mapped type. -/
+theorem Ty.instW_mapR (k : ℕ) (u : WRef) : ∀ (j : ℕ) (A : Ty),
+    A.instW (k + j) (WRef.shiftN j u) =
+      A.mapR (fun j => WRef.instW (k + j) (WRef.shiftN j u)) j
+  | _, .base => rfl
+  | _, .unit => rfl
+  | j, .prod A B => by
+      simp only [Ty.instW, Ty.mapR, Ty.instW_mapR k u j A, Ty.instW_mapR k u j B]
+  | j, .nu B => by
+      simp only [Ty.instW, Ty.mapR]
+      rw [← Ty.instW_mapR k u (j + 1) B]
+      rfl
+  | j, .at r A => by simp only [Ty.instW, Ty.mapR, Ty.instW_mapR k u j A]
+  | j, .dia A => by
+      simp only [Ty.instW, Ty.mapR]
+      rw [← Ty.instW_mapR k u (j + 1) A]
+      rfl
 
 /-- ⭐**Opening at a reference commutes with meaning.** -/
-theorem SemTy.ofTy_instW {W : Type u} :
-    ∀ (k : ℕ) (u : WRef) (ws : WRef → W) (w : W) (A : Ty),
-      SemTy.ofTy ws w (A.instW k u) = SemTy.ofTy (RefMap.ins k (ws u) ws) w A
-  | _, _, _, _, .base => rfl
-  | _, _, _, _, .unit => rfl
-  | k, u, ws, w, .prod A B => by
-      simp only [Ty.instW, SemTy.ofTy, SemTy.ofTy_instW k u ws w A, SemTy.ofTy_instW k u ws w B]
-  | k, u, ws, w, .nu B => by
-      simp only [Ty.instW, SemTy.ofTy]
-      congr 1
-      funext v
-      rw [SemTy.ofTy_instW (k + 1), RefMap.cons_shift, RefMap.ins_cons]
-  | k, u, ws, _, .at r A => by
-      simp only [Ty.instW, SemTy.ofTy, RefMap.instW, SemTy.ofTy_instW k u ws _ A]
-  | k, u, ws, w, .dia A => by
-      simp only [Ty.instW, SemTy.ofTy]
-      congr 1
-      funext v
-      rw [SemTy.ofTy_instW (k + 1), RefMap.cons_shift, RefMap.ins_cons]
-
-theorem RefMap.ins_zero {W : Type u} (x : W) (ws : WRef → W) :
-    RefMap.ins 0 x ws = RefMap.cons x ws := by
-  funext r
+theorem SemTy.ofTy_instW {W : Type u} (k : ℕ) (u : WRef) (ws : WRef → W) (A : Ty) :
+    SemTy.ofTy ws (A.instW k u) = SemTy.ofTy (RefMap.ins k (ws u) ws) A := by
+  have e := Ty.instW_mapR k u 0 A
+  simp only [Nat.add_zero, WRef.shiftN] at e
+  rw [e]
+  refine SemTy.ofTy_mapR _ (P := fun _ _ => True) (fun j r S _ => ?_) A (Ty.RefsOn.true 0 A)
   cases r with
-  | free p => rfl
+  | free q => rfl
   | bnd i =>
-      cases i with
-      | zero => simp [RefMap.ins, RefMap.cons]
-      | succ i => simp [RefMap.ins, RefMap.cons]
+      by_cases h₁ : i < j
+      · simp [WRef.instW, h₁, show i ≠ k + j by omega, show ¬ k + j < i by omega]
+      · by_cases h₂ : i = k + j
+        · subst h₂
+          cases u with
+          | free q => simp [WRef.instW, WRef.shiftN_free, RefMap.ins]
+          | bnd m => simp [WRef.instW, WRef.shiftN_bnd, RefMap.ins]
+        · by_cases h₃ : k + j < i
+          · simp [WRef.instW, RefMap.ins, h₂, h₃, show ¬ i - 1 < j by omega,
+              show i - j ≠ k by omega, show k < i - j by omega,
+              show i - 1 - j = i - j - 1 by omega, show j ≤ i by omega]
+          · simp [WRef.instW, RefMap.ins, h₁, h₂, h₃, show i - j ≠ k by omega,
+              show ¬ k < i - j by omega]
 
-/-- A body opened at `u` means the family at `u`'s world. -/
-theorem SemTy.ofTy_instW_zero {W : Type u} (u : WRef) (ws : WRef → W) (w : W) (B : Ty) :
-    SemTy.ofTy ws w (B.instW 0 u) = SemTy.ofTy (RefMap.cons (ws u) ws) w B := by
+/-- A body opened at `u` means the body with `▢0` at `u`'s world. -/
+theorem SemTy.ofTy_instW_zero {W : Type u} (u : WRef) (ws : WRef → W) (B : Ty) :
+    SemTy.ofTy ws (B.instW 0 u) = SemTy.ofTy (RefMap.cons (ws u) ws) B := by
   rw [SemTy.ofTy_instW, RefMap.ins_zero]
 
-/-- An environment's map of references under a binder. -/
-theorem Env.wsem_cons {M : Model.{u} σ} (η : Env M) (v : M.frame.W) (ρ : ℕ → M.frame.W) :
-    η.wsem (Bnd.cons v ρ) = RefMap.cons v (η.wsem ρ) := by
-  funext r
-  cases r with
-  | free p => rfl
-  | bnd i => cases i <;> rfl
-
 /-- ⭐**An environment's meanings are meanings under its map of references.** -/
-theorem Env.semTy_ofTy {M : Model.{u} σ} (η : Env M) :
-    ∀ (ρ : ℕ → M.frame.W) (w : M.frame.W) (T : Ty), η.semTy ρ w T = SemTy.ofTy (η.wsem ρ) w T
-  | _, _, .base => rfl
-  | _, _, .unit => rfl
-  | ρ, w, .prod A B => by
-      simp only [Env.semTy, SemTy.ofTy, Env.semTy_ofTy η ρ w A, Env.semTy_ofTy η ρ w B]
-  | ρ, w, .nu B => by
-      simp only [Env.semTy, SemTy.ofTy]
-      congr 1
-      funext v
-      rw [Env.semTy_ofTy η _ w B, η.wsem_cons]
-  | ρ, _, .at u A => by
-      simp only [Env.semTy, SemTy.ofTy, Env.semTy_ofTy η ρ _ A]
-  | ρ, w, .dia A => by
-      simp only [Env.semTy, SemTy.ofTy]
-      congr 1
-      funext v
-      rw [Env.semTy_ofTy η _ v A, η.wsem_cons]
+theorem Env.semTy_ofTy {M : Model.{u} σ} (η : Env M) (ρ : ℕ → M.frame.W) (T : Ty) :
+    η.semTy ρ T = SemTy.ofTy (η.wsem ρ) T := rfl
 
 /-! ## A position sent elsewhere -/
 
@@ -202,90 +167,55 @@ def Ty.Avoids (c : Pos) : Ty → Prop
   | .at w A => w ≠ .free c ∧ A.Avoids c
   | .dia A => A.Avoids c
 
-theorem RefMap.upd_cons {W : Type u} (ws : WRef → W) (c : Pos) (v v' : W) :
-    RefMap.cons v' (RefMap.upd ws c v) = RefMap.upd (RefMap.cons v' ws) c v := by
-  funext r
-  cases r with
-  | free p => rfl
-  | bnd i => cases i <;> rfl
+theorem Ty.Avoids.refsOn {c : Pos} : ∀ {k : ℕ} (A : Ty), A.Avoids c →
+    A.RefsOn (fun _ r => r ≠ .free c) k
+  | _, .base, _ => trivial
+  | _, .unit, _ => trivial
+  | _, .prod A B, h => ⟨Ty.Avoids.refsOn A h.1, Ty.Avoids.refsOn B h.2⟩
+  | _, .nu B, h => Ty.Avoids.refsOn B h
+  | _, .at _ A, h => ⟨h.1, Ty.Avoids.refsOn A h.2⟩
+  | _, .dia A, h => Ty.Avoids.refsOn A h
 
 /-- A type that does not mention `c` means the same wherever `c` is sent. -/
-theorem SemTy.ofTy_upd {W : Type u} (c : Pos) (v : W) :
-    ∀ (ws : WRef → W) (w : W) (A : Ty), A.Avoids c →
-      SemTy.ofTy (RefMap.upd ws c v) w A = SemTy.ofTy ws w A
-  | _, _, .base, _ => rfl
-  | _, _, .unit, _ => rfl
-  | ws, w, .prod A B, h => by
-      simp only [SemTy.ofTy, SemTy.ofTy_upd c v ws w A h.1, SemTy.ofTy_upd c v ws w B h.2]
-  | ws, w, .nu B, h => by
-      simp only [SemTy.ofTy]
-      congr 1
-      funext v'
-      rw [RefMap.upd_cons, SemTy.ofTy_upd c v _ w B h]
-  | ws, _, .at u A, h => by
-      have e : RefMap.upd ws c v u = ws u := if_neg h.1
-      simp only [SemTy.ofTy, e, SemTy.ofTy_upd c v ws _ A h.2]
-  | ws, w, .dia A, h => by
-      simp only [SemTy.ofTy]
-      congr 1
-      funext v'
-      rw [RefMap.upd_cons, SemTy.ofTy_upd c v _ _ A h]
+theorem SemTy.ofTy_upd {W : Type u} (c : Pos) (v : W) (ws : WRef → W) (A : Ty)
+    (h : A.Avoids c) : SemTy.ofTy (RefMap.upd ws c v) A = SemTy.ofTy ws A := by
+  conv => lhs; rw [← Ty.mapR_id 0 A]
+  refine SemTy.ofTy_mapR _ (fun j r S hr => ?_) A (Ty.Avoids.refsOn A h)
+  cases r with
+  | free q => simp [RefMap.upd, hr]
+  | bnd i => simp [RefMap.upd]
 
-theorem SemTy.ofTy_abst_gen {W : Type u} (c : Pos) :
-    ∀ (k : ℕ) (ws₁ ws₂ : WRef → W) (w : W) (B : Ty), (∀ r, ws₁ (WRef.abst k c r) = ws₂ r) →
-      SemTy.ofTy ws₁ w (B.abst k c) = SemTy.ofTy ws₂ w B
-  | _, _, _, _, .base, _ => rfl
-  | _, _, _, _, .unit, _ => rfl
-  | k, ws₁, ws₂, w, .prod A B, h => by
-      simp only [Ty.abst, SemTy.ofTy, SemTy.ofTy_abst_gen c k ws₁ ws₂ w A h,
-        SemTy.ofTy_abst_gen c k ws₁ ws₂ w B h]
-  | k, ws₁, ws₂, w, .nu B, h => by
-      simp only [Ty.abst, SemTy.ofTy]
-      congr 1
-      funext v
-      exact SemTy.ofTy_abst_gen c (k + 1) _ _ w B (lift h v)
-  | k, ws₁, ws₂, _, .at u A, h => by
-      simp only [Ty.abst, SemTy.ofTy, h u, SemTy.ofTy_abst_gen c k ws₁ ws₂ _ A h]
-  | k, ws₁, ws₂, w, .dia A, h => by
-      simp only [Ty.abst, SemTy.ofTy]
-      congr 1
-      funext v
-      exact SemTy.ofTy_abst_gen c (k + 1) _ _ v A (lift h v)
-where
-  lift {k : ℕ} {ws₁ ws₂ : WRef → W} (h : ∀ r, ws₁ (WRef.abst k c r) = ws₂ r) (v : W) :
-      ∀ r, RefMap.cons v ws₁ (WRef.abst (k + 1) c r) = RefMap.cons v ws₂ r
-    | .free q => by
-        by_cases e : q = c
-        · subst e
-          have := h (.free q)
-          simp only [WRef.abst, if_true] at this ⊢
-          exact this
-        · have := h (.free q)
-          simp only [WRef.abst, if_neg e] at this ⊢
-          exact this
-    | .bnd 0 => by simp [WRef.abst, RefMap.cons]
-    | .bnd (i + 1) => by
-        have := h (.bnd i)
-        simp only [WRef.abst] at this ⊢
-        by_cases hk : k ≤ i
-        · rw [if_pos (by omega)]
-          rw [if_pos hk] at this
-          exact this
-        · rw [if_neg (by omega)]
-          rw [if_neg hk] at this
-          exact this
+/-- `abst` is a mapped type. -/
+theorem Ty.abst_mapR (c : Pos) : ∀ (j : ℕ) (A : Ty), A.abst j c = A.mapR (fun j => WRef.abst j c) j
+  | _, .base => rfl
+  | _, .unit => rfl
+  | j, .prod A B => by simp only [Ty.abst, Ty.mapR, Ty.abst_mapR c j A, Ty.abst_mapR c j B]
+  | j, .nu B => by simp only [Ty.abst, Ty.mapR, Ty.abst_mapR c (j + 1) B]
+  | j, .at r A => by simp only [Ty.abst, Ty.mapR, Ty.abst_mapR c j A]
+  | j, .dia A => by simp only [Ty.abst, Ty.mapR, Ty.abst_mapR c (j + 1) A]
 
 /-- ⭐**A body closed over `c` means the body with `c` sent to the successor.** -/
-theorem SemTy.ofTy_abst {W : Type u} (c : Pos) (v : W) (ws : WRef → W) (w : W) (B : Ty) :
-    SemTy.ofTy (RefMap.cons v ws) w (B.abst 0 c) = SemTy.ofTy (RefMap.upd ws c v) w B := by
-  refine SemTy.ofTy_abst_gen c 0 _ _ w B fun r => ?_
+theorem SemTy.ofTy_abst {W : Type u} (c : Pos) (v : W) (ws : WRef → W) (B : Ty) :
+    SemTy.ofTy (RefMap.cons v ws) (B.abst 0 c) = SemTy.ofTy (RefMap.upd ws c v) B := by
+  rw [Ty.abst_mapR]
+  refine SemTy.ofTy_mapR _ (P := fun _ _ => True) (fun j r S _ => ?_) B (Ty.RefsOn.true 0 B)
   cases r with
   | free q =>
       by_cases e : q = c
       · subst e
         simp [WRef.abst, RefMap.cons, RefMap.upd]
       · simp [WRef.abst, RefMap.cons, RefMap.upd, e]
-  | bnd i => simp [WRef.abst, RefMap.cons, RefMap.upd]
+  | bnd i =>
+      by_cases h₁ : j ≤ i
+      · obtain ⟨m, rfl⟩ : ∃ m, i = j + m := ⟨i - j, by omega⟩
+        simp [WRef.abst, RefMap.cons, RefMap.upd, show j + m + 1 - j = m + 1 by omega,
+          show j ≤ j + m + 1 by omega]
+      · simp [WRef.abst, h₁, show i < j by omega]
+
+/-- A body closed over `c`, as a body: its opening at `v` sends `c` to `v`. -/
+theorem SemTy.ofTyK_abst {W : Type u} (c : Pos) (v : W) (ws : WRef → W) (B : Ty) :
+    (SemTy.ofTyK ws 1 (B.abst 0 c)).inst 0 v = SemTy.ofTy (RefMap.upd ws c v) B := by
+  rw [SemTy.ofTyK_one_inst, SemTy.ofTy_abst]
 
 /-! ## Combinators -/
 
@@ -513,10 +443,10 @@ noncomputable def eval : Comb σ → (WRef → M.frame.W) → M.frame.Obj → Op
           (a.pair b).map (·.wrapAt o.1)
   | .atUnit u, ws, o => some ⟨o.1, .at (ws u) .unit, PUnit.unit⟩
   | .nuLam c B g, ws, o =>
-      M.nuVal o.1 (fun v => SemTy.ofTy (RefMap.cons v ws) o.1 (B.abst 0 c)) fun v =>
+      M.nuVal o.1 (SemTy.ofTyK ws 1 (B.abst 0 c)) fun v =>
         eval g (RefMap.upd ws c v) o
   | .diaLam _ c B g, ws, o =>
-      M.diaVal o.1 (fun v => SemTy.ofTy (RefMap.cons v ws) v (B.abst 0 c))
+      M.diaVal o.1 (SemTy.ofTyK ws 1 (B.abst 0 c))
         (fun v => ((M.stepObj ws o .snd).bind
           (M.stepObj (RefMap.upd ws c v) · (.dia (.free c)))).isSome)
         fun v =>
@@ -534,7 +464,7 @@ end Comb
 def Model.Closed (M : Model.{u} σ) : Prop :=
   ∀ (P : Comb σ) (A B : Ty) (L : Tree) (x : WRef) (ws : WRef → M.frame.W),
     P.Has A B → P.Ok L x → (∀ a b, L.ArrowW a b → M.frame.R (ws a) (ws b)) →
-    ∀ d : M.frame.Dom (ws x) (SemTy.ofTy ws (ws x) A),
-      ∃ e : M.frame.Dom (ws x) (SemTy.ofTy ws (ws x) B), P.eval M ws ⟨_, _, d⟩ = some ⟨_, _, e⟩
+    ∀ d : M.frame.Dom (ws x) (SemTy.ofTy ws A),
+      ∃ e : M.frame.Dom (ws x) (SemTy.ofTy ws B), P.eval M ws ⟨_, _, d⟩ = some ⟨_, _, e⟩
 
 end V14

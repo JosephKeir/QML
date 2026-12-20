@@ -216,6 +216,10 @@ structure Tree.Good (L : Tree) (bd : ℕ) : Prop where
     y.pos = .free p ∧ ∃ X, L.Wit y X
   supp : ∀ r T, L.entry r = some T → L.SuppTy T
   wf : ∀ r T, L.entry r = some T → L.WfTy r.pos T
+  /-- The root position is held. -/
+  root : L.Has []
+  /-- Closed under parents: a branch's parent is held. -/
+  parent : ∀ b p, L.Has (b :: p) → L.Has p
 
 /-- Every slot's depth is below `d`: what makes a slot at `d` new. -/
 def Tree.SlotsBelow (L : Tree) (d : ℕ) : Prop :=
@@ -226,6 +230,16 @@ theorem Tree.Good.wit {L : Tree} {bd : ℕ} (h : L.Good bd) {y : Addr} (hy : L.O
   obtain ⟨p, ℓ, _, hℓ, hy⟩ := hy
   exact (h.opened p ℓ hℓ y hy).2
 
+/-- Growing a layer changes no position. -/
+theorem Tree.has_modify_iff {L : Tree} {f : Layer → Layer} {p q : Pos} :
+    (L.modify f p).Has q ↔ L.Has q := by
+  unfold Tree.Has
+  rw [Tree.at_modify]
+  split_ifs with e
+  · subst e
+    cases L.at q <;> simp
+  · rfl
+
 /-- A tree with one layer grown, whose new openings are possible contents there and whose new
     roots' types are supported and well formed there. -/
 theorem Tree.Good.modify {L : Tree} {bd : ℕ} (h : L.Good bd) {f : Layer → Layer} {p : Pos}
@@ -235,7 +249,9 @@ theorem Tree.Good.modify {L : Tree} {bd : ℕ} (h : L.Good bd) {f : Layer → La
     (hw : ∀ ℓ n U, (f ℓ).entryOf n = some U → ℓ.entryOf n = some U ∨ L.WfTy p U) :
     (L.modify f p).Good bd := by
   have hle := Tree.le_modify hf
-  refine ⟨fun q ⟨ℓ, hq⟩ => ?_, fun q ℓ hq y hy => ?_, fun r U hr => ?_, fun r U hr => ?_⟩
+  refine ⟨fun q ⟨ℓ, hq⟩ => ?_, fun q ℓ hq y hy => ?_, fun r U hr => ?_, fun r U hr => ?_,
+    Tree.has_modify_iff.mpr h.root,
+    fun b q hq => Tree.has_modify_iff.mpr (h.parent b q (Tree.has_modify_iff.mp hq))⟩
   · rw [Tree.at_modify] at hq
     split_ifs at hq with e
     · subst e
@@ -272,9 +288,11 @@ theorem Tree.Good.modify {L : Tree} {bd : ℕ} (h : L.Good bd) {f : Layer → La
         exact hU.mono hle
 
 theorem Tree.Good.add {L : Tree} {bd bd' : ℕ} (h : L.Good bd) {p : Pos} (hp : ¬ L.Has p) (f : Bool)
-    (hb : bd ≤ bd') (hbp : ∀ d ∈ p, d < bd') : (L.add p f).Good bd' := by
+    (hb : bd ≤ bd') (hpar : ∀ b q, p = b :: q → L.Has q) (hbp : ∀ d ∈ p, d < bd') :
+    (L.add p f).Good bd' := by
   refine ⟨fun q hq => ?_, fun q ℓ hq y hy => ?_, fun r U hr => ?_,
-    fun r U hr => (h.wf r U (Tree.entry_add hr)).mono (Tree.le_add hp f)⟩
+    fun r U hr => (h.wf r U (Tree.entry_add hr)).mono (Tree.le_add hp f),
+    (Tree.le_add hp f).sk.has _ h.root, fun b q hq => ?_⟩
   · rcases Tree.has_add hq with rfl | hq
     · exact hbp
     · exact fun d hd => Nat.lt_of_lt_of_le (h.boxes q hq d hd) hb
@@ -284,6 +302,9 @@ theorem Tree.Good.add {L : Tree} {bd bd' : ℕ} (h : L.Good bd) {p : Pos} (hp : 
       cases hy
     · exact (h.opened q ℓ hq y hy).imp_right fun h => h.imp fun _ => (Tree.le_add hp f).wit
   · exact (Tree.le_add hp f).suppTy (h.supp r U (Tree.entry_add hr))
+  · rcases Tree.has_add hq with e | hq
+    · exact (Tree.le_add hp f).sk.has _ (hpar b q e.symm)
+    · exact (Tree.le_add hp f).sk.has _ (h.parent b q hq)
 
 /-- The tree with a possible content opened where it lives. -/
 theorem Tree.Good.openW {L : Tree} {bd : ℕ} (h : L.Good bd) {y : Addr} (hy : ∃ X, L.Wit y X) :
@@ -391,7 +412,8 @@ theorem Tree.Good.freshB {L : Tree} {bd : ℕ} (hG : L.Good bd) {b : ℕ} (hb : 
 /-- A new branch numbered from `bd` on. -/
 theorem Tree.Good.addB {L : Tree} {bd : ℕ} (hG : L.Good bd) {p : Pos} (hp : L.Has p) {b : ℕ}
     (hb : bd ≤ b) (f : Bool) : (L.add (b :: p) f).Good (b + 1) :=
-  hG.add (fun h' => hG.freshB hb _ h' List.mem_cons_self) f (by omega) fun d hd => by
+  hG.add (fun h' => hG.freshB hb _ h' List.mem_cons_self) f (by omega)
+    (fun _ _ e => (List.cons.inj e).2 ▸ hp) fun d hd => by
     rcases List.mem_cons.mp hd with rfl | hd
     · exact Nat.lt_succ_self _
     · exact Nat.lt_of_lt_of_le (hG.boxes _ hp d hd) (by omega)
@@ -399,7 +421,8 @@ theorem Tree.Good.addB {L : Tree} {bd : ℕ} (hG : L.Good bd) {p : Pos} (hp : L.
 /-- A new branch numbered by any fresh number. -/
 theorem Tree.Good.addF {L : Tree} {bd : ℕ} (hG : L.Good bd) {p : Pos} (hp : L.Has p) {b : ℕ}
     (hb : L.FreshB b) (f : Bool) : (L.add (b :: p) f).Good (max bd (b + 1)) :=
-  hG.add (fun h' => hb _ h' List.mem_cons_self) f (Nat.le_max_left _ _) fun d hd => by
+  hG.add (fun h' => hb _ h' List.mem_cons_self) f (Nat.le_max_left _ _)
+    (fun _ _ e => (List.cons.inj e).2 ▸ hp) fun d hd => by
     rcases List.mem_cons.mp hd with rfl | hd
     · exact Nat.lt_of_lt_of_le (Nat.lt_succ_self _) (Nat.le_max_right _ _)
     · exact Nat.lt_of_lt_of_le (hG.boxes _ hp d hd) (Nat.le_max_left _ _)
@@ -500,7 +523,8 @@ def addChild (V : View) (m : Pos) (hm : V.tree.Has m) (f : Bool) : View where
   tree := V.tree.add (V.newAt m) f
   bd := V.bd + 1
   focus := V.focus
-  good := V.good.add (V.not_has_bd m) f (Nat.le_succ _) fun d hd => by
+  good := V.good.add (V.not_has_bd m) f (Nat.le_succ _)
+    (fun _ _ e => (List.cons.inj e).2 ▸ hm) fun d hd => by
     rcases List.mem_cons.mp hd with rfl | hd
     · exact Nat.lt_succ_self _
     · exact Nat.lt_succ_of_lt (V.good.boxes _ hm d hd)

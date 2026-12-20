@@ -188,7 +188,7 @@ theorem Env.agree_newRootV (η : Env M) (V : View) (o : M.frame.Obj) :
 
 /-- ⭐**A fresh root of a view given an object of its type.** -/
 theorem Env.Fits.addEntryV {η : Env M} {V : View} (h : η.Fits V.tree) (T : Ty)
-    (hT : V.WfTy T) (x : M.frame.Dom (η.world V.focus) (η.sem (η.world V.focus) T)) :
+    (hT : V.WfTy T) (x : M.frame.Dom (η.world V.focus) (η.sem T)) :
     (η.set V.newRoot ⟨_, _, x⟩).Fits (V.addEntry T hT).tree := by
   have ha := Env.agree_newRootV η V ⟨_, _, x⟩
   have h' := h.agree V.good ha
@@ -196,8 +196,8 @@ theorem Env.Fits.addEntryV {η : Env M} {V : View} (h : η.Fits V.tree) (T : Ty)
   refine ⟨fun p b hp hb => h'.up p b (hs.has _ hp) (hs.has _ hb), fun r U hr => ?_,
     fun y hy => h'.opened y (Tree.opened_modify (f := Layer.addE T) (fun _ => rfl) hy)⟩
   rcases View.entry_addEntry_cases V T hT hr with ⟨rfl, rfl⟩ | hr
-  · have e : η.sem (η.world V.focus) U =
-        (η.set V.newRoot ⟨_, _, x⟩).sem (η.world V.focus) U :=
+  · have e : η.sem U =
+        (η.set V.newRoot ⟨_, _, x⟩).sem U :=
       ha.sem (hT.supp V.good V.here)
     obtain ⟨x', hx'⟩ := Frame.Obj.eq_of_eq rfl e x
     exact ⟨x', (if_pos rfl).trans (congrArg some hx')⟩
@@ -226,14 +226,9 @@ theorem wsem_toF (η : Env M) (ρ : ℕ → M.frame.W) : (η.toF f w₀ d).wsem 
   funext x
   cases x <;> rfl
 
-theorem semTy_toF (η : Env M) : ∀ (T : Ty) (ρ : ℕ → M.frame.W) (w : M.frame.W),
-    (η.toF f w₀ d).semTy ρ w T = η.semTy ρ w T
-  | .base, _, _ => rfl
-  | .unit, _, _ => rfl
-  | .prod A B, ρ, w => by simp only [Env.semTy, semTy_toF η A, semTy_toF η B]
-  | .nu B, ρ, w => by simp only [Env.semTy, semTy_toF η B]; rfl
-  | .at u A, ρ, w => by simp only [Env.semTy, semTy_toF η A, wsem_toF]
-  | .dia A, ρ, w => by simp only [Env.semTy, semTy_toF η A]; rfl
+theorem semTy_toF (η : Env M) (T : Ty) (ρ : ℕ → M.frame.W) :
+    (η.toF f w₀ d).semTy ρ T = η.semTy ρ T :=
+  congrArg (SemTy.ofTy · T) (wsem_toF η ρ)
 
 theorem stepObj_setF (ws : WRef → M.frame.W) (o : M.frame.Obj) (s : Step) :
     (M.setF f w₀ d).stepObj ws o s = M.stepObj ws o s := by
@@ -256,7 +251,7 @@ theorem set_toF (η : Env M) (r : Root) (o : M.frame.Obj) :
 theorem fits_toF {η : Env M} {L : Tree} (h : η.Fits L) : (η.toF f w₀ d).Fits L := by
   refine ⟨h.up, fun r T hr => ?_, fun y hy => ?_⟩
   · obtain ⟨x, hx⟩ := h.decl r T hr
-    obtain ⟨x', hx'⟩ := Frame.Obj.eq_of_eq rfl (semTy_toF η T _ _).symm x
+    obtain ⟨x', hx'⟩ := Frame.Obj.eq_of_eq rfl (semTy_toF η T _).symm x
     exact ⟨x', hx.trans (congrArg some hx')⟩
   · change ((η.toF f w₀ d).get _ y).isSome
     rw [get_toF]
@@ -265,7 +260,7 @@ theorem fits_toF {η : Env M} {L : Tree} (h : η.Fits L) : (η.toF f w₀ d).Fit
 theorem fits_ofF {η : Env M} {L : Tree} (h : (η.toF f w₀ d).Fits L) : η.Fits L := by
   refine ⟨h.up, fun r T hr => ?_, fun y hy => ?_⟩
   · obtain ⟨x, hx⟩ := h.decl r T hr
-    obtain ⟨x', hx'⟩ := Frame.Obj.eq_of_eq rfl (semTy_toF η T _ _) x
+    obtain ⟨x', hx'⟩ := Frame.Obj.eq_of_eq rfl (semTy_toF η T _) x
     exact ⟨x', hx.trans (congrArg some hx')⟩
   · have := h.opened y hy
     change ((η.toF f w₀ d).get _ y).isSome at this
@@ -315,8 +310,6 @@ mutual
         change M.nuVal _ _ _ = M.nuVal _ _ _
         congr 1
         · funext v
-          exact semTy_toF η _ _ _
-        · funext v
           exact interp_toF t (η.push _ v) ht
     | _, _, .atm _ _ u, η, hu => by
         simp only [Term.interp, interp_toF u η hu]
@@ -325,8 +318,6 @@ mutual
         simp only [Term.interp]
         change M.diaVal _ _ _ _ = M.diaVal _ _ _ _
         congr 1
-        · funext v
-          exact semTy_toF η _ _ _
         · funext v
           rw [push_toF, get_toF]
           rfl
@@ -360,13 +351,13 @@ theorem sat_toF : ∀ {Γ : Ctx} (φ : WFF σ Γ) (η : Env M), φ.Avoids f →
   | _, .imp φ χ, η, h => imp_congr (sat_toF φ η (And.left h)) (sat_toF χ η (And.right h))
   | Γ, .all T hT φ, η, h => by
       simp only [sat]
-      refine (USubst.forall_obj_congr (semTy_toF η T _ _)
+      refine (USubst.forall_obj_congr (semTy_toF η T _)
         (fun o => sat ((η.set ⟨Γ.focus, .bnd Γ.sd⟩ o).toF f w₀ d) φ)).trans
         (forall_congr' fun x => ?_)
       exact sat_toF φ _ h
   | Γ, .ex T hT φ, η, h => by
       simp only [sat]
-      refine (USubst.exists_obj_congr (semTy_toF η T _ _)
+      refine (USubst.exists_obj_congr (semTy_toF η T _)
         (fun o => sat ((η.set ⟨Γ.focus, .bnd Γ.sd⟩ o).toF f w₀ d) φ)).trans
         (exists_congr fun x => ?_)
       exact sat_toF φ _ h
@@ -445,9 +436,6 @@ mutual
     | V, _, .nutm t, η, hη, hw => by
         simp only [Term.interp]
         change M.nuVal _ _ _ = M.nuVal _ _ _
-        rw [show (fun v => (η.toF f w₀ d).semTy (Bnd.cons v (η.toF f w₀ d).ρ₀)
-            ((η.toF f w₀ d).world V.focus) _) = fun v => η.semTy (Bnd.cons v η.ρ₀)
-            (η.world V.focus) _ from funext fun v => semTy_toF η _ _ _]
         refine Model.nuVal_congr fun v hv => ?_
         rw [push_toF]
         refine interp_ne t (η.push V.c v) (hη.push V.good V.here true hv) ?_
@@ -461,8 +449,6 @@ mutual
     | V, _, .diatm x hx _ u, η, hη, _ => by
         simp only [Term.interp]
         change M.diaVal _ _ _ _ = M.diaVal _ _ _ _
-        rw [show (fun v => (η.toF f w₀ d).semTy (Bnd.cons v (η.toF f w₀ d).ρ₀) v _) =
-            fun v => η.semTy (Bnd.cons v η.ρ₀) v _ from funext fun v => semTy_toF η _ _ _]
         refine Model.diaVal_congr (fun v _ => ?_) fun v hv hE => ?_
         · rw [push_toF, get_toF]
           rfl
@@ -515,9 +501,6 @@ mutual
     | V, _, .nutm t, η, _, hr, h => by
         simp only [Term.interp, Term.replF]
         change M.nuVal _ _ _ = M.nuVal _ _ _
-        rw [show (fun v => (η.toF f w₀ d).semTy (Bnd.cons v (η.toF f w₀ d).ρ₀)
-            ((η.toF f w₀ d).world V.focus) _) = fun v => η.semTy (Bnd.cons v η.ρ₀)
-            (η.world V.focus) _ from funext fun v => semTy_toF η _ _ _]
         refine Model.nuVal_congr fun v hv => ?_
         rw [push_toF]
         exact interp_replF hf t (η.push V.c v) (View.Ty.child hr) (h.push hr hv)
@@ -528,8 +511,6 @@ mutual
     | V, _, .diatm x hx _ u, η, _, _, h => by
         simp only [Term.interp, Term.replF]
         change M.diaVal _ _ _ _ = M.diaVal _ _ _ _
-        rw [show (fun v => (η.toF f w₀ d).semTy (Bnd.cons v (η.toF f w₀ d).ρ₀) v _) =
-            fun v => η.semTy (Bnd.cons v η.ρ₀) v _ from funext fun v => semTy_toF η _ _ _]
         refine Model.diaVal_congr (fun v _ => ?_) fun v hv hE => ?_
         · rw [push_toF, get_toF]
           rfl

@@ -113,13 +113,13 @@ theorem Frame.RelK.edge {F : Frame.{u} σ} {k : Kind} {w v : F.W} (hk : F.RelK k
 
 /-- K's injectivity condition for necessary objects gives every value-pair kind's. -/
 theorem Model.ev_injK_edge (M : Model.{u} σ) (he : ModalSys.inj .box .edge = true) {k : Kind}
-    {w v : M.frame.W} {G : M.frame.W → SemTy M.frame.W} {a b : M.frame.Nec w G}
+    {w v : M.frame.W} {G : SemTy M.frame.W} {a b : M.frame.Nec w G}
     (hk : M.frame.RelK k w v) (e : M.ev a v hk.rel = M.ev b v hk.rel) : a = b :=
   M.ev_injK he hk.edge e
 
 /-- K's injectivity condition for possible objects gives every value-pair kind's. -/
 theorem Model.cont_injK_edge (M : Model.{u} σ) (he : ModalSys.inj .dia .edge = true) {k : Kind}
-    {w v : M.frame.W} {G : M.frame.W → SemTy M.frame.W} {p q : M.frame.Pos w G}
+    {w v : M.frame.W} {G : SemTy M.frame.W} {p q : M.frame.Pos w G}
     (hk : M.frame.RelK k w v) (hp : M.ext p v) (hq : M.ext q v)
     (e : M.cont p v hp = M.cont q v hq) : p = q :=
   M.cont_injK he hk.edge hp hq e
@@ -129,9 +129,9 @@ theorem Model.Onto.box_edge (hO : M.Onto) (he : ModalSys.onto .box .edge = true)
     (V : View) (B : Ty) (ws : WRef → M.frame.W)
     (hws : ∀ a b, V.tree.ArrowW a b → M.frame.R (ws a) (ws b)) (hB : V.WfTy (.nu B))
     {v : M.frame.W} (hk : M.frame.RelK k (ws (.free V.focus)) v)
-    (x : M.frame.Dom (ws (.free V.focus)) (SemTy.ofTy (RefMap.cons v ws) (ws (.free V.focus)) B)) :
+    (x : M.frame.Dom (ws (.free V.focus)) ((SemTy.ofTyK ws 1 B).inst 0 v)) :
     ∃ n : M.frame.Nec (ws (.free V.focus))
-        (fun u => SemTy.ofTy (RefMap.cons u ws) (ws (.free V.focus)) B),
+        (SemTy.ofTyK ws 1 B),
       ∀ h, M.ev n v h = x :=
   hO.box he V B ws hws hB hk.edge x
 
@@ -140,8 +140,8 @@ theorem Model.Onto.dia_edge (hO : M.Onto) (he : ModalSys.onto .dia .edge = true)
     (V : View) (A : Ty) (ws : WRef → M.frame.W)
     (hws : ∀ a b, V.tree.ArrowW a b → M.frame.R (ws a) (ws b)) (hA : V.WfTy (.dia A))
     {v : M.frame.W} (hk : M.frame.RelK k (ws (.free V.focus)) v)
-    (x : M.frame.Dom v (SemTy.ofTy (RefMap.cons v ws) v A)) :
-    ∃ p : M.frame.Pos (ws (.free V.focus)) (fun u => SemTy.ofTy (RefMap.cons u ws) u A),
+    (x : M.frame.Dom v ((SemTy.ofTyK ws 1 A).inst 0 v)) :
+    ∃ p : M.frame.Pos (ws (.free V.focus)) (SemTy.ofTyK ws 1 A),
       ∃ h : M.ext p v, M.cont p v h = x :=
   hO.dia he V A ws hws hA hk.edge x
 
@@ -237,7 +237,7 @@ theorem Kind.Supplied.relK {F : Frame.{u} σ} {k : Kind} (h : k.Supplied) (w : F
     makes the objects the same. -/
 theorem Model.ev_liftK_of_edge (M : Model.{u} σ) (hD : ModalSys.D = true)
     (he : ModalSys.inj .box .edge = true) {k : Kind} {w v : M.frame.W}
-    {G : M.frame.W → SemTy M.frame.W} {a b : M.frame.Nec w G} (hk : M.frame.LiftK k w v)
+    {G : SemTy M.frame.W} {a b : M.frame.Nec w G} (hk : M.frame.LiftK k w v)
     (h : ∀ u (hu : M.frame.R v u), M.ev a u (hk.succ hu) = M.ev b u (hk.succ hu)) : a = b :=
   have ⟨u, hu⟩ := M.frame.serial hD v
   M.ev_injK (k := .edge) he (hk.succ hu) (h u hu)
@@ -265,8 +265,8 @@ theorem Model.Onto.dia_of_comp (hO : M.Onto) (hTr : ModalSys.T = true)
     (hc : ModalSys.onto .dia .comp = true) (V : View) (A : Ty) (ws : WRef → M.frame.W)
     (hws : ∀ a b, V.tree.ArrowW a b → M.frame.R (ws a) (ws b)) (hA : V.WfTy (.dia A)) {t : Pos}
     (ha : V.tree.Arrow V.focus t) (hA' : V.tree.WfTy t (.dia A))
-    (x : M.frame.Dom (ws (.free t)) (SemTy.ofTy (RefMap.cons (ws (.free t)) ws) (ws (.free t)) A)) :
-    ∃ p : M.frame.Pos (ws (.free V.focus)) (fun u => SemTy.ofTy (RefMap.cons u ws) u A),
+    (x : M.frame.Dom (ws (.free t)) ((SemTy.ofTyK ws 1 A).inst 0 (ws (.free t)))) :
+    ∃ p : M.frame.Pos (ws (.free V.focus)) (SemTy.ofTyK ws 1 A),
       ∃ h : M.ext p (ws (.free t)), M.cont p (ws (.free t)) h = x := by
   have hr := M.frame.refl hTr (ws (.free t))
   obtain ⟨q, hq, rfl⟩ := hO.dia hl (V.at t (Tree.Arrow.has ha).2) A ws hws hA'
@@ -284,8 +284,8 @@ theorem Model.Onto.dia_of_eucl (hO : M.Onto) (hTr : ModalSys.T = true)
     (he : ModalSys.onto .dia .eucl = true) (V : View) (A : Ty) (ws : WRef → M.frame.W)
     (hws : ∀ a b, V.tree.ArrowW a b → M.frame.R (ws a) (ws b)) (hA : V.WfTy (.dia A)) {t : Pos}
     (hb : V.tree.Arrow t V.focus) (hA' : V.tree.WfTy t (.dia A))
-    (x : M.frame.Dom (ws (.free t)) (SemTy.ofTy (RefMap.cons (ws (.free t)) ws) (ws (.free t)) A)) :
-    ∃ p : M.frame.Pos (ws (.free V.focus)) (fun u => SemTy.ofTy (RefMap.cons u ws) u A),
+    (x : M.frame.Dom (ws (.free t)) ((SemTy.ofTyK ws 1 A).inst 0 (ws (.free t)))) :
+    ∃ p : M.frame.Pos (ws (.free V.focus)) (SemTy.ofTyK ws 1 A),
       ∃ h : M.ext p (ws (.free t)), M.cont p (ws (.free t)) h = x := by
   have hr := M.frame.refl hTr (ws (.free t))
   have ht : V.tree.Has t := (Tree.Arrow.has hb).1
@@ -305,9 +305,9 @@ theorem Model.Onto.box_of_comp (hO : M.Onto) (hTr : ModalSys.T = true)
     (hws : ∀ a b, V.tree.ArrowW a b → M.frame.R (ws a) (ws b)) (hB : V.WfTy A.boxT) {t : Pos}
     (ha : V.tree.Arrow V.focus t) (hB' : V.tree.WfTy t A.boxT)
     (x : M.frame.Dom (ws (.free V.focus))
-      (SemTy.ofTy (RefMap.cons (ws (.free t)) ws) (ws (.free V.focus)) (.at (.bnd 0) A))) :
+      ((SemTy.ofTyK ws 1 (.at (.bnd 0) A)).inst 0 (ws (.free t)))) :
     ∃ n : M.frame.Nec (ws (.free V.focus))
-        (fun u => SemTy.ofTy (RefMap.cons u ws) (ws (.free V.focus)) (.at (.bnd 0) A)),
+        (SemTy.ofTyK ws 1 (.at (.bnd 0) A)),
       ∀ h, M.ev n (ws (.free t)) h = x := by
   have hr := M.frame.refl hTr (ws (.free t))
   obtain ⟨q, hq⟩ := hO.box hl (V.at t (Tree.Arrow.has ha).2) (.at (.bnd 0) A) ws hws hB'
@@ -323,9 +323,9 @@ theorem Model.Onto.box_of_eucl (hO : M.Onto) (hTr : ModalSys.T = true)
     (hws : ∀ a b, V.tree.ArrowW a b → M.frame.R (ws a) (ws b)) (hB : V.WfTy A.boxT) {t : Pos}
     (hb : V.tree.Arrow t V.focus) (hB' : V.tree.WfTy t A.boxT)
     (x : M.frame.Dom (ws (.free V.focus))
-      (SemTy.ofTy (RefMap.cons (ws (.free t)) ws) (ws (.free V.focus)) (.at (.bnd 0) A))) :
+      ((SemTy.ofTyK ws 1 (.at (.bnd 0) A)).inst 0 (ws (.free t)))) :
     ∃ n : M.frame.Nec (ws (.free V.focus))
-        (fun u => SemTy.ofTy (RefMap.cons u ws) (ws (.free V.focus)) (.at (.bnd 0) A)),
+        (SemTy.ofTyK ws 1 (.at (.bnd 0) A)),
       ∀ h, M.ev n (ws (.free t)) h = x := by
   have hr := M.frame.refl hTr (ws (.free t))
   have ht : V.tree.Has t := (Tree.Arrow.has hb).1
@@ -337,46 +337,25 @@ theorem Model.Onto.box_of_eucl (hO : M.Onto) (hTr : ModalSys.T = true)
 /-- An onto condition for necessary objects, read in an environment (as `Model.Onto.box_env`). -/
 theorem Model.box_env_bridge {Γ : Ctx} (η : Env M) {B : Ty} {t : Pos}
     (F : ∀ x : M.frame.Dom (η.world Γ.focus)
-        (SemTy.ofTy (RefMap.cons (η.world t) (η.wsem η.ρ₀)) (η.world Γ.focus) B),
+        ((SemTy.ofTyK (η.wsem η.ρ₀) 1 B).inst 0 (η.world t)),
       ∃ n : M.frame.Nec (η.world Γ.focus)
-          (fun u => SemTy.ofTy (RefMap.cons u (η.wsem η.ρ₀)) (η.world Γ.focus) B),
+          (SemTy.ofTyK (η.wsem η.ρ₀) 1 B),
         ∀ h, M.ev n (η.world t) h = x)
-    (x : M.frame.Dom (η.world Γ.focus) (η.semTy (Bnd.cons (η.world t) η.ρ₀) (η.world Γ.focus) B)) :
-    ∃ y : M.frame.Nec (η.world Γ.focus) (fun u => η.semTy (Bnd.cons u η.ρ₀) (η.world Γ.focus) B),
-      ∀ h, M.ev y (η.world t) h = x := by
-  have hfam : ∀ u, η.semTy (Bnd.cons u η.ρ₀) (η.world Γ.focus) B =
-      SemTy.ofTy (RefMap.cons u (η.wsem η.ρ₀)) (η.world Γ.focus) B := fun u => by
-    rw [Env.semTy_ofTy, Env.wsem_cons]
-  have key : ∀ G : M.frame.W → SemTy M.frame.W,
-      G = (fun u => SemTy.ofTy (RefMap.cons u (η.wsem η.ρ₀)) (η.world Γ.focus) B) →
-      ∀ x : M.frame.Dom (η.world Γ.focus) (G (η.world t)),
-        ∃ y : M.frame.Nec (η.world Γ.focus) G, ∀ h, M.ev y (η.world t) h = x := by
-    intro G hG
-    subst hG
-    exact F
-  exact key _ (funext hfam) x
+    (x : M.frame.Dom (η.world Γ.focus) ((η.semB η.ρ₀ B).inst 0 (η.world t))) :
+    ∃ y : M.frame.Nec (η.world Γ.focus) (η.semB η.ρ₀ B),
+      ∀ h, M.ev y (η.world t) h = x :=
+  F x
 
 /-- An onto condition for possible objects, read in an environment (as `Model.Onto.dia_env`). -/
 theorem Model.dia_env_bridge {Γ : Ctx} (η : Env M) {A : Ty} {t : Pos}
     (F : ∀ x : M.frame.Dom (η.world t)
-        (SemTy.ofTy (RefMap.cons (η.world t) (η.wsem η.ρ₀)) (η.world t) A),
-      ∃ p : M.frame.Pos (η.world Γ.focus) (fun u => SemTy.ofTy (RefMap.cons u (η.wsem η.ρ₀)) u A),
+        ((SemTy.ofTyK (η.wsem η.ρ₀) 1 A).inst 0 (η.world t)),
+      ∃ p : M.frame.Pos (η.world Γ.focus) (SemTy.ofTyK (η.wsem η.ρ₀) 1 A),
         ∃ h : M.ext p (η.world t), M.cont p (η.world t) h = x)
-    (x : M.frame.Dom (η.world t) (η.semTy (Bnd.cons (η.world t) η.ρ₀) (η.world t) A)) :
-    ∃ p : M.frame.Pos (η.world Γ.focus) (fun u => η.semTy (Bnd.cons u η.ρ₀) u A),
-      ∃ h : M.ext p (η.world t), M.cont p (η.world t) h = x := by
-  have hfam : ∀ u, η.semTy (Bnd.cons u η.ρ₀) u A =
-      SemTy.ofTy (RefMap.cons u (η.wsem η.ρ₀)) u A := fun u => by
-    rw [Env.semTy_ofTy, Env.wsem_cons]
-  have key : ∀ G : M.frame.W → SemTy M.frame.W,
-      G = (fun u => SemTy.ofTy (RefMap.cons u (η.wsem η.ρ₀)) u A) →
-      ∀ x : M.frame.Dom (η.world t) (G (η.world t)),
-        ∃ p : M.frame.Pos (η.world Γ.focus) G, ∃ h : M.ext p (η.world t),
-          M.cont p (η.world t) h = x := by
-    intro G hG
-    subst hG
-    exact F
-  exact key _ (funext hfam) x
+    (x : M.frame.Dom (η.world t) ((η.semB η.ρ₀ A).inst 0 (η.world t))) :
+    ∃ p : M.frame.Pos (η.world Γ.focus) (η.semB η.ρ₀ A),
+      ∃ h : M.ext p (η.world t), M.cont p (η.world t) h = x :=
+  F x
 
 variable [Countable σ.FuncSyms] [Countable σ.RelSyms] {Γ : Ctx}
 

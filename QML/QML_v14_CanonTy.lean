@@ -6,13 +6,11 @@ import QML.QML_v14_Comb
 
 A type's canonical meaning (`Canon.csem`) resolves each position of the limit tree to itself as a
 world (`Canon.wd`; others, and bound references outside every binder, to the root's world, as
-`Env.ρ₀` does).  ⭐**Distinct types of a stage have distinct meanings** (`Canon.csem_inj`): under
-`ν` and `◇` the families are told apart at a world new to the stage, which the isolated positions
-supply (`Grow.Fresh`, `fresh_pos`).  So each carrier of the canonical model can be keyed by one
-syntactic type.
+`Env.ρ₀` does).  ⭐**Distinct types of a stage have distinct meanings** (`Canon.csem_inj`):
+positions go to distinct worlds and bound references stay bound (plan §7.2n), so each carrier of
+the canonical model can be keyed by one syntactic type.
 
-The injectivity is proved once for any map of references (`SemTy.ofTy_inj`): references to
-distinct worlds, and a supply of worlds new to each of a growing family of sets.
+The injectivity is proved once for any map of references (`SemTy.ofTyK_inj`).
 -/
 
 namespace V14
@@ -25,79 +23,94 @@ variable [ModalSys] {σ : Signature}
 
 /-! ## Telling types apart -/
 
-/-- Under a binder: references still go to distinct worlds of the next set, a new world for the
-    bound one. -/
-theorem RefMap.cons_fresh {W : Type u} {Pm : ℕ → W → Prop} {P : Pos → Prop} {k m : ℕ}
-    {ws : WRef → W} {v : W} (hv : Pm (m + 1) v) (hv' : ¬ Pm m v)
-    (hmono : ∀ {m : ℕ} {v : W}, Pm m v → Pm (m + 1) v)
-    (hm : ∀ r, r.Supp P k → Pm m (ws r))
-    (hi : ∀ r r', r.Supp P k → r'.Supp P k → ws r = ws r' → r = r') :
-    (∀ r, r.Supp P (k + 1) → Pm (m + 1) (RefMap.cons v ws r)) ∧
-    (∀ r r', r.Supp P (k + 1) → r'.Supp P (k + 1) →
-      RefMap.cons v ws r = RefMap.cons v ws r' → r = r') := by
-  have hb : ∀ {i : ℕ}, i + 1 < k + 1 → i < k := Nat.lt_of_succ_lt_succ
-  refine ⟨fun r hr => ?_, fun r r' hr hr' e => ?_⟩
-  · rcases r with p | _ | i
-    · exact hmono (hm _ hr)
-    · exact hv
-    · exact hmono (hm (.bnd i) (hb hr))
-  · rcases r with p | _ | i <;> rcases r' with q | _ | j <;> simp only [RefMap.cons] at e
-    · exact hi _ _ hr hr' e
-    · exact absurd (e ▸ hm _ hr) hv'
-    · cases hi (.free p) (.bnd j) hr (hb hr') e
-    · exact absurd (e ▸ hm _ hr') hv'
-    · rfl
-    · exact absurd (e ▸ hm (.bnd j) (hb hr')) hv'
-    · cases hi (.bnd i) (.free q) (hb hr) hr' e
-    · exact absurd (e ▸ hm (.bnd i) (hb hr)) hv'
-    · have := hi (.bnd i) (.bnd j) (hb hr) (hb hr') e
-      injection this with this
-      rw [this]
+/-- Under `k` binders, references go to distinct places: bound ones stay, the others to
+    distinct worlds. -/
+theorem SemTy.atRef_inj {W : Type u} {P : Pos → Prop} {k : ℕ} {ws : WRef → W}
+    (hi : ∀ r r', r.Supp P 0 → r'.Supp P 0 → ws r = ws r' → r = r')
+    {r r' : WRef} (hr : r.Supp P k) (hr' : r'.Supp P k) {S S' : SemTy W}
+    (e : SemTy.atRef ws k r S = SemTy.atRef ws k r' S') : r = r' ∧ S = S' := by
+  rcases r with p | i <;> rcases r' with q | j <;>
+    simp only [SemTy.atRef_free, SemTy.atRef_bnd, WRef.Supp] at e hr hr'
+  · simp only [SemTy.at.injEq] at e
+    exact ⟨hi _ _ hr hr' e.1, e.2⟩
+  · simp [hr'] at e
+  · simp [hr] at e
+  · simp only [hr, hr', if_true, SemTy.atB.injEq] at e
+    exact ⟨congrArg WRef.bnd e.1, e.2⟩
 
-/-- ⭐**Types are told apart by their meanings**, when their references go to distinct worlds of a
-    set of a growing family, each with a world new to it. -/
-theorem SemTy.ofTy_inj {W : Type u} {Pm : ℕ → W → Prop}
-    (hfresh : ∀ m, ∃ v, Pm (m + 1) v ∧ ¬ Pm m v) (hmono : ∀ {m : ℕ} {v : W}, Pm m v → Pm (m + 1) v)
-    {P : Pos → Prop} {Q : Root → Prop} (A : Ty) :
-    ∀ (B : Ty) {k m : ℕ} {ws : WRef → W} {w : W}, A.Supp P Q k → B.Supp P Q k →
-      (∀ r, r.Supp P k → Pm m (ws r)) →
-      (∀ r r', r.Supp P k → r'.Supp P k → ws r = ws r' → r = r') →
-      SemTy.ofTy ws w A = SemTy.ofTy ws w B → A = B := by
-  induction A with
-  | base => intro B _ _ _ _ _ _ _ _ e; cases B <;> first | rfl | simp [SemTy.ofTy] at e
-  | unit => intro B _ _ _ _ _ _ _ _ e; cases B <;> first | rfl | simp [SemTy.ofTy] at e
-  | prod A₁ A₂ i₁ i₂ =>
-      intro B _ _ _ _ hA hB hm hi e
-      cases B <;> try simp only [SemTy.ofTy, reduceCtorEq, SemTy.prod.injEq] at e
-      obtain ⟨e₁, e₂⟩ := e
-      rw [i₁ _ hA.1 hB.1 hm hi e₁, i₂ _ hA.2 hB.2 hm hi e₂]
-  | nu A ih =>
-      intro B _ m _ _ hA hB hm hi e
-      cases B <;> try simp only [SemTy.ofTy, reduceCtorEq, SemTy.nu.injEq, true_and] at e
-      obtain ⟨v, hv, hv'⟩ := hfresh m
-      obtain ⟨hm', hi'⟩ := RefMap.cons_fresh hv hv' hmono hm hi
-      rw [ih _ hA hB hm' hi' (congrFun e v)]
-  | «at» u A ih =>
-      intro B _ _ _ _ hA hB hm hi e
-      cases B <;> try simp only [SemTy.ofTy, reduceCtorEq, SemTy.at.injEq] at e
-      obtain ⟨e₁, e₂⟩ := e
-      obtain rfl := hi _ _ hA.1 hB.1 e₁
-      rw [ih _ hA.2 hB.2 hm hi e₂]
-  | dia A ih =>
-      intro B _ m _ _ hA hB hm hi e
-      cases B <;> try simp only [SemTy.ofTy, reduceCtorEq, SemTy.dia.injEq, true_and] at e
-      obtain ⟨v, hv, hv'⟩ := hfresh m
-      obtain ⟨hm', hi'⟩ := RefMap.cons_fresh hv hv' hmono hm hi
-      rw [ih _ hA hB hm' hi' (congrFun e v)]
+/-- `@r` under binders is `@` at a world or at a bound index. -/
+theorem SemTy.atRef_cases {W : Type u} (ws : WRef → W) (k : ℕ) (r : WRef) (S : SemTy W) :
+    (∃ v, SemTy.atRef ws k r S = .at v S) ∨ (∃ i, SemTy.atRef ws k r S = .atB i S) := by
+  rcases r with p | i
+  · exact Or.inl ⟨_, rfl⟩
+  · by_cases h : i < k
+    · exact Or.inr ⟨i, by simp [h]⟩
+    · exact Or.inl ⟨ws (.bnd (i - k)), by simp [h]⟩
+
+/-- ⭐**Types are told apart by their meanings** under `k` binders, when their positions go to
+    distinct worlds.  Bound references stay bound, so no world new to both types is needed
+    (plan §7.2n). -/
+theorem SemTy.ofTyK_inj {W : Type u} {P : Pos → Prop} {Q : Root → Prop} {ws : WRef → W}
+    (hi : ∀ r r', r.Supp P 0 → r'.Supp P 0 → ws r = ws r' → r = r') :
+    ∀ (k : ℕ) (A B : Ty), A.Supp P Q k → B.Supp P Q k →
+      SemTy.ofTyK ws k A = SemTy.ofTyK ws k B → A = B
+  | _, .base, .base, _, _, _ => rfl
+  | _, .unit, .unit, _, _, _ => rfl
+  | k, .prod A B, .prod A' B', h, h', e => by
+      simp only [SemTy.ofTyK, SemTy.prod.injEq] at e
+      rw [SemTy.ofTyK_inj hi k A A' h.1 h'.1 e.1, SemTy.ofTyK_inj hi k B B' h.2 h'.2 e.2]
+  | k, .nu B, .nu B', h, h', e => by
+      simp only [SemTy.ofTyK, SemTy.nu.injEq] at e
+      rw [SemTy.ofTyK_inj hi (k + 1) B B' h h' e]
+  | k, .at r A, .at r' A', h, h', e => by
+      obtain ⟨rfl, e'⟩ := SemTy.atRef_inj hi h.1 h'.1 e
+      rw [SemTy.ofTyK_inj hi k A A' h.2 h'.2 e']
+  | k, .dia A, .dia A', h, h', e => by
+      simp only [SemTy.ofTyK, SemTy.dia.injEq] at e
+      rw [SemTy.ofTyK_inj hi (k + 1) A A' h h' e]
+  | k, .base, .unit, _, _, e
+  | k, .base, .prod .., _, _, e
+  | k, .base, .nu _, _, _, e
+  | k, .base, .dia _, _, _, e
+  | k, .unit, .base, _, _, e
+  | k, .unit, .prod .., _, _, e
+  | k, .unit, .nu _, _, _, e
+  | k, .unit, .dia _, _, _, e
+  | k, .prod .., .base, _, _, e
+  | k, .prod .., .unit, _, _, e
+  | k, .prod .., .nu _, _, _, e
+  | k, .prod .., .dia _, _, _, e
+  | k, .nu _, .base, _, _, e
+  | k, .nu _, .unit, _, _, e
+  | k, .nu _, .prod .., _, _, e
+  | k, .nu _, .dia _, _, _, e
+  | k, .dia _, .base, _, _, e
+  | k, .dia _, .unit, _, _, e
+  | k, .dia _, .prod .., _, _, e
+  | k, .dia _, .nu _, _, _, e => by simp [SemTy.ofTyK] at e
+  | k, .at r A, .base, _, _, e
+  | k, .at r A, .unit, _, _, e
+  | k, .at r A, .prod .., _, _, e
+  | k, .at r A, .nu _, _, _, e
+  | k, .at r A, .dia _, _, _, e => by
+      rcases SemTy.atRef_cases ws k r (SemTy.ofTyK ws k A) with ⟨v, hv⟩ | ⟨i, hv⟩ <;>
+        simp only [SemTy.ofTyK, hv, reduceCtorEq] at e
+  | k, .base, .at r A, _, _, e
+  | k, .unit, .at r A, _, _, e
+  | k, .prod .., .at r A, _, _, e
+  | k, .nu _, .at r A, _, _, e
+  | k, .dia _, .at r A, _, _, e => by
+      rcases SemTy.atRef_cases ws k r (SemTy.ofTyK ws k A) with ⟨v, hv⟩ | ⟨i, hv⟩ <;>
+        simp only [SemTy.ofTyK, hv, reduceCtorEq] at e
+
+/-- The same outside every binder. -/
+theorem SemTy.ofTy_inj {W : Type u} {P : Pos → Prop} {Q : Root → Prop} {ws : WRef → W}
+    (hi : ∀ r r', r.Supp P 0 → r'.Supp P 0 → ws r = ws r' → r = r') {A B : Ty}
+    (hA : A.Supp P Q 0) (hB : B.Supp P Q 0) (e : SemTy.ofTy ws A = SemTy.ofTy ws B) : A = B := by
+  rw [← SemTy.ofTyK_zero, ← SemTy.ofTyK_zero] at e
+  exact SemTy.ofTyK_inj hi 0 A B hA hB e
 
 /-! ## The canonical meanings -/
-
-/-- ⭐**A new position after every stage.** -/
-def Grow.Fresh (g : Grow) : Prop := ∀ n, ∃ p, (g.L (n + 1)).Has p ∧ ¬ (g.L n).Has p
-
-/-- The Henkin chain's limit has new positions. -/
-theorem fresh_grow {Γ₀ : Ctx} (s₀ : Stage Γ₀ σ) (e : ℕ → Req σ) : (grow s₀ e).Fresh :=
-  fresh_pos s₀ e
 
 namespace Canon
 
@@ -116,8 +129,11 @@ noncomputable def ws₀ : WRef → g.World
   | .free p => wd g p
   | .bnd _ => wd g []
 
-/-- ⭐**A type's canonical meaning** at a world. -/
-noncomputable abbrev csem (w : g.World) (T : Ty) : SemTy g.World := SemTy.ofTy (ws₀ g) w T
+/-- ⭐**A type's canonical meaning.** -/
+noncomputable abbrev csem (T : Ty) : SemTy g.World := SemTy.ofTy (ws₀ g) T
+
+/-- ⭐**A body's canonical meaning** (`▢0` bound). -/
+noncomputable abbrev csemB (B : Ty) : SemTy g.World := SemTy.ofTyK (ws₀ g) 1 B
 
 variable {g}
 
@@ -127,24 +143,23 @@ theorem wd_world (w : g.World) : wd g w.1 = w := wd_val w.2
 
 theorem wd_stage {n : ℕ} {p : Pos} (h : (g.L n).Has p) : wd g p = ⟨p, n, h⟩ := wd_val ⟨n, h⟩
 
+/-- References of a stage go to distinct worlds. -/
+theorem ws₀_inj {n : ℕ} : ∀ r r' : WRef, r.Supp (g.L n).Has 0 → r'.Supp (g.L n).Has 0 →
+    ws₀ g r = ws₀ g r' → r = r'
+  | .free p, .free q, hr, hr', e => by
+      change wd g p = wd g q at e
+      rw [wd_stage hr, wd_stage hr'] at e
+      exact congrArg WRef.free (congrArg Subtype.val e)
+
 /-- ⭐**Distinct types of a stage have distinct meanings.** -/
-theorem csem_inj (hf : g.Fresh) {n : ℕ} {A B : Ty} (hA : (g.L n).SuppTy A)
-    (hB : (g.L n).SuppTy B) {w : g.World} (e : csem g w A = csem g w B) : A = B := by
-  refine SemTy.ofTy_inj (Pm := fun m (x : g.World) => (g.L (n + m)).Has x.1) (m := 0)
-    (fun m => ?_) (fun {m} {_} h => Grow.has_up (Nat.le_succ (n + m)) h) A B hA hB
-    (fun r hr => ?_) (fun r r' hr hr' e => ?_) e
-  · obtain ⟨p, hp, hp'⟩ := hf (n + m)
-    exact ⟨⟨p, _, hp⟩, hp, hp'⟩
-  · match r, hr with
-    | .free p, hr =>
-        change (g.L (n + 0)).Has (wd g p).1
-        rw [wd_stage hr]
-        exact hr
-  · match r, r', hr, hr', e with
-    | .free p, .free q, hr, hr', e =>
-        change wd g p = wd g q at e
-        rw [wd_stage hr, wd_stage hr'] at e
-        exact congrArg WRef.free (congrArg Subtype.val e)
+theorem csem_inj {n : ℕ} {A B : Ty} (hA : (g.L n).SuppTy A) (hB : (g.L n).SuppTy B)
+    (e : csem g A = csem g B) : A = B :=
+  SemTy.ofTy_inj ws₀_inj hA hB e
+
+/-- Distinct bodies of a stage have distinct meanings. -/
+theorem csemB_inj {n : ℕ} {A B : Ty} (hA : (g.L n).SuppTy (.nu A)) (hB : (g.L n).SuppTy (.nu B))
+    (e : csemB g A = csemB g B) : A = B :=
+  SemTy.ofTyK_inj ws₀_inj 1 A B hA hB e
 
 end Canon
 

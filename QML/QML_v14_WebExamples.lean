@@ -36,7 +36,7 @@ def σ : Signature where
 scoped instance sys : ModalSys := { }
 
 def c0 : Ctx :=
-  Ctx.ofPos [[]] 0 [] (by decide) (by decide)
+  Ctx.ofPos [[]] 0 [] (by decide) (by decide) (by decide)
 def f0 : WFF σ c0 :=
   .nu [] ⟨_, rfl⟩
     (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
@@ -46,9 +46,9 @@ def f1 : WFF σ c0 :=
   .nu [] ⟨_, rfl⟩ (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.atom (.R ⟨Sym.«p», rfl⟩)))
 def h1 : Hyp σ := ⟨c0, f1⟩
 def c1 : Ctx :=
-  Ctx.ofPos [[0], []] 1 [] (by decide) (by decide)
+  Ctx.ofPos [[0], []] 1 [] (by decide) (by decide) (by decide)
 def c2 : Ctx :=
-  Ctx.ofPos [[0], []] 1 [0] (by decide) (by decide)
+  Ctx.ofPos [[0], []] 1 [0] (by decide) (by decide) (by decide)
 /-- Line 1 (hyp). -/
 def l1 : Proof.Raw σ c1 [h0, h1]
     (.nu [] ⟨_, rfl⟩
@@ -155,15 +155,15 @@ def σ : Signature where
 scoped instance sys : ModalSys := { }
 
 def c0 : Ctx :=
-  Ctx.ofPos [[]] 0 [] (by decide) (by decide)
+  Ctx.ofPos [[]] 0 [] (by decide) (by decide) (by decide)
 def f0 : WFF σ c0 :=
   .and (.nu [] ⟨_, rfl⟩ (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.atom (.R ⟨Sym.«p», rfl⟩))))
     (.nu [] ⟨_, rfl⟩ (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.atom (.R ⟨Sym.«q», rfl⟩))))
 def h0 : Hyp σ := ⟨c0, f0⟩
 def c1 : Ctx :=
-  Ctx.ofPos [[0], []] 1 [] (by decide) (by decide)
+  Ctx.ofPos [[0], []] 1 [] (by decide) (by decide) (by decide)
 def c2 : Ctx :=
-  Ctx.ofPos [[0], []] 1 [0] (by decide) (by decide)
+  Ctx.ofPos [[0], []] 1 [0] (by decide) (by decide) (by decide)
 /-- Line 1 (hyp). -/
 def l1 : Proof.Raw σ c1 [h0]
     (.and (.nu [] ⟨_, rfl⟩ (.goto [1] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.atom (.R ⟨Sym.«p», rfl⟩))))
@@ -260,7 +260,7 @@ def σ : Signature where
 scoped instance sys : ModalSys := { T := true }
 
 def c0 : Ctx :=
-  Ctx.ofPos [[]] 0 [] (by decide) (by decide)
+  Ctx.ofPos [[]] 0 [] (by decide) (by decide) (by decide)
 def f0 : WFF σ c0 :=
   .nu [] ⟨_, rfl⟩ (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.atom (.R ⟨Sym.«p», rfl⟩)))
 def h0 : Hyp σ := ⟨c0, f0⟩
@@ -320,14 +320,14 @@ def σ : Signature where
 scoped instance sys : ModalSys := { D := true }
 
 def c0 : Ctx :=
-  Ctx.ofPos [[]] 0 [] (by decide) (by decide)
+  Ctx.ofPos [[]] 0 [] (by decide) (by decide) (by decide)
 def f0 : WFF σ c0 :=
   .nu [] ⟨_, rfl⟩ (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.imp .top .bot))
 def h0 : Hyp σ := ⟨c0, f0⟩
 def c1 : Ctx :=
-  Ctx.ofPos [[0], []] 1 [] (by decide) (by decide)
+  Ctx.ofPos [[0], []] 1 [] (by decide) (by decide) (by decide)
 def c2 : Ctx :=
-  Ctx.ofPos [[0], []] 1 [0] (by decide) (by decide)
+  Ctx.ofPos [[0], []] 1 [0] (by decide) (by decide) (by decide)
 /-- Line 1 (hyp). -/
 def l1 : Proof.Raw σ c1 [h0]
     (.nu [] ⟨_, rfl⟩ (.goto [1] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.imp .top .bot))) :=
@@ -398,14 +398,14 @@ def σ : Signature where
 scoped instance sys : ModalSys := { B := true }
 
 def c0 : Ctx :=
-  Ctx.ofPos [[]] 0 [] (by decide) (by decide)
+  Ctx.ofPos [[]] 0 [] (by decide) (by decide) (by decide)
 def f0 : WFF σ c0 :=
   .atom (.R ⟨Sym.«p», rfl⟩)
 def h0 : Hyp σ := ⟨c0, f0⟩
 def c1 : Ctx :=
-  Ctx.ofPos [[0], []] 1 [] (by decide) (by decide)
+  Ctx.ofPos [[0], []] 1 [] (by decide) (by decide) (by decide)
 def c2 : Ctx :=
-  Ctx.ofPos [[0], []] 1 [0] (by decide) (by decide)
+  Ctx.ofPos [[0], []] 1 [0] (by decide) (by decide) (by decide)
 def f1 : WFF σ c2 :=
   .nu [0] ⟨_, rfl⟩ (.goto [1, 0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.imp (.atom (.R ⟨Sym.«p», rfl⟩)) .bot))
 def h1 : Hyp σ := ⟨c2, f1⟩
@@ -525,20 +525,20 @@ def σ : Signature where
 scoped instance sys : ModalSys := { Four := true }
 
 def c0 : Ctx :=
-  Ctx.ofPos [[]] 0 [] (by decide) (by decide)
+  Ctx.ofPos [[]] 0 [] (by decide) (by decide) (by decide)
 def f0 : WFF σ c0 :=
   .nu [] ⟨_, rfl⟩ (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.atom (.R ⟨Sym.«p», rfl⟩)))
 def h0 : Hyp σ := ⟨c0, f0⟩
 def c1 : Ctx :=
-  Ctx.ofPos [[0], []] 1 [] (by decide) (by decide)
+  Ctx.ofPos [[0], []] 1 [] (by decide) (by decide) (by decide)
 def c2 : Ctx :=
-  Ctx.ofPos [[0], []] 1 [0] (by decide) (by decide)
+  Ctx.ofPos [[0], []] 1 [0] (by decide) (by decide) (by decide)
 def c3 : Ctx :=
-  Ctx.ofPos [[1, 0], [0], []] 2 [0] (by decide) (by decide)
+  Ctx.ofPos [[1, 0], [0], []] 2 [0] (by decide) (by decide) (by decide)
 def c4 : Ctx :=
-  Ctx.ofPos [[1, 0], [0], []] 2 [1, 0] (by decide) (by decide)
+  Ctx.ofPos [[1, 0], [0], []] 2 [1, 0] (by decide) (by decide) (by decide)
 def c5 : Ctx :=
-  Ctx.ofPos [[1, 0], [0], []] 2 [] (by decide) (by decide)
+  Ctx.ofPos [[1, 0], [0], []] 2 [] (by decide) (by decide) (by decide)
 /-- Line 1 (hyp). -/
 def l1 : Proof.Raw σ c5 [h0]
     (.nu [] ⟨_, rfl⟩ (.goto [2] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.atom (.R ⟨Sym.«p», rfl⟩)))) :=
@@ -624,15 +624,15 @@ def σ : Signature where
 scoped instance sys : ModalSys := { Five := true }
 
 def c0 : Ctx :=
-  Ctx.ofPos [[]] 0 [] (by decide) (by decide)
+  Ctx.ofPos [[]] 0 [] (by decide) (by decide) (by decide)
 def f0 : WFF σ c0 :=
   .imp (.nu [] ⟨_, rfl⟩ (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.imp (.atom (.R ⟨Sym.«p», rfl⟩)) .bot)))
     .bot
 def h0 : Hyp σ := ⟨c0, f0⟩
 def c1 : Ctx :=
-  Ctx.ofPos [[0], []] 1 [] (by decide) (by decide)
+  Ctx.ofPos [[0], []] 1 [] (by decide) (by decide) (by decide)
 def c2 : Ctx :=
-  Ctx.ofPos [[0], []] 1 [0] (by decide) (by decide)
+  Ctx.ofPos [[0], []] 1 [0] (by decide) (by decide) (by decide)
 def f1 : WFF σ c2 :=
   .nu [0] ⟨_, rfl⟩ (.goto [1, 0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.imp (.atom (.R ⟨Sym.«p», rfl⟩)) .bot))
 def h1 : Hyp σ := ⟨c2, f1⟩
@@ -644,11 +644,11 @@ def l1 : Proof.Raw σ c1 [h0, h1]
   .ax (Γ := c1) (Γ' := c0) (ψ := f0) List.mem_cons_self
     (Ctx.inc_of_ofPos (Δ := c0) (Γ := c1) (ps := [[]]) (ps' := [[0], []]) rfl rfl rfl (by decide))
 def c3 : Ctx :=
-  Ctx.ofPos [[1], [0], []] 2 [] (by decide) (by decide)
+  Ctx.ofPos [[1], [0], []] 2 [] (by decide) (by decide) (by decide)
 def c4 : Ctx :=
-  Ctx.ofPos [[1], [0], []] 2 [1] (by decide) (by decide)
+  Ctx.ofPos [[1], [0], []] 2 [1] (by decide) (by decide) (by decide)
 def c5 : Ctx :=
-  Ctx.ofPos [[1], [0], []] 2 [0] (by decide) (by decide)
+  Ctx.ofPos [[1], [0], []] 2 [0] (by decide) (by decide) (by decide)
 /-- Line 2 (hyp). -/
 def l2 : Proof.Raw σ c5 [h0, h1]
     (.nu [0] ⟨_, rfl⟩
@@ -780,7 +780,7 @@ def σ : Signature where
 scoped instance sys : ModalSys := { }
 
 def c0 : Ctx :=
-  Ctx.ofPos [[]] 0 [] (by decide) (by decide)
+  Ctx.ofPos [[]] 0 [] (by decide) (by decide) (by decide)
 def f0 : WFF σ c0 :=
   .nu [] ⟨_, rfl⟩
     (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
@@ -817,9 +817,9 @@ def l15 : Proof.Raw σ c0 [h0, h1, h2]
            ⟨(List.mem_cons_of_mem _ List.mem_cons_self), (fun _ h => by cases h)⟩)⟩))
     l1
 def c1 : Ctx :=
-  Ctx.ofPos [[0], []] 1 [] (by decide) (by decide)
+  Ctx.ofPos [[0], []] 1 [] (by decide) (by decide) (by decide)
 def c2 : Ctx :=
-  Ctx.ofPos [[0], []] 1 [0] (by decide) (by decide)
+  Ctx.ofPos [[0], []] 1 [0] (by decide) (by decide) (by decide)
 def f3 : WFF σ c2 :=
   .atom (.R ⟨Sym.«p», rfl⟩)
 def h3 : Hyp σ := ⟨c2, f3⟩
@@ -1031,7 +1031,7 @@ def σ : Signature where
 scoped instance sys : ModalSys := { B := true }
 
 def c0 : Ctx :=
-  Ctx.ofPos [[]] 0 [] (by decide) (by decide)
+  Ctx.ofPos [[]] 0 [] (by decide) (by decide) (by decide)
 def f0 : WFF σ c0 :=
   .imp
     (.nu [] ⟨_, rfl⟩
@@ -1081,9 +1081,9 @@ def l12 : Proof.Raw σ c0 [h0, h2]
     (Proof.Raw.supply (List.forall_mem_cons.mpr ⟨List.mem_cons_self, (fun _ h => by cases h)⟩))
     l1
 def c1 : Ctx :=
-  Ctx.ofPos [[0], []] 1 [] (by decide) (by decide)
+  Ctx.ofPos [[0], []] 1 [] (by decide) (by decide) (by decide)
 def c2 : Ctx :=
-  Ctx.ofPos [[0], []] 1 [0] (by decide) (by decide)
+  Ctx.ofPos [[0], []] 1 [0] (by decide) (by decide) (by decide)
 def f3 : WFF σ c2 :=
   .nu [0] ⟨_, rfl⟩ (.goto [1, 0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.atom (.R ⟨Sym.«p», rfl⟩)))
 def h3 : Hyp σ := ⟨c2, f3⟩
@@ -1251,7 +1251,7 @@ def σ : Signature where
 scoped instance sys : ModalSys := { }
 
 def c0 : Ctx :=
-  Ctx.ofPos [[]] 0 [] (by decide) (by decide)
+  Ctx.ofPos [[]] 0 [] (by decide) (by decide) (by decide)
 def f0 : WFF σ c0 :=
   .nu [] ⟨_, rfl⟩ (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.imp (.atom (.R ⟨Sym.«p», rfl⟩)) .bot))
 def h0 : Hyp σ := ⟨c0, f0⟩
@@ -1267,9 +1267,9 @@ def l1 : Proof.Raw σ c0 [h0, h1]
   .ax (Γ := c0) (Γ' := c0) (ψ := f1) (List.mem_cons_of_mem _ List.mem_cons_self)
     (Ctx.inc_of_ofPos (Δ := c0) (Γ := c0) (ps := [[]]) (ps' := [[]]) rfl rfl rfl (by decide))
 def c1 : Ctx :=
-  Ctx.ofPos [[0], []] 1 [] (by decide) (by decide)
+  Ctx.ofPos [[0], []] 1 [] (by decide) (by decide) (by decide)
 def c2 : Ctx :=
-  Ctx.ofPos [[0], []] 1 [0] (by decide) (by decide)
+  Ctx.ofPos [[0], []] 1 [0] (by decide) (by decide) (by decide)
 def f2 : WFF σ c2 :=
   .atom (.R ⟨Sym.«p», rfl⟩)
 def h2 : Hyp σ := ⟨c2, f2⟩
@@ -1400,7 +1400,7 @@ def σ : Signature where
 scoped instance sys : ModalSys := { }
 
 def c0 : Ctx :=
-  Ctx.ofPos [[]] 0 [] (by decide) (by decide)
+  Ctx.ofPos [[]] 0 [] (by decide) (by decide) (by decide)
 def f0 : WFF σ c0 :=
   .imp (.nu [] ⟨_, rfl⟩ (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.atom (.R ⟨Sym.«p», rfl⟩)))) .bot
 def h0 : Hyp σ := ⟨c0, f0⟩
@@ -1414,9 +1414,9 @@ def l12 : Proof.Raw σ c0 [h0, h1]
   .ax (Γ := c0) (Γ' := c0) (ψ := f0) List.mem_cons_self
     (Ctx.inc_of_ofPos (Δ := c0) (Γ := c0) (ps := [[]]) (ps' := [[]]) rfl rfl rfl (by decide))
 def c1 : Ctx :=
-  Ctx.ofPos [[0], []] 1 [] (by decide) (by decide)
+  Ctx.ofPos [[0], []] 1 [] (by decide) (by decide) (by decide)
 def c2 : Ctx :=
-  Ctx.ofPos [[0], []] 1 [0] (by decide) (by decide)
+  Ctx.ofPos [[0], []] 1 [0] (by decide) (by decide) (by decide)
 /-- Line 6 (lem). -/
 def l6 : Proof.Raw σ c2 [h0, h1]
     (.or (.atom (.R ⟨Sym.«p», rfl⟩)) (.imp (.atom (.R ⟨Sym.«p», rfl⟩)) .bot)) :=
@@ -1585,7 +1585,7 @@ def σ : Signature where
 scoped instance sys : ModalSys := { }
 
 def c0 : Ctx :=
-  Ctx.ofEnt [([], 0)] 0 [] (by decide) (by decide)
+  Ctx.ofEnt [([], 0)] 0 [] (by decide) (by decide) (by decide)
 def f0 : WFF σ c0 :=
   .all .base .base
     (.imp (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[], .bnd 0⟩) ⟨rfl, rfl⟩)))
@@ -1595,7 +1595,7 @@ def f1 : WFF σ c0 :=
   .all .base .base (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[], .bnd 0⟩) ⟨rfl, rfl⟩)))
 def h1 : Hyp σ := ⟨c0, f1⟩
 def c1 : Ctx :=
-  Ctx.ofEnt [([], 1)] 0 [] (by decide) (by decide)
+  Ctx.ofEnt [([], 1)] 0 [] (by decide) (by decide) (by decide)
 /-- Line 3 (var), a term. -/
 def l3 : Term σ c1.toView .base :=
   .var (.root ⟨[], .free 0⟩) ⟨rfl, rfl⟩
@@ -1712,7 +1712,7 @@ def σ : Signature where
 scoped instance sys : ModalSys := { }
 
 def c0 : Ctx :=
-  Ctx.ofEnt [([], 0)] 0 [] (by decide) (by decide)
+  Ctx.ofEnt [([], 0)] 0 [] (by decide) (by decide) (by decide)
 def f0 : WFF σ c0 :=
   .ex .base .base
     (.all .base .base
@@ -1721,9 +1721,9 @@ def f0 : WFF σ c0 :=
           (.var (.root ⟨[], .bnd 1⟩) ⟨rfl, rfl⟩))))
 def h0 : Hyp σ := ⟨c0, f0⟩
 def c1 : Ctx :=
-  Ctx.ofEnt [([], 1)] 0 [] (by decide) (by decide)
+  Ctx.ofEnt [([], 1)] 0 [] (by decide) (by decide) (by decide)
 def c2 : Ctx :=
-  Ctx.ofEnt [([], 2)] 0 [] (by decide) (by decide)
+  Ctx.ofEnt [([], 2)] 0 [] (by decide) (by decide) (by decide)
 def f1 : WFF σ c2 :=
   .all .base .base
     (.atom
@@ -1862,7 +1862,7 @@ def σ : Signature where
 scoped instance sys : ModalSys := { }
 
 def c0 : Ctx :=
-  Ctx.ofPos [[]] 0 [] (by decide) (by decide)
+  Ctx.ofPos [[]] 0 [] (by decide) (by decide) (by decide)
 def f0 : WFF σ c0 :=
   .all .base .base (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[], .bnd 0⟩) ⟨rfl, rfl⟩)))
 def h0 : Hyp σ := ⟨c0, f0⟩
@@ -1934,7 +1934,7 @@ def σ : Signature where
 scoped instance sys : ModalSys := { }
 
 def c0 : Ctx :=
-  Ctx.ofPos [[]] 0 [] (by decide) (by decide)
+  Ctx.ofPos [[]] 0 [] (by decide) (by decide) (by decide)
 def f0 : WFF σ c0 :=
   .all .base .base (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[], .bnd 0⟩) ⟨rfl, rfl⟩)))
 def h0 : Hyp σ := ⟨c0, f0⟩
@@ -2012,11 +2012,11 @@ def σ : Signature where
 scoped instance sys : ModalSys := { }
 
 def c0 : Ctx :=
-  Ctx.ofEnt [([], 0)] 0 [] (by decide) (by decide)
+  Ctx.ofEnt [([], 0)] 0 [] (by decide) (by decide) (by decide)
 def c1 : Ctx :=
-  Ctx.ofEnt [([], 1)] 0 [] (by decide) (by decide)
+  Ctx.ofEnt [([], 1)] 0 [] (by decide) (by decide) (by decide)
 def c2 : Ctx :=
-  Ctx.ofEnt [([], 2)] 0 [] (by decide) (by decide)
+  Ctx.ofEnt [([], 2)] 0 [] (by decide) (by decide) (by decide)
 def f0 : WFF σ c2 :=
   .eq (.var (.root ⟨[], .free 0⟩) ⟨rfl, rfl⟩) (.var (.root ⟨[], .free 1⟩) ⟨rfl, rfl⟩)
 def h0 : Hyp σ := ⟨c2, f0⟩
@@ -2118,7 +2118,7 @@ def σ : Signature where
 scoped instance sys : ModalSys := { }
 
 def c0 : Ctx :=
-  Ctx.ofEnt [([], 0)] 0 [] (by decide) (by decide)
+  Ctx.ofEnt [([], 0)] 0 [] (by decide) (by decide) (by decide)
 def f0 : WFF σ c0 :=
   .nu [] ⟨_, rfl⟩
     (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
@@ -2133,16 +2133,16 @@ def f1 : WFF σ c0 :=
         (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩)))))
 def h1 : Hyp σ := ⟨c0, f1⟩
 def c1 : Ctx :=
-  Ctx.ofEnt [([0], 0), ([], 0)] 1 [] (by decide) (by decide)
+  Ctx.ofEnt [([0], 0), ([], 0)] 1 [] (by decide) (by decide) (by decide)
 def c2 : Ctx :=
-  Ctx.ofEnt [([0], 0), ([], 0)] 1 [0] (by decide) (by decide)
+  Ctx.ofEnt [([0], 0), ([], 0)] 1 [0] (by decide) (by decide) (by decide)
 def c3 : Ctx :=
-  Ctx.ofEnt [([0], 1), ([], 0)] 1 [0] (by decide) (by decide)
+  Ctx.ofEnt [([0], 1), ([], 0)] 1 [0] (by decide) (by decide) (by decide)
 /-- Line 7 (var), a term. -/
 def l7 : Term σ c3.toView .base :=
   .var (.root ⟨[0], .free 0⟩) ⟨rfl, rfl⟩
 def c4 : Ctx :=
-  Ctx.ofEnt [([0], 1), ([], 0)] 1 [] (by decide) (by decide)
+  Ctx.ofEnt [([0], 1), ([], 0)] 1 [] (by decide) (by decide) (by decide)
 /-- Line 1 (hyp). -/
 def l1 : Proof.Raw σ c4 [h0, h1]
     (.nu [] ⟨_, rfl⟩
@@ -2318,7 +2318,7 @@ def σ : Signature where
 scoped instance sys : ModalSys := { }
 
 def c0 : Ctx :=
-  Ctx.ofPos [[]] 0 [] (by decide) (by decide)
+  Ctx.ofPos [[]] 0 [] (by decide) (by decide) (by decide)
 def f0 : WFF σ c0 :=
   .nu [] ⟨_, rfl⟩
     (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
@@ -2326,9 +2326,9 @@ def f0 : WFF σ c0 :=
         (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩)))))
 def h0 : Hyp σ := ⟨c0, f0⟩
 def c1 : Ctx :=
-  Ctx.ofPos [[0], []] 1 [] (by decide) (by decide)
+  Ctx.ofPos [[0], []] 1 [] (by decide) (by decide) (by decide)
 def c2 : Ctx :=
-  Ctx.ofPos [[0], []] 1 [0] (by decide) (by decide)
+  Ctx.ofPos [[0], []] 1 [0] (by decide) (by decide) (by decide)
 /-- Line 4 (fn), a term. -/
 def l4 : Term σ c2.toView .base :=
   .func (.F ⟨Fun.«c», rfl⟩)
@@ -2432,7 +2432,7 @@ def σ : Signature where
 scoped instance sys : ModalSys := { }
 
 def c0 : Ctx :=
-  Ctx.ofTy [([], [])] 0 [] (by decide) (by decide)
+  Ctx.ofTy [([], [])] 0 [] (by decide) (by decide) (by decide)
     (List.forall_mem_cons.mpr ⟨(fun _ h => by cases h), (fun _ h => by cases h)⟩)
 def f0 : WFF σ c0 :=
   .nu [] ⟨_, rfl⟩
@@ -2441,11 +2441,11 @@ def f0 : WFF σ c0 :=
         (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩)))))
 def h0 : Hyp σ := ⟨c0, f0⟩
 def c1 : Ctx :=
-  Ctx.ofTy [([], [(.nu (.at (.bnd 0) .base))])] 0 [] (by decide) (by decide)
+  Ctx.ofTy [([], [(.nu (.at (.bnd 0) .base))])] 0 [] (by decide) (by decide) (by decide)
     (List.forall_mem_cons.mpr
       ⟨(List.forall_mem_cons.mpr
          ⟨(show
-            (View.WfTy (Ctx.ofPos [[]] 0 [] (by decide) (by decide)).toView
+            (View.WfTy (Ctx.ofPos [[]] 0 [] (by decide) (by decide) (by decide)).toView
               (.nu (.at (.bnd 0) .base)))
             from
             (View.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩
@@ -2453,13 +2453,13 @@ def c1 : Ctx :=
           (fun _ h => by cases h)⟩),
        (fun _ h => by cases h)⟩)
 def c2 : Ctx :=
-  Ctx.ofTy [([0], []), ([], [(.nu (.at (.bnd 0) .base))])] 1 [] (by decide) (by decide)
+  Ctx.ofTy [([0], []), ([], [(.nu (.at (.bnd 0) .base))])] 1 [] (by decide) (by decide) (by decide)
     (List.forall_mem_cons.mpr
       ⟨(fun _ h => by cases h),
        (List.forall_mem_cons.mpr
          ⟨(List.forall_mem_cons.mpr
             ⟨(show
-               (View.WfTy (Ctx.ofPos [[0], []] 1 [] (by decide) (by decide)).toView
+               (View.WfTy (Ctx.ofPos [[0], []] 1 [] (by decide) (by decide) (by decide)).toView
                  (.nu (.at (.bnd 0) .base)))
                from
                (View.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩
@@ -2467,13 +2467,13 @@ def c2 : Ctx :=
              (fun _ h => by cases h)⟩),
           (fun _ h => by cases h)⟩)⟩)
 def c3 : Ctx :=
-  Ctx.ofTy [([0], []), ([], [(.nu (.at (.bnd 0) .base))])] 1 [0] (by decide) (by decide)
+  Ctx.ofTy [([0], []), ([], [(.nu (.at (.bnd 0) .base))])] 1 [0] (by decide) (by decide) (by decide)
     (List.forall_mem_cons.mpr
       ⟨(fun _ h => by cases h),
        (List.forall_mem_cons.mpr
          ⟨(List.forall_mem_cons.mpr
             ⟨(show
-               (View.WfTy (Ctx.ofPos [[0], []] 1 [] (by decide) (by decide)).toView
+               (View.WfTy (Ctx.ofPos [[0], []] 1 [] (by decide) (by decide) (by decide)).toView
                  (.nu (.at (.bnd 0) .base)))
                from
                (View.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩
@@ -2621,7 +2621,7 @@ def σ : Signature where
 scoped instance sys : ModalSys := { }
 
 def c0 : Ctx :=
-  Ctx.ofPos [[]] 0 [] (by decide) (by decide)
+  Ctx.ofPos [[]] 0 [] (by decide) (by decide) (by decide)
 def f0 : WFF σ c0 :=
   .all (.nu (.at (.bnd 0) .base))
     (View.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩
@@ -2730,14 +2730,14 @@ def σ : Signature where
 scoped instance sys : ModalSys := { T := true }
 
 def c0 : Ctx :=
-  Ctx.ofTy [([], [])] 0 [] (by decide) (by decide)
+  Ctx.ofTy [([], [])] 0 [] (by decide) (by decide) (by decide)
     (List.forall_mem_cons.mpr ⟨(fun _ h => by cases h), (fun _ h => by cases h)⟩)
 def c1 : Ctx :=
-  Ctx.ofTy [([], [(.nu (.at (.bnd 0) .base))])] 0 [] (by decide) (by decide)
+  Ctx.ofTy [([], [(.nu (.at (.bnd 0) .base))])] 0 [] (by decide) (by decide) (by decide)
     (List.forall_mem_cons.mpr
       ⟨(List.forall_mem_cons.mpr
          ⟨(show
-            (View.WfTy (Ctx.ofPos [[]] 0 [] (by decide) (by decide)).toView
+            (View.WfTy (Ctx.ofPos [[]] 0 [] (by decide) (by decide) (by decide)).toView
               (.nu (.at (.bnd 0) .base)))
             from
             (View.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩
@@ -2879,7 +2879,7 @@ def σ : Signature where
 scoped instance sys : ModalSys := { }
 
 def c0 : Ctx :=
-  Ctx.ofEnt [([], 0)] 0 [] (by decide) (by decide)
+  Ctx.ofEnt [([], 0)] 0 [] (by decide) (by decide) (by decide)
 def f0 : WFF σ c0 :=
   .all (.prod .base .base) (View.wfTy_prod .base .base)
     (.atom
@@ -2887,7 +2887,7 @@ def f0 : WFF σ c0 :=
         (.var (.step (.root ⟨[], .bnd 0⟩) .snd) ⟨rfl, ⟨_, rfl⟩⟩)))
 def h0 : Hyp σ := ⟨c0, f0⟩
 def c1 : Ctx :=
-  Ctx.ofEnt [([], 1)] 0 [] (by decide) (by decide)
+  Ctx.ofEnt [([], 1)] 0 [] (by decide) (by decide) (by decide)
 def t0 : Term σ c1.toView (.prod .base .base) :=
   .pair (.var (.root ⟨[], .free 0⟩) ⟨rfl, rfl⟩) (.var (.root ⟨[], .free 0⟩) ⟨rfl, rfl⟩)
 /-- Line 1 (hyp). -/
@@ -2981,38 +2981,38 @@ def σ : Signature where
 scoped instance sys : ModalSys := { B := true }
 
 def c0 : Ctx :=
-  Ctx.ofTy [([], [])] 0 [] (by decide) (by decide)
+  Ctx.ofTy [([], [])] 0 [] (by decide) (by decide) (by decide)
     (List.forall_mem_cons.mpr ⟨(fun _ h => by cases h), (fun _ h => by cases h)⟩)
 def f0 : WFF σ c0 :=
   .all .base .base (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[], .bnd 0⟩) ⟨rfl, rfl⟩)))
 def h0 : Hyp σ := ⟨c0, f0⟩
 def c1 : Ctx :=
-  Ctx.ofTy [([0], []), ([], [])] 1 [] (by decide) (by decide)
+  Ctx.ofTy [([0], []), ([], [])] 1 [] (by decide) (by decide) (by decide)
     (List.forall_mem_cons.mpr
       ⟨(fun _ h => by cases h),
        (List.forall_mem_cons.mpr ⟨(fun _ h => by cases h), (fun _ h => by cases h)⟩)⟩)
 def c2 : Ctx :=
-  Ctx.ofTy [([0], []), ([], [])] 1 [0] (by decide) (by decide)
+  Ctx.ofTy [([0], []), ([], [])] 1 [0] (by decide) (by decide) (by decide)
     (List.forall_mem_cons.mpr
       ⟨(fun _ h => by cases h),
        (List.forall_mem_cons.mpr ⟨(fun _ h => by cases h), (fun _ h => by cases h)⟩)⟩)
 def c3 : Ctx :=
-  Ctx.ofTy [([0], [(.at (.free []) .base)]), ([], [])] 1 [0] (by decide) (by decide)
+  Ctx.ofTy [([0], [(.at (.free []) .base)]), ([], [])] 1 [0] (by decide) (by decide) (by decide)
     (List.forall_mem_cons.mpr
       ⟨(List.forall_mem_cons.mpr
          ⟨(show
-            (View.WfTy (Ctx.ofPos [[0], []] 1 [0] (by decide) (by decide)).toView
+            (View.WfTy (Ctx.ofPos [[0], []] 1 [0] (by decide) (by decide) (by decide)).toView
               (.at (.free []) .base))
             from
             (View.wfTy_at (.symm rfl ⟨_, rfl, rfl⟩ (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) .base)),
           (fun _ h => by cases h)⟩),
        (List.forall_mem_cons.mpr ⟨(fun _ h => by cases h), (fun _ h => by cases h)⟩)⟩)
 def c4 : Ctx :=
-  Ctx.ofTy [([0], [(.at (.free []) .base)]), ([], [])] 1 [] (by decide) (by decide)
+  Ctx.ofTy [([0], [(.at (.free []) .base)]), ([], [])] 1 [] (by decide) (by decide) (by decide)
     (List.forall_mem_cons.mpr
       ⟨(List.forall_mem_cons.mpr
          ⟨(show
-            (View.WfTy (Ctx.ofPos [[0], []] 1 [0] (by decide) (by decide)).toView
+            (View.WfTy (Ctx.ofPos [[0], []] 1 [0] (by decide) (by decide) (by decide)).toView
               (.at (.free []) .base))
             from
             (View.wfTy_at (.symm rfl ⟨_, rfl, rfl⟩ (.up ⟨_, rfl⟩ ⟨_, rfl⟩)) .base)),
@@ -3143,7 +3143,7 @@ def σ : Signature where
 scoped instance sys : ModalSys := { }
 
 def c0 : Ctx :=
-  Ctx.ofTy [([], [])] 0 [] (by decide) (by decide)
+  Ctx.ofTy [([], [])] 0 [] (by decide) (by decide) (by decide)
     (List.forall_mem_cons.mpr ⟨(fun _ h => by cases h), (fun _ h => by cases h)⟩)
 def f0 : WFF σ c0 :=
   .ex (.nu (.at (.bnd 0) .base))
@@ -3157,11 +3157,11 @@ def f0 : WFF σ c0 :=
               ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))))
 def h0 : Hyp σ := ⟨c0, f0⟩
 def c1 : Ctx :=
-  Ctx.ofTy [([], [(.nu (.at (.bnd 0) .base))])] 0 [] (by decide) (by decide)
+  Ctx.ofTy [([], [(.nu (.at (.bnd 0) .base))])] 0 [] (by decide) (by decide) (by decide)
     (List.forall_mem_cons.mpr
       ⟨(List.forall_mem_cons.mpr
          ⟨(show
-            (View.WfTy (Ctx.ofPos [[]] 0 [] (by decide) (by decide)).toView
+            (View.WfTy (Ctx.ofPos [[]] 0 [] (by decide) (by decide) (by decide)).toView
               (.nu (.at (.bnd 0) .base)))
             from
             (View.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩
@@ -3177,13 +3177,13 @@ def f1 : WFF σ c1 :=
             ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩))))
 def h1 : Hyp σ := ⟨c1, f1⟩
 def c2 : Ctx :=
-  Ctx.ofTy [([0], []), ([], [(.nu (.at (.bnd 0) .base))])] 1 [] (by decide) (by decide)
+  Ctx.ofTy [([0], []), ([], [(.nu (.at (.bnd 0) .base))])] 1 [] (by decide) (by decide) (by decide)
     (List.forall_mem_cons.mpr
       ⟨(fun _ h => by cases h),
        (List.forall_mem_cons.mpr
          ⟨(List.forall_mem_cons.mpr
             ⟨(show
-               (View.WfTy (Ctx.ofPos [[0], []] 1 [] (by decide) (by decide)).toView
+               (View.WfTy (Ctx.ofPos [[0], []] 1 [] (by decide) (by decide) (by decide)).toView
                  (.nu (.at (.bnd 0) .base)))
                from
                (View.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩
@@ -3191,13 +3191,13 @@ def c2 : Ctx :=
              (fun _ h => by cases h)⟩),
           (fun _ h => by cases h)⟩)⟩)
 def c3 : Ctx :=
-  Ctx.ofTy [([0], []), ([], [(.nu (.at (.bnd 0) .base))])] 1 [0] (by decide) (by decide)
+  Ctx.ofTy [([0], []), ([], [(.nu (.at (.bnd 0) .base))])] 1 [0] (by decide) (by decide) (by decide)
     (List.forall_mem_cons.mpr
       ⟨(fun _ h => by cases h),
        (List.forall_mem_cons.mpr
          ⟨(List.forall_mem_cons.mpr
             ⟨(show
-               (View.WfTy (Ctx.ofPos [[0], []] 1 [] (by decide) (by decide)).toView
+               (View.WfTy (Ctx.ofPos [[0], []] 1 [] (by decide) (by decide) (by decide)).toView
                  (.nu (.at (.bnd 0) .base)))
                from
                (View.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩
@@ -3370,14 +3370,17 @@ def σ : Signature where
 scoped instance sys : ModalSys := { }
 
 def c0 : Ctx :=
-  Ctx.ofTO [([], [], [])] 0 [] (by decide) (by decide)
+  Ctx.ofTO [([], [], [])] 0 [] (by decide) (by decide) (by decide)
     (List.forall_mem_cons.mpr ⟨(fun _ h => by cases h), (fun _ h => by cases h)⟩)
     (List.forall_mem_cons.mpr ⟨(fun _ h => by cases h), (fun _ h => by cases h)⟩)
 def c1 : Ctx :=
-  Ctx.ofTO [([], [(.dia .base)], [])] 0 [] (by decide) (by decide)
+  Ctx.ofTO [([], [(.dia .base)], [])] 0 [] (by decide) (by decide) (by decide)
     (List.forall_mem_cons.mpr
       ⟨(List.forall_mem_cons.mpr
-         ⟨(show (View.WfTy (Ctx.ofPos [[]] 0 [] (by decide) (by decide)).toView (.dia .base)) from
+         ⟨(show
+            (View.WfTy (Ctx.ofPos [[]] 0 [] (by decide) (by decide) (by decide)).toView
+              (.dia .base))
+            from
             (View.wfTy_dia trivial (fun _ => .base))),
           (fun _ h => by cases h)⟩),
        (fun _ h => by cases h)⟩)
@@ -3521,13 +3524,14 @@ def l16 : Proof.Raw σ c1 [h0, h1]
     (Proof.Raw.supply (List.forall_mem_cons.mpr ⟨List.mem_cons_self, (fun _ h => by cases h)⟩))
     l1
 def c2 : Ctx :=
-  Ctx.ofTO [([0], [], []), ([], [(.dia .base)], [])] 1 [] (by decide) (by decide)
+  Ctx.ofTO [([0], [], []), ([], [(.dia .base)], [])] 1 [] (by decide) (by decide) (by decide)
     (List.forall_mem_cons.mpr
       ⟨(fun _ h => by cases h),
        (List.forall_mem_cons.mpr
          ⟨(List.forall_mem_cons.mpr
             ⟨(show
-               (View.WfTy (Ctx.ofPos [[0], []] 1 [] (by decide) (by decide)).toView (.dia .base))
+               (View.WfTy (Ctx.ofPos [[0], []] 1 [] (by decide) (by decide) (by decide)).toView
+                 (.dia .base))
                from
                (View.wfTy_dia trivial (fun _ => .base))),
              (fun _ h => by cases h)⟩),
@@ -3536,13 +3540,14 @@ def c2 : Ctx :=
       ⟨(fun _ h => by cases h),
        (List.forall_mem_cons.mpr ⟨(fun _ h => by cases h), (fun _ h => by cases h)⟩)⟩)
 def c3 : Ctx :=
-  Ctx.ofTO [([0], [], []), ([], [(.dia .base)], [])] 1 [0] (by decide) (by decide)
+  Ctx.ofTO [([0], [], []), ([], [(.dia .base)], [])] 1 [0] (by decide) (by decide) (by decide)
     (List.forall_mem_cons.mpr
       ⟨(fun _ h => by cases h),
        (List.forall_mem_cons.mpr
          ⟨(List.forall_mem_cons.mpr
             ⟨(show
-               (View.WfTy (Ctx.ofPos [[0], []] 1 [] (by decide) (by decide)).toView (.dia .base))
+               (View.WfTy (Ctx.ofPos [[0], []] 1 [] (by decide) (by decide) (by decide)).toView
+                 (.dia .base))
                from
                (View.wfTy_dia trivial (fun _ => .base))),
              (fun _ h => by cases h)⟩),
@@ -3612,12 +3617,14 @@ def c4 : Ctx :=
     [0]
     (by decide)
     (by decide)
+    (by decide)
     (List.forall_mem_cons.mpr
       ⟨(fun _ h => by cases h),
        (List.forall_mem_cons.mpr
          ⟨(List.forall_mem_cons.mpr
             ⟨(show
-               (View.WfTy (Ctx.ofPos [[0], []] 1 [] (by decide) (by decide)).toView (.dia .base))
+               (View.WfTy (Ctx.ofPos [[0], []] 1 [] (by decide) (by decide) (by decide)).toView
+                 (.dia .base))
                from
                (View.wfTy_dia trivial (fun _ => .base))),
              (fun _ h => by cases h)⟩),
@@ -3648,12 +3655,14 @@ def c5 : Ctx :=
     [0]
     (by decide)
     (by decide)
+    (by decide)
     (List.forall_mem_cons.mpr
       ⟨(fun _ h => by cases h),
        (List.forall_mem_cons.mpr
          ⟨(List.forall_mem_cons.mpr
             ⟨(show
-               (View.WfTy (Ctx.ofPos [[0], []] 1 [] (by decide) (by decide)).toView (.dia .base))
+               (View.WfTy (Ctx.ofPos [[0], []] 1 [] (by decide) (by decide) (by decide)).toView
+                 (.dia .base))
                from
                (View.wfTy_dia trivial (fun _ => .base))),
              (fun _ h => by cases h)⟩),
@@ -4205,14 +4214,17 @@ def σ : Signature where
 scoped instance sys : ModalSys := { }
 
 def c0 : Ctx :=
-  Ctx.ofTO [([], [], [])] 0 [] (by decide) (by decide)
+  Ctx.ofTO [([], [], [])] 0 [] (by decide) (by decide) (by decide)
     (List.forall_mem_cons.mpr ⟨(fun _ h => by cases h), (fun _ h => by cases h)⟩)
     (List.forall_mem_cons.mpr ⟨(fun _ h => by cases h), (fun _ h => by cases h)⟩)
 def c1 : Ctx :=
-  Ctx.ofTO [([], [(.dia .base)], [])] 0 [] (by decide) (by decide)
+  Ctx.ofTO [([], [(.dia .base)], [])] 0 [] (by decide) (by decide) (by decide)
     (List.forall_mem_cons.mpr
       ⟨(List.forall_mem_cons.mpr
-         ⟨(show (View.WfTy (Ctx.ofPos [[]] 0 [] (by decide) (by decide)).toView (.dia .base)) from
+         ⟨(show
+            (View.WfTy (Ctx.ofPos [[]] 0 [] (by decide) (by decide) (by decide)).toView
+              (.dia .base))
+            from
             (View.wfTy_dia trivial (fun _ => .base))),
           (fun _ h => by cases h)⟩),
        (fun _ h => by cases h)⟩)
@@ -4353,13 +4365,14 @@ def l21 : Proof.Raw σ c1 [h0, h2]
     (Proof.Raw.supply (List.forall_mem_cons.mpr ⟨List.mem_cons_self, (fun _ h => by cases h)⟩))
     l1
 def c2 : Ctx :=
-  Ctx.ofTO [([0], [], []), ([], [(.dia .base)], [])] 1 [] (by decide) (by decide)
+  Ctx.ofTO [([0], [], []), ([], [(.dia .base)], [])] 1 [] (by decide) (by decide) (by decide)
     (List.forall_mem_cons.mpr
       ⟨(fun _ h => by cases h),
        (List.forall_mem_cons.mpr
          ⟨(List.forall_mem_cons.mpr
             ⟨(show
-               (View.WfTy (Ctx.ofPos [[0], []] 1 [] (by decide) (by decide)).toView (.dia .base))
+               (View.WfTy (Ctx.ofPos [[0], []] 1 [] (by decide) (by decide) (by decide)).toView
+                 (.dia .base))
                from
                (View.wfTy_dia trivial (fun _ => .base))),
              (fun _ h => by cases h)⟩),
@@ -4368,13 +4381,14 @@ def c2 : Ctx :=
       ⟨(fun _ h => by cases h),
        (List.forall_mem_cons.mpr ⟨(fun _ h => by cases h), (fun _ h => by cases h)⟩)⟩)
 def c3 : Ctx :=
-  Ctx.ofTO [([0], [], []), ([], [(.dia .base)], [])] 1 [0] (by decide) (by decide)
+  Ctx.ofTO [([0], [], []), ([], [(.dia .base)], [])] 1 [0] (by decide) (by decide) (by decide)
     (List.forall_mem_cons.mpr
       ⟨(fun _ h => by cases h),
        (List.forall_mem_cons.mpr
          ⟨(List.forall_mem_cons.mpr
             ⟨(show
-               (View.WfTy (Ctx.ofPos [[0], []] 1 [] (by decide) (by decide)).toView (.dia .base))
+               (View.WfTy (Ctx.ofPos [[0], []] 1 [] (by decide) (by decide) (by decide)).toView
+                 (.dia .base))
                from
                (View.wfTy_dia trivial (fun _ => .base))),
              (fun _ h => by cases h)⟩),
@@ -4395,12 +4409,14 @@ def c4 : Ctx :=
     [0]
     (by decide)
     (by decide)
+    (by decide)
     (List.forall_mem_cons.mpr
       ⟨(fun _ h => by cases h),
        (List.forall_mem_cons.mpr
          ⟨(List.forall_mem_cons.mpr
             ⟨(show
-               (View.WfTy (Ctx.ofPos [[0], []] 1 [] (by decide) (by decide)).toView (.dia .base))
+               (View.WfTy (Ctx.ofPos [[0], []] 1 [] (by decide) (by decide) (by decide)).toView
+                 (.dia .base))
                from
                (View.wfTy_dia trivial (fun _ => .base))),
              (fun _ h => by cases h)⟩),
@@ -4421,12 +4437,14 @@ def c5 : Ctx :=
     []
     (by decide)
     (by decide)
+    (by decide)
     (List.forall_mem_cons.mpr
       ⟨(fun _ h => by cases h),
        (List.forall_mem_cons.mpr
          ⟨(List.forall_mem_cons.mpr
             ⟨(show
-               (View.WfTy (Ctx.ofPos [[0], []] 1 [] (by decide) (by decide)).toView (.dia .base))
+               (View.WfTy (Ctx.ofPos [[0], []] 1 [] (by decide) (by decide) (by decide)).toView
+                 (.dia .base))
                from
                (View.wfTy_dia trivial (fun _ => .base))),
              (fun _ h => by cases h)⟩),
@@ -5056,7 +5074,7 @@ def σ : Signature where
 scoped instance sys : ModalSys := { }
 
 def c0 : Ctx :=
-  Ctx.ofTO [([], [], [])] 0 [] (by decide) (by decide)
+  Ctx.ofTO [([], [], [])] 0 [] (by decide) (by decide) (by decide)
     (List.forall_mem_cons.mpr ⟨(fun _ h => by cases h), (fun _ h => by cases h)⟩)
     (List.forall_mem_cons.mpr ⟨(fun _ h => by cases h), (fun _ h => by cases h)⟩)
 def f0 : WFF σ c0 :=
@@ -5066,10 +5084,13 @@ def f0 : WFF σ c0 :=
         (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩)))))
 def h0 : Hyp σ := ⟨c0, f0⟩
 def c1 : Ctx :=
-  Ctx.ofTO [([], [(.dia .base)], [])] 0 [] (by decide) (by decide)
+  Ctx.ofTO [([], [(.dia .base)], [])] 0 [] (by decide) (by decide) (by decide)
     (List.forall_mem_cons.mpr
       ⟨(List.forall_mem_cons.mpr
-         ⟨(show (View.WfTy (Ctx.ofPos [[]] 0 [] (by decide) (by decide)).toView (.dia .base)) from
+         ⟨(show
+            (View.WfTy (Ctx.ofPos [[]] 0 [] (by decide) (by decide) (by decide)).toView
+              (.dia .base))
+            from
             (View.wfTy_dia trivial (fun _ => .base))),
           (fun _ h => by cases h)⟩),
        (fun _ h => by cases h)⟩)
@@ -5124,13 +5145,14 @@ def l2 : Proof.Raw σ c1 [h0, h1]
       rfl
       rfl)
 def c2 : Ctx :=
-  Ctx.ofTO [([0], [], []), ([], [(.dia .base)], [])] 1 [] (by decide) (by decide)
+  Ctx.ofTO [([0], [], []), ([], [(.dia .base)], [])] 1 [] (by decide) (by decide) (by decide)
     (List.forall_mem_cons.mpr
       ⟨(fun _ h => by cases h),
        (List.forall_mem_cons.mpr
          ⟨(List.forall_mem_cons.mpr
             ⟨(show
-               (View.WfTy (Ctx.ofPos [[0], []] 1 [] (by decide) (by decide)).toView (.dia .base))
+               (View.WfTy (Ctx.ofPos [[0], []] 1 [] (by decide) (by decide) (by decide)).toView
+                 (.dia .base))
                from
                (View.wfTy_dia trivial (fun _ => .base))),
              (fun _ h => by cases h)⟩),
@@ -5139,13 +5161,14 @@ def c2 : Ctx :=
       ⟨(fun _ h => by cases h),
        (List.forall_mem_cons.mpr ⟨(fun _ h => by cases h), (fun _ h => by cases h)⟩)⟩)
 def c3 : Ctx :=
-  Ctx.ofTO [([0], [], []), ([], [(.dia .base)], [])] 1 [0] (by decide) (by decide)
+  Ctx.ofTO [([0], [], []), ([], [(.dia .base)], [])] 1 [0] (by decide) (by decide) (by decide)
     (List.forall_mem_cons.mpr
       ⟨(fun _ h => by cases h),
        (List.forall_mem_cons.mpr
          ⟨(List.forall_mem_cons.mpr
             ⟨(show
-               (View.WfTy (Ctx.ofPos [[0], []] 1 [] (by decide) (by decide)).toView (.dia .base))
+               (View.WfTy (Ctx.ofPos [[0], []] 1 [] (by decide) (by decide) (by decide)).toView
+                 (.dia .base))
                from
                (View.wfTy_dia trivial (fun _ => .base))),
              (fun _ h => by cases h)⟩),
@@ -5168,12 +5191,14 @@ def c4 : Ctx :=
     [0]
     (by decide)
     (by decide)
+    (by decide)
     (List.forall_mem_cons.mpr
       ⟨(fun _ h => by cases h),
        (List.forall_mem_cons.mpr
          ⟨(List.forall_mem_cons.mpr
             ⟨(show
-               (View.WfTy (Ctx.ofPos [[0], []] 1 [] (by decide) (by decide)).toView (.dia .base))
+               (View.WfTy (Ctx.ofPos [[0], []] 1 [] (by decide) (by decide) (by decide)).toView
+                 (.dia .base))
                from
                (View.wfTy_dia trivial (fun _ => .base))),
              (fun _ h => by cases h)⟩),
@@ -5218,12 +5243,14 @@ def c5 : Ctx :=
     []
     (by decide)
     (by decide)
+    (by decide)
     (List.forall_mem_cons.mpr
       ⟨(fun _ h => by cases h),
        (List.forall_mem_cons.mpr
          ⟨(List.forall_mem_cons.mpr
             ⟨(show
-               (View.WfTy (Ctx.ofPos [[0], []] 1 [] (by decide) (by decide)).toView (.dia .base))
+               (View.WfTy (Ctx.ofPos [[0], []] 1 [] (by decide) (by decide) (by decide)).toView
+                 (.dia .base))
                from
                (View.wfTy_dia trivial (fun _ => .base))),
              (fun _ h => by cases h)⟩),
@@ -5644,14 +5671,17 @@ def σ : Signature where
 scoped instance sys : ModalSys := { }
 
 def c0 : Ctx :=
-  Ctx.ofTO [([], [], [])] 0 [] (by decide) (by decide)
+  Ctx.ofTO [([], [], [])] 0 [] (by decide) (by decide) (by decide)
     (List.forall_mem_cons.mpr ⟨(fun _ h => by cases h), (fun _ h => by cases h)⟩)
     (List.forall_mem_cons.mpr ⟨(fun _ h => by cases h), (fun _ h => by cases h)⟩)
 def c1 : Ctx :=
-  Ctx.ofTO [([], [(.dia .base)], [])] 0 [] (by decide) (by decide)
+  Ctx.ofTO [([], [(.dia .base)], [])] 0 [] (by decide) (by decide) (by decide)
     (List.forall_mem_cons.mpr
       ⟨(List.forall_mem_cons.mpr
-         ⟨(show (View.WfTy (Ctx.ofPos [[]] 0 [] (by decide) (by decide)).toView (.dia .base)) from
+         ⟨(show
+            (View.WfTy (Ctx.ofPos [[]] 0 [] (by decide) (by decide) (by decide)).toView
+              (.dia .base))
+            from
             (View.wfTy_dia trivial (fun _ => .base))),
           (fun _ h => by cases h)⟩),
        (fun _ h => by cases h)⟩)
@@ -5942,13 +5972,16 @@ def σ : Signature where
 scoped instance sys : ModalSys := { }
 
 def c0 : Ctx :=
-  Ctx.ofTy [([], [])] 0 [] (by decide) (by decide)
+  Ctx.ofTy [([], [])] 0 [] (by decide) (by decide) (by decide)
     (List.forall_mem_cons.mpr ⟨(fun _ h => by cases h), (fun _ h => by cases h)⟩)
 def c1 : Ctx :=
-  Ctx.ofTy [([], [(.dia .base)])] 0 [] (by decide) (by decide)
+  Ctx.ofTy [([], [(.dia .base)])] 0 [] (by decide) (by decide) (by decide)
     (List.forall_mem_cons.mpr
       ⟨(List.forall_mem_cons.mpr
-         ⟨(show (View.WfTy (Ctx.ofPos [[]] 0 [] (by decide) (by decide)).toView (.dia .base)) from
+         ⟨(show
+            (View.WfTy (Ctx.ofPos [[]] 0 [] (by decide) (by decide) (by decide)).toView
+              (.dia .base))
+            from
             (View.wfTy_dia trivial (fun _ => .base))),
           (fun _ h => by cases h)⟩),
        (fun _ h => by cases h)⟩)
@@ -6091,14 +6124,14 @@ def σ : Signature where
 scoped instance sys : ModalSys := { }
 
 def c0 : Ctx :=
-  Ctx.ofTy [([], [])] 0 [] (by decide) (by decide)
+  Ctx.ofTy [([], [])] 0 [] (by decide) (by decide) (by decide)
     (List.forall_mem_cons.mpr ⟨(fun _ h => by cases h), (fun _ h => by cases h)⟩)
 def c1 : Ctx :=
-  Ctx.ofTy [([], [(.nu (.at (.bnd 0) .base))])] 0 [] (by decide) (by decide)
+  Ctx.ofTy [([], [(.nu (.at (.bnd 0) .base))])] 0 [] (by decide) (by decide) (by decide)
     (List.forall_mem_cons.mpr
       ⟨(List.forall_mem_cons.mpr
          ⟨(show
-            (View.WfTy (Ctx.ofPos [[]] 0 [] (by decide) (by decide)).toView
+            (View.WfTy (Ctx.ofPos [[]] 0 [] (by decide) (by decide) (by decide)).toView
               (.nu (.at (.bnd 0) .base)))
             from
             (View.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩
@@ -6108,17 +6141,18 @@ def c1 : Ctx :=
 def c2 : Ctx :=
   Ctx.ofTy [([], [(.nu (.at (.bnd 0) .base)), (.nu (.at (.bnd 0) .base))])] 0 [] (by decide)
     (by decide)
+    (by decide)
     (List.forall_mem_cons.mpr
       ⟨(List.forall_mem_cons.mpr
          ⟨(show
-            (View.WfTy (Ctx.ofPos [[]] 0 [] (by decide) (by decide)).toView
+            (View.WfTy (Ctx.ofPos [[]] 0 [] (by decide) (by decide) (by decide)).toView
               (.nu (.at (.bnd 0) .base)))
             from
             (View.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩
               (fun _ => (View.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base)))),
           (List.forall_mem_cons.mpr
             ⟨(show
-               (View.WfTy (Ctx.ofPos [[]] 0 [] (by decide) (by decide)).toView
+               (View.WfTy (Ctx.ofPos [[]] 0 [] (by decide) (by decide) (by decide)).toView
                  (.nu (.at (.bnd 0) .base)))
                from
                (View.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩
@@ -6402,7 +6436,7 @@ scoped instance sys : ModalSys where
     | _, _ => false
 
 def c0 : Ctx :=
-  Ctx.ofTy [([], [])] 0 [] (by decide) (by decide)
+  Ctx.ofTy [([], [])] 0 [] (by decide) (by decide) (by decide)
     (List.forall_mem_cons.mpr ⟨(fun _ h => by cases h), (fun _ h => by cases h)⟩)
 def f0 : WFF σ c0 :=
   .all (.nu (.at (.bnd 0) .base))
@@ -6416,42 +6450,49 @@ def f0 : WFF σ c0 :=
               ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))))
 def h0 : Hyp σ := ⟨c0, f0⟩
 def c1 : Ctx :=
-  Ctx.ofTy [([0], []), ([], [])] 1 [] (by decide) (by decide)
+  Ctx.ofTy [([0], []), ([], [])] 1 [] (by decide) (by decide) (by decide)
     (List.forall_mem_cons.mpr
       ⟨(fun _ h => by cases h),
        (List.forall_mem_cons.mpr ⟨(fun _ h => by cases h), (fun _ h => by cases h)⟩)⟩)
 def c2 : Ctx :=
-  Ctx.ofTy [([0], []), ([], [])] 1 [0] (by decide) (by decide)
+  Ctx.ofTy [([0], []), ([], [])] 1 [0] (by decide) (by decide) (by decide)
     (List.forall_mem_cons.mpr
       ⟨(fun _ h => by cases h),
        (List.forall_mem_cons.mpr ⟨(fun _ h => by cases h), (fun _ h => by cases h)⟩)⟩)
 def c3 : Ctx :=
-  Ctx.ofTy [([0], [.base]), ([], [])] 1 [0] (by decide) (by decide)
+  Ctx.ofTy [([0], [.base]), ([], [])] 1 [0] (by decide) (by decide) (by decide)
     (List.forall_mem_cons.mpr
       ⟨(List.forall_mem_cons.mpr
-         ⟨(show (View.WfTy (Ctx.ofPos [[0], []] 1 [0] (by decide) (by decide)).toView .base) from
+         ⟨(show
+            (View.WfTy (Ctx.ofPos [[0], []] 1 [0] (by decide) (by decide) (by decide)).toView .base)
+            from
             .base),
           (fun _ h => by cases h)⟩),
        (List.forall_mem_cons.mpr ⟨(fun _ h => by cases h), (fun _ h => by cases h)⟩)⟩)
 def c4 : Ctx :=
-  Ctx.ofTy [([0], [.base]), ([], [])] 1 [] (by decide) (by decide)
+  Ctx.ofTy [([0], [.base]), ([], [])] 1 [] (by decide) (by decide) (by decide)
     (List.forall_mem_cons.mpr
       ⟨(List.forall_mem_cons.mpr
-         ⟨(show (View.WfTy (Ctx.ofPos [[0], []] 1 [0] (by decide) (by decide)).toView .base) from
+         ⟨(show
+            (View.WfTy (Ctx.ofPos [[0], []] 1 [0] (by decide) (by decide) (by decide)).toView .base)
+            from
             .base),
           (fun _ h => by cases h)⟩),
        (List.forall_mem_cons.mpr ⟨(fun _ h => by cases h), (fun _ h => by cases h)⟩)⟩)
 def c5 : Ctx :=
   Ctx.ofTy [([0], [.base]), ([], [(.nu (.at (.bnd 0) .base))])] 1 [] (by decide) (by decide)
+    (by decide)
     (List.forall_mem_cons.mpr
       ⟨(List.forall_mem_cons.mpr
-         ⟨(show (View.WfTy (Ctx.ofPos [[0], []] 1 [0] (by decide) (by decide)).toView .base) from
+         ⟨(show
+            (View.WfTy (Ctx.ofPos [[0], []] 1 [0] (by decide) (by decide) (by decide)).toView .base)
+            from
             .base),
           (fun _ h => by cases h)⟩),
        (List.forall_mem_cons.mpr
          ⟨(List.forall_mem_cons.mpr
             ⟨(show
-               (View.WfTy (Ctx.ofPos [[0], []] 1 [] (by decide) (by decide)).toView
+               (View.WfTy (Ctx.ofPos [[0], []] 1 [] (by decide) (by decide) (by decide)).toView
                  (.nu (.at (.bnd 0) .base)))
                from
                (View.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩
@@ -6467,15 +6508,18 @@ def f1 : WFF σ c5 :=
 def h1 : Hyp σ := ⟨c5, f1⟩
 def c6 : Ctx :=
   Ctx.ofTy [([0], [.base]), ([], [(.nu (.at (.bnd 0) .base))])] 1 [0] (by decide) (by decide)
+    (by decide)
     (List.forall_mem_cons.mpr
       ⟨(List.forall_mem_cons.mpr
-         ⟨(show (View.WfTy (Ctx.ofPos [[0], []] 1 [0] (by decide) (by decide)).toView .base) from
+         ⟨(show
+            (View.WfTy (Ctx.ofPos [[0], []] 1 [0] (by decide) (by decide) (by decide)).toView .base)
+            from
             .base),
           (fun _ h => by cases h)⟩),
        (List.forall_mem_cons.mpr
          ⟨(List.forall_mem_cons.mpr
             ⟨(show
-               (View.WfTy (Ctx.ofPos [[0], []] 1 [] (by decide) (by decide)).toView
+               (View.WfTy (Ctx.ofPos [[0], []] 1 [] (by decide) (by decide) (by decide)).toView
                  (.nu (.at (.bnd 0) .base)))
                from
                (View.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩
@@ -6730,14 +6774,14 @@ scoped instance sys : ModalSys where
     | _, _ => false
 
 def c0 : Ctx :=
-  Ctx.ofTy [([], [])] 0 [] (by decide) (by decide)
+  Ctx.ofTy [([], [])] 0 [] (by decide) (by decide) (by decide)
     (List.forall_mem_cons.mpr ⟨(fun _ h => by cases h), (fun _ h => by cases h)⟩)
 def c1 : Ctx :=
-  Ctx.ofTy [([], [(.nu (.at (.bnd 0) .base))])] 0 [] (by decide) (by decide)
+  Ctx.ofTy [([], [(.nu (.at (.bnd 0) .base))])] 0 [] (by decide) (by decide) (by decide)
     (List.forall_mem_cons.mpr
       ⟨(List.forall_mem_cons.mpr
          ⟨(show
-            (View.WfTy (Ctx.ofPos [[]] 0 [] (by decide) (by decide)).toView
+            (View.WfTy (Ctx.ofPos [[]] 0 [] (by decide) (by decide) (by decide)).toView
               (.nu (.at (.bnd 0) .base)))
             from
             (View.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩
@@ -6747,17 +6791,18 @@ def c1 : Ctx :=
 def c2 : Ctx :=
   Ctx.ofTy [([], [(.nu (.at (.bnd 0) .base)), (.nu (.at (.bnd 0) .base))])] 0 [] (by decide)
     (by decide)
+    (by decide)
     (List.forall_mem_cons.mpr
       ⟨(List.forall_mem_cons.mpr
          ⟨(show
-            (View.WfTy (Ctx.ofPos [[]] 0 [] (by decide) (by decide)).toView
+            (View.WfTy (Ctx.ofPos [[]] 0 [] (by decide) (by decide) (by decide)).toView
               (.nu (.at (.bnd 0) .base)))
             from
             (View.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩
               (fun _ => (View.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base)))),
           (List.forall_mem_cons.mpr
             ⟨(show
-               (View.WfTy (Ctx.ofPos [[]] 0 [] (by decide) (by decide)).toView
+               (View.WfTy (Ctx.ofPos [[]] 0 [] (by decide) (by decide) (by decide)).toView
                  (.nu (.at (.bnd 0) .base)))
                from
                (View.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩
@@ -6779,19 +6824,20 @@ def c3 : Ctx :=
   Ctx.ofTy [([0], []), ([], [(.nu (.at (.bnd 0) .base)), (.nu (.at (.bnd 0) .base))])] 1 []
     (by decide)
     (by decide)
+    (by decide)
     (List.forall_mem_cons.mpr
       ⟨(fun _ h => by cases h),
        (List.forall_mem_cons.mpr
          ⟨(List.forall_mem_cons.mpr
             ⟨(show
-               (View.WfTy (Ctx.ofPos [[0], []] 1 [] (by decide) (by decide)).toView
+               (View.WfTy (Ctx.ofPos [[0], []] 1 [] (by decide) (by decide) (by decide)).toView
                  (.nu (.at (.bnd 0) .base)))
                from
                (View.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩
                  (fun _ => (View.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base)))),
              (List.forall_mem_cons.mpr
                ⟨(show
-                  (View.WfTy (Ctx.ofPos [[0], []] 1 [] (by decide) (by decide)).toView
+                  (View.WfTy (Ctx.ofPos [[0], []] 1 [] (by decide) (by decide) (by decide)).toView
                     (.nu (.at (.bnd 0) .base)))
                   from
                   (View.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩
@@ -6802,19 +6848,20 @@ def c4 : Ctx :=
   Ctx.ofTy [([0], []), ([], [(.nu (.at (.bnd 0) .base)), (.nu (.at (.bnd 0) .base))])] 1 [0]
     (by decide)
     (by decide)
+    (by decide)
     (List.forall_mem_cons.mpr
       ⟨(fun _ h => by cases h),
        (List.forall_mem_cons.mpr
          ⟨(List.forall_mem_cons.mpr
             ⟨(show
-               (View.WfTy (Ctx.ofPos [[0], []] 1 [] (by decide) (by decide)).toView
+               (View.WfTy (Ctx.ofPos [[0], []] 1 [] (by decide) (by decide) (by decide)).toView
                  (.nu (.at (.bnd 0) .base)))
                from
                (View.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩
                  (fun _ => (View.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base)))),
              (List.forall_mem_cons.mpr
                ⟨(show
-                  (View.WfTy (Ctx.ofPos [[0], []] 1 [] (by decide) (by decide)).toView
+                  (View.WfTy (Ctx.ofPos [[0], []] 1 [] (by decide) (by decide) (by decide)).toView
                     (.nu (.at (.bnd 0) .base)))
                   from
                   (View.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩
@@ -7115,7 +7162,7 @@ scoped instance sys : ModalSys where
     | _, _ => false
 
 def c0 : Ctx :=
-  Ctx.ofTO [([], [], [])] 0 [] (by decide) (by decide)
+  Ctx.ofTO [([], [], [])] 0 [] (by decide) (by decide) (by decide)
     (List.forall_mem_cons.mpr ⟨(fun _ h => by cases h), (fun _ h => by cases h)⟩)
     (List.forall_mem_cons.mpr ⟨(fun _ h => by cases h), (fun _ h => by cases h)⟩)
 def f0 : WFF σ c0 :=
@@ -7283,7 +7330,7 @@ def l27 : Proof.Raw σ c0 [h0, h2]
     (Ctx.inc_of_ofTO (Δ := c0) (Γ := c0) (ps := [([], [], [])]) (ps' := [([], [], [])]) rfl rfl rfl
       rfl)
 def c1 : Ctx :=
-  Ctx.ofTO [([0], [], []), ([], [], [])] 1 [] (by decide) (by decide)
+  Ctx.ofTO [([0], [], []), ([], [], [])] 1 [] (by decide) (by decide) (by decide)
     (List.forall_mem_cons.mpr
       ⟨(fun _ h => by cases h),
        (List.forall_mem_cons.mpr ⟨(fun _ h => by cases h), (fun _ h => by cases h)⟩)⟩)
@@ -7291,7 +7338,7 @@ def c1 : Ctx :=
       ⟨(fun _ h => by cases h),
        (List.forall_mem_cons.mpr ⟨(fun _ h => by cases h), (fun _ h => by cases h)⟩)⟩)
 def c2 : Ctx :=
-  Ctx.ofTO [([0], [], []), ([], [], [])] 1 [0] (by decide) (by decide)
+  Ctx.ofTO [([0], [], []), ([], [], [])] 1 [0] (by decide) (by decide) (by decide)
     (List.forall_mem_cons.mpr
       ⟨(fun _ h => by cases h),
        (List.forall_mem_cons.mpr ⟨(fun _ h => by cases h), (fun _ h => by cases h)⟩)⟩)
@@ -7302,10 +7349,12 @@ def f3 : WFF σ c2 :=
   .ex .base .base (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩)))
 def h3 : Hyp σ := ⟨c2, f3⟩
 def c3 : Ctx :=
-  Ctx.ofTO [([0], [.base], []), ([], [], [])] 1 [0] (by decide) (by decide)
+  Ctx.ofTO [([0], [.base], []), ([], [], [])] 1 [0] (by decide) (by decide) (by decide)
     (List.forall_mem_cons.mpr
       ⟨(List.forall_mem_cons.mpr
-         ⟨(show (View.WfTy (Ctx.ofPos [[0], []] 1 [0] (by decide) (by decide)).toView .base) from
+         ⟨(show
+            (View.WfTy (Ctx.ofPos [[0], []] 1 [0] (by decide) (by decide) (by decide)).toView .base)
+            from
             .base),
           (fun _ h => by cases h)⟩),
        (List.forall_mem_cons.mpr ⟨(fun _ h => by cases h), (fun _ h => by cases h)⟩)⟩)
@@ -7316,10 +7365,12 @@ def f4 : WFF σ c3 :=
   .atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .free 0⟩) ⟨rfl, rfl⟩))
 def h4 : Hyp σ := ⟨c3, f4⟩
 def c4 : Ctx :=
-  Ctx.ofTO [([0], [.base], []), ([], [], [])] 1 [] (by decide) (by decide)
+  Ctx.ofTO [([0], [.base], []), ([], [], [])] 1 [] (by decide) (by decide) (by decide)
     (List.forall_mem_cons.mpr
       ⟨(List.forall_mem_cons.mpr
-         ⟨(show (View.WfTy (Ctx.ofPos [[0], []] 1 [0] (by decide) (by decide)).toView .base) from
+         ⟨(show
+            (View.WfTy (Ctx.ofPos [[0], []] 1 [0] (by decide) (by decide) (by decide)).toView .base)
+            from
             .base),
           (fun _ h => by cases h)⟩),
        (List.forall_mem_cons.mpr ⟨(fun _ h => by cases h), (fun _ h => by cases h)⟩)⟩)
@@ -7327,16 +7378,19 @@ def c4 : Ctx :=
       ⟨(fun _ h => by cases h),
        (List.forall_mem_cons.mpr ⟨(fun _ h => by cases h), (fun _ h => by cases h)⟩)⟩)
 def c5 : Ctx :=
-  Ctx.ofTO [([0], [.base], []), ([], [(.dia .base)], [])] 1 [] (by decide) (by decide)
+  Ctx.ofTO [([0], [.base], []), ([], [(.dia .base)], [])] 1 [] (by decide) (by decide) (by decide)
     (List.forall_mem_cons.mpr
       ⟨(List.forall_mem_cons.mpr
-         ⟨(show (View.WfTy (Ctx.ofPos [[0], []] 1 [0] (by decide) (by decide)).toView .base) from
+         ⟨(show
+            (View.WfTy (Ctx.ofPos [[0], []] 1 [0] (by decide) (by decide) (by decide)).toView .base)
+            from
             .base),
           (fun _ h => by cases h)⟩),
        (List.forall_mem_cons.mpr
          ⟨(List.forall_mem_cons.mpr
             ⟨(show
-               (View.WfTy (Ctx.ofPos [[0], []] 1 [] (by decide) (by decide)).toView (.dia .base))
+               (View.WfTy (Ctx.ofPos [[0], []] 1 [] (by decide) (by decide) (by decide)).toView
+                 (.dia .base))
                from
                (View.wfTy_dia trivial (fun _ => .base))),
              (fun _ h => by cases h)⟩),
@@ -7353,16 +7407,19 @@ def f5 : WFF σ c5 :=
         (.var (.root ⟨[0], .free 0⟩) ⟨rfl, rfl⟩)))
 def h5 : Hyp σ := ⟨c5, f5⟩
 def c6 : Ctx :=
-  Ctx.ofTO [([0], [.base], []), ([], [(.dia .base)], [])] 1 [0] (by decide) (by decide)
+  Ctx.ofTO [([0], [.base], []), ([], [(.dia .base)], [])] 1 [0] (by decide) (by decide) (by decide)
     (List.forall_mem_cons.mpr
       ⟨(List.forall_mem_cons.mpr
-         ⟨(show (View.WfTy (Ctx.ofPos [[0], []] 1 [0] (by decide) (by decide)).toView .base) from
+         ⟨(show
+            (View.WfTy (Ctx.ofPos [[0], []] 1 [0] (by decide) (by decide) (by decide)).toView .base)
+            from
             .base),
           (fun _ h => by cases h)⟩),
        (List.forall_mem_cons.mpr
          ⟨(List.forall_mem_cons.mpr
             ⟨(show
-               (View.WfTy (Ctx.ofPos [[0], []] 1 [] (by decide) (by decide)).toView (.dia .base))
+               (View.WfTy (Ctx.ofPos [[0], []] 1 [] (by decide) (by decide) (by decide)).toView
+                 (.dia .base))
                from
                (View.wfTy_dia trivial (fun _ => .base))),
              (fun _ h => by cases h)⟩),
@@ -7377,15 +7434,19 @@ def c7 : Ctx :=
     [0]
     (by decide)
     (by decide)
+    (by decide)
     (List.forall_mem_cons.mpr
       ⟨(List.forall_mem_cons.mpr
-         ⟨(show (View.WfTy (Ctx.ofPos [[0], []] 1 [0] (by decide) (by decide)).toView .base) from
+         ⟨(show
+            (View.WfTy (Ctx.ofPos [[0], []] 1 [0] (by decide) (by decide) (by decide)).toView .base)
+            from
             .base),
           (fun _ h => by cases h)⟩),
        (List.forall_mem_cons.mpr
          ⟨(List.forall_mem_cons.mpr
             ⟨(show
-               (View.WfTy (Ctx.ofPos [[0], []] 1 [] (by decide) (by decide)).toView (.dia .base))
+               (View.WfTy (Ctx.ofPos [[0], []] 1 [] (by decide) (by decide) (by decide)).toView
+                 (.dia .base))
                from
                (View.wfTy_dia trivial (fun _ => .base))),
              (fun _ h => by cases h)⟩),
@@ -7407,15 +7468,19 @@ def c8 : Ctx :=
     []
     (by decide)
     (by decide)
+    (by decide)
     (List.forall_mem_cons.mpr
       ⟨(List.forall_mem_cons.mpr
-         ⟨(show (View.WfTy (Ctx.ofPos [[0], []] 1 [0] (by decide) (by decide)).toView .base) from
+         ⟨(show
+            (View.WfTy (Ctx.ofPos [[0], []] 1 [0] (by decide) (by decide) (by decide)).toView .base)
+            from
             .base),
           (fun _ h => by cases h)⟩),
        (List.forall_mem_cons.mpr
          ⟨(List.forall_mem_cons.mpr
             ⟨(show
-               (View.WfTy (Ctx.ofPos [[0], []] 1 [] (by decide) (by decide)).toView (.dia .base))
+               (View.WfTy (Ctx.ofPos [[0], []] 1 [] (by decide) (by decide) (by decide)).toView
+                 (.dia .base))
                from
                (View.wfTy_dia trivial (fun _ => .base))),
              (fun _ h => by cases h)⟩),
@@ -7464,10 +7529,13 @@ def t0 : Term σ c8.toView (.dia .base) :=
     (.var (.step (.root ⟨[], .free 0⟩) (.dia (.free [1])))
       ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl, _, _, rfl, rfl, List.mem_cons_self⟩⟩)
 def c9 : Ctx :=
-  Ctx.ofTO [([], [(.dia .base)], [])] 0 [] (by decide) (by decide)
+  Ctx.ofTO [([], [(.dia .base)], [])] 0 [] (by decide) (by decide) (by decide)
     (List.forall_mem_cons.mpr
       ⟨(List.forall_mem_cons.mpr
-         ⟨(show (View.WfTy (Ctx.ofPos [[]] 0 [] (by decide) (by decide)).toView (.dia .base)) from
+         ⟨(show
+            (View.WfTy (Ctx.ofPos [[]] 0 [] (by decide) (by decide) (by decide)).toView
+              (.dia .base))
+            from
             (View.wfTy_dia trivial (fun _ => .base))),
           (fun _ h => by cases h)⟩),
        (fun _ h => by cases h)⟩)
@@ -7547,15 +7615,19 @@ def c10 : Ctx :=
     [0]
     (by decide)
     (by decide)
+    (by decide)
     (List.forall_mem_cons.mpr
       ⟨(List.forall_mem_cons.mpr
-         ⟨(show (View.WfTy (Ctx.ofPos [[0], []] 1 [0] (by decide) (by decide)).toView .base) from
+         ⟨(show
+            (View.WfTy (Ctx.ofPos [[0], []] 1 [0] (by decide) (by decide) (by decide)).toView .base)
+            from
             .base),
           (fun _ h => by cases h)⟩),
        (List.forall_mem_cons.mpr
          ⟨(List.forall_mem_cons.mpr
             ⟨(show
-               (View.WfTy (Ctx.ofPos [[0], []] 1 [] (by decide) (by decide)).toView (.dia .base))
+               (View.WfTy (Ctx.ofPos [[0], []] 1 [] (by decide) (by decide) (by decide)).toView
+                 (.dia .base))
                from
                (View.wfTy_dia trivial (fun _ => .base))),
              (fun _ h => by cases h)⟩),
@@ -8379,11 +8451,11 @@ def σ : Signature where
 scoped instance sys : ModalSys := { }
 
 def c0 : Ctx :=
-  Ctx.ofEnt [([], 0)] 0 [] (by decide) (by decide)
+  Ctx.ofEnt [([], 0)] 0 [] (by decide) (by decide) (by decide)
 def c1 : Ctx :=
-  Ctx.ofEnt [([], 1)] 0 [] (by decide) (by decide)
+  Ctx.ofEnt [([], 1)] 0 [] (by decide) (by decide) (by decide)
 def c2 : Ctx :=
-  Ctx.ofEnt [([], 2)] 0 [] (by decide) (by decide)
+  Ctx.ofEnt [([], 2)] 0 [] (by decide) (by decide) (by decide)
 def f0 : WFF σ c1 :=
   .atom (.eval (.R ⟨Sym.«Q», rfl⟩) (.var (.root ⟨[], .free 0⟩) ⟨rfl, rfl⟩))
 def h0 : Hyp σ := ⟨c1, f0⟩
@@ -8492,9 +8564,9 @@ def σ : Signature where
 scoped instance sys : ModalSys := { }
 
 def c0 : Ctx :=
-  Ctx.ofEnt [([], 0)] 0 [] (by decide) (by decide)
+  Ctx.ofEnt [([], 0)] 0 [] (by decide) (by decide) (by decide)
 def c1 : Ctx :=
-  Ctx.ofEnt [([], 1)] 0 [] (by decide) (by decide)
+  Ctx.ofEnt [([], 1)] 0 [] (by decide) (by decide) (by decide)
 def f0 : WFF σ c0 :=
   .all .base .base (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[], .bnd 0⟩) ⟨rfl, rfl⟩)))
 def h0 : Hyp σ := ⟨c0, f0⟩
@@ -8587,9 +8659,9 @@ def σ : Signature where
 scoped instance sys : ModalSys := { }
 
 def c0 : Ctx :=
-  Ctx.ofEnt [([], 0)] 0 [] (by decide) (by decide)
+  Ctx.ofEnt [([], 0)] 0 [] (by decide) (by decide) (by decide)
 def c1 : Ctx :=
-  Ctx.ofEnt [([], 1)] 0 [] (by decide) (by decide)
+  Ctx.ofEnt [([], 1)] 0 [] (by decide) (by decide) (by decide)
 def t0 : Term σ c1.toView .base :=
   .func (.eval (.F ⟨Fun.«f», rfl⟩) (.var (.root ⟨[], .free 0⟩) ⟨rfl, rfl⟩))
 /-- Line 1 (eqI). -/
@@ -8647,17 +8719,17 @@ def σ : Signature where
 scoped instance sys : ModalSys := { }
 
 def c0 : Ctx :=
-  Ctx.ofEnt [([], 0)] 0 [] (by decide) (by decide)
+  Ctx.ofEnt [([], 0)] 0 [] (by decide) (by decide) (by decide)
 def f0 : WFF σ c0 :=
   .all .base .base (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[], .bnd 0⟩) ⟨rfl, rfl⟩)))
 def h0 : Hyp σ := ⟨c0, f0⟩
 def c1 : Ctx :=
-  Ctx.ofEnt [([0], 0), ([], 0)] 1 [0] (by decide) (by decide)
+  Ctx.ofEnt [([0], 0), ([], 0)] 1 [0] (by decide) (by decide) (by decide)
 def f1 : WFF σ c1 :=
   .atom (.eval (.R ⟨Sym.«Q», rfl⟩) (.func (.F ⟨Fun.«c», rfl⟩)))
 def h1 : Hyp σ := ⟨c1, f1⟩
 def c2 : Ctx :=
-  Ctx.ofEnt [([0], 0), ([], 1)] 1 [] (by decide) (by decide)
+  Ctx.ofEnt [([0], 0), ([], 1)] 1 [] (by decide) (by decide) (by decide)
 /-- Line 2 (var), a term. -/
 def l2 : Term σ c2.toView .base :=
   .var (.root ⟨[], .free 0⟩) ⟨rfl, rfl⟩
@@ -8676,7 +8748,7 @@ def g0 : WFF σ c2 :=
 /-- Hypothesis 1, at node 0. -/
 def a0 : HypAt σ c2 := ⟨[], c2.here, g0⟩
 def c3 : Ctx :=
-  Ctx.ofEnt [([0], 0), ([], 1)] 1 [0] (by decide) (by decide)
+  Ctx.ofEnt [([0], 0), ([], 1)] 1 [0] (by decide) (by decide) (by decide)
 def g1 : WFF σ c3 :=
   .atom (.eval (.R ⟨Sym.«Q», rfl⟩) (.func (.F ⟨Fun.«c», rfl⟩)))
 /-- Hypothesis 2, at node 1. -/
@@ -8746,9 +8818,9 @@ def σ : Signature where
 scoped instance sys : ModalSys := { }
 
 def c0 : Ctx :=
-  Ctx.ofPos [[1], [0], []] 2 [] (by decide) (by decide)
+  Ctx.ofPos [[1], [0], []] 2 [] (by decide) (by decide) (by decide)
 def c1 : Ctx :=
-  Ctx.ofPos [[1], [0], []] 2 [1] (by decide) (by decide)
+  Ctx.ofPos [[1], [0], []] 2 [1] (by decide) (by decide) (by decide)
 /-- Line 1 (topI). -/
 def l1 : Proof.Raw σ c1 []
     .top :=
@@ -8799,9 +8871,9 @@ def σ : Signature where
 scoped instance sys : ModalSys := { }
 
 def c0 : Ctx :=
-  Ctx.ofEnt [([], 0)] 0 [] (by decide) (by decide)
+  Ctx.ofEnt [([], 0)] 0 [] (by decide) (by decide) (by decide)
 def c1 : Ctx :=
-  Ctx.ofEnt [([], 1)] 0 [] (by decide) (by decide)
+  Ctx.ofEnt [([], 1)] 0 [] (by decide) (by decide) (by decide)
 def f0 : WFF σ c0 :=
   .all .base .base (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[], .bnd 0⟩) ⟨rfl, rfl⟩)))
 def h0 : Hyp σ := ⟨c0, f0⟩
@@ -8891,7 +8963,7 @@ def σ : Signature where
 scoped instance sys : ModalSys := { }
 
 def c0 : Ctx :=
-  Ctx.ofTy [([], [])] 0 [] (by decide) (by decide)
+  Ctx.ofTy [([], [])] 0 [] (by decide) (by decide) (by decide)
     (List.forall_mem_cons.mpr ⟨(fun _ h => by cases h), (fun _ h => by cases h)⟩)
 def f0 : WFF σ c0 :=
   .nu [] ⟨_, rfl⟩
@@ -8900,11 +8972,11 @@ def f0 : WFF σ c0 :=
         (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.root ⟨[0], .bnd 0⟩) ⟨rfl, rfl⟩)))))
 def h0 : Hyp σ := ⟨c0, f0⟩
 def c1 : Ctx :=
-  Ctx.ofTy [([], [(.nu (.at (.bnd 0) .base))])] 0 [] (by decide) (by decide)
+  Ctx.ofTy [([], [(.nu (.at (.bnd 0) .base))])] 0 [] (by decide) (by decide) (by decide)
     (List.forall_mem_cons.mpr
       ⟨(List.forall_mem_cons.mpr
          ⟨(show
-            (View.WfTy (Ctx.ofPos [[]] 0 [] (by decide) (by decide)).toView
+            (View.WfTy (Ctx.ofPos [[]] 0 [] (by decide) (by decide) (by decide)).toView
               (.nu (.at (.bnd 0) .base)))
             from
             (View.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩
@@ -8912,13 +8984,13 @@ def c1 : Ctx :=
           (fun _ h => by cases h)⟩),
        (fun _ h => by cases h)⟩)
 def c2 : Ctx :=
-  Ctx.ofTy [([0], []), ([], [(.nu (.at (.bnd 0) .base))])] 1 [] (by decide) (by decide)
+  Ctx.ofTy [([0], []), ([], [(.nu (.at (.bnd 0) .base))])] 1 [] (by decide) (by decide) (by decide)
     (List.forall_mem_cons.mpr
       ⟨(fun _ h => by cases h),
        (List.forall_mem_cons.mpr
          ⟨(List.forall_mem_cons.mpr
             ⟨(show
-               (View.WfTy (Ctx.ofPos [[0], []] 1 [] (by decide) (by decide)).toView
+               (View.WfTy (Ctx.ofPos [[0], []] 1 [] (by decide) (by decide) (by decide)).toView
                  (.nu (.at (.bnd 0) .base)))
                from
                (View.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩
@@ -8926,13 +8998,13 @@ def c2 : Ctx :=
              (fun _ h => by cases h)⟩),
           (fun _ h => by cases h)⟩)⟩)
 def c3 : Ctx :=
-  Ctx.ofTy [([0], []), ([], [(.nu (.at (.bnd 0) .base))])] 1 [0] (by decide) (by decide)
+  Ctx.ofTy [([0], []), ([], [(.nu (.at (.bnd 0) .base))])] 1 [0] (by decide) (by decide) (by decide)
     (List.forall_mem_cons.mpr
       ⟨(fun _ h => by cases h),
        (List.forall_mem_cons.mpr
          ⟨(List.forall_mem_cons.mpr
             ⟨(show
-               (View.WfTy (Ctx.ofPos [[0], []] 1 [] (by decide) (by decide)).toView
+               (View.WfTy (Ctx.ofPos [[0], []] 1 [] (by decide) (by decide) (by decide)).toView
                  (.nu (.at (.bnd 0) .base)))
                from
                (View.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩
@@ -9080,7 +9152,7 @@ def σ : Signature where
 scoped instance sys : ModalSys := { }
 
 def c0 : Ctx :=
-  Ctx.ofPos [[]] 0 [] (by decide) (by decide)
+  Ctx.ofPos [[]] 0 [] (by decide) (by decide) (by decide)
 def f0 : WFF σ c0 :=
   .all (.nu (.at (.bnd 0) .base))
     (View.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩
@@ -9189,14 +9261,14 @@ def σ : Signature where
 scoped instance sys : ModalSys := { T := true }
 
 def c0 : Ctx :=
-  Ctx.ofTy [([], [])] 0 [] (by decide) (by decide)
+  Ctx.ofTy [([], [])] 0 [] (by decide) (by decide) (by decide)
     (List.forall_mem_cons.mpr ⟨(fun _ h => by cases h), (fun _ h => by cases h)⟩)
 def c1 : Ctx :=
-  Ctx.ofTy [([], [(.nu (.at (.bnd 0) .base))])] 0 [] (by decide) (by decide)
+  Ctx.ofTy [([], [(.nu (.at (.bnd 0) .base))])] 0 [] (by decide) (by decide) (by decide)
     (List.forall_mem_cons.mpr
       ⟨(List.forall_mem_cons.mpr
          ⟨(show
-            (View.WfTy (Ctx.ofPos [[]] 0 [] (by decide) (by decide)).toView
+            (View.WfTy (Ctx.ofPos [[]] 0 [] (by decide) (by decide) (by decide)).toView
               (.nu (.at (.bnd 0) .base)))
             from
             (View.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩
@@ -9338,7 +9410,7 @@ def σ : Signature where
 scoped instance sys : ModalSys := { }
 
 def c0 : Ctx :=
-  Ctx.ofTy [([], [])] 0 [] (by decide) (by decide)
+  Ctx.ofTy [([], [])] 0 [] (by decide) (by decide) (by decide)
     (List.forall_mem_cons.mpr ⟨(fun _ h => by cases h), (fun _ h => by cases h)⟩)
 def f0 : WFF σ c0 :=
   .all (.nu (.at (.bnd 0) .base))
@@ -9352,11 +9424,11 @@ def f0 : WFF σ c0 :=
               ⟨rfl, ⟨_, rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), rfl⟩⟩)))))
 def h0 : Hyp σ := ⟨c0, f0⟩
 def c1 : Ctx :=
-  Ctx.ofTy [([], [(.nu (.at (.bnd 0) .base))])] 0 [] (by decide) (by decide)
+  Ctx.ofTy [([], [(.nu (.at (.bnd 0) .base))])] 0 [] (by decide) (by decide) (by decide)
     (List.forall_mem_cons.mpr
       ⟨(List.forall_mem_cons.mpr
          ⟨(show
-            (View.WfTy (Ctx.ofPos [[]] 0 [] (by decide) (by decide)).toView
+            (View.WfTy (Ctx.ofPos [[]] 0 [] (by decide) (by decide) (by decide)).toView
               (.nu (.at (.bnd 0) .base)))
             from
             (View.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩
@@ -9495,7 +9567,7 @@ def σ : Signature where
 scoped instance sys : ModalSys := { }
 
 def c0 : Ctx :=
-  Ctx.ofPos [[]] 0 [] (by decide) (by decide)
+  Ctx.ofPos [[]] 0 [] (by decide) (by decide) (by decide)
 def f0 : WFF σ c0 :=
   .all (.prod .base .base) (View.wfTy_prod .base .base)
     (.atom (.eval (.R ⟨Sym.«P», rfl⟩) (.var (.step (.root ⟨[], .bnd 0⟩) .fst) ⟨rfl, ⟨_, rfl⟩⟩)))
@@ -9573,7 +9645,7 @@ def σ : Signature where
 scoped instance sys : ModalSys := { }
 
 def c0 : Ctx :=
-  Ctx.ofPos [[]] 0 [] (by decide) (by decide)
+  Ctx.ofPos [[]] 0 [] (by decide) (by decide) (by decide)
 def f0 : WFF σ c0 :=
   .nu [] ⟨_, rfl⟩
     (.goto [0] (.up ⟨_, rfl⟩ ⟨_, rfl⟩)
@@ -9676,11 +9748,11 @@ def σ : Signature where
 scoped instance sys : ModalSys := { }
 
 def c0 : Ctx :=
-  Ctx.ofTy [([], [(.nu (.at (.bnd 0) .base))])] 0 [] (by decide) (by decide)
+  Ctx.ofTy [([], [(.nu (.at (.bnd 0) .base))])] 0 [] (by decide) (by decide) (by decide)
     (List.forall_mem_cons.mpr
       ⟨(List.forall_mem_cons.mpr
          ⟨(show
-            (View.WfTy (Ctx.ofPos [[]] 0 [] (by decide) (by decide)).toView
+            (View.WfTy (Ctx.ofPos [[]] 0 [] (by decide) (by decide) (by decide)).toView
               (.nu (.at (.bnd 0) .base)))
             from
             (View.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩
@@ -9777,7 +9849,7 @@ def σ : Signature where
 scoped instance sys : ModalSys := { }
 
 def c0 : Ctx :=
-  Ctx.ofTO [([0], [], []), ([], [], [])] 1 [] (by decide) (by decide)
+  Ctx.ofTO [([0], [], []), ([], [], [])] 1 [] (by decide) (by decide) (by decide)
     (List.forall_mem_cons.mpr
       ⟨(fun _ h => by cases h),
        (List.forall_mem_cons.mpr ⟨(fun _ h => by cases h), (fun _ h => by cases h)⟩)⟩)
@@ -9785,13 +9857,14 @@ def c0 : Ctx :=
       ⟨(fun _ h => by cases h),
        (List.forall_mem_cons.mpr ⟨(fun _ h => by cases h), (fun _ h => by cases h)⟩)⟩)
 def c1 : Ctx :=
-  Ctx.ofTO [([0], [], []), ([], [(.dia .base)], [])] 1 [] (by decide) (by decide)
+  Ctx.ofTO [([0], [], []), ([], [(.dia .base)], [])] 1 [] (by decide) (by decide) (by decide)
     (List.forall_mem_cons.mpr
       ⟨(fun _ h => by cases h),
        (List.forall_mem_cons.mpr
          ⟨(List.forall_mem_cons.mpr
             ⟨(show
-               (View.WfTy (Ctx.ofPos [[0], []] 1 [] (by decide) (by decide)).toView (.dia .base))
+               (View.WfTy (Ctx.ofPos [[0], []] 1 [] (by decide) (by decide) (by decide)).toView
+                 (.dia .base))
                from
                (View.wfTy_dia trivial (fun _ => .base))),
              (fun _ h => by cases h)⟩),
@@ -9813,12 +9886,14 @@ def c2 : Ctx :=
     []
     (by decide)
     (by decide)
+    (by decide)
     (List.forall_mem_cons.mpr
       ⟨(fun _ h => by cases h),
        (List.forall_mem_cons.mpr
          ⟨(List.forall_mem_cons.mpr
             ⟨(show
-               (View.WfTy (Ctx.ofPos [[0], []] 1 [] (by decide) (by decide)).toView (.dia .base))
+               (View.WfTy (Ctx.ofPos [[0], []] 1 [] (by decide) (by decide) (by decide)).toView
+                 (.dia .base))
                from
                (View.wfTy_dia trivial (fun _ => .base))),
              (fun _ h => by cases h)⟩),
@@ -9840,12 +9915,14 @@ def c3 : Ctx :=
     [0]
     (by decide)
     (by decide)
+    (by decide)
     (List.forall_mem_cons.mpr
       ⟨(fun _ h => by cases h),
        (List.forall_mem_cons.mpr
          ⟨(List.forall_mem_cons.mpr
             ⟨(show
-               (View.WfTy (Ctx.ofPos [[0], []] 1 [] (by decide) (by decide)).toView (.dia .base))
+               (View.WfTy (Ctx.ofPos [[0], []] 1 [] (by decide) (by decide) (by decide)).toView
+                 (.dia .base))
                from
                (View.wfTy_dia trivial (fun _ => .base))),
              (fun _ h => by cases h)⟩),
@@ -10037,12 +10114,14 @@ def c0 : Ctx :=
     [0]
     (by decide)
     (by decide)
+    (by decide)
     (List.forall_mem_cons.mpr
       ⟨(fun _ h => by cases h),
        (List.forall_mem_cons.mpr
          ⟨(List.forall_mem_cons.mpr
             ⟨(show
-               (View.WfTy (Ctx.ofPos [[0], []] 1 [] (by decide) (by decide)).toView (.dia .base))
+               (View.WfTy (Ctx.ofPos [[0], []] 1 [] (by decide) (by decide) (by decide)).toView
+                 (.dia .base))
                from
                (View.wfTy_dia trivial (fun _ => .base))),
              (fun _ h => by cases h)⟩),
@@ -10063,12 +10142,14 @@ def c1 : Ctx :=
     []
     (by decide)
     (by decide)
+    (by decide)
     (List.forall_mem_cons.mpr
       ⟨(fun _ h => by cases h),
        (List.forall_mem_cons.mpr
          ⟨(List.forall_mem_cons.mpr
             ⟨(show
-               (View.WfTy (Ctx.ofPos [[0], []] 1 [] (by decide) (by decide)).toView (.dia .base))
+               (View.WfTy (Ctx.ofPos [[0], []] 1 [] (by decide) (by decide) (by decide)).toView
+                 (.dia .base))
                from
                (View.wfTy_dia trivial (fun _ => .base))),
              (fun _ h => by cases h)⟩),
@@ -10088,12 +10169,14 @@ def c2 : Ctx :=
     [0]
     (by decide)
     (by decide)
+    (by decide)
     (List.forall_mem_cons.mpr
       ⟨(fun _ h => by cases h),
        (List.forall_mem_cons.mpr
          ⟨(List.forall_mem_cons.mpr
             ⟨(show
-               (View.WfTy (Ctx.ofPos [[0], []] 1 [] (by decide) (by decide)).toView (.dia .base))
+               (View.WfTy (Ctx.ofPos [[0], []] 1 [] (by decide) (by decide) (by decide)).toView
+                 (.dia .base))
                from
                (View.wfTy_dia trivial (fun _ => .base))),
              (fun _ h => by cases h)⟩),
@@ -10215,18 +10298,19 @@ def σ : Signature where
 scoped instance sys : ModalSys := { }
 
 def c0 : Ctx :=
-  Ctx.ofTy [([0], []), ([], [])] 1 [] (by decide) (by decide)
+  Ctx.ofTy [([0], []), ([], [])] 1 [] (by decide) (by decide) (by decide)
     (List.forall_mem_cons.mpr
       ⟨(fun _ h => by cases h),
        (List.forall_mem_cons.mpr ⟨(fun _ h => by cases h), (fun _ h => by cases h)⟩)⟩)
 def c1 : Ctx :=
-  Ctx.ofTy [([0], []), ([], [(.dia .base)])] 1 [] (by decide) (by decide)
+  Ctx.ofTy [([0], []), ([], [(.dia .base)])] 1 [] (by decide) (by decide) (by decide)
     (List.forall_mem_cons.mpr
       ⟨(fun _ h => by cases h),
        (List.forall_mem_cons.mpr
          ⟨(List.forall_mem_cons.mpr
             ⟨(show
-               (View.WfTy (Ctx.ofPos [[0], []] 1 [] (by decide) (by decide)).toView (.dia .base))
+               (View.WfTy (Ctx.ofPos [[0], []] 1 [] (by decide) (by decide) (by decide)).toView
+                 (.dia .base))
                from
                (View.wfTy_dia trivial (fun _ => .base))),
              (fun _ h => by cases h)⟩),
@@ -10353,13 +10437,14 @@ def σ : Signature where
 scoped instance sys : ModalSys := { }
 
 def c0 : Ctx :=
-  Ctx.ofTO [([0], [], []), ([], [(.dia .base)], [])] 1 [] (by decide) (by decide)
+  Ctx.ofTO [([0], [], []), ([], [(.dia .base)], [])] 1 [] (by decide) (by decide) (by decide)
     (List.forall_mem_cons.mpr
       ⟨(fun _ h => by cases h),
        (List.forall_mem_cons.mpr
          ⟨(List.forall_mem_cons.mpr
             ⟨(show
-               (View.WfTy (Ctx.ofPos [[0], []] 1 [] (by decide) (by decide)).toView (.dia .base))
+               (View.WfTy (Ctx.ofPos [[0], []] 1 [] (by decide) (by decide) (by decide)).toView
+                 (.dia .base))
                from
                (View.wfTy_dia trivial (fun _ => .base))),
              (fun _ h => by cases h)⟩),
@@ -10368,7 +10453,7 @@ def c0 : Ctx :=
       ⟨(fun _ h => by cases h),
        (List.forall_mem_cons.mpr ⟨(fun _ h => by cases h), (fun _ h => by cases h)⟩)⟩)
 def c1 : Ctx :=
-  Ctx.ofTO [([0], [], []), ([], [], [])] 1 [] (by decide) (by decide)
+  Ctx.ofTO [([0], [], []), ([], [], [])] 1 [] (by decide) (by decide) (by decide)
     (List.forall_mem_cons.mpr
       ⟨(fun _ h => by cases h),
        (List.forall_mem_cons.mpr ⟨(fun _ h => by cases h), (fun _ h => by cases h)⟩)⟩)
@@ -10645,14 +10730,17 @@ def σ : Signature where
 scoped instance sys : ModalSys := { }
 
 def c0 : Ctx :=
-  Ctx.ofTO [([], [], [])] 0 [] (by decide) (by decide)
+  Ctx.ofTO [([], [], [])] 0 [] (by decide) (by decide) (by decide)
     (List.forall_mem_cons.mpr ⟨(fun _ h => by cases h), (fun _ h => by cases h)⟩)
     (List.forall_mem_cons.mpr ⟨(fun _ h => by cases h), (fun _ h => by cases h)⟩)
 def c1 : Ctx :=
-  Ctx.ofTO [([], [(.dia .base)], [])] 0 [] (by decide) (by decide)
+  Ctx.ofTO [([], [(.dia .base)], [])] 0 [] (by decide) (by decide) (by decide)
     (List.forall_mem_cons.mpr
       ⟨(List.forall_mem_cons.mpr
-         ⟨(show (View.WfTy (Ctx.ofPos [[]] 0 [] (by decide) (by decide)).toView (.dia .base)) from
+         ⟨(show
+            (View.WfTy (Ctx.ofPos [[]] 0 [] (by decide) (by decide) (by decide)).toView
+              (.dia .base))
+            from
             (View.wfTy_dia trivial (fun _ => .base))),
           (fun _ h => by cases h)⟩),
        (fun _ h => by cases h)⟩)
@@ -10793,13 +10881,14 @@ def l21 : Proof.Raw σ c1 [h0, h2]
     (Proof.Raw.supply (List.forall_mem_cons.mpr ⟨List.mem_cons_self, (fun _ h => by cases h)⟩))
     l1
 def c2 : Ctx :=
-  Ctx.ofTO [([0], [], []), ([], [(.dia .base)], [])] 1 [] (by decide) (by decide)
+  Ctx.ofTO [([0], [], []), ([], [(.dia .base)], [])] 1 [] (by decide) (by decide) (by decide)
     (List.forall_mem_cons.mpr
       ⟨(fun _ h => by cases h),
        (List.forall_mem_cons.mpr
          ⟨(List.forall_mem_cons.mpr
             ⟨(show
-               (View.WfTy (Ctx.ofPos [[0], []] 1 [] (by decide) (by decide)).toView (.dia .base))
+               (View.WfTy (Ctx.ofPos [[0], []] 1 [] (by decide) (by decide) (by decide)).toView
+                 (.dia .base))
                from
                (View.wfTy_dia trivial (fun _ => .base))),
              (fun _ h => by cases h)⟩),
@@ -10808,13 +10897,14 @@ def c2 : Ctx :=
       ⟨(fun _ h => by cases h),
        (List.forall_mem_cons.mpr ⟨(fun _ h => by cases h), (fun _ h => by cases h)⟩)⟩)
 def c3 : Ctx :=
-  Ctx.ofTO [([0], [], []), ([], [(.dia .base)], [])] 1 [0] (by decide) (by decide)
+  Ctx.ofTO [([0], [], []), ([], [(.dia .base)], [])] 1 [0] (by decide) (by decide) (by decide)
     (List.forall_mem_cons.mpr
       ⟨(fun _ h => by cases h),
        (List.forall_mem_cons.mpr
          ⟨(List.forall_mem_cons.mpr
             ⟨(show
-               (View.WfTy (Ctx.ofPos [[0], []] 1 [] (by decide) (by decide)).toView (.dia .base))
+               (View.WfTy (Ctx.ofPos [[0], []] 1 [] (by decide) (by decide) (by decide)).toView
+                 (.dia .base))
                from
                (View.wfTy_dia trivial (fun _ => .base))),
              (fun _ h => by cases h)⟩),
@@ -10835,12 +10925,14 @@ def c4 : Ctx :=
     [0]
     (by decide)
     (by decide)
+    (by decide)
     (List.forall_mem_cons.mpr
       ⟨(fun _ h => by cases h),
        (List.forall_mem_cons.mpr
          ⟨(List.forall_mem_cons.mpr
             ⟨(show
-               (View.WfTy (Ctx.ofPos [[0], []] 1 [] (by decide) (by decide)).toView (.dia .base))
+               (View.WfTy (Ctx.ofPos [[0], []] 1 [] (by decide) (by decide) (by decide)).toView
+                 (.dia .base))
                from
                (View.wfTy_dia trivial (fun _ => .base))),
              (fun _ h => by cases h)⟩),
@@ -10861,12 +10953,14 @@ def c5 : Ctx :=
     []
     (by decide)
     (by decide)
+    (by decide)
     (List.forall_mem_cons.mpr
       ⟨(fun _ h => by cases h),
        (List.forall_mem_cons.mpr
          ⟨(List.forall_mem_cons.mpr
             ⟨(show
-               (View.WfTy (Ctx.ofPos [[0], []] 1 [] (by decide) (by decide)).toView (.dia .base))
+               (View.WfTy (Ctx.ofPos [[0], []] 1 [] (by decide) (by decide) (by decide)).toView
+                 (.dia .base))
                from
                (View.wfTy_dia trivial (fun _ => .base))),
              (fun _ h => by cases h)⟩),
@@ -11496,14 +11590,14 @@ def σ : Signature where
 scoped instance sys : ModalSys := { }
 
 def c0 : Ctx :=
-  Ctx.ofTy [([], [])] 0 [] (by decide) (by decide)
+  Ctx.ofTy [([], [])] 0 [] (by decide) (by decide) (by decide)
     (List.forall_mem_cons.mpr ⟨(fun _ h => by cases h), (fun _ h => by cases h)⟩)
 def c1 : Ctx :=
-  Ctx.ofTy [([], [(.nu (.at (.bnd 0) .base))])] 0 [] (by decide) (by decide)
+  Ctx.ofTy [([], [(.nu (.at (.bnd 0) .base))])] 0 [] (by decide) (by decide) (by decide)
     (List.forall_mem_cons.mpr
       ⟨(List.forall_mem_cons.mpr
          ⟨(show
-            (View.WfTy (Ctx.ofPos [[]] 0 [] (by decide) (by decide)).toView
+            (View.WfTy (Ctx.ofPos [[]] 0 [] (by decide) (by decide) (by decide)).toView
               (.nu (.at (.bnd 0) .base)))
             from
             (View.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩
@@ -11513,17 +11607,18 @@ def c1 : Ctx :=
 def c2 : Ctx :=
   Ctx.ofTy [([], [(.nu (.at (.bnd 0) .base)), (.nu (.at (.bnd 0) .base))])] 0 [] (by decide)
     (by decide)
+    (by decide)
     (List.forall_mem_cons.mpr
       ⟨(List.forall_mem_cons.mpr
          ⟨(show
-            (View.WfTy (Ctx.ofPos [[]] 0 [] (by decide) (by decide)).toView
+            (View.WfTy (Ctx.ofPos [[]] 0 [] (by decide) (by decide) (by decide)).toView
               (.nu (.at (.bnd 0) .base)))
             from
             (View.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩
               (fun _ => (View.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base)))),
           (List.forall_mem_cons.mpr
             ⟨(show
-               (View.WfTy (Ctx.ofPos [[]] 0 [] (by decide) (by decide)).toView
+               (View.WfTy (Ctx.ofPos [[]] 0 [] (by decide) (by decide) (by decide)).toView
                  (.nu (.at (.bnd 0) .base)))
                from
                (View.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩
@@ -11830,7 +11925,7 @@ scoped instance sys : ModalSys where
     | _, _ => false
 
 def c0 : Ctx :=
-  Ctx.ofPos [[0], []] 1 [] (by decide) (by decide)
+  Ctx.ofPos [[0], []] 1 [] (by decide) (by decide) (by decide)
 theorem hp1 : c0.tree.ArrowK .edge [] [0] :=
   ((.up ⟨_, rfl⟩ ⟨_, rfl⟩) : c0.tree.Arrow [] [0])
 /-- A strong law's step, elaborated before the cast. -/
@@ -11906,7 +12001,7 @@ scoped instance sys : ModalSys where
     | _, _ => false
 
 def c0 : Ctx :=
-  Ctx.ofPos [[]] 0 [] (by decide) (by decide)
+  Ctx.ofPos [[]] 0 [] (by decide) (by decide) (by decide)
 theorem hp1 : c0.tree.ArrowK .loop [] [] :=
   ⟨rfl, rfl, (.refl rfl ⟨_, rfl⟩)⟩
 /-- A strong law's step, elaborated before the cast. -/
@@ -11984,7 +12079,7 @@ scoped instance sys : ModalSys where
     | _, _ => false
 
 def c0 : Ctx :=
-  Ctx.ofPos [[0], []] 1 [] (by decide) (by decide)
+  Ctx.ofPos [[0], []] 1 [] (by decide) (by decide) (by decide)
 theorem hp1 : c0.tree.ArrowK .conv [] [0] :=
   ⟨rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩), (.symm rfl ⟨_, rfl, rfl⟩ (.up ⟨_, rfl⟩ ⟨_, rfl⟩))⟩
 /-- A strong law's step, elaborated before the cast. -/
@@ -12060,7 +12155,7 @@ scoped instance sys : ModalSys where
     | _, _ => false
 
 def c0 : Ctx :=
-  Ctx.ofPos [[]] 0 [] (by decide) (by decide)
+  Ctx.ofPos [[]] 0 [] (by decide) (by decide) (by decide)
 /-- A strong law's step, elaborated before the cast. -/
 def law1 :=
   (Proof.Raw.law (H := [])
@@ -12145,7 +12240,7 @@ scoped instance sys : ModalSys where
     | _, _ => false
 
 def c0 : Ctx :=
-  Ctx.ofPos [[]] 0 [] (by decide) (by decide)
+  Ctx.ofPos [[]] 0 [] (by decide) (by decide) (by decide)
 /-- A strong law's step, elaborated before the cast. -/
 def law1 :=
   (Proof.Raw.law (H := [])
@@ -12347,7 +12442,7 @@ scoped instance sys : ModalSys where
     | _, _ => false
 
 def c0 : Ctx :=
-  Ctx.ofPos [[1, 0], [0], []] 2 [] (by decide) (by decide)
+  Ctx.ofPos [[1, 0], [0], []] 2 [] (by decide) (by decide) (by decide)
 theorem hp1 : c0.tree.LiftK .comp [] [1, 0] :=
   ⟨rfl, (.trans (q := [0]) rfl (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.up ⟨_, rfl⟩ ⟨_, rfl⟩))⟩
 /-- A strong law's step, elaborated before the cast. -/
@@ -12461,7 +12556,7 @@ scoped instance sys : ModalSys where
     | _, _ => false
 
 def c0 : Ctx :=
-  Ctx.ofPos [[0], []] 1 [] (by decide) (by decide)
+  Ctx.ofPos [[0], []] 1 [] (by decide) (by decide) (by decide)
 theorem hp1 : c0.tree.LiftK .comp [] [0] :=
   ⟨rfl, (.up ⟨_, rfl⟩ ⟨_, rfl⟩)⟩
 /-- A strong law's step, elaborated before the cast. -/
@@ -12618,7 +12713,7 @@ scoped instance sys : ModalSys where
     | _, _ => false
 
 def c0 : Ctx :=
-  Ctx.ofPos [[1, 0], [0], []] 2 [0] (by decide) (by decide)
+  Ctx.ofPos [[1, 0], [0], []] 2 [0] (by decide) (by decide) (by decide)
 theorem hp1 : c0.tree.LiftK .eucl [0] [0] :=
   ⟨rfl, (.eucl (p := []) rfl ⟨_, rfl, rfl⟩ (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.up ⟨_, rfl⟩ ⟨_, rfl⟩))⟩
 /-- A strong law's step, elaborated before the cast. -/
@@ -12715,7 +12810,7 @@ scoped instance sys : ModalSys where
     | _, _ => false
 
 def c0 : Ctx :=
-  Ctx.ofPos [[1, 0], [0], []] 2 [0] (by decide) (by decide)
+  Ctx.ofPos [[1, 0], [0], []] 2 [0] (by decide) (by decide) (by decide)
 theorem hp1 : c0.tree.LiftK .eucl [0] [0] :=
   ⟨rfl, (.eucl (p := []) rfl ⟨_, rfl, rfl⟩ (.up ⟨_, rfl⟩ ⟨_, rfl⟩) (.up ⟨_, rfl⟩ ⟨_, rfl⟩))⟩
 /-- A strong law's step, elaborated before the cast. -/
@@ -12847,19 +12942,20 @@ def c0 : Ctx :=
   Ctx.ofTy [([0], []), ([], [(.nu (.at (.bnd 0) .base)), (.nu (.at (.bnd 0) .base))])] 1 []
     (by decide)
     (by decide)
+    (by decide)
     (List.forall_mem_cons.mpr
       ⟨(fun _ h => by cases h),
        (List.forall_mem_cons.mpr
          ⟨(List.forall_mem_cons.mpr
             ⟨(show
-               (View.WfTy (Ctx.ofPos [[0], []] 1 [] (by decide) (by decide)).toView
+               (View.WfTy (Ctx.ofPos [[0], []] 1 [] (by decide) (by decide) (by decide)).toView
                  (.nu (.at (.bnd 0) .base)))
                from
                (View.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩
                  (fun _ => (View.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base)))),
              (List.forall_mem_cons.mpr
                ⟨(show
-                  (View.WfTy (Ctx.ofPos [[0], []] 1 [] (by decide) (by decide)).toView
+                  (View.WfTy (Ctx.ofPos [[0], []] 1 [] (by decide) (by decide) (by decide)).toView
                     (.nu (.at (.bnd 0) .base)))
                   from
                   (View.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩
@@ -12989,18 +13085,20 @@ scoped instance sys : ModalSys where
     | _, _ => false
 
 def c0 : Ctx :=
-  Ctx.ofTy [([0], []), ([], [(.dia .base), (.dia .base)])] 1 [] (by decide) (by decide)
+  Ctx.ofTy [([0], []), ([], [(.dia .base), (.dia .base)])] 1 [] (by decide) (by decide) (by decide)
     (List.forall_mem_cons.mpr
       ⟨(fun _ h => by cases h),
        (List.forall_mem_cons.mpr
          ⟨(List.forall_mem_cons.mpr
             ⟨(show
-               (View.WfTy (Ctx.ofPos [[0], []] 1 [] (by decide) (by decide)).toView (.dia .base))
+               (View.WfTy (Ctx.ofPos [[0], []] 1 [] (by decide) (by decide) (by decide)).toView
+                 (.dia .base))
                from
                (View.wfTy_dia trivial (fun _ => .base))),
              (List.forall_mem_cons.mpr
                ⟨(show
-                  (View.WfTy (Ctx.ofPos [[0], []] 1 [] (by decide) (by decide)).toView (.dia .base))
+                  (View.WfTy (Ctx.ofPos [[0], []] 1 [] (by decide) (by decide) (by decide)).toView
+                    (.dia .base))
                   from
                   (View.wfTy_dia trivial (fun _ => .base))),
                 (fun _ h => by cases h)⟩)⟩),
@@ -13207,19 +13305,20 @@ def c0 : Ctx :=
   Ctx.ofTy [([0], []), ([], [(.nu (.at (.bnd 0) .base)), (.nu (.at (.bnd 0) .base))])] 1 []
     (by decide)
     (by decide)
+    (by decide)
     (List.forall_mem_cons.mpr
       ⟨(fun _ h => by cases h),
        (List.forall_mem_cons.mpr
          ⟨(List.forall_mem_cons.mpr
             ⟨(show
-               (View.WfTy (Ctx.ofPos [[0], []] 1 [] (by decide) (by decide)).toView
+               (View.WfTy (Ctx.ofPos [[0], []] 1 [] (by decide) (by decide) (by decide)).toView
                  (.nu (.at (.bnd 0) .base)))
                from
                (View.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩
                  (fun _ => (View.wfTy_at (.up ⟨_, rfl⟩ ⟨_, rfl⟩) .base)))),
              (List.forall_mem_cons.mpr
                ⟨(show
-                  (View.WfTy (Ctx.ofPos [[0], []] 1 [] (by decide) (by decide)).toView
+                  (View.WfTy (Ctx.ofPos [[0], []] 1 [] (by decide) (by decide) (by decide)).toView
                     (.nu (.at (.bnd 0) .base)))
                   from
                   (View.wfTy_nu ⟨(by decide : 0 < 1), trivial⟩

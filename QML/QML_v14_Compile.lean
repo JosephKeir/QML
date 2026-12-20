@@ -180,15 +180,15 @@ noncomputable def Supp.val (η : Env M) (w : M.frame.W) : Supp → Option M.fram
 /-- ⭐**A typed support has values** of its type in a fitting environment. -/
 theorem Supp.val_some {η : Env M} {L : Tree} (hη : η.Fits L) (w : M.frame.W) :
     ∀ {S : Supp}, S.Typed L →
-      ∃ d : M.frame.Dom w (SemTy.ofTy (η.wsem η.ρ₀) w S.ty), Supp.val η w S = some ⟨w, _, d⟩
+      ∃ d : M.frame.Dom w (SemTy.ofTy (η.wsem η.ρ₀) S.ty), Supp.val η w S = some ⟨w, _, d⟩
   | .none, _ => ⟨PUnit.unit, rfl⟩
   | .leaf a p A, ⟨hp, hr⟩ => by
       obtain ⟨x, hx⟩ := hη.get a A hr
       have e : η.wsem η.ρ₀ a.pos = η.world p := by rw [hp]; rfl
       obtain ⟨d, hd⟩ := Frame.Obj.eq_of_eq (w := w)
-        (S := .at (η.wsem η.ρ₀ a.pos) (η.sem (η.wsem η.ρ₀ a.pos) A))
-        (S' := SemTy.ofTy (η.wsem η.ρ₀) w (.at (.free p) A))
-        rfl (by change SemTy.at _ (η.semTy η.ρ₀ _ A) = _; rw [e, Env.semTy_ofTy]; rfl) x
+        (S := .at (η.wsem η.ρ₀ a.pos) (η.sem A))
+        (S' := SemTy.ofTy (η.wsem η.ρ₀) (.at (.free p) A))
+        rfl (by rw [e]; rfl) x
       exact ⟨d, by simp only [Supp.val, hx, Option.map_some]; exact congrArg some hd⟩
   | .node S₁ S₂, ⟨h₁, h₂⟩ => by
       obtain ⟨x, hx⟩ := Supp.val_some hη w h₁
@@ -507,8 +507,8 @@ theorem Model.stepObj_dia_world (M : Model.{u} σ) (ws : WRef → M.frame.W) {o 
     {u : WRef} (h : M.stepObj ws o (.dia u) = some z) : z.1 = ws u := by
   obtain ⟨w, S, x⟩ := o
   cases S with
-  | dia w' G =>
-      by_cases hh : M.ext (x : M.frame.Pos w' G) (ws u)
+  | dia G =>
+      by_cases hh : M.ext (x : M.frame.Pos w G) (ws u)
       · rw [Model.stepObj_dia ws x u hh] at h
         cases h
         rfl
@@ -693,10 +693,6 @@ mutual
         have hw : o.1 = η.world V.focus := Supp.val_world ho
         change M.nuVal _ _ _ = M.nuVal o.1 _ _
         rw [hw]
-        have hG : (fun v => η.semTy (Bnd.cons v η.ρ₀) (η.world V.focus) (B.abst 0 V.c)) =
-            fun v => SemTy.ofTy (RefMap.cons v (η.wsem η.ρ₀)) (η.world V.focus) (B.abst 0 V.c) :=
-          funext fun v => by rw [Env.semTy_ofTy, Env.wsem_cons]
-        rw [hG]
         refine Model.nuVal_congr fun v hv' => ?_
         have hη' : (η.push V.c v).Fits V.child.tree := hη.push V.good V.here true hv'
         have hwf : (η.push V.c v).world V.focus = η.world V.focus :=
@@ -756,24 +752,24 @@ mutual
         intro q hq
         obtain rfl : gx = _ := Option.some.inj (hgx.symm.trans hq)
         have hq2 : η.get η.ρ₀ x = some ⟨η.world V.focus,
-            .dia (η.world V.focus) (fun v => η.semTy (Bnd.cons v η.ρ₀) v X), q⟩ := hq
+            .dia (η.semB η.ρ₀ X), q⟩ := hq
         have hxw2 : (⟨η.world V.focus, .at (η.world V.focus)
-            (.dia (η.world V.focus) (fun v => η.semTy (Bnd.cons v η.ρ₀) v X)),
+            (.dia (η.semB η.ρ₀ X)),
             (q : M.frame.Dom (η.world V.focus) (.at (η.world V.focus)
-              (.dia (η.world V.focus) (fun v => η.semTy (Bnd.cons v η.ρ₀) v X))))⟩ :
+              (.dia (η.semB η.ρ₀ X))))⟩ :
             M.frame.Obj) = ⟨η.world V.focus, U₂, ex⟩ := hxw
         have hpre : (Comb.pair .fst (.comp (.atOut (.free V.focus)) .snd) : Comb σ).eval M
             (η.wsem η.ρ₀) ⟨η.world V.focus, .prod U₁ U₂,
               ((eS, ex) : M.frame.Dom (η.world V.focus) U₁ × M.frame.Dom (η.world V.focus) U₂)⟩ =
             some ⟨η.world V.focus,
-              .prod U₁ (.dia (η.world V.focus) (fun v => η.semTy (Bnd.cons v η.ρ₀) v X)),
+              .prod U₁ (.dia (η.semB η.ρ₀ X)),
               ((eS, q) : M.frame.Dom (η.world V.focus) U₁ × M.frame.Dom (η.world V.focus)
-                (.dia (η.world V.focus) (fun v => η.semTy (Bnd.cons v η.ρ₀) v X)))⟩ := by
+                (.dia (η.semB η.ρ₀ X)))⟩ := by
           simp only [Comb.eval, Model.stepObj_fst_mk, Model.stepObj_snd_mk, Option.bind_some,
             ← hxw2, Model.stepObj_at_mk, Frame.Obj.pair_mk]
         have hpx : ∀ v, (η.push V.c v).get (η.push V.c v).ρ₀ (V.contC x) =
             M.stepObj (RefMap.upd (η.wsem η.ρ₀) V.c v) ⟨η.world V.focus,
-              .dia (η.world V.focus) (fun v => η.semTy (Bnd.cons v η.ρ₀) v X), q⟩
+              .dia (η.semB η.ρ₀ X), q⟩
               (.dia (.free V.c)) := fun v => by
           change ((η.push V.c v).get _ x).bind (M.stepObj ((η.push V.c v).wsem _) · _) = _
           rw [← (Env.Agree.push_self η (V.not_has_bd V.focus) v).get (V.good.ref hX.2).1, hq2,
@@ -781,10 +777,6 @@ mutual
           rfl
         rw [Comb.eval, hpre, Option.bind_some]
         change M.diaVal _ _ _ _ = M.diaVal (η.world V.focus) _ _ _
-        have hF : (fun v => η.semTy (Bnd.cons v η.ρ₀) v (A.abst 0 V.c)) =
-            fun v => SemTy.ofTy (RefMap.cons v (η.wsem η.ρ₀)) v (A.abst 0 V.c) :=
-          funext fun v => by rw [Env.semTy_ofTy, Env.wsem_cons]
-        rw [hF]
         refine Model.diaVal_congr (fun v _ => ?_) (fun v hv' hE => ?_)
         · rw [Env.get_ρ₀_push η (List.cons_ne_nil _ _), hpx v]
           rfl
@@ -819,7 +811,7 @@ theorem Model.Closed.full {M : Model.{u} σ} (hM : M.Closed) :
     hη.arrowW d
   rw [e η hη _ hd]
   change (G.eval M (η.wsem η.ρ₀) ⟨η.wsem η.ρ₀ (.free V.focus),
-    SemTy.ofTy (η.wsem η.ρ₀) (η.wsem η.ρ₀ (.free V.focus)) S.ty, d⟩).isSome = true
+    SemTy.ofTy (η.wsem η.ρ₀) S.ty, d⟩).isSome = true
   rw [hd']
   rfl
 

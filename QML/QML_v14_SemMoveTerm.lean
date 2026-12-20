@@ -38,21 +38,17 @@ theorem get0 (h : Along ρ ν P Q η η') {b b' : ℕ → M.frame.W} {v : Addr} 
     (fun _ h => absurd h (Nat.not_lt_zero _)) hv
 
 /-- A moved closed type has the original's meaning. -/
-theorem sem0 (h : Along ρ ν P Q η η') {w : M.frame.W} {T : Ty} (hT : T.Supp P Q 0) :
-    η'.sem w (T.move ρ ν) = η.sem w T := by
-  change η'.semTy η'.ρ₀ w (T.move ρ ν) = η.semTy η.ρ₀ w T
-  rw [Env.semTy_move h η'.ρ₀ w hT]
-  exact Env.semTy_congr (fun _ _ => rfl) (fun _ _ => rfl)
-    (fun _ h => absurd h (Nat.not_lt_zero _)) hT
+theorem sem0 (h : Along ρ ν P Q η η') {T : Ty} (hT : T.Supp P Q 0) :
+    η'.sem (T.move ρ ν) = η.sem T := by
+  change η'.semTy η'.ρ₀ (T.move ρ ν) = η.semTy η.ρ₀ T
+  rw [Env.semTy_move h η'.ρ₀ hT]
+  exact Env.semTy_congr (fun _ _ => rfl) (fun _ h => absurd h (Nat.not_lt_zero _)) hT
 
-/-- A moved family (one bound world) has the original's meaning. -/
-theorem semTy1 (h : Along ρ ν P Q η η') (v w : M.frame.W) {T : Ty} (hT : T.Supp P Q 1) :
-    η'.semTy (Bnd.cons v η'.ρ₀) w (T.move ρ ν) = η.semTy (Bnd.cons v η.ρ₀) w T := by
-  rw [Env.semTy_move h _ w hT]
-  exact Env.semTy_congr (fun _ _ => rfl) (fun _ _ => rfl) (fun i hi => by
-    cases i with
-    | zero => rfl
-    | succ i => exact absurd hi (by omega)) hT
+/-- A moved body (one bound world) has the original's meaning. -/
+theorem semB1 (h : Along ρ ν P Q η η') {T : Ty} (hT : T.Supp P Q 1) :
+    η'.semB η'.ρ₀ (T.move ρ ν) = η.semB η.ρ₀ T := by
+  rw [Env.semB_move h (k := 0) _ hT]
+  exact Env.semB_congr (fun _ _ => rfl) (k := 0) (fun _ h => absurd h (Nat.not_lt_zero _)) hT
 
 /-- ⭐**Into a new branch**, sent to the same world on both sides. -/
 theorem push {L L' : Tree} (h : Along ρ ν L.Has L.HasRoot η η') {c c' : Pos} (hc : ¬ L.Has c)
@@ -135,9 +131,8 @@ mutual
         simp only [Term.interp]
         rw [h.focus, hη.world _ V.here]
         congr 1
-        · funext v
-          rw [h.close (Term.suppTy t)]
-          exact hη.semTy1 v _ (Tree.suppTy_abst_add (Term.suppTy t))
+        · rw [h.close (Term.suppTy t)]
+          exact hη.semB1 (Tree.suppTy_abst_add (Term.suppTy t))
         · funext v
           exact Term.interp_move h.child
             (hη.push (V.not_has_bd _) (V'.not_has_bd _) (fun _ => h.tree.has) true v) t
@@ -154,9 +149,8 @@ mutual
         simp only [Term.interp]
         rw [h.focus, hη.world _ V.here]
         congr 1
-        · funext v
-          rw [h.close (Tree.openW_le V.child.tree (V.contC x) (Term.suppTy u))]
-          exact hη.semTy1 v v
+        · rw [h.close (Tree.openW_le V.child.tree (V.contC x) (Term.suppTy u))]
+          exact hη.semB1
             (Tree.suppTy_abst_add (Tree.openW_le V.child.tree (V.contC x) (Term.suppTy u)))
         · funext v
           rw [← hx.elim fun _ hX => h.contC_move hX, (hp v).get0 hy]

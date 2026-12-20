@@ -75,28 +75,28 @@ theorem SubE.val_agree {L : Tree} {bd : ℕ} (hg : L.Good bd) {η η' : Env M}
 theorem SubE.TmFits.interp (hM : M.Full) {η : Env M} {L : Tree} (hη : η.Fits L) {p : Pos}
     {V : View} {U T : Ty} (t : Term σ V U) {f : Pos → WRef} {ν : Root → Name}
     (h : SubE.TmFits L p V U f ν T) :
-    ∃ x : M.frame.Dom (η.world p) (η.sem (η.world p) T),
+    ∃ x : M.frame.Dom (η.world p) (η.sem T),
       Term.interp (η.pull (posOf f) ν) t = some ⟨_, _, x⟩ := by
   obtain ⟨x, hx⟩ := Term.interp_some hM t (hη.pull V.good h.moves)
   have hw : (η.pull (posOf f) ν).world V.focus = η.world p := by
     change η.world (posOf f V.focus) = _
     rw [← h.focus]
-  have hs : (η.pull (posOf f) ν).sem (η.world p) U = η.sem (η.world p) T := by
+  have hs : (η.pull (posOf f) ν).sem U = η.sem T := by
     rw [← h.ty]
     exact ((η.along_pull (posOf f) ν V.tree.Has V.tree.HasRoot).sem0 (Term.suppTy t)).symm
-  obtain ⟨x', hx'⟩ := Frame.Obj.eq_of_eq (S' := η.sem (η.world p) T) hw (by rw [hw]; exact hs) x
+  obtain ⟨x', hx'⟩ := Frame.Obj.eq_of_eq (S' := η.sem T) hw hs x
   exact ⟨x', hx.trans (congrArg some hx')⟩
 
 /-- ⭐**A value entry's value has its type**, in a full model. -/
 theorem SubE.val_typed (hM : M.Full) {η : Env M} {L : Tree} (hη : η.Fits L) {e : SubE σ}
     {p : Pos} {T : Ty} (he : e.Fits L p T) :
-    ∃ x : M.frame.Dom (η.world p) (η.sem (η.world p) T), SubE.val η e = some ⟨_, _, x⟩ := by
+    ∃ x : M.frame.Dom (η.world p) (η.sem T), SubE.val η e = some ⟨_, _, x⟩ := by
   cases e with
   | ren w =>
       obtain ⟨hp, hw⟩ := he
       obtain ⟨x, hx⟩ := hη.get w T hw
       have e : η.wsem η.ρ₀ w.pos = η.world p := by rw [hp]; rfl
-      obtain ⟨x', hx'⟩ := Frame.Obj.eq_of_eq (S' := η.sem (η.world p) T) e (by rw [e]) x
+      obtain ⟨x', hx'⟩ := Frame.Obj.eq_of_eq (S' := η.sem T) e rfl x
       exact ⟨x', hx.trans (congrArg some hx')⟩
   | tm V U t f ν => exact SubE.TmFits.interp hM hη t he
   | body z V U t f ν =>
@@ -401,22 +401,22 @@ end
 /-- A family read at a successor is the body opened at a branch sent there, in any environment
     agreeing on what the body mentions. -/
 theorem Env.semTy_cons_inst {η η' : Env M} {L : Tree} (h : Env.Agree L η η') {c : Pos}
-    {v w : M.frame.W} (hc : η'.world c = v) {B : Ty} (hB : B.Supp L.Has L.HasRoot 1) :
-    η.semTy (Bnd.cons v η.ρ₀) w B = η'.sem w (B.inst 0 c) := by
-  rw [η'.sem_inst_zero w B c, hc]
-  exact Env.semTy_congr h.world h.root (fun i hi => by
+    {v : M.frame.W} (hc : η'.world c = v) {B : Ty} (hB : B.Supp L.Has L.HasRoot 1) :
+    η.semTy (Bnd.cons v η.ρ₀) B = η'.sem (B.inst 0 c) := by
+  rw [η'.sem_inst_zero B c, hc]
+  exact Env.semTy_congr h.world (fun i hi => by
     cases i with
     | zero => rfl
     | succ i => exact absurd hi (by omega)) hB
 
 /-- ⭐**A type means the same in the induced environment**, which has the same worlds. -/
-theorem Subst.env_semTy (θ : Subst σ) (η : Env M) (ρ : ℕ → M.frame.W) (w : M.frame.W) (T : Ty) :
-    (θ.env η).semTy ρ w T = η.semTy ρ w T :=
-  Env.semTy_world (η := θ.env η) (η' := η) rfl ρ w T
+theorem Subst.env_semTy (θ : Subst σ) (η : Env M) (ρ : ℕ → M.frame.W) (T : Ty) :
+    (θ.env η).semTy ρ T = η.semTy ρ T :=
+  Env.semTy_world (η := θ.env η) (η' := η) rfl ρ T
 
-theorem Subst.env_sem (θ : Subst σ) (η : Env M) (w : M.frame.W) (T : Ty) :
-    (θ.env η).sem w T = η.sem w T :=
-  Subst.env_semTy θ η _ w T
+theorem Subst.env_sem (θ : Subst σ) (η : Env M) (T : Ty) :
+    (θ.env η).sem T = η.sem T :=
+  Subst.env_semTy θ η _ T
 
 /-- ⭐**The induced environment fits the source.** -/
 theorem Subst.env_fits (hM : M.Full) {θ : Subst σ} {L₀ L : Tree} {bd₀ bd : ℕ} {η : Env M}
@@ -425,9 +425,8 @@ theorem Subst.env_fits (hM : M.Full) {θ : Subst σ} {L₀ L : Tree} {bd₀ bd :
   up p b hp hb := hη.arrow (hθ.sk.arrow (.up hp hb))
   decl r T hr := by
     obtain ⟨x, hx⟩ := SubE.val_typed hM hη (hθ.decl r T hr)
-    have e := Subst.env_semTy θ η (θ.env η).ρ₀ (η.world r.pos) T
-    obtain ⟨x', hx'⟩ := Frame.Obj.eq_of_eq (S' := (θ.env η).sem ((θ.env η).world r.pos) T) rfl
-      e.symm x
+    have e := Subst.env_semTy θ η (θ.env η).ρ₀ T
+    obtain ⟨x', hx'⟩ := Frame.Obj.eq_of_eq (S' := (θ.env η).sem T) rfl e.symm x
     exact ⟨x', hx.trans (congrArg some hx')⟩
   opened y hy := by
     obtain ⟨X, hX, hf⟩ := hθ.opened y hy
@@ -485,19 +484,19 @@ theorem Subst.env_set {θ : Subst σ} {Γ Δ : Ctx} (h : θ.OnC Γ Δ) (η : Env
 
 /-! ## Terms and formulas -/
 
-/-- A `ν`-object's value, its family given at every world. -/
-theorem Model.nuVal_congr' {w : M.frame.W} {G G' : M.Fam w} (hG : ∀ v, G v = G' v)
+/-- A `ν`-object's value, its body given. -/
+theorem Model.nuVal_congr' {w : M.frame.W} {G G' : SemTy M.frame.W} (hG : G = G')
     {I I' : M.frame.W → Option M.frame.Obj} (hI : ∀ v, M.frame.R w v → I v = I' v) :
     M.nuVal w G I = M.nuVal w G' I' := by
-  obtain rfl : G = G' := funext hG
+  subst hG
   exact Model.nuVal_congr hI
 
-/-- A possible object's value, its family given at every world. -/
-theorem Model.diaVal_congr' {w : M.frame.W} {G G' : M.Fam w} (hG : ∀ v, G v = G' v)
+/-- A possible object's value, its content type given. -/
+theorem Model.diaVal_congr' {w : M.frame.W} {G G' : SemTy M.frame.W} (hG : G = G')
     {E E' : M.frame.W → Prop} (hE : ∀ v, M.frame.R w v → (E v ↔ E' v))
     {I I' : M.frame.W → Option M.frame.Obj} (hI : ∀ v, M.frame.R w v → E v → I v = I' v) :
     M.diaVal w G E I = M.diaVal w G' E' I' := by
-  obtain rfl : G = G' := funext hG
+  subst hG
   exact Model.diaVal_congr hE hI
 
 /-- An address supported by a tree reads the same under any bound worlds. -/
@@ -536,18 +535,9 @@ mutual
         rw [Term.interp_cast]
         simp only [Term.interp]
         rw [hw]
-        refine Model.nuVal_congr' (fun v => ?_) (fun v hv => ?_)
-        · have pW : Env.Agree W.tree η (η.push W.c v) :=
-            Env.Agree.push_self η (W.not_has_bd W.focus) v
-          have pV : Env.Agree V.tree (θ.env η) ((θ.env η).push V.c v) :=
-            Env.Agree.push_self (θ.env η) (V.not_has_bd V.focus) v
-          have hcW : (η.push W.c v).world W.c = v := if_pos rfl
-          have hcV : ((θ.env η).push V.c v).world V.c = v := if_pos rfl
-          rw [Env.semTy_cons_inst pW hcW
-              (Tree.suppTy_abst_add (f := true) (Term.suppTy (Term.subst h.child t))),
-            Ty.inst_abst, Env.semTy_cons_inst pV hcV (Tree.suppTy_abst_add (f := true) hsB),
-            Ty.inst_abst, ← (h.env_push η true v).sem hsB]
-          exact (Subst.env_semTy θ _ _ _ B).symm
+        refine Model.nuVal_congr' ?_ (fun v hv => ?_)
+        · rw [h.c]
+          rfl
         · have hη₁ : (η.push W.c v).Fits W.child.tree := hη.push W.good W.here true hv
           rw [Term.interp_subst hM h.child hη₁ t]
           exact Term.interp_agree t (h.env_push η true v)
@@ -581,21 +571,9 @@ mutual
         rw [Term.interp_cast]
         simp only [Term.interp]
         rw [hw]
-        refine Model.diaVal_congr' (fun v => ?_) (fun v hv => ?_) (fun v hv hE => ?_)
-        · have pW : Env.Agree W.tree η (η.push W.c v) :=
-            Env.Agree.push_self η (W.not_has_bd W.focus) v
-          have pV : Env.Agree V.tree (θ.env η) ((θ.env η).push V.c v) :=
-            Env.Agree.push_self (θ.env η) (V.not_has_bd V.focus) v
-          have hcW : (η.push W.c v).world W.c = v := if_pos rfl
-          have hcV : ((θ.env η).push V.c v).world V.c = v := if_pos rfl
-          have hA0 : V.child.tree.SuppTy A := hA.supp V.child.good V.child_has_c
-          have hA1 : W.child.tree.SuppTy A :=
-            (hA.subst h.child.ok V.child.good W.child.good V.child_has_c).supp W.child.good
-              (h.child.ok.sk.has _ V.child_has_c)
-          rw [Env.semTy_cons_inst pW hcW (Tree.suppTy_abst_add (f := true) hA1), Ty.inst_abst,
-            Env.semTy_cons_inst pV hcV (Tree.suppTy_abst_add (f := true) hA0), Ty.inst_abst,
-            ← (h.env_push η true v).sem hA0]
-          exact (Subst.env_semTy θ _ _ _ A).symm
+        refine Model.diaVal_congr' ?_ (fun v hv => ?_) (fun v hv hE => ?_)
+        · rw [h.c]
+          rfl
         · rw [key v hv]
         · have hη₁ : (η.push W.c v).Fits W.child.tree := hη.push W.good W.here true hv
           have hs : ((η.push W.c v).get (η.push W.c v).ρ₀ (W.contC (θ.at x).held)).isSome := by

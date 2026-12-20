@@ -155,7 +155,7 @@ mutual
         obtain ⟨x, hx⟩ := hη.get (.root r) .base hv.2
         have hw : η.wsem η.ρ₀ (Addr.root r).pos = η.world V.focus := by rw [hv.1]; rfl
         obtain ⟨x', hx'⟩ := Frame.Obj.eq_of_eq hw
-          (rfl : η.sem (η.wsem η.ρ₀ (Addr.root r).pos) Ty.base = SemTy.base) x
+          (rfl : η.sem Ty.base = SemTy.base) x
         change η.root r = _ at hx
         rw [hx'] at hx
         change η.root r = ((η.root r).bind (Frame.Obj.as _ .base)).map _
@@ -243,17 +243,32 @@ def FDom (A : Type u) : SemTy PUnit.{u + 1} → Type u
   | .base => A
   | .unit => PUnit
   | .prod S T => FDom A S × FDom A T
-  | .nu _ G => FDom A (G PUnit.unit)
+  | .nu B => FDom A B
   | .at _ S => FDom A S
-  | .dia _ G => FDom A (G PUnit.unit)
+  | .atB _ S => FDom A S
+  | .dia B => FDom A B
+
+/-- Opening a body keeps the full carrier (there is one world). -/
+theorem FDom_inst (A : Type u) :
+    ∀ (S : SemTy PUnit.{u + 1}) (k : ℕ) (v : PUnit), FDom A (S.inst k v) = FDom A S
+  | .base, _, _ => rfl
+  | .unit, _, _ => rfl
+  | .prod S T, k, v => congrArg₂ Prod (FDom_inst A S k v) (FDom_inst A T k v)
+  | .nu B, k, v => FDom_inst A B (k + 1) v
+  | .at _ S, k, v => FDom_inst A S k v
+  | .atB i S, k, v => by
+      change FDom A (SemTy.atInst k v i (S.inst k v)) = _
+      unfold SemTy.atInst
+      split_ifs <;> exact FDom_inst A S k v
+  | .dia B, k, v => FDom_inst A B (k + 1) v
 
 /-- ⭐**A structure's frame**: one world, related to itself, with full carriers. -/
 def Frame.fo (S : FOStruct.{u} σ) : Frame.{u} σ where
   W := PUnit
   R _ _ := True
   D _ := S.dom
-  Nec _ G := FDom S.dom (G PUnit.unit)
-  Pos _ G := FDom S.dom (G PUnit.unit)
+  Nec _ G := FDom S.dom G
+  Pos _ G := FDom S.dom G
   serial _ w := ⟨w, trivial⟩
   refl _ _ := trivial
   trans _ := fun _ _ => trivial
@@ -269,11 +284,14 @@ theorem Frame.fo.dom_eq (S : FOStruct.{u} σ) :
       rw [dom_eq S w T₁, dom_eq S w T₂]
       rfl
   | _, .unit => rfl
-  | _, .nu _ _ => rfl
+  | _, .nu _ => rfl
   | _, .at v T => by
       change (Frame.fo S).Dom v T = _
       exact dom_eq S v T
-  | _, .dia _ _ => rfl
+  | w, .atB _ T => by
+      change (Frame.fo S).Dom w T = _
+      exact dom_eq S w T
+  | _, .dia _ => rfl
 
 /-- ⭐**A structure as a one-world V14 model**: a `ν`-object's value and a possible object's
     content are the carrier's element, every possible object present. -/
@@ -281,11 +299,11 @@ def Model.fo (S : FOStruct.{u} σ) : Model.{u} σ where
   frame := Frame.fo S
   relInterp r _ args := S.rel r args
   funcInterp f _ args := S.func f args
-  ev {w G} n v _ := cast (Frame.fo.dom_eq S w (G v)).symm n
+  ev {w G} n v _ := cast ((Frame.fo.dom_eq S w _).trans (FDom_inst S.dom G 0 v)).symm n
   ev_inj h := (cast_inj _).mp (h PUnit.unit trivial)
   ext _ _ := True
   ext_R _ _ _ := trivial
-  cont {_ G} p v _ := cast (Frame.fo.dom_eq S v (G v)).symm p
+  cont {_ G} p v _ := cast ((Frame.fo.dom_eq S v _).trans (FDom_inst S.dom G 0 v)).symm p
   pos_inj _ h := (cast_inj _).mp (h PUnit.unit trivial trivial)
   ev_injK _ _ h := (cast_inj _).mp h
   cont_injK _ _ _ _ h := (cast_inj _).mp h
@@ -310,9 +328,11 @@ theorem Model.fo.obj_heq {S : FOStruct.{u} σ} {w w' : PUnit.{u + 1}} {T T' : Se
 theorem Model.fo_onto (S : FOStruct.{u} σ) : (Model.fo S).Onto := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro _ _ _ _ _ _ _ _ _ x
-    exact ⟨cast (Frame.fo.dom_eq S _ _) x, fun _ => cast_cast_self _ _ x⟩
+    exact ⟨cast ((Frame.fo.dom_eq S _ _).trans (FDom_inst _ _ 0 _)) x,
+      fun _ => cast_cast_self _ _ x⟩
   · intro _ _ _ _ _ _ _ _ _ x
-    exact ⟨cast (Frame.fo.dom_eq S _ _) x, trivial, cast_cast_self _ _ x⟩
+    exact ⟨cast ((Frame.fo.dom_eq S _ _).trans (FDom_inst _ _ 0 _)) x,
+      trivial, cast_cast_self _ _ x⟩
   · intro _ _ _ _ _ _ _ _ _ x
     exact ⟨x, fun _ _ _ => rfl⟩
   · intro _ _ _ _ _ _ _ _ _ x
@@ -323,10 +343,10 @@ theorem Model.fo_onto (S : FOStruct.{u} σ) : (Model.fo S).Onto := by
     exact ⟨x, fun _ _ => ⟨Iff.rfl, fun _ _ => rfl⟩⟩
   · intro _ _ _ _ _ _ _
     exact ⟨PUnit.unit, trivial, fun x =>
-      ⟨cast (Frame.fo.dom_eq S _ _) x, fun _ => cast_cast_self _ _ x⟩⟩
+      ⟨cast ((Frame.fo.dom_eq S _ _).trans (FDom_inst _ _ 0 _)) x, fun _ => cast_cast_self _ _ x⟩⟩
   · intro _ _ _ _ _ _ _
     exact ⟨PUnit.unit, trivial, fun x =>
-      ⟨cast (Frame.fo.dom_eq S _ _) x, trivial, cast_cast_self _ _ x⟩⟩
+      ⟨cast ((Frame.fo.dom_eq S _ _).trans (FDom_inst _ _ 0 _)) x, trivial, cast_cast_self _ _ x⟩⟩
   · intro _ _ _ _ _ _ _
     exact ⟨PUnit.unit, trivial, fun _ _ h => (cast_inj _).mp h⟩
   · intro _ _ _ _ _ _ _
@@ -374,8 +394,8 @@ mutual
         obtain ⟨o, ho⟩ := Option.isSome_iff_exists.mp (Term.interp_foM t _ hf)
         obtain ⟨x, rfl⟩ := Term.interp_typed t hf ho
         have hT := Env.sem_push η V (Term.suppTy t) PUnit.unit
-          ((η.push V.c PUnit.unit).world V.child.focus)
-        refine absurd ⟨cast ((Frame.fo.dom_eq S _ _).trans (congrArg (FDom S.dom) hT)) x,
+        refine absurd ⟨cast (((Frame.fo.dom_eq S _ _).trans (congrArg (FDom S.dom) hT)).trans
+          (FDom_inst _ _ 0 _)) x,
           fun v hv => ?_⟩ hn
         cases v
         change Term.interp _ t = _
@@ -404,8 +424,9 @@ mutual
         obtain ⟨o, ho⟩ := Option.isSome_iff_exists.mp (Term.interp_foM u _ hf)
         obtain ⟨y, rfl⟩ := Term.interp_typed u hf ho
         have hT := Env.sem_push η V (Tree.openW_le V.child.tree (V.contC x) (Term.suppTy u))
-          PUnit.unit ((η.push V.c PUnit.unit).world (V.diaBody x hx).focus)
-        refine absurd ⟨cast ((Frame.fo.dom_eq S _ _).trans (congrArg (FDom S.dom) hT)) y,
+          PUnit.unit
+        refine absurd ⟨cast (((Frame.fo.dom_eq S _ _).trans (congrArg (FDom S.dom) hT)).trans
+          (FDom_inst _ _ 0 _)) y,
           fun v => ⟨fun _ => ⟨trivial, present v⟩, fun _ => trivial⟩, fun v hv => ?_⟩ hn
         cases v
         change Term.interp _ u = _
@@ -493,7 +514,7 @@ theorem WFF.proof_of_foValid {Γ : Ctx} {φ : WFF σ Γ} (hφ : φ.IsFO)
   rw [hx]
   have hw : η.world r.pos = η.world Γ.focus := by rw [hr]
   obtain ⟨x', hx'⟩ := Frame.Obj.eq_of_eq hw
-    (rfl : η.sem (η.world r.pos) Ty.base = SemTy.base) x
+    (rfl : η.sem Ty.base = SemTy.base) x
   rw [hx', Option.bind_some]
   change (Frame.Obj.as (η.world Γ.focus) SemTy.base ⟨η.world Γ.focus, SemTy.base, x'⟩).isSome
   rw [Frame.Obj.as_self]

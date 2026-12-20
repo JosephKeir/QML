@@ -99,7 +99,7 @@ theorem wfTy_on {Δ : Ctx} {n : ℕ} (hin : Δ.In (g.C n)) {T : Ty} (hT : Δ.toV
 theorem term_of_obj (H : Henk g S) {Δ : Ctx} {n : ℕ} (hin : Δ.In (g.C n)) {T : Ty}
     (hT : Δ.toView.WfTy T)
     (x : (frame g S hSer).Dom ((env H hSer).world Δ.focus)
-      ((env H hSer).sem ((env H hSer).world Δ.focus) T)) :
+      ((env H hSer).sem T)) :
     ∃ m, ∃ hinm : Δ.In (g.C m),
       ∃ t : Term σ (Δ.on (g.C m) hinm).toView (T.move (fun p => p) (fun r => r.name)),
         Term.interp (env H hSer) t = some ⟨_, _, x⟩ := by
@@ -108,15 +108,15 @@ theorem term_of_obj (H : Henk g S) {Δ : Ctx} {n : ℕ} (hin : Δ.In (g.C n)) {T
   have hwf : (g.L n).WfTy (wd g Δ.focus).1 T := by
     rw [wd_stage hf]
     exact Tree.WfTy.mono hT hin.tree
-  obtain ⟨m, h, t, ht⟩ := exists_val (S := S) (hSer := hSer) H.fresh T hw hwf
-    (cast (congrArg ((frame g S hSer).Dom _) (env_sem H _ T)) x)
+  obtain ⟨m, h, t, ht⟩ := exists_val (S := S) (hSer := hSer) T hw hwf
+    (cast (congrArg ((frame g S hSer).Dom _) (env_sem H T)) x)
   have hinm : Δ.In (g.C (max n m)) := hin.up (Nat.le_max_left n m)
   have M₀ : (g.cx m (wd g Δ.focus).1 h).toView.Moves (fun p => p)
       (Δ.on (g.C (max n m)) hinm).toView (fun r => r.name) :=
     ⟨(congrArg Subtype.val (wd_stage hf)).symm, Tree.Moves.of_le (g.mono (Nat.le_max_right n m))⟩
   refine ⟨max n m, hinm, Term.move M₀ t, ?_⟩
   rw [Term.interp_move M₀ ⟨fun _ _ => rfl, fun _ _ => rfl⟩ t, interp_stage H h t]
-  exact congrArg some (obj_eq (F := frame g S hSer) (env_sem H _ T).symm
+  exact congrArg some (obj_eq (F := frame g S hSer) (env_sem H T).symm
     ((heq_of_eq ht).symm.trans (cast_heq _ x)))
 
 /-- A possible content present in the canonical environment is opened at some stage. -/
@@ -330,7 +330,7 @@ theorem truth_ex {Δ : Ctx} (hl : Δ.Lim g) {T : Ty} {hT : Δ.toView.WfTy T}
     have h3 := (sat_instFresh hM (Γ := Δ.on (g.C k') hx) (env_fits H k') _ x).mp h2
     have h4 := (sat_bind_wk (env H hSer) (Ctx.inc_on hx) (wfTy_on hx hT) φ _).mp h3
     obtain ⟨x', hx'⟩ := Frame.Obj.eq_of_eq (F := frame g S hSer) rfl
-      (congrArg ((env H hSer).sem _) (Ty.move_id T)) x
+      (congrArg (env H hSer).sem (Ty.move_id T)) x
     rw [hx'] at h4
     exact ⟨x', h4⟩
 
@@ -354,7 +354,7 @@ theorem truth_all {Δ : Ctx} (hl : Δ.Lim g) {T : Ty} {hT : Δ.toView.WfTy T}
       ((sat_instFresh hM (Γ := Δ.on (g.C k') hx) (env_fits H k') _ x).mpr
         ((sat_bind_wk (env H hSer) (Ctx.inc_on hx) (wfTy_on hx hT) φ _).mpr ?_))
     obtain ⟨x', hx'⟩ := Frame.Obj.eq_of_eq (F := frame g S hSer) rfl
-      (congrArg ((env H hSer).sem _) (Ty.move_id T)) x
+      (congrArg (env H hSer).sem (Ty.move_id T)) x
     rw [hx']
     exact hs x'
   · intro h x

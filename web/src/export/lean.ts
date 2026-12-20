@@ -467,12 +467,12 @@ class Exporter {
       n = `c${this.ctxNames.size}`;
       this.ctxNames.set(k, n);
       const t = this.mode === 'to'
-        ? app('Ctx.ofTO', this.pairsT(c), String(c.bd), plit(c.focus), '(by decide)', '(by decide)', this.entsWf(c),
+        ? app('Ctx.ofTO', this.pairsT(c), String(c.bd), plit(c.focus), '(by decide)', '(by decide)', '(by decide)', this.entsWf(c),
           this.openWf(c))
         : this.mode === 'ty'
-        ? app('Ctx.ofTy', this.pairs(c), String(c.bd), plit(c.focus), '(by decide)', '(by decide)', this.entsWf(c))
-        : this.ent ? app('Ctx.ofEnt', this.pairs(c), String(c.bd), plit(c.focus), '(by decide)', '(by decide)')
-          : app('Ctx.ofPos', pslit(c.ps), String(c.bd), plit(c.focus), '(by decide)', '(by decide)');
+        ? app('Ctx.ofTy', this.pairs(c), String(c.bd), plit(c.focus), '(by decide)', '(by decide)', '(by decide)', this.entsWf(c))
+        : this.ent ? app('Ctx.ofEnt', this.pairs(c), String(c.bd), plit(c.focus), '(by decide)', '(by decide)', '(by decide)')
+          : app('Ctx.ofPos', pslit(c.ps), String(c.bd), plit(c.focus), '(by decide)', '(by decide)', '(by decide)');
       this.out.push(`def ${n} : Ctx :=\n  ${render(t, 2, true)}`);
     }
     return n;
@@ -488,7 +488,7 @@ class Exporter {
       let inner: T = none;
       const ts = entList(c, p);
       for (let j = ts.length - 1; j >= 0; j--) {
-        const v = app('Ctx.ofPos', pslit(c.ps), String(c.bd), plit(p), '(by decide)', '(by decide)');
+        const v = app('Ctx.ofPos', pslit(c.ps), String(c.bd), plit(p), '(by decide)', '(by decide)', '(by decide)');
         const pf = app('show', app('View.WfTy', `${flat(v)}.toView`, ltyLean(ts[j])), 'from',
           this.wfTy(ts[j], { ps: c.ps, bd: c.bd, focus: p, frozen: new Set(), expr: null, op: {} }));
         inner = app('List.forall_mem_cons.mpr', anon(pf, inner));

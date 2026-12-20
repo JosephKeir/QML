@@ -54,26 +54,35 @@ theorem get_move (h : Along ρ ν P Q η η') (b : ℕ → M.frame.W) {k : ℕ} 
       · exact wsem_move h b hv.2
       · exact wsem_move h b hv.2
 
+/-- A move is a mapped type. -/
+theorem _root_.V14.Ty.move_mapR (ρ : Pos → Pos) (ν : Root → Name) :
+    ∀ (j : ℕ) (A : Ty), A.move ρ ν = A.mapR (fun _ => WRef.move ρ) j
+  | _, .base => rfl
+  | _, .unit => rfl
+  | j, .prod A B => by simp only [Ty.move, Ty.mapR, Ty.move_mapR ρ ν j A, Ty.move_mapR ρ ν j B]
+  | j, .nu B => by simp only [Ty.move, Ty.mapR, Ty.move_mapR ρ ν (j + 1) B]
+  | j, .at _ A => by simp only [Ty.move, Ty.mapR, Ty.move_mapR ρ ν j A]
+  | j, .dia A => by simp only [Ty.move, Ty.mapR, Ty.move_mapR ρ ν (j + 1) A]
+
 /-- ⭐**A moved type has the original's meaning.** -/
-theorem semTy_move (h : Along ρ ν P Q η η') :
-    ∀ {k : ℕ} (b : ℕ → M.frame.W) (w : M.frame.W) {A : Ty}, A.Supp P Q k →
-      η'.semTy b w (A.move ρ ν) = η.semTy b w A
-  | _, _, _, .base, _ => rfl
-  | _, _, _, .unit, _ => rfl
-  | _, b, w, .prod _ _, hA => by
-      simp only [Ty.move, semTy, semTy_move h b w hA.1, semTy_move h b w hA.2]
-  | k, b, w, .nu _, hA => by
-      simp only [Ty.move, semTy]
-      congr 1
-      funext v
-      exact semTy_move (k := k + 1) h _ w hA
-  | _, b, _, .at _ _, hA => by
-      simp only [Ty.move, semTy, wsem_move h b hA.1, semTy_move h b _ hA.2]
-  | k, b, w, .dia _, hA => by
-      simp only [Ty.move, semTy]
-      congr 1
-      funext v
-      exact semTy_move (k := k + 1) h _ v hA
+theorem semTy_move (h : Along ρ ν P Q η η') {k : ℕ} (b : ℕ → M.frame.W) {A : Ty}
+    (hA : A.Supp P Q k) : η'.semTy b (A.move ρ ν) = η.semTy b A := by
+  rw [semTy, semTy, Ty.move_mapR ρ ν 0]
+  refine SemTy.ofTy_mapR _ (P := fun j r => r.Supp P (k + j)) (fun j r S hr => ?_) A
+    (Ty.Supp.refsOn 0 A hA)
+  cases r with
+  | free q => exact congrArg (SemTy.at · S) (h.world q hr)
+  | bnd i => rfl
+
+/-- A moved body has the original's meaning. -/
+theorem semB_move (h : Along ρ ν P Q η η') {k : ℕ} (b : ℕ → M.frame.W) {A : Ty}
+    (hA : A.Supp P Q (k + 1)) : η'.semB b (A.move ρ ν) = η.semB b A := by
+  rw [semB, semB, Ty.move_mapR ρ ν 1]
+  refine SemTy.ofTyK_mapR _ (P := fun j r => r.Supp P (k + j)) (fun j r S hr => ?_) 1 A
+    (Ty.Supp.refsOn 1 A hA)
+  cases r with
+  | free q => exact congrArg (SemTy.at · S) (h.world q hr)
+  | bnd i => rfl
 
 end Env
 

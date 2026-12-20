@@ -66,63 +66,55 @@ theorem get_congr {P : Pos → Prop} {Q : Root → Prop} {k : ℕ} {η η' : Env
       · exact wsem_congr hw hρ h.2
       · exact wsem_congr hw hρ h.2
 
+/-- ⭐**A type's meaning depends only on what it mentions**: maps of references agreeing on
+    what it can mention give it one meaning, under any number of binders. -/
+theorem _root_.V14.SemTy.ofTyK_congr_supp {W : Type u} {P : Pos → Prop} {Q : Root → Prop}
+    {k : ℕ} {ws₁ ws₂ : WRef → W} (h : ∀ r, r.Supp P k → ws₁ r = ws₂ r) (j : ℕ) (A : Ty)
+    (hA : A.Supp P Q (k + j)) : SemTy.ofTyK ws₁ j A = SemTy.ofTyK ws₂ j A := by
+  conv => lhs; rw [← Ty.mapR_id j A]
+  refine SemTy.ofTyK_mapR _ (P := fun j r => r.Supp P (k + j)) (fun j' r S hr => ?_) j A
+    (Ty.Supp.refsOn j A hA)
+  cases r with
+  | free q => simp [h (.free q) hr]
+  | bnd i =>
+      by_cases hi : i < j'
+      · simp [hi]
+      · simp only [SemTy.atRef_bnd, hi, if_false]
+        rw [h (.bnd (i - j')) (show i - j' < k by simp only [WRef.Supp] at hr; omega)]
+
+/-- The same outside every binder. -/
+theorem _root_.V14.SemTy.ofTy_congr_supp {W : Type u} {P : Pos → Prop} {Q : Root → Prop}
+    {k : ℕ} {ws₁ ws₂ : WRef → W} (h : ∀ r, r.Supp P k → ws₁ r = ws₂ r) (A : Ty)
+    (hA : A.Supp P Q k) : SemTy.ofTy ws₁ A = SemTy.ofTy ws₂ A := by
+  rw [← SemTy.ofTyK_zero, ← SemTy.ofTyK_zero, SemTy.ofTyK_congr_supp h 0 A hA]
+
 /-- ⭐**A type's meaning depends only on what it mentions.** -/
 theorem semTy_congr {P : Pos → Prop} {Q : Root → Prop} {η η' : Env M}
-    (hw : ∀ q, P q → η.world q = η'.world q) (hr : ∀ r, Q r → η.root r = η'.root r) :
-    ∀ {k : ℕ} {ρ ρ' : ℕ → M.frame.W} {w : M.frame.W} {A : Ty}, (∀ i, i < k → ρ i = ρ' i) →
-      A.Supp P Q k → η.semTy ρ w A = η'.semTy ρ' w A
-  | _, _, _, _, .base, _, _ => rfl
-  | _, _, _, _, .unit, _, _ => rfl
-  | _, _, _, _, .prod _ _, hρ, h => by
-      simp only [semTy, semTy_congr hw hr hρ h.1, semTy_congr hw hr hρ h.2]
-  | k, ρ, ρ', w, .nu B, hρ, h => by
-      simp only [semTy]
-      congr 1
-      funext v
-      refine semTy_congr hw hr (k := k + 1) (fun i hi => ?_) h
-      cases i with
-      | zero => rfl
-      | succ i => exact hρ i (Nat.lt_of_succ_lt_succ hi)
-  | _, _, _, _, .at _ _, hρ, h => by
-      simp only [semTy, wsem_congr hw hρ h.1, semTy_congr hw hr hρ h.2]
-  | k, ρ, ρ', w, .dia A, hρ, h => by
-      simp only [semTy]
-      congr 1
-      funext v
-      refine semTy_congr hw hr (k := k + 1) (fun i hi => ?_) h
-      cases i with
-      | zero => rfl
-      | succ i => exact hρ i (Nat.lt_of_succ_lt_succ hi)
+    (hw : ∀ q, P q → η.world q = η'.world q) {k : ℕ} {ρ ρ' : ℕ → M.frame.W} {A : Ty}
+    (hρ : ∀ i, i < k → ρ i = ρ' i) (h : A.Supp P Q k) : η.semTy ρ A = η'.semTy ρ' A :=
+  SemTy.ofTy_congr_supp (fun _ hr => wsem_congr hw hρ hr) A h
+
+/-- ⭐**A body's meaning depends only on what it mentions.** -/
+theorem semB_congr {P : Pos → Prop} {Q : Root → Prop} {η η' : Env M}
+    (hw : ∀ q, P q → η.world q = η'.world q) {k : ℕ} {ρ ρ' : ℕ → M.frame.W} {A : Ty}
+    (hρ : ∀ i, i < k → ρ i = ρ' i) (h : A.Supp P Q (k + 1)) : η.semB ρ A = η'.semB ρ' A :=
+  SemTy.ofTyK_congr_supp (fun _ hr => wsem_congr hw hρ hr) 1 A h
 
 /-- ⭐**A type's meaning depends only on the worlds**: no type mentions an object. -/
-theorem semTy_world {η η' : Env M} (h : η.world = η'.world) :
-    ∀ (ρ : ℕ → M.frame.W) (w : M.frame.W) (A : Ty), η.semTy ρ w A = η'.semTy ρ w A
-  | _, _, .base => rfl
-  | _, _, .unit => rfl
-  | ρ, w, .prod A B => by simp only [semTy, semTy_world h ρ w A, semTy_world h ρ w B]
-  | ρ, w, .nu B => by
-      simp only [semTy]
-      congr 1
-      funext v
-      exact semTy_world h _ w B
-  | ρ, _, .at u A => by
-      have hu : η.wsem ρ u = η'.wsem ρ u := by cases u <;> simp only [wsem, h]
-      simp only [semTy, hu, semTy_world h ρ _ A]
-  | ρ, _, .dia A => by
-      simp only [semTy]
-      congr 1
-      funext v
-      exact semTy_world h _ v A
+theorem semTy_world {η η' : Env M} (h : η.world = η'.world) (ρ : ℕ → M.frame.W) (A : Ty) :
+    η.semTy ρ A = η'.semTy ρ A := by
+  have e : η.wsem ρ = η'.wsem ρ := by funext u; cases u <;> simp only [wsem, h]
+  rw [semTy, semTy, e]
 
 /-- ⭐**Closing**: a closed type `B` in an environment sending `c` to `v` means what `B` closed
     over `c` means at `v`, in any environment agreeing elsewhere on what `B` mentions. -/
 theorem semTy_abst {P : Pos → Prop} {Q : Root → Prop} {η η' : Env M} {c : Pos} {v : M.frame.W}
     (hc : η'.world c = v) (hw : ∀ q, q ≠ c → P q → η.world q = η'.world q)
-    (hr : ∀ r, Q r → η.root r = η'.root r) (ρ : ℕ → M.frame.W) (w : M.frame.W) {B : Ty}
-    (hB : B.Supp P Q 0) : η'.semTy ρ w B = η.semTy (Bnd.cons v ρ) w (B.abst 0 c) := by
+    (ρ : ℕ → M.frame.W) {B : Ty}
+    (hB : B.Supp P Q 0) : η'.semTy ρ B = η.semTy (Bnd.cons v ρ) (B.abst 0 c) := by
   conv_lhs => rw [← Ty.inst_abst 0 c B]
   rw [semTy_inst, Bnd.ins_zero, hc]
-  exact (semTy_congr (fun q hq => hw q hq.1 hq.2) hr (fun _ _ => rfl)
+  exact (semTy_congr (fun q hq => hw q hq.1 hq.2) (fun _ _ => rfl)
     (Ty.Supp.abst (Nat.le_refl 0) hB)).symm
 
 end Env
@@ -144,9 +136,9 @@ theorem mono {L L' : Tree} {η η' : Env M} (h : Env.Agree L η η') (hh : ∀ q
   ⟨fun q hq => h.world q (hh q hq), fun r hr' => h.root r (hr r hr')⟩
 
 /-- A type supported by the tree has one meaning. -/
-theorem sem {L : Tree} {η η' : Env M} (h : Env.Agree L η η') {w : M.frame.W} {T : Ty}
-    (hT : L.SuppTy T) : η.sem w T = η'.sem w T :=
-  Env.semTy_congr h.world h.root (fun _ h => absurd h (Nat.not_lt_zero _)) hT
+theorem sem {L : Tree} {η η' : Env M} (h : Env.Agree L η η') {T : Ty}
+    (hT : L.SuppTy T) : η.sem T = η'.sem T :=
+  Env.semTy_congr h.world (fun _ h => absurd h (Nat.not_lt_zero _)) hT
 
 /-- An address supported by the tree has one value. -/
 theorem get {L : Tree} {η η' : Env M} (h : Env.Agree L η η') {v : Addr} (hv : L.SuppAddr v) :
@@ -221,11 +213,7 @@ mutual
         simp only [Term.interp]
         rw [h.world _ V.here]
         congr 1
-        · funext v
-          exact Env.semTy_congr h.world h.root (k := 1) (fun i hi => by
-            cases i with
-            | zero => rfl
-            | succ i => exact absurd hi (by omega)) hB
+        · exact Env.semB_congr h.world (k := 0) (fun _ hi => absurd hi (by omega)) hB
         · funext v
           exact Term.interp_agree t (h.push _ true v)
     | V, _, .atm _ _ u, h => by
@@ -239,11 +227,7 @@ mutual
         simp only [Term.interp]
         rw [h.world _ V.here]
         congr 1
-        · funext v
-          exact Env.semTy_congr h.world h.root (k := 1) (fun i hi => by
-            cases i with
-            | zero => rfl
-            | succ i => exact absurd hi (by omega)) hA
+        · exact Env.semB_congr h.world (k := 0) (fun _ hi => absurd hi (by omega)) hA
         · funext v
           rw [Env.get_congr (h.push V.c true v).world (h.push V.c true v).root
             (fun _ h => absurd h (Nat.not_lt_zero _)) hy]

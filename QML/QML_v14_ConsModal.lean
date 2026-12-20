@@ -134,18 +134,20 @@ def pt : (S : SemTy (Frame.kripke K).W) → (w : (Frame.kripke K).W) → (Frame.
   | .base, _ => PUnit.unit
   | .unit, _ => PUnit.unit
   | .prod S T, w => (pt S w, pt T w)
-  | .nu _ _, _ => PUnit.unit
+  | .nu _, _ => PUnit.unit
   | .at v S, _ => pt S v
-  | .dia _ _, _ => PUnit.unit
+  | .atB _ S, w => pt S w
+  | .dia _, _ => PUnit.unit
 
 theorem eq : ∀ {S : SemTy (Frame.kripke K).W} {w : (Frame.kripke K).W}
     (x y : (Frame.kripke K).Dom w S), x = y
   | .base, _, _, _ => rfl
   | .unit, _, _, _ => rfl
   | .prod _ _, _, x, y => Prod.ext (eq x.1 y.1) (eq x.2 y.2)
-  | .nu _ _, _, _, _ => rfl
+  | .nu _, _, _, _ => rfl
   | .at v S, _, x, y => eq (S := S) (w := v) x y
-  | .dia _ _, _, _, _ => rfl
+  | .atB _ S, w, x, y => eq (S := S) (w := w) x y
+  | .dia _, _, _, _ => rfl
 
 /-- Two objects of the same world and type are the same. -/
 theorem obj_eq {w w' : (Frame.kripke K).W} {S S' : SemTy (Frame.kripke K).W}
@@ -261,7 +263,7 @@ mutual
         have hw : (η.push V.c v).world V.child.focus = η.world V.focus :=
           if_neg fun e => List.cons_ne_self _ _ e.symm
         exact congrArg some (Frame.kripke.obj_eq _ _ hw
-          (by rw [hw]; exact Env.sem_push η V (Term.suppTy t) v _))
+          (Env.sem_push η V (Term.suppTy t) v))
     | _, _, .atm _ _ u, η, hη => by
         simp only [Term.interp, Option.isSome_map]
         exact Term.interp_kripke u η hη
@@ -292,9 +294,8 @@ mutual
         change Term.interp _ u = _
         rw [ho]
         have hw : (η.push V.c v).world (V.diaBody x hx).focus = v := if_pos rfl
-        exact congrArg some (Frame.kripke.obj_eq _ _ hw (by
-          rw [hw]
-          exact Env.sem_push η V (Tree.openW_le V.child.tree (V.contC x) (Term.suppTy u)) v _))
+        exact congrArg some (Frame.kripke.obj_eq _ _ hw 
+          (Env.sem_push η V (Tree.openW_le V.child.tree (V.contC x) (Term.suppTy u)) v))
 end
 
 /-- ⭐**The Kripke model is full.** -/

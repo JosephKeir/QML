@@ -254,11 +254,10 @@ theorem realises_app (u : WRef) (B : Ty) : Realises H hSer (.app u) (.nu B) (B.i
   have ha' : (g.L n).Arrow (ρ (f x)) (ρ (f u)) := N.arrow ha
   have M : View.Moves ρ ⟨V.tree, V.bd, f x, V.good, hp⟩
       (stageAt g n (ρ (f x)) (N.has hp)) ν := ⟨rfl, N⟩
-  refine Eq.trans (Model.stepObj_app_eq (model g S H hSer) ws (w := ⟨ρ (f x), n, N.has hp⟩) _ _ u
+  refine Eq.trans (Model.stepObj_app_eq (model g S H hSer) ws (w := ⟨ρ (f x), n, N.has hp⟩) _ u
     (⟨ρ (f u), n, hu⟩ : g.World) ((hws u hW).trans (wd_stage hu)) ⟨n, ha'⟩) ?_
   refine congrArg some (obj_eq (F := frame g S hSer) ?_ ?_)
-  · change SemTy.ofTy (RefMap.cons _ (ws₀ g)) _ _ = csem g _ _
-    rw [← csem_inst, Ty.inst_move]
+  · rw [← csem_inst, Ty.inst_move]
   · refine (heq_of_eq (ev_val (S := S) (hSer := hSer) (w := ⟨ρ (f x), n, N.has hp⟩) rfl
       (Term.move M t) (⟨ρ (f u), n, hu⟩ : g.World) ⟨n, ha'⟩ ha')).trans ?_
     refine (cast_heq _ _).trans (val_heq (Ty.inst_move _ _ _ _ _).symm ?_)
@@ -334,39 +333,35 @@ theorem gom_castT {L : Tree} {bd : ℕ} {hg : L.Good bd} {ρ : Pos → Pos} {ν 
 theorem gom_stage {L : Tree} {bd : ℕ} {hg : L.Good bd} {ρ : Pos → Pos} {ν : Root → Name}
     {n : ℕ} (N : Tree.Moves ρ L (g.L n) ν) {p : Pos} {T : Ty} (G : GTb σ L bd hg p T)
     (hp : L.Has p) :
-    gom (S := S) (hSer := hSer) N G = ⟨⟨ρ p, n, N.has hp⟩, csem g ⟨ρ p, n, N.has hp⟩ (T.move ρ ν),
+    gom (S := S) (hSer := hSer) N G = ⟨⟨ρ p, n, N.has hp⟩, csem g (T.move ρ ν),
       cast (dom_eq (N.has hp) _).symm (gm N G)⟩ := by
   have := obj_wd (S := S) (hSer := hSer) (N.has hp) (T.move ρ ν)
     (cast (dom_eq (N.has hp) _).symm (gm (S := S) (hSer := hSer) N G))
   rw [cast_cast, cast_eq] at this
   exact this
 
-theorem nec_mk {w : g.World} {B : Ty} {F : g.World → SemTy g.World}
-    (hB : (fun v => SemTy.ofTy (RefMap.cons v (ws₀ g)) w B) = F)
+theorem nec_mk {w : g.World} {B : Ty} {F : SemTy g.World}
+    (hB : csemB g B = F)
     (q : Obj (σ := σ) g S w.1 (.nu B)) :
-    (⟨w, .nu w F, (⟨⟨B, hB⟩, q⟩ : (frame g S hSer).Nec w F)⟩ : (frame g S hSer).Obj) =
-      ⟨w, csem g w (.nu B), (⟨⟨B, rfl⟩, q⟩ : (frame g S hSer).Nec w _)⟩ := by
+    (⟨w, .nu F, (⟨⟨B, hB⟩, q⟩ : (frame g S hSer).Nec w F)⟩ : (frame g S hSer).Obj) =
+      ⟨w, csem g (.nu B), (⟨⟨B, rfl⟩, q⟩ : (frame g S hSer).Nec w _)⟩ := by
   subst hB
   rfl
 
-/-- A body renamed and moved means, as a family, the body under the references' worlds. -/
+/-- A body renamed and moved means the body under the references' worlds. -/
 theorem fam_ren {Rel : WRef → Prop} {f : WRef → Pos} {ρ : Pos → Pos} {ν : Root → Name}
     {ws : WRef → g.World} (hws : ∀ r, Rel r → ws r = wd g (ρ (f r))) {B₀ : Ty}
-    (hB : B₀.Within Rel 1) (w : g.World) :
-    (fun v => SemTy.ofTy (RefMap.cons v (ws₀ g)) w ((B₀.ren f 1).move ρ ν)) =
-      fun v => SemTy.ofTy (RefMap.cons v ws) w B₀ := by
-  funext v
+    (hB : B₀.Within Rel 1) :
+    csemB g ((B₀.ren f 1).move ρ ν) = SemTy.ofTyK ws 1 B₀ := by
   rw [Ty.move_ren]
-  refine SemTy.ofTy_ren _ 1 _ _ w B₀ hB (SemTy.ofTy_ren_lift (fun r hr => ?_) v)
-  rw [WRef.ren_zero]
-  exact (hws r (WRef.within_zero.mp hr)).symm
+  exact SemTy.ofTyK_ren _ (fun r hr => (hws r hr).symm) 1 B₀ hB
 
-theorem model_ev {w : g.World} {F : g.World → SemTy g.World} (q : (frame g S hSer).Nec w F)
+theorem model_ev {w : g.World} {F : SemTy g.World} (q : (frame g S hSer).Nec w F)
     (v : g.World) (hv : Acc g w.1 v.1) : (model g S H hSer).ev q v hv = ev q v hv := rfl
 
 /-- A stage term's object, with its type's meaning rewritten. -/
 theorem tob_eq {n : ℕ} {p : Pos} {h : (g.L n).Has p} {T : Ty} (t : Term σ (g.cx n p h).toView T)
-    {F' : SemTy g.World} (e : csem g ⟨p, n, h⟩ T = F') :
+    {F' : SemTy g.World} (e : csem g T = F') :
     tob (S := S) (hSer := hSer) t = ⟨⟨p, n, h⟩, F',
       cast (congrArg ((frame g S hSer).Dom ⟨p, n, h⟩) e) (val (S := S) (hSer := hSer) T t)⟩ := by
   subst e
@@ -436,7 +431,7 @@ theorem realises_nuLam {c : Pos} {P : Comb σ} {E B : Ty} (hE : E.Avoids c)
   have eTyL : ∀ l, (((B.abst 0 c).ren f 1).move ρ ν).inst 0 l =
       (B.ren (RefPos.upd f c (V.bd :: f x)) 0).move (upd ρ (V.bd :: f x) l) ν := fun l => by
     rw [Ty.nu_inst_upd hX, hXi]
-  have hF := fam_ren (g := g) (ν := ν) hws (Ty.within_abst hBW) ⟨ρ (f x), n, hpn⟩
+  have hF := fam_ren (g := g) (ν := ν) hws (Ty.within_abst hBW)
   have M : View.Moves ρ (V.at (f x) hp) (stageAt g n (ρ (f x)) hpn) ν := ⟨rfl, N⟩
   rw [gom_stage N G hp, gom_piece N hp _ _ rfl]
   rw [Comb.eval]
@@ -480,7 +475,7 @@ theorem realises_nuLam {c : Pos} {P : Comb σ} {E B : Ty} (hE : E.Avoids c)
         (stageAt g n _ hpn).here ham (fun e => by cases e)⟩
   refine (tob_move_pos (upd_ne (V.ne_newAt hp (f x))) _ M₃ _).trans
     ((tob_heq rfl (eTyL v.1).symm ?_).trans
-      (tob_eq _ ((csem_inst _ v _).trans (congrFun hF v))))
+      (tob_eq _ ((csem_inst v _).trans (congrArg (SemTy.inst 0 v) hF))))
   set body := GT.toTerm (GT.castP hfx Gb) (Eq.mp (congrArg (fun q => Ty.SpineL _ q _) hfx) hs)
     (V.at (f x) hp).child.here with hbody
   set tN := (congrArg Ty.nu eT) ▸ Term.nutm (V := V.at (f x) hp) body with htN
@@ -515,11 +510,11 @@ theorem _root_.V14.Tree.WfTy.of_sk {L : Tree} {p : Pos} {A : Ty} (hA : L.WfTy p 
     exact .dia fun b hb f => ih b (fun q hq => hb q (h.has q hq)) f
       (h.add (fun h' => hb _ h' List.mem_cons_self) f)
 
-theorem pos_mk {w : g.World} {A : Ty} {F : g.World → SemTy g.World}
-    (hA : (fun v => SemTy.ofTy (RefMap.cons v (ws₀ g)) v A) = F)
+theorem pos_mk {w : g.World} {A : Ty} {F : SemTy g.World}
+    (hA : csemB g A = F)
     (q : Obj (σ := σ) g S w.1 (.dia A)) :
-    (⟨w, .dia w F, (⟨⟨A, hA⟩, q⟩ : (frame g S hSer).Pos w F)⟩ : (frame g S hSer).Obj) =
-      ⟨w, csem g w (.dia A), (⟨⟨A, rfl⟩, q⟩ : (frame g S hSer).Pos w _)⟩ := by
+    (⟨w, .dia F, (⟨⟨A, hA⟩, q⟩ : (frame g S hSer).Pos w F)⟩ : (frame g S hSer).Obj) =
+      ⟨w, csem g (.dia A), (⟨⟨A, rfl⟩, q⟩ : (frame g S hSer).Pos w _)⟩ := by
   subst hA
   rfl
 
@@ -549,7 +544,7 @@ theorem stepObj_dia_some {n : ℕ} {p : Pos} {h : (g.L n).Has p} {A : Ty}
     (s : Term σ (g.cx n p h).toView (.dia A)) (ws : WRef → g.World) (u : WRef)
     (hp : posExt g S (ob s) (ws u).1) :
     (model g S H hSer).stepObj ws (tob (S := S) (hSer := hSer) s) (.dia u) =
-      some ⟨ws u, SemTy.ofTy (RefMap.cons (ws u) (ws₀ g)) (ws u) A,
+      some ⟨ws u, (csemB g A).inst 0 (ws u),
         cont H (hSer := hSer) (⟨⟨A, rfl⟩, ob s⟩ : (frame g S hSer).Pos ⟨p, n, h⟩ _) (ws u) hp⟩ :=
   dif_pos hp
 
@@ -605,12 +600,12 @@ theorem stepObj_dia_some' {n : ℕ} {p : Pos} {h : (g.L n).Has p} {A : Ty}
     (s : Term σ (g.cx n p h).toView (.dia A)) (ws : WRef → g.World) (u : WRef) {v : g.World}
     (hu : ws u = v) (hp : posExt g S (ob s) v.1) :
     (model g S H hSer).stepObj ws (tob (S := S) (hSer := hSer) s) (.dia u) =
-      some ⟨v, SemTy.ofTy (RefMap.cons v (ws₀ g)) v A,
+      some ⟨v, (csemB g A).inst 0 v,
         cont H (hSer := hSer) (⟨⟨A, rfl⟩, ob s⟩ : (frame g S hSer).Pos ⟨p, n, h⟩ _) v hp⟩ := by
   subst hu
   exact stepObj_dia_some H s ws u hp
 
-theorem model_cont {w : g.World} {F : g.World → SemTy g.World} (q : (frame g S hSer).Pos w F)
+theorem model_cont {w : g.World} {F : SemTy g.World} (q : (frame g S hSer).Pos w F)
     (v : g.World) (hv : posExt g S q.2 v.1) : (model g S H hSer).cont q v hv = cont H q v hv := rfl
 
 /-- A pair of generalised terms' objects is the pair's. -/
@@ -720,9 +715,8 @@ theorem realises_diaLam {x : WRef} {c : Pos} {P : Comb σ} {E A B : Ty} (hE : E.
   have eTyA : ∀ l, ((A.ren f 1).move ρ ν).inst 0 l =
       ((A.ren f 1).inst 0 (V.bd :: f x)).move (upd ρ (V.bd :: f x) l) ν := fun _ =>
     Ty.nu_inst_upd (Ty.supp_ren hfr hAW)
-  have hF : (fun v => SemTy.ofTy (RefMap.cons v (ws₀ g)) v (((B.abst 0 c).ren f 1).move ρ ν)) =
-      fun v => SemTy.ofTy (RefMap.cons v ws) v (B.abst 0 c) :=
-    funext fun v => congrFun (fam_ren (g := g) (ν := ν) hws (Ty.within_abst hBW) v) v
+  have hF : csemB g (((B.abst 0 c).ren f 1).move ρ ν) = SemTy.ofTyK ws 1 (B.abst 0 c) :=
+    fam_ren (g := g) (ν := ν) hws (Ty.within_abst hBW)
   have hheld : (Term.move M tout).diaHeld = (Term.move M t).diaHeld := by
     rw [Term.diaHeld_move, Term.diaHeld_move, hheld0]
   have hsnd : (model g S H hSer).stepObj ws
@@ -797,7 +791,7 @@ theorem realises_diaLam {x : WRef} {c : Pos} {P : Comb σ} {E A B : Ty} (hE : E.
       ((congrArg (fun d => (⟨v, _, d⟩ : (frame g S hSer).Obj))
         (cont_ob H (hSer := hSer) (w := ⟨ρ (f x), n, hpn⟩) rfl (Term.move M t) v hv' hnK hvK haK
           hoK)).trans
-        ((tob_eq _ (csem_inst _ v _)).symm.trans hc.symm)))
+        ((tob_eq _ (csem_inst v _)).symm.trans hc.symm)))
   have hat :
       (gom (S := S) (hSer := hSer) N Ge).wrapAt v = gom (S := S) (hSer := hSer) N'' Gin.1 := by
     simp only [hGin]
@@ -819,7 +813,7 @@ theorem realises_diaLam {x : WRef} {c : Pos} {P : Comb σ} {E A B : Ty} (hE : E.
       fun q hq => hagree q (Tree.has_openW (L := (V.at (f x) hp).child.tree)
           (y := (V.at (f x) hp).contC tout.diaHeld) hq)).trans
       (Term.move_heq_view hview hXi hbodyTm Mo' Mo)).symm).trans
-    (tob_eq _ ((csem_inst _ v _).trans (congrFun hF v))))
+    (tob_eq _ ((csem_inst v _).trans (congrArg (SemTy.inst 0 v) hF))))
 
 
 /-! ## Every combinator is realised -/
@@ -880,14 +874,12 @@ theorem supp_ren_ws (ws : WRef → g.World) {Rel : WRef → Prop} {n k : ℕ}
     (A.ren (fun r => (ws r).1) k).Supp (g.L n).Has (g.L n).HasRoot k :=
   Ty.supp_ren hR hA
 
-/-- The family of a body renamed to its references' worlds' positions. -/
-theorem fam_ws (ws : WRef → g.World) {Rel : WRef → Prop} {B : Ty} (hB : B.Within Rel 1)
-    (v w : g.World) :
-    SemTy.ofTy (RefMap.cons v (ws₀ g)) w (B.ren (fun r => (ws r).1) 1) =
-      SemTy.ofTy (RefMap.cons v ws) w B := by
-  have := congrFun (fam_ren (g := g) (ρ := fun p => p) (ν := fun r => r.name)
-    (fun r _ => (wd_world (ws r)).symm) hB w) v
-  simp only [Ty.move_id] at this
+/-- The meaning of a body renamed to its references' worlds' positions. -/
+theorem fam_ws (ws : WRef → g.World) {Rel : WRef → Prop} {B : Ty} (hB : B.Within Rel 1) :
+    csemB g (B.ren (fun r => (ws r).1) 1) = SemTy.ofTyK ws 1 B := by
+  have := fam_ren (g := g) (ρ := fun p => p) (ν := fun r => r.name)
+    (fun r _ => (wd_world (ws r)).symm) hB
+  rw [Ty.move_id] at this
   exact this
 
 /-- A type's references are at some stage. -/
@@ -901,7 +893,7 @@ include H in
     references. -/
 theorem exists_gval (ws : WRef → g.World) {Rel : WRef → Prop} :
     ∀ (A : Ty) (w : g.World), A.Within Rel 0 →
-      ∀ d : (frame g S hSer).Dom w (SemTy.ofTy ws w A), ∃ n₀, ∀ n, n₀ ≤ n →
+      ∀ d : (frame g S hSer).Dom w (SemTy.ofTy ws A), ∃ n₀, ∀ n, n₀ ≤ n →
         (∀ r, Rel r → (g.L n).Has (ws r).1) → ∀ _ : (g.L n).Has w.1,
         ∃ G : GTb σ (g.L n) (g.C n).bd (g.C n).good w.1 (A.ren (fun r => (ws r).1) 0),
           gom (S := S) (hSer := hSer) (Tree.Moves.of_le (Tree.Le.refl (g.L n))) G = ⟨w, _, d⟩
@@ -941,10 +933,10 @@ theorem exists_gval (ws : WRef → g.World) {Rel : WRef → Prop} :
       have hs' : (g.L (max n₀ m)).SuppTy (.nu (B.ren (fun r => (ws r).1) 1)) :=
         supp_ren_ws ws (fun r hr => Grow.has_up (Nat.le_max_right n₀ m) (hm r hr))
           (Ty.within_refs 1 B)
-      have e : csem g w (.nu B₀) = csem g w (.nu (B.ren (fun r => (ws r).1) 1)) :=
-        congrArg (SemTy.nu w) (hB₀.trans (funext fun v => (fam_ws ws hB v w).symm))
+      have e : csem g (.nu B₀) = csem g (.nu (B.ren (fun r => (ws r).1) 1)) :=
+        congrArg SemTy.nu (hB₀.trans (fam_ws ws hB).symm)
       obtain rfl : B₀ = B.ren (fun r => (ws r).1) 1 := by
-        injection csem_inj H.fresh hs hs' e
+        injection csem_inj hs hs' e
       refine ⟨n₀, fun n hn₀ _ hn => ⟨⟨hn, t.wk (Grow.cx_inc hn₀ h₀ hn)⟩, ?_⟩⟩
       exact (gom_piece _ hn _ _ rfl).trans ((tob_move_refl hn _).trans
         ((tob_wk hn₀ t).trans (nec_mk hB₀ (ob t)).symm))
@@ -959,10 +951,10 @@ theorem exists_gval (ws : WRef → g.World) {Rel : WRef → Prop} :
       have hs' : (g.L (max n₀ m)).SuppTy (.dia (A.ren (fun r => (ws r).1) 1)) :=
         supp_ren_ws ws (fun r hr => Grow.has_up (Nat.le_max_right n₀ m) (hm r hr))
           (Ty.within_refs 1 A)
-      have e : csem g w (.dia A₀) = csem g w (.dia (A.ren (fun r => (ws r).1) 1)) :=
-        congrArg (SemTy.dia w) (hA₀.trans (funext fun v => (fam_ws ws hA v v).symm))
+      have e : csem g (.dia A₀) = csem g (.dia (A.ren (fun r => (ws r).1) 1)) :=
+        congrArg SemTy.dia (hA₀.trans (fam_ws ws hA).symm)
       obtain rfl : A₀ = A.ren (fun r => (ws r).1) 1 := by
-        injection csem_inj H.fresh hs hs' e
+        injection csem_inj hs hs' e
       refine ⟨n₀, fun n hn₀ _ hn => ⟨⟨hn, t.wk (Grow.cx_inc hn₀ h₀ hn)⟩, ?_⟩⟩
       exact (gom_piece _ hn _ _ rfl).trans ((tob_move_refl hn _).trans
         ((tob_wk hn₀ t).trans (pos_mk hA₀ (ob t)).symm))
@@ -1020,12 +1012,10 @@ theorem closed : Model.Closed (model g S H hSer) := by
   have hBW := Comb.Has.within hHas hW hA
   obtain ⟨e, he⟩ := obj_mk (gom (S := S) (hSer := hSer)
     (Tree.Moves.of_le (Tree.Le.refl (g.L (max n₁ n₂)))) G') (w := ws x)
-    (S := SemTy.ofTy ws (ws x) B) (wd_world (ws x)) (by
-      change csem g (wd g (ws x).1) ((B.ren (fun r => (ws r).1) 0).move _ _) = _
-      rw [Ty.move_id, wd_world]
-      refine SemTy.ofTy_ren _ 0 _ _ _ B hBW fun r hr => ?_
-      rw [WRef.ren_zero]
-      exact wd_world (ws r))
+    (S := SemTy.ofTy ws B) (wd_world (ws x)) (by
+      change csem g ((B.ren (fun r => (ws r).1) 0).move _ _) = _
+      rw [Ty.move_id]
+      exact SemTy.ofTy_ren _ (fun r _ => wd_world (ws r)) B hBW)
   exact ⟨e, h.trans (congrArg some he)⟩
 
 end Canon

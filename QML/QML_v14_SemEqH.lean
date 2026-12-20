@@ -47,14 +47,14 @@ theorem Term.interp_wkTo {η : Env M} {V W : View} (hf : W.focus = V.focus)
 /-- A `ν`-object's value, through its body. -/
 theorem Term.interp_nu (η : Env M) {V : View} {B : Ty} (t : Term σ V (.nu B)) :
     Term.interp η t = M.nuVal (η.world V.focus)
-      (fun v => η.semTy (Bnd.cons v η.ρ₀) (η.world V.focus) B)
+      (η.semB η.ρ₀ B)
       (fun v => Term.interp (η.push V.c v) t.nuBody) := by
   cases t with
   | nutm t₀ => simp only [Term.interp, Term.nuBody, Term.interp_cast]
 
 /-- A possible object's value, through what it holds and its content. -/
 theorem Term.interp_dia (η : Env M) {V : View} {A : Ty} (t : Term σ V (.dia A)) :
-    Term.interp η t = M.diaVal (η.world V.focus) (fun v => η.semTy (Bnd.cons v η.ρ₀) v A)
+    Term.interp η t = M.diaVal (η.world V.focus) (η.semB η.ρ₀ A)
       (fun v => ((η.push V.c v).get η.ρ₀ (V.contC t.diaHeld)).isSome)
       (fun v => Term.interp (η.push V.c v) t.diaBodyTm) := by
   cases t with

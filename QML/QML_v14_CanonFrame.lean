@@ -138,7 +138,6 @@ structure Henk (g : Grow) (S : Set (Hyp σ)) : Prop where
     ∃ k, ∃ hx : Δ.In (g.C k), ∀ (m' : Pos) (hm' : (Δ.on _ hx).tree.Has m')
       (ψ' : WFF σ ((Δ.on _ hx).nu m' hm')), (WFF.nu m hm ψ).wk (Ctx.inc_on hx) = .nu m' hm' ψ' →
       Holds g S ⟨(Δ.on _ hx).nu m' hm', ψ'.neg⟩
-  fresh : g.Fresh
 
 /-- ⭐**The Henkin chain's limit has everything.** -/
 theorem henk_grow {Γ₀ : Ctx} (s₀ : Stage Γ₀ σ) {e : ℕ → Req σ} (he : Function.Surjective e) :
@@ -148,7 +147,6 @@ theorem henk_grow {Γ₀ : Ctx} (s₀ : Stage Γ₀ σ) {e : ℕ → Req σ} (he
   ex h := henk_ex s₀ e he h
   opn h := henk_opn s₀ e he h
   nu h := henk_nu s₀ e he h
-  fresh := fresh_pos s₀ e
 
 namespace Canon
 
@@ -251,10 +249,8 @@ noncomputable def frame (hSer : Serial g) : Frame.{0} σ where
   W := g.World
   R w v := Acc g w.1 v.1
   D w := Obj (σ := σ) g S w.1 .base
-  Nec w F := Σ B : {B : Ty // (fun v => SemTy.ofTy (RefMap.cons v (ws₀ g)) w B) = F},
-    Obj (σ := σ) g S w.1 (.nu B.1)
-  Pos w F := Σ A : {A : Ty // (fun v => SemTy.ofTy (RefMap.cons v (ws₀ g)) v A) = F},
-    Obj (σ := σ) g S w.1 (.dia A.1)
+  Nec w F := Σ B : {B : Ty // csemB g B = F}, Obj (σ := σ) g S w.1 (.nu B.1)
+  Pos w F := Σ A : {A : Ty // csemB g A = F}, Obj (σ := σ) g S w.1 (.dia A.1)
   serial := hSer
   refl hT w := Acc.refl hT w
   trans h4 := Acc.trans h4
@@ -292,13 +288,12 @@ theorem liftK_stage {k : Kind} {w v : g.World} (h : (frame g S hSer).LiftK k w v
 
 /-- An object of a world of a stage position is one of its own world. -/
 theorem dom_eq {n : ℕ} {p : Pos} (hp : (g.L n).Has p) (A : Ty) :
-    (frame g S hSer).Dom ⟨p, n, hp⟩ (csem g ⟨p, n, hp⟩ A) =
-      (frame g S hSer).Dom (wd g p) (csem g (wd g p) A) := by
+    (frame g S hSer).Dom ⟨p, n, hp⟩ (csem g A) = (frame g S hSer).Dom (wd g p) (csem g A) := by
   rw [wd_stage hp]
 
 /-- ⭐**The object of a term** of any type: componentwise at products, at its world at `@`. -/
 noncomputable def val : (T : Ty) → {n : ℕ} → {w : g.World} → {h : (g.L n).Has w.1} →
-    Term σ (g.cx n w.1 h).toView T → (frame g S hSer).Dom w (csem g w T)
+    Term σ (g.cx n w.1 h).toView T → (frame g S hSer).Dom w (csem g T)
   | .base, _, _, _, t => ob t
   | .unit, _, _, _, _ => PUnit.unit
   | .prod A B, _, _, _, .pair a b => (val A a, val B b)
@@ -366,16 +361,16 @@ theorem val_up {T : Ty} {n : ℕ} {w : g.World} {h : (g.L n).Has w.1}
     val_wk T (Nat.le_max_right _ _) t⟩
 
 /-- ⭐**Every object of a well-formed type is a term's.** -/
-theorem exists_val (hf : g.Fresh) : ∀ (T : Ty) {n₀ : ℕ} {w : g.World} (_ : (g.L n₀).Has w.1),
-    (g.L n₀).WfTy w.1 T → ∀ x : (frame g S hSer).Dom w (csem g w T),
+theorem exists_val : ∀ (T : Ty) {n₀ : ℕ} {w : g.World} (_ : (g.L n₀).Has w.1),
+    (g.L n₀).WfTy w.1 T → ∀ x : (frame g S hSer).Dom w (csem g T),
     ∃ (n : ℕ) (h : (g.L n).Has w.1) (t : Term σ (g.cx n w.1 h).toView T), x = val T t
   | .base, _, _, _, _, x => exists_ob x
   | .unit, _, _, hw, _, _ => ⟨_, hw, .unit, rfl⟩
   | .prod A B, n₀, w, hw, hT, (a, b) => by
       cases hT with
       | prod hA hB =>
-          obtain ⟨n, h, t, rfl⟩ := exists_val hf A hw hA a
-          obtain ⟨m, h', s, rfl⟩ := exists_val hf B hw hB b
+          obtain ⟨n, h, t, rfl⟩ := exists_val A hw hA a
+          obtain ⟨m, h', s, rfl⟩ := exists_val B hw hB b
           have hk := Grow.has_up (Nat.le_max_left n m) h
           refine ⟨max n m, hk, .pair (t.wk (Grow.cx_inc (Nat.le_max_left _ _) h hk))
             (s.wk (Grow.cx_inc (Nat.le_max_right _ _) h' hk)), ?_⟩
@@ -383,17 +378,17 @@ theorem exists_val (hf : g.Fresh) : ∀ (T : Ty) {n₀ : ℕ} {w : g.World} (_ :
             (val_wk B (Nat.le_max_right _ _) s).symm
   | .nu B, n₀, w, hw, hT, ⟨⟨B', hB'⟩, q⟩ => by
       obtain ⟨n, h, t, rfl⟩ := exists_ob q
-      have e : csem g w (.nu B') = csem g w (.nu B) := congrArg (SemTy.nu w) hB'
+      have e : csem g (.nu B') = csem g (.nu B) := congrArg SemTy.nu hB'
       have hs : (g.L (max n n₀)).SuppTy (.nu B') :=
         (g.mono (Nat.le_max_left _ _)).suppTy ((Term.wfTy t).supp (g.C n).good h)
       have hs' : (g.L (max n n₀)).SuppTy (.nu B) :=
         (g.mono (Nat.le_max_right _ _)).suppTy (hT.supp (g.C n₀).good hw)
-      obtain rfl : B' = B := by injection csem_inj hf hs hs' e
+      obtain rfl : B' = B := by injection csem_inj hs hs' e
       exact ⟨n, h, t, rfl⟩
   | .at _ A, n₀, w, hw, hT, x => by
       cases hT with
       | «at» ha hA =>
-          obtain ⟨n, h, s, hs⟩ := exists_val hf A ha.has.2 hA (cast (dom_eq ha.has.2 A).symm x)
+          obtain ⟨n, h, s, hs⟩ := exists_val A ha.has.2 hA (cast (dom_eq ha.has.2 A).symm x)
           have hk := Grow.has_up (Nat.le_max_left n₀ n) hw
           refine ⟨max n₀ n, hk, .atm _ (arrow_of_le (Nat.le_max_left _ _) ha)
             (s.wk (Γ := g.cx n _ h) (Γ' := g.cx (max n₀ n) _ (Grow.has_up
@@ -402,12 +397,12 @@ theorem exists_val (hf : g.Fresh) : ∀ (T : Ty) {n₀ : ℕ} {w : g.World} (_ :
           rw [val_wk A (Nat.le_max_right _ _) s, ← hs, cast_cast, cast_eq]
   | .dia A, n₀, w, hw, hT, ⟨⟨A', hA'⟩, q⟩ => by
       obtain ⟨n, h, t, rfl⟩ := exists_ob q
-      have e : csem g w (.dia A') = csem g w (.dia A) := congrArg (SemTy.dia w) hA'
+      have e : csem g (.dia A') = csem g (.dia A) := congrArg SemTy.dia hA'
       have hs : (g.L (max n n₀)).SuppTy (.dia A') :=
         (g.mono (Nat.le_max_left _ _)).suppTy ((Term.wfTy t).supp (g.C n).good h)
       have hs' : (g.L (max n n₀)).SuppTy (.dia A) :=
         (g.mono (Nat.le_max_right _ _)).suppTy (hT.supp (g.C n₀).good hw)
-      obtain rfl : A' = A := by injection csem_inj hf hs hs' e
+      obtain rfl : A' = A := by injection csem_inj hs hs' e
       exact ⟨n, h, t, rfl⟩
 
 end Canon

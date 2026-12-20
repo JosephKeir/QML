@@ -61,7 +61,7 @@ theorem Env.agree_newRoot (η : Env M) (Γ : Ctx) (o : M.frame.Obj) :
 
 /-- ⭐**A fresh root given an object of its type.** -/
 theorem Env.Fits.addEntry {η : Env M} {Γ : Ctx} (h : η.Fits Γ.tree) (T : Ty)
-    (hT : Γ.toView.WfTy T) (x : M.frame.Dom (η.world Γ.focus) (η.sem (η.world Γ.focus) T)) :
+    (hT : Γ.toView.WfTy T) (x : M.frame.Dom (η.world Γ.focus) (η.sem T)) :
     (η.set Γ.newRoot ⟨_, _, x⟩).Fits (Γ.addEntry T hT).tree := by
   have ha := Env.agree_newRoot η Γ ⟨_, _, x⟩
   have h' := h.agree Γ.good ha
@@ -69,8 +69,8 @@ theorem Env.Fits.addEntry {η : Env M} {Γ : Ctx} (h : η.Fits Γ.tree) (T : Ty)
   refine ⟨fun p b hp hb => h'.up p b (hs.has _ hp) (hs.has _ hb), fun r U hr => ?_,
     fun y hy => h'.opened y (Tree.opened_modify (f := Layer.addE T) (fun _ => rfl) hy)⟩
   rcases Ctx.entry_addEntry_cases Γ T hT hr with ⟨rfl, rfl⟩ | hr
-  · have e : η.sem (η.world Γ.focus) U =
-        (η.set Γ.newRoot ⟨_, _, x⟩).sem (η.world Γ.focus) U :=
+  · have e : η.sem U =
+        (η.set Γ.newRoot ⟨_, _, x⟩).sem U :=
       ha.sem (hT.supp Γ.good Γ.here)
     obtain ⟨x', hx'⟩ := Frame.Obj.eq_of_eq rfl e x
     exact ⟨x', (if_pos rfl).trans (congrArg some hx')⟩
@@ -109,7 +109,7 @@ theorem sat_inst (hM : M.Full) {Γ : Ctx} {T : Ty} {hT : Γ.toView.WfTy T} {η :
 /-- ⭐**Instantiation at a fresh root** given an object: the slot gets the object. -/
 theorem sat_instFresh (hM : M.Full) {Γ : Ctx} {T : Ty} {hT : Γ.toView.WfTy T} {η : Env M}
     (hη : η.Fits Γ.tree) (φ : WFF σ (Γ.bind T hT))
-    (x : M.frame.Dom (η.world Γ.focus) (η.sem (η.world Γ.focus) T)) :
+    (x : M.frame.Dom (η.world Γ.focus) (η.sem T)) :
     sat (η.set Γ.newRoot ⟨_, _, x⟩) φ.instFresh ↔ sat (η.set ⟨Γ.focus, .bnd Γ.sd⟩ ⟨_, _, x⟩) φ := by
   unfold WFF.instFresh
   rw [sat_subst hM φ (Δ := Γ.addEntry T hT) _ (hη.addEntry T hT x)]

@@ -157,10 +157,10 @@ def semTup {W : Type u} : ℕ → SemTy W
   | 0 => .unit
   | n + 1 => .prod .base (semTup n)
 
-theorem semTy_tup {M : Model.{u} σ} (η : Env M) (ρ : ℕ → M.frame.W) (w : M.frame.W) :
-    ∀ n, η.semTy ρ w (Ty.tup n) = semTup n
+theorem semTy_tup {M : Model.{u} σ} (η : Env M) (ρ : ℕ → M.frame.W) :
+    ∀ n, η.semTy ρ (Ty.tup n) = semTup n
   | 0 => rfl
-  | n + 1 => by rw [Ty.tup, Env.semTy, Env.semTy, semTy_tup η ρ w n]; rfl
+  | n + 1 => congrArg (SemTy.prod .base) (semTy_tup η ρ n)
 
 /-- `n` arguments as one tuple. -/
 def tupVal {F : Frame.{u} σ} {w : F.W} : ∀ n, (Fin n → F.D w) → F.Dom w (semTup n)
@@ -193,14 +193,9 @@ theorem wsem_toU (η : Env M) (ρ : ℕ → M.frame.W) : (η.toU ψ).wsem ρ = �
   funext x
   cases x <;> rfl
 
-theorem semTy_toU (η : Env M) : ∀ (T : Ty) (ρ : ℕ → M.frame.W) (w : M.frame.W),
-    (η.toU ψ).semTy ρ w T = η.semTy ρ w T
-  | .base, _, _ => rfl
-  | .unit, _, _ => rfl
-  | .prod A B, ρ, w => by simp only [Env.semTy, semTy_toU η A, semTy_toU η B]
-  | .nu B, ρ, w => by simp only [Env.semTy, semTy_toU η B]; rfl
-  | .at u A, ρ, w => by simp only [Env.semTy, semTy_toU η A, wsem_toU]
-  | .dia A, ρ, w => by simp only [Env.semTy, semTy_toU η A]; rfl
+theorem semTy_toU (η : Env M) (T : Ty) (ρ : ℕ → M.frame.W) :
+    (η.toU ψ).semTy ρ T = η.semTy ρ T :=
+  congrArg (SemTy.ofTy · T) (wsem_toU η ρ)
 
 theorem stepObj_uswap (ws : WRef → M.frame.W) (o : M.frame.Obj) (s : Step) :
     (M.uswap ψ).stepObj ws o s = M.stepObj ws o s := by
@@ -243,8 +238,6 @@ mutual
         change M.nuVal _ _ _ = M.nuVal _ _ _
         congr 1
         · funext v
-          exact semTy_toU η _ _ _
-        · funext v
           exact interp_toU t (η.push _ v)
     | _, _, .atm _ _ u, η => by
         simp only [Term.interp, interp_toU u η]
@@ -253,8 +246,6 @@ mutual
         simp only [Term.interp]
         change M.diaVal _ _ _ _ = M.diaVal _ _ _ _
         congr 1
-        · funext v
-          exact semTy_toU η _ _ _
         · funext v
           rw [push_toU, get_toU]
           rfl
@@ -265,7 +256,7 @@ end
 theorem fits_toU {η : Env M} {L : Tree} (h : η.Fits L) : (η.toU ψ).Fits L := by
   refine ⟨h.up, fun r T hr => ?_, fun y hy => ?_⟩
   · obtain ⟨x, hx⟩ := h.decl r T hr
-    obtain ⟨x', hx'⟩ := Frame.Obj.eq_of_eq rfl (semTy_toU η T _ _).symm x
+    obtain ⟨x', hx'⟩ := Frame.Obj.eq_of_eq rfl (semTy_toU η T _).symm x
     exact ⟨x', hx.trans (congrArg some hx')⟩
   · change ((η.toU ψ).get _ y).isSome
     rw [get_toU]
@@ -459,13 +450,13 @@ theorem sat_usubst (hM : M.Full) : ∀ {Γ : Ctx} (φ : WFF σ Γ) {η : Env M},
   | _, .imp φ χ, _, hη => imp_congr (sat_usubst hM φ hη) (sat_usubst hM χ hη)
   | Γ, .all T hT φ, η, hη => by
       simp only [sat, WFF.usubst]
-      refine (forall_obj_congr (semTy_toU η T _ _)
+      refine (forall_obj_congr (semTy_toU η T _)
         (fun o => sat ((η.set ⟨Γ.focus, .bnd Γ.sd⟩ o).toU ψ) φ)).trans
         (forall_congr' fun x => ?_)
       exact sat_usubst hM φ (hη.set T hT x)
   | Γ, .ex T hT φ, η, hη => by
       simp only [sat, WFF.usubst]
-      refine (exists_obj_congr (semTy_toU η T _ _)
+      refine (exists_obj_congr (semTy_toU η T _)
         (fun o => sat ((η.set ⟨Γ.focus, .bnd Γ.sd⟩ o).toU ψ) φ)).trans
         (exists_congr fun x => ?_)
       exact sat_usubst hM φ (hη.set T hT x)

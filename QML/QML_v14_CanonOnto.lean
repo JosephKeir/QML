@@ -269,14 +269,14 @@ theorem onto (H : Henk g S) : (model g S H hSer).Onto := by
       Tree.WfTy.inst_arrow (V := (g.cx n _ hw).toView) hB' hKN.arrow
     have hsat := (truth (hSer := hSer) H hl (WFF.ontoBox (σ := σ) _ hKN.arrow hT' hB')).mpr
       (Holds.map (Holds.top hl) (.law (.ontoBox hs hKN hT' hB') (Proof.Raw.hyp List.mem_cons_self)))
-    refine Model.box_transfer (G₁ := fun u => (env H hSer).semTy (Bnd.cons u (env H hSer).ρ₀)
-        ((env H hSer).world (ws (.free V.focus)).1) (B.ren (fun r => (ws r).1) 1))
-      (G₂ := fun u => SemTy.ofTy (RefMap.cons u ws) (ws (.free V.focus)) B)
+    refine Model.box_transfer (G₁ := (env H hSer).semB (env H hSer).ρ₀
+        (B.ren (fun r => (ws r).1) 1))
+      (G₂ := SemTy.ofTyK ws 1 B)
       (env_world H (ws (.free V.focus))) (env_world H v) ?_
       (Model.box_of_sat (Model.Closed.full (closed H)) (env_fits_lim H hl) hKN.arrow hT' hB' hsat)
-    funext u
-    rw [Env.semTy_ofTy, Env.wsem_cons, env_wsem, env_world]
-    exact fam_ws ws (Ty.within_refs 1 B) u _
+    change SemTy.ofTyK ((env H hSer).wsem (env H hSer).ρ₀) 1 _ = _
+    rw [env_wsem]
+    exact fam_ws ws (Ty.within_refs 1 B)
   · obtain ⟨n, hPM, hKN⟩ := onto_stage V ws hws hk
     have hw : (g.L n).Has (ws (.free V.focus)).1 := hKN.arrow.has.1
     have hA' : (g.L n).WfTy (ws (.free V.focus)).1 (.dia (A.ren (fun r => (ws r).1) 1)) := by
@@ -290,14 +290,14 @@ theorem onto (H : Henk g S) : (model g S H hSer).Onto := by
       .at hKN.arrow (Tree.WfTy.inst_arrow_dia (V := (g.cx n _ hw).toView) hA' hKN.arrow)
     have hsat := (truth (hSer := hSer) H hl (WFF.ontoDia (σ := σ) _ hKN.arrow hT' hA')).mpr
       (Holds.map (Holds.top hl) (.law (.ontoDia hs hKN hT' hA') (Proof.Raw.hyp List.mem_cons_self)))
-    refine Model.dia_transfer (G₁ := fun u => (env H hSer).semTy (Bnd.cons u (env H hSer).ρ₀)
-        u (A.ren (fun r => (ws r).1) 1))
-      (G₂ := fun u => SemTy.ofTy (RefMap.cons u ws) u A)
+    refine Model.dia_transfer (G₁ := (env H hSer).semB (env H hSer).ρ₀
+        (A.ren (fun r => (ws r).1) 1))
+      (G₂ := SemTy.ofTyK ws 1 A)
       (env_world H (ws (.free V.focus))) (env_world H v) ?_
       (Model.dia_of_sat (Model.Closed.full (closed H)) (env_fits_lim H hl) hKN.arrow hT' hA' hsat)
-    funext u
-    rw [Env.semTy_ofTy, Env.wsem_cons, env_wsem]
-    exact fam_ws ws (Ty.within_refs 1 A) u u
+    change SemTy.ofTyK ((env H hSer).wsem (env H hSer).ρ₀) 1 _ = _
+    rw [env_wsem]
+    exact fam_ws ws (Ty.within_refs 1 A)
   · obtain ⟨n, hPM, hKN⟩ := onto_stage (k := .edge) V ws hws (hws (.free V.focus) (.free t) hl.2)
     have hw : (g.L n).Has (ws (.free V.focus)).1 := hKN.has.1
     have hl' : (g.L n).LiftK .comp (ws (.free V.focus)).1 (ws (.free t)).1 := ⟨hl.1, hKN⟩
@@ -317,15 +317,15 @@ theorem onto (H : Henk g S) : (model g S H hSer).Onto := by
       (Holds.map (Holds.top hl) (.law (LawInst.ontoLiftB (Γ := g.cx n _ hw) hs hl' hT' hB')
         (Proof.Raw.hyp List.mem_cons_self)))
     refine Model.liftB_transfer
-      (F₁ := fun u => (env H hSer).semTy (Bnd.cons u (env H hSer).ρ₀) u
+      (F₁ := (env H hSer).semB (env H hSer).ρ₀
         (A.ren (fun r => (ws r).1) 1))
-      (F₂ := fun u => SemTy.ofTy (RefMap.cons u ws) u A)
+      (F₂ := SemTy.ofTyK ws 1 A)
       (env_world H (ws (.free V.focus))) (env_world H (ws (.free t))) ?_
       ((Model.sat_ontoLiftB (Model.Closed.full (closed H)) (env_fits_lim H hl) hl' hT' hB').mp
         hsat)
-    funext u
-    rw [Env.semTy_ofTy, Env.wsem_cons, env_wsem]
-    exact fam_ws ws (Ty.within_refs 1 A) u u
+    change SemTy.ofTyK ((env H hSer).wsem (env H hSer).ρ₀) 1 _ = _
+    rw [env_wsem]
+    exact fam_ws ws (Ty.within_refs 1 A)
   · obtain ⟨n, hPM, hKN⟩ := onto_stage (k := .edge) V ws hws (hws (.free V.focus) (.free t) hl.2)
     have hw : (g.L n).Has (ws (.free V.focus)).1 := hKN.has.1
     have hl' : (g.L n).LiftK .comp (ws (.free V.focus)).1 (ws (.free t)).1 := ⟨hl.1, hKN⟩
@@ -345,15 +345,15 @@ theorem onto (H : Henk g S) : (model g S H hSer).Onto := by
       (Holds.map (Holds.top hl) (.law (LawInst.ontoLiftD (Γ := g.cx n _ hw) hs hl' hT' hA')
         (Proof.Raw.hyp List.mem_cons_self)))
     refine Model.liftD_transfer'
-      (G₁ := fun u => (env H hSer).semTy (Bnd.cons u (env H hSer).ρ₀) u
+      (G₁ := (env H hSer).semB (env H hSer).ρ₀
         (A.ren (fun r => (ws r).1) 1))
-      (G₂ := fun u => SemTy.ofTy (RefMap.cons u ws) u A)
+      (G₂ := SemTy.ofTyK ws 1 A)
       (env_world H (ws (.free V.focus))) (env_world H (ws (.free t))) ?_
       ((Model.sat_ontoLiftD (Model.Closed.full (closed H)) (env_fits_lim H hl) hl' hT' hA').mp
         hsat)
-    funext u
-    rw [Env.semTy_ofTy, Env.wsem_cons, env_wsem]
-    exact fam_ws ws (Ty.within_refs 1 A) u u
+    change SemTy.ofTyK ((env H hSer).wsem (env H hSer).ρ₀) 1 _ = _
+    rw [env_wsem]
+    exact fam_ws ws (Ty.within_refs 1 A)
   · obtain ⟨n, hPM, hKN⟩ := onto_stage (k := .edge) V ws hws (hws (.free V.focus) (.free s) hl.2)
     have hw : (g.L n).Has (ws (.free V.focus)).1 := hKN.has.1
     have hl' : (g.L n).LiftK .eucl (ws (.free s)).1 (ws (.free V.focus)).1 := ⟨hl.1, hKN⟩
@@ -373,15 +373,15 @@ theorem onto (H : Henk g S) : (model g S H hSer).Onto := by
       (Holds.map (Holds.top hl) (.law (LawInst.ontoLiftBE (Γ := g.cx n _ hw) hs hl' hT' hU')
         (Proof.Raw.hyp List.mem_cons_self)))
     refine Model.liftB_transfer
-      (F₁ := fun u => (env H hSer).semTy (Bnd.cons u (env H hSer).ρ₀) u
+      (F₁ := (env H hSer).semB (env H hSer).ρ₀
         (A.ren (fun r => (ws r).1) 1))
-      (F₂ := fun u => SemTy.ofTy (RefMap.cons u ws) u A)
+      (F₂ := SemTy.ofTyK ws 1 A)
       (env_world H (ws (.free s))) (env_world H (ws (.free V.focus))) ?_
       ((Model.sat_ontoLiftBE (Model.Closed.full (closed H)) (env_fits_lim H hl) hl' hT' hU').mp
         hsat)
-    funext u
-    rw [Env.semTy_ofTy, Env.wsem_cons, env_wsem]
-    exact fam_ws ws (Ty.within_refs 1 A) u u
+    change SemTy.ofTyK ((env H hSer).wsem (env H hSer).ρ₀) 1 _ = _
+    rw [env_wsem]
+    exact fam_ws ws (Ty.within_refs 1 A)
   · obtain ⟨n, hPM, hKN⟩ := onto_stage (k := .edge) V ws hws (hws (.free V.focus) (.free s) hl.2)
     have hw : (g.L n).Has (ws (.free V.focus)).1 := hKN.has.1
     have hl' : (g.L n).LiftK .eucl (ws (.free s)).1 (ws (.free V.focus)).1 := ⟨hl.1, hKN⟩
@@ -401,15 +401,15 @@ theorem onto (H : Henk g S) : (model g S H hSer).Onto := by
       (Holds.map (Holds.top hl) (.law (LawInst.ontoLiftDE (Γ := g.cx n _ hw) hs hl' hT' hU')
         (Proof.Raw.hyp List.mem_cons_self)))
     refine Model.liftD_transfer'
-      (G₁ := fun u => (env H hSer).semTy (Bnd.cons u (env H hSer).ρ₀) u
+      (G₁ := (env H hSer).semB (env H hSer).ρ₀
         (A.ren (fun r => (ws r).1) 1))
-      (G₂ := fun u => SemTy.ofTy (RefMap.cons u ws) u A)
+      (G₂ := SemTy.ofTyK ws 1 A)
       (env_world H (ws (.free s))) (env_world H (ws (.free V.focus))) ?_
       ((Model.sat_ontoLiftDE (Model.Closed.full (closed H)) (env_fits_lim H hl) hl' hT' hU').mp
         hsat)
-    funext u
-    rw [Env.semTy_ofTy, Env.wsem_cons, env_wsem]
-    exact fam_ws ws (Ty.within_refs 1 A) u u
+    change SemTy.ofTyK ((env H hSer).wsem (env H hSer).ρ₀) 1 _ = _
+    rw [env_wsem]
+    exact fam_ws ws (Ty.within_refs 1 A)
   · obtain ⟨n, hPM⟩ := onto_stage₀ V ws hws
     have hw : (g.L n).Has (ws (.free V.focus)).1 := hPM.has _ V.here
     have hPM' := d_posMap V ws hPM
@@ -445,17 +445,15 @@ theorem onto (H : Henk g S) : (model g S H hSer).Onto := by
     have P := Model.box_of_sat (Model.Closed.full (closed H)) (env_fits_lim H (lim_on hinK)) ha''
       hT'' (N.wfTy hB') hφ
     refine ⟨v, ⟨K, ha⟩, ?_⟩
-    refine Model.box_transfer (G₁ := fun u => (env H hSer).semTy (Bnd.cons u (env H hSer).ρ₀)
-        ((env H hSer).world (ws (.free V.focus)).1)
+    refine Model.box_transfer (G₁ := (env H hSer).semB (env H hSer).ρ₀
         ((B.ren (RefPos.upd (fun r => (ws r).1) (V.newAt V.focus) q) 1).move
           (upd (fun p => p) q v.1) (fun r => r.name)))
-      (G₂ := fun u => SemTy.ofTy (RefMap.cons u (RefMap.upd ws (V.newAt V.focus) v))
-        (ws (.free V.focus)) B)
+      (G₂ := SemTy.ofTyK (RefMap.upd ws (V.newAt V.focus) v) 1 B)
       (env_world H _) ev ?_ P
-    funext u
-    rw [Env.semTy_ofTy, Env.wsem_cons, env_wsem, env_world]
-    exact congrFun (fam_ren (ν := fun r => r.name) (hrefs v)
-      (Ty.within_of_supp (k := 0) (A := .nu B) hsV) _) u
+    change SemTy.ofTyK ((env H hSer).wsem (env H hSer).ρ₀) 1 _ = _
+    rw [env_wsem]
+    exact fam_ren (ν := fun r => r.name) (hrefs v)
+      (Ty.within_of_supp (k := 0) (A := .nu B) hsV)
   · obtain ⟨n, hPM⟩ := onto_stage₀ V ws hws
     have hw : (g.L n).Has (ws (.free V.focus)).1 := hPM.has _ V.here
     have hPM' := d_posMap V ws hPM
@@ -497,15 +495,15 @@ theorem onto (H : Henk g S) : (model g S H hSer).Onto := by
     have P := Model.dia_of_sat (Model.Closed.full (closed H)) (env_fits_lim H (lim_on hinK)) ha''
       hT'' (N.wfTy hA') hφ
     refine ⟨v, ⟨K, ha⟩, ?_⟩
-    refine Model.dia_transfer (G₁ := fun u => (env H hSer).semTy (Bnd.cons u (env H hSer).ρ₀) u
+    refine Model.dia_transfer (G₁ := (env H hSer).semB (env H hSer).ρ₀
         ((A.ren (RefPos.upd (fun r => (ws r).1) (V.newAt V.focus) q) 1).move
           (upd (fun p => p) q v.1) (fun r => r.name)))
-      (G₂ := fun u => SemTy.ofTy (RefMap.cons u (RefMap.upd ws (V.newAt V.focus) v)) u A)
+      (G₂ := SemTy.ofTyK (RefMap.upd ws (V.newAt V.focus) v) 1 A)
       (env_world H _) ev ?_ P
-    funext u
-    rw [Env.semTy_ofTy, Env.wsem_cons, env_wsem]
-    exact congrFun (fam_ren (ν := fun r => r.name) (hrefs v)
-      (Ty.within_of_supp (k := 0) (A := .dia A) hsV) u) u
+    change SemTy.ofTyK ((env H hSer).wsem (env H hSer).ρ₀) 1 _ = _
+    rw [env_wsem]
+    exact fam_ren (ν := fun r => r.name) (hrefs v)
+      (Ty.within_of_supp (k := 0) (A := .dia A) hsV)
   · obtain ⟨n, hPM⟩ := onto_stage₀ V ws hws
     have hw : (g.L n).Has (ws (.free V.focus)).1 := hPM.has _ V.here
     have hPM' := d_posMap V ws hPM
@@ -541,18 +539,16 @@ theorem onto (H : Henk g S) : (model g S H hSer).Onto := by
     have P := (Model.sat_injBox (Model.Closed.full (closed H)) (env_fits_lim H (lim_on hinK)) ha''
       hT'' (N.wfTy hB')).mp hφ
     refine ⟨v, ⟨K, ha⟩, ?_⟩
-    refine Model.injB_transfer (G₁ := fun u => (env H hSer).semTy (Bnd.cons u (env H hSer).ρ₀)
-        ((env H hSer).world (ws (.free V.focus)).1)
+    refine Model.injB_transfer (G₁ := (env H hSer).semB (env H hSer).ρ₀
         ((B.ren (RefPos.upd (fun r => (ws r).1) (V.newAt V.focus)
           q) 1).move
           (upd (fun p => p) q v.1) (fun r => r.name)))
-      (G₂ := fun u => SemTy.ofTy (RefMap.cons u (RefMap.upd ws (V.newAt V.focus) v))
-        (ws (.free V.focus)) B)
+      (G₂ := SemTy.ofTyK (RefMap.upd ws (V.newAt V.focus) v) 1 B)
       (env_world H _) ev ?_ _ _ P
-    funext u
-    rw [Env.semTy_ofTy, Env.wsem_cons, env_wsem, env_world]
-    exact congrFun (fam_ren (ν := fun r => r.name) (hrefs v)
-      (Ty.within_of_supp (k := 0) (A := .nu B) hsV) _) u
+    change SemTy.ofTyK ((env H hSer).wsem (env H hSer).ρ₀) 1 _ = _
+    rw [env_wsem]
+    exact fam_ren (ν := fun r => r.name) (hrefs v)
+      (Ty.within_of_supp (k := 0) (A := .nu B) hsV)
   · obtain ⟨n, hPM⟩ := onto_stage₀ V ws hws
     have hw : (g.L n).Has (ws (.free V.focus)).1 := hPM.has _ V.here
     have hPM' := d_posMap V ws hPM
@@ -594,15 +590,15 @@ theorem onto (H : Henk g S) : (model g S H hSer).Onto := by
     have P := (Model.sat_injDia (Model.Closed.full (closed H)) (env_fits_lim H (lim_on hinK)) ha''
       hT'' (N.wfTy hA')).mp hφ
     refine ⟨v, ⟨K, ha⟩, ?_⟩
-    refine Model.injD_transfer (G₁ := fun u => (env H hSer).semTy (Bnd.cons u (env H hSer).ρ₀) u
+    refine Model.injD_transfer (G₁ := (env H hSer).semB (env H hSer).ρ₀
         ((A.ren (RefPos.upd (fun r => (ws r).1) (V.newAt V.focus) q) 1).move
           (upd (fun p => p) q v.1) (fun r => r.name)))
-      (G₂ := fun u => SemTy.ofTy (RefMap.cons u (RefMap.upd ws (V.newAt V.focus) v)) u A)
+      (G₂ := SemTy.ofTyK (RefMap.upd ws (V.newAt V.focus) v) 1 A)
       (env_world H _) ev ?_ P
-    funext u
-    rw [Env.semTy_ofTy, Env.wsem_cons, env_wsem]
-    exact congrFun (fam_ren (ν := fun r => r.name) (hrefs v)
-      (Ty.within_of_supp (k := 0) (A := .dia A) hsV) u) u
+    change SemTy.ofTyK ((env H hSer).wsem (env H hSer).ρ₀) 1 _ = _
+    rw [env_wsem]
+    exact fam_ren (ν := fun r => r.name) (hrefs v)
+      (Ty.within_of_supp (k := 0) (A := .dia A) hsV)
 
 end Canon
 
