@@ -1898,3 +1898,21 @@ In order.
      (`Cons`, the Henkin stages, `exists_model`) keeps own-context hypotheses.
    * A raw term with hypotheses outside the tree still exists, as raw syntax does; no public
      statement mentions one.
+9. **Constructive cut elimination, then Craig** (user, 2026-12-14, low priority; added to the list
+   2026-12-19, after the clean-up; not started).  An algorithm that can be extracted: computable,
+   returning `Der` rather than `Nonempty (Der …)`, not merely free of `Classical.choice` (§7.2f).
+   The user's order since V13 (2026-12-04): the constructive pass, cut elimination and Craig, last.
+   * *What is classical now:* `QML_v14_SeqCut` (`cutAdm`'s three `by_cases`, lines 976–979: is
+     the last rule's principal hypothesis the cut hypothesis; is it an atom).  Comparing
+     hypotheses needs decidable equality on `Hyp σ = Σ Γ, WFF σ Γ`: contexts are built from
+     decidable data (tree, `bd`, focus, proofs); formulas have none yet.  Candidates: the codes of
+     `QML_v14_Countable` (`WFF.code_inj`; `Code` is a plain tree), once they stop going through
+     `natCode` (`Classical.choose`) for symbols, using the signature's `DecidableEq`; or cut on
+     places (`HypAt`) so that only formulas are compared.  A spike settles this first.
+   * *What is `Nonempty` now:* the sequent layer's tools (about 16 statements in 12 files:
+     `Der.Raw.map` (SeqMap), `Der.Raw.subst` (SeqSubst), SeqId, SeqRepl, NDSeq, …), choice-free
+     (cc14 covers up to SeqReread) but stated as theorems.  Each becomes a `def` returning the
+     derivation; proofs that take data out of an `∃`/`∨` need restructuring.  Then `cutAdm` and
+     `cutElim` are defs by recursion (cut formula's size, then the sum of heights).
+   * Craig (`QML_v14_Craig*`) sits on the same layer and follows.  Test: run the algorithm on an
+     exported web-tool derivation.  Estimate: one to two sessions after the spike.
