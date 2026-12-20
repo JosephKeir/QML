@@ -22,21 +22,6 @@ set_option linter.unusedSectionVars false
 
 variable [ModalSys] {σ : Signature} {M : Model.{u} σ}
 
-/-! ## Slots -/
-
-/-- A binder's tree has the old entries and the slot. -/
-theorem Tree.entry_bindF {L : Tree} {p : Pos} {d : ℕ} {T U : Ty} {r : Root}
-    (hr : (L.modify (Layer.bindF d T) p).entry r = some U) :
-    (r = ⟨p, .bnd d⟩ ∧ U = T) ∨ L.entry r = some U := by
-  rcases Tree.entry_modify hr with hr' | ⟨ℓ, hℓ, ep, hU⟩
-  · exact Or.inr hr'
-  · rcases Layer.entryOf_bindF' hU with hU' | hn
-    · exact Or.inr (by rw [Tree.entry_eq, ep, hℓ]; exact hU')
-    · obtain ⟨q, n⟩ := r
-      simp only at ep hn
-      subst ep hn
-      exact Or.inl ⟨rfl, Option.some.inj (hr.symm.trans (Tree.entry_bind_self ⟨ℓ, hℓ⟩ d T))⟩
-
 /-! ## Pulling an environment back -/
 
 /-- ⭐**An environment pulled back along a map**: each position the world of its image, each root

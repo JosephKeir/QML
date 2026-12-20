@@ -367,19 +367,6 @@ theorem tob_eq {n : ℕ} {p : Pos} {h : (g.L n).Has p} {T : Ty} (t : Term σ (g.
   subst e
   rfl
 
-/-- The body of a `ν`-term built from a body is the body. -/
-theorem Term.nuBody_cast_nutm {V : View} {B' X : Ty} (e : B'.abst 0 V.c = X)
-    (b : Term σ V.child B') : HEq ((congrArg Ty.nu e) ▸ Term.nutm b : Term σ V (.nu X)).nuBody b :=
-  (Term.nuBody_heq e.symm (Term.cast_heq _ _)).trans (Term.cast_heq _ _)
-
-/-- A body with its new branch abstracted, moved and opened at `l`: the branch sent to `l`. -/
-theorem Ty.nu_inst_upd {X : Ty} {cp l : Pos} {ρ : Pos → Pos} {ν : Root → Name}
-    (hX : X.Supp (· ≠ cp) (fun _ => False) 1) :
-    (X.move ρ ν).inst 0 l = (X.inst 0 cp).move (upd ρ cp l) ν := by
-  rw [Ty.inst_move, upd_self]
-  congr 1
-  exact Ty.move_congr (fun q hq => (upd_ne hq).symm) (fun r hr => hr.elim) hX
-
 /-- A stage term moved to equal positions has the same object. -/
 theorem tob_move_pos {V : View} {ρ : Pos → Pos} {ν : Root → Name} {m : ℕ} {p p' : Pos}
     (e : p = p') {h : (g.L m).Has p} {h' : (g.L m).Has p'} (M₁ : V.Moves ρ (stageAt g m p h) ν)
@@ -493,23 +480,6 @@ theorem realises_nuLam {c : Pos} {P : Comb σ} {E B : Ty} (hE : E.Avoids c)
 
 /-! ## `◇`'s binder: helpers -/
 
-/-- A type well formed in a tree is so in any with the same positions. -/
-theorem _root_.V14.Tree.WfTy.of_sk {L : Tree} {p : Pos} {A : Ty} (hA : L.WfTy p A) :
-    ∀ {L' : Tree}, L.Sk L' → L'.WfTy p A := by
-  induction hA with
-  | base => intros; exact .base
-  | unit => intros; exact .unit
-  | prod _ _ ih₁ ih₂ => intro _ h; exact .prod (ih₁ h) (ih₂ h)
-  | nu _ ih =>
-    intro _ h
-    exact .nu fun b hb f => ih b (fun q hq => hb q (h.has q hq)) f
-      (h.add (fun h' => hb _ h' List.mem_cons_self) f)
-  | «at» ha _ ih => intro _ h; exact .at (h.arrow ha) (ih h)
-  | dia _ ih =>
-    intro _ h
-    exact .dia fun b hb f => ih b (fun q hq => hb q (h.has q hq)) f
-      (h.add (fun h' => hb _ h' List.mem_cons_self) f)
-
 theorem pos_mk {w : g.World} {A : Ty} {F : SemTy g.World}
     (hA : csemB g A = F)
     (q : Obj (σ := σ) g S w.1 (.dia A)) :
@@ -579,23 +549,6 @@ theorem Term.diaAt_move_of {V V₁ W : View} {ρ : Pos → Pos} {ν : Root → N
     (Term.diaBodyTm_move M s hmv)).trans ?_
   exact Term.move_move hmv _ Mo rfl e (fun _ _ => rfl) _
 
-theorem Term.move_heq_view {ρ : Pos → Pos} {ν : Root → Name} {V₁ V₂ W : View} (e : V₁ = V₂)
-    {T₁ T₂ : Ty} (eT : T₁ = T₂) {t₁ : Term σ V₁ T₁} {t₂ : Term σ V₂ T₂} (h : HEq t₁ t₂)
-    (M₁ : V₁.Moves ρ W ν) (M₂ : V₂.Moves ρ W ν) : HEq (Term.move M₁ t₁) (Term.move M₂ t₂) := by
-  subst e eT
-  cases h
-  rfl
-
-theorem Term.diaBodyTm_cast_diatm {V : View} {B' X : Ty} (e : B'.abst 0 V.c = X) (y : Addr)
-    (hy : ∃ X, V.Ty y (.dia X)) (hA : V.child.tree.WfTy V.c B') (b : Term σ (V.diaBody y hy) B') :
-    HEq ((congrArg Ty.dia e) ▸ Term.diatm y hy hA b : Term σ V (.dia X)).diaBodyTm b :=
-  (Term.diaBodyTm_heq e.symm (Term.cast_heq _ _)).trans (Term.cast_heq _ _)
-
-theorem Term.diaHeld_cast_diatm {V : View} {B' X : Ty} (e : B'.abst 0 V.c = X) (y : Addr)
-    (hy : ∃ X, V.Ty y (.dia X)) (hA : V.child.tree.WfTy V.c B') (b : Term σ (V.diaBody y hy) B') :
-    ((congrArg Ty.dia e) ▸ Term.diatm y hy hA b : Term σ V (.dia X)).diaHeld = y :=
-  Term.diaHeld_heq e.symm (Term.cast_heq _ _)
-
 theorem stepObj_dia_some' {n : ℕ} {p : Pos} {h : (g.L n).Has p} {A : Ty}
     (s : Term σ (g.cx n p h).toView (.dia A)) (ws : WRef → g.World) (u : WRef) {v : g.World}
     (hu : ws u = v) (hp : posExt g S (ob s) v.1) :
@@ -621,21 +574,6 @@ theorem gom_at {L : Tree} {bd : ℕ} {hg : L.Good bd} {ρ : Pos → Pos} {ν : R
     {n : ℕ} (N : Tree.Moves ρ L (g.L n) ν) {p q : Pos} {A : Ty} (G : GTb σ L bd hg q A) :
     gom (S := S) (hSer := hSer) (p := p) (T := .at (.free q) A) N G =
       (gom (S := S) (hSer := hSer) N G).wrapAt (wd g (ρ p)) := rfl
-
-theorem View.contC_move_upd {V : View} {x : Addr} {X : Ty} (hx : V.Ty x (.dia X))
-    (ρ : Pos → Pos) (ν : Root → Name) (l : Pos) :
-    (V.contC x).move (upd ρ V.c l) ν = .step (x.move ρ ν) (.dia (.free l)) := by
-  have hc : ¬ V.tree.Has V.c := V.not_has_bd _
-  have hold : ∀ q, V.tree.Has q → upd ρ V.c l q = ρ q := fun q hq =>
-    upd_ne fun e => hc (e ▸ hq)
-  simp only [Addr.move, Step.move, WRef.move, upd_self]
-  rw [Addr.move_congr (ρ' := ρ) (ν' := ν) (fun q hq => hold q hq)
-    (fun r hr => ⟨hold _ hr.has, rfl⟩) (V.good.ref hx.2).1]
-
-theorem View.diaBody_congr {V : View} {x x' : Addr} (e : x = x') (hx : ∃ X, V.Ty x (.dia X))
-    (hx' : ∃ X, V.Ty x' (.dia X)) : V.diaBody x hx = V.diaBody x' hx' := by
-  subst e
-  rfl
 
 /-! ## `◇`'s binder -/
 

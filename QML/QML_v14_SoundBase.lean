@@ -54,27 +54,39 @@ theorem sat_cons {H : List (Hyp σ)} {η : Env M} {y : Hyp σ} (hy : sat η y.2)
 /-! ## The fresh root -/
 
 /-- The fresh root is no root of the tree. -/
+theorem Env.agree_newRootV (η : Env M) (V : View) (o : M.frame.Obj) :
+    Env.Agree V.tree η (η.set V.newRoot o) :=
+  ⟨fun _ _ => rfl, fun r hr =>
+    (if_neg fun (e : r = V.newRoot) => V.not_hasRoot_newRoot (e ▸ hr)).symm⟩
+
+/-- ⭐**A fresh root of a view given an object of its type.** -/
+theorem Env.Fits.addEntryV {η : Env M} {V : View} (h : η.Fits V.tree) (T : Ty)
+    (hT : V.WfTy T) (x : M.frame.Dom (η.world V.focus) (η.sem T)) :
+    (η.set V.newRoot ⟨_, _, x⟩).Fits (V.addEntry T hT).tree := by
+  have ha := Env.agree_newRootV η V ⟨_, _, x⟩
+  have h' := h.agree V.good ha
+  have hs := (Tree.sk_modify (Layer.addE T) (fun _ => rfl) V.tree V.focus).2
+  refine ⟨fun p b hp hb => h'.up p b (hs.has _ hp) (hs.has _ hb), fun r U hr => ?_,
+    fun y hy => h'.opened y (Tree.opened_modify (f := Layer.addE T) (fun _ => rfl) hy)⟩
+  rcases View.entry_addEntry_cases V T hT hr with ⟨rfl, rfl⟩ | hr
+  · have e : η.sem U =
+        (η.set V.newRoot ⟨_, _, x⟩).sem U :=
+      ha.sem (hT.supp V.good V.here)
+    obtain ⟨x', hx'⟩ := Frame.Obj.eq_of_eq rfl e x
+    exact ⟨x', (if_pos rfl).trans (congrArg some hx')⟩
+  · exact h'.decl r U hr
+
+
+/-- The fresh root is no root of the tree. -/
 theorem Env.agree_newRoot (η : Env M) (Γ : Ctx) (o : M.frame.Obj) :
     Env.Agree Γ.tree η (η.set Γ.newRoot o) :=
-  ⟨fun _ _ => rfl, fun r hr =>
-    (if_neg fun (e : r = Γ.newRoot) => Γ.not_hasRoot_newRoot (e ▸ hr)).symm⟩
+  η.agree_newRootV Γ.toView o
 
 /-- ⭐**A fresh root given an object of its type.** -/
 theorem Env.Fits.addEntry {η : Env M} {Γ : Ctx} (h : η.Fits Γ.tree) (T : Ty)
     (hT : Γ.toView.WfTy T) (x : M.frame.Dom (η.world Γ.focus) (η.sem T)) :
-    (η.set Γ.newRoot ⟨_, _, x⟩).Fits (Γ.addEntry T hT).tree := by
-  have ha := Env.agree_newRoot η Γ ⟨_, _, x⟩
-  have h' := h.agree Γ.good ha
-  have hs := (Tree.sk_modify (Layer.addE T) (fun _ => rfl) Γ.tree Γ.focus).2
-  refine ⟨fun p b hp hb => h'.up p b (hs.has _ hp) (hs.has _ hb), fun r U hr => ?_,
-    fun y hy => h'.opened y (Tree.opened_modify (f := Layer.addE T) (fun _ => rfl) hy)⟩
-  rcases Ctx.entry_addEntry_cases Γ T hT hr with ⟨rfl, rfl⟩ | hr
-  · have e : η.sem U =
-        (η.set Γ.newRoot ⟨_, _, x⟩).sem U :=
-      ha.sem (hT.supp Γ.good Γ.here)
-    obtain ⟨x', hx'⟩ := Frame.Obj.eq_of_eq rfl e x
-    exact ⟨x', (if_pos rfl).trans (congrArg some hx')⟩
-  · exact h'.decl r U hr
+    (η.set Γ.newRoot ⟨_, _, x⟩).Fits (Γ.addEntry T hT).tree :=
+  h.addEntryV T hT x
 
 /-! ## Instantiation, semantically -/
 

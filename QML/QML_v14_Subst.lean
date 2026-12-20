@@ -87,20 +87,6 @@ theorem Tree.openW_sk (L : Tree) (y : Addr) : (L.openW y).Sk L := by
   · exact (Tree.sk_modify (Layer.openF y) (fun _ => rfl) _ _).2
   · exact Tree.Sk.refl L
 
-theorem Tree.Sk.add {L L' : Tree} (h : L.Sk L') {c : Pos} (hc' : ¬ L'.Has c) (f : Bool) :
-    (L.add c f).Sk (L'.add c f) := by
-  have hle := (Tree.le_add hc' f).sk
-  refine ⟨fun q hq => ?_, fun q ⟨ℓ, hq, hf⟩ => ?_⟩
-  · rcases Tree.has_add hq with rfl | hq
-    · exact ⟨_, if_pos rfl⟩
-    · exact hle.has q (h.has q hq)
-  · rw [Tree.at_add] at hq
-    split_ifs at hq with e
-    · subst e
-      cases hq
-      exact ⟨_, if_pos rfl, hf⟩
-    · exact hle.free q (h.free q ⟨ℓ, hq, hf⟩)
-
 /-- A binder's slot has the bound type. -/
 theorem Tree.entry_bind_self {L : Tree} {p : Pos} (hp : L.Has p) (d : ℕ) (T : Ty) :
     (L.modify (Layer.bindF d T) p).entry ⟨p, .bnd d⟩ = some T := by
@@ -109,6 +95,19 @@ theorem Tree.entry_bind_self {L : Tree} {p : Pos} (hp : L.Has p) (d : ℕ) (T : 
   change List.lookup d ((d, T) :: ℓ.slots) = some T
   have e : (d == d) = true := decide_eq_true rfl
   rw [List.lookup_cons, e]
+
+/-- A binder's tree has the old entries and the slot. -/
+theorem Tree.entry_bindF {L : Tree} {p : Pos} {d : ℕ} {T U : Ty} {r : Root}
+    (hr : (L.modify (Layer.bindF d T) p).entry r = some U) :
+    (r = ⟨p, .bnd d⟩ ∧ U = T) ∨ L.entry r = some U := by
+  rcases Tree.entry_modify hr with hr' | ⟨ℓ, hℓ, ep, hU⟩
+  · exact Or.inr hr'
+  · rcases Layer.entryOf_bindF' hU with hU' | hn
+    · exact Or.inr (by rw [Tree.entry_eq, ep, hℓ]; exact hU')
+    · obtain ⟨q, n⟩ := r
+      simp only at ep hn
+      subst ep hn
+      exact Or.inl ⟨rfl, Option.some.inj (hr.symm.trans (Tree.entry_bind_self ⟨ℓ, hℓ⟩ d T))⟩
 
 /-! ## Possible objects held by entries -/
 
@@ -156,7 +155,7 @@ variable {θ : Subst σ} {L L' : Tree}
 theorem Ok.add (h : θ.Ok L L') {c : Pos} (hc : ¬ L.Has c) (hc' : ¬ L'.Has c) (f : Bool) :
     θ.Ok (L.add c f) (L'.add c f) := by
   have hle := Tree.le_add hc' f
-  refine ⟨h.sk.add hc' f, fun r T hr => (h.decl r T (Tree.entry_add hr)).mono hle,
+  refine ⟨h.sk.add c f, fun r T hr => (h.decl r T (Tree.entry_add hr)).mono hle,
     fun y hy => ?_⟩
   obtain ⟨X, hX, hf⟩ := h.opened y (Tree.opened_add hy)
   exact ⟨X, (Tree.le_add hc f).wit hX, hf.mono hle⟩
@@ -481,43 +480,50 @@ def WFF.instE {Γ : Ctx} {T : Ty} {hT : Γ.toView.WfTy T} (φ : WFF σ (Γ.bind 
     (he : e.Fits Γ.tree Γ.focus T) : WFF σ Γ :=
   WFF.subst (Subst.OnC.inst (Tree.Le.refl _) rfl rfl he) φ
 
+/-! ## A new free root at a view's focus -/
+
+namespace View
+
 /-- The name of the next free root at the focus. -/
-def Ctx.nextEntry (Γ : Ctx) : ℕ := ((Γ.tree.at Γ.focus).map (·.entries.length)).getD 0
+def nextEntry (V : View) : ℕ := ((V.tree.at V.focus).map (·.entries.length)).getD 0
 
 /-- The next free root of the focus. -/
-abbrev Ctx.newRoot (Γ : Ctx) : Root := ⟨Γ.focus, .free Γ.nextEntry⟩
+abbrev newRoot (V : View) : Root := ⟨V.focus, .free V.nextEntry⟩
 
-theorem Ctx.not_hasRoot_newRoot (Γ : Ctx) : ¬ Γ.tree.HasRoot Γ.newRoot := by
+theorem not_hasRoot_newRoot (V : View) : ¬ V.tree.HasRoot V.newRoot := by
   rintro ⟨T, hT⟩
-  obtain ⟨ℓ, hℓ⟩ := Γ.here
-  change (Γ.tree.at Γ.focus).bind
-    (fun ℓ => ℓ.entries[((Γ.tree.at Γ.focus).map (·.entries.length)).getD 0]?) = some T at hT
+  obtain ⟨ℓ, hℓ⟩ := V.here
+  change (V.tree.at V.focus).bind
+    (fun ℓ => ℓ.entries[((V.tree.at V.focus).map (·.entries.length)).getD 0]?) = some T at hT
   rw [hℓ] at hT
   change ℓ.entries[ℓ.entries.length]? = some T at hT
   rw [List.getElem?_eq_none (Nat.le_refl _)] at hT
   cases hT
 
+theorem le_addEntry (V : View) (T : V14.Ty) (hT : V.WfTy T) : V.tree.Le (V.addEntry T hT).tree :=
+  Tree.le_modify fun ℓ _ => ℓ.le_addE T
+
 /-- The new free root has the given type. -/
-theorem Ctx.entry_addEntry (Γ : Ctx) (T : Ty) (hT : Γ.toView.WfTy T) :
-    (Γ.addEntry T hT).tree.entry ⟨Γ.focus, .free Γ.nextEntry⟩ = some T := by
-  obtain ⟨ℓ, hℓ⟩ := Γ.here
-  change ((Γ.tree.modify (Layer.addE T) Γ.focus).at Γ.focus).bind
-    (fun ℓ => ℓ.entries[((Γ.tree.at Γ.focus).map (·.entries.length)).getD 0]?) = some T
+theorem entry_addEntry (V : View) (T : V14.Ty) (hT : V.WfTy T) :
+    (V.addEntry T hT).tree.entry V.newRoot = some T := by
+  obtain ⟨ℓ, hℓ⟩ := V.here
+  change ((V.tree.modify (Layer.addE T) V.focus).at V.focus).bind
+    (fun ℓ => ℓ.entries[((V.tree.at V.focus).map (·.entries.length)).getD 0]?) = some T
   rw [Tree.at_modify, if_pos rfl, hℓ]
   exact List.getElem?_concat_length ..
 
-/-- The entries of a context with a new free root: the new one, or old ones. -/
-theorem Ctx.entry_addEntry_cases (Γ : Ctx) (T : Ty) (hT : Γ.toView.WfTy T) {r : Root} {U : Ty}
-    (h : (Γ.addEntry T hT).tree.entry r = some U) :
-    (r = Γ.newRoot ∧ U = T) ∨ Γ.tree.entry r = some U := by
+/-- The entries of a view with a new free root: the new one, or old ones. -/
+theorem entry_addEntry_cases (V : View) (T : V14.Ty) (hT : V.WfTy T) {r : Root} {U : V14.Ty}
+    (h : (V.addEntry T hT).tree.entry r = some U) :
+    (r = V.newRoot ∧ U = T) ∨ V.tree.entry r = some U := by
   rcases Tree.entry_modify h with h' | ⟨ℓ, hℓ, ep, hU⟩
   · exact Or.inr h'
   · obtain ⟨p, n⟩ := r
     simp only at ep
     subst ep
-    have old : ℓ.entryOf n = some U → Γ.tree.entry ⟨Γ.focus, n⟩ = some U := fun h' => by
+    have old : ℓ.entryOf n = some U → V.tree.entry ⟨V.focus, n⟩ = some U := fun h' => by
       rw [Tree.entry_eq]
-      change (Γ.tree.at Γ.focus).bind (·.entryOf n) = some U
+      change (V.tree.at V.focus).bind (·.entryOf n) = some U
       rw [hℓ]
       exact h'
     cases n with
@@ -533,14 +539,41 @@ theorem Ctx.entry_addEntry_cases (Γ : Ctx) (T : Ty) (hT : Γ.toView.WfTy T) {r 
           refine Or.inl ⟨?_, rfl⟩
           have hk' : k = ℓ.entries.length := by omega
           subst hk'
-          change _ = (⟨Γ.focus, .free (((Γ.tree.at Γ.focus).map (·.entries.length)).getD 0)⟩ :
+          change _ = (⟨V.focus, .free (((V.tree.at V.focus).map (·.entries.length)).getD 0)⟩ :
             Root)
           rw [hℓ]
           rfl
 
+/-- The new free root is a variable of the view with it. -/
+theorem ty_newRoot (V : View) (T : V14.Ty) (hT : V.WfTy T) :
+    (V.addEntry T hT).Ty (.root V.newRoot) T :=
+  ⟨rfl, V.entry_addEntry T hT⟩
+
+end View
+
+/-- The name of the next free root at the focus. -/
+def Ctx.nextEntry (Γ : Ctx) : ℕ := Γ.toView.nextEntry
+
+/-- The next free root of the focus. -/
+abbrev Ctx.newRoot (Γ : Ctx) : Root := ⟨Γ.focus, .free Γ.nextEntry⟩
+
+theorem Ctx.not_hasRoot_newRoot (Γ : Ctx) : ¬ Γ.tree.HasRoot Γ.newRoot :=
+  Γ.toView.not_hasRoot_newRoot
+
+/-- The new free root has the given type. -/
+theorem Ctx.entry_addEntry (Γ : Ctx) (T : Ty) (hT : Γ.toView.WfTy T) :
+    (Γ.addEntry T hT).tree.entry ⟨Γ.focus, .free Γ.nextEntry⟩ = some T :=
+  Γ.toView.entry_addEntry T hT
+
+/-- The entries of a context with a new free root: the new one, or old ones. -/
+theorem Ctx.entry_addEntry_cases (Γ : Ctx) (T : Ty) (hT : Γ.toView.WfTy T) {r : Root} {U : Ty}
+    (h : (Γ.addEntry T hT).tree.entry r = some U) :
+    (r = Γ.newRoot ∧ U = T) ∨ Γ.tree.entry r = some U :=
+  Γ.toView.entry_addEntry_cases T hT h
+
 theorem Ctx.le_addEntry (Γ : Ctx) (T : Ty) (hT : Γ.toView.WfTy T) :
     Γ.tree.Le (Γ.addEntry T hT).tree :=
-  Tree.le_modify fun ℓ _ => ℓ.le_addE T
+  Γ.toView.le_addEntry T hT
 
 /-- ⭐**A binder's body with a new free root for its slot** (∀-introduction, ∃-elimination). -/
 def WFF.instFresh {Γ : Ctx} {T : Ty} {hT : Γ.toView.WfTy T} (φ : WFF σ (Γ.bind T hT)) :

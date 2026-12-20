@@ -55,8 +55,8 @@ theorem Term.diaAt_eta {V W : View} {A : Ty} (w : Addr) (h : V.Ty w (.dia A))
     ev ▸ t.diaMoves hle ha hW ho
   have ew : (V.contC w).move (upd (fun q => q) V.c l) (fun r => r.name) =
       .step w (.dia (.free l)) := by
-    rw [Canon.View.contC_move_upd h, Addr.move_id]
-  refine eq_of_heq ((Term.diaAt_heq _ hle ha hW ho).trans ((Canon.Term.move_heq_view ev rfl
+    rw [View.contC_move_upd h, Addr.move_id]
+  refine eq_of_heq ((Term.diaAt_heq _ hle ha hW ho).trans ((Term.move_heq_view ev rfl
     (Term.eta_diaBodyTm w h hT) _ M).trans ((Term.move_eta _ M _ _ hA (M.ty (View.ty_contC h))
       (M.wfTy hA)).trans (Term.eta_heq (Ty.inst_c_move hs.2 l) ew _ _ _ _))))
 
@@ -286,15 +286,6 @@ theorem Spine.ofFn_cons_fill {V : View} {k : ℕ} (a : Term σ V .base)
     (Spine.ofFn (Fin.cons a ss : Fin (k + 1) → Term σ V .base)).fill f =
       (Spine.ofFn ss).fill (.eval f a) := by
   simp only [Spine.ofFn, Spine.fill, Fin.cons_zero, Fin.cons_succ]
-
-/-- A body with its new branch abstracted, moved and opened at `l`: the branch sent to `l`. -/
-theorem Ty.abst_move_inst {V : View} {B : Ty}
-    (hX : (B.abst 0 V.c).Supp V.tree.Has V.tree.HasRoot 1) (ρ : Pos → Pos) (ν : Root → Name)
-    (l : Pos) : ((B.abst 0 V.c).move ρ ν).inst 0 l = B.move (upd ρ V.c l) ν := by
-  conv_rhs => rw [← Ty.inst_abst 0 V.c B]
-  rw [Ty.inst_move, upd_self]
-  congr 1
-  exact Ty.move_congr_pos (fun q hq => (upd_ne (V.ne_newAt hq V.focus)).symm) hX
 
 /-- A body's meaning in the pulled-back environment: the canonical one of the moved body. -/
 theorem fam_pull (H : Henk g S) {V : View} {ρ : Pos → Pos} {ν : Root → Name} {X : Ty}

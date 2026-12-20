@@ -324,47 +324,6 @@ def Ok : Comb σ → Tree → WRef → Prop
       g.Ok (L.add c true) (.free c)
   | _, _, _ => True
 
-/-- The moves between references of a tree with the same positions and no fewer free ones. -/
-theorem _root_.V14.Tree.ArrowW.sk {L L' : Tree} (h : L.Sk L') :
-    ∀ {a b : WRef}, L.ArrowW a b → L'.ArrowW a b
-  | .free _, .free _, ha => h.arrow ha
-  | .free _, .bnd _, ha => ha.elim
-  | .bnd _, _, ha => ha.elim
-
-theorem _root_.V14.Tree.Sk.add_layer {L L' : Tree} (h : L.Sk L') (c : Pos) (f : Bool) :
-    (L.add c f).Sk (L'.add c f) := by
-  refine ⟨fun q hq => ?_, fun q ⟨ℓ, hq, hf⟩ => ?_⟩
-  · rcases Tree.has_add hq with rfl | hq
-    · exact ⟨_, if_pos rfl⟩
-    · by_cases e : q = c
-      · subst e; exact ⟨_, if_pos rfl⟩
-      obtain ⟨ℓ', h'⟩ := h.has q hq
-      exact ⟨ℓ', by rw [Tree.at_add, if_neg e]; exact h'⟩
-  · refine show ∃ ℓ', (L'.add c f).at q = some ℓ' ∧ ℓ'.frozen = false from ?_
-    rw [Tree.at_add] at hq ⊢
-    split_ifs at hq ⊢ with e
-    · exact ⟨_, rfl, Option.some.inj hq ▸ hf⟩
-    · exact h.free q ⟨ℓ, hq, hf⟩
-
-/-- A free position of a tree with a frozen layer added is one of the tree's. -/
-theorem _root_.V14.Tree.free_of_add {L : Tree} {c q : Pos} (h : (L.add c true).Free q) :
-    q ≠ c ∧ L.Free q := by
-  obtain ⟨ℓ, hq, hf⟩ := h
-  change (if q = c then some (Layer.new true) else L.at q) = some ℓ at hq
-  split_ifs at hq with e
-  · cases hq
-    exact absurd hf (by decide)
-  · exact ⟨e, ℓ, hq, hf⟩
-
-/-- A held position is listed. -/
-theorem _root_.V14.Tree.mem_of_has : ∀ {L : Tree} {p : Pos}, L.Has p → p ∈ L.map Prod.fst
-  | [], _, ⟨_, h⟩ => by cases h
-  | (q, _) :: L, p, ⟨ℓ, h⟩ => by
-      change (if p = q then _ else _) = _ at h
-      split_ifs at h with e
-      · exact e ▸ List.mem_cons_self
-      · exact List.mem_cons_of_mem _ (Tree.mem_of_has ⟨ℓ, h⟩)
-
 /-- A tree with the same positions as another, and no fewer free ones: still respected. -/
 theorem Ok.mono : ∀ (P : Comb σ) {L L' : Tree} {x : WRef}, L.Sk L' →
     (∀ q, L'.Has q → L.Has q) → P.Ok L x → P.Ok L' x
@@ -384,12 +343,12 @@ theorem Ok.mono : ∀ (P : Comb σ) {L L' : Tree} {x : WRef}, L.Sk L' →
   | .atPair _, _, _, _, _, _, _ => trivial
   | .atUnit _, _, _, _, _, _, _ => trivial
   | .nuLam c _ g, _, _, _, hA, hH, ⟨⟨h₁, h₁'⟩, hs, h₂⟩ =>
-      ⟨⟨h₁, fun b h => h₁' b (hH _ h)⟩, hs.mono fun _ _ => Tree.ArrowW.sk (hA.add_layer c true),
-        Ok.mono g (hA.add_layer c true) (add_has hH c) h₂⟩
+      ⟨⟨h₁, fun b h => h₁' b (hH _ h)⟩, hs.mono fun _ _ => Tree.ArrowW.sk (hA.add c true),
+        Ok.mono g (hA.add c true) (add_has hH c) h₂⟩
   | .diaLam _ c _ g, _, _, _, hA, hH, ⟨h₀, ⟨h₁, h₁'⟩, hs, h₂⟩ =>
       ⟨h₀, ⟨h₁, fun b h => h₁' b (hH _ h)⟩,
-        hs.mono fun _ _ => Tree.ArrowW.sk (hA.add_layer c true),
-        Ok.mono g (hA.add_layer c true) (add_has hH c) h₂⟩
+        hs.mono fun _ _ => Tree.ArrowW.sk (hA.add c true),
+        Ok.mono g (hA.add c true) (add_has hH c) h₂⟩
 where
   add_has {L L' : Tree} (hH : ∀ q, L'.Has q → L.Has q) (c : Pos) :
       ∀ q, (L'.add c true).Has q → (L.add c true).Has q := fun q hq => by

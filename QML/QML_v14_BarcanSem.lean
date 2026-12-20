@@ -387,10 +387,10 @@ theorem Proof.bfDia_of_comp (hTr : ModalSys.T = true) (h4 : ModalSys.Four = true
     Nonempty (Proof σ Γ [] (WFF.bfDia Γ hA φ)) :=
   completeness fun _ hM hO η hη => Model.sat_bfDia_of hM.full hη hA φ fun v hv =>
     have hf := hη.push Γ.good Γ.here false hv
-    Model.naming_of_push hA (Model.dia_env_bridge (Γ := Γ.nu Γ.focus Γ.here) _
+    Model.naming_of_push hA
       (hO.dia_of_comp hTr h4 hl hc (Γ.nu Γ.focus Γ.here).toView A
         ((η.push Γ.bx v).wsem (η.push Γ.bx v).ρ₀) hf.arrowW (hA.mono (Γ.inc_nu _ Γ.here).tree)
-        (Γ.arrow_nu Γ.focus Γ.here) hA'))
+        (Γ.arrow_nu Γ.focus Γ.here) hA')
 
 /-- ⭐**The possibilist Barcan form in S5-like systems**: a theorem of T and 5 with strong
     surjective T and strong surjective 5 for possible objects (`onto dia loop`, `onto dia eucl`),
@@ -404,10 +404,10 @@ theorem Proof.bfDia_of_eucl (hTr : ModalSys.T = true) (h5 : ModalSys.Five = true
     Nonempty (Proof σ Γ [] (WFF.bfDia Γ hA φ)) :=
   completeness fun _ hM hO η hη => Model.sat_bfDia_of hM.full hη hA φ fun v hv =>
     have hf := hη.push Γ.good Γ.here false hv
-    Model.naming_of_push hA (Model.dia_env_bridge (Γ := Γ.nu Γ.focus Γ.here) _
+    Model.naming_of_push hA
       (hO.dia_of_eucl hTr h5 hl he (Γ.nu Γ.focus Γ.here).toView A
         ((η.push Γ.bx v).wsem (η.push Γ.bx v).ρ₀) hf.arrowW (hA.mono (Γ.inc_nu _ Γ.here).tree)
-        hb hA'))
+        hb hA')
 
 /-- ⭐**The Barcan form for necessary objects in S4-like systems**: a theorem of T and 4 with
     strong surjective T and strong surjective 4 for necessary objects (`onto box loop`, `onto box
@@ -419,10 +419,10 @@ theorem Proof.bfBox_of_comp (hTr : ModalSys.T = true) (h4 : ModalSys.Four = true
     Nonempty (Proof σ Γ [] (WFF.bfBox Γ hA φ)) :=
   completeness fun _ hM hO η hη => Model.sat_bfBox_of hM.full hη hA φ fun v hv =>
     have hf := hη.push Γ.good Γ.here false hv
-    Model.compr_of_push hA (Model.box_env_bridge (Γ := Γ.nu Γ.focus Γ.here) _
+    Model.compr_of_push hA
       (hO.box_of_comp hTr h4 hl hc (Γ.nu Γ.focus Γ.here).toView A
         ((η.push Γ.bx v).wsem (η.push Γ.bx v).ρ₀) hf.arrowW (hA.mono (Γ.inc_nu _ Γ.here).tree)
-        (Γ.arrow_nu Γ.focus Γ.here) hA'))
+        (Γ.arrow_nu Γ.focus Γ.here) hA')
 
 /-- ⭐**The Barcan form for necessary objects in S5-like systems**: a theorem of T and 5 with
     strong surjective T and strong surjective 5 for necessary objects (`onto box loop`, `onto box
@@ -435,9 +435,9 @@ theorem Proof.bfBox_of_eucl (hTr : ModalSys.T = true) (h5 : ModalSys.Five = true
     Nonempty (Proof σ Γ [] (WFF.bfBox Γ hA φ)) :=
   completeness fun _ hM hO η hη => Model.sat_bfBox_of hM.full hη hA φ fun v hv =>
     have hf := hη.push Γ.good Γ.here false hv
-    Model.compr_of_push hA (Model.box_env_bridge (Γ := Γ.nu Γ.focus Γ.here) _
+    Model.compr_of_push hA
       (hO.box_of_eucl hTr h5 hl he (Γ.nu Γ.focus Γ.here).toView A
         ((η.push Γ.bx v).wsem (η.push Γ.bx v).ρ₀) hf.arrowW (hA.mono (Γ.inc_nu _ Γ.here).tree)
-        hb hA'))
+        hb hA')
 
 end V14

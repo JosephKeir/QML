@@ -296,4 +296,14 @@ theorem WFF.move_fix :
 theorem WFF.wk_self {Γ : Ctx} (h : Γ.Inc Γ) (φ : WFF σ Γ) : φ.wk h = φ :=
   eq_of_heq (WFF.move_fix _ rfl (fun _ _ => rfl) φ)
 
+theorem View.contC_move_upd {V : View} {x : Addr} {X : V14.Ty} (hx : V.Ty x (.dia X))
+    (ρ : Pos → Pos) (ν : Root → Name) (l : Pos) :
+    (V.contC x).move (upd ρ V.c l) ν = .step (x.move ρ ν) (.dia (.free l)) := by
+  have hc : ¬ V.tree.Has V.c := V.not_has_bd _
+  have hold : ∀ q, V.tree.Has q → upd ρ V.c l q = ρ q := fun q hq =>
+    upd_ne fun e => hc (e ▸ hq)
+  simp only [Addr.move, Step.move, WRef.move, upd_self]
+  rw [Addr.move_congr (ρ' := ρ) (ν' := ν) (fun q hq => hold q hq)
+    (fun r hr => ⟨hold _ hr.has, rfl⟩) (V.good.ref hx.2).1]
+
 end V14

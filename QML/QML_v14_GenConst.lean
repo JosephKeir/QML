@@ -106,169 +106,23 @@ mutual
     | _, _, _, .diatm x hx hA u => .diatm x hx hA u
 end
 
-/-! ## A new free root at a view's focus -/
-
-namespace View
-
-/-- The name of the next free root at the focus. -/
-def nextEntry (V : View) : ℕ := ((V.tree.at V.focus).map (·.entries.length)).getD 0
-
-/-- The next free root of the focus. -/
-abbrev newRoot (V : View) : Root := ⟨V.focus, .free V.nextEntry⟩
-
-theorem not_hasRoot_newRoot (V : View) : ¬ V.tree.HasRoot V.newRoot := by
-  rintro ⟨T, hT⟩
-  obtain ⟨ℓ, hℓ⟩ := V.here
-  change (V.tree.at V.focus).bind
-    (fun ℓ => ℓ.entries[((V.tree.at V.focus).map (·.entries.length)).getD 0]?) = some T at hT
-  rw [hℓ] at hT
-  change ℓ.entries[ℓ.entries.length]? = some T at hT
-  rw [List.getElem?_eq_none (Nat.le_refl _)] at hT
-  cases hT
-
-theorem le_addEntry (V : View) (T : V14.Ty) (hT : V.WfTy T) : V.tree.Le (V.addEntry T hT).tree :=
-  Tree.le_modify fun ℓ _ => ℓ.le_addE T
-
-/-- The new free root has the given type. -/
-theorem entry_addEntry (V : View) (T : V14.Ty) (hT : V.WfTy T) :
-    (V.addEntry T hT).tree.entry V.newRoot = some T := by
-  obtain ⟨ℓ, hℓ⟩ := V.here
-  change ((V.tree.modify (Layer.addE T) V.focus).at V.focus).bind
-    (fun ℓ => ℓ.entries[((V.tree.at V.focus).map (·.entries.length)).getD 0]?) = some T
-  rw [Tree.at_modify, if_pos rfl, hℓ]
-  exact List.getElem?_concat_length ..
-
-/-- The entries of a view with a new free root: the new one, or old ones. -/
-theorem entry_addEntry_cases (V : View) (T : V14.Ty) (hT : V.WfTy T) {r : Root} {U : V14.Ty}
-    (h : (V.addEntry T hT).tree.entry r = some U) :
-    (r = V.newRoot ∧ U = T) ∨ V.tree.entry r = some U := by
-  rcases Tree.entry_modify h with h' | ⟨ℓ, hℓ, ep, hU⟩
-  · exact Or.inr h'
-  · obtain ⟨p, n⟩ := r
-    simp only at ep
-    subst ep
-    have old : ℓ.entryOf n = some U → V.tree.entry ⟨V.focus, n⟩ = some U := fun h' => by
-      rw [Tree.entry_eq]
-      change (V.tree.at V.focus).bind (·.entryOf n) = some U
-      rw [hℓ]
-      exact h'
-    cases n with
-    | bnd d => exact Or.inr (old hU)
-    | free k =>
-        change (ℓ.entries ++ [T])[k]? = some U at hU
-        by_cases hk : k < ℓ.entries.length
-        · rw [List.getElem?_append_left hk] at hU
-          exact Or.inr (old hU)
-        · rw [List.getElem?_append_right (Nat.le_of_not_lt hk), List.getElem?_singleton] at hU
-          split_ifs at hU with h0
-          cases hU
-          refine Or.inl ⟨?_, rfl⟩
-          have hk' : k = ℓ.entries.length := by omega
-          subst hk'
-          change _ = (⟨V.focus, .free (((V.tree.at V.focus).map (·.entries.length)).getD 0)⟩ :
-            Root)
-          rw [hℓ]
-          rfl
-
-/-- The new free root is a variable of the view with it. -/
-theorem ty_newRoot (V : View) (T : V14.Ty) (hT : V.WfTy T) :
-    (V.addEntry T hT).Ty (.root V.newRoot) T :=
-  ⟨rfl, V.entry_addEntry T hT⟩
-
-end View
-
-section
-variable {M : Model.{u} σ}
-
-/-- The fresh root is no root of the tree. -/
-theorem Env.agree_newRootV (η : Env M) (V : View) (o : M.frame.Obj) :
-    Env.Agree V.tree η (η.set V.newRoot o) :=
-  ⟨fun _ _ => rfl, fun r hr =>
-    (if_neg fun (e : r = V.newRoot) => V.not_hasRoot_newRoot (e ▸ hr)).symm⟩
-
-/-- ⭐**A fresh root of a view given an object of its type.** -/
-theorem Env.Fits.addEntryV {η : Env M} {V : View} (h : η.Fits V.tree) (T : Ty)
-    (hT : V.WfTy T) (x : M.frame.Dom (η.world V.focus) (η.sem T)) :
-    (η.set V.newRoot ⟨_, _, x⟩).Fits (V.addEntry T hT).tree := by
-  have ha := Env.agree_newRootV η V ⟨_, _, x⟩
-  have h' := h.agree V.good ha
-  have hs := (Tree.sk_modify (Layer.addE T) (fun _ => rfl) V.tree V.focus).2
-  refine ⟨fun p b hp hb => h'.up p b (hs.has _ hp) (hs.has _ hb), fun r U hr => ?_,
-    fun y hy => h'.opened y (Tree.opened_modify (f := Layer.addE T) (fun _ => rfl) hy)⟩
-  rcases View.entry_addEntry_cases V T hT hr with ⟨rfl, rfl⟩ | hr
-  · have e : η.sem U =
-        (η.set V.newRoot ⟨_, _, x⟩).sem U :=
-      ha.sem (hT.supp V.good V.here)
-    obtain ⟨x', hx'⟩ := Frame.Obj.eq_of_eq rfl e x
-    exact ⟨x', (if_pos rfl).trans (congrArg some hx')⟩
-  · exact h'.decl r U hr
-
-end
 
 /-! ## The model reading a constant anew at one world -/
 
 open Classical in
 /-- ⭐**`M` with the constant `f` read as `d` at the world `w₀`**; otherwise `M`. -/
-noncomputable def Model.setF (M : Model.{u} σ) (f : σ.FuncSyms) (w₀ : M.frame.W)
+noncomputable abbrev Model.setF (M : Model.{u} σ) (f : σ.FuncSyms) (w₀ : M.frame.W)
     (d : M.frame.D w₀) : Model.{u} σ :=
-  { M with funcInterp := fun g w a =>
-      if h : g = f ∧ w = w₀ then cast (congrArg M.frame.D h.2.symm) d else M.funcInterp g w a }
+  M.reread M.relInterp fun g w a =>
+    if h : g = f ∧ w = w₀ then cast (congrArg M.frame.D h.2.symm) d else M.funcInterp g w a
 
 /-- An environment, in the model reading `f` anew. -/
-def Env.toF {M : Model.{u} σ} (η : Env M) (f : σ.FuncSyms) (w₀ : M.frame.W)
-    (d : M.frame.D w₀) : Env (M.setF f w₀ d) := ⟨η.world, η.root⟩
+noncomputable abbrev Env.toF {M : Model.{u} σ} (η : Env M) (f : σ.FuncSyms) (w₀ : M.frame.W)
+    (d : M.frame.D w₀) : Env (M.setF f w₀ d) := η.reread _ _
 
 namespace SetF
 
 variable {M : Model.{u} σ} {f : σ.FuncSyms} {w₀ : M.frame.W} {d : M.frame.D w₀}
-
-theorem wsem_toF (η : Env M) (ρ : ℕ → M.frame.W) : (η.toF f w₀ d).wsem ρ = η.wsem ρ := by
-  funext x
-  cases x <;> rfl
-
-theorem semTy_toF (η : Env M) (T : Ty) (ρ : ℕ → M.frame.W) :
-    (η.toF f w₀ d).semTy ρ T = η.semTy ρ T :=
-  congrArg (SemTy.ofTy · T) (wsem_toF η ρ)
-
-theorem stepObj_setF (ws : WRef → M.frame.W) (o : M.frame.Obj) (s : Step) :
-    (M.setF f w₀ d).stepObj ws o s = M.stepObj ws o s := by
-  obtain ⟨w, S, x⟩ := o
-  cases S <;> cases s <;> rfl
-
-theorem get_toF (η : Env M) (ρ : ℕ → M.frame.W) : ∀ v : Addr,
-    (η.toF f w₀ d).get ρ v = η.get ρ v
-  | .root _ => rfl
-  | .step v s => by
-      simp only [Env.get, get_toF η ρ v, wsem_toF, stepObj_setF]
-      rfl
-
-theorem push_toF (η : Env M) (c : Pos) (v : M.frame.W) :
-    (η.toF f w₀ d).push c v = (η.push c v).toF f w₀ d := rfl
-
-theorem set_toF (η : Env M) (r : Root) (o : M.frame.Obj) :
-    (η.toF f w₀ d).set r o = (η.set r o).toF f w₀ d := rfl
-
-theorem fits_toF {η : Env M} {L : Tree} (h : η.Fits L) : (η.toF f w₀ d).Fits L := by
-  refine ⟨h.up, fun r T hr => ?_, fun y hy => ?_⟩
-  · obtain ⟨x, hx⟩ := h.decl r T hr
-    obtain ⟨x', hx'⟩ := Frame.Obj.eq_of_eq rfl (semTy_toF η T _).symm x
-    exact ⟨x', hx.trans (congrArg some hx')⟩
-  · change ((η.toF f w₀ d).get _ y).isSome
-    rw [get_toF]
-    exact h.opened y hy
-
-theorem fits_ofF {η : Env M} {L : Tree} (h : (η.toF f w₀ d).Fits L) : η.Fits L := by
-  refine ⟨h.up, fun r T hr => ?_, fun y hy => ?_⟩
-  · obtain ⟨x, hx⟩ := h.decl r T hr
-    obtain ⟨x', hx'⟩ := Frame.Obj.eq_of_eq rfl (semTy_toF η T _) x
-    exact ⟨x', hx.trans (congrArg some hx')⟩
-  · have := h.opened y hy
-    change ((η.toF f w₀ d).get _ y).isSome at this
-    rwa [get_toF] at this
-
-theorem onto_setF (hO : M.Onto) : (M.setF f w₀ d).Onto :=
-  ⟨hO.box, hO.dia, hO.liftB, hO.liftD, hO.liftBE, hO.liftDE, hO.boxD, hO.diaD, hO.injBoxD,
-    hO.injDiaD⟩
 
 /-- `f` read away from `w₀`: as in `M`. -/
 theorem funcInterp_ne {g : σ.FuncSyms} {w : M.frame.W} (h : ¬ (g = f ∧ w = w₀))
@@ -297,7 +151,7 @@ mutual
 
   theorem interp_toF : ∀ {V : View} {T : Ty} (t : Term σ V T) (η : Env M), t.Avoids f →
       Term.interp (η.toF f w₀ d) t = Term.interp η t
-    | _, _, .var v _, η, _ => get_toF η _ v
+    | _, _, .var v _, η, _ => Env.get_reread η _ v
     | _, _, .func g, η, hg => by
         simp only [Term.interp, func_toF g η hg]
         rfl
@@ -319,7 +173,7 @@ mutual
         change M.diaVal _ _ _ _ = M.diaVal _ _ _ _
         congr 1
         · funext v
-          rw [push_toF, get_toF]
+          rw [Env.push_reread, Env.get_reread]
           rfl
         · funext v
           exact interp_toF u (η.push _ v) hu
@@ -351,13 +205,13 @@ theorem sat_toF : ∀ {Γ : Ctx} (φ : WFF σ Γ) (η : Env M), φ.Avoids f →
   | _, .imp φ χ, η, h => imp_congr (sat_toF φ η (And.left h)) (sat_toF χ η (And.right h))
   | Γ, .all T hT φ, η, h => by
       simp only [sat]
-      refine (USubst.forall_obj_congr (semTy_toF η T _)
+      refine (USubst.forall_obj_congr (Env.semTy_reread η T _)
         (fun o => sat ((η.set ⟨Γ.focus, .bnd Γ.sd⟩ o).toF f w₀ d) φ)).trans
         (forall_congr' fun x => ?_)
       exact sat_toF φ _ h
   | Γ, .ex T hT φ, η, h => by
       simp only [sat]
-      refine (USubst.exists_obj_congr (semTy_toF η T _)
+      refine (USubst.exists_obj_congr (Env.semTy_reread η T _)
         (fun o => sat ((η.set ⟨Γ.focus, .bnd Γ.sd⟩ o).toF f w₀ d) φ)).trans
         (exists_congr fun x => ?_)
       exact sat_toF φ _ h
@@ -368,7 +222,7 @@ theorem sat_toF : ∀ {Γ : Ctx} (φ : WFF σ Γ) (η : Env M), φ.Avoids f →
       simp only [sat]
       exact sat_toF φ η h
   | _, .opn y hy φ, η, h => by
-      simp only [sat, get_toF]
+      simp only [sat, Env.get_reread]
       exact and_congr_right fun _ => sat_toF φ η h
 
 /-- A possible object's body opened at a successor: its environment fits. -/
@@ -386,7 +240,7 @@ theorem interp_const {V : View} (η : Env M) (hw : η.world V.focus = w₀)
   have key : ∀ w (e : w = w₀) (a : Fin (σ.funcArity f) → M.frame.D w),
       (⟨w, .base, (M.setF f w₀ d).funcInterp f w a⟩ : M.frame.Obj) = ⟨w₀, .base, d⟩ := by
     rintro w rfl a
-    simp [Model.setF]
+    simp [Model.reread]
   exact congrArg some (key _ hw _)
 
 /-- Hypotheses of the replacement: `r` holds `d` at `w₀`, the focus's world. -/
@@ -425,7 +279,7 @@ mutual
       successor, never `w₀`. -/
   theorem interp_ne : ∀ {V : View} {T : Ty} (t : Term σ V T) (η : Env M), η.Fits V.tree →
       η.world V.focus ≠ w₀ → Term.interp (η.toF f w₀ d) t = Term.interp η t
-    | _, _, .var v _, η, _, _ => get_toF η _ v
+    | _, _, .var v _, η, _, _ => Env.get_reread η _ v
     | _, _, .func g, η, hη, hw => by
         simp only [Term.interp, func_ne g η hη hw]
         rfl
@@ -437,7 +291,7 @@ mutual
         simp only [Term.interp]
         change M.nuVal _ _ _ = M.nuVal _ _ _
         refine Model.nuVal_congr fun v hv => ?_
-        rw [push_toF]
+        rw [Env.push_reread]
         refine interp_ne t (η.push V.c v) (hη.push V.good V.here true hv) ?_
         change (if V.focus = V.c then v else η.world V.focus) ≠ w₀
         rw [if_neg (V.ne_newAt V.here V.focus)]
@@ -450,10 +304,10 @@ mutual
         simp only [Term.interp]
         change M.diaVal _ _ _ _ = M.diaVal _ _ _ _
         refine Model.diaVal_congr (fun v _ => ?_) fun v hv hE => ?_
-        · rw [push_toF, get_toF]
+        · rw [Env.push_reread, Env.get_reread]
           rfl
-        · rw [push_toF, get_toF] at hE
-          rw [push_toF]
+        · rw [Env.push_reread, Env.get_reread] at hE
+          rw [Env.push_reread]
           refine interp_ne u (η.push V.c v) (fits_diaBody hη hx hv hE) ?_
           change (if V.c = V.c then v else η.world V.c) ≠ w₀
           rw [if_pos rfl]
@@ -477,7 +331,7 @@ mutual
   theorem interp_replF (hf : σ.funcArity f = 0) : ∀ {V : View} {T : Ty} (t : Term σ V T)
       (η : Env M) {r : Root} (hr : V.Ty (.root r) .base), At w₀ d V η r →
       Term.interp (η.toF f w₀ d) t = Term.interp η (Term.replF f r hr t)
-    | _, _, .var v _, η, _, _, _ => get_toF η _ v
+    | _, _, .var v _, η, _, _, _ => Env.get_reread η _ v
     | _, _, .func (.F g), η, _, hr, h => by
         obtain ⟨g, hg⟩ := g
         by_cases e : g = f
@@ -502,7 +356,7 @@ mutual
         simp only [Term.interp, Term.replF]
         change M.nuVal _ _ _ = M.nuVal _ _ _
         refine Model.nuVal_congr fun v hv => ?_
-        rw [push_toF]
+        rw [Env.push_reread]
         exact interp_replF hf t (η.push V.c v) (View.Ty.child hr) (h.push hr hv)
     | V, _, .atm s ha u, η, _, _, h => by
         simp only [Term.interp, Term.replF]
@@ -512,10 +366,10 @@ mutual
         simp only [Term.interp, Term.replF]
         change M.diaVal _ _ _ _ = M.diaVal _ _ _ _
         refine Model.diaVal_congr (fun v _ => ?_) fun v hv hE => ?_
-        · rw [push_toF, get_toF]
+        · rw [Env.push_reread, Env.get_reread]
           rfl
-        · rw [push_toF, get_toF] at hE
-          rw [push_toF]
+        · rw [Env.push_reread, Env.get_reread] at hE
+          rw [Env.push_reread]
           refine interp_ne hw₀ u (η.push V.c v) (fits_diaBody h.fits hx hv hE) ?_
           change (if V.c = V.c then v else η.world V.c) ≠ w₀
           rw [if_pos rfl]
@@ -535,7 +389,7 @@ theorem obj_cast {w : M.frame.W} (e : w = w₀) :
 theorem full_setF (hM : M.Full) (hf : σ.funcArity f = 0) : (M.setF f w₀ d).Full := by
   intro V T t η' hη'
   let η : Env M := ⟨η'.world, η'.root⟩
-  have hη : η.Fits V.tree := fits_ofF (f := f) (w₀ := w₀) (d := d) hη'
+  have hη : η.Fits V.tree := Env.Fits.of_reread hη'
   change (Term.interp (η.toF f w₀ d) t).isSome
   by_cases hw : η.world V.focus = w₀
   · have hb : V.WfTy .base := .base
@@ -610,8 +464,8 @@ theorem Proof.genConst (hT : ModalSys.T = false) (hB : ModalSys.B = false) {Γ :
     exact Tree.Arrow.ne_nil hT hB hq hΓ
   refine hsat _ (Set.mem_insert _ _) fun x => ?_
   have hF' := SetF.full_setF (d := x) hw₀ (Model.Closed.full hM) hf
-  have hη' := SetF.fits_toF (f := f) (d := x) hη
-  have hs := p.sound hF' (SetF.onto_setF hO) _ hη' fun y hy =>
+  have hη' : (η.toF f _ x).Fits _ := hη.reread
+  have hs := p.sound hF' hO.reread _ hη' fun y hy =>
     (SetF.sat_toF y.fml η (hH y hy)).mpr
       (hsat _ (Set.mem_insert_of_mem _ (List.mem_map.mpr ⟨y, hy, rfl⟩)))
   rw [sat_inst hF' hη' ψ _ (SetF.interp_const η rfl hf)] at hs

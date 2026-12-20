@@ -51,19 +51,6 @@ theorem Tree.Wit.unique {L : Tree} : ∀ {y : Addr} {X X' : Ty}, L.Wit y X → L
   | .step _ (.app _), _, _, h, _ => h.elim
   | .step _ (.at _), _, _, h, _ => h.elim
 
-/-- A binder's tree has the old entries and the slot. -/
-theorem Tree.entry_bind_cases {L : Tree} {p : Pos} {d : ℕ} {T U : Ty} {r : Root}
-    (hr : (L.modify (Layer.bindF d T) p).entry r = some U) :
-    (r = ⟨p, .bnd d⟩ ∧ U = T) ∨ L.entry r = some U := by
-  rcases Tree.entry_modify hr with hr' | ⟨ℓ, hℓ, ep, hU⟩
-  · exact Or.inr hr'
-  · rcases Layer.entryOf_bindF' hU with hU' | hn
-    · exact Or.inr (by rw [Tree.entry_eq, ep, hℓ]; exact hU')
-    · obtain ⟨q, n⟩ := r
-      simp only at ep hn
-      subst ep hn
-      exact Or.inl ⟨rfl, Option.some.inj (hr.symm.trans (Tree.entry_bind_self ⟨ℓ, hℓ⟩ d T))⟩
-
 /-- ⭐**`ν`, read up its own new branch.** -/
 def Proof.Raw.nu_up {Δ : Ctx} {H : List (Hyp σ)} {m : Pos} {hm : Δ.tree.Has m}
     {φ : WFF σ (Δ.nu m hm)} (hin : HypsIn H Δ) (p : Proof.Raw σ Δ H (.nu m hm φ)) :
@@ -122,7 +109,7 @@ def bind {Γ : Ctx} (R : SubstRel E θ₁ θ₂ Γ.tree) (T : Ty) (hT : Γ.toVie
       exact he
     else by
       rw [Subst.set_ne hrs, Subst.set_ne hrs]
-      exact R.decl r U ((Tree.entry_bind_cases hr).resolve_left fun h => hrs h.1)
+      exact R.decl r U ((Tree.entry_bindF hr).resolve_left fun h => hrs h.1)
   opened y X ho hw := by
     have ho' : Γ.tree.Opened y := Tree.opened_modify (f := Layer.bindF Γ.sd T) (fun _ => rfl) ho
     have hw' : Γ.tree.Wit y X := by

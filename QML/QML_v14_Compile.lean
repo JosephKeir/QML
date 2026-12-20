@@ -563,10 +563,6 @@ theorem View.body_dia (V : View) {x : Addr} {X : V14.Ty} (hX : V.Ty x (.dia X))
     refine ⟨Tree.Ref.unique hA (((Tree.le_openW _ _).wit (View.wit_contC hX)).ref
       (Tree.opened_openW_self V.child_has_c rfl)), rfl⟩
 
-theorem View.focus_ne_c (V : View) : (WRef.free V.focus) ≠ .free V.c := fun e => by
-  injection e with e
-  exact List.cons_ne_self _ _ e.symm
-
 open Classical in
 mutual
   /-- Function applications compile: a support, and the combinator of the remaining arguments. -/
@@ -696,7 +692,7 @@ mutual
         refine Model.nuVal_congr fun v hv' => ?_
         have hη' : (η.push V.c v).Fits V.child.tree := hη.push V.good V.here true hv'
         have hwf : (η.push V.c v).world V.focus = η.world V.focus :=
-          if_neg fun e => V.focus_ne_c (congrArg WRef.free e)
+          if_neg fun e => V.newAt_c.ne (congrArg WRef.free e)
         obtain ⟨d', hd'⟩ := Supp.val_some hη' ((η.push V.c v).world V.focus) hS'
         generalize (⟨_, _, d'⟩ : M.frame.Obj) = o' at hd'
         rw [e' _ hη' _ hd', Env.wsem_push η (List.cons_ne_nil _ _)]

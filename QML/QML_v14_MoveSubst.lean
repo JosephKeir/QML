@@ -788,11 +788,11 @@ theorem Ctx.Moves.addEntry {ρ : Pos → Pos} {ν : Root → Name} {Γ Γ' : Ctx
   obtain ⟨ℓ, hℓ⟩ := Γ.here
   obtain ⟨ℓ', hℓ', -⟩ := h.view.tree.layer _ ℓ hℓ
   have hn : Γ.nextEntry = ℓ.entries.length := by
-    unfold Ctx.nextEntry
+    unfold Ctx.nextEntry View.nextEntry
     rw [hℓ]
     rfl
   have hn' : Γ'.nextEntry = ℓ'.entries.length := by
-    unfold Ctx.nextEntry
+    unfold Ctx.nextEntry View.nextEntry
     rw [h.view.focus, hℓ']
     rfl
   refine ⟨⟨h.view.focus, ?_⟩,
@@ -831,5 +831,14 @@ theorem WFF.move_instFresh {Γ Γ' : Ctx} {ρ : Pos → Pos} {ν : Root → Name
     refine .ren _ ?_
     simp only [Addr.move]
     rw [Ctx.freshNames_ne ht]
+
+/-- A body with its new branch abstracted, moved and opened at `l`: the branch sent to `l`. -/
+theorem Ty.abst_move_inst {V : View} {B : Ty}
+    (hX : (B.abst 0 V.c).Supp V.tree.Has V.tree.HasRoot 1) (ρ : Pos → Pos) (ν : Root → Name)
+    (l : Pos) : ((B.abst 0 V.c).move ρ ν).inst 0 l = B.move (upd ρ V.c l) ν := by
+  conv_rhs => rw [← Ty.inst_abst 0 V.c B]
+  rw [Ty.inst_move, upd_self]
+  congr 1
+  exact Ty.move_congr_pos (fun q hq => (upd_ne (V.ne_newAt hq V.focus)).symm) hX
 
 end V14

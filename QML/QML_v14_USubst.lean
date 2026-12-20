@@ -146,9 +146,83 @@ def WFF.usubst : {Γ : Ctx} → WFF σ Γ → WFF σ Γ
 /-- A hypothesis, substituted, at its place. -/
 def HypAt.usubst {Γ : Ctx} (x : HypAt σ Γ) : HypAt σ Γ := ⟨x.pos, x.has, WFF.usubst ψ x.fml⟩
 
-/-! ## The model that reads each relation as its substitute -/
+/-! ## A model with its symbols read anew -/
 
 universe u
+
+/-- ⭐**`M` with its symbols read anew**: the frame, values and contents kept.  The models of
+    uniform substitution (`Model.uswap`) and of generalisation on constants (`Model.setF`). -/
+def Model.reread (M : Model.{u} σ)
+    (rel : (r : σ.RelSyms) → (w : M.frame.W) → (Fin (σ.relArity r) → M.frame.D w) → Prop)
+    (func : (f : σ.FuncSyms) → (w : M.frame.W) → (Fin (σ.funcArity f) → M.frame.D w) →
+      M.frame.D w) : Model.{u} σ :=
+  { M with relInterp := rel, funcInterp := func }
+
+/-- An environment, in the model reading its symbols anew. -/
+def Env.reread {M : Model.{u} σ} (η : Env M) (rel func) : Env (M.reread rel func) :=
+  ⟨η.world, η.root⟩
+
+section Reread
+
+variable {M : Model.{u} σ}
+  {rel : (r : σ.RelSyms) → (w : M.frame.W) → (Fin (σ.relArity r) → M.frame.D w) → Prop}
+  {func : (f : σ.FuncSyms) → (w : M.frame.W) → (Fin (σ.funcArity f) → M.frame.D w) →
+    M.frame.D w}
+
+theorem Env.wsem_reread (η : Env M) (ρ : ℕ → M.frame.W) :
+    (η.reread rel func).wsem ρ = η.wsem ρ := by
+  funext x
+  cases x <;> rfl
+
+theorem Env.semTy_reread (η : Env M) (T : Ty) (ρ : ℕ → M.frame.W) :
+    (η.reread rel func).semTy ρ T = η.semTy ρ T :=
+  congrArg (SemTy.ofTy · T) (η.wsem_reread ρ)
+
+theorem Model.stepObj_reread (ws : WRef → M.frame.W) (o : M.frame.Obj) (s : Step) :
+    (M.reread rel func).stepObj ws o s = M.stepObj ws o s := by
+  obtain ⟨w, S, x⟩ := o
+  cases S <;> cases s <;> rfl
+
+theorem Env.get_reread (η : Env M) (ρ : ℕ → M.frame.W) : ∀ v : Addr,
+    (η.reread rel func).get ρ v = η.get ρ v
+  | .root _ => rfl
+  | .step v s => by
+      simp only [Env.get, Env.get_reread η ρ v, Env.wsem_reread, Model.stepObj_reread]
+      rfl
+
+theorem Env.push_reread (η : Env M) (c : Pos) (v : M.frame.W) :
+    (η.reread rel func).push c v = (η.push c v).reread rel func := rfl
+
+theorem Env.set_reread (η : Env M) (r : Root) (o : M.frame.Obj) :
+    (η.reread rel func).set r o = (η.set r o).reread rel func := rfl
+
+theorem Env.Fits.reread {η : Env M} {L : Tree} (h : η.Fits L) :
+    (η.reread rel func).Fits L := by
+  refine ⟨h.up, fun r T hr => ?_, fun y hy => ?_⟩
+  · obtain ⟨x, hx⟩ := h.decl r T hr
+    obtain ⟨x', hx'⟩ := Frame.Obj.eq_of_eq rfl (η.semTy_reread T _).symm x
+    exact ⟨x', hx.trans (congrArg some hx')⟩
+  · change ((η.reread rel func).get _ y).isSome
+    rw [Env.get_reread]
+    exact h.opened y hy
+
+theorem Env.Fits.of_reread {η : Env M} {L : Tree} (h : (η.reread rel func).Fits L) :
+    η.Fits L := by
+  refine ⟨h.up, fun r T hr => ?_, fun y hy => ?_⟩
+  · obtain ⟨x, hx⟩ := h.decl r T hr
+    obtain ⟨x', hx'⟩ := Frame.Obj.eq_of_eq rfl (η.semTy_reread T _) x
+    exact ⟨x', hx.trans (congrArg some hx')⟩
+  · have := h.opened y hy
+    change ((η.reread rel func).get _ y).isSome at this
+    rwa [Env.get_reread] at this
+
+theorem Model.Onto.reread (hO : M.Onto) : (M.reread rel func).Onto :=
+  ⟨hO.box, hO.dia, hO.liftB, hO.liftD, hO.liftBE, hO.liftDE, hO.boxD, hO.diaD, hO.injBoxD,
+    hO.injDiaD⟩
+
+end Reread
+
+/-! ## The model that reads each relation as its substitute -/
 
 namespace USubst
 
@@ -179,41 +253,15 @@ end USubst
 
 /-- ⭐**The model reading each relation symbol `R` as `ψ R`**, at the arguments' tuple; otherwise
     the original. -/
-noncomputable def Model.uswap (M : Model.{u} σ) : Model.{u} σ :=
-  { M with relInterp := fun r w a => sat (USubst.holeEnv M w (USubst.tupObj w _ a)) (ψ r) }
+noncomputable abbrev Model.uswap (M : Model.{u} σ) : Model.{u} σ :=
+  M.reread (fun r w a => sat (USubst.holeEnv M w (USubst.tupObj w _ a)) (ψ r)) M.funcInterp
 
 /-- An environment, in the swapped model. -/
-def Env.toU {M : Model.{u} σ} (η : Env M) : Env (M.uswap ψ) := ⟨η.world, η.root⟩
+abbrev Env.toU {M : Model.{u} σ} (η : Env M) : Env (M.uswap ψ) := η.reread _ _
 
 namespace USubst
 
 variable {ψ} {M : Model.{u} σ}
-
-theorem wsem_toU (η : Env M) (ρ : ℕ → M.frame.W) : (η.toU ψ).wsem ρ = η.wsem ρ := by
-  funext x
-  cases x <;> rfl
-
-theorem semTy_toU (η : Env M) (T : Ty) (ρ : ℕ → M.frame.W) :
-    (η.toU ψ).semTy ρ T = η.semTy ρ T :=
-  congrArg (SemTy.ofTy · T) (wsem_toU η ρ)
-
-theorem stepObj_uswap (ws : WRef → M.frame.W) (o : M.frame.Obj) (s : Step) :
-    (M.uswap ψ).stepObj ws o s = M.stepObj ws o s := by
-  obtain ⟨w, S, x⟩ := o
-  cases S <;> cases s <;> rfl
-
-theorem get_toU (η : Env M) (ρ : ℕ → M.frame.W) : ∀ v : Addr,
-    (η.toU ψ).get ρ v = η.get ρ v
-  | .root _ => rfl
-  | .step v s => by
-      simp only [Env.get, get_toU η ρ v, wsem_toU, stepObj_uswap]
-      rfl
-
-theorem push_toU (η : Env M) (c : Pos) (v : M.frame.W) :
-    (η.toU ψ).push c v = (η.push c v).toU ψ := rfl
-
-theorem set_toU (η : Env M) (r : Root) (o : M.frame.Obj) :
-    (η.toU ψ).set r o = (η.set r o).toU ψ := rfl
 
 mutual
   theorem func_toU : ∀ {V : View} {n : ℕ} (g : Func σ V n) (η : Env M),
@@ -225,7 +273,7 @@ mutual
 
   theorem interp_toU : ∀ {V : View} {T : Ty} (t : Term σ V T) (η : Env M),
       Term.interp (η.toU ψ) t = Term.interp η t
-    | _, _, .var v _, η => get_toU η _ v
+    | _, _, .var v _, η => Env.get_reread η _ v
     | _, _, .func f, η => by
         simp only [Term.interp, func_toU f η]
         rfl
@@ -247,20 +295,11 @@ mutual
         change M.diaVal _ _ _ _ = M.diaVal _ _ _ _
         congr 1
         · funext v
-          rw [push_toU, get_toU]
+          rw [Env.push_reread, Env.get_reread]
           rfl
         · funext v
           exact interp_toU u (η.push _ v)
 end
-
-theorem fits_toU {η : Env M} {L : Tree} (h : η.Fits L) : (η.toU ψ).Fits L := by
-  refine ⟨h.up, fun r T hr => ?_, fun y hy => ?_⟩
-  · obtain ⟨x, hx⟩ := h.decl r T hr
-    obtain ⟨x', hx'⟩ := Frame.Obj.eq_of_eq rfl (semTy_toU η T _).symm x
-    exact ⟨x', hx.trans (congrArg some hx')⟩
-  · change ((η.toU ψ).get _ y).isSome
-    rw [get_toU]
-    exact h.opened y hy
 
 /-! ### The swapped model's conditions -/
 
@@ -270,8 +309,8 @@ theorem eval_uswap : ∀ (P : Comb σ) (ws : WRef → M.frame.W) (o : M.frame.Ob
   induction P with
   | id => intros; rfl
   | comp g h ihg ihh => intro ws o; simp only [Comb.eval, ihg, ihh]
-  | fst => intros; exact stepObj_uswap _ _ _
-  | snd => intros; exact stepObj_uswap _ _ _
+  | fst => intros; exact Model.stepObj_reread _ _ _
+  | snd => intros; exact Model.stepObj_reread _ _ _
   | pair g h ihg ihh => intro ws o; simp only [Comb.eval, ihg, ihh]; rfl
   | unit => intros; rfl
   | func f gs ih =>
@@ -285,8 +324,8 @@ theorem eval_uswap : ∀ (P : Comb σ) (ws : WRef → M.frame.W) (o : M.frame.Ob
       congr 1
       funext i
       exact ih i ws o
-  | app u => intros; exact stepObj_uswap _ _ _
-  | atOut u => intros; exact stepObj_uswap _ _ _
+  | app u => intros; exact Model.stepObj_reread _ _ _
+  | atOut u => intros; exact Model.stepObj_reread _ _ _
   | atIn u => intros; rfl
   | atRe u => intro ws o; obtain ⟨w, S, x⟩ := o; cases S <;> rfl
   | atJoin =>
@@ -295,11 +334,11 @@ theorem eval_uswap : ∀ (P : Comb σ) (ws : WRef → M.frame.W) (o : M.frame.Ob
       cases S with
       | «at» v S' => cases S' <;> rfl
       | _ => rfl
-  | atMap u g ih => intro ws o; simp only [Comb.eval, ih, stepObj_uswap]; rfl
-  | atPair u => intro ws o; simp only [Comb.eval, stepObj_uswap]; rfl
+  | atMap u g ih => intro ws o; simp only [Comb.eval, ih, Model.stepObj_reread]; rfl
+  | atPair u => intro ws o; simp only [Comb.eval, Model.stepObj_reread]; rfl
   | atUnit u => intros; rfl
   | nuLam c B g ih => intro ws o; simp only [Comb.eval, ih]; rfl
-  | diaLam x c B g ih => intro ws o; simp only [Comb.eval, ih, stepObj_uswap]; rfl
+  | diaLam x c B g ih => intro ws o; simp only [Comb.eval, ih, Model.stepObj_reread]; rfl
 
 theorem closed_uswap (hM : M.Closed) : (M.uswap ψ).Closed := by
   intro P A B L x ws hP hO hR d
@@ -307,10 +346,6 @@ theorem closed_uswap (hM : M.Closed) : (M.uswap ψ).Closed := by
   refine ⟨e, ?_⟩
   rw [eval_uswap]
   exact he
-
-theorem onto_uswap (hO : M.Onto) : (M.uswap ψ).Onto :=
-  ⟨hO.box, hO.dia, hO.liftB, hO.liftD, hO.liftBE, hO.liftDE, hO.boxD, hO.diaD, hO.injBoxD,
-    hO.injDiaD⟩
 
 /-! ### Placing, semantically -/
 
@@ -450,13 +485,13 @@ theorem sat_usubst (hM : M.Full) : ∀ {Γ : Ctx} (φ : WFF σ Γ) {η : Env M},
   | _, .imp φ χ, _, hη => imp_congr (sat_usubst hM φ hη) (sat_usubst hM χ hη)
   | Γ, .all T hT φ, η, hη => by
       simp only [sat, WFF.usubst]
-      refine (forall_obj_congr (semTy_toU η T _)
+      refine (forall_obj_congr (Env.semTy_reread η T _)
         (fun o => sat ((η.set ⟨Γ.focus, .bnd Γ.sd⟩ o).toU ψ) φ)).trans
         (forall_congr' fun x => ?_)
       exact sat_usubst hM φ (hη.set T hT x)
   | Γ, .ex T hT φ, η, hη => by
       simp only [sat, WFF.usubst]
-      refine (exists_obj_congr (semTy_toU η T _)
+      refine (exists_obj_congr (Env.semTy_reread η T _)
         (fun o => sat ((η.set ⟨Γ.focus, .bnd Γ.sd⟩ o).toU ψ) φ)).trans
         (exists_congr fun x => ?_)
       exact sat_usubst hM φ (hη.set T hT x)
@@ -468,7 +503,7 @@ theorem sat_usubst (hM : M.Full) : ∀ {Γ : Ctx} (φ : WFF σ Γ) {η : Env M},
       simp only [sat, WFF.usubst]
       exact sat_usubst hM φ hη
   | _, .opn y hy φ, η, hη => by
-      simp only [sat, WFF.usubst, get_toU]
+      simp only [sat, WFF.usubst, Env.get_reread]
       exact and_congr_right fun hs => sat_usubst hM φ (hη.openW hs)
 
 end USubst
@@ -481,7 +516,7 @@ theorem Entails.usubst {Γ : Ctx} {S : Set (HypAt σ Γ)} {φ : WFF σ Γ} (h : 
   intro M hM hO η hη hsat
   have hF := Model.Closed.full hM
   refine (USubst.sat_usubst ψ hF φ hη).mp ?_
-  refine h _ (USubst.closed_uswap hM) (USubst.onto_uswap hO) _ (USubst.fits_toU hη) fun x hx => ?_
+  refine h _ (USubst.closed_uswap hM) (hO.reread) _ (Env.Fits.reread hη) fun x hx => ?_
   exact (USubst.sat_usubst ψ hF x.fml hη).mpr (hsat _ ⟨x, hx, rfl⟩)
 
 variable [Countable σ.FuncSyms] [Countable σ.RelSyms]

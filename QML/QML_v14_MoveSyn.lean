@@ -214,4 +214,12 @@ theorem Ty.move_congr {ρ ρ' : Pos → Pos} {ν ν' : Root → Name} {P : Pos �
       simp only [Ty.move, WRef.move_congr h hA.1, Ty.move_congr h hn hA.2]
   | k, .dia _, hA => by simp only [Ty.move, Ty.move_congr (k := k + 1) h hn hA]
 
+/-- A body with its new branch abstracted, moved and opened at `l`: the branch sent to `l`. -/
+theorem Ty.nu_inst_upd {X : Ty} {cp l : Pos} {ρ : Pos → Pos} {ν : Root → Name}
+    (hX : X.Supp (· ≠ cp) (fun _ => False) 1) :
+    (X.move ρ ν).inst 0 l = (X.inst 0 cp).move (upd ρ cp l) ν := by
+  rw [Ty.inst_move, upd_self]
+  congr 1
+  exact Ty.move_congr (fun q hq => (upd_ne hq).symm) (fun r hr => hr.elim) hX
+
 end V14

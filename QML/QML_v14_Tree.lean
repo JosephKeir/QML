@@ -442,6 +442,65 @@ inductive WfTy : Tree → Pos → Ty → Prop
       (∀ b, L.FreshB b → ∀ f, WfTy (L.add (b :: p) f) (b :: p) (A.inst 0 (b :: p))) →
         WfTy L p (.dia A)
 
+/-- The moves between references of a tree with the same positions and no fewer free ones. -/
+theorem ArrowW.sk {L L' : Tree} (h : L.Sk L') :
+    ∀ {a b : WRef}, L.ArrowW a b → L'.ArrowW a b
+  | .free _, .free _, ha => h.arrow ha
+  | .free _, .bnd _, ha => ha.elim
+  | .bnd _, _, ha => ha.elim
+
+/-- A layer added to both of two trees with the same positions. -/
+theorem Sk.add {L L' : Tree} (h : L.Sk L') (c : Pos) (f : Bool) :
+    (L.add c f).Sk (L'.add c f) := by
+  refine ⟨fun q hq => ?_, fun q ⟨ℓ, hq, hf⟩ => ?_⟩
+  · rcases Tree.has_add hq with rfl | hq
+    · exact ⟨_, if_pos rfl⟩
+    · by_cases e : q = c
+      · subst e; exact ⟨_, if_pos rfl⟩
+      obtain ⟨ℓ', h'⟩ := h.has q hq
+      exact ⟨ℓ', by rw [Tree.at_add, if_neg e]; exact h'⟩
+  · refine show ∃ ℓ', (L'.add c f).at q = some ℓ' ∧ ℓ'.frozen = false from ?_
+    rw [Tree.at_add] at hq ⊢
+    split_ifs at hq ⊢ with e
+    · exact ⟨_, rfl, Option.some.inj hq ▸ hf⟩
+    · exact h.free q ⟨ℓ, hq, hf⟩
+
+/-- A free position of a tree with a frozen layer added is one of the tree's. -/
+theorem free_of_add {L : Tree} {c q : Pos} (h : (L.add c true).Free q) :
+    q ≠ c ∧ L.Free q := by
+  obtain ⟨ℓ, hq, hf⟩ := h
+  change (if q = c then some (Layer.new true) else L.at q) = some ℓ at hq
+  split_ifs at hq with e
+  · cases hq
+    exact absurd hf (by decide)
+  · exact ⟨e, ℓ, hq, hf⟩
+
+/-- A held position is listed. -/
+theorem mem_of_has : ∀ {L : Tree} {p : Pos}, L.Has p → p ∈ L.map Prod.fst
+  | [], _, ⟨_, h⟩ => by cases h
+  | (q, _) :: L, p, ⟨ℓ, h⟩ => by
+      change (if p = q then _ else _) = _ at h
+      split_ifs at h with e
+      · exact e ▸ List.mem_cons_self
+      · exact List.mem_cons_of_mem _ (Tree.mem_of_has ⟨ℓ, h⟩)
+
+/-- A type well formed in a tree is so in any with the same positions. -/
+theorem WfTy.of_sk {L : Tree} {p : Pos} {A : Ty} (hA : L.WfTy p A) :
+    ∀ {L' : Tree}, L.Sk L' → L'.WfTy p A := by
+  induction hA with
+  | base => intros; exact .base
+  | unit => intros; exact .unit
+  | prod _ _ ih₁ ih₂ => intro _ h; exact .prod (ih₁ h) (ih₂ h)
+  | nu _ ih =>
+    intro _ h
+    exact .nu fun b hb f => ih b (fun q hq => hb q (h.has q hq)) f
+      (h.add _ f)
+  | «at» ha _ ih => intro _ h; exact .at (h.arrow ha) (ih h)
+  | dia _ ih =>
+    intro _ h
+    exact .dia fun b hb f => ih b (fun q hq => hb q (h.has q hq)) f
+      (h.add _ f)
+
 end Tree
 
 end V14

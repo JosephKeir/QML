@@ -1431,4 +1431,41 @@ theorem map {k : Bool} {C : Ctx} {Δ Θ : List (Hyp σ)} (d : Der.Raw σ k C Δ 
 
 end Der.Raw
 
+/-- `¬∀φ ⊢ ∃¬φ`: the body at the fresh root, η-expanded, is an instance of the weakened body. -/
+def Proof.Raw.ex_neg_of_not_all {Γ : Ctx} {T : Ty} {hT : Γ.toView.WfTy T}
+    (φ : WFF σ (Γ.bind T hT)) :
+    Proof.Raw σ Γ [⟨Γ, (WFF.all T hT φ).neg⟩] (.ex T hT φ.neg) := by
+  have hT' : Γ.toView.WfTy (T.move (fun p => p) (fun r => r.name)) := by
+    rw [Ty.move_id]; exact hT
+  have eL : (Γ.addEntry _ hT').tree = (Γ.addEntry T hT).tree := by
+    change Γ.tree.modify (Layer.addE _) Γ.focus = Γ.tree.modify (Layer.addE T) Γ.focus
+    rw [Ty.move_id]
+  have incE : (Γ.addEntry T hT).Inc (Γ.addEntry _ hT') :=
+    ⟨by rw [eL]; exact Tree.Le.refl _, rfl, by
+      change (Γ.addEntry T hT).tree.nextSlot = (Γ.addEntry _ hT').tree.nextSlot
+      rw [eL]⟩
+  have inc' : Γ.Inc (Γ.addEntry _ hT') := Γ.inc_addEntry _ hT'
+  have hT'' : (Γ.addEntry _ hT').toView.WfTy (T.move (fun p => p) (fun r => r.name)) :=
+    Tree.WfTy.mono hT' (Γ.le_addEntry _ hT')
+  have N := inc'.moves.bind T hT hT''
+  have e := WFF.move_instEta_inst (Ctx.Inc.refl Γ).moves hT' N φ
+  have e' : WFF.move ((Ctx.Inc.refl Γ).moves.addEntry T hT hT') φ.instEta =
+      WFF.move incE.moves φ.instEta :=
+    WFF.move_congr' _ _ (fun _ _ => rfl) (fun r _ => by
+      unfold Ctx.freshNames
+      split_ifs with h
+      · subst h; rfl
+      · rfl) _
+  refine Proof.Raw.raa (.imp_elim (Proof.Raw.hyp (List.mem_cons_of_mem _ List.mem_cons_self))
+    (.all_intro ((Proof.Raw.instEta_iff φ _).1 (Proof.Raw.raa ?_))))
+  refine .bot_elim (Γ' := Γ.addEntry _ hT') eL .bot ?_
+  refine .imp_elim (φ := WFF.ex _ hT'' ((φ.neg).move N))
+    (.ax (Γ' := Γ) (ψ := (WFF.ex T hT φ.neg).neg)
+      (List.mem_cons_of_mem _ List.mem_cons_self) inc') ?_
+  refine .ex_intro (Term.freshEta Γ _ hT') ?_
+  refine Proof.Raw.cast ?_
+      (.ax (Γ' := Γ.addEntry T hT) (ψ := φ.instEta.neg) List.mem_cons_self incE)
+  change (WFF.move incE.moves φ.instEta).neg = ((φ.move N).inst _).neg
+  rw [← e', e]
+
 end V14

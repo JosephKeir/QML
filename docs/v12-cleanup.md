@@ -325,13 +325,12 @@ with `⇑`/B, §12.61-12.62), K5/KD5 and the single-lift flags (`docs/claude-mem
 
 ## 4. Duplicates to merge (canonical models and readings)
 
-* **V14: a new free root, for views and for contexts** (2026-12-18).  `QML_v14_GenConst` states
-  `View.nextEntry`, `View.newRoot`, `View.entry_addEntry(_cases)`, `View.not_hasRoot_newRoot` and
-  `Env.Fits.addEntryV` for views (`Model.Full` ranges over views); `QML_v14_Subst`/`SoundBase` have
-  the same for contexts (`Ctx.nextEntry`, …, `Env.Fits.addEntry`).  Move the view versions down
-  and derive the context ones.  Likewise `SetF`'s environment transfer lemmas (`wsem_toF`,
-  `semTy_toF`, `get_toF`, `fits_toF`, …) copy `USubst`'s (`*_toU`): one generic transfer between
-  models with the same frame, values and contents would serve both.
+* ~~**V14: a new free root, for views and for contexts**~~ **Done 2026-12-20**: the view
+  versions (`View.nextEntry`, `newRoot`, `entry_addEntry(_cases)`, …) live in `QML_v14_Subst`,
+  `Env.agree_newRootV`/`Fits.addEntryV` in `QML_v14_SoundBase`; the context ones are derived.
+  `USubst` and `SetF` share one transfer: `Model.reread`/`Env.reread` (`QML_v14_USubst`), with
+  `Env.get_reread`, `Env.Fits.reread`, `Model.Onto.reread`, …; `Model.uswap`, `Model.setF`,
+  `Env.toU`, `Env.toF` are abbreviations of it.
 
 * **Arrow-name reading: substitution versus `readNamesD`** (§12.90).  OB reads an arrow
   witness's view at its name by substitution with an optional value (`WitE.val`,
@@ -395,25 +394,23 @@ with `⇑`/B, §12.61-12.62), K5/KD5 and the single-lift flags (`docs/claude-mem
   worlds (`ρ`; `Env.get_bnd`, `Env.Along.get0`).  Both served addresses inside types stepping at
   a bound world; every reference in terms and formulas is free.  Go back to `Pos → Pos` and drop
   `get`'s `ρ`.
-* **V14, `Tree.entry_bind_cases`** (`QML_v14_Leibniz`) copies `Tree.entry_bindF`
-  (`QML_v14_SemFits`), which a proof file cannot import.  Move the lemma to a syntax file both
-  import and drop the copy.
-* **V14 step 5a leftovers** (2026-12-14): `Tree.Sk.add_layer` (`QML_v14_Comb`, any layer) and
-  `Tree.Sk.add` (`QML_v14_Subst`, with a freshness hypothesis it does not need) are one lemma;
-  `Tree.free_of_add`, `Tree.mem_of_has` and `Tree.ArrowW.sk` belong in `QML_v14_Tree`.
-  `View.focus_ne_c` is `(View.newAt_c V).ne`.  Step 5b: the canonical files thread `hSer :
-  Canon.Serial g` (once `hK`) alongside `H : Henk g S`, which gives it (`Henk.serial`); the frame
-  could take `H` instead.
+* ~~**V14, `Tree.entry_bind_cases`**~~ **Done 2026-12-20**: one lemma, `Tree.entry_bindF`
+  (`QML_v14_Subst`).
+* **V14 step 5a leftovers** (2026-12-14).  *Done 2026-12-20:* one `Tree.Sk.add` (any layer, no
+  freshness hypothesis), `Tree.free_of_add`, `Tree.mem_of_has` and `Tree.ArrowW.sk` in
+  `QML_v14_Tree`; `View.focus_ne_c` replaced by `View.newAt_c.ne`.  *Left:* the canonical files
+  thread `hSer : Canon.Serial g` (once `hK`) alongside `H : Henk g S`, which gives it
+  (`Henk.serial`); the frame could take `H` instead (about 350 mentions).
 * ~~**V14 trees closed under parents, structurally**~~ **Done 2026-12-20** (plan §7.2n):
   `Tree.Good.root`, `Tree.Good.parent`, after the first-order `SemTy` port removed the canonical
   chain's isolated positions.  Leftovers: the `L.Has p` premises beside `L.Has (b :: p)` in
   `Tree.Arrow.up` (`QML_v14_Tree`), `Tree.Moves.up` (`QML_v14_Move`), `Env.Fits.up`
   (`QML_v14_Model`) and `Canon`'s `up` (`QML_v14_CanonClosed`) now follow from `Good.parent`
-  and could go, where a `Good` tree is at hand.
-* **V14 first-order `SemTy` leftovers** (2026-12-20, plan §7.2n): with families keyed by syntax,
-  `Model.box_env_bridge`/`dia_env_bridge` (`QML_v14_FlagMap`) are the identity (`F x`), and
-  several transfer lemmas in `QML_v14_Onto` (`eF`/`eG` arguments) are now proved by `rfl`
-  (`fun _ => rfl`); inline them or drop the equation arguments.
+  where a `Good` tree is at hand; but `Tree.Arrow` and the rest are stated for any tree, so the
+  premises stay (looked at 2026-12-20; not worth a change).
+* ~~**V14 first-order `SemTy` leftovers**~~ **Done 2026-12-20**: `Model.box_env_bridge`/
+  `dia_env_bridge` gone; the four lift rows in `QML_v14_Onto` lost their `rfl` equations and
+  `Model.lift_transfer`, `liftD_transfer`, `ext_cast`, `cont_cast_heq`, `ev_cast_heq`.
 * **V14 lift onto rows, parallel copies** (2026-12-15): the four lift rows' meaning lemmas
   (`Model.sat_ontoLiftB`, `…LiftD`, `…LiftBE`, `…LiftDE`, `QML_v14_Onto`) each recompute their
   two terms' objects (`gets`) and repeat the two directions; the forward and backward forms
@@ -432,14 +429,15 @@ with `⇑`/B, §12.61-12.62), K5/KD5 and the single-lift flags (`docs/claude-mem
   `serD_succ`, move, transfer); one lemma parametrised by the row would share it.  Likewise the
   four soundness cases (`QML_v14_Soundness`), which differ only in the meaning lemma and the
   transfer.
-* **V14 canonical model, misplaced term lemmas** (2026-12-14): `QML_v14_CanonClosed` proves
-  term-level facts in `namespace Canon` (`Term.diaAt_move_of`, `Term.move_heq_view`,
-  `Term.diaBodyTm_cast_diatm`, `Term.diaHeld_cast_diatm`, `Term.nuBody_cast_nutm`,
-  `Ty.nu_inst_upd`, `View.contC_move_upd`, `View.diaBody_congr`, `Tree.WfTy.of_sk`); move them to
-  the term/move files.  `Canon.fam_ren` and `Canon.fam_ws` overlap (one family read two ways):
-  derive one from the other.  Likewise in `QML_v14_CanonTruth`: `Tree.Le.openW_into` (tree
-  file) and `Proof.ex_neg_of_not_all` (derived rules; constructive, so it can join the proof
-  library), and in `QML_v14_CanonEnv`: `Term.graft_eta`, `Term.diaAt_eta`, `Ty.abst_move_inst`.
+* **V14 canonical model, misplaced term lemmas** (2026-12-14).  *Done 2026-12-20:*
+  `Term.nuBody_cast_nutm`, `diaBodyTm_cast_diatm`, `diaHeld_cast_diatm`, `move_heq_view` to
+  `QML_v14_TermT`; `View.contC_move_upd` to `QML_v14_MoveLaws` (its `View.diaBody_congr` was a
+  copy of the one there); `Ty.nu_inst_upd` to `QML_v14_MoveSyn`; `Ty.abst_move_inst` to
+  `QML_v14_MoveSubst`; `Tree.WfTy.of_sk` to `QML_v14_Tree`; `Proof.Raw.ex_neg_of_not_all` into
+  the proof library (`QML_v14_SeqMap`, by `WFF.move_instEta_inst`).  `fam_ws` was already derived
+  from `fam_ren`, and `Tree.Le.openW_into` already in `QML_v14_Ctx`.  *Left, on purpose:*
+  `Term.diaAt_move_of`, `Term.graft_eta`, `Term.diaAt_eta` are about `Term.diaAt`/`Term.graft`,
+  which the canonical files define (`QML_v14_CanonPos`, `QML_v14_CanonNec`).
 
 * **V13 tree Craig: the tree interpolant on larger trees** (stacked-core spec §5.20, step 4 (f)).  Milestone 1
   proves (O) only at one-node contexts without slots (`craigOne`, `craigOneND`).  Still to state and prove: (T),

@@ -334,29 +334,6 @@ theorem Model.Onto.box_of_eucl (hO : M.Onto) (hTr : ModalSys.T = true)
   obtain ⟨n, hn⟩ := hO.liftBE he (V.at t ht) A ws hws (s := V.focus) ⟨h5, hb⟩ hB' (.at hb hB) q
   exact ⟨n, fun h => (hn _ hr h).trans (hq hr)⟩
 
-/-- An onto condition for necessary objects, read in an environment (as `Model.Onto.box_env`). -/
-theorem Model.box_env_bridge {Γ : Ctx} (η : Env M) {B : Ty} {t : Pos}
-    (F : ∀ x : M.frame.Dom (η.world Γ.focus)
-        ((SemTy.ofTyK (η.wsem η.ρ₀) 1 B).inst 0 (η.world t)),
-      ∃ n : M.frame.Nec (η.world Γ.focus)
-          (SemTy.ofTyK (η.wsem η.ρ₀) 1 B),
-        ∀ h, M.ev n (η.world t) h = x)
-    (x : M.frame.Dom (η.world Γ.focus) ((η.semB η.ρ₀ B).inst 0 (η.world t))) :
-    ∃ y : M.frame.Nec (η.world Γ.focus) (η.semB η.ρ₀ B),
-      ∀ h, M.ev y (η.world t) h = x :=
-  F x
-
-/-- An onto condition for possible objects, read in an environment (as `Model.Onto.dia_env`). -/
-theorem Model.dia_env_bridge {Γ : Ctx} (η : Env M) {A : Ty} {t : Pos}
-    (F : ∀ x : M.frame.Dom (η.world t)
-        ((SemTy.ofTyK (η.wsem η.ρ₀) 1 A).inst 0 (η.world t)),
-      ∃ p : M.frame.Pos (η.world Γ.focus) (SemTy.ofTyK (η.wsem η.ρ₀) 1 A),
-        ∃ h : M.ext p (η.world t), M.cont p (η.world t) h = x)
-    (x : M.frame.Dom (η.world t) ((η.semB η.ρ₀ A).inst 0 (η.world t))) :
-    ∃ p : M.frame.Pos (η.world Γ.focus) (η.semB η.ρ₀ A),
-      ∃ h : M.ext p (η.world t), M.cont p (η.world t) h = x :=
-  F x
-
 variable [Countable σ.FuncSyms] [Countable σ.RelSyms] {Γ : Ctx}
 
 /-- ⭐**Strong surjective K for possible objects (naming) is a theorem of strong surjective T with
@@ -369,8 +346,7 @@ theorem Proof.ontoDia_of_comp (hTr : ModalSys.T = true) (h4 : ModalSys.Four = tr
     (hA : Γ.toView.WfTy (.dia A)) (hA' : Γ.tree.WfTy t (.dia A)) :
     Nonempty (Proof σ Γ [] (WFF.ontoDia Γ ha hT hA)) :=
   completeness fun _ hM hO η hη => Model.sat_ontoDia_of hM.full hη ha hT hA
-    (Model.dia_env_bridge η
-      (hO.dia_of_comp hTr h4 hl hc Γ.toView A (η.wsem η.ρ₀) hη.arrowW hA ha hA'))
+    (hO.dia_of_comp hTr h4 hl hc Γ.toView A (η.wsem η.ρ₀) hη.arrowW hA ha hA')
 
 /-- ⭐**Strong surjective K for possible objects (naming) is a theorem of strong surjective T with
     strong surjective 5** (T, 5, `onto dia
@@ -383,8 +359,7 @@ theorem Proof.ontoDia_of_eucl (hTr : ModalSys.T = true) (h5 : ModalSys.Five = tr
     (hA' : Γ.tree.WfTy t (.dia A)) :
     Nonempty (Proof σ Γ [] (WFF.ontoDia Γ ha hT hA)) :=
   completeness fun _ hM hO η hη => Model.sat_ontoDia_of hM.full hη ha hT hA
-    (Model.dia_env_bridge η
-      (hO.dia_of_eucl hTr h5 hl he Γ.toView A (η.wsem η.ρ₀) hη.arrowW hA hb hA'))
+    (hO.dia_of_eucl hTr h5 hl he Γ.toView A (η.wsem η.ρ₀) hη.arrowW hA hb hA')
 
 /-- ⭐**Strong surjective K for necessary objects (comprehension) at `□A` is a theorem of strong
     surjective T with strong surjective 4**, for
@@ -396,8 +371,7 @@ theorem Proof.ontoBox_of_comp (hTr : ModalSys.T = true) (h4 : ModalSys.Four = tr
     (hB : Γ.toView.WfTy A.boxT) (hB' : Γ.tree.WfTy t A.boxT) :
     Nonempty (Proof σ Γ [] (WFF.ontoBox Γ ha hT hB)) :=
   completeness fun _ hM hO η hη => Model.sat_ontoBox_of hM.full hη ha hT hB
-    (Model.box_env_bridge η
-      (hO.box_of_comp hTr h4 hl hc Γ.toView A (η.wsem η.ρ₀) hη.arrowW hB ha hB'))
+    (hO.box_of_comp hTr h4 hl hc Γ.toView A (η.wsem η.ρ₀) hη.arrowW hB ha hB')
 
 /-- ⭐**Strong surjective K for necessary objects (comprehension) at `□A` is a theorem of strong
     surjective T with strong surjective 5**, for
@@ -410,8 +384,7 @@ theorem Proof.ontoBox_of_eucl (hTr : ModalSys.T = true) (h5 : ModalSys.Five = tr
     (hB' : Γ.tree.WfTy t A.boxT) :
     Nonempty (Proof σ Γ [] (WFF.ontoBox Γ ha hT hB)) :=
   completeness fun _ hM hO η hη => Model.sat_ontoBox_of hM.full hη ha hT hB
-    (Model.box_env_bridge η
-      (hO.box_of_eucl hTr h5 hl he Γ.toView A (η.wsem η.ρ₀) hη.arrowW hB hb hB'))
+    (hO.box_of_eucl hTr h5 hl he Γ.toView A (η.wsem η.ρ₀) hη.arrowW hB hb hB')
 
 /-- ⭐**The `□A` lifts' injectivity is a theorem under D with K's injectivity row**: the `liftB`
     law's premise implies its `≡`, at a lift pair of 4 or 5, with `inj box comp`/`eucl` on or

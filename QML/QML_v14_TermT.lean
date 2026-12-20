@@ -405,4 +405,28 @@ theorem WFF.eqH_move : ∀ (T : Ty) {Γ Γ' : Ctx} {ρ : Pos → Pos} {ν : Root
     all_goals simp only [Ty.size, Ty.size_inst]
     all_goals omega
 
+/-! ## Lemmas used by the canonical model -/
+
+/-- The body of a `ν`-term built from a body is the body. -/
+theorem Term.nuBody_cast_nutm {V : View} {B' X : Ty} (e : B'.abst 0 V.c = X)
+    (b : Term σ V.child B') : HEq ((congrArg Ty.nu e) ▸ Term.nutm b : Term σ V (.nu X)).nuBody b :=
+  (Term.nuBody_heq e.symm (Term.cast_heq _ _)).trans (Term.cast_heq _ _)
+
+theorem Term.move_heq_view {ρ : Pos → Pos} {ν : Root → Name} {V₁ V₂ W : View} (e : V₁ = V₂)
+    {T₁ T₂ : Ty} (eT : T₁ = T₂) {t₁ : Term σ V₁ T₁} {t₂ : Term σ V₂ T₂} (h : HEq t₁ t₂)
+    (M₁ : V₁.Moves ρ W ν) (M₂ : V₂.Moves ρ W ν) : HEq (Term.move M₁ t₁) (Term.move M₂ t₂) := by
+  subst e eT
+  cases h
+  rfl
+
+theorem Term.diaBodyTm_cast_diatm {V : View} {B' X : Ty} (e : B'.abst 0 V.c = X) (y : Addr)
+    (hy : ∃ X, V.Ty y (.dia X)) (hA : V.child.tree.WfTy V.c B') (b : Term σ (V.diaBody y hy) B') :
+    HEq ((congrArg Ty.dia e) ▸ Term.diatm y hy hA b : Term σ V (.dia X)).diaBodyTm b :=
+  (Term.diaBodyTm_heq e.symm (Term.cast_heq _ _)).trans (Term.cast_heq _ _)
+
+theorem Term.diaHeld_cast_diatm {V : View} {B' X : Ty} (e : B'.abst 0 V.c = X) (y : Addr)
+    (hy : ∃ X, V.Ty y (.dia X)) (hA : V.child.tree.WfTy V.c B') (b : Term σ (V.diaBody y hy) B') :
+    ((congrArg Ty.dia e) ▸ Term.diatm y hy hA b : Term σ V (.dia X)).diaHeld = y :=
+  Term.diaHeld_heq e.symm (Term.cast_heq _ _)
+
 end V14

@@ -509,23 +509,6 @@ theorem Model.liftB_transfer {w₁ w₂ v₁ v₂ : M.frame.W} {F₁ F₂ : SemT
   subst ew ev eF
   exact P
 
-/-- A lift preimage in a family equal to another is one there. -/
-theorem Model.lift_transfer {w v : M.frame.W} {F₁ F₂ : SemTy M.frame.W}
-    (eF : F₁ = F₂) (o : M.frame.Nec w (.atB 0 F₁))
-    (x : M.frame.Nec v (.atB 0 F₂))
-    (h : ∀ u (hv : M.frame.R v u) (hw : M.frame.R w u), HEq (M.ev o u hw) (M.ev x u hv)) :
-    ∃ n : M.frame.Nec w (.atB 0 F₂), ∀ u (hv : M.frame.R v u) (hw : M.frame.R w u),
-      M.ev n u hw = M.ev x u hv := by
-  subst eF
-  exact ⟨o, fun u hv hw => eq_of_heq (h u hv hw)⟩
-
-/-- A `ν`-object read in an equal family has the same values. -/
-theorem Model.ev_cast_heq {w u : M.frame.W} {G₁ G₂ : SemTy M.frame.W}
-    (eG : G₁ = G₂) (n : M.frame.Nec w G₁) (h : M.frame.R w u) :
-    HEq (M.ev (cast (congrArg (M.frame.Nec w) eG) n) u h) (M.ev n u h) := by
-  subst eG
-  rfl
-
 /-- ⭐**The forward `□A` lift law's meaning**: every `□A` object at `t` is the lift of one at
     the focus. -/
 theorem Model.sat_ontoLiftB (hM : M.Full) {Γ : Ctx} {η : Env M} (hη : η.Fits Γ.tree) {k : Kind}
@@ -584,15 +567,10 @@ theorem Model.sat_ontoLiftB (hM : M.Full) {Γ : Ctx} {η : Env M} (hη : η.Fits
           from fun r => rfl, Option.bind_some, Model.stepObj_app_eq _ _ x _ _ gw hv,
         Option.bind_some]
       rfl
-  have eF : ∀ x : M.frame.Nec (η.world t) (η.semB η.ρ₀ (.at (.bnd 0) A)),
-      ((η.set ⟨Γ.focus, .bnd Γ.sd⟩
-        ⟨η.world Γ.focus, η.sem (.at (.free t) A.boxT), x⟩).semB (η.set ⟨Γ.focus, .bnd Γ.sd⟩
-        ⟨η.world Γ.focus, η.sem (.at (.free t) A.boxT), x⟩).ρ₀ A) =
-        η.semB η.ρ₀ A := fun _ => rfl
   constructor
   · intro h x
     obtain ⟨o, ho⟩ := h x
-    refine Model.lift_transfer (eF x) o x fun u hv hw => ?_
+    refine ⟨o, fun u hv hw => eq_of_heq ?_⟩
     have hf₁ := hη.set _ hT x
     have hf₂ := hf₁.set (Γ := Γ.bind _ hT) A.boxT (hB.mono (Γ.le_bind _ hT)) o
     have hf₃ := hf₂.push (Γ.bind₂ hT hB).good (Γ.liftK_bind₂ hl hT hB).has false hv
@@ -602,40 +580,16 @@ theorem Model.sat_ontoLiftB (hM : M.Full) {Γ : Ctx} {η : Env M} (hη : η.Fits
     exact Frame.Obj.heq_of_eq (Option.some.inj (g₁.symm.trans (h₁.trans g₂)))
   · intro h x
     obtain ⟨n, hn⟩ := h x
-    have eG := congrArg (SemTy.atB 0) (eF x).symm
-    refine ⟨cast (congrArg (M.frame.Nec (η.world Γ.focus)) eG) n, fun u hv => ?_⟩
+    refine ⟨n, fun u hv => ?_⟩
     have hf₁ := hη.set _ hT x
     have hf₂ := hf₁.set (Γ := Γ.bind _ hT) A.boxT (hB.mono (Γ.le_bind _ hT))
-      (cast (congrArg (M.frame.Nec (η.world Γ.focus)) eG) n)
+      (n)
     have hf₃ := hf₂.push (Γ.bind₂ hT hB).good (Γ.liftK_bind₂ hl hT hB).has false hv
     rw [sat_eqH hM _ hf₃, Term.interp_eta _ _ _ _ _ hf₃, Term.interp_eta _ _ _ _ _ hf₃]
-    obtain ⟨g₁, g₂⟩ := gets x (cast (congrArg (M.frame.Nec (η.world Γ.focus)) eG) n) u hv
+    obtain ⟨g₁, g₂⟩ := gets x (n) u hv
     refine g₁.trans (Eq.trans ?_ g₂.symm)
     exact congrArg some (Frame.Obj.mk_heq rfl
-      ((Model.ev_cast_heq eG n _).trans (heq_of_eq (hn u hv _))))
-
-/-- A possible object read in an equal family has the same extent. -/
-theorem Model.ext_cast {w v : M.frame.W} {G₁ G₂ : SemTy M.frame.W} (eG : G₁ = G₂)
-    (p : M.frame.Pos w G₁) : M.ext (cast (congrArg (M.frame.Pos w) eG) p) v ↔ M.ext p v := by
-  subst eG
-  rfl
-
-/-- A possible object read in an equal family has the same contents. -/
-theorem Model.cont_cast_heq {w v : M.frame.W} {G₁ G₂ : SemTy M.frame.W}
-    (eG : G₁ = G₂) (p : M.frame.Pos w G₁) (h : M.ext (cast (congrArg (M.frame.Pos w) eG) p) v)
-    (h' : M.ext p v) : HEq (M.cont (cast (congrArg (M.frame.Pos w) eG) p) v h) (M.cont p v h') := by
-  subst eG
-  rfl
-
-/-- A `◇A` lift preimage in a family equal to another is one there. -/
-theorem Model.liftD_transfer {w v : M.frame.W} {G₁ G₂ : SemTy M.frame.W}
-    (eG : G₁ = G₂) (o : M.frame.Pos w G₁) (x : M.frame.Pos v G₂)
-    (h : ∀ u, M.frame.R v u → (M.ext o u ↔ M.ext x u) ∧
-      ∀ ho hx, HEq (M.cont o u ho) (M.cont x u hx)) :
-    ∃ p : M.frame.Pos w G₂, ∀ u, M.frame.R v u →
-      (M.ext p u ↔ M.ext x u) ∧ ∀ hp hx, M.cont p u hp = M.cont x u hx := by
-  subst eG
-  exact ⟨o, fun u hu => ⟨(h u hu).1, fun hp hx => eq_of_heq ((h u hu).2 hp hx)⟩⟩
+      (heq_of_eq (hn u hv _)))
 
 /-- `◇A` lift preimages carry along equal worlds and families. -/
 theorem Model.liftD_transfer' {w₁ w₂ v₁ v₂ : M.frame.W} {G₁ G₂ : SemTy M.frame.W}
@@ -710,17 +664,12 @@ theorem Model.sat_ontoLiftD (hM : M.Full) {Γ : Ctx} {η : Env M} (hη : η.Fits
     refine ⟨?_, ?_, fun h => dif_pos h, fun h => dif_pos h⟩
     · by_cases h : M.ext o u <;> simp [h]
     · by_cases h : M.ext x u <;> simp [h]
-  have eG : ∀ x : M.frame.Pos (η.world t) (η.semB η.ρ₀ A),
-      ((η.set ⟨Γ.focus, .bnd Γ.sd⟩
-        ⟨η.world Γ.focus, η.sem (.at (.free t) (.dia A)), x⟩).semB (η.set ⟨Γ.focus, .bnd Γ.sd⟩
-        ⟨η.world Γ.focus, η.sem (.at (.free t) (.dia A)), x⟩).ρ₀ A) =
-        η.semB η.ρ₀ A := fun _ => rfl
   unfold WFF.ontoLiftD
   simp only [sat]
   constructor
   · intro h x
     obtain ⟨o, ho⟩ := h x
-    refine Model.liftD_transfer (eG x) o x fun u hv => ?_
+    refine ⟨o, fun u hv => ?_⟩
     have hf₁ := hη.set _ hT x
     have hf₂ := hf₁.set (Γ := Γ.bind _ hT) (.dia A) (hA.mono (Γ.le_bind _ hT)) o
     have hf₃ := hf₂.push (Γ.bind₂ hT hA).good (Γ.liftK_bind₂ hl hT hA).has false hv
@@ -730,13 +679,14 @@ theorem Model.sat_ontoLiftD (hM : M.Full) {Γ : Ctx} {η : Env M} (hη : η.Fits
     obtain ⟨hs₁, hs₂, hsat⟩ := ho u hv (.inl ⟨i₁.mpr hp, trivial⟩)
     have hf₄ := (hf₃.openW hs₁).openW hs₂
     rw [sat_eqH hM _ hf₄, Term.interp_eta _ _ _ _ _ hf₄, Term.interp_eta _ _ _ _ _ hf₄] at hsat
-    exact Frame.Obj.heq_of_eq (Option.some.inj ((v₁ hp).symm.trans (hsat.trans (v₂ hx))))
+    exact eq_of_heq (Frame.Obj.heq_of_eq
+      (Option.some.inj ((v₁ hp).symm.trans (hsat.trans (v₂ hx)))))
   · intro h x
     obtain ⟨p, hp⟩ := h x
-    refine ⟨cast (congrArg (M.frame.Pos (η.world Γ.focus)) (eG x).symm) p, fun u hv hor => ?_⟩
+    refine ⟨p, fun u hv hor => ?_⟩
     obtain ⟨i₁, i₂, v₁, v₂⟩ :=
-      gets x (cast (congrArg (M.frame.Pos (η.world Γ.focus)) (eG x).symm) p) u
-    have hiff := (Model.ext_cast (eG x).symm p (v := u)).trans (hp u hv).1
+      gets x (p) u
+    have hiff := (hp u hv).1
     have ho' := hor.elim (fun a => i₁.mp a.1) (fun b => hiff.mpr (i₂.mp b.1))
     have hx' := hiff.mp ho'
     have hs₁ := i₁.mpr ho'
@@ -744,14 +694,13 @@ theorem Model.sat_ontoLiftD (hM : M.Full) {Γ : Ctx} {η : Env M} (hη : η.Fits
     refine ⟨hs₁, hs₂, ?_⟩
     have hf₁ := hη.set _ hT x
     have hf₂ := hf₁.set (Γ := Γ.bind _ hT) (.dia A) (hA.mono (Γ.le_bind _ hT))
-      (cast (congrArg (M.frame.Pos (η.world Γ.focus)) (eG x).symm) p)
+      (p)
     have hf₃ := hf₂.push (Γ.bind₂ hT hA).good (Γ.liftK_bind₂ hl hT hA).has false hv
     have hf₄ := (hf₃.openW hs₁).openW hs₂
     rw [sat_eqH hM _ hf₄, Term.interp_eta _ _ _ _ _ hf₄, Term.interp_eta _ _ _ _ _ hf₄]
     refine (v₁ ho').trans (Eq.trans ?_ (v₂ hx').symm)
     exact congrArg some (Frame.Obj.mk_heq rfl
-      ((Model.cont_cast_heq (eG x).symm p ho' ((Model.ext_cast (eG x).symm p).mp ho')).trans
-        (heq_of_eq ((hp u hv).2 _ hx'))))
+      (heq_of_eq ((hp u hv).2 _ hx')))
 
 /-- ⭐**The backward `□A` lift condition in an environment's terms.** -/
 theorem Model.Onto.liftBE_env (hO : M.Onto) (hs : ModalSys.onto .box .eucl = true)
@@ -832,18 +781,12 @@ theorem Model.sat_ontoLiftBE (hM : M.Full) {Γ : Ctx} {η : Env M} (hη : η.Fit
       rfl
     · erw [Model.stepObj_app_eq _ _ x _ _ gw hv, Option.bind_some]
       rfl
-  have eF : ∀ x : M.frame.Nec (η.world Γ.focus)
-        (η.semB η.ρ₀ (.at (.bnd 0) A)),
-      ((η.set ⟨Γ.focus, .bnd Γ.sd⟩
-        ⟨η.world Γ.focus, η.sem A.boxT, x⟩).semB (η.set ⟨Γ.focus, .bnd Γ.sd⟩
-        ⟨η.world Γ.focus, η.sem A.boxT, x⟩).ρ₀ A) =
-        η.semB η.ρ₀ A := fun _ => rfl
   unfold WFF.ontoLiftBE
   simp only [sat]
   constructor
   · intro h x
     obtain ⟨o, ho⟩ := h x
-    refine Model.lift_transfer (eF x) o x fun u hv hw => ?_
+    refine ⟨o, fun u hv hw => eq_of_heq ?_⟩
     have hf₁ := hη.set _ hT x
     have hf₂ := hf₁.set (Γ := Γ.bind _ hT) _ (hU.mono (Γ.le_bind _ hT)) o
     have hf₃ := hf₂.push (Γ.bind₂ hT hU).good (Γ.bind₂ hT hU).here false hv
@@ -853,17 +796,16 @@ theorem Model.sat_ontoLiftBE (hM : M.Full) {Γ : Ctx} {η : Env M} (hη : η.Fit
     exact Frame.Obj.heq_of_eq (Option.some.inj (g₁.symm.trans (h₁.trans g₂)))
   · intro h x
     obtain ⟨n, hn⟩ := h x
-    have eG := congrArg (SemTy.atB 0) (eF x).symm
-    refine ⟨cast (congrArg (M.frame.Nec (η.world s)) eG) n, fun u hv => ?_⟩
+    refine ⟨n, fun u hv => ?_⟩
     have hf₁ := hη.set _ hT x
     have hf₂ := hf₁.set (Γ := Γ.bind _ hT) _ (hU.mono (Γ.le_bind _ hT))
-      (cast (congrArg (M.frame.Nec (η.world s)) eG) n)
+      (n)
     have hf₃ := hf₂.push (Γ.bind₂ hT hU).good (Γ.bind₂ hT hU).here false hv
     rw [sat_eqH hM _ hf₃, Term.interp_eta _ _ _ _ _ hf₃, Term.interp_eta _ _ _ _ _ hf₃]
-    obtain ⟨g₁, g₂⟩ := gets x (cast (congrArg (M.frame.Nec (η.world s)) eG) n) u hv
+    obtain ⟨g₁, g₂⟩ := gets x (n) u hv
     refine g₁.trans (Eq.trans ?_ g₂.symm)
     exact congrArg some (Frame.Obj.mk_heq rfl
-      ((Model.ev_cast_heq eG n _).trans (heq_of_eq (hn u hv _))))
+      (heq_of_eq (hn u hv _)))
 
 open Classical in
 /-- ⭐**The backward `◇A` lift law's meaning**: every `◇A` object at the focus is the lift of one
@@ -919,17 +861,12 @@ theorem Model.sat_ontoLiftDE (hM : M.Full) {Γ : Ctx} {η : Env M} (hη : η.Fit
     refine ⟨?_, ?_, fun h => dif_pos h, fun h => dif_pos h⟩
     · by_cases h : M.ext o u <;> simp [h]
     · by_cases h : M.ext x u <;> simp [h]
-  have eG : ∀ x : M.frame.Pos (η.world Γ.focus) (η.semB η.ρ₀ A),
-      ((η.set ⟨Γ.focus, .bnd Γ.sd⟩
-        ⟨η.world Γ.focus, η.sem (.dia A), x⟩).semB (η.set ⟨Γ.focus, .bnd Γ.sd⟩
-        ⟨η.world Γ.focus, η.sem (.dia A), x⟩).ρ₀ A) =
-        η.semB η.ρ₀ A := fun _ => rfl
   unfold WFF.ontoLiftDE
   simp only [sat]
   constructor
   · intro h x
     obtain ⟨o, ho⟩ := h x
-    refine Model.liftD_transfer (eG x) o x fun u hv => ?_
+    refine ⟨o, fun u hv => ?_⟩
     have hf₁ := hη.set _ hT x
     have hf₂ := hf₁.set (Γ := Γ.bind _ hT) _ (hU.mono (Γ.le_bind _ hT)) o
     have hf₃ := hf₂.push (Γ.bind₂ hT hU).good (Γ.bind₂ hT hU).here false hv
@@ -939,12 +876,13 @@ theorem Model.sat_ontoLiftDE (hM : M.Full) {Γ : Ctx} {η : Env M} (hη : η.Fit
     obtain ⟨hs₁, hs₂, hsat⟩ := ho u hv (.inl ⟨i₁.mpr hp, trivial⟩)
     have hf₄ := (hf₃.openW hs₁).openW hs₂
     rw [sat_eqH hM _ hf₄, Term.interp_eta _ _ _ _ _ hf₄, Term.interp_eta _ _ _ _ _ hf₄] at hsat
-    exact Frame.Obj.heq_of_eq (Option.some.inj ((v₁ hp).symm.trans (hsat.trans (v₂ hx))))
+    exact eq_of_heq (Frame.Obj.heq_of_eq
+      (Option.some.inj ((v₁ hp).symm.trans (hsat.trans (v₂ hx)))))
   · intro h x
     obtain ⟨p, hp⟩ := h x
-    refine ⟨cast (congrArg (M.frame.Pos (η.world s)) (eG x).symm) p, fun u hv hor => ?_⟩
-    obtain ⟨i₁, i₂, v₁, v₂⟩ := gets x (cast (congrArg (M.frame.Pos (η.world s)) (eG x).symm) p) u
-    have hiff := (Model.ext_cast (eG x).symm p (v := u)).trans (hp u hv).1
+    refine ⟨p, fun u hv hor => ?_⟩
+    obtain ⟨i₁, i₂, v₁, v₂⟩ := gets x (p) u
+    have hiff := (hp u hv).1
     have ho' := hor.elim (fun a => i₁.mp a.1) (fun b => hiff.mpr (i₂.mp b.1))
     have hx' := hiff.mp ho'
     have hs₁ := i₁.mpr ho'
@@ -952,13 +890,12 @@ theorem Model.sat_ontoLiftDE (hM : M.Full) {Γ : Ctx} {η : Env M} (hη : η.Fit
     refine ⟨hs₁, hs₂, ?_⟩
     have hf₁ := hη.set _ hT x
     have hf₂ := hf₁.set (Γ := Γ.bind _ hT) _ (hU.mono (Γ.le_bind _ hT))
-      (cast (congrArg (M.frame.Pos (η.world s)) (eG x).symm) p)
+      (p)
     have hf₃ := hf₂.push (Γ.bind₂ hT hU).good (Γ.bind₂ hT hU).here false hv
     have hf₄ := (hf₃.openW hs₁).openW hs₂
     rw [sat_eqH hM _ hf₄, Term.interp_eta _ _ _ _ _ hf₄, Term.interp_eta _ _ _ _ _ hf₄]
     refine (v₁ ho').trans (Eq.trans ?_ (v₂ hx').symm)
     exact congrArg some (Frame.Obj.mk_heq rfl
-      ((Model.cont_cast_heq (eG x).symm p ho' ((Model.ext_cast (eG x).symm p).mp ho')).trans
-        (heq_of_eq ((hp u hv).2 _ hx'))))
+      (heq_of_eq ((hp u hv).2 _ hx')))
 
 end V14
