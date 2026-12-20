@@ -435,7 +435,7 @@ theorem exists_model_focus {Γ : Ctx} {S₀ : Set (Hyp σ)} (hS : ∀ x ∈ S₀
   haveI : Nonempty (Req σ) := ⟨⟨Γ, .top⟩⟩
   obtain ⟨e, he⟩ := exists_surjective_nat (Req σ)
   have H := henk_grow s₀ he
-  refine ⟨Canon.model _ _ H H.serial, Canon.closed H, Canon.onto H, Canon.env H H.serial,
+  refine ⟨Canon.model _ _ H, Canon.closed H, Canon.onto H, Canon.env H,
     Canon.env_fits_lim H (lim_chain s₀ e 0), fun x hx => ?_, fun v hv => ?_⟩
   · have hx' := holds_of_mem s₀ e (k := 0) hx
     exact (Canon.truth H hx'.lim x.2).mpr hx'

@@ -245,22 +245,22 @@ variable (g S)
 
 /-- ⭐**The canonical frame**: its arrows are the limit tree's, D's successors its `ν`-witnesses
     (`Serial`). -/
-noncomputable def frame (hSer : Serial g) : Frame.{0} σ where
+noncomputable def frame (H : Henk g S) : Frame.{0} σ where
   W := g.World
   R w v := Acc g w.1 v.1
   D w := Obj (σ := σ) g S w.1 .base
   Nec w F := Σ B : {B : Ty // csemB g B = F}, Obj (σ := σ) g S w.1 (.nu B.1)
   Pos w F := Σ A : {A : Ty // csemB g A = F}, Obj (σ := σ) g S w.1 (.dia A.1)
-  serial := hSer
+  serial := H.serial
   refl hT w := Acc.refl hT w
   trans h4 := Acc.trans h4
   symm hB := Acc.symm hB
   eucl h5 := Acc.eucl h5
 
-variable {g S} {hSer : Serial g}
+variable {g S} {H : Henk g S}
 
 /-- ⭐**The canonical value pairs are a stage's**: finitely many moves, at a common stage. -/
-theorem relK_stage {k : Kind} {w v : g.World} (h : (frame g S hSer).RelK k w v) :
+theorem relK_stage {k : Kind} {w v : g.World} (h : (frame g S H).RelK k w v) :
     ∃ n, (g.L n).ArrowK k w.1 v.1 := by
   cases k with
   | edge => exact h
@@ -276,7 +276,7 @@ theorem relK_stage {k : Kind} {w v : g.World} (h : (frame g S hSer).RelK k w v) 
   | eucl => exact h.elim
 
 /-- A canonical lift pair is a stage's. -/
-theorem liftK_stage {k : Kind} {w v : g.World} (h : (frame g S hSer).LiftK k w v) :
+theorem liftK_stage {k : Kind} {w v : g.World} (h : (frame g S H).LiftK k w v) :
     ∃ n, (g.L n).LiftK k w.1 v.1 := by
   cases k with
   | comp => obtain ⟨h4, n, h⟩ := h; exact ⟨n, h4, h⟩
@@ -288,24 +288,24 @@ theorem liftK_stage {k : Kind} {w v : g.World} (h : (frame g S hSer).LiftK k w v
 
 /-- An object of a world of a stage position is one of its own world. -/
 theorem dom_eq {n : ℕ} {p : Pos} (hp : (g.L n).Has p) (A : Ty) :
-    (frame g S hSer).Dom ⟨p, n, hp⟩ (csem g A) = (frame g S hSer).Dom (wd g p) (csem g A) := by
+    (frame g S H).Dom ⟨p, n, hp⟩ (csem g A) = (frame g S H).Dom (wd g p) (csem g A) := by
   rw [wd_stage hp]
 
 /-- ⭐**The object of a term** of any type: componentwise at products, at its world at `@`. -/
 noncomputable def val : (T : Ty) → {n : ℕ} → {w : g.World} → {h : (g.L n).Has w.1} →
-    Term σ (g.cx n w.1 h).toView T → (frame g S hSer).Dom w (csem g T)
+    Term σ (g.cx n w.1 h).toView T → (frame g S H).Dom w (csem g T)
   | .base, _, _, _, t => ob t
   | .unit, _, _, _, _ => PUnit.unit
   | .prod A B, _, _, _, .pair a b => (val A a, val B b)
   | .nu B, _, _, _, t => ⟨⟨B, rfl⟩, ob t⟩
   | .at _ A, n, _, _, .atm p ha u =>
-      cast (dom_eq (S := S) (hSer := hSer) ha.has.2 A) (val A (w := ⟨p, n, ha.has.2⟩) u)
+      cast (dom_eq (S := S) (H := H) ha.has.2 A) (val A (w := ⟨p, n, ha.has.2⟩) u)
   | .dia A, _, _, _, t => ⟨⟨A, rfl⟩, ob t⟩
 
 /-- ⭐**Terms have the same object just when they are `≡`.** -/
 theorem val_eq_iff : ∀ (T : Ty) {n : ℕ} {w : g.World} {h : (g.L n).Has w.1}
     {t s : Term σ (g.cx n w.1 h).toView T},
-    val (S := S) (hSer := hSer) T t = val T s ↔ EqAt g S t s
+    val (S := S) (H := H) T t = val T s ↔ EqAt g S t s
   | .base, _, _, _, _, _ => ob_eq_iff
   | .unit, _, _, _, _, _ => by
       unfold EqAt
@@ -319,7 +319,7 @@ theorem val_eq_iff : ∀ (T : Ty) {n : ℕ} {w : g.World} {h : (g.L n).Has w.1}
       exact Holds.and_iff.symm
   | .nu B, _, w, _, t, s =>
       ⟨fun e => ob_eq_iff.mp (eq_of_heq (Sigma.mk.inj e).2), fun e => by
-        change (⟨⟨B, rfl⟩, ob t⟩ : (frame g S hSer).Nec w _) = ⟨⟨B, rfl⟩, ob s⟩
+        change (⟨⟨B, rfl⟩, ob t⟩ : (frame g S H).Nec w _) = ⟨⟨B, rfl⟩, ob s⟩
         rw [ob_eq_iff.mpr e]⟩
   | .at _ A, n, _, h, .atm p ha u, .atm _ _ v => by
       unfold EqAt
@@ -330,39 +330,39 @@ theorem val_eq_iff : ∀ (T : Ty) {n : ℕ} {w : g.World} {h : (g.L n).Has w.1}
       exact (Holds.goto_iff (Grow.cx_lim h)).symm
   | .dia A, _, w, _, t, s =>
       ⟨fun e => ob_eq_iff.mp (eq_of_heq (Sigma.mk.inj e).2), fun e => by
-        change (⟨⟨A, rfl⟩, ob t⟩ : (frame g S hSer).Pos w _) = ⟨⟨A, rfl⟩, ob s⟩
+        change (⟨⟨A, rfl⟩, ob t⟩ : (frame g S H).Pos w _) = ⟨⟨A, rfl⟩, ob s⟩
         rw [ob_eq_iff.mpr e]⟩
 
 /-- ⭐**A term's object does not depend on the stage.** -/
 theorem val_wk : ∀ (T : Ty) {n m : ℕ} (hm : n ≤ m) {w : g.World} {h : (g.L n).Has w.1}
     {h' : (g.L m).Has w.1} (t : Term σ (g.cx n w.1 h).toView T),
-    val (S := S) (hSer := hSer) T (t.wk (Grow.cx_inc hm h h')) = val T t
+    val (S := S) (H := H) T (t.wk (Grow.cx_inc hm h h')) = val T t
   | .base, _, _, hm, _, _, _, t => ob_wk hm t
   | .unit, _, _, _, _, _, _, _ => rfl
   | .prod A B, _, _, hm, _, _, _, .pair a b => by
       rw [Term.wk_pair]
       exact Prod.ext (val_wk A hm a) (val_wk B hm b)
   | .nu B, _, _, hm, w, _, _, t => by
-      change (⟨⟨B, rfl⟩, ob (t.wk _)⟩ : (frame g S hSer).Nec w _) = ⟨⟨B, rfl⟩, ob t⟩
+      change (⟨⟨B, rfl⟩, ob (t.wk _)⟩ : (frame g S H).Nec w _) = ⟨⟨B, rfl⟩, ob t⟩
       rw [ob_wk hm]
   | .at _ A, _, _, hm, _, _, _, .atm p ha u => by
       rw [Term.wk_atm (Grow.cx_inc hm _ _) ha (arrow_of_le hm ha)]
       exact congrArg (cast _) (val_wk A hm (w := ⟨p, _, ha.has.2⟩) (h := ha.has.2) u)
   | .dia A, _, _, hm, w, _, _, t => by
-      change (⟨⟨A, rfl⟩, ob (t.wk _)⟩ : (frame g S hSer).Pos w _) = ⟨⟨A, rfl⟩, ob t⟩
+      change (⟨⟨A, rfl⟩, ob (t.wk _)⟩ : (frame g S H).Pos w _) = ⟨⟨A, rfl⟩, ob t⟩
       rw [ob_wk hm]
 
 /-- A term of a stage, and its object, at a later stage. -/
 theorem val_up {T : Ty} {n : ℕ} {w : g.World} {h : (g.L n).Has w.1}
     (t : Term σ (g.cx n w.1 h).toView T) (n₀ : ℕ) :
     ∃ (m : ℕ) (_ : n₀ ≤ m) (h' : (g.L m).Has w.1) (t' : Term σ (g.cx m w.1 h').toView T),
-      val (S := S) (hSer := hSer) T t' = val T t :=
+      val (S := S) (H := H) T t' = val T t :=
   ⟨max n₀ n, Nat.le_max_left _ _, Grow.has_up (Nat.le_max_right _ _) h, _,
     val_wk T (Nat.le_max_right _ _) t⟩
 
 /-- ⭐**Every object of a well-formed type is a term's.** -/
 theorem exists_val : ∀ (T : Ty) {n₀ : ℕ} {w : g.World} (_ : (g.L n₀).Has w.1),
-    (g.L n₀).WfTy w.1 T → ∀ x : (frame g S hSer).Dom w (csem g T),
+    (g.L n₀).WfTy w.1 T → ∀ x : (frame g S H).Dom w (csem g T),
     ∃ (n : ℕ) (h : (g.L n).Has w.1) (t : Term σ (g.cx n w.1 h).toView T), x = val T t
   | .base, _, _, _, _, x => exists_ob x
   | .unit, _, _, hw, _, _ => ⟨_, hw, .unit, rfl⟩

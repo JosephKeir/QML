@@ -882,7 +882,8 @@ values by itself.  The weak axioms are then arrow closure and nothing else.
     (`Proof.not_nu_bot`: `D_open`, then `ν` read up its own branch, `Proof.nu_up`), so it holds at
     every world of the limit, and `Henk.nu` gives its witness: a new branch at a later stage
     (`Canon.Acc.serial`).  The canonical frame takes the fact (`Canon.Serial g`, from
-    `Henk.serial`) where it took `ModalSys.NoD`.
+    `Henk.serial`) where it took `ModalSys.NoD`.  (Clean-up, 2026-12-20: the frame now takes
+    `H : Henk g S` itself and reads `H.serial`; the separate `hSer` argument is gone.)
   * ⭐⭐`strong_completeness`, `completeness`, `compactness`: **every weak system**, with no flag
     hypothesis.  Proof library `CHOICE-OK`; `not_nu_bot` constructive.
   * *Next*: 5c (the strong laws).

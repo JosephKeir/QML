@@ -396,11 +396,12 @@ with `⇑`/B, §12.61-12.62), K5/KD5 and the single-lift flags (`docs/claude-mem
   `get`'s `ρ`.
 * ~~**V14, `Tree.entry_bind_cases`**~~ **Done 2026-12-20**: one lemma, `Tree.entry_bindF`
   (`QML_v14_Subst`).
-* **V14 step 5a leftovers** (2026-12-14).  *Done 2026-12-20:* one `Tree.Sk.add` (any layer, no
+* ~~**V14 step 5a leftovers**~~ (2026-12-14).  *Done 2026-12-20:* one `Tree.Sk.add` (any layer, no
   freshness hypothesis), `Tree.free_of_add`, `Tree.mem_of_has` and `Tree.ArrowW.sk` in
-  `QML_v14_Tree`; `View.focus_ne_c` replaced by `View.newAt_c.ne`.  *Left:* the canonical files
-  thread `hSer : Canon.Serial g` (once `hK`) alongside `H : Henk g S`, which gives it
-  (`Henk.serial`); the frame could take `H` instead (about 350 mentions).
+  `QML_v14_Tree`; `View.focus_ne_c` replaced by `View.newAt_c.ne`.  Also done 2026-12-20: the
+  canonical files no longer thread `hSer : Canon.Serial g` beside `H : Henk g S`; the frame
+  takes `H` (`Canon.frame g S H`, `serial := H.serial`), and `Canon.model g S H`, `Canon.env H`,
+  `Canon.Realises H`, `Canon.canonical H` lost their `hSer`.
 * ~~**V14 trees closed under parents, structurally**~~ **Done 2026-12-20** (plan §7.2n):
   `Tree.Good.root`, `Tree.Good.parent`, after the first-order `SemTy` port removed the canonical
   chain's isolated positions.  Leftovers: the `L.Has p` premises beside `L.Has (b :: p)` in

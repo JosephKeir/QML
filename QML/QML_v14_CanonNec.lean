@@ -168,7 +168,7 @@ theorem WFF.eqH_nu_move {Γ Γ' : Ctx} (h : Γ.Inc Γ') {B : Ty} (t s : Term σ 
 
 namespace Canon
 
-variable {g : Grow} {S : Set (Hyp σ)} {hSer : Serial g}
+variable {g : Grow} {S : Set (Hyp σ)} {H : Henk g S}
 
 /-! ## Values of `ν`-objects -/
 
@@ -184,7 +184,7 @@ theorem val_graft {B : Ty} {w : g.World} {v : Pos} {n n' : ℕ} {h : (g.L n).Has
     {h' : (g.L n').Has w.1} (t : Term σ (g.cx n w.1 h).toView (.nu B))
     (t' : Term σ (g.cx n' w.1 h').toView (.nu B)) (ha : (g.L n).Arrow w.1 v)
     (ha' : (g.L n').Arrow w.1 v) (e : ob (S := S) t = ob t') :
-    val (S := S) (hSer := hSer) _ (t.graft ha) = val _ (t'.graft ha') := by
+    val (S := S) (H := H) _ (t.graft ha) = val _ (t'.graft ha') := by
   have l₁ := Nat.le_max_left n n'
   have l₂ := Nat.le_max_right n n'
   have hk := Grow.has_up l₁ h
@@ -209,22 +209,22 @@ theorem NuRep.nonempty (w : g.World) {B : Ty} (q : Obj (σ := σ) g S w.1 (.nu B
   exact ⟨⟨n, Grow.has_up hn h₀, _, (ob_wk hn t₀).symm, ha⟩⟩
 
 /-- ⭐**A `ν`-object's value at a successor**: its term's graft there. -/
-noncomputable def ev {w : g.World} {F : SemTy g.World} (x : (frame g S hSer).Nec w F)
-    (v : g.World) (hv : Acc g w.1 v.1) : (frame g S hSer).Dom w (F.inst 0 v) :=
+noncomputable def ev {w : g.World} {F : SemTy g.World} (x : (frame g S H).Nec w F)
+    (v : g.World) (hv : Acc g w.1 v.1) : (frame g S H).Dom w (F.inst 0 v) :=
   let r := Classical.choice (NuRep.nonempty w x.2 hv)
-  cast (congrArg ((frame g S hSer).Dom w) ((csem_inst v x.1.1).trans
+  cast (congrArg ((frame g S H).Dom w) ((csem_inst v x.1.1).trans
     (congrArg (SemTy.inst 0 v) x.1.2)))
-    (val (S := S) (hSer := hSer) _ (r.t.graft r.ha))
+    (val (S := S) (H := H) _ (r.t.graft r.ha))
 
 /-- ⭐**The value of a term's `ν`-object** is its graft's. -/
 theorem ev_val {w : g.World} {B : Ty} {F : SemTy g.World}
     (hB : csemB g B = F)
     {n : ℕ} {h : (g.L n).Has w.1} (t : Term σ (g.cx n w.1 h).toView (.nu B)) (v : g.World)
     (hv : Acc g w.1 v.1) (ha : (g.L n).Arrow w.1 v.1) :
-    ev (S := S) (hSer := hSer) (⟨⟨B, hB⟩, ob t⟩ : (frame g S hSer).Nec w F) v hv =
-      cast (congrArg ((frame g S hSer).Dom w) ((csem_inst v B).trans
+    ev (S := S) (H := H) (⟨⟨B, hB⟩, ob t⟩ : (frame g S H).Nec w F) v hv =
+      cast (congrArg ((frame g S H).Dom w) ((csem_inst v B).trans
         (congrArg (SemTy.inst 0 v) hB)))
-        (val (S := S) (hSer := hSer) _ (t.graft ha)) := by
+        (val (S := S) (H := H) _ (t.graft ha)) := by
   unfold ev
   exact congrArg (cast _) (val_graft _ _ _ _
     (Classical.choice (NuRep.nonempty (S := S) w (ob t) hv)).eq.symm)
@@ -289,7 +289,7 @@ theorem eqAt_nu (H : Henk g S) {n : ℕ} {w : Pos} {h : (g.L n).Has w} {B : Ty}
 
 /-- ⭐**`ν`-objects with the same values are the same.** -/
 theorem ev_inj (H : Henk g S) {w : g.World} {F : SemTy g.World}
-    {a b : (frame g S hSer).Nec w F} (e : ∀ v hv, ev a v hv = ev b v hv) : a = b := by
+    {a b : (frame g S H).Nec w F} (e : ∀ v hv, ev a v hv = ev b v hv) : a = b := by
   obtain ⟨⟨B, hB⟩, qa⟩ := a
   obtain ⟨⟨B', hB'⟩, qb⟩ := b
   obtain ⟨n, h, t, s, rfl, rfl⟩ := exists_ob₂ qa qb
@@ -298,7 +298,7 @@ theorem ev_inj (H : Henk g S) {w : g.World} {F : SemTy g.World}
     have hs' : (g.L n).SuppTy (.nu B') := (Term.wfTy s).supp (g.C n).good h
     have e' : csem g (.nu B) = csem g (.nu B') := congrArg SemTy.nu (hB.trans hB'.symm)
     injection csem_inj hs hs' e'
-  refine congrArg (fun q => (⟨⟨B, hB⟩, q⟩ : (frame g S hSer).Nec w F))
+  refine congrArg (fun q => (⟨⟨B, hB⟩, q⟩ : (frame g S H).Nec w F))
     (ob_eq_iff.mpr (eqAt_nu H t s fun N hn hN l ha => ?_))
   have e' := e ⟨l, N, ha.has.2⟩ ⟨N, ha⟩
   rw [← ob_wk hn (h' := hN) t, ← ob_wk hn (h' := hN) s, ev_val hB _ _ _ ha,
@@ -308,8 +308,8 @@ theorem ev_inj (H : Henk g S) {w : g.World} {F : SemTy g.World}
 /-- ⭐**Injectivity of the canonical value map** (plan §7.2j): one value in common is `≡` of the
     grafts at a stage with the arrow, and the injectivity rule gives `≡`. -/
 theorem ev_injK {k : Kind} (hs : ModalSys.inj .box k = true) {w v : g.World}
-    (hk : (frame g S hSer).RelK k w v) {F : SemTy g.World}
-    {a b : (frame g S hSer).Nec w F} (e : ev a v hk.rel = ev b v hk.rel) : a = b := by
+    (hk : (frame g S H).RelK k w v) {F : SemTy g.World}
+    {a b : (frame g S H).Nec w F} (e : ev a v hk.rel = ev b v hk.rel) : a = b := by
   obtain ⟨⟨B, hB⟩, qa⟩ := a
   obtain ⟨⟨B', hB'⟩, qb⟩ := b
   obtain ⟨n, h, t, s, rfl, rfl⟩ := exists_ob₂ qa qb
@@ -323,7 +323,7 @@ theorem ev_injK {k : Kind} (hs : ModalSys.inj .box k = true) {w v : g.World}
   have hN : (g.L (max n N₀)).Has w.1 := (g.mono hn).sk.has _ h
   have hK' : (g.L (max n N₀)).ArrowK k w.1 v.1 := (g.mono (Nat.le_max_right _ _)).sk.arrowK hK
   have ha := hK'.arrow
-  refine congrArg (fun q => (⟨⟨B, hB⟩, q⟩ : (frame g S hSer).Nec w F)) ?_
+  refine congrArg (fun q => (⟨⟨B, hB⟩, q⟩ : (frame g S H).Nec w F)) ?_
   have e' := e
   rw [← ob_wk hn (h' := hN) t, ← ob_wk hn (h' := hN) s, ev_val hB _ _ _ ha,
     ev_val hB _ _ _ ha, cast_inj, val_eq_iff] at e'
@@ -357,9 +357,9 @@ theorem holds_liftB (H : Henk g S) {n : ℕ} {w v : Pos} {h : (g.L n).Has w} {k 
 /-- ⭐**Injectivity of the canonical lift of necessary objects** (plan §7.2j): the same values at
     every successor of `v` give the lift law's premise, and the law gives `≡`. -/
 theorem ev_liftK (H : Henk g S) {k : Kind} (hs : ModalSys.inj .box k = true) {w v : g.World}
-    (hk : (frame g S hSer).LiftK k w v) {F : SemTy g.World}
-    {a b : (frame g S hSer).Nec w F}
-    (e : ∀ u (hu : (frame g S hSer).R v u), ev a u (hk.succ hu) = ev b u (hk.succ hu)) :
+    (hk : (frame g S H).LiftK k w v) {F : SemTy g.World}
+    {a b : (frame g S H).Nec w F}
+    (e : ∀ u (hu : (frame g S H).R v u), ev a u (hk.succ hu) = ev b u (hk.succ hu)) :
     a = b := by
   obtain ⟨⟨B, hB⟩, qa⟩ := a
   obtain ⟨⟨B', hB'⟩, qb⟩ := b
@@ -373,7 +373,7 @@ theorem ev_liftK (H : Henk g S) {k : Kind} (hs : ModalSys.inj .box k = true) {w 
   have hn : n ≤ max n N₀ := Nat.le_max_left _ _
   have hN : (g.L (max n N₀)).Has w.1 := (g.mono hn).sk.has _ h
   have hK' : (g.L (max n N₀)).LiftK k w.1 v.1 := (g.mono (Nat.le_max_right _ _)).sk.liftK hK
-  refine congrArg (fun q => (⟨⟨B, hB⟩, q⟩ : (frame g S hSer).Nec w F)) ?_
+  refine congrArg (fun q => (⟨⟨B, hB⟩, q⟩ : (frame g S H).Nec w F)) ?_
   rw [← ob_wk hn (h' := hN) t, ← ob_wk hn (h' := hN) s]
   refine ob_eq_iff.mpr ?_
   unfold EqAt

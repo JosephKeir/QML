@@ -73,8 +73,8 @@ theorem relObj_ob (w : g.World) (r : σ.RelSyms) {n : ℕ} {h : (g.L n).Has w.1}
 
 variable (g S) in
 /-- ⭐**The canonical model**. -/
-noncomputable def model (H : Henk g S) (hSer : Serial g) : Model.{0} σ where
-  frame := frame g S hSer
+noncomputable def model (H : Henk g S) : Model.{0} σ where
+  frame := frame g S H
   relInterp r w d := relObj w r d
   funcInterp f w d := funcObj w f d
   ev x v hv := ev x v hv
