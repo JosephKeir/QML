@@ -5,6 +5,10 @@ all the cleanup jobs").  The clean-up phase comes after the main work (roadmap, 
 phase").  Add new items here as they arise, with a pointer to where they were found; strike them
 through (~~…~~) with the commit when done.  Section numbers are `docs/v12-modal-extensions.md`'s.
 
+**Which entries are live (2026-12-20).**  The logic's current development is V14 (`QML_v14_*`); entries
+marked V14, and §6's web and export items, are the live ones.  The other entries concern the frozen
+developments (v12m, V13): kept as a record, and done only if those files are revisited.
+
 Deferred **work** is not here: KT4/KDT4 in `GKN` (`keepOpt`, §12.61), strong 4 in `GKN` (revisit
 with `⇑`/B, §12.61-12.62), K5/KD5 and the single-lift flags (`docs/claude-memory/`
 `project_qml_possible_gaps.md`).
@@ -406,6 +410,13 @@ with `⇑`/B, §12.61-12.62), K5/KD5 and the single-lift flags (`docs/claude-mem
   builds is closed (`ν` adds `bd :: m` for a held `m`).  Add `∀ b p, L.Has (b :: p) → L.Has p`
   and `L.Has []` to `Tree.Good` and check that every construction keeps them.  Then the root
   reaches every place, which a root-reading Craig would use (`docs/v14-plan.md` §7.2k).
+  *Found 2026-12-20:* not every construction keeps it.  The canonical model's chain adds an
+  **isolated position** `[bd, bd]` without its parent at each step (`View.addIso`,
+  `QML_v14_HenkinIso`), on purpose: it needs worlds no arrow reaches (a theory such as `ν_▢ ⊥`
+  has a one-position limit tree), and any parent-closed tree is reached from the root.  So the
+  closure cannot be a field of `Tree.Good` as things stand.  Options: closure modulo isolated
+  positions; a closed public context type over the raw one; a
+  canonical model without isolated positions; or leave it, the Craig restriction stated as now.
 * **V14 lift onto rows, parallel copies** (2026-12-15): the four lift rows' meaning lemmas
   (`Model.sat_ontoLiftB`, `…LiftD`, `…LiftBE`, `…LiftDE`, `QML_v14_Onto`) each recompute their
   two terms' objects (`gets`) and repeat the two directions; the forward and backward forms
@@ -447,24 +458,29 @@ with `⇑`/B, §12.61-12.62), K5/KD5 and the single-lift flags (`docs/claude-mem
   held world (B, or within 5's cluster) and `□ˢ` at the root (K5, KD5).  This departs from the 2026-11-17 rule
   "same formers everywhere".  At the end state, either fold them into the arrow-operation framing (write-up notes
   §1) or justify the exception.  Also decide whether the forgetting `⇑` stays once it is known whether it is needed.
-* **V13 tree Craig: `TreeNorm` after `□ₖ`** (stacked-core spec §5.20, "Decided: `□ₖ` without a route gate").  Once
+* ~~**V13 tree Craig: `TreeNorm` after `□ₖ`**~~ *Absorbed by V14* (`docs/v14-plan.md` §5: `TreeNorm`'s
+  role is not needed; V14's Craig, `QML_v14_CraigMain`, has no normalisation step).  (stacked-core spec
+  §5.20, "Decided: `□ₖ` without a route gate").  Once
   the transcription along walks is built, Craig at the bottom needs neither `MFB.normal` (`QML_v13_TreeNorm`) nor
   `TreeConv`'s branch conversion.  Leaning (2026-12-06): keep `MFB.normal` as the **elimination step** (normalise,
   then transcribe with every index 0 gives base interpolants in K, D, T, 4; (T)'s entry above relies on it too), and
   retire `TreeConv`'s own conversion in favour of the generalised transcription.
-* **V13: Craig A and `CraigGen` restricted to binders here** (stacked-core spec §5.20, "Step 1 as built", D3).
+* ~~**V13: Craig A and `CraigGen` restricted to binders here**~~ *Absorbed by V14* (`docs/v14-plan.md`
+  §5: the walk is gone; V14's Craig covers every binder).  (stacked-core spec §5.20, "Step 1 as built", D3).
   `LocalB` (Craig A's fragment) and `Lower`'s `UpFree` ask every binder at index 0, and milestone 1 (`craigOne`)
   assumes `BindsHere`; `TreeCraig`'s `Placed`/`TStmt` carry a flag `w` for walk-node eigenroots.  Once the
   transcription along walks gives Craig for the whole language, retire Craig A and `CraigGen`, and decide whether the
   flag `w` stays (it marks the base fragment that `TreeNorm` eliminates to).
-* **V13: `∀ⁱ`/`∃ⁱ` binders are a stand-in for `⇑` as a type former** (stacked-core spec §5.20, "`∀ⁱ` against `⇑`
+* ~~**V13: `∀ⁱ`/`∃ⁱ` binders are a stand-in for `⇑` as a type former**~~ *Absorbed by V14* (`docs/v14-plan.md`
+  §5: binders range over `@m A` types, which nest).  (stacked-core spec §5.20, "`∀ⁱ` against `⇑`
   types").  The binders are equivalent to outermost-only `⇑ⁱA`, which is not compositional (`boxtm (⇑x)`,
   `⟨⇑x, z⟩` untypable), so they inherit its lack of principle (user, 2026-12-07).  At the end state: `⇑` as a type
   former, nested anywhere, with `∀ⁱx:A` as notation for `∀x:⇑ⁱA`; decide whether `□(⇑A)` ranges beyond what its
   terms denote (the power question).  Step 1's machinery (slots at walk nodes) stays as the top-level case.
   *Lean idea (user, 2026-12-07):* with `⇑A` types, code `ModalSys` as a set of arrow operations whose object
   content is a transport map per operation (and an onto law per strong flag), as in `docs/writeup-notes.md` §1.
-* **V13: drop free witness roots** (decided, user 2026-12-08; stacked-core spec §5.20, "Decided: the source
+* ~~**V13: drop free witness roots**~~ *Absorbed by V14* (`docs/v14-plan.md` §5: V14 has no witness
+  entries).  (decided, user 2026-12-08; stacked-core spec §5.20, "Decided: the source
   reading").  `x : ?A` is the impression of a possible object held at a source; free witness roots carry the bare
   reading (`Env.Fits.wroot`: absent or any object) and go.  Checked: no construction creates one (only `.decl`
   entries are added), they come only from the starting context, nothing presented needs them.  Remove:

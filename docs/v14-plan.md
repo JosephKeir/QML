@@ -1567,6 +1567,48 @@ K's onto row (both halves); strong B is Barcan under B; in S4/S5 strong T with a
 * *Consequence.*  With T and 5 on and 4 off, strong 4 is not available: it strengthens axiom 4, so switch 4
   on (no cost at the weak level, since T and 5 give 4).
 
+### 7.2n Spike: carriers keyed by syntax over worlds (2026-12-20)
+
+*Question (user, 2026-12-20, from the parent-closure clean-up):* the canonical chain's isolated
+positions (`QML_v14_HenkinIso`) exist only so that distinct types have distinct meanings
+(`Canon.csem_inj`: families `W → SemTy W` told apart at a world new to the stage).  Why not key
+carriers by the syntactic type, as V13 did (`Nec : VarType → W → Type`)?
+* *Why V14 has functions:* its types mention positions (`@p A`, `▢0` in bodies), which a model
+  cannot see; resolution to worlds was coded with the binders as functions
+  (`SemTy.nu w (F : W → SemTy W)`), first over the successors (for the `◇⁰_y B` types, dropped),
+  then over all worlds (§7.2g's fix).  Nothing about products: a product's objects are pairs either
+  way.
+* *The alternative:* `STy W`, `Ty` with worlds in place of positions and bound indices kept
+  (first-order binders); `Dom w (nu B) = Nec w B`, `ev : Nec w B → (v) → R w v → Dom w (B.open_ 0 v)`,
+  `cont : Pos w A → (v) → ext → Dom v (A.open_ 0 v)`; no formation world recorded (`Dom w` gives
+  it); a bound reference outside every binder is junk (read at the current world, as `Env.ρ₀`).
+* *Spike* (`docs/spikes/SemTyFO.lean`, compiles against `QML_v14_Supp`, no sorry): the definitions
+  (`STy`, `Frame'.Dom`, `Model'`'s `ev`/`cont`); `ofTyK` (resolution under `k` binders) and
+  ⭐`ofTy_open` (opening commutes with resolution: `Env.semTy_inst`'s counterpart, a propositional
+  equation as now, so no new casts); ⭐`ofTy_inj`: resolution is injective on supported types as
+  soon as the map is injective on positions: **no fresh worlds**; the 2026-12-14 counterexample's
+  `ν.base`, `ν.unit` are distinct carriers at every world.
+* *Inventory* (2026-12-20):
+  * every family in the development is a resolved type (`Env.semTy`, `SemTy.ofTy`, `csem`): none
+    is built otherwise, so the change is mechanical: `G v` becomes `B.open_ 0 v`, `funext` on
+    families becomes syntax equality;
+  * mentions per file: `Onto` 137, `BarcanSem` 63, `Comb` 51, `Export` 50, `Model` 49, `FlagMap`
+    35, `Soundness` 33, `GenConst` 32, the canonical files about 120, the other semantic files
+    about 200; `Env.semTy` and `SemTy.ofTy` (duplicates, `Env.semTy_ofTy`) become one;
+  * `ConsFO`'s full carriers (`FDom`, recursion through `G PUnit.unit`) become recursion on the
+    body itself (one world: opening changes nothing `FDom` reads) plus a lemma
+    `FDom (B.open_ k v) = FDom B`, so its `ev` is a cast;
+  * `stepObj`'s `.app`/`.dia` read the object's world instead of the recorded one; an object's
+    world now matters for `ν`/`◇` types (it did only for base types and products); watch `Obj`
+    comparisons (`Obj.as`);
+  * removed: `QML_v14_HenkinIso` (142 lines: `addIso`, `Cons.addIso`, `Tree.Moves.fold`), the
+    fresh-world half of `QML_v14_CanonTy` (`Grow.Fresh`, `RefMap.cons_fresh`), `fresh_pos`, the
+    `H.fresh` arguments of `csem_inj` (9 uses); the canonical frame keys carriers by `STy` (the
+    subtype `{B // ofTyK ws₀ 1 B = B'}` has one element by `ofTy_inj`);
+  * then parent closure can be a field of `Tree.Good` (clean-up list), if no other construction
+    breaks it.
+* *Estimate:* one to two sessions.  Logic and theorem statements unchanged.  **Open: for the user.**
+
 ### 7.3 Terms' values: operations, with a Henkin fallback
 
 Goal (user): term-free models, with the carriers closed under operations, as V13's `Comb`/`Frame.Ops`, for K's term
