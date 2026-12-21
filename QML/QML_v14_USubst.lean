@@ -216,7 +216,7 @@ theorem Env.Fits.of_reread {η : Env M} {L : Tree} (h : (η.reread rel func).Fit
     change ((η.reread rel func).get _ y).isSome at this
     rwa [Env.get_reread] at this
 
-theorem Model.Onto.reread (hO : M.Onto) : (M.reread rel func).Onto :=
+theorem Model.Laws.reread (hO : M.Laws) : (M.reread rel func).Laws :=
   ⟨hO.box, hO.dia, hO.liftB, hO.liftD, hO.liftBE, hO.liftDE, hO.boxD, hO.diaD, hO.injBoxD,
     hO.injDiaD⟩
 

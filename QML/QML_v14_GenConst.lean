@@ -429,13 +429,13 @@ variable [Countable σ.FuncSyms] [Countable σ.RelSyms]
     (`exists_model`), whose arrows are the limit tree's moves. -/
 theorem exists_model_focus {Γ : Ctx} {S₀ : Set (Hyp σ)} (hS : ∀ x ∈ S₀, x.1.In Γ)
     (hc : Cons Γ S₀) :
-    ∃ M : Model.{0} σ, M.Closed ∧ M.Onto ∧ ∃ η : Env M, η.Fits Γ.tree ∧ (∀ x ∈ S₀, sat η x.2) ∧
+    ∃ M : Model.{0} σ, M.Closed ∧ M.Laws ∧ ∃ η : Env M, η.Fits Γ.tree ∧ (∀ x ∈ S₀, sat η x.2) ∧
       ∀ v, M.frame.R v (η.world Γ.focus) → ∃ (L : Tree) (p : Pos), L.Arrow p Γ.focus := by
   let s₀ : Stage Γ σ := ⟨Γ, rfl, Tree.Le.refl _, S₀, hS, hc⟩
   haveI : Nonempty (Req σ) := ⟨⟨Γ, .top⟩⟩
   obtain ⟨e, he⟩ := exists_surjective_nat (Req σ)
   have H := henk_grow s₀ he
-  refine ⟨Canon.model _ _ H, Canon.closed H, Canon.onto H, Canon.env H,
+  refine ⟨Canon.model _ _ H, Canon.closed H, Canon.laws H, Canon.env H,
     Canon.env_fits_lim H (lim_chain s₀ e 0), fun x hx => ?_, fun v hv => ?_⟩
   · have hx' := holds_of_mem s₀ e (k := 0) hx
     exact (Canon.truth H hx'.lim x.2).mpr hx'

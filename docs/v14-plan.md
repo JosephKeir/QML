@@ -1983,3 +1983,23 @@ In order.
      `cutElim` are defs by recursion (cut formula's size, then the sum of heights).
    * Craig (`QML_v14_Craig*`) sits on the same layer and follows.  Test: run the algorithm on an
      exported web-tool derivation.  Estimate: one to two sessions after the spike.
+10. **The relation to the simpler calculi** (user, 2026-12-20; at some point, not started).  Show
+    where the logic sits over the calculi it grew from:
+    * *Basic K, contexts as one list.*  The flat calculus: a context is a single list of formulas,
+      `□` and `◇_x` primitive (V12's K-only shape).  Translate it into the logic (one position, `□`
+      as `ν` read up its branch, `◇_x` through a possible object opened at a new branch) and show
+      the logic conservative over it: a flat sequent is derivable there iff its translation is
+      derivable here.
+    * *K, D, T, 4, contexts as a stack.*  Linear trees: for judgments whose context tree is a path,
+      the tree calculus is conservative over the stacked one (the V13 item of
+      `docs/v12-metatheory-todo.md` §7, "linear trees suffice for K, D, T and 4", never done).  So
+      proofs for those systems can be written as stacks.  B and 5 need the tree (back and side
+      arrows), which is the point of trees.
+    * *Routes.*  Semantically, as `ConsModal`/`ConsFO` did (soundness here, completeness of the
+      simpler calculus for the same models, or a model correspondence); or syntactically, by pruning
+      a proof to the path or the one position, which gives a proof transformation and would serve
+      cut elimination too.
+    * *Decided (user, 2026-12-20):* everything lives in V14 (small flat and stacked calculi stated
+      afresh there, no link to the frozen namespaces); semantic conservativity results are enough.
+      After the remaining clean-up items.  Still open: which strong laws, if any, the stacked
+      comparison should cover.

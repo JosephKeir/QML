@@ -329,7 +329,7 @@ with `⇑`/B, §12.61-12.62), K5/KD5 and the single-lift flags (`docs/claude-mem
   versions (`View.nextEntry`, `newRoot`, `entry_addEntry(_cases)`, …) live in `QML_v14_Subst`,
   `Env.agree_newRootV`/`Fits.addEntryV` in `QML_v14_SoundBase`; the context ones are derived.
   `USubst` and `SetF` share one transfer: `Model.reread`/`Env.reread` (`QML_v14_USubst`), with
-  `Env.get_reread`, `Env.Fits.reread`, `Model.Onto.reread`, …; `Model.uswap`, `Model.setF`,
+  `Env.get_reread`, `Env.Fits.reread`, `Model.Laws.reread`, …; `Model.uswap`, `Model.setF`,
   `Env.toU`, `Env.toF` are abbreviations of it.
 
 * **Arrow-name reading: substitution versus `readNamesD`** (§12.90).  OB reads an arrow
@@ -394,6 +394,15 @@ with `⇑`/B, §12.61-12.62), K5/KD5 and the single-lift flags (`docs/claude-mem
   worlds (`ρ`; `Env.get_bnd`, `Env.Along.get0`).  Both served addresses inside types stepping at
   a bound world; every reference in terms and formulas is free.  Go back to `Pos → Pos` and drop
   `get`'s `ρ`.
+  *Scope (looked at 2026-12-20):* the principled form goes further than the entry.  Address steps
+  themselves hold world references (`Step.app/at/dia (w : WRef)`, `Addr.pos : WRef`), and
+  `Addr.Supp`, `Step.shift/inst/abst` and `Addr.shift/inst/abst` carry the bound depth for them;
+  that is why `get` needs `ρ` and `projTm` needs `updW`.  Done properly: steps hold positions,
+  `Addr.pos : Pos`, `Addr.Supp` without a depth, the address `shift/inst/abst` and their lemmas
+  gone, `Addr.mapW` replaced by `Addr.move`, entries' maps `Pos → Pos`, `get` without `ρ`.  About
+  1500 sites in some 30 files (`.dia (.free p)` 650, `.at (.free p)` 530 of which part are types,
+  `.app (.free p)` 290).  Types keep `WRef` (`@▢0 A` inside `ν`).  The narrow form (entries'
+  maps `Pos → Pos` with steps still holding `WRef`) would need junk values for bound steps.
 * ~~**V14, `Tree.entry_bind_cases`**~~ **Done 2026-12-20**: one lemma, `Tree.entry_bindF`
   (`QML_v14_Subst`).
 * ~~**V14 step 5a leftovers**~~ (2026-12-14).  *Done 2026-12-20:* one `Tree.Sk.add` (any layer, no
@@ -412,7 +421,7 @@ with `⇑`/B, §12.61-12.62), K5/KD5 and the single-lift flags (`docs/claude-mem
 * ~~**V14 first-order `SemTy` leftovers**~~ **Done 2026-12-20**: `Model.box_env_bridge`/
   `dia_env_bridge` gone; the four lift rows in `QML_v14_Onto` lost their `rfl` equations and
   `Model.lift_transfer`, `liftD_transfer`, `ext_cast`, `cont_cast_heq`, `ev_cast_heq`.
-* **V14 lift onto rows, parallel copies** (2026-12-15): the four lift rows' meaning lemmas
+* ~~**V14 lift onto rows, parallel copies**~~ (2026-12-15): the four lift rows' meaning lemmas
   (`Model.sat_ontoLiftB`, `…LiftD`, `…LiftBE`, `…LiftDE`, `QML_v14_Onto`) each recompute their
   two terms' objects (`gets`) and repeat the two directions; the forward and backward forms
   differ only in which binder carries the `@`.  A shared lemma over the body context
@@ -421,7 +430,14 @@ with `⇑`/B, §12.61-12.62), K5/KD5 and the single-lift flags (`docs/claude-mem
   `Tree.WfTy.inst_arrow`/`inst_arrow_dia` (`QML_v14_LeibRel`) sit above `QML_v14_Proof`, so the
   lift formulas derive well-formedness from `nu_inv`/`dia_inv` directly; moving them down
   would need `View.Moves.wfTy` moved too.
-* **V14 `Model.Onto` holds injectivity conditions too** (2026-12-17, plan §8 item 3).  D's inj
+  *Done 2026-12-20, in part:* the canonical cases (`Canon.laws`, `QML_v14_CanonOnto`) share
+  `wfTy_stage` (a type carried to a stage, ten copies), `semB_ws`/`semB_fam` (the body's meaning,
+  ten), `d_stage` and `d_law` (D's stage and successor, four each).  *Left, on purpose:* the four
+  meaning lemmas in `QML_v14_Onto`.  What they share is the tail (the environments' fits, `sat_eqH`,
+  `Term.interp_eta`, about twenty lines each); the `gets` computations and which binder carries the
+  `@` differ, and a shared statement over `Ctx.lshape` with those as parameters costs about what
+  it saves (looked at 2026-12-20).
+* ~~**V14 `Model.Onto` holds injectivity conditions too**~~ (2026-12-17, plan §8 item 3).  D's inj
   rows (`injBoxD`, `injDiaD`) are fields of `Model.Onto` (`QML_v14_Onto`), not `Model`.  Their
   canonical proof needs the truth lemma, and `Model`'s fields are proved before it.  `Onto` is now
   "the strong-law conditions proved through the truth lemma"; rename it (e.g. `Model.Laws`), or
@@ -430,6 +446,11 @@ with `⇑`/B, §12.61-12.62), K5/KD5 and the single-lift flags (`docs/claude-mem
   `serD_succ`, move, transfer); one lemma parametrised by the row would share it.  Likewise the
   four soundness cases (`QML_v14_Soundness`), which differ only in the meaning lemma and the
   transfer.
+  *Done 2026-12-20:* renamed `Model.Laws` ("the strong laws' conditions over types"; the frame-level
+  injectivity conditions stay fields of `Model`), with `Canon.laws`, `Model.one_laws`,
+  `Model.fo_laws`, `Model.kripke_laws`.  The four canonical D cases share `d_stage` and `d_law`;
+  the four soundness cases share `Env.world_push_newAt` and `Env.semB_push_newAt`
+  (`QML_v14_Soundness`).
 * **V14 canonical model, misplaced term lemmas** (2026-12-14).  *Done 2026-12-20:*
   `Term.nuBody_cast_nutm`, `diaBodyTm_cast_diatm`, `diaHeld_cast_diatm`, `move_heq_view` to
   `QML_v14_TermT`; `View.contC_move_upd` to `QML_v14_MoveLaws` (its `View.diaBody_congr` was a

@@ -94,8 +94,8 @@ def Model.one (σ : Signature) : Model.{0} σ where
   ev_liftK _ _ _ := rfl
   cont_liftK _ _ _ _ := rfl
 
-/-- The one-world model satisfies every onto condition: each type has one object. -/
-theorem Model.one_onto : (Model.one σ).Onto :=
+/-- The one-world model satisfies every strong law's condition: each type has one object. -/
+theorem Model.one_laws : (Model.one σ).Laws :=
   ⟨fun _ _ _ _ _ _ _ _ _ => ⟨(PUnit.unit : PUnit.{1}), fun _ => Frame.one.eq _ _⟩,
     fun _ _ _ _ _ _ _ _ _ => ⟨(PUnit.unit : PUnit.{1}), trivial, Frame.one.eq _ _⟩,
     fun _ _ _ _ _ _ _ _ _ _ => ⟨(PUnit.unit : PUnit.{1}), fun _ _ _ => Frame.one.eq _ _⟩,
@@ -257,6 +257,6 @@ theorem Proof.Raw.consistent : ¬ Nonempty (Proof.Raw σ Ctx.root [] .bot) := by
       cases h
     · rw [(Tree.at_root h).2] at hy
       cases hy
-  exact p.sound Model.one_full Model.one_onto _ hfit (fun _ h => by cases h) fun _ h => by cases h
+  exact p.sound Model.one_full Model.one_laws _ hfit (fun _ h => by cases h) fun _ h => by cases h
 
 end V14

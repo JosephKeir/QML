@@ -3,7 +3,7 @@ import QML.QML_v14_CanonClosed
 import QML.QML_v14_Onto
 
 /-!
-# QML v14 — the canonical model satisfies the onto conditions
+# QML v14 — the canonical model satisfies the strong laws' conditions
 
 Step 5c.  A type well formed in some tree, read under a map of references respecting the tree's
 arrows, is the canonical meaning of the type renamed to positions (`fam_ws`); the renamed type is
@@ -250,8 +250,76 @@ theorem d_posMap (V : View) (ws : WRef → g.World) {n : ℕ}
   rw [e]
   exact hPM.addFreshB V.good ((g.C n).good.freshB (Nat.le_refl _)) V.here false
 
-/-- ⭐**The canonical model satisfies the onto conditions.** -/
-theorem onto (H : Henk g S) : (model g S H).Onto := by
+/-- A type well formed at a view's focus, renamed to its worlds' positions, is well formed at a
+    stage carrying the view's positions. -/
+theorem wfTy_stage (V : View) (ws : WRef → g.World) {n : ℕ}
+    (hPM : Tree.PosMap (fun p => (ws (.free p)).1) V.tree (g.L n)) {T : Ty} (hT : V.WfTy T) :
+    (g.L n).WfTy (ws (.free V.focus)).1 (T.ren (fun r => (ws r).1) 0) := by
+  have := hT.map (ν := fun r => r.name) hPM V.good (g.C n).good V.here
+  rw [← Ty.ren_eq_move (fun r => (ws r).1) (fun r => r.name) 0 T (hT.supp V.good V.here)] at this
+  exact this
+
+/-- A body renamed along a map of references, then moved, means in the canonical environment
+    what it means under the map. -/
+theorem semB_fam {Rel : WRef → Prop} {f : WRef → Pos} {ρ : Pos → Pos} {ν : Root → Name}
+    {ws : WRef → g.World} (hws : ∀ r, Rel r → ws r = wd g (ρ (f r))) {B : Ty}
+    (hB : B.Within Rel 1) :
+    (env H).semB (env H).ρ₀ ((B.ren f 1).move ρ ν) = SemTy.ofTyK ws 1 B := by
+  change SemTy.ofTyK ((env H).wsem (env H).ρ₀) 1 _ = _
+  rw [env_wsem]
+  exact fam_ren hws hB
+
+/-- A body renamed to its worlds' positions means in the canonical environment what it means
+    under the map. -/
+theorem semB_ws (ws : WRef → g.World) (B : Ty) :
+    (env H).semB (env H).ρ₀ (B.ren (fun r => (ws r).1) 1) = SemTy.ofTyK ws 1 B := by
+  change SemTy.ofTyK ((env H).wsem (env H).ρ₀) 1 _ = _
+  rw [env_wsem]
+  exact fam_ws ws (Ty.within_refs 1 B)
+
+/-- ⭐**D's stage**: a type well formed at a new branch from the focus, renamed with the branch
+    sent to a fresh one at a stage carrying the view's positions, is well formed there; with the
+    references' worlds for the successor reached later (`d_refs`). -/
+theorem d_stage (V : View) (ws : WRef → g.World)
+    (hws : ∀ a b, V.tree.ArrowW a b → (model g S H).frame.R (ws a) (ws b)) {X : Ty}
+    (hX : (V.addChild V.focus V.here false).WfTy X) :
+    ∃ n, ∃ hw : (g.L n).Has (ws (.free V.focus)).1,
+      ((g.cx n _ hw).nu _ hw).toView.WfTy (X.ren (RefPos.upd (fun r => (ws r).1)
+        (V.newAt V.focus) ((g.C n).bd :: (ws (.free V.focus)).1)) 0) ∧
+      (∀ (v : g.World) r, (∃ p, r = .free p ∧ (V.addChild V.focus V.here false).tree.Has p) →
+        RefMap.upd ws (V.newAt V.focus) v r = wd g (upd (fun p => p)
+          ((g.C n).bd :: (ws (.free V.focus)).1) v.1
+          (RefPos.upd (fun r => (ws r).1) (V.newAt V.focus)
+            ((g.C n).bd :: (ws (.free V.focus)).1) r))) ∧
+      X.Within (fun r => ∃ p, r = .free p ∧ (V.addChild V.focus V.here false).tree.Has p) 0 := by
+  obtain ⟨n, hPM⟩ := onto_stage₀ V ws hws
+  have hw : (g.L n).Has (ws (.free V.focus)).1 := hPM.has _ V.here
+  have hsV := hX.supp (V.addChild V.focus V.here false).good
+    (V.addChild V.focus V.here false).here
+  have hX' := hX.map (ν := fun r => r.name) (d_posMap V ws hPM)
+    (V.addChild V.focus V.here false).good ((g.cx n _ hw).nu _ hw).good
+    (V.addChild V.focus V.here false).here
+  have hfoc : RefPos.upd (fun r => (ws r).1) (V.newAt V.focus)
+      ((g.C n).bd :: (ws (.free V.focus)).1) (.free V.focus) = (ws (.free V.focus)).1 :=
+    if_neg fun e => V.ne_newAt V.here V.focus (by injection e)
+  rw [← Ty.ren_eq_move _ (fun r => r.name) 0 _ hsV] at hX'
+  erw [hfoc] at hX'
+  exact ⟨n, hw, hX', d_refs V ws hPM, Ty.within_of_supp hsV⟩
+
+/-- ⭐**A D row at a stage**: the law instance holds there (the truth lemma), so its body holds
+    moved to a successor reached at a later stage (`serD_succ`). -/
+theorem d_law (H : Henk g S) {n : ℕ} {p : Pos} (hw : (g.L n).Has p)
+    {φ : WFF σ ((g.cx n p hw).nu _ (g.cx n p hw).here)}
+    (hL : LawInst (g.cx n p hw) .top (WFF.serD _ φ)) :
+    ∃ v : g.World, ∃ K, ∃ hinK : (g.cx n p hw).In (g.C K),
+      ∃ ha : (g.L K).Arrow (g.cx n p hw).focus v.1,
+        sat (env H) (φ.move (nu_moves hinK (g.cx n p hw).here ha)) := by
+  have hl := Grow.cx_lim (g := g) hw
+  exact serD_succ H (Ctx.place_in _ _ hw) ((truth H hl (WFF.serD _ φ)).mpr
+    (Holds.map (Holds.top hl) (.law hL (Proof.Raw.hyp List.mem_cons_self))))
+
+/-- ⭐**The canonical model satisfies the strong laws' conditions** (`Model.Laws`). -/
+theorem laws (H : Henk g S) : (model g S H).Laws := by
   refine ⟨fun {k} hs V B ws hws hB v hk => ?_, fun {k} hs V A ws hws hA v hk => ?_,
     fun hs V A ws hws t hl hT hB => ?_, fun hs V A ws hws t hl hT hA => ?_,
     fun hs V A ws hws s hl hT hU => ?_, fun hs V A ws hws s hl hT hU => ?_,
@@ -259,11 +327,8 @@ theorem onto (H : Henk g S) : (model g S H).Onto := by
     fun hD hs V B ws hws hB => ?_, fun hD hs V A ws hws hA => ?_⟩
   · obtain ⟨n, hPM, hKN⟩ := onto_stage V ws hws hk
     have hw : (g.L n).Has (ws (.free V.focus)).1 := hKN.arrow.has.1
-    have hB' : (g.L n).WfTy (ws (.free V.focus)).1 (.nu (B.ren (fun r => (ws r).1) 1)) := by
-      have := hB.map (ν := fun r => r.name) hPM V.good (g.C n).good V.here
-      rw [← Ty.ren_eq_move (fun r => (ws r).1) (fun r => r.name) 0 (.nu B)
-        (hB.supp V.good V.here)] at this
-      exact this
+    have hB' : (g.L n).WfTy (ws (.free V.focus)).1 (.nu (B.ren (fun r => (ws r).1) 1)) :=
+      wfTy_stage V ws hPM hB
     have hl := Grow.cx_lim (g := g) hw
     have hT' : (g.cx n _ hw).toView.WfTy ((B.ren (fun r => (ws r).1) 1).inst 0 v.1) :=
       Tree.WfTy.inst_arrow (V := (g.cx n _ hw).toView) hB' hKN.arrow
@@ -274,16 +339,11 @@ theorem onto (H : Henk g S) : (model g S H).Onto := by
       (G₂ := SemTy.ofTyK ws 1 B)
       (env_world H (ws (.free V.focus))) (env_world H v) ?_
       (Model.box_of_sat (Model.Closed.full (closed H)) (env_fits_lim H hl) hKN.arrow hT' hB' hsat)
-    change SemTy.ofTyK ((env H).wsem (env H).ρ₀) 1 _ = _
-    rw [env_wsem]
-    exact fam_ws ws (Ty.within_refs 1 B)
+    exact semB_ws ws B
   · obtain ⟨n, hPM, hKN⟩ := onto_stage V ws hws hk
     have hw : (g.L n).Has (ws (.free V.focus)).1 := hKN.arrow.has.1
-    have hA' : (g.L n).WfTy (ws (.free V.focus)).1 (.dia (A.ren (fun r => (ws r).1) 1)) := by
-      have := hA.map (ν := fun r => r.name) hPM V.good (g.C n).good V.here
-      rw [← Ty.ren_eq_move (fun r => (ws r).1) (fun r => r.name) 0 (.dia A)
-        (hA.supp V.good V.here)] at this
-      exact this
+    have hA' : (g.L n).WfTy (ws (.free V.focus)).1 (.dia (A.ren (fun r => (ws r).1) 1)) :=
+      wfTy_stage V ws hPM hA
     have hl := Grow.cx_lim (g := g) hw
     have hT' : (g.cx n _ hw).toView.WfTy
         (.at (.free v.1) ((A.ren (fun r => (ws r).1) 1).inst 0 v.1)) :=
@@ -295,23 +355,15 @@ theorem onto (H : Henk g S) : (model g S H).Onto := by
       (G₂ := SemTy.ofTyK ws 1 A)
       (env_world H (ws (.free V.focus))) (env_world H v) ?_
       (Model.dia_of_sat (Model.Closed.full (closed H)) (env_fits_lim H hl) hKN.arrow hT' hA' hsat)
-    change SemTy.ofTyK ((env H).wsem (env H).ρ₀) 1 _ = _
-    rw [env_wsem]
-    exact fam_ws ws (Ty.within_refs 1 A)
+    exact semB_ws ws A
   · obtain ⟨n, hPM, hKN⟩ := onto_stage (k := .edge) V ws hws (hws (.free V.focus) (.free t) hl.2)
     have hw : (g.L n).Has (ws (.free V.focus)).1 := hKN.has.1
     have hl' : (g.L n).LiftK .comp (ws (.free V.focus)).1 (ws (.free t)).1 := ⟨hl.1, hKN⟩
-    have hB' : (g.L n).WfTy (ws (.free V.focus)).1 (A.ren (fun r => (ws r).1) 1).boxT := by
-      have := hB.map (ν := fun r => r.name) hPM V.good (g.C n).good V.here
-      rw [← Ty.ren_eq_move (fun r => (ws r).1) (fun r => r.name) 0 A.boxT
-        (hB.supp V.good V.here)] at this
-      exact this
+    have hB' : (g.L n).WfTy (ws (.free V.focus)).1 (A.ren (fun r => (ws r).1) 1).boxT :=
+      wfTy_stage V ws hPM hB
     have hT' : (g.L n).WfTy (ws (.free V.focus)).1
-        (.at (.free (ws (.free t)).1) (A.ren (fun r => (ws r).1) 1).boxT) := by
-      have := hT.map (ν := fun r => r.name) hPM V.good (g.C n).good V.here
-      rw [← Ty.ren_eq_move (fun r => (ws r).1) (fun r => r.name) 0 (.at (.free t) A.boxT)
-        (hT.supp V.good V.here)] at this
-      exact this
+        (.at (.free (ws (.free t)).1) (A.ren (fun r => (ws r).1) 1).boxT) :=
+      wfTy_stage V ws hPM hT
     have hl := Grow.cx_lim (g := g) hw
     have hsat := (truth H hl (WFF.ontoLiftB (σ := σ) (g.cx n _ hw) hl' hT' hB')).mpr
       (Holds.map (Holds.top hl) (.law (LawInst.ontoLiftB (Γ := g.cx n _ hw) hs hl' hT' hB')
@@ -323,23 +375,15 @@ theorem onto (H : Henk g S) : (model g S H).Onto := by
       (env_world H (ws (.free V.focus))) (env_world H (ws (.free t))) ?_
       ((Model.sat_ontoLiftB (Model.Closed.full (closed H)) (env_fits_lim H hl) hl' hT' hB').mp
         hsat)
-    change SemTy.ofTyK ((env H).wsem (env H).ρ₀) 1 _ = _
-    rw [env_wsem]
-    exact fam_ws ws (Ty.within_refs 1 A)
+    exact semB_ws ws A
   · obtain ⟨n, hPM, hKN⟩ := onto_stage (k := .edge) V ws hws (hws (.free V.focus) (.free t) hl.2)
     have hw : (g.L n).Has (ws (.free V.focus)).1 := hKN.has.1
     have hl' : (g.L n).LiftK .comp (ws (.free V.focus)).1 (ws (.free t)).1 := ⟨hl.1, hKN⟩
-    have hA' : (g.L n).WfTy (ws (.free V.focus)).1 (.dia (A.ren (fun r => (ws r).1) 1)) := by
-      have := hA.map (ν := fun r => r.name) hPM V.good (g.C n).good V.here
-      rw [← Ty.ren_eq_move (fun r => (ws r).1) (fun r => r.name) 0 (.dia A)
-        (hA.supp V.good V.here)] at this
-      exact this
+    have hA' : (g.L n).WfTy (ws (.free V.focus)).1 (.dia (A.ren (fun r => (ws r).1) 1)) :=
+      wfTy_stage V ws hPM hA
     have hT' : (g.L n).WfTy (ws (.free V.focus)).1
-        (.at (.free (ws (.free t)).1) (.dia (A.ren (fun r => (ws r).1) 1))) := by
-      have := hT.map (ν := fun r => r.name) hPM V.good (g.C n).good V.here
-      rw [← Ty.ren_eq_move (fun r => (ws r).1) (fun r => r.name) 0 (.at (.free t) (.dia A))
-        (hT.supp V.good V.here)] at this
-      exact this
+        (.at (.free (ws (.free t)).1) (.dia (A.ren (fun r => (ws r).1) 1))) :=
+      wfTy_stage V ws hPM hT
     have hl := Grow.cx_lim (g := g) hw
     have hsat := (truth H hl (WFF.ontoLiftD (σ := σ) (g.cx n _ hw) hl' hT' hA')).mpr
       (Holds.map (Holds.top hl) (.law (LawInst.ontoLiftD (Γ := g.cx n _ hw) hs hl' hT' hA')
@@ -351,23 +395,15 @@ theorem onto (H : Henk g S) : (model g S H).Onto := by
       (env_world H (ws (.free V.focus))) (env_world H (ws (.free t))) ?_
       ((Model.sat_ontoLiftD (Model.Closed.full (closed H)) (env_fits_lim H hl) hl' hT' hA').mp
         hsat)
-    change SemTy.ofTyK ((env H).wsem (env H).ρ₀) 1 _ = _
-    rw [env_wsem]
-    exact fam_ws ws (Ty.within_refs 1 A)
+    exact semB_ws ws A
   · obtain ⟨n, hPM, hKN⟩ := onto_stage (k := .edge) V ws hws (hws (.free V.focus) (.free s) hl.2)
     have hw : (g.L n).Has (ws (.free V.focus)).1 := hKN.has.1
     have hl' : (g.L n).LiftK .eucl (ws (.free s)).1 (ws (.free V.focus)).1 := ⟨hl.1, hKN⟩
-    have hT' : (g.L n).WfTy (ws (.free V.focus)).1 (A.ren (fun r => (ws r).1) 1).boxT := by
-      have := hT.map (ν := fun r => r.name) hPM V.good (g.C n).good V.here
-      rw [← Ty.ren_eq_move (fun r => (ws r).1) (fun r => r.name) 0 A.boxT
-        (hT.supp V.good V.here)] at this
-      exact this
+    have hT' : (g.L n).WfTy (ws (.free V.focus)).1 (A.ren (fun r => (ws r).1) 1).boxT :=
+      wfTy_stage V ws hPM hT
     have hU' : (g.L n).WfTy (ws (.free V.focus)).1
-        (.at (.free (ws (.free s)).1) (A.ren (fun r => (ws r).1) 1).boxT) := by
-      have := hU.map (ν := fun r => r.name) hPM V.good (g.C n).good V.here
-      rw [← Ty.ren_eq_move (fun r => (ws r).1) (fun r => r.name) 0 (.at (.free s) A.boxT)
-        (hU.supp V.good V.here)] at this
-      exact this
+        (.at (.free (ws (.free s)).1) (A.ren (fun r => (ws r).1) 1).boxT) :=
+      wfTy_stage V ws hPM hU
     have hl := Grow.cx_lim (g := g) hw
     have hsat := (truth H hl (WFF.ontoLiftBE (σ := σ) (g.cx n _ hw) hl' hT' hU')).mpr
       (Holds.map (Holds.top hl) (.law (LawInst.ontoLiftBE (Γ := g.cx n _ hw) hs hl' hT' hU')
@@ -379,23 +415,15 @@ theorem onto (H : Henk g S) : (model g S H).Onto := by
       (env_world H (ws (.free s))) (env_world H (ws (.free V.focus))) ?_
       ((Model.sat_ontoLiftBE (Model.Closed.full (closed H)) (env_fits_lim H hl) hl' hT' hU').mp
         hsat)
-    change SemTy.ofTyK ((env H).wsem (env H).ρ₀) 1 _ = _
-    rw [env_wsem]
-    exact fam_ws ws (Ty.within_refs 1 A)
+    exact semB_ws ws A
   · obtain ⟨n, hPM, hKN⟩ := onto_stage (k := .edge) V ws hws (hws (.free V.focus) (.free s) hl.2)
     have hw : (g.L n).Has (ws (.free V.focus)).1 := hKN.has.1
     have hl' : (g.L n).LiftK .eucl (ws (.free s)).1 (ws (.free V.focus)).1 := ⟨hl.1, hKN⟩
-    have hT' : (g.L n).WfTy (ws (.free V.focus)).1 (.dia (A.ren (fun r => (ws r).1) 1)) := by
-      have := hT.map (ν := fun r => r.name) hPM V.good (g.C n).good V.here
-      rw [← Ty.ren_eq_move (fun r => (ws r).1) (fun r => r.name) 0 (.dia A)
-        (hT.supp V.good V.here)] at this
-      exact this
+    have hT' : (g.L n).WfTy (ws (.free V.focus)).1 (.dia (A.ren (fun r => (ws r).1) 1)) :=
+      wfTy_stage V ws hPM hT
     have hU' : (g.L n).WfTy (ws (.free V.focus)).1
-        (.at (.free (ws (.free s)).1) (.dia (A.ren (fun r => (ws r).1) 1))) := by
-      have := hU.map (ν := fun r => r.name) hPM V.good (g.C n).good V.here
-      rw [← Ty.ren_eq_move (fun r => (ws r).1) (fun r => r.name) 0 (.at (.free s) (.dia A))
-        (hU.supp V.good V.here)] at this
-      exact this
+        (.at (.free (ws (.free s)).1) (.dia (A.ren (fun r => (ws r).1) 1))) :=
+      wfTy_stage V ws hPM hU
     have hl := Grow.cx_lim (g := g) hw
     have hsat := (truth H hl (WFF.ontoLiftDE (σ := σ) (g.cx n _ hw) hl' hT' hU')).mpr
       (Holds.map (Holds.top hl) (.law (LawInst.ontoLiftDE (Γ := g.cx n _ hw) hs hl' hT' hU')
@@ -407,32 +435,13 @@ theorem onto (H : Henk g S) : (model g S H).Onto := by
       (env_world H (ws (.free s))) (env_world H (ws (.free V.focus))) ?_
       ((Model.sat_ontoLiftDE (Model.Closed.full (closed H)) (env_fits_lim H hl) hl' hT' hU').mp
         hsat)
-    change SemTy.ofTyK ((env H).wsem (env H).ρ₀) 1 _ = _
-    rw [env_wsem]
-    exact fam_ws ws (Ty.within_refs 1 A)
-  · obtain ⟨n, hPM⟩ := onto_stage₀ V ws hws
-    have hw : (g.L n).Has (ws (.free V.focus)).1 := hPM.has _ V.here
-    have hPM' := d_posMap V ws hPM
-    have hrefs := d_refs V ws hPM
+    exact semB_ws ws A
+  · obtain ⟨n, hw, hB', hrefs, hsV⟩ := d_stage V ws hws hB
     set q : Pos := (g.C n).bd :: (ws (.free V.focus)).1 with hq
-    have hl := Grow.cx_lim (g := g) hw
-    have hin : (g.cx n _ hw).In (g.C n) := Ctx.place_in _ _ hw
-    have hsV := hB.supp (V.addChild V.focus V.here false).good
-      (V.addChild V.focus V.here false).here
-    have hB' := hB.map (ν := fun r => r.name) hPM' (V.addChild V.focus V.here false).good
-      ((g.cx n _ hw).nu _ hw).good (V.addChild V.focus V.here false).here
-    have hfoc : RefPos.upd (fun r => (ws r).1) (V.newAt V.focus)
-        q (.free V.focus) = (ws (.free V.focus)).1 :=
-      if_neg fun e => V.ne_newAt V.here V.focus (by injection e)
-    rw [← Ty.ren_eq_move _ (fun r => r.name) 0 _ hsV] at hB'
-    erw [hfoc] at hB'
     change ((g.cx n _ hw).nu _ hw).toView.WfTy (.nu (B.ren _ 1)) at hB'
     have hT' := Tree.WfTy.inst_arrow (V := ((g.cx n _ hw).nu _ hw).toView) hB'
       ((g.cx n _ hw).arrow_nu _ hw)
-    have hsat := (truth H hl (WFF.serD (g.cx n _ hw)
-      (WFF.ontoBox (σ := σ) _ ((g.cx n _ hw).arrow_nu _ hw) hT' hB'))).mpr
-      (Holds.map (Holds.top hl) (.law (.ontoBoxD hD hs hT' hB') (Proof.Raw.hyp List.mem_cons_self)))
-    obtain ⟨v, K, hinK, ha, hφ⟩ := serD_succ H hin hsat
+    obtain ⟨v, K, hinK, ha, hφ⟩ := d_law H hw (.ontoBoxD hD hs hT' hB')
     have N := nu_moves (g := g) hinK (g.cx n _ hw).here ha
     have ha'' : (Ctx.on (g.cx n _ hw) (g.C K) hinK).tree.Arrow
         (Ctx.on (g.cx n _ hw) (g.C K) hinK).focus (upd (fun p => p) q v.1 q) := by
@@ -450,35 +459,15 @@ theorem onto (H : Henk g S) : (model g S H).Onto := by
           (upd (fun p => p) q v.1) (fun r => r.name)))
       (G₂ := SemTy.ofTyK (RefMap.upd ws (V.newAt V.focus) v) 1 B)
       (env_world H _) ev ?_ P
-    change SemTy.ofTyK ((env H).wsem (env H).ρ₀) 1 _ = _
-    rw [env_wsem]
-    exact fam_ren (ν := fun r => r.name) (hrefs v)
-      (Ty.within_of_supp (k := 0) (A := .nu B) hsV)
-  · obtain ⟨n, hPM⟩ := onto_stage₀ V ws hws
-    have hw : (g.L n).Has (ws (.free V.focus)).1 := hPM.has _ V.here
-    have hPM' := d_posMap V ws hPM
-    have hrefs := d_refs V ws hPM
+    exact semB_fam (hrefs v) hsV
+  · obtain ⟨n, hw, hA', hrefs, hsV⟩ := d_stage V ws hws hA
     set q : Pos := (g.C n).bd :: (ws (.free V.focus)).1 with hq
-    have hl := Grow.cx_lim (g := g) hw
-    have hin : (g.cx n _ hw).In (g.C n) := Ctx.place_in _ _ hw
-    have hsV := hA.supp (V.addChild V.focus V.here false).good
-      (V.addChild V.focus V.here false).here
-    have hA' := hA.map (ν := fun r => r.name) hPM' (V.addChild V.focus V.here false).good
-      ((g.cx n _ hw).nu _ hw).good (V.addChild V.focus V.here false).here
-    have hfoc : RefPos.upd (fun r => (ws r).1) (V.newAt V.focus)
-        q (.free V.focus) = (ws (.free V.focus)).1 :=
-      if_neg fun e => V.ne_newAt V.here V.focus (by injection e)
-    rw [← Ty.ren_eq_move _ (fun r => r.name) 0 _ hsV] at hA'
-    erw [hfoc] at hA'
     change ((g.cx n _ hw).nu _ hw).toView.WfTy (.dia (A.ren _ 1)) at hA'
     have hT' : ((g.cx n _ hw).nu _ hw).toView.WfTy (.at (.free ((g.cx n _ hw).newAt
         (g.cx n _ hw).focus)) ((A.ren _ 1).inst 0 ((g.cx n _ hw).newAt (g.cx n _ hw).focus))) :=
       .at ((g.cx n _ hw).arrow_nu _ hw) (Tree.WfTy.inst_arrow_dia
         (V := ((g.cx n _ hw).nu _ hw).toView) hA' ((g.cx n _ hw).arrow_nu _ hw))
-    have hsat := (truth H hl (WFF.serD (g.cx n _ hw)
-      (WFF.ontoDia (σ := σ) _ ((g.cx n _ hw).arrow_nu _ hw) hT' hA'))).mpr
-      (Holds.map (Holds.top hl) (.law (.ontoDiaD hD hs hT' hA') (Proof.Raw.hyp List.mem_cons_self)))
-    obtain ⟨v, K, hinK, ha, hφ⟩ := serD_succ H hin hsat
+    obtain ⟨v, K, hinK, ha, hφ⟩ := d_law H hw (.ontoDiaD hD hs hT' hA')
     have N := nu_moves (g := g) hinK (g.cx n _ hw).here ha
     have ha'' : (Ctx.on (g.cx n _ hw) (g.C K) hinK).tree.Arrow
         (Ctx.on (g.cx n _ hw) (g.C K) hinK).focus (upd (fun p => p) q v.1 q) := by
@@ -500,33 +489,13 @@ theorem onto (H : Henk g S) : (model g S H).Onto := by
           (upd (fun p => p) q v.1) (fun r => r.name)))
       (G₂ := SemTy.ofTyK (RefMap.upd ws (V.newAt V.focus) v) 1 A)
       (env_world H _) ev ?_ P
-    change SemTy.ofTyK ((env H).wsem (env H).ρ₀) 1 _ = _
-    rw [env_wsem]
-    exact fam_ren (ν := fun r => r.name) (hrefs v)
-      (Ty.within_of_supp (k := 0) (A := .dia A) hsV)
-  · obtain ⟨n, hPM⟩ := onto_stage₀ V ws hws
-    have hw : (g.L n).Has (ws (.free V.focus)).1 := hPM.has _ V.here
-    have hPM' := d_posMap V ws hPM
-    have hrefs := d_refs V ws hPM
+    exact semB_fam (hrefs v) hsV
+  · obtain ⟨n, hw, hB', hrefs, hsV⟩ := d_stage V ws hws hB
     set q : Pos := (g.C n).bd :: (ws (.free V.focus)).1 with hq
-    have hl := Grow.cx_lim (g := g) hw
-    have hin : (g.cx n _ hw).In (g.C n) := Ctx.place_in _ _ hw
-    have hsV := hB.supp (V.addChild V.focus V.here false).good
-      (V.addChild V.focus V.here false).here
-    have hB' := hB.map (ν := fun r => r.name) hPM' (V.addChild V.focus V.here false).good
-      ((g.cx n _ hw).nu _ hw).good (V.addChild V.focus V.here false).here
-    have hfoc : RefPos.upd (fun r => (ws r).1) (V.newAt V.focus)
-        q (.free V.focus) = (ws (.free V.focus)).1 :=
-      if_neg fun e => V.ne_newAt V.here V.focus (by injection e)
-    rw [← Ty.ren_eq_move _ (fun r => r.name) 0 _ hsV] at hB'
-    erw [hfoc] at hB'
     change ((g.cx n _ hw).nu _ hw).toView.WfTy (.nu (B.ren _ 1)) at hB'
     have hT' := Tree.WfTy.inst_arrow (V := ((g.cx n _ hw).nu _ hw).toView) hB'
       ((g.cx n _ hw).arrow_nu _ hw)
-    have hsat := (truth H hl (WFF.serD (g.cx n _ hw)
-      (WFF.injBox (σ := σ) _ ((g.cx n _ hw).arrow_nu _ hw) hT' hB'))).mpr
-      (Holds.map (Holds.top hl) (.law (.injBoxD hD hs hT' hB') (Proof.Raw.hyp List.mem_cons_self)))
-    obtain ⟨v, K, hinK, ha, hφ⟩ := serD_succ H hin hsat
+    obtain ⟨v, K, hinK, ha, hφ⟩ := d_law H hw (.injBoxD hD hs hT' hB')
     have N := nu_moves (g := g) hinK (g.cx n _ hw).here ha
     have ha'' : (Ctx.on (g.cx n _ hw) (g.C K) hinK).tree.Arrow
         (Ctx.on (g.cx n _ hw) (g.C K) hinK).focus (upd (fun p => p) q v.1 q) := by
@@ -545,35 +514,15 @@ theorem onto (H : Henk g S) : (model g S H).Onto := by
           (upd (fun p => p) q v.1) (fun r => r.name)))
       (G₂ := SemTy.ofTyK (RefMap.upd ws (V.newAt V.focus) v) 1 B)
       (env_world H _) ev ?_ _ _ P
-    change SemTy.ofTyK ((env H).wsem (env H).ρ₀) 1 _ = _
-    rw [env_wsem]
-    exact fam_ren (ν := fun r => r.name) (hrefs v)
-      (Ty.within_of_supp (k := 0) (A := .nu B) hsV)
-  · obtain ⟨n, hPM⟩ := onto_stage₀ V ws hws
-    have hw : (g.L n).Has (ws (.free V.focus)).1 := hPM.has _ V.here
-    have hPM' := d_posMap V ws hPM
-    have hrefs := d_refs V ws hPM
+    exact semB_fam (hrefs v) hsV
+  · obtain ⟨n, hw, hA', hrefs, hsV⟩ := d_stage V ws hws hA
     set q : Pos := (g.C n).bd :: (ws (.free V.focus)).1 with hq
-    have hl := Grow.cx_lim (g := g) hw
-    have hin : (g.cx n _ hw).In (g.C n) := Ctx.place_in _ _ hw
-    have hsV := hA.supp (V.addChild V.focus V.here false).good
-      (V.addChild V.focus V.here false).here
-    have hA' := hA.map (ν := fun r => r.name) hPM' (V.addChild V.focus V.here false).good
-      ((g.cx n _ hw).nu _ hw).good (V.addChild V.focus V.here false).here
-    have hfoc : RefPos.upd (fun r => (ws r).1) (V.newAt V.focus)
-        q (.free V.focus) = (ws (.free V.focus)).1 :=
-      if_neg fun e => V.ne_newAt V.here V.focus (by injection e)
-    rw [← Ty.ren_eq_move _ (fun r => r.name) 0 _ hsV] at hA'
-    erw [hfoc] at hA'
     change ((g.cx n _ hw).nu _ hw).toView.WfTy (.dia (A.ren _ 1)) at hA'
     have hT' : ((g.cx n _ hw).nu _ hw).toView.WfTy (.at (.free ((g.cx n _ hw).newAt
         (g.cx n _ hw).focus)) ((A.ren _ 1).inst 0 ((g.cx n _ hw).newAt (g.cx n _ hw).focus))) :=
       .at ((g.cx n _ hw).arrow_nu _ hw) (Tree.WfTy.inst_arrow_dia
         (V := ((g.cx n _ hw).nu _ hw).toView) hA' ((g.cx n _ hw).arrow_nu _ hw))
-    have hsat := (truth H hl (WFF.serD (g.cx n _ hw)
-      (WFF.injDia (σ := σ) _ ((g.cx n _ hw).arrow_nu _ hw) hT' hA'))).mpr
-      (Holds.map (Holds.top hl) (.law (.injDiaD hD hs hT' hA') (Proof.Raw.hyp List.mem_cons_self)))
-    obtain ⟨v, K, hinK, ha, hφ⟩ := serD_succ H hin hsat
+    obtain ⟨v, K, hinK, ha, hφ⟩ := d_law H hw (.injDiaD hD hs hT' hA')
     have N := nu_moves (g := g) hinK (g.cx n _ hw).here ha
     have ha'' : (Ctx.on (g.cx n _ hw) (g.C K) hinK).tree.Arrow
         (Ctx.on (g.cx n _ hw) (g.C K) hinK).focus (upd (fun p => p) q v.1 q) := by
@@ -595,10 +544,7 @@ theorem onto (H : Henk g S) : (model g S H).Onto := by
           (upd (fun p => p) q v.1) (fun r => r.name)))
       (G₂ := SemTy.ofTyK (RefMap.upd ws (V.newAt V.focus) v) 1 A)
       (env_world H _) ev ?_ P
-    change SemTy.ofTyK ((env H).wsem (env H).ρ₀) 1 _ = _
-    rw [env_wsem]
-    exact fam_ren (ν := fun r => r.name) (hrefs v)
-      (Ty.within_of_supp (k := 0) (A := .dia A) hsV)
+    exact semB_fam (hrefs v) hsV
 
 end Canon
 

@@ -4,11 +4,11 @@ import QML.QML_v14_Onto
 /-!
 # QML v14 — soundness of natural deduction on trees
 
-⭐`Proof.sound`: in a full model (every term has a value, `Model.Full`) with the onto conditions
-in force (`Model.Onto`), every environment that
-fits the judgment's tree and satisfies its hypotheses satisfies its conclusion.  The hypotheses'
-trees lie within the judgment's, which every rule keeps (premises only grow the tree, and `use`
-checks it).  So a new branch or a new root is read by no hypothesis.
+⭐`Proof.sound`: in a full model (every term has a value, `Model.Full`) with the strong laws'
+conditions over types (`Model.Laws`), every environment that fits the judgment's tree and
+satisfies its hypotheses satisfies its conclusion.  The hypotheses' trees lie within the
+judgment's, which every rule keeps (premises only grow the tree, and `use` checks it).  So a new
+branch or a new root is read by no hypothesis.
 
 * weakening is a move along the identity (`sat_wk`);
 * `∀`/`∃` at an entry: the substitution lemma (`sat_inst`); at a fresh root, `sat_instFresh`;
@@ -18,7 +18,7 @@ checks it).  So a new branch or a new root is read by no hypothesis.
 * `◇⁰`: opened contents are present (`Env.Fits.opened`), and presence opens;
 * `D_open`: the new branch goes to a successor the frame gives (`Frame.serial`);
 * `law`: `≡` means identity (`sat_eqH`); injectivity is the frame's (`Model.ev_injK`, …), and the
-  onto axioms' witnesses are `Model.Onto`'s, read through η-expansions (`Term.interp_eta`).
+  onto axioms' witnesses are `Model.Laws`'s, read through η-expansions (`Term.interp_eta`).
 
 The lemmas are in `QML_v14_SoundBase`.
 -/
@@ -117,12 +117,25 @@ theorem Model.sat_ontoDia_of (hM : M.Full) {Γ : Ctx} {η : Env M} (hη : η.Fit
   erw [hpx]
   exact congrArg some (Frame.Obj.mk_cast ex x')
 
-/-- ⭐**D's rows hold where the onto conditions give their successor.** -/
+/-- ⭐**D's rows hold where the strong laws' conditions give their successor.** -/
 theorem Model.sat_serD {Γ : Ctx} {η : Env M} {φ : WFF σ (Γ.nu Γ.focus Γ.here)}
     (h : ∃ v, M.frame.R (η.world Γ.focus) v ∧ sat (η.push (Γ.newAt Γ.focus) v) φ) :
     sat η (WFF.serD Γ φ) := by
   obtain ⟨v, hv, hφ⟩ := h
   exact fun hn => hn v hv hφ
+
+/-- D's successor, pushed: the focus keeps its world. -/
+theorem Env.world_push_newAt (η : Env M) (Γ : Ctx) (v : M.frame.W) :
+    (η.push (Γ.newAt Γ.focus) v).world Γ.focus = η.world Γ.focus :=
+  if_neg (Γ.toView.ne_newAt Γ.here Γ.focus)
+
+/-- D's successor, pushed: a body means what it means with the new branch sent to `v`. -/
+theorem Env.semB_push_newAt (η : Env M) (Γ : Ctx) (v : M.frame.W) (B : Ty) :
+    SemTy.ofTyK (RefMap.upd (η.wsem η.ρ₀) (Γ.newAt Γ.focus) v) 1 B =
+      (η.push (Γ.newAt Γ.focus) v).semB (η.push (Γ.newAt Γ.focus) v).ρ₀ B := by
+  change _ = SemTy.ofTyK
+    ((η.push (Γ.newAt Γ.focus) v).wsem (η.push (Γ.newAt Γ.focus) v).ρ₀) 1 _
+  rw [Env.wsem_push η (List.cons_ne_nil _ _) v]
 
 /-- ⭐**The `liftB` law holds wherever agreement at every successor of `t` makes necessary objects
     the same**: by the lift's own injectivity (`ev_liftK`, in `sat_law`), or by K's with D
@@ -155,8 +168,8 @@ theorem Model.sat_liftB_of (hM : M.Full) {Γ : Ctx} {η : Env M} (hη : η.Fits 
   rw [ho, ho', e]
 
 /-- ⭐**The strong laws are sound**: agreement at `t` is agreement everywhere, by the frame's
-    injective maps; the onto axioms hold by `Model.Onto`. -/
-theorem sat_law (hM : M.Full) (hO : M.Onto) {Γ : Ctx} {η : Env M} (hη : η.Fits Γ.tree)
+    injective maps; the onto axioms hold by `Model.Laws`. -/
+theorem sat_law (hM : M.Full) (hO : M.Laws) {Γ : Ctx} {η : Env M} (hη : η.Fits Γ.tree)
     {pre post : WFF σ Γ}
     (hL : LawInst Γ pre post) (h : sat η pre) : sat η post := by
   cases hL with
@@ -247,60 +260,26 @@ theorem sat_law (hM : M.Full) (hO : M.Onto) {Γ : Ctx} {η : Env M} (hη : η.Fi
     obtain ⟨v, hv, hP⟩ := hO.boxD hD hs Γ.toView B (η.wsem η.ρ₀) hη.arrowW hB
     refine Model.sat_serD ⟨v, hv, Model.sat_ontoBox_of hM (hη.push Γ.good Γ.here false hv) _ hT hB
       fun x => ?_⟩
-    have hc : Γ.newAt Γ.focus ≠ [] := List.cons_ne_nil _ _
-    have ew : (η.push (Γ.newAt Γ.focus) v).world Γ.focus = η.world Γ.focus :=
-      if_neg (Γ.toView.ne_newAt Γ.here Γ.focus)
-    have ev : (η.push (Γ.newAt Γ.focus) v).world (Γ.newAt Γ.focus) = v := if_pos rfl
-    refine Model.box_transfer (G₁ := SemTy.ofTyK (RefMap.upd (η.wsem η.ρ₀) (Γ.newAt Γ.focus) v) 1 B)
-      (G₂ := (η.push (Γ.newAt Γ.focus) v).semB (η.push (Γ.newAt Γ.focus) v).ρ₀ B)
-      ew.symm ev.symm ?_ hP x
-    change _ = SemTy.ofTyK
-      ((η.push (Γ.newAt Γ.focus) v).wsem (η.push (Γ.newAt Γ.focus) v).ρ₀) 1 _
-    rw [Env.wsem_push η hc v]
+    exact Model.box_transfer (η.world_push_newAt Γ v).symm (if_pos rfl).symm
+      (η.semB_push_newAt Γ v B) hP x
   | @ontoDiaD hD hs A hT hA =>
     obtain ⟨v, hv, hP⟩ := hO.diaD hD hs Γ.toView A (η.wsem η.ρ₀) hη.arrowW hA
     refine Model.sat_serD ⟨v, hv, Model.sat_ontoDia_of hM (hη.push Γ.good Γ.here false hv) _ hT hA
       fun x => ?_⟩
-    have hc : Γ.newAt Γ.focus ≠ [] := List.cons_ne_nil _ _
-    have ew : (η.push (Γ.newAt Γ.focus) v).world Γ.focus = η.world Γ.focus :=
-      if_neg (Γ.toView.ne_newAt Γ.here Γ.focus)
-    have ev : (η.push (Γ.newAt Γ.focus) v).world (Γ.newAt Γ.focus) = v := if_pos rfl
-    refine Model.dia_transfer (G₁ := SemTy.ofTyK (RefMap.upd (η.wsem η.ρ₀) (Γ.newAt Γ.focus) v) 1 A)
-      (G₂ := (η.push (Γ.newAt Γ.focus) v).semB (η.push (Γ.newAt Γ.focus) v).ρ₀ A)
-      ew.symm ev.symm ?_ hP x
-    change _ = SemTy.ofTyK
-      ((η.push (Γ.newAt Γ.focus) v).wsem (η.push (Γ.newAt Γ.focus) v).ρ₀) 1 _
-    rw [Env.wsem_push η hc v]
+    exact Model.dia_transfer (η.world_push_newAt Γ v).symm (if_pos rfl).symm
+      (η.semB_push_newAt Γ v A) hP x
   | @injBoxD hD hs B hT hB =>
     obtain ⟨v, hv, hP⟩ := hO.injBoxD hD hs Γ.toView B (η.wsem η.ρ₀) hη.arrowW hB
     have hf := hη.push Γ.good Γ.here false hv
     refine Model.sat_serD ⟨v, hv, (Model.sat_injBox hM hf _ hT hB).mpr ?_⟩
-    have hc : Γ.newAt Γ.focus ≠ [] := List.cons_ne_nil _ _
-    have ew : (η.push (Γ.newAt Γ.focus) v).world Γ.focus = η.world Γ.focus :=
-      if_neg (Γ.toView.ne_newAt Γ.here Γ.focus)
-    have ev : (η.push (Γ.newAt Γ.focus) v).world (Γ.newAt Γ.focus) = v := if_pos rfl
-    refine Model.injB_transfer
-      (G₁ := SemTy.ofTyK (RefMap.upd (η.wsem η.ρ₀) (Γ.newAt Γ.focus) v) 1 B)
-      (G₂ := (η.push (Γ.newAt Γ.focus) v).semB (η.push (Γ.newAt Γ.focus) v).ρ₀ B)
-      ew.symm ev.symm ?_ hv _ hP
-    change _ = SemTy.ofTyK
-      ((η.push (Γ.newAt Γ.focus) v).wsem (η.push (Γ.newAt Γ.focus) v).ρ₀) 1 _
-    rw [Env.wsem_push η hc v]
+    exact Model.injB_transfer (η.world_push_newAt Γ v).symm (if_pos rfl).symm
+      (η.semB_push_newAt Γ v B) hv _ hP
   | @injDiaD hD hs A hT hA =>
     obtain ⟨v, hv, hP⟩ := hO.injDiaD hD hs Γ.toView A (η.wsem η.ρ₀) hη.arrowW hA
     have hf := hη.push Γ.good Γ.here false hv
     refine Model.sat_serD ⟨v, hv, (Model.sat_injDia hM hf _ hT hA).mpr ?_⟩
-    have hc : Γ.newAt Γ.focus ≠ [] := List.cons_ne_nil _ _
-    have ew : (η.push (Γ.newAt Γ.focus) v).world Γ.focus = η.world Γ.focus :=
-      if_neg (Γ.toView.ne_newAt Γ.here Γ.focus)
-    have ev : (η.push (Γ.newAt Γ.focus) v).world (Γ.newAt Γ.focus) = v := if_pos rfl
-    refine Model.injD_transfer
-      (G₁ := SemTy.ofTyK (RefMap.upd (η.wsem η.ρ₀) (Γ.newAt Γ.focus) v) 1 A)
-      (G₂ := (η.push (Γ.newAt Γ.focus) v).semB (η.push (Γ.newAt Γ.focus) v).ρ₀ A)
-      ew.symm ev.symm ?_ hP
-    change _ = SemTy.ofTyK
-      ((η.push (Γ.newAt Γ.focus) v).wsem (η.push (Γ.newAt Γ.focus) v).ρ₀) 1 _
-    rw [Env.wsem_push η hc v]
+    exact Model.injD_transfer (η.world_push_newAt Γ v).symm (if_pos rfl).symm
+      (η.semB_push_newAt Γ v A) hP
   | @ontoLiftB hs t hl A hT hB =>
     exact (Model.sat_ontoLiftB hM hη hl hT hB).mpr fun x => hO.liftB_env hs hη hl hT hB x
   | @ontoLiftD hs t hl A hT hA =>
@@ -313,7 +292,7 @@ theorem sat_law (hM : M.Full) (hO : M.Onto) {Γ : Ctx} {η : Env M} (hη : η.Fi
 /-! ## Soundness -/
 
 /-- Soundness of the raw rules, for hypotheses within the conclusion's tree. -/
-theorem Proof.Raw.sound (hM : M.Full) (hO : M.Onto) {Γ : Ctx} {H : List (Hyp σ)} {φ : WFF σ Γ}
+theorem Proof.Raw.sound (hM : M.Full) (hO : M.Laws) {Γ : Ctx} {H : List (Hyp σ)} {φ : WFF σ Γ}
     (p : Proof.Raw σ Γ H φ) : ∀ η : Env M, η.Fits Γ.tree → (∀ x ∈ H, x.1.tree.Le Γ.tree) →
       (∀ x ∈ H, sat η x.2) → sat η φ := by
   induction p with
@@ -416,9 +395,9 @@ theorem Proof.Raw.sound (hM : M.Full) (hO : M.Onto) {Γ : Ctx} {H : List (Hyp σ
       intro η hη hin hH
       exact sat_law hM hO hη hL (ih η hη hin hH)
 
-/-- ⭐**Soundness**, for full models with the onto conditions: a proof's conclusion holds wherever
-    its hypotheses do. -/
-theorem Proof.sound (hM : M.Full) (hO : M.Onto) {Γ : Ctx} {H : List (HypAt σ Γ)} {φ : WFF σ Γ}
+/-- ⭐**Soundness**, for full models with the strong laws' conditions: a proof's conclusion holds
+    wherever its hypotheses do. -/
+theorem Proof.sound (hM : M.Full) (hO : M.Laws) {Γ : Ctx} {H : List (HypAt σ Γ)} {φ : WFF σ Γ}
     (p : Proof σ Γ H φ) (η : Env M) (hη : η.Fits Γ.tree) (hH : ∀ x ∈ H, sat η x.fml) :
     sat η φ := by
   refine Proof.Raw.sound hM hO p η hη (fun x hx => (HypsIn.toHyp H x hx).tree) fun x hx => ?_

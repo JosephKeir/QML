@@ -21,7 +21,7 @@ same half's T and B rows add nothing.
 * Syntactically: every instance of a value row at a pair of any kind is an instance of K's row
   (`LawInst.box_edge`, `dia_edge`, `ontoBox_edge`, `ontoDia_edge`).  Constructive.
 * In models: K's conditions give every value-pair kind's (`Model.ev_injK_edge`,
-  `cont_injK_edge`, `Model.Onto.box_edge`, `dia_edge`).
+  `cont_injK_edge`, `Model.Laws.box_edge`, `dia_edge`).
 Under B every arrow is a value pair of B, so there B's rows and K's say the same.
 
 **D's rows from K's, T's and B's.**  D's row of a half is K's row at the successor that `¬ν¬`
@@ -48,10 +48,10 @@ possible objects (naming) and, at `□A`, for necessary objects (comprehension; 
 arrow `s → t` of the tree, the loop row at `t` (T) gives a possible object at `t` present there with
 the content, and the lift row turns it into one at `s` with the same presence and contents at `t`'s
 successors, `t` among them (T again): along the comp pair `(s, t)` under 4
-(`Model.Onto.dia_of_comp`), or along the eucl pair under 5, which needs the converse arrow `t → s`
-(`Model.Onto.dia_of_eucl`).  So strong surjective K for possible objects at that arrow is a theorem
+(`Model.Laws.dia_of_comp`), or along the eucl pair under 5, which needs the converse arrow `t → s`
+(`Model.Laws.dia_of_eucl`).  So strong surjective K for possible objects at that arrow is a theorem
 (`Proof.ontoDia_of_comp`, `ontoDia_of_eucl`).  The same for strong surjective K for necessary
-objects at the types `□A = ν.@▢0 A`, which have lifts (`Model.Onto.box_of_comp`, `box_of_eucl`,
+objects at the types `□A = ν.@▢0 A`, which have lifts (`Model.Laws.box_of_comp`, `box_of_eucl`,
 `Proof.ontoBox_of_comp`, `ontoBox_of_eucl`).  ⚠ The type is read at both ends, so these take it well
 formed at `t` as well as at `s` (a condition on the type, not the context). -/
 
@@ -125,7 +125,7 @@ theorem Model.cont_injK_edge (M : Model.{u} σ) (he : ModalSys.inj .dia .edge = 
   M.cont_injK he hk.edge hp hq e
 
 /-- K's onto condition for necessary objects gives every value-pair kind's. -/
-theorem Model.Onto.box_edge (hO : M.Onto) (he : ModalSys.onto .box .edge = true) {k : Kind}
+theorem Model.Laws.box_edge (hO : M.Laws) (he : ModalSys.onto .box .edge = true) {k : Kind}
     (V : View) (B : Ty) (ws : WRef → M.frame.W)
     (hws : ∀ a b, V.tree.ArrowW a b → M.frame.R (ws a) (ws b)) (hB : V.WfTy (.nu B))
     {v : M.frame.W} (hk : M.frame.RelK k (ws (.free V.focus)) v)
@@ -136,7 +136,7 @@ theorem Model.Onto.box_edge (hO : M.Onto) (he : ModalSys.onto .box .edge = true)
   hO.box he V B ws hws hB hk.edge x
 
 /-- K's onto condition for possible objects gives every value-pair kind's. -/
-theorem Model.Onto.dia_edge (hO : M.Onto) (he : ModalSys.onto .dia .edge = true) {k : Kind}
+theorem Model.Laws.dia_edge (hO : M.Laws) (he : ModalSys.onto .dia .edge = true) {k : Kind}
     (V : View) (A : Ty) (ws : WRef → M.frame.W)
     (hws : ∀ a b, V.tree.ArrowW a b → M.frame.R (ws a) (ws b)) (hA : V.WfTy (.dia A))
     {v : M.frame.W} (hk : M.frame.RelK k (ws (.free V.focus)) v)
@@ -149,7 +149,7 @@ theorem Model.Onto.dia_edge (hO : M.Onto) (he : ModalSys.onto .dia .edge = true)
 
 section DRows
 
-variable {M : Model.{u} σ} (hM : M.Full) (hO : M.Onto) {k : Kind} {Γ : Ctx} {η : Env M}
+variable {M : Model.{u} σ} (hM : M.Full) (hO : M.Laws) {k : Kind} {Γ : Ctx} {η : Env M}
   (hη : η.Fits Γ.tree) {v : M.frame.W} (hk : M.frame.RelK k (η.world Γ.focus) v)
 
 include hk in
@@ -260,7 +260,7 @@ theorem Model.sat_liftB_of_edge (hM : M.Full) (hD : ModalSys.D = true)
     content at `t` is one of a possible object at `t` present there (the loop row), which is the
     lift of one at `s` with the same presence and contents at `t`'s successors, `t` among them.  The
     type is read at both ends, so it must be well formed at `t` too. -/
-theorem Model.Onto.dia_of_comp (hO : M.Onto) (hTr : ModalSys.T = true)
+theorem Model.Laws.dia_of_comp (hO : M.Laws) (hTr : ModalSys.T = true)
     (h4 : ModalSys.Four = true) (hl : ModalSys.onto .dia .loop = true)
     (hc : ModalSys.onto .dia .comp = true) (V : View) (A : Ty) (ws : WRef → M.frame.W)
     (hws : ∀ a b, V.tree.ArrowW a b → M.frame.R (ws a) (ws b)) (hA : V.WfTy (.dia A)) {t : Pos}
@@ -279,7 +279,7 @@ theorem Model.Onto.dia_of_comp (hO : M.Onto) (hTr : ModalSys.T = true)
     (naming; T, 5): at an arrow `s → t` with
     its converse `t → s`, the possible object at `t` (the loop row) is the lift of one at `s` along
     the eucl pair `(s, t)`.  The type must be well formed at `t` too. -/
-theorem Model.Onto.dia_of_eucl (hO : M.Onto) (hTr : ModalSys.T = true)
+theorem Model.Laws.dia_of_eucl (hO : M.Laws) (hTr : ModalSys.T = true)
     (h5 : ModalSys.Five = true) (hl : ModalSys.onto .dia .loop = true)
     (he : ModalSys.onto .dia .eucl = true) (V : View) (A : Ty) (ws : WRef → M.frame.W)
     (hws : ∀ a b, V.tree.ArrowW a b → M.frame.R (ws a) (ws b)) (hA : V.WfTy (.dia A)) {t : Pos}
@@ -299,7 +299,7 @@ theorem Model.Onto.dia_of_eucl (hO : M.Onto) (hTr : ModalSys.T = true)
     object at `t` (the loop row), which is the lift of one at `s` with the same values at `t`'s
     successors, `t` among them. Only for `□A = ν.@▢0 A`: a general `ν.B` holds its values where it
     is held, and has no lift. -/
-theorem Model.Onto.box_of_comp (hO : M.Onto) (hTr : ModalSys.T = true)
+theorem Model.Laws.box_of_comp (hO : M.Laws) (hTr : ModalSys.T = true)
     (h4 : ModalSys.Four = true) (hl : ModalSys.onto .box .loop = true)
     (hc : ModalSys.onto .box .comp = true) (V : View) (A : Ty) (ws : WRef → M.frame.W)
     (hws : ∀ a b, V.tree.ArrowW a b → M.frame.R (ws a) (ws b)) (hB : V.WfTy A.boxT) {t : Pos}
@@ -317,7 +317,7 @@ theorem Model.Onto.box_of_comp (hO : M.Onto) (hTr : ModalSys.T = true)
 
 /-- ⭐**Strong surjective T and strong surjective 5 for necessary objects give strong surjective K
     for them (comprehension) at `□A`** (T, 5), at an arrow `s → t` with its converse. -/
-theorem Model.Onto.box_of_eucl (hO : M.Onto) (hTr : ModalSys.T = true)
+theorem Model.Laws.box_of_eucl (hO : M.Laws) (hTr : ModalSys.T = true)
     (h5 : ModalSys.Five = true) (hl : ModalSys.onto .box .loop = true)
     (he : ModalSys.onto .box .eucl = true) (V : View) (A : Ty) (ws : WRef → M.frame.W)
     (hws : ∀ a b, V.tree.ArrowW a b → M.frame.R (ws a) (ws b)) (hB : V.WfTy A.boxT) {t : Pos}

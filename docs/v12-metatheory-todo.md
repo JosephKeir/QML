@@ -733,7 +733,8 @@ proof theory proper.  Go into `QML_v12m_ProofAdmissible.lean`.
 - **V13, linear trees suffice for K, D, T and 4** (user, 2026-12-03; stacked-core spec §5.17): for judgments on one
   path, the tree calculus is conservative over the stacked one.  Planned semantically (soundness of the tree calculus,
   completeness of the stacked one); a syntactic pruning of proofs is the alternative.  Makes proofs by hand for those
-  systems linear.
+  systems linear.  *Carried to V14 (user, 2026-12-20): `docs/v14-plan.md` §8 item 10, with the
+  flat K calculus (contexts as one list) beside it.*
 
 ## 8. V13 (the tree core): cut elimination and interpolation *(plan, 2026-12-04)*
 

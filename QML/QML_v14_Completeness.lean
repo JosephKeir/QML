@@ -24,7 +24,7 @@ variable [ModalSys] {σ : Signature}
 /-- ⭐**Semantic consequence**, over closed models: every environment of every closed model that
     fits the judgment's tree and satisfies the hypotheses satisfies the formula. -/
 def Entails {Γ : Ctx} (S : Set (HypAt σ Γ)) (φ : WFF σ Γ) : Prop :=
-  ∀ (M : Model.{0} σ), M.Closed → M.Onto → ∀ η : Env M, η.Fits Γ.tree → (∀ x ∈ S, sat η x.fml) →
+  ∀ (M : Model.{0} σ), M.Closed → M.Laws → ∀ η : Env M, η.Fits Γ.tree → (∀ x ∈ S, sat η x.fml) →
     sat η φ
 
 /-- ⭐**Derivability from a set**: from finitely many of its members. -/
@@ -57,12 +57,12 @@ theorem HypAt.image_in {Γ : Ctx} (S : Set (HypAt σ Γ)) : ∀ x ∈ HypAt.toHy
 /-- ⭐**Canonicity, for every flag combination**: the canonical model built from a Henkin chain is
     a model of the system — the frame laws of the weak axioms on (`Frame`'s fields: `Canon.Acc`'s
     `refl`, `trans`, `symm`, `eucl` and `serial`), the strong injective laws on (`Model`'s fields),
-    the strong surjective laws on (`Model.Onto`, `Canon.onto`) — and closed (`Canon.closed`).  The
+    the strong surjective laws on (`Model.Laws`, `Canon.laws`) — and closed (`Canon.closed`).  The
     sense of the metatheory list (`docs/v12-metatheory-todo.md` §9 item 4): the laws hold in the
     canonical model; not the frame-level sense (every interpretation over the canonical frame). -/
 theorem Canon.canonical {g : Grow} {S : Set (Hyp σ)} (H : Henk g S) :
-    (Canon.model g S H).Closed ∧ (Canon.model g S H).Onto :=
-  ⟨Canon.closed H, Canon.onto H⟩
+    (Canon.model g S H).Closed ∧ (Canon.model g S H).Laws :=
+  ⟨Canon.closed H, Canon.laws H⟩
 
 variable [Countable σ.FuncSyms] [Countable σ.RelSyms]
 
@@ -70,12 +70,12 @@ variable [Countable σ.FuncSyms] [Countable σ.RelSyms]
     has a closed model. -/
 theorem exists_model {Γ : Ctx} {S₀ : Set (Hyp σ)} (hS : ∀ x ∈ S₀, x.1.In Γ)
     (hc : Cons Γ S₀) :
-    ∃ M : Model.{0} σ, M.Closed ∧ M.Onto ∧ ∃ η : Env M, η.Fits Γ.tree ∧ ∀ x ∈ S₀, sat η x.2 := by
+    ∃ M : Model.{0} σ, M.Closed ∧ M.Laws ∧ ∃ η : Env M, η.Fits Γ.tree ∧ ∀ x ∈ S₀, sat η x.2 := by
   let s₀ : Stage Γ σ := ⟨Γ, rfl, Tree.Le.refl _, S₀, hS, hc⟩
   haveI : Nonempty (Req σ) := ⟨⟨Γ, .top⟩⟩
   obtain ⟨e, he⟩ := exists_surjective_nat (Req σ)
   have H := henk_grow s₀ he
-  refine ⟨Canon.model _ _ H, Canon.closed H, Canon.onto H, Canon.env H,
+  refine ⟨Canon.model _ _ H, Canon.closed H, Canon.laws H, Canon.env H,
     Canon.env_fits_lim H (lim_chain s₀ e 0), fun x hx => ?_⟩
   have hx' := holds_of_mem s₀ e (k := 0) hx
   exact (Canon.truth H hx'.lim x.2).mpr hx'
@@ -98,7 +98,7 @@ theorem entails_iff {Γ : Ctx} {S : Set (HypAt σ Γ)} {φ : WFF σ Γ} : Entail
 
 /-- ⭐⭐**Completeness**, for closed models. -/
 theorem completeness {Γ : Ctx} {φ : WFF σ Γ}
-    (h : ∀ (M : Model.{0} σ), M.Closed → M.Onto → ∀ η : Env M, η.Fits Γ.tree → sat η φ) :
+    (h : ∀ (M : Model.{0} σ), M.Closed → M.Laws → ∀ η : Env M, η.Fits Γ.tree → sat η φ) :
     Nonempty (Proof σ Γ [] φ) := by
   obtain ⟨H, hH, ⟨p⟩⟩ := strong_completeness (S := ∅) (fun M hM hO η hη _ => h M hM hO η hη)
   obtain rfl : H = [] := List.eq_nil_iff_forall_not_mem.mpr fun x hx => hH x hx
@@ -107,7 +107,7 @@ theorem completeness {Γ : Ctx} {φ : WFF σ Γ}
 /-- ⭐**Provable just when valid in every closed model**. -/
 theorem proves_iff {Γ : Ctx} {φ : WFF σ Γ} :
     Nonempty (Proof σ Γ [] φ) ↔
-      ∀ (M : Model.{0} σ), M.Closed → M.Onto → ∀ η : Env M, η.Fits Γ.tree → sat η φ :=
+      ∀ (M : Model.{0} σ), M.Closed → M.Laws → ∀ η : Env M, η.Fits Γ.tree → sat η φ :=
   ⟨fun ⟨p⟩ M hM hO η hη => p.sound (Model.Closed.full hM) hO η hη (fun _ h => by cases h),
     completeness⟩
 

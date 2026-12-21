@@ -2,11 +2,11 @@ import QML.QML_v14_Compile
 import QML.QML_v14_SemEta
 
 /-!
-# QML v14 — the onto conditions on models
+# QML v14 — the strong laws' conditions on models
 
 Step 5c (plan §7.2j).  The strong laws' onto rows are axioms (`LawInst`, premise `⊤`); a model
 satisfies them when the maps of the axioms whose flags are on are onto, at their value pairs (K,
-T, B) or lift pairs (4, 5) (`Model.Onto`; plan §7.2m).  As with `Model.Closed`, the condition is
+T, B) or lift pairs (4, 5) (`Model.Laws`; plan §7.2m).  As with `Model.Closed`, the condition is
 stated for the families that well-formed types mean under a map of references `ws` respecting a
 tree's arrows: the canonical model's carriers exist only for syntactic families.
 -/
@@ -19,9 +19,13 @@ set_option linter.unusedSectionVars false
 
 variable [ModalSys] {σ : Signature}
 
-/-- ⭐**The onto conditions** (step 5c): at a value pair of an axiom whose flag is on, every
-    object of a well-formed `ν`-type's value type is some `ν`-object's value. -/
-structure Model.Onto (M : Model.{u} σ) : Prop where
+/-- ⭐**The strong laws' conditions over well-formed types** (step 5c, plan §8 item 3): the onto
+    conditions (at a value pair of an axiom whose flag is on, every object of a well-formed
+    `ν`-type's value type is some `ν`-object's value; and the lifts), and D's rows, onto and
+    injective, at some successor.  The other injectivity conditions are frame-level fields of
+    `Model` (`ev_injK`, `cont_injK`, …); these are stated over types, and the canonical model
+    proves them through the truth lemma. -/
+structure Model.Laws (M : Model.{u} σ) : Prop where
   box : ∀ {k : Kind}, ModalSys.onto .box k = true → ∀ (V : View) (B : Ty)
     (ws : WRef → M.frame.W), (∀ a b, V.tree.ArrowW a b → M.frame.R (ws a) (ws b)) →
     V.WfTy (.nu B) → ∀ {v : M.frame.W}, M.frame.RelK k (ws (.free V.focus)) v →
@@ -121,7 +125,7 @@ theorem Frame.Obj.mk_cast {F : Frame.{u} σ} {w : F.W} {S S' : SemTy F.W} (e : S
   rfl
 
 /-- ⭐**The box onto condition in an environment's terms.** -/
-theorem Model.Onto.box_env (hO : M.Onto) {k : Kind} (hs : ModalSys.onto .box k = true)
+theorem Model.Laws.box_env (hO : M.Laws) {k : Kind} (hs : ModalSys.onto .box k = true)
     {Γ : Ctx} {η : Env M} (hη : η.Fits Γ.tree) {B : Ty} (hB : Γ.toView.WfTy (.nu B)) {t : Pos}
     (hk : M.frame.RelK k (η.world Γ.focus) (η.world t))
     (x : M.frame.Dom (η.world Γ.focus) ((η.semB η.ρ₀ B).inst 0 (η.world t))) :
@@ -131,7 +135,7 @@ theorem Model.Onto.box_env (hO : M.Onto) {k : Kind} (hs : ModalSys.onto .box k =
   hO.box hs Γ.toView B (η.wsem η.ρ₀) hη.arrowW hB hk x
 
 /-- ⭐**The dia onto condition in an environment's terms.** -/
-theorem Model.Onto.dia_env (hO : M.Onto) {k : Kind} (hs : ModalSys.onto .dia k = true)
+theorem Model.Laws.dia_env (hO : M.Laws) {k : Kind} (hs : ModalSys.onto .dia k = true)
     {Γ : Ctx} {η : Env M} (hη : η.Fits Γ.tree) {A : Ty} (hA : Γ.toView.WfTy (.dia A)) {t : Pos}
     (hk : M.frame.RelK k (η.world Γ.focus) (η.world t))
     (x : M.frame.Dom (η.world t) ((η.semB η.ρ₀ A).inst 0 (η.world t))) :
@@ -488,7 +492,7 @@ theorem Frame.Obj.mk_heq {F : Frame.{u} σ} {w : F.W} {S S' : SemTy F.W} {a : F.
   rfl
 
 /-- ⭐**The forward `□A` lift condition in an environment's terms.** -/
-theorem Model.Onto.liftB_env (hO : M.Onto) (hs : ModalSys.onto .box .comp = true) {Γ : Ctx}
+theorem Model.Laws.liftB_env (hO : M.Laws) (hs : ModalSys.onto .box .comp = true) {Γ : Ctx}
     {η : Env M} (hη : η.Fits Γ.tree) {A : Ty} {t : Pos} (hl : Γ.tree.LiftK .comp Γ.focus t)
     (hT : Γ.toView.WfTy (.at (.free t) A.boxT)) (hB : Γ.toView.WfTy A.boxT)
     (x : M.frame.Nec (η.world t) (η.semB η.ρ₀ (.at (.bnd 0) A))) :
@@ -602,7 +606,7 @@ theorem Model.liftD_transfer' {w₁ w₂ v₁ v₂ : M.frame.W} {G₁ G₂ : Sem
   exact P
 
 /-- ⭐**The forward `◇A` lift condition in an environment's terms.** -/
-theorem Model.Onto.liftD_env (hO : M.Onto) (hs : ModalSys.onto .dia .comp = true) {Γ : Ctx}
+theorem Model.Laws.liftD_env (hO : M.Laws) (hs : ModalSys.onto .dia .comp = true) {Γ : Ctx}
     {η : Env M} (hη : η.Fits Γ.tree) {A : Ty} {t : Pos} (hl : Γ.tree.LiftK .comp Γ.focus t)
     (hT : Γ.toView.WfTy (.at (.free t) (.dia A))) (hA : Γ.toView.WfTy (.dia A))
     (x : M.frame.Pos (η.world t) (η.semB η.ρ₀ A)) :
@@ -703,7 +707,7 @@ theorem Model.sat_ontoLiftD (hM : M.Full) {Γ : Ctx} {η : Env M} (hη : η.Fits
       (heq_of_eq ((hp u hv).2 _ hx')))
 
 /-- ⭐**The backward `□A` lift condition in an environment's terms.** -/
-theorem Model.Onto.liftBE_env (hO : M.Onto) (hs : ModalSys.onto .box .eucl = true)
+theorem Model.Laws.liftBE_env (hO : M.Laws) (hs : ModalSys.onto .box .eucl = true)
     {Γ : Ctx} {η : Env M} (hη : η.Fits Γ.tree) {A : Ty} {s : Pos}
     (hl : Γ.tree.LiftK .eucl s Γ.focus) (hT : Γ.toView.WfTy A.boxT)
     (hU : Γ.toView.WfTy (.at (.free s) A.boxT))
@@ -714,7 +718,7 @@ theorem Model.Onto.liftBE_env (hO : M.Onto) (hs : ModalSys.onto .box .eucl = tru
   hO.liftBE hs Γ.toView A (η.wsem η.ρ₀) hη.arrowW hl hT hU x
 
 /-- ⭐**The backward `◇A` lift condition in an environment's terms.** -/
-theorem Model.Onto.liftDE_env (hO : M.Onto) (hs : ModalSys.onto .dia .eucl = true)
+theorem Model.Laws.liftDE_env (hO : M.Laws) (hs : ModalSys.onto .dia .eucl = true)
     {Γ : Ctx} {η : Env M} (hη : η.Fits Γ.tree) {A : Ty} {s : Pos}
     (hl : Γ.tree.LiftK .eucl s Γ.focus) (hT : Γ.toView.WfTy (.dia A))
     (hU : Γ.toView.WfTy (.at (.free s) (.dia A)))

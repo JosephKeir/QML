@@ -17,7 +17,7 @@ variable [ModalSys] {σ : Signature}
 /-- Soundness of raw derivations whose formulas lie within the sequent's tree. -/
 theorem Der.Raw.sound {k : Bool} {C : Ctx} {Δ Θ : List (Hyp σ)} (d : Der.Raw σ k C Δ Θ)
     (hΔ : HypsIn Δ C)
-    (hΘ : HypsIn Θ C) {M : Model σ} (hM : M.Full) (hO : M.Onto) (η : Env M) (hη : η.Fits C.tree)
+    (hΘ : HypsIn Θ C) {M : Model σ} (hM : M.Full) (hO : M.Laws) (η : Env M) (hη : η.Fits C.tree)
     (hs : ∀ x ∈ Δ, sat η x.2) : ∃ x ∈ Θ, sat η x.2 := by
   by_contra hn
   refine (d.toND hΔ hΘ).sound hM hO η hη (fun x hx => (Der.Raw.hypsIn hΔ hΘ x hx).tree)
@@ -30,7 +30,7 @@ theorem Der.Raw.sound {k : Bool} {C : Ctx} {Δ Θ : List (Hyp σ)} (d : Der.Raw 
 /-- ⭐⭐**Tree sequents are sound**: in a full model, an environment fitting the tree that satisfies
     every formula on the left satisfies one on the right. -/
 theorem Der.sound {k : Bool} {C : Ctx} {Δ Θ : List (HypAt σ C)} (d : Der σ k C Δ Θ) {M : Model σ}
-    (hM : M.Full) (hO : M.Onto) (η : Env M) (hη : η.Fits C.tree) (hs : ∀ x ∈ Δ, sat η x.fml) :
+    (hM : M.Full) (hO : M.Laws) (η : Env M) (hη : η.Fits C.tree) (hs : ∀ x ∈ Δ, sat η x.fml) :
     ∃ x ∈ Θ, sat η x.fml := by
   obtain ⟨_, hx, h⟩ := Der.Raw.sound d (HypsIn.toHyp Δ) (HypsIn.toHyp Θ) hM hO η hη fun x hx => by
     obtain ⟨y, hy, rfl⟩ := List.mem_map.mp hx

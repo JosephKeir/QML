@@ -13,7 +13,7 @@ Kripke models whose frames satisfy the weak axioms' conditions of the flags in f
   and a translated formula holds in it just where it is satisfied (`PForm.sat_tr`).
 * ⭐**Every Kripke model is a V14 model** (`Model.kripke`): one object of each type at each world,
   possible objects present at every successor.  It is full and satisfies every strong law
-  (`Model.kripke_full`, `Model.kripke_onto`), whatever the flags.
+  (`Model.kripke_full`, `Model.kripke_laws`), whatever the flags.
 * ⭐**Conservativity** (`PForm.proves_iff`): a translated formula is a theorem at the root just
   when it is valid on every Kripke frame of the flags' weak axioms.  So the propositional
   fragment of every system is ordinary propositional modal logic for its frames (K, D, T, B, 4,
@@ -185,9 +185,9 @@ theorem PForm.holds_kripke_toK (K : KModel.{u} σ) :
   | .or φ ψ, w => or_congr (holds_kripke_toK K φ w) (holds_kripke_toK K ψ w)
   | .box φ, _ => forall_congr' fun v => imp_congr Iff.rfl (holds_kripke_toK K φ v)
 
-/-- ⭐**The Kripke model satisfies every onto condition**: each type has one object, and possible
-    objects are present at every successor. -/
-theorem Model.kripke_onto (K : KModel.{u} σ) : (Model.kripke K).Onto := by
+/-- ⭐**The Kripke model satisfies every strong law's condition**: each type has one object, and
+    possible objects are present at every successor. -/
+theorem Model.kripke_laws (K : KModel.{u} σ) : (Model.kripke K).Laws := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro _ _ _ _ _ _ _ _ _ _
     exact ⟨PUnit.unit, fun _ => Frame.kripke.eq _ _⟩
@@ -317,7 +317,7 @@ theorem PForm.holds_of_proof {φ : PForm σ} (p : Proof σ Ctx.root [] (φ.tr Ct
       cases h
     · rw [(Tree.at_root h).2] at hy
       cases hy
-  have hs := p.sound (Model.kripke_full K) (Model.kripke_onto K) η hfit (fun _ h => by cases h)
+  have hs := p.sound (Model.kripke_full K) (Model.kripke_laws K) η hfit (fun _ h => by cases h)
   exact (PForm.holds_kripke_toK K φ w).mp ((PForm.sat_tr φ η).mp hs)
 
 /-- ⭐**`□p → p` is not a theorem without T and B**: a frame of two worlds, every arrow into the

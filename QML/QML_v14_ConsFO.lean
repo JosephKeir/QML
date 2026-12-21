@@ -15,7 +15,7 @@ clauses (`WFF.foTrue`), assignments partial (`Root → Option dom`).
 * ⭐**Every structure is a one-world V14 model** (`Model.fo`): its domain the base objects, every
   necessary object a constant function, every possible object present with any content.  The
   carriers are full (`FDom`, by recursion on the semantic type), so the model is full and
-  satisfies every strong law, whatever the flags (`Model.fo_full`, `Model.fo_onto`).
+  satisfies every strong law, whatever the flags (`Model.fo_full`, `Model.fo_laws`).
 * ⭐**Conservativity** (`WFF.foProves_iff`): a fragment sentence is a theorem at the root just
   when it is true in every first-order structure, the empty one included.  So the fragment is
   first-order logic with empty domains allowed (equivalently, with explicit contexts): `∃x. ⊤` is
@@ -324,8 +324,8 @@ theorem Model.fo.obj_heq {S : FOStruct.{u} σ} {w w' : PUnit.{u + 1}} {T T' : Se
   cases h
   rfl
 
-/-- ⭐**The one-world model satisfies every onto condition**: its carriers are full. -/
-theorem Model.fo_onto (S : FOStruct.{u} σ) : (Model.fo S).Onto := by
+/-- ⭐**The one-world model satisfies every strong law's condition**: its carriers are full. -/
+theorem Model.fo_laws (S : FOStruct.{u} σ) : (Model.fo S).Laws := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro _ _ _ _ _ _ _ _ _ x
     exact ⟨cast ((Frame.fo.dom_eq S _ _).trans (FDom_inst _ _ 0 _)) x,
@@ -488,7 +488,7 @@ theorem WFF.foTrue_of_proof {Γ : Ctx} (hΓ : Γ.IsFO) {φ : WFF σ Γ} (hφ : �
     cases a r
     · rfl
     · exact Frame.Obj.as_self (F := Frame.fo S) (w := PUnit.unit) (S := .base) _
-  have hs := p.sound (Model.fo_full S) (Model.fo_onto S) η hfit (fun _ h => by cases h)
+  have hs := p.sound (Model.fo_full S) (Model.fo_laws S) η hfit (fun _ h => by cases h)
   rw [WFF.sat_fo φ hφ η hfit, ha'] at hs
   exact hs
 

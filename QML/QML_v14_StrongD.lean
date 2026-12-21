@@ -7,7 +7,7 @@ V13's strong D (`∃o : ◇𝟙. ◇_o ⊤`, some possible object has a nonempty
 was an axiom of its own behind the flag `DStrongW`.  V14 retires the flag: D's strong laws are
 its rows (`docs/v14-plan.md` §8 item 3), `onto`/`inj` at kind `ser`, and V13's strong D is
 strong surjective D for possible objects (the dia onto row) read at `𝟙` (`Proof.dStrong`), derived
-semantically, through completeness: the row's model condition (`Model.Onto.diaD`) gives, at some
+semantically, through completeness: the row's model condition (`Model.Laws.diaD`) gives, at some
 successor of the focus's world, a `◇𝟙` object at the focus with a content there.
 -/
 
@@ -18,7 +18,7 @@ set_option linter.unusedSectionVars false
 variable [ModalSys] {σ : Signature}
 
 /-- Strong surjective D at `𝟙` holds in every model of D's dia onto row. -/
-theorem Model.sat_dStrong_of {M : Model.{u} σ} (hO : M.Onto) (hD : ModalSys.D = true)
+theorem Model.sat_dStrong_of {M : Model.{u} σ} (hO : M.Laws) (hD : ModalSys.D = true)
     (hs : ModalSys.onto .dia .ser = true) {Γ : Ctx} {η : Env M} (hη : η.Fits Γ.tree) :
     sat η (WFF.dStrong (σ := σ) Γ) := by
   obtain ⟨v, -, P⟩ := hO.diaD hD hs Γ.toView .unit (η.wsem η.ρ₀) hη.arrowW
@@ -29,7 +29,7 @@ theorem Model.sat_dStrong_of {M : Model.{u} σ} (hO : M.Onto) (hD : ModalSys.D =
 /-- Strong surjective D at `𝟙` holds wherever strong surjective K, T or B for possible objects
     is on at some value pair out of the focus's world: at `𝟙`, the row gives a possible object
     present there. -/
-theorem Model.sat_dStrong_of_relK {M : Model.{u} σ} (hO : M.Onto) {k : Kind}
+theorem Model.sat_dStrong_of_relK {M : Model.{u} σ} (hO : M.Laws) {k : Kind}
     (hs : ModalSys.onto .dia k = true) {Γ : Ctx} {η : Env M} (hη : η.Fits Γ.tree) {v : M.frame.W}
     (hk : M.frame.RelK k (η.world Γ.focus) v) : sat η (WFF.dStrong (σ := σ) Γ) := by
   obtain ⟨p, h, -⟩ := hO.dia hs Γ.toView .unit (η.wsem η.ρ₀) hη.arrowW

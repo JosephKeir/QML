@@ -180,9 +180,9 @@ theorem Model.sat_bfDia_of (hM : M.Full) {Γ : Ctx} {η : Env M} (hη : η.Fits 
   obtain ⟨p, hp, rfl⟩ := N v hv x
   exact ⟨p, (Model.sat_diaVal_iff hM hη hA φ p).mpr ⟨v, hv, hp, hx⟩⟩
 
-/-- ⭐**A dia onto row, read at any world of a value pair** (as `Model.Onto.dia_env`, the pair's
+/-- ⭐**A dia onto row, read at any world of a value pair** (as `Model.Laws.dia_env`, the pair's
     second world not a place of the tree). -/
-theorem Model.Onto.dia_world (hO : M.Onto) {k : Kind} (hs : ModalSys.onto .dia k = true)
+theorem Model.Laws.dia_world (hO : M.Laws) {k : Kind} (hs : ModalSys.onto .dia k = true)
     {Γ : Ctx} {η : Env M} (hη : η.Fits Γ.tree) {A : Ty} (hA : Γ.toView.WfTy (.dia A))
     {v : M.frame.W} (hk : M.frame.RelK k (η.world Γ.focus) v)
     (x : M.frame.Dom v ((η.semB η.ρ₀ A).inst 0 v)) :
